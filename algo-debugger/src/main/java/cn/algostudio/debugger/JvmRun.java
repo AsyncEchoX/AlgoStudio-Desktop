@@ -11,6 +11,9 @@ import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.jar.Attributes;
+import java.util.jar.JarOutputStream;
+import java.util.jar.Manifest;
 
 /** One owned working directory, no shell, bounded streams and separate compiler and application VMs. */
 final class JvmRun implements ProgramRun {
@@ -62,10 +65,12 @@ final class JvmRun implements ProgramRun {
             Files.writeString(root.resolve("source.txt"), source, StandardCharsets.UTF_8);
             Path helper = Path.of(CompilerWorker.class.getProtectionDomain().getCodeSource().getLocation().toURI());
             var command = base("160");
-            command.addAll(List.of("--add-modules=jdk.compiler", "-classpath", helper.toString(), CompilerWorker.class.getName()));
+            writeLauncher("compiler.jar", CompilerWorker.class.getName(), helper.toUri().toASCIIString());
+            command.addAll(List.of("--add-modules=jdk.compiler", "-jar", "compiler.jar"));
             progress.accept("正在编译");
             start(command, "", COMPILE);
             Outcome result = finish();
+            Files.delete(root.resolve("compiler.jar"));
             if (!result.ok()) return failed("编译失败  " + result.details());
             String stdout = normalise(result.stdout());
             if (stdout.startsWith("ERROR ")) {
@@ -76,6 +81,7 @@ final class JvmRun implements ProgramRun {
             }
             if (!stdout.startsWith("READY ")) return failed("编译器未返回有效结果。\n" + result.details());
             mainClass = stdout.substring(6).strip();
+            writeLauncher("program.jar", mainClass, "classes/");
             cachedSource = source;
         }
         Path classes = root.resolve("classes");
@@ -88,6 +94,21 @@ final class JvmRun implements ProgramRun {
     }
 
     private Compilation failed(String message) { return new Compilation(null, Set.of(), Outcome.error(message)); }
+
+    // The JDK 21 Windows launcher can lose characters outside the system code page
+    // in native command-line arguments, even with -Dfile.encoding=UTF-8. A manifest
+    // stores the real binary name in UTF-8 and lets JDI stop in the original method.
+    private void writeLauncher(String jar, String entry, String classPath) throws IOException {
+        var manifest = new Manifest();
+        var attributes = manifest.getMainAttributes();
+        attributes.put(Attributes.Name.MANIFEST_VERSION, "1.0");
+        attributes.put(Attributes.Name.MAIN_CLASS, entry);
+        attributes.put(Attributes.Name.CLASS_PATH, classPath);
+        try (var output = Files.newOutputStream(root.resolve(jar), StandardOpenOption.CREATE_NEW);
+             var launcher = new JarOutputStream(output, manifest)) {
+            launcher.finish();
+        }
+    }
 
     private static List<String> base(String maxMb) {
         return new ArrayList<>(List.of(JAVA, "-Xms8m", "-Xmx" + maxMb + "m", "-Xss1m",
@@ -102,7 +123,7 @@ final class JvmRun implements ProgramRun {
             if (!debugAddress.matches("127\\.0\\.0\\.1:[0-9]{1,5}")) throw new IOException("调试地址必须为本机回环地址。");
             command.add("-agentlib:jdwp=transport=dt_socket,server=n,suspend=y,address=" + debugAddress);
         }
-        command.addAll(List.of("-classpath", "classes", mainClass));
+        command.addAll(List.of("-jar", "program.jar"));
         progress.accept(debugAddress == null ? "正在运行" : "正在连接本地调试器");
         start(command, Objects.requireNonNullElse(input, ""), debugAddress == null ? timeout : DEBUG);
         launched = true;

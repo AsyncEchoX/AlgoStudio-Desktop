@@ -55,6 +55,25 @@ class DebugSessionTest {
         @Override public void close() { debug.cancel(); }
     }
 
+    @Test void unicodeEntryHitsTheStudentsActualSourceLines() throws Exception {
+        String source = """
+                package 算法.მაგალითი;
+                public class 求和𐐀 {
+                    public static void main(String[] args) {
+                        int n = 21;
+                        System.out.println(n * 2);
+                    }
+                }
+                """;
+        try (var session = new Session(source, Set.of(5))) {
+            assertEquals(5, session.pause().line());
+            session.send(DebugSession.Command.CONTINUE);
+            var result = session.done.get(6, TimeUnit.SECONDS);
+            assertTrue(result.ok(), result.details());
+            assertEquals("42\n", result.stdout());
+        }
+    }
+
     @Test void stepIntoOverOutAndImmutableSnapshots() throws Exception {
         try (var session = new Session(DEMO, Set.of())) {
             var main = session.pause();

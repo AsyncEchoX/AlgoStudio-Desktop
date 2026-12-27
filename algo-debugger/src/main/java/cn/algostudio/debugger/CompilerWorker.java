@@ -2,6 +2,9 @@ package cn.algostudio.debugger;
 
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.ExpressionTree;
+import com.sun.source.tree.IdentifierTree;
+import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.util.JavacTask;
 
@@ -13,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -53,7 +57,7 @@ public final class CompilerWorker {
             CompilationUnitTree unit = parser.parse().iterator().next();
             if (reportErrors(notes)) return;
             String file = null;
-            String pkg = unit.getPackageName() == null ? "" : unit.getPackageName().toString() + ".";
+            String pkg = packagePrefix(unit.getPackageName());
             var entry = new ArrayList<String>();
             for (var node : unit.getTypeDecls()) {
                 if (!(node instanceof ClassTree type)) continue;
@@ -74,6 +78,19 @@ public final class CompilerWorker {
             String main = entry.contains("Main") ? "Main" : entry.contains(file) ? file : entry.getFirst();
             System.out.println("READY " + pkg + main);
         }
+    }
+
+    // The pretty-printed syntax tree can contain escaped characters. The class
+    // loader and JDI both expect the original identifier names instead.
+    private static String packagePrefix(ExpressionTree name) {
+        if (name == null) return "";
+        var parts = new ArrayDeque<String>();
+        while (name instanceof MemberSelectTree select) {
+            parts.addFirst(select.getIdentifier().toString());
+            name = select.getExpression();
+        }
+        parts.addFirst(((IdentifierTree) name).getName().toString());
+        return String.join(".", parts) + ".";
     }
 
     private static void discoverMain(ClassTree type, String name, List<String> entries) {

@@ -54,6 +54,28 @@ class JudgeTest {
         }
     }
 
+    @Test void unicodePackageAndNestedEntryOutsideTheWindowsCodePage() {
+        // The binary name also spans more than one physical manifest line.
+        String source = """
+                package 练习.მაგალითი.测试多字节入口名称折行;
+                public class 求和𐐀 {
+                    static class 入口 {
+                        public static void main(String[] args) throws Exception {
+                            System.out.println(new java.io.BufferedReader(
+                                    new java.io.InputStreamReader(System.in)).readLine() + args.length);
+                        }
+                    }
+                }
+                """;
+        try (var j = new Judge()) {
+            for (String input : java.util.List.of("中文", "კოდი")) {
+                var r = j.run(source, input);
+                assertTrue(r.ok(), r.message());
+                assertEquals(input + "0\n", r.stdout());
+            }
+        }
+    }
+
     @Test void compileErrorsAreLocatedAndRecoverable() {
         try (var j = new JvmRun()) {
             var result = j.execute(main("int broken = ;"), "");

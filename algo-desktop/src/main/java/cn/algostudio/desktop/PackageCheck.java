@@ -110,6 +110,17 @@ final class PackageCheck {
                     var r=j.run(Catalog.get("binary").acm(),"1 2 2 2 4 6 8\n2\n");
                     require(r.ok()&&r.stdout().strip().equals("1"),"子进程编译或输出异常 "+r.message());
                     log("JavaCompiler + child JVM OK");
+                    var unicode=j.run("""
+                            package 练习.示例;
+                            public class 求和 {
+                                public static void main(String[] args) {
+                                    var input = new java.util.Scanner(System.in);
+                                    System.out.println("答案 " + (input.nextInt() + input.nextInt()));
+                                }
+                            }
+                            ""","19 23\n");
+                    require(unicode.ok()&&unicode.stdout().strip().equals("答案 42"),"中文包名、类名或输入输出异常 "+unicode.message());
+                    log("Java Unicode package, class and output OK");
                 }
                 fx(()->{app.switchTo(AlgoStudio.ScreenMode.LAB);app.lab.editor().setBreakpoints(Set.of(8));app.lab.debug();return null;});
                 waitFor(()->app.lab.isPaused()||!app.lab.isRunning(),"JDI 断点");

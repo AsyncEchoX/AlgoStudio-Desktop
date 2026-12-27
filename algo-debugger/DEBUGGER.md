@@ -46,6 +46,7 @@
 ## 采集与边界
 
 - Java 的 `CompilerWorker` 使用 [JavaCompiler](https://docs.oracle.com/en/java/javase/21/docs/api/java.compiler/javax/tools/JavaCompiler.html) 和 JavacTask 解析树确定文件名与入口。编译时保留源码位置和局部变量表。用户字节码在独立进程加载。调试器通过 [SocketListen 和 JDWP](https://docs.oracle.com/en/java/javase/21/docs/specs/jpda/conninv.html) 连接子 JVM，并使用 [StepRequest](https://docs.oracle.com/en/java/javase/21/docs/api/jdk.jdi/com/sun/jdi/request/StepRequest.html)、断点和未捕获异常事件暂停。
+- 包名直接从语法树的标识符读取。启动编译器和练习程序时，临时 JAR 清单以 UTF-8 传递入口类名。这样，即使 Windows 系统语言与程序中的中文名称不同，也可以在原始 `main` 方法中运行和设置断点。
 - Java 的 `SnapshotReader` 直接读取 JDI 镜像，不执行用户的 getter 或 `toString()`。可查看局部变量、当前类的静态字段、数组、矩阵、字符串、常见 JDK 21 集合、链表、树和普通对象。集合解码依赖 JDK 21 的内部布局，未知类型回退到通用对象视图。
 - C++ 的 `CppSession` 使用 [GDB/MI 执行命令](https://www.sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Program-Execution.html) 启动并控制本次编译出的程序。关闭初始化脚本、自动加载和调试器主动调用目标函数的功能。随应用提供的 `studio.py` 读取 DWARF 符号和暂停进程的内存。调试编译启用 `-gstatement-frontiers` 以保留语句边界，借助同版 libstdc++ 的 [GDB 数据格式化器](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Pretty-Printing.html) 展开常用容器。支持原生数组、多维数组、`std::string`、`vector`、`array`、`deque`、`list`、栈、队列、优先队列、常见映射和集合，以及用户结构体、指针和引用。自定义分配器、复杂模板、无调试信息的库或不完整类型可能只能显示部分字段。
 - C++ 的地址和类型组合用于生成本次调试中的对象编号。内存复用时，同一编号可能对应新对象。首次停在局部变量声明行时，会延后读取其栈槽，避免在构造前展开容器或解引用指针。调试信息无法完整描述所有对象的生命周期。未初始化变量、失效指针、宏、内联和编译器合并的语句仍可能产生不可读或不可靠的值。
