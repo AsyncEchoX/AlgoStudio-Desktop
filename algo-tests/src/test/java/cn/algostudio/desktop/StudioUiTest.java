@@ -620,6 +620,49 @@ public class StudioUiTest {
             s.watch.editor.setBreakpoints(Set.of());s.speed(1.);
         });
     }
+    @Test @Order(18) void firstLayoutAfterSwitchShowsTheActiveLinkedListStatement() throws Exception {
+        Assumptions.assumeTrue(System.getProperty("algostudio.cpp.runner")!=null);
+        open("list-editor");switchToSource(false);
+        ui(()->app.current().runInput(Catalog.get("list-editor").examples().getFirst().input()));
+        until(()->app.current().ready()&&!app.current().loading);
+        var step=fx(()->{
+            var s=app.current();s.returnDemo();layout(1076,529);
+            int bottom=0;
+            for(int i=1;i<s.player.trace().size();i++){
+                if(s.player.trace().at(i).line()>s.player.trace().at(bottom).line())bottom=i;
+            }
+            s.seek(bottom);
+            assertTrue(s.player.frame().line()>30,"The test needs a statement below the initial viewport");
+            return bottom;
+        });
+        for(boolean cpp:List.of(true,false)){
+            int expected=fx(()->{
+                var s=app.current();
+                var pos=cn.algostudio.library.CppCatalog.sourcePosition(s.lesson.id(),s.player.trace(),step);
+                int line=cpp?pos.cppLine():pos.javaLine();
+                s.watch.language.getItems().get(cpp?1:0).fire();
+                // Stay on the same FX turn. A deferred scroll would flash the file header.
+                layout(1076,529);
+                var editor=app.current().watch.editor;
+                assertEquals(line,editor.highlightedLine());
+                var code=(org.fxmisc.richtext.CodeArea)editor.lookup(".code-area");
+                assertTrue(code.allParToVisibleParIndex(line-1).isPresent(),"First layout must include line "+line);
+                var gutter=code.getParagraphGraphic(line-1);
+                assertNotNull(gutter);
+                assertTrue(gutter.getStyleClass().contains("j-gutter-active"));
+                var row=gutter.getParent();
+                var bounds=code.sceneToLocal(row.localToScene(row.getLayoutBounds()));
+                assertTrue(Math.min(bounds.getMaxY(),code.getHeight())-Math.max(bounds.getMinY(),0)>=8);
+                return line;
+            });
+            until(()->app.current().cpp==cpp&&app.current().ready()&&!app.current().loading);
+            ui(()->{
+                var s=app.current();assertEquals(step.intValue(),s.player.index());
+                assertEquals(expected,s.player.frame().line());
+                assertEquals(expected,s.watch.editor.highlightedLine());
+            });
+        }
+    }
     @AfterAll void shutdown()throws Exception{
         if(app!=null)fx(()->{app.stop();return null;});
         Platform.exit();

@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$AppDir)
+param([string]$AppDir,[switch]$LanguageSwitches)
 $ErrorActionPreference='Stop'
 $project=(Resolve-Path -LiteralPath (Split-Path -Parent $PSScriptRoot)).Path
 if(!$AppDir) { $AppDir=Join-Path $project 'dist\AlgoStudio' }
@@ -14,8 +14,14 @@ $cp=(Get-ChildItem -LiteralPath "$app\app" -File -Filter '*.jar' | ForEach-Objec
 $flags=@('--add-modules=javafx.controls,jdk.compiler,jdk.jdi,jdk.jdwp.agent','-Dfile.encoding=UTF-8','-Dstdout.encoding=UTF-8','-Dstderr.encoding=UTF-8')
 & $java @flags -m jdk.compiler/com.sun.tools.javac.Main --add-modules javafx.controls,jdk.jdi -encoding UTF-8 -cp $cp -d $test "$PSScriptRoot\ContinuityAudit.java"
 if($LASTEXITCODE -ne 0){throw 'Could not compile the playback test with the bundled compiler.'}
-& $java @flags -Xmx720m "-XX:ActiveProcessorCount=4" "-Dprism.order=sw" "-Dalgostudio.cpp.home=$app\cpp" "-Dalgostudio.cpp.runner=$runner" -cp "$test;$cp" cn.algostudio.desktop.ContinuityAudit "$test\continuity.tsv"
+$arguments=@("$test\continuity.tsv")
+$expected=15
+if ($LanguageSwitches) {
+    $arguments=@("$test\language-switches.tsv",'--switches')
+    $expected=337
+}
+& $java @flags -Xmx840m "-XX:ActiveProcessorCount=4" "-Dprism.order=sw" "-Dalgostudio.cpp.home=$app\cpp" "-Dalgostudio.cpp.runner=$runner" -cp "$test;$cp" cn.algostudio.desktop.ContinuityAudit @arguments
 if($LASTEXITCODE -ne 0){throw 'Playback test failed.'}
-$rows=Get-Content -Encoding UTF8 -LiteralPath "$test\continuity.tsv"
-if($rows.Count -ne 15){throw 'Missing playback rows.'}
-Write-Host "Playback checks passed. Report: $test\continuity.tsv"
+$rows=Get-Content -Encoding UTF8 -LiteralPath $arguments[0]
+if($rows.Count -ne $expected){throw 'Missing playback rows.'}
+Write-Host "Playback checks passed. Report: $($arguments[0])"

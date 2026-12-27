@@ -70,7 +70,20 @@ public final class JavaEditor extends BorderPane {
         area.setAccessibleText("Java 代码，点击行号设置断点，Ctrl 加 F 查找");
         area.setParagraphGraphicFactory(this::gutter);
         area.heightProperty().addListener((obs, old, next) -> {
-            if (active > 0 || errorLine > 0) requestReveal();
+            int target = active + errorLine;
+            if (!valid(target)) return;
+            // A language switch marks a line before the new editor has a scene.
+            // Set its scroll target at the first measured height, before cells are laid out.
+            if (old.doubleValue() < 8 && next.doubleValue() >= 8) {
+                // In a short, wrapped viewport the estimated heights of preceding
+                // paragraphs can push the target below the bottom edge on first paint.
+                if (area.isWrapText() && next.doubleValue() < fontPixels * 12.0) {
+                    area.showParagraphAtTop(target - 1);
+                } else {
+                    area.showParagraphAtCenter(target - 1);
+                }
+            }
+            requestReveal();
         });
         area.widthProperty().addListener((obs, old, next) -> {
             insets.update();

@@ -1,8 +1,11 @@
 package cn.algostudio.desktop;
 
 import cn.algostudio.core.Frame;
+import cn.algostudio.core.Op;
 import cn.algostudio.engine.Player;
 import cn.algostudio.library.Catalog;
+import cn.algostudio.library.CppCatalog;
+import cn.algostudio.renderer.VisualBoard;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
 import javafx.scene.layout.Region;
@@ -138,6 +141,79 @@ public final class ContinuityAudit {
         return report + "\t" + jumps.size() + "\tPASS";
     }
 
+    private record Selection(int index, int size, int source, int target, double speed, Op action,
+                             VisualBoard board, int changes, boolean firstVisible) {}
+
+    private static Selection changeLanguage(int slot, boolean cpp) {
+        StudyView before = app.current();
+        int[] size = SIZES[slot % SIZES.length];
+        root.setMinSize(0,0); root.setPrefSize(size[0],size[1]); root.resize(size[0],size[1]);
+        int count = before.player.trace().size();
+        int index = slot % 13 == 0 ? 0 : slot % 11 == 0 ? count-1 : (29*slot + 11) % count;
+        double speed = Player.SPEEDS.get(slot % Player.SPEEDS.size());
+        before.transport.selectSpeed(speed); before.speed(speed);
+        before.watch.editor.setWrapText(true); before.seek(index); layout();
+        validateState(before,(CodeArea)before.watch.editor.lookup(".code-area"));
+        var position = CppCatalog.sourcePosition(before.lesson.id(),before.player.trace(),index);
+        int target = cpp ? position.cppLine() : position.javaLine();
+        int source = before.player.frame().line();
+        Op operation = before.player.frame().op();
+        int changes = slot % 7 == 0 ? 3 : 1;
+        for (int i=0; i<changes; i++) {
+            boolean next = i % 2 == 0 ? cpp : !cpp;
+            int line = next == cpp ? target : source;
+            app.current().watch.language.getItems().get(next ? 1 : 0).fire();
+            var after = app.current();
+            require(after.cpp == next && after.watch.editor.isCpp() == next, "Language selector");
+            require(after.canvas == before.canvas, "Canvas replaced during switch");
+            require(after.watch.editor.highlightedLine() == line, before.lesson.id()+" preview L"+line);
+        }
+        // Measure the first layout on this same FX turn, before a deferred worker callback.
+        layout();
+        var area = (CodeArea)app.current().watch.editor.lookup(".code-area");
+        return new Selection(index,count,source,target,speed,operation,before.canvas,changes,visible(area,target));
+    }
+
+    private static void auditSwitches(Path target) throws Exception {
+        try (var writer = Files.newBufferedWriter(target)) {
+            writer.write("lesson\tto\tstep\ttotal\tfrom_line\tto_line\tspeed\tswitches\tvisible_first_layout\tstatus\n");
+            int i = 0, changes = 0, first = 0;
+            for (var lesson : Catalog.all()) {
+                int slot = i++;
+                fx(() -> {
+                    if (slot % 6 == 0) app.setTheme(THEMES[(slot / 6) % THEMES.length]);
+                    app.open(lesson); return null;
+                });
+                ready(lesson.id(),false);
+                for (boolean cpp : List.of(true,false)) {
+                    var selection = fx(() -> changeLanguage(slot*2+(cpp ? 0 : 1),cpp));
+                    ready(lesson.id(),cpp);
+                    fx(() -> {
+                        layout();
+                        var view = app.current();
+                        var area = (CodeArea)view.watch.editor.lookup(".code-area");
+                        validateState(view,area);
+                        require(view.player.index() == selection.index() && view.player.trace().size() == selection.size()
+                                && view.player.frame().op() == selection.action(), lesson.id()+" step changed");
+                        require(view.player.frame().line() == selection.target() && view.player.speed() == selection.speed()
+                                && view.canvas == selection.board(), lesson.id()+" switch state");
+                        require(visible(area,selection.target()), lesson.id()+" line outside viewport");
+                        return null;
+                    });
+                    require(errors.isEmpty(),errors.toString());
+                    changes += selection.changes();
+                    if (selection.firstVisible()) first++;
+                    writer.write(String.format(Locale.ROOT,"%s\t%s\t%d\t%d\t%d\t%d\t%.2f\t%d\t%b\tPASS\n",
+                            lesson.id(),cpp?"C++":"Java",selection.index()+1,selection.size(),selection.source(),
+                            selection.target(),selection.speed(),selection.changes(),selection.firstVisible()));
+                    writer.flush();
+                }
+                if (i % 12 == 0) System.out.printf("Lessons %d, menu changes %d, visible on first layout %d/%d%n",
+                        i,changes,first,i*2);
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Path target = Path.of(args[0]).toAbsolutePath();
         Files.createDirectories(target.getParent());
@@ -158,6 +234,10 @@ public final class ContinuityAudit {
                 return null;
             });
             ready(null,false);
+            if (args.length > 1 && "--switches".equals(args[1])) {
+                auditSwitches(target);
+                return;
+            }
             try (var writer = Files.newBufferedWriter(target)) {
                 writer.write("language\tlesson\ttheme\tlogical_size\tspeed\tpulses\tvisible_events\twrapped\tline_jumps_gt3\tsame_line\textra_layout_pulses\tseeks\tstatus\n");
                 for (boolean cpp:List.of(false,true)) {
