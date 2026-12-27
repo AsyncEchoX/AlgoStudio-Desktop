@@ -1,0 +1,42 @@
+name=完全平方数
+topics=动态规划
+difficulty=2
+lc=279
+slug=perfect-squares
+scene=一个正整数可以写成若干完全平方数之和。允许重复使用同一平方数，求最少需要多少项。
+format=输入整数 n（0～80）。输出和为 n 所需的最少正平方数个数，同一个平方数可多次使用。
+pre=零钱兑换的最后一枚思路、平方数列表、Math.min 最小值转移。
+idea=把面额换成 1、4、9、16 等正平方数。计算某个目标 i 时，尝试拿走一个不超过 i 的平方数 j²，余下 i − j² 已经有最优解，再加上刚拿走的这一项即可。
+proof=对任意最优拆分，移除最后一项后必然是剩余值的最优拆分，否则替换为更短的剩余拆分能减少总个数。因为枚举了所有可能作为末项的平方数，所以不会漏掉最优解。
+vars=dp[i] 是凑出整数 i 的最少平方数个数，j 是正整数平方根，square 为 j²，candidate 为使用一个 square 后的总项数。
+invariant=外层完成 i 时，所有不大于 i 的目标都已得到最少项数。内层枚举前 j 个平方数后，当前格保留已尝试选择中的最少值。
+time=O(n√n)。第 i 个目标最多枚举 ⌊√i⌋ 种平方数，不超过 √n，总计至多 n√n 次。
+space=O(n + 1)。一维数组保存每个较小整数的最优答案，平方数直接由循环变量计算。
+boundary=0 不需要任何数，返回 0。每个正整数都能用若干个 1 凑出，因此初始上界可以设为 i。目标本身为平方数时答案为 1。
+mistakes=不能总是先拿最大的平方数。12 若先取 9，会得到 9 + 1 + 1 + 1，实际 4 + 4 + 4 只要 3 个。内层不能从 j = 0 开始。
+pitch=这是一个物品集合由平方数生成的最少枚数问题。我用较小目标的最优值推当前格，逐个试最后一个平方数。时间来自 n 个状态乘每格至多根号 n 个候选。
+template=public int numSquares(int n) {\n    int[] dp = new int[n + 1];\n    for (int i = 1; i <= n; i++) {\n        dp[i] = i;\n        for (int j = 1; j <= i / j; j++) dp[i] = Math.min(dp[i], dp[i-j*j] + 1);\n    }\n    return dp[n];\n}
+case=12 => 3
+case=13 => 2
+case=16 => 1
+case=0 => 0
+case=7 => 4
+run=return s.numSquares(in.range(in.num(), 0, 80));
+%%
+    public int numSquares(int n) { // 完全平方数可重复使用
+        int[] dp = new int[n + 1]; // dp[0] 默认等于 0
+        //> t.row("最少个数",DP,dp).focus(0).step(START,"先从 0 开始。正数格尚未计算，每格都会尝试 1、4、9 等可用平方数。","n",n,"dp[0]",0);
+        for (int i = 1; i <= n; i++) { // 从小目标向大目标推
+            dp[i] = i; // 最差可以全部选 1
+            //> t.row("最少个数",DP,dp).focus(i).step(WRITE,"把 "+i+" 拆成 "+i+" 个 1，先得到一个一定可行的上界。","i",i,"dp[i]",i);
+            for (int j = 1; j <= i / j; j++) { // 保证 j² 不超过 i，也避免比较时相乘溢出
+                int square = j * j; // 生成一个合法的平方数
+                int candidate = dp[i - square] + 1; // 拿出它，再查剩余数量
+                //> t.use("最少个数").focus(i).deps(i-square).step(READ,"尝试 "+square+"，剩余 "+(i-square)+" 最少用 "+dp[i-square]+" 个，所以候选是 "+candidate+"。","i",i,"j",j,"square",square,"candidate",candidate,"当前值",dp[i]);
+                dp[i] = Math.min(dp[i], candidate); // 取已见到的最小项数
+                //> t.row("最少个数",DP,dp).focus(i).deps(i-square).var("dp[i]",dp[i]).quiz("加入这个候选后，最少项数暂为多少？",dp[i],"在当前记录和候选值之间取最小。").step(UPDATE_DP,"目标 "+i+" 在本次比较后最少用 "+dp[i]+" 个平方数。");
+            }
+        }
+        //< t.use("最少个数").focus(n).deps().step(RETURN_FUNCTION,"凑出 "+n+" 最少需要 "+dp[n]+" 个正平方数。","n",n,"最少项数",dp[n]);
+        return dp[n]; // 第 n 格给出了目标值所需最少项数
+    }

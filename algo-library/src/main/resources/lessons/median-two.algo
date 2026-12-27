@@ -1,0 +1,63 @@
+name=寻找两个正序数组的中位数
+topics=基础算法,数组与双指针
+difficulty=3
+lc=4
+slug=median-of-two-sorted-arrays
+scene=两台设备各自保存了有序读数。要计算把两批读数放在一起后的中位数，奇数和偶数个读数需要分别处理。
+format=两行非递减整数数组，允许其中一个为 []。输出合并后中位数，偶数项取中间两数的平均，至少提供一个值。
+pre=左闭右开边界二分、切分点、奇偶性、用哨兵处理越界。
+idea=让较短数组 A 在下标 i 处分开，B 在下标 j 处分开，固定 i+j=(m+n+1)/2。只要左半中最大的项不大于右半中最小的项，左半就包含合并后的前一半元素，无须真正合并。
+proof=当 B 左端末项大于 A 右端首项，说明 A 分给左半的值太少，应增大 i。随着 i 增大，A 的右首不减而 B 的左末不增，可以二分第一个满足 B左≤A右 的切分。若 i>0，上一个切分不满足此式，恰好意味着 A左<B右。i=0 时第二个条件自然成立。
+vars=i、j 是两边分别贡献的元素数量。half 是左半总长度。aL、bL 为左半末值，aR、bR 为右半首值，缺失时分别当作负无穷和正无穷。
+invariant=真实切分点一定在 0 到 m 之间。比 left 小的下标都给 A 的左半分少了，right 起的合法切点都满足 B左≤A右。始终让 A 更短，保证 j 也在合法范围。
+time=O(log(min(m,n)+1))。在较短数组的 m+1 个切分位置上二分，不扫描两个数组；输入有序性由演示入口单独验证。
+space=O(1)。只保存两个数组引用、切分下标和四个相邻值，未申请合并数组。
+boundary=只有一个数组有值时切分仍成立。偶数长度用 long 进行两数之和，避免最大 int 叠加溢出。两个数组都空时中位数无定义。
+mistakes=切分点可以是 m，因此二分右开边界是 m+1。左末下标为 i−1，右首才是 i。不要在 i=m 时读取 a[i]。
+pitch=我按数量将有序数组分成左右两组，只二分短数组的切分位置。找到两组互不逆序的最早切分后，奇数取左最大，偶数取左右边界的平均值。
+template=double findMedianSortedArrays(int[] a, int[] b) {\n    if (a.length > b.length) {\n        int[] tmp = a;\n        a = b;\n        b = tmp;\n    }\n    int m = a.length, n = b.length;\n    int half = (m + n + 1) / 2;\n    int left = 0, right = m + 1;\n    while (left < right) {\n        int i = left + (right - left) / 2;\n        int j = half - i;\n        if (i < m && j > 0 && a[i] < b[j - 1]) left = i + 1;\n        else right = i;\n    }\n    int i = left, j = half - i;\n    long aL = i == 0 ? Long.MIN_VALUE : a[i - 1];\n    long bL = j == 0 ? Long.MIN_VALUE : b[j - 1];\n    long low = Math.max(aL, bL);\n    if ((m + n) % 2 == 1) return low;\n    long aR = i == m ? Long.MAX_VALUE : a[i];\n    long bR = j == n ? Long.MAX_VALUE : b[j];\n    long high = Math.min(aR, bR);\n    return (low + high) / 2.0;\n}
+case=1 3|2 => 2.0
+case=1 2|3 4 => 2.5
+case=[]|2 3 4 => 3.0
+case=1 1|1 1 => 1.0
+case=2147483647|2147483647 => 2.147483647E9
+case=-2147483648|2147483647 => -0.5
+run=int[] a=in.ints(),b=in.ints(); in.check(a.length+b.length>0,"不能同时为空"); for(int[] x:List.of(a,b))for(int i=1;i<x.length;i++)in.check(x[i-1]<=x[i],"两个数组均需非递减"); return s.findMedianSortedArrays(a,b);
+%%
+    public double findMedianSortedArrays(int[] a, int[] b) { // 只二分较短数组
+        if (a.length > b.length) { // 交换引用，不复制元素
+            int[] tmp = a; // 保留原来的长数组引用
+            a = b; // 把短数组放在要二分的位置
+            b = tmp; // 恢复长数组的引用，两个数组均未复制
+        }
+        int m = a.length, n = b.length; // 保证 m ≤ n
+        int half = (m + n + 1) / 2; // 奇数时左半比右半多一项
+        int left = 0, right = m + 1; // 切分点的合法下标是 0 至 m
+        //> t.row("A · 短数组",a).row("B · 长数组",b).step(START,"左半共需要 "+half+" 项。二分短数组的 "+(m+1)+" 个切分点。","m",m,"n",n,"half",half,"left",left,"right",right);
+        while (left < right) { // 在 [left, right) 内寻找最小合格切点
+            int i = left + (right - left) / 2; // A 左半项数
+            int j = half - i; // B 左半项数随之确定
+            //> t.use("A · 短数组").ptr("i",i).range(0,i).use("B · 长数组").ptr("j",j).range(0,j).quiz("若 A 贡献 "+i+" 个，B 应贡献几个？",j,"左半总量 "+half+" 减去 "+i+"。").step(SELECT_RANGE,"尝试切点 i = "+i+"，j = "+j+"，两个高亮前缀的长度之和为 "+half+"。","left",left,"right",right,"i",i,"j",j,"half",half);
+            if (i < m && j > 0 && a[i] < b[j - 1]) { // B 的左末大于 A 的右首
+                left = i + 1; // A 对左半贡献太少
+                //> t.var("left",left).step(MOVE_POINTER,"A 的右首 "+a[i]+" 小于 B 的左末 "+b[j-1]+"，应多取 A，left 改为 "+left+"。");
+            } else { // 切点已满足 B 的左半末项不大于 A 右半首项
+                right = i; // 当前满足该侧条件，尝试更小切点
+                //> t.var("right",right).step(MOVE_POINTER,"B 的左末没有越过 A 的右首。保留此切分并向左逼近，right 改为 "+i+"。");
+            }
+        }
+        int i = left, j = half - i; // 两侧都已满足顺序条件
+        long aL = i == 0 ? Long.MIN_VALUE : a[i - 1]; // A 左半末值
+        long bL = j == 0 ? Long.MIN_VALUE : b[j - 1]; // B 左半末值
+        long low = Math.max(aL, bL); // 合并后左半最大值
+        //> t.use("A · 短数组").ptr("i",i).range(0,i).use("B · 长数组").ptr("j",j).range(0,j).step(READ,"切分完成，左侧最大值是 "+low+"。","i",i,"j",j,"low",low);
+        if ((m + n) % 2 == 1) { // 奇数只需要中间一项
+            //< t.step(RETURN_FUNCTION,"左半多出的一项正是中位数 "+low+"。");
+            return low; // 左半比右半多一个，左半最大值正好居中
+        }
+        long aR = i == m ? Long.MAX_VALUE : a[i]; // A 右半首值
+        long bR = j == n ? Long.MAX_VALUE : b[j]; // B 右半首值
+        long high = Math.min(aR, bR); // 合并后右半最小值
+        //< t.var("high",high).step(RETURN_FUNCTION,"总数为偶数，取 "+low+" 与 "+high+" 的平均值。");
+        return (low + high) / 2.0; // long 先相加，再做浮点除法
+    }

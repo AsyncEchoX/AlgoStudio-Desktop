@@ -1,0 +1,63 @@
+name=全排列 II
+topics=递归与回溯
+difficulty=2
+lc=47
+slug=permutations-ii
+scene=有些卡片上的数字相同。生成全部不同的排列，把两张相同卡片对换不能算新方案。
+format=第一行输入 0～5 个整数，允许重复。输出按数值字典序排列的互不相同的全排列。
+pre=排序、布尔标记数组、排列的逐层选择、同一层内去重。
+idea=先排序，让相同数字相邻。规定相同值的多个副本只能依次从左到右选。尝试第 i 项时，若它和前一项相同，且前一项仍未使用，这个分支就与先用前一项重复。
+proof=每个值排列都能把相同值的各次出现依次对应到最靠左的未用副本，因此规则不会遗漏合法排列。这个对应又是唯一的，交换等值副本造成的重复分支都会被剪掉。
+vars=used[i] 指下标 i 是否已在当前路径中，i − 1 只在 i > 0 时访问。path 保存具体数值，长度表示已经选了多少个位置。
+invariant=对于一段相等的值，当前路径中已用的下标一定构成这段的某个前缀。返回上层必须同时还原 used 标记和列表。
+time=最坏 O((n + 1) · n!)，数字各异时每个内部结点扫描 n 个下标，叶子复制长度为 n 的结果。重复值多时实际分支会显著减少。
+space=辅助空间 O(n + 1)，包含标记数组、路径和递归栈。若有 M 个不同排列，保存输出再用 O((n + 1) · M)。
+boundary=全相同时只有一种排列。空数组也存在一个空排列。可以有多个相等的负数。
+mistakes=!used[i − 1] 才表示更靠左的等值副本还可选。若它已在上一层用过，这一层必须允许继续用相同数值的另一份。
+pitch=相等的数字本身不可区分，所以我给副本规定唯一的取用顺序。排序后只要检查前一个相同数是否已经用过，就能在搜索时去重，而无需存储所有排列再用集合过滤。
+template=public List<List<Integer>> permuteUnique(int[] nums) {\n    Arrays.sort(nums);\n    List<List<Integer>> ans = new ArrayList<>();\n    dfs(nums, new boolean[nums.length], new ArrayList<>(), ans);\n    return ans;\n}\nprivate void dfs(int[] a, boolean[] used, List<Integer> path,\n                 List<List<Integer>> ans) {\n    if (path.size() == a.length) { ans.add(new ArrayList<>(path)); return; }\n    for (int i = 0; i < a.length; i++) {\n        if (used[i] || (i > 0 && a[i] == a[i-1] && !used[i-1])) continue;\n        used[i] = true; path.add(a[i]);\n        dfs(a, used, path, ans);\n        path.remove(path.size() - 1); used[i] = false;\n    }\n}
+case=1 1 2 => [[1, 1, 2], [1, 2, 1], [2, 1, 1]]
+case=2 2 2 => [[2, 2, 2]]
+case=[] => [[]]
+case=3 -1 => [[-1, 3], [3, -1]]
+run=int[] a = in.ints(); in.check(a.length <= 5, "全排列演示最多 5 项"); return s.permuteUnique(a);
+%%
+    public List<List<Integer>> permuteUnique(int[] nums) { // 相等元素的不同身份不产生新答案
+        //> t.tree().row("a",nums).step(START,"先排序，让所有相同值相邻，再给相同副本规定取用顺序。","nums",nums);
+        Arrays.sort(nums); // 每组相等副本变成连续的一段
+        List<List<Integer>> ans = new ArrayList<>(); // 收集互异排列
+        boolean[] used = new boolean[nums.length]; // 记录本路径用过的下标
+        //> t.row("a",nums).row("used",used).row("path",Kind.PATH,List.of()).step(WRITE,"排序后，相等的值从左往右依次使用。","nums",nums,"used",used);
+        dfs(nums, used, new ArrayList<>(), ans); // 先从空路径开始
+        //< t.use("a").focus().use("used").focus().step(RETURN_FUNCTION,"得到 "+ans.size()+" 个不同排列。","ans",ans);
+        return ans; // 同值副本按唯一顺序选取，结果无重复
+    }
+
+    private void dfs(int[] a, boolean[] used, List<Integer> path, List<List<Integer>> ans) { // 每层填一个位置
+        //> t.enter("dfs","已选 "+path.size()).step(ENTER_FUNCTION,"当前路径 "+path+"，下一位只能选还没有使用的下标。","path",path,"used",used);
+        if (path.size() == a.length) { // 每个副本都已经使用
+            ans.add(new ArrayList<>(path)); // 保存独立快照
+            //> t.row("ans",RESULT,ans).focus(ans.size()-1).var("答案数",ans.size()).step(WRITE,"记录排列 "+path+"。");
+            //< t.leave("void").step(RETURN_FUNCTION,"已填满所有位置。");
+            return; // 排列已经填满，不再向下递归
+        }
+        for (int i = 0; i < a.length; i++) { // 每层都从第一个下标检查
+            if (used[i]) continue; // 下标不可复用
+            //< t.use("a").focus(i).use("used").focus(i).quiz("此时能选择下标 "+i+" 吗？（是/否）",!(i>0&&a[i]==a[i-1]&&!used[i-1]),"先使用更靠左且同值的副本。").step(COMPARE,"检查下标 "+i+" 的值 "+a[i]+"。"+(i>0&&a[i]==a[i-1]?"左侧相同副本"+(used[i-1]?"已用，可以选择。":"未用，需要跳过。"):"这是该值的第一个副本。"),"i",i,"path",path,"used",used);
+            if (i > 0 && a[i] == a[i - 1] && !used[i - 1]) { // 同层优先使用左边的副本
+                //< t.step(PRUNE,"相同值的前一个副本还空着。这里再选会重复同一组排列。");
+                continue; // 跳过这一等值分支，试下一个下标
+            }
+            used[i] = true; // 占用当前副本
+            //> t.row("used",used).focus(i).var("used",used).step(WRITE,"先占用下标 "+i+"，本分支不能再选同一个副本。");
+            path.add(a[i]); // 放入排列
+            //> t.row("used",used).focus(i).row("path",Kind.PATH,path).step(PUSH,"选用下标 "+i+"，把 "+a[i]+" 加入路径。","i",i,"used",used,"path",path);
+            dfs(a, used, path, ans); // 继续填下一位
+            path.remove(path.size() - 1); // 去掉本层加入的值
+            //> t.row("path",Kind.PATH,path).step(POP,"撤销本层加入的 "+a[i]+"，下一步还要释放下标。","i",i,"path",path,"used",used);
+            used[i] = false; // 释放下标，交给兄弟分支
+            //> t.use("a").focus(i).row("used",used).focus(i).row("path",Kind.PATH,path).step(BACKTRACK,"路径已还原，释放 used["+i+"]。","i",i,"used",used,"path",path);
+        }
+        //< t.leave("void").step(RETURN_FUNCTION,"此层的合法副本都枚举完毕。");
+        return; // 可用且不重复的选择全部尝试完毕
+    }

@@ -1,0 +1,49 @@
+name=搜索旋转排序数组
+topics=数组与双指针,基础算法
+difficulty=2
+lc=33
+slug=search-in-rotated-sorted-array
+scene=有序表曾整体轮转，原来的末尾可能接在原来的开头之前。给定一个目标值，找到它在当前表里的位置。
+format=第一行是互不相同的升序数组一次旋转后的序列，第二行给出 target。输出命中的下标，缺失返回 −1。
+pre=左闭右开二分、旋转数组中的单个下降点。检查当前范围的最左值和最右值时要用 right−1。
+idea=当前范围最多包含一次从大到小的断开。将数组从中点分开，总有一半有序。先判断哪一侧有序，再通过值域决定目标是否可能留在其中。
+proof=若 a[left]≤a[mid]，从 left 到 mid 之间没有断开。目标若在这段有序值域内，另一半不可能再出现同一个值；否则这一整段可排除。左段无序时，右段必有序，结论对称。
+vars=left、right 为候选边界，mid 为当前被比较的位置，keepLeft 表示排除 mid 后是否继续搜索左半。
+invariant=每轮开始时，若目标存在，一定在 [left,right) 内。命中立即返回，否则把 mid 以及可以排除的一侧一并删掉。
+time=O(log n)。元素互异使区间方向可以常数时间判断，每轮保留至多一半；输入合法性检查在演示适配层独立完成。
+space=O(1)。只保存两端、中点和一个布尔变量。
+boundary=未旋转、只有一个元素、旋转点在边界都应正常处理。空数组返回 −1。含重复项的版本需要额外分支，本课程拒绝这种输入。
+mistakes=right 是不包含的端点，右半的最后一个值要用 a[right−1]。一定先判断相等，再用不等式判断左右范围。
+pitch=旋转数组不再整体有序，但有且只有至多一个断开点。每轮找出有序的一半，用目标是否在该值域来排除一侧，因此保持对数查找。
+template=int search(int[] a, int target) {\n    int left = 0, right = a.length;\n    while (left < right) {\n        int mid = left + (right - left) / 2;\n        if (a[mid] == target) return mid;\n        boolean keepLeft;\n        if (a[left] <= a[mid]) keepLeft = a[left] <= target && target < a[mid];\n        else keepLeft = !(a[mid] < target && target <= a[right - 1]);\n        if (keepLeft) right = mid; else left = mid + 1;\n    }\n    return -1;\n}
+case=4 5 6 7 0 1 2|0 => 4
+case=1 2 3|4 => -1
+case=[]|5 => -1
+case=3 1|3 => 0
+case=7|7 => 0
+run=int[] a=in.ints(); int drops=0; for(int i=0;i<a.length;i++){ int next=a[(i+1)%a.length]; if(a[i]>next)drops++; in.check(a.length<=1||a[i]!=next,"旋转数组要求互异元素"); } in.check(drops<=1,"请提供严格递增数组的一次旋转"); return s.search(a,in.num());
+%%
+    public int search(int[] a, int target) { // 查找旋转数组中的互异目标
+        int left = 0, right = a.length; // 维护左闭右开区间
+        //> t.row("a",a).range(left,right).ptr("left",left,"right",right).step(START,"当前区间最多有一次下降，总能找到有序的一侧。","left",left,"right",right,"target",target);
+        while (left < right) { // 仍有候选
+            int mid = left + (right - left) / 2; // 中点属于区间
+            //> t.ptr("left",left,"mid",mid,"right",right).focus(mid).var("mid",mid).var("a[mid]",a[mid]).quiz("中点是否命中？（是/否）",a[mid]==target,"比较中点值与目标值。").step(READ,"读取 a["+mid+"] = "+a[mid]+"，先排查是否直接命中。");
+            if (a[mid] == target) { // 已找到目标
+                //< t.step(RETURN_FUNCTION,"中点值恰好等于 "+target+"，返回 "+mid+"。");
+                return mid; // 中点值与目标相同，直接返回当前下标
+            }
+            boolean keepLeft; // 是否保留不包含 mid 的左半
+            if (a[left] <= a[mid]) { // 左段有序
+                keepLeft = a[left] <= target && target < a[mid]; // 确认目标在左段的数值范围内
+                //> t.var("keepLeft",keepLeft).step(COMPARE,"左侧从 "+a[left]+" 到 "+a[mid]+" 有序。"+(keepLeft?"目标在左半的值域内。":"可以排除左半。"));
+            } else { // 右段有序
+                keepLeft = !(a[mid] < target && target <= a[right - 1]); // 目标不在右段才保留左半
+                //> t.var("keepLeft",keepLeft).step(COMPARE,"右侧从 "+a[mid]+" 到 "+a[right-1]+" 有序。"+(keepLeft?"目标不在右半值域。":"保留右半。"));
+            }
+            if (keepLeft) right = mid; else left = mid + 1; // 已确认 mid 不等于目标
+            //> t.ptr("left",left,"right",right).focus().range(left,right).var("left",left).var("right",right).step(MOVE_POINTER,"剩余候选 ["+left+", "+right+")。");
+        }
+        //< t.step(RETURN_FUNCTION,"候选区间为空，查找失败。");
+        return -1; // 没有匹配元素
+    }

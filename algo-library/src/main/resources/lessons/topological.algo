@@ -1,0 +1,79 @@
+name=拓扑排序
+topics=图论,栈队列与堆
+difficulty=2
+lc=210
+slug=course-schedule-ii
+scene=给出学习任务及先修关系，排出一个能依次完成所有任务的顺序。若存在相互等待的环，就没有可行顺序。
+format=第一行是课程数 n（1～16），第二行为先修关系 a b，表示 b 先于 a，分号分隔且至多 48 对，无关系写 []。输出一种合法学习顺序，存在环时返回 []。
+pre=有向图入度、队列、课程表的依赖关系。
+idea=把每门课尚缺的先修课数记为当前入度。先把入度为 0 的课程全部入队。每学完一门，就把它指向的课程入度减一。刚好减到 0 时，说明最后一个先修条件已经满足。
+proof=每次从队首取出的课程都没有未处理前驱，所以把它放到当前次序末尾是合法的。若队列为空却仍有未学课程，则剩余每个顶点都至少有一个剩余前驱，沿前驱不断回溯必然在有限图中遇到环。
+vars=degree[v] 是 v 尚未满足的依赖边数。q 只保存已就绪的课程，order 是结果数组，size 记录已经写入的有效项数。
+invariant=每轮开始时 degree 等于删去上一轮全部已完成课程后的入度。队列中的点恰好是未输出且入度为 0 的顶点。
+time=O(V + E)。初始统计所有边，后续每条边再被删除一次。每门课只会在入度变成零时入队一次。
+space=O(V + E) 邻接表和入度统计，队列及输出数组各至多 V 个数。
+boundary=存在多门就绪课时答案可以不唯一。这里按课程编号初始化队列，后续按输入边的顺序入队。若只有部分课程完成，不能把不完整前缀当作合法答案。
+mistakes=维护入度时要和邻接表的方向一致。检查的是减一之后的新值；使用 degree[v]-- == 0 会迟一次。重复边应一一登记、一一消去。
+pitch=我用 Kahn 算法不断移去入度为零的点。每次移去都能安全地放在当前顺序末尾。如果最终数量不足总课程数，剩余部分就存在环。
+template=public int[] findOrder(int n, int[][] prerequisites) {\n    List<List<Integer>> g = new ArrayList<>();\n    for (int i = 0; i < n; i++) g.add(new ArrayList<>());\n    int[] degree = new int[n], order = new int[n];\n    int size = 0;\n    for (int[] p : prerequisites) {\n        g.get(p[1]).add(p[0]);\n        degree[p[0]]++;\n    }\n    Queue<Integer> q = new ArrayDeque<>();\n    for (int i = 0; i < n; i++) if (degree[i] == 0) q.offer(i);\n    while (!q.isEmpty()) {\n        int u = q.poll(); order[size++] = u;\n        for (int v : g.get(u)) if (--degree[v] == 0) q.offer(v);\n    }\n    return size == n ? order : new int[0];\n}
+case=4|1 0;2 0;3 1;3 2 => [0, 1, 2, 3]
+case=3|1 0;2 1;1 2 => []
+case=3|[] => [0, 1, 2]
+case=4|2 0;2 1;3 2;2 0 => [0, 1, 2, 3]
+case=1|0 0 => []
+run=int n = in.range(in.num(), 1, 16); int[][] e = in.grid(); in.check(e.length <= 48, "最多 48 条边"); for (int[] r : e) { in.check(r.length == 2, "每条边需要 2 个数"); in.range(r[0], 0, n - 1); in.range(r[1], 0, n - 1); } return s.findOrder(n, e);
+%%
+    public int[] findOrder(int n, int[][] prerequisites) { // 返回一种先修关系允许的次序
+        List<List<Integer>> g = new ArrayList<>(); // 记录每门课可以解锁哪些后续课
+        for (int i = 0; i < n; i++) g.add(new ArrayList<>()); // 每门课都要建表
+        int[] degree = new int[n]; // 剩余先修条件数
+        for (int[] p : prerequisites) { // 每一对都是一条从 p[1] 到 p[0] 的边
+            g.get(p[1]).add(p[0]); // 登记后继
+            degree[p[0]]++; // 入度只增加在后继一侧
+        }
+        Queue<Integer> q = new ArrayDeque<>(); // 保存已经就绪的课程
+        int[] order = new int[n]; // 分配结果空间
+        int size = 0; // 有效前缀初始为空
+        //> removed = new int[n];
+        //> draw(prerequisites,degree,q,order,size,-1,-1);
+        //> t.step(START,"degree 表示尚缺多少先修条件。先把入度为 0 的课程放进队列。","degree",degree,"size",size,"q",q,"邻接表",g);
+        for (int i = 0; i < n; i++) { // 先按编号顺序寻找全部起点
+            //< t.use("degree").focus(i).count(0,1).step(COMPARE,"课程 "+i+" 当前入度为 "+degree[i]+"。"+(degree[i]==0?"已满足全部先修要求，可以入队。":"还需要等待先修课。"),"i",i,"degree[i]",degree[i],"q",q,"size",size);
+            if (degree[i] == 0) { // 没有任何前置要求
+                q.offer(i); // 可以直接选
+                //> draw(prerequisites,degree,q,order,size,-1,-1);
+                //> t.use("degree").focus(i).use("就绪").focus(q.size()-1).step(ENQUEUE,"课程 "+i+" 无需先修，加入就绪队列。","i",i,"q",q,"degree",degree,"size",size);
+            }
+        }
+        while (!q.isEmpty()) { // 一个就绪点都没有时停止
+            int u = q.poll(); // 确定下一门要学的课程
+            //> draw(prerequisites,degree,q,order,size,u,-1);
+            //> t.step(DEQUEUE,"从队首选择课程 "+u+"。它的先修要求均已满足。","u",u,"q",q,"size",size,"degree",degree,"已完成",Arrays.copyOf(order,size));
+            order[size++] = u; // 先写入，再推进结果长度
+            //> draw(prerequisites,degree,q,order,size,u,-1);
+            //> t.use("已完成").focus(size-1).step(WRITE,"选出 "+u+"，放在顺序中的第 "+size+" 位。接下来消除它发出的边。","u",u,"q",q,"size",size,"degree",degree,"已完成",Arrays.copyOf(order,size));
+            for (int v : g.get(u)) { // 逐个减少后续课的依赖数
+                degree[v]--; // 当前依赖已经满足
+                //> removed[u]++;
+                //> draw(prerequisites,degree,q,order,size,u,v);
+                //> t.use("degree").focus(v).quiz("消去 "+u+" → "+v+" 后，课程 "+v+" 还差几个条件？",degree[v],"原来的入度 "+(degree[v]+1)+" 减一。").step(UPDATE_EDGE,"消去边 "+u+" → "+v+"，剩余条件数 "+degree[v]+"。","u",u,"v",v,"degree[v]",degree[v],"degree",degree,"q",q,"size",size,"已完成",Arrays.copyOf(order,size));
+                if (degree[v] == 0) { // 只有最后一条入边消失时才入队
+                    q.offer(v); // 后续课程已就绪
+                    //> draw(prerequisites,degree,q,order,size,u,-1);
+                    //> t.use("degree").focus(v).use("就绪").focus(q.size()-1).var("q",q).step(ENQUEUE,"课程 "+v+" 的所有先修课均已完成，加入队尾。");
+                }
+            }
+        }
+        //> draw(prerequisites,degree,q,order,size,-1,-1);
+        //< t.quiz("所有课程都能按要求完成吗？（是/否）",size==n,"比较已输出课程数 "+size+" 和总数 "+n+"。").step(RETURN_FUNCTION,size==n?"全部课程均已输出，这是一种合法次序。":"还剩 "+(n-size)+" 门课，但没有就绪点，存在环，只能返回空数组。","size",size,"n",n,"degree",degree,"q",q,"已完成",Arrays.copyOf(order,size));
+        return size == n ? order : new int[0]; // 输出不足说明有环
+    }
+    //> private int[] removed;
+    //> private void draw(int[][] edges,int[] degree,Queue<Integer> q,int[] order,int size,int u,int v) {
+    //> List<Vertex> vs=new ArrayList<>(); List<Edge> lines=new ArrayList<>(); boolean[] done=new boolean[degree.length];
+    //> for(int i=0;i<size;i++) done[order[i]]=true;
+    //> for(int i=0;i<degree.length;i++) vs.add(new Vertex(i,""+i,i==u?ACTIVE:i==v?FOCUS:done[i]?DONE:q.contains(i)?Mark.PATH:NORMAL));
+    //> int[] position = new int[degree.length];
+    //> for(int[] p:edges){ int index = ++position[p[1]]; boolean now = p[1]==u&&p[0]==v&&index==removed[p[1]]; lines.add(new Edge(p[1],p[0],"",true,now?ACTIVE:index<=removed[p[1]]?MUTED:NORMAL)); }
+    //> t.network("先修 → 后续",GRAPH,vs,lines,"u",u<0?null:u,"v",v<0?null:v).row("degree",ARRAY,degree).row("就绪",QUEUE,q).row("已完成",RESULT,Arrays.copyOf(order,size));
+    //> }

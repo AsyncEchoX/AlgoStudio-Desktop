@@ -1,0 +1,92 @@
+name=树状数组 · 单点赋值与区间和
+topics=进阶数据结构
+difficulty=2
+lc=307
+slug=range-sum-query-mutable
+scene=交易额偶尔会被更正，同时要频繁查询任意一段的总和。跟踪一次单点修改影响的汇总位置。
+format=第一行输入 1 至 32 个整数，第二行用分号分隔至多 30 个操作。0 l r 查询零基闭区间 [l,r] 的和，1 i x 把下标 i 赋为 x。输出所有查询值，演示使用 long。
+pre=前缀和、二进制最低位、下标从 0 到 1 的转换。
+idea=把长度不等的前缀末段存进 bit。内部下标 i 从 1 开始，bit[i] 覆盖原数组的 [i−lowbit(i),i)。查前缀时减掉该段长度；改一点时跳到下一个包含该点的区间。
+proof=正数 i 的 lowbit(i)=i & -i 是其最低有效位代表的 2 的幂。不断减它恰好把 [0,i) 分成互不重叠的小段。不断加它则经过所有包含原位置的更大段，差量只需在这些段上累加。
+vars=nums 保存当前原值。bit 是从 1 开始的区间和，bit[0] 闲置。delta 为新值减旧值，prefix(k) 返回原数组前 k 项的和。
+invariant=对每个 i≥1，bit[i] 恰为 [i−lowbit(i),i) 的和。前缀查询时，已累加的段和剩余 [0,i) 无重叠且共同覆盖原请求。
+time=线性建表 O(n)。每个位置只向直接上级贡献一次。查询每轮清除一个最低有效位，更新每轮使最低有效位上升，均为 O(log(n+1))。
+space=O(n)。保存原数组副本和 n+1 项的树状数组。单次操作只需几个局部变量，额外 O(1)。
+boundary=查询 [0,r] 时减去 prefix(0)=0。修改第 0 项须从内部位置 1 起步。赋同值的差量为 0。差量与和都用 long。
+mistakes=把 i=0 带进加 lowbit 的循环会原地停住。单点赋值要加上差量，直接把新值加到所有块会重复计算旧值。
+pitch=我把可更新前缀和拆成若干二进制段。查询沿减 lowbit 的方向拼段，更新沿加 lowbit 的方向传递差量，闭区间和用两个前缀相减。
+template=static class NumArray {\n    final int[] nums;\n    final long[] bit;\n\n    public NumArray(int[] a) {\n        nums = a.clone();\n        bit = new long[a.length + 1];\n        for (int i = 1; i < bit.length; i++) {\n            bit[i] += a[i-1];\n            int p = i + (i & -i);\n            if (p < bit.length) bit[p] += bit[i];\n        }\n    }\n\n    public void update(int index, int val) {\n        long delta = (long) val - nums[index];\n        nums[index] = val;\n        for (int i = index + 1; i < bit.length; i += i & -i) bit[i] += delta;\n    }\n\n    private long prefix(int k) {\n        long sum = 0;\n        for (; k > 0; k -= k & -k) sum += bit[k];\n        return sum;\n    }\n\n    long range(int l, int r) { return prefix(r + 1) - prefix(l); }\n\n    public int sumRange(int l, int r) { return Math.toIntExact(range(l, r)); }\n}\n\npublic List<Long> apply(int[] nums, int[][] ops) {\n    NumArray a = new NumArray(nums);\n    List<Long> out = new ArrayList<>();\n    for (int[] op : ops)\n        if (op[0] == 1) a.update(op[1], op[2]);\n        else out.add(a.range(op[1], op[2]));\n    return out;\n}
+case=1 3 5 7 9 11|0 1 4;1 2 10;0 1 4;0 0 5 => [24, 29, 41]
+case=1 3 5|0 0 2;1 1 2;0 0 2 => [9, 8]
+case=-1|0 0 0;1 0 5;0 0 0 => [-1, 5]
+case=1 2|[] => []
+case=2147483647 2147483647|0 0 1;1 0 -2147483648;0 0 1 => [4294967294, -1]
+run=int[] nums=in.ints(); in.check(nums.length>=1&&nums.length<=32,"请输入 1 至 32 个数"); int[][] ops=in.grid(); in.check(ops.length<=30,"最多演示 30 次操作"); for(int[] op:ops){in.check(op.length==3&&(op[0]==0||op[0]==1),"求和用 0 l r，赋值用 1 i x"); in.range(op[1],0,nums.length-1); if(op[0]==0) in.range(op[2],op[1],nums.length-1);} return s.apply(nums,ops);
+%%
+    class NumArray { // 树状数组实现可修改区间和
+        private final int[] nums; // 保存最后一次赋值，便于计算差量
+        private final long[] bit; // 1 基下标，避免 lowbit(0) 停滞
+
+        public NumArray(int[] input) { // 线性建表
+            nums = input.clone(); // 不改调用者的原数组
+            bit = new long[nums.length + 1]; // 下标 0 不参与运算
+            //> t.row("nums",nums).row("bit · 位置 0 闲置",DP,bit).step(START,"原数组下标从 0 开始，bit 从 1 开始。先自左向右把每个段交给上级。","n",nums.length);
+            for (int i = 1; i < bit.length; i++) { // 子段的贡献会先于本项到达
+                bit[i] += nums[i-1]; // 加上当前区间最后一个值
+                //> t.row("nums",nums).range(i-(i&-i),i).focus(i-1).row("bit · 位置 0 闲置",DP,bit).focus(i).step(WRITE,"bit["+i+"] 收齐区间 ["+(i-(i&-i))+", "+i+") 的贡献，当前为 "+bit[i]+"。","i",i,"lowbit",i&-i,"bit[i]",bit[i]);
+                int parent = i + (i & -i); // 下一个包含本段的上级
+                //> t.var("parent",parent).quiz("下一个上级的内部下标是多少？允许越过末尾。",parent,"内部下标 "+i+" 加上 lowbit "+(i&-i)+"。").step(UPDATE_VARIABLE,"上级下标为 "+parent+"。"+(parent<bit.length?"把整段贡献交给它。":"超出数组，不再上传。"));
+                if (parent < bit.length) { // 防止越界
+                    bit[parent] += bit[i]; // 只向直接上级传递一次
+                    //> t.row("bit · 位置 0 闲置",DP,bit).focus(parent).deps(i).var("bit[parent]",bit[parent]).step(UPDATE_DP,"把 "+bit[i]+" 累加到 bit["+parent+"]，上级仍可能等待其他值。");
+                }
+            }
+            //< t.row("nums",nums).row("bit · 位置 0 闲置",DP,bit).step(EXIT_LOOP,"所有 bit 区间和已建立。","bit",bit);
+            return; // 到此每个内部位置的区间和都已经建立
+        }
+
+        public void update(int index, int val) { // 把原数组的一个位置改成新值
+            long delta = (long) val - nums[index]; // 先提升精度再相减
+            //> t.row("nums",nums).focus(index).step(UPDATE_VARIABLE,"把 "+nums[index]+" 改成 "+val+"，差量为 "+delta+"。","index",index,"val",val,"delta",delta);
+            nums[index] = val; // 记录新值，供下一次赋值使用
+            //> t.row("nums",nums).focus(index).step(WRITE,"原数组已改，接下来把差量送到包含该下标的各段。");
+            for (int i = index + 1; i < bit.length; i += i & -i) { // 逐级上跳
+                bit[i] += delta; // 经过的每段都只包含该元素一次
+                //> t.use("nums").range(i-(i&-i),i).row("bit · 位置 0 闲置",DP,bit).focus(i).ptr("i",i).var("i",i).var("bit[i]",bit[i]).step(WRITE,"区间 ["+(i-(i&-i))+", "+i+") 包含修改点。bit["+i+"] 加上 "+delta+" 得 "+bit[i]+"。");
+            }
+        }
+
+        private long prefix(int k) { // 求原数组 [0,k) 的和
+            long sum = 0; // 尚未累加任何完整区间
+            //> t.use("nums").range(0,k).focus().enter("prefix","k="+k).step(ENTER_FUNCTION,"求前 "+k+" 项之和。从右向左拆成不相交的块。","k",k,"sum",sum);
+            for (int i = k; i > 0; i -= i & -i) { // 每次去掉最低有效位
+                sum += bit[i]; // 加上当前末段
+                //> t.use("nums").range(i-(i&-i),i).row("bit · 位置 0 闲置",DP,bit).focus(i).ptr("i",i).var("i",i).var("sum",sum).step(READ,"纳入 ["+(i-(i&-i))+", "+i+") 的和 "+bit[i]+"，累计 "+sum+"，还剩前 "+(i-(i&-i))+" 项。");
+            }
+            //< t.leave(sum).step(RETURN_FUNCTION,"这个前缀的和为 "+sum+"。");
+            return sum; // k=0 时直接得到 0
+        }
+
+        long range(int left, int right) { // 原数组两端都包含
+            long a = prefix(right + 1); // 先取到右端在内的完整前缀
+            //> t.step(UPDATE_VARIABLE,"右端之前含本项的和为 "+a+"。","left",left,"right",right,"a",a);
+            long b = prefix(left); // 扣除左端之前的内容
+            //< t.row("nums",nums).range(left,right+1).row("bit · 位置 0 闲置",DP,bit).var("b",b).quiz("这次区间和是多少？",a-b,"前 "+(right+1)+" 项之和减去前 "+left+" 项之和。").step(RETURN_FUNCTION,"用 "+a+" 减去 "+b+"，得到 "+(a-b)+"。");
+            return a - b; // [left,right] 的和
+        }
+
+        public int sumRange(int left, int right) { // 标准题目查询入口
+            return Math.toIntExact(range(left, right)); // 题目保证结果在 int 内
+        }
+    }
+    public List<Long> apply(int[] nums, int[][] ops) { // 测试一系列单点赋值和区间求和
+        NumArray a = new NumArray(nums); // 预处理一次，后续重复使用
+        List<Long> out = new ArrayList<>(); // 合法 int 输入之和可能超过 int
+        for (int[] op : ops) { // 顺序保留每次修改
+            //> t.step(COMMAND,op[0]==1?"把下标 "+op[1]+" 修改为 "+op[2]+"。":"查询闭区间 ["+op[1]+", "+op[2]+"] 的和。","op",op);
+            if (op[0] == 1) a.update(op[1], op[2]); // 单点赋新值
+            else out.add(a.range(op[1], op[2])); // 求和并保存结果
+        }
+        //< t.step(RETURN_FUNCTION,"全部操作结束，历次查询结果为 "+out+"。","查询结果",out);
+        return out; // 忽略修改操作的空返回值
+    }

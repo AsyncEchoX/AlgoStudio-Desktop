@@ -1,0 +1,45 @@
+name=每日温度
+topics=栈队列与堆
+difficulty=2
+lc=739
+slug=daily-temperatures
+scene=每天早上都想知道还要等几天，才会第一次遇到严格高于当天的气温。相同温度不能结束等待。
+format=一行整数温度，输出每天等待下一个严格更暖日的天数。等不到时填 0。
+pre=数组下标、后进先出、严格大于。建议先试一遍从每一天向右搜索。
+idea=把尚未找到更暖日的下标存入栈。今天比栈顶那天更热时，就找到了那天的第一个更暖日。今天可能一次解决好几天，因此需要 while。
+proof=若 j 还在栈里，则从 j + 1 到昨天都没有比 j 更暖的日子，否则 j 早已被弹出。今天第一次满足，所以等待时长精确为 i − j。栈顶不再满足时，其下方的温度只会更高，也不需要检查。
+vars=i 是今天，j 是刚出栈的旧下标，ans[j] 等于 i − j。存下标才能同时查到旧温度并计算时间差。
+invariant=栈底到栈顶的下标严格递增，对应温度单调不增。相同温度不能互相解决，所以可以同时留在栈中。
+time=O(n)。虽然有双层循环，每个下标只会入栈一次，至多出栈一次，总操作数不超过 2n 加上循环检查。
+space=O(n)。严格下降序列会把所有下标都保留到最后，答案数组另占 n 格。
+boundary=空数组返回空数组。连续相等的温度要一直等待，递减序列全为 0。负温也适用。
+mistakes=写成 if 会漏掉同一天能解决的其他下标。写成 ≥ 会错误地把相同温度当作更暖。直接存温度会丢失两天的距离。
+pitch=我用栈存未解决的日期。较暖的今天连续弹出所有更冷的栈顶，每次弹出就确定一个最短等待时间。每个日期只进出一次，所以是线性的。
+template=int[] dailyTemperatures(int[] temperatures) {\n    int[] ans = new int[temperatures.length];\n    Deque<Integer> stack = new ArrayDeque<>();\n    for (int i = 0; i < temperatures.length; i++) {\n        while (!stack.isEmpty() && temperatures[i] > temperatures[stack.peekLast()]) {\n            int j = stack.removeLast();\n            ans[j] = i - j;\n        }\n        stack.addLast(i);\n    }\n    return ans;\n}
+case=73 74 75 71 69 72 76 73 => [1, 1, 4, 2, 1, 1, 0, 0]
+case=70 70 71 => [2, 1, 0]
+case=3 2 1 => [0, 0, 0]
+case=[] => []
+case=-1 0 => [1, 0]
+run=return s.dailyTemperatures(in.ints());
+%%
+    public int[] dailyTemperatures(int[] temperatures) { // 等待严格更暖的一天
+        int[] ans = new int[temperatures.length]; // 没等到更暖日的答案为 0
+        Deque<Integer> stack = new ArrayDeque<>(); // 保存下标，队尾作为栈顶
+        //> t.row("temperatures",temperatures).row("待解决 · 下标",STACK,stack).row("ans",RESULT,ans).step(START,"从左往右扫描。栈中保存仍在等待升温的日期下标，答案数组默认填 0。","stack",stack,"天数",temperatures.length);
+        for (int i = 0; i < temperatures.length; i++) { // 今天可能解决多个旧日期
+            //> t.use("temperatures").ptr("i",i).focus(i).use("ans").focus().step(READ,"第 "+i+" 天温度为 "+temperatures[i]+"。先检查栈里是否有更冷的日期。","i",i,"temperatures[i]",temperatures[i],"stack",stack);
+            //< t.quiz("现在需要弹栈吗？（是/否）",!stack.isEmpty()&&temperatures[i]>temperatures[stack.peekLast()],stack.isEmpty()?"空栈没有待解决日期。":"严格比较今天的 "+temperatures[i]+" 与栈顶的 "+temperatures[stack.peekLast()]+"。").step(COMPARE,stack.isEmpty()?"栈为空，直接保存今天。":"检查今天能否解决栈顶下标 "+stack.peekLast()+"。");
+            while (!stack.isEmpty() && temperatures[i] > temperatures[stack.peekLast()]) { // 比栈顶严格更暖才弹出
+                int j = stack.removeLast(); // j 是最近一个等待中的更冷日期
+                //> t.use("temperatures").ptr("j",j,"i",i).focus(j,i).row("待解决 · 下标",STACK,stack).var("j",j).var("stack",stack).step(POP,"弹出下标 "+j+"。此前它一直在栈中，说明中间没有更暖日。今天 "+temperatures[i]+" > "+temperatures[j]+"，第一次满足。");
+                ans[j] = i - j; // 用下标之差得到等待天数
+                //> t.row("ans",RESULT,ans).focus(j).var("ans[j]",ans[j]).quiz("ans["+j+"] 应写入几天？",ans[j],"日期下标相减 "+i+" − "+j+"。").step(WRITE,"ans["+j+"] = "+i+" − "+j+" = "+ans[j]+"。今天还可能解决新的栈顶，所以继续 while。");
+                //> @while (!stack.isEmpty() && temperatures[i] > temperatures[stack.peekLast()]) {@ t.use("temperatures").ptr("i",i).focus(i).use("待解决 · 下标").focus(stack.isEmpty()?new int[0]:new int[]{stack.size()-1}).quiz("刚写入等待天数后，这一天还能继续弹栈吗？（是/否）",!stack.isEmpty()&&temperatures[i]>temperatures[stack.peekLast()],stack.isEmpty()?"刚弹出的日期已经是最后一项。":"现在看新的栈顶，今天 "+temperatures[i]+" 与 "+temperatures[stack.peekLast()]+" 比较。").step(COMPARE,stack.isEmpty()?"栈已经空了，while 在第一项就停止。":"回到 while，用同一天再次比较新栈顶下标 "+stack.peekLast()+"。"+(temperatures[i]>temperatures[stack.peekLast()]?"今天依然更暖，继续弹出。":"今天没有更暖，停止弹栈。"),"i",i,"temperatures[i]",temperatures[i],"stack",stack);
+            }
+            stack.addLast(i); // 保存今天，等待未来更暖的一天
+            //> t.use("temperatures").ptr("i",i).focus(i).row("待解决 · 下标",STACK,stack).focus(stack.size()-1).step(PUSH,"保存下标 "+i+"。从栈底到顶温度不升，相等的温度也要继续等待。","i",i,"stack",stack,"ans",ans);
+        }
+        //< t.use("temperatures").ptr().focus().use("ans").focus().step(RETURN_FUNCTION,"扫描结束。仍在栈里的下标 "+stack+" 没有遇到更暖的一天，对应答案保持 0。","stack",stack,"ans",ans);
+        return ans; // 答案与原日期一一对应
+    }

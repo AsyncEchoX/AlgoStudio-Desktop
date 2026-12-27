@@ -1,0 +1,42 @@
+name=爬楼梯
+topics=动态规划
+difficulty=1
+lc=70
+slug=climbing-stairs
+scene=一次能上一级或两级台阶。步数相同但先后次序不同也算新方案，数出恰好到达指定高度的全部走法。
+format=一行输入整数 n（0～45）。每步只能上 1 级或 2 级，输出从地面到达第 n 级的不同走法总数。
+pre=按最后一步分类、数组初值、斐波那契递推。走法中步骤的先后顺序有区别。
+idea=问到达第 i 级前站在哪里。最后一步若走 1 级，就从 i − 1 出发；若走 2 级，就从 i − 2 出发。两种互斥情况要把走法数相加。
+proof=把每条到达 i 的路线去掉最后一步，恰好得到一条到达 i − 1 或 i − 2 的路线。反向补上对应步幅也是唯一的，因此两类路径数之和既不遗漏也不重复。
+vars=dp[i] 是恰好到第 i 级的走法总数。i 表示到达高度，dp[0] 是站在原地的唯一空走法。
+invariant=处理第 i 级时，dp[0..i) 已经是所有较低位置的精确走法数。最后一步只依赖左侧两格。
+time=O(n + 1)。n + 1 个状态，每个非边界状态只执行一次加法。
+space=O(n + 1) 保存完整表格供观察。若只问总数，可滚动维护最近两个值降为常数空间。
+boundary=约定 n = 0 时只有什么也不做这一种方法。n = 1 只能走一次。n = 45 时结果仍在 int 内，继续增加要换更大的类型。
+mistakes=dp[0] 若设为 0，会漏掉一次直接走两级的路径。1 再 2 和 2 再 1 是不同顺序，不能合并。
+pitch=我按最后一步分成两种互不重叠的情况。先把地面当作一个有效起点，再从低到高逐格相加，时间线性。
+template=public int climbStairs(int n) {\n    int[] dp = new int[n + 1];\n    dp[0] = 1;\n    if (n > 0) dp[1] = 1;\n    for (int i = 2; i <= n; i++) dp[i] = dp[i-1] + dp[i-2];\n    return dp[n];\n}
+case=5 => 8
+case=0 => 1
+case=1 => 1
+case=2 => 2
+case=45 => 1836311903
+run=return s.climbStairs(in.range(in.num(), 0, 45));
+%%
+    public int climbStairs(int n) { // 结果区分步幅出现的先后顺序
+        int[] dp = new int[n + 1]; // 0 代表地面
+        //> t.row("dp",DP,dp).step(START,"高度从 0 到 "+n+"，每次只许上 1 级或 2 级。","n",n);
+        dp[0] = 1; // 原地不动也是一条空路径
+        //> t.row("dp",DP,dp).focus(0).step(UPDATE_DP,"空路线只有一条，所以 dp[0] 写 1。","dp[0]",1);
+        if (n >= 1) { // n = 0 时没有第 1 格
+            dp[1] = dp[0]; // 只可能从地面走 1 级
+            //> t.row("dp",DP,dp).focus(1).deps(0).step(UPDATE_DP,"第 1 级只有从地面上来这一种走法。","dp[1]",1);
+        }
+        for (int i = 2; i <= n; i++) { // 按高度递增
+            //> t.use("dp").focus(i).deps(i-2,i-1).step(READ,"站在第 "+(i-1)+" 级时可上 1 级，站在第 "+(i-2)+" 级时可上 2 级。","i",i,"上一级",dp[i-1],"上两级",dp[i-2]);
+            dp[i] = dp[i - 1] + dp[i - 2]; // 互斥情况相加
+            //> t.row("dp",DP,dp).focus(i).deps(i-2,i-1).var("dp[i]",dp[i]).quiz("到第 "+i+" 级有多少种走法？",dp[i],"两类走法相加。").step(UPDATE_DP,dp[i-1]+" + "+dp[i-2]+" = "+dp[i]+" 种。");
+        }
+        //< t.use("dp").focus(n).deps().step(RETURN_FUNCTION,"目标高度 "+n+"，共 "+dp[n]+" 种走法。","n",n,"总数",dp[n]);
+        return dp[n]; // 只关心恰好到达目标的路线
+    }

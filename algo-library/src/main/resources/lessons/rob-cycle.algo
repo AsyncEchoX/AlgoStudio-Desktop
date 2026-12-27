@@ -1,0 +1,57 @@
+name=打家劫舍 II
+topics=动态规划
+difficulty=2
+lc=213
+slug=house-robber-ii
+scene=一圈房屋各有一定金额。不允许同时选择相邻两间，第一间和最后一间也相邻，最多能取得多少？
+format=输入一行环形房屋的非负金额，最多 60 项，每项不超过 10⁷。首尾也相邻，输出不同时选择相邻房屋时的最大收益。
+pre=线性「打家劫舍」、左闭右开区间、分类覆盖与交叠。
+idea=首尾不能同时选，因此所有合法方案至少排除其中一间。分别算排除最后一间的区间 [0,n−1) 和排除第一间的区间 [1,n)，二者都变成普通直线问题。
+proof=任一环形合法方案要么没有选尾，要么没有选首，也可能两者都没选，因此必定被这两个区间之一包含。反过来，排除任一端后剩余区间中相邻约束完整，求出的方案在环上也合法。取最大值允许两个集合交叠。
+vars=a 是排除尾部的最优收益，b 是排除首部的最优收益。line 中 left、right 限定考虑范围，prev2、prev1 是前两格的滚动最优值。
+invariant=在 line 内处理下标 i 前，prev1 是 [left,i) 的最优值，prev2 是再去掉最后一项后的最优值。两次调用必须从零重新开始。
+time=O(n)。两次线性扫描各走 n − 1 步，最后只需一次比较。
+space=O(1)。以边界参数复用输入数组，不复制区间，两个调用先后执行，各自只留常数个变量。
+boundary=没有房时返回 0。一间房不能套用两个空区间，要直接返回金额。两间房取较大者。允许两次计算都跳过首尾。
+mistakes=直接套线性算法会允许同时选下标 0 和 n − 1。排除第一间并不表示必须选最后一间，两种区间都应自由选择。
+pitch=环里只有首尾这条相邻关系额外干扰线性递推。我拆成两个至少排除一端的直线区间，各自滚动求解，最后取较大者。
+template=public int rob(int[] nums) {\n    int n = nums.length;\n    if (n == 0) return 0;\n    if (n == 1) return nums[0];\n    return Math.max(line(nums, 0, n - 1), line(nums, 1, n));\n}\nprivate int line(int[] nums, int left, int right) {\n    int a = 0, b = 0;\n    for (int i = left; i < right; i++) {\n        int next = Math.max(b, a + nums[i]);\n        a = b; b = next;\n    }\n    return b;\n}
+case=2 3 2 => 3
+case=1 2 3 1 => 4
+case=7 => 7
+case=5 1 1 5 => 6
+case=[] => 0
+run=int[] a = in.ints(); in.check(a.length <= 60, "最多 60 间房"); for (int x : a) in.range(x, 0, 10000000); return s.rob(a);
+%%
+    public int rob(int[] nums) { // 第一间和最后一间也不能同时选择
+        int n = nums.length; // 房屋数
+        //> t.row("nums",nums).focus(n>1?new int[]{0,n-1}:new int[0]).step(START,"首尾相邻，至少排除一端。把圆环拆成两个直线区间。","n",n);
+        if (n == 0) { // 空环
+            //< t.step(RETURN_FUNCTION,"没有房屋，返回 0。");
+            return 0; // 空环不提供收益
+        }
+        if (n == 1) { // 唯一一间可以直接选
+            //< t.use("nums").focus(0).step(RETURN_FUNCTION,"只有一间，直接取得 "+nums[0]+"。");
+            return nums[0]; // 单间不受首尾冲突限制
+        }
+        int a = line(nums, 0, n - 1); // 排除最后一间
+        //> t.row("两段最优",RESULT,List.of(a)).step(WRITE,"不考虑最后一间，最大收益 "+a+"。接下来排除第一间重算。","n",n,"a",a);
+        int b = line(nums, 1, n); // 排除第一间
+        //> t.row("两段最优",RESULT,List.of(a,b)).step(WRITE,"不考虑第一间时得到 "+b+"。","a",a,"b",b);
+        //< t.use("nums").ptr().range(-1,-1).focus(0,n-1).quiz("环形问题的最优收益是多少？",Math.max(a,b),"两个区间覆盖全部合法方案，取较大者。").step(RETURN_FUNCTION,"比较 "+a+" 和 "+b+"，最大收益为 "+Math.max(a,b)+"。");
+        return Math.max(a, b); // 两种情形可交叠，不影响取最大值
+    }
+
+    private int line(int[] nums, int left, int right) { // 处理 [left, right)
+        int prev2 = 0, prev1 = 0; // 每个新区间从零开始
+        //> t.enter("line","["+left+","+right+")").use("nums").range(left,right).focus().ptr().row("滚动",DP,new int[]{0,0}).step(ENTER_FUNCTION,"只扫描 ["+left+", "+right+")，两个滚动值重新置零。","left",left,"right",right,"prev2",prev2,"prev1",prev1);
+        for (int i = left; i < right; i++) { // right 不参与计算
+            int cur = Math.max(prev1, prev2 + nums[i]); // 跳过当前间，或者选择并跳过隔壁
+            //> t.use("nums").ptr("i",i).focus(i).row("滚动",DP,new int[]{prev2,prev1,cur}).ptr("prev2",0,"prev1",1,"cur",2).focus(2).deps(0,1).step(UPDATE_DP,"跳过得 "+prev1+"，选中得 "+(prev2+nums[i])+"，保留 "+cur+"。","i",i,"prev2",prev2,"prev1",prev1,"cur",cur);
+            prev2 = prev1; // 保留旧的最近一格
+            prev1 = cur; // 最新格推进到当前房屋
+            //> t.row("滚动",DP,new int[]{prev2,prev1}).ptr("prev2",0,"prev1",1).step(UPDATE_VARIABLE,"滚动到下一位置，可丢弃更早的收益。","i",i,"prev2",prev2,"prev1",prev1);
+        }
+        //< t.leave(prev1).step(RETURN_FUNCTION,"这个直线区间的收益为 "+prev1+"。");
+        return prev1; // 该区间已扫描完，返回最近状态
+    }

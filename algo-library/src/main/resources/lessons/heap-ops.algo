@@ -1,0 +1,138 @@
+name=大根堆与小根堆
+topics=栈队列与堆
+difficulty=2
+lc=912
+slug=sort-an-array
+scene=从不断变化的任务集合中反复取最小或最大优先级。尝试插入、查看和删除堆顶，同时核对数组与完全二叉树的下标。
+format=首行是整数数组，空堆写 []。第二行填 min 或 max。只有两行时，先依次插入，再依次删除并输出全部堆顶。\n从第三行起可每行发一条操作。build 保留当前堆，push x 插入，top 查看堆顶，pop 取走堆顶，drain 依次取走所有剩余元素。\n给出操作时只输出 top、pop、drain 实际读出的值，顺序与操作一致。只有 build 或 push 时输出 []，堆保留在画面中。至多 60 条操作，同时在堆中的元素不超过 128 个。
+pre=完全二叉树、从零开始的层序数组、父子下标换算。可以先输入 5 2 8 1，再输入 min 和 build，观察 1 如何从下标 3 经 1 移到根。
+idea=只让最优元素占据根，左右子树之间无须排序。插入时先把新值追加到末尾，再沿父链上浮。删除时先保存根和末尾叶子，用叶子补根，再向更优的孩子下沉。切换 min 与 max 只需改变比较方向。
+proof=插入后只有新节点到根的路径可能破坏堆序。较优的孩子上移后，原父节点仍优于孩子原有的后代。删除根时两棵子树原本都合法，让较优的孩子补父位才能同时兼顾另一侧，可能的冲突只剩下移的一条分支。逐层修复直到边界或比较合格。
+vars=heap 存放层序数组，min 决定比较方向。child 的父下标是 (child−1)/2，parent 的左、右孩子是 2×parent+1 和 2×parent+2。out 保存按时间排列的查看和删除结果。root 是本次取出的值，last 是补根候选。
+invariant=一次完整插入或删除结束后，对任意非根节点，父节点的优先级不低于它。沿父链可达根，所以根一定是当前全局最优值。top 只读，连续两次查看不会改变堆。
+time=设堆中最多 h 项。top 和 build 标记只需 O(1)，插入和删除最多走树高 O(log(h+1)) 层。依次插入 n 项的建堆阶段最坏 O(n log(n+1))，drain 取走 r 项最坏 O(r log(r+1))。若只需建堆，自底向上调整可降到 O(n)。
+space=层序数组占 O(h)，迭代上浮和下沉仅用 O(1) 额外空间。若总共返回 q 个值，结果列表和输出数组各占 O(q)。
+boundary=空堆允许 build、push、drain，不能执行 top 或 pop。只剩一项时移除尾项就已清空。只有左孩子时无须访问右孩子。相等时不交换，两个孩子同优先选择左边。
+mistakes=直接选左孩子下沉可能让右孩子仍优于新父节点。切勿用相减判断大小，极端整数会溢出。查看和删除都会记录堆顶值，只有删除会改变堆。
+pitch=我用数组表示完全二叉树，插入从尾部向上修复，删除将尾项补到根后向下修复。每次只移动一条路径。这样可以常数时间查看极值，也能按对数时间连续修改。
+template=public int[] drainHeap(int[] nums, boolean min) {\n    return editHeap(nums, min, new String[0][]);\n}\npublic int[] editHeap(int[] nums, boolean min, String[][] ops) {\n    List<Integer> h = new ArrayList<>(), out = new ArrayList<>();\n    for (int x : nums) push(h, x, min);\n    if (ops.length == 0) while (!h.isEmpty()) out.add(pop(h, min));\n    for (String[] op : ops) {\n        switch (op[0]) {\n            case "build" -> { }\n            case "push" -> push(h, Integer.parseInt(op[1]), min);\n            case "top" -> out.add(h.getFirst());\n            case "pop" -> out.add(pop(h, min));\n            case "drain" -> { while (!h.isEmpty()) out.add(pop(h, min)); }\n        }\n    }\n    return out.stream().mapToInt(Integer::intValue).toArray();\n}\nprivate boolean better(int a, int b, boolean min) {\n    return min ? a < b : a > b;\n}\nprivate void push(List<Integer> h, int x, boolean min) {\n    h.add(x);\n    for (int i = h.size() - 1; i > 0;) {\n        int p = (i-1)/2;\n        if (!better(h.get(i), h.get(p), min)) break;\n        Collections.swap(h, i, p);\n        i = p;\n    }\n}\nprivate int pop(List<Integer> h, boolean min) {\n    int root = h.getFirst(), last = h.removeLast();\n    if (h.isEmpty()) return root;\n    h.set(0, last);\n    for (int p = 0; 2*p+1 < h.size();) {\n        int j = 2*p+1;\n        if (j+1 < h.size() && better(h.get(j+1), h.get(j), min)) j++;\n        if (!better(h.get(j), h.get(p), min)) break;\n        Collections.swap(h, p, j);\n        p = j;\n    }\n    return root;\n}
+case=5 2 8 1 7 3|min => [1, 2, 3, 5, 7, 8]
+case=5 2 8 1 7 3|max => [8, 7, 5, 3, 2, 1]
+case=2 2 2|max => [2, 2, 2]
+case=[]|min => []
+case=9|max => [9]
+case=5 2 8 1|min|build => []
+case=5 2 8 1|min|top|push 0|pop|top|drain => [1, 0, 1, 1, 2, 5, 8]
+case=5 2 8 1|max|build|pop|push 9|top|pop => [8, 9, 9]
+case=[]|max|push -2147483648|push 2147483647|top|drain => [2147483647, 2147483647, -2147483648]
+case=[]|min|drain|push -4|top|top|pop|drain => [-4, -4, -4]
+run=int[] a=in.ints(); String mode=in.line().strip(); in.check(mode.equals("min")||mode.equals("max"),"第二行应填写 min 或 max"); String[][] ops=in.operations(); return ops.length==0 ? s.drainHeap(a,mode.equals("min")) : s.editHeap(a,mode.equals("min"),ops);
+%%
+    public int[] drainHeap(int[] nums, boolean min) { // 原来的两行输入仍然按优先级取出全部元素
+        return editHeap(nums, min, new String[0][]); // 空命令表表示默认完整演示
+    }
+
+    public int[] editHeap(int[] nums, boolean min, String[][] ops) { // 先建立堆，再从建成的状态连续操作
+        List<Integer> heap = new ArrayList<>(); // 存储完全二叉树的层序数组
+        List<Integer> out = new ArrayList<>(); // 每次查看或删除堆顶都记一次
+        //> name=min?"小根堆":"大根堆"; output=ops.length==0?"删除顺序":"读出值";
+        //> t.row("输入",nums).row(name,HEAP,heap).row(output,RESULT,out).step(START,name+"中，父值应"+(min?"不大于":"不小于")+"子值。先逐个插入 "+nums.length+" 项，"+(ops.length==0?"随后取出全部堆顶。":"随后执行 "+ops.length+" 条操作。"),"min",min,"heap",heap,"out",out);
+        for (int i = 0; i < nums.length; i++) { // 逐个插入，便于观察一次上浮
+            //< t.use("输入").focus(i).ptr("i",i).step(READ,"读取初始下标 "+i+" 的 "+nums[i]+"，追加到当前堆。","i",i,"nums[i]",nums[i],"heap",heap);
+            push(heap, nums[i], min); // 初始数据和后续插入共用上浮逻辑
+        }
+        //< t.use("输入").ptr().focus().use(name).ptr().focus().step(EXIT_LOOP,"建堆完成。"+(heap.isEmpty()?"当前堆为空。":"堆顶是 "+heap.getFirst()+"，数组其余位置只需满足局部堆序。"),"min",min,"heap",heap,"size",heap.size(),"out",out);
+        if (ops.length == 0) { // 未指定命令，兼容原来的连续删除演示
+            while (!heap.isEmpty()) { // 根每次都是剩余值中的最优者
+                pop(heap, min, out); // 记录并移除当前堆顶
+            }
+        }
+        for (int i = 0; i < ops.length; i++) { // 每次操作从上一条结束时的堆继续
+            String[] op = ops[i]; // 一行对应一条操作
+            String cmd = op[0]; // 读出命令名
+            //> t.use(name).ptr().focus().use(output).focus().step(COMMAND,"第 "+(i+1)+" 条操作 "+String.join(" ",op)+"。当前堆有 "+heap.size()+" 项。","i",i,"cmd",cmd,"op",op,"min",min,"size",heap.size(),"heap",heap,"out",out);
+            if (op.length != (cmd.equals("push") ? 2 : 1)) throw new IllegalArgumentException("请检查堆操作的参数个数"); // 只有 push 需要一个附加值
+            if (cmd.equals("build")) { // 建堆标记不删除任何元素
+                //< t.quiz("保留当前堆后共有几项？",heap.size(),"建堆已经完成，不再添加或删除。").step(READ,"保留建成的"+name+"，等待后续操作。");
+                continue; // 保持当前堆序和输出不变
+            } else if (cmd.equals("push")) { // 追加一个新值
+                if (heap.size() >= 128) throw new IllegalArgumentException("堆内最多保留 128 项"); // 先检查容量
+                int value = Integer.parseInt(op[1]); // 将参数读成带符号的 32 位整数
+                //> t.var("value",value).step(READ,"准备插入 "+value+"。新叶子应当位于下标 "+heap.size()+"。");
+                push(heap, value, min); // 新叶子可能要沿父链上浮
+            } else if (cmd.equals("drain")) { // 只取走执行到这里时仍在堆中的值
+                //< t.step(ENTER_LOOP,heap.isEmpty()?"空堆无须取值，输出不变。":"连续取出这 "+heap.size()+" 项，局部结果会按"+(min?"升序":"降序")+"排列。");
+                while (!heap.isEmpty()) { // 即使堆已空，后面仍能继续插入
+                    pop(heap, min, out); // 取出一个根并恢复堆序
+                }
+            } else if (cmd.equals("top") || cmd.equals("pop")) { // 读取与删除都要求堆顶存在
+                if (heap.isEmpty()) throw new IllegalArgumentException("空堆不能执行 " + cmd); // 避免访问空数组
+                if (cmd.equals("top")) { // 只读堆顶
+                    out.add(heap.getFirst()); // 将本次查询结果追加到输出
+                    //> t.use(name).focus(0).row(output,RESULT,out).focus(out.size()-1).var("out",out).quiz("查看后堆的大小是多少？",heap.size(),"top 只读下标 0，不取走元素。").step(READ,"查看堆顶 "+heap.getFirst()+"。根仍在堆里，大小保持 "+heap.size()+"。");
+                } else { // pop 还需要修复删除根后的结构
+                    pop(heap, min, out); // 顶值写入输出一次
+                }
+            } else { // 不接受未定义的操作
+                throw new IllegalArgumentException("可用操作为 build、push、pop、top 或 drain"); // 指出命令范围
+            }
+        }
+        //< t.use(name).ptr().focus().use(output).focus().step(RETURN_FUNCTION,(ops.length==0?"堆已清空，删除顺序为"+(min?"升序。":"降序。"):"按时间返回 "+out.size()+" 个读出值。")+(heap.isEmpty()?"当前堆为空。":"堆中保留 "+heap.size()+" 项，堆顶为 "+heap.getFirst()+"。"),"min",min,"heap",heap,"size",heap.size(),"out",out);
+        return out.stream().mapToInt(Integer::intValue).toArray(); // 保留原接口的整数数组返回值
+    }
+
+    private boolean better(int x, int y, boolean min) { // 上浮和下沉共享比较规则
+        return min ? x < y : x > y; // 小根堆选较小值，大根堆选较大值
+    }
+
+    private void push(List<Integer> heap, int value, boolean min) { // 插入只需检查新叶子到根的路径
+        //> t.enter("push",String.valueOf(value)).step(ENTER_FUNCTION,"把 "+value+" 插入"+name+"。","value",value,"min",min,"size",heap.size(),"heap",heap);
+        heap.add(value); // 先在末尾补上叶子，保持完全树
+        //> t.row(name,HEAP,heap).focus(heap.size()-1).var("heap",heap).var("size",heap.size()).step(INSERT,"写入下标 "+(heap.size()-1)+"。只有这条父链可能违反堆序。");
+        int child = heap.size() - 1; // 先从新叶子检查
+        while (child > 0) { // 根没有父节点
+            int parent = (child - 1) / 2; // 由孩子下标换算父节点下标
+            //< t.use(name).ptr("父",parent,"子",child).focus(parent,child).count(0,2).quiz("孩子 "+heap.get(child)+" 需要上浮吗？（是/否）",better(heap.get(child),heap.get(parent),min),"比较父值 "+heap.get(parent)+" 和子值 "+heap.get(child)+"，"+name+"让"+(min?"小":"大")+"值靠近根。").step(COMPARE,"比较孩子 "+heap.get(child)+" 与父节点 "+heap.get(parent)+"。","child",child,"parent",parent,"heap",heap,"min",min);
+            if (!better(heap.get(child), heap.get(parent), min)) break; // 父节点优先级已经足够
+            Collections.swap(heap, parent, child); // 较优值向根移动一层
+            //> t.row(name,HEAP,heap).swap(child,parent).var("heap",heap).step(SWAP,"上浮一步，"+heap.get(parent)+" 从 "+child+" 移到 "+parent+"。");
+            child = parent; // 继续检查更高一层
+            //> t.use(name).ptr("child",child).focus(child).step(MOVE_POINTER,"沿父链继续检查下标 "+child+"。","child",child,"heap",heap);
+        }
+        //< t.use(name).ptr().focus(child).leave("void").var("heap",heap).var("size",heap.size()).step(RETURN_FUNCTION,"插入结束。"+value+" 停在下标 "+child+"，堆顶为 "+heap.getFirst()+"。");
+        return; // 新值已到根或与父节点满足堆序
+    }
+
+    private void pop(List<Integer> heap, boolean min, List<Integer> out) { // 调用方已确认堆非空
+        //> t.enter("pop",String.valueOf(heap.size())).step(ENTER_FUNCTION,"准备删除当前根。先读出值，再让末尾叶子补根。","min",min,"heap",heap,"size",heap.size(),"out",out);
+        int root = heap.getFirst(); // 保存当前全局最优值
+        //> t.use(name).ptr().focus(0).var("root",root).quiz("本次取出的堆顶是多少？",root,"根位于数组下标 0。").step(READ,"保存待删除的根值 "+root+"。");
+        out.add(root); // 删除结果追加一次
+        //> t.row(output,RESULT,out).focus(out.size()-1).var("out",out).step(WRITE,"把 "+root+" 追加到输出的第 "+out.size()+" 项。");
+        int last = heap.removeLast(); // 先删去最后一个叶子，缩小完全树
+        //> t.row(name,HEAP,heap).var("heap",heap).var("last",last).var("size",heap.size()).step(DELETE,"取出末尾叶子 "+last+"。"+(heap.isEmpty()?"它本身就是原来的根。":"还需用它覆盖原来的根。"));
+        if (heap.isEmpty()) { // 删除的就是唯一节点
+            //< t.leave("void").var("heap",heap).var("size",0).var("out",out).step(RETURN_FUNCTION,"最后一项已经移除，堆为空，无须下沉。");
+            return; // 空堆没有下标 0
+        }
+        heap.set(0, last); // 用原尾值覆盖已记录的根
+        //> t.row(name,HEAP,heap).focus(0).var("heap",heap).step(WRITE,"用 "+last+" 补根。左右子树保持堆序，只有根可能需要下沉。");
+        int parent = 0; // 从根出发
+        while (2 * parent + 1 < heap.size()) { // 至少有一个左孩子
+            int child = 2 * parent + 1; // 默认选左孩子
+            //< if (child+1<heap.size()) t.use(name).focus(child,child+1).count(0,2).quiz("应优先检查哪个孩子的下标？",better(heap.get(child+1),heap.get(child),min)?child+1:child,"先选更优的孩子，两个值相同时保留左侧。").step(COMPARE,"左右孩子的值是 "+heap.get(child)+" 和 "+heap.get(child+1)+"。先让优先级较高者与父值比较。","parent",parent,"child",child,"heap",heap,"min",min);
+            if (child + 1 < heap.size() && better(heap.get(child + 1), heap.get(child), min)) { // 右孩子存在并且更优
+                child++; // 改为选择右孩子
+            }
+            //< t.use(name).ptr("父",parent,"子",child).focus(parent,child).count(0,2).quiz("父节点需要继续下沉吗？（是/否）",better(heap.get(child),heap.get(parent),min),"比较优先孩子 "+heap.get(child)+" 和父值 "+heap.get(parent)+"。").step(COMPARE,"选中的孩子位于 "+child+"，将它与父节点 "+parent+" 比较。","parent",parent,"child",child,"heap",heap,"min",min);
+            if (!better(heap.get(child), heap.get(parent), min)) break; // 父节点已不劣于两个孩子
+            Collections.swap(heap, parent, child); // 较优的孩子补上父位
+            //> t.row(name,HEAP,heap).swap(parent,child).var("heap",heap).step(SWAP,"父值 "+heap.get(child)+" 下沉到 "+child+"，更优值 "+heap.get(parent)+" 上移。");
+            parent = child; // 沿交换路径向下继续修复
+            //> t.use(name).ptr("parent",parent).focus(parent).step(MOVE_POINTER,"下一次检查下标 "+parent+" 是否还有孩子。","parent",parent,"heap",heap);
+        }
+        //< t.use(name).ptr().focus(0).leave("void").var("heap",heap).var("size",heap.size()).var("out",out).step(RETURN_FUNCTION,"下沉结束，当前堆顶为 "+heap.getFirst()+"，仍有 "+heap.size()+" 项。");
+        return; // 整棵树恢复堆序
+    }
+
+    //> private String name, output;

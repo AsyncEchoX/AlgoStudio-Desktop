@@ -1,0 +1,92 @@
+name=Prim 最小生成树
+topics=图论,贪心
+difficulty=2
+lc=1584
+slug=min-cost-to-connect-all-points
+scene=从一个已接通的站点开始，为整个网络选择造价较低的无向线路。求所有站点连通所需的最低总费用。
+format=第一行点数 n（1～16），第二行无向边 u v w（点号从 0 开始，允许负权，分号分隔，至多 48 条，无边写 []）。输出连通所有点需要的最小总边权，不连通则提示。关联题 1584 由点坐标计算边权。
+pre=无向图、生成树、割与跨割边。可与 Kruskal 共用输入比较“扩展一点”和“合并两块”。
+idea=从 0 号点长出一棵树。给每个树外点记下它接入当前树所需的最小单条边权，每次把接入代价最小的点连入树，再用它的出边改进其他点的代价。
+proof=树内和树外形成一个割。任取包含当前已选边的最优生成树，如果没有本轮选中的最轻跨割边，就将它加入并从所形成的环上移去另一条跨割边。新树代价不会更高，且保留所有已选边。
+vars=used 标明树内点，best[v] 是从树内接到 v 的最轻边权，parent[v] 为对应树内端点。u 是本次选中的新顶点，cost 是已选边总权值。
+invariant=每轮开始时，对树外点 v，best[v] 等于连接当前树和 v 的最小单边代价，没有这样的边则为 ∞。已选边连成一棵无环树。
+time=O(V² + E)。每轮线性扫描 V 个候选选出一点，共 V 轮。每个点加入后只检查一次邻接表，无向边总计检查 2E 次。
+space=O(V + E) 构造双向邻接表，best、parent、used 各占 V 格。
+boundary=单顶点的生成树不含边，费用为 0。自环不会连接新点。负边可以正常加入。若剩余点接入代价全是 ∞，图不连通，不能返回局部费用。
+mistakes=Prim 的 best 是单条边权，与 Dijkstra 不同。更新时不要把起点到 u 的距离加进去。不能将更新过的所有候选边都计入费用，只有顶点正式加入时对应的一条边才算。
+pitch=我维护一棵不断扩展的树，每次选择最便宜的跨割边。依据交换论证，总存在一棵包含这条边的最优树。扫描版适合点数较少或边很密集的图。
+template=public Long mst(int n, int[][] edges) {\n    List<List<int[]>> g = new ArrayList<>();\n    for (int i = 0; i < n; i++) g.add(new ArrayList<>());\n    for (int[] e : edges) {\n        g.get(e[0]).add(new int[]{e[1], e[2]});\n        g.get(e[1]).add(new int[]{e[0], e[2]});\n    }\n    boolean[] used = new boolean[n];\n    long[] best = new long[n];\n    Arrays.fill(best, Long.MAX_VALUE);\n    long cost = 0;\n    best[0] = 0;\n    for (int k = 0; k < n; k++) {\n        int u = -1;\n        for (int i = 0; i < n; i++) if (!used[i] && (u < 0 || best[i] < best[u])) u = i;\n        if (best[u] == Long.MAX_VALUE) return null;\n        used[u] = true; cost += best[u];\n        for (int[] e : g.get(u)) if (!used[e[0]]) best[e[0]] = Math.min(best[e[0]], e[1]);\n    }\n    return cost;\n}
+case=5|0 1 4;0 2 3;1 2 1;1 3 2;2 3 4;3 4 2;2 4 7 => 8
+case=1|[] => 0
+case=3|0 1 5 => 图不连通
+case=3|0 0 -5;0 1 6;1 2 -2;0 1 1 => -1
+case=3|0 1 2147483647;1 2 2147483647 => 4294967294
+run=int n = in.range(in.num(), 1, 16); int[][] e = in.grid(); in.check(e.length <= 48, "最多 48 条边"); for (int[] r : e) { in.check(r.length == 3, "每条边需要 3 个数"); in.range(r[0], 0, n - 1); in.range(r[1], 0, n - 1); } Long cost = s.mst(n, e); return cost == null ? "图不连通" : cost;
+%%
+    public Long mst(int n, int[][] edges) { // 连通时返回最小费用，否则返回 null
+        List<List<int[]>> g = new ArrayList<>(); // 邻接项保存邻点和权值
+        for (int i = 0; i < n; i++) g.add(new ArrayList<>()); // 每点都有邻接表
+        for (int[] e : edges) { // 无向边需要双向记录
+            g.get(e[0]).add(new int[]{e[1], e[2]}); // 正向
+            g.get(e[1]).add(new int[]{e[0], e[2]}); // 反向
+        }
+        long[] best = new long[n]; // 每个点接到当前树的最小边权
+        Arrays.fill(best, Long.MAX_VALUE); // 初始都没有接入边
+        int[] parent = new int[n]; // 记录接入边来自哪个顶点
+        Arrays.fill(parent, -1); // 没有树内端点
+        boolean[] used = new boolean[n]; // 顶点是否在树内
+        long cost = 0; // 总权值用 64 位有符号整数累加
+        best[0] = 0; // 第一个顶点免费加入
+        //> draw(edges,best,used,parent,-1,-1);
+        //> t.step(START,"从 0 号点开始。best 表示接入当前树的一条边的最低费用。","cost",cost,"parent",parent,"used",used);
+        for (int k = 0; k < n; k++) { // 每轮加入一个树外点
+            int u = -1; // 当前还没有候选
+            for (int i = 0; i < n; i++) { // 在未加入者中寻找最小 best
+                //< if (!used[i]) draw(edges,best,used,parent,u,i,"i",0);
+                //< if (!used[i]) t.use("best").focus(i).count(0,1).step(COMPARE,u<0?"点 "+i+" 是本轮第一个候选。":"比较点 "+i+" 的 "+fmt(best[i])+" 和当前最小代价 "+fmt(best[u])+"。","k",k,"i",i,"u",u,"best[i]",fmt(best[i]),"best[u]",u<0?"暂无":fmt(best[u]),"cost",cost,"used",used);
+                if (!used[i] && (u == -1 || best[i] < best[u])) { // 排除已经加入的点
+                    u = i; // 更新当前最优候选
+                    //> draw(edges,best,used,parent,u,-1);
+                    //> t.use("best").focus(u).step(UPDATE_VARIABLE,"扫描到点 "+u+"，当前最小接入代价 "+fmt(best[u])+"。","k",k,"u",u,"best[u]",fmt(best[u]),"cost",cost,"used",used);
+                }
+            }
+            if (best[u] == Long.MAX_VALUE) { // 剩余所有点都无法接到树上
+                //< t.step(RETURN_FUNCTION,"树外还有顶点，但没有跨割边。图不连通，不存在生成树。","k",k,"u",u,"best[u]",fmt(best[u]),"used",used);
+                return null; // 剩余点和当前树没有连接，无法生成整棵树
+            }
+            used[u] = true; // 顶点以及它的接入边正式入树
+            //> draw(edges,best,used,parent,u,-1);
+            //> t.count(0,1).step(VISIT_NODE,"确认顶点 "+u+" 入树，只有此时才确定它的接入代价。","k",k,"u",u,"best[u]",best[u],"cost",cost,"parent[u]",parent[u],"used",used);
+            cost += best[u]; // 只在此时增加总费用
+            //> draw(edges,best,used,parent,u,-1);
+            //> t.quiz("新点加入后，总费用是多少？",cost,"旧费用 "+(cost-best[u])+" 加上单边代价 "+best[u]+"。").step(UPDATE_VARIABLE,(k==0?"起点免费加入。":"选择边 "+parent[u]+" — "+u+"，权值 "+best[u]+"。")+"总费用为 "+cost+"。","k",k,"u",u,"best[u]",best[u],"cost",cost,"parent[u]",parent[u],"used",used);
+            for (int[] e : g.get(u)) { // 用新顶点检查所有接入边
+                int v = e[0], w = e[1]; // 当前邻点与权值
+                if (used[v]) continue; // 树内两点不能再连接
+                //> draw(edges,best,used,parent,u,v,"v",w);
+                //< t.step(COMPARE,"用单边权 "+w+" 对比点 "+v+" 的原接入费 "+fmt(best[v])+"，不累加当前费用。","u",u,"v",v,"w",w,"best[v]",fmt(best[v]),"parent[v]",parent[v],"cost",cost,"used",used);
+                if (w < best[v]) { // 有更便宜的单边
+                    best[v] = w; // 更新最佳接入价格
+                    //> draw(edges,best,used,parent,u,v,"v",w);
+                    //> t.var("best[v]",w).step(WRITE,"把接入点 "+v+" 的最小边权记为 "+w+"，下一步保存来自哪个树内点。");
+                    parent[v] = u; // 记录对应的端点
+                    //> draw(edges,best,used,parent,u,v,"v",w);
+                    //> t.use("parent").focus(v).var("parent[v]",u).count(0,1).step(UPDATE_EDGE,"点 "+v+" 改为从 "+u+" 接入更便宜。目前只是候选，尚未增加总费用。");
+                }
+            }
+        }
+        //> draw(edges,best,used,parent,-1,-1);
+        //< t.step(RETURN_FUNCTION,"全部 "+n+" 个点已加入，共选择 "+(n-1)+" 条边，最小权值为 "+cost+"。","cost",cost,"parent",parent,"used",used);
+        return cost; // 所有接入边的权值之和即答案
+    }
+
+    //> private String fmt(long d){ return d==Long.MAX_VALUE?"∞":String.valueOf(d); }
+    //> private void draw(int[][] es,long[] best,boolean[] used,int[] parent,int u,int v) { draw(es,best,used,parent,u,v,"v",0); }
+    //> private void draw(int[][] es,long[] best,boolean[] used,int[] parent,int u,int v,String label,int weight) {
+    //> List<Vertex> vs=new ArrayList<>(); List<Edge> lines=new ArrayList<>(); List<String> labels=new ArrayList<>();
+    //> for(int i=0;i<used.length;i++){ vs.add(new Vertex(i,""+i,i==u?ACTIVE:i==v?FOCUS:used[i]?DONE:NORMAL)); labels.add(fmt(best[i])); }
+    //> Set<Integer> painted=new HashSet<>();
+    //> for(int[] e:es){ int a=e[0], b=e[1], child=parent[a]==b?a:parent[b]==a?b:-1; boolean kept=child>=0&&used[child]&&best[child]==e[2]&&painted.add(child); boolean inspect=label.equals("v")&&weight==e[2]&&((a==u&&b==v)||(a==v&&b==u)); lines.add(new Edge(a,b,""+e[2],false,kept?Mark.PATH:inspect?ACTIVE:NORMAL)); }
+    //> t.network("生成树",GRAPH,vs,lines,"u",u<0?null:u,label,v<0?null:v).row("best",DISTANCE,labels).row("parent",ARRAY,parent);
+    //> if(u>=0) t.use("best").focus(v<0?u:v);
+    //> }

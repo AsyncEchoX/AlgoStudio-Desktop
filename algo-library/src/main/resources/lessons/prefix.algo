@@ -1,0 +1,34 @@
+name=前缀和
+topics=基础算法,数组与双指针
+difficulty=1
+lc=303
+slug=range-sum-query-immutable
+scene=账目写入后保持不变，需要频繁求一段时间内的净额。区间的右边界不参与求和，起点和终点可以相同。
+format=第一行整数数组，第二行给出 left right，求左闭右开区间 [left, right) 的和。支持负数与空区间。
+pre=数组、累加、左闭右开的切分位置。
+idea=为每个切分点保存它左边所有元素的和。区间 [left, right) 的和等于到 right 为止的前缀减去到 left 为止的前缀。
+proof=前 right 项由前 left 项和目标区间两部分不相交地组成。相减后前面重复的一段恰好抵消，负数同样成立。
+vars=sum[i] 是前 i 项的和。sum 比原数组多一格，sum[0] 为空前缀。下标 i 对应值 a[i] 进入 sum[i+1]。
+invariant=写第 i + 1 格前，sum[0..i] 已经准确存储相应长度的前缀和。
+time=预处理 O(n)，每项加一次。每次询问只读取两个前缀，O(1)。
+space=O(n)。保存 n+1 个 long，避免多项整型相加溢出。
+boundary=当 left=0 时直接减空前缀。right 可以等于 n。两端相等时区间为空，结果为 0。
+mistakes=本课使用右开边界，不能再加 1。若题目给出闭区间 [l,r]，先转换为 [l,r+1)。
+pitch=我先用一次线性扫描把所有前缀和存起来。任意区间都能通过两次前缀查询相减得到，适合静态数据的多次询问。
+template=long sum(int[] a, int left, int right) {\n    long[] sum = new long[a.length + 1];\n    for (int i = 0; i < a.length; i++) sum[i + 1] = sum[i] + a[i];\n    return sum[right] - sum[left];\n}
+case=2 -1 3 5 -4|1 4 => 7
+case=[]|0 0 => 0
+case=2147483647 2147483647|0 2 => 4294967294
+case=1 2|1 1 => 0
+run=int[] a=in.ints(), p=in.ints(); in.check(p.length==2&&0<=p[0]&&p[0]<=p[1]&&p[1]<=a.length,"需要 0 ≤ left ≤ right ≤ 数组长度"); return s.sum(a,p[0],p[1]);
+%%
+    public long sum(int[] a, int left, int right) { // 查询 [left, right)
+        long[] sum = new long[a.length + 1]; // 多出空前缀 sum[0]
+        //> t.row("a",a).range(left,right).row("sum",DP,sum).focus(0).step(START,"sum[0] = 0 代表空前缀，目标区间是 ["+left+", "+right+")。","left",left,"right",right);
+        for (int i = 0; i < a.length; i++) { // 每次多包含一个数
+            sum[i + 1] = sum[i] + a[i]; // 上一格加当前项
+            //> t.use("a").ptr("i",i).focus(i).row("sum",DP,sum).focus(i+1).deps(i).quiz("sum["+(i+1)+"] 是多少？",sum[i+1],"前一格 "+sum[i]+" 加上 "+a[i]+"。").step(WRITE,"sum["+(i+1)+"] = "+sum[i]+" + "+a[i]+" = "+sum[i+1]+"。","i",i,"a[i]",a[i],"sum[i+1]",sum[i+1]);
+        }
+        //< t.use("a").focus().ptr().use("sum").ptr("left",left,"right",right).focus(right,left).deps().step(RETURN_FUNCTION,"前 "+right+" 项和减去前 "+left+" 项和，即 "+sum[right]+" − "+sum[left]+" = "+(sum[right]-sum[left])+"。","left",left,"right",right,"sum[right]",sum[right],"sum[left]",sum[left]);
+        return sum[right] - sum[left]; // 消去区间左边的前缀
+    }

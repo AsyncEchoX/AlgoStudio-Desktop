@@ -1,0 +1,110 @@
+name=二叉树中的最大路径和
+topics=二叉树
+difficulty=3
+lc=124
+slug=binary-tree-maximum-path-sum
+scene=树上每个站点有正负收益。任选一段不重复经过节点的连续路线，至少经过一个站点，求能够收集的最大总收益。
+format=一行非空二叉树紧凑层序，null 表示空孩子，最多 63 个位置。输出非空简单路径最大节点和。ACM 用 long 扩展，标准题目入口返回 int。
+pre=树形动态规划、后序遍历、单臂延伸与两侧合并。
+idea=想象一条路径在最高节点 p 处转弯。它可以接左、右两条向下的有益分支，也可以只保留 p。上传给父节点时却只能保留一条臂，否则会形成分叉。
+proof=任意非空简单路径都有唯一最高节点。两侧贡献可独立选择，负贡献舍去，得到经过该点的最优完整路径。上传的一臂取更有利的一侧即可继续延伸。
+vars=gain 是从当前根出发只向下走的最大和，left、right 是裁掉负数后的收益，through 是拐点在当前节点的候选，best 是全局最大和。
+invariant=gain(p) 返回必须包含 p 的一条向下路径和。它返回之前，所有最高节点位于其子树内的路径都已参与 best 的更新。
+time=O(n)。每个节点只需拿到两次递归结果，比较和相加的代价为常数。
+space=O(h)。每个活跃调用保存左右贡献和当前候选，总活动层数由树高决定。
+boundary=全负树必须选择至少一个节点，所以 best 初值不能是 0。可只选单个节点。使用 long 计算多个 int 之和。
+mistakes=不要把左右两臂的总和当成返回给父节点的收益。更新完整路径时允许两侧都贡献，向上只能选一侧。
+pitch=我用后序给每个点求向下单臂收益，负子树可丢弃。用两臂加当前值刷新完整路径答案，用一臂加当前值继续向上。
+template=private long best;\n\npublic int maxPathSum(TreeNode root) {\n    return Math.toIntExact(maximum(root));\n}\n\nlong maximum(TreeNode root) {\n    best = Long.MIN_VALUE;\n    gain(root);\n    return best;\n}\n\nprivate long gain(TreeNode p) {\n    if (p == null) return 0;\n    long left = Math.max(0, gain(p.left));\n    long right = Math.max(0, gain(p.right));\n    best = Math.max(best, p.val + left + right);\n    return p.val + Math.max(left, right);\n}\n\nstatic class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int x) { val = x; }\n}\n\nTreeNode tree(String[] a) {\n    if (a.length == 0 || a[0].equals("null")) return null;\n    TreeNode root = new TreeNode(Integer.parseInt(a[0]));\n    Queue<TreeNode> q = new ArrayDeque<>();\n    q.add(root);\n    for (int i = 1; i < a.length; i += 2) {\n        TreeNode p = q.remove();\n        if (!a[i].equals("null"))\n            q.add(p.left = new TreeNode(Integer.parseInt(a[i])));\n        if (i + 1 < a.length && !a[i+1].equals("null"))\n            q.add(p.right = new TreeNode(Integer.parseInt(a[i+1])));\n    }\n    return root;\n}
+case=-10 9 20 null null 15 7 => 42
+case=-3 => -3
+case=-5 -2 -4 => -2
+case=1 2 3 => 6
+case=2147483647 2147483647 => 4294967294
+run=String[] a=in.words(); in.check(a.length<=63,"树的层序输入最多 63 个位置"); Solution.TreeNode root=s.tree(a); in.check(root!=null,"最大路径和需要至少一个节点"); return s.maximum(root);
+%%
+    private long best; // 当前找到的最大完整路径和
+
+    public int maxPathSum(TreeNode root) { // 题目保证输出在 int 范围内时使用
+        return Math.toIntExact(maximum(root)); // 若超范围则明确报错
+    }
+
+    long maximum(TreeNode root) { // 可视化与 ACM 扩展到 long
+        best = Long.MIN_VALUE; // 不允许以空路径 0 击败负数
+        //> index(root); t.network(view(root)).step(START,"路径至少包含一个节点。先把全局答案置为 long 最小值。","best",best,"root",ref(root));
+        gain(root); // 从下到上枚举每个拐点
+        //< t.network(view(null)).step(RETURN_FUNCTION,"全部候选已比较，最大路径和为 "+best+"。","best",best);
+        return best; // 最大完整路径可位于任一子树
+    }
+
+    private long gain(TreeNode p) { // 从 p 向下，只能选择一条臂
+        //> if(p!=null)branch.add(p); t.network(view(p)).enter("gain",ref(p)).step(ENTER_FUNCTION,"计算 "+ref(p)+" 可向上提供的收益。","p",ref(p),"best",best);
+        if (p == null) { // 空孩子没有可延伸收益
+            //< t.leave(0).step(RETURN_FUNCTION,"空位置贡献 0，不参与全局更新。");
+            return 0; // 递归边界
+        }
+        long left = Math.max(0L, gain(p.left)); // 左侧若是负贡献就舍去
+        //> t.network(view(p)).var("left",left).var("best",best).step(UPDATE_VARIABLE,"左侧对当前节点的有益贡献为 "+left+"。");
+        long right = Math.max(0L, gain(p.right)); // 右侧同样可以不选
+        //> t.network(view(p)).var("right",right).var("best",best).step(UPDATE_VARIABLE,"右侧对当前节点的有益贡献为 "+right+"。");
+        long through = p.val + left + right; // 以 p 为最高节点的完整候选
+        //> t.var("through",through).quiz("以当前点为最高点的最大路径和是多少？",through,"将 "+p.val+" 与两边可取的贡献 "+left+"、"+right+" 相加。").step(UPDATE_VARIABLE,"两臂可以在此合并，得到 "+through+"。");
+        best = Math.max(best, through); // 刷新全局最大值
+        //> t.var("best",best).step(COMPARE,"更新后全局最大路径和为 "+best+"。");
+        long up = p.val + Math.max(left, right); // 交给父节点时只保留一条臂
+        //< complete(p); t.network(view(null)).leave(up).var("best",best).step(RETURN_FUNCTION,"父节点若接入，不能再分叉，上传单臂和 "+up+"。");
+        return up; // 允许本次返回负数，父节点自行选择
+    }
+
+    static class TreeNode { // 二叉树的基本节点
+        int val; // 当前节点的值
+        TreeNode left, right; // 左右子树根，空位为 null
+        TreeNode(int val) { this.val = val; } // 开始时没有孩子
+    }
+
+    TreeNode tree(String[] a) { // 从紧凑层序输入构造树
+        if (a.length == 0 || a.length == 1 && a[0].equals("null")) return null; // 空树
+        if (a[0].equals("null")) throw new IllegalArgumentException("空根不能再有孩子"); // 空根之后没有可连接的父节点，拒绝多余输入
+        TreeNode root = new TreeNode(Integer.parseInt(a[0])); // 第一项为树根
+        Deque<TreeNode> q = new ArrayDeque<>(); // 只为真实节点读取孩子
+        q.addLast(root); // 根先排队
+        int i = 1; // 已经读完根
+        while (i < a.length) { // 按父节点顺序成对消费孩子
+            if (q.isEmpty()) throw new IllegalArgumentException("输入中有找不到父节点的孩子"); // 实节点已处理完却还有孩子，层序结构不合法
+            TreeNode p = q.removeFirst(); // 当前待接孩子的父节点
+            if (!a[i].equals("null")) q.addLast(p.left = new TreeNode(Integer.parseInt(a[i]))); // 左孩子
+            i++; // 即使为空也要消费该位置
+            if (i < a.length && !a[i].equals("null")) q.addLast(p.right = new TreeNode(Integer.parseInt(a[i]))); // 右孩子
+            i++; // 下一对属于下一个父节点
+        }
+        return root; // 输入省略的末尾孩子保持为空
+    }
+
+
+    //> private final List<TreeNode> ids = new ArrayList<>();
+    //> private final Set<TreeNode> branch = new HashSet<>(), finished = new HashSet<>();
+    //> private void index(TreeNode root) {
+    //>     if (root == null || ids.contains(root)) return;
+    //>     Deque<TreeNode> q = new ArrayDeque<>(); q.add(root);
+    //>     while (!q.isEmpty()) {
+    //>         TreeNode v = q.remove(); if (ids.contains(v)) continue;
+    //>         ids.add(v); if (v.left != null) q.add(v.left); if (v.right != null) q.add(v.right);
+    //>     }
+    //> }
+    //> private String ref(TreeNode v) { return v==null ? "null" : v.val+" @"+ids.indexOf(v); }
+    //> private void complete(TreeNode v) { if(v!=null) { branch.remove(v); finished.add(v); } }
+    //> private Network view(TreeNode v) { return view(v,null); }
+    //> private Network view(TreeNode v,TreeNode other) {
+    //>     var nodes = new ArrayList<Vertex>(); var edges = new ArrayList<Edge>();
+    //>     for(int i=0;i<ids.size();i++) {
+    //>         TreeNode p=ids.get(i);
+    //>         Mark m=p==v?ACTIVE:p==other?FOCUS:branch.contains(p)?Mark.PATH:finished.contains(p)?DONE:NORMAL;
+    //>         nodes.add(new Vertex(i,String.valueOf(p.val),m));
+    //>         for(int j=0;j<2;++j) {
+    //>             TreeNode c=j==0?p.left:p.right; if(c==null) continue;
+    //>             Mark edge=c==v?ACTIVE:c==other?FOCUS:branch.contains(c)?Mark.PATH:finished.contains(c)?DONE:NORMAL;
+    //>             edges.add(new Edge(i,ids.indexOf(c),j==0?"L":"R",true,edge));
+    //>         }
+    //>     }
+    //>     return new Network("二叉树",TREE,nodes,edges,Map.of());
+    //> }

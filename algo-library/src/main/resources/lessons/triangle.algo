@@ -1,0 +1,49 @@
+name=杨辉三角
+topics=动态规划
+difficulty=1
+lc=118
+slug=pascals-triangle
+scene=从顶部的一个 1 开始，每行两端填 1，内部每个位置由上一行相邻的两项相加得到。生成指定行数的数字三角形。
+format=一行输入需要的行数 numRows（0～30），从顶层的 [1] 开始输出整个杨辉三角。
+pre=二维下标、上一行到下一行的递推、嵌套列表。组合计数可以帮助理解这个三角形。
+idea=顶层只有 1。每一行的首尾都填 1，内部第 c 项由上一行第 c − 1 项和第 c 项相加。先建立一个空的新行，填满后再放进答案。
+proof=第 r 行第 c 项可以理解为从 r 个元素中选 c 个的方案数。按是否选最后一个元素分类，前 r − 1 个元素分别需要选 c − 1 个或 c 个，两类互斥且覆盖全部方案。
+vars=r 从 0 开始表示行号，当前行长 r + 1。c 是该行列号。row 是正在填写的列表，ans 中只放已经完成的各行。
+invariant=计算第 r 行时，第 0 到 r − 1 行都已完整。内部位置满足 0 < c < r，上一行两个依赖下标始终有效。
+time=O(n²)。一共填写 1 + 2 + … + n = n(n + 1)/2 个数，每格只需常数次列表访问和一次加法。
+space=O(n²) 保存整个输出。单行新增 O(n) 项，填完直接归入结果，除结果本身以外只需常数个引用与计数变量。
+boundary=0 行返回 []。第 0 行首尾重合，只写一个 1。接近 int 范围时中间系数增长很快，本课限制在 30 行。
+mistakes=应先处理首尾，防止 c − 1 为负或 c 超过上一行范围。每行必须新建列表，不能清空并复用已经放进答案的行。
+pitch=我按选择最后一个元素与否推导递推关系。每行两端是 1，内部来自上方两项之和，逐行生成的代价与输出大小一致。
+template=public List<List<Integer>> generate(int numRows) {\n    List<List<Integer>> ans = new ArrayList<>();\n    for (int r = 0; r < numRows; r++) {\n        List<Integer> row = new ArrayList<>();\n        for (int c = 0; c <= r; c++)\n            row.add(c == 0 || c == r ? 1\n                : ans.get(r-1).get(c-1) + ans.get(r-1).get(c));\n        ans.add(row);\n    }\n    return ans;\n}
+case=5 => [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
+case=0 => []
+case=1 => [[1]]
+case=2 => [[1], [1, 1]]
+run=return s.generate(in.range(in.num(), 0, 30));
+%%
+    public List<List<Integer>> generate(int numRows) { // 生成前 numRows 行
+        List<List<Integer>> ans = new ArrayList<>(); // 保存完成的各行
+        //> String[][] matrix = new String[numRows][numRows]; for(String[] line:matrix) Arrays.fill(line,"·");
+        //> t.grid("杨辉三角",matrix,-1,-1).step(START,"按行生成，两端为 1，内部由上一行的两个数相加。","numRows",numRows);
+        for (int r = 0; r < numRows; r++) { // 第 r 行应有 r + 1 项
+            List<Integer> row = new ArrayList<>(); // 每行单独创建
+            for (int c = 0; c <= r; c++) { // 从左端到右端
+                int value = 1; // 两端无需读取上一行
+                //> int[] deps = new int[0];
+                if (c > 0 && c < r) { // 只有内部位置需要相加
+                    List<Integer> prev = ans.get(r - 1); // 上一行已经完成
+                    //> deps = new int[]{(r-1)*numRows+c-1,(r-1)*numRows+c};
+                    //> t.grid("杨辉三角",matrix,r,c,deps).step(READ,"上一行的两个依赖值是 "+prev.get(c-1)+" 和 "+prev.get(c)+"。","r",r,"c",c,"prev",prev);
+                    value = prev.get(c - 1) + prev.get(c); // 是否选择最后一个元素
+                }
+                row.add(value); // 依次追加到本行
+                //> matrix[r][c]=String.valueOf(value);
+                //> t.grid("杨辉三角",matrix,r,c,deps).quiz("第 "+r+" 行第 "+c+" 列应填什么？",value,deps.length==0?"位于边缘，只有一种选择。":"取上方两项之和。").step(UPDATE_DP,deps.length==0?"边缘位置填 1。":"写入两项之和 "+value+"。","r",r,"c",c,"row",row,"value",value);
+            }
+            ans.add(row); // 保存整行供下一层使用
+            //> t.step(WRITE,"第 "+r+" 行完成，长度 "+row.size()+"。","r",r,"row",row);
+        }
+        //< t.grid("杨辉三角",matrix,-1,-1).step(RETURN_FUNCTION,"一共生成 "+numRows+" 行。","numRows",numRows);
+        return ans; // 每个列表都代表一整行
+    }

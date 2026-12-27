@@ -1,0 +1,46 @@
+name=和为 K 的子数组
+topics=基础算法,数组与双指针
+difficulty=2
+lc=560
+slug=subarray-sum-equals-k
+scene=每次记录可能是收入、支出或零。找出净额恰好等于目标值的所有非空连续时段，返回时段总数。
+format=第一行整数数组，第二行目标和 k，输出和恰为 k 的非空连续子数组个数。允许负数。
+pre=前缀和、哈希频率、左右端点的先后顺序。
+idea=固定子数组右端点。在当前前缀和为 sum 时，需要找到之前所有值为 sum−k 的前缀。记录出现次数，一次查询就能统计以当前项结尾的全部答案。
+proof=设 S[j] 为前 j 项之和。[i,j) 的和为 k 等价于 S[i]=S[j]−k。只查询更早的 i 可排除空子数组。每个合法子数组对应唯一的一对端点，统计恰好一次。
+vars=sum 是刚读完当前位置后的前缀和，freq 记录此前各个前缀和出现次数。hits 是本轮新增区间个数，ans 累计总数。
+invariant=读 a[j] 之前，freq 包含 S[0] 到 S[j]。查询当前 S[j+1] 的差值之后，才将该值自身纳入表。
+time=平均 O(n)。每次只需要一次加法和常数次哈希查询、更新。
+space=O(n)。包括空前缀在内有 n+1 个前缀，互不相同时占用最多空间。
+boundary=预存空前缀 0 一次，才能找到从下标 0 开始的答案。k=0 时先查后存尤其关键。前缀和使用 long。
+mistakes=负数使窗口和失去单调性，不能贸然用双指针收缩。使用 Set 只记录是否出现过会丢失多个相等前缀产生的不同区间。
+pitch=把子数组求和转成两个前缀的差。按先后顺序维护历史前缀频次，每个右端点一次查询得到匹配左端点的数量。
+template=int subarraySum(int[] a, int k) {\n    Map<Long,Integer> freq = new HashMap<>();\n    freq.put(0L, 1);\n    long sum = 0;\n    int ans = 0;\n    for (int i = 0; i < a.length; i++) {\n        sum += a[i];\n        int hits = freq.getOrDefault(sum - k, 0);\n        ans += hits;\n        freq.merge(sum, 1, Integer::sum);\n    }\n    return ans;\n}
+case=1 1 1|2 => 2
+case=1 -1 0|0 => 3
+case=0 0 0|0 => 6
+case=[]|0 => 0
+case=2147483647 1|-2147483648 => 0
+run=return s.subarraySum(in.ints(),in.num());
+%%
+    public int subarraySum(int[] a, int k) { // 统计所有非空连续子数组
+        Map<Long,Integer> freq = new HashMap<>(); // 旧前缀和的出现次数
+        freq.put(0L, 1); // 保留空前缀
+        long sum = 0; // 前缀和允许超过 int 范围
+        int ans = 0; // 累计已匹配区间数
+        //> List<Long> prefix=new ArrayList<>(List.of(0L));
+        //> t.row("a",a).row("前缀",DP,prefix).row("freq · 历史次数",HASH,freq).step(START,"先登记空前缀 0 一次，使下标 0 也能成为子数组起点。","k",k,"sum",sum,"ans",ans);
+        for (int i = 0; i < a.length; i++) { // 逐个枚举末元素
+            sum += a[i]; // 当前前缀和
+            //> prefix.add(sum); t.use("a").ptr("i",i).focus(i).row("前缀",DP,prefix).focus(i+1).step(READ,"新前缀和为 "+sum+"。要找到和为 "+k+" 的子数组，需要旧前缀 "+(sum-k)+"。","i",i,"sum",sum,"k",k,"ans",ans);
+            int hits = freq.getOrDefault(sum - k, 0); // 查询当前前缀之前出现的次数
+            //> long need=sum-k;
+            //> t.deps(java.util.stream.IntStream.range(0,i+1).filter(p->prefix.get(p)==need).toArray()).var("hits",hits).quiz("这一项会新增几个答案？",hits,"查看历史表中键 "+need+" 的频率。").step(COMPARE,"目标旧前缀 "+need+" 共出现 "+hits+" 次，对应 "+hits+" 个不同左端点。");
+            ans += hits; // 加入当前右端的所有方案
+            //> t.var("ans",ans).step(UPDATE_VARIABLE,"新增 "+hits+" 个区间，总数变为 "+ans+"。");
+            freq.merge(sum, 1, Integer::sum); // 查询之后登记，避免统计空区间
+            //> t.row("freq · 历史次数",HASH,new TreeMap<>(freq)).step(WRITE,"现在才把前缀 "+sum+" 的频率更新到 "+freq.get(sum)+"，供之后的右端点使用。");
+        }
+        //< t.step(RETURN_FUNCTION,"按末位置统计结束，符合条件的非空子数组共 "+ans+" 个。","ans",ans);
+        return ans; // 每一对合法端点恰好计入一次
+    }

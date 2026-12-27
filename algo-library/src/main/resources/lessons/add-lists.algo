@@ -1,0 +1,96 @@
+name=两数相加
+topics=链表
+difficulty=2
+lc=2
+slug=add-two-numbers
+scene=有两个超出整数范围的计数器。每个节点只存一位，个位在链首。怎样把它们相加，并保留同样的存储顺序？
+format=两行是两个非负整数的倒序数字链，低位在前，每项为 0 到 9，合计最多 40 位。除数字 0 外最后一项不能为 0。输出和的倒序数字。
+pre=十进制竖式、整除和取余、尾插建链。
+idea=从个位开始逐位相加。某条链已经耗尽时该位按 0 处理，先把上次的进位放入本位总和，再取个位形成结果节点，十位留给下一轮。
+proof=每轮总和至多为 9+9+1=19。将它写成 10×carry + digit 后，本位已确定，不会受更高位影响。最后多出的进位单独形成一个节点。
+vars=a、b 指向当前加数位，carry 是上一位的进位，sum 是当前位总和，tail 是结果末尾。
+invariant=完成 k 轮后，结果链的前 k 项已是两数之和的低 k 位，carry 是传给第 k+1 位的进位。
+time=O(max(m,n))。每轮处理两个加数的同一位，最多多处理最后一次进位。
+space=O(1) 辅助空间，不计结果链。新建的结果节点数量至多为 max(m,n)+1。
+boundary=两条链长度可不同。9+1 会多出一位。两个零的结果仍是单节点 0。
+mistakes=若只在 a、b 同时非空时迭代，就会漏掉较长加数的高位。只检查 a 或 b 也会漏末次进位。
+pitch=我按低位到高位模拟竖式，不把整个整数拼进固定宽度类型。每一位用取余和整除分离结果数字与进位。
+template=public ListNode addTwoNumbers(ListNode a, ListNode b) {\n    ListNode dummy = new ListNode(0), tail = dummy;\n    int carry = 0;\n    while (a != null || b != null || carry != 0) {\n        int sum = carry;\n        if (a != null) { sum += a.val; a = a.next; }\n        if (b != null) { sum += b.val; b = b.next; }\n        tail = tail.next = new ListNode(sum % 10);\n        carry = sum / 10;\n    }\n    return dummy.next;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int x) { val = x; }\n}\n\nListNode list(int[] a) {\n    ListNode head = null;\n    for (int i = a.length - 1; i >= 0; i--) {\n        ListNode p = new ListNode(a[i]);\n        p.next = head;\n        head = p;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode p) {\n    List<Integer> out = new ArrayList<>();\n    for (; p != null; p = p.next) out.add(p.val);\n    return out;\n}
+case=2 4 3|5 6 4 => [7, 0, 8]
+case=9 9 9|1 => [0, 0, 0, 1]
+case=0|0 => [0]
+case=0|9 5 => [9, 5]
+run=int[] a=in.ints(), b=in.ints(); in.check(a.length+b.length<=40,"两条数字链合计最多 40 位"); for(int[] r:List.of(a,b)){ in.check(r.length>0 && (r.length==1||r[r.length-1]!=0),"数字链不能为空或带高位零"); for(int d:r) in.range(d,0,9); } return s.values(s.addTwoNumbers(s.list(a),s.list(b)));
+%%
+    public ListNode addTwoNumbers(ListNode a, ListNode b) { // 低位在前，直接按链表顺序做竖式
+        ListNode dummy = new ListNode(0), tail = dummy; // 结果使用尾插法
+        int carry = 0; // 个位没有来自更低位的进位
+        //> remember(a,b); dummy(dummy); t.network(view(tail,"a",a,"b",b,"tail",tail)).step(START,"从低位开始。两条数字链后面的哨兵负责接收结果。","a",ref(a),"b",ref(b),"carry",carry);
+        while (a != null || b != null || carry != 0) { // 余下数字或进位都要处理
+            int sum = carry; // 先拿到上轮进位
+            //> t.network(view(tail,"a",a,"b",b,"tail",tail)).step(ENTER_LOOP,"先计入进位 "+carry+"，已结束的加数本位视作 0。","a",ref(a),"b",ref(b),"carry",carry,"sum",sum);
+            if (a != null) { // 第一个加数还有当前位
+                sum += a.val; // 累加位值
+                //> t.network(view(a,"a",a,"b",b)).var("sum",sum).step(READ,"加入第一条链的数字 "+a.val+"，当前和为 "+sum+"。");
+                a = a.next; // 转到高一位
+            }
+            if (b != null) { // 第二个加数还有当前位
+                sum += b.val; // 累加对应位
+                //> t.network(view(b,"a",a,"b",b)).var("a",ref(a)).var("sum",sum).step(READ,"再加入 "+b.val+"，本位总和为 "+sum+"。");
+                b = b.next; // 转到高一位
+            }
+            tail.next = new ListNode(sum % 10); // 个位数字进入新节点
+            //> remember(tail.next); t.network(view(tail,"tail",tail,"a",a,"b",b)).var("a",ref(a)).var("b",ref(b)).quiz("新节点的值是多少？",sum%10,"取 "+sum+" 除以 10 的余数。").step(INSERT,"输出本位 "+sum%10+"，用新节点保留这一位。");
+            tail = tail.next; // 结果尾部前移
+            carry = sum / 10; // 十位留到下一轮
+            //> t.network(view(tail,"tail",tail,"a",a,"b",b)).var("tail",ref(tail)).var("carry",carry).step(UPDATE_VARIABLE,"总和整除 10 得进位 "+carry+"，只要进位非零就不能停止。");
+        }
+        //< t.network(view(dummy.next,"head",dummy.next)).step(RETURN_FUNCTION,"高位数字和进位都已用完，返回结果链。");
+        return dummy.next; // 不包括哨兵
+    }
+
+    static class ListNode { // 用对象身份区分值相同的节点
+        int val; // 节点携带的数值
+        ListNode next; // 指向后继，末尾是 null
+        ListNode(int val) { this.val = val; } // 新建独立节点
+    }
+
+    ListNode list(int[] a) { // 输入适配，尾部先建
+        ListNode head = null; // 空数组对应空链
+        for (int i = a.length - 1; i >= 0; --i) { // 逆序头插后次序不变
+            ListNode p = new ListNode(a[i]); // 每一项单独分配
+            p.next = head; // 接上已有后缀
+            head = p; // 更新头引用
+        }
+        return head; // 把首节点交给核心方法
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取
+        List<Integer> out = new ArrayList<>(); // 保存结果值
+        for (ListNode p = head; p != null; p = p.next) out.add(p.val); // 只读无环链
+        return out; // 空链输出 []
+    }
+
+    //> private final List<ListNode> known = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), muted = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //>     for (ListNode p : heads) while (p != null && !known.contains(p)) { known.add(p); p = p.next; }
+    //> }
+    //> private void dummy(ListNode p) { sentinels.add(p); remember(p); }
+    //> private String ref(ListNode p) { return p == null ? "null" : (sentinels.contains(p) ? "dummy" : p.val + " @" + known.indexOf(p)); }
+    //> private Network view(ListNode active, Object... refs) {
+    //>     remember(active);
+    //>     var vs = new ArrayList<Vertex>(); var es = new ArrayList<Edge>();
+    //>     var ps = new LinkedHashMap<String,Integer>();
+    //>     for (int j = 0; j < refs.length; j += 2) {
+    //>         ListNode q = (ListNode) refs[j + 1];
+    //>         if (q != null) { remember(q); ps.put((String) refs[j], known.indexOf(q)); }
+    //>     }
+    //>     for (int i = 0; i < known.size(); i++) {
+    //>         ListNode p = known.get(i);
+    //>         Mark mark = p == active ? ACTIVE : muted.contains(p) ? MUTED : sentinels.contains(p) ? FOCUS : NORMAL;
+    //>         vs.add(new Vertex(i, sentinels.contains(p) ? "dummy" : "" + p.val, mark));
+    //>         if (p.next != null && known.contains(p.next)) es.add(new Edge(i, known.indexOf(p.next), "next", true, p == active ? ACTIVE : muted.contains(p) ? MUTED : NORMAL));
+    //>     }
+    //>     return new Network("链表 · next", LIST, vs, es, ps);
+    //> }

@@ -1,0 +1,54 @@
+name=除了自身以外数组的乘积
+topics=数组与双指针,基础算法
+difficulty=2
+lc=238
+slug=product-of-array-except-self
+scene=对每个位置分别计算其余所有数的乘积。不能用除法，要同时处理一个零和多个零的情况。
+format=输入一行整数，输出每项以外所有数的乘积。演示使用 long，要求相关前缀、后缀和答案都在有符号 64 位范围内，超出时提示调整输入。
+pre=乘法单位元、前缀与后缀、逆向遍历、避免除法。
+idea=先从左向右，将每个位置左边的乘积存入答案。再从右向左，用一个变量记录当前位置右侧的乘积，直接乘到答案里。
+proof=除去当前元素后的全部因子可以分成左侧和右侧两段，二者没有重叠且覆盖了所有应参与的因子。乘法可结合，不需要除法，遇到 0 也仍成立。
+vars=ans[i] 在第一趟结束时表示 [0,i) 的乘积。right 在第二趟处理 i 之前表示 (i,n) 的乘积。空乘积等于 1。
+invariant=第二趟开始每轮时，i 右边的答案均正确，right 只包含严格位于 i 右边的因子。应先计算 ans[i]，再把 a[i] 并入 right。
+time=O(n)。两次方向相反的遍历，每项只需固定次数的乘法。
+space=除输出数组以外 O(1)。左积存在输出空间内，右积只占一个 long。
+boundary=一项时答案为 [1]。含一个零时只有该零位置的答案可能非零。含两个及以上零时全为 0。空数组输出 []。
+mistakes=前缀和后缀必须同时排除当前位置。right 不能先乘 a[i]。直接用总积除以当前项遇到 0 就会出错。
+pitch=我将除自身外的乘积分为左积和右积，先把左积填进答案，再反向用一个滚动右积完成结果。全程没有除法。
+template=long[] productExceptSelf(int[] a) {\n    int n = a.length;\n    long[] ans = new long[n];\n    if (n == 0) return ans;\n    ans[0] = 1;\n    for (int i = 1; i < n; i++) ans[i] = Math.multiplyExact(ans[i - 1], a[i - 1]);\n    long right = 1;\n    for (int i = n - 1; i >= 0; i--) {\n        ans[i] = Math.multiplyExact(ans[i], right);\n        if (i > 0) right = Math.multiplyExact(right, a[i]);\n    }\n    return ans;\n}
+case=1 2 3 4 => [24, 12, 8, 6]
+case=-1 1 0 -3 3 => [0, 0, 9, 0, 0]
+case=0 0 3 => [0, 0, 0]
+case=[] => []
+case=7 => [1]
+case=2147483647 2147483647 1 => [2147483647, 2147483647, 4611686014132420609]
+run=return s.productExceptSelf(in.ints());
+%%
+    public long[] productExceptSelf(int[] a) { // 不使用除法
+        int n = a.length; // 要返回与输入等长的数组
+        long[] ans = new long[n]; // 先借答案空间存放左积
+        //> t.row("a",a).row("ans",RESULT,ans).step(START,"答案由左积和右积相乘得到。第一趟先看每个位置左侧的全部因子。","n",n);
+        if (n == 0) { // 空数组无须初始化第零格
+            //< t.step(RETURN_FUNCTION,"没有位置需要计算左右积，返回空数组。");
+            return ans; // 空输入对应空答案
+        }
+        ans[0] = 1; // 最左边的左积为空乘积
+        //> t.row("ans",RESULT,ans).focus(0).step(WRITE,"最左侧没有元素，空乘积等于 1。");
+        for (int i = 1; i < n; i++) { // 从左向右构造前缀积
+            ans[i] = Math.multiplyExact(ans[i - 1], a[i - 1]); // 前一项的左积乘上前一项本身
+            //> t.use("a").range(0,i).focus(i-1).row("ans",RESULT,ans).focus(i).deps(i-1).quiz("位置 "+i+" 的左积是多少？",ans[i],"用 "+ans[i-1]+" 乘 "+a[i-1]+"。").step(WRITE,"将下标 "+i+" 左侧的乘积 "+ans[i]+" 写入答案。","i",i,"左积",ans[i]);
+        }
+        long right = 1; // 最右边没有右侧因子
+        //> t.use("a").range(n,n).focus().step(UPDATE_VARIABLE,"现在从右向左，右积从 1 开始。","right",right);
+        for (int i = n - 1; i >= 0; i--) { // 逆向补上右积
+            //> long pre=ans[i];
+            ans[i] = Math.multiplyExact(ans[i], right); // 左右两段都不含当前项
+            //> t.use("a").ptr("i",i).range(i+1,n).row("ans",RESULT,ans).focus(i).quiz("最终 ans["+i+"] 为多少？",ans[i],"左积 "+pre+" 乘右积 "+right+"。").step(WRITE,"左积 "+pre+" × 右积 "+right+" = "+ans[i]+"，没有使用 a["+i+"]。","i",i,"right",right,"ans[i]",ans[i]);
+            if (i > 0) { // 最后一轮无须计算完整数组的乘积
+                right = Math.multiplyExact(right, a[i]); // 供左边的下一项使用
+                //> t.var("right",right).step(UPDATE_VARIABLE,"把 "+a[i]+" 纳入右积，下一轮使用 "+right+"。");
+            }
+        }
+        //< t.use("a").range(-1,-1).ptr().step(RETURN_FUNCTION,"两趟遍历完成，每格都只包含其他位置的因子。","ans",ans);
+        return ans; // 最终数组
+    }

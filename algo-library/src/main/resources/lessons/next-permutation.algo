@@ -1,0 +1,63 @@
+name=下一个排列
+topics=技巧,数组与双指针
+difficulty=2
+lc=31
+slug=next-permutation
+scene=当前编号排列用作一个枚举进度。把它改成字典序中紧邻的下一个排列，最后一个排列之后回到第一个。
+format=输入一行整数，允许重复。原地得到按字典序紧随其后的排列。若原排列已经最大，则回到最小排列。空输入用 []。
+pre=字典序、非递增序列、双指针反转。先对比 1 2 3、1 3 2、2 1 3 的大小。
+idea=从右往左找第一个满足 nums[i] < nums[i+1] 的位置。在它右边找到最靠右、仍严格大于它的数交换。交换后把右侧从大到小的后缀反转，得到最小尾部。
+proof=非递增后缀已经是该批元素的最大排列，单独动后缀不可能变大。要尽量少改动靠前的位置，必须抬高紧邻后缀的 pivot。取后缀中最小的更大值能让这次提高最小。换回后仍非递增，反转即可使尾部最小。
+vars=i 是需要提高的枢轴下标，i+1 是最长非递增后缀起点，j 是最小可替换值的最右位置，left 和 right 用于反转后缀。
+invariant=向左寻找 i 时，[i+1,n) 始终非递增。换入较大的枢轴之后，这个后缀依然非递增。反转每轮固定一对端点。
+time=O(n)。寻找枢轴与替换元素各至多扫描 n 项，反转最多做 n/2 次交换。
+space=O(1)。原地交换，无须生成前面或后面的所有排列，也不用额外存一份后缀。
+boundary=全部非递增时整段反转。相等值不能用于抬高枢轴。单元素与空数组保持不变。
+mistakes=从右边找第一个严格大于枢轴的值，不能用相等项交换。下一步只反转枢轴右边，若把枢轴一起反转会失去已经确定的最小增量。
+pitch=我保留尽量长的已有前缀，把最靠右还能提高的数字换成刚好更大的值，再把剩余数字排到字典序最小。尾部原本有序，直接反转即可。
+template=public void nextPermutation(int[] nums) {\n    int i = nums.length - 2;\n    while (i >= 0 && nums[i] >= nums[i+1]) i--;\n    if (i >= 0) {\n        int j = nums.length-1;\n        while (nums[j] <= nums[i]) j--;\n        swap(nums, i, j);\n    }\n    for (int l = i+1, r = nums.length-1; l < r; l++, r--) swap(nums, l, r);\n}\nprivate void swap(int[] a, int i, int j) {\n    int tmp = a[i]; a[i] = a[j]; a[j] = tmp;\n}
+case=1 3 2 => [2, 1, 3]
+case=3 2 1 => [1, 2, 3]
+case=1 5 1 => [5, 1, 1]
+case=1 1 5 => [1, 5, 1]
+case=8 => [8]
+case=[] => []
+run=int[] a=in.ints(); s.nextPermutation(a); return a;
+%%
+    private void swap(int[] a, int i, int j) { // 在原地交换两个位置
+        int tmp = a[i]; // 暂时保留原值
+        a[i] = a[j]; // 右值移到左边
+        a[j] = tmp; // 左值移到右边
+    }
+
+    public void nextPermutation(int[] nums) { // 不必生成和排序全部排列
+        int n = nums.length; // 先处理没有两个位置可换的情形
+        //> t.row("nums",nums).step(START,"从最右边找还能让字典序变大的一处，尽量保留前缀。","n",n);
+        if (n < 2) { // 空数组和单元素数组都只有一种排列
+            //< t.step(RETURN_FUNCTION,"不足两项，原样保留。");
+            return; // 无须修改
+        }
+        int i = n - 2; // 比较下标 i 与其右侧相邻元素
+        while (i >= 0 && nums[i] >= nums[i + 1]) { // 后缀还能向左扩张
+            //> t.range(i,n).ptr("i",i).focus(i,i+1).count(0,2).step(COMPARE,nums[i]+" ≥ "+nums[i+1]+"，这两项仍属于非递增后缀。","i",i,"后缀起点",i);
+            i--; // 继续寻找更靠左的升序相邻对
+            //> t.ptr("i",i).focus().var("i",i).step(MOVE_POINTER,"继续考察下标 "+i+"。");
+        }
+        //< t.ptr("i",i).range(i+1,n).focus(i<0?new int[0]:new int[]{i}).quiz("是否还存在更大的排列？（是/否）",i>=0,"若整个序列都非递增，就已经到达最大排列。").step(SELECT_RANGE,i<0?"所有位置都属于非递增后缀，稍后反转整段。":"下标 "+i+" 处的 "+nums[i]+" 比后一项小，可以把它提高。","i",i,"后缀起点",i+1);
+        if (i >= 0) { // 存在能够提高的枢轴
+            int j = n - 1; // 从最小的候选数开始找
+            while (nums[j] <= nums[i]) { // 相等时不能让排列变大
+                //> t.ptr("i",i,"j",j).focus(i,j).count(0,2).step(COMPARE,nums[j]+" 不大于枢轴 "+nums[i]+"，向左寻找。","i",i,"j",j);
+                j--; // i+1 一定可用，因此不会越界
+            }
+            //< t.ptr("i",i,"j",j).focus(i,j).quiz("交换后枢轴位置的数是多少？",nums[j],"后缀非递增，从右找到第一个严格大于 "+nums[i]+" 的值。").step(SELECT_RANGE,"选中下标 "+j+" 的 "+nums[j]+"，它是能让枢轴变大的最小选择。","i",i,"j",j);
+            swap(nums, i, j); // 提高枢轴，后缀仍然非递增
+            //> t.row("nums",nums).ptr("i",i,"j",j).range(i+1,n).swap(i,j).step(SWAP,"枢轴变成 "+nums[i]+"，接下来把右边安排成最小顺序。");
+        }
+        for (int left = i + 1, right = n - 1; left < right; left++, right--) { // 从两端同时向内
+            swap(nums, left, right); // 一对端点互换，非递增逐渐变成非递减
+            //> t.row("nums",nums).ptr("left",left,"right",right).range(left,right+1).swap(left,right).step(SWAP,"反转后缀，交换下标 "+left+" 与 "+right+"。","i",i,"left",left,"right",right);
+        }
+        //< t.ptr().focus().range(i+1,n).step(RETURN_FUNCTION,i<0?"最大排列已回到最小排列。":"更高的枢轴配上最小后缀，得到下一个排列。","nums",nums);
+        return; // 结果已经写回原数组
+    }

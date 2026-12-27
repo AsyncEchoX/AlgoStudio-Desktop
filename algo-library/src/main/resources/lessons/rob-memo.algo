@@ -1,0 +1,58 @@
+name=打家劫舍 · 记忆化搜索
+topics=动态规划,递归与回溯
+difficulty=2
+lc=198
+slug=house-robber
+scene=一排房屋不能同时选相邻两间。尝试在递归中保留已经求过的最优收益，观察再次遇到相同问题时少走了哪些分支。
+format=一行非负整数数组，最多 80 项，每项不超过 10⁷。输出可取得的最大总金额。
+pre=先掌握「打家劫舍 · 普通递归」中前缀的含义，再观察哪些调用的参数完全相同。
+idea=给每个前缀 i 分配一个备忘格 memo[i]。首次请求时递归计算并写回，此后发现格子已有结果就立即返回。调用方向仍从大到小，只有依赖项完成后才写当前格。
+proof=前 i 间的最优值不受之后房屋选择方式的影响，只要递归入口已经保证可自由处理这个前缀。同一个 i 的所有调用面对完全相同的子问题，因此复用首次计算的值不会改变答案。
+vars=memo[i] 为 −1 表示尚未计算，其他值都是已知最优收益。i 为前缀长度，take 和 skip 分别表示选与不选第 i 间。
+invariant=每个非负的 memo[i] 都等于前 i 间的真实最优收益。递归只写未知格，每格最多从 −1 变成非负数一次。
+time=O(n)。只有 n + 1 种不同前缀，每个首次计算最多发起两次更短前缀的请求，命中缓存只需常数时间。
+space=O(n)。缓存和最深的递归调用链都随房屋数线性增长。
+boundary=空数组只需 memo[0]。全零数组的合法最优值为 0，必须使用与 0 不同的哨兵区分未知状态。
+mistakes=忘记在返回前写 memo[i] 就会退化为普通递归。每组新输入都要重新初始化缓存，避免上一数组的答案污染本次计算。
+pitch=我保留递归的数学定义，用前缀长度作为唯一缓存键。每个状态只展开一次，复杂度降到线性，但仍要为调用栈留空间。
+template=public int rob(int[] nums) {\n    int[] memo = new int[nums.length + 1];\n    Arrays.fill(memo, -1);\n    memo[0] = 0;\n    if (nums.length > 0) memo[1] = nums[0];\n    return dfs(nums, nums.length, memo);\n}\nprivate int dfs(int[] a, int i, int[] memo) {\n    if (memo[i] >= 0) return memo[i];\n    int take = dfs(a, i - 2, memo) + a[i - 1];\n    int skip = dfs(a, i - 1, memo);\n    return memo[i] = Math.max(take, skip);\n}
+case=2 7 9 3 1 => 12
+case=[] => 0
+case=8 => 8
+case=2 1 1 2 => 4
+case=0 0 0 => 0
+case=1 2 3 1 => 4
+run=int[] a = in.ints(); in.check(a.length <= 80, "最多演示 80 项"); for (int x : a) in.range(x, 0, 10000000); return s.rob(a);
+%%
+    public int rob(int[] nums) { // 与普通递归使用相同的前缀定义
+        int n = nums.length; // 需要下标 0 到 n
+        int[] memo = new int[n + 1]; // 分配缓存
+        Arrays.fill(memo, -1); // 非负收益不会与 −1 混淆
+        //> t.tree().row("nums",nums).row("memo",DP,memo).step(START,"缓存初值为 −1，表示尚未求过。值为 0 也算计算完成。","n",n,"memo",memo);
+        memo[0] = 0; // 空前缀的答案已知
+        //> t.row("memo",DP,memo).focus(0).count(0,1).step(UPDATE_DP,"先缓存空前缀的收益 0。","n",n,"memo",memo);
+        if (n > 0) { // 有房时初始化第一间
+            memo[1] = nums[0]; // 非负金额可以直接取
+            //> t.row("memo",DP,memo).focus(1).count(0,2).step(UPDATE_DP,"前 1 间收益是 "+memo[1]+"。","n",n,"memo",memo);
+        }
+        int answer = dfs(nums, n, memo); // 其余格子按需计算
+        //< t.use("nums").range(0,n).focus().use("memo").focus(n).deps().step(RETURN_FUNCTION,"最优收益 "+answer+" 已写在 memo["+n+"]。","answer",answer,"memo",memo);
+        return answer; // 取整个前缀的缓存结果
+    }
+
+    private int dfs(int[] a, int i, int[] memo) { // 每次只需要前缀长度作为缓存键
+        //> t.enter("dfs","i="+i).use("nums").range(0,i).focus().use("memo").focus(i).deps().step(ENTER_FUNCTION,"请求前 "+i+" 间的最优值，先查看 memo["+i+"]。","i",i,"memo[i]",memo[i]);
+        //< t.count(0,1).quiz("这次能直接返回缓存值吗？（是/否）",memo[i]>=0,"−1 才表示没有算过。").step(COMPARE,memo[i]>=0?"命中缓存，不再展开子树。":"缓存为空，要递归计算。");
+        if (memo[i] >= 0) { // 已经计算过，含初始格
+            //< t.count(0,1).leave(memo[i]).step(RETURN_FUNCTION,"直接返回 memo["+i+"] = "+memo[i]+"。");
+            return memo[i]; // 复用该前缀的最优收益，不再递归
+        }
+        int take = dfs(a, i - 2, memo) + a[i - 1]; // 选择当前房屋
+        //> t.use("nums").range(0,i).focus(i-1).use("memo").focus(i).deps(i-2).step(READ,"选第 "+i+" 间，得到 "+take+"。","i",i,"take",take);
+        int skip = dfs(a, i - 1, memo); // 跳过当前房屋
+        //> t.use("nums").range(0,i).focus(i-1).use("memo").focus(i).deps(i-2,i-1).step(UPDATE_VARIABLE,"跳过第 "+i+" 间，得到 "+skip+"。","i",i,"take",take,"skip",skip);
+        memo[i] = Math.max(take, skip); // 写回是消除重复计算的关键
+        //> t.row("memo",DP,memo).focus(i).deps(i-2,i-1).count(1,1).var("memo[i]",memo[i]).step(UPDATE_DP,"存入 max("+take+", "+skip+") = "+memo[i]+"。相同前缀以后只需读取。");
+        //< t.count(0,1).leave(memo[i]).step(RETURN_FUNCTION,"返回新计算的收益 "+memo[i]+"。");
+        return memo[i]; // 返回刚存入缓存的候选最大值
+    }

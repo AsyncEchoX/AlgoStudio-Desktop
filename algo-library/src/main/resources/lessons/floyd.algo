@@ -1,0 +1,73 @@
+name=Floyd 全源最短路径
+topics=图论,动态规划
+difficulty=2
+lc=1334
+slug=find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance
+scene=站点数量不多，但会反复询问任意两站间的最低费用。一次性求出每一对起点和终点的答案。
+format=第一行点数 n（1～8），第二行有向边 u v w（分号分隔，至多 32 条，无边写 []）。点号从 0 开始。输出全源最短距离矩阵，∞ 表示不可达。若存在负环则报告「存在负环」。关联题 1334 是无向带阈值变体。
+pre=矩阵下标、路径拼接、动态规划中对可用中间点集合的分层。
+idea=最开始只允许自己到自己或走一条边。外层依次开放新的中间点 k，每对 i、j 都比较原路径和经 k 中转的两段路径。这样一轮就能同时改善多对顶点。
+proof=无负环时最短路线可选为简单路径。开放 k 后，最优路径或者不用 k，或者恰好经过 k 一次，后者可拆成之前已算好的 i 到 k 和 k 到 j 两段。d[k][k] 为 0 时本轮第 k 行和第 k 列不会被改善，故可原地更新。
+vars=d[i][j] 是当前允许的中间点范围内，从 i 到 j 的最短距离。k 是本轮新开放的中转点，via 是两段可行路线的长度之和。
+invariant=没有负环时，进入第 k 轮前，所有 d[i][j] 只允许下标小于 k 的点作为内部中转。完成该轮则允许下标至 k。
+time=O(V³ + E)。初始化用 V² + E 步，V 轮中每轮检查 V² 个有序点对。
+space=O(V²) 记录距离矩阵。固定 k 时可逐格原地更新，无需为每个中转点保留独立矩阵。
+boundary=平行边取最小权值，正自环不能覆盖零长度空路径。允许负边。若某个 d[i][i] 小于 0，则存在负权闭合路线，本课不再输出有限距离矩阵。
+mistakes=k 一定要放在最外层。没有路时不要把 ∞ 加入运算。无向图需要输入每条边的两个方向。
+pitch=我按可用中间点分阶段。每引入一个 k，比较不经过 k 的旧值与途经 k 的两段和。最终开放所有顶点，就能在立方时间内得到所有点对的最短路。
+template=public long[][] allPairs(int n, int[][] edges) {\n    long INF = Long.MAX_VALUE;\n    long[][] d = new long[n][n];\n    for (int i = 0; i < n; i++) { Arrays.fill(d[i], INF); d[i][i] = 0; }\n    for (int[] e : edges) d[e[0]][e[1]] = Math.min(d[e[0]][e[1]], e[2]);\n    for (int k = 0; k < n; k++)\n        for (int i = 0; i < n; i++)\n            for (int j = 0; j < n; j++)\n                if (d[i][k] != INF && d[k][j] != INF)\n                    d[i][j] = Math.min(d[i][j], d[i][k] + d[k][j]);\n    for (int i = 0; i < n; i++) if (d[i][i] < 0) return null;\n    return d;\n}
+case=4|0 1 3;0 2 9;1 2 2;2 3 1;1 3 7 => [[0, 3, 5, 6], [∞, 0, 2, 3], [∞, ∞, 0, 1], [∞, ∞, ∞, 0]]
+case=1|[] => [[0]]
+case=2|0 1 4;0 1 -1;1 0 3 => [[0, -1], [3, 0]]
+case=3|1 2 1;2 1 -2 => 存在负环
+case=2|0 0 4 => [[0, ∞], [∞, 0]]
+run=int n = in.range(in.num(), 1, 8); int[][] e = in.grid(); in.check(e.length <= 32, "最多 32 条边"); for (int[] r : e) { in.check(r.length == 3, "每条边需要 3 个数"); in.range(r[0], 0, n - 1); in.range(r[1], 0, n - 1); } long[][] d = s.allPairs(n, e); if (d == null) return "存在负环"; String[][] display = new String[n][n]; for (int i=0;i<n;i++) for(int j=0;j<n;j++) display[i][j]=d[i][j]==Long.MAX_VALUE?"∞":String.valueOf(d[i][j]); return display;
+%%
+    public long[][] allPairs(int n, int[][] edges) { // 返回全源最短距离，负环返回 null
+        final long INF = Long.MAX_VALUE; // 没有路径的标记
+        long[][] d = new long[n][n]; // 行为起点，列为终点
+        for (int i = 0; i < n; i++) { // 初始化空路径
+            Arrays.fill(d[i], INF); // 其他点默认不可达
+            d[i][i] = 0; // 空路径长度为 0
+        }
+        //> show(d,edges,-1,-1,-1);
+        //< t.step(START,"已填零长度空路径。行号是起点，列号是终点，∞ 表示还不知道如何到达。继续写入直达边。","n",n);
+        for (int[] e : edges) { // 映射所有直接边
+            d[e[0]][e[1]] = Math.min(d[e[0]][e[1]], e[2]); // 重边取最小权值
+            //> show(d,edges,e[0],e[1],-1,e);
+            //> t.step(WRITE,"加入直达边 "+e[0]+" → "+e[1]+"，保留其中较小的长度 "+d[e[0]][e[1]]+"。","u",e[0],"v",e[1],"w",e[2],"d[u][v]",d[e[0]][e[1]]);
+        }
+        for (int k = 0; k < n; k++) { // 最外层逐个允许中转点
+            //> show(d,edges,-1,-1,k);
+            //> t.step(ENTER_LOOP,"本轮开放中转点 "+k+"，检查所有能够经过它的点对。","k",k);
+            for (int i = 0; i < n; i++) { // 枚举起点
+                for (int j = 0; j < n; j++) { // 枚举终点
+                    if (d[i][k] == INF || d[k][j] == INF) continue; // 两段都可达才相加
+                    long via = d[i][k] + d[k][j]; // 尝试将两段最短路拼接
+                    //> show(d,edges,i,j,k);
+                    //> t.step(COMPARE,"比较 "+i+" → "+j+" 的旧值 "+fmt(d[i][j])+" 与经过 "+k+" 的 "+d[i][k]+" + "+d[k][j]+" = "+via+"。","k",k,"i",i,"j",j,"第一段 d[i][k]",d[i][k],"第二段 d[k][j]",d[k][j],"via",via,"旧值",fmt(d[i][j]));
+                    d[i][j] = Math.min(d[i][j], via); // 是否经过 k 取决于哪条更短
+                    //> show(d,edges,i,j,k);
+                    //> t.quiz("更新后这一格是多少？",d[i][j],"只保留两条路线中较短的值。").var("新值",d[i][j]).step(UPDATE_DP,"保留较短值 d["+i+"]["+j+"] = "+d[i][j]+"。");
+                }
+            }
+        }
+        for (int i = 0; i < n; i++) { // 负环会导致某个点到自己距离为负
+            if (d[i][i] < 0) { // 检查每一个连通分量
+                //< show(d,edges,i,i,-1);
+                //< t.step(RETURN_FUNCTION,"顶点 "+i+" 可以负代价回到自己，存在负环，不输出有限距离矩阵。","i",i,"d[i][i]",d[i][i]);
+                return null; // 调用者把 null 转为负环提示
+            }
+        }
+        //> show(d,edges,-1,-1,-1);
+        //< t.step(RETURN_FUNCTION,"所有中转点均已开放，对角线上没有负值，表中是最终最短距离。","n",n);
+        return d; // 返回包含所有有序点对的距离表
+    }
+    //> private String fmt(long value) { return value==Long.MAX_VALUE?"∞":Long.toString(value); }
+    //> private void show(long[][] d,int[][] edges,int i,int j,int k) { show(d,edges,i,j,k,null); }
+    //> private void show(long[][] d,int[][] edges,int i,int j,int k,int[] active) {
+    //> int n=d.length; String[][] view=new String[n][n]; List<Vertex> vs=new ArrayList<>(); List<Edge> ls=new ArrayList<>();
+    //> for(int u=0;u<n;u++) { for(int v=0;v<n;v++) view[u][v]=fmt(d[u][v]); vs.add(new Vertex(u,""+u,u==k?ACTIVE:u==i||u==j?FOCUS:NORMAL)); }
+    //> for(int[] e:edges){ boolean direct=k>=0&&((e[0]==i&&e[1]==k)||(e[0]==k&&e[1]==j))&&e[2]==d[e[0]][e[1]]; ls.add(new Edge(e[0],e[1],""+e[2],true,e==active?ACTIVE:direct?Mark.PATH:NORMAL)); }
+    //> t.network("有向图",GRAPH,vs,ls,"k",k<0?null:k,active==null?"i":"u",i<0||i==k?null:i,active==null?"j":"v",j<0||j==k||j==i?null:j).grid("最短距离",view,i,j,k<0||i<0||j<0?new int[0]:new int[]{i*n+k,k*n+j});
+    //> }

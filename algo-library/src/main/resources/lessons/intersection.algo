@@ -1,0 +1,93 @@
+name=相交链表
+topics=链表
+difficulty=1
+lc=160
+slug=intersection-of-two-linked-lists
+scene=两条链可能在某个节点后实际共用一段尾链。找到第一个共用对象，即使前缀中有相同值也不能误判。
+format=三行依次为 A 的独有前缀、B 的独有前缀、共用后缀，总节点数至多 40。算法返回交点对象，输出其在 A 中的下标；两链不交输出 −1。
+pre=节点身份、空指针、共享后缀。
+idea=两条无环链一旦共享节点，剩余整段都相同。让 p 走完 A 再走 B，让 q 走完 B 再走 A，不用事先量出两条链的长度。
+proof=设两段独有前缀长 a、b，共用后缀长 c。绕行换头后，到达交点的距离分别为 a+c+1+b 和 b+c+1+a，相等。前缀等长时两者可以更早相遇。无交点则最终同时指向空位。
+vars=p 首先指向 A，q 首先指向 B。某个指针为空时，下一步就切换到另一条链的头，headA、headB 始终保留。
+invariant=每轮开始两个引用走过相同的步数。换头只补偿前缀长度差，不会改写任何 next。
+time=O(m+n)。每个指针最多经过两条链各一次，再加一次从空位切换到另一条链头的操作。
+space=O(1)。保存两个头和两个移动指针即可，未使用哈希集合。
+boundary=两链同头时立即返回。两个前缀值完全相同但没有共用后缀时仍不相交。允许一条或两条链为空。
+mistakes=若只比较 p、q 指向的值，会把值相同的独立对象误认成交点。到达空位后才换到另一条链的头。
+pitch=我用双指针交换起点来抵消长度差。相交时会在首个共用对象相遇，不交时同时走到空位。
+template=public ListNode getIntersectionNode(ListNode a, ListNode b) {\n    ListNode p = a, q = b;\n    while (p != q) {\n        p = p == null ? b : p.next;\n        q = q == null ? a : q.next;\n    }\n    return p;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int x) { val = x; }\n}\n\nListNode list(int[] a) { return prefix(a, null); }\nListNode prefix(int[] a, ListNode tail) {\n    for (int i = a.length - 1; i >= 0; i--) {\n        ListNode p = new ListNode(a[i]);\n        p.next = tail;\n        tail = p;\n    }\n    return tail;\n}\n\nint position(ListNode p, ListNode target) {\n    if (target == null) return -1;\n    int i = 0;\n    while (p != target) { p = p.next; i++; }\n    return i;\n}
+case=4 1|5 6 1|8 4 5 => 2
+case=2 3|2 3|[] => -1
+case=[]|[]|7 => 0
+case=[]|5|[] => -1
+case=[]|[]|[] => -1
+run=int[] a=in.ints(), b=in.ints(), c=in.ints(); in.check(a.length+b.length+c.length<=40,"三段合计最多 40 个节点"); Solution.ListNode tail=s.list(c), ha=s.prefix(a,tail), hb=s.prefix(b,tail); return s.position(ha,s.getIntersectionNode(ha,hb));
+%%
+    public ListNode getIntersectionNode(ListNode headA, ListNode headB) { // 用走过的总长度抵消前缀差
+        ListNode p = headA, q = headB; // 从不同表头出发
+        //> remember(headA,headB); t.network(view(null,"p",p,"q",q)).step(START,"相交要求两个引用指向同一对象。留意节点下方的 @ 编号。","p",ref(p),"q",ref(q));
+        while (p != q) { // 交点或共同的 null 都能使循环停止
+            //< t.quiz("p 下一步需要切换到 B 的头吗？（是/否）",p==null,"只有走到 null，下一步才换头。").step(COMPARE,p==null?"p 已经走完一条链，应换到 B。":"p 非空，下一步沿 next 走。");
+            p = p == null ? headB : p.next; // 走完 A 后接着走 B
+            //> t.network(view(p,"p",p,"q",q)).var("p",ref(p)).step(MOVE_POINTER,"p 移到 "+ref(p)+"。此时 q 尚未移动，等它走完才比较。");
+            q = q == null ? headA : q.next; // 走完 B 后接着走 A
+            //> t.network(view(q,"p",p,"q",q)).var("q",ref(q)).step(MOVE_POINTER,"q 移到 "+ref(q)+"，两指针走过的总步数再次相等。");
+        }
+        //< t.network(view(p,"p",p,"q",q)).step(RETURN_FUNCTION,p==null?"同时来到 null，没有共用节点。":"两者第一次重合在 "+ref(p)+"，这是共用后缀的开头。");
+        return p; // 两个引用相同，返回任意一个
+    }
+
+    static class ListNode { // 用对象身份区分值相同的节点
+        int val; // 节点携带的数值
+        ListNode next; // 指向后继，末尾是 null
+        ListNode(int val) { this.val = val; } // 新建独立节点
+    }
+
+    ListNode list(int[] a) { // 输入适配，尾部先建
+        ListNode head = null; // 空数组对应空链
+        for (int i = a.length - 1; i >= 0; --i) { // 逆序头插后次序不变
+            ListNode p = new ListNode(a[i]); // 每一项单独分配
+            p.next = head; // 接上已有后缀
+            head = p; // 更新头引用
+        }
+        return head; // 把首节点交给核心方法
+    }
+
+    ListNode prefix(int[] a, ListNode tail) { // 测试用的两条链共享同一个 tail
+        for (int i = a.length - 1; i >= 0; i--) { // 从后向前装配独有前缀
+            ListNode p = new ListNode(a[i]); // 即使数值相同，也创建不同的对象
+            p.next = tail; // 复用后缀的引用
+            tail = p; // 新首节点
+        }
+        return tail; // 空前缀直接复用共用后缀
+    }
+
+    int position(ListNode p, ListNode target) { // 输出适配
+        if (target == null) return -1; // 无交点
+        int i = 0; // 头的下标
+        while (p != target) { p = p.next; ++i; } // 沿 A 数到交点
+        return i; // 不是节点的值
+    }
+    //> private final List<ListNode> known = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), muted = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //>     for (ListNode p : heads) while (p != null && !known.contains(p)) { known.add(p); p = p.next; }
+    //> }
+    //> private void dummy(ListNode p) { sentinels.add(p); remember(p); }
+    //> private String ref(ListNode p) { return p == null ? "null" : (sentinels.contains(p) ? "dummy" : p.val + " @" + known.indexOf(p)); }
+    //> private Network view(ListNode active, Object... refs) {
+    //>     remember(active);
+    //>     var vs = new ArrayList<Vertex>(); var es = new ArrayList<Edge>();
+    //>     var ps = new LinkedHashMap<String,Integer>();
+    //>     for (int j = 0; j < refs.length; j += 2) {
+    //>         ListNode q = (ListNode) refs[j + 1];
+    //>         if (q != null) { remember(q); ps.put((String) refs[j], known.indexOf(q)); }
+    //>     }
+    //>     for (int i = 0; i < known.size(); i++) {
+    //>         ListNode p = known.get(i);
+    //>         Mark mark = p == active ? ACTIVE : muted.contains(p) ? MUTED : sentinels.contains(p) ? FOCUS : NORMAL;
+    //>         vs.add(new Vertex(i, sentinels.contains(p) ? "dummy" : "" + p.val, mark));
+    //>         if (p.next != null && known.contains(p.next)) es.add(new Edge(i, known.indexOf(p.next), "next", true, p == active ? ACTIVE : muted.contains(p) ? MUTED : NORMAL));
+    //>     }
+    //>     return new Network("链表 · next", LIST, vs, es, ps);
+    //> }

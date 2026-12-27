@@ -1,0 +1,116 @@
+name=LRU 缓存
+topics=链表
+difficulty=2
+lc=146
+slug=lru-cache
+scene=缓存装满后再写入新键，需要让出一个位置。优先淘汰最久没有读写的记录，命中、更新和新增都会改变使用次序。
+format=第一行是容量 1 到 12。第二行用分号分隔至多 40 条操作，1 k v 写入，0 k 0 读取。输出所有读取结果，未命中返回 −1。[] 表示没有操作。
+pre=哈希表查找、带头尾哨兵的双向链表、最近最少使用策略。
+idea=用哈希表从键直接定位节点，用双向链表按新旧排列节点。命中和更新都移到头哨兵之后；写入新键导致容量超限时，从尾哨兵前删除最久未使用的一项。
+proof=每次访问只改变被访问项与其他项的相对顺序，把它提到最前就等价于按最近访问时间重新排序。其他项顺序不变，末项一定最久没有被使用。
+vars=index 保存键到节点的对应关系；head.next 是最新一项，tail.prev 是最旧一项。prev、next 让任意已知节点都能直接摘出。
+invariant=每次公开操作完成后，链中的真实节点和 index 中的键一一对应。链首最近，链尾最久，节点数不超过容量。
+time=每次 get、put 期望 O(1)。每次操作只查常数次表并改常数条边，不必遍历寻找前驱。
+space=O(capacity)。哈希表和链表各保存至多容量级别的引用或节点，哨兵只占常数空间。
+boundary=容量为 1 时最新项也是最旧项。重复写入同一键不占新位置。未命中不改变原有顺序。
+mistakes=淘汰时必须同时移除链节点和键映射。读取命中也要更新顺序。哨兵本身永不参与淘汰。
+pitch=我将定位和维护访问顺序分离。哈希表给出节点，双向链表靠已知邻居完成摘除和头插，两种操作都不需要线性搜索。
+template=static class Node {\n    int key, value;\n    Node prev, next;\n    Node(int k, int v) { key = k; value = v; }\n}\nstatic class LRUCache {\n    final int capacity;\n    final Map<Integer, Node> index = new HashMap<>();\n    final Node head = new Node(0, 0), tail = new Node(0, 0);\n\n    public LRUCache(int capacity) {\n        this.capacity = capacity;\n        head.next = tail;\n        tail.prev = head;\n    }\n\n    void unlink(Node p) {\n        p.prev.next = p.next;\n        p.next.prev = p.prev;\n    }\n\n    void prepend(Node p) {\n        p.prev = head;\n        p.next = head.next;\n        p.next.prev = p;\n        head.next = p;\n    }\n\n    public int get(int key) {\n        Node p = index.get(key);\n        if (p == null) return -1;\n        unlink(p);\n        prepend(p);\n        return p.value;\n    }\n\n    public void put(int key, int value) {\n        Node p = index.get(key);\n        if (p != null) {\n            unlink(p);\n            p.value = value;\n        } else {\n            p = new Node(key, value);\n            index.put(key, p);\n        }\n        prepend(p);\n        if (index.size() > capacity) {\n            Node old = tail.prev;\n            unlink(old);\n            index.remove(old.key);\n        }\n    }\n}\nList<Integer> apply(int capacity, int[][] ops) {\n    LRUCache cache = new LRUCache(capacity);\n    List<Integer> out = new ArrayList<>();\n    for (int[] op : ops)\n        if (op[0] == 1) cache.put(op[1], op[2]);\n        else out.add(cache.get(op[1]));\n    return out;\n}
+case=2|1 1 1;1 2 2;0 1 0;1 3 3;0 2 0;1 4 4;0 1 0;0 3 0;0 4 0 => [1, -1, -1, 3, 4]
+case=1|1 2 3;1 2 8;0 2 0;1 4 5;0 2 0 => [8, -1]
+case=2|[] => []
+case=2|0 2 0;1 3 4;0 3 0 => [-1, 4]
+run=int c=in.range(in.num(),1,12); int[][] ops=in.grid(); in.check(ops.length<=40,"最多 40 条缓存操作"); for(int[] r:ops) in.check(r.length==3&&(r[0]==1||r[0]==0&&r[2]==0),"写入用 1 k v，读取用 0 k 0"); return s.apply(c,ops);
+%%
+    class LRUCache { // 用两个哨兵避免对头尾节点写特殊分支
+        private final int capacity; // 最多保留的键数
+        private final Map<Integer, Node> index = new HashMap<>(); // 键到双向节点
+        private final Node head = new Node(0, 0), tail = new Node(0, 0); // 哨兵不计入容量
+
+        public LRUCache(int capacity) { // 初始链中只有头尾
+            this.capacity = capacity; // 保存容量约束
+            head.next = tail; // 空链的正向连接
+            tail.prev = head; // 空链的反向连接
+            //> ids.add(head); ids.add(tail); t.network(view(null)).row("键值表",HASH,values()).step(START,"初始为空。最新项靠近 head，最久没有用过的项靠近 tail。","capacity",capacity,"size",0);
+        }
+
+        private void unlink(Node p) { // 已知引用，直接摘除
+            p.prev.next = p.next; // 前驱跨过 p 向后看
+            p.next.prev = p.prev; // 后继跨过 p 向前看
+            //> t.network(view(null)).var("摘下的键",p.key).step(UPDATE_EDGE,"把键 "+p.key+" 的前驱与后继互相接好。当前摘下的对象仍由局部引用持有。");
+        }
+
+        private void prepend(Node p) { // 头插，表示最近使用
+            p.prev = head; // 新前驱固定是头哨兵
+            p.next = head.next; // 保存原首项
+            p.next.prev = p; // 原首项的前驱改为 p
+            head.next = p; // 哨兵指向新首项
+            //> if(!ids.contains(p)) ids.add(p); t.network(view(p)).row("键值表",HASH,values()).step(UPDATE_EDGE,"把键 "+p.key+" 放在最新位置，其余键的顺序不变。","key",p.key,"value",p.value,"size",index.size(),"capacity",capacity);
+        }
+
+        public int get(int key) { // 读取会影响访问顺序
+            Node p = index.get(key); // 通过键定位
+            //> t.network(view(p)).quiz("键 "+key+" 是否命中？（是/否）",p!=null,"读取先按键查表，只有命中才更新最近使用顺序。").step(READ,p==null?"键 "+key+" 不在表中。":"找到键 "+key+"，接下来移到最前。","key",key,"size",index.size(),"容量",capacity);
+            if (p == null) { // 未命中
+                //< t.step(RETURN_FUNCTION,"没有对应值，不改变其他项顺序。");
+                return -1; // 按约定报告缺失
+            }
+            unlink(p); // 从旧位置摘下
+            prepend(p); // 标记为最近使用
+            //< t.step(RETURN_FUNCTION,"命中，返回 "+p.value+"。");
+            return p.value; // 返回缓存值
+        }
+
+        public void put(int key, int value) { // 写入或覆盖
+            Node p = index.get(key); // 先查是否已存在
+            //> t.network(view(p)).quiz("写入键 "+key+" 时需要新建节点吗？（是/否）",p==null,"旧键可直接复用原节点。").step(READ,p==null?"键缺失，准备创建节点。":"已有节点，原位改值后提到链首。","key",key,"value",value,"size",index.size(),"capacity",capacity);
+            if (p != null) { // 复用已有节点
+                unlink(p); // 摘下旧位置
+                p.value = value; // 只改值，键不变
+                //> t.row("键值表",HASH,values()).step(WRITE,"旧键 "+key+" 的值改为 "+value+"，大小不变。");
+            } else { // 缓存未命中，需要插入新的键值对
+                p = new Node(key, value); // 新键需要独立节点
+                index.put(key, p); // 建立索引
+                //> t.row("键值表",HASH,values()).var("size",index.size()).step(INSERT,"加入键 "+key+" 到索引，随后要接到双向链表。");
+            }
+            prepend(p); // 两种写入都会刷新顺序
+            if (index.size() > capacity) { // 只可能多一项
+                Node oldest = tail.prev; // 真实尾项最久未访问
+                //> t.network(view(oldest)).quiz("应淘汰哪个键？",oldest.key,"tail 的直接前驱是最久没有被访问的一项。").step(READ,"数量超过 "+capacity+"，尾部键 "+oldest.key+" 最久没有使用。","oldest.key",oldest.key,"size",index.size(),"capacity",capacity);
+                unlink(oldest); // 先从链中摘除
+                index.remove(oldest.key); // 再删去键到节点的索引
+                //> t.network(view(null)).row("键值表",HASH,values()).var("size",index.size()).step(DELETE,"同步删除索引，容量已恢复。");
+            }
+        }
+
+        //> private final List<Node> ids=new ArrayList<>();
+        //> private Map<Integer,Integer> values(){ Map<Integer,Integer> out=new TreeMap<>(); index.forEach((k,p)->out.put(k,p.value)); return out; }
+        //> private Network view(Node active) {
+        //>     var vs=new ArrayList<Vertex>(); var es=new ArrayList<Edge>();
+        //>     for(Node p=head;p!=null;p=p.next) {
+        //>         int i=ids.indexOf(p); String label=p==head?"head":p==tail?"tail":""+p.key;
+        //>         vs.add(new Vertex(i,label,p==active?ACTIVE:p==head||p==tail?FOCUS:NORMAL));
+        //>         if(p.next!=null) es.add(new Edge(i,ids.indexOf(p.next),"next",true,p==active?ACTIVE:NORMAL));
+        //>         if(p.prev!=null) es.add(new Edge(i,ids.indexOf(p.prev),"prev",true,p==active?ACTIVE:NORMAL));
+        //>     }
+        //>     return new Network("双向链表 · 键从新到旧",LIST,vs,es,Map.of());
+        //> }
+    }
+
+    static class Node { // 真实节点通过键和哈希表相互定位
+        int key, value; // 淘汰时需要知道键
+        Node prev, next; // 摘除时直接找到两侧
+        Node(int key, int value) { this.key = key; this.value = value; } // 两个引用初始为空
+    }
+
+    List<Integer> apply(int capacity, int[][] ops) { // 测试多次读写
+        LRUCache cache = new LRUCache(capacity); // 每组数据使用新缓存
+        List<Integer> out = new ArrayList<>(); // 只记录读取的返回值
+        for (int[] op : ops) { // 逐条执行
+            //> t.step(COMMAND,op[0]==1?"写入键 "+op[1]+"，值为 "+op[2]+"。":"访问键 "+op[1]+"。","op",op);
+            if (op[0] == 1) cache.put(op[1], op[2]); // 写入键值
+            else out.add(cache.get(op[1])); // 读取指定键
+        }
+        //< t.step(RETURN_FUNCTION,"所有读写均完成，读取结果为 "+out+"。","读取结果",out);
+        return out; // 按操作顺序输出
+    }

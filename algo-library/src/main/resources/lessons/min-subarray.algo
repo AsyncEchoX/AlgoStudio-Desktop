@@ -1,0 +1,43 @@
+name=长度最小的子数组
+topics=滑动窗口
+difficulty=2
+lc=209
+slug=minimum-size-subarray-sum
+scene=每天完成的任务数都大于零。要在连续的一段时间内完成至少指定数量的任务，最少需要多少天？
+format=第一行是正整数数组，允许 []。第二行输入正整数 target。输出总和至少为 target 的最短连续子数组长度，无解返回 0。
+pre=正数相加的单调性、左右指针、最小值哨兵。
+idea=右端加入元素扩大窗口。一旦和达标，先记录长度，再连续移走左边的元素，看还能不能更短。和不足时才需要右端继续寻找新数字。
+proof=所有数都为正，右端右移只会增加总和，左端右移只会减小总和。某个起点一旦找到首个可行终点，再往后只会更长，所以这个起点可以永久移走。
+vars=left 是仍待考察的最早起点，right 是本轮加入的下标。sum 是当前窗口和，best 初始比任何合法长度都大。
+invariant=每轮 while 结束时 [left, right+1) 的和小于 target。left 之前的起点已在各自最早可行的终点处计算过长度。
+time=O(n)。right 只走 n 步，left 最多也走 n 步。while 虽在 for 内部，却不会从头重新开始。
+space=O(1)。只存左右边界、当前和与最短长度，窗口内容仍在原数组中。
+boundary=空数组或总和不足返回 0。单项就达标时答案为 1。存在负数时左端移动可能反过来增大总和，不能套用此单调性。
+mistakes=用 if 收缩一次可能错过更短的答案。在减掉左端前记录长度，比较条件必须包含和恰好等于目标的情况。
+pitch=利用全正这一条件，右端补足总和，左端尽量缩短。每个起点只需要记录第一次达标的长度，所以两根指针都不回头。
+template=public int minSubArrayLen(int target, int[] nums) {\n    int left = 0, best = nums.length + 1;\n    long sum = 0;\n    for (int r = 0; r < nums.length; r++) {\n        sum += nums[r];\n        while (sum >= target) {\n            best = Math.min(best, r - left + 1);\n            sum -= nums[left++];\n        }\n    }\n    return best > nums.length ? 0 : best;\n}
+case=2 3 1 2 4 3|7 => 2
+case=1 4 4|4 => 1
+case=1 2 3|9 => 0
+case=[]|1 => 0
+case=2147483646 2|2147483647 => 2
+run=int[] a=in.ints(); for(int x:a) in.check(x>0,"此窗口算法需要所有元素都是正数"); int target=in.range(in.num(),1,Integer.MAX_VALUE); return s.minSubArrayLen(target,a);
+%%
+    public int minSubArrayLen(int target, int[] nums) { // 正整数使得收缩窗口必然减小总和
+        int left = 0, best = nums.length + 1; // n+1 是尚未找到答案的标记
+        long sum = 0; // 多个正数相加时保留足够范围
+        //> t.row("nums",nums).ptr("left",left).range(0,0).step(START,"目标和至少为 "+target+"。每次达标后都尝试继续缩短。","left",left,"sum",sum,"target",target,"best",best);
+        for (int right = 0; right < nums.length; right++) { // 不断向右纳入新元素
+            sum += nums[right]; // sum 现在包含 right
+            //> t.use("nums").range(left,right+1).ptr("left",left,"right",right).focus(right).step(READ,"右端加入 "+nums[right]+"，窗口之和变为 "+sum+"。","target",target,"left",left,"right",right,"sum",sum,"best",best);
+            //< t.quiz("这个窗口达标了吗？（是/否）",sum>=target,"目标是和至少为 "+target+"，当前总和为 "+sum+"。").step(COMPARE,sum>=target?"此时先记长度，然后尝试缩短。":"和还不够，继续向右。");
+            while (sum >= target) { // 一轮可能连续找到多个更短的可行窗口
+                best = Math.min(best, right - left + 1); // 丢掉左端前先记录候选
+                //> t.use("nums").focus(left,right).var("best",best).quiz("比较之后 best 会是多少？",best,"当前长度为 "+(right-left+1)+"，取历史最小值。").step(COMPARE,"["+left+", "+(right+1)+") 长度为 "+(right-left+1)+"，当前最优长度为 "+best+"。");
+                sum -= nums[left++]; // 先读旧下标的值，再向右移动左边界
+                //> t.use("nums").range(left,right+1).ptr("left",left,"right",right).focus(left-1).count(0,1).var("left",left).var("sum",sum).step(MOVE_POINTER,"移走 "+nums[left-1]+"，新和为 "+sum+"。"+(sum>=target?"仍达标，可以继续缩短。":"已经不足，等待新的右端。"));
+            }
+        }
+        //< t.ptr().focus().step(RETURN_FUNCTION,best>nums.length?"没有窗口满足要求，返回 0。":"最短达标窗口的长度为 "+best+"。","best",best,"target",target);
+        return best > nums.length ? 0 : best; // 未更新过的哨兵不能直接作为答案
+    }

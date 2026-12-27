@@ -1,0 +1,75 @@
+name=数组中的第 K 个最大元素 · 快速选择
+topics=栈队列与堆,数组与双指针
+difficulty=2
+lc=215
+slug=kth-largest-element-in-an-array
+scene=所有数据都已读入，允许重新排列原数组。只需找出降序的第 k 项，可以省去哪些无关的排序工作？
+format=第一行输入非空整数数组，第二行为从 1 开始的排名 k。重复值按出现次数各占一个名次。输出第 k 大的值。另有相同输入格式的小根堆版。
+pre=快速排序的分区、左闭右开区间、升序下标与降序排名的转换。
+idea=第 k 大对应完全升序排列后的下标 n−k。选一个基准，把当前区间分成小于、等于和大于它的三段。只继续处理目标下标所在的那一段，省去其余部分的排序。
+proof=一轮分区后，小于基准的元素必须排在等值段前面，大于基准的元素必须排在等值段后面。因此等值段在最终有序序列中的下标范围已经确定。目标只属于其中一段，丢弃其余段不会改变答案。
+vars=target 为固定升序下标，[lo,hi) 是候选区间。lt 是等值段的起点，i 是未分类段起点，gt 是大值段起点。pivot 为本轮基准值。
+invariant=分区时 [lo,lt) 小于 pivot，[lt,i) 等于 pivot，[i,gt) 尚未分类，[gt,hi) 大于 pivot。外层每轮都保证目标下标仍在 [lo,hi) 中。
+time=随机基准下期望 O(n)。一次分区线性，把问题缩到含目标的一边，期望剩余规模至多约为原来的四分之三，几何级数之和为 O(n)。连续选中极端值最坏 O(n²)。演示使用固定种子使同一输入可复现。
+space=O(1)。原地交换并迭代缩小区间，只有边界指针、基准值和一个随机数生成器。原数组的顺序会改变。
+boundary=k=1 是最大值，k=n 是最小值。全体相等时第一轮就能返回。负数无需特殊处理。若不能修改输入，请先复制数组或用小根堆版。
+mistakes=目标下标是 n−k。与右端交换后换入的是未知元素，不能直接增加 i。求第 k 大时切勿先去重。
+pitch=我把降序名次转成升序下标，再用三路分区一次确定一整段相同元素的位置。只处理目标所在的一边，随机基准下期望线性。
+template=public int findKthLargest(int[] nums, int k) {\n    int target = nums.length-k, lo = 0, hi = nums.length;\n    Random random = new Random(215);\n    while (true) {\n        int p = nums[lo + random.nextInt(hi - lo)];\n        int lt = lo, i = lo, gt = hi;\n        while (i < gt) {\n            if (nums[i] < p) swap(nums, lt++, i++);\n            else if (nums[i] > p) swap(nums, i, --gt);\n            else i++;\n        }\n        if (target < lt) hi = lt;\n        else if (target >= gt) lo = gt;\n        else return p;\n    }\n}\nprivate void swap(int[] a, int i, int j) {\n    int x = a[i]; a[i] = a[j]; a[j] = x;\n}
+case=3 2 1 5 6 4|2 => 5
+case=3 2 3 1 2 4 5 5 6|4 => 4
+case=7 7 7|3 => 7
+case=-2147483648 2147483647|2 => -2147483648
+case=-4|1 => -4
+run=int[] a=in.ints(); in.check(a.length>0,"第 k 大需要非空数组"); int k=in.range(in.num(),1,a.length); return s.findKthLargest(a,k);
+%%
+    private void swap(int[] a, int i, int j) { // 原地交换两个位置
+        int temp = a[i]; // 暂存被覆盖的旧值
+        a[i] = a[j]; // 把右侧值移到前面
+        a[j] = temp; // 放回之前保存的值
+    }
+
+    public int findKthLargest(int[] nums, int k) { // 降序第 k 大等价于升序第 n−k 个下标
+        int target = nums.length - k; // 重复值不去重
+        int lo = 0, hi = nums.length; // 左闭右开的候选区间
+        Random random = new Random(215); // 教学复现固定种子，分区内均匀抽取一个下标
+        //> t.row("nums",nums).range(lo,hi).ptr("目标",target).step(START,"第 "+k+" 大对应升序下标 "+target+"。这个下标表示目标排名，不保证原位置就是答案。","target",target,"lo",lo,"hi",hi);
+        while (true) { // 在尚未确定的部分继续分区
+            int pivot = nums[lo + random.nextInt(hi - lo)]; // 保存基准值，不依赖其原位置
+            int lt = lo, i = lo, gt = hi; // 等值段从空开始，未知段占整个区间
+            //> t.use("nums").range(lo,hi).ptr("lt",lt,"i",i,"gt",gt).focus().step(SELECT_RANGE,"候选 ["+lo+", "+hi+")，本轮基准为 "+pivot+"，高亮位置将逐步分类。","target",target,"lo",lo,"hi",hi,"lt",lt,"i",i,"gt",gt,"pivot",pivot);
+            while (i < gt) { // 未知段 [i, gt) 还未清空
+                //< t.use("nums").ptr("lt",lt,"i",i,"gt",gt).focus(i).count(0,1).quiz("当前值 "+nums[i]+" 是否进入小于基准的区间？（是/否）",nums[i]<pivot,"比较当前值和基准 "+pivot+"。").step(COMPARE,"检查下标 "+i+" 的值 "+nums[i]+" 和基准 "+pivot+" 的关系。","target",target,"lt",lt,"i",i,"gt",gt,"pivot",pivot);
+                if (nums[i] < pivot) { // 当前位置应归到小值段
+                    if (i != lt) { // 只有位置不同才需要交换
+                        swap(nums, i, lt); // 原来位于 lt 的等值项被换到 i
+                        //> t.row("nums",nums).range(lo,hi).ptr("lt",lt,"i",i,"gt",gt).swap(i,lt).step(SWAP,"把较小值交换到下标 "+lt+"，换回的是已经确定的等值项。");
+                    }
+                    lt++; // 小值段扩张
+                    i++; // 当前元素和换回元素均已分类
+                    //> t.ptr("lt",lt,"i",i,"gt",gt).focus().var("lt",lt).var("i",i).step(MOVE_POINTER,"小值段增加一项，下一未知下标是 "+i+"。");
+                } else if (nums[i] > pivot) { // 大于基准的数放到右边
+                    gt--; // 右开边界先减一，得到可交换的真实下标
+                    //> t.ptr("lt",lt,"i",i,"gt",gt).count(1,1).var("gt",gt).step(MOVE_POINTER,"较大值将移到下标 "+gt+"。这个位置原来还未分类。");
+                    if (i != gt) { // 同一位置无需交换
+                        swap(nums, i, gt); // 从右侧换回的值还需再次判断
+                        //> t.row("nums",nums).range(lo,hi).ptr("lt",lt,"i",i,"gt",gt).swap(i,gt).step(SWAP,"换回的 "+nums[i]+" 尚未检查，i 暂时留在 "+i+"。");
+                    }
+                } else { // 命中等值段
+                    i++; // 不用交换，直接扩张等值范围
+                    //> t.ptr("lt",lt,"i",i,"gt",gt).focus().count(1,1).var("i",i).step(MOVE_POINTER,"遇到等值项，等值段变成 ["+lt+", "+i+")。");
+                }
+            }
+            //< t.range(lt,gt).ptr("lt",lt,"目标",target,"gt",gt).focus(target).quiz("目标排名落在等值段内吗？（是/否）",target>=lt&&target<gt,"目标下标 "+target+" 必须位于 ["+lt+", "+gt+") 才能确定答案。").step(SELECT_RANGE,"等值段 ["+lt+", "+gt+") 已就位，判断目标排名 "+target+" 属于哪一段。");
+            if (target < lt) { // 目标在较小的那一侧
+                hi = lt; // 排除全部等值和大值
+                //> t.range(lo,hi).var("hi",hi).step(SELECT_RANGE,"只保留小值段 ["+lo+", "+hi+")。");
+            } else if (target >= gt) { // 目标排在等值段之后
+                lo = gt; // 排除全部小值和等值
+                //> t.range(lo,hi).var("lo",lo).step(SELECT_RANGE,"只保留大值段 ["+lo+", "+hi+")。");
+            } else { // 不需要再对左右两段做任何排序
+                //< t.ptr("目标",target).focus(target).step(RETURN_FUNCTION,"目标下标属于等值段，因此答案是 "+pivot+"。","target",target,"pivot",pivot);
+                return pivot; // 返回已确定的值
+            }
+        }
+    }

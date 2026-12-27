@@ -1,0 +1,49 @@
+name=差分数组
+topics=基础算法
+difficulty=2
+lc=1109
+slug=corporate-flight-bookings
+scene=排班表连续区间要批量增减人数，所有调整完成后才查看每个时段的结果。怎样避免反复修改重叠位置？
+format=第一行是初始数组，第二行是若干组 l r delta，用分号隔开。每组对 [l,r) 加上 delta，返回全部修改后的数组。无操作填 []。
+pre=相邻元素之差、前缀和、区间加法。
+idea=把每一项写成它与前一项的差。给一段连续元素同时增加 delta，仅开头和结尾外的两个相邻差会变。全部操作结束后，累加差分就能还原最终值。
+proof=差分的前缀会依次消去相邻两项。给 diff[l] 加 delta，使 l 及以后都增加；在 diff[r] 减回 delta，恰好让 r 开始的影响为零。
+vars=diff[i] 是 a[i] 减去左邻，默认 a[−1] 为 0。diff[n] 是为了方便在右侧取消影响的哨兵格。sum 是还原时的累积量。
+invariant=每完成一次操作，diff[0..i] 的和等于数组下标 i 经过目前全部更新后的值。
+time=O(n + q)。构造与还原各扫描 n 项，每次范围修改只触碰两个差分位置，q 次共两倍 q 个改动。
+space=O(n)。保存 n+1 项 long 差分，额外一格使 r=n 时也能统一处理。
+boundary=空区间 l=r 时一次加一次减相互抵消。右端为 n 则在哨兵处取消。允许负增量和交叠操作。
+mistakes=不要把原数组直接当差分。右开区间的取消位置是 r；输入若来自闭区间题需要先转换。
+pitch=我把成段修改转成两个端点的修改，避免逐项加。所有操作完成后用一次前缀和恢复最终数组，适合离线批量更新。
+template=long[] apply(int[] a, int[][] updates) {\n    int n = a.length;\n    long[] diff = new long[n + 1];\n    for (int i = 0; i < n; i++) diff[i] = (long) a[i] - (i == 0 ? 0 : a[i - 1]);\n    for (int[] op : updates) {\n        int l = op[0], r = op[1], delta = op[2];\n        diff[l] += delta;\n        diff[r] -= delta;\n    }\n    long[] ans = new long[n];\n    long sum = 0;\n    for (int i = 0; i < n; i++) {\n        sum += diff[i];\n        ans[i] = sum;\n    }\n    return ans;\n}
+case=1 2 3 4 5|1 4 3;2 5 -1 => [1, 5, 5, 6, 4]
+case=[]|[] => []
+case=4|0 1 2;1 1 4 => [6]
+case=-2147483648 2147483647|[] => [-2147483648, 2147483647]
+run=int[] a=in.ints(); int[][] q=in.grid(); for(int[] p:q) in.check(p.length==3&&p[0]>=0&&p[0]<=p[1]&&p[1]<=a.length,"每组输入 l r delta，满足 0 ≤ l ≤ r ≤ n"); return s.apply(a,q);
+%%
+    public long[] apply(int[] a, int[][] updates) { // 批量区间增加，最后统一还原
+        int n = a.length; // 原数组长度
+        long[] diff = new long[n + 1]; // 额外一格用来取消末尾影响
+        //> t.row("a",a).row("diff",DP,diff).step(START,"先用相邻元素之差建表，再只修改每个区间的两个端点。","n",n);
+        for (int i = 0; i < n; i++) { // 首项与 0 作差
+            diff[i] = (long) a[i] - (i == 0 ? 0 : a[i - 1]); // 先转为 long 再相减
+            //> t.use("a").focus(i).row("diff",DP,diff).focus(i).step(WRITE,"diff["+i+"] 为当前位置相对左邻的增量 "+diff[i]+"。","i",i,"diff[i]",diff[i]);
+        }
+        for (int[] op : updates) { // 顺序处理所有范围加
+            int l = op[0], r = op[1], delta = op[2]; // 右端点不属于区间
+            diff[l] += delta; // 从 l 起加上增量
+            //> t.use("a").range(l,r).focus().row("diff",DP,diff).focus(l).ptr("l",l,"r",r).step(WRITE,"从 "+l+" 开始附加 "+delta+"，还要在右端取消。","l",l,"r",r,"delta",delta);
+            diff[r] -= delta; // 从 r 开始取消这次影响
+            //> t.row("diff",DP,diff).focus(r).ptr("l",l,"r",r).quiz("这次增量从哪个下标起失效？",r,"右端点不在 [l, r) 内。").step(WRITE,"在下标 "+r+" 减去 "+delta+"，修改刚好只作用于 ["+l+", "+r+")。");
+        }
+        long[] ans = new long[n]; // 用前缀和恢复
+        long sum = 0; // 尚未纳入任何增量
+        for (int i = 0; i < n; i++) { // 从左到右累加
+            sum += diff[i]; // 还原当前数组值
+            ans[i] = sum; // 保存结果
+            //> t.use("diff").ptr("i",i).focus(i).row("还原结果",RESULT,ans).focus(i).quiz("还原后 ans["+i+"] 等于多少？",sum,"在前一个累积值上加 "+diff[i]+"。").step(WRITE,"累积到下标 "+i+" 的结果为 "+sum+"。","i",i,"sum",sum);
+        }
+        //< t.step(RETURN_FUNCTION,"所有范围增加已在一次还原中生效。","ans",ans);
+        return ans; // 不读取额外的哨兵格
+    }

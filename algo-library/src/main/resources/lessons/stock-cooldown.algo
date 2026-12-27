@@ -1,0 +1,46 @@
+name=买卖股票的最佳时机含冷冻期
+topics=动态规划
+difficulty=2
+lc=309
+slug=best-time-to-buy-and-sell-stock-with-cooldown
+scene=给出模拟价格序列。一次至多持有一份，卖出后的下一天禁止买入。在这个额外限制下求最大累计差价。
+format=一行每日非负价格，至多 60 天，每项不超过 10⁷。不限交易次数，卖出后的下一天不能买入。输出最大已实现利润。
+pre=买卖股票 II 的空仓与持有状态、理解为什么要拆分两种空仓历史。
+idea=把空仓进一步拆成今天刚卖出和今天没有卖出。昨天刚卖出的策略今天必须休息，不能成为买入前驱。昨天处于可用空仓状态的策略今天才有资格买入。
+proof=日末所有策略恰可分为持有、今天卖出、空仓且今天未卖三类。持有来自昨日持有或可用空仓买入，卖出只能来自昨日持有，可用空仓来自昨日可用空仓或昨天卖出后的休息日。转移中唯一禁止的边就是从昨日卖出直接买入。
+vars=hold 是持有余额，sold 是今天刚卖出的利润，rest 是今天空仓且未卖出的利润。nextHold、nextSold、nextRest 必须从同一天的旧值同时推导。
+invariant=处理完今天后，只有 rest 状态允许明天直接买入。sold 虽然也空仓，但明天只能先进入 rest。最终可以是任一种空仓状态。
+time=O(n)。每个交易日计算三个固定数量的候选状态，每种状态只读取前一天的值。
+space=O(1)。三个昨日状态与三个今日临时变量足够完成全部更新。
+boundary=初日之前无法持有或卖出，两个状态设为 −∞，空仓休息为 0。空输入利润为 0。最后一天可以卖出，不用再等一个休息日。
+mistakes=不要先更新 rest 再使用它计算 nextHold，否则把昨天卖出的收益提前一天拿去买入。最后只返回 rest 会漏掉最后一天卖出的最优解。
+pitch=我把普通买卖模型的空仓拆成刚卖和已休息两类。买入只能来自已休息状态，卖出的下一天自然无法买入。最终比较两个空仓值。
+template=public int maxProfit(int[] prices) {\n    int hold = Integer.MIN_VALUE / 2, sold = hold, rest = 0;\n    for (int p : prices) {\n        int nextHold = Math.max(hold, rest - p);\n        int nextSold = hold + p;\n        int nextRest = Math.max(rest, sold);\n        hold = nextHold; sold = nextSold; rest = nextRest;\n    }\n    return Math.max(rest, sold);\n}
+case=1 2 3 0 2 => 3
+case=1 => 0
+case=1 2 1 2 => 1
+case=[] => 0
+case=6 1 6 => 5
+run=int[] a = in.ints(); in.check(a.length <= 60, "最多演示 60 天"); for (int p : a) in.range(p, 0, 10000000); return s.maxProfit(a);
+%%
+    public int maxProfit(int[] prices) { // 卖出后的下一天只能休息
+        int inf = Integer.MIN_VALUE / 2; // 用安全的极小值表示不可能
+        int hold = inf, sold = inf, rest = 0; // 开始交易前只能空仓休息
+        //> t.row("价格",prices).grid("行 0 昨 / 1 今 · 列 0 持有 / 1 刚卖 / 2 休息",new String[][]{shown(hold,sold,rest),{"·","·","·"}},-1,-1).step(START,"初始只能休息。持有或卖出都不可达，画成 −∞。","hold","−∞","sold","−∞","rest",0);
+        for (int i = 0; i < prices.length; i++) { // 每天一次决策
+            int p = prices[i]; // 今日价格
+            //> t.use("价格").focus(i).ptr("i",i).grid("行 0 昨 / 1 今 · 列 0 持有 / 1 刚卖 / 2 休息",new String[][]{shown(hold,sold,rest),{"·","·","·"}},-1,-1).step(READ,"价格 "+p+"。昨天刚卖出的收益今天不能用于买入。","i",i,"p",p,"hold",show(hold),"sold",show(sold),"rest",rest);
+            int nextHold = Math.max(hold, rest - p); // 只能用昨日未卖出的空仓余额买入
+            //> t.grid("行 0 昨 / 1 今 · 列 0 持有 / 1 刚卖 / 2 休息",new String[][]{shown(hold,sold,rest),{show(nextHold),"·","·"}},1,0,0,2).var("nextHold",nextHold).quiz("今天持有一股时，最大现金余额是多少？",nextHold,"比较旧 hold 与 rest 减今日价格。").step(UPDATE_DP,"买入候选只读 rest − 价格 = "+(rest-p)+"，和昨日持仓比较得 "+nextHold+"。");
+            int nextSold = hold == inf ? inf : hold + p; // 要先有昨日持仓才能今天卖出
+            //> t.grid("行 0 昨 / 1 今 · 列 0 持有 / 1 刚卖 / 2 休息",new String[][]{shown(hold,sold,rest),{show(nextHold),show(nextSold),"·"}},1,1,0).var("nextSold",show(nextSold)).step(UPDATE_DP,hold==inf?"昨天还没持有，今天不可能卖出。":"今天卖出，余额为昨日持有 "+hold+" 加价格 "+p+"。");
+            int nextRest = Math.max(rest, sold); // 昨日卖出或休息，今天都可空仓休息
+            //> t.grid("行 0 昨 / 1 今 · 列 0 持有 / 1 刚卖 / 2 休息",new String[][]{shown(hold,sold,rest),shown(nextHold,nextSold,nextRest)},1,2,1,2).var("nextRest",nextRest).step(UPDATE_DP,"比较昨天的两种空仓。今天休息后，明天可以用 "+nextRest+" 买入。");
+            hold = nextHold; sold = nextSold; rest = nextRest; // 计算完三个分支再一起覆盖
+            //> t.step(UPDATE_VARIABLE,"三个日末状态同步前进。","hold",show(hold),"sold",show(sold),"rest",rest);
+        }
+        //< t.step(RETURN_FUNCTION,"最后一天可以刚卖出或已经休息，较大利润为 "+Math.max(sold,rest)+"。","sold",show(sold),"rest",rest);
+        return Math.max(sold, rest); // 持有未卖出不计入最终答案
+    }
+    //> private String show(int x) { return x==Integer.MIN_VALUE/2?"−∞":String.valueOf(x); }
+    //> private String[] shown(int a,int b,int c){ return new String[]{show(a),show(b),show(c)}; }

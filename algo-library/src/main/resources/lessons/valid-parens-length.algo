@@ -1,0 +1,52 @@
+name=最长有效括号
+topics=动态规划
+difficulty=3
+lc=32
+slug=longest-valid-parentheses
+scene=一串圆括号中混有多余的左括号或右括号。找出其中最长的一段连续且完整匹配的括号，求其长度。
+format=输入一行仅含左右圆括号的字符串，最长 80 个字符，空串写 ""。输出最长连续合法括号片段的长度。
+pre=合法括号的匹配规则、以某下标结尾的动态规划、前一段可以整体跳过的原因。
+idea=令 dp[i] 表示必须以 i 结束的最长合法片段长度。若当前位置是右括号，先越过紧贴左边的整段合法后缀，再检查更左边是否有可配对的左括号。若能配对，还可把左括号之前的合法段一并拼接。
+proof=合法串以右括号结尾。这个右括号的配对位置与它之间必须是一整段合法串，而上一格的最长合法后缀已经消耗了所有可独立配对的字符。跳过该后缀后的第一个未配对字符就是唯一可能匹配的位置。
+vars=dp[i] 只能在下标 i 处结尾。inside 为前一格的合法后缀长度，j = i − inside − 1 是候选左括号，before 是 j 之前可拼接的合法长度。
+invariant=处理完 i 后，dp[i] 是不跨过任何未匹配字符且恰好以 i 为终点的最大合法长度。best 保存所有已处理终点中的最大长度。
+time=O(n)。虽然会跳过整段括号，但只需读取先前的长度并做一次减法，无需从每个右括号向前重新搜索。
+space=O(n)。候选左括号的位置可能很远，仍需通过 dp[j − 1] 读取此前信息。
+boundary=左括号结尾的合法长度必为 0。j < 0 表示没有可匹配的字符，j = 0 时不存在更早的段。空串或只有一种括号时返回 0。
+mistakes=只加 inside + 2 会漏掉并排的有效段，例如 ()()。要检查 j 是否非负，再调用 charAt(j)。答案应取全表最大值，不限于最后一格。
+pitch=我固定右端点，用前一格的长度一跳越过完整的嵌套段，再尝试匹配一个左括号。如果匹配成功，就把前面的合法后缀也拼上。
+template=public int longestValidParentheses(String s) {\n    int n = s.length(), best = 0;\n    int[] dp = new int[n];\n    for (int i = 1; i < n; i++) {\n        if (s.charAt(i) != ')') continue;\n        int j = i - dp[i - 1] - 1;\n        if (j >= 0 && s.charAt(j) == '(')\n            dp[i] = dp[i - 1] + 2 + (j > 0 ? dp[j - 1] : 0);\n        best = Math.max(best, dp[i]);\n    }\n    return best;\n}
+case=)()()) => 4
+case=(() => 2
+case=()(()) => 6
+case="" => 0
+case=((( => 0
+run=String text = in.line(); in.check(text.matches("[()]{0,80}"), "仅接受至多 80 个圆括号"); return s.longestValidParentheses(text);
+%%
+    public int longestValidParentheses(String s) { // 只统计连续的合法括号串
+        int[] dp = new int[s.length()]; // 初值 0，表示无法形成非空合法后缀
+        int best = 0; // 各个终点的最大值
+        //> t.row("s",STRING,s).row("dp",DP,dp).step(START,"合法串必须以右括号结束，单个字符无论如何都不能成对。","n",s.length(),"best",best);
+        for (int i = 1; i < s.length(); i++) { // 从第二个字符尝试配对
+            //> t.use("s").ptr("i",i).range(-1,-1).focus(i).use("dp").focus(i).deps().step(READ,"固定终点 "+i+"。"+(s.charAt(i)=='('?"左括号无法闭合一个串，这一格保持 0。":"右括号需要向左找匹配位置。"),"i",i,"best",best);
+            if (s.charAt(i) != ')') continue; // 左括号结尾的状态保持 0
+            int inside = dp[i - 1]; // 前一位置的整个合法后缀
+            int j = i - inside - 1; // 跳过该后缀，寻找尚未配对的左括号
+            //> t.use("s").ptr("i",i,"j",j).range(j+1,i).use("dp").deps(i-1).var("inside",inside).var("j",j).quiz("跳过合法后缀后，候选下标 j 是多少？",j,"用 "+i+" − "+inside+" − 1。").step(MOVE_POINTER,"越过 "+inside+" 个字符，检查下标 "+j+"。");
+            if (j >= 0 && s.charAt(j) == '(') { // 有可配对的左括号
+                int before = j > 0 ? dp[j - 1] : 0; // 更早的合法后缀可以直接拼接
+                //> t.use("s").range(j,i+1).use("dp").deps(j>0?new int[]{i-1,j-1}:new int[]{i-1}).var("before",before).step(READ,"这对括号能闭合。内部 "+inside+"，外加一对，还能拼上前面的 "+before+"。");
+                dp[i] = before + 2 + inside; // 并排段加上这对包裹的段
+                //> t.row("dp",DP,dp).focus(i).deps(j>0?new int[]{i-1,j-1}:new int[]{i-1}).use("s").range(i-dp[i]+1,i+1).var("dp[i]",dp[i]).step(UPDATE_DP,"得到 "+before+" + 2 + "+inside+" = "+dp[i]+"。");
+                best = Math.max(best, dp[i]); // 更新全局最大值
+                //> if(best==dp[i]) end=i+1;
+                //> t.var("best",best).step(COMPARE,"当前全局最长长度为 "+best+"。");
+            } else { // 没有未占用的左括号与当前位置配对
+                dp[i] = 0; // 不能用右括号单独构成一段有效串
+                //> t.use("dp").focus(i).var("dp[i]",0).step(PRUNE,"越界或没有可匹配的左括号，本格仍为 0。");
+            }
+        }
+        //< t.use("s").focus().ptr().range(end-best,end).use("dp").focus().deps().step(RETURN_FUNCTION,"最长连续合法长度为 "+best+"。","best",best);
+        return best; // 取最长的一段，允许最后一个字符没有匹配
+    }
+    //> private int end;

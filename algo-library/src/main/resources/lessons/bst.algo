@@ -1,0 +1,141 @@
+name=二叉搜索树 · 插入、查找与删除
+topics=进阶数据结构,二叉树
+difficulty=1
+lc=700
+slug=search-in-a-binary-search-tree
+scene=用有序树维护一份去重的编号表。支持插入、查询与删除，最后按编号从小到大核对剩余记录。
+format=每行示例是一组指令，用分号分隔至多 36 次操作。1 k 插入，0 k 查询，-1 k 删除，重复键只保留一次。输出 [各次查询的 1 或 0, 最终中序键表]。
+pre=普通二叉树、中序遍历、递归返回子树根。
+idea=每个节点把键空间分成较小和较大两侧。查找和插入只走其中一条路径。删除时如果两边都有孩子，就把右边最小的键搬上来，再从右侧删掉它。
+proof=右子树最小键大于左侧全部键，也小于右侧其他键。用它替换被删键后继续删除原后继，左右两边仍满足严格搜索次序。没有两个孩子时让唯一孩子直接顶替即可。
+vars=p 是当前子树根，key 是目标，next 是中序后继。递归的返回引用表示操作完成后这个位置应连接的根。
+invariant=对每次调用，输入和返回的子树都满足左侧全部键较小、右侧全部键较大的条件，结果键集合只按本次操作改变。
+time=单次 O(h)。只沿一条搜索路径，寻找和删除后继最多再走两遍相同支路。平衡时 h 约为 log n，依次插入递增键时可退化到 n。最终中序输出 O(n)。
+space=迭代查询 O(1)，递归增删占 O(h) 栈。树里保存 n 个键需 O(n)，不含演示记录。若用节点池统一释放，本批累计分配 k 个节点时，池另需 O(k) 空间。
+boundary=重复插入不新增键，删除空树或不存在的值不改结构。删除根必须接住返回值。空树查询得到 0。
+mistakes=把后继值复制到当前节点后，仍需删去右侧的原后继。递归结果若没有赋回父节点，会保留旧引用。
+pitch=我利用严格有序性把查找空间缩成一条路径。删除按孩子数分类，两侧都非空时用中序后继替代。性能由树高决定。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int key) { val = key; }\n}\n\npublic TreeNode searchBST(TreeNode p, int key) {\n    while (p != null && p.val != key) p = key < p.val ? p.left : p.right;\n    return p;\n}\n\nprivate TreeNode insert(TreeNode p, int key) {\n    if (p == null) return new TreeNode(key);\n    if (key < p.val) p.left = insert(p.left, key);\n    else if (key > p.val) p.right = insert(p.right, key);\n    return p;\n}\n\nprivate TreeNode erase(TreeNode p, int key) {\n    if (p == null) return null;\n    if (key < p.val) p.left = erase(p.left, key);\n    else if (key > p.val) p.right = erase(p.right, key);\n    else {\n        if (p.left == null || p.right == null)\n            return p.left != null ? p.left : p.right;\n        TreeNode next = p.right;\n        while (next.left != null) next = next.left;\n        p.val = next.val;\n        p.right = erase(p.right, next.val);\n    }\n    return p;\n}\n\nprivate void inorder(TreeNode p, List<Integer> out) {\n    if (p == null) return;\n    inorder(p.left, out);\n    out.add(p.val);\n    inorder(p.right, out);\n}\n\npublic List<List<Integer>> process(int[][] ops) {\n    TreeNode root = null;\n    List<Integer> hits = new ArrayList<>(), sorted = new ArrayList<>();\n    for (int[] op : ops) {\n        int key = op[1];\n        if (op[0] == 1) root = insert(root, key);\n        else if (op[0] == 0) hits.add(searchBST(root, key) == null ? 0 : 1);\n        else root = erase(root, key);\n    }\n    inorder(root, sorted);\n    return List.of(hits, sorted);\n}
+case=1 8;1 3;1 10;1 6;0 3;-1 8;0 8 => [[1, 0], [3, 6, 10]]
+case=1 4;1 4;-1 4;0 4 => [[0], []]
+case=0 42;-1 9 => [[0], []]
+case=[] => [[], []]
+case=1 -2147483648;1 2147483647;1 0;0 0 => [[1], [-2147483648, 0, 2147483647]]
+run=int[][] ops=in.grid(); in.check(ops.length<=36,"最多 36 次操作"); for(int[] op:ops) in.check(op.length==2&&op[0]>=-1&&op[0]<=1,"每条操作为 1 键、0 键或 -1 键"); return s.process(ops);
+%%
+    public List<List<Integer>> process(int[][] ops) { // 执行一组插入、查找与删除
+        TreeNode root = null; // 每组指令从空树开始
+        List<Integer> queries = new ArrayList<>(); // 按顺序保存命中标记
+        //> t.network(view(root)).row("查询结果",RESULT,queries).step(START,"从空树开始。每个键只保留一次，向左找更小值，向右找更大值。","操作数",ops.length,"root","null");
+        for (int[] op : ops) { // 每条指令由操作码与键组成
+            int key = op[1]; // 当前目标键
+            //> t.network(view(root)).step(COMMAND,(op[0]==1?"插入":op[0]==0?"查找":"删除")+"键 "+key+"。","key",key,"root",ref(root));
+            if (op[0] == 1) { // 插入
+                root = insert(root, key); // 接回最新的根
+                //> t.network(view(root)).row("查询结果",RESULT,queries).step(EXIT_LOOP,"本次操作结束，树中有 "+live.size()+" 个不同的键。","root",ref(root),"查询结果",queries);
+            } else if (op[0] == 0) { // 读取
+                queries.add(searchBST(root, key) == null ? 0 : 1); // 找到为 1，缺失为 0
+                //> t.network(view(root)).row("查询结果",RESULT,queries).step(EXIT_LOOP,"本次操作结束，树中有 "+live.size()+" 个不同的键。","root",ref(root),"查询结果",queries);
+            } else { // 删除
+                root = erase(root, key); // 删除可能改变根
+                //> t.network(view(root)).row("查询结果",RESULT,queries).step(EXIT_LOOP,"本次操作结束，树中有 "+live.size()+" 个不同的键。","root",ref(root),"查询结果",queries);
+            }
+        }
+        List<Integer> sorted = new ArrayList<>(); // 输出适配
+        inorder(root, sorted); // 中序读回最终键集合
+        //< t.network(view(null)).step(RETURN_FUNCTION,"指令执行结束，中序结果为 "+sorted+"。","查询结果",queries,"键集合",sorted);
+        return List.of(queries, sorted); // 查询记录与最终状态
+    }
+
+    public TreeNode searchBST(TreeNode root, int val) { // 按搜索树大小关系下降
+        TreeNode p = root; // 当前子树根
+        while (p != null && p.val != val) { // 否则已命中或已搜索到空位
+            //< t.network(view(p)).quiz("查找 "+val+" 时应走左边吗？（是/否）",val<p.val,"小于当前键 "+p.val+" 时只可能在左边。").step(COMPARE,"比较 "+val+" 与 "+p.val+"，转向"+(val<p.val?"左":"右")+"子树。","val",val,"p",ref(p));
+            p = val < p.val ? p.left : p.right; // 每轮排除一个方向
+            //> t.network(view(p)).var("p",ref(p)).step(MOVE_POINTER,"查找位置移到 "+ref(p)+"。");
+        }
+        //< t.network(view(p)).step(RETURN_FUNCTION,p==null?"已到空位，键不存在。":"命中键 "+val+"。","val",val,"p",ref(p));
+        return p; // 命中返回该节点，否则为 null
+    }
+
+    private TreeNode insert(TreeNode p, int key) { // 返回插入后的子树根
+        //> t.network(view(p)).enter("insert",ref(p)+", "+key).step(ENTER_FUNCTION,"从 "+ref(p)+" 开始查找插入位置。","p",ref(p),"key",key);
+        if (p == null) { // 找到空位
+            TreeNode leaf = new TreeNode(key); // 建立叶子
+            //> issue(leaf); t.network(view(leaf)).var("leaf",ref(leaf)).step(INSERT,"创建叶子 "+key+"，等待父层接回。");
+            //< t.leave(ref(leaf)).step(RETURN_FUNCTION,"新节点作为这个位置的根返回。");
+            return leaf; // 接到上层的左边或右边
+        }
+        //< t.quiz("键 "+key+" 应进入左子树吗？（是/否）",key<p.val,"仅严格小于 "+p.val+" 时向左。相等时不新增节点。").step(COMPARE,key==p.val?"键已经存在，结构不变。":key<p.val?"目标更小，向左。":"目标更大，向右。");
+        if (key < p.val) { // 插入左子树
+            p.left = insert(p.left, key); // 左侧可能产生新根
+            //> t.network(view(p)).var("p.left",ref(p.left)).step(UPDATE_EDGE,"左侧接回 "+ref(p.left)+"。");
+        } else if (key > p.val) { // 插入右子树
+            p.right = insert(p.right, key); // 右侧可能产生新根
+            //> t.network(view(p)).var("p.right",ref(p.right)).step(UPDATE_EDGE,"右侧接回 "+ref(p.right)+"。");
+        }
+        //< t.network(view(p)).leave(ref(p)).step(RETURN_FUNCTION,"本次插入后的子树根是 "+ref(p)+"。");
+        return p; // 相等的键不会重复插入
+    }
+
+    private TreeNode erase(TreeNode p, int key) { // 交回删除后的子树根
+        //> t.network(view(p)).enter("erase",ref(p)+", "+key).step(ENTER_FUNCTION,"在 "+ref(p)+" 下寻找待删键 "+key+"。","p",ref(p),"key",key);
+        if (p == null) { // 目标键不存在
+            //< t.leave("null").step(RETURN_FUNCTION,"走到空位，未找到待删键，结构不变。");
+            return null; // 无需删除
+        }
+        if (key < p.val) { // 目标在左侧
+            p.left = erase(p.left, key); // 递归删除并重连
+            //> t.network(view(p)).var("p.left",ref(p.left)).step(UPDATE_EDGE,"重新连接左侧 "+ref(p.left)+"。");
+        } else if (key > p.val) { // 目标在右侧
+            p.right = erase(p.right, key); // 递归删除并重连
+            //> t.network(view(p)).var("p.right",ref(p.right)).step(UPDATE_EDGE,"重新连接右侧 "+ref(p.right)+"。");
+        } else { // 命中目标键，按孩子数决定如何重连
+            //< t.network(view(p)).quiz("这个节点是否需要寻找中序后继？（是/否）",p.left!=null&&p.right!=null,"两侧都非空时，使用右子树最小键替换。").step(COMPARE,"命中 "+key+"，先看它有几个孩子。");
+            if (p.left == null || p.right == null) { // 孩子数为 0 或 1
+                TreeNode child = p.left == null ? p.right : p.left; // 选唯一的孩子或空
+                //> live.remove(p); t.network(view(child)).var("child",ref(child)).step(DELETE,"去掉键 "+p.val+"，把 "+ref(child)+" 交给父节点。");
+                //< t.leave(ref(child)).step(RETURN_FUNCTION,"返回替代该位置的引用。");
+                return child; // 直接用子树顶替，叶子没有孩子则返回空指针
+            }
+            TreeNode next = p.right; // 两个孩子都在，使用中序后继
+            while (next.left != null) next = next.left; // 右子树中最小的键
+            //> t.network(view(next)).var("next",ref(next)).step(READ,"右子树的最小键是 "+next.val+"，它没有左孩子。");
+            p.val = next.val; // 临时复制后继键
+            //> t.network(view(p)).var("p",ref(p)).step(WRITE,"用 "+next.val+" 替换目标键，随后必须删掉原后继。");
+            p.right = erase(p.right, next.val); // 删除被搬上来的原后继
+            //> t.network(view(p)).var("p.right",ref(p.right)).step(UPDATE_EDGE,"右侧已删除原后继，没有重复键。");
+        }
+        //< t.network(view(p)).leave(ref(p)).step(RETURN_FUNCTION,"交回当前子树根 "+ref(p)+"。");
+        return p; // 允许上层重新连接
+    }
+
+    static class TreeNode { // 一个节点只保存一个不同键
+        int val; // 搜索键
+        TreeNode left, right; // 左侧严格小于根，右侧严格大于根
+        TreeNode(int val) { this.val = val; } // 初始化键
+    }
+
+    private void inorder(TreeNode p, List<Integer> out) { // 只为输出读取最终的有序键
+        if (p == null) return; // 递归边界
+        inorder(p.left, out); // 先收集较小的键
+        out.add(p.val); // 再记录根
+        inorder(p.right, out); // 最后收集较大的键
+    }
+
+    //> private final List<TreeNode> ids = new ArrayList<>();
+    //> private final Set<TreeNode> live = new LinkedHashSet<>();
+    //> private void issue(TreeNode p) { ids.add(p); live.add(p); }
+    //> private String ref(TreeNode p) { return p==null ? "null" : p.val+" @"+ids.indexOf(p); }
+    //> private Network view(TreeNode focus) {
+    //>     List<Vertex> vs = new ArrayList<>(); List<Edge> es = new ArrayList<>();
+    //>     for(TreeNode p:live) {
+    //>         int i = ids.indexOf(p);
+    //>         vs.add(new Vertex(i,""+p.val,p==focus?ACTIVE:NORMAL));
+    //>         for(int j=0;j<2;j++) {
+    //>             TreeNode c=j==0?p.left:p.right;
+    //>             if(live.contains(c)) es.add(new Edge(i,ids.indexOf(c),j==0?"L":"R",true,c==focus?ACTIVE:NORMAL));
+    //>         }
+    //>     }
+    //>     return new Network("二叉搜索树",TREE,vs,es,Map.of());
+    //> }

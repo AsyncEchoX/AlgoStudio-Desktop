@@ -1,0 +1,37 @@
+name=有序数组去重
+topics=数组与双指针
+difficulty=1
+lc=26
+slug=remove-duplicates-from-sorted-array
+scene=已排序的联系人编号里有相邻重复项。只用原数组保存每个编号的第一份，并告诉调用者新的有效长度。
+format=一行非递减整数。原地去重，解法返回有效长度 k，ACM 入口只输出有效前缀的 k 个值。
+pre=已排序数组、读写指针、前缀和剩余空间。
+idea=有序数组里的相同值总是相邻。读到一个和有效前缀末尾不同的值，就把它写到下一个空位。重复值只需要跳过。
+proof=如果当前值已经出现，它一定等于前缀中的最后一个值。否则它比旧值大，追加到末尾仍然有序。写指针不会超过读指针，所以未读数据不会被破坏。
+vars=read 遍历每个元素，k 是去重后的长度，同时也是新值要写入的下标。a[k−1] 是最后一个不同值。
+invariant=处理 read 前，a[0,k) 是原数组 [0,read) 去重后的严格递增序列，且 k ≤ read。
+time=O(n)。每个输入位置只读一次，每种新值只写一次。
+space=O(1)。直接覆盖数组前缀，额外的副本只用于 ACM 结果展示。
+boundary=空数组的 k 为 0，因此必须在访问 a[k−1] 前先检查 k。全部相同仅保留首项。
+mistakes=k 是有效长度而非末下标。去重后尾部的陈旧数值不能再视为答案，不要求填零。
+pitch=我用 k 管理有效前缀的末端。借助有序性，只和最后一个保留值比较，就能判断当前数字是否需要保留。
+template=int removeDuplicates(int[] a) {\n    int k = 0;\n    for (int read = 0; read < a.length; read++) {\n        if (k == 0 || a[read] != a[k - 1]) a[k++] = a[read];\n    }\n    return k;\n}
+case=0 0 1 1 1 2 2 3 3 4 => [0, 1, 2, 3, 4]
+case=[] => []
+case=5 5 5 => [5]
+case=-2 -1 0 => [-2, -1, 0]
+run=int[] a=in.ints(); for(int i=1;i<a.length;i++)in.check(a[i]>=a[i-1],"输入必须非递减"); int k=s.removeDuplicates(a); return Arrays.copyOf(a,k);
+%%
+    public int removeDuplicates(int[] a) { // 返回原地去重后的有效长度
+        int k = 0; // 目前还没有保留任何数
+        //> t.row("a",a).range(0,k).ptr("k",k).step(START,"有效前缀为空，k 既是已有项数，也是下个写入位置。","k",k);
+        for (int read = 0; read < a.length; read++) { // 逐项读取
+            //< t.ptr("read",read,"k",k).focus(read).var("read",read).quiz("当前数字需要保留吗？（是/否）",k==0||a[read]!=a[k-1],k==0?"空前缀直接保留首个值。":"检查它是否与最后一个值 "+a[k-1]+" 不同。").step(COMPARE,k==0?"当前是第一项。":a[read]==a[k-1]?"与前缀末项相同，跳过。":"遇到新值 "+a[read]+"，需要保留。");
+            if (k == 0 || a[read] != a[k - 1]) { // 空前缀或与上个值不同才保留
+                a[k++] = a[read]; // 先写入再扩展有效长度
+                //> t.row("a",a).ptr("k",k,"read",read).range(0,k).focus(k-1).var("k",k).step(WRITE,"把 "+a[k-1]+" 写入下标 "+(k-1)+"，有效前缀扩展至 "+k+" 项。");
+            }
+        }
+        //< t.ptr("k",k).focus().range(0,k).step(RETURN_FUNCTION,"返回长度 "+k+"，只读取高亮前缀，尾部陈旧值不属于结果。","k",k);
+        return k; // 尾部内容未定义
+    }

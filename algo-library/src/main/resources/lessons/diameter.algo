@@ -1,0 +1,103 @@
+name=二叉树的直径
+topics=二叉树
+difficulty=1
+lc=543
+slug=diameter-of-binary-tree
+scene=在一棵树中任取两个节点，沿树边走到对方。求最长路线经过的边数，路线可以完全落在某个子树里。
+format=一行紧凑层序，null 表示空孩子，末尾空位可省略，最多 63 个位置。输出树中任意两节点之间最长简单路径的边数。
+pre=树的深度、后序遍历、节点数与边数的换算。
+idea=把路径按最高节点分类。若最高节点是 p，可以从它的一侧最深处走到 p，再接到另一侧最深处。对每个 p 都计算这种候选，保留最大值。
+proof=每条简单路径都有唯一的最高节点。左右孩子各自向下的最大节点数，正好分别等于从 p 进入两边可走的最大边数。相加就覆盖以 p 为最高点的最优路径。
+vars=height 返回单侧可延伸的节点数，left、right 是两条臂长，best 记录已经考察过的所有拐点中最大的边数和。
+invariant=当 height(p) 返回时，p 的左右子树已各自更新过 best，本轮再补上最高点恰为 p 的候选。给父节点只能留一边。
+time=O(n)。一次后序遍历同时得到深度和直径，不为每个拐点重算子树。
+space=O(h)。除一个最大值外，主要开销来自树高决定的递归栈。
+boundary=空树和单节点直径均为 0。单链直径为节点数减一。最长路径可能完全位于某个子树内部。
+mistakes=更新直径时求和，向父节点返回时取较大的一边。把两边都返回会使路径在祖先处产生分叉。
+pitch=我让每个节点都作为潜在的最高点，用左右深度之和更新全局直径，向上则只返回一条最长单臂。
+template=private int best;\n\npublic int diameterOfBinaryTree(TreeNode root) {\n    best = 0;\n    height(root);\n    return best;\n}\n\nprivate int height(TreeNode p) {\n    if (p == null) return 0;\n    int left = height(p.left), right = height(p.right);\n    best = Math.max(best, left + right);\n    return Math.max(left, right) + 1;\n}\n\nstatic class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int x) { val = x; }\n}\n\nTreeNode tree(String[] a) {\n    if (a.length == 0 || a[0].equals("null")) return null;\n    TreeNode root = new TreeNode(Integer.parseInt(a[0]));\n    Queue<TreeNode> q = new ArrayDeque<>();\n    q.add(root);\n    for (int i = 1; i < a.length; i += 2) {\n        TreeNode p = q.remove();\n        if (!a[i].equals("null"))\n            q.add(p.left = new TreeNode(Integer.parseInt(a[i])));\n        if (i + 1 < a.length && !a[i+1].equals("null"))\n            q.add(p.right = new TreeNode(Integer.parseInt(a[i+1])));\n    }\n    return root;\n}
+case=1 2 3 4 5 => 3
+case=[] => 0
+case=1 => 0
+case=1 2 null 3 4 5 null null 6 7 null null 8 => 6
+run=String[] a=in.words(); in.check(a.length<=63,"树的层序输入最多 63 个位置"); return s.diameterOfBinaryTree(s.tree(a));
+%%
+    private int best; // 全树中已经见过的最大边数
+
+    public int diameterOfBinaryTree(TreeNode root) { // 直径可不经过根
+        best = 0; // 调用之间不共享上次结果
+        //> index(root); t.network(view(root)).step(START,"直径按边数计。每个节点都会试一次左右臂长之和。","best",best,"root",ref(root));
+        height(root); // 在返回高度时顺便更新直径
+        //< t.network(view(null)).step(RETURN_FUNCTION,"所有可能的最高点都已检查，直径为 "+best+"。","best",best);
+        return best; // 整棵树中的最大候选
+    }
+
+    private int height(TreeNode p) { // 给父节点返回以节点数计的高度
+        //> if(p!=null) branch.add(p); t.network(view(p)).enter("height",ref(p)).step(ENTER_FUNCTION,"准备计算 "+ref(p)+" 的两条臂。","p",ref(p),"best",best);
+        if (p == null) { // 这一侧没有孩子
+            //< t.leave(0).step(RETURN_FUNCTION,"没有孩子，这条臂长为 0。");
+            return 0; // 高度边界
+        }
+        int left = height(p.left); // 从 p 向左的最大边数
+        //> t.network(view(p)).var("left",left).var("best",best).step(UPDATE_VARIABLE,"从 "+p.val+" 往左最多走 "+left+" 条边。");
+        int right = height(p.right); // 从 p 向右的最大边数
+        //> t.network(view(p)).var("right",right).var("best",best).step(UPDATE_VARIABLE,"从 "+p.val+" 往右最多走 "+right+" 条边。");
+        best = Math.max(best, left + right); // 把两条臂拼成完整路径
+        //> t.var("best",best).quiz("本次更新后的最大边数是多少？",best,"把原最大值和 "+left+"+"+right+" 比较。").step(COMPARE,"在 "+p.val+" 处拼接可走 "+(left+right)+" 条边，当前直径是 "+best+"。");
+        int h = Math.max(left, right) + 1; // 对父节点只贡献一臂
+        //< complete(p); t.network(view(null)).leave(h).var("best",best).step(RETURN_FUNCTION,"上层只能延伸一侧，所以返回高度 "+h+"。");
+        return h; // 单臂高度按节点计
+    }
+
+    static class TreeNode { // 二叉树的基本节点
+        int val; // 当前节点的值
+        TreeNode left, right; // 左右子树根，空位为 null
+        TreeNode(int val) { this.val = val; } // 开始时没有孩子
+    }
+
+    TreeNode tree(String[] a) { // 从紧凑层序输入构造树
+        if (a.length == 0 || a.length == 1 && a[0].equals("null")) return null; // 空树
+        if (a[0].equals("null")) throw new IllegalArgumentException("空根不能再有孩子"); // 空根之后没有可连接的父节点，拒绝多余输入
+        TreeNode root = new TreeNode(Integer.parseInt(a[0])); // 第一项为树根
+        Deque<TreeNode> q = new ArrayDeque<>(); // 只为真实节点读取孩子
+        q.addLast(root); // 根先排队
+        int i = 1; // 已经读完根
+        while (i < a.length) { // 按父节点顺序成对消费孩子
+            if (q.isEmpty()) throw new IllegalArgumentException("输入中有找不到父节点的孩子"); // 实节点已处理完却还有孩子，层序结构不合法
+            TreeNode p = q.removeFirst(); // 当前待接孩子的父节点
+            if (!a[i].equals("null")) q.addLast(p.left = new TreeNode(Integer.parseInt(a[i]))); // 左孩子
+            i++; // 即使为空也要消费该位置
+            if (i < a.length && !a[i].equals("null")) q.addLast(p.right = new TreeNode(Integer.parseInt(a[i]))); // 右孩子
+            i++; // 下一对属于下一个父节点
+        }
+        return root; // 输入省略的末尾孩子保持为空
+    }
+
+
+    //> private final List<TreeNode> ids = new ArrayList<>();
+    //> private final Set<TreeNode> branch = new HashSet<>(), finished = new HashSet<>();
+    //> private void index(TreeNode root) {
+    //>     if (root == null || ids.contains(root)) return;
+    //>     Deque<TreeNode> q = new ArrayDeque<>(); q.add(root);
+    //>     while (!q.isEmpty()) {
+    //>         TreeNode v = q.remove(); if (ids.contains(v)) continue;
+    //>         ids.add(v); if (v.left != null) q.add(v.left); if (v.right != null) q.add(v.right);
+    //>     }
+    //> }
+    //> private String ref(TreeNode v) { return v==null ? "null" : v.val+" @"+ids.indexOf(v); }
+    //> private void complete(TreeNode v) { if(v!=null) { branch.remove(v); finished.add(v); } }
+    //> private Network view(TreeNode v) { return view(v,null); }
+    //> private Network view(TreeNode v,TreeNode other) {
+    //>     var nodes = new ArrayList<Vertex>(); var edges = new ArrayList<Edge>();
+    //>     for(int i=0;i<ids.size();i++) {
+    //>         TreeNode p=ids.get(i);
+    //>         Mark m=p==v?ACTIVE:p==other?FOCUS:branch.contains(p)?Mark.PATH:finished.contains(p)?DONE:NORMAL;
+    //>         nodes.add(new Vertex(i,String.valueOf(p.val),m));
+    //>         for(int j=0;j<2;++j) {
+    //>             TreeNode c=j==0?p.left:p.right; if(c==null) continue;
+    //>             Mark edge=c==v?ACTIVE:c==other?FOCUS:branch.contains(c)?Mark.PATH:finished.contains(c)?DONE:NORMAL;
+    //>             edges.add(new Edge(i,ids.indexOf(c),j==0?"L":"R",true,edge));
+    //>         }
+    //>     }
+    //>     return new Network("二叉树",TREE,nodes,edges,Map.of());
+    //> }

@@ -1,0 +1,93 @@
+name=编辑距离
+topics=动态规划
+difficulty=2
+lc=72
+slug=edit-distance
+scene=比较两个拼写，允许单次插入、删除或替换一个字符。求把第一个词改成第二个词需要的最少操作数。
+format=两行是源串 a 与目标串 b，各不超过 15 个单 UTF-16 单元字符，空串写 ""。插入、删除、替换一个字符各花费 1，输出把 a 变成 b 的最少操作数，回溯展示一组最优对齐。
+pre=二维前缀状态、空前缀初始化、区分删除源字符与插入目标字符。
+idea=dp[i][j] 表示把 a 的前 i 个字符变成 b 的前 j 个字符所需的最少操作。若末字符相同就保留它。否则可以删除源末尾、插入目标末尾，或把源末尾替换为目标末尾。
+proof=把编辑过程写成左右顺序不变的字符对齐。最后一列只能是源字符对空、空对目标字符或两个字符互相对齐。去掉这一列后得到更短前缀的问题。两个末字符相同时总可将它们直接匹配且代价为零，其他情况取三类方案中最小值。
+vars=i、j 是源串与目标串前缀长度。del 取自上方，ins 取自左方，replace 取自左上方。每种操作都会消耗至少一个末尾位置。
+invariant=计算 (i,j) 前，上一行与本行左侧前缀均已最优。回溯时每走一步，格值之差恰为对应操作的代价，匹配时不增加操作数。
+time=O((m + 1)(n + 1))。每格最多比较三项。还原对齐时每步至少缩短一个串，共不超过 m + n 步。
+space=O((m + 1)(n + 1)) 保存状态表和一条线性长度的对齐路径。若只求数值，可滚动保留两行降低空间。
+boundary=空串到长度 j 的目标需要 j 次插入。长度 i 的源串到空串要 i 次删除。完全相同的字符串不需任何操作。
+mistakes=首行和首列不应全为 0。删除源字符只缩短 i，插入目标字符只缩短 j。字符相同时不要给左上角再加 1。
+pitch=我按最后一次对齐的方式分类。删除、插入、替换分别对应上、左、左上，末尾相同则可以直接继承左上角。边界就是与空串互转的代价。
+template=public int minDistance(String a, String b) {\n    int m = a.length(), n = b.length();\n    int[][] dp = new int[m + 1][n + 1];\n    for (int i = 0; i <= m; i++) dp[i][0] = i;\n    for (int j = 0; j <= n; j++) dp[0][j] = j;\n    for (int i = 1; i <= m; i++) for (int j = 1; j <= n; j++)\n        dp[i][j] = a.charAt(i-1) == b.charAt(j-1) ? dp[i-1][j-1]\n            : 1 + Math.min(dp[i-1][j-1], Math.min(dp[i-1][j], dp[i][j-1]));\n    return dp[m][n];\n}
+case=horse|ros => 3
+case=intention|execution => 5
+case=""|abc => 3
+case=回文|回文 => 0
+case=abc|"" => 3
+case=""|"" => 0
+run=String a = in.line(), b = in.line(); for (String x : List.of(a,b)) in.check(x.length() <= 15 && x.codePointCount(0,x.length()) == x.length(), "每行最多 15 个单 UTF-16 单元字符"); return s.minDistance(a,b);
+%%
+    public int minDistance(String a, String b) { // 把源串 a 变为目标串 b
+        int m = a.length(), n = b.length(); // 表格行列对应前缀长度
+        int[][] dp = new int[m + 1][n + 1]; // 空串占第 0 行和第 0 列
+        //> int width=n+1;
+        //> t.row("源 a",STRING,a).row("目标 b",STRING,b).grid("编辑距离",dp,0,0).step(START,"源串和目标串都为空时无需编辑。其余格子暂未填写。","m",m,"n",n);
+        for (int i = 1; i <= m; i++) { // 把源前缀删空
+            dp[i][0] = dp[i - 1][0] + 1; // 再删一个字符，共 i 次
+            //> t.grid("编辑距离",dp,i,0,(i-1)*width).step(UPDATE_DP,"将前 "+i+" 个字符全部删除，需要 "+i+" 次。","i",i,"dp[i][0]",i);
+        }
+        for (int j = 1; j <= n; j++) { // 从空串插入目标前缀
+            dp[0][j] = dp[0][j - 1] + 1; // 再插一个字符，共 j 次
+            //> t.grid("编辑距离",dp,0,j,j-1).step(UPDATE_DP,"从空串构造前 "+j+" 个目标字符，需要 "+j+" 次插入。","j",j,"dp[0][j]",j);
+        }
+        for (int i = 1; i <= m; i++) { // 源串前缀递增
+            for (int j = 1; j <= n; j++) { // 目标串前缀递增
+                //> int at=i*width+j;
+                //< t.use("源 a").range(0,i).focus(i-1).use("目标 b").range(0,j).focus(j-1).grid("编辑距离",dp,i,j).step(COMPARE,"比较 "+a.charAt(i-1)+" 和 "+b.charAt(j-1)+"。","i",i,"j",j);
+                if (a.charAt(i - 1) == b.charAt(j - 1)) { // 最后一位可免费保留
+                    dp[i][j] = dp[i - 1][j - 1]; // 两个前缀各缩短一位
+                    //> t.grid("编辑距离",dp,i,j,at-width-1).var("dp[i][j]",dp[i][j]).step(UPDATE_DP,"字符相同，直接继承左上角 "+dp[i][j]+"。");
+                } else { // 两个末尾不同，比较三种付费操作
+                    int del = dp[i - 1][j] + 1; // 删除源串最后一位
+                    int ins = dp[i][j - 1] + 1; // 在源串末尾插入目标字符
+                    int replace = dp[i - 1][j - 1] + 1; // 将一位替换为另一位
+                    //> t.grid("编辑距离",dp,i,j,at-width,at-1,at-width-1).step(READ,"删的总费用 "+del+"，插的总费用 "+ins+"，换的总费用 "+replace+"。","i",i,"j",j,"del",del,"ins",ins,"replace",replace);
+                    dp[i][j] = Math.min(replace, Math.min(del, ins)); // 三种方式中取最小代价
+                    //> t.grid("编辑距离",dp,i,j,at-width,at-1,at-width-1).var("dp[i][j]",dp[i][j]).quiz("这个前缀至少要编辑几次？",dp[i][j],"三种候选已含本次操作费用，直接取最小。").step(UPDATE_DP,"最少需要 "+dp[i][j]+" 次操作。");
+                }
+            }
+        }
+        List<String> alignment = restore(a, b, dp); // 可选步骤：恢复一条最优对齐
+        //< t.use("源 a").range(-1,-1).focus().use("目标 b").range(-1,-1).focus().row("对齐",RESULT,alignment).step(RETURN_FUNCTION,"最少编辑 "+dp[m][n]+" 次。对齐中的“保留”不收取代价。","距离",dp[m][n],"对齐",alignment);
+        return dp[m][n]; // 取完整字符串对应的格子
+    }
+
+    private List<String> restore(String a, String b, int[][] dp) { // 沿相等关系回溯
+        List<String> steps = new ArrayList<>(); // 先从末尾逆序收集
+        int i = a.length(), j = b.length(); // 目标格
+        //> int w=j+1; List<Integer> route=new ArrayList<>(); route.add(i*w+j);
+        //> t.enter("restore",i+","+j).step(ENTER_FUNCTION,"从右下角逆向追踪一组代价最小的编辑。","i",i,"j",j);
+        while (i > 0 || j > 0) { // 回到两个空前缀才算完成
+            if (i > 0 && j > 0 && a.charAt(i - 1) == b.charAt(j - 1)) { // 相同字符配对
+                steps.add("保留 " + a.charAt(i - 1)); // 无代价
+                i--; j--; // 消耗两侧字符
+                //> route.add(i*w+j);
+                //> t.use("源 a").range(0,i).focus().use("目标 b").range(0,j).focus().grid("编辑距离",dp,i,j).path(route.stream().mapToInt(Integer::intValue).toArray()).step(BACKTRACK,"逆向找到「"+steps.getLast()+"」，剩余前缀的代价为 "+dp[i][j]+"。","i",i,"j",j,"逆序",steps);
+            } else if (i > 0 && j > 0 && dp[i][j] == dp[i - 1][j - 1] + 1) { // 有一个最优替换
+                steps.add(a.charAt(i - 1) + "→" + b.charAt(j - 1)); // 记录替换前后
+                i--; j--; // 同时缩短两侧
+                //> route.add(i*w+j);
+                //> t.use("源 a").range(0,i).focus().use("目标 b").range(0,j).focus().grid("编辑距离",dp,i,j).path(route.stream().mapToInt(Integer::intValue).toArray()).step(BACKTRACK,"逆向找到「"+steps.getLast()+"」，剩余前缀的代价为 "+dp[i][j]+"。","i",i,"j",j,"逆序",steps);
+            } else if (i > 0 && dp[i][j] == dp[i - 1][j] + 1) { // 来自上方
+                steps.add("删 " + a.charAt(i - 1)); // 删除只消耗源字符
+                i--; // 沿上方前驱缩短源串
+                //> route.add(i*w+j);
+                //> t.use("源 a").range(0,i).focus().use("目标 b").range(0,j).focus().grid("编辑距离",dp,i,j).path(route.stream().mapToInt(Integer::intValue).toArray()).step(BACKTRACK,"逆向找到「"+steps.getLast()+"」，剩余前缀的代价为 "+dp[i][j]+"。","i",i,"j",j,"逆序",steps);
+            } else { // 其余最优路径从左侧转移而来
+                steps.add("插 " + b.charAt(j - 1)); // 插入只消耗目标字符
+                j--; // 沿左方前驱缩短目标串
+                //> route.add(i*w+j);
+                //> t.use("源 a").range(0,i).focus().use("目标 b").range(0,j).focus().grid("编辑距离",dp,i,j).path(route.stream().mapToInt(Integer::intValue).toArray()).step(BACKTRACK,"逆向找到「"+steps.getLast()+"」，剩余前缀的代价为 "+dp[i][j]+"。","i",i,"j",j,"逆序",steps);
+            }
+        }
+        Collections.reverse(steps); // 调回阅读顺序
+        //< t.leave(steps).step(RETURN_FUNCTION,"反转步骤，得到从源串到目标串的编辑顺序。");
+        return steps; // 按从左到右的顺序返回一组最优对齐
+    }

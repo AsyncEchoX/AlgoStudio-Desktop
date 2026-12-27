@@ -1,0 +1,69 @@
+name=最小路径和
+topics=动态规划
+difficulty=2
+lc=64
+slug=minimum-path-sum
+scene=网格每格有经过费用。只能向右或向下移动，从左上走到右下。求最低总费用，并沿图中的箭头核对一条最优路线。
+format=一行非负整数矩阵，列用空格、行用分号分隔。例如 1 3 1;1 5 1;4 2 1。最多 10 × 10，单项不超过 10⁷。仅可向右或向下，输出含起点终点的最小路径和，并在画布回溯一条最优路径。
+pre=「不同路径」的上、左依赖关系，最小值转移，依据状态表反推选择。
+idea=每格先比较从上方到达和从左方到达的累计费用，选择较便宜的一个，再加上本格的值。得到终点后反向查表，每次退到能解释当前最优值的前驱。
+proof=假设最优路线经过某个前驱，到该前驱的部分若不是最小费用，就可以替换为一条更便宜的前缀，仍然能够向右或向下走到当前格。这会使总费用下降，产生矛盾。因此局部转移和反向追踪都成立。
+vars=grid 存每格固定代价，dp[r][c] 是包含本格的最小累计代价。route 按一维编号 r · n + c 记录一条最优路线，回溯收集后再反转。
+invariant=计算 (r,c) 前上、左可用前驱均有最优值。回溯时当前格的 dp 减本格代价等于所选前驱的 dp。
+time=O(mn)。填表访问每个位置一次。回溯只向上或向左走，共 m + n − 2 次移动，反转一次也只需线性时间。
+space=O(mn) 保存完整累计表，回溯路线再占 O(m + n)。仅求总和时可以改成一行滚动数组。
+boundary=单格网格需要支付这一个值。首行和首列只有一个前驱，不应虚构一个费用为 0 的越界格。遇到并列时本实现优先向上回溯。
+mistakes=不能贪心选眼前格子较小的方向，因为之后的费用未知。终点总费用包含左上角和右下角。不要把原始费用当成累计费用进行比较。
+pitch=我按最后一步来自上方或左方分类，记录抵达每格的最低总代价，再从终点沿较小的前驱值回溯，既能给出费用，也能给出具体路径。
+template=public int minPathSum(int[][] grid) {\n    int m = grid.length, n = grid[0].length;\n    int[][] dp = new int[m][n];\n    dp[0][0] = grid[0][0];\n    for (int r = 1; r < m; r++) dp[r][0] = dp[r-1][0] + grid[r][0];\n    for (int c = 1; c < n; c++) dp[0][c] = dp[0][c-1] + grid[0][c];\n    for (int r = 1; r < m; r++)\n        for (int c = 1; c < n; c++)\n            dp[r][c] = Math.min(dp[r-1][c], dp[r][c-1]) + grid[r][c];\n    return dp[m-1][n-1];\n}
+case=1 3 1;1 5 1;4 2 1 => 7
+case=1 2 3;4 5 6 => 12
+case=9 => 9
+case=0;5;2 => 7
+case=0 0;0 0 => 0
+run=int[][] a = in.grid(); in.check(a.length > 0 && a.length <= 10 && a[0].length <= 10, "需要 1 × 1 到 10 × 10 的非空网格"); for (int[] row : a) for (int x : row) in.range(x, 0, 10000000); return s.minPathSum(a);
+%%
+    public int minPathSum(int[][] grid) { // 返回总费用，同时演示如何恢复路线
+        int m = grid.length, n = grid[0].length; // 网格非空
+        int[][] dp = new int[m][n]; // 保留完整表格供回溯使用
+        //> t.grid("格子费用",grid,-1,-1).grid("最低累计",dp,-1,-1).step(START,"上表为固定费用，下表为最小累计代价，起点和终点都收费。","m",m,"n",n);
+        for (int r = 0; r < m; r++) { // 逐行处理
+            for (int c = 0; c < n; c++) { // 每行从左到右
+                int prev; // 最优前驱的累计费用
+                if (r == 0 && c == 0) prev = 0; // 进入起点前还没有费用
+                else if (r == 0) prev = dp[r][c - 1]; // 首行只能从左边来
+                else if (c == 0) prev = dp[r - 1][c]; // 首列只能从上边来
+                else prev = Math.min(dp[r - 1][c], dp[r][c - 1]); // 对两个可行前驱取小
+                //> int pos=r*n+c; int[] dep=r==0&&c==0?new int[0]:r==0?new int[]{pos-1}:c==0?new int[]{pos-n}:new int[]{pos-n,pos-1};
+                //< t.grid("格子费用",grid,r,c).grid("最低累计",dp,r,c,dep).step(READ,(r+c==0?"起点没有前驱，初始累计为 0":r==0?"首行只能从左方来，已花费 "+prev:c==0?"首列只能从上方来，已花费 "+prev:"上方和左方取较小值 "+prev)+"，本格还需 "+grid[r][c]+"。","r",r,"c",c,"prev",prev,"grid[r][c]",grid[r][c]);
+                dp[r][c] = prev + grid[r][c]; // 包括当前格的代价
+                //> t.grid("最低累计",dp,r,c,dep).var("dp[r][c]",dp[r][c]).quiz("当前累计代价是多少？",dp[r][c],"前驱最小费用加本格代价。").step(UPDATE_DP,prev+" + "+grid[r][c]+" = "+dp[r][c]+"。");
+            }
+        }
+        //> gridView=grid;
+        List<Integer> route = restore(dp); // 只问费用时可省略路线恢复
+        //< t.grid("格子费用",grid,-1,-1).path(toArray(route)).grid("最低累计",dp,m-1,n-1).path(toArray(route)).step(RETURN_FUNCTION,"从左上到右下的一条最优路线已标出，总费用 "+dp[m-1][n-1]+"。","编号路径",route,"最小和",dp[m-1][n-1]);
+        return dp[m - 1][n - 1]; // 终点最小累计费用
+    }
+
+    private List<Integer> restore(int[][] dp) { // 依据最小前驱从终点走回起点
+        int n = dp[0].length; // 一维编号的列跨度
+        int r = dp.length - 1, c = n - 1; // 从终点开始
+        List<Integer> route = new ArrayList<>(); // 暂时保存反向路线
+        //> t.enter("restore","终点").step(ENTER_FUNCTION,"填表完毕。从右下角开始，每次反向选一个最优前驱。","r",r,"c",c);
+        while (true) { // 每次减少一个行号或列号
+            route.add(r * n + c); // 记录当前格编号
+            //> t.grid("格子费用",gridView,r,c).path(toArray(route.reversed())).grid("最低累计",dp,r,c).path(toArray(route.reversed())).step(BACKTRACK,"选中 ("+r+", "+c+")，该格累计费用 "+dp[r][c]+"。","r",r,"c",c,"逆序编号",route);
+            if (r == 0 && c == 0) break; // 已回到起点
+            if (c == 0 || (r > 0 && dp[r - 1][c] <= dp[r][c - 1])) { // 能向上且上方不更贵
+                r--; // 来自上方
+            } else { // 没有更优的上方前驱
+                c--; // 来自左方
+            }
+        }
+        Collections.reverse(route); // 转为从起点到终点的顺序
+        //< t.leave(route).step(RETURN_FUNCTION,"反转编号列表，得到正向路线 "+route+"。");
+        return route; // 返回按起点到终点排列的一维格子编号
+    }
+    //> private int[][] gridView;
+    //> private int[] toArray(List<Integer> path) { return path.stream().mapToInt(Integer::intValue).toArray(); }

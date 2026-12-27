@@ -1,0 +1,84 @@
+name=Bellman-Ford 最短路径
+topics=图论,动态规划
+difficulty=2
+lc=787
+slug=cheapest-flights-within-k-stops
+scene=有些道路收取费用，有些会返还积分。从指定城市出发，求到各城的最低净费用。如果能绕圈不断降低费用，也要识别出来。
+format=依次输入三行，点数 n（1～16）、起点（0～n−1）、有向边 u v w（分号分隔，至多 48 条，无边写 []）。权值可为负。输出各点最短距离，不可达显示 ∞，有可达负环则报告「可达负环」。关联题 787 另有中转次数限制。
+pre=最短路、负权边、松弛。先理解 dist[u] + w 能否改善 dist[v]，再观察整轮扫描。
+idea=不急着宣布任何点已经确定。每轮把所有边都试一遍，只要从已知起点出发可以缩短终点的距离就更新。最多做 n − 1 轮，若还能继续改善就说明起点可以到达负环。
+proof=没有可达负环时，最短路线可去掉重复顶点，至多包含 n − 1 条边。每扫描一整轮，至少能把最短路线上的正确距离向后推进一条边。若第 n 轮仍能变短，则存在带重复顶点且更短的路径，只有负权环才会产生这种改善。
+vars=dist 保存已发现的距离上界，INF 表示不可达，round 是当前轮次，changed 说明本轮是否发生改善，u、v、w 为边的两个端点和权重。
+invariant=第 k 轮结束时，所有存在不超过 k 条边的最短路线的顶点都已得到正确距离。同一轮原地更新可能更早传播，不能把轮次当成严格的边数上限。
+time=O(V + V·E)。初始化距离数组后最多扫描 V 轮边，包括一次额外负环检测。某一轮没有更新时可提前停止。
+space=不计输入边表，距离数组占 O(V)，更新直接发生在原表上，只需常数个临时变量。
+boundary=起点无法到达的负环不影响这次查询。自环权值为负且可达时也会被发现。先判断 INF 再相加，避免整数溢出。无边图只有起点可达。
+mistakes=严格限制边数时必须用上一轮副本，不能直接照搬这里的原地更新。负边本身不代表负环，要检查能否在额外一轮继续松弛。
+pitch=当边可能为负时，Dijkstra 的定点逻辑不再适用。我改用重复扫描，最多 n − 1 轮处理简单最短路，再多查一轮判断可达负环。
+template=public long[] shortest(int n, int start, int[][] edges) {\n    long INF = Long.MAX_VALUE;\n    long[] d = new long[n];\n    Arrays.fill(d, INF);\n    d[start] = 0;\n    for (int i = 1; i < n; i++) {\n        boolean changed = false;\n        for (int[] e : edges) {\n            int u = e[0], v = e[1];\n            if (d[u] == INF || d[u] + e[2] >= d[v]) continue;\n            d[v] = d[u] + e[2];\n            changed = true;\n        }\n        if (!changed) return d;\n    }\n    for (int[] e : edges)\n        if (d[e[0]] != INF && d[e[0]] + e[2] < d[e[1]]) return null;\n    return d;\n}
+case=5|0|2 3 1;1 2 -2;0 1 5;0 2 8;1 3 4 => [0, 5, 3, 4, ∞]
+case=3|0|0 1 1;1 2 -3;2 1 1 => 可达负环
+case=3|0|1 2 -3;2 1 1 => [0, ∞, ∞]
+case=1|0|0 0 -1 => 可达负环
+case=1|0|[] => [0]
+case=3|2|2 1 -2147483648;1 0 -2147483648 => [-4294967296, -2147483648, 0]
+run=int n = in.range(in.num(), 1, 16); int start = in.range(in.num(), 0, n - 1); int[][] e = in.grid(); in.check(e.length <= 48, "最多 48 条边"); for (int[] r : e) { in.check(r.length == 3, "每条边需要 3 个数"); in.range(r[0], 0, n - 1); in.range(r[1], 0, n - 1); } long[] d = s.shortest(n, start, e); if (d == null) return "可达负环"; String[] display = new String[n]; for (int i = 0; i < n; i++) display[i] = d[i] == Long.MAX_VALUE ? "∞" : String.valueOf(d[i]); return display;
+%%
+    public long[] shortest(int n, int start, int[][] edges) { // 可达负环用 null 表示
+        final long INF = Long.MAX_VALUE; // 不可达顶点不参与加法
+        long[] dist = new long[n]; // 允许多条 int 边权相加
+        Arrays.fill(dist, INF); // 先把所有距离设为无穷
+        dist[start] = 0; // 零条边只能到自己
+        //> draw(edges,dist,null);
+        //> t.step(START,"从 "+start+" 出发。每一轮扫描全部有向边，允许负权，∞ 表示暂不可达。","start",start,"n",n);
+        for (int round = 1; round < n; round++) { // 简单路径最多 n−1 条边
+            boolean changed = false; // 本轮还没有任何改善
+            //> draw(edges,dist,null);
+            //> t.step(ENTER_LOOP,"开始第 "+round+" 轮。只要一条路线变短，就还不能提前停止。","round",round,"changed",changed);
+            for (int[] e : edges) { // 每条有向边都尝试一次
+                int u = e[0], v = e[1], w = e[2]; // 取出起点、终点和权值
+                //> draw(edges,dist,e);
+                //< t.step(READ,"扫描 "+u+" → "+v+"，边权 "+w+"。"+(dist[u]==INF?"起点当前不可达，跳过。":"试用 "+dist[u]+" + "+w+" 走到终点。"),"round",round,"u",u,"v",v,"w",w,"dist[u]",fmt(dist[u]),"dist[v]",fmt(dist[v]),"changed",changed);
+                if (dist[u] == INF) { // 起点不可达时不能计算 INF 加权值
+                    //< t.step(PRUNE,"尚未抵达 "+u+"，不存在经该点的已知路线，跳过这条边。");
+                    continue; // 只有有限距离才能参与候选计算
+                }
+                long nd = dist[u] + w; // 经这条边到 v 的候选距离
+                //< t.var("nd",nd).quiz("这条边能让终点距离变短吗？（是/否）",nd<dist[v],"比较候选 "+nd+" 和旧值 "+fmt(dist[v])+"。").step(COMPARE,nd<dist[v]?"候选更小，执行松弛。":"候选不更小，保持原值。");
+                if (nd < dist[v]) { // 严格缩短才需要更新
+                    dist[v] = nd; // 立即写入，后面的边可读到新值
+                    //> draw(edges,dist,e);
+                    //> t.var("dist[v]",nd).var("dist[u]",fmt(dist[u])).count(0,1).step(UPDATE_EDGE,"把 dist["+v+"] 缩短到 "+nd+"。后续边可立即使用这个新距离。");
+                    changed = true; // 本轮确实有进展
+                    //> t.var("changed",changed).step(UPDATE_VARIABLE,"这轮发生过改善，不能因距离未变而提前停止。");
+                }
+            }
+            if (!changed) { // 满足所有边的不等式，再扫描也不会改变
+                //< draw(edges,dist,null);
+                //< t.step(EXIT_LOOP,"整轮没有变化，距离已稳定，结束常规扫描。","round",round,"changed",changed);
+                break; // 提前结束常规轮次，仍会执行最后的检查
+            }
+        }
+        //< draw(edges,dist,null);
+        //< t.step(ENTER_LOOP,"额外检查一轮。若一条可达边还能缩短距离，说明存在可达负环。","start",start,"n",n);
+        for (int[] e : edges) { // 只检测，不再修改
+            int u = e[0], v = e[1]; // 仍要过滤不可达的负环
+            //> draw(edges,dist,e);
+            //< t.step(COMPARE,"检查 "+u+" → "+v+"。"+(dist[u]!=INF&&dist[u]+e[2]<dist[v]?"仍可继续缩短。":"不能再改善距离。"),"u",u,"v",v,"w",e[2],"dist[u]",fmt(dist[u]),"dist[v]",fmt(dist[v]),"候选",dist[u]==INF?"∞":fmt(dist[u]+e[2]));
+            if (dist[u] != INF && dist[u] + e[2] < dist[v]) { // 仍能松弛时最短路没有下界
+                //< t.step(RETURN_FUNCTION,"存在起点可达的负环，无法为所有点给出有限的最短距离。");
+                return null; // 调用者把 null 转为可达负环提示
+            }
+        }
+        //> draw(edges,dist,null);
+        //< t.step(RETURN_FUNCTION,"没有可达负环，输出各点距离。未能到达的点显示 ∞。","起点",start,"n",n);
+        return dist; // 没有可达负环，距离已确定
+    }
+    //> private String fmt(long d) { return d==Long.MAX_VALUE?"∞":Long.toString(d); }
+    //> private void draw(int[][] es,long[] d,int[] active) {
+    //> List<Vertex> vs=new ArrayList<>(); List<Edge> ls=new ArrayList<>(); List<String> display=new ArrayList<>();
+    //> for(int i=0;i<d.length;i++){vs.add(new Vertex(i,""+i,active!=null&&active[0]==i?ACTIVE:active!=null&&active[1]==i?FOCUS:d[i]!=Long.MAX_VALUE?DONE:NORMAL));display.add(fmt(d[i]));}
+    //> for(int[] e:es) ls.add(new Edge(e[0],e[1],""+e[2],true,e==active?ACTIVE:NORMAL));
+    //> t.network("有向图",GRAPH,vs,ls,"u",active==null?null:active[0],"v",active==null?null:active[1]).row("dist",DISTANCE,display);
+    //> if(active!=null) t.focus(active[1]).deps(active[0]);
+    //> }

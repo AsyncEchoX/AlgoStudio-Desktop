@@ -1,0 +1,53 @@
+name=前 K 个高频元素
+topics=栈队列与堆,数组与双指针
+difficulty=2
+lc=347
+slug=top-k-frequent-elements
+scene=根据访问记录列出出现最频繁的 k 个不同编号。次数相同时，让较早第一次出现的编号排在前面。
+format=第一行输入整数数组，第二行输入 k，范围 0 至不同数的数量。按频率从高到低输出 k 个值。同频时保留首次出现顺序。k 为 0 时输出 []。
+pre=哈希计数、桶排序、不同元素个数。频率是一个有范围的整数，可以直接拿来作下标。
+idea=第一遍数出每个不同值出现几次。次数最多为 n，就按次数建 n+1 个桶，把值放进自己的频率桶。最后从最高频向下取满 k 个值。
+proof=每个不同值只被放入一个桶，桶号就是它的出现次数。按照桶号降序输出时，未取出的值不可能比已取出的更频繁。平局时使用首次出现的顺序决定先后。
+vars=freq 是值到出现次数的映射。buckets[f] 放恰好出现 f 次的所有值。f 从高往低扫描，used 表示已经写入多少个结果。
+invariant=收集答案时，处理到频率 f 之前，更高频率的所有桶都已经输出，除非之前已取满 k 个。每个值至多输出一次。
+time=平均 O(n)。哈希计数一轮，分桶至多 n 个不同值，倒序检查 n 个桶且所有桶内元素总量至多 n。省去了按频率整体排序。
+space=O(n)。哈希表和所有非空桶只存储不同值。即便不同值很少，按频率直接寻址也需要 n+1 个桶位。
+boundary=有重复数时先合并计数，负数可作哈希键。同频时按输入首次出现顺序，避免依赖 HashMap 的迭代顺序。空数组只能配 k=0。
+mistakes=放进桶的是原数值，桶下标才是出现次数。最大次数可能正好为 n，需要 n+1 格。在同频桶中也要及时检查是否已取满。
+pitch=频率上界已知，所以可以把排序换成桶。每个数只进一个对应频率的桶，从高到低拿够 k 个停止，平均耗时线性。
+template=public int[] topKFrequent(int[] nums, int k) {\n    Map<Integer,Integer> freq = new LinkedHashMap<>();\n    for (int x : nums) freq.merge(x, 1, Integer::sum);\n    List<List<Integer>> buckets = new ArrayList<>();\n    for (int i = 0; i <= nums.length; i++) buckets.add(new ArrayList<>());\n    for (var e : freq.entrySet()) buckets.get(e.getValue()).add(e.getKey());\n    int[] ans = new int[k];\n    int used = 0;\n    for (int f = nums.length; f > 0 && used < k; f--) {\n        for (int x : buckets.get(f)) {\n            ans[used++] = x;\n            if (used == k) break;\n        }\n    }\n    return ans;\n}
+case=1 1 1 2 2 3|2 => [1, 2]
+case=4 2 4 2 6|1 => [4]
+case=-1 -1 7 5 5 5|3 => [5, -1, 7]
+case=8|1 => [8]
+case=[]|0 => []
+run=int[] a=in.ints(); int k=in.range(in.num(),0,(int)Arrays.stream(a).distinct().count()); return s.topKFrequent(a,k);
+%%
+    public int[] topKFrequent(int[] nums, int k) { // 直接按次数分桶
+        Map<Integer,Integer> freq = new LinkedHashMap<>(); // 相同频率时按数值首次出现顺序处理
+        //> t.row("nums",nums).row("出现次数",HASH,freq).row("频率桶 · 只列非空",HASH,Map.of()).row("ans",RESULT,List.of()).step(START,"先统计次数，随后把次数当作桶编号，最后取前 "+k+" 个值。","k",k,"n",nums.length);
+        for (int i = 0; i < nums.length; i++) { // 每个输入贡献一次计数
+            freq.merge(nums[i], 1, Integer::sum); // 首次出现置一，否则累加一
+            //> t.use("nums").ptr("i",i).focus(i).row("出现次数",HASH,freq).quiz("读完这一项，"+nums[i]+" 累计出现几次？",freq.get(nums[i]),"只增加当前值的一次计数。").step(WRITE,"把 "+nums[i]+" 的频次更新为 "+freq.get(nums[i])+"。","i",i,"freq",freq);
+        }
+        List<List<Integer>> buckets = new ArrayList<>(); // 下标就是出现次数
+        for (int i = 0; i <= nums.length; i++) buckets.add(new ArrayList<>()); // 包含次数为 n 的那一桶
+        //> Map<Integer,List<Integer>> nonempty=new TreeMap<>(Comparator.reverseOrder()); t.use("nums").ptr().focus().step(UPDATE_VARIABLE,"创建 "+(nums.length+1)+" 个桶位，画面只列出实际使用的桶。","桶数",buckets.size(),"不同值",freq.size());
+        for (var entry : freq.entrySet()) { // 一个不同值对应一条映射
+            int f = entry.getValue(); // 频率决定存放位置
+            buckets.get(f).add(entry.getKey()); // 放进去的是原数值
+            //> nonempty.put(f,buckets.get(f)); t.row("频率桶 · 只列非空",HASH,nonempty).step(INSERT,entry.getKey()+" 出现 "+f+" 次，放入第 "+f+" 号桶。","值",entry.getKey(),"f",f,"本桶",buckets.get(f));
+        }
+        int[] ans = new int[k]; // 只保留请求的前 k 项
+        int used = 0; // 指向下一个待写入的位置
+        for (int f = nums.length; f > 0 && used < k; f--) { // 从最大可能频率往下找
+            //> t.step(READ,"查看频率 "+f+" 的桶。"+(buckets.get(f).isEmpty()?"空桶直接跳过。":"其中有 "+buckets.get(f).size()+" 个数。"),"f",f,"used",used,"k",k,"本桶",buckets.get(f));
+            for (int x : buckets.get(f)) { // 同频按首次出现顺序
+                ans[used++] = x; // 先写入再增加已用数量
+                //> t.row("ans",RESULT,Arrays.copyOf(ans,used)).focus(used-1).var("used",used).var("x",x).step(WRITE,"输出 "+x+"，其频率为 "+f+"，已取 "+used+" 项。");
+                if (used == k) break; // 可能在同一个桶中提前取满
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"取出 "+used+" 个值，剩余桶无需检查。","ans",ans,"used",used);
+        return ans; // 按频率降序返回
+    }

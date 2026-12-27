@@ -1,0 +1,90 @@
+name=两两交换链表中的节点
+topics=链表
+difficulty=2
+lc=24
+slug=swap-nodes-in-pairs
+scene=按顺序每两个节点交换位置，通过修改连接完成。节点数为奇数时，最后一个节点单独保留。
+format=输入一行节点值，最多 48 个。每两项互换节点，最后单独一项保留。输出调整后的值序列。
+pre=引用赋值、虚拟头、链表局部重连。
+idea=把每对节点看作 before → a → b → 后缀。先让 a 指向后缀，再让 b 指向 a，最后把 before 接到 b。交换后 a 成为这一对的新尾。
+proof=三条改边恰好把两项变成 b、a，后缀既不丢失也不改序。每次只消耗两个节点，后续配对与已交换的前缀互不干扰。
+vars=before 是本组前驱，a 是原第一项，b 是原第二项。哨兵保证第一组也有前驱。
+invariant=循环开头 before 前的完整配对都已换好，before.next 指向仍按原序排列的后缀头。
+time=O(n)。每两个节点只需三次重连和一次移动，循环共 ⌊n/2⌋ 轮。
+space=O(1)。只创建一个哨兵和少数引用，节点值原样保留。
+boundary=空链或一项时不进循环。长度为奇数时，最后一项没有搭档，直接保留。
+mistakes=先改 b.next 而没有留住后缀会断链。交换结束后应把 before 移到 a，移动到 b 会重复使用节点。
+pitch=我不改节点值，只调整每对的三条边。先保存后缀的可达性，换完让原第一项作为下一对的前驱。
+template=public ListNode swapPairs(ListNode head) {\n    ListNode dummy = new ListNode(0), prev = dummy;\n    dummy.next = head;\n    while (prev.next != null && prev.next.next != null) {\n        ListNode a = prev.next, b = a.next;\n        a.next = b.next;\n        b.next = a;\n        prev.next = b;\n        prev = a;\n    }\n    return dummy.next;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int x) { val = x; }\n}\n\nListNode list(int[] a) {\n    ListNode head = null;\n    for (int i = a.length - 1; i >= 0; i--) {\n        ListNode p = new ListNode(a[i]);\n        p.next = head;\n        head = p;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode p) {\n    List<Integer> out = new ArrayList<>();\n    for (; p != null; p = p.next) out.add(p.val);\n    return out;\n}
+case=1 2 3 4 => [2, 1, 4, 3]
+case=1 2 3 => [2, 1, 3]
+case=[] => []
+case=-1 => [-1]
+run=int[] a=in.ints(); in.check(a.length<=48,"链表最多演示 48 个节点"); return s.values(s.swapPairs(s.list(a)));
+%%
+    public ListNode swapPairs(ListNode head) { // 按两个一组修改节点的相对位置
+        ListNode dummy = new ListNode(0); // 为第一对提供相同的接入方式
+        dummy.next = head; // 记录原始头引用
+        ListNode before = dummy; // 指向当前一对之前的节点
+        //> dummy(dummy); t.network(view(before,"before",before)).step(START,"先补一个哨兵。从它后面开始找完整的一对。","before",ref(before));
+        while (before.next != null && before.next.next != null) { // 至少还剩两个
+            ListNode a = before.next, b = a.next; // 保存两项身份
+            //> t.network(view(a,"before",before,"a",a,"b",b)).quiz("交换后这对节点的头值是多少？",b.val,"原来的第二项会移到第一项之前。").step(READ,"本组是 "+ref(a)+" 和 "+ref(b)+"，暂时保留两个引用。","before",ref(before),"a",ref(a),"b",ref(b));
+            a.next = b.next; // a 将作为新尾，先接后缀
+            //> t.network(view(a,"before",before,"a",a,"b",b)).step(UPDATE_EDGE,"先让 a.next 指向后缀 "+ref(a.next)+"，b 仍在局部变量中。");
+            b.next = a; // 反转组内的边
+            //> t.network(view(b,"before",before,"a",a,"b",b)).step(UPDATE_EDGE,"b 指向 a。现在 b 已经能走到后缀。");
+            before.next = b; // 把前面已完成部分接入新头
+            //> t.network(view(before,"before",before,"a",a,"b",b)).step(UPDATE_EDGE,"前驱改接 b，这一对已完整接回。");
+            before = a; // a 是下一组的前驱
+            //> t.network(view(before,"before",before)).step(MOVE_POINTER,"前驱移到原来的第一项 "+ref(a)+"。","before",ref(before));
+        }
+        //< t.network(view(dummy.next,"head",dummy.next)).step(RETURN_FUNCTION,before.next==null?"所有节点均已成对交换。":"末项没有伙伴，保持原位。");
+        return dummy.next; // 返回交换后的首节点
+    }
+
+    static class ListNode { // 用对象身份区分值相同的节点
+        int val; // 节点携带的数值
+        ListNode next; // 指向后继，末尾是 null
+        ListNode(int val) { this.val = val; } // 新建独立节点
+    }
+
+    ListNode list(int[] a) { // 输入适配，尾部先建
+        ListNode head = null; // 空数组对应空链
+        for (int i = a.length - 1; i >= 0; --i) { // 逆序头插后次序不变
+            ListNode p = new ListNode(a[i]); // 每一项单独分配
+            p.next = head; // 接上已有后缀
+            head = p; // 更新头引用
+        }
+        return head; // 把首节点交给核心方法
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取
+        List<Integer> out = new ArrayList<>(); // 保存结果值
+        for (ListNode p = head; p != null; p = p.next) out.add(p.val); // 只读无环链
+        return out; // 空链输出 []
+    }
+
+    //> private final List<ListNode> known = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), muted = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //>     for (ListNode p : heads) while (p != null && !known.contains(p)) { known.add(p); p = p.next; }
+    //> }
+    //> private void dummy(ListNode p) { sentinels.add(p); remember(p); }
+    //> private String ref(ListNode p) { return p == null ? "null" : (sentinels.contains(p) ? "dummy" : p.val + " @" + known.indexOf(p)); }
+    //> private Network view(ListNode active, Object... refs) {
+    //>     remember(active);
+    //>     var vs = new ArrayList<Vertex>(); var es = new ArrayList<Edge>();
+    //>     var ps = new LinkedHashMap<String,Integer>();
+    //>     for (int j = 0; j < refs.length; j += 2) {
+    //>         ListNode q = (ListNode) refs[j + 1];
+    //>         if (q != null) { remember(q); ps.put((String) refs[j], known.indexOf(q)); }
+    //>     }
+    //>     for (int i = 0; i < known.size(); i++) {
+    //>         ListNode p = known.get(i);
+    //>         Mark mark = p == active ? ACTIVE : muted.contains(p) ? MUTED : sentinels.contains(p) ? FOCUS : NORMAL;
+    //>         vs.add(new Vertex(i, sentinels.contains(p) ? "dummy" : "" + p.val, mark));
+    //>         if (p.next != null && known.contains(p.next)) es.add(new Edge(i, known.indexOf(p.next), "next", true, p == active ? ACTIVE : muted.contains(p) ? MUTED : NORMAL));
+    //>     }
+    //>     return new Network("链表 · next", LIST, vs, es, ps);
+    //> }

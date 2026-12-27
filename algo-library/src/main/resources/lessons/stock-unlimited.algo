@@ -1,0 +1,47 @@
+name=买卖股票的最佳时机 II
+topics=动态规划,贪心
+difficulty=2
+lc=122
+slug=best-time-to-buy-and-sell-stock-ii
+scene=对同一段模拟价格可以反复买卖，但最多同时持有一份。计算能得到的最大累计差价。
+format=输入一行每天的非负价格，最多 60 天，价格不超过 10⁷。交易次数不限，同一时刻只能持有一股，无手续费和冷冻期，输出最大已实现利润。
+pre=单次买卖的利润计算、持有和空仓两种日末状态、同时更新滚动变量。
+idea=每天结束只有两种互斥状态。空仓可以由昨日空仓延续，或昨日持有今天卖掉。持有可以继续持有，也可以用昨日空仓利润在今天买入。两种状态独立取最大值，最后只取空仓。
+proof=合法策略在日末一定持有一股或空仓。固定今天的最后一个动作后，昨日对应状态中利润越大越好，替换为最优历史不会影响今天之后的选择。因此每种状态只保留最高现金余额就足够。
+vars=cash 是当前空仓时最多剩余现金，hold 是持有一股时最多剩余现金，已经减去买入成本。nextCash、nextHold 都从昨日状态计算。
+invariant=处理第 i 天以前，cash 和 hold 分别是截至昨天两种持仓条件下的最优现金。买入只从空仓转移，卖出只从持仓转移。
+time=O(n)。每天各比较一次卖或不卖、买或不买。无其他限制时也可把相邻两天的所有正差价相加。
+space=O(1)。代码只需要两个旧值与两个临时值，无需存储全部天数。
+boundary=无价格、只有一天或持续下跌时，允许不交易，利润为 0。若允许同日卖出再买回，在没有费用的情况下也不会改善最优值。
+mistakes=hold 不等于“当天股票价格”，它是扣除持股成本之后的最优余额。允许多次买卖时，买入要继承之前空仓累计利润，不能每次都写成 −price。
+pitch=我把每天的可行策略压成空仓和持有两种状态，枚举今天买卖或继续昨天的状态。每次从昨天的值同步推今天，手续费或冷冻期也可以在这个模型中加入。
+template=public int maxProfit(int[] prices) {\n    if (prices.length == 0) return 0;\n    int cash = 0, hold = -prices[0];\n    for (int i = 1; i < prices.length; i++) {\n        int old = cash; cash = Math.max(cash, hold + prices[i]);\n        hold = Math.max(hold, old - prices[i]);\n    }\n    return cash;\n}
+case=7 1 5 3 6 4 => 7
+case=1 2 3 4 5 => 4
+case=7 6 4 3 1 => 0
+case=[] => 0
+case=2 => 0
+run=int[] a = in.ints(); in.check(a.length <= 60, "最多演示 60 天"); for (int p : a) in.range(p, 0, 10000000); return s.maxProfit(a);
+%%
+    public int maxProfit(int[] prices) { // 可以多次交易，但最多持有一股
+        //> t.row("价格",prices).step(START,"先看每一天的价格。日末分成空仓和持有两种情况。","天数",prices.length);
+        if (prices.length == 0) { // 没有交易日
+            //< t.step(RETURN_FUNCTION,"没有价格，无法交易。");
+            return 0; // 无价格时不做交易
+        }
+        int cash = 0, hold = -prices[0]; // 初日空仓或买入一股
+        //> t.use("价格").focus(0).grid("行 0 昨日 / 1 今日 · 列 0 空仓 / 1 持有",new Object[][]{{"·","·"},{cash,hold}},1,0).step(UPDATE_DP,"第 0 天不买有 0 元，买入后现金为 "+hold+"。","cash",cash,"hold",hold);
+        for (int i = 1; i < prices.length; i++) { // 从第二个交易日起滚动
+            int p = prices[i]; // 今日价格
+            //> t.use("价格").focus(i).ptr("i",i).grid("行 0 昨日 / 1 今日 · 列 0 空仓 / 1 持有",new Object[][]{{cash,hold},{"·","·"}},-1,-1).step(READ,"第 "+i+" 天价格 "+p+"。卖出可得 "+(hold+p)+"，继续空仓保留 "+cash+"。","i",i,"p",p,"cash",cash,"hold",hold);
+            int nextCash = Math.max(cash, hold + p); // 昨日空仓，或卖出股票
+            //> t.grid("行 0 昨日 / 1 今日 · 列 0 空仓 / 1 持有",new Object[][]{{cash,hold},{nextCash,"·"}},1,0,0,1).var("nextCash",nextCash).quiz("今天空仓最多有多少现金？",nextCash,"卖出与不动取较优值。").step(UPDATE_DP,"今天空仓最优余额为 "+nextCash+"。");
+            int nextHold = Math.max(hold, cash - p); // 延续昨日持有，或买入
+            //> t.grid("行 0 昨日 / 1 今日 · 列 0 空仓 / 1 持有",new int[][]{{cash,hold},{nextCash,nextHold}},1,1,0,1).var("nextHold",nextHold).step(UPDATE_DP,"继续持有为 "+hold+"，用昨日空仓余额买入得 "+(cash-p)+"，取 "+nextHold+"。");
+            cash = nextCash; // 两个分支都算完才覆盖
+            hold = nextHold; // 持有余额也同步推进
+            //> t.step(UPDATE_VARIABLE,"滚动到下一天。","cash",cash,"hold",hold);
+        }
+        //< t.use("价格").ptr().focus().grid("行 0 昨日 / 1 今日 · 列 0 空仓 / 1 持有",new Object[][]{{"·","·"},{cash,hold}},1,0).step(RETURN_FUNCTION,"交易结束时不再持股，返回空仓利润 "+cash+"。","cash",cash,"hold",hold);
+        return cash; // 只计算已卖出后的利润
+    }

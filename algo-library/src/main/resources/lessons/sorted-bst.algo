@@ -1,0 +1,104 @@
+name=将有序数组转换为二叉搜索树
+topics=二叉树
+difficulty=1
+lc=108
+slug=convert-sorted-array-to-binary-search-tree
+scene=已有一份升序编号清单。将它组织成一棵高度平衡的二叉搜索树，让任意节点的左右子树高度相差不超过一层。
+format=一行严格递增整数，最多 31 个。每次取左闭右开区间的中点，偶数长度选择靠右的中位数。输出紧凑层序，缺位用 null。
+pre=二叉搜索树、分治、左闭右开区间。
+idea=把中间项选为根。比它小的左半段交给左子树，比它大的右半段交给右子树。每次只传递下标边界，不复制子数组。
+proof=严格递增保证左右子树和根之间的大小关系。两边项数最多差一，递归按同样方法近半拆分，每个节点的左右高度之差都不超过一层。
+vars=left 为包含的首项下标，right 为不包含的末端，mid 是中点。p 是本层要交回的根。
+invariant=build(a,left,right) 恰好使用 a[left,right) 中的所有键一次，返回一棵中序等于该段的高度平衡搜索树。
+time=O(n)。每个输入位置恰好成为一次中点并建一个节点，计算中点和连接孩子的代价固定。
+space=O(log(n+1)) 辅助空间。每层区间近似减半，递归栈按层数增长。新树本身占 O(n)。
+boundary=空区间返回空指针。单项直接成为叶子。长度为偶数时还可能有别的平衡答案，本实现固定选靠右中点。
+mistakes=左子区间的右界应写 mid，右子区间从 mid+1 开始。重复使用 mid 可能无法缩小区间。重复键不满足这里的严格次序。
+pitch=我把有序数组视为目标树的中序遍历。递归选中点为根，两边自然满足搜索树大小关系，同时维持平衡。
+template=public TreeNode sortedArrayToBST(int[] nums) {\n    return build(nums, 0, nums.length);\n}\n\nprivate TreeNode build(int[] a, int left, int right) {\n    if (left >= right) return null;\n    int mid = left + (right - left) / 2;\n    TreeNode p = new TreeNode(a[mid]);\n    p.left = build(a, left, mid);\n    p.right = build(a, mid + 1, right);\n    return p;\n}\n\nstatic class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int x) { val = x; }\n}\n\nList<Integer> encode(TreeNode root) {\n    List<Integer> out = new ArrayList<>();\n    List<TreeNode> q = new ArrayList<>();\n    q.add(root);\n    for (int i = 0; i < q.size(); i++) {\n        TreeNode p = q.get(i);\n        out.add(p == null ? null : p.val);\n        if (p != null) { q.add(p.left); q.add(p.right); }\n    }\n    while (!out.isEmpty() && out.getLast() == null) out.removeLast();\n    return out;\n}
+case=-10 -3 0 5 9 => [0, -3, 9, -10, null, 5]
+case=[] => []
+case=9 => [9]
+case=1 2 => [2, 1]
+case=-2147483648 0 2147483647 => [0, -2147483648, 2147483647]
+run=int[] a=in.ints(); in.check(a.length<=31,"最多 31 个键"); for(int i=1;i<a.length;i++) in.check(a[i-1]<a[i],"需要严格递增数组"); return s.encode(s.sortedArrayToBST(a));
+%%
+    public TreeNode sortedArrayToBST(int[] nums) { // 用有序数组构造平衡搜索树
+        //> t.row("nums",nums).range(0,nums.length).step(START,"每次从当前半开区间选择中点，左右键分给两棵子树。","n",nums.length);
+        TreeNode root = build(nums, 0, nums.length); // 输入的右端是数组长度
+        //< t.network(view(root)).use("nums").ptr().range(0,nums.length).focus().step(RETURN_FUNCTION,"建树完成。按中序访问将读回输入的递增序列。","root",ref(root));
+        return root; // 空数组对应空树
+    }
+
+    private TreeNode build(int[] a, int left, int right) { // 区间 [left,right)
+        //> ranges.addLast(new int[]{left,right,-1}); t.use("nums").ptr("left",left,"right",right).range(left,right).focus().enter("build","["+left+","+right+")").step(ENTER_FUNCTION,"建树区间 ["+left+", "+right+") 还剩 "+(right-left)+" 个键。","left",left,"right",right);
+        if (left >= right) { // 空区间不建节点
+            //< restoreParentRange(); t.leave("null").step(RETURN_FUNCTION,"两端相遇，该孩子为空。");
+            return null; // 递归边界
+        }
+        int mid = left + (right - left) / 2; // 偶数长度取右侧中位
+        //> ranges.getLast()[2]=mid; t.ptr("left",left,"right",right,"mid",mid).focus(mid).var("mid",mid).quiz("本层根节点应取哪个下标？",mid,"用左端加上区间长度的一半，向下取整。").step(SELECT_RANGE,"中点下标 "+mid+" 对应键 "+a[mid]+"。");
+        TreeNode p = new TreeNode(a[mid]); // 新节点本轮暂以独立根展示
+        //> index(p); branch.add(p); t.network(view(p)).var("p",ref(p)).step(INSERT,"创建键 "+p.val+"，左右子树返回时再各自接入。");
+        p.left = build(a, left, mid); // 排除已经取走的中点
+        //> t.network(view(p,p.left)).use("nums").range(left,right).ptr("left",left,"mid",mid,"right",right).focus(mid).var("p.left",ref(p.left)).step(UPDATE_EDGE,"接好左子树 "+ref(p.left)+"。");
+        p.right = build(a, mid + 1, right); // 从中点后一项开始
+        //> t.network(view(p,p.right)).use("nums").range(left,right).ptr("left",left,"mid",mid,"right",right).focus(mid).var("p.right",ref(p.right)).step(UPDATE_EDGE,"接好右子树 "+ref(p.right)+"。");
+        //< restoreParentRange(); complete(p); t.network(view(null)).leave(ref(p)).step(RETURN_FUNCTION,"本段构成以 "+p.val+" 为根的平衡子树。");
+        return p; // 将已组装的子树交给调用者
+    }
+
+    static class TreeNode { // 二叉树的基本节点
+        int val; // 当前节点的值
+        TreeNode left, right; // 左右子树根，空位为 null
+        TreeNode(int val) { this.val = val; } // 开始时没有孩子
+    }
+
+
+    List<Integer> encode(TreeNode root) { // 输出紧凑层序，内部空位保留
+        List<Integer> values = new ArrayList<>(); // 输出结果
+        List<TreeNode> q = new ArrayList<>(); // 此处允许保存 null
+        q.add(root); // 从树根开始
+        for (int i = 0; i < q.size(); i++) { // 模拟队列的读取位置
+            TreeNode p = q.get(i); // 取得当前层序项
+            values.add(p == null ? null : p.val); // 缺失孩子显式占位
+            if (p != null) { q.add(p.left); q.add(p.right); } // 空位置不再展开
+        }
+        while (!values.isEmpty() && values.getLast() == null) values.removeLast(); // 省略末尾空位
+        return values; // 空树输出 []
+    }
+
+    //> private final List<TreeNode> ids = new ArrayList<>();
+    //> private final Set<TreeNode> branch = new HashSet<>(), finished = new HashSet<>();
+    //> private void index(TreeNode root) {
+    //>     if (root == null || ids.contains(root)) return;
+    //>     Deque<TreeNode> q = new ArrayDeque<>(); q.add(root);
+    //>     while (!q.isEmpty()) {
+    //>         TreeNode v = q.remove(); if (ids.contains(v)) continue;
+    //>         ids.add(v); if (v.left != null) q.add(v.left); if (v.right != null) q.add(v.right);
+    //>     }
+    //> }
+    //> private String ref(TreeNode v) { return v==null ? "null" : v.val+" @"+ids.indexOf(v); }
+    //> private void complete(TreeNode v) { if(v!=null) { branch.remove(v); finished.add(v); } }
+    //> private Network view(TreeNode v) { return view(v,null); }
+    //> private Network view(TreeNode v,TreeNode other) {
+    //>     var nodes = new ArrayList<Vertex>(); var edges = new ArrayList<Edge>();
+    //>     for(int i=0;i<ids.size();i++) {
+    //>         TreeNode p=ids.get(i);
+    //>         Mark m=p==v?ACTIVE:p==other?FOCUS:branch.contains(p)?Mark.PATH:finished.contains(p)?DONE:NORMAL;
+    //>         nodes.add(new Vertex(i,String.valueOf(p.val),m));
+    //>         for(int j=0;j<2;++j) {
+    //>             TreeNode c=j==0?p.left:p.right; if(c==null) continue;
+    //>             Mark edge=c==v?ACTIVE:c==other?FOCUS:branch.contains(c)?Mark.PATH:finished.contains(c)?DONE:NORMAL;
+    //>             edges.add(new Edge(i,ids.indexOf(c),j==0?"L":"R",true,edge));
+    //>         }
+    //>     }
+    //>     return new Network("二叉树",TREE,nodes,edges,Map.of());
+    //> }
+    //> private final Deque<int[]> ranges=new ArrayDeque<>();
+    //> private void restoreParentRange() {
+    //>     int[] child=ranges.removeLast(); int[] parent=ranges.peekLast();
+    //>     if(parent==null) { t.use("nums").range(child[0],child[1]).focus().ptr(); return; }
+    //>     int l=parent[0], r=parent[1], m=parent[2];
+    //>     t.use("nums").range(l,r).focus(m).ptr("left",l,"mid",m,"right",r);
+    //> }

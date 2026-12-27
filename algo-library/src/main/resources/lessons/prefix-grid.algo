@@ -1,0 +1,40 @@
+name=二维前缀和
+topics=基础算法
+difficulty=2
+lc=304
+slug=range-sum-query-2d-immutable
+scene=在一张固定的二维统计表上，反复查询某个矩形区域的总量。给定两条行边界和两条列边界，求其中各格之和。
+format=第一行整型矩阵，每行用分号隔开。第二行 r1 c1 r2 c2，查询行 [r1,r2)、列 [c1,c2) 的矩形和。最大 16 × 16。
+pre=一维前缀和、矩阵行列、容斥原理。
+idea=S[i][j] 表示左上角开始的 i 行 j 列之和。把上方和左边两个矩形相加，减去重叠区域，再加入右下角当前格。
+proof=上前缀和左前缀都会包含左上角小矩形，所以合并时要减一次。查询时先减上、再减左，重叠区被减了两次，要补回来。
+vars=i、j 表示前缀的行列数量。原矩阵 a[i−1][j−1] 填入 S[i][j]。r2 和 c2 表示不包含的边界。
+invariant=按行填表时，上一行、左侧格和左上格都已是精确矩形和。第零行和第零列始终为 0。
+time=建表 O(mn)，每格做固定次加减。查询用四个角计算，O(1)。
+space=O((m+1)(n+1))。用额外的一行与一列消除边界特判。
+boundary=空矩形和为 0。上边或左边贴原点时直接访问补出的第零行或列。负数也可相加。
+mistakes=建表时要减去重合部分，查询时要加回。行数和列数不能调换，特别是非方阵。
+pitch=我用二维容斥把任意矩形的和化成四个前缀矩形的和与差。用额外零行零列统一贴边查询。
+template=long sum(int[][] a, int r1, int c1, int r2, int c2) {\n    int m = a.length, n = m == 0 ? 0 : a[0].length;\n    long[][] s = new long[m + 1][n + 1];\n    for (int i = 1; i <= m; i++) {\n        for (int j = 1; j <= n; j++) {\n            long overlap = s[i - 1][j - 1];\n            s[i][j] = s[i - 1][j] + s[i][j - 1] - overlap + a[i - 1][j - 1];\n        }\n    }\n    return s[r2][c2] - s[r1][c2] - s[r2][c1] + s[r1][c1];\n}
+case=1 2 3;4 5 6;7 8 9|1 1 3 3 => 28
+case=[]|0 0 0 0 => 0
+case=5 -3|0 0 1 2 => 2
+case=4;5|1 0 1 1 => 0
+run=int[][] a=in.grid(); int[] p=in.ints(); int m=a.length, n=m==0?0:a[0].length; in.check(m<=16&&n<=16&&p.length==4&&p[0]>=0&&p[0]<=p[2]&&p[2]<=m&&p[1]>=0&&p[1]<=p[3]&&p[3]<=n,"矩阵限制 16×16，检查矩形上下界"); return s.sum(a,p[0],p[1],p[2],p[3]);
+%%
+    public long sum(int[][] a, int r1, int c1, int r2, int c2) { // 查询一个右下均开的矩形
+        int m = a.length, n = m == 0 ? 0 : a[0].length; // 允许空矩阵
+        long[][] s = new long[m + 1][n + 1]; // 上边和左边补零
+        //> t.grid("原矩阵",a,-1,-1).grid("前缀和",s,0,0).step(START,"表格多出的首行和首列都是 0，代表空矩形。","行",m,"列",n);
+        for (int i = 1; i <= m; i++) { // 按行自上而下
+            for (int j = 1; j <= n; j++) { // 按列从左向右
+                long overlap = s[i - 1][j - 1]; // 上方和左方共有的矩形
+                //> int p=i*(n+1)+j;
+                //> t.grid("原矩阵",a,i-1,j-1).grid("前缀和",s,i,j,p-n-1,p-1,p-n-2).step(READ,"上方和左方的重叠前缀为 "+overlap+"，合并时需要减去一次。","i",i,"j",j,"overlap",overlap);
+                s[i][j] = s[i - 1][j] + s[i][j - 1] - overlap + a[i - 1][j - 1]; // 加回右下角
+                //> t.grid("前缀和",s,i,j,p-n-1,p-1,p-n-2).var("s[i][j]",s[i][j]).quiz("当前前缀矩形的和是多少？",s[i][j],"上加左，减去左上，再加当前原值。").step(WRITE,"写入 "+s[i-1][j]+" + "+s[i][j-1]+" − "+overlap+" + "+a[i-1][j-1]+" = "+s[i][j]+"。");
+            }
+        }
+        //< t.grid("前缀和",s,r2,c2,r1*(n+1)+c2,r2*(n+1)+c1,r1*(n+1)+c1).step(RETURN_FUNCTION,"用四角容斥，计算 "+s[r2][c2]+" − "+s[r1][c2]+" − "+s[r2][c1]+" + "+s[r1][c1]+"。","r1",r1,"c1",c1,"r2",r2,"c2",c2);
+        return s[r2][c2] - s[r1][c2] - s[r2][c1] + s[r1][c1]; // 被减两次的左上角补回一次
+    }

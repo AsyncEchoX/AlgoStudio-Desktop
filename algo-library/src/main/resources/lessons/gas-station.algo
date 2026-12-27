@@ -1,0 +1,51 @@
+name=加油站
+topics=贪心
+difficulty=2
+lc=134
+slug=gas-station
+scene=沿环形路线经过所有加油站。油箱开始为空，每站有固定补给和到下一站的开销，寻找能够绕行一圈的起点。
+format=第一行输入每站可加油量 gas，第二行输入到下一站的耗油量 cost。两行等长，数值非负。输出空油箱出发能绕行一圈的起点下标，无法完成或输入为空返回 −1。
+pre=环形数组、净收益和前缀和。假设油箱容量不限，可以携带此前剩下的油。
+idea=把每站的加油与耗油合成净变化。用 tank 累加当前起点到本站离开后的余额。一旦变成负数，就把起点直接跳到下一站。最后还要检查整圈总油量是否够用。
+proof=从 start 到 i 之前每一步的余额都非负。若在 i 首次变负，从中间任何站 j 出发还会少掉 start 到 j 前的非负积累，也无法通过 i。重启后 start 对应更低的前缀和。扫描结束它位于最低前缀处，向右不会欠油。绕回开头时多出整圈净和，只要总和非负就能完成。
+vars=delta 是本站净油量，total 从头累计且从不重置，tank 只累计本轮候选起点以来的余额，start 是仍有希望的最早候选。
+invariant=每次检查结束后，tank 非负。所有小于 start 的起点均已被证实无法走完一圈。start 之前的累计净和是目前为止的最小前缀和。
+time=O(n)。每站只算一次净值，失败就整段排除，既不回退，也不需要逐起点模拟一整圈。
+space=O(1)。保存两个累计量、一个候选下标及当前净额。图上的边权是对输入的教学标注。
+boundary=单站时比较该站加油与耗油即可。余额为 0 仍可继续。总油量不足必定无解。若扩展输入有多个可行起点，这里返回最早的一个。
+mistakes=局部余额失败后要清零，但总余额不能清零。把 tank 等于零也判作失败会不必要地漏掉先前合法的起点。
+pitch=我扫描净油量前缀。候选起点首次出现负余额时，整段都不可能成功，直接换到下一站。最终的候选位于最低前缀之后，整圈净和非负就足够。
+template=public int canCompleteCircuit(int[] gas, int[] cost) {\n    long tank = 0, total = 0;\n    int start = 0;\n    for (int i = 0; i < gas.length; i++) {\n        long delta = (long) gas[i] - cost[i];\n        total += delta; tank += delta;\n        if (tank < 0) { start = i + 1; tank = 0; }\n    }\n    return gas.length > 0 && total >= 0 ? start : -1;\n}
+case=1 2 3 4 5|3 4 5 1 2 => 3
+case=2 3 4|3 4 3 => -1
+case=0|0 => 0
+case=2147483647 2147483647 0|0 0 1 => 0
+case=[]|[] => -1
+run=int[] gas=in.ints(), cost=in.ints(); in.check(gas.length==cost.length,"两行站点数必须相同"); for(int x:gas) in.check(x>=0,"加油量必须非负"); for(int x:cost) in.check(x>=0,"耗油量必须非负"); return s.canCompleteCircuit(gas,cost);
+%%
+    //> private void route(int[] gas,int[] cost,int start,int here) {
+    //> int n=gas.length; if(n<2||n>16) return;
+    //> List<Vertex> v=new ArrayList<>(); List<Edge> e=new ArrayList<>();
+    //> for(int j=0;j<n;j++){v.add(new Vertex(j,Integer.toString(j),j==here?ACTIVE:j<start?MUTED:j==start?FOCUS:NORMAL)); e.add(new Edge(j,(j+1)%n,Long.toString((long)gas[j]-cost[j]),true,j==here?ACTIVE:NORMAL));}
+    //> t.network("环路 · 边权为净油量",GRAPH,v,e,"start",start<n?start:null);
+    //> }
+    public int canCompleteCircuit(int[] gas, int[] cost) { // 从候选站点空油箱出发
+        int start = 0; // 从第一个尚未排除的起点尝试
+        long tank = 0, total = 0; // 局部余额和全程总额分别维护
+        //> route(gas,cost,start,-1); t.row("gas",gas).row("cost",cost).step(START,"先假设从 0 出发。每条边的净变化等于此站加油量减去到下一站的消耗。","start",start,"tank",tank,"total",total);
+        for (int i = 0; i < gas.length; i++) { // 每一站只考察一次
+            long delta = (long) gas[i] - cost[i]; // 从 i 开到下一站会净增多少油
+            //> route(gas,cost,start,i); t.use("gas").range(start,i+1).ptr("start",start,"i",i).focus(i).use("cost").range(start,i+1).focus(i).count(0,1).step(READ,"第 "+i+" 站净变化为 "+gas[i]+" − "+cost[i]+" = "+delta+"。","start",start,"i",i,"tank",tank,"total",total,"delta",delta);
+            total += delta; // 即使换起点，全程总油量也不能清零
+            tank += delta; // 计算从当前候选出发能否经过本段
+            //> t.var("total",total).var("tank",tank).quiz("当前候选离开本站后剩余多少油？",tank,"在原来的 tank 上加 "+delta+"。若结果为负，说明无法走完这段。").step(UPDATE_VARIABLE,"全程累计为 "+total+"，当前候选的局部余额为 "+tank+"。");
+            //< t.quiz("要换起点吗？（是/否）",tank<0,"恰好为 0 仍能到达下一站，只有负数才会失败。").step(COMPARE,tank<0?"从 "+start+" 到 "+i+" 的任何站起步，都无法通过这一段。":"余额非负，暂时保留起点。");
+            if (tank < 0) { // 中间站起步也不会比 start 有更多余额
+                start = i + 1; // 所有失败的候选一次跳过
+                tank = 0; // 新的候选必须空油箱出发
+                //> route(gas,cost,start,-1); t.use("gas").range(start,gas.length).ptr("start",start).focus().use("cost").range(start,gas.length).focus().var("start",start).var("tank",tank).step(MOVE_POINTER,"排除到下标 "+i+" 为止的所有候选。重置局部余额，全程累计仍为 "+total+"。");
+            }
+        }
+        //< route(gas,cost,start,-1); t.use("gas").focus().ptr("start",start<gas.length?start:null).use("cost").focus().step(RETURN_FUNCTION,gas.length==0?"没有可出发的站点。":total<0?"总油量不足，任何起点都无法完成。":"总油量足够，从下标 "+start+" 起步就能绕行。","start",start,"total",total);
+        return gas.length > 0 && total >= 0 ? start : -1; // 检查整圈油量是否够用
+    }

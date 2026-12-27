@@ -1,0 +1,47 @@
+name=合并区间
+topics=基础算法,贪心,数组与双指针
+difficulty=2
+lc=56
+slug=merge-intervals
+scene=把重叠或相接的闭区间合成一段。给出全部记录的覆盖范围，结果中不能留下还能合并的两段。
+format=输入一行闭区间，按“起点 终点”书写，区间间用英文分号分隔。起点可以等于终点。输出按起点升序、合并后互不相交的区间，[] 代表空集合。
+pre=闭区间、按键排序、数组与列表。这里端点相同的两个区间也应合并。
+idea=把所有区间按左端点排序。依次看新区间能否与结果中最后一段连起来。能连接就把右端扩到两者较大者，否则新开一段。
+proof=起点升序意味着新区间不可能越过最后一段去单独碰到更早的段。若新区间从已有末段右侧的空隙后开始，后续的起点只会更大，空隙永远不会被填平。否则两个闭区间的并仍是一个闭区间。
+vars=cur 是当前输入区间，ans 按起点保存合并后的并集，last 是最后一段的引用。修改 last[1] 会同时改变 ans 的末项。
+invariant=每轮结束时 ans 表示所有已处理区间的并集，按起点升序且相邻段严格分离。除最后一段外，其他结果都不会再改变。
+time=O(n log n)。按左端点排序后线性扫描，每个区间只与最后一段比较一次。
+space=O(n)。结果最多包含 n 个独立区间，Java 对对象数组排序也可能使用线性辅助缓冲区。
+boundary=空集合返回 []。相同端点也有交集。完全包含时右边界不变。比较器用 comparingInt，支持正负极值。
+mistakes=直接把右端设成当前区间右端会把包含关系处理错。把相接端点拆开属于另一种题意。对比“无重叠区间”可以看出区别。
+pitch=我先按起点排序，保证后续区间不能再改变已经封闭的空隙。每次只看答案最后一段，能合并就取更大的右端点，否则追加。
+template=public int[][] merge(int[][] intervals) {\n    Arrays.sort(intervals, Comparator.comparingInt(x -> x[0]));\n    List<int[]> ans = new ArrayList<>();\n    for (int[] x : intervals) {\n        if (ans.isEmpty() || ans.getLast()[1] < x[0]) ans.add(x.clone());\n        else ans.getLast()[1] = Math.max(ans.getLast()[1], x[1]);\n    }\n    return ans.toArray(int[][]::new);\n}
+case=1 3;2 6;8 10;15 18 => [[1, 6], [8, 10], [15, 18]]
+case=4 5;1 4 => [[1, 5]]
+case=1 8;3 4;1 8;6 6 => [[1, 8]]
+case=[] => []
+case=-2147483648 -2;1 2147483647 => [[-2147483648, -2], [1, 2147483647]]
+run=int[][] a=in.grid(); for(int[] x:a) in.check(x.length==2 && x[0]<=x[1],"每个区间必须给出起点和不小于起点的终点"); return s.merge(a);
+%%
+    public int[][] merge(int[][] intervals) { // 合并有公共点的闭区间
+        //> t.row("输入区间",intervals).row("并集",RESULT,List.of()).step(START,"每个方格是一段闭区间。先按左端点排序，让后面的起点不会回退。","区间数",intervals.length);
+        Arrays.sort(intervals, Comparator.comparingInt(a -> a[0])); // 用整数比较避免极值相减溢出
+        //> t.row("输入区间",intervals).step(WRITE,"排序完成。接下来每次只检查并集中的最后一段。","intervals",intervals);
+        List<int[]> ans = new ArrayList<>(); // 先保存动态增长的区间集合
+        for (int i = 0; i < intervals.length; i++) { // 依次吸收一个区间
+            int[] cur = intervals[i]; // 起点和终点分别在下标 0 和 1
+            //> t.use("输入区间").ptr("i",i).focus(i).range(i,intervals.length).step(READ,"取出区间 "+Arrays.toString(cur)+"。","i",i,"cur",cur,"段数",ans.size());
+            //< t.quiz("这次需要新开一段吗？（是/否）",ans.isEmpty()||cur[0]>ans.getLast()[1],ans.isEmpty()?"第一段直接保留。":"起点 "+cur[0]+" 只有严格大于末段终点 "+ans.getLast()[1]+" 才会产生空隙。").step(COMPARE,ans.isEmpty()?"结果为空，追加第一段。":"比较当前起点 "+cur[0]+" 和末段终点 "+ans.getLast()[1]+"。");
+            if (ans.isEmpty() || cur[0] > ans.getLast()[1]) { // 起点已越过已有并集的右端
+                ans.add(cur.clone()); // 复制两个端点，避免之后更新时修改原区间
+                //> t.row("并集",RESULT,ans).focus(ans.size()-1).var("段数",ans.size()).step(INSERT,"追加 "+Arrays.toString(cur)+"，此前的结果都已确定。");
+            } else { // 端点相同也要合并
+                int[] last = ans.getLast(); // 取到的是结果中末段的引用
+                //> int oldRight=last[1];
+                last[1] = Math.max(last[1], cur[1]); // 右端只能扩张，绝不能缩短
+                //> t.row("并集",RESULT,ans).focus(ans.size()-1).var("last",last).quiz("合并后的右端点是多少？",last[1],"取 "+oldRight+" 和 "+cur[1]+" 中较大者。").step(WRITE,"右端从 "+oldRight+" 变为 "+last[1]+"。"+(last[1]==oldRight?"当前区间已被完全包含。":"并集向右扩展。"));
+            }
+        }
+        //< t.use("输入区间").ptr().focus().range(-1,-1).use("并集").focus().step(RETURN_FUNCTION,"并集由 "+ans.size()+" 段分离的闭区间组成。","ans",ans.toArray(int[][]::new));
+        return ans.toArray(int[][]::new); // 转换成二维数组输出
+    }

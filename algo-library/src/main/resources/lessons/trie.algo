@@ -1,0 +1,111 @@
+name=Trie 前缀树
+topics=进阶数据结构,图论
+difficulty=2
+lc=208
+slug=implement-trie-prefix-tree
+scene=一份单词索引需要区分两类查询。完整单词是否已录入，以及是否录入过以某串开头的任意单词。
+format=一行用空格分隔操作。+abc 插入，?abc 查完整单词，^ab 查前缀。每个单词含 1 到 12 个小写英文字母，操作中的字母合计至多 60 个。输出查询布尔值列表。
+pre=字符串下标、树的孩子、用字符映射到数组位置。
+idea=把每个字符当作一段路。不同单词共享相同的前缀路径。插入时只补上缺失的孩子，走完后标记终点。查询前缀只看路径，查询完整单词还必须看终点标记。
+proof=从根按字符依次选择孩子时，每条路径对应唯一前缀。插入不删除旧路径，终点只在完整单词末尾置真，所以存在路径与已经插入完整单词可以分别判断。
+vars=root 是空前缀，child[c−'a'] 指向继续读入该字母后的节点，end 表示已有单词恰好在此结束。画布中星号标出单词终点。
+invariant=处理第 i 个字符前，p 已对应前 i 个字符组成的前缀。若查询遇到缺失孩子，就不存在以该段字符开头的已插入单词。
+time=字母表大小固定为 26，单次插入或查询用 O(m) 时间。长度 m 的单词只需沿一条路径读取至多 m 个字符。
+space=已有 P 个不同非空前缀时有 P+1 个节点，孩子数组共 26(P+1) 个引用。固定字母表下空间 O(P+1)，查询额外 O(1)。
+boundary=先插入 apple 再查询 app，前缀为真、完整单词为假。若再插入 app，仅新增一个终点标记。重复插入同一单词不应创建重复路径。
+mistakes=只检查 p 非空会把前缀也判断为单词。把 end 设在每个经过的节点上也会错误加入所有短前缀。
+pitch=我用字符边共享前缀，走一步对应读一个字符。查询前缀看路径是否存在，查询单词再核对末端标记。
+template=static class Trie {\n    static class Node {\n        Node[] child = new Node[26];\n        boolean end;\n    }\n    private final Node root = new Node();\n\n    public void insert(String word) {\n        Node p = root;\n        for (int i = 0; i < word.length(); i++) {\n            int k = word.charAt(i) - 'a';\n            if (p.child[k] == null) p.child[k] = new Node();\n            p = p.child[k];\n        }\n        p.end = true;\n    }\n\n    private Node walk(String s) {\n        Node p = root;\n        for (int i = 0; i < s.length() && p != null; i++)\n            p = p.child[s.charAt(i) - 'a'];\n        return p;\n    }\n\n    public boolean search(String word) {\n        Node p = walk(word);\n        return p != null && p.end;\n    }\n\n    public boolean startsWith(String prefix) { return walk(prefix) != null; }\n}\n\nList<Boolean> apply(String[] commands) {\n    Trie tree = new Trie();\n    List<Boolean> out = new ArrayList<>();\n    for (String cmd : commands) {\n        String word = cmd.substring(1);\n        switch (cmd.charAt(0)) {\n            case '+' -> tree.insert(word);\n            case '?' -> out.add(tree.search(word));\n            case '^' -> out.add(tree.startsWith(word));\n            default -> throw new IllegalArgumentException();\n        }\n    }\n    return out;\n}
+case=+apple ?apple ?app ^app +app ?app => [true, false, true, true]
+case=?cat ^a => [false, false]
+case=+a +a +ab ^a ?a ?ab ?b => [true, true, true, false]
+case=[] => []
+run=String[] commands=in.words(); int total=0; for(String cmd:commands){in.check(cmd.matches("[+?^][a-z]{1,12}"),"操作为 +词、?词 或 ^前缀，使用 1 至 12 个小写字母"); total+=cmd.length()-1;} in.check(total<=60,"全部操作最多演示 60 个字母"); return s.apply(commands);
+%%
+    class Trie { // 默认从空前缀开始
+        private final Node root = new Node(); // 根没有对应字符
+
+        public Trie() { // 初始化一棵空树
+            //> add(root,"根"); t.network(view(root)).step(START,"根只代表空前缀。节点后的 * 代表这里已有一个完整单词。","节点数",1);
+        }
+
+        public void insert(String word) { // 逐个字符建立路径
+            Node p = root; // 每次从根出发
+            //> t.network(view(p)).row("word",STRING,word).range(0,0).step(ENTER_LOOP,"插入 "+word+"，相同前缀可以共享已有节点。","word",word,"p",id(p));
+            for (int i = 0; i < word.length(); i++) { // 依次消费字符
+                int k = word.charAt(i) - 'a'; // 将字母变成 0 至 25 的下标
+                //< t.use("word").ptr("i",i).focus(i).var("i",i).var("k",k).quiz("读到 "+word.charAt(i)+"，是否需要新建节点？（是/否）",p.child[k]==null,"检查当前前缀是否已有这个字母对应的孩子。").step(COMPARE,p.child[k]==null?"尚无该孩子，需要补一条边。":"已有此前缀，继续沿用。");
+                if (p.child[k] == null) { // 已有前缀保持不动
+                    p.child[k] = new Node(); // 只分配缺失的孩子
+                    //> add(p.child[k],""+word.charAt(i)); t.network(view(p.child[k])).step(INSERT,"建立字母 "+word.charAt(i)+" 对应的子节点。");
+                }
+                p = p.child[k]; // 沿相应字母向下
+                //> t.network(view(p)).use("word").range(0,i+1).var("p",id(p)).step(MOVE_POINTER,"已到前缀 "+word.substring(0,i+1)+" 对应的节点。");
+            }
+            p.end = true; // 路径的最后一项是单词终点
+            //> t.network(view(p)).var("end",true).step(WRITE,"标记 "+word+" 的终点。以前插入的短单词不会被抹去。");
+        }
+
+        public boolean search(String word) { // 完整单词查询
+            Node p = walk(word); // 先验证路径
+            boolean ok = p != null && p.end; // 还必须在词尾
+            //< t.network(view(p)).quiz("这个完整单词已插入吗？（是/否）",ok,"需要路径存在且最后一个节点带有终点标记。").step(RETURN_FUNCTION,p==null?"路径缺失，单词不存在。":ok?"找到带终点标记的完整单词。":"路径存在，但当前只是一段前缀。","word",word,"ok",ok);
+            return ok; // 不能只看路径
+        }
+
+        public boolean startsWith(String prefix) { // 只询问是否有这个前缀
+            Node p = walk(prefix); // 无需终点标记
+            //< t.network(view(p)).quiz("前缀路径存在吗？（是/否）",p!=null,"前缀只要求整段字母走得通。").step(RETURN_FUNCTION,p==null?"有一段路径走不通。":"已走完前缀，不必检查终点标记。","prefix",prefix,"存在",p!=null);
+            return p != null; // 是否可达
+        }
+
+        private Node walk(String word) { // 查询时只读，不新增孩子
+            Node p = root; // 从空前缀开始
+            //> t.network(view(p)).row("word",STRING,word).range(0,0).enter("walk",word).step(ENTER_FUNCTION,"从根开始匹配 "+word+"。","word",word,"p",id(p));
+            for (int i = 0; i < word.length(); ++i) { // 一次检查一个字母
+                p = p.child[word.charAt(i) - 'a']; // 沿指定的孩子引用前进
+                //> t.network(view(p)).use("word").ptr("i",i).focus(i).range(0,p==null?i:i+1).step(MOVE_POINTER,p==null?"缺少字母 "+word.charAt(i)+" 的边。":"匹配到 "+word.substring(0,i+1)+"。","word",word,"i",i,"p",id(p));
+                if (p == null) { // 缺少中间任一条边
+                    //< t.leave("null").step(RETURN_FUNCTION,"读到缺失的孩子，提前停止。");
+                    return null; // 后续字符不可能再匹配
+                }
+            }
+            //< t.leave(id(p)).step(RETURN_FUNCTION,"整段路径存在，交回终点供调用方判断。");
+            return p; // 交回最终节点
+        }
+
+        //> private final List<Node> ids=new ArrayList<>();
+        //> private final List<String> chars=new ArrayList<>();
+        //> private void add(Node p,String c) { ids.add(p); chars.add(c); }
+        //> private String id(Node p){return p==null?"null":"@"+ids.indexOf(p);}
+        //> private Network view(Node focus) {
+        //>     List<Vertex> vs=new ArrayList<>(); List<Edge> es=new ArrayList<>();
+        //>     for(int i=0;i<ids.size();i++) {
+        //>         Node p=ids.get(i); vs.add(new Vertex(i,chars.get(i)+(p.end?"*":""),p==focus?ACTIVE:p.end?DONE:NORMAL));
+        //>         for(Node child:p.child) if(child!=null) es.add(new Edge(i,ids.indexOf(child),"",true,child==focus?ACTIVE:NORMAL));
+        //>     }
+        //>     return new Network("前缀树 · * 标记词尾",TRIE,vs,es,Map.of());
+        //> }
+    }
+
+    static class Node { // 同一前缀的 26 个可能后继
+        Node[] child = new Node[26]; // 没有经过的字母保持 null
+        boolean end; // 初始不是词尾
+    }
+
+    List<Boolean> apply(String[] commands) { // 解析演示指令
+        Trie tree = new Trie(); // 空字典
+        List<Boolean> out = new ArrayList<>(); // 只保存查询答案
+        for (String cmd : commands) { // 按出现顺序操作
+            //> t.step(COMMAND,"准备"+(cmd.charAt(0)=='+'?"插入单词":cmd.charAt(0)=='?'?"查找单词":"检查前缀")+"「"+cmd.substring(1)+"」。","cmd",cmd);
+            String word = cmd.substring(1); // 去掉操作符
+            switch (cmd.charAt(0)) { // 三种操作分别调用
+                case '+' -> tree.insert(word); // 插入
+                case '?' -> out.add(tree.search(word)); // 完整匹配
+                case '^' -> out.add(tree.startsWith(word)); // 前缀匹配
+                default -> throw new IllegalArgumentException("未知指令"); // 只接受插入、完整查找和前缀查找这三种操作
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"字典操作结束，依次得到 "+out+"。","查询结果",out);
+        return out; // 保留查询顺序
+    }

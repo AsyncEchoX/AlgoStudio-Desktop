@@ -1,0 +1,44 @@
+name=插入排序
+topics=基础算法
+difficulty=1
+lc=912
+slug=sort-an-array
+scene=已经排好一手牌，接下来每次只拿一张新牌。把新牌放到合适位置，让已读部分保持有序。
+format=一行整数数组，输出从小到大的排列。支持重复值、负数和空数组。
+pre=已排序前缀、逆向扫描、数组覆盖写入。
+idea=像整理手中的扑克牌一样，拿出下一张牌 key。从有序部分末尾开始把比它大的牌右移，到达合适空位后再插入。
+proof=有序前缀中比 key 大的元素必然集中在右侧。将它们依次后移一格后，空位左边都不大于 key，右边都更大，填入后仍有序。
+vars=i 是取牌位置，key 是临时保留的值，j 是向左移动的空位，j−1 是待比较的元素。
+invariant=外层开始时 [0, i) 已有序。内层 [j+1, i] 中的元素已经右移，全部严格大于 key。
+time=平均与最坏 O(n²)。逆序时第 i 轮最多移动 i 项，求和为 n(n−1)/2。已有序时每次只比较一次，O(n)。
+space=O(1)。用 key 保护暂时移出的数，其余元素直接在数组上搬移。
+boundary=空数组或单个元素无需插入。遇到相等元素就停，旧元素仍在新元素左侧，排序稳定。
+mistakes=一定先保存 key。j > 0 要放在访问 a[j−1] 之前。向右移动必须从右往左进行，避免覆盖还要读取的值。
+pitch=我维护有序前缀，依次把一个新元素插入适当位置。每次右移消除一个与新元素形成的逆序对，接近有序的数据上很高效。
+template=int[] sortArray(int[] a) {\n    for (int i = 1; i < a.length; i++) {\n        int key = a[i], j = i;\n        while (j > 0 && a[j - 1] > key) {\n            a[j] = a[j - 1];\n            j--;\n        }\n        a[j] = key;\n    }\n    return a;\n}
+case=7 2 5 1 8 3 5 => [1, 2, 3, 5, 5, 7, 8]
+case=[] => []
+case=-2 => [-2]
+case=4 4 4 => [4, 4, 4]
+case=2147483647 0 -2147483648 => [-2147483648, 0, 2147483647]
+case=3 2 1 => [1, 2, 3]
+run=int[] a=in.ints(); in.check(a.length<=80,"演示最多 80 项"); return s.sortArray(a);
+%%
+    public int[] sortArray(int[] a) { // 按次序扩展有序前缀
+        //> t.row("a",a).range(0,Math.min(a.length,1)).step(START,"首项自己就有序。每轮把一个新值插入已经有序的前缀。","n",a.length);
+        for (int i = 1; i < a.length; i++) { // 下标 i 之前已经有序
+            int key = a[i], j = i; // 先保存要插入的值
+            //> t.ptr("i",i,"j",j).range(0,i).focus(i).row("暂存",RESULT,List.of(key)).use("a").step(READ,"暂时拿出 "+key+"，从下标 "+j+" 向左找空位。","key",key,"i",i,"j",j);
+            //< t.quiz("左邻元素要右移吗？（是/否）",a[j-1]>key,"只有严格大于 "+key+" 的元素需要右移。").count(0,1).step(COMPARE,"比较左邻值 "+a[j-1]+" 和待插入值 "+key+"。");
+            while (j > 0 && a[j - 1] > key) { // 先确认左邻下标合法
+                a[j] = a[j - 1]; // 较大值右移一格
+                //> t.row("a",a).ptr("j",j).focus(j).deps(j-1).range(0,i+1).count(0,1).step(WRITE,"把 "+a[j]+" 右移到 "+j+"。暂时出现相同值，左边即将腾出一个空位。");
+                j--; // 空位向左移动
+                //> t.ptr("j",j).var("j",j).count(j>0?1:0,j>0?1:0).step(MOVE_POINTER,j==0?"已经到最左侧。":"空位移至 "+j+"，继续看左侧 "+a[j-1]+" 是否较大。");
+            }
+            a[j] = key; // 在所有小于或等于 key 的元素之后插入
+            //> t.remove("暂存").row("a",a).ptr("j",j).range(0,i+1).focus(j).step(WRITE,"在下标 "+j+" 放入 "+key+"，有序前缀增长到 "+(i+1)+" 项。");
+        }
+        //< t.row("a",a).done(java.util.stream.IntStream.range(0,a.length).toArray()).step(RETURN_FUNCTION,"有序前缀已经覆盖整个数组。","a",a);
+        return a; // 返回原地排序结果
+    }

@@ -1,0 +1,52 @@
+name=下一个更大元素
+topics=栈队列与堆
+difficulty=1
+lc=496
+slug=next-greater-element-i
+scene=给定一份查询清单，逐项找出该值在原序列中向右遇到的第一个更大值。更远但更高的值不能挤掉更近的答案。
+format=第一行是查询数组 nums1，第二行是原数组 nums2。两行各自无重复，nums1 是 nums2 的子集。对每个查询值，输出它在原数组右侧第一个严格更大的数，没有就填 −1。
+pre=下标和值的区别、栈顶操作、键值映射。可和“每日温度”对照，观察为什么这次能直接存值。
+idea=从右到左扫描原数组。小于或等于当前数的栈顶已经不能帮助更靠左的位置，连续删掉它们。剩下的新栈顶就是当前数右侧第一个更大值。把结果按数值存入表，再回答查询数组。
+proof=当前数比弹出的候选大或相等，而且离后续的查询位置更近。任何能被已弹出候选满足的查询都能先被当前数满足。去掉这些候选之后，栈顶是保留下来的最近位置且严格更大。
+vars=i 是原数组的当前下标，x 是当前值。stack 从底到顶递减，栈顶的原始下标最近。next 将每个原数组值映射到它的答案。
+invariant=进入第 i 轮时栈中的候选都来自 i 右侧，按距离由近至远读取时数值严格递增。next 已包含所有右侧位置的正确答案。
+time=平均 O(n+m)。整理原数组的 n 个数时，每个数入栈一次、最多弹出一次。m 个查询各做一次哈希查找。
+space=O(n)。可能有 n 个值同时保存在栈中，映射表也保存 n 份结果。输出长度为 m。
+boundary=最后一个元素必然没有更大右邻。查询为空返回 []。这里只允许原数组数值互异，因此可以直接用值作键；有重复时要改用下标。
+mistakes=答案是第一个更大的数，不是右边最大的数。不能先把自己压栈再读栈顶，也不能在原数组有重复值时沿用按值索引的映射。
+pitch=我从右向左维护候选。近且大的新值会淘汰更远、更小的旧值。清理后读栈顶，就取得最近的严格更大元素，再通过映射按查询顺序输出。
+template=public int[] nextGreaterElement(int[] nums1, int[] nums2) {\n    Map<Integer,Integer> next = new HashMap<>();\n    Deque<Integer> st = new ArrayDeque<>();\n    for (int i = nums2.length - 1; i >= 0; i--) {\n        int x = nums2[i];\n        while (!st.isEmpty() && st.peek() <= x) st.pop();\n        next.put(x, st.isEmpty() ? -1 : st.peek());\n        st.push(x);\n    }\n    int[] ans = new int[nums1.length];\n    for (int i = 0; i < ans.length; i++) ans[i] = next.get(nums1[i]);\n    return ans;\n}
+case=4 1 2|1 3 4 2 => [-1, 3, -1]
+case=2 4|1 2 3 4 => [3, -1]
+case=3 2 1|3 2 1 => [-1, -1, -1]
+case=[]|[] => []
+case=-2147483648|0 -2147483648 2147483647 => [2147483647]
+run=int[] a=in.ints(), b=in.ints(); Set<Integer> seen=new HashSet<>(); for(int x:b) in.check(seen.add(x),"第二行元素必须互不相同"); for(int x:a) in.check(seen.remove(x),"第一行须为第二行的无重复子集"); return s.nextGreaterElement(a,b);
+%%
+    public int[] nextGreaterElement(int[] nums1, int[] nums2) { // 先为原数组中的每个值建立答案
+        Deque<Integer> stack = new ArrayDeque<>(); // 从尾端入栈和出栈
+        Map<Integer,Integer> next = new HashMap<>(); // 值互不相同，可按值索引
+        //> t.row("原数组",nums2).row("右侧候选",STACK,stack).row("下一更大值",HASH,next).row("查询",nums1).step(START,"先从右往左整理原数组，再按第一行给出的查询顺序回答。","n",nums2.length,"m",nums1.length);
+        for (int i = nums2.length - 1; i >= 0; i--) { // 处理当前位置时右边都已看过
+            int x = nums2[i]; // 当前需要查找更大右邻的值
+            //> t.use("原数组").range(i,nums2.length).ptr("i",i).focus(i).use("右侧候选").focus().step(READ,"读取 "+x+"，检查右侧候选。","i",i,"x",x,"stack",stack);
+            //< t.quiz("需要弹出当前栈顶吗？（是/否）",!stack.isEmpty() && stack.getLast()<=x,stack.isEmpty()?"右侧还没有候选。":"栈顶 "+stack.getLast()+" 若不比 "+x+" 大，就会被淘汰。").step(COMPARE,"从最近的候选开始，清除所有不比当前数大的栈顶。");
+            while (!stack.isEmpty() && stack.getLast() <= x) { // 小值既更远又不够大
+                int old = stack.removeLast(); // 之后更靠左的位置也不需要它
+                //> t.row("右侧候选",STACK,stack).var("stack",stack).step(POP,old+" 不比 "+x+" 大。对于更靠左的位置，"+x+" 比它更近，因而可以删除 "+old+"。");
+            }
+            int answer = stack.isEmpty() ? -1 : stack.getLast(); // 清理后最近的严格更大元素
+            //> t.var("answer",answer).quiz("值 "+x+" 对应的答案是多少？",answer,stack.isEmpty()?"候选为空，返回 −1。":"清理后最近的合法候选就在栈顶。").step(UPDATE_VARIABLE,stack.isEmpty()?"右侧没有比它更大的值。":"最近的严格更大值是 "+answer+"。");
+            next.put(x, answer); // 保存答案，以便之后按查询顺序查表
+            //> t.row("下一更大值",HASH,new TreeMap<>(next)).step(WRITE,"建立映射 "+x+" → "+answer+"。");
+            stack.addLast(x); // 自己成为后续位置的候选
+            //> t.row("右侧候选",STACK,stack).focus(stack.size()-1).var("stack",stack).step(PUSH,x+" 入栈，成为离下一个位置最近的候选。");
+        }
+        int[] ans = new int[nums1.length]; // 只输出被查询的值
+        for (int i = 0; i < ans.length; i++) { // 查询顺序可以与原数组不同
+            ans[i] = next.get(nums1[i]); // 利用预先得到的映射
+            //> t.use("原数组").ptr().focus().range(-1,-1).use("查询").ptr("i",i).focus(i).row("ans",RESULT,Arrays.copyOf(ans,i+1)).focus(i).step(WRITE,"查询 "+nums1[i]+"，得到 "+ans[i]+"。","i",i,"nums1[i]",nums1[i],"ans[i]",ans[i]);
+        }
+        //< t.use("查询").ptr().focus().step(RETURN_FUNCTION,"查询已经全部按顺序完成。","ans",ans);
+        return ans; // 下标与 nums1 对齐
+    }

@@ -1,0 +1,69 @@
+name=最小覆盖子串
+topics=滑动窗口
+difficulty=3
+lc=76
+slug=minimum-window-substring
+scene=在日志中定位一个尽量短的连续片段，使关键词里的每个字符都出现足够多次。片段中可以夹杂无关字符。
+format=第一行输入主串 s，第二行输入目标串 p，每串最多 128 个 Java char。输出覆盖 p 每个字符及其出现次数的最短连续片段。无解或 p 为空时输出空串，同长度保留最早出现者。
+pre=滑动窗口收缩、字符频次表、连续子串。建议先练长度最小的子数组。
+idea=把目标串想成一份按件计数的清单。右端加入有需求的字符时抵消一件，超过需求可以记成负数。清单补齐后，从左边不断移走字符，直到第一次重新欠缺。
+proof=需求全部补齐时，右端再前进不可能让固定左端的答案更短。先记录当前长度，再放弃这个左端，便不会漏掉更好的解。移出多余字符仍然合法，所以要一直收缩到刚好缺一件。
+vars=need[c] 表示 c 还差几件，负数代表多余。missing 是所有正缺口之和。start 和 best 记录已见最短片段的位置与长度。
+invariant=当前窗口为 [left, right+1)。missing 等于所有 max(0, need[c]) 之和。它恰好为零时，整个目标串的频次均已覆盖。
+time=平均 O(n+m)。主串两根指针各走至多 n 步，建立清单读取 m 个字符，最终只截取一次答案字符串。
+space=O(min(m, Σ))。只为目标串中的不同字符建表。substring 生成的答案字符串长度至多 n，单独计入输出。
+boundary=空目标直接返回空串，以免空窗口反复收缩。目标有重复字符时必须按次数补齐。区分大小写，按 UTF-16 单元比较。
+mistakes=加入字符时应在计数减少前判断是否有缺口，移出字符时应在计数增加后判断。找到可行窗口只缩一次会错过更短答案。
+pitch=我用 missing 汇总所有正缺口，避免每轮重新遍历计数表。右端扩到满足条件，左端缩到刚好失效，在收缩前不断更新最优区间。
+template=public String minWindow(String s, String p) {\n    if (p.isEmpty()) return "";\n    Map<Character,Integer> need = new HashMap<>();\n    for (char c : p.toCharArray()) need.merge(c, 1, Integer::sum);\n    int missing = p.length(), left = 0, start = 0, best = s.length()+1;\n    for (int right = 0; right < s.length(); right++) {\n        char c = s.charAt(right);\n        if (need.containsKey(c) && need.merge(c, -1, Integer::sum) >= 0) missing--;\n        while (missing == 0) {\n            if (right-left+1 < best) { best = right-left+1; start = left; }\n            char d = s.charAt(left++);\n            if (need.containsKey(d) && need.merge(d, 1, Integer::sum) > 0) missing++;\n        }\n    }\n    return best > s.length() ? "" : s.substring(start, start+best);\n}
+case=ADOBECODEBANC|ABC => BANC
+case=a|aa => ""
+case=AAABBC|AABC => AABBC
+case=abc|"" => ""
+case=雪山雪海|海雪 => 雪海
+case=abxxba|ab => ab
+run=String text=in.line(), p=in.line(); in.check(text.length()<=128 && p.length()<=128,"每串最多 128 个字符"); return s.minWindow(text,p);
+%%
+    public String minWindow(String s, String p) { // 找包含目标字符全部需求的最短片段
+        Map<Character,Integer> need = new HashMap<>(); // 仅保留目标字符，负数表示多出
+        //> t.row("s",STRING,s).range(0,0).row("目标",STRING,p).row("还缺数量",HASH,need).row("最优片段",RESULT,List.of()).step(START,"按出现次数登记每个目标字符。补齐后才有资格缩短窗口。","目标长度",p.length());
+        if (p.isEmpty()) { // 空目标无需扩大或收缩
+            //< t.step(RETURN_FUNCTION,"空目标由空串覆盖。");
+            return ""; // 长度为零已经最短
+        }
+        for (char c : p.toCharArray()) { // 统计每个字符所需的件数
+            need.merge(c, 1, Integer::sum); // 若原来没有该键，从一开始
+            //> t.row("还缺数量",HASH,new TreeMap<>(need)).step(WRITE,"登记「"+c+"」，当前需要 "+need.get(c)+" 个。","c",c,"need",new TreeMap<>(need));
+        }
+        int missing = p.length(), left = 0; // 当前窗口尚无字符，缺口等于目标长度
+        int start = 0, best = s.length() + 1; // 用 n+1 表示未发现有效片段
+        //> t.step(UPDATE_VARIABLE,"共需 "+missing+" 件。重复字符也要逐件补齐。","left",left,"missing",missing,"best",best);
+        for (int right = 0; right < s.length(); right++) { // 将一个字符纳入右端
+            char c = s.charAt(right); // 只有目标字符能改变缺口
+            //> t.use("s").range(left,right+1).ptr("left",left,"right",right).focus(right).step(READ,"右端读入「"+c+"」。"+(need.containsKey(c)?"它在需求表中。":"它不是目标字符。"),"left",left,"right",right,"missing",missing,"best",best,"c",c);
+            if (need.containsKey(c)) { // 无关字符不必进入计数表
+                int count = need.get(c); // 加入前仍有多少未满足需求
+                if (count > 0) missing--; // 仅正缺口才真正减少
+                need.put(c, count - 1); // 即使已经足够，也要记录多出的份数
+                //> t.row("还缺数量",HASH,new TreeMap<>(need)).var("missing",missing).quiz("加入这个字符后 missing 是多少？",missing,count>0?"原先还缺这个字符，总缺口减少一件。":"原先就已足够，多出的字符只改变频次表。").step(WRITE,"「"+c+"」的需求从 "+count+" 变为 "+(count-1)+"，总缺口 "+missing+"。");
+            }
+            while (missing == 0) { // 全部覆盖时尽量缩短
+                //> t.use("s").range(left,right+1).focus(left,right).step(SELECT_RANGE,"窗口已覆盖全部需求，先考察长度 "+(right-left+1)+"，再移动左端。");
+                if (right - left + 1 < best) { // 平局时保留较早起点
+                    start = left; // 保存这次最短窗口的起点
+                    best = right - left + 1; // 记录长度，避免反复复制字符串
+                    //> t.row("最优片段",RESULT,s.substring(start,start+best)).var("start",start).var("best",best).step(UPDATE_VARIABLE,"新记录「"+s.substring(start,start+best)+"」，长度为 "+best+"。");
+                }
+                char d = s.charAt(left++); // 读出旧左端后向右移动
+                //> t.use("s").range(left,right+1).ptr("left",left,"right",right).focus(left-1).var("left",left).var("d",d).quiz("移走「"+d+"」后仍覆盖目标吗？（是/否）",!need.containsKey(d)||need.get(d)<0,"移去无关字符或多余的一份不会产生缺口。").step(MOVE_POINTER,"左端移走「"+d+"」，检查是否还够用。");
+                if (need.containsKey(d)) { // 只恢复目标中的需求
+                    int count = need.get(d) + 1; // 移出后需要补回一份
+                    need.put(d, count); // 写回新的缺口
+                    if (count > 0) missing++; // 从刚好足够变为缺少一件
+                    //> t.row("还缺数量",HASH,new TreeMap<>(need)).var("missing",missing).step(WRITE,missing>0?"少了「"+d+"」，需要继续扩张右端。":"移走的是多余字符，可以继续收缩。");
+                }
+            }
+        }
+        //< t.use("s").ptr().focus().range(start,best>s.length()?start:start+best).step(RETURN_FUNCTION,best>s.length()?"始终无法覆盖要求，返回空串。":"最短覆盖从 "+start+" 开始，共 "+best+" 个字符。","start",start,"best",best);
+        return best > s.length() ? "" : s.substring(start, start + best); // substring 的右端不包含在内
+    }

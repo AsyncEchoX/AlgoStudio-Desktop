@@ -1,0 +1,54 @@
+name=寻找重复数 · 快慢指针
+topics=技巧,数组与双指针
+difficulty=2
+lc=287
+slug=find-the-duplicate-number
+scene=n 个编号却录入了 n+1 条记录，只有一个编号重复。保留原记录的排列，找出重复的那个编号。
+format=输入一行 n+1 个整数，每个数都在 [1,n]，恰好一个数重复出现，允许该数出现两次以上。输出重复的值。图中节点为下标，边 i → nums[i] 表示下一步。
+pre=数组作为函数、环形链表、快慢指针。先写出 0、nums[0]、nums[nums[0]] 的访问序列。
+idea=把每个下标 i 指向值 nums[i] 对应的下标。0 没有入边，从 0 出发必经一段链再进环。先让快指针每轮走两步、慢指针走一步直到相遇，再把慢指针放回 0，两者同速前进寻找环入口。
+proof=环入口有来自链和环内的两条不同入边，所以它的下标就是重复值。设入口距离为 a，环长为 c。首次相遇时慢指针走了 d 步，快指针走了 2d 步，因此 d 是 c 的倍数。从相遇点再走 a 步，位置与从 0 走 a 步相同，正好到入口。
+vars=slow 每轮走一步，fast 在第一阶段每轮走两步。两者存的都是下标，读取 nums[指针] 才能走到后继。第二阶段 fast 也改为一步。
+invariant=第一阶段第 d 轮结束后，slow 在第 d 个后继，fast 在第 2d 个后继。第二阶段两者相隔 d 次后继操作，环内这段距离等于若干整圈。
+time=O(n)。慢指针走完链后，快指针最多再用一圈追上。重置后再走一段链长就能抵达入口。
+space=O(1)。只使用两个实际指针，保持输入数组不变。教学图和输入条件校验不属于求解步骤。
+boundary=[1,1] 的入口为 1。重复多于两次仍可用此法。若出现 0、负值、越界下标或多个不同的重复值，就不满足这个模型。
+mistakes=初始两个指针都在 0，必须先移动再判断。第一次相遇的位置未必就是重复数。重置后两者都要每轮走一步。
+pitch=我把数组视作只有一个后继的有向图。由 0 进入环时入口有两个前驱，因此入口对应重复值。先用两倍速求相遇点，再同速找入口，全程不改原数组。
+template=public int findDuplicate(int[] nums) {\n    int slow = 0, fast = 0;\n    do {\n        slow = nums[slow];\n        fast = nums[nums[fast]];\n    } while (slow != fast);\n    slow = 0;\n    while (slow != fast) {\n        slow = nums[slow]; fast = nums[fast];\n    }\n    return slow;\n}
+case=1 3 4 2 2 => 2
+case=3 1 3 4 2 => 3
+case=3 3 3 3 3 => 3
+case=1 1 => 1
+case=2 5 1 1 4 3 => 1
+run=int[] a=in.ints(); in.check(a.length>=2,"至少需要两个数"); int[] counts=new int[a.length]; int repeated=0; for(int x:a){in.range(x,1,a.length-1); if(++counts[x]==2) repeated++;} in.check(repeated==1,"须恰好有一种数值重复，可以重复两次以上"); return s.findDuplicate(a);
+%%
+    //> private void display(int[] a,int slow,int fast) {
+    //> t.use("nums").ptr("slow",slow,"fast",fast).focus(slow,fast);
+    //> if(a.length>18) return;
+    //> List<Vertex> nodes=new ArrayList<>(); List<Edge> edges=new ArrayList<>();
+    //> for(int j=0;j<a.length;j++){nodes.add(new Vertex(j,Integer.toString(j),j==slow&&j==fast?FOCUS:j==slow?ACTIVE:j==fast?DONE:NORMAL));edges.add(new Edge(j,a[j],"",true,j==slow||j==fast?ACTIVE:NORMAL));}
+    //> t.network("下标 → 后继",GRAPH,nodes,edges,"slow",slow,"fast",fast);
+    //> }
+    public int findDuplicate(int[] nums) { // 将索引到值解释为指向后继的边
+        int slow = 0, fast = 0; // 从没有入边的 0 号节点出发
+        //> t.row("nums",nums); display(nums,slow,fast); t.step(START,"每条边从下标 i 指向 nums[i]。先找环内相遇点，再找环的入口。","slow",slow,"fast",fast,"阶段",1);
+        do { // 必须先走一步，不能把初始同点当作相遇
+            //> int oldSlow=slow,oldFast=fast;
+            slow = nums[slow]; // 慢指针走一条边
+            //> display(nums,slow,fast); t.count(0,1).quiz("慢指针这一步到达哪个下标？",slow,"从 "+oldSlow+" 沿边到 nums["+oldSlow+"]。").step(MOVE_POINTER,"慢指针从 "+oldSlow+" 到 "+slow+"。","slow",slow,"fast",fast,"阶段",1);
+            fast = nums[nums[fast]]; // 快指针沿后继连续走两条边
+            //> display(nums,slow,fast); t.count(0,2).quiz("快指针连续走两步会在哪里？",fast,"先从 "+oldFast+" 到 "+nums[oldFast]+"，再查一次后继。").step(MOVE_POINTER,"快指针走 "+oldFast+" → "+nums[oldFast]+" → "+fast+"。","slow",slow,"fast",fast,"阶段",1);
+            //< t.step(COMPARE,slow==fast?"两者在环内相遇。这个位置未必是入口。":"两者下标不同，继续追赶。");
+        } while (slow != fast); // 在环上相对速度为每轮一条边
+        slow = 0; // 让一根指针重新走向入口
+        //> display(nums,slow,fast); t.step(MOVE_POINTER,"慢指针回到 0，快指针留在相遇点。现在两者都每轮走一步。","slow",slow,"fast",fast,"阶段",2);
+        while (slow != fast) { // 第一处共同位置即为环入口
+            slow = nums[slow]; // 从链头向入口走一步
+            //> display(nums,slow,fast); t.count(0,1).var("slow",slow).step(MOVE_POINTER,"从链头出发的指针到达 "+slow+"，等另一根也走完本轮再判断。");
+            fast = nums[fast]; // 另一根指针也只走一步
+            //> display(nums,slow,fast); t.count(0,1).var("fast",fast).quiz("本轮后两根指针相遇了吗？（是/否）",slow==fast,"同速前进后，比较两个真实下标 "+slow+" 与 "+fast+"。").step(MOVE_POINTER,"环上的指针到达 "+fast+"。"+(slow==fast?"共同位置就是入口。":"尚未相遇。"));
+        }
+        //< t.step(RETURN_FUNCTION,"入口下标 "+slow+" 被至少两个不同的下标指向，因此数组中的重复值是 "+slow+"。","slow",slow,"fast",fast);
+        return slow; // 返回入口本身，它就是重复的数值
+    }

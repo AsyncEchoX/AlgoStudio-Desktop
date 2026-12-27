@@ -1,0 +1,58 @@
+name=单词拆分
+topics=动态规划
+difficulty=2
+lc=139
+slug=word-break
+scene=一段文字丢失了所有空格。只允许使用词典里的词，可以重复选词，判断能否把整段文字完整切分出来。
+format=第一行目标串 s，第二行若干词组成的字典，空格分隔。空串写 ""，空字典写 []。使用小写英文字母，字符串最长 40，字典至多 16 词，每词最长 20。输出是否可用字典词完整拼接，可重复使用。
+pre=字符串前缀、布尔状态、startsWith(word, offset) 的匹配位置。
+idea=把相邻字符之间的空隙看成切分点。dp[i] 表示前 i 个字符能否被完全拼好。枚举最后一词 w，若它恰好贴着 i 结束，并且它之前的前缀可拆分，则 i 这个切分点也可达。
+proof=若某个前缀存在合法拆分，取最后一个词，删除后必留下一个已经可拆的较短前缀。反过来，把匹配的词追加到任一可拆前缀就构成一个完整方案。按长度递增计算便能覆盖所有拆法。
+vars=i 是要验证的前缀长度，j = i − w.length() 是候选切点。dp[j] 判断词之前是否已拼好。prev[i] 记录成功切点供复原。
+invariant=计算前 i 个字符前，所有更短前缀的可拆性已确定。字典中不含空词，所有依赖都落在更小下标。
+time=最坏 O(n · D · L + n)。每个前缀最多试 D 个词，每次 startsWith 逐字符比较至多 L 个字符。复原时各个片段总长度为 n。
+space=O(n + 1)。用布尔表和切点表保存每个前缀，无需为失败的匹配构造新字符串。复原出的各段总长度不超过 n。
+boundary=空串可以由零个单词组成。非空串和空字典无法匹配。相同字典词可重复使用，不需要使用标记。词比当前前缀长时跳过。
+mistakes=只匹配后缀而忽略 dp[j]，会把之前断开的字符漏掉。每次贪心选最长词也可能失败，例如 abcd 配字典 abc、ab、cd。
+pitch=我把切分点当作布尔可达状态。从较短前缀向后推，每个位置检查字典里可能作为末尾的一词，前面已可达且后缀匹配就能定为真。
+template=public boolean wordBreak(String s, List<String> wordDict) {\n    boolean[] dp = new boolean[s.length() + 1];\n    dp[0] = true;\n    for (int i = 1; i <= s.length(); i++) {\n        for (String w : wordDict) {\n            int j = i - w.length();\n            if (j >= 0 && dp[j] && s.startsWith(w, j)) {\n                dp[i] = true;\n                break;\n            }\n        }\n    }\n    return dp[s.length()];\n}
+case=leetcode|leet code => true
+case=applepenapple|apple pen => true
+case=catsandog|cats dog sand and cat => false
+case=abcd|abc ab cd => true
+case=""|[] => true
+case=a|[] => false
+run=String str = in.line(); String[] words = in.words(); in.check(str.matches("[a-z]{0,40}") && words.length <= 16, "目标最多 40 个小写字母，字典最多 16 个词"); for (String w : words) in.check(w.matches("[a-z]{1,20}"), "字典词需要 1～20 个小写字母"); return s.wordBreak(str, Arrays.asList(words));
+%%
+    public boolean wordBreak(String s, List<String> wordDict) { // 字典中的词可以重复使用
+        int n = s.length(); // 前缀长度从 0 到 n
+        boolean[] dp = new boolean[n + 1]; // 默认不可拆
+        int[] prev = new int[n + 1]; // 记住一次成功的切分位置
+        dp[0] = true; // 空串已经拼好
+        //> t.row("s",STRING,s).row("可拆前缀",DP,dp).focus(0).row("词典",ARRAY,wordDict).step(START,"切点 0 前面是空串，可以拆分。检查每个前缀能否接上一词。","s",s,"字典",wordDict);
+        for (int i = 1; i <= n; i++) { // 按前缀长度递增
+            for (String w : wordDict) { // 每个词都可作结尾
+                int j = i - w.length(); // 若采用这个词，它应从 j 开始
+                if (j < 0) continue; // 放不下就跳过
+                //< t.use("s").range(j,i).use("词典").focus(wordDict.indexOf(w)).use("可拆前缀").focus(i).deps(j).step(READ,"检查片段 ["+j+", "+i+") 是否能接在可拆前缀后，候选词是 "+w+"。","i",i,"j",j,"w",w,"dp[j]",dp[j]);
+                //< t.quiz("这个词能让前 "+i+" 个字符可拆吗？（是/否）",dp[j]&&s.startsWith(w,j),"前缀可拆且当前片段与候选词一致才行。").step(COMPARE,!dp[j]?"前缀不可拆，这个切点无效。":s.startsWith(w,j)?"前缀可拆，词也匹配。":"当前片段与词不相等。");
+                if (dp[j] && s.startsWith(w, j)) { // 前缀可拆且后缀精确匹配
+                    dp[i] = true; // 找到一个方案就够了
+                    //> t.row("可拆前缀",DP,dp).focus(i).deps(j).var("dp[i]",true).step(UPDATE_DP,"写入 true，前 "+i+" 个字符可由前缀 "+j+" 接上 "+w+" 得到。");
+                    prev[i] = j; // 记录切点
+                    //> t.var("prev[i]",j).step(WRITE,"保留成功的切点 "+j+" 以便恢复分词。");
+                    break; // 不需要枚举其他方案
+                }
+            }
+        }
+        List<String> parts = new ArrayList<>(); // 可选步骤：恢复一种拆分
+        if (dp[n]) { // 目标可达才有切点路径
+            for (int i = n; i > 0; i = prev[i]) { // 从末尾向前找最后一词
+                parts.add(s.substring(prev[i], i)); // 按反向顺序加入
+                //> t.use("s").range(prev[i],i).use("可拆前缀").focus(i).deps(prev[i]).step(BACKTRACK,"回到切点 "+prev[i]+"，找到单词 "+s.substring(prev[i],i)+"。","i",i,"prev[i]",prev[i],"逆序分词",parts);
+            }
+            Collections.reverse(parts); // 恢复成正序
+        }
+        //< t.use("词典").focus().use("s").range(-1,-1).use("可拆前缀").focus(n).deps().step(RETURN_FUNCTION,dp[n]?"一种完整分词为 "+parts+"。":"不存在能覆盖所有字符的拆法。","dp[n]",dp[n],"分词",parts);
+        return dp[n]; // 整串的可拆性保存在最后一个前缀位置
+    }

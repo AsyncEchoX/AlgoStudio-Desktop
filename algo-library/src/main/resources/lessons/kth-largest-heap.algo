@@ -1,0 +1,45 @@
+name=数组中的第 K 个最大元素 · 小根堆
+topics=栈队列与堆
+difficulty=2
+lc=215
+slug=kth-largest-element-in-an-array
+scene=一批成绩逐项到来。只保留少量最重要的信息，最终报告从高到低排在第 k 位的成绩，重复成绩分别占位。
+format=第一行输入非空整数数组，第二行输入 k，满足 1 ≤ k ≤ n。输出第 k 大的值，重复元素分别计入名次。可与快速选择版使用同一输入比较。
+pre=小根堆堆顶最小、前缀排名。适合输入只能从左到右读一次，且不能修改原数组的情形。
+idea=让小根堆只保留已读元素中最大的 k 个数。最小的入选值就是门槛。若堆已满，新值只有超过门槛才需要替换旧堆顶。最后读堆顶就是第 k 大。
+proof=已有 k 个数都不小于堆顶。新值不超过堆顶时，没有必要换掉任何入选数字。新值更大时，旧堆顶在这 k+1 个候选中最小，删除它恰好留下最新的前 k 大值。
+vars=k 是堆容量，high 是小根堆，x 是当前到达的数。堆满后 high.peek() 是已读前缀第 k 大。画面使用同一批入选值的合法小根堆序。
+invariant=读完 i 个元素后堆大小为 min(i,k)，堆中保存前缀最大的 min(i,k) 个值，重数按实际出现次数保留。
+time=O(n log(k+1))。每次检查堆顶只需常数时间，每个新值至多引起一次删除和插入。要求期望线性时可用本题快速选择版。
+space=O(k)。只保存固定数量的候选，支持不断到来的新数。用于教学绘图的有序副本不参与算法。
+boundary=k=1 时堆只留当前最大值。k=n 时堆顶就是最小值。新值等于堆顶时不替换也不改变结果。
+mistakes=保存最大的 k 个数要用小根堆，才能快速找出应该淘汰的那个候选。不要用集合去重，否则重复值会丢失名次。
+pitch=我用小根堆保存看到的前 k 大值，堆顶是入选门槛。只接纳超过门槛的元素，动态维护前缀第 k 大，额外空间随 k 增长。
+template=public int findKthLargest(int[] nums, int k) {\n    PriorityQueue<Integer> high = new PriorityQueue<>();\n    for (int x : nums) {\n        if (high.size() < k) high.offer(x);\n        else if (x > high.element()) {\n            high.remove(); high.offer(x);\n        }\n    }\n    return high.element();\n}
+case=3 2 1 5 6 4|2 => 5
+case=3 2 3 1 2 4 5 5 6|4 => 4
+case=4 4 4|2 => 4
+case=-6 -2 -1|3 => -6
+case=2147483647|1 => 2147483647
+run=int[] a=in.ints(); in.check(a.length>0,"第 k 大需要非空数组"); int k=in.range(in.num(),1,a.length); return s.findKthLargest(a,k);
+%%
+    public int findKthLargest(int[] nums, int k) { // 只维护已读部分的最大 k 项
+        PriorityQueue<Integer> high = new PriorityQueue<>(); // 自然序比较使最小项位于根
+        //> t.row("nums",nums).row("入选值 · 小根堆",HEAP,List.of()).step(START,"堆最多保存 "+k+" 项，满堆后堆顶就是入选门槛。教学堆序不依赖 JDK 内部布局。","k",k,"size",0);
+        for (int i = 0; i < nums.length; i++) { // 只需从左往右读一次
+            int x = nums[i]; // 本轮候选
+            //> t.use("nums").range(0,i+1).ptr("i",i).focus(i).step(READ,"读到 "+x+"，堆中已有 "+high.size()+" 项。","k",k,"i",i,"x",x,"size",high.size());
+            //< t.quiz("这个数需要入堆吗？（是/否）",high.size()<k||x>high.element(),high.size()<k?"还没有凑满 k 项。":"新数必须严格大于堆顶 "+high.element()+" 才值得替换。").step(COMPARE,high.size()<k?"容量尚有剩余，直接入选。":"比较新数 "+x+" 和门槛 "+high.element()+"。");
+            if (high.size() < k) { // 未满时所有数都保留
+                high.offer(x); // 堆的实际大小加一
+                //> t.row("入选值 · 小根堆",HEAP,high.stream().sorted().toList()).focus(0).var("size",high.size()).step(ENQUEUE,"压入 "+x+"，堆顶变为 "+high.element()+"。");
+            } else if (x > high.element()) { // 满堆时只接纳更大者
+                int old = high.remove(); // 先移走原本排在第 k 名的值
+                //> t.row("入选值 · 小根堆",HEAP,high.stream().sorted().toList()).var("size",high.size()).var("old",old).step(DEQUEUE,"删除原门槛 "+old+"，为更大的 "+x+" 腾出位置。");
+                high.offer(x); // 加入新数后恢复 k 项
+                //> t.row("入选值 · 小根堆",HEAP,high.stream().sorted().toList()).focus(0).var("size",high.size()).step(ENQUEUE,"堆重新含有 "+k+" 项，新的门槛为 "+high.element()+"。");
+            }
+        }
+        //< t.use("nums").ptr().focus().use("入选值 · 小根堆").focus(0).step(RETURN_FUNCTION,"最大的 "+k+" 个值中，最小的是 "+high.element()+"。","k",k,"堆顶",high.element());
+        return high.element(); // 直接读取第 k 大的值
+    }

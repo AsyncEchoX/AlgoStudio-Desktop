@@ -1,0 +1,46 @@
+name=接雨水
+topics=数组与双指针
+difficulty=3
+lc=42
+slug=trapping-rain-water
+scene=地形剖面由一排等宽柱子组成。雨停后，低处能存水到左右围挡允许的高度。求整排柱子上方能留下的总水量。
+format=一行非负整数柱高，每根柱子宽 1。输出下雨后可以接住的总水量。柱形图可在动画工具栏切换。
+pre=单点水量公式、左右前缀最大值、双指针。
+idea=一格水面由两侧较低的最高屏障决定。两边各维护一个已知最大值，每次结算屏障较矮的一端，另一边已经足够高，其内部是否还有更高柱不会改变本格答案。
+proof=若 leftMax ≤ rightMax，左端外侧的最终最高柱已知，右边至少有 rightMax 这么高，故当前左格上限就是 leftMax。另一侧对称。每次都能永久确定一格。
+vars=l、r 是尚未结算的两个端点，leftMax 和 rightMax 记录看过的两边最高柱，water 是已确定水量的总和。
+invariant=待处理区间为 [l,r]。外面的每格都按最终屏障结算过，water 是这些格子的实际总和。
+time=O(n)。虽然同时更新两个最大值，每次循环仅移动一个端点，最终正好结算 n 格。
+space=O(1)。只保存四个整数和一个 long 总量。动画中逐格展示的水量行由采集器生成，不在解法中分配。
+boundary=空数组、平地、单调增减序列积水为 0。两侧等高时先处理左边。总水量用 long 防止多格相加溢出。
+mistakes=两根边柱本身不能存水。单格水量要减去自己的柱高。比较的是已知两侧最大值，不能把另一端的当前高度当作唯一屏障。
+pitch=我把每格的左右最高柱公式改为从两端向内结算。屏障较低的一侧已经能确定最终水位，故不需要完整的前后缀数组。
+template=long trap(int[] h) {\n    int l = 0, r = h.length - 1;\n    int leftMax = 0, rightMax = 0;\n    long water = 0;\n    while (l <= r) {\n        leftMax = Math.max(leftMax, h[l]);\n        rightMax = Math.max(rightMax, h[r]);\n        if (leftMax <= rightMax) water += leftMax - h[l++];\n        else water += rightMax - h[r--];\n    }\n    return water;\n}
+case=0 1 0 2 1 0 1 3 2 1 2 1 => 6
+case=4 2 0 3 2 5 => 9
+case=[] => 0
+case=2 2 => 0
+case=2147483647 0 0 2147483647 => 4294967294
+run=int[] a=in.ints(); for(int x:a)in.check(x>=0,"高度不能为负"); return s.trap(a);
+%%
+    public long trap(int[] h) { // 两端逐格结算
+        int l = 0, r = h.length - 1; // 尚未结算的闭区间
+        int leftMax = 0, rightMax = 0; // 两侧已知的屏障高度
+        long water = 0; // 累计水量
+        //> long[] wet=new long[h.length]; t.row("高度",h).row("逐格积水",RESULT,wet).step(START,"先建立左右屏障。水面高度取左右最高柱中较低者。","l",l,"r",r,"water",water);
+        while (l <= r) { // 每个位置都结算一次
+            leftMax = Math.max(leftMax, h[l]); // 包括当前位置的前缀最高柱
+            rightMax = Math.max(rightMax, h[r]); // 包括当前位置的后缀最高柱
+            //> int pos=leftMax<=rightMax?l:r; wet[pos]=Math.min(leftMax,rightMax)-h[pos];
+            //< t.use("高度").range(l,r+1).ptr("l",l,"r",r).focus(l,r).quiz("本轮结算哪个下标？",pos,"较低屏障决定水位，等高时先处理左边。").step(COMPARE,"左屏障 "+leftMax+"，右屏障 "+rightMax+"。先结算下标 "+pos+"。","l",l,"r",r,"leftMax",leftMax,"rightMax",rightMax,"water",water);
+            if (leftMax <= rightMax) { // 右侧足以托住左侧水面
+                water += leftMax - h[l++]; // 结算后推进左指针
+                //> t.use("高度").ptr("l",l,"r",r).range(l,r+1).row("逐格积水",RESULT,wet).focus(pos).var("water",water).var("l",l).step(UPDATE_VARIABLE,"左端贡献 "+wet[pos]+"，左指针前移，总量 "+water+"。");
+            } else { // 左侧一定有足够高的屏障
+                water += rightMax - h[r--]; // 对称地结算右端
+                //> t.use("高度").ptr("l",l,"r",r).range(l,r+1).row("逐格积水",RESULT,wet).focus(pos).var("water",water).var("r",r).step(UPDATE_VARIABLE,"右端贡献 "+wet[pos]+"，右指针左移，总量 "+water+"。");
+            }
+        }
+        //< t.use("高度").range(-1,-1).ptr().focus().step(RETURN_FUNCTION,"每格水量都已结算，总和为 "+water+"。","water",water);
+        return water; // 逐格加总
+    }

@@ -1,0 +1,46 @@
+name=买卖股票的最佳时机含手续费
+topics=动态规划
+difficulty=2
+lc=714
+slug=best-time-to-buy-and-sell-stock-with-transaction-fee
+scene=对给定的模拟价格序列，每次完整买卖需支付固定费用。至多持有一份，求扣掉全部费用后可得的最大差价。
+format=第一行每日非负价格，最多 60 天，每项不超过 10⁷。第二行手续费 fee（0～10⁷）。不限交易次数，每笔完整买卖只收费一次，输出最大净利润。
+pre=持有和空仓的状态转移、利润与实际到账金额的区别。可以先用手续费 0 与无限次交易对照。
+idea=沿用两种日末余额，只在卖出时扣除 fee。今天空仓可以来自昨天空仓，也可以来自昨天持有再加今天卖价、减手续费。今天持有可以继续持有或从昨天空仓买入。
+proof=每笔完整交易都有且只有一个卖出动作，把手续费统一放在该动作结算就不会漏扣或重复扣。日末持股状态相同的方案未来拥有相同选择，因此只保留最大现金余额即可。
+vars=cash 是空仓净收益，hold 是持股后的剩余现金，sale 是今日卖出到账后的总余额，old 保存昨天的空仓收益以供买入计算。
+invariant=处理完第 i 天时，cash 已经为每一笔完成的交易支付了恰好一次手续费。hold 中尚未平仓的股票还没有扣这笔费用。
+time=O(n)。每个交易日比较保持、卖出、买入的固定数量候选。
+space=O(1)。更新过程中只需保留几项余额、价格和一份昨日空仓值。
+boundary=空输入或只有一天不能获利，利润为 0。手续费为 0 时回到普通无限次交易。若所有涨幅都不超过手续费，可以一直不交易。
+mistakes=手续费只能扣一次。不要同时从买入与卖出各减一次。小幅下跌后再涨时，分成两笔可能多付费用，不一定比一直持有更好。
+pitch=我保留普通交易的两状态递推，把手续费绑定到每次卖出。这样任何完成交易都恰好被收费一次，更新仍是常数时间和常数空间。
+template=public int maxProfit(int[] prices, int fee) {\n    if (prices.length == 0) return 0;\n    int cash = 0, hold = -prices[0];\n    for (int i = 1; i < prices.length; i++) {\n        int old = cash;\n        cash = Math.max(cash, hold + prices[i] - fee);\n        hold = Math.max(hold, old - prices[i]);\n    }\n    return cash;\n}
+case=1 3 2 8 4 9|2 => 8
+case=1 3 7 5 10 3|3 => 6
+case=1 2 3|5 => 0
+case=[]|1 => 0
+case=1 5 2 7|0 => 9
+run=int[] a = in.ints(); in.check(a.length <= 60, "最多演示 60 天"); for (int p : a) in.range(p, 0, 10000000); return s.maxProfit(a,in.range(in.num(), 0, 10000000));
+%%
+    public int maxProfit(int[] prices, int fee) { // 每笔交易只在卖出时付费
+        //> t.row("价格",prices).step(START,"每次卖出扣 "+fee+" 元手续费，买入时不再收费。","fee",fee,"天数",prices.length);
+        if (prices.length == 0) { // 没有交易日
+            //< t.step(RETURN_FUNCTION,"没有交易，净收益为 0。");
+            return 0; // 空交易不产生手续费
+        }
+        int cash = 0, hold = -prices[0]; // 首日不交易或买入
+        //> t.use("价格").focus(0).grid("行 0 昨日 / 1 今日 · 列 0 空仓 / 1 持有",new Object[][]{{"·","·"},{cash,hold}},1,0).step(UPDATE_DP,"首日持股需要支付 "+prices[0]+"。若选择不买入则余额为 0。","cash",cash,"hold",hold,"fee",fee);
+        for (int i = 1; i < prices.length; i++) { // 第二天起可卖出
+            int old = cash; // 保留昨日空仓利润
+            //> int priorHold=hold;
+            int sale = hold + prices[i] - fee; // 卖出时只扣一次费用
+            //> t.use("价格").focus(i).ptr("i",i).grid("行 0 昨日 / 1 今日 · 列 0 空仓 / 1 持有",new Object[][]{{old,priorHold},{"·","·"}},0,1).step(READ,"卖出候选 = "+hold+" + "+prices[i]+" − "+fee+" = "+sale+"。","i",i,"old",old,"hold",hold,"sale",sale,"fee",fee);
+            cash = Math.max(old, sale); // 若不划算就延续空仓
+            //> t.grid("行 0 昨日 / 1 今日 · 列 0 空仓 / 1 持有",new Object[][]{{old,priorHold},{cash,"·"}},1,0,0,1).var("cash",cash).quiz("今天空仓净收益最多是多少？",cash,"扣除手续费后才可与旧利润比较。").step(UPDATE_DP,"空仓利润为 "+cash+"。"+(sale>old?"卖出严格更优。":"保留原收益即可。"));
+            hold = Math.max(hold, old - prices[i]); // 今天买入时不再扣费
+            //> t.grid("行 0 昨日 / 1 今日 · 列 0 空仓 / 1 持有",new int[][]{{old,priorHold},{cash,hold}},1,1,0,1).var("hold",hold).step(UPDATE_DP,"今天买入候选为昨日余额 "+old+" 减去价格 "+prices[i]+"，持股余额更新为 "+hold+"。");
+        }
+        //< t.use("价格").ptr().focus().grid("行 0 昨日 / 1 今日 · 列 0 空仓 / 1 持有",new Object[][]{{"·","·"},{cash,hold}},1,0).step(RETURN_FUNCTION,"扣除每笔已完成交易的手续费后，最大净利润为 "+cash+"。","cash",cash,"fee",fee);
+        return cash; // 所有已完成交易都已各扣一次费用
+    }

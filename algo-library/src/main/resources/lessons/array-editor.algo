@@ -1,0 +1,89 @@
+name=数组插入与删除
+topics=数组与双指针,基础算法
+difficulty=1
+lc=0
+slug=
+scene=成绩按录入顺序存在一排连续位置中。把一项插到中间、删除一项或反转顺序时，哪些原有元素需要搬家？
+format=首行为初始整数，空数组写 -。后续每行一个命令，head x 头插，tail x 尾插，insert i x 在下标 i 插入，remove i 删除，find x 查首次出现，reverse 反转。最多 60 条指令，长度上限 64。查找结果在变量区，最终输出有效区间的内容。
+pre=数组下标、有效长度、复制方向与覆盖风险。
+idea=把 [0,n) 看成有值的区域。要在位置 p 插入，就从最右边开始，把 [p,n) 向右复制一格，空出 p。删除则从左往右，用后继依次覆盖当前位置。动画中的点代表尚未使用的槽位。
+proof=右移时每次先读 j−1 再写 j，下一次读 j−2，所需旧值都还没有被写过。左移时按相反的顺序做同样的事，保证还没读的后继始终在场。插入或删除只改变目标与后缀，前缀 [0,p) 不受影响。
+vars=a 是有固定容量的底层数组，n 是有效长度，p 是目标下标，j 是正在写入的位置，found 记录最近一次查找结果，未命中为 −1。
+invariant=每条命令结束后只有 [0,n) 有效。右移到 j 时，(j,n] 已经正确；左移到 j 时，[p,j) 已经正确。反转时两端以外的部分都已就位。
+time=在位置 p 插入需移动 n−p 项，删除需移动 n−1−p 项。尾插和删尾 O(1)，头部操作、查找和反转最坏 O(n)，初始化与输出各线性扫描一次。
+space=容量设为 C，底层数组占 O(C)。移动和反转只用 O(1) 附加空间。输出时拷贝 n 项，有 O(n) 结果空间。
+boundary=空数组只允许插入到 0。插入允许 p=n，删除必须 p<n。容量已满时先删除再插入。重复数字按从左到右第一次命中返回。
+mistakes=插入时正向复制会把同一项反复向右扩散。删除后仍读取旧的 a[n] 会把失效值当成合法元素。
+pitch=我先说清数组容量和有效长度的区别，再根据目标位置解释搬移方向。尾部操作快的原因是需移动的后缀恰好为空。
+template=int[] edit(int[] src, String[][] ops) {\n    int[] a = Arrays.copyOf(src, 64);\n    int n = src.length, found = -1;\n    for (String[] op : ops) {\n        String c = op[0];\n        if (c.equals("remove")) {\n            int p = Integer.parseInt(op[1]);\n            for (int j = p; j + 1 < n; j++) a[j] = a[j + 1];\n            n--;\n        } else if (c.equals("find")) {\n            found = -1;\n            for (int j = 0; j < n; j++)\n                if (a[j] == Integer.parseInt(op[1])) { found = j; break; }\n        } else if (c.equals("reverse")) {\n            for (int i = 0; i < n / 2; i++) {\n                int t = a[i]; a[i] = a[n-1-i]; a[n-1-i] = t;\n            }\n        } else {\n            int p = c.equals("head") ? 0 : c.equals("tail") ? n : Integer.parseInt(op[1]);\n            for (int j = n; j > p; j--) a[j] = a[j-1];\n            a[p] = Integer.parseInt(op[op.length-1]); n++;\n        }\n    }\n    return Arrays.copyOf(a, n);\n}
+case=10 20 30|insert 1 42|find 42|remove 2|reverse => [30, 42, 10]
+case=-|head 5|tail 2|insert 2 5|find 5 => [5, 2, 5]
+case=-|find 1|reverse => []
+case=7|remove 0|insert 0 8|remove 0 => []
+case=2147483647 -2147483648|reverse|find 0 => [-2147483648, 2147483647]
+case=4 3 2 1|head -1|tail -1|remove 1|remove 4 => [-1, 3, 2, 1]
+run=return s.edit(in.initial(), in.operations());
+%%
+    public int[] edit(int[] src, String[][] ops) { // 读入初始数组和脚本
+        int[] a = Arrays.copyOf(src, 64); // 只分配一次存储空间
+        int n = src.length; // [0,n) 内才是有效数据
+        //> t.row("a",Arrays.copyOf(a,n)).range(0,n).step(START,"当前有效区间是 [0,"+n+")。底层可容纳 64 个整数。","n",n,"容量",64);
+        int found = -1; // 最近一次查找的结果
+        for (int i = 0; i < ops.length; i++) { // 每个下标按照上条命令后的有效长度解释
+            String[] op = ops[i]; // 当前命令及参数
+            String c = op[0]; // 先区分移动方向
+            //> t.row("a",Arrays.copyOf(a,n)).range(0,n).step(COMMAND,"执行 "+String.join(" ",op)+"。调整前只有 [0,"+n+") 有效。","n",n,"i",i,"op",op,"found",found);
+            int count = c.equals("insert") ? 3 : c.equals("reverse") ? 1 : 2; // 校验参数数量
+            if (op.length != count) throw new IllegalArgumentException("命令参数个数不对"); // 校验后才能读取参数
+            if (c.equals("remove")) { // 用后面的元素填补空位
+                int p = Integer.parseInt(op[1]); // p 必须位于有效区间
+                if (p < 0 || p >= n) throw new IllegalArgumentException("删除位置越界"); // 不允许删除尾后位置
+                //> t.ptr("p",p).focus(p).range(p,n).quiz("删除下标 "+p+" 需要左移几项？",n-p-1,"只移动它右侧的后缀，数量是 n−p−1。").step(SELECT_RANGE,"删除 a["+p+"] = "+a[p]+"，从这里向右逐个读取后继。","i",i,"n",n,"p",p);
+                for (int j = p; j + 1 < n; ++j) { // 后继必须仍在有效区间
+                    //> t.ptr("j",j,"源",j+1).focus(j+1).step(READ,"读取下标 "+(j+1)+" 的 "+a[j+1]+"。","i",i,"j",j,"n",n,"p",p);
+                    a[j] = a[j + 1]; // 从左到右填补空位
+                    //> t.row("a",Arrays.copyOf(a,n)).ptr("j",j).focus(j).deps(j+1).range(p,n).step(WRITE,"把 "+a[j]+" 左移至下标 "+j+"，右边还没读的值没有被覆盖。").deps();
+                }
+                --n; // 忽略尾部的过期副本
+                //> t.row("a",Arrays.copyOf(a,n)).range(0,n).step(DELETE,"收缩有效区间为 [0,"+n+")，原来的末格失效。","n",n,"p",p);
+            } else if (c.equals("find")) { // 顺序查找，允许重复值
+                int target = Integer.parseInt(op[1]); // 要找的数字
+                found = -1; // 先假设找不到
+                //> t.step(UPDATE_VARIABLE,"查找 "+target+"，先用 −1 表示尚未命中。","n",n,"target",target,"found",found);
+                for (int j = 0; j < n; ++j) { // 先遇到的下标最小
+                    //< t.ptr("j",j).focus(j).step(COMPARE,"比较 "+a[j]+" 和目标 "+target+"。","j",j,"n",n,"target",target,"found",found);
+                    if (a[j] == target) { // 第一次相等即可停止
+                        found = j; // 保存第一次命中的下标
+                        //> t.var("found",found).step(UPDATE_VARIABLE,"在下标 "+j+" 首次命中，不再扫描后续重复值。");
+                        break; // 结束查找
+                    }
+                }
+            } else if (c.equals("reverse")) { // 首尾成对交换
+                for (int l = 0, r = n - 1; l < r; ++l, --r) { // 两个下标相遇时反转完成
+                    int tmp = a[l]; // 暂存即将被覆盖的值
+                    //> t.ptr("l",l,"r",r).focus(l,r).step(READ,"先保存左端值 "+tmp+"，再交换两端。","n",n,"l",l,"r",r,"tmp",tmp);
+                    a[l] = a[r]; // 右端放到左端
+                    a[r] = tmp; // 恢复原来的左端
+                    //> t.row("a",Arrays.copyOf(a,n)).ptr("l",l,"r",r).swap(l,r).step(SWAP,"两端互换，下一轮只需看中间部分。");
+                }
+            } else { // 插入时先腾位置
+                if (!c.equals("head") && !c.equals("tail") && !c.equals("insert")) throw new IllegalArgumentException("未知命令"); // 确认是合法的插入操作
+                int p = c.equals("head") ? 0 : c.equals("tail") ? n : Integer.parseInt(op[1]); // 头插、尾插统一成下标插入
+                int value = Integer.parseInt(op[op.length - 1]); // 最后一个参数是新值
+                if (p < 0 || p > n || n == 64) throw new IllegalArgumentException("插入位置越界或数组已满"); // 允许 p=n 的尾插
+                //> var cells=new ArrayList<Object>();for(int k=0;k<n;k++)cells.add(a[k]);cells.add("·");
+                //> t.row("a",cells).ptr("p",p).focus(n).range(p,n+1).quiz("要给 "+value+" 腾出位置，共需右移几项？",n-p,"移动下标从 p 到 n−1 的每一项，共 n−p 项。").step(SELECT_RANGE,"在下标 "+p+" 插入 "+value+"，先在尾部预留一格。","i",i,"n",n,"p",p,"value",value);
+                for (int j = n; j > p; --j) { // 从尾部向前复制，避免覆盖尚未读取的值
+                    //> t.ptr("j",j,"源",j-1).focus(j-1).step(READ,"从右往左，读取 a["+(j-1)+"] = "+a[j-1]+"。","i",i,"j",j,"p",p,"n",n,"value",value);
+                    a[j] = a[j - 1]; // 把前驱复制到右侧
+                    //> t.row("a",Arrays.copyOf(a,n+1)).ptr("j",j).focus(j).range(p,n+1).deps(j-1).step(WRITE,"把 "+a[j]+" 右移到下标 "+j+"。").deps();
+                }
+                a[p] = value; // 所有需要保留的旧值都已经移到安全位置
+                //> t.row("a",Arrays.copyOf(a,n+1)).ptr("p",p).focus(p).step(INSERT,"下标 "+p+" 可以安全写入 "+value+"。","n",n,"value",value,"p",p);
+                ++n; // 新格子纳入有效区间
+                //> t.range(0,n).var("n",n).step(UPDATE_VARIABLE,"有效长度增至 "+n+"。");
+            }
+        }
+        //< t.row("a",Arrays.copyOf(a,n)).range(0,n).step(RETURN_FUNCTION,"返回有效区间内的 "+n+" 项。","n",n,"found",found);
+        return Arrays.copyOf(a, n); // 返回独立数组
+    }

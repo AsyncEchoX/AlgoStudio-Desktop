@@ -1,0 +1,47 @@
+name=查找元素的第一个和最后一个位置
+topics=基础算法,数组与双指针
+difficulty=2
+lc=34
+slug=find-first-and-last-position-of-element-in-sorted-array
+scene=查询有序日志中某个状态码占据的整段位置，要求得到第一次和最后一次出现的下标。只有一条时两端相同。
+format=第一行非递减数组，第二行目标 target。输出首次和末次出现的下标，未出现则为 [-1, -1]。
+pre=左闭右开二分、lowerBound 和 upperBound。注意分界点和真正的元素下标不同。
+idea=分别找到第一个不小于 target 的位置 first 和第一个大于 target 的位置 after。这两个分界点之间正好是全部 target。
+proof=有序数组可分为小于、等于、大于目标的三段。第一次二分把相等归入右段，第二次把相等归入左段，两个切分点就圈出了中间段。切分点相同说明中间段为空。
+vars=upper 决定等于时的去向。left 和 right 是未分类区间边界。first 是等值区起点，after 是等值区的下一格。
+invariant=不论哪种边界，循环始终保持左端外都属于左段，右端起都满足右段条件。退出时 [left,right) 为空。
+time=O(log n)。执行两遍各自每轮折半的二分查找，常数倍不影响对数阶。
+space=O(1)。两个边界查找串行执行，循环只使用固定数量的变量。
+boundary=空数组和全部缺失时两个分界点必相同。目标为 Integer.MAX_VALUE 也可直接寻找严格大于它的位置。
+mistakes=不应在找到一个目标后线性向两边扩展，全相等时会退化为 O(n)。也不要直接二分 target + 1，目标可能溢出。
+pitch=我先用两个不同的相等处理规则找左、右边界，得到半开区间。若非空，把后边界减一转为题目需要的最后下标。
+template=int[] searchRange(int[] a, int target) {\n    int first = bound(a, target, false);\n    int after = bound(a, target, true);\n    return first == after ? new int[]{-1,-1} : new int[]{first, after-1};\n}\n\nint bound(int[] a, int target, boolean upper) {\n    int left = 0, right = a.length;\n    while (left < right) {\n        int mid = left + (right - left) / 2;\n        boolean skip = a[mid] < target || (upper && a[mid] == target);\n        if (skip) left = mid + 1; else right = mid;\n    }\n    return left;\n}
+case=5 7 7 8 8 10|8 => [3, 4]
+case=1 2 2 2 4 6 8|2 => [1, 3]
+case=[]|0 => [-1, -1]
+case=1 3|2 => [-1, -1]
+case=2147483647|2147483647 => [0, 0]
+run=int[] a=in.ints(); for(int i=1;i<a.length;i++)in.check(a[i-1]<=a[i],"二分需要非递减数组"); return s.searchRange(a,in.num());
+%%
+    public int[] searchRange(int[] a, int target) { // 寻找目标值对应的连续区间
+        //> t.row("a",a).range(0,a.length).step(START,"先找第一个 ≥ "+target+" 的位置，再找第一个 > "+target+" 的位置。","target",target);
+        int first = bound(a, target, false); // 相等归入右段
+        //> t.var("first",first).step(UPDATE_VARIABLE,"左边界为 "+first+"，接着查找严格大于目标的位置。");
+        int after = bound(a, target, true); // 相等归入左段
+        //< t.ptr("first",first,"after",after).range(first,after).focus().step(RETURN_FUNCTION,first==after?"两边界重合，没有等于目标的元素。":"等值区为 ["+first+", "+after+")，最后一次出现在 "+(after-1)+"。","first",first,"after",after);
+        return first == after ? new int[]{-1,-1} : new int[]{first, after-1}; // 后边界转为包含的末下标
+    }
+
+    private int bound(int[] a, int target, boolean upper) { // 复用同一套边界查找
+        int left = 0, right = a.length; // 左闭右开
+        //> t.enter("bound","upper="+upper).ptr("left",left,"right",right).range(left,right).step(ENTER_FUNCTION,upper?"寻找第一个大于目标的下标。":"寻找第一个不小于目标的下标。","left",left,"right",right,"upper",upper,"target",target);
+        while (left < right) { // 区间非空才取中点
+            int mid = left + (right - left) / 2; // 中点在区间内
+            boolean skip = a[mid] < target || (upper && a[mid] == target); // 上界查找还要跳过相等项
+            //> t.ptr("left",left,"mid",mid,"right",right).focus(mid).quiz("这次会更新 left 吗？（是/否）",skip,upper?"小于或等于都跳过。":"只有严格小于才跳过。").var("mid",mid).var("skip",skip).step(COMPARE,"a["+mid+"] = "+a[mid]+(skip?"，应排入左段。":"，应保留为右段候选。"));
+            if (skip) left = mid + 1; else right = mid; // 跳过左段或保留 mid 为分界点
+            //> t.ptr("left",left,"right",right).focus().range(left,right).var("left",left).var("right",right).step(MOVE_POINTER,"待检查区间缩为 ["+left+", "+right+")。");
+        }
+        //< t.leave(left).step(RETURN_FUNCTION,"边界查找结束，切分点为 "+left+"。");
+        return left; // 首个满足右段条件的位置
+    }

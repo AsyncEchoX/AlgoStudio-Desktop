@@ -1,0 +1,66 @@
+name=N 皇后
+topics=递归与回溯
+difficulty=3
+lc=51
+slug=n-queens
+scene=在方形棋盘上放置 n 个皇后，每行、每列和每条对角线都不能出现两个皇后。列出所有可行布局。
+format=输入整数 n（1～6）。输出 n × n 棋盘的所有互不攻击方案。Q 表示皇后，点号表示空格。按每行列号从小到大搜索。
+pre=二维坐标、排列、递归复原。先试着写出同一斜线格子的行列和或行列差。
+idea=每行恰好放一枚皇后。逐行枚举列号，已有皇后占据的列、行列和相等的斜线、行列差相等的斜线都不能再选。三组布尔数组能在常数时间内检查这三类冲突。
+proof=n 枚皇后不能同行，必定每行各一枚。任意一对斜向攻击的皇后，其行差与列差的绝对值相同，等价于行列和或行列差相等。逐行排除这些冲突既不会漏掉合法棋盘，又不会接纳非法棋盘。
+vars=r 是待放行，c 是当前列，col[c] 是列占用位。sum[r+c] 标记一组斜线，diff[r−c+n−1] 标记另一组，偏移 n−1 避免负下标。
+invariant=开始处理行 r 时，前 r 行各有一枚皇后且互不攻击，三组标记精确对应这 r 个位置。回溯后棋盘与三组标记必须同时还原。
+time=至多枚举 n! 个列排列。每个内部结点检查 n 列，加上每个合法棋盘复制 n² 个字符，宽松上界 O(n · n! + M · n²)，其中 M 是方案数。
+space=除结果外棋盘占 O(n²)，三组标记和递归栈占 O(n)。保存 M 个棋盘还需 O(M · n²)。
+boundary=n = 1 只有一个方案。n = 2 或 n = 3 时所有分支都会冲突，输出空列表。对角线编号最大为 2n − 2。
+mistakes=两类对角线需要独立标记。忘记给行列差加偏移会出现负下标。只撤销棋盘上的 Q 而不清理标记会错过后续解。
+pitch=我把二维摆放降成逐行选择一个列号，用三类布尔标记快速筛掉冲突。每次合法放置后递归下一行，返回时对称地清除三类标记。
+template=public List<List<String>> solveNQueens(int n) {\n    List<List<String>> ans = new ArrayList<>();\n    char[][] board = new char[n][n];\n    for (char[] row : board) Arrays.fill(row, '.');\n    dfs(0, board, new boolean[n], new boolean[2*n], new boolean[2*n], ans);\n    return ans;\n}\nprivate void dfs(int r, char[][] board, boolean[] col, boolean[] sum,\n                 boolean[] diff, List<List<String>> ans) {\n    int n = board.length;\n    if (r == n) {\n        ans.add(Arrays.stream(board).map(String::new).toList());\n        return;\n    }\n    for (int c = 0; c < n; c++) {\n        int u = r + c, v = r - c + n - 1;\n        if (col[c] || sum[u] || diff[v]) continue;\n        col[c] = sum[u] = diff[v] = true;\n        board[r][c] = 'Q';\n        dfs(r + 1, board, col, sum, diff, ans);\n        board[r][c] = '.';\n        col[c] = sum[u] = diff[v] = false;\n    }\n}
+case=4 => [[.Q.., ...Q, Q..., ..Q.], [..Q., Q..., ...Q, .Q..]]
+case=1 => [[Q]]
+case=2 => []
+case=3 => []
+run=return s.solveNQueens(in.range(in.num(), 1, 6));
+%%
+    public List<List<String>> solveNQueens(int n) { // 每行放置一枚皇后
+        char[][] board = new char[n][n]; // 当前棋盘
+        for (char[] row : board) Arrays.fill(row, '.'); // 初始没有皇后
+        List<List<String>> ans = new ArrayList<>(); // 收集所有方案
+        //> t.tree().grid("棋盘",board,-1,-1).row("列号",Kind.PATH,columns).step(START,"从第 0 行开始放置。列、行列和、行列差都必须与之前的皇后不同。","n",n);
+        dfs(0, board, new boolean[n], new boolean[2*n-1], new boolean[2*n-1], ans); // 两组斜线各有 2n−1 条
+        //< if (!ans.isEmpty()) t.grid("首个方案",ans.getFirst().stream().map(String::toCharArray).toArray(char[][]::new),-1,-1).remove("棋盘"); else t.grid("棋盘",board,-1,-1);
+        //< t.step(RETURN_FUNCTION,ans.isEmpty()?"全部候选都发生了冲突，无解。":"共找到 "+ans.size()+" 个方案。图中展示第一组合法棋盘。","方案数",ans.size(),"ans",ans);
+        return ans; // 返回所有满足三类约束的棋盘
+    }
+
+    private void dfs(int r, char[][] board, boolean[] col, boolean[] sum, // r 是下一行
+                     boolean[] diff, List<List<String>> ans) { // diff 表示另一组斜线，ans 是共用答案列表
+        int n = board.length; // 目标是恰好放满 n 行
+        //> t.enter("dfs","行 "+r).step(ENTER_FUNCTION,"前 "+r+" 行互不冲突。"+(r<n?"现在试第 "+r+" 行。":"已经放满。"),"r",r,"col",col,"sum",sum,"diff",diff);
+        if (r == n) { // 已经放满整个棋盘
+            List<String> copy = new ArrayList<>(); // 保存独立棋盘
+            for (char[] row : board) copy.add(new String(row)); // 字符串不会被后续撤销改写
+            ans.add(copy); // 收下这个方案
+            //> t.grid("棋盘",board,-1,-1).var("方案数",ans.size()).step(WRITE,"记录第 "+ans.size()+" 个棋盘，各行列号为 "+columns+"。");
+            //< t.leave("void").step(RETURN_FUNCTION,"保存完成，回到最后一枚皇后所在的行。");
+            return; // 已处理完 n 行，回到上一层释放棋格
+        }
+        for (int c = 0; c < n; c++) { // 逐列尝试
+            int u = r + c, v = r - c + n - 1; // 编码两组对角线
+            //> t.grid("棋盘",board,r,c).step(READ,"试 ("+r+", "+c+")。列号 "+c+"，斜线编号 "+u+" 和 "+v+"。","r",r,"c",c,"u",u,"v",v,"col[c]",col[c],"sum[u]",sum[u],"diff[v]",diff[v]);
+            //< t.quiz("这个格子可以放皇后吗？（是/否）",!(col[c]||sum[u]||diff[v]),"列与两种斜线都空闲才可以。").step(COMPARE,col[c]?"同列已有皇后。":sum[u]?"行列和相同的斜线已被占用。":diff[v]?"行列差相同的斜线已被占用。":"三项检查都通过。");
+            if (col[c] || sum[u] || diff[v]) continue; // 任一方向有冲突就跳过
+            col[c] = sum[u] = diff[v] = true; // 一次设置三组标记
+            board[r][c] = 'Q'; // 在格子中放入皇后
+            //> columns.add(c);
+            //> t.grid("棋盘",board,r,c).row("列号",Kind.PATH,columns).step(WRITE,"放置皇后并占用三条线，下一层处理第 "+(r+1)+" 行。","r",r,"c",c,"col",col,"sum",sum,"diff",diff);
+            dfs(r + 1, board, col, sum, diff, ans); // 行数增加一
+            board[r][c] = '.'; // 恢复棋格
+            col[c] = sum[u] = diff[v] = false; // 同时释放三组标记
+            //> columns.removeLast();
+            //> t.grid("棋盘",board,r,c).row("列号",Kind.PATH,columns).step(BACKTRACK,"移走 ("+r+", "+c+") 的皇后，释放列和两条斜线。","r",r,"c",c,"col",col,"sum",sum,"diff",diff);
+        }
+        //< t.leave("void").step(RETURN_FUNCTION,"第 "+r+" 行的所有列都已检查。");
+        return; // 整行都检查过了，退回上一行
+    }
+    //> private final List<Integer> columns = new ArrayList<>();

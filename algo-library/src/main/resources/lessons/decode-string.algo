@@ -1,0 +1,70 @@
+name=字符串解码
+topics=栈队列与堆
+difficulty=2
+lc=394
+slug=decode-string
+scene=短文本里用次数和方括号描述重复片段。按嵌套规则展开全部内容，包括一个重复片段中再次出现的重复片段。
+format=一行输入字母和形如 k[片段] 的编码，可嵌套，k 为 1 至 300 的十进制正整数且无前导零。演示最多读 128 个字符，展开后不超过 1024 个字符。空串用 ""。
+pre=十进制数逐位解析、栈、StringBuilder。先手推 2[x3[a]]，看看外层前缀何时可以接着使用。
+idea=遇到左方括号，把外层已经读出的前缀与重复次数分别压栈，另开空串解析内层。遇到右方括号时弹出这一对上下文，将解码完成的内层串重复后接回外层。
+proof=方括号按嵌套顺序关闭，当前右括号总对应最近尚未闭合的左括号。最内层没有待解码子组，直接展开正确。若所有子组都已正确展开，父层只需按保存的倍数重复整段即可。
+vars=count 暂存多位数字。counts 保存未闭合分组的倍数，prefixes 保存进入分组之前的前缀，cur 只维护当前层已完成的文本。
+invariant=两栈深度相等，深度就是未闭合的方括号层数。每层保存已经确定的前缀，当前层文本中已关闭的子组都已展开。
+time=O(n + dL)。n 为编码长度，d 为最大嵌套深度，L 为解码长度。每层拼接的总字符数不超过 L，一个输出字符最多跨过 d 层。没有嵌套时只需线性扫描。
+space=O(d+L)。栈的每层保存一个倍数和一段前缀，当前仍在使用的前缀内容合计不超过最终展开结果的长度。
+boundary=12[a] 要解析为十二次。连续分组不能丢失上一段，纯字母直接输出。演示会拒绝括号失配、无倍数的分组和超长展开。
+mistakes=读到数字后要乘 10 再加新位。进入下一层必须新建缓冲区，否则清空同一个对象也会破坏已保存的前缀。
+pitch=我把嵌套结构转成两份同步栈。左括号保存外层环境，右括号将内层结果重复后接回。这样无须依赖递归，也能逐层还原所有片段。
+template=public String decodeString(String s) {\n    return decodeString(s, 100000);\n}\nString decodeString(String s, int limit) {\n    Deque<Integer> times = new ArrayDeque<>();\n    Deque<StringBuilder> prev = new ArrayDeque<>();\n    StringBuilder cur = new StringBuilder();\n    int k = 0;\n    for (char c : s.toCharArray()) {\n        if (c >= '0' && c <= '9') k = k * 10 + c - '0';\n        else if (c == '[') {\n            times.push(k); prev.push(cur);\n            k = 0; cur = new StringBuilder();\n        } else if (c == ']') {\n            int n = times.pop();\n            StringBuilder outer = prev.pop();\n            if (outer.length() + (long)n * cur.length() > limit)\n                throw new IllegalArgumentException("展开结果过长");\n            cur = outer.repeat(cur, n);\n        } else cur.append(c);\n    }\n    return cur.toString();\n}
+case=3[a2[c]] => accaccacc
+case=2[ab]x3[c] => ababxccc
+case=12[a] => aaaaaaaaaaaa
+case=xyz => xyz
+case="" => ""
+case=2[山3[水]] => 山水水水山水水水
+run=String text=in.line(); in.check(text.length()<=128,"编码长度最多为 128"); return s.decodeString(text,1024);
+%%
+    public String decodeString(String s) { // 常规题目的展开上限为十万个字符
+        return decodeString(s, 100000); // 独立演示时可另设更小上限
+    }
+
+    String decodeString(String s, int limit) { // 限制嵌套展开的规模
+        Deque<Integer> counts = new ArrayDeque<>(); // 每层的重复倍数
+        Deque<StringBuilder> prefixes = new ArrayDeque<>(); // 每层已有的文本
+        StringBuilder cur = new StringBuilder(); // 当前层独立的缓冲
+        int count = 0; // 尚未读入有效倍数
+        //> t.row("编码",STRING,s).row("倍数",STACK,counts).row("外层前缀",STACK,prefixes).row("当前片段",STRING,cur).step(START,"从左到右读取。每进入一组就保存倍数与外层前缀，结束一组时恢复。","count",count,"cur",cur);
+        for (int i = 0; i < s.length(); i++) { // 编码字符只读一遍
+            char c = s.charAt(i); // 区分数字、左右括号和普通字母
+            //> t.use("编码").ptr("i",i).focus(i).step(READ,"读到「"+c+"」，此时嵌套深度为 "+counts.size()+"。","i",i,"c",c,"count",count,"cur",cur,"深度",counts.size());
+            if (c >= '0' && c <= '9') { // 数字可能连续出现
+                count = count * 10 + c - '0'; // 旧值左移一个十进制位，再加本位
+                //> t.var("count",count).quiz("读入这一位后倍数是多少？",count,"原来的数乘 10，再加新数字 "+c+"。").step(UPDATE_VARIABLE,"当前解析出的倍数为 "+count+"。");
+                if (count < 1 || count > 300) throw new IllegalArgumentException("倍数必须在 1 至 300，不能用前导零"); // 防止无效倍数
+            } else if (c == '[') { // 进入新一层
+                if (count == 0) throw new IllegalArgumentException("左括号之前缺少倍数"); // 括号必须配套倍数
+                counts.addLast(count); // 保存外层的重复要求
+                prefixes.addLast(cur); // 保留进入此组之前的已有内容
+                //> t.row("倍数",STACK,counts).focus(counts.size()-1).row("外层前缀",STACK,prefixes.stream().map(p->p.isEmpty()?"空串":p.toString()).toList()).focus(counts.size()-1).var("深度",counts.size()).step(PUSH,"保存外层前缀「"+cur+"」和倍数 "+count+"。");
+                count = 0; // 下一层从零解析新倍数
+                cur = new StringBuilder(); // 避免改动已压栈的外层前缀
+                //> t.row("当前片段",STRING,cur).var("count",count).var("cur",cur).step(UPDATE_VARIABLE,"新建独立的内层缓冲，开始收集方括号中的文本。");
+            } else if (c == ']') { // 一组的内容已经完整
+                if (count != 0 || counts.isEmpty()) throw new IllegalArgumentException("右括号位置不合法"); // 右括号必须匹配一个分组
+                int times = counts.removeLast(); // 当前层的重复倍数
+                StringBuilder parent = prefixes.removeLast(); // 外层原来的前缀
+                //> t.row("倍数",STACK,counts).row("外层前缀",STACK,prefixes.stream().map(p->p.isEmpty()?"空串":p.toString()).toList()).var("times",times).var("parent",parent).var("深度",counts.size()).step(POP,"恢复前缀「"+parent+"」，当前片段要重复 "+times+" 次。");
+                if (parent.length() + (long) cur.length() * times > limit) throw new IllegalArgumentException("解码结果超过 "+limit+" 个字符"); // 先检查长度再分配
+                cur = parent.repeat(cur, times); // Java 21 将内层串重复并追加到外层
+                //> t.row("当前片段",STRING,cur).var("cur",cur).var("parent",parent).quiz("合并后的片段共有几个字符？",cur.length(),"外层前缀长度加上内层长度乘以 "+times+"。").step(WRITE,"已接回外层，当前共 "+cur.length()+" 个字符。");
+            } else { // 普通字母直接贡献当前片段
+                if (count != 0 || !Character.isLetter(c)) throw new IllegalArgumentException("数字后应紧跟左括号，普通字符只能用字母"); // 非数字不能替代左括号
+                if (cur.length() >= limit) throw new IllegalArgumentException("解码结果超过 "+limit+" 个字符"); // 直接追加也受上限保护
+                cur.append(c); // 在当前层末尾追加
+                //> t.row("当前片段",STRING,cur).focus(cur.length()-1).var("cur",cur).quiz("追加后当前层的长度是多少？",cur.length(),"普通字母只占一个 Java char。").step(WRITE,"将「"+c+"」放到当前层的末尾。");
+            }
+        }
+        if (count != 0 || !counts.isEmpty()) throw new IllegalArgumentException("有未完成的数字或分组"); // 不允许缺失右括号
+        //< t.use("编码").ptr().focus().step(RETURN_FUNCTION,"所有分组均已闭合，最终长度为 "+cur.length()+"。","cur",cur);
+        return cur.toString(); // 输出完整的最外层文本
+    }

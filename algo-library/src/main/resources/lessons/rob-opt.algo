@@ -1,0 +1,41 @@
+name=打家劫舍 · 滚动变量
+topics=动态规划
+difficulty=2
+lc=198
+slug=house-robber
+scene=房屋按顺序给出，只需知道不选相邻房屋的最大收益。能否只保留少量历史值，在读到下一间时算出新的最优解？
+format=一行非负整数数组，最多 80 项，每项不超过 10⁷。输出不选相邻房屋的最大收益。
+pre=先完成「打家劫舍」填表版，观察每次更新时指向当前格的两条箭头。
+idea=每轮只需要前两格。用 a、b 暂存它们，先算出新值，再把旧 b 移到 a，最后让 b 接收新值。被覆盖的旧 a 不会再被下一次转移读取。
+proof=若轮首 a 和 b 分别是前 i − 1 间和前 i 间的最优值，处理下标 i 的房屋时最大收益就是 max(b, a + nums[i])。更新后两个变量恰好对应前 i 间和前 i + 1 间，归纳成立。
+vars=a 对应隔一间的最优值，b 对应上一格，next 暂存新值。开头把空前缀和虚拟的更短前缀都设为 0。
+invariant=处理完 i 间后，b 是前 i 间的最优值，a 是前 max(0, i − 1) 间的最优值。
+time=O(n)。每间房只需一次加法、一次比较和两次赋值。
+space=O(1)。无论输入多长都只保留前两格与一个临时值，代价是不能直接回溯选了哪些房屋。
+boundary=空数组不会进入循环，直接返回 0。第一间取 max(0, nums[0])，因此无需单独访问 nums[0]。
+mistakes=先执行 a = b 再计算 a + x 会错误地允许相邻两间同时入选。务必先得到 next。
+pitch=完整的 dp 表只在复原方案时有用。如果只问总收益，我先找出状态依赖范围，再滚动维护最近两个最优值，避免分配整张表。
+template=public int rob(int[] nums) {\n    int a = 0, b = 0;\n    for (int x : nums) {\n        int next = Math.max(b, a + x);\n        a = b; b = next;\n    }\n    return b;\n}
+case=2 7 9 3 1 => 12
+case=[] => 0
+case=8 => 8
+case=2 1 1 2 => 4
+case=0 0 0 => 0
+case=1 2 3 1 => 4
+run=int[] a = in.ints(); in.check(a.length <= 80, "最多演示 80 项"); for (int x : a) in.range(x, 0, 10000000); return s.rob(a);
+%%
+    public int rob(int[] nums) { // 只求最优收益，不保存完整选择方案
+        int a = 0, b = 0; // 为第一间准备两个零收益前缀
+        //> t.row("nums",nums).row("滚动值",DP,new int[]{a,b}).ptr("a",0,"b",1).step(START,"a 代表隔一间，b 代表前一间。两个初值都是 0。","a",a,"b",b);
+        for (int i = 0; i < nums.length; i++) { // i 同时是当前房屋的下标
+            //> t.use("nums").ptr("i",i).focus(i).step(READ,"房屋金额为 "+nums[i]+"，选它要用旧 a，跳过则保留旧 b。","i",i,"a",a,"b",b,"nums[i]",nums[i]);
+            int next = Math.max(b, a + nums[i]); // 先计算新结果，防止覆盖旧值
+            //> t.row("滚动值",DP,new int[]{a,b,next}).ptr("a",0,"b",1,"next",2).focus(2).deps(0,1).count(1,0).var("next",next).quiz("next 的值是多少？",next,"比较 "+b+" 与 "+(a+nums[i])+"。").step(UPDATE_DP,"取 max("+b+", "+a+" + "+nums[i]+") = "+next+"。");
+            a = b; // 旧 b 变成下一轮的隔间状态
+            //> t.row("滚动值",DP,new int[]{a,b,next}).ptr("a",0,"b",1,"next",2).focus(0).deps(1).var("a",a).step(UPDATE_VARIABLE,"新值已算好，现在才能让 a 接收旧 b。");
+            b = next; // 新 b 代表包含当前房屋的前缀最优值
+            //> t.row("滚动值",DP,new int[]{a,b}).ptr("a",0,"b",1).focus(1).var("b",b).step(UPDATE_VARIABLE,"把新结果移入 b，准备处理下一间。");
+        }
+        //< t.use("nums").focus().ptr().step(RETURN_FUNCTION,"所有房屋处理完，b = "+b+" 就是总收益。","a",a,"b",b);
+        return b; // 最后一次滚动后 b 就是整排的最优值
+    }

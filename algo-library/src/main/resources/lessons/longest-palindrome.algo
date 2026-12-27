@@ -1,0 +1,48 @@
+name=最长回文子串
+topics=动态规划
+difficulty=2
+lc=5
+slug=longest-palindromic-substring
+scene=从一段文本中截取连续片段，要求从左向右和从右向左读完全一样。找出一个最长的片段。
+format=一行长度不超过 18 的字符串，空串写 ""。输出最长的连续回文子串，若有多个同长答案则取最靠左的一个。
+pre=连续子串、闭区间 i 到 j、按区间长度从小到大枚举。
+idea=回文要求两端字符相同，中间也对称。用 dp[i][j] 表示闭区间 [i,j] 是否回文，按长度从小到大填上三角。每次发现更长的回文就更新答案起点和长度。
+proof=单字符一定对称，长度 2 的区间只需比较两端。更长的串若两端相同且内部回文，拼回两端仍回文。反之任一回文去掉两端后必保留回文性，所以这个判断是充要条件。
+vars=len 是候选长度，i 是左端点，j = i + len − 1 是右端点，best 是已知最大长度，start 是其最早起点。
+invariant=处理长度 len 时，所有更短区间已经判断，尤其内部长度 len − 2 的格子一定可读。表的下三角无需使用。
+time=O(n² + 1)。非空区间总数为 n(n + 1)/2，每个仅比较两端并读取至多一个内部状态。最后只截取一次答案。
+space=O(n² + 1) 保存回文表。若只需要一个最长串，可另外考虑中心扩展，把辅助空间降低到常数。
+boundary=空串返回空串。两端相等的长度 2 子串也是回文。多个最优串时按起点递增枚举且只对更长者更新，就能保留最靠左者。
+mistakes=先枚举左端点再递增右端点可能读到还没计算的内部格。Java 的 substring 需要排他右端 start + best，C++ 的 substr 第二个参数是长度 best。
+pitch=我从短到长枚举区间，观察外层两端是否相同及内部能否构成回文。每格由一个更短子问题决定，再从为真的区间里选最长的一个。
+template=public String longestPalindrome(String s) {\n    int n = s.length(), start = 0, best = 0;\n    boolean[][] dp = new boolean[n][n];\n    for (int len = 1; len <= n; len++) {\n        for (int i = 0; i + len <= n; i++) {\n            int j = i + len - 1;\n            dp[i][j] = s.charAt(i) == s.charAt(j) && (len <= 2 || dp[i+1][j-1]);\n            if (dp[i][j] && len > best) { best = len; start = i; }\n        }\n    }\n    return s.substring(start, start + best);\n}
+case=babad => bab
+case=cbbd => bb
+case=abba => abba
+case="" => ""
+case=真好真 => 真好真
+run=String x = in.line(); in.check(x.length() <= 18 && x.codePointCount(0, x.length()) == x.length(), "最多 18 个单 UTF-16 单元字符"); return s.longestPalindrome(x);
+%%
+    public String longestPalindrome(String s) { // 相同最大长度时返回最左答案
+        int n = s.length(); // 允许空字符串
+        boolean[][] dp = new boolean[n][n]; // 上三角存闭区间的判断
+        int start = 0, best = 0; // 空串作为初始答案
+        //> t.row("s",STRING,s).grid("是否回文",dp,-1,-1).step(START,"按区间长度从短到长判断回文。下三角不参与计算。","n",n,"start",start,"best",best);
+        for (int len = 1; len <= n; len++) { // 按长度分层
+            for (int i = 0; i + len <= n; i++) { // 从左到右尝试同样长的区间
+                int j = i + len - 1; // 闭区间末端
+                boolean same = s.charAt(i) == s.charAt(j); // 比较两个端点
+                //> int[] dep=same&&len>2?new int[]{(i+1)*n+j-1}:new int[0];
+                //> t.use("s").range(i,j+1).focus(i,j).grid("是否回文",dp,i,j,dep).step(COMPARE,"检查「"+s.substring(i,j+1)+"」。"+(!same?"两个端点不同。":len<=2?"端点一致且无需检查内部。":"端点相同，还要看内部是否为回文。"),"len",len,"i",i,"j",j,"same",same,"best",best);
+                dp[i][j] = same && (len <= 2 || dp[i + 1][j - 1]); // 短路判断避免内部越界
+                //> t.grid("是否回文",dp,i,j,dep).var("dp[i][j]",dp[i][j]).quiz("当前区间是回文吗？（是/否）",dp[i][j],"两端相同，并且内部为空、单字符或回文。").step(UPDATE_DP,"dp["+i+"]["+j+"] = "+dp[i][j]+"。");
+                if (dp[i][j] && len > best) { // 同长度时保持先遇到的左侧答案
+                    best = len; // 刷新长度
+                    start = i; // 记录起点
+                    //> t.var("best",best).var("start",start).step(SELECT_RANGE,"找到更长的回文「"+s.substring(start,start+best)+"」，长度 "+best+"。");
+                }
+            }
+        }
+        //< t.use("s").range(start,start+best).focus().grid("是否回文",dp,best==0?-1:start,start+best-1).step(RETURN_FUNCTION,"最长长度 "+best+"，截取 ["+start+", "+(start+best)+")。","start",start,"best",best);
+        return s.substring(start, start + best); // 右端使用排他下标
+    }

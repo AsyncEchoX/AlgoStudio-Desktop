@@ -1,0 +1,74 @@
+name=图的深度优先搜索 DFS
+topics=图论,递归与回溯
+difficulty=1
+lc=1971
+slug=find-if-path-exists-in-graph
+scene=进入一个房间后，先沿第一条尚未探索的通道深入，走不通再返回。记录每个可达房间第一次进入的顺序。
+format=三行依次是点数 n（1～16）、起点（0～n−1）、无向边 u v（分号隔开，至多 48 条，无边写 []）。按输入的邻接顺序输出起点可达的点。关联题 1971 只需判断终点是否被访问。
+pre=邻接表、递归调用、布尔标记。可把同一张图送到 DFS 与 BFS 对比实验中。
+idea=从起点进入一条尚未走过的支路，一直向深处探索，直到没有未访问的邻居。函数返回到上一个顶点后，再去探索它的下一个邻居。栈中只保留当前一条搜索路径。
+proof=每个顶点第一次进入时就标记，后续不会重复展开。若搜索完成后仍有可达但未到达的顶点，沿任意到达它的路线找到第一条从已访问点连向未访问点的边。起点侧的邻接表已检查过这条边，矛盾。
+vars=seen[u] 表示是否进入过顶点 u。order 记录首次到达的先后，v 是本次检查的邻点。路径视图只表示尚未退出的调用。
+invariant=每个活动栈帧都对应已标记的顶点。退出 dfs(u) 前，u 的每个邻点都已经访问或在访问中，所以无需再次进入 u。
+time=O(V + E)。初始化邻接表和标记需 V 步。每个可达顶点最多进入一次，无向边会从两端各检查一次。
+space=邻接表占 O(V + E)，访问数组和最坏退化成链的递归栈各占 O(V)。返回顺序最多有 V 项。
+boundary=孤立起点只输出它自己。图不连通时其他分量不在答案中。自环和重边会触发重复检查，但不会重复访问。
+mistakes=标记要写在递归之前，否则无向边会立刻带回父结点。一般图遍历不需要在回退时清除 seen，和寻找所有简单路径的回溯不同。
+pitch=我先把边转换成邻接表，再递归探完一条分支才返回。每个点只进入一次，每条无向边只从两端读一次，因此总代价线性。若图很深，可改用显式栈。
+template=public List<Integer> dfs(int n, int start, int[][] edges) {\n    List<List<Integer>> g = new ArrayList<>();\n    for (int i = 0; i < n; i++) g.add(new ArrayList<>());\n    for (int[] e : edges) {\n        g.get(e[0]).add(e[1]);\n        g.get(e[1]).add(e[0]);\n    }\n    List<Integer> order = new ArrayList<>();\n    visit(start, g, new boolean[n], order);\n    return order;\n}\nprivate void visit(int u, List<List<Integer>> g, boolean[] seen, List<Integer> order) {\n    seen[u] = true; order.add(u);\n    for (int v : g.get(u)) {\n        if (!seen[v]) visit(v, g, seen, order);\n    }\n}
+case=7|0|0 1;0 2;1 3;1 4;2 5;3 6;5 6 => [0, 1, 3, 6, 5, 2, 4]
+case=1|0|[] => [0]
+case=5|2|0 1;2 3;2 3;3 4;4 4 => [2, 3, 4]
+case=3|1|0 2 => [1]
+run=int n = in.range(in.num(), 1, 16); int start = in.range(in.num(), 0, n - 1); int[][] e = in.grid(); in.check(e.length <= 48, "最多 48 条边"); for (int[] r : e) { in.check(r.length == 2, "每条边需要 2 个数"); in.range(r[0], 0, n - 1); in.range(r[1], 0, n - 1); } return s.dfs(n, start, e);
+%%
+    public List<Integer> dfs(int n, int start, int[][] edges) { // 只遍历起点可达的分量
+        List<List<Integer>> g = new ArrayList<>(); // 邻接表保留输入顺序
+        for (int i = 0; i < n; i++) g.add(new ArrayList<>()); // 孤立点有空列表
+        for (int[] e : edges) { // 无向边要能双向遍历
+            g.get(e[0]).add(e[1]); // 正向邻接
+            g.get(e[1]).add(e[0]); // 反向邻接
+        }
+        List<Integer> order = new ArrayList<>(); // 记录首次进入顶点的顺序
+        //> original=edges;
+        //> draw(n,edges,order,path,-1,-1);
+        //> t.row("活动路径",STACK,path).step(START,"从 "+start+" 开始，每次先深入第一个未访问邻居。邻居顺序按输入确定。","start",start,"邻接表",g,"order",order,"活动路径",path);
+        visit(start, g, new boolean[n], order); // 递归处理起点
+        //> draw(n,edges,order,path,-1,-1);
+        //< t.step(RETURN_FUNCTION,"起点调用已返回，所有可达顶点已处理，共 "+order.size()+" 个。","order",order);
+        return order; // 不会跨到其他连通分量
+    }
+
+    private void visit(int u, List<List<Integer>> g, boolean[] seen, List<Integer> order) { // 访问新顶点
+        //> path.add(u);
+        //> draw(g.size(),original,order,path,u,-1);
+        //> t.enter("visit","u="+u).row("活动路径",STACK,path).focus(path.size()-1).step(ENTER_FUNCTION,"进入顶点 "+u+"，它的邻接表为 "+g.get(u)+"。","u",u,"g.get(u)",g.get(u),"seen",seen,"order",order,"活动路径",path);
+        seen[u] = true; // 先标记，防止沿环路重复进入
+        //> t.var("seen",seen).step(WRITE,"先锁定顶点 "+u+"。遇到反向边时，递归不会再次进入它。");
+        order.add(u); // 首次进入才写入访问顺序
+        //> draw(g.size(),original,order,path,u,-1);
+        //> t.use("访问顺序").focus(order.size()-1).var("order",order).step(VISIT_NODE,"把 "+u+" 追加到访问顺序。只有首次进入会记录一次。");
+        for (int v : g.get(u)) { // 检查 u 的每一个邻居
+            //> draw(g.size(),original,order,path,u,v);
+            //< t.count(0,1).quiz("从 "+u+" 看到 "+v+"，要递归进入吗？（是/否）",!seen[v],"seen["+v+"] 为 "+seen[v]+"。").step(COMPARE,seen[v]?"顶点 "+v+" 已访问，不能重复进入。":"顶点 "+v+" 未访问，先深入这条分支。","u",u,"v",v,"seen",seen,"order",order,"活动路径",path);
+            if (!seen[v]) { // 只进入从未处理的顶点
+                visit(v, g, seen, order); // 此处暂停本层，等待子树完成
+                //> draw(g.size(),original,order,path,u,-1);
+                //> t.step(BACKTRACK,"从 "+v+" 回到 "+u+"。保留所有访问标记，继续检查下一个邻居。","u",u,"v",v,"seen",seen,"order",order,"活动路径",path);
+            }
+        }
+        //< path.removeLast();
+        //< draw(g.size(),original,order,path,path.isEmpty()?-1:path.getLast(),-1);
+        //< t.leave("void").row("活动路径",STACK,path).var("seen",seen).var("order",order).var("活动路径",path).step(RETURN_FUNCTION,u+" 的出边已经检查完，本层退出。");
+        return; // 该点的所有邻居均已检查，退出当前栈帧
+    }
+    //> private int[][] original;
+    //> private final List<Integer> path = new ArrayList<>();
+    //> private void draw(int n, int[][] es, List<Integer> order, Collection<Integer> active, int u, int v) {
+    //> List<Vertex> vs = new ArrayList<>();
+    //> for(int i=0; i<n; i++) vs.add(new Vertex(i,""+i, i==u?ACTIVE:i==v?FOCUS:active.contains(i)?Mark.PATH:order.contains(i)?DONE:NORMAL));
+    //> List<Edge> lines = new ArrayList<>();
+    //> Set<Integer> roads=new HashSet<>(); for (int i=1;i<path.size();i++) {int a=path.get(i-1),b=path.get(i); roads.add(Math.min(a,b)*n+Math.max(a,b));}
+    //> for(int[] e : es){ int a=e[0], b=e[1]; boolean inspecting=(a==u&&b==v)||(a==v&&b==u); boolean inPath=roads.remove(Math.min(a,b)*n+Math.max(a,b)); lines.add(new Edge(a,b,"",false,inspecting?ACTIVE:inPath?Mark.PATH:NORMAL)); }
+    //> t.network("无向图", GRAPH, vs, lines,"u",u<0?null:u,"v",v<0?null:v).row("访问顺序",RESULT,order);
+    //> }

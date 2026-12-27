@@ -1,0 +1,49 @@
+name=有效的括号
+topics=栈队列与堆
+difficulty=1
+lc=20
+slug=valid-parentheses
+scene=校验三种括号的嵌套顺序。每个右括号都必须与最近一个尚未关闭的左括号种类相符，最后还不能有未关闭的括号。
+format=输入一行只含 ()、[]、{} 的字符串，最多 128 个字符。空串用 ""。若能按正确类型和嵌套顺序配对，输出 true，否则输出 false。
+pre=栈的后进先出、字符比较、空栈检查。
+idea=遇到左括号时，直接压入它所期待的右括号。读到右括号就检查栈顶是否正好是它。最后栈为空，才表示所有期待都已兑现。
+proof=最晚打开的括号必须最早结束。否则就会形成交叉配对。栈顶因此确定了下一个右括号唯一允许的类型，出现不匹配就可以立刻结束。
+vars=i 指向刚读到的位置，c 是当前字符，need 从底到顶存放每个未闭合括号期望的右括号。队尾作为栈顶。
+invariant=前 i 个字符若仍可补成有效串，则栈中恰好保留此前未闭合的括号需求。按栈顶到栈底顺序补齐，便得到最短合法后缀。
+time=O(n)。至多读取 n 个字符，每个字符只引发一次压栈或弹栈，失配时可以提前返回。
+space=O(n)。若前缀全是左括号，栈要保存所有尚待闭合的要求。
+boundary=空串合法。先出现右括号立即失败。读完后栈非空表示还缺右括号。([)] 数量正确但嵌套错误。
+mistakes=分别统计三种括号的数量检查不了顺序。读到右括号先判空，再查看栈顶，否则孤立右括号会触发异常。
+pitch=我用栈存右括号的期待值，最近打开的括号必须优先关闭。遇到右括号时检查并弹出栈顶，最终只接受没有未完成需求的情况。
+template=public boolean isValid(String s) {\n    Deque<Character> need = new ArrayDeque<>();\n    for (char c : s.toCharArray()) {\n        if (c == '(') need.push(')');\n        else if (c == '[') need.push(']');\n        else if (c == '{') need.push('}');\n        else if (need.isEmpty() || need.pop() != c) return false;\n    }\n    return need.isEmpty();\n}
+case=({[]}) => true
+case=([)] => false
+case=] => false
+case=(( => false
+case="" => true
+case=[]{}() => true
+run=String a=in.line(); in.check(a.length()<=128 && a.chars().allMatch(c->"()[]{}".indexOf(c)>=0),"只允许六种括号，最多 128 个字符"); return s.isValid(a);
+%%
+    public boolean isValid(String s) { // 检查配对类型和嵌套顺序
+        Deque<Character> need = new ArrayDeque<>(); // 期望的右括号，最右侧为栈顶
+        //> t.row("s",STRING,s).row("待闭合",STACK,need).step(START,"每个左括号都会产生一次闭合需求，最后产生的需求最先满足。","need",need);
+        for (int i = 0; i < s.length(); i++) { // 从左往右读括号
+            char c = s.charAt(i); // 当前字符可能打开新层，也可能关闭当前层
+            //> t.use("s").ptr("i",i).focus(i).use("待闭合").focus().step(READ,"当前位置为「"+c+"」。"+(need.isEmpty()?"尚无待闭合的括号。":"此刻最先期待「"+need.peekLast()+"」。"),"i",i,"c",c,"need",need);
+            if (c == '(' || c == '[' || c == '{') { // 为左括号建立新的期待
+                char closing = c == '(' ? ')' : c == '[' ? ']' : '}'; // 映射为相应右括号
+                need.addLast(closing); // 最近的需求要最先检查
+                //> t.row("待闭合",STACK,need).focus(need.size()-1).var("need",need).quiz("现在栈顶期待哪个字符？",closing,"用刚读到的左括号对应的右括号作为新栈顶。").step(PUSH,"压入「"+closing+"」，当前嵌套深度为 "+need.size()+"。");
+            } else { // 当前字符是右括号
+                //< t.quiz("这个右括号能合法闭合吗？（是/否）",!need.isEmpty()&&need.peekLast()==c,need.isEmpty()?"没有待闭合的左括号。":"栈顶期待「"+need.peekLast()+"」，当前是「"+c+"」。").step(COMPARE,"只能匹配当前栈顶，不能越过内层括号。");
+                if (need.isEmpty() || need.peekLast() != c) { // 空栈或类型不同都会破坏嵌套
+                    //< t.step(RETURN_FUNCTION,need.isEmpty()?"出现了没有对应左括号的右括号。":"当前右括号与最近的需求不一致，不能通过后续字符修复。");
+                    return false; // 后续输入不可能消除已有冲突
+                }
+                need.removeLast(); // 正好满足最近一次闭合需求
+                //> t.row("待闭合",STACK,need).var("need",need).step(POP,"匹配「"+c+"」，弹出一层，还剩 "+need.size()+" 个待闭合的括号。");
+            }
+        }
+        //< t.use("s").ptr().focus().quiz("扫描结束，是否合法？（是/否）",need.isEmpty(),"全部扫描完时，栈也必须为空。").step(RETURN_FUNCTION,need.isEmpty()?"所有括号都按顺序配对。":"仍缺少 "+need.size()+" 个右括号。","need",need);
+        return need.isEmpty(); // 结束时不能留下未闭合需求
+    }

@@ -1,0 +1,49 @@
+name=最长连续序列
+topics=数组与双指针
+difficulty=2
+lc=128
+slug=longest-consecutive-sequence
+scene=一批编号乱序到达，可能有重复。忽略输入顺序，找出数值逐次加一且没有缺口的最长连续段长度。
+format=第一行是无序整数数组。输出可由其中的值组成的最长连续整数段长度，重复值只算一次，无须在原数组相邻。
+pre=哈希集合的去重与查找、连续整数、识别一个区间的左端点。
+idea=把所有数字放进集合。只有前一个整数不存在的数才可能是一段连续序列的起点，从这个起点往后数到第一个缺失的数为止。
+proof=互不相交的每段连续整数只有唯一的最小值。跳过有前驱的数字不会漏掉任何一段。每一项从自己的段首被扩展访问一次，因此内层扫描总量仍是线性的。
+vars=seen 保存去重后的数字，x 是候选起点，end 是第一个尚未纳入的值，best 是所有完整区间中最长的长度。数值计算提升到 long。
+invariant=开始扩展 x 时，x 在集合而 x−1 不在。每次检查 end 之前，[x,end) 中所有整数都存在，段内无缺口。
+time=期望 O(n)。每个不同值只检查一次前驱，所有起点的后继扫描合起来只覆盖所有不同值一次。哈希查询平均 O(1)。
+space=O(n)。最多为 n 个不同值各保存一个集合条目。
+boundary=空集合返回 0。相同值重复出现不会延长序列。使用 long 避免最小 int 与最大 int 因溢出被误当作相邻。
+mistakes=必须遍历去重后的集合。若在原数组里对大量重复的段首反复扩展，同一段会被扫很多次。不要把原数组相邻当作值连续。
+pitch=我先用集合把重复值消掉，只从没有前驱的数向右扫描。每个数只属于一个段，所以看似嵌套的循环仍是均摊线性。
+template=int longestConsecutive(int[] a) {\n    Set<Long> seen = new LinkedHashSet<>();\n    for (int v : a) seen.add((long) v);\n    int best = 0;\n    for (long x : seen) {\n        if (seen.contains(x - 1)) continue;\n        long end = x;\n        while (seen.contains(end)) end++;\n        best = Math.max(best, (int) (end - x));\n    }\n    return best;\n}
+case=100 4 200 1 3 2 => 4
+case=0 0 1 1 => 2
+case=[] => 0
+case=-2147483648 2147483647 => 1
+case=-4 -3 -1 -2 => 4
+run=return s.longestConsecutive(in.ints());
+%%
+    public int longestConsecutive(int[] a) { // 按数值连续，不要求原下标相邻
+        Set<Long> seen = new LinkedHashSet<>(); // 集合去重，按首次加入顺序枚举
+        //> t.row("a",a).step(START,"先去重，再只从没有前驱的数字向右扩展。","n",a.length);
+        //> int pos=0;
+        for (int v : a) { // 依次加入所有值
+            seen.add((long) v); // 转为 long 避免在端点加减时溢出
+            //> t.use("a").focus(pos++).row("seen · 不重复的值",HASH,seen).step(INSERT,"登记 "+v+"，集合现有 "+seen.size()+" 个不同值。","v",v,"size",seen.size());
+        }
+        int best = 0; // 空数组答案为 0
+        for (long x : seen) { // 每个不同数字仅尝试一次
+            //< t.use("seen · 不重复的值").focus(new ArrayList<>(seen).indexOf(x)).quiz(x+" 是一段的起点吗？（是/否）",!seen.contains(x-1),"查找前驱 "+(x-1)+"。").step(COMPARE,seen.contains(x-1)?"前驱存在，应从更小的数开始扩展。":"没有前驱，"+x+" 是一段的起点。","x",x,"best",best);
+            if (seen.contains(x - 1)) continue; // 跳过非段首
+            long end = x; // 从起点开始寻找第一个缺口
+            //> var seq=new ArrayList<Long>();
+            while (seen.contains(end)) { // 当前值可用
+                end++; // 有效区间增长一项
+                //> seq.add(end-1); t.row("当前连续段",RESULT,seq).focus(seq.size()-1).var("end",end).step(UPDATE_VARIABLE,"纳入 "+(end-1)+"，现有 "+(end-x)+" 项。继续找 "+end+"。");
+            }
+            best = Math.max(best, (int) (end - x)); // 右端开，不需要再加一
+            //> t.var("best",best).step(UPDATE_VARIABLE,"在 "+end+" 处遇到缺口。本段长度 "+(end-x)+"，最长记录为 "+best+"。");
+        }
+        //< t.step(RETURN_FUNCTION,"每段只从自己的最小值扫描一次，最长连续段长度为 "+best+"。","best",best);
+        return best; // 返回最长长度
+    }

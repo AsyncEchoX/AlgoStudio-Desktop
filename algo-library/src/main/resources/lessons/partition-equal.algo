@@ -1,0 +1,52 @@
+name=分割等和子集
+topics=动态规划
+difficulty=2
+lc=416
+slug=partition-equal-subset-sum
+scene=把一批正整数全部分给两个小组，每个位置只能分配一次。判断两组的数值总和能否恰好相同。
+format=输入一行 1～32 个正整数，总和不超过 160。输出能否把所有数分成两个和相同的子集。相同数值的不同下标可以各用一次。
+pre=0-1 背包、布尔数组、整除与奇偶。目标需要恰好装满，不能只要求不超出。
+idea=总和若为奇数立刻失败。若总和为 2T，只要找到一个和为 T 的子集，剩余所有数的和也恰好为 T。用布尔 dp[c] 表示能否恰好凑出 c。
+proof=加入新数 x 时，和 c 可以从原来已经可达的 c 保留，也可以从旧的 c − x 加上这一次的 x 得到。两种来源用逻辑或合并。每个下标只能出现一次，因此要从大容量往小容量更新。
+vars=sum 是全部元素之和，target 是其一半，dp[c] 代表一个精确的可达和，x 是当前可选值。只有 dp[0] 初始为真。
+invariant=处理完前 i 项后，dp[c] 当且仅当能由前 i 项中若干不同下标相加得到 c。倒序保证来源仍是本轮更新前的状态。
+time=O(n · target + n)。先扫描求和，再让每项检查至多 target 个容量。target 依赖数值大小，这是伪多项式复杂度。
+space=O(target + 1)。一维数组保存从 0 到目标值的所有可达性。
+boundary=奇数总和无需分配 DP 表。单个正数无解。相同值可出现在两个不同子集中。若中途目标已可达，额外元素全部进入补集仍合法。
+mistakes=只有空集可以凑出初始 0，不能把整个数组都设为 true。若正序遍历，单个数字可能被重复使用，错误地把 [1, 2, 5] 判断为可分。
+pitch=我把分成两组简化成能否选出总和的一半，用 0-1 背包记录精确可达性。每个下标只能用一次，所以倒序更新，最后读取目标格。
+template=public boolean canPartition(int[] nums) {\n    int sum = Arrays.stream(nums).sum();\n    if (sum % 2 != 0) return false;\n    int target = sum / 2;\n    boolean[] dp = new boolean[target + 1];\n    dp[0] = true;\n    for (int x : nums)\n        for (int c = target; c >= x; c--) dp[c] |= dp[c-x];\n    return dp[target];\n}
+case=1 5 11 5 => true
+case=1 2 3 5 => false
+case=1 2 5 => false
+case=3 3 => true
+case=6 => false
+run=int[] a = in.ints(); in.check(a.length > 0 && a.length <= 32, "请输入 1～32 个正整数"); for (int x : a) in.range(x, 1, 160); in.check(Arrays.stream(a).sum() <= 160, "演示时总和不能超过 160"); return s.canPartition(a);
+%%
+    public boolean canPartition(int[] nums) { // 每个元素都要分配给某一组
+        int sum = Arrays.stream(nums).sum(); // 计算所有元素的和
+        //> t.row("nums",nums).step(START,"全部元素的和是 "+sum+"，两份相等时各占一半。","sum",sum);
+        if (sum % 2 != 0) { // 奇数无法分成两个相同整数
+            //< t.step(RETURN_FUNCTION,"总和是奇数，无法分成两份相同的整数和。");
+            return false; // 无法分成两个相等的整数和
+        }
+        int target = sum / 2; // 只需要找其中一组
+        boolean[] dp = new boolean[target + 1]; // 默认正数和均不可达
+        dp[0] = true; // 不选任何元素就得到 0
+        //> t.row("dp",DP,dp).focus(0).step(UPDATE_DP,"目标为 "+target+"。初始只有空集对应的 0 可达。","sum",sum,"target",target);
+        for (int i = 0; i < nums.length; i++) { // 枚举可用下标
+            int x = nums[i]; // 当前元素
+            //> t.use("nums").focus(i).step(ENTER_LOOP,"现在允许选择 "+x+" 一次。从目标开始往小更新。","i",i,"x",x,"target",target);
+            for (int c = target; c >= x; c--) { // 倒序使较小容量没有用过当前数
+                //< t.use("dp").ptr("c",c).focus(c).deps(c-x).step(READ,"保留旧状态 "+dp[c]+"，或从 "+(c-x)+" 的 "+dp[c-x]+" 转移。","x",x,"c",c,"原值",dp[c],"来源",dp[c-x]);
+                dp[c] |= dp[c - x]; // 不选或选，任一可行即可
+                //> t.row("dp",DP,dp).ptr("c",c).focus(c).deps(c-x).quiz("现在能恰好凑出 "+c+" 吗？（是/否）",dp[c],"两种来源有一种可行即可。").var("dp[c]",dp[c]).step(UPDATE_DP,"和 "+c+(dp[c]?" 可以达到。":" 仍不可达。"));
+            }
+            if (dp[target]) { // 补集之和也必为 target
+                //< t.use("dp").ptr().focus(target).deps().step(RETURN_FUNCTION,"找到和为 "+target+" 的子集。其他所有数的和同样为 "+target+"，可以停止。","target",target,"结果",true);
+                return true; // 另一组取所选子集的补集即可
+            }
+        }
+        //< t.use("dp").ptr().focus(target).deps().step(RETURN_FUNCTION,"所有下标都已使用过，目标仍不可达。","target",target,"结果",false);
+        return false; // 检查全部数字后仍无法恰好凑出目标
+    }

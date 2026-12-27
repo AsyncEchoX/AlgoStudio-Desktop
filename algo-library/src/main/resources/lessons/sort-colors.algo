@@ -1,0 +1,60 @@
+name=颜色分类 · 荷兰国旗
+topics=技巧,数组与双指针
+difficulty=2
+lc=75
+slug=sort-colors
+scene=传送带上只有三类货物，编号为 0、1、2。直接交换货物，让相同类别连续出现，并按类别编号升序排列。
+format=输入一行 0、1、2 组成的数组，分别表示红、白、蓝。原地按红、白、蓝的顺序归类，输出处理后的数组。允许 []。
+pre=原地交换、三路分区、左闭右开区间。重点观察从右端交换回来的值是否已看过。
+idea=左边留给 0，右边留给 2，中间已看过的 1 先不动。每次只处理未知段最左边的数。遇到 0 就交换到左端，遇到 2 就交换到右端，遇到 1 只移动扫描位置。
+proof=当 0 与左界交换时，换来的只可能是已分类的 1，或原位置本身，因此扫描指针可以前进。把 2 换到右界前一位时，换回来的数来自未知段，必须原地再检查。每种操作都让未知段减少一项。
+vars=zero 是下一枚 0 应放的位置，i 是第一项未分类元素，two 是右边已分类的 2 的首下标。[i,two) 为未知段。
+invariant=[0,zero) 全是 0，[zero,i) 全是 1，[i,two) 尚待分类，[two,n) 全是 2。四段无交叠，始终合起来覆盖整个数组。
+time=O(n)。初始未知段长度是 n，每轮要么增加 i，要么减小 two，因此一共刚好 n 轮。
+space=O(1)。只有三个边界和交换用的临时变量。画面中颜色名称和分区提示不参与求解。
+boundary=空数组、单一颜色和完全逆序都能处理。two 初始等于 n，交换前必须先减一。i 到达 two 时没有未分类元素。
+mistakes=交换 2 后立刻增加 i 会跳过换回来的值，例如 [1,2,0]。循环条件要用 i < two，否则可能越界或重复处理。
+pitch=我维护已归类的 0、1、2 和一段未知区。每轮把一个未知元素放入合适区域，不断缩小未知区。这样不用计数数组也只扫描 n 轮。
+template=public void sortColors(int[] nums) {\n    int zero = 0, i = 0, two = nums.length;\n    while (i < two) {\n        if (nums[i] == 0) swap(nums, zero++, i++);\n        else if (nums[i] == 2) swap(nums, i, --two);\n        else i++;\n    }\n}\nprivate void swap(int[] a, int i, int j) {\n    int tmp = a[i]; a[i] = a[j]; a[j] = tmp;\n}
+case=2 0 2 1 1 0 => [0, 0, 1, 1, 2, 2]
+case=1 2 0 => [0, 1, 2]
+case=2 2 2 => [2, 2, 2]
+case=0 => [0]
+case=[] => []
+run=int[] a=in.ints(); for(int x:a) in.range(x,0,2); s.sortColors(a); return a;
+%%
+    private void swap(int[] a, int i, int j) { // 交换原数组两个位置
+        int tmp = a[i]; // 暂存第一项
+        a[i] = a[j]; // 写入第二项
+        a[j] = tmp; // 补回第一项
+    }
+
+    public void sortColors(int[] nums) { // 在同一个数组中完成三色排列
+        int zero = 0, i = 0, two = nums.length; // 起初全部未知，two 是合法右开边界
+        //> String[] color={"红","白","蓝"}; t.row("nums · 0 红  1 白  2 蓝",nums).ptr("zero",zero,"i",i,"two",two).range(i,two).step(START,"高亮区间是未知段。0 归左，2 归右，1 留在中间。","zero",zero,"i",i,"two",two);
+        while (i < two) { // 只看当前未知段的第一个元素
+            //> int x=nums[i]; t.use("nums · 0 红  1 白  2 蓝").range(i,two).ptr("zero",zero,"i",i,"two",two).focus(i).step(READ,"未知段 ["+i+", "+two+")，读到 "+x+"，代表"+color[x]+"色。","zero",zero,"i",i,"two",two,"nums[i]",x);
+            //< t.quiz("处理这一项后 i 会向右移动吗？（是/否）",x!=2,x==2?"右边换回的是未知数，仍要检查当前位置。":"0 交换后换回的是已知的 1 或自身，1 直接接入中间段。").step(COMPARE,x==0?"0 要进入最左区。":x==1?"1 正好接在中间段后。":"2 要进入最右区。");
+            if (nums[i] == 0) { // 0 归入已完成的左段
+                if (zero != i) { // 中间存在一段已确认的 1
+                    swap(nums, zero, i); // 把 0 和中间段最左边的 1 互换
+                    //> t.row("nums · 0 红  1 白  2 蓝",nums).ptr("zero",zero,"i",i,"two",two).range(i,two).swap(zero,i).var("nums[i]",nums[i]).step(SWAP,"把 0 放到下标 "+zero+"，换来的 1 已经认识。");
+                }
+                zero++; // 左端的 0 多一个
+                i++; // 新换来的 1 或同位的 0 均已处理
+                //> t.ptr("zero",zero,"i",i,"two",two).range(i,two).focus().step(MOVE_POINTER,"左段扩张，zero 和 i 同时右移。","zero",zero,"i",i,"two",two);
+            } else if (nums[i] == 2) { // 2 归入已完成的右段
+                two--; // 先把右开边界减一
+                //> t.ptr("zero",zero,"i",i,"two",two).range(i,two+1).focus(i,two).var("two",two).step(MOVE_POINTER,"把 two 移到最后一个未知位置 "+two+"，准备放入 2。");
+                if (i != two) { // 若只剩一格，2 已经在最终位置
+                    swap(nums, i, two); // 换回的数未分类，i 保持不变
+                    //> t.row("nums · 0 红  1 白  2 蓝",nums).ptr("zero",zero,"i",i,"two",two).range(i,two).swap(i,two).var("nums[i]",nums[i]).step(SWAP,"把 2 放到右段，换回 "+nums[i]+"。下一轮仍从下标 "+i+" 开始。");
+                }
+            } else { // 其余输入只能为 1
+                i++; // 扩大中间的白色区域
+                //> t.ptr("zero",zero,"i",i,"two",two).range(i,two).focus().step(MOVE_POINTER,"白色段增加一项，只移动 i。","zero",zero,"i",i,"two",two);
+            }
+        }
+        //< t.ptr().range(-1,-1).focus().step(RETURN_FUNCTION,"未知段已清空。红色有 "+zero+" 个，白色有 "+(two-zero)+" 个，蓝色有 "+(nums.length-two)+" 个。","nums",nums);
+        return; // 调用者直接使用原数组
+    }

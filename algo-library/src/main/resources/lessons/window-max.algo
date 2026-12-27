@@ -1,0 +1,53 @@
+name=滑动窗口最大值 · 单调队列
+topics=滑动窗口,栈队列与堆
+difficulty=3
+lc=239
+slug=sliding-window-maximum
+scene=每过一个时刻，报告最近 k 个读数的峰值。读数不断进出窗口，尽可能减少对同一批数据的重复比较。
+format=第一行输入整数数组，第二行输入窗口长度 k，满足 1 ≤ k ≤ 数组长度。输出从左往右的各窗口最大值。
+pre=双端队列、数组下标和定长窗口。可以先在对比实验室运行逐窗扫描版。
+idea=每向右移动一格，队首检查下标是否过期，队尾去掉比新值小或相等的候选。把新下标放到队尾，窗口凑满 k 个数后，队首下标对应的数就是最大值。
+proof=假设旧下标 j 比 i 小且 nums[j] ≤ nums[i]。从现在起，任何还包含 j 的窗口一定包含更晚到达的 i。i 的值不小、又更晚过期，j 永远不会单独成为必要的最大值，可以提前丢弃。
+vars=i 是刚到的下标，left 是当前窗口首下标，q 从前到后存未过期的候选下标。ans[left] 对应 [left, left+k)。
+invariant=入队后，下标从队首到队尾严格递增，对应数值严格递减。队中下标均在窗口内，所有被淘汰的有效元素都被更靠右的候选覆盖。
+time=O(n)。每个下标加入一次，最多从一端离开一次。内层 while 成功删除的总次数不超过 n，每轮最多另有一次失败比较。
+space=O(k)。严格递减的连续 k 个数会全部留在队列中。输出另需 n−k+1 个位置。
+boundary=k=1 时每个位置直接输出。k=n 时只有一个结果。相等时保留右侧下标，可延长有效期。全负数依然比较真实值。
+mistakes=队首下标小于 left 时才过期。用值代替下标会难以判断谁已离窗。只用 if 清理队尾可能留下多个被新值压住的候选。
+pitch=我只保留仍有机会成为最大值的下标。队首管过期，队尾管淘汰，窗口满了就读队首。因为每个下标只进出一次，所有窗口合起来是线性工作量。
+template=public int[] maxSlidingWindow(int[] nums, int k) {\n    int[] ans = new int[nums.length - k + 1];\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int i = 0; i < nums.length; i++) {\n        int left = i - k + 1;\n        if (!q.isEmpty() && q.getFirst() < left) q.removeFirst();\n        while (!q.isEmpty() && nums[q.getLast()] <= nums[i]) q.removeLast();\n        q.addLast(i);\n        if (left >= 0) ans[left] = nums[q.getFirst()];\n    }\n    return ans;\n}
+case=1 3 -1 -3 5 3 6 7|3 => [3, 3, 5, 5, 6, 7]
+case=4 4 4 2|2 => [4, 4, 4]
+case=-5 -2 -9|3 => [-2]
+case=7|1 => [7]
+case=9 8 7 6|2 => [9, 8, 7]
+run=int[] a=in.ints(); in.check(a.length>0,"数组必须非空"); int k=in.range(in.num(),1,a.length); return s.maxSlidingWindow(a,k);
+%%
+    public int[] maxSlidingWindow(int[] nums, int k) { // 每个长度为 k 的窗口产出一个最大值
+        int[] ans = new int[nums.length - k + 1]; // 最后一个合法起点是 n−k
+        Deque<Integer> q = new ArrayDeque<>(); // 存候选下标，允许从两端删除
+        //> t.row("nums",nums).range(0,0).row("候选下标",DEQUE,q).row("ans",RESULT,List.of()).step(START,"窗口长度为 "+k+"。队首负责最大值，队尾接收新候选。","k",k,"q",q);
+        for (int i = 0; i < nums.length; i++) { // 右端每次前进一格
+            int left = i - k + 1; // 尚未凑满时 left 为负
+            //> t.use("nums").ptr("left",left<0?null:left,"i",i).range(Math.max(0,left),i+1).focus(i).use("候选下标").focus().step(SELECT_RANGE,left<0?"正在凑足窗口，还差 "+(-left)+" 个数。":"现在关注 ["+left+", "+(i+1)+")。先检查过期下标。","left",left,"i",i,"k",k,"q",q);
+            if (!q.isEmpty() && q.peekFirst() < left) { // 最多只有上一轮的左端会刚好过期
+                int expired = q.removeFirst(); // 离开当前窗口的元素不再参与比较
+                //> t.row("候选下标",DEQUE,q).var("q",q).step(DEQUEUE,"下标 "+expired+" < "+left+"，已经离开窗口，从队首删除。");
+            }
+            while (!q.isEmpty()) { // 可能有多个旧候选同时失去价值
+                int j = q.peekLast(); // 最晚入队的候选也是当前最小的候选
+                //< t.use("nums").focus(j,i).count(0,2).quiz("新元素会淘汰下标 "+j+" 吗？（是/否）",nums[j]<=nums[i],"比较 "+nums[j]+" 和 "+nums[i]+"。新值不小时，它还会更晚过期。").var("j",j).step(COMPARE,"队尾值 "+nums[j]+" 与新值 "+nums[i]+" 比较。"+(nums[j]>nums[i]?"旧值更大，停止清理。":"旧值不占优势。"));
+                if (nums[j] > nums[i]) break; // 更大的旧候选仍可能贡献答案
+                q.removeLast(); // 同值时选择更新的下标
+                //> t.row("候选下标",DEQUE,q).var("q",q).step(DEQUEUE,"淘汰下标 "+j+"。今后包含它的窗口都包含更靠右的下标 "+i+"。");
+            }
+            q.addLast(i); // 新下标一定可以作为候选
+            //> t.use("nums").focus(i).row("候选下标",DEQUE,q).focus(q.size()-1).step(ENQUEUE,"下标 "+i+" 入队，队中各值依次为 "+q.stream().map(j->nums[j]).toList()+"。","i",i,"left",left,"q",q,"k",k);
+            if (left >= 0) { // 负起点不对应完整窗口
+                ans[left] = nums[q.peekFirst()]; // 最大值位于队首下标
+                //> t.use("候选下标").focus(0).use("nums").focus(q.peekFirst()).row("ans",RESULT,Arrays.copyOf(ans,left+1)).focus(left).count(0,1).quiz("这个窗口输出多少？",ans[left],"队首下标 "+q.peekFirst()+" 对应 "+ans[left]+"。").var("ans[left]",ans[left]).step(WRITE,"窗口 ["+left+", "+(i+1)+") 的最大值是 "+ans[left]+"。");
+            }
+        }
+        //< t.use("nums").focus().ptr().step(RETURN_FUNCTION,"共找到 "+ans.length+" 个窗口最大值。","ans",ans);
+        return ans; // 保持窗口出现的先后顺序
+    }

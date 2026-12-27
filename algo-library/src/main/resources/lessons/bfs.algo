@@ -1,0 +1,72 @@
+name=图的广度优先搜索 BFS
+topics=图论,栈队列与堆
+difficulty=1
+lc=1971
+slug=find-if-path-exists-in-graph
+scene=朋友圈里，一度好友排在二度好友前面。给定一个出发点，按关系层数由近到远列出所有能联系到的人。
+format=三行依次是点数 n（1～16）、起点（0～n−1）、无向边 u v（分号分隔，至多 48 条，无边写 []）。按输入邻接顺序输出起点可达点的出队顺序。关联题 1971 可检查终点是否到达。
+pre=无向图邻接表、先进先出队列。可切到「图的深度优先搜索 DFS」比较同一输入的探索顺序。
+idea=让队列保存已发现但还没有展开的点。每次拿出最早进入的一个，把尚未发现的邻居排到队尾。按这个顺序，离起点 1 条边的点会先于距离 2 的点展开。
+proof=设某点第一次由距离 d 的顶点发现，就有一条长度 d + 1 的路径。若存在更短路径，其倒数第二个点应更早被取出并发现它，这与首次发现矛盾。因此无权图中首次入队的距离就是最少边数。
+vars=q 是从队首到队尾的候选序列，dist[v] 为 −1 说明从未入队。order 是已经取出处理的点，u 为本轮队首。
+invariant=队列距离从前到后不递减，且最多包含两个相邻距离层。每个点至多入队一次，因为发现时就立即改写 dist。
+time=O(V + E)。每个顶点至多入队、出队各一次，扫描无向邻接表总计最多 2E 个条目。
+space=O(V + E) 储存图。距离数组和队列另占 O(V)，星形图从中心出发时队列很快达到 V − 1 项。
+boundary=孤立点出队后立即结束。未连通顶点仍为 −1。零权或一般带权图不能直接用层数代替距离，应选其他最短路径算法。
+mistakes=出队时才标记会让同一顶点被不同父结点重复加入。ArrayDeque 的 push 与 pop 在同一端操作，会改变成栈的顺序，应使用 offer 与 poll。
+pitch=我用先进先出队列维护层次。发现新点时立即记录距离并标记，保证它不会再次入队。无权边长度相同，所以第一次发现就是最少步数。
+template=public List<Integer> bfs(int n, int start, int[][] edges) {\n    List<List<Integer>> g = new ArrayList<>();\n    for (int i = 0; i < n; i++) g.add(new ArrayList<>());\n    for (int[] e : edges) {\n        g.get(e[0]).add(e[1]);\n        g.get(e[1]).add(e[0]);\n    }\n    List<Integer> order = new ArrayList<>();\n    int[] dist = new int[n];\n    Arrays.fill(dist, -1);\n    Queue<Integer> q = new ArrayDeque<>();\n    dist[start] = 0; q.offer(start);\n    while (!q.isEmpty()) {\n        int u = q.poll();\n        order.add(u);\n        for (int v : g.get(u)) {\n            if (dist[v] != -1) continue;\n            dist[v] = dist[u] + 1;\n            q.offer(v);\n        }\n    }\n    return order;\n}
+case=7|0|0 1;0 2;1 3;1 4;2 5;3 6;5 6 => [0, 1, 2, 3, 4, 5, 6]
+case=1|0|[] => [0]
+case=5|2|0 1;2 3;2 3;3 4;4 4 => [2, 3, 4]
+case=3|1|0 2 => [1]
+run=int n = in.range(in.num(), 1, 16); int start = in.range(in.num(), 0, n - 1); int[][] e = in.grid(); in.check(e.length <= 48, "最多 48 条边"); for (int[] r : e) { in.check(r.length == 2, "每条边需要 2 个数"); in.range(r[0], 0, n - 1); in.range(r[1], 0, n - 1); } return s.bfs(n, start, e);
+%%
+    public List<Integer> bfs(int n, int start, int[][] edges) { // 输出可达顶点的广度优先次序
+        List<List<Integer>> g = new ArrayList<>(); // 每个点维护邻居列表
+        for (int i = 0; i < n; i++) g.add(new ArrayList<>()); // 允许孤立点
+        for (int[] e : edges) { // 无向边双向登记
+            g.get(e[0]).add(e[1]); // 从第一端出发
+            g.get(e[1]).add(e[0]); // 从另一端出发
+        }
+        int[] dist = new int[n]; // 起点到各顶点的最少边数
+        Arrays.fill(dist, -1); // 初始都没有发现
+        Queue<Integer> q = new ArrayDeque<>(); // 先进先出，按发现顺序处理
+        List<Integer> order = new ArrayList<>(); // 出队顺序
+        //> draw(n,edges,order,q,-1,-1);
+        //> t.row("队列",QUEUE,q).row("dist",DISTANCE,dist).step(START,"以 "+start+" 为起点。−1 表示尚未发现，队首在左侧。","start",start,"邻接表",g,"q",q,"order",order);
+        dist[start] = 0; // 到自己距离为零
+        //> t.row("dist",DISTANCE,dist).focus(start).var("dist[start]",dist[start]).step(WRITE,"起点距离设为 0，先标记再入队。");
+        q.offer(start); // 起点是第 0 层的唯一顶点
+        //> draw(n,edges,order,q,start,-1);
+        //> t.row("队列",QUEUE,q).focus(0).row("dist",DISTANCE,dist).focus(start).step(ENQUEUE,"起点入队，它与自身相距 0 条边。","start",start,"q",q,"dist",dist,"order",order);
+        while (!q.isEmpty()) { // 队列为空时没有待处理顶点
+            int u = q.poll(); // 拿走队首
+            //> draw(n,edges,order,q,u,-1);
+            //> t.row("队列",QUEUE,q).use("dist").focus(u).deps().step(DEQUEUE,"取出最早入队的 "+u+"，它属于第 "+dist[u]+" 层。","u",u,"dist[u]",dist[u],"q",q,"order",order);
+            order.add(u); // 正式开始处理这个顶点
+            //> draw(n,edges,order,q,u,-1);
+            //> t.use("访问顺序").focus(order.size()-1).var("order",order).var("g.get(u)",g.get(u)).step(VISIT_NODE,"处理 "+u+"，它的邻居依次为 "+g.get(u)+"。");
+            for (int v : g.get(u)) { // 每个邻居最先被某个父结点发现
+                //> draw(n,edges,order,q,u,v);
+                //< t.count(0,1).use("队列").focus().use("dist").focus(v).deps(u).quiz("需要把 "+v+" 放入队尾吗？（是/否）",dist[v]==-1,"只有距离仍为 −1 的点才首次入队。").step(COMPARE,dist[v]<0?"第一次看到 "+v+"，即将记录它的层数。":"点 "+v+" 已经发现，不重复入队。","u",u,"v",v,"dist[u]",dist[u],"dist[v]",dist[v],"q",q,"order",order);
+                if (dist[v] == -1) { // 还没有入过队
+                    dist[v] = dist[u] + 1; // 边数比当前点多一
+                    //> t.count(0,1).row("dist",DISTANCE,dist).focus(v).deps(u).var("dist[v]",dist[v]).step(WRITE,"从 "+u+" 走一步，dist["+v+"] = "+dist[v]+"。入队前先标记。");
+                    q.offer(v); // 排到当前候选之后
+                    //> draw(n,edges,order,q,u,v);
+                    //> t.row("队列",QUEUE,q).focus(q.size()-1).var("q",q).step(ENQUEUE,"将 "+v+" 排在队尾，等待更早发现的点处理完。");
+                }
+            }
+        }
+        //> draw(n,edges,order,q,-1,-1);
+        //< t.use("dist").focus().deps().step(RETURN_FUNCTION,"队列已空。输出出队次序，未到达的点距离仍为 −1。","order",order,"dist",dist,"q",q);
+        return order; // 结果按与起点之间的最少边数分层
+    }
+    //> private void draw(int n, int[][] es, List<Integer> order, Collection<Integer> active, int u, int v) {
+    //> List<Vertex> vs = new ArrayList<>();
+    //> for(int i=0; i<n; i++) vs.add(new Vertex(i,""+i, i==u?ACTIVE:i==v?FOCUS:active.contains(i)?Mark.PATH:order.contains(i)?DONE:NORMAL));
+    //> List<Edge> lines = new ArrayList<>();
+    //> for(int[] e : es){ int a=e[0], b=e[1]; boolean inspecting=(a==u&&b==v)||(a==v&&b==u); lines.add(new Edge(a,b,"",false,inspecting?ACTIVE:NORMAL)); }
+    //> t.network("无向图", GRAPH, vs, lines,order.isEmpty()&&active.contains(u)?"start":"u",u<0?null:u,"v",v<0?null:v).row("访问顺序",RESULT,order);
+    //> }

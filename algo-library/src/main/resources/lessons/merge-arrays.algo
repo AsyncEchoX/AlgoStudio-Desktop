@@ -1,0 +1,37 @@
+name=合并两个有序数组
+topics=数组与双指针
+difficulty=1
+lc=88
+slug=merge-sorted-array
+scene=两份记录各自已经有序，第一份尾部预留了空位。把第二份也放入第一份，不能提前覆盖仍待比较的记录。
+format=两行分别为非递减数组 A 和 B，空数组填 []。ACM 入口为 A 在末尾预留 B.length 个位置，原地向后填入合并结果。
+pre=有序数组、相向读写、剩余空间、稳定合并。
+idea=两个数组中最大的剩余元素就在两端。将较大的那个写到 A 末尾的空位，然后从后向前依次处理。这样不会把 A 尚未读取的值覆盖。
+proof=写入位置 k 等于 i+j+1。当 B 仍有元素时 k>i，所以在右侧写入总是安全。已经放好的尾段只包含最大的若干项，下一项自然是剩余两端较大者。
+vars=m 和 n 是两个有效长度，i、j 指向两段末尾，k 指向合并数组中待填的最后一个位置。
+invariant=每轮开始时 A[k+1, m+n) 已经有序，且是最终答案的对应后缀。A[0,i] 和 B[0,j] 是所有剩余元素。
+time=O(m+n)。每步确定一个位置，写指针最多退 m+n 次。
+space=O(1)。解法复用题设预留空间。ACM 为模拟题面而扩充数组的开销不属于合并过程。
+boundary=当 A 先耗尽，剩余 B 仍要复制。若 B 先耗尽，剩余 A 就在原位。相等时先写 B 可以使原 A 项在最终顺序中靠前。
+mistakes=从前往后直接覆盖会丢失 A 的首项。判断 i≥0 必须早于访问 a[i]。合并终止以 B 耗尽为准。
+pitch=我利用第一段数组的尾部空位，从最大值开始反向合并。只要 B 尚未用尽，写位置一定在所有未读 A 元素的右边。
+template=void merge(int[] a, int m, int[] b, int n) {\n    int i = m - 1, j = n - 1, k = m + n - 1;\n    while (j >= 0) {\n        boolean takeA = i >= 0 && a[i] > b[j];\n        a[k--] = takeA ? a[i--] : b[j--];\n    }\n    return;\n}
+case=1 2 3|2 5 6 => [1, 2, 2, 3, 5, 6]
+case=[]|1 => [1]
+case=3 4|[] => [3, 4]
+case=[]|[] => []
+case=-5 -2 -2|0 1 => [-5, -2, -2, 0, 1]
+run=int[] a=in.ints(), b=in.ints(); for(int[] x:List.of(a,b))for(int i=1;i<x.length;i++)in.check(x[i-1]<=x[i],"两组数据均应非递减"); int[] dest=Arrays.copyOf(a,a.length+b.length); s.merge(dest,a.length,b,b.length); return dest;
+%%
+    public void merge(int[] a, int m, int[] b, int n) { // a 末尾有 n 个可写位置
+        int i = m - 1, j = n - 1, k = m + n - 1; // 三个下标都从右侧开始
+        //> t.row("A · 含预留位置",a).ptr("i",i,"k",k).range(0,m).row("B",b).ptr("j",j).step(START,"A 的前 "+m+" 项有效，末尾 "+n+" 个 0 是预留位置。每次先安放最大的剩余项。","i",i,"j",j,"k",k);
+        while (j >= 0) { // 仍有 B 中的元素需要写入
+            boolean takeA = i >= 0 && a[i] > b[j]; // A 耗尽时只能取 B
+            //> t.use("A · 含预留位置").ptr("i",i,"k",k).range(0,i+1).use("B").ptr("j",j).range(0,j+1).quiz("下一项取自 A 还是 B？",takeA?"A":"B",i<0?"A 已经用尽。":"比较 "+a[i]+" 和 "+b[j]+"，较大者先放，相等先放 B。").step(COMPARE,"下标 "+k+" 应写入 "+(takeA?"A 中的 "+a[i]:"B 中的 "+b[j])+"。","i",i,"j",j,"k",k,"takeA",takeA);
+            a[k--] = takeA ? a[i--] : b[j--]; // 写入后只移动被使用一侧的读指针
+            //> t.row("A · 含预留位置",a).range(k+1,a.length).ptr("i",i,"k",k).focus(k+1).use("B").ptr("j",j).range(0,j+1).step(WRITE,"下标 "+(k+1)+" 已就位，完成的后缀长度为 "+(a.length-k-1)+"。","k",k,"i",i,"j",j);
+        }
+        //< t.use("A · 含预留位置").range(0,a.length).ptr().focus().step(RETURN_FUNCTION,"B 已全部写入。剩余的 A 元素无需移动。","a",a);
+        return; // 本次原地操作结束，调用者直接使用修改后的数组
+    }

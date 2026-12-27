@@ -1,0 +1,60 @@
+name=归并排序
+topics=基础算法
+difficulty=2
+lc=912
+slug=sort-an-array
+scene=一批记录可先分成较小的组处理。再将排好序的小组合回去，要求键相同的记录保持原来的相对次序。
+format=一行整数数组，输出从小到大的排列。支持重复值、负数和空数组。
+pre=左闭右开区间、递归出口、双指针合并两个有序数组。
+idea=先把 [lo, hi) 切为尽可能等长的两半，递归排好两半。比较两个未使用的首项，每次取小的放进缓冲数组，最后复制回原位置。
+proof=两个有序段的最小剩余项必然是两个首项之一。每次放入其中较小者就能延长有序前缀。递归以长度小于 2 的天然有序区间为基础，逐层合并得到整个有序数组。
+vars=mid 是左右段的分界，i 和 j 分别指向两段的下一个候选，k 是缓冲区写入位置，buf 由所有层共享。
+invariant=合并前左右段各自有序。写入 k 前，buf[lo, k) 是已经用掉的所有元素的有序排列，i 和 j 之前的元素恰好都已使用。
+time=O(n log n)。每层分治覆盖 n 个位置，每项被复制常数次，共有约 log₂ n 层。不依赖输入是否有序。
+space=O(n)。一份 n 项辅助数组由不同递归调用复用，另有 O(log n) 层调用栈。
+boundary=奇数长度右半会多一个元素。任何一段先用尽，另一段按原顺序写入即可。相等时优先取左段，因此稳定。
+mistakes=不要用未经边界检查的 a[i]、a[j]。不要还没完成合并就从缓冲区覆盖原数组。回写范围必须是当前的 [lo, hi)。
+pitch=我递归排序左右两半，再用双指针线性合并。每层总工作量都与数组长度成正比，层数对数级，稳定性由相等时先取左值保证。
+template=int[] sortArray(int[] a) {\n    int[] buf = new int[a.length];\n    sort(a, buf, 0, a.length);\n    return a;\n}\n\nvoid sort(int[] a, int[] buf, int lo, int hi) {\n    if (hi - lo < 2) return;\n    int mid = lo + (hi - lo) / 2;\n    sort(a, buf, lo, mid);\n    sort(a, buf, mid, hi);\n    int i = lo, j = mid;\n    for (int k = lo; k < hi; k++) {\n        boolean left = j == hi || (i < mid && a[i] <= a[j]);\n        buf[k] = left ? a[i++] : a[j++];\n    }\n    for (int k = lo; k < hi; k++) a[k] = buf[k];\n}
+case=7 2 5 1 8 3 5 => [1, 2, 3, 5, 5, 7, 8]
+case=[] => []
+case=-2 => [-2]
+case=4 4 4 => [4, 4, 4]
+case=2147483647 0 -2147483648 => [-2147483648, 0, 2147483647]
+case=3 2 1 => [1, 2, 3]
+run=int[] a=in.ints(); in.check(a.length<=80,"演示最多 80 项"); return s.sortArray(a);
+%%
+    public int[] sortArray(int[] a) { // 归并排序，所有调用共享暂存区
+        int[] buf = new int[a.length]; // 一次分配足够容纳整段的空间
+        //> t.row("a",a).row("buf",RESULT,buf).step(START,"不断分半，先排两侧，再从小到大写入缓冲区。","n",a.length);
+        sort(a, buf, 0, a.length); // 从整个数组开始
+        //< t.remove("buf").row("a",a).done(java.util.stream.IntStream.range(0,a.length).toArray()).step(RETURN_FUNCTION,"最外层归并完成，原数组已经有序。","a",a);
+        return a; // 最终结果已写回
+    }
+
+    private void sort(int[] a, int[] buf, int lo, int hi) { // 排序 [lo, hi)
+        //> t.enter("sort","["+lo+","+hi+")").row("a",a).range(lo,hi).step(ENTER_FUNCTION,"进入 ["+lo+", "+hi+")，区间长度为 "+(hi-lo)+"。","lo",lo,"hi",hi);
+        if (hi - lo < 2) { // 不超过一项，无须拆分
+            //< t.leave("有序").step(RETURN_FUNCTION,"小区间已经有序，返回父调用。");
+            return; // 区间长度小于二，直接退回上一层
+        }
+        int mid = lo + (hi - lo) / 2; // 划分为两个不重叠区间
+        //> t.ptr("lo",lo,"mid",mid,"hi",hi).var("mid",mid).step(SELECT_RANGE,"以 "+mid+" 为界，先处理左半，再处理右半。");
+        sort(a, buf, lo, mid); // 左半有序
+        sort(a, buf, mid, hi); // 右半有序
+        int i = lo, j = mid; // 分别指向两侧未使用的第一项
+        //> t.row("a",a).range(lo,hi).ptr("i",i,"j",j).step(UPDATE_VARIABLE,"两半已经各自有序，比较首项即可决定下一个最小值。","i",i,"j",j,"mid",mid,"hi",hi);
+        for (int k = lo; k < hi; k++) { // 每轮确定一个缓冲位置
+            //> boolean both=i<mid&&j<hi;
+            boolean left = j == hi || (i < mid && a[i] <= a[j]); // 右边用尽或左边更小，相等取左侧
+            //> t.use("a").ptr("i",i,"j",j).focus(left?i:j).count(both?1:0,both?2:0).quiz("下一项从哪边取？填 左 或 右",left?"左":"右",both?"比较 "+a[i]+" 和 "+a[j]+"，相等先取左侧。":"一段已经用尽，只能取另一侧。").step(both?READ:SELECT_RANGE,both?"两侧中优先取 "+(left?a[i]:a[j])+"。":(left?"右段":"左段")+"用尽，保留另一侧顺序。","i",i,"j",j,"k",k,"left",left);
+            buf[k] = left ? a[i++] : a[j++]; // 写入较小值，再推进对应指针
+            //> t.use("a").ptr("i",i,"j",j).focus().row("buf",RESULT,buf).ptr("k",k).range(lo,k+1).focus(k).count(0,both?0:1).step(WRITE,"写入 buf["+k+"] = "+buf[k]+"，缓冲区已有 "+(k-lo+1)+" 项就位。","i",i,"j",j,"k",k);
+        }
+        for (int k = lo; k < hi; k++) { // 只覆盖本轮排好的片段
+            a[k] = buf[k]; // 将有序片段复制回原数组
+            //> t.row("a",a).range(lo,hi).focus(k).use("buf").focus(k).ptr("k",k).count(0,1).step(WRITE,"把 buf["+k+"] 的 "+a[k]+" 复制回 a["+k+"]。","k",k,"lo",lo,"hi",hi);
+        }
+        //< t.use("buf").ptr().focus().range(-1,-1).use("a").focus().leave("有序").step(RETURN_FUNCTION,"区间 ["+lo+", "+hi+") 排序完成，回到上一层。");
+        return; // 本次原地操作结束，调用者直接使用修改后的数组
+    }

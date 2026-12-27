@@ -1,0 +1,42 @@
+name=分发饼干
+topics=贪心,数组与双指针
+difficulty=1
+lc=455
+slug=assign-cookies
+scene=每个孩子有一份最低需求，每块饼干只能交给一人。怎样分配才能让尽可能多的人得到足够大的饼干？
+format=第一行输入孩子们的正整数胃口，第二行输入饼干尺寸，均可为 []。每人至多一块，每块只给一人。输出最多满足人数。
+pre=升序排序、双指针、交换论证。先想一想大饼干为什么值得留给后面的孩子。
+idea=将胃口和饼干都从小到大排序。对胃口最小的未满足孩子，给他第一块够大的饼干。若一块饼干连这个孩子都满足不了，把它跳过。
+proof=能给当前孩子的最小饼干即使原本给了另一个孩子，也能让他和当前孩子交换。换去的饼干只会更大。如果当前孩子原来没分到，把这一份转给他就能保持满足总数。因此可以固定这次分配再处理剩余部分。
+vars=i 指向第一个未满足的孩子，也等于已满足人数。j 指向刚取出的饼干。g 和 s 在扫描前均已升序排序。
+invariant=比较前，前 j 块饼干已分配或证实过小，前 i 个孩子都得到满足。仍存在某个最优分配与这些决定一致。
+time=O(n log n + m log m)。两次对整数数组的排序占主导，扫描时两根指针至多分别前进 n 次、m 次。
+space=扫描本身为 O(1)。计入常用原地快速排序的调用栈时为 O(log n + log m)，具体额外排序缓冲取决于 JDK 实现。
+boundary=任意一组为空都返回 0。尺寸等于胃口就能满足。若孩子都已满足，提前停止，不再访问 g[i]。
+mistakes=一个过小的饼干只能跳过饼干指针，不能跳过孩子。不要让一块饼干同时贡献多名孩子。
+pitch=我把最小的够用饼干给最容易满足的孩子。小于这个胃口的饼干对其他人也没用，更大的饼干则留着满足更大的需求。交换后总数不减，所以可贪心。
+template=public int findContentChildren(int[] g, int[] s) {\n    Arrays.sort(g);\n    Arrays.sort(s);\n    int i = 0;\n    for (int j = 0; j < s.length && i < g.length; j++) {\n        if (s[j] >= g[i]) i++;\n    }\n    return i;\n}
+case=3 1 2|2 1 => 2
+case=1 2 3|1 1 => 1
+case=4 4 4|1 4 4 4 7 => 3
+case=[]|3 4 => 0
+case=9|[] => 0
+run=int[] g=in.ints(), a=in.ints(); for(int x:g) in.check(x>0,"胃口必须是正整数"); for(int x:a) in.check(x>0,"尺寸必须是正整数"); return s.findContentChildren(g,a);
+%%
+    public int findContentChildren(int[] g, int[] s) { // 为尽量多的孩子找到足够大的饼干
+        //> List<String> matched=new ArrayList<>(); t.row("胃口 g",g).row("尺寸 s",s).row("分配 · 胃口←尺寸",RESULT,matched).step(START,"先把两个数组各自升序排列。配对不受原始顺序限制。","孩子数",g.length,"饼干数",s.length);
+        Arrays.sort(g); // 先考虑最容易满足的孩子
+        //> t.row("胃口 g",g).step(WRITE,"胃口从小到大，先检查最小的未满足需求。","g",g);
+        Arrays.sort(s); // 先试最小尺寸，避免浪费大饼干
+        //> t.row("尺寸 s",s).step(WRITE,"按尺寸从小到大使用饼干，给后面的孩子尽量留下较大的饼干。","g",g,"s",s);
+        int i = 0; // 未满足孩子的下标，也是已满足的人数
+        for (int j = 0; j < s.length && i < g.length; j++) { // 每块饼干至多使用一次
+            //< t.use("胃口 g").ptr("i",i).range(i,g.length).focus(i).use("尺寸 s").ptr("j",j).range(j,s.length).focus(j).count(0,2).quiz("尺寸 "+s[j]+" 能否满足当前孩子？（是/否）",s[j]>=g[i],"需要至少 "+g[i]+"，相等也能分配。").step(COMPARE,"胃口为 "+g[i]+"，饼干尺寸为 "+s[j]+"。"+(s[j]<g[i]?"连最小的胃口也不够，跳过这块。":"这是剩下的第一块够用饼干。"),"i",i,"j",j,"g[i]",g[i],"s[j]",s[j]);
+            if (s[j] >= g[i]) { // 足够时完成这一对分配
+                i++; // 只在满足时才前进孩子指针
+                //> matched.add(g[i-1]+"←"+s[j]); t.use("胃口 g").ptr("i",i).range(i,g.length).focus(i-1).use("尺寸 s").range(j+1,s.length).row("分配 · 胃口←尺寸",RESULT,matched).focus(i-1).step(MOVE_POINTER,"给胃口 "+g[i-1]+" 的孩子尺寸 "+s[j]+"。已满足 "+i+" 人。","i",i,"j",j,"已分配",matched);
+            }
+        }
+        //< t.use("胃口 g").ptr().focus().range(i,g.length).use("尺寸 s").ptr().focus().step(RETURN_FUNCTION,i==g.length?"全部孩子都已满足。":"饼干用完，最多能满足 "+i+" 人。","i",i);
+        return i; // 未匹配成功的饼干不计入人数
+    }

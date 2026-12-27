@@ -1,0 +1,82 @@
+name=并查集
+topics=图论,进阶数据结构
+difficulty=2
+lc=547
+slug=number-of-provinces
+scene=起初每个站点各自独立，随后依次接入无向线路。两站之间只要能互相到达就属于同一组，求最终剩下多少组。
+format=第一行点数 n（1～16），第二行无向边 u v，分号分隔，至多 48 条，无边写 []。按顺序合并，输出最终连通分量数。关联题「省份数量」使用邻接矩阵输入。
+pre=树的根、父指针、无向图连通分量。此课先用按大小合并，路径压缩可在进阶专题继续观察。
+idea=每个点先单独成树。两点是否连通只需比较它们各自向上找到的根。不同根才进行合并，总让较小树的根挂到较大树的根下，以限制树高。
+proof=初始时树与连通分量一一对应。加入一条边时若端点同根，分量不变；若根不同，这条边恰好把两个分量连成一个，只需连接两个根。每次成功合并使分量数减少 1。
+vars=parent[x] 是父结点，根满足 parent[x] == x。size 只在根下标上表示该分量大小，groups 为当前根的数量，a、b 是待合并的两个根。
+invariant=所有 parent 指针形成无环森林，根自指。仅将一个根接到另一个根下，任何非根的现有子树都不会被拆散。
+time=O(V + E log(V + 1))。每当某点所在树被挂到另一棵树下，合并后分量至少扩大一倍，故每点深度至多 log₂V。每条边查根两次。
+space=O(V)。父指针和大小数组各 V 项。查根通过循环完成，不会额外占用递归栈。
+boundary=没有边时有 V 个分量。自环和重复边查到同一根，不改变分量数。按大小合并时允许两边大小相等，选择任一方为根都正确。
+mistakes=不要直接把边的一个端点接到另一个端点下，否则可能拆散原有分量。只改根的父指针。已变成非根的位置上残留的 size 无法代表当前分量大小。
+pitch=我把连通关系维护成一片森林。查询时沿父指针找根，合并时小树挂到大树下。成功连接两个根才减少分量数，这样重复边不会影响结果。
+template=public int components(int n, int[][] edges) {\n    int[] parent = new int[n], size = new int[n];\n    for (int i = 0; i < n; i++) { parent[i] = i; size[i] = 1; }\n    int groups = n;\n    for (int[] e : edges) {\n        int a = find(parent, e[0]), b = find(parent, e[1]);\n        if (a == b) continue;\n        if (size[a] < size[b]) { int x = a; a = b; b = x; }\n        parent[b] = a; size[a] += size[b];\n        groups--;\n    }\n    return groups;\n}\nprivate int find(int[] parent, int x) {\n    while (x != parent[x]) x = parent[x];\n    return x;\n}
+case=6|0 1;2 3;1 2;0 3;4 5 => 2
+case=4|[] => 4
+case=1|0 0 => 1
+case=3|0 1;1 2;2 0;0 1 => 1
+run=int n = in.range(in.num(), 1, 16); int[][] e = in.grid(); in.check(e.length <= 48, "最多 48 条边"); for (int[] r : e) { in.check(r.length == 2, "每条边需要 2 个数"); in.range(r[0], 0, n - 1); in.range(r[1], 0, n - 1); } return s.components(n, e);
+%%
+    public int components(int n, int[][] edges) { // 接收逐条加入的无向边
+        int[] parent = new int[n], size = new int[n]; // 父结点和根的大小
+        for (int i = 0; i < n; i++) { // 初始每点一个分量
+            parent[i] = i; // 自己就是根
+            size[i] = 1; // 树只有一个点
+        }
+        int groups = n; // 当前分量数量
+        //> displayedSize=size;
+        //> draw(parent,size,-1,-1);
+        //> t.step(START,"每个点都是自己的根。连入一条边之前，要分别找到两个端点的根。","groups",groups,"待加入边",edges);
+        for (int[] e : edges) { // 逐边合并
+            //> draw(parent,size,e[0],e[1],"u","v");
+            //> t.step(COMMAND,"准备连接 "+e[0]+" 与 "+e[1]+"。先各自沿父指针向上走。","u",e[0],"v",e[1],"groups",groups);
+            int a = find(parent, e[0]); // 第一个端点所在分量的代表
+            int b = find(parent, e[1]); // 第二个端点所在分量的代表
+            //> draw(parent,size,a,b);
+            //< t.quiz("本次会减少分量数吗？（是/否）",a!=b,"只有不同根才需要连接。").step(COMPARE,"查到根 "+a+" 和 "+b+"。"+(a==b?"已在同一分量，跳过。":"需要合并两棵树。"),"a",a,"b",b,"size[a]",size[a],"size[b]",size[b],"groups",groups);
+            if (a == b) continue; // 重复边和自环不改变结果
+            if (size[a] < size[b]) { // 保证 a 所在的树不小于 b
+                int tmp = a; a = b; b = tmp; // 交换根的角色
+                //> draw(parent,size,a,b);
+                //> t.step(UPDATE_VARIABLE,"交换两个根的角色，让较大的树作为新根。","a",a,"b",b,"size[a]",size[a],"size[b]",size[b],"groups",groups);
+            }
+            parent[b] = a; // 只让小树的根指向大树的根
+            //> draw(parent,size,a,b);
+            //> t.step(UPDATE_EDGE,"把根 "+b+" 指向根 "+a+"。原先两棵树的成员仍各自连通。","a",a,"b",b,"parent[b]",parent[b],"groups",groups,"parent",parent);
+            size[a] += size[b]; // 只有根上的大小仍有意义
+            //> draw(parent,size,a,b);
+            //> t.use("根大小").focus(a).var("size[a]",size[a]).count(0,1).step(WRITE,"新根 "+a+" 的大小更新为 "+size[a]+"。旧根不再单独计数。");
+            groups--; // 合并成功，减少一个分量
+            //> draw(parent,size,a,b);
+            //> t.step(UPDATE_VARIABLE,"新分量大小为 "+size[a]+"，还剩 "+groups+" 个分量。","a",a,"b",b,"size[a]",size[a],"groups",groups);
+        }
+        //> draw(parent,size,-1,-1);
+        //< t.step(RETURN_FUNCTION,"所有边处理完，数一数父指针指向自己的根，一共有 "+groups+" 个。","groups",groups,"parent",parent);
+        return groups; // 最终根的总数即连通分量数
+    }
+
+    private int find(int[] parent, int x) { // 基础版本只沿父指针走，不压缩路径
+        //> draw(parent,displayedSize,x,-1,"x","");
+        //> t.enter("find","x="+x).use("parent").focus(x).step(ENTER_FUNCTION,"从 "+x+" 出发查找代表。","x",x,"parent[x]",parent[x]);
+        while (parent[x] != x) { // 自指位置才是根
+            x = parent[x]; // 到达上一层
+            //> draw(parent,displayedSize,x,-1,"x","");
+            //> t.use("parent").focus(x).count(0,1).step(MOVE_POINTER,"移到父结点 "+x+"，继续判断是否自指。","x",x,"parent[x]",parent[x]);
+        }
+        //< t.leave(x).var("x",x).var("parent[x]",parent[x]).step(RETURN_FUNCTION,"找到根 "+x+"。");
+        return x; // 自指位置是该分量的代表
+    }
+
+    //> private int[] displayedSize;
+    //> private void draw(int[] parent,int[] size,int a,int b) { draw(parent,size,a,b,"a","b"); }
+    //> private void draw(int[] parent,int[] size,int a,int b,String first,String second) {
+    //> List<Vertex> vs = new ArrayList<>(); List<Edge> lines = new ArrayList<>(); List<String> rootSizes = new ArrayList<>();
+    //> for(int i=0;i<parent.length;i++) { vs.add(new Vertex(i,""+i,i==a?ACTIVE:i==b?FOCUS:parent[i]==i?Mark.PATH:NORMAL)); if(parent[i]!=i) lines.add(new Edge(i,parent[i],"",true,i==b?ACTIVE:NORMAL)); rootSizes.add(parent[i]==i?""+size[i]:"·"); }
+    //> t.network("父指针 · 根省略自环",GRAPH,vs,lines,first,a<0?null:a,second,b<0?null:b).row("parent",ARRAY,parent).row("根大小",ARRAY,rootSizes);
+    //> if(a>=0) t.use("parent").focus(b<0?new int[]{a}:new int[]{a,b});
+    //> }

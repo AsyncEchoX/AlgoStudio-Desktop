@@ -1,0 +1,66 @@
+name=并查集路径压缩
+topics=进阶数据结构,图论
+difficulty=2
+lc=1971
+slug=find-if-path-exists-in-graph
+scene=记录每个节点的直属上级，直到某个根节点指向自己。查询最终归属时顺便改短沿途的路径，看看重复查询会省去哪些访问。
+format=第一行是至多 32 个节点的父下标数组，根指向自己。第二行是至多 40 个待查节点下标。输出 [各次查得的根, 压缩后的父下标数组]。画布把父节点放在上层。
+pre=并查集代表、父指针森林、递归返回时改边。
+idea=find(x) 先沿 parent 走到根，再把回程中访问过的每个节点直接挂到同一个根。重复找同一条长链时，就能跳过已压缩的中间节点。
+proof=一个节点与其根始终同属一个集合。把父指针从原祖先改指更高的根没有跨越集合边界，代表不变。回程时根已知，沿途每个节点都可以安全直连。
+vars=x 是当前查询位置，parent[x] 是它的直接父节点，root 是递归返回的最终代表。图中上层为父节点，数组给出真实引用方向。
+invariant=find(x) 返回前，原路径上从 x 到根之间的所有访问节点都直接指向该根，未访问分支保持原父指针。
+time=本课只查既有森林，不再合并。一次查找最长 O(h)，n 个点做 q 次查找共 O(n+q)，因为每次越过非根父节点，回程就会永久移除该条间接边。与按大小合并混用时属于另一种分析。
+space=一次递归栈 O(h)，h 为当前查找路径高度。parent 本身占 O(n)，保存 q 次输出另需 O(q)。
+boundary=根查询不必改边。已经与根直连的节点不会越改越深。多棵树可各自压缩，输入不能形成除自指根外的环。
+mistakes=不要把 parent[x] 赋成随意一个祖先后就将其当作根。递归调用返回的代表必须继续向上传递；压缩不会自动改写没访问的分支。
+pitch=我先沿父指针找到代表，再在递归回程把沿途的父指针直接改成代表。集合关系不变，后续同一路径明显变短。
+template=private int find(int[] parent, int x) {\n    if (parent[x] == x) return x;\n    parent[x] = find(parent, parent[x]);\n    return parent[x];\n}\n\npublic List<List<Integer>> compress(int[] parent, int[] queries) {\n    List<Integer> roots = new ArrayList<>();\n    for (int x : queries) roots.add(find(parent, x));\n    return List.of(roots, Arrays.stream(parent).boxed().toList());\n}
+case=0 0 1 2 3 1 5|4 6 4 => [[0, 0, 0], [0, 0, 0, 0, 0, 0, 0]]
+case=0 0 1 3 3 4|5 2 => [[3, 0], [0, 0, 0, 3, 3, 3]]
+case=0|0 0 => [[0, 0], [0]]
+case=[]|[] => [[], []]
+case=0 0 1 2 3|2 => [[0], [0, 0, 0, 2, 3]]
+run=int[] parent=in.ints(), q=in.ints(); in.check(parent.length<=32&&q.length<=40,"最多 32 个节点和 40 次查找"); for(int p:parent) in.range(p,0,parent.length-1); for(int x:q) in.range(x,0,parent.length-1); for(int i=0;i<parent.length;i++){int p=i; for(int k=0;k<parent.length&&parent[p]!=p;k++) p=parent[p]; in.check(p==parent[p],"父下标中存在非自指环，请提供森林");} return s.compress(parent,q);
+%%
+    public List<List<Integer>> compress(int[] parent, int[] queries) { // 只在原有森林上做查找
+        List<Integer> roots = new ArrayList<>(); // 保存每次查找的代表
+        //> t.row("parent",parent).network(view(parent,-1)).step(START,"父节点画在上方，数组下标是节点编号。根的 parent 等于它自己。","parent",parent);
+        for (int x : queries) { // 不同查找共享已经压缩的路径
+            //> t.use("parent").ptr("x",x).focus(x).network(view(parent,x)).step(COMMAND,"从 "+x+" 查找代表。沿 parent 上行，回程时再改边。","x",x,"parent",parent);
+            roots.add(find(parent, x)); // 记录结果并原地压缩
+            //> t.network(view(parent,x)).use("parent").focus(x).ptr("x",x).step(WRITE,"节点 "+x+" 的代表是 "+roots.getLast()+"，此次访问过的路径已压缩。","x",x,"roots",roots,"parent",parent);
+        }
+        //< t.network(view(parent,-1)).use("parent").ptr().focus().step(RETURN_FUNCTION,"查找已完成，留意未访问分支仍保留原来的直接父节点。","roots",roots,"parent",parent);
+        return List.of(roots, Arrays.stream(parent).boxed().toList()); // 输出根序列与新父下标
+    }
+
+    private int find(int[] parent, int x) { // 返回代表，并修改路径
+        //> active.add(x); t.network(view(parent,x)).use("parent").focus(x).ptr("x",x).enter("find","x="+x).step(ENTER_FUNCTION,"查看 parent["+x+"] = "+parent[x]+"。","x",x,"parent[x]",parent[x]);
+        if (parent[x] == x) { // 自指位置才是根
+            //< restore(parent); t.leave(x).step(RETURN_FUNCTION,"找到根 "+x+"，现在沿调用栈返回。");
+            return x; // 根的父指针保持不变
+        }
+        int root = find(parent, parent[x]); // 先得到完整路径的根
+        //> t.network(view(parent,x)).use("parent").focus(x).ptr("x",x).var("root",root).step(UPDATE_VARIABLE,"父节点的查找已经返回代表 "+root+"，现在可以跳过中间节点。");
+        parent[x] = root; // 把当前节点直接连到根
+        //> t.row("parent",parent).focus(x).ptr("x",x).network(view(parent,x)).var("parent[x]",parent[x]).quiz("压缩后 parent["+x+"] 是多少？",root,"回程时把当前节点直接挂到已找到的根。").step(UPDATE_EDGE,"parent["+x+"] 改为 "+root+"，所属集合没有变。");
+        //< restore(parent); t.leave(root).step(RETURN_FUNCTION,"将同一个根 "+root+" 继续交给上一层。");
+        return root; // 逐层更新到查找起点
+    }
+    //> private final Deque<Integer> active=new ArrayDeque<>();
+    //> private Network view(int[] parent,int x) {
+    //>     var vs=new ArrayList<Vertex>(); var es=new ArrayList<Edge>();
+    //>     for(int i=0;i<parent.length;i++) {
+    //>         vs.add(new Vertex(i,""+i,i==x?ACTIVE:active.contains(i)?Mark.PATH:parent[i]==i?DONE:NORMAL));
+    //>         if(parent[i]!=i) es.add(new Edge(parent[i],i,"",false,i==x?ACTIVE:active.contains(i)?Mark.PATH:NORMAL));
+    //>     }
+    //>     return new Network("父指针森林 · 上方为父节点",TREE,vs,es,Map.of());
+    //> }
+
+    //> private void restore(int[] parent) {
+    //>     active.removeLast();
+    //>     if (active.isEmpty()) { t.use("parent").ptr().focus().network(view(parent,-1)); return; }
+    //>     int caller=active.getLast();
+    //>     t.use("parent").ptr("x",caller).focus(caller).network(view(parent,caller));
+    //> }

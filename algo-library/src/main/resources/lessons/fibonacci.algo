@@ -1,0 +1,55 @@
+name=斐波那契数列
+topics=递归与回溯,动态规划
+difficulty=1
+lc=509
+slug=fibonacci-number
+scene=某种序列从 0 和 1 开始，后一个数总由前两个数相加得到。给出序号，求该项并观察相同子问题是否重复出现。
+format=输入 n（0～30），输出第 n 项 F(n)。从 F(0) = 0 和 F(1) = 1 开始编号。
+pre=二叉递归树、整型数组和递归基线，了解阶乘的单分支递归后再对比。
+idea=计算第 n 项需要前两项。把每项第一次算出的结果留在 memo 数组中，后面的调用看到非负值就直接返回。树中还会出现相同参数的结点，但它们不再继续展开。
+proof=数学定义给出了两项基线。对 n ≥ 2，两个子问题的参数都严格更小，由归纳可知分别给出正确的前两项，两者之和就是目标值。缓存只省略重复运算，不更改递推。
+vars=memo[i] 保存第 i 项，−1 是未计算。a 是上一项，b 是上上项。栈帧各自保存 i 和 a，所有调用共享 memo。
+invariant=每次读到 memo[i] ≥ 0，格子中的数就是 F(i)。写入前两个依赖项都已经可用。
+time=O(n + 1)。缓存包含 0 和可能存在的 1，只有 2 到 n 需要展开。每个新参数各发起两次调用，命中缓存后不再进入子树。
+space=O(n + 1)。memo 长度 n + 1，向前一个参数递归时调用栈也会线性增长。
+boundary=n 为 0 时没有 memo[1]，只能给第 0 项赋值。下标从 0 开始，F(2) 与 F(1) 都是 1。
+mistakes=不要把 0 当成“没有算过”的统一标志，F(0) 本身就是 0。若扩大范围，F(47) 已超出 int。
+pitch=直接递归会反复求相同的前两项。我先保留递归结构，再让每个下标只展开一次。若只需要最后一个值，还可以迭代维护两个变量。
+template=public int fib(int n) {\n    int[] memo = new int[n + 1];\n    Arrays.fill(memo, -1);\n    memo[0] = 0;\n    if (n > 0) memo[1] = 1;\n    return calc(n, memo);\n}\nprivate int calc(int i, int[] memo) {\n    if (memo[i] != -1) return memo[i];\n    return memo[i] = calc(i - 1, memo) + calc(i - 2, memo);\n}
+case=6 => 8
+case=0 => 0
+case=1 => 1
+case=30 => 832040
+run=return s.fib(in.range(in.num(), 0, 30));
+%%
+    public int fib(int n) { // 求第 n 项
+        int[] memo = new int[n + 1]; // 每个下标分配一个缓存格
+        Arrays.fill(memo, -1); // −1 不可能是合法的斐波那契数
+        //> t.tree().row("memo",DP,memo).step(START,"负值表示还没计算。先把已知的递归基线写入缓存。","n",n,"memo",memo);
+        memo[0] = 0; // 第一个基线
+        //> t.row("memo",DP,memo).focus(0).var("memo",memo).step(UPDATE_DP,"第 0 项的值为 0，后续请求可直接命中。");
+        if (n >= 1) { // n 为零时没有下标 1
+            memo[1] = 1; // 第二个基线
+            //> t.row("memo",DP,memo).focus(1).var("memo",memo).step(UPDATE_DP,"第 1 项的值为 1，现在两个基线都已知。");
+        }
+        int result = calc(n, memo); // 递归用相同的数组
+        //< t.use("memo").focus(n).deps().step(RETURN_FUNCTION,"F("+n+") = "+result+"，其余缓存可直接查询。","n",n,"result",result);
+        return result; // 返回所求第 n 项
+    }
+
+    private int calc(int i, int[] memo) { // 参数 i 对应一个唯一状态
+        //> t.enter("calc","i="+i).use("memo").focus(i).deps().step(ENTER_FUNCTION,"请求第 "+i+" 项，查看缓存。","i",i,"memo[i]",memo[i]);
+        //< t.quiz("这次调用需要继续展开吗？（是/否）",memo[i]<0,"已有非负值时直接返回。").step(COMPARE,memo[i]<0?"这里还没值，依次求前两项。":"命中缓存，当前分支到此为止。");
+        if (memo[i] >= 0) { // 包括两项基线
+            //< t.leave(memo[i]).step(RETURN_FUNCTION,"返回缓存值 "+memo[i]+"，不再重复计算。");
+            return memo[i]; // 复用缓存，省去本层的两次递归
+        }
+        int a = calc(i - 1, memo); // 先求上一项
+        //> t.use("memo").focus(i).deps(i-1).step(READ,"上一项为 "+a+"，继续求第 "+(i-2)+" 项。","i",i,"a",a);
+        int b = calc(i - 2, memo); // 再求上上项，常能直接命中
+        //> t.use("memo").focus(i).deps(i-1,i-2).step(READ,"上上项为 "+b+"，现在两个依赖都已就绪。","i",i,"a",a,"b",b);
+        memo[i] = a + b; // 只在首次求解后写入
+        //> t.row("memo",DP,memo).focus(i).deps(i-1,i-2).var("memo[i]",memo[i]).step(UPDATE_DP,"写入 F("+i+") = "+a+" + "+b+" = "+memo[i]+"。");
+        //< t.leave(memo[i]).step(RETURN_FUNCTION,"本层返回 "+memo[i]+"，下次可复用。");
+        return memo[i]; // 本次加法的结果已经写入缓存
+    }

@@ -1,0 +1,46 @@
+name=递归求阶乘
+topics=递归与回溯
+difficulty=1
+lc=172
+slug=factorial-trailing-zeroes
+scene=n 个互不相同的座位牌依次摆成一排。计算一共有多少种排列，并沿递归栈观察各层如何接收上一层的结果。
+format=输入一个整数 n（0～20），输出 n! 的十进制值。关联的「阶乘后的零」进一步讨论怎样避免直接求出大阶乘。
+pre=方法调用、乘法、64 位有符号整数的范围。先观察递归深入时哪些乘法仍在等待。
+idea=把 n! 中最大的因子 n 摘出来，剩余乘积正好是 (n − 1)!。先把问题缩小直到 0!，再按相反方向把因子乘回去。
+proof=0! 是空乘积，值为 1。若子调用正确返回了 1 到 n − 1 的乘积，再乘 n 就恰好覆盖 1 到 n 的每个整数一次。
+vars=n 是当前栈帧负责的因子，smaller 是下层交回的乘积，result 是本层的返回值。外层 n 不会被内层的同名参数覆盖。
+invariant=factorial(n) 返回从 1 到 n 的乘积。每次进入函数让 n 减少 1，只有到达 0 时停止向下调用。
+time=O(n)。共调用 n + 1 次，其中 n 次在返回阶段完成一次乘法。
+space=O(n)。到达 0 时外侧还有 n 个尚未完成乘法的栈帧。
+boundary=0! = 1，1! 也等于 1。20! = 2432902008176640000 可以用 64 位有符号整数保存，再乘 21 就会超出范围。
+mistakes=若在 0 时返回 0，所有上层都会得到 0。使用 int 会从 13! 开始溢出。负数向下递减永远无法命中 0，必须预先拒绝。
+pitch=我把递归分为下降和回升两个阶段。下降时只保存当前因子，到达乘法单位元 1 后，再在返回途中依次做乘法。
+template=public long factorial(int n) {\n    if (n == 0) return 1L;\n    return n * factorial(n - 1);\n}
+case=5 => 120
+case=0 => 1
+case=1 => 1
+case=20 => 2432902008176640000
+run=return s.factorial(in.range(in.num(), 0, 20));
+%%
+    public long factorial(int n) { // n 取 0 到 20，结果可用 64 位有符号整数保存
+        //> if (depth == 0) t.tree().row("等待相乘",STACK,pending).step(START,"先让参数逐次减一，返回时再依次完成乘法。","n",n);
+        //> depth++;
+        //> t.enter("factorial","n="+n).step(ENTER_FUNCTION,"进入 factorial("+n+")。当前帧独立保存 n。","n",n);
+        if (n == 0) { // 空乘积是递归基线
+            //< depth--;
+            //< t.row("乘积",RESULT,List.of(1L)).leave(1L).step(RETURN_FUNCTION,"0! = 1。没有待乘因子时返回乘法单位元。");
+            return 1L; // 返回空乘积 1，让上层乘法有正确的起始值
+        }
+        //< pending.add(n);
+        //< t.row("等待相乘", STACK, pending).focus(pending.size()-1).quiz("下一层参数是多少？",n-1,"去掉因子 "+n+"，还要求比它小 1 的阶乘。").step(PUSH,"先记住因子 "+n+"，等待下层求出 "+(n-1)+"!。");
+        long smaller = factorial(n - 1); // 子问题完成后才继续本层
+        //> t.step(READ,"回到 n = "+n+" 的栈帧，子调用交回 "+smaller+"。","n",n,"smaller",smaller);
+        long result = n * smaller; // 在返回途中完成乘法
+        //> pending.removeLast();
+        //> t.row("等待相乘",STACK,pending).row("乘积",RESULT,List.of(result)).var("result",result).step(POP,n+" × "+smaller+" = "+result+"。本层等待的乘法已经完成。");
+        //< depth--;
+        //< t.leave(result).step(RETURN_FUNCTION,"返回 "+n+"! = "+result+"。");
+        return result; // 交回上层
+    }
+    //> private int depth;
+    //> private final List<Integer> pending = new ArrayList<>();

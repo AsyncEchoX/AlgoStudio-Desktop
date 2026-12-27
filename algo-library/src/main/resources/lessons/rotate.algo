@@ -1,0 +1,58 @@
+name=轮转数组
+topics=数组与双指针
+difficulty=2
+lc=189
+slug=rotate-array
+scene=环形轮班表整体向右平移 k 位，末尾移出去的人会从开头补入。k 可能大于总人数，要求在原数组内完成。
+format=第一行整数数组，第二行非负整数 k。将数组向右轮转 k 个位置，输出原地修改后的结果。
+pre=原地反转、取模、前后两段的拼接顺序。
+idea=把数组写成 A B，其中末段 B 有 k 项。整体反转得到 B 的逆序接 A 的逆序。再分别恢复两段内部顺序，最终得到 B A。
+proof=每个原元素经历两次反向，最终段内相对顺序不变。长度为 k 的后缀移到前面，其余项恰好右移 k 格，效果和轮转定义一致。
+vars=k 对长度取模后表示实际要前移的后缀长度，l 和 r 是当前反转区间中尚未互换的两端下标。
+invariant=每次交换结束后，原区间两侧已经互换的元素都到达镜像位置，尚未反转的部分只剩 [l,r]。
+time=O(n)。整体反转处理 n 项，两段分别反转的长度加起来仍为 n。
+space=O(1)。交换在原数组完成，三个反转调用串行执行，辅助空间固定。
+boundary=先处理空数组，再对长度取模。k=0 或 n 的倍数可以直接返回。单个元素无需交换。
+mistakes=向右轮转意味着把最后 k 个值移到最前。第二次反转的最后位置是 k−1，若误用 k 会侵入后一段。
+pitch=我将轮转看成连续两段交换。三次反转既调换两段的先后，又恢复各自内部顺序，不用额外数组。
+template=void rotate(int[] a, int k) {\n    int n = a.length;\n    if (n == 0) return;\n    k %= n;\n    if (k == 0) return;\n    reverse(a, 0, n - 1);\n    reverse(a, 0, k - 1);\n    reverse(a, k, n - 1);\n    return;\n}\n\nvoid reverse(int[] a, int l, int r) {\n    while (l < r) {\n        int x = a[l];\n        a[l] = a[r];\n        a[r] = x;\n        l++;\n        r--;\n    }\n    return;\n}
+case=1 2 3 4 5 6 7|3 => [5, 6, 7, 1, 2, 3, 4]
+case=[]|4 => []
+case=-1 -2 3|4 => [3, -1, -2]
+case=1 2 3|3 => [1, 2, 3]
+run=int[] a=in.ints(); int k=in.num(); in.check(k>=0,"轮转次数应为非负整数"); s.rotate(a,k); return a;
+%%
+    public void rotate(int[] a, int k) { // 向右轮转 k 项
+        int n = a.length; // 先判断空数组
+        //> t.row("a",a).step(START,"轮转的目标是把末尾一段整体移到开头，段内顺序保持不变。","n",n,"k",k);
+        if (n == 0) { // 不能对零取模
+            //< t.step(RETURN_FUNCTION,"空数组没有元素需要移动，直接返回。");
+            return; // 避免执行 k % 0
+        }
+        k %= n; // 去掉不会改变排列的整圈
+        //> t.range(n-k,n).var("k",k).quiz("实际需要前移的后缀有几项？",k,"轮转次数对 "+n+" 取余。").step(SELECT_RANGE,"高亮末尾的 "+k+" 个值，它们要移到最前。");
+        if (k == 0) { // 没有剩余位移
+            //< t.step(RETURN_FUNCTION,"轮转整圈后每个值都回到原处。");
+            return; // 原数组已经是答案
+        }
+        reverse(a, 0, n - 1); // 整体反转，先调换两段顺序
+        reverse(a, 0, k - 1); // 还原原后缀的内部顺序
+        reverse(a, k, n - 1); // 还原原前缀的内部顺序
+        //< t.row("a",a).range(0,k).step(RETURN_FUNCTION,"末尾 "+k+" 项已移到开头，原来的前缀保持内部顺序。","a",a);
+        return; // 本次原地操作结束，调用者直接使用修改后的数组
+    }
+
+    private void reverse(int[] a, int l, int r) { // 互换闭区间的镜像下标
+        //> t.enter("reverse",l+", "+r).range(l,r+1).ptr("l",l,"r",r).step(ENTER_FUNCTION,"反转下标 "+l+" 到 "+r+" 的这一段。","l",l,"r",r);
+        while (l < r) { // 相遇后无需交换
+            int x = a[l]; // 暂存左侧
+            a[l] = a[r]; // 右值放到左端
+            a[r] = x; // 左值放到右端
+            //> t.row("a",a).ptr("l",l,"r",r).swap(l,r).step(SWAP,"交换下标 "+l+" 与 "+r+" 上的值。","l",l,"r",r);
+            l++; // 两侧各收缩一格
+            r--; // 右端也已归位，向左收缩一步
+            //> t.ptr("l",l,"r",r).range(l,r+1).focus().var("l",l).var("r",r).step(MOVE_POINTER,"镜像端点已经就位，继续处理中间的元素。");
+        }
+        //< t.leave("完成").step(RETURN_FUNCTION,"当前区间反转完成，返回上一层。");
+        return; // 本次原地操作结束，调用者直接使用修改后的数组
+    }

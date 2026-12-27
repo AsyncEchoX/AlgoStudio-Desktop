@@ -1,0 +1,72 @@
+name=腐烂的橘子
+topics=图论,栈队列与堆
+difficulty=2
+lc=994
+slug=rotting-oranges
+scene=每分钟，已腐烂的橘子会让上下左右相邻的新鲜橘子腐烂。多处同时开始，求全部腐烂的最短时间，识别永远到达不了的位置。
+format=输入一行矩阵，行间用分号分隔，如 2 1 1;1 1 0;0 1 1。0 为空格，1 为新鲜，2 为腐烂。最多 8 × 8，空矩阵写 []。输出腐烂全部橘子的最少分钟数，无法完成返回 −1。
+pre=多源 BFS、先进先出队列、网格坐标与一维编号互转。
+idea=所有初始腐烂橘子同时作为第 0 层入队。一分钟只能从上一层扩散到相邻新鲜格。先记住当前队列长度，恰好弹出这么多次；新加入的格子留到下一分钟再传播。
+proof=把每个橘子视为顶点，相邻橘子之间边长为 1。多源 BFS 按到最近腐烂源的距离递增处理，所以第一次变成 2 的分钟就是最早可能的感染时间。最后一颗新鲜橘子变色时的层号即答案。
+vars=q 按层保存格子编号 r · cols + c，fresh 是还未腐烂的数量，minutes 是已完成的传播轮数，size 是本轮开始时的队列长度。
+invariant=一轮开始时队列中的格子都恰好在第 minutes 分钟腐烂。刚入队的格子当场写成 2，保证下一层不会重复加入同一个位置。
+time=O(R · C)。扫描一次网格，每个橘子最多入队一次，出队后只检查四个方向。
+space=O(R · C)。若所有橘子一开始都已腐烂，队列可以包含整个网格。格子状态原地改写。
+boundary=没有新鲜橘子返回 0，包括空矩阵。没有腐烂源但仍有新鲜橘子返回 −1。空格无法充当中转。
+mistakes=在内层条件中直接读取 q.size() 会让同一分钟里刚入队的橘子继续扩散，破坏时间含义。多个初始源必须一起入队。
+pitch=我用一轮 BFS 表示一分钟，初始腐烂点同时出发。每发现一颗新鲜橘子就立即标记并减少计数。扩散结束后若仍有新鲜橘子，就说明它与所有源隔离。
+template=public int orangesRotting(int[][] grid) {\n    if (grid.length == 0) return 0;\n    int rows = grid.length, cols = grid[0].length;\n    int fresh = 0, minutes = 0;\n    int[] d = {-1, 0, 1, 0, -1};\n    Queue<Integer> q = new ArrayDeque<>();\n    for (int r = 0; r < rows; r++) for (int c = 0; c < cols; c++) {\n        if (grid[r][c] == 1) fresh++;\n        if (grid[r][c] == 2) q.offer(r * cols + c);\n    }\n    while (!q.isEmpty() && fresh > 0) {\n        int size = q.size();\n        for (int i = 0; i < size; i++) {\n            int p = q.poll(), r = p / cols, c = p % cols;\n            for (int j = 0; j < 4; j++) {\n                int x = r + d[j], y = c + d[j+1];\n                if (x < 0 || x >= rows || y < 0 || y >= cols || grid[x][y] != 1) continue;\n                grid[x][y] = 2; fresh--; q.offer(x * cols + y);\n            }\n        }\n        minutes++;\n    }\n    return fresh == 0 ? minutes : -1;\n}
+case=2 1 1;1 1 0;0 1 1 => 4
+case=2 1 1;0 1 1;1 0 1 => -1
+case=0 2 => 0
+case=1 => -1
+case=2 1 1 1 2 => 2
+case=[] => 0
+run=int[][] g = in.grid(); in.check(g.length <= 8 && (g.length == 0 || g[0].length <= 8), "最多 8 × 8 格"); for (int[] row : g) for (int x : row) in.range(x, 0, 2); return s.orangesRotting(g);
+%%
+    public int orangesRotting(int[][] grid) { // 多个腐烂源同步扩散
+        int rows = grid.length; // 支持空矩阵
+        int cols = rows == 0 ? 0 : grid[0].length; // 空输入没有任何列
+        int fresh = 0, minutes = 0; // 初始没有经过时间
+        Queue<Integer> q = new ArrayDeque<>(); // 存行优先编号
+        //> t.grid("0 空 · 1 新鲜 · 2 腐烂",grid,-1,-1).row("队列 · 格编号",QUEUE,q).step(START,"先统计新鲜橘子。所有已有的腐烂源都要在第 0 分钟入队。","rows",rows,"cols",cols,"minutes",minutes,"fresh",fresh,"q",q);
+        for (int r = 0; r < rows; r++) { // 扫描每一行
+            for (int c = 0; c < cols; c++) { // 扫描每一列
+                if (grid[r][c] == 1) { // 遇到新鲜橘子
+                    fresh++; // 统计未腐烂数量
+                    //> t.grid("0 空 · 1 新鲜 · 2 腐烂",grid,r,c).step(UPDATE_VARIABLE,"发现一个新鲜橘子，当前共 "+fresh+" 个。","r",r,"c",c,"fresh",fresh,"q",q,"minutes",minutes);
+                }
+                if (grid[r][c] == 2) { // 现有的腐烂橘子都属于第 0 层
+                    q.offer(r * cols + c); // 坐标压成一维编号
+                    //> t.grid("0 空 · 1 新鲜 · 2 腐烂",grid,r,c).row("队列 · 格编号",QUEUE,q).step(ENQUEUE,"腐烂源 ("+r+", "+c+") 的编号为 "+(r*cols+c)+"，加入第 0 层。","r",r,"c",c,"q",q,"fresh",fresh,"minutes",minutes);
+                }
+            }
+        }
+        int[] d = {-1, 0, 1, 0, -1}; // 上、右、下、左
+        //< t.step(READ,"扫描完毕。新鲜橘子 "+fresh+" 个，初始腐烂源 "+q.size()+" 个。","q",q,"minutes",minutes,"fresh",fresh);
+        while (fresh > 0 && !q.isEmpty()) { // 没有新鲜橘子或没有传播源时终止
+            int size = q.size(); // 锁定本轮原有的元素个数
+            //> t.use("队列 · 格编号").range(0,size).quiz("这一分钟只处理多少个出队元素？",size,"先固定本轮开始时的队列长度。").step(ENTER_LOOP,"第 "+(minutes+1)+" 分钟只处理原有的 "+size+" 个编号，新入队的留到下一轮。","size",size,"fresh",fresh,"minutes",minutes,"q",q);
+            for (int i = 0; i < size; i++) { // 仅弹出上一层
+                int p = q.poll(); // 获取当前源
+                //> t.row("队列 · 格编号",QUEUE,q).range(0,size-i-1).step(DEQUEUE,"取出本轮编号 "+p+"，本轮还有 "+(size-i-1)+" 个旧编号待处理。","p",p,"i",i,"size",size,"q",q,"minutes",minutes,"fresh",fresh);
+                int r = p / cols, c = p % cols; // 还原坐标
+                //> t.grid("0 空 · 1 新鲜 · 2 腐烂",grid,r,c).step(VISIT_NODE,"从编号 "+p+" 还原坐标 ("+r+", "+c+")，检查四邻。","p",p,"r",r,"c",c,"i",i,"size",size,"fresh",fresh,"minutes",minutes,"q",q);
+                for (int j = 0; j < 4; j++) { // 扫描四个方向
+                    int x = r + d[j], y = c + d[j + 1]; // 邻格坐标
+                    //< if(x>=0&&x<rows&&y>=0&&y<cols)t.grid("0 空 · 1 新鲜 · 2 腐烂",grid,x,y,p).count(0,1).step(COMPARE,"查看 ("+x+", "+y+")。"+(grid[x][y]==1?"是新鲜橘子，下一步标记为腐烂。":grid[x][y]==2?"已被标记过，不能重复入队。":"是空格，无法传播。"),"r",r,"c",c,"x",x,"y",y,"grid[x][y]",grid[x][y],"minutes",minutes,"fresh",fresh,"q",q,"i",i,"size",size);
+                    if (x < 0 || x >= rows || y < 0 || y >= cols || grid[x][y] != 1) continue; // 只处理合法新鲜格
+                    grid[x][y] = 2; // 提前标记避免同一轮重复感染
+                    //> t.grid("0 空 · 1 新鲜 · 2 腐烂",grid,x,y,p).var("grid[x][y]",grid[x][y]).step(WRITE,"("+x+", "+y+") 在第 "+(minutes+1)+" 分钟变为 2。现在其他传播源不会再感染这一格。");
+                    fresh--; // 剩余新鲜数减一
+                    //> t.var("fresh",fresh).step(UPDATE_VARIABLE,"新鲜橘子减一，还剩 "+fresh+" 个。");
+                    q.offer(x * cols + y); // 下一分钟才作为新的传播源
+                    //> t.row("队列 · 格编号",QUEUE,q).range(0,size-i-1).focus(q.size()-1).var("q",q).step(ENQUEUE,"新增编号 "+(x*cols+y)+" 在队尾，暂时不能继续扩散。");
+                }
+            }
+            minutes++; // 一整层结束才增加时间
+            //> t.row("队列 · 格编号",QUEUE,q).step(UPDATE_VARIABLE,"第 "+minutes+" 分钟结束，下一层共有 "+q.size()+" 个点。","minutes",minutes,"fresh",fresh,"q",q);
+        }
+        //< t.grid("0 空 · 1 新鲜 · 2 腐烂",grid,-1,-1).step(RETURN_FUNCTION,fresh==0?"所有橘子已经腐烂，共需 "+minutes+" 分钟。":"队列已空，仍有 "+fresh+" 个新鲜橘子，无法完成。","fresh",fresh,"minutes",minutes,"q",q);
+        return fresh == 0 ? minutes : -1; // 剩余新鲜格意味着不可达
+    }

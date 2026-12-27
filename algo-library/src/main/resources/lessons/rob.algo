@@ -1,0 +1,65 @@
+name=打家劫舍
+topics=动态规划
+difficulty=2
+lc=198
+slug=house-robber
+scene=每间房屋给出一个金额，不能同时选择相邻两间。求一排房屋能取得的最大总额，并用画布上的下标复核一组选择。
+format=一行非负整数数组 nums，最多 80 项，每项不超过 10⁷。输出不选相邻房屋时能取得的最大总金额。额外回溯一组最优下标。
+pre=数组下标、分类讨论、Math.max。用同一输入比较普通递归、记忆化搜索、自底向上填表与滚动变量四个版本。
+idea=① 定义状态。dp[i] 表示前 i 间房的最优收益，第 i 间在 nums[i − 1]。\n② 确定递推式。当 i ≥ 2 时，dp[i] = max(dp[i − 1], dp[i − 2] + nums[i − 1])。前一项是跳过这间，后一项是选择这间并跳过上一间。\n③ 初始化。空前缀 dp[0] = 0，有房时 dp[1] = nums[0]。\n④ 确定顺序。每格只看左侧两格，所以从 i = 2 递增到 n。\n⑤ 举例推导。输入 [2, 7, 9, 3, 1]，先写 dp[0] = 0、dp[1] = 2。\ndp[2] = max(2, 0 + 7) = 7\ndp[3] = max(7, 2 + 9) = 11\ndp[4] = max(11, 7 + 3) = 11\ndp[5] = max(11, 11 + 1) = 12\n最终 dp = [0, 2, 7, 11, 11, 12]。选择下标 0、2、4，收益 2 + 9 + 1 = 12。
+proof=每种合法选择都恰好属于“选最后一间”或“不选最后一间”。在前一种情况下，前一间必定不能选，留下的前缀可以独立求最优。若前缀并非最优，替换成更优前缀就能增加总收益且不会引入相邻冲突。
+vars=i 是计入考虑的房屋数量，take 是选第 i 间的总收益，skip 是跳过它的总收益，dp[i] 是二者较大值，不代表一定选择了该间。picked 保存从最优表恢复的房屋下标，从 0 开始。
+invariant=计算第 i 格前，dp[0..i) 已是各自前缀的最优值。空前缀也占一格，所以 dp 的长度比 nums 多 1。
+time=O(n)。递归版把同一前缀反复展开，最坏呈指数增长。记忆化与填表都只计算 n + 1 个前缀，每个非初始格只比较两项。恢复路径每次至少退一间，也只需线性时间。
+space=O(n) 保存状态表与选中下标。记忆化还需要 O(n) 递归栈。若只要收益，保留前两格即可优化到 O(1)，可在「打家劫舍 · 滚动变量」中对照。
+boundary=没有房屋时答案为 0。一间房直接取其非负金额。两个候选收益相等时，跳过也能达到最优值。全部为 0 也能正常处理。
+mistakes=i 表示前缀长度，别把它当作房屋下标。第 i 间的金额取 nums[i − 1]。选择第 i 间时不要加 dp[i − 1]，它可能已经选了相邻房屋。
+pitch=我按是否选择最后一间划分所有方案。选择就跳过前一间，放弃就沿用前一格的最优值。这样每次只读已知的两格，用线性时间求解，也能滚动压缩空间。
+template=public int rob(int[] nums) {\n    int n = nums.length;\n    int[] dp = new int[n + 1];\n    if (n > 0) dp[1] = nums[0];\n    for (int i = 2; i <= n; i++) {\n        int take = dp[i - 2] + nums[i - 1];\n        int skip = dp[i - 1];\n        dp[i] = Math.max(take, skip);\n    }\n    return dp[n];\n}
+case=2 7 9 3 1 => 12
+case=[] => 0
+case=8 => 8
+case=2 1 1 2 => 4
+case=0 0 0 => 0
+case=1 2 3 1 => 4
+run=int[] a = in.ints(); in.check(a.length <= 80, "最多演示 80 间房"); for (int x : a) in.range(x, 0, 10000000); return s.rob(a);
+%%
+    public int rob(int[] nums) { // 计算一排房屋的最大合法收益
+        int n = nums.length; // 房屋总数
+        int[] dp = new int[n + 1]; // dp[i] 对应前 i 间房，多一格给空前缀
+        //> t.row("nums",nums).row("dp",DP,dp).step(START,"① 定义：dp[i] 表示前 i 间的最大收益。先看空前缀，尚未计算的格子保留数组初值 0。","n",n,"dp",dp);
+        //> t.use("nums").range(0,n).step(SELECT_RANGE,"② 递推：i ≥ 2 时，选这间得 dp[i−2] + nums[i−1]，跳过得 dp[i−1]。两项取最大值。");
+        dp[0] = 0; // 零间房的最优收益为零
+        //> t.use("nums").range(-1,-1).use("dp").focus(0).count(0,1).step(UPDATE_DP,"③ 初始化：一间也没有时收益为 0。","n",n,"dp[0]",0);
+        if (n > 0) { // 防止空输入访问 nums[0]
+            dp[1] = dp[0] + nums[0]; // 只有一间，非负金额可以直接取
+            //> t.use("nums").focus(0).row("dp",DP,dp).focus(1).deps(0).count(0,3).step(UPDATE_DP,"③ 只有第 1 间，可选 "+nums[0]+" 或跳过得 0。金额非负，写入 "+dp[1]+"。","n",n,"take",nums[0],"skip",0,"dp[0]",0,"dp[1]",dp[1]);
+        }
+        //< t.step(n>=2?ENTER_LOOP:EXIT_LOOP,"④ 顺序：按前缀从短到长计算。"+(n<2?"当前输入只有初始状态。":"从 i = 2 走到 "+n+"，每次都先读左边的两格。"));
+        for (int i = 2; i <= n; i++) { // 左侧状态已经就绪
+            int take = dp[i - 2] + nums[i - 1]; // 选当前间就不能选前一间
+            //> t.use("nums").ptr("i−1",i-1).focus(i-1).use("dp").ptr("i",i).focus(i).deps(i-2).count(0,1).step(READ,"⑤ 选第 "+i+" 间，跳过前一间。dp["+(i-2)+"] + "+nums[i-1]+" = "+dp[i-2]+" + "+nums[i-1]+" = "+take+"。","i",i,"take",take,"nums[i−1]",nums[i-1]);
+            int skip = dp[i - 1]; // 不选当前间就沿用前缀最优值
+            //> t.use("dp").deps(i-2,i-1).var("skip",skip).step(READ,"跳过第 "+i+" 间，可保留前 "+(i-1)+" 间的最优值 "+skip+"。比较选和不选。");
+            dp[i] = Math.max(take, skip); // 两种选择穷尽了合法方案
+            //> t.row("dp",DP,dp).ptr("i",i).focus(i).deps(i-2,i-1).count(1,1).quiz("dp["+i+"] 应该写入多少？",dp[i],"取 max("+take+", "+skip+")。").step(UPDATE_DP,"选得 "+take+"，不选得 "+skip+"。"+(take>skip?"选当前间更优。":take<skip?"跳过当前间更优。":"两者一样好。")+" 写入 dp["+i+"] = "+dp[i]+"。","i",i,"take",take,"skip",skip,"dp[i]",dp[i]);
+        }
+        List<Integer> picked = new ArrayList<>(); // 额外练习：从最后一格恢复一个最优选择
+        //> t.use("nums").focus().ptr().use("dp").ptr("n",n).focus(n).deps().step(READ,"最优表已算完。比较相邻两格，若相等可跳过当前间，若增加就选它，并跳过隔壁。","n",n,"dp",dp,"picked",picked);
+        int i = n; // 从整个前缀开始往回走
+        while (i > 0) { // 没有房屋时结束
+            //< t.use("nums").focus(i-1).ptr("i−1",i-1).use("dp").ptr("i",i).focus(i).deps(i-1).count(0,2).step(COMPARE,"比较 dp["+i+"] = "+dp[i]+" 和 dp["+(i-1)+"] = "+dp[i-1]+"。","i",i,"dp[i]",dp[i],"dp[i−1]",dp[i-1],"picked",picked);
+            if (dp[i] == dp[i - 1]) { // 即使不选当前间也能取得最优值
+                i--; // 跳过这一间
+                //> t.use("nums").ptr().focus().use("dp").ptr("i",i).focus(i).deps().step(BACKTRACK,"两格相同，跳过下标 "+i+"，继续检查前 "+i+" 间。","i",i,"picked",picked);
+            } else { // 只有当前间能解释这一步的严格增长
+                picked.add(i - 1); // 只有选中当前间才会提高收益
+                //> t.use("nums").done(picked.stream().mapToInt(Integer::intValue).toArray()).var("picked",picked).step(BACKTRACK,"收益增加，所以选中下标 "+(i-1)+"，金额为 "+nums[i-1]+"。");
+                i = Math.max(0, i - 2); // 还要排除相邻的前一间
+                //> t.use("nums").ptr().focus().use("dp").ptr("i",i).focus(i).deps().step(MOVE_POINTER,"不能再选相邻房屋，回到前 "+i+" 间。","i",i,"picked",picked);
+            }
+        }
+        Collections.reverse(picked); // 让下标按原数组顺序排列
+        //< t.use("nums").ptr().focus().done(picked.stream().mapToInt(Integer::intValue).toArray()).use("dp").ptr("n",n).focus(n).deps().step(RETURN_FUNCTION,"选择下标 "+picked+"，总收益 "+dp[n]+"。完整表格为 "+Arrays.toString(dp)+"。","n",n,"dp",dp,"dp[n]",dp[n],"picked",picked);
+        return dp[n]; // 最后一格代表整排房屋
+    }

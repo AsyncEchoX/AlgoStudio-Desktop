@@ -1,0 +1,52 @@
+name=柱状图中最大的矩形
+topics=栈队列与堆
+difficulty=3
+lc=84
+slug=largest-rectangle-in-histogram
+scene=一排等宽的立柱拼成阶梯形轮廓。底边放在水平基线上，能完全放入轮廓内的最大矩形面积是多少？
+format=输入一行柱高，范围 0 至 10000。每根柱宽 1，输出连续柱子中能放下的最大矩形面积。可切换到柱状图视图观察宽度。
+pre=单调栈、开区间宽度、以最矮柱为矩形高度。建议先练每日温度。
+idea=把每根柱都当作一次可能的最低高度。维护高度严格递增的下标栈。一旦出现更矮或等高的新柱，就给旧栈顶结算右边界。弹出后新栈顶给出左侧第一个更矮的位置。
+proof=弹出下标 j 时，它和新栈顶 left 之间、它和 i 之间的柱子都不低于 heights[j]，所以开区间 (left, i) 能撑住这个高度。若 i 恰好与 j 等高，旧柱可能没扩到最右，但 i 会继承更早的左边界。每段最优矩形最终由最右边的最低柱结算。
+vars=i 是触发结算的右边界，j 是弹出的候选最低柱，left 是左侧最近的更矮柱。可用宽度为 i−left−1，best 是已结算的最大面积。
+invariant=保存的下标递增，高度也严格递增。每个栈内下标右边已经处理的柱子都比它高，因此其最终可扩展宽度还没有确定。
+time=O(n)。每根柱只入栈一次、出栈一次。最后的虚拟矮柱只负责把剩余候选全部结算。
+space=O(n)。严格递增时，直到扫描末尾以前所有柱子都保留在栈中。
+boundary=空数组面积为 0。用虚拟高度 −1 统一清空非负柱子，不访问 heights[n]。相同高度连续出现时由最后一根负责完整宽度。
+mistakes=宽度不是 i−j，而是 i−left−1。必须在弹栈后读取 left。相等高度也弹出时要理解左边界的继承，不能声称右侧一定严格更矮。
+pitch=我按矩形高度枚举最低柱，用递增栈同时确定两侧边界。遇到不更高的柱时弹出旧候选，按开区间计算面积。最后补一个矮哨兵结算余下柱子。
+template=public int largestRectangleArea(int[] heights) {\n    Deque<Integer> st = new ArrayDeque<>();\n    int n = heights.length, ans = 0;\n    for (int i = 0; i <= n; i++) {\n        int h = i == n ? -1 : heights[i];\n        while (!st.isEmpty() && heights[st.peek()] >= h) {\n            int j = st.pop(), left = st.isEmpty() ? -1 : st.peek();\n            ans = Math.max(ans, heights[j] * (i-left-1));\n        }\n        if (i < n) st.push(i);\n    }\n    return ans;\n}
+case=2 1 5 6 2 3 => 10
+case=2 2 2 => 6
+case=1 2 3 4 => 6
+case=0 3 0 => 3
+case=[] => 0
+case=10000 => 10000
+run=int[] h=in.ints(); for(int x:h) in.range(x,0,10000); return s.largestRectangleArea(h);
+%%
+    public int largestRectangleArea(int[] heights) { // 每个被弹出的高度贡献一个可行矩形
+        Deque<Integer> stack = new ArrayDeque<>(); // 从底到顶的高度严格递增
+        int n = heights.length, best = 0; // 空图的最大面积为零
+        //> int begin=0, end=0; t.row("柱高",heights).row("未结算下标",STACK,stack).step(START,"先保存仍有机会向右延伸的柱子。遇到更矮或等高的柱子时再结算。","n",n,"best",best);
+        for (int i = 0; i <= n; i++) { // 最后一轮专门清空剩余候选
+            int h = i == n ? -1 : heights[i]; // 虚拟哨兵比所有真实柱子都矮
+            //> t.use("柱高").ptr("i",i).focus(i<n?new int[]{i}:new int[0]).range(-1,-1).use("未结算下标").focus().step(UPDATE_VARIABLE,i==n?"到达右开边界，用虚拟高度 −1 清空栈。":"当前柱高 "+h+"，检查是否阻挡旧候选继续延伸。","i",i,"h",h,"best",best,"stack",stack);
+            //< t.quiz("现在需要结算栈顶吗？（是/否）",!stack.isEmpty()&&heights[stack.getLast()]>=h,stack.isEmpty()?"栈为空，没有候选。":"比较栈顶高度 "+heights[stack.getLast()]+" 与新高度 "+h+"。").step(COMPARE,"栈顶高度只要不小于当前高度，就取出并计算面积。");
+            while (!stack.isEmpty() && heights[stack.getLast()] >= h) { // 同高时让较新的柱子接管左边界
+                int j = stack.removeLast(); // j 是本次矩形的最低柱
+                //> t.row("未结算下标",STACK,stack).use("柱高").focus(j).ptr("j",j,"i",i).var("stack",stack).var("j",j).step(POP,"取出下标 "+j+"，高度为 "+heights[j]+"。"+(h==heights[j]?"等高新柱会继续尝试更宽的范围。":"右侧遇到严格更矮的柱子。"));
+                int left = stack.isEmpty() ? -1 : stack.getLast(); // 弹出之后才知道左边界
+                int width = i - left - 1; // 两个端点都不能计入本次宽度
+                //> t.use("柱高").range(left+1,i).ptr("left",left,"j",j,"i",i).var("left",left).var("width",width).quiz("矩形能覆盖几根柱子？",width,"两端都排除，所以宽度为 "+i+" − ("+left+") − 1。").step(SELECT_RANGE,"可用范围是 ["+(left+1)+", "+i+")，共 "+width+" 根柱子。");
+                //> if(heights[j]*width>best){begin=left+1;end=i;}
+                best = Math.max(best, heights[j] * width); // 比较当前矩形与历史最优
+                //> t.var("best",best).var("面积",heights[j]*width).quiz("这次结算的面积是多少？",heights[j]*width,"用柱高 "+heights[j]+" 乘宽度 "+width+"。").step(COMPARE,"面积为 "+heights[j]+" × "+width+" = "+(heights[j]*width)+"，最大记录为 "+best+"。");
+            }
+            if (i < n) { // 虚拟哨兵没有真实下标，无须入栈
+                stack.addLast(i); // 高度重新保持严格递增
+                //> t.use("柱高").focus(i).ptr("i",i).range(-1,-1).row("未结算下标",STACK,stack).focus(stack.size()-1).step(PUSH,"压入下标 "+i+"，对应高度从栈底到顶为 "+stack.stream().map(j->heights[j]).toList()+"。","stack",stack,"best",best,"i",i);
+            }
+        }
+        //< t.use("柱高").ptr().focus().range(begin,end).step(RETURN_FUNCTION,best==0?"没有正面积矩形。":"最大面积 "+best+"，其中一个最优范围为 ["+begin+", "+end+")。","best",best);
+        return best; // 全部真实下标已完成结算
+    }

@@ -1,0 +1,126 @@
+name=排序链表
+topics=链表
+difficulty=2
+lc=148
+slug=sort-list
+scene=记录通过 next 串联，无法用下标跳到任意位置。重排链上节点，让记录按数值从小到大出现。
+format=一行链表节点值，最多 48 项，可含负数和重复值。输出升序链表。
+pre=归并排序、链表切分、哨兵尾插。
+idea=从长度 1 的有序小段开始，每次切下相邻两段并归并，把段长依次扩大为 2、4、8。用循环代替递归，整个过程只需改动 next 引用。
+proof=长度 1 的段必然有序。若相邻两段各自有序，每轮取较小表头即可合成不超过两倍长的有序段。段长覆盖整条链后得到全局有序结果。
+vars=size 是本轮每个输入段的最大长度，rest 是未切分后缀，a 和 b 是两段的头，tail 是已输出部分末尾。
+invariant=每一趟开始，按 size 切分的各段均有序。趟内每次归并后，tail 之前都是合并完的段，rest 保存其余原始节点。
+time=O(n log n)。每趟切段和归并各访问至多 n 个节点，段长每次翻倍，非空链至多需 ⌈log₂ n⌉ 趟。
+space=O(1)。只使用一个哨兵和常数个引用，cut 不递归，所有节点复用。
+boundary=空链或单项不进入倍增循环。最后一段可以不足 size，甚至没有配对段。相等时优先左段以保持稳定。
+mistakes=切段前必须先保留下一段头。切断后不能继续沿上轮改变过的 tail.next 寻找剩余部分，应使用独立的 rest。
+pitch=我采用自底向上的归并。按当前段长切两段，稳定合并，段长翻倍再做下一趟，这样无需递归栈。
+template=public ListNode sortList(ListNode head) {\n    ListNode dummy = new ListNode(0);\n    dummy.next = head;\n    int n = 0;\n    for (ListNode p = head; p != null; p = p.next) n++;\n    for (int len = 1; len < n; len *= 2) {\n        ListNode rest = dummy.next, tail = dummy;\n        while (rest != null) {\n            ListNode a = rest, b = cut(a, len);\n            rest = cut(b, len);\n            while (a != null || b != null) {\n                if (b == null || a != null && a.val <= b.val) {\n                    tail.next = a; a = a.next;\n                } else {\n                    tail.next = b; b = b.next;\n                }\n                tail = tail.next;\n            }\n            tail.next = rest;\n        }\n    }\n    return dummy.next;\n}\n\nprivate ListNode cut(ListNode p, int n) {\n    if (p == null) return null;\n    while (--n > 0 && p.next != null) p = p.next;\n    ListNode next = p.next;\n    p.next = null;\n    return next;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int x) { val = x; }\n}\n\nListNode list(int[] a) {\n    ListNode head = null;\n    for (int i = a.length - 1; i >= 0; i--) {\n        ListNode p = new ListNode(a[i]);\n        p.next = head;\n        head = p;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode p) {\n    List<Integer> out = new ArrayList<>();\n    for (; p != null; p = p.next) out.add(p.val);\n    return out;\n}
+case=4 2 1 3 => [1, 2, 3, 4]
+case=-1 5 3 4 0 => [-1, 0, 3, 4, 5]
+case=[] => []
+case=4 => [4]
+case=3 2 3 2 1 => [1, 2, 2, 3, 3]
+run=int[] a=in.ints(); in.check(a.length<=48,"链表最多演示 48 个节点"); return s.values(s.sortList(s.list(a)));
+%%
+    public ListNode sortList(ListNode head) { // 自底向上，逐趟加倍有序段长
+        ListNode dummy = new ListNode(0); // 统一每趟的首段接入
+        dummy.next = head; // 最初把整条链挂在哨兵后
+        int n = 0; // 统计节点数
+        //> dummy(dummy); t.network(view(head,"head",head)).step(START,"先量出链长，之后从长度 1 的有序段开始归并。","n",n);
+        for (ListNode p = head; p != null; p = p.next) { // 只沿原链走一遍
+            n++; // 计入当前项
+            //> t.network(view(p,"p",p)).step(READ,"已数到第 "+n+" 个节点。","n",n,"p",ref(p));
+        }
+        for (int size = 1; size < n; size *= 2) { // 每轮合成不超过两倍长的有序段
+            ListNode rest = dummy.next, tail = dummy; // 从链头重新扫一趟
+            //> t.network(view(rest,"rest",rest,"tail",tail)).step(ENTER_LOOP,"本趟每次取两段，单段最多 "+size+" 项。","size",size,"rest",ref(rest),"tail",ref(tail));
+            while (rest != null) { // 后面还有未处理节点
+                ListNode a = rest; // 第一段从这里起
+                ListNode b = cut(a, size); // 切下第一段，返回第二段头
+                rest = cut(b, size); // 切下第二段，保存其余节点
+                //> t.network(view(a,"a",a,"b",b,"rest",rest)).step(SELECT_RANGE,"准备合并两段。未参与的后缀由 rest 保留。","a",ref(a),"b",ref(b),"rest",ref(rest),"size",size,"tail",ref(tail));
+                while (a != null || b != null) { // 两段都空才结束本轮归并
+                    //< boolean left=b==null||a!=null&&a.val<=b.val; t.network(view(tail,"a",a,"b",b,"tail",tail)).quiz("下一项是否来自左段？（是/否）",left,"一段空就选另一段，都非空时取较小表头，平局选左。").step(COMPARE,"本次取"+(left?"左":"右")+"段的 "+ref(left?a:b)+"。","a",ref(a),"b",ref(b),"tail",ref(tail),"size",size);
+                    if (b == null || a != null && a.val <= b.val) { // 左段优先处理相等值
+                        tail.next = a; // 取左段头
+                        //> t.network(view(tail,"a",a,"b",b,"tail",tail)).step(UPDATE_EDGE,"把左段头 "+ref(a)+" 接到 tail 之后。");
+                        a = a.next; // 左指针前移
+                        //> t.network(view(tail,"a",a,"b",b,"tail",tail)).var("a",ref(a)).step(MOVE_POINTER,"左段余下部分从 "+ref(a)+" 开始。");
+                    } else { // 左段已用完或右段表头较小，改接右段
+                        tail.next = b; // 取右段头
+                        //> t.network(view(tail,"a",a,"b",b,"tail",tail)).step(UPDATE_EDGE,"把右段头 "+ref(b)+" 接到 tail 之后。");
+                        b = b.next; // 右指针前移
+                        //> t.network(view(tail,"a",a,"b",b,"tail",tail)).var("b",ref(b)).step(MOVE_POINTER,"右段余下部分从 "+ref(b)+" 开始。");
+                    }
+                    tail = tail.next; // 保持 tail 在已接好前缀的末项
+                    //> t.network(view(tail,"tail",tail)).var("tail",ref(tail)).step(MOVE_POINTER,"输出尾移到 "+ref(tail)+"。");
+                }
+                tail.next = rest; // 暂时接回未处理部分，末轮自然封尾
+                //> t.network(view(tail,"tail",tail,"rest",rest)).step(UPDATE_EDGE,"本对合并完毕，先保留余下链的连接。");
+            }
+        }
+        //< t.network(view(dummy.next,"head",dummy.next)).step(RETURN_FUNCTION,"有序段已覆盖整条链，沿 next 可读取升序结果。");
+        return dummy.next; // 返回最终的表头
+    }
+
+    private ListNode cut(ListNode p, int count) { // 切下至多 count 项
+        //> t.network(view(p,"p",p)).enter("cut","count="+count).step(ENTER_FUNCTION,"从 "+ref(p)+" 开始找段尾。","count",count,"p",ref(p));
+        if (p == null) { // 本段为空
+            //< t.leave("null").step(RETURN_FUNCTION,"没有第二段，后缀也为空。");
+            return null; // 无后续节点
+        }
+        for (int i = 1; i < count && p.next != null; i++) p = p.next; // 第一个节点已在段内
+        ListNode next = p.next; // 先保存下一段的入口
+        //> t.network(view(p,"p",p,"next",next)).step(READ,"本段到 "+ref(p)+" 截止，先记下后缀 "+ref(next)+"。","p",ref(p),"next",ref(next),"count",count);
+        p.next = null; // 断开本段末尾
+        //> t.network(view(p,"p",p,"next",next)).step(UPDATE_EDGE,"切断段尾，归并时不会误入下一段。");
+        //< t.leave(ref(next)).step(RETURN_FUNCTION,"交回下一段的首节点。");
+        return next; // 交给调用者继续切分
+    }
+
+    static class ListNode { // 用对象身份区分值相同的节点
+        int val; // 节点携带的数值
+        ListNode next; // 指向后继，末尾是 null
+        ListNode(int val) { this.val = val; } // 新建独立节点
+    }
+
+    ListNode list(int[] a) { // 输入适配，尾部先建
+        ListNode head = null; // 空数组对应空链
+        for (int i = a.length - 1; i >= 0; --i) { // 逆序头插后次序不变
+            ListNode p = new ListNode(a[i]); // 每一项单独分配
+            p.next = head; // 接上已有后缀
+            head = p; // 更新头引用
+        }
+        return head; // 把首节点交给核心方法
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取
+        List<Integer> out = new ArrayList<>(); // 保存结果值
+        for (ListNode p = head; p != null; p = p.next) out.add(p.val); // 只读无环链
+        return out; // 空链输出 []
+    }
+
+    //> private final List<ListNode> known = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), muted = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //>     for (ListNode p : heads) while (p != null && !known.contains(p)) { known.add(p); p = p.next; }
+    //> }
+    //> private void dummy(ListNode p) { sentinels.add(p); remember(p); }
+    //> private String ref(ListNode p) { return p == null ? "null" : (sentinels.contains(p) ? "dummy" : p.val + " @" + known.indexOf(p)); }
+    //> private Network view(ListNode active, Object... refs) {
+    //>     remember(active);
+    //>     var vs = new ArrayList<Vertex>(); var es = new ArrayList<Edge>();
+    //>     var ps = new LinkedHashMap<String,Integer>();
+    //>     for (int j = 0; j < refs.length; j += 2) {
+    //>         ListNode q = (ListNode) refs[j + 1];
+    //>         if (q != null) { remember(q); ps.put((String) refs[j], known.indexOf(q)); }
+    //>     }
+    //>     for (int i = 0; i < known.size(); i++) {
+    //>         ListNode p = known.get(i);
+    //>         Mark mark = p == active ? ACTIVE : muted.contains(p) ? MUTED : sentinels.contains(p) ? FOCUS : NORMAL;
+    //>         vs.add(new Vertex(i, sentinels.contains(p) ? "dummy" : "" + p.val, mark));
+    //>         if (p.next != null && known.contains(p.next)) es.add(new Edge(i, known.indexOf(p.next), "next", true, p == active ? ACTIVE : muted.contains(p) ? MUTED : NORMAL));
+    //>     }
+    //>     return new Network("链表 · next", LIST, vs, es, ps);
+    //> }

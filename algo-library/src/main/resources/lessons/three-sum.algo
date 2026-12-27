@@ -1,0 +1,56 @@
+name=三数之和
+topics=数组与双指针
+difficulty=2
+lc=15
+slug=3sum
+scene=一组数中可能有重复值，找出所有由不同位置组成、总和为零的三元组。相同数值组合只保留一次。
+format=第一行整数数组，最多 36 项。输出所有不同的和为零的三元组，每组升序，按字典序排列。
+pre=排序、双指针、重复元素去重、整数加法提升到 long。
+idea=先排序，固定最小数 a[i]，剩余部分用两个指针从两端向内寻找和为 −a[i] 的一对。命中后跳过相同值，保证输出不重复。
+proof=若当前总和小于 0，固定左值与任何更小的右值组合只会更小，可以安全舍弃左值。总和大于 0 时同理舍弃右值。相同的固定值只需要处理第一次，后续的候选都是第一次的子集。
+vars=i 固定三元组第一个位置，l 和 r 表示剩余候选的首尾，两者均包含。sum 为当前三数的 64 位总和。
+invariant=对固定 i，所有尚未确定的不同值对都在 [l,r] 内，已丢弃的端点不可能产生新的三元组。
+time=O(n²)。排序 O(n log n)，每个固定值只让两个指针合计移动 O(n) 次。
+space=忽略输出，数组原地排序通常使用 O(log n) 调用栈，双指针只需 O(1)。返回答案最多有 O(n²) 组。
+boundary=不足三项直接返回空列表。全 0 最多产生一组 [0,0,0]。注意一个值可以重复使用，但必须有足够的不同下标。
+mistakes=固定值和命中后的左右值都要去重。使用 int 直接求三数之和可能溢出。移动方向取决于和的大小。
+pitch=排序带来了单调性。固定最小数后我用一次相向扫描找另外两个数，每步排除一整批不可能的组合，再按值去重。
+template=List<List<Integer>> threeSum(int[] a) {\n    List<List<Integer>> ans = new ArrayList<>();\n    Arrays.sort(a);\n    for (int i = 0; i + 2 < a.length; i++) {\n        if (i > 0 && a[i] == a[i - 1]) continue;\n        int l = i + 1, r = a.length - 1;\n        while (l < r) {\n            long sum = (long) a[i] + a[l] + a[r];\n            if (sum < 0) {\n                l++;\n            } else if (sum > 0) {\n                r--;\n            } else {\n                ans.add(List.of(a[i], a[l], a[r]));\n                int x = a[l], y = a[r];\n                while (l < r && a[l] == x) l++;\n                while (l < r && a[r] == y) r--;\n            }\n        }\n    }\n    return ans;\n}
+case=-1 0 1 2 -1 -4 => [[-1, -1, 2], [-1, 0, 1]]
+case=0 0 0 0 => [[0, 0, 0]]
+case=[] => []
+case=1 2 -2 -1 => []
+case=-2147483648 1 2147483647 => [[-2147483648, 1, 2147483647]]
+run=int[] a=in.ints(); in.check(a.length<=36,"三数之和演示最多 36 项"); return s.threeSum(a);
+%%
+    public List<List<Integer>> threeSum(int[] a) { // 枚举不重复的值三元组
+        List<List<Integer>> ans = new ArrayList<>(); // 保存所有解
+        //> t.row("a",a).step(START,"先排序，再固定最左项，利用有序性收缩两端。","n",a.length);
+        Arrays.sort(a); // 相同值相邻，方便去重
+        //> t.row("a",a).step(WRITE,"排序后左指针右移能增大总和，右指针左移能减小总和。");
+        for (int i = 0; i + 2 < a.length; i++) { // 每次留出至少两个位置
+            if (i > 0 && a[i] == a[i - 1]) { // 相同的首项只扫描一次
+                //< t.ptr("i",i).focus(i).step(PRUNE,"首项 "+a[i]+" 已处理过，跳过整个重复分支。","i",i);
+                continue; // 跳过重复首项，避免重新输出相同三元组
+            }
+            int l = i + 1, r = a.length - 1; // 在 i 的右侧寻找另两项
+            while (l < r) { // 两个位置必须不同
+                long sum = (long) a[i] + a[l] + a[r]; // 防止溢出影响方向判断
+                //> t.use("a").ptr("i",i,"l",l,"r",r).range(l,r+1).focus(i,l,r).quiz("三个高亮数的和是多少？",sum,"相加 "+a[i]+"、"+a[l]+"、"+a[r]+"。").step(COMPARE,"总和 "+sum+(sum==0?"，保存三元组。":sum<0?" 偏小，去掉当前左端。":" 偏大，去掉当前右端。"),"i",i,"l",l,"r",r,"sum",sum);
+                if (sum < 0) { // 再缩小右端只会更小
+                    l++; // 需要更大的左值
+                } else if (sum > 0) { // 再增大左端只会更大
+                    r--; // 需要更小的右值
+                } else { // 三个数的和恰好为零，开始记录并去重
+                    ans.add(List.of(a[i], a[l], a[r])); // 记录一组有序三元组
+                    //> t.row("ans",RESULT,ans).focus(ans.size()-1).var("ans",ans).step(WRITE,"新增 "+ans.getLast()+"，同样的三个值只记录一次。");
+                    int x = a[l], y = a[r]; // 保存刚刚使用的值
+                    while (l < r && a[l] == x) l++; // 去掉重复左端
+                    while (l < r && a[r] == y) r--; // 去掉重复右端
+                }
+                //> @while (l < r) {@ t.use("a").ptr("i",i,"l",l,"r",r).focus(i).range(l,r+1).vars("i",i,"l",l,"r",r).step(MOVE_POINTER,l<r?"下一个候选区间为 ["+l+", "+r+"]。":"左右指针相遇，当前首项处理完成。");
+            }
+        }
+        //< t.use("a").ptr().focus().range(-1,-1).step(RETURN_FUNCTION,"共找到 "+ans.size()+" 组不同答案。","ans",ans);
+        return ans; // 所有不同解
+    }

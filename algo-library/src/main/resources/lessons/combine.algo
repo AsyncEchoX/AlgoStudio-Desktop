@@ -1,0 +1,65 @@
+name=组合
+topics=递归与回溯
+difficulty=2
+lc=77
+slug=combinations
+scene=从编号 1 到 n 的同学中选 k 人组成小组。小组内没有先后顺序，每个小组只列一次。
+format=第一行整数 n，第二行整数 k，0 ≤ k ≤ n ≤ 8。按字典序输出从 1 到 n 选 k 个不同数的所有组合。
+pre=递归调用栈、ArrayList 的添加与按下标删除、引用和副本。
+idea=把答案想成递增的 k 个空位。每一层只填一个位置，填入 x 后下一层从 x + 1 开始。子树探索完撤销 x，同一空位才能试另一个数。n = 4、k = 2 时，[1, 2] 返回后先退回 [1]，再试 3。若不弹出 2，路径会错误地变成 [1, 2, 3]。根结点试到 4 时只剩一个数，填不满两个位置，直接剪枝。
+proof=每个集合都能且只能按递增顺序写出一条路径，因此既不漏也不重。当还缺 need 个数时，若从 x 起只剩 n − x + 1 个可选数且不足 need，更大的起点也不可能成功，整段都可剪掉。
+vars=start 是本层能选的最小数，x 是本次候选，need 是空位数。调用链共享可变列表 path，递归树的结点显示进入该层时的路径。ans 保存完整组合各自的副本。
+invariant=进入 dfs(start) 时，path 严格递增且其中元素都小于 start。函数返回时 path 必须与进入时完全一致，只有 ans 可以增加。
+time=O(1 + k · C(n,k))。剪枝后每个前缀都能到达至少一个答案，按深度分层每层最多 C(n,k) 个结点，复制每个答案再花 k 步。
+space=O(k + 1) 辅助空间，来自递归栈和一条共享路径。保存结果额外占 O((k + 1) · C(n,k))。
+boundary=k = 0 只有一种选择，即空组合 [[]]。k = n 时每个位置都必须选，最后一个合法起点也要保留。
+mistakes=如果只保存共享路径的引用，后续撤销会让旧答案一起改变。收集时复制当前路径，撤销时删最后一项，不能把刚选中的数当作下标。
+pitch=我让路径始终递增来消除顺序重复。每层先检查剩余数量，再选择、递归、撤销。到达长度 k 时保存副本，因为同一个 path 之后还要供兄弟分支使用。
+template=public List<List<Integer>> combine(int n, int k) {\n    List<List<Integer>> ans = new ArrayList<>();\n    dfs(1, n, k, new ArrayList<>(), ans);\n    return ans;\n}\nprivate void dfs(int start, int n, int k, List<Integer> path,\n                 List<List<Integer>> ans) {\n    if (path.size() == k) { ans.add(new ArrayList<>(path)); return; }\n    int last = n - (k - path.size()) + 1;\n    for (int x = start; x <= last; x++) {\n        path.add(x);\n        dfs(x + 1, n, k, path, ans);\n        path.remove(path.size() - 1);\n    }\n}
+case=4|2 => [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]
+case=1|1 => [[1]]
+case=3|0 => [[]]
+case=3|3 => [[1, 2, 3]]
+case=0|0 => [[]]
+run=int n = in.range(in.num(), 0, 8); int k = in.range(in.num(), 0, n); return s.combine(n, k);
+%%
+    public List<List<Integer>> combine(int n, int k) { // 依次选择 k 个互不相同的数
+        List<List<Integer>> ans = new ArrayList<>(); // 每个答案单独保存
+        List<Integer> path = new ArrayList<>(); // 所有递归层共享这一条路径
+        //> t.tree().row("path", Kind.PATH, path).row("ans", RESULT, ans).step(START,"从 1 到 "+n+" 选 "+k+" 个数。树上每个结点表示进入该层时的 path。每次只填一个空位，返回后再撤销。","n",n,"k",k,"path",path,"ans",ans);
+        dfs(1, n, k, path, ans); // 初始时可从 1 开始选择
+        //< t.step(RETURN_FUNCTION,"所有分支已探索，path 回到空列表，保存了 "+ans.size()+" 个相互独立的组合。","n",n,"k",k,"path",path,"ans",ans);
+        return ans; // 返回全部快照
+    }
+
+    private void dfs(int start, int n, int k, List<Integer> path, // start 是下一个可用数的下界
+                     List<List<Integer>> ans) { // ans 与 path 都由各层共享，只有完整组合会被复制
+        //> t.enter("dfs",path.toString()).step(ENTER_FUNCTION,path.size()==k?"进入新一层，当前路径已经达到目标长度。":"本层候选从 "+start+" 开始，已选的前缀为 "+path+"。","start",start,"n",n,"k",k,"path",path,"ans",ans);
+        int need = k - path.size(); // 计算还差多少个数
+        //> t.var("need",need).step(UPDATE_VARIABLE,"目标长度 "+k+"，当前长度 "+path.size()+"，还缺 "+need+" 个数。");
+        //< t.step(COMPARE,need==0?"长度已经达到 "+k+"。下一步要保存这条路径。":"组合还没填满，要继续枚举候选。");
+        if (need == 0) { // 此时 path 就是一个完整组合
+            ans.add(new ArrayList<>(path)); // 复制路径，避免之后回溯改动这个答案
+            //> if (ans.size()==1) t.quiz("保存第一个组合后，ans 有几项？",1,"即使组合本身为空，收集的也是一整个组合。");
+            //> t.row("ans", RESULT, ans).focus(ans.size()-1).var("ans",ans).step(WRITE,"把 "+path+" 的副本放到 ans["+(ans.size()-1)+"]。"+(path.isEmpty()?"空组合同样是一种合法选择。":"若只保存 path 的引用，稍后的删除会把这个答案一起改掉。"));
+            //< t.leave("void").var("path",path).var("ans",ans).step(RETURN_FUNCTION,path.isEmpty()?"需要 0 个数，空组合已经复制完毕。":"本层已记录答案，返回调用处。最后一个选择由做出它的父层撤销。");
+            return; // 叶子不再向下搜索
+        }
+        for (int x = start; x <= n; x++) { // 从小到大试本位置的候选数
+            //> t.var("x",x).step(ENTER_LOOP,"准备试 "+x+"，包括它在内还剩 "+(n-x+1)+" 个候选数。");
+            //< t.quiz("还缺 "+need+" 个数，从 "+x+" 起还能凑齐吗？（是/否）",n-x+1>=need,"从 "+x+" 到 "+n+" 有 "+(n-x+1)+" 个候选，至少需要 "+need+" 个。").step(COMPARE,n-x+1<need?"候选不足，即将剪枝。":"候选足够，可以选择 "+x+"。");
+            if (n - x + 1 < need) { // 当前候选不足，后面的更少
+                //< t.step(PRUNE,"从 "+x+" 到 "+n+" 只有 "+(n-x+1)+" 个数，少于 "+need+"。后面的起点也不必再试。");
+                break; // 剪掉整个剩余区间
+            }
+            path.add(x); // 做出选择，递归下一层
+            //> t.row("path",Kind.PATH,path).focus(path.size()-1).var("path",path).step(PUSH,"选择 "+x+"，把它放到 path 末尾。之前选过的数不能再出现。");
+            //< t.quiz("下一层 start 等于多少？",x+1,"下一个数必须严格大于刚选的 "+x+"。").step(READ,"新起点是 "+(x+1)+"，因此不会再得到同一集合的另一种排列。");
+            dfs(x + 1, n, k, path, ans); // 让下一位从更大的值开始
+            path.remove(path.size() - 1); // 恢复到本层做出选择前的路径
+            //> if (ans.size()==1 && path.size()==k-1) t.quiz("撤销 "+x+" 后，ans[0] 也会少一个数吗？（是/否）",false,"ans[0] 保存独立副本 "+ans.getFirst()+"，只有共享路径被改动。");
+            //> t.row("path",Kind.PATH,path).use("ans").focus().step(BACKTRACK,"撤销 "+x+"，path 恢复为 "+path+"。同层分支必须从同一前缀出发。刚保存的 "+ans.getLast()+" 仍在 ans 中。","start",start,"n",n,"k",k,"x",x,"need",need,"path",path,"ans",ans);
+        }
+        //< t.leave("void").var("path",path).var("ans",ans).step(RETURN_FUNCTION,"从 "+start+" 开始的合法选择都已处理完，本层带着原来的前缀 "+path+" 返回。");
+        return; // 不再有可选分支，本层返回时 path 已恢复到进入状态
+    }

@@ -1,0 +1,41 @@
+name: Windows x64
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          architecture: x64
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: build/toolchain/packages
+          key: ucrt64-${{ hashFiles('tools/cpp-toolchain.tsv') }}
+      - name: Test, link and package
+        shell: pwsh
+        run: ./tools/package.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AlgoStudio-Windows-x64
+          path: |
+            dist/AlgoStudio-Windows-x64.zip*
+            dist/AlgoStudio-Setup-*-x64.exe*
+            dist/SHA256SUMS.txt
+            dist/AlgoStudio-Exercises.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: |
+            **/build/reports/tests/
+            build/screens/
+            algo-tests/build/reports/renderer-audit.txt
+            algo-library/build/reports/cpp-parity/
+            algo-library/build/release/ALGORITHM_COVERAGE.md

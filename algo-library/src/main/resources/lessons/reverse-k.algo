@@ -1,0 +1,103 @@
+name=K 个一组翻转链表
+topics=链表
+difficulty=3
+lc=25
+slug=reverse-nodes-in-k-group
+scene=每 k 个节点分成一组，在各组内部反转连接。末尾不足一整组的节点保留原来的次序。
+format=第一行是非空链表，第二行是每组大小 k，1 ≤ k ≤ 链长 ≤ 48。输出按完整 k 项分组翻转后的值。
+pre=局部反转、哨兵、开区间终点、对象身份。
+idea=每轮先探测第 k 个节点。够一组才修改引用，把第 k 项之后的节点作为停止标记，并用它初始化 prev。反转后原组头自然接到下一段。
+proof=在组内反转时，已经处理的部分以 prev 为头，末尾一直接着未触及的外部后缀 after。cur 到达 after 后，prev 正是新组头。前驱重新接上即可恢复整链。
+vars=before 是组前驱，end 是组尾，after 是下一组起点，first 是反转后要作为尾部的原组头，cur 与 prev 负责改边。
+invariant=进入外层循环时，此前所有完整组均已翻转，before.next 起的后缀仍是原序。内层只处理 [first, after)。
+time=O(n)。每组先探测 k 步再反转 k 项。最后不够一组的部分只探测一次，总访问量不超过常数倍 n。
+space=O(1)。通过引用区分组界，无需递归、数组或额外链表。
+boundary=k=1 时每组次序不变。链长不能整除 k 时最后几项原样保留。演示按原题拒绝 k≤0。
+mistakes=未探测完整组就开始翻转，会误改末尾不足 k 项的部分。若 prev 从空指针开始，还要额外连接一次后缀。
+pitch=我先验证还有完整的一组，再以下一组开头为右边界反转。原组头在反转后变尾，正好是下一轮的前驱。
+template=public ListNode reverseKGroup(ListNode head, int k) {\n    ListNode dummy = new ListNode(0), before = dummy;\n    dummy.next = head;\n    while (true) {\n        ListNode end = before;\n        for (int i = 0; i < k && end != null; i++) end = end.next;\n        if (end == null) break;\n        ListNode first = before.next, after = end.next;\n        ListNode prev = after, cur = first;\n        while (cur != after) {\n            ListNode next = cur.next;\n            cur.next = prev;\n            prev = cur;\n            cur = next;\n        }\n        before.next = prev;\n        before = first;\n    }\n    return dummy.next;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int x) { val = x; }\n}\n\nListNode list(int[] a) {\n    ListNode head = null;\n    for (int i = a.length - 1; i >= 0; i--) {\n        ListNode p = new ListNode(a[i]);\n        p.next = head;\n        head = p;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode p) {\n    List<Integer> out = new ArrayList<>();\n    for (; p != null; p = p.next) out.add(p.val);\n    return out;\n}
+case=1 2 3 4 5|3 => [3, 2, 1, 4, 5]
+case=1 2 3 4 5|2 => [2, 1, 4, 3, 5]
+case=9|1 => [9]
+case=2 2 3|3 => [3, 2, 2]
+run=int[] a=in.ints(); in.check(a.length<=48,"链表最多演示 48 个节点"); in.check(a.length>0,"请至少输入一个节点"); int k=in.range(in.num(),1,a.length); return s.values(s.reverseKGroup(s.list(a),k));
+%%
+    public ListNode reverseKGroup(ListNode head, int k) { // 完整分组才翻转
+        ListNode dummy = new ListNode(0); // 为第一组补前驱
+        dummy.next = head; // 保持原链可达
+        ListNode before = dummy; // 已完成部分的尾部
+        //> dummy(dummy); t.network(view(before,"before",before)).step(START,"每组 "+k+" 个。先探测，再决定是否动手改边。","k",k,"before",ref(before));
+        while (true) { // 唯一退出点是剩余节点不足一组
+            ListNode end = before; // 从组前驱探测
+            for (int i = 0; i < k && end != null; i++) { // 最多前进 k 步
+                end = end.next; // 找本组最后一项
+                //> t.network(view(end,"before",before,"end",end)).step(MOVE_POINTER,"第 "+(i+1)+" 步探测到 "+ref(end)+"。","k",k,"i",i,"before",ref(before),"end",ref(end));
+            }
+            //< t.quiz("余下的节点够完整一组吗？（是/否）",end!=null,"从前驱走 k 步后仍非空，才有第 k 项。").step(COMPARE,end==null?"凑不齐一组，保留剩余次序。":"本组最后一项为 "+ref(end)+"，可以开始反转。");
+            if (end == null) break; // 禁止动最后不足 k 项的后缀
+            ListNode first = before.next, after = end.next; // 标记本组左端和组外第一项
+            ListNode prev = after, cur = first; // 第一次改边就接好组外后缀
+            //> t.network(view(cur,"prev",prev,"cur",cur,"end",end)).step(SELECT_RANGE,"反转范围从 "+ref(first)+" 到 "+ref(end)+"，遇到 "+ref(after)+" 即停。","first",ref(first),"after",ref(after),"prev",ref(prev),"cur",ref(cur),"before",ref(before));
+            while (cur != after) { // 半开区间，after 不参与本轮
+                ListNode next = cur.next; // 保存尚未处理的下一项
+                //> t.network(view(cur,"prev",prev,"cur",cur,"next",next)).var("next",ref(next)).step(READ,"先记住后继 "+ref(next)+"，防止改边后失去入口。");
+                cur.next = prev; // 反转当前节点的出边
+                //> t.network(view(cur,"prev",prev,"cur",cur,"next",next)).step(UPDATE_EDGE,"把 "+ref(cur)+" 的后继改为 "+ref(prev)+"。");
+                prev = cur; // 已反转段变长
+                cur = next; // 原后继成为新处理点
+                //> t.network(view(cur,"prev",prev,"cur",cur)).var("prev",ref(prev)).var("cur",ref(cur)).step(MOVE_POINTER,"反转段新头为 "+ref(prev)+"，下一处理点是 "+ref(cur)+"。");
+            }
+            before.next = prev; // 前驱接上反转后的组头
+            //> t.network(view(before,"before",before,"prev",prev)).step(UPDATE_EDGE,"前驱接回新头 "+ref(prev)+"，整组翻转完成。");
+            before = first; // 原组头是新组尾
+            //> t.network(view(before,"before",before)).step(MOVE_POINTER,"原组头成为本组尾部，下一组从这里继续探测。","before",ref(before),"k",k);
+        }
+        //< t.network(view(dummy.next,"head",dummy.next)).step(RETURN_FUNCTION,"完整分组已翻转，返回哨兵之后的首节点。");
+        return dummy.next; // 新的头
+    }
+
+    static class ListNode { // 用对象身份区分值相同的节点
+        int val; // 节点携带的数值
+        ListNode next; // 指向后继，末尾是 null
+        ListNode(int val) { this.val = val; } // 新建独立节点
+    }
+
+    ListNode list(int[] a) { // 输入适配，尾部先建
+        ListNode head = null; // 空数组对应空链
+        for (int i = a.length - 1; i >= 0; --i) { // 逆序头插后次序不变
+            ListNode p = new ListNode(a[i]); // 每一项单独分配
+            p.next = head; // 接上已有后缀
+            head = p; // 更新头引用
+        }
+        return head; // 把首节点交给核心方法
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取
+        List<Integer> out = new ArrayList<>(); // 保存结果值
+        for (ListNode p = head; p != null; p = p.next) out.add(p.val); // 只读无环链
+        return out; // 空链输出 []
+    }
+
+    //> private final List<ListNode> known = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), muted = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //>     for (ListNode p : heads) while (p != null && !known.contains(p)) { known.add(p); p = p.next; }
+    //> }
+    //> private void dummy(ListNode p) { sentinels.add(p); remember(p); }
+    //> private String ref(ListNode p) { return p == null ? "null" : (sentinels.contains(p) ? "dummy" : p.val + " @" + known.indexOf(p)); }
+    //> private Network view(ListNode active, Object... refs) {
+    //>     remember(active);
+    //>     var vs = new ArrayList<Vertex>(); var es = new ArrayList<Edge>();
+    //>     var ps = new LinkedHashMap<String,Integer>();
+    //>     for (int j = 0; j < refs.length; j += 2) {
+    //>         ListNode q = (ListNode) refs[j + 1];
+    //>         if (q != null) { remember(q); ps.put((String) refs[j], known.indexOf(q)); }
+    //>     }
+    //>     for (int i = 0; i < known.size(); i++) {
+    //>         ListNode p = known.get(i);
+    //>         Mark mark = p == active ? ACTIVE : muted.contains(p) ? MUTED : sentinels.contains(p) ? FOCUS : NORMAL;
+    //>         vs.add(new Vertex(i, sentinels.contains(p) ? "dummy" : "" + p.val, mark));
+    //>         if (p.next != null && known.contains(p.next)) es.add(new Edge(i, known.indexOf(p.next), "next", true, p == active ? ACTIVE : muted.contains(p) ? MUTED : NORMAL));
+    //>     }
+    //>     return new Network("链表 · next", LIST, vs, es, ps);
+    //> }

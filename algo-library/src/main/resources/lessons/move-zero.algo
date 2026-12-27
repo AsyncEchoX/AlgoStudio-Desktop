@@ -1,0 +1,43 @@
+name=移动零
+topics=数组与双指针
+difficulty=1
+lc=283
+slug=move-zeroes
+scene=把数列中的零当作待腾出的空位。将全部空位移至末尾，同时保持其余元素的先后次序。
+format=一行整数数组。原地把所有 0 移到末尾，保持非零元素的相对顺序。演示输出修改后的数组。
+pre=读写指针、稳定性、原地交换。
+idea=read 扫描每一项，write 记录下一个非零项应放置的位置。遇到非零项时，把它与 write 的位置交换，并推进 write。
+proof=在 read 之前，非零前缀之后的空位恰好都是 0。用新非零项替换第一个空位，交换到后面的只能是 0。非零项按读取顺序进入前缀，所以顺序不变。
+vars=read 是待处理下标，write 是已收集的非零元素数量，也是首个空位。二者相等时无需交换。
+invariant=每轮之前 [0,write) 已按原顺序收集非零元素，[write,read) 全为 0，[read,n) 尚未处理。
+time=O(n)。每项检查一次，最多交换一次。
+space=O(1)。数组原地修改，只用读写下标和一个交换变量。
+boundary=全零时 write 始终是 0。没有零时两指针始终相等，无需交换。数组可为空。
+mistakes=跳过 0 时不能增加 write。若从数组末端随便找一个非零值填空，会破坏相对顺序。
+pitch=我维护一个非零前缀和一小段空位，顺序扫描并把当前非零项放到最前面的空位。这样只需要一次扫描且保持稳定。
+template=void moveZeroes(int[] a) {\n    int write = 0;\n    for (int read = 0; read < a.length; read++) {\n        if (a[read] != 0) {\n            if (write != read) {\n                int tmp = a[write];\n                a[write] = a[read];\n                a[read] = tmp;\n            }\n            write++;\n        }\n    }\n    return;\n}
+case=0 1 0 3 12 => [1, 3, 12, 0, 0]
+case=0 0 => [0, 0]
+case=[] => []
+case=-1 2 3 => [-1, 2, 3]
+run=int[] a=in.ints(); s.moveZeroes(a); return a;
+%%
+    public void moveZeroes(int[] a) { // 只改变输入数组
+        int write = 0; // 非零前缀的长度
+        //> t.row("a",a).ptr("write",0).step(START,"read 依次读入，write 指向下一项应写入的位置。","write",write);
+        for (int read = 0; read < a.length; read++) { // 从左到右访问每一项
+            //< t.ptr("read",read,"write",write).range(write,read).focus(read).quiz("本轮结束后 write 等于多少？",write+(a[read]!=0?1:0),"只有非零项会扩展有效前缀。").step(COMPARE,a[read]==0?"读到 0，留下空位。":"读到非零项 "+a[read]+"，应放在 "+write+"。","read",read,"write",write);
+            if (a[read] != 0) { // 只收集非零值
+                if (write != read) { // 原地就位时不交换
+                    int tmp = a[write]; // 这个空位一定是 0
+                    a[write] = a[read]; // 非零项进入前缀
+                    a[read] = tmp; // 空位向后移动
+                    //> t.row("a",a).ptr("read",read,"write",write).swap(write,read).step(SWAP,"非零值移到下标 "+write+"，0 被交换到 "+read+"。");
+                }
+                write++; // 已收集一个非零项
+                //> t.ptr("read",read,"write",write).range(0,write).var("write",write).step(MOVE_POINTER,"已有 "+write+" 个非零项按原顺序就位。");
+            }
+        }
+        //< t.row("a",a).range(0,write).step(RETURN_FUNCTION,"非零前缀长度为 "+write+"，剩下的 "+(a.length-write)+" 项全部是 0。","write",write,"a",a);
+        return; // 本次原地操作结束，调用者直接使用修改后的数组
+    }

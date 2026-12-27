@@ -1,0 +1,91 @@
+name=删除链表倒数第 N 个节点
+topics=链表
+difficulty=2
+lc=19
+slug=remove-nth-node-from-end-of-list
+scene=单向链表没有尾部下标。指定从后向前数的名次，删去对应节点。若删的是首节点，需要返回新的入口。
+format=第一行输入链表节点值，第二行输入 n，1 ≤ n ≤ 链长 ≤ 48。输出删去倒数第 n 项后的链表。
+pre=虚拟头、双指针间距、引用重定向。
+idea=删除单链节点的关键是找到它的前驱。从哨兵出发，让 fast 先走 n 步，再和 slow 一起前进。fast 走到最后一个节点时，slow 后面恰好有 n 个节点。
+proof=把哨兵看作位置 0，长度为 m。fast 始终比 slow 领先 n，最终位置 m 对应 slow 在 m−n，故要删的是位置 m−n+1，即 slow.next。
+vars=dummy 是不计入原长度的哨兵，fast 负责看尾部，slow 保留待删项的前驱。
+invariant=预先推进结束后，沿 slow 的 next 走 n 步恰好到 fast。同步移动一格不会改变这个距离。
+time=O(m)。fast 一共走 m 步，slow 至多再走 m−n 步，最后改边一次。
+space=O(1)。除了一个哨兵，只保存常数个引用。
+boundary=n 等于链长时 slow 停在哨兵，删除头节点。n 为 1 时删尾，单节点删除后输出 []。
+mistakes=fast 先走 n 步的写法必须停在最后一个节点。若快指针走到空位，slow 会前进到待删项而非其前驱。
+pitch=我用哨兵统一删除表头的情况，让快指针领先 n 步，等它到达尾节点就能从慢指针处绕过目标。
+template=public ListNode removeNthFromEnd(ListNode head, int n) {\n    ListNode dummy = new ListNode(0), slow = dummy, fast = dummy;\n    dummy.next = head;\n    for (int i = 0; i < n; i++) fast = fast.next;\n    while (fast.next != null) {\n        slow = slow.next;\n        fast = fast.next;\n    }\n    slow.next = slow.next.next;\n    return dummy.next;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int x) { val = x; }\n}\n\nListNode list(int[] a) {\n    ListNode head = null;\n    for (int i = a.length - 1; i >= 0; i--) {\n        ListNode p = new ListNode(a[i]);\n        p.next = head;\n        head = p;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode p) {\n    List<Integer> out = new ArrayList<>();\n    for (; p != null; p = p.next) out.add(p.val);\n    return out;\n}
+case=1 2 3 4 5|2 => [1, 2, 3, 5]
+case=1|1 => []
+case=2 3|2 => [3]
+case=5 5 4|1 => [5, 5]
+run=int[] a=in.ints(); in.check(a.length<=48,"链表最多演示 48 个节点"); in.check(a.length>0,"删除前链表不能为空"); int n=in.range(in.num(),1,a.length); return s.values(s.removeNthFromEnd(s.list(a),n));
+%%
+    public ListNode removeNthFromEnd(ListNode head, int n) { // 删除倒数第 n 项
+        ListNode dummy = new ListNode(0); // 为原头补上前驱
+        dummy.next = head; // 让头节点和内部节点的删除统一
+        ListNode slow = dummy, fast = dummy; // 慢指针最终停在目标之前
+        //> dummy(dummy); t.network(view(dummy,"slow",slow,"fast",fast)).step(START,"两指针先站在哨兵上。需要让 fast 领先 "+n+" 步。","n",n,"slow",ref(slow),"fast",ref(fast));
+        for (int i = 0; i < n; ++i) { // 先拉开距离
+            fast = fast.next; // 输入保证走得动
+            //> t.network(view(fast,"slow",slow,"fast",fast)).var("fast",ref(fast)).var("i",i).step(MOVE_POINTER,"fast 已经领先 "+(i+1)+" 步。");
+        }
+        while (fast.next != null) { // 终点是最后一个节点
+            slow = slow.next; // 前驱候选移动
+            //> t.network(view(slow,"slow",slow,"fast",fast)).step(MOVE_POINTER,"slow 先前进一步，fast 还需跟上。","slow",ref(slow),"fast",ref(fast),"n",n);
+            fast = fast.next; // 恢复 n 步间距
+            //> t.network(view(fast,"slow",slow,"fast",fast)).var("fast",ref(fast)).step(MOVE_POINTER,"fast 也前进一步。间距重新等于 "+n+"。");
+        }
+        //< ListNode victim=slow.next; t.network(view(victim,"slow",slow,"fast",fast)).quiz("被删除节点的值是多少？",victim.val,"fast 到尾部后，slow 后面第一项正是倒数第 n 项。").step(READ,"slow 的后继 "+ref(victim)+" 是要删去的节点。");
+        slow.next = slow.next.next; // 让前驱绕过目标节点
+        //> muted.add(victim); t.network(view(slow,"slow",slow)).step(DELETE,"改写 slow.next 为 "+ref(slow.next)+"，变暗的节点已从头部不可达。","slow",ref(slow),"slow.next",ref(slow.next),"n",n);
+        //< t.network(view(dummy.next,"head",dummy.next)).step(RETURN_FUNCTION,"返回哨兵的后继，头节点可能已发生变化。");
+        return dummy.next; // 删除原头时也正确
+    }
+
+    static class ListNode { // 用对象身份区分值相同的节点
+        int val; // 节点携带的数值
+        ListNode next; // 指向后继，末尾是 null
+        ListNode(int val) { this.val = val; } // 新建独立节点
+    }
+
+    ListNode list(int[] a) { // 输入适配，尾部先建
+        ListNode head = null; // 空数组对应空链
+        for (int i = a.length - 1; i >= 0; --i) { // 逆序头插后次序不变
+            ListNode p = new ListNode(a[i]); // 每一项单独分配
+            p.next = head; // 接上已有后缀
+            head = p; // 更新头引用
+        }
+        return head; // 把首节点交给核心方法
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取
+        List<Integer> out = new ArrayList<>(); // 保存结果值
+        for (ListNode p = head; p != null; p = p.next) out.add(p.val); // 只读无环链
+        return out; // 空链输出 []
+    }
+
+    //> private final List<ListNode> known = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), muted = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //>     for (ListNode p : heads) while (p != null && !known.contains(p)) { known.add(p); p = p.next; }
+    //> }
+    //> private void dummy(ListNode p) { sentinels.add(p); remember(p); }
+    //> private String ref(ListNode p) { return p == null ? "null" : (sentinels.contains(p) ? "dummy" : p.val + " @" + known.indexOf(p)); }
+    //> private Network view(ListNode active, Object... refs) {
+    //>     remember(active);
+    //>     var vs = new ArrayList<Vertex>(); var es = new ArrayList<Edge>();
+    //>     var ps = new LinkedHashMap<String,Integer>();
+    //>     for (int j = 0; j < refs.length; j += 2) {
+    //>         ListNode q = (ListNode) refs[j + 1];
+    //>         if (q != null) { remember(q); ps.put((String) refs[j], known.indexOf(q)); }
+    //>     }
+    //>     for (int i = 0; i < known.size(); i++) {
+    //>         ListNode p = known.get(i);
+    //>         Mark mark = p == active ? ACTIVE : muted.contains(p) ? MUTED : sentinels.contains(p) ? FOCUS : NORMAL;
+    //>         vs.add(new Vertex(i, sentinels.contains(p) ? "dummy" : "" + p.val, mark));
+    //>         if (p.next != null && known.contains(p.next)) es.add(new Edge(i, known.indexOf(p.next), "next", true, p == active ? ACTIVE : muted.contains(p) ? MUTED : NORMAL));
+    //>     }
+    //>     return new Network("链表 · next", LIST, vs, es, ps);
+    //> }

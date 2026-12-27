@@ -1,0 +1,48 @@
+name=冒泡排序
+topics=基础算法
+difficulty=1
+lc=912
+slug=sort-an-array
+scene=每次只允许相邻的两张卡片互换。把乱序卡片排成升序，观察一轮比较能把哪个元素送到最终位置。
+format=一行整数数组，输出从小到大的排列。支持重复值、负数和空数组。
+pre=数组遍历、相邻交换、布尔标记。
+idea=相邻两项逆序就互换。从左向右扫一遍，尚未排好部分的最大值会被不断推到右端。每轮后缩短一格，某轮没有交换时提前结束。
+proof=比较完成后，两项的较大值总在右边。归纳可知，每处理一对，右侧那格都是本轮扫描过的最大值。因此本轮结束的最后一格必然就位。
+vars=end 是本轮最后一个参与比较的位置，j 和 j + 1 是相邻一对，changed 表示本轮出现过交换。
+invariant=进入外层循环时，(end, n) 已经有序且都不小于剩余元素。内层比较之前，a[j] 是本轮走过的最大值。
+time=最坏 O(n²)，比较次数为 (n−1) + … + 1。若本来有序，第一轮检查 n−1 对就结束，最佳 O(n)。
+space=O(1)。原地交换只需一个临时变量，提前停止标志也与数组长度无关。
+boundary=相等的项不交换，能保持稳定。长度为 0 或 1 时无需比较。
+mistakes=内层要写 j < end，写成 ≤ 会让 j + 1 越界。每次外层循环都要重置 changed。
+pitch=一轮相邻交换至少把一个最大值放到最终位置。如果一整轮没有交换，就找不到任何相邻逆序，可以停止。小规模教学直观，大规模更适合分治排序。
+template=int[] sortArray(int[] a) {\n    for (int end = a.length - 1; end > 0; end--) {\n        boolean changed = false;\n        for (int j = 0; j < end; j++) {\n            if (a[j] > a[j + 1]) {\n                int tmp = a[j];\n                a[j] = a[j + 1];\n                a[j + 1] = tmp;\n                changed = true;\n            }\n        }\n        if (!changed) break;\n    }\n    return a;\n}
+case=7 2 5 1 8 3 5 => [1, 2, 3, 5, 5, 7, 8]
+case=[] => []
+case=-2 => [-2]
+case=4 4 4 => [4, 4, 4]
+case=2147483647 0 -2147483648 => [-2147483648, 0, 2147483647]
+case=3 2 1 => [1, 2, 3]
+run=int[] a=in.ints(); in.check(a.length<=80,"演示最多 80 项"); return s.sortArray(a);
+%%
+    public int[] sortArray(int[] a) { // 通过相邻比较将最大值送到末尾
+        //> t.row("a",a).range(0,a.length).step(START,"观察每轮结束时最后一项的变化。只交换严格逆序的相邻项。","n",a.length);
+        for (int end = a.length - 1; end > 0; end--) { // 每轮减少一个未排序位置
+            boolean changed = false; // 本轮尚未发生交换
+            //> t.ptr("end",end).range(0,end+1).done(java.util.stream.IntStream.range(end+1,a.length).toArray()).focus().step(ENTER_LOOP,"本轮将下标 0 到 "+end+" 中的最大值移到最右侧。","end",end,"changed",changed);
+            for (int j = 0; j < end; j++) { // 最右一对是 end − 1 和 end
+                //< t.ptr("j",j,"j+1",j+1,"end",end).focus(j,j+1).count(0,2).var("j",j).quiz("这一对需要交换吗？（是/否）",a[j]>a[j+1],"左边的值必须严格大于右边才交换。").step(COMPARE,"比较 "+a[j]+" 与 "+a[j+1]+"。"+(a[j]>a[j+1]?"出现逆序。":"顺序已经正确。"));
+                if (a[j] > a[j + 1]) { // 相等时保持原有次序
+                    int tmp = a[j]; // 先保存左值
+                    a[j] = a[j + 1]; // 较小的移向左边
+                    a[j + 1] = tmp; // 较大的移向右边
+                    //> t.row("a",a).range(0,end+1).done(java.util.stream.IntStream.range(end+1,a.length).toArray()).ptr("j",j,"j+1",j+1).swap(j,j+1).step(SWAP,"交换下标 "+j+" 与 "+(j+1)+"，已扫描部分的最大值 "+a[j+1]+" 向右移动。");
+                    changed = true; // 标记本轮有调整
+                    //> t.var("changed",true);
+                }
+            }
+            //< t.focus(end).ptr("end",end).done(java.util.stream.IntStream.range(end,a.length).toArray()).step(EXIT_LOOP,changed?"下标 "+end+" 的 "+a[end]+" 已就位。":"本轮没有任何逆序，余下部分已经有序。");
+            if (!changed) break; // 一整轮无逆序，提前结束
+        }
+        //< t.row("a",a).done(java.util.stream.IntStream.range(0,a.length).toArray()).step(RETURN_FUNCTION,"全部相邻项都满足非递减关系。","a",a);
+        return a; // 返回原地排好的数组
+    }

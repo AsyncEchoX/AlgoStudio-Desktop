@@ -1,0 +1,165 @@
+package cn.algostudio.library;
+
+import cn.algostudio.core.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import java.util.zip.*;
+
+/** Create the coverage ledger and runnable handouts from the same listings as the application. */
+public final class CourseRelease {
+    private CourseRelease(){}
+    private static final List<String> TOPICS=List.of("基础算法","数组与双指针","滑动窗口","链表","栈队列与堆","二叉树",
+        "递归与回溯","贪心","动态规划","图论","进阶数据结构","技巧");
+    private static final String BASE="algo-library/src/main/resources/";
+    private record Row(Lesson lesson,Problem link,int steps,int pictures,int quizzes,int javaLines,int cppLines,int random,int boundary){}
+    private static void require(boolean ok,String error){
+        if(!ok)throw new IllegalStateException(error);
+    }
+    private static Row audit(Lesson j,String[] test)throws Exception{
+        String id=j.id();Lesson c=CppCatalog.get(id);
+        var u=CppCatalog.unit(id);int n=j.examples().size();
+        require(test!=null&&test.length>=10&&"PASS".equals(test[9]),"缺少跨语言对照结果 "+id);
+        require(Integer.parseInt(test[3])==n&&Integer.parseInt(test[8])==n&&n>=3,"样例已更改，需重新验证 "+id);
+        int random=Integer.parseInt(test[2]),edge=0;for(int i=4;i<=7;i++)edge+=Integer.parseInt(test[i]);
+        require(random>0,"缺少随机验证 "+id);
+        require(j.scenario().length()>=12&&j.scenario().equals(c.scenario()),"题意缺失 "+id);
+        require(!j.time().isBlank()&&!j.space().isBlank()&&!j.boundary().isBlank()&&!j.format().isBlank(),"资料缺失 "+id);
+        require(!j.template().isBlank()&&!c.template().isBlank(),"缺少模板 "+id);
+        int steps=0,boards=0,qs=0;
+        Set<Integer> jl=new HashSet<>(),cl=new HashSet<>();
+        for(var ex:j.examples()){
+            Trace t=j.algorithm().run(ex.input());
+            require(t.at(0).op()==Op.START&&t.last().op()==Op.OUTPUT&&t.result().equals(ex.expected()),"首尾或结果异常 "+id);
+            for(int i=0;i<t.size();i++){
+                Frame f=t.at(i);int line=u.locate(f.line());steps++;
+                require(f.number()==i+1&&!f.explanation().isBlank()&&j.notes().containsKey(f.line())&&c.notes().containsKey(line),
+                        "缺少步骤或注释 "+id+" L"+f.line());
+                jl.add(f.line());cl.add(line);
+                if(!Board.EMPTY.equals(f.board()))boards++;
+                if(i>0&&f.quiz()!=null){
+                    qs++;require(f.quiz().accepts(f.quiz().answer()),"预测题答案不匹配 "+id);
+                }
+            }
+        }
+        require(boards>0&&qs>0,"缺少画面或预测 "+id);
+        return new Row(j,Problem.of(j),steps,boards,qs,jl.size(),cl.size(),random,edge);
+    }
+    private static void put(ZipOutputStream zip,String path,String data)throws IOException{
+        var entry=new ZipEntry("AlgoStudio-Exercises/"+path);entry.setTime(0);
+        zip.putNextEntry(entry);zip.write((data+(data.endsWith("\n")?"":"\n")).getBytes(StandardCharsets.UTF_8));zip.closeEntry();
+    }
+    private static void handout(ZipOutputStream zip,Row r)throws IOException{
+        Lesson j=r.lesson,c=CppCatalog.get(j.id());String folder=j.id()+"/";
+        put(zip,folder+"java/acm/Main.java",j.acm());
+        put(zip,folder+"java/solution/Solution.java",j.solution());
+        put(zip,folder+"java/template/Solution.java","import java.util.*;\nimport java.io.*;\n\nclass Solution {\n"+j.template().indent(4)+"}");
+        put(zip,folder+"cpp/acm/main.cpp",c.acm());
+        put(zip,folder+"cpp/solution/Solution.cpp",c.solution());
+        put(zip,folder+"cpp/template/Solution.cpp","#include <bits/stdc++.h>\nusing namespace std;\n\n"+c.template());
+        StringBuilder note=new StringBuilder("# "+j.name()+"\n\n["+r.link.label()+"]("+r.link.url()+")");
+        if(r.link.related())note.append(" 是关联练习，接口或任务可能有差异。");
+        note.append("\n\n## 练习目标\n\n").append(j.scenario()).append("\n\n## 输入输出\n\n").append(j.format()).append("\n\n## 解题思路\n\n")
+            .append(j.principle()).append("\n\n").append(j.proof()).append("\n\n## 变量与不变量\n\n")
+            .append(j.variables()).append("\n\n").append(j.invariant()).append("\n\n## 复杂度\n\n")
+            .append(j.time()).append("\n\n").append(j.space()).append("\n\n## 边界与误区\n\n")
+            .append(j.boundary()).append("\n\n").append(j.mistakes()).append("\n\n## 面试表达\n\n").append(j.pitch()).append("\n\n## 手算样例\n");
+        int k=0;
+        for(Example ex:j.examples()){
+            String tag=String.format(Locale.ROOT,"%02d",++k);
+            put(zip,folder+"cases/"+tag+".in",ex.input().isEmpty()?"\"\"":ex.input());
+            put(zip,folder+"cases/"+tag+".out",ex.expected());
+            note.append("\n").append(k).append(". [输入](cases/").append(tag).append(".in) · [预期输出](cases/").append(tag).append(".out)\n");
+        }
+        put(zip,folder+"README.md",note.toString());
+    }
+
+    private static String report(List<Row> rows){
+        int samples=0,frames=0,questions=0,random=0;
+        for(Row r:rows){
+            samples+=r.lesson.examples().size();frames+=r.steps;questions+=r.quizzes;random+=r.random;
+        }
+        var s=new StringBuilder("# 算法覆盖清单\n\n");
+        s.append("本次构建有 **").append(rows.size()).append(" 个独立课例**，共 ").append(samples)
+            .append(" 组内置样例，").append(frames).append(" 个语义步骤，").append(questions)
+            .append(" 次可触发的预测，另有 ").append(random).append(" 组跨语言随机输入。多专题引用和两种编程语言均不重复计数。\n\n");
+        s.append("""
+                ## 核对方式
+
+                - 运行列的两项依次为 Java 21 和 C++20。✓ 表示内置样例全部相符，程序及短模板的独立构建验证见[测试报告](TEST_REPORT.md)。有限样例无法证明所有输入都正确。
+                - 动画列记录非空画布帧数 / 总帧数。逐项检查步骤解释、复杂度和边界说明。输入列表示提供可编辑的输入格式，随机列是实际通过的非固定输入数。
+                - 同步列记录样例触达的不重复 Java / C++ 行数。每个事件都有解释、源码行和中文注释。同一行可以触发多次事件。预测列记录所有样例中的可答题次数。
+                - 样例列是内置用例数，额外边界列统计补充的边界、Unicode、空值及应拒绝的输入。自动化结果源于原生交叉测试，详见[逐课结果](docs/reports/cpp-parity.tsv)。
+                - 点击题号访问力扣。标有“练习”的是延伸题，可能只共享一个知识点。题单归属见下方独立核对表。源码链接指向带埋点的 Java 课件和带行号映射的 C++ 课件，干净源码可从练习包或应用中导出。
+
+                ## 按专题查找
+
+                """);
+        var done=new HashSet<String>();
+        for(int ix=0;ix<TOPICS.size();ix++){
+            String group=TOPICS.get(ix);
+            var groupRows=rows.stream().filter(r->Arrays.asList(r.lesson.topics().split(",")).contains(group)).toList();
+            s.append("### ").append(ix<11?Character.toString('A'+ix)+" · ":"").append(group).append("（").append(groupRows.size()).append("）\n\n");
+            s.append("| 课例 | 力扣 | Java / C++ | 动画帧 | 输入 | 解释 | 复杂度 | 边界说明 | 样例 | 额外边界 | 同步行 | 预测 | 随机 | 自动化 | 源码 |\n")
+             .append("|---|---|---|---:|---|---|---|---|---:|---:|---:|---:|---:|---|---|\n");
+            for(Row r:groupRows){
+                Lesson l=r.lesson;String key=l.id();done.add(key);
+                s.append("| ").append(l.name().replace("|","\\|")).append(" | [").append(r.link.label()).append("](").append(r.link.url())
+                    .append(") | ✓ / ✓ | ").append(r.pictures).append('/').append(r.steps)
+                    .append(" | ✓ | ✓ | ✓ | ✓ | ").append(l.examples().size()).append(" | ").append(r.boundary)
+                    .append(" | ").append(r.javaLines).append('/').append(r.cppLines).append(" | ").append(r.quizzes)
+                    .append(" | ").append(r.random).append(" | 通过 | [J](").append(BASE).append("lessons/").append(key)
+                    .append(".algo) / [C++](").append(BASE).append("cpp/").append(key).append(".cpp) |\n");
+            }
+            s.append('\n');
+        }
+        require(done.size()==rows.size(),"有课例未列入专题");
+        s.append("## LeetCode 热题 100\n\n[力扣官方学习计划](https://leetcode.cn/studyplan/top-100-liked/)核对日期为 2026-12-26。题号和链接短名逐项匹配。按题单顺序列出每道题的首选课程，其他课程对同一题的引用不增加计数。\n\n");
+        s.append("| 序 | 题单分组 | 官方题目 | 应用内课例 | 编号 |\n|---:|---|---|---|---|\n");
+        int order=0;
+        for(Catalog.Hot h:Catalog.hot()){
+            var l=Catalog.byNumber(h.number()).orElseThrow();
+            require(l.slug().equals(h.slug()),"题号不对应 "+h.number());
+            s.append("| ").append(++order).append(" | ").append(h.group()).append(" | [").append(h.number()).append(" · ").append(h.name())
+             .append("](").append(l.link()).append(") | ").append(l.name()).append(" | ").append(l.id()).append(" |\n");
+        }
+        require(order==100,"官方题单数量有误");return s.toString();
+    }
+    public static void main(String[] args)throws Exception{
+        Path dir=Path.of(args[0]),parity=Path.of(args[1]);Files.createDirectories(dir);
+        Map<String,String[]> tested=new HashMap<>();
+        for(String line:Files.readAllLines(parity)){
+            String[] cells=line.split("\t",-1);tested.put(cells[0],cells);
+        }
+        var rows=new ArrayList<Row>();
+        var idx=new StringBuilder("""
+                # AlgoStudio · 离线练习包
+
+                一次只编译一个课例下的一份程序。源文件为 UTF-8。Java 使用 JDK 21，C++ 使用带 bits/stdc++.h 的 GCC 和 C++20。也可以在 AlgoStudio 代码实验室打开 acm 文件，把 cases 下 .in 文件的内容粘贴到标准输入，运行后和同名 .out 比较。
+
+                在一个课例目录中用 Windows 命令提示符运行第一个示例。
+
+                ~~~bat
+                javac -encoding UTF-8 java\\acm\\Main.java
+                java -cp java\\acm Main < cases\\01.in
+                g++ -std=c++20 cpp\\acm\\main.cpp -o demo.exe
+                demo.exe < cases\\01.in
+                ~~~
+
+                solution 是完整题解类，template 是相同输入约定下的默写模板，两者均无 main 入口。树和链表的辅助结构供本地测试，在线提交前应按平台给出的类型和接口调整。关联练习的差异在课例说明中标出。
+
+                ## 课程索引
+
+                """);
+        try(var zip=new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(dir.resolve("AlgoStudio-Exercises.zip"))),StandardCharsets.UTF_8)){
+            for(var l:Catalog.all()){
+                Row r=audit(l,tested.get(l.id()));rows.add(r);handout(zip,r);
+                idx.append("- [").append(l.name()).append("](").append(l.id()).append("/README.md) · ").append(l.topics()).append('\n');
+            }
+            put(zip,"README.md",idx.toString());
+        }
+        Files.writeString(dir.resolve("ALGORITHM_COVERAGE.md"),report(rows));
+        System.out.println("Verified course pack: "+rows.size()+" courses");
+    }
+}

@@ -1,0 +1,80 @@
+name=最小栈
+topics=栈队列与堆
+difficulty=2
+lc=155
+slug=min-stack
+scene=每次保存新数值或撤销最近一次保存后，都希望立即知道当前最小值。相同的最小值可能同时存在多份。
+format=输入一行操作，空格分隔。整数表示压入该数，pop 弹栈，top 查询栈顶，min 查询最小值。输出所有 top 和 min 的查询结果。空序列用 []，不得查询或弹出空栈。
+pre=栈的后进先出、前缀最小值。题解里的 MinStack 是数据结构本体，simulate 用来执行整串操作。
+idea=普通栈保存元素，另开一个同步栈。每次压入新数，就同时压入“到这一层为止”的最小值。弹出时两个栈各撤销一层，旧最小值自动恢复。
+proof=增加一层后，新集合的最小值只可能是新增值或旧最小值。每一层都保存这一比较结果，弹栈恰好恢复此前的前缀，因此无需重新搜索。
+vars=data 是元素栈，mins 的第 i 项是 data 从底层到第 i 层的最小值。x 为待压入数，ans 只收集查询返回值。
+invariant=每次公开操作结束后 data 和 mins 高度相同。若非空，mins 栈顶就是整栈最小值。
+time=top、getMin 和 pop 都只读写栈顶。push 多比较一次，基于 ArrayDeque 均摊 O(1)。执行 m 次操作共需 O(m)。
+space=O(h)。当前有 h 个元素，两个栈都保留 h 层，额外的最小值历史占 h 个位置。练习输出另计。
+boundary=最小值可以重复，每层都记一份历史就不会提前丢失。允许 Integer.MIN_VALUE，无需做可能溢出的差值编码。空栈上的 top、min、pop 会收到输入提示。
+mistakes=若只维护一个全局最小值，弹出该值后就无法快速恢复上一层的记录。两个栈必须同步弹出，不能只操作元素栈。
+pitch=我用空间换取常数时间查询。每一层都缓存截至该层的最小值，压入时做一次比较，弹出时撤销这一层的缓存。这样重复最小值也能正确处理。
+template=class MinStack {\n    private final Deque<Integer> data = new ArrayDeque<>();\n    private final Deque<Integer> mins = new ArrayDeque<>();\n    public void push(int x) {\n        data.push(x);\n        mins.push(mins.isEmpty() ? x : Math.min(x, mins.peek()));\n    }\n    public void pop() { data.pop(); mins.pop(); }\n    public int top() { return data.element(); }\n    public int getMin() { return mins.element(); }\n}\npublic List<Integer> simulate(String[] ops) {\n    MinStack stack = new MinStack();\n    List<Integer> ans = new ArrayList<>();\n    for (String op : ops) switch (op) {\n        case "pop" -> stack.pop();\n        case "top" -> ans.add(stack.top());\n        case "min" -> ans.add(stack.getMin());\n        default -> stack.push(Integer.parseInt(op));\n    }\n    return ans;\n}
+case=-2 0 -3 min pop top min => [-3, 0, -2]
+case=2 1 1 pop min pop min => [1, 2]
+case=-2147483648 top min => [-2147483648, -2147483648]
+case=5 pop => []
+case=[] => []
+run=String[] ops=in.words(); int depth=0; for(String op:ops){ if(op.equals("pop")||op.equals("min")||op.equals("top")){in.check(depth>0,"空栈不能执行 "+op); if(op.equals("pop")) depth--; }else{ try{Integer.parseInt(op);}catch(NumberFormatException e){throw new IllegalArgumentException("只允许整数、pop、top 和 min");} depth++; }} return s.simulate(ops);
+%%
+    class MinStack { // 实际的最小栈数据结构
+        private final Deque<Integer> data = new ArrayDeque<>(); // 普通元素逐层保存
+        private final Deque<Integer> mins = new ArrayDeque<>(); // 记录每一层对应的最小值
+
+        public void push(int x) { // 新数进入栈顶
+            data.addLast(x); // 先压入真实元素
+            //> t.row("data",STACK,data).focus(data.size()-1).var("x",x).step(PUSH,"元素栈压入 "+x+"。还要为这一层保存最小值。");
+            int low = mins.isEmpty() ? x : Math.min(x, mins.getLast()); // 第一层直接用 x
+            //> t.quiz("新一层应保存哪个最小值？",low,mins.isEmpty()?"此前为空，所以直接用 "+x+"。":"比较新值 "+x+" 与上一层记录 "+mins.getLast()+"。").var("low",low).step(UPDATE_VARIABLE,"当前前缀的最小值为 "+low+"。");
+            mins.addLast(low); // 即使最小值没有变化也要保存
+            //> t.row("mins",STACK,mins).focus(mins.size()-1).step(PUSH,"记录 "+low+"，两个栈都有 "+mins.size()+" 层。","data",data,"mins",mins);
+        }
+
+        public void pop() { // 两份历史同步回退
+            data.removeLast(); // 删除原栈顶
+            //> t.row("data",STACK,data).step(POP,"元素栈弹出一层，最小值栈也要撤销同一层。","data",data,"mins",mins);
+            mins.removeLast(); // 下一层的最小值自动恢复
+            //> t.row("mins",STACK,mins).step(POP,mins.isEmpty()?"两个栈都已清空。":"上一层的最小值 "+mins.getLast()+" 自动恢复。","data",data,"mins",mins);
+        }
+
+        public int top() { // 查询不改变栈的结构
+            //< t.use("data").focus(data.size()-1).quiz("当前栈顶是多少？",data.getLast(),"直接查看元素栈的最顶层。").step(READ,"元素栈顶是 "+data.getLast()+"。");
+            return data.getLast(); // 返回真实元素
+        }
+
+        public int getMin() { // 最小值无需遍历
+            //< t.use("mins").focus(mins.size()-1).quiz("当前最小值是多少？",mins.getLast(),"最小值历史的顶层覆盖当前整栈。").step(READ,"读取最小值栈顶 "+mins.getLast()+"。");
+            return mins.getLast(); // 返回当前深度对应的最小值
+        }
+    }
+
+    public List<Integer> simulate(String[] ops) { // 用一组操作测试最小栈
+        MinStack stack = new MinStack(); // 每轮使用独立的空栈
+        List<Integer> ans = new ArrayList<>(); // 只收集有返回值的查询
+        //> t.row("操作",ops).row("data",STACK,List.of()).row("mins",STACK,List.of()).row("查询结果",RESULT,ans).step(START,"整数表示压栈。将每一层的最小值一起保存，就能在弹出时恢复。","操作数",ops.length);
+        for (int i = 0; i < ops.length; i++) { // 按输入顺序调用公开方法
+            String op = ops[i]; // 操作是一个整数或命令单词
+            //> t.use("操作").ptr("i",i).focus(i).use("data").focus().use("mins").focus().step(COMMAND,"下一项操作为 "+op+"。","i",i,"op",op,"data",stack.data,"mins",stack.mins);
+            switch (op) { // 区分修改和查询
+                case "pop" -> stack.pop(); // 撤销一层
+                case "top" -> { // 查询最近压入且还在栈中的值
+                    ans.add(stack.top()); // 保存刚读取的栈顶
+                    //> t.row("查询结果",RESULT,ans).focus(ans.size()-1).var("ans",ans).step(WRITE,"记录栈顶 "+ans.getLast()+"，栈的内容保持不变。");
+                }
+                case "min" -> { // 查询当前全栈最小值
+                    ans.add(stack.getMin()); // 保存最小值历史的顶层
+                    //> t.row("查询结果",RESULT,ans).focus(ans.size()-1).var("ans",ans).step(WRITE,"记录最小值 "+ans.getLast()+"，栈的内容保持不变。");
+                }
+                default -> stack.push(Integer.parseInt(op)); // 输入整数时执行压栈
+            }
+
+        }
+        //< t.use("操作").ptr().focus().step(RETURN_FUNCTION,"所有操作已完成，共返回 "+ans.size()+" 次查询结果。","ans",ans);
+        return ans; // 以查询顺序输出
+    }

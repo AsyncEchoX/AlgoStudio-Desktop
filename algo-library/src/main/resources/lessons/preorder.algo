@@ -1,0 +1,84 @@
+name=二叉树 DFS · 前序遍历
+topics=二叉树,递归与回溯
+difficulty=1
+lc=144
+slug=binary-tree-preorder-traversal
+scene=生成树形目录时，要先列出当前目录，再依次展开它的左、右子目录。沿调用栈观察何时返回父节点。
+format=一行层序节点值，空孩子用 null 占位，末尾的 null 可省略。输出按根 → 左 → 右 顺序访问到的值，最多 63 个位置。
+pre=二叉树左右孩子、函数调用栈。每次递归只负责一棵以 node 为根的子树。
+idea=先访问根，再向下搜索。适合先建立父节点再处理孩子的场景，如复制树结构。 对每一棵子树重复“根 → 左 → 右”，空节点立刻返回。
+proof=以空树为起点做归纳。若两个孩子都能按要求访问各自子树，只需在进入左子树之前追加当前根，就能得到整棵树的前序遍历。
+vars=node 是当前子树的根，ans 是所有递归层共享的访问序列。调用完成的节点以完成色标记。
+invariant=dfs(node, ans) 保留 ans 原有前缀，并在尾部追加 node 子树的前序遍历。访问根节点时，两个子树都尚未搜索。
+time=O(n)。每个非空节点只进一次、追加一次，空孩子的调用总共 n + 1 次。
+space=O(h) 调用栈，h 为树高。平衡树约为 log₂ n，链状树可达 n。返回的访问序列另占 O(n)。
+boundary=空树输出 []。只有根的树只输出一次。节点值可以相同，按引用区分节点，不能按数值去重。
+mistakes=把 ans.add 移到另一个递归调用的前后会改变遍历顺序。每个分支都要先判断 null，再读取节点值。
+pitch=我把当前根的处理安排在两个递归调用之前，让子树自己完成相同次序的遍历。用递归栈记住还要回到的父节点。
+template=List<Integer> preorderTraversal(TreeNode root) {\n    List<Integer> ans = new ArrayList<>();\n    dfs(root, ans);\n    return ans;\n}\n\nvoid dfs(TreeNode node, List<Integer> ans) {\n    if (node == null) return;\n    ans.add(node.val);\n    dfs(node.left, ans);\n    dfs(node.right, ans);\n    return;\n}\n\nstatic class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int x) { val = x; }\n}\n\nTreeNode tree(String[] data) {\n    if (data.length == 0) return null;\n    if (data[0].equals("null") && data.length == 1) return null;\n    TreeNode root = new TreeNode(Integer.parseInt(data[0]));\n    Queue<TreeNode> q = new ArrayDeque<>();\n    q.offer(root);\n    int i = 1;\n    while (i < data.length) {\n        if (q.isEmpty()) throw new IllegalArgumentException("空节点不能再挂孩子");\n        TreeNode p = q.remove();\n        if (!data[i].equals("null")) q.offer(p.left = new TreeNode(Integer.parseInt(data[i])));\n        i++;\n        if (i < data.length && !data[i].equals("null")) q.offer(p.right = new TreeNode(Integer.parseInt(data[i])));\n        i++;\n    }\n    return root;\n}
+case=1 2 3 4 5 null 6 => [1, 2, 4, 5, 3, 6]
+case=[] => []
+case=5 => [5]
+case=1 null 2 3 => [1, 2, 3]
+run=String[] a=in.words(); in.check(a.length<=63,"最多 63 个树位置"); return s.preorderTraversal(s.tree(a));
+%%
+    public List<Integer> preorderTraversal(TreeNode root) { // 根 → 左 → 右
+        List<Integer> ans = new ArrayList<>(); // 所有层共享一个结果列表
+        //> initTree(root); treeView(root).row("访问顺序",RESULT,ans).step(START,"从根开始按根 → 左 → 右 遍历。高亮路径表示尚未返回的调用。","root",root==null?"null":root.val,"ans",ans);
+        dfs(root, ans); // 从整棵树开始
+        //< treeView(null).step(RETURN_FUNCTION,"递归结束，共访问 "+ans.size()+" 个节点。","ans",ans);
+        return ans; // 访问次序就是答案
+    }
+
+    private void dfs(TreeNode node, List<Integer> ans) { // 递归处理一棵子树
+        //> if(node!=null)branch.add(node); treeView(node).enter("dfs",node==null?"null":""+node.val).step(ENTER_FUNCTION,node==null?"进入空子树。":"进入以 "+node.val+" 为根的子树。","node",node==null?"null":node.val,"ans",ans);
+        if (node == null) { // 空节点无须写入
+            //< t.leave("void").step(RETURN_FUNCTION,"空节点没有值，原样返回。");
+            return; // 空子树已处理完，退回调用者继续遍历
+        }
+        ans.add(node.val); // 访问根节点时，两个子树都尚未搜索
+        //> treeView(node).row("访问顺序",RESULT,ans).focus(ans.size()-1).var("ans",ans).quiz("现在追加到答案的节点值是多少？",node.val,"采用根 → 左 → 右 的次序，轮到当前根节点。").step(VISIT_NODE,"访问根节点时，两个子树都尚未搜索。把 "+node.val+" 追加到答案。");
+        //< treeView(node).step(READ,"沿"+"左"+"子树下降。"+(node.left==null?"这个方向为空。":"下一个节点是 "+node.left.val+"。"));
+        dfs(node.left, ans); // 递归处理左子树
+        //< treeView(node).step(READ,"沿"+"右"+"子树下降。"+(node.right==null?"这个方向为空。":"下一个节点是 "+node.right.val+"。"));
+        dfs(node.right, ans); // 递归处理右子树
+        //< branch.remove(node); visited.add(node); treeView(null).leave("void").step(RETURN_FUNCTION,"节点 "+node.val+" 对应的整棵子树已处理完成，退出这一层。");
+        return; // 这一层的遍历完成，回到调用处
+    }
+
+    static class TreeNode { // 二叉树节点
+        int val; // 保存节点值，允许不同节点具有相同值
+        TreeNode left, right; // 两个引用分别指向左、右孩子，默认都为 null
+        TreeNode(int x) { val = x; } // 构造时填入当前节点的值
+    }
+
+    TreeNode tree(String[] data) { // 层序建树，null 占空孩子的位置
+        if (data.length == 0) return null; // 没有层序数据时返回空树
+        if (data[0].equals("null") && data.length == 1) return null; // 单个 null 也表示根不存在
+        TreeNode root = new TreeNode(Integer.parseInt(data[0])); // 第一个整数是根节点值
+        Queue<TreeNode> q = new ArrayDeque<>(); // 队列记录已建好但还没有读取其孩子的非空节点
+        q.offer(root); // 先安排根节点读取孩子
+        int i = 1; // 跳过已使用的根，从第一个孩子开始
+        while (i < data.length) { // 只要还有标记，就为下一个父节点读取孩子
+            if (q.isEmpty()) throw new IllegalArgumentException("空节点不能再挂孩子"); // 没有合法父节点时拒绝孤立的多余标记
+            TreeNode p = q.remove(); // 按层序取出下一个父节点
+            if (!data[i].equals("null")) q.offer(p.left = new TreeNode(Integer.parseInt(data[i]))); // 非空时建立左孩子并排入待处理队列
+            i++; // 当前孩子的标记已消费，移到下一个位置
+            if (i < data.length && !data[i].equals("null")) q.offer(p.right = new TreeNode(Integer.parseInt(data[i]))); // 输入可能省略末尾空孩子，先判下标再添加右孩子
+            i++; // 当前孩子的标记已消费，移到下一个位置
+        }
+        return root; // 从根引用可以到达刚建立的整棵树
+    }
+    //> private TreeNode origin;
+    //> private final List<TreeNode> treeIds=new ArrayList<>();
+    //> private final Set<TreeNode> visited=new HashSet<>(), branch=new HashSet<>();
+    //> private void initTree(TreeNode p) { origin=p; }
+    //> private TraceBuilder treeView(TreeNode cur) {
+    //> List<Vertex> nodes=new ArrayList<>(); List<Edge> edges=new ArrayList<>(); List<TreeNode> todo=new ArrayList<>(); if(origin!=null) todo.add(origin);
+    //> for(int i=0;i<todo.size();i++) {
+    //> TreeNode p=todo.get(i); if(!treeIds.contains(p))treeIds.add(p);int id=treeIds.indexOf(p);
+    //> nodes.add(new Vertex(id,""+p.val,p==cur?ACTIVE:branch.contains(p)?Mark.PATH:visited.contains(p)?DONE:NORMAL));
+    //> for(int j=0;j<2;j++){TreeNode child=j==0?p.left:p.right; if(child!=null){if(!treeIds.contains(child))treeIds.add(child); edges.add(new Edge(id,treeIds.indexOf(child),j==0?"L":"R",true,child==cur?ACTIVE:branch.contains(child)?Mark.PATH:visited.contains(child)?DONE:NORMAL)); if(!todo.contains(child))todo.add(child);}}
+    //> }
+    //> return t.network("二叉树",TREE,nodes,edges);
+    //> }

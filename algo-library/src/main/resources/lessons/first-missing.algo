@@ -1,0 +1,50 @@
+name=缺失的第一个正数
+topics=数组与双指针
+difficulty=3
+lc=41
+slug=first-missing-positive
+scene=分配从 1 开始的工号。现有记录乱序且可能包含无效值或重复项，求最小的可用正整数工号。
+format=一行无序整数数组，输出缺失的最小正整数。允许原地重排，不需要保留原始顺序。
+pre=利用数组下标编码、原地交换、循环终止条件。
+idea=长度为 n 的数组不可能放下 1 至 n+1 的全部 n+1 个不同正数。只需把 1 到 n 之间的每个值 x 放到自己的位置 x−1，再找第一处不对应的下标。
+proof=每次交换至少把一个此前没有就位的数字放回正确槽位，而且不会把已正确的值挤走。最终，只要 x 出现过且在范围内，位置 x−1 就有 x。第一次缺位就是最小缺失值。
+vars=i 是目前检查的格子，x 是其中的值，dest=x−1 是该数字的专属下标。负数、零或大于 n 的值无需安放。
+invariant=任何已经存有自身编号加一的格子都不会再改变。内层结束时当前位置要么已正确，要么其值无效或已有同值占好对应位置。
+time=O(n)。内层每交换一次至少固定一格，因此交换总次数至多 n。外层检查和最后查缺也都是线性。
+space=O(1)。用数组本身充当存在性表，只保留下标、当前值和目标地址。
+boundary=空数组答案为 1。全部正整数已经就位时返回 n+1。先检查 1≤x≤n 再访问专属格，极小值不会造成下标溢出。
+mistakes=必须使用 while，因为换回来的值可能还要搬一次。交换前若目标格已有同值就要停，否则重复值会造成死循环。
+pitch=答案一定在 1 到 n+1。我用原数组的 n 个槽位记录前 n 个数是否存在，每次交换都产生新固定点，故总交换次数线性。
+template=int firstMissingPositive(int[] a) {\n    int n = a.length;\n    for (int i = 0; i < n; i++) {\n        while (a[i] >= 1 && a[i] <= n && a[a[i] - 1] != a[i]) {\n            int x = a[i], dest = x - 1;\n            a[i] = a[dest];\n            a[dest] = x;\n        }\n    }\n    for (int i = 0; i < n; i++) {\n        if (a[i] != i + 1) return i + 1;\n    }\n    return n + 1;\n}
+case=3 4 -1 1 => 2
+case=1 2 0 => 3
+case=1 1 => 2
+case=1 2 3 => 4
+case=[] => 1
+case=-2147483648 2147483647 => 1
+run=return s.firstMissingPositive(in.ints());
+%%
+    public int firstMissingPositive(int[] a) { // 把数字 x 放到下标 x−1
+        int n = a.length; // 只关心 1 到 n
+        //> t.row("a",a).step(START,"长度为 "+n+"，只需让 1 至 "+n+" 的每个数回到专属格。","n",n);
+        for (int i = 0; i < n; i++) { // 逐格整理
+            //> t.ptr("i",i).focus(i).step(READ,"检查下标 "+i+" 处的 "+a[i]+"，范围外的值不用安放。","i",i,"a[i]",a[i]);
+            //< t.quiz("当前格需要做一次交换吗？（是/否）",a[i]>=1&&a[i]<=n&&a[a[i]-1]!=a[i],"数字合法且专属格还没有它时才交换。").step(COMPARE,"同时检查合法范围与重复值，避免越界或重复交换。");
+            while (a[i] >= 1 && a[i] <= n && a[a[i] - 1] != a[i]) { // 目标只有尚未就位时才接收
+                int x = a[i], dest = x - 1; // 找到 x 的最终位置
+                //> t.ptr("i",i,"dest",dest).focus(i,dest).step(SELECT_RANGE,"数字 "+x+" 属于下标 "+dest+"，该处还没有 "+x+"。","i",i,"x",x,"dest",dest);
+                a[i] = a[dest]; // 先取回目标格里的旧值
+                a[dest] = x; // 确认目标格永久就位
+                //> t.row("a",a).swap(i,dest).ptr("i",i,"dest",dest).done(java.util.stream.IntStream.range(0,n).filter(k->a[k]==k+1).toArray()).step(SWAP,"把 "+x+" 放回自己的格子。换回来的 "+a[i]+" 可能也要移动，继续检查同一个 i。","i",i,"dest",dest,"a[i]",a[i]);
+            }
+        }
+        for (int i = 0; i < n; i++) { // 找首个未就位的位置
+            //< t.ptr("i",i).focus(i).step(COMPARE,"这里应该是 "+(i+1)+"，实际是 "+a[i]+"。","i",i,"a[i]",a[i]);
+            if (a[i] != i + 1) { // 此前更小的正整数都已就位
+                //< t.step(RETURN_FUNCTION,"下标 "+i+" 是第一处不匹配，缺失值为 "+(i+1)+"。");
+                return i + 1; // 前面每个位置都正确，当前下标对应的正整数最小且缺失
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"1 到 "+n+" 都在，缺失的第一个正数是 "+(n+1)+"。","n",n);
+        return n + 1; // 所有格子都正确
+    }

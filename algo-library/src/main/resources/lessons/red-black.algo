@@ -1,0 +1,235 @@
+name=红黑树基础操作 · 左倾红黑树
+topics=进阶数据结构,二叉树
+difficulty=3
+lc=0
+slug=
+scene=需要一份支持频繁写入和删除的有序索引。保持根为黑色、红链接左倾、没有连续红链接，并让各条根到空位的路径黑高相同。
+format=每行示例是一组指令，用分号分隔至多 36 次操作。1 k 插入，0 k 查询，-1 k 删除，重复键只保留一次。输出 [各次查询的 1 或 0, 最终中序键表]。节点颜色标记它与父节点间的链接，空节点视作黑色。
+pre=严格二叉搜索树、左右旋、递归回升、2-3 树中的合并与拆分。
+idea=用黑链接分隔层次，用一条向左的红链接把两个键捆成 3 节点。插入新键先染红，回升时修复右红、连续左红和临时双红。删除前先沿待删路径向下借红或合并，避免直接删掉孤立黑节点。
+proof=旋转保留中序，颜色随新根和下沉节点调整，使各条外部路径的黑节点数一致。翻色在父子之间转移一层黑色。完成一次操作后根黑、无右红、无连续红、各条到空位的路径黑高相等，因而最长路径不超过最短路径的两倍。
+vars=red 表示连向父节点的是红链接。balance 修复局部，moveLeft、moveRight 在下降前为目标方向准备红链接。eraseMin 负责移除中序后继的原节点。
+invariant=每次公开操作结束，红链接只向左，任意红节点的孩子均为黑，根到任一空孩子的黑节点数相同。旋转、翻色过程中允许暂时偏离左倾要求，返回时修复。
+time=每次操作 O(log n)。黑高为 b 的树至少有 2^b−1 个真实节点，且红色不能相邻，树高至多约 2b。每层只做常数次旋转或翻色，额外查找后继也不超过树高。最终中序 O(n)。
+space=O(log n) 递归栈，查找只需常数个引用。每个节点增加一个颜色标记，整树 O(n)。若用节点池统一释放，本批累计分配 k 个节点时，池另需 O(k) 空间。
+boundary=空树不能直接读取根颜色。重复键不重复插入。删除前确认存在；删除最后一项会使根为空。插入和删除结束都要将非空根恢复为黑色。
+mistakes=把红色当成节点值的一部分会在旋转时出错。新根应继承旧根颜色，旧根改红。不能把红黑树的通用性质与本实现额外要求的左倾混为一谈。
+pitch=我采用左倾红黑树，用红链接表示同一多路节点内的相邻键。增删只改一条路径，靠旋转保持搜索次序，靠翻色维护黑高，最后将根染黑。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    boolean red = true;\n    TreeNode(int key) { val = key; }\n}\n\npublic TreeNode searchBST(TreeNode p, int key) {\n    while (p != null && p.val != key) p = key < p.val ? p.left : p.right;\n    return p;\n}\n\nprivate TreeNode insert(TreeNode p, int key) {\n    if (p == null) return new TreeNode(key);\n    if (key < p.val) p.left = insert(p.left, key);\n    else if (key > p.val) p.right = insert(p.right, key);\n    return balance(p);\n}\n\nprivate TreeNode left(TreeNode p) {\n    TreeNode q = p.right;\n    p.right = q.left;\n    q.left = p;\n    q.red = p.red;\n    p.red = true;\n    return q;\n}\n\nprivate TreeNode right(TreeNode p) {\n    TreeNode q = p.left;\n    p.left = q.right;\n    q.right = p;\n    q.red = p.red;\n    p.red = true;\n    return q;\n}\n\nprivate boolean red(TreeNode p) { return p != null && p.red; }\nprivate void flip(TreeNode p) {\n    p.red = !p.red;\n    p.left.red = !p.left.red;\n    p.right.red = !p.right.red;\n}\n\nprivate TreeNode balance(TreeNode p) {\n    if (red(p.right) && !red(p.left)) p = left(p);\n    if (red(p.left) && red(p.left.left)) p = right(p);\n    if (red(p.left) && red(p.right)) flip(p);\n    return p;\n}\n\nprivate TreeNode moveLeft(TreeNode p) {\n    flip(p);\n    if (red(p.right.left)) {\n        p.right = right(p.right);\n        p = left(p);\n        flip(p);\n    }\n    return p;\n}\n\nprivate TreeNode moveRight(TreeNode p) {\n    flip(p);\n    if (red(p.left.left)) {\n        p = right(p);\n        flip(p);\n    }\n    return p;\n}\n\nprivate TreeNode eraseMin(TreeNode p) {\n    if (p.left == null) return null;\n    if (!red(p.left) && !red(p.left.left)) p = moveLeft(p);\n    p.left = eraseMin(p.left);\n    return balance(p);\n}\n\nprivate TreeNode erase(TreeNode p, int key) {\n    if (key < p.val) {\n        if (!red(p.left) && !red(p.left.left)) p = moveLeft(p);\n        p.left = erase(p.left, key);\n    } else {\n        if (red(p.left)) p = right(p);\n        if (key == p.val && p.right == null) return null;\n        if (!red(p.right) && !red(p.right.left)) p = moveRight(p);\n        if (key == p.val) {\n            TreeNode next = p.right;\n            while (next.left != null) next = next.left;\n            p.val = next.val;\n            p.right = eraseMin(p.right);\n        } else p.right = erase(p.right, key);\n    }\n    return balance(p);\n}\n\nprivate void inorder(TreeNode p, List<Integer> out) {\n    if (p == null) return;\n    inorder(p.left, out);\n    out.add(p.val);\n    inorder(p.right, out);\n}\n\npublic List<List<Integer>> process(int[][] ops) {\n    TreeNode root = null;\n    List<Integer> hits = new ArrayList<>(), sorted = new ArrayList<>();\n    for (int[] op : ops) {\n        int key = op[1];\n        if (op[0] == 1) {\n            root = insert(root, key);\n            root.red = false;\n        } else if (op[0] == 0) {\n            hits.add(searchBST(root, key) == null ? 0 : 1);\n        } else if (searchBST(root, key) != null) {\n            if (!red(root.left) && !red(root.right)) root.red = true;\n            root = erase(root, key);\n            if (root != null) root.red = false;\n        }\n    }\n    inorder(root, sorted);\n    return List.of(hits, sorted);\n}
+case=1 4;1 2;1 6;1 1;1 3;1 5;1 7;0 4;-1 4;0 4;-1 1;-1 6 => [[1, 0], [2, 3, 5, 7]]
+case=1 1;1 2;1 3;1 4;1 5;-1 1;-1 2;-1 3;-1 4;-1 5 => [[], []]
+case=1 8;1 3;1 10;1 6;0 3;-1 8;0 8 => [[1, 0], [3, 6, 10]]
+case=1 4;1 4;-1 4;0 4 => [[0], []]
+case=0 42;-1 9 => [[0], []]
+case=[] => [[], []]
+case=1 -2147483648;1 2147483647;1 0;0 0 => [[1], [-2147483648, 0, 2147483647]]
+run=int[][] ops=in.grid(); in.check(ops.length<=36,"最多 36 次操作"); for(int[] op:ops) in.check(op.length==2&&op[0]>=-1&&op[0]<=1,"每条操作为 1 键、0 键或 -1 键"); return s.process(ops);
+%%
+    public List<List<Integer>> process(int[][] ops) { // 执行一组插入、查找与删除
+        TreeNode root = null; // 每组指令从空树开始
+        List<Integer> queries = new ArrayList<>(); // 按顺序保存命中标记
+        //> t.network(view(root)).row("查询结果",RESULT,queries).step(START,"节点本身的红黑色代表连向父节点的边，根始终在操作结束后恢复为黑色。","操作数",ops.length,"root","null");
+        for (int[] op : ops) { // 每条指令由操作码与键组成
+            int key = op[1]; // 当前目标键
+            //> t.network(view(root)).step(COMMAND,(op[0]==1?"插入":op[0]==0?"查找":"删除")+"键 "+key+"。","key",key,"root",ref(root));
+            if (op[0] == 1) { // 插入
+                root = insert(root, key); // 接回最新的根
+                root.red = false; // 根必须为黑色
+                //> t.network(view(root)).row("查询结果",RESULT,queries).step(EXIT_LOOP,"本次操作结束，树中有 "+live.size()+" 个不同的键。","root",ref(root),"查询结果",queries);
+            } else if (op[0] == 0) { // 读取
+                queries.add(searchBST(root, key) == null ? 0 : 1); // 找到为 1，缺失为 0
+                //> t.network(view(root)).row("查询结果",RESULT,queries).step(EXIT_LOOP,"本次操作结束，树中有 "+live.size()+" 个不同的键。","root",ref(root),"查询结果",queries);
+            } else if (searchBST(root, key) == null) { // 删除前先确认目标键存在
+                //< t.network(view(root)).row("查询结果",RESULT,queries).step(EXIT_LOOP,"键 "+key+" 不存在，跳过删除。树的颜色、结构和 "+live.size()+" 个键都保持不变。","key",key,"root",ref(root),"查询结果",queries);
+                continue; // 查找失败，无需借色或旋转
+            } else { // 已确认存在该键
+                if (!red(root.left) && !red(root.right)) { // 根为 2 节点时临时放松根色
+                    root.red = true; // 便于向下移动红链接
+                    //> t.network(view(root)).step(UPDATE_VARIABLE,"两侧都是黑链接，暂将根染红，为下降作准备。","key",key);
+                }
+                root = erase(root, key); // 自顶向下确保待删路径不欠黑
+                if (root != null) root.red = false; // 非空根重新染黑
+                //> t.network(view(root)).row("查询结果",RESULT,queries).step(EXIT_LOOP,"本次操作结束，树中有 "+live.size()+" 个不同的键。","root",ref(root),"查询结果",queries);
+            }
+        }
+        List<Integer> sorted = new ArrayList<>(); // 输出适配
+        inorder(root, sorted); // 中序读回最终键集合
+        //< t.network(view(null)).step(RETURN_FUNCTION,"指令执行结束，中序结果为 "+sorted+"。","查询结果",queries,"键集合",sorted);
+        return List.of(queries, sorted); // 查询记录与最终状态
+    }
+
+    public TreeNode searchBST(TreeNode root, int val) { // 按搜索树大小关系下降
+        TreeNode p = root; // 当前子树根
+        while (p != null && p.val != val) { // 否则已命中或已搜索到空位
+            //< t.network(view(p)).quiz("查找 "+val+" 时应走左边吗？（是/否）",val<p.val,"小于当前键 "+p.val+" 时只可能在左边。").step(COMPARE,"比较 "+val+" 与 "+p.val+"，转向"+(val<p.val?"左":"右")+"子树。","val",val,"p",ref(p));
+            p = val < p.val ? p.left : p.right; // 每轮排除一个方向
+            //> t.network(view(p)).var("p",ref(p)).step(MOVE_POINTER,"查找位置移到 "+ref(p)+"。");
+        }
+        //< t.network(view(p)).step(RETURN_FUNCTION,p==null?"已到空位，键不存在。":"命中键 "+val+"。","val",val,"p",ref(p));
+        return p; // 命中返回该节点，否则为 null
+    }
+
+    private TreeNode insert(TreeNode p, int key) { // 返回插入后的子树根
+        //> t.network(view(p)).enter("insert",ref(p)+", "+key).step(ENTER_FUNCTION,"从 "+ref(p)+" 开始查找插入位置。","p",ref(p),"key",key);
+        if (p == null) { // 找到空位
+            TreeNode leaf = new TreeNode(key); // 建立红色叶子
+            //> issue(leaf); t.network(view(leaf)).var("leaf",ref(leaf)).step(INSERT,"创建红色叶子 "+key+"，等待父层接回。");
+            //< t.leave(ref(leaf)).step(RETURN_FUNCTION,"新节点作为这个位置的根返回。");
+            return leaf; // 接到上层的左边或右边
+        }
+        //< t.quiz("键 "+key+" 应进入左子树吗？（是/否）",key<p.val,"仅严格小于 "+p.val+" 时向左。相等时不新增节点。").step(COMPARE,key==p.val?"键已经存在，结构不变。":key<p.val?"目标更小，向左。":"目标更大，向右。");
+        if (key < p.val) { // 插入左子树
+            p.left = insert(p.left, key); // 左侧可能产生新根
+            //> t.network(view(p)).var("p.left",ref(p.left)).step(UPDATE_EDGE,"左侧接回 "+ref(p.left)+"。");
+        } else if (key > p.val) { // 插入右子树
+            p.right = insert(p.right, key); // 右侧可能产生新根
+            //> t.network(view(p)).var("p.right",ref(p.right)).step(UPDATE_EDGE,"右侧接回 "+ref(p.right)+"。");
+        }
+        p = balance(p); // 回升时修复当前局部，更新根引用
+        //< t.network(view(p)).leave(ref(p)).step(RETURN_FUNCTION,"本次插入后的子树根是 "+ref(p)+"。");
+        return p; // 相等的键不会重复插入
+    }
+
+    private boolean red(TreeNode p) { // 读取该节点的上接边颜色
+        return p != null && p.red; // 空孩子按黑色处理
+    }
+
+    private TreeNode left(TreeNode p) { // 将右红链接转为左红链接
+        TreeNode q = p.right; // 原右孩子即将上升
+        //> t.network(view(q)).enter("left",ref(p)).step(ENTER_FUNCTION,"准备左旋 "+p.val+"，上提 "+q.val+"。","p",ref(p),"q",ref(q));
+        p.right = q.left; // 中间键仍比 p 大
+        q.left = p; // p 下沉到 q 的左侧
+        q.red = p.red; // 新根继承原上接边的颜色
+        p.red = true; // 两键仍由红链接捆在一起
+        //> t.network(view(q)).step(UPDATE_EDGE,"左旋完成。新根继承旧颜色，旧根成为左侧红孩子。");
+        //< t.leave(ref(q)).step(RETURN_FUNCTION,"交回旋转后的根 "+q.val+"。");
+        return q; // 中序次序没有改变
+    }
+
+    private TreeNode right(TreeNode p) { // 把连续的左红链接展开
+        TreeNode q = p.left; // 原左孩子即将上升
+        //> t.network(view(q)).enter("right",ref(p)).step(ENTER_FUNCTION,"准备右旋 "+p.val+"，上提 "+q.val+"。","p",ref(p),"q",ref(q));
+        p.left = q.right; // 中间键仍比 p 小
+        q.right = p; // 旧根挂到新根的右边
+        q.red = p.red; // 新根继承旧根颜色
+        p.red = true; // 下沉节点的上接边改红
+        //> t.network(view(q)).step(UPDATE_EDGE,"右旋完成，原根成为红色右孩子。接下来可能还需翻色。");
+        //< t.leave(ref(q)).step(RETURN_FUNCTION,"交回旋转后的根 "+q.val+"。");
+        return q; // 按新根继续修复
+    }
+
+    private void flip(TreeNode p) { // 两个孩子均存在，父子颜色相反
+        p.red = !p.red; // 父链接翻色
+        p.left.red = !p.left.red; // 左链接同步翻转
+        p.right.red = !p.right.red; // 右链接同步翻转
+        //> t.network(view(p)).var("翻色中心",p.val).step(UPDATE_VARIABLE,"同时翻转 "+p.val+" 与两个孩子的颜色，在相邻两层之间转移红链接。");
+    }
+
+    private TreeNode balance(TreeNode p) { // 回升时恢复左倾规则
+        //< t.network(view(p)).var("局部根",ref(p)).step(COMPARE,"检查 "+p.val+"。右红且左黑时先左旋，再检查连续左红和两侧同时为红。");
+        if (red(p.right) && !red(p.left)) p = left(p); // 单独的红链接必须向左
+        if (red(p.left) && red(p.left.left)) p = right(p); // 连续左红先右旋
+        if (red(p.left) && red(p.right)) flip(p); // 拆散临时四节点
+        return p; // 允许父层继续处理上传的红链接
+    }
+
+    private TreeNode moveLeft(TreeNode p) { // 将要往左删除，左侧暂时没有可直接删除的红键
+        //> t.network(view(p)).enter("moveLeft",ref(p)).step(ENTER_FUNCTION,"左侧是不能直接删除的 2 节点。先合并两侧，再看右侧是否有多余的键可借。","p",ref(p));
+        flip(p); // 先与两侧合在一起
+        if (red(p.right.left)) { // 右兄弟有额外键可借
+            p.right = right(p.right); // 把可借键转到合适位置
+            p = left(p); // 向左侧转移
+            flip(p); // 恢复局部黑高分布
+        }
+        //< t.network(view(p)).var("p",ref(p)).leave(ref(p)).step(RETURN_FUNCTION,"左侧现在可以继续下降。交回当前子树根 "+ref(p)+"。");
+        return p; // 左侧已具备继续删除的条件
+    }
+
+    private TreeNode moveRight(TreeNode p) { // 将要往右删除
+        //> t.network(view(p)).enter("moveRight",ref(p)).step(ENTER_FUNCTION,"右侧暂时没有红链接。先合并，再看左兄弟是否能够借出一个键。","p",ref(p));
+        flip(p); // 先合并当前层与两侧
+        if (red(p.left.left)) { // 左兄弟有额外键
+            p = right(p); // 提升左孩子并向右分配
+            flip(p); // 分离两侧颜色
+        }
+        //< t.network(view(p)).var("p",ref(p)).leave(ref(p)).step(RETURN_FUNCTION,"右侧已经具备下降条件。交回当前子树根 "+ref(p)+"。");
+        return p; // 交回修改后的局部根
+    }
+
+    private TreeNode eraseMin(TreeNode p) { // 只在非空子树中删除最小键
+        //> t.network(view(p)).enter("eraseMin",ref(p)).step(ENTER_FUNCTION,"沿左边寻找真正要删除的后继。","p",ref(p));
+        if (p.left == null) { // 已到最小项
+            //> live.remove(p); t.network(view(null)).step(DELETE,"删除最小项 "+p.val+"，它的键此前已复制到上层。");
+            //< t.leave("null").step(RETURN_FUNCTION,"该位置现在为空。");
+            return null; // 经过下降准备后可直接移除
+        }
+        if (!red(p.left) && !red(p.left.left)) p = moveLeft(p); // 避免直接进入左侧 2 节点
+        p.left = eraseMin(p.left); // 只沿左侧下降
+        //> t.network(view(p)).step(UPDATE_EDGE,"接回删除最小键后的左子树。");
+        p = balance(p); // 返回时恢复左倾约束
+        //< t.network(view(p)).leave(ref(p)).step(RETURN_FUNCTION,"后继删除完毕，当前根为 "+p.val+"。");
+        return p; // 供父层接入
+    }
+
+    private TreeNode erase(TreeNode p, int key) { // 调用前已确认 key 存在
+        //> t.network(view(p)).enter("erase",ref(p)+", "+key).step(ENTER_FUNCTION,"在 "+ref(p)+" 下删除键 "+key+"。","key",key,"p",ref(p));
+        if (key < p.val) { // 目标一定在非空左侧
+            if (!red(p.left) && !red(p.left.left)) p = moveLeft(p); // 下降前避免黑高减少
+            p.left = erase(p.left, key); // 向左删除并接回
+            //> t.network(view(p)).step(UPDATE_EDGE,"重新接入左子树。");
+        } else { // 目标不小于当前键，先处理可能的左红链接
+            if (red(p.left)) p = right(p); // 把左红链接移到即将处理的一侧
+            if (key == p.val && p.right == null) { // 目标目前是可删除的叶子
+                //> live.remove(p); t.network(view(null)).step(DELETE,"删除已准备好的末端节点 "+p.val+"。");
+                //< t.leave("null").step(RETURN_FUNCTION,"该子树已空。");
+                return null; // 无需替代键
+            }
+            if (!red(p.right) && !red(p.right.left)) p = moveRight(p); // 保证右侧可继续下降
+            if (key == p.val) { // 内部目标通过中序后继替代
+                TreeNode next = p.right; // 后继来自右子树
+                while (next.left != null) next = next.left; // 找右侧最小键
+                //> t.network(view(next)).var("next",ref(next)).step(READ,"后继为 "+next.val+"，用它接替目标键。");
+                p.val = next.val; // 仅复制键，当前颜色保留
+                //> t.network(view(p)).var("p",ref(p)).step(WRITE,"只复制键，不复制颜色，接下来移除原后继。");
+                p.right = eraseMin(p.right); // 删除原来的后继节点
+                //> t.network(view(p)).step(UPDATE_EDGE,"右侧已去掉重复的后继。");
+            } else { // 重排后目标仍比当前键大，进入右子树
+                p.right = erase(p.right, key); // 旋转后目标仍在右侧
+                //> t.network(view(p)).step(UPDATE_EDGE,"重新接入右子树。");
+            }
+        }
+        p = balance(p); // 回升时恢复左倾和局部颜色
+        //< t.network(view(p)).leave(ref(p)).step(RETURN_FUNCTION,"当前层处理完，交回根 "+p.val+"。");
+        return p; // 调用者接回
+    }
+
+    static class TreeNode { // 一个节点只保存一个不同键
+        int val; // 搜索键
+        TreeNode left, right; // 左侧严格小于根，右侧严格大于根
+        boolean red = true; // 新键先用红链接接入，避免额外黑高
+        TreeNode(int val) { this.val = val; } // 初始化键
+    }
+
+    private void inorder(TreeNode p, List<Integer> out) { // 只为输出读取最终的有序键
+        if (p == null) return; // 递归边界
+        inorder(p.left, out); // 先收集较小的键
+        out.add(p.val); // 再记录根
+        inorder(p.right, out); // 最后收集较大的键
+    }
+
+    //> private final List<TreeNode> ids = new ArrayList<>();
+    //> private final Set<TreeNode> live = new LinkedHashSet<>();
+    //> private void issue(TreeNode p) { ids.add(p); live.add(p); }
+    //> private String ref(TreeNode p) { return p==null ? "null" : p.val+" @"+ids.indexOf(p); }
+    //> private Network view(TreeNode focus) {
+    //>     List<Vertex> vs = new ArrayList<>(); List<Edge> es = new ArrayList<>();
+    //>     for(TreeNode p:live) {
+    //>         int i = ids.indexOf(p);
+    //>         vs.add(new Vertex(i,""+p.val,p.red?RED:BLACK));
+    //>         for(int j=0;j<2;j++) {
+    //>             TreeNode c=j==0?p.left:p.right;
+    //>             if(live.contains(c)) es.add(new Edge(i,ids.indexOf(c),j==0?"L":"R",true,c.red?RED:NORMAL));
+    //>         }
+    //>     }
+    //>     return new Network("左倾红黑树",TREE,vs,es,live.contains(focus)?Map.of("观察点",ids.indexOf(focus)):Map.of());
+    //> }

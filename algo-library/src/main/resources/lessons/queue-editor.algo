@@ -1,0 +1,64 @@
+name=普通队列操作
+topics=栈队列与堆
+difficulty=1
+lc=0
+slug=
+scene=服务窗口按到达顺序处理任务。模拟从队尾加入、从队首取出和只读取下一项，最后核对仍在排队的记录。
+format=第一行按队首到队尾列出整数，空队列写 -。接着每行一条操作，offer x 入队，peek 看队首，poll 出队。输出最终队列。最多 60 条操作，同时在队不超过 64 项。
+pre=队首、队尾、先来先服务、双端容器。
+idea=新值从右端排队，等待最久的元素总在左端。读取和移除都发生在左端，两个操作的区别是读取会保留队首。
+proof=入队不允许越过先来者，因此加入时排最后。出队仅移除最早的项，剩余队列仍保持原到达顺序。重复应用这两个事实就能证明先进先出。
+vars=q 是等待队列，front 标出最早到达者，back 标出最后入队者，value 是正在处理的值，i 是指令序号下标。
+invariant=时间走到第 i 个操作之前，q 包含所有已入队却还没有出队的元素，顺序恰是它们的到达顺序。
+time=队尾加入和队首移除均摊 O(1)，因为使用双端容器，无须逐个把右侧元素向左复制。初始化 n 项并处理 m 条操作共 O(n+m)。
+space=最大队长为 h 时容器占 O(h)。游标与当前元素仅占 O(1)，输出另计。
+boundary=队长为 1 时首尾是同一元素。出队后变为空队列，不能继续读取或出队。
+mistakes=如果从队尾取数据，最后入队者会提前离开。画面左移展示队伍顺序变化，底层无需线性搬移。
+pitch=我从不同端口入队和出队，让尚未处理的元素保持到达顺序。广度优先搜索用这一点保证按层处理。
+template=List<Integer> edit(int[] a, String[][] ops) {\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int x : a) q.addLast(x);\n    for (String[] op : ops) {\n        switch (op[0]) {\n            case "offer" -> q.addLast(Integer.parseInt(op[1]));\n            case "poll" -> q.removeFirst();\n            case "peek" -> q.getFirst();\n        }\n    }\n    return new ArrayList<>(q);\n}
+case=7 3|offer 5|peek|poll|offer 4 => [3, 5, 4]
+case=-|offer -2|poll => []
+case=1 1 2|poll|peek => [1, 2]
+case=-2147483648|offer 2147483647|poll => [2147483647]
+case=- => []
+run=return s.edit(in.initial(), in.operations());
+%%
+    public List<Integer> edit(int[] a, String[][] ops) { // 初始序列和命令脚本分别传入
+        Deque<Integer> q = new ArrayDeque<>(); // 两端都可访问，按本结构的约定使用
+        //> t.row("q",QUEUE,q).step(START,"先从左到右建立队列。每次把新值放到队尾。","size",0);
+        for (int x : a) { // 按初始顺序依次加入
+            q.addLast(x); // 放在队尾，已有元素顺序保持不变
+            //> t.row("q",QUEUE,q).ptr("front",0,"back",q.size()-1).focus(q.size()-1).step(ENQUEUE,"初始值 "+x+" 放在队尾。","x",x,"size",q.size());
+        }
+        //< t.quiz("执行第一条指令前共有几项？",q.size(),"初始数组的每一项刚好加入一次。").step(EXIT_LOOP,"初始队列已建立，共 "+q.size()+" 项。","size",q.size(),"q",q);
+        for (int i = 0; i < ops.length; ++i) { // 按次序处理修改或查询
+            String[] op = ops[i]; // 第一项是命令，写入时第二项是值
+            //> t.use("q").focus().step(COMMAND,"执行第 "+(i+1)+" 条指令 "+String.join(" ",op)+"。","i",i,"op",op,"size",q.size(),"q",q);
+            String cmd = op[0]; // 按首个单词选择操作
+            boolean write = cmd.equals("offer"); // 仅加入操作带有值
+            if (op.length != (write ? 2 : 1)) throw new IllegalArgumentException("命令参数个数不对"); // 拒绝缺失或多余的参数
+            if (write && q.size() == 64) throw new IllegalArgumentException("最多保留 64 项"); // 检查容量上限
+            if (!write && q.isEmpty()) throw new IllegalArgumentException("队列为空，先加入元素"); // 空结构没有可读端点
+            if (cmd.equals("offer")) { // 在队尾加入一项
+                int value = Integer.parseInt(op[1]); // 解析要加入的整数
+                //> t.quiz("加入 "+value+" 后，队尾的值是多少？",value,"新值放在队尾，旧元素相对顺序不变。").step(READ,"准备把 "+value+" 放到队尾。","i",i,"value",value,"size",q.size());
+                q.addLast(value); // 这一步长度加一
+                //> t.row("q",QUEUE,q).ptr("front",0,"back",q.size()-1).focus(q.size()-1).step(ENQUEUE,"现在队尾是 "+value+"，共有 "+q.size()+" 项。","i",i,"value",value,"size",q.size(),"q",q);
+            }
+            else if (cmd.equals("poll")) { // 从队首取走一项
+                int value = q.getFirst(); // 读取队首的值，长度不变
+                //> t.use("q").focus(0).quiz("此时队首的值是多少？",value,"从左侧读取，取到当前序列第一项。").step(READ,"队首是 "+value+"，读取不会删除它。","i",i,"value",value,"size",q.size(),"q",q);
+                q.removeFirst(); // 移除刚读出的项
+                //> t.row("q",QUEUE,q); if (!q.isEmpty()) t.ptr("front",0,"back",q.size()-1).focus(0); t.step(DEQUEUE,"删除队首 "+value+"，"+(q.isEmpty()?"已无剩余元素。":"新的队首为 "+q.getFirst()+"。"),"i",i,"value",value,"size",q.size(),"q",q);
+            }
+            else if (cmd.equals("peek")) { // 仅读取队首
+                int value = q.getFirst(); // 读取队首的值，长度不变
+                //> t.use("q").focus(0).quiz("此时队首的值是多少？",value,"从左侧读取，取到当前序列第一项。").step(READ,"队首是 "+value+"，读取不会删除它。","i",i,"value",value,"size",q.size(),"q",q);
+            }
+            else { // 只接受课例说明中的命令
+                throw new IllegalArgumentException("未知操作 " + cmd); // 拒绝拼错的命令
+            }
+        }
+        //< t.use("q").focus().step(RETURN_FUNCTION,"指令全部执行完，按队首到队尾输出。","size",q.size(),"q",q);
+        return new ArrayList<>(q); // 以独立列表交付当前顺序
+    }

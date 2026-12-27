@@ -1,0 +1,43 @@
+name=定长滑动窗口 · 子数组最大平均数
+topics=滑动窗口
+difficulty=1
+lc=643
+slug=maximum-average-subarray-i
+scene=取连续 k 天的观测数据作为一个样本。所有等长样本里，哪一段的平均值最高？返回这个最高平均值。
+format=第一行输入整数数组，第二行输入窗口长度 k，满足 1 ≤ k ≤ n。输出长度恰好为 k 的子数组的最大平均数。
+pre=连续子数组、求和、Java 整数除法与浮点除法。
+idea=所有候选子数组的长度相同，平均数最大等价于总和最大。先收满一个窗口，然后每次加一个新数、减一个旧数，沿用已有的和。
+proof=连续两个长度为 k 的窗口共有 k−1 项。将旧窗口的首项移除并加入新尾项，恰好得到新的窗口和。正分母 k 相同，可以等到最后才除一次。
+vars=i 表示新加入的位置，sum 保存当前窗口和，best 只记录长度已经到 k 的最大窗口和。i−k 是新窗口左边的第一个过期位置。
+invariant=第 i 轮结束时 sum 恰好等于 [max(0, i−k+1), i+1) 的和。best 只考虑已经完整出现的窗口。
+time=O(n)。每项恰好加入一次，至多移走一次，整轮只需要常数次加减和比较。
+space=O(1)。窗口用下标界定，不再复制 k 个元素，只保存两个 long 值和循环下标。
+boundary=全负数时必须允许最优值为负。k 为 1 时等于数组最大值，k 为 n 时只计算整个数组的平均数。
+mistakes=移出下标为 i−k，不是 i−k+1。best 从 Long.MIN_VALUE 开始。最后要在相除前转换为 double，否则会丢失小数部分。
+pitch=固定长度让我可以只优化总和。用一次增量更新复用相邻窗口的重叠部分，遍历结束后再用浮点除法求平均。
+template=public double findMaxAverage(int[] nums, int k) {\n    long sum = 0, best = Long.MIN_VALUE;\n    for (int i = 0; i < nums.length; i++) {\n        sum += nums[i];\n        if (i >= k) sum -= nums[i-k];\n        if (i + 1 >= k) best = Math.max(best, sum);\n    }\n    return (double) best / k;\n}
+case=1 12 -5 -6 50 3|4 => 12.75
+case=-7 -3 -8|2 => -5.0
+case=5|1 => 5.0
+case=2147483647 2147483647|2 => 2.147483647E9
+case=3 4|2 => 3.5
+run=int[] a=in.ints(); in.check(a.length>0,"数组必须非空"); return s.findMaxAverage(a,in.range(in.num(),1,a.length));
+%%
+    public double findMaxAverage(int[] nums, int k) { // 最大化长度相同的窗口之和
+        long sum = 0, best = Long.MIN_VALUE; // long 避免 int 求和溢出，负数也能更新最优值
+        //> List<Long> windows=new ArrayList<>(); t.row("nums",nums).range(0,0).row("窗口和",RESULT,windows).step(START,"把 k 固定为 "+k+"。先加满窗口，再边进边出。","sum",sum,"k",k,"best",best);
+        for (int i = 0; i < nums.length; i++) { // 右端移入一个新元素
+            sum += nums[i]; // 加入右端，暂时允许长度为 k+1
+            //> t.use("nums").range(Math.max(0,i-k),i+1).ptr("i",i).focus(i).step(READ,"加入 "+nums[i]+"，暂时的和为 "+sum+"。"+(i>=k?"现在多了一项，需要移出最左边。":""),"i",i,"sum",sum,"best",best,"k",k);
+            if (i >= k) { // 第一个完整窗口的最后下标只有 k−1
+                sum -= nums[i - k]; // 移走上一窗口的首项
+                //> t.use("nums").range(i-k+1,i+1).ptr("移出",i-k,"i",i).focus(i-k).var("sum",sum).quiz("移出过期元素后 sum 是多少？",sum,"从临时和中减去 nums["+(i-k)+"] = "+nums[i-k]+"。").step(READ,"移出下标 "+(i-k)+" 后，当前 "+k+" 项之和为 "+sum+"。");
+            }
+            if (i + 1 >= k) { // 只有长度恰好为 k 的窗口可以比较
+                best = Math.max(best, sum); // 同分母只需要对比分子
+                //> windows.add(sum); t.use("nums").range(i-k+1,i+1).ptr("i",i).focus().row("窗口和",RESULT,windows).focus(i-k+1).var("best",best).quiz("目前最大的完整窗口和是多少？",best,"比较当前窗口和 "+sum+" 与此前记录。").step(COMPARE,"已检查 "+windows.size()+" 个完整窗口，其中最大的和为 "+best+"。");
+            }
+        }
+        //< t.use("nums").ptr().step(RETURN_FUNCTION,"用浮点除法计算 "+best+" ÷ "+k+" = "+((double)best/k)+"。","best",best,"k",k);
+        return (double) best / k; // 必须在除法之前转换为浮点数
+    }

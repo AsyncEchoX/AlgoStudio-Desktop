@@ -1,0 +1,42 @@
+name=离散化
+topics=基础算法
+difficulty=1
+lc=1331
+slug=rank-transform-of-an-array
+scene=测量值跨度很大，只关心大小次序和是否相等。把每个值换成连续名次，保留原始数据的先后顺序。
+format=第一行整数数组。将不同的值按从小到大映射到从 1 起的连续名次，相同值名次相同，输出原顺序下的名次。
+pre=排序、哈希映射、值域和数组下标的区别。
+idea=原值可能很大但种类不多。先在副本上排序，再给每种新值一次递增编号，最后回到原数组按键查出名次。
+proof=排序使相同值形成一段，首次遇见不同值的顺序就是严格的大小顺序。因此名次保持比较关系，且重复值不会产生额外间隔。
+vars=sorted 是保留全部元素的有序副本。rank 把实际值映射为连续名次。ans 按输入顺序保存结果。
+invariant=处理有序前缀后，rank 中的值刚好覆盖 1 到已见不同键的数量，所有已见键按值严格递增编号。
+time=O(n log n)。排序占主要代价，建立映射和回查的期望总成本为 O(n)。
+space=O(n)。有序副本需要 n 格，映射最多保存 n 对键值，原数组保留。
+boundary=空数组无名次。全相等则每一项都是 1。无需按最大值分配数组，极大负数也能处理。
+mistakes=名次只保留相对次序，不保留原始差值。不能在原数组直接排序后就忘记输入顺序。
+pitch=我只保留数值的相对顺序，借助排序给不同值连续编号。稀疏的大值域就能映射到紧凑下标，方便接树状数组。
+template=int[] arrayRankTransform(int[] a) {\n    int[] sorted = a.clone();\n    Arrays.sort(sorted);\n    Map<Integer,Integer> rank = new LinkedHashMap<>();\n    for (int x : sorted) rank.putIfAbsent(x, rank.size() + 1);\n    int[] ans = new int[a.length];\n    for (int i = 0; i < a.length; i++) ans[i] = rank.get(a[i]);\n    return ans;\n}
+case=40 10 20 20 30 => [4, 1, 2, 2, 3]
+case=[] => []
+case=8 8 8 => [1, 1, 1]
+case=2147483647 -2147483648 => [2, 1]
+run=return s.arrayRankTransform(in.ints());
+%%
+    public int[] arrayRankTransform(int[] a) { // 连续名次从 1 开始
+        int[] sorted = a.clone(); // 保留原数组顺序
+        //> t.row("a",a).row("sorted",sorted).step(START,"复制数组用来排序。原下标保留，稍后还要按这个顺序返回。","n",a.length);
+        Arrays.sort(sorted); // 排序后相同值相邻
+        //> t.row("sorted",sorted).step(WRITE,"副本已经从小到大排列。现在为每个不同的值分配名次。");
+        Map<Integer,Integer> rank = new LinkedHashMap<>(); // 已分配的值到名次
+        for (int x : sorted) { // 已出现的值不再分配
+            rank.putIfAbsent(x, rank.size() + 1); // 新键的名次是已有种类数加一
+            //> t.row("rank",HASH,rank).quiz("值 "+x+" 的名次是多少？",rank.get(x),"若重复则沿用旧值，否则分配连续的新名次。").step(INSERT,"值 "+x+" 对应名次 "+rank.get(x)+"，已收集 "+rank.size()+" 种不同值。","x",x,"种类数",rank.size());
+        }
+        int[] ans = new int[a.length]; // 输出按原下标排列
+        for (int i = 0; i < a.length; i++) { // 依次查询映射
+            ans[i] = rank.get(a[i]); // 同值总是映射到同一名次
+            //> t.use("a").focus(i).row("名次",RESULT,ans).focus(i).step(WRITE,"把原值 "+a[i]+" 转成名次 "+ans[i]+"。","i",i,"a[i]",a[i],"ans[i]",ans[i]);
+        }
+        //< t.step(RETURN_FUNCTION,"得到保留大小关系的连续名次数组。","ans",ans);
+        return ans; // 对应原数组顺序
+    }

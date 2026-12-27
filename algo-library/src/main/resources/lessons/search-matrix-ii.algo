@@ -1,0 +1,49 @@
+name=搜索二维矩阵 II
+topics=数组与双指针,技巧
+difficulty=2
+lc=240
+slug=search-a-2d-matrix-ii
+scene=一张价格表中，每行从左到右递增或持平，每列从上到下也如此。判断某个价格是否存在，不要求相邻两行的值域分离。
+format=第一行输入矩阵，空格分隔整数，行间用英文分号分隔。各行从左到右、各列从上到下非递减。第二行输入 target，输出是否存在该值。演示最多 16 行、16 列，空矩阵用 []。
+pre=行列有序、利用极值排除候选。此题不要求上一行末尾小于下一行开头，不能直接按展平顺序二分。
+idea=从右上角出发。当前格是剩余第一行的最大值，也是剩余最后一列的最小值。若它比目标小，丢掉整行。若它比目标大，丢掉整列。每次比较都能消去一片区域。
+proof=若右上角小于目标，它左边每个值只会更小，整条顶边均不可能命中。若大于目标，它下方的值只会更大，整条右边也都不可能命中。每次排除都不损失可能的答案。
+vars=r 是候选区域第一行，c 是候选区域最后一列。搜索范围是行 [r,m)、列 [0,c+1)。图中路径记录已经比较过的位置。
+invariant=每轮开始时，若目标存在，至少一个答案仍在行 [r,m) 和列 [0,c+1) 所围成的矩形中。r 只增不减，c 只减不增。
+time=O(m+n)。从右上角出发只能向左或向下，命中前最多走 m+n−1 个位置。输入有序性校验由教学适配层单独完成。
+space=O(1)。算法只保存行、列、当前值与目标。画面为了演示另行记录搜索轨迹。
+boundary=空矩阵、单行、单列和重复值都可以处理。若目标小于最小值会一直向左，大于最大值会一直向下。
+mistakes=从左上角出发遇到较小值时，向右和向下都可能变大，无法一次排除整条边。不要把每行每列分别有序误当成全矩阵按行连续有序。
+pitch=我选右上角作为分界点，它同时是当前行最大和当前列最小。通过一次比较排除一行或一列，沿一条阶梯路径完成查找。
+template=public boolean searchMatrix(int[][] matrix, int target) {\n    if (matrix.length == 0) return false;\n    int r = 0, c = matrix[0].length-1;\n    while (r < matrix.length && c >= 0) {\n        int x = matrix[r][c];\n        if (x == target) return true;\n        if (x < target) r++;\n        else c--;\n    }\n    return false;\n}
+case=1 4 7 11;2 5 8 12;3 6 9 16;10 13 14 17|6 => true
+case=1 4 7;2 5 8;3 6 9|10 => false
+case=2 2 2;2 2 3|2 => true
+case=1;4;6|5 => false
+case=[]|12 => false
+case=-2147483648 2147483647|2147483647 => true
+run=int[][] a=in.grid(); in.check(a.length<=16 && (a.length==0||a[0].length<=16),"矩阵最多 16 行、16 列"); for(int i=0;i<a.length;i++) for(int j=0;j<a[i].length;j++) in.check((i==0||a[i-1][j]<=a[i][j]) && (j==0||a[i][j-1]<=a[i][j]),"矩阵每一行和每一列都必须非递减"); return s.searchMatrix(a,in.num());
+%%
+    public boolean searchMatrix(int[][] matrix, int target) { // 从有序矩形右上角开始淘汰
+        int m = matrix.length, n = m == 0 ? 0 : matrix[0].length; // 为空时搜索区域也为空
+        int r = 0, c = n - 1; // 右上角是当前行最大、当前列最小
+        //> List<Integer> trail=new ArrayList<>(); t.grid("matrix",matrix,r,c).row("候选行",java.util.stream.IntStream.range(0,m).toArray()).range(0,m).row("候选列",java.util.stream.IntStream.range(0,n).toArray()).range(0,n).step(START,"目标值 "+target+"。从右上角出发，每轮丢掉不可能包含目标的一行或一列。","r",r,"c",c,"target",target);
+        while (r < m && c >= 0) { // 行或列用尽就结束
+            int x = matrix[r][c]; // 只读取候选区域右上角
+            //> trail.add(r*n+c); t.grid("matrix",matrix,r,c).path(trail.stream().mapToInt(Integer::intValue).toArray()).use("候选行").range(r,m).ptr("r",r).use("候选列").range(0,c+1).ptr("c",c).step(READ,"比较第 "+r+" 行、第 "+c+" 列的 "+x+" 与目标 "+target+"。","r",r,"c",c,"x",x,"target",target);
+            if (x == target) { // 找到任意一个相等位置即可
+                //< t.step(RETURN_FUNCTION,"在 ("+r+", "+c+") 命中 "+target+"。");
+                return true; // 无需再检查其他位置
+            }
+            //< t.quiz("接下来应该排除整行吗？（是/否）",x<target,x<target?"行中最大的值也小于目标，可以向下。":"列中最小的值也大于目标，应向左。").step(COMPARE,x<target?"当前行的最大值仍小于目标。":"当前列的最小值已经大于目标。");
+            if (x < target) { // 本行剩余元素都小于目标
+                r++; // 排除这一行，位置向下
+                //> t.grid("matrix",matrix,r<m?r:-1,c).path(trail.stream().mapToInt(Integer::intValue).toArray()).use("候选行").range(r,m).ptr("r",r).var("r",r).step(MOVE_POINTER,"排除第 "+(r-1)+" 行，候选行从 "+r+" 开始。");
+            } else { // 本列剩余元素都大于目标
+                c--; // 排除这一列，位置向左
+                //> t.grid("matrix",matrix,r,c).path(trail.stream().mapToInt(Integer::intValue).toArray()).use("候选列").range(0,c+1).ptr("c",c).var("c",c).step(MOVE_POINTER,"排除第 "+(c+1)+" 列，剩余 "+(c+1)+" 列。");
+            }
+        }
+        //< t.grid("matrix",matrix,-1,-1).path(trail.stream().mapToInt(Integer::intValue).toArray()).step(RETURN_FUNCTION,"候选区域已空，矩阵中没有 "+target+"。","target",target);
+        return false; // 目标不存在
+    }

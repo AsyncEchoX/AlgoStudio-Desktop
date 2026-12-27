@@ -1,0 +1,52 @@
+name=旋转图像
+topics=数组与双指针,技巧
+difficulty=2
+lc=48
+slug=rotate-image
+scene=图像保存在方阵里。把整张图顺时针旋转 90 度，直接改写原矩阵，注意四个角和中心像素最终落在哪里。
+format=输入 n×n 方阵，使用空格分隔整数，行间用英文分号分隔。n 最多为 16。原地顺时针旋转 90°，输出旋转后的矩阵。空矩阵用 []。
+pre=矩阵下标、沿主对角线转置、一维数组反转。先在 3×3 方阵上跟踪左上角的位置。
+idea=一次旋转可以分解成两次翻折。先沿左上到右下的主对角线转置，再把每一行左右反转。观察任意一格如何经历这两步。
+proof=原位置 (r,c) 在转置后变成 (c,r)。再左右反转这一行，列由 r 变成 n−1−r，最终位置为 (c,n−1−r)，正好是顺时针 90° 的映射。两个步骤都只交换原地元素。
+vars=i、j 标识转置时选中的上三角单元。反转阶段 left 与 right 是一行中待交换的两个端点。交换辅助函数的 r1、c1、r2、c2 为成对坐标。
+invariant=转置只处理 j>i 的位置，每对关于主对角线对称的格子至多交换一次。反转每一行时，区间外两端已处于最终列。
+time=O(n²)。转置恰好需要 n(n−1)/2 次交换，每一行反转再做 ⌊n/2⌋ 次交换，两者总量与格子数同阶。
+space=O(1)。每次交换只保留一个临时整数。原地方阵无需再申请同样大小的副本。
+boundary=空方阵和 1×1 原样保留。奇数阶的中心格不动。非方阵顺时针旋转后尺寸会改变，本课只接受方阵。
+mistakes=转置时遍历整个矩阵会把同一对换两次。转置后要反转每一行；若改成把整张矩阵的行序倒过来，旋转方向就会变成逆时针。
+pitch=我先写出目标映射 (r,c) 到 (c,n−1−r)。第一步交换行列，第二步对新的列号做镜像。两个原地操作合起来正好完成旋转。
+template=public void rotate(int[][] a) {\n    int n = a.length;\n    for (int i = 0; i < n; i++) for (int j = i+1; j < n; j++) {\n        int x = a[i][j]; a[i][j] = a[j][i]; a[j][i] = x;\n    }\n    for (int[] row : a) for (int l = 0, r = n-1; l < r; l++, r--) {\n        int x = row[l]; row[l] = row[r]; row[r] = x;\n    }\n}
+case=1 2 3;4 5 6;7 8 9 => [[7, 4, 1], [8, 5, 2], [9, 6, 3]]
+case=1 2;3 4 => [[3, 1], [4, 2]]
+case=-8 => [[-8]]
+case=[] => []
+case=1 -2 3 4;5 6 7 8;9 10 11 12;13 14 15 16 => [[13, 9, 5, 1], [14, 10, 6, -2], [15, 11, 7, 3], [16, 12, 8, 4]]
+run=int[][] a=in.grid(); in.check(a.length<=16 && (a.length==0 || a.length==a[0].length),"顺时针原地旋转需要不超过 16 阶的方阵"); s.rotate(a); return a;
+%%
+    private void swap(int[][] a, int r1, int c1, int r2, int c2) { // 在两个给定格子之间交换元素
+        int old = a[r1][c1]; // 暂存第一个位置的原值
+        a[r1][c1] = a[r2][c2]; // 第二格的值进入第一格
+        a[r2][c2] = old; // 把原值放到第二格
+    }
+
+    public void rotate(int[][] matrix) { // 正方形图像顺时针转 90 度
+        int n = matrix.length; // 行数和列数相同
+        //> t.grid("matrix",matrix,-1,-1).step(START,"先沿主对角线转置，再分别反转每一行。高亮框指向本次交换的两个位置。","n",n);
+        for (int i = 0; i < n; i++) { // 遍历主对角线上方的行
+            for (int j = i + 1; j < n; j++) { // j 严格大于 i，避免重复交换
+                //< t.grid("matrix",matrix,i,j,j*n+i).row("交换的两格",new int[]{matrix[i][j],matrix[j][i]}).focus(0,1).step(SELECT_RANGE,"转置 ("+i+", "+j+") 与 ("+j+", "+i+")，两格关于主对角线对称。","阶段","转置","i",i,"j",j);
+                swap(matrix, i, j, j, i); // 行列坐标对调
+                //> t.grid("matrix",matrix,i,j,j*n+i).row("交换的两格",new int[]{matrix[i][j],matrix[j][i]}).swap(0,1).quiz("交换后 ("+i+", "+j+") 的值是多少？",matrix[i][j],"它接收原来 ("+j+", "+i+") 里的元素。").step(SWAP,"这对元素已经交换，接下来不会再转置同一对。");
+            }
+        }
+        for (int i = 0; i < n; i++) { // 接着逐行左右反转
+            //> t.remove("交换的两格").grid("matrix",matrix,i,0).step(ENTER_LOOP,"开始反转第 "+i+" 行，左右指针向中央收拢。","阶段","反转行","i",i);
+            for (int left = 0, right = n - 1; left < right; left++, right--) { // 不重复处理中心格
+                //< t.grid("matrix",matrix,i,left,i*n+right).row("交换的两格",new int[]{matrix[i][left],matrix[i][right]}).focus(0,1).step(SELECT_RANGE,"第 "+i+" 行，把列 "+left+" 和列 "+right+" 对调。","i",i,"left",left,"right",right);
+                swap(matrix, i, left, i, right); // 两端同时到达最终列
+                //> t.grid("matrix",matrix,i,right,i*n+left).row("交换的两格",new int[]{matrix[i][left],matrix[i][right]}).swap(0,1).quiz("交换后第 "+right+" 列接收到什么值？",matrix[i][right],"它接收本行原来第 "+left+" 列的值。").step(SWAP,"这两个位置已经就位，下一对下标同时向内。");
+            }
+        }
+        //< t.remove("交换的两格").grid("matrix",matrix,-1,-1).step(RETURN_FUNCTION,"顺时针旋转结束，原来的 (r,c) 已经位于 (c,n−1−r)。","n",n);
+        return; // 直接在原方阵上完成
+    }

@@ -1,0 +1,67 @@
+name=最长公共子序列
+topics=动态规划
+difficulty=2
+lc=1143
+slug=longest-common-subsequence
+scene=对照两次编辑后的文本，可以各自跳过一些字符，余下字符要保持原先顺序。求双方能共同保留的最大长度。
+format=两行分别输入两个字符串，各不超过 15 个单 UTF-16 单元字符，空串写 ""。可以跳过字符但不能改变顺序。输出最长公共子序列长度，画布还原一条合法序列。
+pre=二维前缀 DP、子序列与连续子串的差别、字符串从 0 开始编号。
+idea=dp[i][j] 表示第一个串前 i 个字符和第二个串前 j 个字符的最长公共子序列长度。若末字符相同，就把它接到左上方的解后面。末字符不同，至少有一个末尾不会同时用到，取上方和左方较大值。
+proof=末字符相同，可以把公共末字符追加到更短前缀的最优解。任意最优公共序列若使用相同的末字符，则可把该字符匹配移到两个串末尾；若完全不用这两个末尾，直接追加可变得更长。末字符不同时，它们无法同时成为共同的最后一位，只需尝试舍弃其中之一。
+vars=i、j 是两个前缀长度，a[i − 1]、b[j − 1] 才是当前末字符。dp[0][j] 和 dp[i][0] 表示与空串匹配，长度为 0。
+invariant=处理 (i,j) 前，上方、左方、左上方三个更短前缀的答案都已经完成。回溯时只有真正匹配的对角移动会增加复原字符串的长度。
+time=O((m + 1)(n + 1))。m × n 个非边界状态各比较一次末字符，最后回溯最多移动 m + n 次。
+space=O((m + 1)(n + 1)) 保留完整表格便于复原。仅求长度可用滚动数组，但要暂存被覆盖的左上角。
+boundary=任何字符串与空串的答案都是 0。两个串完全相同则长度就是原长度。不同最优解可以并列，本课回溯在相等时优先向上。
+mistakes=字符不等时不能直接清零，那样求的是最长公共连续子串。匹配的是前缀长度 i、j 对应的末尾字符，不能直接访问 charAt(i)。
+pitch=两个字符串天然对应两维前缀。我按末字符是否相同决定对角转移或从上、左取大，最后沿表逆向走，遇到匹配字符就保存。
+template=public int longestCommonSubsequence(String a, String b) {\n    int m = a.length(), n = b.length();\n    int[][] dp = new int[m + 1][n + 1];\n    for (int i = 1; i <= m; i++) for (int j = 1; j <= n; j++)\n        dp[i][j] = a.charAt(i-1) == b.charAt(j-1)\n            ? dp[i-1][j-1] + 1 : Math.max(dp[i-1][j], dp[i][j-1]);\n    return dp[m][n];\n}
+case=abcde|ace => 3
+case=abc|abc => 3
+case=abc|def => 0
+case=""|abc => 0
+case=海上明月|海明 => 2
+run=String a = in.line(), b = in.line(); for (String x : List.of(a,b)) in.check(x.length() <= 15 && x.codePointCount(0,x.length()) == x.length(), "每行最多 15 个单 UTF-16 单元字符"); return s.longestCommonSubsequence(a,b);
+%%
+    public int longestCommonSubsequence(String a, String b) { // 子序列允许跳过若干字符
+        int m = a.length(), n = b.length(); // 行对应 a，列对应 b
+        int[][] dp = new int[m + 1][n + 1]; // 第 0 行与第 0 列代表空前缀
+        //> int width=n+1;
+        //> t.row("a",STRING,a).row("b",STRING,b).grid("前缀长度 · 公共序列",dp,0,0).step(START,"行代表 a 的前缀，列代表 b 的前缀。任一串为空时公共长度为 0。","m",m,"n",n);
+        for (int i = 1; i <= m; i++) { // 从长度为 1 的前缀开始
+            for (int j = 1; j <= n; j++) { // 逐列扩展第二个串
+                //> int at=i*width+j;
+                //< t.use("a").range(0,i).focus(i-1).use("b").range(0,j).focus(j-1).grid("前缀长度 · 公共序列",dp,i,j).step(COMPARE,"比较末字符 "+a.charAt(i-1)+" 和 "+b.charAt(j-1)+"。","i",i,"j",j,"a 末字符",a.charAt(i-1),"b 末字符",b.charAt(j-1));
+                if (a.charAt(i - 1) == b.charAt(j - 1)) { // 可以同时使用这两个末尾
+                    dp[i][j] = dp[i - 1][j - 1] + 1; // 纳入一对新匹配
+                    //> t.grid("前缀长度 · 公共序列",dp,i,j,at-width-1).var("dp[i][j]",dp[i][j]).quiz("匹配后这一格是多少？",dp[i][j],"匹配一个字符，在左上方加 1。").step(UPDATE_DP,"末字符相同，左上方 "+dp[i-1][j-1]+" 加一得到 "+dp[i][j]+"。");
+                } else { // 未共同匹配末字符，只能丢弃其中一方的尾项
+                    dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]); // 舍掉其中一方的末尾
+                    //> t.grid("前缀长度 · 公共序列",dp,i,j,at-width,at-1).var("dp[i][j]",dp[i][j]).quiz("末字符不同，这一格是多少？",dp[i][j],"舍掉一边的末字符，在上方和左方取较大者。").step(UPDATE_DP,"末字符不同，取 max("+dp[i-1][j]+", "+dp[i][j-1]+") = "+dp[i][j]+"。");
+                }
+            }
+        }
+        StringBuilder reversed = new StringBuilder(); // 可选步骤：回溯一条最长公共子序列
+        int i = m, j = n; // 从右下角开始
+        //> List<Integer> route=new ArrayList<>(); route.add(m*width+n);
+        while (i > 0 && j > 0) { // 任意前缀为空即结束
+            if (a.charAt(i - 1) == b.charAt(j - 1)) { // 找到一对匹配
+                reversed.append(a.charAt(i - 1)); // 反向记录共同字符
+                //> t.use("a").focus(i-1).use("b").focus(j-1).row("逆序字符",STRING,reversed).step(BACKTRACK,"保存共同字符 "+a.charAt(i-1)+"，两边一起回退。","i",i,"j",j,"逆序",reversed);
+                i--; j--; // 向左上方走
+                //> route.add(i*width+j);
+                //> t.use("a").range(0,i).focus().use("b").range(0,j).focus().grid("前缀长度 · 公共序列",dp,i,j).path(route.stream().mapToInt(Integer::intValue).toArray()).step(BACKTRACK,"回到前缀长度 ("+i+", "+j+")，还需恢复 "+dp[i][j]+" 个字符。","i",i,"j",j,"逆序",reversed);
+            } else if (dp[i - 1][j] >= dp[i][j - 1]) { // 上方可保留当前最优长度
+                i--; // 跳过 a 的末字符
+                //> route.add(i*width+j);
+                //> t.use("a").range(0,i).focus().use("b").range(0,j).focus().grid("前缀长度 · 公共序列",dp,i,j).path(route.stream().mapToInt(Integer::intValue).toArray()).step(BACKTRACK,"回到前缀长度 ("+i+", "+j+")，还需恢复 "+dp[i][j]+" 个字符。","i",i,"j",j,"逆序",reversed);
+            } else { // 左方的值更大，最优解没有使用 b 的末字符
+                j--; // 跳过 b 的末字符
+                //> route.add(i*width+j);
+                //> t.use("a").range(0,i).focus().use("b").range(0,j).focus().grid("前缀长度 · 公共序列",dp,i,j).path(route.stream().mapToInt(Integer::intValue).toArray()).step(BACKTRACK,"回到前缀长度 ("+i+", "+j+")，还需恢复 "+dp[i][j]+" 个字符。","i",i,"j",j,"逆序",reversed);
+            }
+        }
+        String sequence = reversed.reverse().toString(); // 逆序列表翻转为正向答案
+        //< t.remove("逆序字符").row("公共子序列",STRING,sequence).use("a").range(-1,-1).use("b").range(-1,-1).step(RETURN_FUNCTION,"一条最长公共子序列为「"+sequence+"」，长度 "+dp[m][n]+"。","sequence",sequence,"长度",dp[m][n]);
+        return dp[m][n]; // 读取两个完整前缀的公共长度
+    }

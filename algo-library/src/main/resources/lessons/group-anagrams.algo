@@ -1,0 +1,44 @@
+name=字母异位词分组
+topics=数组与双指针
+difficulty=2
+lc=49
+slug=group-anagrams
+scene=词库要按字母构成分组。字符顺序可以不同，但每一种字符的出现次数必须完全一致。
+format=输入一行空格分隔的小写英文单词，空单词写 ""，空列表为 []。输出同组单词列表，组和组内项都按首次出现顺序排列。
+pre=哈希表、字符计数、基于内容的相等性。
+idea=同一组字母异位词中，每个字符出现的次数完全相同。把每个单词变成长度为 26 的频率向量，再把向量转成带分隔符的字符串作为哈希键。
+proof=相同频率向量意味着两词含有相同数量的每种字母，可以相互重排。反过来，重新排序不会改变任何计数。由此分组恰好满足充要条件。
+vars=freq 对应 26 种字母的频数，key 是便于比较的向量文本，groups 让相同频数键定位到同一组。
+invariant=处理完前 i 个单词时，哈希表中的每个列表只包含相同频率签名的词，且前 i 个单词分别恰好出现一次。
+time=期望 O(L + 26n)，L 为总字符数，n 个单词各需遍历一次并生成长度 26 的键。计数位数受单词长度限制。
+space=O(L + 26n) 是保守上界。映射保存每种签名及单词引用，单个计数器数组只占 26 格。
+boundary=空单词与空单词同组。重复的单词不应被去掉。输入限制为 a 到 z，其他字符需另定频率结构。
+mistakes=Java int[] 默认用引用相等，不能直接用新建的数组作内容键。无分隔符拼接十进制数字可能造成不同计数碰撞。
+pitch=我用 26 个频数构造词的标准表示。标准表示相同当且仅当两词互为异位词，哈希分组可避免逐对比较。
+template=List<List<String>> groupAnagrams(String[] words) {\n    Map<String,List<String>> groups = new LinkedHashMap<>();\n    for (String word : words) {\n        int[] freq = new int[26];\n        for (char c : word.toCharArray()) freq[c - 'a']++;\n        String key = Arrays.toString(freq);\n        groups.computeIfAbsent(key, k -> new ArrayList<>()).add(word);\n    }\n    return new ArrayList<>(groups.values());\n}
+case=eat tea tan ate nat bat => [[eat, tea, ate], [tan, nat], [bat]]
+case=a => [[a]]
+case=[] => []
+case=ab ba ab => [[ab, ba, ab]]
+case="" a "" => [[, ], [a]]
+run=String line=in.line(); String[] words=line.equals("[]")?new String[0]:line.trim().split("\\s+"); in.check(words.length<=45,"单词数最多 45 个"); for(int i=0;i<words.length;i++){if(words[i].equals("\"\""))words[i]=""; in.check(words[i].matches("[a-z]{0,32}"),"只允许长度不超过 32 的小写英文单词");} return s.groupAnagrams(words);
+%%
+    public List<List<String>> groupAnagrams(String[] words) { // 结果保留分组首次出现的顺序
+        Map<String,List<String>> groups = new LinkedHashMap<>(); // 键为内容相同即可复用的字符串
+        //> t.row("单词",words).step(START,"统计每个单词的字母次数，签名相同的单词加入同一组。","单词数",words.length);
+        //> int pos=0;
+        for (String word : words) { // 每个单词单独计数
+            int[] freq = new int[26]; // 26 项均从 0 开始
+            //> Map<Character,Integer> shown=new TreeMap<>(); t.use("单词").focus(pos++);
+            for (char c : word.toCharArray()) { // 依次统计字母
+                freq[c - 'a']++; // 以字母相对 a 的距离为下标
+                //> shown.put(c,freq[c-'a']); t.row("当前词频",HASH,shown).step(WRITE,"字符 "+c+" 已出现 "+freq[c-'a']+" 次。","word",word,"c",c,"次数",freq[c-'a']);
+            }
+            String key = Arrays.toString(freq); // 借助分隔符避免计数组合混淆
+            //> t.row("当前词频",HASH,shown).quiz("需要为「"+word+"」新建一组吗？（是/否）",!groups.containsKey(key),"此前"+(groups.containsKey(key)?"已经有":"还没有")+"相同的频数向量。").step(COMPARE,"「"+word+"」的非零频率是 "+shown+"，据此查找分组。","word",word,"groups.size",groups.size());
+            groups.computeIfAbsent(key, k -> new ArrayList<>()).add(word); // 无组时先建组，再追加
+            //> t.row("分组",RESULT,groups.values()).var("groups.size",groups.size()).step(INSERT,"加入后本组为 "+groups.get(key)+"，总组数 "+groups.size()+"。");
+        }
+        //< t.step(RETURN_FUNCTION,"按各组首次出现的顺序返回所有分组。","组数",groups.size());
+        return new ArrayList<>(groups.values()); // 返回列表副本
+    }

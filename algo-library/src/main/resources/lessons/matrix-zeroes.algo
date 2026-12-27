@@ -1,0 +1,75 @@
+name=矩阵置零
+topics=技巧,数组与双指针
+difficulty=2
+lc=73
+slug=set-matrix-zeroes
+scene=检测矩阵里原本为零的位置表示故障。将每处故障所在的整行和整列清零，清零过程中新出现的零不能继续扩散。
+format=输入矩形整数矩阵，每行用空格分隔数值，行间用英文分号分隔。演示最多 16 行、16 列，空矩阵用 []。把原始零所在的整行和整列置零，输出最终矩阵。
+pre=二维数组、布尔标记、原地修改。先问自己如果看到 0 就立即清空整行，后面会不会把新写的 0 误当成原始 0。
+idea=借用第一列记录哪些行要清零，第一行记录哪些列要清零。两块标记共用左上角，先用两个布尔量保存第一行、第一列自己的初始状态。标记完成后先改内部，最后再处理这两个边界。
+proof=只在内部扫描原始零，写入位置都在边缘，所以不会污染还没检查的内部。原来边缘上的零本身就能充当对应行列的标记。内部位置只需看本行首格和本列首格，其中任意一个为零就应清零。
+vars=rowZero 和 colZero 单独记录第一行和第一列原本是否有零。matrix[i][0] 标记第 i 行，matrix[0][j] 标记第 j 列。i、j 从零开始。
+invariant=标记扫描结束后，对所有 i>0、j>0，两个首格准确反映原矩阵第 i 行和第 j 列是否需要清零。在处理完内部之前不再改写这些标记。
+time=O(mn)。先看两个边界，再对内部做标记和写回两次扫描，最后处理首行首列。每格只检查常数次。
+space=O(1)。借用矩阵自带的首行首列，额外仅需两个布尔变量和循环下标，不需要另建长度 m 和 n 的标记数组。
+boundary=左上角本来就是零时首行首列都要清空。单行或单列时内部循环不执行，依靠两个布尔标记完成。空矩阵保持不变。
+mistakes=一边发现零一边改整行会产生连锁误判。不能在利用标记之前清空第一行，也不能只用 matrix[0][0] 代表两个独立的原因。
+pitch=我把行标记压到第一列，把列标记压到第一行，再用两个布尔量保存这两条边原来的清零要求。先标记、再改内部、最后改边界，额外空间为常数。
+template=public void setZeroes(int[][] a) {\n    if (a.length == 0 || a[0].length == 0) return;\n    int m = a.length, n = a[0].length;\n    boolean rowZero = false, colZero = false;\n    for (int j = 0; j < n; j++) rowZero |= a[0][j] == 0;\n    for (int i = 0; i < m; i++) colZero |= a[i][0] == 0;\n    for (int i = 1; i < m; i++) for (int j = 1; j < n; j++)\n        if (a[i][j] == 0) a[i][0] = a[0][j] = 0;\n    for (int i = 1; i < m; i++) for (int j = 1; j < n; j++)\n        if (a[i][0] == 0 || a[0][j] == 0) a[i][j] = 0;\n    if (rowZero) Arrays.fill(a[0], 0);\n    if (colZero) for (int[] row : a) row[0] = 0;\n}
+case=1 1 1;1 0 1;1 1 1 => [[1, 0, 1], [0, 0, 0], [1, 0, 1]]
+case=0 1 2 0;3 4 5 2;1 3 1 5 => [[0, 0, 0, 0], [0, 4, 5, 0], [0, 3, 1, 0]]
+case=3 0 2 => [[0, 0, 0]]
+case=1;0;3 => [[0], [0], [0]]
+case=[] => []
+case=-2147483648 7 => [[-2147483648, 7]]
+run=int[][] a=in.grid(); in.check(a.length<=16 && (a.length==0||a[0].length<=16),"矩阵最多 16 行、16 列"); s.setZeroes(a); return a;
+%%
+    public void setZeroes(int[][] matrix) { // 只按初始零的位置决定清零范围
+        //> t.grid("matrix",matrix,-1,-1).step(START,"先保存两条边界自己的状态，再借用这两条边存放行列清零标记。","行数",matrix.length);
+        if (matrix.length == 0 || matrix[0].length == 0) { // 先判空，避免读取不存在的首行
+            //< t.step(RETURN_FUNCTION,"空矩阵没有需要处理的位置。");
+            return; // 保持空矩阵
+        }
+        int m = matrix.length, n = matrix[0].length; // 行数与列数
+        boolean rowZero = false, colZero = false; // 先记录边界最初是否需要清零
+        for (int j = 0; j < n; j++) { // 查看第一行原本有没有零
+            rowZero |= matrix[0][j] == 0; // 只要有一次为真，就一直保持
+            //> t.grid("matrix",matrix,0,j).quiz("检查这一格后，首行需要清零吗？（是/否）",rowZero,"首行已经检查过的任意格为 0 即可。").step(READ,"检查首行第 "+j+" 列，rowZero = "+rowZero+"。","j",j,"rowZero",rowZero,"colZero",colZero);
+        }
+        for (int i = 0; i < m; i++) { // 独立检查第一列
+            colZero |= matrix[i][0] == 0; // 首列的清零要求不会被首行覆盖
+            //> t.grid("matrix",matrix,i,0).step(READ,"检查首列第 "+i+" 行，colZero = "+colZero+"。","i",i,"rowZero",rowZero,"colZero",colZero);
+        }
+        for (int i = 1; i < m; i++) { // 第一行不参与内部扫描
+            for (int j = 1; j < n; j++) { // 第一列留作行标记
+                //< t.grid("matrix",matrix,i,j).step(READ,"查看原始单元 ("+i+", "+j+")，值为 "+matrix[i][j]+"。","i",i,"j",j,"rowZero",rowZero,"colZero",colZero);
+                if (matrix[i][j] == 0) { // 只按原矩阵中的内部零添加标记
+                    matrix[i][0] = 0; // 本行需要清零
+                    //> t.grid("matrix",matrix,i,0,i*n+j).step(WRITE,"从原始零指向本行首格，标记第 "+i+" 行。");
+                    matrix[0][j] = 0; // 本列需要清零
+                    //> t.grid("matrix",matrix,0,j,i*n+j).step(WRITE,"本列首格也标为 0，记录第 "+j+" 列。");
+                }
+            }
+        }
+        for (int i = 1; i < m; i++) { // 在清空任何标记之前完成内部写回
+            for (int j = 1; j < n; j++) { // 每个位置只依赖两个边界标记
+                //< t.grid("matrix",matrix,i,j,i*n,j).quiz("("+i+", "+j+") 应该清零吗？（是/否）",matrix[i][0]==0||matrix[0][j]==0,"对应的首格分别是 "+matrix[i][0]+" 和 "+matrix[0][j]+"，任意一个等于 0 都要清零。").step(COMPARE,"读取两条箭头指向的依据。本行标记 "+matrix[i][0]+"，本列标记 "+matrix[0][j]+"。","i",i,"j",j,"行标记",matrix[i][0],"列标记",matrix[0][j]);
+                if (matrix[i][0] == 0 || matrix[0][j] == 0) { // 同一行或同一列有原始零
+                    matrix[i][j] = 0; // 只写内部单元，保留边界信息
+                    //> t.grid("matrix",matrix,i,j,i*n,j).step(WRITE,"至少有一个边界标记为零，清空当前格。");
+                }
+            }
+        }
+        if (rowZero) { // 内部处理结束后才可以覆盖首行
+            Arrays.fill(matrix[0], 0); // 首行本来就包含零
+            //> t.grid("matrix",matrix,0,0).step(WRITE,"rowZero 为 true，整条首行都清零。","rowZero",rowZero,"colZero",colZero);
+        }
+        if (colZero) { // 这一决定只使用之前保存的布尔量
+            for (int i = 0; i < m; i++) { // 遍历第一列
+                matrix[i][0] = 0; // 首列本来就包含零
+                //> t.grid("matrix",matrix,i,0).step(WRITE,"colZero 为 true，清空首列第 "+i+" 行。","i",i,"rowZero",rowZero,"colZero",colZero);
+            }
+        }
+        //< t.grid("matrix",matrix,-1,-1).step(RETURN_FUNCTION,"内部与原始边界的清零要求都已处理，原矩阵更新完毕。","rowZero",rowZero,"colZero",colZero);
+        return; // 调用者直接读取原矩阵
+    }

@@ -1,0 +1,70 @@
+name=零钱兑换
+topics=动态规划
+difficulty=2
+lc=322
+slug=coin-change
+scene=自动售货机需要恰好找零，并希望吐出的硬币尽量少。每种面额都能反复使用，有时无法凑出指定金额。
+format=第一行至多 10 个互异正整数面额，第二行给出目标金额 amount（0～60）。每种硬币不限枚数。输出恰好凑出金额的最少硬币数，不可达返回 −1。
+pre=完全背包、最小值转移、用哨兵区分不可达状态。可与「零钱兑换 II」比较最优值和组合计数。
+idea=按金额从 0 到目标推进。每个金额 a 都试着拿掉最后一枚硬币 c，剩下 a − c 若可达，则用之前的最少枚数再加 1。选出最小的候选，同时记录最后用了哪枚硬币。
+proof=任一最优方案都存在一枚可拿掉的最后硬币。若去掉它后剩下的硬币不是该余额的最优方案，就能把剩余部分替换得更短，得到更少枚数，矛盾。枚举所有可用面额就覆盖了最优方案。
+vars=dp[a] 是恰好凑到金额 a 的最少枚数。INF = amount + 1，超过可能的合法枚数。last[a] 是当前最优方案的最后一枚面额，可沿余额反向恢复答案。
+invariant=计算金额 a 时，所有更小金额的最优值已就绪。使用正面额，转移总是从较小金额指向较大金额。
+time=O((amount + 1)(m + 1))。每个正金额最多试 m 种硬币，恢复方案时每次至少减少 1 元。
+space=O(amount + 1)。每个金额各存最少枚数与最后一枚硬币。只要求值时可省略最后选择表。
+boundary=金额为 0 时无需硬币，返回 0。没有可用面额且金额为正时返回 −1。若硬币有 1，一定存在解，最多需要 amount 枚。
+mistakes=不能贪心地总选最大面额，例如面额 [1,3,4] 凑 6 时 3 + 3 更省。不可达格不能初始化为 0，否则会把无解的余额误当成最优前缀。
+pitch=我固定最后一枚硬币，枚举所有可能面额。较小余额最优解加一给出候选，取最小即可。额外记录胜出的面额还能还原一组最优组合。
+template=public int coinChange(int[] coins, int amount) {\n    int[] dp = new int[amount + 1];\n    Arrays.fill(dp, amount + 1);\n    dp[0] = 0;\n    for (int a = 1; a <= amount; a++)\n        for (int c : coins)\n            if (c <= a) dp[a] = Math.min(dp[a], dp[a-c] + 1);\n    return dp[amount] > amount ? -1 : dp[amount];\n}
+case=1 3 4|6 => 2
+case=1 2 5|11 => 3
+case=2|3 => -1
+case=[]|0 => 0
+case=[]|5 => -1
+run=int[] coins = in.ints(); int amount = in.range(in.num(), 0, 60); in.check(coins.length <= 10 && Arrays.stream(coins).allMatch(x -> x > 0) && Arrays.stream(coins).distinct().count() == coins.length, "请输入至多 10 种互不相同的正面额"); return s.coinChange(coins, amount);
+%%
+    public int coinChange(int[] coins, int amount) { // 每种面额无限使用
+        int inf = amount + 1; // 最少枚数不可能超过目标金额
+        int[] dp = new int[amount + 1]; // 保存每个精确金额的最优值
+        int[] last = new int[amount + 1]; // 额外记录最优方案的最后一枚硬币
+        Arrays.fill(dp, inf); // 未知结果初始视为不可达
+        dp[0] = 0; // 0 元需要 0 枚
+        //> t.row("面额",coins).row("最少枚数",DP,show(dp,inf)).focus(0).step(START,"0 元用 0 枚。其余金额设为 "+inf+"，画成 ∞ 表示还没有方案。","amount",amount,"inf",inf);
+        for (int a = 1; a <= amount; a++) { // 每个可能金额都先求最少枚数
+            //> t.use("最少枚数").focus(a).deps().step(ENTER_LOOP,"计算金额 "+a+" 的最少枚数，逐个试最后一枚。","a",a,"amount",amount);
+            for (int i = 0; i < coins.length; i++) { // 枚举所有可用硬币
+                int c = coins[i]; // 当前面额
+                //< t.use("面额").focus(i).use("最少枚数").focus(a).deps().step(COMPARE,"试用面额 "+c+"。先判断它是否超过当前金额 "+a+"，避免访问负下标。","a",a,"c",c,"i",i);
+                if (c > a) { // 先检查下标，面额过大时不读表
+                    //< t.step(PRUNE,"面额 "+c+" 超过 "+a+"，跳到下一种面额。");
+                    continue; // 跳过放不下的硬币
+                }
+                //< t.use("最少枚数").deps(a-c).step(COMPARE,"还差 "+(a-c)+" 元，检查这个余额能否凑出。","a",a,"c",c,"dp[a-c]",dp[a-c]==inf?"∞":Integer.toString(dp[a-c]));
+                if (dp[a - c] == inf) { // 余额没有可行方案
+                    //< t.step(PRUNE,"余额 "+(a-c)+" 无法凑出，不能用 "+c+" 作为最后一枚。");
+                    continue; // 跳过无法与先前方案组合的面额
+                }
+                int candidate = dp[a - c] + 1; // 在余额的最优方案上多用一枚
+                //> t.use("面额").focus(i).use("最少枚数").focus(a).deps(a-c).step(READ,"最后放一枚 "+c+"，先凑 "+(a-c)+" 需 "+dp[a-c]+" 枚，加上这枚共 "+candidate+" 枚。","a",a,"c",c,"candidate",candidate,"dp[a]",dp[a]);
+                //< t.quiz("这枚硬币能严格减少当前枚数吗？（是/否）",candidate<dp[a],"比较候选 "+candidate+" 与当前记录。").step(COMPARE,candidate<dp[a]?"找到更少枚数。":"没有改善，保留原记录。");
+                if (candidate < dp[a]) { // 只有严格改善才替换当前方案
+                    dp[a] = candidate; // 更新最优值
+                    //> t.row("最少枚数",DP,show(dp,inf)).focus(a).deps(a-c).var("dp[a]",dp[a]).step(UPDATE_DP,"将金额 "+a+" 的最少枚数改为 "+candidate+"。");
+                    last[a] = c; // 同步记录选择
+                    //> t.var("last[a]",c).step(WRITE,"记住最后一枚面额为 "+c+"，回溯时用它计算更小的余额。");
+                }
+            }
+        }
+        if (dp[amount] == inf) { // 所有面额都试过仍然无解
+            //< t.use("最少枚数").focus(amount).deps().step(RETURN_FUNCTION,"目标格仍为 ∞，无法恰好凑出，返回 −1。","amount",amount,"结果",-1);
+            return -1; // 无可行组合时按题意返回负一
+        }
+        List<Integer> plan = new ArrayList<>(); // 可选步骤：恢复一组最少硬币
+        for (int a = amount; a > 0; a -= last[a]) { // 每次扣除记录下来的最后一枚
+            plan.add(last[a]); // 取出一枚，余额严格减小
+            //> t.use("最少枚数").focus(a).deps(a-last[a]).row("方案",RESULT,plan).step(BACKTRACK,"取一枚 "+last[a]+"，还需凑 "+(a-last[a])+"。","a",a,"last[a]",last[a],"plan",plan);
+        }
+        //< t.use("面额").focus().use("最少枚数").focus(amount).deps().step(RETURN_FUNCTION,"一种最优方案为 "+plan+"，需要 "+dp[amount]+" 枚。","amount",amount,"最少枚数",dp[amount],"plan",plan);
+        return dp[amount]; // 不改变原目标，只返回其最少枚数
+    }
+    //> private List<String> show(int[] dp,int inf) { return Arrays.stream(dp).mapToObj(x -> x==inf?"∞":Integer.toString(x)).toList(); }

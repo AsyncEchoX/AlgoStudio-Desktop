@@ -1,0 +1,57 @@
+name=组合总和
+topics=递归与回溯
+difficulty=2
+lc=39
+slug=combination-sum
+scene=从几种固定容量的量杯中反复选取，恰好量出目标体积。列出所有不同的用杯方案，每种方案只输出一次。
+format=第一行至多 6 个互不相同的正整数，第二行目标值 0～12。每个数可重复选取，输出所有和等于目标的组合，组合内按非降序排列。
+pre=组合的递增下标、排序剪枝、用目标减去已选值表示剩余量。
+idea=每次选一个不大于剩余量的候选。因为相同数可以反复选，下一层从当前下标 i 继续。因为结果只问组合，不能退回更小的下标。排序后第一个过大的候选也会挡住后续所有候选。
+proof=任意合法组合都能唯一地整理为非降序列。按该序列逐个选择时，剩余和始终非负，所以对应分支不会被剪去。正整数使剩余量严格减少，路径长度有限。
+vars=start 是允许的最小候选下标，remain 是目标减去 path 各项之和，i 是这轮选中的下标。ans 保存每一条和恰好达标的路径。
+invariant=path 非降序列的和加 remain 等于原目标。进入递归时 remain ≥ 0，选择正数后 remain 严格减小。
+time=设 m 为候选数的个数，d 为目标除以最小候选后向下取整的值。若无候选，取 d = 0。每个前缀最多分出 m 支，搜索上界 O((d + 1) · (m + 1)ᵈ + m log(m + 1))，包含结果复制与排序。剪枝后通常远小于此值。
+space=除答案外使用 O(d + log(m + 1) + 1)，路径和调用栈深度不超过 d + 1，另有排序栈。每个结果最多含 d 项。
+boundary=目标为 0 时返回一个空组合。没有候选且目标为正时无解。不能允许值 0，否则重复选择后剩余量永远不变。
+mistakes=传 i + 1 会错误地禁止复用，传 0 又会把同一组合的不同顺序都算进去。未排序时遇到过大值只能跳过这一项，不能直接结束本层。
+pitch=我用剩余量表示还有多少需要凑齐，始终按非降顺序选数。下一层仍从 i 开始允许重复，排好序后遇到大于剩余量的数立即剪枝。
+template=public List<List<Integer>> combinationSum(int[] candidates, int target) {\n    Arrays.sort(candidates);\n    List<List<Integer>> ans = new ArrayList<>();\n    dfs(candidates, 0, target, new ArrayList<>(), ans);\n    return ans;\n}\nprivate void dfs(int[] a, int start, int rest, List<Integer> path,\n                 List<List<Integer>> ans) {\n    if (rest == 0) { ans.add(new ArrayList<>(path)); return; }\n    for (int i = start; i < a.length && a[i] <= rest; i++) {\n        path.add(a[i]); dfs(a, i, rest - a[i], path, ans);\n        path.remove(path.size() - 1);\n    }\n}
+case=2 3 6 7|7 => [[2, 2, 3], [7]]
+case=3 2 5|8 => [[2, 2, 2, 2], [2, 3, 3], [3, 5]]
+case=2|1 => []
+case=[]|0 => [[]]
+case=1|3 => [[1, 1, 1]]
+run=int[] a = in.ints(); in.check(a.length <= 6 && Arrays.stream(a).allMatch(x -> x > 0) && Arrays.stream(a).distinct().count() == a.length, "请输入至多 6 个互不相同的正数"); return s.combinationSum(a, in.range(in.num(), 0, 12));
+%%
+    public List<List<Integer>> combinationSum(int[] candidates, int target) { // 候选互异且都是正数
+        Arrays.sort(candidates); // 排好序才能整段剪枝
+        List<List<Integer>> ans = new ArrayList<>(); // 收集合法组合
+        //> t.tree().row("候选",candidates).row("path",Kind.PATH,List.of()).step(START,"已按从小到大排序。目标 "+target+"，每个数字可以选多次。","target",target,"候选",candidates);
+        dfs(candidates, 0, target, new ArrayList<>(), ans); // 初始剩余量为整个目标
+        //< t.use("候选").range(-1,-1).focus().step(RETURN_FUNCTION,"所有组合都按非降顺序生成，共 "+ans.size()+" 种。","ans",ans);
+        return ans; // 收下所有恰好达到目标的非降序列
+    }
+
+    private void dfs(int[] a, int start, int remain, List<Integer> path, List<List<Integer>> ans) { // 只选下标不小于 start 的数
+        //> t.enter("dfs",start+", 余"+remain).use("候选").range(start,a.length).focus().step(ENTER_FUNCTION,"已选 "+path+"，还差 "+remain+"。从下标 "+start+" 起可重复选。","start",start,"remain",remain,"path",path);
+        if (remain == 0) { // 总和恰好达标
+            ans.add(new ArrayList<>(path)); // 保存副本，防止撤销时破坏答案
+            //> t.row("ans",RESULT,ans).focus(ans.size()-1).step(WRITE,"剩余量为 0，保存 "+path+"。");
+            //< t.leave("void").step(RETURN_FUNCTION,"再加任何正数都会超过目标。");
+            return; // 只允许正数，继续选择必然超出目标
+        }
+        for (int i = start; i < a.length; i++) { // 枚举下一个候选
+            //< t.use("候选").range(start,a.length).focus(i).quiz("这个候选能放进剩余量 "+remain+" 吗？（是/否）",a[i]<=remain,"比较候选 "+a[i]+" 与 "+remain+"。").step(COMPARE,"下标 "+i+" 的值是 "+a[i]+"，当前还差 "+remain+"。","i",i,"remain",remain,"path",path);
+            if (a[i] > remain) { // 排序后后面的数更大
+                //< t.step(PRUNE,"当前数已经太大，后面的候选也都不可能。");
+                break; // 剩余量不足以容纳任何后续候选
+            }
+            path.add(a[i]); // 选择当前数
+            //> t.row("path",Kind.PATH,path).var("path",path).step(PUSH,"加入 "+a[i]+"。下一层从同一下标 "+i+" 起，剩余量变成 "+(remain-a[i])+"。");
+            dfs(a, i, remain - a[i], path, ans); // 传 i 允许重复使用
+            path.remove(path.size() - 1); // 恢复本层选择前的状态
+            //> t.row("path",Kind.PATH,path).use("候选").range(start,a.length).focus(i).step(BACKTRACK,"撤销 "+a[i]+"，本层仍需凑出 "+remain+"。","i",i,"remain",remain,"path",path);
+        }
+        //< t.leave("void").step(RETURN_FUNCTION,"当前前缀不再有其他选择。");
+        return; // 本层候选用尽或已无法进一步接近目标
+    }

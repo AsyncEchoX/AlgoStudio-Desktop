@@ -1,0 +1,40 @@
+name=使用最小花费爬楼梯
+topics=动态规划
+difficulty=1
+lc=746
+slug=min-cost-climbing-stairs
+scene=楼梯每级的通行费不同，可以跨过一级。选择起步位置和之后每一跳，让到达楼顶的总费用最低。
+format=输入一行非负费用数组 cost，至多 60 项，每项不超过 10⁷。可从下标 0 或 1 免费出发，每次离开某级付该级费用并上 1 或 2 级。输出到达楼顶的最小费用。
+pre=爬楼梯的最后一步分类、最小值转移、区分站上某级与付费离开该级。
+idea=楼顶在下标 n，不对应任何收费格。令 dp[i] 表示到达 i 且尚未支付 i 级费用时的最低总花费。若来自 i − 1 就加上 cost[i − 1]，来自 i − 2 则加上 cost[i − 2]。
+proof=任意到达 i 的路线最后必经两个前驱之一。固定前驱后，抵达前驱的代价越低越好，离开它的费用固定。因此两种已知最小前缀代价分别加上出发费用后取小即可。
+vars=i 可等于 n，表示楼顶。one 代表最近一级过来的费用，two 代表跨两级的费用，dp[i] 存这两种选择中的较小值。
+invariant=处理 i 前，dp[i − 1] 和 dp[i − 2] 都尚未支付其所在阶的费用。每个被离开的阶只收费一次。
+time=O(n + 1)。从第 2 格到虚拟楼顶 n，每个位置只比较两个候选。
+space=O(n + 1) 存费用表。若不需要观察或复原整条路线，可以只记最近两格。
+boundary=前两格 dp[0] 与 dp[1] 都是 0，因为允许从二者之一直接出发。输入不足两项时可以直接到达楼顶，约定费用为 0。
+mistakes=dp[n] 是楼顶而 cost[n] 不存在。把付费写成抵达时发生，就必须同步改变初态，不能混用两种定义。
+pitch=我先定义站在某级时还没为它付钱。这样两个合法起点都是零花费，楼顶也无需额外特判，转移只需比较从上一阶或上两阶付费上来的代价。
+template=public int minCostClimbingStairs(int[] cost) {\n    int[] dp = new int[cost.length + 1];\n    for (int i = 2; i <= cost.length; i++)\n        dp[i] = Math.min(dp[i-1] + cost[i-1], dp[i-2] + cost[i-2]);\n    return dp[cost.length];\n}
+case=10 15 20 => 15
+case=1 100 1 1 1 100 1 1 100 1 => 6
+case=[] => 0
+case=7 => 0
+case=7 2 => 2
+run=int[] a = in.ints(); in.check(a.length <= 60, "最多 60 个收费台阶"); for (int x : a) in.range(x, 0, 10000000); return s.minCostClimbingStairs(a);
+%%
+    public int minCostClimbingStairs(int[] cost) { // 费用在离开台阶时结算
+        int n = cost.length; // 下标 n 是楼顶
+        int[] dp = new int[n + 1]; // 两个候选起点的默认费用都是 0
+        //> t.row("cost",cost).row("dp",DP,dp).ptr("顶",n).focus(n>0?new int[]{0,1}:new int[]{0}).step(START,"可直接站在起点，初始费用为 0。右端额外一格代表楼顶，不收取费用。","n",n,"dp",dp);
+        for (int i = 2; i <= n; i++) { // 从第一个必须付费才能到达的位置开始
+            int one = dp[i - 1] + cost[i - 1]; // 从上一阶起步，支付上一阶费用
+            //> t.use("cost").focus(i-1).use("dp").focus(i).deps(i-1).step(READ,"从 "+(i-1)+" 到 "+i+"，合计 "+dp[i-1]+" + "+cost[i-1]+" = "+one+"。","i",i,"one",one);
+            int two = dp[i - 2] + cost[i - 2]; // 从上两阶起步，只收那一级费用
+            //> t.use("cost").focus(i-2).use("dp").deps(i-1,i-2).var("two",two).step(READ,"跨级从 "+(i-2)+" 到 "+i+"，费用 "+dp[i-2]+" + "+cost[i-2]+" = "+two+"。");
+            dp[i] = Math.min(one, two); // 较便宜的路线胜出
+            //> t.row("dp",DP,dp).ptr("顶",n).focus(i).deps(i-1,i-2).var("dp[i]",dp[i]).quiz("站到下标 "+i+" 最少要花多少？",dp[i],"取两个已含出发费用的候选中的较小者。").step(UPDATE_DP,"到达 "+i+" 的最小费用为 "+dp[i]+"，还没有为当前位置付费。");
+        }
+        //< t.use("cost").focus().use("dp").focus(n).deps().step(RETURN_FUNCTION,"到达楼顶需要 "+dp[n]+"。楼顶本身没有费用。","n",n,"最低费用",dp[n]);
+        return dp[n]; // 楼顶在下标 n，无需再支付离开费用
+    }

@@ -1,0 +1,61 @@
+name=KMP 字符串匹配
+topics=基础算法
+difficulty=2
+lc=28
+slug=find-the-index-of-the-first-occurrence-in-a-string
+scene=在一段可能包含大量重复前缀的文本中定位模式串。找出第一次完整匹配的起点，找不到时返回约定的失败值。
+format=第一行主串 text，第二行模式串 pattern，空字符串用 "" 表示。返回模式首次完整出现的起始下标，未出现返回 −1。下标按 Java char 计算。
+pre=字符串的前缀与后缀、真前缀、循环不变量。真前缀不包含整个字符串。
+idea=先算模式各个前缀的最长相等真前后缀长度 pi。匹配失败时，已经匹配的后缀能作为下一次匹配的开头。保留它并重试当前字符，主串指针无需回退。
+proof=若已匹配长度为 j，失配后的候选必然是 pattern[0,j) 的某个真后缀，并且等于模式前缀。最长候选正是 pi[j−1]，反复沿这条链回退就会从长到短试完所有可行候选。
+vars=pi[i] 表示 pattern[0,i+1) 的最长相等真前后缀长度。扫描主串时 i 指向新字符，j 表示匹配好的长度，也是待比较模式下标。
+invariant=扫描 text[i] 前，pattern[0,j) 是已扫描主串的最长匹配后缀。失配时缩短 j 保留这一后缀关系，并继续检查同一个主串字符。
+time=O(n+m)。两段扫描中 i 只前进，j 每次成功最多增加 1，每次失配严格变小，总回退次数不会超过总增长次数。
+space=O(m)。模式长度为 m，只保存 m 个前缀长度；扫描主串只需两个下标。
+boundary=空模式在位置 0 匹配。主串为空而模式非空返回 −1。大量重复字符会触发多次前缀回退。
+mistakes=失配要令 j = pi[j−1]，不能直接令 j 为 pi[j]。一次回退后还可能失配，要用 while。完整匹配时起点是 i − j + 1。
+pitch=我把模式内部可复用的重叠信息预先存成前缀表。失配后只缩短已匹配长度，用同一个主串字符继续尝试，保证两串总扫描成本线性。
+template=int strStr(String text, String pattern) {\n    int m = pattern.length();\n    if (m == 0) return 0;\n    int[] pi = new int[m];\n    for (int i = 1, j = 0; i < m; i++) {\n        while (j > 0 && pattern.charAt(i) != pattern.charAt(j)) j = pi[j - 1];\n        if (pattern.charAt(i) == pattern.charAt(j)) j++;\n        pi[i] = j;\n    }\n    for (int i = 0, j = 0; i < text.length(); i++) {\n        while (j > 0 && text.charAt(i) != pattern.charAt(j)) j = pi[j - 1];\n        if (text.charAt(i) == pattern.charAt(j)) j++;\n        if (j == m) return i - j + 1;\n    }\n    return -1;\n}
+case=abababca|ababca => 2
+case=aaaaa|aaa => 0
+case=abcd|ef => -1
+case=""|"" => 0
+case=""|a => -1
+case=你好世界|世界 => 2
+run=String a=in.line(), b=in.line(); in.check(a.length()<=128&&b.length()<=64,"主串与模式的上限分别为 128 和 64 个字符"); return s.strStr(a,b);
+%%
+    public int strStr(String text, String pattern) { // 查找第一个完整匹配
+        int m = pattern.length(); // 模式长度
+        //> t.row("text",STRING,text).row("pattern",STRING,pattern).step(START,"先分析模式内部的重复结构。匹配主串时，就能复用已有结果。","m",m,"n",text.length());
+        if (m == 0) { // 空模式在开头就匹配
+            //< t.step(RETURN_FUNCTION,"空模式的第一个匹配起点为 0。");
+            return 0; // 长度为零的模式串在文本开头就能匹配
+        }
+        int[] pi = new int[m]; // 单字符的最长相等真前后缀为 0
+        for (int i = 1, j = 0; i < m; i++) { // 逐个扩展模式前缀
+            //> t.use("pattern").ptr("i",i,"j",j).focus(i,j).step(COMPARE,"扩展前缀，尝试把 "+pattern.charAt(i)+" 接到长度 "+j+" 的候选后。","i",i,"j",j);
+            while (j > 0 && pattern.charAt(i) != pattern.charAt(j)) { // 尝试更短的前后缀
+                j = pi[j - 1]; // 保留可复用的后缀
+                //> t.ptr("i",i,"j",j).focus(i,j).var("j",j).step(MOVE_POINTER,"候选不匹配，沿前缀表回退到 "+j+"。仍然检查模式下标 "+i+"。");
+            }
+            if (pattern.charAt(i) == pattern.charAt(j)) j++; // 成功时前缀长度增加
+            pi[i] = j; // 记录本次最长相等真前后缀
+            //> t.row("pi",DP,pi).focus(i).var("j",j).quiz("pi["+i+"] 应写入多少？",j,"最长相同真前后缀长度为 "+j+"。").step(WRITE,"写入 pi["+i+"] = "+j+"，下次失配就可以利用这个结果。");
+        }
+        for (int i = 0, j = 0; i < text.length(); i++) { // 主串指针始终向右
+            //> t.use("text").range(i-j,i).ptr("i",i).focus(i).use("pattern").range(0,j).ptr("j",j).focus(j).step(COMPARE,"已匹配 "+j+" 项。比较主串的 "+text.charAt(i)+" 和模式的 "+pattern.charAt(j)+"。","i",i,"j",j);
+            while (j > 0 && text.charAt(i) != pattern.charAt(j)) { // 失配后主串下标不变
+                //> int old=j;
+                j = pi[j - 1]; // 退到能够复用的最长后缀
+                //> t.use("pi").focus(old-1).use("text").range(i-j,i).use("pattern").range(0,j).ptr("j",j).focus(j).var("j",j).quiz("失配后 j 退到多少？",j,"读取 pi["+(old-1)+"]。").step(MOVE_POINTER,"从 "+old+" 退到 "+j+"，可以保留 "+j+" 个匹配字符。主串下标 i 仍为 "+i+"。");
+            }
+            if (text.charAt(i) == pattern.charAt(j)) j++; // 新字符成功匹配
+            //> t.use("text").range(i-j+1,i+1).use("pattern").ptr("j",j).focus().range(0,j).var("j",j).step(UPDATE_VARIABLE,"读完下标 "+i+"，最长匹配后缀长度变为 "+j+"。");
+            if (j == m) { // 模式已全部匹配
+                //< t.step(RETURN_FUNCTION,"最后一个匹配位置是 "+i+"，减去长度再加 1 得起点 "+(i-j+1)+"。");
+                return i - j + 1; // 从末尾反推起点
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"主串扫描完毕，没有匹配整个模式。");
+        return -1; // 未找到
+    }

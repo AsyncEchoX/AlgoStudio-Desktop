@@ -1,0 +1,37 @@
+name=寻找旋转排序数组中的最小值
+topics=基础算法,数组与双指针
+difficulty=2
+lc=153
+slug=find-minimum-in-rotated-sorted-array
+scene=一份升序编号表从中间截开，把前一段移到了末尾。即使不知道移动了多少项，也要找到表中的最小值。
+format=一行非空的互异整数，它来自严格升序数组旋转，输出其中最小的值。
+pre=二分寻找首个真值、有序段、左闭右开区间。
+idea=把最后一个数记为 end。旋转后，最小值所在的后半段都不大于 end，而更早的前半段都大于 end。寻找第一个不大于 end 的位置即可。
+proof=未旋转时所有元素都符合条件，分界在 0。发生旋转时，大值段整体比小值段大，最后一项恰好是小值段的最大值。于是比较结果由假变真，且第一处真值就是最小值。
+vars=end 是固定参照，left 和 right 维护未分类范围。若 a[mid]>end，就说明中点仍在较大的前段。
+invariant=left 左边的值都大于 end，right 起的值都小于或等于 end。因为最后一项必定满足条件，最终返回下标严格小于 n。
+time=O(log n)。每次比较将未分类区间长度至少折半。演示输入的互异性校验独立于解法。
+space=O(1)。只有一个固定参照和三个下标。
+boundary=单元素及未旋转数组直接落到下标 0。空数组没有最小值，要求输入至少一项。重复值会破坏该二段性。
+mistakes=判断条件必须包含等于 end 的情况。不要让 end 随着 right 改变，否则不变量就需要重新论证。
+pitch=我固定最后一个值构造单调谓词，先是较大的一段，再是小于等于参照值的一段。用左闭右开的下界搜索找到第二段首项。
+template=int findMin(int[] a) {\n    int left = 0, right = a.length;\n    int end = a[a.length - 1];\n    while (left < right) {\n        int mid = left + (right - left) / 2;\n        if (a[mid] > end) left = mid + 1; else right = mid;\n    }\n    return a[left];\n}
+case=4 5 6 7 0 1 2 => 0
+case=3 1 2 => 1
+case=1 => 1
+case=-2 -1 0 => -2
+run=int[] a=in.ints(); int drops=0; for(int i=0;i<a.length;i++){ int next=a[(i+1)%a.length]; if(a[i]>next)drops++; in.check(a.length<=1||a[i]!=next,"旋转数组要求互异元素"); } in.check(drops<=1,"请提供严格递增数组的一次旋转"); in.check(a.length>0,"最小值要求至少一个元素"); return s.findMin(a);
+%%
+    public int findMin(int[] a) { // 最小值是后半段首项
+        int left = 0, right = a.length; // 右端点不含
+        int end = a[a.length - 1]; // 固定最后一个值作为阈值
+        //> t.row("a",a).ptr("left",left,"right",right).range(left,right).step(START,"固定末项 "+end+"，寻找第一个 ≤ "+end+" 的值。","left",left,"right",right,"end",end);
+        while (left < right) { // 只在区间非空时取中点
+            int mid = left + (right - left) / 2; // 安全取中点
+            //> t.ptr("left",left,"mid",mid,"right",right).focus(mid).var("mid",mid).quiz("中点属于较大的前段吗？（是/否）",a[mid]>end,"检查它是否大于末项 "+end+"。").step(COMPARE,a[mid]>end?"大于末项，可以排除左半含 mid。":"不大于末项，保留 mid 为可能的最小值位置。");
+            if (a[mid] > end) left = mid + 1; else right = mid; // 保持左假右真
+            //> t.range(left,right).focus().ptr("left",left,"right",right).var("left",left).var("right",right).step(MOVE_POINTER,"未分类区间缩为 ["+left+", "+right+")。");
+        }
+        //< t.focus(left).step(RETURN_FUNCTION,"分界点是 "+left+"，最小值为 "+a[left]+"。");
+        return a[left]; // 末项必在满足条件的一侧，不会越界
+    }

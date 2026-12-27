@@ -1,0 +1,66 @@
+name=最长递增子序列
+topics=动态规划,基础算法
+difficulty=2
+lc=300
+slug=longest-increasing-subsequence
+scene=从一列测量值中按时间挑出若干次读数，允许跳过某些时刻。被选中的值必须严格上升，最多能选多少个？
+format=一行最多 60 个整数。允许跳过元素，但选中下标必须严格递增，数值也必须严格递增。输出最大长度，画布额外还原一条符合原顺序的序列。
+pre=最长子序列的结尾状态、贪心替换、左闭右开二分查找第一个 ≥ x 的位置。
+idea=基础做法为每个元素向前枚举更小的前驱，耗时 O(n²)。换一个状态，tails[k] 记录已知长度 k + 1 的递增序列中最小的末尾值。末尾越小，未来越容易接上一个更大的数。对新值 x 二分找第一个不小于 x 的位置并替换。
+proof=长度多一项的最优末尾一定严格大于较短长度的最优末尾，因此 tails 严格递增。若第一个 ≥ x 的位置为 k，前一格必小于 x，故 x 可构成长 k + 1 的序列；任何更长序列需要一个更长且末尾小于 x 的前缀，和 k 的定义矛盾。
+vars=size 是最长长度，tails[0..size) 为各长度最小尾值。idx[k] 是该尾值在输入中的下标。prev[i] 记录接入 i 时选中的前驱下标，用来复原真正的子序列。
+invariant=处理完一个前缀后，tails[k] 恰为该前缀中长度 k + 1 的最小可行尾值。二分时 [0,left) 都小于 x，[right,size) 都不小于 x。
+time=O(n log(n + 1))。每项最多在长度 n 的有序表上二分一次，更新为常数时间，最后还原路径最多追踪 n 个下标。
+space=O(n)。最小尾值表、尾下标与前驱各为线性空间。若只求长度，保留 tails 和 size 即可。
+boundary=空数组返回 0。全部相等时每次替换下标 0，答案为 1。严格递减也只有长度 1。最小和最大 int 都可直接比较，无需做差。
+mistakes=严格递增要找第一个 ≥ x，若找 > x 会允许相等项延长。最终 tails 的多个末尾可能来自不同的序列，不能直接把它们作为实际答案，真实路径要沿 prev 恢复。
+pitch=我从按终点计算最长长度，换成按长度记录最小尾值。较小尾值支配较大的同长度尾值，且整张表有序，所以每次更新只需一次左闭右开的二分。
+template=public int lengthOfLIS(int[] nums) {\n    int[] tails = new int[nums.length];\n    int size = 0;\n    for (int x : nums) {\n        int left = 0, right = size;\n        while (left < right) {\n            int mid = left + (right - left) / 2;\n            if (tails[mid] < x) left = mid + 1; else right = mid;\n        }\n        tails[left] = x; if (left == size) size++;\n    }\n    return size;\n}
+case=10 9 2 5 3 7 101 18 => 4
+case=7 7 7 => 1
+case=[] => 0
+case=0 1 0 3 2 3 => 4
+case=-2147483648 0 2147483647 => 3
+run=int[] a = in.ints(); in.check(a.length <= 60, "最多演示 60 个值"); return s.lengthOfLIS(a);
+%%
+    public int lengthOfLIS(int[] nums) { // 严格递增，允许下标不连续
+        int n = nums.length; // 结果长度不超过 n
+        int[] tails = new int[n]; // 按长度记录最小结尾
+        int[] idx = new int[n], prev = new int[n]; // 额外记录结尾下标和前驱
+        int size = 0; // 有效部分为 [0,size)
+        //> t.row("nums",nums).row("最小尾值",DP,List.of()).step(START,"长度相同的递增序列只保留较小尾值，让后面的数更容易接上。","n",n,"size",size);
+        for (int i = 0; i < n; i++) { // 按输入顺序处理
+            int x = nums[i]; // 当前准备接入的值
+            int left = 0, right = size; // 查找第一个不小于 x 的尾值
+            //> t.use("nums").focus(i).ptr("i",i).use("最小尾值").focus().ptr("left",left,"right",right).range(left,right).step(SELECT_RANGE,"处理值 "+x+"，在已知尾值的 [0, "+size+") 找第一个 ≥ 它的位置。","i",i,"x",x,"size",size,"left",left,"right",right);
+            while (left < right) { // 尚有候选下标
+                int mid = left + (right - left) / 2; // 中点必在当前区间
+                //< t.use("最小尾值").ptr("left",left,"right",right,"mid",mid).focus(mid).var("mid",mid).step(COMPARE,"比较 tails["+mid+"] = "+tails[mid]+" 和 "+x+"。");
+                if (tails[mid] < x) { // 此长度的序列可继续延长
+                    left = mid + 1; // mid 不是首个 ≥ x 的位置
+                    //> t.use("最小尾值").range(left,right).ptr("left",left,"right",right,"mid",mid).var("left",left).step(MOVE_POINTER,"尾值偏小，排除 mid 及左侧。");
+                } else { // 相等或更大时仍要寻找左侧的可行位置
+                    right = mid; // 等号也要保留，防止重复值伸长
+                    //> t.use("最小尾值").range(left,right).ptr("left",left,"right",right,"mid",mid).var("right",right).step(MOVE_POINTER,"mid 已满足条件，继续寻找更早的位置。相等也不能延长序列。");
+                }
+            }
+            prev[i] = left == 0 ? -1 : idx[left - 1]; // 记住此刻长度少一的真实末尾
+            //> t.use("最小尾值").range(-1,-1).ptr("写入",left).focus().step(READ,"位置 "+left+" 对应长度 "+(left+1)+"，前驱下标是 "+prev[i]+"。","i",i,"x",x,"left",left,"prev[i]",prev[i],"size",size);
+            tails[left] = x; // 缩小尾值或增加一个长度
+            //> t.row("最小尾值",DP,Arrays.copyOf(tails,Math.max(size,left+1))).focus(left).deps(left>0?new int[]{left-1}:new int[0]).step(UPDATE_DP,"下标 "+left+" 的尾值写入 "+x+"。只要前一格小于它，就能接成长度 "+(left+1)+" 的序列。");
+            idx[left] = i; // 同步保存尾值来源
+            //> t.row("尾下标",ARRAY,Arrays.copyOf(idx,Math.max(size,left+1))).focus(left).step(WRITE,"这个尾值来自原数组下标 "+i+"，供后续恢复路径。");
+            if (left == size) size++; // 只有写到有效区末尾才延长
+            //> t.var("size",size).quiz("本轮结束后最长长度是多少？",size,"只有找到的下标等于原 size 时才会延长。").step(UPDATE_VARIABLE,"当前最长长度为 "+size+"。每格记录各自的最优尾值，它们不一定都在同一条子序列上。");
+        }
+        List<Integer> sequence = new ArrayList<>(); // 可选步骤：还原真实子序列
+        int at = size == 0 ? -1 : idx[size - 1]; // 从最长序列末尾开始
+        while (at >= 0) { // 沿前驱逆向收集
+            sequence.add(nums[at]); // 取本步真实下标的值
+            //> t.use("nums").ptr("at",at).focus(at).row("逆序恢复",RESULT,sequence).step(BACKTRACK,"取出下标 "+at+" 的 "+nums[at]+"，再看前驱 "+prev[at]+"。","at",at,"prev[at]",prev[at],"逆序",sequence);
+            at = prev[at]; // 到达首项时为 −1
+        }
+        Collections.reverse(sequence); // 改成输入数组中的顺序
+        //< t.remove("逆序恢复").row("递增子序列",RESULT,sequence).use("nums").ptr().focus().step(RETURN_FUNCTION,"按真实下标复原得到 "+sequence+"，长度为 "+size+"。","sequence",sequence,"size",size);
+        return size; // 有效尾值表的长度就是最长递增长度
+    }

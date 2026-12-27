@@ -1,0 +1,44 @@
+name=跳跃游戏
+topics=贪心
+difficulty=2
+lc=55
+slug=jump-game
+scene=道路上的数字表示从当前位置最多能向前走多远。可以少走一些，判断是否存在到达末尾的路线。
+format=一行非负整数，表示每个下标最多可跳的格数。输出能否到达末尾。空数组没有起点，返回 false。
+pre=数组遍历、闭区间、最大值更新。
+idea=维护当前能覆盖的最远下标 farthest。只有 i 已可达，才允许用 i + nums[i] 向前扩展。
+proof=每次可选择从 0 到上限之间任意步数，所有可达位置必然连续。若下一个 i 已越过边界，之前任何位置都不能跳到 i 或它之后。
+vars=i 是待检查的下标，farthest 表示从已处理位置出发可到的最远下标。
+invariant=进入每轮前，所有从 0 到 farthest 的有效下标都可达。只有距离起点不超过边界的位置才是合法候选。
+time=O(n)。每个候选检查一次，到达或停滞时可提前返回。
+space=O(1)。只维护最远距离和扫描下标。
+boundary=单个 0 已经在终点。中间有 0 不一定失败，可能直接跳过。空输入按扩展约定处理。
+mistakes=不要先取最大值再检查 i，无法到达的位置即使能跳很远，也不能利用它。
+pitch=可达集合是连续前缀，所以只需记最远下标。每次先确认候选可达，再扩展前缀，跳过一个零也完全合法。
+template=boolean canJump(int[] nums) {\n    int farthest = 0;\n    for (int i = 0; i < nums.length; i++) {\n        if (i > farthest) return false;\n        farthest = Math.max(farthest, i + nums[i]);\n        if (farthest >= nums.length - 1) return true;\n    }\n    return false;\n}
+case=2 3 1 1 4 => true
+case=3 2 1 0 4 => false
+case=0 => true
+case=[] => false
+case=2 0 0 => true
+run=int[] a = in.ints(); for (int x:a) in.range(x,0,1000000000); return s.canJump(a);
+%%
+    public boolean canJump(int[] nums) { // 判断终点是否可达
+        int farthest = 0; // 从起点出发
+        //> t.row("nums",nums).ptr("farthest",0).range(0,Math.min(1,nums.length)).step(START,"先把起点作为唯一已知的可达位置。","farthest",farthest);
+        for (int i = 0; i < nums.length; i++) { // 扫描所有有机会到达的位置
+            //< t.ptr("i",i,"farthest",farthest).focus(i).var("i",i).quiz("下标 "+i+" 现在可达吗？（是/否）",i<=farthest,"最远边界为 "+farthest+"，与 i 比较。").step(COMPARE,"检查 "+i+" 是否在可达边界 "+farthest+" 内。");
+            if (i > farthest) { // 未能跨过缺口
+                //< t.step(RETURN_FUNCTION,"到不了 "+i+"，不能利用此处的跳力。此前所有位置都已扫描，无法跨过缺口。");
+                return false; // 扫描到不可达的位置，后面的下标也无法到达
+            }
+            farthest = Math.max(farthest, i + nums[i]); // 比较原边界与新候选
+            //> t.ptr("i",i,"farthest",farthest).range(0,Math.min(nums.length,farthest+1)).var("farthest",farthest).step(MOVE_POINTER,"从 "+i+" 最多到 "+(i+nums[i])+"，合并已知范围后最远可达 "+farthest+"。");
+            if (farthest >= nums.length - 1) { // 前缀已覆盖终点
+                //< t.focus(nums.length-1).step(RETURN_FUNCTION,"最远边界覆盖最后一个下标，可以到达。");
+                return true; // 已覆盖终点，剩余位置无需继续检查
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"空数组没有起点，按扩展约定返回 false。");
+        return false; // 空输入
+    }

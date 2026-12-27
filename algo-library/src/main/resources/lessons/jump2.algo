@@ -1,0 +1,57 @@
+name=跳跃游戏 II
+topics=贪心
+difficulty=2
+lc=45
+slug=jump-game-ii
+scene=一次跳跃可以落到前方可达范围内的任意位置。求从起点到终点的最少跳数，留意沿途检查的位置和实际落脚点有何区别。
+format=一行非负整数，每项为最多可跳的步数。起点为下标 0，目标为末尾。原题保证可达，本课扩展为不可达返回 −1，空数组也返回 −1。
+pre=区间最大值、广度优先分层、贪心。先学「跳跃游戏」理解可达性。
+idea=把所有能在相同跳数内到达的位置看成一层。扫描这一层的每个起跳候选，收集能够扩展到的最远位置。等这一层全部扫描完，才增加一次跳数，并把下一层的边界作为新的 curEnd。
+proof=能少跳就必然已经在旧层覆盖范围内。扫描到 i == curEnd 时，旧层再也没有未尝试的候选，若终点仍在层外，就至少还需一跳。所有候选覆盖的范围连成一个前缀，取最远边界不会遗漏更短路线。这是按层展开的最短路。
+vars=i 只是扫描下标，不是实际落脚点。ans 是已使用的最少跳数。curEnd 是 ans 跳能到的最远边界。nextEnd 是已扫描的起跳候选再跳一次的最远边界。
+invariant=扫描当前层时，所有下标不大于 curEnd 的位置都能在 ans 跳内到达。每处理一个 i，nextEnd 就是已扫描位置 i + nums[i] 的最大值。
+time=O(n)。每个位置最多作为候选扫描一次，只更新一个最大值。
+space=O(1)。连续区间由两个边界表示，不需要保存整层队列。
+boundary=一个元素已经在终点，答案为 0。原题保证可达。扩展版在新边界不能前进时返回 −1。允许边界超过末尾，不会读取越界元素。
+mistakes=若循环扫到最后一个元素，会把已经到达终点再多算一次。每次 i 增加都加一跳同样错误。以 [2,3,1,1,4] 为例，扫描 1 和 2 是在比较第二跳从哪里起跳更好。
+pitch=我按跳数分层，每层只记最远边界。扫描到本层末尾时，已知下一层最远能到哪里，这时才增加跳数。它保留了广度优先第一次到达终点时路径最短的性质。
+template=int jump(int[] nums) {\n    if (nums.length == 0) return -1;\n    int ans = 0, curEnd = 0, nextEnd = 0;\n    for (int i = 0; i < nums.length - 1; i++) {\n        nextEnd = Math.max(nextEnd, i + nums[i]);\n        if (i == curEnd) {\n            if (nextEnd == curEnd) return -1;\n            curEnd = nextEnd;\n            ans++;\n        }\n    }\n    return ans;\n}
+case=2 3 1 1 4 => 2
+case=3 2 1 0 4 => -1
+case=0 => 0
+case=1 1 1 => 2
+case=[] => -1
+case=9 0 => 1
+run=int[] a = in.ints(); for (int x:a) in.range(x,0,1000000000); return s.jump(a);
+%%
+    public int jump(int[] nums) { // 返回到达最后一个下标的最少跳数
+        //> t.row("nums",nums).step(START,"从下标 0 出发。扫描指针 i 逐个考察起跳候选，它的移动不等于跳跃。","n",nums.length);
+        if (nums.length == 0) { // 扩展约定，空数组没有起点
+            //< t.step(RETURN_FUNCTION,"没有可供起跳的位置，返回 −1。");
+            return -1; // 无法从空数组出发
+        }
+        int ans = 0; // 还没有跳
+        //> t.step(UPDATE_VARIABLE,"从起点出发，尚未跨过任何一层，所以 ans 从 0 开始。","ans",ans);
+        int curEnd = 0; // 0 跳只能站在起点
+        //> t.ptr("curEnd",0).range(0,1).var("curEnd",curEnd).step(SELECT_RANGE,"当前这一层只有起点，最右边界 curEnd 为 0。");
+        int nextEnd = 0; // 尚未考察任何候选
+        //> t.ptr("curEnd",0,"nextEnd",0).range(0,1).step(UPDATE_VARIABLE,"当前 0 跳只能覆盖起点。蓝色与金色边界分别跟踪本层和下一层。","ans",ans,"curEnd",curEnd,"nextEnd",nextEnd);
+        for (int i = 0; i < nums.length - 1; i++) { // 终点不必作为起跳候选
+            //> t.ptr("i",i,"curEnd",curEnd,"nextEnd",nextEnd).focus(i).var("i",i).step(MOVE_POINTER,"扫描下标 "+i+"，从这里最多到 "+(i+nums[i])+"。这是考察候选，跳数仍为 "+ans+"。");
+            nextEnd = Math.max(nextEnd, i + nums[i]); // 取所有已扫描候选能覆盖的最远位置
+            //> t.ptr("i",i,"curEnd",curEnd,"nextEnd",nextEnd).var("nextEnd",nextEnd).step(UPDATE_VARIABLE,"用 i + nums[i] 更新下一层最远边界，目前是 "+nextEnd+"。");
+            //< t.quiz("i = "+i+"，此时能否确认增加一跳？（是/否）",i==curEnd&&nextEnd>curEnd,i<curEnd?"层内仍有未扫描的候选。":nextEnd==curEnd?"已到层末但无法扩展，终点不可达。":"当前层已扫描完且能向前扩展，终点还在本层之外。").step(COMPARE,i==curEnd?"i == curEnd，整层已扫描完。"+(nextEnd==curEnd?"但下一层没有新位置。":"要到达层外的终点必须再用一跳。"):"i < curEnd，当前层还有候选，保持原跳数。");
+            if (i == curEnd) { // 这一层的候选已全部扫描
+                if (nextEnd == curEnd) { // 原题保证可达，扩展输入要检测停滞
+                    //< t.step(RETURN_FUNCTION,"从所有已能到达的位置都跳不出去，终点不可达，扩展返回 −1。");
+                    return -1; // 本层无法向右扩展，继续扫描也到不了终点
+                }
+                curEnd = nextEnd; // 用一跳换取下一层的全部可达范围
+                //> t.ptr("i",i,"curEnd",curEnd,"nextEnd",nextEnd).range(0,Math.min(nums.length,curEnd+1)).var("curEnd",curEnd).step(SELECT_RANGE,"把 curEnd 扩展到 "+curEnd+"。这是新一层的边界，并没有指定实际落点。");
+                ans++; // 只有跨层才计一次跳跃
+                //> t.var("ans",ans).step(UPDATE_VARIABLE,"跨过一层，最少跳数变为 "+ans+"。"+(curEnd>=nums.length-1?"终点已在本层覆盖内，余下扫描不会再加跳。":"继续扫描本层的候选。"));
+            }
+        }
+        //< t.ptr("curEnd",curEnd,"nextEnd",nextEnd).focus(nums.length-1).step(RETURN_FUNCTION,"终点已被覆盖。共跨过 "+ans+" 层，所以最少跳 "+ans+" 次。");
+        return ans; // 到达终点所需的层数
+    }

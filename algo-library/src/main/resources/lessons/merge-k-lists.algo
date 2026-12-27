@@ -1,0 +1,97 @@
+name=合并 K 个升序链表
+topics=链表,栈队列与堆
+difficulty=3
+lc=23
+slug=merge-k-sorted-lists
+scene=多个来源各自按时间排序，并通过 next 串起事件。把所有事件汇入一条有序链，保留每一条记录。
+format=第一行是链表条数 k（0 到 10），接下来每行一条非降序链，空链写 []。共最多 40 项。输出合并后的值序列。
+pre=小根堆、两路归并、链表尾插。
+idea=每条非空链只把当前表头放入小根堆。弹出的最小项接到结果末尾，再把同一条链的新表头放回。所有候选耗尽后结束。
+proof=一条有序链中最小的未使用项必定位于表头。对所有表头求最小就得到全局最小。取出一个头只会改变这一条链的候选，不影响其他链。
+vars=pq 包含当前各链的首个未用项，p 是本次最小者，tail 是已确认的结果尾。演示按值列出候选，和 PriorityQueue 的底层存放顺序无关。
+invariant=每一轮开始，堆恰好保存每条尚未用尽的链的一个头节点，已经接好的结果前缀非降序。
+time=O(k + N log(k+1))。先扫描 k 个表头，N 个节点各入堆、出堆一次，堆大小始终不大于 k。
+space=O(k)。堆里每条链至多一个引用，输出复用原节点。
+boundary=k 为 0 或所有链皆空时直接得到 []。相等的值都要输出。ComparingInt 可安全比较 int 两端值。
+mistakes=跳过空链表的头指针，比较器只能读取真实节点的值。不要用减法作比较器，大整数相减可能溢出。输入链应互不共享节点。
+pitch=我把多路归并转成维护 k 个表头中的最小值。每次只替换刚弹出那一路的候选，堆的规模由链数决定。
+template=public ListNode mergeKLists(ListNode[] lists) {\n    PriorityQueue<ListNode> pq = new PriorityQueue<>(Comparator.comparingInt(p -> p.val));\n    ListNode dummy = new ListNode(0), tail = dummy;\n    for (ListNode p : lists) if (p != null) pq.offer(p);\n    while (!pq.isEmpty()) {\n        ListNode p = pq.poll();\n        tail.next = p;\n        tail = p;\n        if (p.next != null) pq.offer(p.next);\n    }\n    return dummy.next;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int x) { val = x; }\n}\n\nListNode list(int[] a) {\n    ListNode head = null;\n    for (int i = a.length - 1; i >= 0; i--) {\n        ListNode p = new ListNode(a[i]);\n        p.next = head;\n        head = p;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode p) {\n    List<Integer> out = new ArrayList<>();\n    for (; p != null; p = p.next) out.add(p.val);\n    return out;\n}
+case=3|1 4 5|1 3 4|2 6 => [1, 1, 2, 3, 4, 4, 5, 6]
+case=0 => []
+case=2|[]|[] => []
+case=2|2147483647|-2147483648 => [-2147483648, 2147483647]
+run=int k=in.range(in.num(),0,10), size=0; Solution.ListNode[] heads=new Solution.ListNode[k]; for(int i=0;i<k;i++){int[] a=in.ints(); size+=a.length; in.check(size<=40,"合计最多 40 项"); for(int j=1;j<a.length;j++) in.check(a[j]>=a[j-1],"每条输入链都要有序"); heads[i]=s.list(a);} return s.values(s.mergeKLists(heads));
+%%
+    public ListNode mergeKLists(ListNode[] lists) { // 同时归并多条升序链
+        PriorityQueue<ListNode> pq = new PriorityQueue<>(Comparator.comparingInt(p -> p.val)); // 小值优先
+        ListNode dummy = new ListNode(0), tail = dummy; // 统一结果头和后续项
+        //> dummy(dummy); remember(lists); t.network(view(tail,"tail",tail)).row("堆候选 · 按值列出",new int[0]).step(START,"扫描 "+lists.length+" 条链，只放入每条非空链的第一项。","k",lists.length,"tail",ref(tail));
+        for (ListNode head : lists) { // 初始每条链一个候选
+            if (head != null) { // 只将实际存在的头节点放入堆
+                pq.offer(head); // 只加首个节点
+                //> t.network(view(head,"head",head,"tail",tail)).row("堆候选 · 按值列出",ordered(pq)).focus(0).step(ENQUEUE,"加入首项 "+ref(head)+"，当前最小者为 "+pq.peek().val+"。","head",ref(head),"堆大小",pq.size());
+            }
+        }
+        while (!pq.isEmpty()) { // 仍有未用节点
+            ListNode p = pq.poll(); // 剩余所有链的最小项
+            //> t.network(view(p,"p",p,"tail",tail)).row("堆候选 · 按值列出",ordered(pq)).quiz("本次弹出的节点值是多少？",p.val,"所有未用节点中的最小值一定在候选表头中。").step(DEQUEUE,"取出最小候选 "+ref(p)+"。","p",ref(p),"tail",ref(tail),"堆大小",pq.size());
+            tail.next = p; // 接到已排好前缀之后
+            //> t.network(view(tail,"tail",tail,"p",p)).step(UPDATE_EDGE,"让 tail.next 接到本次最小项。");
+            tail = p; // 更新结果尾
+            //> t.network(view(tail,"tail",tail)).var("tail",ref(tail)).step(MOVE_POINTER,"新的已合并尾部是 "+ref(tail)+"。");
+            if (p.next != null) { // 该链尚有剩余
+                pq.offer(p.next); // 同一路补充新候选
+                //> t.network(view(p.next,"tail",tail)).row("堆候选 · 按值列出",ordered(pq)).focus(0).var("堆大小",pq.size()).step(ENQUEUE,"补入同一路的下一项 "+ref(p.next)+"，每条链仍至多占一个位置。");
+            }
+        }
+        //< t.network(view(dummy.next,"head",dummy.next)).step(RETURN_FUNCTION,"堆为空，所有链都已耗尽。");
+        return dummy.next; // 初始堆为空时返回空指针
+    }
+
+    static class ListNode { // 用对象身份区分值相同的节点
+        int val; // 节点携带的数值
+        ListNode next; // 指向后继，末尾是 null
+        ListNode(int val) { this.val = val; } // 新建独立节点
+    }
+
+    ListNode list(int[] a) { // 输入适配，尾部先建
+        ListNode head = null; // 空数组对应空链
+        for (int i = a.length - 1; i >= 0; --i) { // 逆序头插后次序不变
+            ListNode p = new ListNode(a[i]); // 每一项单独分配
+            p.next = head; // 接上已有后缀
+            head = p; // 更新头引用
+        }
+        return head; // 把首节点交给核心方法
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取
+        List<Integer> out = new ArrayList<>(); // 保存结果值
+        for (ListNode p = head; p != null; p = p.next) out.add(p.val); // 只读无环链
+        return out; // 空链输出 []
+    }
+    //> private List<Integer> ordered(PriorityQueue<ListNode> heap) {
+    //>     return heap.stream().map(p -> p.val).sorted().toList();
+    //> }
+    //> private final List<ListNode> known = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), muted = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //>     for (ListNode p : heads) while (p != null && !known.contains(p)) { known.add(p); p = p.next; }
+    //> }
+    //> private void dummy(ListNode p) { sentinels.add(p); remember(p); }
+    //> private String ref(ListNode p) { return p == null ? "null" : (sentinels.contains(p) ? "dummy" : p.val + " @" + known.indexOf(p)); }
+    //> private Network view(ListNode active, Object... refs) {
+    //>     remember(active);
+    //>     var vs = new ArrayList<Vertex>(); var es = new ArrayList<Edge>();
+    //>     var ps = new LinkedHashMap<String,Integer>();
+    //>     for (int j = 0; j < refs.length; j += 2) {
+    //>         ListNode q = (ListNode) refs[j + 1];
+    //>         if (q != null) { remember(q); ps.put((String) refs[j], known.indexOf(q)); }
+    //>     }
+    //>     for (int i = 0; i < known.size(); i++) {
+    //>         ListNode p = known.get(i);
+    //>         Mark mark = p == active ? ACTIVE : muted.contains(p) ? MUTED : sentinels.contains(p) ? FOCUS : NORMAL;
+    //>         vs.add(new Vertex(i, sentinels.contains(p) ? "dummy" : "" + p.val, mark));
+    //>         if (p.next != null && known.contains(p.next)) es.add(new Edge(i, known.indexOf(p.next), "next", true, p == active ? ACTIVE : muted.contains(p) ? MUTED : NORMAL));
+    //>     }
+    //>     return new Network("链表 · next", LIST, vs, es, ps);
+    //> }

@@ -1,0 +1,110 @@
+name=回文链表
+topics=链表
+difficulty=1
+lc=234
+slug=palindrome-linked-list
+scene=数据只能沿 next 向前读取。判断整条链的值是否正读倒读一致，并在检查结束后保留原链的连接关系。
+format=输入一行节点值，最多 48 项。输出正读与倒读是否一致，空链按回文处理。返回前恢复原链。
+pre=快慢指针定位中点、原地反转、双端比较。
+idea=单链无法直接向前走。用快慢指针找到前半段尾部，反转它之后的部分，就能同时从左端和原右端向中间比较。判断后再次反转，恢复输入。
+proof=快指针每轮跨两边，停止时慢指针位于第 ⌈n/2⌉ 项。后一段正好有 ⌊n/2⌋ 项，反向后每项和前段同偏移节点互为镜像。奇数长度的中心不用比较。
+vars=slow 是前半段的尾部，second 保存反转后的后半段首节点，p 与 q 负责逐对比较，ok 保存结果。
+invariant=比较循环每轮开始时，前面已经对照过的镜像对全部相等。只要 q 用尽，就覆盖了所有需要检查的对。
+time=O(n)。定位中点、反转、比较、恢复各自至多走一遍链。
+space=O(1)。只使用引用和布尔量，反转采用迭代方式。
+boundary=空链和单个节点均成立。奇数长度跳过中间项。即使首尾不相等也会恢复原始引用顺序。
+mistakes=不要发现不相等就直接返回，调用者可能仍需原链。快指针的循环条件要让 slow 停在前半段末尾。
+pitch=我把后半段倒过来，使镜像位置能同向访问。逐对比较后再反转一次，所以判断只需常数辅助空间，且不会改变调用者的链表。
+template=public boolean isPalindrome(ListNode head) {\n    if (head == null) return true;\n    ListNode slow = head, fast = head;\n    while (fast.next != null && fast.next.next != null) {\n        slow = slow.next;\n        fast = fast.next.next;\n    }\n    ListNode second = reverse(slow.next);\n    boolean ok = true;\n    for (ListNode p = head, q = second; q != null; p = p.next, q = q.next) {\n        if (p.val != q.val) { ok = false; break; }\n    }\n    slow.next = reverse(second);\n    return ok;\n}\n\nprivate ListNode reverse(ListNode p) {\n    ListNode prev = null;\n    while (p != null) {\n        ListNode next = p.next;\n        p.next = prev;\n        prev = p;\n        p = next;\n    }\n    return prev;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int x) { val = x; }\n}\n\nListNode list(int[] a) {\n    ListNode head = null;\n    for (int i = a.length - 1; i >= 0; i--) {\n        ListNode p = new ListNode(a[i]);\n        p.next = head;\n        head = p;\n    }\n    return head;\n}
+case=1 2 2 1 => true
+case=1 2 3 2 1 => true
+case=1 2 => false
+case=[] => true
+case=-3 => true
+run=int[] a=in.ints(); in.check(a.length<=48,"链表最多演示 48 个节点"); return s.isPalindrome(s.list(a));
+%%
+    public boolean isPalindrome(ListNode head) { // 镜像对照，返回前恢复链表
+        //> remember(head); t.network(view(head,"head",head)).step(START,"寻找前半段尾部，随后只反转后半段。","head",ref(head));
+        if (head == null || head.next == null) { // 0 项或 1 项无需对照
+            //< t.step(RETURN_FUNCTION,"不存在不相等的镜像对，返回 true。");
+            return true; // 空链和单项均为回文
+        }
+        ListNode slow = head, fast = head; // 慢指针找到前半段末尾
+        while (fast.next != null && fast.next.next != null) { // 快指针前方至少还有两项
+            slow = slow.next; // 走一步
+            fast = fast.next.next; // 走两步
+            //> t.network(view(slow,"slow",slow,"fast",fast)).step(MOVE_POINTER,"slow 一步，fast 两步。前半段末尾候选在 "+ref(slow)+"。","slow",ref(slow),"fast",ref(fast));
+        }
+        ListNode second = reverse(slow.next); // 反向后半段，让原尾变为比较起点
+        slow.next = second; // 把反向段接回，方便稍后恢复
+        //> t.network(view(second,"slow",slow,"second",second)).step(UPDATE_EDGE,"后半段已反转。从头和原尾开始，对照镜像位置。","slow",ref(slow),"second",ref(second));
+        boolean ok = true; // 尚未见到冲突
+        for (ListNode p = head, q = second; q != null; p = p.next, q = q.next) { // 只比较较短的后半段长度
+            //< t.network(view(q,"p",p,"q",q)).quiz("这一对的值相等吗？（是/否）",p.val==q.val,"比较的是镜像位置的值，允许引用不同。").step(COMPARE,"对照 "+p.val+" 和 "+q.val+"。"+(p.val==q.val?"两侧一致。":"发现一对不同的值。"),"p",ref(p),"q",ref(q),"ok",ok);
+            if (p.val != q.val) { // 一对不同即可否定回文
+                ok = false; // 先记下失败，还不能跳过恢复
+                //> t.var("ok",ok).step(UPDATE_VARIABLE,"留下失败标记。仍要完成恢复，不能在此处直接返回。");
+                break; // 已经有不相等的镜像对，停止比较后仍须恢复链表
+            }
+        }
+        slow.next = reverse(second); // 再反转一次，恢复调用者的原链
+        //> t.network(view(slow,"slow",slow)).step(UPDATE_EDGE,"原顺序已恢复，比较结果为 "+ok+"。","ok",ok,"slow",ref(slow));
+        //< t.step(RETURN_FUNCTION,"镜像对照结束，返回 "+ok+"。");
+        return ok; // 函数对调用者无可见改动
+    }
+
+    private ListNode reverse(ListNode p) { // 迭代反转一段
+        ListNode prev = null; // 新尾指向空
+        //> t.network(view(p,"p",p)).enter("reverse",ref(p)).step(ENTER_FUNCTION,"开始反转从 "+ref(p)+" 到链尾的部分。","p",ref(p),"prev",ref(prev));
+        while (p != null) { // 只处理非空节点
+            ListNode next = p.next; // 暂存原后继
+            p.next = prev; // 接到反向前缀之前
+            //> t.network(view(p,"p",p,"next",next,"prev",prev)).step(UPDATE_EDGE,"让 "+ref(p)+" 的后继指向 "+ref(prev)+"。","p",ref(p),"next",ref(next),"prev",ref(prev));
+            prev = p; // 反转段新头
+            p = next; // 继续原后缀
+            //> t.network(view(p,"p",p,"prev",prev)).var("p",ref(p)).var("prev",ref(prev)).step(MOVE_POINTER,"处理点移到 "+ref(p)+"。");
+        }
+        //< t.network(view(prev,"prev",prev)).leave(ref(prev)).step(RETURN_FUNCTION,"本次反转完成，返回新头 "+ref(prev)+"。");
+        return prev; // 新段首
+    }
+
+    static class ListNode { // 用对象身份区分值相同的节点
+        int val; // 节点携带的数值
+        ListNode next; // 指向后继，末尾是 null
+        ListNode(int val) { this.val = val; } // 新建独立节点
+    }
+
+    ListNode list(int[] a) { // 输入适配，尾部先建
+        ListNode head = null; // 空数组对应空链
+        for (int i = a.length - 1; i >= 0; --i) { // 逆序头插后次序不变
+            ListNode p = new ListNode(a[i]); // 每一项单独分配
+            p.next = head; // 接上已有后缀
+            head = p; // 更新头引用
+        }
+        return head; // 把首节点交给核心方法
+    }
+
+
+    //> private final List<ListNode> known = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), muted = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //>     for (ListNode p : heads) while (p != null && !known.contains(p)) { known.add(p); p = p.next; }
+    //> }
+    //> private void dummy(ListNode p) { sentinels.add(p); remember(p); }
+    //> private String ref(ListNode p) { return p == null ? "null" : (sentinels.contains(p) ? "dummy" : p.val + " @" + known.indexOf(p)); }
+    //> private Network view(ListNode active, Object... refs) {
+    //>     remember(active);
+    //>     var vs = new ArrayList<Vertex>(); var es = new ArrayList<Edge>();
+    //>     var ps = new LinkedHashMap<String,Integer>();
+    //>     for (int j = 0; j < refs.length; j += 2) {
+    //>         ListNode q = (ListNode) refs[j + 1];
+    //>         if (q != null) { remember(q); ps.put((String) refs[j], known.indexOf(q)); }
+    //>     }
+    //>     for (int i = 0; i < known.size(); i++) {
+    //>         ListNode p = known.get(i);
+    //>         Mark mark = p == active ? ACTIVE : muted.contains(p) ? MUTED : sentinels.contains(p) ? FOCUS : NORMAL;
+    //>         vs.add(new Vertex(i, sentinels.contains(p) ? "dummy" : "" + p.val, mark));
+    //>         if (p.next != null && known.contains(p.next)) es.add(new Edge(i, known.indexOf(p.next), "next", true, p == active ? ACTIVE : muted.contains(p) ? MUTED : NORMAL));
+    //>     }
+    //>     return new Network("链表 · next", LIST, vs, es, ps);
+    //> }

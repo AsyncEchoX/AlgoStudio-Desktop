@@ -1,0 +1,102 @@
+name=Dijkstra 最短路径
+topics=图论,栈队列与堆
+difficulty=2
+lc=743
+slug=network-delay-time
+scene=给定单向道路和非负通行时间，从一个起点计算发往每个目的地的最快时间，并标出无法抵达的地点。
+format=三行，依次为点数 n（1～16）、起点（0～n−1）、有向边 u v w（分号隔开，至多 48 条，非负 int 边权，无边填 []）。输出到各点的最短距离，−1 表示不可达。关联题 743 还需取最大延迟并转换编号。
+pre=有向图、邻接表、优先队列、路径权值之和。松弛是指发现更短路线后更新距离。
+idea=从起点开始，用小根堆找当前最近的未定点。确定这个点后，顺着它的所有出边尝试缩短邻点距离。每次改进距离就把新快照放入堆，旧快照等到出堆时再丢弃。默认图中，从 0 直达 1 要花 5，经 2 中转只花 1 + 2 = 3。顶点 1 会带着 3 和 5 各出堆一次，只有 3 对应的记录可以继续扩展。
+proof=设 u 是当前候选距离最小的点。若有更短路线，取这条路上第一个未确定的点 x。它的前驱已被处理，故到 x 的候选距离不大于该路径的前缀。边权非负，前缀不长于整条路，于是 x 会比 u 更早被取出，矛盾。
+vars=dist[v] 是已找到的最小路径长度，∞ 表示暂不可达。pq 保存 (距离, 顶点) 快照，变量区按预期出队顺序展示，便于比较候选，不代表 PriorityQueue 的内部数组顺序。u 是刚出堆的点，nd 是经由 u 的候选值，parent[v] 记录当前路线的前驱。
+invariant=每个非过期出堆的顶点都已得到最终距离。对仍未确定的顶点，dist 是已发现路径长度的最小值，暂时没有路径时记为 ∞。在最后转换不可达标记前，dist 只会减小。
+time=O(V + E log(E + 2))。建邻接表用 V + E 步，每条边至多尝试松弛一次，成功时多一个堆元素，至多 E + 1 次入堆和出堆。简单图常写作 O((V + E) log V)。
+space=O(V + E)。邻接表保存每条边，距离、前驱各占 V 格，允许旧快照留在堆里，峰值可达 E + 1 条。
+boundary=允许零权边、重边、自环和孤立点。距离用 64 位整数累加，起点距离始终是 0。存在负边时改用 Bellman-Ford，不能套用定点证明。
+mistakes=入堆时并没有得到最终距离，不要当场把顶点标为完成。出堆时先核对快照和 dist 是否相同。比较距离用比较器，避免相减溢出。相等时不要重复入堆，零权环会不断制造重复项。
+pitch=我的贪心选择是取出候选距离最小的顶点，正确性依赖边权非负。每次改进就放入新记录，弹出时丢弃旧记录。沿 parent 从终点逆向读取即可还原一条最短路线。
+template=public long[] shortest(int n, int start, int[][] edges) {\n    record State(long d, int id) {}\n    List<List<int[]>> g = new ArrayList<>();\n    for (int i = 0; i < n; i++) g.add(new ArrayList<>());\n    for (int[] e : edges) g.get(e[0]).add(e);\n    long[] dist = new long[n];\n    Arrays.fill(dist, Long.MAX_VALUE);\n    PriorityQueue<State> pq = new PriorityQueue<>(\n        Comparator.comparingLong(State::d).thenComparingInt(State::id));\n    dist[start] = 0;\n    pq.offer(new State(0, start));\n    while (!pq.isEmpty()) {\n        State p = pq.poll();\n        int u = p.id();\n        if (p.d() != dist[u]) continue;\n        for (int[] e : g.get(u)) {\n            int v = e[1];\n            long nd = p.d() + e[2];\n            if (nd < dist[v]) { dist[v] = nd; pq.offer(new State(nd, v)); }\n        }\n    }\n    for (int i = 0; i < n; i++) if (dist[i] == Long.MAX_VALUE) dist[i] = -1;\n    return dist;\n}
+case=5|0|0 1 5;0 2 1;2 1 2;2 3 6;1 3 1;3 4 2;1 4 8 => [0, 3, 1, 4, 6]
+case=1|0|[] => [0]
+case=3|0|0 1 1;0 1 1;1 2 0 => [0, 1, 1]
+case=4|1|1 2 0;2 3 4;1 3 8 => [-1, 0, 0, 4]
+case=3|0|0 1 2147483647;1 2 2147483647 => [0, 2147483647, 4294967294]
+case=3|0|0 1 8;0 1 2;1 1 0;1 2 3 => [0, 2, 5]
+run=int n = in.range(in.num(), 1, 16); int start = in.range(in.num(), 0, n - 1); int[][] e = in.grid(); in.check(e.length <= 48, "边数最多 48 条"); for (int[] r : e) { in.check(r.length == 3, "每条边都要写起点、终点与权值"); in.range(r[0], 0, n - 1); in.range(r[1], 0, n - 1); in.check(r[2] >= 0, "Dijkstra 要求非负边权，请改用 Bellman-Ford"); } return s.shortest(n, start, e);
+%%
+    record State(long d, int id) {} // 入堆时的距离和点号，之后不再修改
+
+    public long[] shortest(int n, int start, int[][] edges) { // 每条边是起点、终点、权值
+        List<List<int[]>> g = new ArrayList<>(); // 按起点组织出边
+        for (int i = 0; i < n; i++) g.add(new ArrayList<>()); // 孤立点也有空邻接表
+        for (int[] e : edges) g.get(e[0]).add(e); // 有向边只加入起点的表
+        long[] dist = new long[n]; // 累加时使用 64 位整数
+        Arrays.fill(dist, Long.MAX_VALUE); // 尚无路线的顶点标记为无穷
+        int[] parent = new int[n]; // 用前驱恢复路线
+        Arrays.fill(parent, -1); // 起点和未到达的顶点没有前驱
+        PriorityQueue<State> pq = new PriorityQueue<>( // 先按距离，再按点号取最小值
+            Comparator.comparingLong(State::d).thenComparingInt(State::id)); // 距离相等时按点号取出，结果顺序稳定
+        dist[start] = 0; // 自己到自己不需要走边
+        //> List<Integer> order = new ArrayList<>();
+        //> draw(edges,dist,parent,order,-1,null);
+        //> t.step(START,"起点 "+start+" 距离为 0，其余是 ∞。沿有向边寻找更短路线，图中有色路径记录当前前驱。","start",start,"parent",parent);
+        pq.offer(new State(0, start)); // 初始候选只有起点
+        //> t.var("pq · 出队顺序",pending(pq)).var("堆大小",pq.size()).step(ENQUEUE,"将起点 "+start+" 和初始距离 0 一起放入小根堆。");
+        while (!pq.isEmpty()) { // 所有可达点都会被发现
+            State p = pq.poll(); // 只取当前距离最小的堆记录
+            //> draw(edges,dist,parent,order,p.id(),null,"p.id()");
+            //> t.step(DEQUEUE,"取出顶点 "+p.id()+" 的距离快照 "+p.d()+"。变量区展示剩余候选的出队顺序。","p.id()",p.id(),"p.d()",p.d(),"pq · 出队顺序",pending(pq),"堆大小",pq.size());
+            int u = p.id(); // 取出这条记录的顶点编号
+            //< draw(edges,dist,parent,order,u,null);
+            //< if (p.d()!=dist[u]) t.quiz("顶点 "+u+" 的这条记录还要扫描出边吗？（是/否）",false,"出堆值 "+p.d()+" 大于 dist["+u+"] = "+dist[u]+"，更短路线已经处理。");
+            //< t.var("u",u).var("dist[u]",dist[u]).count(0,1).step(COMPARE,"核对堆内快照 "+p.d()+" 和当前 dist["+u+"] = "+dist[u]+"。"+(p.d()!=dist[u]?"已经存在更短路线。":"该记录仍然有效。"));
+            if (p.d() != dist[u]) { // 已发现更短路线，快照过期
+                //< t.step(PRUNE,"到 "+u+" 的记录 "+p.d()+" 已过期。更短路径长 "+dist[u]+"，跳过旧记录，不重复扫描出边。");
+                continue; // 忽略过期快照，不重复扫描其邻接表
+            }
+            //> order.add(u);
+            //> draw(edges,dist,parent,order,u,null);
+            //< t.var("确定顺序",order).var("最短路线",route(u,parent)).step(VISIT_NODE,"顶点 "+u+" 的记录有效。它的候选距离最小，且边权非负，可以确定最短距离为 "+dist[u]+"，路线为 "+route(u,parent)+"。");
+            for (int[] e : g.get(u)) { // 只看当前顶点的出边
+                int v = e[1]; // 这条有向边的终点
+                long nd = p.d() + e[2]; // 先到 u，再走 u → v
+                //> draw(edges,dist,parent,order,u,e);
+                //> t.step(READ,"试走 "+u+" → "+v+"，新路线长 "+p.d()+" + "+e[2]+" = "+nd+"，旧值为 "+fmt(dist[v])+"。","u",u,"v",v,"w",e[2],"dist[u]",dist[u],"dist[v]",fmt(dist[v]),"nd",nd,"pq · 出队顺序",pending(pq),"堆大小",pq.size(),"parent",parent);
+                //< t.quiz("顶点 "+v+" 需要更新距离吗？（是/否）",nd < dist[v],"只有候选值严格更小时才更新。").step(COMPARE,nd < dist[v]?"找到更短路线，接下来更新距离和前驱。":"没有变短，保留之前的路线。");
+                if (nd < dist[v]) { // 不优于旧值就不再入堆
+                    dist[v] = nd; // 松弛成功，改写距离
+                    //> t.var("dist[v]",nd).row("dist",DISTANCE,shown(dist)).focus(v).deps(u).step(WRITE,"把 dist["+v+"] 改成 "+nd+"，这个值可能还会缩短。");
+                    parent[v] = u; // 记下更短路线的最后一步
+                    //> draw(edges,dist,parent,order,u,e,"u",true);
+                    //> t.var("parent",parent).var("当前路线",route(v,parent)).count(0,1).step(UPDATE_EDGE,"将 "+v+" 的前驱更新为 "+u+"。从 "+v+" 沿前驱回到起点，反过来读就是 "+route(v,parent)+"，总长 "+nd+"。");
+                    pq.offer(new State(nd, v)); // 旧快照留到弹出时处理
+                    //> t.var("pq · 出队顺序",pending(pq)).var("堆大小",pq.size()).step(ENQUEUE,"把新快照 ("+nd+", "+v+") 放入小根堆。"+(pq.size()>1?"距离相等时，先取编号小的顶点。":"下一轮取当前最小距离。"));
+                }
+            }
+        }
+        for (int i = 0; i < n; i++) { // 输出中用 −1 标识不可达
+            if (dist[i] == Long.MAX_VALUE) { // 堆已空且仍未发现路径
+                dist[i] = -1; // 负数不会和有效距离混淆
+                //> draw(edges,dist,parent,order,-1,null);
+                //> t.use("dist").focus(i).step(WRITE,"找不到从起点到 "+i+" 的路线，输出 −1。","i",i,"dist[i]",dist[i]);
+            }
+        }
+        //> draw(edges,dist,parent,order,-1,null);
+        //< t.step(RETURN_FUNCTION,"按顺序 "+order+" 确定距离。"+(order.size()==1?"只有起点 "+start+" 可达。":"高亮边组成一棵从 "+start+" 出发、覆盖所有可达点的最短路径树。"),"dist",dist,"parent",parent,"访问顺序",order);
+        return dist; // 下标是顶点编号
+    }
+
+    //> private List<String> pending(PriorityQueue<State> pq) { return pq.stream().sorted(pq.comparator()).map(p -> "("+p.d()+","+p.id()+")").toList(); }
+    //> private String route(int v,int[] parent) { Deque<String> path = new ArrayDeque<>(); for (int i=v; i!=-1; i=parent[i]) path.addFirst(Integer.toString(i)); return String.join(" → ",path); }
+    //> private String fmt(long d) { return d == Long.MAX_VALUE ? "∞" : Long.toString(d); }
+    //> private List<String> shown(long[] ds) { List<String> result = new ArrayList<>(); for (long d : ds) result.add(fmt(d)); return result; }
+    //> private void draw(int[][] es,long[] ds,int[] parent,List<Integer> order,int u,int[] active) { draw(es,ds,parent,order,u,active,"u"); }
+    //> private void draw(int[][] es,long[] ds,int[] parent,List<Integer> order,int u,int[] active,String label) { draw(es,ds,parent,order,u,active,label,false); }
+    //> private void draw(int[][] es,long[] ds,int[] parent,List<Integer> order,int u,int[] active,String label,boolean committed) {
+    //> List<Vertex> vs = new ArrayList<>(); List<Edge> lines = new ArrayList<>();
+    //> for (int i=0;i<ds.length;i++) vs.add(new Vertex(i,""+i,i==u?ACTIVE:active!=null&&i==active[1]?FOCUS:order.contains(i)?DONE:ds[i]>=0 && ds[i]!=Long.MAX_VALUE?FOCUS:NORMAL));
+    //> Set<Integer> painted = new HashSet<>();
+    //> for (int[] e : es) { boolean road=parent[e[1]]==e[0] && ds[e[0]]+e[2]==ds[e[1]] && painted.add(e[1]); lines.add(new Edge(e[0],e[1],""+e[2],true,e==active&&!committed?ACTIVE:road?Mark.PATH:NORMAL)); }
+    //> t.network("有向图",GRAPH,vs,lines,label,u<0?null:u,"v",active==null?null:active[1]).row("dist",DISTANCE,shown(ds)).row("确定顺序",RESULT,order);
+    //> if(active!=null) t.use("dist").focus(active[1]).deps(active[0]); else if(u>=0) t.use("dist").focus(u);
+    //> }

@@ -1,0 +1,41 @@
+name=盛最多水的容器
+topics=数组与双指针
+difficulty=2
+lc=11
+slug=container-with-most-water
+scene=在同一水平线上选两块竖板作为水槽两侧。水面受较矮的一侧限制，选哪两块能获得最大的截面积？
+format=第一行非负整数，表示每块竖板高度。两板宽度是其下标之差，输出可容纳的最大面积。
+pre=面积、两数最小值、相向双指针、排除法。
+idea=从最远的两块板开始，面积受短板限制。想在宽度缩小时得到更大面积，至少要换掉目前较矮的一块。
+proof=假设左板不高于右板。保留左板再把右板向左换，宽度只会减小，高度又不可能超过左板，因此所有保留左板的候选都不优于当前面积，可以丢弃左板。右边较矮时同理。
+vars=l、r 是当前两块竖板的位置，height 是水面上限，area 是本次面积，best 是扫过的最大值。
+invariant=每轮开始时，没有考察过的更优解只能在 [l,r] 内，已经排除的端点无法与其他位置组成更大面积。
+time=O(n)。宽度每次恰好减一，因此非空数组最多比较 n−1 对。
+space=O(1)。仅保存端点和几项数值，不用列出所有下标对。
+boundary=不足两块板或所有高度为零，面积为 0。等高时可舍去任一侧。乘法先提升为 long。
+mistakes=改变长板不会改善短板的高度限制。宽度是 r−l，不能多加一。这个模型只看边界，不扣除中间柱子。
+pitch=我从最大可能宽度开始，每次计算当前面积并证明较短的一侧不可能参与更优解，安全淘汰一个端点。
+template=long maxArea(int[] h) {\n    int l = 0, r = h.length - 1;\n    long best = 0;\n    while (l < r) {\n        int height = Math.min(h[l], h[r]);\n        long area = (long) (r - l) * height;\n        best = Math.max(best, area);\n        if (h[l] <= h[r]) l++; else r--;\n    }\n    return best;\n}
+case=1 8 6 2 5 4 8 3 7 => 49
+case=[] => 0
+case=4 => 0
+case=3 3 => 3
+case=2147483647 0 2147483647 => 4294967294
+run=int[] a=in.ints(); for(int x:a)in.check(x>=0,"高度不能为负"); return s.maxArea(a);
+%%
+    public long maxArea(int[] h) { // 用 long 处理额外的大高度测试
+        int l = 0, r = h.length - 1; // 先尝试最大宽度
+        long best = 0; // 尚未找到正面积
+        //> t.row("高度",h).ptr("l",l,"r",r).range(0,h.length).step(START,"从两端开始。水面高度由较短的竖板决定。","l",l,"r",r,"best",best);
+        while (l < r) { // 至少还需要两块板
+            int height = Math.min(h[l], h[r]); // 受较短板限制
+            long area = (long) (r - l) * height; // 宽度乘高度
+            //> t.ptr("l",l,"r",r).focus(l,r).range(l,r+1).quiz("当前两板组成的面积是多少？",area,"宽 "+(r-l)+" 乘短板高度 "+height+"。").step(COMPARE,"短板高 "+height+"，宽 "+(r-l)+"，面积为 "+area+"。","l",l,"r",r,"height",height,"area",area,"best",best);
+            best = Math.max(best, area); // 保留最大的面积
+            //> t.var("best",best).step(UPDATE_VARIABLE,"更新最大面积至 "+best+"。保留短板时，其余搭配只会更窄。");
+            if (h[l] <= h[r]) l++; else r--; // 移动较矮的端点，等高时移左端
+            //> t.ptr("l",l,"r",r).range(l,r+1).focus().var("l",l).var("r",r).step(MOVE_POINTER,"淘汰较矮一侧，下次检查 ["+l+", "+r+"] 两端。");
+        }
+        //< t.step(RETURN_FUNCTION,"已经没有可组成更优面积的两块板。","best",best);
+        return best; // 不足两块板时为 0
+    }

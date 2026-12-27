@@ -1,0 +1,74 @@
+name=数据流的中位数
+topics=栈队列与堆
+difficulty=3
+lc=295
+slug=find-median-from-data-stream
+scene=监控系统持续收到读数。每增加一条，就输出截至目前所有读数的中位数，数量为偶数时取中间两项的平均。
+format=输入一行按到达顺序排列的整数，演示依次插入并在每次插入后查询中位数，输出所有查询结果。MedianFinder 是数据结构本体。空流用 []。
+pre=大根堆、小根堆、整数溢出和浮点平均数。先在纸上把有序数列从中间一分为二。
+idea=让大根堆 low 保存较小的一半，小根堆 high 保存较大的一半。两边一样大或 low 多一个，两堆顶就是接近中位线的两个数。每次插入后如有必要移动一个堆顶来恢复平衡。
+proof=若新数不大于 low 的最大值，把它放左边不会越过右半的最小值。否则放右边。失衡时只移动较大左堆的最大值或较大右堆的最小值，仍能保持分区有序。于是总数为奇数时 low 堆顶居中，偶数时取两个堆顶的平均值。
+vars=low 是大根堆，high 是小根堆。num 是新到整数，median 是当前前缀的中位数。图中按合法堆序重排同一批元素，不依赖 PriorityQueue 的内部数组布局。
+invariant=每轮插入结束后，low 中所有元素都不大于 high 中任何元素。大小差 low.size()−high.size() 只能是 0 或 1。
+time=每次加入最多做一次插入和一次跨堆移动，堆高度为 O(log n)。查询只读堆顶，为 O(1)。整条 n 项数据流共 O(n log n)。
+space=O(n)。每个到达的数字恰好保存在其中一座堆里，练习中逐次打印的中位数另占 O(n)。
+boundary=第一次插入后只读 low 即可。同值可分居两边。偶数时先提升到 long 再相加，避免两个 int 极值求和溢出。
+mistakes=两边的堆类型不能互换。只维护大小差而忽略分区顺序，也不能保证堆顶是中间值。偶数时不要直接做整数除法。
+pitch=我用两座堆维护有序序列中间的切口。新数按左堆最大值分区，再移动至多一个堆顶恢复数量平衡。因此插入是对数时间，查询只需读取一至两个堆顶。
+template=class MedianFinder {\n    private final PriorityQueue<Integer> low = new PriorityQueue<>(Comparator.reverseOrder());\n    private final PriorityQueue<Integer> high = new PriorityQueue<>();\n    public void addNum(int x) {\n        if (low.isEmpty() || x <= low.peek()) low.offer(x);\n        else high.offer(x);\n        if (low.size() > high.size()+1) high.offer(low.remove());\n        else if (high.size() > low.size()) low.offer(high.remove());\n    }\n    public double findMedian() {\n        if (low.size() > high.size()) return low.peek();\n        return ((long)low.peek() + high.peek()) / 2.0;\n    }\n}\npublic List<Double> medians(int[] nums) {\n    List<Double> ans = new ArrayList<>();\n    MedianFinder finder = new MedianFinder();\n    for (int x : nums) {\n        finder.addNum(x);\n        ans.add(finder.findMedian());\n    }\n    return ans;\n}
+case=1 2 3 => [1.0, 1.5, 2.0]
+case=5 2 8 1 1 7 => [5.0, 3.5, 5.0, 3.5, 2.0, 3.5]
+case=-2147483648 2147483647 => [-2.147483648E9, -0.5]
+case=3 3 3 3 => [3.0, 3.0, 3.0, 3.0]
+case=[] => []
+run=return s.medians(in.ints());
+%%
+    class MedianFinder { // 支持在线插入和查询
+        private final PriorityQueue<Integer> low = new PriorityQueue<>(Comparator.reverseOrder()); // 小的一半用大根堆
+        private final PriorityQueue<Integer> high = new PriorityQueue<>(); // 大的一半用小根堆
+        //> private void drawHeaps() {
+        //> t.row("low · 大根堆",HEAP,low.stream().sorted(Comparator.reverseOrder()).toList()).row("high · 小根堆",HEAP,high.stream().sorted().toList()).var("low.size",low.size()).var("high.size",high.size());
+        //> }
+
+        public void addNum(int num) { // 将新数放入正确分区
+            //< t.quiz("新数 "+num+" 先放入 low 吗？（是/否）",low.isEmpty()||num<=low.peek(),low.isEmpty()?"第一次插入先进入左堆。":"不大于左半最大值 "+low.peek()+" 时先入 low。").step(COMPARE,"先按两个分区的分界值决定新数去哪边。");
+            if (low.isEmpty() || num <= low.peek()) { // 允许相等值进入左堆
+                low.offer(num); // 左边保存较小的一半
+                //> drawHeaps(); t.step(ENQUEUE,"把 "+num+" 放入 low。检查两边元素数量之差。");
+            } else { // 比左半最大值大就先归入右半
+                high.offer(num); // 右边保存较大的一半
+                //> drawHeaps(); t.step(ENQUEUE,"把 "+num+" 放入 high。观察右半是否人数过多。");
+            }
+            if (low.size() > high.size() + 1) { // 左边最多只能多一个
+                high.offer(low.remove()); // 将左边的最大值转交右边
+                //> drawHeaps(); t.step(UPDATE_VARIABLE,"左堆多出两项，把其中最大值 "+high.peek()+" 移到右堆。");
+            } else if (high.size() > low.size()) { // 不允许右边反过来更大
+                low.offer(high.remove()); // 将右边的最小值转交左边
+                //> drawHeaps(); t.step(UPDATE_VARIABLE,"右边人数更多，把其中最小值 "+low.peek()+" 移到左堆。");
+            }
+        }
+
+        public double findMedian() { // 查询前至少有一个数
+            if (low.size() > high.size()) { // 奇数个，低半区多一个
+                //< t.use("low · 大根堆").focus(0).step(READ,"元素个数为奇数，左堆顶 "+low.peek()+" 正好处于中间。");
+                return low.peek(); // 读取较小半区的最大值
+            }
+            //< t.use("low · 大根堆").focus(0).use("high · 小根堆").focus(0).step(READ,"元素个数为偶数，取两个堆顶 "+low.peek()+" 与 "+high.peek()+" 的浮点平均值。");
+            return ((long) low.peek() + high.peek()) / 2.0; // 先转 long 再加，最后保留小数
+        }
+    }
+
+    public List<Double> medians(int[] nums) { // 模拟新数陆续到达
+        MedianFinder finder = new MedianFinder(); // 初始时两边都为空
+        List<Double> ans = new ArrayList<>(); // 保存每次插入后的查询值
+        //> t.row("数据流",nums); finder.drawHeaps(); t.row("中位数",RESULT,ans).step(START,"左半大根堆，右半小根堆。展示按堆序排列的教学视图，同层顺序可以有多种。","n",nums.length);
+        for (int i = 0; i < nums.length; i++) { // 在线算法每次只看一个新数字
+            //< t.use("数据流").ptr("i",i).range(0,i+1).focus(i).step(READ,"新到的数为 "+nums[i]+"。","i",i,"num",nums[i],"low.size",finder.low.size(),"high.size",finder.high.size());
+            finder.addNum(nums[i]); // 更新分区并完成平衡
+            double median = finder.findMedian(); // 从一个或两个堆顶得到答案
+            ans.add(median); // 记录当前前缀的中位数
+            //> t.row("中位数",RESULT,ans).focus(i).var("median",median).step(WRITE,"前 "+(i+1)+" 个数的中位数为 "+median+"。");
+        }
+        //< t.use("数据流").ptr().focus().step(RETURN_FUNCTION,"数据流处理完毕，共进行了 "+ans.size()+" 次中位数查询。","ans",ans);
+        return ans; // 按数据到达顺序输出各次查询
+    }

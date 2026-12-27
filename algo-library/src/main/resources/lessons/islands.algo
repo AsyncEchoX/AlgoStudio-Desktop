@@ -1,0 +1,66 @@
+name=岛屿数量
+topics=图论,递归与回溯
+difficulty=2
+lc=200
+slug=number-of-islands
+scene=地图上相邻的陆地会连成一座岛，只有上下左右相邻才算相连。统计彼此分离的岛屿数。
+format=输入一行 0/1 网格，各行用空格分隔，例如 110 010 001。最多 8 × 8，空网格写 []。1 是陆地，0 是水。输出四向连通的岛数。
+pre=二维边界、四邻方向、递归遍历、连通分量。
+idea=逐行扫描所有格子。遇到尚未访问的陆地，就发现了一座新岛，计数加一。沿上下左右淹没整座岛，把访问过的 1 改为 2，之后的扫描便不会再次计数。
+proof=一次深搜只能沿陆地走，所以绝不会跨越水域。若同一座岛有陆地未被这次深搜触及，沿连接路径找到第一个漏掉的格子，它的前一格已经展开，理应访问这个四邻，产生矛盾。
+vars=count 统计发现的岛屿，r、c 表示当前格，x、y 表示即将检查的邻居。初始 0 是水，1 是未访问陆地，2 是已访问陆地。
+invariant=每次从外层扫描调用 fill 返回后，与这个起点四向连通的所有陆地都标成 2，且 count 只为这个分量增加一次。
+time=O(R · C)。外层遍历所有格子，每块陆地最多进入一次，每次检查四个方向。
+space=原地标记不另建访问表。最坏细长岛屿会让递归深度达到 R · C，所以辅助空间仍是 O(R · C)。
+boundary=全是水或空网格返回 0。只有对角相邻的两个 1 属于不同岛屿。算法会改写输入，若调用者还要原图，需逐行复制。
+mistakes=计数放进 fill 会把每块陆地都算成一座岛。递归返回时也不能清除标记，本题需要所有扫描位置共享永久访问状态。
+pitch=我把每一块陆地当作顶点，四向相邻视为边。外层扫到尚未染色的顶点就启动一次深搜，深搜次数正好等于连通分量数。
+template=public int numIslands(char[][] grid) {\n    int count = 0;\n    for (int r = 0; r < grid.length; r++)\n        for (int c = 0; c < grid[r].length; c++)\n            if (grid[r][c] == '1') { count++; fill(grid, r, c); }\n    return count;\n}\nprivate final int[] d = {-1, 0, 1, 0, -1};\nprivate void fill(char[][] a, int r, int c) {\n    a[r][c] = '2';\n    for (int i = 0; i < 4; i++) {\n        int x = r + d[i], y = c + d[i+1];\n        if (x < 0 || x >= a.length || y < 0 || y >= a[0].length) continue;\n        if (a[x][y] == '1') fill(a, x, y);\n    }\n}
+case=11000 11000 00100 00011 => 3
+case=11110 11010 11000 00000 => 1
+case=10 01 => 2
+case=00 00 => 0
+case=[] => 0
+run=char[][] g = in.chars(); in.check(g.length <= 8 && (g.length == 0 || g[0].length <= 8), "最多 8 × 8 格"); for (char[] row : g) in.check(new String(row).matches("[01]+"), "每行只含 0、1，行间用空格分隔"); return s.numIslands(g);
+%%
+    private final int[] d = {-1, 0, 1, 0, -1}; // 相邻两项是一个方向
+
+    public int numIslands(char[][] grid) { // 原地标记已经访问的陆地
+        int count = 0; // 每次从外层启动一次新的搜索才增加
+        //> t.tree().grid("0 水 · 1 陆地 · 2 已访",grid,-1,-1).step(START,"按行扫描，每次遇到未访问陆地才启动一次深搜。对角线不相连。","count",count);
+        for (int r = 0; r < grid.length; r++) { // 逐行枚举
+            for (int c = 0; c < grid[r].length; c++) { // 按行宽访问每列
+                //< t.grid("0 水 · 1 陆地 · 2 已访",grid,r,c).quiz("扫描到 ("+r+", "+c+") 时需要增加岛数吗？（是/否）",grid[r][c]=='1',"只有未标记的 1 代表新岛。").step(COMPARE,"检查 ("+r+", "+c+")。"+(grid[r][c]=='1'?"这里是新岛的第一格。":grid[r][c]=='2'?"该陆地已计过数。":"这里是水。"),"r",r,"c",c,"grid[r][c]",grid[r][c],"count",count);
+                if (grid[r][c] == '1') { // 未访问的陆地代表新分量
+                    count++; // 只在外层增加岛数
+                    //> island = count;
+                    //> t.var("count",count).step(UPDATE_VARIABLE,"发现第 "+count+" 座岛。接下来沿四邻标记整座岛。");
+                    fill(grid, r, c); // 把这个分量全部标成 2
+                    //> t.grid("0 水 · 1 陆地 · 2 已访",grid,r,c).step(BACKTRACK,"第 "+count+" 座岛全部访问完，继续扫描。","r",r,"c",c,"grid[r][c]",grid[r][c],"count",count);
+                }
+            }
+        }
+        //< t.grid("0 水 · 1 陆地 · 2 已访",grid,-1,-1).step(RETURN_FUNCTION,"未访问的陆地已经全部找完，共 "+count+" 座岛。","count",count);
+        return count; // 每次外层启动一次填充就对应一座岛
+    }
+
+    private void fill(char[][] a, int r, int c) { // 调用前保证这一格是 1
+        //> route.add(r*a[0].length+c);
+        //> t.enter("fill",r+","+c).grid("0 水 · 1 陆地 · 2 已访",a,r,c).path(route()).step(ENTER_FUNCTION,"沿陆地走到 ("+r+", "+c+")，它仍属于本次发现的岛。","r",r,"c",c,"a[r][c]",a[r][c],"岛号",island);
+        a[r][c] = '2'; // 先标记，防止邻格走回自己
+        //> t.grid("0 水 · 1 陆地 · 2 已访",a,r,c).path(route()).var("a[r][c]",a[r][c]).count(0,1).step(VISIT_NODE,"把这里改为 2。后续扫描和递归都不会重访。");
+        for (int i = 0; i < 4; i++) { // 仅检查四个正交方向
+            int x = r + d[i], y = c + d[i + 1]; // 获得相邻坐标
+            if (x < 0 || x >= a.length || y < 0 || y >= a[0].length) continue; // 忽略图外
+            //< t.grid("0 水 · 1 陆地 · 2 已访",a,x,y,r*a[0].length+c).path(route()).step(COMPARE,"邻格 ("+x+", "+y+") 是 "+a[x][y]+"，"+(a[x][y]=='1'?"继续深入。":"无需进入。"),"r",r,"c",c,"i",i,"x",x,"y",y,"a[x][y]",a[x][y],"岛号",island);
+            if (a[x][y] == '1') fill(a, x, y); // 只沿尚未访问的陆地前进
+        }
+        //< route.removeLast();
+        //< t.leave("void");
+        //< if(!route.isEmpty())t.var("a[x][y]",a[r][c]);
+        //< t.var("岛号",island).var("刚标记的格",r+","+c).grid("0 水 · 1 陆地 · 2 已访",a,r,c).path(route()).step(RETURN_FUNCTION,"四邻检查完毕，保留标记并退回上一格。");
+        return; // 只退回递归路径，网格中的已访问标记仍保留
+    }
+    //> private int island;
+    //> private final List<Integer> route = new ArrayList<>();
+    //> private int[] route() { return route.stream().mapToInt(Integer::intValue).toArray(); }

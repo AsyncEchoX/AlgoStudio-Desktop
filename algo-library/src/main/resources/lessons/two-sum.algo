@@ -1,0 +1,43 @@
+name=两数之和
+topics=数组与双指针
+difficulty=1
+lc=1
+slug=two-sum
+scene=两笔记录的金额相加必须刚好等于目标。找出这两笔记录的下标，同一笔记录不能使用两次。
+format=第一行整数数组，第二行目标和。返回一对不同下标 [j, i]。若有多解先选 i 最小的，再选 j 最小的，无解输出 []。
+pre=哈希表的插入、查询和补数。重点理解查找发生在插入之前。
+idea=固定当前数 a[i]，它缺少的另一半就是 target−a[i]。在哈希表里直接查询此前是否见过这个补数，没有就登记当前值。
+proof=任一合法数对的较小下标 j 一定比 i 更早进入表。扫描到 i 时必能查到匹配。先查询后插入保证找到的总是更早的另一个元素。
+vars=first 保存每个数第一次出现的下标，need 是还差的值，用 long 避免两个 int 做减法后溢出。j 是候选下标，null 表示缺失。
+invariant=进入第 i 轮时，first 恰好包含 [0,i) 中不同数字的最早下标。如果已经有更早的解，函数已返回。
+time=期望 O(n)。至多 n 轮哈希查询和插入，每轮均摊常数时间。
+space=O(n)。无解且各数互不相同时，最多保存 n 对映射。
+boundary=重复值可以来自两项，比如 [3,3] 和目标 6。空数组和单元素无解。补数可能超出 int 范围。
+mistakes=若把当前值先插入再查找，目标等于当前数两倍时会误用同一个下标。不同数值和不同位置是两个概念。
+pitch=我把一重枚举换成一次补数查询。只查左侧已经扫描过的元素，保证下标不同，代价是一张线性大小的表。
+template=int[] twoSum(int[] a, int target) {\n    Map<Long,Integer> first = new HashMap<>();\n    for (int i = 0; i < a.length; i++) {\n        long need = (long) target - a[i];\n        Integer j = first.get(need);\n        if (j != null) return new int[]{j, i};\n        first.putIfAbsent((long) a[i], i);\n    }\n    return new int[0];\n}
+case=2 7 11 15|9 => [0, 1]
+case=3 3|6 => [0, 1]
+case=[]|1 => []
+case=3|6 => []
+case=2147483647 1|-2147483648 => []
+run=return s.twoSum(in.ints(),in.num());
+%%
+    public int[] twoSum(int[] a, int target) { // 两个不同位置上的数和为 target
+        Map<Long,Integer> first = new HashMap<>(); // 值到第一次出现位置的映射
+        //> t.row("a",a).row("first · 值 → 下标",HASH,first).step(START,"先找补数再插入，避免使用两次同一位置。","target",target);
+        for (int i = 0; i < a.length; i++) { // 枚举数对的右端
+            long need = (long) target - a[i]; // 先转 64 位再减
+            //> t.use("a").ptr("i",i).focus(i).quiz("给 "+a[i]+" 配对还差多少？",need,"目标减去当前值。").step(READ,"需要 "+target+" − "+a[i]+" = "+need+"，现在只查前面出现过的值。","i",i,"target",target,"need",need);
+            Integer j = first.get(need); // 未找到时返回 null
+            //> t.var("j",j).step(COMPARE,j==null?"没有查到补数，先登记当前值。":"找到了下标 "+j+"，它在 i 的左侧。");
+            if (j != null) { // 两个下标一定不同
+                //< t.use("a").focus(j,i).ptr("j",j,"i",i).step(RETURN_FUNCTION,a[j]+" + "+a[i]+" = "+target+"，返回下标 ["+j+", "+i+"]。");
+                return new int[]{j, i}; // 先返回表中已访问的下标，再返回当前下标，两者一定不同
+            }
+            first.putIfAbsent((long) a[i], i); // 保留第一次出现的位置
+            //> t.row("first · 值 → 下标",HASH,new TreeMap<>(first)).step(INSERT,"数值 "+a[i]+" 的最早下标为 "+first.get((long)a[i])+"。");
+        }
+        //< t.step(RETURN_FUNCTION,"已处理全部右端，未找到符合要求的两个下标。");
+        return new int[0]; // 扩展约定，无解返回空数组
+    }

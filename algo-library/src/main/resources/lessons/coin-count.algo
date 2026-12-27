@@ -1,0 +1,41 @@
+name=零钱兑换 II
+topics=动态规划
+difficulty=2
+lc=518
+slug=coin-change-ii
+scene=盘点所有可行的找零方案。只要每种面额使用的枚数相同，就算同一种方案，无需区分拿取顺序。
+format=第一行给出至多 10 种互异正整数面额，第二行目标金额 amount（0～60）。同种可无限使用，只按枚数构成计数，顺序不同不算新组合。输出精确凑出目标的方案数。
+pre=完全背包、计数 DP、组合和排列的区别。先观察金额 3 的 1 + 2 与 2 + 1 为什么只能算一次。
+idea=每引入一种硬币，方案分成完全不用它和至少用一枚两类。不用的数量保留在原 dp[a] 中。至少用一枚的方案去掉一枚当前硬币后，与本轮金额 a − c 的方案一一对应。
+proof=外层先固定面额，使每套组合都按面额处理顺序生成一次。内层金额正序让 dp[a − c] 已允许重复使用当前硬币。两类方案是否包含当前硬币不同，所以合并时可以直接相加。
+vars=c 是当前面额，a 是要凑成的金额，dp[a] 是只使用当前已引入的面额时的组合总数。dp[0] = 1 表示一种空选法。
+invariant=处理完前 i 种硬币后，dp[a] 恰好统计由这些面额构成的无序组合。正序推进时更小的金额已纳入本种硬币。
+time=O((amount + 1)(m + 1))。m 种硬币各扫描至多 amount 个金额，初始数组长度为 amount + 1。
+space=O(amount + 1)。面额维度被压缩，内层直接用本行之前的结果完成累加。
+boundary=金额 0 有且只有一个空组合。没有硬币或所有面额都太大时，正金额方案数为 0。要求各面额互异，以免重复计数。
+mistakes=若交换两层循环，外层枚举金额、内层枚举最后一枚，会把不同顺序当成不同答案。倒序金额又会将每种硬币限制为只能使用一次。
+pitch=我先固定硬币种类来消除排列重复，再按金额正序允许无限次使用。原值统计不用该面额的组合，较小金额贡献至少用一次的组合。
+template=public int change(int amount, int[] coins) {\n    int[] dp = new int[amount + 1]; dp[0] = 1;\n    for (int c : coins)\n        for (int a = c; a <= amount; a++) dp[a] += dp[a-c];\n    return dp[amount];\n}
+case=1 2 5|5 => 4
+case=2|3 => 0
+case=[]|0 => 1
+case=10|10 => 1
+case=1 2|3 => 2
+run=int[] coins = in.ints(); int amount = in.range(in.num(), 0, 60); in.check(coins.length <= 10 && Arrays.stream(coins).allMatch(x -> x > 0) && Arrays.stream(coins).distinct().count() == coins.length, "请输入至多 10 种互不相同的正面额"); return s.change(amount, coins);
+%%
+    public int change(int amount, int[] coins) { // 只计组合，不计放入顺序
+        int[] dp = new int[amount + 1]; // 从完全不用硬币的情形开始
+        dp[0] = 1; // 空集合是凑出 0 的唯一方案
+        //> t.row("面额",coins).row("方案数",DP,dp).focus(0).step(START,"0 元有一个空方案。现在按种类逐个开放面额，不能把轮换顺序算成新组合。","amount",amount,"dp",dp);
+        for (int i = 0; i < coins.length; i++) { // 先固定当前面额
+            int c = coins[i]; // 新增这一种硬币
+            //> t.use("面额").focus(i).use("方案数").focus().deps().step(ENTER_LOOP,"现在允许任意枚 "+c+" 元硬币，旧记录都表示不用它的方案。","i",i,"c",c);
+            for (int a = c; a <= amount; a++) { // 同一面额可以反复用，所以正序
+                //< t.use("方案数").focus(a).deps(a-c).step(READ,"不用 "+c+" 元有 "+dp[a]+" 种，至少用一枚有 "+dp[a-c]+" 种。","c",c,"a",a,"不用",dp[a],"至少一枚",dp[a-c]);
+                dp[a] += dp[a - c]; // 两类互斥，累加而非取最小值
+                //> t.row("方案数",DP,dp).focus(a).deps(a-c).var("dp[a]",dp[a]).quiz("此时金额 "+a+" 有多少种组合？",dp[a],"把不用和至少用一枚的两类组合数相加。").step(UPDATE_DP,"金额 "+a+" 已有 "+dp[a]+" 种，稍后可以再加一枚 "+c+" 元。");
+            }
+        }
+        //< t.use("面额").focus().use("方案数").focus(amount).deps().step(RETURN_FUNCTION,"所有面额都已引入，金额 "+amount+" 的无序组合数为 "+dp[amount]+"。","amount",amount,"方案数",dp[amount]);
+        return dp[amount]; // 取所有面额都允许时的组合总数
+    }

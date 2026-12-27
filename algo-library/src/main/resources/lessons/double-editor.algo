@@ -1,0 +1,238 @@
+name=双向链表操作
+topics=链表
+difficulty=2
+lc=0
+slug=
+scene=播放列表既要能前进也要能后退。插入、删除或反转后，验证每个节点的前后引用仍然相互对应。
+format=首行写初始整数，空表用 - 或 []。接着每行一条操作，最多 60 条。head x 头插，tail x 尾插，insert i x 在位置 i 插入，remove i 删除，find x 找首个匹配，reverse 反转。下标从 0 起，插入允许 i 等于长度。任意时刻最多 64 项。查找位置显示在变量区，最终输出表内的值。
+pre=对象引用、节点身份、哨兵、下标与遍历。
+idea=两端用 dummy 和 tail 守住边界。记录长度，按位置找到前驱后再局部改边。查找遇到首个相等值就停下。反转时先记住原后继，再逐个反向连接。
+proof=沿 next 向右和沿 prev 向左应得到相反序列。替换相邻关系时同时恢复两个方向，每次只改变邻近的引用。反转时把未处理段的首项移到已反转段之前，未处理段每轮缩短一项，所有原节点恰好出现一次。
+vars=size 只统计数据节点。left 是操作位置的前驱，right 是保留的后继，node 暂存新节点，victim 暂存被删除节点。@ 后面的编号在移动时不变。lastFound 保存上一次查找时的下标，未找到时为 −1。
+invariant=每条命令结束时，从 dummy 沿 next 访问 size 个数据节点后到达 tail，反向沿 prev 恰好回到 dummy。改边的中间状态由局部变量保护暂时脱开的节点。
+time=设当前长度为 n。下标 i 从较近端定位，耗时 O(1 + min(i, n−i))，头尾插均为 O(1)。查找和反转最坏 O(n)。建表与输出各线性扫描一次。
+space=表自身占 O(n)。一次操作只保留常数个临时引用，反转原地完成。输出列表另占 O(n)。若用节点池统一释放，本批累计分配 k 个节点时，池另需 O(k) 空间。
+boundary=两端用 dummy 和 tail 守住边界。空表可插入位置 0，不能删除。重复值只报告第一次命中。未提供操作时直接输出初值。
+mistakes=新节点的 prev 和后继的 prev 都需调整。反转后检查 dummy.next 和 tail.prev 是否都更新。
+pitch=我用两端哨兵消除空指针特判，按较近端寻找前驱。操作结束后再从反方向核对所有链接。
+template=static class Node {\n    int val;\n    Node prev, next;\n    Node(int x) { val = x; }\n}\nprivate final Node dummy = new Node(0);\nprivate final Node tail = new Node(0);\nprivate int size, lastFound;\n\nprivate Node before(int i) {\n    if (i > size / 2) {\n        Node p = tail.prev;\n        for (int j = size; j > i; j--) p = p.prev;\n        return p;\n    }\n    Node p = dummy;\n    for (int j = 0; j < i; j++) p = p.next;\n    return p;\n}\n\nprivate void insert(int i, int x) {\n    if (i < 0 || i > size) throw new IndexOutOfBoundsException(i);\n    Node left = before(i), right = left.next, node = new Node(x);\n    node.next = right;\n    node.prev = left;\n    left.next = node;\n    right.prev = node;\n    size++;\n}\n\nprivate void remove(int i) {\n    if (i < 0 || i >= size) throw new IndexOutOfBoundsException(i);\n    Node left = before(i), victim = left.next, right = victim.next;\n    left.next = right;\n    right.prev = left;\n    victim.prev = null;\n    victim.next = null;\n    size--;\n}\n\nprivate int find(int x) {\n    Node p = dummy.next;\n    for (int i = 0; p != tail; i++, p = p.next)\n        if (p.val == x) return i;\n    return -1;\n}\n\nprivate void reverse() {\n    Node first = dummy.next;\n    Node prev = tail, cur = dummy.next;\n    while (cur != tail) {\n        Node next = cur.next;\n        cur.next = prev;\n        cur.prev = next;\n        prev = cur;\n        cur = next;\n    }\n    dummy.next = prev;\n    if (prev != tail) prev.prev = dummy;\n    tail.prev = first == tail ? dummy : first;\n}\n\npublic List<Integer> edit(int[] initial, String[][] operations) {\n    size = 0;\n    lastFound = -1;\n    dummy.next = tail;\n    tail.prev = dummy;\n    Node last = dummy;\n    for (int x : initial) {\n        Node node = new Node(x);\n        node.next = tail;\n        node.prev = last;\n        tail.prev = node;\n        last.next = node;\n        last = node;\n        size++;\n    }\n    for (String[] op : operations) {\n        switch (op[0]) {\n            case "head" -> insert(0, Integer.parseInt(op[1]));\n            case "tail" -> insert(size, Integer.parseInt(op[1]));\n            case "insert" -> insert(Integer.parseInt(op[1]), Integer.parseInt(op[2]));\n            case "remove" -> remove(Integer.parseInt(op[1]));\n            case "find" -> lastFound = find(Integer.parseInt(op[1]));\n            case "reverse" -> reverse();\n            default -> throw new IllegalArgumentException();\n        }\n    }\n    List<Integer> out = new ArrayList<>();\n    for (Node p = dummy.next; p != tail; p = p.next) out.add(p.val);\n    return out;\n}
+case=3 8 5|insert 1 6|find 8|remove 2|reverse => [5, 6, 3]
+case=-|head 7|tail -2|insert 2 7|find 7|reverse => [7, -2, 7]
+case=1|remove 0|find 1|reverse => []
+case=[] => []
+case=-2147483648 2147483647 => [-2147483648, 2147483647]
+case=-|insert 0 4|remove 0|tail 2|head 2|find 3|reverse|remove 1 => [2]
+run=return s.edit(in.initial(), in.operations());
+%%
+    private static class Node { // 相同的值可以出现在不同节点中
+        int val; // 节点值
+        Node next; // 正向链接
+        Node prev; // 反向链接
+        Node(int x) { val = x; } // 新节点暂时没有邻居
+    }
+
+    private final Node dummy = new Node(0); // 虚拟头不计入长度
+    private final Node tail = new Node(0); // 尾哨兵也不存放数据
+    private int size; // 当前有效数据节点数
+    private int command; // 从 1 开始的命令编号
+    private int lastFound = -1; // 记录最近一次查找的结果
+
+    public List<Integer> edit(int[] initial, String[][] operations) { // 先建表，再按输入顺序执行命令
+        size = 0; // 从空表开始
+        command = 0; // 建表不占用命令序号
+        lastFound = -1; // 尚未查找
+        dummy.next = tail; // 两端用 dummy 和 tail 守住边界。
+        tail.prev = dummy; // 空表中两个哨兵彼此相连
+        Node last = dummy; // 建表时一直保留尾部，避免重复扫描
+        //> layout.clear(); ids.clear(); remember(dummy); layout.add(dummy);
+        //> remember(tail); layout.add(tail);
+        //> snap(dummy,"last",last).step(START,"先建立空表。两端用 dummy 和 tail 守住边界。接下来按输入顺序加入 "+initial.length+" 项。");
+        for (int x : initial) { // 每个整数对应一个新节点
+            Node node = new Node(x); // 分配未接入表中的节点
+            node.next = tail; // 原来的结束标记移到新尾之后
+            node.prev = last; // 新尾左侧是旧尾
+            tail.prev = node; // 尾哨兵反向指回新尾
+            last.next = node; // 原尾节点连上这个新节点
+            last = node; // 移动建表指针
+            size++; // 只统计已完全接入的节点
+            //> remember(node); layout.add(size,node); snap(node,"last",last).step(INSERT,"把 "+x+" 追加到初始表，长度增至 "+size+"。");
+        }
+        //< snap(null).step(EXIT_LOOP,"建表结束，当前有 "+size+" 个数据节点，待执行 "+operations.length+" 条操作。");
+        for (String[] op : operations) { // 依次执行，后续位置以修改后的表为准
+            command++; // 错误消息也使用这个序号
+            //> action=String.join(" ",op); snap(null).step(COMMAND,"第 "+command+" 条操作  "+action+"。执行前的长度为 "+size+"。");
+            String name = op[0]; // 根据操作名和参数个数分派
+            if (name.equals("head") && op.length == 2) { // 头插对应下标 0
+                insert(0, number(op[1])); // 新节点接在虚拟头之后
+            } else if (name.equals("tail") && op.length == 2) { // 尾插对应当前长度
+                insert(size, number(op[1])); // 新节点成为末项
+            } else if (name.equals("insert") && op.length == 3) { // 指定插入位置
+                insert(number(op[1]), number(op[2])); // 先给下标，再给新值
+            } else if (name.equals("remove") && op.length == 2) { // 删除指定下标
+                remove(number(op[1])); // 目标必须已经存在
+            } else if (name.equals("find") && op.length == 2) { // 查找首个匹配
+                lastFound = find(number(op[1])); // 查找不改变表结构
+                //> snap(lastFound<0?null:layout.get(lastFound+1)).step(UPDATE_VARIABLE,lastFound<0?"没有匹配项，记为 −1。":"第一次命中下标 "+lastFound+"，表的结构保持不变。");
+            } else if (name.equals("reverse") && op.length == 1) { // 反转无需参数
+                reverse(); // 只改变链接，不交换节点的值
+            } else { // 操作拼写错误，或者参数个数有误
+                throw new IllegalArgumentException("第 " + command + " 条操作格式错误，请检查操作名和参数个数。"); // 立即指出输入问题
+            }
+        }
+        List<Integer> result = new ArrayList<>(); // 按当前顺序收集结果
+        for (Node p = dummy.next; p != tail; p = p.next) result.add(p.val); // 不把哨兵放入答案
+        //< snap(null).var("当前顺序",result).step(RETURN_FUNCTION,"沿 next 从首项读取到结束标记，依次得到 "+result+"。");
+        return result; // 返回操作后的表
+    }
+
+    private int number(String s) { // 参数必须是带符号的 32 位整数
+        try { // 在解析前保留当前命令编号
+            return Integer.parseInt(s); // 支持负值和边界整数
+        } catch (NumberFormatException e) { // 非数字或数值超出范围
+            throw new IllegalArgumentException("第 " + command + " 条操作需要 32 位整数。"); // 给出具体的命令位置
+        }
+    }
+
+    private Node before(int i) { // 找到下标 i 的前驱，i 为 0 时返回 dummy
+        //> snap(dummy,"dummy",dummy).var("i",i).enter("before",String.valueOf(i)).step(ENTER_FUNCTION,"定位下标 "+i+" 之前的节点。");
+        if (i > size / 2) { // 靠近表尾时利用 prev 减少移动次数
+            Node p = tail.prev; // 从下标 size−1 的节点开始
+            //> snap(p,"p",p).var("i",i).step(READ,"目标靠近尾部，从 tail.prev 反向出发。");
+            for (int j = size; j > i; j--) { // 还要向左移动 size−i 次
+                p = p.prev; // 沿反向链接向左
+                //> snap(p,"p",p).var("i",i).var("j",j).step(MOVE_POINTER,"沿 prev 回到 "+ref(p)+"。");
+            }
+            //< snap(p,"p",p).var("i",i).leave(ref(p)).var("操作序号",command).var("操作",action).var("size",size).var("lastFound",lastFound).step(RETURN_FUNCTION,"已找到前驱 "+ref(p)+"。");
+            return p; // 此时 p 位于 i−1
+        }
+        Node p = dummy; // 把哨兵视作下标 −1
+        //> snap(p,"p",p).var("i",i).step(READ,"从 dummy 开始，向右走 "+i+" 步即可到前驱。");
+        for (int j = 0; j < i; j++) { // 虚拟头到前驱相隔 i 条边
+            p = p.next; // 只改变局部指针
+            //> snap(p,"p",p).var("i",i).var("j",j).step(MOVE_POINTER,"沿 next 前进到 "+ref(p)+"，已经走了 "+(j+1)+" 步。");
+        }
+        //< snap(p,"p",p).var("i",i).leave(ref(p)).var("操作序号",command).var("操作",action).var("size",size).var("lastFound",lastFound).step(RETURN_FUNCTION,"已找到前驱 "+ref(p)+"。");
+        return p; // 下一项是目标位置原有的节点或结束标记
+    }
+
+    private void insert(int i, int value) { // 在 i 位置之前插入，i 可以等于 size
+        //> snap(null).var("i",i).var("value",value).enter("insert",i+", "+value).step(ENTER_FUNCTION,"准备把 "+value+" 插到位置 "+i+"。");
+        if (i < 0 || i > size) throw new IllegalArgumentException("第 " + command + " 条操作的插入下标应在 0 至 " + size + " 之间。"); // 包括末尾插入点
+        if (size >= 64) throw new IllegalArgumentException("第 " + command + " 条操作会超过 64 项。"); // 限制画布和快照规模
+        Node left = before(i); // 先确认位置左侧的节点
+        Node right = left.next; // 保留原来的后继
+        //> snap(left,"left",left,"right",right).var("i",i).var("value",value).step(READ,"原来的连接为 "+ref(left)+" → "+ref(right)+"。先保存这两端。");
+        Node node = new Node(value); // 新节点暂存在目标空位，还没有接入链表
+        //> remember(node); layout.add(i+1,node); snap(node,"left",left,"node",node,"right",right).var("i",i).step(INSERT,"新建 "+ref(node)+"。它还没有接到前驱，原来的链接仍在。");
+        node.next = right; // 先接住原来的后继
+        //> snap(node,"left",left,"node",node,"right",right).var("i",i).step(UPDATE_EDGE,"先让 node.next 指向 "+ref(right)+"，保护后面的整段链。");
+        node.prev = left; // 新节点记住自己的前驱
+        //> snap(node,"left",left,"node",node,"right",right).var("i",i).step(UPDATE_EDGE,"把 node.prev 指回 "+ref(left)+"。此时两侧还没有改指向。");
+        left.next = node; // 前驱现在指向新节点
+        //> snap(left,"left",left,"node",node,"right",right).var("i",i).step(UPDATE_EDGE,"把 left.next 从 "+ref(right)+" 改为 "+ref(node)+"。沿正向已经可以到达新节点。");
+        right.prev = node; // 恢复反向遍历的对称关系
+        //> snap(right,"left",left,"node",node,"right",right).var("i",i).step(UPDATE_EDGE,"最后改写 right.prev，两个方向都经过新节点。");
+        size++; // 插入成功，正式增加长度
+        //> snap(node,"node",node).var("i",i).quiz("插入完成后长度是多少？",size,"新增一个有效数据节点。").step(UPDATE_VARIABLE,"长度增加到 "+size+"。");
+        //< snap(node,"node",node).leave("void").var("操作序号",command).var("操作",action).var("size",size).var("lastFound",lastFound).step(RETURN_FUNCTION,"新节点位于下标 "+i+"，原来从这里开始的节点各向后移一位。");
+        return; // 局部连接已经恢复
+    }
+
+    private void remove(int i) { // 删除指定位置的一个节点
+        //> snap(null).var("i",i).enter("remove",String.valueOf(i)).step(ENTER_FUNCTION,"准备删除下标 "+i+" 的数据节点。");
+        if (size == 0) throw new IllegalArgumentException("第 " + command + " 条操作不能从空表删除节点。"); // 空表没有可删除位置
+        if (i < 0 || i >= size) throw new IllegalArgumentException("第 " + command + " 条操作的删除下标应在 0 至 " + (size - 1) + " 之间。"); // 末尾之后不能删除
+        Node left = before(i); // 从目标的前驱开始
+        Node victim = left.next; // 保存即将移除的节点
+        //> snap(victim,"left",left,"victim",victim).var("i",i).step(READ,"暂存即将移除的 "+ref(victim)+"，先别断开它。");
+        Node right = victim.next; // 先记下还要保留的后继
+        //> snap(victim,"left",left,"victim",victim,"right",right).var("i",i).step(READ,"记下 victim.next 指向的 "+ref(right)+"。");
+        left.next = right; // 从前驱直接绕过目标
+        //> snap(left,"left",left,"victim",victim,"right",right).var("i",i).step(UPDATE_EDGE,"将 "+ref(left)+" 直接连到 "+ref(right)+"，正向遍历绕过旧节点。");
+        right.prev = left; // 后继反向跳过目标
+        //> snap(right,"left",left,"victim",victim,"right",right).var("i",i).step(UPDATE_EDGE,"将 right.prev 改为 "+ref(left)+"，反向遍历也避开旧节点。");
+        victim.prev = null; // 旧节点不再保留前驱
+        //> snap(victim,"victim",victim).step(UPDATE_EDGE,"清除 victim.prev，旧节点与前驱解除联系。");
+        victim.next = null; // 断开旧节点与后缀的连接
+        //> snap(victim,"left",left,"victim",victim,"right",right).var("i",i).step(UPDATE_EDGE,"最后清空 victim.next。旧节点已完全脱离，可以安全移除。");
+        size--; // 此时长度减少一项
+        //> layout.remove(victim); snap(left,"left",left,"right",right).var("i",i).quiz("现在还剩几个数据节点？",size,"只移除了 victim，哨兵不计数。").step(DELETE,"移走 "+ref(victim)+"，表内还剩 "+size+" 项。");
+        //< snap(null).leave("void").var("操作序号",command).var("操作",action).var("size",size).var("lastFound",lastFound).step(RETURN_FUNCTION,"后续节点的下标随删除向前移动一位。");
+        return; // 删除结束
+    }
+
+    private int find(int value) { // 从首项开始，返回最早出现的位置
+        //> snap(null).var("value",value).enter("find",String.valueOf(value)).step(ENTER_FUNCTION,"查找第一个值为 "+value+" 的节点。");
+        Node p = dummy.next; // 跳过虚拟头
+        //> snap(p,"p",p).var("value",value).step(READ,"首个待检查的位置是 "+ref(p)+"。");
+        for (int i = 0; p != tail; i++) { // 到达结束标记后不再检查值
+            //< snap(p,"p",p).var("value",value).var("i",i).quiz("当前位置是否匹配？（是/否）",p.val==value,"比较当前数据与目标值。").step(COMPARE,"下标 "+i+" 的值为 "+p.val+"，"+(p.val==value?"已经命中。":"继续向后。"));
+            if (p.val == value) { // 命中即返回，保证重复值只取首项
+                //< snap(p,"p",p).var("value",value).var("i",i).leave(i).var("操作序号",command).var("操作",action).var("size",size).var("lastFound",lastFound).step(RETURN_FUNCTION,"首个匹配位于下标 "+i+"。");
+                return i; // 返回从零开始的位置
+            }
+            p = p.next; // 当前项不匹配，沿正向链接前进
+            //> snap(p,"p",p).var("value",value).var("i",i).step(MOVE_POINTER,"沿 next 移到 "+ref(p)+"。");
+        }
+        //< snap(null).var("value",value).leave(-1).var("操作序号",command).var("操作",action).var("size",size).var("lastFound",lastFound).step(RETURN_FUNCTION,"已经到达结束标记，没有匹配项，返回 −1。");
+        return -1; // 查完整张表仍没有找到
+    }
+
+    private void reverse() { // 逐项改边，保留每个节点的身份
+        //> snap(null).enter("reverse","").step(ENTER_FUNCTION,"把未处理段的首节点依次移到反向段前面。");
+        Node first = dummy.next; // 原首项稍后将成为新尾，空表时是 tail
+        Node prev = tail; // 已反转段最初为空，新尾应接到结束标记
+        Node cur = dummy.next; // 还未处理的第一项
+        //> snap(cur,"prev",prev,"cur",cur).step(READ,"先记住首项 "+ref(cur)+"，已反向段的头为 "+ref(prev)+"。");
+        while (cur != tail) { // 遇到结束标记就停止，不反转哨兵
+            Node next = cur.next; // 保存余下节点的入口
+            //> snap(cur,"prev",prev,"cur",cur,"next",next).step(READ,"先保存 "+ref(next)+"，改边后仍能继续访问后缀。");
+            cur.next = prev; // 当前节点连到反向前缀
+            //> snap(cur,"prev",prev,"cur",cur,"next",next).step(UPDATE_EDGE,"把 cur.next 改为 "+ref(prev)+"，原后继由 next 保留。");
+            cur.prev = next; // 原后继成为反向链的前驱
+            //> snap(cur,"prev",prev,"cur",cur,"next",next).step(UPDATE_EDGE,"再令 cur.prev 指向原后继 "+ref(next)+"，本节点的两条边都已换向。");
+            prev = cur; // 已完成段增加一个节点
+            //> layout.remove(cur); layout.add(1,cur); snap(prev,"prev",prev,"cur",cur,"next",next).step(MOVE_POINTER,"把 prev 更新到 "+ref(prev)+"，它成为反向段的首项。");
+            cur = next; // 沿保存的原后继继续
+            //> snap(cur,"prev",prev,"cur",cur).step(MOVE_POINTER,"把 cur 移到 "+ref(cur)+"，准备继续或结束。");
+        }
+        dummy.next = prev; // 把反向段的头接回虚拟头
+        //> snap(dummy,"prev",prev).step(UPDATE_EDGE,"未处理段为空，把 dummy.next 接到 "+ref(prev)+"。");
+        if (prev != tail) { // 非空时首项的前驱要改回 dummy
+            prev.prev = dummy; // 原来是尾节点，现在成为首项
+            //> snap(prev,"prev",prev).step(UPDATE_EDGE,"令新首项的 prev 指回 dummy。");
+        }
+        tail.prev = first == tail ? dummy : first; // 空表直连哨兵，否则新尾是原首项
+        //> snap(tail,"tail",tail).step(UPDATE_EDGE,"尾哨兵的 prev 现在指向 "+ref(tail.prev)+"，反向入口也已修复。");
+        //< snap(null).leave("void").var("操作序号",command).var("操作",action).var("size",size).var("lastFound",lastFound).step(RETURN_FUNCTION,"反转完成，仍有 "+size+" 项。每个数据节点的编号和数值都保持不变。");
+        return; // 空表和单节点也适用
+    }
+
+    //> private final IdentityHashMap<Node,Integer> ids=new IdentityHashMap<>();
+    //> private final List<Node> layout=new ArrayList<>();
+    //> private String action="";
+    //> private void remember(Node p) { ids.put(p,ids.size()); }
+    //> private String name(Node p) { return p==dummy?"dummy":p==tail?"tail":String.valueOf(p.val); }
+    //> private String ref(Node p) { return p==null?"null":name(p)+" @"+ids.get(p); }
+    //> private TraceBuilder snap(Node active,Object... pointers) {
+    //>     t.vars("操作序号",command,"操作",command==0?"建表":action,"size",size,"lastFound",lastFound);
+    //>     var vertices=new ArrayList<Vertex>(); var edges=new ArrayList<Edge>();
+    //>     var names=new LinkedHashMap<String,Integer>();
+    //>     for(int i=0;i<pointers.length;i+=2) {
+    //>         String key=(String)pointers[i]; Node p=(Node)pointers[i+1];
+    //>         t.var(key,ref(p)); if(p!=null) names.put(key,ids.get(p));
+    //>     }
+    //>     boolean needNull=false;
+    //>     for(Node p:layout) {
+    //>         boolean sentinel=p==dummy||p==tail;
+    //>         Mark mark=p==active?ACTIVE:sentinel?FOCUS:NORMAL;
+    //>         vertices.add(new Vertex(ids.get(p),name(p),mark));
+    //>         Mark arrow=p==active?ACTIVE:NORMAL;
+    //>         if(p.next!=null) edges.add(new Edge(ids.get(p),ids.get(p.next),"next",true,arrow));
+    //>         else if(p!=tail) { needNull=true; edges.add(new Edge(ids.get(p),-1,"next",true,arrow)); }
+    //>         if(p.prev!=null) edges.add(new Edge(ids.get(p),ids.get(p.prev),"prev",true,arrow));
+    //>         else if(p!=dummy) { needNull=true; edges.add(new Edge(ids.get(p),-1,"prev",true,arrow)); }
+    //>     }
+    //>     if(needNull) vertices.add(new Vertex(-1,"null",MUTED));
+    //>     return t.network(new Network("双向链表",LIST,vertices,edges,names));
+    //> }

@@ -1,0 +1,125 @@
+name=线段树 · 单点赋值与区间和
+topics=进阶数据结构
+difficulty=2
+lc=307
+slug=range-sum-query-mutable
+scene=每个位置的数值都可能被单独改写，随后要查询多个不同区间的总和。观察查询如何覆盖恰好所需的范围。
+format=第一行输入 1 至 16 个整数，第二行用分号分隔至多 30 个操作。0 l r 查询零基闭区间 [l,r] 的和，1 i x 将该下标赋值为 x。树内统一使用左闭右开，输出所有查询结果。
+pre=分治、区间拆分、递归返回合并、二叉树下标。
+idea=每个节点记录一个半开区间的和，把它按中点一分为二。求和时整段落在请求内就直接使用，否则只进入相交孩子。改一个元素只会影响从叶子到根的祖先。
+proof=左右孩子区间不交并覆盖父区间，所以两个和相加正好是父和。查询选出的完整子区间也互不重叠，合并后恰好覆盖目标。修改后沿唯一祖先链重算即可恢复这个关系。
+vars=p 是内部节点编号，根为 1，两个孩子是 2p 与 2p+1。l、r 描述当前区间，ql、qr 描述查询区间，sum[p] 是该节点缓存的总和。
+invariant=完成建树或一次修改后，每个 sum[p] 等于原数组 [l,r) 所有元素之和。query 只访问与目标有交集的节点。
+time=建树 O(n)，对应 n 个叶子与 n−1 个内部节点。单点修改每层只走一边。区间查询每层至多两个边界节点需要继续拆分，故两种操作均 O(log(n+1))。
+space=树使用 4n 个 long 的顺序存储，空间 O(n)。近半拆分的递归栈为 O(log(n+1))。
+boundary=一个元素已经是叶子。查询整个数组时只读根。请求右端必须先加一变成半开边界。负数求和仍可直接相加。
+mistakes=把 [l,mid) 和 [mid,r) 写成有重叠的区间会重复计数。单点修改后若只改叶子，后续整段查询将读到旧的父和。
+pitch=我用树上每个节点缓存一个区间和。查询尽可能选整块，修改只更新包含该位置的祖先；每层只处理常数个边界，因此单次操作为对数级。
+template=static class NumArray {\n    final int n;\n    final long[] sum;\n\n    public NumArray(int[] a) {\n        n = a.length;\n        sum = new long[4 * n];\n        build(1, 0, n, a);\n    }\n\n    private void build(int p, int l, int r, int[] a) {\n        if (r - l == 1) { sum[p] = a[l]; return; }\n        int m = l + (r - l) / 2;\n        build(2*p, l, m, a);\n        build(2*p+1, m, r, a);\n        sum[p] = sum[2*p] + sum[2*p+1];\n    }\n\n    public void update(int i, int val) { set(1, 0, n, i, val); }\n\n    private void set(int p, int l, int r, int i, int val) {\n        if (r - l == 1) { sum[p] = val; return; }\n        int m = l + (r - l) / 2;\n        if (i < m) set(2*p, l, m, i, val);\n        else set(2*p+1, m, r, i, val);\n        sum[p] = sum[2*p] + sum[2*p+1];\n    }\n\n    private long query(int p, int l, int r, int ql, int qr) {\n        if (ql <= l && r <= qr) return sum[p];\n        int m = l + (r - l) / 2;\n        long ans = 0;\n        if (ql < m) ans += query(2*p, l, m, ql, qr);\n        if (m < qr) ans += query(2*p+1, m, r, ql, qr);\n        return ans;\n    }\n\n    long range(int l, int r) { return query(1, 0, n, l, r + 1); }\n\n    public int sumRange(int l, int r) { return Math.toIntExact(range(l, r)); }\n}\n\npublic List<Long> apply(int[] nums, int[][] ops) {\n    NumArray a = new NumArray(nums);\n    List<Long> out = new ArrayList<>();\n    for (int[] op : ops)\n        if (op[0] == 1) a.update(op[1], op[2]);\n        else out.add(a.range(op[1], op[2]));\n    return out;\n}
+case=1 3 5 7 9 11|0 1 4;1 2 10;0 1 4;0 0 5 => [24, 29, 41]
+case=1 3 5|0 0 2;1 1 2;0 0 2 => [9, 8]
+case=-1|0 0 0;1 0 5;0 0 0 => [-1, 5]
+case=1 2|[] => []
+case=2147483647 2147483647|0 0 1;1 0 -2147483648;0 0 1 => [4294967294, -1]
+run=int[] nums=in.ints(); in.check(nums.length>=1&&nums.length<=16,"请输入 1 至 16 个数"); int[][] ops=in.grid(); in.check(ops.length<=30,"最多演示 30 次操作"); for(int[] op:ops){in.check(op.length==3&&(op[0]==0||op[0]==1),"求和用 0 l r，赋值用 1 i x"); in.range(op[1],0,nums.length-1); if(op[0]==0) in.range(op[2],op[1],nums.length-1);} return s.apply(nums,ops);
+%%
+    class NumArray { // 根对应整个数组的半开区间
+        private final int n; // 原数组长度
+        private final long[] sum; // 节点和，下标从 1 开始
+
+        public NumArray(int[] a) { // 本实现要求输入非空
+            n = a.length; // 所有区间都在 [0,n) 内
+            sum = new long[4 * n]; // 为非完全二叉树预留位置
+            //> nums=a.clone(); t.row("nums",nums).step(START,"根覆盖 [0, "+n+")。每个节点先显示区间，再显示该段的和。","n",n);
+            build(1, 0, n, a); // 从根向下划分，再向上合并
+        }
+
+        private void build(int p, int l, int r, int[] a) { // 给区间 [l,r) 建节点
+            //> ranges.put(p,new int[]{l,r}); t.network(view(p)).use("nums").range(l,r).enter("build",seg(l,r)).step(ENTER_FUNCTION,"为区间 "+seg(l,r)+" 分配编号 "+p+"。","p",p,"l",l,"r",r);
+            if (r - l == 1) { // 只有一个元素
+                sum[p] = a[l]; // 叶子值来自原数组
+                //> ready.add(p); t.network(view(p)).use("nums").focus(l).var("sum[p]",sum[p]).step(WRITE,"叶子直接保存 nums["+l+"] = "+a[l]+"。");
+            } else { // 当前区间还可以拆成两段
+                int mid = l + (r - l) / 2; // 不重叠地分成两半
+                //> t.var("mid",mid).step(SELECT_RANGE,"中点 "+mid+" 把原区间拆成 "+seg(l,mid)+" 与 "+seg(mid,r)+"。");
+                build(2 * p, l, mid, a); // 先建左侧
+                build(2 * p + 1, mid, r, a); // 再建右侧
+                sum[p] = sum[2*p] + sum[2*p+1]; // 两个孩子的和构成父和
+                //> ready.add(p); t.network(view(p)).use("nums").range(l,r).focus().var("sum[p]",sum[p]).quiz("两个孩子合并后的区间和是多少？",sum[p],"将 "+sum[2*p]+" 与 "+sum[2*p+1]+" 相加。").step(UPDATE_DP,"合并得到 "+seg(l,r)+" 的和 "+sum[p]+"。");
+            }
+            //< t.leave(sum[p]).step(RETURN_FUNCTION,"节点 "+p+" 已经就绪。");
+            return; // 上层可使用 sum[p]
+        }
+
+        public void update(int index, int val) { // 设置新值
+            set(1, 0, n, index, val); // 只访问一条根到叶的路径
+        }
+
+        private void set(int p, int l, int r, int i, int val) { // i 必定位于 [l,r)
+            //> t.network(view(p)).row("nums",nums).range(l,r).focus(i).enter("set",seg(l,r)).step(ENTER_FUNCTION,"修改下标 "+i+"，当前区间 "+seg(l,r)+" 包含它。","p",p,"l",l,"r",r,"i",i,"val",val);
+            if (r-l == 1) { // 到达目标叶子
+                sum[p] = val; // 覆盖旧单点值
+                //> nums[i]=val; t.network(view(p)).row("nums",nums).range(l,r).focus(i).var("sum[p]",sum[p]).step(WRITE,"叶子改为 "+val+"，其祖先现在需要重新计算。");
+            } else { // 还没到达目标叶子，选出包含修改点的子区间
+                int mid = l + (r-l)/2; // i 等于 mid 时属于右侧
+                //< t.var("mid",mid).quiz("修改点属于左半段吗？（是/否）",i<mid,"左半段上界 "+mid+" 不包含自身。").step(COMPARE,"修改点只在"+(i<mid?"左":"右")+"半段。");
+                if (i < mid) set(2*p, l, mid, i, val); // 递归左侧
+                else set(2*p+1, mid, r, i, val); // 递归右侧
+                sum[p] = sum[2*p] + sum[2*p+1]; // 根据最新孩子重算
+                //> t.network(view(p)).use("nums").range(l,r).var("sum[p]",sum[p]).step(WRITE,"返回途中更新 "+seg(l,r)+" 的和为 "+sum[p]+"。");
+            }
+            //< t.leave(sum[p]).step(RETURN_FUNCTION,"本层和已正确，继续回升。");
+            return; // 调用者负责更高一层
+        }
+
+        long range(int left, int right) { // 闭区间外部接口
+            long ans = query(1, 0, n, left, right+1); // 在递归内部改用半开区间
+            //< t.network(view(-1)).row("nums",nums).range(left,right+1).step(RETURN_FUNCTION,"请求区间 "+seg(left,right+1)+" 的和是 "+ans+"。","left",left,"right",right,"ans",ans);
+            return ans; // 使用 64 位总和
+        }
+
+        private long query(int p, int l, int r, int ql, int qr) { // 当前区间与目标有交集
+            //> t.network(view(p)).row("nums",nums).range(Math.max(l,ql),Math.min(r,qr)).enter("query",seg(l,r)).step(ENTER_FUNCTION,"比较当前 "+seg(l,r)+" 与请求 "+seg(ql,qr)+"，数组高亮两者交集。","p",p,"l",l,"r",r,"ql",ql,"qr",qr);
+            //< t.quiz("可以直接使用整个节点的和吗？（是/否）",ql<=l&&r<=qr,"只有请求完整覆盖当前区间时才能直接使用。").step(COMPARE,ql<=l&&r<=qr?"这个区间被完整覆盖。":"只覆盖一部分，继续拆分。");
+            if (ql <= l && r <= qr) { // 目标完整覆盖，立即停止下降
+                //< t.leave(sum[p]).step(RETURN_FUNCTION,"无需访问孩子，直接返回 "+sum[p]+"。");
+                return sum[p]; // 复用预处理结果
+            }
+            int mid = l + (r-l)/2; // 根据两段边界判断相交关系
+            long ans = 0; // 没有相交的部分贡献 0
+            if (ql < mid) ans += query(2*p, l, mid, ql, qr); // 请求左端在中点左侧
+            //> t.network(view(p)).var("ans",ans).var("mid",mid).step(UPDATE_VARIABLE,"统计左侧后已经得到 "+ans+"。");
+            if (mid < qr) ans += query(2*p+1, mid, r, ql, qr); // 请求右端在中点右侧
+            //< t.network(view(p)).row("nums",nums).range(Math.max(l,ql),Math.min(r,qr)).leave(ans).step(RETURN_FUNCTION,"两边交集不重复，合并后返回 "+ans+"。");
+            return ans; // 当前区间与请求交集的和
+        }
+
+        public int sumRange(int left, int right) { // 标准题目查询入口
+            return Math.toIntExact(range(left, right)); // 题目保证结果在 int 内
+        }
+
+        //> private int[] nums;
+        //> private final Map<Integer,int[]> ranges=new TreeMap<>();
+        //> private final Set<Integer> ready=new HashSet<>();
+        //> private String seg(int l,int r){return "["+l+","+r+")";}
+        //> private Network view(int current) {
+        //>     List<Vertex> vs=new ArrayList<>(); List<Edge> es=new ArrayList<>();
+        //>     for(var e:ranges.entrySet()) {
+        //>         int id=e.getKey(); int[] a=e.getValue(); String label=seg(a[0],a[1])+" "+(ready.contains(id)?""+sum[id]:"·");
+        //>         vs.add(new Vertex(id,label,id==current?ACTIVE:ready.contains(id)?DONE:NORMAL));
+        //>         if(id!=1) es.add(new Edge(id/2,id,id%2==0?"L":"R",true,id==current?ACTIVE:NORMAL));
+        //>     }
+        //>     return new Network("线段树 · 区间与和",TREE,vs,es,Map.of());
+        //> }
+    }
+    public List<Long> apply(int[] nums, int[][] ops) { // 测试一系列单点赋值和区间求和
+        NumArray a = new NumArray(nums); // 预处理一次，后续重复使用
+        List<Long> out = new ArrayList<>(); // 合法 int 输入之和可能超过 int
+        for (int[] op : ops) { // 顺序保留每次修改
+            //> t.step(COMMAND,op[0]==1?"把下标 "+op[1]+" 修改为 "+op[2]+"。":"查询闭区间 ["+op[1]+", "+op[2]+"] 的和。","op",op);
+            if (op[0] == 1) a.update(op[1], op[2]); // 单点赋新值
+            else out.add(a.range(op[1], op[2])); // 求和并保存结果
+        }
+        //< t.step(RETURN_FUNCTION,"全部操作结束，历次查询结果为 "+out+"。","查询结果",out);
+        return out; // 忽略修改操作的空返回值
+    }

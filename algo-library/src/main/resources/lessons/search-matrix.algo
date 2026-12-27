@@ -1,0 +1,47 @@
+name=搜索二维矩阵 · 左闭右开二分
+topics=基础算法,数组与双指针
+difficulty=2
+lc=74
+slug=search-a-2d-matrix
+scene=数据按行装入表格，读完一行接着读下一行时仍保持整体有序。判断目标值是否位于表中，留意下标和行列的换算。
+format=第一行输入矩阵，空格分隔整数、行间用英文分号分隔。各行非递减，且下一行首项严格大于前一行末项。第二行输入 target，输出是否存在。演示最多 16 行、16 列且总格数不超过 128。空矩阵用 []。
+pre=一维左闭右开二分、行优先存储、整除和取余。若矩阵只有同行同列有序，请改看“搜索二维矩阵 II”。
+idea=满足跨行顺序的矩阵按行首尾相接，正好是一条有序数组。不必真的复制矩阵，用 mid / n 和 mid % n 将一维下标映回行列，做一次 lowerBound 后验证是否等于目标。
+proof=每行有 n 个值，线性下标 p 唯一对应第 p/n 行和第 p%n 列。若中点小于目标，连同它在内的整个左半都可以排除。否则中点仍可能是第一个不小于目标的位置，保留它作为新的右边界。
+vars=n 是列数，left 和 right 划分左闭右开的未分类区间，mid 是线性下标，r 与 c 是它对应的行列。total 是格子数，也是允许的右开边界。
+invariant=[0,left) 的值全部小于 target，[right,total) 的值全部不小于 target。待判定的是 [left,right)。区间为空时，left 是首个不小于目标的位置或 total。
+time=O(log(mn))。每轮比较后未分类区间至多缩为原来的一半，从 mn 个候选缩到零需要对数次比较。输入有序性检查由适配层独立完成。
+space=O(1)。二分只保存若干下标与目标值。画面上的展开数组用于讲解，求解时不会复制矩阵。
+boundary=空矩阵直接返回 false。末尾外的 right=total 允许存在但不能读取。若所有值都小于目标，结束时 left=total，必须先判越界。
+mistakes=坐标换算要除以列数。统一使用 left < right 和 right = mid。把右端改为 mid−1 可能跳过答案。只满足各行各列有序的矩阵不能套这个展开法。
+pitch=我把二维位置看作一条虚拟的有序数组，用除法和余数在常数时间恢复坐标。左闭右开二分找到第一个不小于目标的位置，再做一次边界和相等检查。
+template=public boolean searchMatrix(int[][] matrix, int target) {\n    if (matrix.length == 0 || matrix[0].length == 0) return false;\n    int n = matrix[0].length, total = matrix.length * n;\n    int left = 0, right = total;\n    while (left < right) {\n        int mid = left + (right - left)/2;\n        if (matrix[mid/n][mid%n] < target) left = mid+1;\n        else right = mid;\n    }\n    return left < total && matrix[left/n][left%n] == target;\n}
+case=1 3 5 7;10 11 16 20;23 30 34 60|3 => true
+case=1 3 5 7;10 11 16 20;23 30 34 60|13 => false
+case=2 2 4;7 9 11|2 => true
+case=9|12 => false
+case=[]|1 => false
+case=-2147483648;2147483647|2147483647 => true
+run=int[][] a=in.grid(); in.check(a.length<=16 && (a.length==0||(a[0].length<=16 && a.length*a[0].length<=128)),"演示上限为 16 行、16 列，格子总数最多 128"); for(int i=0;i<a.length;i++){ for(int j=1;j<a[i].length;j++) in.check(a[i][j-1]<=a[i][j],"同一行必须非递减"); if(i>0) in.check(a[i][0]>a[i-1][a[i-1].length-1],"下一行首项必须大于上一行末项"); } return s.searchMatrix(a,in.num());
+%%
+    public boolean searchMatrix(int[][] matrix, int target) { // 对逻辑上的有序数组做一次二分
+        int n = matrix.length == 0 ? 0 : matrix[0].length; // 用列数还原坐标
+        int total = matrix.length * n; // 格子总数，也是数组末尾外的下标
+        int left = 0, right = total; // 未分类区域为 [left, right)
+        //> int[] flat=Arrays.stream(matrix).flatMapToInt(Arrays::stream).toArray(); t.row("行优先展开 · 仅供观察",flat).range(left,right).ptr("left",left,"right",right).grid("matrix",matrix,-1,-1).step(START,"目标为 "+target+"。右开边界 "+right+" 可以指到最后一格之外，程序只访问区间内部。","n",n,"total",total,"left",left,"right",right,"target",target);
+        while (left < right) { // 非空区间才有合法中点
+            int mid = left + (right - left) / 2; // 保证 left ≤ mid < right
+            int r = mid / n, c = mid % n; // 整除定位行，取余定位列
+            //> t.use("行优先展开 · 仅供观察").range(left,right).ptr("left",left,"mid",mid,"right",right).focus(mid).grid("matrix",matrix,r,c).quiz("mid="+mid+" 对应哪一列？",c,"每行有 "+n+" 个数，列下标等于 "+mid+" % "+n+"。").step(READ,"线性下标 "+mid+" 对应 ("+r+", "+c+")，该格的值是 "+matrix[r][c]+"。","left",left,"right",right,"mid",mid,"r",r,"c",c,"target",target);
+            //< t.quiz("接下来 left 会右移吗？（是/否）",matrix[r][c]<target,"只有当前值严格小于目标，才能排除 mid 本身。").step(COMPARE,"比较 "+matrix[r][c]+" 和 "+target+"，寻找第一个不小于目标的位置。");
+            if (matrix[r][c] < target) { // 中点及它左边都太小
+                left = mid + 1; // mid 已排除，不会再访问
+                //> t.use("行优先展开 · 仅供观察").range(left,right).ptr("left",left,"mid",mid,"right",right).var("left",left).step(MOVE_POINTER,"中点值偏小，把 left 移到 "+left+"。");
+            } else { // 中点可能就是第一个达标位置
+                right = mid; // 保留中点作为可能的分界，继续看它的左边
+                //> t.use("行优先展开 · 仅供观察").range(left,right).ptr("left",left,"mid",mid,"right",right).var("right",right).step(MOVE_POINTER,"把 right 收到 "+right+"。即使中点恰好相等，也继续检查更靠左的位置。");
+            }
+        }
+        //< t.use("行优先展开 · 仅供观察").range(left,right).ptr("left",left,"right",right).focus(left<total?new int[]{left}:new int[0]).grid("matrix",matrix,left<total?left/n:-1,left<total?left%n:-1).step(RETURN_FUNCTION,left==total?"边界落在末尾之外，没有目标。":"首个达标位置为 "+left+"，其值是 "+flat[left]+"。"+(flat[left]==target?"正好命中。":"它比目标大，因此不存在。"),"left",left,"right",right,"target",target);
+        return left < total && matrix[left / n][left % n] == target; // 先检查下标，利用短路避免越界与除零
+    }

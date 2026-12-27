@@ -1,0 +1,48 @@
+name=乘积最大子数组
+topics=动态规划
+difficulty=2
+lc=152
+slug=maximum-product-subarray
+scene=观测值可能有正数、负数和零。选取一段连续观测值相乘，怎样找到最大的乘积？
+format=一行 1～40 个整数。所有连续段的乘积必须落在 int 范围，否则拒绝本次演示。输出非空连续段的最大乘积。
+pre=最大子数组和的固定终点思路、负数乘法改变大小关系、整数乘法的范围检查。
+idea=乘以正数保持大小关系，乘以负数会交换最大和最小。为了处理这种翻转，同时保存以上一位置结尾的最大乘积和最小乘积。每次还可从当前值重新开始。
+proof=以 i 结尾的每段要么只含当前数 x，要么由一段以 i − 1 结尾的段乘 x 获得。对固定 x，这个乘法函数单调或恒定，所以扩展后的两个极值一定来自之前的最大或最小乘积。
+vars=hi、lo 是当前结尾乘积的最大与最小值，p、q 分别是旧 hi、lo 乘当前值的候选，best 是所有终点中最大的乘积。
+invariant=一轮结束时 hi 和 lo 都必须以当前元素为最后一项，best 可以来自任何已经处理的终点。
+time=O(n)。每轮只比较旧最大、旧最小的延伸结果和当前数本身，每个数做固定次数的乘法和大小比较。
+space=O(1)。同时计算本轮的两个候选后就可以覆盖旧极值，代码不保存整张状态表。
+boundary=单独一个负数也要返回它本身。遇到 0 时两个结尾极值都变为 0，下一个元素可单独起步。负数个数为偶数时整段可能有最大乘积。
+mistakes=先覆盖 hi 再用新 hi 计算 lo 会把当前值重复乘一次。必须先用上一轮两个值算出 p 和 q。只保存最大值会漏掉连续负数翻正的机会。
+pitch=固定结尾后，负乘数会把最小乘积翻成最大乘积。我保留上一格两种极值，统一比较重启、接最大、接最小三个候选，再更新全局最优。
+template=public int maxProduct(int[] nums) {\n    int hi = nums[0], lo = nums[0], best = nums[0];\n    for (int i = 1; i < nums.length; i++) {\n        int x = nums[i];\n        int p = Math.multiplyExact(hi, x), q = Math.multiplyExact(lo, x);\n        hi = Math.max(x, Math.max(p, q));\n        lo = Math.min(x, Math.min(p, q));\n        best = Math.max(best, hi);\n    }\n    return best;\n}
+case=-2 3 -4 => 24
+case=2 3 -2 4 => 6
+case=-2 0 -1 => 0
+case=-5 => -5
+case=0 -3 -2 0 => 6
+run=int[] a = in.ints(); in.check(a.length >= 1 && a.length <= 40, "请输入 1～40 个整数"); return s.maxProduct(a);
+%%
+    public int maxProduct(int[] nums) { // 同时维护结尾乘积的最大、最小值
+        int hi = nums[0], lo = nums[0], best = nums[0]; // 第一个元素是唯一候选
+        //> String[][] view=new String[2][nums.length]; for(String[] row:view) Arrays.fill(row,"·"); view[0][0]=view[1][0]=String.valueOf(hi);
+        //> t.row("nums",nums).focus(0).grid("结尾乘积 · 行 0 最大 / 1 最小",view,0,0).step(START,"第一项独立成段。保留最小乘积，下一次遇到负数时它可能翻成最大值。","hi",hi,"lo",lo,"best",best);
+        for (int i = 1; i < nums.length; i++) { // 固定子数组的最后一个位置
+            int x = nums[i]; // 当前乘数
+            //> t.use("nums").focus(i).ptr("i",i).step(READ,"当前乘数是 "+x+"，"+(x<0?"乘法会颠倒大小关系。":x==0?"所有延长结果均为零。":"乘法保持大小关系。"),"i",i,"x",x,"hi",hi,"lo",lo,"best",best);
+            int p = Math.multiplyExact(hi, x); // 使用上一轮最大乘积，溢出时明确报告
+            //> t.grid("结尾乘积 · 行 0 最大 / 1 最小",view,0,i-1).var("p",p).step(UPDATE_VARIABLE,"用上一轮最大值 "+hi+" 乘 "+x+"，得到 "+p+"。");
+            int q = Math.multiplyExact(lo, x); // 这里要用上一轮最小乘积
+            //> t.grid("结尾乘积 · 行 0 最大 / 1 最小",view,1,i-1).var("p",p).var("q",q).step(UPDATE_VARIABLE,"三个候选为重启 "+x+"、接旧最大 "+p+"、接旧最小 "+q+"。");
+            hi = Math.max(x, Math.max(p, q)); // 选出新最大
+            //> view[0][i]=String.valueOf(hi);
+            //> t.grid("结尾乘积 · 行 0 最大 / 1 最小",view,0,i,i-1,nums.length+i-1).var("hi",hi).quiz("新的最大结尾乘积是多少？",hi,"在 "+x+"、"+p+"、"+q+" 中取最大。").step(UPDATE_DP,"本轮 hi = "+hi+"，还要从同一组三个候选里取最小。");
+            lo = Math.min(x, Math.min(p, q)); // 选出新最小
+            //> view[1][i]=String.valueOf(lo);
+            //> t.grid("结尾乘积 · 行 0 最大 / 1 最小",view,1,i,i-1,nums.length+i-1).var("lo",lo).step(UPDATE_DP,"本轮 lo = "+lo+"。两个极值均已就绪。");
+            best = Math.max(best, hi); // 只从各个终点的最大值更新全局答案
+            //> t.var("best",best).step(COMPARE,"到目前为止的全局最大乘积为 "+best+"。");
+        }
+        //< t.step(RETURN_FUNCTION,"比较过全部终点，最大乘积为 "+best+"。","best",best);
+        return best; // 最大乘积可以落在任意终点
+    }

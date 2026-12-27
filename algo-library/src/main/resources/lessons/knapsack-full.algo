@@ -1,0 +1,42 @@
+name=完全背包
+topics=动态规划
+difficulty=2
+lc=377
+slug=combination-sum-iv
+scene=仓库里每种货物都有充足库存。选择任意件装车，在总重量不超过上限的前提下让总价值最高。
+format=三行依次是物品重量数组、价值数组、容量（0～24）。每种物品可用任意多次，输出不超过容量的最大价值。两数组等长，至多 10 项，重量为正、价值非负，单项不超过 10⁷。关联题 377 改问按顺序计数。
+pre=0-1 背包的一维压缩，注意比较容量循环方向。
+idea=考虑当前种物品时，若至少取一件，取走一件后余下容量仍可继续使用当前种。把容量从小往大扫描，dp[c − w] 已经处理过当前种，可以安全地再加一件。
+proof=最优方案要么不用当前种，保留更新前的 dp[c]；要么用至少一件，删掉其中一件后成为允许当前种、容量不超过 c − w 的方案。后者可用当前行较小容量的最优值替换，因此无需再枚举件数。
+vars=i 是当前物品种类，w、v 为该种的单位重量与价值。dp[c] 是容量至多 c 时的最优价值。take 用的是本轮刚处理过的较小容量。
+invariant=处理同一种物品时，容量 c 之前的格子都已允许任意件当前物品，c 及其后方尚未加入当前种。这正是正序遍历能够复用同一物品的原因。
+time=O((n + 1)(C + 1))。每种物品最多检查 C 个容量，无需单独枚举取多少件。
+space=O(C + 1)。只用长度 C + 1 的滚动数组，不保留每种物品的单独一行。
+boundary=没有物品时结果为 0。重量大于容量则整个内层不执行。重量必须大于 0，否则正价值的零重量物品可以无限累加。
+mistakes=把内层容量倒序就会退化成每种只能选一次的 0-1 背包。这里可以不装满，不能把小于物品重量的格子判成无解。
+pitch=我将至少取一件的方案拆成一件加剩余子问题。因为余下部分仍可以用当前种，所以容量正序推进，自然允许重复使用。
+template=public int maxValue(int[] weight, int[] value, int cap) {\n    int[] dp = new int[cap + 1];\n    for (int i = 0; i < weight.length; i++)\n        for (int c = weight[i]; c <= cap; c++)\n            dp[c] = Math.max(dp[c], dp[c - weight[i]] + value[i]);\n    return dp[cap];\n}
+case=1 3 4|15 20 30|4 => 60
+case=2|3|6 => 9
+case=3 4|5 7|7 => 12
+case=[]|[]|5 => 0
+case=9|99|3 => 0
+run=int[] w = in.ints(), value = in.ints(); int cap = in.range(in.num(), 0, 24); in.check(w.length == value.length && w.length <= 10, "重量和价值数组应等长，至多 10 项"); for (int x : w) in.range(x, 1, 10000000); for (int x : value) in.range(x, 0, 10000000); return s.maxValue(w, value, cap);
+%%
+    public int maxValue(int[] weight, int[] value, int cap) { // 每种物品都可使用多次
+        int[] dp = new int[cap + 1]; // 空方案价值为 0，适用于每个容量上限
+        //> t.row("重量",weight).row("价值",value).row("dp",DP,dp).step(START,"同一种物品可重复选择。容量从小到大，左侧格子可以再次使用。","cap",cap,"dp",dp);
+        for (int i = 0; i < weight.length; i++) { // 一次引入一种物品
+            int w = weight[i], v = value[i]; // 单件重量与价值
+            //> t.use("重量").focus(i).use("价值").focus(i).use("dp").deps().focus().step(ENTER_LOOP,"处理种类 "+i+"，单件重 "+w+"、值 "+v+"。"+(w>cap?"所有容量都装不下。":"从容量 "+w+" 开始正序扫描。"),"i",i,"w",w,"v",v);
+            for (int c = w; c <= cap; c++) { // 容量从小到大，允许重复选
+                int keep = dp[c]; // 当前种一件也不选
+                int take = dp[c - w] + v; // 取一件之后可以继续取同一种
+                //> t.use("dp").ptr("c",c).focus(c).deps(c-w).step(READ,"保留原值 "+keep+"，或在容量 "+(c-w)+" 的最优值 "+dp[c-w]+" 上再加 "+v+"。","i",i,"c",c,"keep",keep,"take",take);
+                dp[c] = Math.max(keep, take); // 保存更高价值
+                //> t.row("dp",DP,dp).ptr("c",c).focus(c).deps(c-w).var("dp[c]",dp[c]).quiz("容量 "+c+" 的新最优值是多少？",dp[c],"较小容量允许已经放入同种物品。").step(UPDATE_DP,"写入 "+dp[c]+"。这个值之后还可能用于容量 "+(c+w)+"。");
+            }
+        }
+        //< t.use("dp").focus(cap).ptr().deps().step(RETURN_FUNCTION,"总容量 "+cap+"，可得到的最大价值是 "+dp[cap]+"。","cap",cap,"最大价值",dp[cap]);
+        return dp[cap]; // 以总容量为上限，不要求装满
+    }

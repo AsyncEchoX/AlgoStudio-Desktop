@@ -1,0 +1,87 @@
+final class In {
+    private final BufferedReader reader;
+    private int count;
+    In(BufferedReader reader) { this.reader=reader; }
+    void check(boolean ok, String explanation) {
+        if (!ok) throw new IllegalArgumentException(explanation);
+    }
+    int range(int x,int low,int high) {
+        check(x>=low && x<=high,"第 "+count+" 行数值范围应为 "+low+" 至 "+high+"。");
+        return x;
+    }
+    String line() throws IOException {
+        count++;
+        String value=reader.readLine();
+        if (value==null && count==1) return "";
+        check(value!=null,"缺少第 "+count+" 行输入，请按示例格式分行。");
+        check(value.length()<=4096,"第 "+count+" 行过长，请用更短的示例。");
+        return value.equals("\"\"") ? "" : value;
+    }
+    private int integer(String token) {
+        try { return Integer.parseInt(token.strip()); }
+        catch (NumberFormatException e) {
+            throw new IllegalArgumentException("第 "+count+" 行需要 32 位整数，请检查 “"+token+"”。");
+        }
+    }
+    int num() throws IOException { return integer(line()); }
+    private String[] split(String text) {
+        StringTokenizer st=new StringTokenizer(text," \t,，[]");
+        check(st.countTokens()<=128,"一行最多演示 128 项，请缩小输入。");
+        String[] words=new String[st.countTokens()];
+        for(int i=0;i<words.length;i++) words[i]=st.nextToken();
+        return words;
+    }
+    String[] words() throws IOException { return split(line()); }
+    private int[] numbers(String text) {
+        String[] tokens=split(text);
+        int[] a=new int[tokens.length];
+        for(int i=0;i<a.length;i++) a[i]=integer(tokens[i]);
+        return a;
+    }
+    int[] ints() throws IOException { return numbers(line()); }
+    int[][] grid() throws IOException {
+        String text=line().strip();
+        if (text.isBlank() || text.equals("[]")) return new int[0][0];
+        String[] rows=text.replaceAll("\\]\\s*[,，]\\s*\\[",";").split("[;；]",-1);
+        check(rows.length<=128,"矩阵最多 128 行。");
+        int[][] grid=new int[rows.length][];
+        for(int i=0;i<rows.length;i++) {
+            grid[i]=numbers(rows[i]);
+            check(grid[i].length>0 && grid[i].length==grid[0].length,"矩阵每行应包含相同数量的整数。");
+        }
+        return grid;
+    }
+    char[][] chars() throws IOException {
+        String[] rows=words();
+        char[][] grid=new char[rows.length][];
+        for(int i=0;i<rows.length;i++){
+            grid[i]=rows[i].toCharArray();
+            check(grid[i].length==grid[0].length,"字符矩阵每行应等长。");
+        }
+        return grid;
+    }
+    int[] initial() throws IOException {
+        String first = line().strip();
+        int[] a = first.equals("-") ? new int[0] : numbers(first);
+        check(a.length <= 64, "初始序列最多 64 项。");
+        return a;
+    }
+    String[][] operations() throws IOException {
+        List<String[]> commands = new ArrayList<>();
+        String next;
+        while ((next = reader.readLine()) != null) {
+            count++;
+            check(next.length() <= 4096, "第 " + count + " 行操作过长。");
+            if (next.isBlank()) continue;
+            check(commands.size() < 60, "最多演示 60 条操作，可将当前结果作为新输入。");
+            String[] tokens = split(next);
+            check(tokens.length > 0, "第 " + count + " 行需要操作名称。");
+            commands.add(tokens);
+        }
+        return commands.toArray(String[][]::new);
+    }
+    void end() throws IOException {
+        String s;
+        while ((s=reader.readLine())!=null) check(s.isBlank(),"数据行数过多，请按输入格式填写。");
+    }
+}

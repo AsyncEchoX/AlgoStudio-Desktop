@@ -1,0 +1,141 @@
+name=哈希表与冲突链
+topics=进阶数据结构,链表
+difficulty=2
+lc=0
+slug=
+scene=多个编号被分进同一个桶。逐条写入、更新、查询和删除记录，观察如何区分发生冲突的键，并保住同桶中的其他记录。
+format=第一行写若干对整数，按「键 值 键 值」排列。空表写 - 或 []，初始至多 64 对。后续每行一条命令，共至多 60 条。put k v 插入或更新，get k 查找，remove k 删除。\n每个键和值都允许使用带符号的 32 位整数。重复键以最后一次写入为准，表内同时最多有 64 个不同键。输出最终的 [[键, 值], …]，按键升序排列。查询值和删除前的值见变量区，未命中显示「未找到」。
+pre=整数取余、数组下标、单链表的虚拟头节点。先想一想 1、6、−4 除以 5 时如何得到同一个非负桶号。
+idea=固定使用 5 个桶，把键对 5 取余并将负余数调到 0～4。每个桶有一条链，首节点是哨兵。先比较键，找到才更新或删除。遇到同桶的其他键就沿 next 前进，走到链尾才确定新键可以插入。\n例如 1、6、11 都进桶 1。put 6 61 只改第二个键的值。remove 6 把 1 的 next 改为 11，另外两个键仍可查到。这里故意固定桶数以展示冲突，标准库通常会重新分配更多桶，具体散列函数和遍历顺序也可能不同。
+proof=相同键必然算出相同桶号。搜索过程中 prev 及其之前的有效节点都已排除，p 是第一个尚未排除的节点。命中就操作唯一的同键节点，走到空指针说明键在整张表中都不存在。删除只令前驱绕过目标，其他键的可达性保持不变。
+vars=b 是桶号，buckets[b] 是虚拟头节点。prev 是前驱，p 指向待比较节点，size 统计真实键数。画布上桶首键的上排是桶号，下排是首个真实键或 ∅。链上 @ 后的编号只表示节点身份。old 暂存被读取或删除的值。
+invariant=链上每个键所属的桶号都与它的散列值相符。每个键在表里至多出现一次。搜索中始终有 prev.next 指向 p，直到执行插入或删除的连接修改。
+time=单次操作扫描长度为 L 的链，最坏 O(1 + L)。设 n 个键均匀分布到 B 个桶，平均链长 n/B，平均查找为 O(1 + n/B)。固定 B = 5 时不能声称恒定时间。若总共 m 次操作且最多有 h 个不同键，最坏 O(m·(h + 1))，末尾另用 O(h log(h + 1)) 排序输出。
+space=5 个桶和 h 个有效节点占 O(5 + h)，单次查询或删除仅使用常数个指针。为按键升序显示结果，另需 O(h) 输出空间。
+boundary=负键的余数要归一化，最小整数不能先取绝对值。值 −1 也可能是合法数据，所以未找到与数值分开记录。删除缺失键不改变表，满表仍允许更新旧键。
+mistakes=同桶不代表同键。冲突时直接覆盖桶首会丢数据。删除 p 时要把 prev.next 接到 p.next，不能直接清空整条后缀。输出排序只是便于核对，表内各链没有按键排序。
+pitch=我先按键算桶号，再在桶内逐项比较。用虚拟头统一删除首项和中间项的处理。只有未命中才插入，命中时直接更新值，因此重复键不会增加表长。操作成本取决于链长。
+template=private static class Node {\n    int key, value;\n    Node next;\n    Node(int k, int v) { key = k; value = v; }\n}\nprivate final Node[] buckets = new Node[5];\nprivate Integer apply(String cmd, int key, int value) {\n    Node prev = buckets[Math.floorMod(key, buckets.length)];\n    while (prev.next != null && prev.next.key != key) prev = prev.next;\n    Node p = prev.next;\n    if (cmd.equals("put")) {\n        if (p == null) prev.next = new Node(key, value);\n        else p.value = value;\n        return value;\n    }\n    if (p == null) return null;\n    if (cmd.equals("remove")) prev.next = p.next;\n    return p.value;\n}\npublic List<List<Integer>> edit(int[] a, String[][] ops) {\n    for (int b = 0; b < buckets.length; ++b) buckets[b] = new Node(0, 0);\n    for (int i = 0; i < a.length; i += 2) apply("put", a[i], a[i+1]);\n    for (String[] op : ops) {\n        int value = op.length == 3 ? Integer.parseInt(op[2]) : 0;\n        apply(op[0], Integer.parseInt(op[1]), value);\n    }\n    List<List<Integer>> rows = new ArrayList<>();\n    for (Node head : buckets)\n        for (Node p = head.next; p != null; p = p.next)\n            rows.add(List.of(p.key, p.value));\n    rows.sort(Comparator.comparingInt(aRow -> aRow.getFirst()));\n    return rows;\n}
+case=1 10 6 60 11 110|put 6 61|get 6|remove 6|get 11|put -4 7|get 6 => [[-4, 7], [1, 10], [11, 110]]
+case=-|put 0 -1|get 0|get 5|remove 5 => [[0, -1]]
+case=4 9 4 10 -1 7|put 4 -4|remove -1 => [[4, -4]]
+case=2 20 7 70 12 120|remove 2|remove 12|get 7 => [[7, 70]]
+case=[]|get 1|remove 1 => []
+case=-2147483648 2147483647 2147483647 -2147483648|put -3 0|remove 2147483647 => [[-2147483648, 2147483647], [-3, 0]]
+case=8 2 -1 10 8 -7 => [[-1, 10], [8, -7]]
+case=- => []
+run=String first=in.line().strip(); int[] initial=first.equals("-")?new int[0]:new In(new BufferedReader(new StringReader(first))).ints(); return s.edit(initial,in.operations());
+%%
+    private static class Node { // 链上每个数据节点保存一对键值
+        int key, value; // 键负责匹配，值允许更新
+        Node next; // 指向同一桶的下一项
+        Node(int k, int v) { key = k; value = v; } // 新节点的后继默认为空
+    }
+
+    private final Node[] buckets = new Node[5]; // 每个桶始终保留一个虚拟头
+    private int size; // 不计入虚拟头，也不对更新重复计数
+
+    public List<List<Integer>> edit(int[] initial, String[][] ops) { // 初始键值对和后续操作共用同一张表
+        if (initial.length % 2 != 0 || initial.length > 128) throw new IllegalArgumentException("初始数据应为至多 64 对键值"); // 每个键都要有值
+        size = 0; // 从空表开始
+        for (int b = 0; b < buckets.length; b++) { // 建立各桶的哨兵
+            buckets[b] = new Node(0, 0); // 哨兵的键和值均不参与查询
+        }
+        //> ids.clear(); history.clear(); selected=-1; for(int b=0;b<buckets.length;b++) ids.put(buckets[b],b);
+        //> @buckets[b] = new Node(0, 0);@ draw(-1,null,null).step(START,"准备 5 个桶。每个桶有一个虚拟头，所有真实键都插在它后面。先按顺序写入 "+(initial.length/2)+" 对初始数据。","size",size,"桶数",buckets.length);
+        for (int i = 0; i < initial.length; i += 2) { // 每次读取相邻的一个键和一个值
+            //< t.step(READ,"写入初始键 "+initial[i]+" 和值 "+initial[i+1]+"。若已有这个键，就更新原值。","i",i,"key",initial[i],"value",initial[i+1],"size",size);
+            apply("put", initial[i], initial[i + 1]); // 初始重复键与普通更新相同
+        }
+        //< draw(selected,null,null).step(EXIT_LOOP,"初始数据处理结束，表内有 "+size+" 个不同的键。随后执行 "+ops.length+" 条操作。","size",size,"命令数",ops.length);
+        for (int i = 0; i < ops.length; i++) { // 后续命令能看到前面的修改
+            String[] op = ops[i]; // 一行中的命令和参数
+            String cmd = op[0]; // 操作名决定参数数量
+            //> draw(selected,null,null).step(COMMAND,"第 "+(i+1)+" 条操作 "+String.join(" ",op)+"。当前有 "+size+" 个不同的键。","i",i,"cmd",cmd,"op",op,"size",size,"查询与删除",history);
+            boolean put = cmd.equals("put"); // 只有写入需要一个附加值
+            if (!put && !cmd.equals("get") && !cmd.equals("remove")) throw new IllegalArgumentException("仅支持 put、get、remove"); // 进入查找前先检查操作名
+            if (op.length != (put ? 3 : 2)) throw new IllegalArgumentException("请检查键和值的个数"); // put 有两个参数，另一类只有一个键
+            int key = Integer.parseInt(op[1]); // 允许负键和边界值
+            int value = put ? Integer.parseInt(op[2]) : 0; // 查找和删除忽略值参数
+            Integer result = apply(cmd, key, value); // 返回写入值、查询值、删除前的值或空标记
+            //> String shown=result==null?"未找到":result.toString(); if(!put) history.add(cmd+"("+key+") → "+shown);
+            //> draw(selected,null,null).step(UPDATE_VARIABLE,put?"键 "+key+" 现在对应 "+value+"。":cmd.equals("get")?"查询键 "+key+"，结果为 "+shown+"。表内数据保持不变。":result==null?"键 "+key+" 不存在，没有删除数据。":"已删除键 "+key+"，原值为 "+result+"。","cmd",cmd,"key",key,"result",shown,"size",size,"查询与删除",history);
+        }
+        List<List<Integer>> rows = new ArrayList<>(); // 遍历所有桶以生成结果
+        for (Node head : buckets) { // 空桶也有哨兵
+            for (Node p = head.next; p != null; p = p.next) { // 跳过虚拟头，沿链前进
+                rows.add(List.of(p.key, p.value)); // 保存当前键值对
+            }
+        }
+        rows.sort(Comparator.comparingInt(row -> row.getFirst())); // 只排序输出，不改变桶内链接
+        //> draw(selected,null,null).row("键值对",HASH,rows.stream().map(row->row.get(0)+"="+row.get(1)).toList()).step(WRITE,"为便于核对，把 "+size+" 对结果按键升序排列。各桶的链仍然保持原有顺序。","size",size,"rows",rows,"查询与删除",history);
+        //< t.step(RETURN_FUNCTION,"最终保留 "+size+" 个不同的键。查询与删除的结果可在变量区回看。");
+        return rows; // 返回按键排序的全部映射
+    }
+
+    private Integer apply(String cmd, int key, int value) { // 三种命令共享定位和碰撞处理
+        //> t.enter("apply",cmd+", "+key).step(ENTER_FUNCTION,"先定位键 "+key+" 所在的桶，再沿链比较真实键。","cmd",cmd,"key",key,"size",size);
+        int b = Math.floorMod(key, buckets.length); // 负键也能得到 0 到 4 的桶号
+        //> selected=b; int rem=key%buckets.length;
+        //> draw(b,null,null).var("b",b).var("余数",rem).quiz("键 "+key+" 会进入哪个桶？",b,"原余数为 "+rem+"。"+(rem<0?"加上桶数 "+buckets.length+" 得到 "+b+"。":"余数已经非负。")).step(UPDATE_VARIABLE,"键 "+key+" 定位到桶 "+b+"。"+(buckets[b].next==null?"这个桶还是空的。":"桶中已有数据，必须逐个核对键。"));
+        Node prev = buckets[b]; // 先让前驱指向虚拟头
+        Node p = prev.next; // 从第一个真实节点开始
+        //> draw(b,prev,p).step(READ,p==null?"首项为空，这条链没有匹配键。":"从桶 "+b+" 的首键 "+p.key+" 开始查找。");
+        while (p != null) { // 空指针表示这条链已查完
+            //< t.count(0,1).quiz("当前节点的键等于 "+key+" 吗？（是/否）",p.key==key,"必须比较键本身。当前键为 "+p.key+"，值为 "+p.value+"。").step(COMPARE,p.key==key?"命中键 "+key+"，可以停止向后查找。":"键 "+p.key+" 与 "+key+" 同桶但不同，发生散列冲突。");
+            if (p.key == key) break; // 只有键相同才算命中
+            prev = p; // 已排除当前节点，记住它作为前驱
+            p = prev.next; // 前往同桶的下一项
+            //> draw(b,prev,p).step(MOVE_POINTER,p==null?"沿 next 到达链尾，没有匹配键。":"跳过键 "+prev.key+"，下一项的键是 "+p.key+"。");
+        }
+        if (cmd.equals("put")) { // 插入或更新
+            //< t.var("value",value).quiz("这次写入会增加键的数量吗？（是/否）",p==null,p==null?"整条链都没有这个键。":"已有同键节点，只需改值。").step(COMPARE,p==null?"这是新键，需要增加一个节点。":"找到已有键 "+key+"，准备把旧值 "+p.value+" 改为 "+value+"。");
+            if (p == null) { // 新键追加到链尾
+                if (size >= 64) throw new IllegalArgumentException("同时最多保留 64 个不同的键"); // 更新已有键不受此限
+                p = new Node(key, value); // 先分配节点，再接入桶链
+                //> draw(b,prev,p).step(INSERT,"创建 "+key+"="+value+"。新节点尚未接到链上，表长仍为 "+size+"。");
+                prev.next = p; // 原链为空时前驱就是虚拟头
+                //> draw(b,prev,p).step(UPDATE_EDGE,(prev==buckets[b]?"虚拟头":"键 "+prev.key)+" 的 next 现在指向新键 "+key+"。");
+                size++; // 只有插入才增加键数
+                //> t.var("size",size).step(UPDATE_VARIABLE,"表内新增一个不同的键，键数增为 "+size+"。");
+            } else { // 命中已有键
+                p.value = value; // 不移动节点，也不改变表长
+                //> draw(b,prev,p).step(WRITE,"已有节点的值改为 "+value+"，键和前后链接都不变，键数仍为 "+size+"。");
+            }
+            //< draw(b,null,null).leave(value).var("size",size).step(RETURN_FUNCTION,"写入结束，键 "+key+" 现在对应 "+value+"。");
+            return value; // 返回实际写入的值
+        }
+        if (p == null) { // 查询或删除的键不存在
+            //< draw(b,null,null).leave("未找到").var("size",size).step(RETURN_FUNCTION,"桶 "+b+" 中没有键 "+key+"。返回未找到标记，表保持不变。");
+            return null; // 空标记不会与整数 −1 混淆
+        }
+        int old = p.value; // 在修改链接之前记下旧值
+        //> t.var("old",old).quiz("键 "+key+" 当前对应的值是多少？",old,"命中的节点为 "+key+"="+old+"。").step(READ,"读到键 "+key+" 的值 "+old+"。"+(cmd.equals("remove")?"先保存它，再改变前驱链接。":"查询只读，不改变链表。"));
+        if (cmd.equals("remove")) { // 只有删除才改动结构
+            prev.next = p.next; // 绕过命中节点，保留后续链段
+            //> draw(b,prev,p).step(UPDATE_EDGE,"将前驱的 next 改为"+(p.next==null?"空指针":"指向键 "+p.next.key)+"。原节点 "+key+" 已不再能从桶首到达。");
+            size--; // 确认移除后再缩小表长
+            //> draw(b,null,null).var("size",size).step(DELETE,"移走键 "+key+"，其余键仍可查到。表内还剩 "+size+" 项。");
+        }
+        //< draw(b,null,null).leave(old).var("size",size).step(RETURN_FUNCTION,"交回"+(cmd.equals("remove")?"删除前的":"查到的")+"值 "+old+"。");
+        return old; // 命中时返回旧值，不用特殊整数充当空标记
+    }
+
+    //> private final IdentityHashMap<Node,Integer> ids = new IdentityHashMap<>();
+    //> private final List<String> history = new ArrayList<>();
+    //> private int selected;
+    //> private int id(Node p) { return p==null?1000:ids.computeIfAbsent(p,k->ids.size()); }
+    //> private TraceBuilder draw(int b,Node prev,Node p) {
+    //> List<String> heads=new ArrayList<>(), pairs=new ArrayList<>(); int index=-1;
+    //> for(int j=0;j<buckets.length;j++){ Node head=buckets[j].next; heads.add(j+"="+(head==null?"∅":head.key)); for(Node q=head;q!=null;q=q.next){ if(q==p) index=pairs.size(); pairs.add(q.key+"="+q.value); } }
+    //> t.row("桶首键",HASH,heads); if(b>=0)t.focus(b); t.row("键值对",HASH,pairs); if(index>=0)t.focus(index);
+    //> if(b<0)return t;
+    //> List<Node> nodes=new ArrayList<>();
+    //> for(Node q=buckets[b];q!=null;q=q.next){ nodes.add(q); if(q==prev && p!=null && index<0) nodes.add(p); }
+    //> List<Vertex> vs=new ArrayList<>(); List<Edge> edges=new ArrayList<>();
+    //> for(Node q:nodes){vs.add(new Vertex(id(q),q==buckets[b]?"桶 "+b:q.key+"="+q.value,q==p?ACTIVE:q==prev?FOCUS:NORMAL));edges.add(new Edge(id(q),id(q.next),"",true,q==prev?ACTIVE:q==p&&index<0?MUTED:NORMAL));}
+    //> boolean exhausted=prev!=null&&p==null;
+    //> vs.add(new Vertex(id(null),"null",exhausted?ACTIVE:NORMAL));
+    //> if(prev!=null)t.var("prev",id(prev)).var("p",p==null?"null":id(p));
+    //> return t.network("桶内链表",LIST,vs,edges,"prev",prev==null?null:id(prev),"p",p==null?null:id(p));
+    //> }

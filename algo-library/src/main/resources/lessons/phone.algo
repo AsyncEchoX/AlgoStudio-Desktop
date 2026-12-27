@@ -1,0 +1,56 @@
+name=电话号码的字母组合
+topics=递归与回溯
+difficulty=2
+lc=17
+slug=letter-combinations-of-a-phone-number
+scene=按旧式电话键盘的字母对应关系，每个数字选择一个字母。列出整串数字可能代表的所有字母串。
+format=输入最多 3 位由 2～9 组成的数字串，空串写 ""。输出电话按键对应字母的所有组合，按按键上的字母顺序排列。
+pre=字符串索引、字符 '2' 到整数 2 的转换、递归笛卡尔积。
+idea=把每一个数字视为一层，每层必须从对应按键的字母中选一个。使用固定长度字符数组保存每个位置，更换同一层的选择时直接覆盖该位置即可。
+proof=每一位的字母选择与其他位独立。对于任意合法字符串，第 i 层都有且仅有一个分支对应它的第 i 个字母，沿这些分支即可生成它。
+vars=map[d] 是按键 d 的字符表，i 是待填位置，letters 是当前层能选的字母，path 只有下标小于 i 的部分已经确定。
+invariant=进入第 i 层，path 的前 i 个字符已与前 i 个数字一一对应。第 i 层及之后的旧字符可以直接覆盖。
+time=若各位对应数量的乘积为 M，长度为 n，则叶子处复制字符数组共 O(n · M)，每层分支最多 4 个，最坏为 O(n · 4ⁿ)。
+space=不计结果需要 O(n + 1) 的路径与栈。保存 M 个长度为 n 的字符串需要 O(n · M)。
+boundary=空串按题意返回空列表。7 和 9 各有四个字母，其余有效键各有三个。0、1 没有英文字母。
+mistakes=用数字字符直接作下标会访问字符编码位置，应先减 '0'。保存时构造 new String(path)，不要保存会继续改写的字符数组。
+pitch=这道题求的是各个按键候选集合的笛卡尔积。递归深度就是还要填的字符位置，固定长度数组可以免去末尾删除操作。
+template=public List<String> letterCombinations(String digits) {\n    List<String> ans = new ArrayList<>();\n    if (!digits.isEmpty()) dfs(digits, 0, new char[digits.length()], ans);\n    return ans;\n}\nprivate final String[] map = {"", "", "abc", "def", "ghi",\n    "jkl", "mno", "pqrs", "tuv", "wxyz"};\nprivate void dfs(String digits, int i, char[] path, List<String> ans) {\n    if (i == digits.length()) { ans.add(new String(path)); return; }\n    for (char ch : map[digits.charAt(i) - '0'].toCharArray()) {\n        path[i] = ch; dfs(digits, i + 1, path, ans);\n    }\n}
+case=23 => [ad, ae, af, bd, be, bf, cd, ce, cf]
+case=7 => [p, q, r, s]
+case="" => []
+case=92 => [wa, wb, wc, xa, xb, xc, ya, yb, yc, za, zb, zc]
+run=String digits = in.line(); in.check(digits.matches("[2-9]{0,3}"), "仅支持 2～9，最多 3 位"); return s.letterCombinations(digits);
+%%
+    private final String[] map = {"", "", "abc", "def", "ghi", // 0、1 留空，下标可直接用数字
+        "jkl", "mno", "pqrs", "tuv", "wxyz"}; // 7 和 9 对应四个字母
+
+    public List<String> letterCombinations(String digits) { // 每位数字都要生成一个字母
+        List<String> ans = new ArrayList<>(); // 按键盘字母顺序收集
+        //> t.tree().row("数字",STRING,digits).row("path",STRING,"").step(START,"每个数字占一层，每层恰好选一个字母。","digits",digits);
+        if (!digits.isEmpty()) { // 空输入直接保留空列表
+            dfs(digits, 0, new char[digits.length()], ans); // 为每个位置分配一个字符
+        }
+        //< t.use("数字").focus().ptr().remove("候选").step(RETURN_FUNCTION,"总共得到 "+ans.size()+" 个组合。","ans",ans);
+        return ans; // 返回按键顺序生成的所有组合
+    }
+
+    private void dfs(String digits, int i, char[] path, List<String> ans) { // [0, i) 已填写
+        //> t.enter("dfs","i="+i).use("数字").focus().ptr("i",i).step(ENTER_FUNCTION,"已填 "+i+" 位，下次只会覆盖尚未固定的字符。","i",i,"前缀",new String(path,0,i));
+        if (i == digits.length()) { // 每一位都选好了
+            ans.add(new String(path)); // 创建字符串副本
+            //> t.row("ans",RESULT,ans).focus(ans.size()-1).step(WRITE,"保存 "+new String(path)+"，后面的覆盖不会改变它。");
+            //< t.leave("void").step(RETURN_FUNCTION,"完成一个组合，返回上一位。");
+            return; // 本次填完，返回调用处尝试下一种字母
+        }
+        String letters = map[digits.charAt(i) - '0']; // 字符转数值后查按键表
+        //> t.row("候选",STRING,letters).var("letters",letters).quiz("数字 "+digits.charAt(i)+" 对应几个字母？",letters.length(),"按键上的字母是 "+letters+"。").step(READ,"按键 "+digits.charAt(i)+" 的候选字母为 "+letters+"。");
+        for (char ch : letters.toCharArray()) { // 同一位轮流使用这些字母
+            path[i] = ch; // 覆盖旧分支留下的值
+            //> t.use("数字").ptr("i",i).row("候选",STRING,letters).focus(letters.indexOf(ch)).row("path",STRING,new String(path,0,i+1)).focus(i).step(WRITE,"位置 "+i+" 写入 "+ch+"。","i",i,"ch",ch,"前缀",new String(path,0,i+1));
+            dfs(digits, i + 1, path, ans); // 后一位独立选择
+            //> t.use("数字").ptr("i",i).row("候选",STRING,letters).row("path",STRING,new String(path,0,i)).step(BACKTRACK,"返回位置 "+i+"。有效前缀缩短，旧字符下一次会被覆盖。","i",i,"前缀",new String(path,0,i));
+        }
+        //< t.leave("void").step(RETURN_FUNCTION,"该按键的所有字母都已试完。");
+        return; // 这一按键上的所有字母已处理完
+    }

@@ -1,0 +1,80 @@
+name=双端队列操作
+topics=栈队列与堆
+difficulty=1
+lc=0
+slug=
+scene=双端任务栏允许普通任务排到末尾，也允许紧急任务插到最前。模拟从两端加入、取出和查看任务后的队列。
+format=首行是从左到右的初始序列，空队列写 -。后面每行一条操作。first x、last x 分别向左、右加入，popfirst、poplast 分别从左、右移除，front、back 查看首尾。输出最终序列。最多 60 条操作、64 个在队元素。
+pre=栈和普通队列、两端的访问限制。
+idea=两端都可以加入和移除。在左边执行 first，左端就被新值占据，原有值的相对次序不变。右侧操作同理。可以只用一种结构表达栈或队列。
+proof=任何首端操作只影响最前面的一个位置，末端操作只影响最后一个位置。中间元素的相对顺序始终保留，所以在每次执行后，两个端点都对应真实的首项和尾项。
+vars=q 存从左至右的内容，front 和 back 表示两个端点，value 记录当前加、删或读取的值，i 指向当前操作。
+invariant=每次命令结束后，q 是所有未被移除项的有序排列。front、back 只读，popfirst、poplast 会改变长度。
+time=六种端点操作均摊 O(1)，不依赖队列长度。初始有 n 个元素、m 条指令，含输出共 O(n+m)。
+space=设过程中最大长度为 h，队列存储为 O(h)，处理单条命令只需 O(1) 临时空间，输出另计。
+boundary=只剩一个元素时，两端都能看到它，但移除一次就空了。初始空队列可从任意一端开始加入。
+mistakes=把 first 当成读指令会改错队列。维护滑动窗口时要确认过期项从首端移除，较差候选从尾端移除。
+pitch=双端队列既能模拟同端进出的栈，又能模拟异端进出的队列。解释滑动窗口时，我会分别说明队首和队尾的责任。
+template=List<Integer> edit(int[] a, String[][] ops) {\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int x : a) q.addLast(x);\n    for (String[] op : ops) {\n        switch (op[0]) {\n            case "last" -> q.addLast(Integer.parseInt(op[1]));\n            case "popfirst" -> q.removeFirst();\n            case "front" -> q.getFirst();\n            case "first" -> q.addFirst(Integer.parseInt(op[1]));\n            case "poplast" -> q.removeLast();\n            case "back" -> q.getLast();\n        }\n    }\n    return new ArrayList<>(q);\n}
+case=2 3|first 1|last 5|front|back|popfirst|poplast => [2, 3]
+case=-|last 7|front|poplast => []
+case=4|first 4|poplast|first 0 => [0, 4]
+case=-2147483648|last 2147483647|back => [-2147483648, 2147483647]
+case=- => []
+run=return s.edit(in.initial(), in.operations());
+%%
+    public List<Integer> edit(int[] a, String[][] ops) { // 初始序列和命令脚本分别传入
+        Deque<Integer> q = new ArrayDeque<>(); // 两端都可访问，按本结构的约定使用
+        //> t.row("q",DEQUE,q).step(START,"先从左到右建立双端队列。每次把新值放到队尾。","size",0);
+        for (int x : a) { // 按初始顺序依次加入
+            q.addLast(x); // 放在队尾，已有元素顺序保持不变
+            //> t.row("q",DEQUE,q).ptr("front",0,"back",q.size()-1).focus(q.size()-1).step(ENQUEUE,"初始值 "+x+" 放在队尾。","x",x,"size",q.size());
+        }
+        //< t.quiz("执行第一条指令前共有几项？",q.size(),"初始数组的每一项刚好加入一次。").step(EXIT_LOOP,"初始双端队列已建立，共 "+q.size()+" 项。","size",q.size(),"q",q);
+        for (int i = 0; i < ops.length; ++i) { // 按次序处理修改或查询
+            String[] op = ops[i]; // 第一项是命令，写入时第二项是值
+            //> t.use("q").focus().step(COMMAND,"执行第 "+(i+1)+" 条指令 "+String.join(" ",op)+"。","i",i,"op",op,"size",q.size(),"q",q);
+            String cmd = op[0]; // 按首个单词选择操作
+            boolean write = cmd.equals("first") || cmd.equals("last"); // 仅加入操作带有值
+            if (op.length != (write ? 2 : 1)) throw new IllegalArgumentException("命令参数个数不对"); // 拒绝缺失或多余的参数
+            if (write && q.size() == 64) throw new IllegalArgumentException("最多保留 64 项"); // 检查容量上限
+            if (!write && q.isEmpty()) throw new IllegalArgumentException("双端队列为空，先加入元素"); // 空结构没有可读端点
+            if (cmd.equals("last")) { // 在队尾加入一项
+                int value = Integer.parseInt(op[1]); // 解析要加入的整数
+                //> t.quiz("加入 "+value+" 后，队尾的值是多少？",value,"新值放在队尾，旧元素相对顺序不变。").step(READ,"准备把 "+value+" 放到队尾。","i",i,"value",value,"size",q.size());
+                q.addLast(value); // 这一步长度加一
+                //> t.row("q",DEQUE,q).ptr("front",0,"back",q.size()-1).focus(q.size()-1).step(ENQUEUE,"现在队尾是 "+value+"，共有 "+q.size()+" 项。","i",i,"value",value,"size",q.size(),"q",q);
+            }
+            else if (cmd.equals("first")) { // 在队首加入一项
+                int value = Integer.parseInt(op[1]); // 解析要加入的整数
+                //> t.quiz("加入 "+value+" 后，队首的值是多少？",value,"新值放在队首，旧元素相对顺序不变。").step(READ,"准备把 "+value+" 放到队首。","i",i,"value",value,"size",q.size());
+                q.addFirst(value); // 这一步长度加一
+                //> t.row("q",DEQUE,q).ptr("front",0,"back",q.size()-1).focus(0).step(ENQUEUE,"现在队首是 "+value+"，共有 "+q.size()+" 项。","i",i,"value",value,"size",q.size(),"q",q);
+            }
+            else if (cmd.equals("popfirst")) { // 从队首取走一项
+                int value = q.getFirst(); // 读取队首的值，长度不变
+                //> t.use("q").focus(0).quiz("此时队首的值是多少？",value,"从左侧读取，取到当前序列第一项。").step(READ,"队首是 "+value+"，读取不会删除它。","i",i,"value",value,"size",q.size(),"q",q);
+                q.removeFirst(); // 移除刚读出的项
+                //> t.row("q",DEQUE,q); if (!q.isEmpty()) t.ptr("front",0,"back",q.size()-1).focus(0); t.step(DEQUEUE,"删除队首 "+value+"，"+(q.isEmpty()?"已无剩余元素。":"新的队首为 "+q.getFirst()+"。"),"i",i,"value",value,"size",q.size(),"q",q);
+            }
+            else if (cmd.equals("poplast")) { // 从队尾取走一项
+                int value = q.getLast(); // 读取队尾的值，长度不变
+                //> t.use("q").focus(q.size()-1).quiz("此时队尾的值是多少？",value,"从右侧读取，取到当前序列最后一项。").step(READ,"队尾是 "+value+"，读取不会删除它。","i",i,"value",value,"size",q.size(),"q",q);
+                q.removeLast(); // 移除刚读出的项
+                //> t.row("q",DEQUE,q); if (!q.isEmpty()) t.ptr("front",0,"back",q.size()-1).focus(q.size()-1); t.step(DEQUEUE,"删除队尾 "+value+"，"+(q.isEmpty()?"已无剩余元素。":"新的队尾为 "+q.getLast()+"。"),"i",i,"value",value,"size",q.size(),"q",q);
+            }
+            else if (cmd.equals("front")) { // 仅读取队首
+                int value = q.getFirst(); // 读取队首的值，长度不变
+                //> t.use("q").focus(0).quiz("此时队首的值是多少？",value,"从左侧读取，取到当前序列第一项。").step(READ,"队首是 "+value+"，读取不会删除它。","i",i,"value",value,"size",q.size(),"q",q);
+            }
+            else if (cmd.equals("back")) { // 仅读取队尾
+                int value = q.getLast(); // 读取队尾的值，长度不变
+                //> t.use("q").focus(q.size()-1).quiz("此时队尾的值是多少？",value,"从右侧读取，取到当前序列最后一项。").step(READ,"队尾是 "+value+"，读取不会删除它。","i",i,"value",value,"size",q.size(),"q",q);
+            }
+            else { // 只接受课例说明中的命令
+                throw new IllegalArgumentException("未知操作 " + cmd); // 拒绝拼错的命令
+            }
+        }
+        //< t.use("q").focus().step(RETURN_FUNCTION,"指令全部执行完，按队首到队尾输出。","size",q.size(),"q",q);
+        return new ArrayList<>(q); // 以独立列表交付当前顺序
+    }

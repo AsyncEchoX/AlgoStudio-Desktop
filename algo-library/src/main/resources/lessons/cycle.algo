@@ -1,0 +1,90 @@
+name=环形链表
+topics=链表
+difficulty=1
+lc=141
+slug=linked-list-cycle
+scene=遍历一条引用链之前，想知道不断沿 next 前进是否一定能停下来。链尾可能连回任意一个节点。
+format=第一行是节点值，第二行是尾节点接回的下标 pos，−1 表示无环。最多 48 个节点，输出 true 或 false。
+pre=引用相等与数值相等、短路判断、快慢指针。
+idea=要判断沿 next 能否走回旧节点，设慢指针每轮走一步，快指针每轮走两步。若快指针到达空指针就没有环，否则两个指针最终会相遇。
+proof=若存在长为 c 的环，慢指针进入后两者都在环中。快指针每轮相对前进一格，至多 c 轮就会追上；无环链上的不同步数不可能到达同一非空节点。
+vars=slow 每轮走一步，fast 每轮走两步。pos 只用于构造输入，不参与判断。
+invariant=完成第 r 轮移动时 slow 沿链走过 r 条边，fast 走过 2r 条边。每轮开始先确保快指针能安全取两次 next。
+time=O(n)。无环时快指针至多走完整条链，有环时慢指针走到入口再走至多一圈。
+space=O(1)。只记录两个引用，无需保存已访问节点集合。
+boundary=空链、单节点无环都为 false；单节点自环在第一轮移动后相遇。重复值无法证明有环。
+mistakes=不能在移动前用 slow == fast 作为成功条件。先判断 fast，再判断 fast.next，避免空指针。
+pitch=我用每轮速度差一格的两个引用。能走到链尾就排除环，否则在环内每种相对距离都能出现，必然相遇。
+template=public boolean hasCycle(ListNode head) {\n    ListNode slow = head, fast = head;\n    while (fast != null && fast.next != null) {\n        slow = slow.next;\n        fast = fast.next.next;\n        if (slow == fast) return true;\n    }\n    return false;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int x) { val = x; }\n}\n\nListNode cycle(int[] a, int pos) {\n    ListNode dummy = new ListNode(0), tail = dummy, entry = null;\n    for (int i = 0; i < a.length; i++) {\n        tail = tail.next = new ListNode(a[i]);\n        if (i == pos) entry = tail;\n    }\n    tail.next = entry;\n    return dummy.next;\n}
+case=3 2 0 -4|1 => true
+case=[]|-1 => false
+case=9|0 => true
+case=1 1 1|-1 => false
+run=int[] a=in.ints(); in.check(a.length<=48,"链表最多演示 48 个节点"); int pos=in.range(in.num(),-1,a.length-1); return s.hasCycle(s.cycle(a,pos));
+%%
+    public boolean hasCycle(ListNode head) { // 判断沿 next 是否进入环
+        ListNode slow = head, fast = head; // 两个引用同时从头出发
+        //> remember(head); t.network(view(head,"slow",slow,"fast",fast)).step(START,"两指针起点相同，必须先移动再比较。","slow",ref(slow),"fast",ref(fast));
+        while (fast != null && fast.next != null) { // 快指针能连续读取两个 next
+            slow = slow.next; // 慢指针走一步
+            //> t.network(view(slow,"slow",slow,"fast",fast)).step(MOVE_POINTER,"慢指针只沿 next 前进一步，来到 "+ref(slow)+"。","slow",ref(slow),"fast",ref(fast));
+            fast = fast.next.next; // 快指针走两步
+            //> t.network(view(fast,"slow",slow,"fast",fast)).var("fast",ref(fast)).step(MOVE_POINTER,"快指针跨过一个节点，到达 "+ref(fast)+"。");
+            //< t.quiz("两指针现在指向同一个对象吗？（是/否）",slow==fast,"看节点的 @ 编号，相同的值可能属于不同对象。").step(COMPARE,slow==fast?"走了不同距离，却到达同一个节点，链中存在环。":"节点身份不同，先检查下一轮能否继续。");
+            if (slow == fast) { // 必须比较对象身份
+                //< t.step(RETURN_FUNCTION,"移动后相遇，返回 true。");
+                return true; // 快慢指针在环内相遇
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"快指针已到尾部或 null，没有环。");
+        return false; // 快指针无法再走两步
+    }
+
+    static class ListNode { // 用对象身份区分值相同的节点
+        int val; // 节点携带的数值
+        ListNode next; // 指向后继，末尾是 null
+        ListNode(int val) { this.val = val; } // 新建独立节点
+    }
+
+    ListNode list(int[] a) { // 输入适配，尾部先建
+        ListNode head = null; // 空数组对应空链
+        for (int i = a.length - 1; i >= 0; --i) { // 逆序头插后次序不变
+            ListNode p = new ListNode(a[i]); // 每一项单独分配
+            p.next = head; // 接上已有后缀
+            head = p; // 更新头引用
+        }
+        return head; // 把首节点交给核心方法
+    }
+
+    ListNode cycle(int[] a, int pos) { // 仅构造输入时知道环入口
+        ListNode head = list(a); // 先建无环链
+        if (pos < 0) return head; // −1 表示尾节点没有后继
+        ListNode entry = head, tail = head; // 两个位置一开始都在头
+        for (int i = 0; i < pos; i++) entry = entry.next; // 找到指定下标
+        while (tail.next != null) tail = tail.next; // 最后一项的后继原本为空
+        tail.next = entry; // 把尾部接回入口
+        return head; // 不把 pos 传给判环方法
+    }
+    //> private final List<ListNode> known = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), muted = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //>     for (ListNode p : heads) while (p != null && !known.contains(p)) { known.add(p); p = p.next; }
+    //> }
+    //> private void dummy(ListNode p) { sentinels.add(p); remember(p); }
+    //> private String ref(ListNode p) { return p == null ? "null" : (sentinels.contains(p) ? "dummy" : p.val + " @" + known.indexOf(p)); }
+    //> private Network view(ListNode active, Object... refs) {
+    //>     remember(active);
+    //>     var vs = new ArrayList<Vertex>(); var es = new ArrayList<Edge>();
+    //>     var ps = new LinkedHashMap<String,Integer>();
+    //>     for (int j = 0; j < refs.length; j += 2) {
+    //>         ListNode q = (ListNode) refs[j + 1];
+    //>         if (q != null) { remember(q); ps.put((String) refs[j], known.indexOf(q)); }
+    //>     }
+    //>     for (int i = 0; i < known.size(); i++) {
+    //>         ListNode p = known.get(i);
+    //>         Mark mark = p == active ? ACTIVE : muted.contains(p) ? MUTED : sentinels.contains(p) ? FOCUS : NORMAL;
+    //>         vs.add(new Vertex(i, sentinels.contains(p) ? "dummy" : "" + p.val, mark));
+    //>         if (p.next != null && known.contains(p.next)) es.add(new Edge(i, known.indexOf(p.next), "next", true, p == active ? ACTIVE : muted.contains(p) ? MUTED : NORMAL));
+    //>     }
+    //>     return new Network("链表 · next", LIST, vs, es, ps);
+    //> }

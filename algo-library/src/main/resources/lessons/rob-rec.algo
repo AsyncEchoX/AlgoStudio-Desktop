@@ -1,0 +1,55 @@
+name=打家劫舍 · 普通递归
+topics=递归与回溯,动态规划
+difficulty=2
+lc=198
+slug=house-robber
+scene=对一排房屋逐间决定选或不选，相邻两间不能同时选。求最大收益，并留意不同决定如何走到同一个子问题。
+format=一行非负整数，每项不超过 10⁷。普通递归展开快，限制为 12 间房。输出可取得的最大总金额。
+pre=函数参数、递归基线、二叉递归树。可与「打家劫舍 · 记忆化搜索」使用相同输入比较。
+idea=把问题问成“前 i 间房最多能拿多少”。选最后一间就只能再考虑前 i − 2 间，跳过它则考虑前 i − 1 间。把两个子问题都递归求出，再比较。
+proof=最后一间只有选和不选两种可能。选中时相邻的前一间必须空出，所以将最后一间金额加在更短前缀的最优值上是合法且最优的。两种情况取大即可覆盖所有方案。
+vars=i 表示当前前缀长度，take、skip 是两个子调用合成的候选收益。每一级调用都拥有自己的 i 和局部结果。
+invariant=dfs(nums, i) 仅依赖前 i 项且不会改动数组。每条边都让 i 至少减一，最终必到 0 或 1。
+time=Θ(φⁿ)，φ ≈ 1.618。除常数时间外，每次调用又展开长度为 i − 1 和 i − 2 的两个前缀，调用数满足斐波那契型递推。
+space=O(n)。同一时刻只需要保留一条正在搜索的路径，递归树上的大量兄弟调用分时使用栈。
+boundary=空前缀有 0 收益，只有一间时可拿走全部非负金额。长度超过 12 请改用记忆化或填表课程。
+mistakes=两次遇到相同的 i 时答案相同，普通递归却会重算。这正是把搜索树压缩为动态规划的切入点。
+pitch=先用选与不选建立递归定义。调用树中同一个 i 反复出现，说明只需为每个前缀缓存一次结果，便能将指数时间降为线性。
+template=public int rob(int[] nums) {\n    return dfs(nums, nums.length);\n}\nprivate int dfs(int[] nums, int i) {\n    if (i == 0) return 0;\n    if (i == 1) return nums[0];\n    return Math.max(dfs(nums, i - 2) + nums[i - 1], dfs(nums, i - 1));\n}
+case=2 7 9 3 1 => 12
+case=[] => 0
+case=8 => 8
+case=2 1 1 2 => 4
+case=0 0 0 => 0
+case=1 2 3 1 => 4
+run=int[] a = in.ints(); in.check(a.length <= 12, "最多演示 12 项"); for (int x : a) in.range(x, 0, 10000000); return s.rob(a);
+%%
+    public int rob(int[] nums) { // 从整个前缀开始，没有缓存
+        //> t.tree().row("nums",nums).step(START,"同一前缀可能反复出现在递归树中，留意相同 i 的调用。","n",nums.length);
+        int answer = dfs(nums, nums.length); // 展开所有必要的子问题
+        //< t.use("nums").range(0,nums.length).focus().step(RETURN_FUNCTION,"根调用返回 "+answer+"。可以用记忆化避免重复计算。","answer",answer);
+        return answer; // 返回根调用交回的最优收益
+    }
+
+    private int dfs(int[] nums, int i) { // 求前 i 间能取得的最大金额
+        //> t.enter("dfs","i="+i).use("nums").range(0,i).focus().step(ENTER_FUNCTION,"现在只考虑前 "+i+" 间房。","i",i);
+        if (i == 0) { // 空前缀
+            //< t.step(UPDATE_DP,"前缀长度为 0，得到基线收益 0。","i",i,"收益",0);
+            //< t.leave(0).step(RETURN_FUNCTION,"空前缀返回 0。");
+            return 0; // 空前缀没有收益
+        }
+        if (i == 1) { // 金额非负，只有一间时直接取
+            //< t.use("nums").focus(0).count(0,1).step(UPDATE_DP,"只有第一间，可以直接拿到它的非负金额。","i",i,"收益",nums[0]);
+            //< t.leave(nums[0]).step(RETURN_FUNCTION,"第一间价值 "+nums[0]+"，直接返回。");
+            return nums[0]; // 单间房直接取其非负金额
+        }
+        //< t.use("nums").focus(i-1).quiz("若选第 "+i+" 间，下一次递归的 i 是多少？",i-2,"要同时移除当前间和前一间。").step(SELECT_RANGE,"计算选择分支，先递归求前 "+(i-2)+" 间。");
+        int take = dfs(nums, i - 2) + nums[i - 1]; // 选最后一间，跨过相邻的一间
+        //> t.use("nums").range(0,i).focus(i-1).count(0,1).step(UPDATE_VARIABLE,"选第 "+i+" 间，收益为 "+take+"。接着计算跳过它的情况。","i",i,"take",take);
+        int skip = dfs(nums, i - 1); // 跳过最后一间，缩短一个位置
+        //> t.use("nums").range(0,i).focus(i-1).step(UPDATE_VARIABLE,"跳过第 "+i+" 间，收益为 "+skip+"。","i",i,"take",take,"skip",skip);
+        int best = Math.max(take, skip); // 两个候选值中选较大者
+        //> t.var("best",best).count(1,0).step(UPDATE_DP,"前 "+i+" 间的最优值 = max("+take+", "+skip+") = "+best+"。普通递归不会缓存这个结果。");
+        //< t.leave(best).step(RETURN_FUNCTION,"把前 "+i+" 间的最优值 "+best+" 交给调用者。");
+        return best; // 把前 i 间房的较高收益交给上一层
+    }

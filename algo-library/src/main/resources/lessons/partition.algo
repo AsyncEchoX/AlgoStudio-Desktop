@@ -1,0 +1,48 @@
+name=划分字母区间
+topics=贪心,滑动窗口
+difficulty=2
+lc=763
+slug=partition-labels
+scene=要把一段内容切成尽可能多的连续片段，要求同一种字符的全部出现位置都在同一段里。按顺序给出每段长度。
+format=一行字符串，同一字母只能出现在一段中。输出分成最多段时各段的长度，按 Java char 处理。
+pre=哈希表、最后出现位置、区间并集。
+idea=先获取每个字符的最后一次出现位置。当前段里每见一个新字符，段尾至少要延伸到它的最后一次出现。扫描下标赶上段尾时立即切分。
+proof=在 end 之前切开，一定有已读字符会跨段。到达 end 时，前面所有字符的最后位置都不超过它，所以在此切开合法且最早。选最早的合法切点给后面保留最多分割机会。
+vars=start 是当前段首，end 是必须覆盖的最远下标。last 是每个字符的末次位置，i 是扫描下标。
+invariant=扫描 i 后，end 等于本段所有已见字符末次位置的最大值。已切出的段与后面不共享字符。
+time=O(n)。记录末次位置和寻找切分点各用一次线性扫描，哈希操作按均摊常数计算。
+space=O(Σ) 保存每个字符的末次位置，返回的段数最多也是不同字符数。
+boundary=全相同只有一段，互不相同的每个字符各成一段。空串无段。
+mistakes=end 是包含在段内的下标，长度为 end − start + 1。只看当前字符的末次位置会忘记此前延伸得更远的字符。
+pitch=我先求每个字母必须覆盖到哪里，再动态合并重叠范围。扫描到当前必须覆盖的最后一格时，立即切开就是最早可行选择。
+template=List<Integer> partitionLabels(String s) {\n    Map<Character,Integer> last = new HashMap<>();\n    for (int i = 0; i < s.length(); i++) last.put(s.charAt(i), i);\n    List<Integer> ans = new ArrayList<>();\n    int start = 0, end = 0;\n    for (int i = 0; i < s.length(); i++) {\n        end = Math.max(end, last.get(s.charAt(i)));\n        if (i == end) {\n            ans.add(i - start + 1);\n            start = i + 1;\n        }\n    }\n    return ans;\n}
+case=ababcbacadefegdehijhklij => [9, 7, 8]
+case=eccbbbbdec => [10]
+case=abc => [1, 1, 1]
+case="" => []
+run=String text=in.line(); in.check(text.length()<=128,"最多 128 个字符"); return s.partitionLabels(text);
+%%
+    public List<Integer> partitionLabels(String s) { // 让每种字符只落在一个片段里
+        Map<Character,Integer> last = new HashMap<>(); // 最后一次出现的下标
+        //> t.row("s",STRING,s).row("last · 最后位置",HASH,last).step(START,"先从左到右登记每个字符的最后位置，再决定切点。","n",s.length());
+        for (int i = 0; i < s.length(); i++) { // 同一字符后来出现时覆盖旧值
+            last.put(s.charAt(i), i); // 保存最近位置
+            //> t.use("s").ptr("i",i).focus(i).row("last · 最后位置",HASH,new TreeMap<>(last)).step(WRITE,"更新 "+s.charAt(i)+" 的最后位置为 "+i+"。","i",i,"字符",s.charAt(i));
+        }
+        List<Integer> ans = new ArrayList<>(); // 最终各段的长度
+        int start = 0, end = 0; // 当前段的两个端点均包含
+        //> t.use("s").ptr("start",start,"end",end).focus().row("各段长度",RESULT,ans).step(UPDATE_VARIABLE,"已找到每个字符的最后位置。从下标 0 开始维护当前片段。","start",start,"end",end,"ans",ans);
+        for (int i = 0; i < s.length(); i++) { // 再次扫描以合并必须覆盖的范围
+            end = Math.max(end, last.get(s.charAt(i))); // 本段出现的所有字符都必须收完
+            //> t.use("s").ptr("start",start,"i",i,"end",end).range(start,end+1).focus(i).step(SELECT_RANGE,"遇到 "+s.charAt(i)+"，最后一次在 "+last.get(s.charAt(i))+"，本段至少需覆盖到 "+end+"。","start",start,"i",i,"end",end,"ans",ans);
+            //< t.quiz("现在能切一刀吗？（是/否）",i==end,"只有扫描位置追上 end，所有已见字符才都留在本段。").step(COMPARE,i==end?"所有已见字符都不会再出现，可以切开。":"仍需覆盖到下标 "+end+"，继续扫描。");
+            if (i == end) { // 第一个合法切点
+                ans.add(i - start + 1); // 包含两端，所以加一
+                //> t.row("各段长度",RESULT,ans).focus(ans.size()-1).var("ans",ans).step(WRITE,"切出「"+s.substring(start,i+1)+"」，长度为 "+(i-start+1)+"。");
+                start = i + 1; // 新段从下一位开始
+                //> t.use("s").ptr("start",start).range(start,start).focus().var("start",start).step(MOVE_POINTER,"下一段从 "+start+" 开始，前面的字符不会再出现。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"切出了 "+ans.size()+" 段，依次是 "+ans+"。");
+        return ans; // 段长总和等于原串长度
+    }

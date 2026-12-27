@@ -1,0 +1,80 @@
+name=课程表
+topics=图论,递归与回溯
+difficulty=2
+lc=207
+slug=course-schedule
+scene=课程之间有先修要求。给出全部依赖，判断是否存在一种能把所有课程都学完的次序。
+format=第一行课程总数 n（1～16），第二行为先修关系 a b（表示学 a 前先学 b），多对用分号分隔，至多 48 对，无关系写 []。课程编号为 0～n−1。输出能否修完全部课程。
+pre=有向边、递归栈、有向环。把每组 a b 转成先修课 b 指向后续课 a 的边。
+idea=给课程染三种状态。0 表示没访问，1 表示正在递归链上，2 表示所有后继已经检查完。沿有向边遇到状态 1 就能闭合一条有向环，遇到状态 2 可以直接跳过。
+proof=从当前顶点指回活动祖先时，祖先到当前点的递归路径加上这条边构成有向环。反过来，若存在环，从环上第一个进入的顶点开始沿后继探索，完成它之前必能遇到尚未退出的环上顶点。
+vars=color 是三色标记，u 正在检查，v 是由 u 解锁的后继课程。hasCycle 返回 true 表示发现循环依赖，因此最终 canFinish 要返回 false。
+invariant=未发现环且继续搜索时，所有状态 1 顶点恰为当前调用链。状态 2 顶点及其可达后继不含环，不必重做搜索。
+time=O(V + E)。每门课最多从 0 变 1 再变 2 一次，每条先修边在对应起点展开时检查一次。
+space=邻接表占 O(V + E)，颜色数组和最深调用栈各占 O(V)。
+boundary=无先修关系时都能修完。自环代表课程依赖自己，直接失败。图可能不连通，不能只从第 0 门课开始一次搜索。
+mistakes=只用一个 visited 会把两条不同路径汇入相同课程误判成环。状态 2 的交叉边可以安全通过。输入的 a b 表示 b 在前，注意方向。
+pitch=我把能否修完转成有向图判环。递归栈中的结点染成 1，处理完才改成 2。只有指向仍为 1 的边说明走回当前路径，确实形成循环依赖。
+template=public boolean canFinish(int numCourses, int[][] prerequisites) {\n    List<List<Integer>> g = new ArrayList<>();\n    for (int i = 0; i < numCourses; i++) g.add(new ArrayList<>());\n    for (int[] p : prerequisites) g.get(p[1]).add(p[0]);\n    int[] color = new int[numCourses];\n    for (int i = 0; i < numCourses; i++)\n        if (color[i] == 0 && hasCycle(i, g, color)) return false;\n    return true;\n}\nprivate boolean hasCycle(int u, List<List<Integer>> g, int[] color) {\n    color[u] = 1;\n    for (int v : g.get(u)) {\n        if (color[v] == 1 || (color[v] == 0 && hasCycle(v, g, color))) return true;\n    }\n    color[u] = 2; return false;\n}
+case=4|1 0;2 0;3 1;3 2 => true
+case=2|1 0;0 1 => false
+case=5|1 0;3 2;4 3;2 4 => false
+case=1|0 0 => false
+case=3|[] => true
+run=int n = in.range(in.num(), 1, 16); int[][] e = in.grid(); in.check(e.length <= 48, "最多 48 条边"); for (int[] r : e) { in.check(r.length == 2, "每条边需要 2 个数"); in.range(r[0], 0, n - 1); in.range(r[1], 0, n - 1); } return s.canFinish(n, e);
+%%
+    public boolean canFinish(int numCourses, int[][] prerequisites) { // 先修课指向后续课
+        List<List<Integer>> g = new ArrayList<>(); // 邻接表存所有后继
+        for (int i = 0; i < numCourses; i++) g.add(new ArrayList<>()); // 每门课都可能独立
+        for (int[] p : prerequisites) g.get(p[1]).add(p[0]); // 把 p[1] 放在前面
+        int[] color = new int[numCourses]; // 0 未访，1 在栈，2 完成
+        //> draw(g,color,-1,-1);
+        //> t.step(START,"数字 0 代表未访问，1 代表还在路径上，2 代表后继已检查完。寻找指向活动路径的边。","color",color,"邻接表",g);
+        for (int i = 0; i < numCourses; i++) { // 每个分量都要检查
+            //< t.use("color").focus(i).step(READ,"查看课程 "+i+"。"+(color[i]==0?"从这里开始一轮搜索。":"已经完成，不重复搜索。"),"i",i,"color",color);
+            if (color[i] == 0 && hasCycle(i, g, color)) { // 任意分量有环就无法完成
+                //< t.step(RETURN_FUNCTION,"检测到循环依赖，不能修完所有课程。","i",i,"color",color,"回边起点",cycleFrom,"回边终点",cycleTo,"能否完成",false);
+                return false; // 任意一个环都足以阻止全部课程完成
+            }
+        }
+        //> draw(g,color,-1,-1);
+        //< t.step(RETURN_FUNCTION,"全部课程都处理完成，没有发现有向环。","color",color,"能否完成",true);
+        return true; // 所有起点的后继都不存在循环依赖
+    }
+
+    private boolean hasCycle(int u, List<List<Integer>> g, int[] color) { // 是否能沿着 u 的后继发现环
+        //> draw(g,color,u,-1);
+        //> t.enter("hasCycle","u="+u).step(ENTER_FUNCTION,"进入课程 "+u+"，后继为 "+g.get(u)+"。","u",u,"color",color,"g.get(u)",g.get(u));
+        color[u] = 1; // 标成正在访问
+        //> draw(g,color,u,-1);
+        //> t.var("color",color).count(0,1).step(VISIT_NODE,"课程 "+u+" 在当前递归链上，标记为 1。");
+        for (int v : g.get(u)) { // 检查每个后续课程
+            //> draw(g,color,u,v);
+            //< t.count(0,1).quiz("边 "+u+" → "+v+" 是否直接闭合环？（是/否）",color[v]==1,"只有终点仍在当前路径上才会闭合。").step(COMPARE,"终点 "+v+" 的状态是 "+color[v]+"。"+(color[v]==1?"它仍在当前路径中，形成环。":color[v]==2?"已完成，重复到达它不代表有环。":"尚未访问，需要继续探索。"),"u",u,"v",v,"color",color,"进入分支前的 color[v]",color[v]);
+            if (color[v] == 1) { // 回到活动祖先，存在有向环
+                //< cycleFrom=u; cycleTo=v;
+                //< draw(g,color,u,v);
+                //< t.leave(true).var("color",color).var("回边起点",cycleFrom).var("回边终点",cycleTo).step(RETURN_FUNCTION,"发现指向活动顶点的边 "+u+" → "+v+"，返回有环。");
+                return true; // 当前边直接闭合有向环
+            }
+            if (color[v] == 0 && hasCycle(v, g, color)) { // 仅对未进入的顶点递归
+                //< t.leave(true).var("color",color).var("回边起点",cycleFrom).var("回边终点",cycleTo).step(RETURN_FUNCTION,"后继搜索已发现环，立即向上传递，不再探索其他分支。");
+                return true; // 后继中存在有向环，立即向上传递结果
+            }
+        }
+        color[u] = 2; // 所有后继检查通过才标成完成
+        //> draw(g,color,-1,-1);
+        //> t.use("color").focus(u).step(WRITE,"课程 "+u+" 的所有后继均已检查，状态改为 2。","u",u,"color",color);
+        //< t.leave(false).var("color",color).var("已完成",u).step(RETURN_FUNCTION,"从课程 "+u+" 出发没有发现环。");
+        return false; // 所有后继均已安全完成
+    }
+    //> private int cycleFrom=-1, cycleTo=-1;
+    //> private void draw(List<List<Integer>> g, int[] color, int u, int v) {
+    //> List<Vertex> vs = new ArrayList<>(); List<Edge> lines = new ArrayList<>();
+    //> for (int i=0; i<color.length;i++) {
+    //> vs.add(new Vertex(i,""+i,i==u?ACTIVE:color[i]==1?Mark.PATH:color[i]==2?DONE:NORMAL));
+    //> for(int j:g.get(i)) lines.add(new Edge(i,j,"",true,i==u&&v==j?ACTIVE:NORMAL));
+    //> }
+    //> t.network("先修 → 后续",GRAPH,vs,lines,cycleFrom>=0?"回边起点":"u",u<0?null:u,cycleTo>=0?"回边终点":"v",v<0?null:v).row("color",ARRAY,color);
+    //> if(u>=0) t.focus(v>=0?new int[]{u,v}:new int[]{u});
+    //> }
