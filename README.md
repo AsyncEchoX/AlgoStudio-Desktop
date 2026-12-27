@@ -141,6 +141,28 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\verify.ps1
 
 [Windows 构建工作流](.github/workflows/windows.yml) 在仓库中提供。无需安装系统级 Gradle、另一个 C++ 工具链或启动服务。检查命令、独立练习回归以及结果解释见 [测试报告](TEST_REPORT.md)。
 
+### 发布文件的复核
+
+[Windows x64 构建记录](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml) 可查看每次测试和打包结果。GitHub 托管环境使用 Eclipse Temurin 21。不同 JDK 发行版、构建时间和打包环境可能产生不同的 SHA-256。下载时请使用同一发布页的校验清单。
+
+若已备齐安装程序、免安装版、[练习包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.0.1/AlgoStudio-Exercises.zip) 和校验清单，在源码根目录下用 Python 3.11 或更高版本运行下面的命令。把 `dist` 换成这四个文件所在的目录。
+
+~~~powershell
+python -X utf8 -B tools/installer/audit-release.py dist --version 1.0.1
+~~~
+
+脚本只读取文件，核对三个下载包的摘要、练习源码数量、归档内的敏感文件与常见凭据特征，并比较安装器内嵌的 ZIP 和安装、卸载清单。它不能替代发布者签名。
+
+<details>
+<summary>维护者如何将通过验证的构建加入发布草稿</summary>
+
+1. 先在本地检查待提交文件，排除用户数据、凭据、构建缓存和本机配置。主分支的 Windows 测试和包内检查全部通过后，记下 `AlgoStudio-Windows-x64` 的制品编号和 SHA-256。
+2. 在 GitHub 建立一份以 `AlgoStudio 1.0.1 ` 开头、目标为 `main` 的发布草稿。仓库所有者在 Actions 中打开 Windows x64，选择 Run workflow 和 `main`。输入 `制品编号:64位十六进制摘要`。留空只会构建和测试。
+3. 手动步骤核对仓库、分支、提交、构建结果和制品摘要，再次扫描四份文件，只给匹配的草稿添加附件。遇到同名异内容附件时会停止。通常的推送和拉取请求没有此步骤的写入权限。
+4. 查看运行日志与草稿中四个附件的大小和摘要，确认版本和目标提交后手动发布。公开下载后再用同一清单复核。
+
+</details>
+
 ## 维护和参考范围
 
 - [架构](ARCHITECTURE.md) · [课程开发和源码行映射](LESSON_FORMAT.md) · [路线图](ROADMAP.md) · [进度](PROGRESS.md)

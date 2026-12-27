@@ -1,13 +1,24 @@
 name: Windows x64
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release_artifact:
+        description: 'Leave empty for a build. To attach to the existing draft, enter artifact ID and SHA-256 joined by a colon.'
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
   package:
+    if: github.event_name != 'workflow_dispatch' || inputs.release_artifact == ''
     runs-on: windows-2025
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -21,12 +32,17 @@ jobs:
       - name: Test, link and package
         shell: pwsh
         run: ./tools/package.ps1
+      - name: Verify installer, nested archives, manifests and sensitive file checks
+        shell: pwsh
+        run: python -X utf8 -B -u tools/installer/audit-release.py dist --version 1.0.1
       - uses: actions/upload-artifact@v4
         with:
           name: AlgoStudio-Windows-x64
+          if-no-files-found: error
+          compression-level: 0
           path: |
-            dist/AlgoStudio-Windows-x64.zip*
-            dist/AlgoStudio-Setup-*-x64.exe*
+            dist/AlgoStudio-Windows-x64.zip
+            dist/AlgoStudio-Setup-1.0.1-x64.exe
             dist/SHA256SUMS.txt
             dist/AlgoStudio-Exercises.zip
       - uses: actions/upload-artifact@v4
@@ -39,3 +55,36 @@ jobs:
             algo-tests/build/reports/renderer-audit.txt
             algo-library/build/reports/cpp-parity/
             algo-library/build/release/ALGORITHM_COVERAGE.md
+
+  # Manual only. This command cannot create a tag or publish a release.
+  draft-attachments:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.release_artifact != '' &&
+      github.repository == 'AsyncEchoX/AlgoStudio-Desktop' && github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: windows-2025
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: write
+    env:
+      RELEASE_ARTIFACT: ${{ inputs.release_artifact }}
+      RELEASE_VERSION: '1.0.1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/installer
+      - name: Check successful build identity and download its immutable artifact
+        shell: pwsh
+        env:
+          RELEASE_JOB_TOKEN: ${{ github.token }}
+        run: ./tools/installer/stage-release.ps1 -Mode Receive
+      - name: Check the four files without running the downloaded code
+        shell: pwsh
+        run: python -X utf8 -B -u tools/installer/audit-release.py "$env:RUNNER_TEMP/draft-files" --version "$env:RELEASE_VERSION"
+      - name: Attach only the verified files to the unpublished draft
+        shell: pwsh
+        env:
+          RELEASE_JOB_TOKEN: ${{ github.token }}
+        run: ./tools/installer/stage-release.ps1 -Mode Attach

@@ -6,7 +6,7 @@
 
 | 组件 | 用途和来源 | 随附材料 |
 |---|---|---|
-| Microsoft Build of OpenJDK 21.0.13.0.2 | 通过 jlink 构建专用 Java 运行时，包含编译器、JDI 和子 JVM。[发行项目](https://www.microsoft.com/openjdk) | `runtime/release`、`runtime/legal` 中各模块的 LICENSE、附加条款与第三方声明 |
+| [Microsoft Build of OpenJDK 21.0.13.0.2](https://www.microsoft.com/openjdk)（本机）或 [Eclipse Temurin 21](https://adoptium.net/temurin/releases/?version=21)（GitHub 托管 Windows） | 通过 jlink 构建专用 Java 运行时，包含编译器、JDI 和子 JVM。具体版本可查阅 `runtime/release` 或运行 `runtime\bin\java.exe -version` | `runtime/release`、`runtime/legal` 中各模块的 LICENSE、附加条款与第三方声明 |
 | [OpenJFX 21.0.8](https://openjfx.io/) | 窗口、控件和画布。构建脚本校验 [Windows x64 JMOD](https://download2.gluonhq.com/openjfx/21.0.8/openjfx-21.0.8_windows-x64_bin-jmods.zip) | `runtime/legal/javafx.base`、`javafx.graphics` 和 `javafx.controls` |
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | 离线代码字体，SIL Open Font License 1.1 | `JetBrainsMono-OFL.txt`。工程中见 `algo-desktop/src/main/resources/fonts/OFL.txt` |
 | [RichTextFX 0.11.5](https://github.com/FXMisc/RichTextFX) | 源码编辑和段落样式 | [BSD 许可](licenses/RichTextFX.txt) |
