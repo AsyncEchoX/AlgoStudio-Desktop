@@ -45,6 +45,14 @@ subprojects {
     }
 }
 project(":algo-library") { dependencies { "api"(project(":algo-engine")) } }
+// These snapshots compare every ARGB pixel after undo, zoom and theme changes.
+// Use the same JavaFX backend on developer machines and Windows CI runners.
+project(":algo-renderer") {
+    tasks.withType<Test>().configureEach {
+        systemProperty("prism.order", "sw")
+        systemProperty("java.awt.headless", "true")
+    }
+}
 project(":algo-debugger") {
     dependencies {
         "api"("org.fxmisc.richtext:richtextfx:0.11.5")
