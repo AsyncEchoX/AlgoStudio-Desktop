@@ -1,0 +1,71 @@
+name=字符串解码 · 在同一结果缓冲中复制片段
+topics=栈队列与堆,字符串
+difficulty=2
+lc=394
+slug=decode-string
+scene=短文本里用次数和方括号描述重复片段。按嵌套规则展开全部内容，包括一个重复片段中再次出现的重复片段。 本次练习采用在同一结果缓冲中复制片段。
+format=一行输入字母和形如 k[片段] 的编码，可嵌套，k 为 1 至 300 的十进制正整数且无前导零。演示最多读 128 个字符，展开后不超过 1024 个字符。空串用 ""。
+pre=先手算第一个样例，标出需要保存的状态。建议对照嵌套前缀和倍数栈，比较两者的访问顺序和额外空间。
+idea=始终使用同一个输出缓冲。左括号只记录起点和倍数，读到右括号时第一份已经在缓冲区内，只需把起点到当前结尾的片段再复制指定次数。
+proof=栈顶记录最近尚未闭合的片段，闭合时更内层都已完成解码。追加倍数减一份后，缓冲的前缀保持不变，尾段正好是这一组的完整结果。
+vars=starts 是各层在输出中的起点，counts 是对应倍数。end 固定第一份的结尾，后续复制不会改变读取范围。
+invariant=起点与倍数两个栈深度相等，最近打开的分组在缓冲区中从栈顶所记的下标开始。
+time=O(n+L)，每个编码字符读取一次，每个新增输出字符只写一次。
+space=O(d+L)，栈记录 d 层下标和倍数，结果缓冲长 L。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　2[ab]x3[c] → ababxccc　12[a] → aaaaaaaaaaaa
+mistakes=第一份已经在结果中。复制时要固定原片段终点，否则边写边读取会使范围不断增长。
+pitch=我采用在同一结果缓冲中复制片段。始终使用同一个输出缓冲。起点与倍数两个栈深度相等，最近打开的分组在缓冲区中从栈顶所记的下标开始。 时间复杂度为 O(n+L)，每个编码字符读取一次，每个新增输出字符只写一次。
+template=public String decodeString(String s) {\n    return decodeString(s, 100000);\n}\nString decodeString(String s, int limit) {\n    Deque<Integer> starts = new ArrayDeque<>();\n    Deque<Integer> counts = new ArrayDeque<>();\n    StringBuilder out = new StringBuilder();\n    int count = 0;\n    for (int i = 0; i < s.length(); i++) {\n        char c = s.charAt(i);\n        if (c >= '0' && c <= '9') {\n            count = count * 10 + c - '0';\n            if (count < 1 || count > 300) throw new IllegalArgumentException("倍数必须为 1 到 300 且不能有前导零");\n        } else if (c == '[') {\n            if (count == 0) throw new IllegalArgumentException("左括号缺少倍数");\n            starts.addLast(out.length());\n            counts.addLast(count);\n            count = 0;\n        } else if (c == ']') {\n            if (count != 0 || starts.isEmpty()) throw new IllegalArgumentException("右括号位置不合法");\n            int left = starts.removeLast();\n            int times = counts.removeLast();\n            int end = out.length();\n            if (left + (long) (end - left) * times > limit) throw new IllegalArgumentException("展开结果过长");\n            for (int k = 1; k < times && left < end; k++) {\n                for (int j = left; j < end; j++) out.append(out.charAt(j));\n            }\n        } else {\n            if (count != 0 || !Character.isLetter(c) || out.length() == limit) throw new IllegalArgumentException("需要合法分组、字母且展开不能过长");\n            out.append(c);\n        }\n    }\n    if (count != 0 || !starts.isEmpty()) throw new IllegalArgumentException("倍数或分组未完成");\n    return out.toString();\n}
+case=3[a2[c]] => accaccacc
+case=2[ab]x3[c] => ababxccc
+case=12[a] => aaaaaaaaaaaa
+case=xyz => xyz
+case="" => ""
+case=2[山3[水]] => 山水水水山水水水
+run=String text=in.line(); in.check(text.length()<=128,"编码长度最多为 128"); return s.decodeString(text,1024);
+%%
+    public String decodeString(String s) { // 独立调用时使用题目的展开上限
+        return decodeString(s, 100000); // 教学环境还可传入较小限制
+    }
+    String decodeString(String s, int limit) { // 拒绝非法分组和过长结果
+        Deque<Integer> starts = new ArrayDeque<>(); // 保存片段起点
+        Deque<Integer> counts = new ArrayDeque<>(); // 保存重复次数
+        StringBuilder out = new StringBuilder(); // 全程共用一个缓冲
+        int count = 0; // 待读倍数
+        //> t.row("编码",STRING,s).row("起点栈",STACK,starts).row("倍数栈",STACK,counts).row("输出",STRING,"").step(START,"记录各层片段的开始位置，第一次出现的内容直接写入。");
+        for (int i = 0; i < s.length(); i++) { // 顺序读取所有字符
+            char c = s.charAt(i); // 区分数字、括号和普通字母
+            //> t.use("编码").focus(i).var("待用倍数",count).step(READ,"读取 "+c+"。");
+            if (c >= '0' && c <= '9') { // 解析多位数字
+                count = count * 10 + c - '0'; // 十进制累积
+                //> t.var("待用倍数",count).step(UPDATE_VARIABLE,"当前倍数为 "+count+"。");
+                if (count < 1 || count > 300) throw new IllegalArgumentException("倍数必须为 1 到 300 且不能有前导零"); // 在读入每个数字时立即检查
+            } else if (c == '[') { // 记录新分组
+                if (count == 0) throw new IllegalArgumentException("左括号缺少倍数"); // 左括号只能紧随倍数
+                starts.addLast(out.length()); // 第一份将在此开始
+                counts.addLast(count); // 两个栈同步进出
+                //> t.row("起点栈",STACK,starts).row("倍数栈",STACK,counts).quiz("闭合时需要额外复制几份？",count-1,"第一份由内层直接写入。").step(PUSH,"压入起点 "+out.length()+" 和倍数 "+count+"。");
+                count = 0; // 准备读取内层
+            } else if (c == ']') { // 最近分组闭合
+                if (count != 0 || starts.isEmpty()) throw new IllegalArgumentException("右括号位置不合法"); // 不能带着未完成的倍数闭合
+                int left = starts.removeLast(); // 取出第一份起点
+                int times = counts.removeLast(); // 对应的重复次数
+                int end = out.length(); // 冻结当前终点
+                //> t.row("起点栈",STACK,starts).row("倍数栈",STACK,counts).use("输出").range(left,end).var("额外复制",times-1).step(POP,"第一份在 ["+left+", "+end+")，还要补 "+(times-1)+" 份。");
+                if (left + (long) (end - left) * times > limit) throw new IllegalArgumentException("展开结果过长"); // 写入前检查长度
+                for (int k = 1; k < times && left < end; k++) { // 已有一份，空片段也无需复制
+                    for (int j = left; j < end; j++) { // 读取范围不随追加扩大
+                        out.append(out.charAt(j)); // 向同一个缓冲追加
+                        //> if(j==end-1)t.row("输出",STRING,out.toString()).range(left,end).var("已写份数",k+1).step(WRITE,"已写入 "+(k+1)+" 份，输出长度 "+out.length()+"。");
+                    }
+                }
+            } else { // 普通字母
+                if (count != 0 || !Character.isLetter(c) || out.length() == limit) throw new IllegalArgumentException("需要合法分组、字母且展开不能过长"); // 检查数字后跟左括号
+                out.append(c); // 原样写入
+                //> t.row("输出",STRING,out.toString()).range(0,out.length()).focus(out.length()-1).step(WRITE,"追加 "+c+"。");
+            }
+        }
+        if (count != 0 || !starts.isEmpty()) throw new IllegalArgumentException("倍数或分组未完成"); // 所有左括号都应得到匹配
+        //< t.use("输出").range(0,out.length()).focus().step(RETURN_FUNCTION,"共展开 "+out.length()+" 个字符。");
+        return out.toString(); // 直接交付缓冲内容
+    }

@@ -1,0 +1,48 @@
+name=三数之和 · 有序三层枚举
+topics=数组与双指针
+difficulty=2
+lc=15
+slug=3sum
+scene=一组数中可能有重复值，找出所有由不同位置组成、总和为零的三元组。相同数值组合只保留一次。 本次练习采用有序三层枚举。
+format=第一行整数数组，最多 36 项。输出所有不同的和为零的三元组，每组升序，按字典序排列。
+pre=先手算第一个样例，标出需要保存的状态。建议对照排序与双指针去重，比较两者的访问顺序和额外空间。
+idea=排序后枚举三个递增下标，每层只使用本轮可选范围中相同值的第一次出现。
+proof=任何有效三元组都可以写成非递减次序。取每层最早的可用位置给后面留下最多选择，跳过重复值不会丢解。
+vars=i、j、k 分别是三个位置，sum 用宽整数保存和。
+invariant=每组被检查的三个下标严格递增，有序数组中相同的三元组只收集一次。
+time=O(n³)，最坏时需要检查全部三元组。
+space=除结果和排序开销外 O(1)。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　0 0 0 0 → [[0, 0, 0]]　[] → []
+mistakes=去重条件要相对于本层的起点判断，否则会错误排除三个零。
+pitch=我采用有序三层枚举。排序后枚举三个递增下标，每层只使用本轮可选范围中相同值的第一次出现。每组被检查的三个下标严格递增，有序数组中相同的三元组只收集一次。 时间复杂度为 O(n³)，最坏时需要检查全部三元组。
+template=public List<List<Integer>> threeSum(int[] a) {\n    List<List<Integer>> ans = new ArrayList<>();\n    Arrays.sort(a);\n    for (int i = 0; i + 2 < a.length; i++) {\n        if (i > 0 && a[i] == a[i - 1]) continue;\n        for (int j = i + 1; j + 1 < a.length; j++) {\n            if (j > i + 1 && a[j] == a[j - 1]) continue;\n            for (int k = j + 1; k < a.length; k++) {\n                if (k > j + 1 && a[k] == a[k - 1]) continue;\n                long sum = (long)a[i] + a[j] + a[k];\n                if (sum == 0) ans.add(List.of(a[i], a[j], a[k]));\n            }\n        }\n    }\n    return ans;\n}
+case=-1 0 1 2 -1 -4 => [[-1, -1, 2], [-1, 0, 1]]
+case=0 0 0 0 => [[0, 0, 0]]
+case=[] => []
+case=1 2 -2 -1 => []
+case=-2147483648 1 2147483647 => [[-2147483648, 1, 2147483647]]
+run=int[] a=in.ints(); in.check(a.length<=36,"三数之和演示最多 36 项"); return s.threeSum(a);
+%%
+    public List<List<Integer>> threeSum(int[] a) { // 直接验证每个不重复的候选
+        List<List<Integer>> ans = new ArrayList<>(); // 只收集和为零者
+        //> t.row("输入",a).step(START,"排好序以后逐层过滤重复选择。");
+        Arrays.sort(a); // 便于对每个位置去重
+        //> t.row("升序",a).step(WRITE,"下标始终保持严格递增。");
+        for (int i = 0; i + 2 < a.length; i++) { // 选择第一项
+            if (i > 0 && a[i] == a[i - 1]) continue; // 同一首项不用重复
+            for (int j = i + 1; j + 1 < a.length; j++) { // 第二项在首项右边
+                if (j > i + 1 && a[j] == a[j - 1]) continue; // 第二项在当前首项下去重
+                for (int k = j + 1; k < a.length; k++) { // 枚举最后一项
+                    if (k > j + 1 && a[k] == a[k - 1]) continue; // 第三项在同一对前缀下去重
+                    long sum = (long)a[i] + a[j] + a[k]; // 加法之前先加宽
+                    //> t.use("升序").ptr("i",i,"j",j,"k",k).focus(i,j,k).var("sum",sum).quiz("要收集这个三元组吗？",sum==0,"三项之和必须为零。").step(COMPARE,"本次三数之和为 "+sum+"。");
+                    if (sum == 0) { // 只接受和为零者
+                        ans.add(List.of(a[i], a[j], a[k])); // 复制当前三个值
+                        //> t.row("已找到",RESULT,ans).focus(ans.size()-1).step(INSERT,"加入 "+ans.getLast()+"。");
+                    }
+                }
+            }
+        }
+        //< t.var("组数",ans.size()).step(RETURN_FUNCTION,"已枚举所有可能位置。");
+        return ans; // 返回已去重的结果
+    }

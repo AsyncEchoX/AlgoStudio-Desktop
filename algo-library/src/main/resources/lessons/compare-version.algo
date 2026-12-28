@@ -1,0 +1,69 @@
+name=比较版本号
+topics=数组与双指针,字符串
+difficulty=2
+lc=165
+slug=compare-version-numbers
+scene=两个版本号可能有不同数量的修订段，数字还可能超过整数范围。按修订段的数值从左到右比较，略过前导零和缺失的零段。
+format=分两行输入两个版本号，每行至多 120 个字符，只含数字和分隔点。每个修订段至少一位。首个版本较小输出 −1，较大输出 1，相等输出 0。
+pre=十进制表示的大小关系，左闭右开区间。某段去掉前导零后长度为 0 表示数值 0。
+idea=各用一个指针定位当前段，跳过开头的零后记下有效范围。先比较有效位数，位数相等时逐字符比较。穷尽的版本后面都按空段计算。
+proof=非负整数去掉前导零后，位数多的一定更大。同位数时第一处不同的数字决定大小。更低优先级的段只有在此前全部相等时才有意义。
+vars=i、j 走到当前段末尾，a、b 标记有效数字起点，k 为同位数比较时的局部偏移。
+invariant=进入新一轮时，已跳过的所有段都数值相等，两个指针各自在下一段起点或串尾。
+time=O(m+n)。每个字符至多用于定位和比较各一次。
+space=O(1)。只记录下标与段长，不拆分整串，也不解析为机器整数。
+boundary=1 与 1.0.0 等价。两段都是全零时有效长度都为零。有效位超过整数范围依然可以比较。
+mistakes=不能拿整个版本号做字典序比较，第二段的 10 大于 2。空段非法，缺失的尾段是合法的零。
+pitch=我保留两个版本的原始字符串，逐段忽略前导零并比较位数与对应数字，遇到首个差异就退出。
+template=public int compareVersion(String x, String y) {\n    int i = 0, j = 0;\n    int m = x.length(), n = y.length();\n    while (i < m || j < n) {\n        while (i < m && x.charAt(i) == '0') i++;\n        while (j < n && y.charAt(j) == '0') j++;\n        int a = i, b = j;\n        while (i < m && x.charAt(i) != '.') i++;\n        while (j < n && y.charAt(j) != '.') j++;\n        if (i - a != j - b) return i - a > j - b ? 1 : -1;\n        for (int k = 0; k < i - a; k++) {\n            if (x.charAt(a + k) != y.charAt(b + k)) return x.charAt(a + k) > y.charAt(b + k) ? 1 : -1;\n        }\n        if (i < m) i++;\n        if (j < n) j++;\n    }\n    return 0;\n}
+case=1.001.10|1.1.2 => 1
+case=1.01|1.001 => 0
+case=1|1.0.0 => 0
+case=0.1|1.1 => -1
+case=1.12345678901234567891|1.12345678901234567899 => -1
+case=1.0|1.0.1 => -1
+run=String a=in.line(),b=in.line(); for(String v:List.of(a,b))in.check(v.length()<=120&&v.matches("[0-9]+([.][0-9]+)*"),"版本号由数字段和点构成，每行最多 120 个字符"); return s.compareVersion(a,b);
+%%
+    public int compareVersion(String x, String y) { // 一次只关心一对段
+        int i = 0, j = 0; // 两串都从首位开始
+        //> t.row("版本 x",STRING,x).ptr("i",i).row("版本 y",STRING,y).ptr("j",j).step(START,"先比第一段，之前的段相等才继续。","i",i,"j",j);
+        int m = x.length(), n = y.length(); // 分开记录边界
+        while (i < m || j < n) { // 允许一个版本先结束
+            //> t.use("版本 x").focus().ptr("i",i).range(i,i).use("版本 y").focus().ptr("j",j).range(j,j).step(ENTER_LOOP,"比较下一对段，缺失的段视为 0。","i",i,"j",j);
+            while (i < m && x.charAt(i) == '0') { // 跳过第一段前导零
+                i++; // 零不增加有效位数
+                //> t.use("版本 x").ptr("i",i).var("i",i).step(MOVE_POINTER,"跳过 x 段首的一个零。");
+            }
+            while (j < n && y.charAt(j) == '0') { // 对第二个版本做同样处理
+                j++; // 停在第一位非零数或段末
+                //> t.use("版本 y").ptr("j",j).var("j",j).step(MOVE_POINTER,"跳过 y 段首的一个零。");
+            }
+            int a = i, b = j; // 记住有效起点
+            //> t.var("a",a).var("b",b).step(WRITE,"有效起点为 "+a+" 和 "+b+"。");
+            while (i < m && x.charAt(i) != '.') { // 取到点号之前
+                i++; // 末端不包含分隔点
+                //> t.use("版本 x").range(a,i).ptr("i",i).var("i",i).step(MOVE_POINTER,"x 当前段已有 "+(i-a)+" 个有效数字。");
+            }
+            while (j < n && y.charAt(j) != '.') { // 第二个版本的有效区间
+                j++; // 记录区间右边界
+                //> t.use("版本 y").range(b,j).ptr("j",j).var("j",j).step(MOVE_POINTER,"y 当前段已有 "+(j-b)+" 个有效数字。");
+            }
+            //< t.quiz("两段有效位数是否相等？",i-a==j-b,"从段末下标减去有效起点。").step(COMPARE,"两段分别有 "+(i-a)+" 和 "+(j-b)+" 位。");
+            if (i - a != j - b) { // 位数不同就能直接判断
+                //< t.step(RETURN_FUNCTION,i-a>j-b?"x 的当前段位数更多。":"y 的当前段位数更多。");
+                return i - a > j - b ? 1 : -1; // 有效数字更长的一方更大
+            }
+            for (int k = 0; k < i - a; k++) { // 同位数从高位开始逐个比较
+                //> t.use("版本 x").focus(a+k).use("版本 y").focus(b+k).var("k",k).step(READ,"比较 "+x.charAt(a+k)+" 与 "+y.charAt(b+k)+"。");
+                if (x.charAt(a + k) != y.charAt(b + k)) { // 高位第一次不同就结束
+                    //< t.step(RETURN_FUNCTION,"当前数字已经决定大小，忽略更低位和后续段。");
+                    return x.charAt(a + k) > y.charAt(b + k) ? 1 : -1; // 返回首个数位差的方向
+                }
+            }
+            if (i < m) i++; // 越过第一串分隔点
+            //> t.use("版本 x").ptr("i",i).var("i",i).step(MOVE_POINTER,"第一串准备读下一段。");
+            if (j < n) j++; // 越过第二串分隔点
+            //> t.use("版本 y").ptr("j",j).var("j",j).step(MOVE_POINTER,"第二串也完成本段。");
+        }
+        return 0; // 所有修订段都等价
+    }

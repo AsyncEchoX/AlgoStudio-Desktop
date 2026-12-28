@@ -267,6 +267,100 @@ final class VisualBoardTest {
         mouse(view, MouseEvent.MOUSE_RELEASED, p, count);
     }
 
+    private static Point2D hitAt(VisualBoard view, Predicate<Block.Hit> find) {
+        for (int y = 5; y < 350; y += 3) for (int x = 5; x < 550; x += 3) {
+            var hit = view.hit(x, y);
+            if (hit != null && find.test(hit)) return new Point2D(x, y);
+        }
+        throw new AssertionError("未找到可复制的画布元素");
+    }
+
+    @Test void copyTakesCellAndGraphDetailsFromTheFrameThatOpenedTheMenu() throws Exception {
+        onFx(() -> {
+            var view = view(560, 360);
+            view.setDurationMillis(700);
+            var selected = new ArrayList<VisualBoard.Selection>();
+            var copied = new ArrayList<String>();
+            view.setOnSelection(selected::add);
+            var grid = new Grid("dp", 2, 2, List.of("0","1","2","3"), 3, List.of(1,2), List.of(0,2,3));
+            var graph = twoVertices(ACTIVE);
+            for (var model : List.of(binary(), new Board(List.of(), List.of(), List.of(grid)), graph)) {
+                view.resetView();
+                view.show(model, false);
+                view.zoom(1.1);
+                if (model == graph) {
+                    var a = centerOf(view, 0);
+                    drag(view, a, a.add(45, 5));
+                }
+                for (boolean edge : model == graph ? List.of(false,true) : List.of(false)) {
+                    var p = hitAt(view, hit -> model == graph
+                            ? hit.selection() != null && edge == (hit.selection().toId() != null)
+                            : hit.info().contains(" = "));
+                    var info = view.hit(p.getX(), p.getY()).info();
+                    var before = pixels(view);
+                    var menu = view.copyMenu(p.getX(), p.getY(), copied::add);
+                    assertEquals(2, menu.getItems().size());
+                    assertEquals(model == graph ? edge ? "复制边信息" : "复制节点信息" : "复制此处信息",
+                            menu.getItems().getFirst().getText());
+                    assertArrayEquals(before, pixels(view));
+                    view.show(Board.EMPTY, true);
+                    assertTrue(view.isAnimating());
+                    copied.clear();
+                    menu.getItems().getFirst().fire();
+                    menu.getItems().getLast().fire();
+                    assertEquals(List.of(info, BoardText.render(model)), copied);
+                    assertTrue(view.isAnimating());
+                    assertTrue(selected.isEmpty());
+                    view.show(model, false);
+                }
+            }
+        });
+    }
+
+    @Test void blankContextMenuKeepsPannedViewAndCopiesAllDataIncludingOffscreenValues() throws Exception {
+        onFx(() -> {
+            var view = view(560, 360);
+            var copied = new ArrayList<String>();
+            assertTrue(view.copyMenu(5,5,copied::add).getItems().getFirst().isDisable());
+            var values = new ArrayList<>(Collections.nCopies(300,"0"));
+            values.set(299,"远端数值");
+            var row = new Lane("数组 A", ARRAY, values, Map.of("i", 0), 0, 4,
+                    List.of(0), List.of(1), List.of(2,3), 0, 3);
+            var grid = new Grid("dp", 2, 2, List.of("0","1","2","3"), 3, List.of(1,2), List.of(0,2,3));
+            var net = new Network("图", Shape.GRAPH,
+                    List.of(new Vertex(1,"甲",ACTIVE),new Vertex(2,"乙",NORMAL)),
+                    List.of(new Edge(1,2,"7",true,PATH),new Edge(1,2,"0",false,NORMAL)), Map.of("u",1));
+            var model = new Board(List.of(row, new Lane("文本",Kind.STRING,List.of("a"," ","b"))),
+                    List.of(net), List.of(grid));
+            view.show(model,false);
+            view.zoom(1.35);
+            var blank = new Point2D(4,4);
+            assertNull(view.hit(4,4));
+            drag(view, blank, blank.add(28,37));
+            assertNull(view.hit(4,4));
+            var pan = view.origin();
+            var canvas = view.getChildrenUnmodifiable().getFirst();
+            assertNotNull(canvas.getOnContextMenuRequested());
+            for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED))
+                canvas.fireEvent(new MouseEvent(type, 4,4,4,4, MouseButton.SECONDARY,2,
+                        false,false,false,false,false,false,type == MouseEvent.MOUSE_PRESSED,
+                        false,true,true,new PickResult(canvas,4,4)));
+            var menu = view.copyMenu(4,4,copied::add);
+            assertEquals(1, menu.getItems().size());
+            assertEquals("复制当前画布数据", menu.getItems().getFirst().getText());
+            assertEquals(pan, view.origin());
+            assertEquals(1.35, view.getZoom(), 1e-8);
+            view.show(binary(), false);
+            menu.getItems().getFirst().fire();
+            assertEquals(1,copied.size());
+            var data = copied.getFirst();
+            for (String expected : List.of("数组 A", "远端数值", "i = 0", "[0, 4)", "0 ↔ 3", "a b", "dp · 2 × 2",
+                    "[1]  [2, 3]", "(0, 1)  (1, 0)", "(0, 0) → (1, 0) → (1, 1)", "#1  甲  [当前]",
+                    "u = #1", "#1 → #2  7  [路径]", "#1 — #2  0")) assertTrue(data.contains(expected), expected);
+            assertFalse(data.contains("nums"));
+        });
+    }
+
     @Test void actualMouseEventsSelectEdgesAndVerticesButDoNotSelectOnDrag() throws Exception {
         onFx(() -> {
             var view = view(560, 360);

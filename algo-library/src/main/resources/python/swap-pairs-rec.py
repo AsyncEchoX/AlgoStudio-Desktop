@@ -1,0 +1,34 @@
+class Solution:  # @4 把解法和辅助方法放在同一类中。
+    def swapPairs(self, head):  # @5
+        if head is None or head.next is None:  # @6
+            return head  # @7
+        second = head.next  # @9
+        tail = self.swapPairs(second.next)  # @10
+        head.next = tail  # @11
+        second.next = head  # @12
+        return second  # @13
+
+    class ListNode:  # @16
+        def __init__(self, v: int):  # @- 初始化当前实例的独立状态。
+            self.next = None  # @18
+            self.val = v  # @19 初始后继为 None
+
+    def list(self, values: list[int]):  # @22
+        head = None  # @23
+        for i in range(len(values) - 1, -1, -1):  # @24
+            node = Solution.ListNode(values[i])  # @25
+            node.next = head  # @26
+            head = node  # @27
+        return head  # @29 返回新建链表的首节点，空表返回 None
+
+    def values(self, head) -> list[int]:  # @32
+        ans = []  # @33
+        while head is not None:  # @34 顺着 next 依次收集，走到 None 结束
+            ans.append(head.val)  # @- 将新元素追加到 ans 末尾。
+            head = head.next  # @- 当前表头已处理，从下一节点继续。
+        return ans  # @35
+# %%
+def solve(data, s):
+    a = data.ints()
+    data.check(len(a) <= 48, '链表最多演示 48 个节点')
+    return s.values(s.swapPairs(s.list(a)))

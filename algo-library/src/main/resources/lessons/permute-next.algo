@@ -1,0 +1,51 @@
+name=全排列 · 字典序后继
+topics=技巧
+difficulty=2
+lc=46
+slug=permutations
+scene=给一组互异任务安排执行次序。每个任务恰好出现一次，列出所有可能的安排。 本次练习采用字典序后继。
+format=一行 0 至 5 个互异整数，按字典序输出所有排列。空输入只有一个空排列。
+pre=先手算第一个样例，标出需要保存的状态。建议对照原地交换与回溯，比较两者的访问顺序和额外空间。
+idea=先升序排列，反复寻找字典序的紧邻后继。每次换大最靠右的可提升项，再把后缀调到最小。
+proof=最长非增后缀已经最大，只能向前寻找可变位置。交换最小的更大数后翻转后缀，得到的正好是紧邻后继。
+vars=i 是可提升位置，j 是其右侧最小的更大数，l 与 r 负责翻转剩余后缀。
+invariant=每轮输出都严格大于上一排列，且二者之间没有尚未输出的排列。
+time=O((n+1)·n!)，仅复制结果就需要相同数量级的时间。
+space=除初始排序和存储答案外，后继操作只用 O(1) 工作空间。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　0 → [[0]]　[] → [[]]
+mistakes=最后一个排列没有后继。若重新回到最小排列再继续收集，会造成死循环。
+pitch=我采用字典序后继。先升序排列，反复寻找字典序的紧邻后继。每轮输出都严格大于上一排列，且二者之间没有尚未输出的排列。 时间复杂度为 O((n+1)·n!)，仅复制结果就需要相同数量级的时间。
+template=public List<List<Integer>> permute(int[] a) {\n    List<List<Integer>> ans = new ArrayList<>();\n    Arrays.sort(a);\n    while (true) {\n        ans.add(Arrays.stream(a).boxed().toList());\n        int i = a.length - 2;\n        while (i >= 0 && a[i] > a[i+1]) i--;\n        if (i < 0) break;\n        int j = a.length - 1;\n        while (a[j] < a[i]) j--;\n        int v = a[i];\n        a[i] = a[j];\n        a[j] = v;\n        for (int l = i + 1, r = a.length - 1; l < r; l++, r--) {\n            v = a[l];\n            a[l] = a[r];\n            a[r] = v;\n        }\n    }\n    return ans;\n}
+case=1 2 3 => [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+case=0 => [[0]]
+case=[] => [[]]
+case=-1 2 => [[-1, 2], [2, -1]]
+run=int[] a = in.ints(); in.check(a.length <= 5 && Arrays.stream(a).distinct().count() == a.length, "请提供至多 5 个互不相同的整数"); return s.permute(a);
+%%
+    public List<List<Integer>> permute(int[] a) { // 按字典序枚举
+        List<List<Integer>> ans = new ArrayList<>(); // 收集每次排列的独立副本
+        //> t.row("排列",a).step(START,"先排成最小排列，再一步步推进到最大排列。");
+        Arrays.sort(a); // 起始排列
+        while (true) { // 当前排列总是先收集
+            ans.add(Arrays.stream(a).boxed().toList()); // 复制全部数字
+            //> t.row("排列",a).var("已收集",ans.size()).step(WRITE,"记录第 "+ans.size()+" 个排列。");
+            int i = a.length - 2; // 最后相邻对的左下标
+            while (i >= 0 && a[i] > a[i+1]) i--; // 元素互异，寻找最右上升对
+            //< t.ptr("i",i).range(i+1,a.length).quiz("当前还有后继吗？",i>=0,"前面仍有位置可以升高时，存在更大的排列。").step(COMPARE,"检查非增后缀左侧是否还有元素。");
+            if (i < 0) break; // 整个排列已经最大
+            int j = a.length - 1; // 右侧从最小值开始找
+            while (a[j] < a[i]) j--; // 找到第一个更大值
+            int v = a[i]; // 保存枢轴
+            a[i] = a[j]; // 把更大值放到枢轴位置
+            a[j] = v; // 后缀仍然降序
+            //> t.row("排列",a).swap(i,j).step(SWAP,"交换下标 "+i+" 和 "+j+"。");
+            for (int l = i + 1, r = a.length - 1; l < r; l++, r--) { // 改为最小后缀
+                v = a[l]; // 记录左值
+                a[l] = a[r]; // 右值前移
+                a[r] = v; // 写回暂存值
+                //> t.row("排列",a).range(i+1,a.length).swap(l,r).step(SWAP,"反转后缀，取得刚好更大的排列。");
+            }
+        }
+        //< t.var("总数",ans.size()).step(RETURN_FUNCTION,"已经到达最后一个排列。");
+        return ans; // 输出从小到大的排列序列
+    }

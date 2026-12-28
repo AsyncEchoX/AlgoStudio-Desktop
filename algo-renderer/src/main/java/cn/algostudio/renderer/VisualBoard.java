@@ -11,7 +11,11 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Cursor;
 import javafx.scene.Parent;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.Region;
 import javafx.util.Duration;
@@ -35,6 +39,7 @@ public final class VisualBoard extends Region {
     private final Canvas canvas = new Canvas();
     private final Settings settings = new Settings();
     private final Tooltip tooltip = new Tooltip();
+    private ContextMenu copyPopup;
     private Board board = Board.EMPTY;
     private Plan current, previous;
     private Ink ink = new Ink(canvas.getGraphicsContext2D(), false);
@@ -75,8 +80,22 @@ public final class VisualBoard extends Region {
         tooltip.setShowDelay(Duration.millis(360));
         tooltip.setHideDelay(Duration.millis(80));
         tooltip.setMaxWidth(420); tooltip.setWrapText(true);
+        canvas.setOnContextMenuRequested(e -> {
+            e.consume();
+            if (dragging) return;
+            clearTooltip();
+            if (copyPopup != null) copyPopup.hide();
+            copyPopup = copyMenu(e.getX(), e.getY(), text -> {
+                var content = new ClipboardContent();
+                content.putString(text);
+                Clipboard.getSystemClipboard().setContent(content);
+            });
+            copyPopup.setOnHidden(event -> copyPopup = null);
+            copyPopup.show(canvas, e.getScreenX(), e.getScreenY());
+        });
         canvas.setOnMouseExited(e -> tooltip.hide());
         canvas.setOnMouseMoved(e -> {
+            if (copyPopup != null && copyPopup.isShowing()) return;
             int axis = axisAt(e.getX(), e.getY());
             Hit hit = axis == 0 ? hit(e.getX(), e.getY()) : null;
             if (hit == null) clearTooltip();
@@ -129,6 +148,7 @@ public final class VisualBoard extends Region {
             e.consume();
         });
         canvas.setOnMouseReleased(e -> {
+            if (e.getButton() != MouseButton.PRIMARY && e.getButton() != MouseButton.MIDDLE) return;
             if (!dragging && pressed != null && e.getButton() == MouseButton.PRIMARY &&
                     e.getClickCount() == 1 && onSelection != null && pressed.selection() != null) {
                 onSelection.accept(pressed.selection());
@@ -157,8 +177,30 @@ public final class VisualBoard extends Region {
             if (old != null) old.rootProperty().removeListener(weakRoot);
             if (next != null) next.rootProperty().addListener(weakRoot);
             watchTheme(next == null ? null : next.getRoot());
-            if (next == null) finish();
+            if (next == null) {
+                if (copyPopup != null) copyPopup.hide();
+                finish();
+            }
         });
+    }
+
+    /** Capture the hit and immutable frame now. Playback may advance while the menu is open. */
+    ContextMenu copyMenu(double x, double y, Consumer<String> copy) {
+        Board snapshot = board;
+        Hit target = axisAt(x, y) == 0 ? hit(x, y) : null;
+        var menu = new ContextMenu();
+        if (target != null) {
+            String label = target.selection() == null ? "复制此处信息"
+                    : target.selection().toId() == null ? "复制节点信息" : "复制边信息";
+            var item = new MenuItem(label);
+            item.setOnAction(e -> copy.accept(target.info()));
+            menu.getItems().add(item);
+        }
+        var all = new MenuItem("复制当前画布数据");
+        all.setDisable(snapshot.equals(Board.EMPTY));
+        all.setOnAction(e -> copy.accept(BoardText.render(snapshot)));
+        menu.getItems().add(all);
+        return menu;
     }
 
     private void clearTooltip() {
@@ -171,7 +213,7 @@ public final class VisualBoard extends Region {
     /** In inspection mode clicks select vertices and edges. Double-click a parent to fold it. */
     public void setOnSelection(Consumer<Selection> listener) {
         onSelection = listener;
-        setAccessibleHelp("拖动画布平移，滚轮缩放，双击空白处复位。" +
+        setAccessibleHelp("拖动画布平移，滚轮缩放，双击空白处复位。右键复制此处信息或当前画布数据。" +
                 (listener == null ? "单击树节点折叠或展开。" : "单击选择节点或边，双击树节点折叠或展开。"));
     }
 

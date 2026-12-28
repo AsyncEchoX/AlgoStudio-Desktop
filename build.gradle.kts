@@ -3,7 +3,7 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 plugins { base }
 allprojects {
     group = "cn.algostudio"
-    version = "1.0.1"
+    version = "1.2.0"
     repositories {
         val kit = providers.gradleProperty("algoMaven").orNull
         if (kit == null) mavenCentral() else maven {
@@ -110,6 +110,13 @@ project(":algo-desktop"){
 }
 
 project(":algo-tests") {
+    tasks.withType<JavaExec>().matching { it.name.startsWith("auditScale") }.configureEach {
+        if (nativeEnabled.get()) {
+            dependsOn(":algo-library:compileNative")
+            systemProperty("algostudio.cpp.home", cppDir.get())
+            systemProperty("algostudio.cpp.runner", runner.get().asFile.absolutePath)
+        }
+    }
     tasks.register<JavaExec>("auditRenderer") {
         group="verification"
         description="Exercise every example through the three JavaFX canvas layouts and capture audit counts."

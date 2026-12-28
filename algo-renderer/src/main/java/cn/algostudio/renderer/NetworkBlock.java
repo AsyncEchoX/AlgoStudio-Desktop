@@ -80,7 +80,7 @@ final class NetworkBlock extends Block {
         if (n == 0) { height = 80; links = List.of(); return; }
         for (var e : net.edges()) {
             arcs.add(new Pair(e.from(), e.to()));
-            if (!e.label().equals("prev") && !e.label().equals("random") && !outgoing.add(e.from()))
+            if (!Forest.isThread(net,e) && !e.label().equals("prev") && !e.label().equals("random") && !outgoing.add(e.from()))
                 multipleChildren.add(e.from());
         }
         for (var entry : net.pointers().entrySet()) {
@@ -463,7 +463,12 @@ final class NetworkBlock extends Block {
         double x0 = a.x + ux * r1 - uy * off, y0 = a.y + uy * r1 + ux * off;
         double x1 = b.x - ux * r2 - uy * off, y1 = b.y - uy * r2 + ux * off;
         double lx = (x0 + x1) / 2, ly = (y0 + y1) / 2, cx = 0, cy = 0;
+        // Leave the original downward child links visible while a Morris thread is active.
         double bend = graph ? routes.bend(e) : 0;
+        if (Forest.isThread(net,e)) {
+            double side = lx < width * .5 ? 1 : -1;
+            bend = side * min(56, max(29, dist * .24));
+        }
         if (bend != 0) {
             cx = lx - uy * bend * 2; cy = ly + ux * bend * 2;
             x0 = endpoint(a, cx, cy, true, 1); y0 = endpoint(a, cx, cy, false, 1);

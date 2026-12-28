@@ -1,0 +1,67 @@
+name=最大正方形
+topics=动态规划
+difficulty=2
+lc=221
+slug=maximal-square
+scene=一块屏幕由可用和损坏的像素组成。求全部由可用像素 1 构成的最大正方形面积，并在画布中定位它。
+format=一行输入等长的 01 串，用空格分隔各行。最多 16 行 16 列，[] 表示空矩阵。输出面积而非边长。
+pre=动态规划、滚动数组。行数更少时按列推进，图中的原矩阵始终按原来的方向显示。
+idea=把以当前格为右下角的最大全 1 正方形边长作为状态。遇到 1 就取上、左和左上三个状态的最小值再加一，遇到 0 就归零。只保留较短方向的一排状态。
+proof=能扩展成边长 k 的正方形时，三个邻居至少支持边长 k−1。反之它们覆盖的三个小方块连同当前格正好能拼出目标方块。交换行列不改变面积。
+vars=dp[j] 更新前来自上一轮，dp[j−1] 已是本轮新值，diag 记住被覆盖的对角值，best 是最大边长。
+invariant=内层每一步开始时，左侧位置已刷新，右侧仍保存上一轮的值，diag 始终是当前格左上方的旧状态。
+time=O(mn)。每个格子仅检查一次，转移只取三个相邻状态。
+space=O(min(m,n))。扫描时交换下标，不建立转置矩阵或二维状态表。
+boundary=空矩阵与全零返回 0。单行或单列最多产生面积 1。转置扫描时要把格子坐标映射回原图。
+mistakes=必须先保存即将被覆盖的旧值。对角状态每轮重新置零，最终还要将边长平方。
+pitch=我只存一排短边状态，用一个额外的数延迟覆盖对角项。每格取三邻最小值再加一，最大边长的平方就是面积。
+template=public int maximalSquare(char[][] a) {\n    int m = a.length, n = m == 0 ? 0 : a[0].length;\n    boolean flip = n > m;\n    int[] dp = new int[Math.min(m, n) + 1];\n    int best = 0;\n    for (int i = 0; i < Math.max(m, n); i++) {\n        int diag = 0;\n        for (int j = 1; j < dp.length; j++) {\n            int r = flip ? j - 1 : i;\n            int c = flip ? i : j - 1;\n            int old = dp[j];\n            if (a[r][c] == '1') dp[j] = 1 + Math.min(diag, Math.min(old, dp[j - 1])); else {\n                dp[j] = 0;\n            }\n            best = Math.max(best, dp[j]);\n            diag = old;\n        }\n    }\n    return best * best;\n}
+case=10100 10111 11111 10010 => 4
+case=111 111 111 => 9
+case=00 00 => 0
+case=1 => 1
+case=01 11 11 01 => 4
+case=[] => 0
+run=char[][] a=in.chars(); in.check(a.length<=16,"最多 16 行"); for(char[] row:a)in.check(row.length<=16 && new String(row).matches("[01]+"),"每行最多 16 位，只能是 0 或 1"); return s.maximalSquare(a);
+%%
+    public int maximalSquare(char[][] a) { // 以每个格子为方块的右下角
+        int m = a.length, n = m == 0 ? 0 : a[0].length; // 空矩阵不能读取首行
+        //> t.grid("原矩阵",a,-1,-1).step(START,"计算每个格子能支持的最大边长，最终返回面积。","行",m,"列",n);
+        boolean flip = n > m; // 让更短的一维存放在数组中
+        //> t.var("按列推进",flip).step(SELECT_RANGE,flip?"行数更少，逐列推进，按行存状态。":"列数较少或相等，逐行推进，按列存状态。");
+        int[] dp = new int[Math.min(m, n) + 1]; // 下标零是永远不变的边界
+        //> t.row("滚动边长",DP,dp).step(WRITE,"共 "+dp.length+" 格，包含最前面的零边界。");
+        int best = 0; // 初始没有方块
+        //> int bestRow=-1,bestCol=-1;
+        for (int i = 0; i < Math.max(m, n); i++) { // 沿长边推进
+            int diag = 0; // 每轮首格的左上值为零
+            //> t.use("滚动边长").focus(0).deps().ptr().step(ENTER_LOOP,"进入第 "+(i+1)+(flip?" 列":" 行")+"，对角值归零。","i",i,"diag",0,"best",best);
+            for (int j = 1; j < dp.length; j++) { // 对应原坐标时减去哨兵位
+                int r = flip ? j - 1 : i; // 映射回原始行
+                int c = flip ? i : j - 1; // 映射回原始列
+                //> int[] near=java.util.stream.IntStream.of(r>0?(r-1)*n+c:-1,c>0?r*n+c-1:-1,r>0&&c>0?(r-1)*n+c-1:-1).filter(x->x>=0).toArray(); t.grid("原矩阵",a,r,c,near).use("滚动边长").ptr("j",j).focus(j).deps(j-1).step(READ,"原图格子 ("+r+", "+c+") 的值为 "+a[r][c]+"。","i",i,"j",j,"r",r,"c",c,"diag",diag,"best",best);
+                int old = dp[j]; // 覆盖前先保存旧值
+                //> t.var("old",old).var("相邻新值",dp[j-1]).step(READ,"旧值 "+old+"，相邻新值 "+dp[j-1]+"，对角值 "+diag+"。");
+                if (a[r][c] == '1') { // 当前格可以作为右下角
+                    dp[j] = 1 + Math.min(diag, Math.min(old, dp[j - 1])); // 只允许三方都能支持的扩展
+                    //> t.row("滚动边长",DP,dp).ptr("j",j).focus(j).deps(j-1).quiz("新边长应写几？",dp[j],"取三个邻居中的最小值再加 1。").step(UPDATE_DP,"三个邻居最短为 "+(dp[j]-1)+"，新边长 "+dp[j]+"。");
+                } else { // 一个零打断所有经过它的方块
+                    dp[j] = 0; // 无法以此为右下角
+                    //> t.row("滚动边长",DP,dp).ptr("j",j).focus(j).step(UPDATE_DP,"当前格为 0，边长归零。");
+                }
+                best = Math.max(best, dp[j]); // 只需保留最大值
+                //> if(best>0&&best==dp[j]){bestRow=r;bestCol=c;} t.var("best",best).var("最大面积",best*best).step(COMPARE,"当前最大边长 "+best+"，对应面积 "+best*best+"。");
+                diag = old; // 留给下一个位置作对角值
+                //> t.var("diag",diag).step(MOVE_POINTER,"把旧值 "+old+" 留作下一格的对角值。");
+            }
+        }
+        //< t.grid("原矩阵",a,bestRow,bestCol).path(outline(bestRow,bestCol,best,n)).step(RETURN_FUNCTION,best==0?"没有可用方块。":"圈出边长 "+best+" 的最大正方形，面积为 "+best*best+"。");
+        return best * best; // 面积是边长平方
+    }
+    //> private int[] outline(int r,int c,int side,int n){
+    //> if(side<2)return new int[0];
+    //> int a=r-side+1,b=c-side+1;var p=new ArrayList<Integer>();
+    //> for(int x=b;x<c;x++)p.add(a*n+x);for(int y=a;y<r;y++)p.add(y*n+c);
+    //> for(int x=c;x>b;x--)p.add(r*n+x);for(int y=r;y>=a;y--)p.add(y*n+b);
+    //> return p.stream().mapToInt(x->x).toArray();
+    //> }

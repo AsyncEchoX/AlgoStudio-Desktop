@@ -1,0 +1,45 @@
+name=最长递增子序列 · 以每项结尾的动态规划
+topics=动态规划
+difficulty=2
+lc=300
+slug=longest-increasing-subsequence
+scene=从一列测量值中按时间挑出若干次读数，允许跳过某些时刻。被选中的值必须严格上升，最多能选多少个？ 本次练习采用以每项结尾的动态规划。
+format=一行至多 60 个整数，可跳过元素。选中下标与数值都必须严格递增，输出最大长度。
+pre=先手算第一个样例，标出需要保存的状态。建议对照贪心维护最小末尾与二分，比较两者的访问顺序和额外空间。
+idea=令每个位置的状态等于以该项结尾的最长递增子序列长度。向前查看所有更小值，选能接出最长序列的前驱。
+proof=以当前位置结束的非单元素序列一定有一个更早且更小的末项。枚举这些前驱取最大值加一即可覆盖全部可能。
+vars=dp 记录各位置的最优长度，i 是待确定项，j 是候选前驱，best 是所有终点中的最大值。
+invariant=每个已填表项都是以对应元素结尾的最长严格递增子序列长度。
+time=O(n²)，每对下标至多比较一次。
+space=O(n)，保存每个可能终点的状态。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　7 7 7 → 1　[] → 0
+mistakes=答案可能不以最后一个元素结尾，相等数值也不能继续严格递增。
+pitch=我采用以每项结尾的动态规划。令每个位置的状态等于以该项结尾的最长递增子序列长度。每个已填表项都是以对应元素结尾的最长严格递增子序列长度。 时间复杂度为 O(n²)，每对下标至多比较一次。
+template=public int lengthOfLIS(int[] a) {\n    int[] dp = new int[a.length];\n    int best = 0;\n    for (int i = 0; i < a.length; i++) {\n        dp[i] = 1;\n        for (int j = 0; j < i; j++) {\n            if (a[j] < a[i]) dp[i] = Math.max(dp[i], dp[j] + 1);\n        }\n        best = Math.max(best, dp[i]);\n    }\n    return best;\n}
+case=10 9 2 5 3 7 101 18 => 4
+case=7 7 7 => 1
+case=[] => 0
+case=0 1 0 3 2 3 => 4
+case=-2147483648 0 2147483647 => 3
+run=int[] a = in.ints(); in.check(a.length <= 60, "最多演示 60 个值"); return s.lengthOfLIS(a);
+%%
+    public int lengthOfLIS(int[] a) { // 按终点定义一维动态规划
+        int[] dp = new int[a.length]; // 每项表示以该下标结尾的最大长度
+        int best = 0; // 兼容空数组
+        //> t.row("输入",a).row("长度",DP,dp).step(START,"给每个位置单独计算作为终点时的最佳长度。");
+        for (int i = 0; i < a.length; i++) { // 从左到右计算
+            dp[i] = 1; // 单独使用这一项也是递增序列
+            //> t.row("长度",DP,dp).focus(i).use("输入").focus(i).step(WRITE,"先把下标 "+i+" 视为长度 1 的独立序列。");
+            for (int j = 0; j < i; j++) { // 尝试所有更早的项
+                //< t.use("输入").ptr("j",j,"i",i).focus(j,i).quiz("可以从 j 接到 i 吗？",a[j]<a[i],"数值必须严格递增。").step(COMPARE,"比较 "+a[j]+" 与 "+a[i]+"。");
+                if (a[j] < a[i]) { // 严格小于才可连接
+                    dp[i] = Math.max(dp[i], dp[j] + 1); // 两种候选中取更长的
+                    //> t.row("长度",DP,dp).focus(i).deps(j).step(UPDATE_DP,"终点 "+i+" 当前最大长度为 "+dp[i]+"。");
+                }
+            }
+            best = Math.max(best, dp[i]); // 记录所有终点中的最大值
+            //> t.use("长度").done(i).var("best",best).step(UPDATE_VARIABLE,"全局最大长度为 "+best+"。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"最长序列可以在任意位置结束。");
+        return best; // 长度最大值
+    }

@@ -1,0 +1,46 @@
+name=爬楼梯 · 记忆化递归
+topics=动态规划,递归与回溯
+difficulty=1
+lc=70
+slug=climbing-stairs
+scene=一次能上一级或两级台阶。步数相同但先后次序不同也算新方案，数出恰好到达指定高度的全部走法。 本次练习采用记忆化递归。
+format=一行输入整数 n（0～45）。每步只能上 1 级或 2 级，输出从地面到达第 n 级的不同走法总数。
+pre=先手算第一个样例，标出需要保存的状态。建议对照相邻两阶的状态转移，比较两者的访问顺序和额外空间。
+idea=从目标阶倒推最后一步，递归计算子问题并缓存。再次遇到同一高度时直接返回。
+proof=每个状态的两个来源按最后一步划分，方案互斥且完整。首次算出的值符合递推式，此后复用不会改变结果。
+vars=i 是所求台阶编号，memo 以零表示未求，left 记录最后只走一级的方案数。
+invariant=缓存中的正数一定是该高度的完整答案，零只表示尚未展开。
+time=O(n+1)，每个台阶至多真正展开一次。
+space=O(n+1)，缓存和递归调用深度均与台阶数成正比。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　0 → 1　1 → 1
+mistakes=零阶有一种走法。不要把它当成零种方案，否则第一步的边界会出错。
+pitch=我采用记忆化递归。从目标阶倒推最后一步，递归计算子问题并缓存。缓存中的正数一定是该高度的完整答案，零只表示尚未展开。 时间复杂度为 O(n+1)，每个台阶至多真正展开一次。
+template=public int climbStairs(int n) {\n    int[] memo = new int[n + 1];\n    int ways = count(n, memo);\n    return ways;\n}\nprivate int count(int i, int[] memo) {\n    if (i <= 1) memo[i] = 1; else if (memo[i] == 0) {\n        int left = count(i - 1, memo);\n        int right = count(i - 2, memo);\n        memo[i] = left + right;\n    }\n    return memo[i];\n}
+case=5 => 8
+case=0 => 1
+case=1 => 1
+case=2 => 2
+case=45 => 1836311903
+run=return s.climbStairs(in.range(in.num(), 0, 45));
+%%
+    public int climbStairs(int n) { // 自顶向下请求答案
+        int[] memo = new int[n + 1]; // 真实走法都大于零，初值可作未计算标记
+        //> t.row("记忆表",DP,memo).focus(n).step(START,"从目标向下拆解，已经计算过的高度直接复用。");
+        int ways = count(n, memo); // 从第 n 阶开始
+        //< t.row("记忆表",DP,memo).done(n).step(RETURN_FUNCTION,"目标有 "+ways+" 种走法。");
+        return ways; // 所有重叠子问题已经复用
+    }
+    private int count(int i, int[] memo) { // 递归计算某一阶
+        //< t.enter("count","i="+i).use("记忆表").focus(i).quiz("需要继续拆成两项吗？",i>1&&memo[i]==0,"只有尚未计算的非基础项需要展开。").step(ENTER_FUNCTION,"查看第 "+i+" 阶。");
+        if (i <= 1) { // 零阶和一阶都只有一种走法
+            memo[i] = 1; // 填入基础项
+            //> t.row("记忆表",DP,memo).focus(i).step(WRITE,"基础项等于一。");
+        } else if (memo[i] == 0) { // 只在第一次访问时计算
+            int left = count(i - 1, memo); // 最后走一级
+            int right = count(i - 2, memo); // 最后走两级
+            memo[i] = left + right; // 缓存总数
+            //> t.row("记忆表",DP,memo).focus(i).deps(i-1,i-2).step(UPDATE_DP,"缓存 "+left+" + "+right+" = "+memo[i]+"。");
+        }
+        //< t.leave(memo[i]).use("记忆表").focus(i).step(RETURN_FUNCTION,"从缓存返回 "+memo[i]+"。");
+        return memo[i]; // 已知结果直接复用
+    }

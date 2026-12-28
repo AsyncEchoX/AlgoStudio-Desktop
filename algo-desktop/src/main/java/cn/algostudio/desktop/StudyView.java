@@ -3,6 +3,9 @@ package cn.algostudio.desktop;
 import cn.algostudio.core.*;
 import cn.algostudio.engine.Player;
 import cn.algostudio.library.Catalog;
+import cn.algostudio.library.CodeTop;
+import cn.algostudio.library.CodeTopFrequency;
+import cn.algostudio.library.Tutorial;
 import cn.algostudio.library.CppCatalog;
 import cn.algostudio.renderer.VisualBoard;
 import cn.algostudio.storage.Store;
@@ -20,12 +23,18 @@ final class StudyView extends BorderPane implements Controls.Target {
     final AlgoStudio app;
     final Store store;
     final Lesson lesson;
+    final Language language;
+    // Read by the profile upgrade probe compiled against both current and legacy images.
     final boolean cpp;
     /** A language change keeps one scene and one logical step. No old view or worker is retained. */
     record LanguageState(VisualBoard board,String input,int step,double speed,boolean chart,int graph,
                          int page,int inspector,boolean writing,boolean predict,boolean playing,
-                         String draft,Boolean verdict,CppCatalog.SourcePosition position) {}
+                         String draft,Boolean verdict,CppCatalog.SourcePosition position,
+                         InputDock.Draft inputDraft,int totalSteps,Frame frame,Frame previous) {}
+    private record Request(String text,boolean autoplay,boolean append,boolean firstLoad){}
+    record Transfer(LanguageState snapshot,Request request){}
     private LanguageState switching;
+    private Request activeRun;
     private Boolean quizVerdict;
     final Player player=new Player();
     final VisualBoard canvas;
@@ -33,6 +42,7 @@ final class StudyView extends BorderPane implements Controls.Target {
     final InputDock dock;
     final Controls transport;
     final TabPane pages=style(new TabPane(),"topics");
+    static final int QUESTION=1, GUIDE=2, PERSONAL=4;
     final Label explanation=para("正在执行算法…","explain");
     final Label action=label("准备","badge"), position=label("","dim","mono");
     final Label result=label("","mono","green","small");
@@ -48,6 +58,8 @@ final class StudyView extends BorderPane implements Controls.Target {
     private HBox viewTools;
     private Button chartToggle;
     private ComboBox<String> graphToggle;
+    private CheckMenuItem layerBreakpoint;
+    private int layerLine;
     private boolean allowBars,allowGraph;
     private int toolbarExtra;
     private final Label sample=label("","small","muted","mono");
@@ -67,8 +79,10 @@ final class StudyView extends BorderPane implements Controls.Target {
     Practice practice;
 
     StudyView(AlgoStudio app,Lesson lesson){this(app,lesson,null);}
-    StudyView(AlgoStudio app,Lesson lesson,LanguageState state){
-        this.app=app;this.store=app.store;this.lesson=lesson;this.cpp=app.cpp;
+    StudyView(AlgoStudio app,Lesson lesson,Transfer transfer){
+        this.app=app;this.store=app.store;this.lesson=lesson;
+        language=app.language;cpp=language==Language.CPP;
+        LanguageState state=transfer==null?null:transfer.snapshot();
         switching=state;
         canvas=state==null?new VisualBoard():state.board();
         chart=state==null?Set.of("container","rain","histogram").contains(lesson.id()):state.chart();
@@ -98,11 +112,13 @@ final class StudyView extends BorderPane implements Controls.Target {
         show(errorPane,false);
         left.setTop(new VBox(toolbar,errorPane));
         var visualTab=tab("动画",animation);
+        var question=tab("题目",null);question.setId("question-tab");
         var guide=tab("思路",null);var lines=tab("逐行讲解",null);var personal=tab("笔记与复习",null);
-        pages.getTabs().setAll(visualTab,guide,lines,personal);
+        pages.getTabs().setAll(visualTab,question,guide,lines,personal);
         pages.getSelectionModel().selectedItemProperty().addListener((o,a,b)->{
             if(b==null)return;
             if(b!=visualTab)pause();
+            if(b==question&&question.getContent()==null)question.setContent(scroll(QuestionPane.create(this,false)));
             if(b==guide&&guide.getContent()==null)guide.setContent(reading.guide());
             if(b==lines&&lines.getContent()==null)lines.setContent(reading.lines());
             if(b==personal)personal.setContent(reading.personal());
@@ -112,9 +128,12 @@ final class StudyView extends BorderPane implements Controls.Target {
         if(state!=null){
             watch.inspector.getSelectionModel().select(state.inspector());
             if(graphToggle!=null)graphToggle.getSelectionModel().select(state.graph());
-            int expected=cpp?state.position().cppLine():state.position().javaLine();
-            watch.editor.highlight(expected);
-            watch.explain(expected);
+            previewSource();
+            watch.inspect(state.frame(),state.previous());
+            dock.restore(state.inputDraft());
+            action.setText(state.frame().op().label);
+            if(!state.writing()&&state.page()>0)pages.getSelectionModel().select(state.page());
+            transport.update(state.step(),state.totalSteps(),false);
         }
         animation.setTop(viewTools);
         style(animation,"canvas");
@@ -141,32 +160,57 @@ final class StudyView extends BorderPane implements Controls.Target {
         panes=new SplitPane(left,watch);panes.setMinSize(0,0);panes.setDividerPositions(divider);
         setMinSize(0,0);setCenter(panes);setBottom(transport);
         if(store.flag("prefs","hideCode"))toggleCode();
+        if(state!=null&&state.writing()){
+            // Switching a practice draft must never flash the reference solution.
+            setCenter(label("正在载入 "+languageName()+" 的默写草稿…","muted"));setBottom(null);
+        }
         applyTheme();
-        runInput(input);
+        if(transfer!=null&&transfer.request()!=null){
+            Request request=transfer.request();
+            firstLoad=request.firstLoad();
+            runInput(request.text(),request.autoplay(),request.append());
+        }else runInput(input);
     }
-    String languageKey(){return lesson.id()+(cpp?".cpp":"");}
-    String languageName(){return cpp?"C++20":"Java 21";}
-    LanguageState releaseForLanguage(){
+    String languageKey(){return lesson.id()+language.suffix();}
+    String languageName(){return language.display();}
+    String displayReturn(String value){return language==Language.PYTHON&&"void".equals(value)?"None":value;}
+    String displayVariable(String key,String value){
+        // Only adapt the common trace's return marker. Never rewrite input, output or user strings.
+        return key.startsWith("返回 · ")?displayReturn(value):value;
+    }
+    void previewSource(){
+        if(switching==null)return;
+        int expected=switching.position().line(language);
+        watch.editor.highlight(expected);watch.explain(expected);
+        position.setText("L"+expected);
+        explanation.setText(lesson.notes().getOrDefault(expected,"正在核验 "+languageName()+" 的运行结果…"));
+    }
+    Transfer releaseForLanguage(){
         // Hand the live canvas, including manual camera, dragged vertices and folded branches,
         // to the successor. A second switch can arrive before the first native run completes.
         LanguageState state=switching;
-        if(state==null&&ready()){
+        // If the user just pressed Run, carry that submission instead of the previous trace.
+        Request request=state==null&&loading?activeRun:null;
+        if(state==null&&request==null&&ready()){
             String draft=player.question()!=null&&challenge.lookup("#quiz-answer") instanceof TextField box
                     ?box.getText():null;
             state=new LanguageState(canvas,input,player.index(),player.speed(),chart,
                     graphToggle==null?0:graphToggle.getSelectionModel().getSelectedIndex(),
                     pages.getSelectionModel().getSelectedIndex(),watch.inspector.getSelectionModel().getSelectedIndex(),
                     writing(),player.predicting(),player.playing(),draft,quizVerdict,
-                    CppCatalog.sourcePosition(lesson.id(),player.trace(),player.index()));
+                    CppCatalog.sourcePosition(lesson.id(),player.trace(),player.index()),
+                    dock.draft(),player.trace().size(),player.frame(),
+                    player.index()==0?null:player.trace().at(player.index()-1));
         }
         close();
         if(state!=null)stage.getChildren().remove(canvas);
-        return state;
+        return new Transfer(state,request);
     }
     private void resumeAfterLoading(){
         LanguageState state=switching;
         if(state==null)return;
         try {
+            dock.restore(state.inputDraft());
             if(state.writing()||state.predict())mode.getSelectionModel().select(state.writing()?2:1);
             if(state.page()>0)pages.getSelectionModel().select(state.page());
             if(state.predict()&&(state.draft()!=null||state.verdict()!=null)&&
@@ -196,6 +240,13 @@ final class StudyView extends BorderPane implements Controls.Target {
         if(enabled){pages.getSelectionModel().selectFirst();displayTitle.setText(lesson.name());}
         requestLayout();
     }
+    void switchMethod(String id){
+        var entry=CodeTop.forProblem(lesson.id()).orElseThrow();
+        if(id.equals(lesson.id()))return;
+        if(entry.methods().stream().noneMatch(m->m.id().equals(id)))throw new IllegalArgumentException("解法不属于本题");
+        pause();
+        app.openWithInput(id,input);
+    }
     private HBox tools(){
         var zoomOut=icon("minus","缩小 · Ctrl + 滚轮",()->canvas.zoom(1/1.16));
         var zoomIn=icon("plus","放大 · Ctrl + 滚轮",()->canvas.zoom(1.16));
@@ -208,11 +259,56 @@ final class StudyView extends BorderPane implements Controls.Target {
         choices.getItems().addAll(item("定位当前步骤",canvas::focusActive),item("展开全部节点",canvas::expandAll),
                 item("全屏演示  F11",app::fullscreen),item("显示或隐藏代码",this::toggleCode),
                 item("随机输入并播放",dock::random),item("清空输入或操作",dock::clear),new SeparatorMenuItem(),
-                item("打开输入示例",this::edit),item("显示题目与说明",()->pages.getSelectionModel().select(1)));
+                item("打开输入示例",this::edit),item("显示题目与样例",()->pages.getSelectionModel().select(QUESTION)),
+                item("显示解题思路",()->pages.getSelectionModel().select(GUIDE)));
         var link=app.problem(lesson);
+        var tutorial=Tutorial.of(lesson.id());
+        tutorial.ifPresent(article->choices.getItems().add(item(article.caption()+" · "+article.title(),()->app.openTutorial(article))));
+        var ranked=CodeTop.forProblem(lesson.id());
+        var count=CodeTopFrequency.of(lesson.id());
+        var rank=label(count.badge(),"ct-badge");
+        rank.setId("codetop-rank");
+        rank.setMinWidth(USE_PREF_SIZE);
+        String details=ranked.map(e->e.description(lesson.id())).orElseGet(count::description);
+        rank.setAccessibleText(details);
+        hint(rank,details+"\n点击查看题目与样例");
+        rank.setOnMouseClicked(e->{if(e.getButton()==javafx.scene.input.MouseButton.PRIMARY)pages.getSelectionModel().select(QUESTION);});
+        rank.setStyle("-fx-cursor:hand");
+        if(ranked.isEmpty())rank.getStyleClass().add(count.direct()?"outside":"reference");
+        var solver=id(style(new MenuButton(),"method-choice","small"),"method-select");
+        solver.setMinWidth(0);solver.setFocusTraversable(false);
+        ranked.ifPresent(entry->{
+            String current=entry.nameOf(lesson.id());
+            boolean best=entry.preferred(lesson.id());
+            if(!best)rank.getStyleClass().add("variant");
+            String caption=(best?"最优解 · ":"解法 · ")+current;
+            solver.setText(caption);
+            solver.setAccessibleText(caption+"，切换解法");
+            solver.setUserData(caption);
+            hint(solver,caption+"\n"+lesson.time()+"\n"+lesson.space()+"\n切换解法时沿用已运行的输入和语言，从第一步开始。");
+            var menu=new Menu("本题的 "+entry.methods().size()+" 种解法");
+            for(var method:entry.methods()){
+                String name=(entry.preferred(method.id())?"最优解 · ":"")+method.name();
+                var option=item(name,()->switchMethod(method.id()));
+                option.setId("solve-"+method.id());
+                option.setDisable(lesson.id().equals(method.id()));
+                solver.getItems().add(option);
+                var copy=item(name,()->switchMethod(method.id()));
+                copy.setDisable(option.isDisable());menu.getItems().add(copy);
+            }
+            choices.getItems().add(0,menu);
+        });
+        show(solver,ranked.isPresent());
         var panTip=label("拖动平移  ·  滚轮缩放","dim");
+        show(panTip,false);
         show(displayTitle,false);displayTitle.setMaxWidth(186);
-        var row=style(row(2,displayTitle,zoomOut,zoomIn,fit,focus,bars,spacer(),panTip,link,choices),"canvas-tools");
+        var row=style(row(2,displayTitle,zoomOut,zoomIn,fit,focus,bars,spacer(),panTip,solver,rank,link,choices),"canvas-tools");
+        var article=tutorial.map(it->app.tutorial(it,"tutorial"));
+        article.ifPresent(btn->{
+            btn.setText("代码随想录");
+            show(btn,false);
+            row.getChildren().add(row.getChildren().indexOf(choices),btn);
+        });
         boolean binary=Set.of("binary","lower","upper").contains(lesson.id());
         boolean graphMode=(lesson.topics().contains("图论")||lesson.id().equals("compression"))&&
             !Set.of("islands","oranges","word-search").contains(lesson.id());
@@ -220,10 +316,20 @@ final class StudyView extends BorderPane implements Controls.Target {
         show(bars,false);
         row.widthProperty().addListener((o,a,b)->{
             double w=b.doubleValue()-toolbarExtra;
-            show(panTip,w>485);
-            show(focus,w>=336);show(bars,allowBars&&w>=370);
-            link.setContentDisplay(w<245?ContentDisplay.GRAPHIC_ONLY:w<328?ContentDisplay.TEXT_ONLY:ContentDisplay.LEFT);
-            show(zoomOut,w>=225);show(zoomIn,w>=225);
+            boolean ct=ranked.isPresent();
+            boolean readingLink=article.isPresent()&&w>=(ct?706:575);
+            article.ifPresent(btn->show(btn,readingLink));
+            show(panTip,!ct&&w>(readingLink?770:648));
+            show(rank,w>=(ct?365:278));
+            rank.setText(w>=(ct?590:487)?count.heading():count.badge());
+            show(solver,ct&&w>=185);
+            if(ct){
+                solver.setText(w>=565?(String)solver.getUserData():ranked.get().preferred(lesson.id())?"最优解":"解法");
+                solver.setMaxWidth(w>=565?Math.min(240,w-386-(readingLink?105:0)):82);
+            }
+            show(focus,w>=(ct?446:376));show(bars,allowBars&&w>=(ct?475:410));
+            link.setContentDisplay(w<(ct?355:333)?ContentDisplay.GRAPHIC_ONLY:w<(ct?497:425)?ContentDisplay.TEXT_ONLY:ContentDisplay.LEFT);
+            show(zoomOut,w>=(ct?298:225));show(zoomIn,w>=(ct?298:225));
         });
         if(binary){
             String initial=switch(lesson.id()){case "lower"->"lowerBound";case "upper"->"upperBound";default->"普通查找";};
@@ -239,16 +345,11 @@ final class StudyView extends BorderPane implements Controls.Target {
         }else if(graphMode){
             var graph=graphToggle=style(combo(List.of("图结构","邻接表","邻接矩阵"),"图结构",s->canvas.setGraphView(s.equals("图结构")?0:s.equals("邻接表")?1:2)),"small");
             show(graph,false);graph.setPrefWidth(104);row.getChildren().addFirst(graph);
-        }else if(lesson.id().startsWith("rob")&&!lesson.id().equals("rob-cycle")){
-            choices.getItems().add(new SeparatorMenuItem());
-            for(String id:List.of("rob","rob-opt","rob-memo","rob-rec"))choices.getItems().add(item(Catalog.get(id).name(),()->app.openWithInput(id,input)));
         }else if(lesson.id().equals("jump2")){
-            var check=new CheckMenuItem("在判断层末时暂停");
-            int line=lesson.solution().lines().map(String::strip).toList().indexOf("if (i == curEnd) {")+1;
-            check.setSelected(watch.editor.breakpoints().contains(line));
-            check.setDisable(line<=0);
-            choices.setOnShowing(e->check.setSelected(watch.editor.breakpoints().contains(line)));
-            check.setOnAction(e->{var s=new HashSet<>(watch.editor.breakpoints());if(check.isSelected())s.add(line);else s.remove(line);watch.editor.setBreakpoints(s);});
+            var check=layerBreakpoint=new CheckMenuItem("在判断层末时暂停");
+            check.setDisable(true);
+            choices.setOnShowing(e->check.setSelected(watch.editor.breakpoints().contains(layerLine)));
+            check.setOnAction(e->{var s=new HashSet<>(watch.editor.breakpoints());if(check.isSelected())s.add(layerLine);else s.remove(layerLine);watch.editor.setBreakpoints(s);});
             choices.getItems().addFirst(check);
         }
         row.getChildren().add(row.getChildren().size()-1,icon("expand","全屏 · F11",app::fullscreen));
@@ -268,7 +369,7 @@ final class StudyView extends BorderPane implements Controls.Target {
     private void setViews(Views views){
         allowBars=views.bars();allowGraph=views.graph();
         if(graphToggle!=null){show(graphToggle,allowGraph);toolbarExtra=allowGraph?106:0;}
-        show(chartToggle,allowBars&&viewTools.getWidth()-toolbarExtra>=370);
+        show(chartToggle,allowBars&&viewTools.getWidth()-toolbarExtra>=(CodeTop.forProblem(lesson.id()).isPresent()?475:410));
     }
     void applyTheme(){
         canvas.setLight(app.light);canvas.setReduced(app.reduced);watch.theme();
@@ -307,11 +408,16 @@ final class StudyView extends BorderPane implements Controls.Target {
     void edit(){
         pause();InputDialog.edit(app.window,lesson,invalid==null?input:invalid).ifPresent(this::runInput);
     }
+    void runFromStart(String proposed){
+        firstLoad=false; // A solver change requests a new demonstration, including on a reopened tab.
+        runInput(proposed);
+    }
     void runInput(String proposed){runInput(proposed,false,false);}
     void runInput(String proposed,boolean autoplay,boolean append){
         pause();
         if(task!=null)task.cancel(true);
-        if(!firstLoad||autoplay||append||switching!=null&&!proposed.equals(switching.input()))switching=null;
+        if(switching!=null&&(!firstLoad||autoplay||append||!proposed.equals(switching.input())))discardPreview();
+        activeRun=new Request(proposed,autoplay,append,firstLoad);
         int current=++ticket;
         loading=true;dock.setDisable(true);mode.setDisable(true);show(cancel,true);show(errorPane,false);
         transport.setDisable(true);stage.setOpacity(switching==null?.5:1);
@@ -324,10 +430,19 @@ final class StudyView extends BorderPane implements Controls.Target {
                 Platform.runLater(()->{
                     if(closed||ticket!=current)return;
                     boolean restoreStep=!autoplay&&!append&&firstLoad&&proposed.equals(store.get("input",lesson.id()));
+                    boolean readingDuringLoad=firstLoad&&!autoplay&&!append&&pages.getSelectionModel().getSelectedIndex()>0;
                     firstLoad=false;
                     input=proposed;invalid=null;
                     setViews(views);
                     player.load(trace);player.setBreaks(watch.editor.breakpoints());
+                    if(layerBreakpoint!=null){
+                        layerLine=0;
+                        for(int i=0;i<trace.size();i++){
+                            Frame frame=trace.at(i);
+                            if(frame.op()==Op.COMPARE&&frame.quiz()!=null){layerLine=frame.line();break;}
+                        }
+                        layerBreakpoint.setDisable(layerLine==0);
+                    }
                     transport.bindTrace(trace,watch.editor.breakpoints());
                     if(switching!=null)player.seek(switching.step());
                     else if(restoreStep)player.seek(Math.clamp(store.number("step",lesson.id(),0),0,trace.size()-1));
@@ -338,7 +453,8 @@ final class StudyView extends BorderPane implements Controls.Target {
                         player.seek(pos);
                     }
                     dock.setInitial(input);
-                    loaded();visual();
+                    loaded();
+                    if(!readingDuringLoad&&(switching==null||switching.page()==0))visual();
                     if(!append&&switching==null)canvas.resetView();
                     render(false);resumeAfterLoading();
                     if(autoplay&&app.current()==this&&app.isLearning()){
@@ -360,7 +476,7 @@ final class StudyView extends BorderPane implements Controls.Target {
         });
     }
     private void loaded(){
-        loading=false;dock.setDisable(false);show(cancel,false);mode.setDisable(!ready());transport.setDisable(!ready());stage.setOpacity(1);
+        activeRun=null;loading=false;dock.setDisable(false);show(cancel,false);mode.setDisable(!ready());transport.setDisable(!ready());stage.setOpacity(1);
         String summary=input.replace("\n","   /   ");
         sample.setText(summary);hint(sample,input+"\n\n"+lesson.format());
     }
@@ -372,8 +488,12 @@ final class StudyView extends BorderPane implements Controls.Target {
     }
     private void discardPreview(){
         if(switching==null)return;
+        if(switching.writing()){setCenter(panes);setBottom(transport);}
         switching=null;
         canvas.show(Board.EMPTY,false);
+        action.setText("准备");position.setText("");explanation.setText("请检查运行环境或重新选择输入。");
+        transport.update(0,0,false);
+        watch.clearPreview();
         watch.editor.highlight(0);
         watch.explain(0);
     }
@@ -389,7 +509,7 @@ final class StudyView extends BorderPane implements Controls.Target {
         action.setText(f.op().label);
         if(!f.vars().isEmpty()){
             String summary=f.vars().entrySet().stream().filter(e->e.getValue().length()<=18)
-                .limit(5).map(e->e.getKey()+"="+e.getValue()).collect(java.util.stream.Collectors.joining("   "));
+                .limit(5).map(e->e.getKey()+"="+displayVariable(e.getKey(),e.getValue())).collect(java.util.stream.Collectors.joining("   "));
             sample.setText(summary.isEmpty()?input.replace("\n","  /  "):summary);
         }else sample.setText(input.replace("\n","  /  "));
         position.setText("L"+f.line());
@@ -508,7 +628,7 @@ final class StudyView extends BorderPane implements Controls.Target {
     void save(){
         if(pendingNote!=null)store.put("notes",lesson.id(),pendingNote);
         if(practice!=null)practice.save();
-        if(!hidden&&panes.getWidth()>0&&getCenter()==panes){app.savePosition("code",panes.getDividerPositions()[0]);watch.save();}
+        if(!hidden&&panes.getWidth()>0&&getCenter()==panes)app.savePosition("code",panes.getDividerPositions()[0]);
         if(ready()&&!loading)store.put("step",lesson.id(),player.index());
     }
     void resetLayout(){

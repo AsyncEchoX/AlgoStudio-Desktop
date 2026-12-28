@@ -1,0 +1,46 @@
+name=括号生成 · 按第一个配对括号分解
+topics=动态规划
+difficulty=2
+lc=22
+slug=generate-parentheses
+scene=给出若干对左右括号，生成全部合法嵌套或并列的表达式。任何一个前缀都不能提前闭合还没打开的括号。 本次练习采用按第一个配对括号分解。
+format=一行输入 1 到 5 的括号对数 n。输出全部合法串，先尝试让第一对括号包住较长的内部。
+pre=先手算第一个样例，标出需要保存的状态。建议对照合法前缀约束回溯，比较两者的访问顺序和额外空间。
+idea=任何非空合法串都能按第一个左括号的配对位置拆成括号内部和右侧后缀。先求少量括号对的全部结果，再组合成更长的串。
+proof=首个左括号的对应右括号位置唯一。内部和后缀各自合法且对数之和少一，枚举所有分配后既不重复也不会遗漏。
+vars=dp 以括号对数为下标，inside 为第一对内的对数，outside 表示后缀剩下的对数。
+invariant=每个已完成层都恰好包含对应括号对数的所有合法串，零层只有一个空串。
+time=O(n·Cₙ)，Cₙ 是第 n 个卡特兰数。需要构造全部长度为 2n 的答案。
+space=含各层字符串的总空间为 O(n·Cₙ)。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 → [()]　2 → [(()), ()()]
+mistakes=零对括号应对应一种空字符串，不能用空列表表示，否则拼接时一项都得不到。
+pitch=我采用按第一个配对括号分解。任何非空合法串都能按第一个左括号的配对位置拆成括号内部和右侧后缀。每个已完成层都恰好包含对应括号对数的所有合法串，零层只有一个空串。 时间复杂度为 O(n·Cₙ)，Cₙ 是第 n 个卡特兰数。需要构造全部长度为 2n 的答案。
+template=public List<String> generateParenthesis(int n) {\n    List<List<String>> dp = new ArrayList<>();\n    dp.add(List.of(""));\n    for (int pairs = 1; pairs <= n; pairs++) {\n        List<String> row = new ArrayList<>();\n        for (int inside = pairs - 1; inside >= 0; inside--) {\n            int outside = pairs - 1 - inside;\n            for (String a : dp.get(inside)) {\n                for (String b : dp.get(outside)) {\n                    String text = "(" + a + ")" + b;\n                    row.add(text);\n                }\n            }\n        }\n        dp.add(row);\n    }\n    return dp.get(n);\n}
+case=3 => [((())), (()()), (())(), ()(()), ()()()]
+case=1 => [()]
+case=2 => [(()), ()()]
+run=return s.generateParenthesis(in.range(in.num(), 1, 5));
+%%
+    public List<String> generateParenthesis(int n) { // 由较短合法串拼接得出
+        List<List<String>> dp = new ArrayList<>(); // 每个下标保存一层合法串
+        dp.add(List.of("")); // 零对时有一个空串
+        //> int[] count=new int[n+1];count[0]=1;t.row("各层方案数",DP,count).focus(0).step(START,"零对括号有一种空方案，拼接时它是有效选择。");
+        for (int pairs = 1; pairs <= n; pairs++) { // 自底向上生成
+            List<String> row = new ArrayList<>(); // 当前层尚无结果
+            for (int inside = pairs - 1; inside >= 0; inside--) { // 先尝试让内部尽量长
+                int outside = pairs - 1 - inside; // 去掉第一对及内部后留下的对数
+                //> t.use("各层方案数").focus(pairs).deps(inside,outside).var("inside",inside).quiz("后缀应有几对？",outside,"总对数减一再减去内部对数。").step(SELECT_RANGE,"内部使用 "+inside+" 对，组合对应的两层。");
+                for (String a : dp.get(inside)) { // 选择内部
+                    for (String b : dp.get(outside)) { // 选择后缀
+                        String text = "(" + a + ")" + b; // 第一对只包住内部部分
+                        row.add(text); // 保存这个唯一组合
+                        //> t.row("当前组合",STRING,text).range(0,a.length()+2).var("本层数量",row.size()).step(WRITE,"生成 "+text+"。");
+                    }
+                }
+            }
+            dp.add(row); // 保存一整层
+            //> count[pairs]=row.size();t.row("各层方案数",DP,count).focus(pairs).step(UPDATE_DP,"共得到 "+row.size()+" 个含 "+pairs+" 对括号的合法串。");
+        }
+        //< t.use("各层方案数").done(n).step(RETURN_FUNCTION,"取出所需层的全部结果。");
+        return dp.get(n); // 交付 n 对括号的所有合法串
+    }

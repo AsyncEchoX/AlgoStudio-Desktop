@@ -1,0 +1,84 @@
+name=环形链表 · 已访问节点集合
+topics=链表,哈希表
+difficulty=1
+lc=141
+slug=linked-list-cycle
+scene=遍历一条引用链之前，想知道不断沿 next 前进是否一定能停下来。链尾可能连回任意一个节点。 本次练习采用已访问节点集合。
+format=第一行是节点值，第二行是尾节点接回的下标 pos，−1 表示无环。最多 48 个节点，输出 true 或 false。
+pre=先手算第一个样例，标出需要保存的状态。建议对照快慢指针判环，比较两者的访问顺序和额外空间。
+idea=遍历时把每个见过的节点放入集合，第一次遇到已在集合中的节点就说明有环。
+proof=无环链到末尾前所有节点各异。若有环，首次重复的节点必是从链头进入环的第一个节点，之前的前缀没有第二个入边。
+vars=seen 按节点身份保存访问记录，p 沿后继前进，画布集合显示原始下标。
+invariant=集合只按节点身份去重，同值的不同节点仍然代表不同位置。
+time=期望 O(n)，每个节点至多插入一次。
+space=O(n)，每个已访问节点占据一项。
+boundary=空链没有环。节点指向自身时，第二次访问就能判定，入口为节点本身。
+mistakes=用节点值代替节点身份会把两个值相同的不同节点当成一个。
+pitch=我采用已访问节点集合。遍历时把每个见过的节点放入集合，第一次遇到已在集合中的节点就说明有环。集合只按节点身份去重，同值的不同节点仍然代表不同位置。 期望 O(n)，每个节点至多插入一次。
+template=public boolean hasCycle(ListNode head) {\n    Set<ListNode> seen = new LinkedHashSet<>();\n    for (ListNode p = head; p != null; p = p.next) {\n        if (seen.contains(p)) return true;\n        seen.add(p);\n    }\n    return false;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int v) { val = v; }\n}\n\nListNode list(int[] values) {\n    ListNode head = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        ListNode node = new ListNode(values[i]);\n        node.next = head;\n        head = node;\n    }\n    return head;\n}\n\n\nListNode cycle(int[] a, int pos) {\n    ListNode head = list(a);\n    if (pos < 0) return head;\n    ListNode entry = head, tail = head;\n    for (int i = 0; i < pos; i++) entry = entry.next;\n    while (tail.next != null) tail = tail.next;\n    tail.next = entry;\n    return head;\n}
+case=3 2 0 -4|1 => true
+case=[]|-1 => false
+case=9|0 => true
+case=1 1 1|-1 => false
+run=int[] a=in.ints(); in.check(a.length<=48,"链表最多演示 48 个节点"); int pos=in.range(in.num(),-1,a.length-1); return s.hasCycle(s.cycle(a,pos));
+%%
+    public boolean hasCycle(ListNode head) { // 检查节点身份是否重复
+        Set<ListNode> seen = new LinkedHashSet<>(); // 按对象身份查重
+        //> remember(head);draw(head,"head",head).row("已访问下标",HASH,List.of()).step(START,"集合记录的是节点身份，值相同仍可能是两个节点。");
+        for (ListNode p = head; p != null; p = p.next) { // 沿后继向前走
+            //< draw(p,"p",p).quiz("这个节点已经访问过吗？",seen.contains(p),"对照集合内的原始下标。").step(VISIT_NODE,"检查 "+ref(p)+" 是否出现过。");
+            if (seen.contains(p)) { // 首次重复就是环入口
+                //< draw(p,"入口",p).step(RETURN_FUNCTION,"重复访问 "+ref(p)+"，这里是环的入口。");
+                return true; // 已确认有环
+            }
+            seen.add(p); // 第一次访问
+            //> t.row("已访问下标",HASH,seen.stream().map(this::pos).toList()).focus(seen.size()-1).step(INSERT,"记住原始下标 "+pos(p)+"。");
+        }
+        //< draw(null).step(RETURN_FUNCTION,"已到达链尾，未发现重复。");
+        return false; // 无环
+    }
+
+    static class ListNode { // 节点有值和指向后继的引用
+        int val; // 元素值与节点身份分开，相等的值也可以属于不同节点
+        ListNode next; // 保存后继节点的引用，尾节点的 next 为空
+        ListNode(int v) { val = v; } // 初始后继为 null
+    }
+
+    ListNode list(int[] values) { // 输入适配，从尾到头建立链表
+        ListNode head = null; // 先从空链表开始构造
+        for (int i = values.length - 1; i >= 0; i--) { // 倒序读数组再头插，链表最终顺序与数组相同
+            ListNode node = new ListNode(values[i]); // 为该元素分配独立节点
+            node.next = head; // 让新节点先连上旧表头，保留整条链
+            head = node; // 更新头引用，下一次将在它前面插入
+        }
+        return head; // 返回新建链表的首节点，空表返回 null
+    }
+
+    //> private final ArrayList<ListNode> all = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), removed = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //> for (ListNode h:heads) while(h!=null&&!all.contains(h)) { all.add(h); h=h.next; }
+    //> }
+    //> private String ref(ListNode p) { return p==null?"null":(sentinels.contains(p)?"dummy":p.val+" @"+all.indexOf(p)); }
+    //> private TraceBuilder draw(ListNode active,Object... ptr) {
+    //> var nodes=new ArrayList<Vertex>(); var edges=new ArrayList<Edge>(); var ps=new LinkedHashMap<String,Integer>();
+    //> for (int i=0;i<all.size();i++) {
+    //> ListNode p=all.get(i);
+    //> nodes.add(new Vertex(i,sentinels.contains(p)?"dummy":String.valueOf(p.val),p==active?ACTIVE:removed.contains(p)?MUTED:sentinels.contains(p)?FOCUS:NORMAL));
+    //> if (!removed.contains(p) && p.next!=null) edges.add(new Edge(i,all.indexOf(p.next),"next",true,p==active?ACTIVE:NORMAL));
+    //> }
+    //> for (int i=0;i<ptr.length;i+=2) if(ptr[i+1]!=null) ps.put((String)ptr[i],all.indexOf(ptr[i+1]));
+    //> return t.network(new Network("链表 · next",LIST,nodes,edges,ps));
+    //> }
+    //> private int pos(ListNode p){return p==null?-1:all.indexOf(p);}
+    //> private void init(ListNode head,ListNode dummy){remember(head);if(dummy!=null){all.add(dummy);sentinels.add(dummy);}}
+
+    ListNode cycle(int[] a, int pos) { // 仅构造输入时知道环入口
+        ListNode head = list(a); // 先建无环链
+        if (pos < 0) return head; // −1 表示尾节点没有后继
+        ListNode entry = head, tail = head; // 两个位置一开始都在头
+        for (int i = 0; i < pos; i++) entry = entry.next; // 找到指定下标
+        while (tail.next != null) tail = tail.next; // 最后一项的后继原本为空
+        tail.next = entry; // 把尾部接回入口
+        return head; // 不把 pos 传给判环方法
+    }

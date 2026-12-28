@@ -24,9 +24,9 @@ try {
     $env:ALGOSTUDIO_CPP_HOME=$null
     $env:ALGOSTUDIO_CPP_RUNNER=$null
     $p=Start-Process -FilePath $exe -WorkingDirectory $AppDir -ArgumentList @('--self-test',('"' + $OutputDir + '"')) -WindowStyle Hidden -PassThru
-    if (!$p.WaitForExit(420000)) {
+    if (!$p.WaitForExit(1200000)) {
         if (!$p.HasExited) { $p.Kill() }
-        throw 'Image check exceeded 420 seconds.'
+        throw 'Image check exceeded 1200 seconds.'
     }
     if(Test-Path -LiteralPath "$OutputDir\check.log"){Get-Content -LiteralPath "$OutputDir\check.log" -Encoding UTF8}
     if(Test-Path -LiteralPath "$OutputDir\failed.txt"){Get-Content -LiteralPath "$OutputDir\failed.txt" -Encoding UTF8}

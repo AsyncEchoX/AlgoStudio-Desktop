@@ -1,0 +1,49 @@
+name=下一个排列 · 换入最小后继后排序后缀
+topics=技巧
+difficulty=2
+lc=31
+slug=next-permutation
+scene=当前编号排列用作一个枚举进度。把它改成字典序中紧邻的下一个排列，最后一个排列之后回到第一个。 本次练习采用换入最小后继后排序后缀。
+format=输入一行整数，允许重复。原地得到按字典序紧随其后的排列。若原排列已经最大，则回到最小排列。空输入用 []。
+pre=先手算第一个样例，标出需要保存的状态。建议对照最右上升对、交换与反转，比较两者的访问顺序和额外空间。
+idea=寻找最右边还能提升的位置，与后缀中最小的严格更大值交换，再把后缀排序成升序。找不到可提升位置就整体升序排列。
+proof=最右上升点使得更长前缀保持原状。在这个点只增大到紧邻的可行值，配上最小有序后缀，就不会跳过其他排列。
+vars=i 为需要提升的位置，j 挑选替换值，i+1 之后的部分要重新排序。
+invariant=找到可提升位后，其左侧前缀保持不动，换入的值是在后缀中严格更大的最小值。
+time=一般 O(n log n)，主要开销是后缀的通用排序。
+space=复用原数组，另需标准排序的工作空间。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　3 2 1 → [1, 2, 3]　1 5 1 → [5, 1, 1]
+mistakes=寻找替换项时要严格大于原值，含重复项时只交换相等值不能推进排列。
+pitch=我采用换入最小后继后排序后缀。寻找最右边还能提升的位置，与后缀中最小的严格更大值交换，再把后缀排序成升序。找到可提升位后，其左侧前缀保持不动，换入的值是在后缀中严格更大的最小值。 一般 O(n log n)，主要开销是后缀的通用排序。
+template=public void nextPermutation(int[] a) {\n    int i = a.length - 2;\n    while (i >= 0 && a[i] >= a[i+1]) i--;\n    if (i >= 0) {\n        int j = a.length - 1;\n        while (a[j] <= a[i]) j--;\n        int tmp = a[i];\n        a[i] = a[j];\n        a[j] = tmp;\n    }\n    int from = Math.max(0, i + 1);\n    Arrays.sort(a, from, a.length);\n    return;\n}
+case=1 3 2 => [2, 1, 3]
+case=3 2 1 => [1, 2, 3]
+case=1 5 1 => [5, 1, 1]
+case=1 1 5 => [1, 5, 1]
+case=8 => [8]
+case=[] => []
+run=int[] a=in.ints(); s.nextPermutation(a); return a;
+%%
+    public void nextPermutation(int[] a) { // 先确定下一排列的第一处差异
+        int i = a.length - 2; // 倒数第二项是最后一个可能上升的位置
+        //> t.row("排列",a).step(START,"先从右往左寻找可以提升的位置。");
+        while (i >= 0 && a[i] >= a[i+1]) { // 越过非递增后缀
+            i--; // 向左探测
+            //> t.ptr("i",i).range(i+1,a.length).step(MOVE_POINTER,"后缀已是该段可取的最大次序。");
+        }
+        //< t.range(Math.max(0,i+1),a.length).quiz("需要先交换一个更大值吗？",i>=0,"没有上升位置时直接回到最小排列。").step(COMPARE,"判断当前是否已为最大排列。");
+        if (i >= 0) { // 存在下一个更大排列
+            int j = a.length - 1; // 从后缀最小项开始
+            while (a[j] <= a[i]) j--; // 找到严格更大者
+            //> t.ptr("i",i,"j",j).focus(i,j).step(SELECT_RANGE,"选择最小的可替换值 "+a[j]+"。");
+            int tmp = a[i]; // 暂存原值
+            a[i] = a[j]; // 提升前缀
+            a[j] = tmp; // 用相同元素构造剩余段
+            //> t.row("排列",a).swap(i,j).step(SWAP,"前缀已成为最小的更大前缀。");
+        }
+        int from = Math.max(0, i + 1); // 空数组也从零开始排序
+        Arrays.sort(a, from, a.length); // 让剩下的部分尽量小
+        //> t.row("排列",a).range(from,a.length).step(WRITE,"剩余部分排成最小次序。");
+        //< t.ptr().step(RETURN_FUNCTION,"原地修改完成。");
+        return; // 原数组已经是下一排列
+    }

@@ -1,0 +1,71 @@
+name=岛屿数量 · 原地标记回退方向
+topics=图论
+difficulty=2
+lc=200
+slug=number-of-islands
+scene=地图上相邻的陆地会连成一座岛，只有上下左右相邻才算相连。统计彼此分离的岛屿数。 本次练习采用原地标记回退方向。
+format=输入一行 0/1 网格，各行用空格分隔，例如 110 010 001。最多 8 × 8，空网格写 []。1 是陆地，0 是水。输出四向连通的岛数。
+pre=先手算第一个样例，标出需要保存的状态。建议对照递归深搜标记连通块，比较两者的访问顺序和额外空间。
+idea=每次发现新陆地就增加岛数。走入邻格时在格内写下返回上一步所需的方向，走到尽头时沿记号倒退并把离开的格子清零。
+proof=走过的格子不再等于 1，所以不会重复踏入。任意相邻陆地都在离开父格之前被检查，因此每次从起点退出恰好处理了一座岛。
+vars=r 和 c 指向当前格，字符 S 标记起点，a 到 d 存来时方向，count 记录新岛个数。
+invariant=当前分支的每个活动格子都保留来路，离开时完成标记，后续不会再次算入其他岛屿。
+time=O(mn)，每次前进都发现一格，每次后退都清除一格，方向探测至多四次。
+space=允许改写输入时 O(1)，格子本身记录返程方向。
+boundary=空图和全水图返回零。需要保留地图时建议选并查集或先复制地图。
+mistakes=必须在清零之前取出方向，根格另用独立记号终止退回。
+pitch=我采用原地标记回退方向。每次发现新陆地就增加岛数。当前分支的每个活动格子都保留来路，离开时完成标记，后续不会再次算入其他岛屿。 时间复杂度为 O(mn)，每次前进都发现一格，每次后退都清除一格，方向探测至多四次。
+template=public int numIslands(char[][] a) {\n    int m = a.length, n = m == 0 ? 0 : a[0].length;\n    int[] delta = {-1, 0, 1, 0, -1};\n    int count = 0;\n    for (int i = 0; i < m; i++) {\n        for (int j = 0; j < n; j++) {\n            if (a[i][j] != '1') continue;\n            count++;\n            int r = i, c = j;\n            a[r][c] = 'S';\n            while (true) {\n                int d = 0;\n                while (d < 4) {\n                    int x = r + delta[d], y = c + delta[d+1];\n                    if (x >= 0 && x < m && y >= 0 && y < n && a[x][y] == '1') break;\n                    d++;\n                }\n                if (d < 4) {\n                    r += delta[d];\n                    c += delta[d+1];\n                    a[r][c] = (char)('a' + d);\n                } else {\n                    char from = a[r][c];\n                    a[r][c] = '0';\n                    if (from == 'S') break;\n                    r -= delta[from - 'a'];\n                    c -= delta[from - 'a' + 1];\n                }\n            }\n        }\n    }\n    return count;\n}
+case=11000 11000 00100 00011 => 3
+case=11110 11010 11000 00000 => 1
+case=10 01 => 2
+case=00 00 => 0
+case=[] => 0
+run=char[][] g = in.chars(); in.check(g.length <= 8 && (g.length == 0 || g[0].length <= 8), "最多 8 × 8 格"); for (char[] row : g) in.check(new String(row).matches("[01]+"), "每行只含 0、1，行间用空格分隔"); return s.numIslands(g);
+%%
+    public int numIslands(char[][] a) { // 用地图自身代替搜索栈
+        int m = a.length, n = m == 0 ? 0 : a[0].length; // 空图列数为零
+        int[] delta = {-1, 0, 1, 0, -1}; // 上右下左四个方向
+        int count = 0; // 已发现的岛数
+        //> mark(a,-1,-1).var("count",0).step(START,"格中的箭头指向来处，走完一个格子就把它清零。");
+        for (int i = 0; i < m; i++) { // 扫描每一行
+            for (int j = 0; j < n; j++) { // 扫描每一列
+                //< mark(a,i,j).quiz("这里是新岛的起点吗？",a[i][j]=='1',"从外层遇到的未访问陆地必属于新岛。").step(READ,"检查 ("+i+", "+j+")。");
+                if (a[i][j] != '1') continue; // 跳过水和已经处理的格子
+                count++; // 新连通块只统计一次
+                int r = i, c = j; // 从这里深入
+                a[r][c] = 'S'; // 根格无需返程
+                //> mark(a,r,c).var("count",count).step(WRITE,"标记第 "+count+" 座岛的起点。");
+                while (true) { // 直到根格没有新邻居
+                    int d = 0; // 最多只需重试四个方向
+                    while (d < 4) { // 寻找下一格
+                        int x = r + delta[d], y = c + delta[d+1]; // 预估落点
+                        if (x >= 0 && x < m && y >= 0 && y < n && a[x][y] == '1') break; // 找到未访问陆地
+                        d++; // 继续下一方向
+                    }
+                    //< t.var("d",d).quiz("还能沿新方向深入吗？",d<4,"四向试完说明这里可以退出。").step(COMPARE,"检查当前格四周是否还有未访问陆地。");
+                    if (d < 4) { // 向外前进一步
+                        r += delta[d]; // 更新行坐标
+                        c += delta[d+1]; // 更新列坐标
+                        a[r][c] = (char)('a' + d); // 将来时的方向写在新格上
+                        //> mark(a,r,c).var("r",r).var("c",c).step(WRITE,"深入 ("+r+", "+c+")，箭头标明退回的方向。");
+                    } else { // 当前位置已经走完
+                        char from = a[r][c]; // 清除之前读出标记
+                        a[r][c] = '0'; // 变成不可再次踏入的水域
+                        //> mark(a,r,c).var("from",from).step(WRITE,"四邻都已检查，清除当前格。");
+                        if (from == 'S') break; // 回到起点时结束
+                        r -= delta[from - 'a']; // 按记录逆向返回
+                        c -= delta[from - 'a' + 1]; // 回到父格列号
+                        //> mark(a,r,c).step(BACKTRACK,"退回 ("+r+", "+c+")，继续寻找未走过的邻格。");
+                    }
+                }
+            }
+        }
+        //< t.var("count",count).step(RETURN_FUNCTION,"地图已扫描完毕。");
+        return count; // 搜索启动次数就是岛数
+    }
+    //> private TraceBuilder mark(char[][] a,int r,int c){
+    //> String[][] shown=new String[a.length][];
+    //> for(int x=0;x<a.length;x++){shown[x]=new String[a[x].length];for(int y=0;y<a[x].length;y++)shown[x][y]=switch(a[x][y]){case '0'->"·";case '1'->"1";case 'S'->"起";default->String.valueOf("↓←↑→".charAt(a[x][y]-'a'));};}
+    //> return t.grid("地图与返回方向",shown,r,c);
+    //> }

@@ -6,14 +6,14 @@ import java.util.*;
 
 import static cn.algostudio.debugger.DebugSnapshot.*;
 
-/** Bounded binary payload from the bundled GDB extension. No expressions or native pointers are evaluated in Java. */
-final class CppSnapshot {
+/** Length-checked snapshot protocol shared by the GDB extension and CPython trace hook. */
+final class SnapshotPacket {
     private final DataInputStream input;
 
-    CppSnapshot(byte[] data) { input = new DataInputStream(new ByteArrayInputStream(data)); }
+    SnapshotPacket(byte[] data) { input = new DataInputStream(new ByteArrayInputStream(data)); }
 
-    DebugSnapshot read(int number, Cause cause, String reason, CppRun job) throws IOException {
-        if (input.readInt() != 1) throw new IOException("GDB 快照版本不匹配。");
+    DebugSnapshot read(int number, Cause cause, String reason, ToolProcess job) throws IOException {
+        if (input.readInt() != 1) throw new IOException("调试快照版本不匹配。");
         int depth = count(1_000_000);
         boolean truncated = input.readBoolean();
         String thread = text();
@@ -35,14 +35,14 @@ final class CppSnapshot {
             }
             objects.put(id, new ObjectView(id, type, kind, total, fields, items, entries));
         }
-        if (input.available() != 0) throw new IOException("GDB 快照未完整解析。");
+        if (input.available() != 0) throw new IOException("调试快照未完整解析。");
         job.drain();
         return new DebugSnapshot(number, cause, reason, thread, depth, frames, objects, job.stdout(), job.stderr(), truncated);
     }
 
     private int count(int bound) throws IOException {
         int value = input.readInt();
-        if (value < 0 || value > bound) throw new IOException("GDB 快照字段越界。");
+        if (value < 0 || value > bound) throw new IOException("调试快照字段越界。");
         return value;
     }
 

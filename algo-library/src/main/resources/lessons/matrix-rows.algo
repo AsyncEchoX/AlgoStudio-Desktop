@@ -1,0 +1,50 @@
+name=搜索二维矩阵 II · 逐行二分
+topics=基础算法,数组与双指针
+difficulty=2
+lc=240
+slug=search-a-2d-matrix-ii
+scene=一张价格表中，每行从左到右递增或持平，每列从上到下也如此。判断某个价格是否存在，不要求相邻两行的值域分离。 本次练习采用逐行二分。
+format=第一行输入矩阵，空格分隔整数，行间用英文分号分隔。各行从左到右、各列从上到下非递减。第二行输入 target，输出是否存在该值。演示最多 16 行、16 列，空矩阵用 []。
+pre=先手算第一个样例，标出需要保存的状态。建议对照从右上角排除行列，比较两者的访问顺序和额外空间。
+idea=逐行进行独立的二分查找。当前行中点太小时排除左半，太大时排除右半，任意一行找到目标即结束。
+proof=每一行非递减，因此比较中点一次即可准确排除半行。逐行完成后所有可能位置都被检查或排除，只有全部失败才能宣告不存在。
+vars=r 是当前行，lo 与 hi 是本行闭区间，mid 指向正在比较的列。
+invariant=当前行的目标若还可能存在，其列号一定在剩下的候选闭区间之内。
+time=O(m log(n+1))，m 行分别对 n 个位置二分。
+space=O(1)，只需行号和二分边界。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 4 7;2 5 8;3 6 9 / 10 → false　2 2 2;2 2 3 / 2 → true
+mistakes=行与行之间可能存在重叠的取值范围，不能直接当作整体有序的一维数组二分。
+pitch=我采用逐行二分。逐行进行独立的二分查找。当前行的目标若还可能存在，其列号一定在剩下的候选闭区间之内。 时间复杂度为 O(m log(n+1))，m 行分别对 n 个位置二分。
+template=public boolean searchMatrix(int[][] a, int target) {\n    int m = a.length, n = m == 0 ? 0 : a[0].length;\n    for (int r = 0; r < m; r++) {\n        int lo = 0, hi = n - 1;\n        while (lo <= hi) {\n            int mid = lo + (hi - lo) / 2;\n            if (a[r][mid] < target) lo = mid + 1; else if (a[r][mid] > target) {\n                hi = mid - 1;\n            } else {\n                return true;\n            }\n        }\n    }\n    return false;\n}
+case=1 4 7 11;2 5 8 12;3 6 9 16;10 13 14 17|6 => true
+case=1 4 7;2 5 8;3 6 9|10 => false
+case=2 2 2;2 2 3|2 => true
+case=1;4;6|5 => false
+case=[]|12 => false
+case=-2147483648 2147483647|2147483647 => true
+run=int[][] a=in.grid(); in.check(a.length<=16 && (a.length==0||a[0].length<=16),"矩阵最多 16 行、16 列"); for(int i=0;i<a.length;i++) for(int j=0;j<a[i].length;j++) in.check((i==0||a[i-1][j]<=a[i][j]) && (j==0||a[i][j-1]<=a[i][j]),"矩阵每一行和每一列都必须非递减"); return s.searchMatrix(a,in.num());
+%%
+    public boolean searchMatrix(int[][] a, int target) { // 处理行列均有序的矩阵
+        int m = a.length, n = m == 0 ? 0 : a[0].length; // 空矩阵没有列
+        //> t.grid("矩阵",a,-1,-1).var("目标",target).step(START,"每一行内部有序，逐行缩小可能区间。");
+        for (int r = 0; r < m; r++) { // 所有行都可能有目标
+            int lo = 0, hi = n - 1; // 重置本行列范围
+            //> t.var("行",r).var("左界",lo).var("右界",hi).step(ENTER_LOOP,"在第 "+r+" 行开始二分。");
+            while (lo <= hi) { // 尚有候选列
+                int mid = lo + (hi - lo) / 2; // 中间位置
+                //> t.grid("矩阵",a,r,mid,r*n+lo,r*n+hi).var("中点",a[r][mid]).quiz("这一格命中吗？",a[r][mid]==target,"与目标直接比较。").step(COMPARE,"中点在第 "+mid+" 列，值为 "+a[r][mid]+"。");
+                if (a[r][mid] < target) { // 目标只可能更靠右
+                    lo = mid + 1; // 丢弃左半
+                    //> t.var("左界",lo).step(MOVE_POINTER,"排除中点及其左侧。");
+                } else if (a[r][mid] > target) { // 目标只可能更靠左
+                    hi = mid - 1; // 丢弃右半
+                    //> t.var("右界",hi).step(MOVE_POINTER,"排除中点及其右侧。");
+                } else { // 当前格即目标
+                    //< t.grid("矩阵",a,r,mid).step(RETURN_FUNCTION,"在 ("+r+", "+mid+") 找到目标。");
+                    return true; // 任一行命中即可
+                }
+            }
+        }
+        //< t.grid("矩阵",a,-1,-1).step(RETURN_FUNCTION,"所有行均未命中。");
+        return false; // 包括空矩阵
+    }

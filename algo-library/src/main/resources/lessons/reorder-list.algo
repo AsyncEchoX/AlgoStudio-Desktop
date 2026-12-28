@@ -1,0 +1,117 @@
+name=重排链表
+topics=链表,数组与双指针
+difficulty=2
+lc=143
+slug=reorder-list
+scene=把一队人按第一、最后、第二、倒数第二的顺序重新串起。只修改节点连接，保留每个人的编号和节点身份。
+format=一行整数按原链顺序排列，最多 48 个。空链写 []。方法就地重排，控制台按新顺序输出。
+pre=快慢指针找前半尾、原地反转。图上相同的值也有独立的 @ 编号。
+idea=用快慢指针把前半段留得一样长或多一个。断开中间连接，逆序后半段，再轮流取两条链的表头，把后段节点插入前段。
+proof=后段逆序后恰按从尾往头的次序提供节点。每次在前段的当前节点和下一节点之间插入一个后段节点。若为奇数，前段多出的中点自然在最后。
+vars=slow 找左半段末尾，fast 一次跨两步，back 保存已逆序的后半段，front 指向待交织的前半段节点。
+invariant=交织时 front 与 back 分别指向尚未配对的两段，前段剩余长度始终不少于后段。
+time=O(n)。分半、逆序和交织各自只线性扫描一次。
+space=O(1)。原地重连，只有常数个临时指针。
+boundary=长度小于 2 时不改动，偶数长度选左中点，奇数长度让正中节点留在前半段。
+mistakes=先断开前后段再翻转。覆盖任何一条边之前保存后继，否则可能断链或把中间节点连成自环。
+pitch=我把随机访问尾部变成顺序访问反向链。两条不相交的链逐个交织，最后无需额外处理奇数中点。
+template=public void reorderList(ListNode head) {\n    if (head == null || head.next == null) return;\n    ListNode slow = head;\n    ListNode fast = head;\n    while (fast.next != null && fast.next.next != null) {\n        slow = slow.next;\n        fast = fast.next.next;\n    }\n    ListNode cur = slow.next;\n    slow.next = null;\n    ListNode back = null;\n    while (cur != null) {\n        ListNode next = cur.next;\n        cur.next = back;\n        back = cur;\n        cur = next;\n    }\n    ListNode front = head;\n    while (back != null) {\n        ListNode a = front.next;\n        ListNode b = back.next;\n        front.next = back;\n        back.next = a;\n        front = a;\n        back = b;\n    }\n    return;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int v) { val = v; }\n}\n\nListNode list(int[] values) {\n    ListNode head = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        ListNode node = new ListNode(values[i]);\n        node.next = head;\n        head = node;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode head) {\n    List<Integer> ans = new ArrayList<>();\n    for (; head != null; head = head.next) ans.add(head.val);\n    return ans;\n}
+case=1 2 3 4 5 => [1, 5, 2, 4, 3]
+case=1 2 3 4 => [1, 4, 2, 3]
+case=[] => []
+case=8 => [8]
+case=3 4 => [3, 4]
+case=2 2 3 3 => [2, 3, 2, 3]
+run=int[] a=in.ints(); in.check(a.length<=48,"最多演示 48 个节点"); var head=s.list(a); s.reorderList(head); return s.values(head);
+%%
+    public void reorderList(ListNode head) { // 就地改边，头节点不变
+        //< init(head,null); draw(head,"head",head).step(START,"先找左半段的末尾，再逆序右半段。","head",ref(head));
+        if (head == null || head.next == null) { // 不足两个节点无需拆分
+            //< t.step(RETURN_FUNCTION,"链中没有需要配对的两个节点，保持原样。");
+            return; // 保留输入
+        }
+        ListNode slow = head; // 一次走一步
+        //> draw(slow,"slow",slow).step(WRITE,"慢指针最终会停在前半段的尾部。","slow",ref(slow));
+        ListNode fast = head; // 一次走两步
+        //> draw(fast,"slow",slow,"fast",fast).var("fast",ref(fast)).step(WRITE,"快指针也从头出发。");
+        while (fast.next != null && fast.next.next != null) { // 必须还能走两步
+            slow = slow.next; // 慢指针前进一格
+            //> draw(slow,"slow",slow,"fast",fast).var("slow",ref(slow)).step(MOVE_POINTER,"慢指针走一步，到达 "+ref(slow)+"。");
+            fast = fast.next.next; // 快指针越过一格
+            //> draw(fast,"slow",slow,"fast",fast).var("fast",ref(fast)).step(MOVE_POINTER,"快指针走两步，到达 "+ref(fast)+"。");
+        }
+        ListNode cur = slow.next; // 暂存后半段入口
+        //> draw(cur,"slow",slow,"cur",cur).step(READ,"后半段从 "+ref(cur)+" 开始。","slow",ref(slow),"cur",ref(cur));
+        slow.next = null; // 去掉跨过中点的边
+        //> draw(slow,"slow",slow,"cur",cur).step(UPDATE_EDGE,"在 "+ref(slow)+" 后断开。现在两条链互不相交。");
+        ListNode back = null; // 逆序段起初为空
+        //> t.var("back","null").step(WRITE,"从空链开始逐个反转后半段。");
+        while (cur != null) { // 消耗原后半段
+            ListNode next = cur.next; // 暂存原后继
+            //> draw(cur,"cur",cur,"next",next,"back",back).step(READ,"先保留通往 "+ref(next)+" 的入口。","cur",ref(cur),"next",ref(next),"back",ref(back));
+            cur.next = back; // 把当前节点接到逆序链前面
+            //> draw(cur,"cur",cur,"next",next,"back",back).step(UPDATE_EDGE,"改变 "+ref(cur)+" 的方向，让它指向 "+ref(back)+"。");
+            back = cur; // 逆序链头部向前扩展
+            //> draw(back,"back",back,"next",next).var("back",ref(back)).step(MOVE_POINTER,"后半段的新头是 "+ref(back)+"。");
+            cur = next; // 继续处理原后继
+            //> draw(cur,"cur",cur,"back",back).var("cur",ref(cur)).step(MOVE_POINTER,"回到刚才保留的后继 "+ref(cur)+"。");
+        }
+        ListNode front = head; // 从第一段的起点开始交织
+        //> draw(front,"front",front,"back",back).step(WRITE,"交织两段。每次把后段首项放到当前前段节点后面。","front",ref(front),"back",ref(back));
+        while (back != null) { // 后半段最多和前半段一样长
+            ListNode a = front.next; // 记住下一对的左边
+            //> draw(a,"front",front,"back",back,"a",a).var("a",ref(a)).step(READ,"记住前段剩余部分 "+ref(a)+"。");
+            ListNode b = back.next; // 记住下一对的右边
+            //> draw(b,"front",front,"back",back,"b",b).var("b",ref(b)).step(READ,"记住逆序段剩余部分 "+ref(b)+"。");
+            front.next = back; // 连接本轮的左右两个节点
+            //> draw(front,"front",front,"back",back,"a",a).quiz("这次接到 front 后面的节点原下标是多少？",pos(back),"取逆序链最前面的节点。").step(UPDATE_EDGE,"从 "+ref(front)+" 连到 "+ref(back)+"，形成一对。");
+            back.next = a; // 接回前半段的未处理后缀
+            //> draw(back,"front",front,"back",back,"b",b).step(UPDATE_EDGE,"这一对的后面接回 "+ref(a)+"。");
+            front = a; // 左侧前进到下一对
+            //> draw(front,"front",front,"back",back).var("front",ref(front)).step(MOVE_POINTER,"前段入口移到 "+ref(front)+"。");
+            back = b; // 右侧前进到下一对
+            //> draw(back,"front",front,"back",back).vars("front",ref(front),"back",ref(back)).step(MOVE_POINTER,"后段入口移到 "+ref(back)+"。");
+        }
+        //< draw(head,"head",head).step(RETURN_FUNCTION,"后段用尽，沿表头读取交织后的序列。");
+        return; // 改动已经体现在原链上
+    }
+
+    static class ListNode { // 节点有值和指向后继的引用
+        int val; // 元素值与节点身份分开，相等的值也可以属于不同节点
+        ListNode next; // 保存后继节点的引用，尾节点的 next 为空
+        ListNode(int v) { val = v; } // 初始后继为 null
+    }
+
+    ListNode list(int[] values) { // 输入适配，从尾到头建立链表
+        ListNode head = null; // 先从空链表开始构造
+        for (int i = values.length - 1; i >= 0; i--) { // 倒序读数组再头插，链表最终顺序与数组相同
+            ListNode node = new ListNode(values[i]); // 为该元素分配独立节点
+            node.next = head; // 让新节点先连上旧表头，保留整条链
+            head = node; // 更新头引用，下一次将在它前面插入
+        }
+        return head; // 返回新建链表的首节点，空表返回 null
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取节点
+        List<Integer> ans = new ArrayList<>(); // 收集沿 next 可达的节点值
+        for (; head != null; head = head.next) ans.add(head.val); // 顺着 next 依次收集，走到 null 结束
+        return ans; // 按新链顺序返回可达的值
+    }
+    //> private final ArrayList<ListNode> all = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), removed = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //> for (ListNode h:heads) while(h!=null&&!all.contains(h)) { all.add(h); h=h.next; }
+    //> }
+    //> private String ref(ListNode p) { return p==null?"null":(sentinels.contains(p)?"dummy":p.val+" @"+all.indexOf(p)); }
+    //> private TraceBuilder draw(ListNode active,Object... ptr) {
+    //> var nodes=new ArrayList<Vertex>(); var edges=new ArrayList<Edge>(); var ps=new LinkedHashMap<String,Integer>();
+    //> for (int i=0;i<all.size();i++) {
+    //> ListNode p=all.get(i);
+    //> nodes.add(new Vertex(i,sentinels.contains(p)?"dummy":String.valueOf(p.val),p==active?ACTIVE:removed.contains(p)?MUTED:sentinels.contains(p)?FOCUS:NORMAL));
+    //> if (!removed.contains(p) && p.next!=null) edges.add(new Edge(i,all.indexOf(p.next),"next",true,p==active?ACTIVE:NORMAL));
+    //> }
+    //> for (int i=0;i<ptr.length;i+=2) if(ptr[i+1]!=null) ps.put((String)ptr[i],all.indexOf(ptr[i+1]));
+    //> return t.network(new Network("链表 · next",LIST,nodes,edges,ps));
+    //> }
+    //> private int pos(ListNode p){return p==null?-1:all.indexOf(p);}
+    //> private void init(ListNode head,ListNode dummy){remember(head);if(dummy!=null){all.add(dummy);sentinels.add(dummy);}}

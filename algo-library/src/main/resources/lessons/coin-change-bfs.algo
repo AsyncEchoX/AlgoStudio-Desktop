@@ -1,0 +1,52 @@
+name=零钱兑换 · 按硬币枚数广搜
+topics=图论,动态规划
+difficulty=2
+lc=322
+slug=coin-change
+scene=自动售货机需要恰好找零，并希望吐出的硬币尽量少。每种面额都能反复使用，有时无法凑出指定金额。 本次练习采用按硬币枚数广搜。
+format=第一行至多 10 个互异正整数面额，第二行给出目标金额 amount（0～60）。每种硬币不限枚数。输出恰好凑出金额的最少硬币数，不可达返回 −1。
+pre=先手算第一个样例，标出需要保存的状态。建议对照逐金额最少硬币数，比较两者的访问顺序和额外空间。
+idea=从金额零出发，每加一枚硬币就沿一条边到达新的金额。用队列逐层找出目标的最小距离。
+proof=队列中的距离按非递减顺序出现。新金额第一次入队所用的枚数不可能再减少，队列耗尽仍未访问的金额均不可达。
+vars=dist 存首次到达时的枚数，−1 是尚未到达。q 中保留待扩展金额，x 表示当前金额。
+invariant=已经登记过的金额不会再次入队，每个距离值都是凑出当前金额的最少硬币数。
+time=O(A·m+A)，A 是目标金额，m 是面额种数，每个金额最多出队一次。
+space=O(A+1)，距离数组和队列最多保存 A+1 个金额。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 2 5 / 11 → 3　2 / 3 → -1
+mistakes=入队时就要登记距离。先检查剩余金额再相加，避免极大面额引发溢出。
+pitch=我采用按硬币枚数广搜。从金额零出发，每加一枚硬币就沿一条边到达新的金额。已经登记过的金额不会再次入队，每个距离值都是凑出当前金额的最少硬币数。 时间复杂度为 O(A·m+A)，A 是目标金额，m 是面额种数，每个金额最多出队一次。
+template=public int coinChange(int[] coins, int amount) {\n    int[] dist = new int[amount + 1];\n    Arrays.fill(dist, -1);\n    dist[0] = 0;\n    Deque<Integer> q = new ArrayDeque<>();\n    q.addLast(0);\n    while (!q.isEmpty()) {\n        int x = q.removeFirst();\n        if (x == amount) return dist[x];\n        for (int coin : coins) {\n            if (coin <= amount - x && dist[x + coin] == -1) {\n                dist[x + coin] = dist[x] + 1;\n                q.addLast(x + coin);\n            }\n        }\n    }\n    return -1;\n}
+case=1 3 4|6 => 2
+case=1 2 5|11 => 3
+case=2|3 => -1
+case=[]|0 => 0
+case=[]|5 => -1
+run=int[] coins = in.ints(); int amount = in.range(in.num(), 0, 60); in.check(coins.length <= 10 && Arrays.stream(coins).allMatch(x -> x > 0) && Arrays.stream(coins).distinct().count() == coins.length, "请输入至多 10 种互不相同的正面额"); return s.coinChange(coins, amount);
+%%
+    public int coinChange(int[] coins, int amount) { // 将每枚硬币视作权重为一的边
+        int[] dist = new int[amount + 1]; // 为每个金额预留距离
+        Arrays.fill(dist, -1); // 尚未到达任何金额
+        dist[0] = 0; // 空方案需要零枚
+        Deque<Integer> q = new ArrayDeque<>(); // 广度优先搜索
+        q.addLast(0); // 从零出发
+        //> t.row("面额",coins).row("最少枚数",DISTANCE,dist).focus(0).row("队列",QUEUE,q).var("目标",amount).step(START,"从金额零开始，每一层多用一枚硬币。");
+        while (!q.isEmpty()) { // 还有可扩展的金额
+            int x = q.removeFirst(); // 按距离从小到大取出
+            //> t.row("队列",QUEUE,q).use("最少枚数").focus(x).var("x",x).quiz("金额 "+x+" 最少需要几枚？",dist[x],"到达此层的边数就是使用枚数。").step(DEQUEUE,"取出金额 "+x+"。");
+            if (x == amount) { // 首次到达目标
+                //< t.done(x).step(RETURN_FUNCTION,"所需最少枚数为 "+dist[x]+"。");
+                return dist[x]; // 当前距离就是答案
+            }
+            for (int coin : coins) { // 逐个尝试面额
+                //> t.use("面额").var("coin",coin).var("剩余",amount-x).step(READ,"尝试再用一枚 "+coin+"。");
+                if (coin <= amount - x && dist[x + coin] == -1) { // 不越界且从未发现
+                    dist[x + coin] = dist[x] + 1; // 第一次到达的距离最短
+                    //> t.row("最少枚数",DISTANCE,dist).focus(x+coin).deps(x).step(WRITE,"新金额 "+(x+coin)+" 需要 "+dist[x+coin]+" 枚。");
+                    q.addLast(x + coin); // 放入下一层
+                    //> t.row("队列",QUEUE,q).focus(q.size()-1).step(ENQUEUE,"新金额排在队尾。");
+                }
+            }
+        }
+        //< t.use("最少枚数").focus(amount).step(RETURN_FUNCTION,"无法恰好到达目标。");
+        return -1; // 目标不可达
+    }

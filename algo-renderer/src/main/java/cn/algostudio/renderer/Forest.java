@@ -12,6 +12,10 @@ final class Forest {
     int levels;
     double columns;
 
+    static boolean isThread(Network net, Edge e) {
+        return net.shape() == Shape.TREE && e.directed() && e.label().equals("回");
+    }
+
     Forest(Network net, String key, Block.Settings settings) {
         List<Edge> edges = new ArrayList<>(net.edges());
         edges.sort(Comparator.comparingInt(e -> e.label().equals("L") ? -1 : e.label().equals("R") ? 1 : 0));
@@ -20,6 +24,8 @@ final class Forest {
         Map<Integer,String> side = new HashMap<>();
         for (Vertex node : net.nodes()) ids.add(node.id());
         for (Edge edge : edges) {
+            // An inorder thread leads back to an ancestor. It never changes the tree layout.
+            if (isThread(net,edge)) continue;
             if (!ids.contains(edge.from()) || !ids.contains(edge.to()) || edge.from() == edge.to()) continue;
             children.computeIfAbsent(edge.from(), k -> new ArrayList<>()).add(edge.to());
             parents.add(edge.from()); destination.add(edge.to());

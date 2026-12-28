@@ -1,0 +1,50 @@
+name=最长重复子数组 · 滑动对齐连续计数
+topics=数组与双指针
+difficulty=2
+lc=718
+slug=maximum-length-of-repeated-subarray
+scene=两台传感器各自记下一串读数。找出两边完全相同且连续的一段，输出它的最大长度。顺序相同但中间跳过元素不算匹配。 本次练习采用滑动对齐连续计数。
+format=两行分别输入整数数组，每行最多 64 项，元素范围为 0 至 100，[] 表示空数组。输出最长共同连续片段的长度。
+pre=先手算第一个样例，标出需要保存的状态。建议对照短数组建后缀自动机，长数组线性匹配，比较两者的访问顺序和额外空间。
+idea=平移两个数组，依次尝试每一种相对偏移。在每段重叠区间内同时向右扫描，记录连续相同元素的最长段。
+proof=一对对应位置的下标差唯一确定一条对角线。任何相同连续片段都在某条对角线上成为一段连续匹配，所以遍历全部对角线即可覆盖所有可能。
+vars=delta 等于甲下标减乙下标，i、j 同步推进，len 是当前连续匹配长度。
+invariant=两个下标在同一对角线上同步增长，下标差保持不变，计数只包括最近一段连续相同的项。
+time=O(mn+m+n)，每个位置对只在所属对角线上检查一次。
+space=O(1)，只需当前对角线的计数。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 2 3 2 1 / 3 2 1 4 7 → 3　0 0 0 0 0 / 0 0 0 → 3
+mistakes=移动到新偏移时要清空连续长度。相同元素在不连续的位置不能合并计数。
+pitch=我采用滑动对齐连续计数。平移两个数组，依次尝试每一种相对偏移。两个下标在同一对角线上同步增长，下标差保持不变，计数只包括最近一段连续相同的项。 时间复杂度为 O(mn+m+n)，每个位置对只在所属对角线上检查一次。
+template=public int findLength(int[] a, int[] b) {\n    int m = a.length, n = b.length;\n    int best = 0;\n    for (int delta = 1 - n; delta < m; delta++) {\n        int i = Math.max(0, delta), j = Math.max(0, -delta);\n        int len = 0;\n        while (i < m && j < n) {\n            len = a[i] == b[j] ? len + 1 : 0;\n            if (len > best) best = len;\n            i++;\n            j++;\n        }\n    }\n    return best;\n}
+case=1 2 2 3|1 2 3 2 2 3 => 3
+case=1 2 3 2 1|3 2 1 4 7 => 3
+case=0 0 0 0 0|0 0 0 => 3
+case=1 2 3|1 8 2 9 3 => 1
+case=1 2|3 4 => 0
+case=[]|1 2 => 0
+case=3 4 1 2 1 2 3|1 2 1 2 3 => 5
+run=int[] a=in.ints(),b=in.ints(); for(int[] x:List.of(a,b)){in.check(x.length<=64,"每行最多 64 项"); for(int v:x)in.range(v,0,100);} return s.findLength(a,b);
+%%
+    public int findLength(int[] a, int[] b) { // 求两数组的最长共同连续片段
+        int m = a.length, n = b.length; // 两个数组的长度
+        int best = 0; // 空输入或完全不同均为零
+        //> int ai=0,bi=0;t.row("甲",a).row("乙",b).step(START,"让甲乙滑动对齐，逐条扫描重叠部分。");
+        for (int delta = 1 - n; delta < m; delta++) { // 枚举可能的下标差
+            int i = Math.max(0, delta), j = Math.max(0, -delta); // 当前重叠的首对位置
+            int len = 0; // 新对角线从零开始
+            //> t.var("偏移",delta).var("连续",len).step(ENTER_LOOP,"当前甲下标减乙下标为 "+delta+"。");
+            while (i < m && j < n) { // 同时还在两个数组之中
+                //< t.use("甲").focus(i).use("乙").focus(j).quiz("本次能延长连续段吗？",a[i]==b[j],"当前两个对齐元素相等才会延长。").step(COMPARE,"检查甲的 "+i+" 与乙的 "+j+"。");
+                len = a[i] == b[j] ? len + 1 : 0; // 不同则重新计数
+                //> t.use("甲").range(i+1-len,i+1).use("乙").range(j+1-len,j+1).var("连续",len).step(UPDATE_VARIABLE,"当前连续相等 "+len+" 项。");
+                if (len > best) { // 找到了更长连续段
+                    best = len; // 更新全局结果
+                    //> ai=i+1-len;bi=j+1-len;t.var("最长",best).step(WRITE,"新的最优值为 "+best+"。");
+                }
+                i++; // 甲前进一步
+                j++; // 乙同步前进一步
+            }
+        }
+        //< t.use("甲").range(ai,ai+best).focus().use("乙").range(bi,bi+best).focus().var("答案",best).step(RETURN_FUNCTION,"最长公共连续片段长度为 "+best+"。");
+        return best; // 只返回长度
+    }

@@ -26,10 +26,11 @@ final class Fx {
         HBox box=new HBox(gap,nodes);box.setAlignment(Pos.CENTER_LEFT);return box;
     }
     static Label label(String text,String... names){
-        Label l=style(new Label(text),names); l.setMinWidth(0);return l;
+        Label l=style(new TextCopy.Selectable(text),names); l.setMinWidth(0);return l;
     }
     static Label para(String text,String... styles){
         Label l=label(text,styles);l.setWrapText(true);l.setMaxWidth(Double.MAX_VALUE);l.setMinHeight(Region.USE_PREF_SIZE);
+        l.setCursor(Cursor.TEXT);
         return l;
     }
     static Label mono(String text){return label(text,"mono");}
@@ -73,6 +74,7 @@ final class Fx {
     static void dialog(Dialog<?> d,Window owner,String title){
         d.initOwner(owner);d.setTitle("AlgoStudio  ·  "+title);
         DialogPane p=d.getDialogPane();
+        TextCopy.install(p);
         p.getStylesheets().add(Fx.class.getResource("/studio.css").toExternalForm());
         if(owner!=null)for(String name:List.of("light","beige"))
             if(owner.getScene().getRoot().getStyleClass().contains(name))p.getStyleClass().add(name);
@@ -115,6 +117,7 @@ final class Fx {
             case "pin" -> "M6 3 H18 M8 4 V10 L5 13 V15 H19 V13 L16 10 V4 M12 15 V21";
             case "input" -> "M4 6 H20 M4 12 H20 M4 18 H20 M8 3 V9 M16 9 V15 M10 15 V21";
             case "reset" -> "M3 5 V11 H9 M4 10 A8 8 0 1 1 5 17";
+            case "close-all" -> "M7 7 H21 V21 H7 Z M3 17 V3 H17 M11 11 L17 17 M17 11 L11 17";
             case "layout" -> "M3 4 H21 V20 H3 Z M9 4 V20";
             case "side" -> "M3 4 H21 V20 H3 Z M15 4 V20";
             case "sun" -> "M12 2 V4 M12 20 V22 M2 12 H4 M20 12 H22 M5 5 L6.5 6.5 M17.5 17.5 L19 19 M5 19 L6.5 17.5 M17.5 6.5 L19 5 M17 12 A5 5 0 1 0 7 12 A5 5 0 1 0 17 12";

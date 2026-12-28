@@ -1,0 +1,93 @@
+name=回文链表 · 递归回程比较
+topics=链表,递归与回溯
+difficulty=1
+lc=234
+slug=palindrome-linked-list
+scene=数据只能沿 next 向前读取。判断整条链的值是否正读倒读一致，并在检查结束后保留原链的连接关系。 本次练习采用递归回程比较。
+format=输入一行节点值，最多 48 项。输出正读与倒读是否一致，空链按回文处理。递归中不修改任何后继。
+pre=先手算第一个样例，标出需要保存的状态。建议对照反转半链与逐项比较，比较两者的访问顺序和额外空间。
+idea=让递归沿后继一直走到链尾，再利用返回顺序从右向左读取节点。同时保留一个从头向右移动的指针。
+proof=第 k 次从递归中返回时，右侧是倒数第 k 个节点，左指针恰好指向正数第 k 个节点。每次相等才继续，所以全部通过当且仅当链表为回文。
+vars=left 始终指向下一个正向待比较节点，right 是这一层回程时遇到的节点。
+invariant=每完成一次成功的回程比较，正向指针和倒序递归位置恰好向下一对镜像位置移动。
+time=O(n)，每个节点递归一次，回程比较一次。
+space=O(n) 调用栈，节点和后继指针始终不变。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 2 3 2 1 → true　1 2 → false
+mistakes=左指针要由所有递归层共享。下层已经失败时不应再移动它。
+pitch=我采用递归回程比较。让递归沿后继一直走到链尾，再利用返回顺序从右向左读取节点。每完成一次成功的回程比较，正向指针和倒序递归位置恰好向下一对镜像位置移动。 时间复杂度为 O(n)，每个节点递归一次，回程比较一次。
+template=private ListNode left;\npublic boolean isPalindrome(ListNode head) {\n    left = head;\n    boolean ok = match(head);\n    return ok;\n}\nprivate boolean match(ListNode right) {\n    if (right == null) return true;\n    if (!match(right.next)) return false;\n    if (left.val != right.val) return false;\n    left = left.next;\n    return true;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int v) { val = v; }\n}\n\nListNode list(int[] values) {\n    ListNode head = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        ListNode node = new ListNode(values[i]);\n        node.next = head;\n        head = node;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode head) {\n    List<Integer> ans = new ArrayList<>();\n    for (; head != null; head = head.next) ans.add(head.val);\n    return ans;\n}
+case=1 2 2 1 => true
+case=1 2 3 2 1 => true
+case=1 2 => false
+case=[] => true
+case=-3 => true
+run=int[] a=in.ints(); in.check(a.length<=48,"链表最多演示 48 个节点"); return s.isPalindrome(s.list(a));
+%%
+    private ListNode left; // 所有层共享同一个正向读头
+    public boolean isPalindrome(ListNode head) { // 递归返回时反向访问
+        left = head; // 每次调用重置读头
+        //> remember(head);draw(head,"左",head).step(START,"左指针停在头部，右指针先递归到末端。");
+        boolean ok = match(head); // 比较正读与倒读
+        //< draw(head,"头",head).var("回文",ok).step(RETURN_FUNCTION,"递归结束，原链保持不变。");
+        return ok; // 返回比较结果
+    }
+    private boolean match(ListNode right) { // 沿后继递归后回头比较
+        //< t.enter("match",ref(right));draw(right,"左",left,"右",right).step(ENTER_FUNCTION,"进入 "+ref(right)+"。");
+        if (right == null) { // 到达末端
+            //< t.leave(true).step(RETURN_FUNCTION,"到达末端，开始从后向前检查。");
+            return true; // 空后缀没有冲突
+        }
+        if (!match(right.next)) { // 先检查更靠后的节点
+            //< t.leave(false).step(RETURN_FUNCTION,"下层已有不相等的镜像位置。");
+            return false; // 原样传回失败结果
+        }
+        //< draw(right,"左",left,"右",right).quiz("当前两个节点的值相同吗？",left.val==right.val,"正向指针与回程节点对应。").step(COMPARE,"比较 "+left.val+" 和 "+right.val+"。");
+        if (left.val != right.val) { // 同步比较两端
+            //< t.leave(false).step(RETURN_FUNCTION,"镜像位置不相等。");
+            return false; // 无需继续向前
+        }
+        left = left.next; // 正向读头前进
+        //> draw(right,"左",left,"右",right).step(MOVE_POINTER,"左指针前进至 "+ref(left)+"。");
+        //< t.leave(true).step(RETURN_FUNCTION,"当前一对通过。");
+        return true; // 等待上一层继续比较
+    }
+
+    static class ListNode { // 节点有值和指向后继的引用
+        int val; // 元素值与节点身份分开，相等的值也可以属于不同节点
+        ListNode next; // 保存后继节点的引用，尾节点的 next 为空
+        ListNode(int v) { val = v; } // 初始后继为 null
+    }
+
+    ListNode list(int[] values) { // 输入适配，从尾到头建立链表
+        ListNode head = null; // 先从空链表开始构造
+        for (int i = values.length - 1; i >= 0; i--) { // 倒序读数组再头插，链表最终顺序与数组相同
+            ListNode node = new ListNode(values[i]); // 为该元素分配独立节点
+            node.next = head; // 让新节点先连上旧表头，保留整条链
+            head = node; // 更新头引用，下一次将在它前面插入
+        }
+        return head; // 返回新建链表的首节点，空表返回 null
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取节点
+        List<Integer> ans = new ArrayList<>(); // 收集沿 next 可达的节点值
+        for (; head != null; head = head.next) ans.add(head.val); // 顺着 next 依次收集，走到 null 结束
+        return ans; // 按新链顺序返回可达的值
+    }
+    //> private final ArrayList<ListNode> all = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), removed = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //> for (ListNode h:heads) while(h!=null&&!all.contains(h)) { all.add(h); h=h.next; }
+    //> }
+    //> private String ref(ListNode p) { return p==null?"null":(sentinels.contains(p)?"dummy":p.val+" @"+all.indexOf(p)); }
+    //> private TraceBuilder draw(ListNode active,Object... ptr) {
+    //> var nodes=new ArrayList<Vertex>(); var edges=new ArrayList<Edge>(); var ps=new LinkedHashMap<String,Integer>();
+    //> for (int i=0;i<all.size();i++) {
+    //> ListNode p=all.get(i);
+    //> nodes.add(new Vertex(i,sentinels.contains(p)?"dummy":String.valueOf(p.val),p==active?ACTIVE:removed.contains(p)?MUTED:sentinels.contains(p)?FOCUS:NORMAL));
+    //> if (!removed.contains(p) && p.next!=null) edges.add(new Edge(i,all.indexOf(p.next),"next",true,p==active?ACTIVE:NORMAL));
+    //> }
+    //> for (int i=0;i<ptr.length;i+=2) if(ptr[i+1]!=null) ps.put((String)ptr[i],all.indexOf(ptr[i+1]));
+    //> return t.network(new Network("链表 · next",LIST,nodes,edges,ps));
+    //> }
+    //> private int pos(ListNode p){return p==null?-1:all.indexOf(p);}
+    //> private void init(ListNode head,ListNode dummy){remember(head);if(dummy!=null){all.add(dummy);sentinels.add(dummy);}}

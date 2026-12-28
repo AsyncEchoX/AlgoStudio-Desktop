@@ -1,0 +1,43 @@
+name=最小路径和 · 滚动保存一行
+topics=动态规划
+difficulty=2
+lc=64
+slug=minimum-path-sum
+scene=网格每格有经过费用。只能向右或向下移动，从左上走到右下。求最低总费用，并沿图中的箭头核对一条最优路线。 本次练习采用滚动保存一行。
+format=一行非负整数矩阵，列用空格、行用分号分隔。例如 1 3 1;1 5 1;4 2 1。最多 10 × 10，单项不超过 10⁷。仅可向右或向下，输出含起点终点的最小路径和。
+pre=先手算第一个样例，标出需要保存的状态。建议对照网格路径动态规划，比较两者的访问顺序和额外空间。
+idea=只保存一排最小累计费用。每次用尚未覆盖的上侧状态和本轮刚写好的左侧状态求较小值，让短边作为滚动数组的长度。
+proof=处理位置 j 前，dp[j] 是上一排同位置的费用，dp[j−1] 是当前排前一个位置的费用。两者恰好对应合法前驱，转置观察不会改变可行路径的费用。
+vars=cols 是较短的边，trans 表示是否按列推进。cost 记录当前格的原始费用，dp 存一排累计值。
+invariant=写入某个槽位时，它仍表示上一排同位置的费用，左侧槽位已属于当前排。
+time=O(mn)，顺序处理所有格子。
+space=O(min(m,n))，仅保留较短边对应的一排状态。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 2 3;4 5 6 → 12　9 → 9
+mistakes=更新顺序要保证相邻前驱已经写好。长宽不相等时，转置后的坐标要与数组长度一致。
+pitch=我采用滚动保存一行。只保存一排最小累计费用。写入某个槽位时，它仍表示上一排同位置的费用，左侧槽位已属于当前排。 时间复杂度为 O(mn)，顺序处理所有格子。
+template=public int minPathSum(int[][] a) {\n    int m = a.length, n = a[0].length;\n    boolean trans = n > m;\n    int rows = Math.max(m, n), cols = Math.min(m, n);\n    int[] dp = new int[cols];\n    for (int i = 0; i < rows; i++) {\n        for (int j = 0; j < cols; j++) {\n            int cost = trans ? a[j][i] : a[i][j];\n            int prev = j == 0 ? dp[j] : i == 0 ? dp[j - 1] : Math.min(dp[j - 1], dp[j]);\n            dp[j] = cost + prev;\n        }\n    }\n    return dp[cols - 1];\n}
+case=1 3 1;1 5 1;4 2 1 => 7
+case=1 2 3;4 5 6 => 12
+case=9 => 9
+case=0;5;2 => 7
+case=0 0;0 0 => 0
+run=int[][] a = in.grid(); in.check(a.length > 0 && a.length <= 10 && a[0].length <= 10, "需要 1 × 1 到 10 × 10 的非空网格"); for (int[] row : a) for (int x : row) in.range(x, 0, 10000000); return s.minPathSum(a);
+%%
+    public int minPathSum(int[][] a) { // 只保留短边长度的一排
+        int m = a.length, n = a[0].length; // 矩阵非空
+        boolean trans = n > m; // 矩阵较宽时改用按列推进
+        int rows = Math.max(m, n), cols = Math.min(m, n); // 滚动数组使用较短一边
+        int[] dp = new int[cols]; // 第一格的初始前驱为零
+        //> t.grid("费用",a,-1,-1).row("滚动费用",DP,dp).var("按列推进",trans).step(START,"在长度为 "+cols+" 的数组上保留最近一排。");
+        for (int i = 0; i < rows; i++) { // 跨越较长一边
+            for (int j = 0; j < cols; j++) { // 沿短边推进
+                int cost = trans ? a[j][i] : a[i][j]; // 映射回原坐标
+                int prev = j == 0 ? dp[j] : i == 0 ? dp[j - 1] : Math.min(dp[j - 1], dp[j]); // 边界上只有一个合法来源
+                //> t.grid("费用",a,trans?j:i,trans?i:j).use("滚动费用").focus(j).var("前驱",prev).quiz("应将当前位置改写为几？",prev+cost,"前一排和本排较优前驱的花费再加本格费用。").step(COMPARE,"本格费用 "+cost+"，前驱费用 "+prev+"。");
+                dp[j] = cost + prev; // 覆盖上一排已用完的状态
+                //> t.row("滚动费用",DP,dp).focus(j).step(UPDATE_DP,"滚动位置 "+j+" 现在为 "+dp[j]+"。");
+            }
+        }
+        //< t.done(cols-1).step(RETURN_FUNCTION,"最后一排末项是最小总费用。");
+        return dp[cols - 1]; // 终点不随观察方向改变
+    }

@@ -1,0 +1,83 @@
+name=岛屿的最大面积
+topics=图论,数组与双指针
+difficulty=2
+lc=695
+slug=max-area-of-island
+scene=给定一张陆地和水域地图，每个陆地格面积为一。只有上下左右连通的格子属于同一座岛，找出面积最大的岛。
+format=每行由空格分隔的 0 或 1 构成，各行之间用分号。最多 16 行 16 列，[] 表示空图。方法允许修改矩阵，输出最大面积。
+pre=深度优先探路与回退。箭头指回进入此格时的父格，起字表示当前岛的搜索起点。
+idea=将正在探索的陆地改成负数，借它记录来时方向。每次只进入值为 1 的邻居，四周都走过就沿记录退回父格，并把退出的格子清零。无需额外栈。
+proof=负值格形成从岛屿起点到当前位置的唯一路径。每次深入都首次访问一个陆地格，退出前已不存在未探索邻居，故回到起点并退出时恰好走完一个连通块。
+vars=r 和 c 是当前位置，d 枚举上右下左，负数 −2−d 记录进入方向，−1 表示起点，area 为本岛面积。
+invariant=未访问陆地只取 1，正在访问的路径取负值，已完成格与水域都取 0。面积只在首次进入时增加。
+time=O(mn)。每次深入消耗一个未访问格，每次回退完成一个格，每一轮最多检查四个方向。
+space=允许改输入时只需 O(1) 辅助空间，两个方向表大小固定。若需保存原图，应先复制一份并另计 O(mn)。
+boundary=全水返回 0。对角相邻不算连通。只有一个格子的岛无需执行回退移动。
+mistakes=方向编号表示从父格出发的方向，回退时要反向移动。先保存方向再清零，否则会失去返程路线。
+pitch=我把回退信息存在访问过的格子里，沿着标记做迭代深搜。每个格子只计一次，长条形岛屿也不占用递归栈。
+template=public int maxAreaOfIsland(int[][] a) {\n    int m = a.length, n = m == 0 ? 0 : a[0].length;\n    int[] dr = {-1, 0, 1, 0};\n    int[] dc = {0, 1, 0, -1};\n    int best = 0;\n    for (int i = 0; i < m; i++) {\n        for (int j = 0; j < n; j++) {\n            if (a[i][j] == 1) {\n                int r = i, c = j, area = 1;\n                a[r][c] = -1;\n                while (true) {\n                    int d = 0;\n                    while (d < 4) {\n                        int x = r + dr[d], y = c + dc[d];\n                        if (x >= 0 && x < m && y >= 0 && y < n && a[x][y] == 1) break;\n                        d++;\n                    }\n                    if (d < 4) {\n                        r += dr[d];\n                        c += dc[d];\n                        a[r][c] = -2 - d;\n                        area++;\n                    } else {\n                        int mark = a[r][c];\n                        a[r][c] = 0;\n                        if (mark == -1) break;\n                        int from = -2 - mark;\n                        r -= dr[from];\n                        c -= dc[from];\n                    }\n                }\n                best = Math.max(best, area);\n            }\n        }\n    }\n    return best;\n}
+case=1 1 0 0 1;0 1 1 0 1;1 0 1 0 0 => 5
+case=1 0;0 1 => 1
+case=1 1;1 1 => 4
+case=0 0 0 => 0
+case=[] => 0
+case=0 1 0;1 1 1;0 1 0 => 5
+run=int[][] a=in.grid(); in.check(a.length<=16,"最多 16 行"); for(int[] row:a){in.check(row.length<=16,"最多 16 列"); for(int x:row)in.check(x==0||x==1,"地图只允许填写 0 或 1");} return s.maxAreaOfIsland(a);
+%%
+    public int maxAreaOfIsland(int[][] a) { // 借输入格记录返回方向
+        int m = a.length, n = m == 0 ? 0 : a[0].length; // 边界来自原地图
+        //> map(a,-1,-1).row("各岛面积",RESULT,areas).step(START,"只走上下左右。格子里的箭头指向来处，点表示水域或已完成区域。","行",m,"列",n);
+        int[] dr = {-1, 0, 1, 0}; // 上右下左的行偏移
+        int[] dc = {0, 1, 0, -1}; // 对应的列偏移
+        int best = 0; // 尚未遇到陆地
+        for (int i = 0; i < m; i++) { // 逐行寻找新岛
+            for (int j = 0; j < n; j++) { // 已清零的区域不会重复启动
+                //< map(a,i,j).step(READ,"检查 ("+i+", "+j+")"+(a[i][j]==1?"，发现未访问陆地。":"，无需启动搜索。"),"i",i,"j",j,"best",best);
+                if (a[i][j] == 1) { // 找到一个新连通分量
+                    int r = i, c = j, area = 1; // 计入起点
+                    a[r][c] = -1; // 给根格单独的结束标记
+                    //> map(a,r,c).step(WRITE,"起点标为 −1，先计入一个格子。","r",r,"c",c,"area",area,"best",best);
+                    while (true) { // 每次迭代深入或退出一个格子
+                        int d = 0; // 邻居最多四个，退回后可重新扫描
+                        while (d < 4) { // 依次检查四邻
+                            int x = r + dr[d], y = c + dc[d]; // 求候选落点
+                            //> t.var("方向",dirs[d]).var("候选","("+x+", "+y+")").step(READ,"试探"+dirs[d]+"方的 ("+x+", "+y+")。");
+                            if (x >= 0 && x < m && y >= 0 && y < n && a[x][y] == 1) break; // 只踏入仍为 1 的格子
+                            d++; // 越界、已访问和水域都略过
+                        }
+                        //< t.quiz("当前能走向新陆地吗？",d<4,"值为 1 且在边界内的邻格才可以进入。").step(COMPARE,d<4?"发现新的陆地，继续深入。":"四周都已检查，可以退回。");
+                        if (d < 4) { // 沿找到的方向移动
+                            r += dr[d]; // 更新行坐标
+                            c += dc[d]; // 更新列坐标
+                            //> map(a,r,c).step(MOVE_POINTER,"向"+dirs[d]+"走到 ("+r+", "+c+")。","r",r,"c",c,"d",d,"area",area,"best",best);
+                            a[r][c] = -2 - d; // 编码来时方向，标记为已访问
+                            //> map(a,r,c).var("标记",-2-d).step(WRITE,"写入 "+(-2-d)+"，箭头标记返回父格的方向。");
+                            area++; // 每块新陆地只会计入一次
+                            //> t.var("area",area).step(UPDATE_VARIABLE,"本岛面积增加到 "+area+"。");
+                        } else { // 离开前恢复到父格
+                            int mark = a[r][c]; // 先读回返程标记
+                            //> t.var("mark",mark).step(READ,"保留标记 "+mark+"，再清除此格。");
+                            a[r][c] = 0; // 已处理完的格子不可再次进入
+                            //> map(a,r,c).step(WRITE,"清零后，外层扫描将自动跳过它。");
+                            if (mark == -1) break; // 清完起点就结束本岛
+                            int from = -2 - mark; // 解出原来的前进方向
+                            r -= dr[from]; // 反向移动到父格
+                            c -= dc[from]; // 恢复父格列号
+                            //> map(a,r,c).step(BACKTRACK,"沿箭头回到 ("+r+", "+c+")，已记录的面积不减。","r",r,"c",c,"area",area,"best",best);
+                        }
+                    }
+                    best = Math.max(best, area); // 整个岛屿处理完才参与比较
+                    //> areas.add(area); t.row("各岛面积",RESULT,areas).focus(areas.size()-1).var("best",best).step(WRITE,"这座岛共有 "+area+" 格，当前最大面积为 "+best+"。");
+                }
+            }
+        }
+        return best; // 没找到陆地时为 0
+    }
+    //> private final List<Integer> areas=new ArrayList<>();
+    //> private final String[] dirs={"上","右","下","左"};
+    //> private TraceBuilder map(int[][] a,int r,int c){
+    //> String[][] s=new String[a.length][];
+    //> String[] arrows={"↓","←","↑","→"};
+    //> for(int i=0;i<a.length;i++){s[i]=new String[a[i].length];for(int j=0;j<s[i].length;j++){int x=a[i][j];s[i][j]=x==0?"·":x==1?"1":x==-1?"起":arrows[-2-x];}}
+    //> return t.grid("陆地与返程方向",s,r,c);
+    //> }

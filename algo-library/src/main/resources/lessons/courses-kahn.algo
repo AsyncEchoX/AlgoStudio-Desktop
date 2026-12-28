@@ -1,0 +1,64 @@
+name=课程表 · 入度队列拓扑排序
+topics=图论,栈队列与堆
+difficulty=2
+lc=207
+slug=course-schedule
+scene=课程之间有先修要求。给出全部依赖，判断是否存在一种能把所有课程都学完的次序。 本次练习采用入度队列拓扑排序。
+format=第一行课程总数 n（1～16），第二行为先修关系 a b（表示学 a 前先学 b），多对用分号分隔，至多 48 对，无关系写 []。课程编号为 0～n−1。输出能否修完全部课程。
+pre=先手算第一个样例，标出需要保存的状态。建议对照三色深度优先判环，比较两者的访问顺序和额外空间。
+idea=统计每门课尚未完成的先修条件数，先把零入度的课程放入队列。取出一门课就视为已经学完，依次取消它对后续课程的一条限制。
+proof=每个入度始终等于尚未满足的先修边数。零入度课可安全取出，若剩余课程中没有零入度点，沿先修边反向追溯必然重复某个点，形成有向环。
+vars=g 从先修课指向后续课，degree 表示剩余入度，q 保存已经就绪的课程，count 记录完成数。
+invariant=每个入度只统计尚未消除的先修边，队列里都是尚未处理且入度为零的课程。
+time=O(V+E)，每门课程最多入队一次，每条先修边只消除一次。
+space=O(V+E)，存储邻接表、入度与就绪队列。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　2 / 1 0;0 1 → false　5 / 1 0;3 2;4 3;2 4 → false
+mistakes=输入中后一个编号才是先修课。重复边若参与入度统计，也必须逐条消除，不能只减一次。
+pitch=我采用入度队列拓扑排序。统计每门课尚未完成的先修条件数，先把零入度的课程放入队列。每个入度只统计尚未消除的先修边，队列里都是尚未处理且入度为零的课程。 时间复杂度为 O(V+E)，每门课程最多入队一次，每条先修边只消除一次。
+template=public boolean canFinish(int n, int[][] edges) {\n    List<List<Integer>> g = new ArrayList<>();\n    int[] degree = new int[n];\n    Deque<Integer> q = new ArrayDeque<>();\n    int count = 0;\n    for (int i = 0; i < n; i++) g.add(new ArrayList<>());\n    for (int[] edge : edges) {\n        int u = edge[1], v = edge[0];\n        g.get(u).add(v);\n        degree[v]++;\n    }\n    for (int i = 0; i < n; i++) {\n        if (degree[i] == 0) q.addLast(i);\n    }\n    while (!q.isEmpty()) {\n        int u = q.removeFirst();\n        count++;\n        for (int v : g.get(u)) {\n            degree[v]--;\n            if (degree[v] == 0) q.addLast(v);\n        }\n    }\n    return count == n;\n}
+case=4|1 0;2 0;3 1;3 2 => true
+case=2|1 0;0 1 => false
+case=5|1 0;3 2;4 3;2 4 => false
+case=1|0 0 => false
+case=3|[] => true
+run=int n = in.range(in.num(), 1, 16); int[][] e = in.grid(); in.check(e.length <= 48, "最多 48 条边"); for (int[] r : e) { in.check(r.length == 2, "每条边需要 2 个数"); in.range(r[0], 0, n - 1); in.range(r[1], 0, n - 1); } return s.canFinish(n, e);
+%%
+    //> private void draw(List<List<Integer>> g,int[] state,int u,int v){List<Vertex> vs=new ArrayList<>();List<Edge> es=new ArrayList<>();for(int i=0;i<state.length;i++){vs.add(new Vertex(i,""+i,i==u?ACTIVE:state[i]==1?Mark.PATH:state[i]==2?DONE:NORMAL));for(int j:g.get(i))es.add(new Edge(i,j,"",true,i==u&&j==v?ACTIVE:state[i]==2?MUTED:NORMAL));}t.network("先修 → 后续",GRAPH,vs,es,"正在处理",u<0?null:u,"后续",v<0?null:v);}
+    public boolean canFinish(int n, int[][] edges) { // 用剩余入度判断有无环
+        List<List<Integer>> g = new ArrayList<>(); // 从先修指向后续
+        int[] degree = new int[n]; // 每门课的未满足条件数
+        Deque<Integer> q = new ArrayDeque<>(); // 已就绪课程
+        int count = 0; // 完成数量
+        //> int[] state=new int[n];t.row("剩余入度",degree).row("就绪",QUEUE,q).step(START,"每条先修关系都让后续课程多一个未满足的条件。");
+        for (int i = 0; i < n; i++) { // 也要保留孤立点
+            g.add(new ArrayList<>()); // 每门课有独立的邻接表
+        }
+        for (int[] edge : edges) { // 输入为后续课和先修课
+            int u = edge[1], v = edge[0]; // 先完成 u 才能学习 v
+            g.get(u).add(v); // 建立有向边
+            degree[v]++; // v 多了一条限制
+            //> draw(g,state,u,v);t.row("剩余入度",degree).focus(v).step(UPDATE_EDGE,"加入 "+u+" → "+v+"，课程 "+v+" 的入度加一。");
+        }
+        for (int i = 0; i < n; i++) { // 找起始课程
+            //< draw(g,state,i,-1);t.use("剩余入度").focus(i).quiz("课程 "+i+" 现在就能学吗？",degree[i]==0,"只有入度为零时才没有未满足的条件。").step(COMPARE,"当前入度为 "+degree[i]+"。");
+            if (degree[i] == 0) { // 无先修限制
+                q.addLast(i); // 加入就绪队列
+                //> state[i]=1;draw(g,state,-1,-1);t.row("就绪",QUEUE,q).step(ENQUEUE,"课程 "+i+" 可以开始。");
+            }
+        }
+        while (!q.isEmpty()) { // 还有可完成的课程
+            int u = q.removeFirst(); // 每次完成一门
+            count++; // 累计处理数
+            //> state[u]=2;draw(g,state,u,-1);t.row("就绪",QUEUE,q).var("已完成",count).step(DEQUEUE,"完成课程 "+u+"。");
+            for (int v : g.get(u)) { // 处理所有依赖它的后续课
+                degree[v]--; // 消除这一条条件
+                //> draw(g,state,u,v);t.row("剩余入度",degree).focus(v).step(UPDATE_EDGE,"课程 "+v+" 还差 "+degree[v]+" 个条件。");
+                if (degree[v] == 0) { // 最后一条限制刚好消除
+                    q.addLast(v); // 新课程就绪
+                    //> state[v]=1;draw(g,state,u,v);t.row("就绪",QUEUE,q).focus(q.size()-1).step(ENQUEUE,"课程 "+v+" 刚刚就绪。");
+                }
+            }
+        }
+        //< draw(g,state,-1,-1);t.use("剩余入度").focus().var("未完成",n-count).step(RETURN_FUNCTION,"共完成 "+count+" 门课程"+(count==n?"。":"，其余课程受到环的阻碍。"));
+        return count == n; // 全部完成当且仅当无环
+    }

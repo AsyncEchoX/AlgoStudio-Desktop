@@ -6,7 +6,7 @@ import java.util.*;
 /** UI-thread confined state. The UI uses a single pulse source irrespective of play/pause count. */
 public final class Player {
     public enum Action { NONE, FRAME, BREAK, QUIZ, END }
-    public static final List<Double> SPEEDS=List.of(.25,.5,1.,1.5,2.,4.,8.);
+    public static final List<Double> SPEEDS=PlaybackRates.VALUES;
     private Trace trace;
     private int index;
     private boolean playing,predict;
@@ -38,6 +38,7 @@ public final class Player {
     public boolean playing(){return playing;}
     public void speed(double value) { if(!SPEEDS.contains(value))throw new IllegalArgumentException("无效倍速"); speed=value; }
     public double speed(){return speed;}
+    public double stepMillis(){return 1050d/speed;}
     public void seek(int target){ pause();clearQuestion();index=Math.clamp(target,0,trace.size()-1); }
     public void previous(){seek(index-1);}
     public Action next(){pause();return advance(false);}
@@ -54,7 +55,7 @@ public final class Player {
     public Action tick(long nanos) {
         if(!playing)return Action.NONE;
         if(lastPulse==0) lastPulse=nanos;
-        if(nanos-lastPulse<1_050_000_000d/speed)return Action.NONE;
+        if(nanos-lastPulse<stepMillis()*1_000_000d)return Action.NONE;
         lastPulse=nanos;
         return advance(true);
     }

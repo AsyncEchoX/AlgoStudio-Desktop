@@ -1,0 +1,88 @@
+name=重排链表 · 节点表两端交织
+topics=链表,数组与双指针
+difficulty=2
+lc=143
+slug=reorder-list
+scene=把一队人按第一、最后、第二、倒数第二的顺序重新串起。只修改节点连接，保留每个人的编号和节点身份。 本次练习采用节点表两端交织。
+format=一行整数按原链顺序排列，最多 48 个。空链写 []。方法就地重排，控制台按新顺序输出。
+pre=先手算第一个样例，标出需要保存的状态。建议对照快慢指针分半、原地逆序与交织，比较两者的访问顺序和额外空间。
+idea=按原顺序保存每个节点的地址，交替把左端和右端节点接到新链尾，直到相遇。
+proof=每轮从尚未使用的区间取一个端点，恰好实现首尾交织次序。每个节点只被接入一次，最终后继为空。
+vars=nodes 保存原节点，l 和 r 限定未使用的部分，tail 记录最后接入的节点。
+invariant=已接好的前缀从原头、原尾交替取节点，每个节点只被取出一次。
+time=O(n)，先记录再重连。
+space=O(n)，需要保存所有节点。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 2 3 4 → [1, 4, 2, 3]　[] → []
+mistakes=奇数个节点时要避免把中点接两次。尾节点必须显式断开原后继。
+pitch=我采用节点表两端交织。按原顺序保存每个节点的地址，交替把左端和右端节点接到新链尾，直到相遇。已接好的前缀从原头、原尾交替取节点，每个节点只被取出一次。 时间复杂度为 O(n)，先记录再重连。
+template=public void reorderList(ListNode head) {\n    List<ListNode> nodes = new ArrayList<>();\n    for (ListNode p = head; p != null; p = p.next) nodes.add(p);\n    int l = 0, r = nodes.size() - 1;\n    ListNode tail = null;\n    boolean front = true;\n    while (l <= r) {\n        ListNode p = nodes.get(front ? l++ : r--);\n        p.next = null;\n        if (tail != null) tail.next = p;\n        tail = p;\n        front = !front;\n    }\n    return;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int v) { val = v; }\n}\n\nListNode list(int[] values) {\n    ListNode head = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        ListNode node = new ListNode(values[i]);\n        node.next = head;\n        head = node;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode head) {\n    List<Integer> ans = new ArrayList<>();\n    for (; head != null; head = head.next) ans.add(head.val);\n    return ans;\n}
+case=1 2 3 4 5 => [1, 5, 2, 4, 3]
+case=1 2 3 4 => [1, 4, 2, 3]
+case=[] => []
+case=8 => [8]
+case=3 4 => [3, 4]
+case=2 2 3 3 => [2, 3, 2, 3]
+run=int[] a=in.ints(); in.check(a.length<=48,"最多演示 48 个节点"); var head=s.list(a); s.reorderList(head); return s.values(head);
+%%
+    public void reorderList(ListNode head) { // 交替选取两端节点
+        List<ListNode> nodes = new ArrayList<>(); // 顺序保存实际节点
+        //> remember(head);draw(head,"head",head).row("下标表",List.of()).step(START,"不改数值，记录每个节点的身份。");
+        for (ListNode p = head; p != null; p = p.next) { // 先完整保留所有地址
+            nodes.add(p); // 记录当前项
+            //> draw(p,"p",p).row("下标表",nodes.stream().map(this::pos).toList()).focus(nodes.size()-1).step(INSERT,"存入原下标 "+pos(p)+"。");
+        }
+        int l = 0, r = nodes.size() - 1; // 未用范围
+        ListNode tail = null; // 结果尚无节点
+        boolean front = true; // 第一个选左端
+        while (l <= r) { // 至少还有一个节点
+            //< t.use("下标表").ptr("l",l,"r",r).range(l,r+1).quiz("选取哪个原下标？",front?l:r,"左右端交替使用。").step(SELECT_RANGE,"本轮取"+(front?"左":"右")+"端。");
+            ListNode p = nodes.get(front ? l++ : r--); // 取走一端并收缩
+            p.next = null; // 旧边清除，其他节点仍由表保留
+            if (tail != null) tail.next = p; // 第一项保持原头
+            tail = p; // 记录新的尾节点
+            //> draw(tail,"tail",tail).use("下标表").focus(pos(tail)).step(UPDATE_EDGE,"新链尾是 "+ref(tail)+"。");
+            front = !front; // 下一轮换一侧
+        }
+        //< draw(head,"head",head).step(RETURN_FUNCTION,"所有节点均已接入，末尾没有旧边。");
+        return; // 就地修改
+    }
+
+    static class ListNode { // 节点有值和指向后继的引用
+        int val; // 元素值与节点身份分开，相等的值也可以属于不同节点
+        ListNode next; // 保存后继节点的引用，尾节点的 next 为空
+        ListNode(int v) { val = v; } // 初始后继为 null
+    }
+
+    ListNode list(int[] values) { // 输入适配，从尾到头建立链表
+        ListNode head = null; // 先从空链表开始构造
+        for (int i = values.length - 1; i >= 0; i--) { // 倒序读数组再头插，链表最终顺序与数组相同
+            ListNode node = new ListNode(values[i]); // 为该元素分配独立节点
+            node.next = head; // 让新节点先连上旧表头，保留整条链
+            head = node; // 更新头引用，下一次将在它前面插入
+        }
+        return head; // 返回新建链表的首节点，空表返回 null
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取节点
+        List<Integer> ans = new ArrayList<>(); // 收集沿 next 可达的节点值
+        for (; head != null; head = head.next) ans.add(head.val); // 顺着 next 依次收集，走到 null 结束
+        return ans; // 按新链顺序返回可达的值
+    }
+    //> private final ArrayList<ListNode> all = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), removed = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //> for (ListNode h:heads) while(h!=null&&!all.contains(h)) { all.add(h); h=h.next; }
+    //> }
+    //> private String ref(ListNode p) { return p==null?"null":(sentinels.contains(p)?"dummy":p.val+" @"+all.indexOf(p)); }
+    //> private TraceBuilder draw(ListNode active,Object... ptr) {
+    //> var nodes=new ArrayList<Vertex>(); var edges=new ArrayList<Edge>(); var ps=new LinkedHashMap<String,Integer>();
+    //> for (int i=0;i<all.size();i++) {
+    //> ListNode p=all.get(i);
+    //> nodes.add(new Vertex(i,sentinels.contains(p)?"dummy":String.valueOf(p.val),p==active?ACTIVE:removed.contains(p)?MUTED:sentinels.contains(p)?FOCUS:NORMAL));
+    //> if (!removed.contains(p) && p.next!=null) edges.add(new Edge(i,all.indexOf(p.next),"next",true,p==active?ACTIVE:NORMAL));
+    //> }
+    //> for (int i=0;i<ptr.length;i+=2) if(ptr[i+1]!=null) ps.put((String)ptr[i],all.indexOf(ptr[i+1]));
+    //> return t.network(new Network("链表 · next",LIST,nodes,edges,ps));
+    //> }
+    //> private int pos(ListNode p){return p==null?-1:all.indexOf(p);}
+    //> private void init(ListNode head,ListNode dummy){remember(head);if(dummy!=null){all.add(dummy);sentinels.add(dummy);}}

@@ -103,7 +103,7 @@ final class Planner extends BorderPane {
             .sorted(Comparator.comparingLong((Lesson l)->store.number("miss",l.id(),0)).reversed()).toList();
         if(missed.isEmpty())review.getChildren().add(para("还没有错题记录。","muted"));
         for(var l:missed){
-            var b=btn(l.name(),()->{app.open(l);app.current().pages.getSelectionModel().select(3);},"flat");
+            var b=btn(l.name(),()->{app.open(l);app.current().pages.getSelectionModel().select(StudyView.PERSONAL);},"flat");
             review.getChildren().add(row(7,b,spacer(),label(store.number("miss",l.id(),0)+" 次","gold")));
         }
     }

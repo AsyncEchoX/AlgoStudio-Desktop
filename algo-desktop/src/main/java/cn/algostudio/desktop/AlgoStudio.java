@@ -4,7 +4,7 @@ import cn.algostudio.core.*;
 import cn.algostudio.debugger.LabPane;
 import cn.algostudio.engine.Player;
 import cn.algostudio.library.Catalog;
-import cn.algostudio.library.CppCatalog;
+import cn.algostudio.library.Tutorial;
 import cn.algostudio.storage.*;
 import javafx.animation.*;
 import javafx.application.*;
@@ -31,6 +31,8 @@ public final class AlgoStudio extends Application {
     private final LinkedHashMap<String,Tab> tabs=new LinkedHashMap<>();
     private final EnumMap<ScreenMode,Button> choices=new EnumMap<>(ScreenMode.class);
     private TabPane documents;
+    private CourseTabs courseTabs;
+    private boolean closingCourses;
     private final BorderPane root=style(new BorderPane(),"studio");
     private final Label status=label("","muted"),count=label("","muted"),foot=label("本地保存","green");
     private final PauseTransition messageEnd=debounce(4700,()->status.setText(""));
@@ -48,9 +50,10 @@ public final class AlgoStudio extends Application {
     Stage window;
     Sidebar sidebar;
     Store store;
-    boolean light,beige,reduced,cpp,presenting;
+    boolean light,beige,reduced,presenting;
+    Language language=Language.JAVA;
     private static final List<String> THEMES=List.of("黑色","白色","米色");
-    private static final List<String> LANGUAGES=List.of("Java 21","C++20");
+    private static final List<String> LANGUAGES=Arrays.stream(Language.values()).map(Language::display).toList();
     private final Label runtime=label("","muted");
     private boolean changing;
     int fontSize;
@@ -58,7 +61,7 @@ public final class AlgoStudio extends Application {
     private double navPosition;
     private boolean navHidden,navManual,closing,initializing=true,restoring;
     private Button sidebarToggle;
-    private ComboBox<String> language,theme;
+    private ComboBox<String> languageMenu,theme;
     private MenuButton config;
     private CheckMenuItem motion;
     private ScreenMode screen=ScreenMode.LEARN;
@@ -109,6 +112,7 @@ public final class AlgoStudio extends Application {
         double w=Math.clamp(store.real("prefs","width",Math.min(1540,bounds.getWidth()*.95)),Math.min(880,roomW),roomW);
         double h=Math.clamp(store.real("prefs","height",Math.min(940,bounds.getHeight()*.94)),Math.min(535,roomH),roomH);
         Scene scene=new Scene(root,w,h);
+        TextCopy.install(root);
         scene.getStylesheets().add(getClass().getResource("/studio.css").toExternalForm());
         scene.addEventFilter(KeyEvent.KEY_PRESSED,this::keys);
         window.setScene(scene);window.setMinWidth(Math.min(850,bounds.getWidth()));window.setMinHeight(Math.min(465,bounds.getHeight()));
@@ -136,19 +140,25 @@ public final class AlgoStudio extends Application {
     private void setup(){
         String name=store.get("prefs","theme",store.flag("prefs","light")?"白色":"黑色");
         beige="米色".equals(name);light=beige||"白色".equals(name);
-        cpp=store.flag("prefs","cpp");reduced=store.flag("prefs","reduced");
+        language=preferredLanguage(store);
+        reduced=store.flag("prefs","reduced");
         fontSize=Math.clamp(store.number("prefs","font",14),10,30);
-        documents=style(new TabPane(),"documents");
+        courseTabs=new CourseTabs(this::closeCourses,this::restoreCourses,()->{
+            if(navHidden)toggleSidebar();
+            sidebar.focusSearch();
+        });
+        documents=courseTabs.pane;
         navPosition=position("nav",.18);
         sidebar=new Sidebar(store,this::open,()->switchTo(ScreenMode.PLAN));
-        learn=new SplitPane(sidebar,documents);learn.setDividerPositions(navPosition);
+        learn=new SplitPane(sidebar,courseTabs);learn.setDividerPositions(navPosition);
         SplitPane.setResizableWithParent(sidebar,false);
-        documents.setTabClosingPolicy(TabPane.TabClosingPolicy.ALL_TABS);
-        documents.setMinSize(0,0);
         documents.getSelectionModel().selectedItemProperty().addListener((o,old,selected)->{
-            if(!initializing&&old!=null&&old.getContent() instanceof StudyView s){s.pause();s.save();}
-            if(selected!=null&&selected.getContent() instanceof StudyView){
+            if(closingCourses)return;
+            if(!initializing&&old!=null&&old.getUserData() instanceof StudyView s){s.pause();s.save();}
+            if(selected!=null&&selected.getUserData() instanceof StudyView){
                 StudyView s=matchLanguage(selected);
+                courseTabs.select(s);
+                s.watch.restoreLayout();
                 sidebar.active(s.lesson.id());
                 if(!initializing){
                     store.put("recent",s.lesson.id(),System.currentTimeMillis());
@@ -159,18 +169,24 @@ public final class AlgoStudio extends Application {
         });
         root.setTop(header());
         HBox.setHgrow(status,Priority.ALWAYS);status.setMaxWidth(Double.MAX_VALUE);
+        hint(count,"每种解法算一个课例。Java、C++ 和 Python 共用同一份学习进度。");
         root.setBottom(style(row(13,foot,status,count,runtime),"footer"));
         root.setCenter(learn);
         navManual=store.flag("prefs","navManual")||store.flag("prefs","navHidden");
         if(store.flag("prefs","navHidden"))setSidebarHidden(true);
         else fitSidebar(root.getWidth());
-        String selected=store.get("prefs","current","binary");
-        var ids=Arrays.stream(store.get("prefs","tabs","binary").split(",")).distinct().limit(10).toList();
-        for(String id:ids)if(known(id))open(Catalog.get(id));
-        if(known(selected))open(Catalog.get(selected));
-        if(current()==null)open(Catalog.get("binary"));
+        if(store.flag("prefs","tabsEmpty")){
+            sidebar.active("");
+            courseTabs.display(false,closedIds().size());
+        }else{
+            String selected=store.get("prefs","current","binary");
+            var ids=Arrays.stream(store.get("prefs","tabs","binary").split(",")).distinct().limit(10).toList();
+            for(String id:ids)if(known(id))open(Catalog.get(id));
+            if(known(selected))open(Catalog.get(selected));
+            if(current()==null)open(Catalog.get("binary"));
+        }
         initializing=false;
-        store.put("recent",current().lesson.id(),System.currentTimeMillis());
+        if(current()!=null)store.put("recent",current().lesson.id(),System.currentTimeMillis());
         switchTo(ScreenMode.LEARN);applyTheme();
     }
     private boolean known(String id){return Catalog.all().stream().anyMatch(l->l.id().equals(id));}
@@ -182,24 +198,27 @@ public final class AlgoStudio extends Application {
         var laboratory=nav("code","代码实验室",ScreenMode.LAB);
         var compare=nav("compare","算法对比",ScreenMode.COMPARE);
         var planner=nav("calendar","学习计划",ScreenMode.PLAN);
-        language=id(combo(LANGUAGES,languageName(),s->{if(!changing)switchLanguage(s.startsWith("C++"));}),"language");
-        language.setPrefWidth(101);language.setMinWidth(82);hint(language,"课程、默写与代码实验室所用的语言");
+        languageMenu=id(combo(LANGUAGES,languageName(),s->{
+            if(!changing)Arrays.stream(Language.values()).filter(l->l.display().equals(s)).findFirst().ifPresent(this::switchLanguage);
+        }),"language");
+        languageMenu.setPrefWidth(136);languageMenu.setMinWidth(122);
+        hint(languageMenu,"课程、默写、算法对比与代码实验室所用的语言");
         theme=id(combo(THEMES,themeName(),this::setTheme),"theme");
         theme.setCellFactory(list->new ThemeCell());theme.setButtonCell(new ThemeCell());
         theme.setPrefWidth(92);theme.setMinWidth(76);hint(theme,"界面颜色 · 黑色、白色、米色");
         config=menu("more","文件、设置与备份");
         motion=new CheckMenuItem("减少动态效果");motion.setSelected(reduced);
         motion.setOnAction(e->{reduced=motion.isSelected();store.put("prefs","reduced",reduced);applyTheme();});
-        config.getItems().addAll(item("打开 Java 或 C++ 文件…",this::openJava),item("导出当前代码…",this::exportCurrent),
+        config.getItems().addAll(item("打开 Java、C++ 或 Python 文件…",this::openSource),item("导出当前代码…",this::exportCurrent),
                 item("保存进度    Ctrl+S",this::saveNow),new SeparatorMenuItem(),
                 item("放大代码字体",()->resize(1)),item("缩小代码字体",()->resize(-1)),motion,
                 item("切换全屏    F11",this::fullscreen),item("还原默认布局",this::resetLayout),
                 new SeparatorMenuItem(),item("备份学习数据为 JSON…",this::backup),item("从 JSON 恢复…",this::restore),
                 item("导出笔记为 Markdown…",this::exportNotes),new SeparatorMenuItem(),item("快捷键与本地数据",this::about));
-        var box=style(row(5,brand,sidebarToggle,learn,laboratory,compare,planner,spacer(),language,theme,config),"topbar");
+        var box=style(row(5,brand,sidebarToggle,learn,laboratory,compare,planner,spacer(),languageMenu,theme,config),"topbar");
         box.widthProperty().addListener((o,a,b)->{
             boolean compact=b.doubleValue()<1080;
-            show(brand,b.doubleValue()>=810);
+            show(brand,b.doubleValue()>=850);
             for(var c:choices.values()) c.setContentDisplay(compact?ContentDisplay.TEXT_ONLY:ContentDisplay.LEFT);
         });
         return box;
@@ -217,7 +236,13 @@ public final class AlgoStudio extends Application {
         }
     }
     private String themeName(){return beige?"米色":light?"白色":"黑色";}
-    String languageName(){return LANGUAGES.get(cpp?1:0);}
+    static Language preferredLanguage(Store store){
+        // Versions through 1.1 stored only a C++ flag. Never rewrite an older profile on read.
+        String name=store.get("prefs","language");
+        for(Language candidate:Language.values())if(candidate.name().equals(name))return candidate;
+        return Language.of(store.flag("prefs","cpp"));
+    }
+    String languageName(){return language.display();}
     void setTheme(String name){
         if(!THEMES.contains(name))return;
         if(!name.equals(theme.getValue())){theme.setValue(name);if(name.equals(themeName()))return;}
@@ -229,47 +254,52 @@ public final class AlgoStudio extends Application {
         root.getStyleClass().removeAll("light","beige");
         if(light)root.getStyleClass().add("light");
         if(beige)root.getStyleClass().add("beige");
-        for(Tab tab:tabs.values())((StudyView)tab.getContent()).applyTheme();
+        for(Tab tab:tabs.values())((StudyView)tab.getUserData()).applyTheme();
         if(lab!=null){lab.setLight(light);lab.setReduced(reduced);lab.setFontSize(fontSize);}
         if(comparison!=null)comparison.theme();
     }
     void toggleTheme(){setTheme(light?"黑色":"白色");}
-    Lesson course(String id){return cpp?CppCatalog.get(id):Catalog.get(id);}
+    Lesson course(String id){return Catalog.get(id,language);}
     private StudyView matchLanguage(Tab tab){
-        StudyView old=(StudyView)tab.getContent();
-        if(old.cpp==cpp)return old;
+        StudyView old=(StudyView)tab.getUserData();
+        if(old.language==language)return old;
         var next=course(old.lesson.id());
+        var origin=old.watch.editor.highlightBounds();
         var view=new StudyView(this,next,old.releaseForLanguage());
-        tab.setContent(view);
+        tab.setUserData(view);
+        courseTabs.select(view);
         if(presenting)view.present(true);
+        origin.ifPresent(b -> view.watch.editor.slideFrom(b,view.player.stepMillis()));
         return view;
     }
-    boolean switchLanguage(boolean next){
-        if(changing||cpp==next)return true;
+    boolean switchLanguage(boolean next){return switchLanguage(Language.of(next));}
+    boolean switchLanguage(Language next){
+        if(changing||language==next)return true;
         changing=true;
         try {
-            if((lab!=null&&lab.isRunning()||tabs.values().stream().map(t->(StudyView)t.getContent()).anyMatch(s->s.practice!=null&&s.practice.running()))
+            if((lab!=null&&lab.isRunning()||tabs.values().stream().map(t->(StudyView)t.getUserData()).anyMatch(s->s.practice!=null&&s.practice.running()))
                  &&!confirm(window,"切换语言","切换后将结束当前的运行或调试，源码和输入会保留。","切换"))return false;
             saveAll();
             for(Tab tab:tabs.values()){
-                var s=(StudyView)tab.getContent();
+                var s=(StudyView)tab.getUserData();
                 if(s.practice!=null&&s.practice.running())s.practice.stop();
             }
-            cpp=next;
-            store.put("prefs","cpp",cpp);
-            if(lab!=null)lab.setCpp(cpp);
+            language=next;
+            store.put("prefs","language",next.name());
+            store.put("prefs","cpp",next==Language.CPP);
+            if(lab!=null)lab.setLanguage(next);
             if(current()!=null)matchLanguage(documents.getSelectionModel().getSelectedItem());
-            if(comparison!=null)comparison.languageChanged();
+            if(comparison!=null)comparison.languageChanged(screen==ScreenMode.COMPARE);
             updateFooter();
             toast("已切换到 "+languageName()+"  ·  输入和学习进度共用，源码和断点分开保存");
             return true;
-        } finally {language.setValue(languageName());changing=false;}
+        } finally {languageMenu.setValue(languageName());changing=false;}
     }
     private void resize(int delta){fontSize=Math.clamp(fontSize+delta,10,30);store.put("prefs","font",fontSize);applyTheme();toast("代码字体  "+fontSize+" px");}
     private void updateFooter(){
         int due=(int)Catalog.all().stream().filter(l->store.due(l.id())).count();
         runtime.setText(languageName()+"  ·  离线");
-        count.setText((due>0?"待复习 "+due+"   ·   ":"")+"课程 "+Catalog.all().size());
+        count.setText((due>0?"待复习 "+due+"   ·   ":"")+"课例 "+Catalog.all().size());
     }
     double position(String key,double fallback){return Math.clamp(store.real("divider",key,fallback),.1,.90);}
     void savePosition(String key,double value){if(value>.08&&value<.92)store.put("divider",key,value);}
@@ -279,7 +309,7 @@ public final class AlgoStudio extends Application {
     private void resetLayout(){
         navManual=false;store.put("prefs","navManual",false);store.put("prefs","navHidden",false);
         setSidebarHidden(false);learn.setDividerPositions(.18);fitSidebar(root.getWidth());
-        for(Tab t:tabs.values())((StudyView)t.getContent()).resetLayout();
+        for(Tab t:tabs.values())((StudyView)t.getUserData()).resetLayout();
         store.put("divider","watch",.68);store.put("divider","code",.575);
         navPosition=.18;toast("已还原面板布局");
     }
@@ -289,6 +319,9 @@ public final class AlgoStudio extends Application {
         setSidebarHidden(!navHidden);store.put("prefs","navHidden",navHidden);store.put("prefs","navManual",true);
     }
     private void fitSidebar(double width){
+        // SplitPane can keep the minimum width measured on an earlier compact layout.
+        // Leave room for the rank and frequency again after returning to a larger window.
+        if(sidebar!=null&&width>0)sidebar.setMinWidth(Math.clamp(Math.rint(width*.165),165,250));
         if(width>0&&!presenting&&!navManual){
             if(!navHidden&&width<1040)setSidebarHidden(true);
             else if(navHidden&&width>1070)setSidebarHidden(false);
@@ -304,6 +337,7 @@ public final class AlgoStudio extends Application {
     void present(boolean enable){
         if(enable==presenting||current()==null)return;
         presenting=enable;
+        courseTabs.present(enable);
         show(root.getTop(),!enable);show(root.getBottom(),!enable);
         if(enable){
             root.getStyleClass().add("presenting");
@@ -341,25 +375,29 @@ public final class AlgoStudio extends Application {
             case LAB -> {
                 if(lab==null){
                     lab=new LabPane();
-                    for(boolean c:new boolean[]{false,true}){
-                        String suffix=c?".cpp":"";
+                    for(Language c:Language.values()){
+                        String suffix=c.suffix();
                         if(store.entries("lab").containsKey("source"+suffix))
                             lab.setDraft(c,store.get("lab","source"+suffix),store.get("lab","stdin"+suffix),savedBreaks(suffix));
                     }
-                    lab.setCpp(cpp);
+                    lab.setLanguage(language);
                     var save=debounce(500,this::saveLab);lab.editor().onChange(s->save.playFromStart());
                     lab.onInputChange(s->save.playFromStart());lab.onBreakpointChange(s->save.playFromStart());
                     applyTheme();
                 }
                 root.setCenter(lab);
             }
-            case COMPARE -> {if(comparison==null)comparison=new Comparison(this);root.setCenter(comparison);}
+            case COMPARE -> {
+                if(comparison==null)comparison=new Comparison(this);
+                else comparison.activate();
+                root.setCenter(comparison);
+            }
             case PLAN -> {if(plan==null)plan=new Planner(this);else plan.refresh();root.setCenter(plan);}
         }
         updateFooter();
     }
     boolean isLearning(){return screen==ScreenMode.LEARN;}
-    StudyView current(){Tab tab=documents.getSelectionModel().getSelectedItem();return tab==null?null:(StudyView)tab.getContent();}
+    StudyView current(){Tab tab=documents.getSelectionModel().getSelectedItem();return tab==null?null:(StudyView)tab.getUserData();}
     void open(Lesson l){
         if(presenting&&current()!=null&&!current().lesson.id().equals(l.id()))leavePresentation();
         if(screen!=ScreenMode.LEARN)switchTo(ScreenMode.LEARN);
@@ -370,22 +408,65 @@ public final class AlgoStudio extends Application {
                 discard(old);documents.getTabs().remove(old);
             }
             var content=new StudyView(this,course(l.id()));
-            var tab=new Tab(l.name(),content);tab.setUserData(l.id());
+            var tab=new Tab(l.name());tab.setUserData(content);
             tab.setOnClosed(e->discard(tab));
-            tab.setOnCloseRequest(e->{if(tabs.size()==1)e.consume();});
+            tab.setTooltip(new Tooltip(l.name()+"\n点击右侧 × 关闭此标签，保留学习记录。"));
             tabs.put(l.id(),tab);documents.getTabs().add(tab);
-            tabs.values().forEach(t->t.setClosable(tabs.size()>1));
+            if(tabs.size()==1){
+                courseTabs.display(true,0);
+                store.put("prefs","tabsEmpty",false);
+            }
         }
         documents.getSelectionModel().select(tabs.get(l.id()));
         sidebar.active(l.id());
     }
     void openWithInput(String id,String input){
-        open(Catalog.get(id));current().returnDemo();current().runInput(input);
+        open(Catalog.get(id));current().returnDemo();current().runFromStart(input);
     }
     private void discard(Tab tab){
-        StudyView s=(StudyView)tab.getContent();
+        StudyView s=(StudyView)tab.getUserData();
         tabs.remove(s.lesson.id());s.close();
-        tabs.values().forEach(t->t.setClosable(tabs.size()>1));
+        if(tabs.isEmpty()&&!closingCourses)emptyCourses(List.of(s.lesson.id()),s.lesson.id());
+    }
+    private List<String> closedIds(){
+        return Arrays.stream(store.get("prefs","closedTabs").split(",")).filter(this::known).distinct().limit(10).toList();
+    }
+    private void emptyCourses(List<String> ids,String selected){
+        store.put("prefs","closedTabs",String.join(",",ids));
+        store.put("prefs","closedCurrent",selected);
+        store.put("prefs","tabs","");
+        store.put("prefs","current","");
+        store.put("prefs","tabsEmpty",true);
+        courseTabs.display(false,ids.size());
+        sidebar.active("");
+        updateFooter();
+    }
+    private void closeCourses(){
+        if(tabs.isEmpty()||closingCourses)return;
+        leavePresentation();
+        account();
+        var ids=List.copyOf(tabs.keySet());
+        String selected=current()==null?ids.getLast():current().lesson.id();
+        closingCourses=true;
+        try{
+            for(Tab tab:tabs.values())((StudyView)tab.getUserData()).close();
+            tabs.clear();
+            documents.getTabs().clear();
+            emptyCourses(ids,selected);
+        }finally{closingCourses=false;}
+    }
+    private void restoreCourses(){
+        if(!tabs.isEmpty())return;
+        var ids=closedIds();
+        if(ids.isEmpty())return;
+        String selected=store.get("prefs","closedCurrent");
+        initializing=true;
+        try{
+            for(String id:ids)open(Catalog.get(id));
+            if(ids.contains(selected))documents.getSelectionModel().select(tabs.get(selected));
+        }finally{initializing=false;}
+        saveAll();
+        toast("已恢复 "+ids.size()+" 个课程标签");
     }
     Button problem(Lesson lesson){
         var p=cn.algostudio.library.Problem.of(lesson);
@@ -400,25 +481,41 @@ public final class AlgoStudio extends Application {
     }
     void link(String url){
         if(url==null||!url.matches("https://leetcode[.]cn/problems/[a-z0-9-]+/"))return;
-        try {getHostServices().showDocument(url);toast("已请求打开力扣网页，访问网页需要联网。右键题号可复制链接。");}
-        catch(Exception e){toast("无法启动浏览器，请右键题号复制链接。");}
+        openWeb(url,"力扣");
+    }
+    Button tutorial(Tutorial article,String id){
+        var btn=id(action("book",article.caption(),()->openTutorial(article),"flat","small","problem"),id);
+        btn.setAccessibleText(article.description());
+        hint(btn,article.description()+"\n"+article.url()+"\n点击用浏览器打开，右键可复制链接。");
+        btn.setContextMenu(new ContextMenu(item("打开代码随想录",()->openTutorial(article)),item("复制讲解链接",()->{
+            var clip=new ClipboardContent();clip.putString(article.url());
+            toast(Clipboard.getSystemClipboard().setContent(clip)?"已复制代码随想录链接":"未能访问剪贴板");
+        })));
+        return btn;
+    }
+    void openTutorial(Tutorial article){
+        openWeb(article.url(),"代码随想录");
+    }
+    private void openWeb(String url,String name){
+        try {getHostServices().showDocument(url);toast("已请求打开"+name+"网页，访问网页需要联网。右键可复制链接。");}
+        catch(Exception e){toast("无法启动浏览器，请右键复制链接。");}
     }
     void toast(String s){status.setText(s);messageEnd.playFromStart();}
     void toLab(String source,String input){
         loadLab(source,input+"\n",Set.of(),false);
     }
     void loadLab(String source,String input,Set<Integer> stops,boolean debug){
-        if(!allowLoad(source,input,cpp))return;
+        if(!allowLoad(source,input,language))return;
         switchTo(ScreenMode.LAB);lab.open(source);lab.setStdin(input);
         lab.editor().setBreakpoints(stops);
         if(debug)lab.debug();
     }
-    private boolean allowLoad(String source,String input,boolean lang){
-        String suffix=lang?".cpp":"";
+    private boolean allowLoad(String source,String input,Language lang){
+        String suffix=lang.suffix();
         String before=lab==null?store.get("lab","source"+suffix):lab.source(lang);
         String stdin=lab==null?store.get("lab","stdin"+suffix):lab.stdin(lang);
         if((lab==null||!lab.isRunning())&&(before.isBlank()&&stdin.isBlank()||before.equals(source)&&stdin.equals(input)))return true;
-        return confirm(window,"替换实验室代码","将用新的 "+LANGUAGES.get(lang?1:0)+" 源码和输入替换该语言的实验室内容，并终止当前运行。需要保留时请先导出。","替换");
+        return confirm(window,"替换实验室代码","将用新的 "+lang.display()+" 源码和输入替换该语言的实验室内容，并终止当前运行。需要保留时请先导出。","替换");
     }
     private Set<Integer> savedBreaks(String suffix){
         Set<Integer> points=new HashSet<>();
@@ -429,8 +526,8 @@ public final class AlgoStudio extends Application {
     }
     private void saveLab(){
         if(lab!=null&&!restoring&&!closing){
-            for(boolean c:new boolean[]{false,true}){
-                String suffix=c?".cpp":"";
+            for(Language c:Language.values()){
+                String suffix=c.suffix();
                 store.put("lab","source"+suffix,lab.source(c));store.put("lab","stdin"+suffix,lab.stdin(c));
                 store.put("lab","breaks"+suffix,lab.breakpoint(c).stream().sorted().map(String::valueOf).collect(Collectors.joining(",")));
             }
@@ -477,9 +574,17 @@ public final class AlgoStudio extends Application {
                     else if(screen==ScreenMode.LEARN&&s!=null&&s.writing())s.practice.editor.find();
                     else {switchTo(ScreenMode.LEARN);if(navHidden)toggleSidebar();sidebar.focusSearch();}}
                 case S -> saveNow();
+                case T -> {
+                    if(!e.isShiftDown()||screen!=ScreenMode.LEARN||!tabs.isEmpty())return;
+                    restoreCourses();
+                }
+                case J -> {
+                    if(screen!=ScreenMode.LEARN||s==null||s.writing()||presenting)return;
+                    s.watch.toggleInspector();
+                }
                 case ENTER -> {if(screen==ScreenMode.LAB)lab.run();else if(screen==ScreenMode.LEARN&&s!=null){if(s.writing())s.practice.run();else if(s.dock.active())s.dock.submit();else s.runInput(s.input);}
                         else if(screen==ScreenMode.COMPARE)comparison.reset();}
-                case O -> openJava();
+                case O -> openSource();
                 case EQUALS, ADD -> resize(1);
                 case MINUS, SUBTRACT -> resize(-1);
                 default -> {return;}
@@ -503,6 +608,7 @@ public final class AlgoStudio extends Application {
         if(screen==ScreenMode.LEARN&&code==KeyCode.F9){s.nextBreakpoint();e.consume();return;}
         if(screen==ScreenMode.LEARN&&code==KeyCode.F8){if(e.isShiftDown())s.stepOut();else s.step();e.consume();return;}
         if(screen==ScreenMode.LEARN&&code==KeyCode.F7){s.step();e.consume();return;}
+        if(screen==ScreenMode.LEARN && sidebar.usesGroupKey(e))return;
         Node focus=window.getScene().getFocusOwner();
         for(Node n=focus;n!=null;n=n.getParent())
             if(n instanceof TextInputControl text&&text.isEditable() || n instanceof ComboBoxBase<?>)return;
@@ -521,25 +627,37 @@ public final class AlgoStudio extends Application {
         var fc=new FileChooser();fc.setTitle(title);fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("*."+extension,"*."+extension));
         if(name!=null)fc.setInitialFileName(name);return fc;
     }
-    private void openJava(){
+    private void openSource(){
         var chooser=new FileChooser();chooser.setTitle("打开本地源文件");
-        chooser.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("Java 和 C++","*.java","*.cpp","*.cxx","*.cc"),
-            new FileChooser.ExtensionFilter("Java","*.java"),new FileChooser.ExtensionFilter("C++","*.cpp","*.cxx","*.cc"));
+        chooser.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("Java、C++ 和 Python","*.java","*.cpp","*.cxx","*.cc","*.py"),
+            new FileChooser.ExtensionFilter("Java","*.java"),new FileChooser.ExtensionFilter("C++","*.cpp","*.cxx","*.cc"),
+            new FileChooser.ExtensionFilter("Python","*.py"));
         var f=chooser.showOpenDialog(window);
         if(f==null)return;
         try{
             if(f.length()>256*1024)throw new IOException("仅支持 256 KiB 以内的源文件。");
             String text=Files.readString(f.toPath(),StandardCharsets.UTF_8);
             if(text.startsWith("\ufeff"))text=text.substring(1);
-            boolean next=!f.getName().toLowerCase(Locale.ROOT).endsWith(".java");
+            Language next=sourceLanguage(f.getName());
             if(!allowLoad(text,"",next)||!switchLanguage(next))return;
             switchTo(ScreenMode.LAB);lab.open(text);lab.setStdin("");
         }catch(Exception e){toast("读取失败，请选择 UTF-8 源文件。"+clean(e));}
     }
-    void exportSource(String text){
-        if(cpp){write("导出 C++ 源文件","cpp",text.contains("int main(")?"main.cpp":"Solution.cpp",text);return;}
+    static Language sourceLanguage(String fileName){
+        String name=fileName.toLowerCase(Locale.ROOT);
+        if(name.endsWith(".py"))return Language.PYTHON;
+        if(name.endsWith(".java"))return Language.JAVA;
+        if(name.endsWith(".cpp")||name.endsWith(".cc")||name.endsWith(".cxx"))return Language.CPP;
+        throw new IllegalArgumentException("仅支持 .java、.cpp、.cc、.cxx 和 .py 文件。");
+    }
+    static String sourceName(Language language,String text){
+        if(language==Language.CPP)return text.contains("int main(")?"main.cpp":"Solution.cpp";
+        if(language==Language.PYTHON)return text.contains("class Solution")&&!text.contains("__main__")?"Solution.py":"main.py";
         var name=java.util.regex.Pattern.compile("public\\s+(?:final\\s+)?class\\s+([\\p{L}_$][\\p{L}\\d_$]*)").matcher(text);
-        write("导出 Java 源文件","java",(name.find()?name.group(1):"Solution")+".java",text);
+        return (name.find()?name.group(1):"Solution")+".java";
+    }
+    void exportSource(String text){
+        write("导出 "+language.label()+" 源文件",language.extension(),sourceName(language,text),text);
     }
     private void exportCurrent(){
         if(screen==ScreenMode.LAB)exportSource(lab.editor().getCode());
@@ -579,7 +697,7 @@ public final class AlgoStudio extends Application {
                 Platform.runLater(()->{
                     initializing=true;
                     if(lab!=null)lab.close();if(comparison!=null)comparison.close();
-                    for(Tab tab:tabs.values())((StudyView)tab.getContent()).abandon();
+                    for(Tab tab:tabs.values())((StudyView)tab.getUserData()).abandon();
                     tabs.clear();documents.getTabs().clear();lab=null;comparison=null;plan=null;navHidden=false;
                     screen=ScreenMode.LEARN;restoring=false;store.put("prefs","running",true);
                     setup();root.setDisable(false);toast("已恢复学习数据，旧数据安全副本在本地数据目录。");
@@ -591,8 +709,9 @@ public final class AlgoStudio extends Application {
         var d=new Dialog<Void>();dialog(d,window,"快捷键与本地数据");
         d.setHeaderText("AlgoStudio  ·  算法实验室");
         var body=new VBox(11,para("Space 播放或暂停    ← / → 单步    Home / End 首尾\nCtrl+滚轮 缩放画布    F11 全屏    Ctrl+F 搜索\nCtrl+S 保存    Ctrl+O 打开源码    Ctrl+Enter 执行\nF7 进入函数    F8 单步    Shift+F8 跳出    F9 继续","prose"),
+                para("拖选代码或讲解后右键复制，也可以按 Ctrl+C。双击讲解选中整段。在画布上右键可复制节点信息或整幅画布的数据。","prose"),
                 para("单击行号切换断点，F9 跳到下个断点。双击代码正文定位该行下一次执行。拖动画布平移，双击空白处复位。预测模式在关键操作前提问。拖动时间轴可以直接查看历史。","muted"),
-                para("内置演示使用语义事件，C++ 会核验本机运行结果。代码实验室通过 JDI 或 GDB 逐行调试。子进程可以访问本机文件和网络，请只运行可信代码。","gold"),
+                para("内置演示按教学事件播放，C++ 和 Python 会核验本机运行结果。代码实验室分别通过 JDI、GDB 和 Python 的 sys.settrace 逐行调试。子进程可以访问本机文件和网络，请只运行可信代码。","gold"),
                 para("数据库位置\n"+store.path(),"small"));
         body.setPrefWidth(475);d.getDialogPane().setContent(body);
         d.getDialogPane().getButtonTypes().add(new ButtonType("知道了",ButtonBar.ButtonData.CANCEL_CLOSE));d.showAndWait();
@@ -600,7 +719,7 @@ public final class AlgoStudio extends Application {
     @Override public void stop()throws Exception{
         if(store==null||closing)return;
         saveClock.stop();pulse.stop();account();saveAll();closing=true;
-        for(Tab t:tabs.values())((StudyView)t.getContent()).close();
+        for(Tab t:tabs.values())((StudyView)t.getUserData()).close();
         if(lab!=null)lab.close();if(comparison!=null)comparison.close();
         workers.shutdownNow();store.put("prefs","running",false);store.close();
     }

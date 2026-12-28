@@ -1,0 +1,91 @@
+name=最长重复子数组 · 二分长度与滚动哈希核验
+topics=哈希表,基础算法
+difficulty=2
+lc=718
+slug=maximum-length-of-repeated-subarray
+scene=两台传感器各自记下一串读数。找出两边完全相同且连续的一段，输出它的最大长度。顺序相同但中间跳过元素不算匹配。 本次练习采用二分长度与滚动哈希核验。
+format=两行分别输入整数数组，每行最多 64 项，元素范围为 0 至 100，[] 表示空数组。输出最长共同连续片段的长度。
+pre=先手算第一个样例，标出需要保存的状态。建议对照短数组建后缀自动机，长数组线性匹配，比较两者的访问顺序和额外空间。
+idea=二分可行长度。用滚动哈希给甲中等长窗口建立索引，扫描乙的窗口时先按哈希找到候选起点，再逐项核实是否真的相同。
+proof=存在长度 k 的共同片段就一定存在所有更短的片段。等值片段一定拥有相同哈希，而候选随后逐项核实，因此即使哈希发生碰撞也不会产生虚假答案。
+vars=lo 和 hi 限定可行长度，pa、pb 为两组前缀哈希，power 记录基数幂，positions 为每个哈希保留全部候选起点。
+invariant=索引保存每个哈希值对应的全部甲窗口，只有通过逐项比较的窗口才允许提高已知可行长度。
+time=若候选核验总成本为 C，期望时间 O((m+n) log(min(m,n)+1)+m+n+C)。大量碰撞时逐项核验可能占主导。
+space=O(m+n)，前缀、幂表与当前长度的起点索引都线性增长。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 2 3 2 1 / 3 2 1 4 7 → 3　0 0 0 0 0 / 0 0 0 → 3
+mistakes=同一哈希可能对应多个不同窗口。要保留全部候选，并在哈希命中后逐项验证。
+pitch=我采用二分长度与滚动哈希核验。二分可行长度。索引保存每个哈希值对应的全部甲窗口，只有通过逐项比较的窗口才允许提高已知可行长度。 若候选核验总成本为 C，期望时间 O((m+n) log(min(m,n)+1)+m+n+C)。大量碰撞时逐项核验可能占主导。
+template=private static final long MOD = 1000000007L;\nprivate static final long BASE = 131;\npublic int findLength(int[] a, int[] b) {\n    int m = a.length, n = b.length;\n    int best = 0;\n    long[] pa = new long[m + 1];\n    long[] pb = new long[n + 1];\n    long[] power = new long[Math.min(m, n) + 1];\n    power[0] = 1;\n    for (int i = 0; i < m; i++) pa[i + 1] = (pa[i] * BASE + a[i]) % MOD;\n    for (int i = 0; i < n; i++) pb[i + 1] = (pb[i] * BASE + b[i]) % MOD;\n    for (int i = 1; i < power.length; i++) power[i] = power[i - 1] * BASE % MOD;\n    int lo = 1, hi = Math.min(m, n);\n    while (lo <= hi) {\n        int k = lo + (hi - lo) / 2;\n        Map<Long, List<Integer>> positions = new HashMap<>();\n        for (int i = 0; i + k <= m; i++) {\n            long key = (pa[i + k] - pa[i] * power[k] % MOD + MOD) % MOD;\n            positions.computeIfAbsent(key, x -> new ArrayList<>()).add(i);\n        }\n        boolean found = false;\n        for (int j = 0; j + k <= n && !found; j++) {\n            long key = (pb[j + k] - pb[j] * power[k] % MOD + MOD) % MOD;\n            if (!positions.containsKey(key)) continue;\n            for (int i : positions.get(key)) {\n                int z = 0;\n                while (z < k && a[i + z] == b[j + z]) z++;\n                if (z == k) {\n                    found = true;\n                    break;\n                }\n            }\n        }\n        if (found) {\n            best = k;\n            lo = k + 1;\n        } else {\n            hi = k - 1;\n        }\n    }\n    return best;\n}
+case=1 2 2 3|1 2 3 2 2 3 => 3
+case=1 2 3 2 1|3 2 1 4 7 => 3
+case=0 0 0 0 0|0 0 0 => 3
+case=1 2 3|1 8 2 9 3 => 1
+case=1 2|3 4 => 0
+case=[]|1 2 => 0
+case=3 4 1 2 1 2 3|1 2 1 2 3 => 5
+run=int[] a=in.ints(),b=in.ints(); for(int[] x:List.of(a,b)){in.check(x.length<=64,"每行最多 64 项"); for(int v:x)in.range(v,0,100);} return s.findLength(a,b);
+%%
+    private static final long MOD = 1000000007L; // 滚动哈希模数
+    private static final long BASE = 131; // 大于输入中最大数字的基数
+    public int findLength(int[] a, int[] b) { // 求两数组的最长共同连续片段
+        int m = a.length, n = b.length; // 两个数组的长度
+        int best = 0; // 空输入或完全不同均为零
+        long[] pa = new long[m + 1]; // 甲的前缀哈希
+        long[] pb = new long[n + 1]; // 乙的前缀哈希
+        long[] power = new long[Math.min(m, n) + 1]; // 长度对应的基数幂
+        power[0] = 1; // 零次方
+        //> int ai=0,bi=0;t.row("甲",a).row("乙",b).var("基数",BASE).step(START,"先准备前缀值，截取任意等长片段时不必重新累积。");
+        for (int i = 0; i < m; i++) { // 甲从左向右累积
+            pa[i + 1] = (pa[i] * BASE + a[i]) % MOD; // 当前数字接在低位
+            //> t.use("甲").focus(i).var("甲前缀",pa[i+1]).step(WRITE,"写入甲前 "+(i+1)+" 项的哈希。");
+        }
+        for (int i = 0; i < n; i++) { // 同法处理乙
+            pb[i + 1] = (pb[i] * BASE + b[i]) % MOD; // 保持相同基数和模数
+            //> t.use("乙").focus(i).var("乙前缀",pb[i+1]).step(WRITE,"写入乙前 "+(i+1)+" 项的哈希。");
+        }
+        for (int i = 1; i < power.length; i++) { // 提前计算所有可能长度的幂
+            power[i] = power[i - 1] * BASE % MOD; // 每轮乘基数
+        }
+        int lo = 1, hi = Math.min(m, n); // 二分正长度
+        while (lo <= hi) { // 按存在性缩小区间
+            int k = lo + (hi - lo) / 2; // 试探长度
+            //> t.var("试探长度",k).var("下界",lo).var("上界",hi).quiz("若该长度可行，更短的都可行吗？","是","任意公共片段的前缀仍是公共片段。").step(SELECT_RANGE,"本轮匹配长度 "+k+"。");
+            Map<Long, List<Integer>> positions = new HashMap<>(); // 所有同哈希起点都要保留
+            for (int i = 0; i + k <= m; i++) { // 为甲的窗口建立索引
+                long key = (pa[i + k] - pa[i] * power[k] % MOD + MOD) % MOD; // 消去窗口之前的前缀
+                positions.computeIfAbsent(key, x -> new ArrayList<>()).add(i); // 追加可能起点
+                //> t.use("甲").range(i,i+k).focus().var("甲哈希",key).var("组数",positions.size()).step(INSERT,"登记起点 "+i+"。");
+            }
+            boolean found = false; // 尚未找到公共片段
+            for (int j = 0; j + k <= n && !found; j++) { // 枚举乙的窗口
+                long key = (pb[j + k] - pb[j] * power[k] % MOD + MOD) % MOD; // 同一规则提取窗口
+                //> t.use("乙").range(j,j+k).focus().var("乙哈希",key).var("候选数",positions.getOrDefault(key,List.of()).size()).step(READ,"核对乙的起点 "+j+"。");
+                if (!positions.containsKey(key)) { // 哈希不同一定不相同
+                    continue; // 略过这个起点
+                }
+                for (int i : positions.get(key)) { // 遍历同组的所有候选
+                    int z = 0; // 逐项确认以消除碰撞
+                    //> t.use("甲").range(i,i+k).use("乙").range(j,j+k).step(COMPARE,"哈希命中，还需逐项确认。");
+                    while (z < k && a[i + z] == b[j + z]) { // 精确比较原数组
+                        z++; // 已确认的长度加一
+                        //> t.use("甲").focus(i+z-1).use("乙").focus(j+z-1).var("已确认",z).step(MOVE_POINTER,"已确认相同的元素有 "+z+" 个。");
+                    }
+                    if (z == k) { // 全部相同
+                        found = true; // 存在长度 k 的共同片段
+                        //> ai=i;bi=j;t.var("匹配起点",i+" / "+j).step(SELECT_RANGE,"候选通过逐项验证。");
+                        break; // 无需继续查找同长度答案
+                    }
+                }
+            }
+            if (found) { // 尝试更长长度
+                best = k; // 当前确定可行
+                lo = k + 1; // 缩小到右侧
+                //> t.var("下界",lo).var("最长",best).step(MOVE_POINTER,"找到匹配，提高下界。");
+            } else { // 长度 k 不可行
+                hi = k - 1; // 更长也不可行
+                //> t.var("上界",hi).step(MOVE_POINTER,"缩短上界。");
+            }
+        }
+        //< t.use("甲").range(ai,ai+best).focus().use("乙").range(bi,bi+best).focus().var("答案",best).step(RETURN_FUNCTION,"最长公共连续片段长度为 "+best+"。");
+        return best; // 只返回长度
+    }

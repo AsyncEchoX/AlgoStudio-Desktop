@@ -20,7 +20,9 @@ public final class RandomInputs {
     /** Input in the same text format accepted by the selected lesson's ACM entry. */
     public static String generate(String lessonId, RandomGenerator random) {
         if (lessonId == null) throw new IllegalArgumentException("课程编号不能为空");
-        return new RandomInputs(random).sample(lessonId);
+        var source = new RandomInputs(random);
+        String id = CodeTop.forProblem(lessonId).map(CodeTop.Entry::originalId).orElse(lessonId);
+        return source.sample(id);
     }
 
     private String sample(String id) {
@@ -69,6 +71,62 @@ public final class RandomInputs {
                  "kmp", "anagrams", "min-cover", "group-anagrams", "decode-string",
                  "trie", "edit", "lcs", "longest-palindrome", "palindrome-cut",
                  "word-break", "word-search" -> strings(id);
+            case "add-strings", "multiply-strings" -> lines(decimal(6), decimal(5));
+            case "integer-sqrt" -> number(2, 200_000);
+            case "kth-from-end" -> {
+                int n = length();
+                yield lines(line(values(n, 1, 20)), pick(1, n));
+            }
+            case "dedup-list", "dedup-list-all" -> {
+                int[] a = values(length(), -2, 3);
+                Arrays.sort(a);
+                yield line(a);
+            }
+            case "reverse-between" -> {
+                int n = length(), left = pick(1, n-1);
+                yield lines(line(values(n, -4, 15)), line(left, pick(left+1, n)));
+            }
+            case "reorder-list" -> line(values(length(), -4, 15));
+            case "zigzag-level", "tree-width", "balanced-tree" -> tree(id);
+            case "path-sum-list" -> tree("path-sum");
+            case "sum-root-numbers" -> {
+                int[] digits = values(pick(4, 8), 0, 9);
+                yield encode(shape(digits, 0, digits.length));
+            }
+            case "find-peak" -> peakInput();
+            case "common-prefix" -> {
+                String prefix = word("abcd", pick(0, 4));
+                yield String.join(" ", prefix+word("abdef", 3), prefix+word("abc", 2),
+                        prefix+word("abcdef", pick(1, 4)));
+            }
+            case "compare-version" -> {
+                int first = pick(0, 9), second = pick(0, 30);
+                yield lines(first+".0"+second+"."+pick(0, 6),
+                        "0"+first+"."+(second+pick(0, 1))+"."+pick(0, 6));
+            }
+            case "reverse-words" -> word("abcdef", 4)+"  "+word("pqrst", pick(1, 4))+" "+decimal(3);
+            case "parse-int" -> (random.nextBoolean() ? "-" : "+") + "0".repeat(pick(0, 2))
+                    + decimal(12) + (random.nextBoolean() ? "end" : "");
+            case "calculator-ii" -> number(1, 80) + (random.nextBoolean() ? " + " : " - ")
+                    + pick(1, 30) + " / " + pick(1, 7) + " * " + pick(1, 9) + " + " + pick(0, 9);
+            case "two-stack-queue" -> "push "+pick(0, 9)+" push "+pick(1, 9)
+                    +" peek pop push "+pick(-3, 8)+" pop empty peek pop empty";
+            case "restore-ip" -> IntStream.range(0, 4).mapToObj(i -> number(0, 255)).collect(Collectors.joining());
+            case "maximal-square" -> matrix("islands");
+            case "max-island" -> matrix(id);
+            case "rand10" -> {
+                // Every possible rejection chain is completed by at most four consecutive ones.
+                int[] rolls = values(8, 1, 7);
+                Arrays.fill(rolls, 4, 8, 1);
+                yield line(rolls);
+            }
+            case "largest-number" -> line(values(pick(3, 7), 0, 99));
+            case "repeated-subarray" -> {
+                int[] a = values(pick(4, 7), 0, 4), b = values(pick(5, 9), 0, 4);
+                int start = pick(0, b.length-2);
+                System.arraycopy(a, pick(0, a.length-2), b, start, 2);
+                yield lines(line(a), line(b));
+            }
             case "factorial" -> number(3, 10);
             case "fibonacci" -> number(4, 11);
             case "n-queens" -> number(1, 5);
@@ -109,6 +167,16 @@ public final class RandomInputs {
                  "stock-k", "stock-fee" -> prices(id);
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
+    }
+
+    private String decimal(int maxDigits) {
+        return number(1, 9) + word("0123456789", pick(0, maxDigits-1));
+    }
+
+    private String peakInput() {
+        int[] a = values(length(), -8, 8);
+        for (int i=1; i<a.length; i++) if (a[i]==a[i-1]) a[i]++;
+        return line(a);
     }
 
     private int pick(int low, int high) { return random.nextInt(low, high + 1); }
@@ -259,7 +327,7 @@ public final class RandomInputs {
         for (int i = 0; i < rows; i++) {
             for (int j = 0; j < cols; j++) {
                 m[i][j] = switch (id) {
-                    case "islands" -> pick(0, 1);
+                    case "islands", "max-island" -> pick(0, 1);
                     case "oranges" -> pick(0, 5) == 0 ? 0 : 1;
                     case "search-matrix" -> running += pick(1, 3);
                     case "search-matrix-ii" -> Math.max(i == 0 ? 0 : m[i-1][j],
@@ -270,8 +338,9 @@ public final class RandomInputs {
             }
         }
         switch (id) {
-            case "islands" -> {
+            case "islands", "max-island" -> {
                 m[0][0] = 1; m[0][1] = 1; m[1][0] = 0; m[rows-1][cols-1] = 1;
+                if (id.equals("max-island")) return grid(m);
                 return grid(m).replace(" ", "").replace(';', ' ');
             }
             case "oranges" -> {

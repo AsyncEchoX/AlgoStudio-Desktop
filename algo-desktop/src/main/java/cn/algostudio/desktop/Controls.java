@@ -78,8 +78,11 @@ final class Controls extends HBox {
             }
             Frame f=trace.at(at);preview.setText("第 "+(at+1)+" 步      L"+f.line()+"    "+f.op().label+"\n"+f.explanation());
         });
-        var labels=List.of("0.25×","0.5×","1×","1.5×","2×","4×","8×");
-        speed=style(combo(labels,labels.get(Math.max(0,Player.SPEEDS.indexOf(initial))),s->target.speed(Player.SPEEDS.get(labels.indexOf(s)))),"small");
+        var labels=Player.SPEEDS.stream().map(PlaybackRates::label).toList();
+        var start=Player.SPEEDS.contains(initial)?initial:1.;
+        speed=style(combo(labels,PlaybackRates.label(start),s->target.speed(Player.SPEEDS.get(labels.indexOf(s)))),"small");
+        speed.setId("playback-speed");
+        speed.setAccessibleText("动画速度");
         speed.setPrefWidth(83);speed.setMinWidth(71);hint(speed,"动画速度");
         getChildren().addAll(first,prev,play,next,last,nextKey,breakpoint,track,counter,speed,reset);
         widthProperty().addListener((o,a,b)->{setSpacing(b.doubleValue()<730?2:6);});

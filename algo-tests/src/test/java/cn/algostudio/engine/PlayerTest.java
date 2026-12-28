@@ -46,6 +46,27 @@ class PlayerTest {
         p.load(trace("daily"));assertEquals(0,p.index());assertNull(p.question());
         assertFalse(p.frame().vars().containsKey("left"));
     }
+    @Test void halfAndThreeQuarterSpeedKeepEveryStepAndStopAtBreakpoints()throws Exception{
+        assertEquals(List.of(.25,.5,.75,1.,1.5,2.,4.,8.),Player.SPEEDS);
+        Trace t=trace("reverse");
+        Player p=new Player();p.load(t);p.speed(.5);p.play();
+        long start=4_000_000_000L;
+        assertEquals(Player.Action.NONE,p.tick(start));
+        assertEquals(Player.Action.NONE,p.tick(start+2_099_999_999L));
+        assertEquals(Player.Action.FRAME,p.tick(start+2_100_000_000L));
+        p.speed(.75);
+        assertEquals(1,p.index());
+        assertTrue(p.playing());
+        assertEquals(Player.Action.NONE,p.tick(start+3_499_999_999L));
+        assertEquals(Player.Action.FRAME,p.tick(start+3_500_000_000L));
+        assertEquals(t.at(2),p.frame());
+        p.setBreaks(Set.of(t.at(3).line()));
+        assertEquals(Player.Action.BREAK,p.tick(start+4_900_000_000L));
+        assertEquals(t.at(3),p.frame());
+        assertFalse(p.playing());
+        assertEquals(.75,p.speed());
+        assertThrows(IllegalArgumentException.class,()->p.speed(.7));
+    }
     @Test void sourceAnchors()throws Exception{
         for(var pair:Map.of("reverse","cur.next = prev","preorder","ans.add(node.val)","jump2","if (i == curEnd)","daily","stack.removeLast()","rob","dp[i] = Math.max").entrySet()){
             Lesson l=Catalog.get(pair.getKey());Trace t=trace(l.id());

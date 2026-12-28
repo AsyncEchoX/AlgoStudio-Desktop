@@ -1,0 +1,54 @@
+name=长度最小的子数组 · 前缀和与二分定位
+topics=基础算法,数组与双指针
+difficulty=2
+lc=209
+slug=minimum-size-subarray-sum
+scene=每天完成的任务数都大于零。要在连续的一段时间内完成至少指定数量的任务，最少需要多少天？ 本次练习采用前缀和与二分定位。
+format=第一行是正整数数组，允许 []。第二行输入正整数 target。输出总和至少为 target 的最短连续子数组长度，无解返回 0。
+pre=先手算第一个样例，标出需要保存的状态。建议对照正数滑动窗口，比较两者的访问顺序和额外空间。
+idea=先计算每个前缀和。对每个左端点，二分查找第一个使前缀差达到目标的右开端点，并取最小距离。
+proof=正数使前缀和严格递增。固定左端点后满足条件的右端点构成一个后缀，二分找到其中最早者就得到当前起点的最短可行区间。
+vars=sum[i] 是前 i 项和，need 等于起点前缀再加目标，lo 最终停在第一个合格位置或哨兵。
+invariant=前缀和严格递增，每轮二分都保留最早可能达到目标差值的右开端点。
+time=O(n log(n+1))，每个起点独立进行一次二分。
+space=O(n)，前缀和数组使用 64 位整数。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 4 4 / 4 → 1　1 2 3 / 9 → 0
+mistakes=前缀下标代表已经取了多少项。右端点是开区间，长度为右端点减左端点，不要再加一。
+pitch=我采用前缀和与二分定位。先计算每个前缀和。前缀和严格递增，每轮二分都保留最早可能达到目标差值的右开端点。 时间复杂度为 O(n log(n+1))，每个起点独立进行一次二分。
+template=public int minSubArrayLen(int target, int[] a) {\n    int n = a.length, best = n + 1;\n    long[] sum = new long[n + 1];\n    for (int i = 0; i < n; i++) sum[i + 1] = sum[i] + a[i];\n    for (int l = 0; l < n; l++) {\n        long need = sum[l] + target;\n        int lo = l + 1, hi = n + 1;\n        while (lo < hi) {\n            int mid = lo + (hi - lo) / 2;\n            if (sum[mid] >= need) hi = mid; else {\n                lo = mid + 1;\n            }\n        }\n        if (lo <= n) best = Math.min(best, lo - l);\n    }\n    return best > n ? 0 : best;\n}
+case=2 3 1 2 4 3|7 => 2
+case=1 4 4|4 => 1
+case=1 2 3|9 => 0
+case=[]|1 => 0
+case=2147483646 2|2147483647 => 2
+run=int[] a=in.ints(); for(int x:a) in.check(x>0,"此窗口算法需要所有元素都是正数"); int target=in.range(in.num(),1,Integer.MAX_VALUE); return s.minSubArrayLen(target,a);
+%%
+    public int minSubArrayLen(int target, int[] a) { // 前缀和与二分
+        int n = a.length, best = n + 1; // 长度哨兵表示无解
+        long[] sum = new long[n + 1]; // 前缀和允许超过普通整数上限
+        //> t.row("数组",a).row("前缀和",sum).var("目标",target).step(START,"正数保证前缀严格递增，因此可以查找第一个达标位置。");
+        for (int i = 0; i < n; i++) { // 建立前缀
+            sum[i + 1] = sum[i] + a[i]; // 累计前 i+1 项
+            //> t.use("数组").focus(i).row("前缀和",sum).focus(i+1).deps(i).step(WRITE,"前 "+(i+1)+" 项之和为 "+sum[i+1]+"。");
+        }
+        for (int l = 0; l < n; l++) { // 枚举区间左端
+            long need = sum[l] + target; // 目标右端前缀下界
+            int lo = l + 1, hi = n + 1; // 真实候选只到 n
+            //> t.use("数组").ptr("l",l).use("前缀和").range(lo,hi).var("需要",need).step(SELECT_RANGE,"寻找首个不小于 "+need+" 的后续前缀。");
+            while (lo < hi) { // 下界二分
+                int mid = lo + (hi - lo) / 2; // 取候选中点
+                //> t.use("前缀和").range(lo,hi).focus(mid).quiz("此处前缀已达标吗？",sum[mid]>=need,"前缀差至少为目标即可。").step(COMPARE,"检查前缀和 "+sum[mid]+"。");
+                if (sum[mid] >= need) { // 可以继续尝试更小的右端点
+                    hi = mid; // 保留中点作为可能答案
+                } else { // 左半部分都还不够
+                    lo = mid + 1; // 排除中点及更早位置
+                }
+            }
+            if (lo <= n) { // 找到可行端点
+                best = Math.min(best, lo - l); // 长度等于前缀下标差
+                //> t.use("数组").range(l,lo).var("最短",best).step(UPDATE_VARIABLE,"当前长度为 "+(lo-l)+"，最短为 "+best+"。");
+            }
+        }
+        //< t.var("答案",best>n?0:best).step(RETURN_FUNCTION,"若始终没有达标区间则输出零。");
+        return best > n ? 0 : best; // 处理不存在的情况
+    }

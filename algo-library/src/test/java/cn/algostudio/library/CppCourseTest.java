@@ -56,7 +56,7 @@ class CppCourseTest {
                     assertEquals(src.op(),f.op());assertEquals(src.board(),f.board());assertEquals(src.vars(),f.vars());
                     assertEquals(src.stats(),f.stats());assertEquals(src.stack().size(),f.stack().size());
                     assertEquals(CppCatalog.unit(j.id()).locate(src.line()),f.line());
-                    var pair=new CppCatalog.SourcePosition(src.line(),f.line());
+                    var pair=new CppCatalog.SourcePosition(src.line(),f.line(),PythonCatalog.locate(j.id(),src.line()));
                     assertEquals(pair,CppCatalog.sourcePosition(j.id(),t,i));
                     assertEquals(pair,CppCatalog.sourcePosition(j.id(),model,i));
                     assertTrue(cpp.notes().containsKey(f.line()));

@@ -1,5 +1,5 @@
 """Optional Windows verification for trusted AlgoStudio lesson exports.
-Compare ordered groups of teaching lines with real JDI or DWARF line and return stops.
+Compare teaching line groups with JDI, DWARF or CPython execution and return stops.
 Uses separate packages for javac and private namespaces for GCC.
 """
 import argparse, atexit, csv, os, re, shutil, subprocess, sys, tempfile, zipfile
@@ -15,7 +15,7 @@ parser.add_argument("--zip",type=Path,default=here.parents[1]/"dist/AlgoStudio-E
 parser.add_argument("--work",type=Path,default=here.parents[1]/"build")
 parser.add_argument("--index",type=Path,help="Optional index produced by FrameIndex from the same version")
 parser.add_argument("--batch",type=int,default=21)
-parser.add_argument("--language",choices=["cpp","java"],default="cpp")
+parser.add_argument("--language",choices=["cpp","java","python"],default="cpp")
 parser.add_argument("--only",help="Comma-separated lesson IDs")
 args=parser.parse_args()
 app=args.app.resolve()
@@ -58,15 +58,15 @@ else:
     jars=os.pathsep.join(str(f) for f in (app/'app').glob('*.jar'))
     invoke([java,'-m','jdk.compiler/com.sun.tools.javac.Main','-encoding','UTF-8','-cp',jars,'-d',root,here/'FrameIndex.java'],root)
     subset=[args.only] if args.only else []
-    invoke([java,'-Dalgostudio.cpp.runner='+str(home/'algostudio-lessons.exe'),'-cp',str(root)+os.pathsep+jars,'FrameIndex',index,*subset],root,540)
+    invoke([java,'-Dalgostudio.cpp.home='+str(home),'-Dalgostudio.cpp.runner='+str(home/'algostudio-lessons.exe'),'-cp',str(root)+os.pathsep+jars,'FrameIndex',index,*subset],root,900)
 frames=defaultdict(list)
 cases=defaultdict(list)
 for line in index.read_text('utf8').splitlines():
-    name,case,step,op,j,cpp=line.split('\t')
+    name,case,step,op,j,cpp,py=line.split('\t')
     if not re.fullmatch('[a-z0-9-]+',name): raise ValueError('invalid lesson name')
     k=name,int(case)
     if int(step)==1: cases[name].append(k)
-    frames[k].append((int(cpp),op,int(step),int(j)))
+    frames[k].append((int(cpp),op,int(step),int(j),int(py)))
 ids=args.only.split(',') if args.only else list(cases)
 if not ids or not set(ids).issubset(cases): raise ValueError("Unknown lesson")
 def java_batch(z,d,ids):
@@ -89,7 +89,7 @@ def java_batch(z,d,ids):
             samples.append(f'{name}\t{k[1]}\t{pkg}')
             for suffix in ['in','out']:
                 (d/f'{name}-{k[1]}.{suffix}').write_bytes(z.read(base+f'/cases/{k[1]:02d}.{suffix}'))
-            entries.extend(f'{name}\t{k[1]}\t{step}\t{op}\t{j}\t{cpp}' for cpp,op,step,j in frames[k])
+            entries.extend(f'{name}\t{k[1]}\t{step}\t{op}\t{j}\t{cpp}' for cpp,op,step,j,py in frames[k])
     for f,content in [('expected.tsv',entries),('cases.tsv',samples),('sources.txt',files)]:
         (d/f).write_text('\n'.join(content)+'\n',encoding='utf8')
     invoke([java,'-m','jdk.compiler/com.sun.tools.javac.Main','-g','-encoding','UTF-8',
@@ -119,7 +119,7 @@ def cpp_batch(z,d,ids):
             main.extend(['    {',f'        auditCase={k[1]}; beginAuditCase();',
                          f'        ifstream sample("{name}-{sample}.txt");',f'        {space}::In in(sample);',
                          f'        {space}::Solution s;',f'        output << {space}::render({space}::solve(in,s)) << "\\n";','    }'])
-            rows.extend(f'{name}\t{k[1]}\t{step}\t{op}\t{j}\t{cpp}' for cpp,op,step,j in frames[k])
+            rows.extend(f'{name}\t{k[1]}\t{step}\t{op}\t{j}\t{cpp}' for cpp,op,step,j,py in frames[k])
     main.append('return 0; }')
     (d/'main.cpp').write_text('\n'.join(run+main)+'\n',encoding='utf8')
     (d/'expected.tsv').write_text('\n'.join(rows)+'\n',encoding='utf8')
@@ -130,6 +130,23 @@ def cpp_batch(z,d,ids):
             '-x','lines.gdb','audit.exe'],d,360)
     if (d/'answers.txt').read_bytes()!=('\n'.join(answers)+'\n').encode('utf8'):
         raise ValueError("Output mismatch in "+d.name)
+    return read_native(d)
+
+def python_batch(z,d,ids):
+    d.mkdir()
+    manifest=[]
+    for name in ids:
+        base=f'AlgoStudio-Exercises/{name}'
+        program=z.read(base+'/python/acm/main.py')
+        listing=z.read(base+'/python/solution/Solution.py').rstrip()
+        if not program.startswith(listing+b'\n'):raise ValueError(name)
+        (d/(name+'.py')).write_bytes(program)
+        for k in cases[name]:
+            manifest.append(f'{name}\t{k[1]}\t{len(listing.splitlines())}')
+            for suffix in ('in','out'):
+                (d/f'{name}-{k[1]}.{suffix}').write_bytes(z.read(base+f'/cases/{k[1]:02d}.{suffix}'))
+    (d/'cases.tsv').write_text('\n'.join(manifest)+'\n', encoding='utf8')
+    invoke([home/'bin/python.exe','-I','-B','-S','-X','utf8',here/'python-lines.py'],d,180)
     return read_native(d)
 
 def read_native(d):
@@ -158,10 +175,9 @@ def align(a,b):
         else:j+=1
     return miss+list(range(i,n))
 
-is_java=args.language=="java"
-batch=java_batch if is_java else cpp_batch
-field=3 if is_java else 0
-columns=['lesson','sample','events','highlighted_lines','observed_lines','line_groups','ordered_matches','jdi_hits' if is_java else 'gdb_hits','exceptions']
+batch,field,hits={'java':(java_batch,3,'jdi_hits'), 'cpp':(cpp_batch,0,'gdb_hits'),
+                  'python':(python_batch,4,'cpython_hits')}[args.language]
+columns=['lesson','sample','events','highlighted_lines','observed_lines','line_groups','ordered_matches',hits,'exceptions']
 totals=[]
 failed=set()
 with zipfile.ZipFile(args.zip) as z, (root/'results.tsv').open("w",encoding="utf8",newline="") as f:

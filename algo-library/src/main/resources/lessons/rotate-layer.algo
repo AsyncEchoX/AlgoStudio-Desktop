@@ -1,0 +1,48 @@
+name=旋转图像 · 逐圈四点轮换
+topics=数组与双指针,技巧
+difficulty=2
+lc=48
+slug=rotate-image
+scene=图像保存在方阵里。把整张图顺时针旋转 90 度，直接改写原矩阵，注意四个角和中心像素最终落在哪里。 本次练习采用逐圈四点轮换。
+format=输入 n×n 方阵，使用空格分隔整数，行间用英文分号分隔。n 最多为 16。原地顺时针旋转 90°，输出旋转后的矩阵。空矩阵用 []。
+pre=先手算第一个样例，标出需要保存的状态。建议对照转置与逐行翻转，比较两者的访问顺序和额外空间。
+idea=按外圈到内圈处理。每次选取上边的一个位置，同时找出它旋转九十度、半圈和四分之三圈后的三个对应点，用一次四点轮换把这四个值送到终点。
+proof=除奇数阶中心外，每个位置连续旋转四次回到原位。每圈上边排除右端角后恰好选到每组的唯一代表，因此每个位置恰好参与一次轮换。
+vars=lo、hi 表示本圈两端下标，j 在上边移动，k 是关于两端的镜像下标。top 暂存最先被覆盖的值。
+invariant=每次轮换只处理四个互相映射的格子，已完成的外圈与后续内圈互不重叠。
+time=O(n²)，每个非中心格写入一次。
+space=O(1)，轮换只暂存一个元素。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 2;3 4 → [[3, 1], [4, 2]]　-8 → [[-8]]
+mistakes=上边不包括右上角，否则四角会被轮换两次。注意用逆着赋值的顺序避免覆盖。
+pitch=我采用逐圈四点轮换。按外圈到内圈处理。每次轮换只处理四个互相映射的格子，已完成的外圈与后续内圈互不重叠。 时间复杂度为 O(n²)，每个非中心格写入一次。
+template=public void rotate(int[][] a) {\n    int n = a.length;\n    for (int lo = 0; lo < n / 2; lo++) {\n        int hi = n - 1 - lo;\n        for (int j = lo; j < hi; j++) {\n            int k = n - 1 - j;\n            int top = a[lo][j];\n            a[lo][j] = a[k][lo];\n            a[k][lo] = a[hi][k];\n            a[hi][k] = a[j][hi];\n            a[j][hi] = top;\n        }\n    }\n    return;\n}
+case=1 2 3;4 5 6;7 8 9 => [[7, 4, 1], [8, 5, 2], [9, 6, 3]]
+case=1 2;3 4 => [[3, 1], [4, 2]]
+case=-8 => [[-8]]
+case=[] => []
+case=1 -2 3 4;5 6 7 8;9 10 11 12;13 14 15 16 => [[13, 9, 5, 1], [14, 10, 6, -2], [15, 11, 7, 3], [16, 12, 8, 4]]
+run=int[][] a=in.grid(); in.check(a.length<=16 && (a.length==0 || a.length==a[0].length),"顺时针原地旋转需要不超过 16 阶的方阵"); s.rotate(a); return a;
+%%
+    public void rotate(int[][] a) { // 对每个同心方框做四点轮换
+        int n = a.length; // 方阵阶数
+        //> t.grid("方阵",a,-1,-1).step(START,"从最外圈开始，四个位置共同完成顺时针旋转。");
+        for (int lo = 0; lo < n / 2; lo++) { // 中心单格保持不变
+            int hi = n - 1 - lo; // 本圈右下边界
+            //> t.var("外圈起点",lo).var("外圈终点",hi).step(SELECT_RANGE,"当前圈的范围为 "+lo+" 到 "+hi+"。");
+            for (int j = lo; j < hi; j++) { // 右上角已经包含在第一组中
+                int k = n - 1 - j; // 对面相反方向的下标
+                int top = a[lo][j]; // 暂存顶部原值
+                //> int u=lo*n+j,r=j*n+hi,d=hi*n+k,l=k*n+lo;t.grid("方阵",a,lo,j,r,d,l).var("暂存",top).quiz("顶部旧值最后会移到哪里？","("+j+", "+hi+")","顺时针映射为原列号和反向行号。").step(READ,"先保存顶部的 "+top+"。");
+                a[lo][j] = a[k][lo]; // 左侧移到顶部
+                //> t.grid("方阵",a,lo,j,l).step(WRITE,"左侧填入顶部空位。");
+                a[k][lo] = a[hi][k]; // 底部移到左侧
+                //> t.grid("方阵",a,k,lo,d).step(WRITE,"底部转向左侧。");
+                a[hi][k] = a[j][hi]; // 右侧移到底部
+                //> t.grid("方阵",a,hi,k,r).step(WRITE,"右侧转向底部。");
+                a[j][hi] = top; // 还原暂存到右侧
+                //> t.grid("方阵",a,j,hi,u,d,l).step(WRITE,"把暂存的 "+top+" 放到右侧，完成这组轮换。");
+            }
+        }
+        //< t.grid("方阵",a,-1,-1).step(RETURN_FUNCTION,"每一圈都已顺时针旋转九十度。");
+        return; // 原地完成
+    }

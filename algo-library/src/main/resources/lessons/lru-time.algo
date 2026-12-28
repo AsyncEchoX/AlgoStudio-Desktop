@@ -1,0 +1,63 @@
+name=LRU 缓存 · 时间戳扫描淘汰
+topics=哈希表
+difficulty=2
+lc=146
+slug=lru-cache
+scene=缓存装满后再写入新键，需要让出一个位置。优先淘汰最久没有读写的记录，命中、更新和新增都会改变使用次序。 本次练习采用时间戳扫描淘汰。
+format=第一行是容量 1 到 12。第二行用分号分隔至多 40 条操作，1 k v 写入，0 k 0 读取。输出所有读取结果，未命中返回 −1。[] 表示没有操作。
+pre=先手算第一个样例，标出需要保存的状态。建议对照哈希索引与双向链表，比较两者的访问顺序和额外空间。
+idea=为每个键保留最后一次访问的时刻。容量已满又要新增时，扫描全部记录找时刻最小的键。
+proof=成功读取和每次写入都写下唯一的新时刻。时刻越小表示越久没用，淘汰最小者恰好符合最近最少使用规则。
+vars=clock 是操作序号，values 存缓存内容，when 将键映射到最新时刻，victim 是候选淘汰键。
+invariant=每个有效键都保存最近的访问时刻，时间戳最小的键正是下一次淘汰对象。
+time=一般读写 O(log(C+1))，淘汰时按键序扫描，最坏 O(C)，C 为容量。
+space=O(C)，两个表各保存至多 C 条记录。
+boundary=容量为 1 时，更新当前键只改变值和时间。空操作返回空列表。
+mistakes=读取未命中不能创建键，更新已存在的键也不能先淘汰其他值。
+pitch=我采用时间戳扫描淘汰。为每个键保留最后一次访问的时刻。每个有效键都保存最近的访问时刻，时间戳最小的键正是下一次淘汰对象。 一般读写 O(log(C+1))，淘汰时按键序扫描，最坏 O(C)，C 为容量。
+template=public List<Integer> apply(int capacity, int[][] ops) {\n    Map<Integer,Integer> values = new LinkedHashMap<>();\n    Map<Integer,Integer> when = new TreeMap<>();\n    List<Integer> out = new ArrayList<>();\n    for (int clock = 0; clock < ops.length; clock++) {\n        int key = ops[clock][1];\n        boolean hit = values.containsKey(key);\n        if (ops[clock][0] == 0) {\n            out.add(hit ? values.get(key) : -1);\n            if (!hit) continue;\n        } else {\n            if (!hit && values.size() == capacity) {\n                int victim = 0, oldest = Integer.MAX_VALUE;\n                for (var record : when.entrySet()) {\n                    int k = record.getKey();\n                    int stamp = record.getValue();\n                    if (stamp < oldest) {\n                        oldest = stamp;\n                        victim = k;\n                    }\n                }\n                values.remove(victim);\n                when.remove(victim);\n            }\n            values.put(key, ops[clock][2]);\n        }\n        when.put(key, clock);\n    }\n    return out;\n}
+case=2|1 1 1;1 2 2;0 1 0;1 3 3;0 2 0;1 4 4;0 1 0;0 3 0;0 4 0 => [1, -1, -1, 3, 4]
+case=1|1 2 3;1 2 8;0 2 0;1 4 5;0 2 0 => [8, -1]
+case=2|[] => []
+case=2|0 2 0;1 3 4;0 3 0 => [-1, 4]
+run=int c=in.range(in.num(),1,12); int[][] ops=in.grid(); in.check(ops.length<=40,"最多 40 条缓存操作"); for(int[] r:ops) in.check(r.length==3&&(r[0]==1||r[0]==0&&r[2]==0),"写入用 1 k v，读取用 0 k 0"); return s.apply(c,ops);
+%%
+    public List<Integer> apply(int capacity, int[][] ops) { // 按输入顺序模拟读写
+        Map<Integer,Integer> values = new LinkedHashMap<>(); // 键对应缓存内容
+        Map<Integer,Integer> when = new TreeMap<>(); // 每次命中都改写最后使用时间
+        List<Integer> out = new ArrayList<>(); // 逐次记录读操作的结果
+        //> t.row("缓存",HASH,values).row("访问时刻",HASH,when).row("读结果",RESULT,out).var("容量",capacity).step(START,"缓存从空开始，时刻小的记录最久未用。");
+        for (int clock = 0; clock < ops.length; clock++) { // 每条操作都有唯一时间
+            int key = ops[clock][1]; // 当前读写的键
+            boolean hit = values.containsKey(key); // 先判断是否命中，避免误插入
+            //> t.var("clock",clock).var("key",key).quiz("当前键是否已在缓存？",hit,"检查缓存表的键。").step(COMMAND,"第 "+(clock+1)+" 条命令访问键 "+key+"。");
+            if (ops[clock][0] == 0) { // 读取时只对命中项刷新时间
+                out.add(hit ? values.get(key) : -1); // 缺失键输出负一
+                //> t.row("读结果",RESULT,out).focus(out.size()-1).step(READ,"读取结果为 "+out.getLast()+"。");
+                if (!hit) continue; // 未命中时不创建记录
+            } else { // 写入可以更新旧键或创建新键
+                if (!hit && values.size() == capacity) { // 新键且满容才需要淘汰
+                    int victim = 0, oldest = Integer.MAX_VALUE; // 先把最小时刻设在所有记录之后
+                    for (var record : when.entrySet()) { // 检查每个已缓存的键
+                        int k = record.getKey(); // 读取本项的键
+                        int stamp = record.getValue(); // 读取时刻
+                        //< t.var("候选键",k).var("时刻",when.get(k)).step(COMPARE,"比较键 "+k+" 的最近访问时间。");
+                        if (stamp < oldest) { // 找到更旧的记录
+                            oldest = stamp; // 保存新最小时间
+                            victim = k; // 记住对应键
+                            //> t.var("victim",victim).var("oldest",oldest).step(UPDATE_VARIABLE,"目前最久未用的是 "+victim+"。");
+                        }
+                    }
+                    values.remove(victim); // 删除内容
+                    when.remove(victim); // 同步移去时刻
+                    //> t.row("缓存",HASH,values).row("访问时刻",HASH,when).step(DELETE,"淘汰键 "+victim+"。");
+                }
+                values.put(key, ops[clock][2]); // 更新或新增
+                //> t.row("缓存",HASH,values).step(WRITE,"写入键 "+key+" 的新值。");
+            }
+            when.put(key, clock); // 写入或成功读取都算访问
+            //> t.row("访问时刻",HASH,when).step(UPDATE_VARIABLE,"键 "+key+" 的时间戳刷新为 "+clock+"。");
+        }
+        //< t.use("读结果").step(RETURN_FUNCTION,"按读取顺序交付结果。");
+        return out; // 每次读取对应一项
+    }

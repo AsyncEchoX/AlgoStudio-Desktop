@@ -1,0 +1,57 @@
+name=字符串相乘 · 竖式逐行相乘并相加
+topics=字符串
+difficulty=2
+lc=43
+slug=multiply-strings
+scene=两个十进制数长到无法放进机器整数。只能逐位处理数字，用竖式乘法得到完整乘积，并避免为每一行部分积另建字符串。 本次练习采用竖式逐行相乘并相加。
+format=两行各一个 1 至 200 位非负整数，不含多余前导零。乘数位数组合超过 8000 对时，动画每至多八个连续数位合并显示一次累计值。
+pre=先手算第一个样例，标出需要保存的状态。建议对照按位权合并部分积与单次进位，比较两者的访问顺序和额外空间。
+idea=用第一个数的每一位从低到高分别乘第二个数。部分积按位权错开，直接加到结果缓冲中。
+proof=每行处理前，结果表示已经用过的低位组成的数乘第二个因子。新行乘积加上旧位和进位后再留个位，恰好得到新的部分和。
+vars=digits 保存已经规整的十进制数位，carry 只在当前行向高位传递，pos 是本次累加的位置。
+invariant=已处理的每一行部分积都已经按十进制位权叠加到累计结果中。
+time=O(mn)，每对数位各参与一次乘法。
+space=O(m+n) 结果缓冲，行内额外 O(1)。
+boundary=任一因子为零时直接输出零。单行最高进位位置在此前还没有写入，不会覆盖已完成的更高结果。
+mistakes=不能用本行乘积直接覆盖旧的结果位，应把原位、乘积和进位一起相加。
+pitch=我采用竖式逐行相乘并相加。用第一个数的每一位从低到高分别乘第二个数。已处理的每一行部分积都已经按十进制位权叠加到累计结果中。 时间复杂度为 O(mn)，每对数位各参与一次乘法。
+template=public String multiply(String x, String y) {\n    int m = x.length(), n = y.length();\n    int[] digits = new int[m+n];\n    if (x.equals("0") || y.equals("0")) return "0";\n    for (int i = m - 1; i >= 0; i--) {\n        int a = x.charAt(i) - '0';\n        int carry = 0;\n        for (int j = n - 1; j >= 0; j--) {\n            int pos = i + j + 1;\n            int value = a * (y.charAt(j) - '0') + digits[pos] + carry;\n            digits[pos] = value % 10;\n            carry = value / 10;\n        }\n        digits[i] = carry;\n    }\n    StringBuilder out = new StringBuilder();\n    int start = digits[0] == 0 ? 1 : 0;\n    for (int i = start; i < digits.length; i++) out.append((char)('0' + digits[i]));\n    return out.toString();\n}
+case=123|456 => 56088
+case=0|9876 => 0
+case=9|9 => 81
+case=12|10 => 120
+case=99999|99999 => 9999800001
+case=123456789|987654321 => 121932631112635269
+case=1|1 => 1
+run=String x=in.line(), y=in.line(); for(String a:List.of(x,y))in.check(a.matches("0|[1-9][0-9]{0,199}"),"两行各一个至多 200 位的非负整数，不能含多余前导零"); return s.multiply(x,y);
+%%
+    public String multiply(String x, String y) { // 直接处理字符数字
+        int m = x.length(), n = y.length(); // 两数的十进制位数
+        int[] digits = new int[m+n]; // 乘积至多 m+n 位，左端最高
+        //> int batch=m*n>8000?8:1;t.row("乘数甲",STRING,x).row("乘数乙",STRING,y).row("积",digits).var("合并步长",batch).step(START,"数位从右侧对齐，最左一格留给最高进位。");
+        //< t.quiz("大小为 m+n 的缓冲足够吗？",true,"两因子各自都小于对应位数的十次幂，积小于十的 m+n 次幂。").step(COMPARE,"如果有因子是零，直接得到零。");
+        if (x.equals("0") || y.equals("0")) { // 规范化零乘积
+            //< t.var("积",0).step(RETURN_FUNCTION,"有零因子，输出单个零。");
+            return "0"; // 不输出多个零
+        }
+        for (int i = m - 1; i >= 0; i--) { // 从第一个数的个位起逐行累加
+            int a = x.charAt(i) - '0'; // 当前行固定乘数
+            int carry = 0; // 每行最低位没有进位
+            //> t.use("乘数甲").focus(i).var("a",a).var("carry",0).step(SELECT_RANGE,"用数字 "+a+" 乘第二个因子，部分积左移 "+(m-1-i)+" 位。");
+            for (int j = n - 1; j >= 0; j--) { // 逐步累加部分积
+                int pos = i + j + 1; // 从左数的目标下标
+                int value = a * (y.charAt(j) - '0') + digits[pos] + carry; // 当前乘积、已有数位和低位进位
+                //> if(batch==1)t.use("乘数乙").focus(j).use("积").focus(pos).var("sum",value).quiz("该位应写入哪个数字？",value%10,"总和除以十取余。").step(READ,"本位合计 "+value+"，包含旧数位与进位。");
+                digits[pos] = value % 10; // 写入当前个位
+                carry = value / 10; // 将进位留给高位
+                //> if((n-j)%batch==0||j==0){int span=(n-1-j)%batch+1;t.use("乘数乙").range(j,j+span).row("积",digits).range(pos,pos+span).focus(pos).var("carry",carry).step(WRITE,"本步已结算 "+span+" 位，下一位进位 "+carry+"。");}
+            }
+            digits[i] = carry; // 当前行最高进位写入更高空位
+            //> t.row("积",digits).focus(i).var("carry",carry).step(WRITE,"行首进位为 "+carry+"，当前部分积完成。");
+        }
+        StringBuilder out = new StringBuilder(); // 组装规范十进制结果
+        int start = digits[0] == 0 ? 1 : 0; // 非零乘积至多只有一个多余首零
+        for (int i = start; i < digits.length; i++) out.append((char)('0' + digits[i])); // 从高位向低位写出
+        //< t.use("积").range(start,m+n).row("结果",STRING,out).step(RETURN_FUNCTION,"去掉多余前导零，按通常次序交付数字串。");
+        return out.toString(); // 不将输入整体转为整数
+    }

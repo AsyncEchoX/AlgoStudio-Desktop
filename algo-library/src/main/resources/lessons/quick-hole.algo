@@ -1,0 +1,52 @@
+name=手撕快速排序 · 挖坑填数分区
+topics=基础算法
+difficulty=2
+lc=912
+slug=sort-an-array
+scene=一批乱序编号允许原地交换。选取基准，把两侧数据分别整理好，观察大量相同编号对划分过程的影响。 本次练习采用挖坑填数分区。
+format=一行整数数组，输出升序数组。课堂版使用中间位置的值为基准，演示三路划分。
+pre=先手算第一个样例，标出需要保存的状态。建议对照三路快速排序，比较两者的访问顺序和额外空间。
+idea=暂存首项留下空位，从右侧找小值填左坑，再从左侧找大值填右坑。两端会合后写回基准，分别递归两侧。
+proof=每轮最多只有一个逻辑空位。它左侧都不大于基准，右侧都不小于基准，最终会合位置恰好放基准。
+vars=l 和 r 固定本段边界，i 和 j 向内找值，pivot 暂存原首项。
+invariant=暂存基准后始终只有一个待填位置，已经移到两侧的元素都符合分区方向。
+time=随机排列平均 O(n log n)，有序或大量相等时最坏 O(n²)。
+space=平均 O(log n) 调用栈，极端划分 O(n)。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　[] → []　3 3 3 → [3, 3, 3]
+mistakes=首项已取出，不能在写回之前丢掉基准。扫描相等值时也要推进。
+pitch=我采用挖坑填数分区。暂存首项留下空位，从右侧找小值填左坑，再从左侧找大值填右坑。暂存基准后始终只有一个待填位置，已经移到两侧的元素都符合分区方向。 随机排列平均 O(n log n)，有序或大量相等时最坏 O(n²)。
+template=public int[] sortArray(int[] a) {\n    quick(a, 0, a.length - 1);\n    return a;\n}\nprivate void quick(int[] a, int l, int r) {\n    if (l >= r) return;\n    int pivot = a[l], i = l, j = r;\n    while (i < j) {\n        while (i < j && a[j] >= pivot) j--;\n        a[i] = a[j];\n        while (i < j && a[i] <= pivot) i++;\n        a[j] = a[i];\n    }\n    a[i] = pivot;\n    quick(a, l, i - 1);\n    quick(a, i + 1, r);\n}
+case=7 2 5 1 8 3 5 => [1, 2, 3, 5, 5, 7, 8]
+case=[] => []
+case=3 3 3 => [3, 3, 3]
+case=2147483647 -2147483648 => [-2147483648, 2147483647]
+run=int[] a=in.ints(); in.check(a.length<=96,"快速排序演示最多 96 项"); return s.sortArray(a);
+%%
+    public int[] sortArray(int[] a) { // 从完整闭区间开始
+        //< t.row("数组",a).tree().step(START,"递归划分数组，已经排好的一段不再访问。");
+        quick(a, 0, a.length - 1); // 就地排序
+        //< t.row("数组",a).range(0,a.length).step(RETURN_FUNCTION,"全部子区间已经有序。");
+        return a; // 交付完整结果
+    }
+    private void quick(int[] a, int l, int r) { // 排序闭区间
+        //< t.enter("quick",l+","+r).use("数组").range(l,r+1).ptr("l",l,"r",r).quiz("这段需要继续分区吗？",l<r,"至少有两个元素才要分区。").step(ENTER_FUNCTION,"进入 ["+l+", "+r+"]。");
+        if (l >= r) { // 空段或单项自然有序
+            //< t.leave("完成").step(RETURN_FUNCTION,"无需再处理。");
+            return; // 递归出口
+        }
+        int pivot = a[l], i = l, j = r; // 暂存首项，左端出现空位
+        //> t.var("pivot",pivot).focus(l).step(READ,"取出 "+pivot+"，当前空位在左边。");
+        while (i < j) { // 两端还没有会合
+            while (i < j && a[j] >= pivot) j--; // 从右找严格较小项
+            a[i] = a[j]; // 填左坑，空位转到右端
+            //> t.row("数组",a).ptr("i",i,"j",j).focus(i).deps(j).var("空位",j).step(WRITE,"从右侧填入下标 "+i+"，右端成为空位。");
+            while (i < j && a[i] <= pivot) i++; // 从左找严格较大项
+            a[j] = a[i]; // 填右坑，空位回到左端
+            //> t.row("数组",a).ptr("i",i,"j",j).focus(j).deps(i).var("空位",i).step(WRITE,"从左侧填入下标 "+j+"，左端成为空位。");
+        }
+        a[i] = pivot; // 基准归位
+        //> t.row("数组",a).focus(i).done(i).var("位置",i).step(WRITE,"基准写回下标 "+i+"。");
+        quick(a, l, i - 1); // 只需处理左边
+        quick(a, i + 1, r); // 再处理右边
+        //> t.leave("完成").use("数组").range(l,r+1).step(RETURN_FUNCTION,"左右两侧都有序，本段完成。");
+    }

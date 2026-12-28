@@ -1,5 +1,7 @@
 package cn.algostudio.debugger;
 
+import cn.algostudio.core.Language;
+import cn.algostudio.core.PlaybackRates;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -16,7 +18,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.function.Consumer;
 
-/** Free-code laboratory. The JVM is only advanced at the last live suspension, never by history navigation. */
+/** Free-code laboratory. Only the latest live suspension can advance an actual process. */
 public final class LabPane extends BorderPane implements AutoCloseable {
     private enum Phase { IDLE, RUNNING, PAUSED, STOPPING }
     private record Draft(String source, String input, Set<Integer> stops) {}
@@ -28,7 +30,7 @@ public final class LabPane extends BorderPane implements AutoCloseable {
     private static final int MAX_HISTORY = 24, MAX_STOPS = 120, MAX_AUTO_STEPS = 600;
     private record Speed(double factor) {
         @Override public String toString() {
-            return (factor == Math.floor(factor) ? Integer.toString((int) factor) : Double.toString(factor)) + "×";
+            return PlaybackRates.label(factor);
         }
     }
     static final String EXAMPLE = """
@@ -90,15 +92,37 @@ public final class LabPane extends BorderPane implements AutoCloseable {
             }
             """;
 
+    static final String PYTHON_EXAMPLE = """
+            def lower_bound(a, target):
+                # 在左闭右开的区间里找第一个不小于 target 的位置
+                left, right = 0, len(a)
+                while left < right:
+                    mid = (left + right) // 2
+                    if a[mid] < target:
+                        left = mid + 1
+                    else:
+                        right = mid
+                return left
+
+
+            if __name__ == "__main__":
+                # 输入 n、target，再输入一行 n 个升序整数
+                n, target = map(int, input().split())
+                a = list(map(int, input().split()))
+                if len(a) != n:
+                    raise ValueError("数组长度应为 n")
+                print(lower_bound(a, target))
+            """;
+
     private static final String SAMPLE_INPUT = "7 2\n1 2 2 2 4 6 8\n";
-    private final Draft[] drafts = {new Draft(EXAMPLE, SAMPLE_INPUT, Set.of()), new Draft(CPP_EXAMPLE, SAMPLE_INPUT, Set.of())};
-    private final List<List<RunEntry>> runs = List.of(new ArrayList<>(), new ArrayList<>());
-    private boolean cpp;
+    private final Map<Language, Draft> drafts = new EnumMap<>(Language.class);
+    private final Map<Language, List<RunEntry>> runs = new EnumMap<>(Language.class);
+    private Language language = Language.JAVA;
     private final Label caution = new Label();
     private final Label limits = new Label();
 
     private final JavaEditor editor = new JavaEditor();
-    private final InspectorPane inspector = new InspectorPane(editor::highlight);
+    private final InspectorPane inspector = new InspectorPane(this::highlightFrame);
     private final AnimationClock clock = new AnimationClock(this, this::advanceAnimation, this::animationHidden);
     private final Button animate = action("逐行动画", "自动进入用户函数并逐行执行。再次点击暂停。", this::toggleAnimation);
     private final ComboBox<Speed> speed = new ComboBox<>();
@@ -149,6 +173,9 @@ public final class LabPane extends BorderPane implements AutoCloseable {
     LabPane(int autoBudget) {
         if (autoBudget < 1) throw new IllegalArgumentException("自动步数必须为正数");
         this.autoBudget = autoBudget;
+        drafts.put(Language.JAVA, new Draft(EXAMPLE, SAMPLE_INPUT, Set.of()));
+        drafts.put(Language.CPP, new Draft(CPP_EXAMPLE, SAMPLE_INPUT, Set.of()));
+        drafts.put(Language.PYTHON, new Draft(PYTHON_EXAMPLE, SAMPLE_INPUT, Set.of()));
         setMinSize(0, 0);
         outputUpdates.setCycleCount(Animation.INDEFINITE);
         getStyleClass().add("java-lab");
@@ -157,9 +184,10 @@ public final class LabPane extends BorderPane implements AutoCloseable {
         stopButton.getStyleClass().add("jdi-stop");
         animate.getStyleClass().add("jdi-animate");
         speed.getStyleClass().add("jdi-speed");
-        speed.setPrefWidth(77);
+        speed.setPrefWidth(83);
+        speed.setAccessibleText("逐行动画与历史播放速度");
         speed.setTooltip(new Tooltip("逐行动画与历史播放速度，1× 每帧停留 0.8 秒"));
-        for (double rate : new double[]{.25, .5, 1, 1.5, 2, 4, 8}) speed.getItems().add(new Speed(rate));
+        for (double rate : PlaybackRates.VALUES) speed.getItems().add(new Speed(rate));
         speed.valueProperty().addListener((obs, old, rate) -> {
             if (rate == null) return;
             clock.speed(rate.factor());
@@ -242,11 +270,15 @@ public final class LabPane extends BorderPane implements AutoCloseable {
     }
 
     public JavaEditor editor() { return editor; }
-    public boolean isCpp() { return cpp; }
-    public String source(boolean languageCpp) { return cpp == languageCpp ? editor.getCode() : drafts[languageCpp ? 1 : 0].source(); }
-    public String stdin(boolean languageCpp) { return cpp == languageCpp ? stdin() : drafts[languageCpp ? 1 : 0].input(); }
-    public Set<Integer> breakpoint(boolean languageCpp) {
-        return cpp == languageCpp ? editor.breakpoints() : drafts[languageCpp ? 1 : 0].stops();
+    public Language language() { return language; }
+    public boolean isCpp() { return language == Language.CPP; }
+    public String source(boolean languageCpp) { return source(Language.of(languageCpp)); }
+    public String stdin(boolean languageCpp) { return stdin(Language.of(languageCpp)); }
+    public Set<Integer> breakpoint(boolean languageCpp) { return breakpoint(Language.of(languageCpp)); }
+    public String source(Language selected) { return language == selected ? editor.getCode() : drafts.get(selected).source(); }
+    public String stdin(Language selected) { return language == selected ? stdin() : drafts.get(selected).input(); }
+    public Set<Integer> breakpoint(Language selected) {
+        return language == selected ? editor.breakpoints() : drafts.get(selected).stops();
     }
     public void onBreakpointChange(Consumer<Set<Integer>> listener) {
         breakpointChanged = Objects.requireNonNull(listener);
@@ -255,44 +287,52 @@ public final class LabPane extends BorderPane implements AutoCloseable {
         setDraft(languageCpp, source, input, Set.of());
     }
     public void setDraft(boolean languageCpp, String source, String input, Set<Integer> stops) {
+        setDraft(Language.of(languageCpp), source, input, stops);
+    }
+    public void setDraft(Language selected, String source, String input) {
+        setDraft(selected, source, input, Set.of());
+    }
+    public void setDraft(Language selected, String source, String input, Set<Integer> stops) {
         if (closed) return;
-        int index = languageCpp ? 1 : 0;
-        String text = Objects.requireNonNullElse(source, drafts[index].source());
+        String text = Objects.requireNonNullElse(source, source(selected));
         int lines = 1 + (int) text.chars().filter(c -> c == '\n').count();
         var valid = new TreeSet<Integer>();
         if (stops != null) for (var line : stops) if (line != null && line >= 1 && line <= lines) valid.add(line);
-        var next = new Draft(text, Objects.requireNonNullElse(input, drafts[index].input()), Set.copyOf(valid));
-        drafts[index] = next;
-        if (cpp == languageCpp) {
+        var next = new Draft(text, Objects.requireNonNullElse(input, stdin(selected)), Set.copyOf(valid));
+        drafts.put(selected, next);
+        if (language == selected) {
             open(next.source());
             editor.setBreakpoints(next.stops());
             setStdin(next.input());
         }
     }
-    public void setCpp(boolean enabled) {
-        if (closed || enabled == cpp) return;
-        int old = cpp ? 1 : 0;
-        drafts[old] = new Draft(editor.getCode(), stdin(), editor.breakpoints());
-        runs.get(old).clear();
-        runs.get(old).addAll(pastRuns.getItems());
+    public void setCpp(boolean enabled) { setLanguage(Language.of(enabled)); }
+    public void setLanguage(Language selected) {
+        Objects.requireNonNull(selected);
+        if (closed || selected == language) return;
+        drafts.put(language, new Draft(editor.getCode(), stdin(), editor.breakpoints()));
+        runs.put(language, List.copyOf(pastRuns.getItems()));
         abandon();
-        cpp = enabled;
-        int index = cpp ? 1 : 0;
-        Draft draft = drafts[index];
-        editor.setCpp(enabled);
+        language = selected;
+        Draft draft = drafts.get(language);
+        editor.setLanguage(language);
         languageLabels();
         open(draft.source());
         editor.setBreakpoints(draft.stops());
         setStdin(draft.input());
-        pastRuns.getItems().setAll(runs.get(index));
+        pastRuns.getItems().setAll(runs.getOrDefault(language, List.of()));
         if (!pastRuns.getItems().isEmpty()) pastRuns.getSelectionModel().selectFirst();
         refresh();
     }
 
     private void languageLabels() {
-        caution.setText("只运行可信的本地代码。" + (cpp ? "C++ 子进程" : "子 JVM") + "仍能访问文件和网络，并非安全沙箱。");
-        limits.setText((cpp ? "内存 256 MiB" : "堆 96 MiB") + "    输出 64 KiB    运行 6 秒    调试每段 12 秒");
-        runButton.setTooltip(new Tooltip("执行 " + (cpp ? "C++20" : "Java 21") + " 代码 · Ctrl + Enter"));
+        String process = language == Language.JAVA ? "子 JVM" : language.label() + " 子进程";
+        caution.setText("只运行可信的本地代码。" + process + "仍能访问文件和网络，并非安全沙箱。");
+        limits.setText((language == Language.JAVA ? "堆 96 MiB" : "内存 256 MiB") + "    输出 64 KiB    运行 6 秒    调试每段 12 秒");
+        runButton.setTooltip(new Tooltip("执行 " + language.display() + " 代码 · Ctrl + Enter"));
+        debugButton.setTooltip(new Tooltip(language == Language.PYTHON ?
+                "调试脚本主线程。有断点时运行至断点，无断点时停在首个可执行行。" :
+                "有断点时运行至断点，无断点时停在 main 首行"));
         resume.setTooltip(new Tooltip("继续真实进程，直到断点或程序结束"));
         live.setTooltip(new Tooltip("回到最近暂停的执行现场，恢复单步调试"));
         animate.setTooltip(new Tooltip("按源码行自动进入用户函数，命中断点时暂停"));
@@ -310,6 +350,7 @@ public final class LabPane extends BorderPane implements AutoCloseable {
         if (light) getStyleClass().add("lab-day");
     }
     public void setReduced(boolean reduced) { editor.setReduced(reduced); inspector.setReduced(reduced); }
+    private void highlightFrame(int line) { editor.highlight(line, clock.interval()); }
     public void setFontSize(int size) {
         editor.setFontSize(size);
         String style = "-fx-font-family:'Consolas'; -fx-font-size:" + Math.clamp(size, 10, 32) + "px;";
@@ -374,7 +415,7 @@ public final class LabPane extends BorderPane implements AutoCloseable {
         else playAnimation();
     }
 
-    /** At a live suspension advance JDI. Earlier records always play read-only. */
+    /** At a live suspension advance the debugger. Earlier records always play read-only. */
     public void playAnimation() {
         if (closed || clock.active() || phase == Phase.STOPPING || phase == Phase.RUNNING) return;
         if (!snapshots.isEmpty() && !atLatest()) {
@@ -506,10 +547,10 @@ public final class LabPane extends BorderPane implements AutoCloseable {
         live.setDisable(!canView || position < 0 || atLatest());
         live.setText(idle ? "最后一帧" : "回到现场");
         cursor.setText(snapshots.isEmpty() ? "0 / 0" : snapshots.get(position).number() + " / " + snapshots.getLast().number());
-        String engine = cpp ? "GDB" : "JDI";
+        String engine = language.debugger();
         mode.setText(playing ? (clock.mode() == AnimationClock.Mode.HISTORY ? "只读回放" : engine + " 动画") : switch (phase) {
-            case IDLE -> snapshots.isEmpty() ? cpp ? "C++20" : "Java 21" : "历史快照";
-            case RUNNING -> debug == null ? cpp ? "独立进程" : "独立 JVM" : engine;
+            case IDLE -> snapshots.isEmpty() ? language.display() : "历史快照";
+            case RUNNING -> debug == null ? language == Language.JAVA ? "独立 JVM" : "独立进程" : engine;
             case STOPPING -> "终止中";
             case PAUSED -> atLatest() ? engine + " 现场" : "历史快照";
         });
@@ -525,13 +566,21 @@ public final class LabPane extends BorderPane implements AutoCloseable {
         phase = Phase.RUNNING;
         terminal.getSelectionModel().select(consoleTab);
         console.clear();
-        status(cpp ? "正在准备 C++ 工具链" : "正在准备独立 JVM");
+        status(switch (language) {
+            case JAVA -> "正在准备独立 JVM";
+            case CPP -> "正在准备 C++ 工具链";
+            case PYTHON -> "正在准备本地 Python 解释器";
+        });
         if (debugging) {
             Consumer<String> report = progress -> ui(id, () -> {
                 if (!clock.active() || snapshots.isEmpty()) status(progress);
             });
             Consumer<DebugSnapshot> onPause = pause -> ui(id, () -> suspend(pause));
-            ProgramDebug session = cpp ? new CppSession(report, onPause) : new DebugSession(report, onPause);
+            ProgramDebug session = switch (language) {
+                case JAVA -> new DebugSession(report, onPause);
+                case CPP -> new CppSession(report, onPause);
+                case PYTHON -> new PythonSession(report, onPause);
+            };
             session.setBreakpoints(editor.breakpoints());
             debug = session;
             Thread.startVirtualThread(() -> {
@@ -540,7 +589,7 @@ public final class LabPane extends BorderPane implements AutoCloseable {
             });
         } else {
             Consumer<String> report = progress -> ui(id, () -> status(progress));
-            ProgramRun job = cpp ? new CppRun(JvmRun.NORMAL, report) : new JvmRun(JvmRun.NORMAL, report);
+            ProgramRun job = ProgramRun.create(language, report);
             ordinary = job;
             Thread.startVirtualThread(() -> {
                 try (job) {

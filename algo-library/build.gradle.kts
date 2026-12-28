@@ -138,5 +138,7 @@ tasks.register<JavaExec>("courseRelease") {
     maxHeapSize="640m"
     jvmArgs("-Dfile.encoding=UTF-8","-Dstdout.encoding=UTF-8","-Dstderr.encoding=UTF-8")
     val results=layout.buildDirectory.file("reports/cpp-parity/results.tsv")
-    args(layout.buildDirectory.dir("release").get().asFile.absolutePath,results.get().asFile.absolutePath)
+    val python=layout.buildDirectory.file("reports/python-parity/results.tsv")
+    args(layout.buildDirectory.dir("release").get().asFile.absolutePath, results.get().asFile.absolutePath,
+        python.get().asFile.absolutePath)
 }

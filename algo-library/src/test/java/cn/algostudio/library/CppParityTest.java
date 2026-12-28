@@ -23,19 +23,19 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @EnabledIfSystemProperty(named = "algostudio.cpp.runner", matches = ".+")
 class CppParityTest {
-    private static final int RANDOM_CASES = 112;
+    static final int RANDOM_CASES = 112;
     private static final int BATCH_SIZE = 28;
-    private static final long SEED = 0x7ABB2C19789954L;
+    static final long SEED = 0x7ABB2C19789954L;
     private static final HexFormat HEX = HexFormat.of();
-    private enum Kind { RANDOM, SAMPLE, BOUNDARY, UNICODE, EMPTY, REJECT, TEMPLATE }
-    private record Fixture(Kind kind, String input) {}
-    private record Check(int entry, String id, Kind kind, int number, String input, String expected) {
+    enum Kind { RANDOM, SAMPLE, BOUNDARY, UNICODE, EMPTY, REJECT, TEMPLATE }
+    record Fixture(Kind kind, String input) {}
+    record Check(int entry, String id, Kind kind, int number, String input, String expected) {
         String location() {
             return id + " " + kind + " #" + number + " 输入 " + input.replace('\n', '|');
         }
     }
 
-    private static Path buildDirectory() {
+    static Path buildDirectory() {
         return Path.of(System.getProperty("algostudio.cpp.runner")).toAbsolutePath().normalize().getParent().getParent();
     }
 
@@ -102,7 +102,7 @@ class CppParityTest {
         }
     }
 
-    private static Map<String,List<Fixture>> readFixtures() throws IOException {
+    static Map<String,List<Fixture>> readFixtures() throws IOException {
         var cases = new LinkedHashMap<String,List<Fixture>>();
         try (var input = CppParityTest.class.getResourceAsStream("cpp-parity.tsv")) {
             assertNotNull(input, "缺少 cpp-parity.tsv");
@@ -119,9 +119,9 @@ class CppParityTest {
         return cases;
     }
 
-    private static long seed(String id) { return SEED + 4523917L * id.hashCode(); }
+    static long seed(String id) { return SEED + 4523917L * id.hashCode(); }
 
-    private static void appendChecks(List<Check> checks, int entry, Lesson lesson, List<Fixture> fixtures) {
+    static void appendChecks(List<Check> checks, int entry, Lesson lesson, List<Fixture> fixtures) {
         String id = lesson.id();
         var random = new Random(seed(id));
         for (int n = 1; n <= RANDOM_CASES; n++) {
@@ -156,7 +156,7 @@ class CppParityTest {
         return trace.result();
     }
 
-    private static String columns(int[] counts) {
+    static String columns(int[] counts) {
         var s = new StringBuilder();
         for (int n : counts) s.append('\t').append(n);
         return s.toString();

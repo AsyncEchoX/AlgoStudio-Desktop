@@ -1,0 +1,59 @@
+name=合并区间 · 端点事件扫描
+topics=基础算法
+difficulty=2
+lc=56
+slug=merge-intervals
+scene=把重叠或相接的闭区间合成一段。给出全部记录的覆盖范围，结果中不能留下还能合并的两段。 本次练习采用端点事件扫描。
+format=输入一行闭区间，按“起点 终点”书写，区间间用英文分号分隔。起点可以等于终点。输出按起点升序、合并后互不相交的区间，[] 代表空集合。
+pre=先手算第一个样例，标出需要保存的状态。建议对照排序后扫描合并，比较两者的访问顺序和额外空间。
+idea=把全部左端点作为进入事件，全部右端点作为退出事件，分别排序后归并扫描。活动数从零增加时开新区间，回到零时封口。
+proof=活动数表示覆盖当前位置且还没有结束的区间数量。闭区间相接也应合并，因此相同坐标先处理进入事件，活动数才不会过早归零。
+vars=starts 和 ends 分别为两类事件，i、j 是读指针，active 表示当前覆盖数，begin 是当前合并段起点。
+invariant=扫描线上的活动计数始终等于当前位置尚未闭合的区间数，共享端点先开启后关闭。
+time=O(n log n)，排序后归并事件只需线性时间。
+space=O(n)，拆分保存两组端点。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　4 5;1 4 → [[1, 5]]　1 8;3 4;1 8;6 6 → [[1, 8]]
+mistakes=闭区间同坐标必须先进入再退出，点区间也不能被丢弃。
+pitch=我采用端点事件扫描。把全部左端点作为进入事件，全部右端点作为退出事件，分别排序后归并扫描。扫描线上的活动计数始终等于当前位置尚未闭合的区间数，共享端点先开启后关闭。 时间复杂度为 O(n log n)，排序后归并事件只需线性时间。
+template=public int[][] merge(int[][] data) {\n    int n = data.length;\n    int[] starts = new int[n];\n    int[] ends = new int[n];\n    for (int k = 0; k < n; k++) {\n        starts[k] = data[k][0];\n        ends[k] = data[k][1];\n    }\n    Arrays.sort(starts);\n    Arrays.sort(ends);\n    List<int[]> ans = new ArrayList<>();\n    int i = 0, j = 0, active = 0, begin = 0;\n    while (j < n) {\n        if (i < n && starts[i] <= ends[j]) {\n            if (active == 0) begin = starts[i];\n            active++;\n            i++;\n        } else {\n            active--;\n            if (active == 0) {\n                ans.add(new int[]{begin, ends[j]});\n            }\n            j++;\n        }\n    }\n    return ans.toArray(new int[0][]);\n}
+case=1 3;2 6;8 10;15 18 => [[1, 6], [8, 10], [15, 18]]
+case=4 5;1 4 => [[1, 5]]
+case=1 8;3 4;1 8;6 6 => [[1, 8]]
+case=[] => []
+case=-2147483648 -2;1 2147483647 => [[-2147483648, -2], [1, 2147483647]]
+run=int[][] a=in.grid(); for(int[] x:a) in.check(x.length==2 && x[0]<=x[1],"每个区间必须给出起点和不小于起点的终点"); return s.merge(a);
+%%
+    public int[][] merge(int[][] data) { // 先分离两类端点
+        int n = data.length; // 进入和退出同样多
+        int[] starts = new int[n]; // 全部起点
+        int[] ends = new int[n]; // 全部终点
+        //> t.grid("闭区间",data,-1,-1).step(START,"每个区间贡献一次进入和一次退出。");
+        for (int k = 0; k < n; k++) { // 拆分事件
+            starts[k] = data[k][0]; // 左端
+            ends[k] = data[k][1]; // 右端
+        }
+        Arrays.sort(starts); // 从小到大进入
+        Arrays.sort(ends); // 从小到大退出
+        //> t.row("进入",starts).row("退出",ends).step(WRITE,"两类端点分别排好序。");
+        List<int[]> ans = new ArrayList<>(); // 只收集封闭完成的区间
+        int i = 0, j = 0, active = 0, begin = 0; // 独立读取两张表
+        while (j < n) { // 所有终点处理完就结束
+            //< t.use("进入").ptr("i",i).use("退出").ptr("j",j).quiz("下一步是进入事件吗？",i<n&&starts[i]<=ends[j],"坐标相等时先进入。").step(COMPARE,"当前有 "+active+" 个活动区间。");
+            if (i < n && starts[i] <= ends[j]) { // 先处理同坐标起点
+                if (active == 0) begin = starts[i]; // 新连通段开始
+                active++; // 增加覆盖
+                i++; // 进入下一事件
+                //> t.use("进入").focus(i-1).var("begin",begin).var("active",active).step(INSERT,"处理进入后，活动数为 "+active+"。");
+            } else { // 当前终点在其他起点之前
+                active--; // 一条原区间结束
+                //> t.use("退出").focus(j).var("active",active).step(DELETE,"处理退出后，活动数为 "+active+"。");
+                if (active == 0) { // 整段不再有覆盖
+                    ans.add(new int[]{begin, ends[j]}); // 合并后的两端同时确定
+                    //> t.row("合并区间",RESULT,ans).focus(ans.size()-1).step(WRITE,"封闭区间 ["+begin+", "+ends[j]+"]。");
+                }
+                j++; // 消费该终点
+            }
+        }
+        //< t.var("段数",ans.size()).step(RETURN_FUNCTION,"所有终点均已结算。");
+        return ans.toArray(new int[0][]); // 按起点有序
+    }

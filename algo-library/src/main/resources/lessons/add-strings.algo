@@ -1,0 +1,48 @@
+name=字符串相加
+topics=字符串,数组与双指针
+difficulty=1
+lc=415
+slug=add-strings
+scene=两笔金额长到无法放入机器整数。只读十进制字符，像列竖式一样从个位算到最高位，写出完整的和。
+format=两行各一个无符号十进制整数，每行 1 至 120 位。除 0 本身外不能有前导零。输出十进制和。
+pre=字符和数位的转换、整除与取余。个位在字符串最右侧。
+idea=两个下标各从末尾向左移动。缺位当作 0，每轮只保存一位进位。先把个位放在输出末端，全部写完后整体翻转一次。
+proof=一列的总和等于 10 倍的新进位加本列结果。把这个等式乘上各自位权相加，中间进位抵消，剩下的正是两个输入之和。
+vars=i、j 指向未处理的最低位。carry 是低一位交来的进位，out 暂存从低到高的结果。
+invariant=写完 k 列后，out 逆序保存和的最低 k 位，carry 只可能为 0 或 1。
+time=O(max(m,n))。每个字符至多读一次，翻转也是线性操作。
+space=结果缓冲占 O(max(m,n))，除此只需 O(1) 个下标和数值。
+boundary=0 加 0 输出 0。99 加 1 在两个下标都越界以后还要写一次进位。
+mistakes=循环结束条件必须检查进位。每轮往字符串头部插入会反复搬移已有字符。
+pitch=我从个位起依次结算，每次保留商、写出余数。最后统一反转，避免把长串转成整数。
+template=public String addStrings(String a, String b) {\n    int i = a.length() - 1, j = b.length() - 1;\n    int carry = 0;\n    StringBuilder out = new StringBuilder();\n    while (i >= 0 || j >= 0 || carry != 0) {\n        int x = i >= 0 ? a.charAt(i--) - '0' : 0;\n        int y = j >= 0 ? b.charAt(j--) - '0' : 0;\n        int sum = x + y + carry;\n        out.append((char) ('0' + sum % 10));\n        carry = sum / 10;\n    }\n    out.reverse();\n    return out.toString();\n}
+case=999|76 => 1075
+case=0|0 => 0
+case=8|7 => 15
+case=123|456 => 579
+case=1|99999999999999999999 => 100000000000000000000
+run=String a=in.line(),b=in.line(); for(String x:List.of(a,b)) in.check(x.matches("0|[1-9][0-9]{0,119}"),"请输入 1 至 120 位十进制数，非零数不能带前导零"); return s.addStrings(a,b);
+%%
+    public String addStrings(String a, String b) { // 只处理单个十进制位
+        int i = a.length() - 1, j = b.length() - 1; // 两个个位按右端对齐
+        //> t.row("加数 a",STRING,a).ptr("i",i).row("加数 b",STRING,b).ptr("j",j).row("低位 → 高位",RESULT,"").step(START,"从最右边的个位开始对齐，两串长度可以不同。","i",i,"j",j);
+        int carry = 0; // 个位没有低位进位
+        StringBuilder out = new StringBuilder(); // 逆序写入可以避免头插
+        //> t.var("carry",0).step(WRITE,"准备空的结果区，第一列的进位是 0。");
+        while (i >= 0 || j >= 0 || carry != 0) { // 还有数位或进位就继续
+            //> t.use("加数 a").ptr("i",i>=0?i:null).focus(i>=0?new int[]{i}:new int[0]).use("加数 b").ptr("j",j>=0?j:null).focus(j>=0?new int[]{j}:new int[0]).step(ENTER_LOOP,"计算从右数第 "+(out.length()+1)+" 列。缺少的数位补 0。","i",i,"j",j,"carry",carry);
+            int x = i >= 0 ? a.charAt(i--) - '0' : 0; // 取第一行数位再左移
+            //> t.var("x",x).var("i",i).step(READ,"第一行贡献 "+x+"，亮格标出刚读过的位置。");
+            int y = j >= 0 ? b.charAt(j--) - '0' : 0; // 第二行独立检查边界
+            //> t.var("y",y).var("j",j).step(READ,"第二行贡献 "+y+"，加上原来进位 "+carry+"。");
+            int sum = x + y + carry; // 一列最多等于 19
+            //> t.var("sum",sum).quiz("这一列要写入哪一位数字？",sum%10,"十进制个位是总和除以 10 的余数。").step(UPDATE_VARIABLE,x+" + "+y+" + "+carry+" = "+sum+"。");
+            out.append((char) ('0' + sum % 10)); // 只写入个位
+            //> t.row("低位 → 高位",RESULT,out).focus(out.length()-1).step(WRITE,"把 "+sum%10+" 写到已结算的低位之后。");
+            carry = sum / 10; // 把十位交给左邻列
+            //> t.var("carry",carry).step(MOVE_POINTER,"本轮进位为 "+carry+"。"+(i<0&&j<0&&carry>0?"还有最后一个高位要写。":"继续向高位处理。"));
+        }
+        out.reverse(); // 最高位放回最左边
+        //> t.remove("低位 → 高位").row("和",RESULT,out).step(WRITE,"统一反转，恢复正常的十进制书写顺序。");
+        return out.toString(); // 输出标准十进制字符串
+    }

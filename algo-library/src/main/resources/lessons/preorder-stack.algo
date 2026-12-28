@@ -1,0 +1,94 @@
+name=二叉树的前序遍历 · 显式栈前序
+topics=二叉树,栈队列与堆
+difficulty=1
+lc=144
+slug=binary-tree-preorder-traversal
+scene=生成树形目录时，要先列出当前目录，再依次展开它的左、右子目录。沿调用栈观察何时返回父节点。 本次练习采用显式栈前序。
+format=一行层序节点值，空孩子用 null 占位，末尾的 null 可省略。输出按根 → 左 → 右 顺序访问到的值，最多 63 个位置。
+pre=先手算第一个样例，标出需要保存的状态。建议对照递归前序遍历，比较两者的访问顺序和额外空间。
+idea=把根压栈。每次弹出栈顶立即收集节点，再按先右后左的顺序压入非空孩子。
+proof=栈是后进先出的，左孩子在右孩子之后入栈，所以左子树会在右子树之前完整处理，从而得到根、左、右。
+vars=st 保存待处理子树，p 是当前出栈的根，ans 是已经输出的前序前缀。
+invariant=栈顶总是下一棵待访问子树的根，右侧先压栈使左侧先被访问。
+time=O(n)，每个节点进出一次。
+space=O(h) 辅助空间，h 为树高，不含返回结果。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　[] → []　5 → [5]
+mistakes=先入左孩子会使右孩子先被处理，方向与前序要求相反。
+pitch=我采用显式栈前序。把根压栈。栈顶总是下一棵待访问子树的根，右侧先压栈使左侧先被访问。 时间复杂度为 O(n)，每个节点进出一次。
+template=public List<Integer> preorderTraversal(TreeNode root) {\n    Deque<TreeNode> st = new ArrayDeque<>();\n    List<Integer> ans = new ArrayList<>();\n    if (root != null) st.addLast(root);\n    while (!st.isEmpty()) {\n        TreeNode p = st.removeLast();\n        ans.add(p.val);\n        if (p.right != null) st.addLast(p.right);\n        if (p.left != null) st.addLast(p.left);\n    }\n    return ans;\n}\n\nstatic class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\n\nTreeNode tree(String[] a) {\n    if (a.length == 0 || a.length == 1 && a[0].equals("null")) return null;\n    if (a[0].equals("null")) throw new IllegalArgumentException("空根不能再有孩子");\n    TreeNode root = new TreeNode(Integer.parseInt(a[0]));\n    Deque<TreeNode> q = new ArrayDeque<>();\n    q.addLast(root);\n    int i = 1;\n    while (i < a.length) {\n        if (q.isEmpty()) throw new IllegalArgumentException("输入中有找不到父节点的孩子");\n        TreeNode p = q.removeFirst();\n        if (!a[i].equals("null")) q.addLast(p.left = new TreeNode(Integer.parseInt(a[i])));\n        i++;\n        if (i < a.length && !a[i].equals("null")) q.addLast(p.right = new TreeNode(Integer.parseInt(a[i])));\n        i++;\n    }\n    return root;\n}
+case=1 2 3 4 5 null 6 => [1, 2, 4, 5, 3, 6]
+case=[] => []
+case=5 => [5]
+case=1 null 2 3 => [1, 2, 3]
+run=String[] a=in.words(); in.check(a.length<=63,"最多 63 个树位置"); return s.preorderTraversal(s.tree(a));
+%%
+    public List<Integer> preorderTraversal(TreeNode root) { // 用栈模拟根左右访问
+        Deque<TreeNode> st = new ArrayDeque<>(); // 子树根的待办栈
+        List<Integer> ans = new ArrayList<>(); // 前序结果
+        //> index(root);t.network(view(root)).row("待访问",STACK,List.of()).step(START,"每次先记录根，再按右、左顺序压入孩子。");
+        if (root != null) st.addLast(root); // 空树保持空栈
+        while (!st.isEmpty()) { // 还有子树未访问
+            TreeNode p = st.removeLast(); // 最近的左子树优先
+            //> t.network(view(p)).row("待访问",STACK,st.stream().map(x->x.val).toList()).quiz("现在应输出哪个值？",p.val,"前序在取出根节点时就输出。").step(POP,"弹出 "+ref(p)+"。");
+            ans.add(p.val); // 输出根节点
+            //> complete(p);t.row("前序",RESULT,ans).focus(ans.size()-1).step(WRITE,"写入 "+p.val+"。");
+            if (p.right != null) st.addLast(p.right); // 右边先入后出
+            if (p.left != null) st.addLast(p.left); // 左边最后压入
+            //> t.network(view(null)).row("待访问",STACK,st.stream().map(x->x.val).toList()).step(PUSH,"右孩子先入栈，左孩子将优先被弹出。");
+        }
+        //< t.var("访问数",ans.size()).step(RETURN_FUNCTION,"栈已为空，前序完成。");
+        return ans; // 根左右序列
+    }
+
+    static class TreeNode { // 二叉树的基本节点
+        int val; // 当前节点的值
+        TreeNode left, right; // 左右子树根，空位为 null
+        TreeNode(int val) { this.val = val; } // 开始时没有孩子
+    }
+
+    TreeNode tree(String[] a) { // 从紧凑层序输入构造树
+        if (a.length == 0 || a.length == 1 && a[0].equals("null")) return null; // 空树
+        if (a[0].equals("null")) throw new IllegalArgumentException("空根不能再有孩子"); // 空根之后没有可连接的父节点，拒绝多余输入
+        TreeNode root = new TreeNode(Integer.parseInt(a[0])); // 第一项为树根
+        Deque<TreeNode> q = new ArrayDeque<>(); // 只为真实节点读取孩子
+        q.addLast(root); // 根先排队
+        int i = 1; // 已经读完根
+        while (i < a.length) { // 按父节点顺序成对消费孩子
+            if (q.isEmpty()) throw new IllegalArgumentException("输入中有找不到父节点的孩子"); // 实节点已处理完却还有孩子，层序结构不合法
+            TreeNode p = q.removeFirst(); // 当前待接孩子的父节点
+            if (!a[i].equals("null")) q.addLast(p.left = new TreeNode(Integer.parseInt(a[i]))); // 左孩子
+            i++; // 即使为空也要消费该位置
+            if (i < a.length && !a[i].equals("null")) q.addLast(p.right = new TreeNode(Integer.parseInt(a[i]))); // 右孩子
+            i++; // 下一对属于下一个父节点
+        }
+        return root; // 输入省略的末尾孩子保持为空
+    }
+
+
+    //> private final List<TreeNode> ids = new ArrayList<>();
+    //> private final Set<TreeNode> branch = new HashSet<>(), finished = new HashSet<>();
+    //> private void index(TreeNode root) {
+    //>     if (root == null || ids.contains(root)) return;
+    //>     Deque<TreeNode> q = new ArrayDeque<>(); q.add(root);
+    //>     while (!q.isEmpty()) {
+    //>         TreeNode v = q.remove(); if (ids.contains(v)) continue;
+    //>         ids.add(v); if (v.left != null) q.add(v.left); if (v.right != null) q.add(v.right);
+    //>     }
+    //> }
+    //> private String ref(TreeNode v) { return v==null ? "null" : v.val+" @"+ids.indexOf(v); }
+    //> private void complete(TreeNode v) { if(v!=null) { branch.remove(v); finished.add(v); } }
+    //> private Network view(TreeNode v) { return view(v,null); }
+    //> private Network view(TreeNode v,TreeNode other) {
+    //>     var nodes = new ArrayList<Vertex>(); var edges = new ArrayList<Edge>();
+    //>     for(int i=0;i<ids.size();i++) {
+    //>         TreeNode p=ids.get(i);
+    //>         Mark m=p==v?ACTIVE:p==other?FOCUS:branch.contains(p)?Mark.PATH:finished.contains(p)?DONE:NORMAL;
+    //>         nodes.add(new Vertex(i,String.valueOf(p.val),m));
+    //>         for(int j=0;j<2;++j) {
+    //>             TreeNode c=j==0?p.left:p.right; if(c==null) continue;
+    //>             Mark edge=c==v?ACTIVE:c==other?FOCUS:branch.contains(c)?Mark.PATH:finished.contains(c)?DONE:NORMAL;
+    //>             edges.add(new Edge(i,ids.indexOf(c),j==0?"L":"R",true,edge));
+    //>         }
+    //>     }
+    //>     return new Network("二叉树",TREE,nodes,edges,Map.of());
+    //> }

@@ -1,0 +1,44 @@
+name=长度最小的子数组 · 逐起点累加至达标
+topics=数组与双指针
+difficulty=2
+lc=209
+slug=minimum-size-subarray-sum
+scene=每天完成的任务数都大于零。要在连续的一段时间内完成至少指定数量的任务，最少需要多少天？ 本次练习采用逐起点累加至达标。
+format=第一行是正整数数组，允许 []。第二行输入正整数 target。输出总和至少为 target 的最短连续子数组长度，无解返回 0。
+pre=先手算第一个样例，标出需要保存的状态。建议对照正数滑动窗口，比较两者的访问顺序和额外空间。
+idea=依次固定每一个左端点，向右累计正数直到第一次达到目标。记录该起点的最短长度，转向下一个起点。
+proof=每个非空子数组都属于某个起点。固定起点后第一个达标区间最短，继续延长只会增加长度，因此只需比较各起点的首次达标结果。
+vars=l、r 标记区间两端，sum 是当前和，best 是目前已找到的最短长度。
+invariant=当前起点此前的更短区间都未达标，第一次达标便可转向下一起点。
+time=O(n²)，无解时会检查所有连续区间。
+space=O(1)，仅维护当前和和最佳长度。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 4 4 / 4 → 1　1 2 3 / 9 → 0
+mistakes=题意是至少达到目标，大于目标也要计入。没有候选时返回零。
+pitch=我采用逐起点累加至达标。依次固定每一个左端点，向右累计正数直到第一次达到目标。当前起点此前的更短区间都未达标，第一次达标便可转向下一起点。 时间复杂度为 O(n²)，无解时会检查所有连续区间。
+template=public int minSubArrayLen(int target, int[] a) {\n    int best = a.length + 1;\n    for (int l = 0; l < a.length; l++) {\n        long sum = 0;\n        for (int r = l; r < a.length; r++) {\n            sum += a[r];\n            if (sum >= target) {\n                best = Math.min(best, r - l + 1);\n                break;\n            }\n        }\n    }\n    return best > a.length ? 0 : best;\n}
+case=2 3 1 2 4 3|7 => 2
+case=1 4 4|4 => 1
+case=1 2 3|9 => 0
+case=[]|1 => 0
+case=2147483646 2|2147483647 => 2
+run=int[] a=in.ints(); for(int x:a) in.check(x>0,"此窗口算法需要所有元素都是正数"); int target=in.range(in.num(),1,Integer.MAX_VALUE); return s.minSubArrayLen(target,a);
+%%
+    public int minSubArrayLen(int target, int[] a) { // 固定起点搜索最短候选
+        int best = a.length + 1; // 大于所有可能长度
+        //> t.row("数组",a).var("目标",target).step(START,"逐个尝试起点，第一次达标就换下一起点。");
+        for (int l = 0; l < a.length; l++) { // 左端点逐步右移
+            long sum = 0; // 每个起点从零开始
+            //> t.range(l,l).ptr("l",l).var("和",sum).step(ENTER_LOOP,"从 "+l+" 重新累计。");
+            for (int r = l; r < a.length; r++) { // 扩展右端
+                sum += a[r]; // 使用宽整数避免相加溢出
+                //> t.range(l,r+1).focus(r).ptr("l",l,"r",r).var("和",sum).quiz("可以结束本次扩展吗？",sum>=target,"第一次达到目标时已是本起点最短。").step(COMPARE,"扩展后区间和为 "+sum+"。");
+                if (sum >= target) { // 第一次达标
+                    best = Math.min(best, r - l + 1); // 更新最短长度
+                    //> t.var("最短",best).step(UPDATE_VARIABLE,"本轮长度 "+(r-l+1)+"，当前最短 "+best+"。");
+                    break; // 后面只会更长
+                }
+            }
+        }
+        //< t.ptr().focus().var("答案",best>a.length?0:best).step(RETURN_FUNCTION,"已经尝试所有起点。");
+        return best > a.length ? 0 : best; // 无解使用零
+    }

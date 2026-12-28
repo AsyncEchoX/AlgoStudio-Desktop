@@ -1,0 +1,55 @@
+name=LRU 缓存 · 有序访问记录
+topics=哈希表
+difficulty=2
+lc=146
+slug=lru-cache
+scene=缓存装满后再写入新键，需要让出一个位置。优先淘汰最久没有读写的记录，命中、更新和新增都会改变使用次序。 本次练习采用有序访问记录。
+format=第一行是容量 1 到 12。第二行用分号分隔至多 40 条操作，1 k v 写入，0 k 0 读取。输出所有读取结果，未命中返回 −1。[] 表示没有操作。
+pre=先手算第一个样例，标出需要保存的状态。建议对照哈希索引与双向链表，比较两者的访问顺序和额外空间。
+idea=使用按访问先后排列的表。命中时删除旧位置，把该键和值重新放到末尾，溢出时只删第一项。
+proof=每个键只出现一次。把最新访问移到表尾以后，其余键的相对次序保持不变，因此表头一定最旧。
+vars=order 从最旧排到最新，value 是读到或写入的值，out 只记录读请求。
+invariant=访问后总能从容器的一端读到最久未访问的键，另一端记录最近使用的键。
+time=每条命令最坏 O(C)，C 是容量，定位与移动条目都可能扫过表。
+space=O(C)。一个顺序表同时保存内容和访问顺序。
+boundary=当缓存恰好满且写入已有键，先删后加使容量保持不变。未命中不改变顺序。
+mistakes=相同键更新前必须移除旧条目，否则一个键会占据两个容量位置。
+pitch=我采用有序访问记录。使用按访问先后排列的表。访问后总能从容器的一端读到最久未访问的键，另一端记录最近使用的键。 每条命令最坏 O(C)，C 是容量，定位与移动条目都可能扫过表。
+template=public List<Integer> apply(int capacity, int[][] ops) {\n    List<int[]> order = new ArrayList<>();\n    List<Integer> out = new ArrayList<>();\n    for (int[] op : ops) {\n        int i = 0;\n        while (i < order.size() && order.get(i)[0] != op[1]) i++;\n        boolean hit = i < order.size();\n        int value = op[2];\n        if (op[0] == 0) {\n            value = hit ? order.get(i)[1] : -1;\n            out.add(value);\n            if (!hit) continue;\n        }\n        if (hit) order.remove(i);\n        order.add(new int[]{op[1], value});\n        if (order.size() > capacity) order.remove(0);\n    }\n    return out;\n}
+case=2|1 1 1;1 2 2;0 1 0;1 3 3;0 2 0;1 4 4;0 1 0;0 3 0;0 4 0 => [1, -1, -1, 3, 4]
+case=1|1 2 3;1 2 8;0 2 0;1 4 5;0 2 0 => [8, -1]
+case=2|[] => []
+case=2|0 2 0;1 3 4;0 3 0 => [-1, 4]
+run=int c=in.range(in.num(),1,12); int[][] ops=in.grid(); in.check(ops.length<=40,"最多 40 条缓存操作"); for(int[] r:ops) in.check(r.length==3&&(r[0]==1||r[0]==0&&r[2]==0),"写入用 1 k v，读取用 0 k 0"); return s.apply(c,ops);
+%%
+    public List<Integer> apply(int capacity, int[][] ops) { // 以顺序表表示从旧到新的条目
+        List<int[]> order = new ArrayList<>(); // 二元组依次保存键和值
+        List<Integer> out = new ArrayList<>(); // 只收集读请求
+        //> t.row("最旧 → 最新",QUEUE,order).row("读结果",RESULT,out).var("容量",capacity).step(START,"表头是下一次淘汰的候选项。");
+        for (int[] op : ops) { // 逐条处理命令
+            int i = 0; // 从最旧项查找
+            //> t.var("操作",op).use("最旧 → 最新").step(COMMAND,"查找键 "+op[1]+"。");
+            while (i < order.size() && order.get(i)[0] != op[1]) { // 键不匹配就右移
+                i++; // 走到表尾表示未命中
+                //> t.ptr("i",i).step(MOVE_POINTER,"已越过 "+i+" 个不匹配的键。");
+            }
+            boolean hit = i < order.size(); // 判断是否找到
+            //> t.var("hit",hit).quiz("缓存中能找到它吗？",hit,"下标仍在表内才是命中。").step(COMPARE,"当前命中状态为 "+hit+"。");
+            int value = op[2]; // 写命令直接给出新值
+            if (op[0] == 0) { // 读命令需要查表
+                value = hit ? order.get(i)[1] : -1; // 读不到返回负一
+                out.add(value); // 保存本次读值
+                //> t.row("读结果",RESULT,out).focus(out.size()-1).step(READ,"记录读结果 "+value+"。");
+                if (!hit) continue; // 未命中时不改变次序
+            }
+            if (hit) order.remove(i); // 已有键先移开，稍后放到最新端
+            order.add(new int[]{op[1], value}); // 当前项成为最新记录
+            //> t.row("最旧 → 最新",QUEUE,order).focus(order.size()-1).step(INSERT,"将键 "+op[1]+" 移到最新端。");
+            if (order.size() > capacity) { // 新建导致溢出
+                order.remove(0); // 移除表头
+                //> t.row("最旧 → 最新",QUEUE,order).step(DELETE,"只删除最旧的一项。");
+            }
+        }
+        //< t.use("读结果").step(RETURN_FUNCTION,"顺序处理完毕。");
+        return out; // 输出读请求的结果
+    }

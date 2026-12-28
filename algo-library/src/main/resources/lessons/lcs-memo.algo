@@ -1,0 +1,56 @@
+name=最长公共子序列 · 记忆化分支
+topics=动态规划,递归与回溯
+difficulty=2
+lc=1143
+slug=longest-common-subsequence
+scene=对照两次编辑后的文本，可以各自跳过一些字符，余下字符要保持原先顺序。求双方能共同保留的最大长度。 本次练习采用记忆化分支。
+format=两行字符串，分别至多 15 个单 UTF-16 单元字符。空串用 "" 表示。输出最长公共子序列长度。
+pre=先手算第一个样例，标出需要保存的状态。建议对照双序列前缀动态规划，比较两者的访问顺序和额外空间。
+idea=以两个前缀的长度作为缓存键，从完整问题递归缩短前缀。相同子问题只展开一次。
+proof=末字符相同时可把它接到两个短前缀的公共子序列后。末字符不同时必须至少跳过一侧，取两种选择中较大者。
+vars=i 和 j 是前缀长度，memo 以负一表示尚未计算，ans 为本次调用的答案。
+invariant=每个已缓存的前缀长度对只计算一次，后续命中直接复用精确长度。
+time=O((m+1)(n+1))，每对前缀至多计算一次。
+space=O((m+1)(n+1)) 状态表，另有 O(m+n+1) 层调用栈。
+boundary=任一前缀为空时，没有可以匹配的字符，公共长度为零。
+mistakes=零是有效答案，不能用它表示未计算。
+pitch=我采用记忆化分支。以两个前缀的长度作为缓存键，从完整问题递归缩短前缀。每个已缓存的前缀长度对只计算一次，后续命中直接复用精确长度。 时间复杂度为 O((m+1)(n+1))，每对前缀至多计算一次。
+template=public int longestCommonSubsequence(String a, String b) {\n    int m = a.length(), n = b.length();\n    int[][] memo = new int[m+1][n+1];\n    for (int[] row : memo) Arrays.fill(row, -1);\n    return solve(a,b,m,n,memo);\n}\nprivate int solve(String a, String b, int i, int j, int[][] memo) {\n    if (memo[i][j] >= 0) return memo[i][j];\n    int ans;\n    if (i == 0 || j == 0) ans = 0; else if (a.charAt(i-1) == b.charAt(j-1)) {\n        ans = 1 + solve(a,b,i-1,j-1,memo);\n    } else {\n        int up = solve(a,b,i-1,j,memo);\n        int left = solve(a,b,i,j-1,memo);\n        ans = Math.max(up, left);\n    }\n    memo[i][j] = ans;\n    return ans;\n}
+case=abcde|ace => 3
+case=abc|abc => 3
+case=abc|def => 0
+case=""|abc => 0
+case=海上明月|海明 => 2
+run=String a = in.line(), b = in.line(); for (String x : List.of(a,b)) in.check(x.length() <= 15 && x.codePointCount(0,x.length()) == x.length(), "每行最多 15 个单 UTF-16 单元字符"); return s.longestCommonSubsequence(a,b);
+%%
+    public int longestCommonSubsequence(String a, String b) { // 计算两个完整前缀的最长公共子序列长度
+        int m = a.length(), n = b.length(); // 初始前缀长度
+        int[][] memo = new int[m+1][n+1]; // 连同空前缀一起存放
+        for (int[] row : memo) Arrays.fill(row, -1); // 初始化未计算标记
+        //> t.row("串甲",STRING,a).row("串乙",STRING,b).grid("缓存",memo,m,n).step(START,"从右下角的完整问题出发，负一表示未知。");
+        //< t.var("m",m).var("n",n).step(SELECT_RANGE,"缩小前缀，已算过的格子直接复用。");
+        return solve(a,b,m,n,memo); // 返回完整问题结果
+    }
+    private int solve(String a, String b, int i, int j, int[][] memo) { // 一次调用求一对前缀
+        //< t.enter("solve",i+","+j).use("串甲").range(0,i).use("串乙").range(0,j).grid("缓存",memo,i,j).quiz("能直接使用缓存吗？",memo[i][j]>=0,"非负表示已完成该状态。").step(ENTER_FUNCTION,"查询前缀长度 "+i+" 和 "+j+"。");
+        if (memo[i][j] >= 0) { // 已经得到精确答案
+            //< t.leave(memo[i][j]).step(RETURN_FUNCTION,"命中缓存 "+memo[i][j]+"。");
+            return memo[i][j]; // 不再重复分支
+        }
+        int ans; // 暂存当前状态答案
+        if (i == 0 || j == 0) { // 空前缀
+            ans = 0; // 没有可配对字符
+            //> t.var("基础值",ans).step(UPDATE_DP,"空前缀对应答案 "+ans+"。");
+        } else if (a.charAt(i-1) == b.charAt(j-1)) { // 末字符相同
+            //< t.use("串甲").focus(i-1).use("串乙").focus(j-1).step(COMPARE,"末字符相同，答案可增加一。");
+            ans = 1 + solve(a,b,i-1,j-1,memo); // 同时缩短两个前缀
+        } else { // 末字符不同
+            int up = solve(a,b,i-1,j,memo); // 先缩短甲
+            int left = solve(a,b,i,j-1,memo); // 再试缩短乙
+            ans = Math.max(up, left); // 选择更长的公共子序列
+        }
+        memo[i][j] = ans; // 记录，防止重复求解
+        //> t.use("串甲").range(0,i).focus().use("串乙").range(0,j).focus().grid("缓存",memo,i,j).var("ans",ans).step(UPDATE_DP,"写回格子 ("+i+", "+j+") 的值 "+ans+"。");
+        //< t.leave(ans).step(RETURN_FUNCTION,"带着当前前缀答案返回上一层。");
+        return ans; // 本次求解完成
+    }

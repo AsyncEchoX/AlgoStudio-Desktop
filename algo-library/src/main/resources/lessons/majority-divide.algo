@@ -1,0 +1,53 @@
+name=多数元素 · 分治合并多数候选
+topics=递归与回溯
+difficulty=1
+lc=169
+slug=majority-element
+scene=已知某个候选人的票数严格超过一半。只记录少量状态，找出这个获得绝对多数票的候选人。 本次练习采用分治合并多数候选。
+format=输入一行非空整数，其中一个数的出现次数严格超过一半。输出该数。若没有多数元素，演示会提示不满足原题前提。
+pre=先手算第一个样例，标出需要保存的状态。建议对照摩尔投票，比较两者的访问顺序和额外空间。
+idea=把区间平分，递归求出两侧候选。若候选不同就在当前整个区间内重新计数，将出现更多的候选向上交给父区间。
+proof=一个值若是当前区间的严格多数，必然在至少一个子区间中也是严格多数，否则两侧次数之和不可能超过一半。它必是两个候选之一，合并时按总数比较就能保留它。
+vars=lo、hi 表示左闭右开区间，x 和 y 来自两侧子区间。cx、cy 为它们在整个当前区间内的次数。
+invariant=任何含严格多数的子区间都会把这个多数值传给父层，不含严格多数时允许返回其他候选。
+time=O(n log n)，每一层区间总长度为 n，递归高度对数级。
+space=O(log n) 递归栈，只传递下标。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　3 2 3 → 3　0 → 0
+mistakes=中间子区间可能没有多数，这时返回任一候选都可以。不能只比较两个候选在各自半边的次数。
+pitch=我采用分治合并多数候选。把区间平分，递归求出两侧候选。任何含严格多数的子区间都会把这个多数值传给父层，不含严格多数时允许返回其他候选。 时间复杂度为 O(n log n)，每一层区间总长度为 n，递归高度对数级。
+template=public int majorityElement(int[] a) {\n    int answer = choose(a, 0, a.length);\n    return answer;\n}\nprivate int choose(int[] a, int lo, int hi) {\n    if (hi - lo == 1) return a[lo];\n    int mid = lo + (hi - lo) / 2;\n    int x = choose(a, lo, mid);\n    int y = choose(a, mid, hi);\n    if (x == y) return x;\n    int cx = 0, cy = 0;\n    for (int i = lo; i < hi; i++) {\n        cx += a[i] == x ? 1 : 0;\n        cy += a[i] == y ? 1 : 0;\n    }\n    return cx >= cy ? x : y;\n}
+case=2 2 1 1 1 2 2 => 2
+case=3 2 3 => 3
+case=0 => 0
+case=-2147483648 10 -2147483648 => -2147483648
+run=int[] a=in.ints(); Map<Integer,Integer> freq=new HashMap<>(); for(int x:a) freq.merge(x,1,Integer::sum); in.check(freq.values().stream().anyMatch(n->n>a.length/2),"输入中必须有一个数字出现次数严格超过一半"); return s.majorityElement(a);
+%%
+    public int majorityElement(int[] a) { // 输入保证存在严格多数元素
+        //> t.row("数组",a).step(START,"先给各个子区间选候选，再从小区间向上合并。");
+        int answer = choose(a, 0, a.length); // 从完整区间开始
+        //< t.use("数组").range(0,a.length).focus().var("多数",answer).step(RETURN_FUNCTION,"整个数组保证存在多数，最终候选为 "+answer+"。");
+        return answer; // 根区间的候选
+    }
+    private int choose(int[] a, int lo, int hi) { // 在非空区间内保留多数候选
+        //< t.enter("choose","["+lo+", "+hi+")").use("数组").range(lo,hi).focus().step(ENTER_FUNCTION,"分解区间 ["+lo+", "+hi+")。");
+        if (hi - lo == 1) { // 区间只有一个值
+            //< t.leave(a[lo]).focus(lo).step(RETURN_FUNCTION,"单项 "+a[lo]+" 是该区间的候选。");
+            return a[lo]; // 递归边界
+        }
+        int mid = lo + (hi - lo) / 2; // 分成两个非空区间
+        int x = choose(a, lo, mid); // 左半候选
+        int y = choose(a, mid, hi); // 右半候选
+        //< t.use("数组").range(lo,hi).focus().var("左候选",x).var("右候选",y).quiz("可以直接合并吗？",x==y,"两个候选相同就无需重新计数。").step(COMPARE,"两侧候选为 "+x+" 和 "+y+"。");
+        if (x == y) { // 两侧意见相同
+            //< t.leave(x).step(RETURN_FUNCTION,"无须重新计数。");
+            return x; // 共同的候选
+        }
+        int cx = 0, cy = 0; // 统计当前整个区间内的次数
+        for (int i = lo; i < hi; i++) { // 跨边界重新统计
+            cx += a[i] == x ? 1 : 0; // 统计左侧候选
+            cy += a[i] == y ? 1 : 0; // 统计右侧候选
+            //> t.use("数组").focus(i).var("左候选票",cx).var("右候选票",cy).step(UPDATE_VARIABLE,"累计票数为 "+cx+" 与 "+cy+"。");
+        }
+        //< t.leave(cx>=cy?x:y).step(RETURN_FUNCTION,"带回候选 "+(cx>=cy?x:y)+"。");
+        return cx >= cy ? x : y; // 若没有严格多数，平票时保留左侧
+    }

@@ -1,6 +1,6 @@
 # 用调试器复核高亮顺序
 
-这是开发者复验工具。日常学习不需要 Python，也不会在后台运行批量调试。只用自己确认可信的课件和程序。以下命令会实际编译和执行 Java、C++ 程序。
+这是开发者复验工具。日常学习无需另装 Python，也不会在后台运行批量调试。只用自己确认可信的课件和程序。以下命令会实际执行 Java、C++ 和 Python 程序。
 
 ## 复现
 
@@ -8,6 +8,7 @@
 
 ~~~powershell
 python tools/native-audit/native-lines.py --language cpp
+python tools/native-audit/native-lines.py --language python --batch 42
 python tools/native-audit/native-lines.py --language java --batch 42
 python tools/native-audit/native-lines.py --language java --only coin-change,non-overlap,red-black
 ~~~
@@ -16,9 +17,10 @@ python tools/native-audit/native-lines.py --language java --only coin-change,non
 
 ## 从哪里取样
 
-- `FrameIndex.java` 依次向两种语言的课程传入相同输入，检查预期结果、事件数量和操作类型。索引每行记录课程 ID、样例号、步号、操作、Java 行号和 C++ 行号，数字从 1 开始。
+- `FrameIndex.java` 依次向三种语言的课程传入相同输入，检查预期结果、事件数量和操作类型。索引每行记录课程 ID、样例号、步号、操作、Java、C++ 和 Python 行号，数字从 1 开始。
 - Java 通过在首行加入包名隔离不同课程的同名类，行号不变。`JavaLines.java` 在独立 JVM 中用每份导出的 `Main.main` 读输入，核对标准输出。JDI 捕获断点、方法返回及返回时调用者的位置。方法进入事件通过 javac 语法树定位到对应声明的左花括号。方法进入与普通断点在记录中有不同的标记。
 - C++ 将每份文件包含到独立命名空间，从导出程序的输入、求解和输出函数执行同样的样例。GCC 使用 `-O0 -g -gdwarf-4 -gstatement-frontiers`。GDB 按调试行表部署断点，并通过真实的函数返回断点记录调用处与恢复处。各组的输出必须与样例文本相符。
+- Python 用随包 CPython 执行练习包中的 ACM 源文件。独立脚本 `python-lines.py` 只看实际执行位置和输出，不读取课件映射。它收集调用、行、字节码和返回事件。返回后继续求值的表达式可能不会再次产生行事件，因此也读取返回时调用方的实际行号。只保留题解范围内的位置，合并相邻重复行。要逐一核对用户可见的 Python 调试暂停，另见[实验室检查](../python-audit/README.md)。
 - `batch-*/native.tsv` 只保留用于检查的程序位置及命中类型。`results.tsv` 每个样例一行。列 `events` 是教学事件数，`highlighted_lines` 和 `observed_lines` 是样例内去重后的目标行数和命中行数。`line_groups` 只合并连续相同的教学行，`ordered_matches` 为顺序匹配数。`exceptions` 中的 `L15@7` 表示第 7 步开始的一组事件指向第 15 行，但无法在执行序列中按顺序定位。
 
 ## 如何判断

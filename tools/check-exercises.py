@@ -41,7 +41,7 @@ if os.name == "nt" and not str(cpp).isascii():
     if not alias.samefile(cpp):
         raise RuntimeError("Unexpected temporary compiler path")
     cpp = alias
-bins = [jdk / "bin/javac.exe", jdk / "bin/java.exe", cpp / "bin/g++.exe"]
+bins = [jdk / "bin/javac.exe", jdk / "bin/java.exe", cpp / "bin/g++.exe", cpp / "bin/python.exe"]
 for program in bins:
     if not program.is_file():
         raise FileNotFoundError(program)
@@ -68,7 +68,8 @@ def run(cmd, cwd, data=b"", timeout=70):
 def check(folder):
     j = folder / "java/acm"
     c = folder / "cpp/acm"
-    for lang, ext in (("java","java"), ("cpp","cpp")):
+    py = [bins[3], "-I", "-B", "-S", "-X", "utf8"]
+    for lang, ext in (("java","java"), ("cpp","cpp"), ("python","py")):
         for form in ("solution","template"):
             assert (folder / lang / form / ("Solution."+ext)).stat().st_size > 50
     javac = [bins[0], "-proc:none", "-J-Xmx192m", "-J-XX:ActiveProcessorCount=2", "-encoding", "UTF-8", "--release", "21"]
@@ -79,6 +80,7 @@ def check(folder):
             try:
                 run(javac+["Solution.java"], folder / "java" / form)
                 run(gxx+["-c", "Solution.cpp", "-o", "Solution.o"], folder / "cpp" / form)
+                run(py+["Solution.py"], folder / "python" / form)
             except Exception as error:
                 raise RuntimeError(f"{form} standalone build: {error}") from error
     run(javac+["Main.java"], j)
@@ -90,8 +92,9 @@ def check(folder):
         expected = item.with_suffix(".out").read_text("utf8").rstrip("\n")
         java = run([bins[1], "-Xmx96m", "-XX:ActiveProcessorCount=2", "-Dstdout.encoding=UTF-8", "-cp", ".", "Main"], j, data, 15)
         native = run([c / "demo.exe"], c, data, 15)
-        if java != expected or native != expected:
-            raise ValueError(f"{item.name}: {expected[:120]!r}, Java {java[:120]!r}, C++ {native[:120]!r}")
+        python = run(py+["main.py"], folder / "python/acm", data, 15)
+        if java != expected or native != expected or python != expected:
+            raise ValueError(f"{item.name}: {expected[:120]!r}, Java {java[:120]!r}, C++ {native[:120]!r}, Python {python[:120]!r}")
     return len(samples)
 
 start = time.monotonic()
@@ -104,7 +107,7 @@ with ThreadPoolExecutor(max_workers=min(6,max(1,args.jobs))) as pool:
     for number, job in enumerate(as_completed(jobs), 1):
         name = jobs[job]
         try:
-            rows.append((name,job.result(),"PASS","PASS") + (("PASS",)*4 if args.all_files else ()))
+            rows.append((name,job.result(),"PASS","PASS","PASS") + (("PASS",)*6 if args.all_files else ()))
         except Exception as e:
             failed.append(name)
             print("FAILED",name,str(e),flush=True)
@@ -115,9 +118,9 @@ if failed:
 args.report.parent.mkdir(parents=True,exist_ok=True)
 with args.report.open("w",encoding="utf8",newline="") as report:
     out=csv.writer(report,delimiter="\t",lineterminator="\n")
-    out.writerow(("lesson","cases","java21","cpp20") + (("java_solution","java_template","cpp_solution","cpp_template") if args.all_files else ()))
+    out.writerow(("lesson","cases","java21","cpp20","python314") + (("java_solution","java_template","cpp_solution","cpp_template","python_solution","python_template") if args.all_files else ()))
     out.writerows(sorted(rows))
 print("Verified",len(rows),"courses,",sum(r[1] for r in rows),"test cases per language")
 if args.all_files:
-    print("Compiled standalone submissions and templates:", 4*len(rows))
+    print("Verified standalone submissions and templates:", 6*len(rows))
 print("ZIP SHA-256",hashlib.sha256(args.zip.read_bytes()).hexdigest())

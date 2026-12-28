@@ -1,0 +1,109 @@
+name=最长重复子数组
+topics=进阶数据结构,数组与双指针
+difficulty=2
+lc=718
+slug=maximum-length-of-repeated-subarray
+scene=两台传感器各自记下一串读数。找出两边完全相同且连续的一段，输出它的最大长度。顺序相同但中间跳过元素不算匹配。
+format=两行分别输入整数数组，每行最多 64 项，元素范围为 0 至 100，[] 表示空数组。输出最长共同连续片段的长度。
+pre=先理解连续后缀。状态表示一组结束位置相同的片段，根 0 表示空段。len 给出该组最大长度，link 指向下一组更短后缀。转移栏中的点表示没有这条路。
+idea=给较短数组建后缀自动机。插入一个数就扩展原前缀的全部后缀，必要时复制状态分开长短两类。扫描较长数组时，遇到无法延伸的读数就沿后缀链接退到能够延伸的位置。
+proof=建成后从根可读出的串恰好是短数组的连续片段。失配时，同一状态的片段可接字符相同，只需退到下一组后缀。第一次成功的转移得到以当前读数结尾的最长公共片段。对全部终点取最大即得答案。
+vars=last 是整个已建前缀对应的状态，cur 是新状态，clone 分开过长的转移。v 是当前匹配状态，length 是本次实际长度，best 是全局最长。
+invariant=每次读完长数组的一个数，length 恰为已读前缀中也出现在短数组里的最长后缀长度。它可以小于状态的最大长度。
+time=值域固定为 101 时为 O(m+n)。建自动机的扩展均摊常数。匹配每读一项至多加长一位，每次回退都会缩短，回退总次数为线性。
+space=O(101 × min(m,n))。状态数至多为短数组长度的两倍加一。用固定大小的转移表换取常数时间访问。
+boundary=任意一边空则答案为 0。连续重复的数字会产生不同长度的后缀。转移中的 0 表示缺边，输入的数字 0 自身仍是合法的列号。
+mistakes=后缀链接可能一次退掉多项，必须将实际长度改为回退状态的最大长度。复制状态时也要复制转移表，不能共用可变数组。
+pitch=我把较短序列的所有连续片段压进线性规模的自动机。扫描另一串时，失配就沿链接缩短，成功就延长一位，每个终点更新一次答案。
+template=public int findLength(int[] first, int[] second) {\n    int[] a = first.length <= second.length ? first : second;\n    int[] b = a == first ? second : first;\n    if (a.length == 0) return 0;\n    int cap = 2 * a.length + 1;\n    int[][] go = new int[cap][101];\n    int[] len = new int[cap], link = new int[cap];\n    int size = 1, last = 0;\n    link[0] = -1;\n    for (int x : a) {\n        int cur = size++;\n        len[cur] = len[last] + 1;\n        int p = last;\n        while (p >= 0 && go[p][x] == 0) {\n            go[p][x] = cur;\n            p = link[p];\n        }\n        if (p < 0) link[cur] = 0; else {\n            int q = go[p][x];\n            if (len[p] + 1 == len[q]) link[cur] = q; else {\n                int clone = size++;\n                go[clone] = go[q].clone();\n                len[clone] = len[p] + 1;\n                link[clone] = link[q];\n                while (p >= 0 && go[p][x] == q) {\n                    go[p][x] = clone;\n                    p = link[p];\n                }\n                link[q] = clone;\n                link[cur] = clone;\n            }\n        }\n        last = cur;\n    }\n    int v = 0, length = 0, best = 0;\n    for (int x : b) {\n        while (v != 0 && go[v][x] == 0) {\n            v = link[v];\n            length = len[v];\n        }\n        if (go[v][x] != 0) {\n            v = go[v][x];\n            length++;\n        }\n        best = Math.max(best, length);\n    }\n    return best;\n}
+case=1 2 2 3|1 2 3 2 2 3 => 3
+case=1 2 3 2 1|3 2 1 4 7 => 3
+case=0 0 0 0 0|0 0 0 => 3
+case=1 2 3|1 8 2 9 3 => 1
+case=1 2|3 4 => 0
+case=[]|1 2 => 0
+case=3 4 1 2 1 2 3|1 2 1 2 3 => 5
+run=int[] a=in.ints(),b=in.ints(); for(int[] x:List.of(a,b)){in.check(x.length<=64,"每行最多 64 项"); for(int v:x)in.range(v,0,100);} return s.findLength(a,b);
+%%
+    public int findLength(int[] first, int[] second) { // 短串建索引，长串只扫一遍
+        int[] a = first.length <= second.length ? first : second; // 让状态表随较短的输入增长
+        int[] b = a == first ? second : first; // 另一串用来匹配
+        //> t.row("建表 a",a).row("匹配 b",b).step(START,"长度为 "+a.length+" 的短数组用来建表，另一串只需扫描一次。","建表长度",a.length,"扫描长度",b.length);
+        if (a.length == 0) { // 空串不含非空片段
+            //< t.step(RETURN_FUNCTION,"任一数组为空时，最长共同片段长度为 0。");
+            return 0; // 无需创建状态
+        }
+        int cap = 2 * a.length + 1; // 每个元素至多引入一个新状态和一个克隆
+        int[][] go = new int[cap][101]; // 列号是实际读数，零值表示缺边
+        int[] len = new int[cap], link = new int[cap]; // 最大长度与后缀链接
+        int size = 1, last = 0; // 唯一初始状态为根
+        link[0] = -1; // 负一表示根没有更短的后缀
+        //> states(go,len,link,size,a[0],0).step(WRITE,"状态 0 表示空片段，后缀链接为 −1。","size",size,"last",last);
+        for (int x : a) { // 依次插入短数组的元素
+            int cur = size++; // 当前前缀的新终点
+            //> t.use("建表 a").focus(ai).ptr("x",ai++);states(go,len,link,size,x,cur).step(INSERT,"读入 "+x+"，增加状态 "+cur+"。转移栏显示各状态读入 "+x+" 后通向何处。","x",x,"last",last,"cur",cur);
+            len[cur] = len[last] + 1; // 新前缀比旧前缀长一
+            //> states(go,len,link,size,x,cur).var("新长度",len[cur]).step(WRITE,"新状态的最大长度为 "+len[cur]+"。");
+            int p = last; // 从最长旧后缀开始尝试延伸
+            while (p >= 0 && go[p][x] == 0) { // 给所有缺边的后缀补边
+                go[p][x] = cur; // 可以通过新字符抵达新终点
+                //> states(go,len,link,size,x,p).var("p",p).step(UPDATE_EDGE,"补边 "+p+" → "+cur+"，边上的数为 "+x+"。");
+                p = link[p]; // 转向下一组较短后缀
+                //> t.use("后缀链接").ptr("p",p>=0?p:null).var("p",p).step(MOVE_POINTER,p<0?"根也已经补完。":"沿后缀链接回到 "+p+"。");
+            }
+            if (p < 0) { // 先前未出现过这个字符
+                link[cur] = 0; // 除空串外没有可复用的旧后缀
+                //> states(go,len,link,size,x,cur).step(UPDATE_EDGE,"找不到原有转移，新状态的后缀链接回根。");
+            } else { // 第一次遇到原有的转移
+                int q = go[p][x]; // 找到原先的目标状态
+                //> states(go,len,link,size,x,q).var("q",q).quiz("现在需要拆分状态吗？",len[p]+1!=len[q],"目标最大长度超过当前长度加一时，要分离出更短的一组。").step(COMPARE,"已有边指向 "+q+"，比较需要的长度 "+(len[p]+1)+" 和目标长度 "+len[q]+"。");
+                if (len[p] + 1 == len[q]) { // 现有状态长度恰好合适
+                    link[cur] = q; // 可以直接复用
+                    //> states(go,len,link,size,x,cur).step(UPDATE_EDGE,"长度刚好，当前状态直接链接到 "+q+"。");
+                } else { // 长短后缀不再有完全相同的结束位置
+                    int clone = size++; // 分给较短的一组
+                    //> t.var("clone",clone).step(INSERT,"拆出状态 "+clone+"，让短片段保留原先的延伸能力。");
+                    go[clone] = go[q].clone(); // 独立复制转移表
+                    len[clone] = len[p] + 1; // 分裂点为当前后缀加上本次数字
+                    link[clone] = link[q]; // 继承旧的退路
+                    //> states(go,len,link,size,x,clone).step(WRITE,"新组继承原转移与后缀链接，长度上限降到 "+len[clone]+"。");
+                    while (p >= 0 && go[p][x] == q) { // 只改指向原目标的连续后缀
+                        go[p][x] = clone; // 较短者改走新组
+                        //> states(go,len,link,size,x,p).var("p",p).step(UPDATE_EDGE,"把状态 "+p+" 读到 "+x+" 的去向改为 "+clone+"。");
+                        p = link[p]; // 检查更短的后缀
+                    }
+                    link[q] = clone; // 原目标也拥有这个更短的后缀
+                    //> states(go,len,link,size,x,q).step(UPDATE_EDGE,"原目标 "+q+" 的后缀链接也要改到 "+clone+"。");
+                    link[cur] = clone; // 新终点同样退到短组
+                    //> states(go,len,link,size,x,cur).step(UPDATE_EDGE,"新终点的后缀链接设为 "+clone+"，拆分完成。");
+                }
+            }
+            last = cur; // 更新整个前缀所在状态
+            //> t.var("last",last).step(MOVE_POINTER,"前缀已经建好，当前终点为 "+last+"。");
+        }
+        int v = 0, length = 0, best = 0; // 从根开始匹配另一串
+        //> t.use("建表 a").focus().ptr().row("最长匹配",RESULT,new int[0]).step(SELECT_RANGE,"自动机建好。按顺序扫描另一串，匹配长度从 0 开始。","v",0,"length",0,"best",0);
+        for (int x : b) { // 每个新数字只读一次
+            //> int at=bi++; t.use("匹配 b").focus(at).ptr("x",at);states(go,len,link,size,x,v).step(READ,"在状态 "+v+" 尝试延伸数字 "+x+"。","x",x,"v",v,"length",length,"best",best);
+            while (v != 0 && go[v][x] == 0) { // 没有路就保留较短后缀
+                v = link[v]; // 严格减小可用最大长度
+                //> states(go,len,link,size,x,v).var("v",v).step(BACKTRACK,"当前状态无此转移，沿链接退到 "+v+"，不重新读取之前的数字。");
+                length = len[v]; // 改为退回状态实际可保留的长度
+                //> t.use("匹配 b").range(at-length,at).var("length",length).step(UPDATE_VARIABLE,"剩下连续的 "+length+" 项可以继续尝试。");
+            }
+            if (go[v][x] != 0) { // 若有边就延长一项
+                v = go[v][x]; // 抵达新状态
+                //> states(go,len,link,size,x,v).var("v",v).step(MOVE_POINTER,"成功转移到状态 "+v+"。");
+                length++; // 同一状态可能代表多个长度，只能加一
+                //> t.use("匹配 b").range(at+1-length,at+1).var("length",length).step(UPDATE_VARIABLE,"本次匹配延长为 "+length+"，不直接套用状态最大长度。");
+            }
+            best = Math.max(best, length); // 累计所有终点中的最大值
+            //> if(best>saved){saved=best; t.row("最长匹配",RESULT,Arrays.copyOfRange(b,at+1-best,at+1));} t.use("匹配 b").range(at+1-length,at+1).var("best",best).step(COMPARE,"以当前位置结束的长度为 "+length+"，全局最长为 "+best+"。");
+        }
+        return best; // 返回公共连续子数组的最大长度
+    }
+    //> private int ai,bi,saved;
+    //> private TraceBuilder states(int[][] go,int[] len,int[] link,int size,int x,int p){
+    //> String[] paths=new String[size];for(int i=0;i<size;i++)paths[i]=go[i][x]==0?"·":""+go[i][x];
+    //> return t.row("状态最大长度",DP,Arrays.copyOf(len,size)).focus(p).row("后缀链接",Arrays.copyOf(link,size)).focus(p).row("读 x 的去向",paths).focus(p).ptr("状态",p);
+    //> }

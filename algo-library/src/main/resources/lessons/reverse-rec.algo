@@ -1,0 +1,80 @@
+name=反转链表 · 递归反转
+topics=链表,递归与回溯
+difficulty=1
+lc=206
+slug=reverse-linked-list
+scene=任务单按完成顺序单向串联。要从最后完成的任务依次回看，改变已有节点的 next，让原来的末项成为新入口。 本次练习采用递归反转。
+format=一行整数，按头到尾的次序构成单链表。输出反转后依次访问到的值。相同的数字可以对应不同节点。
+pre=先手算第一个样例，标出需要保存的状态。建议对照原地反转指针，比较两者的访问顺序和额外空间。
+idea=先拆下首节点，递归反转余链，再让原来的第二个节点接回首节点。
+proof=原第二个节点反转后必为尾节点。将已断开的首节点接到它后面不产生环，归纳即可得到整链逆序。
+vars=head 是本层首节点，rest 是余链旧头，first 是余链反转后的新头。
+invariant=回程时后半段已经反向，原头的后继现在是已反向部分的尾部。
+time=O(n)，每个节点最多进入一次递归。
+space=O(n)，调用栈保存尚未接回的节点。
+boundary=空链直接返回空，一节点时它既是新头也是新尾。
+mistakes=返回的是最深处找到的新头，不能返回本层首节点。
+pitch=我采用递归反转。先拆下首节点，递归反转余链，再让原来的第二个节点接回首节点。回程时后半段已经反向，原头的后继现在是已反向部分的尾部。 时间复杂度为 O(n)，每个节点最多进入一次递归。
+template=public ListNode reverseList(ListNode head) {\n    if (head == null || head.next == null) return head;\n    ListNode rest = head.next;\n    head.next = null;\n    ListNode first = reverseList(rest);\n    rest.next = head;\n    return first;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int v) { val = v; }\n}\n\nListNode list(int[] values) {\n    ListNode head = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        ListNode node = new ListNode(values[i]);\n        node.next = head;\n        head = node;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode head) {\n    List<Integer> ans = new ArrayList<>();\n    for (; head != null; head = head.next) ans.add(head.val);\n    return ans;\n}
+case=1 2 3 4 5 => [5, 4, 3, 2, 1]
+case=[] => []
+case=9 => [9]
+case=1 1 2 => [2, 1, 1]
+run=int[] a=in.ints(); in.check(a.length<=48,"链表演示最多 48 个节点"); return s.values(s.reverseList(s.list(a)));
+%%
+    public ListNode reverseList(ListNode head) { // 返回反转后的头
+        //> if(all.isEmpty()){remember(head);draw(head,"head",head).step(START,"递归沿链深入，回程时把原首节点放到末尾。");}
+        //< t.enter("reverseList",ref(head));draw(head,"head",head).quiz("已经到达最短链了吗？",head==null||head.next==null,"空链或单节点不需要反转。").step(ENTER_FUNCTION,"本层从 "+ref(head)+" 开始。");
+        if (head == null || head.next == null) { // 递归终点
+            //< t.leave(ref(head)).step(RETURN_FUNCTION,"这一段已经无需改边。");
+            return head; // 新头是原来的最后一个节点
+        }
+        ListNode rest = head.next; // 保存原第二个节点
+        head.next = null; // 提前断开，避免回接时成环
+        //> draw(head,"head",head,"rest",rest).step(UPDATE_EDGE,"暂时拆下首节点，进入剩余链。");
+        ListNode first = reverseList(rest); // 只反转后面的链
+        rest.next = head; // 原第二个节点现在是余链的尾
+        //> draw(rest,"first",first,"tail",head).step(UPDATE_EDGE,"把 "+ref(head)+" 接到逆序链尾。");
+        //< t.leave(ref(first)).step(RETURN_FUNCTION,"保留新头 "+ref(first)+"，返回上一层。");
+        return first; // 回程中始终传递同一新头
+    }
+
+    static class ListNode { // 节点有值和指向后继的引用
+        int val; // 元素值与节点身份分开，相等的值也可以属于不同节点
+        ListNode next; // 保存后继节点的引用，尾节点的 next 为空
+        ListNode(int v) { val = v; } // 初始后继为 null
+    }
+
+    ListNode list(int[] values) { // 输入适配，从尾到头建立链表
+        ListNode head = null; // 先从空链表开始构造
+        for (int i = values.length - 1; i >= 0; i--) { // 倒序读数组再头插，链表最终顺序与数组相同
+            ListNode node = new ListNode(values[i]); // 为该元素分配独立节点
+            node.next = head; // 让新节点先连上旧表头，保留整条链
+            head = node; // 更新头引用，下一次将在它前面插入
+        }
+        return head; // 返回新建链表的首节点，空表返回 null
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取节点
+        List<Integer> ans = new ArrayList<>(); // 收集沿 next 可达的节点值
+        for (; head != null; head = head.next) ans.add(head.val); // 顺着 next 依次收集，走到 null 结束
+        return ans; // 按新链顺序返回可达的值
+    }
+    //> private final ArrayList<ListNode> all = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), removed = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //> for (ListNode h:heads) while(h!=null&&!all.contains(h)) { all.add(h); h=h.next; }
+    //> }
+    //> private String ref(ListNode p) { return p==null?"null":(sentinels.contains(p)?"dummy":p.val+" @"+all.indexOf(p)); }
+    //> private TraceBuilder draw(ListNode active,Object... ptr) {
+    //> var nodes=new ArrayList<Vertex>(); var edges=new ArrayList<Edge>(); var ps=new LinkedHashMap<String,Integer>();
+    //> for (int i=0;i<all.size();i++) {
+    //> ListNode p=all.get(i);
+    //> nodes.add(new Vertex(i,sentinels.contains(p)?"dummy":String.valueOf(p.val),p==active?ACTIVE:removed.contains(p)?MUTED:sentinels.contains(p)?FOCUS:NORMAL));
+    //> if (!removed.contains(p) && p.next!=null) edges.add(new Edge(i,all.indexOf(p.next),"next",true,p==active?ACTIVE:NORMAL));
+    //> }
+    //> for (int i=0;i<ptr.length;i+=2) if(ptr[i+1]!=null) ps.put((String)ptr[i],all.indexOf(ptr[i+1]));
+    //> return t.network(new Network("链表 · next",LIST,nodes,edges,ps));
+    //> }
+    //> private int pos(ListNode p){return p==null?-1:all.indexOf(p);}
+    //> private void init(ListNode head,ListNode dummy){remember(head);if(dummy!=null){all.add(dummy);sentinels.add(dummy);}}

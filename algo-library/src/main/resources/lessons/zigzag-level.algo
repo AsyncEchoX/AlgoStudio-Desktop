@@ -1,0 +1,115 @@
+name=二叉树的锯齿形层序遍历
+topics=二叉树,栈队列与堆
+difficulty=2
+lc=103
+slug=binary-tree-zigzag-level-order-traversal
+scene=逐层读出二叉树。第一行从左往右，第二行从右往左，此后每层交换一次方向，缺少的孩子不占输出位置。
+format=一行紧凑层序，null 表示空位，最多 63 个位置，[] 表示空树。输出按层分组的锯齿顺序。
+pre=队列、分层遍历和下标镜像。图上标亮当前节点，队列中的 @ 用来区分同值节点。
+idea=队列一直按从左到右的自然顺序扩展。每层开始锁定宽度，预留这一行的结果空间。反向层把第 i 个值写在宽度减一再减 i 的位置。
+proof=每轮从队首取出恰好本层那么多节点，下一层孩子按先左后右追加。正向下标与镜像下标都是一一对应的，所以每个结果位置只写一次。
+vars=q 存放待访问的节点，n 固定本层的宽度，forward 决定写入目标，at 是当前节点的落点。
+invariant=每一层开始时队列只含这一层的全部节点，并且顺序始终为从左到右。
+time=O(n)。每个节点进出队列各一次，直接写入最终位置，省去逐层反转。
+space=O(w) 辅助空间，w 为最大层宽。返回全部行另占 O(n)。
+boundary=空树返回空列表。只有一个节点的层虽然写法相同，处理完也要翻转方向。
+mistakes=不要在每次循环时重新求本层宽度，孩子正在加入队列。反向输出时也不改变孩子入队顺序。
+pitch=我固定队列方向，让下标负责转向。这样分层逻辑完全相同，逆序层也能常数时间写入每个元素。
+template=public List<List<Integer>> zigzagLevelOrder(TreeNode root) {\n    List<List<Integer>> ans = new ArrayList<>();\n    Deque<TreeNode> q = new ArrayDeque<>();\n    if (root != null) q.addLast(root);\n    boolean forward = true;\n    while (!q.isEmpty()) {\n        int n = q.size();\n        List<Integer> row = new ArrayList<>(Collections.nCopies(n, 0));\n        for (int i = 0; i < n; i++) {\n            TreeNode p = q.removeFirst();\n            int at = forward ? i : n - 1 - i;\n            row.set(at, p.val);\n            if (p.left != null) q.addLast(p.left);\n            if (p.right != null) q.addLast(p.right);\n        }\n        ans.add(row);\n        forward = !forward;\n    }\n    return ans;\n}\n\nstatic class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\n\nTreeNode tree(String[] a) {\n    if (a.length == 0 || a.length == 1 && a[0].equals("null")) return null;\n    if (a[0].equals("null")) throw new IllegalArgumentException("空根不能再有孩子");\n    TreeNode root = new TreeNode(Integer.parseInt(a[0]));\n    Deque<TreeNode> q = new ArrayDeque<>();\n    q.addLast(root);\n    int i = 1;\n    while (i < a.length) {\n        if (q.isEmpty()) throw new IllegalArgumentException("输入中有找不到父节点的孩子");\n        TreeNode p = q.removeFirst();\n        if (!a[i].equals("null")) q.addLast(p.left = new TreeNode(Integer.parseInt(a[i])));\n        i++;\n        if (i < a.length && !a[i].equals("null")) q.addLast(p.right = new TreeNode(Integer.parseInt(a[i])));\n        i++;\n    }\n    return root;\n}
+case=3 9 20 null null 15 7 => [[3], [20, 9], [15, 7]]
+case=[] => []
+case=1 => [[1]]
+case=1 2 3 4 5 6 7 8 null null 9 => [[1], [3, 2], [4, 5, 6, 7], [9, 8]]
+case=2 null 3 4 null null 5 => [[2], [3], [4], [5]]
+run=String[] a=in.words(); in.check(a.length<=63,"层序最多 63 个位置"); return s.zigzagLevelOrder(s.tree(a));
+%%
+    public List<List<Integer>> zigzagLevelOrder(TreeNode root) { // 每层直接写到目标下标
+        List<List<Integer>> ans = new ArrayList<>(); // 保存已经完成的整行
+        //> index(root); t.network(view(root)).row("已完成的层",RESULT,ans).step(START,"先从左向右读根所在的一层。输出方向会变，孩子的入队顺序始终不变。","root",ref(root));
+        Deque<TreeNode> q = new ArrayDeque<>(); // 队首先读，队尾追加
+        if (root != null) q.addLast(root); // 空树不入队
+        //> t.row("层序队列",QUEUE,q.stream().map(this::ref).toList()).step(ENQUEUE,root==null?"空树没有待访问节点。":"根节点先入队。");
+        boolean forward = true; // 第一行是正向
+        while (!q.isEmpty()) { // 还有一层需要处理
+            int n = q.size(); // 当前队长是本层宽度
+            //> t.step(SELECT_RANGE,"本层有 "+n+" 个节点，按"+(forward?"从左到右":"从右到左")+"写入。","n",n,"forward",forward);
+            List<Integer> row = new ArrayList<>(Collections.nCopies(n, 0)); // 一次分配本层结果
+            //> String[] shown=new String[n]; Arrays.fill(shown,"·"); t.row("本层落点",ARRAY,shown).step(WRITE,"预留 "+n+" 个格子，圆点表示尚未写入。");
+            for (int i = 0; i < n; i++) { // 仅消费本层旧节点
+                TreeNode p = q.removeFirst(); // 读取自然顺序的下一个节点
+                //> t.network(view(p)).row("层序队列",QUEUE,q.stream().map(this::ref).toList()).step(DEQUEUE,"取出 "+ref(p)+"，它在本层从左数的下标为 "+i+"。","n",n,"i",i,"p",ref(p),"forward",forward);
+                int at = forward ? i : n - 1 - i; // 镜像映射无需翻转整行
+                //> t.use("本层落点").ptr("at",at).var("at",at).quiz("当前节点应写入本层哪个下标？",at,forward?"正向使用 i。":"反向使用 n−1−i。").step(MOVE_POINTER,(forward?"正向":"镜像")+"下标为 "+at+"。");
+                row.set(at, p.val); // 将值放到最终位置
+                //> shown[at]=""+p.val; t.row("本层落点",shown).focus(at).step(WRITE,"把 "+p.val+" 写入下标 "+at+"。");
+                if (p.left != null) { // 左孩子总是先入队
+                    q.addLast(p.left); // 等待下一轮访问
+                    //> t.network(view(p,p.left)).row("层序队列",QUEUE,q.stream().map(this::ref).toList()).focus(q.size()-1).step(ENQUEUE,"左孩子 "+ref(p.left)+" 进入队尾。");
+                }
+                if (p.right != null) { // 再看右孩子
+                    q.addLast(p.right); // 队列始终为自然顺序
+                    //> t.network(view(p,p.right)).row("层序队列",QUEUE,q.stream().map(this::ref).toList()).focus(q.size()-1).step(ENQUEUE,"右孩子 "+ref(p.right)+" 排在已入队节点之后。");
+                }
+                //> complete(p);
+            }
+            ans.add(row); // 收下本层完成的结果
+            //> t.network(view(null)).row("已完成的层",RESULT,ans).focus(ans.size()-1).step(WRITE,"本层完成，得到 "+row+"。");
+            forward = !forward; // 只在层末切换一次
+            //> t.var("forward",forward).step(UPDATE_VARIABLE,"若还有下一层，将"+(forward?"正向":"反向")+"写入。");
+        }
+        //< t.network(view(null)).step(RETURN_FUNCTION,"已按交替方向保存 "+ans.size()+" 层，返回完整序列。");
+        return ans; // 层序由外层列表保留
+    }
+
+    static class TreeNode { // 二叉树的基本节点
+        int val; // 当前节点的值
+        TreeNode left, right; // 左右子树根，空位为 null
+        TreeNode(int val) { this.val = val; } // 开始时没有孩子
+    }
+
+    TreeNode tree(String[] a) { // 从紧凑层序输入构造树
+        if (a.length == 0 || a.length == 1 && a[0].equals("null")) return null; // 空树
+        if (a[0].equals("null")) throw new IllegalArgumentException("空根不能再有孩子"); // 空根之后没有可连接的父节点，拒绝多余输入
+        TreeNode root = new TreeNode(Integer.parseInt(a[0])); // 第一项为树根
+        Deque<TreeNode> q = new ArrayDeque<>(); // 只为真实节点读取孩子
+        q.addLast(root); // 根先排队
+        int i = 1; // 已经读完根
+        while (i < a.length) { // 按父节点顺序成对消费孩子
+            if (q.isEmpty()) throw new IllegalArgumentException("输入中有找不到父节点的孩子"); // 实节点已处理完却还有孩子，层序结构不合法
+            TreeNode p = q.removeFirst(); // 当前待接孩子的父节点
+            if (!a[i].equals("null")) q.addLast(p.left = new TreeNode(Integer.parseInt(a[i]))); // 左孩子
+            i++; // 即使为空也要消费该位置
+            if (i < a.length && !a[i].equals("null")) q.addLast(p.right = new TreeNode(Integer.parseInt(a[i]))); // 右孩子
+            i++; // 下一对属于下一个父节点
+        }
+        return root; // 输入省略的末尾孩子保持为空
+    }
+
+
+    //> private final List<TreeNode> ids = new ArrayList<>();
+    //> private final Set<TreeNode> branch = new HashSet<>(), finished = new HashSet<>();
+    //> private void index(TreeNode root) {
+    //>     if (root == null || ids.contains(root)) return;
+    //>     Deque<TreeNode> q = new ArrayDeque<>(); q.add(root);
+    //>     while (!q.isEmpty()) {
+    //>         TreeNode v = q.remove(); if (ids.contains(v)) continue;
+    //>         ids.add(v); if (v.left != null) q.add(v.left); if (v.right != null) q.add(v.right);
+    //>     }
+    //> }
+    //> private String ref(TreeNode v) { return v==null ? "null" : v.val+" @"+ids.indexOf(v); }
+    //> private void complete(TreeNode v) { if(v!=null) { branch.remove(v); finished.add(v); } }
+    //> private Network view(TreeNode v) { return view(v,null); }
+    //> private Network view(TreeNode v,TreeNode other) {
+    //>     var nodes = new ArrayList<Vertex>(); var edges = new ArrayList<Edge>();
+    //>     for(int i=0;i<ids.size();i++) {
+    //>         TreeNode p=ids.get(i);
+    //>         Mark m=p==v?ACTIVE:p==other?FOCUS:branch.contains(p)?Mark.PATH:finished.contains(p)?DONE:NORMAL;
+    //>         nodes.add(new Vertex(i,String.valueOf(p.val),m));
+    //>         for(int j=0;j<2;++j) {
+    //>             TreeNode c=j==0?p.left:p.right; if(c==null) continue;
+    //>             Mark edge=c==v?ACTIVE:c==other?FOCUS:branch.contains(c)?Mark.PATH:finished.contains(c)?DONE:NORMAL;
+    //>             edges.add(new Edge(i,ids.indexOf(c),j==0?"L":"R",true,edge));
+    //>         }
+    //>     }
+    //>     return new Network("二叉树",TREE,nodes,edges,Map.of());
+    //> }

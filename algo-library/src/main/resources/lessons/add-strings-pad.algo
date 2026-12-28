@@ -1,0 +1,44 @@
+name=字符串相加 · 补齐位数再进位
+topics=字符串
+difficulty=1
+lc=415
+slug=add-strings
+scene=两笔金额长到无法放入机器整数。只读十进制字符，像列竖式一样从个位算到最高位，写出完整的和。 本次练习采用补齐位数再进位。
+format=两行各一个无符号十进制整数，每行 1 至 120 位。除 0 本身外不能有前导零。输出十进制和。
+pre=先手算第一个样例，标出需要保存的状态。建议对照逆向双指针逐位进位，比较两者的访问顺序和额外空间。
+idea=给较短的数字在左侧补零，再从右到左相加相同下标的两位，并把是否进位留给更高位。
+proof=左侧补零不改变数值。处理一列后低位已确定，十位作为下一列的进位，因此结果逐位与十进制加法一致。
+vars=x、y 是等长数字串，carry 是进位，digits 比输入多一格，首格用于可能产生的最高位。
+invariant=从低位向高位计算时，已写入的各位都已确定，只有一位进位需要传给下一轮。
+time=O(max(m,n))，补位和逐列计算各一次。
+space=O(max(m,n))，补齐后的字符串和输出缓冲。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　0 / 0 → 0　8 / 7 → 15
+mistakes=额外首位只在还有进位时输出。输入为两个零也应保留一个零。
+pitch=我采用补齐位数再进位。给较短的数字在左侧补零，再从右到左相加相同下标的两位，并把是否进位留给更高位。从低位向高位计算时，已写入的各位都已确定，只有一位进位需要传给下一轮。 时间复杂度为 O(max(m,n))，补位和逐列计算各一次。
+template=public String addStrings(String a, String b) {\n    int n = Math.max(a.length(), b.length());\n    String x = "0".repeat(n - a.length()) + a;\n    String y = "0".repeat(n - b.length()) + b;\n    char[] digits = new char[n + 1];\n    int carry = 0;\n    for (int i = n - 1; i >= 0; i--) {\n        int sum = x.charAt(i) - '0' + y.charAt(i) - '0' + carry;\n        digits[i + 1] = (char)('0' + sum % 10);\n        carry = sum / 10;\n    }\n    digits[0] = (char)('0' + carry);\n    return new String(digits, 1 - carry, n + carry);\n}
+case=999|76 => 1075
+case=0|0 => 0
+case=8|7 => 15
+case=123|456 => 579
+case=1|99999999999999999999 => 100000000000000000000
+run=String a=in.line(),b=in.line(); for(String x:List.of(a,b)) in.check(x.matches("0|[1-9][0-9]{0,119}"),"请输入 1 至 120 位十进制数，非零数不能带前导零"); return s.addStrings(a,b);
+%%
+    public String addStrings(String a, String b) { // 补齐长度后对位相加
+        int n = Math.max(a.length(), b.length()); // 对齐后的位数
+        String x = "0".repeat(n - a.length()) + a; // 左边补零不改变值
+        String y = "0".repeat(n - b.length()) + b; // 对齐相同位权
+        char[] digits = new char[n + 1]; // 多留一位
+        int carry = 0; // 最低位没有外来进位
+        //> t.row("对齐甲",STRING,x).row("对齐乙",STRING,y).var("carry",0).step(START,"两个数字右对齐，空缺的高位统一补零。");
+        for (int i = n - 1; i >= 0; i--) { // 从个位走向最高位
+            int sum = x.charAt(i) - '0' + y.charAt(i) - '0' + carry; // 先扣除字符零的编码
+            //> t.use("对齐甲").focus(i).use("对齐乙").focus(i).var("sum",sum).quiz("这一列写哪个数字？",sum%10,"当前列保留个位，十位送往下一列。").step(READ,"含进位的列和为 "+sum+"。");
+            digits[i + 1] = (char)('0' + sum % 10); // 留下个位
+            carry = sum / 10; // 把十位传给下一列
+            //> t.row("数字",STRING,new String(digits).replace((char)0,'·')).focus(i+1).var("carry",carry).step(WRITE,"写入 "+digits[i+1]+"，向前进 "+carry+"。");
+        }
+        digits[0] = (char)('0' + carry); // 最高位只可能为零或一
+        //> t.row("数字",STRING,digits).range(1-carry,n+1).step(WRITE,"判断是否需要额外首位。");
+        //< t.var("长度",n+carry).step(RETURN_FUNCTION,"取出有效区间。");
+        return new String(digits, 1 - carry, n + carry); // 无进位时跳过额外的零
+    }

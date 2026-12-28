@@ -1,0 +1,64 @@
+name=最长公共前缀 · 二分可行前缀长度
+topics=字符串,基础算法
+difficulty=1
+lc=14
+slug=longest-common-prefix
+scene=搜索框收到一组候选单词，需要补全所有候选都一致的开头。任何一行提前结束或当前列不同，都不能继续向右补全。 本次练习采用二分可行前缀长度。
+format=第一行输入至多 32 个小写英文单词，每个最多 80 个字母，用空格分开。两个英文双引号表示空单词，[] 表示空列表。输出公共前缀。
+pre=先手算第一个样例，标出需要保存的状态。建议对照逐列比较并在首个分歧处停止，比较两者的访问顺序和额外空间。
+idea=在零和最短单词长度之间二分前缀长度。检查每个词的前 k 个字符是否与首词相同，据此调整长度范围。
+proof=如果长度 k 可行，那么所有更短的长度也可行。若长度 k 出现差异，更长的前缀一定仍保留这个差异，因此可按单调性二分。
+vars=lo 是已确认可行的长度，hi 是可能的最大长度，k 取上中点，ok 表示所有单词是否匹配。
+invariant=长度下界始终可行，超过上界的任何前缀都已经被排除。
+time=O(n+nL log(L+1))，n 是词数，L 为最短词长度。每轮至多检查 nL 个字符。
+space=O(1) 额外空间，按下标比较，最终只复制答案。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　dog racecar car → ""　ab abc abacus → ab
+mistakes=可行时把下界移到中点，需要向上取整，否则区间只差一时可能无法前进。
+pitch=我采用二分可行前缀长度。在零和最短单词长度之间二分前缀长度。长度下界始终可行，超过上界的任何前缀都已经被排除。 时间复杂度为 O(n+nL log(L+1))，n 是词数，L 为最短词长度。每轮至多检查 nL 个字符。
+template=public String longestCommonPrefix(String[] words) {\n    if (words.length == 0) return "";\n    int lo = 0, hi = words[0].length();\n    for (String word : words) hi = Math.min(hi, word.length());\n    while (lo < hi) {\n        int k = lo + (hi - lo + 1) / 2;\n        boolean ok = true;\n        for (int i = 1; i < words.length && ok; i++) {\n            String word = words[i];\n            for (int j = 0; j < k; j++) {\n                if (word.charAt(j) != words[0].charAt(j)) {\n                    ok = false;\n                    break;\n                }\n            }\n        }\n        if (ok) lo = k; else {\n            hi = k - 1;\n        }\n    }\n    return words[0].substring(0, lo);\n}
+case=flower flow flight => fl
+case=dog racecar car => ""
+case=ab abc abacus => ab
+case=a a a => a
+case=solo => solo
+case=cat "" car => ""
+case=[] => ""
+run=String[] a=in.words(); in.check(a.length<=32,"最多 32 个单词"); for(int i=0;i<a.length;i++){ if(a[i].equals("\"\""))a[i]=""; in.check(a[i].matches("[a-z]{0,80}"),"每项限 80 个小写字母"); } return s.longestCommonPrefix(a);
+%%
+    public String longestCommonPrefix(String[] words) { // 求所有字符串的公共前缀
+        //> t.row("单词",words).step(START,"公共前缀必须位于每个单词的开头。");
+        if (words.length == 0) { // 没有单词
+            //< t.step(RETURN_FUNCTION,"空列表没有非空前缀。");
+            return ""; // 空前缀
+        }
+        int lo = 0, hi = words[0].length(); // 空前缀始终可行
+        for (String word : words) { // 找出最短长度
+            hi = Math.min(hi, word.length()); // 收紧上界
+        }
+        //< t.row("首词",STRING,words[0]).range(0,hi).var("上界",hi).step(SELECT_RANGE,"公共前缀不超过最短单词。");
+        while (lo < hi) { // 尝试更长的公共部分
+            int k = lo + (hi - lo + 1) / 2; // 上中点保证前进
+            //> t.use("首词").range(0,k).var("下界",lo).var("上界",hi).var("长度",k).step(SELECT_RANGE,"试探长度 "+k+"。");
+            boolean ok = true; // 遇到差异即失败
+            for (int i = 1; i < words.length && ok; i++) { // 逐词比对
+                String word = words[i]; // 不生成前缀副本
+                //> t.use("单词").focus(i).row("比较词",STRING,word).range(0,k).quiz("当前词的前 "+k+" 个字符匹配吗？",word.regionMatches(0,words[0],0,k),"与首词的相同区间比较。").step(COMPARE,"核对第 "+(i+1)+" 个单词。");
+                for (int j = 0; j < k; j++) { // 每对字符顺次比较
+                    if (word.charAt(j) != words[0].charAt(j)) { // 找到首个差异
+                        ok = false; // 当前长度不可行
+                        //> t.use("比较词").focus(j).use("首词").focus(j).step(PRUNE,"下标 "+j+" 已经不同。");
+                        break; // 无须比较剩余字符
+                    }
+                }
+            }
+            if (ok) { // 所有词都通过
+                lo = k; // 保留并尝试更长
+                //> t.var("下界",lo).step(MOVE_POINTER,"此长度可行，提高下界。");
+            } else { // 已有失败词
+                hi = k - 1; // 移除所有更长前缀
+                //> t.var("上界",hi).step(MOVE_POINTER,"缩短上界，再试更短长度。");
+            }
+        }
+        //< t.use("首词").range(0,lo).focus().step(RETURN_FUNCTION,"最大可行长度为 "+lo+"。");
+        return words[0].substring(0, lo); // 截取最长公共前缀
+    }

@@ -1,0 +1,51 @@
+name=最长有效括号 · 未匹配位置栈
+topics=栈队列与堆
+difficulty=3
+lc=32
+slug=longest-valid-parentheses
+scene=一串圆括号中混有多余的左括号或右括号。找出其中最长的一段连续且完整匹配的括号，求其长度。 本次练习采用未匹配位置栈。
+format=输入一行仅含左右圆括号的字符串，最长 80 个字符，空串写 ""。输出最长连续合法括号片段的长度。
+pre=先手算第一个样例，标出需要保存的状态。建议对照以右括号结尾的动态规划，比较两者的访问顺序和额外空间。
+idea=用栈保存尚未匹配的左括号下标，栈底最初放负一。读到右括号就弹出一项，若栈空则把当前位置作为新的断点。
+proof=每次成功配对后，栈顶是最近一个不能纳入合法后缀的位置。当前下标减去栈顶就是以此处结束的最长合法长度。
+vars=st 保存断点与未配对位置，i 为扫描位置，best 为最好长度。
+invariant=栈里保留有效片段之前的分界和还未匹配的左括号位置。
+time=O(n)，每个位置入栈出栈至多各一次。
+space=O(n)，连续左括号需要保存全部下标。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　(() → 2　()(()) → 6
+mistakes=栈底的负一是计算长度所需的边界，遇到多余右括号要重置边界。
+pitch=我采用未匹配位置栈。用栈保存尚未匹配的左括号下标，栈底最初放负一。栈里保留有效片段之前的分界和还未匹配的左括号位置。 时间复杂度为 O(n)，每个位置入栈出栈至多各一次。
+template=public int longestValidParentheses(String s) {\n    Deque<Integer> st = new ArrayDeque<>();\n    st.addLast(-1);\n    int best = 0;\n    for (int i = 0; i < s.length(); i++) {\n        if (s.charAt(i) == '(') st.addLast(i); else {\n            st.removeLast();\n            if (st.isEmpty()) st.addLast(i); else {\n                int boundary = st.getLast();\n                best = Math.max(best, i - boundary);\n            }\n        }\n    }\n    return best;\n}
+case=)()()) => 4
+case=(() => 2
+case=()(()) => 6
+case="" => 0
+case=((( => 0
+run=String text = in.line(); in.check(text.matches("[()]{0,80}"), "仅接受至多 80 个圆括号"); return s.longestValidParentheses(text);
+%%
+    public int longestValidParentheses(String s) { // 记录未匹配位置来计算后缀长度
+        Deque<Integer> st = new ArrayDeque<>(); // 末端是栈顶
+        st.addLast(-1); // 首字符之前的断点
+        int best = 0; // 暂无有效片段
+        //> t.row("字符",STRING,s).row("断点与左括号",STACK,st).var("best",best).step(START,"栈底先放 −1，便于计算从首字符开始的长度。");
+        for (int i = 0; i < s.length(); i++) { // 逐个读入
+            //< t.use("字符").ptr("i",i).focus(i).quiz("应将当前位置作为左括号压栈吗？",s.charAt(i)=='(',"只有左括号等待后续配对。").step(READ,"当前字符为 "+s.charAt(i)+"。");
+            if (s.charAt(i) == '(') { // 新开括号
+                st.addLast(i); // 等待配对
+                //> t.row("断点与左括号",STACK,st).focus(st.size()-1).step(PUSH,"压入下标 "+i+"。");
+            } else { // 当前是闭括号
+                st.removeLast(); // 匹配左括号或消耗上一个断点
+                //> t.row("断点与左括号",STACK,st).step(POP,"检查弹出后是否还有边界。");
+                if (st.isEmpty()) { // 出现无法匹配的右括号
+                    st.addLast(i); // 当前下标成为新断点
+                    //> t.row("断点与左括号",STACK,st).use("字符").range(-1,-1).step(PUSH,"把失配位置 "+i+" 作为新边界。");
+                } else { // 成功配对
+                    int boundary = st.getLast(); // 最近不能纳入后缀的位置
+                    best = Math.max(best, i - boundary); // 区间从边界后一位开始
+                    //> t.use("字符").range(boundary+1,i+1).var("best",best).step(UPDATE_VARIABLE,"当前合法后缀长 "+(i-boundary)+"，最长为 "+best+"。");
+                }
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"所有右端点均已考察。");
+        return best; // 全局最佳
+    }

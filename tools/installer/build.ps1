@@ -39,7 +39,7 @@ try {
         $writer.WriteLine($digest+[char]9+$name)
     }
 } finally { $writer.Dispose(); $zipFile.Dispose(); $hash.Dispose() }
-foreach($file in @('AlgoStudio.exe','app/AlgoStudio.cfg',"app/algo-desktop-$Version.jar",'runtime/bin/java.exe','cpp/bin/g++.exe','cpp/bin/gdb.exe','cpp/algostudio-lessons.exe')){
+foreach($file in @('AlgoStudio.exe','app/AlgoStudio.cfg',"app/algo-desktop-$Version.jar",'runtime/bin/java.exe','cpp/bin/g++.exe','cpp/bin/gdb.exe','cpp/bin/python.exe','cpp/algostudio-lessons.exe')){
     if(!$seen.Contains($file)){throw "Missing required payload file: $file"}
 }
 Write-Host "Manifest contains $($seen.Count) files, $size bytes."

@@ -1,0 +1,108 @@
+name=排序链表 · 快慢指针递归归并
+topics=链表,递归与回溯
+difficulty=2
+lc=148
+slug=sort-list
+scene=记录通过 next 串联，无法用下标跳到任意位置。重排链上节点，让记录按数值从小到大出现。 本次练习采用快慢指针递归归并。
+format=一行链表节点值，最多 48 项，可含负数和重复值。输出升序链表。
+pre=先手算第一个样例，标出需要保存的状态。建议对照自底向上链表归并，比较两者的访问顺序和额外空间。
+idea=用快慢指针将链切成两个更短的非空段，分别递归排序，再逐头比较完成归并。
+proof=长度为零或一时已经有序。若两段已各自有序，每次接入两段中更小的头就能得到完整有序链，按链长归纳得证。
+vars=slow 指向左段末尾，fast 每轮走两步，right 是断开后右段首节点，a 和 b 为排好序的段。
+invariant=递归分出的两段互不交叉，归并前每一段都已分别有序。
+time=O(n log n)，每层查找中点与归并合计线性。
+space=O(log n) 递归栈，复用原节点。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　-1 5 3 4 0 → [-1, 0, 3, 4, 5]　[] → []
+mistakes=长度为二时 slow 必须停在第一个节点，快指针从第二个节点出发才能保证子问题严格缩小。
+pitch=我采用快慢指针递归归并。用快慢指针将链切成两个更短的非空段，分别递归排序，再逐头比较完成归并。递归分出的两段互不交叉，归并前每一段都已分别有序。 时间复杂度为 O(n log n)，每层查找中点与归并合计线性。
+template=public ListNode sortList(ListNode head) {\n    if (head == null || head.next == null) return head;\n    ListNode slow = head, fast = head.next;\n    while (fast != null && fast.next != null) {\n        slow = slow.next;\n        fast = fast.next.next;\n    }\n    ListNode right = slow.next;\n    slow.next = null;\n    ListNode a = sortList(head);\n    ListNode b = sortList(right);\n    ListNode first = merge(a, b);\n    return first;\n}\nprivate ListNode merge(ListNode a, ListNode b) {\n    ListNode dummy = new ListNode(0);\n    ListNode tail = dummy;\n    while (a != null && b != null) {\n        if (a.val <= b.val) {\n            tail.next = a;\n            a = a.next;\n        } else {\n            tail.next = b;\n            b = b.next;\n        }\n        tail = tail.next;\n    }\n    tail.next = a == null ? b : a;\n    return dummy.next;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int v) { val = v; }\n}\n\nListNode list(int[] values) {\n    ListNode head = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        ListNode node = new ListNode(values[i]);\n        node.next = head;\n        head = node;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode head) {\n    List<Integer> ans = new ArrayList<>();\n    for (; head != null; head = head.next) ans.add(head.val);\n    return ans;\n}
+case=4 2 1 3 => [1, 2, 3, 4]
+case=-1 5 3 4 0 => [-1, 0, 3, 4, 5]
+case=[] => []
+case=4 => [4]
+case=3 2 3 2 1 => [1, 2, 2, 3, 3]
+run=int[] a=in.ints(); in.check(a.length<=48,"链表最多演示 48 个节点"); return s.values(s.sortList(s.list(a)));
+%%
+    public ListNode sortList(ListNode head) { // 对当前段进行归并排序
+        //> if(all.isEmpty()){remember(head);draw(head,"head",head).step(START,"先切成两段，分别排好后再接起来。");}
+        //< t.enter("sortList",ref(head));draw(head,"head",head).quiz("还需要拆分吗？",head!=null&&head.next!=null,"至少两个节点才需要拆分。").step(ENTER_FUNCTION,"进入起点为 "+ref(head)+" 的子链。");
+        if (head == null || head.next == null) { // 只有零或一个节点
+            //< t.leave(ref(head)).step(RETURN_FUNCTION,"当前子链已经有序。");
+            return head; // 原样交付
+        }
+        ListNode slow = head, fast = head.next; // 快指针先领先一步
+        while (fast != null && fast.next != null) { // 保持两个位置的路程关系
+            slow = slow.next; // 慢指针走一步
+            fast = fast.next.next; // 快指针走两步
+            //> draw(slow,"slow",slow,"fast",fast).step(MOVE_POINTER,"寻找左段最后一个节点。");
+        }
+        ListNode right = slow.next; // 先保存右段入口
+        slow.next = null; // 切断原边
+        //> draw(slow,"左",head,"右",right).step(UPDATE_EDGE,"在 "+ref(slow)+" 之后断开。");
+        ListNode a = sortList(head); // 递归排序左侧
+        ListNode b = sortList(right); // 递归排序右侧
+        ListNode first = merge(a, b); // 已有序的两个段可以直接归并
+        //< t.leave(ref(first));draw(first,"结果",first).step(RETURN_FUNCTION,"当前段已经有序，继续回到上层。");
+        return first; // 当前段首节点
+    }
+    private ListNode merge(ListNode a, ListNode b) { // 原地把两个升序段连起来
+        ListNode dummy = new ListNode(0); // 构建中的结果入口
+        ListNode tail = dummy; // 保存新链尾
+        //> all.add(dummy);sentinels.add(dummy);draw(tail,"a",a,"b",b,"tail",tail).quiz("有一侧已经为空吗？",a==null||b==null,"空链可直接接上另一侧。").step(ENTER_FUNCTION,"合并 "+ref(a)+" 与 "+ref(b)+" 开始的两段。");
+        while (a != null && b != null) { // 两个候选都存在
+            //< draw(tail,"a",a,"b",b,"tail",tail).quiz("本次选择左头吗？",a.val<=b.val,"值相同时优先左侧。").step(COMPARE,"比较 "+a.val+" 和 "+b.val+"。");
+            if (a.val <= b.val) { // 选择左侧
+                tail.next = a; // 左头接入
+                a = a.next; // 前移左头
+            } else { // 选择右侧
+                tail.next = b; // 右头接入
+                b = b.next; // 前移右头
+            }
+            tail = tail.next; // 更新已处理前缀的尾
+            //> draw(tail,"a",a,"b",b,"tail",tail).step(UPDATE_EDGE,"已接入 "+ref(tail)+"。");
+        }
+        tail.next = a == null ? b : a; // 剩余一侧整体接入
+        //> draw(tail,"余链",tail.next).step(UPDATE_EDGE,"将剩下的有序部分接到结果末尾。");
+        //< all.removeLast();sentinels.remove(dummy);draw(dummy.next,"合并",dummy.next).step(RETURN_FUNCTION,"返回本次合并的新头。");
+        return dummy.next; // 不带哨兵返回
+    }
+
+    static class ListNode { // 节点有值和指向后继的引用
+        int val; // 元素值与节点身份分开，相等的值也可以属于不同节点
+        ListNode next; // 保存后继节点的引用，尾节点的 next 为空
+        ListNode(int v) { val = v; } // 初始后继为 null
+    }
+
+    ListNode list(int[] values) { // 输入适配，从尾到头建立链表
+        ListNode head = null; // 先从空链表开始构造
+        for (int i = values.length - 1; i >= 0; i--) { // 倒序读数组再头插，链表最终顺序与数组相同
+            ListNode node = new ListNode(values[i]); // 为该元素分配独立节点
+            node.next = head; // 让新节点先连上旧表头，保留整条链
+            head = node; // 更新头引用，下一次将在它前面插入
+        }
+        return head; // 返回新建链表的首节点，空表返回 null
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取节点
+        List<Integer> ans = new ArrayList<>(); // 收集沿 next 可达的节点值
+        for (; head != null; head = head.next) ans.add(head.val); // 顺着 next 依次收集，走到 null 结束
+        return ans; // 按新链顺序返回可达的值
+    }
+    //> private final ArrayList<ListNode> all = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), removed = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //> for (ListNode h:heads) while(h!=null&&!all.contains(h)) { all.add(h); h=h.next; }
+    //> }
+    //> private String ref(ListNode p) { return p==null?"null":(sentinels.contains(p)?"dummy":p.val+" @"+all.indexOf(p)); }
+    //> private TraceBuilder draw(ListNode active,Object... ptr) {
+    //> var nodes=new ArrayList<Vertex>(); var edges=new ArrayList<Edge>(); var ps=new LinkedHashMap<String,Integer>();
+    //> for (int i=0;i<all.size();i++) {
+    //> ListNode p=all.get(i);
+    //> nodes.add(new Vertex(i,sentinels.contains(p)?"dummy":String.valueOf(p.val),p==active?ACTIVE:removed.contains(p)?MUTED:sentinels.contains(p)?FOCUS:NORMAL));
+    //> if (!removed.contains(p) && p.next!=null) edges.add(new Edge(i,all.indexOf(p.next),"next",true,p==active?ACTIVE:NORMAL));
+    //> }
+    //> for (int i=0;i<ptr.length;i+=2) if(ptr[i+1]!=null) ps.put((String)ptr[i],all.indexOf(ptr[i+1]));
+    //> return t.network(new Network("链表 · next",LIST,nodes,edges,ps));
+    //> }
+    //> private int pos(ListNode p){return p==null?-1:all.indexOf(p);}
+    //> private void init(ListNode head,ListNode dummy){remember(head);if(dummy!=null){all.add(dummy);sentinels.add(dummy);}}

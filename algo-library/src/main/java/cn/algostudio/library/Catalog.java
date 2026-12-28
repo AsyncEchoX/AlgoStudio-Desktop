@@ -25,8 +25,16 @@ public final class Catalog {
         if(l==null) throw new IllegalArgumentException("未找到课程 "+id);
         return l;
     }
+    public static Lesson get(String id, Language language){
+        return switch(language){
+            case JAVA -> get(id);
+            case CPP -> CppCatalog.get(id);
+            case PYTHON -> PythonCatalog.get(id);
+        };
+    }
     public static Collection<Lesson> all(){return ALL.values();}
     public static Optional<Lesson> byNumber(int n) { return all().stream().filter(l->l.leetcode()==n)
+            .filter(l->CodeTop.forProblem(l.id()).map(e->e.originalId().equals(l.id()) || STARS.contains(l.id())).orElse(true))
             .min(Comparator.comparingInt(l->STARS.contains(l.id())?0:
                 Set.of("range-search","window-max","kth-largest","courses","trie","valid-bst","lower").contains(l.id())?1:10+l.id().length())); }
     static String read(String file) {

@@ -1,0 +1,54 @@
+name=单词拆分 · 可达位置广搜
+topics=图论,字符串
+difficulty=2
+lc=139
+slug=word-break
+scene=一段文字丢失了所有空格。只允许使用词典里的词，可以重复选词，判断能否把整段文字完整切分出来。 本次练习采用可达位置广搜。
+format=第一行目标串 s，第二行若干词组成的字典，空格分隔。空串写 ""，空字典写 []。使用小写英文字母，字符串最长 40，字典至多 16 词，每词最长 20。输出是否可用字典词完整拼接，可重复使用。
+pre=先手算第一个样例，标出需要保存的状态。建议对照有效前缀可达性，比较两者的访问顺序和额外空间。
+idea=把字符串的每个切分位置看作一个节点。某个字典词能从当前下标开始匹配，就沿边到达这个词结束后的位置。队列从零出发遍历所有可达位置。
+proof=任意一条从零开始的路径都对应一个由字典词拼成的前缀。反过来每个合法拼接都给出一条这样的路径。相同下标以后的选择不依赖此前用词，因此只需扩展一次。
+vars=q 保存新发现的可达位置，i 是正在扩展的起点，j 是一个词之后的位置。ok 同时记录可达性和去重。
+invariant=每个切分点只在首次确认可达时入队，所有待扩展的切分点都有至少一种合法拼法。
+time=O(n·(D+1))，D 为字典总字符数，每个可达下标至多逐词试配一次。
+space=O(n)，队列和可达标记只与目标长度有关。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　applepenapple / apple pen → true　catsandog / cats dog sand and cat → false
+mistakes=标记的是单词之后的位置。目标为空时零就是终点，字典为空且目标非空时无法前进。
+pitch=我采用可达位置广搜。把字符串的每个切分位置看作一个节点。每个切分点只在首次确认可达时入队，所有待扩展的切分点都有至少一种合法拼法。 时间复杂度为 O(n·(D+1))，D 为字典总字符数，每个可达下标至多逐词试配一次。
+template=public boolean wordBreak(String s, List<String> words) {\n    int n = s.length();\n    boolean[] ok = new boolean[n + 1];\n    ok[0] = true;\n    Deque<Integer> q = new ArrayDeque<>();\n    q.addLast(0);\n    while (!q.isEmpty()) {\n        int i = q.removeFirst();\n        if (i == n) return true;\n        for (int k = 0; k < words.size(); k++) {\n            String word = words.get(k);\n            int j = i + word.length();\n            if (j <= n && !ok[j] && s.startsWith(word, i)) {\n                ok[j] = true;\n                q.addLast(j);\n            }\n        }\n    }\n    return ok[n];\n}
+case=leetcode|leet code => true
+case=applepenapple|apple pen => true
+case=catsandog|cats dog sand and cat => false
+case=abcd|abc ab cd => true
+case=""|[] => true
+case=a|[] => false
+run=String str = in.line(); String[] words = in.words(); in.check(str.matches("[a-z]{0,40}") && words.length <= 16, "目标最多 40 个小写字母，字典最多 16 个词"); for (String w : words) in.check(w.matches("[a-z]{1,20}"), "字典词需要 1～20 个小写字母"); return s.wordBreak(str, Arrays.asList(words));
+%%
+    public boolean wordBreak(String s, List<String> words) { // 检查目标是否可以完全拆分
+        int n = s.length(); // 可达位置从零到 n
+        boolean[] ok = new boolean[n + 1]; // 前 i 个字符是否可拆分
+        ok[0] = true; // 空前缀可达
+        Deque<Integer> q = new ArrayDeque<>(); // 新发现的切分点
+        q.addLast(0); // 空前缀先入队
+        //> t.row("目标",STRING,s).row("字典",words).row("可达",DP,ok).focus(0).row("队列",QUEUE,q).step(START,"初始只知道空前缀可以拼成。");
+        while (!q.isEmpty()) { // 处理每个可达起点
+            int i = q.removeFirst(); // 取出队头
+            //> t.row("队列",QUEUE,q).use("可达").focus(i).var("起点",i).step(DEQUEUE,"尝试从位置 "+i+" 接一个词。");
+            if (i == n) { // 刚好到达末尾
+                //< t.use("可达").done(n).step(RETURN_FUNCTION,"整个字符串均可由字典词拼成。");
+                return true; // 包含空字符串
+            }
+            for (int k = 0; k < words.size(); k++) { // 逐词尝试
+                String word = words.get(k); // 当前候选
+                int j = i + word.length(); // 取词后的新位置
+                //> t.use("字典").focus(k).use("目标").range(i,Math.min(j,n)).var("终点",j).quiz("这个单词能匹配吗？",s.startsWith(word,i),"从当前切分位置比较完整的词。").step(COMPARE,"检查 "+word+"。");
+                if (j <= n && !ok[j] && s.startsWith(word, i)) { // 可行且尚未发现
+                    ok[j] = true; // 入队时立即去重
+                    q.addLast(j); // 将新起点排到队尾
+                    //> t.row("可达",DP,ok).focus(j).deps(i).row("队列",QUEUE,q).focus(q.size()-1).step(ENQUEUE,"位置 "+j+" 首次可达。");
+                }
+            }
+        }
+        //< t.use("可达").focus(n).var("能拆分",ok[n]).step(RETURN_FUNCTION,"目标末端"+(ok[n]?"可达。":"不可达。"));
+        return ok[n]; // 是否完整拼出目标
+    }

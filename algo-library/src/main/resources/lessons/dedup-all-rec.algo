@@ -1,0 +1,90 @@
+name=删除排序链表中的重复元素 II · 递归跳过整段
+topics=链表,递归与回溯
+difficulty=2
+lc=82
+slug=remove-duplicates-from-sorted-list-ii
+scene=有序日志中，同一个标识出现多次就意味着整组记录不可信。只把从头到尾恰好出现一次的节点留下。 本次练习采用递归跳过整段。
+format=一行最多 48 个非递减整数。空表写 []，输出删除所有重复值节点后的链表。
+pre=先手算第一个样例，标出需要保存的状态。建议对照哨兵定位与整段跳过，比较两者的访问顺序和额外空间。
+idea=查看首段的全部相等节点。若长度超过一，跳过整个值段后递归，否则保留首项并接上递归净化的余链。
+proof=有序输入中同一值的全部副本连续出现，当前段是否唯一只与段长有关。丢弃重复段或接上唯一项后，剩余问题仍为同类有序链。
+vars=head 是当前段首，p 指向下一个不同值，rest 是后续部分处理完成的首节点。
+invariant=当前重复段已经整体排除，递归入口总是下一段的首个节点。
+time=O(n)，每段只扫描一次。
+space=最坏 O(n) 递归栈，所有值互异时层数最大。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 2 3 3 4 4 5 → [1, 2, 5]　1 1 1 2 3 → [2, 3]
+mistakes=重复段要整段丢弃，不能保留它的最后一个副本。
+pitch=我采用递归跳过整段。查看首段的全部相等节点。当前重复段已经整体排除，递归入口总是下一段的首个节点。 时间复杂度为 O(n)，每段只扫描一次。
+template=public ListNode deleteDuplicates(ListNode head) {\n    if (head == null) return null;\n    ListNode p = head.next;\n    while (p != null && p.val == head.val) p = p.next;\n    boolean unique = p == head.next;\n    ListNode rest = deleteDuplicates(p);\n    if (!unique) return rest;\n    head.next = rest;\n    return head;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int v) { val = v; }\n}\n\nListNode list(int[] values) {\n    ListNode head = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        ListNode node = new ListNode(values[i]);\n        node.next = head;\n        head = node;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode head) {\n    List<Integer> ans = new ArrayList<>();\n    for (; head != null; head = head.next) ans.add(head.val);\n    return ans;\n}
+case=1 1 2 3 3 4 5 5 => [2, 4]
+case=1 2 3 3 4 4 5 => [1, 2, 5]
+case=1 1 1 2 3 => [2, 3]
+case=[] => []
+case=4 4 4 => []
+case=-1 0 1 => [-1, 0, 1]
+run=int[] a=in.ints(); in.check(a.length<=48,"最多演示 48 个节点"); for(int i=1;i<a.length;i++) in.check(a[i-1]<=a[i],"链表必须非递减"); return s.values(s.deleteDuplicates(s.list(a)));
+%%
+    public ListNode deleteDuplicates(ListNode head) { // 按值段递归筛选
+        //> if(all.isEmpty()){remember(head);draw(head,"head",head).step(START,"先找第一段相同值的边界，再处理后面的链。");}
+        //< t.enter("去重",ref(head));draw(head,"head",head).step(ENTER_FUNCTION,"本层从 "+ref(head)+" 开始。");
+        if (head == null) { // 递归到链尾
+            //< t.leave("null").step(RETURN_FUNCTION,"余链为空。");
+            return null; // 没有可保留的节点
+        }
+        ListNode p = head.next; // 依次找下一个不同值
+        while (p != null && p.val == head.val) { // 已经发现重复
+            p = p.next; // 略过等值节点
+            //> draw(p,"head",head,"p",p).step(MOVE_POINTER,"延长当前等值段。");
+        }
+        boolean unique = p == head.next; // 只出现一次时 p 没有继续前进
+        //> draw(head,"p",p).quiz("这个值应保留吗？",unique,"只有段长为一才保留。").step(COMPARE,"当前值 "+head.val+" 是否唯一，判定为 "+unique+"。");
+        ListNode rest = deleteDuplicates(p); // 先处理下一个值段
+        if (!unique) { // 重复段不留下任何节点
+            //< for(ListNode v=head;v!=p;v=v.next)removed.add(v);draw(rest,"返回",rest).leave(ref(rest)).step(RETURN_FUNCTION,"跳过重复的整个值段。");
+            return rest; // 直接使用余链
+        }
+        head.next = rest; // 保留本段唯一节点
+        //> draw(head,"head",head,"rest",rest).step(UPDATE_EDGE,"保留 "+ref(head)+" 并连接余链。");
+        //< t.leave(ref(head)).step(RETURN_FUNCTION,"返回保留下来的首节点。");
+        return head; // 当前值只出现一次
+    }
+
+    static class ListNode { // 节点有值和指向后继的引用
+        int val; // 元素值与节点身份分开，相等的值也可以属于不同节点
+        ListNode next; // 保存后继节点的引用，尾节点的 next 为空
+        ListNode(int v) { val = v; } // 初始后继为 null
+    }
+
+    ListNode list(int[] values) { // 输入适配，从尾到头建立链表
+        ListNode head = null; // 先从空链表开始构造
+        for (int i = values.length - 1; i >= 0; i--) { // 倒序读数组再头插，链表最终顺序与数组相同
+            ListNode node = new ListNode(values[i]); // 为该元素分配独立节点
+            node.next = head; // 让新节点先连上旧表头，保留整条链
+            head = node; // 更新头引用，下一次将在它前面插入
+        }
+        return head; // 返回新建链表的首节点，空表返回 null
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取节点
+        List<Integer> ans = new ArrayList<>(); // 收集沿 next 可达的节点值
+        for (; head != null; head = head.next) ans.add(head.val); // 顺着 next 依次收集，走到 null 结束
+        return ans; // 按新链顺序返回可达的值
+    }
+    //> private final ArrayList<ListNode> all = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), removed = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //> for (ListNode h:heads) while(h!=null&&!all.contains(h)) { all.add(h); h=h.next; }
+    //> }
+    //> private String ref(ListNode p) { return p==null?"null":(sentinels.contains(p)?"dummy":p.val+" @"+all.indexOf(p)); }
+    //> private TraceBuilder draw(ListNode active,Object... ptr) {
+    //> var nodes=new ArrayList<Vertex>(); var edges=new ArrayList<Edge>(); var ps=new LinkedHashMap<String,Integer>();
+    //> for (int i=0;i<all.size();i++) {
+    //> ListNode p=all.get(i);
+    //> nodes.add(new Vertex(i,sentinels.contains(p)?"dummy":String.valueOf(p.val),p==active?ACTIVE:removed.contains(p)?MUTED:sentinels.contains(p)?FOCUS:NORMAL));
+    //> if (!removed.contains(p) && p.next!=null) edges.add(new Edge(i,all.indexOf(p.next),"next",true,p==active?ACTIVE:NORMAL));
+    //> }
+    //> for (int i=0;i<ptr.length;i+=2) if(ptr[i+1]!=null) ps.put((String)ptr[i],all.indexOf(ptr[i+1]));
+    //> return t.network(new Network("链表 · next",LIST,nodes,edges,ps));
+    //> }
+    //> private int pos(ListNode p){return p==null?-1:all.indexOf(p);}
+    //> private void init(ListNode head,ListNode dummy){remember(head);if(dummy!=null){all.add(dummy);sentinels.add(dummy);}}

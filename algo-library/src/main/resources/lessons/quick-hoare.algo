@@ -1,0 +1,57 @@
+name=手撕快速排序 · 双向扫描分区
+topics=基础算法
+difficulty=2
+lc=912
+slug=sort-an-array
+scene=一批乱序编号允许原地交换。选取基准，把两侧数据分别整理好，观察大量相同编号对划分过程的影响。 本次练习采用双向扫描分区。
+format=一行整数数组，输出升序数组。课堂版使用中间位置的值为基准，演示三路划分。
+pre=先手算第一个样例，标出需要保存的状态。建议对照三路快速排序，比较两者的访问顺序和额外空间。
+idea=选择中间位置的值作为基准。两端向内越过已在正确侧的元素，再交换一对放错侧的元素，交错时按边界递归。
+proof=每次交换使左侧新增一个不大于基准的元素，右侧新增一个不小于基准的元素。交错后中间若有剩余也等于基准。
+vars=i 和 j 是扫描下标，pivot 保存基准值，不随元素交换而改变。
+invariant=左指针之前的值不大于基准，右指针之后的值不小于基准。
+time=平均 O(n log n)，最坏 O(n²)。
+space=原地交换，平均调用栈 O(log n)，最坏 O(n)。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　[] → []　3 3 3 → [3, 3, 3]
+mistakes=交换两个相同的值后仍要移动两个指针，避免在重复元素上死循环。
+pitch=我采用双向扫描分区。选择中间位置的值作为基准。左指针之前的值不大于基准，右指针之后的值不小于基准。 平均 O(n log n)，最坏 O(n²)。
+template=public int[] sortArray(int[] a) {\n    quick(a, 0, a.length - 1);\n    return a;\n}\nprivate void quick(int[] a, int l, int r) {\n    if (l >= r) return;\n    int pivot = a[l + (r - l) / 2];\n    int i = l, j = r;\n    while (i <= j) {\n        while (a[i] < pivot) i++;\n        while (a[j] > pivot) j--;\n        if (i <= j) {\n            int temp = a[i];\n            a[i] = a[j];\n            a[j] = temp;\n            i++;\n            j--;\n        }\n    }\n    quick(a, l, j);\n    quick(a, i, r);\n}
+case=7 2 5 1 8 3 5 => [1, 2, 3, 5, 5, 7, 8]
+case=[] => []
+case=3 3 3 => [3, 3, 3]
+case=2147483647 -2147483648 => [-2147483648, 2147483647]
+run=int[] a=in.ints(); in.check(a.length<=96,"快速排序演示最多 96 项"); return s.sortArray(a);
+%%
+    public int[] sortArray(int[] a) { // 从完整闭区间开始
+        //< t.row("数组",a).tree().step(START,"递归划分数组，已经排好的一段不再访问。");
+        quick(a, 0, a.length - 1); // 就地排序
+        //< t.row("数组",a).range(0,a.length).step(RETURN_FUNCTION,"全部子区间已经有序。");
+        return a; // 交付完整结果
+    }
+    private void quick(int[] a, int l, int r) { // 排序闭区间
+        //< t.enter("quick",l+","+r).use("数组").range(l,r+1).ptr("l",l,"r",r).quiz("这段需要继续分区吗？",l<r,"至少有两个元素才要分区。").step(ENTER_FUNCTION,"进入 ["+l+", "+r+"]。");
+        if (l >= r) { // 空段或单项自然有序
+            //< t.leave("完成").step(RETURN_FUNCTION,"无需再处理。");
+            return; // 递归出口
+        }
+        int pivot = a[l + (r - l) / 2]; // 复制基准值
+        int i = l, j = r; // 从闭区间两端向内
+        //> t.var("pivot",pivot).focus(l+(r-l)/2).step(READ,"中间位置的基准是 "+pivot+"。");
+        while (i <= j) { // 交叉后停止
+            while (a[i] < pivot) i++; // 遇到不小于基准的位置停下
+            while (a[j] > pivot) j--; // 遇到不大于基准的位置停下
+            //< t.use("数组").ptr("i",i,"j",j).focus(i,j).step(COMPARE,"两端停在 "+i+" 和 "+j+"，检查是否交叉。");
+            if (i <= j) { // 尚未交叉就把这一对归到正确的侧
+                int temp = a[i]; // 先记住左值
+                a[i] = a[j]; // 小值移向左侧
+                a[j] = temp; // 大值移向右侧
+                //> t.row("数组",a).swap(i,j).step(SWAP,"交换 "+i+" 和 "+j+"。");
+                i++; // 相等元素也会越过
+                j--; // 缩小待处理区
+                //> t.ptr("i",i,"j",j).step(MOVE_POINTER,"两个下标各向内移动一步。");
+            }
+        }
+        quick(a, l, j); // 基准不一定落在最终下标
+        quick(a, i, r); // 按交错后两个区间递归
+        //> t.leave("完成").use("数组").range(l,r+1).step(RETURN_FUNCTION,"当前区间完成。");
+    }

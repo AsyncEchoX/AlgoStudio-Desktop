@@ -1,0 +1,87 @@
+name=删除链表倒数第 N 个节点 · 栈回退到前驱
+topics=链表,栈队列与堆
+difficulty=2
+lc=19
+slug=remove-nth-node-from-end-of-list
+scene=单向链表没有尾部下标。指定从后向前数的名次，删去对应节点。若删的是首节点，需要返回新的入口。 本次练习采用栈回退到前驱。
+format=第一行输入链表节点值，第二行输入 n，1 ≤ n ≤ 链长 ≤ 48。输出删去倒数第 n 项后的链表。
+pre=先手算第一个样例，标出需要保存的状态。建议对照快慢指针与哨兵，比较两者的访问顺序和额外空间。
+idea=沿链把所有节点压栈，再从尾部弹出指定数量的节点，定位倒数项。让前驱直接指向目标的后继。
+proof=栈顶是原链的最后一项，按弹出次序恰好是从尾开始的名次。借助哨兵，删头也能沿用同一个改边步骤。
+vars=st 保存访问过的节点，p 是收集阶段的指针。dummy 充当可能不存在的头节点前驱。
+invariant=每逆向弹出一个位置，剩余栈顶就向原链头靠近一格。
+time=O(n)，每个节点只进栈一次。
+space=O(n)，保存每个节点的地址。
+boundary=名次等于链长时处理原首节点。演示入口只接受非空链以及范围内的名次。
+mistakes=需要找到目标前驱，再跨过被删项。不要只让局部变量指向下一个节点。
+pitch=我采用栈回退到前驱。沿链把所有节点压栈，再从尾部弹出指定数量的节点，定位倒数项。每逆向弹出一个位置，剩余栈顶就向原链头靠近一格。 时间复杂度为 O(n)，每个节点只进栈一次。
+template=public ListNode removeNthFromEnd(ListNode head, int n) {\n    ListNode dummy = new ListNode(0);\n    dummy.next = head;\n    Deque<ListNode> st = new ArrayDeque<>();\n    st.addLast(dummy);\n    for (ListNode p = head; p != null; p = p.next) st.addLast(p);\n    for (int i = 1; i <= n; i++) st.removeLast();\n    ListNode p = st.getLast();\n    ListNode victim = p.next;\n    p.next = victim.next;\n    return dummy.next;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int v) { val = v; }\n}\n\nListNode list(int[] values) {\n    ListNode head = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        ListNode node = new ListNode(values[i]);\n        node.next = head;\n        head = node;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode head) {\n    List<Integer> ans = new ArrayList<>();\n    for (; head != null; head = head.next) ans.add(head.val);\n    return ans;\n}
+case=1 2 3 4 5|2 => [1, 2, 3, 5]
+case=1|1 => []
+case=2 3|2 => [3]
+case=5 5 4|1 => [5, 5]
+run=int[] a=in.ints(); in.check(a.length<=48,"链表最多演示 48 个节点"); in.check(a.length>0,"删除前链表不能为空"); int n=in.range(in.num(),1,a.length); return s.values(s.removeNthFromEnd(s.list(a),n));
+%%
+    public ListNode removeNthFromEnd(ListNode head, int n) { // 删除倒数第 n 个节点
+        ListNode dummy = new ListNode(0); // 为删除原头保留统一前驱
+        dummy.next = head; // 哨兵不计入原链长度
+        Deque<ListNode> st = new ArrayDeque<>(); // 使用后进先出的次序
+        st.addLast(dummy); // 栈底哨兵允许退回到头之前
+        //> init(head,dummy);draw(head,"head",head).var("名次",n).step(START,"先按原链顺序保存节点。");
+        for (ListNode p = head; p != null; p = p.next) { // 链表只有前进方向
+            st.addLast(p); // 末尾是当前栈顶
+            //> draw(p,"p",p).row("节点栈",STACK,st.stream().map(this::ref).toList()).focus(st.size()-1).step(PUSH,"压入 "+ref(p)+"。");
+        }
+        for (int i = 1; i <= n; i++) { // 退到待删节点的前驱
+            //< t.use("节点栈").quiz("即将弹出的原节点下标？",pos(st.getLast()),"栈顶是当前最靠近链尾的节点。").step(READ,"检查倒数第 "+i+" 项。");
+            st.removeLast(); // 每次朝头靠近一步
+            //> draw(st.getLast(),"栈顶",st.getLast()).row("节点栈",STACK,st.stream().map(this::ref).toList()).step(POP,"已弹出 "+i+" 个节点。");
+        }
+        ListNode p = st.getLast(); // 栈顶是待删项的前驱
+        //> draw(p,"栈顶",p).quiz("当前栈顶的值？",p.val,"查看最后保留的节点。").step(VISIT_NODE,"栈顶为 "+ref(p)+"。");
+        ListNode victim = p.next; // 确定要删除的节点
+        p.next = victim.next; // 前驱跳过目标
+        //> removed.add(victim);draw(p,"前驱",p,"删除",victim).step(UPDATE_EDGE,"跨过 "+ref(victim)+"。");
+        //< draw(dummy.next,"head",dummy.next).step(RETURN_FUNCTION,"哨兵后的首节点为结果入口。");
+        return dummy.next; // 可能为空链
+    }
+
+    static class ListNode { // 节点有值和指向后继的引用
+        int val; // 元素值与节点身份分开，相等的值也可以属于不同节点
+        ListNode next; // 保存后继节点的引用，尾节点的 next 为空
+        ListNode(int v) { val = v; } // 初始后继为 null
+    }
+
+    ListNode list(int[] values) { // 输入适配，从尾到头建立链表
+        ListNode head = null; // 先从空链表开始构造
+        for (int i = values.length - 1; i >= 0; i--) { // 倒序读数组再头插，链表最终顺序与数组相同
+            ListNode node = new ListNode(values[i]); // 为该元素分配独立节点
+            node.next = head; // 让新节点先连上旧表头，保留整条链
+            head = node; // 更新头引用，下一次将在它前面插入
+        }
+        return head; // 返回新建链表的首节点，空表返回 null
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取节点
+        List<Integer> ans = new ArrayList<>(); // 收集沿 next 可达的节点值
+        for (; head != null; head = head.next) ans.add(head.val); // 顺着 next 依次收集，走到 null 结束
+        return ans; // 按新链顺序返回可达的值
+    }
+    //> private final ArrayList<ListNode> all = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), removed = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //> for (ListNode h:heads) while(h!=null&&!all.contains(h)) { all.add(h); h=h.next; }
+    //> }
+    //> private String ref(ListNode p) { return p==null?"null":(sentinels.contains(p)?"dummy":p.val+" @"+all.indexOf(p)); }
+    //> private TraceBuilder draw(ListNode active,Object... ptr) {
+    //> var nodes=new ArrayList<Vertex>(); var edges=new ArrayList<Edge>(); var ps=new LinkedHashMap<String,Integer>();
+    //> for (int i=0;i<all.size();i++) {
+    //> ListNode p=all.get(i);
+    //> nodes.add(new Vertex(i,sentinels.contains(p)?"dummy":String.valueOf(p.val),p==active?ACTIVE:removed.contains(p)?MUTED:sentinels.contains(p)?FOCUS:NORMAL));
+    //> if (!removed.contains(p) && p.next!=null) edges.add(new Edge(i,all.indexOf(p.next),"next",true,p==active?ACTIVE:NORMAL));
+    //> }
+    //> for (int i=0;i<ptr.length;i+=2) if(ptr[i+1]!=null) ps.put((String)ptr[i],all.indexOf(ptr[i+1]));
+    //> return t.network(new Network("链表 · next",LIST,nodes,edges,ps));
+    //> }
+    //> private int pos(ListNode p){return p==null?-1:all.indexOf(p);}
+    //> private void init(ListNode head,ListNode dummy){remember(head);if(dummy!=null){all.add(dummy);sentinels.add(dummy);}}

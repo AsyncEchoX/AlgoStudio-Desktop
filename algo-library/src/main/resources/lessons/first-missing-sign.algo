@@ -1,0 +1,54 @@
+name=缺失的第一个正数 · 下标符号标记
+topics=数组与双指针
+difficulty=3
+lc=41
+slug=first-missing-positive
+scene=分配从 1 开始的工号。现有记录乱序且可能包含无效值或重复项，求最小的可用正整数工号。 本次练习采用下标符号标记。
+format=一行无序整数数组，输出缺失的最小正整数。允许原地重排，不需要保留原始顺序。
+pre=先手算第一个样例，标出需要保存的状态。建议对照原地按值归位，比较两者的访问顺序和额外空间。
+idea=先把不在 1 到 n 之间的数统一替换为 n+1。再把每个出现的正数 x 对应的第 x−1 项改成负数，以符号保存出现信息。
+proof=替换后每个位置的绝对值保持原有的有效数字或无效哨兵。记号只会把正号变为负号，首次仍为正的下标加一恰是最小缺失值。
+vars=n 是数组长度，x 是恢复后的绝对值。下标 i 的符号表示 i+1 是否存在。
+invariant=已经标成负数的位置只表示相应数字出现过，其原始有效数值仍可用绝对值读出。
+time=O(n)，三次顺序扫描。
+space=O(1)，使用原有数组的符号位。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 2 0 → 3　1 1 → 2
+mistakes=先替换所有非正数，防止对最小整数取绝对值溢出。遇到重复值不能把负号翻回正号。
+pitch=我采用下标符号标记。先把不在 1 到 n 之间的数统一替换为 n+1。已经标成负数的位置只表示相应数字出现过，其原始有效数值仍可用绝对值读出。 时间复杂度为 O(n)，三次顺序扫描。
+template=public int firstMissingPositive(int[] a) {\n    int n = a.length;\n    for (int i = 0; i < n; i++) {\n        if (a[i] <= 0 || a[i] > n) a[i] = n + 1;\n    }\n    for (int i = 0; i < n; i++) {\n        int x = Math.abs(a[i]);\n        if (x <= n) a[x - 1] = -Math.abs(a[x - 1]);\n    }\n    for (int i = 0; i < n; i++) {\n        if (a[i] > 0) return i + 1;\n    }\n    return n + 1;\n}
+case=3 4 -1 1 => 2
+case=1 2 0 => 3
+case=1 1 => 2
+case=1 2 3 => 4
+case=[] => 1
+case=-2147483648 2147483647 => 1
+run=return s.firstMissingPositive(in.ints());
+%%
+    public int firstMissingPositive(int[] a) { // 利用符号位记录出现信息
+        int n = a.length; // 只关心一到 n
+        //> t.row("数据与标记",a).var("哨兵",n+1).step(START,"先统一无效数字，再借各槽位的符号记录出现信息。");
+        for (int i = 0; i < n; i++) { // 预处理所有位置
+            //< t.focus(i).quiz("需要替换该值吗？",a[i]<=0||a[i]>n,"只有一到 n 范围内的正数才需要记录。").step(COMPARE,"检查 "+a[i]+"。");
+            if (a[i] <= 0 || a[i] > n) { // 不影响最终标记
+                a[i] = n + 1; // 统一换成正的哨兵
+                //> t.row("数据与标记",a).focus(i).step(WRITE,"将无效值换成范围之外的正数。");
+            }
+        }
+        for (int i = 0; i < n; i++) { // 通过绝对值恢复原数字
+            int x = Math.abs(a[i]); // 符号可能已在之前被标记
+            //> t.focus(i).var("x",x).step(READ,"恢复出数字 "+x+"。");
+            if (x <= n) { // 哨兵不用标记
+                a[x - 1] = -Math.abs(a[x - 1]); // 重复写入仍保持负号
+                //> t.row("数据与标记",a).focus(x-1).deps(i).step(WRITE,"用下标 "+(x-1)+" 的负号记录 "+x+" 已出现。");
+            }
+        }
+        for (int i = 0; i < n; i++) { // 从小到大找没有记号的槽
+            //< t.focus(i).step(COMPARE,"查看 "+(i+1)+" 是否已被标记。");
+            if (a[i] > 0) { // 没有出现
+                //< t.focus(i).step(RETURN_FUNCTION,"首个缺失值为 "+(i+1)+"。");
+                return i + 1; // 数值比下标大一
+            }
+        }
+        //< t.var("答案",n+1).step(RETURN_FUNCTION,"一到 n 全部存在，答案是下一项。");
+        return n + 1; // 完整占满
+    }

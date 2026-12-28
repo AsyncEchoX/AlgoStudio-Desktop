@@ -1,0 +1,58 @@
+name=编辑距离 · 递归与记忆化
+topics=动态规划,递归与回溯
+difficulty=3
+lc=72
+slug=edit-distance
+scene=比较两个拼写，允许单次插入、删除或替换一个字符。求把第一个词改成第二个词需要的最少操作数。 本次练习采用递归与记忆化。
+format=两行字符串，分别至多 15 个单 UTF-16 单元字符。空串用 "" 表示。输出编辑距离。
+pre=先手算第一个样例，标出需要保存的状态。建议对照二维编辑距离动态规划，比较两者的访问顺序和额外空间。
+idea=以两个前缀的长度作为缓存键，从完整问题递归缩短前缀。相同子问题只展开一次。
+proof=末字符相同可直接使用更短前缀的结果。否则最后一次编辑必为删除、插入或替换，三种前驱取最小值再加一。
+vars=i 和 j 是前缀长度，memo 以负一表示尚未计算，ans 为本次调用的答案。
+invariant=已缓存的每个长度对都对应完整求出的编辑距离，递归只向更短前缀推进。
+time=O((m+1)(n+1))，每对前缀至多计算一次。
+space=O((m+1)(n+1)) 状态表，另有 O(m+n+1) 层调用栈。
+boundary=任一串为空时，需要插入或删除另一串的全部字符。
+mistakes=零是有效答案，不能用它表示未计算。
+pitch=我采用递归与记忆化。以两个前缀的长度作为缓存键，从完整问题递归缩短前缀。已缓存的每个长度对都对应完整求出的编辑距离，递归只向更短前缀推进。 时间复杂度为 O((m+1)(n+1))，每对前缀至多计算一次。
+template=public int minDistance(String a, String b) {\n    int m = a.length(), n = b.length();\n    int[][] memo = new int[m+1][n+1];\n    for (int[] row : memo) Arrays.fill(row, -1);\n    return solve(a,b,m,n,memo);\n}\nprivate int solve(String a, String b, int i, int j, int[][] memo) {\n    if (memo[i][j] >= 0) return memo[i][j];\n    int ans;\n    if (i == 0 || j == 0) ans = i + j; else if (a.charAt(i-1) == b.charAt(j-1)) {\n        ans = solve(a,b,i-1,j-1,memo);\n    } else {\n        int up = solve(a,b,i-1,j,memo);\n        int left = solve(a,b,i,j-1,memo);\n        int diag = solve(a,b,i-1,j-1,memo);\n        ans = 1 + Math.min(diag, Math.min(up, left));\n    }\n    memo[i][j] = ans;\n    return ans;\n}
+case=horse|ros => 3
+case=intention|execution => 5
+case=""|abc => 3
+case=回文|回文 => 0
+case=abc|"" => 3
+case=""|"" => 0
+run=String a = in.line(), b = in.line(); for (String x : List.of(a,b)) in.check(x.length() <= 15 && x.codePointCount(0,x.length()) == x.length(), "每行最多 15 个单 UTF-16 单元字符"); return s.minDistance(a,b);
+%%
+    public int minDistance(String a, String b) { // 计算两个完整前缀的编辑距离
+        int m = a.length(), n = b.length(); // 初始前缀长度
+        int[][] memo = new int[m+1][n+1]; // 连同空前缀一起存放
+        for (int[] row : memo) Arrays.fill(row, -1); // 初始化未计算标记
+        //> t.row("串甲",STRING,a).row("串乙",STRING,b).grid("缓存",memo,m,n).step(START,"从右下角的完整问题出发，负一表示未知。");
+        //< t.var("m",m).var("n",n).step(SELECT_RANGE,"缩小前缀，已算过的格子直接复用。");
+        return solve(a,b,m,n,memo); // 返回完整问题结果
+    }
+    private int solve(String a, String b, int i, int j, int[][] memo) { // 一次调用求一对前缀
+        //< t.enter("solve",i+","+j).use("串甲").range(0,i).use("串乙").range(0,j).grid("缓存",memo,i,j).quiz("能直接使用缓存吗？",memo[i][j]>=0,"非负表示已完成该状态。").step(ENTER_FUNCTION,"查询前缀长度 "+i+" 和 "+j+"。");
+        if (memo[i][j] >= 0) { // 已经得到精确答案
+            //< t.leave(memo[i][j]).step(RETURN_FUNCTION,"命中缓存 "+memo[i][j]+"。");
+            return memo[i][j]; // 不再重复分支
+        }
+        int ans; // 暂存当前状态答案
+        if (i == 0 || j == 0) { // 空前缀
+            ans = i + j; // 另一串的全部字符都要编辑
+            //> t.var("基础值",ans).step(UPDATE_DP,"空前缀对应答案 "+ans+"。");
+        } else if (a.charAt(i-1) == b.charAt(j-1)) { // 末字符相同
+            //< t.use("串甲").focus(i-1).use("串乙").focus(j-1).step(COMPARE,"末字符相同，直接跳过。");
+            ans = solve(a,b,i-1,j-1,memo); // 同时缩短两个前缀
+        } else { // 末字符不同
+            int up = solve(a,b,i-1,j,memo); // 先缩短甲
+            int left = solve(a,b,i,j-1,memo); // 再试缩短乙
+            int diag = solve(a,b,i-1,j-1,memo); // 替换需要两个前缀都缩短
+            ans = 1 + Math.min(diag, Math.min(up, left)); // 选择花费最少的操作
+        }
+        memo[i][j] = ans; // 记录，防止重复求解
+        //> t.use("串甲").range(0,i).focus().use("串乙").range(0,j).focus().grid("缓存",memo,i,j).var("ans",ans).step(UPDATE_DP,"写回格子 ("+i+", "+j+") 的值 "+ans+"。");
+        //< t.leave(ans).step(RETURN_FUNCTION,"带着当前前缀答案返回上一层。");
+        return ans; // 本次求解完成
+    }

@@ -1,0 +1,60 @@
+name=岛屿数量 · 广度优先搜索
+topics=图论,栈队列与堆
+difficulty=2
+lc=200
+slug=number-of-islands
+scene=地图上相邻的陆地会连成一座岛，只有上下左右相邻才算相连。统计彼此分离的岛屿数。 本次练习采用广度优先搜索。
+format=输入一行 0/1 网格，各行用空格分隔，例如 110 010 001。最多 8 × 8，空网格写 []。1 是陆地，0 是水。输出四向连通的岛数。
+pre=先手算第一个样例，标出需要保存的状态。建议对照递归深搜标记连通块，比较两者的访问顺序和额外空间。
+idea=从每一块新陆地出发，入队时立刻标为已访问。每次取出一个位置并尝试四个相邻格。
+proof=一次队列搜索恰好访问一个连通块，入队前标记保证多条路径到达的格子只计一次。因此从外层启动的搜索次数就是岛屿数。
+vars=q 保存尚未扩展的位置编号，r 和 c 由行宽还原，size 是本次搜索已处理的格子数。
+invariant=已经入队的陆地立即被标记，队列只保存还需扩展邻居的格子。
+time=O(mn)，每个位置至多入队一次，每次只试四个方向。
+space=O(mn)，队列保存待处理位置。会改写输入网格。
+boundary=没有陆地时队列从未启动，答案为 0。两个角相接的格子在四邻规则下仍然分开。
+mistakes=等到出队才标记可能让同一格重复排队，导致计数偏大。
+pitch=我采用广度优先搜索。从每一块新陆地出发，入队时立刻标为已访问。已经入队的陆地立即被标记，队列只保存还需扩展邻居的格子。 时间复杂度为 O(mn)，每个位置至多入队一次，每次只试四个方向。
+template=public int numIslands(char[][] a) {\n    int m = a.length, n = m == 0 ? 0 : a[0].length;\n    int[] d = {-1, 0, 1, 0, -1};\n    int ans = 0;\n    for (int i = 0; i < m; i++) {\n        for (int j = 0; j < n; j++) {\n            if (a[i][j] != '1') continue;\n            Deque<Integer> q = new ArrayDeque<>();\n            a[i][j] = '0';\n            q.addLast(i * n + j);\n            int size = 0;\n            while (!q.isEmpty()) {\n                int p = q.removeFirst();\n                int r = p / n, c = p % n;\n                size++;\n                for (int k = 0; k < 4; k++) {\n                    int x = r + d[k], y = c + d[k+1];\n                    if (x >= 0 && x < m && y >= 0 && y < n && a[x][y] == '1') {\n                        a[x][y] = '0';\n                        q.addLast(x * n + y);\n                    }\n                }\n            }\n            ans++;\n        }\n    }\n    return ans;\n}
+case=11000 11000 00100 00011 => 3
+case=11110 11010 11000 00000 => 1
+case=10 01 => 2
+case=00 00 => 0
+case=[] => 0
+run=char[][] g = in.chars(); in.check(g.length <= 8 && (g.length == 0 || g[0].length <= 8), "最多 8 × 8 格"); for (char[] row : g) in.check(new String(row).matches("[01]+"), "每行只含 0、1，行间用空格分隔"); return s.numIslands(g);
+%%
+    public int numIslands(char[][] a) { // 按连通块逐个搜索
+        int m = a.length, n = m == 0 ? 0 : a[0].length; // 空矩阵避免访问首行
+        int[] d = {-1, 0, 1, 0, -1}; // 相邻两项组成上下左右偏移
+        int ans = 0; // 尚未遇见陆地
+        //> t.grid("地图",a,-1,-1).var("ans",0).step(START,"从每个新连通块的首格开始排队。");
+        for (int i = 0; i < m; i++) { // 逐行枚举
+            for (int j = 0; j < n; j++) { // 逐列枚举
+                //< t.grid("地图",a,i,j).quiz("需要开始一次广搜吗？",a[i][j]=='1',"只有仍然为 1 的位置是新陆地。").step(READ,"查看 ("+i+", "+j+")。");
+                if (a[i][j] != '1') continue; // 水或已经发现的格子
+                Deque<Integer> q = new ArrayDeque<>(); // 只记录扁平位置编号
+                a[i][j] = '0'; // 入队即标记
+                q.addLast(i * n + j); // 压入首格
+                //> t.grid("地图",a,i,j).row("待扩展编号",QUEUE,q).step(ENQUEUE,"新岛从编号 "+(i*n+j)+" 开始。");
+                int size = 0; // 本轮访问量
+                while (!q.isEmpty()) { // 扫完当前连通块
+                    int p = q.removeFirst(); // 从队首取出
+                    int r = p / n, c = p % n; // 编号还原坐标
+                    size++; // 每个格子只会被取出一次
+                    //> t.row("待扩展编号",QUEUE,q).grid("地图",a,r,c).var("size",size).step(DEQUEUE,"处理编号 "+p+"，面积累计为 "+size+"。");
+                    for (int k = 0; k < 4; k++) { // 四邻扩展
+                        int x = r + d[k], y = c + d[k+1]; // 计算新位置
+                        if (x >= 0 && x < m && y >= 0 && y < n && a[x][y] == '1') { // 只接收网格内新陆地
+                            a[x][y] = '0'; // 防止其他邻居再次发现它
+                            q.addLast(x * n + y); // 交给队尾
+                            //> t.grid("地图",a,x,y,p).row("待扩展编号",QUEUE,q).focus(q.size()-1).step(ENQUEUE,"发现相邻陆地 ("+x+", "+y+")，标记后入队。");
+                        }
+                    }
+                }
+                ans++; // 一次搜索结束，结算一个连通块
+                //> t.var("ans",ans).step(UPDATE_VARIABLE,"本岛面积为 "+size+"，目前岛屿数是 "+ans+"。");
+            }
+        }
+        //< t.var("ans",ans).step(RETURN_FUNCTION,"全图已扫描。");
+        return ans; // 每个连通块已恰好贡献一次
+    }

@@ -1,6 +1,6 @@
 # 新增和维护课程
 
-用仓库里的二分查找作为可运行范例。先对照 [binary.algo](algo-library/src/main/resources/lessons/binary.algo)、[binary.cpp](algo-library/src/main/resources/cpp/binary.cpp) 与 [导出逻辑](algo-library/src/main/java/cn/algostudio/library/Catalog.java)。在界面里打开“二分查找”，输入默认数据，第 7 步读到 `mid = 1`，在 Java 第 8 行、C++ 第 9 行。改动源代码后，先检查事件还能否指向正确的表达式。
+用仓库里的二分查找作为可运行范例。先对照 [binary.algo](algo-library/src/main/resources/lessons/binary.algo)、[binary.cpp](algo-library/src/main/resources/cpp/binary.cpp)、[binary.py](algo-library/src/main/resources/python/binary.py) 与 [导出逻辑](algo-library/src/main/java/cn/algostudio/library/Catalog.java)。在界面里打开“二分查找”，输入默认数据，第 7 步读到 `mid = 1`，在 Java 第 8 行、C++ 第 9 行、Python 第 5 行。改动源代码后，先检查事件还能否指向正确的表达式。
 
 ## 一个 ID，两份程序
 
@@ -33,7 +33,7 @@ case=-2147483648 0 2147483647|2147483647 => 2
 case=1 3 7|2 => -1
 ~~~
 
-Java [In](algo-library/src/main/resources/In.java.txt) 与 C++ [io.hpp](algo-library/src/main/resources/cpp/io.hpp) 处理输入。`ints()` 读一行整数，`num()` 读单个整数，`line()` 读一行字符串，`words()` 分词，`grid()` 读分号分行的整数矩阵，`chars()` 读字符矩阵。必要时用 `check`、`range` 和课内检查约束总量、取值和组合数。输出用 Java 深层数组的文本格式，C++ 对应使用 `render`。检查两端同样处理溢出、无解、重复值和越界。Java ACM 入口使用 BufferedReader、StringTokenizer 和 PrintWriter。
+Java [In](algo-library/src/main/resources/In.java.txt)、C++ [io.hpp](algo-library/src/main/resources/cpp/io.hpp) 与 Python [io.py](algo-library/src/main/resources/python/io.py) 处理输入。`ints()` 读一行整数，`num()` 读单个整数，`line()` 读一行字符串，`words()` 分词，`grid()` 读分号分行的整数矩阵，`chars()` 读字符矩阵。必要时用 `check`、`range` 和课内检查约束总量、取值和组合数。输出用 Java 深层数组的文本格式，C++ 和 Python 对应使用 `render`。检查三端同样处理溢出、无解、重复值和越界。Java ACM 入口使用 BufferedReader、StringTokenizer 和 PrintWriter。
 
 ### 2. 编写 Java 主体并记录事件
 
@@ -78,9 +78,51 @@ return s.search(a, in.num());
 
 C++ 的原生结果必须与共用语义模型完全匹配。模型提供中间事件，源码位置通过显式映射转换。若两份实现的分支顺序不同，需要先对齐算法和数据顺序，不能用相同最终结果掩盖不同过程。定位编译器实际停顿点使用代码实验室的 GDB。
 
-### 4. 测试和发布
+### 4. 为同一算法编写 Python 3.14
+
+在 `python/<id>.py` 写两段代码，中间用一行 `# %%` 分隔。第一段是可直接使用的题解。第一行即显示行 1，包含必要的导入和辅助定义。每个非空行的结尾留两个空格，再写 `# @8`，表示该句承接 Java 显示行 8。允许 `# @8,9` 合并动作。一个 Java 行只能指定一个目标行。独立的 Python 辅助语句用 `# @- 中文说明`。需要覆盖默认说明时，在映射后加空格和说明。锚点会从可见代码中移除。
+
+~~~python
+class Solution:  # @4 把解法和辅助方法放在同一类中。
+    def search(self, nums: list[int], target: int) -> int:  # @5
+        left, right = 0, len(nums)  # @6
+        while left < right:  # @7
+            mid = left + (right - left) // 2  # @8
+            if nums[mid] < target:  # @9
+                left = mid + 1  # @10
+            else:  # @11
+                right = mid  # @12
+        return left if left < len(nums) and nums[left] == target else -1  # @15
+# %%
+def solve(data, s):
+    a = data.ints()
+    for i in range(1, len(a)):
+        data.check(a[i - 1] <= a[i], '二分查找要求数组按非递减顺序排列。')
+    return s.search(a, data.num())
+~~~
+
+第二段只负责读取、约束检查和调用。直接调用 `data` 的输入方法，使 [PythonCatalog](algo-library/src/main/java/cn/algostudio/library/PythonCatalog.java) 能选出所需的标准输入函数并生成 ACM 入口与精简模板。要注意负数的整除和取余、字符串索引单位、整数范围、字典顺序、并列时的选择和递归深度。行内差异放在 Python 源码注释里。思路、易错点或复杂度不同时，在 [Python 讲解表](algo-library/src/main/resources/python/guide.tsv) 依次填入课例 ID、字段名和完整文字，用制表符分隔。保留树输入字符串 `null` 与运行时 `None` 的区别。练习包会把 C++、Python 与基础说明不同的内容单列。
+
+### 5. 测试和发布
 
 1. 在 [RandomInputs](algo-library/src/main/java/cn/algostudio/library/RandomInputs.java) 添加合法随机数据。为不同于被测算法的参考解法写断言。检查空输入、整数边界、错误输入和多解排序。需要独立操作栏时再为 InputDock 添加操作定义。
-2. 查看 [测试目录](algo-library/src/test/java/cn/algostudio/library)。AllLessonsTest 检查结果和历史一致性。CppCourseTest、CppParityTest、CppTeachingAuditTest 检查可见行、程序、模板和讲解。若新增课程改变了发布时的数量断言，逐项核对后再更新。
-3. 用完整构建运行两个语言版本、全部独立样例和画布审计。人工检查首屏、关键事件、断点、切换语言、逆向拖动、默认和极限输入。重点看节点身份、指针合法位置和源码滚动，行号存在并不能证明解释正确。
+2. 查看 [测试目录](algo-library/src/test/java/cn/algostudio/library)。AllLessonsTest 检查结果和历史一致性。CppCourseTest、CppParityTest、CppTeachingAuditTest 检查 C++ 可见行、程序、模板和讲解。PythonCourseTest 和 PythonParityTest 检查 Python 源码、边界输入、模板与实际执行结果。若新增课程改变了发布时的数量断言，逐项核对后再更新。
+3. 用完整构建运行三个语言版本、全部独立样例和画布审计。人工检查首屏、关键事件、断点、切换语言、逆向拖动、默认和极限输入。重点看节点身份、指针合法位置和源码滚动，行号存在并不能证明解释正确。
 4. 重新生成 [覆盖表](ALGORITHM_COVERAGE.md) 和练习包。构建命令及独立编译核验见 [README](README.md) 和 [测试报告](TEST_REPORT.md)。
+
+## 同一题收录多种解法
+
+以 [反转链表 II](algo-library/src/main/resources/lessons/reverse-between.algo) 为例，区间头插、逐边反转、辅助栈各自有不同的课例 ID。它们共享题目链接、计数与排名，演示独立运行各自的算法。
+
+1. 为新方法编写对应的 `.algo`、`.cpp`、`.py`，匹配原题的输入输出约定。保留旧 ID，使既有记录可继续打开。每种方法都要说明关键变量、不变量、复杂度、边界和常见错误。若枚举版本承受不了大输入，在格式和校验中写明上限。
+2. [题目表](algo-library/src/main/resources/codetop100.tsv) 与 [解法表](algo-library/src/main/resources/solutions.tsv) 使用 UTF-8、制表符分隔、无表头。前者每行依次为名次、CodeTop 题号、难度 1 至 3、出现次数、原课例 ID、首选 ID、题名、首选方法分类、新增标志 0 或 1、推荐理由、榜单原题名。题目改名时保留快照原名供搜索。后者每行是名次、课例 ID、方法名。每题第一项必须与首选 ID 一致。频度只存一次。
+3. 核对 [题单契约](algo-library/src/test/java/cn/algostudio/library/CodeTopTest.java) 和 [跨解法回归](algo-library/src/test/java/cn/algostudio/library/SolutionComparisonTest.java)。可合法乱序的结果只对无序层归一化，保留重复数和路径内部的次序。峰值按邻接关系判断，随机抽样按接受域计数。先检查切换解法能复用已运行输入，再检查切语言仍落在同一教学步。
+4. 若要更新榜单，同时更新 `CodeTop.DATE`、题目表和按名次关联的解法，复核同频排序、旧题号别名、相关练习链接、覆盖率和题目数。重建覆盖清单和练习包。用 `python -X utf8 -B tools/codetop-guide.py` 生成[按最优解分类的题单](docs/CODETOP.md)，加 `--check` 可只核对、不写文件。随解法总数调整打包自检、发行审计和连续播放的数量校验，执行 `tools/continuity.ps1 -CodeTop`。
+
+## 题面与总榜频度
+
+- [题面表](algo-library/src/main/resources/questions.tsv) 采用 UTF-8，无表头，每个课例一行，按制表符分为 ID、中文题意、演示约束和第一组示例解释。不要把输入输出另抄一遍。它们取自当前课件的 `format` 和 `case`。同题解法可以共享题意，但要逐项核对输入上限、合法的答案顺序和首例内容。
+- [扩展频度表](algo-library/src/main/resources/codetop-extra.tsv) 只列不在前 100 解法表中的课例。依次为 ID、关系、CodeTop 题号、名次、出现次数、榜单题名。`DIRECT` 表示相同任务，`RELATED` 表示所列频度属于关联练习。`UNLISTED` 保留检索题号，末三列填 `-`。不要将缺失记录记成 0。同一题的多个解法可以共用榜单记录。
+- 核对补充题 4、5、6 时分别查手撕快排、归并和堆排序。并查集的边列表对应 323，关联练习 547 改用邻接矩阵。更新日期前检查所有引用的题号、名次与频度，包含同名旧题和链接变化。
+- [代码随想录文章索引](algo-library/src/main/resources/tutorials.tsv) 每行依次是课例 ID、类型（`PROBLEM` 同题、`TOPIC` 知识点、`RELATED` 关联题）、短标题和相对官网的文章路径。共享讲解只需在首选解上登记，各解法可以单独覆盖。录入前先打开文章，核对实际题意和页内标题。只收录 `https://programmercarl.com` 的 `/algo/` 和 `/hot100/` 文章，路径不带查询参数，中文页内标题原样存放。更新 [TutorialTest](algo-library/src/test/java/cn/algostudio/library/TutorialTest.java) 及发行文件校验的覆盖数。
+- 完成 `:algo-library:courseRelease` 后运行 `python -X utf8 -B tools/question-guide.py`，从练习包重建[题目索引](docs/QUESTIONS.md)。加 `--check` 可以只检查。运行 [QuestionTest](algo-library/src/test/java/cn/algostudio/library/QuestionTest.java) 和 `tools/continuity.ps1 -RankSearch` 检查题面与标签。

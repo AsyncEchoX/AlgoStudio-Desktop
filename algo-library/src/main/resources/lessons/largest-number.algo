@@ -1,0 +1,76 @@
+name=最大数
+topics=基础算法,贪心
+difficulty=2
+lc=179
+slug=largest-number
+scene=把一组非负整数原样拼接成最大的十进制数。每个整数内部的数字次序不能改变，所有数字都为 0 时只输出一个 0。
+format=一行 1 至 100 个整数，每项 0 至 1000000000，输出最大值的字符串形式。画布按当前参与排序的数字显示桶计数和落点。
+pre=比较先拼 a 再拼 b 与先拼 b 再拼 a，较大的排列优先。稳定排序会保持同一桶中原来的相对次序。
+idea=a 应排在 b 之前等价于 a 的循环数字串字典序更大。设最长块长 D，展开到 2D 位就够。按这些位从低到高做稳定的降序计数排序，不反复构造两种拼接串。
+proof=把块 u 看作无限循环小数，其值为 u / (10^位数 − 1)。交叉相乘正好得到比较 uv 与 vu 的条件。两个不同的值至少相差两个分母乘积的倒数，大于 10 的负 2D 次方。只看前 2D 位已经能区分。按此顺序交换相邻逆序对必能增大总拼接值。
+vars=width 是最长块的位数，k 是从左起算的循环位，next 先计每个数字出现次数，再记该桶下一处写入位置。
+invariant=完成下标 k 的稳定分配后，所有块已经按第 k 到末位的循环数字降序排列。相同数字间此前排好的后缀次序保留。
+time=O((n+10)D)。每轮计数和分配都线性，D 至多 10。常用拼接比较排序则需要 O(n log n) 次比较。
+space=O(nD) 存放数字块，另有 O(n) 临时顺序与十个桶。按本题固定整数范围为线性空间。
+boundary=零与零拼接只输出 0。12 和 1212 的循环数字相同，互换不影响结果。3 要排在 30 前面。
+mistakes=仅按整数大小或单个字符串字典序排序都会失败。不能用补零替代循环补位，分桶时不能打乱同桶的相对顺序。
+pitch=我先用相邻交换推出拼接顺序，再把它化成周期数字的比较。十进制整数位数有界，稳定基数排序可以线性完成所有块的排序。
+template=public String largestNumber(int[] nums) {\n    int n = nums.length, width = 0;\n    String[] a = new String[n];\n    for (int i = 0; i < n; i++) {\n        a[i] = Integer.toString(nums[i]);\n        width = Math.max(width, a[i].length());\n    }\n    for (int k = 2 * width - 1; k >= 0; k--) {\n        int[] next = new int[10];\n        for (String s : a) {\n            int d = s.charAt(k % s.length()) - '0';\n            next[d]++;\n        }\n        int offset = 0;\n        for (int d = 9; d >= 0; d--) {\n            int count = next[d];\n            next[d] = offset;\n            offset += count;\n        }\n        String[] sorted = new String[n];\n        for (String s : a) {\n            int d = s.charAt(k % s.length()) - '0';\n            sorted[next[d]++] = s;\n        }\n        a = sorted;\n    }\n    if (a[0].equals("0")) return "0";\n    StringBuilder out = new StringBuilder();\n    for (String s : a) out.append(s);\n    return out.toString();\n}
+case=3 30 34 5 9 => 9534330
+case=10 2 => 210
+case=0 0 0 => 0
+case=121 12 => 12121
+case=12 1212 => 121212
+case=8308 830 => 8308830
+case=1 => 1
+run=int[] a=in.ints(); in.check(a.length>=1&&a.length<=100,"输入 1 到 100 个整数"); for(int x:a) in.range(x,0,1000000000); return s.largestNumber(a);
+%%
+    public String largestNumber(int[] nums) { // 按循环数字从大到小稳定排序
+        int n = nums.length, width = 0; // 记录块数和最大位数
+        //> t.row("待排数字块",nums).step(START,"先拼谁由两个拼接结果决定。循环展开后逐位分桶能实现相同顺序。","n",n);
+        String[] a = new String[n]; // 数字块只转换一次
+        for (int i = 0; i < n; i++) { // 算出需要比较的总位数
+            a[i] = Integer.toString(nums[i]); // 后续按字符取位
+            width = Math.max(width, a[i].length()); // 更新最长块
+            //> t.use("待排数字块").focus(i).var("width",width).step(READ,"块 "+a[i]+" 有 "+a[i].length()+" 位，当前最长为 "+width+" 位。");
+        }
+        for (int k = 2 * width - 1; k >= 0; k--) { // 由最低优先级开始，每轮稳定分配
+            int[] next = new int[10]; // 为本轮十种数字清零
+            //> t.row("待排数字块",a).row("桶计数",next).remove("落点").remove("桶写头").step(ENTER_LOOP,"比较循环串下标 "+k+" 的数字。同桶保持上一轮次序。","k",k,"位数",2*width);
+            for (String s : a) { // 统计当前位的数字分布
+                int d = s.charAt(k % s.length()) - '0'; // 取余实现循环，不实际复制字符串
+                //> t.use("待排数字块").focus(seen++).var("块",s).var("d",d).step(READ,"下标 "+k+" 对 "+s.length()+" 取余得到 "+(k%s.length())+"，读到 "+d+"。");
+                next[d]++; // 对应桶增加一项
+                //> t.row("桶计数",next).focus(d).step(WRITE,"数字 "+d+" 的桶里将有 "+next[d]+" 块。");
+            }
+            int offset = 0; // 高数字的桶从左端排起
+            //> seen=0;
+            for (int d = 9; d >= 0; d--) { // 按 9 至 0 依次分配空间
+                int count = next[d]; // 覆盖前保存当前桶大小
+                next[d] = offset; // 桶计数变为下次落点
+                offset += count; // 空桶不占位置
+                //> if(count>0)t.var("桶",d).var("起点",next[d]).var("大小",count).use("桶计数").focus(d).step(UPDATE_VARIABLE,"桶 "+d+" 占 ["+next[d]+", "+offset+")，共 "+count+" 格。");
+            }
+            String[] sorted = new String[n]; // 准备接收本轮有序序列
+            //> String[] cells=new String[n];Arrays.fill(cells,"·");t.remove("桶计数").row("桶写头",next).row("落点",cells).step(WRITE,"从左到右取原块，确保同一桶内的分配稳定。");
+            for (String s : a) { // 保持旧的同桶相对顺序
+                int d = s.charAt(k % s.length()) - '0'; // 定位本轮所属桶
+                //> t.use("待排数字块").focus(seen++).use("桶写头").focus(d).var("块",s).var("d",d).quiz("这个块将落在哪个下标？",next[d],"读取数字 "+d+" 的桶写头。").step(READ,"块 "+s+" 属于桶 "+d+"，当前可写位置是 "+next[d]+"。");
+                sorted[next[d]++] = s; // 写入后该桶的下一个可用位置右移
+                //> cells[next[d]-1]=s;t.row("落点",cells).focus(next[d]-1).row("桶写头",next).focus(d).step(WRITE,"落点 "+(next[d]-1)+" 放入 "+s+"，桶写头右移。");
+            }
+            a = sorted; // 用本轮结果进入更高优先级
+            //> seen=0;t.row("待排数字块",a).step(WRITE,"下标 "+k+" 及更低优先级的各位都已排好。");
+        }
+        if (a[0].equals("0")) { // 最高位仍是零意味着全为零
+            //< t.row("结果",RESULT,"0").step(RETURN_FUNCTION,"所有数字均为 0，只输出一个零。");
+            return "0"; // 统一零的写法
+        }
+        StringBuilder out = new StringBuilder(); // 结果可以超过整数范围
+        for (String s : a) { // 每个原始块只输出一次
+            out.append(s); // 输出原数字块，不带循环扩展
+            //> t.use("待排数字块").focus(seen++).step(WRITE,"将原块 "+s+" 追加到结果。","已输出位数",out.length());
+        }
+        return out.toString(); // 最终拼接的值
+    }
+    //> private int seen;

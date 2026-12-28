@@ -1,0 +1,67 @@
+name=最大正方形 · 二维前缀和与二分边长
+topics=动态规划,基础算法
+difficulty=2
+lc=221
+slug=maximal-square
+scene=一块屏幕由可用和损坏的像素组成。求全部由可用像素 1 构成的最大正方形面积。 本次练习采用二维前缀和与二分边长。
+format=一行输入等长的 01 串，用空格分隔各行。最多 16 行 16 列，[] 表示空矩阵。输出面积而非边长。
+pre=先手算第一个样例，标出需要保存的状态。建议对照短边滚动 DP 与左上角暂存，比较两者的访问顺序和额外空间。
+idea=用二维前缀和在常数时间计算任意正方形内的一的总数。二分尝试边长，若存在总数等于面积的方块，就尝试更大边长。
+proof=面积为 k² 的二值方块只有全部为一时总和才为 k²。可行方块内部也必定包含更小的全一方块，故可行边长构成从零开始的连续区间。
+vars=sum 是二维前缀和，lo 和 hi 限定候选边长。k 是当前试探值，total 是枚举方块内一的数量。
+invariant=每次二分前，小于下界的非负边长均已知可行，大于上界的已被排除。
+time=O(mn log(min(m,n)+1))，每次试探至多检查整个矩阵一次。
+space=O(mn)，二维前缀和支持常数时间的区间查询。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　111 111 111 → 9　00 00 → 0
+mistakes=先确定总和对应的是原图哪个区间。减去左侧和上侧后，重叠的左上区域还要再加回来。
+pitch=我采用二维前缀和与二分边长。用二维前缀和在常数时间计算任意正方形内的一的总数。每次二分前，小于下界的非负边长均已知可行，大于上界的已被排除。 时间复杂度为 O(mn log(min(m,n)+1))，每次试探至多检查整个矩阵一次。
+template=public int maximalSquare(char[][] a) {\n    int m = a.length, n = m == 0 ? 0 : a[0].length;\n    int best = 0;\n    int[][] sum = new int[m + 1][n + 1];\n    for (int i = 1; i <= m; i++) {\n        for (int j = 1; j <= n; j++) {\n            int v = a[i - 1][j - 1] - '0';\n            sum[i][j] = sum[i - 1][j] + sum[i][j - 1] - sum[i - 1][j - 1] + v;\n        }\n    }\n    int lo = 1, hi = Math.min(m, n);\n    while (lo <= hi) {\n        int k = lo + (hi - lo) / 2;\n        boolean found = false;\n        for (int i = k; i <= m && !found; i++) {\n            for (int j = k; j <= n; j++) {\n                int total = sum[i][j] - sum[i - k][j] - sum[i][j - k] + sum[i - k][j - k];\n                if (total == k * k) {\n                    found = true;\n                    break;\n                }\n            }\n        }\n        if (found) {\n            best = k;\n            lo = k + 1;\n        } else {\n            hi = k - 1;\n        }\n    }\n    return best * best;\n}
+case=10100 10111 11111 10010 => 4
+case=111 111 111 => 9
+case=00 00 => 0
+case=1 => 1
+case=01 11 11 01 => 4
+case=[] => 0
+run=char[][] a=in.chars(); in.check(a.length<=16,"最多 16 行"); for(char[] row:a)in.check(row.length<=16 && new String(row).matches("[01]+"),"每行最多 16 位，只能是 0 或 1"); return s.maximalSquare(a);
+%%
+    //> private int[] border(int r,int c,int k,int n){if(k<=0)return new int[0];List<Integer> cells=new ArrayList<>();for(int j=c-k+1;j<=c;j++)cells.add((r-k+1)*n+j);for(int i=r-k+2;i<=r;i++)cells.add(i*n+c);for(int j=c-1;j>=c-k+1;j--)cells.add(r*n+j);for(int i=r-1;i>r-k+1;i--)cells.add(i*n+c-k+1);return cells.stream().mapToInt(x->x).toArray();}
+    public int maximalSquare(char[][] a) { // 找到只含一的最大正方形面积
+        int m = a.length, n = m == 0 ? 0 : a[0].length; // 兼容空矩阵
+        int best = 0; // 初始没有正方形
+        int[][] sum = new int[m + 1][n + 1]; // 左上前缀多留零边界
+        //> int br=-1,bc=-1;t.grid("原矩阵",a,-1,-1).grid("前缀和",sum,-1,-1).step(START,"先记录每个左上矩形中一的总数。");
+        for (int i = 1; i <= m; i++) { // 计算各行前缀
+            for (int j = 1; j <= n; j++) { // 从左到右消除重复区域
+                int v = a[i - 1][j - 1] - '0'; // 转换为数字
+                sum[i][j] = sum[i - 1][j] + sum[i][j - 1] - sum[i - 1][j - 1] + v; // 容斥原理
+                //> int p=i*(n+1)+j;t.grid("原矩阵",a,i-1,j-1).grid("前缀和",sum,i,j,p-1,p-n-1,p-n-2).step(UPDATE_DP,"该前缀中共有 "+sum[i][j]+" 个一。");
+            }
+        }
+        int lo = 1, hi = Math.min(m, n); // 非空候选边长
+        while (lo <= hi) { // 在可行性单调的区间寻找最大值
+            int k = lo + (hi - lo) / 2; // 当前试探边长
+            //> t.var("下界",lo).var("上界",hi).var("边长",k).quiz("这个方块必须包含多少个一？",k*k,"全部为一时总数等于面积。").step(COMPARE,"检查是否存在边长为 "+k+" 的全一正方形。");
+            boolean found = false; // 本轮是否可行
+            for (int i = k; i <= m && !found; i++) { // 枚举下边界
+                for (int j = k; j <= n; j++) { // 枚举右边界
+                    int total = sum[i][j] - sum[i - k][j] - sum[i][j - k] + sum[i - k][j - k]; // 四个前缀和确定方块内总数
+                    //> int p=i*(n+1)+j;t.grid("原矩阵",a,i-1,j-1).path(border(i-1,j-1,k,n)).grid("前缀和",sum,i,j,p-k,p-k*(n+1),p-k*(n+2)).var("一的个数",total).step(COMPARE,"当前方块有 "+total+" 个一，需要 "+k*k+" 个。");
+                    if (total == k * k) { // 覆盖全部面积
+                        found = true; // 本轮成功
+                        //> br=i-1;bc=j-1;t.var("可行",true).step(SELECT_RANGE,"找到所需方块，可以尝试更大的边长。");
+                        break; // 不需要枚举其余位置
+                    }
+                }
+            }
+            if (found) { // 记录可行边长并向更大范围寻找
+                best = k; // 保存最大可行值
+                lo = k + 1; // 更小的边长无需再查
+                //> t.var("最大边长",best).var("下界",lo).step(MOVE_POINTER,"提高下界，继续试探。");
+            } else { // 该边长处处不可行
+                hi = k - 1; // 所有更大的边长也都不可行
+                //> t.var("上界",hi).var("可行",false).step(MOVE_POINTER,"移除这个边长和更大者。");
+            }
+        }
+        //< t.grid("原矩阵",a,br,bc).path(border(br,bc,best,n)).var("面积",best*best).step(RETURN_FUNCTION,"最大边长为 "+best+"，面积为 "+best*best+"。");
+        return best * best; // 问题要求返回面积
+    }

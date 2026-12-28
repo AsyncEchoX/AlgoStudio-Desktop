@@ -1,0 +1,48 @@
+name=x 的平方根
+topics=数学,技巧
+difficulty=1
+lc=69
+slug=sqrtx
+scene=一批相同方砖可以铺成的最大正方形边长是多少？输入非负整数，只用整数运算求平方根向下取整的值。
+format=一行整数 x，范围为 0 至 2147483647。输出最大整数 r，使 r 的平方不超过 x。
+pre=二进制位数、整数除法和平均值。估值偏大时 x 除以估值会偏小。
+idea=先用 x 的有效二进制位数构造一个二的幂作为上界。每次用 r 和 x/r 的整数平均值改进估计。第一次不再过大时立即停下。
+proof=当 r 大于真实根时，算术平均不小于几何平均，取整后仍不小于答案。此时 x/r 小于 r，下一次估值严格减小。终止时 r 不超过真实根，又从未低于其下取整。
+vars=bits 是有效位数，r 是当前上界，q 是整数商。图中两行的列号代表同一轮。
+invariant=每次进入循环前 r 都是正数，且至少为平方根的下取整。更新过程中不会越过答案。
+time=初值在真实根两倍以内。按定长字除法计，O(log log(x+2)) 轮，32 位输入的迭代次数有常数上界。
+space=O(1)。只保存位数、当前估计与商。画布中的迭代历史属于回放数据。
+boundary=0 直接返回，避免除零。1 和完全平方数能准确停下。最大输入返回 46340。
+mistakes=用 r*r 做 32 位判断可能溢出。非完全平方数不要等相邻估值相等，可能在两个整数间振荡。
+pitch=我用二进制位数接近真实根，再用整数牛顿法快速收敛。商不再小于估值就返回，全程不用浮点数。
+template=public int mySqrt(int x) {\n    if (x == 0) return 0;\n    int bits = 32 - Integer.numberOfLeadingZeros(x);\n    int r = 1 << ((bits + 1) / 2);\n    int q = x / r;\n    while (r > q) {\n        r = (r + q) / 2;\n        q = x / r;\n    }\n    return r;\n}
+case=2147395599 => 46339
+case=0 => 0
+case=1 => 1
+case=8 => 2
+case=16 => 4
+case=2147483647 => 46340
+run=return s.mySqrt(in.range(in.num(),0,Integer.MAX_VALUE));
+%%
+    public int mySqrt(int x) { // 返回平方不超过 x 的最大整数
+        //< List<Integer> estimates=new ArrayList<>(), quotients=new ArrayList<>(); t.row("方砖总数",new int[]{x}).row("上界 r",ARRAY,estimates).row("商 q",ARRAY,quotients).step(START,"从偏大的估计出发，让边长逐步靠近整数平方根。","x",x);
+        if (x == 0) { // 空正方形无需做除法
+            //< t.step(RETURN_FUNCTION,"没有方砖，边长为 0，直接返回。");
+            return 0; // 防止后续出现零除
+        }
+        int bits = 32 - Integer.numberOfLeadingZeros(x); // 计算正整数的二进制位数
+        //> t.var("bits",bits).step(READ,"输入占 "+bits+" 个二进制位，把位数向上平分即可得到初始上界的指数。");
+        int r = 1 << ((bits + 1) / 2); // 取平方根之上的二次幂
+        //> estimates.add(r); t.row("上界 r",estimates).ptr("r",0).var("r",r).step(WRITE,"从 "+r+" 开始，它的平方肯定大于输入。");
+        int q = x / r; // 利用除法规避平方溢出
+        //> quotients.add(q); t.row("商 q",quotients).focus(0).var("q",q).step(READ,"以 "+r+" 为宽，最多铺 "+q+" 行。");
+        while (r > q) { // 行数小于宽度，边长仍然过大
+            //> t.quiz("下一轮估值是多少？",(r+q)/2,"把两个估值相加后整除 2。").step(COMPARE,r+" > "+q+"，还铺不满正方形。");
+            r = (r + q) / 2; // 过大估计与偏小的商取整平均
+            //> estimates.add(r); t.row("上界 r",estimates).ptr("r",estimates.size()-1).focus(estimates.size()-1).var("r",r).step(UPDATE_VARIABLE,"两者向中间靠拢，新估值为 "+r+"。");
+            q = x / r; // 用新边长重新计算能铺出的行数
+            //> quotients.add(q); t.row("商 q",quotients).focus(quotients.size()-1).var("q",q).step(UPDATE_VARIABLE,"用同一个总数重新计算，能铺 "+q+" 行。");
+        }
+        //< t.use("上界 r").done(estimates.size()-1).step(RETURN_FUNCTION,"行数已经足够。"+(long)r*r+" ≤ "+x+" < "+(long)(r+1)*(r+1)+"，取 "+r+"。");
+        return r; // 已满足平方下界与严格上界
+    }

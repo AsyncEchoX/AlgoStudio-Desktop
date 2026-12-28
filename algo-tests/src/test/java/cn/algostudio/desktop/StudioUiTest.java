@@ -2,6 +2,8 @@ package cn.algostudio.desktop;
 
 import cn.algostudio.core.*;
 import cn.algostudio.library.Catalog;
+import cn.algostudio.library.Question;
+import cn.algostudio.library.CodeTopFrequency;
 import cn.algostudio.storage.Store;
 import javafx.application.Platform;
 import javafx.scene.*;
@@ -30,6 +32,8 @@ public class StudioUiTest {
     private final Queue<Throwable> errors=new ConcurrentLinkedQueue<>();
     private Path folder;
     private static final boolean capture=Boolean.getBoolean("algostudio.capture");
+    private static final boolean nativeEnabled=System.getProperty("algostudio.cpp.runner")!=null;
+    private static final List<Language> languages=nativeEnabled?List.of(Language.values()):List.of(Language.JAVA);
     @TempDir Path testDir;
     private <T> T fx(Callable<T> action)throws Exception{
         FutureTask<T> f=new FutureTask<>(action);Platform.runLater(f);
@@ -140,12 +144,12 @@ public class StudioUiTest {
         shot("small-125",1366,768,1.25);shot("small-150",1366,768,1.5);
         ui(()->app.toggleTheme());
         shot("light-1080",1920,1080,1.25);shot("light-1440",2560,1440,1.5);
-        ui(()->{app.current().pages.getSelectionModel().select(1);});
+        ui(()->{app.current().pages.getSelectionModel().select(StudyView.GUIDE);});
         shot("guide",1366,768,1);
         ui(()->{app.setTheme("米色");assertTrue(app.beige);assertTrue(app.light);
             assertEquals("米色",app.store.get("prefs","theme"));app.current().pages.getSelectionModel().selectFirst();});
         shot("beige",1440,900,1);
-        ui(()->app.current().pages.getSelectionModel().select(3));
+        ui(()->app.current().pages.getSelectionModel().select(StudyView.PERSONAL));
         shot("notes",1366,768,1);
         ui(()->{app.toggleTheme();app.current().pages.getSelectionModel().selectFirst();});
     }
@@ -169,6 +173,13 @@ public class StudioUiTest {
     }
     @Test @Order(5) void continuousPulseAndBackwardSync()throws Exception{
         open("quick");
+        for(Language language:languages){
+            switchToSource(language);
+            auditPulses(language);
+        }
+        switchToSource(Language.JAVA);
+    }
+    private void auditPulses(Language language)throws Exception{
         record Sample(long time,int position,int highlighted,double progress,boolean animating){}
         var samples=new ArrayList<Sample>();
         var meter=new javafx.animation.AnimationTimer(){
@@ -202,8 +213,9 @@ public class StudioUiTest {
         Collections.sort(delta);
         String report=String.format(Locale.ROOT,"pulse samples=%d moves=%d intermediateSteps=%d medianMs=%.2f p95Ms=%.2f maxMs=%.2f%n",
                 samples.size(),last,interpolated.size(),delta.get(delta.size()/2),delta.get(delta.size()*95/100),delta.getLast());
-        System.out.print(report);
-        if(capture)Files.writeString(folder.resolve("pulses.txt"),report);
+        System.out.print(language.display()+" "+report);
+        String prefix=switch(language){case JAVA->"";case CPP->"cpp-";case PYTHON->"python-";};
+        if(capture)Files.writeString(folder.resolve(prefix+"pulses.txt"),report);
         ui(()->{
             var s=app.current();int pos=s.player.index();s.seek(pos-1);
             assertEquals(trace.at(pos-1).line(),s.watch.editor.highlightedLine());
@@ -237,7 +249,7 @@ public class StudioUiTest {
         open("binary");
         ui(()->{
             var s=app.current();s.seek(3);s.watch.editor.setBreakpoints(Set.of(8));
-            s.watch.mode.getSelectionModel().select(1);s.watch.language.getItems().get(1).fire();assertTrue(app.cpp);
+            s.watch.mode.getSelectionModel().select(1);s.watch.language.getItems().get(1).fire();assertEquals(Language.CPP,app.language);
         });
         until(()->app.current().ready()&&!app.current().loading);
         ui(()->{
@@ -331,10 +343,9 @@ public class StudioUiTest {
         ui(()->app.setTheme("黑色"));
     }
     @Test @Order(10) void comparePairsAndStops()throws Exception{
-        boolean nativeEnabled=System.getProperty("algostudio.cpp.runner")!=null;
         ui(()->{app.switchTo(AlgoStudio.ScreenMode.COMPARE);app.comparison.showSources(true);});
-        for(boolean cpp:nativeEnabled?new boolean[]{false,true}:new boolean[]{false}){
-            ui(()->app.switchLanguage(cpp));
+        for(Language language:languages){
+            ui(()->app.switchLanguage(language));
             for(int i=0;i<Comparison.PAIRS.size();i++){
                 int choice=i;Comparison.Pair pair=Comparison.PAIRS.get(i);
                 ui(()->app.comparison.choose(choice));
@@ -342,8 +353,8 @@ public class StudioUiTest {
                 ui(()->{
                     var cmp=app.comparison;
                     var a=cmp.result(true);var b=cmp.result(false);
-                    assertEquals(cpp,cmp.source(true).isCpp());
-                    assertEquals(cpp,cmp.source(false).isCpp());
+                    assertEquals(language,cmp.source(true).language());
+                    assertEquals(language,cmp.source(false).language());
                     assertTrue(cmp.source(true).getCode().equals(app.course(pair.a()).solution()));
                     assertTrue(cmp.source(false).getCode().equals(app.course(pair.b()).solution()));
                     int total=Math.max(a.size(),b.size());
@@ -361,8 +372,9 @@ public class StudioUiTest {
                     assertEquals(0,cmp.controls.markerSegments());
                     cmp.seek(Math.min(total-1,8));
                 });
-                if(choice==0&&!cpp)shot("compare-code",1600,960,1);
-                if(choice==4&&cpp)shot("cpp-graphs",1620,980,1);
+                if(choice==0&&language==Language.JAVA)shot("compare-code",1600,960,1);
+                if(choice==4&&language==Language.CPP)shot("cpp-graphs",1620,980,1);
+                if(choice==3&&language==Language.PYTHON)shot("python-compare",1620,980,1);
             }
         }
         ui(()->{app.comparison.showSources(false);app.switchLanguage(false);app.switchTo(AlgoStudio.ScreenMode.LEARN);});
@@ -385,9 +397,8 @@ public class StudioUiTest {
         });
     }
     @Test @Order(11) void hashHeapAndLanguagePosition()throws Exception{
-        boolean nativeEnabled=System.getProperty("algostudio.cpp.runner")!=null;
-        for(boolean cpp:nativeEnabled?new boolean[]{false,true}:new boolean[]{false}){
-            ui(()->{app.switchLanguage(cpp);app.setTheme(cpp?"米色":"黑色");});
+        for(Language language:languages){
+            ui(()->{app.switchLanguage(language);app.setTheme(switch(language){case JAVA->"黑色";case CPP->"米色";case PYTHON->"白色";});});
             open("hash-editor");
             command(0,"1 10 6 60 11 110","[[1, 10], [6, 60], [11, 110]]",false);
             command(1,"6 61","[[1, 10], [6, 61], [11, 110]]",true);
@@ -398,14 +409,14 @@ public class StudioUiTest {
                 while(k<t.size()-1&&t.at(k).op()!=Op.UPDATE_EDGE)k++;
                 assertEquals(Op.UPDATE_EDGE,t.at(k).op());s.seek(k);return k;
             });
-            if(cpp)shot("cpp-hash-editor",1536,920,1);
+            if(language==Language.CPP)shot("cpp-hash-editor",1536,920,1);
             if(nativeEnabled){
                 String script=fx(()->app.current().input);
-                for(boolean target:new boolean[]{!cpp,cpp}){
-                    ui(()->app.current().watch.language.getItems().get(target?1:0).fire());
+                for(Language target:List.of(languages.get((language.ordinal()+1)%languages.size()),language)){
+                    ui(()->app.current().watch.language.getItems().get(target.ordinal()).fire());
                     until(()->app.current().ready()&&!app.current().loading);
                     ui(()->{
-                        var s=app.current();assertEquals(target,s.cpp);
+                        var s=app.current();assertEquals(target,s.language);
                         assertEquals(step,s.player.index());assertEquals(script,s.input);
                         assertEquals(Op.UPDATE_EDGE,s.player.frame().op());
                         assertEquals(s.player.frame().line(),s.watch.editor.highlightedLine());
@@ -425,7 +436,7 @@ public class StudioUiTest {
                 while(k<t.size()-1&&t.at(k).op()!=Op.SWAP)k++;
                 assertEquals(Op.SWAP,t.at(k).op());s.seek(k);
             });
-            if(!cpp)shot("heap-editor",1520,920,1);
+            if(language==Language.JAVA)shot("heap-editor",1520,920,1);
             command(5,"","[9, 9, 8, 5, 2, 1]",true);
             ui(()->app.current().runInput("7 9 2\nmin"));
             until(()->!app.current().loading);
@@ -456,16 +467,21 @@ public class StudioUiTest {
             assertTrue(c.controls.markerSegments()>0);
             return n;
         });
-        for(boolean cpp:new boolean[]{true,false}){
-            ui(()->app.switchLanguage(cpp));
+        for(Language language:List.of(Language.PYTHON,Language.CPP,Language.JAVA)){
+            ui(()->{
+                var c=app.comparison;
+                var pos=cn.algostudio.library.CppCatalog.sourcePosition("quick",c.result(false),12);
+                app.switchLanguage(language);
+                assertEquals(pos.line(language),c.source(false).highlightedLine());
+            });
             until(()->app.comparison.ready());
             ui(()->{
                 var c=app.comparison;
-                assertEquals(cpp,c.source(true).isCpp());
+                assertEquals(language,c.source(true).language());
                 assertEquals(12,c.index());
                 assertEquals(c.result(false).at(12).line(),c.source(false).highlightedLine());
-                assertEquals(cpp?Set.of():Set.of(line),c.source(false).breakpoints());
-                assertEquals(!cpp,c.controls.markerSegments()>0);
+                assertEquals(language==Language.JAVA?Set.of(line):Set.of(),c.source(false).breakpoints());
+                assertEquals(language==Language.JAVA,c.controls.markerSegments()>0);
             });
         }
         ui(()->{
@@ -476,7 +492,9 @@ public class StudioUiTest {
     }
     @Test @Order(13) void taskSearchAndPresentation()throws Exception{
         ui(()->{
-            app.sidebar.search.setText("时间戳");
+            app.sidebar.search.setText("有序日志");
+            assertEquals(3,app.sidebar.tree.getItems().size());
+            app.sidebar.search.setText("有序日志里");
             assertEquals(1,app.sidebar.tree.getItems().size());
             app.sidebar.search.getOnAction().handle(new javafx.event.ActionEvent());
             app.sidebar.search.clear();
@@ -527,8 +545,11 @@ public class StudioUiTest {
         });
     }
     private void switchToSource(boolean cpp) throws Exception {
-        ui(()->app.current().watch.language.getItems().get(cpp?1:0).fire());
-        until(()->app.current().cpp==cpp&&app.current().ready()&&!app.current().loading);
+        switchToSource(Language.of(cpp));
+    }
+    private void switchToSource(Language language) throws Exception {
+        ui(()->app.current().watch.language.getItems().get(language.ordinal()).fire());
+        until(()->app.current().language==language&&app.current().ready()&&!app.current().loading);
         // A headless stage does not run the normal window layout pass. Apply its skins
         // before querying the descendants of the split pane or checking the gutter.
         ui(()->layout(1366,768));
@@ -556,6 +577,10 @@ public class StudioUiTest {
             assertEquals(at,s.player.index());assertEquals(frame.board(),s.player.frame().board());
             assertEquals("continue;",s.watch.editor.getCode().lines().toList().get(s.watch.editor.highlightedLine()-1).split("//")[0].strip());
             assertFalse(s.player.playing());
+            var position=cn.algostudio.library.CppCatalog.sourcePosition(s.lesson.id(),s.player.trace(),at);
+            assertTrue(app.switchLanguage(Language.PYTHON));
+            assertEquals(position.pythonLine(),app.current().watch.editor.highlightedLine());
+            assertEquals((at+1)+" / "+s.player.trace().size(),app.current().transport.counter.getText());
             assertTrue(app.switchLanguage(false));
             assertEquals(frame.line(),app.current().watch.editor.highlightedLine(),"Preview Java line without waiting for the worker");
             assertTrue(app.switchLanguage(true));
@@ -586,6 +611,11 @@ public class StudioUiTest {
             return s.player.index();
         });
         long right=fx(()->app.store.number("quiz","binary",0));
+        switchToSource(Language.PYTHON);
+        ui(()->{
+            var s=app.current();assertEquals(at,s.player.index());assertTrue(s.player.predicting());
+            assertEquals("2",((TextField)s.lookup("#quiz-answer")).getText());
+        });
         switchToSource(true);
         ui(()->{
             var s=app.current();assertEquals(at,s.player.index());assertTrue(s.player.predicting());
@@ -593,6 +623,12 @@ public class StudioUiTest {
             TextField field=(TextField)s.lookup("#quiz-answer");assertNotNull(field);assertEquals("2",field.getText());
             field.getOnAction().handle(new javafx.event.ActionEvent());
             assertEquals(right+1,app.store.number("quiz","binary",0));assertNull(s.player.question());
+        });
+        switchToSource(Language.PYTHON);
+        ui(()->{
+            var s=app.current();assertEquals(at,s.player.index());assertNull(s.player.question());
+            assertNotNull(s.lookup("#quiz-reveal"));
+            assertEquals(right+1,app.store.number("quiz","binary",0));
         });
         switchToSource(false);
         ui(()->{
@@ -611,6 +647,11 @@ public class StudioUiTest {
         });
         switchToSource(true);
         ui(()->{var s=app.current();assertTrue(s.player.playing());assertEquals(2,s.player.index());assertEquals(.25,s.player.speed());});
+        switchToSource(Language.PYTHON);
+        ui(()->{
+            var s=app.current();assertTrue(s.player.playing());assertEquals(2,s.player.index());assertEquals(.25,s.player.speed());
+            assertEquals(s.player.frame().line(),s.watch.editor.highlightedLine());
+        });
         switchToSource(false);
         ui(()->{
             var s=app.current();assertEquals(2,s.player.index());
@@ -635,12 +676,12 @@ public class StudioUiTest {
             assertTrue(s.player.frame().line()>30,"The test needs a statement below the initial viewport");
             return bottom;
         });
-        for(boolean cpp:List.of(true,false)){
+        for(Language language:List.of(Language.CPP,Language.PYTHON,Language.JAVA)){
             int expected=fx(()->{
                 var s=app.current();
                 var pos=cn.algostudio.library.CppCatalog.sourcePosition(s.lesson.id(),s.player.trace(),step);
-                int line=cpp?pos.cppLine():pos.javaLine();
-                s.watch.language.getItems().get(cpp?1:0).fire();
+                int line=pos.line(language);
+                s.watch.language.getItems().get(language.ordinal()).fire();
                 // Stay on the same FX turn. A deferred scroll would flash the file header.
                 layout(1076,529);
                 var editor=app.current().watch.editor;
@@ -655,13 +696,1019 @@ public class StudioUiTest {
                 assertTrue(Math.min(bounds.getMaxY(),code.getHeight())-Math.max(bounds.getMinY(),0)>=8);
                 return line;
             });
-            until(()->app.current().cpp==cpp&&app.current().ready()&&!app.current().loading);
+            until(()->app.current().language==language&&app.current().ready()&&!app.current().loading);
             ui(()->{
                 var s=app.current();assertEquals(step.intValue(),s.player.index());
                 assertEquals(expected,s.player.frame().line());
                 assertEquals(expected,s.watch.editor.highlightedLine());
             });
         }
+    }
+    @SuppressWarnings("unchecked")
+    private void filter(String selector,String value) {
+        ComboBox<String> box=(ComboBox<String>)app.sidebar.lookup(selector);
+        assertTrue(box.getItems().contains(value));
+        box.setValue(value);
+        layout(1540,940);
+    }
+
+    @Test @Order(19) void codeTopRanksFrequenciesAndDifficulty()throws Exception{
+        ui(()->{
+            app.setTheme("黑色");layout(1540,940);
+            var sidebar=app.sidebar;
+            sidebar.search.clear();
+            filter("#course-mode","CodeTop 100");
+            assertEquals(100,sidebar.tree.getItems().size());
+            sidebar.tree.scrollTo(0);layout(1540,940);
+            assertTrue(sidebar.tree.lookupAll(".ct-badge").stream().map(Label.class::cast)
+                    .anyMatch(l->l.getText().equals("CT 1 · 1235 次")));
+            assertTrue(sidebar.getWidth()>=235,"Rank and algorithm name need room after resize");
+            List<?> rankedRows=List.copyOf(sidebar.tree.getItems());
+            Map<Integer,List<Object>> frequencies=new TreeMap<>();
+            for(var item:cn.algostudio.library.CodeTop.all()){
+                Object target=rankedRows.get(item.rank()-1);
+                frequencies.computeIfAbsent(item.frequency(),k->new ArrayList<>()).add(target);
+                for(String name:List.of(item.sourceTitle(),item.title())){
+                    sidebar.search.setText(name);
+                    assertEquals(target,((List<?>)sidebar.tree.getItems()).getFirst(),name);
+                }
+                sidebar.search.setText(item.badge());
+                assertEquals(List.of(target),sidebar.tree.getItems(),item.badge());
+            }
+            for(var group:frequencies.entrySet()){
+                sidebar.search.setText(group.getKey()+" 次");
+                assertEquals(group.getValue(),sidebar.tree.getItems(),"Same frequency keeps rank order");
+            }
+            sidebar.search.setText("二分查找");
+            assertTrue(sidebar.tree.getItems().size()>1);
+            filter("#course-mode","按最优解分类");
+            assertEquals(rankedRows.get(42),((List<?>)sidebar.tree.getItems()).get(1));
+            sidebar.search.setText("路径总和");
+            assertEquals(rankedRows.get(92),((List<?>)sidebar.tree.getItems()).get(1));
+            filter("#course-mode","CodeTop 100");
+            sidebar.search.setText("LRU 缓存机制");assertEquals(1,sidebar.tree.getItems().size());
+            sidebar.search.setText("最长上升子序列");assertEquals(1,sidebar.tree.getItems().size());
+            sidebar.search.setText("276次");assertEquals(1,sidebar.tree.getItems().size());
+            sidebar.search.setText("68 次");assertEquals(3,sidebar.tree.getItems().size());
+            sidebar.search.setText("9999次");assertTrue(sidebar.tree.getItems().isEmpty());
+            sidebar.search.clear();
+            ((Button)sidebar.lookup("#course-filters")).fire();
+            for(int i=0;i<2;i++){
+                filter("#course-mode",i==0?"CodeTop 100":"CodeTop 新增 26");
+                filter("#course-difficulty","简单");assertEquals(i==0?29:7,sidebar.tree.getItems().size());
+                filter("#course-difficulty","中等");assertEquals(i==0?61:19,sidebar.tree.getItems().size());
+                filter("#course-difficulty","困难");assertEquals(i==0?10:0,sidebar.tree.getItems().size());
+                filter("#course-difficulty","全部难度");assertEquals(i==0?100:26,sidebar.tree.getItems().size());
+            }
+            ((Button)sidebar.lookup("#course-filters")).fire();
+            sidebar.search.setText("LCR 140");assertEquals(1,sidebar.tree.getItems().size());
+            sidebar.search.setText("ct20");assertEquals(1,sidebar.tree.getItems().size());
+            sidebar.search.getOnAction().handle(new javafx.event.ActionEvent());
+            sidebar.search.clear();sidebar.tree.scrollTo(0);
+        });
+        until(()->app.current().ready()&&!app.current().loading);
+        switchToSource(nativeEnabled?Language.CPP:Language.JAVA);
+        ui(()->{
+            StudyView s=app.current();assertEquals("reverse-between",s.lesson.id());
+            layout(1540,940);s.seek(5);
+            assertTrue(((Label)s.lookup("#codetop-rank")).getText().contains("276 次"));
+            assertTrue(((Button)s.lookup("#leetcode")).getAccessibleText().contains("92"));
+            assertTrue(((MenuButton)s.lookup("#method-select")).getText().contains("最优解"));
+            assertEquals(s.player.frame().line(),s.watch.editor.highlightedLine());
+        });
+        shot("codetop-new",1540,940,1);
+        ui(()->{
+            var s=app.current();
+            s.pages.getSelectionModel().select(StudyView.GUIDE);layout(1366,768);
+            assertTrue(((Label)s.lookup("#method-name")).getText().contains("区间头插"));
+            assertTrue(((Label)s.lookup("#codetop-guide")).getText().contains("第 20 名"));
+            assertTrue(((Label)s.lookup("#method-reason")).getText().contains("连接"));
+            s.pages.getSelectionModel().selectFirst();
+            filter("#course-mode","按最优解分类");
+            app.sidebar.search.setText("ct20");assertEquals(2,app.sidebar.tree.getItems().size());
+            app.sidebar.search.setText("最优解");
+            int groups=(int)cn.algostudio.library.CodeTop.all().stream().map(cn.algostudio.library.CodeTop.Entry::category).distinct().count();
+            assertEquals(100+groups,app.sidebar.tree.getItems().size());
+            app.sidebar.search.setText("Morris");assertTrue(app.sidebar.tree.getItems().size()>=5);
+            app.sidebar.search.clear();
+        });
+    }
+    @Test @Order(20) void codeTopMethodSwitchKeepsInputAndLanguage()throws Exception{
+        ui(()->{
+            layout(1540,940);app.setTheme("米色");
+            filter("#course-mode","CodeTop 100");
+            app.sidebar.tree.scrollTo(0);
+            app.openWithInput("unique","abbaefgh");
+        });
+        until(()->app.current().ready()&&!app.current().loading);
+        Language methodLanguage=nativeEnabled?Language.CPP:Language.JAVA;
+        switchToSource(methodLanguage);
+        ui(()->{
+            var s=app.current();layout(1540,940);s.seek(3);
+            var menu=(MenuButton)s.lookup("#method-select");
+            assertEquals(3,menu.getItems().size());
+            menu.getItems().stream().filter(m->"solve-unique-set".equals(m.getId())).findFirst().orElseThrow().fire();
+        });
+        until(()->app.current().ready()&&!app.current().loading);
+        ui(()->{
+            var s=app.current();layout(1540,940);assertEquals("unique-set",s.lesson.id());
+            assertEquals(methodLanguage,s.language);assertEquals("abbaefgh",s.input);assertEquals("6",s.player.trace().result());
+            assertTrue(((Label)s.lookup("#codetop-rank")).getText().contains("1235 次"));
+            assertEquals(1,((MenuButton)s.lookup("#method-select")).getItems().stream()
+                .filter(item->item.getText().startsWith("最优解")).count());
+            assertEquals(0,s.player.index());assertEquals(s.player.frame().line(),s.watch.editor.highlightedLine());
+            s.seek(10);s.pages.getSelectionModel().select(StudyView.GUIDE);layout(1536,960);
+            assertTrue(((Label)s.lookup("#method-name")).getText().contains("集合收缩窗口"));
+        });
+        shot("codetop-methods",1536,960,1);
+        ui(()->((Button)app.current().lookup("#guide-unique")).fire());
+        until(()->app.current().ready()&&!app.current().loading);
+        ui(()->{
+            assertEquals("unique",app.current().lesson.id());assertEquals("abbaefgh",app.current().input);
+            assertEquals(methodLanguage,app.current().language);layout(1540,940);
+            assertEquals(0,app.current().player.index());
+            filter("#course-mode","算法分类");
+            app.sidebar.search.setText("ct");assertEquals(100,app.sidebar.tree.getItems().size());
+            app.sidebar.search.clear();
+        });
+        switchToSource(false);
+    }
+    @Test @Order(21) void codeTopTreeThreadsAndAutomatonScreens()throws Exception{
+        ui(()->{app.setTheme("白色");filter("#course-mode","CodeTop 新增 26");});
+        open("sum-root-numbers");
+        ui(()->{
+            var s=app.current();
+            for(int i=0;i<s.player.trace().size();i++){
+                if(s.player.trace().at(i).board().networks().stream().flatMap(n->n.edges().stream())
+                        .anyMatch(e->e.label().equals("回"))){s.seek(i);return;}
+            }
+            fail("Tree traversal never displays a temporary link");
+        });
+        shot("codetop-morris",1500,930,1);
+        ui(()->app.setTheme("黑色"));
+        open("repeated-subarray");
+        ui(()->{
+            app.sidebar.tree.scrollTo(24);
+            var s=app.current();s.seek(s.player.trace().size()*3/4);
+        });
+        shot("codetop-automaton",1660,970,1);
+        ui(()->filter("#course-mode","算法分类"));
+    }
+    @Test @Order(22) void codeTopMultiMethodMenuRoundTrip()throws Exception{
+        ui(()->{
+            app.setTheme("白色");
+            layout(1490,930);
+            filter("#course-mode","按最优解分类");
+            app.sidebar.search.setText("ct68");
+            app.openWithInput("rand10","7 5 4 2");
+        });
+        until(()->app.current().ready()&&!app.current().loading);
+        switchToSource(false);
+        for(String option:List.of("rand10-basic","rand10-bits","rand10")){
+            ui(()->{
+                layout(1490,930);
+                var s=app.current();
+                s.seek(s.player.trace().size()-1);
+                var menu=(MenuButton)s.lookup("#method-select");
+                assertEquals(3,menu.getItems().size());
+                menu.getItems().stream().filter(m->m.getId().equals("solve-"+option)).findFirst().orElseThrow().fire();
+            });
+            until(()->option.equals(app.current().lesson.id())&&app.current().ready()&&!app.current().loading);
+            ui(()->{
+                var s=app.current();
+                layout(1490,930);
+                assertFalse(s.cpp);
+                assertEquals("7 5 4 2",s.input);
+                assertEquals(0,s.player.index());
+                assertEquals(s.player.frame().line(),s.watch.editor.highlightedLine());
+                assertEquals(switch(option){case "rand10"->"6";case "rand10-basic"->"3";default->"4";},s.player.trace().result());
+                assertTrue(((Label)s.lookup("#codetop-rank")).getText().contains("97 次"));
+            });
+        }
+        ui(()->{
+            app.sidebar.search.clear();
+            app.sidebar.search.setText("最优解");
+            app.sidebar.tree.scrollTo(0);
+            app.openWithInput("unique","abbaefgh");
+        });
+        until(()->app.current().ready()&&!app.current().loading);
+        ui(()->app.current().seek(6));
+        shot("codetop-categories",1580,960,1);
+        ui(()->{
+            var s=app.current();
+            for(int w:List.of(1450,1190,1050,982,902,1366)){
+                layout(w,740);
+                var menu=(MenuButton)s.lookup("#method-select");
+                assertTrue(menu.isVisible(), "Missing solver menu at "+w);
+                assertTrue(menu.getWidth()>40&&menu.getWidth()<=245, "Clipped solver menu at "+w);
+                assertTrue(s.lookup("#leetcode").isVisible());
+            }
+            app.sidebar.search.clear();
+            filter("#course-mode","算法分类");
+        });
+    }
+    @Test @Order(23) void codeTopSavedAlternativesShareRankAndFrequency()throws Exception{
+        ui(()->{
+            var bar=app.sidebar;
+            var previous=app.store.flag("fav","unique-set");
+            var best=app.store.flag("fav","unique");
+            try{
+                app.store.put("fav","unique-set",true);
+                app.store.put("fav","unique",false);
+                filter("#course-mode","我的收藏");
+                for(var q:List.of("ct1","CodeTop 1","第 1 名","1235次","频度 1235","出现 1235 次",
+                        "CT 1 · 1235 次","CodeTop 第 1 名 · 1235 次")){
+                    bar.search.setText(q);
+                    assertEquals(1,bar.tree.getItems().size(),q);
+                }
+                bar.search.setText("CT 1 · 123 次");assertTrue(bar.tree.getItems().isEmpty());
+                bar.search.setText("最优解");assertTrue(bar.tree.getItems().isEmpty());
+                bar.search.setText("ct");assertEquals(1,bar.tree.getItems().size());
+                app.store.put("fav","unique",true);
+                bar.search.setText("1235次");assertEquals(2,bar.tree.getItems().size());
+                filter("#course-mode","CodeTop 100");assertEquals(1,bar.tree.getItems().size());
+                filter("#course-mode","算法分类");assertEquals(1,bar.tree.getItems().size());
+            }finally{
+                app.store.put("fav","unique-set",previous);
+                app.store.put("fav","unique",best);
+                bar.search.clear();
+                filter("#course-mode","算法分类");
+            }
+        });
+    }
+    @Test @Order(24) void languagePreferencesAndFileNames()throws Exception{
+        try(var profile=new Store(testDir.resolve("language.db"))){
+            assertEquals(Language.JAVA,AlgoStudio.preferredLanguage(profile));
+            profile.put("prefs","cpp",true);
+            assertEquals(Language.CPP,AlgoStudio.preferredLanguage(profile));
+            profile.put("prefs","language","UNKNOWN");
+            assertEquals(Language.CPP,AlgoStudio.preferredLanguage(profile));
+            for(var language:Language.values()){
+                profile.put("prefs","language",language.name());
+                assertEquals(language,AlgoStudio.preferredLanguage(profile));
+            }
+        }
+        assertEquals(Language.JAVA,AlgoStudio.sourceLanguage("测试.JAVA"));
+        for(String name:List.of("solution.CXX","main.cpp","a.cc"))assertEquals(Language.CPP,AlgoStudio.sourceLanguage(name));
+        assertEquals(Language.PYTHON,AlgoStudio.sourceLanguage("解答.Py"));
+        assertThrows(IllegalArgumentException.class,()->AlgoStudio.sourceLanguage("not-a-script.py.txt"));
+        assertEquals("求和.java",AlgoStudio.sourceName(Language.JAVA,"public class 求和 {}"));
+        assertEquals("main.cpp",AlgoStudio.sourceName(Language.CPP,"int main() { return 0; }"));
+        assertEquals("main.py",AlgoStudio.sourceName(Language.PYTHON,"print(42)"));
+        assertEquals("Solution.py",AlgoStudio.sourceName(Language.PYTHON,"class Solution:\n    pass"));
+    }
+    @SuppressWarnings("unchecked")
+    private ComboBox<String> languageMenu(){
+        return (ComboBox<String>)stage.getScene().lookup("#language");
+    }
+    @Test @Order(25) void pythonSourcePrefixNotesAndPracticeAreExecutable()throws Exception{
+        Assumptions.assumeTrue(nativeEnabled);
+        open("binary");
+        ui(()->{app.current().returnDemo();app.current().reset();});
+        until(()->!app.current().loading);
+        ui(()->{
+            layout(1480,900);
+            var s=app.current();s.seek(2);
+            assertEquals(List.of("Java 21","C++20","Python 3.14"),languageMenu().getItems());
+            languageMenu().setValue(Language.PYTHON.display());
+            assertEquals(Language.PYTHON,app.language);
+            assertEquals(Language.PYTHON,app.current().language);
+        });
+        until(()->app.current().ready()&&!app.current().loading);
+        ui(()->{
+            var s=app.current();layout(900,475);
+            assertEquals("Python",s.watch.language.getText());
+            assertTrue(s.watch.language.getWidth()>=75);
+            assertTrue(s.watch.mode.getWidth()>=80);
+            assertEquals(Language.PYTHON,s.watch.editor.language());
+            assertEquals("PYTHON",app.store.get("prefs","language"));
+            assertFalse(app.store.flag("prefs","cpp"));
+            assertEquals(2,s.player.index());assertEquals("1",s.player.trace().result());
+            assertEquals(s.player.frame().line(),s.watch.editor.highlightedLine());
+            assertEquals(1,s.watch.language.getItems().stream().map(RadioMenuItem.class::cast).filter(RadioMenuItem::isSelected).count());
+            assertTrue(((RadioMenuItem)s.watch.language.getItems().get(2)).isSelected());
+            assertEquals("Solution.py",AlgoStudio.sourceName(s.language,s.lesson.solution()));
+            assertEquals("main.py",AlgoStudio.sourceName(s.language,s.lesson.acm()));
+            assertTrue(s.lesson.acm().startsWith(s.lesson.solution()+"\n"));
+            assertTrue(s.watch.editor.breakpoints().isEmpty());
+        });
+        shot("python-binary",1440,900,1);
+        long before=fx(()->app.store.number("solvedByLanguage","binary.py",0));
+        ui(()->{
+            var s=app.current();layout(1480,900);
+            var menu=(MenuButton)s.watch.lookup("#source-options");
+            var notes=(CheckMenuItem)menu.getItems().stream().filter(item->"inline-notes".equals(item.getId())).findFirst().orElseThrow();
+            notes.setSelected(true);notes.fire();
+            int line=s.player.frame().line();
+            String code=s.watch.editor.getCode();
+            assertTrue(code.contains("  # "));
+            assertEquals(s.lesson.solution().lines().count(),code.lines().count());
+            assertEquals(line,s.watch.editor.highlightedLine());
+            s.watch.mode.getSelectionModel().select(1);
+            String annotated=s.watch.editor.getCode();
+            assertTrue(annotated.startsWith(code+"\n"));assertEquals(line,s.watch.editor.highlightedLine());
+            int entry=(int)s.lesson.acm().lines().count();
+            s.watch.editor.setBreakpoints(Set.of(line,entry));
+            s.watch.mode.getSelectionModel().select(0);
+            assertEquals(Set.of(line),s.watch.editor.breakpoints());
+            s.watch.mode.getSelectionModel().select(1);
+            assertEquals(Set.of(line,entry),s.watch.editor.breakpoints());
+            s.watch.editor.setBreakpoints(Set.of());
+            notes.setSelected(false);notes.fire();
+            s.watch.mode.getSelectionModel().select(0);
+            assertEquals(s.lesson.solution(),s.watch.editor.getCode());
+            s.mode("默写模式");
+            assertEquals(Language.PYTHON,s.practice.editor.language());
+            assertTrue(s.practice.editor.getCode().contains("sys.stdin"));
+            assertFalse(s.practice.editor.getCode().contains("class Solution"));
+            s.practice.editor.setCode(annotated);s.practice.run();
+        });
+        until(()->!app.current().practice.running());
+        ui(()->{
+            var s=app.current();
+            assertEquals(before+1,app.store.number("solvedByLanguage","binary.py",0));
+            s.practice.editor.setCode("# 我自己的草稿\nprint(42)\n");
+            app.switchLanguage(Language.CPP);
+            assertNull(app.current().lookup("#source-language"),"切换默写语言时不应闪现参考实现");
+        });
+        until(()->app.current().writing());
+        ui(()->{
+            assertEquals(Language.CPP,app.current().practice.editor.language());
+            assertNotEquals("# 我自己的草稿\nprint(42)\n",app.current().practice.editor.getCode());
+            app.switchLanguage(Language.PYTHON);
+        });
+        until(()->app.current().writing());
+        ui(()->{
+            var s=app.current();
+            assertEquals("# 我自己的草稿\nprint(42)\n",s.practice.editor.getCode());
+            s.returnDemo();s.pages.getSelectionModel().select(StudyView.PERSONAL);layout(1366,768);
+            assertTrue(s.lookupAll(".label").stream().filter(Label.class::isInstance).map(Label.class::cast)
+                    .anyMatch(label->label.getText()!=null&&label.getText().contains("Python "+(before+1)+" 次")));
+            s.pages.getSelectionModel().selectFirst();
+        });
+        everyBenchmarkEventMatchesEditorAndExplanation();
+        open("combine");ui(()->{
+            var s=app.current();s.seek(13);s.watch.inspector.getSelectionModel().select(1);app.setTheme("米色");
+        });
+        shot("python-combine",1600,960,1);
+        switchToSource(Language.JAVA);
+        ui(()->app.setTheme("黑色"));
+    }
+    @Test @Order(26) void pythonLabAndBreakpointsSurviveBackup()throws Exception{
+        Assumptions.assumeTrue(nativeEnabled);
+        open("binary");switchToSource(Language.PYTHON);
+        String script="name = input()\nprint('你好', name)\n";
+        int line=fx(()->{
+            var s=app.current();s.seek(2);
+            int n=s.player.frame().line();s.watch.editor.setBreakpoints(Set.of(n));
+            app.switchTo(AlgoStudio.ScreenMode.LAB);
+            var lab=app.lab;
+            assertEquals(Language.PYTHON,lab.language());
+            assertEquals(Language.PYTHON,lab.editor().language());
+            String java=lab.source(Language.JAVA),cpp=lab.source(Language.CPP);
+            lab.open(script);lab.setStdin("学习者\n");lab.editor().setBreakpoints(Set.of(2));
+            for(Language target:List.of(Language.JAVA,Language.CPP,Language.PYTHON)){
+                app.switchLanguage(target);
+                assertEquals(target,lab.language());
+                assertEquals(java,lab.source(Language.JAVA));assertEquals(cpp,lab.source(Language.CPP));
+                assertEquals(script,lab.source(Language.PYTHON));
+                assertEquals(Set.of(2),lab.breakpoint(Language.PYTHON));
+            }
+            assertEquals("学习者\n",lab.stdin());
+            lab.run();return n;
+        });
+        until(()->!app.lab.isRunning());
+        ui(()->{
+            assertTrue(app.lab.output().contains("你好 学习者"),app.lab.output());
+            assertTrue(app.lab.runCount()>0);
+            app.saveAll();
+        });
+        var file=testDir.resolve("profile.json");app.store.backup(file);
+        try(var restored=new Store(testDir.resolve("restored.db"))){
+            restored.restore(file);
+            assertEquals(Language.PYTHON,AlgoStudio.preferredLanguage(restored));
+            assertEquals(script,restored.get("lab","source.py"));
+            assertEquals("学习者\n",restored.get("lab","stdin.py"));
+            assertEquals("2",restored.get("lab","breaks.py"));
+            assertEquals(Integer.toString(line),restored.get("breaks","binary.py"));
+            assertNotEquals(script,restored.get("lab","source"));
+            assertNotEquals(script,restored.get("lab","source.cpp"));
+        }
+        ui(()->app.switchTo(AlgoStudio.ScreenMode.LEARN));
+        until(()->app.current().ready()&&!app.current().loading);
+        ui(()->{
+            assertEquals(Set.of(line),app.current().watch.editor.breakpoints());
+            app.current().watch.editor.setBreakpoints(Set.of());
+        });
+        switchToSource(Language.JAVA);
+    }
+    @Test @Order(27) void rapidSwitchRetainsSubmittedAndUnsubmittedInput()throws Exception{
+        Assumptions.assumeTrue(nativeEnabled);
+        open("binary");switchToSource(Language.JAVA);
+        ui(()->{
+            var s=app.current();s.returnDemo();
+            s.runInput("1 2 4 8 16\n8");
+            app.switchLanguage(Language.CPP);
+            app.switchLanguage(Language.PYTHON);
+        });
+        until(()->!app.current().loading);
+        ui(()->{
+            var s=app.current();
+            assertEquals(Language.PYTHON,s.language);
+            assertEquals("1 2 4 8 16\n8",s.input);assertEquals("3",s.player.trace().result());
+            s.watch.inspector.getSelectionModel().selectFirst();
+            s.seek(2);s.dock.data.setText("2 4 6 8 10");s.dock.other.setText("6");
+            var p=cn.algostudio.library.CppCatalog.sourcePosition("binary",s.player.trace(),2);
+            for(var target:List.of(Language.CPP,Language.PYTHON,Language.JAVA)){
+                app.switchLanguage(target);
+                var preview=app.current();
+                assertEquals(target,preview.language);assertEquals(p.line(target),preview.watch.editor.highlightedLine());
+                assertEquals("L"+p.line(target),preview.position.getText());
+                assertEquals("2 4 6 8 10\n6",preview.dock.proposed());
+                assertEquals(s.canvas,preview.canvas);
+                layout(1366,768);
+                assertTrue(preview.watch.inspector.lookupAll(".label").stream().filter(Label.class::isInstance)
+                        .map(Label.class::cast).anyMatch(label->"mid".equals(label.getText())),"预览时变量面板应保留当前帧");
+            }
+        });
+        until(()->app.current().ready()&&!app.current().loading);
+        ui(()->{
+            var s=app.current();
+            assertEquals("1 2 4 8 16\n8",s.input);
+            assertEquals("2 4 6 8 10\n6",s.dock.proposed());
+            assertEquals(2,s.player.index());
+            s.dock.submit();app.switchLanguage(Language.PYTHON);
+        });
+        until(()->app.current().ready()&&!app.current().loading);
+        ui(()->{
+            var s=app.current();s.pause();
+            assertEquals("2 4 6 8 10\n6",s.input);
+            assertEquals("2",s.player.trace().result());
+            assertEquals(s.player.frame().line(),s.watch.editor.highlightedLine());
+        });
+        switchToSource(Language.JAVA);
+    }
+    @Test @Order(28) void pythonCompareResumesAtTheSameStepAndRespectsBreakpoints()throws Exception{
+        Assumptions.assumeTrue(nativeEnabled);
+        open("binary");switchToSource(Language.JAVA);
+        ui(()->{
+            app.switchTo(AlgoStudio.ScreenMode.COMPARE);var c=app.comparison;
+            c.choose(0);c.showSources(true);
+        });
+        until(()->app.comparison.ready());
+        ui(()->{
+            var c=app.comparison;c.speed(.25);c.seek(4);
+            c.source(true).setBreakpoints(Set.of(c.result(true).at(4).line()));
+            c.toggle();assertTrue(c.playing());
+            app.switchLanguage(Language.CPP);app.switchLanguage(Language.PYTHON);
+        });
+        until(()->app.comparison.ready());
+        ui(()->{
+            var c=app.comparison;
+            assertTrue(c.playing());assertEquals(4,c.index());
+            for(boolean left:List.of(true,false)){
+                assertEquals(Language.PYTHON,c.source(left).language());
+                assertEquals(c.result(left).at(4).line(),c.source(left).highlightedLine());
+            }
+            app.switchLanguage(Language.JAVA);
+        });
+        until(()->app.comparison.ready());
+        ui(()->{
+            var c=app.comparison;
+            assertFalse(c.playing());assertEquals(4,c.index());
+            assertTrue(c.source(true).breakpoints().contains(c.source(true).highlightedLine()));
+            c.source(true).setBreakpoints(Set.of());c.speed(1);
+            app.switchTo(AlgoStudio.ScreenMode.LEARN);
+            app.switchLanguage(Language.PYTHON);
+            assertFalse(c.ready());
+            app.switchTo(AlgoStudio.ScreenMode.COMPARE);
+        });
+        until(()->app.comparison.ready());
+        ui(()->{
+            var c=app.comparison;
+            assertEquals(4,c.index());assertEquals(Language.PYTHON,c.source(true).language());
+            c.showSources(false);app.switchTo(AlgoStudio.ScreenMode.LEARN);
+        });
+        switchToSource(Language.JAVA);
+    }
+    @Test @Order(29) void pythonCodeTopMethodsAndLinkedEditorCommands()throws Exception{
+        Assumptions.assumeTrue(nativeEnabled);
+        open("unique");switchToSource(Language.PYTHON);
+        ui(()->app.openWithInput("unique","abbaefgh"));
+        until(()->app.current().ready()&&!app.current().loading);
+        for(var method:cn.algostudio.library.CodeTop.forProblem("unique").orElseThrow().methods()){
+            ui(()->app.current().switchMethod(method.id()));
+            until(()->app.current().ready()&&!app.current().loading);
+            ui(()->{
+                var s=app.current();layout(1430,900);
+                assertEquals(Language.PYTHON,s.language);assertEquals(method.id(),s.lesson.id());
+                assertEquals("abbaefgh",s.input);assertEquals("6",s.player.trace().result());
+                assertTrue(((Label)s.lookup("#codetop-rank")).getText().contains("1235 次"));
+                assertEquals(1,((MenuButton)s.lookup("#method-select")).getItems().stream()
+                        .filter(item->item.getText().startsWith("最优解")).count());
+                s.seek(3);assertEquals(s.player.frame().line(),s.watch.editor.highlightedLine());
+            });
+        }
+        open("list-editor");
+        command(0,"10 20 30","[10, 20, 30]",false);
+        command(1,"5","[5, 10, 20, 30]",true);
+        ui(()->{
+            var s=app.current();
+            s.dock.action.getSelectionModel().select(2);
+            s.dock.data.setText("40");
+        });
+        switchToSource(Language.CPP);switchToSource(Language.PYTHON);
+        ui(()->{
+            var s=app.current();
+            assertEquals(2,s.dock.action.getSelectionModel().getSelectedIndex());
+            assertEquals("40",s.dock.data.getText());
+            s.dock.run.fire();
+        });
+        until(()->!app.current().loading);
+        ui(()->{
+            var s=app.current();s.pause();
+            assertEquals("[5, 10, 20, 30, 40]",s.player.trace().result());
+            assertEquals("void",s.displayVariable("普通输入","void"));
+            assertEquals("None",s.displayVariable("返回 · insert","void"));
+            assertEquals("None",s.displayReturn("void"));
+            s.seek(s.player.trace().size()-2);s.speed(1);
+            assertEquals(s.player.frame().line(),s.watch.editor.highlightedLine());
+        });
+        shot("python-list-editor",1510,930,1);
+        switchToSource(Language.JAVA);
+    }
+    @Test @Order(30) void pythonLessonOpensTheRealDebuggerAtTheHighlightedLine()throws Exception{
+        Assumptions.assumeTrue(nativeEnabled);
+        open("binary");switchToSource(Language.PYTHON);
+        ui(()->{
+            app.switchTo(AlgoStudio.ScreenMode.LAB);
+            app.lab.setDraft(Language.PYTHON,"","",Set.of());
+            app.switchTo(AlgoStudio.ScreenMode.LEARN);app.current().reset();
+        });
+        until(()->app.current().ready()&&!app.current().loading);
+        int line=fx(()->{
+            var s=app.current();s.seek(2);layout(1500,900);
+            int active=s.watch.editor.highlightedLine();
+            assertTrue(s.lesson.solution().lines().toList().get(active-1).contains("mid"));
+            s.watch.editor.setBreakpoints(Set.of(active));
+            ((Button)s.watch.lookup("#debug-source")).fire();
+            assertEquals(Language.PYTHON,app.lab.language());
+            assertEquals(s.lesson.acm(),app.lab.editor().getCode());
+            assertEquals(s.input+"\n",app.lab.stdin());
+            return active;
+        });
+        until(()->app.lab.isPaused()||!app.lab.isRunning());
+        ui(()->{
+            assertTrue(app.lab.isPaused(),app.lab.output());
+            assertEquals(line,app.lab.editor().highlightedLine());
+            app.lab.editor().setBreakpoints(Set.of());app.lab.stepOver();
+        });
+        until(()->app.lab.isPaused()&&app.lab.historySize()>=2||!app.lab.isRunning());
+        ui(()->{
+            assertTrue(app.lab.isPaused(),app.lab.output());
+            int next=app.lab.editor().highlightedLine();assertNotEquals(line,next);
+            app.lab.showPrevious();assertEquals(line,app.lab.editor().highlightedLine());
+            app.lab.showLatest();assertEquals(next,app.lab.editor().highlightedLine());
+        });
+        shot("python-lesson-debug",1520,950,1);
+        ui(()->app.lab.resume());
+        until(()->!app.lab.isRunning());
+        ui(()->{
+            assertTrue(app.lab.output().contains("1"),app.lab.output());
+            app.switchTo(AlgoStudio.ScreenMode.LEARN);
+            var s=app.current();
+            assertEquals(2,s.player.index());assertEquals(line,s.watch.editor.highlightedLine());
+            assertEquals(Set.of(line),s.watch.editor.breakpoints());
+            s.watch.editor.setBreakpoints(Set.of());
+        });
+        switchToSource(Language.JAVA);
+    }
+    @Test @Order(288) void speedMenusKeepHalfAndThreeQuarterRatesInSync()throws Exception{
+        open("binary");
+        ui(()->{
+            var view=app.current();view.returnDemo();view.pause();view.seek(3);
+            layout(1076,529);
+            var menu=(ComboBox<?>)view.transport.lookup("#playback-speed");
+            assertEquals(List.of("0.25×","0.5×","0.75×","1×","1.5×","2×","4×","8×"),menu.getItems());
+            for(double rate:List.of(.5,.75)){
+                view.transport.selectSpeed(rate);
+                assertEquals(PlaybackRates.label(rate),menu.getValue());
+                assertEquals(rate,view.player.speed());
+                assertEquals(rate,app.savedSpeed());
+                assertEquals(3,view.player.index());
+                assertEquals(view.player.frame().line(),view.watch.editor.highlightedLine());
+            }
+            app.switchTo(AlgoStudio.ScreenMode.COMPARE);
+        });
+        until(()->app.comparison.ready());
+        ui(()->{
+            var c=app.comparison;
+            c.controls.selectSpeed(.5);assertEquals(.5,app.savedSpeed());
+            c.controls.selectSpeed(.75);assertEquals(.75,app.savedSpeed());
+            assertEquals("0.75×",((ComboBox<?>)c.controls.lookup("#playback-speed")).getValue());
+            c.controls.selectSpeed(1);
+            app.switchTo(AlgoStudio.ScreenMode.LEARN);
+            app.current().transport.selectSpeed(1);
+        });
+    }
+    @Test @Order(289) void tutorialJumpsAreSpecificToTheLessonAndDoNotFetchPages()throws Exception{
+        for(String id:List.of("daily","unique-set","dfs","path-sum-list","linear","upper")){
+            open(id);
+            ui(()->{
+                var s=app.current();s.mode("演示模式");layout(2020,1040);
+                var tutorial=cn.algostudio.library.Tutorial.of(id);
+                if(tutorial.isPresent()){
+                    var b=(Button)s.lookup("#tutorial");
+                    assertNotNull(b,id);
+                    assertTrue(b.isVisible()&&b.getTooltip().getText().contains(tutorial.get().url()),id);
+                    assertTrue(b.getAccessibleText().contains(tutorial.get().title()));
+                    assertEquals(2,b.getContextMenu().getItems().size());
+                }else assertNull(s.lookup("#tutorial"));
+                for(int page:List.of(StudyView.QUESTION,StudyView.GUIDE)){
+                    s.pages.getSelectionModel().select(page);layout(1366,768);
+                    var btn=(Button)s.lookup(page==StudyView.QUESTION?"#tutorial-question":"#tutorial-reading");
+                    assertEquals(tutorial.isPresent(),btn!=null);
+                    if(btn!=null)assertEquals(tutorial.orElseThrow().caption(),btn.getText());
+                }
+                s.mode("默写模式");layout(1366,768);
+                assertEquals(tutorial.isPresent(),s.practice.lookup("#tutorial-practice")!=null);
+                s.returnDemo();
+            });
+        }
+    }
+    @Test @Order(290) void questionCardsUseRealExamplesAcrossLanguages()throws Exception{
+        ui(()->{
+            app.setTheme("米色");
+            var bar=app.sidebar;
+            bar.search.clear();
+            filter("#course-mode","按出现次数");
+            assertEquals(189,bar.tree.getItems().size());
+            List<?> all=List.copyOf(bar.tree.getItems());
+            bar.search.setText("ct101");assertEquals(List.of(all.get(100)),bar.tree.getItems());
+            bar.search.setText("65次");assertEquals(List.of(all.get(100)),bar.tree.getItems());
+            bar.search.setText("关联");assertEquals(28,bar.tree.getItems().size());
+            bar.search.setText("关联 153 次");assertEquals(1,bar.tree.getItems().size());
+            bar.search.setText("未收录");assertEquals(5,bar.tree.getItems().size());
+            bar.search.setText("ct43");assertEquals(1,bar.tree.getItems().size());
+            bar.search.clear();bar.tree.scrollTo(100);
+        });
+        open("daily");
+        ui(()->{
+            var s=app.current();s.returnDemo();s.reset();
+        });
+        until(()->app.current().ready()&&!app.current().loading);
+        ui(()->{
+            var s=app.current();s.seek(3);
+            s.pages.getSelectionModel().select(StudyView.QUESTION);
+        });
+        for(var lang:languages){
+            switchToSource(lang);
+            ui(()->{
+                var s=app.current();layout(1500,960);
+                assertEquals(StudyView.QUESTION,s.pages.getSelectionModel().getSelectedIndex());
+                assertEquals(3,s.player.index());
+                assertEquals("每日温度",((Label)s.lookup("#question-title")).getText());
+                assertEquals("CodeTop 第 101 名 · 65 次",((Label)s.lookup("#question-frequency")).getText());
+                var q=Question.of("daily");
+                assertEquals(q.body(),((Label)s.lookup("#question-body")).getText());
+                assertEquals(q.exampleNote(),((Label)s.lookup("#question-example")).getText());
+                var copied=new ArrayList<String>();
+                var v=QuestionPane.create(s,false,copied::add);
+                ((Button)v.lookup("#copy-question")).fire();
+                ((Button)v.lookup("#copy-input-2")).fire();
+                assertEquals(List.of(q.text(s.lesson),Question.show(s.lesson.examples().get(1).input())),copied);
+                assertNotNull(s.lookup("#leetcode-question"));
+            });
+            if(lang==Language.PYTHON)shot("python-question",1500,960,1);
+        }
+        ui(()->{
+            var s=app.current();
+            TextCopyChecks.selectPrefix((TextCopy.Selectable)s.lookup("#question-body"),6);
+            ((Button)s.lookup("#show-case-2")).fire();
+        });
+        until(()->app.current().ready()&&!app.current().loading);
+        ui(()->{
+            var s=app.current();layout(1366,768);
+            assertEquals(0,s.pages.getSelectionModel().getSelectedIndex());
+            assertEquals(0,s.player.index());
+            assertEquals(s.lesson.examples().get(1).expected(),s.player.trace().result());
+            assertEquals(s.player.frame().line(),s.watch.editor.highlightedLine());
+            s.mode("默写模式");layout(1366,768);
+            assertEquals(Question.of("daily").body(),((Label)s.practice.lookup("#question-body")).getText());
+            assertNotNull(s.practice.lookup("#copy-question"));assertNull(s.practice.lookup("#show-case-1"));
+            s.returnDemo();
+        });
+        for(String id:List.of("linear","dfs","heap-sort","merge","unique-set")){
+            open(id);
+            ui(()->{
+                var s=app.current();s.returnDemo();s.pages.getSelectionModel().selectFirst();layout(1536,900);
+                var f=CodeTopFrequency.of(id);
+                var badge=(Label)s.lookup("#codetop-rank");
+                assertTrue(badge.isVisible()&&badge.getAccessibleText().contains(f.heading()),id);
+                s.pages.getSelectionModel().select(StudyView.QUESTION);layout(1366,768);
+                assertEquals(f.heading(),((Label)s.lookup("#question-frequency")).getText());
+                s.pages.getSelectionModel().select(StudyView.GUIDE);layout(1366,768);
+                assertEquals(f.heading(),((Label)s.lookup("#codetop-guide")).getText());
+                s.pages.getSelectionModel().selectFirst();
+            });
+        }
+        ui(()->filter("#course-mode","算法分类"));
+        switchToSource(Language.JAVA);
+    }
+    private void dragWatch(SplitPane split,int dy){
+        var grip=split.lookup(".split-pane-divider");
+        assertNotNull(grip);
+        var b=grip.localToScene(grip.getBoundsInLocal());
+        assertTrue(b.getHeight()>=8,"Draggable strip must be visible");
+        double x=b.getCenterX(),y=b.getCenterY();
+        for(var type:List.of(MouseEvent.MOUSE_PRESSED,MouseEvent.MOUSE_DRAGGED,MouseEvent.MOUSE_RELEASED)){
+            double yy=type==MouseEvent.MOUSE_PRESSED?y:y+dy;
+            grip.fireEvent(new MouseEvent(type,x,yy,x,yy,MouseButton.PRIMARY,1,false,false,false,false,
+                    type!=MouseEvent.MOUSE_RELEASED,false,false,false,false,false,new PickResult(grip,x,yy)));
+            layout(1366,768);
+        }
+    }
+    @Test @Order(291) void watchDividerCanDragCollapsePersistAndRestore()throws Exception{
+        open("daily");
+        ui(()->{var s=app.current();s.returnDemo();s.mode("演示模式");s.resetLayout();s.reset();});
+        until(()->app.current().ready()&&!app.current().loading);
+        double ratio=fx(()->{
+            var s=app.current();s.seek(4);layout(1366,768);
+            var watch=s.watch;
+            var split=(SplitPane)watch.lookup("#watch-split");
+            double initial=watch.inspector.getHeight();
+            dragWatch(split,-78);
+            assertEquals(initial+78,watch.inspector.getHeight(),4);
+            dragWatch(split,31);
+            assertEquals(initial+47,watch.inspector.getHeight(),5);
+            watch.inspector.getSelectionModel().select(3);
+            double position=split.getDividerPositions()[0],original=watch.editor.getHeight();
+            ((Button)watch.lookup("#toggle-inspector")).fire();
+            layout(1366,768);
+            assertEquals(1,split.getItems().size());
+            assertTrue(watch.editor.getHeight()>original+120);
+            assertTrue(app.store.flag("prefs","watchHidden"));
+            assertEquals(position,app.position("watch",0),.005);
+            assertEquals(4,s.player.index());
+            s.step();
+            assertEquals(s.player.frame().line(),watch.editor.highlightedLine());
+            return position;
+        });
+        for(var lang:languages){
+            switchToSource(lang);
+            ui(()->{
+                var s=app.current();layout(1366,768);
+                var w=s.watch;
+                var pane=(SplitPane)w.lookup("#watch-split");
+                assertEquals(1,pane.getItems().size());
+                assertEquals(5,s.player.index());
+                assertEquals(s.player.frame().line(),w.editor.highlightedLine());
+                w.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED,"","",KeyCode.J,false,true,false,false));
+                layout(1366,768);
+                assertEquals(2,pane.getItems().size());
+                assertEquals(ratio,pane.getDividerPositions()[0],.015);
+                assertEquals(3,w.inspector.getSelectionModel().getSelectedIndex());
+                assertTrue(((TextArea)w.inspector.getTabs().get(3).getContent()).getText().contains(s.input));
+                assertFalse(app.store.flag("prefs","watchHidden"));
+                var grip=pane.lookup(".split-pane-divider");
+                grip.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED,0,0,0,0,MouseButton.PRIMARY,2,
+                        false,false,false,false,false,false,false,false,false,false,new PickResult(grip,0,0)));
+                layout(1366,768);
+                assertEquals(1,pane.getItems().size());
+            });
+        }
+        open("binary");
+        ui(()->{
+            layout(1366,768);
+            var s=app.current();
+            assertEquals(1,((SplitPane)s.watch.lookup("#watch-split")).getItems().size());
+            ((Button)s.watch.lookup("#toggle-inspector")).fire();
+            layout(1366,768);
+            assertFalse(app.store.flag("prefs","watchHidden"));
+        });
+        open("daily");
+        ui(()->{
+            var s=app.current();layout(1366,768);
+            var split=(SplitPane)s.watch.lookup("#watch-split");
+            assertEquals(ratio,split.getDividerPositions()[0],.015,"Reopening another lesson, saved "+app.position("watch",0));
+            s.resetLayout();layout(1366,768);
+            assertEquals(.68,split.getDividerPositions()[0],.015);
+            s.watch.inspector.getSelectionModel().selectFirst();
+        });
+        switchToSource(Language.JAVA);
+    }
+    @Test @Order(300) void mouseCopyInReadOnlyText()throws Exception{
+        ui(TextCopyChecks::verify);
+    }
+    @Test @Order(301) void selectLiveCaptionWithoutChangingTheCurrentStep()throws Exception{
+        open("binary");
+        ui(()->{
+            app.setTheme("米色");
+            var s=app.current();s.returnDemo();s.pages.getSelectionModel().selectFirst();
+            s.runInput("1 2 2 2 4 6 8\n2");
+        });
+        until(()->app.current().ready()&&!app.current().loading);
+        for(var lang:languages){
+            switchToSource(lang);
+            ui(()->{
+                var s=app.current();s.seek(2);layout(1440,900);
+                var label=(TextCopy.Selectable)s.explanation;
+                assertTrue(label.getText().contains("mid"));
+                int end=label.getText().indexOf('。');
+                TextCopyChecks.selectPrefix(label,end>0 ? end+1 : 7);
+                assertEquals(2,s.player.index());
+                assertEquals(s.player.frame().line(),s.watch.editor.highlightedLine());
+            });
+            if(lang==Language.PYTHON)shot("python-copy",1440,900,1);
+            ui(()->{
+                var s=app.current();s.seek(3);layout(1440,900);
+                assertEquals("",((TextCopy.Selectable)s.explanation).selected());
+                assertEquals(s.player.frame().line(),s.watch.editor.highlightedLine());
+            });
+        }
+    }
+    @Test @Order(302) void closeTargetsClearAndUndoAreIndependentOfLearningData()throws Exception{
+        ui(()->{
+            layout(1366,768);
+            ((Button)stage.getScene().lookup("#close-all-tabs")).fire();
+            assertNull(app.current());
+            assertTrue(app.store.flag("prefs","tabsEmpty"));
+        });
+        open("daily");open("rob-opt");open("binary");
+        ui(()->{
+            layout(1366,768);
+            var docs=(TabPane)stage.getScene().lookup(".documents");
+            assertEquals(3,docs.getTabs().size());
+            var targets=docs.lookupAll(".tab-close-button").stream().filter(Node::isVisible).toList();
+            assertEquals(3,targets.size());
+            for(var target:targets){
+                var b=target.getBoundsInLocal();
+                assertTrue(b.getWidth()>=24&&b.getHeight()>=24&&target.contains(1,1),b.toString());
+                assertTrue(target.contains(b.getWidth()-1,b.getHeight()-1));
+                assertNotNull(target.lookup(".close-cross"));
+                var label=target.getParent().lookup(".tab-label");
+                assertNotNull(label);
+                assertTrue(label.localToScene(label.getBoundsInLocal()).getMaxX()<=target.localToScene(b).getMinX()+1);
+            }
+            var left=targets.stream().min(Comparator.comparingDouble(n->n.localToScene(0,0).getX())).orElseThrow();
+            var pt=left.localToScene(1,1);
+            left.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED,pt.getX(),pt.getY(),pt.getX(),pt.getY(),MouseButton.PRIMARY,
+                    1,false,false,false,false,true,false,false,false,false,false,new PickResult(left,pt.getX(),pt.getY())));
+            assertEquals(2,docs.getTabs().size());
+            assertEquals("binary",app.current().lesson.id());
+            assertEquals("rob-opt",((StudyView)docs.getTabs().getFirst().getUserData()).lesson.id());
+        });
+        for(String id:List.of("unique","reverse","reverse-between","avl","fenwick","dijkstra","lru","daily"))open(id);
+        ui(()->{
+            layout(870,500);
+            var docs=(TabPane)stage.getScene().lookup(".documents");
+            var close=(Button)stage.getScene().lookup("#close-all-tabs");
+            assertEquals(10,docs.getTabs().size());
+            assertTrue(docs.localToScene(docs.getBoundsInLocal()).getMaxX()<=close.localToScene(0,0).getX());
+            assertTrue(close.isVisible()&&close.getWidth()>=70);
+            var s=app.current();s.runFromStart(s.lesson.examples().getFirst().input());
+        });
+        until(()->app.current().ready()&&!app.current().loading);
+        List<String> order=fx(()->{
+            var s=app.current();s.seek(4);
+            s.pendingNote="保留笔记";
+            s.mode("默写模式");s.practice.editor.setCode("// 保留草稿");
+            var docs=(TabPane)stage.getScene().lookup(".documents");
+            var ids=docs.getTabs().stream().map(Tab::getText).toList();
+            ((Button)stage.getScene().lookup("#close-all-tabs")).fire();
+            layout(1366,768);
+            assertNull(app.current());assertTrue(docs.getTabs().isEmpty());
+            assertTrue(s.closed&&app.store.flag("prefs","tabsEmpty"));
+            assertEquals("保留笔记",app.store.get("notes","daily"));
+            assertEquals("// 保留草稿",app.store.get("draft",s.languageKey()));
+            assertTrue(stage.getScene().lookup("#empty-courses").isVisible());
+            return ids;
+        });
+        shot("tabs-cleared",1366,768,1);
+        ui(()->((Button)stage.getScene().lookup("#restore-tabs")).fire());
+        until(()->app.current()!=null&&app.current().ready()&&!app.current().loading);
+        ui(()->{
+            layout(1366,768);
+            assertFalse(app.store.flag("prefs","tabsEmpty"));
+            var docs=(TabPane)stage.getScene().lookup(".documents");
+            assertEquals(order,docs.getTabs().stream().map(Tab::getText).toList());
+            assertEquals("daily",app.current().lesson.id());
+            assertEquals(4,app.current().player.index());
+            assertEquals(app.current().player.frame().line(),app.current().watch.editor.highlightedLine());
+            assertEquals("保留笔记",app.store.get("notes","daily"));
+        });
+    }
+    private ListCell<?> headerAt(int index){
+        layout(1366,768);
+        var cell=app.sidebar.tree.lookupAll(".list-cell").stream()
+                .filter(n->n instanceof ListCell<?> c && !c.isEmpty() && c.getIndex()==index)
+                .map(n->(ListCell<?>)n).findFirst().orElseThrow(()->new AssertionError("Missing header "+index+
+                        " in "+app.sidebar.tree.lookupAll(".list-cell").stream().filter(n->n instanceof ListCell<?>)
+                        .map(n->((ListCell<?>)n).getIndex()).toList()));
+        assertTrue(cell.getPseudoClassStates().contains(javafx.css.PseudoClass.getPseudoClass("group")));
+        return cell;
+    }
+    private void headerClick(int index,int part,MouseButton button,int clicks,boolean still){
+        ListCell<?> cell=headerAt(index);
+        Node node=part<0?cell:((javafx.scene.layout.HBox)cell.getGraphic()).getChildren().get(part);
+        var b=node.localToScene(node.getBoundsInLocal());
+        double x=part<0?b.getMaxX()-4:b.getCenterX(), y=b.getCenterY();
+        for(var type:List.of(MouseEvent.MOUSE_PRESSED,MouseEvent.MOUSE_RELEASED,MouseEvent.MOUSE_CLICKED)){
+            boolean pressed=type==MouseEvent.MOUSE_PRESSED;
+            node.fireEvent(new MouseEvent(type,x,y,x,y,button,clicks,false,false,false,false,
+                    pressed&&button==MouseButton.PRIMARY,false,pressed&&button==MouseButton.SECONDARY,
+                    false,false,still,new PickResult(node,x,y)));
+        }
+        layout(1366,768);
+    }
+    private void headerKey(KeyCode code){
+        app.sidebar.tree.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED,"","",code,false,false,false,false));
+        layout(1366,768);
+    }
+    @Test @Order(303) void sidebarRepeatClickOnMathKeepsLessonAndScrollPosition()throws Exception{
+        open("binary");
+        ui(()->{
+            var bar=app.sidebar;
+            bar.search.clear();filter("#course-mode","算法分类");
+            var tree=bar.tree;
+            if(tree.getScene()==null)app.toggleSidebar();
+            var lesson=app.current();
+            lesson.seek(3);
+            layout(1366,768);
+            var frame=lesson.player.frame();
+            int before=tree.getItems().size(), math=before-1;
+            tree.scrollTo(math);
+            var cell=headerAt(math);
+            assertTrue(cell.getAccessibleText().startsWith("数学，"));
+            assertTrue(cell.getAccessibleText().endsWith("已收起"));
+            var line=(javafx.scene.layout.HBox)cell.getGraphic();
+            int n=Integer.parseInt(((Label)line.getChildren().get(2)).getText());
+            assertTrue(n>0);
+            for(int part:new int[]{1,0,2,-1}){
+                headerClick(math,part,MouseButton.PRIMARY,1,true);
+                assertEquals(before+n,tree.getItems().size());
+                assertTrue(headerAt(math).getAccessibleText().endsWith("已展开"));
+                // A reader may first scroll to the last exercise in the group.
+                if(part==0){tree.scrollTo(before+n-1);layout(1366,768);}
+                headerClick(math,part,MouseButton.PRIMARY,2,true);
+                assertEquals(before,tree.getItems().size());
+                var collapsed=headerAt(math);
+                assertTrue(collapsed.getAccessibleText().endsWith("已收起"));
+                var bounds=tree.sceneToLocal(collapsed.localToScene(collapsed.getLayoutBounds()));
+                assertTrue(bounds.getMinY()>=-.5 && bounds.getMaxY()<=tree.getHeight()+.5,
+                        "Last heading slipped off screen: "+bounds);
+            }
+            headerClick(math,1,MouseButton.SECONDARY,1,true);
+            headerClick(math,1,MouseButton.PRIMARY,1,false);
+            assertEquals(before,tree.getItems().size());
+            tree.scrollTo(0);
+            headerClick(0,1,MouseButton.PRIMARY,1,true);
+            assertEquals(before-Catalog.STARS.size(),tree.getItems().size());
+            headerKey(KeyCode.SPACE);
+            assertFalse(lesson.player.playing());
+            assertEquals(before,tree.getItems().size());
+            headerKey(KeyCode.LEFT);headerKey(KeyCode.LEFT);
+            assertEquals(before-Catalog.STARS.size(),tree.getItems().size());
+            headerKey(KeyCode.RIGHT);headerKey(KeyCode.RIGHT);
+            assertEquals(before,tree.getItems().size());
+            assertSame(lesson,app.current());
+            assertEquals(frame,lesson.player.frame());
+            assertEquals(3,lesson.player.index());
+        });
+    }
+    @Test @Order(304) void groupedSearchCanFoldAgainWithoutLosingOtherGroups()throws Exception{
+        ui(()->{
+            var bar=app.sidebar;
+            var lesson=app.current();
+            var frame=lesson.player.frame();
+            filter("#course-mode","按最优解分类");
+            bar.tree.scrollTo(0);layout(1366,768);
+            var initial=List.copyOf((List<?>)bar.tree.getItems());
+            headerClick(0,1,MouseButton.PRIMARY,1,true);
+            assertNotEquals(initial,bar.tree.getItems());
+            headerClick(0,0,MouseButton.PRIMARY,1,true);
+            assertEquals(initial,bar.tree.getItems());
+            bar.search.setText("ct20");layout(1366,768);
+            assertEquals(2,bar.tree.getItems().size());
+            headerClick(0,1,MouseButton.PRIMARY,1,true);
+            assertEquals(1,bar.tree.getItems().size());
+            bar.refresh();layout(1366,768);
+            assertEquals(1,bar.tree.getItems().size());
+            headerClick(0,2,MouseButton.PRIMARY,2,true);
+            assertEquals(2,bar.tree.getItems().size());
+            headerKey(KeyCode.ENTER);
+            assertEquals(1,bar.tree.getItems().size());
+            bar.search.setText("ct");layout(1366,768);
+            assertEquals(136,bar.tree.getItems().size());
+            headerClick(0,-1,MouseButton.PRIMARY,1,true);
+            assertTrue(bar.tree.getItems().size()<136);
+            assertTrue(headerAt(1).getAccessibleText().endsWith("已展开"));
+            bar.search.clear();layout(1366,768);
+            assertEquals(initial,bar.tree.getItems());
+            assertSame(lesson,app.current());
+            assertEquals(frame,lesson.player.frame());
+            filter("#course-mode","算法分类");
+        });
     }
     @AfterAll void shutdown()throws Exception{
         if(app!=null)fx(()->{app.stop();return null;});

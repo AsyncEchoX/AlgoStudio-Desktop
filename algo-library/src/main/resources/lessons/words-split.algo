@@ -1,0 +1,51 @@
+name=反转字符串中的单词 · 单词表逆序拼接
+topics=字符串
+difficulty=2
+lc=151
+slug=reverse-words-in-a-string
+scene=把一句话的单词顺序反过来，保留每个单词内部的字符顺序。相邻单词之间只留一个空格，首尾都不留空格。 本次练习采用单词表逆序拼接。
+format=输入一行最多 128 个 UTF-16 编码单元。单词以普通半角空格分隔，允许连续空格。输出重新排列的句子。空串可写两个英文双引号。
+pre=先手算第一个样例，标出需要保存的状态。建议对照从右向左按区间追加，比较两者的访问顺序和额外空间。
+idea=从左向右切分出所有非空单词，存入列表，再从列表末尾开始用一个空格拼接。
+proof=每个最大非空格片段恰好在遇到分隔符或句尾时收集一次。逆向读出单词只会改变单词之间的顺序，内部字符不变。
+vars=start 跟踪当前词首，words 收集单词，ans 是已经拼好的句子。
+invariant=已经收集的每个单词都非空且保留原顺序，逆向取词时只在相邻单词之间加一个空格。
+time=O(n)，切分和拼接各遍历一次所有字符。
+space=O(n)，另外保存切出的全部单词。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　a good   example → example good a　hello → hello
+mistakes=句尾也需要结算最后一个词，连续空格之间不能产生空词。
+pitch=我采用单词表逆序拼接。从左向右切分出所有非空单词，存入列表，再从列表末尾开始用一个空格拼接。已经收集的每个单词都非空且保留原顺序，逆向取词时只在相邻单词之间加一个空格。 时间复杂度为 O(n)，切分和拼接各遍历一次所有字符。
+template=public String reverseWords(String s) {\n    List<String> words = new ArrayList<>();\n    int start = 0;\n    for (int i = 0; i <= s.length(); i++) {\n        if (i == s.length() || s.charAt(i) == ' ') {\n            if (start < i) words.add(s.substring(start, i));\n            start = i + 1;\n        }\n    }\n    StringBuilder ans = new StringBuilder();\n    for (int i = words.size() - 1; i >= 0; i--) {\n        if (ans.length() > 0) ans.append(' ');\n        ans.append(words.get(i));\n    }\n    return ans.toString();\n}
+case=the   sky is blue => blue is sky the
+case=a good   example => example good a
+case=hello => hello
+case="" => ""
+case=算法 学习  平台 => 平台 学习 算法
+case=A1  b2 => b2 A1
+run=String x=in.line(); in.check(x.length()<=128,"句子最多 128 个编码单元"); return s.reverseWords(x);
+%%
+    public String reverseWords(String s) { // 手工切词
+        List<String> words = new ArrayList<>(); // 存储所有非空单词
+        int start = 0; // 当前待检查的词首
+        //> t.row("句子",STRING,s).row("单词",words).step(START,"将分隔空格和句尾都当作切分点。");
+        for (int i = 0; i <= s.length(); i++) { // 多看一个句尾位置
+            if (i == s.length() || s.charAt(i) == ' ') { // 借助短路避免越界
+                //< t.use("句子").range(start,i).quiz("这里有非空单词吗？",start<i,"左闭右开区间的长度大于零才有单词。").step(SELECT_RANGE,"检查区间 ["+start+", "+i+")。");
+                if (start < i) { // 跳过连续空格产生的空段
+                    words.add(s.substring(start, i)); // 保留单词原有顺序
+                    //> t.row("单词",words).focus(words.size()-1).step(INSERT,"收集 "+words.getLast()+"。");
+                }
+                start = i + 1; // 新词从分隔符后开始
+            }
+        }
+        StringBuilder ans = new StringBuilder(); // 准备拼接输出
+        for (int i = words.size() - 1; i >= 0; i--) { // 最后的单词最先输出
+            if (ans.length() > 0) { // 中间只补一个空格
+                ans.append(' '); // 分隔相邻单词
+            }
+            ans.append(words.get(i)); // 整个单词原样写入
+            //> t.use("单词").focus(i).row("输出",STRING,ans.toString()).step(OUTPUT,"追加 "+words.get(i)+"。");
+        }
+        //< t.row("输出",STRING,ans.toString()).step(RETURN_FUNCTION,"所有单词都已倒序取出。");
+        return ans.toString(); // 空输入得到空串
+    }

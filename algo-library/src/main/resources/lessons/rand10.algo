@@ -1,0 +1,61 @@
+name=用 Rand7() 实现 Rand10()
+topics=技巧,数学
+difficulty=2
+lc=470
+slug=implement-rand10-using-rand7
+scene=唯一的随机来源是独立均匀的 1 至 7。怎样把它转成每个值概率都为十分之一的 1 至 10，并尽量减少随机调用？
+format=输入一行 1 至 7 的整数，作为可重放的 rand7 返回序列，至多 128 项。输出一次 rand10 的值。若用完仍不能接受就提示补充。在线判题使用平台的 rand7。
+pre=均匀分布、七进制和余数。画布每一行表示上一轮一个剩余状态，每列是一种新抽取，格内是结果或“留”。
+idea=维护从 0 到 size−1 的等概率编号。每次以一次 rand7 扩成原来的七倍。把能整分成十组的最大前缀用于输出，没命中时将剩余等概率编号平移回零，再扩一次。
+proof=对任意编号与新数位，乘七再加数位是一一映射。被接受区间内 10 种余数的数量完全相等，余下区间平移后仍然均匀。每轮只保留无法均分给十种结果的最少状态。
+vars=x 是从零开始的候选编号，size 为等概率状态数，usable 为可均分的最大前缀长度，d 是这次读到的数位。
+invariant=每轮开始时 1 ≤ size < 10，且 x 在这一段内均匀分布。只有落进完整十元组的编号才允许取模输出。
+time=期望 O(1)。可用区间依次为 40/49、60/63、20/21。每四次全未命中的概率为 1/2401，单次输出平均约需 2.1933 次调用。最坏次数无固定上界。
+space=核心只需 O(1) 空间。为复验提供的输入序列属于随机源，判题时由平台提供。
+boundary=编号从 0 开始，接受条件必须用严格小于。若四次都取 7，剩余恰好一个状态，此时重新开始。
+mistakes=直接把 49 个编号对 10 取余会产生偏差。输入耗尽时不能补固定数。演示用预设序列不代表独立随机源。
+pitch=我让每个新数位扩展等概率空间，尽可能均分给十个结果。多出的尾部还能继续用，既无偏又减少重复抽取。
+template=public int rand10() {\n    int size = 1, x = 0;\n    while (true) {\n        int d = rand7() - 1;\n        x = x * 7 + d;\n        size *= 7;\n        int usable = size - size % 10;\n        if (x < usable) return x % 10 + 1;\n        x -= usable;\n        size -= usable;\n    }\n}\n\nint[] draws;\nint at = 0;\nprivate int rand7() {\n    if (at == draws.length) throw new IllegalArgumentException("请补充 rand7 的返回值");\n    return draws[at++];\n}
+case=7 5 4 2 => 6
+case=1 1 => 1
+case=6 5 => 10
+case=7 7 7 1 1 1 => 5
+case=7 7 7 7 1 1 => 1
+case=4 3 => 4
+run=int[] a=in.ints(); for(int d:a) in.range(d,1,7); s.draws=a; return s.rand10();
+%%
+    public int rand10() { // 只依赖给定的七面随机源
+        int size = 1, x = 0; // 从一个等概率状态出发
+        //> t.row("抽取序列",draws).ptr("下一位",0).step(START,"用可重放序列观察一次取样。起初只有编号 0。","size",size,"x",x);
+        while (true) { // 余数不作废，继续扩展
+            int d = rand7() - 1; // 将 1 至 7 转为七进制数字
+            //> int previous=x; t.use("抽取序列").focus(at-1).ptr("下一位",at).step(READ,"第 "+at+" 次抽到 "+(d+1)+"，转为数位 "+d+"。","调用次数",at,"d",d,"x",x,"size",size);
+            x = x * 7 + d; // 按行优先给每种组合唯一编号
+            //> t.var("x",x).grid("本轮分配",table(size),previous,d).step(UPDATE_VARIABLE,previous+" × 7 + "+d+" = "+x+"，亮格就是当前组合。");
+            size *= 7; // 每个旧编号有七种等概率扩展
+            //> t.var("size",size).step(UPDATE_VARIABLE,"当前共有 "+size+" 个等概率编号。");
+            int usable = size - size % 10; // 只保留可均分成十类的前缀
+            //> t.var("usable",usable).quiz("本次能直接输出吗？",x<usable,"只有编号小于 "+usable+" 才能保证每种结果的组合数量相同。").step(COMPARE,"前 "+usable+" 格可接受，剩余 "+(size-usable)+" 格可继续利用。");
+            if (x < usable) { // 同一余数的编号个数完全相同
+                //< t.row("结果",RESULT,new int[]{x%10+1}).focus(0).step(RETURN_FUNCTION,"编号 "+x+" 被接受，余数加 1 后输出 "+(x%10+1)+"。");
+                return x % 10 + 1; // 从零基余数映射到 1 至 10
+            }
+            x -= usable; // 对剩余编号重新从零编号
+            //> t.var("x",x).step(MOVE_POINTER,"候选落在尾部，减去已分配前缀，重新编号为 "+x+"。");
+            size -= usable; // 下一次只扩展仍可能的等概率状态
+            //> t.var("size",size).step(UPDATE_VARIABLE,"保留 "+size+" 个等概率状态，继续取下一位。");
+        }
+    }
+
+    int[] draws; // 本地演示的输入流，提交时由平台提供随机源
+    int at = 0; // 回放读头
+    private int rand7() { // 仅用来让同一组输入可以逐步重放
+        if (at == draws.length) throw new IllegalArgumentException("请补充 rand7 的返回值"); // 耗尽时报告问题，不能编造输入
+        return draws[at++]; // 消耗一次预先给定的抽取
+    }
+    //> private String[][] table(int rows) {
+    //> int count=rows*7, limit=count-count%10;
+    //> String[][] cells=new String[rows][7];
+    //> for(int k=0;k<count;k++)cells[k/7][k%7]=k<limit?""+(k%10+1):"留";
+    //> return cells;
+    //> }

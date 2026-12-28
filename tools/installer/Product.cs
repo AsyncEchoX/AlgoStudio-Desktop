@@ -111,7 +111,7 @@ internal static class Product {
         Require(result.ContainsKey(Bin)&&result.ContainsKey("runtime/bin/java.exe")&&
             result.ContainsKey("app/AlgoStudio.cfg")&&result.ContainsKey("app/algo-desktop-"+Package.Version+".jar")&&
             result.ContainsKey("cpp/bin/g++.exe")&&result.ContainsKey("cpp/bin/gdb.exe")&&
-            result.ContainsKey("cpp/algostudio-lessons.exe"),"程序文件清单不完整。");
+            result.ContainsKey("cpp/bin/python.exe")&&result.ContainsKey("cpp/algostudio-lessons.exe"),"程序文件清单不完整。");
         return result;
     }
     internal static void CheckIdle(bool ask,bool allowClose) {
@@ -153,7 +153,7 @@ internal static class Product {
                 link.TargetPath=App;
                 link.Arguments="";
                 link.WorkingDirectory=Dest;
-                link.Description="Java 21 与 C++20 算法动画和调试";
+                link.Description="Java 21、C++20 和 Python 3.14 算法动画和调试";
                 link.IconLocation=App+",0";
                 link.WindowStyle=1;
                 link.Save();

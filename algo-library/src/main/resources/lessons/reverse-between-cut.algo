@@ -1,0 +1,92 @@
+name=反转链表 II · 区间逐边反转再拼接
+topics=链表
+difficulty=2
+lc=92
+slug=reverse-linked-list-ii
+scene=一列车厢只允许把第 left 至第 right 节的顺序反过来。两端外面的车厢仍须按原方向连通，车厢本身不能更换。 本次练习采用区间逐边反转再拼接。
+format=第一行按节点顺序输入 1 至 48 个整数，第二行输入 left 和 right，均从 1 开始且 left ≤ right。输出局部反转后的值序列。
+pre=先手算第一个样例，标出需要保存的状态。建议对照区间头插原地翻转，比较两者的访问顺序和额外空间。
+idea=先走到区间之前，逐条反转区间内部指针，最后将旧区间头接向原后缀，区间前驱接向新头。
+proof=每步把未处理段首节点移到逆序段最前，逆序段与未处理段都由独立指针保留。处理恰好 right−left+1 项后只需拼回两端。
+vars=before 是前驱，start 将变成尾，prev 是逆序段头，p 是尚未处理的位置。
+invariant=已反转区间的头和仍待反转的链段分开保存，前后两个外部连接点不会丢失。
+time=O(right)，只走到区间右端。
+space=O(1)，保存常数个节点指针。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　8 / 1 1 → [8]　3 2 1 / 1 3 → [1, 2, 3]
+mistakes=先暂存后继再改变连接。区间触及头部时哨兵保证前驱仍存在。
+pitch=我采用区间逐边反转再拼接。先走到区间之前，逐条反转区间内部指针，最后将旧区间头接向原后缀，区间前驱接向新头。已反转区间的头和仍待反转的链段分开保存，前后两个外部连接点不会丢失。 时间复杂度为 O(right)，只走到区间右端。
+template=public ListNode reverseBetween(ListNode head, int left, int right) {\n    ListNode dummy = new ListNode(0);\n    dummy.next = head;\n    ListNode before = dummy;\n    for (int i = 1; i < left; i++) before = before.next;\n    ListNode start = before.next, p = start;\n    ListNode prev = null;\n    for (int i = left; i <= right; i++) {\n        ListNode next = p.next;\n        p.next = prev;\n        prev = p;\n        p = next;\n    }\n    start.next = p;\n    before.next = prev;\n    return dummy.next;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int v) { val = v; }\n}\n\nListNode list(int[] values) {\n    ListNode head = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        ListNode node = new ListNode(values[i]);\n        node.next = head;\n        head = node;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode head) {\n    List<Integer> ans = new ArrayList<>();\n    for (; head != null; head = head.next) ans.add(head.val);\n    return ans;\n}
+case=1 2 3 4 5|2 4 => [1, 4, 3, 2, 5]
+case=8|1 1 => [8]
+case=3 2 1|1 3 => [1, 2, 3]
+case=4 4 7 8|2 4 => [4, 8, 7, 4]
+case=5 6 7|2 2 => [5, 6, 7]
+case=1 2|1 2 => [2, 1]
+run=int[] a=in.ints(),p=in.ints(); in.check(a.length<=48 && p.length==2 && p[0]>=1 && p[0]<=p[1] && p[1]<=a.length,"要求 1 ≤ left ≤ right ≤ 节点数 ≤ 48"); return s.values(s.reverseBetween(s.list(a),p[0],p[1]));
+%%
+    public ListNode reverseBetween(ListNode head, int left, int right) { // 先反转内部再接回两端
+        ListNode dummy = new ListNode(0); // 为首节点补前驱
+        dummy.next = head; // 哨兵连接原头
+        ListNode before = dummy; // 定位区间前驱
+        //> init(head,dummy);draw(before,"前驱",before).var("left",left).var("right",right).step(START,"先找到反转区间的前一个节点。");
+        for (int i = 1; i < left; i++) { // 正好移动 left−1 次
+            before = before.next; // 继续向右找前驱
+            //> draw(before,"前驱",before).step(MOVE_POINTER,"前驱走到 "+ref(before)+"。");
+        }
+        ListNode start = before.next, p = start; // 原起点会成为新尾
+        ListNode prev = null; // 初始逆序段为空
+        for (int i = left; i <= right; i++) { // 闭区间每个节点恰好一次
+            ListNode next = p.next; // 暂存下一节点
+            //> draw(p,"p",p,"prev",prev,"next",next).quiz("下一条新边指向哪个下标？空节点填 -1",pos(prev),"下一条边指向已经反转的前缀头。").step(READ,"保存原后继 "+ref(next)+"。");
+            p.next = prev; // 反转当前边
+            //> draw(p,"p",p,"prev",prev,"next",next).step(UPDATE_EDGE,"改变 "+ref(p)+" 的后继。");
+            prev = p; // 新逆序段头
+            p = next; // 前进到下一节点
+        }
+        start.next = p; // 原头改接未处理的后缀
+        //> draw(start,"新尾",start,"后缀",p).step(UPDATE_EDGE,"逆序段尾部重新接回右侧。");
+        before.next = prev; // 前驱接向新头
+        //> draw(before,"前驱",before,"新头",prev).step(UPDATE_EDGE,"逆序段头部接回左侧。");
+        //< draw(dummy.next,"head",dummy.next).step(RETURN_FUNCTION,"拼接完成，交付新的整链首节点。");
+        return dummy.next; // 头部也可能变化
+    }
+
+    static class ListNode { // 节点有值和指向后继的引用
+        int val; // 元素值与节点身份分开，相等的值也可以属于不同节点
+        ListNode next; // 保存后继节点的引用，尾节点的 next 为空
+        ListNode(int v) { val = v; } // 初始后继为 null
+    }
+
+    ListNode list(int[] values) { // 输入适配，从尾到头建立链表
+        ListNode head = null; // 先从空链表开始构造
+        for (int i = values.length - 1; i >= 0; i--) { // 倒序读数组再头插，链表最终顺序与数组相同
+            ListNode node = new ListNode(values[i]); // 为该元素分配独立节点
+            node.next = head; // 让新节点先连上旧表头，保留整条链
+            head = node; // 更新头引用，下一次将在它前面插入
+        }
+        return head; // 返回新建链表的首节点，空表返回 null
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取节点
+        List<Integer> ans = new ArrayList<>(); // 收集沿 next 可达的节点值
+        for (; head != null; head = head.next) ans.add(head.val); // 顺着 next 依次收集，走到 null 结束
+        return ans; // 按新链顺序返回可达的值
+    }
+    //> private final ArrayList<ListNode> all = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), removed = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //> for (ListNode h:heads) while(h!=null&&!all.contains(h)) { all.add(h); h=h.next; }
+    //> }
+    //> private String ref(ListNode p) { return p==null?"null":(sentinels.contains(p)?"dummy":p.val+" @"+all.indexOf(p)); }
+    //> private TraceBuilder draw(ListNode active,Object... ptr) {
+    //> var nodes=new ArrayList<Vertex>(); var edges=new ArrayList<Edge>(); var ps=new LinkedHashMap<String,Integer>();
+    //> for (int i=0;i<all.size();i++) {
+    //> ListNode p=all.get(i);
+    //> nodes.add(new Vertex(i,sentinels.contains(p)?"dummy":String.valueOf(p.val),p==active?ACTIVE:removed.contains(p)?MUTED:sentinels.contains(p)?FOCUS:NORMAL));
+    //> if (!removed.contains(p) && p.next!=null) edges.add(new Edge(i,all.indexOf(p.next),"next",true,p==active?ACTIVE:NORMAL));
+    //> }
+    //> for (int i=0;i<ptr.length;i+=2) if(ptr[i+1]!=null) ps.put((String)ptr[i],all.indexOf(ptr[i+1]));
+    //> return t.network(new Network("链表 · next",LIST,nodes,edges,ps));
+    //> }
+    //> private int pos(ListNode p){return p==null?-1:all.indexOf(p);}
+    //> private void init(ListNode head,ListNode dummy){remember(head);if(dummy!=null){all.add(dummy);sentinels.add(dummy);}}

@@ -43,6 +43,19 @@ final class Practice extends BorderPane {
                 return 0;
             }
             """;
+    private static final String EMPTY_PYTHON="""
+            import sys
+
+
+            def main():
+                # 按左侧输入格式读取数据，示例读取第一行
+                tokens = sys.stdin.readline().split()
+                # 在这里实现解法，并用 print 输出结果
+
+
+            if __name__ == "__main__":
+                main()
+            """;
     private final StudyView study;
     final JavaEditor editor=new JavaEditor();
     private final Button run,stop;
@@ -58,22 +71,12 @@ final class Practice extends BorderPane {
         run=action("play","运行测试",this::run,"primary");
         stop=btn("终止",this::stop,"flat");stop.setDisable(true);
         setTop(style(row(8,label(study.languageName()+" · 默写","badge"),label(l.name(),"bold"),spacer(),back,run,stop),"toolstrip"));
-        var v=style(new VBox(9),"reading");
-        var hint=new TitledPane("需要提示时展开",para(l.invariant(),"prose"));
-        hint.setExpanded(false);hint.setAnimated(false);
-        var link=study.app.problem(l);link.setId("leetcode-practice");
-        v.getChildren().addAll(row(6,label("练习目标","section","green"),spacer(),link),para(l.scenario(),"prose"),
-                label("ACM 输入与输出","section"),para(l.format(),"prose"),hint,
-                para("编写包含 "+(study.cpp?"main()":"Main 类")+" 的完整程序。每组数据使用全新进程，按示例格式比较结果。","muted","small"));
-        int i=0;
-        for(var ex:l.examples()){
-            v.getChildren().addAll(label("用例 "+(++i),"green","bold"),
-                    para("输入\n"+ex.input()+"\n输出\n"+ex.expected(),"snippet"));
-        }
+        var v=QuestionPane.create(study,true);
         var prompt=new BorderPane(scroll(v));
         prompt.setMinSize(220,120);
-        editor.setCpp(study.cpp);
-        editor.setCode(study.store.get("draft",study.languageKey(),study.cpp?EMPTY_CPP:EMPTY));
+        editor.setLanguage(study.language);
+        String starter=switch(study.language){case JAVA->EMPTY;case CPP->EMPTY_CPP;case PYTHON->EMPTY_PYTHON;};
+        editor.setCode(study.store.get("draft",study.languageKey(),starter));
         var timer=debounce(350,this::save);editor.onChange(x->timer.playFromStart());
         results.setEditable(false);results.setWrapText(true);results.setMinHeight(55);
         results.setText("只运行可信的本地 "+study.languageName()+" 代码。子进程可以访问文件与网络。\nCtrl + Enter 执行示例测试。通过可记录独立完成次数。");
@@ -90,8 +93,8 @@ final class Practice extends BorderPane {
         String text=editor.getCode();
         var l=study.lesson;
         run.setDisable(true);stop.setDisable(false);editor.setEditable(false);
-        results.setText("编译并执行 "+l.examples().size()+" 组输入…\n");
-        Judge job=new Judge(study.cpp);judge=job;
+        results.setText("正在运行 "+l.examples().size()+" 组输入…\n");
+        Judge job=new Judge(study.language);judge=job;
         long session=++ticket;
         task=study.app.workers.submit(()->{
             boolean all=true;

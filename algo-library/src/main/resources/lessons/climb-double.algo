@@ -1,0 +1,51 @@
+name=爬楼梯 · 斐波那契快速倍增
+topics=数学
+difficulty=1
+lc=70
+slug=climbing-stairs
+scene=一次能上一级或两级台阶。步数相同但先后次序不同也算新方案，数出恰好到达指定高度的全部走法。 本次练习采用斐波那契快速倍增。
+format=一行输入整数 n（0～45）。每步只能上 1 级或 2 级，输出从地面到达第 n 级的不同走法总数。
+pre=先手算第一个样例，标出需要保存的状态。建议对照相邻两阶的状态转移，比较两者的访问顺序和额外空间。
+idea=走 n 阶的方案数是斐波那契数 F(n+1)。从高位到低位读取 n 的二进制，每读一位就把已知下标翻倍，遇到 1 再前进一项。
+proof=始终保存已读前缀 k 对应的 F(k) 和 F(k+1)。由斐波那契加法公式得到 F(2k)=F(k)·(2F(k+1)−F(k)) 和 F(2k+1)=F(k)²+F(k+1)²，处理完最后一位便得到答案。
+vars=a、b 保存相邻两项，c、d 是翻倍后的两项，bit 从最高有效位逐次右移。
+invariant=每处理完一位，两项都等于已读二进制前缀对应的斐波那契数及其后一项。
+time=O(log(n+1))，每一个二进制位只需常数次运算。
+space=O(1)，两个相邻项就能完成全部迭代。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　0 → 1　1 → 1
+mistakes=零阶对应一种空走法，应返回相邻两项中的后一项。中间乘法使用 64 位。
+pitch=我采用斐波那契快速倍增。走 n 阶的方案数是斐波那契数 F(n+1)。每处理完一位，两项都等于已读二进制前缀对应的斐波那契数及其后一项。 时间复杂度为 O(log(n+1))，每一个二进制位只需常数次运算。
+template=public int climbStairs(int n) {\n    long a = 0, b = 1;\n    int bit = 1;\n    while (bit <= n / 2) bit *= 2;\n    while (bit > 0) {\n        long c = a * (2 * b - a);\n        long d = a * a + b * b;\n        if ((n & bit) == 0) {\n            a = c;\n            b = d;\n        } else {\n            a = d;\n            b = c + d;\n        }\n        bit /= 2;\n    }\n    return (int) b;\n}
+case=5 => 8
+case=0 => 1
+case=1 => 1
+case=2 => 2
+case=45 => 1836311903
+run=return s.climbStairs(in.range(in.num(), 0, 45));
+%%
+    public int climbStairs(int n) { // 快速倍增
+        long a = 0, b = 1; // 从零下标及其后一项开始
+        int bit = 1; // 找最高有效位
+        //> int k=0;t.row("二进制",STRING,Integer.toBinaryString(n)).row("相邻两项",new long[]{a,b}).var("n",n).var("k",k).step(START,"每读入一位，已知的下标会翻倍或翻倍再加一。");
+        while (bit <= n / 2) { // 下一位仍在有效范围内
+            bit *= 2; // 将掩码左移一位
+        }
+        while (bit > 0) { // 从最高位处理到最低位
+            long c = a * (2 * b - a); // 翻倍后的偶数项
+            //> t.use("二进制").focus(Integer.toBinaryString(n).length()-Integer.toBinaryString(bit).length()).var("bit",bit).var("c",c).quiz("这一位是 1 吗？",(n&bit)!=0,"用当前位掩码与 n 相与即可判断。").step(READ,"先求 F("+(2*k)+") = "+c+"。");
+            long d = a * a + b * b; // 翻倍后的奇数项
+            //> t.var("d",d).row("翻倍后",new long[]{c,d}).focus(1).step(WRITE,"再求 F("+(2*k+1)+") = "+d+"。");
+            if ((n & bit) == 0) { // 当前二进制位为零
+                a = c; // 直接采用翻倍后的两项
+                b = d; // 右侧取奇数项
+                //> k*=2;t.row("相邻两项",new long[]{a,b}).var("k",k).step(UPDATE_VARIABLE,"读到零，下标翻倍。");
+            } else { // 二进制位为一
+                a = d; // 在翻倍后再前进一步
+                b = c + d; // 相加得到再下一项
+                //> k=2*k+1;t.row("相邻两项",new long[]{a,b}).var("k",k).step(UPDATE_VARIABLE,"读到一，下标翻倍再加一。");
+            }
+            bit /= 2; // 移到下一位
+        }
+        //< t.use("相邻两项").focus(1).step(RETURN_FUNCTION,"走 "+n+" 阶的方案数等于 F("+(n+1)+")。");
+        return (int) b; // 题目范围内结果可用整数表示
+    }

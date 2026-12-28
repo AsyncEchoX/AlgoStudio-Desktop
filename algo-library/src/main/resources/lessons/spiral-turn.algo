@@ -1,0 +1,50 @@
+name=螺旋矩阵 · 访问标记与转向模拟
+topics=数组与双指针
+difficulty=2
+lc=54
+slug=spiral-matrix
+scene=从矩阵左上角出发，先向右，沿顺时针方向一圈圈向中心读取。每个位置只应访问一次。 本次练习采用访问标记与转向模拟。
+format=输入矩形整数矩阵，数字用空格分隔，行间用英文分号分隔，最多 16 行、16 列。输出从左上角开始按顺时针螺旋顺序访问的数值列表。空矩阵用 []。
+pre=先手算第一个样例，标出需要保存的状态。建议对照四边界收缩，比较两者的访问顺序和额外空间。
+idea=从左上角向右走一步。每次遇到边界或已走过的位置就顺时针转向，直到访问次数等于矩阵的格子数。
+proof=访问完一条边后转向就走上下一条未访问边。已封闭的外层充当内层的边界，剩余矩形逐圈缩小。
+vars=r 和 c 定位当前格，d 按右下左上循环，seen 防止走回旧格子。
+invariant=已访问标记和输出中的位置一一对应，下一步只进入边界内还没访问的格子。
+time=O(mn)，每个格子被输出一次。
+space=O(mn)，通过单独的标记矩阵保留原输入。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 2 3 4;5 6 7 8;9 10 11 12 → [1, 2, 3, 4, 8, 12, 11, 10, 9, 5, 6, 7]　7;8;9 → [7, 8, 9]
+mistakes=只检查矩阵外边界会重新走进已访问的外圈。
+pitch=我采用访问标记与转向模拟。从左上角向右走一步。已访问标记和输出中的位置一一对应，下一步只进入边界内还没访问的格子。 时间复杂度为 O(mn)，每个格子被输出一次。
+template=public List<Integer> spiralOrder(int[][] a) {\n    int m = a.length, n = m == 0 ? 0 : a[0].length;\n    List<Integer> ans = new ArrayList<>();\n    boolean[][] seen = new boolean[m][n];\n    int[] dr = {0, 1, 0, -1};\n    int[] dc = {1, 0, -1, 0};\n    int r = 0, c = 0, d = 0;\n    for (int i = 0; i < m * n; i++) {\n        ans.add(a[r][c]);\n        seen[r][c] = true;\n        if (i + 1 == m * n) break;\n        int x = r + dr[d], y = c + dc[d];\n        if (x < 0 || x >= m || y < 0 || y >= n || seen[x][y]) d = (d + 1) % 4;\n        r += dr[d];\n        c += dc[d];\n    }\n    return ans;\n}
+case=1 2 3;4 5 6;7 8 9 => [1, 2, 3, 6, 9, 8, 7, 4, 5]
+case=1 2 3 4;5 6 7 8;9 10 11 12 => [1, 2, 3, 4, 8, 12, 11, 10, 9, 5, 6, 7]
+case=7;8;9 => [7, 8, 9]
+case=1 2 3 => [1, 2, 3]
+case=[] => []
+run=int[][] a=in.grid(); in.check(a.length<=16 && (a.length==0||a[0].length<=16),"矩阵最多 16 行、16 列"); return s.spiralOrder(a);
+%%
+    public List<Integer> spiralOrder(int[][] a) { // 按右下左上四个方向行走
+        int m = a.length, n = m == 0 ? 0 : a[0].length; // 空矩阵没有列
+        List<Integer> ans = new ArrayList<>(); // 按访问顺序记录
+        boolean[][] seen = new boolean[m][n]; // 标记走过的格子
+        int[] dr = {0, 1, 0, -1}; // 方向的行分量
+        int[] dc = {1, 0, -1, 0}; // 方向的列分量
+        int r = 0, c = 0, d = 0; // 从左上角向右出发
+        //> int[] order=new int[m*n];t.grid("矩阵",a,-1,-1).row("已读",RESULT,ans).step(START,"遇到边界或走过的格子时顺时针转向。");
+        for (int i = 0; i < m * n; i++) { // 每格只收集一次
+            ans.add(a[r][c]); // 写入当前值
+            seen[r][c] = true; // 封住刚走过的位置
+            //> order[i]=r*n+c;t.grid("矩阵",a,r,c).path(Arrays.copyOf(order,i+1)).row("已读",RESULT,ans).focus(i).var("方向","右下左上".charAt(d)).step(WRITE,"访问 ("+r+", "+c+")，读出 "+a[r][c]+"。");
+            if (i + 1 == m * n) break; // 最后一步无需转向
+            int x = r + dr[d], y = c + dc[d]; // 试探前方
+            //< t.quiz("需要顺时针转向吗？",x<0||x>=m||y<0||y>=n||seen[x][y],"检查前方是否越界或访问过。").step(COMPARE,"试探 ("+x+", "+y+")。");
+            if (x < 0 || x >= m || y < 0 || y >= n || seen[x][y]) { // 越界或已读
+                d = (d + 1) % 4; // 转 90 度
+                //> t.var("方向","右下左上".charAt(d)).step(UPDATE_VARIABLE,"方向变为向"+"右下左上".charAt(d)+"。");
+            }
+            r += dr[d]; // 移动一格
+            c += dc[d]; // 同步更新列
+        }
+        //< t.var("数量",ans.size()).step(RETURN_FUNCTION,"已按顺时针读完所有元素。");
+        return ans; // 返回访问顺序
+    }

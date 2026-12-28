@@ -1,0 +1,42 @@
+name=子集 · 迭代复制扩展
+topics=数组与双指针
+difficulty=2
+lc=78
+slug=subsets
+scene=一组选项都可以独立开启或关闭。列出所有不同的开启集合，别漏掉一个选项也不开的情况。 本次练习采用迭代复制扩展。
+format=一行至多 7 个互异整数。每个子集内部维持原下标顺序，按下标位掩码由小到大输出，最低位代表首项。
+pre=先手算第一个样例，标出需要保存的状态。建议对照递增下标回溯，比较两者的访问顺序和额外空间。
+idea=从唯一的空集开始。每读到一个新元素，保留原来的所有子集，再为每一项生成加入这个元素的副本。
+proof=处理完前 i 项时恰有它们的全部子集。新子集按是否包含下一项分为两组，其中包含组与原有子集一一对应，故每轮数量翻倍。
+vars=size 是本轮开始前的子集数，row 是加入当前元素的新副本。
+invariant=每轮开始时结果只包含此前元素的子集，追加的副本恰好包含当前元素一次。
+time=O(n·2ⁿ)，总复制量与所有输出中元素的总数同阶。
+space=O(n) 临时空间，全部输出共 O(n·2ⁿ)。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　[] → [[]]　-1 → [[], [-1]]
+mistakes=循环边界要使用本轮开始时的大小，不能一边追加一边遍历新项。
+pitch=我采用迭代复制扩展。从唯一的空集开始。每轮开始时结果只包含此前元素的子集，追加的副本恰好包含当前元素一次。 时间复杂度为 O(n·2ⁿ)，总复制量与所有输出中元素的总数同阶。
+template=public List<List<Integer>> subsets(int[] a) {\n    List<List<Integer>> ans = new ArrayList<>();\n    ans.add(new ArrayList<>());\n    for (int i = 0; i < a.length; i++) {\n        int size = ans.size();\n        for (int j = 0; j < size; j++) {\n            List<Integer> row = new ArrayList<>(ans.get(j));\n            row.add(a[i]);\n            ans.add(row);\n        }\n    }\n    return ans;\n}
+case=1 2 3 => [[], [1], [2], [1, 2], [3], [1, 3], [2, 3], [1, 2, 3]]
+case=[] => [[]]
+case=-1 => [[], [-1]]
+case=2 1 => [[], [2], [1], [2, 1]]
+run=int[] a = in.ints(); in.check(a.length <= 7 && Arrays.stream(a).distinct().count() == a.length, "请提供至多 7 个互不相同的整数"); return s.subsets(a);
+%%
+    public List<List<Integer>> subsets(int[] a) { // 枚举全部子集
+        List<List<Integer>> ans = new ArrayList<>(); // 保存已经生成的子集
+        ans.add(new ArrayList<>()); // 初始只有空集
+        //> t.row("原数组",a).row("所有子集",RESULT,ans).focus(0).step(START,"开始时尚未读入元素，空集是唯一选择。");
+        for (int i = 0; i < a.length; i++) { // 为当前元素决定选或不选
+            int size = ans.size(); // 锁定上一轮的范围
+            //> t.use("原数组").focus(i).use("所有子集").range(0,size).quiz("本轮结束后会有几个子集？",2*size,"原有子集每个都要复制一次。").step(SELECT_RANGE,"准备为 "+size+" 个子集各添一个副本。");
+            for (int j = 0; j < size; j++) { // 只扫描上一轮结果
+                List<Integer> row = new ArrayList<>(ans.get(j)); // 复制，避免修改旧子集
+                //> t.use("所有子集").focus(j).row("副本",Kind.PATH,row).step(READ,"复制 "+row+"。");
+                row.add(a[i]); // 新副本选择当前元素
+                ans.add(row); // 旧结果表示没有选择
+                //> t.row("副本",Kind.PATH,row).row("所有子集",RESULT,ans).focus(ans.size()-1).deps(j).step(INSERT,"追加 "+row+"。");
+            }
+        }
+        //< t.use("所有子集").range(0,ans.size()).var("总数",ans.size()).step(RETURN_FUNCTION,"每个元素的两种选择都已覆盖。");
+        return ans; // 返回所有子集
+    }

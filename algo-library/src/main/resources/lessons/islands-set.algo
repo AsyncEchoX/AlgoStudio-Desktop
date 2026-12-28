@@ -1,0 +1,71 @@
+name=岛屿数量 · 并查集合并陆地
+topics=图论,进阶数据结构
+difficulty=2
+lc=200
+slug=number-of-islands
+scene=地图上相邻的陆地会连成一座岛，只有上下左右相邻才算相连。统计彼此分离的岛屿数。 本次练习采用并查集合并陆地。
+format=输入一行 0/1 网格，各行用空格分隔，例如 110 010 001。最多 8 × 8，空网格写 []。1 是陆地，0 是水。输出四向连通的岛数。
+pre=先手算第一个样例，标出需要保存的状态。建议对照递归深搜标记连通块，比较两者的访问顺序和额外空间。
+idea=每块陆地先视为一个独立集合。按行扫描，只与上方和左方已出现的陆地合并，成功合并一次就减少一个分量。
+proof=上下或左右相邻的一条边恰会被检查一次。仅当两端属于不同集合才减少计数，因此扫描完后剩下的集合数恰好是岛屿数。
+vars=parent 存父编号，size 记录根的集合规模，count 统计当前分量，负一表示尚未建立集合。
+invariant=每次成功合并只让独立连通块数减少一，重复连接不改变总数。
+time=O(mn α(mn))，α 为反阿克曼函数，合并时按大小挂接并压缩路径。
+space=O(mn)，额外使用两个位置数组，保留原图。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　11110 11010 11000 00000 → 1　10 01 → 2
+mistakes=相邻格可能已经经由另一条路径连通，不能见到一条边就直接减一。
+pitch=我采用并查集合并陆地。每块陆地先视为一个独立集合。每次成功合并只让独立连通块数减少一，重复连接不改变总数。 时间复杂度为 O(mn α(mn))，α 为反阿克曼函数，合并时按大小挂接并压缩路径。
+template=public int numIslands(char[][] a) {\n    int m = a.length, n = m == 0 ? 0 : a[0].length;\n    int[] parent = new int[m*n];\n    int[] size = new int[m*n];\n    Arrays.fill(parent, -1);\n    int count = 0;\n    for (int i = 0; i < m; i++) {\n        for (int j = 0; j < n; j++) {\n            if (a[i][j] == '0') continue;\n            int p = i * n + j;\n            parent[p] = p;\n            size[p] = 1;\n            count++;\n            for (int side = 0; side < 2; side++) {\n                if (side == 1 && j == 0) continue;\n                int q = side == 0 ? p - n : p - 1;\n                if (q < 0 || parent[q] < 0) continue;\n                int x = find(parent, p), y = find(parent, q);\n                if (x == y) continue;\n                if (size[x] < size[y]) {\n                    int tmp = x;\n                    x = y;\n                    y = tmp;\n                }\n                parent[y] = x;\n                size[x] += size[y];\n                count--;\n            }\n        }\n    }\n    return count;\n}\nprivate int find(int[] parent, int p) {\n    while (p != parent[p]) {\n        parent[p] = parent[parent[p]];\n        p = parent[p];\n    }\n    return p;\n}
+case=11000 11000 00100 00011 => 3
+case=11110 11010 11000 00000 => 1
+case=10 01 => 2
+case=00 00 => 0
+case=[] => 0
+run=char[][] g = in.chars(); in.check(g.length <= 8 && (g.length == 0 || g[0].length <= 8), "最多 8 × 8 格"); for (char[] row : g) in.check(new String(row).matches("[01]+"), "每行只含 0、1，行间用空格分隔"); return s.numIslands(g);
+%%
+    public int numIslands(char[][] a) { // 顺序建立连通集合
+        int m = a.length, n = m == 0 ? 0 : a[0].length; // 计算行列与总格数
+        int[] parent = new int[m*n]; // 每个陆地指向集合代表
+        int[] size = new int[m*n]; // 只有根节点处的规模有效
+        Arrays.fill(parent, -1); // 水域或未处理位置
+        int count = 0; // 初始没有连通块
+        //> t.grid("地图",a,-1,-1).row("parent",parent).var("count",0).step(START,"先把陆地当成新集合，再合并已经出现的四邻边。");
+        for (int i = 0; i < m; i++) { // 按行构建
+            for (int j = 0; j < n; j++) { // 按列构建
+                //< t.grid("地图",a,i,j).quiz("要为此位置建立集合吗？",a[i][j]=='1',"水域无需建立集合。").step(READ,"检查坐标 ("+i+", "+j+")。");
+                if (a[i][j] == '0') continue; // 跳过水
+                int p = i * n + j; // 转为一维下标
+                parent[p] = p; // 先自成一组
+                size[p] = 1; // 当前只有一个成员
+                count++; // 多一个集合
+                //> t.row("parent",parent).focus(p).var("count",count).step(INSERT,"为编号 "+p+" 建立独立集合。");
+                for (int side = 0; side < 2; side++) { // 只看上方和左方
+                    if (side == 1 && j == 0) continue; // 首列没有左邻
+                    int q = side == 0 ? p - n : p - 1; // 取候选邻居编号
+                    if (q < 0 || parent[q] < 0) continue; // 上方越界或邻格为水
+                    int x = find(parent, p), y = find(parent, q); // 两端的代表
+                    //> t.row("parent",parent).focus(x,y).grid("地图",a,i,j,q).var("根一",x).var("根二",y).step(COMPARE,"两端代表为 "+x+" 和 "+y+"。");
+                    if (x == y) continue; // 同一分量不重复扣减
+                    if (size[x] < size[y]) { // 保证较大者作为新根
+                        int tmp = x; // 暂存小集合
+                        x = y; // 大集合改为 x
+                        y = tmp; // 小集合改为 y
+                    }
+                    parent[y] = x; // 将小集合接到大集合
+                    size[x] += size[y]; // 合并规模
+                    count--; // 分量减少一个
+                    //> t.row("parent",parent).focus(y).deps(x).var("count",count).step(UPDATE_EDGE,"合并后剩下 "+count+" 个分量。");
+                }
+            }
+        }
+        //< t.var("岛屿数",count).step(RETURN_FUNCTION,"每座岛只保留一个代表。");
+        return count; // 独立分量即岛屿数量
+    }
+    private int find(int[] parent, int p) { // 路径折半查找根
+        while (p != parent[p]) { // 根的父编号是自身
+            parent[p] = parent[parent[p]]; // 跳过一层
+            //> t.row("parent",parent).focus(p).deps(parent[p]).step(UPDATE_EDGE,"将 "+p+" 连到祖父位置。");
+            p = parent[p]; // 继续上行
+        }
+        return p; // 找到代表
+    }

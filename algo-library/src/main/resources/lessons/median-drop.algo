@@ -1,0 +1,57 @@
+name=寻找两个正序数组的中位数 · 二分排除第K小的前缀
+topics=基础算法
+difficulty=3
+lc=4
+slug=median-of-two-sorted-arrays
+scene=两台设备各自保存了有序读数。要计算把两批读数放在一起后的中位数，奇数和偶数个读数需要分别处理。 本次练习采用二分排除第K小的前缀。
+format=两行非递减整数数组，允许其中一个为 []。输出合并后中位数，偶数项取中间两数的平均，至少提供一个值。
+pre=先手算第一个样例，标出需要保存的状态。建议对照短数组二分分割，比较两者的访问顺序和额外空间。
+idea=把中位数转成一个或两个第 k 小问题。每次比较两段最多 k/2 项的末值，舍弃末值较小的一段并减少剩余名次。
+proof=若 A 的截点不大于 B 的截点，则 A 中被截的项能排入最前面的 k−1 项之内，同值时可优先放 A。排除这部分后目标名次同步减少，目标值不变。
+vars=i、j 指向剩余后缀，k 是剩余名次，x 与 y 是本轮试探的末位置。
+invariant=每轮排除一段确定排在目标之前的前缀，剩余秩同步减去排除的项数。
+time=O(log(m+n+1))，每轮排除约半个目标名次或直接耗尽一侧。
+space=O(1)，仅记录下标。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 2 / 3 4 → 2.5　[] / 2 3 4 → 3.0
+mistakes=当剩余长度小于 k/2 时要按实际舍弃量更新名次。k 等于一时应直接比较开头。
+pitch=我采用二分排除第K小的前缀。把中位数转成一个或两个第 k 小问题。每轮排除一段确定排在目标之前的前缀，剩余秩同步减去排除的项数。 时间复杂度为 O(log(m+n+1))，每轮排除约半个目标名次或直接耗尽一侧。
+template=public double findMedianSortedArrays(int[] a, int[] b) {\n    int n = a.length + b.length;\n    long low = kth(a, b, (n + 1) / 2);\n    long high = n % 2 == 1 ? low : kth(a, b, n / 2 + 1);\n    return (low + high) / 2.0;\n}\nprivate int kth(int[] a, int[] b, int k) {\n    int i = 0, j = 0;\n    while (i < a.length && j < b.length && k > 1) {\n        int x = Math.min(a.length - 1, i + k / 2 - 1);\n        int y = Math.min(b.length - 1, j + k / 2 - 1);\n        if (a[x] <= b[y]) {\n            k -= x - i + 1;\n            i = x + 1;\n        } else {\n            k -= y - j + 1;\n            j = y + 1;\n        }\n\n    }\n    int value = i == a.length ? b[j+k-1] : j == b.length ? a[i+k-1] : Math.min(a[i], b[j]);\n    return value;\n}
+case=1 3|2 => 2.0
+case=1 2|3 4 => 2.5
+case=[]|2 3 4 => 3.0
+case=1 1|1 1 => 1.0
+case=2147483647|2147483647 => 2.147483647E9
+case=-2147483648|2147483647 => -0.5
+run=int[] a=in.ints(),b=in.ints(); in.check(a.length+b.length>0,"不能同时为空"); for(int[] x:List.of(a,b))for(int i=1;i<x.length;i++)in.check(x[i-1]<=x[i],"两个数组均需非递减"); return s.findMedianSortedArrays(a,b);
+%%
+    public double findMedianSortedArrays(int[] a, int[] b) { // 用第 k 小统一奇偶长度
+        int n = a.length + b.length; // 总元素数
+        //> t.row("A",a).row("B",b).var("n",n).step(START,"先确定中间元素在合并序列中的名次。");
+        long low = kth(a, b, (n + 1) / 2); // 较低名次
+        //> t.var("low",low).step(READ,"第一个中间值为 "+low+"。");
+        long high = n % 2 == 1 ? low : kth(a, b, n / 2 + 1); // 奇数时不必再找一次
+        //< t.var("high",high).step(RETURN_FUNCTION,"用宽整数相加再求平均。");
+        return (low + high) / 2.0; // 避免整数除法
+    }
+    private int kth(int[] a, int[] b, int k) { // 名次从一开始
+        int i = 0, j = 0; // 两段首项下标
+        //> t.enter("kth",String.valueOf(k)).use("A").range(0,a.length).use("B").range(0,b.length).var("k",k).step(ENTER_FUNCTION,"寻找第 "+k+" 小的值。");
+        while (i < a.length && j < b.length && k > 1) { // 两侧都有元素且可削减名次
+            int x = Math.min(a.length - 1, i + k / 2 - 1); // 本轮 A 的最后试探下标
+            int y = Math.min(b.length - 1, j + k / 2 - 1); // 本轮 B 的最后试探下标
+            //> t.use("A").focus(x).range(i,x+1).use("B").focus(y).range(j,y+1).quiz("这一轮舍弃 A 的前缀吗？",a[x]<=b[y],"舍弃末值不大于另一侧的块。").step(COMPARE,"比较截点 "+a[x]+" 和 "+b[y]+"。");
+            if (a[x] <= b[y]) { // 排除 A 的一段
+                k -= x - i + 1; // 减掉实际长度
+                i = x + 1; // 更新 A 起始位置
+                //> t.use("A").range(i,a.length).ptr("i",i).var("k",k).step(MOVE_POINTER,"舍弃 A 前缀后找第 "+k+" 小。");
+            } else { // 排除 B 的一段
+                k -= y - j + 1; // 相应减少名次
+                j = y + 1; // 更新 B 起始位置
+                //> t.use("B").range(j,b.length).ptr("j",j).var("k",k).step(MOVE_POINTER,"舍弃 B 前缀后找第 "+k+" 小。");
+            }
+
+        }
+        int value = i == a.length ? b[j+k-1] : j == b.length ? a[i+k-1] : Math.min(a[i], b[j]); // 耗尽一侧后直接定位，否则比较两头
+        //< t.leave(value).step(RETURN_FUNCTION,"确定所求值为 "+value+"。");
+        return value; // 交给上层中位数计算
+    }

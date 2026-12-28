@@ -1,0 +1,62 @@
+name=字符串相乘
+topics=字符串,基础算法
+difficulty=2
+lc=43
+slug=multiply-strings
+scene=两个十进制数长到无法放进机器整数。只能逐位处理数字，用竖式乘法得到完整乘积，并避免为每一行部分积另建字符串。
+format=两行各一个 1 至 200 位非负整数，只有 0 本身允许以零开头。乘积超过 8000 对数位时，动画把同一列的相邻乘法最多八次合为一个累计步骤。
+pre=十进制位权、数位卷积和整除。最低位的权次为零。图中的点表示还没写入的格子。
+idea=从个位向高位依次计算每个输出列。左因子从右数 i 位，就和右因子从右数 k−i 位相乘。累加本列全部乘积和前一列进位，只需一次取余和一次整除。
+proof=展开两个数的乘积，所有权次之和为 k 的数位对只影响第 k 列和之后的进位。逐列处理一次就能确定当前最低未写位，更高列不会把它改掉。
+vars=m、n 是因子长度，k 是当前列的权次，lo 至 hi 是合法的 i，total 是本列累计值，carry 是向高位传递的数。
+invariant=处理 k 列前，更低的 k 个数位已经就位，之前各列唯一尚未结清的贡献都在 carry 中。
+time=O(mn)。每对十进制数位仅乘一次，共做 m+n−1 轮进位结算。适合本题限定的十进制竖式计算。
+space=结果缓冲占 O(m+n)，除此之外只有 O(1) 个计数器，不保存二维部分积。
+boundary=遇到零立即返回。最多 200 个数位对汇入同一列，包含进位后仍小于 18000。最高位无进位时跳过预留格。
+mistakes=权次从右往左编号，访问字符串时要换回从左往右的下标。不要在同一列的乘积尚未加完时丢掉进位。
+pitch=我按输出列聚合同位权的乘积，整列结算后一次写入。既不转换整个输入，也无需维护额外的部分积数组。
+template=public String multiply(String a, String b) {\n    int m = a.length(), n = b.length();\n    if (a.equals("0") || b.equals("0")) return "0";\n    char[] out = new char[m + n];\n    int carry = 0;\n    for (int k = 0; k < m + n - 1; k++) {\n        int total = carry;\n        int lo = Math.max(0, k - n + 1);\n        int hi = Math.min(k, m - 1);\n        for (int i = lo; i <= hi; i++) {\n            int x = a.charAt(m - 1 - i) - '0';\n            int y = b.charAt(n - 1 - (k - i)) - '0';\n            total += x * y;\n        }\n        out[m + n - 1 - k] = (char) ('0' + total % 10);\n        carry = total / 10;\n    }\n    out[0] = (char) ('0' + carry);\n    int start = carry == 0 ? 1 : 0;\n    return new String(out, start, out.length - start);\n}
+case=123|456 => 56088
+case=0|9876 => 0
+case=9|9 => 81
+case=12|10 => 120
+case=99999|99999 => 9999800001
+case=123456789|987654321 => 121932631112635269
+case=1|1 => 1
+run=String x=in.line(), y=in.line(); for(String a:List.of(x,y))in.check(a.matches("0|[1-9][0-9]{0,199}"),"两行各一个至多 200 位的非负整数，不能含多余前导零"); return s.multiply(x,y);
+%%
+    public String multiply(String a, String b) { // 从低到高按列结算乘积
+        int m = a.length(), n = b.length(); // 输入长度决定最大列数
+        //> t.row("因子 a",STRING,a).row("因子 b",STRING,b).step(START,"相同位权的数位对写入同一列，先算个位。","m",m,"n",n);
+        if (a.equals("0") || b.equals("0")) { // 单独处理零因子
+            //< t.row("积",RESULT,"0").step(RETURN_FUNCTION,"有一个因子为零，结果就是 0。");
+            return "0"; // 避免多余前导零
+        }
+        char[] out = new char[m + n]; // 预留最高进位和所有结果位
+        //> char[] shown=new char[m+n]; Arrays.fill(shown,'·'); int stride=m*n>8000?8:1; t.row("积",RESULT,shown).step(WRITE,"预留 "+(m+n)+" 位，最左格只用于最终的进位。");
+        int carry = 0; // 个位没有外来进位
+        for (int k = 0; k < m + n - 1; k++) { // 按 10 的指数遍历输出列
+            int total = carry; // 本列承接低一列的进位
+            //> int dest=m+n-1-k; t.use("积").ptr("写入",dest).focus(dest).step(SELECT_RANGE,"准备第 "+(k+1)+" 列，继承进位 "+carry+"。","k",k,"carry",carry,"total",total);
+            int lo = Math.max(0, k - n + 1); // 让另一位的权次不超过 n−1
+            int hi = Math.min(k, m - 1); // 也不能超过左因子的最高位
+            //> t.var("lo",lo).var("hi",hi).step(READ,"这一列共有 "+(hi-lo+1)+" 对数位参与计算。");
+            for (int i = lo; i <= hi; i++) { // 每对数位恰好归入一列
+                int x = a.charAt(m - 1 - i) - '0'; // 左因子的第 i 个低位
+                int y = b.charAt(n - 1 - (k - i)) - '0'; // 另一位的指数必须为 k−i
+                //> if(stride==1)t.use("因子 a").ptr("x",m-1-i).focus(m-1-i).use("因子 b").ptr("y",n-1-k+i).focus(n-1-k+i).var("i",i).var("x",x).var("y",y).step(READ,"两个下标的权次和是 "+k+"，取 "+x+" 和 "+y+"。");
+                total += x * y; // 同一位权的贡献合在一起
+                //> if(stride==1)t.var("total",total).step(UPDATE_VARIABLE,(total-x*y)+" + "+x+" × "+y+" = "+total+"。");
+                //> if(stride>1&&(i==hi||(i-lo+1)%stride==0)){int from=i-(i-lo)%stride;t.use("因子 a").range(m-1-i,m-from).use("因子 b").range(n-1-k+from,n-k+i).var("total",total).var("i",i).step(UPDATE_VARIABLE,"高亮的 "+(i-from+1)+" 对数位逆向配对，列累计为 "+total+"。");}
+            }
+            out[m + n - 1 - k] = (char) ('0' + total % 10); // 各列只在最终位置写一次
+            //> shown[dest]=out[dest]; t.row("积",RESULT,shown).focus(dest).quiz("这一列最后写入哪一位？",total%10,"当前总和对 10 取余。").step(WRITE,"总和 "+total+" 的个位是 "+total%10+"。");
+            carry = total / 10; // 其余部分作为下一列的贡献
+            //> t.var("carry",carry).step(UPDATE_VARIABLE,"向左一列传递 "+carry+"。");
+        }
+        out[0] = (char) ('0' + carry); // 最后进位至多一位
+        //> t.row("积",RESULT,out).focus(0).step(WRITE,carry==0?"最左格为 0，返回时跳过。":"首位写入最后的进位 "+carry+"。");
+        int start = carry == 0 ? 1 : 0; // 非零积不能保留前导零
+        //< t.row("积",RESULT,new String(out,start,out.length-start)).step(RETURN_FUNCTION,"从下标 "+start+" 起读取完整的积。");
+        return new String(out, start, out.length - start); // 一次构造结果字符串
+    }

@@ -1,5 +1,7 @@
 package cn.algostudio.debugger;
 
+import cn.algostudio.core.Language;
+import cn.algostudio.core.PythonRuntime;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
@@ -70,6 +72,22 @@ class LabPaneTest {
         fx(() -> { lab.close(); return null; });
         Throwable error = unexpected.getAndSet(null);
         if (error != null) fail(error);
+    }
+
+    @Test void debuggerAndHistoryHaveSelectableThreeQuarterSpeed() throws Exception {
+        fx(() -> {
+            var options = (ComboBox<?>) lab.lookup(".jdi-speed");
+            assertEquals(java.util.List.of("0.25×","0.5×","0.75×","1×","1.5×","2×","4×","8×"),
+                    options.getItems().stream().map(Object::toString).toList());
+            var timer = new AnimationClock(root, () -> {}, () -> {});
+            for (double rate : java.util.List.of(.5, .75, 1.0)) {
+                lab.setAnimationSpeed(rate);
+                assertEquals(cn.algostudio.core.PlaybackRates.label(rate),options.getValue().toString());
+                timer.speed(rate);
+                assertEquals(800.0 / rate,timer.interval(),.001);
+            }
+            return null;
+        });
     }
 
     @Test void debugStepHistoryAndFinish() throws Exception {
@@ -270,6 +288,82 @@ class LabPaneTest {
         });
         await(() -> !lab.isRunning());
         assertTrue(fx(lab::output).contains("ArithmeticException"));
+    }
+
+    @Test void pythonAnimationReplaysRealLinesAndKeepsThreeDraftsSeparate() throws Exception {
+        Assumptions.assumeTrue(PythonRuntime.available(), "需要随包 Python 3.14");
+        fx(() -> {
+            lab.setDraft(Language.JAVA, LabPane.EXAMPLE, "Java 输入", Set.of(8));
+            lab.setDraft(Language.CPP, LabPane.CPP_EXAMPLE, "C++ 输入", Set.of(7));
+            lab.setLanguage(Language.PYTHON);
+            assertEquals(Language.PYTHON, lab.editor().language());
+            assertEquals(LabPane.PYTHON_EXAMPLE, lab.editor().getCode());
+            assertTrue(lab.stdin().startsWith("7 2"));
+            clickGutter(5);
+            lab.setAnimationSpeed(8);
+            lab.playAnimation();
+            return null;
+        });
+        await(() -> lab.isPaused() && !lab.isAnimating() || !lab.isRunning());
+        assertTrue(fx(lab::isPaused), fx(lab::output));
+        assertEquals(5, fx(() -> lab.editor().highlightedLine()));
+        assertEquals(5, fx(() -> lab.editor().currentLine()));
+        assertTrue(fx(lab::historySize) >= 7);
+        shot("python", 1040, 610, false);
+        fx(() -> {
+            lab.stepOver();
+            return null;
+        });
+        await(() -> lab.isPaused() || !lab.isRunning());
+        fx(() -> {
+            assertEquals(6, lab.editor().highlightedLine());
+            int count = lab.historySize();
+            lab.seekHistory(1);
+            assertTrue(lab.viewingHistory());
+            assertEquals(1, lab.editor().highlightedLine());
+            lab.resume();
+            assertTrue(lab.isPaused());
+            lab.nextBreakpoint();
+            assertEquals(5, lab.editor().highlightedLine());
+            lab.showLatest();
+            assertEquals(count, lab.historySize());
+            assertEquals(6, lab.editor().highlightedLine());
+            lab.editor().setBreakpoints(Set.of());
+            lab.resume();
+            return null;
+        });
+        await(() -> !lab.isRunning());
+        assertEquals("1\n", fx(lab::output));
+        fx(() -> {
+            lab.setDraft(Language.PYTHON, "print(input())\n", "输入 🌞", Set.of(0, 1, 999));
+            lab.setLanguage(Language.CPP);
+            assertEquals(Set.of(7), lab.editor().breakpoints());
+            assertEquals("C++ 输入", lab.stdin());
+            assertEquals(LabPane.CPP_EXAMPLE, lab.editor().getCode());
+            assertEquals(0, lab.runCount());
+            lab.setCpp(false);
+            assertEquals(Set.of(8), lab.editor().breakpoints());
+            assertEquals("Java 输入", lab.stdin());
+            assertEquals(0, lab.runCount());
+            assertEquals("print(input())\n", lab.source(Language.PYTHON));
+            assertEquals(Set.of(1), lab.breakpoint(Language.PYTHON));
+            lab.setLanguage(Language.PYTHON);
+            assertEquals("输入 🌞", lab.stdin());
+            assertEquals(1, lab.runCount());
+            assertEquals(0, lab.historySize());
+            lab.run();
+            return null;
+        });
+        await(() -> !lab.isRunning());
+        assertEquals("输入 🌞\n", fx(lab::output));
+        fx(() -> { lab.debug(); return null; });
+        await(() -> lab.isPaused() || !lab.isRunning());
+        assertTrue(fx(lab::isPaused), fx(lab::output));
+        var child = fx(() -> lab.childHandle().orElseThrow());
+        fx(() -> { lab.setLanguage(Language.JAVA); return null; });
+        child.onExit().get(5, TimeUnit.SECONDS);
+        assertFalse(fx(lab::isRunning));
+        assertEquals("Java 输入", fx(() -> lab.stdin()));
     }
 
     @Test void cppAndJavaKeepIndependentDraftsAndCppPlaysRealFrames() throws Exception {
@@ -615,26 +709,37 @@ class LabPaneTest {
             editor.setWrapText(false);
             root.applyCss(); root.layout();
             var area = (CodeArea)editor.lookup(".code-area");
-            for (int line : new int[]{1, 2, 3}) {
-                editor.highlight(line);
-                root.applyCss(); root.layout();
-                for (int x : new int[]{0, 180, 360, 0}) {
-                    area.scrollXToPixel(x);
+            var band = (Region)area.lookup(".j-execution-slide");
+            for (boolean reduced : new boolean[]{false, true}) {
+                editor.setReduced(reduced);
+                editor.highlight(0);
+                for (int line : new int[]{1, 2, 3}) {
+                    editor.highlight(line);
                     root.applyCss(); root.layout();
-                    root.applyCss(); root.layout();
-                    var row = (Region)area.getParagraphGraphic(line - 1).getParent();
-                    var rect = area.sceneToLocal(row.localToScene(row.getLayoutBounds()));
-                    assertEquals(1L, executingRows(area));
-                    assertEquals(-x, rect.getMinX(), .6);
-                    var border = row.getBackground().getFills().getFirst().getInsets();
-                    assertEquals(6, rect.getMinX() + border.getLeft(), .6);
-                    assertEquals(area.getWidth() - 6, rect.getMaxX() - border.getRight(), .6);
-                    var glyphs = row.lookup(".paragraph-text");
-                    assertNotNull(glyphs.getClip(), "long statements must not scroll under the line number");
-                    var clip = area.sceneToLocal(glyphs.localToScene(glyphs.getClip().getBoundsInLocal()));
-                    var gutter = (Region)area.getParagraphGraphic(line - 1);
-                    assertTrue(clip.getMinX() >= gutter.getWidth() - .6);
-                    assertTrue(clip.getMaxX() <= area.getWidth() - 7);
+                    for (int x : new int[]{0, 180, 360, 0}) {
+                        area.scrollXToPixel(x);
+                        root.applyCss(); root.layout();
+                        root.applyCss(); root.layout();
+                        var row = (Region)area.getParagraphGraphic(line - 1).getParent();
+                        var rect = area.sceneToLocal(row.localToScene(row.getLayoutBounds()));
+                        assertEquals(1L, executingRows(area));
+                        assertEquals(-x, rect.getMinX(), .6);
+                        // While the editor is sliding, only the moving frame owns the
+                        // background. Once settled it belongs to the actual paragraph.
+                        assertEquals(!reduced && line > 1, band.isVisible());
+                        var frame = band.isVisible() ? band : row;
+                        if (band.isVisible()) assertNull(row.getBackground());
+                        var bounds = area.sceneToLocal(frame.localToScene(frame.getLayoutBounds()));
+                        var border = frame.getBackground().getFills().getFirst().getInsets();
+                        assertEquals(6, bounds.getMinX() + border.getLeft(), .6);
+                        assertEquals(area.getWidth() - 6, bounds.getMaxX() - border.getRight(), .6);
+                        var glyphs = row.lookup(".paragraph-text");
+                        assertNotNull(glyphs.getClip(), "long statements must not scroll under the line number");
+                        var clip = area.sceneToLocal(glyphs.localToScene(glyphs.getClip().getBoundsInLocal()));
+                        var gutter = (Region)area.getParagraphGraphic(line - 1);
+                        assertTrue(clip.getMinX() >= gutter.getWidth() - .6);
+                        assertTrue(clip.getMaxX() <= area.getWidth() - 7);
+                    }
                 }
             }
             editor.highlight(0);
@@ -656,8 +761,11 @@ class LabPaneTest {
             root.applyCss(); root.layout();
             var area = (CodeArea)lab.editor().lookup(".code-area");
             var row = (Region)area.getParagraphGraphic(lab.editor().highlightedLine()-1).getParent();
-            assertNotNull(row.getBackground());
-            var layers = row.getBackground().getFills();
+            var band = (Region)area.lookup(".j-execution-slide");
+            if (band.isVisible()) assertNull(row.getBackground());
+            var frame = band.isVisible() ? band : row;
+            assertNotNull(frame.getBackground());
+            var layers = frame.getBackground().getFills();
             assertEquals(2,layers.size());
             assertEquals(Color.web(border),layers.get(0).getFill());
             assertEquals(Color.web(fill),layers.get(1).getFill());
@@ -854,6 +962,26 @@ class LabPaneTest {
         JavaTokens tokens = new JavaTokens("(\")\" /*)*/ )");
         assertEquals(11, tokens.pair(0));
         assertEquals(-2, tokens.pair(2));
+    }
+
+    @Test void dragCopyWhileSteppingAndPythonIndent() throws Exception {
+        fx(() -> { JavaEditorTest.checkCopyAndIndent(); return null; });
+    }
+
+    @Test void executionFrameSlidesInAllLanguagesAndRespectsReducedMotion() throws Exception {
+        for (Language language : Language.values()) {
+            fx(() -> { JavaEditorTest.checkSlide(language); return null; });
+        }
+    }
+
+    @Test void executionFrameReversesFromCurrentPosition() throws Exception {
+        fx(() -> { JavaEditorTest.checkSlideTrajectory(); return null; });
+    }
+
+    @Test void wrappedLineFollowsOnFirstLayoutAsViewportChanges() throws Exception {
+        for (var language : cn.algostudio.core.Language.values()) {
+            fx(() -> { JavaEditorTest.checkWrappedLayout(language); return null; });
+        }
     }
 
     private <T> T fx(Callable<T> work) throws Exception {

@@ -53,11 +53,18 @@ public final class CppCatalog {
     }
     /** Source preview only. A C++ statement may implement more than one Java statement,
      * so we retain the precise original line per step instead of reversing a many-to-one map. */
-    public record SourcePosition(int javaLine,int cppLine) {}
+    public record SourcePosition(int javaLine,int cppLine,int pythonLine) {
+        public int line(Language language){
+            return switch(language){
+                case JAVA -> javaLine;
+                case CPP -> cppLine;
+                case PYTHON -> pythonLine;
+            };
+        }
+    }
     public static SourcePosition sourcePosition(String id,Trace trace,int step){
-        int line=trace.at(step).line();
-        if(trace instanceof Projection p)return new SourcePosition(p.javaLines[step],line);
-        return new SourcePosition(line,unit(id).locate(line));
+        int line=trace instanceof Projection p ? p.javaLines[step] : PythonCatalog.javaLine(trace,step);
+        return new SourcePosition(line,unit(id).locate(line),PythonCatalog.locate(id,line));
     }
     private record Projection(List<Frame> steps,String result,int[] javaLines) implements Trace {
         public int size(){return steps.size();}

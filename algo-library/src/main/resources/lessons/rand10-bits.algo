@@ -1,0 +1,49 @@
+name=用 Rand7() 实现 Rand10() · 独立生成奇偶组和组内位置
+topics=技巧
+difficulty=2
+lc=470
+slug=implement-rand10-using-rand7
+scene=唯一的随机来源是独立均匀的 1 至 7。怎样把它转成每个值概率都为十分之一的 1 至 10，并尽量减少随机调用？ 本次练习采用独立生成奇偶组和组内位置。
+format=输入一行 1 至 7 的整数，作为可重放的 rand7 返回序列，至多 128 项。输出一次 rand10 的值。若用完仍不能接受就提示补充。在线判题使用平台的 rand7。
+pre=先手算第一个样例，标出需要保存的状态。建议对照余数回收的等概率拒绝采样，比较两者的访问顺序和额外空间。
+idea=先反复抽到 1 至 6，用奇偶性选择两个等可能的组。再独立抽到 1 至 5，作为该组内部的位置。
+proof=第一阶段接受的六个数中奇偶各有三个，第二阶段接受的五个数等可能。后续抽取独立于第一阶段，任一组合的概率都是二分之一乘五分之一。
+vars=group 保存选组的抽取结果，slot 是组内下标。奇数组对应 1 至 5，偶数组对应 6 至 10。
+invariant=第一轮只接受奇偶数目相同的六个值，第二轮的拒绝重试始终保留已经选定的组。
+time=期望调用 7/6+7/5 次，期望 O(1)，最坏可能持续拒绝。
+space=O(1)，只保留两次成功抽取。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 1 → 1　6 5 → 10
+mistakes=组内位置被拒绝时已经选定的组可以保留。第一阶段排除 7 后才能均分奇偶。
+pitch=我采用独立生成奇偶组和组内位置。先反复抽到 1 至 6，用奇偶性选择两个等可能的组。第一轮只接受奇偶数目相同的六个值，第二轮的拒绝重试始终保留已经选定的组。 期望调用 7/6+7/5 次，期望 O(1)，最坏可能持续拒绝。
+template=public int rand10() {\n    int group = 7;\n    while (group == 7) group = rand7();\n    int offset = group % 2 == 1 ? 0 : 5;\n    int slot = 7;\n    while (slot > 5) slot = rand7();\n    return offset + slot;\n}\nint[] draws;\nint at = 0;\nprivate int rand7() {\n    if (at == draws.length) throw new IllegalArgumentException("请补充 rand7 的返回值");\n    return draws[at++];\n}
+case=7 5 4 2 => 4
+case=1 1 => 1
+case=6 5 => 10
+case=7 7 7 1 2 1 => 2
+case=4 3 => 8
+case=3 5 => 5
+run=int[] a=in.ints(); for(int d:a) in.range(d,1,7); s.draws=a; return s.rand10();
+%%
+    public int rand10() { // 两阶段独立拒绝
+        int group = 7; // 先设为必须重新抽取的值
+        //> t.row("抽取序列",draws).row("奇偶组",List.of("奇 1–5","偶 6–10")).row("组内位置",List.of(1,2,3,4,5)).step(START,"先选择等可能的两组，再独立选择五种位置。");
+        while (group == 7) { // 七不能参与奇偶均分
+            group = rand7(); // 只重抽组别
+            //> t.use("抽取序列").focus(at-1).quiz("这次能选定组别吗？",group!=7,"只保留奇偶各三个数。").step(READ,"抽到 "+group+(group==7?"，需要重新抽取。":"，选定组别。"));
+        }
+        int offset = group % 2 == 1 ? 0 : 5; // 奇数组从一开始，偶数组从六开始
+        //> t.use("奇偶组").focus(offset/5).var("偏移",offset).step(SELECT_RANGE,"本组的偏移量为 "+offset+"。");
+        int slot = 7; // 尚无有效位置
+        while (slot > 5) { // 位置六和七都丢弃
+            slot = rand7(); // 固定组别，只重抽组内位置
+            //> t.use("抽取序列").focus(at-1).var("本次抽取",slot).step(READ,"抽到 "+slot+(slot>5?"，保留原组再抽位置。":"，组内位置确定。"));
+        }
+        //< t.use("组内位置").focus(slot-1).var("调用次数",at).step(RETURN_FUNCTION,"组别偏移加位置得到 "+(offset+slot)+"。");
+        return offset + slot; // 十个结果等概率
+    }
+    int[] draws; // 回放用随机源，提交时使用平台的随机接口
+    int at = 0; // 下一个读取位置
+    private int rand7() { // 每次只取一项
+        if (at == draws.length) throw new IllegalArgumentException("请补充 rand7 的返回值"); // 耗尽时提示补充
+        return draws[at++]; // 模拟一次抽取
+    }

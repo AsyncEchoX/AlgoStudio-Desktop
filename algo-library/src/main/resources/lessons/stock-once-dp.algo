@@ -1,0 +1,40 @@
+name=买卖股票的最佳时机 · 持股与卖出状态
+topics=动态规划
+difficulty=1
+lc=121
+slug=best-time-to-buy-and-sell-stock
+scene=只允许先买一次再卖一次，或者什么也不做。根据给出的模拟价格求能够取得的最大非负差价。 本次练习采用持股与卖出状态。
+format=输入一行按日期排列的非负股价，最多买入并卖出一次，必须先买后卖。输出最大利润，允许不交易。
+pre=先手算第一个样例，标出需要保存的状态。建议对照维护历史最低价，比较两者的访问顺序和额外空间。
+idea=按天维护持有一股的最好现金与已经卖出或不操作的最好现金。买入只用本金，卖出只用前一天的持股状态。
+proof=持股来源只有之前已买或今天首次买入，空仓来源只有保持不动或把已有股票卖出。两种状态取最大值覆盖了所有合法交易。
+vars=hold 表示持有一股时的最大现金，cash 表示没有股票时的最大现金，p 是当天价格。
+invariant=处理完当天后，持有和空仓分别记录当前合法交易阶段能够达到的最优值。
+time=O(n)，每个交易日只做常数次转移。
+space=O(1)，两个状态滚动更新。
+boundary=价格列表为空时利润为零。价格一直下降时允许从未买入。
+mistakes=购买状态不能使用此前卖出的收益，否则会允许多次交易。
+pitch=我采用持股与卖出状态。按天维护持有一股的最好现金与已经卖出或不操作的最好现金。处理完当天后，持有和空仓分别记录当前合法交易阶段能够达到的最优值。 时间复杂度为 O(n)，每个交易日只做常数次转移。
+template=public int maxProfit(int[] prices) {\n    int cash = 0, hold = Integer.MIN_VALUE;\n    for (int i = 0; i < prices.length; i++) {\n        int p = prices[i];\n        cash = Math.max(cash, hold + p);\n        hold = Math.max(hold, -p);\n    }\n    return cash;\n}
+case=7 1 5 3 6 4 => 5
+case=7 6 4 3 1 => 0
+case=2 4 1 => 2
+case=[] => 0
+case=0 2147483647 => 2147483647
+case=5 => 0
+run=int[] a=in.ints(); for(int x:a) in.check(x>=0,"股价不能是负数"); return s.maxProfit(a);
+%%
+    public int maxProfit(int[] prices) { // 限制最多完成一笔交易
+        int cash = 0, hold = Integer.MIN_VALUE; // 初始未持股，持股状态不可达
+        //> t.row("每日价格",prices).var("cash",0).step(START,"每天分别更新持股和空仓时的最佳状态。");
+        for (int i = 0; i < prices.length; i++) { // 顺时间扫描
+            int p = prices[i]; // 当日买入卖出价
+            //> t.ptr("日",i).focus(i).var("p",p).quiz("今天重新选择买入能改善持股状态吗？",-p>hold,"首次买入后现金为价格的相反数。").step(READ,"第 "+(i+1)+" 天价格为 "+p+"。");
+            cash = Math.max(cash, hold + p); // 先用昨天持股尝试卖出
+            //> t.var("cash",cash).step(UPDATE_DP,"空仓最大现金为 "+cash+"。");
+            hold = Math.max(hold, -p); // 持股只允许直接从第一笔买入得到
+            //> t.var("hold",hold).row("持股与空仓",DP,new int[]{hold,cash}).use("每日价格").step(UPDATE_DP,"持股时最佳现金为 "+hold+"。");
+        }
+        //< t.var("cash",cash).step(RETURN_FUNCTION,"最终只能取空仓状态。");
+        return cash; // 最大利润允许为零
+    }

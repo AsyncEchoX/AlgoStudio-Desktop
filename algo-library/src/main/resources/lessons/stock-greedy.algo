@@ -1,0 +1,39 @@
+name=买卖股票的最佳时机 II · 累加相邻上涨收益
+topics=贪心
+difficulty=1
+lc=122
+slug=best-time-to-buy-and-sell-stock-ii
+scene=对同一段模拟价格可以反复买卖，但最多同时持有一份。计算能得到的最大累计差价。 本次练习采用累加相邻上涨收益。
+format=输入一行每天的非负价格，最多 60 天，价格不超过 10⁷。交易次数不限，同一时刻只能持有一股，无手续费和冷冻期，输出最大已实现利润。
+pre=先手算第一个样例，标出需要保存的状态。建议对照持股与空仓状态转移，比较两者的访问顺序和额外空间。
+idea=遍历相邻两天的价格变化。只要后一天更贵，就把这段差价累加到利润中。连续上涨的几段可以合并成一次持有。
+proof=任何一次交易收益都能拆成持有期间的相邻日差价之和。每个正差价最多获取一次，跳过所有负差并合并相邻上涨段就能达到这一上界。
+vars=prices 是价格序列，gain 是当天与前一天的差，profit 是已获取的总正差。
+invariant=读完任一价格前缀，累计利润总是该前缀中所有正相邻差的总和。
+time=O(n)，检查相邻价格一次。
+space=O(1)，只记录差价和累计收益。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 2 3 4 5 → 4　7 6 4 3 1 → 0
+mistakes=只在允许无限次交易且没有手续费或冷冻期时使用这一规则。零天或一天的利润为零。
+pitch=我采用累加相邻上涨收益。遍历相邻两天的价格变化。读完任一价格前缀，累计利润总是该前缀中所有正相邻差的总和。 时间复杂度为 O(n)，检查相邻价格一次。
+template=public int maxProfit(int[] prices) {\n    int profit = 0;\n    for (int i = 1; i < prices.length; i++) {\n        int gain = prices[i] - prices[i - 1];\n        if (gain > 0) profit += gain;\n    }\n    return profit;\n}
+case=7 1 5 3 6 4 => 7
+case=1 2 3 4 5 => 4
+case=7 6 4 3 1 => 0
+case=[] => 0
+case=2 => 0
+run=int[] a = in.ints(); in.check(a.length <= 60, "最多演示 60 天"); for (int p : a) in.range(p, 0, 10000000); return s.maxProfit(a);
+%%
+    public int maxProfit(int[] prices) { // 不限制交易次数
+        int profit = 0; // 可以不交易
+        //> t.row("价格",prices).var("累计收益",profit).step(START,"沿相邻两个交易日寻找可以获得的上涨差价。");
+        for (int i = 1; i < prices.length; i++) { // 至少两天才能计算涨跌
+            int gain = prices[i] - prices[i - 1]; // 隔夜持有一股的收益
+            //> t.use("价格").range(i-1,i+1).focus(i-1,i).var("差价",gain).quiz("这一段应持有吗？",gain>0,"正差价计入收益，零差价可以略过。").step(COMPARE,"两天差价为 "+gain+"。");
+            if (gain > 0) { // 只获取严格上涨的部分
+                profit += gain; // 连续上涨段等价于一直持有
+                //> t.var("累计收益",profit).step(UPDATE_VARIABLE,"加上 "+gain+"，总收益为 "+profit+"。");
+            }
+        }
+        //< t.use("价格").range(0,prices.length).focus().step(RETURN_FUNCTION,"所有正差价已经累计。");
+        return profit; // 返回可实现的最大收益
+    }

@@ -50,11 +50,14 @@ if (!$SkipTests) {
     Copy-Item -LiteralPath 'algo-library\build\release\ALGORITHM_COVERAGE.md' -Destination $root -Force
     Copy-Item -LiteralPath 'algo-library\build\release\AlgoStudio-Exercises.zip' -Destination "$root\dist" -Force
     Copy-Item -LiteralPath 'algo-library\build\reports\cpp-parity\results.tsv' -Destination "$root\docs\reports\cpp-parity.tsv" -Force
+    Copy-Item -LiteralPath 'algo-library\build\reports\python-parity\results.tsv' -Destination "$root\docs\reports\python-parity.tsv" -Force
     Copy-Item -LiteralPath 'algo-tests\build\reports\renderer-audit.txt' -Destination "$root\docs\reports" -Force
     foreach($pct in @(125,150)) {
         Copy-Item -LiteralPath "$root\build\screens\scale-$pct\scale.txt" -Destination "$root\docs\reports\scale-$pct.txt" -Force
     }
-    Copy-Item -LiteralPath "$root\build\screens\pulses.txt" -Destination "$root\docs\reports" -Force
+    foreach($name in @('pulses.txt','cpp-pulses.txt','python-pulses.txt')) {
+        Copy-Item -LiteralPath "$root\build\screens\$name" -Destination "$root\docs\reports" -Force
+    }
 }
 
 $fx='21.0.8'

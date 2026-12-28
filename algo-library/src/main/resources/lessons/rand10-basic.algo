@@ -1,0 +1,47 @@
+name=用 Rand7() 实现 Rand10() · 四十九取四十
+topics=技巧
+difficulty=2
+lc=470
+slug=implement-rand10-using-rand7
+scene=唯一的随机来源是独立均匀的 1 至 7。怎样把它转成每个值概率都为十分之一的 1 至 10，并尽量减少随机调用？ 本次练习采用四十九取四十。
+format=输入一行 1 至 7 的整数，作为可重放的 rand7 返回序列，至多 128 项。输出一次 rand10 的值。若用完仍不能接受就提示补充。在线判题使用平台的 rand7。
+pre=先手算第一个样例，标出需要保存的状态。建议对照余数回收的等概率拒绝采样，比较两者的访问顺序和额外空间。
+idea=连续两次抽取作为七行七列中的行列，得到 49 个等概率格子。只接受前 40 个，将编号按十取余，剩下九个重新抽两次。
+proof=在接受的 40 个格子里，每个结果恰好对应四个格子。失败后独立重来不会改变条件分布，最终十个答案等可能。
+vars=row、col 是从零开始的行列，x 是从零开始的编号。0 到 39 接受，40 到 48 拒绝。
+invariant=进入每轮时两个抽取值彼此独立，接受区域给十种结果分别分配四个格子。
+time=期望调用 2×49/40 次，期望 O(1)。连续拒绝时没有固定最坏次数。
+space=O(1)，只保留两次抽取和一个编号。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 1 → 1　6 5 → 10
+mistakes=不能对全部 49 格直接取余。拒绝后行列都要重新抽取。
+pitch=我采用四十九取四十。连续两次抽取作为七行七列中的行列，得到 49 个等概率格子。进入每轮时两个抽取值彼此独立，接受区域给十种结果分别分配四个格子。 期望调用 2×49/40 次，期望 O(1)。连续拒绝时没有固定最坏次数。
+template=public int rand10() {\n    while (true) {\n        int row = rand7() - 1;\n        int col = rand7() - 1;\n        int x = row * 7 + col;\n        if (x < 40) return x % 10 + 1;\n    }\n}\nint[] draws;\nint at = 0;\nprivate int rand7() {\n    if (at == draws.length) throw new IllegalArgumentException("请补充 rand7 的返回值");\n    return draws[at++];\n}
+case=7 5 4 2 => 3
+case=1 1 => 1
+case=6 5 => 10
+case=7 7 7 1 2 2 => 9
+case=4 3 => 4
+case=2 4 => 1
+run=int[] a=in.ints(); for(int d:a) in.range(d,1,7); s.draws=a; return s.rand10();
+%%
+    public int rand10() { // 拒绝采样
+        //> String[][] cells=new String[7][7];for(int k=0;k<49;k++)cells[k/7][k%7]=k<40?""+(k%10+1):"弃";t.row("抽取序列",draws).grid("分配",cells,-1,-1).step(START,"49 格里只有前 40 格可以均分为十类。");
+        while (true) { // 拒绝后从头再试
+            int row = rand7() - 1; // 第一抽决定行
+            //> t.use("抽取序列").focus(at-1).var("行",row).step(READ,"行下标为 "+row+"。");
+            int col = rand7() - 1; // 第二抽决定列
+            //> t.use("抽取序列").focus(at-1).grid("分配",cells,row,col).var("列",col).step(READ,"列下标为 "+col+"。");
+            int x = row * 7 + col; // 展成零到四十八
+            //> t.var("编号",x).quiz("本次是否接受？",x<40,"零至三十九正好可以均分。").step(COMPARE,"编号为 "+x+"。");
+            if (x < 40) { // 每个余数恰有四次
+                //< t.var("调用次数",at).step(RETURN_FUNCTION,"对十取余再加一得到 "+(x%10+1)+"。");
+                return x % 10 + 1; // 映射到一至十
+            }
+        }
+    }
+    int[] draws; // 回放用随机源，提交时使用平台的随机接口
+    int at = 0; // 下一个读取位置
+    private int rand7() { // 每次只取一项
+        if (at == draws.length) throw new IllegalArgumentException("请补充 rand7 的返回值"); // 耗尽时提示补充
+        return draws[at++]; // 模拟一次抽取
+    }

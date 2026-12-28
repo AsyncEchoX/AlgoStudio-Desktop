@@ -1,15 +1,20 @@
 package cn.algostudio.debugger;
 
+import cn.algostudio.core.Language;
 import javafx.animation.AnimationTimer;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
+import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.control.*;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -33,7 +38,8 @@ import java.util.function.IntConsumer;
 
 /** The same editor is used in the laboratory, lesson player and writing exercises. All public line numbers are 1-based. */
 public final class JavaEditor extends BorderPane {
-    private final CodeArea area = new CodeArea();
+    private final FollowArea area = new FollowArea();
+    private final Consumer<String> copy;
     private final Set<Integer> stops = new TreeSet<>();
     private Consumer<String> onChange = ignored -> {};
     private Runnable onEdit = () -> {};
@@ -45,17 +51,28 @@ public final class JavaEditor extends BorderPane {
     private final PauseTransition delay = new PauseTransition(Duration.millis(60));
     private JavaTokens tokens = new JavaTokens("");
     private int active, errorLine, left = -1, right = -1, fontPixels = 14;
-    private boolean replacing, dirty, following, cpp;
+    private Language language = Language.JAVA;
+    private boolean replacing, dirty, following;
     private boolean reduced, revealQueued;
     private static final PseudoClass EXECUTING = PseudoClass.getPseudoClass("executing");
     private static final Object ROW_OWNER = new Object();
     private final FollowLine follow = new FollowLine();
     private final Region framePalette = new Region();
     private final FrameInsets insets = new FrameInsets();
+    private final ExecutionSlide slide = new ExecutionSlide(area, framePalette, insets::update);
     private String previous = "";
     private static final String FAMILY = Font.getFamilies().contains("JetBrains Mono") ? "JetBrains Mono" : "Consolas";
 
     public JavaEditor() {
+        this(text -> {
+            var content = new ClipboardContent();
+            content.putString(text);
+            Clipboard.getSystemClipboard().setContent(content);
+        });
+    }
+
+    JavaEditor(Consumer<String> copy) {
+        this.copy = Objects.requireNonNull(copy);
         setMinSize(0, 0);
         getStyleClass().add("java-view");
         getStylesheets().add(Objects.requireNonNull(JavaEditor.class.getResource("editor.css")).toExternalForm());
@@ -64,42 +81,33 @@ public final class JavaEditor extends BorderPane {
         framePalette.setManaged(false);
         framePalette.setMouseTransparent(true);
         getChildren().add(framePalette);
+        area.installFrame(slide.node());
         framePalette.backgroundProperty().addListener((obs, old, next) -> insets.update());
         area.setWrapText(false);
         area.setUseInitialStyleForInsertion(true);
-        area.setAccessibleText("Java 代码，点击行号设置断点，Ctrl 加 F 查找");
+        configureLanguage();
+        area.setContextMenu(copyMenu());
         area.setParagraphGraphicFactory(this::gutter);
-        area.heightProperty().addListener((obs, old, next) -> {
-            int target = active + errorLine;
-            if (!valid(target)) return;
-            // A language switch marks a line before the new editor has a scene.
-            // Set its scroll target at the first measured height, before cells are laid out.
-            if (old.doubleValue() < 8 && next.doubleValue() >= 8) {
-                // In a short, wrapped viewport the estimated heights of preceding
-                // paragraphs can push the target below the bottom edge on first paint.
-                if (area.isWrapText() && next.doubleValue() < fontPixels * 12.0) {
-                    area.showParagraphAtTop(target - 1);
-                } else {
-                    area.showParagraphAtCenter(target - 1);
-                }
-            }
-            requestReveal();
-        });
+        area.heightProperty().addListener((obs, old, next) -> requestReveal());
         area.widthProperty().addListener((obs, old, next) -> {
             insets.update();
-            if (area.isWrapText() && active > 0) requestReveal();
+            if (area.isWrapText()) requestReveal();
         });
         area.setMinSize(0, 0);
         var scroll = new VirtualizedScrollPane<>(area);
         scroll.setMinSize(0, 0);
-        scroll.addEventFilter(ScrollEvent.SCROLL, e -> follow.stop());
-        scroll.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> follow.stop());
-        sceneProperty().addListener((obs, old, next) -> { if (next == null) follow.stop(); });
+        scroll.addEventFilter(ScrollEvent.SCROLL, e -> cancelReveal());
+        scroll.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> cancelReveal());
+        sceneProperty().addListener((obs, old, next) -> {
+            if (next == null) cancelReveal();
+            else requestReveal();
+        });
         setCenter(scroll);
         setFontSize(14);
         delay.setOnFinished(e -> recolour());
         area.textProperty().addListener((obs, old, text) -> {
             if (replacing) return;
+            slide.finish();
             adjustStops(old, text);
             previous = text;
             dirty = true;
@@ -114,7 +122,6 @@ public final class JavaEditor extends BorderPane {
         area.addEventHandler(MouseEvent.MOUSE_CLICKED, e -> {
             if (e.getButton() == MouseButton.PRIMARY) onLine.accept(area.getCurrentParagraph() + 1);
         });
-        query.setPromptText("查找 Java 代码");
         query.setOnAction(e -> search(false));
         query.setPrefColumnCount(11);
         query.setMinWidth(62);
@@ -130,7 +137,7 @@ public final class JavaEditor extends BorderPane {
         replacing = true;
         try {
             delay.stop();
-            follow.stop();
+            cancelReveal();
             errorLine = active = 0;
             stops.clear();
             area.replaceText(text);
@@ -149,22 +156,33 @@ public final class JavaEditor extends BorderPane {
     }
 
     public String getCode() { return area.getText(); }
-    public void setCpp(boolean enabled) {
-        if (cpp == enabled) return;
-        cpp = enabled;
-        String language = cpp ? "C++" : "Java";
-        area.setAccessibleText(language + " 代码，点击行号设置断点，Ctrl 加 F 查找");
-        query.setPromptText("查找 " + language + " 代码");
+    public void setCpp(boolean enabled) { setLanguage(Language.of(enabled)); }
+    public boolean isCpp() { return language == Language.CPP; }
+    public Language language() { return language; }
+    public void setLanguage(Language next) {
+        if (language == next) return;
+        cancelReveal();
+        language = Objects.requireNonNull(next);
+        configureLanguage();
         delay.stop();
         recolour();
+        requestReveal();
     }
-    public boolean isCpp() { return cpp; }
-    /** Keep exact line alignment but omit the short adjustment near a viewport edge. */
+    private void configureLanguage() {
+        area.setAccessibleText(language.label() + " 代码，拖选后右键复制，点击行号设置断点，Ctrl 加 F 查找");
+        query.setPromptText("查找 " + language.label() + " 代码");
+    }
+    /** Reduced motion keeps immediate line alignment without sliding the frame or scrolling gradually. */
     public void setReduced(boolean value) {
         reduced = value;
-        if (value) follow.stop();
+        if (value) { slide.finish(); follow.stop(); }
     }
-    public void setWrapText(boolean wrap) { area.setWrapText(wrap); }
+    public void setWrapText(boolean wrap) {
+        if (area.isWrapText() == wrap) return;
+        slide.finish();
+        area.setWrapText(wrap);
+        requestReveal();
+    }
     public void setEditable(boolean enabled) { area.setEditable(enabled); }
     public boolean isEditable() { return area.isEditable(); }
     public int currentLine() { return area.getCurrentParagraph() + 1; }
@@ -182,8 +200,10 @@ public final class JavaEditor extends BorderPane {
         if (light) getStyleClass().add("editor-day");
     }
     public void setFontSize(int pixels) {
+        if (pixels != fontPixels) slide.finish();
         fontPixels = Math.clamp(pixels, 10, 36);
         area.setStyle("-fx-font-family: '" + FAMILY + "'; -fx-font-size: " + fontPixels + "px;");
+        requestReveal();
     }
     public void onChange(Consumer<String> listener) { onChange = Objects.requireNonNull(listener); }
     void onEdit(Runnable listener) { onEdit = Objects.requireNonNull(listener); }
@@ -191,9 +211,20 @@ public final class JavaEditor extends BorderPane {
     public void onBreakpoints(Consumer<Set<Integer>> listener) { onStops = Objects.requireNonNull(listener); }
     public void onLine(IntConsumer listener) { onLine = Objects.requireNonNull(listener); }
 
-    public void highlight(int line) { mark(line, 0); }
+    public void highlight(int line) { highlight(line, 1050); }
+    public void highlight(int line, double stepMillis) { mark(line, 0, stepMillis); }
+    /** Hand off only the visual position when showing the same step in another listing. */
+    public Optional<Bounds> highlightBounds() {
+        return active == 0 || reduced ? Optional.empty() : Optional.ofNullable(slide.current(active));
+    }
+    public void slideFrom(Bounds previous, double stepMillis) {
+        if (!reduced && valid(active)) {
+            slide.inherit(previous, active, stepMillis);
+            insets.update();
+        }
+    }
     public void error(int line, int column) {
-        mark(0, line);
+        mark(0, line, 0);
         if (valid(line)) {
             int pos = Math.clamp(column - 1, 0, area.getParagraphLength(line - 1));
             area.moveTo(line - 1, pos);
@@ -235,8 +266,28 @@ public final class JavaEditor extends BorderPane {
         matches.setText("行 " + currentLine());
     }
 
+    private ContextMenu copyMenu() {
+        MenuItem selected = new MenuItem("复制选中代码");
+        selected.disableProperty().bind(Bindings.createBooleanBinding(() -> area.getSelection().getLength() == 0,
+                area.selectionProperty()));
+        selected.setOnAction(e -> copySelection());
+        MenuItem all = new MenuItem("复制全部代码");
+        all.disableProperty().bind(Bindings.createBooleanBinding(() -> area.getLength() == 0, area.lengthProperty()));
+        all.setOnAction(e -> copy.accept(area.getText()));
+        MenuItem select = new MenuItem("全选");
+        select.disableProperty().bind(all.disableProperty());
+        select.setOnAction(e -> area.selectAll());
+        return new ContextMenu(selected, all, new SeparatorMenuItem(), select);
+    }
+    private void copySelection() {
+        if (area.getSelection().getLength() > 0) copy.accept(area.getSelectedText());
+    }
+
     private void key(KeyEvent e) {
-        follow.stop();
+        cancelReveal();
+        if (e.getCode() == KeyCode.C && e.isShortcutDown() && !e.isAltDown() && !e.isShiftDown()) {
+            copySelection(); e.consume(); return;
+        }
         if (e.getCode() == KeyCode.F && e.isShortcutDown()) {
             find(); e.consume(); return;
         }
@@ -248,10 +299,11 @@ public final class JavaEditor extends BorderPane {
             int start = area.getSelection().getStart();
             String s = area.getText(), before = s.substring(s.lastIndexOf('\n', start - 1) + 1, start);
             String indent = before.substring(0, before.length() - before.stripLeading().length());
-            boolean block = before.stripTrailing().endsWith("{");
+            boolean brace = before.stripTrailing().endsWith("{");
+            boolean block = brace || language == Language.PYTHON && JavaTokens.pythonBlock(before);
             String middle = "\n" + indent + (block ? "    " : "");
             String after = s.substring(area.getSelection().getEnd());
-            boolean pair = block && after.startsWith("}");
+            boolean pair = brace && after.startsWith("}");
             area.replaceSelection(middle + (pair ? "\n" + indent : ""));
             if (pair) area.moveTo(start + middle.length());
             area.requestFollowCaret();
@@ -291,7 +343,7 @@ public final class JavaEditor extends BorderPane {
     }
 
     private void recolour() {
-        tokens = new JavaTokens(area.getText(), cpp);
+        tokens = new JavaTokens(area.getText(), language);
         left = right = -1;
         if (area.getLength() > 0) area.setStyleSpans(0, tokens.spans);
         dirty = false;
@@ -311,7 +363,7 @@ public final class JavaEditor extends BorderPane {
     }
 
     private boolean valid(int line) { return line > 0 && line <= area.getParagraphs().size(); }
-    private void mark(int line, int diagnostic) {
+    private void mark(int line, int diagnostic, double stepMillis) {
         int lastActive = active, lastError = errorLine;
         active = valid(line) ? line : 0;
         errorLine = valid(diagnostic) ? diagnostic : 0;
@@ -319,24 +371,62 @@ public final class JavaEditor extends BorderPane {
         // Restyling an unchanged paragraph causes needless virtual cell recreation.
         if (lastActive != active || lastError != errorLine) {
             follow.stop();
+            if (reduced) slide.finish();
+            else slide.move(lastActive, active, stepMillis);
             int old = lastActive + lastError;
             int next = active + errorLine;
             if (old != next) refresh(old);
             refresh(next);
         }
-        if (active > 0 && currentLine() != active) {
+        // A running lesson must not collapse a user's selection, even between mouse down
+        // and the first drag. The execution frame belongs to the paragraph, not the caret.
+        if (active > 0 && !area.isPressed() && area.getSelection().getLength() == 0 && currentLine() != active) {
             following = true;
             try {
                 var paragraph = area.getParagraph(active - 1).getText();
                 area.moveTo(active - 1, paragraph.length() - paragraph.stripLeading().length());
             } finally { following = false; }
         }
-        reveal();
+        requestReveal();
+    }
+    private void cancelReveal() {
+        slide.finish();
+        follow.stop();
+        revealQueued = false;
     }
     private void requestReveal() {
-        if (revealQueued) return;
+        if (revealQueued || area.isPressed() || !valid(active + errorLine)) return;
         revealQueued = true;
-        Platform.runLater(() -> { revealQueued = false; reveal(); });
+        area.requestLayout();
+    }
+    /** An explanation or a wrapped statement can resize the viewport in the same
+     * pulse as a step. Use the new dimensions before Flowless paints its cells. */
+    private final class FollowArea extends CodeArea {
+        private final Region gutterStrip = new Region();
+        void installFrame(Region frame) {
+            // Behind the virtual cells: the band never tints glyphs or intercepts a drag.
+            gutterStrip.setManaged(false);
+            gutterStrip.setMouseTransparent(true);
+            gutterStrip.getStyleClass().add("j-gutter-strip");
+            getChildren().addAll(0, List.of(gutterStrip, frame));
+        }
+        void gutterWidth(double width) {
+            if (width > 0) gutterStrip.resize(width, getHeight());
+        }
+        @Override protected void layoutChildren() {
+            super.layoutChildren();
+            if (revealQueued) {
+                revealQueued = false;
+                reveal();
+            }
+            gutterStrip.resize(gutterStrip.getWidth(), getHeight());
+            if (slide.separateLanding()) {
+                // Finish positioning the page before the first painted frame.
+                follow.stop();
+                super.layoutChildren();
+            }
+            slide.layout();
+        }
     }
     private void reveal() {
         int target = active + errorLine;
@@ -348,28 +438,31 @@ public final class JavaEditor extends BorderPane {
             if (active > 0 && (visible.get() < 3 || visible.get() >= count - 3)) follow.begin(index, false);
             return;
         }
-        if (area.isWrapText() && area.getParagraphLinesCount(index) * fontPixels * 1.55 >= area.getHeight()) {
-            area.showParagraphAtTop(index);
-            return;
+        int first = count > 0 ? area.visibleParToAllParIndex(0) : -1;
+        boolean near = count > 0 && index >= first - 1 && index <= area.visibleParToAllParIndex(count - 1) + 1;
+        // The first and last virtual paragraphs may only have a few visible pixels.
+        // Measure wrapped text rather than estimating its height from a font size.
+        var number = area.getParagraphGraphic(index);
+        var row = number == null ? null : number.getParent();
+        var bounds = row == null ? null : area.sceneToLocal(row.localToScene(row.getLayoutBounds()));
+        double height = area.getHeight();
+        double rowHeight = bounds == null ? fontPixels * 2.0 : bounds.getHeight();
+        boolean fits = visible.isPresent() && bounds != null && bounds.getMinY() >= -.5 && bounds.getMaxY() <= height + .5;
+        if (!fits) {
+            // Pin the nearest edge. A long jump goes to the middle only when the
+            // entire statement can fit below it. Oversize paragraphs show their start.
+            if (!near && rowHeight * 2 < height) area.showParagraphAtCenter(index);
+            else if (near && index > first && rowHeight < height) area.showParagraphAtBottom(index);
+            else area.showParagraphAtTop(index);
         }
-        if (count > 0 && index >= area.visibleParToAllParIndex(0) - 1
-                && index <= area.visibleParToAllParIndex(count - 1) + 1) {
-            // The closest edge moves only as much as needed. A loop crossing an edge no longer
-            // recentres the full viewport on each pass.
-            area.showParagraphInViewport(index);
-            if (active > 0) follow.begin(index, false);
-        } else {
-            // A second viewport request here would replace the centre target in
-            // Flowless before measured (especially wrapped) paragraphs are laid out.
-            area.showParagraphAtCenter(index);
-            if (active > 0) follow.begin(index, true);
-        }
+        if (active > 0) follow.begin(index, !near);
     }
 
     /**
      * Move once when fewer than two rows remain, restoring three rows of context.
      * The different thresholds avoid oscillation when a short loop returns to the same edge.
-     * The line frame is attached to the paragraph, so scrolling cannot detach it from the text.
+     * During a slide the destination is remeasured as the page moves. At rest
+     * the frame belongs to the paragraph and scrolls with it.
      */
     private final class FollowLine extends AnimationTimer {
         private int index = -1;
@@ -480,7 +573,7 @@ public final class JavaEditor extends BorderPane {
             double right = Math.max(0, row.getWidth() - number.getLayoutX() - area.getWidth());
             if (left < .01 && right < .01) {
                 if (text != null && text.getClip() == crop) text.setClip(null);
-                row.setBackground(background);
+                row.setBackground(slide.moving() ? null : background);
             } else {
                 // The active gutter is transparent so the row's rounded border spans it.
                 // Keep translated glyphs out of the fixed line number and the right border.
@@ -493,7 +586,7 @@ public final class JavaEditor extends BorderPane {
                 }
                 var border = background.getFills().getFirst();
                 var fill = background.getFills().getLast();
-                row.setBackground(new Background(
+                row.setBackground(slide.moving() ? null : new Background(
                         new BackgroundFill(border.getFill(), border.getRadii(), new Insets(0, right + 6, 0, left + 6)),
                         new BackgroundFill(fill.getFill(), fill.getRadii(), new Insets(1, right + 7, 1, left + 7))));
             }
@@ -507,6 +600,14 @@ public final class JavaEditor extends BorderPane {
         label.setAlignment(Pos.CENTER_RIGHT);
         label.setCursor(Cursor.HAND);
         label.getStyleClass().add("j-gutter");
+        label.widthProperty().addListener((obs, old, width) -> area.gutterWidth(width.doubleValue()));
+        // At the left edge the shared strip is visible through the line numbers.
+        // A horizontally scrolled paragraph needs an opaque gutter over its text.
+        label.layoutXProperty().addListener((obs, old, x) -> {
+            if ((old.doubleValue() > .01) == (x.doubleValue() > .01)) return;
+            if (x.doubleValue() > .01) label.getStyleClass().add("j-gutter-cover");
+            else label.getStyleClass().remove("j-gutter-cover");
+        });
         // RichTextFX virtualises rows and can recycle a paragraph box. Attach and retire
         // the frame with the line-number graphic. The old graphic cannot clear a newer row.
         label.parentProperty().addListener((obs, old, parent) -> {

@@ -1,0 +1,50 @@
+name=乘积最大子数组 · 双向累乘遇零重启
+topics=数组与双指针
+difficulty=2
+lc=152
+slug=maximum-product-subarray
+scene=观测值可能有正数、负数和零。选取一段连续观测值相乘，怎样找到最大的乘积？ 本次练习采用双向累乘遇零重启。
+format=一行 1～40 个整数。所有连续段的乘积必须落在 int 范围，否则拒绝本次演示。输出非空连续段的最大乘积。
+pre=先手算第一个样例，标出需要保存的状态。建议对照同时维护最大与最小乘积，比较两者的访问顺序和额外空间。
+idea=把零当作连续段的分界，同时从左向右和从右向左累计乘积。某一侧遇到零先参与比较，再将这一侧重置为一。
+proof=非零整数的绝对值至少为一。一个无零段若负数为偶数个，整段即可达到最大正积。若为奇数个，最好的正积可通过删至第一个负数或从最后一个负数起删去得到，单个负数和零也会单独参与比较。
+vars=front 是自左侧最近一个零之后的乘积，back 从右侧计算，best 始终取已检查候选中的最大值。
+invariant=两侧累计乘积分别从各自最近的零之后重启，比较答案时零已经作为候选参与。
+time=O(n)，两次扫描合并在同一轮循环里。
+space=O(1)，只保存两个方向的乘积和最大值。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　2 3 -2 4 → 6　-2 0 -1 → 0
+mistakes=必须先计入零再重置，不能让重置用的一参与答案，否则仅有负数时结果会出错。
+pitch=我采用双向累乘遇零重启。把零当作连续段的分界，同时从左向右和从右向左累计乘积。两侧累计乘积分别从各自最近的零之后重启，比较答案时零已经作为候选参与。 时间复杂度为 O(n)，两次扫描合并在同一轮循环里。
+template=public int maxProduct(int[] a) {\n    int best = a[0];\n    int front = 1, back = 1;\n    for (int i = 0; i < a.length; i++) {\n        int j = a.length - 1 - i;\n        front = Math.multiplyExact(front, a[i]);\n        back = Math.multiplyExact(back, a[j]);\n        best = Math.max(best, Math.max(front, back));\n        if (front == 0) front = 1;\n        if (back == 0) back = 1;\n    }\n    return best;\n}
+case=-2 3 -4 => 24
+case=2 3 -2 4 => 6
+case=-2 0 -1 => 0
+case=-5 => -5
+case=0 -3 -2 0 => 6
+run=int[] a = in.ints(); in.check(a.length >= 1 && a.length <= 40, "请输入 1～40 个整数"); return s.maxProduct(a);
+%%
+    public int maxProduct(int[] a) { // 求非空连续段的最大乘积
+        int best = a[0]; // 单元素也可能是答案
+        int front = 1, back = 1; // 两侧初始乘积
+        //> t.row("正向",a).row("反向",a).var("最优",best).step(START,"从两端并行累乘，零将数组切成互不相连的非零段。");
+        for (int i = 0; i < a.length; i++) { // 两个方向各走一轮
+            int j = a.length - 1 - i; // 反向下标
+            //> t.use("正向").focus(i).use("反向").focus(j).quiz("这一步哪怕遇到零，也应比较零吗？","是","零本身构成合法的非空连续段。").step(READ,"取正向下标 "+i+" 和反向下标 "+j+"。");
+            front = Math.multiplyExact(front, a[i]); // 向右延长
+            //> t.var("正向积",front).use("正向").focus(i).step(UPDATE_VARIABLE,"正向乘积为 "+front+"。");
+            back = Math.multiplyExact(back, a[j]); // 向左延长
+            //> t.var("反向积",back).use("反向").focus(j).step(UPDATE_VARIABLE,"反向乘积为 "+back+"。");
+            best = Math.max(best, Math.max(front, back)); // 两侧都参与比较
+            //> t.var("最优",best).step(COMPARE,"最优乘积更新为 "+best+"。");
+            if (front == 0) { // 正向遇到分界
+                front = 1; // 从下一项重新乘
+                //> t.var("正向积",front).step(WRITE,"正向将在零之后重启。");
+            }
+            if (back == 0) { // 反向遇到分界
+                back = 1; // 从右侧下一项重新乘
+                //> t.var("反向积",back).step(WRITE,"反向将在零之前重启。");
+            }
+        }
+        //< t.var("最优",best).step(RETURN_FUNCTION,"所有非零段的前缀和后缀均已考虑。");
+        return best; // 非空候选的最大值
+    }

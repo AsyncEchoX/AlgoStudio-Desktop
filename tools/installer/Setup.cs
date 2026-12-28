@@ -179,7 +179,7 @@ internal sealed class SetupForm : Form {
         Controls.Add(logo);
         title=Field(Product.Name,80,27,450,44,18,true);
         Field("版本 "+Package.Version+"    ·    Windows x64    ·    仅当前用户",32,86,490,25,10,false).ForeColor=green;
-        caption=Field(upgrade?"将保留旧版程序、个人设置与学习记录。":"包含 Java 21 和 C++20 编译及调试环境，可离线使用。",32,139,500,26,11,true);
+        caption=Field(upgrade?"将保留旧版程序、个人设置与学习记录。":"内置 Java 21、C++20 和 Python 3.14，可离线使用。",32,139,500,26,11,true);
         info=Field(Product.Dest,32,174,494,52,10,false);
         info.ForeColor=Color.FromArgb(70,88,109);
         bar=new ProgressBar {Bounds=new Rectangle(32,238,496,9),Visible=false};

@@ -1,0 +1,53 @@
+name=复原 IP 地址 · 枚举三个分隔点
+topics=基础算法
+difficulty=2
+lc=93
+slug=restore-ip-addresses
+scene=一串数字丢失了三个点。重新划成四段，每段在 0 至 255 之间，除单独的 0 外不能出现前导零，找出所有不同的地址。 本次练习采用枚举三个分隔点。
+format=一行 1 至 20 位十进制字符。返回所有合法 IPv4 字符串，各段优先尝试较短长度。长度不在 4 至 12 内时没有答案。
+pre=先手算第一个样例，标出需要保存的状态。建议对照剩余长度定界与分段回溯，比较两者的访问顺序和额外空间。
+idea=枚举三个切分点，依次验证得到的四个非空片段。每段最多三位，必须没有多余前导零，且数值不超过 255。
+proof=一个地址恰好对应一组三个递增切分点。遍历四段长度均在一到三之间的所有组合，逐段检查即可不重不漏。
+vars=i、j、k 是前三段的结束位置，采用左闭右开区间。n 是输入总长度。
+invariant=三个分隔点严格递增，四个片段首尾衔接且恰好用完原字符串。
+time=固定 IPv4 规格下 O(1)，至多 27 种前三段长度组合，每段至多检查三位。
+space=除输出外 O(1)，只保存三个位置和四个短片段。
+boundary=总长不足 4 或超过 12 都不可能切出四段。每段都必须介于 0 和 255。
+mistakes=最后一段也必须非空。数字 0 可以独立成段，00 和 01 不能。
+pitch=我采用枚举三个分隔点。枚举三个切分点，依次验证得到的四个非空片段。三个分隔点严格递增，四个片段首尾衔接且恰好用完原字符串。 固定 IPv4 规格下 O(1)，至多 27 种前三段长度组合，每段至多检查三位。
+template=public List<String> restoreIpAddresses(String s) {\n    int n = s.length();\n    List<String> ans = new ArrayList<>();\n    for (int i = 1; i <= 3 && i < n; i++) {\n        for (int j = i + 1; j <= i + 3 && j < n; j++) {\n            for (int k = j + 1; k <= j + 3 && k < n; k++) {\n                if (n - k > 3) continue;\n                String a = s.substring(0,i), b = s.substring(i,j);\n                String c = s.substring(j,k), d = s.substring(k);\n                if (valid(a) && valid(b) && valid(c) && valid(d)) ans.add(a + "." + b + "." + c + "." + d);\n            }\n        }\n    }\n    return ans;\n}\nprivate boolean valid(String part) {\n    return (part.length() == 1 || part.charAt(0) != '0') && Integer.parseInt(part) <= 255;\n}
+case=25525511135 => [255.255.11.135, 255.255.111.35]
+case=0000 => [0.0.0.0]
+case=101023 => [1.0.10.23, 1.0.102.3, 10.1.0.23, 10.10.2.3, 101.0.2.3]
+case=010010 => [0.10.0.10, 0.100.1.0]
+case=123 => []
+case=256256256256 => []
+case=1111 => [1.1.1.1]
+run=String x=in.line(); in.check(x.matches("[0-9]{1,20}"),"输入 1 至 20 位数字，不带点"); return s.restoreIpAddresses(x);
+%%
+    public List<String> restoreIpAddresses(String s) { // 依次放置三个点
+        int n = s.length(); // 输入位数
+        List<String> ans = new ArrayList<>(); // 有效地址
+        //> t.row("数字",STRING,s).row("有效地址",RESULT,ans).step(START,"依次尝试三个分隔点，优先给前段较少位数。");
+        for (int i = 1; i <= 3 && i < n; i++) { // 第一段长度
+            for (int j = i + 1; j <= i + 3 && j < n; j++) { // 第二段长度
+                for (int k = j + 1; k <= j + 3 && k < n; k++) { // 第三段长度，末段非空
+                    //< t.use("数字").ptr("i",i,"j",j,"k",k).range(k,n).quiz("末段位数合规吗？",n-k<=3,"分隔点后必须只剩一至三位。").step(SELECT_RANGE,"末段剩余 "+(n-k)+" 位。");
+                    if (n - k > 3) continue; // 最后一段过长
+                    String a = s.substring(0,i), b = s.substring(i,j); // 取前两段
+                    String c = s.substring(j,k), d = s.substring(k); // 取后两段
+                    //> t.row("当前分段",List.of(a,b,c,d)).step(READ,"检查 "+a+"."+b+"."+c+"."+d+"。");
+                    if (valid(a) && valid(b) && valid(c) && valid(d)) { // 必须四段同时合法
+                        ans.add(a + "." + b + "." + c + "." + d); // 用三个点重新连接
+                        //> t.row("有效地址",RESULT,ans).focus(ans.size()-1).step(INSERT,"收集 "+ans.getLast()+"。");
+                    }
+                }
+            }
+        }
+        //< t.var("数量",ans.size()).step(RETURN_FUNCTION,"全部切分点已检查。");
+        return ans; // 所有合法地址
+    }
+    private boolean valid(String part) { // 来自非空且至多三位的数字段
+        //< t.var("当前段",part).step(COMPARE,"核对 "+part+" 的首位与上界。");
+        return (part.length() == 1 || part.charAt(0) != '0') && Integer.parseInt(part) <= 255; // 排除多位前导零和过大数值
+    }

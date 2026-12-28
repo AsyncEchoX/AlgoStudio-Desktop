@@ -1,0 +1,86 @@
+name=两数相加 · 递归传递进位
+topics=链表,递归与回溯
+difficulty=2
+lc=2
+slug=add-two-numbers
+scene=有两个超出整数范围的计数器。每个节点只存一位，个位在链首。怎样把它们相加，并保留同样的存储顺序？ 本次练习采用递归传递进位。
+format=两行是两个非负整数的倒序数字链，低位在前，每项为 0 到 9，合计最多 40 位。除数字 0 外最后一项不能为 0。输出和的倒序数字。
+pre=先手算第一个样例，标出需要保存的状态。建议对照双链同步推进与进位，比较两者的访问顺序和额外空间。
+idea=每层读取两条链的当前位和低位进位，先写入个位，再把十位传给下一层。遇到短链时把缺失的位看作零。
+proof=当前节点表示当前位和对十取余的结果，其余数位恰好是两个剩余高位数与新进位的和。两条链都耗尽且没有进位时高位为空。
+vars=a、b 指向待加的低位，carry 是低位送来的进位，digit 是当前层新建的结果节点。
+invariant=每一层写入当前和的个位，交给高位的进位只可能为零或一。
+time=O(max(m,n))，每个输入节点仅访问一次。
+space=O(max(m,n)) 调用栈，另需保存新结果链。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　9 9 9 / 1 → [0, 0, 0, 1]　0 / 0 → [0]
+mistakes=两条链都空时仍可能有最后一个进位。进位也为零才能停止。
+pitch=我采用递归传递进位。每层读取两条链的当前位和低位进位，先写入个位，再把十位传给下一层。每一层写入当前和的个位，交给高位的进位只可能为零或一。 时间复杂度为 O(max(m,n))，每个输入节点仅访问一次。
+template=public ListNode addTwoNumbers(ListNode a, ListNode b) {\n    ListNode head = add(a, b, 0);\n    return head;\n}\nprivate ListNode add(ListNode a, ListNode b, int carry) {\n    if (a == null && b == null && carry == 0) return null;\n    int sum = carry + (a == null ? 0 : a.val) + (b == null ? 0 : b.val);\n    ListNode digit = new ListNode(sum % 10);\n    ListNode high = add(a == null ? null : a.next, b == null ? null : b.next, sum / 10);\n    digit.next = high;\n    return digit;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int v) { val = v; }\n}\n\nListNode list(int[] values) {\n    ListNode head = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        ListNode node = new ListNode(values[i]);\n        node.next = head;\n        head = node;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode head) {\n    List<Integer> ans = new ArrayList<>();\n    for (; head != null; head = head.next) ans.add(head.val);\n    return ans;\n}
+case=2 4 3|5 6 4 => [7, 0, 8]
+case=9 9 9|1 => [0, 0, 0, 1]
+case=0|0 => [0]
+case=0|9 5 => [9, 5]
+run=int[] a=in.ints(), b=in.ints(); in.check(a.length+b.length<=40,"两条数字链合计最多 40 位"); for(int[] r:List.of(a,b)){ in.check(r.length>0 && (r.length==1||r[r.length-1]!=0),"数字链不能为空或带高位零"); for(int d:r) in.range(d,0,9); } return s.values(s.addTwoNumbers(s.list(a),s.list(b)));
+%%
+    public ListNode addTwoNumbers(ListNode a, ListNode b) { // 低位在前，从零进位开始
+        //> remember(a,b);draw(a,"a",a,"b",b).var("进位",0).step(START,"先相加最低位，进位交给更高的一层。");
+        ListNode head = add(a, b, 0); // 递归拼好各位
+        //< draw(head,"结果",head).step(RETURN_FUNCTION,"结果链按低位到高位排列。");
+        return head; // 返回结果最低位
+    }
+    private ListNode add(ListNode a, ListNode b, int carry) { // 处理两段高位和传入进位
+        //< t.enter("add",ref(a)+","+ref(b)+","+carry);draw(a,"a",a,"b",b).var("进位",carry).step(ENTER_FUNCTION,"进入下一位，低位传来 "+carry+"。");
+        if (a == null && b == null && carry == 0) { // 两条链和进位都耗尽
+            //< t.leave("null").step(RETURN_FUNCTION,"已到达最高位之后。");
+            return null; // 不再生成节点
+        }
+        int sum = carry + (a == null ? 0 : a.val) + (b == null ? 0 : b.val); // 不足的位按零处理
+        //> t.var("位和",sum).quiz("结果这一位应写几？",sum%10,"只写个位，十位传向高位。").step(READ,"本位合计 "+sum+"。");
+        ListNode digit = new ListNode(sum % 10); // 生成当前数位
+        //> all.add(digit);draw(digit,"本位",digit,"a",a,"b",b).var("新进位",sum/10).step(INSERT,"写入 "+digit.val+"，向前进 "+(sum/10)+"。");
+        ListNode high = add(a == null ? null : a.next, b == null ? null : b.next, sum / 10); // 递归处理两个高位
+        digit.next = high; // 把高位链挂到当前位之后
+        //> draw(digit,"本位",digit,"高位",high).step(UPDATE_EDGE,"将 "+ref(digit)+" 接到高位链之前。");
+        //< t.leave(ref(digit)).step(RETURN_FUNCTION,"以本位作为这段和的起点。");
+        return digit; // 回传已拼好的链
+    }
+
+    static class ListNode { // 节点有值和指向后继的引用
+        int val; // 元素值与节点身份分开，相等的值也可以属于不同节点
+        ListNode next; // 保存后继节点的引用，尾节点的 next 为空
+        ListNode(int v) { val = v; } // 初始后继为 null
+    }
+
+    ListNode list(int[] values) { // 输入适配，从尾到头建立链表
+        ListNode head = null; // 先从空链表开始构造
+        for (int i = values.length - 1; i >= 0; i--) { // 倒序读数组再头插，链表最终顺序与数组相同
+            ListNode node = new ListNode(values[i]); // 为该元素分配独立节点
+            node.next = head; // 让新节点先连上旧表头，保留整条链
+            head = node; // 更新头引用，下一次将在它前面插入
+        }
+        return head; // 返回新建链表的首节点，空表返回 null
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取节点
+        List<Integer> ans = new ArrayList<>(); // 收集沿 next 可达的节点值
+        for (; head != null; head = head.next) ans.add(head.val); // 顺着 next 依次收集，走到 null 结束
+        return ans; // 按新链顺序返回可达的值
+    }
+    //> private final ArrayList<ListNode> all = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), removed = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //> for (ListNode h:heads) while(h!=null&&!all.contains(h)) { all.add(h); h=h.next; }
+    //> }
+    //> private String ref(ListNode p) { return p==null?"null":(sentinels.contains(p)?"dummy":p.val+" @"+all.indexOf(p)); }
+    //> private TraceBuilder draw(ListNode active,Object... ptr) {
+    //> var nodes=new ArrayList<Vertex>(); var edges=new ArrayList<Edge>(); var ps=new LinkedHashMap<String,Integer>();
+    //> for (int i=0;i<all.size();i++) {
+    //> ListNode p=all.get(i);
+    //> nodes.add(new Vertex(i,sentinels.contains(p)?"dummy":String.valueOf(p.val),p==active?ACTIVE:removed.contains(p)?MUTED:sentinels.contains(p)?FOCUS:NORMAL));
+    //> if (!removed.contains(p) && p.next!=null) edges.add(new Edge(i,all.indexOf(p.next),"next",true,p==active?ACTIVE:NORMAL));
+    //> }
+    //> for (int i=0;i<ptr.length;i+=2) if(ptr[i+1]!=null) ps.put((String)ptr[i],all.indexOf(ptr[i+1]));
+    //> return t.network(new Network("链表 · next",LIST,nodes,edges,ps));
+    //> }
+    //> private int pos(ListNode p){return p==null?-1:all.indexOf(p);}
+    //> private void init(ListNode head,ListNode dummy){remember(head);if(dummy!=null){all.add(dummy);sentinels.add(dummy);}}

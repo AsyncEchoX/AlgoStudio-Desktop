@@ -1,0 +1,137 @@
+name=求根节点到叶节点数字之和
+topics=二叉树,技巧
+difficulty=2
+lc=129
+slug=sum-root-to-leaf-numbers
+scene=每个节点是一位数字。从根走到每个叶子，把沿途数字按十进制拼起来再求总和。计算结束时树必须复原。
+format=紧凑层序，null 表示空孩子，最多 63 个位置、10 层，节点为 0 至 9。要求总和不超过 2147483647。空树输出 0。
+pre=中序前驱、Morris 线索、十进制追加与撤位。图上标有“回”的箭头是借用空右边建立的临时返程通道。
+idea=没有左孩子时直接追加当前数字。有左孩子时找左子树的最右节点，首次相遇借它的空右边返回，第二次相遇撤销回线。回到父节点时按走过的位数整除 10。
+proof=无左孩子且原右边为空的节点才是叶子。普通叶子在首次到达时计入，借出右边的叶子在拆线时计入。两类互斥。左子树最右路径的长度正是回到父节点需去掉的位数。
+vars=cur 指向当前位置，pred 是中序前驱，steps 记录回退长度，num 为拼出的前缀，sum 累加已确认的叶子。
+invariant=首次到达节点前 num 为其父路径数。沿回线再次到达时 num 为前驱路径数；撤位后又恢复为当前节点的路径数。
+time=O(n)。每条原始边只在遍历、寻找前驱和撤位中经过常数次。
+space=O(1) 辅助空间。只借用原本为空的右指针，全部原样恢复。输入检查和动画快照不计入解法空间。
+boundary=单节点本身就是叶子。前驱有左孩子时它不是真实叶子。路径中含 0 也要按边数撤位。
+mistakes=不能把临时回线当作真实的右孩子，也不能把所有前驱都当成叶子。离开前必须删掉每条回线。
+pitch=我借左子树最右侧的空边回到父节点，在返回时抹去刚才追加的数字。每条根叶路径只加一次，全程不需要递归栈。
+template=public int sumNumbers(TreeNode root) {\n    long sum = 0, num = 0;\n    TreeNode cur = root;\n    while (cur != null) {\n        if (cur.left == null) {\n            num = num * 10 + cur.val;\n            if (cur.right == null) sum += num;\n            cur = cur.right;\n        } else {\n            TreeNode pred = cur.left;\n            int steps = 1;\n            while (pred.right != null && pred.right != cur) {\n                pred = pred.right;\n                steps++;\n            }\n            if (pred.right == null) {\n                num = num * 10 + cur.val;\n                pred.right = cur;\n                cur = cur.left;\n            } else {\n                if (pred.left == null) sum += num;\n                pred.right = null;\n                for (int k = 0; k < steps; k++) num /= 10;\n                cur = cur.right;\n            }\n        }\n    }\n    if (sum > Integer.MAX_VALUE) throw new IllegalArgumentException("总和超过 32 位整数");\n    return (int) sum;\n}\n\nstatic class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\n\nTreeNode tree(String[] a) {\n    if (a.length == 0 || a.length == 1 && a[0].equals("null")) return null;\n    if (a[0].equals("null")) throw new IllegalArgumentException("空根不能再有孩子");\n    TreeNode root = new TreeNode(Integer.parseInt(a[0]));\n    Deque<TreeNode> q = new ArrayDeque<>();\n    q.addLast(root);\n    int i = 1;\n    while (i < a.length) {\n        if (q.isEmpty()) throw new IllegalArgumentException("输入中有找不到父节点的孩子");\n        TreeNode p = q.removeFirst();\n        if (!a[i].equals("null")) q.addLast(p.left = new TreeNode(Integer.parseInt(a[i])));\n        i++;\n        if (i < a.length && !a[i].equals("null")) q.addLast(p.right = new TreeNode(Integer.parseInt(a[i])));\n        i++;\n    }\n    return root;\n}
+case=4 9 0 5 1 => 1026
+case=1 2 3 => 25
+case=[] => 0
+case=0 => 0
+case=1 2 null 3 => 123
+case=1 2 null null 3 4 => 1234
+case=1 0 9 0 3 => 222
+run=String[] a=in.words(); in.check(a.length<=63,"层序最多 63 个位置"); int[] depth=new int[2*a.length+1]; depth[0]=1; int end=1; for(int i=0;i<a.length;i++) if(!a[i].equals("null")){in.check(a[i].matches("[0-9]") && depth[i]<=10,"节点须为一位数字且最多 10 层"); depth[end++]=depth[i]+1; depth[end++]=depth[i]+1;} return s.sumNumbers(s.tree(a));
+%%
+    public int sumNumbers(TreeNode root) { // 不使用递归栈，遍历结束时复原整棵树
+        long sum = 0, num = 0; // 宽整数存放路径和与当前前缀
+        //> index(root); t.network(view(root)).row("路径数",STRING,"").row("已计入",RESULT,leaves).step(START,"从根开始拼接数字，遇到真正的叶子才累计。","num",num,"sum",sum);
+        TreeNode cur = root; // 从根进入
+        while (cur != null) { // 右边可能是真实孩子或临时回线
+            //> t.network(view(cur)).step(VISIT_NODE,"到达 "+ref(cur)+"，先看有没有左子树。","cur",ref(cur),"num",num,"sum",sum);
+            if (cur.left == null) { // 没有左侧，当前节点只会计算一次
+                num = num * 10 + cur.val; // 末尾追加一位
+                //> digits.append(cur.val); t.row("路径数",STRING,digits).focus(digits.length()-1).var("num",num).step(WRITE,"追加数字 "+cur.val+"，路径数变为 "+num+"。");
+                //< t.quiz("此时是否立即计入总和？",cur.right==null,"右边若有回线，就在稍后撤线时判断。").step(COMPARE,cur.right==null?"左右都空，找到叶子。":"沿右边继续，暂不计数。");
+                if (cur.right == null) { // 叶子没有借出右边，可以直接计入
+                    sum += num; // 收入一条完整路径
+                    //> leaves.add(num); t.row("已计入",RESULT,leaves).focus(leaves.size()-1).var("sum",sum).step(WRITE,"加入 "+num+"，总和为 "+sum+"。");
+                }
+                cur = cur.right; // 进入右孩子，或沿回线返回
+                //> t.network(view(cur)).var("cur",ref(cur)).step(MOVE_POINTER,"沿右边到达 "+ref(cur)+"。");
+            } else { // 找到左子树最右侧的前驱
+                TreeNode pred = cur.left; // 从左孩子开始找
+                //> t.network(view(cur,pred)).var("pred",ref(pred)).step(MOVE_POINTER,"先走向左孩子，寻找返回 "+ref(cur)+" 的位置。");
+                int steps = 1; // 左边本身也算一步
+                while (pred.right != null && pred.right != cur) { // 在真实右边结束或遇到回线时停止
+                    pred = pred.right; // 继续向右寻找
+                    //> t.network(view(cur,pred)).var("pred",ref(pred)).step(MOVE_POINTER,"向右延伸，当前前驱候选为 "+ref(pred)+"。");
+                    steps++; // 统计应当撤去的数字位数
+                    //> t.var("steps",steps).step(UPDATE_VARIABLE,"这段路径共 "+steps+" 位，返回时需要全部撤去。");
+                }
+                //< t.var("steps",steps).step(COMPARE,pred.right==null?"首次到达，可以借用前驱的空右边。":"回线已经存在，说明左子树访问完了。");
+                if (pred.right == null) { // 第一次到达
+                    num = num * 10 + cur.val; // 把当前根加入前缀
+                    //> digits.append(cur.val);t.row("路径数",STRING,digits).focus(digits.length()-1).var("num",num).step(WRITE,"追加当前根的数字后，前缀为 "+num+"。");
+                    pred.right = cur; // 借用空右边，稍后仍会归还
+                    //> t.network(view(cur,pred)).step(UPDATE_EDGE,"从 "+ref(pred)+" 临时连回 "+ref(cur)+"，保留返程路线。");
+                    cur = cur.left; // 深入左子树
+                    //> t.network(view(cur)).var("cur",ref(cur)).step(MOVE_POINTER,"进入左子树，当前路径的高位保持不变。");
+                } else { // 第二次遇到该节点
+                    //< t.network(view(cur,pred)).quiz("前驱原本是叶子吗？",pred.left==null,"前驱原来的右边为空，还需检查左边。").step(COMPARE,pred.left==null?"前驱原本是叶子，现在计入它的路径。":"前驱还有左孩子，不能重复计数。");
+                    if (pred.left == null) { // 被借走右边的叶子在此刻识别
+                        sum += num; // 用撤位前的完整路径数
+                        //> leaves.add(num);t.row("已计入",RESULT,leaves).focus(leaves.size()-1).var("sum",sum).step(WRITE,"收入 "+num+"，累计 "+sum+"。");
+                    }
+                    pred.right = null; // 归还借用的边，恢复树结构
+                    //> t.network(view(cur,pred)).step(UPDATE_EDGE,"撤销返回边，前驱的右边恢复为空。");
+                    for (int k = 0; k < steps; k++) { // 逐位还原父路径数
+                        num /= 10; // 整除 10 撤掉最右一位
+                        //> digits.setLength(digits.length()-1); t.row("路径数",STRING,digits).var("num",num).var("已撤",k+1).step(BACKTRACK,"撤去第 "+(k+1)+" 位，当前前缀为 "+num+"。");
+                    }
+                    cur = cur.right; // 处理右侧或继续回到上一层
+                    //> t.network(view(cur)).var("cur",ref(cur)).step(MOVE_POINTER,"左侧已收尾，沿右边到 "+ref(cur)+"。");
+                }
+            }
+        }
+        if (sum > Integer.MAX_VALUE) throw new IllegalArgumentException("总和超过 32 位整数"); // 遍历完成后再做范围判断，保证回线全部拆除
+        //< t.network(view(null)).step(RETURN_FUNCTION,"原来的树已恢复，共计入 "+leaves.size()+" 条路径。");
+        return (int) sum; // 将确认过的总和交给调用者
+    }
+    //> private final List<Long> leaves=new ArrayList<>();
+    //> private final StringBuilder digits=new StringBuilder();
+
+    static class TreeNode { // 二叉树的基本节点
+        int val; // 当前节点的值
+        TreeNode left, right; // 左右子树根，空位为 null
+        TreeNode(int val) { this.val = val; } // 开始时没有孩子
+    }
+
+    TreeNode tree(String[] a) { // 从紧凑层序输入构造树
+        if (a.length == 0 || a.length == 1 && a[0].equals("null")) return null; // 空树
+        if (a[0].equals("null")) throw new IllegalArgumentException("空根不能再有孩子"); // 空根之后没有可连接的父节点，拒绝多余输入
+        TreeNode root = new TreeNode(Integer.parseInt(a[0])); // 第一项为树根
+        Deque<TreeNode> q = new ArrayDeque<>(); // 只为真实节点读取孩子
+        q.addLast(root); // 根先排队
+        int i = 1; // 已经读完根
+        while (i < a.length) { // 按父节点顺序成对消费孩子
+            if (q.isEmpty()) throw new IllegalArgumentException("输入中有找不到父节点的孩子"); // 实节点已处理完却还有孩子，层序结构不合法
+            TreeNode p = q.removeFirst(); // 当前待接孩子的父节点
+            if (!a[i].equals("null")) q.addLast(p.left = new TreeNode(Integer.parseInt(a[i]))); // 左孩子
+            i++; // 即使为空也要消费该位置
+            if (i < a.length && !a[i].equals("null")) q.addLast(p.right = new TreeNode(Integer.parseInt(a[i]))); // 右孩子
+            i++; // 下一对属于下一个父节点
+        }
+        return root; // 输入省略的末尾孩子保持为空
+    }
+
+
+    //> private final List<TreeNode> ids = new ArrayList<>();
+    //> private final Set<TreeNode> branch = new HashSet<>(), finished = new HashSet<>();
+    //> private void index(TreeNode root) {
+    //>     if (root == null || ids.contains(root)) return;
+    //>     Deque<TreeNode> q = new ArrayDeque<>(); q.add(root);
+    //>     while (!q.isEmpty()) {
+    //>         TreeNode v = q.remove(); if (ids.contains(v)) continue;
+    //>         ids.add(v); if (v.left != null) q.add(v.left); if (v.right != null) q.add(v.right);
+    //>     }
+    //> }
+    //> private String ref(TreeNode v) { return v==null ? "null" : v.val+" @"+ids.indexOf(v); }
+    //> private void complete(TreeNode v) { if(v!=null) { branch.remove(v); finished.add(v); } }
+    //> private Network view(TreeNode v) { return view(v,null); }
+    //> private Network view(TreeNode v,TreeNode other) {
+    //>     var nodes = new ArrayList<Vertex>(); var edges = new ArrayList<Edge>();
+    //>     for(int i=0;i<ids.size();i++) {
+    //>         TreeNode p=ids.get(i);
+    //>         Mark m=p==v?ACTIVE:p==other?FOCUS:branch.contains(p)?Mark.PATH:finished.contains(p)?DONE:NORMAL;
+    //>         nodes.add(new Vertex(i,String.valueOf(p.val),m));
+    //>         for(int j=0;j<2;++j) {
+    //>             TreeNode c=j==0?p.left:p.right; if(c==null) continue;
+    //>             Mark edge=c==v?ACTIVE:c==other?FOCUS:branch.contains(c)?Mark.PATH:finished.contains(c)?DONE:NORMAL;
+    //>             int dest=ids.indexOf(c); edges.add(new Edge(i,dest,dest<i?"回":j==0?"L":"R",true,dest<i?Mark.PATH:edge));
+    //>         }
+    //>     }
+    //>     return new Network("二叉树",TREE,nodes,edges,Map.of());
+    //> }

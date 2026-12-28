@@ -1,0 +1,76 @@
+name=最小覆盖子串 · 过滤无关字符后滑窗
+topics=滑动窗口,字符串
+difficulty=3
+lc=76
+slug=minimum-window-substring
+scene=在日志中定位一个尽量短的连续片段，使关键词里的每个字符都出现足够多次。片段中可以夹杂无关字符。 本次练习采用过滤无关字符后滑窗。
+format=第一行输入主串 s，第二行输入目标串 p，每串最多 128 个 UTF-16 编码单元。输出覆盖 p 每个字符及其出现次数的最短连续片段。无解或 p 为空时输出空串，同长度保留最早出现者。
+pre=先手算第一个样例，标出需要保存的状态。建议对照计数与可收缩滑动窗口，比较两者的访问顺序和额外空间。
+idea=预先收集主串中所有与目标相关的下标，在这些下标构成的序列上移动双指针。窗口长度始终用原下标之差计算。
+proof=最短非空覆盖的两个端点一定是目标字符，否则删去端点还能更短。去掉无关位置不会改变是否覆盖，固定右端后持续收缩就能找到以它结尾的最短候选。
+vars=idx 保存相关下标，missing 是欠缺的总次数。l、r 在过滤表中移动，start 与 best 记录原串中的最优起点和长度。
+invariant=保留下标始终按原串位置递增，缺口总数只取决于当前过滤窗口中仍缺的目标字符。
+time=期望 O(n+m)，过滤和窗口各线性扫描，哈希访问平均为常数时间。
+space=O(k+d)，k 是保留的下标数，d 是目标中不同字符数。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　a / aa → ""　AAABBC / AABC → AABBC
+mistakes=比较窗口长度时不能使用过滤表中的距离，两个相邻的相关下标之间可能有很多无关字符。
+pitch=我采用过滤无关字符后滑窗。预先收集主串中所有与目标相关的下标，在这些下标构成的序列上移动双指针。保留下标始终按原串位置递增，缺口总数只取决于当前过滤窗口中仍缺的目标字符。 期望 O(n+m)，过滤和窗口各线性扫描，哈希访问平均为常数时间。
+template=public String minWindow(String s, String p) {\n    Map<Character, Integer> need = new HashMap<>();\n    if (p.isEmpty()) return "";\n    for (int i = 0; i < p.length(); i++) {\n        char c = p.charAt(i);\n        need.put(c, need.getOrDefault(c, 0) + 1);\n    }\n    int start = 0, best = s.length() + 1;\n    List<Integer> idx = new ArrayList<>();\n    for (int i = 0; i < s.length(); i++) {\n        if (need.containsKey(s.charAt(i))) idx.add(i);\n    }\n    int l = 0, missing = p.length();\n    for (int r = 0; r < idx.size(); r++) {\n        int right = idx.get(r);\n        char c = s.charAt(right);\n        int count = need.get(c);\n        if (count > 0) missing--;\n        need.put(c, count - 1);\n        while (missing == 0) {\n            int left = idx.get(l++);\n            if (right - left + 1 < best) {\n                start = left;\n                best = right - left + 1;\n            }\n            char out = s.charAt(left);\n            need.put(out, need.get(out) + 1);\n            if (need.get(out) > 0) missing++;\n\n        }\n    }\n    return best > s.length() ? "" : s.substring(start, start + best);\n}
+case=ADOBECODEBANC|ABC => BANC
+case=a|aa => ""
+case=AAABBC|AABC => AABBC
+case=abc|"" => ""
+case=雪山雪海|海雪 => 雪海
+case=abxxba|ab => ab
+run=String text=in.line(), p=in.line(); in.check(text.length()<=128 && p.length()<=128,"每串最多 128 个字符"); return s.minWindow(text,p);
+%%
+    public String minWindow(String s, String p) { // 按字符及其重复次数匹配
+        Map<Character, Integer> need = new HashMap<>(); // 统计目标中每个编码单元的需求
+        //> t.row("主串",STRING,s).row("目标",STRING,p).step(START,"覆盖时要满足目标中每个字符的数量。");
+        if (p.isEmpty()) { // 空目标无需搜索
+            //< t.step(RETURN_FUNCTION,"空串已经满足要求。");
+            return ""; // 直接返回空串
+        }
+        for (int i = 0; i < p.length(); i++) { // 逐个计入目标
+            char c = p.charAt(i); // 取当前编码单元
+            need.put(c, need.getOrDefault(c, 0) + 1); // 对应需求增加一次
+            //> t.use("目标").focus(i).var("该项需求",need.get(c)).step(WRITE,"已处理目标的前 "+(i+1)+" 个位置。");
+        }
+        int start = 0, best = s.length() + 1; // 尚未找到任何覆盖
+        List<Integer> idx = new ArrayList<>(); // 只保留相关下标
+        for (int i = 0; i < s.length(); i++) { // 一遍过滤主串
+            if (need.containsKey(s.charAt(i))) { // 与目标有关
+                idx.add(i); // 保存原下标
+                //> t.use("主串").focus(i).row("保留下标",idx).focus(idx.size()-1).step(INSERT,"保留位置 "+i+"。");
+            }
+        }
+        int l = 0, missing = p.length(); // 还未计入任何字符
+        for (int r = 0; r < idx.size(); r++) { // 右端扩入一个相关字符
+            int right = idx.get(r); // 还原主串下标
+            char c = s.charAt(right); // 加入窗口
+            int count = need.get(c); // 正数表示仍有缺口
+            //> t.use("保留下标").focus(r).ptr("l",l).ptr("r",r).use("主串").focus(right).quiz("这次会减少缺口吗？",count>0,"加入前仍欠这个字符时才会减少。").step(READ,"扩张到位置 "+right+"。");
+            if (count > 0) { // 满足了一次有效需求
+                missing--; // 欠缺次数减少
+            }
+            need.put(c, count - 1); // 负数代表多出来的次数
+            //> t.var("缺口",missing).use("主串").range(idx.get(l),right+1).step(WRITE,"还差 "+missing+" 个字符。");
+            while (missing == 0) { // 满足全部要求，尝试缩短窗口
+                int left = idx.get(l++); // 即将移出的下标
+                if (right - left + 1 < best) { // 更短时才替换
+                    start = left; // 新起点
+                    best = right - left + 1; // 计算原串长度
+                    //> t.use("主串").range(left,right+1).var("最短",best).var("起点",start).step(SELECT_RANGE,"保留长度 "+best+" 的更短覆盖。");
+                }
+                char out = s.charAt(left); // 移出原左端
+                need.put(out, need.get(out) + 1); // 恢复需求
+                //> t.use("主串").focus(left).var("恢复后需求",need.get(out)).step(MOVE_POINTER,"移出位置 "+left+"。");
+                if (need.get(out) > 0) { // 移出了不可替代的字符
+                    missing++; // 需要重新扩张
+                }
+
+            }
+        }
+        //< t.use("主串").var("起点",start).step(RETURN_FUNCTION,"最终结果为"+(best>s.length()?"空串":"从 "+start+" 开始的 "+best+" 个位置")+"。");
+        return best > s.length() ? "" : s.substring(start, start + best); // 仅在最后一次截取目标片段
+    }

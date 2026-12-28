@@ -1,0 +1,49 @@
+name=最长连续序列 · 哈希表合并连续段
+topics=哈希表
+difficulty=2
+lc=128
+slug=longest-consecutive-sequence
+scene=一批编号乱序到达，可能有重复。忽略输入顺序，找出数值逐次加一且没有缺口的最长连续段长度。 本次练习采用哈希表合并连续段。
+format=第一行是无序整数数组。输出可由其中的值组成的最长连续整数段长度，重复值只算一次，无须在原数组相邻。
+pre=先手算第一个样例，标出需要保存的状态。建议对照哈希集合从序列起点扩展，比较两者的访问顺序和额外空间。
+idea=顺序插入各个未出现的整数，查询它左右相邻段的长度，把左右段与新值合并，只改写新段的两个端点。
+proof=每个已出现的值在表中都有记录，每个连续段的两个端点记录整段长度。新值还未出现，所以它的邻居若存在，必定是某段的端点，读取的长度始终有效。
+vars=length 记录成员和端点长度，left、right 分别是两段原长度。x 使用宽整数以防边界加减溢出。
+invariant=每个已插入整数都有键，每个连续段的两个端点都保存准确的整段长度。
+time=期望 O(n)，每个输入只需常数次哈希访问。
+space=O(n)，为每个不同值保留一个键。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　0 0 1 1 → 2　[] → 0
+mistakes=重复元素不能再次合并。段内部保存的长度可能过期，只能从新数的相邻端点读取长度。
+pitch=我采用哈希表合并连续段。顺序插入各个未出现的整数，查询它左右相邻段的长度，把左右段与新值合并，只改写新段的两个端点。每个已插入整数都有键，每个连续段的两个端点都保存准确的整段长度。 期望 O(n)，每个输入只需常数次哈希访问。
+template=public int longestConsecutive(int[] a) {\n    Map<Long, Integer> length = new HashMap<>();\n    int best = 0;\n    for (int i = 0; i < a.length; i++) {\n        long x = a[i];\n        if (length.containsKey(x)) continue;\n        int left = length.getOrDefault(x - 1, 0);\n        int right = length.getOrDefault(x + 1, 0);\n        int size = left + 1 + right;\n        length.put(x, size);\n        length.put(x - left, size);\n        length.put(x + right, size);\n        best = Math.max(best, size);\n    }\n    return best;\n}
+case=100 4 200 1 3 2 => 4
+case=0 0 1 1 => 2
+case=[] => 0
+case=-2147483648 2147483647 => 1
+case=-4 -3 -1 -2 => 4
+run=return s.longestConsecutive(in.ints());
+%%
+    public int longestConsecutive(int[] a) { // 新数字连接左右连续段
+        Map<Long, Integer> length = new HashMap<>(); // 端点长度始终有效
+        int best = 0; // 空数组答案为零
+        //> t.row("数组",a).row("端点长度表",HASH,length).step(START,"新数字可以把左边和右边的两段拼在一起。");
+        for (int i = 0; i < a.length; i++) { // 每项访问一次
+            long x = a[i]; // 先扩展位宽再查询相邻键
+            //> t.use("数组").focus(i).var("x",x).quiz("这个值已经加入过吗？",length.containsKey(x),"表中含有所有已经加入的数字。").step(READ,"准备处理 "+x+"。");
+            if (length.containsKey(x)) { // 跳过重复值
+                continue; // 不能重复计算同一整数
+            }
+            int left = length.getOrDefault(x - 1, 0); // 左邻若存在就是左段右端点
+            int right = length.getOrDefault(x + 1, 0); // 右邻若存在就是右段左端点
+            //> t.var("左段",left).var("右段",right).step(COMPARE,"相邻的两段长度为 "+left+" 和 "+right+"。");
+            int size = left + 1 + right; // 计入当前键
+            length.put(x, size); // 记录已经出现
+            length.put(x - left, size); // 更新新左端点
+            length.put(x + right, size); // 更新新右端点
+            //> t.row("端点长度表",HASH,length).var("新区间","["+(x-left)+","+(x+right)+"]").step(WRITE,"新区间两端都记下长度 "+size+"。");
+            best = Math.max(best, size); // 跟踪全局最优
+            //> t.var("最长",best).step(UPDATE_VARIABLE,"当前最长为 "+best+"。");
+        }
+        //< t.var("最长",best).step(RETURN_FUNCTION,"所有数字均已合并。");
+        return best; // 所有合并中最大的长度
+    }

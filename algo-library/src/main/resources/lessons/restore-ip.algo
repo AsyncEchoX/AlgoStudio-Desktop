@@ -1,0 +1,83 @@
+name=复原 IP 地址
+topics=递归与回溯
+difficulty=2
+lc=93
+slug=restore-ip-addresses
+scene=一串数字丢失了三个点。重新划成四段，每段在 0 至 255 之间，除单独的 0 外不能出现前导零，找出所有不同的地址。
+format=一行 1 至 20 位十进制字符。返回所有合法 IPv4 字符串，各段优先尝试较短长度。长度不在 4 至 12 内时没有答案。
+pre=回溯、分枝剪除、十进制追加。必须恰好四段同时消耗完输入。
+idea=根据后面还需几段，反推当前段的最短和最长长度。先判前导零和上限，再把合法片段压入路径，递归结束后撤回。
+proof=余下每段至少一位、至多三位，因此范围外的选择一定无法完成。区间之内每种分割只沿一条路径产生，不会遗漏或重复。
+vars=start 是未划分部分的起点，parts 是已选段，left 为还要填写的段数，low、high 限定当前段长。
+invariant=路径中各段都合法且恰好拼成输入前缀。完成第四段时没有任何未使用的数字。
+time=IPv4 长度固定。最多尝试前三段的 3³ 种长度组合，最后一段长度唯一。若计输出总长度 S，时间 O(3³+S)。
+space=工作路径和调用栈深度均有固定上界，辅助空间 O(1)。返回结果另占 O(S)。
+boundary=0000 只有一种划分。首位为 0 时该段只能长一位。255 合法，256 要立即停止扩展。
+mistakes=不能先转整数再判前导零。剩余数字不够分或分不完时，应该在进入递归前限制分支。
+pitch=我用后续各段需要的最少和最多位数反推可选长度，只扩展合法数字。撤销时恢复上一层的段列表。
+template=public List<String> restoreIpAddresses(String s) {\n    List<String> ans = new ArrayList<>();\n    if (s.length() < 4 || s.length() > 12) return ans;\n    List<String> parts = new ArrayList<>();\n    cut(s, 0, parts, ans);\n    return ans;\n}\n\nprivate void cut(String s, int start, List<String> parts, List<String> ans) {\n    int left = 4 - parts.size();\n    if (left == 0) {\n        ans.add(String.join(".", parts));\n        return;\n    }\n    int rest = s.length() - start;\n    int low = Math.max(1, rest - 3 * (left - 1));\n    int high = Math.min(3, rest - (left - 1));\n    int value = 0;\n    for (int len = 1; len <= high; len++) {\n        if (len > 1 && s.charAt(start) == '0') return;\n        value = value * 10 + s.charAt(start + len - 1) - '0';\n        if (value > 255) return;\n        if (len >= low) {\n            parts.add(s.substring(start, start + len));\n            cut(s, start + len, parts, ans);\n            parts.removeLast();\n        }\n    }\n    return;\n}
+case=25525511135 => [255.255.11.135, 255.255.111.35]
+case=0000 => [0.0.0.0]
+case=101023 => [1.0.10.23, 1.0.102.3, 10.1.0.23, 10.10.2.3, 101.0.2.3]
+case=010010 => [0.10.0.10, 0.100.1.0]
+case=123 => []
+case=256256256256 => []
+case=1111 => [1.1.1.1]
+run=String x=in.line(); in.check(x.matches("[0-9]{1,20}"),"输入 1 至 20 位数字，不带点"); return s.restoreIpAddresses(x);
+%%
+    public List<String> restoreIpAddresses(String s) { // 按段长由小到大枚举
+        List<String> ans = new ArrayList<>(); // 只收集完整地址
+        //> t.tree().row("数字串",STRING,s).row("分段",Kind.PATH,List.of()).row("合法地址",RESULT,ans).step(START,"从 "+s.length()+" 个数字中切出四段，不改变数字的次序。","长度",s.length());
+        if (s.length() < 4 || s.length() > 12) { // 提前排除必定无法划为四段的长度
+            //< t.step(PRUNE,"四段一共只能用 4 至 12 位。");
+            //< t.step(RETURN_FUNCTION,"长度不符合要求，结果为空。");
+            return ans; // 无可行方案
+        }
+        List<String> parts = new ArrayList<>(); // 暂存当前路径中的合法段
+        //< t.step(WRITE,"准备从第一个数字开始选择。");
+        cut(s, 0, parts, ans); // 从完整字符串开始搜索
+        //< t.use("数字串").range(0,0).ptr().focus().step(RETURN_FUNCTION,"全部路径检查完成，得到 "+ans.size()+" 个地址。");
+        return ans; // 输出全部划分
+    }
+
+    private void cut(String s, int start, List<String> parts, List<String> ans) { // 选择从 start 起的下一段
+        //> t.use("数字串").ptr("起",start).focus().range(start,s.length()).enter("cut",start+" · "+parts.size()+"段").step(ENTER_FUNCTION,"从下标 "+start+" 开始，还要切 "+(4-parts.size())+" 段。","start",start,"parts",parts);
+        int left = 4 - parts.size(); // 包括当前这一段
+        if (left == 0) { // 上一层约束保证已恰好用完全部数字
+            ans.add(String.join(".", parts)); // 插入三个点得到合法地址
+            //> t.row("合法地址",RESULT,ans).focus(ans.size()-1).step(WRITE,"收下 "+ans.getLast()+"。");
+            //< t.leave("void").step(RETURN_FUNCTION,"地址完整，退回上一个分叉点。");
+            return; // 不再切分
+        }
+        int rest = s.length() - start; // 尚未使用的数字总数
+        int low = Math.max(1, rest - 3 * (left - 1)); // 后面的段即使装满也只能消耗这些数字
+        //> t.var("剩余",rest).var("low",low).step(UPDATE_VARIABLE,"剩余 "+rest+" 位，当前段至少取 "+low+" 位。");
+        int high = Math.min(3, rest - (left - 1)); // 给后面的每段至少留一位
+        //> t.var("high",high).step(SELECT_RANGE,"当前最多取 "+high+" 位，给其余 "+(left-1)+" 段留下位置。");
+        int value = 0; // 逐位累加，无需反复解析
+        for (int len = 1; len <= high; len++) { // 短段优先，低于下限时只累积
+            //< t.use("数字串").ptr("起",start).range(start,start+len).focus(start+len-1).var("len",len).step(READ,"尝试数字段 "+s.substring(start,start+len)+"。");
+            if (len > 1 && s.charAt(start) == '0') { // 零只可单独出现
+                //< t.step(PRUNE,"更长的段都会有前导零，停止扩展。");
+                //< t.leave("void").step(RETURN_FUNCTION,"该段以零开头，本层不再尝试更长的划分。");
+                return; // 当前分支不再有合法长度
+            }
+            value = value * 10 + s.charAt(start + len - 1) - '0'; // 追加这次读到的数位
+            //> t.var("value",value).quiz("这个数超过 255 吗？",value>255,"IPv4 的每段只能落在 0 至 255。").step(UPDATE_VARIABLE,"当前段值为 "+value+"。");
+            if (value > 255) { // 正整数越延长只会越大
+                //< t.step(PRUNE,"当前段超出允许范围。");
+                //< t.leave("void").step(RETURN_FUNCTION,"继续追加数字也会超出 255，返回上一层。");
+                return; // 后续所有长度也会越界
+            }
+            if (len >= low) { // 长度和数值都已满足
+                parts.add(s.substring(start, start + len)); // 把这一段加入当前路径
+                //> t.row("分段",Kind.PATH,parts).focus(parts.size()-1).var("parts",parts).step(PUSH,"选定 "+value+"，接着切分剩下的后缀。");
+                //< t.step(VISIT_NODE,"下一段从 "+(start+len)+" 开始。");
+                cut(s, start + len, parts, ans); // 递归探索后面的段
+                parts.removeLast(); // 恢复到选择前的路径
+                //> t.row("分段",Kind.PATH,parts).use("数字串").range(start,start+len).ptr("起",start).var("parts",parts).step(BACKTRACK,"撤销 "+value+"，再看当前段能否延长。");
+            }
+        }
+        //< t.leave("void").step(RETURN_FUNCTION,"起点 "+start+" 的可选段长度均已处理。");
+        return; // 将控制权还给上一层
+    }

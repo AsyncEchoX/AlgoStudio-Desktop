@@ -1,0 +1,47 @@
+name=最长公共子序列 · 短边滚动公共子序列
+topics=动态规划
+difficulty=2
+lc=1143
+slug=longest-common-subsequence
+scene=对照两次编辑后的文本，可以各自跳过一些字符，余下字符要保持原先顺序。求双方能共同保留的最大长度。 本次练习采用短边滚动公共子序列。
+format=两行字符串，分别至多 15 个单 UTF-16 单元字符。空串用 "" 表示。输出最长公共子序列长度。
+pre=先手算第一个样例，标出需要保存的状态。建议对照双序列前缀动态规划，比较两者的访问顺序和额外空间。
+idea=让较短的串对应列，只存上一行状态。更新每个格子前把原来的值暂存，下一列把它当作左上角。
+proof=末字符相同时可把它接到两个短前缀的公共子序列后。末字符不同时必须至少跳过一侧，取两种选择中较大者。
+vars=dp 在更新前保存上方，更新后保存本行。diag 暂存左上角，up 保存即将被覆盖的上方值。
+invariant=写回当前状态前，旧左上、上和新左三个值分别对应所需的短前缀组合。
+time=O((m+1)(n+1))，每一对前缀做一次常数时间转移。
+space=O(min(m,n)+1)，只保存较短一侧和一个对角状态。
+boundary=任一前缀为空时，没有可以匹配的字符，公共长度为零。
+mistakes=先保存上方旧值再覆盖，不能把新值当作下一列的对角前驱。
+pitch=我采用短边滚动公共子序列。让较短的串对应列，只存上一行状态。写回当前状态前，旧左上、上和新左三个值分别对应所需的短前缀组合。 时间复杂度为 O((m+1)(n+1))，每一对前缀做一次常数时间转移。
+template=public int longestCommonSubsequence(String a, String b) {\n    String x = a.length() >= b.length() ? a : b;\n    String y = a.length() >= b.length() ? b : a;\n    int n = y.length();\n    int[] dp = new int[n+1];\n    for (int i = 1; i <= x.length(); i++) {\n        int diag = dp[0];\n        for (int j = 1; j <= n; j++) {\n            int up = dp[j];\n            boolean same = x.charAt(i-1) == y.charAt(j-1);\n            dp[j] = same ? diag + 1 : Math.max(up, dp[j-1]);\n            diag = up;\n        }\n    }\n    return dp[n];\n}
+case=abcde|ace => 3
+case=abc|abc => 3
+case=abc|def => 0
+case=""|abc => 0
+case=海上明月|海明 => 2
+run=String a = in.line(), b = in.line(); for (String x : List.of(a,b)) in.check(x.length() <= 15 && x.codePointCount(0,x.length()) == x.length(), "每行最多 15 个单 UTF-16 单元字符"); return s.longestCommonSubsequence(a,b);
+%%
+    public int longestCommonSubsequence(String a, String b) { // 计算两个完整前缀的最长公共子序列长度
+        String x = a.length() >= b.length() ? a : b; // 长串逐行扫描
+        String y = a.length() >= b.length() ? b : a; // 短串作列
+        int n = y.length(); // 申请最窄的一行
+        int[] dp = new int[n+1]; // 下标零对应空前缀
+        //> t.row("行串",STRING,x).row("列串",STRING,y).row("滚动行",DP,dp).step(START,"把较短的串放在列上，初始化空前缀对应的状态行。");
+        for (int i = 1; i <= x.length(); i++) { // 目标是更新整行
+            int diag = dp[0]; // 保存上一行首项
+            //> t.use("行串").focus(i-1).row("滚动行",DP,dp).focus(0).var("diag",diag).var("i",i).step(READ,"开始计算长度为 "+i+" 的行前缀。");
+            for (int j = 1; j <= n; j++) { // 从左到右，确保左项已更新
+                int up = dp[j]; // 先暂存即将覆盖的值
+                boolean same = x.charAt(i-1) == y.charAt(j-1); // 两个前缀末字符是否相同
+                //> t.use("列串").focus(j-1).use("滚动行").focus(j).deps(j-1).var("diag",diag).var("up",up).var("left",dp[j-1]).quiz("末字符是否相同？",same,"比较两个前缀的末尾字符。").step(COMPARE,"上方为 "+up+"，左侧为 "+dp[j-1]+"，左上角为 "+diag+"。");
+                dp[j] = same ? diag + 1 : Math.max(up, dp[j-1]); // 相同则向对角线加一，否则取上方和左侧的较大值
+                //> t.row("滚动行",DP,dp).range(0,j+1).focus(j).var("j",j).step(UPDATE_DP,"覆盖第 "+j+" 列，得到 "+dp[j]+"。");
+                diag = up; // 旧上方变成下一列的左上角
+                //> t.var("diag",diag).step(UPDATE_VARIABLE,"缓存对角值 "+diag+"，继续下一列。");
+            }
+        }
+        //< t.use("滚动行").focus(n).done(n).step(RETURN_FUNCTION,"最后一项表示两个完整字符串的答案。");
+        return dp[n]; // 不需要恢复整张表
+    }

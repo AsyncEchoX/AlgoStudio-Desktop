@@ -1,0 +1,39 @@
+name=不同路径 · 按短边计算组合数
+topics=数学
+difficulty=2
+lc=62
+slug=unique-paths
+scene=从网格左上角走到右下角，每次只能向右或向下走一格。数出所有不同的路线，包括整个网格只有一行或一列的情况。 本次练习采用按短边计算组合数。
+format=第一行网格行数 m，第二行列数 n，均为 1～17。机器人从左上角到右下角，每步只能向下或向右，输出不同路径总数。
+pre=先手算第一个样例，标出需要保存的状态。建议对照网格路径计数，比较两者的访问顺序和额外空间。
+idea=每条路径都有固定数量的向下和向右移动。在所有移动位置中，选出较少的那种移动出现的下标，问题就变成一个组合数。
+proof=指定向下步的位置后，其他步必须向右，每组位置唯一对应一条合法路径。用组合数的对称性可选择较小的步数，逐步计算时乘完再除，每轮都整除。
+vars=steps 为总步数，k 取两种步数中的较小者，第 i 轮后 value 等于从 steps−k+i 个位置中选 i 个的方法数。
+invariant=进行第 i 次更新后，累计结果恰好是组合数 C(steps−k+i, i)。
+time=O(min(m,n))，只需沿较短边做乘除。
+space=O(1)，不建立网格状态表。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 / 1 → 1　4 / 1 → 1
+mistakes=单行和单列的答案为一。不能先对两个因数做整数除法，应先用 64 位完成乘法再除以 i。
+pitch=我采用按短边计算组合数。每条路径都有固定数量的向下和向右移动。进行第 i 次更新后，累计结果恰好是组合数 C(steps−k+i, i)。 时间复杂度为 O(min(m,n))，只需沿较短边做乘除。
+template=public int uniquePaths(int m, int n) {\n    int steps = m + n - 2;\n    int k = Math.min(m - 1, n - 1);\n    long value = 1;\n    for (int i = 1; i <= k; i++) {\n        int factor = steps - k + i;\n        value = value * factor / i;\n    }\n    return (int) value;\n}
+case=3|7 => 28
+case=1|1 => 1
+case=4|1 => 1
+case=3|2 => 3
+case=17|17 => 601080390
+run=return s.uniquePaths(in.range(in.num(), 1, 17), in.range(in.num(), 1, 17));
+%%
+    public int uniquePaths(int m, int n) { // 选择其中一种移动的位置
+        int steps = m + n - 2; // 下移和右移的总步数
+        int k = Math.min(m - 1, n - 1); // 按组合数对称性减少循环
+        long value = 1; // 选择零个位置只有一种方法
+        //> List<Long> values=new ArrayList<>();values.add(1L);t.row("组合数",values).var("总步数",steps).var("选取",k).step(START,"从 "+steps+" 个步位里选 "+k+" 个，剩下的走另一方向。");
+        for (int i = 1; i <= k; i++) { // 从小组合数递推到所需规模
+            int factor = steps - k + i; // 本轮分子的新因子
+            //> t.var("分子因子",factor).var("分母",i).quiz("本轮应先乘还是先除？","先乘","乘完再除可以避免提前舍掉小数部分。").step(READ,"把上轮结果乘 "+factor+" 再除以 "+i+"。");
+            value = value * factor / i; // 中间乘积以宽整数保存
+            //> values.add(value);t.row("组合数",values).focus(i).deps(i-1).var("当前值",value).step(UPDATE_VARIABLE,"从 "+factor+" 个位置选 "+i+" 个，共 "+value+" 种。");
+        }
+        //< t.use("组合数").done(k).step(RETURN_FUNCTION,"每一种取法对应一条唯一的网格路径。");
+        return (int) value; // 本题范围内结果可表示为整数
+    }

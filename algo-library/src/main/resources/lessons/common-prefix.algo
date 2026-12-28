@@ -1,0 +1,56 @@
+name=最长公共前缀
+topics=字符串
+difficulty=1
+lc=14
+slug=longest-common-prefix
+scene=搜索框收到一组候选单词，需要补全所有候选都一致的开头。任何一行提前结束或当前列不同，都不能继续向右补全。
+format=第一行输入至多 32 个小写英文单词，每个最多 80 个字母，用空格分开。两个英文双引号表示空单词，[] 表示空列表。输出公共前缀。
+pre=字符串下标、短路判断。相同字符必须同时出现在同一列。
+idea=以第一个单词为参照按列扫描。每列从第二个单词向后比较，一旦越界或不同，立即返回前面已确认的部分。
+proof=每次通过整列检查后，所有单词都具有相同的更长前缀。首个失败列无法包含在任何公共前缀里，因此此时的前缀最长。
+vars=base 为首词，col 是未确认的列，i 为正在对照的单词下标，ch 是参照字符。
+invariant=开始检查 col 时，所有单词在下标小于 col 的位置都已相同。
+time=最坏 O(S)，S 为非空输入的总字符数加单词数。只读到第一个出现分歧的单词和列。
+space=O(1) 辅助空间。截取一次结果另需 O(L) 存储，L 为前缀长度。
+boundary=空列表或有空串时结果为空。一个单词时可以直接返回，完全相同的单词共享整个词。
+mistakes=要先检查单词是否已经结束，再访问这一列。逐轮截短字符串会反复分配中间结果。
+pitch=我按列核对每个单词，只在确定边界后截取一次。已经通过的列无需重新比较。
+template=public String longestCommonPrefix(String[] words) {\n    if (words.length == 0) return "";\n    String base = words[0];\n    if (words.length == 1) return base;\n    for (int col = 0; col < base.length(); col++) {\n        char ch = base.charAt(col);\n        for (int i = 1; i < words.length; i++) {\n            String s = words[i];\n            if (col == s.length() || s.charAt(col) != ch) return base.substring(0, col);\n        }\n    }\n    return base;\n}
+case=flower flow flight => fl
+case=dog racecar car => ""
+case=ab abc abacus => ab
+case=a a a => a
+case=solo => solo
+case=cat "" car => ""
+case=[] => ""
+run=String[] a=in.words(); in.check(a.length<=32,"最多 32 个单词"); for(int i=0;i<a.length;i++){ if(a[i].equals("\"\""))a[i]=""; in.check(a[i].matches("[a-z]{0,80}"),"每项限 80 个小写字母"); } return s.longestCommonPrefix(a);
+%%
+    public String longestCommonPrefix(String[] words) { // 定位首个失败列
+        //< t.row("单词",words).row("公共前缀",RESULT,"").step(START,"输入共 "+words.length+" 个单词，按相同下标逐列比较。","词数",words.length);
+        if (words.length == 0) { // 没有单词可供比较
+            //< t.step(RETURN_FUNCTION,"空列表的公共前缀取空串。");
+            return ""; // 空串不含任何字符
+        }
+        String base = words[0]; // 首词给出公共前缀的最长可能长度
+        //> t.use("单词").focus(0).row("首词",STRING,base).step(READ,"首词是「"+base+"」，公共前缀不会更长。","base",base);
+        if (words.length == 1) { // 单个词无需扫描
+            //< t.row("公共前缀",RESULT,base).step(RETURN_FUNCTION,"只有这个单词，直接返回整个词。");
+            return base; // 唯一单词的最长前缀就是它自身
+        }
+        for (int col = 0; col < base.length(); col++) { // 一次核对一整列
+            char ch = base.charAt(col); // 当前列的参照字母
+            //> t.use("首词").ptr("col",col).focus(col).range(0,col).step(READ,"现在核对第 "+(col+1)+" 列的字母 "+ch+"。","col",col,"ch",ch);
+            for (int i = 1; i < words.length; i++) { // 与剩下的每个词比较
+                String s = words[i]; // 取出待检查单词
+                //> t.use("单词").focus(i).row("正在对照",STRING,s).ptr("col",col).focus(col<s.length()?new int[]{col}:new int[0]).var("i",i).var("s",s).step(READ,"检查单词「"+s+"」里的同一列。");
+                //< boolean ok=col<s.length()&&s.charAt(col)==ch; t.quiz("这个词的当前列与参照一致吗？",ok,"这一列必须存在而且字符相同。").step(COMPARE,col==s.length()?"这个词已经结束。":ok?"两个字符相同。":"发现不同字符 "+s.charAt(col)+"。");
+                if (col == s.length() || s.charAt(col) != ch) { // 短路判断保证读字符时没有越界
+                    //< t.row("公共前缀",RESULT,base.substring(0,col)).step(RETURN_FUNCTION,"第 "+(col+1)+" 列第一次失败，最长前缀长度为 "+col+"。");
+                    return base.substring(0, col); // 截止位置不包含失败列
+                }
+            }
+            //> @for (int i = 1; i < words.length; i++) {@ t.row("公共前缀",RESULT,base.substring(0,col+1)).focus(col).step(WRITE,"这一列所有单词都匹配，公共长度增加到 "+(col+1)+"。");
+        }
+        //< t.step(RETURN_FUNCTION,"首词全部通过，整词即为最长公共前缀。");
+        return base; // 首词的每一列都共同拥有
+    }

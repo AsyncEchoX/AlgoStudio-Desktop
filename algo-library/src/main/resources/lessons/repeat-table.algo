@@ -1,0 +1,46 @@
+name=最长重复子数组 · 滚动最长公共后缀
+topics=动态规划
+difficulty=2
+lc=718
+slug=maximum-length-of-repeated-subarray
+scene=两台传感器各自记下一串读数。找出两边完全相同且连续的一段，输出它的最大长度。顺序相同但中间跳过元素不算匹配。 本次练习采用滚动最长公共后缀。
+format=两行分别输入整数数组，每行最多 64 项，元素范围为 0 至 100，[] 表示空数组。输出最长共同连续片段的长度。
+pre=先手算第一个样例，标出需要保存的状态。建议对照短数组建后缀自动机，长数组线性匹配，比较两者的访问顺序和额外空间。
+idea=依次选取甲、乙两个前缀，求这两个前缀的最长相同后缀长度。相等时读取左上方状态加一，不同时清零。只用一排逆向更新。
+proof=若末尾元素不同，就不存在非空共同后缀。若相同，去掉末尾后正好变成两个较短前缀的相同后缀。每段的末尾都能被枚举，取所有状态的最大值即可。
+vars=dp[j] 记录与乙前 j 项结尾对齐的连续长度，i、j 都从一开始，best 取所有结尾的最大值。
+invariant=逆序更新时，尚未写回的左邻仍是上一排的状态，任何不匹配都会立即结束当前连续段。
+time=O(mn)，逐个处理所有结尾位置对。
+space=O(n+1)，n 为乙数组长度，只保留一排状态。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 2 3 2 1 / 3 2 1 4 7 → 3　0 0 0 0 0 / 0 0 0 → 3
+mistakes=列下标应从右向左更新，保证左侧仍然是上一排数据。遇到不等必须清零，不能跳过。
+pitch=我采用滚动最长公共后缀。依次选取甲、乙两个前缀，求这两个前缀的最长相同后缀长度。逆序更新时，尚未写回的左邻仍是上一排的状态，任何不匹配都会立即结束当前连续段。 时间复杂度为 O(mn)，逐个处理所有结尾位置对。
+template=public int findLength(int[] a, int[] b) {\n    int m = a.length, n = b.length;\n    int best = 0;\n    int[] dp = new int[n + 1];\n    for (int i = 1; i <= m; i++) {\n        for (int j = n; j >= 1; j--) {\n            dp[j] = a[i - 1] == b[j - 1] ? dp[j - 1] + 1 : 0;\n            if (dp[j] > best) best = dp[j];\n        }\n    }\n    return best;\n}
+case=1 2 2 3|1 2 3 2 2 3 => 3
+case=1 2 3 2 1|3 2 1 4 7 => 3
+case=0 0 0 0 0|0 0 0 => 3
+case=1 2 3|1 8 2 9 3 => 1
+case=1 2|3 4 => 0
+case=[]|1 2 => 0
+case=3 4 1 2 1 2 3|1 2 1 2 3 => 5
+run=int[] a=in.ints(),b=in.ints(); for(int[] x:List.of(a,b)){in.check(x.length<=64,"每行最多 64 项"); for(int v:x)in.range(v,0,100);} return s.findLength(a,b);
+%%
+    public int findLength(int[] a, int[] b) { // 求两数组的最长共同连续片段
+        int m = a.length, n = b.length; // 两个数组的长度
+        int best = 0; // 空输入或完全不同均为零
+        int[] dp = new int[n + 1]; // 零列表示空前缀
+        //> int ai=0,bi=0;t.row("甲",a).row("乙",b).row("相同后缀",DP,dp).step(START,"对齐两个结尾，向左上方查询能够延续的长度。");
+        for (int i = 1; i <= m; i++) { // 当前甲前缀长度
+            for (int j = n; j >= 1; j--) { // 逆向保留上轮左邻
+                //< t.use("甲").focus(i-1).use("乙").focus(j-1).use("相同后缀").focus(j).deps(j-1).quiz("现在能连续匹配多少项？",a[i-1]==b[j-1]?dp[j-1]+1:0,"相等时延续旧左邻，否则清零。").step(COMPARE,"比较 "+a[i-1]+" 与 "+b[j-1]+"。");
+                dp[j] = a[i - 1] == b[j - 1] ? dp[j - 1] + 1 : 0; // 连续性不能跨过不同元素
+                //> t.row("相同后缀",DP,dp).focus(j).deps(j-1).use("甲").range(i-dp[j],i).use("乙").range(j-dp[j],j).step(UPDATE_DP,"以这两个位置结尾能匹配 "+dp[j]+" 项。");
+                if (dp[j] > best) { // 更长的匹配片段
+                    best = dp[j]; // 保存长度
+                    //> ai=i-best;bi=j-best;t.var("最长",best).step(WRITE,"刷新最长长度为 "+best+"。");
+                }
+            }
+        }
+        //< t.use("甲").range(ai,ai+best).focus().use("乙").range(bi,bi+best).focus().var("答案",best).step(RETURN_FUNCTION,"最长公共连续片段长度为 "+best+"。");
+        return best; // 只返回长度
+    }

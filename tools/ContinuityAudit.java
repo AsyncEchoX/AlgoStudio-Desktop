@@ -1,9 +1,15 @@
 package cn.algostudio.desktop;
 
 import cn.algostudio.core.Frame;
+import cn.algostudio.core.Language;
 import cn.algostudio.core.Op;
+import cn.algostudio.core.PlaybackRates;
+import cn.algostudio.debugger.JavaEditor;
 import cn.algostudio.engine.Player;
 import cn.algostudio.library.Catalog;
+import cn.algostudio.library.CodeTop;
+import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
 import cn.algostudio.library.CppCatalog;
 import cn.algostudio.renderer.VisualBoard;
 import javafx.animation.AnimationTimer;
@@ -28,9 +34,9 @@ public final class ContinuityAudit {
     private static final Queue<Throwable> errors = new ConcurrentLinkedQueue<>();
     private static AlgoStudio app;
     private static Region root;
-    private static final String[] TOPICS = {"binary","jump2","rob","daily","quick","combine","list-editor"};
+    private static final String[] TOPICS = {"binary","jump2","reverse","rob","daily","quick","combine","list-editor"};
     private static final String[] THEMES = {"黑色","白色","米色"};
-    private static final int[] CHANGES = {4,5,6,8,12,18,26};
+    private static final int[] CHANGES = {4,5,7,6,8,12,18,26};
     private static final int[][] SIZES = {{1366,768},{1076,529},{1440,900},{894,427}};
     private static <T> T fx(Callable<T> action) throws Exception {
         FutureTask<T> future = new FutureTask<>(action);
@@ -40,17 +46,24 @@ public final class ContinuityAudit {
     private static void require(boolean value, String error) {
         if (!value) throw new AssertionError(error);
     }
-    private static void ready(String id, boolean cpp) throws Exception {
+    private static void ready(String id, Language lang) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(40);
         while (!fx(() -> {
             StudyView s = app.current();
-            return s != null && (id == null || id.equals(s.lesson.id())) && s.cpp == cpp && s.ready() && !s.loading;
+            return s != null && (id == null || id.equals(s.lesson.id())) && s.language == lang && s.ready() && !s.loading;
         })) {
             require(System.nanoTime() < deadline, "Load timeout: " + id + "  " + errors);
             Thread.sleep(25);
         }
     }
     private static void layout() { root.applyCss(); root.layout(); root.layout(); }
+    private static void layoutPlayback(StudyView active) {
+        // A detached Stage needs an explicit pass. Styling every hidden tab twice per event
+        // distorts pulse timing. Full-scene CSS still runs on resize, theme and language changes.
+        active.applyCss();
+        root.layout();
+        root.layout();
+    }
     private static void validateState(StudyView s, CodeArea area) {
         Frame f = s.player.frame();
         int line = f.line();
@@ -72,12 +85,157 @@ public final class ContinuityAudit {
         return b != null && Math.min(area.getHeight(),b.getMaxY()) - Math.max(0,b.getMinY()) >= Math.min(8,b.getHeight()*.5);
     }
 
-    private static String check(boolean cpp, int slot) throws Exception {
-        String id = TOPICS[slot], theme = THEMES[(slot+(cpp?1:0)) % 3];
-        double speed = Player.SPEEDS.get(slot);
-        int[] size = SIZES[(slot+(cpp?1:0))%4];
-        fx(() -> { app.setTheme(theme); app.open(Catalog.get(id)); return null; });
-        ready(id,cpp);
+    /** Intervals of JavaFX pulses while playing. Excludes seeks and time spent loading a lesson. */
+    private static final class PulseTimes {
+        private long[] gaps = new long[512];
+        private int count, above50;
+        void record(long gap){
+            if(count==gaps.length)gaps=java.util.Arrays.copyOf(gaps,count*2);
+            gaps[count++]=gap;
+            if(gap>50_000_000L)above50++;
+        }
+        private double percentile(double p){
+            return count==0?0:gaps[(int)Math.ceil(count*p)-1]/1e6;
+        }
+        String columns(long elapsed){
+            java.util.Arrays.sort(gaps,0,count);
+            return String.format(Locale.ROOT,"\t%.1f\t%.1f\t%.1f\t%.1f\t%d",
+                    elapsed/1e6,percentile(.5),percentile(.95),percentile(1),above50);
+        }
+    }
+    // Change the real menu during playback. Never set the Player rate directly in this test.
+    private static void auditSpeedChanges(Path target) throws Exception {
+        String id = "path-sum-list";
+        double[] rates = {.5, .5, .75, .75, 1, .75, .5, .75, 1.5, .75, .5, .75};
+        try (var writer = Files.newBufferedWriter(target)) {
+            writer.write("language\tlesson\tstep\tspeed\ttarget_ms\telapsed_ms\tline\tstatus\n");
+            for (Language lang : Language.values()) {
+                if (lang != Language.JAVA) {
+                    fx(() -> {app.current().watch.language.getItems().get(lang.ordinal()).fire(); return null;});
+                    ready(null, lang);
+                }
+                fx(() -> {
+                    app.setTheme(THEMES[lang.ordinal()]);
+                    app.openWithInput(id, Catalog.get(id).examples().getFirst().input());
+                    return null;
+                });
+                ready(id, lang);
+                StudyView view = fx(app::current);
+                CodeArea area = fx(() -> {
+                    view.watch.editor.setBreakpoints(java.util.Set.of());
+                    view.watch.editor.setWrapText(true);
+                    view.seek(0);
+                    root.setMinSize(0, 0); root.setPrefSize(1076, 529); root.resize(1076, 529);
+                    layout();
+                    return (CodeArea)view.watch.editor.lookup(".code-area");
+                });
+                Thread.sleep(250);
+                var done = new CompletableFuture<String>();
+                fx(() -> {
+                    layoutPlayback(view);
+                    validateState(view, area);
+                    require(view.player.trace().size() > rates.length, id+" short trace");
+                    var menu = (javafx.scene.control.ComboBox<?>)view.transport.lookup("#playback-speed");
+                    view.transport.selectSpeed(rates[0]);
+                    var timer = new AnimationTimer() {
+                        long previous;
+                        int last;
+                        final StringBuilder rows = new StringBuilder();
+                        @Override public void handle(long now) {
+                            try {
+                                int at = view.player.index();
+                                int line = view.player.frame().line();
+                                double rate = rates[last];
+                                require(view.watch.editor.highlightedLine()==line, lang+" stale highlight");
+                                require(view.player.speed()==rate && PlaybackRates.label(rate).equals(menu.getValue()),
+                                        lang+" speed menu mismatch");
+                                if (previous==0) {
+                                    previous = now;
+                                    require(at==0, lang+" missed first frame");
+                                }
+                                if (at==last) return;
+                                require(at==last+1, lang+" jumped from "+last+" to "+at);
+                                double elapsed = (now-previous)/1e6;
+                                double interval = 1050.0/rate;
+                                previous = now;
+                                // Allow for one late callback. Keep raw timings for busy desktops.
+                                require(elapsed >= interval-80 && elapsed < interval+450, lang+" step "+at+" took "+elapsed);
+                                layoutPlayback(view);
+                                validateState(view, area);
+                                require(visible(area, line), lang+" missed first layout");
+                                rows.append(String.format(Locale.ROOT,"%s\t%s\t%d\t%.2f\t%.2f\t%.2f\t%d\tPASS\n",
+                                        lang.label(),id,at+1,rate,interval,elapsed,line));
+                                last = at;
+                                if (last==rates.length) {
+                                    view.pause(); stop(); done.complete(rows.toString()); return;
+                                }
+                                view.transport.selectSpeed(rates[at]);
+                                require(view.player.playing() && view.player.index()==at, lang+" moved or stopped");
+                                require(view.watch.editor.highlightedLine()==line, lang+" highlight changed on rate selection");
+                            } catch (Throwable failure) {
+                                stop(); done.completeExceptionally(failure);
+                            }
+                        }
+                    };
+                    timer.start();
+                    view.toggle();
+                    return null;
+                });
+                String rows = done.get(60, TimeUnit.SECONDS);
+                writer.write(rows); writer.flush();
+                System.out.print(rows);
+                require(errors.isEmpty(), errors.toString());
+            }
+        }
+    }
+    private static String check(Language lang, int slot, String id, boolean allSteps) throws Exception {
+        String theme = THEMES[(slot+lang.ordinal()) % 3];
+        double speed = allSteps ? Player.SPEEDS.getLast() : Player.SPEEDS.get(slot);
+        int[] size = SIZES[(slot+lang.ordinal())%4];
+        var lesson = Catalog.get(id);
+        String input = lesson.examples().getFirst().input();
+        var ranked = CodeTop.forProblem(id);
+        fx(() -> {
+            app.setTheme(theme);
+            if (allSteps && ranked.isPresent() && !ranked.get().preferred(id)) {
+                StudyView from = app.current();
+                var menu = (MenuButton)from.lookup("#method-select");
+                var option = menu.getItems().stream().filter(m -> ("solve-"+id).equals(m.getId()))
+                        .findFirst().orElseThrow();
+                require(!option.isDisable(), id+" switch disabled");
+                option.fire();
+            } else if(allSteps) {
+                // Opening a saved tab normally restores its progress. Start the timed run explicitly.
+                app.openWithInput(id,input);
+            } else app.open(lesson);
+            return null;
+        });
+        ready(id,lang);
+        if (allSteps && ranked.isPresent()) {
+            var entry = ranked.orElseThrow();
+            boolean different = fx(() -> {
+                StudyView view=app.current();
+                layout();
+                var menu=(MenuButton)view.lookup("#method-select");
+                var badge=(Label)view.lookup("#codetop-rank");
+                require(menu.getItems().size()==entry.methods().size(),id+" method count");
+                require(menu.getItems().getFirst().getText().startsWith("最优解"),id+" preferred order");
+                require(menu.getItems().stream().filter(m->m.isDisable()).count()==1,id+" active option");
+                require(menu.getItems().stream().anyMatch(m->m.isDisable()&&m.getId().equals("solve-"+id)),id+" active solver");
+                require(badge.getText().contains(entry.frequency()+" 次"),id+" frequency");
+                require(view.player.index()==0,id+" initial step");
+                if (view.input.equals(input)) return false;
+                view.runFromStart(input);
+                return true;
+            });
+            if (different) ready(id,lang);
+        } else if (allSteps) {
+            fx(() -> {
+                StudyView view=app.current();
+                require(view.player.index()==0 && view.input.equals(input),id+" first example");
+                return null;
+            });
+        }
         var s = fx(() -> app.current());
         CodeArea area = fx(() -> {
             s.watch.editor.setBreakpoints(java.util.Set.of());
@@ -88,29 +246,39 @@ public final class ContinuityAudit {
         });
         Thread.sleep(275);
         int end = fx(() -> s.player.trace().size()-1);
-        int goal = Math.min(end, CHANGES[slot]);
+        int goal = allSteps ? end : Math.min(end, CHANGES[slot]);
         var done = new CompletableFuture<String>();
         fx(() -> {
             layout(); validateState(s,area);
+            var slide = (Region)area.lookup(".j-execution-slide");
+            require(slide != null && slide.isMouseTransparent(),id+" execution frame");
             var timer = new AnimationTimer() {
                 int last = -1, pulses, observed, wrapped, crossings, repeated, source = -1, lag, maxLag;
                 boolean seen;
+                long started, previous;
+                final PulseTimes intervals=new PulseTimes();
                 @Override public void handle(long now) {
                     try {
                         int at = s.player.index();
+                        if (pulses==0) started=now;
+                        else if(allSteps) intervals.record(now-previous);
+                        previous=now;
                         pulses++;
                         require(s.watch.editor.highlightedLine()==s.player.frame().line(),id+" pulse mismatch");
                         int line = s.player.frame().line();
                         if (at != last) {
                             require(at == last+1, id + " event jump " + last + " -> " + at);
                             require(last < 0 || seen, id + " L" + source + " did not enter viewport");
+                            if (source>0 && source!=line) {
+                                require(slide.isVisible(),lang.label()+" "+id+" #"+at+" L"+source+" -> L"+line+" missing slide");
+                            }
                             if (source == line) repeated++;
                             if (source > 0 && Math.abs(line-source)>3) crossings++;
                             source = line; last = at; seen = false; lag = 0;
-                            layout();validateState(s,area);
                         }
                         if (!seen) {
-                            layout();
+                            layoutPlayback(s);
+                            validateState(s,area);
                             if (visible(area,line)) {
                                 seen = true; observed++;
                                 maxLag = Math.max(maxLag,lag);
@@ -119,21 +287,24 @@ public final class ContinuityAudit {
                         }
                         if (at>=goal && seen) {
                             s.pause(); stop();
+                            if (allSteps) require(observed==end+1,id+" skipped event");
+                            require(maxLag==0,lang.label()+" "+id+" missed first layout, lag "+maxLag);
+                            String timing=allSteps ? intervals.columns(now-started) : "";
                             done.complete(String.format(Locale.ROOT,"%s\t%s\t%s\t%dx%d\t%.2f\t%d\t%d\t%d\t%d\t%d\t%d",
-                                    cpp?"C++":"Java",id,theme,size[0],size[1],speed,pulses,observed,wrapped,crossings,repeated,maxLag));
+                                    lang.label(),id,theme,size[0],size[1],speed,pulses,observed,wrapped,crossings,repeated,maxLag)+timing);
                         }
                     } catch(Throwable failure) { stop(); s.pause(); done.completeExceptionally(failure); }
                 }
             };
             timer.start();s.toggle();return null;
         });
-        String report = done.get(60,TimeUnit.SECONDS);
+        String report = done.get(60L+(long)Math.ceil(goal*1.8/speed),TimeUnit.SECONDS);
         List<Integer> jumps = List.of(end,0,end/2,Math.max(0,end/2-1),end-1,1,0,end/3,goal);
         for (int pos:jumps) {
-            fx(() -> {s.seek(pos);layout();validateState(s,area);return null;});
+            fx(() -> {s.seek(pos);layoutPlayback(s);validateState(s,area);return null;});
             Thread.sleep(135);
             fx(() -> {
-                layout();validateState(s,area);
+                layoutPlayback(s);validateState(s,area);
                 require(s.player.index()==pos && visible(area,s.player.frame().line()),id+" seek "+pos+" L"+s.player.frame().line());
                 return null;
             });
@@ -141,10 +312,10 @@ public final class ContinuityAudit {
         return report + "\t" + jumps.size() + "\tPASS";
     }
 
-    private record Selection(int index, int size, int source, int target, double speed, Op action,
+    private record Selection(Language from, int index, int size, int source, int target, double speed, Op action,
                              VisualBoard board, int changes, boolean firstVisible) {}
 
-    private static Selection changeLanguage(int slot, boolean cpp) {
+    private static Selection changeLanguage(int slot, Language lang) {
         StudyView before = app.current();
         int[] size = SIZES[slot % SIZES.length];
         root.setMinSize(0,0); root.setPrefSize(size[0],size[1]); root.resize(size[0],size[1]);
@@ -155,28 +326,28 @@ public final class ContinuityAudit {
         before.watch.editor.setWrapText(true); before.seek(index); layout();
         validateState(before,(CodeArea)before.watch.editor.lookup(".code-area"));
         var position = CppCatalog.sourcePosition(before.lesson.id(),before.player.trace(),index);
-        int target = cpp ? position.cppLine() : position.javaLine();
+        int target = position.line(lang);
         int source = before.player.frame().line();
         Op operation = before.player.frame().op();
         int changes = slot % 7 == 0 ? 3 : 1;
         for (int i=0; i<changes; i++) {
-            boolean next = i % 2 == 0 ? cpp : !cpp;
-            int line = next == cpp ? target : source;
-            app.current().watch.language.getItems().get(next ? 1 : 0).fire();
+            Language next = i % 2 == 0 ? lang : before.language;
+            int line = position.line(next);
+            app.current().watch.language.getItems().get(next.ordinal()).fire();
             var after = app.current();
-            require(after.cpp == next && after.watch.editor.isCpp() == next, "Language selector");
+            require(after.language == next && after.watch.editor.language() == next, "Language selector");
             require(after.canvas == before.canvas, "Canvas replaced during switch");
             require(after.watch.editor.highlightedLine() == line, before.lesson.id()+" preview L"+line);
         }
         // Measure the first layout on this same FX turn, before a deferred worker callback.
         layout();
         var area = (CodeArea)app.current().watch.editor.lookup(".code-area");
-        return new Selection(index,count,source,target,speed,operation,before.canvas,changes,visible(area,target));
+        return new Selection(before.language,index,count,source,target,speed,operation,before.canvas,changes,visible(area,target));
     }
 
     private static void auditSwitches(Path target) throws Exception {
         try (var writer = Files.newBufferedWriter(target)) {
-            writer.write("lesson\tto\tstep\ttotal\tfrom_line\tto_line\tspeed\tswitches\tvisible_first_layout\tstatus\n");
+            writer.write("lesson\tfrom\tto\tstep\ttotal\tfrom_line\tto_line\tspeed\tswitches\tvisible_first_layout\tstatus\n");
             int i = 0, changes = 0, first = 0;
             for (var lesson : Catalog.all()) {
                 int slot = i++;
@@ -184,10 +355,14 @@ public final class ContinuityAudit {
                     if (slot % 6 == 0) app.setTheme(THEMES[(slot / 6) % THEMES.length]);
                     app.open(lesson); return null;
                 });
-                ready(lesson.id(),false);
-                for (boolean cpp : List.of(true,false)) {
-                    var selection = fx(() -> changeLanguage(slot*2+(cpp ? 0 : 1),cpp));
-                    ready(lesson.id(),cpp);
+                ready(lesson.id(),Language.JAVA);
+                // A complete directed cycle across all six language pairs, ending on Java.
+                int direction=0;
+                for (Language lang : List.of(Language.CPP, Language.PYTHON, Language.JAVA,
+                        Language.PYTHON, Language.CPP, Language.JAVA)) {
+                    int round=6*slot+direction++;
+                    var selection = fx(() -> changeLanguage(round,lang));
+                    ready(lesson.id(),lang);
                     fx(() -> {
                         layout();
                         var view = app.current();
@@ -202,14 +377,419 @@ public final class ContinuityAudit {
                     });
                     require(errors.isEmpty(),errors.toString());
                     changes += selection.changes();
-                    if (selection.firstVisible()) first++;
-                    writer.write(String.format(Locale.ROOT,"%s\t%s\t%d\t%d\t%d\t%d\t%.2f\t%d\t%b\tPASS\n",
-                            lesson.id(),cpp?"C++":"Java",selection.index()+1,selection.size(),selection.source(),
+                    require(selection.firstVisible(),lesson.id()+" line not visible on first layout");
+                    first++;
+                    writer.write(String.format(Locale.ROOT,"%s\t%s\t%s\t%d\t%d\t%d\t%d\t%.2f\t%d\t%b\tPASS\n",
+                            lesson.id(),selection.from().label(),lang.label(),selection.index()+1,selection.size(),selection.source(),
                             selection.target(),selection.speed(),selection.changes(),selection.firstVisible()));
                     writer.flush();
                 }
-                if (i % 12 == 0) System.out.printf("Lessons %d, menu changes %d, visible on first layout %d/%d%n",
-                        i,changes,first,i*2);
+                if (i % 12 == 0 || i==Catalog.all().size()) System.out.printf("Lessons %d, menu changes %d, visible on first layout %d/%d%n",
+                        i,changes,first,i*6);
+            }
+        }
+    }
+
+    // Exercise the menu while the real timeline is running, not just after a seek.
+    private static void auditLiveSwitches(Path target) throws Exception {
+        Language[] cycle={Language.CPP, Language.PYTHON, Language.JAVA,
+                Language.PYTHON, Language.CPP, Language.JAVA};
+        try (var writer=Files.newBufferedWriter(target)) {
+            writer.write("lesson\tfrom\tto\tspeed\tstep\tfrom_line\tto_line\tnext_step\tnext_line\tstatus\n");
+            int i=0;
+            for (String id:Catalog.STARS) {
+                int slot=i++;
+                fx(() -> {
+                    app.setTheme(THEMES[slot%THEMES.length]);
+                    app.openWithInput(id,Catalog.get(id).examples().getFirst().input());
+                    return null;
+                });
+                ready(id,Language.JAVA);
+                for (int j=0; j<cycle.length; j++) {
+                    Language next=cycle[j];
+                    int round=slot*cycle.length+j;
+                    double rate=Player.SPEEDS.get(round%Player.SPEEDS.size());
+                    var done=new CompletableFuture<String>();
+                    fx(() -> {
+                        StudyView src=app.current();
+                        int[] size=SIZES[round%SIZES.length];
+                        root.setMinSize(0,0); root.setPrefSize(size[0],size[1]); root.resize(size[0],size[1]);
+                        int count=src.player.trace().size();
+                        int at=1+(round*13)%(count-3);
+                        int from=src.player.trace().at(at).line();
+                        int to=CppCatalog.sourcePosition(id,src.player.trace(),at).line(next);
+                        int follow=CppCatalog.sourcePosition(id,src.player.trace(),at+1).line(next);
+                        Op op=src.player.trace().at(at).op();
+                        src.watch.editor.setWrapText(true);
+                        src.watch.editor.setBreakpoints(java.util.Set.of());
+                        src.transport.selectSpeed(rate);
+                        src.seek(at-1);
+                        layout();
+                        var timer=new AnimationTimer() {
+                            boolean switched, resumed;
+                            @Override public void handle(long now) {
+                                try {
+                                    StudyView view=app.current();
+                                    if (!switched) {
+                                        require(view==src && src.player.playing() && src.player.speed()==rate, id+" start");
+                                        if (src.player.index()==at-1) return;
+                                        require(src.player.index()==at && src.player.frame().line()==from, id+" first move");
+                                        layoutPlayback(src);
+                                        var before=(CodeArea)src.watch.editor.lookup(".code-area");
+                                        validateState(src,before);
+                                        require(visible(before,from),id+" before switch");
+                                        var origin=src.watch.editor.highlightBounds().orElseThrow();
+                                        src.watch.language.getItems().get(next.ordinal()).fire();
+                                        view=app.current();
+                                        layout();
+                                        var band=(Region)view.watch.editor.lookup(".j-execution-slide");
+                                        require(band.isVisible() && Math.abs(band.getLayoutY()-origin.getMinY())<1,
+                                                id+" "+next+" missing position on language change: origin "+origin+" current "+band.getBoundsInParent()+" visible "+band.isVisible()+" viewport "+band.getParent().getLayoutBounds());
+                                        switched=true;
+                                    }
+                                    String point=id+" "+src.language+" -> "+next+" step "+(at+1);
+                                    require(view.language==next && view.canvas==src.canvas, point+" canvas");
+                                    var area=(CodeArea)view.watch.editor.lookup(".code-area");
+                                    if (!resumed) {
+                                        require(view.watch.editor.highlightedLine()==to && visible(area,to),point+" preview");
+                                        if (view.loading || !view.ready()) return;
+                                        require(view.player.index()==at && view.player.trace().size()==count
+                                                && view.player.frame().op()==op && view.input.equals(src.input),point+" restore");
+                                        layoutPlayback(view);
+                                        validateState(view,area);
+                                        resumed=true;
+                                    }
+                                    require(view.player.playing() && view.player.speed()==rate,point+" resume");
+                                    if (view.player.index()==at) {
+                                        require(view.watch.editor.highlightedLine()==to,point+" switched highlight");
+                                        return;
+                                    }
+                                    require(view.player.index()==at+1 && view.player.frame().line()==follow,point+" next move");
+                                    layoutPlayback(view);
+                                    validateState(view,area);
+                                    require(visible(area,follow),point+" following highlight");
+                                    view.pause();
+                                    stop();
+                                    done.complete(String.format(Locale.ROOT,"%s\t%s\t%s\t%.2f\t%d\t%d\t%d\t%d\t%d\tPASS",
+                                            id,src.language.label(),next.label(),rate,at+1,from,to,at+2,follow));
+                                } catch (Throwable failure) {
+                                    stop();
+                                    done.completeExceptionally(failure);
+                                }
+                            }
+                        };
+                        timer.start();
+                        src.toggle();
+                        return null;
+                    });
+                    String row=done.get(60,TimeUnit.SECONDS);
+                    require(errors.isEmpty(),errors.toString());
+                    writer.write(row+"\n"); writer.flush(); System.out.println(row);
+                }
+            }
+        }
+    }
+
+    private static void awaitListing(Callable<Boolean> ready) throws Exception {
+        long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(40);
+        while (!fx(ready)) {
+            if (System.nanoTime()>deadline) throw new AssertionError("Listing timed out");
+            Thread.sleep(28);
+        }
+        require(errors.isEmpty(),errors.toString());
+    }
+    private static Region band(JavaEditor e) {return (Region)e.lookup(".j-execution-slide");}
+    private static void listing(StringBuilder rows,JavaEditor e,Language lang,String view,int index,
+                                int before,int line,boolean transfer) {
+        String where=lang+" "+view+" #"+(index+1);
+        require(e.language()==lang && e.highlightedLine()==line && line>0,where+" source");
+        require(e.highlightBounds().isPresent() && visible((CodeArea)e.lookup(".code-area"),line),where+" offscreen");
+        require(before>0,where+" no prior position");
+        if (transfer || line!=before) require(band(e).isVisible(),where+" missing moving frame");
+        rows.append(lang.label()).append('\t').append(view).append('\t').append(index+1).append('\t')
+                .append(before).append('\t').append(line).append('\t').append(transfer).append("\tPASS\n");
+    }
+
+    /** Switch listings before the previous motion finishes, then verify both comparison panes. */
+    private static void auditListings(Path target) throws Exception {
+        var rows=new StringBuilder("language\tview\tstep\tfrom_line\tto_line\ttransfer\tstatus\n");
+        fx(() -> {
+            app.setTheme("米色");
+            root.setMinSize(0,0);root.setPrefSize(1440,854);root.resize(1440,854);
+            layout();return null;
+        });
+        for (Language lang:Language.values()) {
+            fx(() -> {if (app.current().language!=lang) app.switchLanguage(lang);return null;});
+            ready("binary",lang);
+            fx(() -> {
+                var view=app.current();
+                var watch=view.watch;
+                var editor=watch.editor;
+                editor.setWrapText(true);
+                view.speed(.75);
+                layout();
+                for (int pos:new int[]{4,6,8,14,2,4}) {
+                    int old=editor.highlightedLine();
+                    view.seek(pos);layout();
+                    int line=view.player.frame().line();
+                    listing(rows,editor,lang,"seek",pos,old,line,false);
+                    for (int mode:new int[]{1,0}) {
+                        var origin=editor.highlightBounds().orElseThrow();
+                        watch.mode.getSelectionModel().select(mode);layout();
+                        listing(rows,editor,lang,mode==1?"ACM":"Solution",pos,line,line,true);
+                        require(Math.abs(origin.getMinY()-editor.highlightBounds().orElseThrow().getMinY())<1,
+                                lang+" changed position on mode change");
+                    }
+                }
+                return null;
+            });
+            awaitListing(() -> !band(app.current().watch.editor).isVisible());
+        }
+        fx(() -> {
+            app.switchTo(AlgoStudio.ScreenMode.COMPARE);
+            app.comparison.choose(0);app.comparison.showSources(true);
+            layout();return null;
+        });
+        awaitListing(() -> app.comparison.ready());
+        var pair=Comparison.PAIRS.getFirst();
+        for (Language lang:Language.values()) {
+            fx(() -> {
+                var c=app.comparison;layout();
+                int index=c.index();
+                int left=c.source(true).highlightedLine(),right=c.source(false).highlightedLine();
+                int nextLeft=CppCatalog.sourcePosition(pair.a(),c.result(true),index).line(lang);
+                int nextRight=CppCatalog.sourcePosition(pair.b(),c.result(false),index).line(lang);
+                require(c.source(true).language()!=lang,lang+" switch precondition");
+                app.switchLanguage(lang);layout();
+                listing(rows,c.source(true),lang,pair.a(),index,left,nextLeft,true);
+                listing(rows,c.source(false),lang,pair.b(),index,right,nextRight,true);
+                return null;
+            });
+            awaitListing(() -> app.comparison.ready());
+            fx(() -> {
+                var c=app.comparison;
+                c.speed(.75);layout();
+                int total=25;
+                require(Math.min(c.result(true).size(),c.result(false).size())>=total,"comparison size");
+                for (int j=0;j<2*total;j++) {
+                    int pos=j<total ? j : 2*total-j-1;
+                    int left=c.source(true).highlightedLine(),right=c.source(false).highlightedLine();
+                    c.seek(pos);layout();
+                    listing(rows,c.source(true),lang,pair.a(),pos,left,c.result(true).at(pos).line(),false);
+                    listing(rows,c.source(false),lang,pair.b(),pos,right,c.result(false).at(pos).line(),false);
+                }
+                return null;
+            });
+            awaitListing(() -> !band(app.comparison.source(true)).isVisible() &&
+                    !band(app.comparison.source(false)).isVisible());
+        }
+        Files.writeString(target,rows);
+        System.out.println("Solution, ACM and simultaneous comparison listing checks passed.");
+    }
+
+    private static String variableText(Language language, String name, String text) {
+        return language==Language.PYTHON && name.startsWith("返回 · ") && "void".equals(text) ? "None" : text;
+    }
+    // Read the actual controls. Check the change marker relative to the previous
+    // teaching event, including when a seek skips the intervening frames.
+    private static int inspectVariables(StudyView view, String label) {
+        Frame frame=view.player.frame();
+        int step=view.player.index();
+        var prior=step==0 ? java.util.Map.<String,String>of() : view.player.trace().at(step-1).vars();
+        var tab=view.watch.inspector;
+        require(tab.getSelectionModel().getSelectedIndex()==0,label+" inspector");
+        var pane=(javafx.scene.control.ScrollPane)tab.getTabs().getFirst().getContent();
+        var children=((javafx.scene.layout.VBox)pane.getContent()).getChildren();
+        if (frame.vars().isEmpty()) {
+            require(children.size()==1 && children.getFirst() instanceof Label tip
+                    && tip.getText().equals("执行到赋值语句时，这里会显示变量。"),label+" stale rows");
+            return 0;
+        }
+        require(children.size()==frame.vars().size(),label+" variable count");
+        int i=0, changes=0;
+        for (var entry:frame.vars().entrySet()) {
+            String key=entry.getKey();
+            var cells=((javafx.scene.layout.HBox)children.get(i++)).getChildren();
+            var name=(Label)cells.get(0);
+            var value=(Label)cells.get(1);
+            var badge=(Label)cells.get(2);
+            String expected=variableText(view.language,key,entry.getValue());
+            String old=variableText(view.language,key,prior.get(key));
+            boolean changed=old!=null && !old.equals(expected);
+            require(key.equals(name.getText()) && expected.equals(value.getText()),label+" variable "+key);
+            require(badge.isVisible()==changed && value.getStyleClass().contains("gold")==changed,label+" marker "+key);
+            if (changed) changes++;
+        }
+        return changes;
+    }
+
+    private static void auditSamples(Path target) throws Exception {
+        // This check is for step data. Real-time interpolation is measured separately.
+        fx(() -> {app.reduced=true; return null;});
+        int n=0;
+        try (var writer=Files.newBufferedWriter(target)) {
+            writer.write("language\tlesson\tsample\tsteps\tvariables\tchanges\tempty_frames\treopened_step\tlines\tstatus\n");
+            for (Language lang:Language.values()) {
+                if (lang!=Language.JAVA) {
+                    fx(() -> {app.current().watch.language.getItems().get(lang.ordinal()).fire(); return null;});
+                    ready(null,lang);
+                }
+                int slot=0;
+                for (var lesson:Catalog.all()) {
+                    String id=lesson.id();
+                    int index=slot++;
+                    fx(() -> {
+                        if (index%12==0) app.setTheme(THEMES[(index/12)%THEMES.length]);
+                        app.open(lesson);
+                        return null;
+                    });
+                    ready(id,lang);
+                    for (int i=0; i<lesson.examples().size(); i++) {
+                        int sample=i+1;
+                        var example=lesson.examples().get(i);
+                        fx(() -> {
+                            StudyView view=app.current();
+                            if (sample>1 || view.player.index()!=0 || !view.input.equals(example.input())) {
+                                view.runFromStart(example.input());
+                            }
+                            return null;
+                        });
+                        ready(id,lang);
+                        String line=fx(() -> {
+                            StudyView view=app.current();
+                            String point=lang.label()+" "+id+" sample "+sample;
+                            require(view.input.equals(example.input()) && view.player.index()==0,point+" initial input");
+                            var trace=view.player.trace();
+                            require(trace.result().equals(example.expected()),point+" result");
+                            int size=trace.size(), middle=size/2;
+                            var area=(CodeArea)view.watch.editor.lookup(".code-area");
+                            view.watch.inspector.getSelectionModel().selectFirst();
+                            int variables=0, changes=0, empty=0;
+                            var lines=new java.util.StringJoiner(",");
+                            for (int at=0; at<size; at++) {
+                                if (at==middle) view.watch.toggleInspector();
+                                view.seek(at);
+                                if (at==middle) view.watch.toggleInspector();
+                                require(view.player.index()==at,point+" seek "+at);
+                                validateState(view,area);
+                                Frame active=view.player.frame();
+                                lines.add(Integer.toString(view.watch.editor.highlightedLine()));
+                                if (active.vars().isEmpty()) empty++;
+                                variables+=active.vars().size();
+                                changes+=inspectVariables(view,point+" step "+(at+1));
+                            }
+                            require(view.player.frame().op()==Op.OUTPUT,point+" final frame");
+                            view.seek(middle);
+                            validateState(view,area);
+                            inspectVariables(view,point+" reverse");
+                            return String.format(Locale.ROOT,"%s\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%s\tPASS",
+                                    lang.label(),id,sample,size,variables,changes,empty,middle+1,lines);
+                        });
+                        require(errors.isEmpty(),errors.toString());
+                        writer.write(line+"\n");
+                        if (++n%50==0) System.out.printf("%d samples checked. %s %s%n",n,lang.label(),id);
+                    }
+                    writer.flush();
+                }
+            }
+        }
+        System.out.println("All sample steps checked: "+n);
+    }
+
+    /**
+     * Play the complete first example of each benchmark at the study speed.
+     * Sample the visible frame every pulse until it rejoins the source row.
+     */
+    private static void auditStudySpeed(Path target) throws Exception {
+        try (var writer=Files.newBufferedWriter(target)) {
+            writer.write("language\tlesson\ttheme\tlogical_size\tspeed\tstep\tfrom_line\tline\tinterval_ms\tsettle_ms"+
+                    "\tfrom_y\tfrom_h\tto_y\tto_h\tintermediate_positions\tstatus\n");
+            for (Language lang:Language.values()) {
+                if (lang!=Language.JAVA) {
+                    fx(() -> {app.current().watch.language.getItems().get(lang.ordinal()).fire();return null;});
+                    ready(null,lang);
+                }
+                int slot=lang.ordinal();
+                for (String id:Catalog.STARS) {
+                    String theme=THEMES[slot%THEMES.length];
+                    int[] size=SIZES[slot++%SIZES.length];
+                    String input=Catalog.get(id).examples().getFirst().input();
+                    fx(() -> {app.setTheme(theme);app.openWithInput(id,input);return null;});
+                    ready(id,lang);
+                    StudyView s=fx(app::current);
+                    CodeArea area=fx(() -> {
+                        require(s.input.equals(input),id+" input");
+                        s.watch.editor.setBreakpoints(java.util.Set.of());
+                        s.watch.editor.setWrapText(true);
+                        s.transport.selectSpeed(.75); s.seek(0);
+                        root.setMinSize(0,0);root.setPrefSize(size[0],size[1]);root.resize(size[0],size[1]);
+                        layout();
+                        return (CodeArea)s.watch.editor.lookup(".code-area");
+                    });
+                    Thread.sleep(420);
+                    int count=fx(() -> s.player.trace().size());
+                    var done=new CompletableFuture<String>();
+                    fx(() -> {
+                        layout();validateState(s,area);
+                        var slide=(Region)area.lookup(".j-execution-slide");
+                        String point=lang.label()+" "+id;
+                        require(slide!=null && !slide.isVisible() && slide.isMouseTransparent(),point+" initial frame");
+                        var timer=new AnimationTimer() {
+                            final StringBuilder rows=new StringBuilder();
+                            int index, from, line=s.player.frame().line(), changes;
+                            long entered, previous;
+                            double y,h,lastY,lastH;
+                            boolean moving;
+                            @Override public void handle(long now) {
+                                try {
+                                    int pos=s.player.index();
+                                    int active=s.player.frame().line();
+                                    require(s.player.speed()==.75 && s.watch.editor.highlightedLine()==active,point+" state");
+                                    if (entered==0) {
+                                        entered=now;
+                                        require(pos==0 && visible(area,active),point+" first step");
+                                    }
+                                    if (pos!=index) {
+                                        require(!moving && pos==index+1,point+" skipped step "+index);
+                                        index=pos;from=line;line=active;
+                                        previous=entered;entered=now;
+                                        layoutPlayback(s);validateState(s,area);
+                                        require(visible(area,line),point+" first layout "+pos);
+                                        require(slide.isVisible()==(from!=line),point+" slide activation "+pos);
+                                        var start=s.watch.editor.highlightBounds().orElseThrow();
+                                        y=lastY=start.getMinY();h=lastH=start.getHeight();changes=0;
+                                        moving=true;
+                                    }
+                                    if (!moving) return;
+                                    layoutPlayback(s);
+                                    if (slide.isVisible()) {
+                                        if (Math.abs(slide.getLayoutY()-lastY)>.05 || Math.abs(slide.getHeight()-lastH)>.05) {
+                                            lastY=slide.getLayoutY();lastH=slide.getHeight();changes++;
+                                        }
+                                        return;
+                                    }
+                                    var end=s.watch.editor.highlightBounds().orElseThrow();
+                                    require(visible(area,line) && area.getParagraphGraphic(line-1).getParent()
+                                            instanceof Region row && row.getBackground()!=null,point+" landing "+pos);
+                                    if (line!=from) {
+                                        require(changes>=2,point+" step "+pos+" no intermediate frame");
+                                    }
+                                    rows.append(String.format(Locale.ROOT,
+                                            "%s\t%s\t%s\t%dx%d\t0.75\t%d\t%d\t%d\t%.1f\t%.1f\t%.2f\t%.2f\t%.2f\t%.2f\t%d\tPASS\n",
+                                            lang.label(),id,theme,size[0],size[1],pos+1,from,line,(entered-previous)/1e6,
+                                            (now-entered)/1e6,y,h,end.getMinY(),end.getHeight(),changes));
+                                    moving=false;
+                                    if (pos+1==count) {stop();s.pause();done.complete(rows.toString());}
+                                } catch (Throwable e) {stop();s.pause();done.completeExceptionally(e);}
+                            }
+                        };
+                        timer.start();s.toggle();return null;
+                    });
+                    String lines=done.get(60L+2L*count,TimeUnit.SECONDS);
+                    require(lines.lines().count()==count-1 && errors.isEmpty(),id+" trace "+errors);
+                    writer.write(lines);writer.flush();
+                    System.out.println(lang.label()+" "+id+" "+count+" steps at 0.75x passed");
+                }
             }
         }
     }
@@ -233,20 +813,53 @@ public final class ContinuityAudit {
                 app.reduced=false;root=(Region)stage.getScene().getRoot();
                 return null;
             });
-            ready(null,false);
+            ready(null,Language.JAVA);
+            if (args.length > 1 && "--study-speed".equals(args[1])) {
+                auditStudySpeed(target);
+                return;
+            }
+            if (args.length > 1 && "--listings".equals(args[1])) {
+                auditListings(target);
+                return;
+            }
+            if (args.length > 1 && "--sample-steps".equals(args[1])) {
+                auditSamples(target);
+                return;
+            }
+            if (args.length > 1 && "--live-switches".equals(args[1])) {
+                auditLiveSwitches(target);
+                return;
+            }
+            if (args.length > 1 && "--speed-changes".equals(args[1])) {
+                auditSpeedChanges(target);
+                return;
+            }
             if (args.length > 1 && "--switches".equals(args[1])) {
                 auditSwitches(target);
                 return;
             }
+            boolean ranked = args.length>1 && "--codetop".equals(args[1]);
+            boolean others = args.length>1 && "--other-courses".equals(args[1]);
+            boolean fullPlayback = ranked || others;
+            require(args.length == 1 || fullPlayback, "unknown playback mode");
+            require(TOPICS.length==Player.SPEEDS.size() && CHANGES.length==TOPICS.length, "missing playback speed");
             try (var writer = Files.newBufferedWriter(target)) {
-                writer.write("language\tlesson\ttheme\tlogical_size\tspeed\tpulses\tvisible_events\twrapped\tline_jumps_gt3\tsame_line\textra_layout_pulses\tseeks\tstatus\n");
-                for (boolean cpp:List.of(false,true)) {
-                    if (cpp) {
-                        fx(() -> {app.current().watch.language.getItems().get(1).fire();return null;});
-                        ready(null,true);
+                writer.write("language\tlesson\ttheme\tlogical_size\tspeed\tpulses\tvisible_events\twrapped\tline_jumps_gt3\tsame_line\textra_layout_pulses"+(fullPlayback?"\tduration_ms\tmedian_pulse_gap_ms\tp95_pulse_gap_ms\tmax_pulse_gap_ms\tgaps_gt50_ms":"")+"\tseeks\tstatus\n");
+                List<String> ids;
+                if (ranked) {
+                    ids = CodeTop.all().stream().flatMap(e->e.methods().stream()).map(CodeTop.Method::id).toList();
+                    require(ids.stream().allMatch(id -> CodeTop.forProblem(id).isPresent()), "missing ranked lesson");
+                } else if (others) {
+                    ids = Catalog.all().stream().map(lesson -> lesson.id())
+                            .filter(id -> CodeTop.forProblem(id).isEmpty()).toList();
+                } else ids = List.of(TOPICS);
+                for (Language lang:Language.values()) {
+                    if (lang != Language.JAVA) {
+                        fx(() -> {app.current().watch.language.getItems().get(lang.ordinal()).fire();return null;});
+                        ready(null,lang);
                     }
-                    for (int slot=0;slot<Player.SPEEDS.size();slot++) {
-                        String row = check(cpp,slot);
+                    for (int slot=0;slot<ids.size();slot++) {
+                        String row = check(lang,slot,ids.get(slot),fullPlayback);
                         writer.write(row+"\n");writer.flush();System.out.println(row);
                         require(errors.isEmpty(),errors.toString());
                     }

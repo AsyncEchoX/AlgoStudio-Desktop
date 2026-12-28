@@ -1,0 +1,50 @@
+name=最长公共前缀 · 横向缩短公共前缀
+topics=字符串
+difficulty=1
+lc=14
+slug=longest-common-prefix
+scene=搜索框收到一组候选单词，需要补全所有候选都一致的开头。任何一行提前结束或当前列不同，都不能继续向右补全。 本次练习采用横向缩短公共前缀。
+format=第一行输入至多 32 个小写英文单词，每个最多 80 个字母，用空格分开。两个英文双引号表示空单词，[] 表示空列表。输出公共前缀。
+pre=先手算第一个样例，标出需要保存的状态。建议对照逐列比较并在首个分歧处停止，比较两者的访问顺序和额外空间。
+idea=以第一个单词为当前前缀，依次与下一个单词从头比较。只保留已经匹配的公共部分，一旦长度缩为零即可停止。
+proof=加入新词时，任何共同前缀都必须是此前公共前缀的前段。逐字符匹配到第一个不同位置，得到的正好是已读所有单词的最长公共前缀。
+vars=len 只减不增，记录公共前缀长度。j 是当前词已匹配的字符数，words[0] 始终作为参照。
+invariant=当前前缀能匹配所有已经扫描的词，加入新词只能保持或缩短它。
+time=O(n+S)，n 为单词个数，S 为所有输入单词的总长度。
+space=O(1) 辅助空间，返回时才截取前缀。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　dog racecar car → ""　ab abc abacus → ab
+mistakes=要先检查当前词是否读到结尾。公共部分已经为空时，后续单词不能使它变长。
+pitch=我采用横向缩短公共前缀。以第一个单词为当前前缀，依次与下一个单词从头比较。当前前缀能匹配所有已经扫描的词，加入新词只能保持或缩短它。 时间复杂度为 O(n+S)，n 为单词个数，S 为所有输入单词的总长度。
+template=public String longestCommonPrefix(String[] words) {\n    if (words.length == 0) return "";\n    int len = words[0].length();\n    for (int i = 1; i < words.length && len > 0; i++) {\n        String word = words[i];\n        int j = 0;\n        while (j < len && j < word.length() && words[0].charAt(j) == word.charAt(j)) j++;\n        len = j;\n    }\n    return words[0].substring(0, len);\n}
+case=flower flow flight => fl
+case=dog racecar car => ""
+case=ab abc abacus => ab
+case=a a a => a
+case=solo => solo
+case=cat "" car => ""
+case=[] => ""
+run=String[] a=in.words(); in.check(a.length<=32,"最多 32 个单词"); for(int i=0;i<a.length;i++){ if(a[i].equals("\"\""))a[i]=""; in.check(a[i].matches("[a-z]{0,80}"),"每项限 80 个小写字母"); } return s.longestCommonPrefix(a);
+%%
+    public String longestCommonPrefix(String[] words) { // 求所有字符串的公共前缀
+        //> t.row("单词",words).step(START,"公共前缀必须位于每个单词的开头。");
+        if (words.length == 0) { // 没有单词
+            //< t.step(RETURN_FUNCTION,"空列表没有非空前缀。");
+            return ""; // 空前缀
+        }
+        int len = words[0].length(); // 第一项本身就是初始前缀
+        //> t.row("首词",STRING,words[0]).range(0,len).step(SELECT_RANGE,"最初保留整个首词，长度 "+len+"。");
+        for (int i = 1; i < words.length && len > 0; i++) { // 依次吸收新词
+            String word = words[i]; // 取待比较词
+            int j = 0; // 从单词开头比较
+            //> t.use("单词").focus(i).row("比较词",STRING,word).var("可用长度",len).step(READ,"检查第 "+(i+1)+" 个词。");
+            while (j < len && j < word.length() && words[0].charAt(j) == word.charAt(j)) { // 不能超过任一侧边界
+                j++; // 又成功匹配一个字符
+                //> t.use("首词").focus(j-1).use("比较词").focus(j-1).step(MOVE_POINTER,"已经匹配 "+j+" 个字符。");
+            }
+            //< t.var("已匹配",j).quiz("新的公共前缀有多长？",j,"只保留刚才从头连续匹配的位置。").step(COMPARE,"遇到差异或其中一侧结束，匹配长度为 "+j+"。");
+            len = j; // 收缩到双方共有部分
+            //> t.use("首词").range(0,len).focus().step(SELECT_RANGE,"保留长度 "+len+"。");
+        }
+        //< t.use("首词").range(0,len).step(RETURN_FUNCTION,"保留部分就是全部单词的共同开头。");
+        return words[0].substring(0, len); // 只复制最终答案
+    }

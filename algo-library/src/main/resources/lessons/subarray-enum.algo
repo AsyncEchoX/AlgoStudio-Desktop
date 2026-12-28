@@ -1,0 +1,43 @@
+name=和为 K 的子数组 · 枚举起点滚动求和
+topics=数组与双指针
+difficulty=2
+lc=560
+slug=subarray-sum-equals-k
+scene=每次记录可能是收入、支出或零。找出净额恰好等于目标值的所有非空连续时段，返回时段总数。 本次练习采用枚举起点滚动求和。
+format=第一行整数数组，第二行目标和 k，输出和恰为 k 的非空连续子数组个数。允许负数。
+pre=先手算第一个样例，标出需要保存的状态。建议对照前缀和出现次数表，比较两者的访问顺序和额外空间。
+idea=固定每个左端点，令右端逐步右移并维护区间和。每当累计值与目标相等就增加一次计数。
+proof=每个非空子数组都拥有唯一的左右端点。向右扩张时只需加上刚进入的元素，逐对枚举即可精确统计所有满足目标的区间。
+vars=l、r 是包含两端的区间，sum 用宽整数累加，ans 为命中总数。
+invariant=每次加入新右端时，累计值恰好是从固定左端到当前右端的和，已经核对的区间不再回访。
+time=O(n²)，枚举 n(n+1)/2 个区间，每个区间只增加一次加法。
+space=O(1)，只保留一个区间的和与计数。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 -1 0 / 0 → 3　0 0 0 / 0 → 6
+mistakes=允许负数时当前和超过目标不能提前停止。命中后也要继续搜索，后续零或抵消的元素可能带来新解。
+pitch=我采用枚举起点滚动求和。固定每个左端点，令右端逐步右移并维护区间和。每次加入新右端时，累计值恰好是从固定左端到当前右端的和，已经核对的区间不再回访。 时间复杂度为 O(n²)，枚举 n(n+1)/2 个区间，每个区间只增加一次加法。
+template=public int subarraySum(int[] a, int k) {\n    int ans = 0;\n    for (int l = 0; l < a.length; l++) {\n        long sum = 0;\n        for (int r = l; r < a.length; r++) {\n            sum += a[r];\n            if (sum == k) ans++;\n        }\n    }\n    return ans;\n}
+case=1 1 1|2 => 2
+case=1 -1 0|0 => 3
+case=0 0 0|0 => 6
+case=[]|0 => 0
+case=2147483647 1|-2147483648 => 0
+run=return s.subarraySum(in.ints(),in.num());
+%%
+    public int subarraySum(int[] a, int k) { // 枚举起点，持续扩张
+        int ans = 0; // 尚未命中
+        //> t.row("数组",a).var("目标",k).var("命中",ans).step(START,"从每个起点向右扩张，命中后仍可继续。");
+        for (int l = 0; l < a.length; l++) { // 每个下标都作为一次起点
+            long sum = 0; // 清空上轮累计和
+            //> t.ptr("l",l).range(l,l).focus().var("区间和",0).step(ENTER_LOOP,"固定起点 "+l+"。");
+            for (int r = l; r < a.length; r++) { // 至少包含一个元素
+                sum += a[r]; // 包含右端点
+                //> t.ptr("l",l,"r",r).range(l,r+1).focus(r).var("区间和",sum).quiz("这个子数组应计入吗？",sum==k,"只在累计和与目标恰好相等时计入。").step(COMPARE,"当前区间和为 "+sum+"。");
+                if (sum == k) { // 和与目标一致
+                    ans++; // 每个区间只计一次
+                    //> t.var("命中",ans).step(UPDATE_VARIABLE,"找到第 "+ans+" 个满足条件的区间。");
+                }
+            }
+        }
+        //< t.ptr().focus().range(0,a.length).step(RETURN_FUNCTION,"共有 "+ans+" 个非空子数组满足条件。");
+        return ans; // 所有端点对均已检查
+    }

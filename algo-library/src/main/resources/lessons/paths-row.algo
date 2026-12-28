@@ -1,0 +1,40 @@
+name=不同路径 · 短边滚动路径计数
+topics=动态规划
+difficulty=2
+lc=62
+slug=unique-paths
+scene=从网格左上角走到右下角，每次只能向右或向下走一格。数出所有不同的路线，包括整个网格只有一行或一列的情况。 本次练习采用短边滚动路径计数。
+format=第一行网格行数 m，第二行列数 n，均为 1～17。机器人从左上角到右下角，每步只能向下或向右，输出不同路径总数。
+pre=先手算第一个样例，标出需要保存的状态。建议对照网格路径计数，比较两者的访问顺序和额外空间。
+idea=想象将网格转到较短的一边作为列。第一排只有一种走法，其余每个位置都将上方和左方的路径数相加，在一维数组上反复覆盖。
+proof=当前位置的最后一步只有从上来或从左来两种互斥选择。更新前本格保存上一排路径数，左边已经保存本排路径数，两项之和是完整答案。
+vars=cols 是短边，rows 是长边，dp[j] 在写入前属于上排，写入后属于当前排。
+invariant=更新后当前排的左侧已经就绪，右侧尚未覆盖，首列则始终只有一条路径。
+time=O(mn)，填入网格对应的所有非边界状态。
+space=O(min(m,n))，只保留较短的一排。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 / 1 → 1　4 / 1 → 1
+mistakes=不要把第一项也当成普通状态更新，边界处只有一种方式可以到达。
+pitch=我采用短边滚动路径计数。想象将网格转到较短的一边作为列。更新后当前排的左侧已经就绪，右侧尚未覆盖，首列则始终只有一条路径。 时间复杂度为 O(mn)，填入网格对应的所有非边界状态。
+template=public int uniquePaths(int m, int n) {\n    int rows = Math.max(m, n), cols = Math.min(m, n);\n    int[] dp = new int[cols];\n    Arrays.fill(dp, 1);\n    for (int i = 1; i < rows; i++) {\n        for (int j = 1; j < cols; j++) dp[j] += dp[j - 1];\n    }\n    return dp[cols - 1];\n}
+case=3|7 => 28
+case=1|1 => 1
+case=4|1 => 1
+case=3|2 => 3
+case=17|17 => 601080390
+run=return s.uniquePaths(in.range(in.num(), 1, 17), in.range(in.num(), 1, 17));
+%%
+    public int uniquePaths(int m, int n) { // 按短边滚动
+        int rows = Math.max(m, n), cols = Math.min(m, n); // 交换两个方向不改变方案数
+        int[] dp = new int[cols]; // 只保留一排
+        Arrays.fill(dp, 1); // 第一排只能沿直线到达
+        //> t.row("滚动方案数",DP,dp).var("长边",rows).var("短边",cols).step(START,"第一排每格都有一种走法，第一列也始终为一。");
+        for (int i = 1; i < rows; i++) { // 从第二排开始
+            for (int j = 1; j < cols; j++) { // 第一列不必更新
+                //< t.focus(j).deps(j-1).var("排",i).var("左方",dp[j-1]).var("上方",dp[j]).quiz("当前位置有几种走法？",dp[j]+dp[j-1],"两种末步来源互不重叠。").step(READ,"合并左方 "+dp[j-1]+" 和上方 "+dp[j]+"。");
+                dp[j] += dp[j - 1]; // 保留本排累计
+                //> t.row("滚动方案数",DP,dp).focus(j).deps(j-1).step(UPDATE_DP,"当前位置更新为 "+dp[j]+"。");
+            }
+        }
+        //< t.done(cols-1).step(RETURN_FUNCTION,"最后一格保存整张网格的路径总数。");
+        return dp[cols - 1]; // 终点状态
+    }

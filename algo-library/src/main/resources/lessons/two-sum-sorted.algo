@@ -1,0 +1,56 @@
+name=两数之和 · 排序索引与双指针
+topics=数组与双指针,基础算法
+difficulty=1
+lc=1
+slug=two-sum
+scene=两笔记录的金额相加必须刚好等于目标。找出这两笔记录的下标，同一笔记录不能使用两次。 本次练习采用排序索引与双指针。
+format=第一行整数数组，第二行目标和。返回一对不同下标 [j, i]。若有多解先选 i 最小的，再选 j 最小的，无解输出 []。
+pre=先手算第一个样例，标出需要保存的状态。建议对照哈希表查找互补数，比较两者的访问顺序和额外空间。
+idea=只排序原数组下标。两端指针找到和等于目标的值组，分别取最小可用原下标，在所有命中组之间按约定取最早的一对。
+proof=和偏小时可排除当前左值，偏大时可排除当前右值。相等时每侧最早的原下标组成该值对的最佳候选，同值组要用两个不同位置。
+vars=idx 按值再按原下标排列，l 与 r 是有序位置，x 与 y 记录原数组中最佳下标。
+invariant=每个排序后的数字始终携带原始下标，指针排除的配对不可能再组成目标。
+time=O(n log n)，排序后两侧合计只跨过每组一次。
+space=O(n)，保存原始位置。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　3 3 / 6 → [0, 1]　[] / 1 → []
+mistakes=遇到第一个可行值对不一定命中最早的原下标。多解时需比较第二下标，再比较第一下标。
+pitch=我采用排序索引与双指针。只排序原数组下标。每个排序后的数字始终携带原始下标，指针排除的配对不可能再组成目标。 时间复杂度为 O(n log n)，排序后两侧合计只跨过每组一次。
+template=public int[] twoSum(int[] a, int target) {\n    Integer[] idx = new Integer[a.length];\n    for (int i = 0; i < a.length; i++) idx[i] = i;\n    Arrays.sort(idx, Comparator.comparingInt(i -> a[i]));\n    int l = 0, r = a.length - 1, x = -1, y = a.length;\n    while (l < r) {\n        long sum = (long)a[idx[l]] + a[idx[r]];\n        if (sum < target) l++; else if (sum > target) {\n            r--;\n        } else {\n            int p = r;\n            while (p > l + 1 && a[idx[p-1]] == a[idx[r]]) p--;\n            int i = Math.min(idx[l], idx[p]), j = Math.max(idx[l], idx[p]);\n            if (j < y || (j == y && i < x)) {\n                x = i;\n                y = j;\n            }\n            r = p - 1;\n            l++;\n        }\n    }\n    return x < 0 ? new int[0] : new int[]{x, y};\n}
+case=2 7 11 15|9 => [0, 1]
+case=3 3|6 => [0, 1]
+case=[]|1 => []
+case=3|6 => []
+case=2147483647 1|-2147483648 => []
+run=return s.twoSum(in.ints(),in.num());
+%%
+    public int[] twoSum(int[] a, int target) { // 用原下标保留排序前的位置
+        Integer[] idx = new Integer[a.length]; // 索引数组
+        //> t.row("原数组",a).var("target",target).step(START,"只重排索引，原数组保持不变。");
+        for (int i = 0; i < a.length; i++) idx[i] = i; // 初始顺序即原下标顺序
+        Arrays.sort(idx, Comparator.comparingInt(i -> a[i])); // 稳定排序保留相同值的原下标顺序
+        //> t.row("原下标",idx).row("有序值",Arrays.stream(idx).mapToInt(i->a[i]).toArray()).step(WRITE,"同值的一组中，最小的原下标排在前面。");
+        int l = 0, r = a.length - 1, x = -1, y = a.length; // 还没有候选
+        while (l < r) { // 必须取两个不同位置
+            long sum = (long)a[idx[l]] + a[idx[r]]; // 两端之和
+            //> t.use("有序值").ptr("l",l,"r",r).focus(l,r).var("sum",sum).quiz("和是否偏小？",sum<target,"和较小时要增大左值。").step(COMPARE,"当前配对和为 "+sum+"。");
+            if (sum < target) { // 更小的右值也不可能有解
+                l++; // 跨过左端
+            } else if (sum > target) { // 更大的左值也不可能有解
+                r--; // 跨过右端
+            } else { // 得到可行值对
+                int p = r; // 找最早可用的右值
+                while (p > l + 1 && a[idx[p-1]] == a[idx[r]]) p--; // 至少与左位置保持一格
+                int i = Math.min(idx[l], idx[p]), j = Math.max(idx[l], idx[p]); // 还原两个原始下标
+                //> t.use("原数组").focus(i,j).var("候选",List.of(i,j)).step(SELECT_RANGE,"候选原下标为 "+i+" 和 "+j+"。");
+                if (j < y || (j == y && i < x)) { // 先看第二下标
+                    x = i; // 保存前者
+                    y = j; // 保存后者
+                    //> t.use("原数组").done(x,y).var("答案",List.of(x,y)).step(UPDATE_VARIABLE,"这对下标比已有候选更早。");
+                }
+                r = p - 1; // 略过整组右值
+                l++; // 左端也向右推进
+            }
+        }
+        //< t.var("有解",x>=0).step(RETURN_FUNCTION,"输出最早的一对，若不存在则输出空数组。");
+        return x < 0 ? new int[0] : new int[]{x, y}; // 无解时保持空结果
+    }

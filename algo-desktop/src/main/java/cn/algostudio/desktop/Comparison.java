@@ -4,6 +4,7 @@ import cn.algostudio.core.*;
 import cn.algostudio.engine.Player;
 import cn.algostudio.debugger.JavaEditor;
 import cn.algostudio.library.Catalog;
+import cn.algostudio.library.CppCatalog;
 import cn.algostudio.renderer.VisualBoard;
 import javafx.application.Platform;
 import javafx.geometry.*;
@@ -41,8 +42,9 @@ final class Comparison extends BorderPane implements Controls.Target {
     private int ticket;
     private Future<?> task;
     private String input;
-    private boolean busy;
-    private int pendingIndex;
+    private boolean busy,stale;
+    private record Preview(int index,CppCatalog.SourcePosition left,CppCatalog.SourcePosition right,boolean playing){}
+    private Preview preview;
     Comparison(AlgoStudio app){
         this.app=app;style(this,"panel");
         a=new Side();b=new Side();
@@ -70,7 +72,8 @@ final class Comparison extends BorderPane implements Controls.Target {
     }
     private static boolean exists(String id){return Catalog.all().stream().anyMatch(l->l.id().equals(id));}
     int index(){return clock.index();}
-    boolean ready(){return !busy&&a.trace!=null&&b.trace!=null;}
+    boolean ready(){return !stale&&!busy&&a.trace!=null&&b.trace!=null;}
+    boolean playing(){return clock.playing();}
     Trace result(boolean left){return (left?a:b).trace;}
     JavaEditor source(boolean left){return (left?a:b).editor;}
     void showSources(boolean enabled){
@@ -102,7 +105,11 @@ final class Comparison extends BorderPane implements Controls.Target {
         s.board.setLight(app.light);s.board.setReduced(app.reduced);
         s.editor.setReduced(app.reduced);s.editor.setLight(app.light);s.editor.setFontSize(app.fontSize);
     }}
-    void pause(){clock.pause();update();}
+    void pause(){
+        clock.pause();
+        if(preview!=null&&preview.playing())preview=new Preview(preview.index(),preview.left(),preview.right(),false);
+        update();
+    }
     void pulse(long nanos){
         if(busy||clock.tick(nanos)==Player.Action.NONE)return;
         if(stops.contains(index())){clock.pause();app.toast("对比命中断点，已暂停双方。");}
@@ -114,36 +121,50 @@ final class Comparison extends BorderPane implements Controls.Target {
     }
     private void cancel(){
         ticket++;if(task!=null)task.cancel(true);
+        if(preview!=null){preview=null;a.clear();b.clear();}
         busy=false;show(cancel,false);
         controls.setDisable(true);message.setText("已取消 · 可重设共同输入");
     }
     void close(){cancel();clock.pause();}
-    void languageChanged(){
-        if(input!=null)generate(input,ready()?clock.index():pendingIndex);else reset();
+    void activate(){if(stale)languageChanged(true);}
+    void languageChanged(boolean active){
+        // A hidden comparison must not spawn two extra interpreters per language change.
+        stale=!active;
+        if(stale){
+            if(busy){ticket++;if(task!=null)task.cancel(true);}
+            return;
+        }
+        if(input==null){reset();return;}
+        Pair pair=list.getValue();
+        Preview state=ready()?new Preview(index(),a.position(pair.a),b.position(pair.b),clock.playing()):preview;
+        generate(input,state);
     }
     @Override public void reset(){
         var pair=list.getValue();
         if(pair!=null)generate(Catalog.get(pair.a).examples().getFirst().input());
     }
-    void generate(String value){generate(value,0);}
-    private void generate(String value,int position){
-        pendingIndex=position;
+    void generate(String value){generate(value,null);}
+    private void generate(String value,Preview state){
         if(task!=null)task.cancel(true);
-        pause();busy=true;controls.setDisable(true);show(cancel,true);
+        clock.pause();update();busy=true;preview=state;controls.setDisable(true);show(cancel,true);
         int job=++ticket;
         Pair pair=list.getValue();input=value;
-        message.setText("正在计算两条轨迹…");
-        a.clear();b.clear();mark();
+        message.setText(state==null?"正在计算两条轨迹…":"正在对齐 "+app.languageName()+" 的第 "+(state.index()+1)+" 步…");
         Lesson la=app.course(pair.a), lb=app.course(pair.b);
+        if(state==null){a.clear();b.clear();}
+        else{a.preview(la,state.left());b.preview(lb,state.right());}
+        mark();
         task=app.workers.submit(()->{
             try{
                 Trace ta=la.algorithm().run(value),tb=lb.algorithm().run(value);
                 Platform.runLater(()->{
                     if(job!=ticket)return;
                     busy=false;show(cancel,false);controls.setDisable(false);
-                    a.load(la,ta);b.load(lb,tb);
-                    clock.load(ta.size()>=tb.size()?ta:tb);clock.seek(position);
+                    a.load(la,ta,state!=null);b.load(lb,tb,state!=null);
+                    clock.load(ta.size()>=tb.size()?ta:tb);clock.seek(state==null?0:state.index());
                     controls.bindComparison(ta,tb);mark();
+                    if(preview!=null&&preview.playing()&&!stops.contains(index()))clock.play();
+                    preview=null;
                     message.setText(value.replace("\n","   /   "));
                     hint(message,value);render(false);
                 });
@@ -151,6 +172,7 @@ final class Comparison extends BorderPane implements Controls.Target {
                 Platform.runLater(()->{
                     if(job!=ticket)return;
                     busy=false;show(cancel,false);message.setText(clean(e));hint(message,clean(e));
+                    if(preview!=null){preview=null;a.clear();b.clear();}
                     a.text.setText("请检查两侧共同输入。"+clean(e));b.text.setText("修改共同输入后重新执行。");
                 });
             }
@@ -232,10 +254,29 @@ final class Comparison extends BorderPane implements Controls.Target {
                 ratio=split.getDividerPositions()[0];split.getItems().remove(editor);
             }
         }
-        void load(Lesson l,Trace t){
-            trace=t;title.setText(l.name());board.resetView();
-            if(!program.equals(l.solution())){
-                program=l.solution();breakpointKey=l.id()+(app.cpp?".cpp":"");installSource();
+        CppCatalog.SourcePosition position(String id){
+            return CppCatalog.sourcePosition(id,trace,Math.min(index(),trace.size()-1));
+        }
+        void preview(Lesson l,CppCatalog.SourcePosition position){
+            int line=position.line(app.language);
+            var origin=editor.highlightBounds();
+            setSource(l);
+            if(codeToggle.isSelected()){
+                editor.setVisible(true);editor.highlight(line);
+                origin.ifPresent(b -> editor.slideFrom(b,clock.stepMillis()));
+            }
+            step.setText("L"+line);
+            text.setText(l.notes().getOrDefault(line,"正在核验 "+app.languageName()+" 的运行结果…"));
+            trace=null;
+        }
+        void load(Lesson l,Trace t,boolean keepView){
+            trace=t;title.setText(l.name());if(!keepView)board.resetView();
+            setSource(l);
+        }
+        private void setSource(Lesson l){
+            String key=l.id()+app.language.suffix();
+            if(!breakpointKey.equals(key)||!program.equals(l.solution())){
+                program=l.solution();breakpointKey=key;installSource();
             }
         }
         private void installSource(){
@@ -246,7 +287,7 @@ final class Comparison extends BorderPane implements Controls.Target {
                 for(String line:app.store.get("compareBreaks",breakpointKey).split(",")){
                     try{int n=Integer.parseInt(line);if(n>0)lines.add(n);}catch(NumberFormatException ignored){}
                 }
-                editor.setCpp(app.cpp);
+                editor.setLanguage(app.language);
                 editor.setCode(codeToggle.isSelected()?program:"");
                 if(codeToggle.isSelected())editor.setBreakpoints(lines);
             }finally{replacing=false;}
@@ -256,7 +297,7 @@ final class Comparison extends BorderPane implements Controls.Target {
             Frame f=trace.at(Math.min(trace.size()-1,i));
             board.setDurationMillis(clock.playing()?Controls.motionMillis(clock.speed()):260);board.show(f.board(),animate);
             if(codeToggle.isSelected()){
-                editor.setVisible(true);editor.highlight(f.line());
+                editor.setVisible(true);editor.highlight(f.line(),clock.stepMillis());
             }
             step.setText("L"+f.line()+"    "+f.number()+" / "+trace.size()+(f.op()==Op.OUTPUT?"  完成":""));
             Stats s=f.stats();

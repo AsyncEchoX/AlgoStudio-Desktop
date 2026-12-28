@@ -1,0 +1,49 @@
+name=比较版本号 · 分段后按长度和字典序比较
+topics=字符串
+difficulty=2
+lc=165
+slug=compare-version-numbers
+scene=两个版本号可能有不同数量的修订段，数字还可能超过整数范围。按修订段的数值从左到右比较，略过前导零和缺失的零段。 本次练习采用分段后按长度和字典序比较。
+format=分两行输入两个版本号，每行至多 120 个字符，只含数字和分隔点。每个修订段至少一位。首个版本较小输出 −1，较大输出 1，相等输出 0。
+pre=先手算第一个样例，标出需要保存的状态。建议对照双指针逐段去零比较，比较两者的访问顺序和额外空间。
+idea=先把两个版本按点号拆开，缺少的末段视为零。去掉每段多余的前导零，先比长度，同长再按字典序比较。
+proof=无多余前导零的非负数字串中，位数更多的数必定更大。位数相等时，第一处不同数字决定大小，因此不需要把长段转换为整数。
+vars=x 和 y 存拆分出的段，i 表示当前修订段下标，a、b 是去零后的可比数字。
+invariant=已比较的有效段逐段相同，当前段先去前导零再比较，缺少的尾段等价于零。
+time=O(m+n)，每段只拆分和扫描一次。
+space=O(m+n)，保存拆开的全部修订段。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1.01 / 1.001 → 0　1 / 1.0.0 → 0
+mistakes=点号在正则中有特殊含义。用字符类匹配点，保留全零段的最后一个零。
+pitch=我采用分段后按长度和字典序比较。先把两个版本按点号拆开，缺少的末段视为零。已比较的有效段逐段相同，当前段先去前导零再比较，缺少的尾段等价于零。 时间复杂度为 O(m+n)，每段只拆分和扫描一次。
+template=public int compareVersion(String first, String second) {\n    String[] x = first.split("[.]");\n    String[] y = second.split("[.]");\n    for (int i = 0; i < Math.max(x.length, y.length); i++) {\n        String a = clean(i < x.length ? x[i] : "0");\n        String b = clean(i < y.length ? y[i] : "0");\n        int cmp = a.length() == b.length() ? a.compareTo(b) : a.length() - b.length();\n        if (cmp != 0) return cmp < 0 ? -1 : 1;\n    }\n    return 0;\n}\nprivate String clean(String s) {\n    int k = 0;\n    while (k + 1 < s.length() && s.charAt(k) == '0') k++;\n    return s.substring(k);\n}
+case=1.001.10|1.1.2 => 1
+case=1.01|1.001 => 0
+case=1|1.0.0 => 0
+case=0.1|1.1 => -1
+case=1.12345678901234567891|1.12345678901234567899 => -1
+case=1.0|1.0.1 => -1
+run=String a=in.line(),b=in.line(); for(String v:List.of(a,b))in.check(v.length()<=120&&v.matches("[0-9]+([.][0-9]+)*"),"版本号由数字段和点构成，每行最多 120 个字符"); return s.compareVersion(a,b);
+%%
+    public int compareVersion(String first, String second) { // 对齐各个修订段
+        String[] x = first.split("[.]"); // 按点号拆分第一版
+        String[] y = second.split("[.]"); // 拆分第二版
+        //> t.row("版本甲",x).row("版本乙",y).step(START,"从左往右比较，缺少的版本段用零代替。");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) { // 遍历两者中较长的一方
+            String a = clean(i < x.length ? x[i] : "0"); // 第一版当前段的有效数字
+            String b = clean(i < y.length ? y[i] : "0"); // 第二版当前段的有效数字
+            //> t.use("版本甲").ptr("i",i).use("版本乙").ptr("i",i).var("a",a).var("b",b).quiz("有效位数相同吗？",a.length()==b.length(),"去掉多余的前导零后再看位数。").step(COMPARE,"比较 "+a+" 与 "+b+"。");
+            int cmp = a.length() == b.length() ? a.compareTo(b) : a.length() - b.length(); // 位数相同才比较字符
+            if (cmp != 0) { // 首个不同的段决定结果
+                //< t.var("较大",cmp<0?"乙":"甲").step(RETURN_FUNCTION,"后续版本段已不影响顺序。");
+                return cmp < 0 ? -1 : 1; // 归一化为题目约定的正负一
+            }
+        }
+        //< t.var("比较",0).step(RETURN_FUNCTION,"所有对应段都表示相同数值。");
+        return 0; // 两版相等
+    }
+    private String clean(String s) { // 去掉多余的前导零
+        int k = 0; // 第一个有效下标
+        while (k + 1 < s.length() && s.charAt(k) == '0') k++; // 至少保留一个数字
+        //< t.var("原段",s).var("略过零",k).step(READ,"修订段 "+s+" 略去 "+k+" 个零。");
+        return s.substring(k); // 只留下有效数字
+    }

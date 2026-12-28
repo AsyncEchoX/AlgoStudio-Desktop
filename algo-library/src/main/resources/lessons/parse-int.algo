@@ -1,0 +1,61 @@
+name=字符串转换整数 (atoi)
+topics=基础算法
+difficulty=2
+lc=8
+slug=string-to-integer-atoi
+scene=读取一段含空格、正负号和杂字符的输入，提取开头的十进制整数。遇到首个非数字立即停止，超过 32 位范围就取相应边界。
+format=输入一行至多 200 个可打印 ASCII 字符。只忽略开头的普通空格，正负号只能出现一次。无有效数字时输出 0，空串写两个英文双引号。
+pre=连续数字的十进制累积、整数边界。负数可容纳的绝对值比正数多 1。
+idea=先跳过前导空格再决定符号。将合法的绝对值上限拆成十位以上的部分和个位，每读一位都在乘十之前判断能否安全追加。
+proof=若当前值小于上限的整十商，追加任意数字都安全。若恰好相等就看个位。更大则必溢出，后续数字不能让绝对值减小。
+vars=i 指向待处理字符，sign 是符号，value 是已读前缀的绝对值，limit 由符号决定。
+invariant=每次准备读新数位时，value 恰等于此前连续数字的值，且没有超过该符号允许的上限。
+time=O(n)。指针单向前进，遇到越界或非数字即可停止。
+space=O(1)。只用几个整数，不构造数字子串。
+boundary=−2147483648 合法，2147483648 应当截断。只有符号、空格或首字符为字母时得到 0。
+mistakes=先乘后判断会在长串上溢出。不能越过中间的空格或其他字符去找后面的数字。
+pitch=我先解析空格和符号，再边扫描边做范围预判。每次只有确定不会越界才把新的一位合入。
+template=public int myAtoi(String s) {\n    int n = s.length(), i = 0;\n    while (i < n && s.charAt(i) == ' ') i++;\n    int sign = 1;\n    if (i < n && (s.charAt(i) == '+' || s.charAt(i) == '-')) {\n        sign = s.charAt(i) == '-' ? -1 : 1;\n        i++;\n    }\n    long limit = sign < 0 ? 2147483648L : 2147483647L;\n    long value = 0;\n    while (i < n && s.charAt(i) >= '0' && s.charAt(i) <= '9') {\n        int digit = s.charAt(i) - '0';\n        if (value > limit / 10 || (value == limit / 10 && digit > limit % 10)) return (int) (sign * limit);\n        value = value * 10 + digit;\n        i++;\n    }\n    return (int) (sign * value);\n}
+case=-0042xyz => -42
+case=1337c0d3 => 1337
+case=+2147483648 => 2147483647
+case=-2147483648 => -2147483648
+case=-91283472332 => -2147483648
+case=+-12 => 0
+case=words and 987 => 0
+case="" => 0
+run=String x=in.line(); in.check(x.matches("[ -~]{0,200}"),"请输入最多 200 个可打印 ASCII 字符"); return s.myAtoi(x);
+%%
+    public int myAtoi(String s) { // 仅解析连续的一个数字前缀
+        int n = s.length(), i = 0; // 指针从字符串开头扫描
+        //> t.row("输入",STRING,s).ptr("i",i).row("已读数位",STRING,"").step(START,"跳过前导空格，只读取紧接着的带符号整数。","i",i,"n",n);
+        while (i < n && s.charAt(i) == ' ') { // 只跳过普通空格
+            i++; // 进入下一个字符
+            //> t.use("输入").ptr("i",i).var("i",i).step(MOVE_POINTER,"略过一个前导空格。");
+        }
+        int sign = 1; // 没有符号时默认正数
+        if (i < n && (s.charAt(i) == '+' || s.charAt(i) == '-')) { // 正负号只能消费一次
+            sign = s.charAt(i) == '-' ? -1 : 1; // 区分两个方向的上限
+            //> t.use("输入").focus(i).var("sign",sign).step(READ,"读到符号 "+s.charAt(i)+"，符号因子为 "+sign+"。");
+            i++; // 下一位必须是数字才继续
+            //> t.ptr("i",i).focus().var("i",i).step(MOVE_POINTER,"符号已经消费，后面不再跳过空格。");
+        }
+        long limit = sign < 0 ? 2147483648L : 2147483647L; // 负方向的绝对值多容纳一项
+        //> int start=i; t.use("输入").ptr("i",i).var("limit",limit).var("sign",sign).step(WRITE,"本次允许的最大绝对值为 "+limit+"。");
+        long value = 0; // 宽整数仅用于保存合法绝对值
+        while (i < n && s.charAt(i) >= '0' && s.charAt(i) <= '9') { // 在连续数字结束时停下
+            int digit = s.charAt(i) - '0'; // 读取当前数字
+            //> t.use("输入").ptr("i",i).focus(i).step(READ,"下一位数字为 "+digit+"，尚未乘十。","i",i,"digit",digit,"value",value,"limit",limit,"sign",sign);
+            //< t.quiz("追加这一位会超过上限吗？",value*10+digit>limit,"先比较整十商，只有相等时才比较最后一位。").step(COMPARE,"把 "+value+" 与 "+limit/10+" 比较，再检查允许的末位 "+limit%10+"。");
+            if (value > limit / 10 || (value == limit / 10 && digit > limit % 10)) { // 乘十前即可判定溢出
+                //< t.step(RETURN_FUNCTION,"继续累加一定越界，按符号返回 "+sign*limit+"。");
+                return (int) (sign * limit); // 直接截到合法边界
+            }
+            value = value * 10 + digit; // 安全地把数字并入低位
+            //> t.row("已读数位",STRING,s.substring(start,i+1)).focus(i-start).var("value",value).step(WRITE,"累积的绝对值变为 "+value+"。");
+            i++; // 移到后一个字符
+            //> t.use("输入").focus().ptr("i",i).var("i",i).step(MOVE_POINTER,i<n?"准备检查下标 "+i+" 的字符。":"已到字符串末尾。");
+        }
+        //< t.step(RETURN_FUNCTION,(i<n?"遇到非数字，停止读取。":"数字全部读完。")+"应用符号后得到 "+sign*value+"。");
+        return (int) (sign * value); // 先施加符号，再转换到目标范围
+    }

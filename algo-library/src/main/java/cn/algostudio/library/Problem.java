@@ -28,5 +28,8 @@ public record Problem(int number,String slug,boolean related) {
         };
     }
     public String url(){return "https://leetcode.cn/problems/"+slug+"/";}
-    public String label(){return (related?"力扣练习 ":"力扣 ")+number;}
+    public String code(){
+        return slug.equals("lian-biao-zhong-dao-shu-di-kge-jie-dian-lcof") ? "LCR 140" : Integer.toString(number);
+    }
+    public String label(){return (related?"力扣练习 ":"力扣 ")+code();}
 }

@@ -1,5 +1,6 @@
 package cn.algostudio.desktop;
 
+import cn.algostudio.core.Language;
 import cn.algostudio.library.Catalog;
 import java.awt.image.BufferedImage;
 import java.nio.file.*;
@@ -9,6 +10,7 @@ import java.util.function.BooleanSupplier;
 import javax.imageio.ImageIO;
 import javafx.application.Platform;
 import javafx.scene.SnapshotParameters;
+import javafx.scene.control.ComboBox;
 import javafx.scene.image.*;
 import javafx.scene.layout.Region;
 import javafx.scene.transform.Scale;
@@ -20,6 +22,7 @@ public final class ScaleAudit {
     private static Path dir;
     private static Stage stage;
     private static double scale;
+    private static int scenes;
     private static final List<String> report=new ArrayList<>();
     private static final Queue<Throwable> errors=new ConcurrentLinkedQueue<>();
     private static <T>T fx(Callable<T> action)throws Exception {
@@ -43,15 +46,27 @@ public final class ScaleAudit {
         int[] data=fx(()->{
             layout(width,height);
             var root=(Region)stage.getScene().getRoot();
+            var language=(ComboBox<?>)root.lookup("#language");
+            if(!app.language.display().equals(language.getValue())||language.getWidth()<120)
+                throw new AssertionError("Language control clipped or out of sync for "+id);
+            if(app.isLearning()&&app.current().writing()&&app.current().practice.editor.language()!=app.language)
+                throw new AssertionError("Incorrect practice editor for "+id);
             if(app.isLearning()&&!app.current().writing()){
                 var s=app.current();
                 if(s.pages.getSelectionModel().getSelectedIndex()==0) {
                     if(s.canvas.getWidth()<240||s.canvas.getHeight()<56||s.watch.language.getWidth()<53||s.watch.editor.getHeight()<64)
                         throw new AssertionError("Canvas or editor collapsed for "+id+" "+s.canvas.getWidth()+" x "+s.canvas.getHeight()+"; editor "+s.watch.editor.getHeight());
-                    if((id.equals("binary")||id.equals("jump2"))&&s.canvas.getHeight()<150)
+                    if((id.endsWith("binary")||id.equals("jump2"))&&s.canvas.getHeight()<150)
                         throw new AssertionError("Pointer lane does not fit for "+id);
                     if(s.player.frame().line()!=s.watch.editor.highlightedLine())
                         throw new AssertionError("Source line mismatch");
+                    if(s.watch.editor.language()!=app.language||!s.watch.language.getText().equals(app.language.label())
+                            ||s.watch.language.getWidth()<(app.language==Language.PYTHON?75:55)||s.watch.mode.getWidth()<80)
+                        throw new AssertionError("Source selectors clipped or out of sync for "+id);
+                    var area=(org.fxmisc.richtext.CodeArea)s.watch.editor.lookup(".code-area");
+                    int active=s.watch.editor.highlightedLine()-1;
+                    if(area.allParToVisibleParIndex(active).isEmpty()||area.getParagraphGraphic(active)==null)
+                        throw new AssertionError("Active statement outside the viewport for "+id+" L"+(active+1));
                     report.add(String.format(Locale.ROOT,"%s   target %dx%d   logical %.0fx%.0f   board %.0fx%.0f   code %.0fx%.0f",
                             id,w,h,width,height,s.canvas.getWidth(),s.canvas.getHeight(),s.watch.editor.getWidth(),s.watch.editor.getHeight()));
                 }
@@ -66,6 +81,48 @@ public final class ScaleAudit {
         var image=new BufferedImage(pw,ph,BufferedImage.TYPE_INT_ARGB);
         image.setRGB(0,0,pw,ph,data,0,pw);
         ImageIO.write(image,"png",dir.resolve(id+".png").toFile());
+        scenes++;
+    }
+    private static void additionalScenes(Language language)throws Exception{
+        String prefix=language==Language.PYTHON?"python-":"cpp-";
+        fx(()->{
+            app.switchTo(AlgoStudio.ScreenMode.LEARN);
+            app.open(Catalog.get("binary"));app.switchLanguage(language);
+            app.setTheme(language==Language.PYTHON?"米色":"黑色");
+            return null;
+        });
+        until(()->app.current().ready()&&!app.current().loading);
+        fx(()->{app.current().seek(2);return null;});
+        capture(prefix+"binary",1366,768);
+        fx(()->{app.open(Catalog.get("list-editor"));return null;});
+        until(()->app.current().ready()&&!app.current().loading);
+        fx(()->{
+            var s=app.current();
+            int index=0;
+            for(int i=1;i<s.player.trace().size();i++)
+                if(s.player.trace().at(i).line()>s.player.trace().at(index).line())index=i;
+            s.seek(index);return null;
+        });
+        capture(prefix+"list-editor",1366,768);
+        fx(()->{app.current().mode("默写模式");return null;});
+        capture(prefix+"practice",1366,768);
+        fx(()->{
+            app.current().returnDemo();app.switchTo(AlgoStudio.ScreenMode.LAB);
+            if(app.lab.editor().language()!=language)throw new AssertionError("Wrong language in lab");
+            return null;
+        });
+        capture(prefix+"lab",1366,768);
+        fx(()->{app.switchTo(AlgoStudio.ScreenMode.COMPARE);return null;});
+        until(()->app.comparison.ready());
+        fx(()->{
+            var c=app.comparison;c.seek(9);
+            for(boolean left:List.of(true,false)){
+                if(c.source(left).language()!=language||c.source(left).highlightedLine()!=c.result(left).at(9).line())
+                    throw new AssertionError("Wrong source in comparison");
+            }
+            return null;
+        });
+        capture(prefix+"compare",1366,768);
     }
     public static void main(String[] args)throws Exception{
         dir=Files.createDirectories(Path.of(args[0]));scale=Double.parseDouble(args[1]);
@@ -112,8 +169,12 @@ public final class ScaleAudit {
             fx(()->{app.setTheme("白色");app.open(Catalog.get("dijkstra"));return null;});
             until(()->app.current().ready());fx(()->{app.current().seek(14);return null;});
             capture("dijkstra",2560,1440);
+            if(System.getProperty("algostudio.cpp.runner")!=null){
+                additionalScenes(Language.CPP);
+                additionalScenes(Language.PYTHON);
+            }
             if(!errors.isEmpty())throw new AssertionError(errors);
-            report.add("PASS   8 scenes   reserved 16 x 85 logical pixels for window decoration and taskbar");
+            report.add("PASS   "+scenes+" scenes   reserved 16 x 85 logical pixels for window decoration and taskbar");
             Files.write(dir.resolve("scale.txt"),report);
         }finally{
             try{if(app!=null)fx(()->{app.stop();return null;});}finally{Platform.exit();}

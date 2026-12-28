@@ -1,0 +1,44 @@
+name=子集 · 位掩码枚举
+topics=技巧
+difficulty=2
+lc=78
+slug=subsets
+scene=一组选项都可以独立开启或关闭。列出所有不同的开启集合，别漏掉一个选项也不开的情况。 本次练习采用位掩码枚举。
+format=一行至多 7 个互异整数。每个子集内部维持原下标顺序，按下标位掩码由小到大输出，最低位代表首项。
+pre=先手算第一个样例，标出需要保存的状态。建议对照递增下标回溯，比较两者的访问顺序和额外空间。
+idea=用二进制的一位代表一个元素是否被选。依次读出每个掩码中置一的位置，按原下标组成子集。
+proof=每个子集唯一确定一串选择位，反过来每串选择位也恰好生成一个子集。从零枚举到全一就完整覆盖且互不重复。
+vars=mask 是当前选择，i 是正在检查的位，row 保存已经选择的元素。
+invariant=每个掩码只对应一个子集，下标按从低位到高位的处理次序依次加入。
+time=O(n·2ⁿ)，每个掩码检查 n 位。
+space=O(n) 临时数组，全部输出共 O(n·2ⁿ)。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　[] → [[]]　-1 → [[], [-1]]
+mistakes=从零掩码开始才能包括空集。第 i 位用一向左移 i 位得到，注意括号。
+pitch=我采用位掩码枚举。用二进制的一位代表一个元素是否被选。每个掩码只对应一个子集，下标按从低位到高位的处理次序依次加入。 时间复杂度为 O(n·2ⁿ)，每个掩码检查 n 位。
+template=public List<List<Integer>> subsets(int[] a) {\n    List<List<Integer>> ans = new ArrayList<>();\n    int limit = 1 << a.length;\n    for (int mask = 0; mask < limit; mask++) {\n        List<Integer> row = new ArrayList<>();\n        for (int i = 0; i < a.length; i++) {\n            if ((mask & (1 << i)) != 0) row.add(a[i]);\n        }\n        ans.add(row);\n    }\n    return ans;\n}
+case=1 2 3 => [[], [1], [2], [1, 2], [3], [1, 3], [2, 3], [1, 2, 3]]
+case=[] => [[]]
+case=-1 => [[], [-1]]
+case=2 1 => [[], [2], [1], [2, 1]]
+run=int[] a = in.ints(); in.check(a.length <= 7 && Arrays.stream(a).distinct().count() == a.length, "请提供至多 7 个互不相同的整数"); return s.subsets(a);
+%%
+    public List<List<Integer>> subsets(int[] a) { // 枚举全部子集
+        List<List<Integer>> ans = new ArrayList<>(); // 保存已经生成的子集
+        int limit = 1 << a.length; // 恰好有二的 n 次方个掩码
+        //> t.row("原数组",a).var("总数",limit).step(START,"从空集开始，用二进制表示每一种取舍。");
+        for (int mask = 0; mask < limit; mask++) { // 逐个枚举掩码
+            List<Integer> row = new ArrayList<>(); // 本轮子集
+            //> t.row("选择",Kind.PATH,row).var("掩码",Integer.toBinaryString(mask)).step(ENTER_LOOP,"当前掩码是 "+Integer.toBinaryString(mask)+"。");
+            for (int i = 0; i < a.length; i++) { // 从最低位读到最高位
+                //< t.use("原数组").focus(i).quiz("选入 "+a[i]+" 吗？",(mask&(1<<i))!=0,"从右向左数第 "+(i+1)+" 位，1 表示选择。").step(COMPARE,"检查位 "+i+"。");
+                if ((mask & (1 << i)) != 0) { // 该下标被选中
+                    row.add(a[i]); // 加入当前子集
+                    //> t.row("选择",Kind.PATH,row).focus(row.size()-1).step(INSERT,"加入 "+a[i]+"。");
+                }
+            }
+            ans.add(row); // 保存完整子集
+            //> t.row("所有子集",RESULT,ans).focus(ans.size()-1).step(OUTPUT,"保存 "+row+"。");
+        }
+        //< t.var("子集数",ans.size()).step(RETURN_FUNCTION,"所有掩码均已生成。");
+        return ans; // 交付所有子集
+    }

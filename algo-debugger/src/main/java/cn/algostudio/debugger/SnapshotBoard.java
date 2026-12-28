@@ -56,15 +56,15 @@ final class SnapshotBoard {
         else {
             var roots = new ArrayList<Map.Entry<String, Variable>>();
             Map<Long,Integer> reach = new HashMap<>();
-            Variable receiver = null;
+            Map.Entry<String,Variable> receiver = null;
             for (var e : frame.variables().entrySet()) {
                 if (e.getKey().equals("args") && e.getValue().text().equals("String[0]")) continue;
                 ObjectView view = objects.get(e.getValue().id());
                 if (view != null && view.kind() == DebugSnapshot.Kind.IO) continue;
                 // A default-constructed Solution is often just an empty receiver. Keep it
                 // selectable in the value tree without crowding out the actual arguments.
-                if (e.getKey().equals("this") && view != null && view.kind() == DebugSnapshot.Kind.OBJECT) {
-                    if (!view.fields().isEmpty()) receiver = e.getValue();
+                if ((e.getKey().equals("this") || e.getKey().equals("self")) && view != null && view.kind() == DebugSnapshot.Kind.OBJECT) {
+                    if (!view.fields().isEmpty()) receiver = e;
                     continue;
                 }
                 if (e.getValue().reference()) roots.add(e);
@@ -75,7 +75,7 @@ final class SnapshotBoard {
             // Visit a full chain/tree first so its aliases do not become duplicate graphs.
             roots.sort(Comparator.comparingInt(e -> -reach.getOrDefault(e.getValue().id(), 0)));
             for (var e : roots) add(e.getKey(), e.getValue());
-            if (roots.isEmpty() && receiver != null) add("this", receiver);
+            if (roots.isEmpty() && receiver != null) add(receiver.getKey(), receiver.getValue());
             if (lanes.size() <= 2 && grids.isEmpty() && graphs.isEmpty()) scalars();
         }
         return new Board(lanes, graphs, grids);

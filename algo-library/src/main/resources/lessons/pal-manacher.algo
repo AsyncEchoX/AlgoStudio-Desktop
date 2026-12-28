@@ -1,0 +1,60 @@
+name=最长回文子串 · Manacher 镜像半径
+topics=字符串
+difficulty=2
+lc=5
+slug=longest-palindromic-substring
+scene=从一段文本中截取连续片段，要求从左向右和从右向左读完全一样。找出一个最长的片段。 本次练习采用Manacher 镜像半径。
+format=一行长度不超过 18 的字符串，空串写 ""。输出最长的连续回文子串，若有多个同长答案则取最靠左的一个。
+pre=先手算第一个样例，标出需要保存的状态。建议对照区间动态规划，比较两者的访问顺序和额外空间。
+idea=在字符之间加入独立分隔位置，使奇偶长度都能按同一中心扩展。对落在最右回文内的中心，先复制镜像半径的安全部分，再向外试探。
+proof=以 center 为中心的回文内，左右对称位置相等。镜像半径与距右边界的距离取较小值一定安全，每次继续成功扩展都能把已知右边界向外推进。
+vars=p 保存变换后的半径，right 是最右已知位置，center 记录它的中心。start 和 best 指回原串。
+invariant=每个已处理中心的半径都已达到极限。新中心在最右回文内部时，镜像只保证右边界之内的部分。
+time=O(n)。成功越过右边界的次数线性，每个中心至多再失败一次。
+space=O(n)，变换数组与半径表长度均为 2n+1。
+boundary=空串只产生一个分隔位置。严格变长才更新答案，因此相同长度保留最左解。
+mistakes=分隔位置要和所有输入字符不同。用负一表示分隔位置，避免井号等实际字符与分隔符相撞。
+pitch=我采用Manacher 镜像半径。在字符之间加入独立分隔位置，使奇偶长度都能按同一中心扩展。每个已处理中心的半径都已达到极限。新中心在最右回文内部时，镜像只保证右边界之内的部分。 时间复杂度为 O(n)。成功越过右边界的次数线性，每个中心至多再失败一次。
+template=public String longestPalindrome(String s) {\n    int n = 2 * s.length() + 1;\n    int[] a = new int[n];\n    int[] p = new int[n];\n    for (int i = 0; i < n; i++) a[i] = i % 2 == 0 ? -1 : s.charAt(i / 2);\n    int center = 0, right = 0, start = 0, best = 0;\n    for (int i = 0; i < n; i++) {\n        if (i < right) {\n            int mirror = 2 * center - i;\n            p[i] = Math.min(p[mirror], right - i);\n        }\n        while (i - p[i] > 0 && i + p[i] + 1 < n && a[i-p[i]-1] == a[i+p[i]+1]) p[i]++;\n        if (i + p[i] > right) {\n            center = i;\n            right = i + p[i];\n        }\n        if (p[i] > best) {\n            start = (i - p[i]) / 2;\n            best = p[i];\n        }\n    }\n    return s.substring(start, start + best);\n}
+case=babad => bab
+case=cbbd => bb
+case=abba => abba
+case="" => ""
+case=真好真 => 真好真
+run=String x = in.line(); in.check(x.length() <= 18 && x.codePointCount(0, x.length()) == x.length(), "最多 18 个单 UTF-16 单元字符"); return s.longestPalindrome(x);
+%%
+    public String longestPalindrome(String s) { // 线性计算全部中心的最大回文半径
+        int n = 2 * s.length() + 1; // 偶数位留给分隔位置
+        int[] a = new int[n]; // 用整数容纳负一和任意字符编码
+        int[] p = new int[n]; // 各中心的回文半径
+        //> t.row("原串",STRING,s).step(START,"先在首尾与字符间插入虚拟分隔位置，统一处理奇偶长度。");
+        for (int i = 0; i < n; i++) { // 奇数位置对应原字符
+            a[i] = i % 2 == 0 ? -1 : s.charAt(i / 2); // 负一与所有合法字符编码不同
+        }
+        int center = 0, right = 0, start = 0, best = 0; // 维护最右已知回文及全局最长答案
+        //> t.row("扩展串",STRING,Arrays.stream(a).mapToObj(c->c<0?"·":String.valueOf((char)c)).toList()).row("半径",DP,p).step(WRITE,"圆点代表字符间隙。扩展串半径等于原串回文长度。");
+        for (int i = 0; i < n; i++) { // 从左至右尝试每个中心
+            //< t.use("扩展串").ptr("i",i,"R",right,"C",center).focus(i).quiz("可以借用镜像信息吗？",i<right,"当前中心在最右已知回文内部时才有可借用的半径。").step(COMPARE,"检查中心 "+i+" 与右界 "+right+" 的关系。");
+            if (i < right) { // 落在已有回文内
+                int mirror = 2 * center - i; // 关于旧中心的对称下标
+                p[i] = Math.min(p[mirror], right - i); // 不能推断旧边界之外的内容
+                //> t.row("半径",DP,p).focus(i).deps(mirror).var("mirror",mirror).step(UPDATE_DP,"借用镜像下标 "+mirror+" 的安全半径 "+p[i]+"。");
+            }
+            while (i - p[i] > 0 && i + p[i] + 1 < n && a[i-p[i]-1] == a[i+p[i]+1]) { // 外侧仍有位置且编码相等
+                p[i]++; // 向外扩展一对
+                //> t.row("半径",DP,p).focus(i).use("扩展串").range(i-p[i],i+p[i]+1).focus(i-p[i],i+p[i]).var("半径",p[i]).step(UPDATE_DP,"两侧匹配，半径变为 "+p[i]+"。");
+            }
+            if (i + p[i] > right) { // 发现更靠右的回文
+                center = i; // 更新对称中心
+                right = i + p[i]; // 含右端点
+                //> t.use("扩展串").ptr("C",center,"R",right).range(i-p[i],right+1).step(MOVE_POINTER,"已知最右边界推进到 "+right+"。");
+            }
+            if (p[i] > best) { // 并列时保留先遇到的
+                start = (i - p[i]) / 2; // 从扩展下标换回原串起点
+                best = p[i]; // 半径正好是原串长度
+                //> t.use("原串").range(start,start+best).var("start",start).var("best",best).step(UPDATE_VARIABLE,"当前最长为「"+s.substring(start,start+best)+"」。");
+            }
+        }
+        //< t.use("原串").range(start,start+best).step(RETURN_FUNCTION,"取原串中记录的最长区间。");
+        return s.substring(start, start + best); // 复制最长回文片段
+    }

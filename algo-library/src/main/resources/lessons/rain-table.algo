@@ -1,0 +1,48 @@
+name=接雨水 · 左右最高柱预处理
+topics=数组与双指针
+difficulty=3
+lc=42
+slug=trapping-rain-water
+scene=地形剖面由一排等宽柱子组成。雨停后，低处能存水到左右围挡允许的高度。求整排柱子上方能留下的总水量。 本次练习采用左右最高柱预处理。
+format=一行非负整数柱高，每根柱子宽 1。输出下雨后可以接住的总水量。柱形图可在动画工具栏切换。
+pre=先手算第一个样例，标出需要保存的状态。建议对照双指针与两侧最高值，比较两者的访问顺序和额外空间。
+idea=从两端各扫描一次，保存每个位置向左与向右看到的最高柱。取两者较低者减去地面高度，逐格求和。
+proof=水面不能高于较矮的最高挡板，否则会从那侧溢出。达到该高度时两边都有足够高的墙，所以差值恰好是本格积水。
+vars=left 和 right 包括当前位置的最高柱，depth 为本格水深，water 用宽整数累计体积。
+invariant=每个前缀最高值和后缀最高值都包含本格，较低一侧给出该位置的蓄水上界。
+time=O(n)，预处理两遍，结算一遍。
+space=O(n)，两张最高柱数组。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　4 2 0 3 2 5 → 9　[] → 0
+mistakes=两侧最高柱应包含自身，否则最高点可能被算出负水深。
+pitch=我采用左右最高柱预处理。从两端各扫描一次，保存每个位置向左与向右看到的最高柱。每个前缀最高值和后缀最高值都包含本格，较低一侧给出该位置的蓄水上界。 时间复杂度为 O(n)，预处理两遍，结算一遍。
+template=public long trap(int[] h) {\n    int n = h.length;\n    int[] left = new int[n];\n    int[] right = new int[n];\n    long water = 0;\n    for (int i = 0; i < n; i++) left[i] = i == 0 ? h[i] : Math.max(left[i-1], h[i]);\n    for (int i = n-1; i >= 0; i--) right[i] = i == n-1 ? h[i] : Math.max(right[i+1], h[i]);\n    for (int i = 0; i < n; i++) {\n        int depth = Math.min(left[i], right[i]) - h[i];\n        water += depth;\n    }\n    return water;\n}
+case=0 1 0 2 1 0 1 3 2 1 2 1 => 6
+case=4 2 0 3 2 5 => 9
+case=[] => 0
+case=2 2 => 0
+case=2147483647 0 0 2147483647 => 4294967294
+run=int[] a=in.ints(); for(int x:a)in.check(x>=0,"高度不能为负"); return s.trap(a);
+%%
+    public long trap(int[] h) { // 分别保存每格两侧的最高值
+        int n = h.length; // 柱子数量
+        int[] left = new int[n]; // 前缀最大
+        int[] right = new int[n]; // 后缀最大
+        long water = 0; // 允许多个位置的水量累积超过普通整数
+        //> t.row("柱高",h).row("向左最高",DP,left).row("向右最高",DP,right).step(START,"先求左右挡板，再按列结算。");
+        for (int i = 0; i < n; i++) { // 扫描所有前缀
+            left[i] = i == 0 ? h[i] : Math.max(left[i-1], h[i]); // 在当前柱与此前最高中选大者
+            //> t.use("柱高").focus(i).row("向左最高",DP,left).focus(i).range(0,i+1).step(UPDATE_DP,"到这里为止左侧最高为 "+left[i]+"。");
+        }
+        for (int i = n-1; i >= 0; i--) { // 反向扫描后缀
+            right[i] = i == n-1 ? h[i] : Math.max(right[i+1], h[i]); // 从右边传递最大高度
+            //> t.use("柱高").focus(i).row("向右最高",DP,right).focus(i).range(i,n).step(UPDATE_DP,"右侧能找到高度 "+right[i]+" 的柱子。");
+        }
+        for (int i = 0; i < n; i++) { // 每格只结算一次
+            int depth = Math.min(left[i], right[i]) - h[i]; // 水位受较低一侧限制
+            //> t.use("向左最高").focus(i).use("向右最高").focus(i).use("柱高").focus(i).quiz("本格有多少单位积水？",depth,"较低挡板高度减去本格柱高。").step(COMPARE,"比较挡板 "+left[i]+" 与 "+right[i]+"。");
+            water += depth; // 柱宽为一
+            //> t.var("depth",depth).var("water",water).step(UPDATE_VARIABLE,"本格加 "+depth+"，累计 "+water+"。");
+        }
+        //< t.var("water",water).step(RETURN_FUNCTION,"全部列已结算。");
+        return water; // 总体积
+    }

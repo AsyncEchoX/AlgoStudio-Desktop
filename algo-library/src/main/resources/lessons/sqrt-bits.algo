@@ -1,0 +1,41 @@
+name=x 的平方根 · 从高位逐位试根
+topics=技巧
+difficulty=1
+lc=69
+slug=sqrtx
+scene=一批相同方砖可以铺成的最大正方形边长是多少？输入非负整数，只用整数运算求平方根向下取整的值。 本次练习采用从高位逐位试根。
+format=一行整数 x，范围为 0 至 2147483647。输出最大整数 r，使 r 的平方不超过 x。
+pre=先手算第一个样例，标出需要保存的状态。建议对照按位长设上界的整数牛顿迭代，比较两者的访问顺序和额外空间。
+idea=从最高可能的二进制位依次试填一。若候选平方仍不大于输入就保留该位，否则清零再尝试更低位。
+proof=某一位使平方过大时，加上更低位只会更大。可行时保留该位比放弃它并填满所有低位都大，因此每次选择都确定了答案的一位。
+vars=bit 是当前试探的权值，trial 是试填后的候选，root 保留已确定的高位。
+invariant=从高位到低位，每个已经保留的位都能使当前试根的平方不超过输入。
+time=对 32 位非负输入恰好 16 轮，一般为 O(log(x+1)) 位试探。
+space=O(1)，只用固定数量的整数。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　0 → 0　1 → 1
+mistakes=候选可能达到 65535，平方超出有符号普通整数范围，必须使用宽整数判断。
+pitch=我采用从高位逐位试根。从最高可能的二进制位依次试填一。从高位到低位，每个已经保留的位都能使当前试根的平方不超过输入。 对 32 位非负输入恰好 16 轮，一般为 O(log(x+1)) 位试探。
+template=public int mySqrt(int x) {\n    int root = 0;\n    for (int bit = 1 << 15; bit > 0; bit >>= 1) {\n        int trial = root | bit;\n        long square = (long)trial * trial;\n        if (square <= x) root = trial;\n    }\n    return root;\n}
+case=2147395599 => 46339
+case=0 => 0
+case=1 => 1
+case=8 => 2
+case=16 => 4
+case=2147483647 => 46340
+run=return s.mySqrt(in.range(in.num(),0,Integer.MAX_VALUE));
+%%
+    public int mySqrt(int x) { // 逐个确定结果的二进制位
+        int root = 0; // 先把所有位设为零
+        //> t.row("已确定高位",STRING,"0".repeat(16)).var("x",x).step(START,"整数根最多占 16 个二进制位，从最高位开始试。");
+        for (int bit = 1 << 15; bit > 0; bit >>= 1) { // 每轮把掩码右移一位
+            int trial = root | bit; // 在保留的高位后尝试填一
+            long square = (long)trial * trial; // 确认候选是否符合要求
+            //> int col=Integer.numberOfLeadingZeros(bit)-16;t.focus(col).var("trial",trial).var("平方",square).quiz("这一位能保留吗？",square<=x,"本轮候选平方必须不大于 x。").step(COMPARE,"试填权值 "+bit+"，候选为 "+trial+"。");
+            if (square <= x) { // 本位可置一
+                root = trial; // 固定这一位
+                //> t.row("已确定高位",STRING,String.format("%16s",Integer.toBinaryString(root)).replace(' ','0')).focus(col).var("root",root).step(WRITE,"保留该位，当前根为 "+root+"。");
+            }
+        }
+        //< t.focus().var("结果",root).step(RETURN_FUNCTION,"所有位都已确定。");
+        return root; // 最大合法根
+    }

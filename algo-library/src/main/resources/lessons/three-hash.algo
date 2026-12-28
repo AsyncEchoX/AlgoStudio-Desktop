@@ -1,0 +1,51 @@
+name=三数之和 · 固定首项与哈希匹配
+topics=哈希表,数组与双指针
+difficulty=2
+lc=15
+slug=3sum
+scene=一组数中可能有重复值，找出所有由不同位置组成、总和为零的三元组。相同数值组合只保留一次。 本次练习采用固定首项与哈希匹配。
+format=第一行整数数组，最多 36 项。输出所有不同的和为零的三元组，每组升序，按字典序排列。
+pre=先手算第一个样例，标出需要保存的状态。建议对照排序与双指针去重，比较两者的访问顺序和额外空间。
+idea=先排序。固定最小项后把余下数的频次存入表，枚举第二项并从表中移去它，再查找第三项。
+proof=查表时只剩下标严格大于第二项的位置，所以一个元素不会重复使用。前两项按升序各去重一次后，第三项由和为零唯一确定。
+vars=i 和 j 指出前两项，need 是缺少的第三项，freq 保存尚未使用的位置计数。
+invariant=固定第一项时，哈希表只包含此次扫描已越过的候选，当前项不会同时占据两个下标。
+time=期望 O(n²)，每个首项只建一次表。
+space=O(n)，一轮只保留一个频次表，结果另计。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　0 0 0 0 → [[0, 0, 0]]　[] → []
+mistakes=先扣除第二项再查找，否则只有两个零时也可能误用同一位置。
+pitch=我采用固定首项与哈希匹配。先排序。固定第一项时，哈希表只包含此次扫描已越过的候选，当前项不会同时占据两个下标。 期望 O(n²)，每个首项只建一次表。
+template=public List<List<Integer>> threeSum(int[] a) {\n    List<List<Integer>> ans = new ArrayList<>();\n    Arrays.sort(a);\n    for (int i = 0; i + 2 < a.length; i++) {\n        if (i > 0 && a[i] == a[i - 1]) continue;\n        Map<Integer,Integer> freq = new LinkedHashMap<>();\n        for (int k = i + 1; k < a.length; k++) freq.merge(a[k], 1, Integer::sum);\n        for (int j = i + 1; j + 1 < a.length; j++) {\n            freq.merge(a[j], -1, Integer::sum);\n            if (j > i + 1 && a[j] == a[j - 1]) continue;\n            long need = -(long)a[i] - a[j];\n            if (need >= Integer.MIN_VALUE && need <= Integer.MAX_VALUE && freq.getOrDefault((int)need, 0) > 0) ans.add(List.of(a[i], a[j], (int)need));\n        }\n    }\n    return ans;\n}
+case=-1 0 1 2 -1 -4 => [[-1, -1, 2], [-1, 0, 1]]
+case=0 0 0 0 => [[0, 0, 0]]
+case=[] => []
+case=1 2 -2 -1 => []
+case=-2147483648 1 2147483647 => [[-2147483648, 1, 2147483647]]
+run=int[] a=in.ints(); in.check(a.length<=36,"三数之和演示最多 36 项"); return s.threeSum(a);
+%%
+    public List<List<Integer>> threeSum(int[] a) { // 固定前两项，查找剩余位置中的补数
+        List<List<Integer>> ans = new ArrayList<>(); // 存放去重后的三元组
+        //> t.row("原数组",a).step(START,"排序后按前两项的字典序产生答案。");
+        Arrays.sort(a); // 让相同元素连续
+        //> t.row("有序",a).step(WRITE,"只在不同首项第一次出现时处理它。");
+        for (int i = 0; i + 2 < a.length; i++) { // 至少留两个位置
+            if (i > 0 && a[i] == a[i - 1]) continue; // 同值首项只做一次
+            Map<Integer,Integer> freq = new LinkedHashMap<>(); // 记录剩余可用的位置
+            for (int k = i + 1; k < a.length; k++) { // 收集后缀的出现次数
+                freq.merge(a[k], 1, Integer::sum); // 同一值可有多个位置
+            }
+            //< t.row("后缀频次",HASH,freq).use("有序").focus(i).ptr("i",i).step(SELECT_RANGE,"固定 "+a[i]+"，记录后面所有数的频次。");
+            for (int j = i + 1; j + 1 < a.length; j++) { // 逐个选择第二项
+                freq.merge(a[j], -1, Integer::sum); // 查表前扣除自己
+                if (j > i + 1 && a[j] == a[j - 1]) continue; // 第二项去重
+                long need = -(long)a[i] - a[j]; // 加宽后再取负，避免最小整数溢出
+                //> t.row("后缀频次",HASH,freq).use("有序").ptr("i",i,"j",j).focus(i,j).var("need",need).quiz("第三项需要多少？",need,"前两项的和取相反数。").step(COMPARE,"需要在 j 之后找到 "+need+"。");
+                if (need >= Integer.MIN_VALUE && need <= Integer.MAX_VALUE && freq.getOrDefault((int)need, 0) > 0) { // 只查询可表示的补数
+                    ans.add(List.of(a[i], a[j], (int)need)); // 三项来自各自不同位置
+                    //> t.row("三元组",RESULT,ans).focus(ans.size()-1).step(INSERT,"找到 "+ans.getLast()+"。");
+                }
+            }
+        }
+        //< t.var("组数",ans.size()).step(RETURN_FUNCTION,"各组按升序收集且不会重复。");
+        return ans; // 全部解
+    }

@@ -1,0 +1,49 @@
+name=最大正方形 · 完整二维状态表
+topics=动态规划
+difficulty=2
+lc=221
+slug=maximal-square
+scene=一块屏幕由可用和损坏的像素组成。求全部由可用像素 1 构成的最大正方形面积。 本次练习采用完整二维状态表。
+format=一行输入等长的 01 串，用空格分隔各行。最多 16 行 16 列，[] 表示空矩阵。输出面积而非边长。
+pre=先手算第一个样例，标出需要保存的状态。建议对照短边滚动 DP 与左上角暂存，比较两者的访问顺序和额外空间。
+idea=用二维表记录以每一格为右下角的最大全一正方形边长。当前位置是一时，取上、左、左上三个边长的最小值再加一。
+proof=边长为 k 的正方形必有这三个边长至少为 k−1 的相邻正方形。反过来，三个方块加上当前格恰好覆盖扩大的正方形，因此取最小值不会遗漏。
+vars=dp 多加一行一列零作为边界，dp[i][j] 对应原图第 i−1 行第 j−1 列。best 是最大边长。
+invariant=非零状态以当前格为右下角，只有上、左、左上都支持的长度才能继续向外扩一格。
+time=O(mn)，每个格子只用三个相邻状态。
+space=O(mn)，完整保留每个格子的结果。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　111 111 111 → 9　00 00 → 0
+mistakes=遇到零就保持零。左上角状态不能省略，否则内部带空洞的位置也可能被判为可扩展。
+pitch=我采用完整二维状态表。用二维表记录以每一格为右下角的最大全一正方形边长。非零状态以当前格为右下角，只有上、左、左上都支持的长度才能继续向外扩一格。 时间复杂度为 O(mn)，每个格子只用三个相邻状态。
+template=public int maximalSquare(char[][] a) {\n    int m = a.length, n = m == 0 ? 0 : a[0].length;\n    int best = 0;\n    int[][] dp = new int[m + 1][n + 1];\n    for (int i = 1; i <= m; i++) {\n        for (int j = 1; j <= n; j++) {\n            if (a[i - 1][j - 1] == '1') {\n                int near = Math.min(dp[i - 1][j], dp[i][j - 1]);\n                dp[i][j] = 1 + Math.min(near, dp[i - 1][j - 1]);\n                if (dp[i][j] > best) best = dp[i][j];\n            }\n        }\n    }\n    return best * best;\n}
+case=10100 10111 11111 10010 => 4
+case=111 111 111 => 9
+case=00 00 => 0
+case=1 => 1
+case=01 11 11 01 => 4
+case=[] => 0
+run=char[][] a=in.chars(); in.check(a.length<=16,"最多 16 行"); for(char[] row:a)in.check(row.length<=16 && new String(row).matches("[01]+"),"每行最多 16 位，只能是 0 或 1"); return s.maximalSquare(a);
+%%
+    //> private int[] border(int r,int c,int k,int n){if(k<=0)return new int[0];List<Integer> cells=new ArrayList<>();for(int j=c-k+1;j<=c;j++)cells.add((r-k+1)*n+j);for(int i=r-k+2;i<=r;i++)cells.add(i*n+c);for(int j=c-1;j>=c-k+1;j--)cells.add(r*n+j);for(int i=r-1;i>r-k+1;i--)cells.add(i*n+c-k+1);return cells.stream().mapToInt(x->x).toArray();}
+    public int maximalSquare(char[][] a) { // 找到只含一的最大正方形面积
+        int m = a.length, n = m == 0 ? 0 : a[0].length; // 兼容空矩阵
+        int best = 0; // 初始没有正方形
+        int[][] dp = new int[m + 1][n + 1]; // 上方与左侧设置零边界
+        //> int br=-1,bc=-1;t.grid("原矩阵",a,-1,-1).grid("边长",dp,-1,-1).step(START,"表格第一行和第一列是零边界，原矩阵坐标向右下偏移一格。");
+        for (int i = 1; i <= m; i++) { // 从第一行有效状态开始
+            for (int j = 1; j <= n; j++) { // 从第一列有效状态开始
+                //< int p=i*(n+1)+j;t.grid("原矩阵",a,i-1,j-1).grid("边长",dp,i,j,p-1,p-n-1,p-n-2).quiz("这个位置能作为全一正方形的右下角吗？",a[i-1][j-1]=='1',"为一至少可以构成一个单格方块。").step(READ,"查看上、左、左上三个邻居。");
+                if (a[i - 1][j - 1] == '1') { // 当前格必须是一
+                    int near = Math.min(dp[i - 1][j], dp[i][j - 1]); // 上方和左方的限制
+                    dp[i][j] = 1 + Math.min(near, dp[i - 1][j - 1]); // 再检查左上方
+                    //> t.grid("边长",dp,i,j,p-1,p-n-1,p-n-2).grid("原矩阵",a,i-1,j-1).path(border(i-1,j-1,dp[i][j],n)).step(UPDATE_DP,"以此处为右下角的最大边长为 "+dp[i][j]+"。");
+                    if (dp[i][j] > best) { // 刷新全局最佳
+                        best = dp[i][j]; // 记录新边长
+                        //> br=i-1;bc=j-1;t.var("最大边长",best).step(WRITE,"最大边长更新为 "+best+"。");
+                    }
+                }
+            }
+        }
+        //< t.grid("原矩阵",a,br,bc).path(border(br,bc,best,n)).var("面积",best*best).step(RETURN_FUNCTION,"最大边长为 "+best+"，面积为 "+best*best+"。");
+        return best * best; // 问题要求返回面积
+    }

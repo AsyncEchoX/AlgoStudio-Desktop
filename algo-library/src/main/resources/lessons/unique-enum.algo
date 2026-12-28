@@ -1,0 +1,43 @@
+name=无重复字符的最长子串 · 固定起点逐个扩展
+topics=字符串
+difficulty=2
+lc=3
+slug=longest-substring-without-repeating-characters
+scene=从一段字符流中找出尽量长的连续片段，要求同一个字符在片段内只出现一次。返回最大长度。 本次练习采用固定起点逐个扩展。
+format=一行字符串，支持空串 ""，按 UTF-16 编码单元 统计长度。输出最长无重复连续子串的长度。
+pre=先手算第一个样例，标出需要保存的状态。建议对照记录上次出现位置的滑动窗口，比较两者的访问顺序和额外空间。
+idea=固定左端，用新的集合逐项尝试右端，首次遇到重复就换下一个起点。
+proof=含有重复的区间继续延长仍会重复。每个起点只需扫描到第一次冲突，就不会漏掉合法最优区间。
+vars=i 是本轮起点，j 是试探位置，seen 只在本轮内有效。
+invariant=固定起点时，已纳入的连续片段没有重复字符，遇到的第一个重复字符就是本轮边界。
+time=期望 O(n²)。互异字符的输入会遍历全部起止位置。
+space=O(min(n, Σ))，每轮仅保留一个字符集合。
+boundary=空串没有起点。若所有字符相同，则每轮最多能加入一个字符。
+mistakes=同一个集合跨轮复用却不清空，会把上一个起点的信息带入新一轮。
+pitch=我采用固定起点逐个扩展。固定左端，用新的集合逐项尝试右端，首次遇到重复就换下一个起点。固定起点时，已纳入的连续片段没有重复字符，遇到的第一个重复字符就是本轮边界。 期望 O(n²)。互异字符的输入会遍历全部起止位置。
+template=public int lengthOfLongestSubstring(String s) {\n    int best = 0;\n    for (int i = 0; i < s.length(); i++) {\n        Set<Character> seen = new LinkedHashSet<>();\n        for (int j = i; j < s.length(); j++) {\n            char ch = s.charAt(j);\n            if (!seen.add(ch)) break;\n            best = Math.max(best, j - i + 1);\n        }\n    }\n    return best;\n}
+case=abcabcbb => 3
+case=abba => 2
+case="" => 0
+case=一二一三四 => 4
+case=aaaa => 1
+case=pwwkew => 3
+run=String text=in.line(); in.check(text.length()<=128,"最多 128 个字符"); return s.lengthOfLongestSubstring(text);
+%%
+    public int lengthOfLongestSubstring(String s) { // 每次枚举一种可能的起点
+        int best = 0; // 尚未发现任何合法非空区间
+        //> t.row("待查字符",STRING,s).var("best",0).step(START,"分别考察每个起点可以走多远。");
+        for (int i = 0; i < s.length(); i++) { // 枚举左边界
+            Set<Character> seen = new LinkedHashSet<>(); // 每个起点都从空集合出发
+            //> t.row("已收集",HASH,seen).use("待查字符").range(i,i).ptr("i",i).focus(i).step(SELECT_RANGE,"从下标 "+i+" 重新开始。");
+            for (int j = i; j < s.length(); j++) { // 右端逐个试探
+                char ch = s.charAt(j); // 本次试探的字符
+                //> t.use("待查字符").ptr("i",i,"j",j).focus(j).quiz("新字符已出现吗？",seen.contains(ch),"仅检查本轮已经加入的字符。").step(COMPARE,"检查位置 "+j+" 的字符。");
+                if (!seen.add(ch)) break; // 集合已有此项时继续扩展也不会合法
+                best = Math.max(best, j - i + 1); // 更新目前最好的长度
+                //> t.row("已收集",HASH,seen).use("待查字符").range(i,j+1).var("best",best).step(UPDATE_VARIABLE,"当前合法长度 "+(j-i+1)+"，最长为 "+best+"。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"每个起点都已尝试。");
+        return best; // 取所有起点中的最大长度
+    }

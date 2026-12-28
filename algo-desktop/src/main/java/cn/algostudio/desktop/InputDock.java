@@ -151,6 +151,13 @@ final class InputDock extends HBox {
         data.home();other.home();
     }
     boolean active(){return data.isFocused()||other.isFocused();}
+    /** Unsubmitted edits belong to the shared input, independently of the last verified trace. */
+    record Draft(int operation,String data,String other){}
+    Draft draft(){return new Draft(action.getSelectionModel().getSelectedIndex(),data.getText(),other.getText());}
+    void restore(Draft draft){
+        if(commands&&draft.operation()>=0)action.getSelectionModel().select(draft.operation());
+        data.setText(draft.data());other.setText(draft.other());
+    }
     private String initial(String s){return s.split("\n",-1)[0];}
     private List<String> script(String s){
         if(editor){

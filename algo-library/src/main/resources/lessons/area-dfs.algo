@@ -1,0 +1,61 @@
+name=岛屿的最大面积 · 递归淹没陆地
+topics=图论,递归与回溯
+difficulty=2
+lc=695
+slug=max-area-of-island
+scene=给定一张陆地和水域地图，每个陆地格面积为一。只有上下左右连通的格子属于同一座岛，找出面积最大的岛。 本次练习采用递归淹没陆地。
+format=每行由空格分隔的 0 或 1 构成，各行之间用分号。最多 16 行 16 列，[] 表示空图。方法允许修改矩阵，输出最大面积。
+pre=先手算第一个样例，标出需要保存的状态。建议对照原地深搜与方向标记回退，比较两者的访问顺序和额外空间。
+idea=遇到一块未访问的陆地就递归搜索上下左右，访问时把它改为水，把四个方向得到的面积与当前一格相加。
+proof=每个格子首次访问就被改写，因此之后从其他方向抵达它时不会重复计数。一次搜索能到达当前连通块的所有陆地，取各块最大值即可。
+vars=r、c 是当前格，area 为本次搜索已经统计的面积，best 记录各岛的最大值。
+invariant=每个陆地格只在首次抵达时贡献一，所有递归方向都在本格已被标记之后展开。
+time=O(mn)，每一格只被有效访问一次，检查四个方向。
+space=最坏 O(mn) 递归栈，原地标记访问状态。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 0;0 1 → 1　1 1;1 1 → 4
+mistakes=必须在递归到邻居之前先标记本格。边界和水面都贡献零。
+pitch=我采用递归淹没陆地。遇到一块未访问的陆地就递归搜索上下左右，访问时把它改为水，把四个方向得到的面积与当前一格相加。每个陆地格只在首次抵达时贡献一，所有递归方向都在本格已被标记之后展开。 时间复杂度为 O(mn)，每一格只被有效访问一次，检查四个方向。
+template=public int maxAreaOfIsland(int[][] a) {\n    int best = 0;\n    for (int r = 0; r < a.length; r++) {\n        for (int c = 0; c < a[r].length; c++) {\n            if (a[r][c] == 1) {\n                int area = flood(a, r, c);\n                best = Math.max(best, area);\n            }\n        }\n    }\n    return best;\n}\nprivate int flood(int[][] a, int r, int c) {\n    if (r < 0 || r >= a.length || c < 0 || c >= a[r].length || a[r][c] == 0) return 0;\n    a[r][c] = 0;\n    int area = 1;\n    area += flood(a, r - 1, c);\n    area += flood(a, r + 1, c);\n    area += flood(a, r, c - 1);\n    area += flood(a, r, c + 1);\n    return area;\n}
+case=1 1 0 0 1;0 1 1 0 1;1 0 1 0 0 => 5
+case=1 0;0 1 => 1
+case=1 1;1 1 => 4
+case=0 0 0 => 0
+case=[] => 0
+case=0 1 0;1 1 1;0 1 0 => 5
+run=int[][] a=in.grid(); in.check(a.length<=16,"最多 16 行"); for(int[] row:a){in.check(row.length<=16,"最多 16 列"); for(int x:row)in.check(x==0||x==1,"地图只允许填写 0 或 1");} return s.maxAreaOfIsland(a);
+%%
+    //> private int depth;
+    public int maxAreaOfIsland(int[][] a) { // 扫描所有岛屿
+        int best = 0; // 全是海水时为零
+        //> t.grid("陆地",a,-1,-1).var("最大",0).step(START,"陆地记为一，访问过的陆地立即改为零。");
+        for (int r = 0; r < a.length; r++) { // 按行扫描
+            for (int c = 0; c < a[r].length; c++) { // 在本行寻找新起点
+                //< t.grid("陆地",a,r,c).quiz("从这里开始一座新岛吗？",a[r][c]==1,"只有值为一的格子尚未被淹没。").step(COMPARE,"检查 ("+r+", "+c+")。");
+                if (a[r][c] == 1) { // 发现一座新的岛
+                    int area = flood(a, r, c); // 计算这整座岛
+                    best = Math.max(best, area); // 保留最大面积
+                    //> t.grid("陆地",a,r,c).var("本岛",area).var("最大",best).step(UPDATE_VARIABLE,"本岛面积 "+area+"，最大面积 "+best+"。");
+                }
+            }
+        }
+        //< t.grid("陆地",a,-1,-1).step(RETURN_FUNCTION,"所有连通块均已统计。");
+        return best; // 返回面积最大值
+    }
+    private int flood(int[][] a, int r, int c) { // 求当前起点能到达的未访问格数
+        if (r < 0 || r >= a.length || c < 0 || c >= a[r].length || a[r][c] == 0) { // 边界或海水
+            return 0; // 这一侧没有新陆地
+        }
+        a[r][c] = 0; // 先淹没，阻止环路重复访问
+        //> depth++;t.grid("陆地",a,r,c).var("陆地递归深度",depth).step(WRITE,"将 ("+r+", "+c+") 计入面积并标为水面。");
+        int area = 1; // 包含本格
+        //< t.grid("陆地",a,r,c).var("陆地递归深度",depth).var("已累计",area).step(VISIT_NODE,"从 ("+r+", "+c+") 向上搜索。");
+        area += flood(a, r - 1, c); // 累加上侧
+        //< t.grid("陆地",a,r,c).var("陆地递归深度",depth).var("已累计",area).step(VISIT_NODE,"从 ("+r+", "+c+") 向下搜索。");
+        area += flood(a, r + 1, c); // 累加下侧
+        //< t.grid("陆地",a,r,c).var("陆地递归深度",depth).var("已累计",area).step(VISIT_NODE,"从 ("+r+", "+c+") 向左搜索。");
+        area += flood(a, r, c - 1); // 累加左侧
+        //< t.grid("陆地",a,r,c).var("陆地递归深度",depth).var("已累计",area).step(VISIT_NODE,"从 ("+r+", "+c+") 向右搜索。");
+        area += flood(a, r, c + 1); // 累加右侧
+        //< t.grid("陆地",a,r,c).var("已累计",area).var("陆地递归深度",depth--).step(BACKTRACK,"返回本分支面积 "+area+"。");
+        return area; // 回到来时的格子
+    }

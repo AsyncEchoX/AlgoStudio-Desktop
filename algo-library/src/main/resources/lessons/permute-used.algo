@@ -1,0 +1,55 @@
+name=全排列 · 标记已选元素
+topics=递归与回溯
+difficulty=2
+lc=46
+slug=permutations
+scene=给一组互异任务安排执行次序。每个任务恰好出现一次，列出所有可能的安排。 本次练习采用标记已选元素。
+format=一行 0 至 5 个互异整数。按输入先后尝试未使用的位置，输出全部排列。
+pre=先手算第一个样例，标出需要保存的状态。建议对照原地交换与回溯，比较两者的访问顺序和额外空间。
+idea=用布尔数组标记已经选择的下标，按输入顺序尝试所有未选项。路径填满后复制结果，退出分支时撤销标记。
+proof=路径的每一步只能使用不同下标。每个有效排列都有唯一的选择路径，所以所有解恰好产生一次。
+vars=used 记录用过的位置，path 是当前排列前缀，ans 收集已完成的副本。
+invariant=被访问标记为真的下标恰好构成当前排列前缀，撤销选择后对应标记恢复。
+time=O((n+1)·n!)，包含扫描候选与复制答案。
+space=O(n+1) 辅助空间，结果另计。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　0 → [[0]]　[] → [[]]
+mistakes=回到上一层时既要撤销路径末项，也要清除对应位置的已用标记。
+pitch=我采用标记已选元素。用布尔数组标记已经选择的下标，按输入顺序尝试所有未选项。被访问标记为真的下标恰好构成当前排列前缀，撤销选择后对应标记恢复。 时间复杂度为 O((n+1)·n!)，包含扫描候选与复制答案。
+template=public List<List<Integer>> permute(int[] a) {\n    List<List<Integer>> ans = new ArrayList<>();\n    boolean[] used = new boolean[a.length];\n    List<Integer> path = new ArrayList<>();\n    dfs(a, used, path, ans);\n    return ans;\n}\nprivate void dfs(int[] a, boolean[] used, List<Integer> path, List<List<Integer>> ans) {\n    if (path.size() == a.length) {\n        ans.add(new ArrayList<>(path));\n        return;\n    }\n    for (int i = 0; i < a.length; i++) {\n        if (used[i]) continue;\n        used[i] = true;\n        path.add(a[i]);\n        dfs(a, used, path, ans);\n        path.removeLast();\n        used[i] = false;\n    }\n    return;\n}
+case=1 2 3 => [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+case=0 => [[0]]
+case=[] => [[]]
+case=-1 2 => [[-1, 2], [2, -1]]
+run=int[] a = in.ints(); in.check(a.length <= 5 && Arrays.stream(a).distinct().count() == a.length, "请提供至多 5 个互不相同的整数"); return s.permute(a);
+%%
+    public List<List<Integer>> permute(int[] a) { // 不交换原始数组
+        List<List<Integer>> ans = new ArrayList<>(); // 完整排列
+        boolean[] used = new boolean[a.length]; // 初始全未使用
+        List<Integer> path = new ArrayList<>(); // 当前已选值
+        //> t.row("输入",a).row("已用",used).row("前缀",Kind.PATH,path).step(START,"从空路径出发，尝试每个未使用的位置。");
+        dfs(a, used, path, ans); // 从第一位开始构造
+        //< t.var("排列数",ans.size()).step(RETURN_FUNCTION,"每个分支都已返回。");
+        return ans; // 所有排列
+    }
+    private void dfs(int[] a, boolean[] used, List<Integer> path, List<List<Integer>> ans) { // 一层负责填一个位置
+        //< t.enter("dfs",path.toString()).var("长度",path.size()).step(ENTER_FUNCTION,"当前前缀为 "+path+"。");
+        if (path.size() == a.length) { // 每个位置均有值
+            ans.add(new ArrayList<>(path)); // 独立复制，避免随后回退改动答案
+            //> t.row("刚完成",RESULT,path).var("数量",ans.size()).step(WRITE,"收集排列 "+path+"。");
+            //< t.leave("已收集").step(RETURN_FUNCTION,"返回上一层继续尝试。");
+            return; // 叶节点不再追加
+        }
+        for (int i = 0; i < a.length; i++) { // 枚举下一个候选
+            //< t.use("输入").focus(i).quiz("这个位置还能加入吗？",!used[i],"同一条路径最多使用每个下标一次。").step(COMPARE,"检查下标 "+i+"。");
+            if (used[i]) continue; // 已选过的不再选
+            used[i] = true; // 标明当前占用
+            path.add(a[i]); // 扩展前缀
+            //> t.row("已用",used).focus(i).row("前缀",Kind.PATH,path).focus(path.size()-1).step(INSERT,"加入 "+a[i]+" 后继续递归。");
+            dfs(a, used, path, ans); // 交给下一层
+            path.removeLast(); // 撤回路径末项
+            used[i] = false; // 下一个分支可以重新选择
+            //> t.row("已用",used).focus(i).row("前缀",Kind.PATH,path).step(BACKTRACK,"撤销 "+a[i]+" 的选择。");
+        }
+        //< t.leave("完成").step(RETURN_FUNCTION,"这一层的所有候选都已尝试。");
+        return; // 本层结束，退回父前缀
+    }

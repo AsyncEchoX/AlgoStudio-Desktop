@@ -1,0 +1,87 @@
+name=数组中的第 K 个最大元素 · 中位数的中位数（BFPRT）
+topics=基础算法,数组与双指针
+difficulty=2
+lc=215
+slug=kth-largest-element-in-an-array
+scene=所有数据都已读入，允许重新排列原数组。只需找出降序的第 k 项，可以省去哪些无关的排序工作？ 本次练习采用中位数的中位数（BFPRT）。
+format=第一行输入非空整数数组，第二行为从 1 开始的排名 k。重复值按出现次数各占一个名次。输出第 k 大的值。
+pre=先手算第一个样例，标出需要保存的状态。建议对照快速选择，比较两者的访问顺序和额外空间。
+idea=把候选元素分为每组至多五项，排序后收集中位数。递归选出这些中位数的中位数作基准，三路划分后只保留含目标的段。
+proof=至少约一半满组的中位数不小于基准，每组又有至少三项不小于它，另一侧同理。扣除尾组和边界常数，继续查找的一侧至多 7n/10 + O(1) 项。
+vars=lo 和 hi 是半开区间，at 为全局目标下标，m 为中位数前缀长度，lt 和 gt 围出等值段。
+invariant=目标下标始终位于候选段中。分区时左段严格小于基准，右段严格大于基准，中间已检查部分与基准相等。
+time=最坏 O(n)。两次递归的规模上界分别约为 n/5、7n/10，其和小于 n，每层其余工作线性。
+space=O(log n) 调用栈。中位数交换到当前数组前部，复用输入空间。
+boundary=不超过五项直接排序。全部相等时，等值段覆盖目标，必须立即返回。较小数组可选随机快速选择以减少常数开销。
+mistakes=中位数前缀本身仍需选择中位数。直接取前缀中间位置的数无法保证划分质量。
+pitch=我采用中位数的中位数（BFPRT）。把候选元素分为每组至多五项，排序后收集中位数。目标下标始终位于候选段中。分区时左段严格小于基准，右段严格大于基准，中间已检查部分与基准相等。 最坏 O(n)。两次递归的规模上界分别约为 n/5、7n/10，其和小于 n，每层其余工作线性。
+template=public int findKthLargest(int[] a, int k) {\n    int at = a.length - k;\n    return select(a, 0, a.length, at);\n}\nprivate int select(int[] a, int lo, int hi, int at) {\n    if (hi - lo <= 5) {\n        Arrays.sort(a, lo, hi);\n        return a[at];\n    }\n    int m = 0;\n    for (int p = lo; p < hi; p += 5) {\n        int end = Math.min(p + 5, hi);\n        Arrays.sort(a, p, end);\n        int mid = p + (end - p) / 2;\n        swap(a, lo + m, mid);\n        m++;\n    }\n    int pivot = select(a, lo, lo + m, lo + m / 2);\n    int lt = lo, i = lo, gt = hi;\n    while (i < gt) {\n        if (a[i] < pivot) {\n            swap(a, lt, i);\n            lt++;\n            i++;\n        } else if (a[i] > pivot) {\n            gt--;\n            swap(a, i, gt);\n        } else {\n            i++;\n        }\n    }\n    if (at < lt) {\n        int answer = select(a, lo, lt, at);\n        return answer;\n    }\n    if (at >= gt) {\n        int answer = select(a, gt, hi, at);\n        return answer;\n    }\n    return pivot;\n}\nprivate void swap(int[] a, int x, int y) {\n    int v = a[x];\n    a[x] = a[y];\n    a[y] = v;\n}
+case=3 2 1 5 6 4|2 => 5
+case=3 2 3 1 2 4 5 5 6|4 => 4
+case=7 7 7|3 => 7
+case=-2147483648 2147483647|2 => -2147483648
+case=-4|1 => -4
+run=int[] a=in.ints(); in.check(a.length>0,"第 k 大需要非空数组"); int k=in.range(in.num(),1,a.length); return s.findKthLargest(a,k);
+%%
+    public int findKthLargest(int[] a, int k) { // 使用确定性选择，保证最坏时间界
+        int at = a.length - k; // 升序目标下标
+        //> t.row("候选",a).ptr("目标",at).var("k",k).quiz("目标在升序中的下标？",at,"倒数第 k 个位置下标为 n−k。").step(START,"每五项取中位数，先保证基准不会过分偏斜。");
+        //< t.var("目标",at).step(SELECT_RANGE,"从全数组选出升序下标 "+at+" 的值。");
+        return select(a, 0, a.length, at); // 初始候选是整个数组
+    }
+    private int select(int[] a, int lo, int hi, int at) { // 目标始终使用全局下标
+        //< t.enter("select",lo+","+hi+","+at).row("候选",a).range(lo,hi).ptr("目标",at).quiz("当前能否直接排序解决？",hi-lo<=5,"不足一组或正好一组时直接排序。").step(ENTER_FUNCTION,"在 ["+lo+", "+hi+") 寻找下标 "+at+"。");
+        if (hi - lo <= 5) { // 固定大小的基本情况
+            Arrays.sort(a, lo, hi); // 对小块排序
+            //> t.row("候选",a).range(lo,hi).focus(at).var("选中",a[at]).step(WRITE,"小块已排好序，取出 "+a[at]+"。");
+            //< t.leave(a[at]).step(RETURN_FUNCTION,"把选择结果带回上一层。");
+            return a[at]; // 不再递归
+        }
+        int m = 0; // 已收集的中位数个数
+        for (int p = lo; p < hi; p += 5) { // 最后一组可以不足五个
+            int end = Math.min(p + 5, hi); // 本组右侧开边界
+            Arrays.sort(a, p, end); // 常数规模的局部排序
+            int mid = p + (end - p) / 2; // 取局部中位数
+            //> t.row("候选",a).range(p,end).focus(mid).var("mid",mid).step(SELECT_RANGE,"本组中位数为 "+a[mid]+"。");
+            swap(a, lo + m, mid); // 收集到已处理区域的前缀
+            m++; // 下一组写往后一个位置
+            //> t.row("候选",a).range(lo,lo+m).swap(lo+m-1,mid).var("m",m).step(SWAP,"已有 "+m+" 个中位数位于候选段前部。");
+        }
+        int pivot = select(a, lo, lo + m, lo + m / 2); // 递归选出中位数的中位数
+        int lt = lo, i = lo, gt = hi; // 三路划分，未查区间为左闭右开
+        //> t.row("候选",a).range(lo,hi).var("pivot",pivot).var("at",at).step(SELECT_RANGE,"按基准 "+pivot+" 分出小于、等于和大于三段。");
+        while (i < gt) { // 指针相遇时分区完成
+            //< t.use("候选").ptr("lt",lt,"i",i,"gt",gt).focus(i).quiz("当前值小于基准吗？",a[i]<pivot,"小于基准的项换往左侧。").step(COMPARE,"比较 "+a[i]+" 与 "+pivot+"。");
+            if (a[i] < pivot) { // 扩大左段
+                swap(a, lt, i); // i 位置得到等值项或原值
+                //> t.row("候选",a).swap(lt,i).range(lo,lt+1).step(SWAP,"小值归入左段。");
+                lt++; // 左段扩大
+                i++; // 当前位置无需重查
+            } else if (a[i] > pivot) { // 扩大右段
+                gt--; // 先腾出新位置
+                swap(a, i, gt); // 换来的项仍待检查
+                //> t.row("候选",a).swap(i,gt).range(gt,hi).step(SWAP,"大值换到右侧，当前位置还需检查。");
+            } else { // 等于基准
+                i++; // 等值段向右扩张一项
+                //> t.use("候选").range(lt,i).ptr("i",i).step(MOVE_POINTER,"等于基准，直接跨过此项。");
+            }
+        }
+        //< t.use("候选").range(lt,gt).ptr("目标",at).quiz("目标位于等值段内吗？",lt<=at&&at<gt,"等值段是左闭右开区间。").step(SELECT_RANGE,"等值段为 ["+lt+", "+gt+")。");
+        if (at < lt) { // 只需左段
+            int answer = select(a, lo, lt, at); // 严格缩小范围
+            //< t.leave(answer).step(RETURN_FUNCTION,"返回左段求得的值。");
+            return answer; // 不再处理右段
+        }
+        if (at >= gt) { // 只需右段
+            int answer = select(a, gt, hi, at); // 全局下标不变
+            //< t.leave(answer).step(RETURN_FUNCTION,"返回右段求得的值。");
+            return answer; // 不再处理左段
+        }
+        //< t.leave(pivot).use("候选").focus(at).step(RETURN_FUNCTION,"命中等值段，返回 "+pivot+"。");
+        return pivot; // 目标落在等值段
+    }
+    private void swap(int[] a, int x, int y) { // 交换两个下标
+        int v = a[x]; // 先暂存
+        a[x] = a[y]; // 写入右值
+        a[y] = v; // 放回暂存项
+    }

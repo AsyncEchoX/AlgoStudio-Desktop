@@ -1,0 +1,57 @@
+name=搜索二维矩阵 II · 按中列分治
+topics=递归与回溯,数组与双指针
+difficulty=2
+lc=240
+slug=search-a-2d-matrix-ii
+scene=一张价格表中，每行从左到右递增或持平，每列从上到下也如此。判断某个价格是否存在，不要求相邻两行的值域分离。 本次练习采用按中列分治。
+format=第一行输入矩阵，空格分隔整数，行间用英文分号分隔。各行从左到右、各列从上到下非递减。第二行输入 target，输出是否存在该值。演示最多 16 行、16 列，空矩阵用 []。
+pre=先手算第一个样例，标出需要保存的状态。建议对照从右上角排除行列，比较两者的访问顺序和额外空间。
+idea=选取中间一列，从上向下找到首个不小于目标的行。若未命中，这一列左上区域都太小，右下区域都太大，只需搜索右上和左下两个子矩形。
+proof=分界以上的中列值严格小于目标，因此这些行中更靠左的值也小于目标。分界及其以下的中列值未命中时都更大，向右同样不可能命中。剩余两个矩形不相交。
+vars=top、bottom 和 lo、hi 给出左闭右开矩形，mid 是中列，cut 是首个不小于目标的行。
+invariant=中列未命中时，左上区域只能过小，右下区域只能过大，剩余两个矩形互不相交。
+time=O(m log(n+1))，每层子矩形的行数之和至多为 m，列数逐层减半。
+space=O(log(n+1)) 递归栈，沿列宽不断折半。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 4 7;2 5 8;3 6 9 / 10 → false　2 2 2;2 2 3 / 2 → true
+mistakes=两个新矩形都必须排除已经检查的中列，分界落在首尾时其中一块可能为空。
+pitch=我采用按中列分治。选取中间一列，从上向下找到首个不小于目标的行。中列未命中时，左上区域只能过小，右下区域只能过大，剩余两个矩形互不相交。 时间复杂度为 O(m log(n+1))，每层子矩形的行数之和至多为 m，列数逐层减半。
+template=public boolean searchMatrix(int[][] a, int target) {\n    int m = a.length, n = m == 0 ? 0 : a[0].length;\n    boolean found = find(a, target, 0, m, 0, n);\n    return found;\n}\nprivate boolean find(int[][] a, int x, int top, int bottom, int lo, int hi) {\n    if (top >= bottom || lo >= hi) return false;\n    int mid = lo + (hi - lo) / 2;\n    int cut = top;\n    while (cut < bottom && a[cut][mid] < x) cut++;\n    if (cut < bottom && a[cut][mid] == x) return true;\n    boolean upper = find(a, x, top, cut, mid + 1, hi);\n    boolean answer = upper || find(a, x, cut, bottom, lo, mid);\n    return answer;\n}
+case=1 4 7 11;2 5 8 12;3 6 9 16;10 13 14 17|6 => true
+case=1 4 7;2 5 8;3 6 9|10 => false
+case=2 2 2;2 2 3|2 => true
+case=1;4;6|5 => false
+case=[]|12 => false
+case=-2147483648 2147483647|2147483647 => true
+run=int[][] a=in.grid(); in.check(a.length<=16 && (a.length==0||a[0].length<=16),"矩阵最多 16 行、16 列"); for(int i=0;i<a.length;i++) for(int j=0;j<a[i].length;j++) in.check((i==0||a[i-1][j]<=a[i][j]) && (j==0||a[i][j-1]<=a[i][j]),"矩阵每一行和每一列都必须非递减"); return s.searchMatrix(a,in.num());
+%%
+    public boolean searchMatrix(int[][] a, int target) { // 处理行列均有序的矩阵
+        int m = a.length, n = m == 0 ? 0 : a[0].length; // 空矩阵没有列
+        //> t.grid("矩阵",a,-1,-1).var("目标",target).step(START,"每次比较一条中列，只保留右上和左下两块。");
+        boolean found = find(a, target, 0, m, 0, n); // 完整矩阵
+        //< t.var("存在",found).step(RETURN_FUNCTION,"查找结束，结果为 "+found+"。");
+        return found; // 只需任一矩形命中
+    }
+    private boolean find(int[][] a, int x, int top, int bottom, int lo, int hi) { // 只考虑当前半开区间
+        //< t.enter("find","["+top+","+bottom+") × ["+lo+","+hi+")").var("首行",top).var("首列",lo).var("行尾",bottom).var("列尾",hi).step(ENTER_FUNCTION,"当前矩形有 "+(bottom-top)+" 行、"+(hi-lo)+" 列。");
+        if (top >= bottom || lo >= hi) { // 空矩形
+            //< t.leave(false).step(PRUNE,"当前子矩形为空。");
+            return false; // 不存在可选位置
+        }
+        int mid = lo + (hi - lo) / 2; // 选择中列
+        int cut = top; // 从矩形的顶部往下走
+        //> t.grid("矩阵",a,top,mid).var("中列",mid).quiz("起始格比目标小吗？",a[top][mid]<x,"小于目标时沿中列向下推进。").step(COMPARE,"从第 "+mid+" 列的上方开始。");
+        while (cut < bottom && a[cut][mid] < x) { // 左侧均小于目标
+            cut++; // 转到下一行
+            //> t.grid("矩阵",a,cut-1,mid).var("分界",cut).step(MOVE_POINTER,"第 "+(cut-1)+" 行中列及左侧都太小。");
+        }
+        if (cut < bottom && a[cut][mid] == x) { // 切分点命中目标
+            //< t.leave(true).grid("矩阵",a,cut,mid).step(RETURN_FUNCTION,"在 ("+cut+", "+mid+") 找到目标。");
+            return true; // 无需继续分割
+        }
+        //< t.var("分界",cut).var("中列",mid).step(SELECT_RANGE,"先在分界上方且中列右边的矩形中查找。");
+        boolean upper = find(a, x, top, cut, mid + 1, hi); // 搜索右上
+        //< t.var("分界",cut).var("中列",mid).step(BACKTRACK,"右上结果为 "+upper+(upper?"，不必继续。":"，再查左下。"));
+        boolean answer = upper || find(a, x, cut, bottom, lo, mid); // 右上未命中才检查左下
+        //< t.leave(answer).step(RETURN_FUNCTION,"本块查找结果为 "+answer+"。");
+        return answer; // 合并子矩形结果
+    }

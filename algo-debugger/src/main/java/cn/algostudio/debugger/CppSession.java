@@ -114,7 +114,7 @@ final class CppSession implements ProgramDebug {
                 case STEP -> "单步暂停";
                 case EXCEPTION -> "程序信号 " + stop.field("signal-name");
             };
-            var snapshot = new CppSnapshot(mi.inspect()).read(count + 1, cause, label, job);
+            var snapshot = new SnapshotPacket(mi.inspect()).read(count + 1, cause, label, job);
             if (snapshot.frames().isEmpty()) {
                 if (signal) return new JvmRun.Outcome(false, job.stdout(), job.stderr(), label, 0, 0);
                 command = "-exec-continue";

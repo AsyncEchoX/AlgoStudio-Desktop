@@ -1,0 +1,44 @@
+name=x 的平方根 · 二分可行平方
+topics=基础算法
+difficulty=1
+lc=69
+slug=sqrtx
+scene=一批相同方砖可以铺成的最大正方形边长是多少？输入非负整数，只用整数运算求平方根向下取整的值。 本次练习采用二分可行平方。
+format=一行整数 x，范围为 0 至 2147483647。输出最大整数 r，使 r 的平方不超过 x。
+pre=先手算第一个样例，标出需要保存的状态。建议对照按位长设上界的整数牛顿迭代，比较两者的访问顺序和额外空间。
+idea=对候选整数二分，寻找平方不超过输入的最大值。中点平方可行时把它作为新下界并尝试更大值。
+proof=在非负整数中平方严格递增。上中点不超过目标时它和更小者都有资格，超过时则可以丢弃它和所有更大值。
+vars=lo 随时可行，hi 是结果上界，mid 使用偏右中点，square 以宽整数计算。
+invariant=已确认的平方根下界合法，被排除的更大候选平方都超出输入。
+time=O(log(x+1))，定长输入最多检查 16 轮。
+space=O(1)，只需要边界和中点。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　0 → 0　1 → 1
+mistakes=使用偏左中点再把 lo 更新到 mid 可能停在相邻两个数之间。乘法前要先加宽。
+pitch=我采用二分可行平方。对候选整数二分，寻找平方不超过输入的最大值。已确认的平方根下界合法，被排除的更大候选平方都超出输入。 时间复杂度为 O(log(x+1))，定长输入最多检查 16 轮。
+template=public int mySqrt(int x) {\n    int lo = 0, hi = Math.min(x, 46340);\n    while (lo < hi) {\n        int mid = lo + (hi - lo + 1) / 2;\n        long square = (long)mid * mid;\n        if (square <= x) lo = mid; else {\n            hi = mid - 1;\n        }\n    }\n    return lo;\n}
+case=2147395599 => 46339
+case=0 => 0
+case=1 => 1
+case=8 => 2
+case=16 => 4
+case=2147483647 => 46340
+run=return s.mySqrt(in.range(in.num(),0,Integer.MAX_VALUE));
+%%
+    public int mySqrt(int x) { // 求平方不超过 x 的最大非负整数
+        int lo = 0, hi = Math.min(x, 46340); // 最大有符号 32 位整数的平方根向下取整
+        //> t.row("左右边界",new int[]{lo,hi}).var("x",x).step(START,"真实答案一定落在当前闭区间。");
+        while (lo < hi) { // 范围内还有多个候选
+            int mid = lo + (hi - lo + 1) / 2; // 取上中点保证可推进下界
+            long square = (long)mid * mid; // 以宽整数比较
+            //> t.row("下界 · 中点 · 上界",new int[]{lo,mid,hi}).focus(1).var("平方",square).quiz("这个中点可行吗？",square<=x,"平方不超过输入才能保留为下界。").step(COMPARE,"试算 "+mid+" 的平方为 "+square+"。");
+            if (square <= x) { // 可以尝试更大的根
+                lo = mid; // 保留中点
+                //> t.row("左右边界",new int[]{lo,hi}).focus(0).step(MOVE_POINTER,"下界提升到 "+lo+"。");
+            } else { // 当前根太大
+                hi = mid - 1; // 排除中点
+                //> t.row("左右边界",new int[]{lo,hi}).focus(1).step(MOVE_POINTER,"上界降到 "+hi+"。");
+            }
+        }
+        //< t.var("结果",lo).step(RETURN_FUNCTION,"区间只剩最大的可行根。");
+        return lo; // 满足向下取整
+    }

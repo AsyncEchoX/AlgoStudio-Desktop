@@ -1,16 +1,18 @@
 package cn.algostudio.debugger;
 
+import cn.algostudio.core.Language;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Blocking trusted-code runner for writing exercises. Each run starts a fresh VM, reusing identical compiled classes. */
+/** Every writing exercise case starts in a fresh process. Compiled Java/C++ can be reused. */
 public final class Judge implements AutoCloseable {
     public record Result(boolean ok, String stdout, String message) {}
     private final ProgramRun job;
     private final AtomicBoolean closed = new AtomicBoolean();
     private final Object running = new Object();
 
-    public Judge() { this(false); }
-    public Judge(boolean cpp) { job = cpp ? new CppRun() : new JvmRun(); }
+    public Judge() { this(Language.JAVA); }
+    public Judge(boolean cpp) { this(Language.of(cpp)); }
+    public Judge(Language language) { job = ProgramRun.create(language, ignored -> {}); }
 
     public Result run(String source, String stdin) {
         synchronized (running) {

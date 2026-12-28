@@ -1,0 +1,73 @@
+name=单词拆分 · 字典树匹配可达前缀
+topics=进阶数据结构,动态规划,字符串
+difficulty=2
+lc=139
+slug=word-break
+scene=一段文字丢失了所有空格。只允许使用词典里的词，可以重复选词，判断能否把整段文字完整切分出来。 本次练习采用字典树匹配可达前缀。
+format=第一行目标串 s，第二行若干词组成的字典，空格分隔。空串写 ""，空字典写 []。使用小写英文字母，字符串最长 40，字典至多 16 词，每词最长 20。输出是否可用字典词完整拼接，可重复使用。
+pre=先手算第一个样例，标出需要保存的状态。建议对照有效前缀可达性，比较两者的访问顺序和额外空间。
+idea=把所有字典词插到共享前缀的字典树中。从每个已确认可以拆分的下标出发，沿目标字符串向下走树，每遇到一个单词结尾就标记新的可达位置。
+proof=空前缀可达。只有从可达前缀沿完整字典词走到的新位置才会被标记，反之每个合法拆分的最后一个词都能在它的起点被匹配到，因此不会漏解。
+vars=next 以节点编号和字母下标查询孩子，零表示缺边。end 标记词尾，ok[i] 表示目标前 i 个字符可拆分。
+invariant=任何标记为可达的位置都对应一段能完整拼出的前缀，只有遇到词尾时才允许增加可达标记。
+time=O(D+nL+n)，D 为字典总长，L 为最长词长。固定字母表下建树线性，每个起点最多检查 L+1 个字符。
+space=O(D+n)，字母表固定为 26，每个节点存孩子编号和词尾标记。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　applepenapple / apple pen → true　catsandog / cats dog sand and cat → false
+mistakes=一个完整单词可能是另一个词的前缀。命中词尾要继续走树，不能贪心地只取最短或最长词。
+pitch=我采用字典树匹配可达前缀。把所有字典词插到共享前缀的字典树中。任何标记为可达的位置都对应一段能完整拼出的前缀，只有遇到词尾时才允许增加可达标记。 时间复杂度为 O(D+nL+n)，D 为字典总长，L 为最长词长。固定字母表下建树线性，每个起点最多检查 L+1 个字符。
+template=public boolean wordBreak(String s, List<String> words) {\n    int n = s.length();\n    boolean[] ok = new boolean[n + 1];\n    ok[0] = true;\n    List<int[]> next = new ArrayList<>();\n    List<Boolean> end = new ArrayList<>();\n    next.add(new int[26]);\n    end.add(false);\n    for (String word : words) {\n        int u = 0;\n        for (int j = 0; j < word.length(); j++) {\n            int c = word.charAt(j) - 'a';\n            if (next.get(u)[c] == 0) {\n                next.get(u)[c] = next.size();\n                next.add(new int[26]);\n                end.add(false);\n            }\n            u = next.get(u)[c];\n        }\n        end.set(u, true);\n    }\n    for (int i = 0; i < n; i++) {\n        if (!ok[i]) continue;\n        int u = 0;\n        for (int j = i; j < n; j++) {\n            u = next.get(u)[s.charAt(j) - 'a'];\n            if (u == 0) break;\n            if (end.get(u)) ok[j + 1] = true;\n        }\n    }\n    return ok[n];\n}
+case=leetcode|leet code => true
+case=applepenapple|apple pen => true
+case=catsandog|cats dog sand and cat => false
+case=abcd|abc ab cd => true
+case=""|[] => true
+case=a|[] => false
+run=String str = in.line(); String[] words = in.words(); in.check(str.matches("[a-z]{0,40}") && words.length <= 16, "目标最多 40 个小写字母，字典最多 16 个词"); for (String w : words) in.check(w.matches("[a-z]{1,20}"), "字典词需要 1～20 个小写字母"); return s.wordBreak(str, Arrays.asList(words));
+%%
+    public boolean wordBreak(String s, List<String> words) { // 检查目标是否可以完全拆分
+        int n = s.length(); // 可达位置从零到 n
+        boolean[] ok = new boolean[n + 1]; // 前 i 个字符是否可拆分
+        ok[0] = true; // 空前缀可达
+        List<int[]> next = new ArrayList<>(); // 每个节点有二十六种向下的边
+        List<Boolean> end = new ArrayList<>(); // 独立记录这里是不是一个完整单词
+        next.add(new int[26]); // 零号为根，所有新编号从一开始
+        end.add(false); // 不允许字典里出现空词
+        //> List<String> prefixes=new ArrayList<>();prefixes.add("根");t.row("目标",STRING,s).row("字典",words).row("节点前缀",prefixes).row("可达",DP,ok).focus(0).step(START,"先构建共享前缀的字典树，空前缀已经可以拆分。");
+        for (String word : words) { // 逐词插入
+            int u = 0; // 每个词从根出发
+            //> t.row("建树",STRING,word).var("节点",u).step(READ,"插入字典词 "+word+"。");
+            for (int j = 0; j < word.length(); j++) { // 沿字母逐步向下
+                int c = word.charAt(j) - 'a'; // 字母映射到零至二十五
+                //> t.use("建树").focus(j).use("节点前缀").focus(u).quiz("需要创建新的孩子吗？",next.get(u)[c]==0,"孩子编号为零表示对应边还不存在。").step(COMPARE,"在节点 "+u+" 查找 "+word.charAt(j)+"。");
+                if (next.get(u)[c] == 0) { // 缺边时才开辟节点
+                    next.get(u)[c] = next.size(); // 保存新编号
+                    next.add(new int[26]); // 新节点暂时没有孩子
+                    end.add(false); // 先作为普通前缀
+                    //> prefixes.add(word.substring(0,j+1));t.row("节点前缀",prefixes).focus(prefixes.size()-1).step(INSERT,"新增前缀 "+word.substring(0,j+1)+"。");
+                }
+                u = next.get(u)[c]; // 沿已有边或新边前进
+            }
+            end.set(u, true); // 标记完整词
+            //> prefixes.set(u,word+" ✓");t.row("节点前缀",prefixes).focus(u).step(WRITE,"节点 "+u+" 是词尾。");
+        }
+        for (int i = 0; i < n; i++) { // 每个可达位置都作为新词起点
+            if (!ok[i]) { // 不可达前缀不能继续
+                continue; // 保持未标记
+            }
+            int u = 0; // 从字典树根开始匹配
+            //> t.use("可达").focus(i).use("目标").ptr("起点",i).step(ENTER_LOOP,"从可达位置 "+i+" 开始匹配。");
+            for (int j = i; j < n; j++) { // 逐字符尝试
+                u = next.get(u)[s.charAt(j) - 'a']; // 当前字母决定新状态
+                //> t.use("目标").range(i,j+1).focus(j).use("节点前缀").focus(u).var("节点",u).step(MOVE_POINTER,"读取 "+s.charAt(j)+(u==0?"，没有后续边。":"，转到节点 "+u+"。"));
+                if (u == 0) { // 已经没有后续边
+                    break; // 更长的词也不可能匹配
+                }
+                if (end.get(u)) { // 当前节点是一个词尾
+                    ok[j + 1] = true; // 仍可继续尝试更长词
+                    //> t.row("可达",DP,ok).focus(j+1).deps(i).step(UPDATE_DP,"命中 "+s.substring(i,j+1)+"，位置 "+(j+1)+" 可达。");
+                }
+            }
+        }
+        //< t.use("可达").focus(n).var("能拆分",ok[n]).step(RETURN_FUNCTION,"目标末端"+(ok[n]?"可达。":"不可达。"));
+        return ok[n]; // 是否完整拼出目标
+    }

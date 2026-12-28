@@ -1,0 +1,70 @@
+name=最大数 · 按拼接优先级比较排序
+topics=基础算法
+difficulty=2
+lc=179
+slug=largest-number
+scene=把一组非负整数原样拼接成最大的十进制数。每个整数内部的数字次序不能改变，所有数字都为 0 时只输出一个 0。 本次练习采用按拼接优先级比较排序。
+format=一行 1 至 100 个整数，每项 0 至 1000000000，输出最大值的字符串形式。
+pre=先手算第一个样例，标出需要保存的状态。建议对照拼接顺序与循环数字稳定基数排序，比较两者的访问顺序和额外空间。
+idea=把每个非负整数看作一个不可拆分的数字块。对相邻两个块比较先后拼接出的字符串，较大的拼法排在前面，使用自底向上的归并排序落实这个规则。
+proof=若相邻的 a、b 满足 ab 小于 ba，交换它们只会使整个串增大。比较 ab 和 ba 等价于比较两个块无限重复的字典序，因此可传递。消除所有逆序后便得到最大拼接。
+vars=parts 是各个数字块，tmp 接收一轮合并，w 是每个已排序段的宽度。i 和 j 指向当前候选。
+invariant=每轮合并前，两个输入段都已按拼接优先级有序，写入的前缀总是两段当前可构成的最大次序。
+time=O(nD log n+nD)，D 为最大数字位数。每次比较最多查看两个数字块的总长度。
+space=O(nD)，包括数字块、归并缓冲和输出。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　10 2 → 210　0 0 0 → 0
+mistakes=不要直接按整数或普通字典序排序。例如 30 应位于 3 之后。开头为零时应统一返回一个零。
+pitch=我采用按拼接优先级比较排序。把每个非负整数看作一个不可拆分的数字块。每轮合并前，两个输入段都已按拼接优先级有序，写入的前缀总是两段当前可构成的最大次序。 时间复杂度为 O(nD log n+nD)，D 为最大数字位数。每次比较最多查看两个数字块的总长度。
+template=public String largestNumber(int[] nums) {\n    int n = nums.length;\n    String[] parts = new String[n];\n    String[] tmp = new String[n];\n    for (int i = 0; i < n; i++) parts[i] = Integer.toString(nums[i]);\n    for (int w = 1; w < n; w *= 2) {\n        for (int l = 0; l < n; l += 2 * w) {\n            int mid = Math.min(l + w, n), end = Math.min(l + 2 * w, n);\n            int i = l, j = mid;\n            for (int k = l; k < end; k++) {\n                boolean takeLeft = j == end;\n                if (i < mid && j < end) {\n                    String ab = parts[i] + parts[j];\n                    String ba = parts[j] + parts[i];\n                    takeLeft = ab.compareTo(ba) >= 0;\n                }\n                tmp[k] = takeLeft ? parts[i++] : parts[j++];\n            }\n        }\n        String[] old = parts;\n        parts = tmp;\n        tmp = old;\n    }\n    if (parts[0].equals("0")) return "0";\n    StringBuilder ans = new StringBuilder();\n    for (String part : parts) ans.append(part);\n    return ans.toString();\n}
+case=3 30 34 5 9 => 9534330
+case=10 2 => 210
+case=0 0 0 => 0
+case=121 12 => 12121
+case=12 1212 => 121212
+case=8308 830 => 8308830
+case=1 => 1
+run=int[] a=in.ints(); in.check(a.length>=1&&a.length<=100,"输入 1 到 100 个整数"); for(int x:a) in.range(x,0,1000000000); return s.largestNumber(a);
+%%
+    public String largestNumber(int[] nums) { // 按拼接优先级归并
+        int n = nums.length; // 至少有一个数字
+        String[] parts = new String[n]; // 存放数字块
+        String[] tmp = new String[n]; // 当前轮合并的目标
+        //> t.row("数字",nums).var("块数",n).step(START,"整体拼接时，每个数字都必须保持内部顺序。");
+        for (int i = 0; i < n; i++) { // 逐项转为字符串
+            parts[i] = Integer.toString(nums[i]); // 不将拼接结果转回整数
+            //> t.row("数字块",parts).focus(i).step(WRITE,"保留数字块 "+parts[i]+"。");
+        }
+        for (int w = 1; w < n; w *= 2) { // 每轮有序段宽度翻倍
+            for (int l = 0; l < n; l += 2 * w) { // 成对归并
+                int mid = Math.min(l + w, n), end = Math.min(l + 2 * w, n); // 两段的右开端点
+                int i = l, j = mid; // 两侧首个尚未使用的位置
+                //> t.row("数字块",parts).range(l,end).var("段宽",w).var("分界",mid).step(SELECT_RANGE,"合并 ["+l+", "+mid+") 与 ["+mid+", "+end+")。");
+                for (int k = l; k < end; k++) { // 依次填入本段
+                    boolean takeLeft = j == end; // 右段用完只能取左
+                    if (i < mid && j < end) { // 两段都还有候选
+                        String ab = parts[i] + parts[j]; // 左块在前
+                        String ba = parts[j] + parts[i]; // 右块在前
+                        //> t.use("数字块").focus(i,j).var("左右",ab).var("右左",ba).quiz("优先保留左块吗？",ab.compareTo(ba)>=0,"比较两种拼接，相同时按原顺序。").step(COMPARE,"比较 "+ab+" 和 "+ba+"。");
+                        takeLeft = ab.compareTo(ba) >= 0; // 选择拼接较大的一侧
+                    }
+                    tmp[k] = takeLeft ? parts[i++] : parts[j++]; // 选取一个块并移动该侧指针
+                    //> t.row("合并",tmp).focus(k).range(l,k+1).step(WRITE,"把 "+tmp[k]+" 放到位置 "+k+"。");
+                }
+            }
+            String[] old = parts; // 交换读写缓冲
+            parts = tmp; // 新一轮读取合并结果
+            tmp = old; // 旧数组留作下一轮输出
+            //> t.row("数字块",parts).range(0,n).focus().step(UPDATE_VARIABLE,"现在每段最多有 "+(2*w)+" 个有序数字块。");
+        }
+        if (parts[0].equals("0")) { // 非零数字一定会排在零之前
+            //< t.use("数字块").focus(0).step(RETURN_FUNCTION,"全部是零，合并为单个零。");
+            return "0"; // 去除多余前导零
+        }
+        StringBuilder ans = new StringBuilder(); // 只在最后拼接整体
+        for (String part : parts) { // 按已排顺序追加
+            ans.append(part); // 块内顺序不变
+            //> t.row("结果",STRING,ans.toString()).step(OUTPUT,"向结果末尾追加 "+part+"。");
+        }
+        //< t.var("总位数",ans.length()).step(RETURN_FUNCTION,"最大拼接数已生成。");
+        return ans.toString(); // 结果以字符串返回
+    }

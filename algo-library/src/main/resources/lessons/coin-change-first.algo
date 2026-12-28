@@ -1,0 +1,43 @@
+name=零钱兑换 · 按币种完全背包
+topics=动态规划
+difficulty=2
+lc=322
+slug=coin-change
+scene=自动售货机需要恰好找零，并希望吐出的硬币尽量少。每种面额都能反复使用，有时无法凑出指定金额。 本次练习采用按币种完全背包。
+format=第一行至多 10 个互异正整数面额，第二行给出目标金额 amount（0～60）。每种硬币不限枚数。输出恰好凑出金额的最少硬币数，不可达返回 −1。
+pre=先手算第一个样例，标出需要保存的状态。建议对照逐金额最少硬币数，比较两者的访问顺序和额外空间。
+idea=固定一种面额，再按金额从小到大更新最少枚数。更新时可以读取本轮较小金额，允许同一面额反复使用。
+proof=完成第 i 种面额后，所有状态都只使用前 i 种硬币。最优方案要么不用新面额，要么取走一枚后剩下同一阶段的较小子问题。
+vars=dp[x] 是凑出 x 所需的最少枚数，inf 超过任何可行方案。coin 是当前加入的面额。
+invariant=处理一个面额时，当前金额之前的槽位已允许重复使用该面额，后面的槽位尚未更新。
+time=O(A·m+A+m)，每个面额最多检查 A 个金额，另需初始化。
+space=O(A+1)，所有面额共用一行状态。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 2 5 / 11 → 3　2 / 3 → -1
+mistakes=金额要递增枚举。倒序会让每个面额只用一次，改变了题意。
+pitch=我采用按币种完全背包。固定一种面额，再按金额从小到大更新最少枚数。处理一个面额时，当前金额之前的槽位已允许重复使用该面额，后面的槽位尚未更新。 时间复杂度为 O(A·m+A+m)，每个面额最多检查 A 个金额，另需初始化。
+template=public int coinChange(int[] coins, int amount) {\n    int inf = amount + 1;\n    int[] dp = new int[amount + 1];\n    Arrays.fill(dp, inf);\n    dp[0] = 0;\n    for (int coin : coins) {\n        for (int x = coin; x <= amount; x++) {\n            int take = dp[x - coin] + 1;\n            dp[x] = Math.min(dp[x], take);\n        }\n    }\n    return dp[amount] == inf ? -1 : dp[amount];\n}
+case=1 3 4|6 => 2
+case=1 2 5|11 => 3
+case=2|3 => -1
+case=[]|0 => 0
+case=[]|5 => -1
+run=int[] coins = in.ints(); int amount = in.range(in.num(), 0, 60); in.check(coins.length <= 10 && Arrays.stream(coins).allMatch(x -> x > 0) && Arrays.stream(coins).distinct().count() == coins.length, "请输入至多 10 种互不相同的正面额"); return s.coinChange(coins, amount);
+%%
+    public int coinChange(int[] coins, int amount) { // 完全背包求最少枚数
+        int inf = amount + 1; // 任何可行方案都不会超过金额本身
+        int[] dp = new int[amount + 1]; // 按目标金额建立状态
+        Arrays.fill(dp, inf); // 先把所有状态视作不可达
+        dp[0] = 0; // 空方案
+        //> t.row("面额",coins).row("最少枚数",DP,dp).focus(0).var("不可达",inf).step(START,"先只知道金额零的答案。");
+        for (int coin : coins) { // 每轮加入一种可重复使用的硬币
+            //> t.var("coin",coin).step(ENTER_LOOP,"现在允许任意枚 "+coin+"。");
+            for (int x = coin; x <= amount; x++) { // 正序遍历以复用新面额
+                int take = dp[x - coin] + 1; // 先拼好更小的金额
+                //> t.use("最少枚数").focus(x).deps(x-coin).var("候选",take).quiz("更新后表格中的值？",Math.min(dp[x],take),"比较原值和使用一枚新面额后的候选值。").step(COMPARE,"金额 "+x+" 可以从 "+(x-coin)+" 转移。");
+                dp[x] = Math.min(dp[x], take); // 保留枚数较少的做法
+                //> t.row("最少枚数",DP,dp).focus(x).step(UPDATE_DP,"金额 "+x+" 的状态为 "+(dp[x]==inf?"不可达":dp[x]+" 枚")+"。");
+            }
+        }
+        //< t.use("最少枚数").focus(amount).step(RETURN_FUNCTION,"检查目标状态是否仍是不可达哨兵。");
+        return dp[amount] == inf ? -1 : dp[amount]; // 不可达按约定返回负一
+    }

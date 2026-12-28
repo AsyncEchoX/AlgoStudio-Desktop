@@ -1,0 +1,46 @@
+name=最小路径和 · 原地累加最短路径
+topics=动态规划
+difficulty=2
+lc=64
+slug=minimum-path-sum
+scene=网格每格有经过费用。只能向右或向下移动，从左上走到右下。求最低总费用，并沿图中的箭头核对一条最优路线。 本次练习采用原地累加最短路径。
+format=一行非负整数矩阵，列用空格、行用分号分隔。例如 1 3 1;1 5 1;4 2 1。最多 10 × 10，单项不超过 10⁷。仅可向右或向下，输出含起点终点的最小路径和。
+pre=先手算第一个样例，标出需要保存的状态。建议对照网格路径动态规划，比较两者的访问顺序和额外空间。
+idea=按行从左向右更新网格。到达一个位置的最小费用等于本格费用加上来自上方和左方的较小累计值，直接覆盖到本格。
+proof=到达某格的最后一步只能从上方或左方来。按扫描顺序这两格已改写为各自最优费用，原始费用在本格更新后不会再用到。
+vars=a 内已处理的格子保存累计值，未处理的仍是原费用。prev 保存可行前驱的最小费用。
+invariant=扫描到当前格之前，上方和左方已经保存最小累计费用，尚未处理的格子仍保存原始费用。
+time=O(mn)，每格只计算一次。
+space=O(1) 额外空间，允许覆盖输入矩阵时可直接保存状态。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　1 2 3;4 5 6 → 12　9 → 9
+mistakes=首行和首列只有一个可行方向，不能把不存在的方向当作零费用路径。
+pitch=我采用原地累加最短路径。按行从左向右更新网格。扫描到当前格之前，上方和左方已经保存最小累计费用，尚未处理的格子仍保存原始费用。 时间复杂度为 O(mn)，每格只计算一次。
+template=public int minPathSum(int[][] a) {\n    int m = a.length, n = a[0].length;\n    for (int r = 0; r < m; r++) {\n        for (int c = 0; c < n; c++) {\n            int prev = 0;\n            if (r == 0 && c > 0) prev = a[r][c - 1]; else if (r > 0 && c == 0) {\n                prev = a[r - 1][c];\n            } else if (r > 0) {\n                prev = Math.min(a[r - 1][c], a[r][c - 1]);\n            }\n            a[r][c] += prev;\n        }\n    }\n    return a[m - 1][n - 1];\n}
+case=1 3 1;1 5 1;4 2 1 => 7
+case=1 2 3;4 5 6 => 12
+case=9 => 9
+case=0;5;2 => 7
+case=0 0;0 0 => 0
+run=int[][] a = in.grid(); in.check(a.length > 0 && a.length <= 10 && a[0].length <= 10, "需要 1 × 1 到 10 × 10 的非空网格"); for (int[] row : a) for (int x : row) in.range(x, 0, 10000000); return s.minPathSum(a);
+%%
+    public int minPathSum(int[][] a) { // 原矩阵直接作为状态表
+        int m = a.length, n = a[0].length; // 非空矩形尺寸
+        //> int[][] a0=Arrays.stream(a).map(int[]::clone).toArray(int[][]::new);t.grid("原始费用",a,-1,-1).grid("原地累计",a,-1,-1).step(START,"上图保留输入方便比较，下图逐格写入累计费用。");
+        for (int r = 0; r < m; r++) { // 先上后下
+            for (int c = 0; c < n; c++) { // 先左后右
+                int prev = 0; // 起点没有前驱
+                if (r == 0 && c > 0) { // 首行只能从左方来
+                    prev = a[r][c - 1]; // 左侧累计
+                } else if (r > 0 && c == 0) { // 首列只能从上方来
+                    prev = a[r - 1][c]; // 上侧累计
+                } else if (r > 0) { // 内部位置
+                    prev = Math.min(a[r - 1][c], a[r][c - 1]); // 选择较省的前驱
+                }
+                //< int p=r*n+c;int[] dep=r+c==0?new int[0]:r==0?new int[]{p-1}:c==0?new int[]{p-n}:new int[]{p-n,p-1};t.grid("原始费用",a0,r,c).grid("原地累计",a,r,c,dep).var("前驱",prev).quiz("本格累计值是多少？",prev+a[r][c],"合法前驱取最小，再加本格费用。").step(COMPARE,"最优前驱花费 "+prev+"，本格花费 "+a[r][c]+"。");
+                a[r][c] += prev; // 用累计费用覆盖原始费用
+                //> t.grid("原地累计",a,r,c,dep).step(UPDATE_DP,"写入累计值 "+a[r][c]+"。");
+            }
+        }
+        //< int y=m-1,x=n-1;List<Integer> path=new ArrayList<>();while(true){path.add(y*n+x);if(x+y==0)break;if(y==0||x>0&&a[y][x-1]<=a[y-1][x])x--;else y--;}Collections.reverse(path);t.grid("原始费用",a0,-1,-1).path(path.stream().mapToInt(v->v).toArray()).grid("原地累计",a,m-1,n-1).path(path.stream().mapToInt(v->v).toArray()).step(RETURN_FUNCTION,"右下角为最小费用，画布标出一条最优路线。");
+        return a[m - 1][n - 1]; // 终点的累计值
+    }

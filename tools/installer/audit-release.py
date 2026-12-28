@@ -13,6 +13,7 @@ import re
 import sys
 import zipfile
 from pathlib import Path
+from urllib.parse import quote
 
 BANNED = re.compile(
     r"(?i)(^|/)(\.env(\..*)?|\.git|\.ssh|\.aws|\.gradle|\.idea|__pycache__|"
@@ -135,6 +136,84 @@ def members(z, parent="", depth=0, portable=False):
     return names, "".join(lines).encode("utf-8")
 
 
+def exercise_catalog(names):
+    """Verify each language and each pair of fixtures per lesson, not only global totals."""
+    root = "AlgoStudio-Exercises/"
+    expected = {root + "README.md"}
+    ids = {m[1] for name in names if (m := re.fullmatch(root + r"([a-z0-9-]+)/README\.md", name))}
+    check(len(ids) == 368, "Unexpected lesson count")
+    cases = {item: set() for item in ids}
+    for name in names:
+        m = re.fullmatch(root + r"([a-z0-9-]+)/cases/([0-9]{2})\.in", name)
+        if m and m[1] in cases:
+            cases[m[1]].add(int(m[2]))
+    check(sum(map(len, cases.values())) == 1909, "Unexpected sample count")
+    for item in ids:
+        prefix = root + item + "/"
+        expected.add(prefix + "README.md")
+        for lang, entry, suffix in (("java", "Main", ".java"), ("cpp", "main", ".cpp"), ("python", "main", ".py")):
+            base = prefix + lang + "/"
+            expected.add(base + "acm/" + entry + suffix)
+            for kind in ("solution", "template"):
+                expected.add(base + kind + "/Solution" + suffix)
+        numbers = cases[item]
+        check(len(numbers) >= 3 and numbers == set(range(1, len(numbers) + 1)), "Missing input for " + item)
+        for number in numbers:
+            for suffix in (".in", ".out"):
+                expected.add(prefix + f"cases/{number:02d}" + suffix)
+    check(names == expected, "Unexpected exercise files or missing source, template or expected output")
+    return ids
+
+
+def verify_handouts(library, exercises, ids):
+    """Compare prompts, frequencies and the first runnable sample across the two packages."""
+    def rows(name, width):
+        fields = [s.split("\t") for s in library.read(name).decode("utf-8").splitlines() if s]
+        check(all(len(row) == width and all(item.strip() for item in row) for row in fields), "Malformed " + name)
+        return fields
+
+    top = {row[0]: row[3] for row in rows("codetop100.tsv", 11)}
+    check(len(top) == 100, "Missing ranked problems")
+    labels = {lesson: f"CodeTop 第 {rank} 名 · {top[rank]} 次"
+              for rank, lesson, _ in rows("solutions.tsv", 3)}
+    check(len(labels) == 279, "Missing solutions")
+    for lesson, kind, _, rank, freq, _ in rows("codetop-extra.tsv", 6):
+        check(lesson not in labels and kind in {"DIRECT", "RELATED", "UNLISTED"}, "Duplicate or invalid frequency")
+        if kind == "DIRECT":
+            labels[lesson] = f"CodeTop 第 {rank} 名 · {freq} 次"
+        elif kind == "RELATED":
+            labels[lesson] = f"关联题 CodeTop · {freq} 次"
+        else:
+            check(rank == freq == "-", "Missing frequency must be explicit")
+            labels[lesson] = "CodeTop 未收录"
+    prompts = rows("questions.tsv", 4)
+    check(set(labels) == {r[0] for r in prompts} == ids and len(prompts) == len(ids), "Question coverage incomplete")
+    preferred = {r[0]: r[5] for r in rows("codetop100.tsv", 11)}
+    primary = {lesson: preferred[rank] for rank, lesson, _ in rows("solutions.tsv", 3)}
+    captions = {"PROBLEM": "题解", "TOPIC": "专题", "RELATED": "关联题"}
+    articles = {}
+    for lesson, kind, title, path in rows("tutorials.tsv", 4):
+        check(lesson in ids and lesson not in articles and kind in captions, "Invalid tutorial index")
+        check(".." not in path and re.fullmatch(
+            r"/(?:algo/[a-z-]+|hot100)/[a-z0-9][a-z0-9.-]*\.html(?:#[\w-]+)?", path), "Invalid article path")
+        url = "https://programmercarl.com" + quote(path, safe="/#")
+        articles[lesson] = f"[代码随想录 · {captions[kind]} · {title}]({url})"
+    linked = 0
+    for lesson, body, limits, note in prompts:
+        prefix = "AlgoStudio-Exercises/" + lesson + "/"
+        handout = exercises.read(prefix + "README.md").decode("utf-8")
+        check(all(s in handout for s in (labels[lesson], body, limits, note)), "Handout mismatch in " + lesson)
+        article = articles.get(lesson, articles.get(primary.get(lesson)))
+        check(handout.count("programmercarl.com") == int(bool(article)) and (not article or article in handout),
+              "Tutorial mismatch in " + lesson)
+        linked += int(bool(article))
+        for suffix in ("in", "out"):
+            sample = exercises.read(prefix + "cases/01." + suffix).decode("utf-8").removesuffix("\n") or '""'
+            check("~~~text\n" + sample + "\n~~~" in handout, "Sample mismatch in " + lesson)
+    check(linked == 299, "Tutorial coverage incomplete")
+    print("Matched prompts, frequency labels and first examples", len(prompts), "tutorials", linked, flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
@@ -160,14 +239,28 @@ def main():
         print(name, path.stat().st_size, digest, flush=True)
     with zipfile.ZipFile(folder / lessons) as z:
         sources, _ = members(z)
-        for suffix in [".java", ".cpp"]:
-            check(sum(n.endswith(suffix) for n in sources) == 504, "Incomplete exercise pack")
+        ids = exercise_catalog(sources)
         print("Exercise archive verified", len(sources), flush=True)
     with zipfile.ZipFile(folder / app) as z:
         names, manifest = members(z, portable=True)
         for name in ("AlgoStudio.exe", f"app/algo-desktop-{version}.jar", "runtime/bin/java.exe",
-                     "cpp/bin/g++.exe", "cpp/bin/gdb.exe", "cpp/algostudio-lessons.exe", "USER_GUIDE.md"):
+                     "cpp/bin/g++.exe", "cpp/bin/gdb.exe", "cpp/bin/python.exe",
+                     "cpp/lib/python3.14/encodings/utf_8.py", "cpp/share/licenses/python3.14/LICENSE",
+                     f"app/algo-library-{version}.jar", "cpp/algostudio-lessons.exe", "USER_GUIDE.md"):
             check("AlgoStudio/" + name in names, "Incomplete application image")
+        with zipfile.ZipFile(io.BytesIO(z.read(f"AlgoStudio/app/algo-library-{version}.jar"))) as library:
+            files = set(library.namelist())
+            check({"codetop100.tsv", "codetop-extra.tsv", "questions.tsv", "solutions.tsv", "tutorials.tsv",
+                   "cpp/io.hpp", "python/io.py", "python/guide.tsv"} <= files,
+                  "Missing teaching resources")
+            with zipfile.ZipFile(folder / lessons) as exercises:
+                verify_handouts(library, exercises, ids)
+            for folder_name, suffix in (("lessons", ".algo"), ("cpp", ".cpp"), ("python", ".py")):
+                listed = {n for n in files if n.startswith(folder_name + "/") and n.endswith(suffix)}
+                listed.discard("python/io.py")
+                check(listed == {f"{folder_name}/{item}{suffix}" for item in ids},
+                      "Course app and exercise archive disagree for " + folder_name)
+        print("Matching exercise and application lessons", len(ids), flush=True)
         runtime = z.read("AlgoStudio/runtime/release").decode("utf-8")
         version_info = next((s for s in runtime.splitlines() if s.startswith("JAVA_VERSION=")), "")
         check(version_info.startswith('JAVA_VERSION="21.'), "Expected a Java 21 runtime")

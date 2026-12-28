@@ -1,0 +1,112 @@
+"""Generate the offline CodeTop method guide from the same records the desktop app uses."""
+from collections import Counter, defaultdict
+from pathlib import Path
+from urllib.parse import quote
+import argparse
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+MAIN = ROOT / "algo-library/src/main"
+RES = MAIN / "resources"
+DOC = ROOT / "docs/CODETOP.md"
+LINK = "../algo-library/src/main/resources"
+
+
+def table(name):
+    for line in (RES / name).read_text("utf-8").splitlines():
+        yield line.split("\t")
+
+
+def anchor(name):
+    return name.lower().replace(" ", "-")
+
+
+def method_line(lesson, name):
+    if not re.fullmatch(r"[a-z0-9-]+", lesson):
+        raise ValueError("Invalid lesson ID")
+    java = f"lessons/{lesson}.algo"
+    cpp = f"cpp/{lesson}.cpp"
+    python = f"python/{lesson}.py"
+    if not all((RES / path).is_file() for path in (java, cpp, python)):
+        raise ValueError(f"Missing source for {lesson}")
+    return f"{name}　[Java]({LINK}/{java}) · [C++]({LINK}/{cpp}) · [Python]({LINK}/{python})"
+
+
+def guide():
+    source = (MAIN / "java/cn/algostudio/library/CodeTop.java").read_text("utf-8")
+    stamp = re.search(r'public static final String DATE\s*=\s*"([0-9-]+)"', source)[1]
+    questions = list(table("codetop100.tsv"))
+    articles = {lesson: "https://programmercarl.com" + quote(path, safe="/#")
+                for lesson, kind, title, path in table("tutorials.tsv") if kind == "PROBLEM"}
+    methods = defaultdict(list)
+    categories = defaultdict(list)
+    levels = {1: "简单", 2: "中等", 3: "困难"}
+    difficulty = Counter()
+    for rank, identifier, name in table("solutions.tsv"):
+        methods[rank].append((identifier, name))
+    if len(questions) != 100 or len(methods) != 100:
+        raise ValueError("Expected a complete CodeTop snapshot")
+    for row in questions:
+        categories[row[7]].append(row)
+        difficulty[int(row[2])] += 1
+    order = sorted(categories, key=lambda name: -len(categories[name]))
+    count = sum(map(len, methods.values()))
+    out = [
+        "# CodeTop 前 100 · 按最优解分类",
+        "",
+        "[按出现次数查看完整排名](../ALGORITHM_COVERAGE.md#codetop-100)　·　[图文指南](../USER_GUIDE.md)　·　[下载桌面版和练习包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/latest)",
+        "",
+        f"**{len(categories)} 个分类 · {count} 种解法**　" + "、".join(f"{levels[i]} {difficulty[i]} 题" for i in levels) + "。",
+        "",
+        f"题目来自 [CodeTop](https://codetop.cc/) {stamp} 默认总榜。CT 后为名次，“次”对应当天的频度。类别按题量排列，组内保留原排名。标有“新增”的题是这次补齐的 {sum(int(q[8]) for q in questions)} 题。应用题名与榜单有措辞差异时列出原名。",
+        "",
+        "每题按收录方法的时间和辅助空间选一个最优解，同阶时标记一个推荐方法。下方列出选择理由及其他思路。Java、C++ 和 Python 链接指向带教学标记的源文件。可独立运行的版本在练习包和应用的导出菜单中。",
+        "",
+        "在应用中按 Ctrl+F 搜 `ct20` 可定位到第 20 名，搜 `68次` 可一次找出同频的三道题。选择“按最优解分类”可按以下分组学习。",
+        "",
+        "## 分类索引",
+        "",
+        "| 分类与题数 | 分类与题数 | 分类与题数 |",
+        "|---|---|---|",
+    ]
+    for i in range(0, len(order), 3):
+        cells = [f"[{name}](#{anchor(name)}) · {len(categories[name])}" for name in order[i:i + 3]]
+        out.append("| " + " | ".join(cells + [""] * (3 - len(cells))) + " |")
+    for group in order:
+        out.extend(["", f"## {group}", "", "[返回分类索引](#分类索引)", ""])
+        for rank, key, level, freq, _, best, title, _, new, reason, original in categories[group]:
+            variants = methods[rank]
+            if len(variants) < 2 or variants[0][0] != best:
+                raise ValueError(f"Check the recommended solution at rank {rank}")
+            lesson = (RES / f"lessons/{best}.algo").read_text("utf-8")
+            slug = re.search(r"^slug=([a-z0-9-]+)$", lesson, re.M)[1]
+            url = f"https://leetcode.cn/problems/{slug}/"
+            code = {"补充题4": "关联练习 912", "剑指 Offer 22": "LCR 140"}.get(key, key)
+            tag = "　·　新增" if new == "1" else ""
+            heading = f"{int(rank):03d} {title}"
+            target = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+            links = f"[题目与示例](QUESTIONS.md#{target})"
+            if best in articles:
+                links += f"　·　[代码随想录]({articles[best]})"
+            out.append(f"**CT {rank} · {freq} 次**　[{code} · {title}]({url})　·　{levels[int(level)]}{tag}　·　{links}")
+            if title.replace(" ", "") != original.replace(" ", ""):
+                out.extend(["", "榜单原名为“" + original + "”。"])
+            out.extend(["", "- **最优解**　" + method_line(*variants[0]), "  - " + reason])
+            for variant in variants[1:]:
+                out.append("- " + method_line(*variant))
+            out.append("")
+        out.pop()
+    return "\n".join(out) + "\n"
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Check the existing guide without writing it")
+    args = parser.parse_args()
+    content = guide()
+    if args.check:
+        if DOC.read_text("utf-8") != content:
+            raise SystemExit("Regenerate docs/CODETOP.md with tools/codetop-guide.py")
+    else:
+        DOC.write_text(content, encoding="utf-8", newline="\n")
+    print("CodeTop guide matches the lesson catalog.")

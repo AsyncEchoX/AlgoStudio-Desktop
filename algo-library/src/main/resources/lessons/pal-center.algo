@@ -1,0 +1,45 @@
+name=最长回文子串 · 按中心扩展
+topics=字符串,数组与双指针
+difficulty=2
+lc=5
+slug=longest-palindromic-substring
+scene=从一段文本中截取连续片段，要求从左向右和从右向左读完全一样。找出一个最长的片段。 本次练习采用按中心扩展。
+format=一行长度不超过 18 的字符串，空串写 ""。输出最长的连续回文子串，若有多个同长答案则取最靠左的一个。
+pre=先手算第一个样例，标出需要保存的状态。建议对照区间动态规划，比较两者的访问顺序和额外空间。
+idea=从左到右尝试字符中心与间隙中心，每次都比较两侧字符，直到越界或不相等。
+proof=每个非空回文恰有一个字符中心或间隙中心。按中心扩展到极限就能覆盖最长的回文片段。
+vars=c 是二倍中心位置，lo 和 hi 是试探的两端，start 和 best 记录目前最好的起点与长度。
+invariant=每次继续向外比较之前，两个待比较位置之间的部分已经是回文。
+time=最坏 O(n²)，相同字符会让许多中心扩展很远。
+space=O(1)，除返回值外只需几个下标。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　cbbd → bb　abba → abba
+mistakes=退出循环时两端已经多走了一步，恢复区间要用 lo+1 与 hi 作为左闭右开端点。
+pitch=我采用按中心扩展。从左到右尝试字符中心与间隙中心，每次都比较两侧字符，直到越界或不相等。每次继续向外比较之前，两个待比较位置之间的部分已经是回文。 最坏 O(n²)，相同字符会让许多中心扩展很远。
+template=public String longestPalindrome(String s) {\n    int start = 0, best = 0;\n    for (int c = 0; c < 2 * s.length() - 1; c++) {\n        int lo = c / 2, hi = (c + 1) / 2;\n        while (lo >= 0 && hi < s.length() && s.charAt(lo) == s.charAt(hi)) {\n            lo--;\n            hi++;\n        }\n        if (hi - lo - 1 > best) {\n            start = lo + 1;\n            best = hi - lo - 1;\n        }\n    }\n    return s.substring(start, start + best);\n}
+case=babad => bab
+case=cbbd => bb
+case=abba => abba
+case="" => ""
+case=真好真 => 真好真
+run=String x = in.line(); in.check(x.length() <= 18 && x.codePointCount(0, x.length()) == x.length(), "最多 18 个单 UTF-16 单元字符"); return s.longestPalindrome(x);
+%%
+    public String longestPalindrome(String s) { // 同时枚举奇数长度和偶数长度
+        int start = 0, best = 0; // 空串对应空区间
+        //> t.row("字符",STRING,s).var("best",0).step(START,"中心依次落在字符和相邻字符的间隙。");
+        for (int c = 0; c < 2 * s.length() - 1; c++) { // 共有两倍长度减一个非空中心
+            int lo = c / 2, hi = (c + 1) / 2; // 偶编号从同一字符开始，奇编号从相邻字符开始
+            //> t.ptr("lo",lo,"hi",hi).focus(lo,hi).range(lo,hi+1).quiz("起始两端相同吗？",s.charAt(lo)==s.charAt(hi),"直接比较两个端点。").step(SELECT_RANGE,"从下标 "+lo+" 和 "+hi+" 开始尝试。");
+            while (lo >= 0 && hi < s.length() && s.charAt(lo) == s.charAt(hi)) { // 两端相等时向外各走一格
+                lo--; // 左侧继续向外
+                hi++; // 右侧继续向外
+                //> t.ptr("lo",lo,"hi",hi).range(lo+1,hi).focus(lo+1,hi-1).step(MOVE_POINTER,"已确认的回文长度为 "+(hi-lo-1)+"。");
+            }
+            if (hi - lo - 1 > best) { // 只保留严格更长的回文
+                start = lo + 1; // 左侧退回一格
+                best = hi - lo - 1; // 两个未匹配端点都不计入
+                //> t.var("start",start).var("best",best).step(UPDATE_VARIABLE,"最长记录更新为 "+best+"。");
+            }
+        }
+        //< t.range(start,start+best).focus().ptr().step(RETURN_FUNCTION,"高亮最终最长回文。");
+        return s.substring(start, start + best); // 长度相同取更早的起点
+    }

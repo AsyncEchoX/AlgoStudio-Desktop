@@ -1,5 +1,22 @@
 [CmdletBinding()]
-param([string]$AppDir,[switch]$LanguageSwitches)
+param(
+    [string]$AppDir,
+    [switch]$LanguageSwitches,
+    [switch]$CodeTop,
+    [switch]$RankSearch,
+    [switch]$SpeedChanges,
+    [switch]$SystemGraphics,
+    [switch]$OtherCourses,
+    [switch]$LiveSwitches,
+    [switch]$SampleSteps,
+    [switch]$Slides,
+    [switch]$RapidSteps,
+    [switch]$StudySpeed,
+    [switch]$Groups,
+    [switch]$Listings
+)
+$modes=@($LanguageSwitches,$CodeTop,$OtherCourses,$RankSearch,$SpeedChanges,$LiveSwitches,$SampleSteps,$Slides,$RapidSteps,$StudySpeed,$Groups,$Listings)
+if (@($modes | Where-Object { $_.IsPresent }).Count -gt 1) { throw 'Choose one audit mode.' }
 $ErrorActionPreference='Stop'
 $project=(Resolve-Path -LiteralPath (Split-Path -Parent $PSScriptRoot)).Path
 if(!$AppDir) { $AppDir=Join-Path $project 'dist\AlgoStudio' }
@@ -12,16 +29,66 @@ if(!(Test-Path -LiteralPath $java) -or !(Test-Path -LiteralPath $runner)){ throw
 # Compile with the compiler actually shipped in the application image.
 $cp=(Get-ChildItem -LiteralPath "$app\app" -File -Filter '*.jar' | ForEach-Object { $_.FullName }) -join ';'
 $flags=@('--add-modules=javafx.controls,jdk.compiler,jdk.jdi,jdk.jdwp.agent','-Dfile.encoding=UTF-8','-Dstdout.encoding=UTF-8','-Dstderr.encoding=UTF-8')
-& $java @flags -m jdk.compiler/com.sun.tools.javac.Main --add-modules javafx.controls,jdk.jdi -encoding UTF-8 -cp $cp -d $test "$PSScriptRoot\ContinuityAudit.java"
-if($LASTEXITCODE -ne 0){throw 'Could not compile the playback test with the bundled compiler.'}
+$audit=if ($RankSearch) { 'RankUiAudit' }
+    elseif ($Slides) { 'SlideAudit' }
+    elseif ($RapidSteps) { 'RapidStepAudit' }
+    elseif ($Groups) { 'GroupAudit' }
+    else { 'ContinuityAudit' }
+$entry="cn.algostudio.desktop.$audit"
+& $java @flags -m jdk.compiler/com.sun.tools.javac.Main --add-modules javafx.controls,jdk.jdi -encoding UTF-8 -cp $cp -d $test "$PSScriptRoot\$audit.java"
+if($LASTEXITCODE -ne 0){throw 'Could not compile the UI test with the bundled compiler.'}
 $arguments=@("$test\continuity.tsv")
-$expected=15
-if ($LanguageSwitches) {
+$expected=25
+if ($RankSearch) {
+    $arguments=@("$test\rank-ui.tsv")
+    $expected=901
+} elseif ($SpeedChanges) {
+    $arguments=@("$test\speed-changes.tsv",'--speed-changes')
+    $expected=37
+} elseif ($Slides) {
+    $arguments=@("$test\execution-slides.tsv")
+    $expected=199
+} elseif ($RapidSteps) {
+    $entry="cn.algostudio.debugger.$audit"
+    $scale=if ($SystemGraphics) { '1.25' } else { '1.5' }
+    $flags+="-Dglass.win.uiScale=$scale"
+    $arguments=@("$test\rapid-steps.tsv")
+    $expected=10
+} elseif ($StudySpeed) {
+    $arguments=@("$test\study-speed.tsv",'--study-speed')
+    $expected=1690
+} elseif ($Groups) {
+    $arguments=@("$test\sidebar-groups.tsv")
+    $expected=28
+} elseif ($Listings) {
+    $arguments=@("$test\listings.tsv",'--listings')
+    $expected=361
+} elseif ($SampleSteps) {
+    $arguments=@("$test\sample-steps.tsv",'--sample-steps')
+    $expected=5728
+} elseif ($LiveSwitches) {
+    $arguments=@("$test\live-switches.tsv",'--live-switches')
+    $expected=73
+} elseif ($LanguageSwitches) {
     $arguments=@("$test\language-switches.tsv",'--switches')
-    $expected=337
+    $expected=2209
+} elseif ($CodeTop) {
+    $arguments=@("$test\codetop-playback.tsv",'--codetop')
+    $expected=838
+} elseif ($OtherCourses) {
+    $arguments=@("$test\other-playback.tsv",'--other-courses')
+    $expected=268
 }
-& $java @flags -Xmx840m "-XX:ActiveProcessorCount=4" "-Dprism.order=sw" "-Dalgostudio.cpp.home=$app\cpp" "-Dalgostudio.cpp.runner=$runner" -cp "$test;$cp" cn.algostudio.desktop.ContinuityAudit @arguments
-if($LASTEXITCODE -ne 0){throw 'Playback test failed.'}
+# Use a reproducible renderer by default. The optional desktop run lets JavaFX
+# pick the local graphics pipeline, as it does when started from the shortcut.
+$graphics=if ($SystemGraphics) { '-Dprism.verbose=true' } else { '-Dprism.order=sw' }
+& $java @flags -Xmx840m "-XX:ActiveProcessorCount=4" $graphics "-Dalgostudio.cpp.home=$app\cpp" "-Dalgostudio.cpp.runner=$runner" -cp "$test;$cp" $entry @arguments
+if($LASTEXITCODE -ne 0){throw 'UI test failed.'}
 $rows=Get-Content -Encoding UTF8 -LiteralPath $arguments[0]
-if($rows.Count -ne $expected){throw 'Missing playback rows.'}
-Write-Host "Playback checks passed. Report: $($arguments[0])"
+if($rows.Count -ne $expected){throw 'Missing UI test results.'}
+if ($RankSearch) {
+    $extra=Get-Content -Encoding UTF8 -LiteralPath "$test\extra-rank-ui.tsv"
+    if ($extra.Count -ne 802) { throw 'Missing extended CodeTop checks.' }
+    Write-Host "Rank and search checks passed. Report: $($arguments[0])"
+}
+else { Write-Host "Playback checks passed. Report: $($arguments[0])" }
