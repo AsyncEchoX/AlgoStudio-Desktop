@@ -1,0 +1,100 @@
+name=栈排序 · 保留有序分界并延迟归并
+topics=栈队列与堆
+format=一行输入空格分隔的操作，整数表示压栈，pop 表示删除，peek 表示查询，empty 表示判空。输出所有查询结果，判空用 1 表示真、0 表示假。
+boundary=至多 32 项操作，整数在 32 位有符号范围内。允许重复值，空操作序列用 [] 表示。
+template=public List<Integer> simulate(String[] ops) {\n    SortedStack st=new SortedStack();\n    List<Integer> out=new ArrayList<>();\n    for (int i=0;i<ops.length;i++) {\n        String op=ops[i];\n        if (op.equals("pop")) {\n            st.pop();\n        } else if (op.equals("peek")) {\n            out.add(st.peek());\n        } else if (op.equals("empty")) {\n            out.add(st.isEmpty()?1:0);\n        } else {\n            st.push(Integer.parseInt(op));\n        }\n    }\n    return out;\n}\nclass SortedStack {\n    private Deque<Integer> data=new ArrayDeque<>();\n    private Deque<Integer> aux=new ArrayDeque<>();\n    public void push(int x) {\n        while (!data.isEmpty() && data.peek()<x) {\n            int value=data.pop();\n            aux.push(value);\n        }\n        while (!aux.isEmpty() && aux.peek()>x) {\n            int value=aux.pop();\n            data.push(value);\n        }\n        data.push(x);\n    }\n    public void pop() {\n        while (!aux.isEmpty()) {\n            int value=aux.pop();\n            data.push(value);\n        }\n        if (!data.isEmpty()) {\n            data.pop();\n        }\n    }\n    public int peek() {\n        while (!aux.isEmpty()) {\n            int value=aux.pop();\n            data.push(value);\n        }\n        return data.isEmpty()?-1:data.peek();\n    }\n    public boolean isEmpty() {\n        return data.isEmpty() && aux.isEmpty();\n    }\n}
+lc=305
+difficulty=2
+slug=sort-of-stacks-lcci
+scene=连续插入递增数字时，上一轮搬走的小值下一轮还得搬走。先把它们留在辅助栈能减少往返。
+pre=让两个栈按相反方向有序，辅助栈中的最大值不超过主栈中的最小值。
+idea=插入时只移动分界两侧放错位置的元素，再压入新值。查看和删除前才把较小部分恢复到主栈，判空同时检查两栈。
+proof=将主栈小于新值的项移入辅助栈，或将辅助栈大于新值的项移回主栈，保持两侧各自有序。新值恰位于两者之间。恢复时较小项按降序放回，最小值最后到达栈顶。
+vars=data 保存较大部分，aux 保留较小部分，x 决定新分界，value 是跨栈移动的元素。
+invariant=主栈顶是较大部分的最小值，辅助栈顶是较小部分的最大值，两部分各自有序且互不交错。
+time=插入、查看和弹出单次最坏 O(n)，判空 O(1)。仅连续递增插入 n 项时合计只需 O(n)。
+space=O(n)，只用一个辅助栈，两个栈合计保存全部元素。
+mistakes=有暂存数据时主栈顶未必是全局最小值，读取与弹出前都要恢复。
+pitch=保留两边的有序状态，每次只移动分界线，真正需要最小值时再归并。
+case=3 1 peek 2 peek pop peek empty => [1, 1, 2, 0]
+case=peek pop empty => [-1, 1]
+case=2 2 pop peek pop empty => [2, 1]
+case=[] => []
+run=String[] ops=in.words(); in.check(ops.length<=32,"至多 32 项操作。"); for(String op:ops) if(!Set.of("pop","empty","peek").contains(op)) Integer.parseInt(op); return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> simulate(String[] ops) { // 顺序调用有序栈的操作。
+        //< __view.begin("").lane("ops", ARRAY, ops).show().step(START, "每次运行新建独立栈。");
+        SortedStack st=new SortedStack(); // 每次运行新建独立栈。
+        List<Integer> out=new ArrayList<>(); // 只保存查询结果。
+        for (int i=0;i<ops.length;i++) { // 逐项读取操作。
+            String op=ops[i]; // 取出当前指令。
+            //> __view.begin("").lane("ops", ARRAY, ops, "i", i).scalar("i", i).show().quiz("当前操作的下标是多少？", i, "取出当前指令。").step(READ, "取出当前指令。");
+            if (op.equals("pop")) { // 删除当前最小项。
+                //< __view.begin("").scalar("i", i).show().step(READ, "空栈时不改变状态。");
+                st.pop(); // 空栈时不改变状态。
+            } else if (op.equals("peek")) { // 读取当前最小值。
+                out.add(st.peek()); // 记录查询值。
+                //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "记录查询值。");
+            } else if (op.equals("empty")) { // 检查是否为空。
+                out.add(st.isEmpty()?1:0); // 把布尔结果转成整数。
+                //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "把布尔结果转成整数。");
+            } else { // 其余输入为整数。
+                //< __view.begin("").scalar("i", i).lane("ops", ARRAY, ops, "i", i).show().step(READ, "插入新值。");
+                st.push(Integer.parseInt(op)); // 插入新值。
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "输出所有查询答案。");
+        return out; // 输出所有查询答案。
+    }
+    class SortedStack { // 只维护两个栈。
+        private Deque<Integer> data=new ArrayDeque<>(); // 主栈较小元素靠近栈顶。
+        private Deque<Integer> aux=new ArrayDeque<>(); // 辅助栈较大元素靠近栈顶。
+        public void push(int x) { // 插入整数。
+            //< __view.begin("").lane("data", STACK, data).lane("aux", STACK, aux).show().step(COMPARE, "比新值小的元素应排在它之前。");
+            while (!data.isEmpty() && data.peek()<x) { // 比新值小的元素应排在它之前。
+                int value=data.pop(); // 取出待转移的栈顶。
+                //> __view.begin("").lane("data", STACK, data).lane("aux", STACK, aux).scalar("value", value).show().step(POP, "取出待转移的栈顶。");
+                aux.push(value); // 压入另一栈。
+                //> __view.begin("").lane("data", STACK, data).lane("aux", STACK, aux).scalar("value", value).show().step(PUSH, "压入另一栈。");
+            }
+            //< __view.begin("").lane("data", STACK, data).lane("aux", STACK, aux).show().step(COMPARE, "比新值大的暂存项应先回到主栈。");
+            while (!aux.isEmpty() && aux.peek()>x) { // 比新值大的暂存项应先回到主栈。
+                int value=aux.pop(); // 取出待转移的栈顶。
+                //> __view.begin("").lane("data", STACK, data).lane("aux", STACK, aux).scalar("value", value).show().step(POP, "取出待转移的栈顶。");
+                data.push(value); // 压入另一栈。
+                //> __view.begin("").lane("data", STACK, data).lane("aux", STACK, aux).scalar("value", value).show().step(PUSH, "压入另一栈。");
+            }
+            data.push(x); // 把新值放到正确的分界处。
+            //> __view.begin("").scalar("x", x).lane("data", STACK, data).lane("aux", STACK, aux).show().step(PUSH, "把新值放到正确的分界处。");
+        }
+        public void pop() { // 删除当前最小值。
+            //< __view.begin("").lane("data", STACK, data).lane("aux", STACK, aux).show().step(COMPARE, "把较小元素依次放回主栈。");
+            while (!aux.isEmpty()) { // 把较小元素依次放回主栈。
+                int value=aux.pop(); // 取出待转移的栈顶。
+                //> __view.begin("").lane("data", STACK, data).lane("aux", STACK, aux).scalar("value", value).show().step(POP, "取出待转移的栈顶。");
+                data.push(value); // 压入另一栈。
+                //> __view.begin("").lane("data", STACK, data).lane("aux", STACK, aux).scalar("value", value).show().step(PUSH, "压入另一栈。");
+            }
+            //< __view.begin("").lane("data", STACK, data).show().step(COMPARE, "仅在非空时弹出。");
+            if (!data.isEmpty()) { // 仅在非空时弹出。
+                data.pop(); // 只移除一个最小值。
+                //> __view.begin("").lane("data", STACK, data).show().step(POP, "只移除一个最小值。");
+            }
+        }
+        public int peek() { // 读取最小值。
+            //< __view.begin("").lane("data", STACK, data).lane("aux", STACK, aux).show().step(COMPARE, "把较小元素依次放回主栈。");
+            while (!aux.isEmpty()) { // 把较小元素依次放回主栈。
+                int value=aux.pop(); // 取出待转移的栈顶。
+                //> __view.begin("").lane("data", STACK, data).lane("aux", STACK, aux).scalar("value", value).show().step(POP, "取出待转移的栈顶。");
+                data.push(value); // 压入另一栈。
+                //> __view.begin("").lane("data", STACK, data).lane("aux", STACK, aux).scalar("value", value).show().step(PUSH, "压入另一栈。");
+            }
+            //< __view.begin("").lane("data", STACK, data).show().step(RETURN_FUNCTION, "空栈返回负一，其余返回最小项。");
+            return data.isEmpty()?-1:data.peek(); // 空栈返回负一，其余返回最小项。
+        }
+        public boolean isEmpty() { // 检查两个栈是否均为空。
+            //< __view.begin("").lane("data", STACK, data).lane("aux", STACK, aux).show().step(RETURN_FUNCTION, "两处均无数据才为空。");
+            return data.isEmpty() && aux.isEmpty(); // 两处均无数据才为空。
+        }
+    }

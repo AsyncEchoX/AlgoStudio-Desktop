@@ -1,0 +1,70 @@
+name=二叉搜索树的范围和 · 从下界开始中序迭代
+topics=二叉树
+format=首行输入紧凑层序，缺位用 null。次行输入 low，第三行输入 high。输出闭区间内的键值和。
+boundary=课堂层序至多 63 个位置，树键和两个端点均为 1 至十万的整数，左端点不大于右端点。空树 [] 也可以查询。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int rangeSumBST(TreeNode root,int low,int high) {\n    Deque<TreeNode> st=new ArrayDeque<>();\n    TreeNode node=root;\n    int sum=0;\n    while (node!=null || !st.isEmpty()) {\n        while (node!=null) {\n            if (node.val<low) {\n                node=node.right;\n            } else {\n                st.push(node);\n                node=node.left;\n            }\n        }\n        if (st.isEmpty()) {\n            break;\n        }\n        node=st.pop();\n        if (node.val>high) {\n            break;\n        }\n        sum+=node.val;\n        node=node.right;\n    }\n    return sum;\n}
+lc=938
+difficulty=1
+slug=range-sum-of-bst
+scene=先定位最小的不小于七的键，再依次读取更大的键，读到十八时就可以停止。
+pre=中序遍历二叉搜索树会按严格递增顺序访问各键。
+idea=用栈保存不小于下界的候选祖先。较小的节点直接转向右侧。弹出最小候选后若越过上界就结束，否则加入答案并展开右子树。
+proof=比下界小的节点及左侧都不可能入选。剩余候选按中序弹出，栈顶是下一最小可用键。因此首次越过上界时，其余键也全部超界。
+vars=st 保存候选祖先，node 为探索位置，sum 为已读取区间键的合计。
+invariant=每次弹栈前更小的可用键已经全部累计，栈顶是尚未处理的最小候选。
+time=O(h+k)，k 个合格键各入栈出栈一次，边界搜索至多再经过 O(h) 个节点。
+space=O(h)，栈只需保存一条祖先路径。
+mistakes=遇到低于下界的节点时不能丢弃整棵子树，其右侧可能已经进入范围。
+pitch=把中序遍历裁到下界以后，再利用有序性在超过上界的首项提前停下。
+case=10 5 15 3 7 null 18|7|15 => 32
+case=2 1 3|2|2 => 2
+case=5|6|8 => 0
+case=[]|1|10 => 0
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> rootTodo = new ArrayList<>(); Solution.TreeNode rootScan = root; List<Integer> rootOrdered = new ArrayList<>(); while (rootScan != null || rootTodo.size() > 0) {     while (rootScan != null) {         rootTodo.add(rootScan);         rootScan = rootScan.left;     }     rootScan = rootTodo.getLast();     rootTodo.removeLast();     in.check(rootOrdered.size() == 0 || rootOrdered.getLast() < rootScan.val, "请输入中序严格递增的二叉搜索树。");     rootOrdered.add(rootScan.val);     rootScan = rootScan.right; } for(int x:rootOrdered) in.range(x,1,100000); int low=in.range(in.num(),1,100000); return s.rangeSumBST(root,low,in.range(in.num(),low,100000));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int rangeSumBST(TreeNode root,int low,int high) { // 计算搜索树中目标范围的键值和。
+        //< __view.begin("").node("root", root).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "准备中序候选栈。");
+        Deque<TreeNode> st=new ArrayDeque<>(); // 准备中序候选栈。
+        TreeNode node=root; // 从根开始寻找下界。
+        int sum=0; // 初始化累加值。
+        //> __view.begin("").scalar("sum", sum).scalar("low", low).scalar("high", high).show().step(WRITE, "初始化累加值。");
+        //< __view.begin("").node("node", node).lane("st", STACK, st).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "仍有分支或候选可处理。");
+        while (node!=null || !st.isEmpty()) { // 仍有分支或候选可处理。
+            //< __view.begin("").node("node", node).scalar("low", low).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "寻找下一最小候选。");
+            while (node!=null) { // 寻找下一最小候选。
+                //< __view.begin("").node("node", node).scalar("low", low).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "低于下界就跳过自身与左侧。");
+                if (node.val<low) { // 低于下界就跳过自身与左侧。
+                    node=node.right; // 转向可能更大的键。
+                    //> __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "转向可能更大的键。");
+                } else { // 当前节点可能入选。
+                    st.push(node); // 先保存待访问的键。
+                    //> __view.begin("").node("node", node).lane("st", STACK, st).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("栈中已有几个候选？", st.size(), "先保存待访问的键。").step(PUSH, "先保存待访问的键。");
+                    node=node.left; // 尝试寻找更小的候选。
+                    //> __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "尝试寻找更小的候选。");
+                }
+            }
+            //< __view.begin("").lane("st", STACK, st).show().step(COMPARE, "可能所有剩余键都低于下界。");
+            if (st.isEmpty()) { // 可能所有剩余键都低于下界。
+                break; // 没有可弹出的候选。
+            }
+            node=st.pop(); // 弹出最小未处理候选。
+            //> __view.begin("").node("node", node).lane("st", STACK, st).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "弹出最小未处理候选。");
+            //< __view.begin("").node("node", node).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "剩余键只会更大。");
+            if (node.val>high) { // 剩余键只会更大。
+                break; // 已经超过上界。
+            }
+            sum+=node.val; // 累计合法键。
+            //> __view.begin("").scalar("sum", sum).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "累计合法键。");
+            node=node.right; // 继续后继方向。
+            //> __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "继续后继方向。");
+        }
+        //< __view.begin("").scalar("sum", sum).show().step(RETURN_FUNCTION, "返回区间内所有已访问键之和。");
+        return sum; // 返回区间内所有已访问键之和。
+    }

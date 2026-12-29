@@ -1,0 +1,71 @@
+name=查找两棵二叉搜索树之和 · 双栈相向中序扫描
+topics=二叉树
+format=前两行分别输入两棵树的紧凑层序，空位写 null，第三行输入目标。输出 true 或 false。
+boundary=每棵树至多 63 个层序位置，中序各自严格递增，两树间允许相同值。键和目标均为 32 位有符号整数，空树 [] 无法配对。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic boolean twoSumBSTs(TreeNode first,TreeNode second,int target) {\n    Deque<TreeNode> up=new ArrayDeque<>();\n    Deque<TreeNode> down=new ArrayDeque<>();\n    while ((first!=null || !up.isEmpty()) && (second!=null || !down.isEmpty())) {\n        while (first!=null) {\n            up.push(first);\n            first=first.left;\n        }\n        while (second!=null) {\n            down.push(second);\n            second=second.right;\n        }\n        long sum=(long)up.peek().val+down.peek().val;\n        if (sum==target) {\n            return true;\n        }\n        if (sum<target) {\n            first=up.pop().right;\n        } else {\n            second=down.pop().left;\n        }\n    }\n    return false;\n}
+lc=1214
+difficulty=2
+slug=two-sum-bsts
+scene=一边提供最小的剩余值，另一边提供最大的剩余值。两数和偏小时，只换掉较小侧的候选。
+pre=中序给出递增序列，逆中序给出递减序列。栈可让一次遍历停在任意节点等待。
+idea=第一棵树沿左链入栈，第二棵树沿右链入栈。比较栈顶之和，偏小时推进第一边，偏大时推进第二边。
+proof=和偏小时，第一边最小值搭配第二边最大值仍然不够，它不可能参与任何答案。和偏大时同理排除第二边最大值。每次排除安全且至少减少一个候选。
+vars=up 保存升序遍历路径，down 保存降序遍历路径，first 和 second 为待展开子树，sum 是两个端点的和。
+invariant=两侧路径展开完后，两个栈顶分别是第一树剩余最小值和第二树剩余最大值。
+time=O(n+m)，两树节点各至多入栈出栈一次，n、m 是各自节点数。
+space=O(h₁+h₂)，两个栈各只保留一条祖先路径。
+mistakes=比较必须提升到长整数，否则两个正数之和可能溢出成负数。只有被排除的一侧继续推进。
+pitch=把两棵树当作方向相反的有序流，每次按和的大小淘汰一个不可能的端点。
+case=2 1 4|5 4 7|6 => true
+case=2 1 4|9 8 10|5 => false
+case=3|3|6 => true
+case=[]|5|5 => false
+case=2147483647|1|-2147483648 => false
+run=String[] firstTokens = in.words(); in.check(firstTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode first = firstTokens.length == 0 || firstTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(firstTokens[0])); Deque<Solution.TreeNode> firstQueue = new ArrayDeque<>(); if (first != null) firstQueue.add(first); int firstIndex = 1; while (firstIndex < firstTokens.length && !firstQueue.isEmpty()) {     var firstParent = firstQueue.remove();     for (int firstSide = 0; firstSide < 2 && firstIndex < firstTokens.length; ++firstSide) {         String firstToken = firstTokens[firstIndex++];         if (firstToken.equals("null")) continue;         var firstChild = new Solution.TreeNode(Integer.parseInt(firstToken));         if (firstSide == 0) firstParent.left = firstChild;         else firstParent.right = firstChild;         firstQueue.add(firstChild);     } } while (firstIndex < firstTokens.length) in.check(firstTokens[firstIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> firstTodo = new ArrayList<>(); Solution.TreeNode firstScan = first; List<Integer> firstOrdered = new ArrayList<>(); while (firstScan != null || firstTodo.size() > 0) {     while (firstScan != null) {         firstTodo.add(firstScan);         firstScan = firstScan.left;     }     firstScan = firstTodo.getLast();     firstTodo.removeLast();     in.check(firstOrdered.size() == 0 || firstOrdered.getLast() < firstScan.val, "请输入中序严格递增的二叉搜索树。");     firstOrdered.add(firstScan.val);     firstScan = firstScan.right; } String[] secondTokens = in.words(); in.check(secondTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode second = secondTokens.length == 0 || secondTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(secondTokens[0])); Deque<Solution.TreeNode> secondQueue = new ArrayDeque<>(); if (second != null) secondQueue.add(second); int secondIndex = 1; while (secondIndex < secondTokens.length && !secondQueue.isEmpty()) {     var secondParent = secondQueue.remove();     for (int secondSide = 0; secondSide < 2 && secondIndex < secondTokens.length; ++secondSide) {         String secondToken = secondTokens[secondIndex++];         if (secondToken.equals("null")) continue;         var secondChild = new Solution.TreeNode(Integer.parseInt(secondToken));         if (secondSide == 0) secondParent.left = secondChild;         else secondParent.right = secondChild;         secondQueue.add(secondChild);     } } while (secondIndex < secondTokens.length) in.check(secondTokens[secondIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> secondTodo = new ArrayList<>(); Solution.TreeNode secondScan = second; List<Integer> secondOrdered = new ArrayList<>(); while (secondScan != null || secondTodo.size() > 0) {     while (secondScan != null) {         secondTodo.add(secondScan);         secondScan = secondScan.left;     }     secondScan = secondTodo.getLast();     secondTodo.removeLast();     in.check(secondOrdered.size() == 0 || secondOrdered.getLast() < secondScan.val, "请输入中序严格递增的二叉搜索树。");     secondOrdered.add(secondScan.val);     secondScan = secondScan.right; } return s.twoSumBSTs(first,second,in.num());
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean twoSumBSTs(TreeNode first,TreeNode second,int target) { // 各从一棵树选出一个键。
+        //< __view.begin("").node("first", first).node("second", second).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "准备第一棵树的递增路径。");
+        Deque<TreeNode> up=new ArrayDeque<>(); // 准备第一棵树的递增路径。
+        Deque<TreeNode> down=new ArrayDeque<>(); // 准备第二棵树的递减路径。
+        //< __view.begin("").node("first", first).node("second", second).lane("up", STACK, up).lane("down", STACK, down).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "两侧都有候选时才配对。");
+        while ((first!=null || !up.isEmpty()) && (second!=null || !down.isEmpty())) { // 两侧都有候选时才配对。
+            //< __view.begin("").node("first", first).lane("up", STACK, up).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "沿左方向展开路径。");
+            while (first!=null) { // 沿左方向展开路径。
+                up.push(first); // 保存未访问的祖先。
+                //> __view.begin("").node("first", first).lane("up", STACK, up).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "保存未访问的祖先。");
+                first=first.left; // 继续向左寻找极值。
+                //> __view.begin("").node("first", first).lane("up", STACK, up).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "继续向左寻找极值。");
+            }
+            //< __view.begin("").node("second", second).lane("down", STACK, down).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "沿右方向展开路径。");
+            while (second!=null) { // 沿右方向展开路径。
+                down.push(second); // 保存未访问的祖先。
+                //> __view.begin("").node("second", second).lane("down", STACK, down).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "保存未访问的祖先。");
+                second=second.right; // 继续向右寻找极值。
+                //> __view.begin("").node("second", second).lane("down", STACK, down).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "继续向右寻找极值。");
+            }
+            long sum=(long)up.peek().val+down.peek().val; // 使用宽整数比较候选之和。
+            //> __view.begin("").scalar("sum", sum).scalar("target", target).lane("up", STACK, up).lane("down", STACK, down).show().quiz("当前两个端点相加是多少？", sum, "使用宽整数比较候选之和。").step(WRITE, "使用宽整数比较候选之和。");
+            //< __view.begin("").scalar("sum", sum).scalar("target", target).show().step(COMPARE, "是否命中目标。");
+            if (sum==target) { // 是否命中目标。
+                //< __view.begin("").scalar("sum", sum).scalar("target", target).show().step(RETURN_FUNCTION, "找到跨树配对。");
+                return true; // 找到跨树配对。
+            }
+            //< __view.begin("").scalar("sum", sum).scalar("target", target).show().step(COMPARE, "偏小时需要更大的第一项。");
+            if (sum<target) { // 偏小时需要更大的第一项。
+                first=up.pop().right; // 排除第一侧最小项，接着看其右子树。
+                //> __view.begin("").node("first", first).lane("up", STACK, up).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "排除第一侧最小项，接着看其右子树。");
+            } else { // 偏大时需要更小的第二项。
+                second=down.pop().left; // 排除第二侧最大项，接着看其左子树。
+                //> __view.begin("").node("second", second).lane("down", STACK, down).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "排除第二侧最大项，接着看其左子树。");
+            }
+        }
+        //< __view.begin("").scalar("target", target).show().step(RETURN_FUNCTION, "某一侧已经耗尽。");
+        return false; // 某一侧已经耗尽。
+    }

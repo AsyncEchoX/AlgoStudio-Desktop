@@ -2964,6 +2964,34 @@ public final class RandomInputs {
             case "ct1052-starts" -> "a"+word("ab . ",length())+"z";
             case "ct1057-index" -> lines("3 1 2 4","Sam Joe Bob Amy",line(values(4,1,8)),"0 3 3 2");
             case "ct1059-rotate" -> line(4,2,6,1,3,5,pick(7,12));
+            case "ct1061-scan" -> line(values(length(),-6,10));
+            case "ct1065-turn" -> line(values(length(),1,10));
+            case "ct1066-pieces" -> "a b ab ba aba "+word("ab",pick(4,6));
+            case "ct1069-freq" -> lines(line(values(8,0,1)),pick(0,4));
+            case "ct1063-bit" -> {
+                int h=pick(2,5),w=pick(2,5);
+                int[][] a=new int[h][w];
+                for(int i=0;i<h;i++)a[i]=values(w,-6,9);
+                int r=pick(0,h-1),c=pick(0,w-1);
+                yield lines(grid(a),grid(new int[][]{{1,0,0,h-1,w-1},{0,r,c,pick(-8,8),0},{1,r,c,h-1,w-1},{1,0,0,h-1,w-1}}));
+            }
+            case "ct1067-xor" -> {
+                String s=word("abcde",length());
+                StringBuilder t=new StringBuilder(s+word("abcdef",1));
+                for(int i=t.length()-1;i>0;i--){
+                    int j=pick(0,i);
+                    char x=t.charAt(i); t.setCharAt(i,t.charAt(j)); t.setCharAt(j,x);
+                }
+                yield lines(s,t.toString());
+            }
+            case "ct1068-scan" -> {
+                int[] a=distinct(length(),-7,7);
+                Arrays.sort(a);
+                yield line(a);
+            }
+            case "ct1062-prune" -> lines("4 2 6 1 3 5 7",pick(1,4),pick(4,8));
+            case "ct1064-restore" -> line(values(6,-4,5))+" peek pop peek empty";
+            case "ct1070-streams" -> lines("2 1 4","5 3 8",pick(1,12));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

@@ -1,0 +1,55 @@
+name=连接词 · 前缀最大分段数
+topics=字符串,动态规划,哈希表
+lc=472
+slug=concatenated-words
+difficulty=3
+format=输入一行空格分隔的不同小写单词，输出全部连接词组成的列表，按字典序升序排列，没有结果输出 []。
+scene=在 catsdog 中标出每个可切断的位置，比较不切开与切成 cats 和 dog 的段数。
+pre=会用前缀长度表示切点，知道某段可放在最后的前提是它之前的前缀也能完整切分。
+idea=词典存入集合。对每个词的前缀枚举最后一段起点，最后一段属于词典且前缀可达时更新最大段数，最后至少两段才加入结果。
+proof=每个完整切分有唯一的最后一段，转移枚举了该段的所有起点。单词本身只能提供一段，达到两段时因每段非空就都严格短于整词。
+vars=dict 存放全部单词，dp[r] 是前 r 个字母可切出的最大段数，负一表示无法完整切分。
+invariant=每个前缀处理结束时都已比较所有可行的最后一段，并保留最多段数。
+time=平均 O(nL³)，n 为词数，L 为最大词长，各词枚举切点对且切片和散列至多线性，另有 O(nL log n) 输出排序。
+space=O(nL)，存放词典与输出，单个候选词的表占 O(L)。
+boundary=整个词必能匹配自身，只有最大段数至少为二才能认作连接词。
+mistakes=不能仅记录前缀是否匹配，若不排除整词单段就会把每个词都算入结果。
+pitch=我保留词典中的全部词，求出每个候选的最大切分段数，利用至少两段的条件自然排除自身匹配。
+template=public List<String> findAllConcatenatedWordsInADict(String[] words) {\n    int n = words.length;\n    List<String> ans = new ArrayList<>();\n    Set<String> dict = new HashSet<>(Arrays.asList(words));\n    for (int i = 0; i < n; ++i) {\n        String word = words[i];\n        int m = word.length();\n        int[] dp = new int[m + 1];\n        for (int r = 1; r <= m; ++r) {\n            dp[r] = -1;\n            for (int l = 0; l < r; ++l) {\n                if (dp[l] >= 0) {\n                    String part = word.substring(l, r);\n                    if (dict.contains(part)) {\n                        dp[r] = Math.max(dp[r], dp[l] + 1);\n                    }\n                }\n            }\n        }\n        if (dp[m] >= 2) {\n            ans.add(word);\n        }\n    }\n    Collections.sort(ans);\n    return ans;\n}
+case=cat cats dog catsdog dogcats => [catsdog, dogcats]
+case=a aa aaa aaaa => [aa, aaa, aaaa]
+case=dog cat => []
+case=abc b c a ab => [ab, abc]
+run=String[] a=in.words(); in.range(a.length,1,32); for(String w:a) in.check(w.matches("[a-z]{1,16}"),"请检查单词字符与长度。"); in.check(Arrays.stream(a).distinct().count()==a.length,"元素不能重复。"); return s.findAllConcatenatedWordsInADict(a);
+%%
+    public List<String> findAllConcatenatedWordsInADict(String[] words) { // 前缀最大分段数。
+        int n = words.length; // 记录词典大小。
+        //> t.row("首词",words[0]).var("词数",n).step(START,"记录词典大小。");
+        List<String> ans = new ArrayList<>(); // 收集符合条件的单词。
+        Set<String> dict = new HashSet<>(Arrays.asList(words)); // 建立完整词典。
+        for (int i = 0; i < n; ++i) { // 逐一验证候选单词。
+            String word = words[i]; // 读取待判定单词。
+            int m = word.length(); // 记录单词长度。
+            int[] dp = new int[m + 1]; // 空前缀可以切成零段。
+            for (int r = 1; r <= m; ++r) { // 向右延伸待分割的前缀。
+                dp[r] = -1; // 默认前缀不能切分。
+                for (int l = 0; l < r; ++l) { // 尝试最后一段的每个起点。
+                    if (dp[l] >= 0) { // 要求左侧前缀可以切分。
+                        String part = word.substring(l, r); // 取出最后一段。
+                        if (dict.contains(part)) { // 仅连接词典中的完整单词。
+                            dp[r] = Math.max(dp[r], dp[l] + 1); // 比较新方案的段数。
+                            //> t.row("候选词",word).row("最多段数",dp).focus(r).var("末段",part).step(UPDATE_DP,"比较新方案的段数。");
+                        }
+                    }
+                }
+            }
+            //< t.quiz("当前单词属于连接词吗？",dp[m]>=2,"单段只能说明匹配了单词自身。").step(COMPARE,"检查是否存在至少两段的切法。");
+            if (dp[m] >= 2) { // 检查是否存在至少两段的切法。
+                ans.add(word); // 收下已验证的连接词。
+                //> t.var("连接词",word).var("数量",ans.size()).step(UPDATE_VARIABLE,"收下已验证的连接词。");
+            }
+        }
+        Collections.sort(ans); // 将所有合格单词按字典序排列。
+        //< t.var("数量",ans.size()).step(RETURN_FUNCTION,"返回完整列表。");
+        return ans; // 返回完整列表。
+    }

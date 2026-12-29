@@ -1,0 +1,60 @@
+name=二叉搜索树的范围和 · 按键值剪枝求和
+topics=二叉树
+format=首行输入紧凑层序，缺位用 null。次行输入 low，第三行输入 high。输出闭区间内的键值和。
+boundary=课堂层序至多 63 个位置，树键和两个端点均为 1 至十万的整数，左端点不大于右端点。空树 [] 也可以查询。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int rangeSumBST(TreeNode root,int low,int high) {\n    int total=visit(root,low,high);\n    return total;\n}\nprivate int visit(TreeNode node,int low,int high) {\n    if (node==null) {\n        return 0;\n    }\n    int v=node.val;\n    int sum=low<=v && v<=high ? v : 0;\n    if (v>low) {\n        sum+=visit(node.left,low,high);\n    }\n    if (v<high) {\n        sum+=visit(node.right,low,high);\n    }\n    return sum;\n}
+lc=938
+difficulty=1
+slug=range-sum-of-bst
+scene=查找七到十五的键时，到达五就知道左侧所有键都太小，可以直接沿右边继续。
+pre=二叉搜索树中左侧所有键严格小于根，右侧所有键严格大于根。
+idea=当前值落在区间内才计入。大于下界时搜索左侧，小于上界时搜索右侧，将两侧贡献合并。
+proof=根不大于下界时所有左键都更小，必定无贡献，右侧同理。其余子树递归筛选，根和两侧互不重叠，故每个合格键恰好加一次。
+vars=node 为子树根，v 为当前键，sum 保存本层累计贡献，low 与 high 是闭区间端点。
+invariant=每层返回时 sum 等于该子树全部合法键之和，跳过的分支全在区间外。
+time=O(h+k)，访问范围内的 k 个节点及两条边界搜索路径，最坏 O(n)。
+space=O(h)，递归调用深度至多为树高 h 加一。
+mistakes=闭区间的端点本身要计入。等于下界时左侧可以跳过，但右侧仍可能有答案。
+pitch=先判断自身要不要加，再根据搜索树顺序只进入可能贡献的分支。
+case=10 5 15 3 7 null 18|7|15 => 32
+case=2 1 3|2|2 => 2
+case=5|6|8 => 0
+case=[]|1|10 => 0
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> rootTodo = new ArrayList<>(); Solution.TreeNode rootScan = root; List<Integer> rootOrdered = new ArrayList<>(); while (rootScan != null || rootTodo.size() > 0) {     while (rootScan != null) {         rootTodo.add(rootScan);         rootScan = rootScan.left;     }     rootScan = rootTodo.getLast();     rootTodo.removeLast();     in.check(rootOrdered.size() == 0 || rootOrdered.getLast() < rootScan.val, "请输入中序严格递增的二叉搜索树。");     rootOrdered.add(rootScan.val);     rootScan = rootScan.right; } for(int x:rootOrdered) in.range(x,1,100000); int low=in.range(in.num(),1,100000); return s.rangeSumBST(root,low,in.range(in.num(),low,100000));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int rangeSumBST(TreeNode root,int low,int high) { // 计算搜索树中目标范围的键值和。
+        //< __view.begin("").node("root", root).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "从根开始裁掉无关方向。");
+        int total=visit(root,low,high); // 从根开始裁掉无关方向。
+        //< __view.begin("").scalar("total", total).show().step(RETURN_FUNCTION, "返回全树区间和。");
+        return total; // 返回全树区间和。
+    }
+    private int visit(TreeNode node,int low,int high) { // 计算局部区间和。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空子树没有贡献。");
+        if (node==null) { // 空子树没有贡献。
+            //< __view.begin("").scalar("low", low).scalar("high", high).show().leave(0).step(RETURN_FUNCTION, "返回加法单位元。");
+            return 0; // 返回加法单位元。
+        }
+        int v=node.val; // 读取当前键。
+        //> __view.begin("").node("node", node).scalar("v", v).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "读取当前键。");
+        int sum=low<=v && v<=high ? v : 0; // 闭区间内才计入当前键。
+        //> __view.begin("").scalar("sum", sum).scalar("v", v).scalar("low", low).scalar("high", high).show().quiz("当前节点自己贡献多少？", sum, "闭区间内才计入当前键。").step(WRITE, "闭区间内才计入当前键。");
+        //< __view.begin("").scalar("v", v).scalar("low", low).show().step(COMPARE, "左侧是否可能达到下界。");
+        if (v>low) { // 左侧是否可能达到下界。
+            sum+=visit(node.left,low,high); // 合并左侧贡献。
+            //> __view.begin("").node("node", node).scalar("sum", sum).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "合并左侧贡献。");
+        }
+        //< __view.begin("").scalar("v", v).scalar("high", high).show().step(COMPARE, "右侧是否可能不超过上界。");
+        if (v<high) { // 右侧是否可能不超过上界。
+            sum+=visit(node.right,low,high); // 合并右侧贡献。
+            //> __view.begin("").node("node", node).scalar("sum", sum).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "合并右侧贡献。");
+        }
+        //< __view.begin("").scalar("sum", sum).show().leave(sum).step(RETURN_FUNCTION, "把子树合计返回上一层。");
+        return sum; // 把子树合计返回上一层。
+    }

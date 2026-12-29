@@ -1,0 +1,40 @@
+name=一维数组的动态和 · 倍增合并相邻区间
+topics=数组与双指针,技巧
+lc=1480
+slug=running-sum-of-1d-array
+difficulty=1
+format=首行输入空格分隔的整数，输出包含当前位置自身的逐项前缀和数组。
+scene=先求每个位置结尾的最后两项之和，再尝试合成最后四项之和。
+pre=理解紧挨着且不重叠的两个区间可以把和直接相加，原地更新时要保护未使用的旧值。
+idea=从长度一的局部和开始，每轮把当前位置结尾的局部和与前一段合并，把覆盖长度扩大一倍，倒序写回。
+proof=旧表中相隔一个块宽的两个位置对应相邻不重叠的区间，合并后覆盖两倍宽度。左边越界时已包含全部前缀，不必更新。
+vars=width 是当前局部和的最大覆盖长度，ans[i] 保存以 i 结尾、向左最多 width 项的和。
+invariant=每轮开始时所有位置的局部和都按同一宽度定义，本轮倒序避免再次计入刚合并的内容。
+time=O(n log n)，覆盖长度逐轮加倍，每轮至多扫描一遍。
+space=O(1) 额外空间，直接在 O(n) 的返回数组上合并。
+boundary=长度不必是二的幂，左边不够一个完整块也可参与相加。
+mistakes=若在同一数组上正序更新，会读到本轮已扩大的左侧区间，造成重复计算。
+pitch=我将每个位置先当作长度一的局部和，通过倍增合并相邻块来形成完整前缀，倒序更新可复用输出空间。
+template=public int[] runningSum(int[] nums) {\n    int n = nums.length;\n    int[] ans = nums.clone();\n    int width = 1;\n    while (width < n) {\n        for (int i = n - 1; i >= width; --i) {\n            ans[i] += ans[i - width];\n        }\n        width *= 2;\n    }\n    return ans;\n}
+case=1 2 3 4 => [1, 3, 6, 10]
+case=1 1 1 => [1, 2, 3]
+case=3 -2 0 -1 => [3, 1, 1, 0]
+case=-5 => [-5]
+run=int[] a=in.ints(); in.range(a.length,1,100); for(int z:a) in.range(z,-1000000,1000000); return s.runningSum(a);
+%%
+    public int[] runningSum(int[] nums) { // 倍增合并相邻区间。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] ans = nums.clone(); // 每个位置先只覆盖自身。
+        int width = 1; // 初始覆盖一项。
+        while (width < n) { // 仍有前缀没有完全覆盖。
+            for (int i = n - 1; i >= width; --i) { // 从后向前保护左侧旧值。
+                //< t.quiz("合并后该位置会覆盖整个前缀吗？",2*width>=i+1,"覆盖宽度翻倍后达到前缀长度即可。").step(COMPARE,"并入紧邻的左侧区间。");
+                ans[i] += ans[i - width]; // 并入紧邻的左侧区间。
+            }
+            width *= 2; // 本轮全部区间完成扩张。
+            //> t.row("局部和",ans).var("最大覆盖宽度",width).step(WRITE,"本轮全部区间完成扩张。");
+        }
+        //< t.step(RETURN_FUNCTION,"返回结果。");
+        return ans; // 返回结果。
+    }

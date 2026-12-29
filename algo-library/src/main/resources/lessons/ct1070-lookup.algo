@@ -1,0 +1,68 @@
+name=查找两棵二叉搜索树之和 · 逐项查找补数
+topics=二叉树
+format=前两行分别输入两棵树的紧凑层序，空位写 null，第三行输入目标。输出 true 或 false。
+boundary=每棵树至多 63 个层序位置，中序各自严格递增，两树间允许相同值。键和目标均为 32 位有符号整数，空树 [] 无法配对。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic boolean twoSumBSTs(TreeNode first,TreeNode second,int target) {\n    Deque<TreeNode> st=new ArrayDeque<>();\n    if (first!=null) {\n        st.push(first);\n    }\n    while (!st.isEmpty()) {\n        TreeNode a=st.pop();\n        long need=(long)target-a.val;\n        TreeNode b=second;\n        while (b!=null) {\n            if (b.val==need) {\n                return true;\n            }\n            b=need<b.val ? b.left : b.right;\n        }\n        if (a.right!=null) {\n            st.push(a.right);\n        }\n        if (a.left!=null) {\n            st.push(a.left);\n        }\n    }\n    return false;\n}
+lc=1214
+difficulty=2
+slug=two-sum-bsts
+scene=从第一棵树选出二，目标为六，第二棵树需要提供四。只要沿搜索路径检查四即可。
+pre=固定一个加数后，另一个加数唯一确定。搜索树允许每轮排除一侧。
+idea=用栈枚举第一棵树，对每个节点从第二棵树的根开始查找目标减去当前值所得的补数。
+proof=第一棵树的每个节点都会成为候选。比较补数和第二棵树的键时，搜索树性质保证不会舍弃可能的匹配。找到即为合法答案，全部失败则无解。
+vars=st 待展开第一树节点，a 为当前候选，need 为所需补数，b 指向第二棵树中的查找位置。
+invariant=每次沿第二棵树前进一步，若补数存在于此前待查子树，它必在下一棵待查子树中。
+time=O(n(h₂+1))，第一棵树有 n 个节点，每个最多在第二棵树走 h₂ 层。
+space=O(h₁)，深度优先栈受第一棵树高度限制，第二棵树只用一个游标。
+mistakes=每次查询都要从第二棵树根重新出发，不能复用上一次的失败位置。
+pitch=枚举第一棵树的所有键，直接用第二棵搜索树充当补数查询表。
+case=2 1 4|5 4 7|6 => true
+case=2 1 4|9 8 10|5 => false
+case=3|3|6 => true
+case=[]|5|5 => false
+case=2147483647|1|-2147483648 => false
+run=String[] firstTokens = in.words(); in.check(firstTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode first = firstTokens.length == 0 || firstTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(firstTokens[0])); Deque<Solution.TreeNode> firstQueue = new ArrayDeque<>(); if (first != null) firstQueue.add(first); int firstIndex = 1; while (firstIndex < firstTokens.length && !firstQueue.isEmpty()) {     var firstParent = firstQueue.remove();     for (int firstSide = 0; firstSide < 2 && firstIndex < firstTokens.length; ++firstSide) {         String firstToken = firstTokens[firstIndex++];         if (firstToken.equals("null")) continue;         var firstChild = new Solution.TreeNode(Integer.parseInt(firstToken));         if (firstSide == 0) firstParent.left = firstChild;         else firstParent.right = firstChild;         firstQueue.add(firstChild);     } } while (firstIndex < firstTokens.length) in.check(firstTokens[firstIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> firstTodo = new ArrayList<>(); Solution.TreeNode firstScan = first; List<Integer> firstOrdered = new ArrayList<>(); while (firstScan != null || firstTodo.size() > 0) {     while (firstScan != null) {         firstTodo.add(firstScan);         firstScan = firstScan.left;     }     firstScan = firstTodo.getLast();     firstTodo.removeLast();     in.check(firstOrdered.size() == 0 || firstOrdered.getLast() < firstScan.val, "请输入中序严格递增的二叉搜索树。");     firstOrdered.add(firstScan.val);     firstScan = firstScan.right; } String[] secondTokens = in.words(); in.check(secondTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode second = secondTokens.length == 0 || secondTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(secondTokens[0])); Deque<Solution.TreeNode> secondQueue = new ArrayDeque<>(); if (second != null) secondQueue.add(second); int secondIndex = 1; while (secondIndex < secondTokens.length && !secondQueue.isEmpty()) {     var secondParent = secondQueue.remove();     for (int secondSide = 0; secondSide < 2 && secondIndex < secondTokens.length; ++secondSide) {         String secondToken = secondTokens[secondIndex++];         if (secondToken.equals("null")) continue;         var secondChild = new Solution.TreeNode(Integer.parseInt(secondToken));         if (secondSide == 0) secondParent.left = secondChild;         else secondParent.right = secondChild;         secondQueue.add(secondChild);     } } while (secondIndex < secondTokens.length) in.check(secondTokens[secondIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> secondTodo = new ArrayList<>(); Solution.TreeNode secondScan = second; List<Integer> secondOrdered = new ArrayList<>(); while (secondScan != null || secondTodo.size() > 0) {     while (secondScan != null) {         secondTodo.add(secondScan);         secondScan = secondScan.left;     }     secondScan = secondTodo.getLast();     secondTodo.removeLast();     in.check(secondOrdered.size() == 0 || secondOrdered.getLast() < secondScan.val, "请输入中序严格递增的二叉搜索树。");     secondOrdered.add(secondScan.val);     secondScan = secondScan.right; } return s.twoSumBSTs(first,second,in.num());
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean twoSumBSTs(TreeNode first,TreeNode second,int target) { // 各从一棵树选出一个键。
+        //< __view.begin("").node("first", first).node("second", second).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "准备第一树的深度优先栈。");
+        Deque<TreeNode> st=new ArrayDeque<>(); // 准备第一树的深度优先栈。
+        if (first!=null) { // 空树不入栈。
+            st.push(first); // 登记第一棵树的根。
+            //> __view.begin("").node("first", first).lane("st", STACK, st).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "登记第一棵树的根。");
+        }
+        //< __view.begin("").lane("st", STACK, st).show().step(COMPARE, "是否还有节点需要处理。");
+        while (!st.isEmpty()) { // 是否还有节点需要处理。
+            TreeNode a=st.pop(); // 取出下一节点。
+            //> __view.begin("").lane("st", STACK, st).node("a", a).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "取出下一节点。");
+            long need=(long)target-a.val; // 用宽整数算出补数。
+            //> __view.begin("").node("a", a).scalar("target", target).scalar("need", need).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("第二棵树需要提供多少？", need, "用宽整数算出补数。").step(WRITE, "用宽整数算出补数。");
+            TreeNode b=second; // 每个新目标都从第二树根开始。
+            //< __view.begin("").node("b", b).scalar("need", need).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "在第二棵树中找补数。");
+            while (b!=null) { // 在第二棵树中找补数。
+                //< __view.begin("").node("a", a).node("b", b).scalar("need", need).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "命中则存在所求的一对。");
+                if (b.val==need) { // 命中则存在所求的一对。
+                    //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "两边各贡献一个节点。");
+                    return true; // 两边各贡献一个节点。
+                }
+                b=need<b.val ? b.left : b.right; // 补数更小走左侧，否则走右侧。
+                //> __view.begin("").node("b", b).scalar("need", need).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "补数更小走左侧，否则走右侧。");
+            }
+            if (a.right!=null) { // 还有未检查的分支。
+                st.push(a.right); // 将右孩子加入待查栈。
+                //> __view.begin("").node("a", a).lane("st", STACK, st).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "将右孩子加入待查栈。");
+            }
+            if (a.left!=null) { // 还有未检查的分支。
+                st.push(a.left); // 将左孩子加入待查栈。
+                //> __view.begin("").node("a", a).lane("st", STACK, st).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "将左孩子加入待查栈。");
+            }
+        }
+        //< __view.begin("").scalar("target", target).show().step(RETURN_FUNCTION, "所有补数都不存在。");
+        return false; // 所有补数都不存在。
+    }

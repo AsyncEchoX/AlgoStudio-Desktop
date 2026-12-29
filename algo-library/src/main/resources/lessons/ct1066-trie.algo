@@ -1,0 +1,86 @@
+name=连接词 · 前缀树与切点广度搜索
+topics=字符串,图论,进阶数据结构
+lc=472
+slug=concatenated-words
+difficulty=3
+format=输入一行空格分隔的不同小写单词，输出全部连接词组成的列表，按字典序升序排列，没有结果输出 []。
+scene=把单词中的切点画成结点，从起点沿词典词能否走到末尾而不直接跨越整个词。
+pre=理解前缀树中词尾标记的含义，以及队列如何遍历从起点可到达的切点。
+idea=把词典建成前缀树，从每个可达切点向右沿树匹配，遇到词尾就可到达新切点，明确忽略直接从起点到终点的边。
+proof=一条切点边恰好表示一个完整词典词，跳过整词边后到达末尾的路径至少有两段。后续可用词只与切点位置有关，故每个切点只需扩展一次。
+vars=child 和 end 组成前缀树，q 保存待扩展切点，seen 标记已到达的位置。
+invariant=队列中的切点都能由合法词段到达，出队一次就找齐了所有可用的后续边。
+time=O(26nL+nL²+nL log n)，建树后每词最多扩展 L 个切点，每次最多走 L 个字母，最后排序。
+space=O(26nL)，树最多有全部字母数加一个结点，每结点有二十六个子槽，另有队列和输出。
+boundary=不能从根直接跳到词尾，但从非零切点走到末尾是合法的。重复使用某个短词不影响搜索。
+mistakes=字符路径存在并不代表完整单词，必须读到带结束标记的结点才能入队。
+pitch=我把切分看成可达性问题，沿前缀树生成每个切点的出边，删去整词单边后验证终点是否可达。
+template=public List<String> findAllConcatenatedWordsInADict(String[] words) {\n    int n = words.length;\n    List<String> ans = new ArrayList<>();\n    int cap = 1;\n    for (int i = 0; i < n; ++i) {\n        cap += words[i].length();\n    }\n    int[][] child = new int[cap][26];\n    int[] end = new int[cap];\n    int count = 1;\n    for (int i = 0; i < n; ++i) {\n        String word = words[i];\n        int node = 0;\n        for (int j = 0; j < word.length(); ++j) {\n            int x = word.charAt(j) - 'a';\n            if (child[node][x] == 0) {\n                child[node][x] = count;\n                ++count;\n            }\n            node = child[node][x];\n        }\n        end[node] = 1;\n    }\n    for (int i = 0; i < n; ++i) {\n        String word = words[i];\n        int m = word.length();\n        int[] q = new int[m + 1];\n        int[] seen = new int[m + 1];\n        seen[0] = 1;\n        int head = 0;\n        int tail = 1;\n        while (head < tail) {\n            int l = q[head];\n            ++head;\n            int node = 0;\n            int r = l;\n            while (r < m && node >= 0) {\n                int x = word.charAt(r) - 'a';\n                node = child[node][x] - 1;\n                ++r;\n                if (node >= 0) {\n                    ++node;\n                    if (end[node] == 1 && seen[r] == 0 && (l > 0 || r < m)) {\n                        seen[r] = 1;\n                        q[tail] = r;\n                        ++tail;\n                    }\n                }\n            }\n        }\n        if (seen[m] == 1) {\n            ans.add(word);\n        }\n    }\n    Collections.sort(ans);\n    return ans;\n}
+case=cat cats dog catsdog dogcats => [catsdog, dogcats]
+case=a aa aaa aaaa => [aa, aaa, aaaa]
+case=dog cat => []
+case=abc b c a ab => [ab, abc]
+run=String[] a=in.words(); in.range(a.length,1,32); for(String w:a) in.check(w.matches("[a-z]{1,16}"),"请检查单词字符与长度。"); in.check(Arrays.stream(a).distinct().count()==a.length,"元素不能重复。"); return s.findAllConcatenatedWordsInADict(a);
+%%
+    public List<String> findAllConcatenatedWordsInADict(String[] words) { // 前缀树与切点广度搜索。
+        int n = words.length; // 记录词典大小。
+        //> t.row("首词",words[0]).var("词数",n).step(START,"记录词典大小。");
+        List<String> ans = new ArrayList<>(); // 收集符合条件的单词。
+        int cap = 1; // 为根预留编号零。
+        for (int i = 0; i < n; ++i) { // 计算树的最大结点数。
+            cap += words[i].length(); // 每个字母最多新增一个结点。
+        }
+        int[][] child = new int[cap][26]; // 保存字母到子结点的映射。
+        int[] end = new int[cap]; // 标记完整单词结束位置。
+        int count = 1; // 下一可用结点编号。
+        for (int i = 0; i < n; ++i) { // 插入所有词典词。
+            String word = words[i]; // 读取一个词。
+            int node = 0; // 从根开始。
+            for (int j = 0; j < word.length(); ++j) { // 按字符向下走。
+                int x = word.charAt(j) - 'a'; // 求字母编号。
+                if (child[node][x] == 0) { // 缺少路径就建新结点。
+                    child[node][x] = count; // 登记新的后继。
+                    ++count; // 保留下一个编号。
+                }
+                node = child[node][x]; // 沿边移动。
+            }
+            end[node] = 1; // 标记词尾。
+        }
+        for (int i = 0; i < n; ++i) { // 逐一验证候选单词。
+            String word = words[i]; // 读取待判定单词。
+            int m = word.length(); // 记录单词长度。
+            int[] q = new int[m + 1]; // 起点零默认放在队首。
+            int[] seen = new int[m + 1]; // 标记已经到达的切点。
+            seen[0] = 1; // 起点可达。
+            int head = 0; // 队首下标。
+            int tail = 1; // 队尾后一位。
+            while (head < tail) { // 扩展所有可达切点。
+                int l = q[head]; // 取最早发现的待扩展切点。
+                ++head; // 弹出队首。
+                int node = 0; // 每段从根重新匹配。
+                int r = l; // 初始为空段。
+                while (r < m && node >= 0) { // 未到词尾且路径仍然存在。
+                    int x = word.charAt(r) - 'a'; // 读取下一字母。
+                    node = child[node][x] - 1; // 临时用负一表示失配。
+                    ++r; // 推进右端切点。
+                    if (node >= 0) { // 有对应子结点。
+                        ++node; // 恢复实际编号。
+                        if (end[node] == 1 && seen[r] == 0 && (l > 0 || r < m)) { // 只允许新的词尾切点且禁止整词单跳。
+                            seen[r] = 1; // 标记新到达的位置。
+                            //> t.row("切点",seen).focus(r).var("词",word).var("起点",l).step(WRITE,"标记新到达的位置。");
+                            q[tail] = r; // 安排日后继续扩展。
+                            ++tail; // 更新入队位置。
+                        }
+                    }
+                }
+            }
+            //< t.quiz("可以不使用整词单跳到达终点吗？",seen[m]==1,"只允许短词作为边，终点可达意味着至少两段。").step(COMPARE,"检查能否多段到达末尾。");
+            if (seen[m] == 1) { // 检查能否多段到达末尾。
+                ans.add(word); // 收下已验证的连接词。
+                //> t.var("连接词",word).var("数量",ans.size()).step(UPDATE_VARIABLE,"收下已验证的连接词。");
+            }
+        }
+        Collections.sort(ans); // 将所有合格单词按字典序排列。
+        //< t.var("数量",ans.size()).step(RETURN_FUNCTION,"返回完整列表。");
+        return ans; // 返回完整列表。
+    }

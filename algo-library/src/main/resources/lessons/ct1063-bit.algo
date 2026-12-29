@@ -1,0 +1,108 @@
+name=二维区域和检索 - 可变 · 二维树状数组
+topics=进阶数据结构,数组与双指针
+format=第一行是矩阵，第二行是操作矩阵，矩阵行之间用分号分隔，无操作写 []。修改用 0 行 列 新值 0，查询用 1 上行 左列 下行 右列。输出所有查询结果列表。
+lc=308
+slug=range-sum-query-2d-mutable
+difficulty=3
+boundary=演示矩阵为 1 至 6 行、1 至 6 列，元素和新值在负一百万至正一百万之间。下标从零开始，最多 16 条操作，查询的两角可以相同，左上角坐标不能超过右下角。
+scene=把一个格子改两次，哪些二进制分块需要跟着变动？
+pre=正整数 x 与负 x 按位与得到最低的一位一所代表的数。树状数组按这个长度存储以 x 结尾的区间和。
+idea=行列都采用一基分块，初始化和赋值都把变化量加入所有覆盖该点的块。矩形查询拆成四个左上前缀，分别沿两维减去最低有效位累加，按容斥组合。
+proof=每个格子只更新覆盖它的块，因此分块总和始终正确。查询时两维的前缀各分成互不重叠的区间，笛卡尔积恰好平铺整个前缀。四个前缀相加减后只剩目标区域。
+vars=bit 是二维分块和，delta 是新值减旧值，x 和 y 是一基树下标，total 累加容斥结果。
+invariant=每条操作完成后，树的每个位置都保存其最低有效位所确定的行列块的真实总和。
+time=O((mn + t) log(m+1) log(n+1))。初始逐点加值，之后 t 条操作各执行一次更新或四次前缀查询。
+space=O(mn + t)。分块表和结果列表，输入矩阵保存当前原值。
+mistakes=修改给的是新值而非增量。树下标必须从一开始，否则最低有效位为零，指针无法前进。
+pitch=我把两维的树状数组组合起来，修改沿两个方向更新覆盖块，查区域则用四次前缀和做容斥。
+template=public List<Integer> rangeSums(int[][] a, int[][] ops) {\n    int m = a.length;\n    int n = a[0].length;\n    List<Integer> out = new ArrayList<>();\n    int[][] bit = new int[m + 1][n + 1];\n    int size = m * n;\n    int count = ops.length;\n    for (int step = 0; step < size + count; ++step) {\n        boolean init = step < size;\n        if (init || ops[step - size][0] == 0) {\n            int r = init ? step / n : ops[step - size][1];\n            int c = init ? step % n : ops[step - size][2];\n            int value = init ? a[r][c] : ops[step - size][3];\n            int delta = init ? value : value - a[r][c];\n            a[r][c] = value;\n            int x = r + 1;\n            while (x <= m) {\n                int y = c + 1;\n                while (y <= n) {\n                    bit[x][y] += delta;\n                    y += y & -y;\n                }\n                x += x & -x;\n            }\n        }\n        else {\n            int[] p = ops[step - size];\n            int total = 0;\n            for (int corner = 0; corner < 4; ++corner) {\n                int x = corner < 2 ? p[3] + 1 : p[1];\n                int limit = corner % 2 == 0 ? p[4] + 1 : p[2];\n                int sign = (corner == 0 || corner == 3) ? 1 : -1;\n                while (x > 0) {\n                    int y = limit;\n                    while (y > 0) {\n                        total += sign * bit[x][y];\n                        y -= y & -y;\n                    }\n                    x -= x & -x;\n                }\n            }\n            out.add(total);\n        }\n    }\n    return out;\n}
+case=1 2;3 4|1 0 0 1 1;0 0 0 5 0;1 0 0 1 1;1 0 1 1 1 => [10, 14, 6]
+case=-3|1 0 0 0 0;0 0 0 0 0;1 0 0 0 0 => [-3, 0]
+case=0 1 2|0 0 1 -2 0;0 0 1 4 0;1 0 1 0 2 => [6]
+case=1;2;3|1 1 0 2 0 => [5]
+case=8|[] => []
+run=int[][] a=in.grid(),ops=in.grid(); in.check(a.length >= 1 && a.length <= 6 && a[0].length <= 6 && ops.length <= 16 && (ops.length == 0 || ops[0].length == 5),"尺寸或操作数量无效。"); for(int[] row:a)for(int v:row)in.range(v,-1000000,1000000);  for(int[] p:ops){ in.check(p[1] >= 0 && p[1] < a.length && p[2] >= 0 && p[2] < a[0].length && ((p[0] == 0 && p[3] >= -1000000 && p[3] <= 1000000 && p[4] == 0) || (p[0] == 1 && p[3] >= p[1] && p[3] < a.length && p[4] >= p[2] && p[4] < a[0].length)),"修改或查询操作无效。"); } return s.rangeSums(a,ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> rangeSums(int[][] a, int[][] ops) { // 行列都采用一基分块，初始化和赋值都把变化量加入所有覆盖该点的块。矩形查询拆成四个左上前缀，分别沿两维减去最低有效位累加，按容斥组合。
+        //< __view.begin("").grid("a",a).show().quiz("网格有几行？", a.length, "每个分号分开上下两行。").step(START, "把一个格子改两次，哪些二进制分块需要跟着变动？");
+        int m = a.length; // 读取网格行数。
+        //> __view.begin("").grid("a",a).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = a[0].length; // 读取每行列数。
+        //> __view.begin("").grid("a",a).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        List<Integer> out = new ArrayList<>(); // 按顺序收集结果。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按顺序收集结果。");
+        int[][] bit = new int[m + 1][n + 1]; // 行列零保留为前缀边界。
+        //> __view.begin("").scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "行列零保留为前缀边界。");
+        int size = m * n; // 把初始化视为从零开始的逐点加入。
+        //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "把初始化视为从零开始的逐点加入。");
+        int count = ops.length; // 登记后续操作条数。
+        //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "登记后续操作条数。");
+        for (int step = 0; step < size + count; ++step) { // 先建树，再按顺序执行操作。
+        //> __view.begin("").scalar("step",step).show().step(ENTER_LOOP, "先建树，再按顺序执行操作。");
+            boolean init = step < size; // 现在处于初始化阶段吗？
+            //> __view.begin("").scalar("init",init).show().step(UPDATE_VARIABLE, "现在处于初始化阶段吗？");
+            //< __view.begin("").scalar("step",step).scalar("init",init).show().step(COMPARE, "初始化和改值都通过加上变化量完成。");
+            if (init || ops[step - size][0] == 0) { // 初始化和改值都通过加上变化量完成。
+                int r = init ? step / n : ops[step - size][1]; // 确定要更新的行。
+                //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "确定要更新的行。");
+                int c = init ? step % n : ops[step - size][2]; // 确定要更新的列。
+                //> __view.begin("").scalar("c",c).show().step(UPDATE_VARIABLE, "确定要更新的列。");
+                int value = init ? a[r][c] : ops[step - size][3]; // 读取实际的新值。
+                //> __view.begin("").scalar("value",value).show().step(UPDATE_VARIABLE, "读取实际的新值。");
+                int delta = init ? value : value - a[r][c]; // 建树时原值视作零，修改时扣除旧值。
+                //> __view.begin("").scalar("delta",delta).show().step(UPDATE_VARIABLE, "建树时原值视作零，修改时扣除旧值。");
+                a[r][c] = value; // 保留新值供下次修改求差。
+                //> __view.begin("").grid("a",a,r,c).show().step(WRITE, "保留新值供下次修改求差。");
+                int x = r + 1; // 转成一基行坐标。
+                //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "转成一基行坐标。");
+                while (x <= m) { // 枚举所有覆盖该行的块。
+                //> __view.begin("").scalar("x",x).show().step(ENTER_LOOP, "枚举所有覆盖该行的块。");
+                    int y = c + 1; // 每次从原列的一基坐标出发。
+                    //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "每次从原列的一基坐标出发。");
+                    while (y <= n) { // 枚举所有覆盖该列的块。
+                    //> __view.begin("").scalar("x",x).scalar("y",y).show().step(ENTER_LOOP, "枚举所有覆盖该列的块。");
+                        bit[x][y] += delta; // 为包含该格的块增加变化量。
+                        //> __view.begin("").grid("bit",bit,x,y).scalar("delta",delta).show().step(WRITE, "为包含该格的块增加变化量。");
+                        y += y & -y; // 前往更大的列块。
+                        //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "前往更大的列块。");
+                    }
+                    x += x & -x; // 前往更大的行块。
+                    //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "前往更大的行块。");
+                }
+            }
+            else { // 查询时依次计算四个前缀。
+                int[] p = ops[step - size]; // 取出本条查询。
+                //> __view.begin("").lane("p",ARRAY,p).show().step(UPDATE_VARIABLE, "取出本条查询。");
+                int total = 0; // 从零开始容斥。
+                //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "从零开始容斥。");
+                for (int corner = 0; corner < 4; ++corner) { // 两个行界与两个列界组成四个前缀。
+                //> __view.begin("").scalar("corner",corner).show().step(ENTER_LOOP, "两个行界与两个列界组成四个前缀。");
+                    int x = corner < 2 ? p[3] + 1 : p[1]; // 选择下边界之后或上边界之前。
+                    //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "选择下边界之后或上边界之前。");
+                    int limit = corner % 2 == 0 ? p[4] + 1 : p[2]; // 选择右边界之后或左边界之前。
+                    //> __view.begin("").scalar("limit",limit).show().step(UPDATE_VARIABLE, "选择右边界之后或左边界之前。");
+                    int sign = (corner == 0 || corner == 3) ? 1 : -1; // 全区域和重复扣除的左上角取正号。
+                    //> __view.begin("").scalar("sign",sign).show().step(UPDATE_VARIABLE, "全区域和重复扣除的左上角取正号。");
+                    while (x > 0) { // 沿行方向拆分前缀。
+                    //> __view.begin("").scalar("x",x).show().step(ENTER_LOOP, "沿行方向拆分前缀。");
+                        int y = limit; // 每一行块都从右端重新开始。
+                        //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "每一行块都从右端重新开始。");
+                        while (y > 0) { // 沿列方向拆分前缀。
+                        //> __view.begin("").scalar("x",x).scalar("y",y).show().step(ENTER_LOOP, "沿列方向拆分前缀。");
+                            total += sign * bit[x][y]; // 加上带符号的块和。
+                            //> __view.begin("").grid("bit",bit,x,y).scalar("sign",sign).scalar("total",total).show().step(UPDATE_VARIABLE, "加上带符号的块和。");
+                            y -= y & -y; // 移除已累计的列块。
+                            //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "移除已累计的列块。");
+                        }
+                        x -= x & -x; // 移除已累计的行块。
+                        //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "移除已累计的行块。");
+                    }
+                }
+                out.add(total); // 收集当前时刻的区域和。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "收集当前时刻的区域和。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回按操作顺序排列的查询结果。");
+        return out; // 返回按操作顺序排列的查询结果。
+    }

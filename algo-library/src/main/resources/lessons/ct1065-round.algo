@@ -1,0 +1,44 @@
+name=石子游戏 VII · 合并两回合的极大极小递推
+topics=动态规划,技巧
+lc=1690
+slug=stone-game-vii
+difficulty=2
+format=一行输入按位置排列的石子价值，输出双方最优策略下先手比分减后手比分。
+scene=连续模拟甲拿掉最左、乙拿掉最右，比较两次剩余总和相减后还剩哪颗石子的价值。
+pre=知道每两次操作后又回到同一人行动，可以对对手的两个选择取较差结果。
+idea=把两轮合为一组，先手本次得分减对手本次得分正好等于对手移走的石子价值。给定首选取对手能造成的最小差，再从两种首选中取大。
+proof=对手移走之后的所有剩余价值在两次得分中相互抵消。区间缩短二后仍是原玩家行动，加上该区间的最优分差即可完整评估四种组合。
+vars=left 和 right 是固定本方取左或取右时，对手最优回应下本方可保证的净分差。
+invariant=每个长度至少三的状态只引用少两颗的状态，其中行动方与当前相同。
+time=O(n²)，每个区间比较四组连续选择。
+space=O(n²)，只需区间表，无需求和数组。
+boundary=单颗分差为零，双颗时先手可让较大石子的价值成为得分。
+mistakes=先固定自己的选择再对对手取最小值，交换极大与极小的次序会改变对局含义。
+pitch=我把双方各走一步合并，利用两次得分相抵后只剩对手移走的价值，直接对四种组合做极大极小选择。
+template=public int stoneGameVII(int[] stones) {\n    int n = stones.length;\n    int[][] dp = new int[n][n];\n    for (int i = 1; i < n; ++i) {\n        dp[i - 1][i] = Math.max(stones[i - 1], stones[i]);\n    }\n    for (int size = 3; size <= n; ++size) {\n        for (int l = 0; l <= n - size; ++l) {\n            int r = l + size - 1;\n            int mid = dp[l + 1][r - 1];\n            int left = Math.min(stones[l + 1] + dp[l + 2][r], stones[r] + mid);\n            int right = Math.min(stones[l] + mid, stones[r - 1] + dp[l][r - 2]);\n            dp[l][r] = Math.max(left, right);\n        }\n    }\n    return dp[0][n - 1];\n}
+case=5 3 1 4 2 => 6
+case=7 90 5 1 100 10 10 2 => 122
+case=2 8 => 8
+case=1 1 1 => 1
+run=int[] a=in.ints(); in.range(a.length,2,48); for(int z:a) in.range(z,1,1000); return s.stoneGameVII(a);
+%%
+    public int stoneGameVII(int[] stones) { // 合并两回合的极大极小递推。
+        int n = stones.length; // 记录石子数量。
+        //> t.row("石子",stones).step(START,"记录石子数量。");
+        int[][] dp = new int[n][n]; // 只有一颗石子时得分差为零。
+        for (int i = 1; i < n; ++i) { // 先算所有双石区间。
+            dp[i - 1][i] = Math.max(stones[i - 1], stones[i]); // 留下较大者作为得分。
+        }
+        for (int size = 3; size <= n; ++size) { // 从三颗起可引用少两颗的非空区间。
+            for (int l = 0; l <= n - size; ++l) { // 固定区间左端。
+                int r = l + size - 1; // 定位区间右端。
+                int mid = dp[l + 1][r - 1]; // 两人各取一端时的后续优势。
+                int left = Math.min(stones[l + 1] + dp[l + 2][r], stones[r] + mid); // 本方取左，对手选让分差更小的一端。
+                int right = Math.min(stones[l] + mid, stones[r - 1] + dp[l][r - 2]); // 本方取右，按相同原则计算对手回应。
+                //< t.row("石子",stones).range(l,r+1).var("取左保证",left).var("取右保证",right).quiz("取右端能严格提高保证分吗？",right>left,"应比较已考虑对手最佳回应的两个值。").step(COMPARE,"选择能保证更高收益的首步。");
+                dp[l][r] = Math.max(left, right); // 选择能保证更高收益的首步。
+            }
+        }
+        //< t.var("分差",dp[0][n-1]).step(RETURN_FUNCTION,"最初区间由先手行动。");
+        return dp[0][n - 1]; // 最初区间由先手行动。
+    }

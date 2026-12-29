@@ -1,0 +1,76 @@
+name=二维区域和检索 - 可变 · 每行独立前缀和
+topics=进阶数据结构,数组与双指针
+format=第一行是矩阵，第二行是操作矩阵，矩阵行之间用分号分隔，无操作写 []。修改用 0 行 列 新值 0，查询用 1 上行 左列 下行 右列。输出所有查询结果列表。
+lc=308
+slug=range-sum-query-2d-mutable
+difficulty=3
+boundary=演示矩阵为 1 至 6 行、1 至 6 列，元素和新值在负一百万至正一百万之间。下标从零开始，最多 16 条操作，查询的两角可以相同，左上角坐标不能超过右下角。
+scene=把矩形沿行拆开，每一行只需要查询一个连续列区间。
+pre=行前缀多留一列零，闭区间的和可由右端之后的前缀减去左端之前的前缀。
+idea=预计算每行独立的前缀和。赋值时求变化量，只修改对应行中包含该列的后续前缀。查询时枚举涉及的行，累加每行两个前缀之差。
+proof=单格变化只影响同一行内包含它的前缀，每个受影响项都增加相同差值。查询逐行相减后，目标矩形中的每个格子被覆盖一次。
+vars=prefix 保存每行前若干列之和，delta 记录单点变化量，total 累加所查各行的贡献。
+invariant=prefix 的每行第 j 项始终等于该行前 j 个元素的当前总和。
+time=初始化 O(mn)，单次修改 O(n)，查询 O(h)，h 是查询包含的行数。
+space=O(mn + t)。行前缀表和至多 t 个返回结果。
+mistakes=更新时第一个需要修改的前缀是列号加一。查询时右边界包含在内，左边界之前才应扣除。
+pitch=我为每行独立维护前缀和，更新只修正一行的后缀，查询逐行取差并相加。
+template=public List<Integer> rangeSums(int[][] a, int[][] ops) {\n    int m = a.length;\n    int n = a[0].length;\n    List<Integer> out = new ArrayList<>();\n    int[][] prefix = new int[m][n + 1];\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            prefix[r][c + 1] = prefix[r][c] + a[r][c];\n        }\n    }\n    for (int[] p : ops) {\n        int r = p[1];\n        int c = p[2];\n        if (p[0] == 0) {\n            int delta = p[3] - a[r][c];\n            a[r][c] = p[3];\n            for (int j = c + 1; j < n + 1; ++j) {\n                prefix[r][j] += delta;\n            }\n        }\n        else {\n            int total = 0;\n            for (int i = r; i < p[3] + 1; ++i) {\n                total += prefix[i][p[4] + 1] - prefix[i][c];\n            }\n            out.add(total);\n        }\n    }\n    return out;\n}
+case=1 2;3 4|1 0 0 1 1;0 0 0 5 0;1 0 0 1 1;1 0 1 1 1 => [10, 14, 6]
+case=-3|1 0 0 0 0;0 0 0 0 0;1 0 0 0 0 => [-3, 0]
+case=0 1 2|0 0 1 -2 0;0 0 1 4 0;1 0 1 0 2 => [6]
+case=1;2;3|1 1 0 2 0 => [5]
+case=8|[] => []
+run=int[][] a=in.grid(),ops=in.grid(); in.check(a.length >= 1 && a.length <= 6 && a[0].length <= 6 && ops.length <= 16 && (ops.length == 0 || ops[0].length == 5),"尺寸或操作数量无效。"); for(int[] row:a)for(int v:row)in.range(v,-1000000,1000000);  for(int[] p:ops){ in.check(p[1] >= 0 && p[1] < a.length && p[2] >= 0 && p[2] < a[0].length && ((p[0] == 0 && p[3] >= -1000000 && p[3] <= 1000000 && p[4] == 0) || (p[0] == 1 && p[3] >= p[1] && p[3] < a.length && p[4] >= p[2] && p[4] < a[0].length)),"修改或查询操作无效。"); } return s.rangeSums(a,ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> rangeSums(int[][] a, int[][] ops) { // 预计算每行独立的前缀和。赋值时求变化量，只修改对应行中包含该列的后续前缀。查询时枚举涉及的行，累加每行两个前缀之差。
+        //< __view.begin("").grid("a",a).show().quiz("网格有几行？", a.length, "每个分号分开上下两行。").step(START, "把矩形沿行拆开，每一行只需要查询一个连续列区间。");
+        int m = a.length; // 读取网格行数。
+        //> __view.begin("").grid("a",a).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = a[0].length; // 读取每行列数。
+        //> __view.begin("").grid("a",a).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        List<Integer> out = new ArrayList<>(); // 按顺序收集结果。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按顺序收集结果。");
+        int[][] prefix = new int[m][n + 1]; // 每行多留一个零前缀。
+        //> __view.begin("").scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "每行多留一个零前缀。");
+        for (int r = 0; r < m; ++r) { // 各行独立建表。
+        //> __view.begin("").scalar("r",r).show().step(ENTER_LOOP, "各行独立建表。");
+            for (int c = 0; c < n; ++c) { // 从左向右累加列值。
+                prefix[r][c + 1] = prefix[r][c] + a[r][c]; // 在原前缀之后加入当前值。
+                //> __view.begin("").grid("prefix",prefix).scalar("r",r).scalar("c",c).show().step(WRITE, "在原前缀之后加入当前值。");
+            }
+        }
+        for (int[] p : ops) { // 按输入次序处理操作。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "按输入次序处理操作。");
+            int r = p[1]; // 取出起始行。
+            //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "取出起始行。");
+            int c = p[2]; // 取出起始列。
+            //> __view.begin("").scalar("c",c).show().step(UPDATE_VARIABLE, "取出起始列。");
+            //< __view.begin("").lane("p",ARRAY,p).show().step(COMPARE, "本次是单点修改吗？");
+            if (p[0] == 0) { // 本次是单点修改吗？
+                int delta = p[3] - a[r][c]; // 求新旧两值的差。
+                //> __view.begin("").scalar("delta",delta).show().step(UPDATE_VARIABLE, "求新旧两值的差。");
+                a[r][c] = p[3]; // 原矩阵同步记录新值。
+                //> __view.begin("").grid("a",a,r,c).show().step(WRITE, "原矩阵同步记录新值。");
+                for (int j = c + 1; j < n + 1; ++j) { // 只访问包含此列的前缀。
+                //> __view.begin("").scalar("j",j).show().step(ENTER_LOOP, "只访问包含此列的前缀。");
+                    prefix[r][j] += delta; // 修改这一项的前缀总和。
+                    //> __view.begin("").grid("prefix",prefix,r,j).scalar("delta",delta).show().step(WRITE, "修改这一项的前缀总和。");
+                }
+            }
+            else { // 依次统计每行对查询的贡献。
+                int total = 0; // 初始区域和为零。
+                //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "初始区域和为零。");
+                for (int i = r; i < p[3] + 1; ++i) { // 遍历给定闭区间中的行。
+                //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "遍历给定闭区间中的行。");
+                    total += prefix[i][p[4] + 1] - prefix[i][c]; // 两前缀相减取当前行的区间和。
+                    //> __view.begin("").grid("prefix",prefix).scalar("total",total).scalar("i",i).show().step(UPDATE_VARIABLE, "两前缀相减取当前行的区间和。");
+                }
+                out.add(total); // 收集当前时刻的区域和。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "收集当前时刻的区域和。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回按操作顺序排列的查询结果。");
+        return out; // 返回按操作顺序排列的查询结果。
+    }

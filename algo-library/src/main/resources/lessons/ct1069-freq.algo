@@ -1,0 +1,43 @@
+name=和相同的二元子数组 · 前缀和出现次数
+topics=数组与双指针,哈希表
+lc=930
+slug=binary-subarrays-with-sum
+difficulty=2
+format=首行输入零和一组成的数组，次行输入目标和，输出元素和恰好达到目标的非空连续子数组个数。
+scene=计算一、零、一、零、一的前缀和，观察相同前缀出现多次时会带来哪些不同的左端点。
+pre=理解闭区间的和是右端后的前缀减去左端前的前缀，空前缀也可充当左边界。
+idea=统计扫描过的前缀和频次，每次加入当前值后查找当前和减目标的出现次数，加入答案后再登记新前缀。
+proof=固定右端时每个合法左端都唯一对应一个历史前缀，其值必须等于当前和减目标。按右端逐次累加不会遗漏或重复。
+vars=freq 保存不同前缀和的出现次数，sum 是当前和，total 为已处理右端的答案总数。
+invariant=查询时表中只含严格早于当前的前缀，因此目标为零也不会计入空子数组。
+time=O(n)，每一项做一次频次查询和一次登记。
+space=O(n)，前缀和位于零到数组长度之间。
+boundary=空前缀出现一次才能统计从首项开始的区间，全零时同一个和可重复出现多次。
+mistakes=若先登记再查询，零目标会在每一步多算一个空区间。
+pitch=我把每个左端看作一个历史前缀，固定右端后所需前缀值唯一，所以查频次就能一次统计所有合格左端。
+template=public int numSubarraysWithSum(int[] nums, int goal) {\n    int n = nums.length;\n    int[] freq = new int[n + 1];\n    freq[0] = 1;\n    int sum = 0;\n    int total = 0;\n    for (int i = 0; i < n; ++i) {\n        sum += nums[i];\n        if (sum >= goal) {\n            total += freq[sum - goal];\n        }\n        ++freq[sum];\n    }\n    return total;\n}
+case=1 0 1 0 1|2 => 4
+case=0 0 0 0 0|0 => 15
+case=1 1|0 => 0
+case=1 1|2 => 1
+run=int[] a=in.ints(); in.range(a.length,1,100); for(int z:a) in.range(z,0,1); int b=in.range(in.num(),0,100); in.range(b,0,a.length); return s.numSubarraysWithSum(a, b);
+%%
+    public int numSubarraysWithSum(int[] nums, int goal) { // 前缀和出现次数。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] freq = new int[n + 1]; // 前缀和最多为 n。
+        freq[0] = 1; // 登记空前缀。
+        int sum = 0; // 当前前缀尚无元素。
+        int total = 0; // 尚未统计非空区间。
+        for (int i = 0; i < n; ++i) { // 枚举右端点。
+            sum += nums[i]; // 得到新前缀和。
+            //< t.quiz("所需的前缀和在可查范围内吗？",sum>=goal,"历史前缀不可能为负数。").step(COMPARE,"确认所需历史前缀非负。");
+            if (sum >= goal) { // 确认所需历史前缀非负。
+                total += freq[sum - goal]; // 所有相同前缀都对应不同左端。
+            }
+            ++freq[sum]; // 当前前缀只供后续查询使用。
+            //> t.row("前缀频次",freq).focus(sum).var("累计",total).step(WRITE,"当前前缀只供后续查询使用。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

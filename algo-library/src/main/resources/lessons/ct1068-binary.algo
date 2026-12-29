@@ -1,0 +1,71 @@
+name=汇总区间 · 二分定位首个缺口
+topics=数组与双指针,基础算法
+format=一行输入严格升序整数数组，空数组写 []。多元素区间记作 a->b，单元素记作 a，输出区间字符串列表。
+lc=228
+slug=summary-ranges
+difficulty=2
+boundary=演示最多 48 个有符号三十二位整数，空数组返回空列表。相邻两项之间可能跨越超过三十二位整数的距离，判断连续性要避免溢出。
+scene=若一整段很长，能否只看首尾值和下标差就确认中间没有缺口？
+pre=严格递增整数序列中，每步至少增加一。实际增量等于下标增量当且仅当期间每步只增加一。
+idea=固定段首，在其右侧二分第一个实际增量大于下标增量的位置。它前一项是本段右端，输出后跳到下一个段首。
+proof=缺口一旦出现，实际增量超出的部分以后不会减少，故判定单调。找到首个缺口就得到最长连续前缀，缺口必须拆分，所有段合起来数量最小。
+vars=first 是段首，lo 和 hi 限定首个缺口范围，mid 是试探位置，last 是段末。
+invariant=lo 左侧自段首以来连续，hi 及以后的有效下标都已跨越至少一个缺口。
+time=O(r log(n+1))。每个输出段进行一次二分，共 r 段。
+space=O(r)。输出外只需若干整数边界和一条文本。
+mistakes=比较差值前先扩展为宽整数。若到末尾仍连续，下界会停在数组长度，不能直接读取该位置。
+pitch=我用数值差是否等于下标差作为单调条件，二分找到缺口，一次跨过整段连续数字。
+template=public List<String> summaryRanges(int[] nums) {\n    int n = nums.length;\n    List<String> out = new ArrayList<>();\n    int first = 0;\n    while (first < n) {\n        int lo = first + 1;\n        int hi = n;\n        while (lo < hi) {\n            int mid = (lo + hi) / 2;\n            if ((long) nums[mid] - nums[first] == mid - first) {\n                lo = mid + 1;\n            }\n            else {\n                hi = mid;\n            }\n        }\n        int last = lo - 1;\n        String label = Integer.toString(nums[first]);\n        if (first < last) {\n            label += "->" + nums[last];\n        }\n        out.add(label);\n        first = last + 1;\n    }\n    return out;\n}
+case=0 1 2 4 5 7 => [0->2, 4->5, 7]
+case=0 2 3 4 6 8 9 => [0, 2->4, 6, 8->9]
+case=[] => []
+case=-1 => [-1]
+case=-2147483648 2147483647 => [-2147483648, 2147483647]
+run=int[] a=in.ints(); in.check(a.length <= 48,"数组长度过大。"); for(int i=1;i<a.length;i++)in.check(a[i-1]<a[i],"需要严格升序。"); return s.summaryRanges(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> summaryRanges(int[] nums) { // 固定段首，在其右侧二分第一个实际增量大于下标增量的位置。它前一项是本段右端，输出后跳到下一个段首。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "若一整段很长，能否只看首尾值和下标差就确认中间没有缺口？");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        List<String> out = new ArrayList<>(); // 逐项收集返回记录。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "逐项收集返回记录。");
+        int first = 0; // 从数组开头取第一段。
+        //> __view.begin("").scalar("first",first).show().step(UPDATE_VARIABLE, "从数组开头取第一段。");
+        while (first < n) { // 只处理尚未覆盖的元素。
+        //> __view.begin("").lane("nums",ARRAY,nums,"first",first).show().step(ENTER_LOOP, "只处理尚未覆盖的元素。");
+            int lo = first + 1; // 段首至少覆盖自身。
+            //> __view.begin("").scalar("lo",lo).show().step(UPDATE_VARIABLE, "段首至少覆盖自身。");
+            int hi = n; // 末尾之后表示没有缺口。
+            //> __view.begin("").scalar("hi",hi).show().step(UPDATE_VARIABLE, "末尾之后表示没有缺口。");
+            while (lo < hi) { // 还能进一步确定缺口位置吗？
+            //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(ENTER_LOOP, "还能进一步确定缺口位置吗？");
+                int mid = (lo + hi) / 2; // 试探中间位置。
+                //> __view.begin("").lane("nums",ARRAY,nums,"mid",mid).show().step(UPDATE_VARIABLE, "试探中间位置。");
+                //< __view.begin("").lane("nums",ARRAY,nums,"first",first,"mid",mid).show().step(COMPARE, "到中点为止是否连续？");
+                if ((long) nums[mid] - nums[first] == mid - first) { // 到中点为止是否连续？
+                    lo = mid + 1; // 首个缺口一定在更右侧。
+                    //> __view.begin("").scalar("lo",lo).show().step(UPDATE_VARIABLE, "首个缺口一定在更右侧。");
+                }
+                else { // 已经出现至少一处缺口。
+                    hi = mid; // 保留中点并向左收缩。
+                    //> __view.begin("").scalar("hi",hi).show().step(UPDATE_VARIABLE, "保留中点并向左收缩。");
+                }
+            }
+            int last = lo - 1; // 缺口之前恰好是段末。
+            //> __view.begin("").scalar("last",last).show().step(UPDATE_VARIABLE, "缺口之前恰好是段末。");
+            String label = Integer.toString(nums[first]); // 先写起始整数。
+            //> __view.begin("").scalar("label",label).show().step(UPDATE_VARIABLE, "先写起始整数。");
+            //< __view.begin("").scalar("first",first).scalar("last",last).show().step(COMPARE, "区间是否包含多个整数？");
+            if (first < last) { // 区间是否包含多个整数？
+                label += "->" + nums[last]; // 补充箭头和末尾整数。
+                //> __view.begin("").scalar("label",label).show().step(UPDATE_VARIABLE, "补充箭头和末尾整数。");
+            }
+            out.add(label); // 收集这个极大连续段。
+            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "收集这个极大连续段。");
+            first = last + 1; // 从下一项重新开段。
+            //> __view.begin("").scalar("first",first).show().step(UPDATE_VARIABLE, "从下一项重新开段。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回所有连续区间。");
+        return out; // 返回所有连续区间。
+    }

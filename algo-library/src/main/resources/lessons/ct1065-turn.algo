@@ -1,0 +1,44 @@
+name=石子游戏 VII · 当前得分减对手优势
+topics=动态规划
+lc=1690
+slug=stone-game-vii
+difficulty=2
+format=一行输入按位置排列的石子价值，输出双方最优策略下先手比分减后手比分。
+scene=拿掉五、三、一、四、二的右端二，先算本次得分，再思考为何还要减掉下一位玩家的优势。
+pre=理解零和博弈的视角切换，知道前缀和可以常数时间计算区间总分。
+idea=以当前行动者相对对手的最大优势建表，选左或右时用余下总和减去对手在余下区间的最优优势。
+proof=每步只有左右两种选择，之后双方身份交换。对手得到的相对优势恰好是本方的损失，因此每个区间取两个净得分的最大值。
+vars=sum 保存半开前缀和，dp[l][r] 为当前行动者在闭区间内能保证的分差。
+invariant=按长度递增时，去掉任一端后留下的更短区间均已求出最优结果。
+time=O(n²)，每个区间只计算两种选择。
+space=O(n²)，保存区间优势和线性前缀和表。
+boundary=若只剩两颗，最优是取走较小的一颗，让较大值成为当轮得分。
+mistakes=得分是剩余总和而非拿走的价值，后继是对手的领先分，符号必须取负。
+pitch=我让每个状态都站在当前玩家视角，比较本轮得分扣掉对手随后能建立的优势，就能用同一个式子处理双方。
+template=public int stoneGameVII(int[] stones) {\n    int n = stones.length;\n    int[][] dp = new int[n][n];\n    int[] sum = new int[n + 1];\n    for (int i = 0; i < n; ++i) {\n        sum[i + 1] = sum[i] + stones[i];\n    }\n    for (int size = 2; size <= n; ++size) {\n        for (int l = 0; l <= n - size; ++l) {\n            int r = l + size - 1;\n            int left = sum[r + 1] - sum[l + 1] - dp[l + 1][r];\n            int right = sum[r] - sum[l] - dp[l][r - 1];\n            dp[l][r] = Math.max(left, right);\n        }\n    }\n    return dp[0][n - 1];\n}
+case=5 3 1 4 2 => 6
+case=7 90 5 1 100 10 10 2 => 122
+case=2 8 => 8
+case=1 1 1 => 1
+run=int[] a=in.ints(); in.range(a.length,2,48); for(int z:a) in.range(z,1,1000); return s.stoneGameVII(a);
+%%
+    public int stoneGameVII(int[] stones) { // 当前得分减对手优势。
+        int n = stones.length; // 记录石子数量。
+        //> t.row("石子",stones).step(START,"记录石子数量。");
+        int[][] dp = new int[n][n]; // 只有一颗石子时得分差为零。
+        int[] sum = new int[n + 1]; // 记录前缀总价值。
+        for (int i = 0; i < n; ++i) { // 依次读入每颗石子。
+            sum[i + 1] = sum[i] + stones[i]; // 加入本项价值。
+        }
+        for (int size = 2; size <= n; ++size) { // 按区间长度递增。
+            for (int l = 0; l <= n - size; ++l) { // 枚举左端。
+                int r = l + size - 1; // 计算右端。
+                int left = sum[r + 1] - sum[l + 1] - dp[l + 1][r]; // 取左端后的收入减掉对方优势。
+                int right = sum[r] - sum[l] - dp[l][r - 1]; // 取右端后的收入减掉对方优势。
+                //< t.row("石子",stones).range(l,r+1).var("左端净分",left).var("右端净分",right).quiz("取左端能严格多得分吗？",left>right,"比较两种取法扣除对手优势后的结果。").step(COMPARE,"选择优势更大的一端。");
+                dp[l][r] = Math.max(left, right); // 选择优势更大的一端。
+            }
+        }
+        //< t.var("分差",dp[0][n-1]).step(RETURN_FUNCTION,"最初区间由先手行动。");
+        return dp[0][n - 1]; // 最初区间由先手行动。
+    }

@@ -1,0 +1,58 @@
+name=汇总区间 · 顺序扩展连续段
+topics=数组与双指针,基础算法
+format=一行输入严格升序整数数组，空数组写 []。多元素区间记作 a->b，单元素记作 a，输出区间字符串列表。
+lc=228
+slug=summary-ranges
+difficulty=2
+boundary=演示最多 48 个有符号三十二位整数，空数组返回空列表。相邻两项之间可能跨越超过三十二位整数的距离，判断连续性要避免溢出。
+scene=逐项查看下一整数，何时必须结束当前区间？
+pre=严格递增数组相邻项之差至少为一。差大于一代表中间缺少整数。
+idea=从首个未使用位置开段，连续检查后一项是否只增加一。遇到缺口或末尾后按首尾值输出，再从下一项开始。
+proof=缺口两侧不能被同一区间覆盖，否则会包含缺失值。任何没有缺口的连续段都能用一个区间表示，故每段只输出一次恰好最少。
+vars=first 为当前段左端下标，last 为已知连续的最右下标，label 是该段文本。
+invariant=每轮开段前，左侧全部元素已经由互不相交的极大连续段恰好覆盖。
+time=O(n)。每个元素至多推进指针一次，整数文本长度固定有界。
+space=O(r)。除 r 条输出外只需常数个下标和当前字符串。
+mistakes=先检查后一项是否存在，再比较数值。用宽整数计算相邻差，避免极端数值溢出。
+pitch=我从每段开头连续向右扩展，到缺口就收口，单个数直接输出，多个数写起止值。
+template=public List<String> summaryRanges(int[] nums) {\n    int n = nums.length;\n    List<String> out = new ArrayList<>();\n    int first = 0;\n    while (first < n) {\n        int last = first;\n        while (last + 1 < n && (long) nums[last + 1] - nums[last] == 1) {\n            last += 1;\n        }\n        String label = Integer.toString(nums[first]);\n        if (first < last) {\n            label += "->" + nums[last];\n        }\n        out.add(label);\n        first = last + 1;\n    }\n    return out;\n}
+case=0 1 2 4 5 7 => [0->2, 4->5, 7]
+case=0 2 3 4 6 8 9 => [0, 2->4, 6, 8->9]
+case=[] => []
+case=-1 => [-1]
+case=-2147483648 2147483647 => [-2147483648, 2147483647]
+run=int[] a=in.ints(); in.check(a.length <= 48,"数组长度过大。"); for(int i=1;i<a.length;i++)in.check(a[i-1]<a[i],"需要严格升序。"); return s.summaryRanges(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> summaryRanges(int[] nums) { // 从首个未使用位置开段，连续检查后一项是否只增加一。遇到缺口或末尾后按首尾值输出，再从下一项开始。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "逐项查看下一整数，何时必须结束当前区间？");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        List<String> out = new ArrayList<>(); // 逐项收集返回记录。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "逐项收集返回记录。");
+        int first = 0; // 从数组开头取第一段。
+        //> __view.begin("").scalar("first",first).show().step(UPDATE_VARIABLE, "从数组开头取第一段。");
+        while (first < n) { // 只处理尚未覆盖的元素。
+        //> __view.begin("").lane("nums",ARRAY,nums,"first",first).show().step(ENTER_LOOP, "只处理尚未覆盖的元素。");
+            int last = first; // 初始这一段只有一个数。
+            //> __view.begin("").scalar("last",last).show().step(UPDATE_VARIABLE, "初始这一段只有一个数。");
+            while (last + 1 < n && (long) nums[last + 1] - nums[last] == 1) { // 下一项是否存在且连续？
+            //> __view.begin("").lane("nums",ARRAY,nums,"last",last).show().step(ENTER_LOOP, "下一项是否存在且连续？");
+                last += 1; // 把连续的下一项纳入本段。
+                //> __view.begin("").lane("nums",ARRAY,nums,"first",first,"last",last).show().step(UPDATE_VARIABLE, "把连续的下一项纳入本段。");
+            }
+            String label = Integer.toString(nums[first]); // 先写起始整数。
+            //> __view.begin("").scalar("label",label).show().step(UPDATE_VARIABLE, "先写起始整数。");
+            //< __view.begin("").scalar("first",first).scalar("last",last).show().step(COMPARE, "区间是否包含多个整数？");
+            if (first < last) { // 区间是否包含多个整数？
+                label += "->" + nums[last]; // 补充箭头和末尾整数。
+                //> __view.begin("").scalar("label",label).show().step(UPDATE_VARIABLE, "补充箭头和末尾整数。");
+            }
+            out.add(label); // 收集这个极大连续段。
+            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "收集这个极大连续段。");
+            first = last + 1; // 从下一项重新开段。
+            //> __view.begin("").scalar("first",first).show().step(UPDATE_VARIABLE, "从下一项重新开段。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回所有连续区间。");
+        return out; // 返回所有连续区间。
+    }

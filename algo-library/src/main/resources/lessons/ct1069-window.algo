@@ -1,0 +1,49 @@
+name=和相同的二元子数组 · 两个上界窗口作差
+topics=滑动窗口,数组与双指针
+lc=930
+slug=binary-subarrays-with-sum
+difficulty=2
+format=首行输入零和一组成的数组，次行输入目标和，输出元素和恰好达到目标的非空连续子数组个数。
+scene=固定最后一个一作为右端，分别数出和不超过二与严格小于二的起点个数。
+pre=理解非负数组的窗口左端右移不会增加总和，可以用两个左端刻画等值区间。
+idea=同时维护和不超过目标以及严格小于目标的两个最早起点。固定右端时两起点之差就是和恰好等于目标的区间数。
+proof=非负性使每类合格左端都构成连续后缀，去掉较严格的后缀就只剩和等于目标的左端。右端扩展后两个边界均无需回退。
+vars=lo 是和至多为目标的最早起点，hi 是和严格更小的最早起点，a 与 b 为对应窗口和。
+invariant=完成收缩后，左端从 lo 到 hi 之前恰好构成当前右端的全部有效答案。
+time=O(n)，两个左指针都至多右移 n 次。
+space=O(1)，只维护指针和两个窗口和。
+boundary=目标为零时严格更小的窗口不存在，令 hi 到达右端后一位表示没有合法非空区间。
+mistakes=两个收缩条件必须一个严格、一个非严格，且空窗口不能继续移出元素。
+pitch=我借助非负性用两条单调边界夹住全部满足等式的起点，逐右端累加边界距离即可。
+template=public int numSubarraysWithSum(int[] nums, int goal) {\n    int n = nums.length;\n    int lo = 0;\n    int hi = 0;\n    int a = 0;\n    int b = 0;\n    int total = 0;\n    for (int r = 0; r < n; ++r) {\n        a += nums[r];\n        b += nums[r];\n        while (lo <= r && a > goal) {\n            a -= nums[lo];\n            ++lo;\n        }\n        while (hi <= r && b >= goal) {\n            b -= nums[hi];\n            ++hi;\n        }\n        total += hi - lo;\n    }\n    return total;\n}
+case=1 0 1 0 1|2 => 4
+case=0 0 0 0 0|0 => 15
+case=1 1|0 => 0
+case=1 1|2 => 1
+run=int[] a=in.ints(); in.range(a.length,1,100); for(int z:a) in.range(z,0,1); int b=in.range(in.num(),0,100); in.range(b,0,a.length); return s.numSubarraysWithSum(a, b);
+%%
+    public int numSubarraysWithSum(int[] nums, int goal) { // 两个上界窗口作差。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int lo = 0; // 宽松条件的最早起点。
+        int hi = 0; // 严格条件的最早起点。
+        int a = 0; // 宽松窗口总和。
+        int b = 0; // 严格窗口总和。
+        int total = 0; // 累计合格区间。
+        for (int r = 0; r < n; ++r) { // 同步扩展两个右端。
+            a += nums[r]; // 纳入宽松窗口。
+            b += nums[r]; // 纳入严格窗口。
+            while (lo <= r && a > goal) { // 让第一窗口不超过目标。
+                a -= nums[lo]; // 移除最左元素。
+                ++lo; // 推进宽松边界。
+            }
+            while (hi <= r && b >= goal) { // 让第二窗口严格小于目标或变空。
+                b -= nums[hi]; // 移除最左元素。
+                ++hi; // 推进严格边界。
+            }
+            //< t.row("数组",nums).focus(r).var("宽松起点",lo).var("严格起点",hi).quiz("这个右端能产生有效区间吗？",hi>lo,"两个边界之间有起点才会产生精确目标和。").step(COMPARE,"统计两个边界之间的左端个数。");
+            total += hi - lo; // 统计两个边界之间的左端个数。
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }
