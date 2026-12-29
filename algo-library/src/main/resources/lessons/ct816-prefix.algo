@@ -1,0 +1,37 @@
+name=数字范围按位与 · 右移寻找公共前缀
+topics=技巧,数学
+lc=201
+slug=bitwise-and-of-numbers-range
+difficulty=2
+format=分两行输入有序的左右端点，输出闭区间所有整数的按位与。
+scene=把五和七的二进制并排写出，找出从最高位开始连续相同的部分，观察中间的六清掉了哪一位。
+pre=二进制数右移一位相当于丢掉最低位。拥有相同高位前缀的非负整数连续排列。
+idea=同步右移两端直到相等，统计移走位数。把留下的公共前缀向左移回相同位数，低位补零。
+proof=最高不同位之前的各位在整个区间相同。该位在左端为零，而该位第一次变成一的整数低位全为零，且仍在区间内。故不同位及之后所有低位的按位与都为零。
+vars=left 和 right 是同步缩短的端点，shift 记录已舍弃的低位数。
+invariant=每次移位后，原区间结果等于缩短区间的按位与再向左恢复 shift 位。
+time=O(log(right+1)+1)，最多右移三十一位。
+space=O(1)，只需一个位移计数器。
+boundary=左右端相等时保留原数。若最高有效位已经不同，公共前缀为零。
+mistakes=只计算两端的按位与不够，中间数可能清除端点恰好同时为一的低位。
+pitch=我从低位同步丢弃两端的差异，直到看到相同前缀。区间跨过的二进制边界保证被丢掉的各位都要补零。
+template=public int rangeBitwiseAnd(int left, int right) {\n    int shift = 0;\n    while (left != right) {\n        left >>= 1;\n        right >>= 1;\n        ++shift;\n    }\n    return left << shift;\n}
+case=5|7 => 4
+case=0|0 => 0
+case=1|2147483647 => 0
+case=12|15 => 12
+run=int a=in.range(in.num(),0,2147483647); int b=in.range(in.num(),0,2147483647); in.check(a<=b,"左端不能超过右端。"); return s.rangeBitwiseAnd(a, b);
+%%
+    public int rangeBitwiseAnd(int left, int right) { // 右移寻找公共前缀。
+        int shift = 0; // 初始保留所有位。
+        //> t.row("原端点",new int[]{left,right}).step(START,"初始保留所有位。");
+        //< t.var("left",left).var("right",right).quiz("还需要舍去最低位吗？",left!=right,"只要两端不同就仍需缩短前缀。").step(COMPARE,"仍有不同的二进制位。");
+        while (left != right) { // 仍有不同的二进制位。
+            left >>= 1; // 左端去掉一位。
+            right >>= 1; // 右端同步去掉一位。
+            ++shift; // 记录需要补零的位数。
+            //> t.row("缩短端点",new int[]{left,right}).var("shift",shift).step(UPDATE_VARIABLE,"记录需要补零的位数。");
+        }
+        //< t.var("前缀",left).var("shift",shift).step(RETURN_FUNCTION,"公共前缀后补零。");
+        return left << shift; // 公共前缀后补零。
+    }

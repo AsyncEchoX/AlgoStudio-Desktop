@@ -1,0 +1,59 @@
+name=索引处的解码字符串 · 逆序撤销解码操作
+topics=字符串,数学
+lc=880
+slug=decoded-string-at-index
+difficulty=2
+format=第一行输入编码，第二行输入一基位置 k，输出解码后的一个小写字母。
+scene=把 ha 连续翻倍两次，追踪第五个字符在两次重复之前各位于何处。
+pre=一段长度为 m 的串重复多次后，零基下标对 m 取余就能回到第一份中的对应位置。
+idea=先计算刚好覆盖目标的最短编码前缀长度，再向后撤销操作。重复时恢复旧长度并对位置取余，追加时判断是否恰好命中新字母。
+proof=编码只会在尾部增加内容，首次覆盖目标以后的操作都可忽略。撤销重复保持字符不变，撤销字母时若未命中，目标仍在更早的内容中。首字符必为字母，因此一定能找到来源。
+vars=size 是当前前缀的解码长度，i 为处理的编码边界，pos 是映射后的零基下标。
+invariant=每次回退前 pos 都指向当前解码串中与原目标字符相同的位置，且严格小于 size。
+time=O(n)，编码前缀最多正向和反向各遍历一次。
+space=O(1)，只存解码长度、目标位置和编码下标。
+boundary=首次覆盖时解码长度最多是目标的九倍，用宽整数即可处理，不需要计算巨大后缀的真实长度。
+mistakes=一基位置不能直接取余，否则整倍数会变成无效的第零位，先转为零基下标。
+pitch=我先向前数长度，数到目标被覆盖就停。倒着遇到重复就把下标折回第一份，遇到新增字符就检查是不是我要的位置。
+template=public String decodeAtIndex(String s, int k) {\n    long pos = k - 1;\n    long size = 0;\n    int i = 0;\n    while (size <= pos) {\n        char ch = s.charAt(i);\n        if (ch >= 'a') {\n            ++size;\n        } else {\n            size *= ch - '0';\n        }\n        ++i;\n    }\n    while (i > 0) {\n        --i;\n        char ch = s.charAt(i);\n        if (ch >= 'a') {\n            --size;\n            if (pos == size) {\n                return String.valueOf(ch);\n            }\n        } else {\n            size /= ch - '0';\n            pos %= size;\n        }\n    }\n    return "";\n}
+case=leet2code3|10 => o
+case=ha22|5 => h
+case=a2345678999999999999999|1 => a
+case=abc|3 => c
+run=String a=in.line(); in.check(a.matches("[abcdefghijklmnopqrstuvwxyz23456789]{2,100}"),"请检查字符串长度和允许的字符。"); int b=in.range(in.num(),1,1000000000); long len=0; for(char ch:a.toCharArray()) { in.check(ch>='a' || len>0,"首位应为字母。"); if(len<b) len=ch>='a'?len+1:len*(ch-'0'); } in.check(b<=len,"位置超出解码长度。"); return s.decodeAtIndex(a, b);
+%%
+    public String decodeAtIndex(String s, int k) { // 逆序撤销解码操作。
+        long pos = k - 1; // 转换为零基目标位置。
+        //> t.row("编码",s).var("pos",pos).step(START,"转换为零基目标位置。");
+        long size = 0; // 空串长度为零。
+        int i = 0; // 指向下一条编码。
+        while (size <= pos) { // 当前内容还未覆盖目标。
+            char ch = s.charAt(i); // 读取字母或倍数。
+            //< t.focus(i).quiz("这一步只追加一个字母吗？",ch>='a',"数字会重复已有整串。").step(COMPARE,"追加单个字符。");
+            if (ch >= 'a') { // 追加单个字符。
+                ++size; // 长度增加一。
+            } else { // 重复整个前缀。
+                size *= ch - '0'; // 按倍数更新长度。
+            }
+            ++i; // 记下已处理边界。
+            //> t.var("size",size).var("i",i).step(UPDATE_VARIABLE,"记下已处理边界。");
+        }
+        while (i > 0) { // 逆向寻找字符来源。
+            --i; // 撤回最后一步。
+            char ch = s.charAt(i); // 检查操作类型。
+            //> t.focus(i).var("size",size).var("pos",pos).step(READ,"检查操作类型。");
+            if (ch >= 'a') { // 末尾只追加了一个字母。
+                --size; // 还原旧长度。
+                if (pos == size) { // 目标恰在新追加位置。
+                    //< t.focus(i).step(RETURN_FUNCTION,"找到源字符。");
+                    return String.valueOf(ch); // 找到源字符。
+                }
+            } else { // 撤销重复。
+                size /= ch - '0'; // 得到单份长度。
+                pos %= size; // 将下标映回第一份。
+                //> t.var("pos",pos).var("size",size).step(UPDATE_VARIABLE,"将下标映回第一份。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"合法输入一定能命中源字母。");
+        return ""; // 合法输入一定能命中源字母。
+    }

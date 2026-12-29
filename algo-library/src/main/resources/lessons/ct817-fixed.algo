@@ -1,0 +1,68 @@
+name=长度为 K 的无重复字符子串 · 固定窗口频数
+topics=滑动窗口,字符串
+format=第一行输入小写字母串，第二行输入 K。输出符合条件的位置数。
+lc=1100
+slug=find-k-length-substrings-with-no-repeated-characters
+difficulty=2
+boundary=演示串长为 1 至 48，K 为 1 至 10000。允许 K 超过串长，此时没有满足要求的子串。
+scene=保持窗口长度最多为 K，用不同字母种类数识别有没有重复。
+pre=长度为 K 的窗口中，不同字母种类数恰好为 K 才能保证全部互异。
+idea=每次加入右端字符，超过长度就移去最左字符。只在频数从零变一或从一变零时更新种类数。
+proof=频数表精确对应当前窗口，所有计数为正的字母数就是种类数。窗口至多长 K，因此种类数为 K 等价于窗口已满且每种字母只出现一次。
+vars=freq 保存窗口字母频数，kinds 统计正频数类型，ans 累计符合条件的右端数。
+invariant=处理完一个右端点后，窗口保留最近至多 K 项，kinds 等于窗口内不同字母数。
+time=O(n)。每个字符至多移入和移出各一次。
+space=O(1)。固定小写字母表只需二十六个频数。
+mistakes=移出某个字符后若窗口内还有同类字符，不应减少种类数。
+pitch=我固定窗口长度，维护窗口里的不同字母种类数，种类数达到窗口长度就说明没有重复。
+template=public int numKLenSubstrNoRepeats(String s, int k) {\n    int n = s.length();\n    int ans = 0;\n    int[] freq = new int[26];\n    int kinds = 0;\n    for (int r = 0; r < n; ++r) {\n        int x = s.charAt(r) - 'a';\n        freq[x] += 1;\n        if (freq[x] == 1) {\n            kinds += 1;\n        }\n        if (r >= k) {\n            int y = s.charAt(r - k) - 'a';\n            freq[y] -= 1;\n            if (freq[y] == 0) {\n                kinds -= 1;\n            }\n        }\n        if (kinds == k) {\n            ans += 1;\n        }\n    }\n    return ans;\n}
+case=abcabb|3 => 3
+case=aa|1 => 2
+case=aaaa|2 => 0
+case=abc|4 => 0
+case=havefunonleetcode|5 => 6
+run=String t=in.line(); in.check(t.matches("[a-z]{1,48}"),"输入小写字母串。"); int k=in.range(in.num(),1,10000); return s.numKLenSubstrNoRepeats(t,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numKLenSubstrNoRepeats(String s, int k) { // 每次加入右端字符，超过长度就移去最左字符。只在频数从零变一或从一变零时更新种类数。
+        //< __view.begin("").lane("s",STRING,s).show().quiz("输入字符串长度是多少？", s.length(), "每个字符占一个位置。").step(START, "保持窗口长度最多为 K，用不同字母种类数识别有没有重复。");
+        int n = s.length(); // 读取原串长度。
+        //> __view.begin("").scalar("n",n).lane("s",STRING,s).show().quiz("原串共占几个编码单元？", n, "按输入编码单元计数。").step(UPDATE_VARIABLE, "读取原串长度。");
+        int ans = 0; // 暂时还没有合法窗口。
+        //> __view.begin("").scalar("ans",ans).scalar("k",k).show().step(UPDATE_VARIABLE, "暂时还没有合法窗口。");
+        int[] freq = new int[26]; // 初始窗口的每种字母频数为零。
+        //> __view.begin("").lane("freq",ARRAY,freq).show().step(UPDATE_VARIABLE, "初始窗口的每种字母频数为零。");
+        int kinds = 0; // 空窗口没有字母种类。
+        //> __view.begin("").scalar("kinds",kinds).show().step(UPDATE_VARIABLE, "空窗口没有字母种类。");
+        for (int r = 0; r < n; ++r) { // 枚举子串右端点。
+        //> __view.begin("").lane("s",STRING,s,"r",r).show().step(ENTER_LOOP, "枚举子串右端点。");
+            int x = s.charAt(r) - 'a'; // 将当前字母映射到表中。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "将当前字母映射到表中。");
+            freq[x] += 1; // 把右端字符计入窗口。
+            //> __view.begin("").lane("freq",ARRAY,freq,"x",x).show().step(WRITE, "把右端字符计入窗口。");
+            //< __view.begin("").scalar("x",x).show().step(COMPARE, "当前字符是否为新种类？");
+            if (freq[x] == 1) { // 当前字符是否为新种类？
+                kinds += 1; // 增加字母种类数。
+                //> __view.begin("").scalar("kinds",kinds).show().step(UPDATE_VARIABLE, "增加字母种类数。");
+            }
+            //< __view.begin("").scalar("r",r).scalar("k",k).show().step(COMPARE, "窗口过长时移除一项。");
+            if (r >= k) { // 窗口过长时移除一项。
+                int y = s.charAt(r - k) - 'a'; // 读取过期字符编号。
+                //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "读取过期字符编号。");
+                freq[y] -= 1; // 扣除离开窗口的字符。
+                //> __view.begin("").lane("freq",ARRAY,freq,"y",y).show().step(WRITE, "扣除离开窗口的字符。");
+                //< __view.begin("").scalar("y",y).show().step(COMPARE, "是否移除了该种字母的最后一份？");
+                if (freq[y] == 0) { // 是否移除了该种字母的最后一份？
+                    kinds -= 1; // 种类数相应减少。
+                    //> __view.begin("").scalar("kinds",kinds).show().step(UPDATE_VARIABLE, "种类数相应减少。");
+                }
+            }
+            //< __view.begin("").scalar("kinds",kinds).scalar("k",k).show().step(COMPARE, "当前窗口是否已满且字母互异？");
+            if (kinds == k) { // 当前窗口是否已满且字母互异？
+                ans += 1; // 这一右端贡献一个合法子串。
+                //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "这一右端贡献一个合法子串。");
+            }
+        }
+        //< __view.begin("").scalar("ans",ans).show().step(RETURN_FUNCTION, "返回所有合格位置的数量。");
+        return ans; // 返回所有合格位置的数量。
+    }

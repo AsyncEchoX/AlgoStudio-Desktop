@@ -1,0 +1,36 @@
+name=数字范围按位与 · 逐次清除右端最低置位
+topics=技巧,数学
+lc=201
+slug=bitwise-and-of-numbers-range
+difficulty=2
+format=分两行输入有序的左右端点，输出闭区间所有整数的按位与。
+scene=从十五到十二，试着把十五最低的一位一去掉，再观察下一次会到哪个数。
+pre=正整数与比它小一的数做按位与，会清除最低的一位一，且更高位不受影响。
+idea=只要右端还大于左端，就反复清除右端最低的一位一。右端首次不超过左端时即为答案。
+proof=右端大于左端时区间一定还含右端减一，因此最低置位无法保留。清位后的数到原右端之间具有相同的更高位，低位已全零。若新值低于左端，所有剩余数都覆盖其高位，结果就是该值。
+vars=left 固定区间下界，right 保存逐次清位后的上界，next 是下一候选。
+invariant=只要更新值仍在区间内，去掉其右侧所有整数不改变答案，越过左端时剩余高位都能保留。
+time=O(log(right+1)+1)，每轮减少一个置位，最多三十一轮。
+space=O(1)，使用整数完成清位，空间与区间宽度无关。
+boundary=右端为零或与左端相等时不再执行减一，避免越过非负范围。
+mistakes=清位可能直接跳过左端，循环条件应为严格大于，不能等待两端相等。
+pitch=我从右端逐次清除最低的一位一，因为右端前一个数已经保证这一位保不住。第一次降到左端或以下，就只剩共同高位。
+template=public int rangeBitwiseAnd(int left, int right) {\n    int next = right;\n    while (right > left) {\n        next = right & (right - 1);\n        right = next;\n    }\n    return right;\n}
+case=5|7 => 4
+case=0|0 => 0
+case=1|2147483647 => 0
+case=12|15 => 12
+run=int a=in.range(in.num(),0,2147483647); int b=in.range(in.num(),0,2147483647); in.check(a<=b,"左端不能超过右端。"); return s.rangeBitwiseAnd(a, b);
+%%
+    public int rangeBitwiseAnd(int left, int right) { // 逐次清除右端最低置位。
+        int next = right; // 从闭区间右端开始。
+        //> t.row("原端点",new int[]{left,right}).step(START,"从闭区间右端开始。");
+        while (right > left) { // 区间内至少还有两个数。
+            next = right & (right - 1); // 清除最低的一位一。
+            //> t.var("right",right).var("前一个数",right-1).quiz("清除最低置位后是多少？",next,"把右端与它减一的结果按位与。").step(READ,"清除最低的一位一。");
+            right = next; // 缩小待检查区间。
+            //> t.row("当前端点",new int[]{left,right}).var("right",right).step(UPDATE_VARIABLE,"缩小待检查区间。");
+        }
+        //< t.var("right",right).step(RETURN_FUNCTION,"返回剩余高位。");
+        return right; // 返回剩余高位。
+    }

@@ -1,0 +1,55 @@
+name=最小窗口子序列 · 滚动记录最晚起点
+topics=动态规划,字符串
+lc=727
+slug=minimum-window-subsequence
+difficulty=3
+format=第一行输入文本，第二行输入目标串，输出最早出现的最短窗口，无解输出空字符串。
+scene=对目标中重复的两个字母，观察读入文本中的一个字母时为什么不能同时匹配两次。
+pre=匹配同样长的目标前缀时，较晚起点更适合未来的任意终点，因为它留下的窗口更短。
+idea=为目标每个前缀存储可行的最晚起点。扫描文本时倒序检查目标，相等则从短一位的前缀继承起点，再检查完整匹配的窗口长度。
+proof=任一更长匹配的起点也能匹配其较短前缀，所以较短前缀的最晚起点不会更早。遇到可接字符时直接继承它即为最优。倒序确保一位文本至多用一次，按终点递增且只接受严格改进就能保留最左答案。
+vars=last[j] 表示匹配目标前 j 项的最晚起点，负一表示不可行，best 和 start 记录最佳长度与起点。
+invariant=每读完一个文本字符，所有目标前缀的最晚起点都只使用已读部分的不同下标。
+time=O(nm)，文本每个位置检查 m 个目标字符。
+space=O(m)，滚动数组只存每个目标前缀的起点，另需返回窗口的空间。
+boundary=目标比文本长时完整状态始终不可行。目标长为一时直接以当前字符为起点。
+mistakes=若正向更新目标，两个重复字母会在同一轮继承同一个文本位置，产生虚假短窗口。
+pitch=我为每个目标前缀记下最靠后的起点。扫文本时倒着更新这些状态，每当完整目标可达就用当前终点比较长度。
+template=public String minWindow(String s, String pattern) {\n    int n = s.length();\n    int m = pattern.length();\n    int best = n + 1;\n    int start = 0;\n    int[] last = new int[m + 1];\n    Arrays.fill(last, -1);\n    for (int i = 0; i < n; ++i) {\n        last[0] = i;\n        for (int j = m; j > 0; --j) {\n            if (s.charAt(i) == pattern.charAt(j - 1)) {\n                last[j] = last[j - 1];\n            }\n        }\n        if (last[m] >= 0 && i - last[m] + 1 < best) {\n            start = last[m];\n            best = i - start + 1;\n        }\n    }\n    if (best > n) {\n        return "";\n    }\n    return s.substring(start, start + best);\n}
+case=abcdebdde|bde => bcde
+case=abc|ac => abc
+case=a|aa => ""
+case=aaab|aab => aab
+case=ABa|a => a
+run=String a=in.line(); in.check(a.matches("[abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ]{1,64}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ]{1,32}"),"请检查字符串长度和允许的字符。"); return s.minWindow(a, b);
+%%
+    public String minWindow(String s, String pattern) { // 滚动记录最晚起点。
+        int n = s.length(); // 读取文本长度。
+        //> t.row("原文",s).row("目标",pattern).step(START,"读取文本长度。");
+        int m = pattern.length(); // 读取目标长度。
+        int best = n + 1; // 初始长度超过全部可能窗口。
+        int start = 0; // 记录最佳窗口起点。
+        int[] last = new int[m + 1]; // 用长度索引目标前缀。
+        Arrays.fill(last, -1); // 还没有任何非空匹配。
+        for (int i = 0; i < n; ++i) { // 枚举窗口的右端点。
+            last[0] = i; // 匹配首字符时采用当前起点。
+            for (int j = m; j > 0; --j) { // 倒序避免重复使用当前位置。
+                //< t.use("原文").focus(i).use("目标").focus(j-1).quiz("这两个位置的字符相同吗？",s.charAt(i)==pattern.charAt(j-1),"必须逐字符匹配且区分大小写。").step(COMPARE,"判断能否接入当前字符。");
+                if (s.charAt(i) == pattern.charAt(j - 1)) { // 判断能否接入当前字符。
+                    last[j] = last[j - 1]; // 继承前一状态的最晚起点。
+                    //> t.row("最晚起点",last).focus(j).deps(j-1).step(UPDATE_DP,"继承前一状态的最晚起点。");
+                }
+            }
+            if (last[m] >= 0 && i - last[m] + 1 < best) { // 完整匹配且长度严格改善。
+                start = last[m]; // 更新最佳起点。
+                best = i - start + 1; // 相同长度保留先找到的窗口。
+                //> t.use("原文").range(start,i+1).var("best",best).step(UPDATE_VARIABLE,"相同长度保留先找到的窗口。");
+            }
+        }
+        if (best > n) { // 没有完整匹配。
+            //< t.step(RETURN_FUNCTION,"返回空字符串。");
+            return ""; // 返回空字符串。
+        }
+        //< t.use("原文").range(start,start+best).step(RETURN_FUNCTION,"取出最短且最靠左的窗口。");
+        return s.substring(start, start + best); // 取出最短且最靠左的窗口。
+    }

@@ -1,0 +1,81 @@
+name=树中距离之和 · 逐点分层求和
+topics=图论,动态规划
+format=第一行输入点数，第二行输入无向边，每条边用空格分开两个端点，边之间用分号分隔，无边写 []。输出距离和数组。
+lc=834
+slug=sum-of-distances-in-tree
+difficulty=3
+boundary=演示树有 1 至 12 个点，编号从零开始，边数恰为点数减一。输入必须连通，不允许重边、自环或环路。
+scene=让每个顶点轮流当起点，按波次向外扩展并把新发现的距离相加。
+pre=所有边长度相等，第一次从队列到达某点就得到最短距离。
+idea=为每个起点清空距离记录，从起点入队开始，每发现一个新点就把其距离加入该起点的总和。
+proof=队列按距起点的边数递增扩展，新点的最短距离就是当前距离加一。树连通且每点只会被发现一次，所以除起点外所有距离恰好被累加一次。
+vars=root 表示本轮起点，dist 保存加一后的距离，q 是广度搜索队列，ans 累计结果。
+invariant=当前起点的累计值等于所有已发现顶点到它的真实距离之和。
+time=O(n²)。树只有 n 减一条边，每个起点各用一次线性遍历。
+space=O(n)。各轮分别使用一张距离表和一个队列，邻接表共两倍边数项。
+mistakes=必须每轮重新初始化距离，避免上一轮的访问标记阻止新搜索。
+pitch=我从每个点各做一次广搜，在首次发现新点时就把其距离累加给当前起点。
+template=public int[] sumOfDistancesInTree(int n, int[][] edges) {\n    int m = edges.length;\n    List<List<Integer>> adj = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        adj.add(new ArrayList<>());\n    }\n    for (int i = 0; i < m; ++i) {\n        int a = edges[i][0];\n        int b = edges[i][1];\n        adj.get(a).add(b);\n        adj.get(b).add(a);\n    }\n    int[] ans = new int[n];\n    for (int root = 0; root < n; ++root) {\n        int[] dist = new int[n];\n        dist[root] = 1;\n        Deque<Integer> q = new ArrayDeque<>();\n        q.addLast(root);\n        while (!q.isEmpty()) {\n            int u = q.removeFirst();\n            for (int v : adj.get(u)) {\n                if (dist[v] == 0) {\n                    dist[v] = dist[u] + 1;\n                    ans[root] += dist[v] - 1;\n                    q.addLast(v);\n                }\n            }\n        }\n    }\n    return ans;\n}
+case=6|0 1;0 2;2 3;2 4;2 5 => [8, 12, 6, 10, 10, 10]
+case=1|[] => [0]
+case=2|1 0 => [1, 1]
+case=4|0 1;1 2;2 3 => [6, 4, 4, 6]
+case=4|3 2;3 0;1 3 => [5, 5, 5, 3]
+run=int n=in.range(in.num(),1,12); int[][] e=in.grid(); in.check(e.length>=0 && e.length<=11 && (e.length==0 || e[0].length==2),"数据尺寸无效。"); for(int[] row:e) for(int x:row) in.range(x,0,n-1);  in.check(e.length == n-1,"树的边数不符。"); boolean[] seen=new boolean[n];seen[0]=true; for(int i=0;i<n;i++)for(int[] p:e){boolean ok=seen[p[0]]||seen[p[1]];seen[p[0]]=seen[p[1]]=ok;}  for(boolean x:seen)in.check(x,"树必须连通。"); return s.sumOfDistancesInTree(n,e);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] sumOfDistancesInTree(int n, int[][] edges) { // 为每个起点清空距离记录，从起点入队开始，每发现一个新点就把其距离加入该起点的总和。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "让每个顶点轮流当起点，按波次向外扩展并把新发现的距离相加。");
+        int m = edges.length; // 读取树的边数。
+        //> __view.begin("").scalar("n",n).scalar("m",m).show().quiz("m 的初值是多少？", m, "读取树的边数。").step(UPDATE_VARIABLE, "读取树的边数。");
+        List<List<Integer>> adj = new ArrayList<>(); // 创建邻接表。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "创建邻接表。");
+        for (int i = 0; i < n; ++i) { // 逐个准备顶点列表。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "逐个准备顶点列表。");
+            adj.add(new ArrayList<>()); // 初始邻居列表为空。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "初始邻居列表为空。");
+        }
+        for (int i = 0; i < m; ++i) { // 将每条边记入双向邻接表。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "将每条边记入双向邻接表。");
+            int a = edges[i][0]; // 读取一个端点。
+            //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "读取一个端点。");
+            int b = edges[i][1]; // 读取另一个端点。
+            //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "读取另一个端点。");
+            adj.get(a).add(b); // 登记正向连接。
+            //> __view.begin("").scalar("a",a).scalar("b",b).show().step(UPDATE_VARIABLE, "登记正向连接。");
+            adj.get(b).add(a); // 登记反向连接。
+            //> __view.begin("").scalar("a",a).scalar("b",b).show().step(UPDATE_VARIABLE, "登记反向连接。");
+        }
+        int[] ans = new int[n]; // 为每个起点保存距离总和。
+        //> __view.begin("").lane("ans",RESULT,ans).show().step(UPDATE_VARIABLE, "为每个起点保存距离总和。");
+        for (int root = 0; root < n; ++root) { // 逐个选取起点。
+        //> __view.begin("").scalar("root",root).show().step(ENTER_LOOP, "逐个选取起点。");
+            int[] dist = new int[n]; // 零表示尚未访问。
+            //> __view.begin("").lane("dist",ARRAY,dist).show().step(UPDATE_VARIABLE, "零表示尚未访问。");
+            dist[root] = 1; // 距离加一保存，起点实际距离为零。
+            //> __view.begin("").lane("dist",ARRAY,dist,"root",root).show().step(WRITE, "距离加一保存，起点实际距离为零。");
+            Deque<Integer> q = new ArrayDeque<>(); // 新起点使用新的队列。
+            //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "新起点使用新的队列。");
+            q.addLast(root); // 从该起点向外逐层扩展。
+            //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "从该起点向外逐层扩展。");
+            while (!q.isEmpty()) { // 继续处理待扩展的队首。
+            //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+                int u = q.removeFirst(); // 取出距离已知的当前点。
+                //> __view.begin("").lane("q",QUEUE,q).scalar("u",u).show().step(DEQUEUE, "取出距离已知的当前点。");
+                for (int v : adj.get(u)) { // 检查当前点的每一个邻点。
+                //> __view.begin("").scalar("u",u).scalar("v",v).show().step(ENTER_LOOP, "检查当前点的每一个邻点。");
+                    //< __view.begin("").lane("dist",ARRAY,dist,"v",v).show().step(COMPARE, "每点只计一次。");
+                    if (dist[v] == 0) { // 每点只计一次。
+                        dist[v] = dist[u] + 1; // 邻点比当前点远一步。
+                        //> __view.begin("").lane("dist",ARRAY,dist,"v",v).show().step(WRITE, "邻点比当前点远一步。");
+                        ans[root] += dist[v] - 1; // 恢复真实距离并加入起点总和。
+                        //> __view.begin("").lane("ans",RESULT,ans,"root",root).show().step(WRITE, "恢复真实距离并加入起点总和。");
+                        q.addLast(v); // 稍后继续扩展这个邻点。
+                        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "稍后继续扩展这个邻点。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("ans",RESULT,ans).show().step(RETURN_FUNCTION, "按顶点编号返回所有距离和。");
+        return ans; // 按顶点编号返回所有距离和。
+    }

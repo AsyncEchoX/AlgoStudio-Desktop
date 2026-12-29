@@ -1,0 +1,61 @@
+name=数组形式的整数加法 · 对齐各列后统一进位
+topics=数学
+format=首行 1 至 40 个数字，空格分隔。第二行给出整数 k。输出和的数字数组。
+boundary=每项为 0 至 9，除单个 0 外没有前导零。k 取 0 至 10000。
+template=public List<Integer> addToArrayForm(int[] num, int k) {\n\n    String digits = Integer.toString(k);\n    int n = Math.max(num.length,digits.length());\n    List<Integer> out = new ArrayList<>(Collections.nCopies(n+1,0));\n    for (int i=0;i<num.length;i++) {\n        out.set(n-i,num[num.length-1-i]);\n    }\n    for (int i=0;i<digits.length();i++) {\n        int v = digits.charAt(digits.length()-1-i)-'0';\n        out.set(n-i,out.get(n-i)+v);\n    }\n    for (int i=n;i>0;i--) {\n        if (out.get(i)>=10) {\n            out.set(i,out.get(i)-10);\n            out.set(i-1,out.get(i-1)+1);\n        }\n    }\n    if (out.get(0)==0) {\n        out.remove(0);\n    }\n    return out;\n}
+lc=989
+difficulty=1
+slug=add-to-array-form-of-integer
+scene=先把两个加数按个位对齐，将各列的和写在草稿上，最后从右向左整理超出九的列。
+pre=理解十进制位权和两个不同长度数串的右对齐方法。
+idea=将 k 转成数字串。按较长者的长度分配列数并额外预留一列，分别累加两个加数，随后逐列向左传递进位。
+proof=每一列的初值等于该位上两个数字之和，进位后至多为十九。向左加一并在本列减十不改变总值，扫描完成时所有列均合法。
+vars=digits 是 k 的十进制串，n 是较长的长度，out 的首格专为进位预留，i 标识列。
+invariant=从右往左规范化时，i 右侧所有列都在零至九之间且不会再改变。
+time=O(n+d)，n 和 d 为两个加数位数，建表、进位与移除多余首格均为线性操作。
+space=O(d) 辅助空间保存 k 的字符串，结果占 O(max(n,d))。
+mistakes=下标要从末端对齐。最高列为零时只移除预留的一格，必须保留数字零本身。
+pitch=先把每列看成独立的小和，再用一次逆向扫描修正十进制表示。
+case=1 2 0 0|34 => [1, 2, 3, 4]
+case=9 9|1 => [1, 0, 0]
+case=0|0 => [0]
+case=8|9999 => [1, 0, 0, 0, 7]
+case=1 9 9 9 9|10000 => [2, 9, 9, 9, 9]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=40,"数量应为 1 至 40 项。"); for(int x:a) in.range(x,0,9); in.check(a.length==1 || a[0]!=0,"不得含有前导零。"); return s.addToArrayForm(a,in.range(in.num(),0,10000));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> addToArrayForm(int[] num, int k) { // 以十进制数字数组表示和。
+
+        //< __view.begin("").lane("num", ARRAY, num).scalar("k", k).show().step(START, "只把短加数转成十进制字符串。");
+        String digits = Integer.toString(k); // 只把短加数转成十进制字符串。
+        int n = Math.max(num.length,digits.length()); // 取较长的列数以便对齐。
+        //> __view.begin("").scalar("n", n).lane("num", ARRAY, num).lane("digits", STRING, digits).show().quiz("需要对齐几列数字？", n, "取较长的列数以便对齐。").step(WRITE, "取较长的列数以便对齐。");
+        List<Integer> out = new ArrayList<>(Collections.nCopies(n+1,0)); // 额外预留最左进位列。
+        //> __view.begin("").scalar("n", n).lane("out", RESULT, out).show().step(WRITE, "额外预留最左进位列。");
+        for (int i=0;i<num.length;i++) { // 逐位读取数组。
+            out.set(n-i,num[num.length-1-i]); // 从最低位起填入第一个加数。
+            //> __view.begin("").scalar("i", i).lane("num", ARRAY, num).lane("out", RESULT, out).show().step(WRITE, "从最低位起填入第一个加数。");
+        }
+        for (int i=0;i<digits.length();i++) { // 按同样的方向读取 k。
+            int v = digits.charAt(digits.length()-1-i)-'0'; // 把字符转回该位的数值。
+            //> __view.begin("").scalar("i", i).lane("digits", STRING, digits).scalar("v", v).show().step(READ, "把字符转回该位的数值。");
+            out.set(n-i,out.get(n-i)+v); // 把本位的两个数字相加。
+            //> __view.begin("").scalar("i", i).scalar("v", v).lane("out", RESULT, out).show().step(WRITE, "把本位的两个数字相加。");
+        }
+        for (int i=n;i>0;i--) { // 从右向左整理进位。
+            //< __view.begin("").scalar("i", i).lane("out", RESULT, out, "i", i).show().step(COMPARE, "超过九的列需要进一。");
+            if (out.get(i)>=10) { // 超过九的列需要进一。
+                out.set(i,out.get(i)-10); // 当前位扣去一个十。
+                //> __view.begin("").scalar("i", i).lane("out", RESULT, out, "i", i).show().step(WRITE, "当前位扣去一个十。");
+                out.set(i-1,out.get(i-1)+1); // 给左邻列补一。
+                //> __view.begin("").scalar("i", i).lane("out", RESULT, out).show().step(WRITE, "给左邻列补一。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(COMPARE, "仅在没有最终进位时裁掉预留列。");
+        if (out.get(0)==0) { // 仅在没有最终进位时裁掉预留列。
+            out.remove(0); // 去掉唯一可能多出的前导零。
+            //> __view.begin("").lane("out", RESULT, out).show().step(DELETE, "去掉唯一可能多出的前导零。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "各列均为合法十进制数字。");
+        return out; // 各列均为合法十进制数字。
+    }

@@ -1,0 +1,58 @@
+name=和为s的两个数字 · 固定左值后二分
+topics=数组与双指针
+format=第一行输入有序数组，第二行输入目标和。输出一对数值。
+boundary=2 至 64 个整数，元素与目标的绝对值不超过十亿，保证至少有一对解。两个值可以相等。
+template=public int[] twoSum(int[] nums,int target) {\n\n    int n = nums.length;\n    for (int i=0;i+1<n;i++) {\n        int need = target-nums[i];\n        int l = i+1;\n        int r = n;\n        while (l<r) {\n            int mid = (l+r)/2;\n            if (nums[mid]==need) {\n                return new int[]{nums[i],nums[mid]};\n            }\n            if (nums[mid]<need) {\n                l = mid+1;\n            } else {\n                r = mid;\n            }\n        }\n    }\n    return new int[0];\n}
+lc=179
+difficulty=1
+slug=he-wei-sde-liang-ge-shu-zi-lcof
+scene=依次固定配对中的第一个数。观察有序后缀中找到补数时能否立即结束。
+pre=会在左闭右开区间里二分查找指定值。
+idea=从前到后枚举第一个下标。把目标减去当前值，在严格靠右的后缀二分查找差值。
+proof=每个合法配对都有唯一的较小下标。枚举到这个下标时补数一定还在后缀里，二分只删去不可能含它的半段，因此会先找到最小可行左值。
+vars=i 固定首项，need 是补数，l 到 r 的左闭右开区间保存仍待查找的位置，mid 是中点。
+invariant=固定 i 时，若补数存在且尚未找到，它仍在当前二分区间内。
+time=O(n log n)，每个固定位置至多做一次二分查找。
+space=O(1)，复用几个下标和差值。
+mistakes=右界是开区间端点。中值过大时令右界等于中点，若再减一可能错过答案。
+pitch=把两数求和转成后缀内查一个确定值，用下标范围避免重复使用元素。
+case=2 7 11 15|9 => [2, 7]
+case=1 2 2 9|4 => [2, 2]
+case=1 2 3 4|5 => [1, 4]
+case=-3 -1 0 2|-1 => [-3, 2]
+run=int[] nums = in.ints(); int target = in.num(); in.check(2 <= nums.length && nums.length <= 64, "nums 长度应在 2 到 64 之间。"); for (int item : nums) {     in.check(-1000000000 <= item && item <= 1000000000, "nums 每个值应在 -1000000000 至 1000000000 之间。"); } for (int z = 1; z < nums.length; ++z) {     in.check(nums[z - 1] <= nums[z], "输入需要非递减。"); } in.check(-1000000000 <= target && target <= 1000000000, "target 取值为 -1000000000 至 1000000000。"); int found = 0; for (int iIn = 0; iIn < nums.length; ++iIn) {     for (int jIn = iIn + 1; jIn < nums.length; ++jIn) {         if (nums[iIn] + nums[jIn] == target) {             found += 1;         }     } } in.check(found >= 1, "需要至少一对满足目标和的下标。"); return s.twoSum(nums, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] twoSum(int[] nums,int target) { // 在不同位置中寻找两个数值。
+
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).show().step(START, "确定所有后缀的结束边界。");
+        int n = nums.length; // 确定所有后缀的结束边界。
+        for (int i=0;i+1<n;i++) { // 枚举有非空后缀的首项。
+            int need = target-nums[i]; // 求出需要搭配的值。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("i", i).scalar("need", need).scalar("target", target).show().quiz("要找的另一个数是多少？", need, "求出需要搭配的值。").step(WRITE, "求出需要搭配的值。");
+            int l = i+1; // 起点必须越过已选位置。
+            //> __view.begin("").scalar("l", l).scalar("i", i).show().step(WRITE, "起点必须越过已选位置。");
+            int r = n; // 右侧初始开界是数组长度。
+            //> __view.begin("").scalar("l", l).scalar("r", r).show().step(WRITE, "右侧初始开界是数组长度。");
+            //< __view.begin("").scalar("l", l).scalar("r", r).scalar("need", need).show().step(COMPARE, "检查区间是否非空。");
+            while (l<r) { // 检查区间是否非空。
+                int mid = (l+r)/2; // 选择候选区间的中点。
+                //> __view.begin("").scalar("l", l).scalar("mid", mid).scalar("r", r).lane("nums", ARRAY, nums, "mid", mid).show().step(WRITE, "选择候选区间的中点。");
+                //< __view.begin("").lane("nums", ARRAY, nums, "mid", mid).scalar("need", need).show().step(COMPARE, "检查是否找到所需的值。");
+                if (nums[mid]==need) { // 检查是否找到所需的值。
+                    //< __view.begin("").scalar("i", i).scalar("mid", mid).lane("nums", ARRAY, nums).show().step(RETURN_FUNCTION, "两个不同位置上的数恰能配对。");
+                    return new int[]{nums[i],nums[mid]}; // 两个不同位置上的数恰能配对。
+                }
+                //< __view.begin("").scalar("mid", mid).scalar("need", need).lane("nums", ARRAY, nums, "mid", mid).show().step(COMPARE, "中值小于补数时只搜索右半。");
+                if (nums[mid]<need) { // 中值小于补数时只搜索右半。
+                    l = mid+1; // 排除中点以及更小的值。
+                    //> __view.begin("").scalar("l", l).scalar("r", r).show().step(MOVE_POINTER, "排除中点以及更小的值。");
+                } else { // 中值比所需值大。
+                    r = mid; // 缩小开区间右界。
+                    //> __view.begin("").scalar("l", l).scalar("r", r).show().step(MOVE_POINTER, "缩小开区间右界。");
+                }
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).show().step(RETURN_FUNCTION, "未找到时返回空数组，合法输入保证有解。");
+        return new int[0]; // 未找到时返回空数组，合法输入保证有解。
+    }

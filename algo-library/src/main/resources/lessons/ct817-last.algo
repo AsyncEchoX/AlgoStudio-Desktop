@@ -1,0 +1,53 @@
+name=长度为 K 的无重复字符子串 · 最长无重复后缀
+topics=滑动窗口,字符串
+format=第一行输入小写字母串，第二行输入 K。输出符合条件的位置数。
+lc=1100
+slug=find-k-length-substrings-with-no-repeated-characters
+difficulty=2
+boundary=演示串长为 1 至 48，K 为 1 至 10000。允许 K 超过串长，此时没有满足要求的子串。
+scene=固定子串右端，观察最近一次相同字符会让候选起点跳到哪里。
+pre=以同一位置结尾的无重复后缀越短，越不会产生新的重复。
+idea=记录每个字母最近位置的下一格。当前无重复后缀起点取旧起点与该记录的较大值。后缀长至少为 K 时加一。
+proof=加入新字符时，旧后缀内部互异，只需排除该字符上一次出现的位置。选择刚好满足条件的最小起点便得到最长无重复后缀。它能容纳长度 K 才存在唯一合格窗口。
+vars=last 保存字母上一次位置加一，left 是最长无重复后缀起点，ans 是累计数量。
+invariant=每轮更新后从 left 到当前字符互异，向左再延伸一位就会重复或越界。
+time=O(n)。遍历 n 个字符，每次常数操作。
+space=O(1)。只记录二十六个字母的位置。
+mistakes=更新起点时要取较大值，否则可能退回到已有重复字符的区域。
+pitch=我维护每个右端的最长无重复后缀，长度达到要求时恰好贡献一个指定长度的窗口。
+template=public int numKLenSubstrNoRepeats(String s, int k) {\n    int n = s.length();\n    int ans = 0;\n    int[] last = new int[26];\n    int left = 0;\n    for (int r = 0; r < n; ++r) {\n        int x = s.charAt(r) - 'a';\n        left = Math.max(left, last[x]);\n        last[x] = r + 1;\n        if (r - left + 1 >= k) {\n            ans += 1;\n        }\n    }\n    return ans;\n}
+case=abcabb|3 => 3
+case=aa|1 => 2
+case=aaaa|2 => 0
+case=abc|4 => 0
+case=havefunonleetcode|5 => 6
+run=String t=in.line(); in.check(t.matches("[a-z]{1,48}"),"输入小写字母串。"); int k=in.range(in.num(),1,10000); return s.numKLenSubstrNoRepeats(t,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numKLenSubstrNoRepeats(String s, int k) { // 记录每个字母最近位置的下一格。当前无重复后缀起点取旧起点与该记录的较大值。后缀长至少为 K 时加一。
+        //< __view.begin("").lane("s",STRING,s).show().quiz("输入字符串长度是多少？", s.length(), "每个字符占一个位置。").step(START, "固定子串右端，观察最近一次相同字符会让候选起点跳到哪里。");
+        int n = s.length(); // 读取原串长度。
+        //> __view.begin("").scalar("n",n).lane("s",STRING,s).show().quiz("原串共占几个编码单元？", n, "按输入编码单元计数。").step(UPDATE_VARIABLE, "读取原串长度。");
+        int ans = 0; // 暂时还没有合法窗口。
+        //> __view.begin("").scalar("ans",ans).scalar("k",k).show().step(UPDATE_VARIABLE, "暂时还没有合法窗口。");
+        int[] last = new int[26]; // 未出现的字母不限制起点。
+        //> __view.begin("").lane("last",ARRAY,last).show().step(UPDATE_VARIABLE, "未出现的字母不限制起点。");
+        int left = 0; // 后缀起点从零开始。
+        //> __view.begin("").scalar("left",left).show().step(UPDATE_VARIABLE, "后缀起点从零开始。");
+        for (int r = 0; r < n; ++r) { // 枚举子串右端点。
+        //> __view.begin("").lane("s",STRING,s,"r",r).show().step(ENTER_LOOP, "枚举子串右端点。");
+            int x = s.charAt(r) - 'a'; // 将当前字母映射到表中。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "将当前字母映射到表中。");
+            left = Math.max(left, last[x]); // 排除当前字母的前一次出现。
+            //> __view.begin("").lane("last",ARRAY,last,"x",x).scalar("left",left).show().step(UPDATE_VARIABLE, "排除当前字母的前一次出现。");
+            last[x] = r + 1; // 记录新的限制位置。
+            //> __view.begin("").lane("last",ARRAY,last,"x",x).show().step(WRITE, "记录新的限制位置。");
+            //< __view.begin("").scalar("left",left).scalar("r",r).scalar("k",k).show().step(COMPARE, "无重复后缀能否容纳指定长度？");
+            if (r - left + 1 >= k) { // 无重复后缀能否容纳指定长度？
+                ans += 1; // 这一右端贡献一个合法子串。
+                //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "这一右端贡献一个合法子串。");
+            }
+        }
+        //< __view.begin("").scalar("ans",ans).show().step(RETURN_FUNCTION, "返回所有合格位置的数量。");
+        return ans; // 返回所有合格位置的数量。
+    }

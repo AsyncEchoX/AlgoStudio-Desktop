@@ -2260,6 +2260,30 @@ public final class RandomInputs {
             case "ct806-balanced-tree" -> sample("balanced-tree");
             case "ct809-recursive" -> lines("5 2 8 1 3 7 9",pick(1,4),pick(5,8));
             case "ct810-tree-successor-up" -> lines("8 6 10 5 7 9 11",pick(5,11));
+            case "ct812-undo" -> lines(word("abc",4)+pick(2,5)+"xy3",pick(1,25));
+            case "ct813-dp" -> lines(word("abc",pick(7,12)),word("abc",pick(2,4)));
+            case "ct816-prefix" -> {
+                int x=pick(1,150);
+                yield lines(x,x+pick(1,16));
+            }
+            case "ct814-mask" -> pick(0,1)==0?number(-30,300):String.valueOf(1<<pick(0,15)*2);
+            case "ct817-last" -> lines(word("abcde",length()),pick(1,6));
+            case "ct819-bfs" -> {
+                int n=pick(3,6);
+                int[][] e=new int[pick(n-1,n+2)][2];
+                for(int i=1;i<n;i++) e[i-1]=new int[]{i,pick(0,i-1)};
+                for(int i=n-1;i<e.length;i++) e[i]=values(2,0,n-1);
+                yield lines(n,grid(e));
+            }
+            case "ct820-reroot" -> {
+                int n=pick(3,9);
+                int[][] e=new int[n-1][2];
+                for(int i=1;i<n;i++) e[i-1]=new int[]{i,pick(0,i-1)};
+                yield lines(n,grid(e));
+            }
+            case "ct811-backfill" -> line(values(length(), -5, 12));
+            case "ct815-carry" -> lines(pick(1,9)+" "+line(values(pick(1,6),0,9)),pick(0,10000));
+            case "ct818-ends" -> sample("two-sorted-ends");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

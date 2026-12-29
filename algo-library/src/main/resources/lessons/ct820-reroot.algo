@@ -1,0 +1,98 @@
+name=树中距离之和 · 子树计数与换根
+topics=图论,动态规划
+format=第一行输入点数，第二行输入无向边，每条边用空格分开两个端点，边之间用分号分隔，无边写 []。输出距离和数组。
+lc=834
+slug=sum-of-distances-in-tree
+difficulty=3
+boundary=演示树有 1 至 12 个点，编号从零开始，边数恰为点数减一。输入必须连通，不允许重边、自环或环路。
+scene=先把零号点当根，再把根搬到一个孩子，观察边两侧的距离怎样变化。
+pre=切断父子边会把树分为孩子子树和其余两部分。
+idea=先按父在前的顺序记录遍历序列，逆序累计子树大小并求初始距离和，再正序用父节点答案加总点数减两倍子树大小。
+proof=每个非根结点的子树大小等于初始根到各点路径经过其父边的次数，求和即初始总距离。根移到孩子时子树内所有距离减一，外部全加一，净变化为总数减两倍子树大小。
+vars=order 是父先于子的遍历序，parent 保存父点，size 是子树规模，ans 为每个根的答案。
+invariant=逆序时每个孩子的规模先于父亲确定，正序时父亲答案先于孩子确定。
+time=O(n)。建邻接表和三次遍历对每条树边只做常数次工作。
+space=O(n)。邻接表、父指针、顺序数组和结果均为线性大小。
+mistakes=孩子本身也属于子树，计算规模时每个点都从一开始。
+pitch=我先统计每条边被初始根路径经过的次数，再利用跨边换根的距离变化推出所有点的答案。
+template=public int[] sumOfDistancesInTree(int n, int[][] edges) {\n    int m = edges.length;\n    List<List<Integer>> adj = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        adj.add(new ArrayList<>());\n    }\n    for (int i = 0; i < m; ++i) {\n        int a = edges[i][0];\n        int b = edges[i][1];\n        adj.get(a).add(b);\n        adj.get(b).add(a);\n    }\n    int[] ans = new int[n];\n    int[] parent = new int[n];\n    parent[0] = -1;\n    int[] order = new int[n];\n    int used = 1;\n    for (int i = 0; i < n; ++i) {\n        int u = order[i];\n        for (int v : adj.get(u)) {\n            if (v != parent[u]) {\n                parent[v] = u;\n                order[used] = v;\n                used += 1;\n            }\n        }\n    }\n    int[] size = new int[n];\n    Arrays.fill(size, 1);\n    for (int i = 1; i < n; ++i) {\n        int v = order[n - i];\n        size[parent[v]] += size[v];\n        ans[0] += size[v];\n    }\n    for (int i = 1; i < n; ++i) {\n        int v = order[i];\n        ans[v] = ans[parent[v]] + n - 2 * size[v];\n    }\n    return ans;\n}
+case=6|0 1;0 2;2 3;2 4;2 5 => [8, 12, 6, 10, 10, 10]
+case=1|[] => [0]
+case=2|1 0 => [1, 1]
+case=4|0 1;1 2;2 3 => [6, 4, 4, 6]
+case=4|3 2;3 0;1 3 => [5, 5, 5, 3]
+run=int n=in.range(in.num(),1,12); int[][] e=in.grid(); in.check(e.length>=0 && e.length<=11 && (e.length==0 || e[0].length==2),"数据尺寸无效。"); for(int[] row:e) for(int x:row) in.range(x,0,n-1);  in.check(e.length == n-1,"树的边数不符。"); boolean[] seen=new boolean[n];seen[0]=true; for(int i=0;i<n;i++)for(int[] p:e){boolean ok=seen[p[0]]||seen[p[1]];seen[p[0]]=seen[p[1]]=ok;}  for(boolean x:seen)in.check(x,"树必须连通。"); return s.sumOfDistancesInTree(n,e);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] sumOfDistancesInTree(int n, int[][] edges) { // 先按父在前的顺序记录遍历序列，逆序累计子树大小并求初始距离和，再正序用父节点答案加总点数减两倍子树大小。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "先把零号点当根，再把根搬到一个孩子，观察边两侧的距离怎样变化。");
+        int m = edges.length; // 读取树的边数。
+        //> __view.begin("").scalar("n",n).scalar("m",m).show().quiz("m 的初值是多少？", m, "读取树的边数。").step(UPDATE_VARIABLE, "读取树的边数。");
+        List<List<Integer>> adj = new ArrayList<>(); // 创建邻接表。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "创建邻接表。");
+        for (int i = 0; i < n; ++i) { // 逐个准备顶点列表。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "逐个准备顶点列表。");
+            adj.add(new ArrayList<>()); // 初始邻居列表为空。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "初始邻居列表为空。");
+        }
+        for (int i = 0; i < m; ++i) { // 将每条边记入双向邻接表。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "将每条边记入双向邻接表。");
+            int a = edges[i][0]; // 读取一个端点。
+            //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "读取一个端点。");
+            int b = edges[i][1]; // 读取另一个端点。
+            //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "读取另一个端点。");
+            adj.get(a).add(b); // 登记正向连接。
+            //> __view.begin("").scalar("a",a).scalar("b",b).show().step(UPDATE_VARIABLE, "登记正向连接。");
+            adj.get(b).add(a); // 登记反向连接。
+            //> __view.begin("").scalar("a",a).scalar("b",b).show().step(UPDATE_VARIABLE, "登记反向连接。");
+        }
+        int[] ans = new int[n]; // 为每个起点保存距离总和。
+        //> __view.begin("").lane("ans",RESULT,ans).show().step(UPDATE_VARIABLE, "为每个起点保存距离总和。");
+        int[] parent = new int[n]; // 保存面向零号根的父指针。
+        //> __view.begin("").lane("parent",ARRAY,parent).show().step(UPDATE_VARIABLE, "保存面向零号根的父指针。");
+        parent[0] = -1; // 根没有父节点。
+        //> __view.begin("").lane("parent",ARRAY,parent).show().step(WRITE, "根没有父节点。");
+        int[] order = new int[n]; // 默认首项是根节点零。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "默认首项是根节点零。");
+        int used = 1; // 当前序列只包含根。
+        //> __view.begin("").scalar("used",used).show().step(UPDATE_VARIABLE, "当前序列只包含根。");
+        for (int i = 0; i < n; ++i) { // 按发现顺序扩展当前已知顶点。
+        //> __view.begin("").lane("order",ARRAY,order,"i",i).show().step(ENTER_LOOP, "按发现顺序扩展当前已知顶点。");
+            int u = order[i]; // 取出当前父点。
+            //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "取出当前父点。");
+            for (int v : adj.get(u)) { // 沿邻接表寻找子节点。
+            //> __view.begin("").scalar("u",u).scalar("v",v).show().step(ENTER_LOOP, "沿邻接表寻找子节点。");
+                //< __view.begin("").scalar("u",u).scalar("v",v).show().step(COMPARE, "树中除父点外的邻点都是新孩子。");
+                if (v != parent[u]) { // 树中除父点外的邻点都是新孩子。
+                    parent[v] = u; // 登记父子关系。
+                    //> __view.begin("").lane("parent",ARRAY,parent,"v",v).show().step(WRITE, "登记父子关系。");
+                    order[used] = v; // 将孩子接到序列末端。
+                    //> __view.begin("").lane("order",ARRAY,order,"used",used).show().step(WRITE, "将孩子接到序列末端。");
+                    used += 1; // 已知顶点多一个。
+                    //> __view.begin("").scalar("used",used).show().step(UPDATE_VARIABLE, "已知顶点多一个。");
+                }
+            }
+        }
+        int[] size = new int[n]; // 保存以各点为根的子树大小。
+        //> __view.begin("").lane("size",ARRAY,size).show().step(UPDATE_VARIABLE, "保存以各点为根的子树大小。");
+        Arrays.fill(size, 1); // 每个点先计入自己。
+        //> __view.begin("").lane("size",ARRAY,size).show().step(UPDATE_VARIABLE, "每个点先计入自己。");
+        for (int i = 1; i < n; ++i) { // 从序列末端向根汇总。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "从序列末端向根汇总。");
+            int v = order[n - i]; // 取出下一棵已完成的子树。
+            //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "取出下一棵已完成的子树。");
+            size[parent[v]] += size[v]; // 把子树大小加给父点。
+            //> __view.begin("").lane("size",ARRAY,size,"v",v).show().step(WRITE, "把子树大小加给父点。");
+            ans[0] += size[v]; // 这条父边被经过的次数等于子树大小。
+            //> __view.begin("").lane("ans",RESULT,ans).show().step(WRITE, "这条父边被经过的次数等于子树大小。");
+        }
+        for (int i = 1; i < n; ++i) { // 正向依次移动树根。
+        //> __view.begin("").lane("order",ARRAY,order,"i",i).show().step(ENTER_LOOP, "正向依次移动树根。");
+            int v = order[i]; // 准备通过父点计算此点的答案。
+            //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "准备通过父点计算此点的答案。");
+            ans[v] = ans[parent[v]] + n - 2 * size[v]; // 子树内变近，其余变远。
+            //> __view.begin("").lane("ans",RESULT,ans,"v",v).lane("size",ARRAY,size,"v",v).show().step(WRITE, "子树内变近，其余变远。");
+        }
+        //< __view.begin("").lane("ans",RESULT,ans).show().step(RETURN_FUNCTION, "按顶点编号返回所有距离和。");
+        return ans; // 按顶点编号返回所有距离和。
+    }

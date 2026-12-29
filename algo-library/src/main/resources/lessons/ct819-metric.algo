@@ -1,0 +1,103 @@
+name=访问所有节点的最短路径 · 最短距离与子集规划
+topics=图论,动态规划
+format=第一行输入点数，第二行每条无向边用空格分开两个端点，边之间用分号分隔，无边写 []。输出最短路程。
+lc=847
+slug=shortest-path-visiting-all-nodes
+difficulty=3
+boundary=演示图有 1 至 6 个点，编号从零开始。允许 0 至 18 条边，重边和自环均不改变最优值。额外支持不连通图。
+scene=把起点和依次需要打卡的地点排成一列，两次打卡之间沿最短路走。
+pre=相邻两次指定访问之间可以经过其他点，提前经过某点不影响其后再打卡。
+idea=先用中转点递推求全点对最短距离。再以已指定的点集和最后一个指定点为状态，枚举下一个尚未指定的点。
+proof=按任意完整游走首次访问各点的次序打卡，相邻打卡距离换成最短路不会更长。反过来任意打卡顺序的最短路拼接都是实际覆盖游走，因此两者最优长度相同。
+vars=d 是两点间最短距离，cost 表示指定访问集合与末点的最低路程，mask 是打卡集合。
+invariant=处理某集合时，它的所有真子集已完成更新，允许穿过尚未打卡的顶点。
+time=O(n³ + n²·2ⁿ + E)。先求全点对距离，再按子集枚举末点与下一站。
+space=O(n·2ⁿ + n²)。保存打卡代价和点对距离。
+mistakes=只允许一步边到达新点会遗漏折返路径。转移代价要允许经过已访问点。
+pitch=我先把两站之间的走法压缩为最短距离，再求所有打卡顺序中总距离最小的一种。
+template=public int shortestPathLength(int n, int[][] edges) {\n    int size = 1 << n;\n    int[][] d = new int[n][n];\n    for (int i = 0; i < n; ++i) {\n        for (int j = 0; j < n; ++j) {\n            d[i][j] = i == j ? 0 : 1000;\n        }\n    }\n    for (int[] e : edges) {\n        int a = e[0];\n        int b = e[1];\n        if (a != b) {\n            d[a][b] = 1;\n            d[b][a] = 1;\n        }\n    }\n    for (int k = 0; k < n; ++k) {\n        for (int i = 0; i < n; ++i) {\n            for (int j = 0; j < n; ++j) {\n                d[i][j] = Math.min(d[i][j], d[i][k] + d[k][j]);\n            }\n        }\n    }\n    int[][] cost = new int[size][n];\n    for (int s = 0; s < size; ++s) {\n        for (int x = 0; x < n; ++x) {\n            cost[s][x] = s == (1 << x) ? 0 : 1000;\n        }\n    }\n    for (int mask = 1; mask < size; ++mask) {\n        for (int v = 0; v < n; ++v) {\n            if (cost[mask][v] < 1000) {\n                for (int u = 0; u < n; ++u) {\n                    if ((mask & (1 << u)) == 0) {\n                        int next = mask | (1 << u);\n                        int alt = cost[mask][v] + d[v][u];\n                        cost[next][u] = Math.min(cost[next][u], alt);\n                    }\n                }\n            }\n        }\n    }\n    int best = 1000;\n    for (int x = 0; x < n; ++x) {\n        best = Math.min(best, cost[size - 1][x]);\n    }\n    if (best < 1000) {\n        return best;\n    }\n    return -1;\n}
+case=4|0 1;0 2;0 3 => 4
+case=1|[] => 0
+case=3|0 1;1 2;2 0 => 2
+case=3|0 1;0 1 => -1
+case=4|0 1;1 2;2 3;3 3 => 3
+run=int n=in.range(in.num(),1,6); int[][] e=in.grid(); in.check(e.length>=0 && e.length<=18 && (e.length==0 || e[0].length==2),"数据尺寸无效。"); for(int[] row:e) for(int x:row) in.range(x,0,n-1);  return s.shortestPathLength(n,e);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int shortestPathLength(int n, int[][] edges) { // 先用中转点递推求全点对最短距离。再以已指定的点集和最后一个指定点为状态，枚举下一个尚未指定的点。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "把起点和依次需要打卡的地点排成一列，两次打卡之间沿最短路走。");
+        int size = 1 << n; // 计算所有可能的点集数量。
+        //> __view.begin("").scalar("n",n).scalar("size",size).show().quiz("size 的初值是多少？", size, "计算所有可能的点集数量。").step(UPDATE_VARIABLE, "计算所有可能的点集数量。");
+        int[][] d = new int[n][n]; // 为点对分配矩阵。
+        //> __view.begin("").grid("d",d).show().step(UPDATE_VARIABLE, "为点对分配矩阵。");
+        for (int i = 0; i < n; ++i) { // 设置初始距离。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "设置初始距离。");
+            for (int j = 0; j < n; ++j) { // 区分自身和未知点对。
+                d[i][j] = i == j ? 0 : 1000; // 以大于任意有效路线的数表示不可达。
+                //> __view.begin("").grid("d",d,i,j).show().step(UPDATE_VARIABLE, "以大于任意有效路线的数表示不可达。");
+            }
+        }
+        for (int[] e : edges) { // 逐条录入无向边。
+        //> __view.begin("").lane("e",ARRAY,e).show().step(ENTER_LOOP, "逐条录入无向边。");
+            int a = e[0]; // 读取首端点。
+            //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "读取首端点。");
+            int b = e[1]; // 读取另一端点。
+            //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "读取另一端点。");
+            //< __view.begin("").scalar("a",a).scalar("b",b).show().step(COMPARE, "自环不能缩短访问路程。");
+            if (a != b) { // 自环不能缩短访问路程。
+                d[a][b] = 1; // 直接相邻的点一步可达。
+                //> __view.begin("").grid("d",d,a,b).show().step(WRITE, "直接相邻的点一步可达。");
+                d[b][a] = 1; // 同时登记反向的一步。
+                //> __view.begin("").grid("d",d,b,a).show().step(WRITE, "同时登记反向的一步。");
+            }
+        }
+        for (int k = 0; k < n; ++k) { // 逐个允许新的中转点。
+        //> __view.begin("").scalar("k",k).show().step(ENTER_LOOP, "逐个允许新的中转点。");
+            for (int i = 0; i < n; ++i) { // 枚举起点。
+                for (int j = 0; j < n; ++j) { // 枚举终点。
+                    d[i][j] = Math.min(d[i][j], d[i][k] + d[k][j]); // 比较是否经中转点更短。
+                    //> __view.begin("").grid("d",d,i,j).scalar("k",k).show().step(WRITE, "比较是否经中转点更短。");
+                }
+            }
+        }
+        int[][] cost = new int[size][n]; // 分配打卡集合和末点的距离表。
+        //> __view.begin("").scalar("size",size).scalar("n",n).show().step(UPDATE_VARIABLE, "分配打卡集合和末点的距离表。");
+        for (int s = 0; s < size; ++s) { // 逐行初始化代价。
+        //> __view.begin("").scalar("s",s).show().step(ENTER_LOOP, "逐行初始化代价。");
+            for (int x = 0; x < n; ++x) { // 只有单个打卡点时距离为零。
+                cost[s][x] = s == (1 << x) ? 0 : 1000; // 其他组合设为不可达。
+            }
+        }
+        for (int mask = 1; mask < size; ++mask) { // 从小到大处理打卡集合。
+        //> __view.begin("").scalar("mask",mask).show().step(ENTER_LOOP, "从小到大处理打卡集合。");
+            for (int v = 0; v < n; ++v) { // 枚举最后打卡的顶点。
+                //< __view.begin("").scalar("mask",mask).scalar("v",v).show().step(COMPARE, "只从已有可行路线的状态扩展。");
+                if (cost[mask][v] < 1000) { // 只从已有可行路线的状态扩展。
+                    for (int u = 0; u < n; ++u) { // 尝试指定下一站。
+                        if ((mask & (1 << u)) == 0) { // 选择尚未打卡的顶点。
+                            int next = mask | (1 << u); // 增加一个打卡点。
+                            //> __view.begin("").scalar("next",next).scalar("u",u).show().step(UPDATE_VARIABLE, "增加一个打卡点。");
+                            int alt = cost[mask][v] + d[v][u]; // 接上两站之间的最短路线。
+                            //> __view.begin("").scalar("alt",alt).scalar("v",v).scalar("u",u).show().step(UPDATE_VARIABLE, "接上两站之间的最短路线。");
+                            cost[next][u] = Math.min(cost[next][u], alt); // 保留同一集合与末点的最低代价。
+                            //> __view.begin("").scalar("代价",cost[next][u]).scalar("next",next).scalar("u",u).show().step(WRITE, "保留同一集合与末点的最低代价。");
+                        }
+                    }
+                }
+            }
+        }
+        int best = 1000; // 准备比较所有终点。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "准备比较所有终点。");
+        for (int x = 0; x < n; ++x) { // 末站可以是任何一个点。
+        //> __view.begin("").scalar("x",x).show().step(ENTER_LOOP, "末站可以是任何一个点。");
+            best = Math.min(best, cost[size - 1][x]); // 读取覆盖全图的最短距离。
+            //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "读取覆盖全图的最短距离。");
+        }
+        //< __view.begin("").scalar("best",best).show().step(COMPARE, "是否存在完整路线？");
+        if (best < 1000) { // 是否存在完整路线？
+            //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "返回所有打卡顺序中的最低代价。");
+            return best; // 返回所有打卡顺序中的最低代价。
+        }
+        //< __view.begin("").scalar("n",n).show().step(RETURN_FUNCTION, "有些顶点无法同时覆盖。");
+        return -1; // 有些顶点无法同时覆盖。
+    }

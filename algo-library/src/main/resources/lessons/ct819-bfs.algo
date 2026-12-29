@@ -1,0 +1,88 @@
+name=访问所有节点的最短路径 · 状态图多源广搜
+topics=图论,动态规划
+format=第一行输入点数，第二行每条无向边用空格分开两个端点，边之间用分号分隔，无边写 []。输出最短路程。
+lc=847
+slug=shortest-path-visiting-all-nodes
+difficulty=3
+boundary=演示图有 1 至 6 个点，编号从零开始。允许 0 至 18 条边，重边和自环均不改变最优值。额外支持不连通图。
+scene=试着从星形图的每个点同时出发，比较回到中心时已访问的集合。
+pre=边权全为一，当前位置相同但已访问集合不同的两条路可能拥有不同后续。
+idea=给所有单点状态零距离并入队。沿边移动时把邻点加入访问集合，首次发现新状态才入队。弹出完整集合即返回距离。
+proof=原图任意游走对应唯一一串状态，状态转移也都由真实边实现。所有可能起点同时入队，广搜依步数递增，故第一个覆盖全部点的状态给出全局最短长度。
+vars=seen 是已访问掩码，v 是当前位置，dist 按集合和位置记录距离，q 存压缩编号。
+invariant=队列中的每个状态均已获得最短距离，重复入队不会再使距离减小。
+time=O(n²·2ⁿ + E)。建邻接矩阵读 E 条边，每个状态至多检查 n 个邻点。
+space=O(n·2ⁿ + n²)。距离表、队列和邻接矩阵共同存储状态。
+mistakes=不能只按当前顶点去重，到访更多顶点后往往需要折返同一处。
+pitch=我把已访问集合并入顶点状态，所有单点一起做广搜，第一次覆盖整张图就结束。
+template=public int shortestPathLength(int n, int[][] edges) {\n    int size = 1 << n;\n    int[][] d = new int[n][n];\n    for (int[] e : edges) {\n        int a = e[0];\n        int b = e[1];\n        if (a != b) {\n            d[a][b] = 1;\n            d[b][a] = 1;\n        }\n    }\n    int[][] dist = new int[size][n];\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int i = 0; i < n; ++i) {\n        dist[1 << i][i] = 1;\n        q.addLast((1 << i) * n + i);\n    }\n    while (!q.isEmpty()) {\n        int id = q.removeFirst();\n        int seen = id / n;\n        int v = id % n;\n        int steps = dist[seen][v] - 1;\n        if (seen == size - 1) {\n            return steps;\n        }\n        for (int u = 0; u < n; ++u) {\n            if (d[v][u] == 1) {\n                int next = seen | (1 << u);\n                if (dist[next][u] == 0) {\n                    dist[next][u] = steps + 2;\n                    q.addLast(next * n + u);\n                }\n            }\n        }\n    }\n    return -1;\n}
+case=4|0 1;0 2;0 3 => 4
+case=1|[] => 0
+case=3|0 1;1 2;2 0 => 2
+case=3|0 1;0 1 => -1
+case=4|0 1;1 2;2 3;3 3 => 3
+run=int n=in.range(in.num(),1,6); int[][] e=in.grid(); in.check(e.length>=0 && e.length<=18 && (e.length==0 || e[0].length==2),"数据尺寸无效。"); for(int[] row:e) for(int x:row) in.range(x,0,n-1);  return s.shortestPathLength(n,e);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int shortestPathLength(int n, int[][] edges) { // 给所有单点状态零距离并入队。沿边移动时把邻点加入访问集合，首次发现新状态才入队。弹出完整集合即返回距离。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "试着从星形图的每个点同时出发，比较回到中心时已访问的集合。");
+        int size = 1 << n; // 计算所有可能的点集数量。
+        //> __view.begin("").scalar("n",n).scalar("size",size).show().quiz("size 的初值是多少？", size, "计算所有可能的点集数量。").step(UPDATE_VARIABLE, "计算所有可能的点集数量。");
+        int[][] d = new int[n][n]; // 为点对分配矩阵。
+        //> __view.begin("").grid("d",d).show().step(UPDATE_VARIABLE, "为点对分配矩阵。");
+        for (int[] e : edges) { // 逐条录入无向边。
+        //> __view.begin("").lane("e",ARRAY,e).show().step(ENTER_LOOP, "逐条录入无向边。");
+            int a = e[0]; // 读取首端点。
+            //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "读取首端点。");
+            int b = e[1]; // 读取另一端点。
+            //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "读取另一端点。");
+            //< __view.begin("").scalar("a",a).scalar("b",b).show().step(COMPARE, "自环不能缩短访问路程。");
+            if (a != b) { // 自环不能缩短访问路程。
+                d[a][b] = 1; // 直接相邻的点一步可达。
+                //> __view.begin("").grid("d",d,a,b).show().step(WRITE, "直接相邻的点一步可达。");
+                d[b][a] = 1; // 同时登记反向的一步。
+                //> __view.begin("").grid("d",d,b,a).show().step(WRITE, "同时登记反向的一步。");
+            }
+        }
+        int[][] dist = new int[size][n]; // 零表示未知，已知距离统一加一后保存。
+        //> __view.begin("").scalar("size",size).scalar("n",n).show().step(UPDATE_VARIABLE, "零表示未知，已知距离统一加一后保存。");
+        Deque<Integer> q = new ArrayDeque<>(); // 按路程递增安排待访问状态。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "按路程递增安排待访问状态。");
+        for (int i = 0; i < n; ++i) { // 每个点都可以作为起点。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "每个点都可以作为起点。");
+            dist[1 << i][i] = 1; // 单点起始距离为零。
+            //> __view.begin("").scalar("i",i).show().step(WRITE, "单点起始距离为零。");
+            q.addLast((1 << i) * n + i); // 用集合乘点数再加末点得到编号。
+            //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "用集合乘点数再加末点得到编号。");
+        }
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").scalar("n",n).scalar("size",size).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int id = q.removeFirst(); // 取出路程最短的待扩展状态。
+            //> __view.begin("").scalar("id",id).show().step(DEQUEUE, "取出路程最短的待扩展状态。");
+            int seen = id / n; // 解出到过的点集。
+            //> __view.begin("").scalar("seen",seen).show().step(UPDATE_VARIABLE, "解出到过的点集。");
+            int v = id % n; // 解出当前位置。
+            //> __view.begin("").scalar("v",v).scalar("seen",seen).show().step(UPDATE_VARIABLE, "解出当前位置。");
+            int steps = dist[seen][v] - 1; // 恢复实际步数。
+            //> __view.begin("").scalar("steps",steps).show().step(UPDATE_VARIABLE, "恢复实际步数。");
+            //< __view.begin("").scalar("seen",seen).scalar("size",size).show().step(COMPARE, "是否已经访问了所有点？");
+            if (seen == size - 1) { // 是否已经访问了所有点？
+                //< __view.begin("").scalar("steps",steps).show().step(RETURN_FUNCTION, "第一个完整状态的路程即最优值。");
+                return steps; // 第一个完整状态的路程即最优值。
+            }
+            for (int u = 0; u < n; ++u) { // 尝试向各个邻点走一步。
+                if (d[v][u] == 1) { // 只能沿图中的边行走。
+                    int next = seen | (1 << u); // 将新位置并入已访问集合。
+                    //> __view.begin("").scalar("u",u).scalar("next",next).show().step(UPDATE_VARIABLE, "将新位置并入已访问集合。");
+                    if (dist[next][u] == 0) { // 仅首次发现的状态需要入队。
+                        dist[next][u] = steps + 2; // 保存多走一步后的偏移距离。
+                        //> __view.begin("").scalar("steps",steps).scalar("u",u).scalar("next",next).show().step(WRITE, "保存多走一步后的偏移距离。");
+                        q.addLast(next * n + u); // 将这个状态加入队尾。
+                        //> __view.begin("").scalar("u",u).scalar("next",next).show().step(ENQUEUE, "将这个状态加入队尾。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("n",n).show().step(RETURN_FUNCTION, "有些顶点无法同时覆盖。");
+        return -1; // 有些顶点无法同时覆盖。
+    }

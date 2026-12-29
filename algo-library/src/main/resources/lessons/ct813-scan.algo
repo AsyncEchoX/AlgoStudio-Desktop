@@ -1,0 +1,67 @@
+name=最小窗口子序列 · 正向匹配与反向收缩
+topics=字符串,数组与双指针
+lc=727
+slug=minimum-window-subsequence
+difficulty=3
+format=第一行输入文本，第二行输入目标串，输出最早出现的最短窗口，无解输出空字符串。
+scene=正向第一次读齐 b、d、e 后，从最后一个 e 往回找最近的 d 与 b，看能截掉多少前缀。
+pre=按顺序尽早选取每个字符可得到最早终点，反方向尽晚选取则得到该终点下最晚的起点。
+idea=从当前候选起点向右读完整个目标，再从终点倒着匹配来压缩窗口。记录更短答案后，从压缩所得起点的后一位重新搜索。
+proof=正向贪心得到可达的最早终点。反向匹配得到该终点能配到的最晚起点，更早起点即使配合未来终点也不会更短。排除这些起点继续枚举即可，严格更新保留最靠左的并列解。
+vars=i 为扫描位置，j 为当前目标下标，end 是当前右开端点，left 是收缩后的起点，start 与 best 为答案。
+invariant=每轮结束时，所有不超过本轮 left 的候选起点都已证明无法改进历史答案。
+time=O(n²) 是保守上界，每轮至少排除一个起点，正向与反向各至多检查 n 个位置。
+space=O(1)，只保存扫描位置和最优窗口信息，不含最终子串。
+boundary=找不齐目标就可结束。只匹配一个字符时，下轮必须跳过刚才的起点才能继续。
+mistakes=找出最早终点后仍要反向收缩，直接使用正向搜索起点会多保留无关字符。
+pitch=我先向前找到能读齐目标的最早位置，再从这里往回读，把左端尽力收紧。之后从这个左端的下一格继续找更短的窗口。
+template=public String minWindow(String s, String pattern) {\n    int n = s.length();\n    int m = pattern.length();\n    int best = n + 1;\n    int start = 0;\n    int i = 0;\n    while (i < n) {\n        int j = 0;\n        while (i < n && j < m) {\n            if (s.charAt(i) == pattern.charAt(j)) {\n                ++j;\n            }\n            ++i;\n        }\n        if (j < m) {\n            break;\n        }\n        int end = i;\n        while (j > 0) {\n            --i;\n            if (s.charAt(i) == pattern.charAt(j - 1)) {\n                --j;\n            }\n        }\n        int left = i;\n        if (end - left < best) {\n            start = left;\n            best = end - left;\n        }\n        i = left + 1;\n    }\n    if (best > n) {\n        return "";\n    }\n    return s.substring(start, start + best);\n}
+case=abcdebdde|bde => bcde
+case=abc|ac => abc
+case=a|aa => ""
+case=aaab|aab => aab
+case=ABa|a => a
+run=String a=in.line(); in.check(a.matches("[abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ]{1,64}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ]{1,32}"),"请检查字符串长度和允许的字符。"); return s.minWindow(a, b);
+%%
+    public String minWindow(String s, String pattern) { // 正向匹配与反向收缩。
+        int n = s.length(); // 读取文本长度。
+        //> t.row("原文",s).row("目标",pattern).step(START,"读取文本长度。");
+        int m = pattern.length(); // 读取目标长度。
+        int best = n + 1; // 初始长度超过全部可能窗口。
+        int start = 0; // 记录最佳窗口起点。
+        int i = 0; // 从首个字符开始。
+        while (i < n) { // 继续检查剩余起点。
+            int j = 0; // 重置目标进度。
+            while (i < n && j < m) { // 尽早向右读完整个目标。
+                //< t.use("原文").focus(i).use("目标").focus(j).quiz("这一位可以推进目标吗？",s.charAt(i)==pattern.charAt(j),"仅在两个字符相等时推进。").step(COMPARE,"按顺序寻找下一字符。");
+                if (s.charAt(i) == pattern.charAt(j)) { // 按顺序寻找下一字符。
+                    ++j; // 匹配一个目标字符。
+                }
+                ++i; // 继续向右扫描。
+            }
+            if (j < m) { // 剩余文本无法读齐。
+                break; // 更晚起点也不能匹配。
+            }
+            int end = i; // 保留右开端点。
+            while (j > 0) { // 倒序寻找最晚的起点。
+                --i; // 回退一个文本位置。
+                //> t.use("原文").range(i,end).focus(i).step(MOVE_POINTER,"回退一个文本位置。");
+                if (s.charAt(i) == pattern.charAt(j - 1)) { // 找到最靠右的对应字符。
+                    --j; // 继续倒查前一字符。
+                }
+            }
+            int left = i; // 当前已到最晚起点。
+            if (end - left < best) { // 只接受更短的窗口。
+                start = left; // 保留新起点。
+                best = end - left; // 记录最短长度。
+                //> t.use("原文").range(left,end).var("best",best).step(UPDATE_VARIABLE,"记录最短长度。");
+            }
+            i = left + 1; // 排除已经处理的起点。
+        }
+        if (best > n) { // 没有完整匹配。
+            //< t.step(RETURN_FUNCTION,"返回空字符串。");
+            return ""; // 返回空字符串。
+        }
+        //< t.use("原文").range(start,start+best).step(RETURN_FUNCTION,"取出最短且最靠左的窗口。");
+        return s.substring(start, start + best); // 取出最短且最靠左的窗口。
+    }

@@ -1,0 +1,64 @@
+name=索引处的解码字符串 · 前缀长度二分定位
+topics=基础算法,字符串
+lc=880
+slug=decoded-string-at-index
+difficulty=2
+format=第一行输入编码，第二行输入一基位置 k，输出解码后的一个小写字母。
+scene=把每次读入后能够覆盖的最后一个位置列成表，查找第一次覆盖第十个字符的是哪一步。
+pre=编码前缀的解码长度严格增加，二分查找可以定位第一次产生目标位置的操作。
+idea=存下覆盖目标之前的各个前缀长度，每次二分找首次覆盖的位置。若产生它的是数字，就取余回到重复前的前缀，缩短查询范围再查。
+proof=首次覆盖意味着前一步还没有这个位置。若当前操作是字母，它就是答案。若是倍增，则目标必可映射到前一步已有的内容。每次排除整段无关后缀，最终必落到字母操作。
+vars=lens 按已读字符数记录长度，end 是查找范围上界，lo 和 hi 包围首个覆盖目标的前缀，pos 为当前零基位置。
+invariant=每次查询前 lens 在有效部分严格递增，目标位于该范围内，折回前后对应字符相同。
+time=O(n+log k·log n)，建表线性，每次重复映射至少把零基位置减半，定位用二分。
+space=O(n)，保存所有参与查找的前缀长度。
+boundary=第一个前缀一定是字母，只有遇到数字才会用前一步长度取余，不存在对零取余。
+mistakes=零基位置等于某个前缀长度时还未被覆盖，查找条件必须是严格大于。
+pitch=我先做一张前缀长度表。每次二分找到第一次产生目标下标的操作，如果是重复就把位置折回去再查，从而跳过不相关的编码。
+template=public String decodeAtIndex(String s, int k) {\n    long pos = k - 1;\n    int n = s.length();\n    long[] lens = new long[n + 1];\n    int end = 0;\n    while (lens[end] <= pos) {\n        char ch = s.charAt(end);\n        if (ch >= 'a') {\n            lens[end + 1] = lens[end] + 1;\n        } else {\n            lens[end + 1] = lens[end] * (ch - '0');\n        }\n        ++end;\n    }\n    while (end > 0) {\n        int lo = 1;\n        int hi = end;\n        while (lo < hi) {\n            int mid = (lo + hi) / 2;\n            if (lens[mid] > pos) {\n                hi = mid;\n            } else {\n                lo = mid + 1;\n            }\n        }\n        int i = lo - 1;\n        if (s.charAt(i) >= 'a') {\n            return s.substring(i, i + 1);\n        }\n        pos %= lens[i];\n        end = i;\n    }\n    return "";\n}
+case=leet2code3|10 => o
+case=ha22|5 => h
+case=a2345678999999999999999|1 => a
+case=abc|3 => c
+run=String a=in.line(); in.check(a.matches("[abcdefghijklmnopqrstuvwxyz23456789]{2,100}"),"请检查字符串长度和允许的字符。"); int b=in.range(in.num(),1,1000000000); long len=0; for(char ch:a.toCharArray()) { in.check(ch>='a' || len>0,"首位应为字母。"); if(len<b) len=ch>='a'?len+1:len*(ch-'0'); } in.check(b<=len,"位置超出解码长度。"); return s.decodeAtIndex(a, b);
+%%
+    public String decodeAtIndex(String s, int k) { // 前缀长度二分定位。
+        long pos = k - 1; // 转换为零基目标位置。
+        //> t.row("编码",s).var("pos",pos).step(START,"转换为零基目标位置。");
+        int n = s.length(); // 读取编码总长。
+        long[] lens = new long[n + 1]; // 零号项对应空串。
+        int end = 0; // 从空前缀开始。
+        while (lens[end] <= pos) { // 只建到首次覆盖目标的位置。
+            char ch = s.charAt(end); // 读取下一操作。
+            if (ch >= 'a') { // 新增一个字母。
+                lens[end + 1] = lens[end] + 1; // 长度增加一。
+            } else { // 整段重复。
+                lens[end + 1] = lens[end] * (ch - '0'); // 乘以重复次数。
+            }
+            ++end; // 登记当前可用长度。
+            //> t.row("解码长度",lens).focus(end).step(WRITE,"登记当前可用长度。");
+        }
+        while (end > 0) { // 定位当前字符的来源。
+            int lo = 1; // 非空位置至少需一条编码。
+            int hi = end; // 当前上界必能覆盖。
+            while (lo < hi) { // 缩小待查范围。
+                int mid = (lo + hi) / 2; // 试探中间前缀。
+                //< t.use("解码长度").focus(mid).var("pos",pos).quiz("该前缀已经覆盖目标吗？",lens[mid]>pos,"长度必须大于零基下标。").step(COMPARE,"检查前缀是否足够长。");
+                if (lens[mid] > pos) { // 检查前缀是否足够长。
+                    hi = mid; // 向更短前缀查找。
+                } else { // 当前位置尚未出现。
+                    lo = mid + 1; // 排除过短前缀。
+                }
+            }
+            int i = lo - 1; // 首次覆盖位置对应的编码下标。
+            if (s.charAt(i) >= 'a') { // 字母追加时只产生这一个位置。
+                //< t.use("编码").focus(i).step(RETURN_FUNCTION,"返回首次产生该位置的字母。");
+                return s.substring(i, i + 1); // 返回首次产生该位置的字母。
+            }
+            pos %= lens[i]; // 回到复制前的等价位置。
+            //> t.use("编码").focus(i).var("pos",pos).step(UPDATE_VARIABLE,"回到复制前的等价位置。");
+            end = i; // 在更早的编码范围内查找。
+        }
+        //< t.step(RETURN_FUNCTION,"合法输入不会耗尽查找范围。");
+        return ""; // 合法输入不会耗尽查找范围。
+    }
