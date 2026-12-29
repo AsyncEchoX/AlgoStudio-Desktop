@@ -20,6 +20,8 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 
 [已验证的 Windows x64 开发包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/artifacts/18184548488)对应提交 [a876a53](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/a876a536a5e2cd6eaa668d1a927e199503d6260c)。核对[构建清单](reports/windows/1160/installer/package.tsv)和[安装实测](reports/windows/README.md#安装检查)。该版本保留开发版身份，未修改用户档案或发布正式版。不要使用 52572310802 的旧安装程序。历史回放诊断仅复用经过核对的便携版。
 
+整套测试报告已汇合，包含[7,410 轮首例回放](reports/windows/README.md#全榜重新播放)、[历史复测](reports/windows/README.md#历史长间隔的最终复核)和[练习包增量归档](reports/incremental-audit.zip)。首轮的三条命令可以快速核对题库、SQL 与停靠顺序。完整复核再运行 `python3 -X utf8 -B tools/check-reports.py`。已有相应练习包时，使用[带练习文件的检查](reports/README.md#核验完整练习包)。
+
 ## Windows 云端作业
 
 带 `[handoff]` 标记的推送用于最初从 500 题恢复验收，仅作历史记录。后续按需在推送的最后一条提交标题中选取范围。范围检查和完整桌面检查可以合并在同一条标题里。只有仓库所有者的推送会启动这些作业。所有检查均使用同一次构建中通过审查的安装程序和压缩包，作业各自隔离并上传报告，不执行发布。

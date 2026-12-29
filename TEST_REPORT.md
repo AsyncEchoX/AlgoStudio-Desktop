@@ -2,7 +2,7 @@
 
 [使用说明](USER_GUIDE.md) · [分批课程](docs/EXPANSION.md) · [Windows x64 分项记录](docs/reports/windows/README.md) · [复核入口](docs/CLOUD_HANDOFF.md) · [原始交接报告](https://github.com/AsyncEchoX/AlgoStudio-Desktop/blob/27ceac9cf1f5f159ced03326bbdfbbb0b5b06d70/TEST_REPORT.md)
 
-**全榜课件、三语言首例回放、升级和安装已核对，早期回放的独立复测仍在进行。** [总榜快照](docs/codetop-20261229.tsv)的 1,160 道题各有至少两种方法，共 2,437 种解法和 12,740 组样例。另有 33 个独立课例、181 组样例。合计 2,470 个课例、12,921 组样例。未在用户电脑安装，未发布 1.3.0 正式版。
+**全榜课件、三语言首例回放、历史复测、升级和安装均已核对。** [总榜快照](docs/codetop-20261229.tsv)的 1,160 道题各有至少两种方法，共 2,437 种解法和 12,740 组样例。另有 33 个独立课例、181 组样例。合计 2,470 个课例、12,921 组样例。未在用户电脑安装，未发布 1.3.0 正式版。
 
 ## 题库与课件
 
@@ -39,6 +39,13 @@
 - [Python 实验室](docs/reports/windows/README.md#python-全库复测)完整运行了 12,921 组样例，与独立 CPython 对照 4,910,114 个行事件。80 个课例的 248 组样例触及显示上限，部分变量被截取，行号和次序仍完整。
 - [Windows 代码视口](docs/reports/windows/README.md#代码视口)共核对 503,157 个位置，其中 403,397 次完整显示，99,760 次折行后高于面板并从行首显示。与 Linux 记录的课例、步骤和源码行逐项相同。两端均未发现目标缺失、偏出屏幕或本来可以显示的目标行被裁切。
 - [全榜首例连续回放](docs/reports/windows/README.md#全榜重新播放)在 Windows 软件管线上完成 7,410 轮，共 456,849 个可见步骤和 66,690 次定位。首轮有 105 轮出现超过 50 毫秒的回调间隔。对这 105 轮当场重播时有 4 轮超过阈值，在[独立 Windows 环境](docs/reports/windows/1160/isolated-playback.tsv)有另外 5 轮，最大值 527.5 毫秒。第 643 名 Java 的一次 7,327.3 毫秒停顿在两次复播中均未重现，分别测得 40.4、65.8 毫秒。所有高亮行在首次布局时可见。JavaFX 脉冲间隔无法直接换算为显示器帧率。
+- [历史复播](docs/reports/windows/README.md#历史长间隔的最终复核)完成全部 527 条早期长间隔记录、378 次追加换行检查。四个曾延迟显示目标行的课例在复播、换行确认和整库回放中都通过了首次布局检查。各版本的复测数据分开留存。
+
+## 离线互动课件
+
+[课件导出工具](tools/offline-reader/README.md)按真实 Java 教学轨迹生成 1,193 个入口、2,470 套图解、12,921 组样例和 322,610 个可提问步骤。对照三种语言的源码和高亮行，核对全部 940,142 步的图形状态。第 501–1160 名的 [678 组解法对照](docs/reports/portable/method-pairs.tsv)共用 3,245 组样例，每组方法单独计数。
+
+离线 Chromium 测试将同一 HTML 读入空白页面，覆盖 14 种布局，核对 22,230 个源码定位与 7,410 个图解位置。浏览器测试使用内存模拟剪贴板。课件适合看内置样例，运行自选输入与保留学习进度需使用桌面应用。
 
 ## 本地复核
 
@@ -47,7 +54,7 @@
 ~~~bash
 python3 -X utf8 -B tools/cloud-check.py --next 10
 python3 -X utf8 -B tools/verify-exam-queries.py
-python3 -X utf8 -B tools/check-reports.py --native-only
+python3 -X utf8 -B tools/check-reports.py
 ~~~
 
 [测试数据说明](docs/reports/README.md)给出按包复核与归档的命令。本次开发包使用[单独归档的安装检查](docs/reports/installer-evidence.tsv)。发行版如重新打包，应另行核对安装程序、便携包、练习包及摘要清单，并重测安装。原有稳定版和用户档案保持不变。
