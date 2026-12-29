@@ -137,6 +137,8 @@ final class TeachingSource {
             case "ct1032-bst-range-queue" -> "bst-range-queue";
             case "ct1095-delete-linked-copy" -> "delete-linked-copy";
             case "ct1095-delete-linked-shift" -> "delete-linked-shift";
+            case "ct1149-rain" -> "rain";
+            case "ct1149-rain-stack" -> "rain-stack";
             default -> id;
         };
     }

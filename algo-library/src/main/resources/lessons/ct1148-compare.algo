@@ -1,0 +1,69 @@
+name=在系统中查找重复文件 · 逐组核对未分类文件
+topics=哈希表
+format=一行输入以分号分隔的目录描述，格式为 root/a 1.txt(abc) 2.txt(x)。组内按路径出现次序输出，组间按内容第一次出现的次序排列。
+boundary=最多 500 个字符、16 条目录描述、32 个唯一文件路径。每段目录、文件主名、扩展名和正文由非空英文字母或数字组成。目录和文件间用单空格。
+template=public List<List<String>> findDuplicate(String[] paths) {\n    List<List<String>> out=new ArrayList<>();\n    List<String> names=new ArrayList<>();\n    List<String> texts=new ArrayList<>();\n    for (String line:paths) {\n        String[] cols=line.split(" ");\n        for (int i=1;i<cols.length;i++) {\n            String token=cols[i];\n            int cut=token.indexOf('(');\n            names.add(cols[0]+"/"+token.substring(0,cut));\n            texts.add(token.substring(cut+1,token.length()-1));\n        }\n    }\n    int n=names.size();\n    boolean[] used=new boolean[n];\n    for (int i=0;i<n;i++) {\n        if (!used[i]) {\n            List<String> row=new ArrayList<>();\n            for (int j=i;j<n;j++) {\n                if (!used[j] && texts.get(i).equals(texts.get(j))) {\n                    used[j]=true;\n                    row.add(names.get(j));\n                }\n            }\n            if (row.size()>1) {\n                out.add(row);\n            }\n        }\n    }\n    return out;\n}
+lc=609
+difficulty=2
+slug=find-duplicate-file-in-system
+scene=选中第一份尚未处理的正文，找出后续所有完全相同的文件，把这一组一起划掉。
+pre=字符串相等具有传递性，每个组只需拿第一项与其他文件核对。
+idea=选择最早未分类的文件作为代表，向后逐个比较正文，标记并收集全部相等的路径。达到两项就输出。
+proof=每一轮完整找出代表所在的等价类，后续遇到组内成员都会跳过。同内容只形成一个组，也不会有不同内容混入。
+vars=used 标记已经分类的文件，i 是本组代表位置，j 是待比较文件，row 保存本组路径。
+invariant=每次开始新组时，已标记文件的全部同内容路径均已处理，未标记位置中的最早项就是下一组代表。
+time=n 个文件、最长正文 L，最坏 O(n²L) 比较时间，另加线性解析成本。
+space=除路径和正文表外，标记与分组临时表各需 O(n) 个位置。
+mistakes=内层扫描应从代表本身开始，否则会漏掉组中第一个文件。已入组的成员不能再次作为代表。
+pitch=逐个选取未处理代表，直接比较实际内容，把所有相同的项一次收齐并标记。
+case=root/a 1.txt(ab) 2.txt(cd);root/b 3.txt(ab) 4.txt(cd) 5.txt(x) => [[root/a/1.txt, root/b/3.txt], [root/a/2.txt, root/b/4.txt]]
+case=a x.txt(one);b x.txt(two) => []
+case=r a.x(1) b.x(1) c.x(1) => [[r/a.x, r/b.x, r/c.x]]
+case=r a.x(1) => []
+run=String raw=in.line(); String[] paths=raw.split(";",-1); in.check(raw.length()<=500 && paths.length<=16,"输入至多五百字符和十六个目录描述。"); Set<String> seen=new LinkedHashSet<>(); for(String line:paths){ String[] cols=line.split(" ",-1); in.check(cols.length>=2 && cols[0].matches("[A-Za-z0-9]+(/[A-Za-z0-9]+)*"),"目录后应有至少一个文件。"); for(int i=1;i<cols.length;i++){ String v=cols[i]; in.check(v.matches("[A-Za-z0-9]+[.][A-Za-z0-9]+[(][A-Za-z0-9]+[)]"),"文件格式应为文件名.扩展名(内容)。"); in.check(seen.add(cols[0]+"/"+v.substring(0,v.indexOf('('))) && seen.size()<=32,"至多三十二个文件，完整路径不能重复。"); }} return s.findDuplicate(paths);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<String>> findDuplicate(String[] paths) { // 仅根据文本描述识别重复文件。
+        //< __view.begin("").lane("paths", ARRAY, paths).show().step(START, "只输出重复组。");
+        List<List<String>> out=new ArrayList<>(); // 只输出重复组。
+        List<String> names=new ArrayList<>(); // 按输入顺序保存完整路径。
+        List<String> texts=new ArrayList<>(); // 保存对应的文件内容。
+        for (String line:paths) { // 逐条读取目录描述。
+            String[] cols=line.split(" "); // 第一项是目录，其余项是文件描述。
+            //> __view.begin("").lane("line", STRING, line).show().step(READ, "第一项是目录，其余项是文件描述。");
+            for (int i=1;i<cols.length;i++) { // 跳过目录名，从首个文件读起。
+                String token=cols[i]; // 读取文件名与内容。
+                //> __view.begin("").lane("cols", ARRAY, cols, "i", i).show().step(READ, "读取文件名与内容。");
+                int cut=token.indexOf('('); // 左括号区分名称和正文。
+                //> __view.begin("").lane("token", STRING, token, "cut", cut).scalar("cut", cut).show().quiz("左括号的下标是多少？", cut, "左括号区分名称和正文。").step(WRITE, "左括号区分名称和正文。");
+                names.add(cols[0]+"/"+token.substring(0,cut)); // 合成完整路径。
+                //> __view.begin("").lane("names", ARRAY, names).show().step(INSERT, "合成完整路径。");
+                texts.add(token.substring(cut+1,token.length()-1)); // 取出两括号之间的实际内容。
+                //> __view.begin("").lane("texts", ARRAY, texts).show().step(INSERT, "取出两括号之间的实际内容。");
+            }
+        }
+        int n=names.size(); // 统计文件数量。
+        boolean[] used=new boolean[n]; // 所有文件开始时均未归类。
+        for (int i=0;i<n;i++) { // 按输入先后选择代表。
+            //< __view.begin("").lane("used", ARRAY, used, "i", i).show().step(COMPARE, "跳过已处理内容。");
+            if (!used[i]) { // 跳过已处理内容。
+                List<String> row=new ArrayList<>(); // 为该内容准备一组路径。
+                for (int j=i;j<n;j++) { // 从代表本身开始核对。
+                    //< __view.begin("").lane("texts", ARRAY, texts, "j", j).scalar("i", i).scalar("j", j).show().step(COMPARE, "直接比较完整正文。");
+                    if (!used[j] && texts.get(i).equals(texts.get(j))) { // 直接比较完整正文。
+                        used[j]=true; // 标记这个文件已归组。
+                        //> __view.begin("").lane("used", ARRAY, used, "j", j).show().step(WRITE, "标记这个文件已归组。");
+                        row.add(names.get(j)); // 按输入顺序追加路径。
+                        //> __view.begin("").lane("row", ARRAY, row).show().step(INSERT, "按输入顺序追加路径。");
+                    }
+                }
+                //< __view.begin("").lane("row", ARRAY, row).show().step(COMPARE, "确认至少有两个文件。");
+                if (row.size()>1) { // 确认至少有两个文件。
+                    out.add(row); // 输出这一整组。
+                    //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "输出这一整组。");
+                }
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "完成所有代表的核对。");
+        return out; // 完成所有代表的核对。
+    }

@@ -1,0 +1,51 @@
+name=生成数组 · 按末项是否刷新纪录递推
+topics=动态规划
+lc=1420
+slug=build-array-where-you-can-find-the-maximum-exactly-k-comparisons
+difficulty=3
+format=分三行输入数组长度 n、取值上界 m、目标刷新次数 k。输出满足条件的数组总数对 1000000007 取余的结果。
+scene=在长度二、上界三的情形下，区分最后一个数等于旧最大值和严格超过旧最大值的方案。
+pre=能用当前最大值和刷新次数描述前缀，知道前缀和能同时回答一系列从小到大的累加查询。
+idea=逐位扩展前缀。若新最大值为 v，保持纪录有 v 种末项，刷新则末项只能取 v，旧最大值必须小于 v。递增扫描 v 时维护后一类所需前缀和。
+proof=所有合法末项按是否刷新分成互斥两类。保持时前缀状态不变，刷新时前缀少一次记录且最大值更小。空串用最大值零初始化，故第一项也按同一规律计算。
+vars=dp[c][v] 按刷新次数和精确最大值计数，next 是新一层，prefix 统计少一次刷新且旧最大值更小的方案。
+invariant=计算最大值 v 时，prefix 已覆盖零到 v 减一的旧最大值，且全部输入状态来自上一个长度。
+time=O(nkm) 在 k 为正时成立，计入分配及零次情况为 O(n(k+1)m)，每个状态常数次更新。
+space=O((k+1)m)，按长度滚动保存两张计数表。
+boundary=k 为零时非空数组没有方案，k 大于可选不同数的数量时也自然为零。
+mistakes=前缀和应只加到 v 减一，等于 v 的旧最大值不能再次刷新。
+pitch=我按末项有没有刷新纪录分类，固定新最大值后把旧最大值较小的状态用前缀和汇总，避免再枚举一次最大值。
+template=public int numOfArrays(int n, int m, int k) {\n    int mod = 1000000007;\n    long[][] dp = new long[k + 1][m + 1];\n    dp[0][0] = 1;\n    for (int size = 1; size <= n; ++size) {\n        long[][] next = new long[k + 1][m + 1];\n        for (int c = 1; c <= k; ++c) {\n            long prefix = 0;\n            for (int v = 1; v <= m; ++v) {\n                prefix = (prefix + dp[c - 1][v - 1]) % mod;\n                long keep = dp[c][v] * v;\n                next[c][v] = (keep + prefix) % mod;\n            }\n        }\n        dp = next;\n    }\n    long total = 0;\n    for (int v = 1; v <= m; ++v) {\n        total = (total + dp[k][v]) % mod;\n    }\n    return (int) total;\n}
+case=2|3|1 => 6
+case=5|2|3 => 0
+case=9|1|1 => 1
+case=3|3|2 => 12
+case=2|2|0 => 0
+run=int a=in.range(in.num(),1,20); int b=in.range(in.num(),1,20); int c=in.range(in.num(),0,20); in.range(c,0,a); return s.numOfArrays(a, b, c);
+%%
+    public int numOfArrays(int n, int m, int k) { // 按末项是否刷新纪录递推。
+        int mod = 1000000007; // 对方案数及时取余。
+        //> t.row("长度、上界、刷新次数",new int[]{n,m,k}).step(START,"对方案数及时取余。");
+        long[][] dp = new long[k + 1][m + 1]; // 存放上一个长度的方案数。
+        dp[0][0] = 1; // 空串有一个零纪录方案。
+        for (int size = 1; size <= n; ++size) { // 逐步增加数组长度。
+            long[][] next = new long[k + 1][m + 1]; // 清空新长度的计数。
+            for (int c = 1; c <= k; ++c) { // 枚举目标刷新次数。
+                long prefix = 0; // 汇总允许的较小旧最大值。
+                for (int v = 1; v <= m; ++v) { // 递增确定新最大值。
+                    prefix = (prefix + dp[c - 1][v - 1]) % mod; // 纳入旧最大值为 v 减一的方案。
+                    long keep = dp[c][v] * v; // 旧最大值不变，末项可选一到 v。
+                    //< t.var("长度",size).var("刷新次数",c).var("最大值",v).quiz("此处刷新分支的计数余数为零吗？",prefix==0,"刷新分支汇总所有更小的旧最大值并取余。").step(COMPARE,"把保持与刷新的互斥方案相加。");
+                    next[c][v] = (keep + prefix) % mod; // 把保持与刷新的互斥方案相加。
+                }
+            }
+            dp = next; // 新层成为下一轮依据。
+            //> t.row("恰好目标次数",dp[k]).var("长度",size).step(UPDATE_DP,"新层成为下一轮依据。");
+        }
+        long total = 0; // 汇总所有可能的最终最大值。
+        for (int v = 1; v <= m; ++v) { // 按最大值分别统计。
+            total = (total + dp[k][v]) % mod; // 加入这一类方案。
+        }
+        //< t.var("总数",total).step(RETURN_FUNCTION,"输出总方案数余数。");
+        return (int) total; // 输出总方案数余数。
+    }

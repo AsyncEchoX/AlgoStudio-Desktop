@@ -3187,6 +3187,32 @@ public final class RandomInputs {
             }
             case "ct1132-aggregate" -> lines("River Star","Ben Amy","1 1 "+pick(1,5)+" 20200229;2 2 "+pick(1,5)+" 20200201");
             case "ct1134-hash" -> { int n=length(); yield lines(line(values(n,-1,1)),line(values(n,-1,1))); }
+            case "ct1142-prefix" -> {
+                int n=pick(2,7);
+                yield lines(n,pick(2,8),pick(1,n));
+            }
+            case "ct1144-pivot" -> line(values(length(),1,12));
+            case "ct1149-rain" -> line(values(length(),0,10));
+            case "ct1141-min" -> {
+                int n=length(); int[] t=values(n,0,4); t[0]=0; t[1]=0;
+                String dates=IntStream.range(0,n).mapToObj(i->java.time.LocalDate.of(2019,3,21).plusDays(pick(0,110)).toString()).collect(Collectors.joining(" "));
+                yield lines(line(values(n,1,4)),line(t),dates);
+            }
+            case "ct1146-segments" -> {
+                int n=pick(3,6);
+                var rows=new StringJoiner(" ");
+                for(int i=0;i<4;i++)rows.add(word("00EEW",n));
+                yield rows.toString();
+            }
+            case "ct1150-window" -> {
+                int n=length();var names=new StringJoiner(" ");
+                for(int i=0;i<n;i++)names.add(word("ABC",1));
+                yield lines(line(distinct(n,1,30)),names.toString(),line(values(n,1,6)));
+            }
+            case "ct1143-decode" -> line(values(length(),0,1))+" 0";
+            case "ct1145-index" -> "mkdir:/a/b add:/a/f:"+word("abc",3)+" ls:/a read:/a/f";
+            case "ct1147-post" -> line(values(length(),1,6));
+            case "ct1148-content" -> "a x.txt(abc) y.txt(k);b a.txt("+word("ab",3)+") z.txt(abc)";
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

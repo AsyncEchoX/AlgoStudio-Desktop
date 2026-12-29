@@ -1,0 +1,66 @@
+name=轰炸敌人 · 每个空位向四周扫描
+topics=动态规划,数组与双指针
+format=一行输入由 W、E、0 构成的各行字符串，行之间用空格分隔。输出最大击中人数。
+lc=361
+slug=bomb-enemy
+difficulty=2
+boundary=演示 1 至 8 行、1 至 8 列。敌人不会阻挡冲击，墙会阻断所在方向。没有空地或没有能击中的敌人时返回零。多个位置同样最优时只输出数量。
+scene=如果在一个指定空格放炸弹，从这个位置出发能穿过几个敌人？
+pre=墙壁会挡住冲击，敌人不会，四条射线除了中心格互不相交。
+idea=枚举每个空格，向上下左右逐格前进，看到敌人就增加计数，遇墙或边界就结束该方向。比较所有候选位置。
+proof=四条射线覆盖所有可能击中的位置。在墙前遇到的敌人都会被统计且只出现一次，墙后敌人不会被访问，故每个候选值都准确。
+vars=r 与 c 是候选空格，u 与 v 是射线上的位置，hits 为当前命中数。
+invariant=扫描结束的方向已经准确统计全部可见敌人，best 为此前所有候选中的最大值。
+time=O(mn(m+n))。每个空位最多扫描一整行和一整列。
+space=O(1)。只使用方向表和计数器。
+mistakes=遇到敌人要继续前进，只有墙会阻挡。没有候选时保留零作为结果。
+pitch=我枚举炸弹所在空位，按四条射线数到墙为止，取所有位置中的最大值。
+template=public int maxKilledEnemies(char[][] board) {\n    int m = board.length;\n    int n = board[0].length;\n    int best = 0;\n    int[] delta = {-1, 0, 1, 0, -1};\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            if (board[r][c] == '0') {\n                int hits = 0;\n                for (int d = 0; d < 4; ++d) {\n                    int u = r + delta[d];\n                    int v = c + delta[d + 1];\n                    while (u >= 0 && u < m && v >= 0 && v < n && board[u][v] != 'W') {\n                        if (board[u][v] == 'E') {\n                            hits += 1;\n                        }\n                        u += delta[d];\n                        v += delta[d + 1];\n                    }\n                }\n                best = Math.max(best, hits);\n            }\n        }\n    }\n    return best;\n}
+case=0E00 E0WE 0E00 => 3
+case=EEE => 0
+case=000 => 0
+case=EE0EEWEE => 4
+case=EW0WE => 0
+run=char[][] a=in.chars(); in.check(a.length >= 1 && a.length <= 8 && a[0].length <= 8,"地图尺寸无效。"); int[] counts=new int[128]; for(char[] row:a) for(char c:row) {in.check("WE0".indexOf(c)>=0,"地图字符无效。");counts[c]++;}    return s.maxKilledEnemies(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxKilledEnemies(char[][] board) { // 枚举每个空格，向上下左右逐格前进，看到敌人就增加计数，遇墙或边界就结束该方向。比较所有候选位置。
+        //< __view.begin("").grid("board",board).show().quiz("网格有几行？", board.length, "每个分号分开上下两行。").step(START, "如果在一个指定空格放炸弹，从这个位置出发能穿过几个敌人？");
+        int m = board.length; // 读取网格行数。
+        //> __view.begin("").grid("board",board).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = board[0].length; // 读取每行列数。
+        //> __view.begin("").grid("board",board).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int best = 0; // 没有可用空地时保持零。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "没有可用空地时保持零。");
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("board",board,r,c).show().step(ENTER_LOOP, "读取本行下一格。");
+                //< __view.begin("").scalar("r",r).scalar("c",c).show().step(COMPARE, "当前格能放炸弹吗？");
+                if (board[r][c] == '0') { // 当前格能放炸弹吗？
+                    int hits = 0; // 重置本格击中数。
+                    //> __view.begin("").scalar("hits",hits).show().step(UPDATE_VARIABLE, "重置本格击中数。");
+                    for (int d = 0; d < 4; ++d) { // 依次检查四个方向。
+                    //> __view.begin("").scalar("d",d).show().step(ENTER_LOOP, "依次检查四个方向。");
+                        int u = r + delta[d]; // 从相邻行位置开始。
+                        int v = c + delta[d + 1]; // 确定相邻列。
+                        while (u >= 0 && u < m && v >= 0 && v < n && board[u][v] != 'W') { // 遇墙或边界停止这个方向。
+                            //< __view.begin("").grid("board",board,u,v).show().step(COMPARE, "射线上遇到敌人了吗？");
+                            if (board[u][v] == 'E') { // 射线上遇到敌人了吗？
+                                hits += 1; // 击中一名敌人。
+                                //> __view.begin("").scalar("hits",hits).show().step(UPDATE_VARIABLE, "击中一名敌人。");
+                            }
+                            u += delta[d]; // 继续推进到下一格的行。
+                            v += delta[d + 1]; // 同步移动到下一格的列。
+                        }
+                    }
+                    best = Math.max(best, hits); // 更新所有空位的最大命中数。
+                    //> __view.begin("").scalar("hits",hits).scalar("best",best).show().step(UPDATE_VARIABLE, "更新所有空位的最大命中数。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "返回最多能命中的敌人数。");
+        return best; // 返回最多能命中的敌人数。
+    }

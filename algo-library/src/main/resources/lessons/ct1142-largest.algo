@@ -1,0 +1,55 @@
+name=生成数组 · 按最大值首次出现位置分组
+topics=动态规划,数学
+lc=1420
+slug=build-array-where-you-can-find-the-maximum-exactly-k-comparisons
+difficulty=3
+format=分三行输入数组长度 n、取值上界 m、目标刷新次数 k。输出满足条件的数组总数对 1000000007 取余的结果。
+scene=在上界为三的数组中圈出第一个三，比较它之前的取值限制和之后的取值限制。
+pre=会用乘法原理计数，理解最大允许值与实际出现的最大值可以不同。
+idea=逐个提高允许值上界 v。未使用 v 的方案直接继承，使用 v 的按首次出现位置分类，之前只允许较小值且少一次刷新，之后每位可任取一到 v。
+proof=首次出现 v 必然刷新且之后不会再刷新。每个使用 v 的数组只归入一个位置，前缀与后缀独立，后缀数量为 v 的剩余长度次幂。
+vars=dp[len][c] 存较小取值上界下的方案，next 为新上界，before 是最大值首次出现前的长度，power 保存自由后缀数。
+invariant=处理上界 v 时旧表只含至多 v 减一的值，新表通过是否使用 v 完整覆盖更大值域。
+time=O(mn²(k+1))，每层对各长度、次数枚举最大值的首次位置，幂次表线性预处理。
+space=O(n(k+1))，保存两张按长度和刷新次数组织的表及后缀幂次。
+boundary=最大值可在首项出现，此时前缀长度为零。末项出现时自由后缀恰有一种空选择。
+mistakes=不能把首次出现后的数限制成严格更小，重复最大值不会刷新，仍是合法选择。
+pitch=我逐步扩展值域，把新增的数组按最高值首次出现的位置拆开，左边由旧表解决，右边完全自由，用乘法计数。
+template=public int numOfArrays(int n, int m, int k) {\n    int mod = 1000000007;\n    long[][] dp = new long[n + 1][k + 1];\n    dp[0][0] = 1;\n    for (int v = 1; v <= m; ++v) {\n        long[] power = new long[n + 1];\n        power[0] = 1;\n        for (int j = 1; j <= n; ++j) {\n            power[j] = power[j - 1] * v % mod;\n        }\n        long[][] next = new long[n + 1][k + 1];\n        next[0][0] = 1;\n        for (int size = 1; size <= n; ++size) {\n            for (int c = 1; c <= k; ++c) {\n                long count = dp[size][c];\n                for (int before = 0; before < size; ++before) {\n                    int after = size - 1 - before;\n                    count = (count + dp[before][c - 1] * power[after]) % mod;\n                }\n                next[size][c] = count;\n            }\n        }\n        dp = next;\n    }\n    return (int) dp[n][k];\n}
+case=2|3|1 => 6
+case=5|2|3 => 0
+case=9|1|1 => 1
+case=3|3|2 => 12
+case=2|2|0 => 0
+run=int a=in.range(in.num(),1,20); int b=in.range(in.num(),1,20); int c=in.range(in.num(),0,20); in.range(c,0,a); return s.numOfArrays(a, b, c);
+%%
+    public int numOfArrays(int n, int m, int k) { // 按最大值首次出现位置分组。
+        int mod = 1000000007; // 对方案数及时取余。
+        //> t.row("长度、上界、刷新次数",new int[]{n,m,k}).step(START,"对方案数及时取余。");
+        long[][] dp = new long[n + 1][k + 1]; // 按长度和次数组织较小上界的方案。
+        dp[0][0] = 1; // 没有数字可用时仅有空串。
+        for (int v = 1; v <= m; ++v) { // 逐步提高允许的最大值。
+            long[] power = new long[n + 1]; // 准备自由后缀的方案数。
+            power[0] = 1; // 空后缀有一种选择。
+            for (int j = 1; j <= n; ++j) { // 逐步延长后缀。
+                power[j] = power[j - 1] * v % mod; // 每项有 v 种独立选择。
+            }
+            long[][] next = new long[n + 1][k + 1]; // 保存新上界的计数。
+            next[0][0] = 1; // 保留空数组方案。
+            for (int size = 1; size <= n; ++size) { // 枚举数组长度。
+                for (int c = 1; c <= k; ++c) { // 枚举刷新次数。
+                    long count = dp[size][c]; // 先计入从未使用 v 的方案。
+                    for (int before = 0; before < size; ++before) { // 指定首次出现 v 之前的长度。
+                        int after = size - 1 - before; // 计算剩余后缀长度。
+                        count = (count + dp[before][c - 1] * power[after]) % mod; // 合并旧上界前缀和任意后缀。
+                    }
+                    //< t.var("上界",v).var("长度",size).var("次数",c).quiz("计数余数相对旧上界发生了变化吗？",count!=dp[size][c],"新结果加入了首次出现最高值的全部方案再取余。").step(COMPARE,"存入新上界的结果。");
+                    next[size][c] = count; // 存入新上界的结果。
+                }
+            }
+            dp = next; // 将新上界作为下一轮的基础。
+            //> t.row("目标长度计数",dp[n]).var("上界",v).step(WRITE,"将新上界作为下一轮的基础。");
+        }
+        //< t.step(RETURN_FUNCTION,"读取恰好刷新目标次数的计数。");
+        return (int) dp[n][k]; // 读取恰好刷新目标次数的计数。
+    }

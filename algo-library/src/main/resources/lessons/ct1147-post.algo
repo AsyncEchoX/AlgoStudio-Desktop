@@ -1,0 +1,70 @@
+name=二叉树中最长的连续序列 · 后序合并两种方向
+topics=二叉树
+format=一行输入紧凑层序，缺位用 null。输出路径上的节点数。
+boundary=课堂层序至多 63 个位置，值在负三万至三万之间。空树 [] 返回零，单节点路径长度为一。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int longestConsecutive(TreeNode root) {\n    int[] state=visit(root);\n    return state[2];\n}\nprivate int[] visit(TreeNode node) {\n    if (node==null) {\n        return new int[3];\n    }\n    int[] state={1,1,1};\n    TreeNode[] kids={node.left,node.right};\n    for (TreeNode child:kids) {\n        if (child!=null) {\n            int[] part=visit(child);\n            state[2]=Math.max(state[2],part[2]);\n            int delta=child.val-node.val;\n            if (delta==1 || delta==-1) {\n                int k=delta==1?0:1;\n                state[k]=Math.max(state[k],1+part[k]);\n            }\n        }\n    }\n    int span=state[0]+state[1]-1;\n    state[2]=Math.max(state[2],span);\n    return state;\n}
+lc=549
+difficulty=2
+slug=binary-tree-longest-consecutive-sequence-ii
+scene=根为二，左一右三。左侧向下递减，右侧向下递增，反向读取左侧就能拼成完整递增序列。
+pre=任意简单路径都有唯一的最高节点，向下至多分成两条链。
+idea=后序分别计算从本节点向下逐一递增和递减的最长链。遇到差为一的孩子才延长对应链，两链相加减一后更新子树答案。
+proof=以当前点为最高点的连续路径，两侧若同时存在必须一侧较小一侧较大，两者不可能使用同一个孩子。因此可独立取最长再合并。完全位于单侧的答案已由子树返回。
+vars=state 的前三项分别是向下递增长度、向下递减长度和局部最长路径，part 是一个孩子的三项结果。
+invariant=返回状态时已覆盖本节点以下所有最高点，两条方向链都只包含符合固定差值的节点。
+time=O(n)，每个节点只合并至多两个孩子的常数项结果。
+space=O(h)，递归栈和每层临时状态与树高 h 成正比。
+mistakes=两条链都包含当前节点，合并需要减一。两侧都是相同方向时不能硬拼。
+pitch=后序带回两条方向链与子树最优解，以每个节点为最高点试一次拼接。
+case=2 1 3 => 3
+case=1 2 2 => 2
+case=5 5 5 => 1
+case=3 2 4 1 null null 5 => 5
+case=[] => 0
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), -30000, 30000); return s.longestConsecutive(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int longestConsecutive(TreeNode root) { // 统计相邻差恒为一或负一的最长路径。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "汇总整棵树的三项结果。");
+        int[] state=visit(root); // 汇总整棵树的三项结果。
+        //< __view.begin("").lane("state", ARRAY, state).show().step(RETURN_FUNCTION, "第三项是全树答案。");
+        return state[2]; // 第三项是全树答案。
+    }
+    private int[] visit(TreeNode node) { // 返回递增链、递减链和局部最优。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空树没有任何路径。");
+        if (node==null) { // 空树没有任何路径。
+            //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(0).step(RETURN_FUNCTION, "三个长度均为零。");
+            return new int[3]; // 三个长度均为零。
+        }
+        int[] state={1,1,1}; // 单节点是两种方向的基础链。
+        //> __view.begin("").lane("state", ARRAY, state).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "单节点是两种方向的基础链。");
+        TreeNode[] kids={node.left,node.right}; // 读取左右两个位置。
+        for (TreeNode child:kids) { // 独立处理每个孩子。
+            if (child!=null) { // 空位不参与拼接。
+                int[] part=visit(child); // 先获得孩子的两种链与最佳长度。
+                //> __view.begin("").node("child", child).lane("part", ARRAY, part).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "先获得孩子的两种链与最佳长度。");
+                state[2]=Math.max(state[2],part[2]); // 继承完全落在子树内的答案。
+                //> __view.begin("").lane("state", ARRAY, state).lane("part", ARRAY, part).show().step(UPDATE_DP, "继承完全落在子树内的答案。");
+                int delta=child.val-node.val; // 依据向下的差值选择方向。
+                //> __view.begin("").scalar("delta", delta).node("node", node).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "依据向下的差值选择方向。");
+                if (delta==1 || delta==-1) { // 只有相差一才能延长。
+                    int k=delta==1?0:1; // 递增占第零项，递减占第一项。
+                    //> __view.begin("").scalar("k", k).scalar("delta", delta).show().step(WRITE, "递增占第零项，递减占第一项。");
+                    state[k]=Math.max(state[k],1+part[k]); // 只接上同一方向的链。
+                    //> __view.begin("").lane("state", ARRAY, state, "k", k).lane("part", ARRAY, part, "k", k).show().step(UPDATE_DP, "只接上同一方向的链。");
+                }
+            }
+        }
+        int span=state[0]+state[1]-1; // 合并两侧并扣除重复的当前点。
+        //> __view.begin("").lane("state", ARRAY, state).scalar("span", span).show().quiz("以当前点为最高点的最长路径有几个节点？", span, "合并两侧并扣除重复的当前点。").step(WRITE, "合并两侧并扣除重复的当前点。");
+        state[2]=Math.max(state[2],span); // 比较跨越当前点的路径与子树最优。
+        //> __view.begin("").lane("state", ARRAY, state).show().step(UPDATE_DP, "比较跨越当前点的路径与子树最优。");
+        //< __view.begin("").lane("state", ARRAY, state).show().leave(state[2]).step(RETURN_FUNCTION, "返回三项统计。");
+        return state; // 返回三项统计。
+    }

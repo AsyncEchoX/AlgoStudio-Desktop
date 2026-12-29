@@ -1,0 +1,85 @@
+name=二叉树中最长的连续序列 · 枚举最高点并定向延伸
+topics=二叉树
+format=一行输入紧凑层序，缺位用 null。输出路径上的节点数。
+boundary=课堂层序至多 63 个位置，值在负三万至三万之间。空树 [] 返回零，单节点路径长度为一。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int longestConsecutive(TreeNode root) {\n    if (root==null) {\n        return 0;\n    }\n    int best=1;\n    Deque<TreeNode> q=new ArrayDeque<>();\n    q.add(root);\n    while (!q.isEmpty()) {\n        TreeNode node=q.remove();\n        int down=arm(node,-1);\n        int up=arm(node,1);\n        best=Math.max(best,down+up-1);\n        if (node.left!=null) {\n            q.add(node.left);\n        }\n        if (node.right!=null) {\n            q.add(node.right);\n        }\n    }\n    return best;\n}\nprivate int arm(TreeNode node,int step) {\n    int length=1;\n    if (node.left!=null && node.left.val-node.val==step) {\n        int next=arm(node.left,step);\n        length=Math.max(length,next+1);\n    }\n    if (node.right!=null && node.right.val-node.val==step) {\n        int next=arm(node.right,step);\n        length=Math.max(length,next+1);\n    }\n    return length;\n}
+lc=549
+difficulty=2
+slug=binary-tree-longest-consecutive-sequence-ii
+scene=选中三为最高点，分别沿数值二、一和四、五探索，左右两条链可组成五个节点的路径。
+pre=一条连续路径按值从小到大定向后，最高点下方的两段分别按固定步长负一和正一延伸。
+idea=按层枚举每个候选最高点。分别从它向下寻找两种固定步长的最长链，相加减一尝试更新全局最大值。
+proof=路径在最高点拆开后，较小方向和较大方向使用不同孩子。定向搜索枚举每条可能的同向链，最长的两条可以合并。枚举所有最高点就不会漏掉最优路径。
+vars=q 保存待选最高点，step 为向下步长，down 和 up 记录两种长度，best 保存已检查最高点的最佳组合。
+invariant=每次完成一个最高点的检查后，以该点为顶的最长合法路径已参与比较。
+time=最坏 O(n²)，一条很长的单调链会从不同起点被反复搜索。
+space=O(w+h)，枚举队列受最大层宽 w 限制，定向递归最多走 h 层。
+mistakes=步长一旦确定就不能在链中途改方向。两个孩子都满足同一方向时应取较长的一条。
+pitch=逐个固定路径的最高节点，分别向下搜索两种方向，再把它们拼接起来。
+case=2 1 3 => 3
+case=1 2 2 => 2
+case=5 5 5 => 1
+case=3 2 4 1 null null 5 => 5
+case=[] => 0
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), -30000, 30000); return s.longestConsecutive(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int longestConsecutive(TreeNode root) { // 统计相邻差恒为一或负一的最长路径。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "空树没有候选点。");
+        if (root==null) { // 空树没有候选点。
+            //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "空树长度为零。");
+            return 0; // 空树长度为零。
+        }
+        int best=1; // 最短候选路径只包含自身。
+        Deque<TreeNode> q=new ArrayDeque<>(); // 建立待处理节点队列。
+        //> __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "建立待处理节点队列。");
+        q.add(root); // 让根节点首先入队。
+        //> __view.begin("").lane("q", QUEUE, q).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "让根节点首先入队。");
+        //< __view.begin("").lane("q", QUEUE, q).show().step(COMPARE, "是否还有节点需要处理。");
+        while (!q.isEmpty()) { // 是否还有节点需要处理。
+            TreeNode node=q.remove(); // 取出下一节点。
+            //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "取出下一节点。");
+            int down=arm(node,-1); // 向下找递减链。
+            //> __view.begin("").node("node", node).scalar("down", down).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "向下找递减链。");
+            int up=arm(node,1); // 向下找递增链。
+            //> __view.begin("").node("node", node).scalar("up", up).scalar("down", down).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("递增方向含几个节点？", up, "向下找递增链。").step(READ, "向下找递增链。");
+            best=Math.max(best,down+up-1); // 共享最高点只计算一次。
+            //> __view.begin("").scalar("best", best).scalar("down", down).scalar("up", up).show().step(UPDATE_VARIABLE, "共享最高点只计算一次。");
+            if (node.left!=null) { // 检查左侧孩子。
+                q.add(node.left); // 继续枚举左侧最高点。
+                //> __view.begin("").lane("q", QUEUE, q).show().step(ENQUEUE, "继续枚举左侧最高点。");
+            }
+            if (node.right!=null) { // 检查右侧孩子。
+                q.add(node.right); // 继续枚举右侧最高点。
+                //> __view.begin("").lane("q", QUEUE, q).show().step(ENQUEUE, "继续枚举右侧最高点。");
+            }
+        }
+        //< __view.begin("").scalar("best", best).show().step(RETURN_FUNCTION, "返回全部候选中的最大值。");
+        return best; // 返回全部候选中的最大值。
+    }
+    private int arm(TreeNode node,int step) { // 计算固定步长的最长向下链。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).scalar("step", step).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "当前点本身贡献一。");
+        int length=1; // 当前点本身贡献一。
+        //< __view.begin("").node("node", node).scalar("step", step).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "向左走是否符合步长。");
+        if (node.left!=null && node.left.val-node.val==step) { // 向左走是否符合步长。
+            int next=arm(node.left,step); // 沿左侧保持方向。
+            //> __view.begin("").scalar("next", next).scalar("step", step).show().step(READ, "沿左侧保持方向。");
+            length=Math.max(length,next+1); // 保留较长的同向链。
+            //> __view.begin("").scalar("length", length).scalar("next", next).show().step(UPDATE_VARIABLE, "保留较长的同向链。");
+        }
+        //< __view.begin("").node("node", node).scalar("step", step).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "向右走是否符合步长。");
+        if (node.right!=null && node.right.val-node.val==step) { // 向右走是否符合步长。
+            int next=arm(node.right,step); // 沿右侧保持方向。
+            //> __view.begin("").scalar("next", next).scalar("step", step).show().step(READ, "沿右侧保持方向。");
+            length=Math.max(length,next+1); // 保留较长的同向链。
+            //> __view.begin("").scalar("length", length).scalar("next", next).show().step(UPDATE_VARIABLE, "保留较长的同向链。");
+        }
+        //< __view.begin("").scalar("length", length).show().leave(length).step(RETURN_FUNCTION, "返回最长定向链长度。");
+        return length; // 返回最长定向链长度。
+    }

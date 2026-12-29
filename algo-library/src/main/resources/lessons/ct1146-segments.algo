@@ -1,0 +1,80 @@
+name=轰炸敌人 · 无墙区段共享计数
+topics=动态规划,数组与双指针
+format=一行输入由 W、E、0 构成的各行字符串，行之间用空格分隔。输出最大击中人数。
+lc=361
+slug=bomb-enemy
+difficulty=2
+boundary=演示 1 至 8 行、1 至 8 列。敌人不会阻挡冲击，墙会阻断所在方向。没有空地或没有能击中的敌人时返回零。多个位置同样最优时只输出数量。
+scene=横向移动一格而没有越过墙时，行内能命中的敌人数量是否变化？
+pre=同一段没有墙的连续格共享段内全部敌人，敌人本身不阻挡。
+idea=按行扫描，遇到新行段的开头就向右统计敌人，遇到新列段开头就向下统计。每个空格只要将两个区段的计数相加。
+proof=每个空格恰好属于一个横段和一个纵段。段内敌人全部可达，段外有墙阻挡。两段唯一交点为空格，因此相加没有重复。
+vars=row 是当前横段人数，col 为各列当前纵段人数，best 记录最大击中数。
+invariant=处理每个空位时，当前行段和该列段的计数都已完整计算且未跨墙复用。
+time=O(mn)。每个非墙格只会在一个横段、一个纵段中各被预扫一次。
+space=O(n)。为每列保留一个敌人数及常数个变量。
+mistakes=进入新段必须重新计数，不能把上一段人数带过墙。只在空位更新答案。
+pitch=我在墙后的首格预扫整段敌人数，后续空格直接读取当前横段与纵段的总和。
+template=public int maxKilledEnemies(char[][] board) {\n    int m = board.length;\n    int n = board[0].length;\n    int best = 0;\n    int[] col = new int[n];\n    for (int r = 0; r < m; ++r) {\n        int row = 0;\n        for (int c = 0; c < n; ++c) {\n            if (c == 0 || board[r][c - 1] == 'W') {\n                row = 0;\n                int j = c;\n                while (j < n && board[r][j] != 'W') {\n                    if (board[r][j] == 'E') {\n                        row += 1;\n                    }\n                    j += 1;\n                }\n            }\n            if (r == 0 || board[r - 1][c] == 'W') {\n                col[c] = 0;\n                int i = r;\n                while (i < m && board[i][c] != 'W') {\n                    if (board[i][c] == 'E') {\n                        col[c] += 1;\n                    }\n                    i += 1;\n                }\n            }\n            if (board[r][c] == '0') {\n                best = Math.max(best, row + col[c]);\n            }\n        }\n    }\n    return best;\n}
+case=0E00 E0WE 0E00 => 3
+case=EEE => 0
+case=000 => 0
+case=EE0EEWEE => 4
+case=EW0WE => 0
+run=char[][] a=in.chars(); in.check(a.length >= 1 && a.length <= 8 && a[0].length <= 8,"地图尺寸无效。"); int[] counts=new int[128]; for(char[] row:a) for(char c:row) {in.check("WE0".indexOf(c)>=0,"地图字符无效。");counts[c]++;}    return s.maxKilledEnemies(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxKilledEnemies(char[][] board) { // 按行扫描，遇到新行段的开头就向右统计敌人，遇到新列段开头就向下统计。每个空格只要将两个区段的计数相加。
+        //< __view.begin("").grid("board",board).show().quiz("网格有几行？", board.length, "每个分号分开上下两行。").step(START, "横向移动一格而没有越过墙时，行内能命中的敌人数量是否变化？");
+        int m = board.length; // 读取网格行数。
+        //> __view.begin("").grid("board",board).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = board[0].length; // 读取每行列数。
+        //> __view.begin("").grid("board",board).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int best = 0; // 没有可用空地时保持零。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "没有可用空地时保持零。");
+        int[] col = new int[n]; // 每列保存正在经过的无墙段人数。
+        //> __view.begin("").lane("col",ARRAY,col).show().step(UPDATE_VARIABLE, "每列保存正在经过的无墙段人数。");
+        for (int r = 0; r < m; ++r) { // 按行处理棋盘。
+        //> __view.begin("").scalar("r",r).show().step(ENTER_LOOP, "按行处理棋盘。");
+            int row = 0; // 初始化新行。
+            //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "初始化新行。");
+            for (int c = 0; c < n; ++c) { // 检查当前行的下一格。
+            //> __view.begin("").grid("board",board,r,c).show().step(ENTER_LOOP, "检查当前行的下一格。");
+                //< __view.begin("").scalar("r",r).scalar("c",c).show().step(COMPARE, "当前格是否开启新横段？");
+                if (c == 0 || board[r][c - 1] == 'W') { // 当前格是否开启新横段？
+                    row = 0; // 开始新段先归零。
+                    //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "开始新段先归零。");
+                    int j = c; // 从当前列向右扫。
+                    //> __view.begin("").scalar("j",j).show().step(UPDATE_VARIABLE, "从当前列向右扫。");
+                    while (j < n && board[r][j] != 'W') { // 尚未到达右侧墙或边缘吗？
+                        if (board[r][j] == 'E') { // 横段内有敌人吗？
+                            row += 1; // 增加横段敌人数。
+                            //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "增加横段敌人数。");
+                        }
+                        j += 1; // 检查下一列。
+                    }
+                }
+                //< __view.begin("").scalar("r",r).scalar("c",c).show().step(COMPARE, "是否开启一个新纵段？");
+                if (r == 0 || board[r - 1][c] == 'W') { // 是否开启一个新纵段？
+                    col[c] = 0; // 清除上一纵段记录。
+                    //> __view.begin("").lane("col",ARRAY,col,"c",c).show().step(WRITE, "清除上一纵段记录。");
+                    int i = r; // 从当前行向下扫。
+                    //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "从当前行向下扫。");
+                    while (i < m && board[i][c] != 'W') { // 仍在本段范围内吗？
+                        if (board[i][c] == 'E') { // 该位置是敌人吗？
+                            col[c] += 1; // 增加当前列段人数。
+                            //> __view.begin("").lane("col",ARRAY,col,"c",c).show().step(WRITE, "增加当前列段人数。");
+                        }
+                        i += 1; // 检查下一行。
+                    }
+                }
+                //< __view.begin("").scalar("r",r).scalar("c",c).show().step(COMPARE, "只有空地可以放置炸弹。");
+                if (board[r][c] == '0') { // 只有空地可以放置炸弹。
+                    best = Math.max(best, row + col[c]); // 比较两个区段的敌人总数。
+                    //> __view.begin("").scalar("row",row).lane("col",ARRAY,col,"c",c).scalar("best",best).show().step(UPDATE_VARIABLE, "比较两个区段的敌人总数。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "返回最多能命中的敌人数。");
+        return best; // 返回最多能命中的敌人数。
+    }

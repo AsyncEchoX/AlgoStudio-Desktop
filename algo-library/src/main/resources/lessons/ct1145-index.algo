@@ -1,0 +1,101 @@
+name=设计内存文件系统 · 维护每个目录的直属名称
+topics=进阶数据结构
+format=一行输入以空格分隔的 mkdir:/a、add:/a/f:hi、read:/a/f 或 ls:/。每次 ls 输出名称列表，每次 read 输出只含全文的一项列表，按查询顺序收集。
+boundary=至多 24 项，绝对路径至多 48 字符，每段仅小写字母，每次追加 1 至 24 个小写字母。根为 /。写入时父目录已存在，查询目标必须存在，文件与目录不可重名。
+template=public List<List<String>> simulate(String[][] cmd) {\n    FileSystem fs=new FileSystem();\n    List<List<String>> out=new ArrayList<>();\n    for (String[] row:cmd) {\n        String op=row[0];\n        String path=row[1];\n        if (op.equals("mkdir")) {\n            fs.mkdir(path);\n        } else if (op.equals("add")) {\n            fs.addContentToFile(path,row[2]);\n        } else if (op.equals("ls")) {\n            out.add(fs.ls(path));\n        } else {\n            out.add(List.of(fs.readContentFromFile(path)));\n        }\n    }\n    return out;\n}\nclass FileSystem {\n    private Map<String,String> files=new LinkedHashMap<>();\n    private Map<String,Set<String>> children=new LinkedHashMap<>();\n    private void linkName(String path) {\n        int cut=path.lastIndexOf('/');\n        String parent=cut==0?"/":path.substring(0,cut);\n        String name=path.substring(cut+1);\n        children.computeIfAbsent(parent,key -> new LinkedHashSet<>()).add(name);\n    }\n    public void mkdir(String path) {\n        int n=path.length();\n        for (int i=1;i<=n;i++) {\n            if (i==n || path.charAt(i)=='/') {\n                String dir=path.substring(0,i);\n                linkName(dir);\n            }\n        }\n    }\n    public void addContentToFile(String path,String content) {\n        linkName(path);\n        files.put(path,files.getOrDefault(path,"")+content);\n    }\n    public String readContentFromFile(String path) {\n        return files.get(path);\n    }\n    public List<String> ls(String path) {\n        if (files.containsKey(path)) {\n            return List.of(path.substring(path.lastIndexOf('/')+1));\n        }\n        List<String> names=new ArrayList<>(children.getOrDefault(path,Set.of()));\n        Collections.sort(names);\n        return names;\n    }\n}
+lc=588
+difficulty=3
+slug=design-in-memory-file-system
+scene=创建 /a/b 后，根目录只多一个 a，b 要登记到 /a 的名下。分别保存这些孩子就能直接回答列举。
+pre=最后一个斜线之前是父目录，之后是当前名称。父目录为空前缀时统一写为根。
+idea=逐级创建目录或写入文件时，把末段名登记到父目录集合。文件内容另存。列目录直接复制对应集合并排序。
+proof=每个新增路径恰好向直接父目录登记一次，集合自动去重。重复创建和追加都不会增加额外名称。父目录只记录一层名称，查询不会误收孙辈。
+vars=children 保存各目录的孩子集合，files 存文件正文，parent 与 name 拆出直接父路径和末段名，names 是查询副本。
+invariant=每条已建路径的末段名恰在直接父目录的集合中，文件表中的内容等于所有追加文本的顺序拼接。
+time=路径长 L，逐层复制前缀平均 O(L²)，写入或读取还需处理正文长度。列 k 个孩子另需 O(k log k) 次名称比较。
+space=保存所有父路径、直属名和正文，占用与这些字符串总长度成正比，列举另需 k 项临时结果。
+mistakes=重复写入应追加，不能覆盖。返回目录名时必须复制当前内容，后续修改不应改变旧查询结果。
+pitch=创建路径同步维护父目录的直属集合，文件内容单独存，列表查询只看目标目录。
+case=ls:/ mkdir:/a/b add:/a/b/f:he add:/a/b/f:llo ls:/ read:/a/b/f ls:/a/b/f => [[], [a], [hello], [f]]
+case=mkdir:/z mkdir:/b mkdir:/a ls:/ => [[a, b, z]]
+case=add:/k:a add:/k:b read:/k => [[ab]]
+case=mkdir:/a/b mkdir:/a/b ls:/a ls:/a/b => [[b], []]
+run=String[] raw=in.words(); in.check(raw.length<=24,"至多二十四条操作。"); String[][] cmd=new String[raw.length][3]; Set<String> dirs=new LinkedHashSet<>(); dirs.add("/"); Set<String> files=new LinkedHashSet<>(); for(int i=0;i<raw.length;i++){  String[] parts=raw[i].split(":",-1); String op=parts[0]; boolean add=op.equals("add");  in.check(Set.of("add","mkdir","ls","read").contains(op) && parts.length==(add?3:2),"操作格式错误。");  String path=parts[1]; in.check(path.length()<=48 && (path.matches("(/[a-z]+)+") || (op.equals("ls") && path.equals("/"))),"请使用合法的小写绝对路径。");  String text=add?parts[2]:""; if(add) in.check(text.matches("[a-z]{1,24}"),"追加内容为 1 至 24 个小写字母。");  if(op.equals("mkdir")){ for(int k=1;k<=path.length();k++){ if(k==path.length() || path.charAt(k)=='/'){ String d=path.substring(0,k); in.check(!files.contains(d),"文件不能作为目录。"); dirs.add(d); } } }  else if(add){ int k=path.lastIndexOf('/'); in.check(dirs.contains(k==0?"/":path.substring(0,k)) && !dirs.contains(path),"文件父目录必须存在且不能覆盖目录。"); files.add(path); }  else in.check(files.contains(path) || (op.equals("ls") && dirs.contains(path)),"找不到相应文件或目录。");  cmd[i]=new String[]{op,path,text}; } return s.simulate(cmd);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<String>> simulate(String[][] cmd) { // 在一个纯内存对象上重放命令。
+        //< __view.begin("").lane("cmd", ARRAY, cmd).show().step(START, "每次从空根目录开始。");
+        FileSystem fs=new FileSystem(); // 每次从空根目录开始。
+        List<List<String>> out=new ArrayList<>(); // 保存各次查询的独立快照。
+        for (String[] row:cmd) { // 读取一个三字段命令。
+            String op=row[0]; // 提取操作名。
+            //> __view.begin("").lane("row", ARRAY, row).lane("op", STRING, op).show().quiz("本次命令名是什么？", op, "提取操作名。").step(READ, "提取操作名。");
+            String path=row[1]; // 读出逻辑路径。
+            //> __view.begin("").lane("path", STRING, path).show().step(READ, "读出逻辑路径。");
+            if (op.equals("mkdir")) { // 逐级创建目录。
+                //< __view.begin("").lane("path", STRING, path).show().step(INSERT, "补齐缺失的目录前缀。");
+                fs.mkdir(path); // 补齐缺失的目录前缀。
+            } else if (op.equals("add")) { // 对文件追加内容。
+                //< __view.begin("").lane("row", ARRAY, row).show().step(WRITE, "仅在内存中修改文本。");
+                fs.addContentToFile(path,row[2]); // 仅在内存中修改文本。
+            } else if (op.equals("ls")) { // 列出直接子项或文件本名。
+                out.add(fs.ls(path)); // 保留本次列举结果。
+                //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "保留本次列举结果。");
+            } else { // 读取文件内容。
+                out.add(List.of(fs.readContentFromFile(path))); // 读取结果单独占一行。
+                //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "读取结果单独占一行。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "按查询次序返回所有快照。");
+        return out; // 按查询次序返回所有快照。
+    }
+    class FileSystem { // 只保存内存对象，不访问操作系统。
+        private Map<String,String> files=new LinkedHashMap<>(); // 文件路径对应完整文本。
+        private Map<String,Set<String>> children=new LinkedHashMap<>(); // 父路径对应直属名称集合。
+        private void linkName(String path) { // 为一个已创建的路径登记亲子关系。
+            int cut=path.lastIndexOf('/'); // 定位最后一个斜线。
+            //> __view.begin("").lane("path", STRING, path, "cut", cut).show().step(READ, "定位最后一个斜线。");
+            String parent=cut==0?"/":path.substring(0,cut); // 顶层的父亲统一记作根。
+            //> __view.begin("").lane("parent", STRING, parent).show().step(WRITE, "顶层的父亲统一记作根。");
+            String name=path.substring(cut+1); // 取出末段名称。
+            //> __view.begin("").lane("name", STRING, name).show().step(WRITE, "取出末段名称。");
+            children.computeIfAbsent(parent,key -> new LinkedHashSet<>()).add(name); // 只在父目录下登记一次。
+            //> __view.begin("").lane("children", HASH, children).show().step(INSERT, "只在父目录下登记一次。");
+        }
+        public void mkdir(String path) { // 从最上层开始补齐目录。
+            int n=path.length(); // 记录路径长度。
+            //> __view.begin("").lane("path", STRING, path).scalar("n", n).show().step(WRITE, "记录路径长度。");
+            for (int i=1;i<=n;i++) { // 逐个检查层级终点。
+                //< __view.begin("").scalar("i", i).scalar("n", n).show().step(COMPARE, "斜线和结尾是目录边界。");
+                if (i==n || path.charAt(i)=='/') { // 斜线和结尾是目录边界。
+                    String dir=path.substring(0,i); // 截取这一层的完整路径。
+                    //> __view.begin("").lane("dir", STRING, dir).show().step(READ, "截取这一层的完整路径。");
+                    //< __view.begin("").lane("dir", STRING, dir).show().step(INSERT, "登记本层的直属名称。");
+                    linkName(dir); // 登记本层的直属名称。
+                }
+            }
+        }
+        public void addContentToFile(String path,String content) { // 写入文件内容。
+            //< __view.begin("").lane("path", STRING, path).show().step(INSERT, "首次创建后对父目录可见。");
+            linkName(path); // 首次创建后对父目录可见。
+            files.put(path,files.getOrDefault(path,"")+content); // 把新文字接到旧文字后。
+            //> __view.begin("").lane("files", HASH, files).show().step(WRITE, "把新文字接到旧文字后。");
+        }
+        public String readContentFromFile(String path) { // 读取完整内容。
+            //< __view.begin("").lane("files", HASH, files).lane("path", STRING, path).show().step(RETURN_FUNCTION, "按精确路径读取。");
+            return files.get(path); // 按精确路径读取。
+        }
+        public List<String> ls(String path) { // 列出文件名或直属孩子。
+            //< __view.begin("").lane("path", STRING, path).lane("files", HASH, files).show().step(COMPARE, "目标是否为文件。");
+            if (files.containsKey(path)) { // 目标是否为文件。
+                //< __view.begin("").lane("path", STRING, path).show().step(RETURN_FUNCTION, "文件只显示末段名称。");
+                return List.of(path.substring(path.lastIndexOf('/')+1)); // 文件只显示末段名称。
+            }
+            List<String> names=new ArrayList<>(children.getOrDefault(path,Set.of())); // 复制直接子项，空目录没有子项。
+            //> __view.begin("").lane("path", STRING, path).show().step(READ, "复制直接子项，空目录没有子项。");
+            Collections.sort(names); // 按名称的字典序排列。
+            //> __view.begin("").lane("names", RESULT, names).show().step(WRITE, "按名称的字典序排列。");
+            //< __view.begin("").lane("names", RESULT, names).show().step(RETURN_FUNCTION, "返回当前时刻的名称副本。");
+            return names; // 返回当前时刻的名称副本。
+        }
+    }

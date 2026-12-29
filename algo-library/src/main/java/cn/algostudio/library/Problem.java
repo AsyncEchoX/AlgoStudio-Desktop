@@ -178,6 +178,7 @@ public record Problem(int number,String slug,boolean related) {
             case "broken-board-dominoes" -> "LCP 04";
             case "nGK0Fy" -> "LCP 17";
             case "stack-of-plates-lcci" -> "面试题 03.03";
+            case "volume-of-histogram-lcci" -> "面试题 17.21";
             default -> Integer.toString(number);
         };
     }

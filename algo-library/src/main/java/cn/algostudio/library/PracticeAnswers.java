@@ -55,6 +55,7 @@ public final class PracticeAnswers {
                 case 1125 -> thirds(numbers(input),vector(actual));
                 case 1126 -> happy(numbers(input),expected.length(),actual);
                 case 1136 -> close(expected,actual,MILLIONTH);
+                case 1148 -> duplicateGroups(actual).equals(duplicateGroups(expected));
                 default -> false;
             };
         } catch (IllegalArgumentException invalidAnswer) {
@@ -443,5 +444,16 @@ public final class PracticeAnswers {
             if (i>=2 && word.charAt(i-1)==c && word.charAt(i-2)==c) return false;
         }
         return true;
+    }
+
+    /** Keep group membership and multiplicities, while accepting either path order. */
+    private static Map<List<String>,Integer> duplicateGroups(String text) {
+        var counts=new HashMap<List<String>,Integer>();
+        for (String group:entries(text)) {
+            var paths=sortedEntries(group);
+            if (paths.size()<2) throw new IllegalArgumentException();
+            counts.merge(paths,1,Integer::sum);
+        }
+        return counts;
     }
 }

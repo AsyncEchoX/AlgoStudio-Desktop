@@ -1,0 +1,64 @@
+name=员工薪水中位数 · 同公司前后人数平衡
+topics=基础算法,数组与双指针
+format=三行依次输入员工编号数组、公司名数组和工资数组，空表各行写 []。按公司名、工资和编号排序后，输出各入选行的编号、公司名与工资。
+lc=569
+slug=median-employee-salary
+difficulty=3
+boundary=演示最多 32 名员工。编号互异，编号和工资都是有符号三十二位整数。公司名为 1 至 16 个英文字母，区分大小写并按 ASCII 顺序比较。中间两人即使同薪也都要返回，不计算平均数。
+scene=不先排列全体员工，只计算某名员工前面和后面各有多少人，能否确认他位于中间？
+pre=按工资和编号形成严格全序后，前后人数之差不超过一的位置恰好是中间位置。
+idea=逐个候选检查所有同公司员工。排在前面的加一，后面的减一，差值绝对值不超过一就选入。最后只对入选者做联合排序。
+proof=组长为 k，零基位置为 p 时，前后人数分别为 p 和 k 减一减 p。差值绝对值至多一恰好覆盖奇数组的一个中点或偶数组的两个中点。
+vars=balance 是前方人数减后方人数，earlier 是同事是否排在前面的判定，order 保存入选员工原下标。
+invariant=完成对一个候选的全部比较后，balance 已准确反映其同公司相对位置。
+time=O(n²)。每位员工都检查一次所有同事，入选者排序不超过 O(n log n)。
+space=O(n)。只需保存入选下标、排序空间和结果。
+mistakes=排除本人后再判断先后。比较工资和编号避免相减，以免极端整数溢出。
+pitch=我用排在两侧的人数差判断中位员工，筛选后再按要求整理输出。
+template=public List<String> medianSalary(int[] ids, String[] company, int[] salary) {\n    int n = ids.length;\n    List<Integer> order = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        int balance = 0;\n        for (int j = 0; j < n; ++j) {\n            if (i != j && company[i].equals(company[j])) {\n                boolean earlier = salary[j] < salary[i] || (salary[j] == salary[i] && ids[j] < ids[i]);\n                balance += earlier ? 1 : -1;\n            }\n        }\n        if (Math.abs(balance) <= 1) {\n            order.add(i);\n        }\n    }\n    order.sort(Comparator.comparing((Integer i) -> company[i]).thenComparingInt(i -> salary[i]).thenComparingInt(i -> ids[i]));\n    List<String> out = new ArrayList<>();\n    for (int i : order) {\n        String row = ids[i] + " " + company[i] + " " + salary[i];\n        out.add(row);\n    }\n    return out;\n}
+case=1 2 5 6 7|A A A A B|10 25 25 50 10 => [2 A 25, 5 A 25, 7 B 10]
+case=4 3 2 1|B A B A|9 5 4 5 => [1 A 5, 3 A 5, 2 B 4, 4 B 9]
+case=7 2 5|X X X|1 1 1 => [5 X 1]
+case=9|Acme|-1 => [9 Acme -1]
+case=[]|[]|[] => []
+run=int[] ids=in.ints();String[] company=in.words();int[] salary=in.ints(); in.check(ids.length <= 32 && ids.length == company.length && ids.length == salary.length,"列长度无效。"); in.check(Arrays.stream(ids).distinct().count()==ids.length,"员工编号重复。"); for(String c:company)in.check(c.matches("[A-Za-z]{1,16}"),"公司名无效。"); return s.medianSalary(ids,company,salary);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> medianSalary(int[] ids, String[] company, int[] salary) { // 逐个候选检查所有同公司员工。排在前面的加一，后面的减一，差值绝对值不超过一就选入。最后只对入选者做联合排序。
+        //< __view.begin("").lane("ids",ARRAY,ids).show().quiz("输入数组长度是多少？", ids.length, "按输入顺序逐个计数。").step(START, "不先排列全体员工，只计算某名员工前面和后面各有多少人，能否确认他位于中间？");
+        int n = ids.length; // 读取元素个数。
+        //> __view.begin("").lane("ids",ARRAY,ids).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        List<Integer> order = new ArrayList<>(); // 保存需要排序的原下标。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "保存需要排序的原下标。");
+        for (int i = 0; i < n; ++i) { // 访问每一条员工记录。
+        //> __view.begin("").lane("ids",ARRAY,ids,"i",i).show().step(ENTER_LOOP, "访问每一条员工记录。");
+            int balance = 0; // 初始化两侧人数差。
+            //> __view.begin("").scalar("balance",balance).show().step(UPDATE_VARIABLE, "初始化两侧人数差。");
+            for (int j = 0; j < n; ++j) { // 查找同公司其他同事。
+                if (i != j && company[i].equals(company[j])) { // 同公司且不是本人吗？
+                    boolean earlier = salary[j] < salary[i] || (salary[j] == salary[i] && ids[j] < ids[i]); // 工资更低或同薪编号更小吗？
+                    //> __view.begin("").scalar("earlier",earlier).scalar("i",i).scalar("j",j).show().step(UPDATE_VARIABLE, "工资更低或同薪编号更小吗？");
+                    balance += earlier ? 1 : -1; // 前方加一，后方减一。
+                    //> __view.begin("").scalar("balance",balance).show().step(UPDATE_VARIABLE, "前方加一，后方减一。");
+                }
+            }
+            //< __view.begin("").scalar("balance",balance).show().step(COMPARE, "前后人数之差是否至多一？");
+            if (Math.abs(balance) <= 1) { // 前后人数之差是否至多一？
+                order.add(i); // 登记待排序下标。
+                //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "登记待排序下标。");
+            }
+        }
+        order.sort(Comparator.comparing((Integer i) -> company[i]).thenComparingInt(i -> salary[i]).thenComparingInt(i -> ids[i])); // 按公司、工资、编号依次升序。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "按公司、工资、编号依次升序。");
+        List<String> out = new ArrayList<>(); // 逐项收集返回记录。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "逐项收集返回记录。");
+        for (int i : order) { // 按最终顺序访问入选者。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "按最终顺序访问入选者。");
+            String row = ids[i] + " " + company[i] + " " + salary[i]; // 还原该员工的完整记录。
+            //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "还原该员工的完整记录。");
+            out.add(row); // 收集中间行。
+            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "收集中间行。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回各公司中间位置的员工。");
+        return out; // 返回各公司中间位置的员工。
+    }

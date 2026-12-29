@@ -1,0 +1,65 @@
+name=石子游戏 V · 移动平衡点与前后缀最优
+topics=动态规划,数组与双指针
+lc=1563
+slug=stone-game-v
+difficulty=3
+format=首行输入按顺序排列的正整数石子价值，输出每轮保留较小和一段时可获得的最大累计分数。
+scene=固定区间左端，逐颗向右加入石子，观察可保留的左段最远能延伸到哪里。
+pre=了解区间前缀和与区间递推，正数数组的前缀和严格增加，可用移动边界代替重复查找。
+idea=按左端从右向左、右端从左向右填表。维护左段不超过总和一半的最后一个末位 p，通过前缀和后缀最优表直接查询能留下的最佳左段和右段。
+proof=合法左段的末位形成前缀，合法右段的起点形成后缀。等和时两类都可选。右端扩展只会增加总和，故边界不后退。以区间和加后续最优作为贡献即可常数时间合并两类。
+vars=left[l][r] 是从 l 起最晚到 r 的最佳保留贡献，right[l][r] 是至 r 止最早从 l 起的最佳贡献，p 跟踪最后合法左段末位。
+invariant=每次查询的贡献都来自严格更短的区间，前后缀最优表覆盖全部合法切点，不会包含整个当前区间。
+time=O(n²)，固定每个左端后平衡点至多向右移动 n 次，每个区间查询常数次。
+space=O(n²)，保存两张区间贡献表。
+boundary=没有可保留左段时 p 为左端减一，等和时同一切点的左右两侧都必须比较。
+mistakes=保留贡献包含该段总和，但最终答案只取整段继续切分的收益，不能额外加入原数组总和。
+pitch=我按正数区间的半和划分允许留下的左右两类，用移动边界定位范围，再用两张最优贡献表把三重枚举降到平方时间。
+template=public int stoneGameV(int[] stoneValue) {\n    int n = stoneValue.length;\n    int[] sum = new int[n + 1];\n    for (int i = 0; i < n; ++i) {\n        sum[i + 1] = sum[i] + stoneValue[i];\n    }\n    int[][] left = new int[n][n];\n    int[][] right = new int[n][n];\n    int ans = 0;\n    for (int l = n - 1; l >= 0; --l) {\n        left[l][l] = stoneValue[l];\n        right[l][l] = stoneValue[l];\n        int p = l - 1;\n        for (int r = l + 1; r < n; ++r) {\n            int value = sum[r + 1] - sum[l];\n            while (p + 1 < r && 2 * (sum[p + 2] - sum[l]) <= value) {\n                ++p;\n            }\n            int score = 0;\n            if (p >= l) {\n                score = left[l][p];\n            }\n            int q = p + 2;\n            if (2 * (sum[p + 1] - sum[l]) == value) {\n                q = p + 1;\n            }\n            if (q <= r) {\n                score = Math.max(score, right[q][r]);\n            }\n            int gain = value + score;\n            left[l][r] = Math.max(left[l][r - 1], gain);\n            right[l][r] = Math.max(right[l + 1][r], gain);\n            ans = score;\n        }\n    }\n    return ans;\n}
+case=6 2 3 4 5 5 => 18
+case=7 7 7 7 7 7 7 => 28
+case=4 => 0
+case=1 2 => 1
+run=int[] a=in.ints(); in.range(a.length,1,40); for(int z:a) in.range(z,1,1000000); return s.stoneGameV(a);
+%%
+    public int stoneGameV(int[] stoneValue) { // 移动平衡点与前后缀最优。
+        int n = stoneValue.length; // 记录石子总数。
+        //> t.row("石子",stoneValue).step(START,"记录石子总数。");
+        int[] sum = new int[n + 1]; // 准备前缀和。
+        for (int i = 0; i < n; ++i) { // 沿原序累加石子价值。
+            sum[i + 1] = sum[i] + stoneValue[i]; // 补齐新的前缀。
+        }
+        int[][] left = new int[n][n]; // 按固定左端记录最佳前缀贡献。
+        int[][] right = new int[n][n]; // 按固定右端记录最佳后缀贡献。
+        int ans = 0; // 单颗不能继续切分。
+        for (int l = n - 1; l >= 0; --l) { // 从较大的左端开始计算。
+            left[l][l] = stoneValue[l]; // 单颗被保留时只贡献自身。
+            right[l][l] = stoneValue[l]; // 初始化对应的后缀贡献。
+            int p = l - 1; // 暂时没有可保留左段。
+            for (int r = l + 1; r < n; ++r) { // 逐步向右扩大区间。
+                int value = sum[r + 1] - sum[l]; // 读取区间总和。
+                while (p + 1 < r && 2 * (sum[p + 2] - sum[l]) <= value) { // 若左段延长后仍不超过一半就继续。
+                    ++p; // 推进最后合法的左段末位。
+                }
+                int score = 0; // 准备比较两侧合法段。
+                //< t.quiz("这一轮能选择保留左段吗？",p>=l,"只有满足半和限制的非空前缀才能保留。").step(COMPARE,"存在非空可保留左段。");
+                if (p >= l) { // 存在非空可保留左段。
+                    score = left[l][p]; // 读取全部合法左段中的最优贡献。
+                }
+                int q = p + 2; // 默认从下一个切点开始允许保留右段。
+                if (2 * (sum[p + 1] - sum[l]) == value) { // 平衡点恰好等和。
+                    q = p + 1; // 同一切点也能保留右段。
+                }
+                if (q <= r) { // 有非空合法右段。
+                    score = Math.max(score, right[q][r]); // 比较右侧最佳保留贡献。
+                }
+                int gain = value + score; // 若以后保留整个当前区间，可获此贡献。
+                left[l][r] = Math.max(left[l][r - 1], gain); // 扩展左端固定的最优表。
+                right[l][r] = Math.max(right[l + 1][r], gain); // 扩展右端固定的最优表。
+                ans = score; // 最后一次计算对应完整区间。
+                //> t.row("石子",stoneValue).range(l,r+1).var("左段最远",p).var("右段最早",q).var("最优",ans).step(UPDATE_DP,"最后一次计算对应完整区间。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"返回结果。");
+        return ans; // 返回结果。
+    }

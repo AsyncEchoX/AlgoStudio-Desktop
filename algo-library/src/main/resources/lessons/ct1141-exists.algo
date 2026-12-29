@@ -1,0 +1,77 @@
+name=每日新用户统计 · 排除更早的登录记录
+topics=哈希表,字符串
+format=三行分别输入用户编号数组、活动类型数组、yyyy-MM-dd 日期数组。活动编号 0 至 4 依次代表登录、退出、职位、群组、主页。空表三行均写 []。每项输出日期和人数，空格分隔。
+lc=1107
+slug=new-users-daily-count
+difficulty=2
+boundary=演示最多 36 条记录，可乱序和重复。用户编号为三十二位整数，公历年份为 0001 至 9999。同一人同日多次登录只计一次，非登录活动不影响首次日期。输出按日期升序。
+scene=检查一条四月的登录时，需要寻找哪些能否定它是首次登录的证据？
+pre=更早的同用户登录会否定当前记录。同一用户同日登录可固定保留输入顺序最早的一条。
+idea=对窗口内每条登录记录，回查完整输入。若存在该用户更早的登录或同日更靠前的登录就跳过，否则按日期加一。
+proof=给每位用户的登录按日期及输入下标排序，唯一排首位的记录没有前驱。只有它能通过检查，因此既能排除窗口外的旧用户，也能去掉同日重复。
+vars=i 为候选记录，j 为反查记录，earlier 表示是否存在前驱，totals 保存各日人数。
+invariant=每个已累计的记录都是对应用户在全部历史中最早且唯一被选中的登录。
+time=O(n² + d log d)。每行至多扫描全部历史，再按 d 个日期排序。
+space=O(d)。存储日期计数、排序键和输出，不复制用户表。
+mistakes=反查时不能限制在统计窗口内。时间相同的记录需通过下标打破并列，不能互相排除。
+pitch=我给窗口中的每次登录查找更早的证据，同日用下标去重，只统计找不到前驱的记录。
+template=public List<String> newUsers(int[] ids, int[] types, String[] dates) {\n    int n = ids.length;\n    Map<String,Integer> totals = new HashMap<>();\n    for (int i = 0; i < n; ++i) {\n        if (types[i] == 0) {\n            String day = dates[i];\n            if (day.compareTo("2019-04-01") >= 0 && day.compareTo("2019-06-30") <= 0) {\n                boolean earlier = false;\n                for (int j = 0; j < n; ++j) {\n                    if (types[j] == 0 && ids[j] == ids[i]) {\n                        if (dates[j].compareTo(day) < 0 || (dates[j].equals(day) && j < i)) {\n                            earlier = true;\n                            break;\n                        }\n                    }\n                }\n                if (!earlier) {\n                    totals.merge(day,1,Integer::sum);\n                }\n            }\n        }\n    }\n    List<String> keys = new ArrayList<>(totals.keySet());\n    Collections.sort(keys);\n    List<String> out = new ArrayList<>();\n    for (String day : keys) {\n        String row = day + " " + totals.get(day);\n        out.add(row);\n    }\n    return out;\n}
+case=1 1 2 3 4 4|0 0 0 0 0 0|2019-04-01 2019-04-01 2019-04-01 2019-06-30 2019-03-31 2019-05-01 => [2019-04-01 2, 2019-06-30 1]
+case=1 1|1 0|2019-01-02 2019-04-03 => [2019-04-03 1]
+case=1 2|0 0|2019-07-01 2019-03-31 => []
+case=1 1|0 0|2019-05-15 2019-04-30 => [2019-04-30 1]
+case=[]|[]|[] => []
+run=int[] ids=in.ints(),types=in.ints();String[] dates=in.words(); in.check(ids.length <= 36 && types.length == ids.length && dates.length == ids.length,"列长度无效。"); for(int t:types)in.range(t,0,4); for(String x:dates){in.check(x.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"),"日期格式无效。"); int y=in.range(Integer.parseInt(x.substring(0,4)),1,9999),m=in.range(Integer.parseInt(x.substring(5,7)),1,12);  int[] days={31,28,31,30,31,30,31,31,30,31,30,31}; if(y%400==0 || y%4==0 && y%100!=0)days[1]++; in.range(Integer.parseInt(x.substring(8)),1,days[m-1]);} return s.newUsers(ids,types,dates);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> newUsers(int[] ids, int[] types, String[] dates) { // 对窗口内每条登录记录，回查完整输入。若存在该用户更早的登录或同日更靠前的登录就跳过，否则按日期加一。
+        //< __view.begin("").lane("ids",ARRAY,ids).show().quiz("输入数组长度是多少？", ids.length, "按输入顺序逐个计数。").step(START, "检查一条四月的登录时，需要寻找哪些能否定它是首次登录的证据？");
+        int n = ids.length; // 读取元素个数。
+        //> __view.begin("").lane("ids",ARRAY,ids).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        Map<String,Integer> totals = new HashMap<>(); // 准备统计各日期新用户人数。
+        //> __view.begin("").lane("totals",HASH,totals).show().step(UPDATE_VARIABLE, "准备统计各日期新用户人数。");
+        for (int i = 0; i < n; ++i) { // 枚举窗口中的候选登录。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "枚举窗口中的候选登录。");
+            //< __view.begin("").lane("types",ARRAY,types,"i",i).show().step(COMPARE, "当前活动是登录吗？");
+            if (types[i] == 0) { // 当前活动是登录吗？
+                String day = dates[i]; // 读取候选登录日期。
+                //> __view.begin("").scalar("day",day).show().step(UPDATE_VARIABLE, "读取候选登录日期。");
+                //< __view.begin("").scalar("day",day).show().step(COMPARE, "日期落在统计闭区间内吗？");
+                if (day.compareTo("2019-04-01") >= 0 && day.compareTo("2019-06-30") <= 0) { // 日期落在统计闭区间内吗？
+                    boolean earlier = false; // 尚未发现更早的记录。
+                    //> __view.begin("").scalar("earlier",earlier).show().step(UPDATE_VARIABLE, "尚未发现更早的记录。");
+                    for (int j = 0; j < n; ++j) { // 回查全表，包含窗口以外的日期。
+                        if (types[j] == 0 && ids[j] == ids[i]) { // 是否为同一个人的登录？
+                            //< __view.begin("").lane("dates",ARRAY,dates,"i",i,"j",j).show().step(COMPARE, "时间更早，或同日输入顺序更早吗？");
+                            if (dates[j].compareTo(day) < 0 || (dates[j].equals(day) && j < i)) { // 时间更早，或同日输入顺序更早吗？
+                                earlier = true; // 当前记录不会作为首日代表。
+                                //> __view.begin("").scalar("earlier",earlier).show().step(UPDATE_VARIABLE, "当前记录不会作为首日代表。");
+                                //< __view.begin("").scalar("j",j).show().step(EXIT_LOOP, "一个前驱就足以排除。");
+                                break; // 一个前驱就足以排除。
+                            }
+                        }
+                    }
+                    //< __view.begin("").scalar("earlier",earlier).show().step(COMPARE, "没有更早的同用户登录吗？");
+                    if (!earlier) { // 没有更早的同用户登录吗？
+                        totals.merge(day,1,Integer::sum); // 给这个首次登录日期增加一人。
+                        //> __view.begin("").lane("totals",HASH,totals).show().step(UPDATE_VARIABLE, "给这个首次登录日期增加一人。");
+                    }
+                }
+            }
+        }
+        List<String> keys = new ArrayList<>(totals.keySet()); // 收集有新用户的日期。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "收集有新用户的日期。");
+        Collections.sort(keys); // 按日期升序排列。
+        //> __view.begin("").lane("keys",ARRAY,keys).show().step(UPDATE_VARIABLE, "按日期升序排列。");
+        List<String> out = new ArrayList<>(); // 逐项收集返回记录。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "逐项收集返回记录。");
+        for (String day : keys) { // 逐日整理结果。
+        //> __view.begin("").scalar("day",day).show().step(ENTER_LOOP, "逐日整理结果。");
+            String row = day + " " + totals.get(day); // 输出日期和人数。
+            //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "输出日期和人数。");
+            out.add(row); // 写入统计记录。
+            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "写入统计记录。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回每日新用户人数。");
+        return out; // 返回每日新用户人数。
+    }

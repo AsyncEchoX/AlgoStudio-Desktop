@@ -1,0 +1,47 @@
+name=直方图的水量 · 单调栈分层结算
+topics=栈队列与堆
+difficulty=3
+lc=1721
+slug=volume-of-histogram-lcci
+scene=扫描直方图四、二、零、三、二、五，观察遇到三时怎样弹出低柱并把不同水层的面积分别累计。
+format=一行非负整数柱高，每根柱子宽 1。输出下雨后可以接住的总水量。柱形图可在动画工具栏切换。
+pre=柱高为 3、1、2 时，新来的 2 高于栈顶的 1。弹出低柱以后，才看得到左侧的 3，计算宽度时要减掉两块挡板。
+idea=按高度不增的顺序保存柱子下标。新柱更高时弹出凹底，用新栈顶和当前柱作为两侧挡板，以一层矩形结算积水。
+proof=每个被弹出的底只负责高于该底且不超过两侧较低挡板的一层。已结算的下层不会再次出现，因此横向分层求和与逐列计算等价。
+vars=st 保存候选左墙，bottom 是当前层底部，l 和 r 是两侧墙，height 是本层增高。
+invariant=栈中只保留还可能成为左边界的柱子，已经结算的高度层不会重复计水。
+time=O(n)，每根柱子至多进栈出栈各一次。
+space=O(n)，单调下降时需要保留全部柱子。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　4 2 0 3 2 5 → 9　[] → 0
+mistakes=弹出后栈空说明没有左墙，不可以继续读栈顶。横向宽度要去掉两堵墙自身。
+pitch=我采用单调栈分层结算。按高度不增的顺序保存柱子下标。栈中只保留还可能成为左边界的柱子，已经结算的高度层不会重复计水。 时间复杂度为 O(n)，每根柱子至多进栈出栈各一次。
+template=public long trap(int[] h) {\n    Deque<Integer> st = new ArrayDeque<>();\n    long water = 0;\n    for (int r = 0; r < h.length; r++) {\n        while (!st.isEmpty() && h[r] > h[st.getLast()]) {\n            int bottom = st.removeLast();\n            if (st.isEmpty()) break;\n            int l = st.getLast();\n            int height = Math.min(h[l], h[r]) - h[bottom];\n            water += (long)height * (r - l - 1);\n        }\n        st.addLast(r);\n    }\n    return water;\n}
+case=0 1 0 2 1 0 1 3 2 1 2 1 => 6
+case=4 2 0 3 2 5 => 9
+case=[] => 0
+case=2 2 => 0
+case=2147483647 0 0 2147483647 => 4294967294
+run=int[] a=in.ints(); for(int x:a)in.check(x>=0,"高度不能为负"); return s.trap(a);
+%%
+    public long trap(int[] h) { // 按水平水层而非竖直列结算
+        Deque<Integer> st = new ArrayDeque<>(); // 按高度不增存放下标
+        long water = 0; // 累积宽整数面积
+        //> t.row("柱高",h).row("候选墙下标",STACK,st).var("water",0).step(START,"碰到更高的右墙，就弹出可能蓄水的底部。");
+        for (int r = 0; r < h.length; r++) { // 按从左到右寻找右墙
+            //< t.use("柱高").ptr("r",r).focus(r).quiz("需要弹出栈顶吗？",!st.isEmpty()&&h[r]>h[st.getLast()],"新墙高于栈顶才形成上升。").step(COMPARE,"检查右端高度 "+h[r]+"。");
+            while (!st.isEmpty() && h[r] > h[st.getLast()]) { // 找到了高于底部的右墙
+                int bottom = st.removeLast(); // 弹出底部
+                //> t.row("候选墙下标",STACK,st).use("柱高").focus(bottom,r).var("bottom",bottom).step(POP,"候选底部位于 "+bottom+"。");
+                if (st.isEmpty()) break; // 左侧无墙时不能蓄水
+                int l = st.getLast(); // 新栈顶是左侧挡板
+                int height = Math.min(h[l], h[r]) - h[bottom]; // 只结算比底部高出的部分
+                //> t.use("柱高").ptr("l",l,"底",bottom,"r",r).range(l+1,r).focus(l,r).var("增高",height).step(SELECT_RANGE,"本层宽 "+(r-l-1)+"，高 "+height+"。");
+                water += (long)height * (r - l - 1); // 乘法前先加宽
+                //> t.var("water",water).step(UPDATE_VARIABLE,"累计蓄水 "+water+"。");
+            }
+            st.addLast(r); // 当前柱将来可能成为左墙
+            //> t.row("候选墙下标",STACK,st).focus(st.size()-1).use("柱高").range(-1,-1).focus(r).step(PUSH,"下标 "+r+" 入栈。");
+        }
+        //< t.var("water",water).step(RETURN_FUNCTION,"余下候选缺少更高右墙，结算结束。");
+        return water; // 总水量
+    }

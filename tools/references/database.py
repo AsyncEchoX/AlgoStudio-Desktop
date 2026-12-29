@@ -229,6 +229,22 @@ def movie_rating(db, query, data):
     return records(rows(db.execute(query), "results"))
 
 
+def first_logins(db, query, data):
+    db.execute("CREATE TABLE Traffic(user_id INTEGER, activity TEXT, activity_date TEXT)")
+    ids, kinds, dates = map(values, data.split("|"))
+    names = ("login", "logout", "jobs", "groups", "homepage")
+    db.executemany("INSERT INTO Traffic VALUES(?,?,?)",
+                   zip(map(int, ids), (names[int(k)] for k in kinds), dates, strict=True))
+    return records(rows(db.execute(query), "login_date", "user_count"))
+
+
+def median_employee(db, query, data):
+    db.execute("CREATE TABLE Employee(id INTEGER PRIMARY KEY, company TEXT, salary INTEGER)")
+    ids, companies, wages = map(values, data.split("|"))
+    db.executemany("INSERT INTO Employee VALUES(?,?,?)", zip(map(int, ids), companies, map(int, wages), strict=True))
+    return records(rows(db.execute(query), "id", "company", "salary"))
+
+
 FIXTURES = {
     421: exams,
     715: triangles,
@@ -249,4 +265,6 @@ FIXTURES = {
     1086: closest_points,
     1120: managers,
     1132: movie_rating,
+    1141: first_logins,
+    1150: median_employee,
 }

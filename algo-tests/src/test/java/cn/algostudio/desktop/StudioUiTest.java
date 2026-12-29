@@ -1794,14 +1794,24 @@ public class StudioUiTest {
         });
     }
     @Test @Order(305) void expandedRanksOpenAndKeepStateInAllLanguages()throws Exception{
-        for(int rank:List.of(300,301,339,494,500,501,703,772,1000,1100,1136,1151,1160)){
+        for(int rank:List.of(300,301,339,494,500,501,703,772,1000,1100,1136,1149,1151,1160)){
             if(rank>CodeTop.LIMIT)continue;
             var entry=cn.algostudio.library.CodeTop.atRank(rank).orElseThrow();
             openRank(rank,rank<=300?300:rank<=500?500:CodeTop.LIMIT);
             var example=entry.lesson().examples().getFirst();
             ui(()->app.current().runFromStart(example.input()));
             until(()->app.current().ready()&&!app.current().loading);
-            int at=fx(()->app.current().player.trace().size()/2);
+            int at=fx(()->{
+                var trace=app.current().player.trace();
+                if(rank==1000){
+                    // Stop on the first item of the second group, just after writing a[3].
+                    for(int i=0;i<trace.size();i++)for(var lane:trace.at(i).board().lanes())
+                        if(lane.name().equals("a")&&Integer.valueOf(3).equals(lane.pointers().get("p")))
+                            return i;
+                    throw new AssertionError("Missing output cursor at 3");
+                }
+                return trace.size()/2;
+            });
             ui(()->app.current().seek(at));
             for(Language lang:languages){
                 switchToSource(lang);
@@ -1814,6 +1824,20 @@ public class StudioUiTest {
                     assertEquals(example.expected(),s.player.trace().result());
                     assertEquals(lang,s.language);
                     assertEquals(entry.lessonId(),s.lesson.id());
+                    if(rank==1000){
+                        var a=s.player.frame().board().lanes().stream().filter(l->l.name().equals("a")).findFirst().orElseThrow();
+                        assertEquals(3,a.pointers().get("p"));
+                        assertEquals(List.of("2","2","2","1"),a.values().subList(0,4));
+                    }
+                    if(rank==1149){
+                        var bars=(Button)s.lookup("#chart-toggle");
+                        assertTrue(bars.isVisible());
+                        // Disable bars in the first language and preserve that choice on each switch.
+                        assertEquals(lang==languages.getFirst(),bars.getStyleClass().contains("selected-icon"));
+                        if(lang==languages.getFirst())bars.fire();
+                        assertFalse(bars.getStyleClass().contains("selected-icon"));
+                        assertEquals(at,s.player.index());
+                    }
                 });
                 if(lang.ordinal()==rank%3){
                     ui(()->app.setTheme(switch(rank){case 300,494 -> "黑色";case 500 -> "米色";default -> "白色";}));

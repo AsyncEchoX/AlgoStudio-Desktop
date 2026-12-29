@@ -116,4 +116,13 @@ class PracticeAnswersTest {
     @Test void fixedLengthAveragesAllowRounding() {
         check(1136,"0 0 1\n3","0.3333333333333333","0.333333","0.333","-0.333333","1/3");
     }
+
+    @Test void duplicateFilesMayChangeBothOrdersButNotGroupMembership() {
+        check(1148,"a 1.x(p) 2.x(q);b 3.x(p) 4.x(q)",
+                "[[a/1.x,b/3.x],[a/2.x,b/4.x]]","[[b/4.x,a/2.x],[b/3.x,a/1.x]]",
+                "[[a/1.x,b/4.x],[a/2.x,b/3.x]]","[[a/1.x,b/3.x],[a/1.x,b/3.x]]",
+                "[[a/1.x,b/3.x],[a/2.x]]","[[a/1.x,b/3.x,a/2.x,b/4.x]]",
+                "[[a/1.x,b/3.x],[a/2.x,b/4.x],[a/1.x,b/3.x]]","[[a/1.x,b/3.x],notAList]");
+        check(1148,"a 1.x(p) 2.x(q)","[]","[ ]","[[]]","[a/1.x,a/2.x]","[[a/1.x]]");
+    }
 }

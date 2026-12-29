@@ -85,7 +85,7 @@ final class StudyView extends BorderPane implements Controls.Target {
         LanguageState state=transfer==null?null:transfer.snapshot();
         switching=state;
         canvas=state==null?new VisualBoard():state.board();
-        chart=state==null?Set.of("container","rain","histogram").contains(lesson.id()):state.chart();
+        chart=state==null?Set.of("container","rain","histogram","ct1149-rain","ct1149-rain-stack").contains(lesson.id()):state.chart();
         canvas.setBars(chart);
         input=state==null?store.get("input",lesson.id(),lesson.examples().getFirst().input()):state.input();
         reading=new Reading(this);
@@ -252,7 +252,7 @@ final class StudyView extends BorderPane implements Controls.Target {
         var zoomIn=icon("plus","放大 · Ctrl + 滚轮",()->canvas.zoom(1.16));
         var fit=icon("fit","复位视图、展开节点 · 拖动画布平移，双击空白复位",canvas::resetView);
         var focus=icon("center","定位当前操作",canvas::focusActive);
-        var bars=chartToggle=icon("chart","方块或柱状图",()->{});
+        var bars=chartToggle=id(icon("chart","方块或柱状图",()->{}),"chart-toggle");
         if(chart)bars.getStyleClass().add("selected-icon");
         bars.setOnAction(e->{chart=!chart;canvas.setBars(chart);bars.getStyleClass().remove("selected-icon");if(chart)bars.getStyleClass().add("selected-icon");});
         var choices=menu("more","更多视图与相关算法");

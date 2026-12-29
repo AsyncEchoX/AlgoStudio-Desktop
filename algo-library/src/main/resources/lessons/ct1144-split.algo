@@ -1,0 +1,52 @@
+name=石子游戏 V · 逐区间尝试全部切点
+topics=动态规划
+lc=1563
+slug=stone-game-v
+difficulty=3
+format=首行输入按顺序排列的正整数石子价值，输出每轮保留较小和一段时可获得的最大累计分数。
+scene=在六、二、三中分别从六后和二后切开，比较保留的和与随后可能得到的分数。
+pre=能从前缀和得到左右段的总和，知道按长度填表可以先解决严格更短的子问题。
+idea=对每个区间枚举首个切点。左和不大于右和时尝试保留左段，右和不大于左和时尝试保留右段，比较立即得分与后续最优之和。
+proof=任何非单颗方案都必须先选一个切点并保留允许的一侧，随后只与该侧石子相关。枚举切点和所有允许侧可完整覆盖最优策略。
+vars=dp[l][r] 表示闭区间继续切分能得到的最高分，a 和 b 分别是当前切点两侧的和。
+invariant=按长度计算时两侧的最优分都已求出，遍历切点过程中保留已尝试方案的最大值。
+time=O(n³)，平方个区间各自至多尝试线性个切点。
+space=O(n²)，区间表以及前缀和数组。
+boundary=等和时即时分相同但后续分数可能不同，只有单颗时区间收益为零。
+mistakes=不能只挑本轮得分最高的切点，还要把保留段的最优继续得分算入。
+pitch=我以第一次切分分类，把合法保留段的总和与其后续收益一起比较，逐步从短区间求出整段的最大分数。
+template=public int stoneGameV(int[] stoneValue) {\n    int n = stoneValue.length;\n    int[] sum = new int[n + 1];\n    for (int i = 0; i < n; ++i) {\n        sum[i + 1] = sum[i] + stoneValue[i];\n    }\n    int[][] dp = new int[n][n];\n    for (int size = 2; size <= n; ++size) {\n        for (int l = 0; l <= n - size; ++l) {\n            int r = l + size - 1;\n            for (int p = l; p < r; ++p) {\n                int a = sum[p + 1] - sum[l];\n                int b = sum[r + 1] - sum[p + 1];\n                if (a <= b) {\n                    dp[l][r] = Math.max(dp[l][r], a + dp[l][p]);\n                }\n                if (b <= a) {\n                    dp[l][r] = Math.max(dp[l][r], b + dp[p + 1][r]);\n                }\n            }\n        }\n    }\n    return dp[0][n - 1];\n}
+case=6 2 3 4 5 5 => 18
+case=7 7 7 7 7 7 7 => 28
+case=4 => 0
+case=1 2 => 1
+run=int[] a=in.ints(); in.range(a.length,1,40); for(int z:a) in.range(z,1,1000000); return s.stoneGameV(a);
+%%
+    public int stoneGameV(int[] stoneValue) { // 逐区间尝试全部切点。
+        int n = stoneValue.length; // 记录石子总数。
+        //> t.row("石子",stoneValue).step(START,"记录石子总数。");
+        int[] sum = new int[n + 1]; // 准备前缀和。
+        for (int i = 0; i < n; ++i) { // 沿原序累加石子价值。
+            sum[i + 1] = sum[i] + stoneValue[i]; // 补齐新的前缀。
+        }
+        int[][] dp = new int[n][n]; // 单颗区间默认得零分。
+        for (int size = 2; size <= n; ++size) { // 从最短可切区间开始。
+            for (int l = 0; l <= n - size; ++l) { // 定位左端。
+                int r = l + size - 1; // 确定右端。
+                for (int p = l; p < r; ++p) { // 切在 p 与下一项之间。
+                    int a = sum[p + 1] - sum[l]; // 计算左侧总和。
+                    int b = sum[r + 1] - sum[p + 1]; // 计算右侧总和。
+                    //< t.var("切点",p).var("左和",a).var("右和",b).quiz("可以保留左半段吗？",a<=b,"较小的一侧可保留，等和时两边都允许。").step(COMPARE,"左侧较小或相等时可以留下。");
+                    if (a <= b) { // 左侧较小或相等时可以留下。
+                        dp[l][r] = Math.max(dp[l][r], a + dp[l][p]); // 加入左侧即时收益与后续收益。
+                    }
+                    if (b <= a) { // 等和时仍要尝试右侧。
+                        dp[l][r] = Math.max(dp[l][r], b + dp[p + 1][r]); // 比较右侧即时收益与后续收益。
+                        //> t.var("区间最佳",dp[l][r]).step(UPDATE_DP,"比较右侧即时收益与后续收益。");
+                    }
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"读取整排石子的最优分数。");
+        return dp[0][n - 1]; // 读取整排石子的最优分数。
+    }
