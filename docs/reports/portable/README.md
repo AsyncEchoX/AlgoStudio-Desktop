@@ -18,6 +18,10 @@
 | 1050 | [708942f](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52544844033) | 1,218 | 0 | 0 |
 | 1120 | [0dfb1b8](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52549810499) | 1,293 | 0 | 0 |
 | 1160 | [2d71742](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52565839541) | 1,337 | 0 | 0 |
+| 1160 | [c0605e2](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52569680827) | 1,337 | 0 | 0 |
+| 1160 | [b8ac4f6](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802) | 1,337 | 0 | 0 |
+
+同一题量的多条记录对应不同提交，不相加。无界面测试不含 JavaFX 的首次布局和 Windows 安装，另见[构建中的问题与复测](../windows/README.md#已排除的失败构建)。
 
 ## 隔离的 Linux 回归
 
