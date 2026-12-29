@@ -1,0 +1,85 @@
+name=网络爬虫 · 离线站内广度搜索
+topics=图论,字符串
+format=第一行输入以空格分开的完整网址，第二行输入链接矩阵，每行用两个从零起的页面编号表示来源和目标，行间分号分隔，无链接写 []。第三行输入起点编号。输出站内可达网址列表。
+lc=1236
+slug=web-crawler
+difficulty=2
+boundary=演示用 1 至 12 个互异的 http 网址，主机只含小写字母、数字、点和连字符，路径可含小写字母、数字、斜线、下划线、点和连字符。每个网址最多 80 字符，无端口或查询参数。最多 24 条链接，允许重边和环，完全不联网。
+scene=在输入的网页链接图里设置一条站外捷径，观察为什么不能借它抵达另一个同站页面。
+pre=网址的主机部分从协议分隔符之后开始，到下一条斜线之前结束。
+idea=提取各页面主机并与起点比较。从起点入队，每次沿离线链接表查找站内且尚未登记的页面，最后按编号顺序输出。
+proof=入队的每个页面都有一条完全在站内的访问链。反过来，对最短访问链长度归纳，每个可达页面都将被其前驱发现。入队标记让环和重边不会导致重复。
+vars=host 记录主机名，seen 记录已发现页面，q 是等待展开的页面编号。
+invariant=每个已发现页面都与起点同主机且可以沿站内链接抵达。
+time=O(nL + nE + EL)。n 个页面，E 条链接，主机长度上限 L，每个页面最多扫描一次链接表。
+space=O(nL + n)。保存主机字符串、访问状态和队列。
+mistakes=仅检查网址前缀会把名称相近的其他主机也纳入，必须比较完整主机。
+pitch=我把解析器输出作为离线邻接关系，从起点做分层遍历，检查主机和访问记录后才允许入队。
+template=public List<String> crawl(String[] urls, int[][] links, int start) {\n    int n = urls.length;\n    String[] host = new String[n];\n    for (int i = 0; i < n; ++i) {\n        String url = urls[i];\n        int end = url.indexOf('/', 7);\n        if (end < 0) {\n            end = url.length();\n        }\n        host[i] = url.substring(7, end);\n    }\n    int[] seen = new int[n];\n    seen[start] = 1;\n    Deque<Integer> q = new ArrayDeque<>();\n    q.addLast(start);\n    while (!q.isEmpty()) {\n        int u = q.removeFirst();\n        for (int[] p : links) {\n            if (p[0] == u) {\n                int v = p[1];\n                if (seen[v] == 0 && host[v].equals(host[start])) {\n                    seen[v] = 1;\n                    q.addLast(v);\n                }\n            }\n        }\n    }\n    List<String> out = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        if (seen[i] == 1) {\n            out.add(urls[i]);\n        }\n    }\n    return out;\n}
+case=http://a.io http://a.io/b http://a.io.net http://a.io/c|0 1;0 2;2 3|0 => [http://a.io, http://a.io/b]
+case=http://x http://x/a|0 1;1 0;0 1|1 => [http://x, http://x/a]
+case=http://a http://b|0 1|0 => [http://a]
+case=http://a http://a/x|[]|1 => [http://a/x]
+case=http://a|0 0|0 => [http://a]
+run=String[] w=in.words();int[][] e=in.grid();int n=w.length; in.check(n>=1 && n<=12 && new HashSet<>(List.of(w)).size()==n,"网页数量或唯一性无效。"); for(String x:w)in.check(x.length()<=80 && x.matches("http:[/][/][a-z0-9]+([.-][a-z0-9]+)*(/[a-z0-9_./-]*)?"),"网址无效。"); in.check(e.length <= 24 && (e.length == 0 || e[0].length == 2),"链接矩阵格式无效。"); for(int[] p:e)for(int x:p)in.range(x,0,n-1); int start=in.range(in.num(),0,n-1); return s.crawl(w,e,start);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> crawl(String[] urls, int[][] links, int start) { // 提取各页面主机并与起点比较。从起点入队，每次沿离线链接表查找站内且尚未登记的页面，最后按编号顺序输出。
+        //< __view.begin("").lane("urls",ARRAY,urls).show().quiz("输入数组长度是多少？", urls.length, "按输入顺序逐个计数。").step(START, "在输入的网页链接图里设置一条站外捷径，观察为什么不能借它抵达另一个同站页面。");
+        int n = urls.length; // 读取元素个数。
+        //> __view.begin("").lane("urls",ARRAY,urls).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        String[] host = new String[n]; // 为每个网页保存完整主机名。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "为每个网页保存完整主机名。");
+        for (int i = 0; i < n; ++i) { // 逐个解析已给出的网址。
+        //> __view.begin("").lane("urls",ARRAY,urls,"i",i).show().step(ENTER_LOOP, "逐个解析已给出的网址。");
+            String url = urls[i]; // 仅解析文本，不访问网络。
+            //> __view.begin("").scalar("url",url).show().step(UPDATE_VARIABLE, "仅解析文本，不访问网络。");
+            int end = url.indexOf('/', 7); // 在协议之后查找路径开始位置。
+            //> __view.begin("").scalar("end",end).show().step(UPDATE_VARIABLE, "在协议之后查找路径开始位置。");
+            //< __view.begin("").scalar("end",end).show().step(COMPARE, "是否没有路径部分？");
+            if (end < 0) { // 是否没有路径部分？
+                end = url.length(); // 没有路径时主机一直延伸到串末。
+                //> __view.begin("").scalar("end",end).show().step(UPDATE_VARIABLE, "没有路径时主机一直延伸到串末。");
+            }
+            host[i] = url.substring(7, end); // 按边界提取主机名。
+            //> __view.begin("").lane("host",ARRAY,host,"i",i).show().step(UPDATE_VARIABLE, "按边界提取主机名。");
+        }
+        int[] seen = new int[n]; // 建立去重标志。
+        //> __view.begin("").lane("seen",ARRAY,seen).show().step(UPDATE_VARIABLE, "建立去重标志。");
+        seen[start] = 1; // 起始页面也属于答案。
+        //> __view.begin("").lane("seen",ARRAY,seen,"start",start).show().step(WRITE, "起始页面也属于答案。");
+        Deque<Integer> q = new ArrayDeque<>(); // 等待解析的网页编号。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "等待解析的网页编号。");
+        q.addLast(start); // 从起始网页展开。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "从起始网页展开。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int u = q.removeFirst(); // 读取一个站内页面。
+            //> __view.begin("").scalar("u",u).lane("q",QUEUE,q).show().step(DEQUEUE, "读取一个站内页面。");
+            for (int[] p : links) { // 直接读取离线解析器提供的链接。
+                if (p[0] == u) { // 只考虑当前网页上的链接。
+                    int v = p[1]; // 读取链接指向的页面。
+                    //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "读取链接指向的页面。");
+                    //< __view.begin("").lane("host",ARRAY,host,"v",v,"start",start).show().step(COMPARE, "要求页面未访问且完整主机名一致。");
+                    if (seen[v] == 0 && host[v].equals(host[start])) { // 要求页面未访问且完整主机名一致。
+                        seen[v] = 1; // 入队时标记，防止重复。
+                        //> __view.begin("").lane("seen",ARRAY,seen,"v",v).show().step(WRITE, "入队时标记，防止重复。");
+                        q.addLast(v); // 将新页面加入待处理队列。
+                        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "将新页面加入待处理队列。");
+                    }
+                }
+            }
+        }
+        List<String> out = new ArrayList<>(); // 准备按输入顺序输出。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备按输入顺序输出。");
+        for (int i = 0; i < n; ++i) { // 按编号依次读取网址。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "按编号依次读取网址。");
+            //< __view.begin("").scalar("i",i).show().step(COMPARE, "判断是否可以从起点沿站内链接抵达。");
+            if (seen[i] == 1) { // 判断是否可以从起点沿站内链接抵达。
+                out.add(urls[i]); // 收录可达页面。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "收录可达页面。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回全部站内可达网址。");
+        return out; // 返回全部站内可达网址。
+    }

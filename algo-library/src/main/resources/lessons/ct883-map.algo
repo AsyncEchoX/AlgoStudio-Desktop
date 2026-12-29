@@ -1,0 +1,42 @@
+name=单词频率 · 建立词频表
+topics=哈希表
+format=第一行输入全书单词，第二行输入查询单词，以空格分隔，空序列写 []。输出计数列表。
+boundary=课堂每行至多 40 个单词，每个词由 1 至 16 个小写字母组成，允许重复查询。
+template=public int[] queries(String[] book,String[] asks) {\n    int[] out = new int[asks.length];\n    Map<String,Integer> count = new HashMap<>();\n    for (String x:book) {\n        count.merge(x,1,Integer::sum);\n    }\n    for (int i=0;i<asks.length;i++) {\n        String word = asks[i];\n        out[i] = count.getOrDefault(word,0);\n    }\n    return out;\n}
+lc=1602
+difficulty=2
+slug=words-frequency-lcci
+scene=连续两次询问同一个词，只要书没有改变，就可以复用同一份统计结果。
+pre=哈希表以完整单词为键，未出现过的键可直接按零次处理。
+idea=读书时逐词累加频次，随后每个查询只读一次频次表，将对应次数填入答案。
+proof=初始各词次数均为零。每读一词恰为该词增加一，故读完全书后每个键的计数精确等于出现次数。查询不会改动它。
+vars=count 是频次表，x 是当前读入的词，word 是当前查询，out 保存结果。
+invariant=每处理完一段前缀，表中各键的次数等于该词在此前缀中的出现次数。
+time=平均 O(n+q)，单词长度有界，预处理 n 个词后每次查询平均 O(1)。
+space=O(d)，d 是书中不同词的数量。
+mistakes=词频是出现次数而非是否存在。查询缺失单词时要返回零。
+pitch=我先把书读取一次建立词频索引，此后重复询问和首次询问一样快。
+case=i have a pen have|have a you have => [2, 1, 0, 2]
+case=[]|x => [0]
+case=a b|[] => []
+case=cat cat dog|cat dog => [2, 1]
+run=String[] book=in.words(), asks=in.words(); for(String[] seq:new String[][]{book,asks}){ in.check(seq.length<=40,"每行至多 40 个词。"); for(String x:seq) in.check(x.matches("[a-z]{1,16}"),"每个单词由 1 至 16 个小写字母组成。"); } return s.queries(book,asks);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] queries(String[] book,String[] asks) { // 按顺序执行一组词频查询。
+        //< __view.begin("").lane("book", ARRAY, book).lane("asks", ARRAY, asks).show().step(START, "每个查询保留单独的答案位置。");
+        int[] out = new int[asks.length]; // 每个查询保留单独的答案位置。
+        Map<String,Integer> count = new HashMap<>(); // 建立空词频表。
+        for (String x:book) { // 按顺序读书。
+            count.merge(x,1,Integer::sum); // 本词出现次数加一。
+            //> __view.begin("").scalar("x", x).lane("count", HASH, count).show().step(WRITE, "本词出现次数加一。");
+        }
+        for (int i=0;i<asks.length;i++) { // 逐个处理查询。
+            String word = asks[i]; // 读取要查的完整单词。
+            //> __view.begin("").scalar("i", i).scalar("word", word).lane("asks", ARRAY, asks, "i", i).show().quiz("现在处理下标几的查询？", i, "读取要查的完整单词。").step(READ, "读取要查的完整单词。");
+            out[i] = count.getOrDefault(word,0); // 直接读取次数，缺失则写入零。
+            //> __view.begin("").lane("out", RESULT, out, "i", i).scalar("i", i).scalar("word", word).lane("count", HASH, count).show().step(WRITE, "直接读取次数，缺失则写入零。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "按查询顺序返回全部计数。");
+        return out; // 按查询顺序返回全部计数。
+    }

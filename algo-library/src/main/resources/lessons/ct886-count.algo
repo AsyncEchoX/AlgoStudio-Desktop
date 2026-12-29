@@ -1,0 +1,62 @@
+name=二叉树的最近公共祖先 II · 后序统计命中数
+topics=二叉树
+format=首行紧凑层序，缺失写 null，空树写 []。次行两个目标值，用空格分隔。输出节点值或 null。
+boundary=至多 63 个层序位置，所有值为有符号 32 位整数。树中节点值唯一，目标值不同。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode lowestCommonAncestor(TreeNode root,TreeNode p,TreeNode q) {\n    TreeNode[] answer = new TreeNode[1];\n    int found = visit(root,p,q,answer);\n    return answer[0];\n}\nprivate int visit(TreeNode node,TreeNode p,TreeNode q,TreeNode[] answer) {\n    if (node==null) {\n        return 0;\n    }\n    int count = visit(node.left,p,q,answer);\n    count += visit(node.right,p,q,answer);\n    if (node==p || node==q) {\n        count++;\n    }\n    if (count==2 && answer[0]==null) {\n        answer[0] = node;\n    }\n    return count;\n}
+lc=1644
+difficulty=2
+slug=lowest-common-ancestor-of-a-binary-tree-ii
+scene=在访问目标节点 5 后继续检查它的孩子，看看另外一个目标 4 是否确实位于这棵树中。
+pre=后序先处理孩子，父节点可以把左右两侧的命中数累加。
+idea=递归统计子树中的目标个数，依次加上左右贡献和根本身。在第一次得到二时记住根，最后返回这个记录。
+proof=同时含两目标的子树根恰为它们的公共祖先，构成一条链。后序最先访问到的是最深的一个。若有任一目标缺失，任何子树都无法达到二。
+vars=p 与 q 是目标引用，count 记录子树命中数，answer 保存首次同时命中的根。
+invariant=子树返回的数量准确覆盖其所有目标，已经找到的最低祖先不会被更高祖先覆盖。
+time=O(n)，所有节点各访问一次。
+space=O(h)，递归调用深度随树高变化。
+mistakes=命中一个目标不能马上返回该节点，仍要到下面确认另一个目标存在。
+pitch=我把存在性和汇合位置放进同一次后序遍历，用命中数二作为确认条件。
+case=3 5 1 6 2 0 8 null null 7 4|5 4 => 5
+case=3 5 1|5 1 => 3
+case=3 5 1|3 9 => null
+case=[]|1 2 => null
+run=String[] nodeTokens = in.words(); in.check(nodeTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode node = nodeTokens.length == 0 || nodeTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(nodeTokens[0])); Deque<Solution.TreeNode> nodeQueue = new ArrayDeque<>(); if (node != null) nodeQueue.add(node); int nodeIndex = 1; while (nodeIndex < nodeTokens.length && !nodeQueue.isEmpty()) {     var nodeParent = nodeQueue.remove();     for (int nodeSide = 0; nodeSide < 2 && nodeIndex < nodeTokens.length; ++nodeSide) {         String nodeToken = nodeTokens[nodeIndex++];         if (nodeToken.equals("null")) continue;         var nodeChild = new Solution.TreeNode(Integer.parseInt(nodeToken));         if (nodeSide == 0) nodeParent.left = nodeChild;         else nodeParent.right = nodeChild;         nodeQueue.add(nodeChild);     } } while (nodeIndex < nodeTokens.length) in.check(nodeTokens[nodeIndex++].equals("null"), "树中有节点缺少父节点。"); int[] keys=in.ints(); in.check(keys.length==2,"目标数量不合要求。"); Map<Integer,Solution.TreeNode> dict=new HashMap<>(); List<Solution.TreeNode> queue=new ArrayList<>(); if(node!=null) queue.add(node); for(int i=0;i<queue.size();i++){ var v=queue.get(i); in.check(dict.put(v.val,v)==null,"节点值须唯一。"); for(var child:new Solution.TreeNode[]{v.left,v.right}) if(child!=null){ queue.add(child);  } } var selected=new Solution.TreeNode[keys.length]; Set<Integer> unique=new HashSet<>(); for(int i=0;i<keys.length;i++){ int k=keys[i]; in.check(unique.add(k),"目标互不相同。"); if(!dict.containsKey(k)) dict.put(k,new Solution.TreeNode(k)); selected[i]=dict.get(k); } var result=s.lowestCommonAncestor(node,selected[0],selected[1]); return result==null?"null":Integer.toString(result.val);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode lowestCommonAncestor(TreeNode root,TreeNode p,TreeNode q) { // 两个目标都存在时才返回祖先。
+        //< __view.begin("").node("root", root).node("p", p).node("q", q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "没有同时命中时保留空。");
+        TreeNode[] answer = new TreeNode[1]; // 没有同时命中时保留空。
+        int found = visit(root,p,q,answer); // 统计整棵树内的目标。
+        //> __view.begin("").scalar("found", found).lane("answer", ARRAY, answer).show().step(READ, "统计整棵树内的目标。");
+        //< __view.begin("").scalar("found", found).lane("answer", ARRAY, answer).show().step(RETURN_FUNCTION, "返回首次同时命中的根或空。");
+        return answer[0]; // 返回首次同时命中的根或空。
+    }
+    private int visit(TreeNode node,TreeNode p,TreeNode q,TreeNode[] answer) { // 统计当前子树命中数量。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空树不会命中。");
+        if (node==null) { // 空树不会命中。
+            //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(0).step(RETURN_FUNCTION, "空树贡献零。");
+            return 0; // 空树贡献零。
+        }
+        int count = visit(node.left,p,q,answer); // 先计算左侧数量。
+        //> __view.begin("").node("node", node).scalar("count", count).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "先计算左侧数量。");
+        count += visit(node.right,p,q,answer); // 合并右侧数量。
+        //> __view.begin("").node("node", node).scalar("count", count).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("两棵孩子子树合计命中几个目标？", count, "合并右侧数量。").step(READ, "合并右侧数量。");
+        //< __view.begin("").node("node", node).node("p", p).node("q", q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "检查当前节点的身份。");
+        if (node==p || node==q) { // 检查当前节点的身份。
+            count++; // 当前目标也应计入。
+            //> __view.begin("").scalar("count", count).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "当前目标也应计入。");
+        }
+        //< __view.begin("").scalar("count", count).lane("answer", ARRAY, answer).show().step(COMPARE, "只记录首次覆盖两个目标的子树。");
+        if (count==2 && answer[0]==null) { // 只记录首次覆盖两个目标的子树。
+            answer[0] = node; // 将最深公共祖先保存下来。
+            //> __view.begin("").lane("answer", ARRAY, answer).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "将最深公共祖先保存下来。");
+        }
+        //< __view.begin("").scalar("count", count).show().leave(count).step(RETURN_FUNCTION, "父层只需知道命中数。");
+        return count; // 父层只需知道命中数。
+    }

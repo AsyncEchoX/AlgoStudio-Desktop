@@ -1,0 +1,92 @@
+name=部门工资前三高的所有员工 · 维护前三种工资
+topics=哈希表,数组与双指针
+format=五行分别输入部门编号、部门名、员工姓名、工资、员工所属部门编号。每行各项用空格分隔，空列表写 []。输出每项包含部门名、姓名、工资的列表。
+lc=185
+slug=department-top-three-salaries
+difficulty=3
+boundary=演示 1 至 8 个部门，编号是 1 至 100 的互异整数，员工数 0 至 20。名称各为 1 至 16 个英文字母，工资是非负三十二位整数。员工按输入顺序编号，结果按部门号、员工号升序排列。
+scene=把不同工资依次插入部门的三个位置，观察同薪员工为何不能再占用新档次。
+pre=同部门最多只有前三个互异工资值与最后结果有关，旧值跌出前三后不可能回升。
+idea=每个部门维护三个从高到低的不同工资。用新值与各档比较，遇到相同值就停止，遇到较小值则交换并继续向下一档传递。最后按录入顺序筛选不低于第三档的员工。
+proof=插入时每一档保留当前位置与传入工资中较大的一项，较小者继续参与下一档，遇到相等值不再重复插入。归纳得到前三个不同工资。少于三档时第三档为负一，全员入选。
+vars=top 是各部门前三种工资，v 表示正在寻找合适档位的工资，out 收集正式结果。
+invariant=每次处理员工后，每个部门都保存目前前三个不同工资，空档以负一表示。
+time=O(U + DN + N)。U 是可用的部门编号范围，D 个部门各扫描 N 名员工，维护每个工资只需三次比较。
+space=O(U + N)。每个编号保留三个位置，输出至多 N 条记录。
+mistakes=比较相等时必须停止，否则同一个工资会占据多个档位，漏掉第三档员工。
+pitch=我先求每个部门第三个不同工资作为门槛，再按原顺序选出所有达到门槛的员工。
+template=public List<String> topThreeSalaries(int[] departments, String[] labels, String[] people, int[] pay, int[] team) {\n    int n = people.length;\n    int d = departments.length;\n    String[] names = new String[101];\n    for (int i = 0; i < d; ++i) {\n        names[departments[i]] = labels[i];\n    }\n    List<String> out = new ArrayList<>();\n    int[][] top = new int[101][3];\n    for (int id : departments) {\n        Arrays.fill(top[id], -1);\n    }\n    for (int i = 0; i < n; ++i) {\n        int id = team[i];\n        int v = pay[i];\n        for (int r = 0; r < 3; ++r) {\n            if (v == top[id][r]) {\n                break;\n            }\n            if (v > top[id][r]) {\n                int old = top[id][r];\n                top[id][r] = v;\n                v = old;\n            }\n        }\n    }\n    for (int u = 1; u < 101; ++u) {\n        if (names[u] != null) {\n            for (int i = 0; i < n; ++i) {\n                if (team[i] == u) {\n                    if (pay[i] >= top[u][2]) {\n                        String row = names[u] + " " + people[i] + " " + pay[i];\n                        out.add(row);\n                    }\n                }\n            }\n        }\n    }\n    return out;\n}
+case=2 1|Sales IT|Joe Henry Sam Max Janet Randy Will|85000 80000 60000 90000 69000 85000 70000|1 2 2 1 1 1 1 => [IT Joe 85000, IT Max 90000, IT Randy 85000, IT Will 70000, Sales Henry 80000, Sales Sam 60000]
+case=1|IT|a b c d e|5 4 3 3 2|1 1 1 1 1 => [IT a 5, IT b 4, IT c 3, IT d 3]
+case=1|A|[]|[]|[] => []
+case=9 1|B A|Lee Lee|5 5|9 9 => [B Lee 5, B Lee 5]
+case=1|Dept|A B|0 0|1 1 => [Dept A 0, Dept B 0]
+run=int[] d=in.ints(); String[] names=in.words(), people=in.words(); int[] pay=in.ints(), team=in.ints(); in.check(d.length>0 && d.length<=8 && d.length==names.length && Arrays.stream(d).distinct().count()==d.length,"部门信息无效。"); in.check(people.length<=20 && people.length==pay.length && team.length==pay.length,"员工信息长度不一致。"); for(int x:d) in.range(x,1,100); for(String[] a:new String[][]{names,people}) for(String x:a) in.check(x.matches("[a-zA-Z]{1,16}"),"名称无效。"); for(int x:pay) in.check(x>=0,"工资不能为负。"); for(int x:team) in.check(Arrays.stream(d).anyMatch(y->y==x),"员工所属部门不存在。"); return s.topThreeSalaries(d,names,people,pay,team);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> topThreeSalaries(int[] departments, String[] labels, String[] people, int[] pay, int[] team) { // 每个部门维护三个从高到低的不同工资。用新值与各档比较，遇到相同值就停止，遇到较小值则交换并继续向下一档传递。最后按录入顺序筛选不低于第三档的员工。
+        //< __view.begin("").lane("departments",ARRAY,departments).show().quiz("输入数组长度是多少？", departments.length, "按输入顺序逐个计数。").step(START, "把不同工资依次插入部门的三个位置，观察同薪员工为何不能再占用新档次。");
+        int n = people.length; // 读取元素个数。
+        //> __view.begin("").lane("people",ARRAY,people).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int d = departments.length; // 读取登记的部门数。
+        //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "读取登记的部门数。");
+        String[] names = new String[101]; // 建立编号到名称的映射。
+        //> __view.begin("").lane("labels",ARRAY,labels).show().step(UPDATE_VARIABLE, "建立编号到名称的映射。");
+        for (int i = 0; i < d; ++i) { // 依次登记部门。
+        //> __view.begin("").lane("departments",ARRAY,departments,"i",i).show().step(ENTER_LOOP, "依次登记部门。");
+            names[departments[i]] = labels[i]; // 保留每个部门的原名。
+            //> __view.begin("").lane("labels",ARRAY,labels,"i",i).show().step(WRITE, "保留每个部门的原名。");
+        }
+        List<String> out = new ArrayList<>(); // 按指定顺序保存员工记录。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按指定顺序保存员工记录。");
+        int[][] top = new int[101][3]; // 每个部门保留三个工资档。
+        //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "每个部门保留三个工资档。");
+        for (int id : departments) { // 初始化已登记的部门。
+        //> __view.begin("").scalar("id",id).show().step(ENTER_LOOP, "初始化已登记的部门。");
+            Arrays.fill(top[id], -1); // 以低于合法工资的值代表空位。
+            //> __view.begin("").scalar("id",id).show().step(UPDATE_VARIABLE, "以低于合法工资的值代表空位。");
+        }
+        for (int i = 0; i < n; ++i) { // 依次插入员工工资。
+        //> __view.begin("").lane("people",ARRAY,people,"i",i).show().step(ENTER_LOOP, "依次插入员工工资。");
+            int id = team[i]; // 选择该员工所在部门。
+            //> __view.begin("").scalar("id",id).show().step(UPDATE_VARIABLE, "选择该员工所在部门。");
+            int v = pay[i]; // 读取待插入的工资。
+            //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "读取待插入的工资。");
+            for (int r = 0; r < 3; ++r) { // 从第一档向第三档尝试插入。
+            //> __view.begin("").scalar("r",r).scalar("v",v).lane("工资档",ARRAY,top[id]).show().step(ENTER_LOOP, "从第一档向第三档尝试插入。");
+                //< __view.begin("").scalar("v",v).scalar("r",r).show().step(COMPARE, "如果已经有相同档次则停止。");
+                if (v == top[id][r]) { // 如果已经有相同档次则停止。
+                    //< __view.begin("").scalar("r",r).show().step(EXIT_LOOP, "相同工资只占一个档。");
+                    break; // 相同工资只占一个档。
+                }
+                //< __view.begin("").scalar("v",v).scalar("r",r).show().step(COMPARE, "当前档是否要被更高工资替换？");
+                if (v > top[id][r]) { // 当前档是否要被更高工资替换？
+                    int old = top[id][r]; // 暂存本档旧值。
+                    //> __view.begin("").scalar("old",old).show().step(UPDATE_VARIABLE, "暂存本档旧值。");
+                    top[id][r] = v; // 写入更高工资。
+                    //> __view.begin("").lane("工资档",ARRAY,top[id]).show().step(WRITE, "写入更高工资。");
+                    v = old; // 把被挤出的值拿到下一档比较。
+                    //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "把被挤出的值拿到下一档比较。");
+                }
+            }
+        }
+        for (int u = 1; u < 101; ++u) { // 依部门编号升序访问。
+            if (names[u] != null) { // 忽略未登记的编号。
+                for (int i = 0; i < n; ++i) { // 按录入顺序选择候选员工。
+                //> __view.begin("").scalar("u",u).lane("people",ARRAY,people,"i",i).show().step(ENTER_LOOP, "按录入顺序选择候选员工。");
+                    //< __view.begin("").lane("team",ARRAY,team,"i",i).show().step(COMPARE, "只处理当前部门。");
+                    if (team[i] == u) { // 只处理当前部门。
+                        //< __view.begin("").lane("pay",ARRAY,pay,"i",i).lane("工资档",ARRAY,top[u]).show().step(COMPARE, "工资不低于第三档即可入选。");
+                        if (pay[i] >= top[u][2]) { // 工资不低于第三档即可入选。
+                            String row = names[u] + " " + people[i] + " " + pay[i]; // 拼接部门名、员工名和工资。
+                            //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "拼接部门名、员工名和工资。");
+                            out.add(row); // 保留本条记录，不按姓名或工资去重。
+                            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "保留本条记录，不按姓名或工资去重。");
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "输出各部门前三档全部员工。");
+        return out; // 输出各部门前三档全部员工。
+    }

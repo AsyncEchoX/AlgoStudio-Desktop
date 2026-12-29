@@ -2451,6 +2451,24 @@ public final class RandomInputs {
             case "ct872-sort" -> line(values(3*pick(1,5),1,20));
             case "ct873-middle" -> "1 null 3 null 5 null "+pick(6,10);
             case "ct875-recursive" -> tree("invert");
+            case "ct884-two" -> lines(line(values(length(),-6,8)),pick(1,12));
+            case "ct881-carry" -> lines(pick(-300,300),pick(-300,300));
+            case "ct882-rank" -> {
+                var order = new StringBuilder("abcdefghijklmnopqrstuvwxyz");
+                if(pick(0,1)==0) order.reverse();
+                yield lines(word("abc",3)+" "+word("abc",3),order.toString());
+            }
+            case "ct885-rank" -> lines("2 1","Sales IT","Jim Tom Amy Anna Lee Pat Sam Bob Dan",line(values(9,1,8)),line(values(9,1,2)));
+            case "ct890-queue" -> {
+                int[][] edges=new int[pick(2,10)][2];
+                for(int i=0;i<edges.length;i++)edges[i]=values(2,0,4);
+                yield lines("http://x.io http://x.io/a http://y.io http://x.io/b http://x.io/c",grid(edges),pick(0,4));
+            }
+            case "ct883-map" -> lines("a b c a "+word("abc",1),"b d a b");
+            case "ct886-count" -> lines("3 5 1 6 2 0 8","5 "+pick(0,4));
+            case "ct887-switch" -> lines("3 5 1 6 2 0 8","5 "+pick(0,3));
+            case "ct888-merge" -> lines("3 5 1 6 2 0 8","5 6 "+pick(0,3));
+            case "ct889-post" -> "1 2 "+pick(1,8)+" null 3 4 null 5";
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

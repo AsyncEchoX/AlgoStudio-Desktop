@@ -1,0 +1,51 @@
+name=K 次串联后最大子数组之和 · 双份扫描与整段贡献
+topics=动态规划,数学
+lc=1191
+slug=k-concatenation-maximum-sum
+difficulty=2
+format=首行输入整数数组，次行输入拼接次数，输出最大连续子数组和对 1000000007 取余的结果。
+scene=把一、负二、一拼接五份，在相邻副本的交界处挑出两个一，再观察插入更多完整副本能否增加总和。
+pre=单次扫描时，某个位置结尾的最佳和等于前一最佳和加上当前数，若为负则重新选择空段。
+idea=最多连续扫描两份原数组，记录全局最优和单份总和。若单份总和为正且还有额外副本，就把它们的整段贡献加上。
+proof=跨界解由第一份的某个后缀、最后一份的某个前缀以及两者之间的完整副本组成。总和非正时删去中间副本不会更差。总和为正时任意单份最优段都能向后延伸一整份长度并增加总和，所以双份最优一定可取为跨界结构，再插入全部中间副本最优。
+vars=copies 限制实际扫描份数，ending 为当前末尾最佳和，sum 为单份总和，best 为全局最大和。
+invariant=每次读入一项，ending 包含以该位置结束的最优选择或空段，best 还记录之前位置的最优解。
+time=O(n)，最多遍历两遍数组，额外副本直接乘法计算。
+space=O(1)，无需实际分配拼接数组，只保留累计量。
+boundary=只拼一次时不能使用跨界结果。全负数时选空段返回零。大量正数拼接需要宽整数。
+mistakes=即使整份和为负，跨界选出的后缀加前缀仍可能比单份内部更大，不能完全跳过第二遍。
+pitch=我用最大子数组和的递推扫描至多两份，先覆盖单份内部和跨界选择。之后只有完整副本能额外贡献，单份为正就全部加入。
+template=public int kConcatenationMaxSum(int[] arr, int k) {\n    int n = arr.length;\n    int mod = 1000000007;\n    int copies = Math.min(2, k);\n    long sum = 0;\n    long ending = 0;\n    long best = 0;\n    for (int p = 0; p < copies; ++p) {\n        for (int i = 0; i < n; ++i) {\n            if (p == 0) {\n                sum += arr[i];\n            }\n            ending = Math.max(0L, ending + arr[i]);\n            best = Math.max(best, ending);\n        }\n    }\n    if (k > 2 && sum > 0) {\n        best += (k - 2) * sum;\n    }\n    return (int) (best % mod);\n}
+case=1 2|3 => 9
+case=1 -2 1|5 => 2
+case=-1 -2|7 => 0
+case=5 -2 4|1 => 7
+case=10000 10000 10000|100000 => 999999986
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,-10000,10000); int b=in.range(in.num(),1,100000); return s.kConcatenationMaxSum(a, b);
+%%
+    public int kConcatenationMaxSum(int[] arr, int k) { // 双份扫描与整段贡献。
+        int n = arr.length; // 记录单份数组的长度和重复次数。
+        //> t.row("原数组",arr).var("k",k).step(START,"记录单份数组的长度和重复次数。");
+        int mod = 1000000007; // 仅在最大值确定后才取余。
+        int copies = Math.min(2, k); // 只用一份或两份判定两端。
+        long sum = 0; // 累计单份总和。
+        long ending = 0; // 末尾片段允许为空。
+        long best = 0; // 空段保证最大和非负。
+        for (int p = 0; p < copies; ++p) { // 从第一份末尾直接续到第二份开头。
+            for (int i = 0; i < n; ++i) { // 按原顺序读取每一项。
+                if (p == 0) { // 单份总和只计算一次。
+                    sum += arr[i]; // 记录整份的贡献。
+                }
+                ending = Math.max(0L, ending + arr[i]); // 负和不如重新选空段。
+                //> t.focus(i).var("副本号",p+1).quiz("本轮末尾最佳和是多少？",ending,"原末尾最佳和加当前值，再与零取大。").step(READ,"负和不如重新选空段。");
+                best = Math.max(best, ending); // 比较各个末尾的候选。
+                //> t.var("ending",ending).var("best",best).step(UPDATE_DP,"比较各个末尾的候选。");
+            }
+        }
+        if (k > 2 && sum > 0) { // 只有正贡献才值得插入完整中间份。
+            best += (k - 2) * sum; // 一次加入所有额外整份。
+            //> t.var("单份和",sum).var("best",best).step(UPDATE_VARIABLE,"一次加入所有额外整份。");
+        }
+        //< t.var("实际最大和",best).step(RETURN_FUNCTION,"将真正的最大和取余返回。");
+        return (int) (best % mod); // 将真正的最大和取余返回。
+    }

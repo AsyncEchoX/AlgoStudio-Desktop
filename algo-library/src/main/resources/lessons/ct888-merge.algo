@@ -1,0 +1,59 @@
+name=二叉树的最近公共祖先 IV · 递归合并目标分支
+topics=二叉树
+format=第一行紧凑层序，空位写 null。第二行给出以空格分隔的目标值，输出最近公共祖先的值。
+boundary=至多 63 个层序位置，节点值为互不相同的有符号 32 位整数。目标列表非空且各目标存在。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode lowestCommonAncestor(TreeNode root,TreeNode[] nodes) {\n    Set<TreeNode> wanted = new HashSet<>(Arrays.asList(nodes));\n    TreeNode answer = visit(root,wanted);\n    return answer;\n}\nprivate TreeNode visit(TreeNode node,Set<TreeNode> wanted) {\n    if (node==null || wanted.contains(node)) {\n        return node;\n    }\n    TreeNode left = visit(node.left,wanted);\n    TreeNode right = visit(node.right,wanted);\n    if (left!=null && right!=null) {\n        return node;\n    }\n    TreeNode one = left!=null ? left : right;\n    return one;\n}
+lc=1676
+difficulty=2
+slug=lowest-common-ancestor-of-a-binary-tree-iv
+scene=先看 7 与 4 在哪里汇合，再把 6 纳入范围，观察汇合位置何时向上一层移动。
+pre=每棵包含目标的子树可以只向父亲报告其中全部目标的最近公共祖先。
+idea=将目标加入集合。若当前根是目标就直接返回它。否则递归两侧，仅一侧有目标时沿用其代表，两侧都有则返回当前根。
+proof=当前根是目标时，下方任何节点都无法覆盖根。否则目标分布在两侧就必须在根处汇合，全部在一侧就能沿用那侧的最深代表。空树对应没有目标。
+vars=wanted 为目标身份集合，left 和 right 记录左右两侧返回的公共祖先，answer 表示最终交点。
+invariant=递归返回值恰为当前子树内所有目标的最低公共祖先，没有目标时为空。
+time=平均 O(n+k)，先登记 k 个目标，再访问至多 n 个节点。
+space=O(k+h)，目标集合占 k 项，递归深度由树高 h 决定。
+mistakes=若当前根本身是目标，不可以只取孩子中的更深交点，否则会丢失这个目标。
+pitch=用子树代表合并任意多个目标，双侧都有代表时当前节点就是新的共同祖先。
+case=3 5 1 6 2 0 8 null null 7 4|6 7 4 => 5
+case=3 5 1 6 2 0 8|5 6 8 => 3
+case=2 1 3|1 => 1
+case=2 1 3|2 1 => 2
+run=String[] nodeTokens = in.words(); in.check(nodeTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode node = nodeTokens.length == 0 || nodeTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(nodeTokens[0])); Deque<Solution.TreeNode> nodeQueue = new ArrayDeque<>(); if (node != null) nodeQueue.add(node); int nodeIndex = 1; while (nodeIndex < nodeTokens.length && !nodeQueue.isEmpty()) {     var nodeParent = nodeQueue.remove();     for (int nodeSide = 0; nodeSide < 2 && nodeIndex < nodeTokens.length; ++nodeSide) {         String nodeToken = nodeTokens[nodeIndex++];         if (nodeToken.equals("null")) continue;         var nodeChild = new Solution.TreeNode(Integer.parseInt(nodeToken));         if (nodeSide == 0) nodeParent.left = nodeChild;         else nodeParent.right = nodeChild;         nodeQueue.add(nodeChild);     } } while (nodeIndex < nodeTokens.length) in.check(nodeTokens[nodeIndex++].equals("null"), "树中有节点缺少父节点。"); int[] keys=in.ints(); in.check(keys.length>=1 && keys.length<=63,"目标数量不合要求。"); Map<Integer,Solution.TreeNode> dict=new HashMap<>(); List<Solution.TreeNode> queue=new ArrayList<>(); if(node!=null) queue.add(node); for(int i=0;i<queue.size();i++){ var v=queue.get(i); in.check(dict.put(v.val,v)==null,"节点值须唯一。"); for(var child:new Solution.TreeNode[]{v.left,v.right}) if(child!=null){ queue.add(child);  } } var selected=new Solution.TreeNode[keys.length]; Set<Integer> unique=new HashSet<>(); for(int i=0;i<keys.length;i++){ int k=keys[i]; in.check(unique.add(k),"目标互不相同。"); in.check(dict.containsKey(k),"目标必须存在。"); selected[i]=dict.get(k); } var result=s.lowestCommonAncestor(node,selected); return result==null?"null":Integer.toString(result.val);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode lowestCommonAncestor(TreeNode root,TreeNode[] nodes) { // 寻找所有目标节点的最低汇合位置。
+        //< __view.begin("").node("root", root).lane("nodes", ARRAY, nodes).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "把所有目标按身份登记。");
+        Set<TreeNode> wanted = new HashSet<>(Arrays.asList(nodes)); // 把所有目标按身份登记。
+        TreeNode answer = visit(root,wanted); // 自底向上取得全部目标的代表。
+        //> __view.begin("").node("answer", answer).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "自底向上取得全部目标的代表。");
+        //< __view.begin("").node("answer", answer).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回全树的最低汇合点。");
+        return answer; // 返回全树的最低汇合点。
+    }
+    private TreeNode visit(TreeNode node,Set<TreeNode> wanted) { // 返回当前子树中目标的最低共同祖先。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).lane("wanted", HASH, wanted).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空树没有代表，目标本身足以代表其下方。");
+        if (node==null || wanted.contains(node)) { // 空树没有代表，目标本身足以代表其下方。
+            //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(node).step(RETURN_FUNCTION, "交回空值或已命中的目标。");
+            return node; // 交回空值或已命中的目标。
+        }
+        TreeNode left = visit(node.left,wanted); // 读取左侧代表。
+        //> __view.begin("").node("node", node).node("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("正在合并哪个根的孩子？", node.val, "读取左侧代表。").step(READ, "读取左侧代表。");
+        TreeNode right = visit(node.right,wanted); // 读取右侧代表。
+        //> __view.begin("").node("node", node).node("left", left).node("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "读取右侧代表。");
+        //< __view.begin("").node("node", node).node("left", left).node("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "两侧都含目标时只能在根汇合。");
+        if (left!=null && right!=null) { // 两侧都含目标时只能在根汇合。
+            //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(node.val).step(RETURN_FUNCTION, "当前根代表左右所有目标。");
+            return node; // 当前根代表左右所有目标。
+        }
+        TreeNode one = left!=null ? left : right; // 沿用非空一侧，可能两侧都空。
+        //> __view.begin("").node("one", one).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "沿用非空一侧，可能两侧都空。");
+        //< __view.begin("").node("one", one).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(one).step(RETURN_FUNCTION, "向上报告剩下的代表。");
+        return one; // 向上报告剩下的代表。
+    }

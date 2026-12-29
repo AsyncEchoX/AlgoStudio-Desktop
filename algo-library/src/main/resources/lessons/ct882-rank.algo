@@ -1,0 +1,77 @@
+name=验证外星语词典 · 对照排名比较相邻词
+topics=字符串,哈希表
+format=第一行输入空格分隔的单词，第二行输入从小到大的外星字母表。输出 true 或 false。
+lc=953
+slug=verifying-an-alien-dictionary
+difficulty=1
+boundary=演示 1 至 16 个小写单词，每个长度 1 至 16。字母表恰好是二十六个小写英文字母的一个排列，允许相同单词相邻出现。
+scene=让两个相邻单词从首位同步向右走，看哪一位最先能决定顺序。
+pre=字典序由首个不同字母决定，前缀相同时短词更小。
+idea=按外星字母顺序反填排名表。对相邻两词跳过共同前缀，比较首个不同字母的排名，若一词结束则比较长度。
+proof=字典序具有传递性，相邻都不逆序等价于全局有序。逐词比较时首个不同字符或共同前缀后的长度关系恰好决定两者先后。
+vars=rank 把字母映射到外星次序，j 表示相邻两词共同前缀长度。
+invariant=检查完第 i 对相邻词后，已通过检查的整个前缀是非递减的。
+time=O(S + 26)。S 为总字符数，每个词只和相邻词比较。
+space=O(1) 额外空间。排名表固定为二十六项，比较时仅记录下标。
+mistakes=前面较长的词可能完全包含后一个短词，此时找不到不同字母也必须判为逆序。
+pitch=我先反查字母顺序，再对相邻词比较第一个不同字母或前缀长度。
+template=public boolean isAlienSorted(String[] words, String order) {\n    int n = words.length;\n    int[] rank = new int[26];\n    for (int i = 0; i < 26; ++i) {\n        int x = order.charAt(i) - 'a';\n        rank[x] = i;\n    }\n    for (int i = 1; i < n; ++i) {\n        String a = words[i - 1];\n        String b = words[i];\n        int m = Math.min(a.length(), b.length());\n        int j = 0;\n        while (j < m && a.charAt(j) == b.charAt(j)) {\n            j += 1;\n        }\n        if (j == m) {\n            if (a.length() > b.length()) {\n                return false;\n            }\n        }\n        else {\n            int u = a.charAt(j) - 'a';\n            int v = b.charAt(j) - 'a';\n            if (rank[u] > rank[v]) {\n                return false;\n            }\n        }\n    }\n    return true;\n}
+case=hello leetcode|hlabcdefgijkmnopqrstuvwxyz => true
+case=word world row|worldabcefghijkmnpqstuvxyz => false
+case=apple app|abcdefghijklmnopqrstuvwxyz => false
+case=a a ab|abcdefghijklmnopqrstuvwxyz => true
+case=z b a|zyxwvutsrqponmlkjihgfedcba => true
+run=String[] w=in.words();String t=in.line(); in.check(w.length >= 1 && w.length <= 16,"单词数无效。"); for(String x:w)in.check(x.matches("[a-z]{1,16}"),"单词无效。"); in.check(t.matches("[a-z]{26}") && t.chars().distinct().count()==26,"字母表无效。"); return s.isAlienSorted(w,t);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isAlienSorted(String[] words, String order) { // 按外星字母顺序反填排名表。对相邻两词跳过共同前缀，比较首个不同字母的排名，若一词结束则比较长度。
+        //< __view.begin("").lane("words",ARRAY,words).show().quiz("输入数组长度是多少？", words.length, "按输入顺序逐个计数。").step(START, "让两个相邻单词从首位同步向右走，看哪一位最先能决定顺序。");
+        int n = words.length; // 读取元素个数。
+        //> __view.begin("").lane("words",ARRAY,words).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] rank = new int[26]; // 准备反查每个英文字母的外星排名。
+        //> __view.begin("").lane("rank",ARRAY,rank).show().step(UPDATE_VARIABLE, "准备反查每个英文字母的外星排名。");
+        for (int i = 0; i < 26; ++i) { // 按外星顺序处理字母。
+        //> __view.begin("").lane("order",STRING,order,"i",i).show().step(ENTER_LOOP, "按外星顺序处理字母。");
+            int x = order.charAt(i) - 'a'; // 转成普通字母编号。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "转成普通字母编号。");
+            rank[x] = i; // 保存这个字母的外星排名。
+            //> __view.begin("").lane("rank",ARRAY,rank,"x",x).show().step(WRITE, "保存这个字母的外星排名。");
+        }
+        for (int i = 1; i < n; ++i) { // 取相邻两个单词。
+        //> __view.begin("").lane("words",ARRAY,words,"i",i).show().step(ENTER_LOOP, "取相邻两个单词。");
+            String a = words[i - 1]; // 读取前词。
+            //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "读取前词。");
+            String b = words[i]; // 读取后词。
+            //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "读取后词。");
+            int m = Math.min(a.length(), b.length()); // 共同前缀最多与短词等长。
+            //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "共同前缀最多与短词等长。");
+            int j = 0; // 从首字符开始对齐。
+            //> __view.begin("").scalar("j",j).show().step(UPDATE_VARIABLE, "从首字符开始对齐。");
+            while (j < m && a.charAt(j) == b.charAt(j)) { // 跳过相同字符。
+            //> __view.begin("").scalar("j",j).scalar("m",m).show().step(ENTER_LOOP, "跳过相同字符。");
+                j += 1; // 前缀长度增加一。
+                //> __view.begin("").scalar("j",j).show().step(UPDATE_VARIABLE, "前缀长度增加一。");
+            }
+            //< __view.begin("").scalar("j",j).scalar("m",m).show().step(COMPARE, "是否完全匹配较短的词？");
+            if (j == m) { // 是否完全匹配较短的词？
+                //< __view.begin("").scalar("a",a).scalar("b",b).show().step(COMPARE, "短词位于前缀相同的长词之后。");
+                if (a.length() > b.length()) { // 短词位于前缀相同的长词之后。
+                    //< __view.begin("").scalar("i",i).show().step(RETURN_FUNCTION, "违反短前缀优先规则。");
+                    return false; // 违反短前缀优先规则。
+                }
+            }
+            else { // 首个不同字符决定顺序。
+                int u = a.charAt(j) - 'a'; // 前词的首个差异字母。
+                //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "前词的首个差异字母。");
+                int v = b.charAt(j) - 'a'; // 后词的首个差异字母。
+                //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "后词的首个差异字母。");
+                //< __view.begin("").lane("rank",ARRAY,rank,"u",u,"v",v).show().step(COMPARE, "前词的字母是否应更晚出现？");
+                if (rank[u] > rank[v]) { // 前词的字母是否应更晚出现？
+                    //< __view.begin("").scalar("i",i).show().step(RETURN_FUNCTION, "找到逆序词对。");
+                    return false; // 找到逆序词对。
+                }
+            }
+        }
+        //< __view.begin("").scalar("n",n).show().step(RETURN_FUNCTION, "所有相邻词顺序正确。");
+        return true; // 所有相邻词顺序正确。
+    }

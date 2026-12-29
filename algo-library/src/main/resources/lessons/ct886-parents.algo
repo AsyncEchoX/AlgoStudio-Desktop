@@ -1,0 +1,76 @@
+name=二叉树的最近公共祖先 II · 父表验存在后求交
+topics=二叉树
+format=首行紧凑层序，缺失写 null，空树写 []。次行两个目标值，用空格分隔。输出节点值或 null。
+boundary=至多 63 个层序位置，所有值为有符号 32 位整数。树中节点值唯一，目标值不同。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode lowestCommonAncestor(TreeNode root,TreeNode p,TreeNode q) {\n    Map<TreeNode,TreeNode> parent = new HashMap<>();\n    Deque<TreeNode> stack = new ArrayDeque<>();\n    if (root!=null) {\n        parent.put(root,null);\n        stack.push(root);\n    }\n    while (!stack.isEmpty()) {\n        TreeNode node = stack.pop();\n        if (node.right!=null) {\n            parent.put(node.right,node);\n            stack.push(node.right);\n        }\n        if (node.left!=null) {\n            parent.put(node.left,node);\n            stack.push(node.left);\n        }\n    }\n    if (!parent.containsKey(p) || !parent.containsKey(q)) {\n        return null;\n    }\n    Set<TreeNode> seen = new HashSet<>();\n    while (p!=null) {\n        seen.add(p);\n        p = parent.get(p);\n    }\n    while (!seen.contains(q)) {\n        q = parent.get(q);\n    }\n    return q;\n}
+lc=1644
+difficulty=2
+slug=lowest-common-ancestor-of-a-binary-tree-ii
+scene=先列出树中的全部节点，再从两个给定位置上溯。若有一个目标不在登记表中就停止。
+pre=父指针可把树中任一节点变成一条通往根的链。
+idea=遍历建父节点表，检查两个目标都是表中键。从第一个目标上行记录整条祖先链，第二个沿父表向上查找首次交点。
+proof=根也登记在表中，因此查表能准确判定目标存在。第二条祖先链从深到浅访问，第一个也属于第一条链的节点正是最低的公共祖先。
+vars=parent 为父节点表，stack 保存待扩展节点，seen 是第一条祖先链，p 与 q 为上行指针。
+invariant=父表只收录真实节点，查询时 q 以下经过的节点均未出现在第一条祖先链中。
+time=平均 O(n)，一次建表和两条长度不超过树高的上行路径。
+space=O(n)，保存父表、祖先集合和遍历栈。
+mistakes=根的父节点为空，但根本身必须作为键登记，不能用父节点是否为空判断是否在树中。
+pitch=先建表确定两点都存在，再取两条祖先链从下往上的首个交点。
+case=3 5 1 6 2 0 8 null null 7 4|5 4 => 5
+case=3 5 1|5 1 => 3
+case=3 5 1|3 9 => null
+case=[]|1 2 => null
+run=String[] nodeTokens = in.words(); in.check(nodeTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode node = nodeTokens.length == 0 || nodeTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(nodeTokens[0])); Deque<Solution.TreeNode> nodeQueue = new ArrayDeque<>(); if (node != null) nodeQueue.add(node); int nodeIndex = 1; while (nodeIndex < nodeTokens.length && !nodeQueue.isEmpty()) {     var nodeParent = nodeQueue.remove();     for (int nodeSide = 0; nodeSide < 2 && nodeIndex < nodeTokens.length; ++nodeSide) {         String nodeToken = nodeTokens[nodeIndex++];         if (nodeToken.equals("null")) continue;         var nodeChild = new Solution.TreeNode(Integer.parseInt(nodeToken));         if (nodeSide == 0) nodeParent.left = nodeChild;         else nodeParent.right = nodeChild;         nodeQueue.add(nodeChild);     } } while (nodeIndex < nodeTokens.length) in.check(nodeTokens[nodeIndex++].equals("null"), "树中有节点缺少父节点。"); int[] keys=in.ints(); in.check(keys.length==2,"目标数量不合要求。"); Map<Integer,Solution.TreeNode> dict=new HashMap<>(); List<Solution.TreeNode> queue=new ArrayList<>(); if(node!=null) queue.add(node); for(int i=0;i<queue.size();i++){ var v=queue.get(i); in.check(dict.put(v.val,v)==null,"节点值须唯一。"); for(var child:new Solution.TreeNode[]{v.left,v.right}) if(child!=null){ queue.add(child);  } } var selected=new Solution.TreeNode[keys.length]; Set<Integer> unique=new HashSet<>(); for(int i=0;i<keys.length;i++){ int k=keys[i]; in.check(unique.add(k),"目标互不相同。"); if(!dict.containsKey(k)) dict.put(k,new Solution.TreeNode(k)); selected[i]=dict.get(k); } var result=s.lowestCommonAncestor(node,selected[0],selected[1]); return result==null?"null":Integer.toString(result.val);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode lowestCommonAncestor(TreeNode root,TreeNode p,TreeNode q) { // 两个目标都存在时才返回祖先。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "按身份记录父节点。");
+        Map<TreeNode,TreeNode> parent = new HashMap<>(); // 按身份记录父节点。
+        Deque<TreeNode> stack = new ArrayDeque<>(); // 用栈遍历整棵树。
+        if (root!=null) { // 只有非空根需要登记。
+            parent.put(root,null); // 根的父节点为空。
+            stack.push(root); // 从根开始访问。
+            //> __view.begin("").lane("stack", STACK, stack).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "从根开始访问。");
+        }
+        while (!stack.isEmpty()) { // 访问所有已经发现的节点。
+            TreeNode node = stack.pop(); // 取出一个父节点。
+            //> __view.begin("").node("node", node).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前父节点的值是多少？", node.val, "取出一个父节点。").step(POP, "取出一个父节点。");
+            if (node.right!=null) { // 检查右孩子。
+                parent.put(node.right,node); // 记录右侧的父子关系。
+                //> __view.begin("").node("node", node).lane("parent", HASH, parent).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "记录右侧的父子关系。");
+                stack.push(node.right); // 安排检查右子树。
+                //> __view.begin("").lane("stack", STACK, stack).show().step(PUSH, "安排检查右子树。");
+            }
+            if (node.left!=null) { // 检查左孩子。
+                parent.put(node.left,node); // 记录左侧的父子关系。
+                //> __view.begin("").node("node", node).lane("parent", HASH, parent).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "记录左侧的父子关系。");
+                stack.push(node.left); // 安排检查左子树。
+                //> __view.begin("").lane("stack", STACK, stack).show().step(PUSH, "安排检查左子树。");
+            }
+        }
+        //< __view.begin("").node("p", p).node("q", q).lane("parent", HASH, parent).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "确认两个目标都已登记。");
+        if (!parent.containsKey(p) || !parent.containsKey(q)) { // 确认两个目标都已登记。
+            //< __view.begin("").node("p", p).node("q", q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "目标缺失时不存在所求祖先。");
+            return null; // 目标缺失时不存在所求祖先。
+        }
+        Set<TreeNode> seen = new HashSet<>(); // 保留第一个节点的祖先链。
+        while (p!=null) { // 包括节点自身直到树根。
+            seen.add(p); // 登记这个祖先。
+            //> __view.begin("").node("p", p).lane("seen", HASH, seen).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(INSERT, "登记这个祖先。");
+            p = parent.get(p); // 沿父表上移。
+            //> __view.begin("").node("p", p).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "沿父表上移。");
+        }
+        //< __view.begin("").node("q", q).lane("seen", HASH, seen).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "第一个共有节点就是答案。");
+        while (!seen.contains(q)) { // 第一个共有节点就是答案。
+            q = parent.get(q); // 沿第二条祖先链上行。
+            //> __view.begin("").node("q", q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "沿第二条祖先链上行。");
+        }
+        //< __view.begin("").node("q", q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回两个存在目标的最低共同祖先。");
+        return q; // 返回两个存在目标的最低共同祖先。
+    }

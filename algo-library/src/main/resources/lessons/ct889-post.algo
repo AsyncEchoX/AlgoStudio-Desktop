@@ -1,0 +1,57 @@
+name=二叉树中的最长交错路径 · 后序计算两种起步方向
+topics=二叉树,动态规划
+format=一行输入紧凑层序，空位写 null。输出最长交错路径长度。
+boundary=至多 63 个层序位置，节点值为 1 至 100。单节点的路径长为零，空树 [] 也约定为零。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int longestZigZag(TreeNode root) {\n    int[] state = visit(root);\n    return state[2];\n}\nprivate int[] visit(TreeNode node) {\n    if (node==null) {\n        return new int[]{-1,-1,0};\n    }\n    int[] l = visit(node.left);\n    int[] r = visit(node.right);\n    int a = l[1]+1;\n    int b = r[0]+1;\n    int best = Math.max(Math.max(a,b),Math.max(l[2],r[2]));\n    return new int[]{a,b,best};\n}
+lc=1372
+difficulty=2
+slug=longest-zigzag-path-in-a-binary-tree
+scene=把每个节点的左起步与右起步长度并排列出，观察父亲取的是孩子哪一项。
+pre=交错路径在选择第一步后，每个后续方向都已经确定。
+idea=后序为每个节点返回左起步、右起步和整棵子树最优长度。当前左起步依赖左孩子的右起步加一，右起步对称。
+proof=从当前节点出发只有两种第一步，所接子路径必须反向。其他起点全在某个孩子子树内，因此取这四类候选的最大值不会遗漏。
+vars=l 和 r 为左右子树的三项信息，a 与 b 是当前左右起步长度，best 是所有起点的最优值。
+invariant=返回的前两项只描述从当前根出发的路径，第三项允许在当前子树任意位置起步。
+time=O(n)，每个节点计算三个状态，每个状态只需常数次比较。
+space=O(h)，递归栈每层保存常数个长度。
+mistakes=长度按边数计算。空孩子返回负一起步长度，父层加一后才是零。
+pitch=我让每个节点给父亲两种方向的答案，同时汇总整棵子树的最优路径。
+case=1 null 2 3 null null 4 => 3
+case=1 2 null 3 null 4 => 1
+case=1 2 null 3 null null 4 5 => 3
+case=1 => 0
+case=[] => 0
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 1, 100); return s.longestZigZag(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int longestZigZag(TreeNode root) { // 计算方向交替的最长下降路径。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "从根收集三项信息。");
+        int[] state = visit(root); // 从根收集三项信息。
+        //< __view.begin("").lane("state", ARRAY, state).show().step(RETURN_FUNCTION, "第三项覆盖所有起点。");
+        return state[2]; // 第三项覆盖所有起点。
+    }
+    private int[] visit(TreeNode node) { // 计算两个方向的长度及本子树的最大值。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空孩子需要消去父层虚加的一步。");
+        if (node==null) { // 空孩子需要消去父层虚加的一步。
+            //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("空").step(RETURN_FUNCTION, "空树全局结果仍为零。");
+            return new int[]{-1,-1,0}; // 空树全局结果仍为零。
+        }
+        int[] l = visit(node.left); // 读取左子树状态。
+        //> __view.begin("").lane("l", ARRAY, l).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "读取左子树状态。");
+        int[] r = visit(node.right); // 读取右子树状态。
+        //> __view.begin("").lane("r", ARRAY, r).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "读取右子树状态。");
+        int a = l[1]+1; // 向左一步后接向右的路径。
+        //> __view.begin("").scalar("a", a).lane("l", ARRAY, l).show().quiz("左起步能走几条边？", a, "向左一步后接向右的路径。").step(WRITE, "向左一步后接向右的路径。");
+        int b = r[0]+1; // 向右一步后接向左的路径。
+        //> __view.begin("").scalar("b", b).lane("r", ARRAY, r).show().step(WRITE, "向右一步后接向左的路径。");
+        int best = Math.max(Math.max(a,b),Math.max(l[2],r[2])); // 比较当前起步与更深的起点。
+        //> __view.begin("").scalar("a", a).scalar("b", b).scalar("best", best).show().step(WRITE, "比较当前起步与更深的起点。");
+        //< __view.begin("").scalar("a", a).scalar("b", b).scalar("best", best).show().leave(best).step(RETURN_FUNCTION, "将三种长度一起交给父层。");
+        return new int[]{a,b,best}; // 将三种长度一起交给父层。
+    }

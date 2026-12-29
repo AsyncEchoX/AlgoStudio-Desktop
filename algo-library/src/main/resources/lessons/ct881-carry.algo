@@ -1,0 +1,44 @@
+name=两整数之和 · 异或与进位迭代
+topics=技巧,数学
+format=分两行各输入一个整数，输出它们的三十二位有符号和。
+lc=371
+slug=sum-of-two-integers
+difficulty=1
+boundary=演示支持任意两个三十二位有符号整数。位运算严格限制在三十二位内，最高位是符号位。
+scene=从两个最低位都为一的数开始，跟踪进位如何逐轮向高位传播。
+pre=两个二进制位异或得到无进位和，同时为一才向上产生进位。
+idea=把两数看作低三十二位位串。每轮用异或保留原位结果，用按位与再左移得到下一轮的进位，直到进位为零。
+proof=同位为一的数量决定异或结果与进位，两部分相加在低三十二位上保持原和值。每轮最低的非零进位至少前进一位，最多三十二次就没有待处理进位。
+vars=x 是当前无进位结果，y 是仍待合并的部分，carry 为下一轮进位。
+invariant=当前两部分的低三十二位之和始终与初始两数的低三十二位之和一致。
+time=O(W)。W 为字长，最多进行三十二轮位运算。
+space=O(1)。使用固定数量的三十二位位串。
+mistakes=先保存进位再改写原位。负数在无限精度语言中必须显式截断，否则进位可能一直向左传递。
+pitch=我把普通加法拆成异或与左移的进位，迭代直到没有进位，再还原符号。
+template=public int getSum(int a, int b) {\n    int x = a;\n    int y = b;\n    while (y != 0) {\n        int carry = (x & y) << 1;\n        x ^= y;\n        y = carry;\n    }\n    return x;\n}
+case=5|3 => 8
+case=-1|1 => 0
+case=-4|-8 => -12
+case=2147483647|1 => -2147483648
+case=-2147483648|-2147483648 => 0
+run=int x=in.num(),y=in.num(); return s.getSum(x,y);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int getSum(int a, int b) { // 把两数看作低三十二位位串。每轮用异或保留原位结果，用按位与再左移得到下一轮的进位，直到进位为零。
+        //< __view.begin("").scalar("a",a).scalar("b",b).show().quiz("第一个整数是多少？",a,"读取第一行。").step(START, "从两个最低位都为一的数开始，跟踪进位如何逐轮向高位传播。");
+        int x = a; // 保存第一数的三十二位位串。
+        //> __view.begin("").scalar("x",x).show().quiz("该数最低位是多少？", x & 1, "与一即可取出最低位。").step(UPDATE_VARIABLE, "保存第一数的三十二位位串。");
+        int y = b; // 保存第二数的三十二位位串。
+        //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "保存第二数的三十二位位串。");
+        while (y != 0) { // 仍有待合并的位。
+        //> __view.begin("").scalar("x",x).scalar("y",y).show().step(ENTER_LOOP, "仍有待合并的位。");
+            int carry = (x & y) << 1; // 同为一的位置向更高位进位。
+            //> __view.begin("").scalar("carry",carry).show().step(UPDATE_VARIABLE, "同为一的位置向更高位进位。");
+            x ^= y; // 先合并不产生进位的部分。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "先合并不产生进位的部分。");
+            y = carry; // 下一轮只需处理新产生的进位。
+            //> __view.begin("").scalar("x",x).scalar("y",y).show().step(UPDATE_VARIABLE, "下一轮只需处理新产生的进位。");
+        }
+        //< __view.begin("").scalar("x",x).show().step(RETURN_FUNCTION, "将低三十二位按有符号整数解释。");
+        return x; // 将低三十二位按有符号整数解释。
+    }

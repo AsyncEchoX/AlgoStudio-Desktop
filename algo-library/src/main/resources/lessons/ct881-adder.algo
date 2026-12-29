@@ -1,0 +1,56 @@
+name=两整数之和 · 逐位全加器
+topics=技巧,数学
+format=分两行各输入一个整数，输出它们的三十二位有符号和。
+lc=371
+slug=sum-of-two-integers
+difficulty=1
+boundary=演示支持任意两个三十二位有符号整数。位运算严格限制在三十二位内，最高位是符号位。
+scene=模拟一个全加器，让两个输入位和来自低位的一位进位共同决定当前输出。
+pre=三个输入位中有奇数个一时本位为一，至少有两个一时向高位进一。
+idea=用单比特掩码逐位扫描，取出两操作数对应的位和当前进位。将三者异或写入答案，用三对按位与的并集求出下一进位。
+proof=逐位列举零到三个一可知异或与多数判断分别给出和位及进位。由低到高归纳，每个已写入位置都正确，最高位之外的进位自然舍弃。
+vars=mask 标识正在检查的位，p 和 q 是两输入在此位的值，carry 和 bits 保存进位与已确定结果。
+invariant=每轮开始前所有更低位都已固定，carry 仅可能在当前位非零。
+time=O(W)。固定扫描字长 W 个位置，演示为三十二位。
+space=O(1)。只需要单比特掩码、进位和结果。
+mistakes=三个输入全为一时也要向高位进一，不能只判断恰好两个一。
+pitch=我逐位模拟全加器，用三输入异或决定当前位，用两两与后取或计算进位。
+template=public int getSum(int a, int b) {\n    int x = a;\n    int y = b;\n    int mask = 1;\n    int carry = 0;\n    int bits = 0;\n    while (mask != 0) {\n        int p = x & mask;\n        int q = y & mask;\n        bits |= p ^ q ^ carry;\n        int two = (p & q) | (p & carry) | (q & carry);\n        carry = two << 1;\n        mask <<= 1;\n    }\n    return bits;\n}
+case=5|3 => 8
+case=-1|1 => 0
+case=-4|-8 => -12
+case=2147483647|1 => -2147483648
+case=-2147483648|-2147483648 => 0
+run=int x=in.num(),y=in.num(); return s.getSum(x,y);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int getSum(int a, int b) { // 用单比特掩码逐位扫描，取出两操作数对应的位和当前进位。将三者异或写入答案，用三对按位与的并集求出下一进位。
+        //< __view.begin("").scalar("a",a).scalar("b",b).show().quiz("第一个整数是多少？",a,"读取第一行。").step(START, "模拟一个全加器，让两个输入位和来自低位的一位进位共同决定当前输出。");
+        int x = a; // 保存第一数的三十二位位串。
+        //> __view.begin("").scalar("x",x).show().quiz("该数最低位是多少？", x & 1, "与一即可取出最低位。").step(UPDATE_VARIABLE, "保存第一数的三十二位位串。");
+        int y = b; // 保存第二数的三十二位位串。
+        //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "保存第二数的三十二位位串。");
+        int mask = 1; // 从最低位开始。
+        //> __view.begin("").scalar("mask",mask).show().step(UPDATE_VARIABLE, "从最低位开始。");
+        int carry = 0; // 初始没有来自低位的进位。
+        //> __view.begin("").scalar("carry",carry).show().step(UPDATE_VARIABLE, "初始没有来自低位的进位。");
+        int bits = 0; // 保存已完成的低位。
+        //> __view.begin("").scalar("bits",bits).show().step(UPDATE_VARIABLE, "保存已完成的低位。");
+        while (mask != 0) { // 掩码移出三十二位时结束。
+        //> __view.begin("").scalar("mask",mask).show().step(ENTER_LOOP, "掩码移出三十二位时结束。");
+            int p = x & mask; // 提取第一个输入位。
+            //> __view.begin("").scalar("p",p).show().step(UPDATE_VARIABLE, "提取第一个输入位。");
+            int q = y & mask; // 提取第二个输入位。
+            //> __view.begin("").scalar("q",q).show().step(UPDATE_VARIABLE, "提取第二个输入位。");
+            bits |= p ^ q ^ carry; // 奇数个一时设置当前结果位。
+            //> __view.begin("").scalar("bits",bits).show().step(UPDATE_VARIABLE, "奇数个一时设置当前结果位。");
+            int two = (p & q) | (p & carry) | (q & carry); // 至少两个输入为一才进位。
+            //> __view.begin("").scalar("two",two).show().step(UPDATE_VARIABLE, "至少两个输入为一才进位。");
+            carry = two << 1; // 将进位放到下一位置。
+            //> __view.begin("").scalar("carry",carry).show().step(UPDATE_VARIABLE, "将进位放到下一位置。");
+            mask <<= 1; // 移动掩码，超出字长的位舍弃。
+            //> __view.begin("").scalar("mask",mask).show().step(UPDATE_VARIABLE, "移动掩码，超出字长的位舍弃。");
+        }
+        //< __view.begin("").scalar("bits",bits).show().step(RETURN_FUNCTION, "按有符号补码解释合并结果。");
+        return bits; // 按有符号补码解释合并结果。
+    }

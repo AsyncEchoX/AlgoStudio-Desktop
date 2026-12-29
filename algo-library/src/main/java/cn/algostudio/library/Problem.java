@@ -160,6 +160,7 @@ public record Problem(int number,String slug,boolean related) {
             case "langtons-ant-lcci" -> "面试题 16.22";
             case "magic-index-lcci" -> "面试题 08.03";
             case "xiao-zhang-shua-ti-ji-hua" -> "LCP 12";
+            case "words-frequency-lcci" -> "面试题 16.02";
             default -> Integer.toString(number);
         };
     }

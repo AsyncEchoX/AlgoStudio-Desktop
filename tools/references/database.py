@@ -103,6 +103,11 @@ def processing(db, query, data):
     return records((machine, f"{seconds:.3f}") for machine, seconds in result)
 
 
+def top_three(db, query, data):
+    department_employees(db, data)
+    return records(rows(db.execute(query), "Department", "Employee", "Salary"))
+
+
 FIXTURES = {
     421: exams,
     715: triangles,
@@ -110,4 +115,5 @@ FIXTURES = {
     749: second_salary,
     752: consecutive,
     863: processing,
+    885: top_three,
 }

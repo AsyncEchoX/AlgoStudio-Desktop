@@ -1,0 +1,62 @@
+name=K 次串联后最大子数组之和 · 区间摘要与倍增合并
+topics=基础算法,动态规划
+lc=1191
+slug=k-concatenation-maximum-sum
+difficulty=2
+format=首行输入整数数组，次行输入拼接次数，输出最大连续子数组和对 1000000007 取余的结果。
+scene=各写一份数组和两份数组的总和、最佳前缀、最佳后缀和内部最佳和，看看拼成三份时需要哪些数据。
+pre=相邻区间合并时，最优连续段要么在某一侧内部，要么由左侧后缀和右侧前缀相接。总和和两种端点信息也可同步合并。
+idea=用四个数概括任意区间，逐个加入原数组元素建立单份状态。按 k 的二进制位选取倍增块，遇一就合入答案，每轮将块与自身拼接。
+proof=四项合并公式枚举了每个前缀、后缀和内部连续段跨界与否的全部可能，得到真实拼接区间的精确信息。因此合并可以任意分组，按二进制长度选出的块正好组成 k 份。
+vars=block 保存当前倍增块，acc 保存已经拼好的部分，四项顺序依次为总和、最大前缀、最大后缀、内部最大和。next 暂存合并结果。
+invariant=每轮开始时，已拼部分再接上当前块的 k 份就是完整目标序列，四项均未提前取余。
+time=O(n+log k)，先遍历单份数组，之后每位最多做两次常数规模的合并。
+space=O(1)，只存少量长度为四的数组。
+boundary=空区间的四个数全为零。全负块的总和仍为负，但最佳前缀、后缀和内部和都允许为零。
+mistakes=跨界项必须用左侧后缀加右侧前缀，组合顺序不能写反。合并时需要旧的总和，不能提前覆盖。
+pitch=我给一段数组保存总和、首尾最佳和和内部最佳和。这样两段可以直接合并，反复拼接自身得到二的幂次份数，再按 k 选用。
+template=public int kConcatenationMaxSum(int[] arr, int k) {\n    int n = arr.length;\n    int mod = 1000000007;\n    long[] block = new long[4];\n    for (int i = 0; i < n; ++i) {\n        block[0] += arr[i];\n        block[1] = Math.max(block[1], block[0]);\n        block[2] = Math.max(0L, block[2] + arr[i]);\n        block[3] = Math.max(block[3], block[2]);\n    }\n    long[] acc = new long[4];\n    while (k > 0) {\n        int first = k % 2 == 1 ? 0 : 1;\n        for (int phase = first; phase <= 1; ++phase) {\n            long[] left = phase == 0 ? acc : block;\n            long[] next = new long[4];\n            next[0] = left[0] + block[0];\n            next[1] = Math.max(left[1], left[0] + block[1]);\n            next[2] = Math.max(block[2], block[0] + left[2]);\n            next[3] = Math.max(Math.max(left[3], block[3]), left[2] + block[1]);\n            if (phase == 0) {\n                acc = next;\n            } else {\n                block = next;\n            }\n        }\n        k /= 2;\n    }\n    long best = acc[3];\n    return (int) (best % mod);\n}
+case=1 2|3 => 9
+case=1 -2 1|5 => 2
+case=-1 -2|7 => 0
+case=5 -2 4|1 => 7
+case=10000 10000 10000|100000 => 999999986
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,-10000,10000); int b=in.range(in.num(),1,100000); return s.kConcatenationMaxSum(a, b);
+%%
+    public int kConcatenationMaxSum(int[] arr, int k) { // 区间摘要与倍增合并。
+        int n = arr.length; // 记录单份数组的长度和重复次数。
+        //> t.row("原数组",arr).var("k",k).step(START,"记录单份数组的长度和重复次数。");
+        int mod = 1000000007; // 仅在最大值确定后才取余。
+        long[] block = new long[4]; // 单份摘要从空段开始。
+        for (int i = 0; i < n; ++i) { // 逐项扩展当前区间。
+            block[0] += arr[i]; // 更新总和。
+            block[1] = Math.max(block[1], block[0]); // 新前缀要么原有，要么覆盖全段。
+            block[2] = Math.max(0L, block[2] + arr[i]); // 最佳后缀可以清空。
+            block[3] = Math.max(block[3], block[2]); // 比较新出现的末尾片段。
+            //> t.use("原数组").focus(i).row("块的四项",block).step(UPDATE_DP,"比较新出现的末尾片段。");
+        }
+        long[] acc = new long[4]; // 尚未选择任何块。
+        while (k > 0) { // 按二进制位决定拼接。
+            int first = k % 2 == 1 ? 0 : 1; // 奇数要先合入答案，偶数只需翻倍。
+            //> t.var("剩余份数",k).quiz("本轮需要先选入这个块吗？",first==0,"剩余份数最低位为一时选入。").step(READ,"奇数要先合入答案，偶数只需翻倍。");
+            for (int phase = first; phase <= 1; ++phase) { // 零阶段增加已选部分，一阶段翻倍。
+                long[] left = phase == 0 ? acc : block; // 右段恒为当前块。
+                long[] next = new long[4]; // 分开存放合并结果。
+                next[0] = left[0] + block[0]; // 相加得到完整区间总和。
+                next[1] = Math.max(left[1], left[0] + block[1]); // 跨界前缀必须用完整左段。
+                next[2] = Math.max(block[2], block[0] + left[2]); // 跨界后缀必须用完整右段。
+                next[3] = Math.max(Math.max(left[3], block[3]), left[2] + block[1]); // 比较左右内部及跨界最佳和。
+                if (phase == 0) { // 追加当前需要的块。
+                    acc = next; // 更新已选区间。
+                    //> t.row("已选区间",acc).focus(3).step(WRITE,"更新已选区间。");
+                } else { // 两份相同的块相接。
+                    block = next; // 得到下一倍长度的区间。
+                    //> t.row("块的四项",block).focus(3).step(WRITE,"得到下一倍长度的区间。");
+                }
+            }
+            k /= 2; // 继续处理更高一位。
+        }
+        long best = acc[3]; // 读取完整拼接结果的内部最大和。
+        //< t.var("实际最大和",best).step(RETURN_FUNCTION,"将真正的最大和取余返回。");
+        return (int) (best % mod); // 将真正的最大和取余返回。
+    }

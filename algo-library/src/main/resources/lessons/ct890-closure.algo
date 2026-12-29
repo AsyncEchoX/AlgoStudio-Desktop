@@ -1,0 +1,92 @@
+name=网络爬虫 · 站内可达矩阵
+topics=图论,字符串
+format=第一行输入以空格分开的完整网址，第二行输入链接矩阵，每行用两个从零起的页面编号表示来源和目标，行间分号分隔，无链接写 []。第三行输入起点编号。输出站内可达网址列表。
+lc=1236
+slug=web-crawler
+difficulty=2
+boundary=演示用 1 至 12 个互异的 http 网址，主机只含小写字母、数字、点和连字符，路径可含小写字母、数字、斜线、下划线、点和连字符。每个网址最多 80 字符，无端口或查询参数。最多 24 条链接，允许重边和环，完全不联网。
+scene=先从链接图里移除涉及其他主机的边，再逐个允许站内页面作为中转。
+pre=任意站内访问路线都只使用两端均为指定主机的边。
+idea=提取每个网址的主机，把站内页面自身和站内直链记入可达矩阵。逐个允许新的中转点，最后读取起点对应的一行。
+proof=允许某个中转时，任何新增访问链都能拆成两条原来已知的链，反过来两条这样的链也可拼接。所有中转处理后就得到完整站内可达关系。
+vars=local 记录是否属于指定主机，reach 表示可达性，k 是当前新增中转。
+invariant=每轮后矩阵只包含站内路径，且已覆盖只使用当前允许中转点的所有路径。
+time=O(n³ + nL + E)。n 个页面各解析长度不超过 L 的网址，过滤 E 条边后计算传递闭包。
+space=O(n² + nL)。保存可达性矩阵和主机信息。
+mistakes=不能先计算全图可达性再过滤结果，否则会接纳经由站外页面的路径。
+pitch=我先把图限制在同一主机内，再求传递闭包并按原顺序读取起点的可达集合。
+template=public List<String> crawl(String[] urls, int[][] links, int start) {\n    int n = urls.length;\n    String[] host = new String[n];\n    for (int i = 0; i < n; ++i) {\n        String url = urls[i];\n        int end = url.indexOf('/', 7);\n        if (end < 0) {\n            end = url.length();\n        }\n        host[i] = url.substring(7, end);\n    }\n    int[][] reach = new int[n][n];\n    int[] local = new int[n];\n    for (int i = 0; i < n; ++i) {\n        if (host[i].equals(host[start])) {\n            local[i] = 1;\n            reach[i][i] = 1;\n        }\n    }\n    for (int[] p : links) {\n        if (local[p[0]] == 1 && local[p[1]] == 1) {\n            reach[p[0]][p[1]] = 1;\n        }\n    }\n    for (int k = 0; k < n; ++k) {\n        for (int i = 0; i < n; ++i) {\n            for (int j = 0; j < n; ++j) {\n                if (reach[i][k] == 1 && reach[k][j] == 1 && reach[i][j] == 0) {\n                    reach[i][j] = 1;\n                }\n            }\n        }\n    }\n    List<String> out = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        if (reach[start][i] == 1) {\n            out.add(urls[i]);\n        }\n    }\n    return out;\n}
+case=http://a.io http://a.io/b http://a.io.net http://a.io/c|0 1;0 2;2 3|0 => [http://a.io, http://a.io/b]
+case=http://x http://x/a|0 1;1 0;0 1|1 => [http://x, http://x/a]
+case=http://a http://b|0 1|0 => [http://a]
+case=http://a http://a/x|[]|1 => [http://a/x]
+case=http://a|0 0|0 => [http://a]
+run=String[] w=in.words();int[][] e=in.grid();int n=w.length; in.check(n>=1 && n<=12 && new HashSet<>(List.of(w)).size()==n,"网页数量或唯一性无效。"); for(String x:w)in.check(x.length()<=80 && x.matches("http:[/][/][a-z0-9]+([.-][a-z0-9]+)*(/[a-z0-9_./-]*)?"),"网址无效。"); in.check(e.length <= 24 && (e.length == 0 || e[0].length == 2),"链接矩阵格式无效。"); for(int[] p:e)for(int x:p)in.range(x,0,n-1); int start=in.range(in.num(),0,n-1); return s.crawl(w,e,start);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> crawl(String[] urls, int[][] links, int start) { // 提取每个网址的主机，把站内页面自身和站内直链记入可达矩阵。逐个允许新的中转点，最后读取起点对应的一行。
+        //< __view.begin("").lane("urls",ARRAY,urls).show().quiz("输入数组长度是多少？", urls.length, "按输入顺序逐个计数。").step(START, "先从链接图里移除涉及其他主机的边，再逐个允许站内页面作为中转。");
+        int n = urls.length; // 读取元素个数。
+        //> __view.begin("").lane("urls",ARRAY,urls).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        String[] host = new String[n]; // 为每个网页保存完整主机名。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "为每个网页保存完整主机名。");
+        for (int i = 0; i < n; ++i) { // 逐个解析已给出的网址。
+        //> __view.begin("").lane("urls",ARRAY,urls,"i",i).show().step(ENTER_LOOP, "逐个解析已给出的网址。");
+            String url = urls[i]; // 仅解析文本，不访问网络。
+            //> __view.begin("").scalar("url",url).show().step(UPDATE_VARIABLE, "仅解析文本，不访问网络。");
+            int end = url.indexOf('/', 7); // 在协议之后查找路径开始位置。
+            //> __view.begin("").scalar("end",end).show().step(UPDATE_VARIABLE, "在协议之后查找路径开始位置。");
+            //< __view.begin("").scalar("end",end).show().step(COMPARE, "是否没有路径部分？");
+            if (end < 0) { // 是否没有路径部分？
+                end = url.length(); // 没有路径时主机一直延伸到串末。
+                //> __view.begin("").scalar("end",end).show().step(UPDATE_VARIABLE, "没有路径时主机一直延伸到串末。");
+            }
+            host[i] = url.substring(7, end); // 按边界提取主机名。
+            //> __view.begin("").lane("host",ARRAY,host,"i",i).show().step(UPDATE_VARIABLE, "按边界提取主机名。");
+        }
+        int[][] reach = new int[n][n]; // 初始化站内可达关系。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "初始化站内可达关系。");
+        int[] local = new int[n]; // 记录站内页面。
+        //> __view.begin("").lane("local",ARRAY,local).show().step(UPDATE_VARIABLE, "记录站内页面。");
+        for (int i = 0; i < n; ++i) { // 确认每个站内页面可达自身。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "确认每个站内页面可达自身。");
+            //< __view.begin("").lane("host",ARRAY,host,"i",i,"start",start).show().step(COMPARE, "比较主机名。");
+            if (host[i].equals(host[start])) { // 比较主机名。
+                local[i] = 1; // 登记站内成员。
+                //> __view.begin("").lane("local",ARRAY,local,"i",i).show().step(WRITE, "登记站内成员。");
+                reach[i][i] = 1; // 允许零步访问。
+                //> __view.begin("").scalar("i",i).show().step(WRITE, "允许零步访问。");
+            }
+        }
+        for (int[] p : links) { // 枚举离线提供的所有直链。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "枚举离线提供的所有直链。");
+            //< __view.begin("").lane("p",ARRAY,p).show().step(COMPARE, "两端都应属于目标主机。");
+            if (local[p[0]] == 1 && local[p[1]] == 1) { // 两端都应属于目标主机。
+                reach[p[0]][p[1]] = 1; // 加入单向链接。
+                //> __view.begin("").lane("p",ARRAY,p).show().step(WRITE, "加入单向链接。");
+            }
+        }
+        for (int k = 0; k < n; ++k) { // 允许新的站内中转点。
+        //> __view.begin("").scalar("k",k).show().step(ENTER_LOOP, "允许新的站内中转点。");
+            for (int i = 0; i < n; ++i) { // 枚举链接链的来源。
+                for (int j = 0; j < n; ++j) { // 枚举可能到达的页面。
+                    if (reach[i][k] == 1 && reach[k][j] == 1 && reach[i][j] == 0) { // 两段可达关系能否补出一条新路径？
+                        reach[i][j] = 1; // 通过中转点建立新的可达关系。
+                        //> __view.begin("").grid("reach",reach,i,j).scalar("k",k).show().step(WRITE, "通过中转点建立新的可达关系。");
+                    }
+                }
+            }
+        }
+        List<String> out = new ArrayList<>(); // 准备按输入顺序输出。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备按输入顺序输出。");
+        for (int i = 0; i < n; ++i) { // 按编号依次读取网址。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "按编号依次读取网址。");
+            //< __view.begin("").scalar("i",i).show().step(COMPARE, "判断是否可以从起点沿站内链接抵达。");
+            if (reach[start][i] == 1) { // 判断是否可以从起点沿站内链接抵达。
+                out.add(urls[i]); // 收录可达页面。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "收录可达页面。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回全部站内可达网址。");
+        return out; // 返回全部站内可达网址。
+    }

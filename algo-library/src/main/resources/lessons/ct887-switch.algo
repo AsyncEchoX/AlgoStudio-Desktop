@@ -1,0 +1,46 @@
+name=二叉树的最近公共祖先 III · 交换起点抵消深度差
+topics=二叉树
+format=首行输入紧凑层序，空位用 null。第二行给两个目标值用于定位。适配器建立父指针，输出祖先的值。
+boundary=至多 63 个层序位置，节点值为互不相同的有符号 32 位整数。两个目标都必须在树中。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right, parent;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode lowestCommonAncestor(TreeNode p,TreeNode q) {\n    TreeNode a = p;\n    TreeNode b = q;\n    while (a!=b) {\n        a = a==null ? q : a.parent;\n        b = b==null ? p : b.parent;\n    }\n    return a;\n}
+lc=1650
+difficulty=2
+slug=lowest-common-ancestor-of-a-binary-tree-iii
+scene=两条向上路径的长度不同，把每条路径的终点再接到另一条的起点，观察何时首次相遇。
+pre=从任一节点沿父指针到根形成单链，公共祖先正好构成共享后缀。
+idea=两指针同步上行，越过根到空指针时，下一步从另一条链的起点继续，直到指向同一个节点。
+proof=若起点深度相同，两指针直接在首个公共节点相遇。否则各走完第一条链后再走另一条的独有前缀，总步数都等于两段独有前缀、公共后缀和一次换头之和。
+vars=p 和 q 是固定起点，a 和 b 是可在两条祖先链之间切换的游标。
+invariant=两个游标已经移动相同步数，切换使它们在第二条路径上到达首个公共节点的总步数相等。
+time=O(h)，每个游标最多走过两条长度不超过树高的路径。
+space=O(1)，只用原有父指针和两个局部游标。
+mistakes=要先走到空指针再换头，不要在根处提前跳转而漏掉根本身。
+pitch=沿父指针把祖先问题变成相交链表问题，交换起点即可自动消除长度差。
+case=3 5 1 6 2 0 8 null null 7 4|6 4 => 5
+case=3 5 1|5 1 => 3
+case=3 5 1|5 3 => 3
+case=1 null 2 null 3|2 3 => 2
+run=String[] nodeTokens = in.words(); in.check(nodeTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode node = nodeTokens.length == 0 || nodeTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(nodeTokens[0])); Deque<Solution.TreeNode> nodeQueue = new ArrayDeque<>(); if (node != null) nodeQueue.add(node); int nodeIndex = 1; while (nodeIndex < nodeTokens.length && !nodeQueue.isEmpty()) {     var nodeParent = nodeQueue.remove();     for (int nodeSide = 0; nodeSide < 2 && nodeIndex < nodeTokens.length; ++nodeSide) {         String nodeToken = nodeTokens[nodeIndex++];         if (nodeToken.equals("null")) continue;         var nodeChild = new Solution.TreeNode(Integer.parseInt(nodeToken));         if (nodeSide == 0) nodeParent.left = nodeChild;         else nodeParent.right = nodeChild;         nodeQueue.add(nodeChild);     } } while (nodeIndex < nodeTokens.length) in.check(nodeTokens[nodeIndex++].equals("null"), "树中有节点缺少父节点。"); int[] keys=in.ints(); in.check(keys.length==2,"目标数量不合要求。"); Map<Integer,Solution.TreeNode> dict=new HashMap<>(); List<Solution.TreeNode> queue=new ArrayList<>(); if(node!=null) queue.add(node); for(int i=0;i<queue.size();i++){ var v=queue.get(i); in.check(dict.put(v.val,v)==null,"节点值须唯一。"); for(var child:new Solution.TreeNode[]{v.left,v.right}) if(child!=null){ queue.add(child); child.parent=v; } } var selected=new Solution.TreeNode[keys.length]; Set<Integer> unique=new HashSet<>(); for(int i=0;i<keys.length;i++){ int k=keys[i]; in.check(unique.add(k),"目标互不相同。"); in.check(dict.containsKey(k),"目标必须存在。"); selected[i]=dict.get(k); } var result=s.lowestCommonAncestor(selected[0],selected[1]); return result==null?"null":Integer.toString(result.val);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right, parent; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode lowestCommonAncestor(TreeNode p,TreeNode q) { // 只通过两个节点及父指针寻找交点。
+        //< __view.begin("").node("p", p).node("q", q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "第一个游标从 p 出发。");
+        TreeNode a = p; // 第一个游标从 p 出发。
+        TreeNode b = q; // 第二个游标从 q 出发。
+        //> __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("第二条链从哪个值开始？", b.val, "第二个游标从 q 出发。").step(WRITE, "第二个游标从 q 出发。");
+        //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "按对象身份判断是否相遇。");
+        while (a!=b) { // 按对象身份判断是否相遇。
+            a = a==null ? q : a.parent; // 第一条链耗尽后换到 q。
+            //> __view.begin("").node("a", a).node("b", b).node("q", q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "第一条链耗尽后换到 q。");
+            b = b==null ? p : b.parent; // 第二条链耗尽后换到 p。
+            //> __view.begin("").node("a", a).node("b", b).node("p", p).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "第二条链耗尽后换到 p。");
+        }
+        //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "首次相遇就是最低公共祖先。");
+        return a; // 首次相遇就是最低公共祖先。
+    }

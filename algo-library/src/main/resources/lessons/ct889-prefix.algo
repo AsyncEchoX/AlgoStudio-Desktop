@@ -1,0 +1,55 @@
+name=二叉树中的最长交错路径 · 自顶向下维护交替后缀
+topics=二叉树,动态规划
+format=一行输入紧凑层序，空位写 null。输出最长交错路径长度。
+boundary=至多 63 个层序位置，节点值为 1 至 100。单节点的路径长为零，空树 [] 也约定为零。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int longestZigZag(TreeNode root) {\n    int answer = visit(root,0,0);\n    return answer;\n}\nprivate int visit(TreeNode node,int a,int b) {\n    if (node==null) {\n        return 0;\n    }\n    int here = Math.max(a,b);\n    int l = visit(node.left,b+1,0);\n    int r = visit(node.right,0,a+1);\n    int best = Math.max(here,Math.max(l,r));\n    return best;\n}
+lc=1372
+difficulty=2
+slug=longest-zigzag-path-in-a-binary-tree
+scene=路径先向左又向左时，第二条左边仍可成为新起点。继续往右就能从这一条边重新累计。
+pre=到达某个终点的最长交错路径，是根到它的路径中最长的交替后缀。
+idea=从根携带两个末步方向的长度。走向左孩子时把先前右末步长度加一，并将右末步长度清零。向右对称，取各终点最大值。
+proof=通向每个节点的父边唯一。若上一条边反向便能继续累积，若同向则对应反向计数为零，当前边独立成为长度一的新段。枚举终点即可覆盖所有路径。
+vars=a 和 b 是以左边和右边收尾的当前长度，l 与 r 是递归两侧得到的最长值，best 是当前返回值。
+invariant=每次进入真实节点，传入的两个长度已经表示截止该位置的最长交替后缀。
+time=O(n)，每个节点和空孩子只访问一次。
+space=O(h)，每层调用只传入两个长度。
+mistakes=出现同向边时需要从最新这条边重新计一，不能把这条边也丢掉。
+pitch=我按路径的终点考虑问题，沿途更新最新一段连续交替的长度。
+case=1 null 2 3 null null 4 => 3
+case=1 2 null 3 null 4 => 1
+case=1 2 null 3 null null 4 5 => 3
+case=1 => 0
+case=[] => 0
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 1, 100); return s.longestZigZag(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int longestZigZag(TreeNode root) { // 计算方向交替的最长下降路径。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "根没有入边，两项都从零开始。");
+        int answer = visit(root,0,0); // 根没有入边，两项都从零开始。
+        //< __view.begin("").scalar("answer", answer).show().step(RETURN_FUNCTION, "返回所有终点的最大值。");
+        return answer; // 返回所有终点的最大值。
+    }
+    private int visit(TreeNode node,int a,int b) { // 计算当前分支内的最长交替后缀。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).scalar("a", a).scalar("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空节点不能作为终点。");
+        if (node==null) { // 空节点不能作为终点。
+            //< __view.begin("").scalar("a", a).scalar("b", b).show().leave(0).step(RETURN_FUNCTION, "忽略传给空孩子的假想边。");
+            return 0; // 忽略传给空孩子的假想边。
+        }
+        int here = Math.max(a,b); // 当前最长后缀的长度。
+        //> __view.begin("").node("node", node).scalar("a", a).scalar("b", b).scalar("here", here).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("以当前节点为终点的最长路径有几条边？", here, "当前最长后缀的长度。").step(WRITE, "当前最长后缀的长度。");
+        int l = visit(node.left,b+1,0); // 向左时延长原来的右末步长度。
+        //> __view.begin("").scalar("l", l).scalar("here", here).show().step(READ, "向左时延长原来的右末步长度。");
+        int r = visit(node.right,0,a+1); // 向右时延长原来的左末步长度。
+        //> __view.begin("").scalar("r", r).scalar("here", here).show().step(READ, "向右时延长原来的左末步长度。");
+        int best = Math.max(here,Math.max(l,r)); // 取所有可能终点的最大长度。
+        //> __view.begin("").scalar("here", here).scalar("l", l).scalar("r", r).scalar("best", best).show().step(WRITE, "取所有可能终点的最大长度。");
+        //< __view.begin("").scalar("best", best).show().leave(best).step(RETURN_FUNCTION, "向父层报告当前结果。");
+        return best; // 向父层报告当前结果。
+    }

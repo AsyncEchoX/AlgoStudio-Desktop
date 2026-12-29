@@ -1,0 +1,69 @@
+name=部门工资前三高的所有员工 · 统计更高工资种类
+topics=哈希表,数组与双指针
+format=五行分别输入部门编号、部门名、员工姓名、工资、员工所属部门编号。每行各项用空格分隔，空列表写 []。输出每项包含部门名、姓名、工资的列表。
+lc=185
+slug=department-top-three-salaries
+difficulty=3
+boundary=演示 1 至 8 个部门，编号是 1 至 100 的互异整数，员工数 0 至 20。名称各为 1 至 16 个英文字母，工资是非负三十二位整数。员工按输入顺序编号，结果按部门号、员工号升序排列。
+scene=固定一名员工，只收集同部门里比他挣得多的工资数值，观察同薪多人怎样合并为一档。
+pre=一名员工的工资档位等于严格高于他的不同工资种类数加一。
+idea=按部门编号及员工录入顺序遍历。为每名候选人建立临时集合，扫描同部门内所有严格更高的工资并去重，集合大小小于三时保留。
+proof=工资按不同值降序排列，前面的每个档次恰好给集合贡献一个元素。因此集合大小小于三与工资处于前三档等价，同一工资的不同员工判断完全一致。
+vars=u 是部门编号，i 是候选人，higher 记录同部门更高的互异工资。
+invariant=比较到任一员工时，集合仅包含已检查的同部门人员中严格高于候选人的工资数值。
+time=期望 O(U + DN + N²)。按 U 个编号找到 D 个部门，N 个候选各与全部员工比较一次。
+space=O(U + N)。映射部门名并存一份临时去重集合和输出。
+mistakes=要统计不同的更高工资数，不能统计更高薪员工人数。
+pitch=我对每位员工数清同部门有几档工资更高，不满三档就入选，天然保留并列。
+template=public List<String> topThreeSalaries(int[] departments, String[] labels, String[] people, int[] pay, int[] team) {\n    int n = people.length;\n    int d = departments.length;\n    String[] names = new String[101];\n    for (int i = 0; i < d; ++i) {\n        names[departments[i]] = labels[i];\n    }\n    List<String> out = new ArrayList<>();\n    for (int u = 1; u < 101; ++u) {\n        if (names[u] != null) {\n            for (int i = 0; i < n; ++i) {\n                if (team[i] == u) {\n                    Set<Integer> higher = new HashSet<>();\n                    for (int j = 0; j < n; ++j) {\n                        if (team[j] == u && pay[j] > pay[i]) {\n                            higher.add(pay[j]);\n                        }\n                    }\n                    if (higher.size() < 3) {\n                        String row = names[u] + " " + people[i] + " " + pay[i];\n                        out.add(row);\n                    }\n                }\n            }\n        }\n    }\n    return out;\n}
+case=2 1|Sales IT|Joe Henry Sam Max Janet Randy Will|85000 80000 60000 90000 69000 85000 70000|1 2 2 1 1 1 1 => [IT Joe 85000, IT Max 90000, IT Randy 85000, IT Will 70000, Sales Henry 80000, Sales Sam 60000]
+case=1|IT|a b c d e|5 4 3 3 2|1 1 1 1 1 => [IT a 5, IT b 4, IT c 3, IT d 3]
+case=1|A|[]|[]|[] => []
+case=9 1|B A|Lee Lee|5 5|9 9 => [B Lee 5, B Lee 5]
+case=1|Dept|A B|0 0|1 1 => [Dept A 0, Dept B 0]
+run=int[] d=in.ints(); String[] names=in.words(), people=in.words(); int[] pay=in.ints(), team=in.ints(); in.check(d.length>0 && d.length<=8 && d.length==names.length && Arrays.stream(d).distinct().count()==d.length,"部门信息无效。"); in.check(people.length<=20 && people.length==pay.length && team.length==pay.length,"员工信息长度不一致。"); for(int x:d) in.range(x,1,100); for(String[] a:new String[][]{names,people}) for(String x:a) in.check(x.matches("[a-zA-Z]{1,16}"),"名称无效。"); for(int x:pay) in.check(x>=0,"工资不能为负。"); for(int x:team) in.check(Arrays.stream(d).anyMatch(y->y==x),"员工所属部门不存在。"); return s.topThreeSalaries(d,names,people,pay,team);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> topThreeSalaries(int[] departments, String[] labels, String[] people, int[] pay, int[] team) { // 按部门编号及员工录入顺序遍历。为每名候选人建立临时集合，扫描同部门内所有严格更高的工资并去重，集合大小小于三时保留。
+        //< __view.begin("").lane("departments",ARRAY,departments).show().quiz("输入数组长度是多少？", departments.length, "按输入顺序逐个计数。").step(START, "固定一名员工，只收集同部门里比他挣得多的工资数值，观察同薪多人怎样合并为一档。");
+        int n = people.length; // 读取元素个数。
+        //> __view.begin("").lane("people",ARRAY,people).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int d = departments.length; // 读取登记的部门数。
+        //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "读取登记的部门数。");
+        String[] names = new String[101]; // 建立编号到名称的映射。
+        //> __view.begin("").lane("labels",ARRAY,labels).show().step(UPDATE_VARIABLE, "建立编号到名称的映射。");
+        for (int i = 0; i < d; ++i) { // 依次登记部门。
+        //> __view.begin("").lane("departments",ARRAY,departments,"i",i).show().step(ENTER_LOOP, "依次登记部门。");
+            names[departments[i]] = labels[i]; // 保留每个部门的原名。
+            //> __view.begin("").lane("labels",ARRAY,labels,"i",i).show().step(WRITE, "保留每个部门的原名。");
+        }
+        List<String> out = new ArrayList<>(); // 按指定顺序保存员工记录。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按指定顺序保存员工记录。");
+        for (int u = 1; u < 101; ++u) { // 依部门编号升序访问。
+            if (names[u] != null) { // 忽略未登记的编号。
+                for (int i = 0; i < n; ++i) { // 按录入顺序选择候选员工。
+                //> __view.begin("").scalar("u",u).lane("people",ARRAY,people,"i",i).show().step(ENTER_LOOP, "按录入顺序选择候选员工。");
+                    //< __view.begin("").lane("team",ARRAY,team,"i",i).show().step(COMPARE, "只处理当前部门。");
+                    if (team[i] == u) { // 只处理当前部门。
+                        Set<Integer> higher = new HashSet<>(); // 更高工资按值去重。
+                        //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "更高工资按值去重。");
+                        for (int j = 0; j < n; ++j) { // 检查所有员工。
+                            if (team[j] == u && pay[j] > pay[i]) { // 只能由同部门的更高工资计数。
+                                higher.add(pay[j]); // 加入该工资档次。
+                                //> __view.begin("").lane("higher",HASH,higher).show().step(UPDATE_VARIABLE, "加入该工资档次。");
+                            }
+                        }
+                        //< __view.begin("").lane("higher",HASH,higher).scalar("i",i).show().step(COMPARE, "更高的工资档次是否不足三个？");
+                        if (higher.size() < 3) { // 更高的工资档次是否不足三个？
+                            String row = names[u] + " " + people[i] + " " + pay[i]; // 拼接部门名、员工名和工资。
+                            //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "拼接部门名、员工名和工资。");
+                            out.add(row); // 保留本条记录，不按姓名或工资去重。
+                            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "保留本条记录，不按姓名或工资去重。");
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "输出各部门前三档全部员工。");
+        return out; // 输出各部门前三档全部员工。
+    }
