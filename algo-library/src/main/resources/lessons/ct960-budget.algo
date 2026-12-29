@@ -1,0 +1,65 @@
+name=统计所有可行路径 · 反向路程预算与斜线求和
+topics=动态规划,哈希表
+lc=1575
+slug=count-all-possible-routes
+difficulty=3
+format=首行输入不同城市坐标，随后三行依次输入零基起点下标、零基终点下标和燃料，输出所有合法路线数对 1000000007 取余的结果。
+scene=从三走到八共需至少五单位油，若先向左走一格再折返，观察这次绕路为什么要再花两单位。
+pre=把方向翻转使终点不在起点左侧。总向右距离减总向左距离恰为起终点间距，因此额外油耗等于向左距离的两倍。
+idea=扣除净位移，将剩余油量折半作为允许向左的距离。按预算递增、城市坐标递减求解，向右的选择合并到当前行后缀和，向左的选择按预算减坐标作为键查表。
+proof=从 x 向左到 y 消耗反向预算 x−y，后继预算 b′ 满足 b′−y=b−x。按 b 递增处理时，同键的已处理位置恰好是所有可行左邻。右移不扣反向预算，右边的本轮计数已经完成。每个后继代表一个独立的第一步，位于终点时另计立即结束的一种。完整路线总路程不超预算时，每个前缀也必然可走。
+vars=x 保存方向统一后的有序坐标，b 是当前反向预算，right 为同一预算右侧城市的总贡献，diag 按预算减坐标累计更小预算的路线数，answer 保留起点结果。
+invariant=同一行扫描到某城之前，right 只包含严格靠右的城市，diag 中当前键只包含所有允许向左走到的后继，没有自身转移。
+time=O(n log n+n(F+1)) 期望时间，F 为燃料。排序后每个城市和反向预算只做常数次散列表操作。
+space=O(n(F+1))，保存有序坐标与不同预算和坐标差的累计表。
+boundary=直线距离大于总燃料时无法抵达。起终点相同时净位移为零，立即结束与绕路返回都要计数。
+mistakes=同一反向预算内要从右往左算，并在查完同键贡献后才写入自身，否则会重复使用零距离自环。
+pitch=我先扣除起终点间的净位移，把油耗上限转换成能往反方向走多少。正向选择用本行后缀和，反向选择按预算和坐标的差值归组，避免逐城枚举下一步。
+template=public int countRoutes(int[] locations, int start, int finish, int fuel) {\n    int n = locations.length;\n    int mod = 1000000007;\n    int distance = Math.abs(locations[finish] - locations[start]);\n    if (distance > fuel) {\n        return 0;\n    }\n    int sign = locations[finish] >= locations[start] ? 1 : -1;\n    int source = sign * locations[start];\n    int goal = sign * locations[finish];\n    int[] x = new int[n];\n    for (int i = 0; i < n; ++i) {\n        x[i] = sign * locations[i];\n    }\n    Arrays.sort(x);\n    int budget = (fuel - distance) / 2;\n    Map<Integer, Integer> diag = new HashMap<>();\n    int answer = 0;\n    for (int b = 0; b <= budget; ++b) {\n        int right = 0;\n        for (int i = n - 1; i >= 0; --i) {\n            int key = b - x[i];\n            int left = diag.getOrDefault(key, 0);\n            int stop = x[i] == goal ? 1 : 0;\n            int ways = (left + right + stop) % mod;\n            if (x[i] == source) {\n                answer = ways;\n            }\n            diag.put(key, (left + ways) % mod);\n            right = (right + ways) % mod;\n        }\n    }\n    return answer;\n}
+case=2 3 6 8 5|1|3|5 => 4
+case=4 3 1|1|0|6 => 5
+case=5 2 1|0|2|3 => 0
+case=1 2 3|0|0|2 => 2
+case=1 2|1|1|0 => 1
+run=int[] a=in.ints(); in.range(a.length,2,20); for(int z:a) in.range(z,1,1000000000); int b=in.range(in.num(),0,19); int c=in.range(in.num(),0,19); int d=in.range(in.num(),0,200); in.range(b,0,a.length-1); in.range(c,0,a.length-1); in.check(Arrays.stream(a).distinct().count()==a.length,"元素不能重复。"); return s.countRoutes(a, b, c, d);
+%%
+    public int countRoutes(int[] locations, int start, int finish, int fuel) { // 反向路程预算与斜线求和。
+        int n = locations.length; // 以原始下标标记起点和终点。
+        //> t.row("城市坐标",locations).focus(start,finish).var("燃料",fuel).step(START,"以原始下标标记起点和终点。");
+        int mod = 1000000007; // 各次合并后及时取模。
+        int distance = Math.abs(locations[finish] - locations[start]); // 计算最少必需的油量。
+        if (distance > fuel) { // 即使直达也不够。
+            //< t.step(RETURN_FUNCTION,"不存在可行路线。");
+            return 0; // 不存在可行路线。
+        }
+        int sign = locations[finish] >= locations[start] ? 1 : -1; // 必要时反转坐标方向。
+        int source = sign * locations[start]; // 记录变换后起点。
+        int goal = sign * locations[finish]; // 记录变换后终点。
+        int[] x = new int[n]; // 用独立数组保留输入编号含义。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            x[i] = sign * locations[i]; // 翻转不会改变实际距离。
+        }
+        Arrays.sort(x); // 按统一方向排列城市。
+        //> t.row("变换后坐标",x).var("起点",source).var("终点",goal).step(WRITE,"按统一方向排列城市。");
+        int budget = (fuel - distance) / 2; // 每单位反向路程额外消耗两单位油。
+        Map<Integer, Integer> diag = new HashMap<>(); // 同键累计所有可行反向后继。
+        int answer = 0; // 保留当前预算下起点的计算结果。
+        for (int b = 0; b <= budget; ++b) { // 从零反向预算向上计算。
+            int right = 0; // 最右城市没有正向后继。
+            for (int i = n - 1; i >= 0; --i) { // 同预算下先处理更靠右的城市。
+                int key = b - x[i]; // 反向一步前后的预算减坐标保持不变。
+                int left = diag.getOrDefault(key, 0); // 取得反向可达城市的总贡献。
+                //> t.focus(i).var("预算",b).var("反向贡献",left).var("正向贡献",right).quiz("当前可以立即结束路线吗？",x[i]==goal,"所在城市等于目标时可以停下，仍可选择继续。").step(READ,"取得反向可达城市的总贡献。");
+                int stop = x[i] == goal ? 1 : 0; // 允许在终点选择不再移动。
+                int ways = (left + right + stop) % mod; // 按第一步方向及立即结束分类。
+                if (x[i] == source) { // 当前为最初出发的城市。
+                    answer = ways; // 更大预算时会再次更新。
+                }
+                diag.put(key, (left + ways) % mod); // 计入未来更大预算的反向贡献。
+                right = (right + ways) % mod; // 计入当前行下一座城市的正向贡献。
+                //> t.var("本城方案",ways).var("新后缀和",right).var("当前起点结果",answer).step(UPDATE_DP,"计入当前行下一座城市的正向贡献。");
+            }
+        }
+        //< t.var("答案",answer).step(RETURN_FUNCTION,"返回最终反向预算下的起点计数。");
+        return answer; // 返回最终反向预算下的起点计数。
+    }

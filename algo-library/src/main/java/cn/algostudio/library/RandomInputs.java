@@ -2629,6 +2629,41 @@ public final class RandomInputs {
             case "ct943-dsu" -> lines(word("abcd",6),"0 4;1 5;2 4;0 "+pick(0,5));
             case "ct949-count" -> "0 1;0 "+pick(2,6)+";1 5;0 1;1 2;1 "+pick(2,10);
             case "ct950-prefix" -> lines(line(values(6,1,16)),"0 4;1 3;2 2;1 5");
+            default -> sample951(id);
+        };
+    }
+
+    private String sample951(String id) {
+        return switch (id) {
+            case "ct952-permutation" -> number(20,10000);
+            case "ct953-prefix" -> {
+                int n=length();
+                yield lines(line(values(n,0,15)),pick(1,n));
+            }
+            case "ct960-budget" -> {
+                int n=pick(3,7);
+                yield lines(line(distinct(n,1,12)),pick(0,n-1),pick(0,n-1),pick(3,15));
+            }
+            case "ct954-window" -> {
+                int[][] points=new int[length()][2];
+                for(int i=0;i<points.length;i++)points[i]=values(2,0,9);
+                yield lines(grid(points),pick(0,359),line(pick(0,9),pick(0,9)));
+            }
+            case "ct957-subset" -> {
+                var words=new StringJoiner(" ");
+                for(int i=0;i<8;i++)words.add(word("abcdefgh",pick(4,8)));
+                yield lines(words.toString(),"abcdefg bcdefgh gabcdef");
+            }
+            case "ct958-ordered" -> {
+                int n=pick(1,5),m=pick(1,5);
+                int[][] a=new int[m][n];
+                for(int i=0;i<m;i++)a[i]=values(n,-6,8);
+                yield lines(grid(a),pick(-4,15));
+            }
+            case "ct959-heap" -> line(values(length(),1,50));
+            case "ct951-prefix" -> line(values(length(),1,5));
+            case "ct955-slide" -> lines(line(values(8,0,10)),line(values(8,0,1)),pick(1,8));
+            case "ct956-hull" -> lines(line(values(8,-10,15)),pick(1,8));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

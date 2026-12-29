@@ -1,0 +1,47 @@
+name=统计所有可行路径 · 剩余燃料逐城递推
+topics=动态规划,图论
+lc=1575
+slug=count-all-possible-routes
+difficulty=3
+format=首行输入不同城市坐标，随后三行依次输入零基起点下标、零基终点下标和燃料，输出所有合法路线数对 1000000007 取余的结果。
+scene=从终点出发且还有两单位燃料时，比较立即停下与先走到相距一格的城市再返回，两种选择都应计入。
+pre=城市坐标互不相同，每次真正移动都会消耗正燃料。即使允许反复经过同一座城市，剩余燃料也只会减少。
+idea=按照可用燃料从少到多填表，每个状态先考虑当前城市是否可直接结束，再累加所有能支付路费的下一城市的方案数。
+proof=从当前状态出发的每条路线，要么在终点直接停下，要么有唯一的第一步。不同第一步互斥，扣掉实际路费后剩下的是更小燃料的同类状态。按燃料递增求解便能准确计数。
+vars=dp[f][i] 表示从城市 i 出发、可用 f 单位燃料时到终点的路线数，j 为下一城市，cost 是相应距离。
+invariant=处理某一层燃料时，所有更少燃料的状态都已经完成。每条合法路径只在自己所属的第一步分类中出现一次。
+time=O((F+1)n²)，F 为给定燃料，每一层枚举当前城市和下一城市。
+space=O((F+1)n)，保存全部燃料层，各步消耗不一，可能用到任意更小的燃料状态。
+boundary=燃料为零且已在终点时有一条空路线。到达终点后若还有油，仍允许离开后再次回来。
+mistakes=不要使用按城市去重的访问标记，也不能从一个城市无代价地移到它自身，否则会破坏燃料依赖。
+pitch=我按剩余燃料建表，每个城市都把所有油够用的下一步方案加起来。到终点时先加上立刻停下这一种，再保留继续走的选择。
+template=public int countRoutes(int[] locations, int start, int finish, int fuel) {\n    int n = locations.length;\n    int mod = 1000000007;\n    int[][] dp = new int[fuel + 1][n];\n    for (int f = 0; f <= fuel; ++f) {\n        for (int i = 0; i < n; ++i) {\n            int ways = i == finish ? 1 : 0;\n            for (int j = 0; j < n; ++j) {\n                int cost = Math.abs(locations[i] - locations[j]);\n                if (j != i && cost <= f) {\n                    ways = (ways + dp[f - cost][j]) % mod;\n                }\n            }\n            dp[f][i] = ways;\n        }\n    }\n    return dp[fuel][start];\n}
+case=2 3 6 8 5|1|3|5 => 4
+case=4 3 1|1|0|6 => 5
+case=5 2 1|0|2|3 => 0
+case=1 2 3|0|0|2 => 2
+case=1 2|1|1|0 => 1
+run=int[] a=in.ints(); in.range(a.length,2,20); for(int z:a) in.range(z,1,1000000000); int b=in.range(in.num(),0,19); int c=in.range(in.num(),0,19); int d=in.range(in.num(),0,200); in.range(b,0,a.length-1); in.range(c,0,a.length-1); in.check(Arrays.stream(a).distinct().count()==a.length,"元素不能重复。"); return s.countRoutes(a, b, c, d);
+%%
+    public int countRoutes(int[] locations, int start, int finish, int fuel) { // 剩余燃料逐城递推。
+        int n = locations.length; // 以原始下标标记起点和终点。
+        //> t.row("城市坐标",locations).focus(start,finish).var("燃料",fuel).step(START,"以原始下标标记起点和终点。");
+        int mod = 1000000007; // 各次合并后及时取模。
+        int[][] dp = new int[fuel + 1][n]; // 按剩余燃料和城市编号索引。
+        for (int f = 0; f <= fuel; ++f) { // 先处理更少燃料的状态。
+            for (int i = 0; i < n; ++i) { // 固定当前所在城市。
+                int ways = i == finish ? 1 : 0; // 在终点可以直接停下。
+                //> t.use("城市坐标").focus(i).var("燃料层",f).quiz("不移动时有几条合法路线？",ways,"在终点有一条空路线，其他城市为零。").step(READ,"在终点可以直接停下。");
+                for (int j = 0; j < n; ++j) { // 枚举下一步到达的城市。
+                    int cost = Math.abs(locations[i] - locations[j]); // 燃料消耗等于坐标绝对差。
+                    if (j != i && cost <= f) { // 排除自环和无法支付的路程。
+                        ways = (ways + dp[f - cost][j]) % mod; // 从较低燃料层累加所有后续路线。
+                    }
+                }
+                dp[f][i] = ways; // 记录本燃料层当前城市的最终方案数。
+                //> t.row("当前燃料层",dp[f]).focus(i).var("本城方案",ways).step(UPDATE_DP,"记录本燃料层当前城市的最终方案数。");
+            }
+        }
+        //< t.row("完整燃料层",dp[fuel]).focus(start).step(RETURN_FUNCTION,"用初始燃料在原起点查表。");
+        return dp[fuel][start]; // 用初始燃料在原起点查表。
+    }

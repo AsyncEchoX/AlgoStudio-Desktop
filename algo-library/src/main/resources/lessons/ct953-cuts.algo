@@ -1,0 +1,56 @@
+name=分隔数组以得到最大和 · 枚举切分位与逐段结算
+topics=技巧,基础算法
+lc=1043
+slug=partition-array-for-maximum-sum
+difficulty=2
+format=第一行输入非负整数数组，第二行输入每段长度上限 k，输出替换后的最大数组和。
+scene=在四个元素之间标出三个可能的切分位置，遇到选中的切点时就把上一段的贡献结清。
+pre=n 个数有 n 减一个内部间隙，每个间隙都可以独立决定是否切开。分段长度限制可以在扫描方案时逐步验证。
+idea=枚举所有切点集合。按原顺序读取每项，记录当前段长度与最大值。每次切开就计入段长乘最大值，超过长度上限则整案无效。
+proof=合法分段和满足长度上限的切点集合一一对应。每个元素恰在自己所在段结束时按该段最大值计入一次。逐个检查所有可行集合再取最大和保证最优。
+vars=mask 的第 i 位表示在下标 i 后切开，width 与 peak 描述当前段，sum 累计已经结算的段，best 是最好总和。
+invariant=处理每个位置后，已结算段都符合长度限制，未结算段的长度与最大值只取决于最近切点后的元素。
+time=O(n·2^(n−1))，所有切点组合至多各检查 n 个元素，演示最多十二项。
+space=O(1)，一个整数编码所有切分选择，段内统计不依赖额外数组。
+boundary=单元素时仍需检查空切点集合。最后一项固定为段尾，不占用内部间隙的选择位。
+mistakes=每次切开后，长度和最大值都要清空，不能把之前段的高值带入下一段。
+pitch=我先给所有可能切点编号，再逐种组合模拟替换的总收益。检查段长是否合法的同时累计各段贡献，最后比较所有合法分法。
+template=public int maxSumAfterPartitioning(int[] arr, int k) {\n    int n = arr.length;\n    int limit = 1 << (n - 1);\n    int best = 0;\n    for (int mask = 0; mask < limit; ++mask) {\n        int width = 0;\n        int peak = 0;\n        int sum = 0;\n        boolean valid = true;\n        for (int i = 0; i < n; ++i) {\n            ++width;\n            if (width > k) {\n                valid = false;\n                break;\n            }\n            peak = Math.max(peak, arr[i]);\n            if (i == n - 1 || (mask & (1 << i)) != 0) {\n                sum += width * peak;\n                width = 0;\n                peak = 0;\n            }\n        }\n        if (valid) {\n            best = Math.max(best, sum);\n        }\n    }\n    return best;\n}
+case=1 15 7 9 2 5 10|3 => 84
+case=1 4 1 5 7 3 6 1 9 9 3|4 => 83
+case=1|1 => 1
+case=0 10 0|1 => 10
+run=int[] a=in.ints(); in.range(a.length,1,12); for(int z:a) in.range(z,0,100000000); int b=in.range(in.num(),1,12); in.range(b,1,a.length); return s.maxSumAfterPartitioning(a, b);
+%%
+    public int maxSumAfterPartitioning(int[] arr, int k) { // 枚举切分位与逐段结算。
+        int n = arr.length; // 记录输入长度。
+        //> t.row("数组",arr).var("n",n).step(START,"记录输入长度。");
+        int limit = 1 << (n - 1); // 内部切点的选择总数。
+        int best = 0; // 保留已见最大和。
+        for (int mask = 0; mask < limit; ++mask) { // 检查每种切点组合。
+            int width = 0; // 新段还未读入元素。
+            int peak = 0; // 记录当前段最大值。
+            int sum = 0; // 累计已完成段的和。
+            boolean valid = true; // 标记段长限制是否成立。
+            for (int i = 0; i < n; ++i) { // 按照原始顺序处理。
+                ++width; // 把当前位置加入本段。
+                if (width > k) { // 这一段已经过长。
+                    valid = false; // 整种分法不可用。
+                    break; // 停止检查其余元素。
+                }
+                peak = Math.max(peak, arr[i]); // 更新本段最大值。
+                if (i == n - 1 || (mask & (1 << i)) != 0) { // 切点或数组末尾都需要结算。
+                    sum += width * peak; // 所有位置按同一最大值计费。
+                    width = 0; // 下一段长度清零。
+                    peak = 0; // 最大值也重新统计。
+                }
+            }
+            //< t.var("切点编码",mask).var("已结算和",sum).quiz("这种切法符合段长限制吗？",valid,"任何一段长度超过 k 都会使整种切法无效。").step(COMPARE,"验证当前切分方案。");
+            if (valid) { // 验证当前切分方案。
+                best = Math.max(best, sum); // 只比较合法方案的总收益。
+                //> t.var("best",best).step(UPDATE_VARIABLE,"只比较合法方案的总收益。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

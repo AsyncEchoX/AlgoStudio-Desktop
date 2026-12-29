@@ -1,0 +1,62 @@
+name=至少有 1 位重复的数字 · 按前缀分类排列无重复数字
+topics=数学,技巧
+lc=1012
+slug=numbers-with-repeated-digits
+difficulty=3
+format=输入一行正整数 n，输出不大于 n 且至少有一个数字重复出现的正整数个数。
+scene=数一数不大于二十的数字互异的正整数，先统计一位数，再单独处理十到十九和二十。
+pre=每个位置只能选之前没有用过的数字。固定了若干互异数位后，余下位置可用的数字数每填一位就减一。
+idea=先求所有较短正整数的不重复方案，首位九种、之后按剩余数字递减。然后贴着上界逐位枚举更小且未用的数位，按排列数补齐后缀。如果上界自身未重复再计一次，最终取补集。
+proof=每个无重复数要么更短，要么有唯一的首次小于上界的位置，或者恰好是上界。首次变小以后后缀不再受限。若相等前缀已经重复，就没有合法延续，故每个互异数都恰好统计一次。
+vars=used 记录相等前缀用过的数字，unique 保存已确定的互异正整数数目，ways 是固定当前位后剩余位置的排列数。
+invariant=进入第 i 位时，仍在延续的前缀与上界相等并且没有重复，所有更早变小的互异方案已经计入。
+time=O(m²+10m)，m 是十进制位数，每位计算后缀排列数并检查至多十个数字。
+space=O(m+10)，保存上界数字串和十个使用标记。
+boundary=首位不能是零。上界含重复位时只停止延续相等前缀，该位能选较小数字的贡献仍须先计算。
+mistakes=若把上界本身漏掉，所有数字互异的上界都会让补集答案多一。
+pitch=我先数数字互异的数。位数短的用排列数直接算，位数相同就按第一次比上界小的位置归类，最后从 n 中扣掉所有互异数。
+template=public int numDupDigitsAtMostN(int n) {\n    String digits = Integer.toString(n);\n    int m = digits.length();\n    int unique = 0;\n    int count = 9;\n    for (int size = 1; size < m; ++size) {\n        unique += count;\n        count *= 10 - size;\n    }\n    int[] used = new int[10];\n    for (int i = 0; i < m; ++i) {\n        int top = digits.charAt(i) - '0';\n        int ways = 1;\n        for (int j = i + 1; j < m; ++j) {\n            ways *= 10 - j;\n        }\n        int first = i == 0 ? 1 : 0;\n        for (int d = first; d < top; ++d) {\n            if (used[d] == 0) {\n                unique += ways;\n            }\n        }\n        if (used[top] != 0) {\n            break;\n        }\n        used[top] = 1;\n        if (i == m - 1) {\n            ++unique;\n        }\n    }\n    return n - unique;\n}
+case=20 => 1
+case=100 => 10
+case=1000 => 262
+case=9 => 0
+case=1000000000 => 994388230
+run=int a=in.range(in.num(),1,1000000000); return s.numDupDigitsAtMostN(a);
+%%
+    public int numDupDigitsAtMostN(int n) { // 按前缀分类排列无重复数字。
+        String digits = Integer.toString(n); // 把上界按十进制数位展开。
+        //> t.row("上界",digits).step(START,"把上界按十进制数位展开。");
+        int m = digits.length(); // 取得上界位数。
+        int unique = 0; // 准备统计没有重复的正整数。
+        int count = 9; // 一位正整数有九种。
+        for (int size = 1; size < m; ++size) { // 所有位数较短的数都不超过上界。
+            unique += count; // 计入当前长度的互异数。
+            //> t.var("位数",size).var("互异数",unique).step(UPDATE_VARIABLE,"计入当前长度的互异数。");
+            count *= 10 - size; // 再加一位可选的数字少一个。
+        }
+        int[] used = new int[10]; // 登记相等前缀已经使用的数字。
+        for (int i = 0; i < m; ++i) { // 逐位延续与上界相等的前缀。
+            int top = digits.charAt(i) - '0'; // 本位与上界相等时的数字。
+            int ways = 1; // 没有后缀时也有一种完成方式。
+            for (int j = i + 1; j < m; ++j) { // 逐个计算后续空位选择数。
+                ways *= 10 - j; // 前面 j 位均已占用不同数字。
+            }
+            int first = i == 0 ? 1 : 0; // 首位不能选零。
+            for (int d = first; d < top; ++d) { // 在此处第一次小于上界。
+                if (used[d] == 0) { // 必须选尚未出现的数字。
+                    unique += ways; // 一次计入所有互异后缀。
+                    //> t.use("上界").focus(i).var("试填",d).var("后缀数",ways).var("互异数",unique).step(UPDATE_VARIABLE,"一次计入所有互异后缀。");
+                }
+            }
+            //< t.use("上界").focus(i).row("使用标记",used).focus(top).quiz("当前上界数字已经出现过吗？",used[top]!=0,"若此前已经出现，则相等前缀不再合法。").step(COMPARE,"检查能否继续与上界相等。");
+            if (used[top] != 0) { // 检查能否继续与上界相等。
+                break; // 剩余相等前缀必然重复。
+            }
+            used[top] = 1; // 把上界当前数字加入已用集合。
+            if (i == m - 1) { // 上界所有位均互异。
+                ++unique; // 把上界自身计入。
+            }
+        }
+        //< t.var("互异数",unique).step(RETURN_FUNCTION,"从全部正整数扣除互异数。");
+        return n - unique; // 从全部正整数扣除互异数。
+    }

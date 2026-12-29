@@ -1,0 +1,83 @@
+name=最大平均子段和 II · 前缀点下凸包与斜率二分
+topics=进阶数据结构
+format=第一行输入整数数组，第二行输入最短长度 k。输出最大平均值，原题允许十万分之一以内的误差。
+boundary=课堂长度 1 至 24，每项为 −10000 至 10000，k 在 1 和数组长度之间，允许全负数组。
+template=public double findMaxAverage(int[] a,int k) {\n    int n = a.length;\n    long[] s = new long[n+1];\n    for (int i=0;i<n;i++) {\n        s[i+1] = s[i]+a[i];\n    }\n    int[] hull = new int[n+1];\n    int size = 0;\n    long num = s[k], den = k;\n    for (int r=k;r<=n;r++) {\n        int x = r-k;\n        while (size>=2) {\n            int u = hull[size-2], v = hull[size-1];\n            if ((s[v]-s[u])*(x-v)<(s[x]-s[v])*(v-u)) {\n                break;\n            }\n            size--;\n        }\n        hull[size] = x;\n        size++;\n        int l = 0, h = size-1;\n        while (l<h) {\n            int m = (l+h)/2;\n            int u = hull[m], v = hull[m+1];\n            if ((s[r]-s[u])*(r-v)<=(s[r]-s[v])*(r-u)) {\n                l = m+1;\n            } else {\n                h = m;\n            }\n        }\n        int start = hull[l];\n        if ((s[r]-s[start])*den>num*(r-start)) {\n            num = s[r]-s[start];\n            den = r-start;\n        }\n    }\n    return (double)num/den;\n}
+lc=644
+difficulty=3
+slug=maximum-average-subarray-ii
+scene=把横坐标设为前缀长度、纵坐标设为前缀和。以固定右端向左连线，斜率最大的线对应哪一段？
+pre=两前缀和之差是区间和，横坐标差是长度。下凸包从左向右的相邻边斜率严格递增。
+idea=右端 r 前进时加入刚满足长度要求的左端 r−k。若末尾三点中间点在弦上或上方就移除它。再比较相邻候选连向右端的斜率，二分出最大斜率的起点。
+proof=高于弦的中间点向右端连线的斜率不会超过弦两端的较大者，可以删除。沿下凸包，若某候选斜率开始下降，对应边斜率已超过后一候选的斜率，后续边更陡，候选斜率只能继续下降，故可二分。
+vars=s 为前缀和，hull 存下凸包的前缀下标，size 为有效点数，l 和 h 为二分范围，num 与 den 表示当前最佳分数。
+invariant=每个右端查询前，下凸包只含合法起点，且包含至少一个能使该右端平均数最大的起点。
+time=O(n log(n+1))，各点至多入栈、出栈一次，每个右端二分查找一次。
+space=O(n)，保存前缀和与下凸包数组。
+mistakes=应维护下凸包且只加入满足长度条件的点。比较分数时交叉相乘用宽整数，最后才做浮点除法。
+pitch=把平均数化为斜率，删除不可能更优的起点后，沿凸包二分查找最佳连线。
+case=1 12 -5 -6 50 3|4 => 12.75
+case=5 -1 5|2 => 3.0
+case=-5 -3 -4|2 => -3.5
+case=1 0 0|3 => 0.3333333333333333
+case=7|1 => 7.0
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=24,"数量应为 1 至 24 项。"); for(int x:a) in.range(x,-10000,10000); return s.findMaxAverage(a,in.range(in.num(),1,a.length));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public double findMaxAverage(int[] a,int k) { // 找出长度至少为给定值的最大连续段平均数。
+        //< __view.begin("").lane("a", ARRAY, a).scalar("k", k).show().step(START, "记录数组长度。");
+        int n = a.length; // 记录数组长度。
+        long[] s = new long[n+1]; // 空前缀是原点。
+        for (int i=0;i<n;i++) { // 构造前缀和折线。
+            s[i+1] = s[i]+a[i]; // 下一个点纵坐标是新的累计和。
+            //> __view.begin("").scalar("i", i).lane("a", ARRAY, a, "i", i).lane("s", ARRAY, s).show().step(WRITE, "下一个点纵坐标是新的累计和。");
+        }
+        int[] hull = new int[n+1]; // 以栈保存候选前缀下标。
+        int size = 0; // 尚无可用起点。
+        long num = s[k], den = k; // 用首个合法区间初始化最优分数。
+        //> __view.begin("").scalar("num", num).scalar("den", den).show().step(WRITE, "用首个合法区间初始化最优分数。");
+        for (int r=k;r<=n;r++) { // 枚举右侧前缀点。
+            int x = r-k; // 该左端恰好满足最短长度。
+            //> __view.begin("").scalar("x", x).scalar("r", r).scalar("k", k).lane("s", ARRAY, s, "x", x).show().quiz("本轮新加入的起点下标是多少？", x, "该左端恰好满足最短长度。").step(WRITE, "该左端恰好满足最短长度。");
+            //< __view.begin("").lane("hull", STACK, hull).scalar("size", size).show().step(COMPARE, "至少两个旧点才能检查三点转向。");
+            while (size>=2) { // 至少两个旧点才能检查三点转向。
+                int u = hull[size-2], v = hull[size-1]; // 取出末尾两个候选。
+                //> __view.begin("").scalar("u", u).scalar("v", v).scalar("x", x).show().step(READ, "取出末尾两个候选。");
+                //< __view.begin("").scalar("u", u).scalar("v", v).scalar("x", x).lane("s", ARRAY, s).show().step(COMPARE, "两段斜率已严格递增则停止删除。");
+                if ((s[v]-s[u])*(x-v)<(s[x]-s[v])*(v-u)) { // 两段斜率已严格递增则停止删除。
+                    break; // 下凸性已经满足。
+                }
+                size--; // 去掉不低于弦的中间点。
+                //> __view.begin("").scalar("size", size).scalar("v", v).lane("hull", STACK, hull).show().step(POP, "去掉不低于弦的中间点。");
+            }
+            hull[size] = x; // 把最新合法点接到末尾。
+            //> __view.begin("").scalar("size", size).scalar("x", x).lane("hull", STACK, hull).show().step(WRITE, "把最新合法点接到末尾。");
+            size++; // 更新有效点数。
+            //> __view.begin("").scalar("size", size).lane("hull", STACK, hull).show().step(PUSH, "更新有效点数。");
+            int l = 0, h = size-1; // 在有效下标范围内寻找最大斜率。
+            //< __view.begin("").scalar("l", l).scalar("h", h).scalar("r", r).show().step(COMPARE, "比较相邻候选的斜率。");
+            while (l<h) { // 比较相邻候选的斜率。
+                int m = (l+h)/2; // 选择中点及右邻。
+                int u = hull[m], v = hull[m+1]; // 得到对应的前缀位置。
+                //> __view.begin("").scalar("m", m).scalar("u", u).scalar("v", v).lane("hull", STACK, hull).show().step(READ, "得到对应的前缀位置。");
+                //< __view.begin("").scalar("u", u).scalar("v", v).scalar("r", r).lane("s", ARRAY, s).show().step(COMPARE, "右邻至少同样好时向右搜索。");
+                if ((s[r]-s[u])*(r-v)<=(s[r]-s[v])*(r-u)) { // 右邻至少同样好时向右搜索。
+                    l = m+1; // 最大值可在右半取得。
+                    //> __view.begin("").scalar("l", l).scalar("h", h).show().step(MOVE_POINTER, "最大值可在右半取得。");
+                } else { // 候选斜率已经下降。
+                    h = m; // 保留中点及左侧。
+                    //> __view.begin("").scalar("l", l).scalar("h", h).show().step(MOVE_POINTER, "保留中点及左侧。");
+                }
+            }
+            int start = hull[l]; // 取出当前最优起点。
+            //> __view.begin("").scalar("start", start).scalar("r", r).show().step(READ, "取出当前最优起点。");
+            //< __view.begin("").scalar("num", num).scalar("den", den).scalar("r", r).scalar("start", start).show().step(COMPARE, "用交叉乘积比较完整分数。");
+            if ((s[r]-s[start])*den>num*(r-start)) { // 用交叉乘积比较完整分数。
+                num = s[r]-s[start]; // 更新最佳区间和。
+                den = r-start; // 记录对应长度。
+                //> __view.begin("").scalar("num", num).scalar("den", den).show().step(WRITE, "记录对应长度。");
+            }
+        }
+        //< __view.begin("").scalar("num", num).scalar("den", den).show().step(RETURN_FUNCTION, "只在输出时转为浮点数。");
+        return (double)num/den; // 只在输出时转为浮点数。
+    }

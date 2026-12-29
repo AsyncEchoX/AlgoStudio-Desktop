@@ -1,0 +1,59 @@
+name=至少有 1 位重复的数字 · 数位掩码与重复吸收状态
+topics=动态规划,技巧
+lc=1012
+slug=numbers-with-repeated-digits
+difficulty=3
+format=输入一行正整数 n，输出不大于 n 且至少有一个数字重复出现的正整数个数。
+scene=把一位数和两位数都写成固定宽度，比较前导零和数字开始后再次遇到零时为什么处理不同。
+pre=按位计数时，未来是否受上界限制取决于前缀是否仍相等。已经出现重复后，无论填什么数字都会继续满足要求。
+idea=用十个二进制位记录无重复前缀使用过的数字，另设一个已重复状态。逐位枚举所有可填数字，相同状态的前缀数量相加，最后合计两个边界状态下已重复的数量。
+proof=每个不超过上界的整数都唯一对应一串补零后的数位。开头的零保持空掩码，开始后遇到旧数字立刻归入已重复状态。该状态不再需要区分历史数字，从而只统计一次每个符合条件的数。全零状态从不重复。
+vars=dp[mask][tight] 为前缀数量，tight 标记是否仍等于上界，repeat 为已存在重复数字的特殊编号，next 保存下一轮。
+invariant=每轮只向不超过上界的下一位转移，所有有效前缀都恰好落入一个状态，重复状态永远不会退出。
+time=O(m·10·2^10)，每一位遍历全部掩码及边界标记，每个状态尝试至多十个数字。
+space=O(2^10+m)，使用相邻两轮的计数表与上界数位串。
+boundary=空掩码遇到零表示仍然处于前导部分，非空掩码遇零则需要正式登记。数字零不会被计入结果。
+mistakes=已经发生重复的状态不能再按普通掩码更新，否则后续数字会使同一个数重复计入或丢失。
+pitch=我直接按十进制位统计。没有重复时记住哪些数字见过，一旦某个数字再出现就合并到已重复状态，再按是否贴着上界继续填完。
+template=public int numDupDigitsAtMostN(int n) {\n    String digits = Integer.toString(n);\n    int m = digits.length();\n    int repeat = 1 << 10;\n    int[][] dp = new int[repeat + 1][2];\n    dp[0][1] = 1;\n    for (int i = 0; i < m; ++i) {\n        int top = digits.charAt(i) - '0';\n        int[][] next = new int[repeat + 1][2];\n        for (int mask = 0; mask <= repeat; ++mask) {\n            for (int tight = 0; tight <= 1; ++tight) {\n                int count = dp[mask][tight];\n                if (count > 0) {\n                    int bound = tight == 1 ? top : 9;\n                    for (int d = 0; d <= bound; ++d) {\n                        int dest = mask;\n                        if (mask != repeat && (mask != 0 || d != 0)) {\n                            int bit = 1 << d;\n                            dest = (mask & bit) != 0 ? repeat : mask | bit;\n                        }\n                        int equal = tight == 1 && d == top ? 1 : 0;\n                        next[dest][equal] += count;\n                    }\n                }\n            }\n        }\n        dp = next;\n    }\n    return dp[repeat][0] + dp[repeat][1];\n}
+case=20 => 1
+case=100 => 10
+case=1000 => 262
+case=9 => 0
+case=1000000000 => 994388230
+run=int a=in.range(in.num(),1,1000000000); return s.numDupDigitsAtMostN(a);
+%%
+    public int numDupDigitsAtMostN(int n) { // 数位掩码与重复吸收状态。
+        String digits = Integer.toString(n); // 把上界按十进制数位展开。
+        //> t.row("上界",digits).step(START,"把上界按十进制数位展开。");
+        int m = digits.length(); // 取得上界位数。
+        int repeat = 1 << 10; // 正常掩码之外另留一个重复状态。
+        int[][] dp = new int[repeat + 1][2]; // 两列分别表示已经较小或仍然相等。
+        dp[0][1] = 1; // 空前缀与上界空前缀相等。
+        for (int i = 0; i < m; ++i) { // 每次加入一位。
+            int top = digits.charAt(i) - '0'; // 读取本位上界。
+            //> t.use("上界").focus(i).quiz("贴着上界的前缀本位最大能填几？",top,"此时不能超过当前上界数位。").step(READ,"读取本位上界。");
+            int[][] next = new int[repeat + 1][2]; // 新一位的分类计数。
+            for (int mask = 0; mask <= repeat; ++mask) { // 既考虑正常掩码也考虑重复状态。
+                for (int tight = 0; tight <= 1; ++tight) { // 区分是否已经严格小于上界。
+                    int count = dp[mask][tight]; // 读取该类前缀数量。
+                    if (count > 0) { // 只从真实前缀扩展。
+                        int bound = tight == 1 ? top : 9; // 确定本位可选范围。
+                        for (int d = 0; d <= bound; ++d) { // 枚举新数字。
+                            int dest = mask; // 默认保留当前状态。
+                            if (mask != repeat && (mask != 0 || d != 0)) { // 已重复或仍为前导零时无需改变。
+                                int bit = 1 << d; // 标记当前数字。
+                                dest = (mask & bit) != 0 ? repeat : mask | bit; // 重复时归入特殊状态。
+                            }
+                            int equal = tight == 1 && d == top ? 1 : 0; // 只有逐位相等时保留边界限制。
+                            next[dest][equal] += count; // 合并所有同类前缀数量。
+                        }
+                    }
+                }
+            }
+            dp = next; // 完成一个数位的扩展。
+            //> t.row("重复数的较小与相等计数",dp[repeat]).var("处理位数",i+1).step(UPDATE_DP,"完成一个数位的扩展。");
+        }
+        //< t.step(RETURN_FUNCTION,"同时统计小于上界和恰等于上界的重复数。");
+        return dp[repeat][0] + dp[repeat][1]; // 同时统计小于上界和恰等于上界的重复数。
+    }

@@ -1,0 +1,78 @@
+name=矩形区域不超过 K 的最大数值和 · 压缩列和与有序前缀
+topics=数组与双指针,进阶数据结构
+format=第一行输入整数矩阵，行内空格、行间分号。第二行输入上界 K。输出最大可行和或 null。
+lc=363
+slug=max-sum-of-rectangle-no-larger-than-k
+difficulty=3
+boundary=演示矩阵行列各为 1 至 6，每格取值为负一百至一百，K 在负十万到十万之间。额外支持无解输入，若没有合法的非空矩形则返回 null。
+scene=把矩阵的两条横向边界固定下来，在列和数组里寻找最接近上界的连续片段。
+pre=两段前缀之差就是中间子段和，要使当前前缀减旧前缀不超过 K，旧前缀必须至少为当前前缀减 K。
+idea=固定上边界并逐步下移下边界，累计每列区间和。扫描列前缀，在已排序的旧前缀中查找满足下界的最小值，比较差值后才插入当前前缀。
+proof=旧前缀越小，减出的结果越大。因此首个满足下界的旧前缀恰好给出当前右端的最佳非空候选。遍历所有行区间和右端点即可覆盖全局最优答案。
+vars=cols 是当前行带的列和，seen 是已处理前缀的有序集合，limit 是旧前缀下界，best 保存最大可行和。
+invariant=每次查询前有序结构只含更早的列前缀与初始零，不会产生空矩形。
+time=Java 和 C++ 为 O(m²n log(n + 1))，枚举行带后每列有序查询和插入。Python 有序列表插入需要移动元素，最坏 O(m²n²)。
+space=O(n)。每次只保存一行列和及至多 n 加一个前缀。
+mistakes=先插入再查询可能使零长度区间成为答案。矩阵有负数时也不能用单调收缩代替前缀查询。
+pitch=我把每个行区间压缩成列和，查找第一个不小于当前前缀减 K 的旧前缀，得到当前右端最接近上界的答案。
+template=public Integer maxSumSubmatrix(int[][] grid, int k) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int best = -1000000;\n    for (int top = 0; top < m; ++top) {\n        int[] cols = new int[n];\n        for (int bottom = top; bottom < m; ++bottom) {\n            for (int j = 0; j < n; ++j) {\n                cols[j] += grid[bottom][j];\n            }\n            TreeSet<Integer> seen = new TreeSet<>();\n            seen.add(0);\n            int sum = 0;\n            for (int r = 0; r < n; ++r) {\n                sum += cols[r];\n                int limit = sum - k;\n                Integer prev = seen.ceiling(limit);\n                if (prev != null) {\n                    int candidate = sum - prev;\n                    best = Math.max(best, candidate);\n                }\n                seen.add(sum);\n            }\n        }\n    }\n    if (best == -1000000) {\n        return null;\n    }\n    return best;\n}
+case=1 0 1;0 -2 3|2 => 2
+case=2 2 -1|3 => 3
+case=-5 -2;-3 -4|-3 => -3
+case=2 3;4 5|1 => null
+case=-2 -3|-5 => -5
+run=int[][] a=in.grid(); in.check(a.length > 0 && a.length <= 6 && a[0].length <= 6,"矩阵尺寸无效。"); for(int[] row:a)for(int x:row)in.range(x,-100,100);  int k=in.range(in.num(),-100000,100000); return s.maxSumSubmatrix(a,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public Integer maxSumSubmatrix(int[][] grid, int k) { // 固定上边界并逐步下移下边界，累计每列区间和。扫描列前缀，在已排序的旧前缀中查找满足下界的最小值，比较差值后才插入当前前缀。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "把矩阵的两条横向边界固定下来，在列和数组里寻找最接近上界的连续片段。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int best = -1000000; // 用低于所有可能矩形和的值表示尚无答案。
+        //> __view.begin("").scalar("best",best).scalar("k",k).show().step(UPDATE_VARIABLE, "用低于所有可能矩形和的值表示尚无答案。");
+        for (int top = 0; top < m; ++top) { // 固定行区间上端。
+        //> __view.begin("").scalar("top",top).show().step(ENTER_LOOP, "固定行区间上端。");
+            int[] cols = new int[n]; // 新的上边界从空列和开始。
+            //> __view.begin("").lane("cols",ARRAY,cols).show().step(UPDATE_VARIABLE, "新的上边界从空列和开始。");
+            for (int bottom = top; bottom < m; ++bottom) { // 将下边界逐行向下移动。
+            //> __view.begin("").scalar("bottom",bottom).scalar("top",top).show().step(ENTER_LOOP, "将下边界逐行向下移动。");
+                for (int j = 0; j < n; ++j) { // 把新增一行合并到各列。
+                    cols[j] += grid[bottom][j]; // 维护当前上下边界间的列和。
+                    //> __view.begin("").lane("cols",ARRAY,cols,"j",j).show().step(WRITE, "维护当前上下边界间的列和。");
+                }
+                TreeSet<Integer> seen = new TreeSet<>(); // 为当前行带单独保存有序前缀。
+                //> __view.begin("").scalar("top",top).scalar("bottom",bottom).show().step(UPDATE_VARIABLE, "为当前行带单独保存有序前缀。");
+                seen.add(0); // 空前缀允许子段从最左列开始。
+                //> __view.begin("").lane("seen",ARRAY,seen).show().step(UPDATE_VARIABLE, "空前缀允许子段从最左列开始。");
+                int sum = 0; // 还未经过任何一列。
+                //> __view.begin("").scalar("sum",sum).show().step(UPDATE_VARIABLE, "还未经过任何一列。");
+                for (int r = 0; r < n; ++r) { // 逐列向右枚举矩形右端。
+                //> __view.begin("").lane("cols",ARRAY,cols,"r",r).show().step(ENTER_LOOP, "逐列向右枚举矩形右端。");
+                    sum += cols[r]; // 计算当前列前缀。
+                    //> __view.begin("").scalar("sum",sum).show().step(UPDATE_VARIABLE, "计算当前列前缀。");
+                    int limit = sum - k; // 旧前缀至少要达到这个值。
+                    //> __view.begin("").scalar("limit",limit).show().step(UPDATE_VARIABLE, "旧前缀至少要达到这个值。");
+                    Integer prev = seen.ceiling(limit); // 找到最小达标旧前缀或其位置。
+                    //> __view.begin("").scalar("limit",limit).lane("seen",ARRAY,seen).show().step(UPDATE_VARIABLE, "找到最小达标旧前缀或其位置。");
+                    //< __view.begin("").scalar("sum",sum).scalar("limit",limit).show().step(COMPARE, "有这样的旧前缀吗？");
+                    if (prev != null) { // 有这样的旧前缀吗？
+                        int candidate = sum - prev; // 得到以当前列结尾的最大可行和。
+                        //> __view.begin("").scalar("candidate",candidate).show().step(UPDATE_VARIABLE, "得到以当前列结尾的最大可行和。");
+                        best = Math.max(best, candidate); // 更新全局最优值。
+                        //> __view.begin("").scalar("candidate",candidate).scalar("best",best).show().step(UPDATE_VARIABLE, "更新全局最优值。");
+                    }
+                    seen.add(sum); // 查询之后再插入，确保非空。
+                    //> __view.begin("").lane("seen",ARRAY,seen).show().step(UPDATE_VARIABLE, "查询之后再插入，确保非空。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(COMPARE, "是否从未遇到合格矩形？");
+        if (best == -1000000) { // 是否从未遇到合格矩形？
+            //< __view.begin("").scalar("k",k).show().step(RETURN_FUNCTION, "无法得到不超过上界的非空矩形。");
+            return null; // 无法得到不超过上界的非空矩形。
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "输出最大合格和。");
+        return best; // 输出最大合格和。
+    }

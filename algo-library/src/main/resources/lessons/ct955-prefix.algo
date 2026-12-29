@@ -1,0 +1,48 @@
+name=爱生气的书店老板 · 双前缀表拼接三段
+topics=数组与双指针
+format=第一行每分钟顾客数，第二行等长的生气标记，1 表示生气，0 表示不生气。第三行技巧持续分钟数。输出最大满意人数。
+boundary=课堂共 1 至 30 分钟，每分钟 0 至 1000 人，技巧时长在 1 与总分钟数之间。
+template=public int maxSatisfied(int[] customers,int[] grumpy,int minutes) {\n    int n = customers.length;\n    int best = 0;\n    int[] all = new int[n+1];\n    int[] happy = new int[n+1];\n    for (int i=0;i<n;i++) {\n        all[i+1] = all[i]+customers[i];\n        happy[i+1] = happy[i]+customers[i]*(1-grumpy[i]);\n    }\n    for (int l=0;l+minutes<=n;l++) {\n        int r = l+minutes;\n        int score = happy[l]+(all[r]-all[l])+(happy[n]-happy[r]);\n        best = Math.max(best,score);\n    }\n    return best;\n}
+lc=1052
+difficulty=2
+slug=grumpy-bookstore-owner
+scene=将营业时间分成使用技巧之前、使用期间和使用之后三段，中间统计所有顾客，两边只统计原本满意者。
+pre=前缀和之差给出任意半开区间的总量，区间首尾可以为空。
+idea=建立全部顾客与原满意顾客两张前缀表。枚举技巧起点，以两侧原满意人数加中间全部人数更新最大值。
+proof=任意一次施放恰把全天切成三个不交区间，三段对应的计数分别符合题意。枚举每个起点后取最大值即为最优选择。
+vars=all 保存全部人数前缀，happy 保存原满意人数前缀，l 和 r 是技巧的左右开合边界，score 是当前方案总数。
+invariant=每个候选分数都把全天每位顾客恰好按其实际状态判断一次。
+time=O(n)，一次建立两张前缀表，一次扫描候选起点。
+space=O(n)，两张前缀表各有 n 加一项。
+mistakes=使用技巧区间的右端是开边界，右侧原满意人数应减去截至此开界的前缀。
+pitch=我用两张前缀表直接算出每个方案的三段人数，最后比较的是全天总数。
+case=1 0 1 2 1 1 7 5|0 1 0 1 0 1 0 1|3 => 16
+case=1|0|1 => 1
+case=4 5 6|1 1 1|2 => 11
+case=0 0|1 0|2 => 0
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=30,"数量应为 1 至 30 项。"); for(int x:a) in.range(x,0,1000); int[] b=in.ints(); in.check(a.length==b.length,"两行必须等长。"); for(int y:b) in.range(y,0,1); return s.maxSatisfied(a,b,in.range(in.num(),1,a.length));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxSatisfied(int[] customers,int[] grumpy,int minutes) { // 选择连续的一段时间改善满意人数。
+        //< __view.begin("").lane("customers", ARRAY, customers).lane("grumpy", ARRAY, grumpy).scalar("minutes", minutes).show().step(START, "记录营业时长。");
+        int n = customers.length; // 记录营业时长。
+        int best = 0; // 最初尚未评估任何可选区间。
+        int[] all = new int[n+1]; // 登记全部顾客前缀。
+        int[] happy = new int[n+1]; // 登记原本满意的前缀。
+        for (int i=0;i<n;i++) { // 逐分钟更新两种累计值。
+            all[i+1] = all[i]+customers[i]; // 所有顾客都计入总量。
+            //> __view.begin("").lane("all", ARRAY, all).scalar("i", i).lane("customers", ARRAY, customers, "i", i).show().step(WRITE, "所有顾客都计入总量。");
+            happy[i+1] = happy[i]+customers[i]*(1-grumpy[i]); // 仅标记为零时计入满意者。
+            //> __view.begin("").lane("happy", ARRAY, happy).scalar("i", i).lane("grumpy", ARRAY, grumpy, "i", i).show().step(WRITE, "仅标记为零时计入满意者。");
+        }
+        for (int l=0;l+minutes<=n;l++) { // 枚举合法起点。
+            int r = l+minutes; // 确定右侧开界。
+            //> __view.begin("").scalar("l", l).scalar("r", r).scalar("minutes", minutes).show().quiz("当前技巧区间的右开界是多少？", r, "确定右侧开界。").step(WRITE, "确定右侧开界。");
+            int score = happy[l]+(all[r]-all[l])+(happy[n]-happy[r]); // 两侧原满意者加中间全部顾客。
+            //> __view.begin("").scalar("l", l).scalar("r", r).scalar("score", score).lane("all", ARRAY, all).lane("happy", ARRAY, happy).show().step(WRITE, "两侧原满意者加中间全部顾客。");
+            best = Math.max(best,score); // 保留更好的完整方案。
+            //> __view.begin("").scalar("best", best).scalar("score", score).show().step(UPDATE_VARIABLE, "保留更好的完整方案。");
+        }
+        //< __view.begin("").scalar("best", best).show().step(RETURN_FUNCTION, "返回全天最大满意人数。");
+        return best; // 返回全天最大满意人数。
+    }

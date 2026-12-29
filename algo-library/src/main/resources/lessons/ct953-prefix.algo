@@ -1,0 +1,42 @@
+name=分隔数组以得到最大和 · 前缀最优和与末段长度
+topics=动态规划,数组与双指针
+lc=1043
+slug=partition-array-for-maximum-sum
+difficulty=2
+format=第一行输入非负整数数组，第二行输入每段长度上限 k，输出替换后的最大数组和。
+scene=对于末尾的二、五、十，分别让最后一段只含十、含五与十或三项全含，比较剩余前缀还需贡献多少。
+pre=某段内所有值替换成最大值后，贡献恰好等于长度乘最大值。最后一段确定后，之前的前缀可以独立选择最优切法。
+idea=从短前缀递推到长前缀，每次从最后一项向前试至多 k 个位置。维护末段最大值，加上左边前缀的最优和，选择最大结果。
+proof=每种合法切分都有唯一的末段长度，枚举范围完整。若前缀没有采用最优划分，就能单独改进而不改变末段贡献，所以每个长度只需接到前缀最优值上。
+vars=dp[end] 表示前 end 个元素的最大和，width 为末段长度，peak 为末段最大值，start 为末段起点。
+invariant=计算当前前缀时，更短前缀已经最优。每次延长末段后，peak 始终是当前区间的真实最大值。
+time=O(nk)，每个前缀至多比较 k 种末段长度，维护最大值只需常数时间。
+space=O(n)，保存每个前缀的最优和。
+boundary=长度上限为一时结果是原和，允许整段时可将所有元素提升到全局最大值。
+mistakes=不能直接选让最后一段贡献最大的长度，必须考虑它会挤掉前缀中哪些高收益选择。
+pitch=我按前缀长度做递推，从末尾倒着试最后一段能有多长。每次顺手更新段内最大值，与前缀最优和拼起来比较。
+template=public int maxSumAfterPartitioning(int[] arr, int k) {\n    int n = arr.length;\n    int[] dp = new int[n + 1];\n    for (int end = 1; end <= n; ++end) {\n        int limit = Math.min(end, k);\n        int peak = 0;\n        for (int width = 1; width <= limit; ++width) {\n            int start = end - width;\n            peak = Math.max(peak, arr[start]);\n            dp[end] = Math.max(dp[end], dp[start] + width * peak);\n        }\n    }\n    return dp[n];\n}
+case=1 15 7 9 2 5 10|3 => 84
+case=1 4 1 5 7 3 6 1 9 9 3|4 => 83
+case=1|1 => 1
+case=0 10 0|1 => 10
+run=int[] a=in.ints(); in.range(a.length,1,12); for(int z:a) in.range(z,0,100000000); int b=in.range(in.num(),1,12); in.range(b,1,a.length); return s.maxSumAfterPartitioning(a, b);
+%%
+    public int maxSumAfterPartitioning(int[] arr, int k) { // 前缀最优和与末段长度。
+        int n = arr.length; // 记录输入长度。
+        //> t.row("数组",arr).var("n",n).step(START,"记录输入长度。");
+        int[] dp = new int[n + 1]; // 零长度前缀的最优和为零。
+        for (int end = 1; end <= n; ++end) { // 确定当前前缀的右开端点。
+            int limit = Math.min(end, k); // 末段长度不能超过已有前缀。
+            int peak = 0; // 所有输入都非负。
+            for (int width = 1; width <= limit; ++width) { // 从短到长尝试末段。
+                int start = end - width; // 确定左端。
+                peak = Math.max(peak, arr[start]); // 将新元素并入最大值计算。
+                //> t.use("数组").range(start,end).var("末段最大值",peak).quiz("替换后这一段贡献多少？",peak*width,"每一项都取当前最大值，乘以长度。").step(READ,"将新元素并入最大值计算。");
+                dp[end] = Math.max(dp[end], dp[start] + width * peak); // 比较末段与最佳前缀的组合。
+                //> t.row("前缀最优和",dp).focus(end).deps(start).step(UPDATE_DP,"比较末段与最佳前缀的组合。");
+            }
+        }
+        //< t.focus(n).step(RETURN_FUNCTION,"读取整个数组的最大和。");
+        return dp[n]; // 读取整个数组的最大和。
+    }

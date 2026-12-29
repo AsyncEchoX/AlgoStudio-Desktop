@@ -1,0 +1,53 @@
+name=爱生气的书店老板 · 固定满意数与滑动增益
+topics=数组与双指针
+format=第一行每分钟顾客数，第二行等长的生气标记，1 表示生气，0 表示不生气。第三行技巧持续分钟数。输出最大满意人数。
+boundary=课堂共 1 至 30 分钟，每分钟 0 至 1000 人，技巧时长在 1 与总分钟数之间。
+template=public int maxSatisfied(int[] customers,int[] grumpy,int minutes) {\n    int n = customers.length;\n    int best = 0;\n    int base = 0, gain = 0;\n    for (int i=0;i<n;i++) {\n        if (grumpy[i]==0) {\n            base += customers[i];\n        } else {\n            gain += customers[i];\n        }\n        if (i>=minutes && grumpy[i-minutes]==1) {\n            gain -= customers[i-minutes];\n        }\n        if (i+1>=minutes) {\n            best = Math.max(best,gain);\n        }\n    }\n    return base+best;\n}
+lc=1052
+difficulty=2
+slug=grumpy-bookstore-owner
+scene=技巧覆盖原本不生气的分钟时，那些顾客已经满意，不会再多增加一次。
+pre=每天满意数可以分为始终满意的固定部分和技巧带来的新增部分。
+idea=向右扫描时累加原本满意人数，同时维护最近若干分钟内生气时的顾客数。窗口完整后记录最大新增，最后两者相加。
+proof=固定部分与技巧位置无关。滑窗只加入新进入的不满意者并扣掉离开的同类顾客，所以每次得到一个区间的准确增益，所有合法区间都被扫描一次。
+vars=base 为固定满意数，gain 为窗口新增人数，best 是最大新增，i 是当前右端。
+invariant=移出过期项后，gain 只包含最近 minutes 分钟内原本不满意的人数。
+time=O(n)，扫描一次，每分钟至多进出窗口各一次。
+space=O(1)，只需几个计数器。
+mistakes=窗口内已经满意者不能重复计入，离开时也只能删除之前计入增益的那部分。
+pitch=我先区分固定收益与增量，再用定长窗口寻找最大可挽回人数。
+case=1 0 1 2 1 1 7 5|0 1 0 1 0 1 0 1|3 => 16
+case=1|0|1 => 1
+case=4 5 6|1 1 1|2 => 11
+case=0 0|1 0|2 => 0
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=30,"数量应为 1 至 30 项。"); for(int x:a) in.range(x,0,1000); int[] b=in.ints(); in.check(a.length==b.length,"两行必须等长。"); for(int y:b) in.range(y,0,1); return s.maxSatisfied(a,b,in.range(in.num(),1,a.length));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxSatisfied(int[] customers,int[] grumpy,int minutes) { // 选择连续的一段时间改善满意人数。
+        //< __view.begin("").lane("customers", ARRAY, customers).lane("grumpy", ARRAY, grumpy).scalar("minutes", minutes).show().step(START, "记录营业时长。");
+        int n = customers.length; // 记录营业时长。
+        int best = 0; // 最初尚未评估任何可选区间。
+        int base = 0, gain = 0; // 分别保存固定人数与新增加的人数。
+        for (int i=0;i<n;i++) { // 右端每次推进一分钟。
+            //< __view.begin("").scalar("i", i).lane("grumpy", ARRAY, grumpy, "i", i).show().step(COMPARE, "查看本分钟的原始状态。");
+            if (grumpy[i]==0) { // 查看本分钟的原始状态。
+                base += customers[i]; // 不生气时直接计入固定总数。
+                //> __view.begin("").scalar("i", i).lane("customers", ARRAY, customers, "i", i).scalar("base", base).show().quiz("目前固定满意人数是多少？", base, "不生气时直接计入固定总数。").step(UPDATE_VARIABLE, "不生气时直接计入固定总数。");
+            } else { // 本分钟需要靠技巧挽回。
+                gain += customers[i]; // 新进入窗口的额外人数。
+                //> __view.begin("").scalar("i", i).scalar("gain", gain).lane("customers", ARRAY, customers, "i", i).show().step(UPDATE_VARIABLE, "新进入窗口的额外人数。");
+            }
+            //< __view.begin("").scalar("i", i).scalar("minutes", minutes).scalar("gain", gain).show().step(COMPARE, "检查过期项是否曾贡献增益。");
+            if (i>=minutes && grumpy[i-minutes]==1) { // 检查过期项是否曾贡献增益。
+                gain -= customers[i-minutes]; // 扣去不再覆盖的额外人数。
+                //> __view.begin("").scalar("gain", gain).scalar("i", i).show().step(UPDATE_VARIABLE, "扣去不再覆盖的额外人数。");
+            }
+            //< __view.begin("").scalar("i", i).scalar("minutes", minutes).show().step(COMPARE, "只用完整窗口更新答案。");
+            if (i+1>=minutes) { // 只用完整窗口更新答案。
+                best = Math.max(best,gain); // 保留迄今最大增益。
+                //> __view.begin("").scalar("gain", gain).scalar("best", best).scalar("base", base).show().step(UPDATE_VARIABLE, "保留迄今最大增益。");
+            }
+        }
+        //< __view.begin("").scalar("base", base).scalar("best", best).show().step(RETURN_FUNCTION, "固定满意人数加最佳新增人数。");
+        return base+best; // 固定满意人数加最佳新增人数。
+    }

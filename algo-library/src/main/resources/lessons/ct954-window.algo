@@ -1,0 +1,82 @@
+name=可见点的最大数目 · 极角排序与双指针
+topics=滑动窗口,数学
+format=第一行是点矩阵，行内横纵坐标用空格隔开，点间以分号隔开。第二行输入视角度数，第三行输入观察者坐标。输出最多可见点数。
+lc=1610
+slug=maximum-number-of-visible-points
+difficulty=3
+boundary=演示点数为 1 至 24，点和观察者的两个整数坐标均为 0 至 100。视角为 0 至 359 的整数度。重复坐标合法，角度比较允许 1e-12 弧度的舍入误差。
+scene=把正西方向附近的两条射线展开到同一条角度数轴上，处理跨过负圆周率与正圆周率的扇形。
+pre=每个普通目标只由相对极角决定是否落入视野，同位置目标对任何朝向都可见。
+idea=记录非重合点的极角并排序，给每个角加一圈后接到原序列末尾。移动左端并单调扩展右端，统计闭区间内最多的角度数。
+proof=任一最优扇形都可旋转到起始边刚好经过首个可见点。展开两圈后每种这样的候选对应连续区间，起点右移时右端不会后退，且限制长度不超过原点数以免重复。
+vars=dirs 保存极角及其第二圈副本，same 是重合点数，left 与 right 标出当前左闭右开窗口。
+invariant=每轮扩张后，当前窗口包含以左端射线开始的所有可见非重合点，右端是第一个不可包含的位置。
+time=O(n log n)。主要代价为角度排序，左右指针各自至多走过两圈。
+space=O(n)。保存两倍非重合点数量的角度表。
+mistakes=不能把和观察者重合的点当作零度射线。角度跨度的上界应包含临界点。
+pitch=我单独统计重合点，把剩余极角排序并展开两圈，通过单调窗口找到最宽可见集合。
+template=public int visiblePoints(int[][] points, int angle, int[] location) {\n    int n = points.length;\n    double circle = 2 * Math.PI;\n    double limit = angle * circle / 360.0 + 1e-12;\n    int same = 0;\n    int best = 0;\n    List<Double> dirs = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        int ax = points[i][0] - location[0];\n        int ay = points[i][1] - location[1];\n        if (ax == 0 && ay == 0) {\n            same += 1;\n        }\n        else {\n            double theta = Math.atan2(ay, ax);\n            dirs.add(theta);\n        }\n    }\n    Collections.sort(dirs);\n    int size = n - same;\n    for (int i = 0; i < size; ++i) {\n        dirs.add(dirs.get(i) + circle);\n    }\n    int right = 0;\n    for (int left = 0; left < size; ++left) {\n        while (right < left + size && dirs.get(right) - dirs.get(left) <= limit) {\n            right += 1;\n        }\n        best = Math.max(best, right - left);\n    }\n    return best + same;\n}
+case=2 1;2 2;1 2|90|1 1 => 3
+case=1 1;1 1|0|1 1 => 2
+case=0 1;2 1;1 2;1 0|90|1 1 => 2
+case=2 0;3 0;1 1|0|0 0 => 2
+case=0 2;0 0;1 1|90|1 1 => 3
+run=int[][] p=in.grid(); in.check(p.length>=1 && p.length<=24 && (p.length==0 || p[0].length==2),"数据尺寸无效。"); for(int[] row:p) for(int x:row) in.range(x,0,100);  int angle=in.range(in.num(),0,359); int[] loc=in.ints(); in.check(loc.length>=2 && loc.length<=2,"数据尺寸无效。"); for(int x:loc) in.range(x,0,100); return s.visiblePoints(p,angle,loc);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int visiblePoints(int[][] points, int angle, int[] location) { // 记录非重合点的极角并排序，给每个角加一圈后接到原序列末尾。移动左端并单调扩展右端，统计闭区间内最多的角度数。
+        //< __view.begin("").grid("points",points).show().quiz("每条记录有几个字段？", points[0].length, "用第一条记录的列数判断。").step(START, "把正西方向附近的两条射线展开到同一条角度数轴上，处理跨过负圆周率与正圆周率的扇形。");
+        int n = points.length; // 读取记录总数。
+        //> __view.begin("").grid("points",points).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        double circle = 2 * Math.PI; // 用弧度表示一整圈。
+        //> __view.begin("").scalar("circle",circle).show().step(UPDATE_VARIABLE, "用弧度表示一整圈。");
+        double limit = angle * circle / 360.0 + 1e-12; // 视角转弧度，给边界留微小误差。
+        //> __view.begin("").scalar("limit",limit).scalar("angle",angle).show().step(UPDATE_VARIABLE, "视角转弧度，给边界留微小误差。");
+        int same = 0; // 单独统计与观察位置重合的点。
+        //> __view.begin("").scalar("same",same).show().step(UPDATE_VARIABLE, "单独统计与观察位置重合的点。");
+        int best = 0; // 暂未覆盖普通目标。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "暂未覆盖普通目标。");
+        List<Double> dirs = new ArrayList<>(); // 收集普通目标的极角。
+        //> __view.begin("").lane("dirs",ARRAY,dirs).show().step(UPDATE_VARIABLE, "收集普通目标的极角。");
+        for (int i = 0; i < n; ++i) { // 按顺序处理每个目标。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "按顺序处理每个目标。");
+            int ax = points[i][0] - location[0]; // 计算相对横向位移。
+            //> __view.begin("").scalar("ax",ax).show().step(UPDATE_VARIABLE, "计算相对横向位移。");
+            int ay = points[i][1] - location[1]; // 计算相对纵向位移。
+            //> __view.begin("").scalar("ay",ay).show().step(UPDATE_VARIABLE, "计算相对纵向位移。");
+            //< __view.begin("").scalar("ax",ax).scalar("ay",ay).show().step(COMPARE, "目标是否与观察者重合？");
+            if (ax == 0 && ay == 0) { // 目标是否与观察者重合？
+                same += 1; // 重合点对所有朝向都可见。
+                //> __view.begin("").scalar("same",same).show().step(UPDATE_VARIABLE, "重合点对所有朝向都可见。");
+            }
+            else { // 其余目标具有明确的方向。
+                double theta = Math.atan2(ay, ax); // 计算带象限的极角。
+                //> __view.begin("").scalar("theta",theta).show().step(UPDATE_VARIABLE, "计算带象限的极角。");
+                dirs.add(theta); // 保存一个目标对应的角度。
+                //> __view.begin("").lane("dirs",ARRAY,dirs).show().step(UPDATE_VARIABLE, "保存一个目标对应的角度。");
+            }
+        }
+        Collections.sort(dirs); // 从小到大排列所有极角。
+        //> __view.begin("").lane("dirs",ARRAY,dirs).show().step(UPDATE_VARIABLE, "从小到大排列所有极角。");
+        int size = n - same; // 确定方向数，重复方向也分别计入。
+        //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "确定方向数，重复方向也分别计入。");
+        for (int i = 0; i < size; ++i) { // 复制第二圈消除角度断点。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "复制第二圈消除角度断点。");
+            dirs.add(dirs.get(i) + circle); // 将对应方向增加一整圈。
+            //> __view.begin("").lane("dirs",ARRAY,dirs).show().step(UPDATE_VARIABLE, "将对应方向增加一整圈。");
+        }
+        int right = 0; // 右端指向首个尚未纳入的位置。
+        //> __view.begin("").scalar("right",right).show().step(UPDATE_VARIABLE, "右端指向首个尚未纳入的位置。");
+        for (int left = 0; left < size; ++left) { // 枚举第一圈中的起始方向。
+        //> __view.begin("").scalar("left",left).show().step(ENTER_LOOP, "枚举第一圈中的起始方向。");
+            while (right < left + size && dirs.get(right) - dirs.get(left) <= limit) { // 只纳入一圈以内且未超出视角的方向。
+            //> __view.begin("").scalar("left",left).scalar("right",right).show().step(ENTER_LOOP, "只纳入一圈以内且未超出视角的方向。");
+                right += 1; // 接纳一个新目标。
+                //> __view.begin("").scalar("right",right).show().step(UPDATE_VARIABLE, "接纳一个新目标。");
+            }
+            best = Math.max(best, right - left); // 更新最多可见的方向数量。
+            //> __view.begin("").scalar("best",best).scalar("left",left).scalar("right",right).show().step(UPDATE_VARIABLE, "更新最多可见的方向数量。");
+        }
+        //< __view.begin("").scalar("best",best).scalar("same",same).show().step(RETURN_FUNCTION, "将始终可见的重合点加回。");
+        return best + same; // 将始终可见的重合点加回。
+    }

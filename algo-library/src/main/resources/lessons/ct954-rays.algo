@@ -1,0 +1,78 @@
+name=可见点的最大数目 · 枚举边界射线
+topics=滑动窗口,数学
+format=第一行是点矩阵，行内横纵坐标用空格隔开，点间以分号隔开。第二行输入视角度数，第三行输入观察者坐标。输出最多可见点数。
+lc=1610
+slug=maximum-number-of-visible-points
+difficulty=3
+boundary=演示点数为 1 至 24，点和观察者的两个整数坐标均为 0 至 100。视角为 0 至 359 的整数度。重复坐标合法，角度比较允许 1e-12 弧度的舍入误差。
+scene=任选一个目标作为视野边界，用叉积和点积测量到其他射线的有向转角。
+pre=两向量的叉积和点积分别与夹角的正弦和余弦成正比，二者一起能恢复带方向的夹角。
+idea=枚举每个非零向量作起始方向。对所有非零向量计算相对该方向的有向夹角，负角补上一圈后与视角比较。最后加上所有重合点。
+proof=最优视野若含非重合点，就能把起始射线转至第一个可见点而不丢失任何可见目标。每条候选起始射线都会被枚举，按有向夹角计数正好覆盖对应闭扇形。
+vars=ax 和 ay 是基准向量，cross 与 dot 保存叉积和点积，theta 是归一到一圈内的有向夹角。
+invariant=每处理一条候选边界，就精确获得以它为起始射线能看见的非重合点总数。
+time=O(n²)。至多 n 个候选方向，各检查 n 个目标。
+space=O(1)。直接读取输入点坐标，保留方向分量和计数。
+mistakes=点积本身无法确定旋转方向，超过一百八十度的视野也必须把负角补成正角。
+pitch=我让每个目标轮流落在视野起始边界上，用向量叉积和点积计算其他目标是否在视野内。
+template=public int visiblePoints(int[][] points, int angle, int[] location) {\n    int n = points.length;\n    double circle = 2 * Math.PI;\n    double limit = angle * circle / 360.0 + 1e-12;\n    int same = 0;\n    int best = 0;\n    for (int i = 0; i < n; ++i) {\n        int ax = points[i][0] - location[0];\n        int ay = points[i][1] - location[1];\n        if (ax == 0 && ay == 0) {\n            same += 1;\n        }\n        else {\n            int count = 0;\n            for (int j = 0; j < n; ++j) {\n                int bx = points[j][0] - location[0];\n                int by = points[j][1] - location[1];\n                if (bx != 0 || by != 0) {\n                    int cross = ax * by - ay * bx;\n                    int dot = ax * bx + ay * by;\n                    double theta = Math.atan2(cross, dot);\n                    if (theta < 0) {\n                        theta += circle;\n                    }\n                    if (theta <= limit) {\n                        count += 1;\n                    }\n                }\n            }\n            best = Math.max(best, count);\n        }\n    }\n    return best + same;\n}
+case=2 1;2 2;1 2|90|1 1 => 3
+case=1 1;1 1|0|1 1 => 2
+case=0 1;2 1;1 2;1 0|90|1 1 => 2
+case=2 0;3 0;1 1|0|0 0 => 2
+case=0 2;0 0;1 1|90|1 1 => 3
+run=int[][] p=in.grid(); in.check(p.length>=1 && p.length<=24 && (p.length==0 || p[0].length==2),"数据尺寸无效。"); for(int[] row:p) for(int x:row) in.range(x,0,100);  int angle=in.range(in.num(),0,359); int[] loc=in.ints(); in.check(loc.length>=2 && loc.length<=2,"数据尺寸无效。"); for(int x:loc) in.range(x,0,100); return s.visiblePoints(p,angle,loc);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int visiblePoints(int[][] points, int angle, int[] location) { // 枚举每个非零向量作起始方向。对所有非零向量计算相对该方向的有向夹角，负角补上一圈后与视角比较。最后加上所有重合点。
+        //< __view.begin("").grid("points",points).show().quiz("每条记录有几个字段？", points[0].length, "用第一条记录的列数判断。").step(START, "任选一个目标作为视野边界，用叉积和点积测量到其他射线的有向转角。");
+        int n = points.length; // 读取记录总数。
+        //> __view.begin("").grid("points",points).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        double circle = 2 * Math.PI; // 用弧度表示一整圈。
+        //> __view.begin("").scalar("circle",circle).show().step(UPDATE_VARIABLE, "用弧度表示一整圈。");
+        double limit = angle * circle / 360.0 + 1e-12; // 视角转弧度，给边界留微小误差。
+        //> __view.begin("").scalar("limit",limit).scalar("angle",angle).show().step(UPDATE_VARIABLE, "视角转弧度，给边界留微小误差。");
+        int same = 0; // 单独统计与观察位置重合的点。
+        //> __view.begin("").scalar("same",same).show().step(UPDATE_VARIABLE, "单独统计与观察位置重合的点。");
+        int best = 0; // 暂未覆盖普通目标。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "暂未覆盖普通目标。");
+        for (int i = 0; i < n; ++i) { // 按顺序处理每个目标。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "按顺序处理每个目标。");
+            int ax = points[i][0] - location[0]; // 计算相对横向位移。
+            //> __view.begin("").scalar("ax",ax).show().step(UPDATE_VARIABLE, "计算相对横向位移。");
+            int ay = points[i][1] - location[1]; // 计算相对纵向位移。
+            //> __view.begin("").scalar("ay",ay).show().step(UPDATE_VARIABLE, "计算相对纵向位移。");
+            //< __view.begin("").scalar("ax",ax).scalar("ay",ay).show().step(COMPARE, "目标是否与观察者重合？");
+            if (ax == 0 && ay == 0) { // 目标是否与观察者重合？
+                same += 1; // 重合点对所有朝向都可见。
+                //> __view.begin("").scalar("same",same).show().step(UPDATE_VARIABLE, "重合点对所有朝向都可见。");
+            }
+            else { // 其余目标具有明确的方向。
+                int count = 0; // 统计从这条基准射线开始的视野。
+                //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "统计从这条基准射线开始的视野。");
+                for (int j = 0; j < n; ++j) { // 检查每个候选目标。
+                    int bx = points[j][0] - location[0]; // 读取待检查的横向分量。
+                    int by = points[j][1] - location[1]; // 读取待检查的纵向分量。
+                    if (bx != 0 || by != 0) { // 重合点已单独统计。
+                        int cross = ax * by - ay * bx; // 叉积给出转向信息。
+                        int dot = ax * bx + ay * by; // 点积给出夹角余弦信息。
+                        double theta = Math.atan2(cross, dot); // 得到带方向的转角。
+                        //> __view.begin("").scalar("theta",theta).scalar("cross",cross).scalar("dot",dot).show().step(UPDATE_VARIABLE, "得到带方向的转角。");
+                        if (theta < 0) { // 是否需要将负角换到同一圈？
+                            theta += circle; // 补上一圈恢复逆时针转角。
+                            //> __view.begin("").scalar("theta",theta).show().step(UPDATE_VARIABLE, "补上一圈恢复逆时针转角。");
+                        }
+                        //< __view.begin("").scalar("theta",theta).scalar("limit",limit).show().step(COMPARE, "恰在边界的目标也应计入。");
+                        if (theta <= limit) { // 恰在边界的目标也应计入。
+                            count += 1; // 记入一个可见目标。
+                            //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "记入一个可见目标。");
+                        }
+                    }
+                }
+                best = Math.max(best, count); // 保留最优观察方向。
+                //> __view.begin("").scalar("best",best).scalar("count",count).show().step(UPDATE_VARIABLE, "保留最优观察方向。");
+            }
+        }
+        //< __view.begin("").scalar("best",best).scalar("same",same).show().step(RETURN_FUNCTION, "将始终可见的重合点加回。");
+        return best + same; // 将始终可见的重合点加回。
+    }

@@ -1,0 +1,51 @@
+name=形成两个异或相等数组的三元组数目 · 同值前缀汇总
+topics=哈希表
+format=一行输入空格分隔的整数，输出符合条件的三元组数量。
+boundary=课堂输入 1 至 24 个整数，每项为 1 至一亿。数组不足两项时没有合法划分。
+template=public int countTriplets(int[] a) {\n    int n = a.length;\n    int ans = 0;\n    Map<Integer,Integer> freq = new HashMap<>();\n    Map<Integer,Integer> sum = new HashMap<>();\n    freq.put(0,1);\n    int x = 0;\n    for (int r=1;r<=n;r++) {\n        x ^= a[r-1];\n        int count = freq.getOrDefault(x,0);\n        int offsets = sum.getOrDefault(x,0);\n        ans += count*(r-1)-offsets;\n        freq.put(x,count+1);\n        sum.put(x,offsets+r);\n    }\n    return ans;\n}
+lc=1442
+difficulty=2
+slug=count-triplets-that-can-form-two-arrays-of-equal-xor
+scene=将异或前缀写成一排，在两个相同的前缀之间画出所有内部切分点。
+pre=若两个前缀异或值相同，中间整段异或为零，任意内部切分都能让两侧异或值相等。
+idea=对每个新前缀 r，查找早先同值前缀的个数和位置总和。对应总贡献为个数乘 r 减一再减去位置和，最后登记当前前缀。
+proof=每个同值位置 i 对应零异或段，切分点从 i+1 到 r−1，贡献 r−1−i。对所有 i 求和正好得到汇总式，每组只在右端确定时计数。
+vars=x 为当前前缀异或，freq 记录同值前缀数，sum 记录其长度之和，r 为当前前缀长度。
+invariant=查询前两张表只含长度严格小于 r 的前缀，长度零的空前缀已经计入。
+time=平均 O(n)，每个前缀执行常数次哈希访问。
+space=O(n)，每个不同异或值保存两个整数。
+mistakes=空前缀的异或是零且出现一次，不登记它会漏掉从首项开始的零异或段。
+pitch=我按相同异或值合并左端点，用次数和位置和一次计算全部合法切分。
+case=2 3 1 6 7 => 4
+case=1 1 1 1 1 => 10
+case=2 3 => 0
+case=7 7 => 1
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=24,"数量应为 1 至 24 项。"); for(int x:a) in.range(x,1,100000000); return s.countTriplets(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int countTriplets(int[] a) { // 计算相邻两段异或值相等的划分数。
+        //< __view.begin("").lane("a", ARRAY, a).show().step(START, "使用前缀长度表示右边界。");
+        int n = a.length; // 使用前缀长度表示右边界。
+        int ans = 0; // 记录已找到的三元组总数。
+        Map<Integer,Integer> freq = new HashMap<>(); // 存储前缀出现次数。
+        Map<Integer,Integer> sum = new HashMap<>(); // 累计对应前缀位置。
+        freq.put(0,1); // 登记长度为零的前缀。
+        //> __view.begin("").lane("freq", HASH, freq).show().step(WRITE, "登记长度为零的前缀。");
+        int x = 0; // 从空前缀出发。
+        for (int r=1;r<=n;r++) { // 依次扩展右边界。
+            x ^= a[r-1]; // 加入下一个元素。
+            //> __view.begin("").scalar("x", x).scalar("r", r).lane("a", ARRAY, a).show().quiz("当前前缀异或为多少？", x, "加入下一个元素。").step(UPDATE_VARIABLE, "加入下一个元素。");
+            int count = freq.getOrDefault(x,0); // 此前相同前缀共有几次。
+            //> __view.begin("").scalar("count", count).scalar("x", x).lane("freq", HASH, freq).show().step(READ, "此前相同前缀共有几次。");
+            int offsets = sum.getOrDefault(x,0); // 取得它们的下标之和。
+            //> __view.begin("").scalar("offsets", offsets).scalar("x", x).lane("sum", HASH, sum).show().step(READ, "取得它们的下标之和。");
+            ans += count*(r-1)-offsets; // 一次计入所有同值左端的切分点。
+            //> __view.begin("").scalar("ans", ans).scalar("count", count).scalar("r", r).scalar("offsets", offsets).show().step(UPDATE_VARIABLE, "一次计入所有同值左端的切分点。");
+            freq.put(x,count+1); // 登记当前出现。
+            //> __view.begin("").lane("freq", HASH, freq).show().step(WRITE, "登记当前出现。");
+            sum.put(x,offsets+r); // 把本次位置加入汇总。
+            //> __view.begin("").lane("sum", HASH, sum).show().step(WRITE, "把本次位置加入汇总。");
+        }
+        //< __view.begin("").scalar("ans", ans).show().step(RETURN_FUNCTION, "返回所有合法切分的数量。");
+        return ans; // 返回所有合法切分的数量。
+    }

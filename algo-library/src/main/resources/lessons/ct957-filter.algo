@@ -1,0 +1,77 @@
+name=猜字谜 · 逐词判断掩码包含
+topics=哈希表,技巧
+format=第一行空格分隔单词，第二行空格分隔谜面。输出与谜面原顺序对应的整数列表。
+lc=1178
+slug=number-of-valid-words-for-each-puzzle
+difficulty=3
+boundary=演示包含 1 至 32 个长度为 4 至 50 的小写单词，谜面数量为 1 至 12，每个恰有七个互不重复的小写字母。单词中的字母允许重复。
+scene=检查单词的字母是否都在谜面中，再单独核对首字母这一道额外条件。
+pre=按位与后若保留单词的全部位，单词字母就是谜面字母的子集。
+idea=把每个单词转成掩码。对每道谜面构造完整允许掩码和首位掩码，扫描所有词，只有同时满足两个条件才计入。
+proof=首位按位与非零等价于包含指定首字母，完整掩码按位与后与原词相等等价于没有额外字母。两个条件正好对应题目要求，逐词计算自然保留重复次数。
+vars=masks 是按原顺序保存的字母集合，first 为必选位，allowed 为谜面全部字母的掩码。
+invariant=本轮扫描到任一单词时，count 等于已检查前缀中同时满足两个要求的词数。
+time=O(S + PW)。单词总长度 S 决定预处理代价，每道谜面都检查 W 个词。
+space=O(W + P)。每个词保存一个掩码，每个谜面返回一个计数。
+mistakes=仅仅是字母子集还不够，必须包含谜面的第一个字母。
+pitch=我把两个文字条件分别写成位判断，一次扫描就能确定当前谜面的所有合格词。
+template=public List<Integer> findNumOfValidWords(String[] words, String[] puzzles) {\n    int n = words.length;\n    int[] masks = new int[n];\n    for (int i = 0; i < n; ++i) {\n        int mask = 0;\n        int width = words[i].length();\n        for (int j = 0; j < width; ++j) {\n            int bit = words[i].charAt(j) - 'a';\n            mask |= 1 << bit;\n        }\n        masks[i] = mask;\n    }\n    List<Integer> out = new ArrayList<>();\n    for (String p : puzzles) {\n        int first = 1 << (p.charAt(0) - 'a');\n        int rest = 0;\n        for (int j = 1; j < 7; ++j) {\n            rest |= 1 << (p.charAt(j) - 'a');\n        }\n        int allowed = first | rest;\n        int count = 0;\n        for (int mask : masks) {\n            if ((mask & first) != 0 && (mask & allowed) == mask) {\n                count += 1;\n            }\n        }\n        out.add(count);\n    }\n    return out;\n}
+case=aaaa asas able ability actt actor access|aboveyz abrodyz abslute absoryz actresz gaswxyz => [1, 1, 3, 2, 4, 0]
+case=aaaa zzzz|abcdefg zyxwvut => [1, 1]
+case=aabb bbaa aabb|abcdefg cdefgab => [3, 0]
+case=abcdefgh|abcdefg => [0]
+case=zzzz|abcdefg => [0]
+run=String[] w=in.words(),p=in.words(); in.check(w.length >= 1 && w.length <= 32 && p.length >= 1 && p.length <= 12,"单词或谜面数量不在范围内。"); for(String t:w)in.check(t.matches("[a-z]{4,50}"),"单词无效。"); for(String t:p)in.check(t.matches("[a-z]{7}")&&t.chars().distinct().count()==7,"谜面应由七个互异字母构成。"); return s.findNumOfValidWords(w,p);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> findNumOfValidWords(String[] words, String[] puzzles) { // 把每个单词转成掩码。对每道谜面构造完整允许掩码和首位掩码，扫描所有词，只有同时满足两个条件才计入。
+        //< __view.begin("").lane("words",ARRAY,words).show().quiz("输入数组长度是多少？", words.length, "按输入顺序逐个计数。").step(START, "检查单词的字母是否都在谜面中，再单独核对首字母这一道额外条件。");
+        int n = words.length; // 读取元素个数。
+        //> __view.begin("").lane("words",ARRAY,words).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] masks = new int[n]; // 保存所有单词的字母集合。
+        //> __view.begin("").lane("masks",ARRAY,masks).show().step(UPDATE_VARIABLE, "保存所有单词的字母集合。");
+        for (int i = 0; i < n; ++i) { // 顺序处理每个单词。
+        //> __view.begin("").lane("words",ARRAY,words,"i",i).show().step(ENTER_LOOP, "顺序处理每个单词。");
+            int mask = 0; // 当前字母集合初始为空。
+            //> __view.begin("").scalar("mask",mask).show().step(UPDATE_VARIABLE, "当前字母集合初始为空。");
+            int width = words[i].length(); // 确定单词长度。
+            //> __view.begin("").scalar("width",width).show().step(UPDATE_VARIABLE, "确定单词长度。");
+            for (int j = 0; j < width; ++j) { // 逐个收集字母。
+                int bit = words[i].charAt(j) - 'a'; // 计算字母位号。
+                mask |= 1 << bit; // 合并该字母，重复项不改变结果。
+                //> __view.begin("").scalar("mask",mask).scalar("bit",bit).show().step(UPDATE_VARIABLE, "合并该字母，重复项不改变结果。");
+            }
+            masks[i] = mask; // 保存当前词的掩码。
+            //> __view.begin("").lane("masks",ARRAY,masks,"i",i).show().step(WRITE, "保存当前词的掩码。");
+        }
+        List<Integer> out = new ArrayList<>(); // 按顺序收集结果。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按顺序收集结果。");
+        for (String p : puzzles) { // 在原顺序下逐个解谜。
+        //> __view.begin("").scalar("p",p).show().step(ENTER_LOOP, "在原顺序下逐个解谜。");
+            int first = 1 << (p.charAt(0) - 'a'); // 单独保留首字母的必选位。
+            //> __view.begin("").scalar("first",first).show().step(UPDATE_VARIABLE, "单独保留首字母的必选位。");
+            int rest = 0; // 初始化可选集合。
+            //> __view.begin("").scalar("rest",rest).show().step(UPDATE_VARIABLE, "初始化可选集合。");
+            for (int j = 1; j < 7; ++j) { // 读取其余六个互异字母。
+            //> __view.begin("").scalar("j",j).show().step(ENTER_LOOP, "读取其余六个互异字母。");
+                rest |= 1 << (p.charAt(j) - 'a'); // 增加一个可选位。
+                //> __view.begin("").scalar("rest",rest).show().step(UPDATE_VARIABLE, "增加一个可选位。");
+            }
+            int allowed = first | rest; // 合成完整谜面掩码。
+            //> __view.begin("").scalar("allowed",allowed).show().step(UPDATE_VARIABLE, "合成完整谜面掩码。");
+            int count = 0; // 尚未找到合格单词。
+            //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "尚未找到合格单词。");
+            for (int mask : masks) { // 枚举每个词的字母掩码。
+            //> __view.begin("").scalar("mask",mask).show().step(ENTER_LOOP, "枚举每个词的字母掩码。");
+                //< __view.begin("").scalar("first",first).scalar("allowed",allowed).scalar("mask",mask).show().step(COMPARE, "检查必选字母和集合包含条件。");
+                if ((mask & first) != 0 && (mask & allowed) == mask) { // 检查必选字母和集合包含条件。
+                    count += 1; // 当前词合格。
+                    //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "当前词合格。");
+                }
+            }
+            out.add(count); // 记录这一题的解答数量。
+            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "记录这一题的解答数量。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回每道谜面的候选数量。");
+        return out; // 返回每道谜面的候选数量。
+    }
