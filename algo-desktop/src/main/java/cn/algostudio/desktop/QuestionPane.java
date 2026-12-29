@@ -54,7 +54,8 @@ final class QuestionPane {
         if (!practice) q.companionSql().ifPresent(sql->{
             var duplicate=id(btn("复制 SQL",()->copy.accept(sql),"soft","small"),"copy-sql");
             var panel=id(new TitledPane("SQL 参考解法",new VBox(7,
-                para("与当前动画的思路对应。可复制到数据库中运行。","muted","small"),
+                id(para(q.sqlNotice().orElse("语句经 SQLite 验证。请用临时练习表运行。"),"muted","small"),
+                    "reference-sql-note"),
                 id(para(sql,"snippet"),"reference-sql"),duplicate)),"reference-sql-panel");
             panel.setExpanded(false);
             panel.setAnimated(false);

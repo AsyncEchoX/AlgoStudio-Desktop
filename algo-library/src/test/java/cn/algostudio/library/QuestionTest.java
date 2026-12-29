@@ -44,6 +44,15 @@ class QuestionTest {
                     var sql=q.companionSql().orElseThrow();
                     assertTrue(sql.contains("SELECT"),m.id());
                     if(e.rank()==421)assertTrue(sql.contains("Examinations"));
+                    if(e.rank()==1050){
+                        assertTrue(sql.contains("DELETE FROM Person"),m.id());
+                        assertTrue(q.sqlNotice().orElseThrow().contains("实际删除"),m.id());
+                    }
+                    if(e.rank()==1056){
+                        assertTrue(sql.contains(":n"),m.id());
+                        assertTrue(q.sqlNotice().orElseThrow().contains(":n"),m.id());
+                    }
+                    assertEquals(e.rank()==1050||e.rank()==1056,q.sqlNotice().isPresent(),m.id());
                     assertFalse(q.text(m.lesson()).contains(sql),m.id());
                 }
             });

@@ -88,7 +88,8 @@ public final class CourseRelease {
             }
         });
         q.companionSql().ifPresent(sql->note.append("\n\n## SQL 对照\n\n")
-                .append("这道数据库题在三种语言中用数组和记录演示。下面的查询可单独用于原题的表结构。\n\n~~~sql\n")
+                .append(q.sqlNotice().orElse("这道数据库题在三种语言中用数组和记录演示。下面的查询可单独用于原题的表结构。"))
+                .append("\n\n~~~sql\n")
                 .append(sql).append("\n~~~\n"));
         if(j.id().startsWith("rand10"))note.append("\n\n判题时使用题目提供的 rand7()，移除本地回放输入和同名辅助方法。");
         note.append("\n\n## 练习目标\n\n").append(j.scenario())

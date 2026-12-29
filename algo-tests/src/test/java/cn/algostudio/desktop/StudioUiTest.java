@@ -1865,6 +1865,9 @@ public class StudioUiTest {
                     assertFalse(panel.isExpanded());
                     panel.setExpanded(true);layout(1536,930);
                     assertEquals(query,((Label)panel.getContent().lookup("#reference-sql")).getText());
+                    var note=((Label)panel.getContent().lookup("#reference-sql-note")).getText();
+                    assertTrue(note.contains("SQLite"));
+                    Question.of(method.id()).sqlNotice().ifPresent(message->assertEquals(message,note));
                     var copied=new ArrayList<String>();
                     var card=QuestionPane.create(s,false,copied::add);
                     var standalone=(TitledPane)card.lookup("#reference-sql-panel");

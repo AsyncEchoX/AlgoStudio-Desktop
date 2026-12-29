@@ -22,6 +22,17 @@ public record Question(String id, String body, String constraints, String exampl
     public Optional<String> companionSql() {
         return Catalog.hasSql(id) ? Optional.of(Catalog.read("sql/"+id+".sql").strip()) : Optional.empty();
     }
+    /** Extra instructions travel with both the viewer and the exported SQL. */
+    public Optional<String> sqlNotice() {
+        if(!Catalog.hasSql(id))return Optional.empty();
+        return switch (Problem.of(Catalog.get(id)).slug()) {
+            case "delete-duplicate-emails" -> Optional.of(
+                "DELETE 会实际删除记录。请仅在一次性 SQLite 练习表中执行，切勿连接学习库或业务数据库。");
+            case "nth-highest-salary" -> Optional.of(
+                "这是 SQLite 参数查询。请将 :n 绑定到正整数 N，或在练习表中用所需的名次替换 :n。");
+            default -> Optional.empty();
+        };
+    }
     public String text(Lesson lesson) {
         if(!id.equals(lesson.id()))throw new IllegalArgumentException("题目与用例不匹配");
         Problem problem=Problem.of(lesson);
