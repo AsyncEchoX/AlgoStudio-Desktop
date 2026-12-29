@@ -110,6 +110,33 @@ jobs:
             algo-library/build/reports/python-parity/results.tsv
             algo-library/build/release/ALGORITHM_COVERAGE.md
 
+      # This companion uses only the checked build and its exercise ZIP. It is
+      # outside dist and can never enter the installer or release upload.
+      - name: Export the offline lesson reader and verify every drawing
+        id: reader
+        if: >-
+          github.event_name == 'push' && github.actor == github.repository_owner &&
+          github.repository == 'AsyncEchoX/AlgoStudio-Desktop' &&
+          contains(github.event.head_commit.message, '[reader]')
+        shell: pwsh
+        run: |
+          $dir = New-Item -ItemType Directory -Path 'build/reader'
+          $html = Join-Path $dir 'AlgoStudio-Reader.html'
+          python -X utf8 -B tools/offline-reader/build.py . dist/AlgoStudio-Exercises.zip $html
+          if ($LASTEXITCODE -ne 0) { throw 'Offline lesson export failed.' }
+          node tools/offline-reader/board-test.js $html
+          if ($LASTEXITCODE -ne 0) { throw 'Offline drawing verification failed.' }
+          $hash = (Get-FileHash -LiteralPath $html -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  AlgoStudio-Reader.html" | Set-Content -Encoding ascii (Join-Path $dir 'SHA256SUMS.txt')
+      - uses: actions/upload-artifact@v4
+        if: steps.reader.outcome == 'success'
+        with:
+          name: AlgoStudio-Reader
+          if-no-files-found: error
+          path: |
+            build/reader/AlgoStudio-Reader.html
+            build/reader/SHA256SUMS.txt
+
   # Opt in on a development push. Each timing run gets an isolated VM.
   audit-plan:
     if: >-

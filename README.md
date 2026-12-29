@@ -82,6 +82,7 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 | `AlgoStudio-Windows-x64.zip` | 完整解压后运行 AlgoStudio.exe |
 | `AlgoStudio-Exercises.zip` | 每课独立的 Java、C++、Python 题解类、ACM 主程序、精简模板、中文说明和输入输出文件 |
 | `SHA256SUMS.txt` | 上述三个文件的 SHA-256 校验值 |
+| [AlgoStudio-Reader.html](tools/offline-reader/README.md) | 单独生成的离线互动课件。在浏览器里搜索、切换解法、查看图解、做预测题并跟随三语言高亮。使用内置样例，无需安装桌面程序 |
 | GitHub 源码 | 在所需提交页面选择 Code → Download ZIP，或使用 Git 克隆。包括八模块源码、课件、Gradle Wrapper、安装程序源码、测试和文档 |
 
 [返回使用目录](#使用目录)
