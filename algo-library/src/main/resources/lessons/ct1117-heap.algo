@@ -1,0 +1,54 @@
+name=数组的最小偏移量 · 最大值优先减半
+topics=栈队列与堆,贪心
+lc=1675
+slug=minimize-deviation-in-array
+difficulty=3
+format=一行输入正整数数组，输出允许操作后的最小最大值与最小值之差。
+scene=把一、二、三、四先变为二、二、六、四，比较降低最大值与降低最小值分别怎样影响范围。
+pre=会使用最大堆反复取出并更新最大元素，了解整数除去全部因子二后得到奇数。
+idea=将奇数变为两倍，偶数保持不变，作为各项的最大可达值。反复记录当前范围，若最大值为偶数则将其减半并更新全局最小值。
+proof=每项的全部不同可达值从最大值依次减半到奇数即可列完。若保留最大值，降低其余数不会改善范围，所以只需推进一个最大值。最大值为奇数时已无法再降。
+vars=heap 保存各项当前值，low 保存最小值，high 为本次取出的最大值，best 是见过的最小偏移量。
+invariant=每轮开始时堆包含每个位置的一种可达值，最小值只会下降，已经放弃的状态不可能提供更好答案。
+time=O(n log(V+1) log n)，每个值最多减半对数次，每次更新堆，V 为最大输入。
+space=O(n)，每个位置在堆中占一个条目。
+boundary=奇数初始仍能翻倍，先统一到最高可达值，十亿以内翻倍不会超出有符号三十二位范围。
+mistakes=取出最大值后要先计算当前范围，不能在判断奇数时直接漏掉最后一个状态。
+pitch=我把可达值统一成只会减半的序列，每轮必须降低一个最大值才能变好，用堆和单调下降的最小值跟踪范围。
+template=public int minimumDeviation(int[] nums) {\n    int n = nums.length;\n    PriorityQueue<Integer> heap = new PriorityQueue<>(Comparator.reverseOrder());\n    int low = 2100000000;\n    for (int i = 0; i < n; ++i) {\n        int x = nums[i];\n        if (x % 2 == 1) {\n            x *= 2;\n        }\n        heap.add(x);\n        low = Math.min(low, x);\n    }\n    int best = 2100000000;\n    boolean more = true;\n    while (more) {\n        int high = heap.remove();\n        best = Math.min(best, high - low);\n        more = high % 2 == 0;\n        if (more) {\n            high /= 2;\n            low = Math.min(low, high);\n            heap.add(high);\n        }\n    }\n    return best;\n}
+case=1 2 3 4 => 1
+case=4 1 5 20 3 => 3
+case=2 10 8 => 3
+case=3 3 3 => 0
+run=int[] a=in.ints(); in.range(a.length,2,48); for(int z:a) in.range(z,1,1000000000); return s.minimumDeviation(a);
+%%
+    public int minimumDeviation(int[] nums) { // 最大值优先减半。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        PriorityQueue<Integer> heap = new PriorityQueue<>(Comparator.reverseOrder()); // 最大堆优先取出最大的当前值。
+        int low = 2100000000; // 初始大于所有候选。
+        for (int i = 0; i < n; ++i) { // 从每个数的最大可达值开始。
+            int x = nums[i]; // 取原始数值。
+            if (x % 2 == 1) { // 初始奇数可以翻倍。
+                x *= 2; // 达到该项最高值。
+            }
+            heap.add(x); // 放入最大堆，负值可模拟最大优先。
+            low = Math.min(low, x); // 记录最小值。
+        }
+        int best = 2100000000; // 准备取最小范围。
+        boolean more = true; // 至少检查当前状态。
+        while (more) { // 不断尝试降低最大值。
+            int high = heap.remove(); // 取出当前最大值。
+            best = Math.min(best, high - low); // 检查当前范围。
+            //> t.var("最大",high).var("最小",low).var("最佳",best).step(UPDATE_VARIABLE,"检查当前范围。");
+            //< t.quiz("这个最大值还能减半吗？",high%2==0,"偶数可以减半，奇数已经是可达链末端。").step(COMPARE,"检查最大值是否仍可降低。");
+            more = high % 2 == 0; // 检查最大值是否仍可降低。
+            if (more) { // 存在进一步降低的机会。
+                high /= 2; // 移动到该位置的下一可达值。
+                low = Math.min(low, high); // 新值可能成为更小的下界。
+                heap.add(high); // 重新放回变小的最大值。
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

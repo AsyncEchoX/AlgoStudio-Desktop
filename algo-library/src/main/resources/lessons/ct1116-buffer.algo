@@ -1,0 +1,49 @@
+name=比较含退格的字符串 · 可变缓冲模拟编辑
+topics=数组与双指针
+format=两行分别输入两个按键串。输出 true 或 false。
+boundary=每串由 1 至 40 个小写字母或 # 构成，两串允许不同长度。开头或连续退格都不能删除未来输入的字符。
+template=public boolean backspaceCompare(String a,String b) {\n    String left=edit(a);\n    String right=edit(b);\n    return left.equals(right);\n}\nprivate String edit(String s) {\n    StringBuilder buf=new StringBuilder();\n    for (char ch:s.toCharArray()) {\n        if (ch!='#') {\n            buf.append(ch);\n        } else if (buf.length()>0) {\n            buf.setLength(buf.length()-1);\n        }\n    }\n    return buf.toString();\n}
+lc=844
+difficulty=1
+slug=backspace-string-compare
+scene=在空白文本里输入 a、b、退格和 c，缓冲区先变为 ab，再退回 a，最后得到 ac。
+pre=编辑器只在末尾增加和删除字符，符合栈的后进先出规则。
+idea=分别用独立的字符缓冲重放两串。字母追加，退格时仅在缓冲非空时删尾，最后比较完整文本。
+proof=初始文本和缓冲都为空。每次追加或删除与编辑器动作完全相同，归纳可知任意前缀处理后缓冲就是当前文本。
+vars=buf 存储可见文字，ch 是本次按键，left 和 right 分别是两次编辑的最终结果。
+invariant=处理每个按键后，buf 按原输入顺序包含全部仍然可见的字母。
+time=O(n+m)，两串各扫描一次，每个字符最多入栈和出栈各一次。
+space=O(n+m)，最坏没有退格，两个缓冲都要保存全部字母。
+mistakes=空缓冲遇到退格应跳过，不能删除下一次才写入的字母。
+pitch=把文本末端当成栈顶，按输入顺序模拟两遍，再比较最终文本。
+case=ab#c|ad#c => true
+case=a##c|#a#c => true
+case=#|## => true
+case=a#c|b => false
+case=a|a# => false
+run=String a=in.line(); in.check(a.matches("[a-z#]{1,40}"),"请输入 1 至 40 个字符，字符集为 a-z#。"); String b=in.line(); in.check(b.matches("[a-z#]{1,40}"),"请输入 1 至 40 个字符，字符集为 a-z#。"); return s.backspaceCompare(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean backspaceCompare(String a,String b) { // 比较两次编辑后的结果。
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().step(START, "重放第一串按键。");
+        String left=edit(a); // 重放第一串按键。
+        String right=edit(b); // 单独重放第二串按键。
+        //> __view.begin("").lane("left", STRING, left).lane("right", STRING, right).show().quiz("第一串还剩几个字母？", left.length(), "单独重放第二串按键。").step(WRITE, "单独重放第二串按键。");
+        //< __view.begin("").lane("left", STRING, left).lane("right", STRING, right).show().step(RETURN_FUNCTION, "比较完整可见文本。");
+        return left.equals(right); // 比较完整可见文本。
+    }
+    private String edit(String s) { // 重放一个编辑过程。
+        StringBuilder buf=new StringBuilder(); // 从空缓冲开始。
+        for (char ch:s.toCharArray()) { // 按输入顺序读取字符。
+            //< __view.begin("").scalar("ch", ch).lane("buf", STRING, buf).show().step(COMPARE, "判断是字母还是退格。");
+            if (ch!='#') { // 判断是字母还是退格。
+                buf.append(ch); // 把字母写到末尾。
+                //> __view.begin("").scalar("ch", ch).lane("buf", STRING, buf).show().step(PUSH, "把字母写到末尾。");
+            } else if (buf.length()>0) { // 非空文本才能删除末项。
+                buf.setLength(buf.length()-1); // 删除最后一个字母。
+                //> __view.begin("").lane("buf", STRING, buf).show().step(POP, "删除最后一个字母。");
+            }
+        }
+        //< __view.begin("").lane("buf", STRING, buf).show().step(RETURN_FUNCTION, "返回处理完的文本。");
+        return buf.toString(); // 返回处理完的文本。
+    }

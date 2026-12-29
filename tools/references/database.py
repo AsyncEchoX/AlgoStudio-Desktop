@@ -202,6 +202,14 @@ def closest_points(db, query, data):
     return f"{answer:.2f}"
 
 
+def managers(db, query, data):
+    db.execute("CREATE TABLE Employee(id INTEGER PRIMARY KEY, name TEXT, department TEXT, managerId INTEGER)")
+    ids, names, depts, managers = map(values, data.split("|"))
+    db.executemany("INSERT INTO Employee VALUES(?,?,?,?)",
+                   zip(map(int, ids), names, depts, (int(m) or None for m in managers), strict=True))
+    return records(rows(db.execute(query), "name"))
+
+
 FIXTURES = {
     421: exams,
     715: triangles,
@@ -220,4 +228,5 @@ FIXTURES = {
     1056: nth_salary,
     1057: above_manager,
     1086: closest_points,
+    1120: managers,
 }

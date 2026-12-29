@@ -3119,6 +3119,28 @@ public final class RandomInputs {
             }
             case "ct1105-pair" -> lines(word("LRX",5),word("LRX",5));
             case "ct1107-count" -> lines(word("xy",6),word("xy",6));
+            case "ct1111-first" -> {
+                String h=word("abc",pick(1,5));
+                yield h + new StringBuilder(h).reverse().toString();
+            }
+            case "ct1113-leading" -> grid(new int[][]{values(4,0,1),values(4,0,1),values(4,0,1)});
+            case "ct1115-scan" -> line(values(length(),0,9));
+            case "ct1117-heap" -> line(values(length(),1,30));
+            case "ct1118-rays" -> {
+                String[] rows=new String[8]; int r=pick(0,7);
+                for(int i=0;i<8;i++)rows[i]=word(".....pB",8);
+                var row=new StringBuilder(rows[r]);row.setCharAt(pick(0,7),'R');rows[r]=row.toString();
+                yield String.join(" ",rows);
+            }
+            case "ct1120-group" -> {
+                int[] ids=distinct(9,1,25),boss=new int[9];
+                for(int i=1;i<9;i++)boss[i]=pick(0,2)==0?0:ids[0];
+                yield lines(line(ids),"Ann Bo Cara Dean Ed Faye Guy Han Ian","X Y Y Z Y X Z Y X",line(boss));
+            }
+            case "ct1112-rotate" -> line(4,2,6,1,3,5,pick(7,12));
+            case "ct1114-rolling" -> word("abc",length());
+            case "ct1116-reverse" -> lines(word("a#b",6),word("a#b",5));
+            case "ct1119-slots" -> line(distinct(length(),1,45));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

@@ -1,0 +1,78 @@
+name=可以被一步捕获的棋子数 · 从车向四方搜索
+topics=数组与双指针,基础算法
+format=一行输入八个长度为八的棋盘行串，用空格分隔。输出白车一步可吃的黑兵数。
+lc=999
+slug=available-captures-for-rook
+difficulty=1
+boundary=棋盘恰有一个 R 表示白车，B 表示白象，小写 p 表示黑兵，英文句点表示空格。每个方向最多贡献一个目标。没有可吃的兵时输出零。
+scene=一条直线上有两名敌兵，离白车更远的那名可以直接吃到吗？
+pre=车只能横竖移动，任何非空棋子都会终止这条射线。
+idea=先找到唯一白车，再沿上下左右逐格前进。遇到黑兵计数，遇到任意非空棋子都停止该方向。
+proof=每条射线上第一枚棋子之前全为空格，若该棋子是黑兵就可直接吃到。之后的棋子都被挡住，四个方向互不重复。
+vars=r 和 c 表示车的位置，u 和 v 表示当前检查格，delta 提供方向偏移。
+invariant=每结束一个方向，ans 都等于已检查方向中第一枚棋子为兵的方向数。
+time=O(64)。查找白车扫描整盘，再沿四个方向最多各走七步。
+space=O(1)。只保存位置、方向和计数。
+mistakes=白象也阻挡移动。遇到兵计数后同样要结束该方向。
+pitch=我先定位车，再向四个方向分别看第一枚棋子，只统计其中的黑兵。
+template=public int numRookCaptures(char[][] board) {\n    int m = board.length;\n    int n = board[0].length;\n    int ans = 0;\n    int r = 0;\n    int c = 0;\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            if (board[i][j] == 'R') {\n                r = i;\n                c = j;\n            }\n        }\n    }\n    int[] delta = {-1, 0, 1, 0, -1};\n    for (int d = 0; d < 4; ++d) {\n        int u = r + delta[d];\n        int v = c + delta[d + 1];\n        while (u >= 0 && u < m && v >= 0 && v < n) {\n            if (board[u][v] == 'p') {\n                ans += 1;\n            }\n            if (board[u][v] != '.') {\n                break;\n            }\n            u += delta[d];\n            v += delta[d + 1];\n        }\n    }\n    return ans;\n}
+case=...p.... ........ ........ ...R...p ........ ...B.... ...p.... ........ => 2
+case=........ ........ ........ ...R.... ........ ........ ........ ........ => 0
+case=........ ........ ...p.... ..pRp... ...p.... ........ ........ ........ => 4
+case=........ ........ ........ pp.R.... ........ ........ ........ ........ => 1
+case=........ ........ ..p..... ...R.B.. ........ ........ ........ ........ => 0
+run=char[][] a=in.chars(); in.check(a.length >= 1 && a.length <= 8 && a[0].length <= 8,"地图尺寸无效。"); int[] counts=new int[128]; for(char[] row:a) for(char c:row) {in.check(".RBp".indexOf(c)>=0,"地图字符无效。");counts[c]++;}    in.check(counts[82] == 1,"特殊位置必须各有一个。"); in.check(a.length == 8 && a[0].length == 8,"棋盘尺寸须为八行八列。"); return s.numRookCaptures(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numRookCaptures(char[][] board) { // 先找到唯一白车，再沿上下左右逐格前进。遇到黑兵计数，遇到任意非空棋子都停止该方向。
+        //< __view.begin("").grid("board",board).show().quiz("网格有几行？", board.length, "每个分号分开上下两行。").step(START, "一条直线上有两名敌兵，离白车更远的那名可以直接吃到吗？");
+        int m = board.length; // 读取网格行数。
+        //> __view.begin("").grid("board",board).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = board[0].length; // 读取每行列数。
+        //> __view.begin("").grid("board",board).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int ans = 0; // 开始统计可吃到的兵。
+        //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "开始统计可吃到的兵。");
+        int r = 0; // 准备记录白车行号。
+        //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "准备记录白车行号。");
+        int c = 0; // 准备记录白车列号。
+        //> __view.begin("").scalar("c",c).show().step(UPDATE_VARIABLE, "准备记录白车列号。");
+        for (int i = 0; i < m; ++i) { // 检查每一行。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "检查每一行。");
+            for (int j = 0; j < n; ++j) { // 检查该行各格。
+                if (board[i][j] == 'R') { // 这里是唯一的白车吗？
+                    r = i; // 保存白车行号。
+                    //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "保存白车行号。");
+                    c = j; // 保存白车列号。
+                    //> __view.begin("").grid("board",board,r,c).show().step(UPDATE_VARIABLE, "保存白车列号。");
+                }
+            }
+        }
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        for (int d = 0; d < 4; ++d) { // 逐条射线寻找第一个棋子。
+        //> __view.begin("").scalar("d",d).show().step(ENTER_LOOP, "逐条射线寻找第一个棋子。");
+            int u = r + delta[d]; // 取相邻格的行号。
+            //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "取相邻格的行号。");
+            int v = c + delta[d + 1]; // 取相邻格的列号。
+            //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "取相邻格的列号。");
+            while (u >= 0 && u < m && v >= 0 && v < n) { // 射线是否仍在棋盘上？
+            //> __view.begin("").grid("board",board,u,v).show().step(ENTER_LOOP, "射线是否仍在棋盘上？");
+                //< __view.begin("").scalar("u",u).scalar("v",v).show().step(COMPARE, "最先碰到的是黑兵吗？");
+                if (board[u][v] == 'p') { // 最先碰到的是黑兵吗？
+                    ans += 1; // 这个兵可以直接捕获。
+                    //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "这个兵可以直接捕获。");
+                }
+                //< __view.begin("").scalar("u",u).scalar("v",v).show().step(COMPARE, "任意棋子都会阻挡后续视线。");
+                if (board[u][v] != '.') { // 任意棋子都会阻挡后续视线。
+                    //< __view.begin("").scalar("d",d).show().step(EXIT_LOOP, "结束这一方向。");
+                    break; // 结束这一方向。
+                }
+                u += delta[d]; // 继续移动行坐标。
+                //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "继续移动行坐标。");
+                v += delta[d + 1]; // 同步移动列坐标。
+                //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "同步移动列坐标。");
+            }
+        }
+        //< __view.begin("").scalar("ans",ans).show().step(RETURN_FUNCTION, "返回当前可吃到的不同黑兵数。");
+        return ans; // 返回当前可吃到的不同黑兵数。
+    }

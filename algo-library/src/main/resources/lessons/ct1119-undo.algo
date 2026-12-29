@@ -1,0 +1,50 @@
+name=按递增顺序显示卡牌 · 逆序撤销翻牌
+topics=栈队列与堆
+format=一行输入全部牌值。输出初始牌堆从顶到底的排列。
+boundary=课堂允许 1 至 40 张不同的牌，牌值在 1 至一百万之间。翻完最后一张无需再移牌。
+template=public int[] deckRevealedIncreasing(int[] deck) {\n    Arrays.sort(deck);\n    int n=deck.length;\n    int[] out=new int[n];\n    Deque<Integer> q=new ArrayDeque<>();\n    for (int i=n-1;i>=0;i--) {\n        if (!q.isEmpty()) {\n            int last=q.removeLast();\n            q.addFirst(last);\n        }\n        q.addFirst(deck[i]);\n    }\n    for (int i=0;i<n;i++) {\n        out[i]=q.remove();\n    }\n    return out;\n}
+lc=950
+difficulty=2
+slug=reveal-cards-in-increasing-order
+scene=最后一轮翻开的必是最大牌。倒推前一轮时，先把底牌移回顶部，再把前一张翻走的牌放回。
+pre=撤销连续操作必须按照和正向执行相反的次序。
+idea=从最大牌向最小牌倒推。牌堆非空时先将尾项移到头部，再把本轮应翻开的牌放到最前方。
+proof=尾移头精确撤销了翻牌后的移底，随后补回顶牌精确撤销了翻牌。空牌堆是所有轮次结束后的状态，逐轮逆推必恢复初始排列。
+vars=q 保存已恢复的牌堆，i 是下一张要放回的升序下标，last 为撤销移底时取出的牌。
+invariant=放回下标 i 的牌后，从当前堆开始正向操作会依次翻出下标 i 至末尾的所有牌。
+time=O(n log n)，排序后每轮只涉及常数次队首和队尾操作。
+space=O(n)，队列最终容纳全部牌值。
+mistakes=逆向先移底牌再补回顶牌，颠倒顺序会把刚补回的牌再次移动。
+pitch=从空堆倒放整个过程，先让底牌回到顶端，再把当前最大的剩余牌补回。
+case=17 13 11 2 3 5 7 => [2, 13, 3, 11, 5, 17, 7]
+case=1 => [1]
+case=9 2 => [2, 9]
+case=1 2 3 4 => [1, 3, 2, 4]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=40,"数量应为 1 至 40 项。"); for(int x:a) in.range(x,1,1000000); in.check(Arrays.stream(a).distinct().count()==a.length,"牌值不能重复。"); return s.deckRevealedIncreasing(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] deckRevealedIncreasing(int[] deck) { // 构造能按升序翻出的初始牌序。
+        //< __view.begin("").lane("deck", ARRAY, deck).show().step(START, "先确定翻牌顺序。");
+        Arrays.sort(deck); // 先确定翻牌顺序。
+        int n=deck.length; // 保存牌数。
+        //> __view.begin("").scalar("n", n).lane("deck", ARRAY, deck).show().quiz("共有几张牌？", n, "保存牌数。").step(WRITE, "保存牌数。");
+        int[] out=new int[n]; // 按从顶到底的位置记录初始排列。
+        Deque<Integer> q=new ArrayDeque<>(); // 准备双端队列。
+        for (int i=n-1;i>=0;i--) { // 从最后翻开的牌开始恢复。
+            //< __view.begin("").lane("q", DEQUE, q).scalar("i", i).show().step(COMPARE, "有牌时才需要撤销移底。");
+            if (!q.isEmpty()) { // 有牌时才需要撤销移底。
+                int last=q.removeLast(); // 取出牌底。
+                //> __view.begin("").lane("q", DEQUE, q).scalar("last", last).show().step(POP, "取出牌底。");
+                q.addFirst(last); // 把移走的牌放回顶部。
+                //> __view.begin("").lane("q", DEQUE, q).scalar("last", last).show().step(PUSH, "把移走的牌放回顶部。");
+            }
+            q.addFirst(deck[i]); // 补回本轮翻出的牌。
+            //> __view.begin("").lane("q", DEQUE, q).lane("deck", ARRAY, deck, "i", i).show().step(PUSH, "补回本轮翻出的牌。");
+        }
+        for (int i=0;i<n;i++) { // 按顶到底导出。
+            out[i]=q.remove(); // 写出当前顶牌。
+            //> __view.begin("").lane("q", DEQUE, q).lane("out", RESULT, out, "i", i).show().step(WRITE, "写出当前顶牌。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回逆向恢复的排列。");
+        return out; // 返回逆向恢复的排列。
+    }

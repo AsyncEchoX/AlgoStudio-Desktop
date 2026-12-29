@@ -1,0 +1,48 @@
+name=破坏回文串 · 优先降低最早的非首字母
+topics=字符串,贪心
+lc=1328
+slug=break-a-palindrome
+difficulty=2
+format=输入一个非空小写回文串，输出改动一个字符后字典序最小的非回文串。无解时输出空串。
+scene=比较改动 aba 中央的 b 和末尾的 a，看看哪一种能够真正破坏回文。
+pre=知道回文的非中心位置都有相同的镜像字符，字典序先比较最早出现差异的位置。
+idea=扫描前半段，找到第一个不是 a 的字符就改为 a。若找不到，则对长度至少二的串把最后一个字符改为 b。
+proof=任何非中心改动都会让一对镜像失配。能降低字典序时应尽早降低到最小字母。若前半段全为 a，后半段也全为 a，合法改动只能增大，故应尽量靠后并只增至 b。
+vars=n 为串长，half 是需检查的前半段长度，chars 保留可修改的字符序列。
+invariant=扫描到位置 i 时更早的非中心字符均为 a，没有更早的合法降序机会。
+time=O(n)，一次复制和至多半串扫描。
+space=O(n)，用于可变字符序列及结果。
+boundary=单字符永远回文，奇数长度的正中心即使变小也不能破坏回文。
+mistakes=不要扫描到正中心，前半段全为 a 时应改最后一位而非中间字符。
+pitch=我优先在最早能变小且有独立镜像的位置改成 a，若全部无法降低，则只让最后一个字符变大一位。
+template=public String breakPalindrome(String palindrome) {\n    int n = palindrome.length();\n    if (n == 1) {\n        return "";\n    }\n    char[] chars = palindrome.toCharArray();\n    int half = n / 2;\n    for (int i = 0; i < half; ++i) {\n        if (chars[i] != 'a') {\n            chars[i] = 'a';\n            return new String(chars);\n        }\n    }\n    chars[n - 1] = 'b';\n    return new String(chars);\n}
+case=abccba => aaccba
+case=a => ""
+case=aa => ab
+case=aba => abb
+case=zz => az
+run=String a=in.line(); in.check(a.matches("[a-z]{1,48}"),"请检查字符串长度和允许的字符。"); in.check(a.equals(new StringBuilder(a).reverse().toString()),"需要回文串。"); return s.breakPalindrome(a);
+%%
+    public String breakPalindrome(String palindrome) { // 优先降低最早的非首字母。
+        int n = palindrome.length(); // 读取回文长度。
+        //> t.row("原串",palindrome).step(START,"读取回文长度。");
+        if (n == 1) { // 一个字符无论怎样改都回文。
+            //< t.step(RETURN_FUNCTION,"单字符无解。");
+            return ""; // 单字符无解。
+        }
+        char[] chars = palindrome.toCharArray(); // 准备修改一处字符。
+        int half = n / 2; // 排除奇数长度的中心。
+        for (int i = 0; i < half; ++i) { // 优先寻找最早可以降低的位置。
+            //< t.row("原串",palindrome).focus(i).quiz("这个位置可以改小并破坏回文吗？",chars[i]!='a',"前半段不含中心，非 a 字符都能降低。").step(COMPARE,"非首字母都能降为最小字母。");
+            if (chars[i] != 'a') { // 非首字母都能降为最小字母。
+                chars[i] = 'a'; // 只改动镜像对中的一端。
+                //> t.var("修改位置",i).step(WRITE,"只改动镜像对中的一端。");
+                //< t.step(RETURN_FUNCTION,"首个可降低的位置已经最优。");
+                return new String(chars); // 首个可降低的位置已经最优。
+            }
+        }
+        chars[n - 1] = 'b'; // 无法降低时最晚提高到 b。
+        //> t.var("修改位置",n-1).step(WRITE,"无法降低时最晚提高到 b。");
+        //< t.step(RETURN_FUNCTION,"返回最小增大的结果。");
+        return new String(chars); // 返回最小增大的结果。
+    }

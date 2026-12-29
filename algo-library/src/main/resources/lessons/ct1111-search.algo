@@ -1,0 +1,49 @@
+name=破坏回文串 · 枚举单点替换并比较
+topics=字符串,基础算法
+lc=1328
+slug=break-a-palindrome
+difficulty=2
+format=输入一个非空小写回文串，输出改动一个字符后字典序最小的非回文串。无解时输出空串。
+scene=列出 aa 的所有单字符替换，按照字典序比较改变首位与末位的最小候选。
+pre=能枚举每个下标和可能替换的字母，理解一次修改只有一对镜像位置受影响。
+idea=枚举替换位置与新字母，跳过中心以及未改变的字母，用完整候选串与当前最小结果比较。
+proof=原本所有镜像相等，修改一个非中心位置为不同字母恰好破坏其中一对。枚举全部这种修改就不会遗漏任何可行结果。
+vars=mirror 为当前位置的镜像，letters 枚举允许字符，best 为空表示尚未发现合法替换。
+invariant=每次比较完成后，best 是所有已经考察的合法单字符替换中最小的字符串。
+time=O(26n²)，共有二十六倍串长个尝试，每次构造和比较至多线性。
+space=O(n)，只保留当前候选和最优结果。
+boundary=只有一个字符时每个尝试都涉及中心，最后保留空串。
+mistakes=空串在字典序上比所有非空串都小，第一次发现有效候选时必须显式接纳。
+pitch=我检查所有可能的单字符替换，用镜像是否重合直接判断有效性，再比较完整字符串选出最小者。
+template=public String breakPalindrome(String palindrome) {\n    int n = palindrome.length();\n    String letters = "abcdefghijklmnopqrstuvwxyz";\n    String best = "";\n    for (int i = 0; i < n; ++i) {\n        int mirror = n - 1 - i;\n        if (i != mirror) {\n            for (int j = 0; j < 26; ++j) {\n                char ch = letters.charAt(j);\n                if (ch != palindrome.charAt(i)) {\n                    String candidate = palindrome.substring(0, i) + ch + palindrome.substring(i + 1);\n                    if (best.isEmpty() || candidate.compareTo(best) < 0) {\n                        best = candidate;\n                    }\n                }\n            }\n        }\n    }\n    return best;\n}
+case=abccba => aaccba
+case=a => ""
+case=aa => ab
+case=aba => abb
+case=zz => az
+run=String a=in.line(); in.check(a.matches("[a-z]{1,48}"),"请检查字符串长度和允许的字符。"); in.check(a.equals(new StringBuilder(a).reverse().toString()),"需要回文串。"); return s.breakPalindrome(a);
+%%
+    public String breakPalindrome(String palindrome) { // 枚举单点替换并比较。
+        int n = palindrome.length(); // 读取回文长度。
+        //> t.row("原串",palindrome).step(START,"读取回文长度。");
+        String letters = "abcdefghijklmnopqrstuvwxyz"; // 列举所有小写字母。
+        String best = ""; // 暂时没有合法候选。
+        for (int i = 0; i < n; ++i) { // 逐个尝试被改动的位置。
+            int mirror = n - 1 - i; // 计算对应镜像下标。
+            //< t.quiz("这个位置有不同下标的镜像吗？",i!=mirror,"只有独立的镜像位置才能在改动后失配。").step(COMPARE,"跳过不能破坏回文的中心。");
+            if (i != mirror) { // 跳过不能破坏回文的中心。
+                for (int j = 0; j < 26; ++j) { // 尝试所有替换字母。
+                    char ch = letters.charAt(j); // 取待替换字符。
+                    if (ch != palindrome.charAt(i)) { // 必须与原字符不同。
+                        String candidate = palindrome.substring(0, i) + ch + palindrome.substring(i + 1); // 保留左右两段，只改一个位置。
+                        if (best.isEmpty() || candidate.compareTo(best) < 0) { // 接纳首个候选或更小的候选。
+                            best = candidate; // 记录当前最优字符串。
+                            //> t.row("最小候选",best).focus(i).step(UPDATE_VARIABLE,"记录当前最优字符串。");
+                        }
+                    }
+                }
+            }
+        }
+        //< t.var("结果",best).step(RETURN_FUNCTION,"返回最小非回文串或空串。");
+        return best; // 返回最小非回文串或空串。
+    }

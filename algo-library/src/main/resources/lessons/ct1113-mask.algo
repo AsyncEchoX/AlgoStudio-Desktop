@@ -1,0 +1,47 @@
+name=翻转矩阵后的得分 · 枚举行翻转再优化各列
+topics=技巧,数学
+lc=861
+slug=score-after-flipping-matrix
+difficulty=2
+format=输入零一矩阵，各行之间用分号分隔，同一行数字以空格分隔，输出能得到的最大二进制行值总和。
+scene=对两行矩阵列出翻第一行、翻第二行、两行都翻和都不翻四种选择，再判断每列要不要翻。
+pre=理解同一行翻转两次等于不变，固定行选择后每列贡献相互独立。
+idea=用掩码穷举每行最终是否翻转。逐列统计翻行后的一数与零数，选择较大者乘以位权，比较所有行方案。
+proof=行和列的异或操作可交换，任意操作序列都等价于某个行掩码再配一个列集合。对固定行集合，列只影响自身，按列取最大即覆盖全部最优情况。
+vars=mask 记录各行方向，ones 统计当前列的一，score 是该行配置的最优列得分，best 为全局纪录。
+invariant=处理完一个掩码，best 已包含这组行选择搭配任意列翻转所能得到的最大分值。
+time=O(2^m·mn)，每个行翻转组合扫描一次矩阵。
+space=O(1)，按位读取翻转状态，不复制矩阵。
+boundary=全零行掩码必须参与比较，同一列零和一一样多时两种选择等价。
+mistakes=列权由它距最右侧的距离决定，不能直接使用左起列号作为指数。
+pitch=我完整枚举行操作的奇偶组合，列操作则按固定行结果独立求最优，用有限行数控制枚举规模。
+template=public int matrixScore(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int size = 1 << m;\n    int best = 0;\n    for (int mask = 0; mask < size; ++mask) {\n        int score = 0;\n        for (int j = 0; j < n; ++j) {\n            int ones = 0;\n            for (int i = 0; i < m; ++i) {\n                int flip = (mask >> i) & 1;\n                ones += grid[i][j] ^ flip;\n            }\n            int weight = 1 << (n - 1 - j);\n            score += Math.max(ones, m - ones) * weight;\n        }\n        best = Math.max(best, score);\n    }\n    return best;\n}
+case=0 0 1 1;1 0 1 0;1 1 0 0 => 39
+case=0 => 1
+case=0 1;1 0 => 6
+case=1 0 1 => 7
+run=int[][] a=in.grid(); in.range(a.length,1,8); in.range(a[0].length,1,16); for(int[] row:a) for(int v:row) in.range(v,0,1);  return s.matrixScore(a);
+%%
+    public int matrixScore(int[][] grid) { // 枚举行翻转再优化各列。
+        int m = grid.length; // 读取行数。
+        //> t.grid("矩阵",grid,0,0).step(START,"读取行数。");
+        int n = grid[0].length; // 确定各列位权。
+        int size = 1 << m; // 每行有两种翻转状态。
+        int best = 0; // 所有二进制值非负。
+        for (int mask = 0; mask < size; ++mask) { // 尝试一组行方向。
+            int score = 0; // 计算该组行方向的最佳总分。
+            for (int j = 0; j < n; ++j) { // 逐列选择是否翻转。
+                int ones = 0; // 本列一的数量。
+                for (int i = 0; i < m; ++i) { // 逐行读取翻转标记。
+                    int flip = (mask >> i) & 1; // 取出对应行的比特。
+                    ones += grid[i][j] ^ flip; // 异或后得到实际位值。
+                }
+                int weight = 1 << (n - 1 - j); // 确定该列的二进制权重。
+                score += Math.max(ones, m - ones) * weight; // 独立择优并加入当前列分数。
+            }
+            //< t.var("行掩码",mask).var("分数",score).quiz("这一组行方向能刷新最大值吗？",score>best,"按列独立优化后再与之前的最大值比较。").step(COMPARE,"比较本组行方向的最优分。");
+            best = Math.max(best, score); // 比较本组行方向的最优分。
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

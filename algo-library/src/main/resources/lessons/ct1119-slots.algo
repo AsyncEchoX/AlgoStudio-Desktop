@@ -1,0 +1,52 @@
+name=按递增顺序显示卡牌 · 模拟空位翻牌
+topics=栈队列与堆
+format=一行输入全部牌值。输出初始牌堆从顶到底的排列。
+boundary=课堂允许 1 至 40 张不同的牌，牌值在 1 至一百万之间。翻完最后一张无需再移牌。
+template=public int[] deckRevealedIncreasing(int[] deck) {\n    Arrays.sort(deck);\n    int n=deck.length;\n    int[] out=new int[n];\n    Deque<Integer> q=new ArrayDeque<>();\n    for (int i=0;i<n;i++) {\n        q.add(i);\n    }\n    for (int card:deck) {\n        int pos=q.remove();\n        out[pos]=card;\n        if (!q.isEmpty()) {\n            int moved=q.remove();\n            q.add(moved);\n        }\n    }\n    return out;\n}
+lc=950
+difficulty=2
+slug=reveal-cards-in-increasing-order
+scene=给五个空位贴上零到四的编号，第一轮会翻零号位，再把一号位移到底。
+pre=队列头部表示待翻位置，尾部对应牌底。
+idea=用队列保存还没有翻到的原下标。每次取出队首填入最小剩余值，再把新的队首移到队尾。
+proof=翻牌次序只受位置影响。相同的移底操作让下标队列与真实剩余牌堆始终同步，每次填写的数值就是该轮应翻出的牌。
+vars=q 保存未翻牌的原下标，pos 是本轮翻牌位置，card 为应翻出的值，out 保存所求排列。
+invariant=每次取出下标前，队列中的位置顺序等于真实牌堆中未翻开牌的顺序。
+time=O(n log n)，排序之后每张牌仅触发有限次队列操作。
+space=O(n)，下标队列最多保存全部位置。
+mistakes=翻走最后一个下标后不可再取队首，且答案应写到原位置而不是当前位置。
+pitch=先模拟下标的翻开顺序，再依次给这些下标填上升序牌值。
+case=17 13 11 2 3 5 7 => [2, 13, 3, 11, 5, 17, 7]
+case=1 => [1]
+case=9 2 => [2, 9]
+case=1 2 3 4 => [1, 3, 2, 4]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=40,"数量应为 1 至 40 项。"); for(int x:a) in.range(x,1,1000000); in.check(Arrays.stream(a).distinct().count()==a.length,"牌值不能重复。"); return s.deckRevealedIncreasing(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] deckRevealedIncreasing(int[] deck) { // 构造能按升序翻出的初始牌序。
+        //< __view.begin("").lane("deck", ARRAY, deck).show().step(START, "先确定翻牌顺序。");
+        Arrays.sort(deck); // 先确定翻牌顺序。
+        int n=deck.length; // 保存牌数。
+        //> __view.begin("").scalar("n", n).lane("deck", ARRAY, deck).show().quiz("共有几张牌？", n, "保存牌数。").step(WRITE, "保存牌数。");
+        int[] out=new int[n]; // 按从顶到底的位置记录初始排列。
+        Deque<Integer> q=new ArrayDeque<>(); // 准备双端队列。
+        for (int i=0;i<n;i++) { // 登记全部初始位置。
+            q.add(i); // 按从顶到底的顺序入队。
+            //> __view.begin("").lane("q", QUEUE, q).scalar("i", i).show().step(ENQUEUE, "按从顶到底的顺序入队。");
+        }
+        for (int card:deck) { // 逐个处理升序牌值。
+            int pos=q.remove(); // 本轮将翻开这个位置。
+            //> __view.begin("").lane("q", QUEUE, q).scalar("pos", pos).scalar("card", card).show().step(DEQUEUE, "本轮将翻开这个位置。");
+            out[pos]=card; // 把本轮牌值写入原位置。
+            //> __view.begin("").lane("out", RESULT, out, "pos", pos).scalar("card", card).show().step(WRITE, "把本轮牌值写入原位置。");
+            //< __view.begin("").lane("q", QUEUE, q).show().step(COMPARE, "还有位置时才执行移底。");
+            if (!q.isEmpty()) { // 还有位置时才执行移底。
+                int moved=q.remove(); // 取出下一位置。
+                //> __view.begin("").lane("q", QUEUE, q).scalar("moved", moved).show().step(DEQUEUE, "取出下一位置。");
+                q.add(moved); // 把它放到牌底。
+                //> __view.begin("").lane("q", QUEUE, q).show().step(ENQUEUE, "把它放到牌底。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回原位置对应的牌值。");
+        return out; // 返回原位置对应的牌值。
+    }

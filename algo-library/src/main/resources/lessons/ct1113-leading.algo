@@ -1,0 +1,44 @@
+name=翻转矩阵后的得分 · 首位归一后逐列择优
+topics=贪心,数学
+lc=861
+slug=score-after-flipping-matrix
+difficulty=2
+format=输入零一矩阵，各行之间用分号分隔，同一行数字以空格分隔，输出能得到的最大二进制行值总和。
+scene=比较二进制的 0111 和 1000，观察为什么首位为零的行总能通过翻转提高总分。
+pre=知道最高位的权值大于全部低位之和，行列翻转的先后顺序不影响最终位值。
+idea=用是否等于本行首位判断首位归一后各位是否为一。逐列选取一较多的方向，按二进制权重累加。
+proof=首位为零的行单独翻转必能增分，所以最优首列全一。同时翻转全部行和全部列不改变矩阵，可约定首列本身不翻。行选择由此确定，余下列独立择优。
+vars=ones 是首位归一后当前列的一数，take 是允许列翻转后的一数，score 保存已经读取的高位总和。
+invariant=每处理一列，score 等于所有行已处理高位按各列最优方向得到的整数和。
+time=O(mn)，每格只比较一次。
+space=O(1)，直接用原矩阵首位推断行翻转效果。
+boundary=只有一列时每行都能得到一，没有低位需要进一步选择。
+mistakes=首位归一要影响整行，不能只把首列数值强行改成一而不处理其他位。
+pitch=我先用最高位压倒低位之和的性质确定行方向，再把每列独立优化为尽量多的一，整个过程不必修改矩阵。
+template=public int matrixScore(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int score = 0;\n    for (int j = 0; j < n; ++j) {\n        int ones = 0;\n        for (int i = 0; i < m; ++i) {\n            if (grid[i][j] == grid[i][0]) {\n                ++ones;\n            }\n        }\n        int take = Math.max(ones, m - ones);\n        score = 2 * score + take;\n    }\n    return score;\n}
+case=0 0 1 1;1 0 1 0;1 1 0 0 => 39
+case=0 => 1
+case=0 1;1 0 => 6
+case=1 0 1 => 7
+run=int[][] a=in.grid(); in.range(a.length,1,8); in.range(a[0].length,1,16); for(int[] row:a) for(int v:row) in.range(v,0,1);  return s.matrixScore(a);
+%%
+    public int matrixScore(int[][] grid) { // 首位归一后逐列择优。
+        int m = grid.length; // 读取行数。
+        //> t.grid("矩阵",grid,0,0).step(START,"读取行数。");
+        int n = grid[0].length; // 确定各列位权。
+        int score = 0; // 从最高位开始累计。
+        for (int j = 0; j < n; ++j) { // 逐列向低位推进。
+            int ones = 0; // 统计统一行方向后的一。
+            for (int i = 0; i < m; ++i) { // 比较当前位与本行首位。
+                //< t.quiz("首位归一后这一格会是一吗？",grid[i][j]==grid[i][0],"整行同步翻转保留两位相等关系。").step(COMPARE,"首位归一后相同的位也为一。");
+                if (grid[i][j] == grid[i][0]) { // 首位归一后相同的位也为一。
+                    ++ones; // 增加本列的一数。
+                }
+            }
+            int take = Math.max(ones, m - ones); // 选一较多的列方向。
+            score = 2 * score + take; // 此前高位左移再加本位贡献。
+            //> t.var("列",j).var("一的个数",take).var("总分",score).step(UPDATE_VARIABLE,"此前高位左移再加本位贡献。");
+        }
+        //< t.var("总分",score).step(RETURN_FUNCTION,"返回最优分数。");
+        return score; // 返回最优分数。
+    }

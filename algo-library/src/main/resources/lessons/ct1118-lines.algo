@@ -1,0 +1,59 @@
+name=可以被一步捕获的棋子数 · 扫描相邻非空棋子
+topics=数组与双指针,基础算法
+format=一行输入八个长度为八的棋盘行串，用空格分隔。输出白车一步可吃的黑兵数。
+lc=999
+slug=available-captures-for-rook
+difficulty=1
+boundary=棋盘恰有一个 R 表示白车，B 表示白象，小写 p 表示黑兵，英文句点表示空格。每个方向最多贡献一个目标。没有可吃的兵时输出零。
+scene=把一行棋盘里的空格都略去，哪些相邻的棋子组合会产生吃兵机会？
+pre=同一行或列中，两个非空棋子之间没有其他棋子时，车可以直线抵达另一枚棋子。
+idea=依次扫描八行和八列。每条线只保留上一枚非空棋子，当它与当前棋子恰好是一车一兵时计数。
+proof=忽略空格后相邻的非空棋子之间没有阻挡，满足一车一兵就对应合法攻击。每个可攻击的兵只与车共享一条线，也只触发一次。
+vars=axis 决定按行或列扫描，prev 为上一个非空棋子，cur 是当前棋子，ans 累计合法相邻对。
+invariant=扫描同一条线时，prev 始终指向已经经过的最近非空棋子。
+time=O(128)。固定棋盘每格在行扫描和列扫描中各访问一次。
+space=O(1)。仅记录上一枚非空棋子及扫描位置。
+mistakes=必须在每条线开始时重置前驱。白象也要写入前驱，不能像空格一样略过。
+pitch=我把横竖各条线看成非空棋子序列，每次遇到相邻的一车一兵就增加一个目标。
+template=public int numRookCaptures(char[][] board) {\n    int m = board.length;\n    int n = board[0].length;\n    int ans = 0;\n    for (int axis = 0; axis < 2; ++axis) {\n        for (int i = 0; i < 8; ++i) {\n            char prev = '.';\n            for (int j = 0; j < 8; ++j) {\n                char cur = axis == 0 ? board[i][j] : board[j][i];\n                if (cur != '.') {\n                    if ((prev == 'R' && cur == 'p') || (prev == 'p' && cur == 'R')) {\n                        ans += 1;\n                    }\n                    prev = cur;\n                }\n            }\n        }\n    }\n    return ans;\n}
+case=...p.... ........ ........ ...R...p ........ ...B.... ...p.... ........ => 2
+case=........ ........ ........ ...R.... ........ ........ ........ ........ => 0
+case=........ ........ ...p.... ..pRp... ...p.... ........ ........ ........ => 4
+case=........ ........ ........ pp.R.... ........ ........ ........ ........ => 1
+case=........ ........ ..p..... ...R.B.. ........ ........ ........ ........ => 0
+run=char[][] a=in.chars(); in.check(a.length >= 1 && a.length <= 8 && a[0].length <= 8,"地图尺寸无效。"); int[] counts=new int[128]; for(char[] row:a) for(char c:row) {in.check(".RBp".indexOf(c)>=0,"地图字符无效。");counts[c]++;}    in.check(counts[82] == 1,"特殊位置必须各有一个。"); in.check(a.length == 8 && a[0].length == 8,"棋盘尺寸须为八行八列。"); return s.numRookCaptures(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numRookCaptures(char[][] board) { // 依次扫描八行和八列。每条线只保留上一枚非空棋子，当它与当前棋子恰好是一车一兵时计数。
+        //< __view.begin("").grid("board",board).show().quiz("网格有几行？", board.length, "每个分号分开上下两行。").step(START, "把一行棋盘里的空格都略去，哪些相邻的棋子组合会产生吃兵机会？");
+        int m = board.length; // 读取网格行数。
+        //> __view.begin("").grid("board",board).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = board[0].length; // 读取每行列数。
+        //> __view.begin("").grid("board",board).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int ans = 0; // 开始统计可吃到的兵。
+        //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "开始统计可吃到的兵。");
+        for (int axis = 0; axis < 2; ++axis) { // 先横向再纵向扫描。
+        //> __view.begin("").scalar("axis",axis).show().step(ENTER_LOOP, "先横向再纵向扫描。");
+            for (int i = 0; i < 8; ++i) { // 检查一整行或一整列。
+            //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "检查一整行或一整列。");
+                char prev = '.'; // 新的一条线还没有非空前驱。
+                //> __view.begin("").scalar("prev",prev).show().step(UPDATE_VARIABLE, "新的一条线还没有非空前驱。");
+                for (int j = 0; j < 8; ++j) { // 顺序读取当前线的格子。
+                    char cur = axis == 0 ? board[i][j] : board[j][i]; // 读取当前格。
+                    //> __view.begin("").scalar("i",i).scalar("j",j).scalar("cur",cur).show().step(UPDATE_VARIABLE, "读取当前格。");
+                    //< __view.begin("").scalar("cur",cur).scalar("prev",prev).show().step(COMPARE, "只处理棋子，忽略中间空格。");
+                    if (cur != '.') { // 只处理棋子，忽略中间空格。
+                        //< __view.begin("").scalar("prev",prev).scalar("cur",cur).show().step(COMPARE, "相邻棋子是否为一车一兵？");
+                        if ((prev == 'R' && cur == 'p') || (prev == 'p' && cur == 'R')) { // 相邻棋子是否为一车一兵？
+                            ans += 1; // 两者之间没有阻挡。
+                            //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "两者之间没有阻挡。");
+                        }
+                        prev = cur; // 当前棋子成为新的前驱。
+                        //> __view.begin("").scalar("prev",prev).show().step(UPDATE_VARIABLE, "当前棋子成为新的前驱。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("ans",ans).show().step(RETURN_FUNCTION, "返回当前可吃到的不同黑兵数。");
+        return ans; // 返回当前可吃到的不同黑兵数。
+    }

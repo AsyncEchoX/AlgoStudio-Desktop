@@ -1,0 +1,74 @@
+name=比较含退格的字符串 · 逆向跳过删除项
+topics=数组与双指针
+format=两行分别输入两个按键串。输出 true 或 false。
+boundary=每串由 1 至 40 个小写字母或 # 构成，两串允许不同长度。开头或连续退格都不能删除未来输入的字符。
+template=public boolean backspaceCompare(String a,String b) {\n    int i=a.length()-1;\n    int j=b.length()-1;\n    while (i>=0 || j>=0) {\n        i=visible(a,i);\n        j=visible(b,j);\n        if (i<0 || j<0) {\n            return i==j;\n        }\n        if (a.charAt(i)!=b.charAt(j)) {\n            return false;\n        }\n        i--;\n        j--;\n    }\n    return true;\n}\nprivate int visible(String s,int k) {\n    int skip=0;\n    while (k>=0) {\n        if (s.charAt(k)=='#') {\n            skip++;\n        } else if (skip>0) {\n            skip--;\n        } else {\n            return k;\n        }\n        k--;\n    }\n    return -1;\n}
+lc=844
+difficulty=1
+slug=backspace-string-compare
+scene=从末尾读到两个退格键时，只需知道左侧还有两个字母应被忽略。
+pre=退格只会影响它左边的字符，逆序扫描能在遇见待删字符前知道删除需求。
+idea=两个游标各自从末尾找下一可见字母。遇到退格增加跳过数，有欠账时遇到字母就抵消一个，否则返回该位置。
+proof=逆序扫描中，尚未抵消的退格只会删除接下来遇到的最近字母。跳过这些项后返回的字母不会再被左边的退格影响，因此两次取得的序列就是最终文字的逆序。
+vars=i 和 j 为两串的读取位置，skip 为尚需跳过的字母数，k 是单串游标。
+invariant=每次比较之前，两个游标右侧所有可见字母都已经一一匹配。
+time=O(n+m)，每个游标单调向左，每个按键至多读取一次。
+space=O(1)，不创建结果字符串，只保存几个下标和计数。
+mistakes=只要一侧没有可见字母就应检查另一侧，不能仅凭原字符串剩余长度判断。
+pitch=从后向前让退格与被删除的字符抵消，逐个比较剩余字母。
+case=ab#c|ad#c => true
+case=a##c|#a#c => true
+case=#|## => true
+case=a#c|b => false
+case=a|a# => false
+run=String a=in.line(); in.check(a.matches("[a-z#]{1,40}"),"请输入 1 至 40 个字符，字符集为 a-z#。"); String b=in.line(); in.check(b.matches("[a-z#]{1,40}"),"请输入 1 至 40 个字符，字符集为 a-z#。"); return s.backspaceCompare(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean backspaceCompare(String a,String b) { // 比较两次编辑后的结果。
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().step(START, "从第一串末尾读取。");
+        int i=a.length()-1; // 从第一串末尾读取。
+        int j=b.length()-1; // 第二串也从末尾开始。
+        //> __view.begin("").scalar("i", i).scalar("j", j).show().quiz("第二串最后一个下标是多少？", j, "第二串也从末尾开始。").step(WRITE, "第二串也从末尾开始。");
+        //< __view.begin("").scalar("i", i).scalar("j", j).show().step(COMPARE, "仍有按键尚未处理。");
+        while (i>=0 || j>=0) { // 仍有按键尚未处理。
+            i=visible(a,i); // 找到第一串下一个可见位置。
+            //> __view.begin("").scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "找到第一串下一个可见位置。");
+            j=visible(b,j); // 找到第二串下一个可见位置。
+            //> __view.begin("").scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "找到第二串下一个可见位置。");
+            if (i<0 || j<0) { // 至少一侧没有可见字符。
+                //< __view.begin("").scalar("i", i).scalar("j", j).show().step(RETURN_FUNCTION, "只有同时耗尽才相等。");
+                return i==j; // 只有同时耗尽才相等。
+            }
+            //< __view.begin("").lane("a", STRING, a, "i", i).lane("b", STRING, b, "j", j).show().step(COMPARE, "比较两个真实保留的字母。");
+            if (a.charAt(i)!=b.charAt(j)) { // 比较两个真实保留的字母。
+                //< __view.begin("").scalar("i", i).scalar("j", j).show().step(RETURN_FUNCTION, "出现不同的可见字母。");
+                return false; // 出现不同的可见字母。
+            }
+            i--; // 越过第一串已匹配字符。
+            j--; // 越过第二串已匹配字符。
+            //> __view.begin("").scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "越过第二串已匹配字符。");
+        }
+        //< __view.begin("").scalar("i", i).scalar("j", j).show().step(RETURN_FUNCTION, "所有可见字符均匹配。");
+        return true; // 所有可见字符均匹配。
+    }
+    private int visible(String s,int k) { // 向左寻找一个未被删除的字母。
+        int skip=0; // 本轮尚无退格需要抵消。
+        //< __view.begin("").scalar("k", k).scalar("skip", skip).show().step(COMPARE, "检查剩余按键。");
+        while (k>=0) { // 检查剩余按键。
+            //< __view.begin("").lane("s", STRING, s, "k", k).scalar("skip", skip).show().step(COMPARE, "遇到有效的删除指令。");
+            if (s.charAt(k)=='#') { // 遇到有效的删除指令。
+                skip++; // 未来应再跳过一个字母。
+                //> __view.begin("").scalar("skip", skip).show().step(UPDATE_VARIABLE, "未来应再跳过一个字母。");
+            } else if (skip>0) { // 此字母在退格范围内。
+                skip--; // 抵消一个退格。
+                //> __view.begin("").scalar("skip", skip).show().step(UPDATE_VARIABLE, "抵消一个退格。");
+            } else { // 当前字母不会被任何退格删除。
+                //< __view.begin("").scalar("k", k).show().step(RETURN_FUNCTION, "返回保留下来的下标。");
+                return k; // 返回保留下来的下标。
+            }
+            k--; // 继续向左读取。
+            //> __view.begin("").scalar("k", k).scalar("skip", skip).show().step(MOVE_POINTER, "继续向左读取。");
+        }
+        //< __view.begin("").scalar("k", k).show().step(RETURN_FUNCTION, "没有更多可见字符。");
+        return -1; // 没有更多可见字符。
+    }

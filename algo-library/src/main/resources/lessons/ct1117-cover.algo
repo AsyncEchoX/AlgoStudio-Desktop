@@ -1,0 +1,70 @@
+name=数组的最小偏移量 · 可达值排序与覆盖窗口
+topics=滑动窗口,基础算法
+lc=1675
+slug=minimize-deviation-in-array
+difficulty=3
+format=一行输入正整数数组，输出允许操作后的最小最大值与最小值之差。
+scene=列出四、一、五各自能到达的全部不同值，寻找一段能够让每个原始位置至少选一个值的最短数轴区间。
+pre=理解每个数的可达值带有原位置标签，会统计有序窗口覆盖了几种标签。
+idea=展开每个位置的可达值及标签，按值排序。向右扩张到覆盖全部标签，再不断缩小左边界并比较区间长度。
+proof=每个可行数组的最小值与最大值之间必然覆盖全部标签，反过来覆盖全部标签的区间内可独立为每个位置取值。最短覆盖区间宽度即答案。
+vars=items 保存数值和原下标，freq 统计窗口内各标签数量，cover 为已覆盖标签数，l 是左端。
+invariant=每次收缩前窗口都覆盖全部位置，移走最后一个同标签值才会失去该位置。
+time=O(M log M)，M 是各项可达值总数，排序后双指针只扫描一次。
+space=O(M+n)，保存候选及每个原位置的频次。
+boundary=相同值若来自不同位置要保留不同标签。原始奇数需要同时加入它自身与两倍。
+mistakes=不能按数值去重后丢掉来源，一个数值可能同时是多个位置达到零偏移的关键。
+pitch=我把偏移优化转成带标签的最短覆盖区间，展开每个位置的选择，再在数轴上用双指针收缩。
+template=public int minimumDeviation(int[] nums) {\n    int n = nums.length;\n    List<int[]> items = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        int x = nums[i];\n        if (x % 2 == 1) {\n            x *= 2;\n        }\n        while (x > 0) {\n            items.add(new int[]{x, i});\n            if (x % 2 == 1) {\n                x = 0;\n            } else {\n                x /= 2;\n            }\n        }\n    }\n    items.sort((a, b) -> Integer.compare(a[0], b[0]));\n    int m = items.size();\n    int[] freq = new int[n];\n    int cover = 0;\n    int l = 0;\n    int best = 2100000000;\n    for (int r = 0; r < m; ++r) {\n        int id = items.get(r)[1];\n        if (freq[id] == 0) {\n            ++cover;\n        }\n        ++freq[id];\n        while (cover == n) {\n            int width = items.get(r)[0] - items.get(l)[0];\n            best = Math.min(best, width);\n            int old = items.get(l)[1];\n            --freq[old];\n            if (freq[old] == 0) {\n                --cover;\n            }\n            ++l;\n        }\n    }\n    return best;\n}
+case=1 2 3 4 => 1
+case=4 1 5 20 3 => 3
+case=2 10 8 => 3
+case=3 3 3 => 0
+run=int[] a=in.ints(); in.range(a.length,2,48); for(int z:a) in.range(z,1,1000000000); return s.minimumDeviation(a);
+%%
+    public int minimumDeviation(int[] nums) { // 可达值排序与覆盖窗口。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        List<int[]> items = new ArrayList<>(); // 记录所有不同的值和来源。
+        for (int i = 0; i < n; ++i) { // 分别展开每个位置。
+            int x = nums[i]; // 读取起始值。
+            if (x % 2 == 1) { // 初始为奇数时先升到最大值。
+                x *= 2; // 包含允许的一次翻倍。
+            }
+            while (x > 0) { // 枚举逐次减半的不同值。
+                items.add(new int[]{x, i}); // 保留数值及位置标签。
+                if (x % 2 == 1) { // 遇到奇数时不再产生新值。
+                    x = 0; // 结束本位置枚举。
+                } else { // 偶数可以继续降低。
+                    x /= 2; // 产生下一个可达值。
+                }
+            }
+        }
+        items.sort((a, b) -> Integer.compare(a[0], b[0])); // 按值升序，同值保留原下标次序。
+        int m = items.size(); // 候选项总数。
+        int[] freq = new int[n]; // 统计窗口内各标签出现次数。
+        int cover = 0; // 初始尚无任何标签。
+        int l = 0; // 从最左候选开始。
+        int best = 2100000000; // 初始宽度大于任何候选。
+        for (int r = 0; r < m; ++r) { // 依次纳入右端。
+            int id = items.get(r)[1]; // 读取来源位置。
+            if (freq[id] == 0) { // 新覆盖一个位置。
+                ++cover; // 增加覆盖种类。
+            }
+            ++freq[id]; // 登记这个候选。
+            while (cover == n) { // 覆盖完整就尝试缩小左端。
+                int width = items.get(r)[0] - items.get(l)[0]; // 当前覆盖区间的数值宽度。
+                //< t.quiz("这段完整覆盖能改善偏移量吗？",width<best,"区间覆盖全部来源时，宽度越小越好。").step(COMPARE,"比较可实现的最小范围。");
+                best = Math.min(best, width); // 比较可实现的最小范围。
+                int old = items.get(l)[1]; // 取即将离开的位置。
+                --freq[old]; // 移走左端候选。
+                //> t.row("覆盖次数",freq).focus(old).var("最小宽度",best).step(WRITE,"移走左端候选。");
+                if (freq[old] == 0) { // 该位置最后一个候选已离开。
+                    --cover; // 覆盖不再完整。
+                }
+                ++l; // 推进左边界。
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }
