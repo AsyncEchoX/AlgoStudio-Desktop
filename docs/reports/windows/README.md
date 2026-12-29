@@ -41,6 +41,8 @@
 
 这些数据记录 JavaFX 回调间隔。Java 的 `array-editor`、`stack-editor`、`union-find`、`floyd` 共四次回放观察到超过 50 毫秒的间隔，最大值分别为 516.6、176.0、61.5、51.6 毫秒。保留原始行，另行检查波动。
 
+[Java 新增回放](520/java-playback.tsv)有 835 条，与[交接的 313 条 Java 回放](../handoff/playback.tsv)合并后覆盖 1,148 种解法。共 74,818 个可见事件和 10,332 次定位。新记录中有 4 个课例的最大回调间隔超过 50 毫秒，保留首轮计时供单独复测。
+
 [C++ 新增回放](520/cpp-playback.tsv)有 160 条，与[交接中的 988 条 C++ 回放](../handoff/playback.tsv)合并后无重复，覆盖 520 题的 1,148 种解法、74,818 个可见事件和 10,332 次定位。新增回放中 `serialization-collapse` 和 `measure-water-states` 的最大间隔分别为 139.0 和 320.0 毫秒。
 
 第 521–650 名的 [Java](650/java-playback.tsv)、[C++](650/cpp-playback.tsv) 和 [Python](650/python-playback.tsv) 各有 262 次回放、21,765 个可见事件和 2,358 次定位。三种语言均以首次布局显示每个目标行。C++ 和 Python 各有 3 条记录包含超过 50 毫秒的回调间隔，Java 为 0 条。补测按语言和课例选取，保留首次结果。
