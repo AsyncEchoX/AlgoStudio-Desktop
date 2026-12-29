@@ -73,7 +73,7 @@ final class PackageCheck {
                 methods++;
             }
         }
-        require(methods==1128,"CodeTop 解法数量不符");
+        require(methods==Catalog.expected("methods"),"CodeTop 解法数量不符");
         int prompts=0;
         for(var base:Catalog.all()){
             var l=Catalog.get(base.id(),language);
@@ -84,7 +84,7 @@ final class PackageCheck {
                     &&text.contains("示例 "+l.examples().size()+"\n"),"题目、频度或样例缺失 "+l.id());
             prompts++;
         }
-        require(prompts==1168,"题面覆盖不完整");
+        require(prompts==Catalog.expected("lessons"),"题面覆盖不完整");
         log("Question cards / "+language.display()+": "+prompts+" statements, examples and frequency labels OK");
         log("CodeTop "+CodeTop.DATE+" / "+language.display()
                 +": "+entries.size()+" questions, 26 original additions, "+methods+" solutions with examples and templates OK");

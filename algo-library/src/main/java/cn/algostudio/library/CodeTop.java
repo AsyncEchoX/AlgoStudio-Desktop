@@ -9,7 +9,7 @@ public final class CodeTop {
     public static final int FIRST = 100;
     public static final int MIDDLE = 300;
     public static final int TOP_500 = 500;
-    public static final int LIMIT = 510;
+    public static final int LIMIT = Catalog.expected("ranks");
     public record Method(String id, String name) {
         public Lesson lesson() { return Catalog.get(id); }
     }
@@ -73,7 +73,7 @@ public final class CodeTop {
         var bySolver = new LinkedHashMap<String,Entry>();
         var keys = new HashSet<String>();
         int last = Integer.MAX_VALUE;
-        for(String line : List.of("codetop100.tsv","codetop101-300.tsv","codetop301-500.tsv","codetop501-510.tsv").stream().flatMap(name->Catalog.read(name).lines()).toList()){
+        for(String line : Catalog.rankedFiles().stream().flatMap(name->Catalog.read(name).lines()).toList()){
             if(line.isBlank())continue;
             String[] f = line.split("\\t",-1);
             if(f.length!=11 || !f[8].matches("[01]"))throw new IllegalStateException("CodeTop 课程资料不完整");
@@ -99,7 +99,7 @@ public final class CodeTop {
             }
             all.add(e);
         }
-        if(all.size()!=LIMIT || methods.size()!=LIMIT)throw new IllegalStateException("CodeTop 题单数量有误");
+        if(all.size()!=LIMIT || methods.size()!=LIMIT || bySolver.size()!=Catalog.expected("methods"))throw new IllegalStateException("CodeTop 题单数量有误");
         return new Index(List.copyOf(all),Map.copyOf(bySolver));
     }
 }

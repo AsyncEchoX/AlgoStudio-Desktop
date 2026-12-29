@@ -107,6 +107,9 @@ def solve(data, s):
 
 ### 5. 测试和发布
 
+新增 CodeTop 连续段后先运行 `python3 -B tools/cloud-check.py --write-index`，将生成的 `tools/installer/catalog.properties` 与本批课件一并审核。清单中的文件序列和数量供桌面端、测试和安装包脚本共同读取。常规检查只需 `python3 -B tools/cloud-check.py`，清单和实际内容有差异就会报错。测试同时将每一条记录与日期快照比对。
+
+
 1. 在 [RandomInputs](algo-library/src/main/java/cn/algostudio/library/RandomInputs.java) 添加合法随机数据。为不同于被测算法的参考解法写断言。检查空输入、整数边界、错误输入和多解排序。需要独立操作栏时再为 InputDock 添加操作定义。
 2. 查看 [测试目录](algo-library/src/test/java/cn/algostudio/library)。AllLessonsTest 检查结果和历史一致性。CppCourseTest、CppParityTest、CppTeachingAuditTest 检查 C++ 可见行、程序、模板和讲解。PythonCourseTest 和 PythonParityTest 检查 Python 源码、边界输入、模板与实际执行结果。若新增课程改变了发布时的数量断言，逐项核对后再更新。
 3. 用完整构建运行三个语言版本、全部独立样例和画布审计。人工检查首屏、关键事件、断点、切换语言、逆向拖动、默认和极限输入。重点看节点身份、指针合法位置和源码滚动，行号存在并不能证明解释正确。

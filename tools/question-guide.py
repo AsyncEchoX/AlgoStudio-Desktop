@@ -6,6 +6,8 @@ import argparse
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
+COUNTS = dict(line.split("=", 1) for line in
+              (ROOT / "tools/installer/catalog.properties").read_text("ascii").splitlines())
 RES = ROOT / "algo-library/src/main/resources"
 ARCHIVE = ROOT / "algo-library/build/release/AlgoStudio-Exercises.zip"
 DOC = ROOT / "docs/QUESTIONS.md"
@@ -20,12 +22,13 @@ def guide(archive):
     counts = {i: (kind, key, rank, count, title)
               for i, kind, key, rank, count, title in rows("codetop-extra.tsv")}
     preferred = []
-    ordered = [row for file in ("codetop100.tsv", "codetop101-300.tsv", "codetop301-500.tsv", "codetop501-510.tsv") for row in rows(file)]
+    ordered = [row for file in COUNTS["parts"].split(",") for row in rows(file)]
     for rank, key, _, freq, _, lesson, title, *tail in ordered:
         counts[lesson] = ("TOP", key, rank, freq, tail[-1])
         preferred.append(lesson)
     totals = Counter(row[0] for row in counts.values())
-    if totals != {"TOP": len(ordered), "DIRECT": 7, "RELATED": 28, "UNLISTED": 5}:
+    if totals != Counter(TOP=len(ordered), DIRECT=int(COUNTS["direct"]), RELATED=int(COUNTS["related"]),
+                         UNLISTED=int(COUNTS["unlisted"])):
         raise ValueError(f"Unexpected lesson counts {totals}")
     if set(questions) != set(counts) | {lesson for _, lesson, _ in rows("solutions.tsv")}:
         raise ValueError("Missing prompts")
@@ -39,7 +42,8 @@ def guide(archive):
         f"这里按题合并 CodeTop 前 {len(ordered)} 的多种解法，一共 {len(counts)} 个入口。每项提供独立编写的中文题意、桌面端输入输出、演示范围和第一组样例。点击题名跳到正文，点力扣链接可对照在线要求。",
         "",
         f"排名和次数来自 [CodeTop](https://codetop.cc/) 默认总榜的 {stamp} 快照。榜单有 1,160 条记录，本页仅列课程涉及的题。"
-        "直接匹配的 517 个入口对应 516 个榜单题号，树状数组和线段树都演示第 307 题。另有 28 项标注关联题的次数，5 项未查到记录，频度未知。",
+        f"直接匹配的 {totals['TOP']+totals['DIRECT']} 个入口对应 {COUNTS['directKeys']} 个榜单题号。"
+        f"另有 {totals['RELATED']} 项标注关联题的次数，{totals['UNLISTED']} 项未查到记录，频度未知。",
         "",
         "每道题在桌面端都可复制完整题面、查看其他样例和演示步骤。课例的长度上限、输入编码、答案顺序可能与在线判题或其他解法有差异。",
         "",
@@ -51,6 +55,7 @@ def guide(archive):
         "|---|---|---|---|",
     ]
     cards = []
+    last_kind = None
     with ZipFile(archive) as z:
         def page(i):
             return z.read(f"AlgoStudio-Exercises/{i}/README.md").decode("utf-8")
@@ -86,11 +91,14 @@ def guide(archive):
             article = re.search(r"\[代码随想录 · ([^·]+) · [^\]]+\]\((https://programmercarl\.com/[^)]+)\)", note)
             short = f"[{article[1]}]({article[2]})" if article else "—"
             out.append(f"| [{heading}](#{anchor}) | {badge} | {link} | {short} |")
-            if n in (1, 101, 301, 501, len(ordered)+1, len(ordered)+8, len(ordered)+36):
+            if kind == "TOP" and n in (1, 101, 301, 501):
                 sub = {1: "CodeTop 前 100", 101: "CodeTop 第 101 至 300 名", 301: "CodeTop 第 301 至 500 名",
-                       501: "CodeTop 第 501 名起", len(ordered)+1: "更多上榜题",
-                       len(ordered)+8: "关联练习", len(ordered)+36: "未收录的课程"}[n]
+                       501: "CodeTop 第 501 名起"}[n]
                 cards.extend(["", "## " + sub])
+            elif kind != last_kind:
+                sub = {"DIRECT": "更多上榜题", "RELATED": "关联练习", "UNLISTED": "未收录的课程"}[kind]
+                cards.extend(["", "## " + sub])
+            last_kind = kind
             cards.extend(["", "### " + heading, "", f"**{badge}**　·　{link}　·　[返回索引](#题目索引)", ""])
             if article:
                 cards.extend([article[0], ""])

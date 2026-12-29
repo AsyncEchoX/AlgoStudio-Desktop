@@ -1,5 +1,9 @@
 plugins { `java-library` }
 
+// The installer also reads this receipt in its isolated sparse checkout.
+tasks.processResources { from(rootProject.file("tools/installer/catalog.properties")) }
+tasks.processTestResources { from(rootProject.file("docs/codetop-20261229.tsv")) }
+
 val generated = layout.buildDirectory.dir("generated/sources/lessons")
 val resources = layout.projectDirectory.dir("src/main/resources")
 val weaveLessons = tasks.register("weaveLessons") {

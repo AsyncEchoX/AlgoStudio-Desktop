@@ -30,7 +30,7 @@ class QuestionTest {
                 }
             }
         }
-        assertEquals(3 * 6735,cases);
+        assertEquals(3 * Catalog.expected("samples"),cases);
         assertEquals(2,Catalog.all().stream().filter(l->Question.of(l.id()).companionSql().isPresent()).count());
         for(var m:CodeTop.atRank(421).orElseThrow().methods()){
             var q=Question.of(m.id());
@@ -66,9 +66,10 @@ class QuestionTest {
                 assertSame(f,CodeTopFrequency.of(item.lessonId()));
             });
         }
-        assertEquals(516,keys.size());
-        assertEquals(Map.of(CodeTopFrequency.Kind.TOP,1128,CodeTopFrequency.Kind.DIRECT,7,
-                CodeTopFrequency.Kind.RELATED,28,CodeTopFrequency.Kind.UNLISTED,5),counts);
+        assertEquals(Catalog.expected("directKeys"),keys.size());
+        counts.putIfAbsent(CodeTopFrequency.Kind.DIRECT,0);
+        assertEquals(Map.of(CodeTopFrequency.Kind.TOP,Catalog.expected("methods"),CodeTopFrequency.Kind.DIRECT,Catalog.expected("direct"),
+                CodeTopFrequency.Kind.RELATED,Catalog.expected("related"),CodeTopFrequency.Kind.UNLISTED,Catalog.expected("unlisted")),counts);
         assertEquals("CT 101 · 65 次",CodeTopFrequency.of("daily").badge());
         assertEquals("CT 102 · 64 次",CodeTopFrequency.of("heap-sort").badge());
         assertEquals("CT 121 · 50 次",CodeTopFrequency.of("merge").badge());

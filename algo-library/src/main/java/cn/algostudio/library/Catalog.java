@@ -11,6 +11,15 @@ import java.util.stream.Collectors;
 public final class Catalog {
     private Catalog() {}
     public record Hot(int number,String slug,String name,String group,String difficulty) {}
+    private static final Properties COUNTS=new Properties();
+    static {
+        try { COUNTS.load(new StringReader(read("catalog.properties"))); }
+        catch(IOException e){throw new UncheckedIOException(e);}
+    }
+    public static int expected(String name) {
+        return Integer.parseInt(Objects.requireNonNull(COUNTS.getProperty(name),name));
+    }
+    static List<String> rankedFiles() { return List.of(COUNTS.getProperty("parts").split(",")); }
     private static final String IN=read("In.java.txt");
     private static final List<Hot> HOT=read("hot100.tsv").lines().filter(s->!s.isBlank()).map(s->{
         String[] p=s.split("\t");
@@ -58,6 +67,7 @@ public final class Catalog {
             try { map.put(id,parse(id,entry.getValue())); }
             catch(Exception e) {throw new IllegalStateException("课程元数据不完整 "+id,e);}
         }
+        if(map.size()!=expected("lessons"))throw new IllegalStateException("课程数量与清单不符");
         return Collections.unmodifiableMap(map);
     }
     /** In a one-line template, \n starts a new source line. \\n denotes the Java escape itself. */

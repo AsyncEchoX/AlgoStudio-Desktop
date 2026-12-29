@@ -388,7 +388,7 @@ final class Sidebar extends BorderPane {
                     .map(entry->entry.key().equals(number) || entry.key().startsWith("补充题") && !Problem.of(l).related())
                     .orElse(true);
         }
-        if(compact.matches("(剑指)?offer[0-9]+(?:-?i{1,3})?|面试题[0-9]+\\.[0-9]+|补充题[0-9]+|lcr[0-9]+")){
+        if(compact.matches("(剑指)?offer[0-9]+(?:-?i{1,3})?|面试题[0-9]+\\.[0-9]+|补充题[0-9]+|lc[rp][0-9]+")){
             String key=compact.replace("剑指","").replace("-","");
             return l->CodeTop.forProblem(l.id()).map(e->normalize(e.key()).replace("剑指","").replace("-","").equals(key)
                     ||normalize(Problem.of(l).code()).equals(key)).orElse(false);

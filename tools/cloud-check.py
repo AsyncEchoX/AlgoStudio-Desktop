@@ -62,7 +62,7 @@ def index(source):
             published[rank] = original, preferred
         require(len(published) == end, path.name)
     require(len(published) >= 500, "baseline ranks")
-    return published
+    return published, [p.name for _, _, p in sorted(parts)]
 
 
 def inventory(source, published):
@@ -120,16 +120,44 @@ def courses(seen):
     return samples
 
 
+def catalog_index(parts, published, groups, seen, direct, related, samples):
+    """Build the receipt shared by the desktop, release checks and offline guides."""
+    meta = {row[0]: row for row in table(RES / "tutorials.tsv", 4)}
+    require(meta.keys() <= seen, "tutorial references")
+    preferred = {lesson: published[rank][1] for rank, methods in groups.items() for lesson, _ in methods}
+    extras = seen - preferred.keys()
+    titles = extras | {row[1] for row in published.values()}
+    links = {k: meta.get(k, meta.get(preferred.get(k))) for k in seen}
+    kinds = Counter(links[k][1] for k in titles if links[k])
+    direct_count = sum(map(len, direct.values()))
+    related_count = sum(map(len, related.values()))
+    stats = dict(parts=",".join(parts), ranks=len(published), methods=len(preferred),
+                 lessons=len(seen), samples=samples, entries=len(titles),
+                 direct=direct_count, related=related_count, unlisted=len(extras)-direct_count-related_count,
+                 directKeys=len(published)+len(direct), tutorials=sum(bool(v) for v in links.values()),
+                 rankedTutorials=sum(bool(links[k]) for _, k in published.values()),
+                 problemLinks=kinds["PROBLEM"], topicLinks=kinds["TOPIC"], relatedLinks=kinds["RELATED"],
+                 articles=len({v[3].split("#")[0] for v in meta.values()}))
+    return "".join(f"{k}={v}\n" for k, v in stats.items())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--next", type=int, metavar="N", help="Print N pending ranks in TSV format.")
+    parser.add_argument("--write-index", action="store_true",
+                        help="Refresh the tracked catalog.properties after validating a complete batch.")
     args = parser.parse_args()
     if args.next is not None and args.next < 1:
         parser.error("N must be positive")
     source = snapshot()
-    published = index(source)
+    published, parts = index(source)
     seen, direct, related, groups = inventory(source, published)
     samples = courses(seen)
+    receipt = catalog_index(parts, published, groups, seen, direct, related, samples)
+    path = ROOT / "tools/installer/catalog.properties"
+    if args.write_index:
+        path.write_text(receipt, encoding="ascii", newline="\n")
+    require(path.read_text("ascii") == receipt, "catalog.properties (update with --write-index)")
     pending = [r for r in source if r not in published]
     print(f"PASS: {len(published)}/{len(source)} ranked, {sum(map(len, groups.values()))} methods, "
           f"{len(seen)} lessons, {samples} cases, {len(pending)} pending. "

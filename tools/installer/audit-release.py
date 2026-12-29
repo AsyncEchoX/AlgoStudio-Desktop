@@ -15,6 +15,11 @@ import zipfile
 from pathlib import Path
 from urllib.parse import quote
 
+# Trust the receipt in the reviewed checkout, never an archive's own counts.
+RECEIPT = Path(__file__).with_name("catalog.properties").read_text("ascii")
+COUNTS = dict(line.split("=", 1) for line in RECEIPT.splitlines())
+RANKED = COUNTS["parts"].split(",")
+
 BANNED = re.compile(
     r"(?i)(^|/)(\.env(\..*)?|\.git|\.ssh|\.aws|\.gradle|\.idea|__pycache__|"
     r"id_(rsa|ed25519|ecdsa|dsa)|credentials\.json|\.netrc|\.npmrc|learning\.db.*|"
@@ -141,13 +146,13 @@ def exercise_catalog(names):
     root = "AlgoStudio-Exercises/"
     expected = {root + "README.md"}
     ids = {m[1] for name in names if (m := re.fullmatch(root + r"([a-z0-9-]+)/README\.md", name))}
-    check(len(ids) == 1168, "Unexpected lesson count")
+    check(len(ids) == int(COUNTS["lessons"]), "Unexpected lesson count")
     cases = {item: set() for item in ids}
     for name in names:
         m = re.fullmatch(root + r"([a-z0-9-]+)/cases/([0-9]{2})\.in", name)
         if m and m[1] in cases:
             cases[m[1]].add(int(m[2]))
-    check(sum(map(len, cases.values())) == 6735, "Unexpected sample count")
+    check(sum(map(len, cases.values())) == int(COUNTS["samples"]), "Unexpected sample count")
     for item in ids:
         prefix = root + item + "/"
         expected.add(prefix + "README.md")
@@ -172,14 +177,14 @@ def verify_handouts(library, exercises, ids):
         check(all(len(row) == width and all(item.strip() for item in row) for row in fields), "Malformed " + name)
         return fields
 
-    ranking = [r for part in ("codetop100.tsv", "codetop101-300.tsv", "codetop301-500.tsv", "codetop501-510.tsv")
+    ranking = [r for part in RANKED
                for r in rows(part, 11)]
-    check([int(r[0]) for r in ranking] == list(range(1, 511)), "Missing CodeTop rank")
+    check([int(r[0]) for r in ranking] == list(range(1, int(COUNTS["ranks"]) + 1)), "Missing CodeTop rank")
     top = {row[0]: row[3] for row in ranking}
-    check(len(top) == 510, "Missing ranked problems")
+    check(len(top) == int(COUNTS["ranks"]), "Missing ranked problems")
     labels = {lesson: f"CodeTop 第 {rank} 名 · {top[rank]} 次"
               for rank, lesson, _ in rows("solutions.tsv", 3)}
-    check(len(labels) == 1128, "Missing solutions")
+    check(len(labels) == int(COUNTS["methods"]), "Missing solutions")
     for lesson, kind, _, rank, freq, _ in rows("codetop-extra.tsv", 6):
         check(lesson not in labels and kind in {"DIRECT", "RELATED", "UNLISTED"}, "Duplicate or invalid frequency")
         if kind == "DIRECT":
@@ -225,7 +230,7 @@ def verify_handouts(library, exercises, ids):
         for suffix in ("in", "out"):
             sample = exercises.read(prefix + "cases/01." + suffix).decode("utf-8").removesuffix("\n") or '""'
             check("~~~text\n" + sample + "\n~~~" in handout, "Sample mismatch in " + lesson)
-    check(linked == 604, "Tutorial coverage incomplete")
+    check(linked == int(COUNTS["tutorials"]), "Tutorial coverage incomplete")
     print("Matched prompts, frequency labels and first examples", len(prompts), "tutorials", linked, flush=True)
 
 
@@ -267,7 +272,9 @@ def main():
             check("AlgoStudio/" + name in names, "Incomplete application image")
         with zipfile.ZipFile(io.BytesIO(z.read(f"AlgoStudio/app/algo-library-{version}.jar"))) as library:
             files = set(library.namelist())
-            check({"codetop100.tsv", "codetop101-300.tsv", "codetop301-500.tsv", "codetop501-510.tsv", "codetop-extra.tsv",
+            check(library.read("catalog.properties").decode("ascii").splitlines() == RECEIPT.splitlines(),
+                  "Unexpected catalog receipt")
+            check({*RANKED, "codetop-extra.tsv",
                    "sql/exams-aggregate.sql", "sql/exams-correlated.sql", "questions.tsv", "solutions.tsv", "tutorials.tsv",
                    "cpp/io.hpp", "python/io.py", "python/guide.tsv"} <= files,
                   "Missing teaching resources")

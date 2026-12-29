@@ -1379,7 +1379,7 @@ public class StudioUiTest {
             bar.search.setText("ct"+(CodeTop.LIMIT+1));assertTrue(bar.tree.getItems().isEmpty());
             bar.search.clear();
             filter("#course-mode","按出现次数");
-            assertEquals(550,bar.tree.getItems().size());
+            assertEquals(cn.algostudio.library.Catalog.expected("entries"),bar.tree.getItems().size());
             List<?> all=List.copyOf(bar.tree.getItems());
             bar.search.setText("ct101");assertEquals(List.of(all.get(100)),bar.tree.getItems());
             bar.search.setText("65次");assertEquals(List.of(all.get(100)),bar.tree.getItems());

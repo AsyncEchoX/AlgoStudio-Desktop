@@ -6,6 +6,8 @@ import argparse
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
+COUNTS = dict(line.split("=", 1) for line in
+              (ROOT / "tools/installer/catalog.properties").read_text("ascii").splitlines())
 MAIN = ROOT / "algo-library/src/main"
 RES = MAIN / "resources"
 DOC = ROOT / "docs/CODETOP.md"
@@ -35,9 +37,9 @@ def method_line(lesson, name):
 def guide():
     source = (MAIN / "java/cn/algostudio/library/CodeTop.java").read_text("utf-8")
     stamp = re.search(r'public static final String DATE\s*=\s*"([0-9-]+)"', source)[1]
-    questions = [row for file in ("codetop100.tsv", "codetop101-300.tsv", "codetop301-500.tsv", "codetop501-510.tsv") for row in table(file)]
+    questions = [row for file in COUNTS["parts"].split(",") for row in table(file)]
     problems = (MAIN / "java/cn/algostudio/library/Problem.java").read_text("utf-8")
-    codes = dict(re.findall(r'case "([a-z0-9-]+)" -> "(LCR [0-9]+|面试题 [0-9.]+)";', problems))
+    codes = dict(re.findall(r'case "([a-z0-9-]+)" -> "(LCR [0-9]+|LCP [0-9]+|面试题 [0-9.]+)";', problems))
     articles = {lesson: "https://programmercarl.com" + quote(path, safe="/#")
                 for lesson, kind, title, path in table("tutorials.tsv") if kind == "PROBLEM"}
     methods = defaultdict(list)

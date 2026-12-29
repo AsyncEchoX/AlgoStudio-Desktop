@@ -27,11 +27,12 @@ class TutorialTest {
             assertTrue(question.contains(t.caption()+" · "+t.url()),l.id());
             articles.add(uri.getPath());
         }
-        assertEquals(604,lessons);
-        assertEquals(201,articles.size());
-        assertEquals(Map.of(Tutorial.Kind.PROBLEM,188,Tutorial.Kind.TOPIC,26,Tutorial.Kind.RELATED,58),groups);
+        assertEquals(Catalog.expected("tutorials"),lessons);
+        assertEquals(Catalog.expected("articles"),articles.size());
+        assertEquals(Map.of(Tutorial.Kind.PROBLEM,Catalog.expected("problemLinks"),
+                Tutorial.Kind.TOPIC,Catalog.expected("topicLinks"),Tutorial.Kind.RELATED,Catalog.expected("relatedLinks")),groups);
         assertEquals(81,CodeTop.top100().stream().filter(e->Tutorial.of(e.lessonId()).isPresent()).count());
-        assertEquals(246,CodeTop.all().stream().filter(e->Tutorial.of(e.lessonId()).isPresent()).count());
+        assertEquals(Catalog.expected("rankedTutorials"),CodeTop.all().stream().filter(e->Tutorial.of(e.lessonId()).isPresent()).count());
         assertEquals(100,Catalog.hot().size());
         for(var h:Catalog.hot()){
             var l=Catalog.byNumber(h.number()).orElseThrow();

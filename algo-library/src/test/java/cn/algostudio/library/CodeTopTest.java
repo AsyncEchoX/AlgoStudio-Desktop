@@ -70,16 +70,25 @@ class CodeTopTest {
                 6,6,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,
                 5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,
                 5,5,5,5,4,4,4,4,4,4};
-        assertArrayEquals(expectedFrequency,CodeTop.all().stream().mapToInt(CodeTop.Entry::frequency).toArray());
-        assertEquals(Arrays.asList(KEYS.split(",")),CodeTop.all().stream().map(CodeTop.Entry::key).toList());
+        assertArrayEquals(expectedFrequency,CodeTop.all().stream().limit(expectedFrequency.length).mapToInt(CodeTop.Entry::frequency).toArray());
+        assertEquals(Arrays.asList(KEYS.split(",")),CodeTop.all().stream().limit(expectedFrequency.length).map(CodeTop.Entry::key).toList());
+        var source=Catalog.read("codetop-20261229.tsv").lines().skip(1).map(row->row.split("\t",-1)).toList();
+        assertEquals(1160,source.size());
+        assertTrue(CodeTop.LIMIT>=expectedFrequency.length&&CodeTop.LIMIT<=source.size());
         var seen=new HashSet<String>();
-        int[] total=new int[3], added=new int[3];
+        int[] added=new int[3];
         for(var e:CodeTop.all()){
             assertTrue(seen.add(e.lessonId()));
             assertTrue(e.matchesTitle(e.title())&&e.matchesTitle(e.sourceTitle()));
             assertTrue(e.keywords().contains(e.sourceTitle()));
             assertTrue(e.matchesTitle(e.sourceTitle().replace(" ","").toLowerCase(Locale.ROOT)));
             assertEquals(seen.size(),e.rank());
+            var row=source.get(e.rank()-1);
+            assertEquals(row[1],e.key());
+            assertEquals(Integer.parseInt(row[2]),e.difficulty());
+            assertEquals(Integer.parseInt(row[3]),e.frequency());
+            assertEquals(row[4],e.sourceTitle());
+            if(e.rank()>500&&!row[5].equals("-"))assertEquals(row[5],e.lesson().slug(),e.key());
             assertEquals(e,CodeTop.forProblem(e.lessonId()).orElseThrow());
             assertTrue(e.methods().size()>=2&&e.rationale().length()>=20,e.key());
             assertTrue(e.rationale().endsWith("。")&&e.rationale().indexOf('\t')<0,e.key());
@@ -91,11 +100,10 @@ class CodeTopTest {
             assertEquals(j.examples(),c.examples());
             assertEquals(Problem.of(j).url(),Problem.of(c).url());
             assertTrue(Problem.of(j).url().matches("https://leetcode.cn/problems/[a-z0-9-]+/"));
-            total[e.difficulty()-1]++;
             if(e.added())added[e.difficulty()-1]++;
         }
-        assertArrayEquals(new int[]{127,303,80},total);
-        assertEquals(510,CodeTop.LIMIT);
+        assertArrayEquals(new int[]{127,303,80},levels(CodeTop.all().subList(0,510)));
+        assertEquals(CodeTop.LIMIT,CodeTop.all().size());
         assertArrayEquals(new int[]{126,295,79},levels(CodeTop.top500()));
         assertEquals(CodeTop.all().subList(0,500),CodeTop.top500());
         assertEquals("449",CodeTop.atRank(501).orElseThrow().key());
@@ -119,7 +127,7 @@ class CodeTopTest {
         assertEquals(279,CodeTop.top100().stream().mapToInt(e->e.methods().size()).sum());
         assertEquals(697,CodeTop.top300().stream().mapToInt(e->e.methods().size()).sum());
         assertEquals(1108,CodeTop.top500().stream().mapToInt(e->e.methods().size()).sum());
-        assertEquals(1128,CodeTop.all().stream().mapToInt(e->e.methods().size()).sum());
+        assertEquals(1128,CodeTop.all().subList(0,510).stream().mapToInt(e->e.methods().size()).sum());
         assertEquals("最长上升子序列", CodeTop.all().get(18).sourceTitle());
         assertTrue(CodeTop.all().get(18).matchesTitle("最长递增子序列"));
         assertTrue(CodeTop.all().get(1).matchesTitle("lru　缓存机制"));
@@ -172,13 +180,13 @@ class CodeTopTest {
     }
 
     @Test void sharedImplementationsKeepSeparateProblemsAndIdenticalCode() {
-        int linked=0;
+        int linkedInFirst510=0;
         for(var lesson:Catalog.all()) {
             String ref=TeachingSource.of(lesson.id());
             if(ref.equals(lesson.id()))continue;
-            linked++;
             var a=CodeTop.forProblem(lesson.id()).orElseThrow();
             var b=CodeTop.forProblem(ref).orElseThrow();
+            if(a.rank()<=510)linkedInFirst510++;
             assertNotEquals(a.rank(),b.rank());
             assertNotEquals(a.key(),b.key());
             for(Language language:Language.values()) {
@@ -190,7 +198,7 @@ class CodeTopTest {
                 assertEquals(second.format(),first.format(),lesson.id());
             }
         }
-        assertEquals(74,linked);
+        assertEquals(74,linkedInFirst510);
     }
 
     @TestFactory Stream<DynamicTest> independentReferences(){
