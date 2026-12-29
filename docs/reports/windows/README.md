@@ -41,6 +41,8 @@
 
 [C++ 新增回放](520/cpp-playback.tsv)有 160 条，与[交接中的 988 条 C++ 回放](../handoff/playback.tsv)合并后无重复，覆盖 520 题的 1,148 种解法、74,818 个可见事件和 10,332 次定位。新增回放中 `serialization-collapse` 和 `measure-water-states` 的最大间隔分别为 139.0 和 320.0 毫秒。
 
+第 521–650 名的 [Java](650/java-playback.tsv)、[C++](650/cpp-playback.tsv) 和 [Python](650/python-playback.tsv) 各有 262 次回放、21,765 个可见事件和 2,358 次定位。三种语言均以首次布局显示每个目标行。C++ 和 Python 各有 3 条记录包含超过 50 毫秒的回调间隔，Java 为 0 条。补测按语言和课例选取，保留首次结果。
+
 重点复核了两个改动过的 C++ 返回语句。在[原始调试记录](../native-events.zip)中，第 192 名 `words-top-buckets` 的六组样例按路径结束于第 28 或 33 行，第 252 名 `remove-brackets-bfs` 的七组样例均结束于第 30 行。逐例比较输出事件、最后一次 GDB 停靠和当前 ACM 源码，13 组均指向实际的 `return` 语句。
 
 ## 侧栏和折叠
