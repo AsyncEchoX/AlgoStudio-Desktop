@@ -39,3 +39,11 @@
   --tests '*RandomInputsTest' --tests '*CppCourseTest' --tests '*PythonCourseTest' \
   --tests '*CppTeachingAuditTest' --tests '*GuardFlowTest' --tests '*RecTraceContractTest'
 ~~~
+
+## 隔离的桌面与调试检查
+
+以下记录属于 Linux x64 上的附加检查。使用 JDK 21、JavaFX 21、Monocle 和软件渲染，数据库和主目录均为本次新建的测试目录。Windows 上的实际安装包和系统图形证据另见[分项记录](../windows/README.md)。
+
+- [从 1.2.0 恢复](upgrade-from-120.txt)使用 `v1.2.0` 标签的源码初始化临时学习档案，再用全榜版读取。验证 368 个课例、4 个标签、学习进度和实验室草稿。7 个迁入榜单的旧课例另检查独立输入和 21 份三语言默写草稿。用原版本生成的 JSON 在新数据库中重做检查。Windows 的[升级检查](../../../tools/ProfileRoundTrip.java)也包含这 7 个课例。
+- [从交接版恢复](upgrade-from-500.txt)使用 `27ceac9` 的 1,148 个课例初始化临时档案。测试程序改用 7 个迁移课例作为打开的标签，重新编译新旧版本对应的 C++ 程序。逐项检查原课例 ID、笔记、熟练度、收藏、测验、复习日期、语言、速度、主题和断点，同时核对 7 个标签的输入、步骤、当前高亮和可见草稿。树状数组和线段树共用一个总榜名次，两者的原 ID 和草稿仍分别保留。
+- [实验室抽查](lab-1160.tsv)覆盖最后 40 题、涉及线程的课例及部分回归样例，共 98 课例、455 组输入。各例独立执行 CPython 3.14.10、判题进程和实验室调试，48,968 个行事件与断点一一对应，47,000 次生成非空画布。3,086 次变量快照触及显示上限。进程限制只在临时副本中使用 Linux 的 512 MiB 地址空间限制，未修改 Windows 程序。该表不计入 Windows 全库实验室统计。

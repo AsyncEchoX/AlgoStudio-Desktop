@@ -14,6 +14,18 @@ public final class ProfileRoundTrip {
     static final String CPP="struct Solution { int solve() { return 456; } };";
     static final String PYTHON="def solve():\n    return 789\n";
     static final List<String> TABS=List.of("binary","unique","rob","preorder");
+    // These lessons move from standalone entries into six ranked problems in 1.3.
+    // In particular, two methods now share rank 1151 but must keep independent drafts.
+    static final List<String> PROMOTED=List.of("cookies","climb-cost","next-greater",
+            "union-find","fixed-window","fenwick","segment-tree");
+    static final List<String> SUFFIXES=List.of("",".cpp",".py");
+    static String migratedInput(String id){
+        int index=id.equals("segment-tree")?1:0;
+        return Catalog.get(id).examples().get(index).input();
+    }
+    static String draft(String id,String suffix){
+        return "练习草稿 · "+id+suffix+"\n保留旧版输入与换行";
+    }
     static final Queue<Throwable> errors=new ConcurrentLinkedQueue<>();
     static Path root;
     static String previous;
@@ -54,6 +66,12 @@ public final class ProfileRoundTrip {
                 db.put("input",id,l.examples().getFirst().input());
                 i++;
             }
+            if(previous.equals("1.2.0")){
+                for(String id:PROMOTED){
+                    db.put("input",id,migratedInput(id));
+                    for(String suffix:SUFFIXES)db.put("draft",id+suffix,draft(id,suffix));
+                }
+            }
             db.put("input","unique","abca123xy");
             for(String id:TABS)db.put("step",id,2);
             db.put("breaks","preorder","3");
@@ -83,6 +101,12 @@ public final class ProfileRoundTrip {
                 check(db.number("quiz",id,-1)==2*i,"quiz "+id);
             }
             if(previous.equals("1.2.0")){
+                for(String id:PROMOTED){
+                    check(db.get("input",id).equals(migratedInput(id)),"migrated input "+id);
+                    for(String suffix:SUFFIXES){
+                        check(db.get("draft",id+suffix).equals(draft(id,suffix)),"practice draft "+id+suffix);
+                    }
+                }
                 check(db.get("prefs","language").equals("CPP")," language name");
                 check(db.get("lab","source.py").equals(PYTHON)&&db.get("lab","stdin.py").equals("90 12"),"Python draft");
                 check(db.get("lab","breaks.py").equals("2")&&db.get("breaks","preorder.py").equals("4"),"Python breaks");
@@ -170,6 +194,7 @@ public final class ProfileRoundTrip {
             }
             verifyStore(restored);
         }
-        System.out.println("PASS "+(old?previous:"1.3.0")+" restored "+originalCount+" lesson IDs, notes, mastery, favorites, quiz, review, four tabs, step, active code, language, speed, theme, breakpoints and drafts for "+(previous.equals("1.2.0")?"three":"two")+" languages"+(old?"":". Restored legacy JSON to a new test database"));
+        System.out.println("PASS "+(old?previous:"1.3.0")+" restored "+originalCount+" lesson IDs, notes, mastery, favorites, quiz, review, four tabs, step, active code, language, speed, theme, breakpoints and drafts for "+(previous.equals("1.2.0")?"three":"two")+" languages"+
+                (previous.equals("1.2.0")?", seven migrated inputs and 21 practice drafts":"")+(old?"":". Restored legacy JSON to a new test database"));
     }
 }
