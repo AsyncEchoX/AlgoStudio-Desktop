@@ -1,0 +1,48 @@
+name=寻找数组的中心索引 · 反向扫描左右差值
+topics=数组与双指针,技巧
+lc=724
+slug=find-pivot-index
+difficulty=1
+format=输入一行整数数组，输出从零开始的最左中心索引，无解输出 -1。
+scene=把中心从数组尾端向左挪一格，观察原中心怎样进入右侧、新中心怎样退出左侧。
+pre=最后一项作为中心时，左减右等于除末项外所有元素的和。中心左移一格会从这个差中减去新旧两个中心值。
+idea=从最右端开始记录左右之差，每轮差为零时覆盖答案。左移时扣去旧中心和新中心，直至首项。
+proof=左移后新中心离开左侧，旧中心进入右侧，两者都从差值中扣除，所以每步维护了精确差值。逆序扫描时最后记录的位置即最左命中项。
+vars=diff 为左和减右和，i 是当前中心，ans 记录已检查后缀中最靠左的合格位置。
+invariant=检查下标 i 时，diff 不包含该项。更新答案后，ans 覆盖从 i 到末尾的最左命中。
+time=O(n)，一次累加初始化，再反向推进 n 次。
+space=O(1)，只保留差值、答案与扫描位置。
+boundary=单项时初始化循环不执行，差为零。到达首项后不能再向左读取。
+mistakes=反向扫描发现第一个解时不能立刻返回，因为更左侧还可能有解。
+pitch=我从末尾维护两侧的差。中心每次左移都让一个数离开左边、一个数加入右边，差为零就覆盖答案，最后得到最左位置。
+template=public int pivotIndex(int[] nums) {\n    int n = nums.length;\n    int diff = 0;\n    for (int i = 0; i < n - 1; ++i) {\n        diff += nums[i];\n    }\n    int ans = -1;\n    for (int i = n - 1; i >= 0; --i) {\n        if (diff == 0) {\n            ans = i;\n        }\n        if (i > 0) {\n            diff -= nums[i] + nums[i - 1];\n        }\n    }\n    return ans;\n}
+case=1 7 3 6 5 6 => 3
+case=1 2 3 => -1
+case=2 1 -1 => 0
+case=0 0 0 => 0
+case=-8 => 0
+run=int[] a=in.ints(); in.range(a.length,1,60); for(int z:a) in.range(z,-10000,10000); return s.pivotIndex(a);
+%%
+    public int pivotIndex(int[] nums) { // 反向扫描左右差值。
+        int n = nums.length; // 确定数组长度。
+        //> t.row("数组",nums).var("n",n).step(START,"确定数组长度。");
+        int diff = 0; // 以最右位置为初始中心。
+        for (int i = 0; i < n - 1; ++i) { // 末项无需计入。
+            diff += nums[i]; // 累加初始左侧和。
+            //> t.var("diff",diff).step(UPDATE_VARIABLE,"累加初始左侧和。");
+        }
+        int ans = -1; // 尚未找到平衡位置。
+        for (int i = n - 1; i >= 0; --i) { // 从右向左移动中心。
+            //< t.use("数组").focus(i).var("diff",diff).quiz("是否需要覆盖答案？",diff==0,"逆序遇到的平衡位置总比之前更靠左。").step(COMPARE,"差值为零表示两侧相等。");
+            if (diff == 0) { // 差值为零表示两侧相等。
+                ans = i; // 用更靠左的位置替换。
+                //> t.var("ans",ans).step(WRITE,"用更靠左的位置替换。");
+            }
+            if (i > 0) { // 检查还能否左移。
+                diff -= nums[i] + nums[i - 1]; // 旧中心进入右侧，新中心退出左侧。
+                //> t.use("数组").focus(i,i-1).var("diff",diff).step(MOVE_POINTER,"旧中心进入右侧，新中心退出左侧。");
+            }
+        }
+        //< t.var("ans",ans).step(RETURN_FUNCTION,"取最后一次记录的位置。");
+        return ans; // 取最后一次记录的位置。
+    }

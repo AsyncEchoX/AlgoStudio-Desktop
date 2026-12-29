@@ -1,0 +1,46 @@
+name=最长和谐子序列 · 排序后限制窗口极差
+topics=滑动窗口,数组与双指针
+lc=594
+slug=longest-harmonious-subsequence
+difficulty=1
+format=输入一行整数数组，输出最长和谐子序列长度，不存在时输出零。
+scene=将重复元素排在一起，让窗口右端停在最后一个三，检查左端最远能保留到哪个值。
+pre=只要求返回长度，按值排序可以把全部相邻整数聚到连续区域，选中的元素仍可以恢复原有相对顺序。
+idea=先将副本排序，右端依次扩展。若极差超过一，向右移动左端，直到极差不超过一。只用差恰好为一的窗口更新长度。
+proof=排序后两端就是极值。对于固定右端，越过限制的左端将来只会更不合格，可以永久丢弃。剩下的最长窗口若差为零，则任何更短的同终点窗口也都不合格。
+vars=a 为有序副本，left、r 为闭区间两端，best 记录极差恰好为一时的最大窗口长度。
+invariant=收缩结束时 left 是令当前窗口极差不超过一的最小左端点，且不会向左回退。
+time=O(n log n)，排序后左右指针各扫描数组一次。
+space=O(n)，保留一份排序副本以及排序所需的辅助空间。
+boundary=单元素或全相等时差始终为零，不能更新答案。输入界限保证两端差不会溢出。
+mistakes=只把极差约束在一以内而不再判断相等，会把全相同的窗口也当成候选。
+pitch=我先排序，让相邻值聚在一起，用双指针维护极差至多为一的最长窗口，再对差恰好为一的窗口取最大长度。
+template=public int findLHS(int[] nums) {\n    int n = nums.length;\n    int best = 0;\n    int[] a = nums.clone();\n    Arrays.sort(a);\n    int left = 0;\n    for (int r = 0; r < n; ++r) {\n        while (a[r] - a[left] > 1) {\n            ++left;\n        }\n        if (a[r] - a[left] == 1) {\n            best = Math.max(best, r - left + 1);\n        }\n    }\n    return best;\n}
+case=1 3 2 2 5 2 3 7 => 5
+case=1 2 3 4 => 2
+case=1 1 1 => 0
+case=-2 -1 -2 -1 => 4
+run=int[] a=in.ints(); in.range(a.length,1,60); for(int z:a) in.range(z,-1000000000,1000000000); return s.findLHS(a);
+%%
+    public int findLHS(int[] nums) { // 排序后限制窗口极差。
+        int n = nums.length; // 记录输入项数。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入项数。");
+        int best = 0; // 没有合格配对时返回零。
+        int[] a = nums.clone(); // 复制数组以保留原始顺序。
+        Arrays.sort(a); // 让相邻值集中。
+        //> t.row("有序数组",a).step(WRITE,"让相邻值集中。");
+        int left = 0; // 从首项开始扩展。
+        for (int r = 0; r < n; ++r) { // 枚举右端点。
+            while (a[r] - a[left] > 1) { // 极差太大时移出最小值。
+                ++left; // 左端右移一格。
+                //> t.use("有序数组").range(left,r+1).step(MOVE_POINTER,"左端右移一格。");
+            }
+            //< t.use("有序数组").range(left,r+1).quiz("现在能用窗口长度更新吗？",a[r]-a[left]==1,"差值为零时只有一种数字。").step(COMPARE,"只接受差值恰好为一。");
+            if (a[r] - a[left] == 1) { // 只接受差值恰好为一。
+                best = Math.max(best, r - left + 1); // 两端都包含在长度中。
+                //> t.var("best",best).step(UPDATE_VARIABLE,"两端都包含在长度中。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回最大合格长度。");
+        return best; // 返回最大合格长度。
+    }

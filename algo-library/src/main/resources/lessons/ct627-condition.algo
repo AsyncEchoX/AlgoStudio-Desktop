@@ -1,0 +1,72 @@
+name=按序打印 · 条件变量与轮次
+topics=基础算法,技巧
+format=输入一行三个空格分隔的线程编号，输出按实际写入顺序拼接的字符串。
+lc=1114
+slug=print-in-order
+difficulty=1
+boundary=输入必须恰好是 1、2、3 的一个排列。启动次序只约束创建线程的顺序，不规定实际运行先后。主线程等待全部结束后读取日志。
+scene=将二号和三号先放到条件变量上等待，试想唤醒时为什么仍然要核对轮次。
+pre=条件变量在等待时释放互斥锁，醒来后重新获得锁，必须循环检查共享条件。
+idea=用一把锁保护轮次与日志。每个线程等到轮次等于自己的角色，写入后推进轮次并通知所有等待者。
+proof=锁使检查、写入和推进形成不可交错的操作。初始只允许一号，每次只增加一，故始终有且只有正确角色能通过检查。通知全部等待者使下一角色不会因唤错线程被遗漏。
+vars=turn 表示下一位允许写入的角色，ready 用于等待轮次改变，log 按写入顺序追加单词。
+invariant=持锁检查时，日志已有前 turn 项，尚未完成的线程中只有编号对应 turn 的线程可以继续。
+time=O(1)。固定三次写入和三轮通知，按正常调度计，不计额外的虚假唤醒。
+space=O(1)。共享一个轮次、一把锁和一个条件变量，只有三个线程。
+mistakes=不可只检查一次条件。通知会同时唤醒多个角色，必须重新判断是否轮到自己。
+pitch=我把打印权写成受锁保护的轮次，所有线程醒来后先看是不是自己的轮次，写完推进并通知其他人。
+template=public String printInOrder(int[] order) {\n    int n = order.length;\n    String[] words = {"first","second","third"};\n    List<String> log = new ArrayList<>();\n    var lock = new java.util.concurrent.locks.ReentrantLock();\n    var ready = lock.newCondition();\n    int[] turn = {0};\n    var jobs = new java.util.concurrent.CompletableFuture<?>[n];\n    for (int i = 0; i < n; ++i) {\n        int role = order[i] - 1;\n        jobs[i] = java.util.concurrent.CompletableFuture.runAsync(() -> {\n            lock.lock();\n            while (turn[0] != role) {\n                ready.awaitUninterruptibly();\n            }\n            log.add(words[role]);\n            turn[0] += 1;\n            ready.signalAll();\n            lock.unlock();\n        }, command -> new Thread(command).start());\n    }\n    for (var job : jobs) {\n        job.join();\n    }\n    String out = "";\n    for (int i = 0; i < n; ++i) {\n        out += log.get(i);\n    }\n    return out;\n}
+case=3 1 2 => firstsecondthird
+case=1 2 3 => firstsecondthird
+case=3 2 1 => firstsecondthird
+case=2 1 3 => firstsecondthird
+case=2 3 1 => firstsecondthird
+run=int[] a=in.ints(); int[] b=a.clone(); Arrays.sort(b); in.check(Arrays.equals(b,new int[]{1,2,3}),"需要线程排列。"); return s.printInOrder(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String printInOrder(int[] order) { // 用一把锁保护轮次与日志。每个线程等到轮次等于自己的角色，写入后推进轮次并通知所有等待者。
+        //< __view.begin("").lane("order",ARRAY,order).show().quiz("输入数组长度是多少？", order.length, "按输入顺序逐个计数。").step(START, "将二号和三号先放到条件变量上等待，试想唤醒时为什么仍然要核对轮次。");
+        int n = order.length; // 全部线程都要启动后再等待。
+        //> __view.begin("").lane("order",ARRAY,order).scalar("n",n).show().quiz("首先启动的线程编号是多少？", order[0], "首个输入编号决定第一次启动的角色。").step(UPDATE_VARIABLE, "全部线程都要启动后再等待。");
+        String[] words = {"first","second","third"}; // 每个角色负责固定的单词。
+        //> __view.begin("").lane("words",ARRAY,words).show().step(UPDATE_VARIABLE, "每个角色负责固定的单词。");
+        List<String> log = new ArrayList<>(); // 工作线程按实际写入顺序追加日志。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "工作线程按实际写入顺序追加日志。");
+        var lock = new java.util.concurrent.locks.ReentrantLock(); // 用同一把锁保护共享状态。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "用同一把锁保护共享状态。");
+        var ready = lock.newCondition(); // 不在当前轮次的线程在此等待。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "不在当前轮次的线程在此等待。");
+        int[] turn = {0}; // 角色从零起算，初始轮到一号。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "角色从零起算，初始轮到一号。");
+        var jobs = new java.util.concurrent.CompletableFuture<?>[n]; // 保存各线程的完成记录。
+        //> __view.begin("").lane("order",ARRAY,order).scalar("n",n).show().step(UPDATE_VARIABLE, "保存各线程的完成记录。");
+        for (int i = 0; i < n; ++i) { // 按输入次序启动独立线程。
+        //> __view.begin("").lane("order",ARRAY,order,"i",i).show().step(ENTER_LOOP, "按输入次序启动独立线程。");
+            int role = order[i] - 1; // 将编号转为固定的角色下标。
+            //> __view.begin("").lane("order",ARRAY,order,"i",i).lane("words",ARRAY,words,"role",role).scalar("role",role).show().step(UPDATE_VARIABLE, "将编号转为固定的角色下标。");
+            jobs[i] = java.util.concurrent.CompletableFuture.runAsync(() -> { // 当前工作线程只执行一次。
+                lock.lock(); // 先获得保护轮次的锁。
+                while (turn[0] != role) { // 尚未轮到自己就继续等待。
+                    ready.awaitUninterruptibly(); // 等待期间释放锁，醒来后重新取得锁。
+                }
+                log.add(words[role]); // 工作线程写入自己的单词。
+                turn[0] += 1; // 写完后切换轮次。
+                ready.signalAll(); // 通知每个等待者重新检查。
+                lock.unlock(); // 释放锁供其他角色使用。
+            }, command -> new Thread(command).start()); // 创建当前角色的线程任务。
+        }
+        for (var job : jobs) { // 确认每个工作线程执行结束。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(ENTER_LOOP, "确认每个工作线程执行结束。");
+            job.join(); // 等待这次任务完成。
+            //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "等待这次任务完成。");
+        }
+        String out = ""; // 等待全部完成后再读取真实日志。
+        //> __view.begin("").lane("log",ARRAY,log).lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "等待全部完成后再读取真实日志。");
+        for (int i = 0; i < n; ++i) { // 按实际写入顺序取出每个单词。
+        //> __view.begin("").lane("log",ARRAY,log,"i",i).lane("out",STRING,out).show().step(ENTER_LOOP, "按实际写入顺序取出每个单词。");
+            out += log.get(i); // 拼接这一项输出。
+            //> __view.begin("").lane("log",ARRAY,log,"i",i).lane("out",STRING,out).show().step(UPDATE_VARIABLE, "拼接这一项输出。");
+        }
+        //< __view.begin("").lane("log",ARRAY,log).lane("out",STRING,out).show().step(RETURN_FUNCTION, "返回线程实际写入的完整结果。");
+        return out; // 返回线程实际写入的完整结果。
+    }

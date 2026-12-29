@@ -118,6 +118,7 @@ public record Problem(int number,String slug,boolean related) {
             case "pile-box-lcci" -> "面试题 08.13";
             case "shu-zi-xu-lie-zhong-mou-yi-wei-de-shu-zi-lcof" -> "LCR 163";
             case "chou-shu-lcof" -> "LCR 168";
+            case "cong-shang-dao-xia-da-yin-er-cha-shu-ii-lcof" -> "LCR 150";
             default -> Integer.toString(number);
         };
     }
@@ -211,6 +212,7 @@ public record Problem(int number,String slug,boolean related) {
             case "补充题19" -> p.related() && p.slug().equals("largest-triangle-area");
             case "剑指 Offer 44" -> p.code().equals("LCR 163");
             case "剑指 Offer 49" -> p.code().equals("LCR 168");
+            case "剑指 Offer 32 - II" -> p.code().equals("LCR 150");
             default -> key.equals(p.code());
         };
     }

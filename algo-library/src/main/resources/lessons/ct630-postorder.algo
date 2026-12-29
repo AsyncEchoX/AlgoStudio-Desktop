@@ -1,0 +1,69 @@
+name=重新安排行程 · 欧拉路径逆序拼接
+topics=图论
+format=输入一行，按出发地、到达地依次写下各张票，所有代码用空格分隔。输出包括起点的机场列表。
+lc=332
+slug=reconstruct-itinerary
+difficulty=3
+boundary=输入 1 至 6 张票，机场代码均为三个大写英文字母。保证存在从 JFK 出发的完整行程，无解输入会被拒绝。允许重复航段。
+scene=先尝试飞往字典序最小的机场，即使遇到死路也保留这段路，观察它最终出现的位置。
+pre=有向欧拉路径使用每条边恰好一次。走到没有剩余出边的点才能确定它在当前剩余行程中的末尾位置。
+idea=为各地建立逆序目的地表。栈顶尚有出边时取最小目的地继续走，否则弹出并写入逆序答案，最后翻转。
+proof=沿未用边行走到尽头时，由出入度平衡可知末端必须是剩余行程终点。栈中有余票的顶点还可插入闭合绕行。每次从同一机场先取最小出边，若能回到它便先完成这段绕行；若不能回来，该边只能留到最后离开。逆序收集恰好把这些必须后走的航段放在其余绕行之后，得到最小完整行程。
+vars=flights 保存未使用目的地，path 是还可插入绕行的栈，out 收集已确定的逆序机场。
+invariant=每张票至多从对应列表删除一次。出栈机场已无未用出边，构成最终行程的一个倒序后缀。
+time=O(n log n)。n 张票按出发地分组后分别排序，哈希访问平均常数，每张票只需一次出入栈。
+space=O(n)。邻接表、路径栈和返回序列的总长度与票数同阶。
+mistakes=有两张相同的票时目的地必须保存两次。遇到死路要弹栈收集，不能提前返回。
+pitch=我先取最小目的地尽量往前走，走不动才确定末尾，这样其他回路就能自动插到死路之前。
+template=public List<String> findItinerary(List<List<String>> tickets) {\n    int n = tickets.size();\n    List<String> path = new ArrayList<>(List.of("JFK"));\n    Map<String,List<String>> flights = new LinkedHashMap<>();\n    for (var pair : tickets) {\n        flights.computeIfAbsent(pair.get(0), k -> new ArrayList<>()).add(pair.get(1));\n    }\n    var airports = new TreeSet<>(flights.keySet());\n    for (String airport : airports) {\n        flights.get(airport).sort(Comparator.reverseOrder());\n    }\n    List<String> out = new ArrayList<>();\n    while (!path.isEmpty()) {\n        String here = path.get(path.size()-1);\n        var edges = flights.getOrDefault(here, List.of());\n        if (edges.isEmpty()) {\n            out.add(path.remove(path.size()-1));\n        }\n        else {\n            path.add(edges.remove(edges.size()-1));\n        }\n    }\n    Collections.reverse(out);\n    return out;\n}
+case=JFK KUL JFK NRT NRT JFK => [JFK, NRT, JFK, KUL]
+case=JFK SFO => [JFK, SFO]
+case=JFK ATL ATL JFK JFK ATL => [JFK, ATL, JFK, ATL]
+case=JFK BBB JFK AAA BBB JFK AAA JFK => [JFK, AAA, JFK, BBB, JFK]
+case=MUC LHR JFK MUC SFO SJC LHR SFO => [JFK, MUC, LHR, SFO, SJC]
+run=String[] w=in.words(); in.check(w.length>=2 && w.length<=12 && w.length%2==0,"需要成对机场。"); List<List<String>> t=new ArrayList<>(); for(String x:w) in.check(x.matches("[A-Z]{3}"),"代码无效。"); for(int i=0;i<w.length;i+=2) t.add(List.of(w[i],w[i+1])); var a=s.findItinerary(t); in.check(a.size()==t.size()+1,"没有完整行程。"); for(int i=1;i<a.size();i++) in.check(t.remove(List.of(a.get(i-1),a.get(i))),"没有完整行程。"); return a;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> findItinerary(List<List<String>> tickets) { // 为各地建立逆序目的地表。栈顶尚有出边时取最小目的地继续走，否则弹出并写入逆序答案，最后翻转。
+        //< __view.begin("").lane("tickets",ARRAY,tickets).show().quiz("一共有多少张机票？", tickets.size(), "每一对机场对应一张票。").step(START, "先尝试飞往字典序最小的机场，即使遇到死路也保留这段路，观察它最终出现的位置。");
+        int n = tickets.size(); // 记录机票数。
+        //> __view.begin("").lane("tickets",ARRAY,tickets).scalar("n",n).show().quiz("完整行程会列出几个机场？", n + 1, "起点也要计入。").step(UPDATE_VARIABLE, "记录机票数。");
+        List<String> path = new ArrayList<>(List.of("JFK")); // 从指定机场开始。
+        //> __view.begin("").lane("path",STACK,path).show().step(UPDATE_VARIABLE, "从指定机场开始。");
+        Map<String,List<String>> flights = new LinkedHashMap<>(); // 按出发地整理机票。
+        //> __view.begin("").lane("flights",HASH,flights).show().step(UPDATE_VARIABLE, "按出发地整理机票。");
+        for (var pair : tickets) { // 每张机票单独登记。
+        //> __view.begin("").lane("pair",ARRAY,pair).show().step(ENTER_LOOP, "每张机票单独登记。");
+            flights.computeIfAbsent(pair.get(0), k -> new ArrayList<>()).add(pair.get(1)); // 追加目的地，保留重复票。
+            //> __view.begin("").lane("pair",ARRAY,pair).lane("flights",HASH,flights).show().step(UPDATE_VARIABLE, "追加目的地，保留重复票。");
+        }
+        var airports = new TreeSet<>(flights.keySet()); // 按相同次序处理各出发地。
+        //> __view.begin("").lane("airports",ARRAY,airports).show().step(UPDATE_VARIABLE, "按相同次序处理各出发地。");
+        for (String airport : airports) { // 依次整理各个出发地。
+        //> __view.begin("").scalar("airport",airport).lane("flights",HASH,flights).show().step(ENTER_LOOP, "依次整理各个出发地。");
+            flights.get(airport).sort(Comparator.reverseOrder()); // 把最小目的地放到末尾。
+            //> __view.begin("").scalar("airport",airport).lane("flights",HASH,flights).show().step(UPDATE_VARIABLE, "把最小目的地放到末尾。");
+        }
+        List<String> out = new ArrayList<>(); // 初始化逆序答案。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "初始化逆序答案。");
+        while (!path.isEmpty()) { // 只要还有未处理的路径就继续。
+        //> __view.begin("").lane("path",STACK,path).lane("out",RESULT,out).show().step(ENTER_LOOP, "只要还有未处理的路径就继续。");
+            String here = path.get(path.size()-1); // 查看栈顶机场。
+            //> __view.begin("").lane("path",STACK,path).scalar("here",here).show().step(UPDATE_VARIABLE, "查看栈顶机场。");
+            var edges = flights.getOrDefault(here, List.of()); // 读取该机场的剩余机票。
+            //> __view.begin("").lane("edges",ARRAY,edges).scalar("here",here).show().step(UPDATE_VARIABLE, "读取该机场的剩余机票。");
+            //< __view.begin("").lane("edges",ARRAY,edges).scalar("here",here).show().step(COMPARE, "当前机场是否已无票可用？");
+            if (edges.isEmpty()) { // 当前机场是否已无票可用？
+                out.add(path.remove(path.size()-1)); // 弹出并确定逆序答案的一项。
+                //> __view.begin("").lane("path",STACK,path).lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "弹出并确定逆序答案的一项。");
+            }
+            else { // 还有机票就继续延伸。
+                path.add(edges.remove(edges.size()-1)); // 使用剩余目的地最小的一张票。
+                //> __view.begin("").lane("path",STACK,path).lane("edges",ARRAY,edges).show().step(UPDATE_VARIABLE, "使用剩余目的地最小的一张票。");
+            }
+        }
+        Collections.reverse(out); // 翻转后得到正向行程。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "翻转后得到正向行程。");
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回使用全部机票的行程。");
+        return out; // 返回使用全部机票的行程。
+    }

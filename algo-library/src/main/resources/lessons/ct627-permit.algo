@@ -1,0 +1,68 @@
+name=按序打印 · 信号量逐次交接
+topics=基础算法,技巧
+format=输入一行三个空格分隔的线程编号，输出按实际写入顺序拼接的字符串。
+lc=1114
+slug=print-in-order
+difficulty=1
+boundary=输入必须恰好是 1、2、3 的一个排列。启动次序只约束创建线程的顺序，不规定实际运行先后。主线程等待全部结束后读取日志。
+scene=先启动第三个线程，检查没有许可时它怎样等待，再按实际写入顺序回放日志。
+pre=信号量的许可可以先发后领。成功取得许可的线程能看到前一线程发放许可前写入的内容。
+idea=按输入顺序真正启动三个线程。只有一号持有初始许可，每个线程先取自己的许可，写完后向下一号发放许可。
+proof=一号无需等待其他线程。二号的许可只能由一号写完后发出，三号同理，因此写入严格有序。三个线程都先启动再统一等待，在正常调度下不会形成等待环。
+vars=order 是启动顺序，gates 是三处许可，role 是从零起算的角色，log 保存实际写入记录。
+invariant=任何时刻至多一个线程可以写日志，发放下一张许可时本次写入已经完成。
+time=O(1)。固定三个线程各领取一次许可，最多两次交接，不计系统调度等待。
+space=O(1)。线程数量、同步对象与日志长度都是固定的。
+mistakes=不能启动一个线程就立刻等待它结束。若先启动三号，前驱还未创建就会卡住。
+pitch=我让三个工作线程各守一个信号量，写完自己的词才放行下一位。许可会被保存，先启动或后启动都能正确交接。
+template=public String printInOrder(int[] order) {\n    int n = order.length;\n    String[] words = {"first","second","third"};\n    List<String> log = new ArrayList<>();\n    var gates = new java.util.concurrent.Semaphore[3];\n    for (int k = 0; k < n; ++k) gates[k] = new java.util.concurrent.Semaphore(0);\n    gates[0].release();\n    var jobs = new java.util.concurrent.CompletableFuture<?>[n];\n    for (int i = 0; i < n; ++i) {\n        int role = order[i] - 1;\n        jobs[i] = java.util.concurrent.CompletableFuture.runAsync(() -> {\n            gates[role].acquireUninterruptibly();\n            log.add(words[role]);\n            if (role + 1 < n) {\n                gates[role + 1].release();\n            }\n        }, command -> new Thread(command).start());\n    }\n    for (var job : jobs) {\n        job.join();\n    }\n    String out = "";\n    for (int i = 0; i < n; ++i) {\n        out += log.get(i);\n    }\n    return out;\n}
+case=3 1 2 => firstsecondthird
+case=1 2 3 => firstsecondthird
+case=3 2 1 => firstsecondthird
+case=2 1 3 => firstsecondthird
+case=2 3 1 => firstsecondthird
+run=int[] a=in.ints(); int[] b=a.clone(); Arrays.sort(b); in.check(Arrays.equals(b,new int[]{1,2,3}),"需要线程排列。"); return s.printInOrder(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String printInOrder(int[] order) { // 按输入顺序真正启动三个线程。只有一号持有初始许可，每个线程先取自己的许可，写完后向下一号发放许可。
+        //< __view.begin("").lane("order",ARRAY,order).show().quiz("输入数组长度是多少？", order.length, "按输入顺序逐个计数。").step(START, "先启动第三个线程，检查没有许可时它怎样等待，再按实际写入顺序回放日志。");
+        int n = order.length; // 全部线程都要启动后再等待。
+        //> __view.begin("").lane("order",ARRAY,order).scalar("n",n).show().quiz("首先启动的线程编号是多少？", order[0], "首个输入编号决定第一次启动的角色。").step(UPDATE_VARIABLE, "全部线程都要启动后再等待。");
+        String[] words = {"first","second","third"}; // 每个角色负责固定的单词。
+        //> __view.begin("").lane("words",ARRAY,words).show().step(UPDATE_VARIABLE, "每个角色负责固定的单词。");
+        List<String> log = new ArrayList<>(); // 工作线程按实际写入顺序追加日志。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "工作线程按实际写入顺序追加日志。");
+        var gates = new java.util.concurrent.Semaphore[3]; // 三处许可起初均关闭。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "三处许可起初均关闭。");
+        for (int k = 0; k < n; ++k) gates[k] = new java.util.concurrent.Semaphore(0); // 分别创建零许可的同步对象。
+        gates[0].release(); // 只让一号获得初始许可。
+        //> __view.begin("").lane("words",ARRAY,words).show().step(UPDATE_VARIABLE, "只让一号获得初始许可。");
+        var jobs = new java.util.concurrent.CompletableFuture<?>[n]; // 保存各线程的完成记录。
+        //> __view.begin("").lane("order",ARRAY,order).scalar("n",n).show().step(UPDATE_VARIABLE, "保存各线程的完成记录。");
+        for (int i = 0; i < n; ++i) { // 按输入次序启动独立线程。
+        //> __view.begin("").lane("order",ARRAY,order,"i",i).show().step(ENTER_LOOP, "按输入次序启动独立线程。");
+            int role = order[i] - 1; // 将编号转为固定的角色下标。
+            //> __view.begin("").lane("order",ARRAY,order,"i",i).lane("words",ARRAY,words,"role",role).scalar("role",role).show().step(UPDATE_VARIABLE, "将编号转为固定的角色下标。");
+            jobs[i] = java.util.concurrent.CompletableFuture.runAsync(() -> { // 当前工作线程只执行一次。
+                gates[role].acquireUninterruptibly(); // 等到本角色取得许可。
+                log.add(words[role]); // 工作线程写入自己的单词。
+                if (role + 1 < n) { // 最后一个角色不必再交接。
+                    gates[role + 1].release(); // 完成写入才放行下一位。
+                }
+            }, command -> new Thread(command).start()); // 创建当前角色的线程任务。
+        }
+        for (var job : jobs) { // 确认每个工作线程执行结束。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(ENTER_LOOP, "确认每个工作线程执行结束。");
+            job.join(); // 等待这次任务完成。
+            //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "等待这次任务完成。");
+        }
+        String out = ""; // 等待全部完成后再读取真实日志。
+        //> __view.begin("").lane("log",ARRAY,log).lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "等待全部完成后再读取真实日志。");
+        for (int i = 0; i < n; ++i) { // 按实际写入顺序取出每个单词。
+        //> __view.begin("").lane("log",ARRAY,log,"i",i).lane("out",STRING,out).show().step(ENTER_LOOP, "按实际写入顺序取出每个单词。");
+            out += log.get(i); // 拼接这一项输出。
+            //> __view.begin("").lane("log",ARRAY,log,"i",i).lane("out",STRING,out).show().step(UPDATE_VARIABLE, "拼接这一项输出。");
+        }
+        //< __view.begin("").lane("log",ARRAY,log).lane("out",STRING,out).show().step(RETURN_FUNCTION, "返回线程实际写入的完整结果。");
+        return out; // 返回线程实际写入的完整结果。
+    }

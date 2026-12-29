@@ -1,0 +1,63 @@
+name=克隆 N 叉树 · 原节点与副本同步入队
+topics=二叉树
+format=输入层序表示，输出副本的规范层序，省略结尾的空组。
+boundary=至多 48 项。根后每组孩子以 null 开始，按父节点的层序排列。空树写 []。
+template=static class Node {\n    int val;\n    List<Node> children = new ArrayList<>();\n    Node(int val) { this.val = val; }\n}\npublic Node cloneTree(Node root) {\n    if (root == null) {\n        return null;\n    }\n    Node result = new Node(root.val);\n    Deque<Node> src = new ArrayDeque<>();\n    Deque<Node> dst = new ArrayDeque<>();\n    src.add(root);\n    dst.add(result);\n    while (!src.isEmpty()) {\n        Node node = src.remove();\n        Node copy = dst.remove();\n        for (Node child : node.children) {\n            Node fresh = new Node(child.val);\n            copy.children.add(fresh);\n            src.add(child);\n            dst.add(fresh);\n        }\n    }\n    return result;\n}
+lc=1490
+difficulty=2
+slug=clone-n-ary-tree
+scene=让两个装有相同值节点的队列同步前进，观察队头如何决定新建孩子的归属。
+pre=队列可以保存待展开的父节点，让原树与副本按照相同的层序移动。
+idea=给根建副本，将原根和新根分别入队。每次同步出队一对父节点，复制其直接孩子并同步入队。
+proof=根已配对。处理一对父节点时按同一顺序追加原孩子和新孩子，因此以后同步出队的节点始终对应，且每条边都被复制。
+vars=src 和 dst 存放同位置的两组节点，node 与 copy 是当前展开的一对，result 指向新根。
+invariant=两个队列的长度一致，每一对节点已建立对应关系，只待复制其孩子。
+time=O(n)。两侧各入队和出队 n 个节点。
+space=O(w)。除返回树外，两队列最多同时存放相邻两层的部分节点，w 为最大层宽。
+mistakes=不能用节点值寻找对应副本，同一层可能存在多个等值节点。
+pitch=我同步排队保存原节点和副本，每次只连接一层孩子，避免在很深的树上递归。
+case=1 null 3 2 4 null 5 6 => [1, null, 3, 2, 4, null, 5, 6]
+case=[] => []
+case=7 => [7]
+case=1 null 2 3 null null 4 => [1, null, 2, 3, null, null, 4]
+case=5 null 5 5 null 5 null 5 => [5, null, 5, 5, null, 5, null, 5]
+case=0 null -1 null 2 null 3 => [0, null, -1, null, 2, null, 3]
+run=String[] tokens=in.words(); in.check(tokens.length<=48,"层序输入至多 48 项。"); List<Solution.Node> originals=new ArrayList<>(); Solution.Node root=tokens.length==0 ? null : new Solution.Node(Integer.parseInt(tokens[0])); if (root!=null) originals.add(root); int p=1; for (int parent=0;p<tokens.length;parent++) {     in.check(parent<originals.size() && tokens[p++].equals("null"),"每组孩子前应有 null 和对应的父节点。");     while(p<tokens.length && !tokens[p].equals("null")) {         var next=new Solution.Node(Integer.parseInt(tokens[p++]));         originals.get(parent).children.add(next);         originals.add(next);     } } var rebuilt=s.cloneTree(root); List<Solution.Node> queueOut=new ArrayList<>(); List<String> result=new ArrayList<>(); if (rebuilt!=null) {queueOut.add(rebuilt);result.add(String.valueOf(rebuilt.val));} for (int idx=0;idx<queueOut.size();idx++){     var copied=queueOut.get(idx);     in.check(idx<originals.size() && copied!=originals.get(idx) && copied.val==originals.get(idx).val &&            copied.children.size()==originals.get(idx).children.size(),"副本节点有误。");     result.add("null");     for (var child:copied.children) {result.add(String.valueOf(child.val));queueOut.add(child);} } in.check(originals.size()==queueOut.size(),"副本丢失节点。"); while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class Node { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        List<Node> children = new ArrayList<>(); // 有序保存孩子或邻接节点，不复制节点对象。
+        Node(int val) { this.val = val; } // 新建节点还没有连接。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public Node cloneTree(Node root) { // 复制以给定节点为根的多叉树。
+        //< __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(START, "检查是否存在根节点。");
+        if (root == null) { // 检查是否存在根节点。
+            //< __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(RETURN_FUNCTION, "空树没有节点需要复制。");
+            return null; // 空树没有节点需要复制。
+        }
+        Node result = new Node(root.val); // 先建新根。
+        //> __view.begin("").node("root", root).node("result", result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "先建新根。");
+        Deque<Node> src = new ArrayDeque<>(); // 准备原节点队列。
+        Deque<Node> dst = new ArrayDeque<>(); // 准备副本队列。
+        src.add(root); // 加入原根。
+        dst.add(result); // 加入对应副本。
+        //> __view.begin("").node("root", root).node("result", result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(ENQUEUE, "加入对应副本。");
+        while (!src.isEmpty()) { // 每次取一对对应节点。
+            Node node = src.remove(); // 取待展开节点。
+            Node copy = dst.remove(); // 取对应的新父节点。
+            //> __view.begin("").node("node", node).node("copy", copy).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().quiz("新父节点的值是多少？", copy.val, "取对应的新父节点。").step(DEQUEUE, "取对应的新父节点。");
+            for (Node child : node.children) { // 按原顺序展开。
+                Node fresh = new Node(child.val); // 一个孩子对应一个新节点。
+                //> __view.begin("").node("child", child).node("fresh", fresh).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "一个孩子对应一个新节点。");
+                copy.children.add(fresh); // 挂接新孩子。
+                //> __view.begin("").node("copy", copy).node("result", result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "挂接新孩子。");
+                src.add(child); // 保存待展开的孩子。
+                dst.add(fresh); // 将副本同步入队。
+                //> __view.begin("").node("child", child).node("fresh", fresh).node("result", result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(ENQUEUE, "将副本同步入队。");
+            }
+        }
+        //< __view.begin("").node("result", result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(RETURN_FUNCTION, "返回完成扩展的副本。");
+        return result; // 返回完成扩展的副本。
+    }

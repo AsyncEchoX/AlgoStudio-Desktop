@@ -1,0 +1,81 @@
+name=重新安排行程 · 逐票试走与回退
+topics=图论
+format=输入一行，按出发地、到达地依次写下各张票，所有代码用空格分隔。输出包括起点的机场列表。
+lc=332
+slug=reconstruct-itinerary
+difficulty=3
+boundary=输入 1 至 6 张票，机场代码均为三个大写英文字母。保证存在从 JFK 出发的完整行程，无解输入会被拒绝。允许重复航段。
+scene=试走第一张可用的票，若无法用完余票就撤销，观察下一张票怎样接上此前的行程。
+pre=相同长度的序列比较字典序时，第一个不同的机场决定大小。按目的地顺序试走可优先找到最小路线。
+idea=将票按出发地和到达地排序。显式记录每层下一张待试票和进入该层所用的票，遇到死路就恢复上一张票，找到首条完整路径即返回。
+proof=每层依次遍历所有能从当前机场起飞的未用票，回退时准确恢复可用状态，因此不会遗漏完整行程。同一起点的候选目的地递增，相同票可以互换，不影响后续选择，故首条完整路径字典序最小。
+vars=path 是当前机场序列，used 标记已用票，cursor 记录每层试到哪张票，via 记录每层最后选中的票。
+invariant=深度 d 对应已使用的 d 张票，路径有 d 加一个机场。每层只尝试尚未试过的候选。
+time=O(n · n!)。最坏情况枚举机票排列的每个前缀，每层最多扫描 n 张票，初始排序也包含在该上界内。
+space=O(n)。排序副本、路径和三张下标表都只与票数成正比。
+mistakes=返回上一层时要释放所用票，且保留上一层已试过的位置，否则会在同一条死路无限重试。
+pitch=我按目的地从小到大试票，走不通就撤销最后一步。只要完整用完全部票，这条行程就是所需的最小答案。
+template=public List<String> findItinerary(List<List<String>> tickets) {\n    int n = tickets.size();\n    List<String> path = new ArrayList<>(List.of("JFK"));\n    var a = new ArrayList<>(tickets);\n    a.sort(Comparator.comparing((List<String> x) -> x.get(0)).thenComparing(x -> x.get(1)));\n    int[] used = new int[n + 1];\n    int[] via = new int[n + 1];\n    int[] cursor = new int[n + 1];\n    int d = 0;\n    while (d >= 0 && d < n) {\n        if (cursor[d] == n) {\n            path.remove(d);\n            d -= 1;\n            if (d >= 0) {\n                used[via[d]] = 0;\n            }\n        }\n        else {\n            int i = cursor[d];\n            cursor[d] += 1;\n            if (used[i] == 0 && a.get(i).get(0).equals(path.get(d))) {\n                used[i] = 1;\n                via[d] = i;\n                path.add(a.get(i).get(1));\n                d += 1;\n                cursor[d] = 0;\n            }\n        }\n    }\n    return path;\n}
+case=JFK KUL JFK NRT NRT JFK => [JFK, NRT, JFK, KUL]
+case=JFK SFO => [JFK, SFO]
+case=JFK ATL ATL JFK JFK ATL => [JFK, ATL, JFK, ATL]
+case=JFK BBB JFK AAA BBB JFK AAA JFK => [JFK, AAA, JFK, BBB, JFK]
+case=MUC LHR JFK MUC SFO SJC LHR SFO => [JFK, MUC, LHR, SFO, SJC]
+run=String[] w=in.words(); in.check(w.length>=2 && w.length<=12 && w.length%2==0,"需要成对机场。"); List<List<String>> t=new ArrayList<>(); for(String x:w) in.check(x.matches("[A-Z]{3}"),"代码无效。"); for(int i=0;i<w.length;i+=2) t.add(List.of(w[i],w[i+1])); var a=s.findItinerary(t); in.check(a.size()==t.size()+1,"没有完整行程。"); for(int i=1;i<a.size();i++) in.check(t.remove(List.of(a.get(i-1),a.get(i))),"没有完整行程。"); return a;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> findItinerary(List<List<String>> tickets) { // 将票按出发地和到达地排序。显式记录每层下一张待试票和进入该层所用的票，遇到死路就恢复上一张票，找到首条完整路径即返回。
+        //< __view.begin("").lane("tickets",ARRAY,tickets).show().quiz("一共有多少张机票？", tickets.size(), "每一对机场对应一张票。").step(START, "试走第一张可用的票，若无法用完余票就撤销，观察下一张票怎样接上此前的行程。");
+        int n = tickets.size(); // 记录机票数。
+        //> __view.begin("").lane("tickets",ARRAY,tickets).scalar("n",n).show().quiz("完整行程会列出几个机场？", n + 1, "起点也要计入。").step(UPDATE_VARIABLE, "记录机票数。");
+        List<String> path = new ArrayList<>(List.of("JFK")); // 从指定机场开始。
+        //> __view.begin("").lane("path",STACK,path).show().step(UPDATE_VARIABLE, "从指定机场开始。");
+        var a = new ArrayList<>(tickets); // 复制票表供排序。
+        //> __view.begin("").lane("a",ARRAY,a).show().step(UPDATE_VARIABLE, "复制票表供排序。");
+        a.sort(Comparator.comparing((List<String> x) -> x.get(0)).thenComparing(x -> x.get(1))); // 先按起点再按终点排序。
+        //> __view.begin("").lane("a",ARRAY,a).show().step(UPDATE_VARIABLE, "先按起点再按终点排序。");
+        int[] used = new int[n + 1]; // 每张票只能使用一次。
+        //> __view.begin("").lane("used",ARRAY,used).show().step(UPDATE_VARIABLE, "每张票只能使用一次。");
+        int[] via = new int[n + 1]; // 各层记住选中的机票。
+        //> __view.begin("").lane("via",ARRAY,via).show().step(UPDATE_VARIABLE, "各层记住选中的机票。");
+        int[] cursor = new int[n + 1]; // 各层从第一张票开始尝试。
+        //> __view.begin("").lane("cursor",ARRAY,cursor).show().step(UPDATE_VARIABLE, "各层从第一张票开始尝试。");
+        int d = 0; // 从零层开始。
+        //> __view.begin("").scalar("d",d).lane("path",STACK,path).show().step(UPDATE_VARIABLE, "从零层开始。");
+        while (d >= 0 && d < n) { // 还没用完所有票就继续搜索。
+        //> __view.begin("").scalar("d",d).lane("path",STACK,path).show().step(ENTER_LOOP, "还没用完所有票就继续搜索。");
+            //< __view.begin("").lane("cursor",ARRAY,cursor,"d",d).scalar("d",d).show().step(COMPARE, "本层候选是否已经耗尽？");
+            if (cursor[d] == n) { // 本层候选是否已经耗尽？
+                path.remove(d); // 撤销本层机场。
+                //> __view.begin("").lane("path",STACK,path).scalar("d",d).show().step(UPDATE_VARIABLE, "撤销本层机场。");
+                d -= 1; // 退回上一层。
+                //> __view.begin("").lane("path",STACK,path).scalar("d",d).show().step(UPDATE_VARIABLE, "退回上一层。");
+                //< __view.begin("").scalar("d",d).show().step(COMPARE, "仍有上一层时释放对应机票。");
+                if (d >= 0) { // 仍有上一层时释放对应机票。
+                    used[via[d]] = 0; // 让该票在其他分支重新可用。
+                    //> __view.begin("").lane("used",ARRAY,used).lane("via",ARRAY,via,"d",d).show().step(WRITE, "让该票在其他分支重新可用。");
+                }
+            }
+            else { // 本层还有未试的票。
+                int i = cursor[d]; // 读出下一张候选票。
+                //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("d",d).show().step(UPDATE_VARIABLE, "读出下一张候选票。");
+                cursor[d] += 1; // 下次返回时接着尝试后一张。
+                //> __view.begin("").lane("cursor",ARRAY,cursor,"d",d).show().step(WRITE, "下次返回时接着尝试后一张。");
+                //< __view.begin("").lane("a",ARRAY,a,"i",i).lane("path",STACK,path).lane("used",ARRAY,used,"i",i).show().step(COMPARE, "检查机票是否未用且出发地吻合。");
+                if (used[i] == 0 && a.get(i).get(0).equals(path.get(d))) { // 检查机票是否未用且出发地吻合。
+                    used[i] = 1; // 占用这张机票。
+                    //> __view.begin("").lane("used",ARRAY,used,"i",i).show().step(WRITE, "占用这张机票。");
+                    via[d] = i; // 记录回溯时需要释放的票。
+                    //> __view.begin("").lane("via",ARRAY,via,"d",d).scalar("i",i).show().step(WRITE, "记录回溯时需要释放的票。");
+                    path.add(a.get(i).get(1)); // 追加到达机场。
+                    //> __view.begin("").lane("path",STACK,path).show().step(UPDATE_VARIABLE, "追加到达机场。");
+                    d += 1; // 进入下一层。
+                    //> __view.begin("").scalar("d",d).lane("path",STACK,path).show().step(UPDATE_VARIABLE, "进入下一层。");
+                    cursor[d] = 0; // 新分支从头尝试。
+                    //> __view.begin("").lane("cursor",ARRAY,cursor,"d",d).show().step(WRITE, "新分支从头尝试。");
+                }
+            }
+        }
+        //< __view.begin("").lane("path",RESULT,path).show().step(RETURN_FUNCTION, "首个完整行程就是最小解。");
+        return path; // 首个完整行程就是最小解。
+    }

@@ -1,0 +1,68 @@
+name=最短公共超序列 · 按字典序广度优先推进前缀
+topics=图论,字符串
+lc=1092
+slug=shortest-common-supersequence
+difficulty=3
+format=分两行输入小写字符串，输出所有最短公共超序列中字典序最小的一个。
+scene=把短串 ab 与 ba 的已匹配长度画成网格，从左上角每次写一个字符，比较到达右下角的不同路线。
+pre=状态由两个已经匹配的前缀长度组成。每写一个字符耗费一步，匹配两边相同的下一位时允许同时前进。
+idea=从两个空前缀开始广度优先搜索，每次按字符升序尝试能够推进至少一边的字符。对每个新状态保存首次到达的前缀。
+proof=匹配同一字符时尽量推进不会损失任何后续机会。广度优先保证首次到达的路径最短。同层父前缀已按字典序排列，每个父前缀又按字符顺序扩展，所以同一状态首次到达时也保留了最小前缀。
+vars=queue 保存两个前缀长度的合并编号，dist 记录最少步数加一，path 保存对应前缀。head 和 tail 表示队列待处理区间。
+invariant=每个状态只会入队一次，队列按已写长度分层，同层按最早的字典序排列。
+time=O(mn(m+n))，每个状态枚举固定二十六个字母，首次到达时复制长度至多 m+n 的前缀。
+space=O(mn(m+n))，存储每个状态的最短前缀以及队列和访问表，包含最终答案。
+boundary=起点对应两个空前缀，用距离一作已访问标记。任一串用完后只能继续推进另一串。
+mistakes=若先尝试第一串的字符而忽略字母顺序，答案长度仍可最短，但未必是字典序最小。
+pitch=我把匹配了几个字符当作搜索状态。每写一个字符就走一条边，按字母顺序逐层扩展，第一次到达终点的方案同时满足最短和字典序最小。
+template=public String shortestCommonSupersequence(String str1, String str2) {\n    int m = str1.length();\n    int n = str2.length();\n    int[][] dist = new int[m + 1][n + 1];\n    String[][] path = new String[m + 1][n + 1];\n    int[] queue = new int[(m + 1) * (n + 1)];\n    int head = 0;\n    int tail = 1;\n    dist[0][0] = 1;\n    path[0][0] = "";\n    while (head < tail) {\n        int code = queue[head];\n        ++head;\n        int i = code / (n + 1);\n        int j = code % (n + 1);\n        for (int c = 0; c < 26; ++c) {\n            char ch = (char) ('a' + c);\n            int x = i;\n            int y = j;\n            if (i < m && str1.charAt(i) == ch) {\n                ++x;\n            }\n            if (j < n && str2.charAt(j) == ch) {\n                ++y;\n            }\n            if (dist[x][y] == 0) {\n                dist[x][y] = dist[i][j] + 1;\n                path[x][y] = path[i][j] + ch;\n                queue[tail] = x * (n + 1) + y;\n                ++tail;\n            }\n        }\n    }\n    return path[m][n];\n}
+case=abac|cac => abcac
+case=ab|ba => aba
+case=xy|xy => xy
+case=ba|a => ba
+case=c|b => bc
+run=String a=in.line(); in.check(a.matches("[a-z]{1,12}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{1,12}"),"请检查字符串长度和允许的字符。"); return s.shortestCommonSupersequence(a, b);
+%%
+    public String shortestCommonSupersequence(String str1, String str2) { // 按字典序广度优先推进前缀。
+        int m = str1.length(); // 读取第一串长度。
+        //> t.row("第一串",str1).row("第二串",str2).var("m",m).step(START,"读取第一串长度。");
+        int n = str2.length(); // 读取第二串长度。
+        int[][] dist = new int[m + 1][n + 1]; // 零表示尚未到达。
+        String[][] path = new String[m + 1][n + 1]; // 记录每个状态最先到达的字符串。
+        int[] queue = new int[(m + 1) * (n + 1)]; // 每个状态至多入队一次。
+        int head = 0; // 下一次读取队首。
+        int tail = 1; // 编号零默认已在队首。
+        dist[0][0] = 1; // 起点距离加一为一。
+        //> t.grid("步数加一",dist,0,0).step(WRITE,"起点距离加一为一。");
+        path[0][0] = ""; // 起点尚未写入任何字符。
+        while (head < tail) { // 处理已发现的状态。
+            int code = queue[head]; // 读取状态编号。
+            //> t.var("code",code).var("head",head).step(READ,"读取状态编号。");
+            ++head; // 弹出队首。
+            int i = code / (n + 1); // 还原第一串已匹配长度。
+            int j = code % (n + 1); // 还原第二串已匹配长度。
+            //> t.grid("步数加一",dist,i,j).var("i",i).var("j",j).var("前缀",path[i][j]).step(READ,"还原第二串已匹配长度。");
+            for (int c = 0; c < 26; ++c) { // 按字母顺序尝试新字符。
+                char ch = (char) ('a' + c); // 得到本次考虑的字母。
+                int x = i; // 第一串默认保持当前位置。
+                int y = j; // 第二串默认保持当前位置。
+                if (i < m && str1.charAt(i) == ch) { // 字母可以推进第一串。
+                    ++x; // 消耗第一串当前字符。
+                }
+                if (j < n && str2.charAt(j) == ch) { // 独立检查是否也能推进第二串。
+                    ++y; // 消耗第二串当前字符。
+                }
+                if (dist[x][y] == 0) { // 只处理首次发现的新状态。
+                    dist[x][y] = dist[i][j] + 1; // 每写入一个字符增加一步。
+                    //> t.grid("步数加一",dist,x,y,i*(n+1)+j).quiz("新前缀比旧前缀多几个字符？",dist[x][y]-dist[i][j],"一次转移只写入一个字母，即使两串同时前进。").step(UPDATE_DP,"每写入一个字符增加一步。");
+                    path[x][y] = path[i][j] + ch; // 记录到达此处的最早最短前缀。
+                    //> t.row("新前缀",path[x][y]).step(WRITE,"记录到达此处的最早最短前缀。");
+                    queue[tail] = x * (n + 1) + y; // 合并两个新下标。
+                    ++tail; // 将新状态排到队尾。
+                    //> t.var("tail",tail).step(WRITE,"将新状态排到队尾。");
+                }
+            }
+        }
+        //< t.row("答案",path[m][n]).step(RETURN_FUNCTION,"两串都已匹配时的最短前缀即答案。");
+        return path[m][n]; // 两串都已匹配时的最短前缀即答案。
+    }

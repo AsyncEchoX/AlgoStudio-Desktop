@@ -93,6 +93,8 @@ final class TeachingSource {
             case "ct575-bst-difference-bounds" -> "bst-difference-bounds";
             case "ct601-ugly-three" -> "ugly-three";
             case "ct601-ugly-min-heap" -> "ugly-min-heap";
+            case "ct625-level" -> "level";
+            case "ct625-level-dfs" -> "level-dfs";
             default -> id;
         };
     }

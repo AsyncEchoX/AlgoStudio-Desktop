@@ -1,0 +1,71 @@
+name=最短公共超序列 · 后缀长度表与正向构造
+topics=动态规划,字符串
+lc=1092
+slug=shortest-common-supersequence
+difficulty=3
+format=分两行输入小写字符串，输出所有最短公共超序列中字典序最小的一个。
+scene=比较 ab 与 ba 的两个最短答案 aba 和 bab，观察两个后续方案长度相同时如何决定第一位。
+pre=从某个位置开始尚未匹配的部分叫作后缀。已知两个更短后缀的最短答案长度，就能判断下一位可以选哪些字符。
+idea=从尾向前填表。首字符相同就共用，否则取前进一个位置后剩余长度较小的方向。再从头走表，长度相同取字符较小的一边。
+proof=最短答案首位必须匹配至少一串的首字符，否则可以直接删掉。两串首位相同时可以同时匹配而不影响后续。首位不同时两种可能均已由表记录，等长时较小首位必然使整体字典序更小。
+vars=dp[i][j] 是从两个下标开始的后缀所需最短长度，i、j 也用于构造时记录已经匹配的字符数，ans 是正逐步生成的结果。
+invariant=每次输出一个字符都使剩余最短长度减少一，同时保留所有最短方案中最小的可行前缀。
+time=O(mn)，逆序计算长度表后再线性构造结果。
+space=O(mn)，额外存储后缀表，输出空间为 O(m+n)。
+boundary=当一侧先用完，直接追加另一侧的剩余部分。相同字符只输出一次。
+mistakes=两种转移剩余长度不等时不能直接取较小字符，否则可能得到更长的串。
+pitch=我先从末尾求出每对后缀的最短长度，再从头选会让长度下降一的字符。出现平局就选较小字符，这样最短和字典序都能保证。
+template=public String shortestCommonSupersequence(String str1, String str2) {\n    int m = str1.length();\n    int n = str2.length();\n    int[][] dp = new int[m + 1][n + 1];\n    for (int i = m; i >= 0; --i) {\n        for (int j = n; j >= 0; --j) {\n            if (i == m || j == n) {\n                dp[i][j] = m - i + n - j;\n            } else {\n                if (str1.charAt(i) == str2.charAt(j)) {\n                    dp[i][j] = 1 + dp[i + 1][j + 1];\n                } else {\n                    dp[i][j] = 1 + Math.min(dp[i + 1][j], dp[i][j + 1]);\n                }\n            }\n        }\n    }\n    StringBuilder ans = new StringBuilder();\n    int i = 0;\n    int j = 0;\n    while (i < m && j < n) {\n        char a = str1.charAt(i);\n        char b = str2.charAt(j);\n        boolean tie = dp[i + 1][j] == dp[i][j + 1];\n        if (a == b || dp[i + 1][j] < dp[i][j + 1] || (tie && a < b)) {\n            ans.append(a);\n            ++i;\n            if (a == b) {\n                ++j;\n            }\n        } else {\n            ans.append(b);\n            ++j;\n        }\n    }\n    return ans.toString() + str1.substring(i) + str2.substring(j);\n}
+case=abac|cac => abcac
+case=ab|ba => aba
+case=xy|xy => xy
+case=ba|a => ba
+case=c|b => bc
+run=String a=in.line(); in.check(a.matches("[a-z]{1,12}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{1,12}"),"请检查字符串长度和允许的字符。"); return s.shortestCommonSupersequence(a, b);
+%%
+    public String shortestCommonSupersequence(String str1, String str2) { // 后缀长度表与正向构造。
+        int m = str1.length(); // 读取第一串长度。
+        //> t.row("第一串",str1).row("第二串",str2).var("m",m).step(START,"读取第一串长度。");
+        int n = str2.length(); // 读取第二串长度。
+        int[][] dp = new int[m + 1][n + 1]; // 末行和末列代表空后缀。
+        for (int i = m; i >= 0; --i) { // 从第一串末尾向前计算。
+            for (int j = n; j >= 0; --j) { // 从第二串末尾向前计算。
+                if (i == m || j == n) { // 一串已用完。
+                    dp[i][j] = m - i + n - j; // 只能接上另一串的剩余字符。
+                    //> t.grid("后缀长度",dp,i,j).step(UPDATE_DP,"只能接上另一串的剩余字符。");
+                } else { // 两边都有剩余字符。
+                    //< t.use("第一串").focus(i).use("第二串").focus(j).quiz("这两个字符可以共用一位吗？",str1.charAt(i)==str2.charAt(j),"两串首字符相同就能同时匹配。").step(COMPARE,"可以共用一位。");
+                    if (str1.charAt(i) == str2.charAt(j)) { // 可以共用一位。
+                        dp[i][j] = 1 + dp[i + 1][j + 1]; // 同时消耗两边的首字符。
+                        //> t.grid("后缀长度",dp,i,j,(i+1)*(n+1)+j+1).step(UPDATE_DP,"同时消耗两边的首字符。");
+                    } else { // 分开比较两种首字符。
+                        dp[i][j] = 1 + Math.min(dp[i + 1][j], dp[i][j + 1]); // 取较短方案所需的长度。
+                        //> t.grid("后缀长度",dp,i,j,(i+1)*(n+1)+j,i*(n+1)+j+1).step(UPDATE_DP,"取较短方案所需的长度。");
+                    }
+                }
+            }
+        }
+        StringBuilder ans = new StringBuilder(); // 开始正向构造答案。
+        int i = 0; // 第一串从开头匹配。
+        int j = 0; // 第二串从开头匹配。
+        while (i < m && j < n) { // 在两串都有字符时选择下一位。
+            char a = str1.charAt(i); // 查看第一串首字符。
+            //> t.use("第一串").focus(i).use("第二串").focus(j).grid("后缀长度",dp,i,j).step(READ,"查看第一串首字符。");
+            char b = str2.charAt(j); // 查看第二串首字符。
+            boolean tie = dp[i + 1][j] == dp[i][j + 1]; // 检查分别消耗一边时长度是否相同。
+            if (a == b || dp[i + 1][j] < dp[i][j + 1] || (tie && a < b)) { // 字符相同或选择第一串更优。
+                ans.append(a); // 输出第一串的首字符。
+                //> t.row("已写入",ans.toString()).step(WRITE,"输出第一串的首字符。");
+                ++i; // 第一串右移一位。
+                if (a == b) { // 共用字符时也消耗第二串。
+                    ++j; // 第二串也右移一位。
+                }
+            } else { // 选择第二串能保持最优顺序。
+                ans.append(b); // 输出第二串的首字符。
+                //> t.row("已写入",ans.toString()).step(WRITE,"输出第二串的首字符。");
+                ++j; // 第二串右移一位。
+            }
+        }
+        //< t.var("i",i).var("j",j).step(RETURN_FUNCTION,"接上尚未匹配的后缀。");
+        return ans.toString() + str1.substring(i) + str2.substring(j); // 接上尚未匹配的后缀。
+    }

@@ -1,0 +1,58 @@
+name=递增子序列 · 逐项扩展已有序列
+topics=动态规划,哈希表
+lc=491
+slug=non-decreasing-subsequences
+difficulty=2
+format=输入一行整数数组，输出所有不同的非递减子序列。每个下标 i 对应第 i 位，按最小选择掩码升序输出。
+scene=连续读入三个相同的二，检查每轮能否在已有序列末尾再加一个二，以及哪些新序列实际已存在。
+pre=任何以新下标结尾的非递减序列，去掉最后一项后都是上一轮已有的序列，最短情况对应空序列。
+idea=以空序列为起点。逐个读入元素，只考虑本轮开始前的序列，末值符合要求时复制并追加。首次出现的序列存作后续候选，长度至少二时也写入答案。
+proof=每轮完整覆盖选用当前项的序列，原有序列则对应跳过它。相同序列只需保留一次，因为它们之后可用的元素相同。新序列的最小掩码等于旧序列最小掩码加本轮最高位，所以生成顺序符合要求。
+vars=paths 保存空序列和所有不同候选，limit 冻结本轮可用数量，old 是待扩展项，path 是追加后的新序列。
+invariant=第 i 轮之前，paths 包含前 i 项能产生的全部不同非递减序列，顺序与其最小选择掩码一致。
+time=O(n²·2ⁿ) 上界，遍历各轮候选总计不超过 2ⁿ，复制与集合比较需处理序列内容，有序集合还需对数次比较。
+space=O(n·2ⁿ)，包含去重集合、候选和输出，最坏时每个子集都能形成不同序列。
+boundary=空序列允许任何元素开始新链。单元素候选需要暂存，但不能单独输出。
+mistakes=若循环上界跟着新增序列不断扩大，会在同一轮反复使用相同的下标。
+pitch=我保存所有已经得到的不同递增或相等序列。每来一个数，就从旧序列尝试扩展，用集合保证同一串值只进入候选一次。
+template=public List<List<Integer>> findSubsequences(int[] nums) {\n    int n = nums.length;\n    List<List<Integer>> ans = new ArrayList<>();\n    Set<List<Integer>> seen = new HashSet<>();\n    List<List<Integer>> paths = new ArrayList<>();\n    paths.add(new ArrayList<>());\n    for (int i = 0; i < n; ++i) {\n        int limit = paths.size();\n        for (int j = 0; j < limit; ++j) {\n            List<Integer> old = paths.get(j);\n            boolean fits = old.isEmpty() || old.get(old.size() - 1) <= nums[i];\n            if (fits) {\n                List<Integer> path = new ArrayList<>(old);\n                path.add(nums[i]);\n                if (!seen.contains(path)) {\n                    seen.add(path);\n                    paths.add(path);\n                    if (path.size() >= 2) {\n                        ans.add(path);\n                    }\n                }\n            }\n        }\n    }\n    return ans;\n}
+case=4 6 7 7 => [[4, 6], [4, 7], [6, 7], [4, 6, 7], [7, 7], [4, 7, 7], [6, 7, 7], [4, 6, 7, 7]]
+case=4 4 3 2 1 => [[4, 4]]
+case=3 2 1 => []
+case=2 2 2 => [[2, 2], [2, 2, 2]]
+run=int[] a=in.ints(); in.range(a.length,1,9); for(int z:a) in.range(z,-100,100); return s.findSubsequences(a);
+%%
+    public List<List<Integer>> findSubsequences(int[] nums) { // 逐项扩展已有序列。
+        int n = nums.length; // 记录可选位置数。
+        //> t.row("数组",nums).var("n",n).step(START,"记录可选位置数。");
+        List<List<Integer>> ans = new ArrayList<>(); // 保存首次发现的有效答案。
+        Set<List<Integer>> seen = new HashSet<>(); // 按数值序列的完整内容去重。
+        List<List<Integer>> paths = new ArrayList<>(); // 记录能够扩展的序列。
+        paths.add(new ArrayList<>()); // 空序列允许从任意位置开始。
+        for (int i = 0; i < n; ++i) { // 引入一个新下标。
+            int limit = paths.size(); // 本轮只能扩展之前已有的候选。
+            //> t.use("数组").focus(i).var("limit",limit).step(READ,"本轮只能扩展之前已有的候选。");
+            for (int j = 0; j < limit; ++j) { // 按生成顺序访问旧序列。
+                List<Integer> old = paths.get(j); // 读取一个候选。
+                //> t.var("old",old).var("j",j).step(READ,"读取一个候选。");
+                boolean fits = old.isEmpty() || old.get(old.size() - 1) <= nums[i]; // 检查添加后能否保持非递减。
+                //> t.quiz("可以追加当前元素吗？",fits,"空序列可直接追加，否则新数不能小于末值。").step(COMPARE,"检查添加后能否保持非递减。");
+                if (fits) { // 构造扩展结果。
+                    List<Integer> path = new ArrayList<>(old); // 复制原序列。
+                    path.add(nums[i]); // 追加新元素。
+                    //> t.row("扩展",path).step(WRITE,"追加新元素。");
+                    if (!seen.contains(path)) { // 仅接收第一次出现的序列。
+                        seen.add(path); // 登记完整内容。
+                        paths.add(path); // 留给后续轮次继续扩展。
+                        //> t.var("候选数",paths.size()).step(WRITE,"留给后续轮次继续扩展。");
+                        if (path.size() >= 2) { // 单元素序列不能作为答案。
+                            ans.add(path); // 写入新答案。
+                            //> t.row("新答案",path).var("答案数",ans.size()).step(WRITE,"写入新答案。");
+                        }
+                    }
+                }
+            }
+        }
+        //< t.var("答案数",ans.size()).step(RETURN_FUNCTION,"按首次发现顺序返回答案。");
+        return ans; // 按首次发现顺序返回答案。
+    }

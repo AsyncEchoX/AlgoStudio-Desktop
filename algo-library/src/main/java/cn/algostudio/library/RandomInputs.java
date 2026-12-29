@@ -1737,6 +1737,35 @@ public final class RandomInputs {
             case "ct612-level" -> tree("invert");
             case "ct617-scan" -> lines(word("abc",length()),"ab ba abc ac ca");
             case "ct619-scan" -> word("a&",length())+"&lt;&amp;gt;"+word("gt;",length());
+            case "ct623-extend" -> line(values(pick(4,7),-2,3));
+            case "ct624-sum" -> line(values(length(),-3,3));
+            case "ct628-suffix" -> lines(word("abc",pick(2,7)),word("abc",pick(2,7)));
+            case "ct629-counts" -> line(values(length(),-2,4));
+            case "ct621-previous" -> {
+                String pattern = word("abcd", pick(3, 8));
+                String[] a = {"ant", "bee", "cat", "dog"};
+                var words = new StringJoiner(" ");
+                for (int i = 0; i < pattern.length(); ++i)
+                    words.add(a[pattern.charAt(i)-'a']);
+                if (random.nextBoolean()) words.add("fox");
+                yield lines(pattern, words);
+            }
+            case "ct627-permit" -> line(shuffle(new int[]{1, 2, 3}));
+            case "ct630-postorder" -> {
+                String[] airports = {"JFK", "LAX", "ATL", "SFO"};
+                int[] order = shuffle(IntStream.range(0, pick(2, 6)).toArray());
+                String[] tickets = new String[order.length];
+                String from = "JFK";
+                for (int i : order) {
+                    String to = airports[pick(0, 3)];
+                    tickets[i] = from + " " + to;
+                    from = to;
+                }
+                yield String.join(" ", tickets);
+            }
+            case "ct622-depth" -> sample("nary-codec-depth");
+            case "ct625-level" -> sample("level");
+            case "ct626-ends" -> word("abcUeKIO",length());
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

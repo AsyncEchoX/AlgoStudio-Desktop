@@ -1,0 +1,58 @@
+name=克隆 N 叉树 · 按子树递归复制
+topics=二叉树
+format=输入层序表示，输出副本的规范层序，省略结尾的空组。
+boundary=至多 48 项。根后每组孩子以 null 开始，按父节点的层序排列。空树写 []。
+template=static class Node {\n    int val;\n    List<Node> children = new ArrayList<>();\n    Node(int val) { this.val = val; }\n}\npublic Node cloneTree(Node root) {\n    if (root == null) {\n        return null;\n    }\n    Node result = visit(root);\n    return result;\n}\nprivate Node visit(Node node) {\n    Node copy = new Node(node.val);\n    int size = node.children.size();\n    for (int i = 0; i < size; i++) {\n        Node branch = visit(node.children.get(i));\n        copy.children.add(branch);\n    }\n    return copy;\n}
+lc=1490
+difficulty=2
+slug=clone-n-ary-tree
+scene=沿最左侧路径向下，看一个叶子的副本如何逐层回到它的新父节点。
+pre=每棵子树有唯一入口，复制一个孩子时可以递归处理其全部后代。
+idea=每次调用新建一个等值节点，依次递归复制所有孩子，按原顺序追加到新列表。
+proof=叶子得到无孩子的新节点。若孩子均返回独立且结构相同的副本，则全新的父节点连接这些副本后也满足要求。
+vars=node 指向待复制的原节点，copy 是新节点，branch 是刚复制好的子树。
+invariant=已处理的孩子在副本中出现一次，先后次序与原列表完全相同。
+time=O(n)。每个节点创建一次，每条父子边连接一次。
+space=O(h)。递归深度为树高 h，另需 n 个输出节点。
+mistakes=不能直接把原树孩子列表赋给新节点，否则两棵树共享后代。
+pitch=我让每次递归返回一棵独立的子树，再顺序接回新根，这也适用于孩子值相同的情形。
+case=1 null 3 2 4 null 5 6 => [1, null, 3, 2, 4, null, 5, 6]
+case=[] => []
+case=7 => [7]
+case=1 null 2 3 null null 4 => [1, null, 2, 3, null, null, 4]
+case=5 null 5 5 null 5 null 5 => [5, null, 5, 5, null, 5, null, 5]
+case=0 null -1 null 2 null 3 => [0, null, -1, null, 2, null, 3]
+run=String[] tokens=in.words(); in.check(tokens.length<=48,"层序输入至多 48 项。"); List<Solution.Node> originals=new ArrayList<>(); Solution.Node root=tokens.length==0 ? null : new Solution.Node(Integer.parseInt(tokens[0])); if (root!=null) originals.add(root); int p=1; for (int parent=0;p<tokens.length;parent++) {     in.check(parent<originals.size() && tokens[p++].equals("null"),"每组孩子前应有 null 和对应的父节点。");     while(p<tokens.length && !tokens[p].equals("null")) {         var next=new Solution.Node(Integer.parseInt(tokens[p++]));         originals.get(parent).children.add(next);         originals.add(next);     } } var rebuilt=s.cloneTree(root); List<Solution.Node> queueOut=new ArrayList<>(); List<String> result=new ArrayList<>(); if (rebuilt!=null) {queueOut.add(rebuilt);result.add(String.valueOf(rebuilt.val));} for (int idx=0;idx<queueOut.size();idx++){     var copied=queueOut.get(idx);     in.check(idx<originals.size() && copied!=originals.get(idx) && copied.val==originals.get(idx).val &&            copied.children.size()==originals.get(idx).children.size(),"副本节点有误。");     result.add("null");     for (var child:copied.children) {result.add(String.valueOf(child.val));queueOut.add(child);} } in.check(originals.size()==queueOut.size(),"副本丢失节点。"); while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class Node { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        List<Node> children = new ArrayList<>(); // 有序保存孩子或邻接节点，不复制节点对象。
+        Node(int val) { this.val = val; } // 新建节点还没有连接。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public Node cloneTree(Node root) { // 复制以给定节点为根的多叉树。
+        //< __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(START, "检查是否存在根节点。");
+        if (root == null) { // 检查是否存在根节点。
+            //< __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(RETURN_FUNCTION, "空树没有节点需要复制。");
+            return null; // 空树没有节点需要复制。
+        }
+        Node result = visit(root); // 复制整棵非空树。
+        //> __view.begin("").node("root", root).node("result", result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "复制整棵非空树。");
+        //< __view.begin("").node("result", result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(RETURN_FUNCTION, "交付新根。");
+        return result; // 交付新根。
+    }
+    private Node visit(Node node) { // 复制一棵非空子树。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(ENTER_FUNCTION, "按原值建立新节点。");
+        Node copy = new Node(node.val); // 按原值建立新节点。
+        int size = node.children.size(); // 确定要复制的分支数。
+        //> __view.begin("").node("node", node).node("copy", copy).scalar("size", size).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().quiz("需要处理几个孩子？", size, "确定要复制的分支数。").step(READ, "确定要复制的分支数。");
+        for (int i = 0; i < size; i++) { // 按下标依次处理孩子。
+            Node branch = visit(node.children.get(i)); // 先复制孩子及其后代。
+            //> __view.begin("").node("branch", branch).scalar("i", i).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "先复制孩子及其后代。");
+            copy.children.add(branch); // 将新分支挂在副本末尾。
+            //> __view.begin("").node("copy", copy).scalar("i", i).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "将新分支挂在副本末尾。");
+        }
+        //< __view.begin("").node("copy", copy).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().leave(copy.val).step(RETURN_FUNCTION, "返回已经接好的子树。");
+        return copy; // 返回已经接好的子树。
+    }

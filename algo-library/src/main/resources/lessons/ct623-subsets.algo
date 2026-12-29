@@ -1,0 +1,52 @@
+name=递增子序列 · 枚举下标集合并检验顺序
+topics=技巧,哈希表
+lc=491
+slug=non-decreasing-subsequences
+difficulty=2
+format=输入一行整数数组，输出所有不同的非递减子序列。每个下标 i 对应第 i 位，按最小选择掩码升序输出。
+scene=把数组前四项分别标上权重一、二、四、八，分别用掩码五和九读取元素，核对重复的值序列。
+pre=选择一组下标就是从低位到高位确定哪些位置为一。按原下标依次读取就不会打乱相对顺序。
+idea=递增枚举掩码，一边按下标还原序列一边检查是否出现下降。保留长度至少二且没有下降的首次出现序列。
+proof=每个下标子集唯一对应一个掩码。相邻已选数之间不存在下降等价于整个序列非递减。枚举顺序保证第一次通过集合检验时对应最小掩码。
+vars=mask 表示下标选择，path 保存按顺序取出的值，ok 记录是否仍然非递减，seen 保存已输出的值序列。
+invariant=处理完一个掩码后，ans 含有所有不大于当前掩码的合格不同序列，顺序由第一次出现决定。
+time=O(n²·2ⁿ) 上界，每个掩码扫描 n 位，使用有序集合去重时还需 O(n) 次序列比较，每次至多读 n 项。
+space=O(n·2ⁿ)，最坏所有掩码都对应不同的值序列，包含结果和去重集合。
+boundary=相等的相邻值符合要求。单项、空集以及出现过下降的序列都不能入选。
+mistakes=用下标集合作为去重键无法合并不同位置产生的同一串数字，需要比较序列内容。
+pitch=我按照掩码递增访问所有选择，跳过长度不足和出现下降的项。每串数字第一次出现就写入答案，集合负责挡住以后相同的内容。
+template=public List<List<Integer>> findSubsequences(int[] nums) {\n    int n = nums.length;\n    List<List<Integer>> ans = new ArrayList<>();\n    Set<List<Integer>> seen = new HashSet<>();\n    for (int mask = 1; mask < (1 << n); ++mask) {\n        List<Integer> path = new ArrayList<>();\n        boolean ok = true;\n        for (int i = 0; i < n; ++i) {\n            if ((mask & (1 << i)) != 0) {\n                if (!path.isEmpty() && path.get(path.size() - 1) > nums[i]) {\n                    ok = false;\n                }\n                path.add(nums[i]);\n            }\n        }\n        boolean valid = ok && path.size() >= 2;\n        if (valid && !seen.contains(path)) {\n            seen.add(path);\n            ans.add(path);\n        }\n    }\n    return ans;\n}
+case=4 6 7 7 => [[4, 6], [4, 7], [6, 7], [4, 6, 7], [7, 7], [4, 7, 7], [6, 7, 7], [4, 6, 7, 7]]
+case=4 4 3 2 1 => [[4, 4]]
+case=3 2 1 => []
+case=2 2 2 => [[2, 2], [2, 2, 2]]
+run=int[] a=in.ints(); in.range(a.length,1,9); for(int z:a) in.range(z,-100,100); return s.findSubsequences(a);
+%%
+    public List<List<Integer>> findSubsequences(int[] nums) { // 枚举下标集合并检验顺序。
+        int n = nums.length; // 记录可选位置数。
+        //> t.row("数组",nums).var("n",n).step(START,"记录可选位置数。");
+        List<List<Integer>> ans = new ArrayList<>(); // 保存首次发现的有效答案。
+        Set<List<Integer>> seen = new HashSet<>(); // 按数值序列的完整内容去重。
+        for (int mask = 1; mask < (1 << n); ++mask) { // 由小到大遍历非空子集。
+            List<Integer> path = new ArrayList<>(); // 开始一个新的候选序列。
+            boolean ok = true; // 尚未出现下降。
+            for (int i = 0; i < n; ++i) { // 按原下标读取。
+                if ((mask & (1 << i)) != 0) { // 当前位选中。
+                    if (!path.isEmpty() && path.get(path.size() - 1) > nums[i]) { // 与前一个已选值比较。
+                        ok = false; // 一处下降就足以排除整个序列。
+                    }
+                    path.add(nums[i]); // 按原相对顺序追加。
+                    //> t.use("数组").focus(i).row("候选",path).var("mask",mask).var("ok",ok).step(WRITE,"按原相对顺序追加。");
+                }
+            }
+            boolean valid = ok && path.size() >= 2; // 检查顺序与长度。
+            //> t.quiz("候选符合长度和顺序条件吗？",valid,"至少两个数，并且没有下降。").step(COMPARE,"检查顺序与长度。");
+            if (valid && !seen.contains(path)) { // 确认还未输出过该序列。
+                seen.add(path); // 登记不同的值序列。
+                ans.add(path); // 追加首次出现的答案。
+                //> t.var("答案数",ans.size()).step(WRITE,"追加首次出现的答案。");
+            }
+        }
+        //< t.var("答案数",ans.size()).step(RETURN_FUNCTION,"按首次发现顺序返回答案。");
+        return ans; // 按首次发现顺序返回答案。
+    }
