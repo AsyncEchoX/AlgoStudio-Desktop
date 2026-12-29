@@ -1,0 +1,60 @@
+name=负二进制数相加 · 负基数逐位进位
+topics=数学,技巧
+lc=1073
+slug=adding-two-negabinary-numbers
+difficulty=2
+format=分两行输入高位在前的负二进制数字数组，输出规范化的和。
+scene=计算两个一之和，观察最低位写零后为什么进位变成负一，以及接下来两位如何消除负进位。
+pre=对负二进制每一列的总和 v，存在唯一的零或一使得 v 减去它能被负二整除。这个商就是下一列的进位。
+idea=从两个数组末端开始，逐位累加输入与进位，写下总和的最低位并用剩余部分除以负二。结束后跳过多余起始零。
+proof=每列都满足本列和等于输出位减两倍新进位，乘上当前位权后正好把剩余价值传递到高一位。进位只可能为负一、零或一，最后最多再写两位就归零。
+vars=i、j 从低位向高位扫描输入，value 为本列总和，carry 是跨位传递的值，first 指向已写结果的首位。
+invariant=处理完低位后，已写各位加上高位尚未处理的输入和进位，仍表示两个原数之和。
+time=O(m+n)，遍历两串后至多再处理两次进位并跳过前导零。
+space=O(max(m,n))，为结果和裁剪前的缓冲区保留线性空间。
+boundary=相加可能产生全零表示，去前导零时必须至少留下一个零。
+mistakes=负进位仍须继续处理。若循环条件只检查进位大于零，两个一相加会丢失高位。
+pitch=我让每一列保留非负的奇偶位，再把差值除以负二传给高位。这样正负进位用同一条公式就能处理。
+template=public int[] addNegabinary(int[] arr1, int[] arr2) {\n    int m = arr1.length;\n    int n = arr2.length;\n    int size = Math.max(m, n) + 2;\n    int[] digits = new int[size];\n    int first = size;\n    int i = m - 1;\n    int j = n - 1;\n    int carry = 0;\n    while (i >= 0 || j >= 0 || carry != 0) {\n        int value = carry;\n        if (i >= 0) {\n            value += arr1[i];\n            --i;\n        }\n        if (j >= 0) {\n            value += arr2[j];\n            --j;\n        }\n        --first;\n        digits[first] = value & 1;\n        carry = (value - digits[first]) / -2;\n    }\n    while (first + 1 < size && digits[first] == 0) {\n        ++first;\n    }\n    return Arrays.copyOfRange(digits, first, size);\n}
+case=1 1 1 1 1|1 1 1 => [1, 0, 0, 1, 0]
+case=1|1 => [1, 1, 0]
+case=1 1|1 => [0]
+case=0|0 => [0]
+case=1 0|1 => [1, 1]
+run=int[] a=in.ints(); in.range(a.length,1,48); for(int z:a) in.range(z,0,1); int[] b=in.ints(); in.range(b.length,1,48); for(int z:b) in.range(z,0,1); in.check((a.length==1||a[0]==1)&&(b.length==1||b[0]==1),"禁止前导零。"); return s.addNegabinary(a, b);
+%%
+    public int[] addNegabinary(int[] arr1, int[] arr2) { // 负基数逐位进位。
+        int m = arr1.length; // 读取两个负二进制数。
+        //> t.row("第一项",arr1).row("第二项",arr2).step(START,"读取两个负二进制数。");
+        int n = arr2.length; // 记录第二项位数。
+        int size = Math.max(m, n) + 2; // 预留额外两位用于末尾进位。
+        int[] digits = new int[size]; // 从数组末尾向前填写低位。
+        int first = size; // 记录已填写部分的起点。
+        int i = m - 1; // 从第一项最低位开始。
+        int j = n - 1; // 从第二项最低位开始。
+        int carry = 0; // 最低位没有输入进位。
+        while (i >= 0 || j >= 0 || carry != 0) { // 有剩余位或进位就继续。
+            int value = carry; // 先加入上次进位。
+            if (i >= 0) { // 第一项仍有位。
+                value += arr1[i]; // 纳入第一项本位。
+                //> t.use("第一项").focus(i).step(READ,"纳入第一项本位。");
+                --i; // 移向高位。
+            }
+            if (j >= 0) { // 第二项仍有位。
+                value += arr2[j]; // 纳入第二项本位。
+                //> t.use("第二项").focus(j).step(READ,"纳入第二项本位。");
+                --j; // 移向高位。
+            }
+            --first; // 向前预留结果位。
+            digits[first] = value & 1; // 最低位决定奇偶，负数也只写零或一。
+            //> t.row("结果位",digits).focus(first).var("value",value).quiz("本列输出哪一位？",digits[first],"总和奇数写一，偶数写零。").step(WRITE,"最低位决定奇偶，负数也只写零或一。");
+            carry = (value - digits[first]) / -2; // 剩余部分按负二进位。
+            //> t.var("carry",carry).step(UPDATE_VARIABLE,"剩余部分按负二进位。");
+        }
+        while (first + 1 < size && digits[first] == 0) { // 只去掉多余前导零。
+            ++first; // 保持至少一位。
+            //> t.var("first",first).step(MOVE_POINTER,"保持至少一位。");
+        }
+        //< t.row("结果",Arrays.copyOfRange(digits,first,size)).step(RETURN_FUNCTION,"按高位到低位输出。");
+        return Arrays.copyOfRange(digits, first, size); // 按高位到低位输出。
+    }

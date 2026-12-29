@@ -1,0 +1,82 @@
+name=模拟行走机器人 · 障碍投影截断
+topics=哈希表,基础算法
+format=首行输入空格分隔的指令，次行输入障碍坐标，横纵坐标用空格分隔、多个坐标间用分号，无障碍写 []。输出最大距离平方。
+lc=874
+slug=walking-robot-simulation
+difficulty=1
+boundary=指令有 1 至 16 个，前进步数为 1 至 9。障碍最多 12 个，坐标均在 -100 至 100。原点若有障碍仍可出发，但不能走回障碍格。北方是纵坐标增加的方向。
+scene=不逐步移动，先在同一条射线上找出最近的障碍，再算出这段实际能走的长度。
+pre=相对位置在当前方向上的投影是沿路距离，横向分量为零才在同一直线上。
+idea=每次前进先假定可以走完整段，再扫描所有障碍，对正前方同一直线上的障碍用距离减一缩短步数。直接移动到新终点并更新最大值。
+proof=最近的正向障碍决定可走的最大步数。直线段上距离平方是关于步数的凸二次函数，最大值必在一端。起点已在此前检查，所以只需更新终点。
+vars=dx、dy 表示朝向，along 是障碍的有符号纵向投影，side 是横向分量，steps 是可走的步数。
+invariant=扫描障碍时，steps 是不穿越任何已检查障碍所能走的最大合法步数，且不超过指令要求。
+time=O(C(B + 1))。C 条指令中每次前进最多扫描 B 个障碍，移动本身为常数时间。
+space=O(1)。直接遍历障碍输入，不额外建立索引。
+mistakes=投影必须严格为正，身后或脚下的障碍不能阻止本次前进。还要排除侧面的障碍。
+pitch=我把障碍投影到前进方向，找到阻挡本段的最近位置。由于距离平方在一段直线上端点最大，直接跳到合法终点就行。
+template=public int robotSim(int[] commands, int[][] obstacles) {\n    int n = commands.length;\n    int[] dx = {0,1,0,-1};\n    int[] dy = {1,0,-1,0};\n    int dir = 0;\n    int x = 0;\n    int y = 0;\n    int best = 0;\n    for (int i = 0; i < n; ++i) {\n        if (commands[i] == -2) {\n            dir = (dir + 3) % 4;\n        }\n        else {\n            if (commands[i] == -1) {\n                dir = (dir + 1) % 4;\n            }\n            else {\n                int steps = commands[i];\n                for (int[] p : obstacles) {\n                    int along = (p[0] - x) * dx[dir] + (p[1] - y) * dy[dir];\n                    int side = (p[0] - x) * dy[dir] - (p[1] - y) * dx[dir];\n                    if (side == 0 && along > 0) {\n                        steps = Math.min(steps, along - 1);\n                    }\n                }\n                x += dx[dir] * steps;\n                y += dy[dir] * steps;\n                best = Math.max(best, x * x + y * y);\n            }\n        }\n    }\n    return best;\n}
+case=4 -1 3|[] => 25
+case=4 -1 4 -2 4|2 4 => 65
+case=1|0 1 => 0
+case=3 -1 -1 3|0 0 => 9
+case=-2 -2|[] => 0
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=16,"数据尺寸无效。"); for(int x:a) in.range(x,-2,9); int[][] b=in.grid(); in.check(b.length>=0 && b.length<=12 && (b.length==0 || b[0].length==2),"数据尺寸无效。"); for(int[] row:b) for(int x:row) in.range(x,-100,100);  for(int v:a) in.check(v!=0,"指令不能是零。"); return s.robotSim(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int robotSim(int[] commands, int[][] obstacles) { // 每次前进先假定可以走完整段，再扫描所有障碍，对正前方同一直线上的障碍用距离减一缩短步数。直接移动到新终点并更新最大值。
+        //< __view.begin("").lane("commands",ARRAY,commands).show().quiz("输入数组长度是多少？", commands.length, "按输入顺序逐个计数。").step(START, "不逐步移动，先在同一条射线上找出最近的障碍，再算出这段实际能走的长度。");
+        int n = commands.length; // 读取元素个数。
+        //> __view.begin("").lane("commands",ARRAY,commands).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] dx = {0,1,0,-1}; // 按北东南西记录横向增量。
+        //> __view.begin("").lane("dx",ARRAY,dx).show().step(UPDATE_VARIABLE, "按北东南西记录横向增量。");
+        int[] dy = {1,0,-1,0}; // 记录相应纵向增量。
+        //> __view.begin("").lane("dy",ARRAY,dy).show().step(UPDATE_VARIABLE, "记录相应纵向增量。");
+        int dir = 0; // 初始朝北。
+        //> __view.begin("").scalar("dir",dir).show().step(UPDATE_VARIABLE, "初始朝北。");
+        int x = 0; // 横坐标从零开始。
+        //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "横坐标从零开始。");
+        int y = 0; // 纵坐标从零开始。
+        //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "纵坐标从零开始。");
+        int best = 0; // 起点的距离为零。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "起点的距离为零。");
+        for (int i = 0; i < n; ++i) { // 处理下一条指令。
+        //> __view.begin("").lane("commands",ARRAY,commands,"i",i).scalar("dir",dir).scalar("x",x).scalar("y",y).show().step(ENTER_LOOP, "处理下一条指令。");
+            //< __view.begin("").lane("commands",ARRAY,commands,"i",i).show().step(COMPARE, "是否要求左转？");
+            if (commands[i] == -2) { // 是否要求左转？
+                dir = (dir + 3) % 4; // 逆时针转九十度。
+                //> __view.begin("").scalar("dir",dir).show().step(UPDATE_VARIABLE, "逆时针转九十度。");
+            }
+            else { // 继续区分右转与前进。
+                //< __view.begin("").lane("commands",ARRAY,commands,"i",i).show().step(COMPARE, "是否要求右转？");
+                if (commands[i] == -1) { // 是否要求右转？
+                    dir = (dir + 1) % 4; // 顺时针转九十度。
+                    //> __view.begin("").scalar("dir",dir).show().step(UPDATE_VARIABLE, "顺时针转九十度。");
+                }
+                else { // 正数表示前进。
+                    int steps = commands[i]; // 读取计划步数。
+                    //> __view.begin("").scalar("dir",dir).scalar("steps",steps).show().step(UPDATE_VARIABLE, "读取计划步数。");
+                    for (int[] p : obstacles) { // 检查每个潜在障碍。
+                    //> __view.begin("").lane("p",ARRAY,p).scalar("x",x).scalar("y",y).scalar("steps",steps).show().step(ENTER_LOOP, "检查每个潜在障碍。");
+                        int along = (p[0] - x) * dx[dir] + (p[1] - y) * dy[dir]; // 计算沿前进方向的有符号步数。
+                        //> __view.begin("").scalar("along",along).scalar("dir",dir).show().step(UPDATE_VARIABLE, "计算沿前进方向的有符号步数。");
+                        int side = (p[0] - x) * dy[dir] - (p[1] - y) * dx[dir]; // 判断偏离当前直线的距离。
+                        //> __view.begin("").scalar("side",side).scalar("along",along).show().step(UPDATE_VARIABLE, "判断偏离当前直线的距离。");
+                        //< __view.begin("").scalar("side",side).scalar("along",along).show().step(COMPARE, "只有正前方的障碍能阻挡。");
+                        if (side == 0 && along > 0) { // 只有正前方的障碍能阻挡。
+                            steps = Math.min(steps, along - 1); // 最多走到障碍前一格。
+                            //> __view.begin("").scalar("steps",steps).scalar("along",along).show().step(UPDATE_VARIABLE, "最多走到障碍前一格。");
+                        }
+                    }
+                    x += dx[dir] * steps; // 直接更新横坐标。
+                    //> __view.begin("").scalar("steps",steps).scalar("x",x).show().step(UPDATE_VARIABLE, "直接更新横坐标。");
+                    y += dy[dir] * steps; // 直接更新纵坐标。
+                    //> __view.begin("").scalar("steps",steps).scalar("x",x).scalar("y",y).show().step(UPDATE_VARIABLE, "直接更新纵坐标。");
+                    best = Math.max(best, x * x + y * y); // 更新最远位置的距离平方。
+                    //> __view.begin("").scalar("x",x).scalar("y",y).scalar("best",best).show().step(UPDATE_VARIABLE, "更新最远位置的距离平方。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "返回全程最大距离平方。");
+        return best; // 返回全程最大距离平方。
+    }

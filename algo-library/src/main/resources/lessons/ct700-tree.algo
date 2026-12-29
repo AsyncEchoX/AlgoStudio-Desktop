@@ -1,0 +1,84 @@
+name=区间和的个数 · 离散前缀和与树状数组
+topics=进阶数据结构,数组与双指针
+lc=327
+slug=count-of-range-sum
+difficulty=3
+format=第一行输入整数数组，第二行输入下界 lower，第三行输入上界 upper，输出和在闭区间内的非空子数组数量。
+scene=处理前缀和负二、三、二之前先插入零，观察起点为零的区间怎样被计入。再看连续零如何增加同一位置的频数。
+pre=区间和等于较晚前缀减去较早前缀。树状数组用最低有效位确定每次向父节点更新或向前查询的跨度。
+idea=把所有前缀排序作为坐标。对当前前缀 s，用两次二分确定 s−upper 到 s−lower 覆盖的下标范围，在树状数组查询出现次数，再插入 s。
+proof=合法左前缀 x 必须满足 s−upper≤x≤s−lower。统计严格小于上界加一的数量减严格小于下界的数量即可。先查后插保证左端早于右端，同值前缀更新同一坐标、各贡献一次。
+vars=prefix 保存原顺序前缀，keys 是排序后的坐标，bit 为从一计数的频数树。mode 依次对应上界查询、下界查询和插入。
+invariant=处理第 r 个前缀前，频数树仅包含严格早于 r 的所有前缀。排序坐标可重复，插入时总取首次出现位置。
+time=O(n log n)，排序后为每个前缀进行常数次二分与树状数组操作。
+space=O(n)，存储两份前缀和以及一棵频数树。
+boundary=空前缀必须登记。上界加一和前缀差都应在宽整数范围内计算，避免极端整数越界。
+mistakes=先插入再查询会在范围包含零时多算空区间。相同前缀的出现频率必须累计，不能只记录是否出现。
+pitch=我把区间和条件改写成左前缀的取值范围，按时间顺序扫描前缀，用树状数组查这个范围里已经出现了多少个位置。
+template=public int countRangeSum(int[] nums, int lower, int upper) {\n    int n = nums.length;\n    int total = 0;\n    long[] prefix = new long[n + 1];\n    for (int i = 0; i < n; ++i) {\n        prefix[i + 1] = prefix[i] + nums[i];\n    }\n    long[] keys = prefix.clone();\n    Arrays.sort(keys);\n    int[] bit = new int[n + 2];\n    for (int r = 0; r <= n; ++r) {\n        long s = prefix[r];\n        for (int mode = 0; mode < 3; ++mode) {\n            long bound = s;\n            if (mode == 0) {\n                bound = s - lower + 1;\n            }\n            if (mode == 1) {\n                bound = s - upper;\n            }\n            int lo = 0;\n            int hi = n + 1;\n            while (lo < hi) {\n                int mid = (lo + hi) / 2;\n                if (keys[mid] < bound) {\n                    lo = mid + 1;\n                } else {\n                    hi = mid;\n                }\n            }\n            if (mode < 2) {\n                int p = lo;\n                int count = 0;\n                while (p > 0) {\n                    count += bit[p];\n                    p -= p & -p;\n                }\n                total += mode == 0 ? count : -count;\n            } else {\n                int p = lo + 1;\n                while (p <= n + 1) {\n                    ++bit[p];\n                    p += p & -p;\n                }\n            }\n        }\n    }\n    return total;\n}
+case=-2 5 -1|-2|2 => 3
+case=0|0|0 => 1
+case=0 0 0|0|0 => 6
+case=2147483647 2147483647|-2|-2 => 0
+run=int[] a=in.ints(); in.range(a.length,1,48); int b=in.range(in.num(),-2147483648,2147483647); int c=in.range(in.num(),-2147483648,2147483647); in.check(b<=c,"下界不能超过上界。"); return s.countRangeSum(a, b, c);
+%%
+    public int countRangeSum(int[] nums, int lower, int upper) { // 离散前缀和与树状数组。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int total = 0; // 起初没有统计任何区间。
+        long[] prefix = new long[n + 1]; // 首项零代表空前缀。
+        for (int i = 0; i < n; ++i) { // 按原顺序累加。
+            prefix[i + 1] = prefix[i] + nums[i]; // 宽整数保存前缀。
+            //> t.row("前缀和",prefix).focus(i+1).step(WRITE,"宽整数保存前缀。");
+        }
+        long[] keys = prefix.clone(); // 复制全部可能的前缀坐标。
+        Arrays.sort(keys); // 对数值排序以便查找边界。
+        //> t.row("坐标",keys).step(WRITE,"对数值排序以便查找边界。");
+        int[] bit = new int[n + 2]; // 下标从一开始，最多 n+1 个坐标。
+        for (int r = 0; r <= n; ++r) { // 按原顺序读取前缀。
+            long s = prefix[r]; // 固定右端前缀。
+            //> t.use("前缀和").focus(r).var("s",s).step(READ,"固定右端前缀。");
+            for (int mode = 0; mode < 3; ++mode) { // 先加上界计数，再减下界计数，最后插入。
+                long bound = s; // 插入时查当前前缀坐标。
+                if (mode == 0) { // 第一次查询包含右端值。
+                    bound = s - lower + 1; // 将闭上界转为严格小于的界限。
+                    //> t.var("bound",bound).step(UPDATE_VARIABLE,"将闭上界转为严格小于的界限。");
+                }
+                if (mode == 1) { // 第二次查询只扣掉低于下界的值。
+                    bound = s - upper; // 保留恰好等于下界的前缀。
+                    //> t.var("bound",bound).step(UPDATE_VARIABLE,"保留恰好等于下界的前缀。");
+                }
+                int lo = 0; // 从坐标首项开始。
+                int hi = n + 1; // 开边界位于最后坐标之后。
+                while (lo < hi) { // 寻找首个不小于界限的位置。
+                    int mid = (lo + hi) / 2; // 计算坐标中点。
+                    if (keys[mid] < bound) { // 中点应计入较小值的范围。
+                        lo = mid + 1; // 排除中点和更早坐标。
+                    } else { // 中点或左侧可能为边界。
+                        hi = mid; // 收缩右界。
+                    }
+                }
+                //< t.use("坐标").range(0,lo).var("mode",mode).quiz("坐标表中严格小于当前界限的格数是多少？",lo,"下标从零计数，首个不小于界限的位置即左侧格数。").step(COMPARE,"前两轮查询树中累计频数。");
+                if (mode < 2) { // 前两轮查询树中累计频数。
+                    int p = lo; // 查询严格更小的前 lo 个坐标。
+                    int count = 0; // 累计对应区间的频数。
+                    while (p > 0) { // 依次移除最右的已统计区段。
+                        count += bit[p]; // 加入当前树结点的频数。
+                        //> t.row("频数树",bit).focus(p).var("count",count).step(READ,"加入当前树结点的频数。");
+                        p -= p & -p; // 跨过最低有效位表示的区间长度。
+                    }
+                    total += mode == 0 ? count : -count; // 上界计数减去下界以外的数量。
+                    //> t.var("total",total).step(UPDATE_VARIABLE,"上界计数减去下界以外的数量。");
+                } else { // 两次查询结束后才能插入当前项。
+                    int p = lo + 1; // 转换为树中的一基下标。
+                    while (p <= n + 1) { // 更新包含当前值的各个结点。
+                        ++bit[p]; // 新增一个已见前缀。
+                        //> t.row("频数树",bit).focus(p).step(WRITE,"新增一个已见前缀。");
+                        p += p & -p; // 向更大覆盖范围推进。
+                    }
+                }
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

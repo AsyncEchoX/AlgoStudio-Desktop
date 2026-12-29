@@ -1,0 +1,67 @@
+name=最深叶节点的最近公共祖先 · 后序比较两侧最深位置
+topics=二叉树
+format=一行输入紧凑层序，空位写 null，空树写 []。将返回节点对应的子树按层序输出。
+boundary=层序最多 63 个位置，值为有符号 32 位整数。按节点身份判断，允许同值，空树返回空树。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode lcaDeepestLeaves(TreeNode root) {\n    if (root == null) {\n        return null;\n    }\n    int[] deep = {-1};\n    TreeNode[] answer = {null};\n    visit(root,0,deep,answer);\n    TreeNode result = answer[0];\n    return result;\n}\nprivate int visit(TreeNode node,int depth,int[] deep,TreeNode[] answer) {\n    if (node == null) {\n        return depth-1;\n    }\n    int left = visit(node.left,depth+1,deep,answer);\n    int right = visit(node.right,depth+1,deep,answer);\n    if (left == right && left >= deep[0]) {\n        deep[0] = left;\n        answer[0] = node;\n    }\n    return Math.max(left,right);\n}
+lc=1123
+difficulty=2
+slug=lowest-common-ancestor-of-deepest-leaves
+scene=沿最深路径向上看，标出两侧都能到达最深层的最后一次汇合。
+pre=递归传入节点的绝对深度，空孩子返回其父节点的深度。
+idea=先求左右子树能达到的最大深度，若两侧相同且不浅于已知最大深度，就更新候选节点。
+proof=叶子的两个空孩子都报告叶子深度，可选中单个最深叶子。多个最深叶子的最近公共祖先两侧均有最深叶子，后序访问时覆盖子树候选。再向上的祖先只有一侧含最深叶子，不能覆盖它。
+vars=depth 为当前深度，left 和 right 是两侧能达到的最大深度，deep 保存最深记录，answer 保存候选。
+invariant=每次递归返回值都是本分支能达到的最深真实节点深度。
+time=O(n)。每个节点在回溯时比较一次两侧结果。
+space=O(h)。树高 h 决定最大递归深度。
+mistakes=比较绝对深度而非仅比较两侧高度是否相等，浅层叶子不应覆盖更深的候选。
+pitch=我用后序遍历找最深层的汇合点，单叶时两侧都为空，规则仍然成立。
+case=3 5 1 6 2 0 8 null null 7 4 => [2, 7, 4]
+case=1 2 3 => [1, 2, 3]
+case=1 null 2 3 => [3]
+case=[] => []
+case=5 => [5]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.lcaDeepestLeaves(root)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode lcaDeepestLeaves(TreeNode root) { // 查找最深叶子的最近公共祖先。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "检查空树。");
+        if (root == null) { // 检查空树。
+            //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "空树没有祖先。");
+            return null; // 空树没有祖先。
+        }
+        int[] deep = {-1}; // 还没有最深记录。
+        TreeNode[] answer = {null}; // 保存一个候选引用。
+        visit(root,0,deep,answer); // 从根开始后序更新。
+        //> __view.begin("").lane("deep", ARRAY, deep).show().step(READ, "从根开始后序更新。");
+        TreeNode result = answer[0]; // 取出最终节点。
+        //> __view.begin("").node("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "取出最终节点。");
+        //< __view.begin("").node("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回最深叶子的汇合点。");
+        return result; // 返回最深叶子的汇合点。
+    }
+    private int visit(TreeNode node,int depth,int[] deep,TreeNode[] answer) { // 求分支最深位置。
+        //< t.enter("visit", ""); __view.begin("").scalar("depth", depth).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "检查分支终点。");
+        if (node == null) { // 检查分支终点。
+            //< __view.begin("").scalar("depth", depth).show().leave(depth-1).step(RETURN_FUNCTION, "空分支只达到父节点深度。");
+            return depth-1; // 空分支只达到父节点深度。
+        }
+        int left = visit(node.left,depth+1,deep,answer); // 获取左侧最大深度。
+        //> __view.begin("").node("node", node).scalar("depth", depth).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "获取左侧最大深度。");
+        int right = visit(node.right,depth+1,deep,answer); // 获取右侧最大深度。
+        //> __view.begin("").node("node", node).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("左右两侧是否同深？", left==right, "获取右侧最大深度。").step(READ, "获取右侧最大深度。");
+        //< __view.begin("").node("node", node).scalar("left", left).scalar("right", right).lane("deep", ARRAY, deep).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "两侧同时达到当前最深层。");
+        if (left == right && left >= deep[0]) { // 两侧同时达到当前最深层。
+            deep[0] = left; // 保存最深记录。
+            //> __view.begin("").lane("deep", ARRAY, deep).show().step(WRITE, "保存最深记录。");
+            answer[0] = node; // 当前节点成为候选。
+            //> __view.begin("").node("node", node).lane("deep", ARRAY, deep).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "当前节点成为候选。");
+        }
+        //< __view.begin("").scalar("left", left).scalar("right", right).show().leave(Math.max(left,right)).step(RETURN_FUNCTION, "报告本分支最大深度。");
+        return Math.max(left,right); // 报告本分支最大深度。
+    }

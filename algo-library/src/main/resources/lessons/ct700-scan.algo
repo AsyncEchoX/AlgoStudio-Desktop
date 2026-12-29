@@ -1,0 +1,43 @@
+name=区间和的个数 · 固定起点滚动累加区间和
+topics=数组与双指针
+lc=327
+slug=count-of-range-sum
+difficulty=3
+format=第一行输入整数数组，第二行输入下界 lower，第三行输入上界 upper，输出和在闭区间内的非空子数组数量。
+scene=以负二为起点，逐个追加五和负一，检查当前和先超过上界后能否重新回到范围内。
+pre=固定一个左端点后，各个向右扩展的区间只多一个新元素，可以复用之前的和。
+idea=依次选定区间起点，把累加器清零，再向右枚举终点。每次加上新元素后，按包含两个边界的条件判断并计数。
+proof=每个非空连续区间都有唯一的起点和终点。内层累加刚好覆盖这两个端点之间的全部元素，检查所有端点对可以完整计数。
+vars=l、r 表示当前闭区间，sum 保存当前区间真实和，total 统计满足范围要求的区间。
+invariant=固定起点后，每次加入右端项就恰好得到从 l 到 r 的区间和，之前的终点都已经判断完毕。
+time=O(n²)，共有 n(n+1)/2 个不同的非空区间。
+space=O(1)，使用宽整数累加器以及少数下标和计数。
+boundary=长度一的区间也要统计。遇到负数时区间和可能下降，超过上界后仍需继续。
+mistakes=不要在和第一次超出范围时终止扫描，后面的正负数都可能使区间和重新满足条件。
+pitch=我逐个固定左端，边扩展右端边求和。每个区间新增一次加法就能检查，负数和等于边界的情况都能直接处理。
+template=public int countRangeSum(int[] nums, int lower, int upper) {\n    int n = nums.length;\n    int total = 0;\n    for (int l = 0; l < n; ++l) {\n        long sum = 0;\n        for (int r = l; r < n; ++r) {\n            sum += nums[r];\n            if (lower <= sum && sum <= upper) {\n                ++total;\n            }\n        }\n    }\n    return total;\n}
+case=-2 5 -1|-2|2 => 3
+case=0|0|0 => 1
+case=0 0 0|0|0 => 6
+case=2147483647 2147483647|-2|-2 => 0
+run=int[] a=in.ints(); in.range(a.length,1,48); int b=in.range(in.num(),-2147483648,2147483647); int c=in.range(in.num(),-2147483648,2147483647); in.check(b<=c,"下界不能超过上界。"); return s.countRangeSum(a, b, c);
+%%
+    public int countRangeSum(int[] nums, int lower, int upper) { // 固定起点滚动累加区间和。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int total = 0; // 起初没有统计任何区间。
+        for (int l = 0; l < n; ++l) { // 固定左端。
+            long sum = 0; // 每换一个起点重新累计。
+            for (int r = l; r < n; ++r) { // 从单元素区间开始延长。
+                sum += nums[r]; // 加入右端的新值。
+                //> t.use("数组").range(l,r+1).var("sum",sum).var("lower",lower).var("upper",upper).step(READ,"加入右端的新值。");
+                //< t.quiz("当前区间是否计入答案？",lower<=sum&&sum<=upper,"等于任一边界也符合条件。").step(COMPARE,"同时检查两个闭边界。");
+                if (lower <= sum && sum <= upper) { // 同时检查两个闭边界。
+                    ++total; // 每对起止下标单独计数。
+                    //> t.var("total",total).step(UPDATE_VARIABLE,"每对起止下标单独计数。");
+                }
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

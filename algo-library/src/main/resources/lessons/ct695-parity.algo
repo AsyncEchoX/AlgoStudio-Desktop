@@ -1,0 +1,56 @@
+name=乘积为正数的最长子数组长度 · 按负数奇偶性找最早前缀
+topics=数组与双指针,技巧
+lc=1567
+slug=maximum-length-of-subarray-with-positive-product
+difficulty=2
+format=输入一行整数数组，输出乘积为正数的最长连续区间长度。
+scene=把两个零之间的负数前缀次数写在每个位置旁，选出奇偶性相同且间距最大的一对前缀。
+pre=不含零的区间乘积为正恰好等价于负数个数是偶数，也就是区间两端对应的前缀奇偶性相同。
+idea=在每段非零区间保存奇、偶两种前缀最早的结束位置。每遇负数切换奇偶状态，若已记录同类前缀则计算距离。遇零重新建段。
+proof=相同奇偶性的两个前缀相减得到偶数个负数。固定右端点后，最早的同类前缀给出最长合法区间。每段独立计算可避免纳入零。
+vars=first 存两个状态最早的前缀末下标，未出现用 n 标记。state 为当前负数个数的奇偶性，best 为最远间距。
+invariant=扫描过程中 first 始终只记录上一个零之后的各类最早位置，并包含该段起点前的空前缀。
+time=O(n)，每个下标只查看和更新两个状态之一。
+space=O(1)，固定两个下标和少量标量。
+boundary=首段空前缀结束于负一，之后各段空前缀结束于上一个零的下标。
+mistakes=不能在每次遇到同类前缀时覆盖第一次出现位置，否则会缩短可选区间。
+pitch=我把正积转成偶数个负数，记录每段内最早出现的奇偶前缀。再次遇到同类前缀时，两者之间就是可选的正积区间。
+template=public int getMaxLen(int[] nums) {\n    int n = nums.length;\n    int[] first = {-1, n};\n    int state = 0;\n    int best = 0;\n    for (int i = 0; i < n; ++i) {\n        if (nums[i] == 0) {\n            state = 0;\n            first[0] = i;\n            first[1] = n;\n        } else {\n            if (nums[i] < 0) {\n                state = 1 - state;\n            }\n            if (first[state] == n) {\n                first[state] = i;\n            } else {\n                best = Math.max(best, i - first[state]);\n            }\n        }\n    }\n    return best;\n}
+case=1 -2 -3 4 => 4
+case=0 1 -2 -3 -4 => 3
+case=-1 -2 -3 0 1 => 2
+case=0 => 0
+case=-5 => 0
+run=int[] a=in.ints(); in.range(a.length,1,64); return s.getMaxLen(a);
+%%
+    public int getMaxLen(int[] nums) { // 按负数奇偶性找最早前缀。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] first = {-1, n}; // 初始偶前缀为空，奇前缀从未出现。
+        //> t.row("最早位置",first).step(WRITE,"初始偶前缀为空，奇前缀从未出现。");
+        int state = 0; // 当前负数数量为偶数。
+        int best = 0; // 初始化最长距离。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            //< t.use("数组").focus(i).quiz("是否需要重新计算前缀？",nums[i]==0,"包含零的乘积不能为正。").step(COMPARE,"零切断非零区间。");
+            if (nums[i] == 0) { // 零切断非零区间。
+                state = 0; // 新段从偶数状态开始。
+                first[0] = i; // 新空前缀结束于当前零。
+                first[1] = n; // 清除旧段的奇前缀。
+                //> t.row("最早位置",first).var("state",state).step(WRITE,"清除旧段的奇前缀。");
+            } else { // 非零元素可以延长当前段。
+                if (nums[i] < 0) { // 负数改变奇偶性。
+                    state = 1 - state; // 切换前缀类型。
+                    //> t.var("state",state).step(UPDATE_VARIABLE,"切换前缀类型。");
+                }
+                if (first[state] == n) { // 第一次见到这种前缀。
+                    first[state] = i; // 记录最早位置。
+                    //> t.row("最早位置",first).focus(state).step(WRITE,"记录最早位置。");
+                } else { // 同类前缀之间的乘积为正。
+                    best = Math.max(best, i - first[state]); // 尝试拉长最佳区间。
+                    //> t.use("数组").range(first[state]+1,i+1).var("best",best).step(UPDATE_VARIABLE,"尝试拉长最佳区间。");
+                }
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

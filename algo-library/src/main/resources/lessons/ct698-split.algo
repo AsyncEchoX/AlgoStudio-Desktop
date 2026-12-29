@@ -1,0 +1,67 @@
+name=不同的二叉搜索树 II · 枚举根并组合子树
+topics=二叉树,递归与回溯
+format=一行输入 n。为统一展示，每棵树按前序输出各键，再按字典序排列这些列表。互异键的搜索树由前序唯一确定。
+boundary=演示限制 n 在 1 至 5。结果可共享不再修改的子树，只读使用。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<TreeNode> generateTrees(int n) {\n    int l = 1;\n    List<TreeNode> trees = visit(l,n);\n    return trees;\n}\nprivate List<TreeNode> visit(int l,int r) {\n    List<TreeNode> out = new ArrayList<>();\n    if (l > r) {\n        out.add(null);\n        return out;\n    }\n    for (int key = l; key <= r; key++) {\n        List<TreeNode> left = visit(l,key-1);\n        List<TreeNode> right = visit(key+1,r);\n        for (TreeNode a : left) {\n            for (TreeNode b : right) {\n                TreeNode root = new TreeNode(key);\n                root.left = a;\n                root.right = b;\n                out.add(root);\n            }\n        }\n    }\n    return out;\n}
+lc=95
+difficulty=2
+slug=unique-binary-search-trees-ii
+scene=用三个键分别作根，比较左右候选数相乘得到的组合数。
+pre=根固定后，左边只能用较小的所有键，右边只能用较大的所有键。
+idea=按闭区间枚举根，递归获得左右子树列表，遍历笛卡尔积，为每对创建新根。
+proof=任一搜索树的根和两侧区间唯一。递归不遗漏各侧结构，配对即得所有组合。不同根或任一侧不同都会产生不同结构。
+vars=l 与 r 为区间端点，key 是候选根，left 和 right 是左右选择，out 汇总各组合。
+invariant=每个已枚举的根，其左右合法组合都被加入结果一次。
+time=O(nCₙ)。Cₙ 是第 n 个卡特兰数，按展开全部结果计。
+space=O(nCₙ)。包含所有树的存储上界，递归栈深度 O(n)。
+mistakes=空区间应提供一个空指针选择，若返回空列表，单侧为空的树就无法生成。
+pitch=我按根值拆成两个互不干扰的区间，递归枚举两侧并配对，空子树也作为一种选择。
+case=3 => [[1, 2, 3], [1, 3, 2], [2, 1, 3], [3, 1, 2], [3, 2, 1]]
+case=1 => [[1]]
+case=2 => [[1, 2], [2, 1]]
+run=int n=in.range(in.num(),1,5); List<List<Integer>> out=new ArrayList<>(); for(var root:s.generateTrees(n)){ List<Integer> path=new ArrayList<>(); Deque<Solution.TreeNode> stack=new ArrayDeque<>(); stack.push(root); while(!stack.isEmpty()){var node=stack.pop(); in.check(path.size()<n,"返回树结构有误。"); path.add(node.val); if(node.right!=null) stack.push(node.right); if(node.left!=null) stack.push(node.left);} out.add(path); } out.sort((a,b)->Arrays.compare(a.toArray(Integer[]::new),b.toArray(Integer[]::new))); return out;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<TreeNode> generateTrees(int n) { // 生成所有合法搜索树。
+        //< __view.begin("").scalar("n", n).show().step(START, "最小键为一。");
+        int l = 1; // 最小键为一。
+        List<TreeNode> trees = visit(l,n); // 生成完整区间。
+        //> __view.begin("").lane("trees", RESULT, trees).show().step(WRITE, "生成完整区间。");
+        //< __view.begin("").lane("trees", RESULT, trees).show().step(RETURN_FUNCTION, "交回根节点列表。");
+        return trees; // 交回根节点列表。
+    }
+    private List<TreeNode> visit(int l,int r) { // 枚举闭区间能形成的树。
+        //< t.enter("visit", ""); __view.begin("").scalar("l", l).scalar("r", r).show().step(ENTER_FUNCTION, "准备本区间的候选。");
+        List<TreeNode> out = new ArrayList<>(); // 准备本区间的候选。
+        if (l > r) { // 没有可选键。
+            out.add(null); // 空树也占一种选择。
+            //< __view.begin("").scalar("l", l).scalar("r", r).show().leave(1).step(RETURN_FUNCTION, "返回唯一的空选择。");
+            return out; // 返回唯一的空选择。
+        }
+        for (int key = l; key <= r; key++) { // 尝试每个根值。
+            List<TreeNode> left = visit(l,key-1); // 生成全部左侧选择。
+            //> __view.begin("").scalar("key", key).scalar("l", l).scalar("r", r).show().quiz("当前根值是多少？", key, "生成全部左侧选择。").step(READ, "生成全部左侧选择。");
+            List<TreeNode> right = visit(key+1,r); // 生成全部右侧选择。
+            //> __view.begin("").scalar("key", key).scalar("l", l).scalar("r", r).show().step(READ, "生成全部右侧选择。");
+            for (TreeNode a : left) { // 枚举左树。
+                for (TreeNode b : right) { // 搭配每个右树。
+                    TreeNode root = new TreeNode(key); // 每一对都独立创建根。
+                    //> __view.begin("").node("root", root).scalar("key", key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "每一对都独立创建根。");
+                    root.left = a; // 接上左树。
+                    //> __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "接上左树。");
+                    root.right = b; // 接上右树。
+                    //> __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "接上右树。");
+                    out.add(root); // 保存本次组合。
+                    //> __view.begin("").node("root", root).lane("out", RESULT, out).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "保存本次组合。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("l", l).scalar("r", r).show().leave(out.size()).step(RETURN_FUNCTION, "交回全部选择。");
+        return out; // 交回全部选择。
+    }

@@ -141,6 +141,13 @@ class SolutionComparisonTest {
                 }
                 assertEquals(a,original.algorithm().run(input).result(),label);
                 assertEquals(b,alternate.algorithm().run(input).result(),label);
+            }else if(entry.rank()==693){
+                int[] params=ints(input);
+                for(String answer:List.of(a,b)){
+                    int[] p=ints(answer);
+                    assertArrayEquals(IntStream.rangeClosed(1,params[0]).toArray(),ordered(p),label);
+                    assertEquals(params[1],IntStream.range(1,p.length).map(i->Math.abs(p[i]-p[i-1])).distinct().count(),label);
+                }
             }else if(Set.of(161,180,347,359,445,461,487).contains(entry.rank())){
                 for(String result:List.of(a,b))verifyChoice(entry.rank(),input,result,label);
             }else if(UNORDERED.contains(entry.rank())){

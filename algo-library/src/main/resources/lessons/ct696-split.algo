@@ -1,0 +1,57 @@
+name=验证前序遍历序列二叉搜索树 · 递归验证左右分段
+topics=二叉树,栈队列与堆
+format=一行输入整数，空序列写 []，输出 true 或 false。
+boundary=序列至多 40 项，键在 1 至 10000 之间且互不相同。空序列视为空树。
+template=public boolean verifyPreorder(int[] a) {\n    int n = a.length;\n    boolean ok = visit(a,0,n);\n    return ok;\n}\nprivate boolean visit(int[] a,int l,int r) {\n    if (r-l <= 1) {\n        return true;\n    }\n    int m = l+1;\n    while (m < r && a[m] < a[l]) {\n        m++;\n    }\n    for (int i = m; i < r; i++) {\n        if (a[i] < a[l]) {\n            return false;\n        }\n    }\n    boolean ok = visit(a,l+1,m) && visit(a,m,r);\n    return ok;\n}
+lc=255
+difficulty=2
+slug=verify-preorder-sequence-in-binary-search-tree
+scene=以第一项为根，把紧随其后的小值圈成一段，再检查右半是否混入更小的值。
+pre=合法前序中每个子树占连续区间，左段必须完整出现在右段之前。
+idea=找到首个大于根的位置作为分界，检查余下值全大于根，递归验证两段。
+proof=若分界之后还有小值则无法连续划分左右子树。否则只要两段自身也合法，将对应树接到当前根即可得到原序列。
+vars=l、r 是左闭右开边界，m 指向右段起点，a[l] 是该段根。
+invariant=每次递归只判断指定区间能否组成一棵搜索树。
+time=O(n²)。单调输入会逐层扫描长度依次减少的区间。
+space=O(n)。最坏递归深度与节点数相同。
+mistakes=右侧检查不能只看首个大于根的元素，必须覆盖整个后缀。
+pitch=我根据前序的连续性分割区间，先检查这一层的大小关系，再验证两个更短子问题。
+case=5 2 6 1 3 => false
+case=5 2 1 3 6 => true
+case=1 2 3 => true
+case=[] => true
+run=int[] a=in.ints(); in.check(a.length<=40,"至多 40 项。"); Set<Integer> seen=new HashSet<>(); for(int x:a) in.check(seen.add(in.range(x,1,10000)),"数值须互异。"); return s.verifyPreorder(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean verifyPreorder(int[] a) { // 验证给定前序序列。
+        //< __view.begin("").lane("a", ARRAY, a).show().step(START, "确定初始右边界。");
+        int n = a.length; // 确定初始右边界。
+        boolean ok = visit(a,0,n); // 检查整个数组。
+        //> __view.begin("").scalar("ok", ok).show().step(WRITE, "检查整个数组。");
+        //< __view.begin("").scalar("ok", ok).show().step(RETURN_FUNCTION, "返回判定。");
+        return ok; // 返回判定。
+    }
+    private boolean visit(int[] a,int l,int r) { // 验证一个子树区间。
+        //< t.enter("visit", ""); __view.begin("").scalar("l", l).scalar("r", r).show().step(ENTER_FUNCTION, "至多一个节点总是合法。");
+        if (r-l <= 1) { // 至多一个节点总是合法。
+            //< __view.begin("").scalar("l", l).scalar("r", r).show().leave(true).step(RETURN_FUNCTION, "基本区间验证完成。");
+            return true; // 基本区间验证完成。
+        }
+        int m = l+1; // 从根之后寻找右段起点。
+        //> __view.begin("").scalar("l", l).scalar("m", m).scalar("r", r).lane("a", ARRAY, a, "l", l).show().quiz("根值是多少？", a[l], "从根之后寻找右段起点。").step(WRITE, "从根之后寻找右段起点。");
+        while (m < r && a[m] < a[l]) { // 跳过左段。
+            m++; // 向右移动分界。
+            //> __view.begin("").lane("a", ARRAY, a, "m", m).scalar("m", m).scalar("r", r).show().step(MOVE_POINTER, "向右移动分界。");
+        }
+        for (int i = m; i < r; i++) { // 验证完整右段。
+            //< __view.begin("").lane("a", ARRAY, a, "i", i).scalar("i", i).scalar("l", l).show().step(COMPARE, "右段不能出现更小的键。");
+            if (a[i] < a[l]) { // 右段不能出现更小的键。
+                //< __view.begin("").scalar("i", i).scalar("l", l).show().leave(false).step(RETURN_FUNCTION, "分段无法成立。");
+                return false; // 分段无法成立。
+            }
+        }
+        boolean ok = visit(a,l+1,m) && visit(a,m,r); // 递归确认两段都合法。
+        //> __view.begin("").scalar("l", l).scalar("m", m).scalar("r", r).scalar("ok", ok).show().step(WRITE, "递归确认两段都合法。");
+        //< __view.begin("").scalar("ok", ok).show().leave(ok).step(RETURN_FUNCTION, "交回本段结果。");
+        return ok; // 交回本段结果。
+    }

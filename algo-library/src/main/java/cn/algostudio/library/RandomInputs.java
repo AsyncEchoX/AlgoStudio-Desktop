@@ -1965,6 +1965,32 @@ public final class RandomInputs {
             case "ct682-level" -> tree("invert");
             case "ct687-leaves" -> line(110+pick(0,9),210+pick(0,9),220+pick(0,9),310+pick(0,9),340+pick(0,9));
             case "ct688-lazy" -> lines(pick(1,3),"1 7 0;1 5 0;2 "+pick(1,4)+" "+pick(1,9)+";0 0 0;0 0 0");
+            case "ct695-sign" -> line(values(length(),-3,3));
+            case "ct697-slide" -> lines(line(values(length(),1,9)),pick(1,6),pick(3,7));
+            case "ct699-carry" -> {
+                int[] a=values(length(),0,1), b=values(length(),0,1);
+                a[0]=b[0]=1;
+                yield lines(line(a),line(b));
+            }
+            case "ct700-tree" -> {
+                int low=pick(-8,0);
+                yield lines(line(values(length(),-6,6)),low,pick(0,8));
+            }
+            case "ct692-days" -> lines(line(values(length(),1,30)),pick(1,4),pick(1,4));
+            case "ct693-ends" -> {
+                int n = pick(3,12);
+                yield lines(n,pick(1,n-1));
+            }
+            case "ct694-steps" -> {
+                int[] a = new int[length()];
+                for (int i=0; i<a.length; i++) a[i] = pick(0,2)==0 ? pick(-2,-1) : pick(1,6);
+                int[][] blocks = new int[pick(2,7)][];
+                for (int i=0; i<blocks.length; i++) blocks[i] = values(2,-4,4);
+                yield lines(line(a),grid(blocks));
+            }
+            case "ct691-post" -> tree("invert");
+            case "ct696-stack" -> line(distinct(length(),1,20));
+            case "ct698-split" -> number(2,4);
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

@@ -1,0 +1,49 @@
+name=大小为 K 且平均值大于等于阈值的子数组数目 · 固定长度滚动求和
+topics=滑动窗口
+lc=1343
+slug=number-of-sub-arrays-of-size-k-and-average-greater-than-or-equal-to-threshold
+difficulty=2
+format=第一行输入数组，第二行输入窗口长度 k，第三行输入平均值阈值，输出合格窗口的数量。
+scene=固定窗口长度为三，比较相邻两组元素，找出新窗口里需要多加和减去的各是哪一项。
+pre=相邻两个长度相同的窗口共享中间的 k−1 项，可以直接在已有窗口和上调整。
+idea=把阈值乘以 k 得到总和下限，右移时先加入新值，若长度超限则移除最早的一项，窗口完整时判定是否合格。
+proof=维护的窗口和包含最近至多 k 个元素。每个完整窗口都由唯一右端点确定，使用总和与乘积比较等价于比较平均值，因此每个合格窗口恰计一次。
+vars=sum 为当前窗口和，i 是右端下标，limit 为总和下限，total 统计已处理的合格窗口。
+invariant=每轮完成移出操作后，sum 精确覆盖下标从 max(0,i−k+1) 到 i 的元素。
+time=O(n)，每个元素至多加入和移除各一次。
+space=O(1)，仅保存窗口和、界限及计数，不复制窗口。
+boundary=长度一时每项都可独自判定。恰好等于阈值也应计入。
+mistakes=窗口长度未满时不能比较，计算 k 与阈值的乘积时也要先转为宽整数。
+pitch=我把平均值条件改写成总和条件，窗口向右走一步就加上新项、减去离开的项，满 k 项后直接做整数比较。
+template=public int numOfSubarrays(int[] nums, int k, int threshold) {\n    int n = nums.length;\n    long limit = (long) k * threshold;\n    int total = 0;\n    long sum = 0;\n    for (int i = 0; i < n; ++i) {\n        sum += nums[i];\n        if (i >= k) {\n            sum -= nums[i - k];\n        }\n        if (i + 1 >= k) {\n            if (sum >= limit) {\n                ++total;\n            }\n        }\n    }\n    return total;\n}
+case=2 2 2 2 5 5 5 8|3|4 => 3
+case=1 2 3|1|2 => 2
+case=1 3|2|2 => 1
+case=1 2|2|3 => 0
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,1,1000000000); int b=in.range(in.num(),1,64); int c=in.range(in.num(),1,1000000000); in.range(b,1,a.length); return s.numOfSubarrays(a, b, c);
+%%
+    public int numOfSubarrays(int[] nums, int k, int threshold) { // 固定长度滚动求和。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        long limit = (long) k * threshold; // 先提升精度再求窗口总和下限。
+        //> t.var("limit",limit).var("k",k).step(UPDATE_VARIABLE,"先提升精度再求窗口总和下限。");
+        int total = 0; // 初始化合格窗口数。
+        long sum = 0; // 从空窗口开始。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            sum += nums[i]; // 加入右端新值。
+            //> t.use("数组").focus(i).var("sum",sum).step(READ,"加入右端新值。");
+            if (i >= k) { // 窗口长度已经超过要求。
+                sum -= nums[i - k]; // 移除最早一项。
+                //> t.use("数组").range(i-k+1,i+1).var("sum",sum).step(WRITE,"移除最早一项。");
+            }
+            if (i + 1 >= k) { // 只判定完整窗口。
+                //< t.quiz("这个窗口的平均值达标吗？",sum>=limit,"固定长度时总和达到长度乘阈值就达标。").step(COMPARE,"比较窗口和与总和下限。");
+                if (sum >= limit) { // 比较窗口和与总和下限。
+                    ++total; // 计入当前窗口。
+                    //> t.var("total",total).step(UPDATE_VARIABLE,"计入当前窗口。");
+                }
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

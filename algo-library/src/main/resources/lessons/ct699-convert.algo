@@ -1,0 +1,54 @@
+name=负二进制数相加 · 求出数值再反复取余
+topics=数学
+lc=1073
+slug=adding-two-negabinary-numbers
+difficulty=2
+format=分两行输入高位在前的负二进制数字数组，输出规范化的和。
+scene=将负二进制的一零读成负二，再加一得到负一，逐次除以负二还原出一一。
+pre=高位在前的数每读入一个新数字，已有值就乘以负二再加该位。四十八位以内的两个数及其和都能由宽整数表示。
+idea=先将两数分别按位权递推成整数，求和后每次取非负奇偶位并消去，再除以负二继续。用逆向写入得到高位在前的表示。
+proof=读入操作按负二次幂展开后就是原数。反向时选择零或一作为唯一非负余数，使商精确为整数，重复操作直到商为零，得到唯一规范表示。
+vars=a、b 记录输入前缀的数值，value 是尚待展开的商，digits 保存已经确定的低位，first 标记输出起点。
+invariant=每次写入一位后，原和等于已写低位的数值加上当前商乘下一位权。
+time=O(m+n)，两次输入扫描和一次结果转换都与输入位数成线性关系。
+space=O(max(m,n))，保存数字缓冲与裁剪后的结果，整数值只需常数空间。
+boundary=和为零时也要写一次零。负一取出一之后得到正一，再取出一才能终止。
+mistakes=对负数直接取模在不同语言中可能得到负余数。用最低二进制位确定零或一可以统一结果。
+pitch=我先用负二作基数逐位读出整数，求和后再倒着提取每位。输入长度有限，因此所有数值都可以安全保存。
+template=public int[] addNegabinary(int[] arr1, int[] arr2) {\n    int m = arr1.length;\n    int n = arr2.length;\n    int size = Math.max(m, n) + 2;\n    int[] digits = new int[size];\n    int first = size;\n    long a = 0;\n    long b = 0;\n    for (int i = 0; i < m; ++i) {\n        a = -2 * a + arr1[i];\n    }\n    for (int j = 0; j < n; ++j) {\n        b = -2 * b + arr2[j];\n    }\n    long value = a + b;\n    while (value != 0 || first == size) {\n        --first;\n        digits[first] = (int) (value & 1);\n        value = (value - digits[first]) / -2;\n    }\n    return Arrays.copyOfRange(digits, first, size);\n}
+case=1 1 1 1 1|1 1 1 => [1, 0, 0, 1, 0]
+case=1|1 => [1, 1, 0]
+case=1 1|1 => [0]
+case=0|0 => [0]
+case=1 0|1 => [1, 1]
+run=int[] a=in.ints(); in.range(a.length,1,48); for(int z:a) in.range(z,0,1); int[] b=in.ints(); in.range(b.length,1,48); for(int z:b) in.range(z,0,1); in.check((a.length==1||a[0]==1)&&(b.length==1||b[0]==1),"禁止前导零。"); return s.addNegabinary(a, b);
+%%
+    public int[] addNegabinary(int[] arr1, int[] arr2) { // 求出数值再反复取余。
+        int m = arr1.length; // 读取两个负二进制数。
+        //> t.row("第一项",arr1).row("第二项",arr2).step(START,"读取两个负二进制数。");
+        int n = arr2.length; // 记录第二项位数。
+        int size = Math.max(m, n) + 2; // 预留额外两位用于末尾进位。
+        int[] digits = new int[size]; // 从数组末尾向前填写低位。
+        int first = size; // 记录已填写部分的起点。
+        long a = 0; // 准备累积第一项。
+        long b = 0; // 准备累积第二项。
+        for (int i = 0; i < m; ++i) { // 高位先读。
+            a = -2 * a + arr1[i]; // 追加一位后旧位权都乘负二。
+            //> t.use("第一项").focus(i).var("a",a).quiz("读入本位后前缀值是多少？",a,"前值乘负二再加当前位。").step(UPDATE_VARIABLE,"追加一位后旧位权都乘负二。");
+        }
+        for (int j = 0; j < n; ++j) { // 处理第二项。
+            b = -2 * b + arr2[j]; // 同样更新第二项前缀。
+            //> t.use("第二项").focus(j).var("b",b).step(UPDATE_VARIABLE,"同样更新第二项前缀。");
+        }
+        long value = a + b; // 合并为要转换的整数。
+        //> t.var("value",value).step(UPDATE_VARIABLE,"合并为要转换的整数。");
+        while (value != 0 || first == size) { // 即使结果为零也至少转换一次。
+            --first; // 向高位移动写入位置。
+            digits[first] = (int) (value & 1); // 取唯一合法的零或一余数。
+            //> t.row("结果位",digits).focus(first).step(WRITE,"取唯一合法的零或一余数。");
+            value = (value - digits[first]) / -2; // 扣去本位再除以负二。
+            //> t.var("value",value).step(UPDATE_VARIABLE,"扣去本位再除以负二。");
+        }
+        //< t.row("结果",Arrays.copyOfRange(digits,first,size)).step(RETURN_FUNCTION,"按高位到低位输出。");
+        return Arrays.copyOfRange(digits, first, size); // 按高位到低位输出。
+    }

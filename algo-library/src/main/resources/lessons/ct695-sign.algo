@@ -1,0 +1,58 @@
+name=乘积为正数的最长子数组长度 · 正负积后缀长度
+topics=动态规划
+lc=1567
+slug=maximum-length-of-subarray-with-positive-product
+difficulty=2
+format=输入一行整数数组，输出乘积为正数的最长连续区间长度。
+scene=依次读入一、负二、负三和四，跟踪最长正积后缀如何先变成负积后缀，再恢复为正积。
+pre=非零乘积的符号只由因子符号决定。正数保持符号，负数交换符号，零阻断所有非零乘积。
+idea=记录以当前项结尾的最长正积与负积子数组长度。根据新数的符号同时计算两个新长度，再用正积长度更新答案。
+proof=任何以新项结尾的有效区间都可由前一个后缀追加该项得到，或仅含当前一项。每种符号保留最长后缀已经足够，因为追加同一项不会改变它们的长度差。
+vars=pos、neg 分别表示正积与负积后缀长度，p、q 暂存本轮的新长度，best 是所有正积后缀的最大长度。
+invariant=每轮更新后两个长度均仅考虑当前下标结尾的连续区间，零长度表示这一种符号不存在。
+time=O(n)，每项仅按符号转移一次。
+space=O(1)，只保存两种符号的当前与下一状态。
+boundary=单个负数不能形成正积，只有此前存在负积后缀才能借它转为正积。
+mistakes=负数分支中若先覆盖正积长度再用它计算负积长度，会把同一项处理两次。
+pitch=我只跟踪两种符号的最长后缀。正数延续、负数交换、零清空，整个过程不用计算可能溢出的真实乘积。
+template=public int getMaxLen(int[] nums) {\n    int n = nums.length;\n    int pos = 0;\n    int neg = 0;\n    int best = 0;\n    for (int i = 0; i < n; ++i) {\n        int p = 0;\n        int q = 0;\n        if (nums[i] > 0) {\n            p = pos + 1;\n            if (neg > 0) {\n                q = neg + 1;\n            }\n        }\n        if (nums[i] < 0) {\n            q = pos + 1;\n            if (neg > 0) {\n                p = neg + 1;\n            }\n        }\n        pos = p;\n        neg = q;\n        best = Math.max(best, pos);\n    }\n    return best;\n}
+case=1 -2 -3 4 => 4
+case=0 1 -2 -3 -4 => 3
+case=-1 -2 -3 0 1 => 2
+case=0 => 0
+case=-5 => 0
+run=int[] a=in.ints(); in.range(a.length,1,64); return s.getMaxLen(a);
+%%
+    public int getMaxLen(int[] nums) { // 正负积后缀长度。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int pos = 0; // 没有正积后缀。
+        int neg = 0; // 没有负积后缀。
+        int best = 0; // 无解时保留零。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            int p = 0; // 当前为零时两个新长度都为零。
+            //> t.use("数组").focus(i).var("pos",pos).var("neg",neg).step(READ,"当前为零时两个新长度都为零。");
+            int q = 0; // 准备新的负积长度。
+            //< t.quiz("当前数能单独构成正积吗？",nums[i]>0,"只有正数自己构成正积。").step(COMPARE,"正数保持原有符号。");
+            if (nums[i] > 0) { // 正数保持原有符号。
+                p = pos + 1; // 可以直接开始或延长正积。
+                if (neg > 0) { // 负积只能由已有负积延续。
+                    q = neg + 1; // 保持负积。
+                }
+            }
+            if (nums[i] < 0) { // 负数交换符号。
+                q = pos + 1; // 从负数单项开始或延长正积。
+                if (neg > 0) { // 必须已经有负积才能转正。
+                    p = neg + 1; // 负负相乘得到正数。
+                }
+            }
+            pos = p; // 保存新正积长度。
+            //> t.var("pos",pos).step(UPDATE_DP,"保存新正积长度。");
+            neg = q; // 保存新负积长度。
+            //> t.var("neg",neg).step(UPDATE_DP,"保存新负积长度。");
+            best = Math.max(best, pos); // 汇总最长正积。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"汇总最长正积。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

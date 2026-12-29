@@ -1,0 +1,47 @@
+name=大小为 K 且平均值大于等于阈值的子数组数目 · 相减两个前缀计算窗口和
+topics=数组与双指针
+lc=1343
+slug=number-of-sub-arrays-of-size-k-and-average-greater-than-or-equal-to-threshold
+difficulty=2
+format=第一行输入数组，第二行输入窗口长度 k，第三行输入平均值阈值，输出合格窗口的数量。
+scene=标记窗口左端和右端后一格，用两处前缀差计算第一组、最后一组和整段的总和。
+pre=长度为 i 的前缀和包含前 i 个元素，两段前缀相减能够消去它们共有的部分。
+idea=先依次求出全部宽整数前缀和。枚举长度固定为 k 的窗口左端，用两个前缀相减，达到乘积下限就累计一次。
+proof=前缀在位置 i+k 与 i 的差精确包含下标 i 到 i+k−1 的各项。所有合法左端从零到 n−k 都被枚举，因此不会漏掉任何完整区间。
+vars=prefix 是带空前缀的累加表，i 和 i+k 是窗口的左闭右开端点，sum 为前缀差。
+invariant=每次比较前，所有前缀均已固定。下标小于 i 的窗口已经逐个检查且不再回访。
+time=O(n)，建表与遍历窗口各需线性时间。
+space=O(n)，额外存储长度为 n+1 的宽整数前缀和数组。
+boundary=k 等于数组长度时只有一个合法起点零。大额累加可能超过 32 位。
+mistakes=若用 i+k−1 对应的前缀减 i，会少计右侧最后一个元素。
+pitch=我先建前缀和表，每个合法起点都能通过两次读取算出窗口总和，再与长度乘阈值做比较。
+template=public int numOfSubarrays(int[] nums, int k, int threshold) {\n    int n = nums.length;\n    long limit = (long) k * threshold;\n    int total = 0;\n    long[] prefix = new long[n + 1];\n    for (int i = 0; i < n; ++i) {\n        prefix[i + 1] = prefix[i] + nums[i];\n    }\n    for (int i = 0; i <= n - k; ++i) {\n        long sum = prefix[i + k] - prefix[i];\n        if (sum >= limit) {\n            ++total;\n        }\n    }\n    return total;\n}
+case=2 2 2 2 5 5 5 8|3|4 => 3
+case=1 2 3|1|2 => 2
+case=1 3|2|2 => 1
+case=1 2|2|3 => 0
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,1,1000000000); int b=in.range(in.num(),1,64); int c=in.range(in.num(),1,1000000000); in.range(b,1,a.length); return s.numOfSubarrays(a, b, c);
+%%
+    public int numOfSubarrays(int[] nums, int k, int threshold) { // 相减两个前缀计算窗口和。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        long limit = (long) k * threshold; // 先提升精度再求窗口总和下限。
+        //> t.var("limit",limit).var("k",k).step(UPDATE_VARIABLE,"先提升精度再求窗口总和下限。");
+        int total = 0; // 初始化合格窗口数。
+        long[] prefix = new long[n + 1]; // 预留全零的空前缀。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            prefix[i + 1] = prefix[i] + nums[i]; // 把当前项加入前缀。
+            //> t.row("前缀和",prefix).focus(i+1).deps(i).step(WRITE,"把当前项加入前缀。");
+        }
+        for (int i = 0; i <= n - k; ++i) { // 枚举合法起点。
+            long sum = prefix[i + k] - prefix[i]; // 右端之后的前缀减去左侧之前的前缀。
+            //> t.use("数组").range(i,i+k).use("前缀和").focus(i,i+k).var("sum",sum).step(READ,"右端之后的前缀减去左侧之前的前缀。");
+            //< t.quiz("这个窗口的平均值达标吗？",sum>=limit,"固定长度时总和达到长度乘阈值就达标。").step(COMPARE,"比较窗口和与总和下限。");
+            if (sum >= limit) { // 比较窗口和与总和下限。
+                ++total; // 计入当前窗口。
+                //> t.var("total",total).step(UPDATE_VARIABLE,"计入当前窗口。");
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

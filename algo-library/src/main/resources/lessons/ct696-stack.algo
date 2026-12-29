@@ -1,0 +1,47 @@
+name=验证前序遍历序列二叉搜索树 · 祖先栈维护下界
+topics=二叉树,栈队列与堆
+format=一行输入整数，空序列写 []，输出 true 或 false。
+boundary=序列至多 40 项，键在 1 至 10000 之间且互不相同。空序列视为空树。
+template=public boolean verifyPreorder(int[] a) {\n    Deque<Integer> stack = new ArrayDeque<>();\n    int low = 0;\n    for (int x : a) {\n        if (x <= low) {\n            return false;\n        }\n        while (!stack.isEmpty() && stack.peek() < x) {\n            low = stack.pop();\n        }\n        stack.push(x);\n    }\n    return true;\n}
+lc=255
+difficulty=2
+slug=verify-preorder-sequence-in-binary-search-tree
+scene=在 6 出现时逐个弹出祖先，确认后续还能不能再回到 5 的左侧。
+pre=搜索树中左侧键小于根，右侧键大于根，前序遍历先走完整左侧。
+idea=递减栈保存仍可向右转的祖先。读到大于栈顶的键就弹出并更新下界，若当前键低于下界则失败。
+proof=弹出的祖先已转入右子树，其值是以后不能越过的下界。没有弹栈时新值能接在栈顶左边，弹栈时可接到最后弹出点的右边且仍小于剩余栈顶，故未失败就能建出合法树。
+vars=stack 保存等待转向的祖先，low 是必须严格超过的下界，x 为当前键。
+invariant=栈从底到顶严格递减，low 只会升高。
+time=O(n)。每个键只进栈一次，最多出栈一次。
+space=O(n)。单调递减序列会保留全部键。
+mistakes=不能只和栈顶比较，转入右侧后的历史下界仍然有效。
+pitch=我用栈记录还能向右转的祖先，用一个下界记住已经离开的左侧区域。
+case=5 2 6 1 3 => false
+case=5 2 1 3 6 => true
+case=1 2 3 => true
+case=[] => true
+run=int[] a=in.ints(); in.check(a.length<=40,"至多 40 项。"); Set<Integer> seen=new HashSet<>(); for(int x:a) in.check(seen.add(in.range(x,1,10000)),"数值须互异。"); return s.verifyPreorder(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean verifyPreorder(int[] a) { // 验证给定前序序列。
+        //< __view.begin("").lane("a", ARRAY, a).show().step(START, "准备空祖先栈。");
+        Deque<Integer> stack = new ArrayDeque<>(); // 准备空祖先栈。
+        int low = 0; // 所有输入键为正。
+        //> __view.begin("").scalar("low", low).show().step(WRITE, "所有输入键为正。");
+        for (int x : a) { // 按前序处理每个键。
+            //< __view.begin("").scalar("x", x).scalar("low", low).lane("stack", STACK, stack).show().quiz("当前下界是多少？", low, "不能再回到已结束的左侧。").step(COMPARE, "不能再回到已结束的左侧。");
+            if (x <= low) { // 不能再回到已结束的左侧。
+                //< __view.begin("").scalar("low", low).scalar("x", x).show().step(RETURN_FUNCTION, "违反已知祖先的下界。");
+                return false; // 违反已知祖先的下界。
+            }
+            //< __view.begin("").scalar("x", x).scalar("low", low).lane("stack", STACK, stack).show().step(COMPARE, "转入更高祖先的右侧。");
+            while (!stack.isEmpty() && stack.peek() < x) { // 转入更高祖先的右侧。
+                low = stack.pop(); // 提高后续取值下界。
+                //> __view.begin("").lane("stack", STACK, stack).scalar("low", low).show().step(POP, "提高后续取值下界。");
+            }
+            stack.push(x); // 当前点成为新的待处理祖先。
+            //> __view.begin("").lane("stack", STACK, stack).scalar("x", x).show().step(PUSH, "当前点成为新的待处理祖先。");
+        }
+        //< __view.begin("").scalar("low", low).lane("stack", STACK, stack).show().step(RETURN_FUNCTION, "所有键都能安置。");
+        return true; // 所有键都能安置。
+    }
