@@ -1,0 +1,63 @@
+name=最多可以参加的会议数目 · 按日扫描与截止日最小堆
+topics=贪心,栈队列与堆
+format=一行输入各场的开始日和结束日，同一对用空格分开，各场之间用分号。空列表写 []。输出最大场数。
+boundary=演示范围为 0 至 32 场。日期是 1 至 100000 的整数，开始日不晚于结束日。
+template=public int maxEvents(int[][] events) {\n    Arrays.sort(events, (a, b) -> a[0] == b[0] ? a[1] - b[1] : a[0] - b[0]);\n    PriorityQueue<Integer> ends = new PriorityQueue<>();\n    int day = 0, i = 0, count = 0;\n    while (i < events.length || !ends.isEmpty()) {\n        if (ends.isEmpty()) {\n            day = events[i][0];\n        }\n        while (i < events.length && events[i][0] <= day) {\n            ends.add(events[i][1]);\n            i++;\n        }\n        while (!ends.isEmpty() && ends.peek() < day) {\n            ends.remove();\n        }\n        if (!ends.isEmpty()) {\n            ends.remove();\n            count++;\n            day++;\n        }\n    }\n    return count;\n}
+lc=1353
+difficulty=2
+slug=maximum-number-of-events-that-can-be-attended
+scene=比较首日能参加的两场会议。如果把截止日为 2 的会议提前到第 1 天，另一场还来得及参加吗？
+pre=最小堆能随时给出所有候选会议中最近的截止日。开始日和结束日当天都允许到场。
+idea=按开始日整理会议，逐日将已经开放的截止日入堆，丢掉已经过期的项，再取截止日最小的一场。无候选时跳过没有会议的日期。
+proof=若最优日程今天选了另一场，且首选会议在以后参加，可交换这两场，因为被换后的那场今天已开放且截止不早于首选会议。若首选未安排，则直接替换今天的会议。今天空闲时同样可提前或补入首选，逐日固定选择仍能保持最优。
+vars=i 指向首场尚未开放的会议，day 是当前日期，ends 保存待选截止日，count 记录已参加场数。
+invariant=清理过期项后，堆中恰好是今天开放且尚未参加的会议，每场各占一个位置。
+time=O(n log n)。排序后每场至多入堆和出堆各一次，清空堆后可直接跳过空档。
+space=O(n)。候选堆最多保存全部截止日，排序工作区至多线性。
+mistakes=截止日等于今天仍可参加。若把同一天结束的两场合并，可能会漏掉原本可安排在不同日期的会议。
+pitch=我每天先看哪些场次已经开始，把最赶时间的那一场安排在今天，留给未来的选择就更多。
+case=1 2;1 1;2 3 => 3
+case=[] => 0
+case=1 1;1 1 => 1
+case=3 4;1 2;1 2;2 2 => 3
+case=1 1;100000 100000 => 2
+case=5 5;5 6;6 6;5 5 => 2
+run=int[][] events = in.grid(); in.check(events.length <= 32, "最多 32 场。"); for (int[] e : events) in.check(e.length == 2 && 1 <= e[0] && e[0] <= e[1] && e[1] <= 100000, "需要起止日，范围 1 至 100000。"); return s.maxEvents(events);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxEvents(int[][] events) { // 每场只占一天，同一天最多选择一场。
+        //< __view.begin("").grid("events", events).show().step(START, "按开始日升序排列，同日起始时按结束日排列。");
+        Arrays.sort(events, (a, b) -> a[0] == b[0] ? a[1] - b[1] : a[0] - b[0]); // 按开始日升序排列，同日起始时按结束日排列。
+        PriorityQueue<Integer> ends = new PriorityQueue<>(); // 空堆等待首批开放的会议。
+        //> __view.begin("").grid("events", events).lane("ends", HEAP, ends).show().step(WRITE, "空堆等待首批开放的会议。");
+        int day = 0, i = 0, count = 0; // 从首场出发，尚未参加任何会议。
+        //> __view.begin("").grid("events", events).scalar("day", day).scalar("i", i).scalar("count", count).show().step(WRITE, "从首场出发，尚未参加任何会议。");
+        while (i < events.length || !ends.isEmpty()) { // 继续处理未开放或仍在堆里的会议。
+            //< __view.begin("").grid("events", events, i, 0).scalar("day", day).lane("ends", HEAP, ends).scalar("count", count).show().quiz("可以跳到下一场开始日吗？", ends.isEmpty(), "堆为空时，下一场开始之前都无事可做。").step(COMPARE, "堆为空时，下一场开始之前都无事可做。");
+            if (ends.isEmpty()) { // 堆为空时，下一场开始之前都无事可做。
+                day = events[i][0]; // 直接跳过空闲日。
+                //> __view.begin("").grid("events", events, i, 0).scalar("day", day).scalar("count", count).show().step(MOVE_POINTER, "直接跳过空闲日。");
+            }
+            while (i < events.length && events[i][0] <= day) { // 把截至今天已开放的会议全部加入。
+                ends.add(events[i][1]); // 放入截止日，堆顶最早到期。
+                //> __view.begin("").grid("events", events, i, 0).scalar("day", day).lane("ends", HEAP, ends).scalar("count", count).show().step(ENQUEUE, "放入截止日，堆顶最早到期。");
+                i++; // 推进至下一场未入堆的会议。
+                //> __view.begin("").scalar("i", i).scalar("day", day).lane("ends", HEAP, ends).scalar("count", count).show().step(MOVE_POINTER, "推进至下一场未入堆的会议。");
+            }
+            while (!ends.isEmpty() && ends.peek() < day) { // 严格早于今天才算过期。
+                ends.remove(); // 移除已无法参加的会议。
+                //> __view.begin("").scalar("day", day).lane("ends", HEAP, ends).scalar("count", count).show().step(DELETE, "移除已无法参加的会议。");
+            }
+            //< __view.begin("").scalar("day", day).lane("ends", HEAP, ends).scalar("count", count).show().step(COMPARE, "清理后仍有候选才安排今天。");
+            if (!ends.isEmpty()) { // 清理后仍有候选才安排今天。
+                ends.remove(); // 今天参加截止日最早的一场。
+                //> __view.begin("").scalar("day", day).lane("ends", HEAP, ends).scalar("count", count).show().step(DEQUEUE, "今天参加截止日最早的一场。");
+                count++; // 已参加场数增加一。
+                //> __view.begin("").scalar("day", day).lane("ends", HEAP, ends).scalar("count", count).show().step(UPDATE_VARIABLE, "已参加场数增加一。");
+                day++; // 今天已被占用，转到次日。
+                //> __view.begin("").scalar("day", day).lane("ends", HEAP, ends).scalar("count", count).show().step(MOVE_POINTER, "今天已被占用，转到次日。");
+            }
+        }
+        //< __view.begin("").scalar("day", day).scalar("count", count).show().step(RETURN_FUNCTION, "所有场次处理完成。");
+        return count; // 所有场次处理完成。
+    }

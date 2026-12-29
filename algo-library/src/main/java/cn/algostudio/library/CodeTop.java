@@ -8,7 +8,8 @@ public final class CodeTop {
     public static final String DATE = "2026-12-29";
     public static final int FIRST = 100;
     public static final int MIDDLE = 300;
-    public static final int LIMIT = 500;
+    public static final int TOP_500 = 500;
+    public static final int LIMIT = 510;
     public record Method(String id, String name) {
         public Lesson lesson() { return Catalog.get(id); }
     }
@@ -49,7 +50,7 @@ public final class CodeTop {
     public static List<Entry> all() { return INDEX.entries(); }
     public static List<Entry> top100() { return all().subList(0, FIRST); }
     public static List<Entry> top300() { return all().subList(0, MIDDLE); }
-    public static List<Entry> top500() { return all(); }
+    public static List<Entry> top500() { return all().subList(0, TOP_500); }
     /** Rank is 1-based and always refers to the full snapshot, regardless of a sidebar filter. */
     public static Optional<Entry> atRank(int rank) {
         return rank < 1 || rank > all().size() ? Optional.empty() : Optional.of(all().get(rank-1));
@@ -72,7 +73,7 @@ public final class CodeTop {
         var bySolver = new LinkedHashMap<String,Entry>();
         var keys = new HashSet<String>();
         int last = Integer.MAX_VALUE;
-        for(String line : List.of("codetop100.tsv","codetop101-300.tsv","codetop301-500.tsv").stream().flatMap(name->Catalog.read(name).lines()).toList()){
+        for(String line : List.of("codetop100.tsv","codetop101-300.tsv","codetop301-500.tsv","codetop501-510.tsv").stream().flatMap(name->Catalog.read(name).lines()).toList()){
             if(line.isBlank())continue;
             String[] f = line.split("\\t",-1);
             if(f.length!=11 || !f[8].matches("[01]"))throw new IllegalStateException("CodeTop 课程资料不完整");

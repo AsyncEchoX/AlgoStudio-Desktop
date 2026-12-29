@@ -34,7 +34,7 @@ public final class RankUiAudit {
             root.resize(240,710);layout(root);
             var mode=(ComboBox<String>)bar.lookup("#course-mode");
             var entries=CodeTop.all();
-            check(entries.size()==500,"mapping");
+            check(entries.size()==CodeTop.LIMIT,"mapping");
             for(int cap:List.of(100,300,500)){
                 var shortcut=(Button)bar.lookup("#browse-ct"+cap);
                 check(shortcut!=null&&shortcut.getAccessibleText().contains("CodeTop "+cap),"missing shortcut "+cap);
@@ -54,8 +54,9 @@ public final class RankUiAudit {
                     }
                 }
             }
+            mode.setValue("CodeTop 全榜");bar.refresh();
             var all=rows(bar);
-            check(all.size()==500,"rank count "+all.size());
+            check(all.size()==entries.size(),"rank count "+all.size());
             var values=new TreeMap<Integer,List<Object>>();
             var added=new ArrayList<>();
             var groups=new HashSet<String>();
@@ -133,7 +134,7 @@ public final class RankUiAudit {
             }
             bar.search.clear();
             mode.setValue("按最优解分类");bar.refresh();List<?> grouped=query(bar,"ct");
-            check(grouped.size()==570&&grouped.containsAll(all)&&groups.size()==70,"category membership");
+            check(grouped.size()==all.size()+groups.size()&&grouped.containsAll(all),"category membership");
             for(var e:entries){
                 var hits=query(bar,e.sourceTitle());
                 var first=entries.stream().filter(it->it.matchesTitle(e.sourceTitle())).findFirst().orElseThrow();
@@ -144,17 +145,17 @@ public final class RankUiAudit {
                 var group=(ListCell<?>)bar.tree.lookupAll(".list-cell").stream().filter(x->x instanceof ListCell<?> c&&c.getIndex()==0&&!c.isEmpty()).findFirst().orElseThrow();
                 check(group.lookupAll(".label").stream().anyMatch(x->e.category().equals(((Label)x).getText())),"category "+e.rank());
             }
-            check(renders==4500&&rankSearches==2000,"incomplete badge checks");
-            System.out.println("PASS: "+rankSearches+" rank and badge queries; "+renders+" rendered badges; 70 categories; 26 original additions; min margin "+minMargin);
+            check(renders==9*entries.size()&&rankSearches==4*entries.size(),"incomplete badge checks");
+            System.out.println("PASS: "+rankSearches+" rank and badge queries; "+renders+" rendered badges; "+groups.size()+" categories; 26 original additions; min margin "+minMargin);
             Files.writeString(report,tsv.toString());
             bar.search.clear();mode.setValue("按出现次数");bar.refresh();
             var listed=rows(bar);
             var expected=Catalog.all().stream().filter(l->CodeTop.forProblem(l.id()).map(it->it.preferred(l.id())).orElse(true))
                     .sorted(Comparator.comparingInt((Lesson l)->CodeTopFrequency.of(l.id()).order()).thenComparing(Lesson::name)).toList();
-            check(listed.size()==540&&listed.size()==expected.size()&&listed.subList(0,500).equals(all),"all question order");
+            check(listed.size()==expected.size()&&listed.subList(0,entries.size()).equals(all),"all question order");
             var extra=new StringBuilder("lesson\tkind\tkey\trank\tfrequency\ttheme\twidth\tbadge_width\tright_margin\tstatus\n");
             int total=0;
-            for(int i=500;i<expected.size();i++){
+            for(int i=entries.size();i<expected.size();i++){
                 var lesson=expected.get(i);
                 var f=CodeTopFrequency.of(lesson.id());
                 var row=listed.get(i);
@@ -193,9 +194,9 @@ public final class RankUiAudit {
                     }
                 }
             }
-            check(total==360,"incomplete additional badge checks");
+            check(total==9*(expected.size()-entries.size()),"incomplete additional badge checks");
             Files.writeString(report.resolveSibling("extra-rank-ui.tsv"),extra.toString());
-            System.out.println("PASS: 40 further lessons, "+total+" badges, including related and unavailable counts");
+            System.out.println("PASS: "+(expected.size()-entries.size())+" further lessons, "+total+" badges, including related and unavailable counts");
         }
     }
     public static void main(String[] args)throws Exception{

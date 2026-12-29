@@ -10,11 +10,13 @@ python3 -X utf8 -B tools/verify-exam-queries.py
 python3 -X utf8 -B tools/check-reports.py --native-only
 ~~~
 
-当前应看到 `500/1160 ranked`、`1108 methods`、`1148 lessons`、`6605 cases`、`660 pending`。SQL 示例应通过 10 项。第三条命令从存档重建高亮与真实停靠点的顺序，不会启动调试器。将第一条命令的 `10` 改为 `660` 并把标准输出重定向到工作区外的 TSV 文件，就能得到完整待办清单，摘要写入标准错误。
+当前开发进度见[分批记录](EXPANSION.md)。原始交接提交 `27ceac9` 的结果为 `500/1160 ranked`、`1108 methods`、`1148 lessons`、`6605 cases`、`660 pending`。SQL 示例应通过 10 项。第三条命令从存档重建高亮与真实停靠点的顺序，不会启动调试器。将第一条命令的 `10` 改为 `660` 并把标准输出重定向到工作区外的 TSV 文件，就能得到完整待办清单，摘要写入标准错误。
 
 [仓库](https://github.com/AsyncEchoX/AlgoStudio-Desktop) · [云端构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml) · [测试进度](../TEST_REPORT.md) · [课件规范](../LESSON_FORMAT.md) · [架构](../ARCHITECTURE.md) · [使用说明](../USER_GUIDE.md)
 
-## 本次交接的界线
+带 `[handoff]` 标记的仓库所有者推送会在打包及摘要检查通过后，使用同一次运行的 Windows 构建产物恢复各项检查。各作业使用隔离的工作区，分别上传报告。日常开发提交不含这个标记。请勿用旧的待办文件重复提交已核实的耗时回放。
+
+## 原始交接的界线
 
 - 本次提交源码和进度。已安装的稳定版继续保留，未将中间安装包作为正式版发布。待三语言和最终安装验收全部通过，再更新本机至 1.3.0。保留旧数据、草稿、笔记和之前发布的版本。
 - 题库已有三档入口和算法分类。前 100 题有 279 种解法，前 300 题有 697 种，前 500 题有 1,108 种。每种解法提供 Java、C++、Python。前 500 共 126 道简单、295 道中等、79 道困难，按首选解法分为 70 组。
@@ -94,7 +96,7 @@ python -X utf8 -B tools/check-exercises.py --all-files --jobs 1 --reuse docs/rep
 1. 从 `tools/cloud-check.py --next N` 获取下一批，检查题号、次数、题名、题型和可用链接。更新快照时保留旧文件及日期，按题目标识做差异表。不要用当前名次替换已有课例 ID，也不要把缺失的次数当作 0。
 2. 在 [resources](../algo-library/src/main/resources) 下新增连续段，例如 `codetop501-510.tsv`。沿用现有 11 列顺序，依次为排名、题目标识、难度、次数、原课例、首选课例、显示题名、首选分类、历史补充标志、选择理由、原榜题名。原课例与首选课例可以不同。同步更新 `solutions.tsv`，首选解法排在该题第一位，每题至少两种有实质差异的方法。写明适用前提、时间和空间权衡，原有其他方法保留。
 3. 每种方法按[课件规范](../LESSON_FORMAT.md)补齐 `lessons/<id>.algo`、`cpp/<id>.cpp`、`python/<id>.py`。Java 由课件编织生成，C++ 与 Python 行标记必须对应同一教学事件。提供可复制的独立中文题意、输入输出、至少三组样例及边界、反例、证明、复杂度、力扣直达链接。核实有代码随想录讲解再填 `tutorials.tsv`，区分原题、相关题与专题。更新 `questions.tsv`，避免复制他人完整题解。
-4. 维护 [CodeTop.java](../algo-library/src/main/java/cn/algostudio/library/CodeTop.java) 的文件列表、上限与 `top500()` 语义。现在 `top500()` 返回 `all()`，扩容后必须固定为前 500 条。同步维护 `CodeTopFrequency`、`Catalog` 和 [Sidebar.java](../algo-desktop/src/main/java/cn/algostudio/desktop/Sidebar.java)。保留 100、300、500 快捷入口，在算法分类和全量榜单中展示已完成题目，搜索支持四位名次。未完成题目不显示为可播放。
+4. 维护 [CodeTop.java](../algo-library/src/main/java/cn/algostudio/library/CodeTop.java) 的文件列表、上限与 `top500()` 语义。扩容后 `top500()` 已固定为前 500 条，`all()` 返回当前已完成的题目。同步维护 `CodeTopFrequency`、`Catalog` 和 [Sidebar.java](../algo-desktop/src/main/java/cn/algostudio/desktop/Sidebar.java)。保留 100、300、500 快捷入口，在算法分类和全量榜单中展示已完成题目，搜索支持四位名次。未完成题目不显示为可播放。
 5. 搜索 `500`、`1108`、`1148`、`6605` 等旧断言，按用途区分固定榜单大小和动态总数。尤其检查 `CodeTopTest`、`CourseRelease`、`RankUiAudit`、`ContinuityAudit`、`tools/continuity.ps1` 的三位排名表达式和计数，以及 `tools/check-oracles.py` 的参考范围。为新增题配置 [独立参考实现](../tools/references)，对合法多答案、原地修改、溢出、随机数和状态对象分别制定判定条件。
 6. 运行目录检查、算法测试和独立判定。以可信练习包执行 `python -X utf8 -B tools/check-oracles.py --zip dist/AlgoStudio-Exercises.zip --only 499 500` 可检查当前样例流程，接入新参考后改为本批名次。执行 `tools/codetop-guide.py`、`tools/question-guide.py` 更新索引，用 `--check` 校验。通过构建刷新覆盖表。最后做 Java、C++、Python 的逐步调试与真实回放，再更新文档和报告。
 7. 若分工并行，按课例范围或语言文件划分写入权限，公共 TSV、编织器、UI、构建脚本和合并报告只由一人修改。实机帧率测试与其他重载任务串行。提交前排除个人学习库、备份、令牌、构建缓存、运行日志和未核验的安装程序。

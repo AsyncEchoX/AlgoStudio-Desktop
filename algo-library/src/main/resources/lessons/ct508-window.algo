@@ -1,0 +1,52 @@
+name=乘积小于K的子数组 · 维护乘积的滑动窗口
+topics=滑动窗口,数组与双指针
+format=第一行输入空格分隔的正整数数组，第二行输入 k。输出满足条件的非空连续子数组个数。
+lc=713
+slug=subarray-product-less-than-k
+difficulty=2
+boundary=数组长度 1 至 64，元素在 1 至 1000 之间。k 的范围为 0 至 1000000。乘积恰好等于 k 时不计入。
+scene=在乘积刚好达到阈值时收缩窗口，数清当前右端点还能搭配几个起点。
+pre=正整数都至少为一，移除窗口最左侧的因子不会增大乘积，因此可行的起点形成连续的一段。
+idea=右端每次加入一个元素，只要乘积仍然过大就从左除去因子。合法窗口内的每个起点都能和当前右端组成一个答案。
+proof=上一次被排除的起点在乘入新因子后依然不合法。收缩到首次合法后，更靠右的起点都合法，故新增数量等于窗口长度。按右端点分类既不遗漏也不重复。
+vars=left 和 right 为闭区间两端，product 记录乘积，空窗口约定为一。total 累计各轮贡献。
+invariant=每轮结束后，left 是最早的合法起点；若没有合法起点，它等于 right+1。
+time=O(n)。两个边界各向右移动至多 n 次。
+space=O(1)。只保留乘积、计数与两个下标，不含输入。
+mistakes=阈值小于或等于一时空窗口的乘积也不小于阈值，必须检查窗口是否非空，避免越界。
+pitch=我按末尾分组。因为去掉正整数因子不会让乘积变大，缩到首次合法时，整个窗口的长度就是这轮新增的答案数。
+template=public int numSubarrayProductLessThanK(int[] nums, int k) {\n    int total = 0;\n    int left = 0;\n    long product = 1;\n    for (int right = 0; right < nums.length; ++right) {\n        product *= nums[right];\n        while (left <= right && product >= k) {\n            product /= nums[left];\n            ++left;\n        }\n        total += right - left + 1;\n    }\n    return total;\n}
+case=10 5 2 6|100 => 8
+case=1 1 1|2 => 6
+case=1 2|1 => 0
+case=1|0 => 0
+case=5 1 5|5 => 1
+case=1000 1000 1|1000000 => 4
+run=int[] nums = in.ints(); in.range(nums.length, 1, 64); for (int x : nums) in.range(x, 1, 1000); return s.numSubarrayProductLessThanK(nums, in.range(in.num(), 0, 1000000));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numSubarrayProductLessThanK(int[] nums, int k) { // 右端每次加入一个元素，只要乘积仍然过大就从左除去因子。合法窗口内的每个起点都能和当前右端组成一个答案。
+        //< __view.begin("").lane("nums",ARRAY,nums).scalar("k",k).show().quiz("乘积等于阈值时应当计数吗？", false, "题目要求严格小于阈值。").step(START, "在乘积刚好达到阈值时收缩窗口，数清当前右端点还能搭配几个起点。");
+        int total = 0; // 尚未发现任何合法的非空区间。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("total",total).scalar("k",k).show().step(UPDATE_VARIABLE, "尚未发现任何合法的非空区间。");
+        int left = 0; // 左边界从数组首项出发。
+        //> __view.begin("").lane("nums",ARRAY,nums,"left",left).scalar("left",left).scalar("total",total).scalar("k",k).show().step(MOVE_POINTER, "左边界从数组首项出发。");
+        long product = 1; // 空区间的乘积设为一，以便乘入首项。
+        //> __view.begin("").lane("nums",ARRAY,nums,"left",left).scalar("left",left).scalar("product",product).scalar("total",total).scalar("k",k).show().step(UPDATE_VARIABLE, "空区间的乘积设为一，以便乘入首项。");
+        for (int right = 0; right < nums.length; ++right) { // 向右选择下一个终点。
+        //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("product",product).scalar("total",total).scalar("k",k).show().step(ENTER_LOOP, "向右选择下一个终点。");
+            product *= nums[right]; // 乘入新因子，得到当前区间的乘积。
+            //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("product",product).scalar("total",total).scalar("k",k).show().quiz("当前区间乘积是多少？", product, "用之前的乘积乘以新加入的元素。").step(UPDATE_VARIABLE, "乘入新因子，得到当前区间的乘积。" + "  " + TraceBuilder.print(product));
+            while (left <= right && product >= k) { // 窗口非空且乘积达到或超过阈值，必须缩短。
+            //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("product",product).scalar("total",total).scalar("k",k).show().step(ENTER_LOOP, "窗口非空且乘积达到或超过阈值，必须缩短。");
+                product /= nums[left]; // 除掉左端的正整数因子，除法一定整除。
+                //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("product",product).scalar("total",total).scalar("k",k).show().step(UPDATE_VARIABLE, "除掉左端的正整数因子，除法一定整除。" + "  " + TraceBuilder.print(product));
+                ++left; // 把左边界移到仍留在窗口中的第一项。
+                //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("product",product).scalar("total",total).scalar("k",k).show().step(MOVE_POINTER, "把左边界移到仍留在窗口中的第一项。");
+            }
+            total += right - left + 1; // 每个保留的起点都贡献一个答案，空窗口贡献零。
+            //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("product",product).scalar("total",total).scalar("k",k).show().quiz("这个右端点新增了几个答案？", right-left+1, "窗口的每个非空后缀都符合条件。").step(UPDATE_VARIABLE, "每个保留的起点都贡献一个答案，空窗口贡献零。" + "  " + TraceBuilder.print(total));
+        }
+        //< __view.begin("").lane("nums",ARRAY,nums).scalar("total",total).scalar("k",k).show().step(RETURN_FUNCTION, "返回合法区间总数。" + "  " + TraceBuilder.print(total));
+        return total; // 返回合法区间总数。
+    }

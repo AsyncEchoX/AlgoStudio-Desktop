@@ -1,5 +1,6 @@
 package cn.algostudio.desktop;
 import cn.algostudio.storage.Store;
+import cn.algostudio.library.CodeTop;
 import javafx.application.*;
 import javafx.scene.*;
 import javafx.scene.control.*;
@@ -104,7 +105,7 @@ public final class GroupAudit {
                             }
                             groups++;
                         }
-                        check(groups==(kind==0?17:70),"groups "+groups);
+                        check(groups==(kind==0?17:CodeTop.all().stream().map(CodeTop.Entry::category).distinct().count()),"groups "+groups);
                         String line=theme+"\t"+w+"\t"+name+"\t"+bar.search.getText()+"\t"+groups+"\t"+(events-initial)+"\tPASS";
                         System.out.println(line);out.write(line+"\n");out.flush();
                     }
@@ -123,7 +124,7 @@ public final class GroupAudit {
                     System.out.println(spot+" PASS");
                 }
             }
-            check(events==11313,"click count "+events);
+            check(events==9*(1+8*(17+2*CodeTop.all().stream().map(CodeTop.Entry::category).distinct().count())),"click count "+events);
             bar.search.clear();mode.setValue("算法分类");bar.refresh();
             root.getStyleClass().removeAll("light","beige");root.resize(304,586);layout();
             int math=bar.tree.getItems().size()-1;

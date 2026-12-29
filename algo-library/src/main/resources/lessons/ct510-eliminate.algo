@@ -1,0 +1,107 @@
+name=从英文中重建数字 · 动态寻找独占字母并消去数词
+topics=字符串,哈希表
+format=输入一行小写字母，不含空格。输出一行按数字大小非递减排列的数字字符串。
+lc=423
+slug=reconstruct-original-digits-from-english
+difficulty=2
+boundary=输入为 1 至 100 个小写英文字母，保证来自完整数词组合。数字 0 至 9 依次写作 zero、one、two、three、four、five、six、seven、eight、nine。
+scene=从数词表找出只属于一个候选词的字母，消去该词后，再检查其他字母的归属是否改变。
+pre=一个数词可能重复使用字母，例如 nine 用了两次 n。只用在全部未处理拼写中总共出现一次的字母作为线索。
+idea=维护未处理单词合起来的字母使用次数。选取一个使用次数为一的字母确定所属单词的份数，再同时更新剩余字母和未处理单词表。
+proof=在未处理数词中，独占字母只在所属词出现一次，它的剩余频次就是该词份数。删除这些份数以及词表中的这一项后，剩余输入仍能由剩余词组成。偶数词各有独占字母，去掉偶数后可依次用 h、f、s、o、i 确定其余数字，因此总能继续。
+vars=words 存拼写，owners 数每个字母在尚未处理的所有拼写中出现几次。freq 是剩余字母，count 为 −1 时表示尚未处理。
+invariant=每轮恰好删除一个候选词，即使它在输入中出现零次也要从词表统计中去掉。
+time=O(n)。扫描 n 个输入字母，再对固定的十个词做至多十轮筛查，最后按序输出。
+space=O(1) 辅助空间。拼写、字母统计和数字次数大小固定，结果缓冲与返回值为 O(n)。
+mistakes=消去 three 时，两个 e 都要从剩余字母中扣除。更新词表时每个位置只扣一次，与输入中的份数无关。
+pitch=我让程序自己寻找独占字母。每解决一个数词就更新字母表，让原先共享的字母也有机会成为线索，不用手写每个数字的方程。
+template=public String originalDigits(String s) {\n    int[] freq = new int[26];\n    for (int i = 0; i < s.length(); ++i) {\n        int index = s.charAt(i) - 'a';\n        ++freq[index];\n    }\n    int[] count = new int[10];\n    Arrays.fill(count, -1);\n    String[] words = {"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"};\n    int[] owners = new int[26];\n    for (String word : words) {\n        for (char ch : word.toCharArray()) {\n            ++owners[ch - 'a'];\n        }\n    }\n    for (int step = 0; step < 10; ++step) {\n        int digit = 0;\n        while (digit < 10) {\n            if (count[digit] < 0) {\n                for (char ch : words[digit].toCharArray()) {\n                    int index = ch - 'a';\n                    if (owners[index] == 1) {\n                        count[digit] = Math.max(0, freq[index]);\n                        break;\n                    }\n                }\n                if (count[digit] >= 0) {\n                    break;\n                }\n            }\n            ++digit;\n        }\n        for (char ch : words[digit].toCharArray()) {\n            int index = ch - 'a';\n            freq[index] -= count[digit];\n            --owners[index];\n        }\n    }\n    StringBuilder out = new StringBuilder();\n    for (int d = 0; d < 10; ++d) {\n        for (int i = 0; i < count[d]; ++i) {\n            out.append(d);\n        }\n    }\n    return out.toString();\n}
+case=owoztneoer => 012
+case=fviefuro => 45
+case=zerozero => 00
+case=nine => 9
+case=oneoneone => 111
+case=eightthreesevenninesixfive => 356789
+case=zeroonetwothreefourfivesixseveneightnine => 0123456789
+run=String text = in.line(); in.check(text.matches("[a-z]{1,100}"), "请输入 1 至 100 个小写英文字母。"); String digits = s.originalDigits(text); String[] words = {"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"}; int[] bag = new int[26]; for (char ch : text.toCharArray()) ++bag[ch - 'a']; for (char d : digits.toCharArray()) for (char ch : words[d - '0'].toCharArray()) --bag[ch - 'a']; for (int x : bag) in.check(x == 0, "字母无法组成完整的英文数字。"); return digits;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String originalDigits(String s) { // 维护未处理单词合起来的字母使用次数。选取一个使用次数为一的字母确定所属单词的份数，再同时更新剩余字母和未处理单词表。
+        //< __view.begin("").lane("s",STRING,s).show().quiz("输入共含几个字母？", s.length(), "每个字母在频次表中贡献一次。").step(START, "从数词表找出只属于一个候选词的字母，消去该词后，再检查其他字母的归属是否改变。");
+        int[] freq = new int[26]; // 为小写字母 a 至 z 各准备一个计数位置。
+        //> __view.begin("").lane("s",STRING,s).lane("freq",ARRAY,freq).show().step(UPDATE_VARIABLE, "为小写字母 a 至 z 各准备一个计数位置。");
+        for (int i = 0; i < s.length(); ++i) { // 从左向右读取一个字母。
+        //> __view.begin("").lane("s",STRING,s,"i",i).scalar("i",i).lane("freq",ARRAY,freq).show().step(READ, "从左向右读取一个字母。");
+            int index = s.charAt(i) - 'a'; // 将字母映射到下标 0 至 25。
+            //> __view.begin("").lane("s",STRING,s,"i",i).scalar("i",i).lane("freq",ARRAY,freq,"index",index).scalar("index",index).show().step(UPDATE_VARIABLE, "将字母映射到下标 0 至 25。");
+            ++freq[index]; // 该字母的出现次数增加一。
+            //> __view.begin("").lane("s",STRING,s,"i",i).lane("freq",ARRAY,freq,"index",index).scalar("index",index).show().quiz("这个字母现在出现了几次？", freq[index], "将刚读到的这一次也计算在内。").step(WRITE, "该字母的出现次数增加一。" + "  " + TraceBuilder.print(freq[index]));
+        }
+        int[] count = new int[10]; // 为数字 0 至 9 逐个记录出现次数。
+        //> __view.begin("").lane("freq",ARRAY,freq).lane("count",ARRAY,count).show().step(UPDATE_VARIABLE, "为数字 0 至 9 逐个记录出现次数。");
+        Arrays.fill(count, -1); // 用 −1 区分尚未确认和已确认为零的数字。
+        //> __view.begin("").lane("count",ARRAY,count).lane("freq",ARRAY,freq).show().step(WRITE, "用 −1 区分尚未确认和已确认为零的数字。");
+        String[] words = {"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"}; // 按数字下标存放所有候选拼写。
+        //> __view.begin("").lane("words",ARRAY,words).lane("count",ARRAY,count).show().step(UPDATE_VARIABLE, "按数字下标存放所有候选拼写。");
+        int[] owners = new int[26]; // 另开一张表记录字母在候选拼写中的使用次数。
+        //> __view.begin("").lane("owners",ARRAY,owners).lane("words",ARRAY,words).show().step(UPDATE_VARIABLE, "另开一张表记录字母在候选拼写中的使用次数。");
+        for (String word : words) { // 依次处理十个候选单词。
+        //> __view.begin("").lane("word",STRING,word).lane("owners",ARRAY,owners).show().step(ENTER_LOOP, "依次处理十个候选单词。");
+            for (char ch : word.toCharArray()) { // 逐个读取单词中的字母，重复字母需要重复计算。
+            //> __view.begin("").lane("word",STRING,word).scalar("ch",ch).lane("owners",ARRAY,owners).show().step(READ, "逐个读取单词中的字母，重复字母需要重复计算。");
+                ++owners[ch - 'a']; // 记录一次使用。
+                //> __view.begin("").lane("owners",ARRAY,owners,"ch",ch-'a').scalar("ch",ch).show().step(WRITE, "记录一次使用。");
+            }
+        }
+        for (int step = 0; step < 10; ++step) { // 每轮确认一个数字的出现次数。
+        //> __view.begin("").lane("owners",ARRAY,owners).lane("count",ARRAY,count).scalar("step",step).show().step(ENTER_LOOP, "每轮确认一个数字的出现次数。");
+            int digit = 0; // 从数字零开始寻找可确定的候选词。
+            //> __view.begin("").lane("count",ARRAY,count,"digit",digit).scalar("step",step).scalar("digit",digit).show().step(UPDATE_VARIABLE, "从数字零开始寻找可确定的候选词。");
+            while (digit < 10) { // 检查下一个候选词。
+            //> __view.begin("").lane("words",ARRAY,words,"digit",digit).lane("count",ARRAY,count,"digit",digit).scalar("digit",digit).show().step(ENTER_LOOP, "检查下一个候选词。");
+                //< __view.begin("").lane("words",ARRAY,words,"digit",digit).lane("count",ARRAY,count,"digit",digit).scalar("digit",digit).show().step(COMPARE, "跳过已经确定份数的数字。");
+                if (count[digit] < 0) { // 跳过已经确定份数的数字。
+                    for (char ch : words[digit].toCharArray()) { // 在候选词中寻找只出现一次的字母。
+                    //> __view.begin("").lane("words",ARRAY,words,"digit",digit).lane("owners",ARRAY,owners).scalar("digit",digit).scalar("ch",ch).show().step(READ, "在候选词中寻找只出现一次的字母。");
+                        int index = ch - 'a'; // 定位这个字母的计数位置。
+                        //> __view.begin("").lane("owners",ARRAY,owners,"index",index).scalar("ch",ch).scalar("index",index).scalar("digit",digit).show().step(UPDATE_VARIABLE, "定位这个字母的计数位置。");
+                        //< __view.begin("").lane("owners",ARRAY,owners,"index",index).scalar("ch",ch).scalar("index",index).scalar("digit",digit).show().step(COMPARE, "只有该词独占且只用一次的字母才能直接给出份数。");
+                        if (owners[index] == 1) { // 只有该词独占且只用一次的字母才能直接给出份数。
+                            count[digit] = Math.max(0, freq[index]); // 合法输入的剩余频次非负，直接给出份数。异常输入留给入口处核对。
+                            //> __view.begin("").lane("freq",ARRAY,freq,"index",index).lane("count",ARRAY,count,"digit",digit).scalar("ch",ch).scalar("digit",digit).show().step(WRITE, "合法输入的剩余频次非负，直接给出份数。异常输入留给入口处核对。" + "  " + TraceBuilder.print(count[digit]));
+                            //< __view.begin("").lane("count",ARRAY,count,"digit",digit).scalar("digit",digit).show().step(EXIT_LOOP, "已确定份数，无需再看剩余字母。");
+                            break; // 已确定份数，无需再看剩余字母。
+                        }
+                    }
+                    //< __view.begin("").lane("count",ARRAY,count,"digit",digit).scalar("digit",digit).show().step(COMPARE, "检查是否找到了本轮要消去的词。");
+                    if (count[digit] >= 0) { // 检查是否找到了本轮要消去的词。
+                        //< __view.begin("").lane("count",ARRAY,count,"digit",digit).scalar("digit",digit).show().step(EXIT_LOOP, "停止枚举数字，进入消去阶段。");
+                        break; // 停止枚举数字，进入消去阶段。
+                    }
+                }
+                ++digit; // 继续检查下一个候选数字。
+                //> __view.begin("").lane("count",ARRAY,count,"digit",digit).scalar("digit",digit).show().step(MOVE_POINTER, "继续检查下一个候选数字。");
+            }
+            for (char ch : words[digit].toCharArray()) { // 沿拼写逐个移除字母贡献。
+            //> __view.begin("").lane("words",ARRAY,words,"digit",digit).lane("count",ARRAY,count,"digit",digit).scalar("digit",digit).scalar("ch",ch).show().step(READ, "沿拼写逐个移除字母贡献。");
+                int index = ch - 'a'; // 定位要扣减的字母。
+                //> __view.begin("").lane("freq",ARRAY,freq,"index",index).scalar("ch",ch).scalar("digit",digit).scalar("index",index).show().step(UPDATE_VARIABLE, "定位要扣减的字母。");
+                freq[index] -= count[digit]; // 每份数词都会用掉当前字母一次。
+                //> __view.begin("").lane("freq",ARRAY,freq,"index",index).lane("count",ARRAY,count,"digit",digit).scalar("digit",digit).scalar("ch",ch).show().step(WRITE, "每份数词都会用掉当前字母一次。" + "  " + TraceBuilder.print(freq[index]));
+                --owners[index]; // 从候选词表中移除当前拼写位置。
+                //> __view.begin("").lane("owners",ARRAY,owners,"index",index).lane("freq",ARRAY,freq,"index",index).scalar("digit",digit).scalar("ch",ch).show().step(WRITE, "从候选词表中移除当前拼写位置。" + "  " + TraceBuilder.print(owners[index]));
+            }
+        }
+        StringBuilder out = new StringBuilder(); // 准备按下标顺序写出所有数字。
+        //> __view.begin("").lane("count",ARRAY,count).lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备按下标顺序写出所有数字。");
+        for (int d = 0; d < 10; ++d) { // 从小到大读取每个数字的份数。
+        //> __view.begin("").lane("count",ARRAY,count,"d",d).scalar("d",d).lane("out",RESULT,out).show().step(ENTER_LOOP, "从小到大读取每个数字的份数。");
+            for (int i = 0; i < count[d]; ++i) { // 各份单独写入，零和重复数字都保留。
+            //> __view.begin("").lane("count",ARRAY,count,"d",d).scalar("d",d).scalar("i",i).lane("out",RESULT,out).show().step(ENTER_LOOP, "各份单独写入，零和重复数字都保留。");
+                out.append(d); // 把当前数字追加到结果末尾。
+                //> __view.begin("").lane("count",ARRAY,count,"d",d).scalar("d",d).lane("out",RESULT,out).show().step(WRITE, "把当前数字追加到结果末尾。");
+            }
+        }
+        //< __view.begin("").lane("count",ARRAY,count).lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回升序排列的数字字符串。");
+        return out.toString(); // 返回升序排列的数字字符串。
+    }

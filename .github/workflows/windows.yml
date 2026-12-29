@@ -92,6 +92,49 @@ jobs:
             algo-library/build/reports/python-parity/results.tsv
             algo-library/build/release/ALGORITHM_COVERAGE.md
 
+  # Opt in on a development push. Each timing run gets an isolated VM.
+  handoff:
+    needs: package
+    if: >-
+      github.event_name == 'push' && github.actor == github.repository_owner &&
+      github.repository == 'AsyncEchoX/AlgoStudio-Desktop' &&
+      contains(github.event.head_commit.message, '[handoff]')
+    runs-on: windows-2025
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [exercises, python-lab, java, cpp, python, extra, upgrade, native, rank]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          architecture: x64
+      - uses: actions/download-artifact@v4
+        with:
+          name: AlgoStudio-Windows-x64
+          path: dist
+      - name: Check the three digests and resume a single audit
+        shell: pwsh
+        run: ./tools/resume-handoff.ps1 -Mode ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: handoff-${{ matrix.mode }}
+          if-no-files-found: warn
+          path: |
+            build/reports/exercise-check.tsv
+            build/python-audit-*/python-lab.tsv
+            build/continuity-*/*.tsv
+            build/upgrade-*/profile-upgrade.txt
+            build/trace-*/native-lines-*/results.tsv
+            build/trace-*/native-lines-*/expected.tsv
+            build/trace-*/native-lines-*/batch-*/native.tsv
+
   # Manual only. This command cannot create a tag or publish a release.
   draft-attachments:
     if: >-

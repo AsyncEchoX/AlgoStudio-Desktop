@@ -30,7 +30,7 @@ class QuestionTest {
                 }
             }
         }
-        assertEquals(19815,cases);
+        assertEquals(3 * 6735,cases);
         assertEquals(2,Catalog.all().stream().filter(l->Question.of(l.id()).companionSql().isPresent()).count());
         for(var m:CodeTop.atRank(421).orElseThrow().methods()){
             var q=Question.of(m.id());
@@ -66,8 +66,8 @@ class QuestionTest {
                 assertSame(f,CodeTopFrequency.of(item.lessonId()));
             });
         }
-        assertEquals(506,keys.size());
-        assertEquals(Map.of(CodeTopFrequency.Kind.TOP,1108,CodeTopFrequency.Kind.DIRECT,7,
+        assertEquals(516,keys.size());
+        assertEquals(Map.of(CodeTopFrequency.Kind.TOP,1128,CodeTopFrequency.Kind.DIRECT,7,
                 CodeTopFrequency.Kind.RELATED,28,CodeTopFrequency.Kind.UNLISTED,5),counts);
         assertEquals("CT 101 · 65 次",CodeTopFrequency.of("daily").badge());
         assertEquals("CT 102 · 64 次",CodeTopFrequency.of("heap-sort").badge());

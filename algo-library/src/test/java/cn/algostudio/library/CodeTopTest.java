@@ -44,7 +44,8 @@ class CodeTopTest {
             "786,剑指 Offer 63,1423,256,1120,274,1235,1091,1002,263,1249,1254,90,976,983,"+
             "369,738,463,687,632,814,399,52,633,820,1209,补充题11,132,205,387,"+
             "539,311,473,796,面试题 08.02,1424,27,1325,面试题 01.05,303,393,面试题 08.05,513,785,1031,"+
-            "剑指 Offer 15,剑指 Offer 59 - II,428,剑指 Offer 58 - I,404";
+            "剑指 Offer 15,剑指 Offer 59 - II,428,剑指 Offer 58 - I,404,"+
+            "449,1353,剑指 Offer 19,剑指 Offer 53 - II,229,1186,1129,713,310,423";
 
     @Test void snapshotAndPreferredAlgorithms() {
         int[] expectedFrequency={
@@ -67,7 +68,8 @@ class CodeTopTest {
                 8,8,8,8,8,8,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
                 7,7,7,7,7,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,
                 6,6,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,
-                5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5};
+                5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,
+                5,5,5,5,4,4,4,4,4,4};
         assertArrayEquals(expectedFrequency,CodeTop.all().stream().mapToInt(CodeTop.Entry::frequency).toArray());
         assertEquals(Arrays.asList(KEYS.split(",")),CodeTop.all().stream().map(CodeTop.Entry::key).toList());
         var seen=new HashSet<String>();
@@ -92,13 +94,17 @@ class CodeTopTest {
             total[e.difficulty()-1]++;
             if(e.added())added[e.difficulty()-1]++;
         }
-        assertArrayEquals(new int[]{126,295,79},total);
-        assertEquals(500,CodeTop.LIMIT);
-        assertEquals(CodeTop.all(),CodeTop.top500());
+        assertArrayEquals(new int[]{127,303,80},total);
+        assertEquals(510,CodeTop.LIMIT);
+        assertArrayEquals(new int[]{126,295,79},levels(CodeTop.top500()));
+        assertEquals(CodeTop.all().subList(0,500),CodeTop.top500());
+        assertEquals("449",CodeTop.atRank(501).orElseThrow().key());
+        assertEquals("LCR 137",Problem.of(CodeTop.atRank(503).orElseThrow().lesson()).code());
+        assertEquals("LCR 173",Problem.of(CodeTop.atRank(504).orElseThrow().lesson()).code());
         assertEquals(100,CodeTop.top100().size());
         assertEquals(300,CodeTop.top300().size());
-        assertEquals(70,CodeTop.all().stream().map(CodeTop.Entry::category).distinct().count());
-        assertTrue(CodeTop.atRank(0).isEmpty()&&CodeTop.atRank(501).isEmpty());
+        assertEquals(70,CodeTop.top500().stream().map(CodeTop.Entry::category).distinct().count());
+        assertTrue(CodeTop.atRank(0).isEmpty()&&CodeTop.atRank(CodeTop.LIMIT+1).isEmpty());
         for (var e:CodeTop.all()) {
             assertSame(e,CodeTop.atRank(e.rank()).orElseThrow());
             if (e.rank()<=100) assertSame(e,CodeTop.top100().get(e.rank()-1));
@@ -112,13 +118,14 @@ class CodeTopTest {
         assertArrayEquals(new int[]{80,180,40},levels(CodeTop.top300()));
         assertEquals(279,CodeTop.top100().stream().mapToInt(e->e.methods().size()).sum());
         assertEquals(697,CodeTop.top300().stream().mapToInt(e->e.methods().size()).sum());
-        assertEquals(1108,CodeTop.all().stream().mapToInt(e->e.methods().size()).sum());
+        assertEquals(1108,CodeTop.top500().stream().mapToInt(e->e.methods().size()).sum());
+        assertEquals(1128,CodeTop.all().stream().mapToInt(e->e.methods().size()).sum());
         assertEquals("最长上升子序列", CodeTop.all().get(18).sourceTitle());
         assertTrue(CodeTop.all().get(18).matchesTitle("最长递增子序列"));
         assertTrue(CodeTop.all().get(1).matchesTitle("lru　缓存机制"));
         assertTrue(CodeTop.all().get(22).matchesTitle("合并 K 个排序链表"));
-        assertEquals(27140,CodeTop.all().stream().mapToInt(CodeTop.Entry::frequency).sum());
-        assertEquals(500,CodeTop.all().stream().map(CodeTop.Entry::rationale).distinct().count());
+        assertEquals(27140,CodeTop.top500().stream().mapToInt(CodeTop.Entry::frequency).sum());
+        assertEquals(CodeTop.LIMIT,CodeTop.all().stream().map(CodeTop.Entry::rationale).distinct().count());
         assertArrayEquals(new int[]{7,19,0},added);
         assertEquals("LCR 140",Problem.of(CodeTop.all().get(61).lesson()).code());
         assertEquals("lian-biao-zhong-dao-shu-di-kge-jie-dian-lcof",CodeTop.all().get(61).lesson().slug());
@@ -146,7 +153,7 @@ class CodeTopTest {
     }
 
     @Test void methodSpecificPreparation() {
-        for(var item:CodeTop.top500()) {
+        for(var item:CodeTop.all()) {
             var notes = new HashSet<String>();
             for(var method:item.methods()) {
                 String id=method.id();
@@ -183,7 +190,7 @@ class CodeTopTest {
                 assertEquals(second.format(),first.format(),lesson.id());
             }
         }
-        assertEquals(72,linked);
+        assertEquals(74,linked);
     }
 
     @TestFactory Stream<DynamicTest> independentReferences(){

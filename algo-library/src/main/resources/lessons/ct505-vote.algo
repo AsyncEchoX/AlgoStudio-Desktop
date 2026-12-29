@@ -1,0 +1,89 @@
+name=求众数 II · 双候选投票与复核
+topics=技巧,数组与双指针
+lc=229
+slug=majority-element-ii
+difficulty=2
+format=输入一行非空整数数组，升序输出出现次数严格超过数组长度三分之一的所有不同整数。
+scene=给八张选票分配两个候选席位。遇到第三种编号时同时取消三张不同的票，最后重新点票。
+pre=如果有三个数的次数都超过 n/3，它们的次数之和就会超过 n。因此只需保留两个候选。
+idea=每张票先尝试给同值候选加票，再尝试占用零票席位。若两个席位都有其他候选，便各减一票并丢弃当前票。最后从原数组复核两个候选。
+proof=一次抵消删除三个不同的数，每个数最多损失一次，总共至多抵消 ⌊n/3⌋ 组。任何达标值都至少留下一票。复核时直接统计原数组，能排除所有未达标者。
+vars=first、second 始终为不同编号，a、b 为各自余票。第二次扫描时将余票清零，改为记录两个编号的真实次数。out 保存通过复核的值。
+invariant=每轮后，已读前缀可以拆成若干三个不同值的组合和两个候选的余票。空席的编号可以保留，但余票为零。
+time=O(n)，两轮遍历分别筛选和核实候选，最后只排序至多两个值。
+space=O(1)，两个席位及其计数占用固定空间，输出最多两个值。
+boundary=输入只有一个数时该数达标。若长度为 3，出现一次只达到三分之一，不能入选。
+mistakes=对 [3, 3, 4, 5, 6, 7, 8]，最后的候选仍有余票，但没有任何值出现三次。直接输出余票非零的候选会误报。
+pitch=我按三个不同值一组抵消，真正超过三分之一的数不可能被完全消掉。最后回到原数组验证，避免把幸存者都当成答案。
+template=public List<Integer> majorityElement(int[] nums) {\n    int first = 0, second = 1;\n    int a = 0, b = 0;\n    for (int i = 0; i < nums.length; ++i) {\n        int x = nums[i];\n        if (x == first) {\n            ++a;\n        } else if (x == second) {\n            ++b;\n        } else if (a == 0) {\n            first = x;\n            a = 1;\n        } else if (b == 0) {\n            second = x;\n            b = 1;\n        } else {\n            --a;\n            --b;\n        }\n    }\n    a = b = 0;\n    for (int i = 0; i < nums.length; ++i) {\n        int x = nums[i];\n        if (x == first) {\n            ++a;\n        } else if (x == second) {\n            ++b;\n        }\n    }\n    List<Integer> out = new ArrayList<>();\n    if (a > nums.length / 3) {\n        out.add(first);\n    }\n    if (b > nums.length / 3) {\n        out.add(second);\n    }\n    out.sort(null);\n    return out;\n}
+case=2 1 2 3 1 4 2 1 => [1, 2]
+case=1 2 3 1 2 3 => []
+case=4 4 4 2 => [4]
+case=7 => [7]
+case=1 0 => [0, 1]
+case=-2147483648 2147483647 -2147483648 => [-2147483648]
+case=3 3 4 5 6 7 8 => []
+run=int[] a = in.ints(); in.check(a.length > 0, "数组不能为空。"); return s.majorityElement(a);
+%%
+    public List<Integer> majorityElement(int[] nums) { // 双候选投票与复核。
+        int first = 0, second = 1; // 先用两个不同的编号标记席位。
+        //> t.row("选票",nums).var("门槛",nums.length/3+1).step(START,"寻找至少出现 "+(nums.length/3+1)+" 次的值。");
+        int a = 0, b = 0; // 两个席位一开始都没有票。
+        //> t.row("余票",new int[]{a,b}).var("first",first).var("second",second).step(UPDATE_VARIABLE,"两个席位均为空，初始编号不会增加选票。");
+        for (int i = 0; i < nums.length; ++i) { // 依次处理每一张选票。
+            int x = nums[i]; // 取出当前票的编号。
+            //> t.use("选票").focus(i).var("x",x).quiz("这张票会触发抵消吗？",x!=first&&x!=second&&a>0&&b>0,"两席都有票且本票与两席都不同时，才会抵消。").step(READ,"当前选票的编号为 "+x+"。");
+            //< t.step(COMPARE,"先核对两个编号，再检查有无空席。");
+            if (x == first) { // 先尝试匹配第一席。
+                ++a; // 第一席加一票。
+                //> t.row("余票",new int[]{a,b}).focus(0).step(UPDATE_VARIABLE,"编号 "+first+" 的余票增至 "+a+"。");
+            } else if (x == second) { // 即使第一席空着，也先匹配第二席。
+                ++b; // 第二席加一票。
+                //> t.row("余票",new int[]{a,b}).focus(1).step(UPDATE_VARIABLE,"编号 "+second+" 的余票增至 "+b+"。");
+            } else if (a == 0) { // 第一席已空，可接受新编号。
+                first = x; // 更换第一席的编号。
+                //> t.var("first",first).step(WRITE,"第一席改为编号 "+x+"。");
+                a = 1; // 当前票成为第一席的首票。
+                //> t.row("余票",new int[]{a,b}).focus(0).step(UPDATE_VARIABLE,"第一席记一票。");
+            } else if (b == 0) { // 第二席已空，可接受新编号。
+                second = x; // 更换第二席的编号。
+                //> t.var("second",second).step(WRITE,"第二席改为编号 "+x+"。");
+                b = 1; // 当前票成为第二席的首票。
+                //> t.row("余票",new int[]{a,b}).focus(1).step(UPDATE_VARIABLE,"第二席记一票。");
+            } else { // 出现第三种编号，三张不同的票一同抵消。
+                --a; // 取出第一席的一张票。
+                //> t.row("余票",new int[]{a,b}).focus(0).step(DELETE,"遇到第三种编号，第一席减一票。");
+                --b; // 再取出第二席的一张票，当前票也作废。
+                //> t.row("余票",new int[]{a,b}).focus(1).step(DELETE,"第二席减一票，完成一次抵消。");
+            }
+        }
+        a = b = 0; // 放弃余票，重新点票。
+        //> t.use("选票").focus().remove("余票").row("实票",new int[]{a,b}).step(UPDATE_VARIABLE,"从头核实两名候选的真实票数。");
+        for (int i = 0; i < nums.length; ++i) { // 复核原始输入，包含曾经抵消的票。
+            int x = nums[i]; // 重新读取这一票。
+            //> t.use("选票").focus(i).var("x",x).step(READ,"复核编号 "+x+"。");
+            if (x == first) { // 匹配第一位候选。
+                ++a; // 累计第一位候选的真实票数。
+                //> t.row("实票",new int[]{a,b}).focus(0).step(UPDATE_VARIABLE,"第一席实得 "+a+" 票。");
+            } else if (x == second) { // 匹配第二位候选。
+                ++b; // 累计第二位候选的真实票数。
+                //> t.row("实票",new int[]{a,b}).focus(1).step(UPDATE_VARIABLE,"第二席实得 "+b+" 票。");
+            }
+        }
+        List<Integer> out = new ArrayList<>(); // 只保留真正达标的候选。
+        //> t.row("答案",RESULT,out).step(UPDATE_VARIABLE,"准备逐一核对是否达标。");
+        //< t.use("实票").focus(0).step(COMPARE,"比较第一席的 "+a+" 票与门槛。");
+        if (a > nums.length / 3) { // 检查第一席是否严格超过三分之一。
+            out.add(first); // 第一席达标。
+            //> t.row("答案",RESULT,out).step(INSERT,"加入 "+first+"。");
+        }
+        //< t.use("实票").focus(1).step(COMPARE,"比较第二席的 "+b+" 票与门槛。");
+        if (b > nums.length / 3) { // 检查第二席是否严格超过三分之一。
+            out.add(second); // 第二席达标。
+            //> t.row("答案",RESULT,out).step(INSERT,"加入 "+second+"。");
+        }
+        out.sort(null); // 将至多两个合格值按升序排列。
+        //> t.row("答案",RESULT,out).step(WRITE,"统一按从小到大的顺序输出。");
+        //< t.step(RETURN_FUNCTION,"共有 "+out.size()+" 个不同的数超过门槛。");
+        return out; // 每个合格值只出现一次。
+    }

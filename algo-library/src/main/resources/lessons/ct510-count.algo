@@ -1,0 +1,74 @@
+name=从英文中重建数字 · 解字母频次方程
+topics=字符串,哈希表
+format=输入一行小写字母，不含空格。输出一行按数字大小非递减排列的数字字符串。
+lc=423
+slug=reconstruct-original-digits-from-english
+difficulty=2
+boundary=输入为 1 至 100 个小写英文字母，保证来自完整数词组合。数字 0 至 9 依次写作 zero、one、two、three、four、five、six、seven、eight、nine。
+scene=先数 w 和 z，再从 o 的总数中扣掉已经属于其他数词的部分，验证剩下多少个 one。
+pre=字母 z、w、u、x、g 分别只在 zero、two、four、six、eight 中出现一次，可直接推出这五个数字的个数。
+idea=按依赖顺序计算十个频次。用 h 扣除 eight 得到 three，用 f 扣除 four 得到 five，再求 seven、one 和 nine。
+proof=先由独占字母锁定五个偶数。其余每个被选择的字母只对应一个未知数字和若干已知数字。减掉已知贡献后，剩余数量就是未知数的唯一解。按下标展开即可升序输出。
+vars=freq 的下标 0 至 25 对应 a 至 z，count 存各数字出现次数，out 保留已经按序写出的数字。
+invariant=freq 统计输入前缀中的字母。解方程时每次只引用已经求出的数字次数，无须改变原始频次。
+time=O(n)。n 是字母数，计数和输出各扫描至多 n 项，十个方程的开销固定。
+space=O(1) 辅助计数空间。构造结果所需的字符缓冲区与返回值均为 O(n)。
+mistakes=字母 i 同时属于 five、six、eight 和 nine。若在求出 five 前就统计 nine，会把 five 中的 i 也算进去。
+pitch=我先找五个独占字母，解出五个偶数的个数，再逐个扣掉共享字母里已经知道的贡献。最后按照数字下标输出，零也保留。
+template=public String originalDigits(String s) {\n    int[] freq = new int[26];\n    for (int i = 0; i < s.length(); ++i) {\n        int index = s.charAt(i) - 'a';\n        ++freq[index];\n    }\n    int[] count = new int[10];\n    count[0] = freq['z' - 'a'];\n    count[2] = freq['w' - 'a'];\n    count[4] = freq['u' - 'a'];\n    count[6] = freq['x' - 'a'];\n    count[8] = freq['g' - 'a'];\n    count[3] = freq['h' - 'a'] - count[8];\n    count[5] = freq['f' - 'a'] - count[4];\n    count[7] = freq['s' - 'a'] - count[6];\n    count[1] = freq['o' - 'a'] - count[0] - count[2] - count[4];\n    count[9] = freq['i' - 'a'] - count[5] - count[6] - count[8];\n    StringBuilder out = new StringBuilder();\n    for (int d = 0; d < 10; ++d) {\n        for (int i = 0; i < count[d]; ++i) {\n            out.append(d);\n        }\n    }\n    return out.toString();\n}
+case=owoztneoer => 012
+case=fviefuro => 45
+case=zerozero => 00
+case=nine => 9
+case=oneoneone => 111
+case=eightthreesevenninesixfive => 356789
+case=zeroonetwothreefourfivesixseveneightnine => 0123456789
+run=String text = in.line(); in.check(text.matches("[a-z]{1,100}"), "请输入 1 至 100 个小写英文字母。"); String digits = s.originalDigits(text); String[] words = {"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"}; int[] bag = new int[26]; for (char ch : text.toCharArray()) ++bag[ch - 'a']; for (char d : digits.toCharArray()) for (char ch : words[d - '0'].toCharArray()) --bag[ch - 'a']; for (int x : bag) in.check(x == 0, "字母无法组成完整的英文数字。"); return digits;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String originalDigits(String s) { // 按依赖顺序计算十个频次。用 h 扣除 eight 得到 three，用 f 扣除 four 得到 five，再求 seven、one 和 nine。
+        //< __view.begin("").lane("s",STRING,s).show().quiz("输入共含几个字母？", s.length(), "每个字母在频次表中贡献一次。").step(START, "先数 w 和 z，再从 o 的总数中扣掉已经属于其他数词的部分，验证剩下多少个 one。");
+        int[] freq = new int[26]; // 为小写字母 a 至 z 各准备一个计数位置。
+        //> __view.begin("").lane("s",STRING,s).lane("freq",ARRAY,freq).show().step(UPDATE_VARIABLE, "为小写字母 a 至 z 各准备一个计数位置。");
+        for (int i = 0; i < s.length(); ++i) { // 从左向右读取一个字母。
+        //> __view.begin("").lane("s",STRING,s,"i",i).scalar("i",i).lane("freq",ARRAY,freq).show().step(READ, "从左向右读取一个字母。");
+            int index = s.charAt(i) - 'a'; // 将字母映射到下标 0 至 25。
+            //> __view.begin("").lane("s",STRING,s,"i",i).scalar("i",i).lane("freq",ARRAY,freq,"index",index).scalar("index",index).show().step(UPDATE_VARIABLE, "将字母映射到下标 0 至 25。");
+            ++freq[index]; // 该字母的出现次数增加一。
+            //> __view.begin("").lane("s",STRING,s,"i",i).lane("freq",ARRAY,freq,"index",index).scalar("index",index).show().quiz("这个字母现在出现了几次？", freq[index], "将刚读到的这一次也计算在内。").step(WRITE, "该字母的出现次数增加一。" + "  " + TraceBuilder.print(freq[index]));
+        }
+        int[] count = new int[10]; // 为数字 0 至 9 逐个记录出现次数。
+        //> __view.begin("").lane("freq",ARRAY,freq).lane("count",ARRAY,count).show().step(UPDATE_VARIABLE, "为数字 0 至 9 逐个记录出现次数。");
+        count[0] = freq['z' - 'a']; // 字母 z 只出现在数字 0 的拼写中。
+        //> __view.begin("").lane("freq",ARRAY,freq,"z",25).lane("count",ARRAY,count,"数字",0).show().step(WRITE, "字母 z 只出现在数字 0 的拼写中。" + "  " + TraceBuilder.print(count[0]));
+        count[2] = freq['w' - 'a']; // 字母 w 只出现在数字 2 的拼写中。
+        //> __view.begin("").lane("freq",ARRAY,freq,"w",22).lane("count",ARRAY,count,"数字",2).show().step(WRITE, "字母 w 只出现在数字 2 的拼写中。" + "  " + TraceBuilder.print(count[2]));
+        count[4] = freq['u' - 'a']; // 字母 u 只出现在数字 4 的拼写中。
+        //> __view.begin("").lane("freq",ARRAY,freq,"u",20).lane("count",ARRAY,count,"数字",4).show().step(WRITE, "字母 u 只出现在数字 4 的拼写中。" + "  " + TraceBuilder.print(count[4]));
+        count[6] = freq['x' - 'a']; // 字母 x 只出现在数字 6 的拼写中。
+        //> __view.begin("").lane("freq",ARRAY,freq,"x",23).lane("count",ARRAY,count,"数字",6).show().step(WRITE, "字母 x 只出现在数字 6 的拼写中。" + "  " + TraceBuilder.print(count[6]));
+        count[8] = freq['g' - 'a']; // 字母 g 只出现在数字 8 的拼写中。
+        //> __view.begin("").lane("freq",ARRAY,freq,"g",6).lane("count",ARRAY,count,"数字",8).show().step(WRITE, "字母 g 只出现在数字 8 的拼写中。" + "  " + TraceBuilder.print(count[8]));
+        count[3] = freq['h' - 'a'] - count[8]; // 从 h 的频次中扣除数字 8 的贡献，余下的是数字 3 的个数。
+        //> __view.begin("").lane("freq",ARRAY,freq,"h",7).lane("count",ARRAY,count,"数字",3).show().step(WRITE, "从 h 的频次中扣除数字 8 的贡献，余下的是数字 3 的个数。" + "  " + TraceBuilder.print(count[3]));
+        count[5] = freq['f' - 'a'] - count[4]; // 从 f 的频次中扣除数字 4 的贡献，余下的是数字 5 的个数。
+        //> __view.begin("").lane("freq",ARRAY,freq,"f",5).lane("count",ARRAY,count,"数字",5).show().step(WRITE, "从 f 的频次中扣除数字 4 的贡献，余下的是数字 5 的个数。" + "  " + TraceBuilder.print(count[5]));
+        count[7] = freq['s' - 'a'] - count[6]; // 从 s 的频次中扣除数字 6 的贡献，余下的是数字 7 的个数。
+        //> __view.begin("").lane("freq",ARRAY,freq,"s",18).lane("count",ARRAY,count,"数字",7).show().step(WRITE, "从 s 的频次中扣除数字 6 的贡献，余下的是数字 7 的个数。" + "  " + TraceBuilder.print(count[7]));
+        count[1] = freq['o' - 'a'] - count[0] - count[2] - count[4]; // 从 o 的频次中扣除数字 0、2、4 的贡献，余下的是数字 1 的个数。
+        //> __view.begin("").lane("freq",ARRAY,freq,"o",14).lane("count",ARRAY,count,"数字",1).show().step(WRITE, "从 o 的频次中扣除数字 0、2、4 的贡献，余下的是数字 1 的个数。" + "  " + TraceBuilder.print(count[1]));
+        count[9] = freq['i' - 'a'] - count[5] - count[6] - count[8]; // 从 i 的频次中扣除数字 5、6、8 的贡献，余下的是数字 9 的个数。
+        //> __view.begin("").lane("freq",ARRAY,freq,"i",8).lane("count",ARRAY,count,"数字",9).show().step(WRITE, "从 i 的频次中扣除数字 5、6、8 的贡献，余下的是数字 9 的个数。" + "  " + TraceBuilder.print(count[9]));
+        StringBuilder out = new StringBuilder(); // 准备按下标顺序写出所有数字。
+        //> __view.begin("").lane("count",ARRAY,count).lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备按下标顺序写出所有数字。");
+        for (int d = 0; d < 10; ++d) { // 从小到大读取每个数字的份数。
+        //> __view.begin("").lane("count",ARRAY,count,"d",d).scalar("d",d).lane("out",RESULT,out).show().step(ENTER_LOOP, "从小到大读取每个数字的份数。");
+            for (int i = 0; i < count[d]; ++i) { // 各份单独写入，零和重复数字都保留。
+            //> __view.begin("").lane("count",ARRAY,count,"d",d).scalar("d",d).scalar("i",i).lane("out",RESULT,out).show().step(ENTER_LOOP, "各份单独写入，零和重复数字都保留。");
+                out.append(d); // 把当前数字追加到结果末尾。
+                //> __view.begin("").lane("count",ARRAY,count,"d",d).scalar("d",d).lane("out",RESULT,out).show().step(WRITE, "把当前数字追加到结果末尾。");
+            }
+        }
+        //< __view.begin("").lane("count",ARRAY,count).lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回升序排列的数字字符串。");
+        return out.toString(); // 返回升序排列的数字字符串。
+    }

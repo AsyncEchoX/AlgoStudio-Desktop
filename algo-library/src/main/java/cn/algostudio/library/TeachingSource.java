@@ -77,6 +77,8 @@ final class TeachingSource {
             case "ct499-reverse-words" -> "reverse-words";
             case "ct499-words-flip" -> "words-flip";
             case "ct499-words-split" -> "words-split";
+            case "ct503-regex-row" -> "regex-row";
+            case "ct503-regex-cache" -> "regex-cache";
             default -> id;
         };
     }

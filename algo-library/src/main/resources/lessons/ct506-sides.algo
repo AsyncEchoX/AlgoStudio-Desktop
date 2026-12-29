@@ -1,0 +1,62 @@
+name=删除一次得到子数组最大和 · 拼接左右最优连续段
+topics=动态规划
+lc=1186
+slug=maximum-subarray-sum-with-one-deletion
+difficulty=2
+format=输入一行非空整数数组，输出选择连续段后至多删除一项能得到的最大非空和。
+scene=把每个可能删除的位置当成断点，观察两侧各自最好的连续段怎样在断点处连接。
+pre=固定删除一个内部元素时，留下的左段必须紧贴断点左边，右段必须紧贴断点右边。
+idea=从左至右计算各位置的最大结尾和，再反向计算各位置的最大起始和。先保留不删除的答案，再枚举内部断点，拼接紧邻它的两段。
+proof=若删除端点，剩余部分本身是一个不删的非空区间，已被第一趟扫描覆盖。若删除内部的一项，两侧都非空且可以独立选择最优长度，所以相邻两项的结尾和与起始和相加即可。
+vars=left[i] 表示以 i 结尾的最大非空和，right[i] 表示从 i 开始的最大非空和。joined 是跨过断点后的总和，best 保存当前答案。
+invariant=首趟处理到 i 时，之前的结尾和已确定。逆向处理到 i 时，从 i 到末尾的起始和均已确定。拼接时始终只跨越一个断点。
+time=O(n)，三次线性扫描依次计算结尾、起始及跨断点的最大和。
+space=O(n)，分别保存 n 个结尾和与起始和，便于独立查看每个删除位置。
+boundary=长度小于三时没有内部断点，直接使用不删除的最优值。全负时不能用空段填充任一侧。
+mistakes=若只计算拼接就会漏掉 [4, 5, 6] 的最优和 15。若误用 left[i]，又会把要删的数计入左侧。
+pitch=我先计算不删除时每个位置左右两种最优和，再尝试删掉每个内部位置。两端的删除可以归入更短的完整区间。
+template=public int maximumSum(int[] arr) {\n    int n = arr.length;\n    int[] left = new int[n];\n    int[] right = new int[n];\n    left[0] = arr[0];\n    int best = left[0];\n    for (int i = 1; i < n; ++i) {\n        left[i] = arr[i] + Math.max(0, left[i - 1]);\n        best = Math.max(best, left[i]);\n    }\n    right[n - 1] = arr[n - 1];\n    for (int i = n - 2; i >= 0; --i) {\n        right[i] = arr[i] + Math.max(0, right[i + 1]);\n    }\n    for (int i = 1; i < n - 1; ++i) {\n        int joined = left[i - 1] + right[i + 1];\n        best = Math.max(best, joined);\n    }\n    return best;\n}
+case=1 -2 0 3 => 4
+case=-5 -3 -4 => -3
+case=-8 => -8
+case=1 -2 -2 3 => 3
+case=4 5 6 => 15
+case=0 -5 0 => 0
+case=10000 -10000 10000 => 20000
+run=int[] a = in.ints(); in.check(a.length >= 1 && a.length <= 64, "请输入 1 至 64 个整数。"); for (int x : a) in.range(x, -10000, 10000); return s.maximumSum(a);
+%%
+    public int maximumSum(int[] arr) { // 拼接左右最优连续段。
+        int n = arr.length; // 确定两列状态表的长度。
+        //> t.row("数组",arr).var("n",n).step(START,"先求每个位置的最佳结尾和，再回头求最佳起始和。");
+        int[] left = new int[n]; // 准备记录从左侧延伸到当前位置的和。
+        //> t.row("结尾",DP,left).step(UPDATE_VARIABLE,"先为每个结尾分配一个位置。");
+        int[] right = new int[n]; // 准备记录从当前位置向右延伸的和。
+        //> t.row("起始",DP,right).step(UPDATE_VARIABLE,"起始和将在反向扫描时填入。");
+        left[0] = arr[0]; // 在首位结束时只能取首项。
+        //> t.row("结尾",DP,left).focus(0).step(UPDATE_DP,"第一个结尾和为 "+left[0]+"。");
+        int best = left[0]; // 先用单项区间给出合法答案。
+        //> t.var("best",best).quiz("目前的最大和是多少？",best,"首个区间只能包含首项。").step(UPDATE_VARIABLE,"以首项初始化，避免把空段当成候选。");
+        for (int i = 1; i < n; ++i) { // 逐步计算结尾和。
+        //> t.use("数组").focus(i).step(READ,"向右处理下标 "+i+"。");
+            left[i] = arr[i] + Math.max(0, left[i - 1]); // 前一段有正收益时才接上。
+            //> t.row("结尾",DP,left).focus(i).deps(i-1).step(UPDATE_DP,"在这里结束的最佳连续段之和为 "+left[i]+"。");
+            best = Math.max(best, left[i]); // 保留完整区间的最优值。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"目前不删除的最大和为 "+best+"。");
+        }
+        right[n - 1] = arr[n - 1]; // 末尾起步时只能选取末项。
+        //> t.row("起始",DP,right).focus(n-1).step(UPDATE_DP,"最右起始和为 "+right[n-1]+"。");
+        for (int i = n - 2; i >= 0; --i) { // 从后向前计算起始和。
+        //> t.use("数组").focus(i).step(READ,"向左处理下标 "+i+"。");
+            right[i] = arr[i] + Math.max(0, right[i + 1]); // 只接上能带来正贡献的后段。
+            //> t.row("起始",DP,right).focus(i).deps(i+1).step(UPDATE_DP,"从这里开始的最佳连续段之和为 "+right[i]+"。");
+        }
+        for (int i = 1; i < n - 1; ++i) { // 只枚举左右两侧都非空的断点。
+        //> t.use("数组").focus(i).use("结尾").focus(i-1).deps().use("起始").focus(i+1).deps().step(SELECT_RANGE,"尝试跳过下标 "+i+" 处的 "+arr[i]+"。");
+            int joined = left[i - 1] + right[i + 1]; // 拼接紧贴删除位置的两段。
+            //> t.var("joined",joined).step(UPDATE_DP,"左段 "+left[i-1]+" 加右段 "+right[i+1]+"，得到 "+joined+"。");
+            best = Math.max(best, joined); // 同时考虑不删和此前试过的断点。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"比较之后最大和为 "+best+"。");
+        }
+        //< t.step(RETURN_FUNCTION,"最终最大和为 "+best+"。");
+        return best; // 已覆盖完整区间和所有内部删除。
+    }

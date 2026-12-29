@@ -35,7 +35,7 @@ def method_line(lesson, name):
 def guide():
     source = (MAIN / "java/cn/algostudio/library/CodeTop.java").read_text("utf-8")
     stamp = re.search(r'public static final String DATE\s*=\s*"([0-9-]+)"', source)[1]
-    questions = [row for file in ("codetop100.tsv", "codetop101-300.tsv", "codetop301-500.tsv") for row in table(file)]
+    questions = [row for file in ("codetop100.tsv", "codetop101-300.tsv", "codetop301-500.tsv", "codetop501-510.tsv") for row in table(file)]
     problems = (MAIN / "java/cn/algostudio/library/Problem.java").read_text("utf-8")
     codes = dict(re.findall(r'case "([a-z0-9-]+)" -> "(LCR [0-9]+|面试题 [0-9.]+)";', problems))
     articles = {lesson: "https://programmercarl.com" + quote(path, safe="/#")
@@ -46,7 +46,7 @@ def guide():
     difficulty = Counter()
     for rank, identifier, name in table("solutions.tsv"):
         methods[rank].append((identifier, name))
-    if [int(q[0]) for q in questions] != list(range(1, 501)) or len(methods) != 500:
+    if [int(q[0]) for q in questions] != list(range(1, len(questions) + 1)) or set(methods) != {q[0] for q in questions}:
         raise ValueError("Expected a complete CodeTop snapshot")
     for row in questions:
         categories[row[7]].append(row)
@@ -54,9 +54,9 @@ def guide():
     order = sorted(categories, key=lambda name: -len(categories[name]))
     count = sum(map(len, methods.values()))
     out = [
-        "# CodeTop 前 500 · 按最优解分类",
+        f"# CodeTop 前 {len(questions)} · 按最优解分类",
         "",
-        "[按出现次数查看完整排名](../ALGORITHM_COVERAGE.md#codetop-500)　·　[图文指南](../USER_GUIDE.md)　·　[离线题库和样例](QUESTIONS.md)",
+        "[按出现次数查看完整排名](../ALGORITHM_COVERAGE.md#codetop)　·　[图文指南](../USER_GUIDE.md)　·　[离线题库和样例](QUESTIONS.md)",
         "",
         f"**{len(categories)} 个分类 · {count} 种解法**　" + "、".join(f"{levels[i]} {difficulty[i]} 题" for i in levels) + "。",
         "",
@@ -64,7 +64,7 @@ def guide():
         "",
         "每题按收录方法的时间和辅助空间选一个最优解，同阶时标记一个推荐方法。下方列出选择理由及其他思路。Java、C++ 和 Python 链接指向带教学标记的源文件。可独立运行的版本在练习包和应用的导出菜单中。",
         "",
-        "在侧栏选择 100、300 或 500，再按 Ctrl+F 搜名次或次数。例如在 500 中输入 `ct421` 会定位到数据库题，输入 `68次` 会列出同频题目。选择“按最优解分类”可按以下分组学习。",
+        "在侧栏选择「CodeTop 全榜」查看已收录的全部名次，也可选择 100、300 或 500，再按 Ctrl+F 搜名次或次数。例如在 500 中输入 `ct421` 会定位到数据库题，输入 `68次` 会列出同频题目。选择“按最优解分类”可按以下分组学习。",
         "",
         "## 分类索引",
         "",

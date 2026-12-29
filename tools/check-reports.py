@@ -56,12 +56,16 @@ def load_steps(z):
     return samples
 
 
-def execution(z, samples, language):
+def execution(z, samples, language, supplemental=False):
     # Several consecutive explanatory events can describe the same source line.
     # Each new run must match a later real stop, even when revisiting a line.
     total = [0, 0, 0]
     observed = set()
-    summary = {key(r): r for r in report(LINES[language])}
+    rows = raw(z, TRACES[language] + "-summary") if supplemental else report(LINES[language])
+    summary = {}
+    for r in rows:
+        require(key(r) not in summary, ("duplicate line summary", key(r)))
+        summary[key(r)] = r
     require(summary.keys() == samples.keys(), LINES[language])
     for item, records in itertools.groupby(raw(z, TRACES[language]), key):
         require(item in samples and item not in observed, item)
@@ -84,7 +88,40 @@ def execution(z, samples, language):
         total[1] += target
         total[2] += hits
     require(observed == samples.keys(), TRACES[language])
-    print(LANGUAGES[language], len(observed), "cases,", total[0], "steps,", total[1], "ordered groups,", total[2], "hits")
+    return total
+
+
+def check_native():
+    samples = {}
+    totals = [[0] * 3 for _ in LANGUAGES]
+    paths = [REPORTS / "native-events.zip", *sorted((REPORTS / "expansion").glob("*.zip"))]
+    for i, path in enumerate(paths):
+        with zipfile.ZipFile(path) as z:
+            current = load_steps(z)
+            if i:
+                source_ids = set()
+                for row in raw(z, "sources"):
+                    lesson = row["lesson"]
+                    require(lesson not in source_ids and lesson.isascii()
+                            and lesson.replace("-", "").isalnum(), ("source id", lesson))
+                    source_ids.add(lesson)
+                    for lang, folder, ext in zip(TRACES, ("lessons", "cpp", "python"), ("algo", "cpp", "py")):
+                        source = (RESOURCES / folder / f"{lesson}.{ext}").read_text("utf8")
+                        require(hashlib.sha256(source.encode()).hexdigest() == row[lang], (lesson, lang, "source changed"))
+                require(source_ids == {item[0] for item in current}, (path, "source set"))
+            require(samples.keys().isdisjoint(current), (path, "duplicate native sample"))
+            for language in range(len(LANGUAGES)):
+                added = execution(z, current, language, supplemental=bool(i))
+                totals[language] = [a + b for a, b in zip(totals[language], added)]
+            samples.update(current)
+    required = set()
+    for file in (RESOURCES / "lessons").glob("*.algo"):
+        count = sum(line.startswith("case=") for line in file.read_text("utf8").splitlines())
+        required.update((file.stem, k) for k in range(1, count + 1))
+    require(required == samples.keys(), ("native sample coverage", sorted(required ^ samples.keys())[:10]))
+    for name, (steps, groups, hits) in zip(LANGUAGES, totals):
+        print(name, len(samples), "cases,", steps, "steps,", groups, "ordered groups,", hits, "hits")
+    return samples
 
 
 def step_view(samples):
@@ -254,10 +291,7 @@ def main():
                        help="Only verify archived JDI, GDB and CPython events against teaching steps.")
     scope.add_argument("--exercises", type=Path, help="Also match a specific AlgoStudio-Exercises.zip.")
     args = parser.parse_args()
-    with zipfile.ZipFile(REPORTS / "native-events.zip") as z:
-        samples = load_steps(z)
-        for language in range(len(LANGUAGES)):
-            execution(z, samples, language)
+    samples = check_native()
     if args.native_only:
         print("PASS: archived debugger stops agree with teaching steps in all three languages.")
         return

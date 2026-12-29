@@ -1,6 +1,6 @@
 """Compare trusted solution exports with independent small-input references.
 
-The checks cover all 500 ranks and every listed method. Use Python 3.11+
+The checks cover all published ranks and every listed method. Use Python 3.11+
 with a trusted exercise ZIP. These tests execute
 the standalone solution methods in the exercise ZIP, without UI annotations.
 """
@@ -29,7 +29,8 @@ from references import (ranks_001_050,
                         ranks_301_350,
                         ranks_351_400,
                         ranks_401_450,
-                        ranks_451_500)
+                        ranks_451_500,
+                        ranks_501_510)
 
 ROOT = Path(__file__).resolve().parents[1]
 RESOURCES = ROOT / "algo-library/src/main/resources"
@@ -884,7 +885,9 @@ if __name__ == "__main__":
         ranks_351_400.cases(check)
         ranks_401_450.cases(check)
         ranks_451_500.cases(check)
-    required = wanted or set(range(1, 501))
+        ranks_501_510.cases(check)
+    required = wanted or {int(line.split("\t")[0]) for line in
+                          (RESOURCES / "solutions.tsv").read_text(encoding="utf8").splitlines()}
     if required != summaries.keys():
         raise ValueError(f"Ranks without reference checks: {sorted(required - summaries.keys())}")
     for rank in sorted(summaries):

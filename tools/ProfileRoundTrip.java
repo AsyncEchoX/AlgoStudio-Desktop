@@ -116,7 +116,7 @@ public final class ProfileRoundTrip {
         try{
             app.init();
             check(app.store.path().equals(root.resolve("learning.db")),"isolated database");
-            check(Catalog.all().size()==(legacy?originalCount:1148),"expected course count");
+            check(Catalog.all().size()==(legacy?originalCount:1168),"expected course count");
             fx(()->{app.create(new Stage(),false);return null;});
             ready(app,"preorder");
             for(String id:List.of("preorder","unique","rob","binary","preorder")){

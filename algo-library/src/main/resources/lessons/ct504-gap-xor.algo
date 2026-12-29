@@ -1,0 +1,39 @@
+name=0～n-1中缺失的数字 · 异或抵消完整区间
+topics=技巧
+lc=173
+slug=que-shi-de-shu-zi-lcof
+difficulty=1
+format=输入一行严格递增的整数，空数组写作 []。输出从 0 到数组长度之间唯一缺少的整数。
+scene=将 0、1、3、4、5 和完整的六个编号逐一抵消，核对为什么下标之外还要补进一个数。
+pre=相同的两个整数异或得到 0，而 0 和任意数异或不改变该数。异或的顺序不影响结果。
+idea=先把数组长度放入累加器，再依次加入每个下标和对应的实际编号。完整编号与现有编号中相同的项两两消去。
+proof=下标提供从零到长度减一的所有值，初值再提供长度本身。每个未缺失的数各出现两次，唯一缺失的数只出现一次，所以最终只剩它。
+vars=gap 记录目前的异或结果，i 同时是下标和一份标准编号，nums[i] 提供一份实际编号。
+invariant=每轮开始时，gap 等于数组长度与已扫描的全部下标、全部实际值的异或。
+time=O(n)，扫描 n 个编号，每轮执行两次异或。
+space=O(1)，使用一个下标和一个整数累加器。
+boundary=空数组直接返回初值 0。若缺口是数组长度，每轮中的下标与数值都恰好相等。
+mistakes=在 [0, 1] 中若初值为 0，就会抵消全部数得到 0，漏掉末尾缺失的 2。
+pitch=我把完整编号与实际编号一起异或，其中只有缺失值会落单。这种方法不依赖有序性，代价是要检查所有位置。
+template=public int missingNumber(int[] nums) {\n    int gap = nums.length;\n    for (int i = 0; i < nums.length; ++i) {\n        gap ^= i;\n        gap ^= nums[i];\n    }\n    return gap;\n}
+case=0 1 3 4 5 => 2
+case=1 2 3 => 0
+case=0 1 2 => 3
+case=1 => 0
+case=0 => 1
+case=[] => 0
+run=int[] a = in.ints(); in.check(a.length <= 80, "最多输入 80 个数。"); for (int i = 0; i < a.length; ++i) {     in.range(a[i], 0, a.length);     in.check(i == 0 || a[i - 1] < a[i], "编号应严格递增。"); } return s.missingNumber(a);
+%%
+    public int missingNumber(int[] nums) { // 异或抵消完整区间。
+        int gap = nums.length; // 单独加入下标不能覆盖的最大编号。
+        //> t.row("编号",nums).var("gap",gap).step(START,"先放入编号 "+gap+"，接下来逐个处理下标和实际编号。");
+        for (int i = 0; i < nums.length; ++i) { // 下标从零开始提供完整编号的其余部分。
+        //> t.focus(i).var("i",i).step(READ,"本轮加入下标 "+i+" 和编号 "+nums[i]+"。");
+            gap ^= i; // 异或完整序列中的编号。
+            //> t.var("gap",gap).step(UPDATE_VARIABLE,"加入下标后累加器为 "+gap+"。");
+            gap ^= nums[i]; // 再异或实际出现的编号。
+            //> t.var("gap",gap).quiz("这次加入的实际编号是多少？",nums[i],"读高亮位置的数值。").step(UPDATE_VARIABLE,"加入实际编号后累加器为 "+gap+"。");
+        }
+        //< t.step(RETURN_FUNCTION,"只剩下缺失的编号 "+gap+"。");
+        return gap; // 未成对抵消的数就是缺口。
+    }

@@ -99,6 +99,8 @@ public record Problem(int number,String slug,boolean related) {
             case "recursive-mulitply-lcci" -> "面试题 08.05";
             case "er-jin-zhi-zhong-1de-ge-shu-lcof" -> "LCR 133";
             case "dui-lie-de-zui-da-zhi-lcof" -> "LCR 184";
+            case "zheng-ze-biao-da-shi-pi-pei-lcof" -> "LCR 137";
+            case "que-shi-de-shu-zi-lcof" -> "LCR 173";
             case "fan-zhuan-dan-ci-shun-xu-lcof" -> "LCR 181";
             case "sort-of-stacks-lcci" -> "面试题 03.05";
             case "successor-lcci" -> "面试题 04.06";
@@ -108,6 +110,8 @@ public record Problem(int number,String slug,boolean related) {
     /** Keep old Offer/LCCI names searchable while linking to the current problem page. */
     static boolean matches(String key,Problem p) {
         return switch(key) {
+            case "剑指 Offer 19" -> p.code().equals("LCR 137");
+            case "剑指 Offer 53 - II" -> p.code().equals("LCR 173");
             case "剑指 Offer 22" -> p.code().equals("LCR 140");
             case "剑指 Offer 26" -> p.code().equals("LCR 143");
             case "剑指 Offer 51" -> p.code().equals("LCR 170");

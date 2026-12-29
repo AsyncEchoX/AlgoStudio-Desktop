@@ -1,0 +1,86 @@
+name=最小高度树 · 分层剥离所有叶子
+topics=图论
+format=第一行输入顶点数 n。第二行是无向边，每条写两个端点，不同边以分号分开，单点树写 []。输出升序根列表。
+boundary=顶点数为 1 至 24，编号从 0 到 n−1。恰有 n−1 条边，整图连通且无环，禁止自环与重边。
+template=public List<Integer> findMinHeightTrees(int n, int[][] edges) {\n    List<List<Integer>> adj = new ArrayList<>();\n    for (int i = 0; i < n; i++) {\n        adj.add(new ArrayList<>());\n    }\n    for (int[] e : edges) {\n        adj.get(e[0]).add(e[1]);\n        adj.get(e[1]).add(e[0]);\n    }\n    int[] degree = new int[n];\n    Deque<Integer> leaves = new ArrayDeque<>();\n    for (int i = 0; i < n; i++) {\n        degree[i] = adj.get(i).size();\n        if (degree[i] <= 1) {\n            leaves.addLast(i);\n        }\n    }\n    int remaining = n;\n    while (remaining > 2) {\n        int width = leaves.size();\n        remaining -= width;\n        for (int k = 0; k < width; k++) {\n            int u = leaves.removeFirst();\n            degree[u] = 0;\n            for (int v : adj.get(u)) {\n                if (degree[v] > 0) {\n                    degree[v]--;\n                    if (degree[v] == 1) {\n                        leaves.addLast(v);\n                    }\n                }\n            }\n        }\n    }\n    List<Integer> result = new ArrayList<>(leaves);\n    Collections.sort(result);\n    return result;\n}
+lc=310
+difficulty=2
+slug=minimum-height-trees
+scene=在星形树上多接一条边，每轮移除一圈叶子，看看为什么最后会剩下两个相邻的点。
+pre=度数是连到当前节点的边数。除了单点树，树的叶子都只有一个邻居。
+idea=先让所有叶子入队。每轮只删除当前这一层，邻居度数降到一时加入下一层。剩余一两个节点时停止。
+proof=树超过两个点时，叶子向内走一步能使最远距离减一，所以叶子不可能最优。对保留下的每个点，最远端原本一定是叶子，删去整层后最远距离恰好减少一，最优根集合不变。最后只余一两个点时它们都是中心。
+vars=degree 记录仍在树中的点的剩余度数，leaves 保存当前和下一层叶子，width 固定本轮规模，remaining 是剩余点数。
+invariant=每轮开始时队列中恰好是当前最外层节点，中心始终保留在剩余树中。
+time=O(n)。每个点至多入队一次，每条边最多从两个方向各检查一次。
+space=O(n)。邻接表记录两倍边数，队列和度数数组也至多线性。
+mistakes=删除一片叶子后刚出现的新叶子应留给下一轮。若同步扩大本轮处理数量，可能提前删掉中心。
+pitch=我把树从外向内一圈圈削去。每个候选根的高度都同样降低，最后留下的点就是所有最优根。
+case=6|3 0;3 1;3 2;3 4;5 4 => [3, 4]
+case=1|[] => [0]
+case=2|1 0 => [0, 1]
+case=4|1 0;1 2;1 3 => [1]
+case=5|1 2;3 4;0 1;2 3 => [2]
+case=4|0 3;3 1;1 2 => [1, 3]
+run=int n = in.range(in.num(), 1, 24); int[][] edges = in.grid(); in.check(edges.length == n-1, "树应有 n-1 条边。"); int[] group = new int[n]; for (int i=0; i<n; i++) group[i]=i; for(int[] e : edges) { in.check(e.length==2, "每条边要有两个端点。"); int a=group[in.range(e[0],0,n-1)], b=group[in.range(e[1],0,n-1)]; in.check(a!=b, "树中不能有环或重边。"); for(int i=0;i<n;i++) if(group[i]==b) group[i]=a; } return s.findMinHeightTrees(n, edges);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    //> private void __draw(int n, int[][] edges, int active) { var nodes = new ArrayList<Vertex>(); var arcs = new ArrayList<Edge>(); for (int k = 0; k < n; k++) nodes.add(new Vertex(k, Integer.toString(k), k == active ? ACTIVE : NORMAL)); for (int[] pair : edges) arcs.add(new Edge(pair[0], pair[1], "", false, pair[0] == active || pair[1] == active ? FOCUS : NORMAL)); t.network(new Network("无向树", GRAPH, nodes, arcs, Map.of())); }
+    public List<Integer> findMinHeightTrees(int n, int[][] edges) { // 寻找使最大距离最小的根。
+        //< __draw(n, edges, -1); __view.begin("").scalar("n", n).show().step(START, "给每个点分别保存邻居。");
+        List<List<Integer>> adj = new ArrayList<>(); // 给每个点分别保存邻居。
+        for (int i = 0; i < n; i++) { // 依次建立空邻接表。
+            adj.add(new ArrayList<>()); // 为当前编号预留邻居列表。
+        }
+        for (int[] e : edges) { // 遍历无向边，每条都需要双向登记。
+            adj.get(e[0]).add(e[1]); // 记录从第一个端点到第二个端点的方向。
+            //> __draw(n, edges, e[0]); __view.begin("").lane("e", ARRAY, e).show().step(UPDATE_EDGE, "记录从第一个端点到第二个端点的方向。");
+            adj.get(e[1]).add(e[0]); // 反向也能沿这条边走回。
+            //> __draw(n, edges, e[1]); __view.begin("").lane("e", ARRAY, e).show().step(UPDATE_EDGE, "反向也能沿这条边走回。");
+        }
+        int[] degree = new int[n]; // 初始化剩余度数。
+        //> __draw(n, edges, -1); __view.begin("").lane("degree", ARRAY, degree).show().step(WRITE, "初始化剩余度数。");
+        Deque<Integer> leaves = new ArrayDeque<>(); // 用队列保存可移除的点。
+        //> __view.begin("").lane("degree", ARRAY, degree).lane("leaves", QUEUE, leaves).show().step(WRITE, "用队列保存可移除的点。");
+        for (int i = 0; i < n; i++) { // 检查每个点的原始度数。
+            degree[i] = adj.get(i).size(); // 初始度数等于邻居数量。
+            //> __draw(n, edges, i); __view.begin("").lane("degree", ARRAY, degree, "i", i).lane("leaves", QUEUE, leaves).show().step(WRITE, "初始度数等于邻居数量。");
+            //< __draw(n, edges, i); __view.begin("").lane("degree", ARRAY, degree, "i", i).lane("leaves", QUEUE, leaves).show().quiz("当前点要入队吗？", degree[i] <= 1, "度数为一的叶子和孤立的唯一节点都应入队。").step(COMPARE, "度数为一的叶子和孤立的唯一节点都应入队。");
+            if (degree[i] <= 1) { // 度数为一的叶子和孤立的唯一节点都应入队。
+                leaves.addLast(i); // 记录最外层顶点。
+                //> __draw(n, edges, i); __view.begin("").lane("degree", ARRAY, degree, "i", i).lane("leaves", QUEUE, leaves).show().step(ENQUEUE, "记录最外层顶点。");
+            }
+        }
+        int remaining = n; // 起初所有点都在树里。
+        //> __view.begin("").scalar("remaining", remaining).lane("leaves", QUEUE, leaves).lane("degree", ARRAY, degree).show().step(WRITE, "起初所有点都在树里。");
+        while (remaining > 2) { // 仅剩一两个节点时不再删除。
+            int width = leaves.size(); // 固定本轮叶子数，避免提前删除新叶子。
+            //> __view.begin("").scalar("remaining", remaining).scalar("width", width).lane("leaves", QUEUE, leaves).lane("degree", ARRAY, degree).show().step(READ, "固定本轮叶子数，避免提前删除新叶子。");
+            remaining -= width; // 扣除当前层，算出本轮后剩余的节点数。
+            //> __view.begin("").scalar("remaining", remaining).scalar("width", width).lane("leaves", QUEUE, leaves).show().step(UPDATE_VARIABLE, "扣除当前层，算出本轮后剩余的节点数。");
+            for (int k = 0; k < width; k++) { // 按预定的数量删除这一圈。
+                int u = leaves.removeFirst(); // 取出一个旧叶子。
+                //> __draw(n, edges, u); __view.begin("").scalar("remaining", remaining).scalar("u", u).lane("leaves", QUEUE, leaves).lane("degree", ARRAY, degree).show().step(DEQUEUE, "取出一个旧叶子。");
+                degree[u] = 0; // 把当前叶子标为已删除。
+                //> __draw(n, edges, u); __view.begin("").lane("degree", ARRAY, degree, "u", u).lane("leaves", QUEUE, leaves).show().step(WRITE, "把当前叶子标为已删除。");
+                for (int v : adj.get(u)) { // 逐一检查原始邻居。
+                    //< __draw(n, edges, v); __view.begin("").scalar("u", u).scalar("v", v).lane("degree", ARRAY, degree, "v", v).show().step(COMPARE, "只更新尚有连接的邻居。");
+                    if (degree[v] > 0) { // 只更新尚有连接的邻居。
+                        degree[v]--; // 与刚删除叶子的连接失效。
+                        //> __draw(n, edges, v); __view.begin("").lane("degree", ARRAY, degree, "v", v).lane("leaves", QUEUE, leaves).show().step(WRITE, "与刚删除叶子的连接失效。");
+                        //< __draw(n, edges, v); __view.begin("").lane("degree", ARRAY, degree, "v", v).lane("leaves", QUEUE, leaves).show().step(COMPARE, "度数首次降为一时发现下一层叶子。");
+                        if (degree[v] == 1) { // 度数首次降为一时发现下一层叶子。
+                            leaves.addLast(v); // 排在旧叶子之后，等待下一轮。
+                            //> __draw(n, edges, v); __view.begin("").lane("degree", ARRAY, degree, "v", v).lane("leaves", QUEUE, leaves).show().step(ENQUEUE, "排在旧叶子之后，等待下一轮。");
+                        }
+                    }
+                }
+            }
+        }
+        List<Integer> result = new ArrayList<>(leaves); // 队列中的一两个点就是中心。
+        //> __view.begin("").lane("result", RESULT, result).scalar("remaining", remaining).show().step(WRITE, "队列中的一两个点就是中心。");
+        Collections.sort(result); // 统一按编号升序展示。
+        //> __view.begin("").lane("result", RESULT, result).show().step(WRITE, "统一按编号升序展示。");
+        //< __view.begin("").lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回所有最优根。");
+        return result; // 返回所有最优根。
+    }

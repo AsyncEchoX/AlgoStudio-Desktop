@@ -1,0 +1,109 @@
+name=序列化和反序列化二叉搜索树 · 先序编码与单调祖先栈
+topics=二叉树
+format=一行输入紧凑层序，空孩子用 null，空树用 []。输出解码所得树的层序列表，省略末尾连续的空孩子。可在步骤中查看编码。
+boundary=层序最多 63 个位置，键为 0 至 10000 的互异整数。解码器只接收配套编码器的输出。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode roundTrip(TreeNode root) {\n    String encoded = serialize(root);\n    TreeNode result = deserialize(encoded);\n    return result;\n}\n\npublic String serialize(TreeNode root) {\n    List<String> parts = new ArrayList<>();\n    Deque<TreeNode> todo = new ArrayDeque<>();\n    if (root != null) {\n        todo.addLast(root);\n    }\n    while (!todo.isEmpty()) {\n        TreeNode node = todo.removeLast();\n        parts.add(String.valueOf(node.val));\n        if (node.right != null) {\n            todo.addLast(node.right);\n        }\n        if (node.left != null) {\n            todo.addLast(node.left);\n        }\n    }\n    return String.join(" ", parts);\n}\n\npublic TreeNode deserialize(String encoded) {\n    if (encoded.isEmpty()) {\n        return null;\n    }\n    String[] parts = encoded.split(" ");\n    TreeNode root = new TreeNode(Integer.parseInt(parts[0]));\n    Deque<TreeNode> path = new ArrayDeque<>();\n    path.addLast(root);\n    for (int i = 1; i < parts.length; i++) {\n        TreeNode node = new TreeNode(Integer.parseInt(parts[i]));\n        TreeNode parent = null;\n        while (!path.isEmpty() && path.getLast().val < node.val) {\n            parent = path.removeLast();\n        }\n        if (parent == null) {\n            path.getLast().left = node;\n        } else {\n            parent.right = node;\n        }\n        path.addLast(node);\n    }\n    return root;\n}
+lc=449
+difficulty=2
+slug=serialize-and-deserialize-bst
+scene=按先序读到 6 时依次弹出 1 和 3，判断它应成为哪个节点的右孩子。
+pre=从左分支转向右分支时，先序序列会跨过一个或多个祖先。栈中只需保留仍可能接入右孩子的节点。
+idea=迭代写出先序键。重建时，较小的键直接作为栈顶的左孩子；较大的键连续弹出所有更小祖先，作为最后弹出节点的右孩子。
+proof=若新键小于最近节点，先序顺序保证它正是左子树的根。否则所有小于新键的栈顶都已走完左侧，最外层被弹出的祖先是最后一个越过的下界，尚在栈中的更大节点限制上界，因此接在最后弹出的右侧是唯一可行选择。
+vars=todo 保存待编码子树，path 保存还可能接入右孩子的祖先，parent 记录最后弹出的节点，node 为新建节点。
+invariant=path 从底到顶严格递减，栈顶是最近建立的节点；已经接好的孩子不会被重新覆盖。
+time=O(n)。每个键入栈一次且至多弹出一次，连续回退的总成本为线性。
+space=O(n)。编码和拆分结果占线性空间，两个显式栈各至多存树高个节点，另有 n 个输出节点。
+mistakes=跨过 1 和 3 后只记第一次弹出的 1 会把 6 放到错误的子树。必须保留最后弹出的节点。
+pitch=我让栈保存尚可接右孩子的祖先。下降就接左边，上升就一直退到合适的祖先再接右边，全程无需递归。
+case=8 3 10 1 6 null 14 => [8, 3, 10, 1, 6, null, 14]
+case=[] => []
+case=0 => [0]
+case=10000 0 null null 8 => [10000, 0, null, null, 8]
+case=1 null 2 null 3 => [1, null, 2, null, 3]
+case=5 2 8 null 4 7 10 null null 6 => [5, 2, 8, null, 4, 7, 10, null, null, 6]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); Deque<Solution.TreeNode> path = new ArrayDeque<>(); var cur = root; int prev = -1; while (cur != null || !path.isEmpty()) { while (cur != null) { path.push(cur); cur = cur.left; } cur = path.pop(); in.check(prev < cur.val && cur.val <= 10000, "要求键在 0 至 10000 之间且中序严格递增。"); prev = cur.val; cur = cur.right; } List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.roundTrip(root)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode roundTrip(TreeNode root) { // 验证编码后能否重建相同形状和相同键值的树。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(START, "先序记录所有键，忽略空孩子。");
+        String encoded = serialize(root); // 先序记录所有键，忽略空孩子。
+        //< __view.begin("").scalar("encoded", encoded).show().step(READ, "将完整的先序编码交给解码器。");
+        TreeNode result = deserialize(encoded); // 将完整的先序编码交给解码器。
+        //< __view.begin("").node("result", result).scalar("encoded", encoded).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(RETURN_FUNCTION, "返回新树，按层序检验每个连接。");
+        return result; // 返回新树，按层序检验每个连接。
+    }
+
+    public String serialize(TreeNode root) { // 用待访问栈实现先序遍历。
+        List<String> parts = new ArrayList<>(); // 每访问一个节点就收集一个十进制键。
+        //> __view.begin("").lane("parts", RESULT, parts).node("root", root).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(WRITE, "每访问一个节点就收集一个十进制键。");
+        Deque<TreeNode> todo = new ArrayDeque<>(); // 栈顶放下一棵要访问的子树。
+        //> __view.begin("").lane("todo", STACK, todo).node("root", root).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(WRITE, "栈顶放下一棵要访问的子树。");
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().quiz("需要把根放入栈吗？", root != null, "只有非空树才有首个键。").step(COMPARE, "只有非空树才有首个键。");
+        if (root != null) { // 只有非空树才有首个键。
+            todo.addLast(root); // 把整棵树交给遍历栈。
+            //> __view.begin("").node("root", root).lane("todo", STACK, todo).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(PUSH, "把整棵树交给遍历栈。");
+        }
+        while (!todo.isEmpty()) { // 尚有子树时继续取出栈顶。
+            TreeNode node = todo.removeLast(); // 取出本轮根节点。
+            //> __view.begin("").node("node", node).lane("todo", STACK, todo).lane("parts", RESULT, parts).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(POP, "取出本轮根节点。");
+            parts.add(String.valueOf(node.val)); // 先写入根的值。
+            //> __view.begin("").node("node", node).lane("parts", RESULT, parts).lane("todo", STACK, todo).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(WRITE, "先写入根的值。");
+            //< __view.begin("").node("node", node).lane("parts", RESULT, parts).lane("todo", STACK, todo).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(COMPARE, "右子树要等左子树完成后才访问。");
+            if (node.right != null) { // 右子树要等左子树完成后才访问。
+                todo.addLast(node.right); // 右孩子先入栈，稍后才会弹出。
+                //> __view.begin("").node("node", node).lane("todo", STACK, todo).lane("parts", RESULT, parts).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(PUSH, "右孩子先入栈，稍后才会弹出。");
+            }
+            //< __view.begin("").node("node", node).lane("todo", STACK, todo).lane("parts", RESULT, parts).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(COMPARE, "左孩子存在时应当优先处理。");
+            if (node.left != null) { // 左孩子存在时应当优先处理。
+                todo.addLast(node.left); // 后入先出，下一次访问左孩子。
+                //> __view.begin("").node("node", node).lane("todo", STACK, todo).lane("parts", RESULT, parts).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(PUSH, "后入先出，下一次访问左孩子。");
+            }
+        }
+        //< __view.begin("").lane("parts", RESULT, parts).show().step(RETURN_FUNCTION, "用空格分隔多位数，空树编码为空串。");
+        return String.join(" ", parts); // 用空格分隔多位数，空树编码为空串。
+    }
+
+    public TreeNode deserialize(String encoded) { // 从合法的先序编码还原搜索树。
+        //< __view.begin("").scalar("encoded", encoded).show().step(COMPARE, "空串没有根节点。");
+        if (encoded.isEmpty()) { // 空串没有根节点。
+            //< __view.begin("").scalar("encoded", encoded).show().step(RETURN_FUNCTION, "直接得到空树。");
+            return null; // 直接得到空树。
+        }
+        //< __view.begin("").scalar("encoded", encoded).show().step(READ, "按空格取出所有键。");
+        String[] parts = encoded.split(" "); // 按空格取出所有键。
+        TreeNode root = new TreeNode(Integer.parseInt(parts[0])); // 先序第一项是根。
+        //> __view.begin("").node("root", root).lane("parts", ARRAY, parts).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(WRITE, "先序第一项是根。");
+        Deque<TreeNode> path = new ArrayDeque<>(); // 记录还可能接入右孩子的祖先。
+        //> __view.begin("").node("root", root).lane("path", STACK, path).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(WRITE, "记录还可能接入右孩子的祖先。");
+        path.addLast(root); // 根节点首先入栈。
+        //> __view.begin("").node("root", root).lane("path", STACK, path).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(PUSH, "根节点首先入栈。");
+        for (int i = 1; i < parts.length; i++) { // 按先序依次接入其余节点。
+            TreeNode node = new TreeNode(Integer.parseInt(parts[i])); // 为当前键创建独立节点。
+            //> __view.begin("").node("node", node).lane("parts", ARRAY, parts, "i", i).lane("path", STACK, path).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(WRITE, "为当前键创建独立节点。");
+            TreeNode parent = null; // 先假设无需回退，新节点将接在左侧。
+            //> __view.begin("").node("node", node).node("parent", parent).lane("path", STACK, path).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(WRITE, "先假设无需回退，新节点将接在左侧。");
+            while (!path.isEmpty() && path.getLast().val < node.val) { // 跨过比新键小的祖先。
+                parent = path.removeLast(); // 保存刚跨过的祖先，最后一个才是父节点。
+                //> __view.begin("").node("parent", parent).node("node", node).lane("path", STACK, path).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(POP, "保存刚跨过的祖先，最后一个才是父节点。");
+            }
+            //< __view.begin("").node("parent", parent).node("node", node).lane("path", STACK, path).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().quiz("应当接到左侧吗？", parent == null, "没有弹出祖先时，新键更小。").step(COMPARE, "没有弹出祖先时，新键更小。");
+            if (parent == null) { // 没有弹出祖先时，新键更小。
+                path.getLast().left = node; // 直接成为栈顶节点的左孩子。
+                //> __view.begin("").node("node", node).lane("path", STACK, path).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(UPDATE_EDGE, "直接成为栈顶节点的左孩子。");
+            } else { // 已经跨过一个或多个祖先。
+                parent.right = node; // 接在最后弹出的祖先右侧。
+                //> __view.begin("").node("parent", parent).node("node", node).lane("path", STACK, path).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(UPDATE_EDGE, "接在最后弹出的祖先右侧。");
+            }
+            path.addLast(node); // 新节点成为栈顶，等待后续键。
+            //> __view.begin("").node("node", node).lane("path", STACK, path).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(PUSH, "新节点成为栈顶，等待后续键。");
+        }
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode v) -> v.val, v -> v.left, v -> v.right).show().step(RETURN_FUNCTION, "交回完整的树。");
+        return root; // 交回完整的树。
+    }

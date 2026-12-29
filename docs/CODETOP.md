@@ -1,36 +1,36 @@
-# CodeTop 前 500 · 按最优解分类
+# CodeTop 前 510 · 按最优解分类
 
-[按出现次数查看完整排名](../ALGORITHM_COVERAGE.md#codetop-500)　·　[图文指南](../USER_GUIDE.md)　·　[离线题库和样例](QUESTIONS.md)
+[按出现次数查看完整排名](../ALGORITHM_COVERAGE.md#codetop)　·　[图文指南](../USER_GUIDE.md)　·　[离线题库和样例](QUESTIONS.md)
 
-**70 个分类 · 1108 种解法**　简单 126 题、中等 295 题、困难 79 题。
+**70 个分类 · 1128 种解法**　简单 127 题、中等 303 题、困难 80 题。
 
 题目来自 [CodeTop](https://codetop.cc/) 2026-12-29 默认总榜。CT 后为名次，“次”对应当天的频度。类别按题量排列，组内保留原排名。“原新增”沿用前 100 的历史分组，共 26 题。应用题名与榜单有措辞差异时列出原名。
 
 每题按收录方法的时间和辅助空间选一个最优解，同阶时标记一个推荐方法。下方列出选择理由及其他思路。Java、C++ 和 Python 链接指向带教学标记的源文件。可独立运行的版本在练习包和应用的导出菜单中。
 
-在侧栏选择 100、300 或 500，再按 Ctrl+F 搜名次或次数。例如在 500 中输入 `ct421` 会定位到数据库题，输入 `68次` 会列出同频题目。选择“按最优解分类”可按以下分组学习。
+在侧栏选择「CodeTop 全榜」查看已收录的全部名次，也可选择 100、300 或 500，再按 Ctrl+F 搜名次或次数。例如在 500 中输入 `ct421` 会定位到数据库题，输入 `68次` 会列出同频题目。选择“按最优解分类”可按以下分组学习。
 
 ## 分类索引
 
 | 分类与题数 | 分类与题数 | 分类与题数 |
 |---|---|---|
-| [动态规划](#动态规划) · 35 | [双指针](#双指针) · 29 | [贪心](#贪心) · 28 |
-| [深度优先搜索](#深度优先搜索) · 27 | [数学](#数学) · 25 | [链表](#链表) · 24 |
-| [哈希表](#哈希表) · 24 | [二分查找](#二分查找) · 22 | [栈与队列](#栈与队列) · 22 |
-| [广度优先搜索](#广度优先搜索) · 20 | [滑动窗口](#滑动窗口) · 17 | [回溯](#回溯) · 17 |
+| [动态规划](#动态规划) · 37 | [双指针](#双指针) · 29 | [贪心](#贪心) · 28 |
+| [深度优先搜索](#深度优先搜索) · 27 | [哈希表](#哈希表) · 25 | [数学](#数学) · 25 |
+| [链表](#链表) · 24 | [二分查找](#二分查找) · 23 | [栈与队列](#栈与队列) · 22 |
+| [广度优先搜索](#广度优先搜索) · 21 | [滑动窗口](#滑动窗口) · 18 | [回溯](#回溯) · 17 |
 | [位运算](#位运算) · 16 | [字符串](#字符串) · 15 | [单调栈](#单调栈) · 11 |
-| [矩阵模拟](#矩阵模拟) · 9 | [二叉搜索树](#二叉搜索树) · 9 | [堆](#堆) · 9 |
+| [二叉搜索树](#二叉搜索树) · 10 | [矩阵模拟](#矩阵模拟) · 9 | [堆](#堆) · 9 |
 | [快慢指针](#快慢指针) · 8 | [二分答案](#二分答案) · 7 | [前缀和](#前缀和) · 7 |
 | [字典树](#字典树) · 6 | [排序](#排序) · 5 | [字典序](#字典序) · 5 |
 | [单调队列](#单调队列) · 5 | [Morris 遍历](#morris-遍历) · 5 | [区间动态规划](#区间动态规划) · 5 |
-| [树形动态规划](#树形动态规划) · 5 | [归并排序](#归并排序) · 4 | [数组](#数组) · 4 |
-| [背包动态规划](#背包动态规划) · 4 | [快速幂](#快速幂) · 4 | [哈希表与链表](#哈希表与链表) · 3 |
-| [选择算法](#选择算法) · 3 | [分治](#分治) · 3 | [双向扫描](#双向扫描) · 3 |
-| [拓扑排序](#拓扑排序) · 3 | [二叉树](#二叉树) · 3 | [树状数组](#树状数组) · 3 |
-| [桶排序](#桶排序) · 3 | [模拟](#模拟) · 3 | [贪心与二分](#贪心与二分) · 2 |
-| [有限状态机](#有限状态机) · 2 | [矩阵搜索](#矩阵搜索) · 2 | [表达式求值](#表达式求值) · 2 |
-| [摩尔投票](#摩尔投票) · 2 | [堆排序](#堆排序) · 2 | [进阶数据结构](#进阶数据结构) · 2 |
-| [区间贪心](#区间贪心) · 2 | [递归](#递归) · 2 | [状态压缩](#状态压缩) · 2 |
+| [树形动态规划](#树形动态规划) · 5 | [归并排序](#归并排序) · 4 | [拓扑排序](#拓扑排序) · 4 |
+| [数组](#数组) · 4 | [背包动态规划](#背包动态规划) · 4 | [快速幂](#快速幂) · 4 |
+| [哈希表与链表](#哈希表与链表) · 3 | [选择算法](#选择算法) · 3 | [分治](#分治) · 3 |
+| [双向扫描](#双向扫描) · 3 | [摩尔投票](#摩尔投票) · 3 | [二叉树](#二叉树) · 3 |
+| [树状数组](#树状数组) · 3 | [区间贪心](#区间贪心) · 3 | [桶排序](#桶排序) · 3 |
+| [模拟](#模拟) · 3 | [贪心与二分](#贪心与二分) · 2 | [有限状态机](#有限状态机) · 2 |
+| [矩阵搜索](#矩阵搜索) · 2 | [表达式求值](#表达式求值) · 2 | [堆排序](#堆排序) · 2 |
+| [进阶数据结构](#进阶数据结构) · 2 | [递归](#递归) · 2 | [状态压缩](#状态压缩) · 2 |
 | [KMP](#kmp) · 2 | [原地哈希](#原地哈希) · 1 | [拒绝采样](#拒绝采样) · 1 |
 | [基数排序](#基数排序) · 1 | [前缀和与哈希](#前缀和与哈希) · 1 | [字典树与动态规划](#字典树与动态规划) · 1 |
 | [后缀自动机](#后缀自动机) · 1 | [记忆化搜索](#记忆化搜索) · 1 | [概率与随机](#概率与随机) · 1 |
@@ -264,6 +264,18 @@
 - **最优解**　从终点逆推再还原路线　[Java](../algo-library/src/main/resources/lessons/robot-suffix.algo) · [C++](../algo-library/src/main/resources/cpp/robot-suffix.cpp) · [Python](../algo-library/src/main/resources/python/robot-suffix.py)
   - 从右下角往左上角倒推。除障碍外，如果当前格是终点，或其下侧、右侧至少有一格能到终点，就把它标记为可达。再从起点沿可达格前进。每条合法路径的下一步只能向下或向右，倒推时这两格的状态已经确定。
 - 记录死路的路径回溯　[Java](../algo-library/src/main/resources/lessons/robot-deadend.algo) · [C++](../algo-library/src/main/resources/cpp/robot-deadend.cpp) · [Python](../algo-library/src/main/resources/python/robot-deadend.py)
+
+**CT 503 · 5 次**　[剑指 Offer 19 · LCR 137 · 正则表达式匹配](https://leetcode.cn/problems/zheng-ze-biao-da-shi-pi-pei-lcof/)　·　困难　·　[题目与示例](QUESTIONS.md#503-正则表达式匹配)
+
+- **最优解**　一维前缀动态规划　[Java](../algo-library/src/main/resources/lessons/ct503-regex-row.algo) · [C++](../algo-library/src/main/resources/cpp/ct503-regex-row.cpp) · [Python](../algo-library/src/main/resources/python/ct503-regex-row.py)
+  - 把每个模式前缀是否匹配压缩成一行。遇到星号时，当前行向左两列的状态给出零次匹配，上一行的同列给出继续匹配的可能。相较于缓存所有后缀，只需保存一行状态。
+- 后缀分支与记忆化搜索　[Java](../algo-library/src/main/resources/lessons/ct503-regex-cache.algo) · [C++](../algo-library/src/main/resources/cpp/ct503-regex-cache.cpp) · [Python](../algo-library/src/main/resources/python/ct503-regex-cache.py)
+
+**CT 506 · 4 次**　[1186 · 删除一次得到子数组最大和](https://leetcode.cn/problems/maximum-subarray-sum-with-one-deletion/)　·　中等　·　[题目与示例](QUESTIONS.md#506-删除一次得到子数组最大和)
+
+- **最优解**　滚动维护两种删除预算　[Java](../algo-library/src/main/resources/lessons/ct506-rolling.algo) · [C++](../algo-library/src/main/resources/cpp/ct506-rolling.cpp) · [Python](../algo-library/src/main/resources/python/ct506-rolling.py)
+  - 固定区间右端，分别记录不删除和最多删除一项时的最优和。删除当前项只能接在未删除的前缀之后。每次只依赖上一位置，单趟扫描即可得到结果。
+- 拼接左右最优连续段　[Java](../algo-library/src/main/resources/lessons/ct506-sides.algo) · [C++](../algo-library/src/main/resources/cpp/ct506-sides.cpp) · [Python](../algo-library/src/main/resources/python/ct506-sides.py)
 
 ## 双指针
 
@@ -799,6 +811,162 @@
   - 从根出发，把当前节点是否通过左边到达作为参数。在叶子处仅当标记为真才返回自身值。内部节点分别得到左右子树的贡献，再相加返回。每个非根节点都有唯一的父节点，所以递归参数恰好记录它相对于父节点的位置。
 - 层序遍历由父节点识别左叶　[Java](../algo-library/src/main/resources/lessons/left-leaves-parents.algo) · [C++](../algo-library/src/main/resources/cpp/left-leaves-parents.cpp) · [Python](../algo-library/src/main/resources/python/left-leaves-parents.py)
 
+## 哈希表
+
+[返回分类索引](#分类索引)
+
+**CT 15 · 308 次**　[1 · 两数之和](https://leetcode.cn/problems/two-sum/)　·　简单　·　[题目与示例](QUESTIONS.md#015-两数之和)　·　[代码随想录](https://programmercarl.com/algo/hash-table/0001-two-sum.html)
+
+- **最优解**　哈希表查找互补数　[Java](../algo-library/src/main/resources/lessons/two-sum.algo) · [C++](../algo-library/src/main/resources/cpp/two-sum.cpp) · [Python](../algo-library/src/main/resources/python/two-sum.py)
+  - 顺序读到一个数时，另一半目标值若已出现就能直接取出下标。期望线性时间，且保留原始位置。
+- 枚举配对　[Java](../algo-library/src/main/resources/lessons/two-sum-enum.algo) · [C++](../algo-library/src/main/resources/cpp/two-sum-enum.cpp) · [Python](../algo-library/src/main/resources/python/two-sum-enum.py)
+- 排序索引与双指针　[Java](../algo-library/src/main/resources/lessons/two-sum-sorted.algo) · [C++](../algo-library/src/main/resources/cpp/two-sum-sorted.cpp) · [Python](../algo-library/src/main/resources/python/two-sum-sorted.py)
+
+**CT 65 · 98 次**　[128 · 最长连续序列](https://leetcode.cn/problems/longest-consecutive-sequence/)　·　中等　·　[题目与示例](QUESTIONS.md#065-最长连续序列)　·　[代码随想录](https://programmercarl.com/hot100/0128.longest-consecutive-sequence.html)
+
+- **最优解**　哈希集合从序列起点扩展　[Java](../algo-library/src/main/resources/lessons/longest-sequence.algo) · [C++](../algo-library/src/main/resources/cpp/longest-sequence.cpp) · [Python](../algo-library/src/main/resources/python/longest-sequence.py)
+  - 只从没有前驱的数字向后扩展，每个不同值最多属于一个被扫描的连续段。期望线性时间，也不需要排序或修改数组。
+- 排序后去重计长　[Java](../algo-library/src/main/resources/lessons/sequence-sort.algo) · [C++](../algo-library/src/main/resources/cpp/sequence-sort.cpp) · [Python](../algo-library/src/main/resources/python/sequence-sort.py)
+- 哈希表合并连续段　[Java](../algo-library/src/main/resources/lessons/sequence-boundary.algo) · [C++](../algo-library/src/main/resources/cpp/sequence-boundary.cpp) · [Python](../algo-library/src/main/resources/python/sequence-boundary.py)
+
+**CT 131 · 47 次**　[347 · 前 K 个高频元素](https://leetcode.cn/problems/top-k-frequent-elements/)　·　中等　·　[题目与示例](QUESTIONS.md#131-前-k-个高频元素)　·　[代码随想录](https://programmercarl.com/algo/stack-queue/0347-top-k-frequent-elements.html)
+
+- **最优解**　按出现次数分桶　[Java](../algo-library/src/main/resources/lessons/top-frequency.algo) · [C++](../algo-library/src/main/resources/cpp/top-frequency.cpp) · [Python](../algo-library/src/main/resources/python/top-frequency.py)
+  - 每个数的频度都不超过输入长度，因此可以直接定位频度桶。按初次出现顺序入桶还能稳定处理并列。
+- 逐轮选出当前最高频　[Java](../algo-library/src/main/resources/lessons/top-frequency-select.algo) · [C++](../algo-library/src/main/resources/cpp/top-frequency-select.cpp) · [Python](../algo-library/src/main/resources/python/top-frequency-select.py)
+
+**CT 208 · 24 次**　[349 · 两个数组的交集](https://leetcode.cn/problems/intersection-of-two-arrays/)　·　简单　·　[题目与示例](QUESTIONS.md#208-两个数组的交集)　·　[代码随想录](https://programmercarl.com/algo/hash-table/0349-intersection-of-two-arrays.html)
+
+- **最优解**　哈希集合匹配后移除　[Java](../algo-library/src/main/resources/lessons/arrays-intersection-set.algo) · [C++](../algo-library/src/main/resources/cpp/arrays-intersection-set.cpp) · [Python](../algo-library/src/main/resources/python/arrays-intersection-set.py)
+  - 把较短数组的不同数字加到哈希集合中。扫描另一个数组，若当前数字存在就输出，同时将它从集合删除。集合中始终是较短数组里尚未输出的值。
+- 两边排序后同步前进　[Java](../algo-library/src/main/resources/lessons/arrays-intersection-merge.algo) · [C++](../algo-library/src/main/resources/cpp/arrays-intersection-merge.cpp) · [Python](../algo-library/src/main/resources/python/arrays-intersection-merge.py)
+
+**CT 219 · 22 次**　[剑指 Offer 61 · LCR 186 · 扑克牌中的顺子](https://leetcode.cn/problems/bu-ke-pai-zhong-de-shun-zi-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#219-扑克牌中的顺子)
+
+- **最优解**　去重并检查最小最大跨度　[Java](../algo-library/src/main/resources/lessons/straight-range.algo) · [C++](../algo-library/src/main/resources/cpp/straight-range.cpp) · [Python](../algo-library/src/main/resources/python/straight-range.py)
+  - 跳过大小王，记录其他点数并拒绝重复值。剩余真实点数中最大值与最小值相差不超过四，就能用王补齐缺口。五个连续点数的跨度恰好为四。
+- 排序后用王填补间隙　[Java](../algo-library/src/main/resources/lessons/straight-gaps.algo) · [C++](../algo-library/src/main/resources/cpp/straight-gaps.cpp) · [Python](../algo-library/src/main/resources/python/straight-gaps.py)
+
+**CT 224 · 21 次**　[380 · 常数时间插入、删除和获取随机元素](https://leetcode.cn/problems/insert-delete-getrandom-o1/)　·　中等　·　[题目与示例](QUESTIONS.md#224-常数时间插入删除和获取随机元素)
+
+- **最优解**　稠密数组与下标哈希表　[Java](../algo-library/src/main/resources/lessons/random-set-dense.algo) · [C++](../algo-library/src/main/resources/cpp/random-set-dense.cpp) · [Python](../algo-library/src/main/resources/python/random-set-dense.py)
+  - 使用无空洞的数组提供下标访问，同时用哈希表记录各值下标。删除时将末项搬到待删位置，修正映射再弹出数组末项。数组与哈希表始终互为索引，每个当前值恰好占一个可抽取位置。
+- 顺序查找与末项补位　[Java](../algo-library/src/main/resources/lessons/random-set-scan.algo) · [C++](../algo-library/src/main/resources/cpp/random-set-scan.cpp) · [Python](../algo-library/src/main/resources/python/random-set-scan.py)
+
+**CT 249 · 18 次**　[242 · 有效的字母异位词](https://leetcode.cn/problems/valid-anagram/)　·　简单　·　[题目与示例](QUESTIONS.md#249-有效的字母异位词)　·　[代码随想录](https://programmercarl.com/algo/hash-table/0242-valid-anagram.html)
+
+- **最优解**　字母频次抵消　[Java](../algo-library/src/main/resources/lessons/anagram-freq.algo) · [C++](../algo-library/src/main/resources/cpp/anagram-freq.cpp) · [Python](../algo-library/src/main/resources/python/anagram-freq.py)
+  - 先统计第一个串的各字母频次。逐个读第二个串时消费对应的一份计数，只要发现计数不足就立即返回假。长度相等时，第二串没有任何字母超出第一串的数量，就说明所有字母都正好用尽。
+- 字符排序后逐位核对　[Java](../algo-library/src/main/resources/lessons/anagram-sorted.algo) · [C++](../algo-library/src/main/resources/cpp/anagram-sorted.cpp) · [Python](../algo-library/src/main/resources/python/anagram-sorted.py)
+
+**CT 256 · 17 次**　[49 · 字母异位词分组](https://leetcode.cn/problems/group-anagrams/)　·　中等　·　[题目与示例](QUESTIONS.md#256-字母异位词分组)　·　[代码随想录](https://programmercarl.com/hot100/0049.group-anagrams.html)
+
+- **最优解**　字符频次向量分组　[Java](../algo-library/src/main/resources/lessons/group-anagrams.algo) · [C++](../algo-library/src/main/resources/cpp/group-anagrams.cpp) · [Python](../algo-library/src/main/resources/python/group-anagrams.py)
+  - 长度固定的频次向量能唯一确定小写字母的多重集合，无需在每个单词内部排序。
+- 排序后的单词作为键　[Java](../algo-library/src/main/resources/lessons/anagram-groups-sort.algo) · [C++](../algo-library/src/main/resources/cpp/anagram-groups-sort.cpp) · [Python](../algo-library/src/main/resources/python/anagram-groups-sort.py)
+
+**CT 283 · 15 次**　[706 · 设计哈希映射](https://leetcode.cn/problems/design-hashmap/)　·　简单　·　[题目与示例](QUESTIONS.md#283-设计哈希映射)
+
+- **最优解**　分桶与独立冲突链　[Java](../algo-library/src/main/resources/lessons/hashmap-chain.algo) · [C++](../algo-library/src/main/resources/cpp/hashmap-chain.cpp) · [Python](../algo-library/src/main/resources/python/hashmap-chain.py)
+  - 根据键对桶数取余，键和值分别放在对应桶的两张同步表里。写入、读取和删除都只需在所属桶内比对真实键。相同键一定落在相同桶，不同键可以共用一个桶。
+- 线性探测与墓碑标记　[Java](../algo-library/src/main/resources/lessons/hashmap-probe.algo) · [C++](../algo-library/src/main/resources/cpp/hashmap-probe.cpp) · [Python](../algo-library/src/main/resources/python/hashmap-probe.py)
+
+**CT 289 · 15 次**　[554 · 砖墙](https://leetcode.cn/problems/brick-wall/)　·　中等　·　[题目与示例](QUESTIONS.md#289-砖墙)
+
+- **最优解**　前缀位置统计砖缝频次　[Java](../algo-library/src/main/resources/lessons/brick-boundary-count.algo) · [C++](../algo-library/src/main/resources/cpp/brick-boundary-count.cpp) · [Python](../algo-library/src/main/resources/python/brick-boundary-count.py)
+  - 从左到右累加每行砖宽，每个非末尾的前缀和都是一个内部砖缝的位置。找出出现于最多行的缝隙，用行数减去它的频次。每一行里竖线要么经过缝隙，要么恰好穿过一块砖。
+- 汇总缝隙排序分组　[Java](../algo-library/src/main/resources/lessons/brick-boundary-sort.algo) · [C++](../algo-library/src/main/resources/cpp/brick-boundary-sort.cpp) · [Python](../algo-library/src/main/resources/python/brick-boundary-sort.py)
+
+**CT 307 · 13 次**　[166 · 分数到小数](https://leetcode.cn/problems/fraction-to-recurring-decimal/)　·　中等　·　[题目与示例](QUESTIONS.md#307-分数到小数)
+
+- **最优解**　余数首次位置表　[Java](../algo-library/src/main/resources/lessons/fraction-remainders.algo) · [C++](../algo-library/src/main/resources/cpp/fraction-remainders.cpp) · [Python](../algo-library/src/main/resources/python/fraction-remainders.py)
+  - 先输出符号与整数部分，再逐位做长除法。对每个余数记录产生下一位之前的位置，重复时从记录处插入左括号。余数和分母唯一决定下一位及下一个余数。
+- 余数序列快慢指针　[Java](../algo-library/src/main/resources/lessons/fraction-floyd.algo) · [C++](../algo-library/src/main/resources/cpp/fraction-floyd.cpp) · [Python](../algo-library/src/main/resources/python/fraction-floyd.py)
+
+**CT 320 · 12 次**　[剑指 Offer 50 · LCR 169 · 第一个只出现一次的字符](https://leetcode.cn/problems/di-yi-ge-zhi-chu-xian-yi-ci-de-zi-fu-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#320-第一个只出现一次的字符)
+
+- **最优解**　统计频次后按原顺序筛选　[Java](../algo-library/src/main/resources/lessons/first-unique-count.algo) · [C++](../algo-library/src/main/resources/cpp/first-unique-count.cpp) · [Python](../algo-library/src/main/resources/python/first-unique-count.py)
+  - 先累计每个字符出现的次数，再按原顺序走一遍，返回最先遇到的频次为一的字符。第二遍开始前每个字符频次都已确定，所以第一个通过频次筛选的位置正好是最早的唯一字符。
+- 一遍记首位与重复标记　[Java](../algo-library/src/main/resources/lessons/first-unique-positions.algo) · [C++](../algo-library/src/main/resources/cpp/first-unique-positions.cpp) · [Python](../algo-library/src/main/resources/python/first-unique-positions.py)
+
+**CT 353 · 11 次**　[149 · 直线上最多的点数](https://leetcode.cn/problems/max-points-on-a-line/)　·　困难　·　[题目与示例](QUESTIONS.md#353-直线上最多的点数)
+
+- **最优解**　基准点与最简方向计数　[Java](../algo-library/src/main/resources/lessons/collinear-normal.algo) · [C++](../algo-library/src/main/resources/cpp/collinear-normal.cpp) · [Python](../algo-library/src/main/resources/python/collinear-normal.py)
+  - 依次固定最早的点，统计后续各点相对它的整数方向。用最大公约数化简并统一符号，避免浮点比较和竖线除零。与同一基准共线的点差向量互成比例，约分并统一符号后恰好具有相同表示。
+- 枚举点对做叉积判定　[Java](../algo-library/src/main/resources/lessons/collinear-cross.algo) · [C++](../algo-library/src/main/resources/cpp/collinear-cross.cpp) · [Python](../algo-library/src/main/resources/python/collinear-cross.py)
+
+**CT 365 · 10 次**　[409 · 最长回文串](https://leetcode.cn/problems/longest-palindrome/)　·　简单　·　[题目与示例](QUESTIONS.md#365-最长回文串)
+
+- **最优解**　出现次数配对　[Java](../algo-library/src/main/resources/lessons/palindrome-letter-pairs.algo) · [C++](../algo-library/src/main/resources/cpp/palindrome-letter-pairs.cpp) · [Python](../algo-library/src/main/resources/python/palindrome-letter-pairs.py)
+  - 每个字符尽量成对放在回文两侧，把频次向下取到偶数后累加。仍有未使用字符时，把其中一个放在中间。除中心外，每个位置都要有一个相同字符作对称伙伴。
+- 在线抵消未配对字符　[Java](../algo-library/src/main/resources/lessons/palindrome-letter-toggle.algo) · [C++](../algo-library/src/main/resources/cpp/palindrome-letter-toggle.cpp) · [Python](../algo-library/src/main/resources/python/palindrome-letter-toggle.py)
+
+**CT 379 · 9 次**　[381 · O(1) 时间插入、删除和获取随机元素 - 允许重复](https://leetcode.cn/problems/insert-delete-getrandom-o1-duplicates-allowed/)　·　困难　·　[题目与示例](QUESTIONS.md#379-o1-时间插入删除和获取随机元素---允许重复)
+
+- **最优解**　稠密表与副本位置栈　[Java](../algo-library/src/main/resources/lessons/random-multi-index.algo) · [C++](../algo-library/src/main/resources/cpp/random-multi-index.cpp) · [Python](../algo-library/src/main/resources/python/random-multi-index.py)
+  - 每个值有一栈当前下标。稠密数组还反向记录每个副本在该栈中的位置。删除时取出目标栈顶，把末尾副本搬到空位，通过反向编号直接更新对应下标。下标栈始终按插入时间排列，副本移动只修改位置，不改变插入先后。
+- 时间戳扫描与末项补位　[Java](../algo-library/src/main/resources/lessons/random-multi-stamps.algo) · [C++](../algo-library/src/main/resources/cpp/random-multi-stamps.cpp) · [Python](../algo-library/src/main/resources/python/random-multi-stamps.py)
+
+**CT 398 · 8 次**　[454 · 四数相加 II](https://leetcode.cn/problems/4sum-ii/)　·　中等　·　[题目与示例](QUESTIONS.md#398-四数相加-ii)　·　[代码随想录](https://programmercarl.com/algo/hash-table/0454-4sum-ii.html)
+
+- **最优解**　两两配对与频次映射　[Java](../algo-library/src/main/resources/lessons/four-pair-count.algo) · [C++](../algo-library/src/main/resources/cpp/four-pair-count.cpp) · [Python](../algo-library/src/main/resources/python/four-pair-count.py)
+  - 将前两列中所有两数和及其出现次数存入表。遍历后两列的组合，查找相反数出现过的次数，逐次加入答案。四元组的和为零当且仅当前两项之和等于后两项和的相反数。
+- 两列配对和排序归并　[Java](../algo-library/src/main/resources/lessons/four-pair-merge.algo) · [C++](../algo-library/src/main/resources/cpp/four-pair-merge.cpp) · [Python](../algo-library/src/main/resources/python/four-pair-merge.py)
+
+**CT 421 · 7 次**　[1280 · 学生们参加各科测试的次数](https://leetcode.cn/problems/students-and-examinations/)　·　简单　·　[题目与示例](QUESTIONS.md#421-学生们参加各科测试的次数)
+
+- **最优解**　先按学生与科目聚合再补零　[Java](../algo-library/src/main/resources/lessons/exams-aggregate.algo) · [C++](../algo-library/src/main/resources/cpp/exams-aggregate.cpp) · [Python](../algo-library/src/main/resources/python/exams-aggregate.py)
+  - 先为每名学生建一张科目频次表，逐条累积考试次数。按学号和科目名依次走完两表的笛卡尔积，对缺失的计数使用零。频次表以学号和科目为联合键，每条考试记录都只在这个组合上贡献一次。
+- 逐组合关联计数　[Java](../algo-library/src/main/resources/lessons/exams-correlated.algo) · [C++](../algo-library/src/main/resources/cpp/exams-correlated.cpp) · [Python](../algo-library/src/main/resources/python/exams-correlated.py)
+
+**CT 422 · 7 次**　[350 · 两个数组的交集 II](https://leetcode.cn/problems/intersection-of-two-arrays-ii/)　·　简单　·　[题目与示例](QUESTIONS.md#422-两个数组的交集-ii)
+
+- **最优解**　剩余次数匹配　[Java](../algo-library/src/main/resources/lessons/intersection-multi-count.algo) · [C++](../algo-library/src/main/resources/cpp/intersection-multi-count.cpp) · [Python](../algo-library/src/main/resources/python/intersection-multi-count.py)
+  - 对第一列建立次数表。依次读第二列中的数，只有当表内仍有可用次数时才输出并将该值的次数减少一。表中每一项等于第一列中尚未参与配对的该值数量。
+- 排序双指针与顺序还原　[Java](../algo-library/src/main/resources/lessons/intersection-multi-merge.algo) · [C++](../algo-library/src/main/resources/cpp/intersection-multi-merge.cpp) · [Python](../algo-library/src/main/resources/python/intersection-multi-merge.py)
+
+**CT 440 · 6 次**　[187 · 重复的DNA序列](https://leetcode.cn/problems/repeated-dna-sequences/)　·　中等　·　[题目与示例](QUESTIONS.md#440-重复的dna序列)
+
+- **最优解**　二十位滚动编码　[Java](../algo-library/src/main/resources/lessons/repeat-ten-bits.algo) · [C++](../algo-library/src/main/resources/cpp/repeat-ten-bits.cpp) · [Python](../algo-library/src/main/resources/python/repeat-ten-bits.py)
+  - 每个字符映射为两位数。窗口右移时把原值左移两位、加入新字符，再保留最低二十位。统计每个完整窗口的出现次数，只在次数达到二时写入结果。十个字符各占两位，编码与十字符窗口一一对应。
+- 定长切片与两层去重　[Java](../algo-library/src/main/resources/lessons/repeat-ten-slices.algo) · [C++](../algo-library/src/main/resources/cpp/repeat-ten-slices.cpp) · [Python](../algo-library/src/main/resources/python/repeat-ten-slices.py)
+
+**CT 443 · 6 次**　[873 · 最长的斐波那契子序列的长度](https://leetcode.cn/problems/length-of-longest-fibonacci-subsequence/)　·　中等　·　[题目与示例](QUESTIONS.md#443-最长的斐波那契子序列的长度)
+
+- **最优解**　只从无法继续向前的数对出发　[Java](../algo-library/src/main/resources/lessons/fib-seq-roots.algo) · [C++](../algo-library/src/main/resources/cpp/fib-seq-roots.cpp) · [Python](../algo-library/src/main/resources/python/fib-seq-roots.py)
+  - 用集合保存原值。枚举起始两项，若它们之前还存在一个更小的合法前项就跳过。否则反复用当前两项之和向右延伸，统计整条链的长度。所有元素严格递增且互异，每个有序数对至多有一个前驱和一个后继。
+- 固定末项与双指针转移　[Java](../algo-library/src/main/resources/lessons/fib-seq-two-pointers.algo) · [C++](../algo-library/src/main/resources/cpp/fib-seq-two-pointers.cpp) · [Python](../algo-library/src/main/resources/python/fib-seq-two-pointers.py)
+
+**CT 446 · 6 次**　[652 · 寻找重复的子树](https://leetcode.cn/problems/find-duplicate-subtrees/)　·　中等　·　[题目与示例](QUESTIONS.md#446-寻找重复的子树)
+
+- **最优解**　后序结构编号与出现次数　[Java](../algo-library/src/main/resources/lessons/repeated-subtree-ids.algo) · [C++](../algo-library/src/main/resources/cpp/repeated-subtree-ids.cpp) · [Python](../algo-library/src/main/resources/python/repeated-subtree-ids.py)
+  - 为空子树保留编号零。后序获得左右子树编号后，用根值和两个有序编号组成键，相同的键复用编号。每个编号第二次被遇到时记录当前节点。叶子的结构只由自身值决定。
+- 完整序列化与频率统计　[Java](../algo-library/src/main/resources/lessons/repeated-subtree-write.algo) · [C++](../algo-library/src/main/resources/cpp/repeated-subtree-write.cpp) · [Python](../algo-library/src/main/resources/python/repeated-subtree-write.py)
+
+**CT 459 · 5 次**　[1002 · 查找常用字符](https://leetcode.cn/problems/find-common-characters/)　·　简单　·　[题目与示例](QUESTIONS.md#459-查找常用字符)　·　[代码随想录](https://programmercarl.com/algo/other/1002-find-common-characters.html)
+
+- **最优解**　逐词求字母频次下界　[Java](../algo-library/src/main/resources/lessons/common-letters-minimum.algo) · [C++](../algo-library/src/main/resources/cpp/common-letters-minimum.cpp) · [Python](../algo-library/src/main/resources/python/common-letters-minimum.py)
+  - 用第一个单词建立公共频率，再分别统计后续单词的频率，把每个字母的公共次数更新为较小的一项。最后按频率展开输出。同一字母可以在所有单词中同时取出的最多份数，就是它在各单词中出现次数的最小值。
+- 逐词排序与双指针交集　[Java](../algo-library/src/main/resources/lessons/common-letters-merge.algo) · [C++](../algo-library/src/main/resources/cpp/common-letters-merge.cpp) · [Python](../algo-library/src/main/resources/python/common-letters-merge.py)
+
+**CT 479 · 5 次**　[205 · 同构字符串](https://leetcode.cn/problems/isomorphic-strings/)　·　简单　·　[题目与示例](QUESTIONS.md#479-同构字符串)　·　[代码随想录](https://programmercarl.com/algo/other/0205-isomorphic-strings.html)
+
+- **最优解**　维护相互对应的两张映射表　[Java](../algo-library/src/main/resources/lessons/isomorphic-bijection.algo) · [C++](../algo-library/src/main/resources/cpp/isomorphic-bijection.cpp) · [Python](../algo-library/src/main/resources/python/isomorphic-bijection.py)
+  - 从左到右读取两个字符串的对应字符，分别维护正向和反向映射。已有映射若与当前字符对冲突，马上返回失败。否则同时登记这对字符。正向映射确保同一字符始终替换为相同字符，反向映射确保两个不同字符不会共用一个目标。
+- 对齐上一次出现的位置　[Java](../algo-library/src/main/resources/lessons/isomorphic-positions.algo) · [C++](../algo-library/src/main/resources/cpp/isomorphic-positions.cpp) · [Python](../algo-library/src/main/resources/python/isomorphic-positions.py)
+
+**CT 480 · 5 次**　[387 · 字符串中的第一个唯一字符](https://leetcode.cn/problems/first-unique-character-in-a-string/)　·　简单　·　[题目与示例](QUESTIONS.md#480-字符串中的第一个唯一字符)
+
+- **最优解**　计数后按原顺序定位　[Java](../algo-library/src/main/resources/lessons/unique-char-count.algo) · [C++](../algo-library/src/main/resources/cpp/unique-char-count.cpp) · [Python](../algo-library/src/main/resources/python/unique-char-count.py)
+  - 第一遍为每个字母累加出现次数，第二遍沿原串从左向右查找第一个计数恰好为一的字符，返回下标。计数完成后可以在常数时间内判断任意位置是否唯一。
+- 候选下标队列　[Java](../algo-library/src/main/resources/lessons/unique-char-candidates.algo) · [C++](../algo-library/src/main/resources/cpp/unique-char-candidates.cpp) · [Python](../algo-library/src/main/resources/python/unique-char-candidates.py)
+
+**CT 510 · 4 次**　[423 · 从英文中重建数字](https://leetcode.cn/problems/reconstruct-original-digits-from-english/)　·　中等　·　[题目与示例](QUESTIONS.md#510-从英文中重建数字)
+
+- **最优解**　解字母频次方程　[Java](../algo-library/src/main/resources/lessons/ct510-count.algo) · [C++](../algo-library/src/main/resources/cpp/ct510-count.cpp) · [Python](../algo-library/src/main/resources/python/ct510-count.py)
+  - 十个英文数词固定，可以把每个数字的出现次数写成少数字母频次的加减式。只扫描一次输入就能求出解，不用在每轮重新寻找能区分单词的字母。
+- 动态寻找独占字母并消去数词　[Java](../algo-library/src/main/resources/lessons/ct510-eliminate.algo) · [C++](../algo-library/src/main/resources/cpp/ct510-eliminate.cpp) · [Python](../algo-library/src/main/resources/python/ct510-eliminate.py)
+
 ## 数学
 
 [返回分类索引](#分类索引)
@@ -1113,156 +1281,6 @@
   - 在头部增加零哨兵，从左向右记住最后一个值不是九的节点。给这个节点加一，然后把其右边所有节点置零。如果进位落在哨兵上，就直接把它作为新头。最后一个非九节点之后全是九。
 - 递归回程传递进位　[Java](../algo-library/src/main/resources/lessons/list-add-carry-back.algo) · [C++](../algo-library/src/main/resources/cpp/list-add-carry-back.cpp) · [Python](../algo-library/src/main/resources/python/list-add-carry-back.py)
 
-## 哈希表
-
-[返回分类索引](#分类索引)
-
-**CT 15 · 308 次**　[1 · 两数之和](https://leetcode.cn/problems/two-sum/)　·　简单　·　[题目与示例](QUESTIONS.md#015-两数之和)　·　[代码随想录](https://programmercarl.com/algo/hash-table/0001-two-sum.html)
-
-- **最优解**　哈希表查找互补数　[Java](../algo-library/src/main/resources/lessons/two-sum.algo) · [C++](../algo-library/src/main/resources/cpp/two-sum.cpp) · [Python](../algo-library/src/main/resources/python/two-sum.py)
-  - 顺序读到一个数时，另一半目标值若已出现就能直接取出下标。期望线性时间，且保留原始位置。
-- 枚举配对　[Java](../algo-library/src/main/resources/lessons/two-sum-enum.algo) · [C++](../algo-library/src/main/resources/cpp/two-sum-enum.cpp) · [Python](../algo-library/src/main/resources/python/two-sum-enum.py)
-- 排序索引与双指针　[Java](../algo-library/src/main/resources/lessons/two-sum-sorted.algo) · [C++](../algo-library/src/main/resources/cpp/two-sum-sorted.cpp) · [Python](../algo-library/src/main/resources/python/two-sum-sorted.py)
-
-**CT 65 · 98 次**　[128 · 最长连续序列](https://leetcode.cn/problems/longest-consecutive-sequence/)　·　中等　·　[题目与示例](QUESTIONS.md#065-最长连续序列)　·　[代码随想录](https://programmercarl.com/hot100/0128.longest-consecutive-sequence.html)
-
-- **最优解**　哈希集合从序列起点扩展　[Java](../algo-library/src/main/resources/lessons/longest-sequence.algo) · [C++](../algo-library/src/main/resources/cpp/longest-sequence.cpp) · [Python](../algo-library/src/main/resources/python/longest-sequence.py)
-  - 只从没有前驱的数字向后扩展，每个不同值最多属于一个被扫描的连续段。期望线性时间，也不需要排序或修改数组。
-- 排序后去重计长　[Java](../algo-library/src/main/resources/lessons/sequence-sort.algo) · [C++](../algo-library/src/main/resources/cpp/sequence-sort.cpp) · [Python](../algo-library/src/main/resources/python/sequence-sort.py)
-- 哈希表合并连续段　[Java](../algo-library/src/main/resources/lessons/sequence-boundary.algo) · [C++](../algo-library/src/main/resources/cpp/sequence-boundary.cpp) · [Python](../algo-library/src/main/resources/python/sequence-boundary.py)
-
-**CT 131 · 47 次**　[347 · 前 K 个高频元素](https://leetcode.cn/problems/top-k-frequent-elements/)　·　中等　·　[题目与示例](QUESTIONS.md#131-前-k-个高频元素)　·　[代码随想录](https://programmercarl.com/algo/stack-queue/0347-top-k-frequent-elements.html)
-
-- **最优解**　按出现次数分桶　[Java](../algo-library/src/main/resources/lessons/top-frequency.algo) · [C++](../algo-library/src/main/resources/cpp/top-frequency.cpp) · [Python](../algo-library/src/main/resources/python/top-frequency.py)
-  - 每个数的频度都不超过输入长度，因此可以直接定位频度桶。按初次出现顺序入桶还能稳定处理并列。
-- 逐轮选出当前最高频　[Java](../algo-library/src/main/resources/lessons/top-frequency-select.algo) · [C++](../algo-library/src/main/resources/cpp/top-frequency-select.cpp) · [Python](../algo-library/src/main/resources/python/top-frequency-select.py)
-
-**CT 208 · 24 次**　[349 · 两个数组的交集](https://leetcode.cn/problems/intersection-of-two-arrays/)　·　简单　·　[题目与示例](QUESTIONS.md#208-两个数组的交集)　·　[代码随想录](https://programmercarl.com/algo/hash-table/0349-intersection-of-two-arrays.html)
-
-- **最优解**　哈希集合匹配后移除　[Java](../algo-library/src/main/resources/lessons/arrays-intersection-set.algo) · [C++](../algo-library/src/main/resources/cpp/arrays-intersection-set.cpp) · [Python](../algo-library/src/main/resources/python/arrays-intersection-set.py)
-  - 把较短数组的不同数字加到哈希集合中。扫描另一个数组，若当前数字存在就输出，同时将它从集合删除。集合中始终是较短数组里尚未输出的值。
-- 两边排序后同步前进　[Java](../algo-library/src/main/resources/lessons/arrays-intersection-merge.algo) · [C++](../algo-library/src/main/resources/cpp/arrays-intersection-merge.cpp) · [Python](../algo-library/src/main/resources/python/arrays-intersection-merge.py)
-
-**CT 219 · 22 次**　[剑指 Offer 61 · LCR 186 · 扑克牌中的顺子](https://leetcode.cn/problems/bu-ke-pai-zhong-de-shun-zi-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#219-扑克牌中的顺子)
-
-- **最优解**　去重并检查最小最大跨度　[Java](../algo-library/src/main/resources/lessons/straight-range.algo) · [C++](../algo-library/src/main/resources/cpp/straight-range.cpp) · [Python](../algo-library/src/main/resources/python/straight-range.py)
-  - 跳过大小王，记录其他点数并拒绝重复值。剩余真实点数中最大值与最小值相差不超过四，就能用王补齐缺口。五个连续点数的跨度恰好为四。
-- 排序后用王填补间隙　[Java](../algo-library/src/main/resources/lessons/straight-gaps.algo) · [C++](../algo-library/src/main/resources/cpp/straight-gaps.cpp) · [Python](../algo-library/src/main/resources/python/straight-gaps.py)
-
-**CT 224 · 21 次**　[380 · 常数时间插入、删除和获取随机元素](https://leetcode.cn/problems/insert-delete-getrandom-o1/)　·　中等　·　[题目与示例](QUESTIONS.md#224-常数时间插入删除和获取随机元素)
-
-- **最优解**　稠密数组与下标哈希表　[Java](../algo-library/src/main/resources/lessons/random-set-dense.algo) · [C++](../algo-library/src/main/resources/cpp/random-set-dense.cpp) · [Python](../algo-library/src/main/resources/python/random-set-dense.py)
-  - 使用无空洞的数组提供下标访问，同时用哈希表记录各值下标。删除时将末项搬到待删位置，修正映射再弹出数组末项。数组与哈希表始终互为索引，每个当前值恰好占一个可抽取位置。
-- 顺序查找与末项补位　[Java](../algo-library/src/main/resources/lessons/random-set-scan.algo) · [C++](../algo-library/src/main/resources/cpp/random-set-scan.cpp) · [Python](../algo-library/src/main/resources/python/random-set-scan.py)
-
-**CT 249 · 18 次**　[242 · 有效的字母异位词](https://leetcode.cn/problems/valid-anagram/)　·　简单　·　[题目与示例](QUESTIONS.md#249-有效的字母异位词)　·　[代码随想录](https://programmercarl.com/algo/hash-table/0242-valid-anagram.html)
-
-- **最优解**　字母频次抵消　[Java](../algo-library/src/main/resources/lessons/anagram-freq.algo) · [C++](../algo-library/src/main/resources/cpp/anagram-freq.cpp) · [Python](../algo-library/src/main/resources/python/anagram-freq.py)
-  - 先统计第一个串的各字母频次。逐个读第二个串时消费对应的一份计数，只要发现计数不足就立即返回假。长度相等时，第二串没有任何字母超出第一串的数量，就说明所有字母都正好用尽。
-- 字符排序后逐位核对　[Java](../algo-library/src/main/resources/lessons/anagram-sorted.algo) · [C++](../algo-library/src/main/resources/cpp/anagram-sorted.cpp) · [Python](../algo-library/src/main/resources/python/anagram-sorted.py)
-
-**CT 256 · 17 次**　[49 · 字母异位词分组](https://leetcode.cn/problems/group-anagrams/)　·　中等　·　[题目与示例](QUESTIONS.md#256-字母异位词分组)　·　[代码随想录](https://programmercarl.com/hot100/0049.group-anagrams.html)
-
-- **最优解**　字符频次向量分组　[Java](../algo-library/src/main/resources/lessons/group-anagrams.algo) · [C++](../algo-library/src/main/resources/cpp/group-anagrams.cpp) · [Python](../algo-library/src/main/resources/python/group-anagrams.py)
-  - 长度固定的频次向量能唯一确定小写字母的多重集合，无需在每个单词内部排序。
-- 排序后的单词作为键　[Java](../algo-library/src/main/resources/lessons/anagram-groups-sort.algo) · [C++](../algo-library/src/main/resources/cpp/anagram-groups-sort.cpp) · [Python](../algo-library/src/main/resources/python/anagram-groups-sort.py)
-
-**CT 283 · 15 次**　[706 · 设计哈希映射](https://leetcode.cn/problems/design-hashmap/)　·　简单　·　[题目与示例](QUESTIONS.md#283-设计哈希映射)
-
-- **最优解**　分桶与独立冲突链　[Java](../algo-library/src/main/resources/lessons/hashmap-chain.algo) · [C++](../algo-library/src/main/resources/cpp/hashmap-chain.cpp) · [Python](../algo-library/src/main/resources/python/hashmap-chain.py)
-  - 根据键对桶数取余，键和值分别放在对应桶的两张同步表里。写入、读取和删除都只需在所属桶内比对真实键。相同键一定落在相同桶，不同键可以共用一个桶。
-- 线性探测与墓碑标记　[Java](../algo-library/src/main/resources/lessons/hashmap-probe.algo) · [C++](../algo-library/src/main/resources/cpp/hashmap-probe.cpp) · [Python](../algo-library/src/main/resources/python/hashmap-probe.py)
-
-**CT 289 · 15 次**　[554 · 砖墙](https://leetcode.cn/problems/brick-wall/)　·　中等　·　[题目与示例](QUESTIONS.md#289-砖墙)
-
-- **最优解**　前缀位置统计砖缝频次　[Java](../algo-library/src/main/resources/lessons/brick-boundary-count.algo) · [C++](../algo-library/src/main/resources/cpp/brick-boundary-count.cpp) · [Python](../algo-library/src/main/resources/python/brick-boundary-count.py)
-  - 从左到右累加每行砖宽，每个非末尾的前缀和都是一个内部砖缝的位置。找出出现于最多行的缝隙，用行数减去它的频次。每一行里竖线要么经过缝隙，要么恰好穿过一块砖。
-- 汇总缝隙排序分组　[Java](../algo-library/src/main/resources/lessons/brick-boundary-sort.algo) · [C++](../algo-library/src/main/resources/cpp/brick-boundary-sort.cpp) · [Python](../algo-library/src/main/resources/python/brick-boundary-sort.py)
-
-**CT 307 · 13 次**　[166 · 分数到小数](https://leetcode.cn/problems/fraction-to-recurring-decimal/)　·　中等　·　[题目与示例](QUESTIONS.md#307-分数到小数)
-
-- **最优解**　余数首次位置表　[Java](../algo-library/src/main/resources/lessons/fraction-remainders.algo) · [C++](../algo-library/src/main/resources/cpp/fraction-remainders.cpp) · [Python](../algo-library/src/main/resources/python/fraction-remainders.py)
-  - 先输出符号与整数部分，再逐位做长除法。对每个余数记录产生下一位之前的位置，重复时从记录处插入左括号。余数和分母唯一决定下一位及下一个余数。
-- 余数序列快慢指针　[Java](../algo-library/src/main/resources/lessons/fraction-floyd.algo) · [C++](../algo-library/src/main/resources/cpp/fraction-floyd.cpp) · [Python](../algo-library/src/main/resources/python/fraction-floyd.py)
-
-**CT 320 · 12 次**　[剑指 Offer 50 · LCR 169 · 第一个只出现一次的字符](https://leetcode.cn/problems/di-yi-ge-zhi-chu-xian-yi-ci-de-zi-fu-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#320-第一个只出现一次的字符)
-
-- **最优解**　统计频次后按原顺序筛选　[Java](../algo-library/src/main/resources/lessons/first-unique-count.algo) · [C++](../algo-library/src/main/resources/cpp/first-unique-count.cpp) · [Python](../algo-library/src/main/resources/python/first-unique-count.py)
-  - 先累计每个字符出现的次数，再按原顺序走一遍，返回最先遇到的频次为一的字符。第二遍开始前每个字符频次都已确定，所以第一个通过频次筛选的位置正好是最早的唯一字符。
-- 一遍记首位与重复标记　[Java](../algo-library/src/main/resources/lessons/first-unique-positions.algo) · [C++](../algo-library/src/main/resources/cpp/first-unique-positions.cpp) · [Python](../algo-library/src/main/resources/python/first-unique-positions.py)
-
-**CT 353 · 11 次**　[149 · 直线上最多的点数](https://leetcode.cn/problems/max-points-on-a-line/)　·　困难　·　[题目与示例](QUESTIONS.md#353-直线上最多的点数)
-
-- **最优解**　基准点与最简方向计数　[Java](../algo-library/src/main/resources/lessons/collinear-normal.algo) · [C++](../algo-library/src/main/resources/cpp/collinear-normal.cpp) · [Python](../algo-library/src/main/resources/python/collinear-normal.py)
-  - 依次固定最早的点，统计后续各点相对它的整数方向。用最大公约数化简并统一符号，避免浮点比较和竖线除零。与同一基准共线的点差向量互成比例，约分并统一符号后恰好具有相同表示。
-- 枚举点对做叉积判定　[Java](../algo-library/src/main/resources/lessons/collinear-cross.algo) · [C++](../algo-library/src/main/resources/cpp/collinear-cross.cpp) · [Python](../algo-library/src/main/resources/python/collinear-cross.py)
-
-**CT 365 · 10 次**　[409 · 最长回文串](https://leetcode.cn/problems/longest-palindrome/)　·　简单　·　[题目与示例](QUESTIONS.md#365-最长回文串)
-
-- **最优解**　出现次数配对　[Java](../algo-library/src/main/resources/lessons/palindrome-letter-pairs.algo) · [C++](../algo-library/src/main/resources/cpp/palindrome-letter-pairs.cpp) · [Python](../algo-library/src/main/resources/python/palindrome-letter-pairs.py)
-  - 每个字符尽量成对放在回文两侧，把频次向下取到偶数后累加。仍有未使用字符时，把其中一个放在中间。除中心外，每个位置都要有一个相同字符作对称伙伴。
-- 在线抵消未配对字符　[Java](../algo-library/src/main/resources/lessons/palindrome-letter-toggle.algo) · [C++](../algo-library/src/main/resources/cpp/palindrome-letter-toggle.cpp) · [Python](../algo-library/src/main/resources/python/palindrome-letter-toggle.py)
-
-**CT 379 · 9 次**　[381 · O(1) 时间插入、删除和获取随机元素 - 允许重复](https://leetcode.cn/problems/insert-delete-getrandom-o1-duplicates-allowed/)　·　困难　·　[题目与示例](QUESTIONS.md#379-o1-时间插入删除和获取随机元素---允许重复)
-
-- **最优解**　稠密表与副本位置栈　[Java](../algo-library/src/main/resources/lessons/random-multi-index.algo) · [C++](../algo-library/src/main/resources/cpp/random-multi-index.cpp) · [Python](../algo-library/src/main/resources/python/random-multi-index.py)
-  - 每个值有一栈当前下标。稠密数组还反向记录每个副本在该栈中的位置。删除时取出目标栈顶，把末尾副本搬到空位，通过反向编号直接更新对应下标。下标栈始终按插入时间排列，副本移动只修改位置，不改变插入先后。
-- 时间戳扫描与末项补位　[Java](../algo-library/src/main/resources/lessons/random-multi-stamps.algo) · [C++](../algo-library/src/main/resources/cpp/random-multi-stamps.cpp) · [Python](../algo-library/src/main/resources/python/random-multi-stamps.py)
-
-**CT 398 · 8 次**　[454 · 四数相加 II](https://leetcode.cn/problems/4sum-ii/)　·　中等　·　[题目与示例](QUESTIONS.md#398-四数相加-ii)　·　[代码随想录](https://programmercarl.com/algo/hash-table/0454-4sum-ii.html)
-
-- **最优解**　两两配对与频次映射　[Java](../algo-library/src/main/resources/lessons/four-pair-count.algo) · [C++](../algo-library/src/main/resources/cpp/four-pair-count.cpp) · [Python](../algo-library/src/main/resources/python/four-pair-count.py)
-  - 将前两列中所有两数和及其出现次数存入表。遍历后两列的组合，查找相反数出现过的次数，逐次加入答案。四元组的和为零当且仅当前两项之和等于后两项和的相反数。
-- 两列配对和排序归并　[Java](../algo-library/src/main/resources/lessons/four-pair-merge.algo) · [C++](../algo-library/src/main/resources/cpp/four-pair-merge.cpp) · [Python](../algo-library/src/main/resources/python/four-pair-merge.py)
-
-**CT 421 · 7 次**　[1280 · 学生们参加各科测试的次数](https://leetcode.cn/problems/students-and-examinations/)　·　简单　·　[题目与示例](QUESTIONS.md#421-学生们参加各科测试的次数)
-
-- **最优解**　先按学生与科目聚合再补零　[Java](../algo-library/src/main/resources/lessons/exams-aggregate.algo) · [C++](../algo-library/src/main/resources/cpp/exams-aggregate.cpp) · [Python](../algo-library/src/main/resources/python/exams-aggregate.py)
-  - 先为每名学生建一张科目频次表，逐条累积考试次数。按学号和科目名依次走完两表的笛卡尔积，对缺失的计数使用零。频次表以学号和科目为联合键，每条考试记录都只在这个组合上贡献一次。
-- 逐组合关联计数　[Java](../algo-library/src/main/resources/lessons/exams-correlated.algo) · [C++](../algo-library/src/main/resources/cpp/exams-correlated.cpp) · [Python](../algo-library/src/main/resources/python/exams-correlated.py)
-
-**CT 422 · 7 次**　[350 · 两个数组的交集 II](https://leetcode.cn/problems/intersection-of-two-arrays-ii/)　·　简单　·　[题目与示例](QUESTIONS.md#422-两个数组的交集-ii)
-
-- **最优解**　剩余次数匹配　[Java](../algo-library/src/main/resources/lessons/intersection-multi-count.algo) · [C++](../algo-library/src/main/resources/cpp/intersection-multi-count.cpp) · [Python](../algo-library/src/main/resources/python/intersection-multi-count.py)
-  - 对第一列建立次数表。依次读第二列中的数，只有当表内仍有可用次数时才输出并将该值的次数减少一。表中每一项等于第一列中尚未参与配对的该值数量。
-- 排序双指针与顺序还原　[Java](../algo-library/src/main/resources/lessons/intersection-multi-merge.algo) · [C++](../algo-library/src/main/resources/cpp/intersection-multi-merge.cpp) · [Python](../algo-library/src/main/resources/python/intersection-multi-merge.py)
-
-**CT 440 · 6 次**　[187 · 重复的DNA序列](https://leetcode.cn/problems/repeated-dna-sequences/)　·　中等　·　[题目与示例](QUESTIONS.md#440-重复的dna序列)
-
-- **最优解**　二十位滚动编码　[Java](../algo-library/src/main/resources/lessons/repeat-ten-bits.algo) · [C++](../algo-library/src/main/resources/cpp/repeat-ten-bits.cpp) · [Python](../algo-library/src/main/resources/python/repeat-ten-bits.py)
-  - 每个字符映射为两位数。窗口右移时把原值左移两位、加入新字符，再保留最低二十位。统计每个完整窗口的出现次数，只在次数达到二时写入结果。十个字符各占两位，编码与十字符窗口一一对应。
-- 定长切片与两层去重　[Java](../algo-library/src/main/resources/lessons/repeat-ten-slices.algo) · [C++](../algo-library/src/main/resources/cpp/repeat-ten-slices.cpp) · [Python](../algo-library/src/main/resources/python/repeat-ten-slices.py)
-
-**CT 443 · 6 次**　[873 · 最长的斐波那契子序列的长度](https://leetcode.cn/problems/length-of-longest-fibonacci-subsequence/)　·　中等　·　[题目与示例](QUESTIONS.md#443-最长的斐波那契子序列的长度)
-
-- **最优解**　只从无法继续向前的数对出发　[Java](../algo-library/src/main/resources/lessons/fib-seq-roots.algo) · [C++](../algo-library/src/main/resources/cpp/fib-seq-roots.cpp) · [Python](../algo-library/src/main/resources/python/fib-seq-roots.py)
-  - 用集合保存原值。枚举起始两项，若它们之前还存在一个更小的合法前项就跳过。否则反复用当前两项之和向右延伸，统计整条链的长度。所有元素严格递增且互异，每个有序数对至多有一个前驱和一个后继。
-- 固定末项与双指针转移　[Java](../algo-library/src/main/resources/lessons/fib-seq-two-pointers.algo) · [C++](../algo-library/src/main/resources/cpp/fib-seq-two-pointers.cpp) · [Python](../algo-library/src/main/resources/python/fib-seq-two-pointers.py)
-
-**CT 446 · 6 次**　[652 · 寻找重复的子树](https://leetcode.cn/problems/find-duplicate-subtrees/)　·　中等　·　[题目与示例](QUESTIONS.md#446-寻找重复的子树)
-
-- **最优解**　后序结构编号与出现次数　[Java](../algo-library/src/main/resources/lessons/repeated-subtree-ids.algo) · [C++](../algo-library/src/main/resources/cpp/repeated-subtree-ids.cpp) · [Python](../algo-library/src/main/resources/python/repeated-subtree-ids.py)
-  - 为空子树保留编号零。后序获得左右子树编号后，用根值和两个有序编号组成键，相同的键复用编号。每个编号第二次被遇到时记录当前节点。叶子的结构只由自身值决定。
-- 完整序列化与频率统计　[Java](../algo-library/src/main/resources/lessons/repeated-subtree-write.algo) · [C++](../algo-library/src/main/resources/cpp/repeated-subtree-write.cpp) · [Python](../algo-library/src/main/resources/python/repeated-subtree-write.py)
-
-**CT 459 · 5 次**　[1002 · 查找常用字符](https://leetcode.cn/problems/find-common-characters/)　·　简单　·　[题目与示例](QUESTIONS.md#459-查找常用字符)　·　[代码随想录](https://programmercarl.com/algo/other/1002-find-common-characters.html)
-
-- **最优解**　逐词求字母频次下界　[Java](../algo-library/src/main/resources/lessons/common-letters-minimum.algo) · [C++](../algo-library/src/main/resources/cpp/common-letters-minimum.cpp) · [Python](../algo-library/src/main/resources/python/common-letters-minimum.py)
-  - 用第一个单词建立公共频率，再分别统计后续单词的频率，把每个字母的公共次数更新为较小的一项。最后按频率展开输出。同一字母可以在所有单词中同时取出的最多份数，就是它在各单词中出现次数的最小值。
-- 逐词排序与双指针交集　[Java](../algo-library/src/main/resources/lessons/common-letters-merge.algo) · [C++](../algo-library/src/main/resources/cpp/common-letters-merge.cpp) · [Python](../algo-library/src/main/resources/python/common-letters-merge.py)
-
-**CT 479 · 5 次**　[205 · 同构字符串](https://leetcode.cn/problems/isomorphic-strings/)　·　简单　·　[题目与示例](QUESTIONS.md#479-同构字符串)　·　[代码随想录](https://programmercarl.com/algo/other/0205-isomorphic-strings.html)
-
-- **最优解**　维护相互对应的两张映射表　[Java](../algo-library/src/main/resources/lessons/isomorphic-bijection.algo) · [C++](../algo-library/src/main/resources/cpp/isomorphic-bijection.cpp) · [Python](../algo-library/src/main/resources/python/isomorphic-bijection.py)
-  - 从左到右读取两个字符串的对应字符，分别维护正向和反向映射。已有映射若与当前字符对冲突，马上返回失败。否则同时登记这对字符。正向映射确保同一字符始终替换为相同字符，反向映射确保两个不同字符不会共用一个目标。
-- 对齐上一次出现的位置　[Java](../algo-library/src/main/resources/lessons/isomorphic-positions.algo) · [C++](../algo-library/src/main/resources/cpp/isomorphic-positions.cpp) · [Python](../algo-library/src/main/resources/python/isomorphic-positions.py)
-
-**CT 480 · 5 次**　[387 · 字符串中的第一个唯一字符](https://leetcode.cn/problems/first-unique-character-in-a-string/)　·　简单　·　[题目与示例](QUESTIONS.md#480-字符串中的第一个唯一字符)
-
-- **最优解**　计数后按原顺序定位　[Java](../algo-library/src/main/resources/lessons/unique-char-count.algo) · [C++](../algo-library/src/main/resources/cpp/unique-char-count.cpp) · [Python](../algo-library/src/main/resources/python/unique-char-count.py)
-  - 第一遍为每个字母累加出现次数，第二遍沿原串从左向右查找第一个计数恰好为一的字符，返回下标。计数完成后可以在常数时间内判断任意位置是否唯一。
-- 候选下标队列　[Java](../algo-library/src/main/resources/lessons/unique-char-candidates.algo) · [C++](../algo-library/src/main/resources/cpp/unique-char-candidates.cpp) · [Python](../algo-library/src/main/resources/python/unique-char-candidates.py)
-
 ## 二分查找
 
 [返回分类索引](#分类索引)
@@ -1405,6 +1423,12 @@
 - **最优解**　短数组排序与二分近邻　[Java](../algo-library/src/main/resources/lessons/min-difference-neighbors.algo) · [C++](../algo-library/src/main/resources/cpp/min-difference-neighbors.cpp) · [Python](../algo-library/src/main/resources/python/min-difference-neighbors.py)
   - 只排序较短的数组。对另一数组的每个值，二分找到第一个不小于它的数，同时检查这个位置和它的左邻居，取所有差值的最小者。在有序数组中，某个目标左侧最接近的值就是最后一个较小值，右侧最接近的是第一个不小于它的值。
 - 两列排序后同步扫描　[Java](../algo-library/src/main/resources/lessons/min-difference-merge.algo) · [C++](../algo-library/src/main/resources/cpp/min-difference-merge.cpp) · [Python](../algo-library/src/main/resources/python/min-difference-merge.py)
+
+**CT 504 · 5 次**　[剑指 Offer 53 - II · LCR 173 · 0～n-1中缺失的数字](https://leetcode.cn/problems/que-shi-de-shu-zi-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#504-0n-1中缺失的数字)
+
+- **最优解**　二分定位首个错位　[Java](../algo-library/src/main/resources/lessons/ct504-gap-binary.algo) · [C++](../algo-library/src/main/resources/cpp/ct504-gap-binary.cpp) · [Python](../algo-library/src/main/resources/python/ct504-gap-binary.py)
+  - 升序且只缺一个数字时，下标与数值的关系只改变一次。二分查找第一处不相等的位置，无需额外数组，查找仅需对数次比较。
+- 异或抵消完整区间　[Java](../algo-library/src/main/resources/lessons/ct504-gap-xor.algo) · [C++](../algo-library/src/main/resources/cpp/ct504-gap-xor.cpp) · [Python](../algo-library/src/main/resources/python/ct504-gap-xor.py)
 
 ## 栈与队列
 
@@ -1679,6 +1703,12 @@
 - 递归传递邻居的目标颜色　[Java](../algo-library/src/main/resources/lessons/bipartite-depth.algo) · [C++](../algo-library/src/main/resources/cpp/bipartite-depth.cpp) · [Python](../algo-library/src/main/resources/python/bipartite-depth.py)
 - 并查集合并同一顶点的所有邻居　[Java](../algo-library/src/main/resources/lessons/bipartite-union.algo) · [C++](../algo-library/src/main/resources/cpp/bipartite-union.cpp) · [Python](../algo-library/src/main/resources/python/bipartite-union.py)
 
+**CT 507 · 4 次**　[1129 · 颜色交替的最短路径](https://leetcode.cn/problems/shortest-path-with-alternating-colors/)　·　中等　·　[题目与示例](QUESTIONS.md#507-颜色交替的最短路径)
+
+- **最优解**　分色状态广度优先搜索　[Java](../algo-library/src/main/resources/lessons/ct507-bfs.algo) · [C++](../algo-library/src/main/resources/cpp/ct507-bfs.cpp) · [Python](../algo-library/src/main/resources/python/ct507-bfs.py)
+  - 按下一条允许的边色拆分每个节点。边长均为一，用队列只扩展首次到达的状态，时间与节点和边的总数成正比，代价是额外的邻接表。
+- 轮流扫描两色边做松弛　[Java](../algo-library/src/main/resources/lessons/ct507-relax.algo) · [C++](../algo-library/src/main/resources/cpp/ct507-relax.cpp) · [Python](../algo-library/src/main/resources/python/ct507-relax.py)
+
 ## 滑动窗口
 
 [返回分类索引](#分类索引)
@@ -1788,6 +1818,12 @@
 - **最优解**　双窗口滚动维护前段最优　[Java](../algo-library/src/main/resources/lessons/two-windows-rolling.algo) · [C++](../algo-library/src/main/resources/cpp/two-windows-rolling.cpp) · [Python](../algo-library/src/main/resources/python/two-windows-rolling.py)
   - 先固定第一段在左、第二段在右。右窗口向右滑一格时，左侧多出一个合法的前窗口，把它加入历史最大值，再与当前右窗口求和。最后交换长度重算。对任意固定的后窗口起点，历史最大值恰好覆盖所有在它之前结束的指定长度窗口。
 - 前缀和与分割点两侧最优　[Java](../algo-library/src/main/resources/lessons/two-windows-split.algo) · [C++](../algo-library/src/main/resources/cpp/two-windows-split.cpp) · [Python](../algo-library/src/main/resources/python/two-windows-split.py)
+
+**CT 508 · 4 次**　[713 · 乘积小于K的子数组](https://leetcode.cn/problems/subarray-product-less-than-k/)　·　中等　·　[题目与示例](QUESTIONS.md#508-乘积小于k的子数组)
+
+- **最优解**　维护乘积的滑动窗口　[Java](../algo-library/src/main/resources/lessons/ct508-window.algo) · [C++](../algo-library/src/main/resources/cpp/ct508-window.cpp) · [Python](../algo-library/src/main/resources/python/ct508-window.py)
+  - 数组只含正整数，向右扩展后，最早合法起点不会左移。维护乘积和两个边界可以一次统计多个区间，线性完成计数，无需保存所有子数组。
+- 枚举起点并提前截断　[Java](../algo-library/src/main/resources/lessons/ct508-enumerate.algo) · [C++](../algo-library/src/main/resources/cpp/ct508-enumerate.cpp) · [Python](../algo-library/src/main/resources/python/ct508-enumerate.py)
 
 ## 回溯
 
@@ -2168,6 +2204,70 @@
   - 先求前缀和。维护值严格递增的下标栈，遇到不大于栈顶的数就弹出，让弹出的数作为区间最小值，利用新栈顶和当前右界得到区间和并更新得分。非负数保证在最小值不变时扩展区间不会降低得分。
 - 从左端逐步扩张并更新最小值　[Java](../algo-library/src/main/resources/lessons/min-product-expand.algo) · [C++](../algo-library/src/main/resources/cpp/min-product-expand.cpp) · [Python](../algo-library/src/main/resources/python/min-product-expand.py)
 
+## 二叉搜索树
+
+[返回分类索引](#分类索引)
+
+**CT 134 · 47 次**　[剑指 Offer 36 · LCR 155 · 二叉搜索树与双向链表](https://leetcode.cn/problems/er-cha-sou-suo-shu-yu-shuang-xiang-lian-biao-lcof/)　·　中等　·　[题目与示例](QUESTIONS.md#134-二叉搜索树与双向链表)
+
+- **最优解**　Morris 中序与反向补链　[Java](../algo-library/src/main/resources/lessons/offer-ring-morris.algo) · [C++](../algo-library/src/main/resources/cpp/offer-ring-morris.cpp) · [Python](../algo-library/src/main/resources/python/offer-ring-morris.py)
+  - 用 Morris 遍历取得中序顺序，先只写每个节点的前驱，避免改变尚需追踪的右边。遍历结束从最大节点倒走，补齐后继并封环。第二次遇到临时线索时，左子树已经处理完。
+- 栈式中序串接　[Java](../algo-library/src/main/resources/lessons/offer-ring-stack.algo) · [C++](../algo-library/src/main/resources/cpp/offer-ring-stack.cpp) · [Python](../algo-library/src/main/resources/python/offer-ring-stack.py)
+
+**CT 152 · 39 次**　[450 · 删除二叉搜索树中的节点](https://leetcode.cn/problems/delete-node-in-a-bst/)　·　中等　·　[题目与示例](QUESTIONS.md#152-删除二叉搜索树中的节点)　·　[代码随想录](https://programmercarl.com/algo/binary-tree/0450-delete-node-in-a-bst.html)
+
+- **最优解**　迭代定位与摘除后继　[Java](../algo-library/src/main/resources/lessons/bst-delete-iter.algo) · [C++](../algo-library/src/main/resources/cpp/bst-delete-iter.cpp) · [Python](../algo-library/src/main/resources/python/bst-delete-iter.py)
+  - 先迭代找到待删节点及父节点。若它有两个孩子，复制右子树最小节点的键，再把删除目标转到这个至多有一个孩子的后继上。中序后继大于原左子树全部节点，且没有比它更小的右子树节点。
+- 递归返回新子树根　[Java](../algo-library/src/main/resources/lessons/bst-delete-rec.algo) · [C++](../algo-library/src/main/resources/cpp/bst-delete-rec.cpp) · [Python](../algo-library/src/main/resources/python/bst-delete-rec.py)
+
+**CT 153 · 39 次**　[剑指 Offer 54 · LCR 174 · 二叉搜索树的第k大节点](https://leetcode.cn/problems/er-cha-sou-suo-shu-de-di-kda-jie-dian-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#153-二叉搜索树的第k大节点)
+
+- **最优解**　逆中序提前停止　[Java](../algo-library/src/main/resources/lessons/bst-kth-reverse.algo) · [C++](../algo-library/src/main/resources/cpp/bst-kth-reverse.cpp) · [Python](../algo-library/src/main/resources/python/bst-kth-reverse.py)
+  - 按右子树、根、左子树的顺序迭代。每弹出一个节点，排名倒计数减一，到零立即返回。搜索树右边的所有键大于根，左边的都小于根，逆中序输出严格递减。
+- 收集中序有序表　[Java](../algo-library/src/main/resources/lessons/bst-kth-ordered.algo) · [C++](../algo-library/src/main/resources/cpp/bst-kth-ordered.cpp) · [Python](../algo-library/src/main/resources/python/bst-kth-ordered.py)
+
+**CT 171 · 33 次**　[230 · 二叉搜索树中第K小的元素](https://leetcode.cn/problems/kth-smallest-element-in-a-bst/)　·　中等　·　[题目与示例](QUESTIONS.md#171-二叉搜索树中第k小的元素)　·　[代码随想录](https://programmercarl.com/hot100/0230.kth-smallest-element-in-a-bst.html)
+
+- **最优解**　中序遍历提前停止　[Java](../algo-library/src/main/resources/lessons/kth-bst.algo) · [C++](../algo-library/src/main/resources/cpp/kth-bst.cpp) · [Python](../algo-library/src/main/resources/python/kth-bst.py)
+  - 严格搜索树的中序序列递增。用栈逐步展开左侧路径，数到第 k 个节点时就能停止。
+- 递归收集中序序列　[Java](../algo-library/src/main/resources/lessons/kth-bst-values.algo) · [C++](../algo-library/src/main/resources/cpp/kth-bst-values.cpp) · [Python](../algo-library/src/main/resources/python/kth-bst-values.py)
+
+**CT 253 · 18 次**　[426 · 将二叉搜索树转化为排序的双向链表](https://leetcode.cn/problems/convert-binary-search-tree-to-sorted-doubly-linked-list/)　·　中等　·　[题目与示例](QUESTIONS.md#253-将二叉搜索树转化为排序的双向链表)
+
+- **最优解**　Morris 中序与反向补链　[Java](../algo-library/src/main/resources/lessons/bst-ring-morris.algo) · [C++](../algo-library/src/main/resources/cpp/bst-ring-morris.cpp) · [Python](../algo-library/src/main/resources/python/bst-ring-morris.py)
+  - 输出要复用原节点，先用空闲右指针记录返回路径，可省去显式栈。中序遍历时记下前驱，恢复临时线索后再逆向连后继，最后把最大与最小节点相连。
+- 栈式中序串接　[Java](../algo-library/src/main/resources/lessons/bst-ring-stack.algo) · [C++](../algo-library/src/main/resources/cpp/bst-ring-stack.cpp) · [Python](../algo-library/src/main/resources/python/bst-ring-stack.py)
+
+**CT 269 · 16 次**　[235 · 二叉搜索树的最近公共祖先](https://leetcode.cn/problems/lowest-common-ancestor-of-a-binary-search-tree/)　·　简单　·　[题目与示例](QUESTIONS.md#269-二叉搜索树的最近公共祖先)　·　[代码随想录](https://programmercarl.com/algo/binary-tree/0235-lowest-common-ancestor-of-a-binary-search-tree.html)
+
+- **最优解**　沿有序路径寻找分叉　[Java](../algo-library/src/main/resources/lessons/bst-lca-split.algo) · [C++](../algo-library/src/main/resources/cpp/bst-lca-split.cpp) · [Python](../algo-library/src/main/resources/python/bst-lca-split.py)
+  - 把两个目标值按大小记作上下界。当前键小于下界就去右边，大于上界就去左边，否则当前节点就是答案。两个目标同侧时，那一侧的孩子仍是共同祖先。
+- 两条根路径取公共前缀　[Java](../algo-library/src/main/resources/lessons/bst-lca-paths.algo) · [C++](../algo-library/src/main/resources/cpp/bst-lca-paths.cpp) · [Python](../algo-library/src/main/resources/python/bst-lca-paths.py)
+
+**CT 374 · 9 次**　[530 · 二叉搜索树的最小绝对差](https://leetcode.cn/problems/minimum-absolute-difference-in-bst/)　·　简单　·　[题目与示例](QUESTIONS.md#374-二叉搜索树的最小绝对差)　·　[代码随想录](https://programmercarl.com/algo/binary-tree/0530-minimum-absolute-difference-in-bst.html)
+
+- **最优解**　中序遍历比较前驱　[Java](../algo-library/src/main/resources/lessons/bst-difference-stack.algo) · [C++](../algo-library/src/main/resources/cpp/bst-difference-stack.cpp) · [Python](../algo-library/src/main/resources/python/bst-difference-stack.py)
+  - 沿左链入栈，再依次出栈访问根和右子树，按从小到大的顺序获得节点值。仅与上一次访问的节点比较，并维护最小差。有序序列中，不相邻的两个数之差是若干相邻正差之和，不会小于最小相邻差。
+- 递归传递祖先上下界　[Java](../algo-library/src/main/resources/lessons/bst-difference-bounds.algo) · [C++](../algo-library/src/main/resources/cpp/bst-difference-bounds.cpp) · [Python](../algo-library/src/main/resources/python/bst-difference-bounds.py)
+
+**CT 389 · 9 次**　[701 · 二叉搜索树中的插入操作](https://leetcode.cn/problems/insert-into-a-binary-search-tree/)　·　中等　·　[题目与示例](QUESTIONS.md#389-二叉搜索树中的插入操作)　·　[代码随想录](https://programmercarl.com/algo/binary-tree/0701-insert-into-a-binary-search-tree.html)
+
+- **最优解**　沿搜索路径定位空位　[Java](../algo-library/src/main/resources/lessons/bst-insert-iterative.algo) · [C++](../algo-library/src/main/resources/cpp/bst-insert-iterative.cpp) · [Python](../algo-library/src/main/resources/python/bst-insert-iterative.py)
+  - 从根出发，把新值与当前节点比较。较小就去左边，较大就去右边。遇到目标方向尚为空时，在该处连接新节点并返回原来的根。每次转向都会保留所有祖先要求的取值范围。
+- 递归返回更新后的子树　[Java](../algo-library/src/main/resources/lessons/bst-insert-recursive.algo) · [C++](../algo-library/src/main/resources/cpp/bst-insert-recursive.cpp) · [Python](../algo-library/src/main/resources/python/bst-insert-recursive.py)
+
+**CT 404 · 8 次**　[173 · 二叉搜索树迭代器](https://leetcode.cn/problems/binary-search-tree-iterator/)　·　中等　·　[题目与示例](QUESTIONS.md#404-二叉搜索树迭代器)
+
+- **最优解**　显式栈按需展开左链　[Java](../algo-library/src/main/resources/lessons/bst-iterator-lazy.algo) · [C++](../algo-library/src/main/resources/cpp/bst-iterator-lazy.cpp) · [Python](../algo-library/src/main/resources/python/bst-iterator-lazy.py)
+  - 初始化时把根到最左节点的路径压栈。调用 next 时取出栈顶，把它的右子树沿左边界压栈。hasNext 只需判断栈是否为空。栈顶始终是中序遍历中还未输出的最小节点。
+- 预先中序展开再用游标读取　[Java](../algo-library/src/main/resources/lessons/bst-iterator-list.algo) · [C++](../algo-library/src/main/resources/cpp/bst-iterator-list.cpp) · [Python](../algo-library/src/main/resources/python/bst-iterator-list.py)
+
+**CT 501 · 5 次**　[449 · 序列化和反序列化二叉搜索树](https://leetcode.cn/problems/serialize-and-deserialize-bst/)　·　中等　·　[题目与示例](QUESTIONS.md#501-序列化和反序列化二叉搜索树)
+
+- **最优解**　先序编码与开区间递归　[Java](../algo-library/src/main/resources/lessons/ct501-bounds.algo) · [C++](../algo-library/src/main/resources/cpp/ct501-bounds.cpp) · [Python](../algo-library/src/main/resources/python/ct501-bounds.py)
+  - 严格大小关系可以替代空节点标记。先序写键，递归时用祖先传下的开区间决定何时停止，线性时间即可重建。树很深时可改用显式祖先栈。
+- 先序编码与单调祖先栈　[Java](../algo-library/src/main/resources/lessons/ct501-stack.algo) · [C++](../algo-library/src/main/resources/cpp/ct501-stack.cpp) · [Python](../algo-library/src/main/resources/python/ct501-stack.py)
+
 ## 矩阵模拟
 
 [返回分类索引](#分类索引)
@@ -2227,64 +2327,6 @@
 - **最优解**　索引右矩阵各行的非零列　[Java](../algo-library/src/main/resources/lessons/sparse-index.algo) · [C++](../algo-library/src/main/resources/cpp/sparse-index.cpp) · [Python](../algo-library/src/main/resources/python/sparse-index.py)
   - 先为右矩阵的每一行记录非零元素的列号。遍历左矩阵的非零位置，按公共维度查到对应列表，只对实际产生贡献的列做乘加。乘积的每一项都对应唯一的行号、公共下标和列号。
 - 按非零因子叠加整行　[Java](../algo-library/src/main/resources/lessons/sparse-rows.algo) · [C++](../algo-library/src/main/resources/cpp/sparse-rows.cpp) · [Python](../algo-library/src/main/resources/python/sparse-rows.py)
-
-## 二叉搜索树
-
-[返回分类索引](#分类索引)
-
-**CT 134 · 47 次**　[剑指 Offer 36 · LCR 155 · 二叉搜索树与双向链表](https://leetcode.cn/problems/er-cha-sou-suo-shu-yu-shuang-xiang-lian-biao-lcof/)　·　中等　·　[题目与示例](QUESTIONS.md#134-二叉搜索树与双向链表)
-
-- **最优解**　Morris 中序与反向补链　[Java](../algo-library/src/main/resources/lessons/offer-ring-morris.algo) · [C++](../algo-library/src/main/resources/cpp/offer-ring-morris.cpp) · [Python](../algo-library/src/main/resources/python/offer-ring-morris.py)
-  - 用 Morris 遍历取得中序顺序，先只写每个节点的前驱，避免改变尚需追踪的右边。遍历结束从最大节点倒走，补齐后继并封环。第二次遇到临时线索时，左子树已经处理完。
-- 栈式中序串接　[Java](../algo-library/src/main/resources/lessons/offer-ring-stack.algo) · [C++](../algo-library/src/main/resources/cpp/offer-ring-stack.cpp) · [Python](../algo-library/src/main/resources/python/offer-ring-stack.py)
-
-**CT 152 · 39 次**　[450 · 删除二叉搜索树中的节点](https://leetcode.cn/problems/delete-node-in-a-bst/)　·　中等　·　[题目与示例](QUESTIONS.md#152-删除二叉搜索树中的节点)　·　[代码随想录](https://programmercarl.com/algo/binary-tree/0450-delete-node-in-a-bst.html)
-
-- **最优解**　迭代定位与摘除后继　[Java](../algo-library/src/main/resources/lessons/bst-delete-iter.algo) · [C++](../algo-library/src/main/resources/cpp/bst-delete-iter.cpp) · [Python](../algo-library/src/main/resources/python/bst-delete-iter.py)
-  - 先迭代找到待删节点及父节点。若它有两个孩子，复制右子树最小节点的键，再把删除目标转到这个至多有一个孩子的后继上。中序后继大于原左子树全部节点，且没有比它更小的右子树节点。
-- 递归返回新子树根　[Java](../algo-library/src/main/resources/lessons/bst-delete-rec.algo) · [C++](../algo-library/src/main/resources/cpp/bst-delete-rec.cpp) · [Python](../algo-library/src/main/resources/python/bst-delete-rec.py)
-
-**CT 153 · 39 次**　[剑指 Offer 54 · LCR 174 · 二叉搜索树的第k大节点](https://leetcode.cn/problems/er-cha-sou-suo-shu-de-di-kda-jie-dian-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#153-二叉搜索树的第k大节点)
-
-- **最优解**　逆中序提前停止　[Java](../algo-library/src/main/resources/lessons/bst-kth-reverse.algo) · [C++](../algo-library/src/main/resources/cpp/bst-kth-reverse.cpp) · [Python](../algo-library/src/main/resources/python/bst-kth-reverse.py)
-  - 按右子树、根、左子树的顺序迭代。每弹出一个节点，排名倒计数减一，到零立即返回。搜索树右边的所有键大于根，左边的都小于根，逆中序输出严格递减。
-- 收集中序有序表　[Java](../algo-library/src/main/resources/lessons/bst-kth-ordered.algo) · [C++](../algo-library/src/main/resources/cpp/bst-kth-ordered.cpp) · [Python](../algo-library/src/main/resources/python/bst-kth-ordered.py)
-
-**CT 171 · 33 次**　[230 · 二叉搜索树中第K小的元素](https://leetcode.cn/problems/kth-smallest-element-in-a-bst/)　·　中等　·　[题目与示例](QUESTIONS.md#171-二叉搜索树中第k小的元素)　·　[代码随想录](https://programmercarl.com/hot100/0230.kth-smallest-element-in-a-bst.html)
-
-- **最优解**　中序遍历提前停止　[Java](../algo-library/src/main/resources/lessons/kth-bst.algo) · [C++](../algo-library/src/main/resources/cpp/kth-bst.cpp) · [Python](../algo-library/src/main/resources/python/kth-bst.py)
-  - 严格搜索树的中序序列递增。用栈逐步展开左侧路径，数到第 k 个节点时就能停止。
-- 递归收集中序序列　[Java](../algo-library/src/main/resources/lessons/kth-bst-values.algo) · [C++](../algo-library/src/main/resources/cpp/kth-bst-values.cpp) · [Python](../algo-library/src/main/resources/python/kth-bst-values.py)
-
-**CT 253 · 18 次**　[426 · 将二叉搜索树转化为排序的双向链表](https://leetcode.cn/problems/convert-binary-search-tree-to-sorted-doubly-linked-list/)　·　中等　·　[题目与示例](QUESTIONS.md#253-将二叉搜索树转化为排序的双向链表)
-
-- **最优解**　Morris 中序与反向补链　[Java](../algo-library/src/main/resources/lessons/bst-ring-morris.algo) · [C++](../algo-library/src/main/resources/cpp/bst-ring-morris.cpp) · [Python](../algo-library/src/main/resources/python/bst-ring-morris.py)
-  - 输出要复用原节点，先用空闲右指针记录返回路径，可省去显式栈。中序遍历时记下前驱，恢复临时线索后再逆向连后继，最后把最大与最小节点相连。
-- 栈式中序串接　[Java](../algo-library/src/main/resources/lessons/bst-ring-stack.algo) · [C++](../algo-library/src/main/resources/cpp/bst-ring-stack.cpp) · [Python](../algo-library/src/main/resources/python/bst-ring-stack.py)
-
-**CT 269 · 16 次**　[235 · 二叉搜索树的最近公共祖先](https://leetcode.cn/problems/lowest-common-ancestor-of-a-binary-search-tree/)　·　简单　·　[题目与示例](QUESTIONS.md#269-二叉搜索树的最近公共祖先)　·　[代码随想录](https://programmercarl.com/algo/binary-tree/0235-lowest-common-ancestor-of-a-binary-search-tree.html)
-
-- **最优解**　沿有序路径寻找分叉　[Java](../algo-library/src/main/resources/lessons/bst-lca-split.algo) · [C++](../algo-library/src/main/resources/cpp/bst-lca-split.cpp) · [Python](../algo-library/src/main/resources/python/bst-lca-split.py)
-  - 把两个目标值按大小记作上下界。当前键小于下界就去右边，大于上界就去左边，否则当前节点就是答案。两个目标同侧时，那一侧的孩子仍是共同祖先。
-- 两条根路径取公共前缀　[Java](../algo-library/src/main/resources/lessons/bst-lca-paths.algo) · [C++](../algo-library/src/main/resources/cpp/bst-lca-paths.cpp) · [Python](../algo-library/src/main/resources/python/bst-lca-paths.py)
-
-**CT 374 · 9 次**　[530 · 二叉搜索树的最小绝对差](https://leetcode.cn/problems/minimum-absolute-difference-in-bst/)　·　简单　·　[题目与示例](QUESTIONS.md#374-二叉搜索树的最小绝对差)　·　[代码随想录](https://programmercarl.com/algo/binary-tree/0530-minimum-absolute-difference-in-bst.html)
-
-- **最优解**　中序遍历比较前驱　[Java](../algo-library/src/main/resources/lessons/bst-difference-stack.algo) · [C++](../algo-library/src/main/resources/cpp/bst-difference-stack.cpp) · [Python](../algo-library/src/main/resources/python/bst-difference-stack.py)
-  - 沿左链入栈，再依次出栈访问根和右子树，按从小到大的顺序获得节点值。仅与上一次访问的节点比较，并维护最小差。有序序列中，不相邻的两个数之差是若干相邻正差之和，不会小于最小相邻差。
-- 递归传递祖先上下界　[Java](../algo-library/src/main/resources/lessons/bst-difference-bounds.algo) · [C++](../algo-library/src/main/resources/cpp/bst-difference-bounds.cpp) · [Python](../algo-library/src/main/resources/python/bst-difference-bounds.py)
-
-**CT 389 · 9 次**　[701 · 二叉搜索树中的插入操作](https://leetcode.cn/problems/insert-into-a-binary-search-tree/)　·　中等　·　[题目与示例](QUESTIONS.md#389-二叉搜索树中的插入操作)　·　[代码随想录](https://programmercarl.com/algo/binary-tree/0701-insert-into-a-binary-search-tree.html)
-
-- **最优解**　沿搜索路径定位空位　[Java](../algo-library/src/main/resources/lessons/bst-insert-iterative.algo) · [C++](../algo-library/src/main/resources/cpp/bst-insert-iterative.cpp) · [Python](../algo-library/src/main/resources/python/bst-insert-iterative.py)
-  - 从根出发，把新值与当前节点比较。较小就去左边，较大就去右边。遇到目标方向尚为空时，在该处连接新节点并返回原来的根。每次转向都会保留所有祖先要求的取值范围。
-- 递归返回更新后的子树　[Java](../algo-library/src/main/resources/lessons/bst-insert-recursive.algo) · [C++](../algo-library/src/main/resources/cpp/bst-insert-recursive.cpp) · [Python](../algo-library/src/main/resources/python/bst-insert-recursive.py)
-
-**CT 404 · 8 次**　[173 · 二叉搜索树迭代器](https://leetcode.cn/problems/binary-search-tree-iterator/)　·　中等　·　[题目与示例](QUESTIONS.md#404-二叉搜索树迭代器)
-
-- **最优解**　显式栈按需展开左链　[Java](../algo-library/src/main/resources/lessons/bst-iterator-lazy.algo) · [C++](../algo-library/src/main/resources/cpp/bst-iterator-lazy.cpp) · [Python](../algo-library/src/main/resources/python/bst-iterator-lazy.py)
-  - 初始化时把根到最左节点的路径压栈。调用 next 时取出栈顶，把它的右子树沿左边界压栈。hasNext 只需判断栈是否为空。栈顶始终是中序遍历中还未输出的最小节点。
-- 预先中序展开再用游标读取　[Java](../algo-library/src/main/resources/lessons/bst-iterator-list.algo) · [C++](../algo-library/src/main/resources/cpp/bst-iterator-list.cpp) · [Python](../algo-library/src/main/resources/python/bst-iterator-list.py)
 
 ## 堆
 
@@ -2781,6 +2823,34 @@
 - 值域离散化与树状数组　[Java](../algo-library/src/main/resources/lessons/small-sum-fenwick.algo) · [C++](../algo-library/src/main/resources/cpp/small-sum-fenwick.cpp) · [Python](../algo-library/src/main/resources/python/small-sum-fenwick.py)
 - 直接按定义枚举前驱　[Java](../algo-library/src/main/resources/lessons/small-sum-pairs.algo) · [C++](../algo-library/src/main/resources/cpp/small-sum-pairs.cpp) · [Python](../algo-library/src/main/resources/python/small-sum-pairs.py)
 
+## 拓扑排序
+
+[返回分类索引](#分类索引)
+
+**CT 94 · 71 次**　[207 · 课程表](https://leetcode.cn/problems/course-schedule/)　·　中等　·　[题目与示例](QUESTIONS.md#094-课程表)　·　[代码随想录](https://programmercarl.com/algo/other/0207-course-schedule.html)
+
+- **最优解**　入度队列拓扑排序　[Java](../algo-library/src/main/resources/lessons/courses-kahn.algo) · [C++](../algo-library/src/main/resources/cpp/courses-kahn.cpp) · [Python](../algo-library/src/main/resources/python/courses-kahn.py)
+  - 每门课入队至多一次，每条依赖只消除一次。与三色搜索同为线性时间，入度队列能直接展示哪些课已就绪，也避开递归深度。
+- 三色深度优先判环　[Java](../algo-library/src/main/resources/lessons/courses.algo) · [C++](../algo-library/src/main/resources/cpp/courses.cpp) · [Python](../algo-library/src/main/resources/python/courses.py)
+
+**CT 130 · 47 次**　[补充题23 · 关联练习 207 · 检测循环依赖](https://leetcode.cn/problems/course-schedule/)　·　中等　·　[题目与示例](QUESTIONS.md#130-检测循环依赖)
+
+- **最优解**　入度归零拓扑排序　[Java](../algo-library/src/main/resources/lessons/dependency-kahn.algo) · [C++](../algo-library/src/main/resources/cpp/dependency-kahn.cpp) · [Python](../algo-library/src/main/resources/python/dependency-kahn.py)
+  - 把入度为零的任务全部加入队列。完成一个任务就消去它发出的所有边，比较最后完成的任务数与总数。有向无环图的任一非空子图都存在入度为零的点。
+- 三色深度优先搜索　[Java](../algo-library/src/main/resources/lessons/dependency-colors.algo) · [C++](../algo-library/src/main/resources/cpp/dependency-colors.cpp) · [Python](../algo-library/src/main/resources/python/dependency-colors.py)
+
+**CT 161 · 35 次**　[210 · 课程表 II](https://leetcode.cn/problems/course-schedule-ii/)　·　中等　·　[题目与示例](QUESTIONS.md#161-课程表-ii)　·　[代码随想录](https://programmercarl.com/algo/other/0210-course-schedule-ii.html)
+
+- **最优解**　入度队列　[Java](../algo-library/src/main/resources/lessons/topological.algo) · [C++](../algo-library/src/main/resources/cpp/topological.cpp) · [Python](../algo-library/src/main/resources/python/topological.py)
+  - 逐次删除入度为零的课程并释放后继，每个顶点入队一次、每条依赖边访问一次。
+- 三色深搜与后序　[Java](../algo-library/src/main/resources/lessons/course-order-dfs.algo) · [C++](../algo-library/src/main/resources/cpp/course-order-dfs.cpp) · [Python](../algo-library/src/main/resources/python/course-order-dfs.py)
+
+**CT 509 · 4 次**　[310 · 最小高度树](https://leetcode.cn/problems/minimum-height-trees/)　·　中等　·　[题目与示例](QUESTIONS.md#509-最小高度树)
+
+- **最优解**　分层剥离所有叶子　[Java](../algo-library/src/main/resources/lessons/ct509-peel.algo) · [C++](../algo-library/src/main/resources/cpp/ct509-peel.cpp) · [Python](../algo-library/src/main/resources/python/ct509-peel.py)
+  - 每轮一起删去全部叶子，剩下的节点到最远叶子的距离同时减少一。维护度数和队列即可在线性时间内找到所有中心，无须逐个尝试根节点。
+- 两次广度优先搜索取直径中点　[Java](../algo-library/src/main/resources/lessons/ct509-diameter.algo) · [C++](../algo-library/src/main/resources/cpp/ct509-diameter.cpp) · [Python](../algo-library/src/main/resources/python/ct509-diameter.py)
+
 ## 数组
 
 [返回分类索引](#分类索引)
@@ -2966,27 +3036,31 @@
   - 保存当前连续上坡和随后下坡的边数。相等时重置，已经下坡又开始上升时从上一个谷底重新开始计数。每次下坡且此前存在上坡时，两侧边数加一就是以当前位置为末尾的最长山脉。
 - 左右坡长表按峰顶合并　[Java](../algo-library/src/main/resources/lessons/mountain-length-sides.algo) · [C++](../algo-library/src/main/resources/cpp/mountain-length-sides.cpp) · [Python](../algo-library/src/main/resources/python/mountain-length-sides.py)
 
-## 拓扑排序
+## 摩尔投票
 
 [返回分类索引](#分类索引)
 
-**CT 94 · 71 次**　[207 · 课程表](https://leetcode.cn/problems/course-schedule/)　·　中等　·　[题目与示例](QUESTIONS.md#094-课程表)　·　[代码随想录](https://programmercarl.com/algo/other/0207-course-schedule.html)
+**CT 100 · 68 次**　[169 · 多数元素](https://leetcode.cn/problems/majority-element/)　·　简单　·　[题目与示例](QUESTIONS.md#100-多数元素)　·　[代码随想录](https://programmercarl.com/hot100/0169.majority-element.html)
 
-- **最优解**　入度队列拓扑排序　[Java](../algo-library/src/main/resources/lessons/courses-kahn.algo) · [C++](../algo-library/src/main/resources/cpp/courses-kahn.cpp) · [Python](../algo-library/src/main/resources/python/courses-kahn.py)
-  - 每门课入队至多一次，每条依赖只消除一次。与三色搜索同为线性时间，入度队列能直接展示哪些课已就绪，也避开递归深度。
-- 三色深度优先判环　[Java](../algo-library/src/main/resources/lessons/courses.algo) · [C++](../algo-library/src/main/resources/cpp/courses.cpp) · [Python](../algo-library/src/main/resources/python/courses.py)
+- **最优解**　摩尔投票　[Java](../algo-library/src/main/resources/lessons/majority-element.algo) · [C++](../algo-library/src/main/resources/cpp/majority-element.cpp) · [Python](../algo-library/src/main/resources/python/majority-element.py)
+  - 题设保证严格多数存在，成对抵消不同值后仍会留下多数元素。一次扫描只需一个候选和一个计数器。
+- 哈希统计票数　[Java](../algo-library/src/main/resources/lessons/majority-map.algo) · [C++](../algo-library/src/main/resources/cpp/majority-map.cpp) · [Python](../algo-library/src/main/resources/python/majority-map.py)
+- 排序后取中位数　[Java](../algo-library/src/main/resources/lessons/majority-sort.algo) · [C++](../algo-library/src/main/resources/cpp/majority-sort.cpp) · [Python](../algo-library/src/main/resources/python/majority-sort.py)
+- 分治合并多数候选　[Java](../algo-library/src/main/resources/lessons/majority-divide.algo) · [C++](../algo-library/src/main/resources/cpp/majority-divide.cpp) · [Python](../algo-library/src/main/resources/python/majority-divide.py)
 
-**CT 130 · 47 次**　[补充题23 · 关联练习 207 · 检测循环依赖](https://leetcode.cn/problems/course-schedule/)　·　中等　·　[题目与示例](QUESTIONS.md#130-检测循环依赖)
+**CT 209 · 24 次**　[剑指 Offer 39 · LCR 158 · 数组中出现次数超过一半的数字](https://leetcode.cn/problems/shu-zu-zhong-chu-xian-ci-shu-chao-guo-yi-ban-de-shu-zi-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#209-数组中出现次数超过一半的数字)
 
-- **最优解**　入度归零拓扑排序　[Java](../algo-library/src/main/resources/lessons/dependency-kahn.algo) · [C++](../algo-library/src/main/resources/cpp/dependency-kahn.cpp) · [Python](../algo-library/src/main/resources/python/dependency-kahn.py)
-  - 把入度为零的任务全部加入队列。完成一个任务就消去它发出的所有边，比较最后完成的任务数与总数。有向无环图的任一非空子图都存在入度为零的点。
-- 三色深度优先搜索　[Java](../algo-library/src/main/resources/lessons/dependency-colors.algo) · [C++](../algo-library/src/main/resources/cpp/dependency-colors.cpp) · [Python](../algo-library/src/main/resources/python/dependency-colors.py)
+- **最优解**　摩尔投票　[Java](../algo-library/src/main/resources/lessons/ct209-majority-element.algo) · [C++](../algo-library/src/main/resources/cpp/ct209-majority-element.cpp) · [Python](../algo-library/src/main/resources/python/ct209-majority-element.py)
+  - 数组中出现次数超过一半的数字与多数元素采用相同输入约定。题设保证严格多数存在，成对抵消不同值后仍会留下多数元素。一次扫描只需一个候选和一个计数器。
+- 哈希统计票数　[Java](../algo-library/src/main/resources/lessons/ct209-majority-map.algo) · [C++](../algo-library/src/main/resources/cpp/ct209-majority-map.cpp) · [Python](../algo-library/src/main/resources/python/ct209-majority-map.py)
+- 排序后取中位数　[Java](../algo-library/src/main/resources/lessons/ct209-majority-sort.algo) · [C++](../algo-library/src/main/resources/cpp/ct209-majority-sort.cpp) · [Python](../algo-library/src/main/resources/python/ct209-majority-sort.py)
+- 分治合并多数候选　[Java](../algo-library/src/main/resources/lessons/ct209-majority-divide.algo) · [C++](../algo-library/src/main/resources/cpp/ct209-majority-divide.cpp) · [Python](../algo-library/src/main/resources/python/ct209-majority-divide.py)
 
-**CT 161 · 35 次**　[210 · 课程表 II](https://leetcode.cn/problems/course-schedule-ii/)　·　中等　·　[题目与示例](QUESTIONS.md#161-课程表-ii)　·　[代码随想录](https://programmercarl.com/algo/other/0210-course-schedule-ii.html)
+**CT 505 · 4 次**　[229 · 求众数 II](https://leetcode.cn/problems/majority-element-ii/)　·　中等　·　[题目与示例](QUESTIONS.md#505-求众数-ii)
 
-- **最优解**　入度队列　[Java](../algo-library/src/main/resources/lessons/topological.algo) · [C++](../algo-library/src/main/resources/cpp/topological.cpp) · [Python](../algo-library/src/main/resources/python/topological.py)
-  - 逐次删除入度为零的课程并释放后继，每个顶点入队一次、每条依赖边访问一次。
-- 三色深搜与后序　[Java](../algo-library/src/main/resources/lessons/course-order-dfs.algo) · [C++](../algo-library/src/main/resources/cpp/course-order-dfs.cpp) · [Python](../algo-library/src/main/resources/python/course-order-dfs.py)
+- **最优解**　双候选投票与复核　[Java](../algo-library/src/main/resources/lessons/ct505-vote.algo) · [C++](../algo-library/src/main/resources/cpp/ct505-vote.cpp) · [Python](../algo-library/src/main/resources/python/ct505-vote.py)
+  - 三个不同的数字可以各抵消一票，出现次数超过三分之一的数字必定留在两个候选之中。再扫描一次检验真实次数，省去频次表的存储。
+- 哈希计数首次越线　[Java](../algo-library/src/main/resources/lessons/ct505-count.algo) · [C++](../algo-library/src/main/resources/cpp/ct505-count.cpp) · [Python](../algo-library/src/main/resources/python/ct505-count.py)
 
 ## 二叉树
 
@@ -3031,6 +3105,28 @@
 - **最优解**　离散化与树状数组前缀计数　[Java](../algo-library/src/main/resources/lessons/smaller-bit.algo) · [C++](../algo-library/src/main/resources/cpp/smaller-bit.cpp) · [Python](../algo-library/src/main/resources/python/smaller-bit.py)
   - 将每个数映射到排序副本中的第一个位置。从右向左处理，查询比它小的所有位置的出现次数，再登记当前数。树状数组中只存已处理的右侧元素。
 - 归并下标统计跨段逆序　[Java](../algo-library/src/main/resources/lessons/smaller-merge.algo) · [C++](../algo-library/src/main/resources/cpp/smaller-merge.cpp) · [Python](../algo-library/src/main/resources/python/smaller-merge.py)
+
+## 区间贪心
+
+[返回分类索引](#分类索引)
+
+**CT 293 · 14 次**　[435 · 无重叠区间](https://leetcode.cn/problems/non-overlapping-intervals/)　·　中等　·　[题目与示例](QUESTIONS.md#293-无重叠区间)　·　[代码随想录](https://programmercarl.com/algo/greedy/0435-non-overlapping-intervals.html)
+
+- **最优解**　按最早结束时间选择　[Java](../algo-library/src/main/resources/lessons/non-overlap.algo) · [C++](../algo-library/src/main/resources/cpp/non-overlap.cpp) · [Python](../algo-library/src/main/resources/python/non-overlap.py)
+  - 保留最早结束的区间，留给后面区间的空间最多。稳定排序后只需一次扫描，删除数等于总数减去保留数。
+- 按起点排序并淘汰长尾　[Java](../algo-library/src/main/resources/lessons/intervals-start.algo) · [C++](../algo-library/src/main/resources/cpp/intervals-start.cpp) · [Python](../algo-library/src/main/resources/python/intervals-start.py)
+
+**CT 321 · 12 次**　[452 · 用最少数量的箭引爆气球](https://leetcode.cn/problems/minimum-number-of-arrows-to-burst-balloons/)　·　中等　·　[题目与示例](QUESTIONS.md#321-用最少数量的箭引爆气球)　·　[代码随想录](https://programmercarl.com/algo/greedy/0452-minimum-number-of-arrows-to-burst-balloons.html)
+
+- **最优解**　按右端点选择箭位　[Java](../algo-library/src/main/resources/lessons/balloons-right.algo) · [C++](../algo-library/src/main/resources/cpp/balloons-right.cpp) · [Python](../algo-library/src/main/resources/python/balloons-right.py)
+  - 最先结束的未覆盖气球必须被击破。把箭放在它的右端点，跳过所有仍被该箭覆盖的区间。任何能射中最早结束区间的箭，都可以右移到其右端点。
+- 按左端合并公共射击区间　[Java](../algo-library/src/main/resources/lessons/balloons-intersection.algo) · [C++](../algo-library/src/main/resources/cpp/balloons-intersection.cpp) · [Python](../algo-library/src/main/resources/python/balloons-intersection.py)
+
+**CT 502 · 5 次**　[1353 · 最多可以参加的会议数目](https://leetcode.cn/problems/maximum-number-of-events-that-can-be-attended/)　·　中等　·　[题目与示例](QUESTIONS.md#502-最多可以参加的会议数目)
+
+- **最优解**　按日扫描与截止日最小堆　[Java](../algo-library/src/main/resources/lessons/ct502-heap.algo) · [C++](../algo-library/src/main/resources/cpp/ct502-heap.cpp) · [Python](../algo-library/src/main/resources/python/ct502-heap.py)
+  - 从当前可参加的会议中优先选最早结束的一场。堆能在对数时间内维护这一选择，空闲时直接跳到下一场开始日，避免扫描漫长空档。
+- 按截止日分配首个空闲日　[Java](../algo-library/src/main/resources/lessons/ct502-days.algo) · [C++](../algo-library/src/main/resources/cpp/ct502-days.cpp) · [Python](../algo-library/src/main/resources/python/ct502-days.py)
 
 ## 桶排序
 
@@ -3145,26 +3241,6 @@
   - 遇到整数就完整读入。新运算符到来前，先算完栈顶优先级不低于它的操作。括号把独立的计算范围隔开。低优先级的符号不影响已经确定的高优先级运算。
 - 按括号层递归累计当前项　[Java](../algo-library/src/main/resources/lessons/compound-expression-recursive.algo) · [C++](../algo-library/src/main/resources/cpp/compound-expression-recursive.cpp) · [Python](../algo-library/src/main/resources/python/compound-expression-recursive.py)
 
-## 摩尔投票
-
-[返回分类索引](#分类索引)
-
-**CT 100 · 68 次**　[169 · 多数元素](https://leetcode.cn/problems/majority-element/)　·　简单　·　[题目与示例](QUESTIONS.md#100-多数元素)　·　[代码随想录](https://programmercarl.com/hot100/0169.majority-element.html)
-
-- **最优解**　摩尔投票　[Java](../algo-library/src/main/resources/lessons/majority-element.algo) · [C++](../algo-library/src/main/resources/cpp/majority-element.cpp) · [Python](../algo-library/src/main/resources/python/majority-element.py)
-  - 题设保证严格多数存在，成对抵消不同值后仍会留下多数元素。一次扫描只需一个候选和一个计数器。
-- 哈希统计票数　[Java](../algo-library/src/main/resources/lessons/majority-map.algo) · [C++](../algo-library/src/main/resources/cpp/majority-map.cpp) · [Python](../algo-library/src/main/resources/python/majority-map.py)
-- 排序后取中位数　[Java](../algo-library/src/main/resources/lessons/majority-sort.algo) · [C++](../algo-library/src/main/resources/cpp/majority-sort.cpp) · [Python](../algo-library/src/main/resources/python/majority-sort.py)
-- 分治合并多数候选　[Java](../algo-library/src/main/resources/lessons/majority-divide.algo) · [C++](../algo-library/src/main/resources/cpp/majority-divide.cpp) · [Python](../algo-library/src/main/resources/python/majority-divide.py)
-
-**CT 209 · 24 次**　[剑指 Offer 39 · LCR 158 · 数组中出现次数超过一半的数字](https://leetcode.cn/problems/shu-zu-zhong-chu-xian-ci-shu-chao-guo-yi-ban-de-shu-zi-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#209-数组中出现次数超过一半的数字)
-
-- **最优解**　摩尔投票　[Java](../algo-library/src/main/resources/lessons/ct209-majority-element.algo) · [C++](../algo-library/src/main/resources/cpp/ct209-majority-element.cpp) · [Python](../algo-library/src/main/resources/python/ct209-majority-element.py)
-  - 数组中出现次数超过一半的数字与多数元素采用相同输入约定。题设保证严格多数存在，成对抵消不同值后仍会留下多数元素。一次扫描只需一个候选和一个计数器。
-- 哈希统计票数　[Java](../algo-library/src/main/resources/lessons/ct209-majority-map.algo) · [C++](../algo-library/src/main/resources/cpp/ct209-majority-map.cpp) · [Python](../algo-library/src/main/resources/python/ct209-majority-map.py)
-- 排序后取中位数　[Java](../algo-library/src/main/resources/lessons/ct209-majority-sort.algo) · [C++](../algo-library/src/main/resources/cpp/ct209-majority-sort.cpp) · [Python](../algo-library/src/main/resources/python/ct209-majority-sort.py)
-- 分治合并多数候选　[Java](../algo-library/src/main/resources/lessons/ct209-majority-divide.algo) · [C++](../algo-library/src/main/resources/cpp/ct209-majority-divide.cpp) · [Python](../algo-library/src/main/resources/python/ct209-majority-divide.py)
-
 ## 堆排序
 
 [返回分类索引](#分类索引)
@@ -3199,22 +3275,6 @@
 - **最优解**　多层前驱定位与局部改链　[Java](../algo-library/src/main/resources/lessons/skiplist-layers.algo) · [C++](../algo-library/src/main/resources/cpp/skiplist-layers.cpp) · [Python](../algo-library/src/main/resources/python/skiplist-layers.py)
   - 从最高层向右找小于目标的最后节点，逐层下降并保存前驱。插入时把新节点接到指定的各层；删除时只绕开底层命中的同一个节点。每层都是下面一层的有序子序列。
 - 有序表二分模拟同一接口　[Java](../algo-library/src/main/resources/lessons/skiplist-array.algo) · [C++](../algo-library/src/main/resources/cpp/skiplist-array.cpp) · [Python](../algo-library/src/main/resources/python/skiplist-array.py)
-
-## 区间贪心
-
-[返回分类索引](#分类索引)
-
-**CT 293 · 14 次**　[435 · 无重叠区间](https://leetcode.cn/problems/non-overlapping-intervals/)　·　中等　·　[题目与示例](QUESTIONS.md#293-无重叠区间)　·　[代码随想录](https://programmercarl.com/algo/greedy/0435-non-overlapping-intervals.html)
-
-- **最优解**　按最早结束时间选择　[Java](../algo-library/src/main/resources/lessons/non-overlap.algo) · [C++](../algo-library/src/main/resources/cpp/non-overlap.cpp) · [Python](../algo-library/src/main/resources/python/non-overlap.py)
-  - 保留最早结束的区间，留给后面区间的空间最多。稳定排序后只需一次扫描，删除数等于总数减去保留数。
-- 按起点排序并淘汰长尾　[Java](../algo-library/src/main/resources/lessons/intervals-start.algo) · [C++](../algo-library/src/main/resources/cpp/intervals-start.cpp) · [Python](../algo-library/src/main/resources/python/intervals-start.py)
-
-**CT 321 · 12 次**　[452 · 用最少数量的箭引爆气球](https://leetcode.cn/problems/minimum-number-of-arrows-to-burst-balloons/)　·　中等　·　[题目与示例](QUESTIONS.md#321-用最少数量的箭引爆气球)　·　[代码随想录](https://programmercarl.com/algo/greedy/0452-minimum-number-of-arrows-to-burst-balloons.html)
-
-- **最优解**　按右端点选择箭位　[Java](../algo-library/src/main/resources/lessons/balloons-right.algo) · [C++](../algo-library/src/main/resources/cpp/balloons-right.cpp) · [Python](../algo-library/src/main/resources/python/balloons-right.py)
-  - 最先结束的未覆盖气球必须被击破。把箭放在它的右端点，跳过所有仍被该箭覆盖的区间。任何能射中最早结束区间的箭，都可以右移到其右端点。
-- 按左端合并公共射击区间　[Java](../algo-library/src/main/resources/lessons/balloons-intersection.algo) · [C++](../algo-library/src/main/resources/cpp/balloons-intersection.cpp) · [Python](../algo-library/src/main/resources/python/balloons-intersection.py)
 
 ## 递归
 

@@ -1356,6 +1356,52 @@ public final class RandomInputs {
             }
             case "ct499-reverse-words" -> sample("reverse-words");
             case "left-leaves-flag" -> tree("invert");
+            case "ct501-bounds" -> {
+                int n = length();
+                int[] keys = distinct(n, 0, 100);
+                Arrays.sort(keys);
+                yield encode(shape(keys, 0, n));
+            }
+            case "ct502-heap" -> {
+                int[][] events = new int[length()][2];
+                for (int[] e : events) {
+                    e[0] = pick(1, 8);
+                    e[1] = pick(e[0], 10);
+                }
+                yield grid(events);
+            }
+            case "ct509-peel" -> {
+                int n = pick(2, 12);
+                StringJoiner edges = new StringJoiner(";");
+                for (int i = 1; i < n; i++) edges.add(line(pick(0, i-1), i));
+                yield lines(n, edges);
+            }
+            case "ct503-regex-row" -> sample("regex-row");
+            case "ct504-gap-binary" -> {
+                int n=length(), gap=pick(0,n);
+                yield line(IntStream.rangeClosed(0,n).filter(x->x!=gap).toArray());
+            }
+            case "ct505-vote" -> line(values(length(),-1,2));
+            case "ct506-rolling" -> line(values(length(),-8,8));
+            case "ct507-bfs" -> {
+                int n = pick(3, 8);
+                StringJoiner red = new StringJoiner(";"), blue = new StringJoiner(";");
+                red.add("0 1");
+                blue.add("1 2");
+                int m = pick(1, 8);
+                for (int i = 0; i < m; i++)
+                    (random.nextBoolean() ? red : blue).add(line(pick(0, n-1), pick(0, n-1)));
+                yield lines(n, red, blue);
+            }
+            case "ct508-window" -> lines(line(values(length(), 1, 9)), pick(0, 100));
+            case "ct510-count" -> {
+                String[] words = {"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"};
+                var text = new StringBuilder();
+                int n = pick(1, 7);
+                for (int i = 0; i < n; i++) text.append(words[pick(0, 9)]);
+                int[] letters = shuffle(text.chars().toArray());
+                yield new String(letters, 0, letters.length);
+            }
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

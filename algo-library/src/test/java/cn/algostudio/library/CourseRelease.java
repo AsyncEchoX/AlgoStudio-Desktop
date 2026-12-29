@@ -134,7 +134,7 @@ public final class CourseRelease {
             samples+=r.lesson.examples().size();frames+=r.steps;questions+=r.quizzes;random+=r.random;
         }
         var s=new StringBuilder("# 算法覆盖清单\n\n");
-        s.append("[CodeTop 前 500 的频度与多解法](#codetop-500) · [力扣热题 100](#leetcode-热题-100)\n\n");
+        s.append("[CodeTop 频度与多解法](#codetop) · [力扣热题 100](#leetcode-热题-100)\n\n");
         s.append("本次构建有 **").append(rows.size()).append(" 个独立课例**，共 ").append(samples)
             .append(" 组内置样例，").append(frames).append(" 个语义步骤，").append(questions)
             .append(" 次可触发的预测，另有 ").append(random).append(" 组跨语言随机输入。多专题引用和三种编程语言均不重复计数。\n\n");
@@ -188,17 +188,18 @@ public final class CourseRelease {
 
     private static String topTable(boolean local) {
         int total=CodeTop.all().stream().mapToInt(e->e.methods().size()).sum();
-        var s=new StringBuilder("## CodeTop 500\n\n[CodeTop](https://codetop.cc/) 默认总榜前 500 名，")
+        var s=new StringBuilder("## CodeTop\n\n[CodeTop](https://codetop.cc/) 默认总榜前 "+CodeTop.LIMIT+" 名，")
             .append(CodeTop.DATE).append(" 离线快照，合计 ").append(total).append(" 种解法，每种都包含 Java、C++ 和 Python。")
             .append("出现次数采用网站的频度，同一题切换解法不会重复累计。排名、频度和难度之后可能变化。\n\n")
             .append("按题目约束在收录的解法中优先比较时间和辅助空间，同阶时推荐一种。")
             .append("补充题链接到相关力扣练习。剑指 Offer 使用对应的 LCR 编号。原新增标记保留前 100 题中当时补齐的 26 题。\n\n")
-            .append("[前 100](#前-100) · [第 101 至 300 名](#第-101-至-300-名) · [第 301 至 500 名](#第-301-至-500-名)\n\n");
+            .append("[前 100](#前-100) · [第 101 至 300 名](#第-101-至-300-名) · [第 301 至 500 名](#第-301-至-500-名) · [第 501 名起](#第-501-名起)\n\n");
         for(var item:CodeTop.all()){
             String section=switch(item.rank()){
                 case 1 -> "前 100";
                 case 101 -> "第 101 至 300 名";
                 case 301 -> "第 301 至 500 名";
+                case 501 -> "第 501 名起";
                 default -> "";
             };
             if(!section.isEmpty())s.append("\n### ").append(section).append("\n\n")
@@ -249,7 +250,7 @@ public final class CourseRelease {
 
                 solution 是完整题解类，template 是相同输入约定下的默写模板，两者均无 main 入口。树和链表的辅助结构供本地测试，在线提交前应按平台给出的类型和接口调整。关联练习的差异在课例说明中标出。
 
-                [按 CodeTop 排名、出现次数与最优解查找](#codetop-500)
+                [按 CodeTop 排名、出现次数与最优解查找](#codetop)
 
                 ## 课程索引
 

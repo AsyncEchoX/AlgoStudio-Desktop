@@ -1,0 +1,51 @@
+name=乘积小于K的子数组 · 枚举起点并提前截断
+topics=滑动窗口,数组与双指针
+format=第一行输入空格分隔的正整数数组，第二行输入 k。输出满足条件的非空连续子数组个数。
+lc=713
+slug=subarray-product-less-than-k
+difficulty=2
+boundary=数组长度 1 至 64，元素在 1 至 1000 之间。k 的范围为 0 至 1000000。乘积恰好等于 k 时不计入。
+scene=固定起点为 10 所在位置，验证遇到第一个超限区间后还能否继续向右尝试。
+pre=连续区间固定左端后，每次延长只需多乘入一个数。所有数至少为一，乘积随延长单调不减。
+idea=逐个选择起点，向右累乘并对每个合法区间计数。当乘积达到阈值时，跳过同一起点剩下的所有延长方案。
+proof=每个非空区间有唯一的一对端点。两个循环会访问每对端点，除非已经发现该起点的一个非法前缀。后续因子均至少为一，被跳过的区间必然也不合法。
+vars=left 为固定起点，right 是正尝试的终点，product 记录这段的乘积，total 统计已发现的合法区间。
+invariant=每次继续延长前，当前起点下所有较短的非空区间都已合法且被计数一次。
+time=O(n²)。当元素全为一且 k 大于一时，所有区间都要检查。
+space=O(1)。各轮复用下标、计数和一个乘积。
+mistakes=每轮换起点要把乘积重置为一。遇到不合法区间应立即停止，持续累乘还可能造成溢出。
+pitch=我从每个位置向右试，乘积一旦达到阈值就换下一个起点。这个方法便于逐个核对合法区间，但全是一时需要平方时间。
+template=public int numSubarrayProductLessThanK(int[] nums, int k) {\n    int total = 0;\n    for (int left = 0; left < nums.length; ++left) {\n        long product = 1;\n        for (int right = left; right < nums.length; ++right) {\n            product *= nums[right];\n            if (product >= k) {\n                break;\n            }\n            ++total;\n        }\n    }\n    return total;\n}
+case=10 5 2 6|100 => 8
+case=1 1 1|2 => 6
+case=1 2|1 => 0
+case=1|0 => 0
+case=5 1 5|5 => 1
+case=1000 1000 1|1000000 => 4
+run=int[] nums = in.ints(); in.range(nums.length, 1, 64); for (int x : nums) in.range(x, 1, 1000); return s.numSubarrayProductLessThanK(nums, in.range(in.num(), 0, 1000000));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numSubarrayProductLessThanK(int[] nums, int k) { // 逐个选择起点，向右累乘并对每个合法区间计数。当乘积达到阈值时，跳过同一起点剩下的所有延长方案。
+        //< __view.begin("").lane("nums",ARRAY,nums).scalar("k",k).show().quiz("乘积等于阈值时应当计数吗？", false, "题目要求严格小于阈值。").step(START, "固定起点为 10 所在位置，验证遇到第一个超限区间后还能否继续向右尝试。");
+        int total = 0; // 尚未发现任何合法的非空区间。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("total",total).scalar("k",k).show().step(UPDATE_VARIABLE, "尚未发现任何合法的非空区间。");
+        for (int left = 0; left < nums.length; ++left) { // 固定新区间的起点。
+        //> __view.begin("").lane("nums",ARRAY,nums,"left",left).scalar("left",left).scalar("total",total).scalar("k",k).show().step(ENTER_LOOP, "固定新区间的起点。");
+            long product = 1; // 空区间的乘积设为一，以便乘入首项。
+            //> __view.begin("").lane("nums",ARRAY,nums,"left",left).scalar("left",left).scalar("product",product).scalar("total",total).scalar("k",k).show().step(UPDATE_VARIABLE, "空区间的乘积设为一，以便乘入首项。");
+            for (int right = left; right < nums.length; ++right) { // 向右选择下一个终点。
+            //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("product",product).scalar("total",total).scalar("k",k).show().step(ENTER_LOOP, "向右选择下一个终点。");
+                product *= nums[right]; // 乘入新因子，得到当前区间的乘积。
+                //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("product",product).scalar("total",total).scalar("k",k).show().quiz("当前区间乘积是多少？", product, "用之前的乘积乘以新加入的元素。").step(UPDATE_VARIABLE, "乘入新因子，得到当前区间的乘积。" + "  " + TraceBuilder.print(product));
+                //< __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("product",product).scalar("total",total).scalar("k",k).show().step(COMPARE, "检查乘积是否已达到阈值。");
+                if (product >= k) { // 检查乘积是否已达到阈值。
+                    //< __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("product",product).scalar("total",total).scalar("k",k).show().step(PRUNE, "继续延长无法降低乘积，结束本起点的枚举。");
+                    break; // 继续延长无法降低乘积，结束本起点的枚举。
+                }
+                ++total; // 当前端点对合法，加入总数。
+                //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("product",product).scalar("total",total).scalar("k",k).show().step(UPDATE_VARIABLE, "当前端点对合法，加入总数。" + "  " + TraceBuilder.print(total));
+            }
+        }
+        //< __view.begin("").lane("nums",ARRAY,nums).scalar("total",total).scalar("k",k).show().step(RETURN_FUNCTION, "返回合法区间总数。" + "  " + TraceBuilder.print(total));
+        return total; // 返回合法区间总数。
+    }

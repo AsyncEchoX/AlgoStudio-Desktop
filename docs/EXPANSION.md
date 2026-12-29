@@ -1,0 +1,18 @@
+# CodeTop 全榜接入进度
+
+[返回首页](../README.md) · [离线题库](QUESTIONS.md) · [全部已接入的解法](CODETOP.md) · [原始交接](CLOUD_HANDOFF.md)
+
+在“CodeTop 全榜”中搜索名次，例如 `ct501`。100、300、500 按钮仍然只显示对应的前缀。每道已接入的题都可切换解法和语言。尚未编写的条目只保留在[日期快照](codetop-20261229.tsv)中。
+
+## 已核实批次
+
+| 名次 | 解法 | 样例 | 独立参考输入 | 比较次数 | 每种语言教学步骤 | 原生记录 | 独立文件 |
+|---|---:|---:|---:|---:|---:|---|---|
+| [501–510](../algo-library/src/main/resources/codetop501-510.tsv) | 20 | 130 | 42,341 | 84,682 | 9,845 | [三语言](reports/expansion/501-510.zip) | [逐课结果](reports/expansion/501-510-exercises.tsv) |
+
+各行只计本批核对的输入。不同批次复用旧课例时不增加独立课例数。总数以 `python3 -B tools/cloud-check.py --next 10` 和[覆盖清单](../ALGORITHM_COVERAGE.md)为准。
+
+- 前 500 名沿用[交接提交](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/27ceac9cf1f5f159ced03326bbdfbbb0b5b06d70)的有效记录。新增的 Java、C++ 和 Python 课件在 Linux x64 下使用 JDK 21、GCC 的 C++20 模式、GDB 16.3 和 CPython 3.14 测试。测试程序按课程范围选取本批，使用 Linux 工具路径。三语言分别运行导出的标准输入程序、完整解法和模板。
+- [C++ 对照](reports/cpp-parity.tsv)和 [Python 对照](reports/python-parity.tsv)每种方法包含 112 组可重现的随机输入、样例、模板及单独列出的边界检查。[独立判定](reports/oracles.tsv)对导出的 Python 解法运行不同于课件的参考算法。第 501 名额外检查树的形状和节点是否独立，第 502 名枚举可用日期组合。
+- 三份教学序列按事件和结果核对，随后独立运行 JDI、GDB、CPython。归档只合并连续同一源码行，回到之前的行必须再次命中。使用 `python3 -B tools/check-reports.py --native-only` 同时复核交接和新增记录。方法见[原生审计](../tools/native-audit/README.md)。
+- Windows x64 打包、真实界面连续回放、语言切换、图形管线及升级另行验收。请按提交 SHA 查看[工作流](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml)。当前为开发版，保留原有安装、用户数据和已发布的版本。

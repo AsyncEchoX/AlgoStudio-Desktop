@@ -1,0 +1,47 @@
+name=删除一次得到子数组最大和 · 滚动维护两种删除预算
+topics=动态规划
+lc=1186
+slug=maximum-subarray-sum-with-one-deletion
+difficulty=2
+format=输入一行非空整数数组，输出选择连续段后至多删除一项能得到的最大非空和。
+scene=比较 1、−2、0、3 的两个结尾和，观察删掉 −2 后，如何在零的位置接回前面的正贡献。
+pre=固定原区间的右端点。即使删掉的恰好是右端点，仍要保留左边至少一项。
+idea=对每个位置维护不删除和至多删除一项时的最优和。允许删除的状态可以单独保留当前项、追加到上一个允许删除的状态，或删除当前项并沿用上一个未删除的状态。
+proof=单元素区间只能保留该元素。对更长的区间，若删去末项，则前缀必须完整；若保留末项且前缀非空，则前缀可用一次删除。前缀被删空等价于单独选择末项。逐个右端取最大便覆盖所有选择。
+vars=keep 表示不删除的结尾和，flex 表示至多删除一次的结尾和。x 是当前数，best 记录所有已处理右端的最大值。
+invariant=处理完 i 时，keep 与 flex 均来自以 i 为原区间右端的非空结果，flex 至少等于 keep。
+time=O(n)，按原区间右端顺序扫描，一次更新两个状态和全局最优。
+space=O(1)，只保留上一个位置的两种结尾和与全局答案。
+boundary=单项输入直接返回该项。所有元素都为负时只能选择其中最大的一个，绝不能返回空段的零。
+mistakes=必须先更新 flex，再覆盖 keep。对 [1, -2, 3]，若先更新 keep，删掉 −2 时会丢掉此前的 1。
+pitch=我给每个结尾保留两种删除预算。删掉当前数时只接未删过的旧状态，保留时可以续接或重启，最终取所有结尾的最大和。
+template=public int maximumSum(int[] arr) {\n    int keep = arr[0];\n    int flex = keep;\n    int best = flex;\n    for (int i = 1; i < arr.length; ++i) {\n        int x = arr[i];\n        flex = Math.max(keep, Math.max(x, flex + x));\n        keep = Math.max(x, keep + x);\n        best = Math.max(best, flex);\n    }\n    return best;\n}
+case=1 -2 0 3 => 4
+case=-5 -3 -4 => -3
+case=-8 => -8
+case=1 -2 -2 3 => 3
+case=4 5 6 => 15
+case=0 -5 0 => 0
+case=10000 -10000 10000 => 20000
+run=int[] a = in.ints(); in.check(a.length >= 1 && a.length <= 64, "请输入 1 至 64 个整数。"); for (int x : a) in.range(x, -10000, 10000); return s.maximumSum(a);
+%%
+    public int maximumSum(int[] arr) { // 滚动维护两种删除预算。
+        int keep = arr[0]; // 初始区间只含首项。
+        //> t.row("数组",arr).focus(0).var("keep",keep).step(START,"先保留首项 "+keep+"，确保区间非空。");
+        int flex = keep; // 只有一项时不能删除。
+        //> t.var("flex",flex).step(UPDATE_DP,"允许删除也必须至少留下一个数。");
+        int best = flex; // 全局最优从首项开始。
+        //> t.var("best",best).step(UPDATE_VARIABLE,"首个合法答案为 "+best+"。");
+        for (int i = 1; i < arr.length; ++i) { // 依次扩展原区间的右端。
+            int x = arr[i]; // 读取当前数。
+            //> t.focus(i).var("x",x).quiz("若删除当前数，应沿用多少和？",keep,"删除机会用在当前项，前面必须没有删过。").step(READ,"准备处理 "+x+"，删除它可以保留 "+keep+"。");
+            flex = Math.max(keep, Math.max(x, flex + x)); // 比较删除当前项、单独保留和续接三种选择。
+            //> t.var("flex",flex).step(UPDATE_DP,"允许删除一次时，结尾最优和为 "+flex+"。");
+            keep = Math.max(x, keep + x); // 不删除时只能重启或接上完整前缀。
+            //> t.var("keep",keep).step(UPDATE_DP,"完整保留时，结尾最优和为 "+keep+"。");
+            best = Math.max(best, flex); // 允许删除也包含不删的选择。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"截至下标 "+i+" 的最大和为 "+best+"。");
+        }
+        //< t.step(RETURN_FUNCTION,"所有右端都已检查，最大和为 "+best+"。");
+        return best; // 最优区间可以在末尾之前结束。
+    }

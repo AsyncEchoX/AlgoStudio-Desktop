@@ -1,0 +1,48 @@
+name=最多可以参加的会议数目 · 按截止日分配首个空闲日
+topics=贪心,哈希表
+format=一行输入各场的开始日和结束日，同一对用空格分开，各场之间用分号。空列表写 []。输出最大场数。
+boundary=演示范围为 0 至 32 场。日期是 1 至 100000 的整数，开始日不晚于结束日。
+template=public int maxEvents(int[][] events) {\n    Arrays.sort(events, (a, b) -> a[1] == b[1] ? a[0] - b[0] : a[1] - b[1]);\n    Set<Integer> used = new LinkedHashSet<>();\n    for (int[] event : events) {\n        int day = event[0];\n        while (day <= event[1] && used.contains(day)) {\n            day++;\n        }\n        if (day <= event[1]) {\n            used.add(day);\n        }\n    }\n    return used.size();\n}
+lc=1353
+difficulty=2
+slug=maximum-number-of-events-that-can-be-attended
+scene=把两场起止日期相同的会议分别填入日历，观察第二场如何越过已被占用的日期。
+pre=用集合保存已经占用的日期，即使两个日期距离很远，中间的空白天数也不占存储空间。
+idea=按截止日从早到晚处理每场会议。从开始日向后找首个空闲日，仍在截止日以内就占用它，否则放弃该场。
+proof=固定前面各场后，若当前场没有可用日期，则保留前面安排时必然无法参加。否则令 d 为首个空闲日。若最优解把当前场放在更晚的 t，交换 d 上的会议到 t 仍合法，因为后者截止日不早于当前场。若最优解未选当前场，可直接占用 d 或替换该日会议而不减少总数。
+vars=event 是待安排区间，day 为当前尝试日期，used 记录已经分配给会议的日期。
+invariant=每个已占日期只对应一场会议，且始终存在一种最优安排可保留此前所有选择。
+time=平均 O(n²)。排序需要 O(n log n)，每场至多跳过 n 个已占日期，哈希查询平均为常数时间。
+space=O(n)。占用集合至多记录 n 个日期，排序额外空间至多线性。
+mistakes=若优先占用最晚一天，区间 [1,2] 可能抢走 [2,2] 的唯一机会。还要检查空位有没有超出截止日。
+pitch=我先给截止最早的会议找位置，尽量往前放。实现直接，但冲突多时会反复扫描同一段日期。
+case=1 2;1 1;2 3 => 3
+case=[] => 0
+case=1 1;1 1 => 1
+case=3 4;1 2;1 2;2 2 => 3
+case=1 1;100000 100000 => 2
+case=5 5;5 6;6 6;5 5 => 2
+run=int[][] events = in.grid(); in.check(events.length <= 32, "最多 32 场。"); for (int[] e : events) in.check(e.length == 2 && 1 <= e[0] && e[0] <= e[1] && e[1] <= 100000, "需要起止日，范围 1 至 100000。"); return s.maxEvents(events);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxEvents(int[][] events) { // 每场只占一天，同一天最多选择一场。
+        //< __view.begin("").grid("events", events).show().step(START, "先按截止日排序，截止相同则先处理开始较早的一场。");
+        Arrays.sort(events, (a, b) -> a[1] == b[1] ? a[0] - b[0] : a[1] - b[1]); // 先按截止日排序，截止相同则先处理开始较早的一场。
+        Set<Integer> used = new LinkedHashSet<>(); // 初始化已占用日期集合。
+        //> __view.begin("").grid("events", events).lane("used", HASH, used).show().step(WRITE, "初始化已占用日期集合。");
+        for (int[] event : events) { // 按排好的顺序逐场尝试。
+            int day = event[0]; // 从允许的第一天开始寻找。
+            //> __view.begin("").lane("event", ARRAY, event).scalar("day", day).lane("used", HASH, used).show().step(WRITE, "从允许的第一天开始寻找。");
+            while (day <= event[1] && used.contains(day)) { // 若当天已被占用，继续找下一天。
+                day++; // 越过一个已分配日期。
+                //> __view.begin("").lane("event", ARRAY, event).scalar("day", day).lane("used", HASH, used).show().step(MOVE_POINTER, "越过一个已分配日期。");
+            }
+            //< __view.begin("").lane("event", ARRAY, event).scalar("day", day).lane("used", HASH, used).show().quiz("这场会议能安排吗？", day <= event[1], "只有未过截止日时，才能参加这场会议。").step(COMPARE, "只有未过截止日时，才能参加这场会议。");
+            if (day <= event[1]) { // 只有未过截止日时，才能参加这场会议。
+                used.add(day); // 占用最早的可用日期，留出后面的机会。
+                //> __view.begin("").lane("event", ARRAY, event).scalar("day", day).lane("used", HASH, used).show().step(INSERT, "占用最早的可用日期，留出后面的机会。");
+            }
+        }
+        //< __view.begin("").lane("used", HASH, used).show().step(RETURN_FUNCTION, "每个已占日期代表一场已安排会议。");
+        return used.size(); // 每个已占日期代表一场已安排会议。
+    }

@@ -1,0 +1,78 @@
+name=颜色交替的最短路径 · 轮流扫描两色边做松弛
+topics=图论,栈队列与堆
+format=第一行输入节点数 n，第二、三行分别输入红边和蓝边。每条边写起点和终点，边之间用分号分隔，无边写 []。输出距离数组。
+lc=1129
+slug=shortest-path-with-alternating-colors
+difficulty=2
+boundary=演示范围为 1 至 12 个节点，编号 0 至 n−1，每种颜色至多 24 条边。允许重边、自环和空边集。
+scene=给节点 1 加一条蓝色自环，观察红边扫描到哪一轮才使节点 2 可达。
+pre=松弛是用一条已知路径再接一条边，尝试缩短终点当前的距离估计。
+idea=每轮依次扫描红边和蓝边。只从等待当前颜色的状态出发，改善终点等待另一种颜色的距离。整轮无变化就停止。
+proof=每次写入都对应一条合法路径。第 i 轮结束时，边数不超过 i 的路径都已参与比较。最短路径在拆点图上不重复状态，至多 2n−1 条边。若没有更新，再扫描也不会得到新路径。
+vars=dist 的偶数位等红边、奇数位等蓝边。changed 记录本轮是否缩短过距离，src 和 dst 是拆点后的两个端点。
+invariant=两种起始状态距离均为零。已知距离只会下降，更新时末尾新增的一条边始终符合颜色要求。
+time=O(n(m+1))。m 为总边数，一轮扫描 m 条边，最多 2n−1 轮。
+space=O(n)。直接遍历原始边表，额外只存两倍节点数的距离和输出。
+mistakes=红边一轮没有更新也不能立刻停止，第一步可能只能走蓝边。必须等两种颜色都扫完。
+pitch=我让两种颜色轮流传递距离。每轮至少能覆盖多一条边的路径，若整轮没有变化就已经收敛，省下构建邻接表的空间。
+template=public int[] shortestAlternatingPaths(int n, int[][] redEdges, int[][] blueEdges) {\n    int inf = 2 * n;\n    int[] dist = new int[inf];\n    Arrays.fill(dist, inf);\n    dist[0] = dist[1] = 0;\n    for (int roundNo = 1; roundNo < inf; ++roundNo) {\n        boolean changed = false;\n        for (int color = 0; color < 2; ++color) {\n            int[][] edges = color == 0 ? redEdges : blueEdges;\n            for (int[] e : edges) {\n                int src = 2 * e[0] + color;\n                int dst = 2 * e[1] + 1 - color;\n                if (dist[src] + 1 < dist[dst]) {\n                    dist[dst] = dist[src] + 1;\n                    changed = true;\n                }\n            }\n        }\n        if (!changed) {\n            break;\n        }\n    }\n    int[] answer = new int[n];\n    for (int v = 0; v < n; ++v) {\n        int best = Math.min(dist[2 * v], dist[2 * v + 1]);\n        answer[v] = best == inf ? -1 : best;\n    }\n    return answer;\n}
+case=4|0 1;1 2;2 3|1 2 => [0, 1, 2, 3]
+case=3|0 1;1 2|[] => [0, 1, -1]
+case=3|0 1;1 2|1 1 => [0, 1, 3]
+case=3|0 1;0 1;1 2|0 1 => [0, 1, 2]
+case=1|[]|[] => [0]
+case=4|1 2|0 1 => [0, 1, 2, -1]
+run=int n = in.range(in.num(), 1, 12); int[][] red = in.grid(), blue = in.grid(); for (int[][] edges : new int[][][]{red, blue}) { in.check(edges.length <= 24, "每种颜色至多 24 条边。"); for (int[] e : edges) { in.check(e.length == 2, "每条边需要两个端点。"); for (int v : e) in.range(v, 0, n - 1); } } return s.shortestAlternatingPaths(n, red, blue);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] shortestAlternatingPaths(int n, int[][] redEdges, int[][] blueEdges) { // 每轮依次扫描红边和蓝边。只从等待当前颜色的状态出发，改善终点等待另一种颜色的距离。整轮无变化就停止。
+        //< __view.begin("").scalar("n",n).lane("redEdges",ARRAY,redEdges).lane("blueEdges",ARRAY,blueEdges).show().quiz("拆点后一共有多少个状态？", 2*n, "每个节点分别等待红边或蓝边。").step(START, "给节点 1 加一条蓝色自环，观察红边扫描到哪一轮才使节点 2 可达。");
+        int inf = 2 * n; // 最短路径无需重复状态，用状态总数表示不可达。
+        //> __view.begin("").scalar("n",n).scalar("inf",inf).show().step(UPDATE_VARIABLE, "最短路径无需重复状态，用状态总数表示不可达。");
+        int[] dist = new int[inf]; // 给每个状态预留一个距离。
+        //> __view.begin("").lane("dist",DP,dist).scalar("inf",inf).show().step(UPDATE_VARIABLE, "给每个状态预留一个距离。");
+        Arrays.fill(dist, inf); // 尚未发现任何路径，先将距离全部设为不可达。
+        //> __view.begin("").lane("dist",DP,dist).scalar("inf",inf).show().step(WRITE, "尚未发现任何路径，先将距离全部设为不可达。");
+        dist[0] = dist[1] = 0; // 在节点 0 可以任选第一条边的颜色。
+        //> __view.begin("").lane("dist",DP,dist).scalar("n",n).show().step(WRITE, "在节点 0 可以任选第一条边的颜色。");
+        for (int roundNo = 1; roundNo < inf; ++roundNo) { // 开始新一轮扫描，最多执行 2n−1 轮。
+        //> __view.begin("").lane("dist",DP,dist).scalar("roundNo",roundNo).show().step(ENTER_LOOP, "开始新一轮扫描，最多执行 2n−1 轮。");
+            boolean changed = false; // 只有实际缩短距离时才标记本轮有进展。
+            //> __view.begin("").lane("dist",DP,dist).scalar("roundNo",roundNo).scalar("changed",changed).show().step(UPDATE_VARIABLE, "只有实际缩短距离时才标记本轮有进展。");
+            for (int color = 0; color < 2; ++color) { // 先扫描红边，再扫描蓝边。
+            //> __view.begin("").lane("dist",DP,dist).scalar("roundNo",roundNo).scalar("changed",changed).scalar("color",color).show().step(ENTER_LOOP, "先扫描红边，再扫描蓝边。");
+                int[][] edges = color == 0 ? redEdges : blueEdges; // 颜色 0 对应红边，颜色 1 对应蓝边。
+                //> __view.begin("").lane("dist",DP,dist).scalar("roundNo",roundNo).scalar("changed",changed).scalar("color",color).lane("edges",ARRAY,edges).show().step(READ, "颜色 0 对应红边，颜色 1 对应蓝边。");
+                for (int[] e : edges) { // 读取当前有向边的起点和终点。
+                //> __view.begin("").lane("dist",DP,dist).scalar("roundNo",roundNo).scalar("changed",changed).scalar("color",color).lane("e",ARRAY,e).show().step(READ, "读取当前有向边的起点和终点。");
+                    int src = 2 * e[0] + color; // 起点必须正在等待这条边的颜色。
+                    //> __view.begin("").lane("dist",DP,dist).scalar("roundNo",roundNo).scalar("changed",changed).scalar("color",color).lane("e",ARRAY,e).scalar("src",src).show().step(UPDATE_VARIABLE, "起点必须正在等待这条边的颜色。");
+                    int dst = 2 * e[1] + 1 - color; // 走完后，终点应当等待相反的颜色。
+                    //> __view.begin("").lane("dist",DP,dist).scalar("roundNo",roundNo).scalar("changed",changed).scalar("color",color).lane("e",ARRAY,e).scalar("src",src).scalar("dst",dst).show().quiz("终点对应的状态编号是多少？", dst, "终点编号翻倍后加上换色后的编号。").step(UPDATE_VARIABLE, "走完后，终点应当等待相反的颜色。");
+                    //< __view.begin("").lane("dist",DP,dist,"dst",dst,"src",src).scalar("src",src).scalar("dst",dst).scalar("changed",changed).show().step(COMPARE, "若接上这条边可以缩短距离，就接受新路径。");
+                    if (dist[src] + 1 < dist[dst]) { // 若接上这条边可以缩短距离，就接受新路径。
+                        dist[dst] = dist[src] + 1; // 从起点状态再走一步，写入终点状态的距离。
+                        //> __view.begin("").lane("dist",DP,dist,"dst",dst,"src",src).scalar("src",src).scalar("dst",dst).show().step(UPDATE_DP, "从起点状态再走一步，写入终点状态的距离。" + "  " + TraceBuilder.print(dist[dst]));
+                        changed = true; // 本轮找到了更短的路径。
+                        //> __view.begin("").lane("dist",DP,dist,"dst",dst).scalar("changed",changed).scalar("roundNo",roundNo).show().step(UPDATE_VARIABLE, "本轮找到了更短的路径。");
+                    }
+                }
+            }
+            //< __view.begin("").lane("dist",DP,dist).scalar("changed",changed).scalar("roundNo",roundNo).show().step(COMPARE, "整轮无变化说明所有边都无法继续改善距离。");
+            if (!changed) { // 整轮无变化说明所有边都无法继续改善距离。
+                //< __view.begin("").lane("dist",DP,dist).scalar("roundNo",roundNo).show().step(EXIT_LOOP, "提前停止扫描。");
+                break; // 提前停止扫描。
+            }
+        }
+        int[] answer = new int[n]; // 将每个节点的两种状态合并为一个答案。
+        //> __view.begin("").lane("dist",DP,dist).lane("answer",RESULT,answer).show().step(UPDATE_VARIABLE, "将每个节点的两种状态合并为一个答案。");
+        for (int v = 0; v < n; ++v) { // 按节点编号依次处理。
+        //> __view.begin("").lane("dist",DP,dist).lane("answer",RESULT,answer,"v",v).scalar("v",v).show().step(ENTER_LOOP, "按节点编号依次处理。");
+            int best = Math.min(dist[2 * v], dist[2 * v + 1]); // 不限制到达终点时的边色，取较小距离。
+            //> __view.begin("").lane("dist",DP,dist,"红",2*v,"蓝",2*v+1).lane("answer",RESULT,answer,"v",v).scalar("v",v).scalar("best",best).show().step(UPDATE_VARIABLE, "不限制到达终点时的边色，取较小距离。");
+            answer[v] = best == inf ? -1 : best; // 两种状态都不可达时才输出 −1。
+            //> __view.begin("").lane("dist",DP,dist).lane("answer",RESULT,answer,"v",v).scalar("best",best).scalar("v",v).show().step(WRITE, "两种状态都不可达时才输出 −1。");
+        }
+        //< __view.begin("").lane("answer",RESULT,answer).show().step(RETURN_FUNCTION, "返回从节点 0 出发的最短交替路径长度。");
+        return answer; // 返回从节点 0 出发的最短交替路径长度。
+    }

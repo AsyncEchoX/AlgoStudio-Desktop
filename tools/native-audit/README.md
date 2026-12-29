@@ -30,3 +30,14 @@ python tools/native-audit/native-lines.py --language java --only coin-change,non
 允许真实程序经过未单列为教学事件的其他语句。依次寻找目标行组，全部找到才通过。若失败，用最长公共子序列定位需要检查的步骤。离开某行又回到该行，需要再次命中。一次命中可以支持同一语句的多个连续教学动作。
 
 有时编译器将一个 `continue` 直接实现为条件跳转，并不给每条路径保留单独的停止行。这种差异如实保留在报告。要判断原因，应结合源代码、输入和行表复查。这项检查不验证每个中间值，也不保证自定义输入或其他编译器产生相同的调试位置。
+
+## 分批归档
+
+在同一提交、同一练习包内用三个调试器检查同一批新增课例。三份报告的 `expected.tsv` 须一致。只为此前没有记录的课例新增归档。已有课例的重测报告单独保存，不能重复计数。示例命令中的三个目录分别换成实际报告路径。
+
+~~~bash
+python -B tools/native-audit/archive.py docs/reports/expansion/501-510.zip --java build/java-run --cpp build/cpp-run --python build/python-run
+python -B tools/check-reports.py --native-only
+~~~
+
+归档含三种课件的 SHA-256、逐例结果、教学事件与原始停靠点，文本统一为 LF。修改课件后需用对应提交重建该批次的记录。图形回放与实验室调试另行验收。

@@ -1,0 +1,52 @@
+name=求众数 II · 哈希计数首次越线
+topics=哈希表
+lc=229
+slug=majority-element-ii
+difficulty=2
+format=输入一行非空整数数组，升序输出出现次数严格超过数组长度三分之一的所有不同整数。
+scene=记录每个编号收到的票数。在第八张票到达前观察哪些编号已经达到三票门槛，并确认重复投票不会导致重复输出。
+pre=严格超过 n/3 的最小整数为 ⌊n/3⌋+1。每个值的次数每次只增加一，所以第一次达标时恰好等于这个数。
+idea=按编号累计频次，仅在计数第一次到达门槛时将该编号加入答案，扫描结束后排序。
+proof=每个达标值的次数从零逐次增加，必定恰好一次达到门槛。不达标的值永远无法达到门槛。三个值同时达标将使总票数超过数组长度，因此最终排序只涉及至多两项。
+vars=need 是入选所需的最少票数，count 保存各值的当前频次，freq 为本轮更新后的频次，out 为已达标的值。
+invariant=已扫描前缀的每个编号都拥有准确计数，out 恰好收录该前缀中累计次数至少为 need 的不同编号。
+time=期望 O(n)，逐项查表和写表，最终排序最多两个值。
+space=O(d)，d 为不同值的数量，最坏为 n。输出最多两个值。
+boundary=长度为一或二时，门槛为一。若全是同一个数，只在它首次达标时加入一次。
+mistakes=对 [4, 4, 4, 2]，若用大于等于门槛作为加入条件，第三张 4 会把同一个数再次加入答案。
+pitch=我把严格大于三分之一换算为最少票数，逐项登记，恰好越过门槛时收录一次。这样无需再数第二遍，但要保存所有不同值的频次。
+template=public List<Integer> majorityElement(int[] nums) {\n    int need = nums.length / 3 + 1;\n    Map<Integer, Integer> count = new LinkedHashMap<>();\n    List<Integer> out = new ArrayList<>();\n    for (int i = 0; i < nums.length; ++i) {\n        int x = nums[i];\n        int freq = count.getOrDefault(x, 0) + 1;\n        count.put(x, freq);\n        if (freq == need) {\n            out.add(x);\n        }\n    }\n    out.sort(null);\n    return out;\n}
+case=2 1 2 3 1 4 2 1 => [1, 2]
+case=1 2 3 1 2 3 => []
+case=4 4 4 2 => [4]
+case=7 => [7]
+case=1 0 => [0, 1]
+case=-2147483648 2147483647 -2147483648 => [-2147483648]
+case=3 3 4 5 6 7 8 => []
+run=int[] a = in.ints(); in.check(a.length > 0, "数组不能为空。"); return s.majorityElement(a);
+%%
+    public List<Integer> majorityElement(int[] nums) { // 哈希计数首次越线。
+        int need = nums.length / 3 + 1; // 把严格不等式转成最小整数票数。
+        //> t.row("选票",nums).var("need",need).step(START,"每个入选值至少需要 "+need+" 票。");
+        Map<Integer, Integer> count = new LinkedHashMap<>(); // 用哈希表记录已经读到的频次。
+        //> t.row("票数",HASH,count).step(UPDATE_VARIABLE,"尚未读取任何编号。");
+        List<Integer> out = new ArrayList<>(); // 准备保存达到门槛的编号。
+        //> t.row("答案",RESULT,out).step(UPDATE_VARIABLE,"起初没有达标项。");
+        for (int i = 0; i < nums.length; ++i) { // 每次只更新一个计数。
+            int x = nums[i]; // 获取本轮编号。
+            //> t.use("选票").focus(i).var("x",x).step(READ,"读到编号 "+x+"。");
+            int freq = count.getOrDefault(x, 0) + 1; // 在旧票数上加一，缺省票数为零。
+            //> t.var("freq",freq).quiz("本轮要加入答案吗？",freq==need,"只在票数恰好达到门槛时加入一次。").step(UPDATE_VARIABLE,"本张计入后为 "+freq+" 票。");
+            count.put(x, freq); // 将更新后的次数写回表。
+            //> t.row("票数",HASH,count).step(WRITE,"编号 "+x+" 的票数更新为 "+freq+"。");
+            //< t.step(COMPARE,"检查 "+freq+" 是否恰好等于 "+need+"。");
+            if (freq == need) { // 只在首次达标的时刻收录。
+                out.add(x); // 后续再遇到它也不重复加入。
+                //> t.row("答案",RESULT,out).step(INSERT,"编号 "+x+" 刚好达到门槛。");
+            }
+        }
+        out.sort(null); // 将至多两个合格值按升序排列。
+        //> t.row("答案",RESULT,out).step(WRITE,"统一按从小到大的顺序输出。");
+        //< t.step(RETURN_FUNCTION,"共有 "+out.size()+" 个不同的数超过门槛。");
+        return out; // 每个合格值只出现一次。
+    }

@@ -20,9 +20,9 @@ import static cn.algostudio.desktop.Fx.*;
 
 final class Sidebar extends BorderPane {
     static final List<String> GROUPS=List.of("结构操作","基础算法","数组与双指针","滑动窗口","链表","栈队列与堆","二叉树","递归与回溯","贪心","动态规划","图论","进阶数据结构","技巧","字符串","哈希表","数学");
-    private static final String TOP="CodeTop 100", MIDDLE_TOP="CodeTop 300", ALL_TOP="CodeTop 500", ADDED="CodeTop 新增 26", BY_METHOD="按最优解分类";
+    private static final String TOP="CodeTop 100", MIDDLE_TOP="CodeTop 300", TOP_500="CodeTop 500", ALL_TOP="CodeTop 全榜", ADDED="CodeTop 新增 26", BY_METHOD="按最优解分类";
     private static final String BY_COUNT="按出现次数";
-    private static final List<String> MODES=List.of("算法分类","LeetCode 热题 100",TOP,MIDDLE_TOP,ALL_TOP,ADDED,BY_METHOD,BY_COUNT,"最近学习","我的收藏","我的笔记","到期复习","错题记录");
+    private static final List<String> MODES=List.of("算法分类","LeetCode 热题 100",TOP,MIDDLE_TOP,TOP_500,ALL_TOP,ADDED,BY_METHOD,BY_COUNT,"最近学习","我的收藏","我的笔记","到期复习","错题记录");
     private static final List<String> DIFF=List.of("全部难度","简单","中等","困难");
     private record Entry(String name,String detail,Lesson lesson,List<Entry> children,boolean open) {
         Entry(String name,String detail,Lesson lesson){this(name,detail,lesson,List.of(),false);}
@@ -86,7 +86,7 @@ final class Sidebar extends BorderPane {
         heading.setMinWidth(Region.USE_PREF_SIZE);
         heading.textProperty().bind(javafx.beans.binding.Bindings.when(widthProperty().lessThan(190)).then("CT").otherwise("CodeTop"));
         var rankedLinks=row(4,heading,rankShortcut(TOP,"ct100"),rankShortcut(MIDDLE_TOP,"ct300"),
-                rankShortcut(ALL_TOP,"ct500"));
+                rankShortcut(TOP_500,"ct500"));
         var top=style(new VBox(7,field,row(4,modes,view),rankedLinks,filters,actions),"sidebar-top");
         setTop(top);
         tree.setPlaceholder(para("没有匹配的课程\n试试其他关键词或筛选条件","muted"));
@@ -338,7 +338,7 @@ final class Sidebar extends BorderPane {
             Arrays.asList(l.topics().split(",")).contains(group);
     }
     private boolean ranked() {
-        return ALL_TOP.equals(modes.getValue())||MIDDLE_TOP.equals(modes.getValue())||TOP.equals(modes.getValue())||ADDED.equals(modes.getValue())||BY_METHOD.equals(modes.getValue());
+        return ALL_TOP.equals(modes.getValue())||TOP_500.equals(modes.getValue())||MIDDLE_TOP.equals(modes.getValue())||TOP.equals(modes.getValue())||ADDED.equals(modes.getValue())||BY_METHOD.equals(modes.getValue());
     }
     private int levelOf(Lesson l) {
         return CodeTop.forProblem(l.id()).map(CodeTop.Entry::difficulty).orElse(l.difficulty());
@@ -424,6 +424,7 @@ final class Sidebar extends BorderPane {
     private static boolean includedIn(String mode,CodeTop.Entry item) {
         if(TOP.equals(mode))return item.rank()<=CodeTop.FIRST;
         if(MIDDLE_TOP.equals(mode))return item.rank()<=CodeTop.MIDDLE;
+        if(TOP_500.equals(mode))return item.rank()<=CodeTop.TOP_500;
         if(ADDED.equals(mode))return item.added();
         return true;
     }
@@ -507,8 +508,9 @@ final class Sidebar extends BorderPane {
         counts.setText(count+(ranked()||"LeetCode 热题 100".equals(mode)?" 题":grouped?" 项":" 课"));
         hint(counts,grouped?"同一道 CodeTop 题在这里合并成一项。打开题目后可切换解法。":"当前列表中符合条件的条目数。");
         if(ranked())hint(modes,"CodeTop 总榜 · "+CodeTop.DATE+" 快照\n输入 ct20 定位第 20 名，#92 查询力扣题号，276次 按次数筛选。");
-        else hint(modes,"CodeTop 总榜 · "+CodeTop.DATE+" 快照\n按出现次数先列直接匹配的题目，再列关联题和未收录课程。绿色标出前 500 名的最优解。");
-        search.setPromptText(ALL_TOP.equals(mode)||BY_METHOD.equals(mode)?"题名 / ct500 / 次数":
+        else hint(modes,"CodeTop 总榜 · "+CodeTop.DATE+" 快照\n按出现次数先列直接匹配的题目，再列关联题和未收录课程。绿色标出已收录的最优解。");
+        search.setPromptText(ALL_TOP.equals(mode)||BY_METHOD.equals(mode)?"题名 / ct"+CodeTop.LIMIT+" / 次数":
+                TOP_500.equals(mode)?"题名 / ct500 / 次数":
                 MIDDLE_TOP.equals(mode)?"题名 / ct300 / 次数":ranked()?"题名 / ct20 / 次数":"算法、题号或 ct500");
         tree.getItems().setAll(rows);tree.refresh();
         highlight();changing=false;

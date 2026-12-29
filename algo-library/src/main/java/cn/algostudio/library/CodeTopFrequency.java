@@ -3,7 +3,7 @@ package cn.algostudio.library;
 import java.util.*;
 
 /** A count is attached to a specific question in the unfiltered CodeTop snapshot.
- * The separate Top 500 index remains the authority on multi-solution membership. */
+ * The separate CodeTop index remains the authority on multi-solution membership. */
 public record CodeTopFrequency(Kind kind, String key, OptionalInt rank, OptionalInt frequency, String sourceTitle) {
     public enum Kind { TOP, DIRECT, RELATED, UNLISTED }
     private static final Map<String,CodeTopFrequency> BY_ID = load();

@@ -1,0 +1,75 @@
+name=正则表达式匹配 · 后缀分支与记忆化搜索
+topics=动态规划
+scene=比较 a*a 与 a* 对文本 aa 的匹配过程。尝试先跳过重复单元，再观察什么时候必须回到同一模式位置。
+format=第一行输入文本，第二行输入模式，空串用 "" 表示。输出是否完全匹配。
+pre=看模式剩余部分的第二个字符是否为星号。若是，可跳过该组合，或在首字符匹配时只推进文本一位。
+idea=用文本和模式的当前下标描述一个子问题。若下一位是星号，先试整个重复单元消失，再考虑匹配一个字符并留在原模式位置。
+proof=每次递归至少会推进一个下标，因此状态无环。重复单元使用零次或至少一次的两类情况互补且完备。
+vars=i 和 j 指向文本与模式的待匹配位置，first 判断首字符，memo 缓存这对起点的后缀匹配结果。
+invariant=每次递归至少会推进一个下标，因此状态无环。
+time=O((m+1)(n+1))。每对起点只求一次。
+space=O((m+1)(n+1))。备忘表与递归链。
+boundary=文本最多 18 个小写字母，模式最多 20 位。星号不能在开头或紧跟另一个星号。匹配必须覆盖整个文本。
+mistakes=只有模式和文本都耗尽才算最终成功。文本耗尽后，后面的重复单元仍可能匹配空串。
+pitch=我用一对起点描述剩余匹配。跳过重复单元时只推进模式，继续使用它时只推进文本。把起点对缓存起来能避免反复展开。
+template=public boolean isMatch(String text, String pattern) {\n    int[][] memo = new int[text.length() + 1][pattern.length() + 1];\n    boolean ok = matchFrom(text, pattern, 0, 0, memo);\n    return ok;\n}\n\nprivate boolean matchFrom(String text, String pattern, int i, int j, int[][] memo) {\n    if (j == pattern.length()) {\n        return i == text.length();\n    }\n    if (memo[i][j] != 0) {\n        return memo[i][j] == 1;\n    }\n    boolean first = i < text.length() && (pattern.charAt(j) == '.' || pattern.charAt(j) == text.charAt(i));\n    boolean ok = false;\n    if (j + 1 < pattern.length() && pattern.charAt(j + 1) == '*') {\n        ok = matchFrom(text, pattern, i, j + 2, memo);\n        if (!ok && first) {\n            ok = matchFrom(text, pattern, i + 1, j, memo);\n        }\n    } else {\n        if (first) {\n            ok = matchFrom(text, pattern, i + 1, j + 1, memo);\n        }\n    }\n    memo[i][j] = ok ? 1 : -1;\n    return ok;\n}
+lc=137
+slug=zheng-ze-biao-da-shi-pi-pei-lcof
+difficulty=3
+case=aab|c*a*b => true
+case=aa|a => false
+case=aa|a* => true
+case=ab|.* => true
+case=mississippi|mis*is*p*. => false
+case=""|a*b* => true
+case=""|"" => true
+case=ab|.*c => false
+run=String text = in.line(); String pattern = in.line(); in.check(0 <= text.length() && text.length() <= 18, "text 长度应在 0 到 18 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(0 <= pattern.length() && pattern.length() <= 20, "pattern 长度应在 0 到 20 之间。"); for (char symbol : pattern.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz.*".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } for (int p = 0; p < pattern.length(); ++p) {     in.check(pattern.charAt(p) != '*' || p > 0 && pattern.charAt(p - 1) != '*', "星号必须紧跟一个字母或点号。"); } return s.isMatch(text, pattern);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isMatch(String text, String pattern) { // 后缀分支与记忆化搜索。用文本和模式的当前下标描述一个子问题。若下一位是星号，先试整个重复单元消失，再考虑匹配一个字符并留在原模式位置。
+        //< __view.begin("").lane("text", STRING, text).lane("pattern", STRING, pattern).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "后缀分支与记忆化搜索。用文本和模式的当前下标描述一个子问题。若下一位是星号，先试整个重复单元消失，再考虑匹配一个字符并留在原模式位置。");
+        int[][] memo = new int[text.length() + 1][pattern.length() + 1]; // 为 memo 建立 text 的长度+1 个位置，每个位置单独初始化。
+        //> __view.begin("memo").lane("text", STRING, text).lane("pattern", STRING, pattern).grid("memo", memo).show().step(UPDATE_VARIABLE, "为 memo 建立 text 的长度+1 个位置，每个位置单独初始化。");
+        boolean ok = matchFrom(text, pattern, 0, 0, memo); // 调用 matchFrom，把本次返回值存到 ok，供后面的步骤使用。
+        //> __view.begin("ok").lane("text", STRING, text).lane("pattern", STRING, pattern).grid("memo", memo).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 matchFrom，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok));
+        //< __view.begin("").lane("text", STRING, text).lane("pattern", STRING, pattern).grid("memo", memo).scalar("ok", ok).show().step(RETURN_FUNCTION, "本次调用的结果是 ok，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(ok));
+        return ok; // 本次调用的结果是 ok，将它交给调用方。
+    }
+
+    private boolean matchFrom(String text, String pattern, int i, int j, int[][] memo) { // 调用 matchFrom，这一层使用独立的参数 text, pattern, i, j, memo。
+        //< t.tree().enter("matchFrom", String.valueOf(i) + ", " + String.valueOf(j)); __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("pattern", STRING, pattern).scalar("i", i).scalar("j", j).grid("memo", memo).show().step(ENTER_FUNCTION, "处理 matchFrom 对应的子问题。"); __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("pattern", STRING, pattern).scalar("i", i).scalar("j", j).grid("memo", memo).show().quiz("当前条件成立吗？（是/否）", j == pattern.length(), "判断 j 等于 pattern 的长度是否成立，决定是否进入这个分支。").step(COMPARE, "判断 j 等于 pattern 的长度是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(j == pattern.length()));
+        if (j == pattern.length()) { // 判断 j 等于 pattern 的长度是否成立，决定是否进入这个分支。
+            //< __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("pattern", STRING, pattern).scalar("i", i).scalar("j", j).grid("memo", memo).show().leave(i == text.length()).step(RETURN_FUNCTION, "返回判断结果，i 等于 text 的长度时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(i == text.length()));
+            return i == text.length(); // 返回判断结果，i 等于 text 的长度时为真，否则为假。
+        }
+        //< __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("pattern", STRING, pattern).scalar("i", i).scalar("j", j).grid("memo", memo, i, j).show().quiz("当前条件成立吗？（是/否）", memo[i][j] != 0, "判断 memo[i][j] 不等于 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 memo[i][j] 不等于 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(memo[i][j] != 0));
+        if (memo[i][j] != 0) { // 判断 memo[i][j] 不等于 0 是否成立，决定是否进入这个分支。
+            //< __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("pattern", STRING, pattern).scalar("i", i).scalar("j", j).grid("memo", memo, i, j).show().leave(memo[i][j] == 1).step(RETURN_FUNCTION, "返回判断结果，memo[i][j] 等于 1 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(memo[i][j] == 1));
+            return memo[i][j] == 1; // 返回判断结果，memo[i][j] 等于 1 时为真，否则为假。
+        }
+        boolean first = i < text.length() && (pattern.charAt(j) == '.' || pattern.charAt(j) == text.charAt(i)); // 确定 first 的初值，供后续步骤使用。
+        //> __view.begin("first").lane("text", STRING, text, "i", i, "j", j).lane("pattern", STRING, pattern, "j", j).scalar("i", i).scalar("j", j).grid("memo", memo).scalar("first", first).show().quiz("这一步 first 成立吗？（是/否）", first, "确定 first 的初值，供后续步骤使用。").step(UPDATE_VARIABLE, "确定 first 的初值，供后续步骤使用。" + "  " + "first = " + TraceBuilder.print(first));
+        boolean ok = false; // 令 ok 取值假。
+        //> __view.begin("ok").lane("text", STRING, text, "i", i, "j", j).lane("pattern", STRING, pattern).scalar("i", i).scalar("j", j).grid("memo", memo).scalar("first", first).scalar("ok", ok).show().step(UPDATE_VARIABLE, "令 ok 取值假。" + "  " + "ok = " + TraceBuilder.print(ok));
+        //< __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("pattern", STRING, pattern, "j + 1", j + 1).scalar("i", i).scalar("j", j).grid("memo", memo).scalar("first", first).scalar("ok", ok).show().quiz("当前条件成立吗？（是/否）", j + 1 < pattern.length() && pattern.charAt(j + 1) == '*', "判断 j+1 < pattern 的长度且 pattern[j+1] 等于 “*” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 j+1 < pattern 的长度且 pattern[j+1] 等于 “*” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(j + 1 < pattern.length() && pattern.charAt(j + 1) == '*'));
+        if (j + 1 < pattern.length() && pattern.charAt(j + 1) == '*') { // 判断 j+1 < pattern 的长度且 pattern[j+1] 等于 “*” 是否成立，决定是否进入这个分支。
+            ok = matchFrom(text, pattern, i, j + 2, memo); // 调用 matchFrom，把本次返回值存到 ok，供后面的步骤使用。
+            //> __view.begin("ok").lane("text", STRING, text, "i", i, "j", j).lane("pattern", STRING, pattern).scalar("i", i).scalar("j", j).grid("memo", memo).scalar("first", first).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 matchFrom，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok));
+            //< __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("pattern", STRING, pattern).scalar("i", i).scalar("j", j).grid("memo", memo).scalar("first", first).scalar("ok", ok).show().quiz("当前条件成立吗？（是/否）", !ok && first, "判断 ok 为假且 first 为真是否成立，决定是否进入这个分支。").step(COMPARE, "判断 ok 为假且 first 为真是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(!ok && first));
+            if (!ok && first) { // 判断 ok 为假且 first 为真是否成立，决定是否进入这个分支。
+                ok = matchFrom(text, pattern, i + 1, j, memo); // 调用 matchFrom，把本次返回值存到 ok，供后面的步骤使用。
+                //> __view.begin("ok").lane("text", STRING, text, "i", i, "j", j).lane("pattern", STRING, pattern).scalar("i", i).scalar("j", j).grid("memo", memo).scalar("first", first).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 matchFrom，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok));
+            }
+        } else { // 条件不成立，处理另一种情况。
+            //< __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("pattern", STRING, pattern).scalar("i", i).scalar("j", j).grid("memo", memo).scalar("first", first).scalar("ok", ok).show().quiz("当前条件成立吗？（是/否）", first, "判断 first 为真是否成立，决定是否进入这个分支。").step(COMPARE, "判断 first 为真是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(first));
+            if (first) { // 判断 first 为真是否成立，决定是否进入这个分支。
+                ok = matchFrom(text, pattern, i + 1, j + 1, memo); // 调用 matchFrom，把本次返回值存到 ok，供后面的步骤使用。
+                //> __view.begin("ok").lane("text", STRING, text, "i", i, "j", j).lane("pattern", STRING, pattern).scalar("i", i).scalar("j", j).grid("memo", memo).scalar("first", first).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 matchFrom，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok));
+            }
+        }
+        memo[i][j] = ok ? 1 : -1; // 若 ok 为真，memo[i][j] 取 1，否则取 -1。
+        //> __view.begin("memo").lane("text", STRING, text, "i", i, "j", j).lane("pattern", STRING, pattern).scalar("i", i).scalar("j", j).grid("memo", memo, i, j).scalar("first", first).scalar("ok", ok).show().quiz("这一步 memo[i][j] 会变成多少？", memo[i][j], "若 ok 为真，memo[i][j] 取 1，否则取 -1。").step(UPDATE_DP, "若 ok 为真，memo[i][j] 取 1，否则取 -1。" + "  " + "memo[i][j] = " + TraceBuilder.print(memo[i][j]));
+        //< __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("pattern", STRING, pattern).scalar("i", i).scalar("j", j).grid("memo", memo).scalar("first", first).scalar("ok", ok).show().leave(ok).step(RETURN_FUNCTION, "本次调用的结果是 ok，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(ok));
+        return ok; // 本次调用的结果是 ok，将它交给调用方。
+    }

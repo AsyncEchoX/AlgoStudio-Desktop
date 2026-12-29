@@ -24,7 +24,7 @@ class SolutionComparisonTest {
                 assertFalse(method.lesson().time().isBlank()||method.lesson().space().isBlank());
             }
         }
-        assertEquals(500,Catalog.all().stream().filter(l->CodeTop.forLesson(l.id()).isPresent()).count());
+        assertEquals(CodeTop.LIMIT,Catalog.all().stream().filter(l->CodeTop.forLesson(l.id()).isPresent()).count());
     }
 
     @Test void everyMultiplicationMethodSupportsTheFullDigitLimit()throws Exception {

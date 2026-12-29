@@ -4,7 +4,7 @@
 
 **[云端接手与续跑](docs/CLOUD_HANDOFF.md)**　·　[构建状态](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml)　·　[测试进度](TEST_REPORT.md)　·　[已发布的安装包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/latest)
 
-当前源码实现了 CodeTop 前 500 题。随仓库提供的[总榜快照](docs/codetop-20261229.tsv)含 1,160 道题，其余 660 题还在待开发列表。1.3.0 尚未发布，安装或升级请先核对发行页版本。开发者可以在 Linux 云端终端直接检查题库和三语言高亮记录，Windows 下可构建桌面程序。
+当前源码已接入 CodeTop 前 510 题。随仓库提供的[总榜快照](docs/codetop-20261229.tsv)含 1,160 道题，其余 650 题还在待开发列表。1.3.0 尚未发布，安装或升级请先核对发行页版本。开发者可以在 Linux 云端终端直接检查题库和三语言高亮记录，Windows 下可构建桌面程序。
 
 ~~~bash
 python3 -X utf8 -B tools/cloud-check.py --next 10
@@ -13,7 +13,7 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 
 用真实输入运行动画。遇到不理解的一行，暂停看变量、指针和调用栈，换成另一种语言核对同一步，再用自己的代码验证。课程、编译器、调试器和学习记录都在本机。
 
-**[全部题目与示例](docs/QUESTIONS.md)**　·　[CodeTop 500 排名和次数](ALGORITHM_COVERAGE.md#codetop-500)　·　[按最优解分类](docs/CODETOP.md)　·　[力扣热题 100](ALGORITHM_COVERAGE.md#leetcode-热题-100)　·　[练习包用法](#使用三语言练习包)
+**[全部题目与示例](docs/QUESTIONS.md)**　·　[CodeTop 排名和次数](ALGORITHM_COVERAGE.md#codetop)　·　[按最优解分类](docs/CODETOP.md)　·　[力扣热题 100](ALGORITHM_COVERAGE.md#leetcode-热题-100)　·　[练习包用法](#使用三语言练习包)
 
 ![0.75 倍速遍历二叉树。同一步切换 Java、C++、Python 后，节点 15 和执行框保持对应](docs/screenshots/codetop-500-playback.png)
 
@@ -23,7 +23,7 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 
 | 题库 | 学习方式 | 桌面环境 |
 |---|---|---|
-| 540 个题目与课程入口，1,148 个可运行课例，6,605 组样例 | 逐步演示、预测、默写、本地调试、9 组同屏对比、42 天计划 | Windows 11 x64。安装版和便携版自带运行环境，黑色、白色、米色三种主题 |
+| 550 个题目与课程入口，1,168 个可运行课例，6,735 组样例 | 逐步演示、预测、默写、本地调试、9 组同屏对比、42 天计划 | Windows 11 x64。安装版和便携版自带运行环境，黑色、白色、米色三种主题 |
 
 ## 使用目录
 
@@ -39,7 +39,7 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 | 随时查阅 | [快捷键](#快捷键) | [常见问题](#常见问题) | [验证结果](#测试和适用范围) |
 | 开发维护 | [源码构建](#从源码构建) | [发布文件复核](#发布文件的复核) | [资料与许可](#维护和参考范围) |
 
-**1.3.0 更新**　CodeTop 前 500 全部纳入算法分类。侧栏增加 100、300、500 三个直达按钮，按最优解可浏览 70 组。500 道题均可切换两种或更多思路，并有 Java、C++、Python 的动画、逐步高亮、可复制题目、样例、力扣链接和榜单出现次数。
+**1.3.0 更新**　侧栏保留 100、300、500 三个直达按钮。从下拉框选 **CodeTop 全榜**，输入 `ct501` 即可练习二叉搜索树的序列化与反序列化。所有已接入的题都能在算法分类中找到，均可切换两种或更多思路，并有 Java、C++、Python 的动画、逐步高亮、可复制题目、样例、力扣链接和榜单出现次数。
 
 ![前 300 的最后一题，打开后可选另一种解法](docs/screenshots/codetop-300.png)
 
@@ -108,7 +108,7 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 
 ## 找题和看次数
 
-左侧可以随时切换 **CodeTop 100、CodeTop 300、CodeTop 500**。三份榜单按同一快照的前 100、前 300、前 500 名排列，题目逐级包含。“算法分类”也收录全部 500 题。下拉框还提供 LeetCode 热题 100、CodeTop 新增 26、按最优解分类、按出现次数、最近学习、收藏、笔记、到期复习和错题。搜索框旁可筛选知识点、难度和掌握程度。
+左侧可以随时切换 **CodeTop 100、CodeTop 300、CodeTop 500**。三份榜单按同一快照的前 100、前 300、前 500 名排列，题目逐级包含。“CodeTop 全榜”和“算法分类”收录全部已完成的题。下拉框还提供 LeetCode 热题 100、CodeTop 新增 26、按最优解分类、按出现次数、最近学习、收藏、笔记、到期复习和错题。搜索框旁可筛选知识点、难度和掌握程度。
 
 **展开和收起分类**　在“算法分类”或“按最优解分类”里，点一次“数学”等分类标题展开题目，再点一次收起。箭头、文字、数量和整行空白处都能点。每一组独立开合，收起当前题所在的分类也会保留已打开的题目和播放进度。 长分组的标题滚出视野后，点击上方“收起”或向上箭头可直接回到这一组标题。键盘聚焦标题时用 Enter、空格或左右方向键。
 
@@ -141,26 +141,27 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 
 | 2026-12-29 默认总榜快照 | 入口数 | 显示方式 |
 |---|---:|---|
-| 前 500 名 | 500 | 绿色标出最优解，换解法共享名次和次数 |
+| CodeTop 全榜 | 510 | 绿色标出最优解，换解法共享名次和次数 |
 | 其他直接匹配的课例 | 7 | 显示名次和频度，例如使用最小花费爬楼梯第 530 名、4 次 |
 | 关联练习 | 28 | “关联 CT”标的是关联题的次数，悬停可看题名 |
 | 未查到频度 | 5 | “CT 未收录”表示本次总榜没有这项记录，不能据此推断为 0 次 |
 
-按出现次数浏览时，前 500 题的不同解法合并显示。直接匹配的 507 个入口对应 506 个总榜题号，树状数组和线段树都演示第 307 题。按独立实现计，1,115 个课例直接匹配、28 个注明关联题次数、5 个明确标记未收录。
+按出现次数浏览时，同一榜单题的不同解法合并显示。独立教学课例会标出直接匹配、关联练习或未收录。
 
 [返回使用目录](#使用目录)
 
 ## 按最优解选课
 
-**按最优解分类** 把 500 道题放进 [70 个分类](docs/CODETOP.md)。组内保留名次，切到其他解法后归类不变。**CodeTop 新增 26** 保留原前 100 中早先补齐的 7 道简单题和 19 道中等题。
+**按最优解分类** 按首选解法组织[已收录的全部题目](docs/CODETOP.md)。组内保留名次，切到其他解法后归类不变。**CodeTop 新增 26** 保留原前 100 中早先补齐的 7 道简单题和 19 道中等题。
 
 | 题单 | 简单 | 中等 | 困难 | 解法数 | 内置样例 |
 |---|---:|---:|---:|---:|---:|
 | CodeTop 100 | 29 | 61 | 10 | 279 | 1,450 |
 | CodeTop 300 | 80 | 180 | 40 | 697 | 3,789 |
 | CodeTop 500 | 126 | 295 | 79 | 1,108 | 6,390 |
+| CodeTop 全榜 | 127 | 303 | 80 | 1,128 | 6,520 |
 
-题单共 **1,108 种解法**，405 题各两种、82 题各三种、13 题各四种。每种都有 Java 21、C++20、Python 3.14、动画和逐步讲解。每题在所收录的常用思路中，按题目约束先比较时间，再比较辅助空间。同阶时标记一种“最优解”，并据此分类。实际选择还取决于数据规模、是否允许改写输入、最坏情况要求等。
+每道题有两种或更多解法。每种都有 Java 21、C++20、Python 3.14、动画和逐步讲解。每题在所收录的常用思路中，按题目约束先比较时间，再比较辅助空间。同阶时标记一种“最优解”，并据此分类。实际选择还取决于数据规模、是否允许改写输入、最坏情况要求等。
 
 在画布上方打开“最优解”或“解法”，也可在“思路”页点击各方法的“演示”。先运行自己的输入再换解法，程序会沿用最近运行的输入与语言，从新算法的第一步开始。不同方法的代码、断点、学习记录独立保存。若递归版容纳的数据更少，请先缩小输入。
 
@@ -217,7 +218,7 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 
 只在有对应讲解时显示此入口。鼠标悬停可预览标题和地址，右键可以复制。页面由默认浏览器打开。应用启动、切换课程和播放动画都无需从网站加载内容。
 
-[540 个入口的题目索引](docs/QUESTIONS.md) 标注了可用的文章。264 个入口有跳转，其中 188 个同题、23 个专题、53 个关联题。按解法计覆盖 588 个课例，CodeTop 前 500 中有 238 道可跳转。
+[题目索引](docs/QUESTIONS.md) 标注了已核实的文章，区分同题讲解、专题和关联题。
 
 例如 [路径总和 II](https://programmercarl.com/algo/binary-tree/0112-path-sum.html#_113-%E8%B7%AF%E5%BE%84%E6%80%BB%E5%92%8Cii) 跳到文章里对应的第 113 题。在应用中搜 `ct87` ，选择 Java 后把时间轴拖到第 29 步，可以看到保存答案的语句。
 
@@ -740,7 +741,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\verify.ps1
 
 运行 `./tools/continuity.ps1 -SpeedChanges` 可复测三种语言播放时切换 0.5×、0.75×、1× 和 1.5× 的实际间隔、步号和高亮。默认用软件渲染复现检查。追加 `-SystemGraphics` 可用本机的默认图形设置复测。
 
-要逐题复测首个样例，分别运行 `./tools/continuity.ps1 -CodeTop` 和 `./tools/continuity.ps1 -OtherCourses`。前者检查前 500 题的 1,108 种解法，后者检查其余 40 个课例。两组都以 8 倍速从头播放至结果，在三种语言中检查当前行、讲解与进度，再各跳转 9 次。每条命令结束后会输出对应的报告路径。
+要逐题复测首个样例，分别运行 `./tools/continuity.ps1 -CodeTop` 和 `./tools/continuity.ps1 -OtherCourses`。前者检查全榜所有解法，后者检查其余课例。两组都以 8 倍速从头播放至结果，在三种语言中检查当前行、讲解与进度，再各跳转 9 次。每条命令结束后会输出对应的报告路径。
 
 也可以只复测部分题目。运行 `./tools/continuity.ps1 -CodeTop -Ranks "299-301,500" -AuditLanguage PYTHON` 可按题库顺序回放这四道题的每种解法。主题、窗口尺寸和切换解法的操作与完整测试一致。省略 `-AuditLanguage` 会依次运行三种语言。
 
@@ -790,8 +791,8 @@ python -X utf8 -B tools/installer/audit-release.py dist --version 1.3.0
 - [架构](ARCHITECTURE.md) · [课程开发和源码行映射](LESSON_FORMAT.md) · [路线图](ROADMAP.md) · [进度](PROGRESS.md)
 - [已知问题与排查](KNOWN_ISSUES.md) · [第三方组件与许可](THIRD_PARTY.md) · [逐课覆盖](ALGORITHM_COVERAGE.md)
 - 交互研究参考 [图码](https://totuma.cn/)、[图码 GUI](https://totuma.cn/gui)、[在线 IDE](https://ide.totuma.cn/) 的公开页面。实测了链表创建与插入、回退、继续和断点。二分查找的部分自定义交互要求登录，未进入受限页面。课程、代码、渲染和桌面布局独立编写。没有对受限功能或逐帧一致性作出保证。
-- [题面](algo-library/src/main/resources/questions.tsv) 是独立编写的中文练习，使用本机可运行的样例和约束。[其余 40 个课例](algo-library/src/main/resources/codetop-extra.tsv) 逐项核对默认总榜的 1,160 条记录，区分直接匹配、仅关联和未收录。
-- CodeTop 题单分为 [1 至 100](algo-library/src/main/resources/codetop100.tsv)、[101 至 300](algo-library/src/main/resources/codetop101-300.tsv)、[301 至 500](algo-library/src/main/resources/codetop301-500.tsv)， 保留原排名和“频度”。[解法表](algo-library/src/main/resources/solutions.tsv) 以题目为单位列出全部收录方法，首项为本项目给出的最优解。快排补充题链接到力扣 912 的关联练习，剑指 Offer 22 链接到 LCR 140。
+- [题面](algo-library/src/main/resources/questions.tsv) 是独立编写的中文练习，使用本机可运行的样例和约束。[其余课例](algo-library/src/main/resources/codetop-extra.tsv) 逐项核对默认总榜的 1,160 条记录，区分直接匹配、仅关联和未收录。
+- CodeTop 题单从 [1 至 100](algo-library/src/main/resources/codetop100.tsv)、[101 至 300](algo-library/src/main/resources/codetop101-300.tsv)、[301 至 500](algo-library/src/main/resources/codetop301-500.tsv) 起步，后续分段接入，保留原排名和“频度”。[进度与证据](docs/EXPANSION.md)逐批列出新增内容。[解法表](algo-library/src/main/resources/solutions.tsv) 以题目为单位列出全部收录方法，首项为本项目给出的最优解。快排补充题链接到力扣 912 的关联练习，剑指 Offer 22 链接到 LCR 140。
 - 另一份题单依据 [力扣热题 100](https://leetcode.cn/studyplan/top-100-liked/) 的核对快照。可在画布工具栏点击题号或右键复制地址。标有“练习”的链接表示相关变式。详情见 [数据文件](algo-library/src/main/resources/hot100.tsv)。
 
 - [代码随想录算法路线](https://programmercarl.com/algo/)和 [Hot 100](https://programmercarl.com/hot100/) 的[课程跳转索引](algo-library/src/main/resources/tutorials.tsv)只记录对应关系与地址。外部文章、视频和插图保留在原站。

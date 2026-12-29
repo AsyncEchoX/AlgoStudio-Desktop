@@ -1,0 +1,46 @@
+name=0～n-1中缺失的数字 · 二分定位首个错位
+topics=基础算法,数组与双指针
+lc=173
+slug=que-shi-de-shu-zi-lcof
+difficulty=1
+format=输入一行严格递增的整数，空数组写作 []。输出从 0 到数组长度之间唯一缺少的整数。
+scene=将编号 2 从 0 至 5 中取走。依次比较中点的数值与下标，观察两端如何逼近缺口。
+pre=缺口之前的编号等于下标。缺口之后的编号都比下标大一，错位部分连续延伸到数组末尾。
+idea=在左闭右开的下标区间内试探中点。数值与下标相等时舍弃中点及左侧，否则保留中点作为可能答案并收紧右界。
+proof=假定缺口为 g，则每个 i<g 处的值为 i，其他位置的值为 i+1。初始候选包含 0 和数组长度。每次比较都保留 g 并缩短区间，左右界相遇时唯一候选就是 g。
+vars=left 是最小候选，right 是最大候选，mid 是本次核对的下标。right 可等于数组长度，不能直接用它读数组。
+invariant=left 之前全部对齐，right 起所有实际存在的位置都已错位，缺口始终落在闭区间 [left, right] 内。
+time=O(log(n+1))，每次比较都将待查范围缩小约一半，n 为数组长度。输入合法性检查另需线性扫描。
+space=O(1)，查找只用三个下标。
+boundary=缺首项时始终缩小右界，缺末项时左界走到数组长度。空数组没有可读的中点，直接返回 0。
+mistakes=在 [0, 2] 中，中点 1 已经错位，答案恰好是 1。若把右界改为中点减一就可能丢掉答案。
+pitch=我把问题转化为找第一处错位，若全都对齐则缺少最后一个编号。每个中点只需一次比较就能排除约半数位置。
+template=public int missingNumber(int[] nums) {\n    int left = 0;\n    int right = nums.length;\n    while (left < right) {\n        int mid = left + (right - left) / 2;\n        if (nums[mid] == mid) {\n            left = mid + 1;\n        } else {\n            right = mid;\n        }\n    }\n    return left;\n}
+case=0 1 3 4 5 => 2
+case=1 2 3 => 0
+case=0 1 2 => 3
+case=1 => 0
+case=0 => 1
+case=[] => 0
+run=int[] a = in.ints(); in.check(a.length <= 80, "最多输入 80 个数。"); for (int i = 0; i < a.length; ++i) {     in.range(a[i], 0, a.length);     in.check(i == 0 || a[i - 1] < a[i], "编号应严格递增。"); } return s.missingNumber(a);
+%%
+    public int missingNumber(int[] nums) { // 二分定位首个错位。
+        int left = 0; // 缺口可能是第一个编号。
+        //> t.row("编号",nums).var("left",left).step(START,"从编号 0 开始查找首个错位的位置。");
+        int right = nums.length; // 最后一个候选等于数组长度。
+        //> t.ptr("left",left,"right",right).range(left,right).var("right",right).step(SELECT_RANGE,"如果所有位置都对齐，缺口就是 "+right+"。");
+        while (left < right) { // 左右界相遇时只剩一个候选。
+            int mid = left + (right - left) / 2; // 取区间中点并向下取整。
+            //> t.focus(mid).var("mid",mid).step(READ,"下标 "+mid+" 处是编号 "+nums[mid]+"。");
+            //< t.quiz("中点与编号相等吗？",nums[mid]==mid,"相等时从中点之后继续查找。").step(COMPARE,"比较编号 "+nums[mid]+" 和下标 "+mid+"。");
+            if (nums[mid] == mid) { // 判断中点是否仍然对齐。
+                left = mid + 1; // 直到中点的所有编号都完整。
+                //> t.focus().ptr("left",left,"right",right).range(left,right).var("left",left).step(MOVE_POINTER,"中点没有错位，最小候选增至 "+left+"。");
+            } else { // 中点处的编号已经偏大。
+                right = mid; // 保留中点作为可能的首个缺口。
+                //> t.focus().ptr("left",left,"right",right).range(left,right).var("right",right).step(MOVE_POINTER,"中点已经错位，最大候选降至 "+right+"。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"两端相遇，缺失的编号为 "+left+"。");
+        return left; // 唯一剩余的候选就是缺失的编号。
+    }
