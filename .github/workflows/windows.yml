@@ -50,7 +50,12 @@ jobs:
           path: algo-library/build/reports/tests/test/
 
   package:
-    if: github.event_name != 'workflow_dispatch' || inputs.release_artifact == ''
+    if: >-
+      (github.event_name != 'workflow_dispatch' || inputs.release_artifact == '') &&
+      !(github.event_name == 'push' && github.actor == github.repository_owner &&
+        github.repository == 'AsyncEchoX/AlgoStudio-Desktop' &&
+        github.ref == 'refs/heads/codex/codetop-expansion' &&
+        startsWith(github.event.head_commit.message, '[replay-history] '))
     runs-on: windows-2025
     timeout-minutes: 330
     steps:
@@ -177,6 +182,45 @@ jobs:
             build/trace-*/native-lines-*/results.tsv
             build/trace-*/native-lines-*/expected.tsv
             build/trace-*/native-lines-*/batch-*/native.tsv
+
+  # Reuse the checked application which originally ran the historical repeat.
+  # A historical test has no installer or release permissions. Its outputs stay separate.
+  replay-history:
+    if: >-
+      github.event_name == 'push' && github.actor == github.repository_owner &&
+      github.repository == 'AsyncEchoX/AlgoStudio-Desktop' &&
+      github.ref == 'refs/heads/codex/codetop-expansion' &&
+      startsWith(github.event.head_commit.message, '[replay-history] ')
+    runs-on: windows-2025
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 140
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: AlgoStudio-Windows-x64
+          run-id: '52549810499'
+          github-token: ${{ github.token }}
+          path: dist
+      - name: Check build provenance and remeasure the selected rows
+        shell: pwsh
+        run: ./tools/resume-handoff.ps1 -Mode 'history-${{ matrix.part }}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: handoff-history-${{ matrix.part }}
+          if-no-files-found: warn
+          path: |
+            build/earlier.tsv
+            build/continuity-*/*.tsv
 
   # Manual only. This command cannot create a tag or publish a release.
   draft-attachments:

@@ -3,6 +3,7 @@ param(
     [Parameter(Mandatory)][ValidateSet('exercises','python-lab','java','cpp','python','extra','upgrade','installer','native','teaching','rank',
         'samples-java','samples-cpp','samples-python','switches','system-switches','controls','system-controls',
         'lab-1','lab-2','lab-3','lab-4','lab-5','lab-6',
+        'history-1','history-2','history-3','history-4','history-5','history-6','history-7','history-8',
         'viewport','study','live','listings','prior-gaps','recheck-java','recheck-cpp','recheck-python')][string]$Mode,
     [string]$Ranks
 )
@@ -27,7 +28,16 @@ function Expand-CheckedImage([string]$Archive,[string]$Destination) {
     & tar.exe -xf $Archive -C $Destination
     if ($LASTEXITCODE -ne 0) { throw 'Cannot extract the verified image.' }
 }
+if ($Mode -like 'history-*') {
+    [void](New-Item -ItemType Directory -Path 'build' -Force)
+    python -X utf8 -B tools/playback-history.py ($Mode.Substring(8)) dist 'build/earlier.tsv'
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot verify previous build or select historical reports.' }
+}
 Expand-CheckedImage 'dist/AlgoStudio-Windows-x64.zip' 'dist'
+if ($Mode -like 'history-*') {
+    & "$PSScriptRoot/continuity.ps1" -RepeatFrom 'build/earlier.tsv'
+    return
+}
 $baseline='docs/reports/handoff'
 $resources='algo-library/src/main/resources'
 $methods=Get-Content -LiteralPath "$resources/solutions.tsv" -Encoding utf8

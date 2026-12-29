@@ -78,6 +78,21 @@ public final class ContinuityAudit {
         require((int)s.transport.line.getValue() == f.number()-1, point + " slider");
         require(s.transport.counter.getText().equals(f.number()+" / "+s.player.trace().size()), point + " counter");
     }
+    private static String position(CodeArea area,int line) {
+        StringBuilder text=new StringBuilder();
+        int index=line-1, count=area.getVisibleParagraphs().size();
+        var number=area.getParagraphGraphic(index);
+        text.append(String.format(Locale.ROOT,"editor %.1f×%.1f ",area.getWidth(),area.getHeight()));
+        if(count>0)text.append("rows ").append(area.visibleParToAllParIndex(0)+1).append("..")
+                    .append(area.visibleParToAllParIndex(count-1)+1);
+        if(number!=null && number.getParent()!=null) {
+            var row=number.getParent();
+            var b=area.sceneToLocal(row.localToScene(row.getLayoutBounds()));
+            text.append(" gutter ").append(number.getStyleClass());
+            if(b!=null)text.append(String.format(Locale.ROOT," y [%.1f, %.1f]",b.getMinY(),b.getMaxY()));
+        } else text.append(" missing gutter");
+        return text.toString();
+    }
     private static boolean visible(CodeArea area, int line) {
         if (area.allParToVisibleParIndex(line-1).isEmpty()) return false;
         var gutter = area.getParagraphGraphic(line-1);
@@ -278,6 +293,7 @@ public final class ContinuityAudit {
             var timer = new AnimationTimer() {
                 int last = -1, pulses, observed, wrapped, crossings, repeated, source = -1, lag, maxLag;
                 boolean seen;
+                String firstMiss="";
                 long started, previous;
                 final PulseTimes intervals=new PulseTimes();
                 @Override public void handle(long now) {
@@ -308,12 +324,18 @@ public final class ContinuityAudit {
                                 int rows = area.getParagraphLinesCount(line-1);
                                 require(area.isWrapText() && rows>=1 && area.getWidth()>0, id+" invalid wrapped paragraph L"+line);
                                 if (rows>1) wrapped++;
-                            } else lag++;
+                            } else {
+                                // Capture the failed layout immediately. A later pulse must never turn
+                                // this into a passing result, even if virtualized rows catch up.
+                                if (firstMiss.isEmpty()) firstMiss=" #"+(at+1)+" L"+line+" "+theme+
+                                        " "+size[0]+"x"+size[1]+" "+position(area,line);
+                                lag++;
+                            }
                         }
                         if (at>=goal && seen) {
                             s.pause(); stop();
                             if (allSteps) require(observed==end+1,id+" skipped event");
-                            require(maxLag==0,lang.label()+" "+id+" missed first layout, lag "+maxLag);
+                            require(maxLag==0,lang.label()+" "+id+" missed first layout, lag "+maxLag+firstMiss);
                             String timing=allSteps ? intervals.columns(now-started) : "";
                             done.complete(String.format(Locale.ROOT,"%s\t%s\t%s\t%dx%d\t%.2f\t%d\t%d\t%d\t%d\t%d\t%d",
                                     lang.label(),id,theme,size[0],size[1],speed,pulses,observed,wrapped,crossings,repeated,maxLag)+timing);
