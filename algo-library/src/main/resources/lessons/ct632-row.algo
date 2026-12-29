@@ -1,0 +1,41 @@
+name=礼物的最大价值 · 滚动更新到达每格的最大收益
+topics=动态规划
+lc=166
+slug=li-wu-de-zui-da-jie-zhi-lcof
+difficulty=2
+format=输入一行正整数矩阵，行间以分号分隔，输出最大礼物总价值。
+scene=在中间价值为五的棋盘上，分别求出从左边和上边走进中心格时已获得的总价值。
+pre=一条到达当前格的路径必须先到达左邻居或上邻居，后面的路线与之前怎么来到这里无关。
+idea=自上而下逐行处理，当前列原值表示上方最大收益，上一列新值表示左方最大收益。较大的一项加上当前礼物就是新收益。
+proof=任意最优路径的最后一步都来自可行邻居，若之前的路径并非到该邻居的最优路径，替换后能得到更大收益。正价值保证边缘的虚拟零状态不会压过合法来源。
+vars=dp[j] 表示第 j−1 列的最佳累计收益，i 是当前行，before 是走入该格前的最佳总价值。
+invariant=更新第 j 列前，左侧均为当前行新值，当前列与右侧仍保存上一行的最优值。
+time=O(mn)，每格只需一次比较和一次加法。
+space=O(n)，仅保存一行收益和一个零边界。
+boundary=单格直接取自身。第一行只能从左边到达，第一列只能从上面到达。
+mistakes=若每行从右向左写入，上一列还是上一行的值，就无法表示从左侧进入的路径。
+pitch=我把到每个格子的最大收益存进一行数组。当前位置还代表上方，前一个位置代表左边，选更好的来源再加当前礼物。
+template=public int maxValue(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[] dp = new int[n + 1];\n    for (int i = 0; i < m; ++i) {\n        for (int j = 1; j <= n; ++j) {\n            int before = Math.max(dp[j - 1], dp[j]);\n            dp[j] = before + grid[i][j - 1];\n        }\n    }\n    return dp[n];\n}
+case=1 3 1;1 5 1;4 2 1 => 12
+case=1 2;3 4 => 8
+case=8 => 8
+case=4;3;2 => 9
+run=int[][] a=in.grid(); in.range(a.length,1,6); in.range(a[0].length,1,6); for(int[] row:a) for(int v:row) in.range(v,1,1000);  return s.maxValue(a);
+%%
+    public int maxValue(int[][] grid) { // 滚动更新到达每格的最大收益。
+        int m = grid.length; // 确定行数。
+        //> t.grid("礼物",grid,0,0).var("m",m).step(START,"确定行数。");
+        int n = grid[0].length; // 确定列数。
+        int[] dp = new int[n + 1]; // 额外保留零边界。
+        //> t.row("收益",dp).step(UPDATE_DP,"额外保留零边界。");
+        for (int i = 0; i < m; ++i) { // 逐行计算。
+            for (int j = 1; j <= n; ++j) { // 状态列号比棋盘列号大一。
+                int before = Math.max(dp[j - 1], dp[j]); // 选择累计价值更高的来源。
+                //> t.grid("礼物",grid,i,j-1).var("before",before).quiz("取当前礼物前最多有多少价值？",before,"取左边已更新值与上方旧值中的较大者。").step(COMPARE,"选择累计价值更高的来源。");
+                dp[j] = before + grid[i][j - 1]; // 计入当前礼物。
+                //> t.row("收益",dp).focus(j).deps(j-1).step(UPDATE_DP,"计入当前礼物。");
+            }
+        }
+        //< t.var("答案",dp[n]).step(RETURN_FUNCTION,"读取右下角的最大累计值。");
+        return dp[n]; // 读取右下角的最大累计值。
+    }

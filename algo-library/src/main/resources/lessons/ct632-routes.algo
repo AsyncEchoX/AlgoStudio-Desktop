@@ -1,0 +1,53 @@
+name=礼物的最大价值 · 枚举下移步所在位置
+topics=技巧,数学
+lc=166
+slug=li-wu-de-zui-da-jie-zhi-lcof
+difficulty=2
+format=输入一行正整数矩阵，行间以分号分隔，输出最大礼物总价值。
+scene=从三行三列棋盘的四个移动位置中挑两个标为向下，其余向右，沿路线计算取得的礼物总价值。
+pre=每条路线都需要走 m+n−2 步，其中 m−1 步向下，其余向右。只要决定下移发生在哪几步即可确定路线。
+idea=以二进制位表示下移位置，只保留下一行次数符合要求的标记。从起点开始依次移动并相加，保留最大路径和。
+proof=任一路径都对应唯一的方向标记。下移与右移总次数分别固定后，任何前缀都不可能超过行列边界，因此每个保留的标记也都给出合法路径。
+vars=steps 为总步数，mask 标记向下的步，r、c 记录所在格，sum 累积该路线收益，best 保存最大的完整路线收益。
+invariant=每次移动后，sum 包括起点和已走过的所有格子，终点一定在最后一步到达。
+time=O((s+1)·2ˢ)，s 是总步数。枚举全部标记并逐步核算合法路线。
+space=O(1)，方向标记至多十位，路线无需另行存储。
+boundary=单格时步数为零，也有一种空方向序列。单行时只允许全部向右。
+mistakes=若从零开始只累计移动后的礼物，就会漏掉起点，特别是单格输入会出错。
+pitch=我通过指定哪几步向下来枚举完整路径。逐条把起点以及后续经过的格子加起来，再比较总收益。
+template=public int maxValue(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int steps = m + n - 2;\n    int best = 0;\n    for (int mask = 0; mask < (1 << steps); ++mask) {\n        if (Integer.bitCount(mask) == m - 1) {\n            int r = 0;\n            int c = 0;\n            int sum = grid[0][0];\n            for (int k = 0; k < steps; ++k) {\n                if ((mask & (1 << k)) != 0) {\n                    ++r;\n                } else {\n                    ++c;\n                }\n                sum += grid[r][c];\n            }\n            best = Math.max(best, sum);\n        }\n    }\n    return best;\n}
+case=1 3 1;1 5 1;4 2 1 => 12
+case=1 2;3 4 => 8
+case=8 => 8
+case=4;3;2 => 9
+run=int[][] a=in.grid(); in.range(a.length,1,6); in.range(a[0].length,1,6); for(int[] row:a) for(int v:row) in.range(v,1,1000);  return s.maxValue(a);
+%%
+    public int maxValue(int[][] grid) { // 枚举下移步所在位置。
+        int m = grid.length; // 确定行数。
+        //> t.grid("礼物",grid,0,0).var("m",m).step(START,"确定行数。");
+        int n = grid[0].length; // 确定列数。
+        int steps = m + n - 2; // 确定总移动次数。
+        //> t.var("steps",steps).step(UPDATE_VARIABLE,"确定总移动次数。");
+        int best = 0; // 礼物价值均为正。
+        for (int mask = 0; mask < (1 << steps); ++mask) { // 标记每一步的方向。
+            if (Integer.bitCount(mask) == m - 1) { // 只保留下移次数正确的路线。
+                int r = 0; // 回到第一行。
+                int c = 0; // 回到第一列。
+                int sum = grid[0][0]; // 先取起点礼物。
+                //> t.grid("礼物",grid,r,c).var("mask",Integer.toBinaryString(mask)).quiz("出发前已经拿到多少价值？",sum,"起点也会领取一次。").step(READ,"先取起点礼物。");
+                for (int k = 0; k < steps; ++k) { // 按位读取方向。
+                    if ((mask & (1 << k)) != 0) { // 置位代表向下。
+                        ++r; // 移动到下一行。
+                    } else { // 未置位代表向右。
+                        ++c; // 移动到下一列。
+                    }
+                    sum += grid[r][c]; // 领取经过单元的礼物。
+                    //> t.grid("礼物",grid,r,c).var("sum",sum).step(MOVE_POINTER,"领取经过单元的礼物。");
+                }
+                best = Math.max(best, sum); // 比较整条路线的总价值。
+                //> t.var("best",best).step(UPDATE_VARIABLE,"比较整条路线的总价值。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"所有路线已比较。");
+        return best; // 所有路线已比较。
+    }

@@ -1766,6 +1766,40 @@ public final class RandomInputs {
             case "ct622-depth" -> sample("nary-codec-depth");
             case "ct625-level" -> sample("level");
             case "ct626-ends" -> word("abcUeKIO",length());
+            case "ct632-row" -> {
+                int[][] a=new int[pick(2,5)][pick(2,5)];
+                for(int i=0;i<a.length;i++)a[i]=values(a[0].length,1,12);
+                yield grid(a);
+            }
+            case "ct635-lower" -> lines(line(values(length(),1,30)),line(values(pick(1,5),1,30)));
+            case "ct638-last" -> lines(line(distinct(pick(2,6),1,9)),pick(3,15));
+            case "ct633-heap" -> lines(line(values(length(), 1, 20)), pick(0, 18), pick(0, 3));
+            case "ct636-states" -> {
+                int x = pick(1, 10);
+                int[] f = Arrays.stream(distinct(3, 1, 10)).filter(y -> y != x).toArray();
+                yield lines(line(f), pick(1, 4), pick(1, 4), x);
+            }
+            case "ct639-paint" -> {
+                int m = pick(2, 5), n = pick(2, 5);
+                int[][] a = new int[m][];
+                for (int i = 0; i < m; ++i) a[i] = values(n, 0, 2);
+                yield lines(grid(a), pick(0, m-1), pick(0, n-1), pick(1, 4));
+            }
+            case "ct640-stack" -> {
+                int n = pick(3, 6);
+                int[] order = shuffle(IntStream.range(1,n-1).toArray());
+                int[][] a = new int[n][n];
+                int[] v = new int[n];
+                System.arraycopy(order, 0, v, 1, n-2);
+                v[n-1] = n-1;
+                for (int i = 0; i < n; i++)
+                    for (int j = i+1; j < n; j++)
+                        if (random.nextBoolean()) a[v[i]][v[j]] = 1;
+                yield grid(a);
+            }
+            case "ct631-index" -> lines("aa ba ab "+word("ab",pick(1,7)),"a b aa","b a a");
+            case "ct634-stock" -> lines(word("abc",length()),"ab a aa bbc c");
+            case "ct637-bfs" -> sample("ct509-peel");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

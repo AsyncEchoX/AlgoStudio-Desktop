@@ -1,0 +1,87 @@
+name=树的直径 · 逐轮剥叶累计长度
+topics=图论
+format=首行节点数 n，次行 n−1 条边，每条边写两个整数，边用分号分开。输出直径长度。
+boundary=节点数为 1 至 24，端点从 0 至 n−1，不允许环或重边。单点的边集写 []。
+template=public int treeDiameter(int n, int[][] edges) {\n    List<List<Integer>> adj = new ArrayList<>();\n    for (int i = 0; i < n; i++) {\n        adj.add(new ArrayList<>());\n    }\n    for (int[] e : edges) {\n        adj.get(e[0]).add(e[1]);\n        adj.get(e[1]).add(e[0]);\n    }\n    int[] degree = new int[n];\n    Deque<Integer> leaves = new ArrayDeque<>();\n    for (int i = 0; i < n; i++) {\n        degree[i] = adj.get(i).size();\n        if (degree[i] <= 1) {\n            leaves.addLast(i);\n        }\n    }\n    int length = 0;\n    int remaining = n;\n    while (remaining > 2) {\n        int width = leaves.size();\n        length += 2;\n        remaining -= width;\n        for (int k = 0; k < width; k++) {\n            int u = leaves.removeFirst();\n            degree[u] = 0;\n            for (int v : adj.get(u)) {\n                if (degree[v] > 0) {\n                    degree[v]--;\n                    if (degree[v] == 1) {\n                        leaves.addLast(v);\n                    }\n                }\n            }\n        }\n    }\n    length += remaining - 1;\n    return length;\n}
+lc=1245
+difficulty=2
+slug=tree-diameter
+scene=每轮划掉最外层叶子，对照最长路径两端各减少了多少条边。
+pre=超过两个节点的树，最长路径的两端一定都是叶子，否则还能继续延长。
+idea=同时删除每一轮全部叶子，每轮为直径累计两条边，最后剩两点时再加一条边。
+proof=原直径去掉两端后仍在剩余树内。剩余树最长路径的两个端点原来都连着被删叶子，可向外各延伸一步。若只剩单点，原树为星形。故每轮直径恰好减少二。
+vars=degree 是活动度数，leaves 存放叶子，remaining 统计剩余点，length 记录已移除的直径长度。
+invariant=每轮开始时，length 与当前剩余树直径之和等于原树直径。
+time=O(n)。每点最多入队一次，每条边只需两端分别更新。
+space=O(n)。使用邻接表、度数数组和叶子队列。
+mistakes=本轮新出现的叶子只能在下一轮删除，剩余两个点之间仍有一条边。
+pitch=我同时缩短所有可能最长路径的两端，直到内部只剩一个点或一条边，再把长度补回。
+case=6|3 0;3 1;3 2;3 4;5 4 => 3
+case=1|[] => 0
+case=2|1 0 => 1
+case=4|1 0;1 2;1 3 => 2
+case=5|1 2;3 4;0 1;2 3 => 4
+run=int n = in.range(in.num(), 1, 24); int[][] edges = in.grid(); in.check(edges.length == n-1, "树应有 n-1 条边。"); int[] group = new int[n]; for (int i=0; i<n; i++) group[i]=i; for(int[] e : edges) { in.check(e.length==2, "每条边要有两个端点。"); int a=group[in.range(e[0],0,n-1)], b=group[in.range(e[1],0,n-1)]; in.check(a!=b, "树中不能有环或重边。"); for(int i=0;i<n;i++) if(group[i]==b) group[i]=a; } return s.treeDiameter(n, edges);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    //> private void __draw(int n, int[][] edges, int active) { var nodes = new ArrayList<Vertex>(); var arcs = new ArrayList<Edge>(); for (int k = 0; k < n; k++) nodes.add(new Vertex(k, Integer.toString(k), k == active ? ACTIVE : NORMAL)); for (int[] pair : edges) arcs.add(new Edge(pair[0], pair[1], "", false, pair[0] == active || pair[1] == active ? FOCUS : NORMAL)); t.network(new Network("无向树", GRAPH, nodes, arcs, Map.of())); }
+    public int treeDiameter(int n, int[][] edges) { // 求无向树上最远两点的边数。
+        //< __draw(n, edges, -1); __view.begin("").scalar("n", n).show().step(START, "给每个点分别保存邻居。");
+        List<List<Integer>> adj = new ArrayList<>(); // 给每个点分别保存邻居。
+        for (int i = 0; i < n; i++) { // 依次建立空邻接表。
+            adj.add(new ArrayList<>()); // 为当前编号预留邻居列表。
+        }
+        for (int[] e : edges) { // 遍历无向边，每条都需要双向登记。
+            adj.get(e[0]).add(e[1]); // 记录从第一个端点到第二个端点的方向。
+            //> __draw(n, edges, e[0]); __view.begin("").lane("e", ARRAY, e).show().step(UPDATE_EDGE, "记录从第一个端点到第二个端点的方向。");
+            adj.get(e[1]).add(e[0]); // 反向也能沿这条边走回。
+            //> __draw(n, edges, e[1]); __view.begin("").lane("e", ARRAY, e).show().step(UPDATE_EDGE, "反向也能沿这条边走回。");
+        }
+        int[] degree = new int[n]; // 初始化剩余度数。
+        //> __draw(n, edges, -1); __view.begin("").lane("degree", ARRAY, degree).show().step(WRITE, "初始化剩余度数。");
+        Deque<Integer> leaves = new ArrayDeque<>(); // 用队列保存可移除的点。
+        //> __view.begin("").lane("degree", ARRAY, degree).lane("leaves", QUEUE, leaves).show().step(WRITE, "用队列保存可移除的点。");
+        for (int i = 0; i < n; i++) { // 检查每个点的原始度数。
+            degree[i] = adj.get(i).size(); // 初始度数等于邻居数量。
+            //> __draw(n, edges, i); __view.begin("").lane("degree", ARRAY, degree, "i", i).lane("leaves", QUEUE, leaves).show().step(WRITE, "初始度数等于邻居数量。");
+            //< __draw(n, edges, i); __view.begin("").lane("degree", ARRAY, degree, "i", i).lane("leaves", QUEUE, leaves).show().quiz("当前点要入队吗？", degree[i] <= 1, "度数为一的叶子和孤立的唯一节点都应入队。").step(COMPARE, "度数为一的叶子和孤立的唯一节点都应入队。");
+            if (degree[i] <= 1) { // 度数为一的叶子和孤立的唯一节点都应入队。
+                leaves.addLast(i); // 记录最外层顶点。
+                //> __draw(n, edges, i); __view.begin("").lane("degree", ARRAY, degree, "i", i).lane("leaves", QUEUE, leaves).show().step(ENQUEUE, "记录最外层顶点。");
+            }
+        }
+        int length = 0; // 还未缩短直径。
+        //> __view.begin("").scalar("length", length).show().step(WRITE, "还未缩短直径。");
+        int remaining = n; // 起初所有点都在树里。
+        //> __view.begin("").scalar("remaining", remaining).lane("leaves", QUEUE, leaves).lane("degree", ARRAY, degree).show().step(WRITE, "起初所有点都在树里。");
+        while (remaining > 2) { // 仅剩一两个节点时不再删除。
+            int width = leaves.size(); // 固定本轮叶子数，避免提前删除新叶子。
+            //> __view.begin("").scalar("remaining", remaining).scalar("width", width).lane("leaves", QUEUE, leaves).lane("degree", ARRAY, degree).show().step(READ, "固定本轮叶子数，避免提前删除新叶子。");
+            length += 2; // 本轮直径两端各减少一条边。
+            //> __view.begin("").scalar("length", length).scalar("width", width).scalar("remaining", remaining).show().step(WRITE, "本轮直径两端各减少一条边。");
+            remaining -= width; // 扣除当前层，算出本轮后剩余的节点数。
+            //> __view.begin("").scalar("remaining", remaining).scalar("width", width).lane("leaves", QUEUE, leaves).show().step(UPDATE_VARIABLE, "扣除当前层，算出本轮后剩余的节点数。");
+            for (int k = 0; k < width; k++) { // 按预定的数量删除这一圈。
+                int u = leaves.removeFirst(); // 取出一个旧叶子。
+                //> __draw(n, edges, u); __view.begin("").scalar("remaining", remaining).scalar("u", u).lane("leaves", QUEUE, leaves).lane("degree", ARRAY, degree).show().step(DEQUEUE, "取出一个旧叶子。");
+                degree[u] = 0; // 把当前叶子标为已删除。
+                //> __draw(n, edges, u); __view.begin("").lane("degree", ARRAY, degree, "u", u).lane("leaves", QUEUE, leaves).show().step(WRITE, "把当前叶子标为已删除。");
+                for (int v : adj.get(u)) { // 逐一检查原始邻居。
+                    //< __draw(n, edges, v); __view.begin("").scalar("u", u).scalar("v", v).lane("degree", ARRAY, degree, "v", v).show().step(COMPARE, "只更新尚有连接的邻居。");
+                    if (degree[v] > 0) { // 只更新尚有连接的邻居。
+                        degree[v]--; // 与刚删除叶子的连接失效。
+                        //> __draw(n, edges, v); __view.begin("").lane("degree", ARRAY, degree, "v", v).lane("leaves", QUEUE, leaves).show().step(WRITE, "与刚删除叶子的连接失效。");
+                        //< __draw(n, edges, v); __view.begin("").lane("degree", ARRAY, degree, "v", v).lane("leaves", QUEUE, leaves).show().step(COMPARE, "度数首次降为一时发现下一层叶子。");
+                        if (degree[v] == 1) { // 度数首次降为一时发现下一层叶子。
+                            leaves.addLast(v); // 排在旧叶子之后，等待下一轮。
+                            //> __draw(n, edges, v); __view.begin("").lane("degree", ARRAY, degree, "v", v).lane("leaves", QUEUE, leaves).show().step(ENQUEUE, "排在旧叶子之后，等待下一轮。");
+                        }
+                    }
+                }
+            }
+        }
+        length += remaining - 1; // 仅剩两个节点时补回中间的一条边。
+        //> __view.begin("").scalar("length", length).scalar("remaining", remaining).show().step(WRITE, "仅剩两个节点时补回中间的一条边。");
+        //< __view.begin("").scalar("length", length).show().step(RETURN_FUNCTION, "返回累计边数。");
+        return length; // 返回累计边数。
+    }

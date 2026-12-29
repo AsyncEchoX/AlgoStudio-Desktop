@@ -1,0 +1,45 @@
+name=前缀和后缀搜索 · 逆序逐词查找
+topics=哈希表
+format=三行依次输入词典、前缀列表、后缀列表，各行用空格分隔。同一位置构成一次查询，输出下标列表。
+boundary=词典与查询各 1 至 16 项。每项含 1 至 7 个小写字母，前后缀列表等长。
+template=public int[] search(String[] words, String[] pre, String[] suf) {\n    int[] out = new int[pre.length];\n    for (int j = 0; j < out.length; j++) {\n        out[j] = -1;\n        for (int i = words.length - 1; i >= 0; i--) {\n            String w = words[i];\n            if (w.startsWith(pre[j]) && w.endsWith(suf[j])) {\n                out[j] = i;\n                break;\n            }\n        }\n    }\n    return out;\n}
+lc=745
+difficulty=3
+slug=prefix-and-suffix-search
+scene=从最后一个词向前找，解释为何看到首个匹配就能结束本次查询。
+pre=最大下标优先，可以从词典尾部开始验证两端。
+idea=每组先写入未找到标记，从后往前扫描，第一个同时满足两端的词就是答案。
+proof=扫描到匹配位置时更大的下标都已验证不匹配。若全部失败，默认标记正是所需结果。
+vars=j 是查询编号，i 是候选下标，w 是候选单词，out 保存每组结果。
+invariant=每次比较前，该组所有大于 i 的下标都已被排除。
+time=O(qnL)。q 组最多检查 n 个长至 L 的单词。
+space=O(q+L)。输出占 q 项，当前单词至多长 L。
+mistakes=只满足一端不能结束，也不要在匹配成功后继续覆盖。
+pitch=我按答案优先级从词尾向前查，首个同时满足两端的词就能确定答案。
+case=apple apple axe|a a p|le e z => [1, 2, -1]
+case=a a|a|a => [1]
+case=aba|ab|ba => [0]
+case=b|bb|b => [-1]
+run=String[] w=in.words(), p=in.words(), q=in.words(); in.check(w.length>=1 && w.length<=16 && p.length==q.length && p.length>=1 && p.length<=16,"词典与查询各 1 至 16 项，前后缀等量。"); for(String[] a:new String[][]{w,p,q}) for(String v:a) in.check(v.matches("[a-z]{1,7}"),"每项为 1 至 7 个小写字母。"); return s.search(w,p,q);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] search(String[] words, String[] pre, String[] suf) { // 在同一词典上处理整组查询。
+        //< __view.begin("").lane("words", ARRAY, words).lane("pre", ARRAY, pre).lane("suf", ARRAY, suf).show().step(START, "每个查询对应一个输出位置。");
+        int[] out = new int[pre.length]; // 每个查询对应一个输出位置。
+        for (int j = 0; j < out.length; j++) { // 逐组求解。
+            out[j] = -1; // 暂时记为无匹配。
+            //> __view.begin("").lane("out", RESULT, out, "j", j).scalar("j", j).show().step(WRITE, "暂时记为无匹配。");
+            for (int i = words.length - 1; i >= 0; i--) { // 逆序尝试每个下标。
+                String w = words[i]; // 检查当前词。
+                //> __view.begin("").lane("words", ARRAY, words, "i", i).scalar("i", i).scalar("j", j).scalar("w", w).show().quiz("当前候选下标是多少？", i, "检查当前词。").step(READ, "检查当前词。");
+                //< __view.begin("").scalar("w", w).lane("pre", ARRAY, pre, "j", j).lane("suf", ARRAY, suf, "j", j).scalar("i", i).show().step(COMPARE, "前后两端必须同时满足。");
+                if (w.startsWith(pre[j]) && w.endsWith(suf[j])) { // 前后两端必须同时满足。
+                    out[j] = i; // 记下最大下标。
+                    //> __view.begin("").lane("out", RESULT, out, "j", j).scalar("i", i).show().step(WRITE, "记下最大下标。");
+                    break; // 跳到下一组。
+                }
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "按查询顺序返回下标。");
+        return out; // 按查询顺序返回下标。
+    }

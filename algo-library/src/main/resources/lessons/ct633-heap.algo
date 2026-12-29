@@ -1,0 +1,55 @@
+name=可以到达的最远建筑 · 最小堆分配梯子
+topics=贪心,栈队列与堆
+format=第一行输入空格分隔的高度，第二行输入砖块数，第三行输入梯子数。输出从零起算的下标。
+lc=1642
+slug=furthest-building-you-can-reach
+difficulty=2
+boundary=有 1 至 18 栋建筑，高度在 1 至 100 之间。砖块数为 0 至 1000，梯子数为 0 至 18。资源恰好用完仍能抵达。
+scene=先给较矮的台阶一架梯子，再遇到高墙，试着改用砖块补回较小的高度差。
+pre=对固定的一段路，梯子能节省的砖块数恰好等于它覆盖的正高度差。
+idea=每次爬升先暂用梯子，把高度差放入最小堆。堆大小超过梯子数时取出最小值，改为消耗砖块。
+proof=若较小爬升用梯子而较大爬升用砖块，互换不会增加砖块数。反复交换可得最优方案始终把梯子用于最大若干次爬升，正是堆的内容。剩余砖块为负说明前方已无法到达。
+vars=heap 存暂用梯子的高度差，bricks 表示按当前最优分配还剩的砖块，i 是本次出发点。
+invariant=每次爬升结算后，堆中保留至多 ladders 个最大正差，其余正差已全部用砖块支付。
+time=O(n log(k + 2))。n 栋建筑，k 架梯子，每个正差至多入堆和出堆一次。
+space=O(min(n, k + 1))。堆在结算前最多临时多留一个高度差。
+mistakes=梯子的分配可以回头调换。若当前这一步结算后砖块不足，要返回出发点下标。
+pitch=我让梯子始终覆盖最大的几次爬升，堆顶就是最适合改为花砖块的那一步。
+template=public int furthestBuilding(int[] heights, int bricks, int ladders) {\n    int n = heights.length;\n    PriorityQueue<Integer> heap = new PriorityQueue<>();\n    for (int i = 0; i < n - 1; ++i) {\n        int gap = heights[i + 1] - heights[i];\n        if (gap > 0) {\n            heap.add(gap);\n            if (heap.size() > ladders) {\n                bricks -= heap.remove();\n            }\n            if (bricks < 0) {\n                return i;\n            }\n        }\n    }\n    return n - 1;\n}
+case=4 2 7 6 9 14 12|5|1 => 4
+case=1|0|0 => 0
+case=4 3 3 1|0|0 => 3
+case=1 2 9|1|1 => 2
+case=2 5|2|0 => 0
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=18,"建筑数无效。"); for(int x:a) in.range(x,1,100); int b=in.range(in.num(),0,1000), k=in.range(in.num(),0,18); return s.furthestBuilding(a,b,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int furthestBuilding(int[] heights, int bricks, int ladders) { // 每次爬升先暂用梯子，把高度差放入最小堆。堆大小超过梯子数时取出最小值，改为消耗砖块。
+        //< __view.begin("").lane("heights",ARRAY,heights).show().quiz("输入数组长度是多少？", heights.length, "按输入顺序逐个计数。").step(START, "先给较矮的台阶一架梯子，再遇到高墙，试着改用砖块补回较小的高度差。");
+        int n = heights.length; // 读取元素个数。
+        //> __view.begin("").lane("heights",ARRAY,heights).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        PriorityQueue<Integer> heap = new PriorityQueue<>(); // 堆顶对应梯子能节省的最少砖块。
+        //> __view.begin("").lane("heap",HEAP,heap).scalar("bricks",bricks).scalar("ladders",ladders).show().step(UPDATE_VARIABLE, "堆顶对应梯子能节省的最少砖块。");
+        for (int i = 0; i < n - 1; ++i) { // 考虑走向下一栋。
+        //> __view.begin("").lane("heights",ARRAY,heights,"i",i).scalar("bricks",bricks).show().step(ENTER_LOOP, "考虑走向下一栋。");
+            int gap = heights[i + 1] - heights[i]; // 计算有符号高度差。
+            //> __view.begin("").lane("heights",ARRAY,heights,"i",i).scalar("gap",gap).show().step(UPDATE_VARIABLE, "计算有符号高度差。");
+            //< __view.begin("").scalar("gap",gap).scalar("i",i).show().step(COMPARE, "只有上坡才需要支付。");
+            if (gap > 0) { // 只有上坡才需要支付。
+                heap.add(gap); // 先尝试为此次爬升分配梯子。
+                //> __view.begin("").lane("heap",HEAP,heap).scalar("gap",gap).scalar("ladders",ladders).show().step(UPDATE_VARIABLE, "先尝试为此次爬升分配梯子。");
+                //< __view.begin("").lane("heap",HEAP,heap).scalar("ladders",ladders).show().step(COMPARE, "若暂用梯子过多则撤回一架。");
+                if (heap.size() > ladders) { // 若暂用梯子过多则撤回一架。
+                    bricks -= heap.remove(); // 最小高度差改用砖块支付。
+                    //> __view.begin("").lane("heap",HEAP,heap).scalar("bricks",bricks).show().step(UPDATE_VARIABLE, "最小高度差改用砖块支付。");
+                }
+                //< __view.begin("").scalar("bricks",bricks).show().step(COMPARE, "按最省砖的分配仍然超支吗？");
+                if (bricks < 0) { // 按最省砖的分配仍然超支吗？
+                    //< __view.begin("").lane("heights",ARRAY,heights,"i",i).scalar("i",i).show().step(RETURN_FUNCTION, "下一栋无法到达，返回当前下标。");
+                    return i; // 下一栋无法到达，返回当前下标。
+                }
+            }
+        }
+        //< __view.begin("").lane("heights",ARRAY,heights).scalar("n",n).show().step(RETURN_FUNCTION, "已经走完全程。");
+        return n - 1; // 已经走完全程。
+    }

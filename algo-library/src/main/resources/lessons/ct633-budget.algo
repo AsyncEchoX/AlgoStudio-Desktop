@@ -1,0 +1,55 @@
+name=可以到达的最远建筑 · 按梯子数动态规划
+topics=贪心,栈队列与堆
+format=第一行输入空格分隔的高度，第二行输入砖块数，第三行输入梯子数。输出从零起算的下标。
+lc=1642
+slug=furthest-building-you-can-reach
+difficulty=2
+boundary=有 1 至 18 栋建筑，高度在 1 至 100 之间。砖块数为 0 至 1000，梯子数为 0 至 18。资源恰好用完仍能抵达。
+scene=为每种可用梯子数分别计算最少砖耗，观察一次爬升怎样从两种前态中选择。
+pre=把梯子数当作上限，起点对所有上限都不需要砖块。向前的路径固定，只有支付方式需要选择。
+idea=维护最多使用 j 架梯子的最小砖耗。遇到正差倒序更新，比较支付砖块和从少一架梯子的状态免费转移。
+proof=最后一次爬升必定用砖块或梯子。两种方式的前缀都可以独立换成最优方案，故取两种代价中的较小值恰好得到该上限下的最少砖耗。免费段无需改变状态。
+vars=dp 按梯子上限保存最小砖耗，gap 是正高度差，j 倒序枚举当前允许的梯子数。
+invariant=每次完成整行更新后，dp 的每项只考虑到下一栋为止的爬升。
+time=O(n(k + 1))。最多 n 减一次爬升，每次计算从零到 k 的状态。
+space=O(k + 1)。倒序复用一行梯子状态，不保存历史行。
+mistakes=顺序更新会误读本步刚产生的结果。零架梯子时只有花砖块这一种转移。
+pitch=我分别算出每个梯子上限下的最少砖耗，最后一次爬升只需比较两种支付方式，最优值超预算就停止。
+template=public int furthestBuilding(int[] heights, int bricks, int ladders) {\n    int n = heights.length;\n    int[] dp = new int[ladders + 1];\n    for (int i = 0; i < n - 1; ++i) {\n        int gap = heights[i + 1] - heights[i];\n        if (gap > 0) {\n            for (int j = ladders; j > 0; --j) {\n                dp[j] = Math.min(dp[j] + gap, dp[j - 1]);\n            }\n            dp[0] += gap;\n            if (dp[ladders] > bricks) {\n                return i;\n            }\n        }\n    }\n    return n - 1;\n}
+case=4 2 7 6 9 14 12|5|1 => 4
+case=1|0|0 => 0
+case=4 3 3 1|0|0 => 3
+case=1 2 9|1|1 => 2
+case=2 5|2|0 => 0
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=18,"建筑数无效。"); for(int x:a) in.range(x,1,100); int b=in.range(in.num(),0,1000), k=in.range(in.num(),0,18); return s.furthestBuilding(a,b,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int furthestBuilding(int[] heights, int bricks, int ladders) { // 维护最多使用 j 架梯子的最小砖耗。遇到正差倒序更新，比较支付砖块和从少一架梯子的状态免费转移。
+        //< __view.begin("").lane("heights",ARRAY,heights).show().quiz("输入数组长度是多少？", heights.length, "按输入顺序逐个计数。").step(START, "为每种可用梯子数分别计算最少砖耗，观察一次爬升怎样从两种前态中选择。");
+        int n = heights.length; // 读取元素个数。
+        //> __view.begin("").lane("heights",ARRAY,heights).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] dp = new int[ladders + 1]; // 到起点的砖耗一律为零。
+        //> __view.begin("").lane("dp",DP,dp).scalar("ladders",ladders).show().step(UPDATE_VARIABLE, "到起点的砖耗一律为零。");
+        for (int i = 0; i < n - 1; ++i) { // 考虑走向下一栋。
+        //> __view.begin("").lane("heights",ARRAY,heights,"i",i).scalar("bricks",bricks).show().step(ENTER_LOOP, "考虑走向下一栋。");
+            int gap = heights[i + 1] - heights[i]; // 计算有符号高度差。
+            //> __view.begin("").lane("heights",ARRAY,heights,"i",i).scalar("gap",gap).show().step(UPDATE_VARIABLE, "计算有符号高度差。");
+            //< __view.begin("").scalar("gap",gap).scalar("i",i).show().step(COMPARE, "只有上坡才需要支付。");
+            if (gap > 0) { // 只有上坡才需要支付。
+                for (int j = ladders; j > 0; --j) { // 倒序保留前一栋的较小上限状态。
+                //> __view.begin("").lane("dp",DP,dp,"j",j).scalar("gap",gap).show().step(ENTER_LOOP, "倒序保留前一栋的较小上限状态。");
+                    dp[j] = Math.min(dp[j] + gap, dp[j - 1]); // 比较用砖和用一架梯子的代价。
+                    //> __view.begin("").lane("dp",DP,dp,"j",j).scalar("gap",gap).show().step(UPDATE_DP, "比较用砖和用一架梯子的代价。");
+                }
+                dp[0] += gap; // 没有梯子时只能用砖。
+                //> __view.begin("").lane("dp",DP,dp).scalar("gap",gap).show().step(WRITE, "没有梯子时只能用砖。");
+                //< __view.begin("").lane("dp",DP,dp,"ladders",ladders).scalar("bricks",bricks).show().step(COMPARE, "最小砖耗是否超过预算？");
+                if (dp[ladders] > bricks) { // 最小砖耗是否超过预算？
+                    //< __view.begin("").lane("heights",ARRAY,heights,"i",i).scalar("i",i).show().step(RETURN_FUNCTION, "下一栋无法到达，返回当前下标。");
+                    return i; // 下一栋无法到达，返回当前下标。
+                }
+            }
+        }
+        //< __view.begin("").lane("heights",ARRAY,heights).scalar("n",n).show().step(RETURN_FUNCTION, "已经走完全程。");
+        return n - 1; // 已经走完全程。
+    }

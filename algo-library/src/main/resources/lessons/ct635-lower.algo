@@ -1,0 +1,62 @@
+name=供暖器 · 逐屋二分最近供暖器
+topics=基础算法
+lc=475
+slug=heaters
+difficulty=1
+format=第一行输入房屋位置，第二行输入供暖器位置，输出最小统一半径。
+scene=将房屋依次放在首个供暖器左侧、两个供暖器中间和最后一个供暖器右侧，观察插入位置的变化。
+pre=把供暖器排序，第一台不小于房屋位置的设备和它前面的设备分别是两侧最近候选。
+idea=逐屋二分第一台位置不小于该房屋的供暖器。分别比较存在的左右邻居，取较小距离后再与全局半径取较大值。
+proof=同一侧越远的供暖器一定不能改进最近距离。每间房都要求半径不小于自己的最近距离，这些要求的最大值既必要，又能实际覆盖全部房屋。
+vars=h 保存有序供暖器位置，left、right 是二分边界，x 为房屋坐标，distance 保存该房最低需求，radius 为全局答案。
+invariant=二分时 left 左边的位置都小于 x，right 及其右边都不小于 x。收敛后边界两侧就是仅需检验的候选。
+time=O(m log(m+1)+n log(m+1))，先排序 m 台供暖器，再为 n 间房各二分一次。
+space=O(m)，包括供暖器副本及排序所需空间。
+boundary=所有设备都位于同一侧时只有一个候选。房屋与某台设备重合时该房需要半径零。
+mistakes=不能只取第一台不小于房屋坐标的设备，左边的邻居可能更近。
+pitch=我给每间房二分找左右最近的供暖器，先取两边较近的，再把所有房屋的需求取最大值。
+template=public int findRadius(int[] houses, int[] heaters) {\n    int n = houses.length;\n    int m = heaters.length;\n    int[] h = heaters.clone();\n    Arrays.sort(h);\n    int radius = 0;\n    for (int i = 0; i < n; ++i) {\n        int x = houses[i];\n        int left = 0;\n        int right = m;\n        while (left < right) {\n            int mid = left + (right - left) / 2;\n            if (h[mid] < x) {\n                left = mid + 1;\n            } else {\n                right = mid;\n            }\n        }\n        int distance = 1000000000;\n        if (left < m) {\n            distance = h[left] - x;\n        }\n        if (left > 0) {\n            distance = Math.min(distance, x - h[left - 1]);\n        }\n        radius = Math.max(radius, distance);\n    }\n    return radius;\n}
+case=1 2 3|2 => 1
+case=1 2 3 4|1 4 => 1
+case=1 5|2 => 3
+case=5 2 5|5 2 => 0
+run=int[] a=in.ints(); in.range(a.length,1,40); for(int z:a) in.range(z,1,1000000000); int[] b=in.ints(); in.range(b.length,1,40); for(int z:b) in.range(z,1,1000000000); return s.findRadius(a, b);
+%%
+    public int findRadius(int[] houses, int[] heaters) { // 逐屋二分最近供暖器。
+        int n = houses.length; // 读取房屋数。
+        //> t.row("房屋",houses).row("供暖器",heaters).step(START,"读取房屋数。");
+        int m = heaters.length; // 读取供暖器数。
+        int[] h = heaters.clone(); // 复制供暖器位置。
+        Arrays.sort(h); // 按位置排序供暖器。
+        //> t.row("有序供暖器",h).step(WRITE,"按位置排序供暖器。");
+        int radius = 0; // 允许房屋和供暖器完全重合。
+        for (int i = 0; i < n; ++i) { // 按原顺序处理每间房。
+            int x = houses[i]; // 读取当前坐标。
+            //> t.use("房屋").focus(i).var("x",x).step(READ,"读取当前坐标。");
+            int left = 0; // 候选从首台开始。
+            int right = m; // 末尾之外表示右侧没有设备。
+            while (left < right) { // 搜索第一个不小于房屋位置的设备。
+                int mid = left + (right - left) / 2; // 取未定区间中点。
+                //> t.use("有序供暖器").range(left,right).focus(mid).step(MOVE_POINTER,"取未定区间中点。");
+                //< t.quiz("中点严格在房屋左边吗？",h[mid]<x,"比较两者的坐标大小。").step(COMPARE,"检查是否应当跳过中点。");
+                if (h[mid] < x) { // 检查是否应当跳过中点。
+                    left = mid + 1; // 排除中点及左侧。
+                } else { // 中点可能是答案。
+                    right = mid; // 保留中点作为新边界。
+                }
+            }
+            int distance = 1000000000; // 初始距离大于实际最大间距。
+            if (left < m) { // 有右邻居。
+                distance = h[left] - x; // 取右侧最近距离。
+                //> t.use("有序供暖器").focus(left).var("distance",distance).step(READ,"取右侧最近距离。");
+            }
+            if (left > 0) { // 有左邻居。
+                distance = Math.min(distance, x - h[left - 1]); // 保留两侧较小值。
+                //> t.use("有序供暖器").focus(left-1).var("distance",distance).step(READ,"保留两侧较小值。");
+            }
+            radius = Math.max(radius, distance); // 最远的最近距离决定半径。
+            //> t.var("distance",distance).var("radius",radius).step(UPDATE_VARIABLE,"最远的最近距离决定半径。");
+        }
+        //< t.var("radius",radius).step(RETURN_FUNCTION,"返回能同时覆盖全部房屋的最小值。");
+        return radius; // 返回能同时覆盖全部房屋的最小值。
+    }

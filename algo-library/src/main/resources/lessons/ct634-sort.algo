@@ -1,0 +1,52 @@
+name=拼写单词 · 排序后逐项匹配
+topics=哈希表
+format=首行可用字母，次行单词用空格分隔，输出长度总和。
+boundary=首行至多 50 个小写字母，空串写 ""。单词至多 20 个，各含 1 至 24 个小写字母。
+template=public int countCharacters(String[] words, String chars) {\n    int total = 0;\n    char[] a = chars.toCharArray();\n    Arrays.sort(a);\n    for (String word : words) {\n        char[] b = word.toCharArray();\n        Arrays.sort(b);\n        int j = 0;\n        for (char c : a) {\n            if (j < b.length && c == b[j]) {\n                j++;\n            }\n        }\n        if (j == b.length) {\n            total += word.length();\n        }\n    }\n    return total;\n}
+lc=1160
+difficulty=1
+slug=find-words-that-can-be-formed-by-characters
+scene=把可用字母和目标字母都按字典序排列，查看重复字母各自会用掉哪一个位置。
+pre=排列不影响能否组成单词，可以统一排序后比较。
+idea=排序库存和目标词，在库存中依次寻找目标字母，命中就移动目标下标。
+proof=排序后可用次数足够等价于目标是库存的子序列。每次使用最早可匹配位置给后续字母保留了最多选择。
+vars=a 为有序库存，b 为有序目标，j 为已匹配数量，total 累计成功词长。
+invariant=扫描完库存前缀时，j 是其中能够按顺序容纳的最长目标前缀长度。
+time=O(m log m+nm+L log K)。m 为库存长度，n 个词总长 L，最长为 K。
+space=O(m+K)。保存排序后的库存和一个单词。
+mistakes=命中之后必须使用下个库存位置，不能把一个字符重复配给多个目标。
+pitch=我将拼写转成排序后的子序列匹配，完整匹配一次就把整个词长加进答案。
+case=atach|cat bt hat tree => 6
+case=a|a aa a => 2
+case=""|a => 0
+case=abc|[] => 0
+run=String a=in.line(); String[] words=in.words(); in.check(a.matches("[a-z]{0,50}") && words.length<=20,"首行长度至多 50，词数至多 20。"); for(String w:words) in.check(w.matches("[a-z]{1,24}"),"单词为 1 至 24 个小写字母。"); return s.countCharacters(words,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int countCharacters(String[] words, String chars) { // 统计可独立拼出的词长。
+        //< __view.begin("").lane("words", ARRAY, words).lane("chars", STRING, chars).show().step(START, "尚未累计任何单词。");
+        int total = 0; // 尚未累计任何单词。
+        char[] a = chars.toCharArray(); // 复制库存。
+        Arrays.sort(a); // 相同字母聚在一起。
+        //> __view.begin("").lane("a", ARRAY, a).show().step(WRITE, "相同字母聚在一起。");
+        for (String word : words) { // 逐词尝试。
+            char[] b = word.toCharArray(); // 复制目标字母。
+            Arrays.sort(b); // 按相同顺序排列。
+            //> __view.begin("").lane("b", ARRAY, b).lane("a", ARRAY, a).scalar("word", word).show().step(WRITE, "按相同顺序排列。");
+            int j = 0; // 从第一项目标开始。
+            for (char c : a) { // 每个库存位置仅访问一次。
+                //< __view.begin("").scalar("c", c).scalar("j", j).lane("b", ARRAY, b, "j", j).show().step(COMPARE, "匹配下一个需求。");
+                if (j < b.length && c == b[j]) { // 匹配下一个需求。
+                    j++; // 目标前进一位。
+                    //> __view.begin("").scalar("c", c).scalar("j", j).lane("b", ARRAY, b, "j", j).show().step(MOVE_POINTER, "目标前进一位。");
+                }
+            }
+            //< __view.begin("").lane("b", ARRAY, b).scalar("j", j).scalar("word", word).show().quiz("匹配了多少个字母？", j, "判断是否全部匹配。").step(COMPARE, "判断是否全部匹配。");
+            if (j == b.length) { // 判断是否全部匹配。
+                total += word.length(); // 计入整个单词的长度。
+                //> __view.begin("").scalar("word", word).scalar("total", total).show().step(WRITE, "计入整个单词的长度。");
+            }
+        }
+        //< __view.begin("").scalar("total", total).show().step(RETURN_FUNCTION, "返回累计长度。");
+        return total; // 返回累计长度。
+    }

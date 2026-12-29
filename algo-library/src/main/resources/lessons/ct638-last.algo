@@ -1,0 +1,44 @@
+name=组合总和 Ⅳ · 按末项划分有序序列
+topics=动态规划
+lc=377
+slug=combination-sum-iv
+difficulty=2
+format=第一行输入不同的正整数，第二行输入目标和，输出考虑排列顺序的方案数。
+scene=列出用一和二凑成三的序列，分别按末位是几分类，检查两个顺序相反的序列是否都被统计。
+pre=每个非空序列都有唯一末项，移除末项后剩余的序列也可以按相同规则计数。
+idea=令和为零时有一种空序列。依次计算每个正和，枚举不超过这个和的数字作为末项，累加对应剩余和的方案数。
+proof=每个候选末项对应一组互不重叠的序列，之前的任意合法序列都能接上该项。候选为正，去掉末项后的目标严格减小，计算时其方案数已经确定。
+vars=dp[s] 是总和为 s 的有序序列数，x 是本轮假定的末项，target 为目标值。
+invariant=开始计算 s 时，所有小于 s 的状态均已计算完毕。内层每轮增加一个新末项类别的方案。
+time=O(nT)，T 为目标值，每个和都检查全部 n 个数字。
+space=O(T)，只需保存从零到目标的计数。
+boundary=候选都大于目标时结果为零。dp[0] 设为一，保证恰好取一个数字的序列能被计入。
+mistakes=若外层枚举数字、内层正序枚举目标，将统计忽略排列的组合数，无法区分一二与二一。
+pitch=我按最后一个数字分类，每个序列只有一种末位分类，因此只需把所有更小目标的对应方案数加起来。
+template=public int combinationSum4(int[] nums, int target) {\n    int n = nums.length;\n    int[] dp = new int[target + 1];\n    dp[0] = 1;\n    for (int s = 1; s <= target; ++s) {\n        for (int i = 0; i < n; ++i) {\n            int x = nums[i];\n            if (x <= s) {\n                dp[s] += dp[s - x];\n            }\n        }\n    }\n    return dp[target];\n}
+case=1 2 3|4 => 7
+case=9|3 => 0
+case=2 1|3 => 3
+case=5|10 => 1
+run=int[] a=in.ints(); in.range(a.length,1,8); for(int z:a) in.range(z,1,100); int b=in.range(in.num(),1,25); in.check(Arrays.stream(a).distinct().count()==a.length,"候选数必须不同。"); return s.combinationSum4(a, b);
+%%
+    public int combinationSum4(int[] nums, int target) { // 按末项划分有序序列。
+        int n = nums.length; // 记录可选数字个数。
+        //> t.row("候选",nums).var("target",target).step(START,"记录可选数字个数。");
+        int[] dp = new int[target + 1]; // 各正和的方案初始为零。
+        dp[0] = 1; // 空序列恰好一种。
+        //> t.row("方案数",dp).focus(0).step(UPDATE_DP,"空序列恰好一种。");
+        for (int s = 1; s <= target; ++s) { // 按和递增填表。
+            for (int i = 0; i < n; ++i) { // 枚举末位。
+                int x = nums[i]; // 读取候选值。
+                //> t.use("候选").focus(i).var("s",s).var("x",x).step(READ,"读取候选值。");
+                //< t.quiz("作为末位时剩余和非负吗？",x<=s,"候选不能大于本轮目标。").step(COMPARE,"余下目标必须非负。");
+                if (x <= s) { // 余下目标必须非负。
+                    dp[s] += dp[s - x]; // 接上末项后得到一组新序列。
+                    //> t.row("方案数",dp).focus(s).deps(s-x).step(UPDATE_DP,"接上末项后得到一组新序列。");
+                }
+            }
+        }
+        //< t.var("答案",dp[target]).step(RETURN_FUNCTION,"读取目标和对应的计数。");
+        return dp[target]; // 读取目标和对应的计数。
+    }

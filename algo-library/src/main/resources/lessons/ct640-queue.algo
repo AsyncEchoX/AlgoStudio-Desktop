@@ -1,0 +1,64 @@
+name=所有可能的路径 · 完整路径广搜
+topics=图论
+format=输入一行邻接矩阵，行间分号分隔，行内空格分隔。转成按编号递增的邻接表后求解，输出嵌套路径列表。
+lc=797
+slug=all-paths-from-source-to-target
+difficulty=2
+boundary=节点数为 2 至 6，输入零一方阵。第 i 行第 j 列的 1 表示从 i 指向 j，不能有自环或其他环。节点编号不一定是拓扑序。
+scene=让两条不同路径在一个顶点汇合，分别把它们送入队列，观察为什么不能全局标记这个顶点。
+pre=广度搜索可以把整条前缀当作一个状态。无环图中所有路径长度有上限，不会无限入队。
+idea=队列从只含零的路径开始。取出后若末点是目标就保存，否则为每个后继复制并延长路径。最后按字典序整理输出。
+proof=根路径只入队一次。每个更长的合法前缀都有唯一的父路径和最后一条边，归纳得知它也只入队一次。目标路径不会再延伸，收集后排序满足指定次序。
+vars=q 保存未展开的路径副本，path 是当前取出的前缀，out 保存所有到达目标的路径。
+invariant=队内前缀按长度不减排列，同一末点可以对应不同的路径，它们都保留了自己的历史。
+time=O(nP + nK log(K + 1))。P 个前缀各至多复制 n 项，排序 K 条结果时一次比较至多读取 n 个顶点。
+space=O(nP)。所有路径副本连同答案最多占 nP 个顶点位置，包含队列和排序开销。
+mistakes=出队顺序按路径长度排列，不一定是字典序。汇合点也不能只保留第一次到达的路径。
+pitch=我把整条路径放进队列，让各个前缀独立扩展。收集所有到达终点的路径后再按题目要求排序。
+template=public List<List<Integer>> allPathsSourceTarget(int[][] graph) {\n    int n = graph.length;\n    List<List<Integer>> out = new ArrayList<>();\n    Deque<List<Integer>> q = new ArrayDeque<>();\n    q.addLast(List.of(0));\n    while (!q.isEmpty()) {\n        var path = q.removeFirst();\n        int u = path.get(path.size()-1);\n        if (u == n - 1) {\n            out.add(new ArrayList<>(path));\n        }\n        else {\n            for (int v : graph[u]) {\n                var child = new ArrayList<>(path);\n                child.add(v);\n                q.addLast(child);\n            }\n        }\n    }\n    out.sort((a,b) -> Arrays.compare(a.stream().mapToInt(x->x).toArray(),b.stream().mapToInt(x->x).toArray()));\n    return out;\n}
+case=0 1 1 0;0 0 0 1;0 0 0 1;0 0 0 0 => [[0, 1, 3], [0, 2, 3]]
+case=0 0;0 0 => []
+case=0 1;0 0 => [[0, 1]]
+case=0 1 1;0 0 1;0 0 0 => [[0, 1, 2], [0, 2]]
+case=0 0 1 0;0 0 0 1;0 1 0 1;0 0 0 0 => [[0, 2, 1, 3], [0, 2, 3]]
+run=int[][] a=in.grid(); int n=a.length; in.check(n>=2 && n<=6 && a[0].length==n,"需要方阵。"); int[][] g=new int[n][]; int[] d=new int[n]; for(int i=0;i<n;i++) { var row=new ArrayList<Integer>(); for(int j=0;j<n;j++) if(in.range(a[i][j],0,1)==1){row.add(j);d[j]++;} g[i]=row.stream().mapToInt(x->x).toArray(); } for(int i=0;i<n;i++){int k=0; while(k<n && d[k]!=0) k++; in.check(k<n,"图不能有环。"); d[k]=-1; for(int u:g[k]) d[u]--;} return s.allPathsSourceTarget(g);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> allPathsSourceTarget(int[][] graph) { // 队列从只含零的路径开始。取出后若末点是目标就保存，否则为每个后继复制并延长路径。最后按字典序整理输出。
+        //< __view.begin("").lane("graph",ARRAY,graph).show().quiz("输入数组长度是多少？", graph.length, "按输入顺序逐个计数。").step(START, "让两条不同路径在一个顶点汇合，分别把它们送入队列，观察为什么不能全局标记这个顶点。");
+        int n = graph.length; // 读取元素个数。
+        //> __view.begin("").lane("graph",ARRAY,graph).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        List<List<Integer>> out = new ArrayList<>(); // 准备存储完整路径。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备存储完整路径。");
+        Deque<List<Integer>> q = new ArrayDeque<>(); // 建立路径队列。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "建立路径队列。");
+        q.addLast(List.of(0)); // 加入只含起点的路径。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "加入只含起点的路径。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            var path = q.removeFirst(); // 取出最早加入的路径。
+            //> __view.begin("").lane("q",QUEUE,q).lane("path",ARRAY,path).show().step(UPDATE_VARIABLE, "取出最早加入的路径。");
+            int u = path.get(path.size()-1); // 读出路径终点。
+            //> __view.begin("").lane("path",ARRAY,path).scalar("u",u).show().step(UPDATE_VARIABLE, "读出路径终点。");
+            //< __view.begin("").scalar("u",u).scalar("n",n).show().step(COMPARE, "是否到达目标顶点？");
+            if (u == n - 1) { // 是否到达目标顶点？
+                out.add(new ArrayList<>(path)); // 保存完整路径副本。
+                //> __view.begin("").lane("path",ARRAY,path).lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "保存完整路径副本。");
+            }
+            else { // 还需向下一层扩展。
+                for (int v : graph[u]) { // 依次使用每条出边。
+                //> __view.begin("").lane("graph",ARRAY,graph,"u",u).scalar("v",v).show().step(ENTER_LOOP, "依次使用每条出边。");
+                    var child = new ArrayList<>(path); // 复制路径避免影响兄弟分支。
+                    //> __view.begin("").lane("path",ARRAY,path).lane("child",ARRAY,child).show().step(UPDATE_VARIABLE, "复制路径避免影响兄弟分支。");
+                    child.add(v); // 接上后继。
+                    //> __view.begin("").lane("child",ARRAY,child).scalar("v",v).show().step(UPDATE_VARIABLE, "接上后继。");
+                    q.addLast(child); // 排队等待下一轮扩展。
+                    //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "排队等待下一轮扩展。");
+                }
+            }
+        }
+        out.sort((a,b) -> Arrays.compare(a.stream().mapToInt(x->x).toArray(),b.stream().mapToInt(x->x).toArray())); // 将按长度收集的结果改为字典序。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "将按长度收集的结果改为字典序。");
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回全部路径。");
+        return out; // 返回全部路径。
+    }

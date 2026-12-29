@@ -1,0 +1,81 @@
+name=树的直径 · 两次搜索确定端点
+topics=图论
+format=首行节点数 n，次行 n−1 条边，每条边写两个整数，边用分号分开。输出直径长度。
+boundary=节点数为 1 至 24，端点从 0 至 n−1，不允许环或重边。单点的边集写 []。
+template=public int treeDiameter(int n, int[][] edges) {\n    List<List<Integer>> adj = new ArrayList<>();\n    for (int i = 0; i < n; i++) {\n        adj.add(new ArrayList<>());\n    }\n    for (int[] e : edges) {\n        adj.get(e[0]).add(e[1]);\n        adj.get(e[1]).add(e[0]);\n    }\n    int[] parent = new int[n];\n    int start = 0, last = 0;\n    for (int pass = 0; pass < 2; pass++) {\n        Arrays.fill(parent, -2);\n        parent[start] = -1;\n        Deque<Integer> q = new ArrayDeque<>();\n        q.addLast(start);\n        while (!q.isEmpty()) {\n            last = q.removeFirst();\n            for (int v : adj.get(last)) {\n                if (parent[v] == -2) {\n                    parent[v] = last;\n                    q.addLast(v);\n                }\n            }\n        }\n        start = last;\n    }\n    List<Integer> path = new ArrayList<>();\n    while (last != -1) {\n        path.add(last);\n        last = parent[last];\n    }\n    int length = path.size() - 1;\n    return length;\n}
+lc=1245
+difficulty=2
+slug=tree-diameter
+scene=任选起点沿距离扩展，观察两次搜索各自确定的端点以及它们之间的边数。
+pre=广度优先搜索按距离逐层访问，最后出队的是最远点之一。
+idea=先找任意起点的最远点，再从它搜索最远点，沿第二轮父链回退并统计边数。
+proof=以起点为根，取最深点 x 和任一直径两端 a、b。若 x 在 a、b 最近公共祖先下方，可用 x 替换与它同侧的端点而不缩短路径。若在外部，x 到 a 经更高祖先且 x 不浅于 b，长度也不减。故 x 是某条直径的端点，再求其最远距离就得到直径。
+vars=start 为搜索起点，last 是最近出队点，parent 保存回溯方向，path 保存第二轮路径。
+invariant=每个节点首次入队时确定唯一父节点，队列按距离从近到远出队。
+time=O(n)。两轮各处理所有节点和边一次，回溯最多 n 步。
+space=O(n)。邻接表、队列和父节点表均为线性规模。
+mistakes=路径的顶点数比边数多一，单点树的直径为零。
+pitch=我先用任意起点找出一端，再从这一端到最远处，按边计数得到直径。
+case=6|3 0;3 1;3 2;3 4;5 4 => 3
+case=1|[] => 0
+case=2|1 0 => 1
+case=4|1 0;1 2;1 3 => 2
+case=5|1 2;3 4;0 1;2 3 => 4
+run=int n = in.range(in.num(), 1, 24); int[][] edges = in.grid(); in.check(edges.length == n-1, "树应有 n-1 条边。"); int[] group = new int[n]; for (int i=0; i<n; i++) group[i]=i; for(int[] e : edges) { in.check(e.length==2, "每条边要有两个端点。"); int a=group[in.range(e[0],0,n-1)], b=group[in.range(e[1],0,n-1)]; in.check(a!=b, "树中不能有环或重边。"); for(int i=0;i<n;i++) if(group[i]==b) group[i]=a; } return s.treeDiameter(n, edges);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    //> private void __draw(int n, int[][] edges, int active) { var nodes = new ArrayList<Vertex>(); var arcs = new ArrayList<Edge>(); for (int k = 0; k < n; k++) nodes.add(new Vertex(k, Integer.toString(k), k == active ? ACTIVE : NORMAL)); for (int[] pair : edges) arcs.add(new Edge(pair[0], pair[1], "", false, pair[0] == active || pair[1] == active ? FOCUS : NORMAL)); t.network(new Network("无向树", GRAPH, nodes, arcs, Map.of())); }
+    public int treeDiameter(int n, int[][] edges) { // 求无向树上最远两点的边数。
+        //< __draw(n, edges, -1); __view.begin("").scalar("n", n).show().step(START, "给每个点分别保存邻居。");
+        List<List<Integer>> adj = new ArrayList<>(); // 给每个点分别保存邻居。
+        for (int i = 0; i < n; i++) { // 依次建立空邻接表。
+            adj.add(new ArrayList<>()); // 为当前编号预留邻居列表。
+        }
+        for (int[] e : edges) { // 遍历无向边，每条都需要双向登记。
+            adj.get(e[0]).add(e[1]); // 记录从第一个端点到第二个端点的方向。
+            //> __draw(n, edges, e[0]); __view.begin("").lane("e", ARRAY, e).show().step(UPDATE_EDGE, "记录从第一个端点到第二个端点的方向。");
+            adj.get(e[1]).add(e[0]); // 反向也能沿这条边走回。
+            //> __draw(n, edges, e[1]); __view.begin("").lane("e", ARRAY, e).show().step(UPDATE_EDGE, "反向也能沿这条边走回。");
+        }
+        int[] parent = new int[n]; // 为两轮搜索准备父节点表。
+        //> __view.begin("").lane("parent", ARRAY, parent).show().step(WRITE, "为两轮搜索准备父节点表。");
+        int start = 0, last = 0; // 任取零号点作为最初起点。
+        //> __draw(n, edges, start); __view.begin("").scalar("start", start).scalar("last", last).show().step(WRITE, "任取零号点作为最初起点。");
+        for (int pass = 0; pass < 2; pass++) { // 第一轮找直径一端，第二轮找另一端。
+            Arrays.fill(parent, -2); // 每轮重新把所有点标为未访问。
+            //> __draw(n, edges, start); __view.begin("").scalar("start", start).lane("parent", ARRAY, parent).show().step(WRITE, "每轮重新把所有点标为未访问。");
+            parent[start] = -1; // 起点没有父节点，负一标记回溯终点。
+            //> __draw(n, edges, start); __view.begin("").lane("parent", ARRAY, parent, "start", start).show().step(WRITE, "起点没有父节点，负一标记回溯终点。");
+            Deque<Integer> q = new ArrayDeque<>(); // 以先进先出队列逐层扩展。
+            //> __view.begin("").scalar("start", start).lane("q", QUEUE, q).lane("parent", ARRAY, parent).show().step(WRITE, "以先进先出队列逐层扩展。");
+            q.addLast(start); // 先从距离为零的起点出发。
+            //> __draw(n, edges, start); __view.begin("").scalar("start", start).lane("q", QUEUE, q).lane("parent", ARRAY, parent).show().step(ENQUEUE, "先从距离为零的起点出发。");
+            while (!q.isEmpty()) { // 处理所有可达节点。
+                last = q.removeFirst(); // 取出当前距离层的节点。
+                //> __draw(n, edges, last); __view.begin("").scalar("start", start).scalar("last", last).lane("q", QUEUE, q).lane("parent", ARRAY, parent).show().step(DEQUEUE, "取出当前距离层的节点。");
+                for (int v : adj.get(last)) { // 尝试沿每条相邻边继续扩展。
+                    //< __draw(n, edges, v); __view.begin("").scalar("last", last).scalar("v", v).lane("parent", ARRAY, parent, "v", v).lane("q", QUEUE, q).show().quiz("邻居还没有访问过吗？", parent[v] == -2, "只在第一次到达时登记父节点。").step(COMPARE, "只在第一次到达时登记父节点。");
+                    if (parent[v] == -2) { // 只在第一次到达时登记父节点。
+                        parent[v] = last; // 记录唯一的回溯方向。
+                        //> __draw(n, edges, v); __view.begin("").scalar("last", last).scalar("v", v).lane("parent", ARRAY, parent, "v", v).show().step(WRITE, "记录唯一的回溯方向。");
+                        q.addLast(v); // 把新节点排在当前层后面。
+                        //> __draw(n, edges, v); __view.begin("").scalar("v", v).lane("q", QUEUE, q).lane("parent", ARRAY, parent).show().step(ENQUEUE, "把新节点排在当前层后面。");
+                    }
+                }
+            }
+            start = last; // 最后出队的点位于最远层，记为端点。
+            //> __draw(n, edges, last); __view.begin("").scalar("start", start).scalar("last", last).lane("parent", ARRAY, parent).show().step(UPDATE_VARIABLE, "最后出队的点位于最远层，记为端点。");
+        }
+        List<Integer> path = new ArrayList<>(); // 准备从直径末端回退。
+        //> __view.begin("").scalar("last", last).lane("path", Kind.PATH, path).lane("parent", ARRAY, parent).show().step(WRITE, "准备从直径末端回退。");
+        while (last != -1) { // 沿着第二次搜索留下的父链回退。
+            path.add(last); // 收集直径上的一个顶点。
+            //> __draw(n, edges, last); __view.begin("").scalar("last", last).lane("path", Kind.PATH, path).lane("parent", ARRAY, parent).show().step(WRITE, "收集直径上的一个顶点。");
+            last = parent[last]; // 移动到前一个顶点。
+            //> __draw(n, edges, last); __view.begin("").scalar("last", last).lane("path", Kind.PATH, path).lane("parent", ARRAY, parent).show().step(MOVE_POINTER, "移动到前一个顶点。");
+        }
+        int length = path.size() - 1; // 路径的边数比顶点数少一。
+        //> __view.begin("").scalar("length", length).lane("path", Kind.PATH, path).show().step(WRITE, "路径的边数比顶点数少一。");
+        //< __view.begin("").scalar("length", length).show().step(RETURN_FUNCTION, "返回最远距离。");
+        return length; // 返回最远距离。
+    }

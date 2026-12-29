@@ -1,0 +1,89 @@
+name=到家的最少跳跃次数 · 方向状态广搜
+topics=图论
+format=第一行输入空格分隔的禁区位置，空集写 []。随后三行依次输入 a、b、x，输出最少次数或 -1。
+lc=1654
+slug=minimum-jumps-to-reach-home
+difficulty=2
+boundary=禁区最多 10 个不同的位置，各在 1 至 20 之间，不能包括家。a 和 b 各为 1 至 10，x 在 0 至 20 之间。家在原点时不必跳。
+scene=让小虫先跳过家再退回，区分同一位置上能否立即后退的两种情况。
+pre=偶数编号表示可向左跳，奇数编号表示刚向左跳过。位置由编号整除二得到。
+idea=在有限上界内从零号状态入队。每次尝试前跳与合法后跳，剔除非法落点和重复状态，第一次出队到家即结束。
+proof=令 M 为最远禁区与家的最大位置。若 a 不小于 b，越过 M+a+b 后最多净退 b。否则更高的峰顶之前必有连续两次前跳，将第二次前跳与随后的后跳互换，落点仍大于 M，且不会连退，可逐步消除所有过高峰顶。所有边都耗一步，状态包含下一步所需的全部信息，故队首首次到家的步数最少。
+vars=limit 是位置上界，ban 标记禁区，dist 用步数加一表示已访问，q 存待展开的状态编号。
+invariant=每个状态至多入队一次，队首步数非递减，已入队状态保存的是最小次数加一。
+time=O(F + U)。F 为禁区数，U 为位置上界加一，每个位置最多两个状态，各有两条候选边。
+space=O(U)。禁区表、访问距离和队列都与位置上界同阶。
+mistakes=不能只按位置去重。一次前跳落到同一位置时，可能多出一个合法后跳选项。
+pitch=我把上次是否后跳加到状态里，证明最短路线不用走得太远后，按步数分层搜索所有可能。
+template=public int minimumJumps(int[] forbidden, int a, int b, int x) {\n    int limit = x + a + b;\n    for (int p : forbidden) {\n        limit = Math.max(limit, p + a + b);\n    }\n    int[] ban = new int[limit + 1];\n    for (int p : forbidden) {\n        ban[p] = 1;\n    }\n    int size = 2 * (limit + 1);\n    int[] dist = new int[size];\n    dist[0] = 1;\n    Deque<Integer> q = new ArrayDeque<>();\n    q.addLast(0);\n    while (!q.isEmpty()) {\n        int id = q.removeFirst();\n        int steps = dist[id] - 1;\n        int pos = id / 2;\n        if (pos == x) {\n            return steps;\n        }\n        for (int d = 0; d < 2; ++d) {\n            if (d == 0 || id % 2 == 0) {\n                int p = d == 0 ? pos + a : pos - b;\n                if (p >= 0 && p <= limit && ban[p] == 0) {\n                    int to = 2 * p + d;\n                    if (dist[to] == 0) {\n                        dist[to] = steps + 2;\n                        q.addLast(to);\n                    }\n                }\n            }\n        }\n    }\n    return -1;\n}
+case=14 4 18 1 15|3|10|9 => 3
+case=8 3 16 6 12 20|5|6|11 => -1
+case=[]|4|3|1 => 2
+case=1|2|1|0 => 0
+case=[]|2|4|3 => -1
+run=int[] f=in.ints(); int a=in.range(in.num(),1,10), b=in.range(in.num(),1,10), x=in.range(in.num(),0,20); in.check(f.length<=10 && Arrays.stream(f).distinct().count()==f.length,"禁区列表无效。"); for(int i:f) in.check(i>=1 && i<=20 && i!=x,"禁区位置无效。"); return s.minimumJumps(f,a,b,x);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minimumJumps(int[] forbidden, int a, int b, int x) { // 在有限上界内从零号状态入队。每次尝试前跳与合法后跳，剔除非法落点和重复状态，第一次出队到家即结束。
+        //< __view.begin("").lane("forbidden",ARRAY,forbidden).show().quiz("输入数组长度是多少？", forbidden.length, "按输入顺序逐个计数。").step(START, "让小虫先跳过家再退回，区分同一位置上能否立即后退的两种情况。");
+        int limit = x + a + b; // 先按家的位置估计安全上界。
+        //> __view.begin("").scalar("x",x).scalar("a",a).scalar("b",b).scalar("limit",limit).show().quiz("暂不考虑禁区时采用的上界是多少？", limit, "在家的右侧额外留出一次往返的距离。").step(UPDATE_VARIABLE, "先按家的位置估计安全上界。");
+        for (int p : forbidden) { // 还要考虑更远的禁区。
+        //> __view.begin("").scalar("limit",limit).scalar("p",p).show().step(ENTER_LOOP, "还要考虑更远的禁区。");
+            limit = Math.max(limit, p + a + b); // 扩展到最远禁区之外。
+            //> __view.begin("").scalar("limit",limit).scalar("p",p).show().step(UPDATE_VARIABLE, "扩展到最远禁区之外。");
+        }
+        int[] ban = new int[limit + 1]; // 初始都允许落脚。
+        //> __view.begin("").lane("ban",ARRAY,ban).show().step(UPDATE_VARIABLE, "初始都允许落脚。");
+        for (int p : forbidden) { // 逐个登记禁止落点。
+        //> __view.begin("").lane("ban",ARRAY,ban,"p",p).show().step(ENTER_LOOP, "逐个登记禁止落点。");
+            ban[p] = 1; // 标记此处不可停留。
+            //> __view.begin("").lane("ban",ARRAY,ban,"p",p).show().step(WRITE, "标记此处不可停留。");
+        }
+        int size = 2 * (limit + 1); // 每处都保留两种方向状态。
+        //> __view.begin("").scalar("size",size).scalar("limit",limit).show().step(UPDATE_VARIABLE, "每处都保留两种方向状态。");
+        int[] dist = new int[size]; // 建立状态表。
+        //> __view.begin("").lane("dist",DP,dist).show().step(UPDATE_VARIABLE, "建立状态表。");
+        dist[0] = 1; // 从零出发，尚未后跳。
+        //> __view.begin("").lane("dist",DP,dist).show().step(WRITE, "从零出发，尚未后跳。");
+        Deque<Integer> q = new ArrayDeque<>(); // 按步数排队。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "按步数排队。");
+        q.addLast(0); // 加入起始状态。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "加入起始状态。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int id = q.removeFirst(); // 取出当前状态。
+            //> __view.begin("").lane("q",QUEUE,q).scalar("id",id).show().step(DEQUEUE, "取出当前状态。");
+            int steps = dist[id] - 1; // 还原真实跳跃次数。
+            //> __view.begin("").lane("dist",DP,dist,"id",id).scalar("steps",steps).show().step(UPDATE_VARIABLE, "还原真实跳跃次数。");
+            int pos = id / 2; // 编号除二得到当前位置。
+            //> __view.begin("").scalar("id",id).scalar("pos",pos).scalar("steps",steps).show().step(UPDATE_VARIABLE, "编号除二得到当前位置。");
+            //< __view.begin("").scalar("pos",pos).scalar("x",x).scalar("steps",steps).show().step(COMPARE, "是否到家？");
+            if (pos == x) { // 是否到家？
+                //< __view.begin("").scalar("steps",steps).scalar("pos",pos).show().step(RETURN_FUNCTION, "首次到达，返回跳跃次数。");
+                return steps; // 首次到达，返回跳跃次数。
+            }
+            for (int d = 0; d < 2; ++d) { // 先考虑前跳，再考虑后跳。
+            //> __view.begin("").scalar("d",d).scalar("id",id).scalar("pos",pos).show().step(ENTER_LOOP, "先考虑前跳，再考虑后跳。");
+                //< __view.begin("").scalar("d",d).scalar("id",id).show().step(COMPARE, "只有上一步没后退时才能后跳。");
+                if (d == 0 || id % 2 == 0) { // 只有上一步没后退时才能后跳。
+                    int p = d == 0 ? pos + a : pos - b; // 计算候选落点。
+                    //> __view.begin("").scalar("p",p).scalar("d",d).scalar("pos",pos).show().step(UPDATE_VARIABLE, "计算候选落点。");
+                    //< __view.begin("").scalar("p",p).scalar("limit",limit).show().step(COMPARE, "排除越界或位于禁区的落点。");
+                    if (p >= 0 && p <= limit && ban[p] == 0) { // 排除越界或位于禁区的落点。
+                        int to = 2 * p + d; // 合并落点与本次方向。
+                        //> __view.begin("").scalar("p",p).scalar("d",d).scalar("to",to).show().step(UPDATE_VARIABLE, "合并落点与本次方向。");
+                        //< __view.begin("").lane("dist",DP,dist,"to",to).show().step(COMPARE, "只处理尚未访问的状态。");
+                        if (dist[to] == 0) { // 只处理尚未访问的状态。
+                            dist[to] = steps + 2; // 新步数比当前多一，再加一作标记。
+                            //> __view.begin("").lane("dist",DP,dist,"to",to).scalar("steps",steps).show().step(WRITE, "新步数比当前多一，再加一作标记。");
+                            q.addLast(to); // 排到队尾待展开。
+                            //> __view.begin("").lane("q",QUEUE,q).scalar("to",to).show().step(ENQUEUE, "排到队尾待展开。");
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("x",x).scalar("limit",limit).show().step(RETURN_FUNCTION, "所有可能的最短路线均已检查。");
+        return -1; // 所有可能的最短路线均已检查。
+    }

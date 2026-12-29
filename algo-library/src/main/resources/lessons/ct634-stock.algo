@@ -1,0 +1,57 @@
+name=拼写单词 · 按词复制字母库存
+topics=哈希表
+format=首行可用字母，次行单词用空格分隔，输出长度总和。
+boundary=首行至多 50 个小写字母，空串写 ""。单词至多 20 个，各含 1 至 24 个小写字母。
+template=public int countCharacters(String[] words, String chars) {\n    int total = 0;\n    int[] stock = new int[26];\n    for (char c : chars.toCharArray()) {\n        stock[c-'a']++;\n    }\n    for (String word : words) {\n        int[] left = stock.clone();\n        boolean ok = true;\n        for (char c : word.toCharArray()) {\n            int i = c-'a';\n            left[i]--;\n            if (left[i] < 0) {\n                ok = false;\n                break;\n            }\n        }\n        if (ok) {\n            total += word.length();\n        }\n    }\n    return total;\n}
+lc=1160
+difficulty=1
+slug=find-words-that-can-be-formed-by-characters
+scene=给两个都需要同一字母的词分配库存，观察第二次拼词前库存如何恢复。
+pre=同一个字母可使用的次数等于它在可用字符串中的出现次数。
+idea=把可用次数存到固定长度数组，每个词复制一份，依次扣减，任何位置变负就放弃。
+proof=逐次扣减表示使用一个独立的字母位置。全部处理完仍非负等价于每种字母的需求均未超过供给。
+vars=stock 为初始库存，left 是本轮剩余次数，ok 标记可拼性，total 累计词长。
+invariant=每次扣减之后，该项是原始供应量减去当前词已读部分的用量。
+time=O(m+L+26n)。m 为可用串长，n 个词总长 L。
+space=O(m+K+26)。遍历用的字符副本和固定库存，K 为最长词长。
+mistakes=库存需要按词重置，前一个词的消耗不影响下一个。
+pitch=我按字母统计可用次数，再逐词尝试扣减，有负数就说明当前词需要更多字母。
+case=atach|cat bt hat tree => 6
+case=a|a aa a => 2
+case=""|a => 0
+case=abc|[] => 0
+run=String a=in.line(); String[] words=in.words(); in.check(a.matches("[a-z]{0,50}") && words.length<=20,"首行长度至多 50，词数至多 20。"); for(String w:words) in.check(w.matches("[a-z]{1,24}"),"单词为 1 至 24 个小写字母。"); return s.countCharacters(words,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int countCharacters(String[] words, String chars) { // 统计可独立拼出的词长。
+        //< __view.begin("").lane("words", ARRAY, words).lane("chars", STRING, chars).show().step(START, "尚未累计任何单词。");
+        int total = 0; // 尚未累计任何单词。
+        int[] stock = new int[26]; // 每种字母占一个位置。
+        for (char c : chars.toCharArray()) { // 读入全部库存。
+            stock[c-'a']++; // 增加可用次数。
+            //> __view.begin("").lane("stock", ARRAY, stock).scalar("c", c).show().step(WRITE, "增加可用次数。");
+        }
+        for (String word : words) { // 独立检查每个词。
+            int[] left = stock.clone(); // 从原库存重新开始。
+            //> __view.begin("").lane("left", ARRAY, left).scalar("word", word).show().step(WRITE, "从原库存重新开始。");
+            boolean ok = true; // 暂时没有短缺。
+            for (char c : word.toCharArray()) { // 逐个使用字母。
+                int i = c-'a'; // 确定字母的位置。
+                left[i]--; // 消耗一次库存。
+                //> __view.begin("").lane("left", ARRAY, left, "i", i).scalar("c", c).scalar("i", i).show().quiz("这种字母还剩多少？", left[i], "消耗一次库存。").step(WRITE, "消耗一次库存。");
+                //< __view.begin("").lane("left", ARRAY, left, "i", i).scalar("word", word).show().step(COMPARE, "发现库存不足。");
+                if (left[i] < 0) { // 发现库存不足。
+                    ok = false; // 标记该词失败。
+                    //> __view.begin("").scalar("word", word).scalar("ok", ok).show().step(WRITE, "标记该词失败。");
+                    break; // 停止扣减。
+                }
+            }
+            //< __view.begin("").scalar("word", word).scalar("ok", ok).scalar("total", total).show().step(COMPARE, "检查本词能否拼成。");
+            if (ok) { // 检查本词能否拼成。
+                total += word.length(); // 计入整个单词的长度。
+                //> __view.begin("").scalar("word", word).scalar("total", total).show().step(WRITE, "计入整个单词的长度。");
+            }
+        }
+        //< __view.begin("").scalar("total", total).show().step(RETURN_FUNCTION, "返回累计长度。");
+        return total; // 返回累计长度。
+    }

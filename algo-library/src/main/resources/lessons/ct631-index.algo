@@ -1,0 +1,51 @@
+name=前缀和后缀搜索 · 组合键覆盖旧下标
+topics=哈希表
+format=三行依次输入词典、前缀列表、后缀列表，各行用空格分隔。同一位置构成一次查询，输出下标列表。
+boundary=词典与查询各 1 至 16 项。每项含 1 至 7 个小写字母，前后缀列表等长。
+template=public int[] search(String[] words, String[] pre, String[] suf) {\n    int[] out = new int[pre.length];\n    Map<String,Integer> index = new HashMap<>();\n    for (int i = 0; i < words.length; i++) {\n        String w = words[i];\n        int n = w.length();\n        for (int a = 1; a <= n; a++) {\n            for (int b = 1; b <= n; b++) {\n                String key = w.substring(0,a) + "#" + w.substring(n-b);\n                index.put(key, i);\n            }\n        }\n    }\n    for (int j = 0; j < out.length; j++) {\n        String key = pre[j] + "#" + suf[j];\n        out[j] = index.getOrDefault(key,-1);\n    }\n    return out;\n}
+lc=745
+difficulty=3
+slug=prefix-and-suffix-search
+scene=先登记两个相同单词，再观察查询相同键时保留的是哪个下标。
+pre=小写字母之外的分隔符能区分不同的前后缀切分位置。
+idea=逐词枚举非空前缀和非空后缀，用分隔符拼成键，记录最近下标。查询时按同一规则构造键。
+proof=所有合法前后缀长度均独立枚举，重叠也包括在内。按递增下标覆盖使每个键留下最后一次出现的位置。
+vars=index 保存组合到最大下标的映射，a、b 为两个长度，key 是组合键，out 记录答案。
+invariant=处理完第 i 个单词，表中每个键的值都是已处理词中匹配的最大下标。
+time=O(nL³+qL)。n 个词各有至多 L² 组，每组拼接和散列花 O(L)，q 次查询同理，按平均散列代价计。
+space=O(nL³+q)。最坏保存 nL² 个长为 O(L) 的键和 q 项输出。
+mistakes=不要要求两段长度之和小于词长，前缀和后缀可以重叠。
+pitch=我把重复查询的工作提前到建表，按词典顺序覆盖已有记录，查到的就是最大下标。
+case=apple apple axe|a a p|le e z => [1, 2, -1]
+case=a a|a|a => [1]
+case=aba|ab|ba => [0]
+case=b|bb|b => [-1]
+run=String[] w=in.words(), p=in.words(), q=in.words(); in.check(w.length>=1 && w.length<=16 && p.length==q.length && p.length>=1 && p.length<=16,"词典与查询各 1 至 16 项，前后缀等量。"); for(String[] a:new String[][]{w,p,q}) for(String v:a) in.check(v.matches("[a-z]{1,7}"),"每项为 1 至 7 个小写字母。"); return s.search(w,p,q);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] search(String[] words, String[] pre, String[] suf) { // 在同一词典上处理整组查询。
+        //< __view.begin("").lane("words", ARRAY, words).lane("pre", ARRAY, pre).lane("suf", ARRAY, suf).show().step(START, "每个查询对应一个输出位置。");
+        int[] out = new int[pre.length]; // 每个查询对应一个输出位置。
+        Map<String,Integer> index = new HashMap<>(); // 创建组合索引。
+        for (int i = 0; i < words.length; i++) { // 从小下标到大下标登记。
+            String w = words[i]; // 取当前单词。
+            //> __view.begin("").lane("words", ARRAY, words, "i", i).scalar("w", w).scalar("i", i).show().quiz("写入的下标是多少？", i, "取当前单词。").step(READ, "取当前单词。");
+            int n = w.length(); // 确定长度上界。
+            for (int a = 1; a <= n; a++) { // 枚举前缀长度。
+                for (int b = 1; b <= n; b++) { // 枚举后缀长度。
+                    String key = w.substring(0,a) + "#" + w.substring(n-b); // 明确分隔两个部分。
+                    //> __view.begin("").scalar("w", w).scalar("a", a).scalar("b", b).scalar("key", key).show().step(WRITE, "明确分隔两个部分。");
+                    index.put(key, i); // 覆盖旧下标。
+                    //> __view.begin("").scalar("key", key).scalar("i", i).show().step(WRITE, "覆盖旧下标。");
+                }
+            }
+        }
+        for (int j = 0; j < out.length; j++) { // 依次查表。
+            String key = pre[j] + "#" + suf[j]; // 构造查询键。
+            //> __view.begin("").scalar("key", key).scalar("j", j).show().step(READ, "构造查询键。");
+            out[j] = index.getOrDefault(key,-1); // 没有记录时返回负一。
+            //> __view.begin("").lane("out", RESULT, out, "j", j).scalar("key", key).show().step(WRITE, "没有记录时返回负一。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "按查询顺序返回下标。");
+        return out; // 按查询顺序返回下标。
+    }

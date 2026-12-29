@@ -1,0 +1,76 @@
+name=图像渲染 · 队列原地染色
+topics=图论
+format=首行输入矩阵，行内用空格、行间用分号。第二、三行分别输入起点行号和列号，第四行输入新颜色。输出矩阵。
+lc=733
+slug=flood-fill
+difficulty=1
+boundary=图像宽高为 1 至 5，原颜色与新颜色均为 0 至 99。行列从零计，起点必须位于图内。仅对角相邻不算连通，新旧同色时图像保持不变。
+scene=将起点改成新颜色，把刚发现的同色邻居排队，观察颜色沿四邻域扩散的过程。
+pre=新旧颜色不同时，像素一经改色就不会再满足原色条件，因此可以直接用颜色表示访问状态。
+idea=起点改色后入队，每次取出一个像素，检查其四个方向，把仍是原色的邻居立即改色并入队。
+proof=只有起点和已染色像素的同色邻居会被发现，故不会染到其他区域。沿同色路径逐步归纳，所有可达像素都会被加入队列。每次发现即改色，搜索一定停止。
+vars=old 是起点原色，q 保存已改色但需继续检查邻居的像素编号，u、v 为候选坐标。
+invariant=每个入队像素已经改色，所有已出队像素的合法邻居都已发现。
+time=O(mn)。每个像素至多出队一次，每次只检查四个邻居。
+space=O(mn)。原图直接修改，队列最多容纳整幅图的像素编号。
+mistakes=如果新旧颜色相同，改色无法表示已访问，必须先直接返回。
+pitch=我把上色动作当作访问标记，发现一个同色邻居就先染再入队，直到整片连通区域都染完。
+template=public int[][] floodFill(int[][] image, int sr, int sc, int color) {\n    int m = image.length;\n    int n = image[0].length;\n    int old = image[sr][sc];\n    if (old == color) {\n        return image;\n    }\n    int[] delta = {-1, 0, 1, 0, -1};\n    Deque<Integer> q = new ArrayDeque<>();\n    image[sr][sc] = color;\n    q.addLast(sr * n + sc);\n    while (!q.isEmpty()) {\n        int id = q.removeFirst();\n        int r = id / n;\n        int c = id % n;\n        for (int d = 0; d < 4; ++d) {\n            int u = r + delta[d];\n            int v = c + delta[d + 1];\n            if (u >= 0 && u < m && v >= 0 && v < n) {\n                if (image[u][v] == old) {\n                    image[u][v] = color;\n                    q.addLast(u * n + v);\n                }\n            }\n        }\n    }\n    return image;\n}
+case=1 1 1;1 1 0;1 0 1|1|1|2 => [[2, 2, 2], [2, 2, 0], [2, 0, 1]]
+case=1|0|0|1 => [[1]]
+case=1 0;0 1|0|0|2 => [[2, 0], [0, 1]]
+case=2 2 0|0|1|0 => [[0, 0, 0]]
+case=0;0|1|0|99 => [[99], [99]]
+run=int[][] a=in.grid(); in.check(a.length>0 && a.length<=5 && a[0].length<=5,"图像尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,99); int r=in.range(in.num(),0,a.length-1), c=in.range(in.num(),0,a[0].length-1); int k=in.range(in.num(),0,99); return s.floodFill(a,r,c,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[][] floodFill(int[][] image, int sr, int sc, int color) { // 起点改色后入队，每次取出一个像素，检查其四个方向，把仍是原色的邻居立即改色并入队。
+        //< __view.begin("").grid("image",image).show().quiz("网格有几行？", image.length, "每个分号分开上下两行。").step(START, "将起点改成新颜色，把刚发现的同色邻居排队，观察颜色沿四邻域扩散的过程。");
+        int m = image.length; // 读取网格行数。
+        //> __view.begin("").grid("image",image).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = image[0].length; // 读取每行列数。
+        //> __view.begin("").grid("image",image).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int old = image[sr][sc]; // 保存起点原来的颜色。
+        //> __view.begin("").grid("image",image,sr,sc).scalar("old",old).scalar("color",color).show().step(UPDATE_VARIABLE, "保存起点原来的颜色。");
+        //< __view.begin("").scalar("old",old).scalar("color",color).show().step(COMPARE, "新旧颜色是否一致？");
+        if (old == color) { // 新旧颜色是否一致？
+            //< __view.begin("").grid("image",image).show().step(RETURN_FUNCTION, "同色时无需操作。");
+            return image; // 同色时无需操作。
+        }
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        Deque<Integer> q = new ArrayDeque<>(); // 记录已经着色的待扩展像素。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "记录已经着色的待扩展像素。");
+        image[sr][sc] = color; // 先把起点改色。
+        //> __view.begin("").grid("image",image,sr,sc).scalar("color",color).show().step(WRITE, "先把起点改色。");
+        q.addLast(sr * n + sc); // 把起点加入队列。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "把起点加入队列。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int id = q.removeFirst(); // 取出下一个像素。
+            //> __view.begin("").lane("q",QUEUE,q).scalar("id",id).show().step(DEQUEUE, "取出下一个像素。");
+            int r = id / n; // 还原行下标。
+            //> __view.begin("").scalar("id",id).scalar("r",r).show().step(UPDATE_VARIABLE, "还原行下标。");
+            int c = id % n; // 还原列下标。
+            //> __view.begin("").grid("image",image,r,c).scalar("id",id).scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "还原列下标。");
+            for (int d = 0; d < 4; ++d) { // 尝试下一方向。
+            //> __view.begin("").grid("image",image,r,c).scalar("d",d).show().step(ENTER_LOOP, "尝试下一方向。");
+                int u = r + delta[d]; // 计算相邻行号。
+                //> __view.begin("").grid("image",image,r,c).scalar("d",d).scalar("u",u).show().step(UPDATE_VARIABLE, "计算相邻行号。");
+                int v = c + delta[d + 1]; // 计算相邻列号。
+                //> __view.begin("").grid("image",image,r,c).scalar("d",d).scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "计算相邻列号。");
+                //< __view.begin("").grid("image",image,r,c).scalar("u",u).scalar("v",v).show().step(COMPARE, "只处理网格内的邻居。");
+                if (u >= 0 && u < m && v >= 0 && v < n) { // 只处理网格内的邻居。
+                    //< __view.begin("").grid("image",image,u,v).scalar("old",old).show().step(COMPARE, "邻居必须同色且尚未发现。");
+                    if (image[u][v] == old) { // 邻居必须同色且尚未发现。
+                        image[u][v] = color; // 立即改色，避免再次入队。
+                        //> __view.begin("").grid("image",image,u,v).scalar("color",color).show().step(WRITE, "立即改色，避免再次入队。");
+                        q.addLast(u * n + v); // 保留新像素供后续扩展。
+                        //> __view.begin("").lane("q",QUEUE,q).scalar("u",u).scalar("v",v).show().step(ENQUEUE, "保留新像素供后续扩展。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").grid("image",image).show().step(RETURN_FUNCTION, "返回填色完成的图像。");
+        return image; // 返回填色完成的图像。
+    }

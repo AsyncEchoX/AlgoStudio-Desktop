@@ -1,0 +1,66 @@
+name=所有可能的路径 · 显式栈沿路回退
+topics=图论
+format=输入一行邻接矩阵，行间分号分隔，行内空格分隔。转成按编号递增的邻接表后求解，输出嵌套路径列表。
+lc=797
+slug=all-paths-from-source-to-target
+difficulty=2
+boundary=节点数为 2 至 6，输入零一方阵。第 i 行第 j 列的 1 表示从 i 指向 j，不能有自环或其他环。节点编号不一定是拓扑序。
+scene=跟着当前路径走到目标后退回一层，尝试同一个起点的另一个分支。
+pre=无环图中任一路径不可能重复顶点，最多占 n 层。用一个下标就能保存每层下一条待试边。
+idea=从顶点零开始，依次沿当前末点的未试出边前进。若到达目标就复制当前路径。目标或无剩余出边时弹出末点。
+proof=对于任一前缀，算法恰好按编号顺序处理每条可能的下一条边。回退后保留下一条边的位置，所以不会重复。从第一处不同的顶点比较，各分支按字典序输出，全部完整路径都被记录。
+vars=path 保存当前顶点序列，cursor 保存各层下一个邻居下标，d 是当前层号。
+invariant=每轮开始时 path 都是合法前缀，较浅层已选择的出边不会再次使用，返回时可从下一个邻居继续。
+time=O(P + L)。P 是枚举的前缀数，L 为输出路径总长度。每个前缀进出栈一次，保存路径需要复制。
+space=O(n + L)。路径和游标各至多 n 项，答案占 L 个顶点。不含输入邻接表。
+mistakes=保存答案要复制路径。回退时要保留父层游标，在进入新分支时重置子层游标。
+pitch=我用每层一个游标保留进度，沿小编号分支优先深入，走到目标就复制路径，再退回去找下一条。
+template=public List<List<Integer>> allPathsSourceTarget(int[][] graph) {\n    int n = graph.length;\n    List<List<Integer>> out = new ArrayList<>();\n    int[] cursor = new int[n];\n    List<Integer> path = new ArrayList<>(List.of(0));\n    while (!path.isEmpty()) {\n        int d = path.size() - 1;\n        int u = path.get(d);\n        if (u == n - 1) {\n            out.add(new ArrayList<>(path));\n        }\n        if (u == n - 1 || cursor[d] == graph[u].length) {\n            path.remove(d);\n        }\n        else {\n            int v = graph[u][cursor[d]];\n            cursor[d] += 1;\n            path.add(v);\n            cursor[d + 1] = 0;\n        }\n    }\n    return out;\n}
+case=0 1 1 0;0 0 0 1;0 0 0 1;0 0 0 0 => [[0, 1, 3], [0, 2, 3]]
+case=0 0;0 0 => []
+case=0 1;0 0 => [[0, 1]]
+case=0 1 1;0 0 1;0 0 0 => [[0, 1, 2], [0, 2]]
+case=0 0 1 0;0 0 0 1;0 1 0 1;0 0 0 0 => [[0, 2, 1, 3], [0, 2, 3]]
+run=int[][] a=in.grid(); int n=a.length; in.check(n>=2 && n<=6 && a[0].length==n,"需要方阵。"); int[][] g=new int[n][]; int[] d=new int[n]; for(int i=0;i<n;i++) { var row=new ArrayList<Integer>(); for(int j=0;j<n;j++) if(in.range(a[i][j],0,1)==1){row.add(j);d[j]++;} g[i]=row.stream().mapToInt(x->x).toArray(); } for(int i=0;i<n;i++){int k=0; while(k<n && d[k]!=0) k++; in.check(k<n,"图不能有环。"); d[k]=-1; for(int u:g[k]) d[u]--;} return s.allPathsSourceTarget(g);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> allPathsSourceTarget(int[][] graph) { // 从顶点零开始，依次沿当前末点的未试出边前进。若到达目标就复制当前路径。目标或无剩余出边时弹出末点。
+        //< __view.begin("").lane("graph",ARRAY,graph).show().quiz("输入数组长度是多少？", graph.length, "按输入顺序逐个计数。").step(START, "跟着当前路径走到目标后退回一层，尝试同一个起点的另一个分支。");
+        int n = graph.length; // 读取元素个数。
+        //> __view.begin("").lane("graph",ARRAY,graph).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        List<List<Integer>> out = new ArrayList<>(); // 准备存储完整路径。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备存储完整路径。");
+        int[] cursor = new int[n]; // 每层从第一个邻居开始。
+        //> __view.begin("").lane("cursor",ARRAY,cursor).show().step(UPDATE_VARIABLE, "每层从第一个邻居开始。");
+        List<Integer> path = new ArrayList<>(List.of(0)); // 将零号顶点压入路径。
+        //> __view.begin("").lane("path",STACK,path).show().step(UPDATE_VARIABLE, "将零号顶点压入路径。");
+        while (!path.isEmpty()) { // 栈不空就继续试走。
+        //> __view.begin("").lane("path",STACK,path).show().step(ENTER_LOOP, "栈不空就继续试走。");
+            int d = path.size() - 1; // 读取当前深度。
+            //> __view.begin("").lane("path",STACK,path).scalar("d",d).show().step(UPDATE_VARIABLE, "读取当前深度。");
+            int u = path.get(d); // 查看路径末点。
+            //> __view.begin("").lane("path",STACK,path).scalar("u",u).show().step(UPDATE_VARIABLE, "查看路径末点。");
+            //< __view.begin("").scalar("u",u).scalar("n",n).show().step(COMPARE, "是否到达目标顶点？");
+            if (u == n - 1) { // 是否到达目标顶点？
+                out.add(new ArrayList<>(path)); // 保存完整路径副本。
+                //> __view.begin("").lane("path",ARRAY,path).lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "保存完整路径副本。");
+            }
+            //< __view.begin("").lane("cursor",ARRAY,cursor,"d",d).scalar("u",u).show().step(COMPARE, "目标或邻居耗尽时回退。");
+            if (u == n - 1 || cursor[d] == graph[u].length) { // 目标或邻居耗尽时回退。
+                path.remove(d); // 弹出当前末点。
+                //> __view.begin("").lane("path",STACK,path).show().step(UPDATE_VARIABLE, "弹出当前末点。");
+            }
+            else { // 还有未尝试的后继。
+                int v = graph[u][cursor[d]]; // 按邻接表顺序取下一个顶点。
+                //> __view.begin("").lane("graph",ARRAY,graph,"u",u).lane("cursor",ARRAY,cursor,"d",d).scalar("v",v).show().step(UPDATE_VARIABLE, "按邻接表顺序取下一个顶点。");
+                cursor[d] += 1; // 为返回本层保留下次的位置。
+                //> __view.begin("").lane("cursor",ARRAY,cursor,"d",d).show().step(WRITE, "为返回本层保留下次的位置。");
+                path.add(v); // 沿这条边进入下一层。
+                //> __view.begin("").lane("path",STACK,path).scalar("v",v).show().step(UPDATE_VARIABLE, "沿这条边进入下一层。");
+                cursor[d + 1] = 0; // 新前缀从首个邻居开始。
+                //> __view.begin("").lane("cursor",ARRAY,cursor).scalar("d",d).show().step(WRITE, "新前缀从首个邻居开始。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回全部路径。");
+        return out; // 返回全部路径。
+    }

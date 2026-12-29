@@ -1,0 +1,51 @@
+name=供暖器 · 排序后单向移动最近位置
+topics=数组与双指针
+lc=475
+slug=heaters
+difficulty=1
+format=第一行输入房屋位置，第二行输入供暖器位置，输出最小统一半径。
+scene=将两台供暖器分别放在一和九，房屋从一向右移动，找出第二台开始不比第一台远的位置。
+pre=房屋位置递增时，最近的供暖器可以保持不动或向右移动，距离相同时统一选择右侧。
+idea=分别排序房屋和供暖器。顺序处理每间房，只要下一台距离不更远就右移指针。停下后更新已有的最大需求。
+proof=右边一台比左边一台近或相等意味着房屋已经到达两者的中点或更右。后续房屋也满足这一条件，所以被略过的设备无需重查。距离随设备位置先减后增，停止处即是最近值。
+vars=a、h 分别为有序房屋和供暖器位置，j 是当前候选供暖器，distance 为本次最近距离，radius 保存此前最大值。
+invariant=每处理完一间房，j 指向最靠右的最近设备，其左侧设备对之后的房屋不可能提供更短距离。
+time=O(n log(n+1)+m log(m+1))，排序 n 间房和 m 台设备后，两个指针只向右移动。
+space=O(n+m)，包含两份排序副本和排序工作空间。
+boundary=相同坐标的多台设备会连续产生相同距离，必须允许指针越过重复项。
+mistakes=遇到相等距离就停止可能卡在两个相同坐标的设备之间，错过更靠右的最近设备。
+pitch=我把房屋和供暖器都排好，让设备指针跟着房屋一起向右走，下一台一样近也继续移，这样能安全跨过重复坐标。
+template=public int findRadius(int[] houses, int[] heaters) {\n    int n = houses.length;\n    int m = heaters.length;\n    int[] h = heaters.clone();\n    Arrays.sort(h);\n    int radius = 0;\n    int[] a = houses.clone();\n    Arrays.sort(a);\n    int j = 0;\n    for (int i = 0; i < n; ++i) {\n        int x = a[i];\n        while (j + 1 < m && Math.abs(h[j + 1] - x) <= Math.abs(h[j] - x)) {\n            ++j;\n        }\n        int distance = Math.abs(h[j] - x);\n        radius = Math.max(radius, distance);\n    }\n    return radius;\n}
+case=1 2 3|2 => 1
+case=1 2 3 4|1 4 => 1
+case=1 5|2 => 3
+case=5 2 5|5 2 => 0
+run=int[] a=in.ints(); in.range(a.length,1,40); for(int z:a) in.range(z,1,1000000000); int[] b=in.ints(); in.range(b.length,1,40); for(int z:b) in.range(z,1,1000000000); return s.findRadius(a, b);
+%%
+    public int findRadius(int[] houses, int[] heaters) { // 排序后单向移动最近位置。
+        int n = houses.length; // 读取房屋数。
+        //> t.row("房屋",houses).row("供暖器",heaters).step(START,"读取房屋数。");
+        int m = heaters.length; // 读取供暖器数。
+        int[] h = heaters.clone(); // 复制供暖器位置。
+        Arrays.sort(h); // 按位置排序供暖器。
+        //> t.row("有序供暖器",h).step(WRITE,"按位置排序供暖器。");
+        int radius = 0; // 允许房屋和供暖器完全重合。
+        int[] a = houses.clone(); // 准备按坐标处理房屋。
+        Arrays.sort(a); // 保证房屋只向右移动。
+        //> t.row("有序房屋",a).step(WRITE,"保证房屋只向右移动。");
+        int j = 0; // 从最左供暖器开始。
+        for (int i = 0; i < n; ++i) { // 从左至右处理房屋。
+            int x = a[i]; // 记录当前房屋坐标。
+            //> t.use("有序房屋").focus(i).var("x",x).step(READ,"记录当前房屋坐标。");
+            while (j + 1 < m && Math.abs(h[j + 1] - x) <= Math.abs(h[j] - x)) { // 下一台更近或等距时向右移。
+                ++j; // 丢弃不会更近的旧候选。
+                //> t.use("有序供暖器").focus(j).step(MOVE_POINTER,"丢弃不会更近的旧候选。");
+            }
+            int distance = Math.abs(h[j] - x); // 计算最近供暖器距离。
+            //> t.use("有序供暖器").focus(j).quiz("本屋至少需要多大半径？",distance,"取房屋与最近设备的坐标差绝对值。").step(READ,"计算最近供暖器距离。");
+            radius = Math.max(radius, distance); // 最远的最近距离决定半径。
+            //> t.var("distance",distance).var("radius",radius).step(UPDATE_VARIABLE,"最远的最近距离决定半径。");
+        }
+        //< t.var("radius",radius).step(RETURN_FUNCTION,"返回能同时覆盖全部房屋的最小值。");
+        return radius; // 返回能同时覆盖全部房屋的最小值。
+    }
