@@ -1,0 +1,58 @@
+name=最短单词距离 II · 位置索引与双指针
+topics=哈希表,数组与双指针
+format=首行词典，次行每次查询的第一个词，第三行对应第二个词，空格分隔。按查询顺序输出距离列表。
+boundary=词典和查询各 1 至 16 项，词含 1 至 7 个小写字母，两个查询词不同且均存在。
+template=public int[] distances(String[] words,String[] p,String[] q) {\n    int n = words.length;\n    int[] out = new int[p.length];\n    Map<String,List<Integer>> index = new HashMap<>();\n    for (int i = 0; i < n; i++) {\n        index.computeIfAbsent(words[i],k->new ArrayList<>()).add(i);\n    }\n    for (int i = 0; i < p.length; i++) {\n        int best = n;\n        List<Integer> a = index.get(p[i]), b = index.get(q[i]);\n        int x = 0, y = 0;\n        while (x < a.size() && y < b.size()) {\n            int gap = a.get(x)-b.get(y);\n            best = Math.min(best,Math.abs(gap));\n            if (gap < 0) {\n                x++;\n            } else {\n                y++;\n            }\n        }\n        out[i] = best;\n    }\n    return out;\n}
+lc=244
+difficulty=2
+slug=shortest-word-distance-ii
+scene=列出 makes 出现的两个下标，比较指针移动前后离 coding 的距离。
+pre=对同一个词，按原顺序记下的下标自然递增。
+idea=建立词到位置表的映射，每组查询同时扫描两张表，比较当前两项并移动下标较小的一侧。
+proof=若左项较小，它配对右表更大下标只会更远，故当前比较后就能丢弃它。重复直到一表耗尽，所有可能改善答案的组合都已考虑。
+vars=index 映射有序下标表，a 和 b 是本组两表，x 与 y 为游标，best 是最小距离。
+invariant=已越过的项目都不可能与剩余项目形成更短距离。
+time=O(n+Σ(f+g))。预处理 n 个短词，各组扫描两个词的出现次数 f 和 g，按平均散列计。
+space=O(n+q)。各下标存储一次，另有 q 项输出。
+mistakes=应移动更靠前的位置，移动较大项可能错过最近的一对。
+pitch=我把重复查询变成两张位置表的比较，每次只淘汰不可能再改善的一项。
+case=study makes perfect coding makes|coding coding|study makes => [3, 1]
+case=a b|a|b => [1]
+case=a c b c a b|a c|b a => [1, 1]
+run=String[] w=in.words(), p=in.words(), q=in.words(); in.check(w.length>=1 && w.length<=16 && p.length==q.length && p.length>=1 && p.length<=16,"词典与查询各 1 至 16 项，两列查询词等量。"); for(String[] a:new String[][]{w,p,q}) for(String v:a) in.check(v.matches("[a-z]{1,7}"),"每项为 1 至 7 个小写字母。"); var known=new HashSet<>(Arrays.asList(w)); for(int i=0;i<p.length;i++) in.check(known.contains(p[i]) && known.contains(q[i]) && !p[i].equals(q[i]),"查询词须不同且在词典中。"); return s.distances(w,p,q);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] distances(String[] words,String[] p,String[] q) { // 处理固定词典上的多组距离查询。
+        //< __view.begin("").lane("words", ARRAY, words).show().step(START, "原始位置按下标计数。");
+        int n = words.length; // 原始位置按下标计数。
+        int[] out = new int[p.length]; // 准备每组结果。
+        Map<String,List<Integer>> index = new HashMap<>(); // 准备位置索引。
+        for (int i = 0; i < n; i++) { // 按原序登记。
+            index.computeIfAbsent(words[i],k->new ArrayList<>()).add(i); // 追加当前位置。
+            //> __view.begin("").lane("words", ARRAY, words, "i", i).scalar("i", i).lane("index", HASH, index).show().step(WRITE, "追加当前位置。");
+        }
+        for (int i = 0; i < p.length; i++) { // 逐组查询。
+            int best = n; // 取大于可能距离的初值。
+            //> __view.begin("").scalar("best", best).scalar("i", i).lane("p", ARRAY, p, "i", i).lane("q", ARRAY, q, "i", i).show().quiz("当前是第几个查询下标？", i, "取大于可能距离的初值。").step(WRITE, "取大于可能距离的初值。");
+            List<Integer> a = index.get(p[i]), b = index.get(q[i]); // 取出两组有序下标。
+            //> __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).show().step(READ, "取出两组有序下标。");
+            int x = 0, y = 0; // 分别从表头开始。
+            while (x < a.size() && y < b.size()) { // 同时还有可用下标。
+                int gap = a.get(x)-b.get(y); // 求带符号的位置差。
+                //> __view.begin("").scalar("gap", gap).lane("a", ARRAY, a, "x", x).lane("b", ARRAY, b, "y", y).show().step(READ, "求带符号的位置差。");
+                best = Math.min(best,Math.abs(gap)); // 尝试缩小答案。
+                //> __view.begin("").scalar("gap", gap).scalar("best", best).show().step(WRITE, "尝试缩小答案。");
+                if (gap < 0) { // 第一表位置更早。
+                    x++; // 推进第一表。
+                    //> __view.begin("").scalar("x", x).scalar("y", y).show().step(MOVE_POINTER, "推进第一表。");
+                } else { // 第二表位置更早。
+                    y++; // 推进第二表。
+                    //> __view.begin("").scalar("x", x).scalar("y", y).show().step(MOVE_POINTER, "推进第二表。");
+                }
+            }
+            out[i] = best; // 写入本组最小距离。
+            //> __view.begin("").lane("out", RESULT, out, "i", i).scalar("best", best).show().step(WRITE, "写入本组最小距离。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "按查询顺序返回。");
+        return out; // 按查询顺序返回。
+    }

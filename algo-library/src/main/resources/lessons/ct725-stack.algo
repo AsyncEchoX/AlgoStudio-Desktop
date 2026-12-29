@@ -1,0 +1,58 @@
+name=先序遍历构造二叉树 · 递减栈定位父节点
+topics=二叉树
+format=一行输入先序序列。输出紧凑层序，空位置用 null，省略末尾空位。
+boundary=序列含 1 至 32 个互异的键，范围 1 至 1000。必须能构成合法搜索树先序。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode bstFromPreorder(int[] a) {\n    TreeNode root = new TreeNode(a[0]);\n    Deque<TreeNode> stack = new ArrayDeque<>();\n    stack.push(root);\n    for (int i = 1; i < a.length; i++) {\n        TreeNode node = new TreeNode(a[i]);\n        TreeNode parent = null;\n        while (!stack.isEmpty() && stack.peek().val < a[i]) {\n            parent = stack.pop();\n        }\n        if (parent == null) {\n            stack.peek().left = node;\n        } else {\n            parent.right = node;\n        }\n        stack.push(node);\n    }\n    return root;\n}
+lc=1008
+difficulty=2
+slug=construct-binary-search-tree-from-preorder-traversal
+scene=画出处理 8、5、1 后的祖先栈，查看 7 到来时最后离开的节点是谁。
+pre=先序下一项若小于当前值就进入左侧，较大值则要找到首次向右转的祖先。
+idea=让首项建根。每个新键弹出所有比它小的栈顶，若弹过就接到最后弹出者右边，否则接到栈顶左边。
+proof=较小键是前一节点尚未访问的左孩子。较大键表示连续完成若干左分支，最后弹出者正是允许接纳它的最近右转位置，剩余栈顶仍是上界。
+vars=stack 保存仍可右转的祖先，parent 记录最后弹出者，node 是新节点。
+invariant=栈中键从底到顶递减，已建的连接对应读完的先序前缀。
+time=O(n)。每个键只进出栈各一次。
+space=O(h)。栈最多存一条祖先路径，另有输出树。
+mistakes=若连续弹出多个祖先，需要使用最后弹出者作为父节点。
+pitch=我用栈模拟递归回退，用最后弹出的键确定新的右子树应该接在哪里。
+case=8 5 1 7 10 12 => [8, 5, 10, 1, 7, null, 12]
+case=4 => [4]
+case=3 2 1 => [3, 2, null, 1]
+case=1 2 3 => [1, null, 2, null, 3]
+run=int[] a=in.ints(); in.check(a.length<=32,"最多 32 项。"); var seen = new HashSet<Integer>(); for(int x:a) in.check(seen.add(in.range(x,0,1000)),"数字不能重复。"); in.check(a.length>0,"不能为空。"); int low=0; Deque<Integer> ancestors=new ArrayDeque<>(); for(int x:a){ in.check(x>low,"非法先序。"); while(!ancestors.isEmpty() && ancestors.peek()<x) low=ancestors.pop(); ancestors.push(x); } List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.bstFromPreorder(a)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode bstFromPreorder(int[] a) { // 按先序恢复搜索树。
+        //< __view.begin("").lane("a", ARRAY, a).show().step(START, "首项必为根。");
+        TreeNode root = new TreeNode(a[0]); // 首项必为根。
+        Deque<TreeNode> stack = new ArrayDeque<>(); // 准备祖先栈。
+        stack.push(root); // 根先入栈。
+        //> __view.begin("").node("root", root).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "根先入栈。");
+        for (int i = 1; i < a.length; i++) { // 依次接入新键。
+            TreeNode node = new TreeNode(a[i]); // 为当前键创建节点。
+            //> __view.begin("").node("node", node).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前新键是多少？", a[i], "为当前键创建节点。").step(WRITE, "为当前键创建节点。");
+            TreeNode parent = null; // 尚未发生右转。
+            while (!stack.isEmpty() && stack.peek().val < a[i]) { // 沿祖先路径回退。
+                parent = stack.pop(); // 保存右转候选。
+                //> __view.begin("").node("parent", parent).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "保存右转候选。");
+            }
+            if (parent == null) { // 没有弹栈就接左孩子。
+                stack.peek().left = node; // 进入当前左侧。
+                //> __view.begin("").node("root", root).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "进入当前左侧。");
+            } else { // 找到右转点。
+                parent.right = node; // 接入右子树。
+                //> __view.begin("").node("root", root).node("parent", parent).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "接入右子树。");
+            }
+            stack.push(node); // 新节点成为最新候选。
+            //> __view.begin("").lane("stack", STACK, stack).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "新节点成为最新候选。");
+        }
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "交回完整搜索树。");
+        return root; // 交回完整搜索树。
+    }

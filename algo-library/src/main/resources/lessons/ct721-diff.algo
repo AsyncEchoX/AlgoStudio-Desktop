@@ -1,0 +1,65 @@
+name=亲密字符串 · 定位差异并交叉核对
+topics=字符串
+format=分两行输入原串和目标串，输出 true 或 false。
+boundary=每串包含 1 至 40 个小写字母。两个字符串允许相等，交换下标必须不同。
+template=public boolean buddyStrings(String a,String b) {\n    int n = a.length();\n    if (n != b.length()) {\n        return false;\n    }\n    List<Integer> diff = new ArrayList<>();\n    Set<Character> seen = new HashSet<>();\n    boolean repeat = false;\n    for (int i = 0; i < n; i++) {\n        char c = a.charAt(i);\n        if (seen.contains(c)) {\n            repeat = true;\n        }\n        seen.add(c);\n        if (c != b.charAt(i)) {\n            diff.add(i);\n        }\n    }\n    if (diff.isEmpty()) {\n        return repeat;\n    }\n    if (diff.size() != 2) {\n        return false;\n    }\n    int x = diff.get(0), y = diff.get(1);\n    return a.charAt(x)==b.charAt(y) && a.charAt(y)==b.charAt(x);\n}
+lc=859
+difficulty=1
+slug=buddy-strings
+scene=对照 ab 与 ba 的两个差异位置，再把目标也换成 ab，检查相同串的特殊情况。
+pre=互换不同字母会恰好产生两个差异，互换同值字母没有差异。
+idea=统计差异位置并记录是否有重复字母。零处差异须有重复，恰好两处须能交叉匹配。
+proof=其他位置交换后不变，因此一处或超过两处差异无法解决。两处必须互换且相互匹配，零处只能交换相同字母。
+vars=diff 保存差异下标，seen 记录字母，repeat 标记原串是否有重复。
+invariant=每轮处理后差异和重复信息都准确覆盖已读前缀。
+time=O(n)。扫描所有下标一次。
+space=O(n)。保存全部不同下标及固定字母表。
+mistakes=两串相等仍然必须交换一次，不能跳过重复检查。
+pitch=我分零处和两处差异分别验证，前者看重复，后者看互换能否对齐。
+case=ab|ba => true
+case=ab|ab => false
+case=aa|aa => true
+case=a|aa => false
+case=abc|abd => false
+run=String a=in.line(); in.check(a.matches("[a-z]{1,40}"),"请输入长度为 1 至 40 的小写字母串。"); String b=in.line(); in.check(b.matches("[a-z]{1,40}"),"请输入长度为 1 至 40 的小写字母串。"); return s.buddyStrings(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean buddyStrings(String a,String b) { // 判断一次交换能否得到目标。
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().step(START, "读入原长度。");
+        int n = a.length(); // 读入原长度。
+        //< __view.begin("").scalar("n", n).show().step(COMPARE, "交换不会改变长度。");
+        if (n != b.length()) { // 交换不会改变长度。
+            //< __view.begin("").scalar("n", n).show().step(RETURN_FUNCTION, "长度不符。");
+            return false; // 长度不符。
+        }
+        List<Integer> diff = new ArrayList<>(); // 记录差异。
+        Set<Character> seen = new HashSet<>(); // 记录已见字母。
+        boolean repeat = false; // 尚无重复。
+        for (int i = 0; i < n; i++) { // 逐位比较。
+            char c = a.charAt(i); // 读出原字母。
+            //> __view.begin("").lane("a", STRING, a, "i", i).scalar("i", i).scalar("c", c).show().quiz("当前下标是多少？", i, "读出原字母。").step(READ, "读出原字母。");
+            if (seen.contains(c)) { // 检查重复。
+                repeat = true; // 有同值交换机会。
+                //> __view.begin("").scalar("c", c).scalar("repeat", repeat).show().step(WRITE, "有同值交换机会。");
+            }
+            seen.add(c); // 登记本字母。
+            //> __view.begin("").lane("seen", HASH, seen).scalar("c", c).show().step(INSERT, "登记本字母。");
+            if (c != b.charAt(i)) { // 记录错位。
+                diff.add(i); // 加入差异表。
+                //> __view.begin("").lane("diff", ARRAY, diff).scalar("i", i).show().step(WRITE, "加入差异表。");
+            }
+        }
+        //< __view.begin("").lane("diff", ARRAY, diff).scalar("repeat", repeat).show().step(COMPARE, "检查两串完全相等的情形。");
+        if (diff.isEmpty()) { // 检查两串完全相等的情形。
+            //< __view.begin("").scalar("repeat", repeat).show().step(RETURN_FUNCTION, "必须能交换同值字母。");
+            return repeat; // 必须能交换同值字母。
+        }
+        if (diff.size() != 2) { // 只有两处差异可以修复。
+            //< __view.begin("").lane("diff", ARRAY, diff).show().step(RETURN_FUNCTION, "差异数不合法。");
+            return false; // 差异数不合法。
+        }
+        int x = diff.get(0), y = diff.get(1); // 取出两处下标。
+        //> __view.begin("").scalar("x", x).scalar("y", y).show().step(READ, "取出两处下标。");
+        //< __view.begin("").scalar("x", x).scalar("y", y).lane("a", STRING, a).lane("b", STRING, b).show().step(RETURN_FUNCTION, "交叉核对两位。");
+        return a.charAt(x)==b.charAt(y) && a.charAt(y)==b.charAt(x); // 交叉核对两位。
+    }

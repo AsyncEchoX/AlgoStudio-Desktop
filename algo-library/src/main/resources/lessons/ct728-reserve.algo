@@ -1,0 +1,74 @@
+name=避免洪水泛滥 · 回填最早晴天
+topics=贪心,栈队列与堆
+format=输入一行按日期排列的整数，以空格分隔。输出逐日安排或空列表。
+lc=1488
+slug=avoid-flood-in-the-city
+difficulty=2
+boundary=天数为 1 至 24，湖编号为 1 至 1000000000。下雨日输出 -1，晴天输出抽干的正整数湖号。允许多种有效方案，演示优先处理下一场雨最近的湖，空闲日填 1。
+scene=先把晴天留成可填写的空位，直到同一座湖第二次下雨才决定哪一天必须为它抽水。
+pre=按降雨时间扫描时，需要处理的同湖间隔按右端点递增出现。可用日期必须严格位于两端之间。
+idea=记录各湖上次下雨时间和所有空闲晴天。再次遇到同湖时，扫描此前空位，找上次降雨之后最早的一天回填，找不到则无解。
+proof=若某个可行安排使用更晚的晴天，可以改用当前最早空位。原先占用早日的未来任务可改到较晚的一天，因为它的截止日更晚，且早日已在其释放日期之后。交换不会减少后续可行性。
+vars=last 保存每个湖的上次降雨日，out 用零暂存空闲晴天，j 寻找满足时间限制的第一个位置。
+invariant=扫描到第 i 天之前，所有已闭合的同湖降雨间隔都已占用不同晴天，尚未使用的位置保留为零。
+time=期望 O(n²)。每个重复降雨日最多检查此前的 n 个位置，哈希操作按平均常数时间计。
+space=O(n)。每座湖只保存最近日期，返回数组兼作晴天占用表。
+mistakes=不能使用上次降雨以前的晴天，回填后还要更新最近日期。最后别忘了补齐空闲晴天。
+pitch=我按第二场雨出现的顺序安排排水，每次给它找两场雨之间最早还没用的晴天，给未来留下较晚的位置。
+template=public int[] avoidFlood(int[] rains) {\n    int n = rains.length;\n    int[] out = new int[n];\n    Map<Integer,Integer> last = new HashMap<>();\n    for (int i = 0; i < n; ++i) {\n        int lake = rains[i];\n        if (lake > 0) {\n            out[i] = -1;\n            if (last.containsKey(lake)) {\n                int j = last.get(lake) + 1;\n                while (j < i && out[j] != 0) {\n                    j += 1;\n                }\n                if (j == i) {\n                    return new int[0];\n                }\n                out[j] = lake;\n            }\n            last.put(lake,i);\n        }\n    }\n    for (int i = 0; i < n; ++i) {\n        if (out[i] == 0) {\n            out[i] = 1;\n        }\n    }\n    return out;\n}
+case=1 2 0 0 2 1 => [-1, -1, 2, 1, -1, -1]
+case=1 2 1 => []
+case=0 0 => [1, 1]
+case=1 2 3 => [-1, -1, -1]
+case=10 0 10 0 10 => [-1, 10, -1, 10, -1]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=24,"数据尺寸无效。"); for(int x:a) in.range(x,0,1000000000); return s.avoidFlood(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] avoidFlood(int[] rains) { // 记录各湖上次下雨时间和所有空闲晴天。再次遇到同湖时，扫描此前空位，找上次降雨之后最早的一天回填，找不到则无解。
+        //< __view.begin("").lane("rains",ARRAY,rains).show().quiz("输入数组长度是多少？", rains.length, "按输入顺序逐个计数。").step(START, "先把晴天留成可填写的空位，直到同一座湖第二次下雨才决定哪一天必须为它抽水。");
+        int n = rains.length; // 读取元素个数。
+        //> __view.begin("").lane("rains",ARRAY,rains).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] out = new int[n]; // 每一天保留一个输出位置。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "每一天保留一个输出位置。");
+        Map<Integer,Integer> last = new HashMap<>(); // 建立湖号到日期的映射。
+        //> __view.begin("").lane("last",HASH,last).show().step(UPDATE_VARIABLE, "建立湖号到日期的映射。");
+        for (int i = 0; i < n; ++i) { // 按日期顺序处理。
+        //> __view.begin("").lane("rains",ARRAY,rains,"i",i).lane("out",RESULT,out,"i",i).show().step(ENTER_LOOP, "按日期顺序处理。");
+            int lake = rains[i]; // 读取当日天气。
+            //> __view.begin("").scalar("lake",lake).scalar("i",i).show().step(UPDATE_VARIABLE, "读取当日天气。");
+            //< __view.begin("").scalar("lake",lake).show().step(COMPARE, "下雨时不能排水。");
+            if (lake > 0) { // 下雨时不能排水。
+                out[i] = -1; // 标记当前降雨日。
+                //> __view.begin("").lane("out",RESULT,out,"i",i).show().step(WRITE, "标记当前降雨日。");
+                //< __view.begin("").scalar("lake",lake).lane("last",HASH,last).show().step(COMPARE, "如果同湖此前已经满过。");
+                if (last.containsKey(lake)) { // 如果同湖此前已经满过。
+                    int j = last.get(lake) + 1; // 从上次降雨的下一天开始找。
+                    //> __view.begin("").scalar("j",j).scalar("i",i).show().step(UPDATE_VARIABLE, "从上次降雨的下一天开始找。");
+                    while (j < i && out[j] != 0) { // 跳过下雨或已被占用的日子。
+                    //> __view.begin("").lane("out",RESULT,out,"j",j).show().step(ENTER_LOOP, "跳过下雨或已被占用的日子。");
+                        j += 1; // 检查更晚一天。
+                        //> __view.begin("").scalar("j",j).show().step(UPDATE_VARIABLE, "检查更晚一天。");
+                    }
+                    //< __view.begin("").scalar("j",j).scalar("i",i).show().step(COMPARE, "有没有合适的空闲晴天？");
+                    if (j == i) { // 有没有合适的空闲晴天？
+                        //< __view.begin("").scalar("i",i).scalar("j",j).show().step(RETURN_FUNCTION, "没有可用晴天，无法安排。");
+                        return new int[0]; // 没有可用晴天，无法安排。
+                    }
+                    out[j] = lake; // 为该湖回填一次排水。
+                    //> __view.begin("").lane("out",RESULT,out,"j",j).scalar("lake",lake).show().step(WRITE, "为该湖回填一次排水。");
+                }
+                last.put(lake,i); // 更新最新降雨日。
+                //> __view.begin("").lane("last",HASH,last).show().step(UPDATE_VARIABLE, "更新最新降雨日。");
+            }
+        }
+        for (int i = 0; i < n; ++i) { // 检查尚未回填的位置。
+        //> __view.begin("").lane("out",RESULT,out,"i",i).show().step(ENTER_LOOP, "检查尚未回填的位置。");
+            //< __view.begin("").lane("out",RESULT,out,"i",i).show().step(COMPARE, "该晴天是否仍空闲？");
+            if (out[i] == 0) { // 该晴天是否仍空闲？
+                out[i] = 1; // 任选一号湖。
+                //> __view.begin("").lane("out",RESULT,out,"i",i).show().step(WRITE, "任选一号湖。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回逐日排水日程。");
+        return out; // 返回逐日排水日程。
+    }

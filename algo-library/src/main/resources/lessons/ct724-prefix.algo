@@ -1,0 +1,50 @@
+name=文件的最长绝对路径 · 按深度保存路径前缀长度
+topics=栈队列与堆
+format=一行输入，分号表示换行，每个前导 > 表示一个制表符。输出最长文件路径长度。
+boundary=输入长 1 至 200，名称含英文字母、数字、点、空格、下划线或短横线，不能为空白，子项必须有父目录。
+template=public int lengthLongestPath(String input) {\n    int best = 0;\n    int[] prefix = new int[input.length()+2];\n    for (String entry : input.split(String.valueOf((char)10))) {\n        int d = 0;\n        while (entry.charAt(d) == 9) {\n            d++;\n        }\n        String name = entry.substring(d);\n        int length = prefix[d]+name.length();\n        prefix[d+1] = length+1;\n        if (name.contains(".")) {\n            best = Math.max(best,length);\n        }\n    }\n    return best;\n}
+lc=388
+difficulty=2
+slug=longest-absolute-file-path
+scene=检查两个同级子目录的长度怎样覆盖同一个位置，随后文件接到哪个目录。
+pre=父目录到当前项之间还要计入一个路径分隔符。
+idea=预留深度零的空前缀，当前名称加上同深度前缀得到路径长度，再为下一层存入长度加一。
+proof=缩进规则保证每个新条目的祖先都在更浅层最近出现。覆盖同深度的旧记录不会影响后续，因为旧分支已经结束。
+vars=prefix 存到各层之前的长度，d 为深度，length 是当前路径长度，best 只统计文件。
+invariant=当前项读取时 prefix[d] 已包含全部祖先名称及每个祖先之后的斜线。
+time=O(n)。总计只检查输入中 n 个字符对应的条目与名称。
+space=O(n)。长度表按输入规模分配，分行文本也在此范围内。
+mistakes=斜线只计入留给下一层的前缀，当前文件末尾没有斜线。
+pitch=我按层记录路径前缀长度，让每个条目直接继承正确父目录的完整长度。
+case=dir;>subdir1;>subdir2;>>file.ext => 20
+case=a => 0
+case=a.txt => 5
+case=abc;>x.y;d;>z => 7
+run=String t=in.line(); in.check(t.length()<=200,"演示串至多 200 字符。"); int max=0; for(String x:t.split(";",-1)){int d=0; while(d<x.length() && x.charAt(d)==62) d++; String name=x.substring(d); in.check(d<=max && name.matches("[A-Za-z0-9. _-]+") && !name.isBlank(),"名称为空、含非法字符或缺少父目录。"); max=name.contains(".") ? d : d+1;} return s.lengthLongestPath(t.replace((char)59,(char)10).replace((char)62,(char)9));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int lengthLongestPath(String input) { // 统计最长文件路径。
+        //< __view.begin("").lane("input", STRING, input).show().step(START, "还没有文件。");
+        int best = 0; // 还没有文件。
+        int[] prefix = new int[input.length()+2]; // 顶层没有祖先路径。
+        for (String entry : input.split(String.valueOf((char)10))) { // 每行对应一项。
+            int d = 0; // 从顶层开始计算缩进。
+            while (entry.charAt(d) == 9) { // 统计制表符。
+                d++; // 增加一个层级。
+                //> __view.begin("").scalar("d", d).show().step(WRITE, "增加一个层级。");
+            }
+            String name = entry.substring(d); // 去掉缩进得到名称。
+            //> __view.begin("").scalar("name", name).scalar("d", d).show().quiz("当前项深度是多少？", d, "去掉缩进得到名称。").step(READ, "去掉缩进得到名称。");
+            int length = prefix[d]+name.length(); // 加上本项名称长度。
+            //> __view.begin("").scalar("d", d).scalar("name", name).scalar("length", length).show().step(WRITE, "加上本项名称长度。");
+            prefix[d+1] = length+1; // 为子项预留一个斜线。
+            //> __view.begin("").scalar("length", length).scalar("d", d).show().step(WRITE, "为子项预留一个斜线。");
+            //< __view.begin("").scalar("name", name).scalar("length", length).show().step(COMPARE, "只有文件参与最大值比较。");
+            if (name.contains(".")) { // 只有文件参与最大值比较。
+                best = Math.max(best,length); // 更新最长路径。
+                //> __view.begin("").scalar("best", best).scalar("length", length).scalar("name", name).show().step(WRITE, "更新最长路径。");
+            }
+        }
+        //< __view.begin("").scalar("best", best).show().step(RETURN_FUNCTION, "报告最长文件路径。");
+        return best; // 报告最长文件路径。
+    }

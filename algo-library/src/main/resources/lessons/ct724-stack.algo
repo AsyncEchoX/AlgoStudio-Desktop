@@ -1,0 +1,57 @@
+name=文件的最长绝对路径 · 路径栈回退至父目录
+topics=栈队列与堆
+format=一行输入，分号表示换行，每个前导 > 表示一个制表符。输出最长文件路径长度。
+boundary=输入长 1 至 200，名称含英文字母、数字、点、空格、下划线或短横线，不能为空白，子项必须有父目录。
+template=public int lengthLongestPath(String input) {\n    int best = 0;\n    Deque<Integer> stack = new ArrayDeque<>();\n    int sum = 0;\n    for (String entry : input.split(String.valueOf((char)10))) {\n        int d = 0;\n        while (entry.charAt(d) == 9) {\n            d++;\n        }\n        String name = entry.substring(d);\n        while (stack.size() > d) {\n            sum -= stack.pop();\n        }\n        stack.push(name.length());\n        sum += name.length();\n        int length = sum+d;\n        if (name.contains(".")) {\n            best = Math.max(best,length);\n        }\n    }\n    return best;\n}
+lc=388
+difficulty=2
+slug=longest-absolute-file-path
+scene=从深层文件切回顶层时，逐项弹出已经离开的路径并观察长度变化。
+pre=路径中每个条目对应一个名称长度，当前层数决定保留多少项。
+idea=维护一栈名称长度和它们的和。先弹到当前深度，再压入本项。路径长度等于名称总长加深度。
+proof=当前深度为 d 时只有前 d 项仍是祖先，之后的都已退出。删除这些项再加入新项恰好恢复真实路径，d 也是路径中的分隔符数量。
+vars=stack 保存各段字符数，sum 为名称总长度，d 为深度，best 是文件最大值。
+invariant=处理完一项时栈从底到顶依次描述该项的所有祖先及自身。
+time=O(n)。每项最多入栈和出栈一次，扫描名称总长不超过 n。
+space=O(n)。栈至多保留一条完整路径，分行占线性空间。
+mistakes=同级新项也要先弹出上一个同级项，否则会被当作子项。
+pitch=我用栈表示当前路径，每遇到缩进变浅就弹出旧项，再加上斜线数得到实际长度。
+case=dir;>subdir1;>subdir2;>>file.ext => 20
+case=a => 0
+case=a.txt => 5
+case=abc;>x.y;d;>z => 7
+run=String t=in.line(); in.check(t.length()<=200,"演示串至多 200 字符。"); int max=0; for(String x:t.split(";",-1)){int d=0; while(d<x.length() && x.charAt(d)==62) d++; String name=x.substring(d); in.check(d<=max && name.matches("[A-Za-z0-9. _-]+") && !name.isBlank(),"名称为空、含非法字符或缺少父目录。"); max=name.contains(".") ? d : d+1;} return s.lengthLongestPath(t.replace((char)59,(char)10).replace((char)62,(char)9));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int lengthLongestPath(String input) { // 统计最长文件路径。
+        //< __view.begin("").lane("input", STRING, input).show().step(START, "还没有文件。");
+        int best = 0; // 还没有文件。
+        Deque<Integer> stack = new ArrayDeque<>(); // 记录路径各段长度。
+        int sum = 0; // 初始没有名称。
+        for (String entry : input.split(String.valueOf((char)10))) { // 每行对应一项。
+            int d = 0; // 从顶层开始计算缩进。
+            while (entry.charAt(d) == 9) { // 统计制表符。
+                d++; // 增加一个层级。
+                //> __view.begin("").scalar("d", d).show().step(WRITE, "增加一个层级。");
+            }
+            String name = entry.substring(d); // 去掉缩进得到名称。
+            //> __view.begin("").scalar("name", name).scalar("d", d).show().quiz("当前项深度是多少？", d, "去掉缩进得到名称。").step(READ, "去掉缩进得到名称。");
+            while (stack.size() > d) { // 删除已经退出的段。
+                sum -= stack.pop(); // 扣除该段名称长度。
+                //> __view.begin("").lane("stack", STACK, stack).scalar("sum", sum).scalar("d", d).show().step(POP, "扣除该段名称长度。");
+            }
+            stack.push(name.length()); // 加入本项。
+            //> __view.begin("").lane("stack", STACK, stack).scalar("name", name).show().step(PUSH, "加入本项。");
+            sum += name.length(); // 累计名称长度。
+            //> __view.begin("").lane("stack", STACK, stack).scalar("sum", sum).show().step(WRITE, "累计名称长度。");
+            int length = sum+d; // 每个祖先贡献一个分隔符。
+            //> __view.begin("").scalar("sum", sum).scalar("d", d).scalar("length", length).show().step(WRITE, "每个祖先贡献一个分隔符。");
+            //< __view.begin("").scalar("name", name).scalar("length", length).show().step(COMPARE, "只有文件参与最大值比较。");
+            if (name.contains(".")) { // 只有文件参与最大值比较。
+                best = Math.max(best,length); // 更新最长路径。
+                //> __view.begin("").scalar("best", best).scalar("length", length).scalar("name", name).show().step(WRITE, "更新最长路径。");
+            }
+        }
+        //< __view.begin("").scalar("best", best).show().step(RETURN_FUNCTION, "报告最长文件路径。");
+        return best; // 报告最长文件路径。
+    }

@@ -2049,6 +2049,25 @@ public final class RandomInputs {
             case "ct713-recursive" -> "(let a "+pick(1,9)+" b (mult a "+pick(2,8)+") (add b (let a 2 (mult a a))))";
             case "ct717-starts" -> { int v=pick(1,9); yield lines(line(v,2,3),line(1,v,4,2,1,2,1,3)); }
             case "ct719-down" -> tree("invert");
+            case "ct723-prefix" -> {
+                String a=word("abc",pick(1,3));
+                yield "{a,c}"+a+"{d,b,a}"+word("xyz",2);
+            }
+            case "ct726-cross" -> {
+                int[][] p=new int[pick(3,8)][2];
+                int[] xs=distinct(p.length,-12,12);
+                for(int i=0;i<p.length;i++){p[i][0]=xs[i];p[i][1]=pick(-9,9);}
+                yield grid(p);
+            }
+            case "ct722-gates" -> number(1, 16);
+            case "ct728-urgent" -> line(values(length(), 0, 3));
+            case "ct730-lazy" -> lines(2,2,6, "set A1 " + pick(-10,10), "set B1 " + pick(-10,10),
+                    "sum A2 A1:B1", "sum B2 A2 A1", "set A1 " + pick(2,20), "get B2");
+            case "ct721-diff" -> { String w=word("abc",length()); yield lines(w,w.substring(1,2)+w.charAt(0)+w.substring(2)); }
+            case "ct724-prefix" -> "root;>a;>>"+word("abc",length())+".txt;>file.x";
+            case "ct725-bound" -> { int x=pick(10,80); yield line(x,x-5,x-7,x-2,x+2,x+6); }
+            case "ct727-cycle-entry" -> sample("cycle-entry");
+            case "ct729-lists" -> lines("a b c "+word("abc",3)+" b a","a b c","b c a");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

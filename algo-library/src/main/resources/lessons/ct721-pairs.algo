@@ -1,0 +1,57 @@
+name=亲密字符串 · 逐对试交换
+topics=字符串
+format=分两行输入原串和目标串，输出 true 或 false。
+boundary=每串包含 1 至 40 个小写字母。两个字符串允许相等，交换下标必须不同。
+template=public boolean buddyStrings(String a,String b) {\n    int n = a.length();\n    if (n != b.length()) {\n        return false;\n    }\n    char[] s = a.toCharArray();\n    for (int i = 0; i < n; i++) {\n        for (int j = i+1; j < n; j++) {\n            char temp = s[i];\n            s[i] = s[j];\n            s[j] = temp;\n            boolean ok = new String(s).equals(b);\n            s[j] = s[i];\n            s[i] = temp;\n            if (ok) {\n                return true;\n            }\n        }\n    }\n    return false;\n}
+lc=859
+difficulty=1
+slug=buddy-strings
+scene=把原串每对位置都交换一次，每次对照目标再恢复，看看哪一对最先命中。
+pre=任意合法交换都可以唯一写成下标 i 小于 j 的一对位置。
+idea=复制原串，枚举所有位置对，试交换、比较整串并恢复。发现相等立即成功。
+proof=枚举恰好覆盖所有不同下标对。每轮结束恢复原串，因而每个候选都只经历一次交换，比较结果正是所求。
+vars=s 保存试交换副本，i 和 j 是两个位置，ok 是当次比较结果。
+invariant=每次试交换之前 s 都等于原串。
+time=O(n³)。共有 O(n²) 对位置，每次比较至多 n 项。
+space=O(n)。可修改副本和比较字符串至多长 n。
+mistakes=忘记恢复会把多次交换累积起来，产生错误成功。
+pitch=我直接验证每对位置的效果，每轮都从原串开始，适合作为小规模对照。
+case=ab|ba => true
+case=ab|ab => false
+case=aa|aa => true
+case=a|aa => false
+case=abc|abd => false
+run=String a=in.line(); in.check(a.matches("[a-z]{1,40}"),"请输入长度为 1 至 40 的小写字母串。"); String b=in.line(); in.check(b.matches("[a-z]{1,40}"),"请输入长度为 1 至 40 的小写字母串。"); return s.buddyStrings(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean buddyStrings(String a,String b) { // 判断一次交换能否得到目标。
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().step(START, "读入原长度。");
+        int n = a.length(); // 读入原长度。
+        //< __view.begin("").scalar("n", n).show().step(COMPARE, "交换不会改变长度。");
+        if (n != b.length()) { // 交换不会改变长度。
+            //< __view.begin("").scalar("n", n).show().step(RETURN_FUNCTION, "长度不符。");
+            return false; // 长度不符。
+        }
+        char[] s = a.toCharArray(); // 准备副本。
+        //> __view.begin("").lane("s", ARRAY, s).show().step(WRITE, "准备副本。");
+        for (int i = 0; i < n; i++) { // 选择第一处。
+            for (int j = i+1; j < n; j++) { // 第二处严格在后。
+                char temp = s[i]; // 暂存旧值。
+                //> __view.begin("").lane("s", ARRAY, s, "i", i).scalar("i", i).scalar("j", j).show().quiz("第二处下标是多少？", j, "暂存旧值。").step(READ, "暂存旧值。");
+                s[i] = s[j]; // 先改第一位。
+                s[j] = temp; // 完成交换。
+                //> __view.begin("").lane("s", ARRAY, s).scalar("i", i).scalar("j", j).show().step(WRITE, "完成交换。");
+                boolean ok = new String(s).equals(b); // 整串对照目标。
+                //> __view.begin("").lane("s", ARRAY, s).lane("b", STRING, b).scalar("ok", ok).show().step(COMPARE, "整串对照目标。");
+                s[j] = s[i]; // 恢复第二项。
+                s[i] = temp; // 恢复第一项。
+                //> __view.begin("").lane("s", ARRAY, s).scalar("i", i).scalar("j", j).show().step(WRITE, "恢复第一项。");
+                if (ok) { // 已经命中。
+                    //< __view.begin("").scalar("i", i).scalar("j", j).show().step(RETURN_FUNCTION, "有一对可行。");
+                    return true; // 有一对可行。
+                }
+            }
+        }
+        //< __view.begin("").scalar("n", n).show().step(RETURN_FUNCTION, "所有位置对均失败。");
+        return false; // 所有位置对均失败。
+    }

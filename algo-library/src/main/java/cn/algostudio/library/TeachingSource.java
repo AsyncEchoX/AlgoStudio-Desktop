@@ -109,6 +109,9 @@ final class TeachingSource {
             case "ct674-merge-arrays-sort" -> "merge-arrays-sort";
             case "ct710-partition-list-tails" -> "partition-list-tails";
             case "ct710-partition-list-splice" -> "partition-list-splice";
+            case "ct727-cycle-entry" -> "cycle-entry";
+            case "ct727-cycle-entry-set" -> "cycle-entry-set";
+            case "ct727-cycle-entry-length" -> "cycle-entry-length";
             default -> id;
         };
     }

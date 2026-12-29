@@ -1,0 +1,83 @@
+name=打印零与奇偶数 · 条件变量等待轮次
+topics=基础算法,技巧
+format=输入一行整数 n。输出一行由三个线程共同写成的字符串。
+lc=1116
+slug=print-zero-even-odd
+difficulty=2
+boundary=整数 n 在 1 至 20 之间。三个线程均实际启动。数字按十进制整体写入，例如十前面只有一个零。主线程等待全部结束后回放实际日志。
+scene=把零和数字的写入统一编号，观察唤醒时尚未轮到的线程如何重新进入等待。
+pre=互斥锁保护轮次和日志。条件变量等待期间释放锁，醒来后重新获得锁并再检查条件。
+idea=预先确定各位置的负责角色。线程遇到属于自己的任务后等待轮次与位置一致，写入、推进轮次，再通知其他等待者。
+proof=检查和推进在同一把锁中完成，因而同一轮不可能有两次成功写入。通知所有等待者且循环检查，使正确角色能在条件成立后继续，不会因其他角色先醒而写乱。
+vars=owner 是任务角色表，turn 表示接下来要写入的位置，ready 通知轮次改变，log 只记录真实写入。
+invariant=持锁检查时，日志恰好已有 turn 项，只有下一项的负责线程能通过检查。
+time=O(n + L)。固定三个线程，每轮最多唤醒常数个角色，另需拼接 L 个字符，不计调度等待及额外虚假唤醒。
+space=O(n + L)。任务表和日志共占线性项数，字符串长度为 L，共享一把锁和一个条件变量。
+mistakes=通知并不等于获得写入资格。必须循环检查轮次，否则错误的工作线程也可能被唤醒。
+pitch=我让三个线程共用一个轮次，谁的输出位置等于轮次谁才能写，写完推进一次并通知其他人。
+template=public String zeroEvenOdd(int n) {\n    int size = 2 * n;\n    int[] owner = new int[size];\n    for (int i = 0; i < size; ++i) {\n        owner[i] = i % 2 == 0 ? 0 : 1 + (i / 2) % 2;\n    }\n    List<String> log = new ArrayList<>();\n    var lock = new java.util.concurrent.locks.ReentrantLock();\n    var ready = lock.newCondition();\n    int[] turn = {0};\n    var jobs = new java.util.concurrent.CompletableFuture<?>[3];\n    for (int r = 0; r < 3; ++r) {\n        int role = r;\n        jobs[r] = java.util.concurrent.CompletableFuture.runAsync(() -> {\n            for (int i = 0; i < size; ++i) {\n                if (owner[i] != role) {\n                    continue;\n                }\n                lock.lock();\n                while (turn[0] != i) {\n                    ready.awaitUninterruptibly();\n                }\n                String token = role == 0 ? "0" : Integer.toString(i / 2 + 1);\n                log.add(token);\n                ++turn[0];\n                ready.signalAll();\n                lock.unlock();\n            }\n        }, command -> new Thread(command).start());\n    }\n    for (var job : jobs) {\n        job.join();\n    }\n    StringBuilder out = new StringBuilder();\n    for (int i = 0; i < size; ++i) {\n        out.append(log.get(i));\n    }\n    return out.toString();\n}
+case=3 => 010203
+case=1 => 01
+case=2 => 0102
+case=5 => 0102030405
+case=10 => 010203040506070809010
+run=int n=in.range(in.num(),1,20); return s.zeroEvenOdd(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String zeroEvenOdd(int n) { // 预先确定各位置的负责角色。线程遇到属于自己的任务后等待轮次与位置一致，写入、推进轮次，再通知其他等待者。
+        //< __view.begin("").scalar("n",n).show().quiz("一共要打印几次零？", n, "每个正整数之前各一次。").step(START, "把零和数字的写入统一编号，观察唤醒时尚未轮到的线程如何重新进入等待。");
+        int size = 2 * n; // 每个整数对应零和数字两项。
+        //> __view.begin("").scalar("size",size).scalar("n",n).show().quiz("共有几次独立写入？", size, "每个数字无论位数多少都只写一次。").step(UPDATE_VARIABLE, "每个整数对应零和数字两项。");
+        int[] owner = new int[size]; // 线程零打印零，线程一打印正奇数，线程二打印正偶数。
+        //> __view.begin("").lane("owner",ARRAY,owner).show().step(UPDATE_VARIABLE, "线程零打印零，线程一打印正奇数，线程二打印正偶数。");
+        for (int i = 0; i < size; ++i) { // 为各位置指定唯一写入角色。
+        //> __view.begin("").lane("owner",ARRAY,owner,"i",i).show().step(ENTER_LOOP, "为各位置指定唯一写入角色。");
+            owner[i] = i % 2 == 0 ? 0 : 1 + (i / 2) % 2; // 偶数位置交给零线程，其余位置由奇偶线程交替处理。
+            //> __view.begin("").lane("owner",ARRAY,owner,"i",i).show().step(UPDATE_VARIABLE, "偶数位置交给零线程，其余位置由奇偶线程交替处理。");
+        }
+        List<String> log = new ArrayList<>(); // 工作线程在同步保护下依次追加实际输出。
+        //> __view.begin("").lane("owner",ARRAY,owner).scalar("size",size).show().step(UPDATE_VARIABLE, "工作线程在同步保护下依次追加实际输出。");
+        var lock = new java.util.concurrent.locks.ReentrantLock(); // 使用同一把锁保护轮次和输出。
+        //> __view.begin("").lane("owner",ARRAY,owner).scalar("size",size).show().step(UPDATE_VARIABLE, "使用同一把锁保护轮次和输出。");
+        var ready = lock.newCondition(); // 等待轮次变化的条件变量。
+        //> __view.begin("").lane("owner",ARRAY,owner).scalar("size",size).show().step(UPDATE_VARIABLE, "等待轮次变化的条件变量。");
+        int[] turn = {0}; // 下一次允许写入的位置从零开始。
+        //> __view.begin("").lane("owner",ARRAY,owner).scalar("size",size).show().step(UPDATE_VARIABLE, "下一次允许写入的位置从零开始。");
+        var jobs = new java.util.concurrent.CompletableFuture<?>[3]; // 保留工作线程的完成记录。
+        //> __view.begin("").lane("owner",ARRAY,owner).scalar("size",size).show().step(UPDATE_VARIABLE, "保留工作线程的完成记录。");
+        for (int r = 0; r < 3; ++r) { // 依次创建负责不同输出的线程。
+        //> __view.begin("").lane("owner",ARRAY,owner).scalar("r",r).show().step(ENTER_LOOP, "依次创建负责不同输出的线程。");
+            int role = r; // 固定本线程的角色编号。
+            //> __view.begin("").lane("owner",ARRAY,owner).scalar("role",role).show().step(UPDATE_VARIABLE, "固定本线程的角色编号。");
+            jobs[r] = java.util.concurrent.CompletableFuture.runAsync(() -> { // 每个工作线程按顺序完成属于自己的任务。
+                for (int i = 0; i < size; ++i) { // 按下标查看任务。
+                    if (owner[i] != role) { // 不属于本线程的位置由其他线程负责。
+                        continue; // 跳过其他角色的任务。
+                    }
+                    lock.lock(); // 加锁后检查是否轮到当前位置。
+                    while (turn[0] != i) { // 每次从等待中返回都要重新检查。
+                        ready.awaitUninterruptibly(); // 等待期间释放锁，让其他角色推进轮次。
+                    }
+                    String token = role == 0 ? "0" : Integer.toString(i / 2 + 1); // 写零或当前轮次的完整正整数。
+                    log.add(token); // 本线程实际写入一项。
+                    ++turn[0]; // 推进轮次。
+                    ready.signalAll(); // 唤醒等待其他轮次的线程。
+                    lock.unlock(); // 允许下一个角色获得锁。
+                }
+            }, command -> new Thread(command).start()); // 为本角色启动独立线程。
+        }
+        for (var job : jobs) { // 主线程逐个等待全部任务结束。
+        //> __view.begin("").lane("owner",ARRAY,owner).scalar("size",size).show().step(ENTER_LOOP, "主线程逐个等待全部任务结束。");
+            job.join(); // 确认一个工作线程已经完成。
+            //> __view.begin("").lane("owner",ARRAY,owner).scalar("size",size).show().step(READ, "确认一个工作线程已经完成。");
+        }
+        StringBuilder out = new StringBuilder(); // 以下按真实日志的写入顺序回放结果。
+        //> __view.begin("").lane("owner",ARRAY,owner).lane("log",ARRAY,log).show().step(UPDATE_VARIABLE, "以下按真实日志的写入顺序回放结果。");
+        for (int i = 0; i < size; ++i) { // 查看这一次交接后的实际输出。
+        //> __view.begin("").lane("owner",ARRAY,owner,"i",i).lane("log",ARRAY,log,"i",i).lane("out",RESULT,out).scalar("i",i).show().step(ENTER_LOOP, "查看这一次交接后的实际输出。");
+            out.append(log.get(i)); // 接入这一角色实际写下的内容。
+            //> __view.begin("").lane("owner",ARRAY,owner,"i",i).lane("log",ARRAY,log,"i",i).lane("out",RESULT,out).scalar("i",i).show().step(WRITE, "接入这一角色实际写下的内容。" + "  " + TraceBuilder.print(log.get(i)));
+        }
+        //< __view.begin("").lane("owner",ARRAY,owner).lane("log",ARRAY,log).lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回各线程合作生成的字符串。");
+        return out.toString(); // 返回各线程合作生成的字符串。
+    }

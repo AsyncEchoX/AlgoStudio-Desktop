@@ -1,0 +1,74 @@
+name=字母切换 · 按混合进制直接还原每个编号
+topics=字符串,数学
+lc=1087
+slug=brace-expansion
+difficulty=2
+format=输入一行由小写字母、花括号和逗号组成的表达式，输出按字典序排列的单词列表。
+scene=在两组分别有两个和三个备选的情况下，逐个写出编号零至五，把编号除以三观察商与余数分别控制哪一位。
+pre=每一位可选数量不同，仍然可以把所有组合连续编号，最右一位变化最快，取完后才向左进位。
+idea=将每组排序并计算全部组选项数的乘积。按编号递增枚举，从最右一位开始对该组大小取余得到选项，再用整数商恢复左侧。
+proof=逐次除法给出唯一的一串余数，其范围恰好分别对应每组选项下标。编号先按较高位选项分段，较低位在每段内循环，顺序与字典序相同。
+vars=count 为结果总数，rank 是零起算的编号，code 是去掉右侧已还原位后的商，index 是当前组选项下标。
+invariant=还原到某一位时，其右侧全部字母已经固定，code 恰好给尚未还原的高位组合编号。
+time=O(n+RL)，字母表固定，解析后每个编号用 L 次除法直接生成一个词，R 为总词数。
+space=O(n+RL)，包括输入分组与全部输出，除输出外只需一份当前词缓冲。
+boundary=固定字母对应基数一，余数恒为零。每组至少一项，保证除数非零。
+mistakes=先从最左组取余会让高位变化最快，生成顺序将偏离字典序。
+pitch=我把每个单词看成一个混合进制编号。从右往左依次取余拿到各组选项，按编号从小到大就能直接得到有序列表。
+template=public List<String> expand(String s) {\n    int n = s.length();\n    List<String> groups = new ArrayList<>();\n    int pos = 0;\n    while (pos < n) {\n        String choices = "";\n        if (s.charAt(pos) == '{') {\n            ++pos;\n            while (s.charAt(pos) != '}') {\n                if (s.charAt(pos) != ',') {\n                    choices += s.charAt(pos);\n                }\n                ++pos;\n            }\n            char[] letters = choices.toCharArray();\n            Arrays.sort(letters);\n            choices = new String(letters);\n        } else {\n            choices += s.charAt(pos);\n        }\n        groups.add(choices);\n        ++pos;\n    }\n    List<String> ans = new ArrayList<>();\n    int count = 1;\n    for (String group : groups) {\n        count *= group.length();\n    }\n    int width = groups.size();\n    for (int rank = 0; rank < count; ++rank) {\n        int code = rank;\n        char[] word = new char[width];\n        for (int i = width - 1; i >= 0; --i) {\n            String group = groups.get(i);\n            int index = code % group.length();\n            word[i] = group.charAt(index);\n            code /= group.length();\n        }\n        ans.add(new String(word));\n    }\n    return ans;\n}
+case={a,b}c{d,e}f => [acdf, acef, bcdf, bcef]
+case=abcd => [abcd]
+case={z,b,a} => [a, b, z]
+case={c,b}{a,z} => [ba, bz, ca, cz]
+run=String text=in.line(); in.range(text.length(),1,48); int count=1; for(int i=0;i<text.length();){char c=text.charAt(i++); if(c=='{'){Set<Character> seen=new HashSet<>(); while(true){in.check(i+1<text.length(),"需要字母和结束括号。"); char v=text.charAt(i++); in.check(v>='a'&&v<='z'&&seen.add(v),"组内只允许不重复的小写字母。"); char sep=text.charAt(i++); if(sep=='}') break; in.check(sep==',',"字母之间需逗号。");} count*=seen.size(); in.range(count,1,96);} else in.check(c>='a'&&c<='z',"请输入合法分组。");} return s.expand(text);
+%%
+    public List<String> expand(String s) { // 按混合进制直接还原每个编号。
+        int n = s.length(); // 读取表达式长度。
+        //> t.row("表达式",s).step(START,"读取表达式长度。");
+        List<String> groups = new ArrayList<>(); // 每个输出位置对应一组选项。
+        int pos = 0; // 从第一个输入字符开始。
+        while (pos < n) { // 逐组解析表达式。
+            String choices = ""; // 清空当前组的字母。
+            //< t.use("表达式").focus(pos).quiz("要读取一个括号组吗？",s.charAt(pos)=='{',"左花括号标志着备选组的开始。").step(COMPARE,"识别括号组。");
+            if (s.charAt(pos) == '{') { // 识别括号组。
+                ++pos; // 跳过左花括号。
+                while (s.charAt(pos) != '}') { // 直到右花括号为止。
+                    if (s.charAt(pos) != ',') { // 逗号只作为分隔符。
+                        choices += s.charAt(pos); // 加入备选字母。
+                    }
+                    ++pos; // 继续查看组内字符。
+                }
+                char[] letters = choices.toCharArray(); // 复制当前组准备排序。
+                Arrays.sort(letters); // 组内按字母升序排列。
+                choices = new String(letters); // 得到这个位置的有序选项。
+            } else { // 固定字母只有一个选项。
+                choices += s.charAt(pos); // 直接记录普通字母。
+            }
+            groups.add(choices); // 依序保存已经解析的组。
+            //> t.row("可选字母",groups).step(WRITE,"依序保存已经解析的组。");
+            ++pos; // 跨过普通字母或右括号。
+        }
+        List<String> ans = new ArrayList<>(); // 准备字典序结果。
+        int count = 1; // 空选择有一种情况。
+        for (String group : groups) { // 每组独立贡献一种位宽。
+            count *= group.length(); // 乘出总结果数。
+            //> t.var("count",count).step(UPDATE_VARIABLE,"乘出总结果数。");
+        }
+        int width = groups.size(); // 每个结果的长度等于组数。
+        for (int rank = 0; rank < count; ++rank) { // 从最小编号开始。
+            int code = rank; // 保留原编号用于下一次循环。
+            //> t.var("rank",rank).step(READ,"保留原编号用于下一次循环。");
+            char[] word = new char[width]; // 准备按位置写入字母。
+            for (int i = width - 1; i >= 0; --i) { // 最右位置先取余。
+                String group = groups.get(i); // 读取这一位置的有序选项。
+                int index = code % group.length(); // 余数表示当前选项编号。
+                //> t.use("可选字母").focus(i).var("index",index).step(READ,"余数表示当前选项编号。");
+                word[i] = group.charAt(index); // 本位写入对应字母。
+                code /= group.length(); // 商留给更高位继续拆分。
+            }
+            ans.add(new String(word)); // 保存本编号对应的完整单词。
+            //> t.var("单词",new String(word)).step(WRITE,"保存本编号对应的完整单词。");
+        }
+        //< t.var("结果数",ans.size()).step(RETURN_FUNCTION,"返回按字典序生成的所有单词。");
+        return ans; // 返回按字典序生成的所有单词。
+    }

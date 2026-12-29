@@ -1,0 +1,67 @@
+name=字母切换 · 逐组扩展有序前缀
+topics=字符串
+lc=1087
+slug=brace-expansion
+difficulty=2
+format=输入一行由小写字母、花括号和逗号组成的表达式，输出按字典序排列的单词列表。
+scene=将前缀 a 和 b 各接上 d、e，观察为什么应先写完 a 开头的两个新词，再扩展 b。
+pre=同一轮生成的所有前缀长度相等，因此两个不同前缀已经确定了它们所有扩展结果的字典序。
+idea=从唯一的空串开始，依次读取有序选项。对每个已有前缀按字母升序追加一位，将全部扩展结果作为下一轮前缀。
+proof=每个新前缀都能唯一分解为上一轮前缀与当前选择。相同前缀内按字母排列，不同前缀间原有顺序不变，故结果完整且按字典序排列。
+vars=groups 保存各位置有序字母，ans 表示已完成的前缀，next 保存扩展一位后的新前缀。
+invariant=完成前 i 组后，所有前缀都恰好有 i 位，且每种选择对应一个不同前缀。
+time=O(n+R·L²)，n 是输入长度，R 是结果数，L 是输出词长，逐层复制前缀的总长度最多为 R 乘各层长度之和。
+space=O(n+RL)，同时保存各组选项与相邻两层前缀，包含输出。
+boundary=只有固定字母时仍生成一个单词。组内输入顺序与最终字典序无关。
+mistakes=如果先枚举当前字母，再遍历全部旧前缀，结果会按末位分组，破坏字典序。
+pitch=我从一个空前缀出发，每轮按已有前缀顺序追加当前组选项。每组先排序，扩展后自然保持字典序。
+template=public List<String> expand(String s) {\n    int n = s.length();\n    List<String> groups = new ArrayList<>();\n    int pos = 0;\n    while (pos < n) {\n        String choices = "";\n        if (s.charAt(pos) == '{') {\n            ++pos;\n            while (s.charAt(pos) != '}') {\n                if (s.charAt(pos) != ',') {\n                    choices += s.charAt(pos);\n                }\n                ++pos;\n            }\n            char[] letters = choices.toCharArray();\n            Arrays.sort(letters);\n            choices = new String(letters);\n        } else {\n            choices += s.charAt(pos);\n        }\n        groups.add(choices);\n        ++pos;\n    }\n    List<String> ans = new ArrayList<>();\n    ans.add("");\n    for (String group : groups) {\n        List<String> next = new ArrayList<>();\n        for (String old : ans) {\n            for (int i = 0; i < group.length(); ++i) {\n                next.add(old + group.charAt(i));\n            }\n        }\n        ans = next;\n    }\n    return ans;\n}
+case={a,b}c{d,e}f => [acdf, acef, bcdf, bcef]
+case=abcd => [abcd]
+case={z,b,a} => [a, b, z]
+case={c,b}{a,z} => [ba, bz, ca, cz]
+run=String text=in.line(); in.range(text.length(),1,48); int count=1; for(int i=0;i<text.length();){char c=text.charAt(i++); if(c=='{'){Set<Character> seen=new HashSet<>(); while(true){in.check(i+1<text.length(),"需要字母和结束括号。"); char v=text.charAt(i++); in.check(v>='a'&&v<='z'&&seen.add(v),"组内只允许不重复的小写字母。"); char sep=text.charAt(i++); if(sep=='}') break; in.check(sep==',',"字母之间需逗号。");} count*=seen.size(); in.range(count,1,96);} else in.check(c>='a'&&c<='z',"请输入合法分组。");} return s.expand(text);
+%%
+    public List<String> expand(String s) { // 逐组扩展有序前缀。
+        int n = s.length(); // 读取表达式长度。
+        //> t.row("表达式",s).step(START,"读取表达式长度。");
+        List<String> groups = new ArrayList<>(); // 每个输出位置对应一组选项。
+        int pos = 0; // 从第一个输入字符开始。
+        while (pos < n) { // 逐组解析表达式。
+            String choices = ""; // 清空当前组的字母。
+            //< t.use("表达式").focus(pos).quiz("要读取一个括号组吗？",s.charAt(pos)=='{',"左花括号标志着备选组的开始。").step(COMPARE,"识别括号组。");
+            if (s.charAt(pos) == '{') { // 识别括号组。
+                ++pos; // 跳过左花括号。
+                while (s.charAt(pos) != '}') { // 直到右花括号为止。
+                    if (s.charAt(pos) != ',') { // 逗号只作为分隔符。
+                        choices += s.charAt(pos); // 加入备选字母。
+                    }
+                    ++pos; // 继续查看组内字符。
+                }
+                char[] letters = choices.toCharArray(); // 复制当前组准备排序。
+                Arrays.sort(letters); // 组内按字母升序排列。
+                choices = new String(letters); // 得到这个位置的有序选项。
+            } else { // 固定字母只有一个选项。
+                choices += s.charAt(pos); // 直接记录普通字母。
+            }
+            groups.add(choices); // 依序保存已经解析的组。
+            //> t.row("可选字母",groups).step(WRITE,"依序保存已经解析的组。");
+            ++pos; // 跨过普通字母或右括号。
+        }
+        List<String> ans = new ArrayList<>(); // 准备字典序结果。
+        ans.add(""); // 用空前缀启动展开。
+        for (String group : groups) { // 从左至右确定每一位。
+            List<String> next = new ArrayList<>(); // 上一层与新一层分开存放。
+            //> t.row("当前组选项",group).step(READ,"上一层与新一层分开存放。");
+            for (String old : ans) { // 先固定一个旧前缀。
+                for (int i = 0; i < group.length(); ++i) { // 按升序枚举本位字母。
+                    next.add(old + group.charAt(i)); // 追加一个有效新前缀。
+                    //> t.use("当前组选项").focus(i).var("旧前缀",old).var("新前缀",next.get(next.size()-1)).step(WRITE,"追加一个有效新前缀。");
+                }
+            }
+            ans = next; // 用新层替代上一层。
+            //> t.row("前缀",ans).step(WRITE,"用新层替代上一层。");
+        }
+        //< t.var("结果数",ans.size()).step(RETURN_FUNCTION,"返回按字典序生成的所有单词。");
+        return ans; // 返回按字典序生成的所有单词。
+    }

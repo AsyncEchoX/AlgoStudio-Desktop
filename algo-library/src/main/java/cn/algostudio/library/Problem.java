@@ -134,6 +134,7 @@ public record Problem(int number,String slug,boolean related) {
             case "swap-numbers-lcci" -> "面试题 16.01";
             case "partition-list-lcci" -> "面试题 02.04";
             case "circus-tower-lcci" -> "面试题 17.08";
+            case "linked-list-cycle-lcci" -> "面试题 02.08";
             default -> Integer.toString(number);
         };
     }

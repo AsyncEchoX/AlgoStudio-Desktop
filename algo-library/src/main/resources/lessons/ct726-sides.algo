@@ -1,0 +1,54 @@
+name=最大三角形面积 · 预计算边长平方套用海伦公式
+topics=数学
+lc=812
+slug=largest-triangle-area
+difficulty=1
+format=输入一行坐标，每点使用两个整数，各点用分号隔开，输出最大三角形面积。
+scene=计算三条边长平方分别为四、四、八的三角形，检查由边长恢复出的面积是否等于二。
+pre=若三边长平方为 a、b、c，海伦公式可写为十六倍面积平方等于 4ab−(a+b−c)²，全部运算可用整数完成。
+idea=建立点对间距离平方表。枚举三点时直接读取三边长平方，求十六倍面积平方，取最大后仅开一次方再除以四。
+proof=由余弦定理，两条邻边夹角的余弦为 (a+b−c) 除以两倍邻边乘积。代入面积等于两邻边乘积乘正弦的一半即可得公式。非负面积的平方仍保序。
+vars=dist[i][j] 保存两点间距离平方，a、b、c 是三边长平方，term 是 a+b−c，best 为最大十六倍面积平方。
+invariant=距离表建完后，只需按递增下标读取已填好的上三角区域。每个三元组贡献一个非负整数候选。
+time=O(n³)，两两距离预处理耗时 O(n²)，随后枚举所有三元组。
+space=O(n²)，存储每对点之间的距离平方。
+boundary=退化三角形对应零。计算多个平方值的乘积时用宽整数避免中间量越界。
+mistakes=套用公式时 a、b、c 已经是边长的平方，不能再将三项分别平方。
+pitch=我先存每条边的长度平方，再用海伦公式的平方形式比较各三角形。只对最大结果做一次开方，就能还原面积。
+template=public double largestTriangleArea(int[][] points) {\n    int n = points.length;\n    long[][] dist = new long[n][n];\n    for (int i = 0; i < n; ++i) {\n        for (int j = i + 1; j < n; ++j) {\n            int dx = points[i][0] - points[j][0];\n            int dy = points[i][1] - points[j][1];\n            dist[i][j] = dx * dx + dy * dy;\n        }\n    }\n    long best = 0;\n    for (int i = 0; i < n - 2; ++i) {\n        for (int j = i + 1; j < n - 1; ++j) {\n            for (int k = j + 1; k < n; ++k) {\n                long a = dist[i][j];\n                long b = dist[i][k];\n                long c = dist[j][k];\n                long term = a + b - c;\n                best = Math.max(best, 4 * a * b - term * term);\n            }\n        }\n    }\n    return Math.sqrt(best) / 4.0;\n}
+case=0 0;0 1;1 0;0 2;2 0 => 2.0
+case=1 0;0 0;0 1 => 0.5
+case=0 0;1 1;2 2 => 0.0
+case=-50 -50;50 -50;50 50 => 5000.0
+run=int[][] a=in.grid(); in.range(a.length,3,16); in.range(a[0].length,2,2); for(int[] row:a) for(int v:row) in.range(v,-50,50);  Set<Integer> keys=new HashSet<>(); for(int[] p:a) in.check(keys.add(101*p[0]+p[1]),"坐标不能重复。"); return s.largestTriangleArea(a);
+%%
+    public double largestTriangleArea(int[][] points) { // 预计算边长平方套用海伦公式。
+        int n = points.length; // 记录不同坐标的个数。
+        //> t.grid("坐标",points,0,0).var("n",n).step(START,"记录不同坐标的个数。");
+        long[][] dist = new long[n][n]; // 记录上三角内的距离平方。
+        for (int i = 0; i < n; ++i) { // 固定第一个点。
+            for (int j = i + 1; j < n; ++j) { // 只算下标更大的另一点。
+                int dx = points[i][0] - points[j][0]; // 计算横坐标差。
+                int dy = points[i][1] - points[j][1]; // 计算纵坐标差。
+                dist[i][j] = dx * dx + dy * dy; // 按勾股关系保存距离平方。
+                //> t.grid("边长平方",dist,i,j).quiz("两点距离的平方是多少？",dist[i][j],"横纵坐标差分别平方再相加。").step(WRITE,"按勾股关系保存距离平方。");
+            }
+        }
+        long best = 0; // 保存面积平方的十六倍。
+        for (int i = 0; i < n - 2; ++i) { // 枚举第一个顶点。
+            for (int j = i + 1; j < n - 1; ++j) { // 第二个顶点排在其后。
+                for (int k = j + 1; k < n; ++k) { // 第三个顶点下标最大。
+                    long a = dist[i][j]; // 第一条边长平方。
+                    long b = dist[i][k]; // 第二条边长平方。
+                    long c = dist[j][k]; // 两条邻边夹角的对边长平方。
+                    //> t.grid("边长平方",dist,j,k,i*n+j,i*n+k).step(READ,"两条邻边夹角的对边长平方。");
+                    long term = a + b - c; // 计算组合项。
+                    //> t.var("term",term).step(UPDATE_VARIABLE,"计算组合项。");
+                    best = Math.max(best, 4 * a * b - term * term); // 应用平方形式并更新最大值。
+                    //> t.var("best",best).step(UPDATE_VARIABLE,"应用平方形式并更新最大值。");
+                }
+            }
+        }
+        //< t.var("面积",Math.sqrt(best)/4.0).step(RETURN_FUNCTION,"开平方后除以四得到最大面积。");
+        return Math.sqrt(best) / 4.0; // 开平方后除以四得到最大面积。
+    }
