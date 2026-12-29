@@ -59,6 +59,7 @@ jobs:
         github.ref == 'refs/heads/codex/codetop-expansion' &&
         (startsWith(github.event.head_commit.message, '[replay-history] ') ||
          startsWith(github.event.head_commit.message, '[replay-gaps] ') ||
+         startsWith(github.event.head_commit.message, '[installer-fixture] ') ||
          startsWith(github.event.head_commit.message, '[installer-check] ')))
     runs-on: windows-2025
     timeout-minutes: 330
@@ -268,6 +269,27 @@ jobs:
           path: |
             build/earlier.tsv
             build/continuity-*/*.tsv
+
+  # Test the installer sources against disposable paths and a synthetic archive only.
+  installer-fixture:
+    if: >-
+      github.event_name == 'push' && github.actor == github.repository_owner &&
+      github.repository == 'AsyncEchoX/AlgoStudio-Desktop' &&
+      github.ref == 'refs/heads/codex/codetop-expansion' &&
+      startsWith(github.event.head_commit.message, '[installer-fixture] ')
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/installer
+            tools/AlgoStudio.ico
+          sparse-checkout-cone-mode: false
+      - name: Verify setup and rollback in a synthetic user scope
+        shell: pwsh
+        run: ./tools/installer/test.ps1
 
   # Rerun the isolated installer checks against the immutable full-catalogue package.
   # Only the tests are taken from this checkout. Never build or publish a replacement here.

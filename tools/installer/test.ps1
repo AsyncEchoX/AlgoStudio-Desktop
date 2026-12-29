@@ -27,13 +27,24 @@ function Invoke-Fixture([string]$Phase,[string]$Executable,[int]$Expected) {
     $p=Start-Process -FilePath $Executable -WorkingDirectory $work -ArgumentList '--quiet' -WindowStyle Hidden -Wait -PassThru -RedirectStandardError $stderr
     if ($p.ExitCode -ne $Expected) {
         $reason=([IO.File]::ReadAllText($stderr)).Trim().Replace($work,'<fixture>')
-        throw "Installer fixture $Phase returned $($p.ExitCode), expected $Expected. $reason"
+        Write-Host $reason
+        throw "Installer fixture $Phase returned $($p.ExitCode), expected $Expected."
     }
 }
 [void][IO.Directory]::CreateDirectory($tools)
 foreach($n in @('Product.cs','Uninstall.cs','Setup.cs','installer.manifest','build.ps1')){
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $n) -Destination $tools
 }
+# Keep diagnostics confined to the synthetic binaries. Include the failing operation
+# and its line number in the fixture log without exposing paths in shipped binaries.
+foreach ($n in 'Setup.cs','Uninstall.cs') {
+    $file=Join-Path $tools $n
+    $code=[IO.File]::ReadAllText($file)
+    Write-Fixture $file ($code.Replace('Console.Error.WriteLine(ex.Message);','Console.Error.WriteLine(ex);'))
+}
+$file=Join-Path $tools 'build.ps1'
+$code=[IO.File]::ReadAllText($file)
+Write-Fixture $file ($code.Replace("'/optimize+'","'/optimize+','/debug:pdbonly'"))
 Copy-Item -LiteralPath (Join-Path $root 'tools\AlgoStudio.ico') -Destination (Join-Path $work 'tools')
 Assert-Condition (!(Test-Path -LiteralPath "HKCU:\$regBase")) 'Unexpected existing test key.'
 $testScope=@"
