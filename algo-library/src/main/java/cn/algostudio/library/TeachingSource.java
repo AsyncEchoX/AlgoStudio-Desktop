@@ -87,6 +87,8 @@ final class TeachingSource {
             case "ct538-calculator-ii" -> "calculator-ii";
             case "ct538-calc-stack" -> "calc-stack";
             case "ct538-calc-parser" -> "calc-parser";
+            case "ct568-dedup-letters-stack" -> "dedup-letters-stack";
+            case "ct568-dedup-letters-front" -> "dedup-letters-front";
             default -> id;
         };
     }

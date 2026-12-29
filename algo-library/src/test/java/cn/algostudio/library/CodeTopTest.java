@@ -74,6 +74,14 @@ class CodeTopTest {
         assertEquals(Arrays.asList(KEYS.split(",")),CodeTop.all().stream().limit(expectedFrequency.length).map(CodeTop.Entry::key).toList());
         var source=Catalog.read("codetop-20261229.tsv").lines().skip(1).map(row->row.split("\t",-1)).toList();
         assertEquals(1160,source.size());
+        var aliases=new HashMap<Integer,String[]>();
+        Catalog.read("codetop-link-aliases.tsv").lines().skip(1).forEach(line->{
+            String[] mapping=line.split("\t");
+            int rank=Integer.parseInt(mapping[0]);
+            assertEquals(source.get(rank-1)[1],mapping[1]);
+            assertEquals(source.get(rank-1)[5],mapping[2]);
+            assertNull(aliases.put(rank,mapping));
+        });
         assertTrue(CodeTop.LIMIT>=expectedFrequency.length&&CodeTop.LIMIT<=source.size());
         var seen=new HashSet<String>();
         int[] added=new int[3];
@@ -88,7 +96,10 @@ class CodeTopTest {
             assertEquals(Integer.parseInt(row[2]),e.difficulty());
             assertEquals(Integer.parseInt(row[3]),e.frequency());
             assertEquals(row[4],e.sourceTitle());
-            if(e.rank()>500&&!row[5].equals("-"))assertEquals(row[5],e.lesson().slug(),e.key());
+            String[] mapping=aliases.get(e.rank());
+            String slug=mapping==null?row[5]:mapping[4];
+            if(!slug.equals("-"))assertEquals(slug,e.lesson().slug(),e.key());
+            if(mapping!=null)assertEquals(mapping[3],Problem.of(e.lesson()).code(),e.key());
             assertEquals(e,CodeTop.forProblem(e.lessonId()).orElseThrow());
             assertTrue(e.methods().size()>=2&&e.rationale().length()>=20,e.key());
             assertTrue(e.rationale().endsWith("。")&&e.rationale().indexOf('\t')<0,e.key());

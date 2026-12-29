@@ -1,0 +1,85 @@
+name=网络延迟时间 · 矩阵选点的 Dijkstra 算法
+topics=图论,动态规划
+format=第一行输入 n 和 k，第二行输入边表。每条边写起点、终点、时间，边之间用分号分隔，无边写 []。输出总延迟或 −1。
+lc=743
+slug=network-delay-time
+difficulty=2
+boundary=节点数为 1 至 12，源编号在 1 至 n 之间。最多 36 条有向边，端点不同，同一有序端点对只出现一次。时间为 0 至 100 的整数。
+scene=把一条边的时间改为零，再观察哪个节点的到达时间可以最先确定。
+pre=非负时间保证沿路径继续前进不会提前到达。信号可以同时转发，总延迟取所有最早到达时间中的最大值。
+idea=用矩阵保存边权，每轮找出尚未处理且距离最小的节点，通过它的出边尝试缩短其他节点的距离。
+proof=若最小候选还有更短路线，沿该路线的第一个未确定节点必已获得更小的候选距离，与选择矛盾。因此每轮能固定一个最短距离，全部固定后最晚到达时间就是答案。
+vars=weight 保存边权，done 标记已确定节点，dist 保存候选时刻，u 是本轮最早能收到信号的未确定节点。
+invariant=每轮已确定节点的距离都不会再缩短。尚未确定的候选由已确定节点的出边产生。
+time=O(n²)。建矩阵并执行 n 轮选点与松弛，每轮至多扫描 n 个节点两次。
+space=O(n²)。主要是邻接矩阵，距离和标记另占线性空间。
+mistakes=不能把权重为零的边当作不存在。若最小候选仍为无穷大，剩余节点全部不可达。
+pitch=每次取当前能最早收到信号的人，让它同时向所有邻居传递更早的到达时间。最后看最晚的一个。
+template=public int networkDelayTime(int[][] times, int n, int k) {\n    int inf = 100 * n + 1;\n    int[] dist = new int[n + 1];\n    Arrays.fill(dist, inf);\n    dist[k] = 0;\n    int[][] weight = new int[n + 1][n + 1];\n    for (int i = 0; i < n + 1; ++i) {\n        Arrays.fill(weight[i], inf);\n    }\n    for (int[] e : times) {\n        weight[e[0]][e[1]] = e[2];\n    }\n    int[] done = new int[n + 1];\n    for (int r = 0; r < n; ++r) {\n        int u = 0;\n        for (int i = 1; i < n + 1; ++i) {\n            if (done[i] == 0 && dist[i] < dist[u]) {\n                u = i;\n            }\n        }\n        if (u == 0) {\n            return -1;\n        }\n        done[u] = 1;\n        for (int v = 1; v < n + 1; ++v) {\n            dist[v] = Math.min(dist[v], dist[u] + weight[u][v]);\n        }\n    }\n    int latest = 0;\n    for (int i = 1; i < n + 1; ++i) {\n        latest = Math.max(latest, dist[i]);\n    }\n    return latest == inf ? -1 : latest;\n}
+case=4 2|2 1 1;2 3 1;3 4 1 => 2
+case=1 1|[] => 0
+case=2 2|1 2 3 => -1
+case=3 1|1 2 9;1 3 2;3 2 1 => 3
+case=3 1|1 2 0;2 3 0;3 1 1 => 0
+run=int[] h = in.ints(); in.check(h.length == 2, "首行需要节点数和源编号。"); int n = in.range(h[0], 1, 12), k = in.range(h[1], 1, n); int[][] a = in.grid(); in.check(a.length <= 36, "至多 36 条有向边。"); Set<Integer> seen = new HashSet<>(); for (int[] e : a) { in.check(e.length == 3 && e[0] != e[1], "每条边需要两个不同端点和时间。"); in.range(e[0], 1, n); in.range(e[1], 1, n); in.range(e[2], 0, 100); in.check(seen.add(e[0] * n + e[1]), "有向边不能重复。"); } return s.networkDelayTime(a, n, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int networkDelayTime(int[][] times, int n, int k) { // 用矩阵保存边权，每轮找出尚未处理且距离最小的节点，通过它的出边尝试缩短其他节点的距离。
+        //< __view.begin("").lane("times",ARRAY,times).scalar("n",n).scalar("k",k).show().quiz("哪个节点最先收到信号？", k, "信号从给定源节点发出。").step(START, "把一条边的时间改为零，再观察哪个节点的到达时间可以最先确定。");
+        int inf = 100 * n + 1; // 简单路径的最多总耗时小于此值。
+        //> __view.begin("").scalar("n",n).scalar("k",k).scalar("inf",inf).show().step(UPDATE_VARIABLE, "简单路径的最多总耗时小于此值。");
+        int[] dist = new int[n + 1]; // 距离按原编号索引。
+        //> __view.begin("").lane("dist",DP,dist).scalar("k",k).show().step(UPDATE_VARIABLE, "距离按原编号索引。");
+        Arrays.fill(dist, inf); // 将尚未到达的时刻记为无穷大。
+        //> __view.begin("").lane("dist",DP,dist).scalar("inf",inf).show().step(WRITE, "将尚未到达的时刻记为无穷大。");
+        dist[k] = 0; // 信号从源节点出发。
+        //> __view.begin("").lane("dist",DP,dist,"k",k).scalar("k",k).show().quiz("源节点的初始时刻是多少？", 0, "源节点不需要等待传播。").step(WRITE, "信号从源节点出发。");
+        int[][] weight = new int[n + 1][n + 1]; // 为每对端点预留时间。
+        //> __view.begin("").grid("weight",weight).show().step(UPDATE_VARIABLE, "为每对端点预留时间。");
+        for (int i = 0; i < n + 1; ++i) { // 初始化各行边权。
+        //> __view.begin("").grid("weight",weight,i,0).scalar("i",i).show().step(ENTER_LOOP, "初始化各行边权。");
+            Arrays.fill(weight[i], inf); // 无边时无法直接传播。
+            //> __view.begin("").grid("weight",weight,i,0).scalar("i",i).show().step(WRITE, "无边时无法直接传播。");
+        }
+        for (int[] e : times) { // 读取一条有向边。
+        //> __view.begin("").lane("e",ARRAY,e).show().step(READ, "读取一条有向边。");
+            weight[e[0]][e[1]] = e[2]; // 只写入给定方向的边权。
+            //> __view.begin("").grid("weight",weight,e[0],e[1]).lane("e",ARRAY,e).show().step(WRITE, "只写入给定方向的边权。");
+        }
+        int[] done = new int[n + 1]; // 尚无已确定的节点。
+        //> __view.begin("").lane("done",ARRAY,done).lane("dist",DP,dist).show().step(UPDATE_VARIABLE, "尚无已确定的节点。");
+        for (int r = 0; r < n; ++r) { // 寻找下一个最早到达的节点。
+        //> __view.begin("").lane("dist",DP,dist).lane("done",ARRAY,done).scalar("r",r).show().step(ENTER_LOOP, "寻找下一个最早到达的节点。");
+            int u = 0; // 零号位置作为无穷大候选。
+            //> __view.begin("").lane("dist",DP,dist,"u",u).scalar("u",u).show().step(UPDATE_VARIABLE, "零号位置作为无穷大候选。");
+            for (int i = 1; i < n + 1; ++i) { // 扫描候选节点。
+            //> __view.begin("").lane("dist",DP,dist,"u",u,"i",i).lane("done",ARRAY,done,"i",i).scalar("u",u).scalar("i",i).show().step(ENTER_LOOP, "扫描候选节点。");
+                //< __view.begin("").lane("dist",DP,dist,"u",u,"i",i).lane("done",ARRAY,done,"i",i).scalar("u",u).scalar("i",i).show().step(COMPARE, "找出更近的未确定节点。");
+                if (done[i] == 0 && dist[i] < dist[u]) { // 找出更近的未确定节点。
+                    u = i; // 记录较小距离所在下标。
+                    //> __view.begin("").lane("dist",DP,dist,"u",u,"i",i).lane("done",ARRAY,done,"i",i).scalar("u",u).scalar("i",i).show().step(UPDATE_VARIABLE, "记录较小距离所在下标。");
+                }
+            }
+            //< __view.begin("").lane("dist",DP,dist).lane("done",ARRAY,done).scalar("u",u).show().step(COMPARE, "没有其他可达节点时结束。");
+            if (u == 0) { // 没有其他可达节点时结束。
+                //< __view.begin("").lane("dist",DP,dist).lane("done",ARRAY,done).show().step(RETURN_FUNCTION, "仍有节点收不到信号。");
+                return -1; // 仍有节点收不到信号。
+            }
+            done[u] = 1; // 该节点的最早到达时刻已确定。
+            //> __view.begin("").lane("dist",DP,dist,"u",u).lane("done",ARRAY,done,"u",u).scalar("u",u).show().step(WRITE, "该节点的最早到达时刻已确定。");
+            for (int v = 1; v < n + 1; ++v) { // 逐一检查从当前节点出发的边。
+            //> __view.begin("").lane("dist",DP,dist,"v",v,"u",u).grid("weight",weight,u,v).scalar("u",u).scalar("v",v).show().step(ENTER_LOOP, "逐一检查从当前节点出发的边。");
+                dist[v] = Math.min(dist[v], dist[u] + weight[u][v]); // 比较已有距离与中转候选。
+                //> __view.begin("").lane("dist",DP,dist,"v",v,"u",u).grid("weight",weight,u,v).scalar("u",u).scalar("v",v).show().step(UPDATE_DP, "比较已有距离与中转候选。");
+            }
+        }
+        int latest = 0; // 准备寻找最晚收到信号的时间。
+        //> __view.begin("").lane("dist",DP,dist).scalar("latest",latest).show().step(UPDATE_VARIABLE, "准备寻找最晚收到信号的时间。");
+        for (int i = 1; i < n + 1; ++i) { // 依次检查每个节点。
+        //> __view.begin("").lane("dist",DP,dist,"i",i).scalar("latest",latest).scalar("i",i).show().step(ENTER_LOOP, "依次检查每个节点。");
+            latest = Math.max(latest, dist[i]); // 累计最大延迟。
+            //> __view.begin("").lane("dist",DP,dist,"i",i).scalar("latest",latest).scalar("i",i).show().step(UPDATE_VARIABLE, "累计最大延迟。");
+        }
+        //< __view.begin("").lane("dist",DP,dist).scalar("latest",latest).show().step(RETURN_FUNCTION, "存在不可达节点则返回负一，否则返回最大延迟。");
+        return latest == inf ? -1 : latest; // 存在不可达节点则返回负一，否则返回最大延迟。
+    }

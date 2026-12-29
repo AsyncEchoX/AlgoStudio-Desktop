@@ -1,0 +1,50 @@
+name=摆动排序 · 最小堆依次填入谷峰
+topics=栈队列与堆
+lc=280
+slug=wiggle-sort
+difficulty=2
+format=输入一行非空整数，原地摆动排序并输出修改后的数组。下标从零开始。
+scene=逐次从最小堆取出最小值，尝试先填第零位、第二位，再填第一位，观察峰谷是怎样形成的。
+pre=最小堆每次移除的元素都不大于仍在堆中的任何项。可以按数值应得的名次直接分配目标下标。
+idea=先将所有元素加入最小堆。按从小到大的取出顺序决定位置，首项不动，其余完整数对先写右侧再写左侧。
+proof=堆中每个输入实例只弹出一次。较小项先写到数对的谷，下一项写到峰，之后取出的值不会更小，所以这个峰也高于或等于前一谷。
+vars=heap 保存尚未分配的数字，rank 为从零开始的名次，dest 是该名次对应的目标位置。
+invariant=第 rank 次取数之前，已写入最小的 rank 项，原数组中尚未覆盖的值都已在堆里保存。
+time=O(n log n)，每个数各入堆、出堆一次。
+space=O(n)，堆最多同时容纳所有输入项。
+boundary=下标零和没有配对的最后一个奇数位都直接使用自身名次。
+mistakes=先收集所有数再覆写。若边读取边写回，尚未入堆的值可能提前丢失。
+pitch=我用最小堆按名次取出数字，把较小的一个直接送到谷位，下一项填到峰位。
+template=public void wiggleSort(int[] nums) {\n    PriorityQueue<Integer> heap = new PriorityQueue<>();\n    int n = nums.length;\n    for (int x : nums) {\n        heap.add(x);\n    }\n    for (int rank = 0; rank < n; ++rank) {\n        int dest = rank;\n        if (rank % 2 == 1 && rank + 1 < n) {\n            ++dest;\n        } else if (rank > 0 && rank % 2 == 0) {\n            --dest;\n        }\n        nums[dest] = heap.remove();\n    }\n    return;\n}
+case=3 5 2 1 6 4 => [1, 3, 2, 5, 4, 6]
+case=1 1 2 => [1, 2, 1]
+case=0 => [0]
+case=9 -1 => [-1, 9]
+case=3 3 3 3 => [3, 3, 3, 3]
+run=int[] a=in.ints(); in.range(a.length,1,60); s.wiggleSort(a); return a;
+%%
+    public void wiggleSort(int[] nums) { // 最小堆依次填入谷峰。
+        PriorityQueue<Integer> heap = new PriorityQueue<>(); // 按最小值优先取出。
+        //> t.row("数组",nums).step(START,"按最小值优先取出。");
+        int n = nums.length; // 记录原数组长度。
+        //> t.var("n",n).step(UPDATE_VARIABLE,"记录原数组长度。");
+        for (int x : nums) { // 把所有元素送入堆中。
+            heap.add(x); // 保留每个输入值，包含重复项。
+            //> t.row("堆",HEAP,heap).var("x",x).step(PUSH,"保留每个输入值，包含重复项。");
+        }
+        for (int rank = 0; rank < n; ++rank) { // 从最小元素开始分配。
+            int dest = rank; // 默认保持该名次的位置。
+            //> t.var("rank",rank).quiz("下一项的值是多少？",heap.peek(),"取当前堆中的最小值。").step(UPDATE_VARIABLE,"默认保持该名次的位置。");
+            if (rank % 2 == 1 && rank + 1 < n) { // 一对里的第一项应放到右边。
+                ++dest; // 定位到谷位。
+                //> t.var("dest",dest).step(MOVE_POINTER,"定位到谷位。");
+            } else if (rank > 0 && rank % 2 == 0) { // 数对中的后一项应放到左边。
+                --dest; // 定位到峰位。
+                //> t.var("dest",dest).step(MOVE_POINTER,"定位到峰位。");
+            }
+            nums[dest] = heap.remove(); // 取出最小值并写到目标位置。
+            //> t.row("堆",HEAP,heap).row("数组",nums).focus(dest).step(POP,"取出最小值并写到目标位置。");
+        }
+        //< t.use("数组").focus().step(RETURN_FUNCTION,"原数组已经就地更新。");
+        return; // 原数组已经就地更新。
+    }

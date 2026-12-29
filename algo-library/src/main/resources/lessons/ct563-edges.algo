@@ -1,0 +1,66 @@
+name=网络延迟时间 · Bellman-Ford 逐轮松弛
+topics=图论,动态规划
+format=第一行输入 n 和 k，第二行输入边表。每条边写起点、终点、时间，边之间用分号分隔，无边写 []。输出总延迟或 −1。
+lc=743
+slug=network-delay-time
+difficulty=2
+boundary=节点数为 1 至 12，源编号在 1 至 n 之间。最多 36 条有向边，端点不同，同一有序端点对只出现一次。时间为 0 至 100 的整数。
+scene=把通向终点的边放在边表开头，观察起点的信息需要几轮才能传遍整条链。
+pre=尝试一条有向边就是比较经过它的到达时刻与当前记录，保留较早者。
+idea=使用边表反复松弛全部有向边，至多进行 n−1 轮。整轮没有改进就提前停止，再检查最迟到达的节点。
+proof=每一轮都能覆盖至少多一条边的路径。非负权图的最短路可以去掉所有环，因此至多使用 n−1 条边。每次更新都来自实际路径，最终距离必然最短。
+vars=dist 是从源节点到各节点的最小已知时间，e 是当前边，changed 表示本轮是否找到更早的到达时间。
+invariant=第一轮前只有源的距离为零。第 i 轮结束后，所有使用不超过 i 条边的路径均已参与比较。
+time=O(n(m+1))。边数为 m，每轮扫描所有边，至多执行 n−1 轮。
+space=O(n)。直接读取有向边列表，额外只保存距离表和少量变量。
+mistakes=一次扫描可能因边的顺序无法传递全部信息。只有整轮都没有改进才能提前停止。
+pitch=我让每条边反复尝试传递信号，直到没有节点能更早收到信号。这种方法直接使用边表，代价是可能要做多轮扫描。
+template=public int networkDelayTime(int[][] times, int n, int k) {\n    int inf = 100 * n + 1;\n    int[] dist = new int[n + 1];\n    Arrays.fill(dist, inf);\n    dist[k] = 0;\n    for (int r = 1; r < n; ++r) {\n        boolean changed = false;\n        for (int[] e : times) {\n            if (dist[e[0]] + e[2] < dist[e[1]]) {\n                dist[e[1]] = dist[e[0]] + e[2];\n                changed = true;\n            }\n        }\n        if (changed == false) {\n            break;\n        }\n    }\n    int latest = 0;\n    for (int i = 1; i < n + 1; ++i) {\n        latest = Math.max(latest, dist[i]);\n    }\n    return latest == inf ? -1 : latest;\n}
+case=4 2|2 1 1;2 3 1;3 4 1 => 2
+case=1 1|[] => 0
+case=2 2|1 2 3 => -1
+case=3 1|1 2 9;1 3 2;3 2 1 => 3
+case=3 1|1 2 0;2 3 0;3 1 1 => 0
+run=int[] h = in.ints(); in.check(h.length == 2, "首行需要节点数和源编号。"); int n = in.range(h[0], 1, 12), k = in.range(h[1], 1, n); int[][] a = in.grid(); in.check(a.length <= 36, "至多 36 条有向边。"); Set<Integer> seen = new HashSet<>(); for (int[] e : a) { in.check(e.length == 3 && e[0] != e[1], "每条边需要两个不同端点和时间。"); in.range(e[0], 1, n); in.range(e[1], 1, n); in.range(e[2], 0, 100); in.check(seen.add(e[0] * n + e[1]), "有向边不能重复。"); } return s.networkDelayTime(a, n, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int networkDelayTime(int[][] times, int n, int k) { // 使用边表反复松弛全部有向边，至多进行 n−1 轮。整轮没有改进就提前停止，再检查最迟到达的节点。
+        //< __view.begin("").lane("times",ARRAY,times).scalar("n",n).scalar("k",k).show().quiz("哪个节点最先收到信号？", k, "信号从给定源节点发出。").step(START, "把通向终点的边放在边表开头，观察起点的信息需要几轮才能传遍整条链。");
+        int inf = 100 * n + 1; // 简单路径的最多总耗时小于此值。
+        //> __view.begin("").scalar("n",n).scalar("k",k).scalar("inf",inf).show().step(UPDATE_VARIABLE, "简单路径的最多总耗时小于此值。");
+        int[] dist = new int[n + 1]; // 距离按原编号索引。
+        //> __view.begin("").lane("dist",DP,dist).scalar("k",k).show().step(UPDATE_VARIABLE, "距离按原编号索引。");
+        Arrays.fill(dist, inf); // 将尚未到达的时刻记为无穷大。
+        //> __view.begin("").lane("dist",DP,dist).scalar("inf",inf).show().step(WRITE, "将尚未到达的时刻记为无穷大。");
+        dist[k] = 0; // 信号从源节点出发。
+        //> __view.begin("").lane("dist",DP,dist,"k",k).scalar("k",k).show().quiz("源节点的初始时刻是多少？", 0, "源节点不需要等待传播。").step(WRITE, "信号从源节点出发。");
+        for (int r = 1; r < n; ++r) { // 至多进行 n−1 轮松弛。
+        //> __view.begin("").lane("dist",DP,dist).scalar("r",r).show().step(ENTER_LOOP, "至多进行 n−1 轮松弛。");
+            boolean changed = false; // 本轮暂时还没有改进。
+            //> __view.begin("").lane("dist",DP,dist).scalar("r",r).scalar("changed",changed).show().step(UPDATE_VARIABLE, "本轮暂时还没有改进。");
+            for (int[] e : times) { // 检查有向边能够提供的到达时刻。
+            //> __view.begin("").lane("e",ARRAY,e).lane("dist",DP,dist).scalar("r",r).scalar("changed",changed).show().step(READ, "检查有向边能够提供的到达时刻。");
+                //< __view.begin("").lane("e",ARRAY,e).lane("dist",DP,dist).scalar("r",r).scalar("changed",changed).show().step(COMPARE, "经由这条边能否更早到达？");
+                if (dist[e[0]] + e[2] < dist[e[1]]) { // 经由这条边能否更早到达？
+                    dist[e[1]] = dist[e[0]] + e[2]; // 改写终点的最早到达时刻。
+                    //> __view.begin("").lane("e",ARRAY,e).lane("dist",DP,dist,"终点",e[1],"起点",e[0]).show().step(UPDATE_DP, "改写终点的最早到达时刻。");
+                    changed = true; // 本轮成功改善了一条路线。
+                    //> __view.begin("").lane("e",ARRAY,e).lane("dist",DP,dist).scalar("r",r).scalar("changed",changed).show().step(UPDATE_VARIABLE, "本轮成功改善了一条路线。");
+                }
+            }
+            //< __view.begin("").lane("dist",DP,dist).scalar("r",r).scalar("changed",changed).show().step(COMPARE, "整轮无变化就可停止。");
+            if (changed == false) { // 整轮无变化就可停止。
+                //< __view.begin("").lane("dist",DP,dist).scalar("r",r).scalar("changed",changed).show().step(EXIT_LOOP, "结束松弛。");
+                break; // 结束松弛。
+            }
+        }
+        int latest = 0; // 准备寻找最晚收到信号的时间。
+        //> __view.begin("").lane("dist",DP,dist).scalar("latest",latest).show().step(UPDATE_VARIABLE, "准备寻找最晚收到信号的时间。");
+        for (int i = 1; i < n + 1; ++i) { // 依次检查每个节点。
+        //> __view.begin("").lane("dist",DP,dist,"i",i).scalar("latest",latest).scalar("i",i).show().step(ENTER_LOOP, "依次检查每个节点。");
+            latest = Math.max(latest, dist[i]); // 累计最大延迟。
+            //> __view.begin("").lane("dist",DP,dist,"i",i).scalar("latest",latest).scalar("i",i).show().step(UPDATE_VARIABLE, "累计最大延迟。");
+        }
+        //< __view.begin("").lane("dist",DP,dist).scalar("latest",latest).show().step(RETURN_FUNCTION, "存在不可达节点则返回负一，否则返回最大延迟。");
+        return latest == inf ? -1 : latest; // 存在不可达节点则返回负一，否则返回最大延迟。
+    }

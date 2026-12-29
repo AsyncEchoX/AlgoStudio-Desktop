@@ -1,0 +1,55 @@
+name=日期之间隔几天 · 完整年份与月份求日序号
+topics=数学
+lc=1360
+slug=number-of-days-between-two-dates
+difficulty=1
+format=分两行输入公历日期，输出两个日期相隔的非负天数。
+scene=对照闰年和普通年从二月末走到三月初的距离，比较二月底累计日数的差异。
+pre=普通年有 365 天，额外的闰日只发生在闰年的二月。先计算完整年份，再计算当前年内的日号。
+idea=以公元元年元旦为第一天，把之前的完整年份和本年完整月份折算成天数，再加上当前月的日号。
+proof=完整年份的闰日总数等于四的倍数个数减去一百的倍数个数再加上四百的倍数个数。日序号随日期每天增加一，两个序号之差的绝对值恰为间隔。
+vars=date 是待处理的日期，y、m 表示年月，days 累计本年天数，years 是之前完整年份数，delta 记录有符号日差。
+invariant=处理每个整月后，days 等于已处理整月的天数加当月日号。先加首个日序号再减第二个日序号。
+time=O(1)，只处理两个日期，每个日期最多遍历十一个完整月份。
+space=O(1)，月份表长度固定。
+boundary=同日返回零，日期倒序时取绝对值。2000 年有闰日，2100 年没有。
+mistakes=不能把当前年也计入完整年份，否则三月之后可能重复计算闰日。
+pitch=我把日期投到一条按天递增的数轴上。年份用闰日公式一次换算，月份直接求和，最后相减取绝对值。
+template=public int daysBetweenDates(String a, String b) {\n    int delta = 0;\n    for (int idx = 0; idx < 2; ++idx) {\n        String date = idx == 0 ? a : b;\n        int y = Integer.parseInt(date.substring(0, 4));\n        int m = Integer.parseInt(date.substring(5, 7));\n        int days = Integer.parseInt(date.substring(8));\n        boolean leap = y % 400 == 0 || (y % 4 == 0 && y % 100 != 0);\n        int[] lengths = {31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};\n        for (int i = 0; i < m - 1; ++i) {\n            days += lengths[i];\n        }\n        int years = y - 1;\n        int serial = years * 365 + years / 4 - years / 100 + years / 400 + days;\n        delta += idx == 0 ? serial : -serial;\n    }\n    return Math.abs(delta);\n}
+case=2020-02-28|2020-03-01 => 2
+case=2019-06-29|2019-06-30 => 1
+case=2020-01-01|2019-12-31 => 1
+case=2000-02-29|2000-02-29 => 0
+case=2100-02-28|2100-03-01 => 1
+run=String a = in.line(); String b = in.line(); for (String date:new String[]{a, b}) { in.check(date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"),"日期格式应为 YYYY-MM-DD。"); try { in.range(java.time.LocalDate.parse(date).getYear(), 1971, 2100); } catch(java.time.DateTimeException err) { throw new IllegalArgumentException("日期不存在。"); } } return s.daysBetweenDates(a, b);
+%%
+    public int daysBetweenDates(String a, String b) { // 完整年份与月份求日序号。
+        int delta = 0; // 累计两个日期的有符号差。
+        //> t.row("日期",new String[]{a,b}).step(START,"累计两个日期的有符号差。");
+        for (int idx = 0; idx < 2; ++idx) { // 依次取得两个日序号。
+            String date = idx == 0 ? a : b; // 读取当前日期。
+            //> t.use("日期").focus(idx).step(READ,"读取当前日期。");
+            int y = Integer.parseInt(date.substring(0, 4)); // 读取四位年份。
+            //> t.var("y",y).step(READ,"读取四位年份。");
+            int m = Integer.parseInt(date.substring(5, 7)); // 读取月份。
+            //> t.var("m",m).step(READ,"读取月份。");
+            int days = Integer.parseInt(date.substring(8)); // 先计入当月的天数。
+            //> t.var("days",days).step(UPDATE_VARIABLE,"先计入当月的天数。");
+            boolean leap = y % 400 == 0 || (y % 4 == 0 && y % 100 != 0); // 整百年必须能被四百整除才是闰年。
+            //> t.quiz("这一年是闰年吗？",leap,"四年一闰，百年不闰，四百年再闰。").var("leap",leap).step(COMPARE,"整百年必须能被四百整除才是闰年。");
+            int[] lengths = {31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}; // 按年份确定二月长度。
+            //> t.row("各月天数",lengths).step(WRITE,"按年份确定二月长度。");
+            for (int i = 0; i < m - 1; ++i) { // 加入当月之前的完整月份。
+                days += lengths[i]; // 累计整月天数。
+                //> t.focus(i).var("days",days).step(UPDATE_VARIABLE,"累计整月天数。");
+            }
+            int years = y - 1; // 不包含当前年份。
+            //> t.var("years",years).step(UPDATE_VARIABLE,"不包含当前年份。");
+            int serial = years * 365 + years / 4 - years / 100 + years / 400 + days; // 累计完整年份的平日与闰日。
+            //> t.var("serial",serial).step(UPDATE_VARIABLE,"累计完整年份的平日与闰日。");
+            delta += idx == 0 ? serial : -serial; // 对第一个序号做加法，对第二个做减法。
+            //> t.var("delta",delta).step(UPDATE_VARIABLE,"对第一个序号做加法，对第二个做减法。");
+        }
+        //< t.step(RETURN_FUNCTION,"日期先后顺序不影响天数。");
+        return Math.abs(delta); // 日期先后顺序不影响天数。
+    }

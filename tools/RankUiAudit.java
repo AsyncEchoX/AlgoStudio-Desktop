@@ -93,8 +93,11 @@ public final class RankUiAudit {
                 var code=cn.algostudio.library.Problem.of(e.lesson()).code();
                 if (code.startsWith("LCR")||code.startsWith("LCP")||code.startsWith("面试题"))
                     check(query(bar,code).contains(row),"linked number "+code);
-                if (e.key().matches("[0-9]+"))
-                    check(query(bar,"#"+e.key()).contains(row),"LC number "+e.key());
+                if (e.key().matches("[0-9]+")) {
+                    check(query(bar,"#"+code).contains(row),"LC number "+code);
+                    if (!e.key().equals(code))
+                        check(!query(bar,"#"+e.key()).contains(row),"wrong LC number "+e.key());
+                }
                 query(bar,"ct"+e.rank());
                 for(int j=0;j<3;j++){
                     root.getStyleClass().removeAll("light","beige");

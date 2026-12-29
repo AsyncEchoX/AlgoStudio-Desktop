@@ -1,0 +1,89 @@
+name=最大人工岛 · 逐个水格试填并搜索
+topics=图论
+format=输入一行零一方阵，行内用空格、行间用分号分隔。输出最大可得岛屿面积。
+lc=827
+slug=making-a-large-island
+difficulty=3
+boundary=边长为 1 至 4，每格只能是 0 或 1。允许没有水域或没有陆地。对角接触不算连通。
+scene=分别从两个对角水格出发模拟填海，比较每次扩展的最终面积。
+pre=填海后新增的连通关系一定经过填入的格子。只需考察包含这个格子的岛。
+idea=对每个水格单独建立访问表，先把该格当作陆地，再用队列扩展到周围能到达的全部陆地。取所有试验的最大面积。
+proof=有水域时，任一最大原岛都能找到邻接水格使它扩大，或者全图为水而填一格得到面积一。故枚举新格所在岛即可覆盖最优解。全陆地时直接返回总格数。
+vars=seen 只属于当前一次填海试验，q 保留新岛尚未展开的位置，size 记录发现的格数，best 为已有最大面积。
+invariant=每轮试验都从单个水格开始，其他水格不能访问。已访问集合恰好包含当前已发现的连通陆地。
+time=O(n⁴)。边长 n 对应至多 n² 个候选，每个候选最多再扫描 n² 个格子。
+space=O(n²)。各次广搜分别使用一张访问表和一个队列，无需同时保留全部试验。
+mistakes=试验间不能复用旧的访问标记，也不能永久改变原图，否则可能相当于填入多个水格。
+pitch=我轮流把每个水格当作新岛起点，用普通广搜计算它能接通多少陆地。它会重复搜索，但适合在小图上逐个验证。
+template=public int largestIsland(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[] delta = {-1, 0, 1, 0, -1};\n    int best = 0;\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            if (grid[i][j] == 0) {\n                int[][] seen = new int[m][n];\n                seen[i][j] = 1;\n                int size = 0;\n                Deque<Integer> q = new ArrayDeque<>();\n                q.addLast(i * n + j);\n                while (!q.isEmpty()) {\n                    int id = q.removeFirst();\n                    size += 1;\n                    int r = id / n;\n                    int c = id % n;\n                    for (int d = 0; d < 4; ++d) {\n                        int u = r + delta[d];\n                        int v = c + delta[d + 1];\n                        if (u >= 0 && u < m && v >= 0 && v < n) {\n                            if (grid[u][v] == 1 && seen[u][v] == 0) {\n                                seen[u][v] = 1;\n                                q.addLast(u * n + v);\n                            }\n                        }\n                    }\n                }\n                best = Math.max(best, size);\n            }\n        }\n    }\n    return best == 0 ? m * n : best;\n}
+case=1 0;0 1 => 3
+case=1 1;1 0 => 4
+case=1 1;1 1 => 4
+case=0 => 1
+case=1 1 1;1 0 1;1 1 1 => 9
+case=0 1 0;1 0 1;0 1 0 => 5
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 4 && a[0].length <= 4 && a.length == a[0].length, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1);  return s.largestIsland(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int largestIsland(int[][] grid) { // 对每个水格单独建立访问表，先把该格当作陆地，再用队列扩展到周围能到达的全部陆地。取所有试验的最大面积。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "分别从两个对角水格出发模拟填海，比较每次扩展的最终面积。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        int best = 0; // 尚未记录候选面积。
+        //> __view.begin("").grid("grid",grid).scalar("best",best).show().step(UPDATE_VARIABLE, "尚未记录候选面积。");
+        for (int i = 0; i < m; ++i) { // 检查各行。
+        //> __view.begin("").scalar("i",i).scalar("best",best).show().step(ENTER_LOOP, "检查各行。");
+            for (int j = 0; j < n; ++j) { // 定位当前候选格。
+            //> __view.begin("").grid("grid",grid,i,j).scalar("i",i).scalar("j",j).scalar("best",best).show().step(ENTER_LOOP, "定位当前候选格。");
+                //< __view.begin("").grid("grid",grid,i,j).scalar("i",i).scalar("j",j).scalar("best",best).show().step(COMPARE, "此轮只将这一个水格视作新陆地。");
+                if (grid[i][j] == 0) { // 此轮只将这一个水格视作新陆地。
+                    int[][] seen = new int[m][n]; // 清空上一次试验的访问记录。
+                    //> __view.begin("").grid("seen",seen).show().step(UPDATE_VARIABLE, "清空上一次试验的访问记录。");
+                    seen[i][j] = 1; // 先标记新增的陆地。
+                    //> __view.begin("").grid("seen",seen,i,j).show().step(WRITE, "先标记新增的陆地。");
+                    int size = 0; // 按出队次数统计面积。
+                    //> __view.begin("").grid("grid",grid,i,j).scalar("i",i).scalar("j",j).scalar("best",best).scalar("size",size).show().step(UPDATE_VARIABLE, "按出队次数统计面积。");
+                    Deque<Integer> q = new ArrayDeque<>(); // 队列保存已发现的岛内格子。
+                    //> __view.begin("").grid("grid",grid,i,j).scalar("i",i).scalar("j",j).scalar("best",best).lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "队列保存已发现的岛内格子。");
+                    q.addLast(i * n + j); // 加入当前起点。
+                    //> __view.begin("").grid("grid",grid,i,j).scalar("i",i).scalar("j",j).scalar("best",best).lane("q",QUEUE,q).show().step(ENQUEUE, "加入当前起点。");
+                    while (!q.isEmpty()) { // 继续处理待扩展的队首。
+                    //> __view.begin("").lane("q",QUEUE,q).scalar("size",size).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+                        int id = q.removeFirst(); // 取出一个连通格。
+                        //> __view.begin("").lane("q",QUEUE,q).scalar("id",id).scalar("size",size).show().step(DEQUEUE, "取出一个连通格。");
+                        size += 1; // 该格为岛屿贡献一个单位面积。
+                        //> __view.begin("").lane("q",QUEUE,q).scalar("id",id).scalar("size",size).show().step(UPDATE_VARIABLE, "该格为岛屿贡献一个单位面积。");
+                        int r = id / n; // 还原行号。
+                        //> __view.begin("").scalar("id",id).scalar("r",r).show().step(UPDATE_VARIABLE, "还原行号。");
+                        int c = id % n; // 还原列号。
+                        //> __view.begin("").scalar("id",id).scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "还原列号。");
+                        for (int d = 0; d < 4; ++d) { // 尝试下一方向。
+                        //> __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("size",size).scalar("d",d).show().step(ENTER_LOOP, "尝试下一方向。");
+                            int u = r + delta[d]; // 计算相邻行号。
+                            //> __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("size",size).scalar("d",d).scalar("u",u).show().step(UPDATE_VARIABLE, "计算相邻行号。");
+                            int v = c + delta[d + 1]; // 计算相邻列号。
+                            //> __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("size",size).scalar("d",d).scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "计算相邻列号。");
+                            //< __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("size",size).scalar("u",u).scalar("v",v).show().step(COMPARE, "只处理网格内的邻居。");
+                            if (u >= 0 && u < m && v >= 0 && v < n) { // 只处理网格内的邻居。
+                                //< __view.begin("").grid("seen",seen,u,v,r,c).scalar("u",u).scalar("v",v).scalar("size",size).show().step(COMPARE, "只向尚未标记的原陆地扩展。");
+                                if (grid[u][v] == 1 && seen[u][v] == 0) { // 只向尚未标记的原陆地扩展。
+                                    seen[u][v] = 1; // 入队前标记，防止重复计数。
+                                    //> __view.begin("").grid("seen",seen,u,v,r,c).scalar("u",u).scalar("v",v).scalar("size",size).show().step(WRITE, "入队前标记，防止重复计数。");
+                                    q.addLast(u * n + v); // 继续扩展新找到的陆格。
+                                    //> __view.begin("").grid("seen",seen,u,v,r,c).scalar("u",u).scalar("v",v).scalar("size",size).lane("q",QUEUE,q).show().step(ENQUEUE, "继续扩展新找到的陆格。");
+                                }
+                            }
+                        }
+                    }
+                    best = Math.max(best, size); // 与已知最大面积比较。
+                    //> __view.begin("").grid("grid",grid,i,j).scalar("i",i).scalar("j",j).scalar("best",best).scalar("size",size).show().step(UPDATE_VARIABLE, "与已知最大面积比较。");
+                }
+            }
+        }
+        //< __view.begin("").grid("grid",grid).scalar("best",best).show().step(RETURN_FUNCTION, "没有可填水格时，原图全为陆地。");
+        return best == 0 ? m * n : best; // 没有可填水格时，原图全为陆地。
+    }

@@ -1,0 +1,54 @@
+name=删除链表的节点 · 递归接回处理后的后缀
+topics=链表
+format=第一行输入链表值，空链写 []。第二行输入目标值。输出剩余节点值列表。
+boundary=最多 40 个节点，所有输入均为有符号 32 位整数。节点值两两不同。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode deleteNode(ListNode head, int val) {\n    ListNode result = visit(head, val);\n    return result;\n}\n\nprivate ListNode visit(ListNode node, int val) {\n    if (node == null) {\n        return null;\n    }\n    if (node.val == val) {\n        return node.next;\n    }\n    node.next = visit(node.next, val);\n    return node;\n}
+lc=136
+difficulty=1
+slug=shan-chu-lian-biao-de-jie-dian-lcof
+scene=沿4、5、1、9展开递归，观察回退时返回的头节点。
+pre=后缀仍是一条独立链表。递归调用返回的是处理后的链头。
+idea=命中直接返回原后继，未命中才递归处理后缀。
+proof=空链天然满足要求。命中时剩余部分不再含有目标，直接交回即可。未命中时当前节点接回正确的后缀，因此整链正确。
+vars=node 为本层节点，val 表示目标值，result 保存最终头节点。
+invariant=每层返回的链表只含原后缀中应保留的节点，次序不变。
+time=O(n)。每个节点最多递归一次。
+space=O(n)。最坏情况下递归深度等于链长。
+mistakes=外层必须接回返回的新链头，否则删掉的节点可能依然可达。
+pitch=我把删除一个指定节点分解为判断当前节点和处理剩余后缀，返回值负责把链重新接好。
+case=4 5 1 9|5 => [4, 1, 9]
+case=1 2|1 => [2]
+case=1|2 => [1]
+case=[]|1 => []
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } in.check(headValues.length<=40,"最多 40 项。"); int val=in.num(); in.check(Arrays.stream(headValues).distinct().count()==headValues.length,"节点值须互异。"); var nodeOut = s.deleteNode(head, val); List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode deleteNode(ListNode head, int val) { // 按值删除，保留原有节点。
+        //< __view.begin("").node("head", head).scalar("val", val).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "从首项开始递归处理。");
+        ListNode result = visit(head, val); // 从首项开始递归处理。
+        //< __view.begin("").node("result", result).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "交回新的首项。");
+        return result; // 交回新的首项。
+    }
+
+    private ListNode visit(ListNode node, int val) { // 求处理后的后缀入口。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).scalar("val", val).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_FUNCTION, "遇到链尾就停止。");
+        if (node == null) { // 遇到链尾就停止。
+            //< __view.begin("").node("node", node).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().leave("空").step(RETURN_FUNCTION, "空链无需删除。");
+            return null; // 空链无需删除。
+        }
+        //< __view.begin("").node("node", node).scalar("val", val).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("跳过当前项吗？", node.val==val, "比较本项与目标。").step(COMPARE, "比较本项与目标。");
+        if (node.val == val) { // 比较本项与目标。
+            //< __view.begin("").node("node", node).scalar("val", val).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().leave(String.valueOf(node.next)).step(RETURN_FUNCTION, "跳过本节点并交回后继。");
+            return node.next; // 跳过本节点并交回后继。
+        }
+        node.next = visit(node.next, val); // 接回已经处理过的后缀。
+        //> __view.begin("").node("node", node).scalar("val", val).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "接回已经处理过的后缀。");
+        //< __view.begin("").node("node", node).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().leave(node.val).step(RETURN_FUNCTION, "保留本节点作为后缀头。");
+        return node; // 保留本节点作为后缀头。
+    }

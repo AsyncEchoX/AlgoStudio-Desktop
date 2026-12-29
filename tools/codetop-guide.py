@@ -89,6 +89,8 @@ def guide():
             code = codes.get(slug, number)
             if key.startswith("补充题"):
                 code = f"{key} · 关联练习 {code}"
+            elif key.isdecimal() and key != code:
+                code = f"榜单 {key} · 力扣 {code}"
             elif key != code:
                 code = f"{key} · {code}"
             tag = "　·　原新增" if new == "1" else ""

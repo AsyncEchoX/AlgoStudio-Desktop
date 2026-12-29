@@ -1,0 +1,43 @@
+name=摆动排序 II · 倒序交织高低两半
+topics=数组与双指针
+lc=324
+slug=wiggle-sort-ii
+difficulty=2
+format=输入一行可严格摆动的整数，原地重排后输出数组。若不可能实现严格不等式，提示输入无效。
+scene=把两个 1、两个 2、两个 3 升序排好，比较分别正向和反向穿插两半时相邻重复值的风险。
+pre=谷位包含下标零，所以奇数长度时谷位比峰位多一个。把最小的一半分给谷位。
+idea=将输入复制并排序。每个偶数位置从较小一半的末尾向前取值，每个奇数位置从较大一半的末尾向前取值。
+proof=相邻峰与左谷相差向下取整的半长个排序名次。若相等，偶数长度时该值超过一半，奇数长度时该值至少占满谷位数且不是唯一可铺满谷位的最小值，均无解。合法输入因此严格分离。右谷不大于左谷，也严格低于峰。
+vars=a 为排序副本，low 为较小一半的长度，i 是目标位置，src 为对应的排序下标。
+invariant=写到 i 时，此前的峰和谷各自按降序取值，每个已完成的相邻对均为严格摆动。
+time=O(n log n)，排序后再线性写回。
+space=O(n)，保留排序副本以保护原始元素。
+boundary=单个元素自动满足约束。奇数个元素的最后一个位置属于较小一半。
+mistakes=将 [1, 1, 2, 2, 2, 3] 的两半正向穿插会产生相邻的 2，倒序交织则能错开它们。
+pitch=我把较小值和较大值分别从大到小放到谷和峰的位置。每个峰先严格超过左谷，右谷只会更小。
+template=public void wiggleSort(int[] nums) {\n    int[] a = nums.clone();\n    int n = a.length;\n    int low = (n + 1) / 2;\n    Arrays.sort(a);\n    for (int i = 0; i < n; ++i) {\n        int src = (i % 2 == 0 ? low : n) - 1 - i / 2;\n        nums[i] = a[src];\n    }\n    return;\n}
+case=1 5 1 1 6 4 => [1, 6, 1, 5, 1, 4]
+case=1 3 2 2 3 1 => [2, 3, 1, 3, 1, 2]
+case=8 => [8]
+case=2 1 => [1, 2]
+case=1 1 1 2 3 => [1, 3, 1, 2, 1]
+run=int[] a=in.ints(); in.range(a.length,1,60); int[] b=a.clone(); Arrays.sort(b); for(int i=0;i<a.length/2;i++) in.check(b[(a.length-1)/2-i]<b[a.length-1-i],"无法满足严格摆动。"); s.wiggleSort(a); return a;
+%%
+    public void wiggleSort(int[] nums) { // 倒序交织高低两半。
+        int[] a = nums.clone(); // 保存尚未重排的所有元素。
+        //> t.row("原始",a).row("数组",nums).step(START,"保存尚未重排的所有元素。");
+        int n = a.length; // 记录输入长度。
+        //> t.var("n",n).step(UPDATE_VARIABLE,"记录输入长度。");
+        int low = (n + 1) / 2; // 谷位数等于长度的一半向上取整。
+        //> t.var("low",low).quiz("一共有多少个谷位？",low,"从下标零开始每隔一位放一个谷。").step(UPDATE_VARIABLE,"谷位数等于长度的一半向上取整。");
+        Arrays.sort(a); // 两个半区分别从末尾读取。
+        //> t.row("有序",a).ptr("分界",low).step(WRITE,"两个半区分别从末尾读取。");
+        for (int i = 0; i < n; ++i) { // 按目标位置确定来源。
+            int src = (i % 2 == 0 ? low : n) - 1 - i / 2; // 从对应半区末尾向前移动。
+            //> t.use("有序").focus(src).var("src",src).step(READ,"从对应半区末尾向前移动。");
+            nums[i] = a[src]; // 将选中的值放到谷位或峰位。
+            //> t.row("数组",nums).focus(i).step(WRITE,"将选中的值放到谷位或峰位。");
+        }
+        //< t.use("数组").focus().step(RETURN_FUNCTION,"原数组已经就地更新。");
+        return; // 原数组已经就地更新。
+    }

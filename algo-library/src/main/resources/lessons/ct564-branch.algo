@@ -1,0 +1,47 @@
+name=二叉搜索树中的搜索 · 按键比较单路下降
+topics=二叉树
+format=第一行输入紧凑层序，空位用 null，空树用 []。第二行输入目标键。输出结果树的层序，省略末尾空位。
+boundary=层序最多 63 个位置，节点值和目标均为有符号 32 位整数，原树键值互不相同。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode searchBST(TreeNode root, int target) {\n    TreeNode cur = root;\n    while (cur != null && cur.val != target) {\n        if (target < cur.val) {\n            cur = cur.left;\n        } else {\n            cur = cur.right;\n        }\n    }\n    return cur;\n}
+lc=700
+difficulty=1
+slug=search-in-a-binary-search-tree
+scene=在根 4 处寻找 2，先指出整棵树中哪一侧无需访问。
+pre=左子树中所有键更小，右子树中所有键更大。
+idea=比较目标和当前键，相等时停止，否则向可能包含目标的一侧下降。
+proof=每次未命中都只丢弃不可能包含目标的分支。命中时返回原节点，若到达空位则已排除整个搜索空间。
+vars=cur 为当前子树根，target 为要查找的键。
+invariant=如果目标存在，就一定在当前候选子树中。
+time=O(h)。每次下降一层，最坏退化为链。
+space=O(1)。只移动一个节点指针。
+mistakes=直接比较大小，不要通过相减判断符号，极值相减可能溢出。
+pitch=我沿唯一可能的方向走到相等或空位，直接交回停下来的指针。
+case=4 2 7 1 3|2 => [2, 1, 3]
+case=4 2 7|5 => []
+case=[]|1 => []
+case=3 null 4|3 => [3, null, 4]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); int val = in.num(); List<Solution.TreeNode> todo = new ArrayList<>(); Solution.TreeNode scan = root; List<Integer> ordered = new ArrayList<>(); while (scan != null || todo.size() > 0) {     while (scan != null) {         todo.add(scan);         scan = scan.left;     }     scan = todo.getLast();     todo.removeLast();     in.check(ordered.size() == 0 || ordered.getLast() < scan.val, "请输入中序严格递增的二叉搜索树。");     ordered.add(scan.val);     scan = scan.right; } List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.searchBST(root, val)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode searchBST(TreeNode root, int target) { // 按目标值定位子树。
+        //< __view.begin("").node("root", root).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "从根开始。");
+        TreeNode cur = root; // 从根开始。
+        while (cur != null && cur.val != target) { // 非空且未命中时继续。
+            //< __view.begin("").node("cur", cur).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("下一步走左边吗？", target<cur.val, "较小的键只可能在左边。").step(COMPARE, "较小的键只可能在左边。");
+            if (target < cur.val) { // 较小的键只可能在左边。
+                cur = cur.left; // 进入左子树。
+                //> __view.begin("").node("cur", cur).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "进入左子树。");
+            } else { // 较大的键在右边寻找。
+                cur = cur.right; // 进入右子树。
+                //> __view.begin("").node("cur", cur).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "进入右子树。");
+            }
+        }
+        //< __view.begin("").node("cur", cur).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回找到的原节点或空位。");
+        return cur; // 返回找到的原节点或空位。
+    }

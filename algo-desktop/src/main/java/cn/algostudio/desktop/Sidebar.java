@@ -385,7 +385,7 @@ final class Sidebar extends BorderPane {
         if(compact.matches("(?:#|lc|力扣)[0-9]+")){
             String number=compact.replaceAll("[^0-9]","");
             return l->Problem.of(l).code().equals(number) && CodeTop.forProblem(l.id())
-                    .map(entry->entry.key().equals(number) || entry.key().startsWith("补充题") && !Problem.of(l).related())
+                    .map(entry->entry.key().matches("[0-9]+") || entry.key().startsWith("补充题") && !Problem.of(l).related())
                     .orElse(true);
         }
         if(compact.matches("(剑指)?offer[0-9]+(?:-?i{1,3})?|面试题[0-9]+\\.[0-9]+|补充题[0-9]+|lc[rp][0-9]+")){

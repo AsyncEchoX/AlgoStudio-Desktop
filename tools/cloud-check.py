@@ -42,6 +42,23 @@ def snapshot():
     return source
 
 
+def check_links(source, groups):
+    aliases = {}
+    for rank, key, old, code, slug in table(ROOT / "docs/codetop-link-aliases.tsv", 5,
+                                            "rank\tkey\tsnapshot_slug\tleetcode_code\tleetcode_slug"):
+        require(rank not in aliases and rank in source and (key, old) == (source[rank][0], source[rank][4]), rank)
+        require((key, old) != (code, slug) and code.isdecimal() and re.fullmatch("[a-z0-9-]+", slug), rank)
+        aliases[rank] = (code, slug)
+    for rank, methods in groups.items():
+        code, slug = aliases.get(rank, (source[rank][0], source[rank][4]))
+        for lesson, _ in methods:
+            content = (RES / f"lessons/{lesson}.algo").read_text(encoding="utf-8-sig")
+            if slug != "-":
+                require(f"slug={slug}" in content.splitlines(), f"LeetCode path {lesson}")
+            if code.isdecimal():
+                require(f"lc={code}" in content.splitlines(), f"LeetCode number {lesson}")
+
+
 def index(source):
     # New ranges use codetop501-550.tsv etc. Only contiguous published ranks count.
     published = {}
@@ -153,6 +170,7 @@ def main():
     published, parts = index(source)
     seen, direct, related, groups = inventory(source, published)
     samples = courses(seen)
+    check_links(source, groups)
     receipt = catalog_index(parts, published, groups, seen, direct, related, samples)
     path = ROOT / "tools/installer/catalog.properties"
     if args.write_index:

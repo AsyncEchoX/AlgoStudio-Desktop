@@ -1525,6 +1525,31 @@ public final class RandomInputs {
             case "ct557-sweeps" -> sample("unsorted-two-sweeps");
             case "ct558-post" -> { int n=length(); yield encode(shape(new int[n],0,n)); }
             case "ct559-write" -> { int[] a=values(2*length(),0,20); for (int i=0;i<a.length;i++) a[i]=a[i]*2+i%2; yield line(shuffle(a)); }
+            case "ct562-pairs" -> line(values(length(),-3,5));
+            case "ct565-halves" -> {
+                int[] a=values(length(),0,4);
+                for(int i=1;i<a.length;i+=2)a[i]+=5;
+                yield line(shuffle(a));
+            }
+            case "ct568-dedup-letters-stack" -> sample("dedup-letters-stack");
+            case "ct570-ordinal" -> lines(java.time.LocalDate.of(1971,1,1).plusDays(pick(0,46600)),java.time.LocalDate.of(1971,1,1).plusDays(pick(0,46600)));
+            case "ct561-sides" -> grid(new int[][]{values(2, -6, 6), values(2, -6, 6), values(2, -6, 6), values(2, -6, 6)});
+            case "ct563-nearest" -> {
+                int n = pick(3, 6);
+                var edges = new StringJoiner(";");
+                for (int i=1; i<=n; i++) for (int j=1; j<=n; j++)
+                    if (i != j && (j == i+1 || pick(0, 2) == 0)) edges.add(line(i, j, pick(0, 9)));
+                yield lines(line(n, pick(1, n)), edges);
+            }
+            case "ct569-labels" -> {
+                int n = pick(2, 4);
+                int[][] a = new int[n][];
+                for (int i=0; i<n; i++) a[i] = values(n, 0, 1);
+                yield grid(a);
+            }
+            case "ct564-branch" -> lines(sample("bst-difference-stack"), pick(-10,15));
+            case "ct566-skip" -> { int[] a=values(length(),0,3); yield lines(line(a),a[pick(0,a.length-1)]); }
+            case "ct567-skip" -> { int[] a=distinct(length(),0,20); yield lines(line(a),a[pick(0,a.length-1)]); }
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

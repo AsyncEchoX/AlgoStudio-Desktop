@@ -1,0 +1,50 @@
+name=摆动排序 II · 按值和下标计算名次再散布
+topics=数组与双指针,技巧
+lc=324
+slug=wiggle-sort-ii
+difficulty=2
+format=输入一行可严格摆动的整数，原地重排后输出数组。若不可能实现严格不等式，提示输入无效。
+scene=给每个数字附带原下标。比较两个相同数字时，让先出现的数字获得较小的排序名次，再直接查找它的摆动位置。
+pre=一个元素前面应该有多少个元素，就决定了它从零开始的排序名次。相同值需要额外的顺序保证唯一性。
+idea=对每个元素计数比它小或相同但下标更小的元素，将这个唯一名次反算成倒序交织时的目标位。
+proof=值和下标共同确定严格全序，名次恰好覆盖零到 n−1。较小半区倒序映射到偶数位，较大半区倒序映射到奇数位。峰与左谷的名次相隔半长，若两者相等就会有过多相同值，与存在合法排列矛盾。右谷至多等于左谷。
+vars=a 是输入副本，rank 为当前值的唯一名次，low 是谷位个数，dest 是根据名次反推的目标下标。
+invariant=第 i 轮开始时，原下标小于 i 的元素都已被送到自己的最终位置，后续元素不会重复使用它们的位置。
+time=O(n²)，对每个候选完整扫描一次输入，无需调用排序。
+space=O(n)，保存输入副本避免写入后影响比较。
+boundary=合法的重复项通过原下标区分。长度为一时唯一名次映射到位置零。
+mistakes=只统计严格更小的值会让相同数字得到相同名次，导致目标位置冲突。
+pitch=我逐项计算它应排第几，再把这个名次转换成摆动位置。这样不用实际排序，代价是多做一轮嵌套比较。
+template=public void wiggleSort(int[] nums) {\n    int[] a = nums.clone();\n    int n = a.length;\n    int low = (n + 1) / 2;\n    for (int i = 0; i < n; ++i) {\n        int rank = 0;\n        for (int j = 0; j < n; ++j) {\n            if (a[j] < a[i] || (a[j] == a[i] && j < i)) {\n                ++rank;\n            }\n        }\n        int dest = rank < low ? 2 * (low - 1 - rank) : 2 * (n - 1 - rank) + 1;\n        nums[dest] = a[i];\n    }\n    return;\n}
+case=1 5 1 1 6 4 => [1, 6, 1, 5, 1, 4]
+case=1 3 2 2 3 1 => [2, 3, 1, 3, 1, 2]
+case=8 => [8]
+case=2 1 => [1, 2]
+case=1 1 1 2 3 => [1, 3, 1, 2, 1]
+run=int[] a=in.ints(); in.range(a.length,1,60); int[] b=a.clone(); Arrays.sort(b); for(int i=0;i<a.length/2;i++) in.check(b[(a.length-1)/2-i]<b[a.length-1-i],"无法满足严格摆动。"); s.wiggleSort(a); return a;
+%%
+    public void wiggleSort(int[] nums) { // 按值和下标计算名次再散布。
+        int[] a = nums.clone(); // 保存尚未重排的所有元素。
+        //> t.row("原始",a).row("数组",nums).step(START,"保存尚未重排的所有元素。");
+        int n = a.length; // 记录输入长度。
+        //> t.var("n",n).step(UPDATE_VARIABLE,"记录输入长度。");
+        int low = (n + 1) / 2; // 谷位数等于长度的一半向上取整。
+        //> t.var("low",low).quiz("一共有多少个谷位？",low,"从下标零开始每隔一位放一个谷。").step(UPDATE_VARIABLE,"谷位数等于长度的一半向上取整。");
+        for (int i = 0; i < n; ++i) { // 逐个计算原元素的最终位置。
+            int rank = 0; // 先假设当前元素排在首位。
+            //> t.use("原始").focus(i).var("rank",rank).step(READ,"先假设当前元素排在首位。");
+            for (int j = 0; j < n; ++j) { // 与每个原始元素比较。
+                //< t.focus(i,j).step(COMPARE,"相同值按原下标排序。");
+                if (a[j] < a[i] || (a[j] == a[i] && j < i)) { // 相同值按原下标排序。
+                    ++rank; // 找到一个排在当前项之前的值。
+                    //> t.var("rank",rank).step(UPDATE_VARIABLE,"找到一个排在当前项之前的值。");
+                }
+            }
+            int dest = rank < low ? 2 * (low - 1 - rank) : 2 * (n - 1 - rank) + 1; // 由名次反推谷位或峰位。
+            //> t.var("dest",dest).step(MOVE_POINTER,"由名次反推谷位或峰位。");
+            nums[dest] = a[i]; // 写入唯一的目标位置。
+            //> t.row("数组",nums).focus(dest).step(WRITE,"写入唯一的目标位置。");
+        }
+        //< t.use("数组").focus().step(RETURN_FUNCTION,"原数组已经就地更新。");
+        return; // 原数组已经就地更新。
+    }

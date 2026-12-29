@@ -1,0 +1,53 @@
+name=删除链表的节点 · 哨兵定位并提前结束
+topics=链表
+format=第一行输入链表值，空链写 []。第二行输入目标值。输出剩余节点值列表。
+boundary=最多 40 个节点，所有输入均为有符号 32 位整数。节点值两两不同。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode deleteNode(ListNode head, int val) {\n    ListNode dummy = new ListNode(0);\n    dummy.next = head;\n    ListNode prev = dummy;\n    while (prev.next != null) {\n        if (prev.next.val == val) {\n            prev.next = prev.next.next;\n            break;\n        } else {\n            prev = prev.next;\n        }\n    }\n    return dummy.next;\n}
+lc=136
+difficulty=1
+slug=shan-chu-lian-biao-de-jie-dian-lcof
+scene=在目标位于表头时跟踪前驱，确认原链修改后的首项。
+pre=哨兵放在头节点前，给第一项也提供一个可以改写的前驱。
+idea=每次检查前驱的后继。命中时将后继指向下一项，立即结束扫描。未命中才向前移动。
+proof=每次越过的节点都等于目标，保留的节点顺序不变。值互异，因此首个命中之后无需再检查。
+vars=dummy 表示哨兵，prev 指向已保留部分的末端。
+invariant=前驱之前所有真实节点都应该保留，下一项尚未检查。
+time=O(n)。每个节点最多检查一次。
+space=O(1)。只新增一个哨兵并移动一个指针。
+mistakes=删除首项后不能直接返回原头节点。
+pitch=我用哨兵让表头也有前驱，找到唯一目标即停止。
+case=4 5 1 9|5 => [4, 1, 9]
+case=1 2|1 => [2]
+case=1|2 => [1]
+case=[]|1 => []
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } in.check(headValues.length<=40,"最多 40 项。"); int val=in.num(); in.check(Arrays.stream(headValues).distinct().count()==headValues.length,"节点值须互异。"); var nodeOut = s.deleteNode(head, val); List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode deleteNode(ListNode head, int val) { // 按值删除，保留原有节点。
+        //< __view.begin("").node("head", head).scalar("val", val).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "在头节点前准备哨兵。");
+        ListNode dummy = new ListNode(0); // 在头节点前准备哨兵。
+        dummy.next = head; // 哨兵最初连到原头。
+        //> __view.begin("").node("dummy", dummy).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "哨兵最初连到原头。");
+        ListNode prev = dummy; // 从哨兵开始检查。
+        //> __view.begin("").node("prev", prev).scalar("val", val).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "从哨兵开始检查。");
+        while (prev.next != null) { // 有后继才能继续比较。
+            //< __view.begin("").node("prev", prev).scalar("val", val).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("应当删除后继吗？", prev.next.val==val, "检查后继是否为目标。").step(COMPARE, "检查后继是否为目标。");
+            if (prev.next.val == val) { // 检查后继是否为目标。
+                prev.next = prev.next.next; // 让前驱跳过目标。
+                //> __view.begin("").node("dummy", dummy).node("prev", prev).scalar("val", val).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "让前驱跳过目标。");
+                //< __view.begin("").node("prev", prev).scalar("val", val).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(PRUNE, "节点值互异，后面不再有目标。");
+                break; // 节点值互异，后面不再有目标。
+            } else { // 当前节点需要保留。
+                prev = prev.next; // 移动到新前驱。
+                //> __view.begin("").node("prev", prev).scalar("val", val).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "移动到新前驱。");
+            }
+        }
+        //< __view.begin("").node("dummy", dummy).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "返回哨兵后的真实首项。");
+        return dummy.next; // 返回哨兵后的真实首项。
+    }

@@ -1,0 +1,79 @@
+name=不同字符的最小子序列 · 找最早截止点再选最小字母
+topics=栈队列与堆,字符串
+scene=在 bbcaac 中标出各字母的最后下标，逐轮找出首字母可以选择的最远位置。
+format=输入一行小写字母，输出字典序最小的不重复子序列。空串用 "" 表示。
+pre=先看各字母最后出现的位置。其中最靠左的位置限定了首字符最迟要在哪里选，超过它会漏掉一种字母。
+idea=在未选字母的最后出现位置中取最小者作为截止点。首个选择不得越过这点，于是从可行前缀挑最小的未选字母。
+proof=在最早截止点之前确定首字母后，其他未选字母仍在后面有出现机会。选择最小字母并用它的最早位置，能兼顾最小前缀与最大后续自由度。
+vars=last 记录待选字母的最后位置，end 是最早截止点，best 指向这段内可选的最小字母。
+invariant=在最早截止点之前确定首字母后，其他未选字母仍在后面有出现机会。
+time=O(nΣ)。每选出一种字母至多扫描一次后缀。
+space=O(Σ)。记录末次下标与选中状态。
+boundary=输入最多 60 个小写英文字母。结果必须是原串子序列，不能跳过仅出现一次的字符。
+mistakes=已确定的字母不再参与截止位置计算。遇到相同的最小字母，要保留靠前的那次。
+pitch=最早消失的必选字母决定了本轮最迟能从哪里取字符。我在这段可行前缀里选最小字母，再到它的右侧处理剩余字母。
+template=public String removeDuplicateLetters(String text) {\n    int[] last = new int[26];\n    Arrays.fill(last, -1);\n    for (int i = 0; i < text.length(); ++i) {\n        last[text.charAt(i) - 'a'] = i;\n    }\n    int start = 0;\n    StringBuilder out = new StringBuilder();\n    while (start < text.length()) {\n        int end = text.length();\n        for (int pos : last) {\n            if (pos >= 0) {\n                end = Math.min(end, pos);\n            }\n        }\n        if (end == text.length()) {\n            break;\n        }\n        int best = -1;\n        for (int i = start; i < end + 1; ++i) {\n            if (last[text.charAt(i) - 'a'] >= 0 && (best < 0 || text.charAt(i) < text.charAt(best))) {\n                best = i;\n            }\n        }\n        out.append(text.charAt(best));\n        last[text.charAt(best) - 'a'] = -1;\n        start = best + 1;\n    }\n    return out.toString();\n}
+lc=1081
+slug=smallest-subsequence-of-distinct-characters
+difficulty=2
+case=cbacdcbc => acdb
+case=bcabc => abc
+case=aa => a
+case=abcd => abcd
+case=bbcaac => bac
+case="" => ""
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 60, "text 长度应在 0 到 60 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.removeDuplicateLetters(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String removeDuplicateLetters(String text) { // 找最早截止点再选最小字母。在未选字母的最后出现位置中取最小者作为截止点。首个选择不得越过这点，于是从可行前缀挑最小的未选字母。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "找最早截止点再选最小字母。在未选字母的最后出现位置中取最小者作为截止点。首个选择不得越过这点，于是从可行前缀挑最小的未选字母。");
+        int[] last = new int[26]; // 为 last 分配 26 个位置，初值均为 0。
+        //> __view.begin("last").lane("text", STRING, text).lane("last", ARRAY, last).show().step(UPDATE_VARIABLE, "为 last 分配 26 个位置，初值均为 0。");
+        Arrays.fill(last, -1); // 统一设置 last 的起始值。
+        //> __view.begin("last").lane("text", STRING, text).lane("last", ARRAY, last).show().step(WRITE, "统一设置 last 的起始值。");
+        for (int i = 0; i < text.length(); ++i) { // 让 i 从 0 开始，按顺序访问 text 的每个位置。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("last", ARRAY, last).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 text 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            last[text.charAt(i) - 'a'] = i; // 将 i 写入 last[text[i] 的编码-“a” 的编码]，只改动这个位置。
+            //> __view.begin("last").lane("text", STRING, text, "i", i).lane("last", ARRAY, last).scalar("i", i).show().quiz("这一步 last[text[i] - 'a'] 会变成多少？", last[text.charAt(i) - 'a'], "将 i 写入 last[text[i] 的编码-“a” 的编码]，只改动这个位置。").step(WRITE, "将 i 写入 last[text[i] 的编码-“a” 的编码]，只改动这个位置。" + "  " + "last[text[i] - 'a'] = " + TraceBuilder.print(last[text.charAt(i) - 'a']));
+        }
+        int start = 0; // 把 start 放在起点 0，从最左侧开始处理。
+        //> __view.begin("start").lane("text", STRING, text, "start", start).lane("last", ARRAY, last).scalar("start", start).show().step(MOVE_POINTER, "把 start 放在起点 0，从最左侧开始处理。" + "  " + "start = " + TraceBuilder.print(start));
+        StringBuilder out = new StringBuilder(); // 准备空的 out，依次收集符合要求的结果。
+        //> __view.begin("out").lane("text", STRING, text, "start", start).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "准备空的 out，依次收集符合要求的结果。");
+        while (start < text.length()) { // 只要 start < text 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("text", STRING, text, "start", start).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).show().step(ENTER_LOOP, "只要 start < text 的长度，就继续循环。每轮开始前重新判断。");
+            int end = text.length(); // 用 end 记录 text 的长度，后面可直接判断是否越界。
+            //> __view.begin("end").lane("text", STRING, text, "start", start, "end", end).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).scalar("end", end).show().step(MOVE_POINTER, "用 end 记录 text 的长度，后面可直接判断是否越界。" + "  " + "end = " + TraceBuilder.print(end));
+            for (int pos : last) { // 依次读取 last 中的元素，当前元素记为 pos。
+            //> __view.begin("").lane("text", STRING, text, "start", start, "end", end, "pos", pos).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).scalar("end", end).scalar("pos", pos).show().step(READ, "依次读取 last 中的元素，当前元素记为 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+                //< __view.begin("").lane("text", STRING, text, "start", start, "end", end, "pos", pos).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).scalar("end", end).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", pos >= 0, "若 pos ≥ 0，则令 end = 较小值(end, pos)。").step(COMPARE, "若 pos ≥ 0，则令 end = 较小值(end, pos)。" + "  " + "条件 = " + TraceBuilder.print(pos >= 0));
+                if (pos >= 0) { // 若 pos ≥ 0，则令 end = 较小值(end, pos)。
+                    end = Math.min(end, pos); // 将 end 与 pos 比较，让 end 保留较小值。
+                    //> __view.begin("end").lane("text", STRING, text, "start", start, "end", end, "pos", pos).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).scalar("end", end).scalar("pos", pos).show().step(MOVE_POINTER, "将 end 与 pos 比较，让 end 保留较小值。" + "  " + "end = " + TraceBuilder.print(end));
+                }
+            }
+            //< __view.begin("").lane("text", STRING, text, "start", start, "end", end).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).scalar("end", end).show().quiz("当前条件成立吗？（是/否）", end == text.length(), "若 end 等于 text 的长度，则结束当前循环。").step(COMPARE, "若 end 等于 text 的长度，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(end == text.length()));
+            if (end == text.length()) { // 若 end 等于 text 的长度，则结束当前循环。
+                //< __view.begin("").lane("text", STRING, text, "start", start, "end", end).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).scalar("end", end).show().step(PRUNE, "end 等于 text 的长度，结束最内层循环。");
+                break; // end 等于 text 的长度，结束最内层循环。
+            }
+            int best = -1; // 先把 best 设为 −1，表示当前还没有可用的结果。
+            //> __view.begin("best").lane("text", STRING, text, "start", start, "end", end).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).scalar("end", end).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "先把 best 设为 −1，表示当前还没有可用的结果。").step(UPDATE_VARIABLE, "先把 best 设为 −1，表示当前还没有可用的结果。" + "  " + "best = " + TraceBuilder.print(best));
+            for (int i = start; i < end + 1; ++i) { // i 从 start 开始逐一递增，取值范围是 [start, end+1)。
+            //> __view.begin("").lane("text", STRING, text, "start", start, "end", end, "i", i).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).scalar("end", end).scalar("best", best).scalar("i", i).show().step(READ, "i 从 start 开始逐一递增，取值范围是 [start, end+1)。" + "  " + "i = " + TraceBuilder.print(i));
+                //< __view.begin("").lane("text", STRING, text, "i", i, "best", best, "start", start, "end", end).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).scalar("end", end).scalar("best", best).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", last[text.charAt(i) - 'a'] >= 0 && (best < 0 || text.charAt(i) < text.charAt(best)), "条件成立时，令 best = i。").step(COMPARE, "条件成立时，令 best = i。" + "  " + "条件 = " + TraceBuilder.print(last[text.charAt(i) - 'a'] >= 0 && (best < 0 || text.charAt(i) < text.charAt(best))));
+                if (last[text.charAt(i) - 'a'] >= 0 && (best < 0 || text.charAt(i) < text.charAt(best))) { // 条件成立时，令 best = i。
+                    best = i; // 用当前候选 i 更新 best。
+                    //> __view.begin("best").lane("text", STRING, text, "start", start, "end", end, "i", i).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).scalar("end", end).scalar("best", best).scalar("i", i).show().quiz("这一步 best 的值是多少？", best, "用当前候选 i 更新 best。").step(UPDATE_VARIABLE, "用当前候选 i 更新 best。" + "  " + "best = " + TraceBuilder.print(best));
+                }
+            }
+            out.append(text.charAt(best)); // 将 text[best] 追加到结果 out 的末尾。
+            //> __view.begin("out").lane("text", STRING, text, "best", best, "start", start, "end", end).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).scalar("end", end).scalar("best", best).show().step(WRITE, "将 text[best] 追加到结果 out 的末尾。");
+            last[text.charAt(best) - 'a'] = -1; // 将 -1 写入 last[text[best] 的编码-“a” 的编码]，只改动这个位置。
+            //> __view.begin("last").lane("text", STRING, text, "best", best, "start", start, "end", end).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).scalar("end", end).scalar("best", best).show().quiz("这一步 last[text[best] - 'a'] 会变成多少？", last[text.charAt(best) - 'a'], "将 -1 写入 last[text[best] 的编码-“a” 的编码]，只改动这个位置。").step(WRITE, "将 -1 写入 last[text[best] 的编码-“a” 的编码]，只改动这个位置。" + "  " + "last[text[best] - 'a'] = " + TraceBuilder.print(last[text.charAt(best) - 'a']));
+            start = best + 1; // 用 best+1 计算新的 start。
+            //> __view.begin("start").lane("text", STRING, text, "start", start, "end", end).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).scalar("end", end).scalar("best", best).show().step(MOVE_POINTER, "用 best+1 计算新的 start。" + "  " + "start = " + TraceBuilder.print(start));
+        }
+        //< __view.begin("").lane("text", STRING, text, "start", start).lane("last", ARRAY, last).scalar("start", start).lane("out", RESULT, out).show().step(RETURN_FUNCTION, "本次调用的结果是 out 拼接成的字符串，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(out.toString()));
+        return out.toString(); // 本次调用的结果是 out 拼接成的字符串，将它交给调用方。
+    }

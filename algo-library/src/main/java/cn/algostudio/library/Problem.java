@@ -6,6 +6,7 @@ import java.util.Set;
 /** Link to the problem statement. A related exercise never assigns a course to the Hot 100. */
 public record Problem(int number,String slug,boolean related) {
     private static final Set<String> RELATED=Set.of(
+        "ct561-sides","ct561-area",
         "bellman-ford","bfs","bst","compression","dfs","difference","factorial","fixed-window",
         "floyd","heap-ops","knapsack-01","knapsack-full","kruskal","linear","next-greater","prim",
         "union-find","upper","fenwick","segment-tree","prefix","prefix-grid","trie","min-stack",
@@ -112,12 +113,15 @@ public record Problem(int number,String slug,boolean related) {
             case "ji-qi-ren-de-yun-dong-fan-wei-lcof" -> "LCR 130";
             case "coin-lcci" -> "面试题 08.11";
             case "sub-sort-lcci" -> "面试题 16.16";
+            case "shan-chu-lian-biao-de-jie-dian-lcof" -> "LCR 136";
             default -> Integer.toString(number);
         };
     }
     /** Keep old Offer/LCCI names searchable while linking to the current problem page. */
     static boolean matches(String key,Problem p) {
         return switch(key) {
+            // CodeTop 908 labels the sales query as 1485. LeetCode 1485 is an unrelated tree problem.
+            case "1485" -> p.code().equals("1484") && p.slug().equals("group-sold-products-by-the-date");
             case "剑指 Offer 19" -> p.code().equals("LCR 137");
             case "剑指 Offer 53 - II" -> p.code().equals("LCR 173");
             case "剑指 Offer 22" -> p.code().equals("LCR 140");
@@ -199,6 +203,8 @@ public record Problem(int number,String slug,boolean related) {
             case "补充题11" -> p.related() && p.slug().equals("reverse-words-in-a-string");
             case "剑指 Offer 67" -> p.code().equals("LCR 192");
             case "剑指 Offer 13" -> p.code().equals("LCR 130");
+            case "剑指 Offer 18" -> p.code().equals("LCR 136");
+            case "补充题19" -> p.related() && p.slug().equals("largest-triangle-area");
             default -> key.equals(p.code());
         };
     }
