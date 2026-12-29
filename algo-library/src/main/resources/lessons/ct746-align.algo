@@ -1,0 +1,67 @@
+name=IP 到 CIDR · 对齐贪心扩块
+topics=贪心,技巧
+format=第一行输入点分十进制 IPv4 地址，第二行输入连续地址数。输出由地址和斜杠前缀长度组成的列表。
+lc=751
+slug=ip-to-cidr
+difficulty=1
+boundary=IPv4 由四个 0 至 255 的十进制整数用点分隔，多位数不能有前导零。n 为 1 至 1000，不能超过地址空间上界。前缀长度为 32 的块只覆盖一个地址。
+scene=从一个奇数地址开始，观察为什么第一条只能覆盖一项，下一条却可以一次扩到八项。
+pre=入口按二百五十六进制把地址转为非负整数。一个大小为二的幂的地址块，起点必须是其大小的整数倍。
+idea=每次从单地址块开始，只要扩大一倍后仍对齐且不超出剩余范围就继续扩大。记录对应前缀后移到下一未覆盖地址。
+proof=合法前缀块之间只可能互不相交或彼此包含。起点处最大的合法块不能被横跨其右边界的另一合法块部分覆盖，否则后者会包含它并破坏最大性。因此用一个最大块替换覆盖它的多个小块不会更差，逐段选择最优。
+vars=start 是当前未覆盖的首地址，size 是本轮覆盖个数，prefix 记录固定高位的数量，n 是剩余数量。
+invariant=已输出的前缀块相邻且互不相交，恰好覆盖原始起点到当前起点之前的地址。
+time=O(32B)。B 为输出块数，每块至多做三十二次扩展尝试和固定四段转换。
+space=O(1) 额外空间。只维护当前起点、块大小和前缀长度，输出另占 O(B)。
+mistakes=起点为零时也能持续对齐，不能用零作为步长。越过最大地址后的终点需要用宽整数表示。
+pitch=我先试最小地址块，能对齐且不会多覆盖就翻倍。每次拿当前最大的块，再处理右边的余量。
+template=public List<String> ipToCIDR(long start, int n) {\n    List<String> out = new ArrayList<>();\n    while (n > 0) {\n        int size = 1;\n        int prefix = 32;\n        while (size * 2 <= n && start % (size * 2) == 0) {\n            size *= 2;\n            prefix -= 1;\n        }\n        long base = start;\n        String text = "";\n        for (int shift = 24; shift >= 0; shift -= 8) {\n            if (shift < 24) {\n                text += ".";\n            }\n            text += (base >> shift) & 255;\n        }\n        out.add(text + "/" + prefix);\n        start += size;\n        n -= size;\n    }\n    return out;\n}
+case=255.0.0.7|10 => [255.0.0.7/32, 255.0.0.8/29, 255.0.0.16/32]
+case=0.0.0.0|8 => [0.0.0.0/29]
+case=255.255.255.255|1 => [255.255.255.255/32]
+case=1.2.3.255|2 => [1.2.3.255/32, 1.2.4.0/32]
+case=128.0.0.0|1 => [128.0.0.0/32]
+run=String ip=in.line(); int n=in.range(in.num(),1,1000); in.check(ip.matches("(0|[1-9][0-9]{0,2})([.](0|[1-9][0-9]{0,2})){3}"),"地址格式无效。"); long a=0;for(String x:ip.split("[.]")) a=a*256+in.range(Integer.parseInt(x),0,255); in.check(a+n<=4294967296L,"地址越界。"); return s.ipToCIDR(a,n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> ipToCIDR(long start, int n) { // 每次从单地址块开始，只要扩大一倍后仍对齐且不超出剩余范围就继续扩大。记录对应前缀后移到下一未覆盖地址。
+        //< __view.begin("").scalar("start",start).scalar("n",n).show().quiz("需要覆盖几个地址？", n, "第二行给出目标数量。").step(START, "从一个奇数地址开始，观察为什么第一条只能覆盖一项，下一条却可以一次扩到八项。");
+        List<String> out = new ArrayList<>(); // 从空的前缀列表开始。
+        //> __view.begin("").scalar("start",start).scalar("n",n).show().quiz("最后一个待覆盖地址的整数值是多少？", start+n-1, "末项比第一个地址大 n 减一。").step(UPDATE_VARIABLE, "从空的前缀列表开始。");
+        while (n > 0) { // 还剩未覆盖的地址。
+        //> __view.begin("").scalar("start",start).scalar("n",n).show().step(ENTER_LOOP, "还剩未覆盖的地址。");
+            int size = 1; // 每个地址都可独立成块。
+            //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "每个地址都可独立成块。");
+            int prefix = 32; // 单地址固定全部三十二位。
+            //> __view.begin("").scalar("prefix",prefix).show().step(UPDATE_VARIABLE, "单地址固定全部三十二位。");
+            while (size * 2 <= n && start % (size * 2) == 0) { // 扩大一倍后仍能对齐且不会越界。
+            //> __view.begin("").scalar("size",size).scalar("n",n).scalar("start",start).show().step(ENTER_LOOP, "扩大一倍后仍能对齐且不会越界。");
+                size *= 2; // 把当前块扩大一倍。
+                //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "把当前块扩大一倍。");
+                prefix -= 1; // 少固定一位。
+                //> __view.begin("").scalar("prefix",prefix).show().step(UPDATE_VARIABLE, "少固定一位。");
+            }
+            long base = start; // 记录当前块的起点。
+            //> __view.begin("").scalar("base",base).show().step(UPDATE_VARIABLE, "记录当前块的起点。");
+            String text = ""; // 开始构造点分十进制地址。
+            //> __view.begin("").scalar("base",base).scalar("prefix",prefix).show().step(UPDATE_VARIABLE, "开始构造点分十进制地址。");
+            for (int shift = 24; shift >= 0; shift -= 8) { // 从高位到低位读取四个八位段。
+            //> __view.begin("").scalar("shift",shift).show().step(ENTER_LOOP, "从高位到低位读取四个八位段。");
+                //< __view.begin("").scalar("shift",shift).show().step(COMPARE, "后续段前要加分隔点。");
+                if (shift < 24) { // 后续段前要加分隔点。
+                    text += "."; // 写入分隔点。
+                    //> __view.begin("").lane("text",STRING,text).show().step(UPDATE_VARIABLE, "写入分隔点。");
+                }
+                text += (base >> shift) & 255; // 右移后仅取最低八位。
+                //> __view.begin("").lane("text",STRING,text).show().step(UPDATE_VARIABLE, "右移后仅取最低八位。");
+            }
+            out.add(text + "/" + prefix); // 拼上斜杠和前缀长度。
+            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "拼上斜杠和前缀长度。");
+            start += size; // 移到下一未覆盖地址。
+            //> __view.begin("").scalar("start",start).show().step(UPDATE_VARIABLE, "移到下一未覆盖地址。");
+            n -= size; // 扣除本块覆盖的地址数量。
+            //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "扣除本块覆盖的地址数量。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回最少前缀的有序列表。");
+        return out; // 返回最少前缀的有序列表。
+    }

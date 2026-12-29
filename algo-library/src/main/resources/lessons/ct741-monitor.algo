@@ -1,0 +1,78 @@
+name=哲学家进餐 · 条件变量成对分配
+topics=基础算法,技巧
+format=输入一行 n，输出三元组列表。第一项为人编号，第二项 1 表左叉、2 表右叉、0 表不用标明叉子，第三项 1 表拿、2 表放、3 表吃。
+lc=1226
+slug=the-dining-philosophers
+difficulty=2
+boundary=每人进餐 1 至 4 次。人编号 0 至 4，右叉编号等于本人，左叉是下一编号并在五处回绕。线程实际交错次序不固定，展示按人编号分组，各组保留真实的本地动作顺序。
+scene=两位邻居同时请求同一把叉子，查看一次申请两把叉子怎样避免各持一把互相等待。
+pre=条件变量可以让线程在资源不够时释放互斥锁并等待，重新获得锁时要再次检查条件。
+idea=用一把锁保护五个占用标记。只有两叉同时空闲时才成对占用，随后释放保护锁并执行动作。完成后重新加锁归还两叉，通知等待线程。
+proof=检查与占用在同一临界区内，任一把叉子都不会被两人同时占有。等待者没有持有任何叉子，进餐者能独立完成并归还，因此不产生循环等待。正常调度且任务有限时全部请求都会完成。
+vars=busy 表示各叉是否被占用，ready 用于等待两叉同时空闲，left 与 right 为物理编号，log 分组保存本地记录。
+invariant=在线程进入进餐阶段前，两把叉子的标记都已被占用。等待阶段不会保留其中一把。
+time=O(n)。固定五个线程，每次归还只通知常数个线程，不计调度等待和额外虚假唤醒。
+space=O(n)。共享五个占用标记，一把保护锁和一个条件变量，动作记录占线性空间。
+mistakes=不能先占一把再等待另一把。标记被占用后要释放保护锁，使不相邻的人也能并发进餐。
+pitch=我让每个人一次申请两把叉子，缺一把就空手等待。成对占用之后立即放开保护锁，吃完再成对归还。
+template=public int[][] dine(int n) {\n    int size = 25 * n;\n    int[][] log = new int[size][3];\n    int[] busy = new int[5];\n    var lock = new java.util.concurrent.locks.ReentrantLock();\n    var ready = lock.newCondition();\n    var jobs = new java.util.concurrent.CompletableFuture<?>[5];\n    for (int i = 0; i < 5; ++i) {\n        int p = i;\n        jobs[i] = java.util.concurrent.CompletableFuture.runAsync(() -> {\n            int left = (p + 1) % 5;\n            int right = p;\n            for (int turn = 0; turn < n; ++turn) {\n                lock.lock();\n                while (busy[left] == 1 || busy[right] == 1) {\n                    ready.awaitUninterruptibly();\n                }\n                busy[left] = busy[right] = 1;\n                lock.unlock();\n                int base = (p * n + turn) * 5;\n                log[base+0] = new int[]{p,1,1};\n                log[base+1] = new int[]{p,2,1};\n                log[base+2] = new int[]{p,0,3};\n                log[base+3] = new int[]{p,1,2};\n                log[base+4] = new int[]{p,2,2};\n                lock.lock();\n                busy[left] = busy[right] = 0;\n                ready.signalAll();\n                lock.unlock();\n            }\n        }, command -> new Thread(command).start());\n    }\n    for (var job : jobs) {\n        job.join();\n    }\n    for (int i = 0; i < size; ++i) {\n        int[] action = log[i];\n    }\n    return log;\n}
+case=1 => [[0, 1, 1], [0, 2, 1], [0, 0, 3], [0, 1, 2], [0, 2, 2], [1, 1, 1], [1, 2, 1], [1, 0, 3], [1, 1, 2], [1, 2, 2], [2, 1, 1], [2, 2, 1], [2, 0, 3], [2, 1, 2], [2, 2, 2], [3, 1, 1], [3, 2, 1], [3, 0, 3], [3, 1, 2], [3, 2, 2], [4, 1, 1], [4, 2, 1], [4, 0, 3], [4, 1, 2], [4, 2, 2]]
+case=2 => [[0, 1, 1], [0, 2, 1], [0, 0, 3], [0, 1, 2], [0, 2, 2], [0, 1, 1], [0, 2, 1], [0, 0, 3], [0, 1, 2], [0, 2, 2], [1, 1, 1], [1, 2, 1], [1, 0, 3], [1, 1, 2], [1, 2, 2], [1, 1, 1], [1, 2, 1], [1, 0, 3], [1, 1, 2], [1, 2, 2], [2, 1, 1], [2, 2, 1], [2, 0, 3], [2, 1, 2], [2, 2, 2], [2, 1, 1], [2, 2, 1], [2, 0, 3], [2, 1, 2], [2, 2, 2], [3, 1, 1], [3, 2, 1], [3, 0, 3], [3, 1, 2], [3, 2, 2], [3, 1, 1], [3, 2, 1], [3, 0, 3], [3, 1, 2], [3, 2, 2], [4, 1, 1], [4, 2, 1], [4, 0, 3], [4, 1, 2], [4, 2, 2], [4, 1, 1], [4, 2, 1], [4, 0, 3], [4, 1, 2], [4, 2, 2]]
+case=3 => [[0, 1, 1], [0, 2, 1], [0, 0, 3], [0, 1, 2], [0, 2, 2], [0, 1, 1], [0, 2, 1], [0, 0, 3], [0, 1, 2], [0, 2, 2], [0, 1, 1], [0, 2, 1], [0, 0, 3], [0, 1, 2], [0, 2, 2], [1, 1, 1], [1, 2, 1], [1, 0, 3], [1, 1, 2], [1, 2, 2], [1, 1, 1], [1, 2, 1], [1, 0, 3], [1, 1, 2], [1, 2, 2], [1, 1, 1], [1, 2, 1], [1, 0, 3], [1, 1, 2], [1, 2, 2], [2, 1, 1], [2, 2, 1], [2, 0, 3], [2, 1, 2], [2, 2, 2], [2, 1, 1], [2, 2, 1], [2, 0, 3], [2, 1, 2], [2, 2, 2], [2, 1, 1], [2, 2, 1], [2, 0, 3], [2, 1, 2], [2, 2, 2], [3, 1, 1], [3, 2, 1], [3, 0, 3], [3, 1, 2], [3, 2, 2], [3, 1, 1], [3, 2, 1], [3, 0, 3], [3, 1, 2], [3, 2, 2], [3, 1, 1], [3, 2, 1], [3, 0, 3], [3, 1, 2], [3, 2, 2], [4, 1, 1], [4, 2, 1], [4, 0, 3], [4, 1, 2], [4, 2, 2], [4, 1, 1], [4, 2, 1], [4, 0, 3], [4, 1, 2], [4, 2, 2], [4, 1, 1], [4, 2, 1], [4, 0, 3], [4, 1, 2], [4, 2, 2]]
+run=int n=in.range(in.num(),1,4); return s.dine(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[][] dine(int n) { // 用一把锁保护五个占用标记。只有两叉同时空闲时才成对占用，随后释放保护锁并执行动作。完成后重新加锁归还两叉，通知等待线程。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "两位邻居同时请求同一把叉子，查看一次申请两把叉子怎样避免各持一把互相等待。");
+        int size = 25 * n; // 五人每轮各写五项。
+        //> __view.begin("").scalar("n",n).scalar("size",size).show().quiz("size 的初值是多少？", size, "五人每轮各写五项。").step(UPDATE_VARIABLE, "五人每轮各写五项。");
+        int[][] log = new int[size][3]; // 按人分配固定记录区，避免调度改变回放顺序。
+        //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "按人分配固定记录区，避免调度改变回放顺序。");
+        int[] busy = new int[5]; // 初始五把叉子都空闲。
+        //> __view.begin("").lane("busy",ARRAY,busy).show().step(UPDATE_VARIABLE, "初始五把叉子都空闲。");
+        var lock = new java.util.concurrent.locks.ReentrantLock(); // 共享标记由一把锁保护。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "共享标记由一把锁保护。");
+        var ready = lock.newCondition(); // 等待两把叉子都可用。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "等待两把叉子都可用。");
+        var jobs = new java.util.concurrent.CompletableFuture<?>[5]; // 登记每一个线程。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "登记每一个线程。");
+        for (int i = 0; i < 5; ++i) { // 为每位哲学家创建工作线程。
+        //> __view.begin("").scalar("i",i).scalar("n",n).show().step(ENTER_LOOP, "为每位哲学家创建工作线程。");
+            int p = i; // 固定当前工作线程的编号。
+            //> __view.begin("").scalar("p",p).show().step(UPDATE_VARIABLE, "固定当前工作线程的编号。");
+            jobs[i] = java.util.concurrent.CompletableFuture.runAsync(() -> { // 各线程按相同的同步规则执行。
+                int left = (p + 1) % 5; // 左叉与下一位共用。
+                int right = p; // 右叉与上一位共用。
+                for (int turn = 0; turn < n; ++turn) { // 独立完成本人的每一轮进餐。
+                    lock.lock(); // 持锁读取资源状态。
+                    while (busy[left] == 1 || busy[right] == 1) { // 两把叉子都空闲才继续。
+                        ready.awaitUninterruptibly(); // 等待期间释放锁，醒来后重新检查。
+                    }
+                    busy[left] = busy[right] = 1; // 在同一临界区内同时预留两把叉子。
+                    lock.unlock(); // 允许其他不冲突的人申请资源。
+                    int base = (p * n + turn) * 5; // 定位本人的日志写入区间。
+                    log[base+0] = new int[]{p,1,1}; // 拿起左叉。
+                    log[base+1] = new int[]{p,2,1}; // 拿起右叉。
+                    log[base+2] = new int[]{p,0,3}; // 两叉都已取得，执行进餐。
+                    log[base+3] = new int[]{p,1,2}; // 放回左叉。
+                    log[base+4] = new int[]{p,2,2}; // 放回右叉。
+                    lock.lock(); // 重新锁定占用标记。
+                    busy[left] = busy[right] = 0; // 归还两把叉子。
+                    ready.signalAll(); // 通知等待者重新核对条件。
+                    lock.unlock(); // 释放保护锁。
+                }
+            }, command -> new Thread(command).start()); // 调度独立线程。
+        }
+        for (var job : jobs) { // 等待每个线程完成。
+        //> __view.begin("").scalar("n",n).show().step(ENTER_LOOP, "等待每个线程完成。");
+            job.join(); // 确认这一线程已完成全部动作。
+            //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "确认这一线程已完成全部动作。");
+        }
+        for (int i = 0; i < size; ++i) { // 按哲学家编号和本地次序回放实际日志。
+        //> __view.begin("").scalar("i",i).scalar("size",size).show().step(ENTER_LOOP, "按哲学家编号和本地次序回放实际日志。");
+            int[] action = log[i]; // 依次核对人员、叉子和操作。
+            //> __view.begin("").lane("action",ARRAY,action).scalar("i",i).show().step(UPDATE_VARIABLE, "依次核对人员、叉子和操作。");
+        }
+        //< __view.begin("").lane("log",RESULT,log).show().step(RETURN_FUNCTION, "返回五个线程的动作记录。");
+        return log; // 返回五个线程的动作记录。
+    }

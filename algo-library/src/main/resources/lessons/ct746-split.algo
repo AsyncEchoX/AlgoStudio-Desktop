@@ -1,0 +1,78 @@
+name=IP 到 CIDR · 二叉前缀区间细分
+topics=贪心,技巧
+format=第一行输入点分十进制 IPv4 地址，第二行输入连续地址数。输出由地址和斜杠前缀长度组成的列表。
+lc=751
+slug=ip-to-cidr
+difficulty=1
+boundary=IPv4 由四个 0 至 255 的十进制整数用点分隔，多位数不能有前导零。n 为 1 至 1000，不能超过地址空间上界。前缀长度为 32 的块只覆盖一个地址。
+scene=从全部地址形成的根区间出发，只细分跨越目标左右端点的块，观察何时可以整块输出。
+pre=每个二进制前缀对应一段连续区间，增加一位会把它平分成左右两个子区间。
+idea=用栈从全部地址开始。与目标无交集就跳过，完全落入目标就输出，否则平分为两半，右半先入栈以保证先访问左半。
+proof=不相交的块无需覆盖，完整包含的块用一条记录已经最少。部分相交的块不能直接输出，所有合法子前缀都只能落入其中一半，故左右两半可独立求最优。按从左到右访问即可有序输出。
+vars=start 和 end 为所需半开区间，stack 保存待判断的首地址、块大小和前缀长度，base 表示当前块首地址。
+invariant=栈中所有未处理区间互不重叠，已输出区间与它们也不重叠，合起来覆盖全部目标地址。
+time=O(32 + B)。每层至多两个部分相交的边界块需要继续分裂，B 为最终输出条数。
+space=O(32) 辅助空间。每层栈中只需保留一个待处理兄弟块，输出另占 O(B)。
+mistakes=根区间有二的三十二次方个地址，要用宽整数。右侧是开区间，恰好接触边界不算重叠。
+pitch=我把所有地址看作一棵前缀树，目标完全包含的节点直接输出，只有两侧没被完整包含的节点才继续向下拆。
+template=public List<String> ipToCIDR(long start, int n) {\n    List<String> out = new ArrayList<>();\n    long end = start + n;\n    Deque<long[]> stack = new ArrayDeque<>();\n    stack.addLast(new long[]{0,4294967296L,0});\n    while (!stack.isEmpty()) {\n        long[] item = stack.removeLast();\n        long base = item[0];\n        long size = item[1];\n        long prefix = item[2];\n        if (base < end && base + size > start) {\n            if (start <= base && base + size <= end) {\n                String text = "";\n                for (int shift = 24; shift >= 0; shift -= 8) {\n                    if (shift < 24) {\n                        text += ".";\n                    }\n                    text += (base >> shift) & 255;\n                }\n                out.add(text + "/" + prefix);\n            }\n            else {\n                long half = size / 2;\n                stack.addLast(new long[]{base+half,half,prefix+1});\n                stack.addLast(new long[]{base,half,prefix+1});\n            }\n        }\n    }\n    return out;\n}
+case=255.0.0.7|10 => [255.0.0.7/32, 255.0.0.8/29, 255.0.0.16/32]
+case=0.0.0.0|8 => [0.0.0.0/29]
+case=255.255.255.255|1 => [255.255.255.255/32]
+case=1.2.3.255|2 => [1.2.3.255/32, 1.2.4.0/32]
+case=128.0.0.0|1 => [128.0.0.0/32]
+run=String ip=in.line(); int n=in.range(in.num(),1,1000); in.check(ip.matches("(0|[1-9][0-9]{0,2})([.](0|[1-9][0-9]{0,2})){3}"),"地址格式无效。"); long a=0;for(String x:ip.split("[.]")) a=a*256+in.range(Integer.parseInt(x),0,255); in.check(a+n<=4294967296L,"地址越界。"); return s.ipToCIDR(a,n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> ipToCIDR(long start, int n) { // 用栈从全部地址开始。与目标无交集就跳过，完全落入目标就输出，否则平分为两半，右半先入栈以保证先访问左半。
+        //< __view.begin("").scalar("start",start).scalar("n",n).show().quiz("需要覆盖几个地址？", n, "第二行给出目标数量。").step(START, "从全部地址形成的根区间出发，只细分跨越目标左右端点的块，观察何时可以整块输出。");
+        List<String> out = new ArrayList<>(); // 从空的前缀列表开始。
+        //> __view.begin("").scalar("start",start).scalar("n",n).show().quiz("最后一个待覆盖地址的整数值是多少？", start+n-1, "末项比第一个地址大 n 减一。").step(UPDATE_VARIABLE, "从空的前缀列表开始。");
+        long end = start + n; // 计算不包含在内的右边界。
+        //> __view.begin("").scalar("start",start).scalar("end",end).show().step(UPDATE_VARIABLE, "计算不包含在内的右边界。");
+        Deque<long[]> stack = new ArrayDeque<>(); // 每项记录起点、大小与前缀长度。
+        //> __view.begin("").lane("stack",STACK,stack).show().step(UPDATE_VARIABLE, "每项记录起点、大小与前缀长度。");
+        stack.addLast(new long[]{0,4294967296L,0}); // 从整个地址空间开始。
+        //> __view.begin("").lane("stack",STACK,stack).show().step(UPDATE_VARIABLE, "从整个地址空间开始。");
+        while (!stack.isEmpty()) { // 还有待判断的前缀块。
+        //> __view.begin("").lane("stack",STACK,stack).show().step(ENTER_LOOP, "还有待判断的前缀块。");
+            long[] item = stack.removeLast(); // 先取出较小地址的块。
+            //> __view.begin("").lane("item",ARRAY,item).show().step(UPDATE_VARIABLE, "先取出较小地址的块。");
+            long base = item[0]; // 提取当前前缀块的字段。
+            //> __view.begin("").scalar("base",base).show().step(UPDATE_VARIABLE, "提取当前前缀块的字段。");
+            long size = item[1]; // 提取当前前缀块的字段。
+            //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "提取当前前缀块的字段。");
+            long prefix = item[2]; // 提取当前前缀块的字段。
+            //> __view.begin("").scalar("prefix",prefix).show().step(UPDATE_VARIABLE, "提取当前前缀块的字段。");
+            //< __view.begin("").scalar("start",start).scalar("end",end).scalar("base",base).scalar("size",size).show().step(COMPARE, "排除没有交集的区间。");
+            if (base < end && base + size > start) { // 排除没有交集的区间。
+                //< __view.begin("").scalar("start",start).scalar("end",end).scalar("base",base).scalar("size",size).show().step(COMPARE, "目标是否完整包含这个块？");
+                if (start <= base && base + size <= end) { // 目标是否完整包含这个块？
+                    String text = ""; // 开始构造点分十进制地址。
+                    //> __view.begin("").scalar("base",base).scalar("prefix",prefix).show().step(UPDATE_VARIABLE, "开始构造点分十进制地址。");
+                    for (int shift = 24; shift >= 0; shift -= 8) { // 从高位到低位读取四个八位段。
+                    //> __view.begin("").scalar("shift",shift).show().step(ENTER_LOOP, "从高位到低位读取四个八位段。");
+                        //< __view.begin("").scalar("shift",shift).show().step(COMPARE, "后续段前要加分隔点。");
+                        if (shift < 24) { // 后续段前要加分隔点。
+                            text += "."; // 写入分隔点。
+                            //> __view.begin("").lane("text",STRING,text).show().step(UPDATE_VARIABLE, "写入分隔点。");
+                        }
+                        text += (base >> shift) & 255; // 右移后仅取最低八位。
+                        //> __view.begin("").lane("text",STRING,text).show().step(UPDATE_VARIABLE, "右移后仅取最低八位。");
+                    }
+                    out.add(text + "/" + prefix); // 拼上斜杠和前缀长度。
+                    //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "拼上斜杠和前缀长度。");
+                }
+                else { // 部分相交，需要一分为二。
+                    long half = size / 2; // 两半大小相同。
+                    //> __view.begin("").scalar("half",half).show().step(UPDATE_VARIABLE, "两半大小相同。");
+                    stack.addLast(new long[]{base+half,half,prefix+1}); // 子区间的固定前缀增加一位。
+                    //> __view.begin("").lane("stack",STACK,stack).show().step(UPDATE_VARIABLE, "子区间的固定前缀增加一位。");
+                    stack.addLast(new long[]{base,half,prefix+1}); // 子区间的固定前缀增加一位。
+                    //> __view.begin("").lane("stack",STACK,stack).show().step(UPDATE_VARIABLE, "子区间的固定前缀增加一位。");
+                }
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回最少前缀的有序列表。");
+        return out; // 返回最少前缀的有序列表。
+    }

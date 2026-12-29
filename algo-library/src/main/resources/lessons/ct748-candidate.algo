@@ -1,0 +1,51 @@
+name=搜寻名人 · 逐人淘汰候选
+topics=贪心,图论
+format=输入一行零一方阵，行内用空格，行间用分号。输出名人编号或 -1。
+lc=277
+slug=find-the-celebrity
+difficulty=2
+boundary=人数为 1 至 8，输入零一方阵。第 i 行第 j 列为 1 表示 i 认识 j。对角线不影响结果。关系表模拟认识查询，算法只读取需要的关系。
+scene=问零号是否认识一号，不管回答是或否，看看总能排除其中哪一位。
+pre=名人不能认识其他人，其他人也不能不认识名人。一条有向关系就能否定一个候选。
+idea=从零号开始。若当前候选认识下一人就改选下一人，否则淘汰下一人。最后逐一检查剩余者与其他人的两个方向。
+proof=若候选认识新人，候选违反不认识别人的限制。若不认识，新人违反被所有人认识的要求。每轮只排除不可能的人，所以若存在名人就一定是最后的候选，双向验证足以判断是否存在。
+vars=who 是尚未排除的人，i 是本轮比较对象，knows 模拟查询接口。
+invariant=处理完前 i 人后，他们之中除 who 以外都已被某条关系证明不可能是名人。
+time=O(n)。淘汰过程查询 n 减一次，最后至多再查两倍 n 减一次，不含读入关系矩阵。
+space=O(1) 额外空间。除输入矩阵外仅保存一个候选和扫描位置。
+mistakes=淘汰后唯一剩下的人仍可能不满足全部条件。复查必须跳过本人，且两个方向都要考虑。
+pitch=我每次询问淘汰一人，最后对唯一候选做完整的双向检查。
+template=public int findCelebrity(int[][] knows) {\n    int n = knows.length;\n    int who = 0;\n    for (int i = 1; i < n; ++i) {\n        if (knows[who][i] == 1) {\n            who = i;\n        }\n    }\n    for (int i = 0; i < n; ++i) {\n        if (i != who && (knows[who][i] == 1 || knows[i][who] == 0)) {\n            return -1;\n        }\n    }\n    return who;\n}
+case=1 1 0;0 1 0;1 1 1 => 1
+case=0 => 0
+case=1 1;1 1 => -1
+case=1 0;1 1 => 0
+case=0 0;0 0 => -1
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 8 && a[0].length <= 8 && a.length == a[0].length, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1);  return s.findCelebrity(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findCelebrity(int[][] knows) { // 从零号开始。若当前候选认识下一人就改选下一人，否则淘汰下一人。最后逐一检查剩余者与其他人的两个方向。
+        //< __view.begin("").grid("knows",knows).show().quiz("每条记录有几个字段？", knows[0].length, "用第一条记录的列数判断。").step(START, "问零号是否认识一号，不管回答是或否，看看总能排除其中哪一位。");
+        int n = knows.length; // 读取记录总数。
+        //> __view.begin("").grid("knows",knows).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int who = 0; // 从第一位开始筛选。
+        //> __view.begin("").scalar("who",who).show().step(UPDATE_VARIABLE, "从第一位开始筛选。");
+        for (int i = 1; i < n; ++i) { // 每次比较一位新人。
+        //> __view.begin("").scalar("who",who).scalar("i",i).show().step(ENTER_LOOP, "每次比较一位新人。");
+            //< __view.begin("").grid("knows",knows,who,i).show().step(COMPARE, "当前候选是否认识新人？");
+            if (knows[who][i] == 1) { // 当前候选是否认识新人？
+                who = i; // 当前候选不合格，换成新人。
+                //> __view.begin("").scalar("who",who).show().step(UPDATE_VARIABLE, "当前候选不合格，换成新人。");
+            }
+        }
+        for (int i = 0; i < n; ++i) { // 对最后候选逐人复查。
+        //> __view.begin("").scalar("who",who).scalar("i",i).show().step(ENTER_LOOP, "对最后候选逐人复查。");
+            //< __view.begin("").grid("knows",knows,who,i,i,who).show().step(COMPARE, "是否存在违反要求的关系？");
+            if (i != who && (knows[who][i] == 1 || knows[i][who] == 0)) { // 是否存在违反要求的关系？
+                //< __view.begin("").scalar("who",who).scalar("i",i).show().step(RETURN_FUNCTION, "唯一可能的候选也不合格。");
+                return -1; // 唯一可能的候选也不合格。
+            }
+        }
+        //< __view.begin("").scalar("who",who).show().step(RETURN_FUNCTION, "所有其他人都与候选满足规定关系。");
+        return who; // 所有其他人都与候选满足规定关系。
+    }

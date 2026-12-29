@@ -68,8 +68,24 @@ def highest(db, query, data):
     return records(rows(db.execute(query), "Department", "Employee", "Salary"))
 
 
+def salaries(db, data):
+    db.execute("CREATE TABLE Employee(id INTEGER PRIMARY KEY, salary INTEGER)")
+    db.executemany("INSERT INTO Employee VALUES(?,?)", enumerate(map(int, values(data)), 1))
+
+
+def nullable_scalar(cursor, column):
+    [(answer,)] = rows(cursor, column)
+    return "null" if answer is None else str(answer)
+
+
+def second_salary(db, query, data):
+    salaries(db, data)
+    return nullable_scalar(db.execute(query), "SecondHighestSalary")
+
+
 FIXTURES = {
     421: exams,
     715: triangles,
     739: highest,
+    749: second_salary,
 }

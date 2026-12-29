@@ -1,0 +1,59 @@
+name=困于环中的机器人 · 一轮位移判定
+topics=数学,技巧
+format=输入一行指令串，输出 true 或 false。
+lc=1041
+slug=robot-bounded-in-circle
+difficulty=2
+boundary=指令串长度为 1 至 40，只包含大写字母 G、L、R。北方为纵坐标正方向，转向不改变位置。可以停在原点或重复访问同一格。
+scene=执行一次指令后同时检查位置和朝向，思考下一轮的位移与第一轮有什么关系。
+pre=同一组动作从不同朝向出发，总位移也会随朝向旋转相同的角度。
+idea=模拟一轮。若回到原点或朝向不再是北方就判有界，否则机器人沿固定方向持续远离。
+proof=一轮位移为零时每轮都回到原点。转向一百八十度时两轮位移相消，转九十度或二百七十度时四轮相消。只有方向不变且位移非零时，重复相加的位移无界。
+vars=x、y 是当前位置，dir 按北东南西编号，dx 和 dy 保存四个方向的前进一步增量。
+invariant=处理前 i 个指令后，坐标和朝向恰好等于执行这一前缀后的真实状态。
+time=O(n)。只需完整扫描一遍 n 个指令。
+space=O(1)。两组方向向量和坐标都只占常数空间。
+mistakes=未回到原点不能直接判无界，必须同时查看本轮结束后的方向。
+pitch=我只执行一轮，若有净转向就能在有限轮后让位移相消，若没有转向则看位移是不是零。
+template=public boolean isRobotBounded(String s) {\n    int n = s.length();\n    int x = 0;\n    int y = 0;\n    int[] dx = {0,1,0,-1};\n    int[] dy = {1,0,-1,0};\n    int dir = 0;\n    for (int i = 0; i < n; ++i) {\n        char op = s.charAt(i);\n        if (op == 'G') {\n            x += dx[dir];\n            y += dy[dir];\n        }\n        else {\n            dir = (dir + (op == 'R' ? 1 : 3)) % 4;\n        }\n    }\n    return (x == 0 && y == 0) || dir != 0;\n}
+case=GGLLGG => true
+case=GG => false
+case=GL => true
+case=R => true
+case=GRGL => false
+run=String t=in.line(); in.check(t.matches("[GLR]{1,40}"),"指令无效。"); return s.isRobotBounded(t);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isRobotBounded(String s) { // 模拟一轮。若回到原点或朝向不再是北方就判有界，否则机器人沿固定方向持续远离。
+        //< __view.begin("").lane("s",STRING,s).show().quiz("输入字符串长度是多少？", s.length(), "每个字符占一个位置。").step(START, "执行一次指令后同时检查位置和朝向，思考下一轮的位移与第一轮有什么关系。");
+        int n = s.length(); // 读取原串长度。
+        //> __view.begin("").scalar("n",n).lane("s",STRING,s).show().quiz("原串共占几个编码单元？", n, "按输入编码单元计数。").step(UPDATE_VARIABLE, "读取原串长度。");
+        int x = 0; // 从原点横坐标开始。
+        //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "从原点横坐标开始。");
+        int y = 0; // 从原点纵坐标开始。
+        //> __view.begin("").scalar("x",x).scalar("y",y).show().step(UPDATE_VARIABLE, "从原点纵坐标开始。");
+        int[] dx = {0,1,0,-1}; // 方向依次为北东南西。
+        //> __view.begin("").lane("dx",ARRAY,dx).show().step(UPDATE_VARIABLE, "方向依次为北东南西。");
+        int[] dy = {1,0,-1,0}; // 记录各方向的纵向增量。
+        //> __view.begin("").lane("dy",ARRAY,dy).show().step(UPDATE_VARIABLE, "记录各方向的纵向增量。");
+        int dir = 0; // 初始面朝北方。
+        //> __view.begin("").scalar("dir",dir).show().step(UPDATE_VARIABLE, "初始面朝北方。");
+        for (int i = 0; i < n; ++i) { // 读取下一个指令。
+        //> __view.begin("").lane("s",STRING,s,"i",i).scalar("x",x).scalar("y",y).show().step(ENTER_LOOP, "读取下一个指令。");
+            char op = s.charAt(i); // 识别动作类型。
+            //> __view.begin("").scalar("op",op).show().step(UPDATE_VARIABLE, "识别动作类型。");
+            //< __view.begin("").scalar("op",op).show().step(COMPARE, "前进指令只改变坐标。");
+            if (op == 'G') { // 前进指令只改变坐标。
+                x += dx[dir]; // 按当前方向更新坐标分量。
+                //> __view.begin("").scalar("x",x).scalar("y",y).show().step(UPDATE_VARIABLE, "按当前方向更新坐标分量。");
+                y += dy[dir]; // 按当前方向更新坐标分量。
+                //> __view.begin("").scalar("x",x).scalar("y",y).show().step(UPDATE_VARIABLE, "按当前方向更新坐标分量。");
+            }
+            else { // 其余指令原地转向。
+                dir = (dir + (op == 'R' ? 1 : 3)) % 4; // 右转加一，左转等价于加三。
+                //> __view.begin("").scalar("dir",dir).show().step(UPDATE_VARIABLE, "右转加一，左转等价于加三。");
+            }
+        }
+        //< __view.begin("").scalar("x",x).scalar("y",y).scalar("dir",dir).show().step(RETURN_FUNCTION, "检查位移和最终朝向。");
+        return (x == 0 && y == 0) || dir != 0; // 检查位移和最终朝向。
+    }

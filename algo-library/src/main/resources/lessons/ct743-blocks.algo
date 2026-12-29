@@ -1,0 +1,43 @@
+name=比特位计数 · 按最高置位分段复制
+topics=动态规划,技巧
+lc=338
+slug=counting-bits
+difficulty=2
+format=输入一行非负整数 n，输出按数值递增排列的各整数置位数量数组。
+scene=把四至七与零至三的二进制逐项对齐，观察多出来的最高一位如何改变整段计数。
+pre=最高位固定为某个二的幂时，低位从零重新开始排列，并且都小于这个幂。
+idea=按一、二、四、八等幂次划分区段。区段起点为 base 时，第 i 个数字由 base 与 i−base 的低位组成，直接把对应低位计数加一。
+proof=每个正整数恰好属于一个从二的幂到下个幂之前的区段。减去起点只清除了最高的一，低位保持不变，因此整段都可复用之前的结果。
+vars=base 为当前段最高位权重，end 为段内最后一个需要计算的数字，ans 既作低位查询表也保存最终结果。
+invariant=开始一段前，所有小于 base 的数字都已处理。当前段所需的低位下标都严格小于 base。
+time=O(n+1)，各个区段互不重叠，合计恰好写入 n 个正数位置。
+space=O(1) 辅助空间，分段只需少量边界变量，输出表占 O(n+1)。
+boundary=最后一段可能只写一部分。遇到新的二次幂，低位下标从零重新开始。
+mistakes=一段的末尾不能包含下一个二次幂，否则低位会误把新的最高位置也算进去。
+pitch=我按最高的一把所有数字分段。每一段就是从零开始的一串旧计数整体加一，直到遇到下一个二的幂。
+template=public int[] countBits(int n) {\n    int[] ans = new int[n + 1];\n    int base = 1;\n    while (base <= n) {\n        int end = Math.min(n, 2 * base - 1);\n        for (int i = base; i <= end; ++i) {\n            int low = i - base;\n            ans[i] = ans[low] + 1;\n        }\n        base *= 2;\n    }\n    return ans;\n}
+case=5 => [0, 1, 1, 2, 1, 2]
+case=2 => [0, 1, 1]
+case=0 => [0]
+case=8 => [0, 1, 1, 2, 1, 2, 2, 3, 1]
+run=int a=in.range(in.num(),0,96); return s.countBits(a);
+%%
+    public int[] countBits(int n) { // 按最高置位分段复制。
+        int[] ans = new int[n + 1]; // 为从零开始的每个数字预留计数。
+        //> t.row("置位数",ans).var("n",n).step(START,"为从零开始的每个数字预留计数。");
+        int base = 1; // 第一段从一开始。
+        while (base <= n) { // 仍有区段需要处理。
+            int end = Math.min(n, 2 * base - 1); // 限制最后一段不超出目标。
+            //> t.use("置位数").range(base,end+1).var("base",base).step(SELECT_RANGE,"限制最后一段不超出目标。");
+            for (int i = base; i <= end; ++i) { // 填入同一最高位的所有数字。
+                int low = i - base; // 清除最高的一。
+                //> t.var("i",i).quiz("清除最高位后是哪一个数？",low,"从当前值减去该段起始的二次幂。").step(READ,"清除最高的一。");
+                ans[i] = ans[low] + 1; // 最高位贡献一个一。
+                //> t.row("置位数",ans).focus(i).deps(low).step(UPDATE_DP,"最高位贡献一个一。");
+            }
+            base *= 2; // 转入更高一位的区段。
+            //> t.var("base",base).step(MOVE_POINTER,"转入更高一位的区段。");
+        }
+        //< t.row("置位数",ans).step(RETURN_FUNCTION,"返回含零和末项的完整计数。");
+        return ans; // 返回含零和末项的完整计数。
+    }

@@ -1,0 +1,58 @@
+name=搜寻名人 · 统计认识关系
+topics=贪心,图论
+format=输入一行零一方阵，行内用空格，行间用分号。输出名人编号或 -1。
+lc=277
+slug=find-the-celebrity
+difficulty=2
+boundary=人数为 1 至 8，输入零一方阵。第 i 行第 j 列为 1 表示 i 认识 j。对角线不影响结果。关系表模拟认识查询，算法只读取需要的关系。
+scene=把认识关系画成指向被认识者的箭头，找一找谁只有来自所有其他人的入边。
+pre=忽略自环后，名人的入度等于人数减一，出度等于零。
+idea=扫描所有不同编号间的关系。每条边分别给起点增加出度、终点增加入度，再检查谁满足两个计数条件。
+proof=矩阵每个有向关系只出现一次，计数精确。入度为人数减一意味着所有其他人都认识他，出度为零意味着不认识任何其他人，因此条件充分必要。
+vars=incoming 记录被认识的次数，outgoing 记录认识别人的次数，i 和 j 是两个关系端点。
+invariant=每扫描一段关系表，入度出度数组都只统计这段内的非自环边，且总和相等。
+time=O(n²)。访问 n 行 n 列的关系，再线性检查所有人。
+space=O(n) 额外空间。使用两张长度为 n 的计数表，不含输入矩阵。
+mistakes=不要把自我认识算入两个度数，否则对角线为一会让真正的名人也有出度。
+pitch=我把人物关系当作有向图，分别统计每个人认识谁和被谁认识，最后找入度足够且出度为零的人。
+template=public int findCelebrity(int[][] knows) {\n    int n = knows.length;\n    int[] incoming = new int[n];\n    int[] outgoing = new int[n];\n    for (int i = 0; i < n; ++i) {\n        for (int j = 0; j < n; ++j) {\n            if (i != j && knows[i][j] == 1) {\n                incoming[j] += 1;\n                outgoing[i] += 1;\n            }\n        }\n    }\n    for (int i = 0; i < n; ++i) {\n        if (incoming[i] == n - 1 && outgoing[i] == 0) {\n            return i;\n        }\n    }\n    return -1;\n}
+case=1 1 0;0 1 0;1 1 1 => 1
+case=0 => 0
+case=1 1;1 1 => -1
+case=1 0;1 1 => 0
+case=0 0;0 0 => -1
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 8 && a[0].length <= 8 && a.length == a[0].length, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1);  return s.findCelebrity(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findCelebrity(int[][] knows) { // 扫描所有不同编号间的关系。每条边分别给起点增加出度、终点增加入度，再检查谁满足两个计数条件。
+        //< __view.begin("").grid("knows",knows).show().quiz("每条记录有几个字段？", knows[0].length, "用第一条记录的列数判断。").step(START, "把认识关系画成指向被认识者的箭头，找一找谁只有来自所有其他人的入边。");
+        int n = knows.length; // 读取记录总数。
+        //> __view.begin("").grid("knows",knows).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int[] incoming = new int[n]; // 初始入度均为零。
+        //> __view.begin("").lane("incoming",ARRAY,incoming).show().step(UPDATE_VARIABLE, "初始入度均为零。");
+        int[] outgoing = new int[n]; // 初始出度均为零。
+        //> __view.begin("").lane("outgoing",ARRAY,outgoing).show().step(UPDATE_VARIABLE, "初始出度均为零。");
+        for (int i = 0; i < n; ++i) { // 扫描关系起点。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "扫描关系起点。");
+            for (int j = 0; j < n; ++j) { // 扫描被认识的人。
+            //> __view.begin("").scalar("i",i).scalar("j",j).show().step(ENTER_LOOP, "扫描被认识的人。");
+                //< __view.begin("").grid("knows",knows,i,j).show().step(COMPARE, "只统计实际存在的非自环边。");
+                if (i != j && knows[i][j] == 1) { // 只统计实际存在的非自环边。
+                    incoming[j] += 1; // 被认识者入度加一。
+                    //> __view.begin("").lane("incoming",ARRAY,incoming,"j",j).show().step(WRITE, "被认识者入度加一。");
+                    outgoing[i] += 1; // 认识他人的人出度加一。
+                    //> __view.begin("").lane("outgoing",ARRAY,outgoing,"i",i).show().step(WRITE, "认识他人的人出度加一。");
+                }
+            }
+        }
+        for (int i = 0; i < n; ++i) { // 检查每人的入度和出度。
+        //> __view.begin("").lane("incoming",ARRAY,incoming,"i",i).lane("outgoing",ARRAY,outgoing,"i",i).show().step(ENTER_LOOP, "检查每人的入度和出度。");
+            //< __view.begin("").lane("incoming",ARRAY,incoming,"i",i).lane("outgoing",ARRAY,outgoing,"i",i).show().step(COMPARE, "是否被所有人认识且不认识其他人？");
+            if (incoming[i] == n - 1 && outgoing[i] == 0) { // 是否被所有人认识且不认识其他人？
+                //< __view.begin("").scalar("i",i).show().step(RETURN_FUNCTION, "找到唯一符合要求的人。");
+                return i; // 找到唯一符合要求的人。
+            }
+        }
+        //< __view.begin("").scalar("n",n).show().step(RETURN_FUNCTION, "所有人都不符合条件。");
+        return -1; // 所有人都不符合条件。
+    }

@@ -135,6 +135,7 @@ public record Problem(int number,String slug,boolean related) {
             case "partition-list-lcci" -> "面试题 02.04";
             case "circus-tower-lcci" -> "面试题 17.08";
             case "linked-list-cycle-lcci" -> "面试题 02.08";
+            case "shortest-supersequence-lcci" -> "面试题 17.18";
             default -> Integer.toString(number);
         };
     }

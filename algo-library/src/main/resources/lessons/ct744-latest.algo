@@ -1,0 +1,60 @@
+name=最短超串 · 按右端汇总各值最后位置
+topics=数组与双指针
+lc=1718
+slug=shortest-supersequence-lcci
+difficulty=2
+format=第一行输入大数组 big，第二行输入目标数组 small，输出最短闭区间的左右下标，若无解输出 []。
+scene=固定右端后，为每个目标找出离右端最近的一次出现，观察它们中最靠左的位置为什么限制着起点。
+pre=要让某个右端的区间包含一个指定值，起点必须不晚于这个值最后出现的位置。
+idea=维护每个目标的最新下标。每读到一个元素就刷新相应位置，并取所有最新下标中的最小值。它非负时就是此右端能得到的最晚合法起点。
+proof=若起点超过最小最新下标，对应目标已经无法在区间内出现。取该最小值则所有目标的最新位置都在区间内，因此所得区间是这个右端下最短的。
+vars=last[j] 是第 j 个目标的最近位置，left 是所有最近位置中最小的一个，best 和 start 保存全局最短结果。
+invariant=每轮扫描完目标数组后，last 完整反映当前前缀中的最后位置，left 为负表示至少缺少一项。
+time=O(nm)，原数组有 n 个位置，每个右端都扫描 m 项目标。
+space=O(m)，保存每个目标的最后位置，另有常数个边界变量。
+boundary=所有位置以负一初始化，区分尚未出现和恰好在零号位置出现。等长时保留先处理的右端。
+mistakes=应该取最后出现位置中的最小值，取最大值只能保证最近一次出现的那个目标被包含。
+pitch=我固定右端，找出每种目标最后出现在哪里。最早的那个位置限制了起点，也直接给出当前右端下的最短答案。
+template=public int[] shortestSeq(int[] big, int[] small) {\n    int n = big.length;\n    int m = small.length;\n    int start = -1;\n    int best = n + 1;\n    int[] last = new int[m];\n    Arrays.fill(last, -1);\n    for (int r = 0; r < n; ++r) {\n        int left = r;\n        for (int j = 0; j < m; ++j) {\n            if (big[r] == small[j]) {\n                last[j] = r;\n            }\n            left = Math.min(left, last[j]);\n        }\n        if (left >= 0) {\n            if (r - left + 1 < best) {\n                start = left;\n                best = r - left + 1;\n            }\n        }\n    }\n    if (start < 0) {\n        return new int[0];\n    }\n    return new int[]{start, start + best - 1};\n}
+case=7 5 9 0 2 1 3 5 7 9 1 1 5 8 8 9 7|1 5 9 => [7, 10]
+case=1 2 1 2|1 2 => [0, 1]
+case=1 2|3 => []
+case=3 3|3 => [0, 0]
+run=int[] a=in.ints(); in.range(a.length,1,60); int[] b=in.ints(); in.range(b.length,1,12); in.check(Arrays.stream(b).distinct().count()==b.length,"目标必须互异。"); return s.shortestSeq(a, b);
+%%
+    public int[] shortestSeq(int[] big, int[] small) { // 按右端汇总各值最后位置。
+        int n = big.length; // 读取原序列和全部目标。
+        //> t.row("原序列",big).row("目标",small).step(START,"读取原序列和全部目标。");
+        int m = small.length; // 记录需要覆盖的不同元素数。
+        int start = -1; // 尚未找到覆盖区间。
+        int best = n + 1; // 使用比数组更长的初始长度。
+        int[] last = new int[m]; // 每个目标保留一个位置。
+        Arrays.fill(last, -1); // 负一代表尚未发现。
+        //> t.row("最近位置",last).step(WRITE,"负一代表尚未发现。");
+        for (int r = 0; r < n; ++r) { // 固定右端点。
+            int left = r; // 从可能最晚的起点开始收紧。
+            //> t.use("原序列").focus(r).step(READ,"从可能最晚的起点开始收紧。");
+            for (int j = 0; j < m; ++j) { // 检查每个目标。
+                //< t.use("目标").focus(j).quiz("这个目标的最近位置要更新吗？",big[r]==small[j],"新读到的值必须等于目标。").step(COMPARE,"遇到目标就刷新位置。");
+                if (big[r] == small[j]) { // 遇到目标就刷新位置。
+                    last[j] = r; // 当前位置是最近一次出现。
+                    //> t.row("最近位置",last).focus(j).step(WRITE,"当前位置是最近一次出现。");
+                }
+                left = Math.min(left, last[j]); // 收紧可用起点上界。
+                //> t.var("left",left).step(MOVE_POINTER,"收紧可用起点上界。");
+            }
+            if (left >= 0) { // 每一种目标都有出现记录。
+                if (r - left + 1 < best) { // 严格变短时更新，同长保留更早的答案。
+                    start = left; // 记录起点。
+                    best = r - left + 1; // 闭区间长度需要包含两个端点。
+                    //> t.use("原序列").range(left,r+1).var("start",start).var("best",best).step(WRITE,"闭区间长度需要包含两个端点。");
+                }
+            }
+        }
+        if (start < 0) { // 从未同时覆盖所有目标。
+            //< t.step(RETURN_FUNCTION,"无解返回空数组。");
+            return new int[0]; // 无解返回空数组。
+        }
+        //< t.use("原序列").range(start,start+best).step(RETURN_FUNCTION,"将最佳长度换回闭区间端点。");
+        return new int[]{start, start + best - 1}; // 将最佳长度换回闭区间端点。
+    }

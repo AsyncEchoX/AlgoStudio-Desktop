@@ -1,0 +1,73 @@
+name=最短超串 · 维护覆盖种类并收缩窗口
+topics=滑动窗口,哈希表
+lc=1718
+slug=shortest-supersequence-lcci
+difficulty=2
+format=第一行输入大数组 big，第二行输入目标数组 small，输出最短闭区间的左右下标，若无解输出 []。
+scene=在含两个连续一的区间里移出第一个一，观察为什么仍可保持所有目标出现。
+pre=只需要维护目标值各自在当前闭区间出现的次数。计数从零变一时覆盖种类增加，降回零时才失去一种目标。
+idea=不断移动右端并更新频数。一旦所有目标都在窗口内就尝试记录答案，并逐个移出左端值，直到再次缺少一种目标。
+proof=任一被丢弃的左端都已经在某个更早或相同的右端形成合法区间。此后继续使用它只会得到更长的区间。因而每次收缩都安全，最短解不会被漏掉。
+vars=count 仅对目标值计数，covered 是已覆盖的种类数，left 和 r 为两端，start、best 保存最优起点与长度。
+invariant=每轮收缩结束后，当前区间已经缺少某个目标。所有早于 left 的起点都已被合法且不更长的区间使用过。
+time=O(n+m) 期望时间，初始化 m 个目标后，两端至多移动 n 次，哈希操作按均摊常数计。
+space=O(m)，仅对目标值保存频数，返回数组最多两项。
+boundary=缺少任意目标时返回空数组。只有一个目标时首次出现的位置就是最短解。
+mistakes=移出重复目标不能直接减少覆盖种类，必须等最后一个副本离开才算缺失。
+pitch=我用频数跟踪目标是否还在窗口里。窗口一旦完整就不断缩小，并且只在严格缩短时更新答案，从而保留最左解。
+template=public int[] shortestSeq(int[] big, int[] small) {\n    int n = big.length;\n    int m = small.length;\n    int start = -1;\n    int best = n + 1;\n    Map<Integer, Integer> count = new HashMap<>();\n    for (int x : small) {\n        count.put(x, 0);\n    }\n    int left = 0;\n    int covered = 0;\n    for (int r = 0; r < n; ++r) {\n        int x = big[r];\n        if (count.containsKey(x)) {\n            if (count.get(x) == 0) {\n                ++covered;\n            }\n            count.put(x, count.get(x) + 1);\n        }\n        while (covered == m) {\n            if (r - left + 1 < best) {\n                start = left;\n                best = r - left + 1;\n            }\n            int y = big[left];\n            if (count.containsKey(y)) {\n                count.put(y, count.get(y) - 1);\n                if (count.get(y) == 0) {\n                    --covered;\n                }\n            }\n            ++left;\n        }\n    }\n    if (start < 0) {\n        return new int[0];\n    }\n    return new int[]{start, start + best - 1};\n}
+case=7 5 9 0 2 1 3 5 7 9 1 1 5 8 8 9 7|1 5 9 => [7, 10]
+case=1 2 1 2|1 2 => [0, 1]
+case=1 2|3 => []
+case=3 3|3 => [0, 0]
+run=int[] a=in.ints(); in.range(a.length,1,60); int[] b=in.ints(); in.range(b.length,1,12); in.check(Arrays.stream(b).distinct().count()==b.length,"目标必须互异。"); return s.shortestSeq(a, b);
+%%
+    public int[] shortestSeq(int[] big, int[] small) { // 维护覆盖种类并收缩窗口。
+        int n = big.length; // 读取原序列和全部目标。
+        //> t.row("原序列",big).row("目标",small).step(START,"读取原序列和全部目标。");
+        int m = small.length; // 记录需要覆盖的不同元素数。
+        int start = -1; // 尚未找到覆盖区间。
+        int best = n + 1; // 使用比数组更长的初始长度。
+        Map<Integer, Integer> count = new HashMap<>(); // 只为目标分配计数。
+        for (int x : small) { // 登记不同目标。
+            count.put(x, 0); // 初始窗口没有目标。
+        }
+        int left = 0; // 初始窗口左端。
+        int covered = 0; // 尚未覆盖任何种类。
+        for (int r = 0; r < n; ++r) { // 依次扩大右端。
+            int x = big[r]; // 读取新进入的元素。
+            //> t.use("原序列").range(left,r+1).var("x",x).step(READ,"读取新进入的元素。");
+            //< t.quiz("当前值是目标之一吗？",count.containsKey(x),"只有第二行给出的值需要登记频数。").step(COMPARE,"判断它是否为目标。");
+            if (count.containsKey(x)) { // 判断它是否为目标。
+                if (count.get(x) == 0) { // 此前缺少这个值。
+                    ++covered; // 新覆盖一个目标。
+                    //> t.var("covered",covered).step(UPDATE_VARIABLE,"新覆盖一个目标。");
+                }
+                count.put(x, count.get(x) + 1); // 登记窗口中的新副本。
+                //> t.var("当前值频次",count.get(x)).step(WRITE,"登记窗口中的新副本。");
+            }
+            while (covered == m) { // 完整覆盖时尝试收缩。
+                if (r - left + 1 < best) { // 严格变短时更新，同长保留更早的答案。
+                    start = left; // 记录起点。
+                    best = r - left + 1; // 闭区间长度需要包含两个端点。
+                    //> t.use("原序列").range(left,r+1).var("start",start).var("best",best).step(WRITE,"闭区间长度需要包含两个端点。");
+                }
+                int y = big[left]; // 读取即将移出的旧值。
+                if (count.containsKey(y)) { // 只维护目标频数。
+                    count.put(y, count.get(y) - 1); // 移除一个副本。
+                    if (count.get(y) == 0) { // 失去该值的最后一个副本。
+                        --covered; // 减少覆盖种类。
+                        //> t.var("covered",covered).step(UPDATE_VARIABLE,"减少覆盖种类。");
+                    }
+                }
+                ++left; // 向右缩短窗口。
+                //> t.use("原序列").range(left,r+1).var("left",left).step(MOVE_POINTER,"向右缩短窗口。");
+            }
+        }
+        if (start < 0) { // 从未同时覆盖所有目标。
+            //< t.step(RETURN_FUNCTION,"无解返回空数组。");
+            return new int[0]; // 无解返回空数组。
+        }
+        //< t.use("原序列").range(start,start+best).step(RETURN_FUNCTION,"将最佳长度换回闭区间端点。");
+        return new int[]{start, start + best - 1}; // 将最佳长度换回闭区间端点。
+    }

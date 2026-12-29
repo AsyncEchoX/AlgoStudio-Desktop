@@ -2092,6 +2092,25 @@ public final class RandomInputs {
             case "ct736-stack" -> line(values(length(),1,20));
             case "ct737-depth" -> sample("nary-codec-depth");
             case "ct738-post" -> tree("invert");
+            case "ct743-half" -> number(4,32);
+            case "ct744-window" -> lines(line(values(length(),0,3)),line(distinct(pick(1,3),0,3)));
+            case "ct747-clear" -> lines(pick(0,255),pick(0,255));
+            case "ct741-locks" -> number(1,4);
+            case "ct745-once" -> word("GLRG", length());
+            case "ct746-align" -> lines(pick(0,254)+"."+pick(0,255)+"."+pick(0,255)+"."+pick(0,255),pick(1,96));
+            case "ct748-candidate" -> {
+                int n=pick(2,7), person=pick(-1,n-1);
+                int[][] a=new int[n][];
+                for (int i=0;i<n;++i) a[i]=values(n,0,1);
+                if(person>=0) for(int i=0;i<n;i++) {
+                    a[i][person]=1;
+                    a[person][i]=0;
+                }
+                yield grid(a);
+            }
+            case "ct749-top" -> line(values(length(),0,6));
+            case "ct742-two" -> line(values(length(),1,30));
+            case "ct750-set" -> line(values(2*pick(2,6),-2,3));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

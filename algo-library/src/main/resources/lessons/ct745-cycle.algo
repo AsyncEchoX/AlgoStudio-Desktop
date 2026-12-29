@@ -1,0 +1,64 @@
+name=困于环中的机器人 · 四轮闭合验证
+topics=数学,技巧
+format=输入一行指令串，输出 true 或 false。
+lc=1041
+slug=robot-bounded-in-circle
+difficulty=2
+boundary=指令串长度为 1 至 40，只包含大写字母 G、L、R。北方为纵坐标正方向，转向不改变位置。可以停在原点或重复访问同一格。
+scene=连续运行四轮，每一轮都沿上一轮留下的方向出发，检查第四轮后是否回到初始状态。
+pre=所有转向都是九十度的整数倍，所以任意完整指令串执行四轮后，最终方向必然恢复为北方。
+idea=连续执行四轮，左转和右转直接旋转单位方向向量。最后只判断坐标是否回到原点。
+proof=四轮结束时朝向必定恢复。若位置也恢复，每四轮轨迹重复，有限轨迹可被某个圆包含。否则每组四轮都沿同一个非零向量平移，位置必然无界。
+vars=dx、dy 表示当前朝向的单位向量，x、y 保存坐标，turn 是正在执行的轮次。
+invariant=每次开始下一轮时，方向和位置都延续上一轮的终态，方向向量长度始终为一。
+time=O(n)。四轮共处理四倍指令长度，仍为线性时间。
+space=O(1)。直接旋转两个方向分量，无需存储完整轨迹。
+mistakes=每轮之间不能重置方向。更新一个方向分量之前要保存旧值，以免第二个分量使用错误。
+pitch=我把四轮看成一整组，方向一定会还原。位置也还原就重复原轨迹，否则每组继续向远方平移。
+template=public boolean isRobotBounded(String s) {\n    int n = s.length();\n    int x = 0;\n    int y = 0;\n    int dx = 0;\n    int dy = 1;\n    for (int turn = 0; turn < 4; ++turn) {\n        for (int i = 0; i < n; ++i) {\n            char op = s.charAt(i);\n            if (op == 'G') {\n                x += dx;\n                y += dy;\n            }\n            else {\n                int old = dx;\n                dx = op == 'R' ? dy : -dy;\n                dy = op == 'R' ? -old : old;\n            }\n        }\n    }\n    return x == 0 && y == 0;\n}
+case=GGLLGG => true
+case=GG => false
+case=GL => true
+case=R => true
+case=GRGL => false
+run=String t=in.line(); in.check(t.matches("[GLR]{1,40}"),"指令无效。"); return s.isRobotBounded(t);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isRobotBounded(String s) { // 连续执行四轮，左转和右转直接旋转单位方向向量。最后只判断坐标是否回到原点。
+        //< __view.begin("").lane("s",STRING,s).show().quiz("输入字符串长度是多少？", s.length(), "每个字符占一个位置。").step(START, "连续运行四轮，每一轮都沿上一轮留下的方向出发，检查第四轮后是否回到初始状态。");
+        int n = s.length(); // 读取原串长度。
+        //> __view.begin("").scalar("n",n).lane("s",STRING,s).show().quiz("原串共占几个编码单元？", n, "按输入编码单元计数。").step(UPDATE_VARIABLE, "读取原串长度。");
+        int x = 0; // 从原点横坐标开始。
+        //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "从原点横坐标开始。");
+        int y = 0; // 从原点纵坐标开始。
+        //> __view.begin("").scalar("x",x).scalar("y",y).show().step(UPDATE_VARIABLE, "从原点纵坐标开始。");
+        int dx = 0; // 初始没有横向增量。
+        //> __view.begin("").scalar("dx",dx).show().step(UPDATE_VARIABLE, "初始没有横向增量。");
+        int dy = 1; // 初始向北前进一步。
+        //> __view.begin("").scalar("dx",dx).scalar("dy",dy).show().step(UPDATE_VARIABLE, "初始向北前进一步。");
+        for (int turn = 0; turn < 4; ++turn) { // 延续上一轮的位置和方向。
+        //> __view.begin("").scalar("turn",turn).scalar("x",x).scalar("y",y).scalar("dx",dx).scalar("dy",dy).show().step(ENTER_LOOP, "延续上一轮的位置和方向。");
+            for (int i = 0; i < n; ++i) { // 读取下一个指令。
+            //> __view.begin("").lane("s",STRING,s,"i",i).scalar("x",x).scalar("y",y).show().step(ENTER_LOOP, "读取下一个指令。");
+                char op = s.charAt(i); // 识别动作类型。
+                //> __view.begin("").scalar("op",op).show().step(UPDATE_VARIABLE, "识别动作类型。");
+                //< __view.begin("").scalar("op",op).show().step(COMPARE, "前进指令只改变坐标。");
+                if (op == 'G') { // 前进指令只改变坐标。
+                    x += dx; // 按当前方向更新坐标分量。
+                    //> __view.begin("").scalar("x",x).scalar("y",y).show().step(UPDATE_VARIABLE, "按当前方向更新坐标分量。");
+                    y += dy; // 按当前方向更新坐标分量。
+                    //> __view.begin("").scalar("x",x).scalar("y",y).show().step(UPDATE_VARIABLE, "按当前方向更新坐标分量。");
+                }
+                else { // 其余指令原地转向。
+                    int old = dx; // 保留原横向分量。
+                    //> __view.begin("").scalar("old",old).show().step(UPDATE_VARIABLE, "保留原横向分量。");
+                    dx = op == 'R' ? dy : -dy; // 转向后横向分量来自原纵向。
+                    //> __view.begin("").scalar("dx",dx).show().step(UPDATE_VARIABLE, "转向后横向分量来自原纵向。");
+                    dy = op == 'R' ? -old : old; // 用保存的横向分量确定新纵向。
+                    //> __view.begin("").scalar("dx",dx).scalar("dy",dy).show().step(UPDATE_VARIABLE, "用保存的横向分量确定新纵向。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("x",x).scalar("y",y).scalar("dx",dx).scalar("dy",dy).show().step(RETURN_FUNCTION, "检查位移和最终朝向。");
+        return x == 0 && y == 0; // 检查位移和最终朝向。
+    }
