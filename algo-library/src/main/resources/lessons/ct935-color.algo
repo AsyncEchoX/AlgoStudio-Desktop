@@ -1,0 +1,62 @@
+name=给房子涂色 III · 逐间滚动街区与末色
+topics=动态规划
+lc=1473
+slug=paint-house-iii
+difficulty=3
+format=第一行输入初始颜色数组，第二行输入逐房逐色费用矩阵，第三行输入目标街区数，输出最低新增费用或负一。
+scene=在第一间房涂一号色后，分别尝试把第二间涂成一号或二号色，观察街区数量的变化。
+pre=一段连续同色只算一个街区，所以追加一间房时，只有颜色改变才会增加一个街区。
+idea=从空前缀零街区和虚拟末色零开始。逐房枚举允许的颜色，并从所有可行的旧街区数与旧末色转移到新表，按最小费用合并。
+proof=固定前缀的街区数和末色，后续选择与更早的涂色细节无关，因此只保留费用最小者。每次依据相邻颜色是否相同决定新增街区，首间房一定区别于虚拟颜色。最终比较所有达到目标的末色即可。
+vars=prev 和 next 按街区数与末色保存最小费用，old 是原末色，color 为本次选择，groups 是新的街区数。
+invariant=结束一间房的处理后，prev 精确表示该前缀的可行涂法，未达到的状态仍为不可行标记。
+time=O(mTn²)，m 间房、目标 T 个街区，每个数量都至多比较 n 种旧色和 n 种新色。
+space=O(Tn)，只保留连续两轮的街区与末色费用表。
+boundary=预涂房不增加费用但仍可能新开街区。只有一种颜色时不可能形成多个街区。
+mistakes=不可达状态不能当成零费用使用，首间房的真实颜色从一开始，零只作为空前缀标记。
+pitch=我用街区数和最后一间颜色来概括前缀。每间只试允许的颜色，不同色才新开街区，已经涂好的房子不再收费。
+template=public int minCost(int[] houses, int[][] cost, int m, int n, int target) {\n    int inf = 1000000000;\n    int[][] prev = new int[target + 1][n + 1];\n    for (int g = 0; g <= target; ++g) {\n        Arrays.fill(prev[g], inf);\n    }\n    prev[0][0] = 0;\n    for (int i = 0; i < m; ++i) {\n        int[][] next = new int[target + 1][n + 1];\n        for (int g = 0; g <= target; ++g) {\n            Arrays.fill(next[g], inf);\n        }\n        for (int color = 1; color <= n; ++color) {\n            if (houses[i] == 0 || houses[i] == color) {\n                int pay = houses[i] == 0 ? cost[i][color - 1] : 0;\n                for (int g = 0; g <= target; ++g) {\n                    for (int old = 0; old <= n; ++old) {\n                        int groups = old == color ? g : g + 1;\n                        if (groups <= target && prev[g][old] < inf) {\n                            next[groups][color] = Math.min(next[groups][color], prev[g][old] + pay);\n                        }\n                    }\n                }\n            }\n        }\n        prev = next;\n    }\n    int best = inf;\n    for (int color = 1; color <= n; ++color) {\n        best = Math.min(best, prev[target][color]);\n    }\n    return best == inf ? -1 : best;\n}
+case=0 0 0 0 0|1 10;10 1;10 1;1 10;5 1|3 => 9
+case=0 2 1 2 0|1 10;10 1;10 1;1 10;5 1|3 => 11
+case=3 1 2 3|1 1 1;1 1 1;1 1 1;1 1 1|3 => -1
+case=1|9|1 => 0
+run=int[] h=in.ints(); int m=in.range(h.length,1,12); int[][] c=in.grid(); in.range(c.length,m,m); int n=in.range(c[0].length,1,6); for(int x:h) in.range(x,0,n); for(int[] row:c) for(int v:row) in.range(v,1,10000); return s.minCost(h,c,m,n,in.range(in.num(),1,m));
+%%
+    public int minCost(int[] houses, int[][] cost, int m, int n, int target) { // 逐间滚动街区与末色。
+        int inf = 1000000000; // 不可行状态用大于任何合法费用的值表示。
+        //> t.row("房屋原色",houses).grid("涂色费",cost,0,0).var("目标街区数",target).step(START,"不可行状态用大于任何合法费用的值表示。");
+        int[][] prev = new int[target + 1][n + 1]; // 下标依次表示街区数和末色。
+        for (int g = 0; g <= target; ++g) { // 初始化为不可达。
+            Arrays.fill(prev[g], inf); // 清空各末色方案。
+        }
+        prev[0][0] = 0; // 零间房、零街区、虚拟颜色零。
+        for (int i = 0; i < m; ++i) { // 按房屋顺序推进。
+            int[][] next = new int[target + 1][n + 1]; // 新表只代表加入当前房后的结果。
+            for (int g = 0; g <= target; ++g) { // 清空本轮的费用表。
+                Arrays.fill(next[g], inf); // 未到达前没有合法涂法。
+            }
+            for (int color = 1; color <= n; ++color) { // 枚举当前房的颜色。
+                //< t.use("房屋原色").focus(i).var("颜色",color).quiz("这一房能取当前颜色吗？",houses[i]==0||houses[i]==color,"未涂色时任选，已涂色时必须沿用。").step(COMPARE,"检查固定颜色的限制。");
+                if (houses[i] == 0 || houses[i] == color) { // 检查固定颜色的限制。
+                    int pay = houses[i] == 0 ? cost[i][color - 1] : 0; // 只有空白房需要支付费用。
+                    for (int g = 0; g <= target; ++g) { // 枚举此前街区数。
+                        for (int old = 0; old <= n; ++old) { // 枚举此前末色。
+                            int groups = old == color ? g : g + 1; // 颜色变化时新建街区。
+                            if (groups <= target && prev[g][old] < inf) { // 只延伸可行且不超标的状态。
+                                next[groups][color] = Math.min(next[groups][color], prev[g][old] + pay); // 合并各种前驱并保留最低费用。
+                                //> t.grid("本轮费用",next,groups,color).var("旧末色",old).var("本房花费",pay).step(UPDATE_DP,"合并各种前驱并保留最低费用。");
+                            }
+                        }
+                    }
+                }
+            }
+            prev = next; // 本轮结束后再统一换表。
+        }
+        int best = inf; // 最终末色不限。
+        for (int color = 1; color <= n; ++color) { // 检查所有可能末色。
+            best = Math.min(best, prev[target][color]); // 仅比较恰好达到目标街区数的结果。
+            //> t.row("目标街区的各末色费用",prev[target]).focus(color).var("best",best).step(READ,"仅比较恰好达到目标街区数的结果。");
+        }
+        //< t.step(RETURN_FUNCTION,"没有任何合法方案时返回负一。");
+        return best == inf ? -1 : best; // 没有任何合法方案时返回负一。
+    }

@@ -1,0 +1,70 @@
+name=最大整除子集 · 枚举子集验证所有数对
+topics=技巧,数学
+lc=368
+slug=largest-divisible-subset
+difficulty=2
+format=输入一行互异正整数，输出任一最大整除子集，所选数按升序列出。
+scene=选出一、三、四，逐对核实整除性。即使一能同时整除三和四，这组三个数仍然不满足要求。
+pre=每个元素只有选和不选两种状态。二进制置位集合就是候选子集，置位数直接给出大小。
+idea=排序后逐个枚举子集，只检查比当前最优更大的候选。对其中每个下标对测试较大项除以较小项的余数，没有冲突才接受。
+proof=所有子集都有唯一编码，缺少任意一对整除关系都不能满足条件。大小不超过已知最优的集合可以直接跳过，所以最终保存的一定是最大合法子集之一。
+vars=mask 表示当前选择，size 为置位数，valid 判断所有数对，chosen 和 best 保存已知最大合法子集编码及长度。
+invariant=每轮完成后，chosen 对应一组已检验的合法值，之前枚举的子集没有比它更大的合法方案。
+time=O(n²·2^n)，最坏每个二进制子集都要测试至多数平方个数对。
+space=O(n)，使用排序副本与返回值数组，枚举过程本身只需固定大小变量。
+boundary=首个非空子集自动满足要求。多个最大集合并列时可以保留先发现的那个。
+mistakes=必须确认两个位置都被选中再测试它们，未选元素间的冲突不影响当前方案。
+pitch=我用二进制枚举候选子集，只核对比当前最佳答案更大的那些。逐对验证题目条件，最后从通过检查的最大掩码里取出数值。
+template=public int[] largestDivisibleSubset(int[] nums) {\n    int n = nums.length;\n    int[] a = nums.clone();\n    Arrays.sort(a);\n    int limit = 1 << n;\n    int best = 0;\n    int chosen = 0;\n    for (int mask = 1; mask < limit; ++mask) {\n        int size = Integer.bitCount(mask);\n        if (size > best) {\n            boolean valid = true;\n            for (int i = 0; i < n; ++i) {\n                if ((mask & (1 << i)) != 0) {\n                    for (int j = i + 1; j < n; ++j) {\n                        if ((mask & (1 << j)) != 0 && a[j] % a[i] != 0) {\n                            valid = false;\n                            break;\n                        }\n                    }\n                }\n                if (!valid) {\n                    break;\n                }\n            }\n            if (valid) {\n                chosen = mask;\n                best = size;\n            }\n        }\n    }\n    int[] answer = new int[best];\n    int pos = 0;\n    for (int i = 0; i < n; ++i) {\n        if ((chosen & (1 << i)) != 0) {\n            answer[pos] = a[i];\n            ++pos;\n        }\n    }\n    return answer;\n}
+case=1 2 4 8 => [1, 2, 4, 8]
+case=1 2 3 => [1, 2]
+case=7 => [7]
+case=10 5 20 3 => [5, 10, 20]
+run=int[] a=in.ints(); in.range(a.length,1,12); for(int z:a) in.range(z,1,2000000000); in.check(Arrays.stream(a).distinct().count()==a.length,"元素不能重复。"); return s.largestDivisibleSubset(a);
+%%
+    public int[] largestDivisibleSubset(int[] nums) { // 枚举子集验证所有数对。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] a = nums.clone(); // 复制数组，保留输入次序。
+        Arrays.sort(a); // 按数值从小到大排列。
+        //> t.row("有序数组",a).step(WRITE,"按数值从小到大排列。");
+        int limit = 1 << n; // 全部可能的子集数量。
+        int best = 0; // 初始只保留空集。
+        int chosen = 0; // 记录最优方案的编码。
+        for (int mask = 1; mask < limit; ++mask) { // 枚举非空选择。
+            int size = Integer.bitCount(mask); // 数出已选择的元素。
+            //> t.var("候选位集",mask).var("候选长度",size).var("最佳长度",best).quiz("当前候选有机会增加长度吗？",size>best,"只需核验长度严格更大的集合。").step(READ,"数出已选择的元素。");
+            if (size > best) { // 跳过不能改善的集合。
+                boolean valid = true; // 尚未找到反例。
+                for (int i = 0; i < n; ++i) { // 枚举较小项下标。
+                    if ((mask & (1 << i)) != 0) { // 较小项已经选中。
+                        for (int j = i + 1; j < n; ++j) { // 枚举更大的另一项。
+                            if ((mask & (1 << j)) != 0 && a[j] % a[i] != 0) { // 发现两个已选项不满足整除关系。
+                                valid = false; // 当前子集不合格。
+                                break; // 不必再看后续数对。
+                            }
+                        }
+                    }
+                    if (!valid) { // 已有一对冲突。
+                        break; // 停止检查当前集合。
+                    }
+                }
+                if (valid) { // 全部数对通过。
+                    chosen = mask; // 保存当前子集。
+                    best = size; // 更新最大长度。
+                    //> t.var("已选位集",chosen).var("最佳长度",best).step(UPDATE_VARIABLE,"更新最大长度。");
+                }
+            }
+        }
+        int[] answer = new int[best]; // 按最大子集长度分配。
+        int pos = 0; // 准备取出实际数值。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            if ((chosen & (1 << i)) != 0) { // 当前值属于所选集合。
+                answer[pos] = a[i]; // 按升序写出真实值。
+                //> t.row("选中值",answer).focus(pos).step(WRITE,"按升序写出真实值。");
+                ++pos; // 进入下一个结果位置。
+            }
+        }
+        //< t.row("选中值",answer).step(RETURN_FUNCTION,"返回所有合法入选值。");
+        return answer; // 返回所有合法入选值。
+    }

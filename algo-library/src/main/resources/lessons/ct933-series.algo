@@ -1,0 +1,57 @@
+name=分糖果 II · 二分完整份数与等差求和
+topics=数学
+format=第一行输入糖果总数，第二行输入人数。按收糖人的起始顺序输出每人的总数。
+boundary=课堂糖果总数 1 至 500，人数 1 至 20。糖果不足时有人可能没有收到。
+template=public int[] distributeCandies(int candies,int people) {\n    int[] out = new int[people];\n    int lo = 0, hi = candies;\n    while (lo<hi) {\n        int m = lo+(hi-lo+1)/2;\n        long cost = (long)m*(m+1)/2;\n        if (cost<=candies) {\n            lo = m;\n        } else {\n            hi = m-1;\n        }\n    }\n    for (int i=0;i<people;i++) {\n        int count = (lo+people-1-i)/people;\n        out[i] = count*(2*i+2+(count-1)*people)/2;\n    }\n    int rest = candies-lo*(lo+1)/2;\n    out[lo%people] += rest;\n    return out;\n}
+lc=1103
+difficulty=1
+slug=distribute-candies-to-people
+scene=固定第一位收糖人，他拿到的完整份额是 1、1 加人数、1 加两倍人数，构成等差数列。
+pre=连续发完前 m 份恰需 m(m+1)/2 颗，同一个人每隔固定人数再收一次。
+idea=二分求能完整发出的最大份数，逐人计算自己在这些份中的项数并用等差公式求和，余量全部交给下一个人。
+proof=完整份数的累积消耗严格递增，所以二分能唯一确定最后一份。按序号模人数分组不重不漏，余量小于下一计划值，只够再发给一人。
+vars=lo 是完整份数下界，hi 为上界，m 为中点，count 是第 i 人完整收到的份数，rest 是零头。
+invariant=二分始终保留真正的最大完整份数，每人求和只覆盖已完成的整份。
+time=O(log C+p)，C 为糖果数，p 为人数。
+space=O(1) 辅助空间，只保存计算中的上下界与若干数值。
+mistakes=整份为零的人贡献也是零，余量对应下标是完整份数对人数取余。
+pitch=我先求完整发出了多少份，再对每个人的份额一次求和，最后只处理一个零头。
+case=7|4 => [1, 2, 3, 1]
+case=10|3 => [5, 2, 3]
+case=1|3 => [1, 0, 0]
+case=20|1 => [20]
+run=return s.distributeCandies(in.range(in.num(),1,500),in.range(in.num(),1,20));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] distributeCandies(int candies,int people) { // 计算每个位置最终收到的糖果数。
+        //< __view.begin("").scalar("candies", candies).scalar("people", people).show().step(START, "每个人起初均未收到糖果。");
+        int[] out = new int[people]; // 每个人起初均未收到糖果。
+        int lo = 0, hi = candies; // 完整发放次数不会多于糖果数。
+        //< __view.begin("").scalar("lo", lo).scalar("hi", hi).show().step(COMPARE, "收缩完整份数的候选区间。");
+        while (lo<hi) { // 收缩完整份数的候选区间。
+            int m = lo+(hi-lo+1)/2; // 向上取中点以便下界推进。
+            //> __view.begin("").scalar("lo", lo).scalar("hi", hi).scalar("m", m).show().quiz("本轮试发多少整份？", m, "向上取中点以便下界推进。").step(WRITE, "向上取中点以便下界推进。");
+            long cost = (long)m*(m+1)/2; // 计算前 m 份的累计消耗。
+            //> __view.begin("").scalar("cost", cost).scalar("m", m).show().step(WRITE, "计算前 m 份的累计消耗。");
+            //< __view.begin("").scalar("cost", cost).scalar("candies", candies).show().step(COMPARE, "检查能否发完。");
+            if (cost<=candies) { // 检查能否发完。
+                lo = m; // 可行，尝试更多份。
+                //> __view.begin("").scalar("lo", lo).scalar("hi", hi).show().step(MOVE_POINTER, "可行，尝试更多份。");
+            } else { // 消耗过高。
+                hi = m-1; // 排除本次份数及更大值。
+                //> __view.begin("").scalar("lo", lo).scalar("hi", hi).show().step(MOVE_POINTER, "排除本次份数及更大值。");
+            }
+        }
+        for (int i=0;i<people;i++) { // 逐人核算完整份额。
+            int count = (lo+people-1-i)/people; // 求属于该位置的整份数。
+            //> __view.begin("").scalar("i", i).scalar("count", count).scalar("lo", lo).show().step(WRITE, "求属于该位置的整份数。");
+            out[i] = count*(2*i+2+(count-1)*people)/2; // 首项为下标加一，公差为人数。
+            //> __view.begin("").scalar("i", i).scalar("count", count).lane("out", RESULT, out, "i", i).show().step(WRITE, "首项为下标加一，公差为人数。");
+        }
+        int rest = candies-lo*(lo+1)/2; // 扣除完整份的总量。
+        //> __view.begin("").scalar("rest", rest).scalar("lo", lo).show().step(WRITE, "扣除完整份的总量。");
+        out[lo%people] += rest; // 将尾数交给下一位。
+        //> __view.begin("").scalar("rest", rest).lane("out", RESULT, out).show().step(WRITE, "将尾数交给下一位。");
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "按原位置返回每人的总数。");
+        return out; // 按原位置返回每人的总数。
+    }

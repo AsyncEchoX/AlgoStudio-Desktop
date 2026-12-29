@@ -1,0 +1,58 @@
+name=最大整除子集 · 最长整除链与前驱还原
+topics=动态规划,数学
+lc=368
+slug=largest-divisible-subset
+difficulty=2
+format=输入一行互异正整数，输出任一最大整除子集，所选数按升序列出。
+scene=给二、四、八排好序，看看为什么在确认二整除四后，只需再确认四整除八，就能把八接到整条链尾。
+pre=整除具有传递性。排好序的合法子集相邻项一定整除，反过来满足相邻整除也能保证任意两项都满足条件。
+idea=按升序为每个末项找能整除它的更小前驱。保存最长链长度和前驱下标，最后从长度最大的末项反向追溯。
+proof=固定链尾后，倒数第二项一定是合法前驱。任意这样的前驱的最优链都可以接入当前值，并且此前所有项也整除它。枚举全部前驱即可求出每个末尾的最长链，取其最长者恰为要求子集。
+vars=a 为排序副本，length 记录末尾链长，parent 为前一项下标，end 指向最长链尾。
+invariant=每处理完一个末尾位置，所有已经计算的链长都达到最优，沿其前驱可以还原一个真实合法的子集。
+time=O(n²)，检查全部升序数对，排序和最后的回溯不超过这一量级。
+space=O(n)，保存排序副本、链长、前驱和最终子集。
+boundary=没有任何整除对时单个元素也是合法最优解。长度相同保留先找到的链。
+mistakes=必须记录具体前驱，不能把所有链长逐级增加的元素都直接拼起来，它们未必属于同一条整除链。
+pitch=我排序后把问题看成最长整除链。相邻项整除就能推出整条链合法，扫描时记录最长长度和前驱，最后按前驱还原答案。
+template=public int[] largestDivisibleSubset(int[] nums) {\n    int n = nums.length;\n    int[] a = nums.clone();\n    Arrays.sort(a);\n    int[] length = new int[n];\n    int[] parent = new int[n];\n    int end = 0;\n    for (int i = 0; i < n; ++i) {\n        length[i] = 1;\n        parent[i] = -1;\n        for (int j = 0; j < i; ++j) {\n            if (a[i] % a[j] == 0 && length[j] + 1 > length[i]) {\n                length[i] = length[j] + 1;\n                parent[i] = j;\n            }\n        }\n        if (length[i] > length[end]) {\n            end = i;\n        }\n    }\n    int size = length[end];\n    int[] answer = new int[size];\n    for (int i = size - 1; i >= 0; --i) {\n        answer[i] = a[end];\n        end = parent[end];\n    }\n    return answer;\n}
+case=1 2 4 8 => [1, 2, 4, 8]
+case=1 2 3 => [1, 2]
+case=7 => [7]
+case=10 5 20 3 => [5, 10, 20]
+run=int[] a=in.ints(); in.range(a.length,1,12); for(int z:a) in.range(z,1,2000000000); in.check(Arrays.stream(a).distinct().count()==a.length,"元素不能重复。"); return s.largestDivisibleSubset(a);
+%%
+    public int[] largestDivisibleSubset(int[] nums) { // 最长整除链与前驱还原。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] a = nums.clone(); // 复制数组，保留输入次序。
+        Arrays.sort(a); // 按数值从小到大排列。
+        //> t.row("有序数组",a).step(WRITE,"按数值从小到大排列。");
+        int[] length = new int[n]; // 按末项记录最长链长度。
+        int[] parent = new int[n]; // 前驱下标用于还原选择。
+        int end = 0; // 暂以第一个元素为链尾。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            length[i] = 1; // 单个数可以自成一条链。
+            parent[i] = -1; // 单点链没有前驱。
+            for (int j = 0; j < i; ++j) { // 枚举所有更小元素。
+                //< t.use("有序数组").focus(i,j).quiz("较小项可以整除当前数吗？",a[i]%a[j]==0,"较大值除以较小值余数为零即可接入。").step(COMPARE,"要求能整除且确实延长。");
+                if (a[i] % a[j] == 0 && length[j] + 1 > length[i]) { // 要求能整除且确实延长。
+                    length[i] = length[j] + 1; // 在此前的最长链后加入当前项。
+                    parent[i] = j; // 保存更优前驱。
+                    //> t.row("最长链",length).focus(i).deps(j).row("前驱",parent).focus(i).step(UPDATE_DP,"保存更优前驱。");
+                }
+            }
+            if (length[i] > length[end]) { // 比较不同链尾。
+                end = i; // 记录当前最长链的末项。
+            }
+        }
+        int size = length[end]; // 答案长度已经确定。
+        int[] answer = new int[size]; // 从末尾向前写回。
+        for (int i = size - 1; i >= 0; --i) { // 沿前驱反向还原。
+            answer[i] = a[end]; // 保存真实数值。
+            //> t.row("选中值",answer).focus(i).step(WRITE,"保存真实数值。");
+            end = parent[end]; // 回到前一个链结点。
+        }
+        //< t.row("选中值",answer).step(RETURN_FUNCTION,"输出升序排列的合法子集。");
+        return answer; // 输出升序排列的合法子集。
+    }

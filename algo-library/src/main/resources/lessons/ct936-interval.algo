@@ -1,0 +1,88 @@
+name=输出二叉树 · 按子树区间递归居中
+topics=二叉树
+format=输入一行紧凑层序，缺失写 null，空树写 []。输出字符串矩阵，空格用下划线表示。
+boundary=课堂高度最多 5 层，节点值在 −99 至 99 之间。空树扩展返回空矩阵。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<List<String>> printTree(TreeNode root) {\n    int h = 0;\n    Deque<TreeNode> q = new ArrayDeque<>();\n    if (root!=null) {\n        q.add(root);\n    }\n    while (!q.isEmpty()) {\n        h++;\n        for (int k=q.size();k>0;k--) {\n            TreeNode v = q.remove();\n            if (v.left!=null) {\n                q.add(v.left);\n            }\n            if (v.right!=null) {\n                q.add(v.right);\n            }\n        }\n    }\n    int w = (1<<h)-1;\n    String[][] grid = new String[h][w];\n    for (int r=0;r<h;r++) {\n        Arrays.fill(grid[r],"");\n    }\n    int placed = visit(root,0,0,w-1,grid);\n    List<List<String>> out = new ArrayList<>();\n    for (String[] row:grid) {\n        out.add(Arrays.asList(row));\n    }\n    return out;\n}\nprivate int visit(TreeNode node,int r,int l,int end,String[][] grid) {\n    if (node==null) {\n        return 0;\n    }\n    int mid = (l+end)/2;\n    grid[r][mid] = Integer.toString(node.val);\n    int a = visit(node.left,r+1,l,mid-1,grid);\n    int b = visit(node.right,r+1,mid+1,end,grid);\n    return a+b+1;\n}
+lc=655
+difficulty=2
+slug=print-binary-tree
+scene=根占据七列中的中央一列。把其余六列平分，看看左孩子与右孩子各会进入哪一个中心。
+pre=高度每增加一层，所需宽度就是两个较小布局的宽度加上根的中间列。
+idea=先测树高并初始化空矩阵。递归给每个节点一个闭区间，写入中点，把去掉中点的两个半区交给左右孩子。
+proof=宽度是二的幂减一，所以区间中点唯一且两侧等宽。每次分割恰好得到下一层所需宽度，空子树的区域一直留空。
+vars=h 和 w 是行列数，grid 为布局，r 是所在行，l 和 end 是列区间两端，mid 是中点。
+invariant=每棵子树的所有节点只能写到分配给它的列区间内。
+time=O(h·2ʰ+n)，矩阵初始化及输出占主要时间，n 为实际节点数。
+space=输出与临时矩阵共 O(h·2ʰ)，另有测高队列和 O(h) 递归栈。
+mistakes=即使某一侧缺失也不能把另一侧居中到整个区间，必须保留缺失一侧的空位。
+pitch=我将父节点列视为分界线，左半区与右半区再各自递归居中。
+case=1 2 => [[_, 1, _], [2, _, _]]
+case=1 2 3 null 4 => [[_, _, _, 1, _, _, _], [_, 2, _, _, _, 3, _], [_, _, 4, _, _, _, _]]
+case=-9 => [[-9]]
+case=[] => []
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), -99, 99); Deque<Solution.TreeNode> todo=new ArrayDeque<>(); if(root!=null) todo.add(root); int depth=0; while(!todo.isEmpty()){ in.check(++depth<=5,"课堂树高至多五层。"); for(int k=todo.size();k>0;k--){ var v=todo.remove(); if(v.left!=null) todo.add(v.left); if(v.right!=null) todo.add(v.right); } } var result=s.printTree(root); for(var row:result)row.replaceAll(x->x.isEmpty()?"_":x); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<List<String>> printTree(TreeNode root) { // 构造每个子树都居中的字符串矩阵。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "用层序遍历测量行数。");
+        int h = 0; // 用层序遍历测量行数。
+        Deque<TreeNode> q = new ArrayDeque<>(); // 先保存首层。
+        if (root!=null) { // 空树没有第一层。
+            q.add(root); // 根进入队列。
+            //> __view.begin("").lane("q", QUEUE, q).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "根进入队列。");
+        }
+        while (!q.isEmpty()) { // 每次处理完整一层。
+            h++; // 将本层计入高度。
+            //> __view.begin("").scalar("h", h).lane("q", QUEUE, q).show().quiz("目前确认了几层？", h, "将本层计入高度。").step(UPDATE_VARIABLE, "将本层计入高度。");
+            for (int k=q.size();k>0;k--) { // 在层首固定节点数。
+                TreeNode v = q.remove(); // 读取本层节点。
+                //> __view.begin("").node("v", v).lane("q", QUEUE, q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "读取本层节点。");
+                if (v.left!=null) { // 有左孩子则登记。
+                    q.add(v.left); // 左孩子进入下一层。
+                    //> __view.begin("").node("v", v).lane("q", QUEUE, q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "左孩子进入下一层。");
+                }
+                if (v.right!=null) { // 有右孩子则登记。
+                    q.add(v.right); // 右孩子进入下一层。
+                    //> __view.begin("").node("v", v).lane("q", QUEUE, q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "右孩子进入下一层。");
+                }
+            }
+        }
+        int w = (1<<h)-1; // 根据高度求完整布局的宽度。
+        //> __view.begin("").scalar("h", h).scalar("w", w).show().step(WRITE, "根据高度求完整布局的宽度。");
+        String[][] grid = new String[h][w]; // 准备存放字符串矩阵。
+        for (int r=0;r<h;r++) { // 每一行先全部置空。
+            Arrays.fill(grid[r],""); // 建立空的字符串格。
+        }
+        int placed = visit(root,0,0,w-1,grid); // 根拥有整个列范围。
+        //> __view.begin("").scalar("placed", placed).grid("grid", grid).show().step(READ, "根拥有整个列范围。");
+        List<List<String>> out = new ArrayList<>(); // 按行组织返回值。
+        for (String[] row:grid) { // 从上至下读取。
+            out.add(Arrays.asList(row)); // 保存一行完整排版。
+            //> __view.begin("").grid("grid", grid).lane("row", ARRAY, row).show().step(WRITE, "保存一行完整排版。");
+        }
+        //< __view.begin("").grid("grid", grid).show().step(RETURN_FUNCTION, "返回所有行，空位保留空字符串。");
+        return out; // 返回所有行，空位保留空字符串。
+    }
+    private int visit(TreeNode node,int r,int l,int end,String[][] grid) { // 写入当前子树并返回实际写入个数。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).scalar("r", r).scalar("l", l).scalar("end", end).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空节点无需写入。");
+        if (node==null) { // 空节点无需写入。
+            //< __view.begin("").scalar("r", r).show().leave(0).step(RETURN_FUNCTION, "空子树保留空格。");
+            return 0; // 空子树保留空格。
+        }
+        int mid = (l+end)/2; // 当前根占据区间正中心。
+        //> __view.begin("").scalar("r", r).scalar("l", l).scalar("end", end).scalar("mid", mid).show().step(WRITE, "当前根占据区间正中心。");
+        grid[r][mid] = Integer.toString(node.val); // 写入这个节点的值。
+        //> __view.begin("").node("node", node).scalar("r", r).scalar("mid", mid).grid("grid", grid).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "写入这个节点的值。");
+        int a = visit(node.left,r+1,l,mid-1,grid); // 将左半区交给左孩子。
+        //> __view.begin("").scalar("a", a).scalar("mid", mid).grid("grid", grid).show().step(READ, "将左半区交给左孩子。");
+        int b = visit(node.right,r+1,mid+1,end,grid); // 将右半区交给右孩子。
+        //> __view.begin("").scalar("b", b).scalar("mid", mid).grid("grid", grid).show().step(READ, "将右半区交给右孩子。");
+        //< __view.begin("").scalar("a", a).scalar("b", b).show().leave(a+b+1).step(RETURN_FUNCTION, "本节点与两侧写入数相加。");
+        return a+b+1; // 本节点与两侧写入数相加。
+    }

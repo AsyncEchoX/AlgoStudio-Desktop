@@ -1,0 +1,50 @@
+name=最长湍流子数组 · 上升下降双状态递推
+topics=动态规划,数组与双指针
+lc=978
+slug=longest-turbulent-subarray
+difficulty=2
+format=输入一行整数数组，输出最长连续湍流段的长度。
+scene=在四、二、十后面加七，观察最后一次比较为下降时，能够延长的是哪一类后缀。
+pre=合法湍流后缀的最后一条边只有两个方向。若最后方向已定，前一条边必须相反。
+idea=分别记录以上升和下降结尾的最长后缀。上升时延长之前的下降状态，下降时反之，相等时两个状态都退回单元素。
+proof=任何长度至少二的合法后缀去掉末项后，要么只剩一项，要么刚好以相反方向结束。因此转移覆盖全部合法后缀，取所有位置的最大值就是答案。
+vars=up 和 down 是两个方向的最长后缀，值一表示尚无对应方向，best 为累计最大长度。
+invariant=每轮结束，两个状态都严格以当前位置结尾，不会跨过相等元素或跳过位置。
+time=O(n)，每项只与上一项比较并更新两个状态。
+space=O(1)，只需两个后缀长度和全局最大值。
+boundary=长度为一时没有比较。严格单调数组的最长湍流长度为二，若数组只有一个元素则为一。
+mistakes=先读取旧的相反方向长度再重置它，否则会使所有延长都只能得到二。
+pitch=我把结尾分成上升和下降两类，只能从相反方向接过来。相等时从当前位置重新开始，整个过程只要两个计数。
+template=public int maxTurbulenceSize(int[] arr) {\n    int n = arr.length;\n    int best = 1;\n    int up = 1;\n    int down = 1;\n    for (int i = 1; i < n; ++i) {\n        if (arr[i] > arr[i - 1]) {\n            up = down + 1;\n            down = 1;\n        } else {\n            if (arr[i] < arr[i - 1]) {\n                down = up + 1;\n            } else {\n                down = 1;\n            }\n            up = 1;\n        }\n        best = Math.max(best, Math.max(up, down));\n    }\n    return best;\n}
+case=9 4 2 10 7 8 8 1 9 => 5
+case=4 8 12 16 => 2
+case=100 => 1
+case=2 2 2 => 1
+case=1 2 1 2 => 4
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,0,1000000000); return s.maxTurbulenceSize(a);
+%%
+    public int maxTurbulenceSize(int[] arr) { // 上升下降双状态递推。
+        int n = arr.length; // 记录输入长度。
+        //> t.row("数组",arr).var("n",n).step(START,"记录输入长度。");
+        int best = 1; // 任意单个位置都有效。
+        int up = 1; // 单项可以作为上升段起点。
+        int down = 1; // 也可以作为下降段起点。
+        for (int i = 1; i < n; ++i) { // 依次考察相邻项。
+            //< t.focus(i-1,i).quiz("本次比较是上升吗？",arr[i]>arr[i-1],"只有右项严格更大时才是上升。").step(COMPARE,"检查是否向上。");
+            if (arr[i] > arr[i - 1]) { // 检查是否向上。
+                up = down + 1; // 延长原先下降结尾的后缀。
+                down = 1; // 当前没有下降边。
+            } else { // 还可能下降或相等。
+                if (arr[i] < arr[i - 1]) { // 形成严格下降。
+                    down = up + 1; // 从原有上升后缀延长。
+                } else { // 相等会断开两种方向。
+                    down = 1; // 下降状态重置。
+                }
+                up = 1; // 两种情况均不能以上升结束。
+            }
+            best = Math.max(best, Math.max(up, down)); // 汇总两类候选。
+            //> t.var("up",up).var("down",down).var("best",best).step(UPDATE_DP,"汇总两类候选。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

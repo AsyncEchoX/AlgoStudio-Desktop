@@ -1,0 +1,47 @@
+name=填充书架 · 前缀高度与末层起点
+topics=动态规划
+lc=1105
+slug=filling-bookcase-shelves
+difficulty=2
+format=第一行输入书本矩阵，每本写厚度与高度，分号分隔各本。第二行输入书架宽度，输出最小总高度。
+scene=把最后四本书先并排放好，再考虑向前加入第三本书，检查剩余宽度还够不够。
+pre=固定最后一层的起点后，前面的若干本书可以独立排成最矮的布局，因为上下层不共享宽度。
+idea=按书本数量依次求前缀的最低总高。固定前缀末尾，从后往前向最后一层加书，厚度超限即停止，否则把当前层高与前面最优高度相加。
+proof=任何合法布局都有唯一的末层起点，枚举该起点可以覆盖它。每个可行末层都能接在最优前缀后，反之使用更高的前缀没有益处。厚度为正保证超限后无法恢复。
+vars=dp[i] 是前 i 本书的最低总高度，j 是末层第一本书的下标，width 与 height 分别记录末层总厚度和最高书高。
+invariant=计算前缀 i 时，所有更短前缀均已最优，当前候选依次覆盖各个可行的末层范围。
+time=O(n²)，每个末尾最多向前扫描 n 本书，层高和厚度增量更新。
+space=O(n)，只维护前缀最优表与当前层的两个量。
+boundary=空前缀总高为零，单本一定能放下。厚度恰好等于层宽时仍可行。
+mistakes=不能每次把当前层贪心塞满，有时将两本高书放在一起能减少额外的层高。
+pitch=我先定最后一层有哪些书，往前扩展到厚度超限为止。每次用这一层的最高书高加上之前的最优高度，取最小值。
+template=public int minHeightShelves(int[][] books, int shelfWidth) {\n    int n = books.length;\n    int inf = 1000000000;\n    int[] dp = new int[n + 1];\n    for (int i = 1; i <= n; ++i) {\n        dp[i] = inf;\n        int width = 0;\n        int height = 0;\n        for (int j = i - 1; j >= 0; --j) {\n            width += books[j][0];\n            if (width > shelfWidth) {\n                break;\n            }\n            height = Math.max(height, books[j][1]);\n            dp[i] = Math.min(dp[i], dp[j] + height);\n        }\n    }\n    return dp[n];\n}
+case=1 1;2 3;2 3;1 1;1 1;1 1;1 2|4 => 6
+case=1 3;2 4;3 2|6 => 4
+case=1 3;1 2|1 => 5
+case=3 9|3 => 9
+run=int[][] a=in.grid(); in.range(a.length,1,12); in.range(a[0].length,2,2); for(int[] row:a) for(int v:row) in.range(v,1,1000); int k=in.range(in.num(),1,1000); for(int[] row:a) in.check(row[0]<=k,"单本书过厚。"); return s.minHeightShelves(a, k);
+%%
+    public int minHeightShelves(int[][] books, int shelfWidth) { // 前缀高度与末层起点。
+        int n = books.length; // 按输入顺序逐本摆放。
+        //> t.grid("厚度与高度",books,0,0).var("层宽",shelfWidth).step(START,"按输入顺序逐本摆放。");
+        int inf = 1000000000; // 大于任意合法布局总高。
+        int[] dp = new int[n + 1]; // 空前缀高度自然为零。
+        for (int i = 1; i <= n; ++i) { // 依次加入第 i 本书。
+            dp[i] = inf; // 尚未确定末层方案。
+            int width = 0; // 末层目前为空。
+            int height = 0; // 还没有书贡献高度。
+            for (int j = i - 1; j >= 0; --j) { // 尝试将更早的书放入末层。
+                width += books[j][0]; // 累计这一层的厚度。
+                //> t.grid("厚度与高度",books,j,0).var("总厚度",width).quiz("这一层仍能放下吗？",width<=shelfWidth,"厚度之和不能超过层宽。").step(READ,"累计这一层的厚度。");
+                if (width > shelfWidth) { // 已超过容量。
+                    break; // 再加书只会更厚。
+                }
+                height = Math.max(height, books[j][1]); // 层高由最高一本决定。
+                dp[i] = Math.min(dp[i], dp[j] + height); // 将这一层接在最优前缀之后。
+                //> t.grid("厚度与高度",books,j,1).row("最低总高",dp).focus(i).deps(j).var("层高",height).step(UPDATE_DP,"将这一层接在最优前缀之后。");
+            }
+        }
+        //< t.var("最低总高",dp[n]).step(RETURN_FUNCTION,"返回全部书的最优摆法高度。");
+        return dp[n]; // 返回全部书的最优摆法高度。
+    }

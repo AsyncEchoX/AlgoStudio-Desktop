@@ -1,0 +1,62 @@
+name=总持续时间可被 60 整除的歌曲 · 余数组合计数
+topics=哈希表,数学
+format=一行输入空格分隔的歌曲时长，输出符合条件的数对总数。
+lc=1010
+slug=pairs-of-songs-with-total-durations-divisible-by-60
+difficulty=1
+boundary=演示列表长度为 1 至 120，每首歌时长为 1 至 500 秒。即使两首歌时长相同，位置不同就可以配对。
+scene=把整份歌单放进六十个余数组，分别考虑不同组之间和同组内部的选法。
+pre=零和三十分别是自己的互补余数，其他余数与另一组配对。
+idea=先统计全部歌曲余数。对零和三十各计算组内任选两首的组合数，再把一到二十九的组与对应互补组的数量相乘并累加。
+proof=互补关系把全部余数分成两个自配组和二十九对不同组。组内用组合数，组间用乘法原理，每种合法配对恰好属于其中一类。
+vars=freq 保存完整列表的余数分布，pairs 代表当前类别的贡献，ans 汇总所有类别。
+invariant=处理完一个小余数后，其对应的整组配对已经全部计入，不会再处理互补侧。
+time=O(n + 60)。先统计 n 项，再按余数类别计算贡献。
+space=O(1)。六十个计数器以外只需若干标量。
+mistakes=从一枚举到五十九会把不同组计两次。余数相同的两个特例也不能直接用平方。
+pitch=我先把歌单按余数分组，自配的两组取组合数，其他互补组各乘一次。
+template=public int numPairsDivisibleBy60(int[] time) {\n    int n = time.length;\n    int[] freq = new int[60];\n    int ans = 0;\n    for (int i = 0; i < n; ++i) {\n        int r = time[i] % 60;\n        freq[r] += 1;\n    }\n    for (int i = 0; i < 2; ++i) {\n        int r = i * 30;\n        int count = freq[r];\n        int pairs = count * (count - 1) / 2;\n        ans += pairs;\n    }\n    for (int r = 1; r < 30; ++r) {\n        int pairs = freq[r] * freq[60 - r];\n        ans += pairs;\n    }\n    return ans;\n}
+case=30 20 150 100 40 => 3
+case=60 60 60 => 3
+case=30 30 30 30 => 6
+case=1 2 3 => 0
+case=60 => 0
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=120,"数据尺寸无效。"); for(int x:a) in.range(x,1,500); return s.numPairsDivisibleBy60(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numPairsDivisibleBy60(int[] time) { // 先统计全部歌曲余数。对零和三十各计算组内任选两首的组合数，再把一到二十九的组与对应互补组的数量相乘并累加。
+        //< __view.begin("").lane("time",ARRAY,time).show().quiz("输入数组长度是多少？", time.length, "按输入顺序逐个计数。").step(START, "把整份歌单放进六十个余数组，分别考虑不同组之间和同组内部的选法。");
+        int n = time.length; // 读取元素个数。
+        //> __view.begin("").lane("time",ARRAY,time).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] freq = new int[60]; // 六十个余数各自记录出现次数。
+        //> __view.begin("").lane("freq",ARRAY,freq).show().step(UPDATE_VARIABLE, "六十个余数各自记录出现次数。");
+        int ans = 0; // 尚未找到合格数对。
+        //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "尚未找到合格数对。");
+        for (int i = 0; i < n; ++i) { // 逐首读取歌曲。
+        //> __view.begin("").lane("time",ARRAY,time,"i",i).show().step(ENTER_LOOP, "逐首读取歌曲。");
+            int r = time[i] % 60; // 只保留不满整分钟的秒数。
+            //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "只保留不满整分钟的秒数。");
+            freq[r] += 1; // 登记当前余数。
+            //> __view.begin("").lane("freq",ARRAY,freq,"r",r).show().step(WRITE, "登记当前余数。");
+        }
+        for (int i = 0; i < 2; ++i) { // 分别处理两个能在组内配对的余数。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "分别处理两个能在组内配对的余数。");
+            int r = i * 30; // 自配组为零和三十。
+            //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "自配组为零和三十。");
+            int count = freq[r]; // 读取当前组大小。
+            //> __view.begin("").lane("freq",ARRAY,freq,"r",r).scalar("count",count).show().step(UPDATE_VARIABLE, "读取当前组大小。");
+            int pairs = count * (count - 1) / 2; // 同组无序对使用组合数。
+            //> __view.begin("").scalar("pairs",pairs).show().step(UPDATE_VARIABLE, "同组无序对使用组合数。");
+            ans += pairs; // 累加同组配对。
+            //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "累加同组配对。");
+        }
+        for (int r = 1; r < 30; ++r) { // 其他互补组只访问较小余数。
+        //> __view.begin("").scalar("r",r).show().step(ENTER_LOOP, "其他互补组只访问较小余数。");
+            int pairs = freq[r] * freq[60 - r]; // 两侧各选一首，选法相乘。
+            //> __view.begin("").scalar("pairs",pairs).scalar("r",r).show().step(UPDATE_VARIABLE, "两侧各选一首，选法相乘。");
+            ans += pairs; // 累加不同组的配对。
+            //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "累加不同组的配对。");
+        }
+        //< __view.begin("").scalar("ans",ans).show().step(RETURN_FUNCTION, "返回所有总时长为整分钟的歌曲对数。");
+        return ans; // 返回所有总时长为整分钟的歌曲对数。
+    }

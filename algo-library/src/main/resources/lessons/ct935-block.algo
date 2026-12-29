@@ -1,0 +1,67 @@
+name=给房子涂色 III · 枚举末段同色街区
+topics=动态规划,基础算法
+lc=1473
+slug=paint-house-iii
+difficulty=3
+format=第一行输入初始颜色数组，第二行输入逐房逐色费用矩阵，第三行输入目标街区数，输出最低新增费用或负一。
+scene=让最后两间都使用一号色，尝试把倒数第三间也并入该街区，比较允许的前一街区末色。
+pre=每个街区是一段连续同色的房屋，相邻两个街区必须颜色不同。固定末段后，前面必须恰少一个街区。
+idea=逐轮增加街区数，按前缀终点和末段颜色倒序扩展末段。遇到不能改色的冲突就停止，否则累计空白房涂色费，接入不同末色的最优前缀。
+proof=每种涂法都有唯一的末街区起点和颜色，其内部无颜色冲突，前驱末色一定不同。枚举这些选择得到所有合法分段，不会将同色相接处误分为两个街区，取最小费用即可。
+vars=prev 按房数和末色记录上一街区数的最优费用，cur 对应新增一个街区后的结果，start 是末段起点，pay 是末段新增费用。
+invariant=第 g 轮只用前一轮恰好 g 减一个街区的解，新表内每个有限值都恰好含 g 个非空街区。
+time=O(Tm²n²)，逐街区枚举起止位置和相邻两色，末段费用由倒序扫描累计。
+space=O(mn)，只保留两种相邻街区数的前缀费用表。
+boundary=遇到已涂的异色房，任何更早的起点也会包含它，因此必须停止延伸。已有同色房费用为零。
+mistakes=不能允许末段颜色和前缀末色相同，否则会把同一街区拆开，得到错误的街区数量。
+pitch=我把整段同色房当作一步，猜最后一段从哪里开始、选什么色，再接到恰好少一段且末色不同的最优前缀后面。
+template=public int minCost(int[] houses, int[][] cost, int m, int n, int target) {\n    int inf = 1000000000;\n    int[][] prev = new int[m + 1][n + 1];\n    for (int i = 0; i <= m; ++i) {\n        Arrays.fill(prev[i], inf);\n    }\n    prev[0][0] = 0;\n    for (int g = 1; g <= target; ++g) {\n        int[][] cur = new int[m + 1][n + 1];\n        for (int i = 0; i <= m; ++i) {\n            Arrays.fill(cur[i], inf);\n        }\n        for (int end = g; end <= m; ++end) {\n            for (int color = 1; color <= n; ++color) {\n                int pay = 0;\n                for (int start = end - 1; start >= g - 1; --start) {\n                    if (houses[start] != 0 && houses[start] != color) {\n                        break;\n                    }\n                    if (houses[start] == 0) {\n                        pay += cost[start][color - 1];\n                    }\n                    for (int old = 0; old <= n; ++old) {\n                        if (old != color && prev[start][old] < inf) {\n                            cur[end][color] = Math.min(cur[end][color], prev[start][old] + pay);\n                        }\n                    }\n                }\n            }\n        }\n        prev = cur;\n    }\n    int best = inf;\n    for (int color = 1; color <= n; ++color) {\n        best = Math.min(best, prev[m][color]);\n    }\n    return best == inf ? -1 : best;\n}
+case=0 0 0 0 0|1 10;10 1;10 1;1 10;5 1|3 => 9
+case=0 2 1 2 0|1 10;10 1;10 1;1 10;5 1|3 => 11
+case=3 1 2 3|1 1 1;1 1 1;1 1 1;1 1 1|3 => -1
+case=1|9|1 => 0
+run=int[] h=in.ints(); int m=in.range(h.length,1,12); int[][] c=in.grid(); in.range(c.length,m,m); int n=in.range(c[0].length,1,6); for(int x:h) in.range(x,0,n); for(int[] row:c) for(int v:row) in.range(v,1,10000); return s.minCost(h,c,m,n,in.range(in.num(),1,m));
+%%
+    public int minCost(int[] houses, int[][] cost, int m, int n, int target) { // 枚举末段同色街区。
+        int inf = 1000000000; // 不可行状态用大于任何合法费用的值表示。
+        //> t.row("房屋原色",houses).grid("涂色费",cost,0,0).var("目标街区数",target).step(START,"不可行状态用大于任何合法费用的值表示。");
+        int[][] prev = new int[m + 1][n + 1]; // 按前缀房数和末色索引。
+        for (int i = 0; i <= m; ++i) { // 初始化零街区方案。
+            Arrays.fill(prev[i], inf); // 所有真实颜色暂不可达。
+        }
+        prev[0][0] = 0; // 空前缀的虚拟末色。
+        for (int g = 1; g <= target; ++g) { // 每轮增加一个完整街区。
+            int[][] cur = new int[m + 1][n + 1]; // 保存恰好 g 个街区的解。
+            for (int i = 0; i <= m; ++i) { // 重置各个前缀。
+                Arrays.fill(cur[i], inf); // 等待末段接入。
+            }
+            for (int end = g; end <= m; ++end) { // 至少要有 g 间房。
+                for (int color = 1; color <= n; ++color) { // 确定末街区颜色。
+                    int pay = 0; // 尚未放入末段房屋。
+                    for (int start = end - 1; start >= g - 1; --start) { // 末街区向左扩展。
+                        //< t.use("房屋原色").range(start,end).var("末区颜色",color).var("街区数",g).quiz("新纳入的房屋会冲突吗？",houses[start]!=0&&houses[start]!=color,"只有预涂颜色与本段颜色不同时才冲突。").step(COMPARE,"已涂异色时不能再扩展。");
+                        if (houses[start] != 0 && houses[start] != color) { // 已涂异色时不能再扩展。
+                            break; // 更长末段同样不可行。
+                        }
+                        if (houses[start] == 0) { // 只给未涂色房付费。
+                            pay += cost[start][color - 1]; // 更新末段费用。
+                        }
+                        for (int old = 0; old <= n; ++old) { // 尝试前缀的末色。
+                            if (old != color && prev[start][old] < inf) { // 只有不同颜色才能真正划分街区。
+                                cur[end][color] = Math.min(cur[end][color], prev[start][old] + pay); // 用末段费用接上前缀。
+                                //> t.grid("当前街区数的费用",cur,end,color).var("末区花费",pay).var("前缀末色",old).step(UPDATE_DP,"用末段费用接上前缀。");
+                            }
+                        }
+                    }
+                }
+            }
+            prev = cur; // 本轮恰好完成一个新增街区。
+        }
+        int best = inf; // 最终末色不限。
+        for (int color = 1; color <= n; ++color) { // 检查所有可能末色。
+            best = Math.min(best, prev[m][color]); // 仅比较恰好达到目标街区数的结果。
+            //> t.row("目标街区的各末色费用",prev[m]).focus(color).var("best",best).step(READ,"仅比较恰好达到目标街区数的结果。");
+        }
+        //< t.step(RETURN_FUNCTION,"没有任何合法方案时返回负一。");
+        return best == inf ? -1 : best; // 没有任何合法方案时返回负一。
+    }

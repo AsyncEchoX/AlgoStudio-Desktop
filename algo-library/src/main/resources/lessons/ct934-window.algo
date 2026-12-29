@@ -1,0 +1,48 @@
+name=最长湍流子数组 · 比较符号与窗口起点
+topics=滑动窗口,数组与双指针
+lc=978
+slug=longest-turbulent-subarray
+difficulty=2
+format=输入一行整数数组，输出最长连续湍流段的长度。
+scene=在九、四、二连续下降时，思考最长可行窗口最早能从哪里开始，再向右加入十验证。
+pre=把相邻大小比较映射成正一、负一或零。湍流窗口内不能出现零，也不能出现连续相同的非零符号。
+idea=向右依次读取新边。相等时起点跳到当前元素，同方向连续出现时起点改到前一元素，方向交替就保留起点。
+proof=遇到零时任何跨过它的窗口都不合法。遇到相同符号时必须舍弃前一条边但可以保留新边。其余情况可完整延续原窗口，所以每次都得到以当前位置结尾的最长段。
+vars=left 是窗口最早合法起点，prev 为上一条比较边的符号，sign 为当前方向，i 是右端点。
+invariant=每轮窗口包含的所有比较方向严格交替，再往左扩一位就不再满足条件或已经越界。
+time=O(n)，每条相邻比较边只读一次。
+space=O(1)，只保留窗口起点与上一条边的符号。
+boundary=第一条边没有前驱，先用零作为之前的方向。相等后必须从后一项重新开始。
+mistakes=连续两次上升时仍可保留最近的两个元素，不能像遇到相等那样把窗口缩成单项。
+pitch=我把数组转换成相邻比较方向来思考。出现零就丢掉整段，连续同号就只留最新一条边，交替时继续向右扩展。
+template=public int maxTurbulenceSize(int[] arr) {\n    int n = arr.length;\n    int best = 1;\n    int left = 0;\n    int prev = 0;\n    for (int i = 1; i < n; ++i) {\n        int sign = Integer.compare(arr[i], arr[i - 1]);\n        if (sign == 0) {\n            left = i;\n        } else {\n            if (sign == prev) {\n                left = i - 1;\n            }\n        }\n        prev = sign;\n        best = Math.max(best, i - left + 1);\n    }\n    return best;\n}
+case=9 4 2 10 7 8 8 1 9 => 5
+case=4 8 12 16 => 2
+case=100 => 1
+case=2 2 2 => 1
+case=1 2 1 2 => 4
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,0,1000000000); return s.maxTurbulenceSize(a);
+%%
+    public int maxTurbulenceSize(int[] arr) { // 比较符号与窗口起点。
+        int n = arr.length; // 记录输入长度。
+        //> t.row("数组",arr).var("n",n).step(START,"记录输入长度。");
+        int best = 1; // 任意单个位置都有效。
+        int left = 0; // 初始窗口包含首个元素。
+        int prev = 0; // 尚无上一条比较边。
+        for (int i = 1; i < n; ++i) { // 右端前进一步。
+            int sign = Integer.compare(arr[i], arr[i - 1]); // 编码当前比较方向。
+            //> t.focus(i-1,i).var("上一方向",prev).quiz("当前方向是几？上升为一，下降为负一，相等为零。",sign,"比较后一项与前一项的大小。").step(READ,"编码当前比较方向。");
+            if (sign == 0) { // 相等会切断合法窗口。
+                left = i; // 只留下当前项。
+            } else { // 当前比较边可用。
+                if (sign == prev) { // 连续两次同一方向。
+                    left = i - 1; // 保留最后一条边。
+                }
+            }
+            prev = sign; // 登记最新方向。
+            best = Math.max(best, i - left + 1); // 比较当前最长合法后缀。
+            //> t.range(left,i+1).var("left",left).var("best",best).step(UPDATE_VARIABLE,"比较当前最长合法后缀。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

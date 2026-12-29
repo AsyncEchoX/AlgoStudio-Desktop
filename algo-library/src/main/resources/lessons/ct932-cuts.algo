@@ -1,0 +1,57 @@
+name=填充书架 · 按书间分隔位枚举布局
+topics=技巧,基础算法
+lc=1105
+slug=filling-bookcase-shelves
+difficulty=2
+format=第一行输入书本矩阵，每本写厚度与高度，分号分隔各本。第二行输入书架宽度，输出最小总高度。
+scene=给三本书之间的两处间隙分别标记换层或不换层，列出四种可能摆法，检查每层的厚度。
+pre=每个布局都能用一组换层位置描述。n 本书共有 n 减一处间隙，用二进制位标记即可不重不漏列举。
+idea=枚举所有分隔方案，逐本累加当前层厚度和最高值。碰到换层标记就结算上一层，某层超宽就放弃本次方案。
+proof=内部每个切分位置都唯一对应一个置位。逐层检查厚度保证合法，每层只在结束时加入一次最高值。遍历所有掩码后比较完整高度和即可找到最优值。
+vars=cuts 标记换层的间隙，width 与 height 描述当前层，sum 是已结算总高，ok 表示厚度始终合法。
+invariant=每处理完一本书，之前结束的层都已正确计入总高，尚未结束的层只保留总厚度与最大高度。
+time=O(n·2^(n−1))，每种间隙选择至多扫描 n 本书，演示规模限制为十二本。
+space=O(1)，只保存分隔位和当层汇总信息。
+boundary=一本书时没有间隙，仍有一种布局。所有书各占一层一定可行，可以用来核对结果。
+mistakes=最后一层之后没有自然的换层标记，必须在末本书处主动结算，否则会漏掉最后一层高度。
+pitch=我把相邻书之间的每个间隙都看成能否换层的选择。对每种分隔方案直接算层高和，遇到超宽就排除，剩下的取最低。
+template=public int minHeightShelves(int[][] books, int shelfWidth) {\n    int n = books.length;\n    int inf = 1000000000;\n    int best = inf;\n    int limit = 1 << (n - 1);\n    for (int cuts = 0; cuts < limit; ++cuts) {\n        int width = 0;\n        int height = 0;\n        int sum = 0;\n        boolean ok = true;\n        for (int i = 0; i < n; ++i) {\n            width += books[i][0];\n            if (width > shelfWidth) {\n                ok = false;\n                break;\n            }\n            height = Math.max(height, books[i][1]);\n            if (i == n - 1 || (cuts & (1 << i)) != 0) {\n                sum += height;\n                width = 0;\n                height = 0;\n            }\n        }\n        if (ok) {\n            best = Math.min(best, sum);\n        }\n    }\n    return best;\n}
+case=1 1;2 3;2 3;1 1;1 1;1 1;1 2|4 => 6
+case=1 3;2 4;3 2|6 => 4
+case=1 3;1 2|1 => 5
+case=3 9|3 => 9
+run=int[][] a=in.grid(); in.range(a.length,1,12); in.range(a[0].length,2,2); for(int[] row:a) for(int v:row) in.range(v,1,1000); int k=in.range(in.num(),1,1000); for(int[] row:a) in.check(row[0]<=k,"单本书过厚。"); return s.minHeightShelves(a, k);
+%%
+    public int minHeightShelves(int[][] books, int shelfWidth) { // 按书间分隔位枚举布局。
+        int n = books.length; // 按输入顺序逐本摆放。
+        //> t.grid("厚度与高度",books,0,0).var("层宽",shelfWidth).step(START,"按输入顺序逐本摆放。");
+        int inf = 1000000000; // 大于任意合法布局总高。
+        int best = inf; // 尚未找到合法摆法。
+        int limit = 1 << (n - 1); // 每处书间空隙对应一位。
+        for (int cuts = 0; cuts < limit; ++cuts) { // 枚举所有换层方案。
+            int width = 0; // 新层还未放书。
+            int height = 0; // 层高从零开始。
+            int sum = 0; // 已完成的层暂时为空。
+            boolean ok = true; // 尚未发生超宽。
+            for (int i = 0; i < n; ++i) { // 按顺序放置每本书。
+                width += books[i][0]; // 累加厚度。
+                if (width > shelfWidth) { // 当前层无法容纳。
+                    ok = false; // 标记不可行。
+                    break; // 提前结束此方案。
+                }
+                height = Math.max(height, books[i][1]); // 更新最高书高。
+                if (i == n - 1 || (cuts & (1 << i)) != 0) { // 最后一本或后面有换层标记。
+                    sum += height; // 结算刚完成的一层。
+                    width = 0; // 下一层重新计算厚度。
+                    height = 0; // 下一层重新计算最大高度。
+                }
+            }
+            //< t.var("分隔位",cuts).var("已完成高度",sum).quiz("所有层都满足宽度限制吗？",ok,"每层累计厚度均不超过上限才可行。").step(COMPARE,"只比较完整可行的分隔方案。");
+            if (ok) { // 只比较完整可行的分隔方案。
+                best = Math.min(best, sum); // 保留最低的合法总高。
+                //> t.var("best",best).step(UPDATE_VARIABLE,"保留最低的合法总高。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

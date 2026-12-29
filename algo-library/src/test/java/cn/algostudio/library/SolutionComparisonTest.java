@@ -274,6 +274,26 @@ class SolutionComparisonTest {
                     assertTrue(copies.isEmpty(),label);
                     assertEquals(word,expanded,label);
                 }
+            }else if(entry.rank()==937){
+                int[] nums=ints(input);
+                int optimum=0;
+                for(int mask=1;mask<(1<<nums.length);mask++){
+                    if(Integer.bitCount(mask)<=optimum)continue;
+                    boolean valid=true;
+                    for(int i=0;i<nums.length;i++)if((mask&(1<<i))!=0)
+                        for(int j=0;j<i;j++)if((mask&(1<<j))!=0)
+                            valid&=nums[i]%nums[j]==0||nums[j]%nums[i]==0;
+                    if(valid)optimum=Integer.bitCount(mask);
+                }
+                for(String answer:List.of(a,b)){
+                    int[] subset=ints(answer);
+                    assertEquals(optimum,subset.length,label);
+                    Set<Integer> available=Arrays.stream(nums).boxed().collect(Collectors.toSet());
+                    for(int i=0;i<subset.length;i++){
+                        assertTrue(available.remove(subset[i]),label);
+                        for(int j=0;j<i;j++)assertTrue(subset[j]<subset[i]&&subset[i]%subset[j]==0,label);
+                    }
+                }
             }else if(Set.of(161,180,347,359,445,461,487).contains(entry.rank())){
                 for(String result:List.of(a,b))verifyChoice(entry.rank(),input,result,label);
             }else if(UNORDERED.contains(entry.rank())){

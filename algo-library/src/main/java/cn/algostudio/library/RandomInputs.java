@@ -2560,6 +2560,34 @@ public final class RandomInputs {
             case "ct926-mask" -> word("abc",2)+" "+word("cdef",3)+" "+word("fab",2)+" x";
             case "ct927-period" -> Integer.toString(pick(1,20));
             case "ct929-first" -> word("abcd",length());
+            case "ct932-last" -> {
+                int width=pick(3,8);
+                int[][] books=new int[length()][2];
+                for(int[] row:books){
+                    row[0]=pick(1,width);
+                    row[1]=pick(1,15);
+                }
+                yield lines(grid(books),width);
+            }
+            case "ct934-ends" -> line(values(length(),0,8));
+            case "ct935-color" -> {
+                int m=pick(3,6);
+                int[][] c=new int[m][3];
+                for(int i=0;i<m;i++) c[i]=values(3,1,15);
+                yield lines(line(values(m,0,3)),grid(c),pick(1,m));
+            }
+            case "ct937-chain" -> line(distinct(length(),1,20));
+            case "ct931-stream" -> line(values(length(),1,500));
+            case "ct938-diff" -> {
+                int n=length();
+                int[][] updates=new int[pick(2,6)][3];
+                for(int[] p:updates){p[0]=pick(0,n-1);p[1]=pick(p[0],n-1);p[2]=pick(-3,8);}
+                yield lines(n,grid(updates));
+            }
+            case "ct939-pairs" -> number(1,22);
+            case "ct933-round" -> lines(pick(1,80),pick(1,7));
+            case "ct936-interval" -> "1 2 3 null "+pick(4,9);
+            case "ct940-minimum" -> line(values(length(),-8,8));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }
