@@ -21,6 +21,8 @@ parser.add_argument("--all-files", action="store_true",
                     help="Independently compile the Solution and template files too, without injecting an ACM adapter.")
 parser.add_argument("--reuse", type=Path,
                     help="Use a trusted --all-files checkpoint for matching sources and samples only.")
+parser.add_argument("--lesson-ids", type=Path,
+                    help="Verify the selected lessons only, one unique id per line.")
 parser.add_argument("--work", type=Path, default=ROOT / "build")
 parser.add_argument("--report", type=Path, default=ROOT / "build/reports/exercise-check.tsv")
 args = parser.parse_args()
@@ -103,6 +105,13 @@ def check(folder):
 
 start = time.monotonic()
 courses = sorted(p for p in (target / "AlgoStudio-Exercises").iterdir() if p.is_dir())
+if args.lesson_ids:
+    requested = args.lesson_ids.read_text("utf-8-sig").splitlines()
+    ids = set(requested)
+    if not requested or len(requested) != len(ids) or not ids <= {p.name for p in courses}:
+        raise ValueError("Expected a nonempty list of unique lesson IDs present in this ZIP")
+    courses = [p for p in courses if p.name in ids]
+    print("Selected", len(courses), "lessons from", args.lesson_ids, flush=True)
 if not courses:
     raise ValueError("No lessons found")
 # Only reuse a completed course when all nine programs and all examples match.

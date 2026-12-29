@@ -93,18 +93,39 @@ jobs:
             algo-library/build/release/ALGORITHM_COVERAGE.md
 
   # Opt in on a development push. Each timing run gets an isolated VM.
-  handoff:
-    needs: package
+  audit-plan:
     if: >-
       github.event_name == 'push' && github.actor == github.repository_owner &&
       github.repository == 'AsyncEchoX/AlgoStudio-Desktop' &&
-      contains(github.event.head_commit.message, '[handoff]')
+      (contains(github.event.head_commit.message, '[handoff]') ||
+       contains(github.event.head_commit.message, '[audit:') ||
+       contains(github.event.head_commit.message, '[desktop]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      modes: ${{ steps.plan.outputs.modes }}
+      interval: ${{ steps.plan.outputs.interval }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/windows-plan.py
+            tools/installer/catalog.properties
+          sparse-checkout-cone-mode: false
+      - id: plan
+        env:
+          REQUEST: ${{ github.event.head_commit.message }}
+        run: python3 -B tools/windows-plan.py
+
+  handoff:
+    needs: [package, audit-plan]
     runs-on: windows-2025
     timeout-minutes: 340
     strategy:
       fail-fast: false
       matrix:
-        mode: [exercises, python-lab, java, cpp, python, extra, upgrade, native, rank]
+        mode: ${{ fromJSON(needs.audit-plan.outputs.modes) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -120,7 +141,10 @@ jobs:
           path: dist
       - name: Check the three digests and resume a single audit
         shell: pwsh
-        run: ./tools/resume-handoff.ps1 -Mode ${{ matrix.mode }}
+        env:
+          MODE: ${{ matrix.mode }}
+          RANKS: ${{ needs.audit-plan.outputs.interval }}
+        run: ./tools/resume-handoff.ps1 -Mode $env:MODE -Ranks "$env:RANKS"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -131,6 +155,7 @@ jobs:
             build/python-audit-*/python-lab.tsv
             build/continuity-*/*.tsv
             build/upgrade-*/profile-upgrade.txt
+            build/viewport-audit-*/*.tsv
             build/trace-*/native-lines-*/results.tsv
             build/trace-*/native-lines-*/expected.tsv
             build/trace-*/native-lines-*/batch-*/native.tsv

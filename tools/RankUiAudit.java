@@ -91,7 +91,7 @@ public final class RankUiAudit {
                 }
                 check(query(bar,e.key()).contains(row),"CodeTop key "+e.key());
                 var code=cn.algostudio.library.Problem.of(e.lesson()).code();
-                if (code.startsWith("LCR")||code.startsWith("面试题"))
+                if (code.startsWith("LCR")||code.startsWith("LCP")||code.startsWith("面试题"))
                     check(query(bar,code).contains(row),"linked number "+code);
                 if (e.key().matches("[0-9]+"))
                     check(query(bar,"#"+e.key()).contains(row),"LC number "+e.key());

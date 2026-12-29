@@ -1,6 +1,9 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('exercises','python-lab','java','cpp','python','extra','upgrade','native','rank')][string]$Mode
+    [Parameter(Mandatory)][ValidateSet('exercises','python-lab','java','cpp','python','extra','upgrade','native','rank',
+        'samples-java','samples-cpp','samples-python','switches','system-switches','controls','system-controls',
+        'viewport','study','live','listings')][string]$Mode,
+    [string]$Ranks
 )
 # The caller supplies one verified CI artifact from this exact checkout.
 $ErrorActionPreference='Stop'
@@ -27,23 +30,59 @@ Expand-CheckedImage 'dist/AlgoStudio-Windows-x64.zip' 'dist'
 $baseline='docs/reports/handoff'
 $resources='algo-library/src/main/resources'
 $methods=Get-Content -LiteralPath "$resources/solutions.tsv" -Encoding utf8
+$first=501
+$last=[int]($methods[-1].Split([char]9)[0])
+if ($Ranks) {
+    if ($Ranks -cnotmatch '^([1-9][0-9]{0,3})-([1-9][0-9]{0,3})$') { throw 'Invalid rank interval.' }
+    $first=[int]$Matches[1]
+    $end=[int]$Matches[2]
+    if ($first -gt $end -or $end -gt $last) { throw "Choose ascending ranks between 1 and $last." }
+    $last=$end
+}
 $added=@($methods | ForEach-Object {
     $fields=$_.Split([char]9)
-    if ([int]$fields[0] -gt 500) { $fields[1] }
+    if ([int]$fields[0] -ge $first -and [int]$fields[0] -le $last) { $fields[1] }
 })
+if ($added.Count -lt 2*($last-$first+1)) { throw 'Missing methods in the selected interval.' }
+[void](New-Item -ItemType Directory -Path 'build' -Force)
+$added | Set-Content -LiteralPath 'build/selected.txt' -Encoding ascii
+Write-Host "Scope: $Mode, ranks $first-$last, $($added.Count) methods."
 switch ($Mode) {
     'exercises' {
-        python -X utf8 -B -u tools/check-exercises.py --all-files --jobs 1 --reuse "$baseline/exercise-checkpoint.tsv"
+        $scope=if ($Ranks) { @('--lesson-ids','build/selected.txt') } else { @('--reuse',"$baseline/exercise-checkpoint.tsv") }
+        python -X utf8 -B -u tools/check-exercises.py --all-files --jobs 1 @scope
         if ($LASTEXITCODE -ne 0) { throw 'Failed standalone verification.' }
     }
-    'python-lab' { & "$PSScriptRoot/python-audit/run.ps1" -Mode All -ChangedSince "$baseline/python-lab.tsv" }
-    'python' { & "$PSScriptRoot/continuity.ps1" -CodeTop -AuditLanguage PYTHON }
-    { $_ -in 'java','cpp' } {
-        $pending=@(Get-Content -LiteralPath "$baseline/$Mode-pending.txt" -Encoding utf8) + $added
-        [void](New-Item -ItemType Directory -Path 'build' -Force)
-        $pending | Set-Content -LiteralPath 'build/pending.txt' -Encoding ascii
-        & "$PSScriptRoot/continuity.ps1" -CodeTop -AuditLanguage ($Mode.ToUpperInvariant()) -LessonIds 'build/pending.txt'
+    'python-lab' {
+        if ($Ranks) { & "$PSScriptRoot/python-audit/run.ps1" -Mode All -Lesson ($added -join ',') }
+        else { & "$PSScriptRoot/python-audit/run.ps1" -Mode All -ChangedSince "$baseline/python-lab.tsv" }
     }
+    { $_ -in 'java','cpp','python' } {
+        if ($Ranks) { & "$PSScriptRoot/continuity.ps1" -CodeTop -AuditLanguage $Mode -Ranks $Ranks }
+        elseif ($Mode -eq 'python') { & "$PSScriptRoot/continuity.ps1" -CodeTop -AuditLanguage PYTHON }
+        else {
+            $pending=@(Get-Content -LiteralPath "$baseline/$Mode-pending.txt" -Encoding utf8) + $added
+            $pending | Set-Content -LiteralPath 'build/pending.txt' -Encoding ascii
+            & "$PSScriptRoot/continuity.ps1" -CodeTop -AuditLanguage $Mode -LessonIds 'build/pending.txt'
+        }
+    }
+    { $_ -like 'samples-*' } {
+        & "$PSScriptRoot/continuity.ps1" -SampleSteps -AuditLanguage ($Mode.Substring(8))
+    }
+    { $_ -in 'switches','system-switches' } {
+        & "$PSScriptRoot/continuity.ps1" -LanguageSwitches -SystemGraphics:($Mode -eq 'system-switches')
+    }
+    { $_ -in 'controls','system-controls' } {
+        $system=$Mode -eq 'system-controls'
+        & "$PSScriptRoot/continuity.ps1" -SystemGraphics:$system
+        & "$PSScriptRoot/continuity.ps1" -SpeedChanges -SystemGraphics:$system
+        & "$PSScriptRoot/continuity.ps1" -Slides -SystemGraphics:$system
+        & "$PSScriptRoot/continuity.ps1" -RapidSteps -SystemGraphics:$system
+    }
+    'live' { & "$PSScriptRoot/continuity.ps1" -LiveSwitches -SystemGraphics }
+    'listings' { & "$PSScriptRoot/continuity.ps1" -Listings -SystemGraphics }
+    'study' { & "$PSScriptRoot/continuity.ps1" -StudySpeed -SystemGraphics }
+    'viewport' { & "$PSScriptRoot/viewport-audit/audit.ps1" -Mode All }
     'extra' { & "$PSScriptRoot/continuity.ps1" -OtherCourses }
     'rank' {
         & "$PSScriptRoot/continuity.ps1" -RankSearch
