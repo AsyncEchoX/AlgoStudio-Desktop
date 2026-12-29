@@ -20,6 +20,9 @@
 | 1160 | [2d71742](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52565839541) | 1,337 | 0 | 0 |
 | 1160 | [c0605e2](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52569680827) | 1,337 | 0 | 0 |
 | 1160 | [b8ac4f6](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802) | 1,337 | 0 | 0 |
+| 1160 | [5799a18](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52588710266) | 1,337 | 0 | 0 |
+
+从 [5799a18](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52588710266/job/162724264647) 开始，Linux 作业在 JUnit 之外还调用[默写判定核对程序](../../../tools/verify-practice.py)。首次在云端运行时，57 道题、2,518 组输入共检查 5,836 次有向比较，接受 1,222 份文字不同但符合题意的答案。
 
 同一题量的多条记录对应不同提交，不相加。无界面测试不含 JavaFX 的首次布局和 Windows 安装，另见[构建中的问题与复测](../windows/README.md#已排除的失败构建)。
 
