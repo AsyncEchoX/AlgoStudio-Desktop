@@ -1,0 +1,103 @@
+name=设计推特 · 作者链与最大堆归并
+topics=栈队列与堆
+format=一行输入分号分隔的三列操作。1 u t 发推，2 u 0 查询，3 u v 关注，4 u v 取消。输出各次查询的编号列表。
+boundary=课堂最多 40 次操作，用户编号 1 至 500，推文编号 1 至 10000 且唯一。禁止自己关注或取关自己。重复关注、取消不存在的关系都无额外影响。
+template=public List<List<Integer>> simulate(int[][] ops) {\n    Twitter app=new Twitter();\n    List<List<Integer>> out=new ArrayList<>();\n    for (int[] op:ops) {\n        int u=op[1];\n        if (op[0]==1) {\n            app.postTweet(u,op[2]);\n        } else if (op[0]==2) {\n            out.add(app.getNewsFeed(u));\n        } else if (op[0]==3) {\n            app.follow(u,op[2]);\n        } else {\n            app.unfollow(u,op[2]);\n        }\n    }\n    return out;\n}\nclass Twitter {\n    private Map<Integer,Set<Integer>> follows=new LinkedHashMap<>();\n    private List<Integer> tweets=new ArrayList<>();\n    private Map<Integer,Integer> latest=new LinkedHashMap<>();\n    private List<Integer> prev=new ArrayList<>();\n    public void follow(int u,int v) {\n        follows.computeIfAbsent(u,key -> new LinkedHashSet<>()).add(v);\n    }\n    public void unfollow(int u,int v) {\n        if (follows.containsKey(u)) {\n            follows.get(u).remove(v);\n        }\n    }\n    public void postTweet(int u,int tweet) {\n        prev.add(latest.getOrDefault(u,-1));\n        latest.put(u,tweets.size());\n        tweets.add(tweet);\n    }\n    public List<Integer> getNewsFeed(int u) {\n        List<Integer> answer=new ArrayList<>();\n        Set<Integer> users=new TreeSet<>(follows.getOrDefault(u,Set.of()));\n        users.add(u);\n        PriorityQueue<Integer> heap=new PriorityQueue<>(Comparator.reverseOrder());\n        for (int v:users) {\n            if (latest.containsKey(v)) {\n                heap.add(latest.get(v));\n            }\n        }\n        while (!heap.isEmpty() && answer.size()<10) {\n            int i=heap.remove();\n            answer.add(tweets.get(i));\n            int older=prev.get(i);\n            if (older>=0) {\n                heap.add(older);\n            }\n        }\n        return answer;\n    }\n}
+lc=355
+difficulty=2
+slug=design-twitter
+scene=一位关注对象上周发布三条信息，另一位刚发布一条。只要先比较两位作者各自的最新一条，就知道动态首项。
+pre=同一作者的历史构成倒序链。多个降序序列用最大堆比较表头即可归并。
+idea=发布时记录该作者的前一帖位置。查询时将自己和所有关注作者的最新位置放入最大堆，每次取出最大位置并补入对应前一帖，最多取十次。
+proof=任意未取出的可见推文都不会比其作者当前链头更新。堆顶是所有链头的最大时间，必为全局最新。仅被取出作者的链头发生变化，补位后仍满足同一条件。
+vars=latest 记录各作者最近时间，prev 保存上一帖的时间下标，tweets 将下标映射为帖号，heap 保存各链候选。
+invariant=堆内每个尚有可见推文的作者只有一个候选，且是该作者最新的未输出位置。
+time=设可见作者数为 f，逐个入堆并取十项需 O((f+10)log(f+1))，发布均摊常数，集合操作平均常数或对数时间。
+space=存储 O(T+F+U) 条帖子、关注边和用户记录，单次查询临时占 O(f)。
+mistakes=推文编号不代表时间。查询不能真的推进作者全局链头，否则下一次查询会漏掉历史。
+pitch=让每个作者只派出最新一条候选，堆顶获选后补入同一作者的上一帖。
+case=1 1 5;2 1 0;3 1 2;1 2 6;2 1 0;4 1 2;2 1 0 => [[5], [6, 5], [5]]
+case=2 1 0 => [[]]
+case=1 2 8;3 1 2;3 1 2;2 1 0 => [[8]]
+case=1 1 11;1 1 10;1 1 9;1 1 8;1 1 7;1 1 6;1 1 5;1 1 4;1 1 3;1 1 2;1 1 1;2 1 0 => [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]]
+run=int[][] ops=in.grid(); in.check(ops.length<=40,"至多四十条操作。"); Set<Integer> ids=new LinkedHashSet<>(); for(int[] op:ops){in.check(op.length==3,"每行三个整数。"); int type=in.range(op[0],1,4); int u=in.range(op[1],1,500); int x=op[2]; if(type==1) in.check(ids.add(in.range(x,1,10000)),"推文编号不能重复。"); else if(type==2) in.range(x,0,0); else in.check(in.range(x,1,500)!=u,"不能关注或取消自己。");} return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> simulate(int[][] ops) { // 按操作次序执行动态信息流。
+        //< __view.begin("").grid("ops", ops).show().step(START, "初始没有任何推文。");
+        Twitter app=new Twitter(); // 初始没有任何推文。
+        List<List<Integer>> out=new ArrayList<>(); // 只收集查询时刻的结果。
+        for (int[] op:ops) { // 读取一条操作。
+            int u=op[1]; // 当前用户。
+            //> __view.begin("").lane("op", ARRAY, op).scalar("u", u).show().quiz("发起操作的用户编号是多少？", u, "当前用户。").step(READ, "当前用户。");
+            if (op[0]==1) { // 发布新帖。
+                //< __view.begin("").scalar("u", u).lane("op", ARRAY, op).show().step(WRITE, "登记作者和帖号。");
+                app.postTweet(u,op[2]); // 登记作者和帖号。
+            } else if (op[0]==2) { // 获取动态。
+                out.add(app.getNewsFeed(u)); // 保存这一次的动态快照。
+                //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "保存这一次的动态快照。");
+            } else if (op[0]==3) { // 关注另一用户。
+                //< __view.begin("").scalar("u", u).lane("op", ARRAY, op).show().step(WRITE, "添加关注关系。");
+                app.follow(u,op[2]); // 添加关注关系。
+            } else { // 取消关注。
+                //< __view.begin("").scalar("u", u).lane("op", ARRAY, op).show().step(DELETE, "撤销关注关系。");
+                app.unfollow(u,op[2]); // 撤销关注关系。
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "顺序返回各次查询。");
+        return out; // 顺序返回各次查询。
+    }
+    class Twitter { // 独立维护用户关系和发推记录。
+        private Map<Integer,Set<Integer>> follows=new LinkedHashMap<>(); // 每个用户指向一组当前关注的作者。
+        private List<Integer> tweets=new ArrayList<>(); // 推文在表中的位置表示发布时间。
+        private Map<Integer,Integer> latest=new LinkedHashMap<>(); // 登记每人最新推文下标。
+        private List<Integer> prev=new ArrayList<>(); // 记录同一作者的前一帖。
+        public void follow(int u,int v) { // 添加一条关注关系。
+            follows.computeIfAbsent(u,key -> new LinkedHashSet<>()).add(v); // 集合自动忽略重复关注。
+            //> __view.begin("").lane("follows", HASH, follows).scalar("u", u).scalar("v", v).show().step(INSERT, "集合自动忽略重复关注。");
+        }
+        public void unfollow(int u,int v) { // 移除关注关系。
+            //< __view.begin("").scalar("u", u).scalar("v", v).show().step(COMPARE, "没有关注记录就无需移除。");
+            if (follows.containsKey(u)) { // 没有关注记录就无需移除。
+                follows.get(u).remove(v); // 只撤销指定关系。
+                //> __view.begin("").lane("follows", HASH, follows).show().step(DELETE, "只撤销指定关系。");
+            }
+        }
+        public void postTweet(int u,int tweet) { // 追加一条帖子。
+            prev.add(latest.getOrDefault(u,-1)); // 新帖先记住原链头。
+            //> __view.begin("").lane("prev", ARRAY, prev).scalar("u", u).show().step(INSERT, "新帖先记住原链头。");
+            latest.put(u,tweets.size()); // 指向即将写入的时间位置。
+            //> __view.begin("").lane("latest", HASH, latest).show().step(WRITE, "指向即将写入的时间位置。");
+            tweets.add(tweet); // 在时间表末尾存入帖号。
+            //> __view.begin("").lane("tweets", ARRAY, tweets).show().step(INSERT, "在时间表末尾存入帖号。");
+        }
+        public List<Integer> getNewsFeed(int u) { // 仅返回最新的十条可见记录。
+            List<Integer> answer=new ArrayList<>(); // 每次查询独立收集。
+            Set<Integer> users=new TreeSet<>(follows.getOrDefault(u,Set.of())); // 复制当前关注对象，不改变原关系。
+            users.add(u); // 自己的推文始终可见。
+            //> __view.begin("").lane("users", HASH, users).scalar("u", u).show().step(INSERT, "自己的推文始终可见。");
+            PriorityQueue<Integer> heap=new PriorityQueue<>(Comparator.reverseOrder()); // 以最大时间作为第一候选。
+            for (int v:users) { // 每位作者只提供一个表头。
+                //< __view.begin("").lane("latest", HASH, latest).scalar("v", v).show().step(COMPARE, "跳过尚未发帖的作者。");
+                if (latest.containsKey(v)) { // 跳过尚未发帖的作者。
+                    heap.add(latest.get(v)); // 登记该作者的最新下标。
+                    //> __view.begin("").lane("heap", HEAP, heap).scalar("v", v).show().step(PUSH, "登记该作者的最新下标。");
+                }
+            }
+            //< __view.begin("").lane("heap", HEAP, heap).lane("answer", RESULT, answer).show().step(COMPARE, "候选耗尽或已取十条就结束。");
+            while (!heap.isEmpty() && answer.size()<10) { // 候选耗尽或已取十条就结束。
+                int i=heap.remove(); // 选择最晚发布的一条。
+                //> __view.begin("").scalar("i", i).lane("heap", HEAP, heap).show().step(POP, "选择最晚发布的一条。");
+                answer.add(tweets.get(i)); // 按真实帖号输出。
+                //> __view.begin("").lane("answer", RESULT, answer).lane("tweets", ARRAY, tweets, "i", i).show().step(INSERT, "按真实帖号输出。");
+                int older=prev.get(i); // 找到同一作者更早的帖子。
+                //> __view.begin("").lane("prev", ARRAY, prev, "i", i).scalar("older", older).show().step(READ, "找到同一作者更早的帖子。");
+                if (older>=0) { // 仍有前驱时继续补位。
+                    heap.add(older); // 仅更新这一个来源。
+                    //> __view.begin("").lane("heap", HEAP, heap).scalar("older", older).show().step(PUSH, "仅更新这一个来源。");
+                }
+            }
+            //< __view.begin("").lane("answer", RESULT, answer).show().step(RETURN_FUNCTION, "返回按发布时间倒序排列的动态。");
+            return answer; // 返回按发布时间倒序排列的动态。
+        }
+    }

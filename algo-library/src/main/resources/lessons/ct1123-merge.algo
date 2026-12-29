@@ -1,0 +1,67 @@
+name=翻转对 · 自底向上归并计数
+topics=基础算法,数组与双指针
+lc=493
+slug=reverse-pairs
+difficulty=3
+format=输入一行整数数组，输出左侧数严格大于右侧数两倍的有序下标对个数。
+scene=把一、三、二、三、一分成两个排序好的相邻块，试着为左块每个值数出右块中符合要求的前缀长度。
+pre=知道归并排序逐层合并有序块，能区分跨块的原下标顺序与排序后的数值顺序。
+idea=从单项块开始合并，先用单调右指针为每个左值统计满足两倍条件的右前缀，再按普通大小归并。
+proof=每个下标对在两个位置首次进入同一块时恰为跨块对。右块有序使合格元素构成前缀，左值变大时该前缀不会缩短，所以每对恰好统计一次。
+vars=a 保存当前有序块，tmp 用于归并，mid 分隔左右块，p 记录第一个不符合条件的右位置。
+invariant=每轮开始时长度为 width 的块均已排序，块内所有翻转对均已计入总数。
+time=O(n log n)，每轮线性计数与合并，块长度逐轮翻倍。
+space=O(n)，使用输入副本和归并缓冲区。
+boundary=两个相同的负数也可能满足条件。末尾只有左块时仍需将其写入缓冲区。
+mistakes=计数条件是严格大于两倍，归并条件是普通大小比较，必须分开并在乘法前转成宽整数。
+pitch=我在每次归并前统计跨块答案，用左右有序性把每个左值的查询合并成一趟扫描，然后再正常合并。
+template=public int reversePairs(int[] nums) {\n    int n = nums.length;\n    int[] a = nums.clone();\n    int[] tmp = new int[n];\n    int width = 1;\n    int total = 0;\n    while (width < n) {\n        int l = 0;\n        while (l < n) {\n            int mid = Math.min(n, l + width);\n            int r = Math.min(n, mid + width);\n            int p = mid;\n            for (int i = l; i < mid; ++i) {\n                while (p < r && a[i] > 2L * a[p]) {\n                    ++p;\n                }\n                total += p - mid;\n            }\n            int x = l;\n            int y = mid;\n            for (int k = l; k < r; ++k) {\n                if (x < mid && (y >= r || a[x] <= a[y])) {\n                    tmp[k] = a[x];\n                    ++x;\n                } else {\n                    tmp[k] = a[y];\n                    ++y;\n                }\n            }\n            l = r;\n        }\n        int[] old = a;\n        a = tmp;\n        tmp = old;\n        width *= 2;\n    }\n    return total;\n}
+case=1 3 2 3 1 => 2
+case=2 4 3 5 1 => 3
+case=-5 -5 => 1
+case=2147483647 -2147483648 => 1
+case=2 1 => 0
+run=int[] a=in.ints(); in.range(a.length,1,100); return s.reversePairs(a);
+%%
+    public int reversePairs(int[] nums) { // 自底向上归并计数。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] a = nums.clone(); // 复制输入以逐层排序。
+        int[] tmp = new int[n]; // 准备归并缓冲区。
+        int width = 1; // 单项块已经有序。
+        int total = 0; // 累计每层的跨块对数。
+        while (width < n) { // 逐层扩大块长。
+            int l = 0; // 从首块开始。
+            while (l < n) { // 逐对合并相邻块。
+                int mid = Math.min(n, l + width); // 右块开始位置。
+                int r = Math.min(n, mid + width); // 右块结束位置，不含该位置。
+                int p = mid; // 指向右块首个未计入元素。
+                for (int i = l; i < mid; ++i) { // 按升序查看左值。
+                    while (p < r && a[i] > 2L * a[p]) { // 宽整数比较严格两倍条件。
+                        ++p; // 扩展满足条件的前缀。
+                    }
+                    //< t.var("左值",a[i]).var("合格数",p-mid).quiz("该左值有合格右值吗？",p>mid,"合格前缀非空时产生翻转对。").step(COMPARE,"计入这个左值的全部合格右值。");
+                    total += p - mid; // 计入这个左值的全部合格右值。
+                }
+                int x = l; // 左侧归并指针。
+                int y = mid; // 右侧归并指针。
+                for (int k = l; k < r; ++k) { // 按普通数值顺序归并。
+                    if (x < mid && (y >= r || a[x] <= a[y])) { // 左边可用且不大于右边。
+                        tmp[k] = a[x]; // 取左边元素。
+                        ++x; // 推进左指针。
+                    } else { // 取剩余的较小右值。
+                        tmp[k] = a[y]; // 写入右边元素。
+                        ++y; // 推进右指针。
+                    }
+                }
+                l = r; // 前往下一对块。
+            }
+            int[] old = a; // 保留旧缓冲区以便复用。
+            a = tmp; // 新有序块进入下一轮。
+            //> t.row("有序块",a).var("累计",total).step(WRITE,"新有序块进入下一轮。");
+            tmp = old; // 原存储作为新缓冲。
+            width *= 2; // 加倍块长。
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

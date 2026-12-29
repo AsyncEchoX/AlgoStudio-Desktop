@@ -1,0 +1,70 @@
+name=翻转对 · 离散化与树状数组统计
+topics=进阶数据结构,基础算法
+lc=493
+slug=reverse-pairs
+difficulty=3
+format=输入一行整数数组，输出左侧数严格大于右侧数两倍的有序下标对个数。
+scene=从右向左处理两个三与末尾的一，把已见的右值放到有序坐标上，再查询严格两倍条件。
+pre=会用排序副本确定秩，了解树状数组的单点增加和前缀计数。
+idea=从右向左扫描，二分找到两倍值严格小于当前数的坐标个数，用树状数组求这些坐标对应的已见次数，再登记当前值。
+proof=已登记项全部在原位置右侧。值有序使两倍比较的真值为一个前缀，按出现次数求和恰好给出当前左端的答案。
+vars=a 是有序坐标表，tree 按秩保存已扫描值的频次，lo 最终给出二分边界。
+invariant=查询当前下标时表中只包含严格靠右的值，每次查询后才加入当前值。
+time=O(n log n)，初始排序后每项做两次二分及树状数组查询和更新。
+space=O(n)，存储排序副本和树状数组。
+boundary=相同值可以都登记在最左同值秩上，查询范围需整体包含或排除这些重复值。
+mistakes=严格比较不能通过整数除二替代，尤其负数与奇数会产生舍入差异。
+pitch=我把下标条件交给逆序扫描，数值条件交给二分和树状数组，将问题转化为已扫描值中的前缀频次统计。
+template=public int reversePairs(int[] nums) {\n    int n = nums.length;\n    int[] a = nums.clone();\n    Arrays.sort(a);\n    int[] tree = new int[n + 1];\n    int total = 0;\n    for (int i = n - 1; i >= 0; --i) {\n        int lo = 0;\n        int hi = n;\n        while (lo < hi) {\n            int mid = (lo + hi) / 2;\n            if (2L * a[mid] < nums[i]) {\n                lo = mid + 1;\n            } else {\n                hi = mid;\n            }\n        }\n        int x = lo;\n        while (x > 0) {\n            total += tree[x];\n            x -= x & -x;\n        }\n        lo = 0;\n        hi = n;\n        while (lo < hi) {\n            int mid = (lo + hi) / 2;\n            if (a[mid] < nums[i]) {\n                lo = mid + 1;\n            } else {\n                hi = mid;\n            }\n        }\n        x = lo + 1;\n        while (x <= n) {\n            ++tree[x];\n            x += x & -x;\n        }\n    }\n    return total;\n}
+case=1 3 2 3 1 => 2
+case=2 4 3 5 1 => 3
+case=-5 -5 => 1
+case=2147483647 -2147483648 => 1
+case=2 1 => 0
+run=int[] a=in.ints(); in.range(a.length,1,100); return s.reversePairs(a);
+%%
+    public int reversePairs(int[] nums) { // 离散化与树状数组统计。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] a = nums.clone(); // 复制数组，保留输入次序。
+        Arrays.sort(a); // 按数值从小到大排列。
+        //> t.row("有序数组",a).step(WRITE,"按数值从小到大排列。");
+        int[] tree = new int[n + 1]; // 树状数组采用一基下标。
+        int total = 0; // 累计所有左端贡献。
+        for (int i = n - 1; i >= 0; --i) { // 从右向左扫描原数组。
+            int lo = 0; // 寻找首个两倍值不小于当前数的坐标。
+            int hi = n; // 右端不含。
+            while (lo < hi) { // 二分严格条件的边界。
+                int mid = (lo + hi) / 2; // 取中间有序坐标。
+                //< t.quiz("此坐标属于可计数的前缀吗？",2L*a[mid]<nums[i],"坐标值的两倍须严格小于左值。").step(COMPARE,"先提升位宽再乘二。");
+                if (2L * a[mid] < nums[i]) { // 先提升位宽再乘二。
+                    lo = mid + 1; // 保留更靠右的候选边界。
+                } else { // 当前坐标已经不满足条件。
+                    hi = mid; // 收缩右边界。
+                }
+            }
+            int x = lo; // 查询前 lo 个坐标。
+            while (x > 0) { // 汇总互不重叠的频次区间。
+                total += tree[x]; // 加入合格值出现次数。
+                x -= x & -x; // 跳到前一个区间。
+            }
+            lo = 0; // 重新定位当前值本身。
+            hi = n; // 复用整个坐标范围。
+            while (lo < hi) { // 找最左同值下标。
+                int mid = (lo + hi) / 2; // 取中点。
+                if (a[mid] < nums[i]) { // 当前位置偏小。
+                    lo = mid + 1; // 右移左界。
+                } else { // 可能是首个同值位置。
+                    hi = mid; // 保留中点。
+                }
+            }
+            x = lo + 1; // 转换成一基秩。
+            while (x <= n) { // 登记当前项以备左侧查询。
+                ++tree[x]; // 增加对应区间频次。
+                //> t.row("频次树",tree).focus(x).var("对数",total).step(WRITE,"增加对应区间频次。");
+                x += x & -x; // 进入更大覆盖区间。
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

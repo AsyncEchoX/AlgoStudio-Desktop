@@ -1,0 +1,86 @@
+name=堆盘子 · 每堆独立存储
+topics=栈队列与堆
+format=首行输入容量。次行输入分号分隔的两列操作，1 x 压入，2 0 弹出末堆顶部，3 i 弹出第 i 堆顶部。输出所有弹出结果。
+boundary=容量 0 至 20，最多 40 项。容量零时压入无效。盘子为 32 位整数，下标从零开始且至多一百万，超出当前堆数返回负一。
+template=public List<Integer> simulate(int cap,int[][] ops) {\n    StackOfPlates st=new StackOfPlates(cap);\n    List<Integer> out=new ArrayList<>();\n    for (int[] op:ops) {\n        if (op[0]==1) {\n            st.push(op[1]);\n        } else if (op[0]==2) {\n            out.add(st.pop());\n        } else {\n            out.add(st.popAt(op[1]));\n        }\n    }\n    return out;\n}\nclass StackOfPlates {\n    private int cap;\n    private List<List<Integer>> piles=new ArrayList<>();\n    public StackOfPlates(int capacity) {\n        cap=capacity;\n    }\n    public void push(int x) {\n        if (cap>0) {\n            if (piles.isEmpty() || piles.getLast().size()==cap) {\n                piles.add(new ArrayList<>());\n            }\n            piles.getLast().add(x);\n        }\n    }\n    public int pop() {\n        return popAt(piles.size()-1);\n    }\n    public int popAt(int i) {\n        if (i<0 || i>=piles.size()) {\n            return -1;\n        }\n        int value=piles.get(i).removeLast();\n        if (piles.get(i).isEmpty()) {\n            piles.remove(i);\n        }\n        return value;\n    }\n}
+lc=303
+difficulty=2
+slug=stack-of-plates-lcci
+scene=中间一堆取走顶部后，即使还有空位，新盘子也只会放在最后一堆。
+pre=外层顺序表记录堆的相对位置，内层列表的末项就是栈顶。
+idea=压入时必要才在末尾新建堆。弹出时定位目标堆并删除末项，若变为空堆则连同外层引用一起删除。
+proof=每个操作只改变指定堆的顶部，新建条件保证不会超过容量，删除空堆恰好让后续堆的编号前移。按操作顺序归纳可得全部结果正确。
+vars=piles 为分堆存储，i 是目标堆下标，cap 是上限，value 为弹出的盘子。
+invariant=每轮结束所有保留的堆均非空且不超过容量，内层次序始终是从底到顶。
+time=末堆压入和弹出均摊 O(1)，删除中间空堆最坏 O(k)，k 为当前堆数。
+space=共 n 个盘子和 k 个非空堆，存储 O(n+k)。
+mistakes=中间堆未空时不要删除，也不要用下一堆的底盘回填它。
+pitch=让每堆独立执行栈操作，用外层列表统一管理创建、定位和删除空堆。
+case=2|1 1;1 2;1 3;3 0;2 0;2 0;2 0 => [2, 3, 1, -1]
+case=0|1 1;2 0 => [-1]
+case=1|1 4;1 5;3 0;3 0 => [4, 5]
+case=2|1 1;1 2;1 3;3 0;1 4;3 1;3 0 => [2, 4, 1]
+case=2|3 5 => [-1]
+run=int cap=in.range(in.num(),0,20); int[][] ops=in.grid(); in.check(ops.length<=40,"至多四十项。"); for(int[] op:ops){ in.check(op.length==2,"每行两个数。"); in.range(op[0],1,3); if(op[0]==2) in.range(op[1],0,0); if(op[0]==3) in.range(op[1],0,1000000); } return s.simulate(cap,ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> simulate(int cap,int[][] ops) { // 重放整组盘子操作。
+        //< __view.begin("").scalar("cap", cap).grid("ops", ops).show().step(START, "初始化堆容量。");
+        StackOfPlates st=new StackOfPlates(cap); // 初始化堆容量。
+        List<Integer> out=new ArrayList<>(); // 记录每次弹出结果。
+        //> __view.begin("").scalar("cap", cap).show().quiz("每堆容量是多少？", cap, "记录每次弹出结果。").step(WRITE, "记录每次弹出结果。");
+        for (int[] op:ops) { // 读取一条操作。
+            //< __view.begin("").lane("op", ARRAY, op).show().step(COMPARE, "按操作码选择动作。");
+            if (op[0]==1) { // 按操作码选择动作。
+                //< __view.begin("").lane("op", ARRAY, op).show().step(PUSH, "将盘子放在末堆。");
+                st.push(op[1]); // 将盘子放在末堆。
+            } else if (op[0]==2) { // 读取末堆顶部。
+                out.add(st.pop()); // 收集末堆弹出结果。
+                //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "收集末堆弹出结果。");
+            } else { // 指定目标堆。
+                out.add(st.popAt(op[1])); // 收集按下标弹出结果。
+                //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "收集按下标弹出结果。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "按原顺序返回。");
+        return out; // 按原顺序返回。
+    }
+    class StackOfPlates { // 各实例独立记录容量和盘子。
+        private int cap; // 每堆的容量上限。
+        private List<List<Integer>> piles=new ArrayList<>(); // 从前到后存储各堆。
+        public StackOfPlates(int capacity) { // 创建全空的堆集合。
+            cap=capacity; // 保存给定容量。
+        }
+        public void push(int x) { // 只向末堆插入。
+            //< __view.begin("").scalar("cap", cap).scalar("x", x).show().step(COMPARE, "零容量时忽略压入。");
+            if (cap>0) { // 零容量时忽略压入。
+                //< __view.begin("").lane("piles", ARRAY, piles).scalar("cap", cap).show().step(COMPARE, "无堆或末堆满员时新建。");
+                if (piles.isEmpty() || piles.getLast().size()==cap) { // 无堆或末堆满员时新建。
+                    piles.add(new ArrayList<>()); // 新增一个空堆。
+                    //> __view.begin("").lane("piles", ARRAY, piles).show().step(INSERT, "新增一个空堆。");
+                }
+                piles.getLast().add(x); // 压入最后一堆。
+                //> __view.begin("").lane("piles", ARRAY, piles).scalar("x", x).show().step(PUSH, "压入最后一堆。");
+            }
+        }
+        public int pop() { // 将末堆弹出归结为按下标弹出。
+            //< __view.begin("").lane("piles", ARRAY, piles).show().step(RETURN_FUNCTION, "空表对应负下标。");
+            return popAt(piles.size()-1); // 空表对应负下标。
+        }
+        public int popAt(int i) { // 从指定堆取出栈顶。
+            //< __view.begin("").scalar("i", i).lane("piles", ARRAY, piles).show().step(COMPARE, "先检查下标。");
+            if (i<0 || i>=piles.size()) { // 先检查下标。
+                //< __view.begin("").scalar("i", i).show().step(RETURN_FUNCTION, "指定堆不存在。");
+                return -1; // 指定堆不存在。
+            }
+            int value=piles.get(i).removeLast(); // 弹出该堆顶部。
+            //> __view.begin("").lane("piles", ARRAY, piles, "i", i).scalar("value", value).show().step(POP, "弹出该堆顶部。");
+            //< __view.begin("").lane("piles", ARRAY, piles).scalar("i", i).show().step(COMPARE, "空堆应当移除。");
+            if (piles.get(i).isEmpty()) { // 空堆应当移除。
+                piles.remove(i); // 后续堆下标自动前移。
+                //> __view.begin("").lane("piles", ARRAY, piles).show().step(DELETE, "后续堆下标自动前移。");
+            }
+            //< __view.begin("").scalar("value", value).show().step(RETURN_FUNCTION, "返回刚移除的盘子。");
+            return value; // 返回刚移除的盘子。
+        }
+    }

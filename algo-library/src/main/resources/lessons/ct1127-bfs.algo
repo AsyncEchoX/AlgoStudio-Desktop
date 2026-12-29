@@ -1,0 +1,63 @@
+name=跳跃游戏 III · 从起点广度优先搜索
+topics=图论,栈队列与堆
+format=第一行输入整数数组，第二行输入起始下标。输出能否到达零值位置的布尔值。
+lc=1306
+slug=jump-game-iii
+difficulty=2
+boundary=数组长度 n 为 1 至 40，每个值在零至 n 减一之间。起点是合法的零基下标。可以不跳就成功，也可能反复进入同一个环且永远到不了零。
+scene=在有来回跳跃的数组中，怎样知道还有哪些位置没有探索？
+pre=把下标作为顶点，两种合法跳跃作为有向边。
+idea=将起点标记入队。依次取出下标，若值为零立即返回真，否则把合法且尚未发现的左右目标入队。队空时返回假。
+proof=入队必有真实跳跃路径。任何可达点的前驱被扩展时都会发现它，因此搜索能覆盖全部可达点。标记确保环不会导致重复扩展。
+vars=seen 为入队标记，q 保存待处理下标，i 为当前下标，j 为下一落点。
+invariant=每个已标记下标都能从起点到达且只会入队一次。
+time=O(n)。每个下标至多检查两个落点。
+space=O(n)。队列和标记表至多各有 n 项。
+mistakes=队列存下标而非数值。起始位置已经为零时也必须返回真。
+pitch=我把左右跳跃当作有向边，从起点进行广搜并用访问标记消除重复。
+template=public boolean canReach(int[] a, int start) {\n    int n = a.length;\n    int[] seen = new int[n];\n    Deque<Integer> q = new ArrayDeque<>();\n    seen[start] = 1;\n    q.addLast(start);\n    while (!q.isEmpty()) {\n        int i = q.removeFirst();\n        if (a[i] == 0) {\n            return true;\n        }\n        for (int d = 0; d < 2; ++d) {\n            int j = d == 0 ? i - a[i] : i + a[i];\n            if (j >= 0 && j < n && seen[j] == 0) {\n                seen[j] = 1;\n                q.addLast(j);\n            }\n        }\n    }\n    return false;\n}
+case=4 2 3 0 3 1 2|5 => true
+case=4 2 3 0 3 1 2|0 => true
+case=3 0 2 1 2|2 => false
+case=0|0 => true
+case=1 1|0 => false
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=40,"数据尺寸无效。"); for(int x:a) in.range(x,0,39); int start=in.range(in.num(),0,39); in.check(start<a.length,"起点越界。");for(int x:a)in.check(x<a.length,"步长过大。"); return s.canReach(a,start);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canReach(int[] a, int start) { // 将起点标记入队。依次取出下标，若值为零立即返回真，否则把合法且尚未发现的左右目标入队。队空时返回假。
+        //< __view.begin("").lane("a",ARRAY,a).show().quiz("输入数组长度是多少？", a.length, "按输入顺序逐个计数。").step(START, "在有来回跳跃的数组中，怎样知道还有哪些位置没有探索？");
+        int n = a.length; // 读取元素个数。
+        //> __view.begin("").lane("a",ARRAY,a).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] seen = new int[n]; // 准备访问标记。
+        //> __view.begin("").lane("seen",ARRAY,seen).show().step(UPDATE_VARIABLE, "准备访问标记。");
+        Deque<Integer> q = new ArrayDeque<>(); // 待扩展下标队列。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "待扩展下标队列。");
+        seen[start] = 1; // 起点已经发现。
+        //> __view.begin("").lane("seen",ARRAY,seen,"start",start).show().step(WRITE, "起点已经发现。");
+        q.addLast(start); // 先检查起点。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "先检查起点。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int i = q.removeFirst(); // 取出一个可达下标。
+            //> __view.begin("").lane("q",QUEUE,q).scalar("i",i).show().step(DEQUEUE, "取出一个可达下标。");
+            //< __view.begin("").lane("a",ARRAY,a,"i",i).show().step(COMPARE, "是否已到达零值位置？");
+            if (a[i] == 0) { // 是否已到达零值位置？
+                //< __view.begin("").scalar("i",i).show().step(RETURN_FUNCTION, "已找到有效路径。");
+                return true; // 已找到有效路径。
+            }
+            for (int d = 0; d < 2; ++d) { // 分别尝试左跳和右跳。
+            //> __view.begin("").scalar("d",d).show().step(ENTER_LOOP, "分别尝试左跳和右跳。");
+                int j = d == 0 ? i - a[i] : i + a[i]; // 严格按当前位置给出的步长跳跃。
+                //> __view.begin("").scalar("j",j).show().step(UPDATE_VARIABLE, "严格按当前位置给出的步长跳跃。");
+                //< __view.begin("").scalar("j",j).show().step(COMPARE, "是合法且未见的下标吗？");
+                if (j >= 0 && j < n && seen[j] == 0) { // 是合法且未见的下标吗？
+                    seen[j] = 1; // 入队前设置发现标记。
+                    //> __view.begin("").lane("seen",ARRAY,seen,"j",j).show().step(WRITE, "入队前设置发现标记。");
+                    q.addLast(j); // 安排新落点等待扩展。
+                    //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "安排新落点等待扩展。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("start",start).show().step(RETURN_FUNCTION, "可达点均已处理，没有找到零。");
+        return false; // 可达点均已处理，没有找到零。
+    }

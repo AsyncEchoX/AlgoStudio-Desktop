@@ -1,0 +1,63 @@
+name=三等分 · 枚举边界比较去零位串
+topics=字符串,基础算法
+lc=927
+slug=three-equal-parts
+difficulty=3
+format=输入一行零一数组。输出第一段末下标和第三段首下标组成的列表，允许任意有效切法，无解输出 [-1, -1]。
+scene=在三个零后面再加一个零，枚举第一段和第二段分别在哪里结束。
+pre=知道去掉全部前导零后可以用空串统一表示零，非零数要保留末尾零。
+idea=枚举所有第一段末位和第三段首位，逐段构造忽略前导零的字符串，找到三个文本相同的首个切法。
+proof=枚举范围完整覆盖三段非空的所有切分，去零后的二进制文本相同与数值相同等价，因此首个通过检查的方案必定有效。
+vars=bits 保存原始位串，i 与 j 分别是第一段末位和第三段首位，a、b、c 代表规范化后的文本。
+invariant=检查一对新边界前，所有字典序更早的边界组合均已排除。
+time=O(n³)，平方数量的边界组合，每组切片与去零至多线性。
+space=O(n)，原位串及三个临时文本总长为线性。
+boundary=三个全零片段去掉前导零后都为空串，仍然可以判作相等。
+mistakes=第二段必须至少留一位，第三段起点不能等于第一段末位加一。
+pitch=我枚举两道分界，逐段去掉前导零后直接比较规范表示，既适合小规模验证也不会遇到整型溢出。
+template=public int[] threeEqualParts(int[] arr) {\n    int n = arr.length;\n    int[] ans = {-1, -1};\n    StringBuilder buf = new StringBuilder();\n    for (int i = 0; i < n; ++i) {\n        buf.append(arr[i]);\n    }\n    String bits = buf.toString();\n    for (int i = 0; i < n - 2; ++i) {\n        int x = 0;\n        while (x <= i && arr[x] == 0) {\n            ++x;\n        }\n        String a = bits.substring(x, i + 1);\n        for (int j = i + 2; j < n; ++j) {\n            int y = i + 1;\n            int z = j;\n            while (y < j && arr[y] == 0) {\n                ++y;\n            }\n            while (z < n && arr[z] == 0) {\n                ++z;\n            }\n            String b = bits.substring(y, j);\n            String c = bits.substring(z);\n            if (a.equals(b) && a.equals(c)) {\n                ans[0] = i;\n                ans[1] = j;\n                return ans;\n            }\n        }\n    }\n    return ans;\n}
+case=1 0 1 0 1 => [0, 3]
+case=1 1 0 1 1 => [-1, -1]
+case=0 0 0 0 => [0, 2]
+case=1 1 1 => [0, 2]
+case=1 0 1 0 1 0 => [1, 4]
+run=int[] a=in.ints(); in.range(a.length,3,80); for(int z:a) in.range(z,0,1); return s.threeEqualParts(a);
+%%
+    public int[] threeEqualParts(int[] arr) { // 枚举边界比较去零位串。
+        int n = arr.length; // 记录输入长度。
+        //> t.row("数组",arr).var("n",n).step(START,"记录输入长度。");
+        int[] ans = {-1, -1}; // 默认不存在有效切法。
+        StringBuilder buf = new StringBuilder(); // 准备把数组拼成位串。
+        for (int i = 0; i < n; ++i) { // 保留所有原始位置。
+            buf.append(arr[i]); // 加入当前比特。
+        }
+        String bits = buf.toString(); // 得到固定长度的二进制文本。
+        for (int i = 0; i < n - 2; ++i) { // 第一段之后至少留两位。
+            int x = 0; // 从第一段首位开始。
+            while (x <= i && arr[x] == 0) { // 仅跳过第一段的前导零。
+                ++x; // 推进有效起点。
+            }
+            String a = bits.substring(x, i + 1); // 提取第一段规范表示。
+            for (int j = i + 2; j < n; ++j) { // 枚举第三段的起点。
+                int y = i + 1; // 第二段从第一段末位之后开始。
+                int z = j; // 第三段从指定起点开始。
+                while (y < j && arr[y] == 0) { // 跳过第二段前导零。
+                    ++y; // 向后推进。
+                }
+                while (z < n && arr[z] == 0) { // 跳过第三段前导零。
+                    ++z; // 向后推进。
+                }
+                String b = bits.substring(y, j); // 提取第二段规范表示。
+                String c = bits.substring(z); // 提取最后一段规范表示。
+                //< t.var("末位",i).var("首位",j).quiz("这三个片段数值都相等吗？",a.equals(b)&&a.equals(c),"前导零去掉后文本必须完全相同。").step(COMPARE,"检查三段去零文本。");
+                if (a.equals(b) && a.equals(c)) { // 检查三段去零文本。
+                    ans[0] = i; // 保存第一段末位。
+                    ans[1] = j; // 保存第三段首位。
+                    //< t.step(RETURN_FUNCTION,"找到一组合法切法。");
+                    return ans; // 找到一组合法切法。
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"穷举完毕仍未找到，返回失败标记。");
+        return ans; // 穷举完毕仍未找到，返回失败标记。
+    }

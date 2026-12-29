@@ -1,0 +1,73 @@
+name=三等分 · 按一的个数对齐有效位
+topics=数组与双指针,技巧
+lc=927
+slug=three-equal-parts
+difficulty=3
+format=输入一行零一数组。输出第一段末下标和第三段首下标组成的列表，允许任意有效切法，无解输出 [-1, -1]。
+scene=在一、零、一、零、一中分别找到每段的首个一，思考末段有几个有效位置。
+pre=知道正二进制整数去掉前导零后表示唯一，数值相同意味着一的数量也相同。
+idea=按一的总数分成三组，找出每组首个一。取第三组到末尾的长度为基准，验证前两组是否有足够空间并逐位相等。
+proof=非零解每段必须含相同数量的一，故三个首个一位置固定，末段长度也唯一确定。若三份有效位完全相同且不重叠，空隙中只能是前导零。
+vars=count 是一的总数，start 存三段首个一的位置，size 为末段去前导零后的位数。
+invariant=比较到偏移 d 时，三段此前的有效位完全相同且都在各自合法范围。
+time=O(n)，统计、定位和核对比特各遍历至多一次。
+space=O(1)，只保存三个起点和常数个计数。
+boundary=全零时任意三段都等值，一的总数不能被三整除时直接失败。
+mistakes=末段的一之后可能有尾零，前两段必须也保留同样多的尾零。
+pitch=我用每段一的个数确定有效起点，再用末段长度反推前两处边界，全程只比较比特，不把长串转成整数。
+template=public int[] threeEqualParts(int[] arr) {\n    int n = arr.length;\n    int[] ans = {-1, -1};\n    int count = 0;\n    for (int i = 0; i < n; ++i) {\n        count += arr[i];\n    }\n    if (count == 0) {\n        ans[0] = 0;\n        ans[1] = 2;\n        return ans;\n    }\n    if (count % 3 != 0) {\n        return ans;\n    }\n    int target = count / 3;\n    int[] start = new int[3];\n    int seen = 0;\n    for (int i = 0; i < n; ++i) {\n        if (arr[i] == 1) {\n            if (seen % target == 0) {\n                start[seen / target] = i;\n            }\n            ++seen;\n        }\n    }\n    int size = n - start[2];\n    if (start[0] + size > start[1] || start[1] + size > start[2]) {\n        return ans;\n    }\n    for (int d = 0; d < size; ++d) {\n        int bit = arr[start[2] + d];\n        if (arr[start[0] + d] != bit || arr[start[1] + d] != bit) {\n            return ans;\n        }\n    }\n    ans[0] = start[0] + size - 1;\n    ans[1] = start[1] + size;\n    return ans;\n}
+case=1 0 1 0 1 => [0, 3]
+case=1 1 0 1 1 => [-1, -1]
+case=0 0 0 0 => [0, 2]
+case=1 1 1 => [0, 2]
+case=1 0 1 0 1 0 => [1, 4]
+run=int[] a=in.ints(); in.range(a.length,3,80); for(int z:a) in.range(z,0,1); return s.threeEqualParts(a);
+%%
+    public int[] threeEqualParts(int[] arr) { // 按一的个数对齐有效位。
+        int n = arr.length; // 记录输入长度。
+        //> t.row("数组",arr).var("n",n).step(START,"记录输入长度。");
+        int[] ans = {-1, -1}; // 默认不存在有效切法。
+        int count = 0; // 准备统计一的总数。
+        for (int i = 0; i < n; ++i) { // 扫描全部比特。
+            count += arr[i]; // 零不增加计数。
+        }
+        if (count == 0) { // 全零时取最早的两个边界。
+            ans[0] = 0; // 第一段占一位。
+            ans[1] = 2; // 第二段也占一位。
+            //< t.step(RETURN_FUNCTION,"全零数组必定可分。");
+            return ans; // 全零数组必定可分。
+        }
+        //< t.quiz("一的个数能均分成三组吗？",count%3==0,"相同正数的二进制表示中一的个数相同。").step(COMPARE,"三段必须包含相同数量的一。");
+        if (count % 3 != 0) { // 三段必须包含相同数量的一。
+            //< t.step(RETURN_FUNCTION,"一的数量已经排除可行性。");
+            return ans; // 一的数量已经排除可行性。
+        }
+        int target = count / 3; // 确定每组一的数量。
+        int[] start = new int[3]; // 记录三组有效起点。
+        int seen = 0; // 已见的一的数量。
+        for (int i = 0; i < n; ++i) { // 定位各组的第一个一。
+            if (arr[i] == 1) { // 跳过零。
+                if (seen % target == 0) { // 出现新组首个一。
+                    start[seen / target] = i; // 记录当前下标。
+                    //> t.row("有效起点",start).step(WRITE,"记录当前下标。");
+                }
+                ++seen; // 累计出现次数。
+            }
+        }
+        int size = n - start[2]; // 第三段全部有效位长度。
+        if (start[0] + size > start[1] || start[1] + size > start[2]) { // 前两份模式不能跨到下一组。
+            //< t.step(RETURN_FUNCTION,"没有足够空间容纳尾零。");
+            return ans; // 没有足够空间容纳尾零。
+        }
+        for (int d = 0; d < size; ++d) { // 依次比较三份模式。
+            int bit = arr[start[2] + d]; // 用末段对应位作为基准。
+            if (arr[start[0] + d] != bit || arr[start[1] + d] != bit) { // 任一段不同都不可行。
+                //< t.step(RETURN_FUNCTION,"有效位不一致。");
+                return ans; // 有效位不一致。
+            }
+        }
+        ans[0] = start[0] + size - 1; // 第一段末位包含在内。
+        ans[1] = start[1] + size; // 第二段末位之后是第三段起点。
+        //< t.step(RETURN_FUNCTION,"返回结果。");
+        return ans; // 返回结果。
+    }

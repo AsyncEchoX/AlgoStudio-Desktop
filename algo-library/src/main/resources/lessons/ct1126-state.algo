@@ -1,0 +1,76 @@
+name=最长快乐字符串 · 剩余配额与末尾状态递推
+topics=动态规划,字符串
+lc=1405
+slug=longest-happy-string
+difficulty=2
+format=三行依次输入 a、b、c 的数量上限，输出任意最长的、不含三个连续相同字符的字符串。
+scene=给剩余配额二、一、零分别配上空尾和已连续两个 a 的末尾，比较还能追加的最大长度。
+pre=知道下一字符的合法性只取决于剩余配额和当前末段，能用混合进制编码三个计数。
+idea=把三个剩余量合成编号，每个编号按末字母与连续长度区分七种状态。枚举下一个合法字符求最长后缀，再沿最优值逐位还原。
+proof=每种合法延续都以某个可用字符开始。消耗一个字符后编号严格下降，故子问题已求解。从全部合法选择中取一加后缀长度的最大值即可，不能延续时为零。
+vars=stride 是各字母的计数位权，dp[id][tail] 是最多还能添加的长度，tail 为六时表示空串，其余编号用偶数表示一次、奇数表示两次。
+invariant=每个较小编号已经记录所有末尾条件下的最优后缀，还原时每选一个字符都使最优长度恰好减少一。
+time=O(21S+L²)，S 为三个配额各加一的乘积，每个状态检查三种字母，还原中直接拼接长为 L 的字符串。
+space=O(7S+L)，为每组配额保存七种末段结果，另有输出。
+boundary=空配额行自然为零，若剩余字母全都被末段限制，最优值也为零。
+mistakes=仅按剩余数量建表不够，必须区分末尾是否已经有两个相同字符。
+pitch=我把剩余数量和最后一段一起作为状态，穷尽下一个字符的选择求最长延续，再沿最优转移还原一条合法答案。
+template=public String longestDiverseString(int a, int b, int c) {\n    int[] left = {a, b, c};\n    String letters = "abc";\n    String ans = "";\n    int[] stride = {1, a + 1, (a + 1) * (b + 1)};\n    int size = stride[2] * (c + 1);\n    int[][] dp = new int[size][7];\n    for (int id = 1; id < size; ++id) {\n        for (int tail = 0; tail < 7; ++tail) {\n            for (int i = 0; i < 3; ++i) {\n                int count = id / stride[i] % (left[i] + 1);\n                if (count > 0 && tail != 2 * i + 1) {\n                    int next = 2 * i;\n                    if (tail == 2 * i) {\n                        ++next;\n                    }\n                    dp[id][tail] = Math.max(dp[id][tail], 1 + dp[id - stride[i]][next]);\n                }\n            }\n        }\n    }\n    int id = size - 1;\n    int tail = 6;\n    while (dp[id][tail] > 0) {\n        int pick = -1;\n        for (int i = 0; i < 3; ++i) {\n            if (left[i] > 0 && tail != 2 * i + 1) {\n                int next = 2 * i;\n                if (tail == 2 * i) {\n                    ++next;\n                }\n                boolean optimal = 1 + dp[id - stride[i]][next] == dp[id][tail];\n                if (optimal && (pick < 0 || left[i] > left[pick])) {\n                    pick = i;\n                }\n            }\n        }\n        if (tail == 2 * pick) {\n            ++tail;\n        } else {\n            tail = 2 * pick;\n        }\n        ans += letters.charAt(pick);\n        --left[pick];\n        id -= stride[pick];\n    }\n    return ans;\n}
+case=7|1|0 => aabaa
+case=1|1|1 => abc
+case=0|0|4 => cc
+case=1|1|7 => ccaccbcc
+run=int a=in.range(in.num(),0,12); int b=in.range(in.num(),0,12); int c=in.range(in.num(),0,12); in.check(a+b+c>0,"至少一个字母可用。"); return s.longestDiverseString(a, b, c);
+%%
+    public String longestDiverseString(int a, int b, int c) { // 剩余配额与末尾状态递推。
+        int[] left = {a, b, c}; // 记录三种字母的剩余量。
+        //> t.row("剩余",left).step(START,"记录三种字母的剩余量。");
+        String letters = "abc"; // 各下标对应的字母。
+        String ans = ""; // 从空串开始构造。
+        int[] stride = {1, a + 1, (a + 1) * (b + 1)}; // 各配额的混合进制位权。
+        int size = stride[2] * (c + 1); // 计算不同余量组合数。
+        int[][] dp = new int[size][7]; // 六种非空末段与空末段。
+        for (int id = 1; id < size; ++id) { // 递增枚举配额组合。
+            for (int tail = 0; tail < 7; ++tail) { // 枚举此前末段状态。
+                for (int i = 0; i < 3; ++i) { // 尝试三个字母。
+                    int count = id / stride[i] % (left[i] + 1); // 取出此状态的剩余量。
+                    if (count > 0 && tail != 2 * i + 1) { // 不能在同字母双连后继续追加。
+                        int next = 2 * i; // 默认新开一个单字符段。
+                        if (tail == 2 * i) { // 原来正好有一个相同字符。
+                            ++next; // 末段变为双连。
+                        }
+                        dp[id][tail] = Math.max(dp[id][tail], 1 + dp[id - stride[i]][next]); // 取所有合法下一步的最好结果。
+                    }
+                }
+            }
+        }
+        int id = size - 1; // 最大编号代表所有原始配额。
+        int tail = 6; // 从空末段开始还原。
+        while (dp[id][tail] > 0) { // 最优延续长度仍为正。
+            int pick = -1; // 准备选择最优转移。
+            for (int i = 0; i < 3; ++i) { // 依次找可保持最优的字符。
+                if (left[i] > 0 && tail != 2 * i + 1) { // 检查配额和末尾。
+                    int next = 2 * i; // 默认形成单字末段。
+                    if (tail == 2 * i) { // 可以形成双连。
+                        ++next; // 标记双连状态。
+                    }
+                    boolean optimal = 1 + dp[id - stride[i]][next] == dp[id][tail]; // 核对是否达到最优长度。
+                    //< t.quiz("选这个字母仍能得到最长结果吗？",optimal,"消耗一个字符后可达到的最优长度应恰好少一。").step(COMPARE,"最优转移间按剩余量和字母顺序选择。");
+                    if (optimal && (pick < 0 || left[i] > left[pick])) { // 最优转移间按剩余量和字母顺序选择。
+                        pick = i; // 记下候选。
+                    }
+                }
+            }
+            if (tail == 2 * pick) { // 在同一单字符后继续。
+                ++tail; // 进入双连。
+            } else { // 换成另一种字母。
+                tail = 2 * pick; // 新末段长度为一。
+            }
+            ans += letters.charAt(pick); // 加入选定字母。
+            --left[pick]; // 扣除已用配额。
+            id -= stride[pick]; // 转到较小的配额编号。
+            //> t.row("剩余",left).focus(pick).var("结果",ans).var("可再追加",dp[id][tail]).step(WRITE,"转到较小的配额编号。");
+        }
+        //< t.step(RETURN_FUNCTION,"返回结果。");
+        return ans; // 返回结果。
+    }

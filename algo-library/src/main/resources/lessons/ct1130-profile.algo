@@ -1,0 +1,76 @@
+name=覆盖 · 逐格轮廓动态规划
+topics=图论,动态规划
+format=前三行分别输入行数、列数、破损坐标矩阵，坐标之间用分号分隔，没有破损格写 []。输出最大骨牌数。
+lc=4
+slug=broken-board-dominoes
+difficulty=3
+boundary=棋盘行数和列数均为 1 至 6，破损格用互异的零基行列坐标表示。可以没有破损格，也可以全部破损。最优摆法可能不唯一，输出最大数量即可。
+scene=按行扫描时，已经摆好的竖骨牌会占据下一行哪些位置？
+pre=一张新骨牌最多跨到后面 n 个位置，故只需保存未来 n 格的占用情况。
+idea=用二进制掩码的最低位表示当前格。每步先右移得到跳过该格的状态，若当前可用则尝试横放或竖放，设置另一端对应位并累加一。
+proof=任意合法摆法按每张骨牌较早的一端决定是否放置，恰属于跳过、横放或竖放之一。掩码保留全部跨越当前边界的占用，后续可行性只取决于它，相同状态保留最大值即可。
+vars=dp 和 next 记录前后两层状态，mask 表示从当前格开始的占用，rest 是向前一步后的剩余占用。
+invariant=每步开始时 dp 的可达项是所有已经扫描格子按指定未来占用方式可取得的最大骨牌数。
+time=O(mn × 2ⁿ)。每格枚举所有 n 位状态，每项至多三种转移。
+space=O(2ⁿ + mn)。使用两层掩码表和破损标记。
+mistakes=横放要检查同一行以及下一格是否已占用，竖放要检查下一行是否存在，右移后再设置远端位。
+pitch=我只记扫描线后面一行宽的占用信息，每格枚举不放、横放和竖放，按状态取最优。
+template=public int domino(int m, int n, int[][] broken) {\n    int size = m * n;\n    int[] bad = new int[size];\n    for (int[] p : broken) {\n        bad[p[0] * n + p[1]] = 1;\n    }\n    int states = 1 << n;\n    int[] dp = new int[states];\n    for (int i = 1; i < states; ++i) {\n        dp[i] = -1;\n    }\n    for (int pos = 0; pos < size; ++pos) {\n        int[] next = new int[states];\n        Arrays.fill(next,-1);\n        for (int mask = 0; mask < states; ++mask) {\n            if (dp[mask] >= 0) {\n                int rest = mask >> 1;\n                next[rest] = Math.max(next[rest], dp[mask]);\n                if (bad[pos] == 0 && (mask & 1) == 0) {\n                    if (pos % n + 1 < n && bad[pos + 1] == 0 && (mask & 2) == 0) {\n                        int h = rest | 1;\n                        next[h] = Math.max(next[h], dp[mask] + 1);\n                    }\n                    if (pos + n < size && bad[pos + n] == 0) {\n                        int v = rest | (1 << (n - 1));\n                        next[v] = Math.max(next[v], dp[mask] + 1);\n                    }\n                }\n            }\n        }\n        dp = next;\n    }\n    return dp[0];\n}
+case=2|3|0 0;1 0 => 2
+case=3|3|[] => 4
+case=1|1|[] => 0
+case=2|2|0 0;1 1 => 0
+case=2|3|0 1 => 2
+run=int m=in.range(in.num(),1,6); int n=in.range(in.num(),1,6); int[][] b=in.grid(); in.check(b.length>=0 && b.length<=36 && (b.length==0 || b[0].length==2),"数据尺寸无效。"); for(int[] row:b) for(int x:row) in.range(x,0,5);  Set<Integer> seen=new HashSet<>();for(int[] p:b)in.check(p[0]<m&&p[1]<n&&seen.add(p[0]*n+p[1]),"坐标越界或重复。"); return s.domino(m,n,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int domino(int m, int n, int[][] broken) { // 用二进制掩码的最低位表示当前格。每步先右移得到跳过该格的状态，若当前可用则尝试横放或竖放，设置另一端对应位并累加一。
+        //< __view.begin("").scalar("m",m).show().quiz("输入的 m 是多少？", m, "读取对应的一行输入。").step(START, "按行扫描时，已经摆好的竖骨牌会占据下一行哪些位置？");
+        int size = m * n; // 按行编号计算格子总数。
+        //> __view.begin("").scalar("m",m).scalar("n",n).scalar("size",size).show().quiz("size 的初值是多少？", size, "按行编号计算格子总数。").step(UPDATE_VARIABLE, "按行编号计算格子总数。");
+        int[] bad = new int[size]; // 初始化破损标记。
+        //> __view.begin("").lane("bad",ARRAY,bad).show().step(UPDATE_VARIABLE, "初始化破损标记。");
+        for (int[] p : broken) { // 读取破损坐标。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "读取破损坐标。");
+            bad[p[0] * n + p[1]] = 1; // 不能让骨牌覆盖该格。
+            //> __view.begin("").lane("bad",ARRAY,bad).show().step(WRITE, "不能让骨牌覆盖该格。");
+        }
+        int states = 1 << n; // 每格一位，共有这些轮廓。
+        //> __view.begin("").scalar("states",states).show().step(UPDATE_VARIABLE, "每格一位，共有这些轮廓。");
+        int[] dp = new int[states]; // 记录已放骨牌的最大数量。
+        //> __view.begin("").lane("dp",DP,dp).show().step(UPDATE_VARIABLE, "记录已放骨牌的最大数量。");
+        for (int i = 1; i < states; ++i) { // 初始只允许空轮廓。
+            dp[i] = -1; // 负一表示不可达。
+        }
+        for (int pos = 0; pos < size; ++pos) { // 依次扫描每个格子。
+        //> __view.begin("").lane("bad",ARRAY,bad,"pos",pos).show().step(ENTER_LOOP, "依次扫描每个格子。");
+            int[] next = new int[states]; // 准备下一层状态。
+            //> __view.begin("").scalar("pos",pos).show().step(UPDATE_VARIABLE, "准备下一层状态。");
+            Arrays.fill(next,-1); // 尚未更新前所有状态均不可达。
+            for (int mask = 0; mask < states; ++mask) { // 枚举当前轮廓。
+                if (dp[mask] >= 0) { // 只从合法方案出发。
+                    int rest = mask >> 1; // 消去当前格的占用信息。
+                    next[rest] = Math.max(next[rest], dp[mask]); // 不在当前格新放骨牌。
+                    //> __view.begin("").lane("next",DP,next,"rest",rest).show().step(WRITE, "不在当前格新放骨牌。");
+                    if (bad[pos] == 0 && (mask & 1) == 0) { // 当前格完好且空闲吗？
+                        if (pos % n + 1 < n && bad[pos + 1] == 0 && (mask & 2) == 0) { // 右边同一行的格子是否可用？
+                            int h = rest | 1; // 横放后占用下一格。
+                            //> __view.begin("").scalar("h",h).show().step(UPDATE_VARIABLE, "横放后占用下一格。");
+                            next[h] = Math.max(next[h], dp[mask] + 1); // 尝试更新横放方案。
+                            //> __view.begin("").lane("next",DP,next,"h",h).show().step(WRITE, "尝试更新横放方案。");
+                        }
+                        if (pos + n < size && bad[pos + n] == 0) { // 下方是否存在完好的格子？
+                            int v = rest | (1 << (n - 1)); // 竖放后占用轮廓的最高位。
+                            //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "竖放后占用轮廓的最高位。");
+                            next[v] = Math.max(next[v], dp[mask] + 1); // 尝试更新竖放方案。
+                            //> __view.begin("").lane("next",DP,next,"v",v).show().step(WRITE, "尝试更新竖放方案。");
+                        }
+                    }
+                }
+            }
+            dp = next; // 进入下一格的轮廓。
+            //> __view.begin("").lane("dp",DP,dp).show().step(UPDATE_VARIABLE, "进入下一格的轮廓。");
+        }
+        //< __view.begin("").lane("dp",DP,dp).show().step(RETURN_FUNCTION, "棋盘扫描结束，不能留下越界占用。");
+        return dp[0]; // 棋盘扫描结束，不能留下越界占用。
+    }

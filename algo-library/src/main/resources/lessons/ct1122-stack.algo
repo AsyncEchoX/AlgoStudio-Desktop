@@ -1,0 +1,45 @@
+name=商品折扣后的最终价格 · 递增栈等待折扣
+topics=栈队列与堆
+format=一行输入各商品原价。输出同长度的实付价格数组。
+boundary=课堂限制 1 至 40 项，价格为 1 至 1000 的整数。相等价格也能触发折扣，最后一件始终按原价。
+template=public int[] finalPrices(int[] prices) {\n    int[] out=prices.clone();\n    int n=prices.length;\n    Deque<Integer> st=new ArrayDeque<>();\n    for (int i=0;i<n;i++) {\n        while (!st.isEmpty() && prices[st.peek()]>=prices[i]) {\n            int j=st.pop();\n            out[j]-=prices[i];\n        }\n        st.push(i);\n    }\n    return out;\n}
+lc=1475
+difficulty=1
+slug=final-prices-with-a-special-discount-in-a-shop
+scene=价格四和六都在等待折扣，读到二时就可以按从六到四的次序连续结算两项。
+pre=尚未结算的价格若从栈底向栈顶递增，新价格只可能触发栈顶的一段。
+idea=从左向右扫描，当前价不高于栈顶原价时弹出并减去当前价。重复至不满足，再压入自己的下标。
+proof=栈内下标都没有遇到过合格折扣。当前价能弹出的位置首次获得折扣，剩余栈顶更低，其下方价格也更低，均不能被触发。
+vars=st 存未结算下标，i 是当前商品，j 是刚获得折扣的下标，out 保存实付价。
+invariant=每轮结束后栈内下标和对应原价都严格递增，栈外已扫描项均完成结算。
+time=O(n)，每个下标只被压入一次，最多弹出一次。
+space=除结果外 O(n)，原价递增时栈内会保留所有位置。
+mistakes=触发条件包含相等，若只比较严格小于就会遗漏相同原价之间的全额折扣。
+pitch=把等待折扣的商品放进递增栈，当前价格逐个结算能触发的栈顶。
+case=8 4 6 2 3 => [4, 2, 4, 2, 3]
+case=1 2 3 => [1, 2, 3]
+case=5 5 5 => [0, 0, 5]
+case=10 => [10]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=40,"数量应为 1 至 40 项。"); for(int x:a) in.range(x,1,1000); return s.finalPrices(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] finalPrices(int[] prices) { // 按原价寻找每件商品的首个折扣。
+        //< __view.begin("").lane("prices", ARRAY, prices).show().step(START, "默认全部按原价结算。");
+        int[] out=prices.clone(); // 默认全部按原价结算。
+        int n=prices.length; // 记录商品数量。
+        //> __view.begin("").scalar("n", n).lane("out", RESULT, out).show().quiz("共有几件商品？", n, "记录商品数量。").step(WRITE, "记录商品数量。");
+        Deque<Integer> st=new ArrayDeque<>(); // 初始化未结算下标栈。
+        for (int i=0;i<n;i++) { // 当前价先尝试给之前的商品打折。
+            //< __view.begin("").lane("st", STACK, st).lane("prices", ARRAY, prices, "i", i).show().step(COMPARE, "判断栈顶是否首次遇到折扣。");
+            while (!st.isEmpty() && prices[st.peek()]>=prices[i]) { // 判断栈顶是否首次遇到折扣。
+                int j=st.pop(); // 弹出等待中的商品。
+                //> __view.begin("").scalar("j", j).lane("st", STACK, st).show().step(POP, "弹出等待中的商品。");
+                out[j]-=prices[i]; // 只减去当前商品的原价。
+                //> __view.begin("").lane("out", RESULT, out, "j", j).lane("prices", ARRAY, prices, "i", i).show().step(WRITE, "只减去当前商品的原价。");
+            }
+            st.push(i); // 当前商品开始等待自己的折扣。
+            //> __view.begin("").lane("st", STACK, st).scalar("i", i).show().step(PUSH, "当前商品开始等待自己的折扣。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "未找到折扣的位置仍为原价。");
+        return out; // 未找到折扣的位置仍为原价。
+    }

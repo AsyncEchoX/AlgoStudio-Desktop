@@ -1,0 +1,56 @@
+name=最长快乐字符串 · 逐步优先消耗高频字母
+topics=贪心,字符串
+lc=1405
+slug=longest-happy-string
+difficulty=2
+format=三行依次输入 a、b、c 的数量上限，输出任意最长的、不含三个连续相同字符的字符串。
+scene=只有一个 b 能把 a 分成几段，每段最多能放几个 a，什么时候必须换字母。
+pre=理解连续相同字母不能超过两个，若剩余其他字母共 r 个，最多产生 r 加一段同种字母。
+idea=每轮考察三种字母，排除用完或会三连者，在其余字母中选配额最多的一个追加。
+proof=对每个字母，其可放上限为其他剩余数的两倍加当前段可用槽数。选最多可用者时，它的需求和当前槽数各减一。其余字母即使失去一个分隔符，也有足够的其他字符作间隔，除非它本来就因三连受限，此时新字符恰好重新开放两个槽。所以不会新增必须丢弃的字母。
+vars=left 记录配额，last 和 run 表示末段字母及长度，pick 记录最优可用项。
+invariant=每步保持末段长度至多二，且任一字母因间隔不足而必须舍弃的数量不会增加。
+time=O(3L)，L 为结果长度，每次扫描三个字母。使用可变缓冲区避免反复复制。
+space=O(L)，拼接缓冲和返回字符串，配额与末段状态只占常数。
+boundary=只有一种字母时最多使用两个，不能为了用尽配额产生第三个相同字符。
+mistakes=最多的字母被禁用时仍应尝试第二种，只有全部不合法或耗尽才停止。
+pitch=我优先放剩得最多的可用字母，连续两次后改用另一种作间隔，让最紧缺的分隔位置得到有效使用。
+template=public String longestDiverseString(int a, int b, int c) {\n    int[] left = {a, b, c};\n    String letters = "abc";\n    StringBuilder out = new StringBuilder();\n    int last = -1;\n    int run = 0;\n    boolean more = true;\n    while (more) {\n        int pick = -1;\n        for (int i = 0; i < 3; ++i) {\n            boolean allowed = left[i] > 0 && (last != i || run < 2);\n            if (allowed && (pick < 0 || left[i] > left[pick])) {\n                pick = i;\n            }\n        }\n        more = pick >= 0;\n        if (more) {\n            if (last != pick) {\n                run = 0;\n            }\n            ++run;\n            last = pick;\n            out.append(letters.charAt(pick));\n            --left[pick];\n        }\n    }\n    return out.toString();\n}
+case=7|1|0 => aabaa
+case=1|1|1 => abc
+case=0|0|4 => cc
+case=1|1|7 => ccaccbcc
+run=int a=in.range(in.num(),0,12); int b=in.range(in.num(),0,12); int c=in.range(in.num(),0,12); in.check(a+b+c>0,"至少一个字母可用。"); return s.longestDiverseString(a, b, c);
+%%
+    public String longestDiverseString(int a, int b, int c) { // 逐步优先消耗高频字母。
+        int[] left = {a, b, c}; // 记录三种字母的剩余量。
+        //> t.row("剩余",left).step(START,"记录三种字母的剩余量。");
+        String letters = "abc"; // 各下标对应的字母。
+        StringBuilder out = new StringBuilder(); // 准备顺序追加结果。
+        int last = -1; // 空串没有末字母。
+        int run = 0; // 末段长度为零。
+        boolean more = true; // 检查是否还有可追加字母。
+        while (more) { // 每轮至多添加一个字符。
+            int pick = -1; // 默认没有合法选择。
+            for (int i = 0; i < 3; ++i) { // 按字母顺序检查三项。
+                boolean allowed = left[i] > 0 && (last != i || run < 2); // 要求配额充足且不形成三连。
+                //< t.quiz("当前字母仍能追加吗？",allowed,"需要有剩余，且末尾不能已有连续两个同字母。").step(COMPARE,"选择剩余最多的合法项。");
+                if (allowed && (pick < 0 || left[i] > left[pick])) { // 选择剩余最多的合法项。
+                    pick = i; // 同额时保留较早字母。
+                }
+            }
+            more = pick >= 0; // 存在可选项才继续构造。
+            if (more) { // 提交本轮选择。
+                if (last != pick) { // 开始一个新段。
+                    run = 0; // 清空旧末段长度。
+                }
+                ++run; // 计入当前字符。
+                last = pick; // 记住末字母。
+                out.append(letters.charAt(pick)); // 追加到结果末尾。
+                --left[pick]; // 消耗一个名额。
+                //> t.row("剩余",left).focus(pick).var("末段长度",run).var("结果",out.toString()).step(WRITE,"消耗一个名额。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"所有可合法使用的字符已追加。");
+        return out.toString(); // 所有可合法使用的字符已追加。
+    }

@@ -329,6 +329,33 @@ class SolutionComparisonTest {
                         if(sum%2==0) assertFalse(pos[sum/2]>i+1 && pos[sum/2]<j+1,label);
                     }
                 }
+            }else if(entry.rank()==1125){
+                int[] nums=ints(input);
+                StringBuilder bits=new StringBuilder();
+                for(int x:nums) bits.append(x);
+                String s=bits.toString();
+                Set<String> valid=new HashSet<>();
+                for(int i=0;i<nums.length-2;i++) for(int j=i+2;j<nums.length;j++){
+                    var x=new java.math.BigInteger(s.substring(0,i+1),2);
+                    var y=new java.math.BigInteger(s.substring(i+1,j),2);
+                    var z=new java.math.BigInteger(s.substring(j),2);
+                    if(x.equals(y) && y.equals(z))valid.add(Arrays.toString(new int[]{i,j}));
+                }
+                if(valid.isEmpty())valid.add("[-1, -1]");
+                for(String result:List.of(a,b))assertTrue(valid.contains(result),label);
+            }else if(entry.rank()==1126){
+                int[] caps=ints(input);
+                int total=Arrays.stream(caps).sum(), largest=Arrays.stream(caps).max().orElseThrow();
+                int rest=total-largest;
+                for(String result:List.of(a,b)){
+                    assertTrue(result.matches("[abc]+"),label);
+                    assertEquals(rest+Math.min(largest,2*(rest+1)),result.length(),label);
+                    for(int i=0;i<3;i++){
+                        char ch=(char)('a'+i);
+                        assertTrue(result.chars().filter(x->x==ch).count()<=caps[i],label);
+                        assertFalse(result.contains(String.valueOf(ch).repeat(3)),label);
+                    }
+                }
             }else if(Set.of(161,180,347,359,445,461,487).contains(entry.rank())){
                 for(String result:List.of(a,b))verifyChoice(entry.rank(),input,result,label);
             }else if(UNORDERED.contains(entry.rank())){

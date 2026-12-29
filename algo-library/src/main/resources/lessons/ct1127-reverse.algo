@@ -1,0 +1,63 @@
+name=跳跃游戏 III · 从零反向传播
+topics=图论,栈队列与堆
+format=第一行输入整数数组，第二行输入起始下标。输出能否到达零值位置的布尔值。
+lc=1306
+slug=jump-game-iii
+difficulty=2
+boundary=数组长度 n 为 1 至 40，每个值在零至 n 减一之间。起点是合法的零基下标。可以不跳就成功，也可能反复进入同一个环且永远到不了零。
+scene=若已经知道几个下标一定能到零，能否让它们的前驱也得到同样的保证？
+pre=从某下标一步能到成功位置，该下标也一定成功。
+idea=先标出所有零值位置，再逐轮扫描其他下标，若任一合法落点已经成功就补上标记，直到一轮没有变化。
+proof=每个新增标记都对应一条真实路径。经过 t 轮后所有至多 t 步能到零的点都已标记。删去环后路径至多有 n 减一步，故最终标记准确。
+vars=good 记录已知可到零的下标，l 和 r 是落点，changed 表示这一轮有新标记。
+invariant=标记只能增加，每个已标记位置都能沿合法跳跃到达零。
+time=O(n²)。至多 n 减一轮，每轮扫描 n 个位置。
+space=O(n)。一份标记表即可原地传播。
+mistakes=传播方向是从合法落点反推当前点。访问任何落点前都要检查边界。
+pitch=我从零值位置开始反推可到达它们的下标，反复更新直到稳定，再读取起点标记。
+template=public boolean canReach(int[] a, int start) {\n    int n = a.length;\n    int[] good = new int[n];\n    for (int i = 0; i < n; ++i) {\n        if (a[i] == 0) {\n            good[i] = 1;\n        }\n    }\n    for (int round = 1; round < n; ++round) {\n        boolean changed = false;\n        for (int i = 0; i < n; ++i) {\n            int l = i - a[i];\n            int r = i + a[i];\n            if (good[i] == 0 && ((l >= 0 && good[l] == 1) || (r < n && good[r] == 1))) {\n                good[i] = 1;\n                changed = true;\n            }\n        }\n        if (!changed) {\n            break;\n        }\n    }\n    return good[start] == 1;\n}
+case=4 2 3 0 3 1 2|5 => true
+case=4 2 3 0 3 1 2|0 => true
+case=3 0 2 1 2|2 => false
+case=0|0 => true
+case=1 1|0 => false
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=40,"数据尺寸无效。"); for(int x:a) in.range(x,0,39); int start=in.range(in.num(),0,39); in.check(start<a.length,"起点越界。");for(int x:a)in.check(x<a.length,"步长过大。"); return s.canReach(a,start);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canReach(int[] a, int start) { // 先标出所有零值位置，再逐轮扫描其他下标，若任一合法落点已经成功就补上标记，直到一轮没有变化。
+        //< __view.begin("").lane("a",ARRAY,a).show().quiz("输入数组长度是多少？", a.length, "按输入顺序逐个计数。").step(START, "若已经知道几个下标一定能到零，能否让它们的前驱也得到同样的保证？");
+        int n = a.length; // 读取元素个数。
+        //> __view.begin("").lane("a",ARRAY,a).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] good = new int[n]; // 标记能到达零的位置。
+        //> __view.begin("").lane("good",ARRAY,good).show().step(UPDATE_VARIABLE, "标记能到达零的位置。");
+        for (int i = 0; i < n; ++i) { // 从全部终点开始。
+            //< __view.begin("").lane("a",ARRAY,a,"i",i).show().step(COMPARE, "这里本身就是零吗？");
+            if (a[i] == 0) { // 这里本身就是零吗？
+                good[i] = 1; // 不需要跳跃就能成功。
+                //> __view.begin("").lane("good",ARRAY,good,"i",i).show().step(WRITE, "不需要跳跃就能成功。");
+            }
+        }
+        for (int round = 1; round < n; ++round) { // 简单路径至多包含 n 减一次跳跃。
+        //> __view.begin("").scalar("round",round).show().step(ENTER_LOOP, "简单路径至多包含 n 减一次跳跃。");
+            boolean changed = false; // 本轮暂时没有变化。
+            //> __view.begin("").scalar("changed",changed).show().step(UPDATE_VARIABLE, "本轮暂时没有变化。");
+            for (int i = 0; i < n; ++i) { // 检查每个下标。
+                int l = i - a[i]; // 左侧落点。
+                int r = i + a[i]; // 右侧落点。
+                //< __view.begin("").lane("good",ARRAY,good,"i",i).scalar("l",l).scalar("r",r).show().step(COMPARE, "有合法落点可以到达零吗？");
+                if (good[i] == 0 && ((l >= 0 && good[l] == 1) || (r < n && good[r] == 1))) { // 有合法落点可以到达零吗？
+                    good[i] = 1; // 当前点也能成功。
+                    //> __view.begin("").lane("good",ARRAY,good,"i",i).show().step(WRITE, "当前点也能成功。");
+                    changed = true; // 记录新发现的前驱。
+                    //> __view.begin("").scalar("changed",changed).show().step(UPDATE_VARIABLE, "记录新发现的前驱。");
+                }
+            }
+            //< __view.begin("").scalar("changed",changed).show().step(COMPARE, "是否已经达到稳定状态？");
+            if (!changed) { // 是否已经达到稳定状态？
+                //< __view.begin("").scalar("round",round).show().step(EXIT_LOOP, "此后再扫描也不会变化。");
+                break; // 此后再扫描也不会变化。
+            }
+        }
+        //< __view.begin("").lane("good",ARRAY,good,"start",start).show().step(RETURN_FUNCTION, "确认起点的最终标记。");
+        return good[start] == 1; // 确认起点的最终标记。
+    }

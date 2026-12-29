@@ -52,6 +52,8 @@ public final class PracticeAnswers {
                 case 1090 -> ticketMapping(input,vector(actual));
                 case 1101 -> beautiful(Integer.parseInt(input.strip()),vector(actual));
                 case 1103 -> sortedEntries(actual).equals(sortedEntries(expected));
+                case 1125 -> thirds(numbers(input),vector(actual));
+                case 1126 -> happy(numbers(input),expected.length(),actual);
                 default -> false;
             };
         } catch (IllegalArgumentException invalidAnswer) {
@@ -412,6 +414,32 @@ public final class PracticeAnswers {
             if ((sum&1)!=0) continue;
             int middle=position[sum/2]-1;
             if (i<middle && middle<j) return false;
+        }
+        return true;
+    }
+
+    private static boolean thirds(int[] bits,int[] cuts) {
+        if (cuts.length!=2) return false;
+        int last=cuts[0], start=cuts[1];
+        if (last<0 || start>=bits.length || start<2 || last>start-2) return false;
+        String value=bitsWithoutLeadingZeros(bits,0,last+1);
+        return value.equals(bitsWithoutLeadingZeros(bits,last+1,start))
+                && value.equals(bitsWithoutLeadingZeros(bits,start,bits.length));
+    }
+
+    private static String bitsWithoutLeadingZeros(int[] bits,int from,int to) {
+        while (from<to && bits[from]==0) from++;
+        var result=new StringBuilder();
+        for (int i=from;i<to;i++) result.append(bits[i]);
+        return result.toString();
+    }
+
+    private static boolean happy(int[] remaining,int optimum,String word) {
+        if (word.length()!=optimum) return false;
+        for (int i=0;i<word.length();i++) {
+            char c=word.charAt(i);
+            if (c<'a' || c>'c' || --remaining[c-'a']<0) return false;
+            if (i>=2 && word.charAt(i-1)==c && word.charAt(i-2)==c) return false;
         }
         return true;
     }

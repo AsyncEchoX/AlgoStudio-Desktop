@@ -175,6 +175,9 @@ public record Problem(int number,String slug,boolean related) {
             case "bao-han-minhan-shu-de-zhan-lcof" -> "LCR 147";
             case "living-people-lcci" -> "面试题 16.10";
             case "delete-middle-node-lcci" -> "面试题 02.03";
+            case "broken-board-dominoes" -> "LCP 04";
+            case "nGK0Fy" -> "LCP 17";
+            case "stack-of-plates-lcci" -> "面试题 03.03";
             default -> Integer.toString(number);
         };
     }

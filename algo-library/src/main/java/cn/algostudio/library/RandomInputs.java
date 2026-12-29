@@ -3141,6 +3141,23 @@ public final class RandomInputs {
             case "ct1114-rolling" -> word("abc",length());
             case "ct1116-reverse" -> lines(word("a#b",6),word("a#b",5));
             case "ct1119-slots" -> line(distinct(length(),1,45));
+            case "ct1123-merge" -> line(values(length(),-9,9));
+            case "ct1125-ones" -> line(values(9,0,1));
+            case "ct1126-greedy" -> lines(pick(1,6),pick(0,5),pick(1,6));
+            case "ct1127-bfs" -> {
+                int n=length();int[] a=values(n,0,n-1);
+                a[pick(0,n-1)]=0;yield lines(line(a),pick(0,n-1));
+            }
+            case "ct1128-binary" -> {int x=pick(1,46340);yield Integer.toString(x*x + pick(0,1));}
+            case "ct1130-augment" -> {
+                int h=pick(2,5),w=pick(2,5);
+                int[] cells=distinct(pick(1,h*w/2),0,h*w-1);
+                yield lines(h,w,grid(Arrays.stream(cells).mapToObj(i->new int[]{i/w,i%w}).toArray(int[][]::new)));
+            }
+            case "ct1121-merge" -> "1 2 "+pick(3,20)+";1 1 1;3 1 2;2 1 0;4 1 2;2 1 0";
+            case "ct1122-stack" -> line(values(length(),1,10));
+            case "ct1124-shift" -> word("AB",pick(1,10));
+            case "ct1129-stacks" -> lines(pick(0,3),"1 4;1 5;1 6;3 0;2 0;3 0");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

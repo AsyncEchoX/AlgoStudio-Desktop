@@ -104,4 +104,12 @@ class PracticeAnswersTest {
     @Test void forbidArithmeticProgressionsAcrossDistantPositions() {
         check(1101,"4","[1,3,2,4]","[4,2,3,1]","[1,4,2,3]","[1,3,1,4]","[1,2,3,4]","[1,3,2,5]","[1,2]");
     }
+
+    @Test void validThreeWaySplitsAndOptimalHappyWords() {
+        check(1125,"0 0 0 0","[0,2]","[1,3]","[0,1]","[-1,-1]","[0,4]","[0,2,3]","[2147483647,2]");
+        check(1125,"1 0 1 0 1","[0,3]","[0, 3]","[1,3]","[0,4]","[2,4]");
+        check(1125,"1 1 0 1 1","[-1,-1]","[-1, -1]","[0,2]","[1,3]");
+        check(1126,"1\n1\n1","abc","cba","aa","aab","ABC","acb!");
+        check(1126,"3\n2\n0","aabab","ababa","aab","aaabb","aabca","baabb");
+    }
 }

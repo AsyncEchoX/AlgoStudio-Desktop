@@ -1,0 +1,104 @@
+name=覆盖 · 二分图交替增广
+topics=图论,动态规划
+format=前三行分别输入行数、列数、破损坐标矩阵，坐标之间用分号分隔，没有破损格写 []。输出最大骨牌数。
+lc=4
+slug=broken-board-dominoes
+difficulty=3
+boundary=棋盘行数和列数均为 1 至 6，破损格用互异的零基行列坐标表示。可以没有破损格，也可以全部破损。最优摆法可能不唯一，输出最大数量即可。
+scene=一格想配对却发现邻格已被占用，能否给原来的骨牌另找去处？
+pre=棋盘相邻格颜色不同，配对双方分别属于偶色和奇色格，每个格子至多配对一次。
+idea=每次加入一个完好的偶色格。从它出发广搜未选边，经过已匹配的奇色格时沿原配对走回偶色格。遇到空闲奇色格就沿前驱反转整个配对路径。
+proof=加入一个点最多让匹配多一条。若存在更大匹配，当前匹配与更大匹配的差中必有增广路。旧点构成的图已最优，这条路必须从新增点出发。广搜找到它就能多放一张，否则旧解仍最优。
+vars=mate 双向记录已配对格号加一，prev 记录到达奇色格的偶色前驱加一，free 是空闲终点。
+invariant=每个偶色格处理后，已加入的偶色格与全部奇色格之间的匹配数量最大。
+time=O((mn)²)。每个偶色格最多启动一次广搜，每次至多访问全部格子及其四邻。
+space=O(mn)。匹配、前驱、队列和破损标记与格子数成正比。
+mistakes=只标记奇色格时，需在第一次到达时保存前驱。翻转配对前要先记住旧伙伴。
+pitch=我把每张骨牌看成黑白格之间的一条匹配边，广搜寻找增广路，沿路重排多放一张。
+template=public int domino(int m, int n, int[][] broken) {\n    int size = m * n;\n    int[] bad = new int[size];\n    for (int[] p : broken) {\n        bad[p[0] * n + p[1]] = 1;\n    }\n    int[] delta = {-1, 0, 1, 0, -1};\n    int[] mate = new int[size];\n    int ans = 0;\n    for (int s = 0; s < size; ++s) {\n        if (bad[s] == 0 && (s / n + s % n) % 2 == 0) {\n            int[] prev = new int[size];\n            int free = -1;\n            Deque<Integer> q = new ArrayDeque<>();\n            q.addLast(s);\n            while (!q.isEmpty() && free < 0) {\n                int u = q.removeFirst();\n                for (int d = 0; d < 4; ++d) {\n                    int r = u / n + delta[d];\n                    int c = u % n + delta[d + 1];\n                    if (r >= 0 && r < m && c >= 0 && c < n) {\n                        int v = r * n + c;\n                        if (bad[v] == 0 && prev[v] == 0) {\n                            prev[v] = u + 1;\n                            if (mate[v] == 0) {\n                                free = v;\n                                break;\n                            }\n                            q.addLast(mate[v] - 1);\n                        }\n                    }\n                }\n            }\n            if (free >= 0) {\n                while (free >= 0) {\n                    int u = prev[free] - 1;\n                    int old = mate[u] - 1;\n                    mate[u] = free + 1;\n                    mate[free] = u + 1;\n                    free = old;\n                }\n                ans += 1;\n            }\n        }\n    }\n    return ans;\n}
+case=2|3|0 0;1 0 => 2
+case=3|3|[] => 4
+case=1|1|[] => 0
+case=2|2|0 0;1 1 => 0
+case=2|3|0 1 => 2
+run=int m=in.range(in.num(),1,6); int n=in.range(in.num(),1,6); int[][] b=in.grid(); in.check(b.length>=0 && b.length<=36 && (b.length==0 || b[0].length==2),"数据尺寸无效。"); for(int[] row:b) for(int x:row) in.range(x,0,5);  Set<Integer> seen=new HashSet<>();for(int[] p:b)in.check(p[0]<m&&p[1]<n&&seen.add(p[0]*n+p[1]),"坐标越界或重复。"); return s.domino(m,n,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int domino(int m, int n, int[][] broken) { // 每次加入一个完好的偶色格。从它出发广搜未选边，经过已匹配的奇色格时沿原配对走回偶色格。遇到空闲奇色格就沿前驱反转整个配对路径。
+        //< __view.begin("").scalar("m",m).show().quiz("输入的 m 是多少？", m, "读取对应的一行输入。").step(START, "一格想配对却发现邻格已被占用，能否给原来的骨牌另找去处？");
+        int size = m * n; // 按行编号计算格子总数。
+        //> __view.begin("").scalar("m",m).scalar("n",n).scalar("size",size).show().quiz("size 的初值是多少？", size, "按行编号计算格子总数。").step(UPDATE_VARIABLE, "按行编号计算格子总数。");
+        int[] bad = new int[size]; // 初始化破损标记。
+        //> __view.begin("").lane("bad",ARRAY,bad).show().step(UPDATE_VARIABLE, "初始化破损标记。");
+        for (int[] p : broken) { // 读取破损坐标。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "读取破损坐标。");
+            bad[p[0] * n + p[1]] = 1; // 不能让骨牌覆盖该格。
+            //> __view.begin("").lane("bad",ARRAY,bad).show().step(WRITE, "不能让骨牌覆盖该格。");
+        }
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        int[] mate = new int[size]; // 用配对编号加一表示伙伴，零表示空闲。
+        //> __view.begin("").lane("mate",ARRAY,mate).show().step(UPDATE_VARIABLE, "用配对编号加一表示伙伴，零表示空闲。");
+        int ans = 0; // 初始没有任何骨牌。
+        //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "初始没有任何骨牌。");
+        for (int s = 0; s < size; ++s) { // 逐格检查新增的偶色顶点。
+        //> __view.begin("").scalar("s",s).show().step(ENTER_LOOP, "逐格检查新增的偶色顶点。");
+            //< __view.begin("").lane("bad",ARRAY,bad,"s",s).show().step(COMPARE, "当前格完好且是偶色吗？");
+            if (bad[s] == 0 && (s / n + s % n) % 2 == 0) { // 当前格完好且是偶色吗？
+                int[] prev = new int[size]; // 本轮重新记录奇色格的前驱。
+                //> __view.begin("").lane("prev",ARRAY,prev).show().step(UPDATE_VARIABLE, "本轮重新记录奇色格的前驱。");
+                int free = -1; // 尚未找到空闲终点。
+                //> __view.begin("").scalar("free",free).show().step(UPDATE_VARIABLE, "尚未找到空闲终点。");
+                Deque<Integer> q = new ArrayDeque<>(); // 广搜扩展偶色格。
+                //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "广搜扩展偶色格。");
+                q.addLast(s); // 以未匹配的新格为起点。
+                //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "以未匹配的新格为起点。");
+                while (!q.isEmpty() && free < 0) { // 找到空闲终点前继续找路。
+                //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "找到空闲终点前继续找路。");
+                    int u = q.removeFirst(); // 取出一个偶色格。
+                    //> __view.begin("").scalar("u",u).show().step(DEQUEUE, "取出一个偶色格。");
+                    for (int d = 0; d < 4; ++d) { // 检查四个邻格。
+                        int r = u / n + delta[d]; // 转换为邻居行号。
+                        int c = u % n + delta[d + 1]; // 转换为邻居列号。
+                        if (r >= 0 && r < m && c >= 0 && c < n) { // 只考虑棋盘内邻格。
+                            int v = r * n + c; // 得到奇色格编号。
+                            //< __view.begin("").scalar("u",u).scalar("v",v).show().step(COMPARE, "是否首次到达完好邻格？");
+                            if (bad[v] == 0 && prev[v] == 0) { // 是否首次到达完好邻格？
+                                prev[v] = u + 1; // 保存交替路径的前驱。
+                                //> __view.begin("").lane("prev",ARRAY,prev,"v",v).show().step(WRITE, "保存交替路径的前驱。");
+                                //< __view.begin("").lane("mate",ARRAY,mate,"v",v).show().step(COMPARE, "这个邻格还空着吗？");
+                                if (mate[v] == 0) { // 这个邻格还空着吗？
+                                    free = v; // 记录增广路的终点。
+                                    //> __view.begin("").scalar("free",free).show().step(UPDATE_VARIABLE, "记录增广路的终点。");
+                                    //< __view.begin("").scalar("free",free).show().step(EXIT_LOOP, "结束本轮方向搜索。");
+                                    break; // 结束本轮方向搜索。
+                                }
+                                q.addLast(mate[v] - 1); // 顺着原骨牌回到另一个偶色格。
+                                //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "顺着原骨牌回到另一个偶色格。");
+                            }
+                        }
+                    }
+                }
+                //< __view.begin("").scalar("free",free).show().step(COMPARE, "找到可以增加配对的路径吗？");
+                if (free >= 0) { // 找到可以增加配对的路径吗？
+                    while (free >= 0) { // 沿路径逆向调整匹配。
+                    //> __view.begin("").scalar("free",free).show().step(ENTER_LOOP, "沿路径逆向调整匹配。");
+                        int u = prev[free] - 1; // 当前空闲奇色格的前驱。
+                        //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "当前空闲奇色格的前驱。");
+                        int old = mate[u] - 1; // 先保存原来的配对，以便继续回溯。
+                        //> __view.begin("").scalar("old",old).show().step(UPDATE_VARIABLE, "先保存原来的配对，以便继续回溯。");
+                        mate[u] = free + 1; // 把当前偶色格指向新伙伴。
+                        //> __view.begin("").lane("mate",ARRAY,mate,"u",u).show().step(WRITE, "把当前偶色格指向新伙伴。");
+                        mate[free] = u + 1; // 建立反向配对。
+                        //> __view.begin("").lane("mate",ARRAY,mate,"free",free).show().step(WRITE, "建立反向配对。");
+                        free = old; // 原伙伴成为下一个空闲格。
+                        //> __view.begin("").scalar("free",free).show().step(UPDATE_VARIABLE, "原伙伴成为下一个空闲格。");
+                    }
+                    ans += 1; // 完成一次增广，多放了一张骨牌。
+                    //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "完成一次增广，多放了一张骨牌。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("ans",ans).show().step(RETURN_FUNCTION, "返回最大匹配数量。");
+        return ans; // 返回最大匹配数量。
+    }

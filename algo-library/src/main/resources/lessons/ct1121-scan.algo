@@ -1,0 +1,90 @@
+name=设计推特 · 全局时间表逆序过滤
+topics=栈队列与堆
+format=一行输入分号分隔的三列操作。1 u t 发推，2 u 0 查询，3 u v 关注，4 u v 取消。输出各次查询的编号列表。
+boundary=课堂最多 40 次操作，用户编号 1 至 500，推文编号 1 至 10000 且唯一。禁止自己关注或取关自己。重复关注、取消不存在的关系都无额外影响。
+template=public List<List<Integer>> simulate(int[][] ops) {\n    Twitter app=new Twitter();\n    List<List<Integer>> out=new ArrayList<>();\n    for (int[] op:ops) {\n        int u=op[1];\n        if (op[0]==1) {\n            app.postTweet(u,op[2]);\n        } else if (op[0]==2) {\n            out.add(app.getNewsFeed(u));\n        } else if (op[0]==3) {\n            app.follow(u,op[2]);\n        } else {\n            app.unfollow(u,op[2]);\n        }\n    }\n    return out;\n}\nclass Twitter {\n    private Map<Integer,Set<Integer>> follows=new LinkedHashMap<>();\n    private List<Integer> tweets=new ArrayList<>();\n    private List<Integer> authors=new ArrayList<>();\n    public void follow(int u,int v) {\n        follows.computeIfAbsent(u,key -> new LinkedHashSet<>()).add(v);\n    }\n    public void unfollow(int u,int v) {\n        if (follows.containsKey(u)) {\n            follows.get(u).remove(v);\n        }\n    }\n    public void postTweet(int u,int tweet) {\n        authors.add(u);\n        tweets.add(tweet);\n    }\n    public List<Integer> getNewsFeed(int u) {\n        List<Integer> answer=new ArrayList<>();\n        int i=tweets.size()-1;\n        while (i>=0 && answer.size()<10) {\n            int v=authors.get(i);\n            if (v==u || follows.getOrDefault(u,Set.of()).contains(v)) {\n                answer.add(tweets.get(i));\n            }\n            i--;\n        }\n        return answer;\n    }\n}
+lc=355
+difficulty=2
+slug=design-twitter
+scene=取消关注后，历史帖子仍然存在。下一次查询只需用当下的关注名单过滤同一份时间表。
+pre=列表按发生顺序追加，逆向读取就是最新优先。
+idea=发布时在两个并行数组尾部写入作者和帖号。查询时从末尾向前，只取本人及关注对象的推文，满十条即停止。
+proof=扫描顺序严格从新到旧，筛选条件恰好是当前可见性。先遇到的十条合法记录一定是最新十条，未满十条则全部保留。
+vars=authors 与 tweets 的同一下标构成一条完整记录，follows 存关注关系，answer 保存可见帖号。
+invariant=扫描过的后缀中，所有符合当前关注关系的帖子都按新到旧顺序进入结果，最多十条。
+time=发布均摊 O(1)，T 条记录最坏全查一遍。哈希集合查询平均 O(T)，有序集合为 O(T log(f+1))，f 为关注数。
+space=帖子和关注关系共用 O(T+F+U) 空间，查询仅需至多十个结果位置及常数个游标。
+mistakes=不能在发布时固定可见性，关注或取消关注应立即影响下一次查询，包括对历史记录的可见性。
+pitch=按时间把所有推文追加到表尾，读动态时从新到旧过滤，收满十条就停。
+case=1 1 5;2 1 0;3 1 2;1 2 6;2 1 0;4 1 2;2 1 0 => [[5], [6, 5], [5]]
+case=2 1 0 => [[]]
+case=1 2 8;3 1 2;3 1 2;2 1 0 => [[8]]
+case=1 1 11;1 1 10;1 1 9;1 1 8;1 1 7;1 1 6;1 1 5;1 1 4;1 1 3;1 1 2;1 1 1;2 1 0 => [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]]
+run=int[][] ops=in.grid(); in.check(ops.length<=40,"至多四十条操作。"); Set<Integer> ids=new LinkedHashSet<>(); for(int[] op:ops){in.check(op.length==3,"每行三个整数。"); int type=in.range(op[0],1,4); int u=in.range(op[1],1,500); int x=op[2]; if(type==1) in.check(ids.add(in.range(x,1,10000)),"推文编号不能重复。"); else if(type==2) in.range(x,0,0); else in.check(in.range(x,1,500)!=u,"不能关注或取消自己。");} return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> simulate(int[][] ops) { // 按操作次序执行动态信息流。
+        //< __view.begin("").grid("ops", ops).show().step(START, "初始没有任何推文。");
+        Twitter app=new Twitter(); // 初始没有任何推文。
+        List<List<Integer>> out=new ArrayList<>(); // 只收集查询时刻的结果。
+        for (int[] op:ops) { // 读取一条操作。
+            int u=op[1]; // 当前用户。
+            //> __view.begin("").lane("op", ARRAY, op).scalar("u", u).show().quiz("发起操作的用户编号是多少？", u, "当前用户。").step(READ, "当前用户。");
+            if (op[0]==1) { // 发布新帖。
+                //< __view.begin("").scalar("u", u).lane("op", ARRAY, op).show().step(WRITE, "登记作者和帖号。");
+                app.postTweet(u,op[2]); // 登记作者和帖号。
+            } else if (op[0]==2) { // 获取动态。
+                out.add(app.getNewsFeed(u)); // 保存这一次的动态快照。
+                //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "保存这一次的动态快照。");
+            } else if (op[0]==3) { // 关注另一用户。
+                //< __view.begin("").scalar("u", u).lane("op", ARRAY, op).show().step(WRITE, "添加关注关系。");
+                app.follow(u,op[2]); // 添加关注关系。
+            } else { // 取消关注。
+                //< __view.begin("").scalar("u", u).lane("op", ARRAY, op).show().step(DELETE, "撤销关注关系。");
+                app.unfollow(u,op[2]); // 撤销关注关系。
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "顺序返回各次查询。");
+        return out; // 顺序返回各次查询。
+    }
+    class Twitter { // 独立维护用户关系和发推记录。
+        private Map<Integer,Set<Integer>> follows=new LinkedHashMap<>(); // 每个用户指向一组当前关注的作者。
+        private List<Integer> tweets=new ArrayList<>(); // 推文在表中的位置表示发布时间。
+        private List<Integer> authors=new ArrayList<>(); // 记录每个时间点的作者。
+        public void follow(int u,int v) { // 添加一条关注关系。
+            follows.computeIfAbsent(u,key -> new LinkedHashSet<>()).add(v); // 集合自动忽略重复关注。
+            //> __view.begin("").lane("follows", HASH, follows).scalar("u", u).scalar("v", v).show().step(INSERT, "集合自动忽略重复关注。");
+        }
+        public void unfollow(int u,int v) { // 移除关注关系。
+            //< __view.begin("").scalar("u", u).scalar("v", v).show().step(COMPARE, "没有关注记录就无需移除。");
+            if (follows.containsKey(u)) { // 没有关注记录就无需移除。
+                follows.get(u).remove(v); // 只撤销指定关系。
+                //> __view.begin("").lane("follows", HASH, follows).show().step(DELETE, "只撤销指定关系。");
+            }
+        }
+        public void postTweet(int u,int tweet) { // 追加一条帖子。
+            authors.add(u); // 新帖的作者与帖号位置对应。
+            //> __view.begin("").lane("authors", ARRAY, authors).show().step(INSERT, "新帖的作者与帖号位置对应。");
+            tweets.add(tweet); // 在时间表末尾存入帖号。
+            //> __view.begin("").lane("tweets", ARRAY, tweets).show().step(INSERT, "在时间表末尾存入帖号。");
+        }
+        public List<Integer> getNewsFeed(int u) { // 仅返回最新的十条可见记录。
+            List<Integer> answer=new ArrayList<>(); // 每次查询独立收集。
+            int i=tweets.size()-1; // 从全局最新位置开始。
+            //> __view.begin("").scalar("i", i).show().step(WRITE, "从全局最新位置开始。");
+            //< __view.begin("").scalar("i", i).lane("answer", RESULT, answer).show().step(COMPARE, "继续寻找可见帖子。");
+            while (i>=0 && answer.size()<10) { // 继续寻找可见帖子。
+                int v=authors.get(i); // 读取作者。
+                //> __view.begin("").lane("authors", ARRAY, authors, "i", i).scalar("v", v).scalar("u", u).show().step(READ, "读取作者。");
+                //< __view.begin("").scalar("u", u).scalar("v", v).lane("follows", HASH, follows).show().step(COMPARE, "仅本人及关注对象可见。");
+                if (v==u || follows.getOrDefault(u,Set.of()).contains(v)) { // 仅本人及关注对象可见。
+                    answer.add(tweets.get(i)); // 保存可见推文编号。
+                    //> __view.begin("").lane("answer", RESULT, answer).lane("tweets", ARRAY, tweets, "i", i).show().step(INSERT, "保存可见推文编号。");
+                }
+                i--; // 向较早时间移动。
+                //> __view.begin("").scalar("i", i).show().step(MOVE_POINTER, "向较早时间移动。");
+            }
+            //< __view.begin("").lane("answer", RESULT, answer).show().step(RETURN_FUNCTION, "按新到旧返回。");
+            return answer; // 按新到旧返回。
+        }
+    }
