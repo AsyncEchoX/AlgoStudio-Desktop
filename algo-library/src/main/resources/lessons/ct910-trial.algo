@@ -1,0 +1,50 @@
+name=字符串的最大公因子 · 降序试验公共周期
+topics=字符串,基础算法
+lc=1071
+slug=greatest-common-divisor-of-strings
+difficulty=1
+format=分两行输入大写字母串，输出最长公共重复块，无解输出空字符串。
+scene=选择 ABABAB 的前四个字符作为候选块，检查为什么它虽然等于第二串，却无法重复拼出第一串。
+pre=任意公共块必须既是两串的前缀，长度又能整除两个输入长度。按下标取余可以模拟重复而无需真的拼接。
+idea=从较短串长度递减枚举候选，先排除不能整除长度的情况。再逐个字符与第一串对应周期位置比对，两串都完全匹配则返回。
+proof=候选长度确定后，块内容只能是第一串相同长度的前缀。长度整除和所有位置匹配二者共同保证完整重复。降序枚举的第一个成功者即为最长解。
+vars=d 是候选块长度，i 和 j 是两个字符串的扫描位置，下标取余定位它们对应的块内字符。
+invariant=尝试长度 d 时所有更大长度均已排除，逐字比较过程中已经走过的字符都符合该周期。
+time=O(mn)，至多尝试两串中较短者的长度次，每次最多检查 m+n 个位置。
+space=O(1) 额外空间，直接按下标访问原串，不含返回前缀。
+boundary=两个单字符不相等时，最后一次检查长度一也失败。只有完整份数才构成合法重复。
+mistakes=只比较两个前缀相等并不够，还需要确认每个后续位置都满足周期。
+pitch=我从大到小试可能的块长，先看两个长度是否都能整除，再通过下标取余逐位比较，找到第一个可行前缀就返回。
+template=public String gcdOfStrings(String str1, String str2) {\n    int m = str1.length();\n    int n = str2.length();\n    int limit = Math.min(m, n);\n    for (int d = limit; d > 0; --d) {\n        if (m % d == 0 && n % d == 0) {\n            int i = d;\n            while (i < m && str1.charAt(i) == str1.charAt(i % d)) {\n                ++i;\n            }\n            int j = 0;\n            while (j < n && str2.charAt(j) == str1.charAt(j % d)) {\n                ++j;\n            }\n            if (i == m && j == n) {\n                return str1.substring(0, d);\n            }\n        }\n    }\n    return "";\n}
+case=ABCABC|ABC => ABC
+case=ABABAB|ABAB => AB
+case=LEET|CODE => ""
+case=A|A => A
+run=String a=in.line(); in.check(a.matches("[ABCDEFGHIJKLMNOPQRSTUVWXYZ]{1,64}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[ABCDEFGHIJKLMNOPQRSTUVWXYZ]{1,64}"),"请检查字符串长度和允许的字符。"); return s.gcdOfStrings(a, b);
+%%
+    public String gcdOfStrings(String str1, String str2) { // 降序试验公共周期。
+        int m = str1.length(); // 记录第一串长度。
+        //> t.row("第一串",str1).row("第二串",str2).step(START,"记录第一串长度。");
+        int n = str2.length(); // 记录第二串长度。
+        int limit = Math.min(m, n); // 最长块不能超过较短串。
+        for (int d = limit; d > 0; --d) { // 优先检查更长的前缀。
+            //< t.use("第一串").range(0,d).var("候选长度",d).quiz("该长度能整除两串长度吗？",m%d==0&&n%d==0,"两个长度除以候选长度的余数都必须为零。").step(COMPARE,"要求均能拆为整数份。");
+            if (m % d == 0 && n % d == 0) { // 要求均能拆为整数份。
+                int i = d; // 第一串首块本身无需再检查。
+                while (i < m && str1.charAt(i) == str1.charAt(i % d)) { // 确认第一串后续字符。
+                    ++i; // 前进到下一位。
+                }
+                int j = 0; // 第二串从头匹配。
+                while (j < n && str2.charAt(j) == str1.charAt(j % d)) { // 核对第二串与同一块的对应位。
+                    ++j; // 继续比对。
+                }
+                //< t.var("第一串通过长度",i).var("第二串通过长度",j).step(COMPARE,"两串都完整覆盖。");
+                if (i == m && j == n) { // 两串都完整覆盖。
+                    //< t.range(0,d).step(RETURN_FUNCTION,"按降序首个成功者最长。");
+                    return str1.substring(0, d); // 按降序首个成功者最长。
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"所有非空前缀均不满足。");
+        return ""; // 所有非空前缀均不满足。
+    }

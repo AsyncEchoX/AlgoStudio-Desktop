@@ -1,0 +1,45 @@
+name=中心对称数 · 反向重建旋转结果
+topics=字符串,基础算法
+lc=246
+slug=strobogrammatic-number
+difficulty=1
+format=输入一行无多余前导零的十进制串，中心对称输出 true，否则输出 false。
+scene=把数字一九六从右向左读出，每读一位就写下它旋转后的样子，再把完整结果与原数比较。
+pre=旋转可以拆成反转字符顺序和逐个数字映射。用一个十字符表就能按原数字下标查结果。
+idea=从末位向首位扫描，查表得到旋转字符，遇到无效字符立即返回失败。否则按读取次序填入新串，最后逐位比较。
+proof=新串第 i 位来自原串倒数第 i+1 位旋转后的数字，这恰是整个数旋转后的排列。存在无效旋转或新串与原串不同都说明不满足要求。
+vars=table 把原数字映射到旋转字符，问号表示无效，rotated 按旋转后的次序保存字符。
+invariant=写入第 i 位后，结果前缀与整个数字旋转后的同长前缀完全一致。
+time=O(n)，反向查表和最后的完整比较各至多扫描一次。
+space=O(n)，单独保存旋转后的数字序列。
+boundary=零自身有效。末位零旋转到开头后也必须保留，以便准确比较位数和每一个字符。
+mistakes=不要只反转字符次序而忘记六和九的方向变化，也不要把无效数字直接保留。
+pitch=我从末尾读数，用十项映射表模拟每个字符旋转，把新串恢复出来，再与原串做一次精确比较。
+template=public boolean isStrobogrammatic(String num) {\n    int n = num.length();\n    String table = "01????9?86";\n    char[] rotated = "?".repeat(n).toCharArray();\n    for (int i = 0; i < n; ++i) {\n        int j = n - 1 - i;\n        int digit = num.charAt(j) - '0';\n        char ch = table.charAt(digit);\n        if (ch == '?') {\n            return false;\n        }\n        rotated[i] = ch;\n    }\n    return num.equals(new String(rotated));\n}
+case=69 => true
+case=88 => true
+case=962 => false
+case=6 => false
+case=0 => true
+run=String a=in.line(); in.check(a.matches("[0123456789]{1,50}"),"请检查字符串长度和允许的字符。"); in.check(a.length()==1 || a.charAt(0)!='0',"不能有前导零。"); return s.isStrobogrammatic(a);
+%%
+    public boolean isStrobogrammatic(String num) { // 反向重建旋转结果。
+        int n = num.length(); // 保留数字的原始位数。
+        //> t.row("数字",num).step(START,"保留数字的原始位数。");
+        String table = "01????9?86"; // 以数字值索引旋转结果。
+        char[] rotated = "?".repeat(n).toCharArray(); // 分配旋转后的位置。
+        for (int i = 0; i < n; ++i) { // 依次填充结果。
+            int j = n - 1 - i; // 定位原串对应下标。
+            int digit = num.charAt(j) - '0'; // 把字符转为查表下标。
+            char ch = table.charAt(digit); // 得到旋转后的字符。
+            //> t.use("数字").focus(j).quiz("当前数字旋转后仍是有效数字吗？",ch!='?',"只有零、一、六、八、九有有效映射。").step(READ,"得到旋转后的字符。");
+            if (ch == '?') { // 该字符没有合法映射。
+                //< t.step(RETURN_FUNCTION,"无法形成相同数字。");
+                return false; // 无法形成相同数字。
+            }
+            rotated[i] = ch; // 填入旋转后的序列。
+            //> t.row("旋转结果",rotated).focus(i).step(WRITE,"填入旋转后的序列。");
+        }
+        //< t.step(RETURN_FUNCTION,"比较旋转前后的完整串。");
+        return num.equals(new String(rotated)); // 比较旋转前后的完整串。
+    }

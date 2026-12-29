@@ -1,0 +1,65 @@
+name=查询活跃业务 · 逐行核对同类记录
+topics=哈希表,数学
+format=三行分别输入业务编号、事件类型、发生次数，用空格隔开，按位置组成记录。空表三行均写 []。输出升序排列的活跃业务编号列表。
+lc=1126
+slug=active-businesses
+difficulty=2
+boundary=演示最多 32 行，编号和次数为非负三十二位整数，类型由 1 至 16 个英文字母组成并区分大小写。同一业务与类型组合不可重复，只统计已有记录。空表返回空列表。
+scene=任选一条事件记录，在整个表中只寻找与它属于同一类型的行来建立比较基准。
+pre=比较当前记录是否超过同类平均值，等价于它对同类所有记录的差值之和严格为正。
+idea=对每条记录枚举同类行，把当前次数减去对方次数后的差额累加。若总差额为正，就给该业务记一分。最后筛选并按编号排序。
+proof=同类行数乘当前次数再减同类总和，正好是逐行差额之和，符号与当前次数偏离均值的方向一致。同类组合唯一，正差记录的总数就是超过均值的种类数。
+vars=delta 是当前记录与同类各行的差额总和，score 保存业务已获得的达标次数。
+invariant=内层扫描结束时 delta 的正负准确反映当前记录与同类平均值的大小关系。
+time=O(n² + b log b)。n 条记录逐行扫描全部同类候选，最后对最多 b 个业务编号排序。
+space=O(b)。只保存业务计分和输出，每次差额计算只用一个宽整数。
+mistakes=等于平均值时差额为零，不能把它计作达标。比较时也不能跨事件类型。
+pitch=我用逐行差值的总和代替除法，正值说明超过该类平均，再按业务计数。
+template=public List<Integer> activeBusinesses(int[] ids, String[] events, int[] values) {\n    int n = ids.length;\n    Map<Integer, Integer> score = new HashMap<>();\n    for (int i = 0; i < n; ++i) {\n        int id = ids[i];\n        long delta = 0;\n        for (int j = 0; j < n; ++j) {\n            if (events[i].equals(events[j])) {\n                delta += (long) values[i] - values[j];\n            }\n        }\n        if (delta > 0) {\n            score.put(id, score.getOrDefault(id, 0) + 1);\n        }\n    }\n    List<Integer> out = new ArrayList<>();\n    for (int id : score.keySet()) {\n        if (score.get(id) >= 2) {\n            out.add(id);\n        }\n    }\n    Collections.sort(out);\n    return out;\n}
+case=1 2 1 2|click click view view|10 2 8 2 => [1]
+case=1 2 1 2|A A B B|5 5 9 2 => []
+case=3 1 2 3 1 2|x x x y y y|8 8 0 6 6 0 => [1, 3]
+case=10 10|a b|4 5 => []
+case=[]|[]|[] => []
+run=int[] b=in.ints();String[] e=in.words();int[] c=in.ints(); in.check(b.length <= 32 && e.length == b.length && c.length == b.length,"三列记录数应相同且至多三十二行。"); Set<String> seen=new HashSet<>(); for(int i=0;i<b.length;i++)in.check(b[i]>=0 && c[i]>=0 && e[i].matches("[A-Za-z]{1,16}") && seen.add(b[i]+" "+e[i]),"业务或事件记录无效。");   return s.activeBusinesses(b,e,c);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> activeBusinesses(int[] ids, String[] events, int[] values) { // 对每条记录枚举同类行，把当前次数减去对方次数后的差额累加。若总差额为正，就给该业务记一分。最后筛选并按编号排序。
+        //< __view.begin("").lane("ids",ARRAY,ids).show().quiz("输入数组长度是多少？", ids.length, "按输入顺序逐个计数。").step(START, "任选一条事件记录，在整个表中只寻找与它属于同一类型的行来建立比较基准。");
+        int n = ids.length; // 读取元素个数。
+        //> __view.begin("").lane("ids",ARRAY,ids).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        Map<Integer, Integer> score = new HashMap<>(); // 记录每个业务中达标的事件类型数。
+        //> __view.begin("").lane("score",HASH,score).show().step(UPDATE_VARIABLE, "记录每个业务中达标的事件类型数。");
+        for (int i = 0; i < n; ++i) { // 为当前事件记录计算是否达标。
+        //> __view.begin("").lane("values",ARRAY,values,"i",i).show().step(ENTER_LOOP, "为当前事件记录计算是否达标。");
+            int id = ids[i]; // 提取业务编号。
+            //> __view.begin("").scalar("id",id).show().step(UPDATE_VARIABLE, "提取业务编号。");
+            long delta = 0; // 清空当前记录的同类差额。
+            //> __view.begin("").scalar("delta",delta).show().step(UPDATE_VARIABLE, "清空当前记录的同类差额。");
+            for (int j = 0; j < n; ++j) { // 查找全部同类观察值。
+                if (events[i].equals(events[j])) { // 只比较同一类事件。
+                    delta += (long) values[i] - values[j]; // 累加相对于这一行的差额。
+                    //> __view.begin("").scalar("delta",delta).lane("values",ARRAY,values,"i",i,"j",j).show().step(UPDATE_VARIABLE, "累加相对于这一行的差额。");
+                }
+            }
+            //< __view.begin("").scalar("delta",delta).show().step(COMPARE, "总差额是否严格为正？");
+            if (delta > 0) { // 总差额是否严格为正？
+                score.put(id, score.getOrDefault(id, 0) + 1); // 对应业务增加一个达标类型。
+                //> __view.begin("").lane("score",HASH,score).show().step(UPDATE_VARIABLE, "对应业务增加一个达标类型。");
+            }
+        }
+        List<Integer> out = new ArrayList<>(); // 按顺序收集结果。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按顺序收集结果。");
+        for (int id : score.keySet()) { // 检查有达标事件的各业务。
+        //> __view.begin("").scalar("id",id).show().step(ENTER_LOOP, "检查有达标事件的各业务。");
+            //< __view.begin("").scalar("id",id).show().step(COMPARE, "至少有两个事件类型达标。");
+            if (score.get(id) >= 2) { // 至少有两个事件类型达标。
+                out.add(id); // 收录这个活跃业务。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "收录这个活跃业务。");
+            }
+        }
+        Collections.sort(out); // 按业务号升序整理。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按业务号升序整理。");
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回所有活跃业务。");
+        return out; // 返回所有活跃业务。
+    }

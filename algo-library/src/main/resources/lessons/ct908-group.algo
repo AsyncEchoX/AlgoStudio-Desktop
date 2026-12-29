@@ -1,0 +1,60 @@
+name=按日期分组销售产品 · 每日有序集合
+topics=哈希表,字符串
+format=第一行输入空格分隔的日期，格式为 YYYY-MM-DD，第二行按相同顺序输入产品名。空表两行均写 []。每条结果包含日期、数量、逗号连接的名称，字段间用空格分隔。
+lc=1484
+slug=group-sold-products-by-the-date
+difficulty=1
+boundary=演示最多 32 条销售记录，公历日期的年份为 0001 至 9999，产品名含 1 至 24 个英文字母或连字符，至少含一个字母，按 ASCII 区分大小写。空表返回空列表。
+scene=把同一产品在同一天的多次销售放进一个集合，观察新增的记录是否真的让数量增加。
+pre=日期格式宽度固定，按字典序排列日期就等价于按时间排序。
+idea=按日期把产品加入各自的去重集合。依日期升序访问每组，按名称顺序拼接集合成员并附上元素个数。
+proof=集合对同名产品只保留一个元素，按日期分组又允许不同日期分别计数。顺序访问两层键之后，每个日期和产品都恰好出现在正确位置。
+vars=groups 记录日期到产品集合的映射，day 为当前日期，text 是当天按要求连接的产品清单。
+invariant=每处理一条销售记录，所有日期的集合都与已读记录中的不同产品完全对应。
+time=O(n log n) 上界。日期和产品名长度有界，按键组织记录并按顺序枚举各组。
+space=O(n)。集合与结果中记录的不同日期产品对不超过输入记录数。
+mistakes=产品去重的范围是同一天，不能使用跨日期的全局产品集合。
+pitch=我按日期分组并在组内去重，利用键的有序性一次性得到每组数量和产品清单。
+template=public List<String> groupProducts(String[] dates, String[] products) {\n    int n = dates.length;\n    List<String> out = new ArrayList<>();\n    Map<String, Set<String>> groups = new TreeMap<>();\n    for (int i = 0; i < n; ++i) {\n        groups.computeIfAbsent(dates[i], t -> new TreeSet<>()).add(products[i]);\n    }\n    for (String day : groups.keySet()) {\n        int count = 0;\n        StringJoiner text = new StringJoiner(",");\n        for (String name : groups.get(day)) {\n            text.add(name);\n            count += 1;\n        }\n        String row = day + " " + count + " " + text;\n        out.add(row);\n    }\n    return out;\n}
+case=2020-05-30 2020-06-01 2020-05-30 2020-05-30 2020-05-30|Headphone Book Basketball T-Shirt Basketball => [2020-05-30 3 Basketball,Headphone,T-Shirt, 2020-06-01 1 Book]
+case=2024-02-29 2024-02-29|Book Book => [2024-02-29 1 Book]
+case=2021-01-01 2020-12-31|a Z => [2020-12-31 1 Z, 2021-01-01 1 a]
+case=2000-02-29 2000-02-29|abc ABC => [2000-02-29 2 ABC,abc]
+case=[]|[] => []
+run=String[] dates=in.words(), names=in.words(); in.check(dates.length <= 32 && dates.length == names.length,"两列记录长度无效。"); for(String s0:names)in.check(s0.matches("[a-zA-Z-]{1,24}")&&!s0.replace("-","").isEmpty(),"产品名无效。"); for(String x:dates){in.check(x.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"),"日期格式无效。"); int y=in.range(Integer.parseInt(x.substring(0,4)),1,9999),m=in.range(Integer.parseInt(x.substring(5,7)),1,12);  int[] days={31,28,31,30,31,30,31,31,30,31,30,31}; if(y%400==0 || y%4==0 && y%100!=0)days[1]++; in.range(Integer.parseInt(x.substring(8)),1,days[m-1]);} return s.groupProducts(dates,names);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> groupProducts(String[] dates, String[] products) { // 按日期把产品加入各自的去重集合。依日期升序访问每组，按名称顺序拼接集合成员并附上元素个数。
+        //< __view.begin("").lane("dates",ARRAY,dates).show().quiz("输入数组长度是多少？", dates.length, "按输入顺序逐个计数。").step(START, "把同一产品在同一天的多次销售放进一个集合，观察新增的记录是否真的让数量增加。");
+        int n = dates.length; // 读取元素个数。
+        //> __view.begin("").lane("dates",ARRAY,dates).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        List<String> out = new ArrayList<>(); // 按日期输出销售汇总。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按日期输出销售汇总。");
+        Map<String, Set<String>> groups = new TreeMap<>(); // 为每个日期建立各自的产品集合。
+        //> __view.begin("").lane("groups",HASH,groups).show().step(UPDATE_VARIABLE, "为每个日期建立各自的产品集合。");
+        for (int i = 0; i < n; ++i) { // 读取销售记录。
+        //> __view.begin("").lane("dates",ARRAY,dates,"i",i).lane("products",ARRAY,products,"i",i).show().step(ENTER_LOOP, "读取销售记录。");
+            groups.computeIfAbsent(dates[i], t -> new TreeSet<>()).add(products[i]); // 插入当天集合，重复名称只计一次。
+            //> __view.begin("").lane("groups",HASH,groups).show().step(UPDATE_VARIABLE, "插入当天集合，重复名称只计一次。");
+        }
+        for (String day : groups.keySet()) { // 依日期升序访问各组。
+        //> __view.begin("").scalar("day",day).show().step(ENTER_LOOP, "依日期升序访问各组。");
+            int count = 0; // 统计当前日期内不同产品数。
+            //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "统计当前日期内不同产品数。");
+            StringJoiner text = new StringJoiner(","); // 生成逗号分隔的产品清单。
+            //> __view.begin("").scalar("day",day).show().step(UPDATE_VARIABLE, "生成逗号分隔的产品清单。");
+            for (String name : groups.get(day)) { // 依名称顺序读取当天不同产品。
+            //> __view.begin("").scalar("name",name).show().step(ENTER_LOOP, "依名称顺序读取当天不同产品。");
+                text.add(name); // 产品名之间用单个英文逗号。
+                //> __view.begin("").scalar("name",name).show().step(UPDATE_VARIABLE, "产品名之间用单个英文逗号。");
+                count += 1; // 计入一种新产品。
+                //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "计入一种新产品。");
+            }
+            String row = day + " " + count + " " + text; // 拼成日期、数量和名称清单。
+            //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "拼成日期、数量和名称清单。");
+            out.add(row); // 每个日期追加一次。
+            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "每个日期追加一次。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回按日期排序的销售汇总。");
+        return out; // 返回按日期排序的销售汇总。
+    }

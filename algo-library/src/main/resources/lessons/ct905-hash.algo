@@ -1,0 +1,48 @@
+name=回旋镖的数量 · 在线统计同距点
+topics=哈希表
+format=一行输入多个点，每点两个整数坐标，点之间以分号分隔。输出有序三元组数量。
+boundary=课堂限制 1 至 12 个互异点，各坐标在 −10000 至 10000。少于三点时答案为零。
+template=public int numberOfBoomerangs(int[][] points) {\n    int n = points.length;\n    int ans = 0;\n    for (int i=0;i<n;i++) {\n        Map<Integer,Integer> freq = new HashMap<>();\n        for (int j=0;j<n;j++) {\n            int dx = points[i][0]-points[j][0];\n            int dy = points[i][1]-points[j][1];\n            int d = dx*dx+dy*dy;\n            int old = freq.getOrDefault(d,0);\n            ans += 2*old;\n            freq.put(d,old+1);\n        }\n    }\n    return ans;\n}
+lc=447
+difficulty=1
+slug=number-of-boomerangs
+scene=固定中心画若干同心圆，每增加一个点就检查同一圆周上已有几个伙伴。
+pre=不同点的距离平方为正，中心自身独占距离零，不会产生数对。
+idea=为每个中心建立新频次表。读到平方距离 d 时，先加入旧频次的两倍，再为该距离计数加一。
+proof=任意两个等距点在较晚读取的一方到来时恰好配对一次，后两项可以交换，故贡献两种排列。所有中心分别统计，三元组首项也不重复。
+vars=i 为中心，j 是新读点，d 为距离平方，freq 记录该中心的距离分布，ans 为总数。
+invariant=每个新点只贡献包含它和某个已读同距点的两个方向。
+time=平均 O(n²)，每个中心处理 n 个距离。
+space=O(n)，每个中心只保存自己的距离表。
+mistakes=频次表不能跨中心共用，且同距的两点要计算两个顺序。
+pitch=我固定中心，按距离平方分桶，任何新加入的点都会与桶内已有点产生双向排列。
+case=0 0;1 0;2 0 => 2
+case=0 0;0 1;1 0;1 1 => 8
+case=1 2 => 0
+case=1 1;1 2;1 4 => 0
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=12,"输入 1 至 12 个点。"); Set<String> seen=new HashSet<>(); for(int[] p:a){ in.check(p.length==2 && seen.add(Arrays.toString(p)),"每点两个坐标且不能重复。"); for(int v:p) in.range(v,-10000,10000); } return s.numberOfBoomerangs(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numberOfBoomerangs(int[][] points) { // 按中心统计有序三元组。
+        //< __view.begin("").grid("points", points).show().step(START, "每个点轮流作为中心。");
+        int n = points.length; // 每个点轮流作为中心。
+        int ans = 0; // 所有中心的贡献合计在这里。
+        for (int i=0;i<n;i++) { // 固定三元组的首项。
+            Map<Integer,Integer> freq = new HashMap<>(); // 更换中心时清空距离分布。
+            for (int j=0;j<n;j++) { // 逐个计算相对于中心的距离。
+                int dx = points[i][0]-points[j][0]; // 计算横向差。
+                //> __view.begin("").scalar("i", i).scalar("j", j).scalar("dx", dx).grid("points", points, j, 0).show().step(READ, "计算横向差。");
+                int dy = points[i][1]-points[j][1]; // 计算纵向差。
+                int d = dx*dx+dy*dy; // 比较距离平方，避免开方误差。
+                //> __view.begin("").scalar("i", i).scalar("j", j).scalar("dx", dx).scalar("dy", dy).scalar("d", d).show().quiz("当前距离平方是多少？", d, "比较距离平方，避免开方误差。").step(WRITE, "比较距离平方，避免开方误差。");
+                int old = freq.getOrDefault(d,0); // 读取此前同距点的数量。
+                //> __view.begin("").scalar("d", d).scalar("old", old).lane("freq", HASH, freq).show().step(READ, "读取此前同距点的数量。");
+                ans += 2*old; // 每个伙伴对应两种顺序。
+                //> __view.begin("").scalar("old", old).scalar("ans", ans).show().step(UPDATE_VARIABLE, "每个伙伴对应两种顺序。");
+                freq.put(d,old+1); // 记下这个点供后续配对。
+                //> __view.begin("").lane("freq", HASH, freq).scalar("d", d).show().step(WRITE, "记下这个点供后续配对。");
+            }
+        }
+        //< __view.begin("").scalar("ans", ans).show().step(RETURN_FUNCTION, "汇总所有中心的贡献。");
+        return ans; // 汇总所有中心的贡献。
+    }

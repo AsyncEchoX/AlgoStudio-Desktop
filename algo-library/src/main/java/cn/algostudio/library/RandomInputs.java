@@ -2487,6 +2487,38 @@ public final class RandomInputs {
             case "ct896-length" -> lines(pick(1600,2400),pick(1,12));
             case "ct891-parity" -> word("abc012",pick(1,10));
             case "ct900-block" -> lines(word("aBZ012",pick(3,14)),pick(1,15));
+            default -> sample901(id);
+        };
+    }
+
+    private String sample901(String id) {
+        return switch (id) {
+            case "ct902-hash" -> line(distinct(length(),2,18));
+            case "ct904-pairs" -> lines(pick(0,1)==0?"6"+word("01869",pick(1,5))+"9":number(0,999));
+            case "ct906-heap" -> {
+                int[][] a=new int[length()][2];
+                for(int[] course:a) {
+                    course[0]=pick(1,10);
+                    course[1]=pick(4,28);
+                }
+                yield grid(a);
+            }
+            case "ct910-gcd" -> lines("AB".repeat(pick(1,5)),"AB".repeat(pick(1,5))+(pick(0,3)==0?"C":""));
+            case "ct903-frontier" -> {
+                int[][] e=new int[pick(5,10)][2];
+                e[0]=new int[]{0,1};e[1]=new int[]{0,2};
+                for(int i=2;i<e.length;i++)e[i]=values(2,0,4);
+                yield lines("http://a.io http://a.io/a http://a.io/b http://a.io/c http://b.io",grid(e),0);
+            }
+            case "ct907-group" -> lines("1 2 3 1 2 3 1 2 3","A A A B B B C C C",line(values(9,0,20)));
+            case "ct908-group" -> {
+                var days=new StringJoiner(" ");
+                for(int i=0;i<6;i++)days.add("2024-02-0"+pick(1,4));
+                yield lines(days.toString(),"Hat Cap Hat T-Shirt Cap Bag");
+            }
+            case "ct901-mark" -> lines("abcd", "2 0", "cd "+word("ab",1), "xy "+word("xyz",3));
+            case "ct905-hash" -> "0 0;1 0;0 1;"+pick(2,7)+" 2";
+            case "ct909-binary" -> lines("0 0 1 1;4 2 5 2",line(values(6,1,6)));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

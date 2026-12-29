@@ -108,6 +108,25 @@ def top_three(db, query, data):
     return records(rows(db.execute(query), "Department", "Employee", "Salary"))
 
 
+def active(db, query, data):
+    db.execute("""
+        CREATE TABLE Events(
+            business_id INTEGER, event_type TEXT, occurrences INTEGER,
+            PRIMARY KEY(business_id, event_type)
+        )
+    """)
+    ids, events, counts = map(values, data.split("|"))
+    db.executemany("INSERT INTO Events VALUES(?,?,?)", zip(map(int, ids), events, map(int, counts), strict=True))
+    return records(rows(db.execute(query), "business_id"))
+
+
+def products(db, query, data):
+    db.execute("CREATE TABLE Activities(sell_date TEXT, product TEXT)")
+    dates, labels = map(values, data.split("|"))
+    db.executemany("INSERT INTO Activities VALUES(?,?)", zip(dates, labels, strict=True))
+    return records(rows(db.execute(query), "sell_date", "num_sold", "products"))
+
+
 FIXTURES = {
     421: exams,
     715: triangles,
@@ -116,4 +135,6 @@ FIXTURES = {
     752: consecutive,
     863: processing,
     885: top_three,
+    907: active,
+    908: products,
 }

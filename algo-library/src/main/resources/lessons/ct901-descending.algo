@@ -1,0 +1,53 @@
+name=字符串中的查找与替换 · 按起点逆序改写
+topics=字符串
+format=四行依次输入原串、从零起算的下标数组、源词列表、目标词列表。列表用空格分隔，无操作时后三行都写 []。输出新串。
+boundary=原串长 1 至 50，至多 15 组操作，词长 1 至 12，均为小写字母。下标必须有效，实际匹配范围互不重叠。
+template=public String findReplaceString(String s,int[] ix,String[] src,String[] dst) {\n    int n = s.length();\n    List<Integer> order = new ArrayList<>();\n    for (int i=0;i<ix.length;i++) {\n        int pos = ix[i];\n        if (s.startsWith(src[i],pos)) {\n            order.add(i);\n        }\n    }\n    order.sort((a,b)->Integer.compare(ix[b],ix[a]));\n    StringBuilder out = new StringBuilder(s);\n    for (int k:order) {\n        int pos = ix[k];\n        int end = pos+src[k].length();\n        out.replace(pos,end,dst[k]);\n    }\n    return out.toString();\n}
+lc=833
+difficulty=2
+slug=find-and-replace-in-string
+scene=先替换最靠右的一段，观察它变长时左侧尚未执行的操作为何不必重算下标。
+pre=一次替换只影响它自己及之后位置的坐标。
+idea=收集原串中成功匹配的操作，按起点从大到小排序。依次在原串副本中替换相应区间。
+proof=每次改写的区域都位于所有待执行区间之后，不会改变它们的内容与起始下标。因此下一次操作仍可沿用原坐标，最终所有匹配都被替换一次。
+vars=order 保存有效操作的编号，pos 和 end 是当前替换区间的边界，out 是正在改写的副本。
+invariant=尚未执行的每个成功匹配区间均保持原有内容与坐标。
+time=O(L+k log k+kM+M)，L 是源词总长，k 为匹配数，M 为原串与全部目标词的长度总和。
+space=O(k+M)，存储操作顺序及字符串副本。
+mistakes=必须先在原串中筛出有效操作。若在改写后再匹配，原本失败的长词可能意外命中。
+pitch=把所有有效操作按下标逆序执行，靠右的变化不会扰动左侧坐标。
+case=abcd|0 2|a cd|eee ffff => eeebffff
+case=abcd|2 0|cd ax|x z => abx
+case=abc|2|ca|bb => abc
+case=a|[]|[]|[] => a
+run=String a=in.line(); int[] ix=in.ints(); String[] src=in.words(),dst=in.words(); in.check(a.matches("[a-z]{1,50}") && ix.length<=15 && src.length==ix.length && dst.length==ix.length,"请检查原串与操作数量。"); boolean[] used=new boolean[a.length()]; for(int i=0;i<ix.length;i++){ int at=in.range(ix[i],0,a.length()-1); in.check(src[i].matches("[a-z]{1,12}") && dst[i].matches("[a-z]{1,12}"),"每个词含 1 至 12 个小写字母。"); if(a.startsWith(src[i],at))for(int k=at;k<at+src[i].length();k++){ in.check(!used[k],"实际匹配的范围不得重叠。"); used[k]=true; } } return s.findReplaceString(a,ix,src,dst);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String findReplaceString(String s,int[] ix,String[] src,String[] dst) { // 在原始坐标上同时完成替换。
+        //< __view.begin("").lane("s", STRING, s).lane("ix", ARRAY, ix).lane("src", ARRAY, src).lane("dst", ARRAY, dst).show().step(START, "固定原串长度。");
+        int n = s.length(); // 固定原串长度。
+        List<Integer> order = new ArrayList<>(); // 准备保存有效操作编号。
+        for (int i=0;i<ix.length;i++) { // 逐项核对操作。
+            int pos = ix[i]; // 读取原始下标。
+            //> __view.begin("").scalar("i", i).scalar("pos", pos).lane("s", STRING, s, "pos", pos).show().quiz("本次从哪个下标开始核对？", pos, "读取原始下标。").step(READ, "读取原始下标。");
+            //< __view.begin("").scalar("pos", pos).lane("s", STRING, s, "pos", pos).lane("src", ARRAY, src, "i", i).show().step(COMPARE, "始终在原串上匹配。");
+            if (s.startsWith(src[i],pos)) { // 始终在原串上匹配。
+                order.add(i); // 只登记原始匹配。
+                //> __view.begin("").scalar("i", i).lane("order", ARRAY, order).show().step(WRITE, "只登记原始匹配。");
+            }
+        }
+        order.sort((a,b)->Integer.compare(ix[b],ix[a])); // 先做位置靠右的操作。
+        //> __view.begin("").lane("order", ARRAY, order).lane("ix", ARRAY, ix).show().step(WRITE, "先做位置靠右的操作。");
+        StringBuilder out = new StringBuilder(s); // 在副本上改写。
+        //> __view.begin("").lane("out", STRING, out).scalar("n", n).show().step(WRITE, "在副本上改写。");
+        for (int k:order) { // 按降序执行操作。
+            int pos = ix[k]; // 原起点仍有效。
+            //> __view.begin("").scalar("pos", pos).scalar("k", k).show().step(READ, "原起点仍有效。");
+            int end = pos+src[k].length(); // 求出原区间的右开界。
+            //> __view.begin("").scalar("pos", pos).scalar("end", end).show().step(WRITE, "求出原区间的右开界。");
+            out.replace(pos,end,dst[k]); // 替换当前区间。
+            //> __view.begin("").lane("out", STRING, out).scalar("pos", pos).scalar("end", end).show().step(WRITE, "替换当前区间。");
+        }
+        //< __view.begin("").lane("out", STRING, out).show().step(RETURN_FUNCTION, "从右往左完成全部改写。");
+        return out.toString(); // 从右往左完成全部改写。
+    }

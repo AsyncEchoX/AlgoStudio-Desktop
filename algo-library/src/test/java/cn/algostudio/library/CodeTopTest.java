@@ -130,7 +130,15 @@ class CodeTopTest {
             if (e.rank()<=100) assertSame(e,CodeTop.top100().get(e.rank()-1));
             if (e.rank()<=300) assertSame(e,CodeTop.top300().get(e.rank()-1));
             if (e.key().chars().allMatch(Character::isDigit)) {
-                var real=Catalog.byNumber(Integer.parseInt(e.key())).orElseThrow();
+                var target=Problem.of(e.lesson());
+                if (e.rank()==908) {
+                    assertEquals("1485",e.key());
+                    assertEquals("1484",target.code());
+                    assertEquals("group-sold-products-by-the-date",target.slug());
+                    assertTrue(Catalog.byNumber(1485).isEmpty());
+                    assertEquals("1485",CodeTopFrequency.of(e.lessonId()).key());
+                } else assertEquals(e.key(),target.code(),e.key());
+                var real=Catalog.byNumber(Integer.parseInt(target.code())).orElseThrow();
                 assertEquals(e,CodeTop.forProblem(real.id()).orElseThrow(),e.key());
             }
         }

@@ -1,0 +1,60 @@
+name=字符串中的查找与替换 · 标记后顺序生成
+topics=字符串
+format=四行依次输入原串、从零起算的下标数组、源词列表、目标词列表。列表用空格分隔，无操作时后三行都写 []。输出新串。
+boundary=原串长 1 至 50，至多 15 组操作，词长 1 至 12，均为小写字母。下标必须有效，实际匹配范围互不重叠。
+template=public String findReplaceString(String s,int[] ix,String[] src,String[] dst) {\n    int n = s.length();\n    int[] mark = new int[n];\n    for (int i=0;i<ix.length;i++) {\n        int pos = ix[i];\n        if (s.startsWith(src[i],pos)) {\n            mark[pos] = i+1;\n        }\n    }\n    int p = 0;\n    StringBuilder out = new StringBuilder();\n    while (p<n) {\n        int k = mark[p]-1;\n        if (k>=0) {\n            out.append(dst[k]);\n            p += src[k].length();\n        } else {\n            out.append(s.charAt(p));\n            p++;\n        }\n    }\n    return out.toString();\n}
+lc=833
+difficulty=2
+slug=find-and-replace-in-string
+scene=将已匹配的操作编号放在原字符串下方，遇到标记就输出目标词并一次越过原词。
+pre=起点和跳过的长度都由原串决定，目标词长度只影响输出。
+idea=先按原下标标记成功操作，再顺序读取，遇到标记就追加目标词并跳过源词，否则复制一个字符。
+proof=成功范围互不重叠，跳过的源词内部没有其他有效起点。扫描把原串分成互不重复的替换块与普通字符，逐段输出就是同时替换的结果。
+vars=mark 用编号加一记录匹配，零表示无操作，p 指向未处理原串，out 为已生成部分。
+invariant=每轮开始时下标 p 之前的原串都已按要求恰好处理一次。
+time=O(n+L+R)，n 为原长，L 是源词总长度，R 是输出长度。
+space=O(n+R)，保存标记表和结果缓冲区。
+mistakes=不能按目标词长度推进原串游标，必须跳过源词的长度。
+pitch=我先把匹配结果钉在原始下标上，再沿原串一次生成答案。
+case=abcd|0 2|a cd|eee ffff => eeebffff
+case=abcd|2 0|cd ax|x z => abx
+case=abc|2|ca|bb => abc
+case=a|[]|[]|[] => a
+run=String a=in.line(); int[] ix=in.ints(); String[] src=in.words(),dst=in.words(); in.check(a.matches("[a-z]{1,50}") && ix.length<=15 && src.length==ix.length && dst.length==ix.length,"请检查原串与操作数量。"); boolean[] used=new boolean[a.length()]; for(int i=0;i<ix.length;i++){ int at=in.range(ix[i],0,a.length()-1); in.check(src[i].matches("[a-z]{1,12}") && dst[i].matches("[a-z]{1,12}"),"每个词含 1 至 12 个小写字母。"); if(a.startsWith(src[i],at))for(int k=at;k<at+src[i].length();k++){ in.check(!used[k],"实际匹配的范围不得重叠。"); used[k]=true; } } return s.findReplaceString(a,ix,src,dst);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String findReplaceString(String s,int[] ix,String[] src,String[] dst) { // 在原始坐标上同时完成替换。
+        //< __view.begin("").lane("s", STRING, s).lane("ix", ARRAY, ix).lane("src", ARRAY, src).lane("dst", ARRAY, dst).show().step(START, "固定原串长度。");
+        int n = s.length(); // 固定原串长度。
+        int[] mark = new int[n]; // 零表示该位置没有替换。
+        for (int i=0;i<ix.length;i++) { // 逐项核对操作。
+            int pos = ix[i]; // 读取原始下标。
+            //> __view.begin("").scalar("i", i).scalar("pos", pos).lane("s", STRING, s, "pos", pos).show().quiz("本次从哪个下标开始核对？", pos, "读取原始下标。").step(READ, "读取原始下标。");
+            //< __view.begin("").scalar("pos", pos).lane("s", STRING, s, "pos", pos).lane("src", ARRAY, src, "i", i).show().step(COMPARE, "始终在原串上匹配。");
+            if (s.startsWith(src[i],pos)) { // 始终在原串上匹配。
+                mark[pos] = i+1; // 用正数记录成功匹配的编号。
+                //> __view.begin("").lane("mark", ARRAY, mark, "pos", pos).scalar("i", i).show().step(WRITE, "用正数记录成功匹配的编号。");
+            }
+        }
+        int p = 0; // 从原串起点生成结果。
+        StringBuilder out = new StringBuilder(); // 缓冲区只追加结果。
+        //< __view.begin("").scalar("p", p).scalar("n", n).lane("out", STRING, out).show().step(COMPARE, "检查是否已经消费全部原串。");
+        while (p<n) { // 检查是否已经消费全部原串。
+            int k = mark[p]-1; // 还原操作下标。
+            //> __view.begin("").lane("mark", ARRAY, mark, "p", p).scalar("p", p).scalar("k", k).show().step(READ, "还原操作下标。");
+            //< __view.begin("").scalar("p", p).scalar("k", k).show().step(COMPARE, "有效标记对应一次替换。");
+            if (k>=0) { // 有效标记对应一次替换。
+                out.append(dst[k]); // 写入整个目标词。
+                //> __view.begin("").lane("out", STRING, out).lane("dst", ARRAY, dst, "k", k).show().step(WRITE, "写入整个目标词。");
+                p += src[k].length(); // 按源词长度越过输入。
+                //> __view.begin("").scalar("p", p).scalar("k", k).show().step(MOVE_POINTER, "按源词长度越过输入。");
+            } else { // 没有匹配操作。
+                out.append(s.charAt(p)); // 按原样复制一个字符。
+                //> __view.begin("").lane("out", STRING, out).scalar("p", p).show().step(WRITE, "按原样复制一个字符。");
+                p++; // 处理紧邻的下一项。
+                //> __view.begin("").scalar("p", p).show().step(MOVE_POINTER, "处理紧邻的下一项。");
+            }
+        }
+        //< __view.begin("").lane("out", STRING, out).show().step(RETURN_FUNCTION, "返回顺序生成的字符串。");
+        return out.toString(); // 返回顺序生成的字符串。
+    }

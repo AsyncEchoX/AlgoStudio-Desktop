@@ -1,0 +1,77 @@
+name=按日期分组销售产品 · 联合排序与分段去重
+topics=哈希表,字符串
+format=第一行输入空格分隔的日期，格式为 YYYY-MM-DD，第二行按相同顺序输入产品名。空表两行均写 []。每条结果包含日期、数量、逗号连接的名称，字段间用空格分隔。
+lc=1484
+slug=group-sold-products-by-the-date
+difficulty=1
+boundary=演示最多 32 条销售记录，公历日期的年份为 0001 至 9999，产品名含 1 至 24 个英文字母或连字符，至少含一个字母，按 ASCII 区分大小写。空表返回空列表。
+scene=把销售记录先按日期再按产品排列，观察重复销售怎样变成相邻项。
+pre=联合排序后每个日期的记录连续，同一日期的重复产品也排在一起。
+idea=生成记录编号，按日期和名称排序。逐段扫描一个日期内的记录，只在名称改变时追加产品并计数，日期改变就输出整段。
+proof=同一天的每种产品在排序后形成唯一连续段，所以只取每段首个名称就能准确去重。日期和产品都依次递增，无需再次排序。
+vars=order 保存排序后的记录编号，day 是当前段日期，last 记录前一个已计入的产品，count 是不同产品数。
+invariant=内层扫描时，清单包含本段已处理的每种产品一次且有序，计数与清单长度一致。
+time=O(n log n)。固定长度字段的联合排序占主导，随后线性扫描与连接。
+space=O(n)。保存排序编号、当前日产品清单和最终结果。
+mistakes=开始新日期后要重置前一个产品，否则不同天恰好相同的产品会被漏掉。
+pitch=我用日期和名称联合排序把同一产品集中在一起，再按日期逐段扫描，遇到新名称才计数。
+template=public List<String> groupProducts(String[] dates, String[] products) {\n    int n = dates.length;\n    List<String> out = new ArrayList<>();\n    Integer[] order = new Integer[n];\n    for (int j = 0; j < n; ++j) {\n        order[j] = j;\n    }\n    Arrays.sort(order, Comparator.comparing((Integer x) -> dates[x]).thenComparing(x -> products[x]));\n    int i = 0;\n    while (i < n) {\n        String day = dates[order[i]];\n        String last = "";\n        int count = 0;\n        StringJoiner text = new StringJoiner(",");\n        while (i < n && dates[order[i]].equals(day)) {\n            String name = products[order[i]];\n            if (!name.equals(last)) {\n                last = name;\n                text.add(name);\n                count += 1;\n            }\n            i += 1;\n        }\n        String row = day + " " + count + " " + text;\n        out.add(row);\n    }\n    return out;\n}
+case=2020-05-30 2020-06-01 2020-05-30 2020-05-30 2020-05-30|Headphone Book Basketball T-Shirt Basketball => [2020-05-30 3 Basketball,Headphone,T-Shirt, 2020-06-01 1 Book]
+case=2024-02-29 2024-02-29|Book Book => [2024-02-29 1 Book]
+case=2021-01-01 2020-12-31|a Z => [2020-12-31 1 Z, 2021-01-01 1 a]
+case=2000-02-29 2000-02-29|abc ABC => [2000-02-29 2 ABC,abc]
+case=[]|[] => []
+run=String[] dates=in.words(), names=in.words(); in.check(dates.length <= 32 && dates.length == names.length,"两列记录长度无效。"); for(String s0:names)in.check(s0.matches("[a-zA-Z-]{1,24}")&&!s0.replace("-","").isEmpty(),"产品名无效。"); for(String x:dates){in.check(x.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"),"日期格式无效。"); int y=in.range(Integer.parseInt(x.substring(0,4)),1,9999),m=in.range(Integer.parseInt(x.substring(5,7)),1,12);  int[] days={31,28,31,30,31,30,31,31,30,31,30,31}; if(y%400==0 || y%4==0 && y%100!=0)days[1]++; in.range(Integer.parseInt(x.substring(8)),1,days[m-1]);} return s.groupProducts(dates,names);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> groupProducts(String[] dates, String[] products) { // 生成记录编号，按日期和名称排序。逐段扫描一个日期内的记录，只在名称改变时追加产品并计数，日期改变就输出整段。
+        //< __view.begin("").lane("dates",ARRAY,dates).show().quiz("输入数组长度是多少？", dates.length, "按输入顺序逐个计数。").step(START, "把销售记录先按日期再按产品排列，观察重复销售怎样变成相邻项。");
+        int n = dates.length; // 读取元素个数。
+        //> __view.begin("").lane("dates",ARRAY,dates).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        List<String> out = new ArrayList<>(); // 按日期输出销售汇总。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按日期输出销售汇总。");
+        Integer[] order = new Integer[n]; // 使用下标保留原始记录。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "使用下标保留原始记录。");
+        for (int j = 0; j < n; ++j) { // 生成每条销售记录的编号。
+        //> __view.begin("").scalar("j",j).show().step(ENTER_LOOP, "生成每条销售记录的编号。");
+            order[j] = j; // 编号对应两个字段的原下标。
+            //> __view.begin("").lane("order",ARRAY,order,"j",j).show().step(WRITE, "编号对应两个字段的原下标。");
+        }
+        Arrays.sort(order, Comparator.comparing((Integer x) -> dates[x]).thenComparing(x -> products[x])); // 按日期和产品两个键排序。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "按日期和产品两个键排序。");
+        int i = 0; // 从第一条记录开始。
+        //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "从第一条记录开始。");
+        while (i < n) { // 还有尚未处理的日期。
+        //> __view.begin("").lane("order",ARRAY,order,"i",i).show().step(ENTER_LOOP, "还有尚未处理的日期。");
+            String day = dates[order[i]]; // 取下一段日期。
+            //> __view.begin("").scalar("day",day).show().step(UPDATE_VARIABLE, "取下一段日期。");
+            String last = ""; // 新的一天尚未登记产品。
+            //> __view.begin("").scalar("day",day).show().step(UPDATE_VARIABLE, "新的一天尚未登记产品。");
+            int count = 0; // 统计当前日期内不同产品数。
+            //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "统计当前日期内不同产品数。");
+            StringJoiner text = new StringJoiner(","); // 生成逗号分隔的产品清单。
+            //> __view.begin("").scalar("day",day).show().step(UPDATE_VARIABLE, "生成逗号分隔的产品清单。");
+            while (i < n && dates[order[i]].equals(day)) { // 当前记录是否仍属于这一天？
+            //> __view.begin("").scalar("i",i).scalar("day",day).show().step(ENTER_LOOP, "当前记录是否仍属于这一天？");
+                String name = products[order[i]]; // 取出当前产品。
+                //> __view.begin("").scalar("name",name).show().step(UPDATE_VARIABLE, "取出当前产品。");
+                //< __view.begin("").scalar("name",name).scalar("last",last).show().step(COMPARE, "产品名改变时才登记。");
+                if (!name.equals(last)) { // 产品名改变时才登记。
+                    last = name; // 更新刚刚加入的名称。
+                    //> __view.begin("").scalar("last",last).show().step(UPDATE_VARIABLE, "更新刚刚加入的名称。");
+                    text.add(name); // 产品名之间用单个英文逗号。
+                    //> __view.begin("").scalar("name",name).show().step(UPDATE_VARIABLE, "产品名之间用单个英文逗号。");
+                    count += 1; // 计入一种新产品。
+                    //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "计入一种新产品。");
+                }
+                i += 1; // 处理下一条记录。
+                //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "处理下一条记录。");
+            }
+            String row = day + " " + count + " " + text; // 拼成日期、数量和名称清单。
+            //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "拼成日期、数量和名称清单。");
+            out.add(row); // 每个日期追加一次。
+            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "每个日期追加一次。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回按日期排序的销售汇总。");
+        return out; // 返回按日期排序的销售汇总。
+    }

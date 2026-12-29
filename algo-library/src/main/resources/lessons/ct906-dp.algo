@@ -1,0 +1,52 @@
+name=课程表 III · 按选课数记录最早完成时间
+topics=动态规划,贪心
+lc=630
+slug=course-schedule-iii
+difficulty=3
+format=输入一行课程矩阵，每门以空格分隔持续天数和截止日，各门以分号分隔，输出最多可以按期完成的课程数。
+scene=已经有两种上两门课的办法，一个第六天完成，一个第八天完成。若下一门第九天截止，更希望从哪一种状态接续？
+pre=在可行课表中把较早截止的课程调到较晚截止的课程之前不会破坏截止要求。选课数相同时，结束越早留给后面的选择越多。
+idea=按结束期限排序，记录选恰好 k 门的最早结束日。每门从多到少检查已选门数，若接续后未超期就尝试改进多选一门的记录。
+proof=选定当前课时，它可以排在已考虑课程最后，前面最短可行耗时加当前课时长就是最佳候选。若这一候选仍超期便无能选它的方案。不选时直接保留旧状态，两者取小完整。
+vars=finish[k] 记录恰好完成 k 门的最少天数，inf 代表不可行，end 是接上当前课后的完成日。
+invariant=扫描到第 i 门前，表中每个可行值都是只从前 i 门选择对应数量的最小结束日。
+time=O(n²)，排序后各轮至多检查此前的课程数量加一。
+space=O(n)，保存按期限排列的课程与一维结束日表。
+boundary=零门课完成日为零。所有课程都不可行时，扫描答案一定能退回零门。
+mistakes=更新数量必须倒序执行，否则同一门课有可能重复接在刚刚更新的状态后。
+pitch=我关心上完指定门数最早是哪一天。按截止日扫描，尝试把当前课接在旧的最早时间后，只有按时完成时才更新。
+template=public int scheduleCourse(int[][] courses) {\n    int n = courses.length;\n    int[][] a = courses.clone();\n    Arrays.sort(a, Comparator.comparingInt(v -> v[1]));\n    int inf = 1000000000;\n    int[] finish = new int[n + 1];\n    Arrays.fill(finish, inf);\n    finish[0] = 0;\n    for (int i = 0; i < n; ++i) {\n        for (int k = i; k >= 0; --k) {\n            int end = finish[k] + a[i][0];\n            if (end <= a[i][1]) {\n                finish[k + 1] = Math.min(finish[k + 1], end);\n            }\n        }\n    }\n    int best = n;\n    while (finish[best] == inf) {\n        --best;\n    }\n    return best;\n}
+case=100 200;200 1300;1000 1250;2000 3200 => 3
+case=1 2 => 1
+case=3 2;4 3 => 0
+case=5 5;4 6;2 6 => 2
+run=int[][] a=in.grid(); in.range(a.length,1,48); in.range(a[0].length,2,2); for(int[] row:a) for(int v:row) in.range(v,1,10000);  return s.scheduleCourse(a);
+%%
+    public int scheduleCourse(int[][] courses) { // 按选课数记录最早完成时间。
+        int n = courses.length; // 首列是耗时，第二列是截止日。
+        //> t.grid("课程",courses,0,0).step(START,"首列是耗时，第二列是截止日。");
+        int[][] a = courses.clone(); // 保留原课程顺序。
+        Arrays.sort(a, Comparator.comparingInt(v -> v[1])); // 先处理最早截止的课程。
+        //> t.grid("截止日顺序",a,0,1).step(WRITE,"先处理最早截止的课程。");
+        int inf = 1000000000; // 大于任意合法完成日。
+        int[] finish = new int[n + 1]; // 用已完成的课程数索引。
+        Arrays.fill(finish, inf); // 非零门数暂时不可行。
+        finish[0] = 0; // 零门课不占用天数。
+        //> t.row("最早完成日",finish).focus(0).step(WRITE,"零门课不占用天数。");
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            for (int k = i; k >= 0; --k) { // 倒序确保当前课只选择一次。
+                int end = finish[k] + a[i][0]; // 将本课接在最早完成时间后。
+                //< t.grid("截止日顺序",a,i,1).use("最早完成日").focus(k).var("试算完成日",end).quiz("这门课能接在当前方案后吗？",end<=a[i][1],"接续后的日期必须不晚于截止日。").step(COMPARE,"检查是否能按期结束。");
+                if (end <= a[i][1]) { // 检查是否能按期结束。
+                    finish[k + 1] = Math.min(finish[k + 1], end); // 保留更早的结束日。
+                    //> t.row("最早完成日",finish).focus(k+1).deps(k).step(UPDATE_DP,"保留更早的结束日。");
+                }
+            }
+        }
+        int best = n; // 从最多门数开始检查。
+        while (finish[best] == inf) { // 尚无可行课表。
+            --best; // 尝试少上一门。
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

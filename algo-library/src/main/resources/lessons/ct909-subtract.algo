@@ -1,0 +1,89 @@
+name=非重叠矩形中的随机点 · 逐块扣除点数
+topics=基础算法
+format=首行每个矩形给左下与右上坐标 x1 y1 x2 y2，分号分隔。第二行输入从 1 开始的票号序列，空序列写 []。按矩形输入顺序、矩形内先横再纵从小到大编号，输出点列表。
+boundary=课堂含 1 至 12 个矩形，各坐标在 −1000 至 1000，允许单行单列或单点，不能共享整点。至多 24 张票，可重复，最大票号等于整点总数。
+template=private int[][] rects;\nprivate long[] ends;\nprivate long total;\npublic Solution() {}\npublic Solution(int[][] boxes) { prepare(boxes); }\npublic int[] pick() {\n    long ticket = java.util.concurrent.ThreadLocalRandom.current().nextLong(total)+1;\n    return visit(ticket);\n}\npublic List<int[]> simulate(int[][] boxes,int[] tickets) {\n    prepare(boxes);\n    List<int[]> out = new ArrayList<>();\n    for (int ticket:tickets) {\n        int[] point = visit(ticket);\n        out.add(point);\n    }\n    return out;\n}\nprivate void prepare(int[][] boxes) {\n    rects = boxes;\n    total = 0;\n    ends = new long[boxes.length];\n    for (int i=0;i<boxes.length;i++) {\n        int[] b = boxes[i];\n        long size = (b[2]-b[0]+1L)*(b[3]-b[1]+1L);\n        total += size;\n        ends[i] = total;\n    }\n}\nprivate int[] visit(long ticket) {\n    long offset = ticket-1;\n    int i = 0;\n    long size = ends[0];\n    while (offset>=size) {\n        offset -= size;\n        i++;\n        size = ends[i]-ends[i-1];\n    }\n    int[] b = rects[i];\n    int width = b[2]-b[0]+1;\n    int x = b[0]+(int)(offset%width);\n    int y = b[1]+(int)(offset/width);\n    return new int[]{x,y};\n}
+lc=497
+difficulty=2
+slug=random-point-in-non-overlapping-rectangles
+scene=拿着第六张票先跨过四个点的矩形，接着只需要在第二个矩形中查找第二个点。
+pre=从零开始的偏移小于当前块长度时，就落在该块内部。
+idea=均匀抽取票号并减一。只要偏移不小于当前矩形内点数，就扣除此块并前进。剩余偏移给出矩形内的行列。
+proof=每次扣除恰好跳过一个完整矩形且保留目标的相对排名。最终偏移覆盖当前位置所有可能的行列组合，每种组合仅有一张等概率票。
+vars=ticket 是原始票号，i 是当前矩形下标，offset 是相对于剩余矩形的偏移，size 为当前矩形点数。
+invariant=已跳过的点数与 offset 之和始终等于票号减一。
+time=预处理 O(m)，抽取一次最坏 O(m)，只经过覆盖目标之前的矩形。
+space=O(m)，保存矩形与累计的票段信息。
+mistakes=从零起算时，偏移等于当前块长就已经属于下一块，需继续扣除。
+pitch=把票号转成零基排名，每次减去一个完整矩形的容量，直到剩余排名可以直接还原坐标。
+case=0 0 1 1;4 2 5 2|1 4 5 6 => [[0, 0], [1, 1], [4, 2], [5, 2]]
+case=-1 -2 -1 0|1 2 3 2 => [[-1, -2], [-1, -1], [-1, 0], [-1, -1]]
+case=3 4 3 4|1 1 => [[3, 4], [3, 4]]
+case=1 1 2 2|[] => []
+run=int[][] boxes=in.grid(); int[] tickets=in.ints(); in.check(boxes.length>=1 && boxes.length<=12 && tickets.length<=24,"矩形 1 至 12 个，票号至多 24 个。"); int limit=0; for(int i=0;i<boxes.length;i++){ int[] a=boxes[i]; in.check(a.length==4 && a[0]<=a[2] && a[1]<=a[3],"矩形需给出左下与右上坐标。"); for(int v:a) in.range(v,-1000,1000); limit+=(a[2]-a[0]+1)*(a[3]-a[1]+1); for(int k=0;k<i;k++){ int[] b=boxes[k]; in.check(a[2]<b[0] || b[2]<a[0] || a[3]<b[1] || b[3]<a[1],"矩形不能共享整点。"); } } for(int v:tickets) in.range(v,1,limit); return s.simulate(boxes,tickets).toArray(int[][]::new);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    private int[][] rects; // 保存非重叠矩形的边界。
+    private long[] ends; // 累计整点数也就是每个区间最后一张票。
+    private long total; // 保存所有整点的总数。
+    public Solution() {} // 允许课堂先创建空实例再准备输入。
+    public Solution(int[][] boxes) { prepare(boxes); } // 实际使用时由构造器传入矩形。
+    public int[] pick() { // 正式接口每次独立均匀抽取一个票号。
+        long ticket = java.util.concurrent.ThreadLocalRandom.current().nextLong(total)+1; // 从一到总点数均匀采样，重复抽取时不移走已抽到的点。
+        return visit(ticket); // 随机与回放使用同一个票号解码函数。
+    }
+    public List<int[]> simulate(int[][] boxes,int[] tickets) { // 使用固定票号复现多次抽取。
+        //< __view.begin("").grid("boxes", boxes).lane("tickets", ARRAY, tickets).show().step(START, "按矩形输入顺序建立连续票段。");
+        prepare(boxes); // 按矩形输入顺序建立连续票段。
+        List<int[]> out = new ArrayList<>(); // 逐次收集点坐标。
+        //> __view.begin("").scalar("total", total).lane("ends", ARRAY, ends).show().step(WRITE, "逐次收集点坐标。");
+        for (int ticket:tickets) { // 依次回放票号。
+            int[] point = visit(ticket); // 还原对应的一个点。
+            //> __view.begin("").scalar("ticket", ticket).lane("point", ARRAY, point).show().step(READ, "还原对应的一个点。");
+            out.add(point); // 按票号顺序记录抽取结果。
+            //> __view.begin("").lane("out", RESULT, out).show().step(WRITE, "按票号顺序记录抽取结果。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回全部回放结果。");
+        return out; // 返回全部回放结果。
+    }
+    private void prepare(int[][] boxes) { // 重置并统计各矩形点数。
+        rects = boxes; // 保留原始矩形顺序。
+        total = 0; // 总点数从零起算。
+        ends = new long[boxes.length]; // 每个矩形保留一项累计值。
+        for (int i=0;i<boxes.length;i++) { // 为每个矩形分配票段。
+            int[] b = boxes[i]; // 取得当前矩形的四个坐标。
+            //> __view.begin("").lane("b", ARRAY, b).scalar("i", i).grid("boxes", boxes, i, 0).show().step(READ, "取得当前矩形的四个坐标。");
+            long size = (b[2]-b[0]+1L)*(b[3]-b[1]+1L); // 两端都算入横纵坐标数量。
+            //> __view.begin("").scalar("size", size).lane("b", ARRAY, b).show().quiz("当前矩形共有几个整点？", size, "两端都算入横纵坐标数量。").step(WRITE, "两端都算入横纵坐标数量。");
+            total += size; // 把该矩形整点数加入总数。
+            //> __view.begin("").scalar("total", total).scalar("size", size).show().step(UPDATE_VARIABLE, "把该矩形整点数加入总数。");
+            ends[i] = total; // 记录当前矩形最后一张票。
+            //> __view.begin("").scalar("i", i).lane("ends", ARRAY, ends, "i", i).scalar("total", total).show().step(WRITE, "记录当前矩形最后一张票。");
+        }
+    }
+    private int[] visit(long ticket) { // 把一张有效票号解码为对应整点。
+        //< t.enter("visit", ""); __view.begin("").scalar("ticket", ticket).lane("ends", ARRAY, ends).show().step(ENTER_FUNCTION, "将票号换成零基偏移。");
+        long offset = ticket-1; // 将票号换成零基偏移。
+        int i = 0; // 从第一个矩形开始。
+        long size = ends[0]; // 第一个累计数就是首块容量。
+        //> __view.begin("").scalar("size", size).scalar("offset", offset).scalar("i", i).show().step(WRITE, "第一个累计数就是首块容量。");
+        //< __view.begin("").scalar("offset", offset).scalar("size", size).show().step(COMPARE, "当前票属于更靠后的矩形。");
+        while (offset>=size) { // 当前票属于更靠后的矩形。
+            offset -= size; // 去掉当前块的容量。
+            //> __view.begin("").scalar("offset", offset).scalar("size", size).show().step(UPDATE_VARIABLE, "去掉当前块的容量。");
+            i++; // 跳到下一块。
+            //> __view.begin("").scalar("i", i).lane("ends", ARRAY, ends, "i", i).show().step(MOVE_POINTER, "跳到下一块。");
+            size = ends[i]-ends[i-1]; // 相邻累计量相减得到本块点数。
+            //> __view.begin("").scalar("i", i).scalar("size", size).show().step(WRITE, "相邻累计量相减得到本块点数。");
+        }
+        int[] b = rects[i]; // 定位到唯一所属矩形。
+        //> __view.begin("").scalar("i", i).lane("b", ARRAY, b).scalar("offset", offset).show().step(READ, "定位到唯一所属矩形。");
+        int width = b[2]-b[0]+1; // 每行包含两端在内的整点。
+        //> __view.begin("").scalar("width", width).lane("b", ARRAY, b).show().step(WRITE, "每行包含两端在内的整点。");
+        int x = b[0]+(int)(offset%width); // 余数决定列。
+        //> __view.begin("").scalar("x", x).scalar("offset", offset).scalar("width", width).show().step(WRITE, "余数决定列。");
+        int y = b[1]+(int)(offset/width); // 整商决定行。
+        //> __view.begin("").scalar("x", x).scalar("y", y).scalar("offset", offset).scalar("width", width).show().step(WRITE, "整商决定行。");
+        //< __view.begin("").scalar("x", x).scalar("y", y).show().leave(ticket).step(RETURN_FUNCTION, "返回横纵坐标。");
+        return new int[]{x,y}; // 返回横纵坐标。
+    }

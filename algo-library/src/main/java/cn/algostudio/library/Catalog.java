@@ -50,7 +50,7 @@ public final class Catalog {
         return all().stream().filter(l -> l.leetcode()==n && Problem.of(l).code().equals(number))
                 .filter(l -> CodeTop.forProblem(l.id()).map(e -> e.originalId().equals(l.id()) || STARS.contains(l.id())).orElse(true))
                 .min(Comparator.comparingInt(l -> CodeTop.forProblem(l.id())
-                        .map(e -> e.key().equals(number) ? (STARS.contains(l.id()) ? 0 : 1) : 1000)
+                        .map(e -> e.key().matches("[0-9]+") ? (STARS.contains(l.id()) ? 0 : 1) : 1000)
                         .orElseGet(() -> STARS.contains(l.id()) ? 2 : Set.of("range-search","window-max",
                                 "kth-largest","courses","trie","valid-bst","lower").contains(l.id()) ? 3 : 10+l.id().length())));
     }

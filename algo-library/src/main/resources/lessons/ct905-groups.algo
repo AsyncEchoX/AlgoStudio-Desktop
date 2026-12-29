@@ -1,0 +1,61 @@
+name=回旋镖的数量 · 距离排序后分组
+topics=哈希表
+format=一行输入多个点，每点两个整数坐标，点之间以分号分隔。输出有序三元组数量。
+boundary=课堂限制 1 至 12 个互异点，各坐标在 −10000 至 10000。少于三点时答案为零。
+template=public int numberOfBoomerangs(int[][] points) {\n    int n = points.length;\n    int ans = 0;\n    for (int i=0;i<n;i++) {\n        int[] a = new int[n];\n        for (int j=0;j<n;j++) {\n            int dx = points[i][0]-points[j][0];\n            int dy = points[i][1]-points[j][1];\n            int d = dx*dx+dy*dy;\n            a[j] = d;\n        }\n        Arrays.sort(a);\n        int l = 0;\n        while (l<n) {\n            int r = l+1;\n            while (r<n && a[r]==a[l]) {\n                r++;\n            }\n            int k = r-l;\n            ans += k*(k-1);\n            l = r;\n        }\n    }\n    return ans;\n}
+lc=447
+difficulty=1
+slug=number-of-boomerangs
+scene=把同一中心的距离平方排成一行，观察重复出现的连续段怎样决定排列数。
+pre=从 k 个不同点取两个且考虑顺序，共有 k 乘 k 减一的方案。
+idea=固定中心计算全部距离平方。排序后逐段统计相同值的数量，每段独立累计有序选择数。
+proof=排序将等距点全部放在同一段内。每段任意选第一伙伴，第二伙伴剩余 k−1 种选择。零距离仅中心一项，自动贡献零。
+vars=a 是平方距离数组，l 和 r 分隔当前等距段，k 为这段长度，ans 保存总贡献。
+invariant=每次处理新段时，左侧的每个距离组都已完整且仅计入一次。
+time=O(n² log(n+1))，每个中心都要排序 n 个距离。
+space=O(n)，每轮存储一个距离数组。
+mistakes=最后一段也要结算，段长度为一时不应贡献任何排列。
+pitch=把所有等距点排序聚到一起，每段直接按有序选两个的公式求贡献。
+case=0 0;1 0;2 0 => 2
+case=0 0;0 1;1 0;1 1 => 8
+case=1 2 => 0
+case=1 1;1 2;1 4 => 0
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=12,"输入 1 至 12 个点。"); Set<String> seen=new HashSet<>(); for(int[] p:a){ in.check(p.length==2 && seen.add(Arrays.toString(p)),"每点两个坐标且不能重复。"); for(int v:p) in.range(v,-10000,10000); } return s.numberOfBoomerangs(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numberOfBoomerangs(int[][] points) { // 按中心统计有序三元组。
+        //< __view.begin("").grid("points", points).show().step(START, "每个点轮流作为中心。");
+        int n = points.length; // 每个点轮流作为中心。
+        int ans = 0; // 所有中心的贡献合计在这里。
+        for (int i=0;i<n;i++) { // 固定三元组的首项。
+            int[] a = new int[n]; // 存储当前中心的所有距离。
+            for (int j=0;j<n;j++) { // 逐个计算相对于中心的距离。
+                int dx = points[i][0]-points[j][0]; // 计算横向差。
+                //> __view.begin("").scalar("i", i).scalar("j", j).scalar("dx", dx).grid("points", points, j, 0).show().step(READ, "计算横向差。");
+                int dy = points[i][1]-points[j][1]; // 计算纵向差。
+                int d = dx*dx+dy*dy; // 比较距离平方，避免开方误差。
+                //> __view.begin("").scalar("i", i).scalar("j", j).scalar("dx", dx).scalar("dy", dy).scalar("d", d).show().quiz("当前距离平方是多少？", d, "比较距离平方，避免开方误差。").step(WRITE, "比较距离平方，避免开方误差。");
+                a[j] = d; // 登记本项。
+                //> __view.begin("").lane("a", ARRAY, a, "j", j).scalar("j", j).show().step(WRITE, "登记本项。");
+            }
+            Arrays.sort(a); // 把同距点归成连续段。
+            //> __view.begin("").lane("a", ARRAY, a).show().step(WRITE, "把同距点归成连续段。");
+            int l = 0; // 从第一组开始。
+            //< __view.begin("").scalar("l", l).scalar("n", n).lane("a", ARRAY, a).show().step(COMPARE, "处理下一组。");
+            while (l<n) { // 处理下一组。
+                int r = l+1; // 本组至少包含首项。
+                while (r<n && a[r]==a[l]) { // 同距时继续扩展。
+                    r++; // 向右移动开界。
+                    //> __view.begin("").scalar("l", l).scalar("r", r).lane("a", ARRAY, a).show().step(MOVE_POINTER, "向右移动开界。");
+                }
+                int k = r-l; // 得到同距点数。
+                //> __view.begin("").scalar("l", l).scalar("r", r).scalar("k", k).show().step(WRITE, "得到同距点数。");
+                ans += k*(k-1); // 依次选两个不同伙伴。
+                //> __view.begin("").scalar("ans", ans).scalar("k", k).show().step(UPDATE_VARIABLE, "依次选两个不同伙伴。");
+                l = r; // 转向下一组。
+                //> __view.begin("").scalar("l", l).show().step(MOVE_POINTER, "转向下一组。");
+            }
+        }
+        //< __view.begin("").scalar("ans", ans).show().step(RETURN_FUNCTION, "汇总所有中心的贡献。");
+        return ans; // 汇总所有中心的贡献。
+    }

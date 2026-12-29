@@ -1,0 +1,55 @@
+name=带因子的二叉树 · 按根查找另一因子
+topics=动态规划,哈希表
+lc=823
+slug=binary-trees-with-factors
+difficulty=2
+format=输入一行不重复整数，输出满足父子乘积关系的有序二叉树总数对 1000000007 取余的结果。
+scene=把十作为根，先选二作左孩子，再换成五，比较两次需要的右孩子及左右子树选择。
+pre=所有真因子都小于根，排序后可以先得到这些子树的数量。左右子树独立选择，所以配对数相乘。
+idea=每个根先计入只有一个结点的树。遍历所有较小值作为左孩子，整除时查询商是否已经出现，再加入两个子树计数的乘积。
+proof=每棵非叶树都能唯一确定根、左根和右根。左根给定后右根只能是商，因此枚举左根既完整又不会重复。两个方向不同的因子对会分别被访问。
+vars=a 为有序值，index 从值映射到已完成下标，ways 存每个根值的计数，total 汇总所有根。
+invariant=处理第 i 项前，所有较小根值都已经登记在索引中，且对应的计数已经完整。
+time=O(n²) 期望时间，排序后枚举根和左孩子，右孩子按值均摊常数时间查询。
+space=O(n)，保存排序副本、索引和一维计数表。
+boundary=没有合适因子时仍可作为叶子。相同左右根只会枚举一次，子树的不同选择仍按有序乘积统计。
+mistakes=不能一找到配对就额外乘二，遍历全部较小左根已经包含交换后的方向。
+pitch=我先按根值排序，每个值都能单独形成一棵树。枚举左孩子后用商查右孩子，两个已经算好的子树数量相乘并累加。
+template=public int numFactoredBinaryTrees(int[] arr) {\n    int n = arr.length;\n    int[] a = arr.clone();\n    Arrays.sort(a);\n    int mod = 1000000007;\n    long total = 0;\n    long[] ways = new long[n];\n    Map<Integer, Integer> index = new HashMap<>();\n    for (int i = 0; i < n; ++i) {\n        ways[i] = 1;\n        for (int j = 0; j < i; ++j) {\n            if (a[i] % a[j] == 0) {\n                int right = a[i] / a[j];\n                if (index.containsKey(right)) {\n                    int k = index.get(right);\n                    ways[i] = (ways[i] + ways[j] * ways[k]) % mod;\n                }\n            }\n        }\n        index.put(a[i], i);\n        total = (total + ways[i]) % mod;\n    }\n    return (int) total;\n}
+case=2 4 5 10 => 7
+case=2 4 => 3
+case=16 8 4 2 => 23
+case=3 => 1
+run=int[] a=in.ints(); in.range(a.length,1,48); for(int z:a) in.range(z,2,1000000000); in.check(Arrays.stream(a).distinct().count()==a.length,"元素不能重复。"); return s.numFactoredBinaryTrees(a);
+%%
+    public int numFactoredBinaryTrees(int[] arr) { // 按根查找另一因子。
+        int n = arr.length; // 记录输入长度。
+        //> t.row("数组",arr).var("n",n).step(START,"记录输入长度。");
+        int[] a = arr.clone(); // 复制数组，保留输入次序。
+        Arrays.sort(a); // 按数值从小到大排列。
+        //> t.row("有序数组",a).step(WRITE,"按数值从小到大排列。");
+        int mod = 1000000007; // 更新计数时取余。
+        long total = 0; // 按根值累计总数。
+        long[] ways = new long[n]; // 记录每个根值的树数量。
+        Map<Integer, Integer> index = new HashMap<>(); // 只登记已经算完的根。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            ways[i] = 1; // 当前值可以直接作叶子。
+            //> t.row("各根计数",ways).focus(i).step(WRITE,"当前值可以直接作叶子。");
+            for (int j = 0; j < i; ++j) { // 选择一个较小值作左根。
+                //< t.use("有序数组").focus(j,i).quiz("当前左根是根值的因子吗？",a[i]%a[j]==0,"能整除才有整数商。").step(COMPARE,"要求右根是整数。");
+                if (a[i] % a[j] == 0) { // 要求右根是整数。
+                    int right = a[i] / a[j]; // 由乘积反求右根。
+                    if (index.containsKey(right)) { // 检查右根确实存在。
+                        int k = index.get(right); // 定位对应计数。
+                        ways[i] = (ways[i] + ways[j] * ways[k]) % mod; // 左右子树独立选择。
+                        //> t.row("各根计数",ways).focus(i).deps(j,k).var("右根",right).step(UPDATE_DP,"左右子树独立选择。");
+                    }
+                }
+            }
+            index.put(a[i], i); // 登记已完成的根值。
+            total = (total + ways[i]) % mod; // 汇总当前根的全部方案。
+            //> t.row("各根计数",ways).focus(i).var("total",total).step(UPDATE_VARIABLE,"汇总当前根的全部方案。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回最终余数。");
+        return (int) total; // 返回最终余数。
+    }

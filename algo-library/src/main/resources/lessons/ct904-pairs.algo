@@ -1,0 +1,47 @@
+name=中心对称数 · 两端检查旋转配对
+topics=数组与双指针,字符串
+lc=246
+slug=strobogrammatic-number
+difficulty=1
+format=输入一行无多余前导零的十进制串，中心对称输出 true，否则输出 false。
+scene=先检查六一九的首尾，再检查中间的一。把中间换成六后，哪一对会失效？
+pre=旋转半圈后左侧位置与右侧镜像位置对换，成对的两个字符还要满足数字自身的旋转规则。
+idea=左右指针向中间靠拢，逐对检查相同的零、一、八或方向互换的六和九。任意一对不合法就返回失败。
+proof=每个位置在旋转后恰好落在唯一的对称位置，允许的五种配对穷尽全部合法情况。所有配对都通过，当且仅当整个数字旋转后不变。
+vars=left 和 right 指向当前镜像位置，x 与 y 为相应数字，same 和 swap 表示两类可行关系。
+invariant=每次比较前，两指针外侧的数字都已经能正确旋转到相应位置。
+time=O(n)，每对数字只检查一次。
+space=O(1)，只读取两端，未构造旋转副本。
+boundary=奇数长度时两端相遇也要比较，中心只能是零、一或八。
+mistakes=普通回文并不一定能旋转，两个相同的六就不能互相对应。
+pitch=我从两端向内同时读，用五种可能的数字配对检查每一层，连中间的单个数字也按同样规则处理。
+template=public boolean isStrobogrammatic(String num) {\n    int n = num.length();\n    int left = 0;\n    int right = n - 1;\n    while (left <= right) {\n        char x = num.charAt(left);\n        char y = num.charAt(right);\n        boolean same = x == y && (x == '0' || x == '1' || x == '8');\n        boolean swap = (x == '6' && y == '9') || (x == '9' && y == '6');\n        if (!same && !swap) {\n            return false;\n        }\n        ++left;\n        --right;\n    }\n    return true;\n}
+case=69 => true
+case=88 => true
+case=962 => false
+case=6 => false
+case=0 => true
+run=String a=in.line(); in.check(a.matches("[0123456789]{1,50}"),"请检查字符串长度和允许的字符。"); in.check(a.length()==1 || a.charAt(0)!='0',"不能有前导零。"); return s.isStrobogrammatic(a);
+%%
+    public boolean isStrobogrammatic(String num) { // 两端检查旋转配对。
+        int n = num.length(); // 保留数字的原始位数。
+        //> t.row("数字",num).step(START,"保留数字的原始位数。");
+        int left = 0; // 从最左端开始。
+        int right = n - 1; // 镜像位置始于最右端。
+        while (left <= right) { // 奇数长度也检查中心。
+            char x = num.charAt(left); // 读取左边数字。
+            char y = num.charAt(right); // 读取右边数字。
+            boolean same = x == y && (x == '0' || x == '1' || x == '8'); // 三种数字可以保持原形。
+            boolean swap = (x == '6' && y == '9') || (x == '9' && y == '6'); // 六和九必须互换。
+            //< t.focus(left,right).quiz("这两个位置能互相旋转得到吗？",same||swap,"同形的零一八或互换的六九都合法。").step(COMPARE,"检查当前镜像位置。");
+            if (!same && !swap) { // 检查当前镜像位置。
+                //< t.step(RETURN_FUNCTION,"一对冲突就无法保持原样。");
+                return false; // 一对冲突就无法保持原样。
+            }
+            ++left; // 左端向内移动。
+            --right; // 右端同步靠拢。
+            //> t.var("left",left).var("right",right).step(MOVE_POINTER,"右端同步靠拢。");
+        }
+        //< t.step(RETURN_FUNCTION,"所有配对合法。");
+        return true; // 所有配对合法。
+    }

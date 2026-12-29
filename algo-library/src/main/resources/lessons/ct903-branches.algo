@@ -1,0 +1,118 @@
+name=多线程网页爬虫 · 首跳分组独立搜索
+topics=图论,基础算法
+format=第一行是空格分隔的网址，第二行是用分号分隔的有向边，每项写来源和目标编号，均从零起，无边写 []。第三行输入起点编号。输出站内可达页面列表。
+lc=1242
+slug=web-crawler-multithreaded
+difficulty=2
+boundary=演示 1 至 12 个不同的 http 网址，最长 80 个字符，主机由小写字母或数字组成的段以点或连字符连接，路径可含小写字母、数字、斜线、点、下划线和连字符。最多 24 条有向链接，允许重边和环。只读本地数据，不联网。
+scene=把从起点出发的第一跳按目标页编号分给两名线程，让它们各自搜索完整分支。
+pre=任何非起点的可达页面都能通过一条从起点出发且不再回到起点的简单路径到达。
+idea=两名线程各自领取起点的一部分邻居，在本地栈中独立搜索并维护自己的访问掩码。主线程等待两次搜索结束，按编号合并两组结果与起点。
+proof=可达页面的简单路径有唯一的第一跳，该邻居归属于其中一个线程，其后整条路径都可由该线程搜索。两个分支重叠也无妨，合并用集合并集，故最终不漏不重。
+vars=adj 是只读邻接掩码，stack 与 local 是线程内部的栈与访问标记，part 保存两组最终结果。
+invariant=每个线程内部每个网址至多入栈一次，两个线程的中间访问状态完全分离。
+time=O(n² + nL + E) 总工作量。每名线程最多展开 n 个页面，每个检查 n 个目标位，另需解析链接与网址。
+space=O(nL + n)。两份局部栈分别至多 n 项，邻接表和访问掩码按页存放。
+mistakes=只在第一跳分组，此后不能再限制目标奇偶，否则交错编号的路径会被截断。
+pitch=我按起点的第一条出边分配任务，每个线程独立走到底，最后主线程一次性合并分支结果。
+template=public List<String> crawl(String[] urls, int[][] links, int start) {\n    int n = urls.length;\n    String[] host = new String[n];\n    for (int i = 0; i < n; ++i) {\n        String t = urls[i];\n        int end = t.indexOf('/', 7);\n        if (end < 0) {\n            end = t.length();\n        }\n        host[i] = t.substring(7, end);\n    }\n    int[] adj = new int[n];\n    for (int[] e : links) {\n        int src = e[0];\n        int dst = e[1];\n        if (host[src].equals(host[start]) && host[dst].equals(host[start])) {\n            adj[src] |= 1 << dst;\n        }\n    }\n    int seen = 1 << start;\n    int[] part = new int[2];\n    var jobs = new java.util.concurrent.CompletableFuture<?>[2];\n    for (int worker = 0; worker < 2; ++worker) {\n        int p = worker;\n        jobs[p] = java.util.concurrent.CompletableFuture.runAsync(() -> {\n            int local = 1 << start;\n            Deque<Integer> stack = new ArrayDeque<>();\n            for (int v = 0; v < n; ++v) {\n                if (v != start && v % 2 == p && (adj[start] & (1 << v)) != 0) {\n                    local |= 1 << v;\n                    stack.addLast(v);\n                }\n            }\n            while (!stack.isEmpty()) {\n                int u = stack.removeLast();\n                for (int v = 0; v < n; ++v) {\n                    if ((adj[u] & (1 << v)) != 0 && (local & (1 << v)) == 0) {\n                        local |= 1 << v;\n                        stack.addLast(v);\n                    }\n                }\n            }\n            part[p] = local;\n        }, command -> new Thread(command).start());\n    }\n    for (int id = 0; id < 2; ++id) {\n        jobs[id].join();\n    }\n    int found = 0;\n    for (int id = 0; id < 2; ++id) {\n        found |= part[id];\n    }\n    seen |= found;\n    List<String> out = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        if ((seen & (1 << i)) != 0) {\n            out.add(urls[i]);\n        }\n    }\n    return out;\n}
+case=http://a.io http://a.io/x http://a.io/y http://a.io/z http://b.io|0 1;0 2;1 3;2 3;3 0;2 4|0 => [http://a.io, http://a.io/x, http://a.io/y, http://a.io/z]
+case=http://a http://a.b http://a/p|0 1;1 2|0 => [http://a]
+case=http://x http://x/y|1 0;1 0;0 1|1 => [http://x, http://x/y]
+case=http://x|0 0|0 => [http://x]
+case=http://x http://x/p|[]|1 => [http://x/p]
+run=String[] w=in.words();int[][] e=in.grid();int n=w.length; in.check(n>=1 && n<=12 && new HashSet<>(List.of(w)).size()==n,"网页数量或唯一性无效。"); for(String x:w)in.check(x.length()<=80 && x.matches("http:[/][/][a-z0-9]+([.-][a-z0-9]+)*(/[a-z0-9_./-]*)?"),"网址无效。"); in.check(e.length <= 24 && (e.length == 0 || e[0].length == 2),"链接矩阵格式无效。"); for(int[] p:e)for(int x:p)in.range(x,0,n-1); int start=in.range(in.num(),0,n-1); return s.crawl(w,e,start);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> crawl(String[] urls, int[][] links, int start) { // 两名线程各自领取起点的一部分邻居，在本地栈中独立搜索并维护自己的访问掩码。主线程等待两次搜索结束，按编号合并两组结果与起点。
+        //< __view.begin("").lane("urls",ARRAY,urls).show().quiz("输入数组长度是多少？", urls.length, "按输入顺序逐个计数。").step(START, "把从起点出发的第一跳按目标页编号分给两名线程，让它们各自搜索完整分支。");
+        int n = urls.length; // 读取元素个数。
+        //> __view.begin("").lane("urls",ARRAY,urls).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        String[] host = new String[n]; // 保存各网页的主机部分。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "保存各网页的主机部分。");
+        for (int i = 0; i < n; ++i) { // 先完成本地网址解析。
+        //> __view.begin("").lane("urls",ARRAY,urls,"i",i).show().step(ENTER_LOOP, "先完成本地网址解析。");
+            String t = urls[i]; // 读取当前地址。
+            //> __view.begin("").scalar("t",t).show().step(UPDATE_VARIABLE, "读取当前地址。");
+            int end = t.indexOf('/', 7); // 在协议之后寻找路径开始的位置。
+            //> __view.begin("").scalar("end",end).show().step(UPDATE_VARIABLE, "在协议之后寻找路径开始的位置。");
+            //< __view.begin("").scalar("end",end).show().step(COMPARE, "主机名之后是否没有路径？");
+            if (end < 0) { // 主机名之后是否没有路径？
+                end = t.length(); // 用串尾界定完整主机名。
+                //> __view.begin("").scalar("end",end).show().step(UPDATE_VARIABLE, "用串尾界定完整主机名。");
+            }
+            host[i] = t.substring(7, end); // 取出需要精确匹配的主机名。
+            //> __view.begin("").lane("host",ARRAY,host,"i",i).show().step(UPDATE_VARIABLE, "取出需要精确匹配的主机名。");
+        }
+        int[] adj = new int[n]; // 每个源网页对应一个站内链接掩码。
+        //> __view.begin("").lane("adj",ARRAY,adj).show().step(UPDATE_VARIABLE, "每个源网页对应一个站内链接掩码。");
+        for (int[] e : links) { // 读取离线解析器的所有有向链接。
+        //> __view.begin("").lane("e",ARRAY,e).show().step(ENTER_LOOP, "读取离线解析器的所有有向链接。");
+            int src = e[0]; // 读取来源编号。
+            //> __view.begin("").scalar("src",src).show().step(UPDATE_VARIABLE, "读取来源编号。");
+            int dst = e[1]; // 读取目标编号。
+            //> __view.begin("").scalar("dst",dst).show().step(UPDATE_VARIABLE, "读取目标编号。");
+            //< __view.begin("").lane("host",ARRAY,host,"src",src,"dst",dst).show().step(COMPARE, "排除主机名不同的网页。");
+            if (host[src].equals(host[start]) && host[dst].equals(host[start])) { // 排除主机名不同的网页。
+                adj[src] |= 1 << dst; // 并入目标位，重复链接自然去重。
+                //> __view.begin("").lane("adj",ARRAY,adj,"src",src).show().step(WRITE, "并入目标位，重复链接自然去重。");
+            }
+        }
+        int seen = 1 << start; // 起点本身一定可达。
+        //> __view.begin("").scalar("seen",seen).scalar("start",start).show().step(UPDATE_VARIABLE, "起点本身一定可达。");
+        int[] part = new int[2]; // 两个工作线程分别写自己的位置。
+        //> __view.begin("").lane("part",ARRAY,part).show().step(UPDATE_VARIABLE, "两个工作线程分别写自己的位置。");
+        var jobs = new java.util.concurrent.CompletableFuture<?>[2]; // 保存等待工作完成的句柄。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "保存等待工作完成的句柄。");
+        for (int worker = 0; worker < 2; ++worker) { // 分派两份独立任务。
+        //> __view.begin("").scalar("worker",worker).show().step(ENTER_LOOP, "分派两份独立任务。");
+            int p = worker; // 为当前线程固定分组编号。
+            //> __view.begin("").scalar("p",p).show().step(UPDATE_VARIABLE, "为当前线程固定分组编号。");
+            jobs[p] = java.util.concurrent.CompletableFuture.runAsync(() -> { // 启动只读搜索任务，在主线程统一展示结果。
+                int local = 1 << start; // 本线程独立标记起点，避免重复返回。
+                Deque<Integer> stack = new ArrayDeque<>(); // 各自创建私有搜索栈。
+                for (int v = 0; v < n; ++v) { // 检查所有第一跳目标。
+                    if (v != start && v % 2 == p && (adj[start] & (1 << v)) != 0) { // 首批邻居按页号奇偶分配。
+                        local |= 1 << v; // 标记首批目标。
+                        stack.addLast(v); // 加入本线程的搜索栈。
+                    }
+                }
+                while (!stack.isEmpty()) { // 独立展开本组分支。
+                    int u = stack.removeLast(); // 从本地栈取出下一网页。
+                    for (int v = 0; v < n; ++v) { // 后续允许任意站内目标。
+                        if ((adj[u] & (1 << v)) != 0 && (local & (1 << v)) == 0) { // 存在链接且本线程尚未发现。
+                            local |= 1 << v; // 入栈时就标记，防止环路。
+                            stack.addLast(v); // 将新页面加入本地栈。
+                        }
+                    }
+                }
+                part[p] = local; // 写入本线程独立的可达集。
+            }, command -> new Thread(command).start()); // 为这组任务创建独立工作线程。
+        }
+        for (int id = 0; id < 2; ++id) { // 主线程逐个等待各任务。
+        //> __view.begin("").scalar("id",id).show().step(ENTER_LOOP, "主线程逐个等待各任务。");
+            jobs[id].join(); // 此任务完成后其结果可以安全读取。
+            //> __view.begin("").scalar("id",id).show().step(UPDATE_VARIABLE, "此任务完成后其结果可以安全读取。");
+        }
+        int found = 0; // 准备稳定地回放线程结果。
+        //> __view.begin("").lane("part",ARRAY,part).show().step(UPDATE_VARIABLE, "准备稳定地回放线程结果。");
+        for (int id = 0; id < 2; ++id) { // 以固定的分组编号顺序归并。
+        //> __view.begin("").lane("part",ARRAY,part,"id",id).show().step(ENTER_LOOP, "以固定的分组编号顺序归并。");
+            found |= part[id]; // 合并重复及不同的发现。
+            //> __view.begin("").scalar("found",found).lane("part",ARRAY,part,"id",id).show().step(UPDATE_VARIABLE, "合并重复及不同的发现。");
+        }
+        seen |= found; // 将两个分支结果与起点合并。
+        //> __view.begin("").scalar("seen",seen).scalar("found",found).show().step(UPDATE_VARIABLE, "将两个分支结果与起点合并。");
+        List<String> out = new ArrayList<>(); // 准备输出实际访问到的网址。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备输出实际访问到的网址。");
+        for (int i = 0; i < n; ++i) { // 按原始页号整理结果。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "按原始页号整理结果。");
+            //< __view.begin("").scalar("i",i).scalar("seen",seen).show().step(COMPARE, "该网页是否在合并后的可达集合内？");
+            if ((seen & (1 << i)) != 0) { // 该网页是否在合并后的可达集合内？
+                out.add(urls[i]); // 每个可达网页只保留一次。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "每个可达网页只保留一次。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回确定顺序的站内网页列表。");
+        return out; // 返回确定顺序的站内网页列表。
+    }

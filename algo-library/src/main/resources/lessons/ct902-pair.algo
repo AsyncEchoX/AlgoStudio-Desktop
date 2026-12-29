@@ -1,0 +1,63 @@
+name=带因子的二叉树 · 双指针合并对称因子对
+topics=动态规划,数组与双指针
+lc=823
+slug=binary-trees-with-factors
+difficulty=2
+format=输入一行不重复整数，输出满足父子乘积关系的有序二叉树总数对 1000000007 取余的结果。
+scene=对十六这个根尝试二乘八与四乘四，观察为什么只有第一对要再算一次相反方向。
+pre=正整数升序排列后固定一端，另一端越大乘积越大。利用单调性可以排除无法匹配根值的整批候选。
+idea=在每个根之前放一对首尾指针，乘积偏小就移动左端，偏大就移动右端。相等时统计两棵子树的组合，不同根值再补交换方向。
+proof=偏小时左端即使配当前最大值也不够，偏大时右端配当前最小值仍太大。匹配后两端都没有别的搭档。每个无序因子对恰好发现一次，按两个根值是否相等恢复有序计数。
+vars=left 和 right 围住候选因子，product 为试探乘积，add 是当前配对贡献，ways 为各根树数。
+invariant=每次缩小范围前，被排除的因子已经完成所有有效配对，未处理的配对只可能位于当前区间中。
+time=O(n²)，每个根的两端指针只会相向移动至多 n 次。
+space=O(n)，保存排序副本与根值计数表，查找配对仅用两个指针。
+boundary=两端相遇时仍要检查平方因子。两个接近十亿的值相乘应先转为宽整数。
+mistakes=乘积比较不能先取余，否则大小关系会改变。只有方案数量才需要取模。
+pitch=我先把值排好序，然后对每个根用两端夹逼找因子对。每对只找一次，不同的左右根贡献两种摆放方向。
+template=public int numFactoredBinaryTrees(int[] arr) {\n    int n = arr.length;\n    int[] a = arr.clone();\n    Arrays.sort(a);\n    int mod = 1000000007;\n    long total = 0;\n    long[] ways = new long[n];\n    for (int i = 0; i < n; ++i) {\n        ways[i] = 1;\n        int left = 0;\n        int right = i - 1;\n        while (left <= right) {\n            long product = (long) a[left] * a[right];\n            if (product < a[i]) {\n                ++left;\n            } else {\n                if (product == a[i]) {\n                    long add = ways[left] * ways[right] % mod;\n                    if (left != right) {\n                        add *= 2;\n                    }\n                    ways[i] = (ways[i] + add) % mod;\n                    ++left;\n                }\n                --right;\n            }\n        }\n        total = (total + ways[i]) % mod;\n    }\n    return (int) total;\n}
+case=2 4 5 10 => 7
+case=2 4 => 3
+case=16 8 4 2 => 23
+case=3 => 1
+run=int[] a=in.ints(); in.range(a.length,1,48); for(int z:a) in.range(z,2,1000000000); in.check(Arrays.stream(a).distinct().count()==a.length,"元素不能重复。"); return s.numFactoredBinaryTrees(a);
+%%
+    public int numFactoredBinaryTrees(int[] arr) { // 双指针合并对称因子对。
+        int n = arr.length; // 记录输入长度。
+        //> t.row("数组",arr).var("n",n).step(START,"记录输入长度。");
+        int[] a = arr.clone(); // 复制数组，保留输入次序。
+        Arrays.sort(a); // 按数值从小到大排列。
+        //> t.row("有序数组",a).step(WRITE,"按数值从小到大排列。");
+        int mod = 1000000007; // 更新计数时取余。
+        long total = 0; // 按根值累计总数。
+        long[] ways = new long[n]; // 记录每个根值的树数量。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            ways[i] = 1; // 先加入单结点树。
+            int left = 0; // 最小候选因子。
+            int right = i - 1; // 最大候选必须比根小。
+            while (left <= right) { // 相遇时仍可能是平方。
+                long product = (long) a[left] * a[right]; // 计算真实乘积。
+                //> t.use("有序数组").focus(left,right).var("根",a[i]).quiz("两端乘积能组成当前根吗？",product==a[i],"乘积必须与根值完全相等。").step(READ,"计算真实乘积。");
+                if (product < a[i]) { // 较小端无法找到足够大的搭档。
+                    ++left; // 增大较小端。
+                    //> t.var("left",left).step(MOVE_POINTER,"增大较小端。");
+                } else { // 乘积至少等于目标。
+                    if (product == a[i]) { // 确定一个合法因子对。
+                        long add = ways[left] * ways[right] % mod; // 统计一种摆放方向。
+                        if (left != right) { // 两个根值不同可交换。
+                            add *= 2; // 补上另一方向。
+                        }
+                        ways[i] = (ways[i] + add) % mod; // 合入本根计数。
+                        //> t.row("各根计数",ways).focus(i).var("配对贡献",add).step(UPDATE_DP,"合入本根计数。");
+                        ++left; // 较小端已找到唯一搭档。
+                    }
+                    --right; // 较大端已匹配或肯定过大。
+                    //> t.var("right",right).step(MOVE_POINTER,"较大端已匹配或肯定过大。");
+                }
+            }
+            total = (total + ways[i]) % mod; // 汇总当前根的全部方案。
+            //> t.row("各根计数",ways).focus(i).var("total",total).step(UPDATE_VARIABLE,"汇总当前根的全部方案。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回最终余数。");
+        return (int) total; // 返回最终余数。
+    }

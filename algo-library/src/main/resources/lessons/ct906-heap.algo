@@ -1,0 +1,46 @@
+name=课程表 III · 截止日排序与最大堆替换
+topics=贪心,栈队列与堆
+lc=630
+slug=course-schedule-iii
+difficulty=3
+format=输入一行课程矩阵，每门以空格分隔持续天数和截止日，各门以分号分隔，输出最多可以按期完成的课程数。
+scene=比较五天、四天、两天三门课，若前两门一起上会超期，删去哪一门能让第三门也有机会按时完成？
+pre=任意可行课表中，交换相邻且截止日逆序的两门课仍可行。因此可按截止日统一处理所有选择。
+idea=遍历排序后的课程，先将本课时长计入最大堆与总天数。若总天数超过本课截止日，就从堆中撤掉最长课程并减去对应天数。
+proof=可把堆内最短的任意 k 门视为已处理前缀中选 k 门的最短可行总时长。加入新课后，选 k 门要么沿用旧解，要么取旧的最短 k 减一门再加新课，恰好是新堆最短 k 门。若全部一起超期，增加一门必不可行，而撤掉最长项即可保留此前数量并恢复可行。
+vars=a 是按截止日排序的课程，chosen 保存入选课程的时长，elapsed 是总天数。
+invariant=每轮结束后所选课程按截止日安排均能完成，数量达到当前最大且总用时最小。
+time=O(n log n)，排序后每门至多入堆一次和出堆一次。
+space=O(n)，保存排序副本和所选课程的时长堆。
+boundary=耗时恰等于截止日仍合法。单门时长超过截止日时，它可以刚加入就被删除。
+mistakes=超期时不要固定丢弃新课，撤掉更长的旧课可能给后面留下更多可用时间。
+pitch=我先按截止日排课，每门都暂时接收。如果发现超期，就撤销最耗时的一门，在保持已选数量的前提下把完成时间尽量提前。
+template=public int scheduleCourse(int[][] courses) {\n    int n = courses.length;\n    int[][] a = courses.clone();\n    Arrays.sort(a, Comparator.comparingInt(v -> v[1]));\n    PriorityQueue<Integer> chosen = new PriorityQueue<>(Comparator.reverseOrder());\n    int elapsed = 0;\n    for (int i = 0; i < n; ++i) {\n        int duration = a[i][0];\n        chosen.add(duration);\n        elapsed += duration;\n        if (elapsed > a[i][1]) {\n            int removed = chosen.remove();\n            elapsed -= removed;\n        }\n    }\n    return chosen.size();\n}
+case=100 200;200 1300;1000 1250;2000 3200 => 3
+case=1 2 => 1
+case=3 2;4 3 => 0
+case=5 5;4 6;2 6 => 2
+run=int[][] a=in.grid(); in.range(a.length,1,48); in.range(a[0].length,2,2); for(int[] row:a) for(int v:row) in.range(v,1,10000);  return s.scheduleCourse(a);
+%%
+    public int scheduleCourse(int[][] courses) { // 截止日排序与最大堆替换。
+        int n = courses.length; // 首列是耗时，第二列是截止日。
+        //> t.grid("课程",courses,0,0).step(START,"首列是耗时，第二列是截止日。");
+        int[][] a = courses.clone(); // 保留原课程顺序。
+        Arrays.sort(a, Comparator.comparingInt(v -> v[1])); // 先处理最早截止的课程。
+        //> t.grid("截止日顺序",a,0,1).step(WRITE,"先处理最早截止的课程。");
+        PriorityQueue<Integer> chosen = new PriorityQueue<>(Comparator.reverseOrder()); // 保留时长最大的课程在堆顶。
+        int elapsed = 0; // 尚未占用任何天数。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            int duration = a[i][0]; // 查看当前课时长。
+            chosen.add(duration); // 暂时接纳当前课。
+            elapsed += duration; // 计算新总天数。
+            //> t.grid("截止日顺序",a,i,1).var("总天数",elapsed).var("最长课程",chosen.peek()).quiz("加入本课后是否超期？",elapsed>a[i][1],"总天数大于本课截止日才会超期。").step(UPDATE_VARIABLE,"计算新总天数。");
+            if (elapsed > a[i][1]) { // 所有候选无法同时完成。
+                int removed = chosen.remove(); // 撤掉当前最长课程。
+                elapsed -= removed; // 扣回时长恢复可行课表。
+                //> t.var("撤销时长",removed).var("总天数",elapsed).var("保留数",chosen.size()).step(UPDATE_VARIABLE,"扣回时长恢复可行课表。");
+            }
+        }
+        //< t.var("入选数",chosen.size()).step(RETURN_FUNCTION,"堆中剩余的课程数就是最大值。");
+        return chosen.size(); // 堆中剩余的课程数就是最大值。
+    }
