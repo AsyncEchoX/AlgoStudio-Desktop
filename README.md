@@ -2,7 +2,7 @@
 
 **Windows 11 x64　·　Java 21、C++20、Python 3.14　·　中文离线学习　·　v1.3.0 开发版**
 
-**[云端接手与续跑](docs/CLOUD_HANDOFF.md)**　·　[构建状态](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml)　·　[测试进度](TEST_REPORT.md)　·　[已发布的安装包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/latest)
+**[下载全榜开发构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802/artifacts/18170618730)**　·　[下载校验](#核对文件)　·　[云端接手与续跑](docs/CLOUD_HANDOFF.md)　·　[构建状态](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml)　·　[测试进度](TEST_REPORT.md)　·　[已发布的安装包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/latest)
 
 [2026-12-29 CodeTop 总榜](docs/codetop-20261229.tsv)的 1,160 道题均可运行，含 2,437 种解法，按首选解法分为 107 组。1.3.0 尚未发布，安装或升级请先核对发行页版本。开发者可以在 Linux 云端终端直接检查题库和三语言高亮记录，Windows 下可构建桌面程序。
 
@@ -39,7 +39,7 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 | 随时查阅 | [快捷键](#快捷键) | [常见问题](#常见问题) | [验证结果](#测试和适用范围) |
 | 开发维护 | [源码构建](#从源码构建) | [发布文件复核](#发布文件的复核) | [资料与许可](#维护和参考范围) |
 
-**1.3.0 更新**　侧栏保留 100、300、500 三个直达按钮。从下拉框选 **CodeTop 全榜**，输入 `ct501` 即可练习二叉搜索树的序列化与反序列化。输入 `ct1160` 可看 N 叉树和二叉树如何互相转换。所有题都能在算法分类中找到，可切换至少两种思路。题目页提供中文题意、可复制的输入与输出、榜单出现次数，以及力扣原题或标有说明的关联练习。
+**1.3.0 更新**　侧栏保留 100、300、500 三个直达按钮。从下拉框选 **CodeTop 全榜**，输入 `ct501` 即可练习二叉搜索树的序列化与反序列化。输入 `ct1160` 可看 N 叉树和二叉树如何互相转换。按[九张带步号的实机截图](docs/screenshots/README.md#在全榜中按步练习)试着找到同一行。所有题都能在算法分类中找到，可切换至少两种思路。题目页提供中文题意、可复制的输入与输出、榜单出现次数，以及力扣原题或标有说明的关联练习。
 
 **[拿同一组输入比较解法](docs/METHOD_PRACTICE.md)**　从 `ct614` 的样例 5 开始，两边第 78 步的容器都是 `[3, 0]`。试着预测队列与栈下一次各取出哪个停点。
 
@@ -62,6 +62,16 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 Get-FileHash -Algorithm SHA256 -LiteralPath .\AlgoStudio-Setup-1.3.0-x64.exe
 Get-Content -LiteralPath .\SHA256SUMS.txt
 ~~~
+
+如果使用 [1,160 题的 Windows 开发构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802/artifacts/18170618730)，GitHub 的下载文件与包内便携版可能同名。先将外层压缩包另存为 `AlgoStudio-Download.zip`，核对[本次构建的文件清单](docs/reports/windows/1160/package.tsv)。末行 `artifact-18170618730.zip` 表示 GitHub 的外层文件，其余四行是解压后会得到的文件。下载时请登录可读取仓库的 GitHub 账号。GitHub 记录的到期时间为 2027 年 3 月 29 日 17:13 UTC，之后可按[构建说明](#从源码构建)生成程序。验收状态见[本次运行](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802)和[测试报告](TEST_REPORT.md)。
+
+在可信的本项目源码根目录打开 PowerShell，可以用[只读脚本](tools/verify-download.ps1)一次核对两层。把命令中的路径换成实际下载位置。它不解压文件，不联网，也不启动安装程序。只想核对一个内层文件时，传入保留原名的文件。
+
+~~~powershell
+.\tools\verify-download.ps1 -Path "$HOME\Downloads\AlgoStudio-Download.zip"
+~~~
+
+通过后将外层 ZIP 解压到新的文件夹。使用便携版时，再把其中的 `AlgoStudio-Windows-x64.zip` 完整解压到另一个目录。其他版本的验证请使用相应版本的清单。
 
 ### 旧版、学习记录与卸载
 
