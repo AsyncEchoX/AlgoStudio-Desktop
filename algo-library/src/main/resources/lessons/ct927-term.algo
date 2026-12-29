@@ -1,0 +1,50 @@
+name=笨阶乘 · 保留待结算的乘除项
+topics=数学
+format=一行输入正整数 n，输出笨阶乘的计算结果。
+boundary=课堂输入为 1 至 100，表达式可能在任意运算之后结束，中间乘积可用整数保存。
+template=public int clumsy(int n) {\n    int term = n;\n    int total = 0;\n    for (int x=n-1;x>=1;x--) {\n        int op = (n-1-x)%4;\n        if (op==0) {\n            term *= x;\n        } else if (op==1) {\n            term /= x;\n        } else {\n            total += term;\n            term = op==2 ? x : -x;\n        }\n    }\n    return total+term;\n}
+lc=1006
+difficulty=2
+slug=clumsy-factorial
+scene=读到减号后先保存负的下一项，让后面的乘除只作用在它上面。
+pre=乘除优先级高于加减，遇到加减号才应把上一段计入总和。
+idea=从 n 开始逐项读取，乘除直接更新当前带符号项。遇加减就结清上一项并用新符号开头，最后加上未结项。
+proof=乘除不跨越加减号，带符号的整数除法向零截断等于先对正数取整再带回符号。因此每次结算都符合原表达式的优先级。
+vars=term 是尚未结算的带符号项，total 是已结算之和，op 为当前运算序号，x 是下一数字。
+invariant=已读部分的值等于 total 加 term，只有 term 还可能被后面的乘除改变。
+time=O(n)，依次读取 n−1 个运算。
+space=O(1)，只保留一个待结项和一个总和。
+mistakes=带负号的项应向零截断，Python 对负数直接整除会向下取整而多减一。
+pitch=我把乘除延续在同一项上，读到加减时才结算上一段，兼顾优先级和符号。
+case=10 => 12
+case=1 => 1
+case=4 => 7
+case=7 => 6
+case=8 => 9
+run=return s.clumsy(in.range(in.num(),1,100));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int clumsy(int n) { // 计算降序交替表达式的整数值。
+        //< __view.begin("").scalar("n", n).show().step(START, "首项先保留。");
+        int term = n; // 首项先保留。
+        int total = 0; // 没有已经结算的项。
+        for (int x=n-1;x>=1;x--) { // 依次读入更小的数字。
+            int op = (n-1-x)%4; // 运算按四个符号循环。
+            //> __view.begin("").scalar("x", x).scalar("op", op).scalar("term", term).scalar("total", total).show().quiz("本轮使用几号运算？", op, "运算按四个符号循环。").step(WRITE, "运算按四个符号循环。");
+            //< __view.begin("").scalar("op", op).show().step(COMPARE, "零号表示乘法。");
+            if (op==0) { // 零号表示乘法。
+                term *= x; // 当前项乘以下一个数。
+                //> __view.begin("").scalar("x", x).scalar("term", term).show().step(UPDATE_VARIABLE, "当前项乘以下一个数。");
+            } else if (op==1) { // 一号表示除法。
+                term /= x; // 带符号项按绝对值整除后恢复符号。
+                //> __view.begin("").scalar("term", term).scalar("x", x).show().step(UPDATE_VARIABLE, "带符号项按绝对值整除后恢复符号。");
+            } else { // 加减号将相邻两项分开。
+                total += term; // 结算此前的乘除段。
+                //> __view.begin("").scalar("term", term).scalar("total", total).show().step(UPDATE_VARIABLE, "结算此前的乘除段。");
+                term = op==2 ? x : -x; // 用新符号建立下一项。
+                //> __view.begin("").scalar("x", x).scalar("op", op).scalar("term", term).show().step(WRITE, "用新符号建立下一项。");
+            }
+        }
+        //< __view.begin("").scalar("total", total).scalar("term", term).show().step(RETURN_FUNCTION, "最后一项也需要计入总和。");
+        return total+term; // 最后一项也需要计入总和。
+    }

@@ -1,0 +1,65 @@
+name=串联字符串的最大长度 · 可行字符集合扩展
+topics=递归与回溯
+format=一行输入空格分隔的单词。输出最长合法串的长度。
+boundary=课堂含 1 至 7 个单词，每个词由 1 至 12 个小写字母组成，单词内部也可能有重复。
+template=public int maxLength(List<String> words) {\n    List<Integer> states = new ArrayList<>();\n    states.add(0);\n    int best = 0;\n    for (String word:words) {\n        int mask = 0;\n        for (char c:word.toCharArray()) {\n            int bit = 1<<(c-'a');\n            if ((mask&bit)!=0) {\n                mask = 0;\n                break;\n            }\n            mask |= bit;\n        }\n        if (mask!=0) {\n            int limit = states.size();\n            for (int i=0;i<limit;i++) {\n                int old = states.get(i);\n                if ((old&mask)==0) {\n                    int joined = old|mask;\n                    states.add(joined);\n                    best = Math.max(best,Integer.bitCount(joined));\n                }\n            }\n        }\n    }\n    return best;\n}
+lc=1239
+difficulty=2
+slug=maximum-length-of-a-concatenated-string-with-unique-characters
+scene=先保留空串的字符集合。处理 iq 时，它既能独立成串，也能接在 un 后方。
+pre=不同字母占据整数中的不同位，两个掩码按位与非零就有共同字母。
+idea=将每个词压为字母掩码，词内重复则跳过。把当前词与此前每个无冲突的状态合并，并保留原状态表示不选。
+proof=空状态对应未选任何词。对每个词，所有合法子序列要么不选它，要么由一个不含其字母的旧状态接入它。两类都保留，所以最大置位数是答案。
+vars=states 是可行掩码列表，mask 是当前词，limit 固定旧状态数量，best 为最大长度。
+invariant=处理完一个前缀后，列表覆盖该前缀所有合法子序列的字母集合。
+time=O(L+2ⁿ)，L 为输入总字符数，n 为单词数，每步至多将状态数翻倍。
+space=O(2ⁿ)，最坏所有组合均合法。
+mistakes=词内重复在按位或后会被隐藏，要在加入每一个字母前检查它是否已出现。
+pitch=把合法组合压成字母集合，用按位与判断冲突、按位或扩展组合。
+case=un iq ue => 4
+case=cha r act ers => 6
+case=aa bb => 0
+case=abc => 3
+run=String[] a=in.words(); in.check(a.length>=1 && a.length<=7,"课堂输入 1 至 7 个单词。"); for(String x:a) in.check(x.matches("[a-z]{1,12}"),"每词 1 至 12 个小写字母。"); return s.maxLength(Arrays.asList(a));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxLength(List<String> words) { // 求不含重复字母的最长串联长度。
+        //< __view.begin("").lane("words", ARRAY, words).show().step(START, "保存可行组合。");
+        List<Integer> states = new ArrayList<>(); // 保存可行组合。
+        states.add(0); // 空串也可作为起点。
+        //> __view.begin("").lane("states", ARRAY, states).show().step(WRITE, "空串也可作为起点。");
+        int best = 0; // 目前只能选空串。
+        for (String word:words) { // 按原序尝试新词。
+            int mask = 0; // 新词还未记录字母。
+            for (char c:word.toCharArray()) { // 逐字检查词内冲突。
+                int bit = 1<<(c-'a'); // 把当前字母映射为单独一位。
+                //> __view.begin("").scalar("c", c).scalar("bit", bit).scalar("mask", mask).show().step(READ, "把当前字母映射为单独一位。");
+                //< __view.begin("").scalar("mask", mask).scalar("bit", bit).show().step(COMPARE, "同一字母已经出现。");
+                if ((mask&bit)!=0) { // 同一字母已经出现。
+                    mask = 0; // 用零标记无效的非空词。
+                    //> __view.begin("").scalar("mask", mask).scalar("word", word).show().step(WRITE, "用零标记无效的非空词。");
+                    break; // 停止解析无效词。
+                }
+                mask |= bit; // 加入新字母。
+                //> __view.begin("").scalar("mask", mask).scalar("bit", bit).show().step(WRITE, "加入新字母。");
+            }
+            if (mask!=0) { // 只有词内互异才能参与组合。
+                int limit = states.size(); // 固定本轮开始前的状态数。
+                //> __view.begin("").scalar("limit", limit).lane("states", ARRAY, states).show().quiz("本轮有几个旧状态？", limit, "固定本轮开始前的状态数。").step(READ, "固定本轮开始前的状态数。");
+                for (int i=0;i<limit;i++) { // 只从旧组合出发。
+                    int old = states.get(i); // 读取一组已选字母。
+                    //> __view.begin("").scalar("old", old).scalar("i", i).scalar("mask", mask).show().step(READ, "读取一组已选字母。");
+                    if ((old&mask)==0) { // 没有交集才能接入。
+                        int joined = old|mask; // 合并两个互斥的字母集合。
+                        //> __view.begin("").scalar("joined", joined).scalar("old", old).scalar("mask", mask).show().step(WRITE, "合并两个互斥的字母集合。");
+                        states.add(joined); // 保留新增的合法状态。
+                        //> __view.begin("").lane("states", ARRAY, states).scalar("joined", joined).show().step(WRITE, "保留新增的合法状态。");
+                        best = Math.max(best,Integer.bitCount(joined)); // 用置位数更新长度。
+                        //> __view.begin("").scalar("best", best).scalar("joined", joined).show().step(UPDATE_VARIABLE, "用置位数更新长度。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("best", best).show().step(RETURN_FUNCTION, "返回最大的字母数量。");
+        return best; // 返回最大的字母数量。
+    }

@@ -1,0 +1,70 @@
+name=设计浏览器历史记录 · 有效长度与游标
+topics=栈队列与堆,数组与双指针
+format=第一行首页名，第二行空格分隔的操作名，第三行依次给出各次操作的网页名称或步数。空操作时后两行都写 []。只输出 back 和 forward 的页面名。
+lc=1472
+slug=design-browser-history
+difficulty=2
+boundary=演示 0 至 28 条操作，页面名由 1 至 32 个英文字母、数字、点、斜线或连字符组成。步数是 1 至 1000000 的十进制整数。不会越过最早或最晚的可用页面，仅模拟记录，不联网。
+scene=退回旧页面后再打开新页面，观察原来的前进分支怎样被逻辑删除。
+pre=只要知道历史的有效末端，旧页面即使留在存储区中也不再允许访问。
+idea=给历史数组预留足够空间，记录当前位置和最后有效下标。访问时覆盖下一个位置并同步更新末端，移动时通过最大最小值限制游标。
+proof=初始只有首页。访问新页时保留到当前页为止的前缀并添加一个新页，恰好实现删除前进记录。两种移动只在有效区间内改变当前位置，因此总能得到正确页面。
+vars=pages 保存历史数组，pos 是当前下标，last 是最后有效页面下标，out 只记录移动结果。
+invariant=当前下标位于零与 last 之间，只有该闭区间内的记录仍可访问。
+time=O(n)。预分配数组后每个操作只需常数次计算，页面长度固定有界。
+space=O(n)。历史数组最多 n 加一项，输出最多 n 项。
+mistakes=后退本身不能清除前进历史，只在访问新页面时才缩短有效记录。
+pitch=我用数组和两个下标管理历史，访问新页就刷新有效末端，前后移动用边界裁剪。
+template=public List<String> browserHistory(String home, String[] ops, String[] args) {\n    int n = ops.length;\n    List<String> out = new ArrayList<>();\n    String[] pages = new String[n + 1];\n    pages[0] = home;\n    int pos = 0;\n    int last = 0;\n    for (int i = 0; i < n; ++i) {\n        if (ops[i].equals("visit")) {\n            pos += 1;\n            pages[pos] = args[i];\n            last = pos;\n        }\n        else {\n            int steps = Integer.parseInt(args[i]);\n            if (ops[i].equals("back")) {\n                pos = Math.max(0, pos - steps);\n            }\n            else {\n                pos = Math.min(last, pos + steps);\n            }\n            out.add(pages[pos]);\n        }\n    }\n    return out;\n}
+case=a|visit visit back visit forward back|b c 1 d 1 10 => [b, d, a]
+case=home|back forward|2 3 => [home, home]
+case=x|visit back forward|y 1 1 => [x, y]
+case=page|[]|[] => []
+case=a|visit visit back forward|a b 2 10 => [a, b]
+run=String h=in.line();String[] op=in.words(),args=in.words(); in.check(op.length == args.length && op.length <= 28,"操作数量或参数数量无效。"); in.check(h.matches("[a-zA-Z0-9./-]{1,32}"),"首页名无效。"); for(int i=0;i<op.length;i++){if(op[i].equals("visit"))in.check(args[i].matches("[a-zA-Z0-9./-]{1,32}"),"页面名无效。");else in.check((op[i].equals("back")||op[i].equals("forward")) && args[i].matches("[1-9][0-9]{0,5}|1000000"),"操作或步数无效。");}  return s.browserHistory(h,op,args);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> browserHistory(String home, String[] ops, String[] args) { // 给历史数组预留足够空间，记录当前位置和最后有效下标。访问时覆盖下一个位置并同步更新末端，移动时通过最大最小值限制游标。
+        //< __view.begin("").lane("ops",ARRAY,ops).show().quiz("输入数组长度是多少？", ops.length, "按输入顺序逐个计数。").step(START, "退回旧页面后再打开新页面，观察原来的前进分支怎样被逻辑删除。");
+        int n = ops.length; // 读取元素个数。
+        //> __view.begin("").lane("ops",ARRAY,ops).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        List<String> out = new ArrayList<>(); // 只记录前进和后退的返回值。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "只记录前进和后退的返回值。");
+        String[] pages = new String[n + 1]; // 为首页和所有可能的访问预留空间。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "为首页和所有可能的访问预留空间。");
+        pages[0] = home; // 首页总在第一格。
+        //> __view.begin("").lane("pages",ARRAY,pages).show().step(WRITE, "首页总在第一格。");
+        int pos = 0; // 当前页是首页。
+        //> __view.begin("").scalar("pos",pos).show().step(UPDATE_VARIABLE, "当前页是首页。");
+        int last = 0; // 起初没有可前进页面。
+        //> __view.begin("").scalar("last",last).show().step(UPDATE_VARIABLE, "起初没有可前进页面。");
+        for (int i = 0; i < n; ++i) { // 按输入顺序处理操作。
+        //> __view.begin("").lane("ops",ARRAY,ops,"i",i).lane("args",ARRAY,args,"i",i).show().step(ENTER_LOOP, "按输入顺序处理操作。");
+            //< __view.begin("").scalar("i",i).show().step(COMPARE, "是否访问新页面？");
+            if (ops[i].equals("visit")) { // 是否访问新页面？
+                pos += 1; // 进入历史中的下一格。
+                //> __view.begin("").scalar("pos",pos).show().step(UPDATE_VARIABLE, "进入历史中的下一格。");
+                pages[pos] = args[i]; // 用新页面覆盖该位置。
+                //> __view.begin("").lane("pages",ARRAY,pages,"pos",pos).show().step(WRITE, "用新页面覆盖该位置。");
+                last = pos; // 当前页成为新的历史末端。
+                //> __view.begin("").scalar("pos",pos).scalar("last",last).show().step(UPDATE_VARIABLE, "当前页成为新的历史末端。");
+            }
+            else { // 后退和前进都会返回当前位置。
+                int steps = Integer.parseInt(args[i]); // 读取请求的移动步数。
+                //> __view.begin("").scalar("steps",steps).show().step(UPDATE_VARIABLE, "读取请求的移动步数。");
+                //< __view.begin("").scalar("steps",steps).show().step(COMPARE, "当前是否向过去移动？");
+                if (ops[i].equals("back")) { // 当前是否向过去移动？
+                    pos = Math.max(0, pos - steps); // 将目标下标限制在有效范围内。
+                    //> __view.begin("").lane("pages",ARRAY,pages,"pos",pos).scalar("last",last).show().step(UPDATE_VARIABLE, "将目标下标限制在有效范围内。");
+                }
+                else { // 向前恢复离开的页面。
+                    pos = Math.min(last, pos + steps); // 将目标下标限制在有效范围内。
+                    //> __view.begin("").lane("pages",ARRAY,pages,"pos",pos).scalar("last",last).show().step(UPDATE_VARIABLE, "将目标下标限制在有效范围内。");
+                }
+                out.add(pages[pos]); // 记录此次操作最终停留的页面。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "记录此次操作最终停留的页面。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "按操作先后顺序返回查询结果。");
+        return out; // 按操作先后顺序返回查询结果。
+    }

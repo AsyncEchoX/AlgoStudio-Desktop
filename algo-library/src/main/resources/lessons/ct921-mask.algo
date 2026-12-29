@@ -1,0 +1,51 @@
+name=构建回文串检测 · 前缀奇偶掩码
+topics=字符串,技巧
+format=第一行小写字符串，第二行查询 l r k，以分号分隔，下标从零开始，空查询写 []。输出布尔列表。
+boundary=串长 1 至 40，至多 20 组查询，区间非空且有效，k 从零至原串长度。
+template=public List<Boolean> canMakePaliQueries(String s,int[][] q) {\n    List<Boolean> out = new ArrayList<>();\n    int n = s.length();\n    int[] pref = new int[n+1];\n    for (int i=0;i<n;i++) {\n        int bit = s.charAt(i)-'a';\n        pref[i+1] = pref[i]^(1<<bit);\n    }\n    for (int[] query:q) {\n        int l = query[0], r = query[1];\n        int mask = pref[r+1]^pref[l];\n        int odd = Integer.bitCount(mask);\n        boolean ok = odd/2<=query[2];\n        out.add(ok);\n    }\n    return out;\n}
+lc=1177
+difficulty=2
+slug=can-make-palindrome-from-substring
+scene=依次读入 abcda，观察第二个 a 如何把表示 a 的位从一翻回零。
+pre=回文除中心外均成对。一次替换可以让两个奇数频次同时变偶数。
+idea=每个小写字母对应一位，逐字符翻转得到前缀状态。区间端点对应前缀异或，置位数除二向下取整就是最少修改次数。
+proof=两前缀共有的字符异或抵消，只剩区间奇偶性。每次最多修复两个奇数频次，任选两个各留一个单字并将其一改为另一个即可达界，落单者放中心。
+vars=pref 是前缀奇偶状态，mask 是区间掩码，odd 是区间内出现奇数次的字母数。
+invariant=pref 的第 i 项中置位的字母恰在原串前 i 个字符里出现奇数次。
+time=O(n+q)，固定二十六位掩码下，每次查询只需异或与统计置位。
+space=O(n)，保存原串长度加一项前缀状态。
+mistakes=右端下标属于区间，须读取它后一个位置的前缀状态。
+pitch=只记录奇偶性就能回答全部查询，用位异或取出区间里还未配对的字母。
+case=abcda|0 2 0;0 2 1;0 4 1 => [false, true, true]
+case=aa|0 1 0 => [true]
+case=abcd|0 3 1;0 3 2 => [false, true]
+case=a|[] => []
+run=String a=in.line(); in.check(a.matches("[a-z]{1,40}"),"请输入长度为 1 至 40 的小写字母串。"); int[][] q=in.grid(); in.check(q.length<=20,"至多 20 组查询。"); for(int[] row:q) in.check(row.length==3 && row[0]>=0 && row[0]<=row[1] && row[1]<a.length() && row[2]>=0 && row[2]<=a.length(),"查询区间或修改次数无效。"); return s.canMakePaliQueries(a,q);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Boolean> canMakePaliQueries(String s,int[][] q) { // 分别判断各区间能否改成回文。
+        //< __view.begin("").lane("s", STRING, s).grid("q", q).show().step(START, "为每个查询保留布尔结果。");
+        List<Boolean> out = new ArrayList<>(); // 为每个查询保留布尔结果。
+        int n = s.length(); // 确定前缀表长度。
+        int[] pref = new int[n+1]; // 空前缀没有置位。
+        for (int i=0;i<n;i++) { // 每加入一个字母就翻转相应位。
+            int bit = s.charAt(i)-'a'; // 把字母定位到对应位。
+            //> __view.begin("").lane("s", STRING, s, "i", i).scalar("i", i).scalar("bit", bit).show().step(READ, "把字母定位到对应位。");
+            pref[i+1] = pref[i]^(1<<bit); // 只改变当前字母的奇偶性。
+            //> __view.begin("").lane("pref", ARRAY, pref).scalar("bit", bit).scalar("i", i).show().step(WRITE, "只改变当前字母的奇偶性。");
+        }
+        for (int[] query:q) { // 处理一个独立查询。
+            int l = query[0], r = query[1]; // 读取闭区间端点。
+            //> __view.begin("").scalar("l", l).scalar("r", r).lane("query", ARRAY, query).show().quiz("本次区间有几个字符？", r-l+1, "读取闭区间端点。").step(READ, "读取闭区间端点。");
+            int mask = pref[r+1]^pref[l]; // 抵消区间之前的前缀。
+            //> __view.begin("").lane("pref", ARRAY, pref).scalar("l", l).scalar("r", r).scalar("mask", mask).show().step(WRITE, "抵消区间之前的前缀。");
+            int odd = Integer.bitCount(mask); // 统计仍为奇数的字母种类。
+            //> __view.begin("").scalar("mask", mask).scalar("odd", odd).show().step(WRITE, "统计仍为奇数的字母种类。");
+            boolean ok = odd/2<=query[2]; // 每两个奇数项需要一次替换。
+            //> __view.begin("").scalar("odd", odd).lane("query", ARRAY, query).scalar("ok", ok).show().step(WRITE, "每两个奇数项需要一次替换。");
+            out.add(ok); // 记下这一段的可行性。
+            //> __view.begin("").lane("out", RESULT, out).show().step(WRITE, "记下这一段的可行性。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回所有判断。");
+        return out; // 返回所有判断。
+    }

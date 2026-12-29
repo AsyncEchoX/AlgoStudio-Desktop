@@ -1,0 +1,53 @@
+name=按字典序排在最后的子串 · 双指针批量淘汰后缀
+topics=字符串,数组与双指针
+lc=1163
+slug=last-substring-in-lexicographical-order
+difficulty=3
+format=输入一行非空小写字母串，输出按字典序最大的连续子串。
+scene=比较两个开头相同的后缀，如果它们第三个字符才出现差异，试试把两个起点同步向后移动一位，看看胜负是否改变。
+pre=完整后缀总不小于同一起点的较短子串。两个后缀共享前缀时，同步去掉部分公共前缀不会改变首次差异的比较结果。
+idea=维护两个候选起点和已匹配长度。遇到差异时跳过较小一方起点到其失配位置之间的整段，并恢复两个有序的不同起点重新比较。
+proof=若首次差异在偏移 k，则同时右移零到 k 位得到的每一对后缀都保持同样的大小关系，所以失败侧的整段起点均不是答案。若右侧先耗尽，它和仍未处理的后续起点都是对应左侧后缀的真前缀，不能更优。
+vars=i 为较早候选，j 为待比较的较晚起点，k 表示二者公共前缀长度。
+invariant=每次重新比较时，j 以前除 i 外的所有位置都已被排除，当前候选始终满足 i 小于 j。
+time=O(n)，一次比较消耗的公共前缀长度会被至少一个起点的前进量抵消，两个起点都只向右。
+space=O(1) 额外空间，只用三个下标，不含返回的后缀字符串。
+boundary=整串相同字符时较晚后缀先耗尽，较长的首个后缀获胜。两个候选区间可以重叠。
+mistakes=淘汰较早起点时，新的起点不能退回已经排除的旧位置，要和当前右侧起点取较大值。
+pitch=我只比较完整后缀。遇到第一个不同字符后，把两个起点同步右移到差异处之前，胜负都不会变，所以可以整段排除较小的一侧。
+template=public String lastSubstring(String s) {\n    int n = s.length();\n    int i = 0;\n    int j = 1;\n    int k = 0;\n    while (j + k < n) {\n        char a = s.charAt(i + k);\n        char b = s.charAt(j + k);\n        if (a == b) {\n            ++k;\n        } else {\n            if (a < b) {\n                i = Math.max(i + k + 1, j);\n                j = i + 1;\n            } else {\n                j += k + 1;\n            }\n            k = 0;\n        }\n    }\n    return s.substring(i);\n}
+case=abab => bab
+case=leetcode => tcode
+case=aaaa => aaaa
+case=z => z
+case=bba => bba
+run=String a=in.line(); in.check(a.matches("[a-z]{1,64}"),"请检查字符串长度和允许的字符。"); return s.lastSubstring(a);
+%%
+    public String lastSubstring(String s) { // 双指针批量淘汰后缀。
+        int n = s.length(); // 读取字符串长度。
+        //> t.row("原串",s).var("n",n).step(START,"读取字符串长度。");
+        int i = 0; // 保留最早的候选。
+        int j = 1; // 让下一个后缀参与比较。
+        int k = 0; // 当前还未匹配字符。
+        while (j + k < n) { // 右侧后缀尚有字符。
+            char a = s.charAt(i + k); // 读取较早候选的当前字符。
+            char b = s.charAt(j + k); // 对齐较晚候选。
+            //> t.focus(i+k,j+k).var("i",i).var("j",j).var("相同长度",k).quiz("两个字符仍然相等吗？",a==b,"相等时需要继续向后寻找首次差异。").step(READ,"对齐较晚候选。");
+            if (a == b) { // 当前比较没有分出大小。
+                ++k; // 延长公共前缀。
+                //> t.var("相同长度",k).step(UPDATE_VARIABLE,"延长公共前缀。");
+            } else { // 找到首个不同字符。
+                if (a < b) { // 较早候选的整批起点落败。
+                    i = Math.max(i + k + 1, j); // 跳过已排除范围。
+                    j = i + 1; // 恢复两个不同候选。
+                    //> t.var("i",i).var("j",j).step(MOVE_POINTER,"恢复两个不同候选。");
+                } else { // 较晚候选落败。
+                    j += k + 1; // 跳过对应的整段起点。
+                    //> t.var("j",j).step(MOVE_POINTER,"跳过对应的整段起点。");
+                }
+                k = 0; // 新候选从首字符重新比较。
+            }
+        }
+        //< t.range(i,n).step(RETURN_FUNCTION,"返回最优起点的完整后缀。");
+        return s.substring(i); // 返回最优起点的完整后缀。
+    }

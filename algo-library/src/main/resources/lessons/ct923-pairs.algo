@@ -1,0 +1,50 @@
+name=按位与为零的三元组 · 合并前两项按位与频数
+topics=哈希表,技巧
+lc=982
+slug=triples-with-bitwise-and-equal-to-zero
+difficulty=3
+format=输入一行非负整数数组，输出三个下标对应元素按位与为零的有序三元组数量。
+scene=先把二、一、三的所有有序数对按位与结果分组，看看第三项取二时，哪些组可以整组计入。
+pre=按位与满足结合律，前两项的具体下标只影响出现次数，第三项只需要知道它们共同为一的位。
+idea=枚举全部有序下标对，以按位与为键累计频数。再枚举第三个位置，统计与它没有共同置位的所有键的频数。
+proof=每个三元组唯一分解为前两项有序对以及第三个位置。同组前两项与任意第三项的最终结果相同，所以可以一次加入整组频数，既保留重复又不重复计数。
+vars=freq 是前两项按位与的频数表，mask 是当前分组键，add 为当前第三项贡献，total 为累计结果。
+invariant=完成数对统计时各组频率总和等于 n 的平方，随后每轮只加入第三个下标固定的一批组合。
+time=O(n²+nU) 期望时间，U 为不同数对按位与结果个数，散列表建表后每个第三项扫描 U 个分组。
+space=O(U)，仅保存实际出现过的二项结果和频次。
+boundary=同一个位置可以重复三次，前两项循环都必须覆盖全部位置。分组键为零时任何第三项都有效。
+mistakes=不能把不同有序对存成简单集合，丢掉次数后无法还原实际的三元组数量。
+pitch=我先把前两项的按位与结果做成频数表，再逐个尝试第三项。只要它与某个键没有公共置位，就能把那一组全部计入。
+template=public int countTriplets(int[] nums) {\n    int n = nums.length;\n    Map<Integer, Integer> freq = new HashMap<>();\n    for (int i = 0; i < n; ++i) {\n        for (int j = 0; j < n; ++j) {\n            int mask = nums[i] & nums[j];\n            freq.put(mask, freq.getOrDefault(mask, 0) + 1);\n        }\n    }\n    int total = 0;\n    for (int i = 0; i < n; ++i) {\n        int add = 0;\n        for (int mask : freq.keySet()) {\n            if ((mask & nums[i]) == 0) {\n                add += freq.get(mask);\n            }\n        }\n        total += add;\n    }\n    return total;\n}
+case=2 1 3 => 12
+case=0 0 => 8
+case=1 => 0
+case=15 0 => 7
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,0,65535); return s.countTriplets(a);
+%%
+    public int countTriplets(int[] nums) { // 合并前两项按位与频数。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        Map<Integer, Integer> freq = new HashMap<>(); // 按位与的结果相同时归为一组。
+        for (int i = 0; i < n; ++i) { // 第一项可以取任一下标。
+            for (int j = 0; j < n; ++j) { // 第二项位置独立选择。
+                int mask = nums[i] & nums[j]; // 保留两数共同为一的位。
+                //> t.focus(i,j).quiz("当前数对的按位与是多少？",mask,"只有两个位置都为一的位才保留。").step(READ,"保留两数共同为一的位。");
+                freq.put(mask, freq.getOrDefault(mask, 0) + 1); // 登记该有序对。
+            }
+        }
+        int total = 0; // 开始累加第三项贡献。
+        //> t.var("分组数量",freq.size()).step(WRITE,"开始累加第三项贡献。");
+        for (int i = 0; i < n; ++i) { // 固定第三个下标。
+            int add = 0; // 准备累计所有相容组。
+            for (int mask : freq.keySet()) { // 逐组检查。
+                if ((mask & nums[i]) == 0) { // 最终没有共同置位。
+                    add += freq.get(mask); // 整组都可作为前两项。
+                }
+            }
+            total += add; // 合并当前第三项的贡献。
+            //> t.focus(i).var("本轮",add).var("total",total).step(UPDATE_VARIABLE,"合并当前第三项的贡献。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

@@ -2545,6 +2545,21 @@ public final class RandomInputs {
             case "ct911-max" -> lines(line(values(pick(2,8),1,10)),pick(1,5));
             case "ct912-diff" -> "0 4;4 7;"+pick(1,3)+" 6;2 "+pick(4,8);
             case "ct913-key" -> line(values(length(),-2,4));
+            case "ct923-superset" -> line(values(length(),0,31));
+            case "ct924-skip" -> word("abc",pick(6,16));
+            case "ct930-levels" -> lines(line(values(length(),1,12)),pick(1,6));
+            case "ct922-binary" -> {
+                int[] a=distinct(length(),-6,15); Arrays.sort(a); yield line(a);
+            }
+            case "ct925-cursor" -> lines("home","visit visit back visit back forward",word("abc",4)+" "+word("def",4)+" "+pick(1,3)+" news "+pick(1,3)+" 1");
+            case "ct928-totals" -> {
+                int t=pick(2,30);
+                yield lines(3,grid(new int[][]{{0,1,0,0},{1,1,1,t},{2,0,1,0},{0,2,0,t},{1,2,1,t+pick(1,50)},{2,0,1,0}}));
+            }
+            case "ct921-mask" -> lines(word("abcd",8),"0 7 "+pick(0,2)+";2 5 0;1 4 1");
+            case "ct926-mask" -> word("abc",2)+" "+word("cdef",3)+" "+word("fab",2)+" x";
+            case "ct927-period" -> Integer.toString(pick(1,20));
+            case "ct929-first" -> word("abcd",length());
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

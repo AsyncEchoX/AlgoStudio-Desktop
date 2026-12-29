@@ -1,0 +1,98 @@
+name=设计地铁系统 · 保留行程按需查询
+topics=哈希表,数组与双指针
+format=第一行输入站点数，第二行输入操作矩阵，行间用分号分隔。进站和出站分别写 0 或 1，随后是旅客号、站号、时间。查询写 2 起点站 终点站 0。无操作写 []。输出查询结果列表。
+lc=1396
+slug=design-underground-system
+difficulty=2
+boundary=演示有 1 至 10 个站，站号从零开始。最多 32 条操作，旅客编号为 1 至 100。事件时间是非负三十二位整数且不倒退，出站必须晚于对应进站。不能重复进站或未进先出，只允许查询已有完成行程的路线。误差允许在百万分之一以内。
+scene=把每次已完成行程写进日志，查询时只挑出出发站和终点站都匹配的记录。
+pre=一趟行程的起点、终点和耗时一旦确定，就不再受旅客后续行为影响。
+idea=进站时暂存旅客的位置和时刻，出站时把完整行程追加到三列日志。查询按顺序扫描已完成部分，现场计算平均值。
+proof=每次出站都把对应进站组合成独立记录，日志不包含在途信息。两端都相等的行程与查询集合一一对应，扫描求和再除以记录数即可。
+vars=origin 与 entered 是当前进站信息，src、dst 和 elapsed 记录已完成路线，used 是有效日志长度。
+invariant=第 used 条记录之前的所有日志都已结束，后续再进站不会覆盖这些历史数据。
+time=O(P + N + QN) 上界。P 个旅客的状态可直接索引，N 次操作中的 Q 次查询各扫描至多 N 条行程。
+space=O(P + N + Q)。保存旅客临时信息、全部完成行程及查询结果。
+mistakes=查询只能读取此前已出站的行程，不能把所有操作预处理后用最终统计回答早期查询。
+pitch=我把每次完整行程记录在日志中，查询就按有方向的路线筛选当前日志，再取平均。
+template=public List<Double> underground(int n, int[][] ops) {\n    int m = ops.length;\n    int[] origin = new int[101];\n    int[] entered = new int[101];\n    List<Double> out = new ArrayList<>();\n    int[] src = new int[m];\n    int[] dst = new int[m];\n    int[] elapsed = new int[m];\n    int used = 0;\n    for (int[] p : ops) {\n        int x = p[1];\n        int y = p[2];\n        if (p[0] == 0) {\n            origin[x] = y;\n            entered[x] = p[3];\n        }\n        else {\n            if (p[0] == 1) {\n                int duration = p[3] - entered[x];\n                src[used] = origin[x];\n                dst[used] = y;\n                elapsed[used] = duration;\n                used += 1;\n                origin[x] = -1;\n            }\n            else {\n                long sum = 0;\n                int count = 0;\n                for (int i = 0; i < used; ++i) {\n                    if (src[i] == x && dst[i] == y) {\n                        sum += elapsed[i];\n                        count += 1;\n                    }\n                }\n                double mean = 1.0 * sum / count;\n                out.add(mean);\n            }\n        }\n    }\n    return out;\n}
+case=2|0 1 0 2;0 2 0 3;1 1 1 14;1 2 1 17;2 0 1 0;0 1 1 20;1 1 0 28;2 1 0 0 => [13.0, 8.0]
+case=2|0 1 0 0;1 1 1 2;2 0 1 0;0 1 0 4;1 1 1 7;2 0 1 0 => [2.0, 2.5]
+case=1|0 3 0 0;1 3 0 2147483647;2 0 0 0 => [2.147483647E9]
+case=2|0 1 0 4 => []
+case=3|[] => []
+run=int n=in.range(in.num(),1,10); int[][] a=in.grid(); in.check(a.length>=0 && a.length<=32 && (a.length==0 || a[0].length==4),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,2147483647);  int last=0;int[][] active=new int[101][];boolean[][] done=new boolean[n][n]; for(int[] p:a){int op=in.range(p[0],0,2),x=p[1],y=in.range(p[2],0,n-1),t=p[3];   if(op==2){in.check(t==0&&x<n&&done[x][y],"查询路线无已完成记录。");continue;}   in.range(x,1,100);in.check(t>=last,"时间不能倒退。");last=t;   if(op==0){in.check(active[x]==null,"重复进站。");active[x]=p;}   else{in.check(active[x]!=null&&active[x][3]<t,"出站无效。");done[active[x][2]][y]=true;active[x]=null;}}   return s.underground(n,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Double> underground(int n, int[][] ops) { // 进站时暂存旅客的位置和时刻，出站时把完整行程追加到三列日志。查询按顺序扫描已完成部分，现场计算平均值。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "把每次已完成行程写进日志，查询时只挑出出发站和终点站都匹配的记录。");
+        int m = ops.length; // 读取地铁操作总数。
+        //> __view.begin("").scalar("n",n).scalar("m",m).show().quiz("m 的初值是多少？", m, "读取地铁操作总数。").step(UPDATE_VARIABLE, "读取地铁操作总数。");
+        int[] origin = new int[101]; // 按旅客编号暂存出发站。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "按旅客编号暂存出发站。");
+        int[] entered = new int[101]; // 记录最近一次进站时刻。
+        //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "记录最近一次进站时刻。");
+        List<Double> out = new ArrayList<>(); // 收集各次查询的平均时长。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "收集各次查询的平均时长。");
+        int[] src = new int[m]; // 登记历史行程的起点。
+        //> __view.begin("").lane("src",ARRAY,src).show().step(UPDATE_VARIABLE, "登记历史行程的起点。");
+        int[] dst = new int[m]; // 登记历史行程的终点。
+        //> __view.begin("").lane("dst",ARRAY,dst).show().step(UPDATE_VARIABLE, "登记历史行程的终点。");
+        int[] elapsed = new int[m]; // 登记完整行程时长。
+        //> __view.begin("").lane("elapsed",ARRAY,elapsed).show().step(UPDATE_VARIABLE, "登记完整行程时长。");
+        int used = 0; // 初始没有已完成行程。
+        //> __view.begin("").scalar("used",used).show().step(UPDATE_VARIABLE, "初始没有已完成行程。");
+        for (int[] p : ops) { // 严格按输入次序处理操作。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "严格按输入次序处理操作。");
+            int x = p[1]; // 旅客号或查询起点。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "旅客号或查询起点。");
+            int y = p[2]; // 当前站或查询终点。
+            //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "当前站或查询终点。");
+            //< __view.begin("").lane("p",ARRAY,p).show().step(COMPARE, "这是进站操作吗？");
+            if (p[0] == 0) { // 这是进站操作吗？
+                origin[x] = y; // 为旅客登记出发站。
+                //> __view.begin("").scalar("x",x).scalar("y",y).show().step(WRITE, "为旅客登记出发站。");
+                entered[x] = p[3]; // 保存本次进站时刻。
+                //> __view.begin("").scalar("x",x).scalar("进站",entered[x]).show().step(WRITE, "保存本次进站时刻。");
+            }
+            else { // 继续区分出站与查询。
+                //< __view.begin("").scalar("x",x).scalar("y",y).show().step(COMPARE, "旅客是否在此处结束行程？");
+                if (p[0] == 1) { // 旅客是否在此处结束行程？
+                    int duration = p[3] - entered[x]; // 结束时刻减去对应进站时刻。
+                    //> __view.begin("").scalar("duration",duration).show().step(UPDATE_VARIABLE, "结束时刻减去对应进站时刻。");
+                    src[used] = origin[x]; // 在日志中登记出发站。
+                    //> __view.begin("").lane("src",ARRAY,src,"used",used).show().step(WRITE, "在日志中登记出发站。");
+                    dst[used] = y; // 登记终点。
+                    //> __view.begin("").lane("dst",ARRAY,dst,"used",used).show().step(WRITE, "登记终点。");
+                    elapsed[used] = duration; // 写入这次行程耗时。
+                    //> __view.begin("").lane("elapsed",ARRAY,elapsed,"used",used).show().step(WRITE, "写入这次行程耗时。");
+                    used += 1; // 增加有效日志长度。
+                    //> __view.begin("").scalar("used",used).show().step(UPDATE_VARIABLE, "增加有效日志长度。");
+                    origin[x] = -1; // 旅客已出站，清除活动站点。
+                    //> __view.begin("").scalar("x",x).show().step(WRITE, "旅客已出站，清除活动站点。");
+                }
+                else { // 查询给定方向的平均行程时长。
+                    long sum = 0; // 清空本次查询的总时长。
+                    //> __view.begin("").scalar("sum",sum).show().step(UPDATE_VARIABLE, "清空本次查询的总时长。");
+                    int count = 0; // 暂时没有匹配行程。
+                    //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "暂时没有匹配行程。");
+                    for (int i = 0; i < used; ++i) { // 逐条扫描已完结的日志。
+                    //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "逐条扫描已完结的日志。");
+                        //< __view.begin("").lane("src",ARRAY,src,"i",i).lane("dst",ARRAY,dst,"i",i).show().step(COMPARE, "出发站与终点必须同时匹配。");
+                        if (src[i] == x && dst[i] == y) { // 出发站与终点必须同时匹配。
+                            sum += elapsed[i]; // 累计匹配行程时长。
+                            //> __view.begin("").scalar("sum",sum).show().step(UPDATE_VARIABLE, "累计匹配行程时长。");
+                            count += 1; // 计入这一条行程。
+                            //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "计入这一条行程。");
+                        }
+                    }
+                    double mean = 1.0 * sum / count; // 计算匹配行程的均值。
+                    //> __view.begin("").scalar("mean",mean).show().step(UPDATE_VARIABLE, "计算匹配行程的均值。");
+                    out.add(mean); // 按查询顺序追加平均时长。
+                    //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按查询顺序追加平均时长。");
+                }
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回所有查询答案。");
+        return out; // 返回所有查询答案。
+    }

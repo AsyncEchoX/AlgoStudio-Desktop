@@ -1,0 +1,51 @@
+name=销售价值减少的颜色球 · 降序合并库存层
+topics=贪心,数学
+lc=1648
+slug=sell-diminishing-valued-colored-balls
+difficulty=2
+format=首行输入各色库存，次行输入订单颗数，输出最大收入对 1000000007 取余的结果。
+scene=把库存二和五画成两列方格，最高的一列下降到二后，下一颗可以从哪几列中选取？
+pre=每种颜色依次给出递减价格。按价格从高到低选择总是可行，因为取出较低价格前的同色高价都已经被选中。
+idea=按库存从高到低访问，逐步把最高若干列一起降到下一库存高度。用等差和计算能卖出的完整层，再把不够一层的部分按当前同价出售。
+proof=全体球的最高若干报价可以依价格顺序取出，所以构成收入上界且可实现。相邻不同库存之间只有已合并的高列能报价，每层同价，整层求和与逐颗售出等价。
+vars=a 为升序库存，count 为当前最高列数，top 与 low 是本次出售前后的高度，take 为本批销售数量，remaining 是剩余订单。
+invariant=处理每层前，所有高于 top 的已售报价都已计入，当前前 count 列可以同步下降。
+time=O(n log n)，排序后一次扫描库存分层，价格再大也只需按层求和。
+space=O(n)，额外保存排序副本及排序临时空间。
+boundary=相同库存之间高度差为零，可先合并。订单不足一层时完整层数为零，全部按当前价格计算。
+mistakes=不能先算整批总库存的平方再判断订单是否足够，需按实际出售量截断后再做乘法。
+pitch=我把库存当作不同高度的列，优先把最高几列降到下一个高度。每批按等差和结算，剩下凑不成整层的球按同一价格卖出。
+template=public int maxProfit(int[] inventory, int orders) {\n    int n = inventory.length;\n    long total = 0;\n    long remaining = orders;\n    int[] a = inventory.clone();\n    Arrays.sort(a);\n    for (int i = n - 1; i >= 0; --i) {\n        long top = a[i];\n        long lower = i > 0 ? a[i - 1] : 0;\n        long count = n - i;\n        long take = Math.min(remaining, (top - lower) * count);\n        long rows = take / count;\n        long low = top - rows;\n        total += (top + low + 1) * rows / 2 * count;\n        total += take % count * low;\n        remaining -= take;\n        if (remaining == 0) {\n            break;\n        }\n    }\n    return (int) (total % 1000000007);\n}
+case=2 5|4 => 14
+case=3 5|6 => 19
+case=1000000000|1000000000 => 21
+case=2 2 2|2 => 4
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,1,1000000000); int b=in.range(in.num(),1,1000000000); in.check(Arrays.stream(a).asLongStream().sum()>=b,"订单不能超出库存。"); return s.maxProfit(a, b);
+%%
+    public int maxProfit(int[] inventory, int orders) { // 降序合并库存层。
+        int n = inventory.length; // 记录每种颜色的库存。
+        //> t.row("库存",inventory).var("订单",orders).step(START,"记录每种颜色的库存。");
+        long total = 0; // 总出售量和单价均不超过十亿，真实收入可用宽整数保存。
+        long remaining = orders; // 还需售出的球数。
+        int[] a = inventory.clone(); // 复制库存保留原顺序。
+        Arrays.sort(a); // 升序存储，从末尾向前访问。
+        //> t.row("升序库存",a).step(WRITE,"升序存储，从末尾向前访问。");
+        for (int i = n - 1; i >= 0; --i) { // 依次纳入更矮的列。
+            long top = a[i]; // 当前销售上界。
+            long lower = i > 0 ? a[i - 1] : 0; // 下一库存高度，末层降到零。
+            long count = n - i; // 已经合并的颜色数。
+            long take = Math.min(remaining, (top - lower) * count); // 本批不能超过订单数。
+            //> t.range(i,n).var("上界",top).var("下界",lower).var("剩余",remaining).quiz("本批最多卖几颗？",take,"完整批容量等于高度差乘颜色数，再与订单余量取小。").step(READ,"本批不能超过订单数。");
+            long rows = take / count; // 可卖出的完整层数。
+            long low = top - rows; // 完整层卖完后的高度。
+            total += (top + low + 1) * rows / 2 * count; // 每列从最高价卖到新高度加一。
+            total += take % count * low; // 不足一整层的球按同价结算。
+            remaining -= take; // 扣减已成交数量。
+            //> t.var("完整层",rows).var("新高度",low).var("total",total).var("剩余",remaining).step(UPDATE_VARIABLE,"扣减已成交数量。");
+            if (remaining == 0) { // 订单已完成。
+                break; // 无需检查更低报价。
+            }
+        }
+        //< t.var("真实收入",total).step(RETURN_FUNCTION,"最终收入确定后再取余。");
+        return (int) (total % 1000000007); // 最终收入确定后再取余。
+    }

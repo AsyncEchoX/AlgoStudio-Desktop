@@ -1,0 +1,82 @@
+name=设计浏览器历史记录 · 前后两栈
+topics=栈队列与堆,数组与双指针
+format=第一行首页名，第二行空格分隔的操作名，第三行依次给出各次操作的网页名称或步数。空操作时后两行都写 []。只输出 back 和 forward 的页面名。
+lc=1472
+slug=design-browser-history
+difficulty=2
+boundary=演示 0 至 28 条操作，页面名由 1 至 32 个英文字母、数字、点、斜线或连字符组成。步数是 1 至 1000000 的十进制整数。不会越过最早或最晚的可用页面，仅模拟记录，不联网。
+scene=把当前页面放在桌面上，把后退和前进各自能去的页面分别叠成一摞。
+pre=两种移动都先去最近离开的页面，天然满足后进先出。
+idea=用两个栈分别保存后退与前进目标。访问新页面将当前页压入后退栈并清空前进栈。每移动一步，将当前页送去另一个栈，再弹出目标页。
+proof=每次后退会把刚离开的页面放到前进栈顶，前进完全对称，因此两类操作恰为逆操作。目标栈为空时就停在边界，访问新页时丢弃的也只有前进分支。
+vars=past 和 future 是两侧页面栈，current 表示当前页面，steps 是还想移动的步数。
+invariant=后退栈顶和前进栈顶分别是沿对应方向移动一步会到达的页面。
+time=O(n + S)。S 是实际移动总步数，各次清空的栈项可计入此前压栈操作。
+space=O(n)。历史被分到两栈和当前页，另有至多 n 次移动结果。
+mistakes=移出当前页后应先把它放到相反方向的栈里，否则不能恢复刚走过的历史。
+pitch=我用两栈保存两个方向的目标，移动一步就交换当前页与两侧栈顶的角色。
+template=public List<String> browserHistory(String home, String[] ops, String[] args) {\n    int n = ops.length;\n    List<String> out = new ArrayList<>();\n    Deque<String> past = new ArrayDeque<>();\n    Deque<String> future = new ArrayDeque<>();\n    String current = home;\n    for (int i = 0; i < n; ++i) {\n        if (ops[i].equals("visit")) {\n            past.addLast(current);\n            future.clear();\n            current = args[i];\n        }\n        else {\n            int steps = Integer.parseInt(args[i]);\n            if (ops[i].equals("back")) {\n                while (steps > 0 && !past.isEmpty()) {\n                    future.addLast(current);\n                    current = past.removeLast();\n                    steps -= 1;\n                }\n            }\n            else {\n                while (steps > 0 && !future.isEmpty()) {\n                    past.addLast(current);\n                    current = future.removeLast();\n                    steps -= 1;\n                }\n            }\n            out.add(current);\n        }\n    }\n    return out;\n}
+case=a|visit visit back visit forward back|b c 1 d 1 10 => [b, d, a]
+case=home|back forward|2 3 => [home, home]
+case=x|visit back forward|y 1 1 => [x, y]
+case=page|[]|[] => []
+case=a|visit visit back forward|a b 2 10 => [a, b]
+run=String h=in.line();String[] op=in.words(),args=in.words(); in.check(op.length == args.length && op.length <= 28,"操作数量或参数数量无效。"); in.check(h.matches("[a-zA-Z0-9./-]{1,32}"),"首页名无效。"); for(int i=0;i<op.length;i++){if(op[i].equals("visit"))in.check(args[i].matches("[a-zA-Z0-9./-]{1,32}"),"页面名无效。");else in.check((op[i].equals("back")||op[i].equals("forward")) && args[i].matches("[1-9][0-9]{0,5}|1000000"),"操作或步数无效。");}  return s.browserHistory(h,op,args);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> browserHistory(String home, String[] ops, String[] args) { // 用两个栈分别保存后退与前进目标。访问新页面将当前页压入后退栈并清空前进栈。每移动一步，将当前页送去另一个栈，再弹出目标页。
+        //< __view.begin("").lane("ops",ARRAY,ops).show().quiz("输入数组长度是多少？", ops.length, "按输入顺序逐个计数。").step(START, "把当前页面放在桌面上，把后退和前进各自能去的页面分别叠成一摞。");
+        int n = ops.length; // 读取元素个数。
+        //> __view.begin("").lane("ops",ARRAY,ops).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        List<String> out = new ArrayList<>(); // 只记录前进和后退的返回值。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "只记录前进和后退的返回值。");
+        Deque<String> past = new ArrayDeque<>(); // 初始没有上一页。
+        //> __view.begin("").lane("past",STACK,past).show().step(UPDATE_VARIABLE, "初始没有上一页。");
+        Deque<String> future = new ArrayDeque<>(); // 初始没有下一页。
+        //> __view.begin("").lane("future",STACK,future).show().step(UPDATE_VARIABLE, "初始没有下一页。");
+        String current = home; // 打开首页。
+        //> __view.begin("").scalar("current",current).show().step(UPDATE_VARIABLE, "打开首页。");
+        for (int i = 0; i < n; ++i) { // 按输入顺序处理操作。
+        //> __view.begin("").lane("ops",ARRAY,ops,"i",i).lane("args",ARRAY,args,"i",i).show().step(ENTER_LOOP, "按输入顺序处理操作。");
+            //< __view.begin("").scalar("i",i).show().step(COMPARE, "是否访问新页面？");
+            if (ops[i].equals("visit")) { // 是否访问新页面？
+                past.addLast(current); // 将原页面放入后退栈。
+                //> __view.begin("").lane("past",STACK,past).show().step(ENQUEUE, "将原页面放入后退栈。");
+                future.clear(); // 访问新页面会删除前进历史。
+                //> __view.begin("").lane("future",STACK,future).show().step(UPDATE_VARIABLE, "访问新页面会删除前进历史。");
+                current = args[i]; // 切换到刚访问的页面。
+                //> __view.begin("").scalar("current",current).show().step(UPDATE_VARIABLE, "切换到刚访问的页面。");
+            }
+            else { // 后退和前进都会返回当前位置。
+                int steps = Integer.parseInt(args[i]); // 读取请求的移动步数。
+                //> __view.begin("").scalar("steps",steps).show().step(UPDATE_VARIABLE, "读取请求的移动步数。");
+                //< __view.begin("").scalar("steps",steps).show().step(COMPARE, "当前是否向过去移动？");
+                if (ops[i].equals("back")) { // 当前是否向过去移动？
+                    while (steps > 0 && !past.isEmpty()) { // 有剩余步数且目标栈非空。
+                    //> __view.begin("").lane("past",STACK,past).scalar("steps",steps).show().step(ENTER_LOOP, "有剩余步数且目标栈非空。");
+                        future.addLast(current); // 先把离开的页面保存到相反方向。
+                        //> __view.begin("").lane("future",STACK,future).show().step(ENQUEUE, "先把离开的页面保存到相反方向。");
+                        current = past.removeLast(); // 取出最近可到达的页面。
+                        //> __view.begin("").scalar("current",current).lane("past",STACK,past).show().step(UPDATE_VARIABLE, "取出最近可到达的页面。");
+                        steps -= 1; // 消耗一次移动。
+                        //> __view.begin("").scalar("steps",steps).show().step(UPDATE_VARIABLE, "消耗一次移动。");
+                    }
+                }
+                else { // 向前恢复离开的页面。
+                    while (steps > 0 && !future.isEmpty()) { // 有剩余步数且目标栈非空。
+                    //> __view.begin("").lane("future",STACK,future).scalar("steps",steps).show().step(ENTER_LOOP, "有剩余步数且目标栈非空。");
+                        past.addLast(current); // 先把离开的页面保存到相反方向。
+                        //> __view.begin("").lane("past",STACK,past).show().step(ENQUEUE, "先把离开的页面保存到相反方向。");
+                        current = future.removeLast(); // 取出最近可到达的页面。
+                        //> __view.begin("").scalar("current",current).lane("future",STACK,future).show().step(UPDATE_VARIABLE, "取出最近可到达的页面。");
+                        steps -= 1; // 消耗一次移动。
+                        //> __view.begin("").scalar("steps",steps).show().step(UPDATE_VARIABLE, "消耗一次移动。");
+                    }
+                }
+                out.add(current); // 记录此次操作最终停留的页面。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "记录此次操作最终停留的页面。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "按操作先后顺序返回查询结果。");
+        return out; // 按操作先后顺序返回查询结果。
+    }

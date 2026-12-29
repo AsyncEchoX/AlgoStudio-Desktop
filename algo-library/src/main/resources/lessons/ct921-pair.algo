@@ -1,0 +1,54 @@
+name=构建回文串检测 · 逐段消去同字母对
+topics=字符串,技巧
+format=第一行小写字符串，第二行查询 l r k，以分号分隔，下标从零开始，空查询写 []。输出布尔列表。
+boundary=串长 1 至 40，至多 20 组查询，区间非空且有效，k 从零至原串长度。
+template=public List<Boolean> canMakePaliQueries(String s,int[][] q) {\n    List<Boolean> out = new ArrayList<>();\n    for (int[] query:q) {\n        int l = query[0], r = query[1];\n        Set<Character> free = new HashSet<>();\n        for (int i=l;i<=r;i++) {\n            char c = s.charAt(i);\n            if (free.contains(c)) {\n                free.remove(c);\n            } else {\n                free.add(c);\n            }\n        }\n        int odd = free.size();\n        boolean ok = odd/2<=query[2];\n        out.add(ok);\n    }\n    return out;\n}
+lc=1177
+difficulty=2
+slug=can-make-palindrome-from-substring
+scene=把两个相同的字母分别放在回文两端，考察最后还有哪些单独的字母没有配对。
+pre=能重排时，相同字符可以先两两配好，剩下至多一个中心。
+idea=为每段新建集合，看到未配对的字母就加入，再看到它就移除。最后根据集合大小判断预算。
+proof=每次移除恰好消去同字母的一对，所以集合只留下频次为奇数的字母。每两个剩余字母间改一个即可配成一对，单次替换也至多处理两个。
+vars=free 为尚未配对的字母集合，c 是本次读取的字符，odd 为最后落单的数量。
+invariant=集合中的每个字符在当前已扫描的区间部分恰好落单一次。
+time=平均 O(各查询长度之和)，集合操作按平均常数计算。
+space=O(26)，集合中每个小写字母至多出现一次。
+mistakes=不同查询必须重新开始配对，不可把上一段的落单字母带入下一段。
+pitch=在每个区间直接消去所有已经成对的字符，再看剩下的字母需要几次替换。
+case=abcda|0 2 0;0 2 1;0 4 1 => [false, true, true]
+case=aa|0 1 0 => [true]
+case=abcd|0 3 1;0 3 2 => [false, true]
+case=a|[] => []
+run=String a=in.line(); in.check(a.matches("[a-z]{1,40}"),"请输入长度为 1 至 40 的小写字母串。"); int[][] q=in.grid(); in.check(q.length<=20,"至多 20 组查询。"); for(int[] row:q) in.check(row.length==3 && row[0]>=0 && row[0]<=row[1] && row[1]<a.length() && row[2]>=0 && row[2]<=a.length(),"查询区间或修改次数无效。"); return s.canMakePaliQueries(a,q);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Boolean> canMakePaliQueries(String s,int[][] q) { // 分别判断各区间能否改成回文。
+        //< __view.begin("").lane("s", STRING, s).grid("q", q).show().step(START, "为每个查询保留布尔结果。");
+        List<Boolean> out = new ArrayList<>(); // 为每个查询保留布尔结果。
+        for (int[] query:q) { // 处理一个独立查询。
+            int l = query[0], r = query[1]; // 读取闭区间端点。
+            //> __view.begin("").scalar("l", l).scalar("r", r).lane("query", ARRAY, query).show().quiz("本次区间有几个字符？", r-l+1, "读取闭区间端点。").step(READ, "读取闭区间端点。");
+            Set<Character> free = new HashSet<>(); // 本轮从空集合开始。
+            for (int i=l;i<=r;i++) { // 扫描闭区间内每一项。
+                char c = s.charAt(i); // 读取当前字符。
+                //> __view.begin("").scalar("c", c).scalar("i", i).lane("s", STRING, s, "i", i).show().step(READ, "读取当前字符。");
+                //< __view.begin("").scalar("c", c).lane("free", HASH, free).show().step(COMPARE, "已有落单的相同字母。");
+                if (free.contains(c)) { // 已有落单的相同字母。
+                    free.remove(c); // 消去一对同字母。
+                    //> __view.begin("").scalar("c", c).lane("free", HASH, free).show().step(DELETE, "消去一对同字母。");
+                } else { // 尚无相同的落单项。
+                    free.add(c); // 加入新的落单字母。
+                    //> __view.begin("").scalar("c", c).lane("free", HASH, free).show().step(INSERT, "加入新的落单字母。");
+                }
+            }
+            int odd = free.size(); // 读取最终落单的字母数。
+            //> __view.begin("").scalar("odd", odd).lane("free", HASH, free).show().step(READ, "读取最终落单的字母数。");
+            boolean ok = odd/2<=query[2]; // 每两个奇数项需要一次替换。
+            //> __view.begin("").scalar("odd", odd).lane("query", ARRAY, query).scalar("ok", ok).show().step(WRITE, "每两个奇数项需要一次替换。");
+            out.add(ok); // 记下这一段的可行性。
+            //> __view.begin("").lane("out", RESULT, out).show().step(WRITE, "记下这一段的可行性。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回所有判断。");
+        return out; // 返回所有判断。
+    }

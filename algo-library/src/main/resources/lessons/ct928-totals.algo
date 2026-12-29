@@ -1,0 +1,80 @@
+name=设计地铁系统 · 出站时按路线汇总
+topics=哈希表,数组与双指针
+format=第一行输入站点数，第二行输入操作矩阵，行间用分号分隔。进站和出站分别写 0 或 1，随后是旅客号、站号、时间。查询写 2 起点站 终点站 0。无操作写 []。输出查询结果列表。
+lc=1396
+slug=design-underground-system
+difficulty=2
+boundary=演示有 1 至 10 个站，站号从零开始。最多 32 条操作，旅客编号为 1 至 100。事件时间是非负三十二位整数且不倒退，出站必须晚于对应进站。不能重复进站或未进先出，只允许查询已有完成行程的路线。误差允许在百万分之一以内。
+scene=让同一名旅客先去再回，观察两次出站写入的统计位置是否相同。
+pre=进站和出站按旅客编号配对，查询则按有方向的站点对分组。
+idea=保存旅客当前的进站站点与时间。出站时计算该次时长，按起终点更新总时长和次数，查询时直接相除。
+proof=每次合法出站唯一对应最近一次未配对的进站。把时差和计数同时写入有序站点对，则该路线存储的正好是全部完成行程的总和与次数，商就是所求均值。
+vars=origin 与 entered 按旅客记录进站信息，sum 与 count 按起终点编号保存累计统计。
+invariant=处理每个事件后，各路线仅统计已经完成的行程，每个仍在车内的人都有对应进站信息。
+time=O(P + S² + N)。初始化 P 个旅客和 S² 条可能路线，N 次操作各需常数时间。
+space=O(P + S² + Q)。为旅客、路线分配统计表，另外保存 Q 个查询结果。
+mistakes=路线必须区分方向。时长总和可能超过单个时间戳的范围，要使用宽整数。
+pitch=我用旅客编号配对进出站，按有向站点对累计总时长和次数，查询时直接做除法。
+template=public List<Double> underground(int n, int[][] ops) {\n    int m = ops.length;\n    int[] origin = new int[101];\n    int[] entered = new int[101];\n    List<Double> out = new ArrayList<>();\n    long[] sum = new long[n * n];\n    int[] count = new int[n * n];\n    for (int[] p : ops) {\n        int x = p[1];\n        int y = p[2];\n        if (p[0] == 0) {\n            origin[x] = y;\n            entered[x] = p[3];\n        }\n        else {\n            if (p[0] == 1) {\n                int duration = p[3] - entered[x];\n                int key = origin[x] * n + y;\n                sum[key] += duration;\n                count[key] += 1;\n                origin[x] = -1;\n            }\n            else {\n                int key = x * n + y;\n                double mean = 1.0 * sum[key] / count[key];\n                out.add(mean);\n            }\n        }\n    }\n    return out;\n}
+case=2|0 1 0 2;0 2 0 3;1 1 1 14;1 2 1 17;2 0 1 0;0 1 1 20;1 1 0 28;2 1 0 0 => [13.0, 8.0]
+case=2|0 1 0 0;1 1 1 2;2 0 1 0;0 1 0 4;1 1 1 7;2 0 1 0 => [2.0, 2.5]
+case=1|0 3 0 0;1 3 0 2147483647;2 0 0 0 => [2.147483647E9]
+case=2|0 1 0 4 => []
+case=3|[] => []
+run=int n=in.range(in.num(),1,10); int[][] a=in.grid(); in.check(a.length>=0 && a.length<=32 && (a.length==0 || a[0].length==4),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,2147483647);  int last=0;int[][] active=new int[101][];boolean[][] done=new boolean[n][n]; for(int[] p:a){int op=in.range(p[0],0,2),x=p[1],y=in.range(p[2],0,n-1),t=p[3];   if(op==2){in.check(t==0&&x<n&&done[x][y],"查询路线无已完成记录。");continue;}   in.range(x,1,100);in.check(t>=last,"时间不能倒退。");last=t;   if(op==0){in.check(active[x]==null,"重复进站。");active[x]=p;}   else{in.check(active[x]!=null&&active[x][3]<t,"出站无效。");done[active[x][2]][y]=true;active[x]=null;}}   return s.underground(n,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Double> underground(int n, int[][] ops) { // 保存旅客当前的进站站点与时间。出站时计算该次时长，按起终点更新总时长和次数，查询时直接相除。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "让同一名旅客先去再回，观察两次出站写入的统计位置是否相同。");
+        int m = ops.length; // 读取地铁操作总数。
+        //> __view.begin("").scalar("n",n).scalar("m",m).show().quiz("m 的初值是多少？", m, "读取地铁操作总数。").step(UPDATE_VARIABLE, "读取地铁操作总数。");
+        int[] origin = new int[101]; // 按旅客编号暂存出发站。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "按旅客编号暂存出发站。");
+        int[] entered = new int[101]; // 记录最近一次进站时刻。
+        //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "记录最近一次进站时刻。");
+        List<Double> out = new ArrayList<>(); // 收集各次查询的平均时长。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "收集各次查询的平均时长。");
+        long[] sum = new long[n * n]; // 为每条有向路线分配宽整数总时长。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "为每条有向路线分配宽整数总时长。");
+        int[] count = new int[n * n]; // 保存每条路线完成次数。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "保存每条路线完成次数。");
+        for (int[] p : ops) { // 严格按输入次序处理操作。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "严格按输入次序处理操作。");
+            int x = p[1]; // 旅客号或查询起点。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "旅客号或查询起点。");
+            int y = p[2]; // 当前站或查询终点。
+            //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "当前站或查询终点。");
+            //< __view.begin("").lane("p",ARRAY,p).show().step(COMPARE, "这是进站操作吗？");
+            if (p[0] == 0) { // 这是进站操作吗？
+                origin[x] = y; // 为旅客登记出发站。
+                //> __view.begin("").scalar("x",x).scalar("y",y).show().step(WRITE, "为旅客登记出发站。");
+                entered[x] = p[3]; // 保存本次进站时刻。
+                //> __view.begin("").scalar("x",x).scalar("进站",entered[x]).show().step(WRITE, "保存本次进站时刻。");
+            }
+            else { // 继续区分出站与查询。
+                //< __view.begin("").scalar("x",x).scalar("y",y).show().step(COMPARE, "旅客是否在此处结束行程？");
+                if (p[0] == 1) { // 旅客是否在此处结束行程？
+                    int duration = p[3] - entered[x]; // 结束时刻减去对应进站时刻。
+                    //> __view.begin("").scalar("duration",duration).show().step(UPDATE_VARIABLE, "结束时刻减去对应进站时刻。");
+                    int key = origin[x] * n + y; // 将出发站与终点有序编码。
+                    //> __view.begin("").scalar("key",key).show().step(UPDATE_VARIABLE, "将出发站与终点有序编码。");
+                    sum[key] += duration; // 累加完成的行程时长。
+                    //> __view.begin("").scalar("key",key).scalar("总时长",sum[key]).show().step(WRITE, "累加完成的行程时长。");
+                    count[key] += 1; // 对应路线完成次数增加一。
+                    //> __view.begin("").scalar("key",key).scalar("次数",count[key]).show().step(WRITE, "对应路线完成次数增加一。");
+                    origin[x] = -1; // 旅客已出站，清除活动站点。
+                    //> __view.begin("").scalar("x",x).show().step(WRITE, "旅客已出站，清除活动站点。");
+                }
+                else { // 查询给定方向的平均行程时长。
+                    int key = x * n + y; // 查询起点与终点的有向编号。
+                    //> __view.begin("").scalar("key",key).show().step(UPDATE_VARIABLE, "查询起点与终点的有向编号。");
+                    double mean = 1.0 * sum[key] / count[key]; // 用总时长和完成次数求均值。
+                    //> __view.begin("").scalar("mean",mean).scalar("key",key).show().step(UPDATE_VARIABLE, "用总时长和完成次数求均值。");
+                    out.add(mean); // 按查询顺序追加平均时长。
+                    //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按查询顺序追加平均时长。");
+                }
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回所有查询答案。");
+        return out; // 返回所有查询答案。
+    }

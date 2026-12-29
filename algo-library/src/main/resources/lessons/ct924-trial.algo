@@ -1,0 +1,44 @@
+name=按字典序排在最后的子串 · 逐个后缀比较首个不同字符
+topics=字符串,基础算法
+lc=1163
+slug=last-substring-in-lexicographical-order
+difficulty=3
+format=输入一行非空小写字母串，输出按字典序最大的连续子串。
+scene=把 abab 的四个后缀依次列出，逐对比较当前最优后缀和新候选，特别留意最后一个 b。
+pre=字典序由第一个不同的字符决定，若短串全部匹配，则完整的长串更大。
+idea=保留目前最大的后缀起点。按原下标逐个加入新候选，从两者开头逐一跳过相同字符，仅当新后缀在首次差异处更大才替换。
+proof=同一起点的较短子串都是完整后缀的真前缀，所以只须比较全部后缀。新后缀比已保留者短，若所有字符都匹配必然较小，否则首处差异决定胜负。逐轮保留更大者即得全局最大。
+vars=i 为当前最优起点，j 为新候选起点，k 为已跳过的共同前缀长度。
+invariant=处理完下标 j 时，起点不超过 j 的所有后缀中，以 i 开始的一个字典序最大。
+time=O(n²)，最多比较 n 减一轮，重复字符很多时每轮都可能扫描接近整个后缀。
+space=O(1) 额外空间，比较时仅移动下标，不复制候选字符串，另有最终结果。
+boundary=长度一时直接返回原串。右侧后缀先结束时不能访问末尾外的位置。
+mistakes=不能只找字母最大的最后一次出现位置，同样的首字符还需比较后面的内容。
+pitch=我把每个后缀都和当前最大后缀比一次，跳过一样的前缀再判断。新后缀如果只是已有后缀的开头，就保留原来的较长串。
+template=public String lastSubstring(String s) {\n    int n = s.length();\n    int i = 0;\n    for (int j = 1; j < n; ++j) {\n        int k = 0;\n        while (j + k < n && s.charAt(i + k) == s.charAt(j + k)) {\n            ++k;\n        }\n        boolean better = j + k < n && s.charAt(i + k) < s.charAt(j + k);\n        if (better) {\n            i = j;\n        }\n    }\n    return s.substring(i);\n}
+case=abab => bab
+case=leetcode => tcode
+case=aaaa => aaaa
+case=z => z
+case=bba => bba
+run=String a=in.line(); in.check(a.matches("[a-z]{1,64}"),"请检查字符串长度和允许的字符。"); return s.lastSubstring(a);
+%%
+    public String lastSubstring(String s) { // 逐个后缀比较首个不同字符。
+        int n = s.length(); // 读取字符串长度。
+        //> t.row("原串",s).var("n",n).step(START,"读取字符串长度。");
+        int i = 0; // 从首个后缀开始。
+        for (int j = 1; j < n; ++j) { // 逐个引入较晚的候选。
+            int k = 0; // 重置公共前缀长度。
+            while (j + k < n && s.charAt(i + k) == s.charAt(j + k)) { // 同步跳过相同字符。
+                ++k; // 比较下一位。
+            }
+            boolean better = j + k < n && s.charAt(i + k) < s.charAt(j + k); // 只有新候选在首处差异更大才替换。
+            //> t.focus(i,j).var("共同前缀长度",k).quiz("新候选应替换当前后缀吗？",better,"若右侧已耗尽则更短，否则按首次不同字符决定。").step(COMPARE,"只有新候选在首处差异更大才替换。");
+            if (better) { // 新后缀胜出。
+                i = j; // 记录新最优起点。
+                //> t.range(i,n).var("起点",i).step(MOVE_POINTER,"记录新最优起点。");
+            }
+        }
+        //< t.range(i,n).step(RETURN_FUNCTION,"返回最优起点的完整后缀。");
+        return s.substring(i); // 返回最优起点的完整后缀。
+    }

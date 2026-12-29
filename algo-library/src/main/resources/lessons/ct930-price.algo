@@ -1,0 +1,55 @@
+name=销售价值减少的颜色球 · 二分成交价格下界
+topics=基础算法,数学
+lc=1648
+slug=sell-diminishing-valued-colored-balls
+difficulty=2
+format=首行输入各色库存，次行输入订单颗数，输出最大收入对 1000000007 取余的结果。
+scene=对库存二和五试报单价三，数一数严格高于三的球有几颗，再试报单价二作比较。
+pre=价格门槛升高时，所有颜色能够提供的严格高于门槛的球数不会增加，因此可以二分临界整数价格。
+idea=二分找到第一个使严格更高报价总数不满订单的价格。把各色高于此价的报价全部累加，剩余订单统一按临界价补齐。
+proof=门槛为零时所有球都可用，最高价处没有更高报价。首次不足的位置意味着严格更高的球不够，但加上同价球一定足够。选择全部高价和部分同价恰好取得最高若干报价，且每色都按先高后低出售。
+vars=lo 与 hi 围住临界价格，above 是试探价以上的球数，count 是某一色必卖的高价数量，remaining 留给临界价。
+invariant=低于 lo 的价格都还有足够多的更高报价，hi 始终是严格更高报价不足的价格。
+time=O(n log(M+1))，M 为最大库存。每次价格检查都线性统计所有颜色。
+space=O(1)，只保存临界价格、数量和累计收入。
+boundary=若所有订单都以最高价成交，则高于临界价的球为零。卖空全仓库时临界价为一。
+mistakes=严格高于门槛的数量应减去门槛本身，若把同价也计算进去会导致最终补价重复。
+pitch=我先二分最后一颗球的成交价格，再把所有更贵的球一次算完，订单差额全部以这个价格结算。
+template=public int maxProfit(int[] inventory, int orders) {\n    int n = inventory.length;\n    long total = 0;\n    long remaining = orders;\n    long lo = 1;\n    long hi = 1000000000;\n    while (lo < hi) {\n        long mid = (lo + hi) / 2;\n        long above = 0;\n        for (int v : inventory) {\n            above += Math.max(0L, v - mid);\n        }\n        if (above < orders) {\n            hi = mid;\n        } else {\n            lo = mid + 1;\n        }\n    }\n    for (int i = 0; i < n; ++i) {\n        long count = Math.max(0L, inventory[i] - lo);\n        total += (inventory[i] + lo + 1) * count / 2;\n        remaining -= count;\n    }\n    total += remaining * lo;\n    return (int) (total % 1000000007);\n}
+case=2 5|4 => 14
+case=3 5|6 => 19
+case=1000000000|1000000000 => 21
+case=2 2 2|2 => 4
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,1,1000000000); int b=in.range(in.num(),1,1000000000); in.check(Arrays.stream(a).asLongStream().sum()>=b,"订单不能超出库存。"); return s.maxProfit(a, b);
+%%
+    public int maxProfit(int[] inventory, int orders) { // 二分成交价格下界。
+        int n = inventory.length; // 记录每种颜色的库存。
+        //> t.row("库存",inventory).var("订单",orders).step(START,"记录每种颜色的库存。");
+        long total = 0; // 总出售量和单价均不超过十亿，真实收入可用宽整数保存。
+        long remaining = orders; // 还需售出的球数。
+        long lo = 1; // 最低成交价为一。
+        long hi = 1000000000; // 不会有报价高于初始上限。
+        while (lo < hi) { // 寻找更高报价首次不足的位置。
+            long mid = (lo + hi) / 2; // 试探最低成交价。
+            long above = 0; // 统计严格高于试探值的球数。
+            for (int v : inventory) { // 每个颜色独立贡献一段价格。
+                above += Math.max(0L, v - mid); // 只计入高于门槛的部分。
+            }
+            //< t.var("试探价",mid).var("高价数",above).quiz("仅靠更高报价能完成订单吗？",above>=orders,"更高报价数量至少等于订单数才足够。").step(COMPARE,"检查当前价格以上是否不足。");
+            if (above < orders) { // 检查当前价格以上是否不足。
+                hi = mid; // 最后的成交价不超过当前价格。
+            } else { // 更高报价已足够。
+                lo = mid + 1; // 真实临界价更高。
+            }
+        }
+        for (int i = 0; i < n; ++i) { // 对每种颜色计算高价段收入。
+            long count = Math.max(0L, inventory[i] - lo); // 必卖的高价项数量。
+            total += (inventory[i] + lo + 1) * count / 2; // 按首尾项和乘项数再除二。
+            remaining -= count; // 扣减已结算订单。
+            //> t.focus(i).var("临界价",lo).var("剩余",remaining).var("高价收入",total).step(UPDATE_VARIABLE,"扣减已结算订单。");
+        }
+        total += remaining * lo; // 按临界价补齐订单。
+        //> t.var("total",total).step(UPDATE_VARIABLE,"按临界价补齐订单。");
+        //< t.var("真实收入",total).step(RETURN_FUNCTION,"最终收入确定后再取余。");
+        return (int) (total % 1000000007); // 最终收入确定后再取余。
+    }

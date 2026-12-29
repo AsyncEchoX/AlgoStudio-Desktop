@@ -1,0 +1,53 @@
+name=串联字符串的最大长度 · 逐词取舍与去重检查
+topics=递归与回溯
+format=一行输入空格分隔的单词。输出最长合法串的长度。
+boundary=课堂含 1 至 7 个单词，每个词由 1 至 12 个小写字母组成，单词内部也可能有重复。
+template=public int maxLength(List<String> words) {\n    int best = visit(words,0,"");\n    return best;\n}\nprivate int visit(List<String> words,int i,String text) {\n    if (i==words.size()) {\n        return text.length();\n    }\n    int best = visit(words,i+1,text);\n    String next = text+words.get(i);\n    int unique = (int)next.chars().distinct().count();\n    if (unique==next.length()) {\n        int take = visit(words,i+1,next);\n        best = Math.max(best,take);\n    }\n    return best;\n}
+lc=1239
+difficulty=2
+slug=maximum-length-of-a-concatenated-string-with-unique-characters
+scene=考虑第二个单词之前先分别尝试选和不选首词。拼接后若有重复，该选择就无法修复。
+pre=固定一个前缀后，后续只能追加字符，已有的重复永远无法消除。
+idea=对每一项先递归尝试跳过，再把词接到当前字符串后检查字符集合大小。全部不同才递归尝试选取。
+proof=每条选择路径对应一个子序列。剪掉的分支包含重复字符，不可能产生合法结果。对剩余路径取最大长度即为最优。
+vars=i 是下一个可选词，text 是当前合法串，next 为试拼结果，best 为当前分支最优长度。
+invariant=每次进入递归时，text 来自前 i 项中的若干完整单词且没有重复字符。
+time=O(2ⁿ·U)，n 为单词数，U 为互异字母上限与单词最大长度之和。
+space=O(nU)，每个递归层保留一个长度受限的候选和临时集合。
+mistakes=只检查相邻两个单词会遗漏更早的冲突，需要验证整个候选串。
+pitch=对每个词分别看选与不选，候选一旦有重复，就停止整条不可能的分支。
+case=un iq ue => 4
+case=cha r act ers => 6
+case=aa bb => 0
+case=abc => 3
+run=String[] a=in.words(); in.check(a.length>=1 && a.length<=7,"课堂输入 1 至 7 个单词。"); for(String x:a) in.check(x.matches("[a-z]{1,12}"),"每词 1 至 12 个小写字母。"); return s.maxLength(Arrays.asList(a));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxLength(List<String> words) { // 求不含重复字母的最长串联长度。
+        //< __view.begin("").lane("words", ARRAY, words).show().step(START, "从空前缀开始取舍。");
+        int best = visit(words,0,""); // 从空前缀开始取舍。
+        //< __view.begin("").scalar("best", best).show().step(RETURN_FUNCTION, "返回全部合法选择中的最大长度。");
+        return best; // 返回全部合法选择中的最大长度。
+    }
+    private int visit(List<String> words,int i,String text) { // 在当前前缀上继续选择。
+        //< t.enter("visit", ""); __view.begin("").scalar("i", i).lane("text", STRING, text).show().step(ENTER_FUNCTION, "所有词都已决定。");
+        if (i==words.size()) { // 所有词都已决定。
+            //< __view.begin("").lane("text", STRING, text).show().leave(text.length()).step(RETURN_FUNCTION, "合法终点以字符数计分。");
+            return text.length(); // 合法终点以字符数计分。
+        }
+        int best = visit(words,i+1,text); // 先求跳过当前词的结果。
+        //> __view.begin("").scalar("i", i).scalar("best", best).lane("text", STRING, text).show().step(READ, "先求跳过当前词的结果。");
+        String next = text+words.get(i); // 尝试接入当前整个单词。
+        //> __view.begin("").lane("next", STRING, next).scalar("i", i).show().quiz("试拼后共有几个字符？", next.length(), "尝试接入当前整个单词。").step(WRITE, "尝试接入当前整个单词。");
+        int unique = (int)next.chars().distinct().count(); // 统计候选中互异字符数。
+        //> __view.begin("").scalar("unique", unique).lane("next", STRING, next).show().step(READ, "统计候选中互异字符数。");
+        //< __view.begin("").scalar("unique", unique).lane("next", STRING, next).show().step(COMPARE, "只有全部字符互异才继续。");
+        if (unique==next.length()) { // 只有全部字符互异才继续。
+            int take = visit(words,i+1,next); // 求选择当前项后的最好结果。
+            //> __view.begin("").scalar("take", take).scalar("i", i).show().step(READ, "求选择当前项后的最好结果。");
+            best = Math.max(best,take); // 比较两条分支。
+            //> __view.begin("").scalar("best", best).scalar("take", take).show().step(UPDATE_VARIABLE, "比较两条分支。");
+        }
+        //< __view.begin("").scalar("best", best).show().leave(best).step(RETURN_FUNCTION, "交回当前状态的最优长度。");
+        return best; // 交回当前状态的最优长度。
+    }
