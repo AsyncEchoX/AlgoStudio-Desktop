@@ -58,6 +58,7 @@ jobs:
         github.repository == 'AsyncEchoX/AlgoStudio-Desktop' &&
         github.ref == 'refs/heads/codex/codetop-expansion' &&
         (startsWith(github.event.head_commit.message, '[replay-history] ') ||
+         startsWith(github.event.head_commit.message, '[replay-gaps] ') ||
          startsWith(github.event.head_commit.message, '[installer-check] ')))
     runs-on: windows-2025
     timeout-minutes: 330
@@ -235,7 +236,8 @@ jobs:
       github.event_name == 'push' && github.actor == github.repository_owner &&
       github.repository == 'AsyncEchoX/AlgoStudio-Desktop' &&
       github.ref == 'refs/heads/codex/codetop-expansion' &&
-      startsWith(github.event.head_commit.message, '[replay-history] ')
+      (startsWith(github.event.head_commit.message, '[replay-history] ') ||
+       startsWith(github.event.head_commit.message, '[replay-gaps] '))
     runs-on: windows-2025
     permissions:
       actions: read
@@ -244,7 +246,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
+        part: ${{ fromJSON(startsWith(github.event.head_commit.message, '[replay-gaps] ') && '["final"]' || '[1,2,3,4,5,6,7,8]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -252,7 +254,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: AlgoStudio-Windows-x64
-          run-id: '52549810499'
+          run-id: ${{ matrix.part == 'final' && '52572310802' || '52549810499' }}
           github-token: ${{ github.token }}
           path: dist
       - name: Check build provenance and remeasure the selected rows

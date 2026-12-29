@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory)][ValidateSet('exercises','python-lab','java','cpp','python','extra','upgrade','installer','native','teaching','rank',
         'samples-java','samples-cpp','samples-python','switches','system-switches','controls','system-controls',
         'lab-1','lab-2','lab-3','lab-4','lab-5','lab-6',
-        'history-1','history-2','history-3','history-4','history-5','history-6','history-7','history-8',
+        'history-1','history-2','history-3','history-4','history-5','history-6','history-7','history-8','history-final',
         'play-java-1','play-java-2','play-java-3','play-java-4','play-java-5','play-java-6','play-java-7','play-java-8',
         'play-cpp-1','play-cpp-2','play-cpp-3','play-cpp-4','play-cpp-5','play-cpp-6','play-cpp-7','play-cpp-8',
         'play-python-1','play-python-2','play-python-3','play-python-4','play-python-5','play-python-6','play-python-7','play-python-8',
