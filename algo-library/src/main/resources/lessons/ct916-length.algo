@@ -1,0 +1,54 @@
+name=使数组和能被 P 整除 · 按删除长度滚动验证
+topics=滑动窗口,基础算法
+lc=1590
+slug=make-sum-divisible-by-p
+difficulty=2
+format=首行输入正整数数组，次行输入除数 p，输出最短删除长度，无法实现时输出负一。
+scene=从删除零项开始尝试，如果不能整除，就让单个删除位置从左到右滑动，看看什么时候能停止。
+pre=固定长度的窗口右移时只有一项离开与一项进入，窗口和可以用这两个元素的差值更新。
+idea=枚举零到 n 减一的删除长度，为每个长度先算首个窗口和，再沿数组滑动，直接检查总和扣除窗口后能否整除。
+proof=每种合法删除长度和起点都对应一个被检查的窗口，减去窗口和正好得到剩余元素之和。长度递增且不允许删除全部，首次成功必为最小值。
+vars=width 是尝试的删除长度，removed 是窗口内元素之和，left 为窗口起点，sum 是原数组总和。
+invariant=每次检验时，所有更短长度已经排除，removed 恰为当前半开区间的真实总和。
+time=O(n²)，每种长度建立并滑动窗口至多需要线性时间。
+space=O(1)，只保留总和、当前窗口和及几个边界整数。
+boundary=长度为零时只需检查一次总和，长度为一的数组也只能尝试不删除。
+mistakes=最后一个合法窗口的起点可以等于数组长度减窗口长度，右端点是开边界。
+pitch=我按长度从短到长直接尝试删除，固定长度后用滑动窗口更新被删总和。只要剩下的和能整除就可以马上返回。
+template=public int minSubarray(int[] nums, int p) {\n    int n = nums.length;\n    long sum = 0;\n    for (int i = 0; i < n; ++i) {\n        sum += nums[i];\n    }\n    if (sum % p == 0) {\n        return 0;\n    }\n    for (int width = 1; width < n; ++width) {\n        long removed = 0;\n        for (int i = 0; i < width; ++i) {\n            removed += nums[i];\n        }\n        for (int left = 0; left <= n - width; ++left) {\n            if (left > 0) {\n                removed += nums[left + width - 1] - nums[left - 1];\n            }\n            if ((sum - removed) % p == 0) {\n                return width;\n            }\n        }\n    }\n    return -1;\n}
+case=3 1 4 2|6 => 1
+case=6 3 5 2|9 => 2
+case=1 2 3|3 => 0
+case=1 2 3|7 => -1
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,1,1000000000); int b=in.range(in.num(),1,1000000000); return s.minSubarray(a, b);
+%%
+    public int minSubarray(int[] nums, int p) { // 按删除长度滚动验证。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        long sum = 0; // 用宽整数累计，避免多项相加越界。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            sum += nums[i]; // 累加整个数组。
+        }
+        if (sum % p == 0) { // 先尝试保留原数组。
+            //< t.step(RETURN_FUNCTION,"零长度已经可行。");
+            return 0; // 零长度已经可行。
+        }
+        for (int width = 1; width < n; ++width) { // 只考虑仍有剩余元素的长度。
+            long removed = 0; // 重置待删除区间和。
+            for (int i = 0; i < width; ++i) { // 计算第一个窗口。
+                removed += nums[i]; // 累计要扣除的元素。
+            }
+            for (int left = 0; left <= n - width; ++left) { // 从左向右滑动固定长度窗口。
+                if (left > 0) { // 首个窗口已经准备好。
+                    removed += nums[left + width - 1] - nums[left - 1]; // 加入新右端并扣除旧左端。
+                }
+                //< t.range(left,left+width).var("总和",sum).var("删除和",removed).quiz("此时剩余和能被整除吗？",(sum-removed)%p==0,"总和减去窗口和，再检查余数。").step(COMPARE,"检查剩余和。");
+                if ((sum - removed) % p == 0) { // 检查剩余和。
+                    //< t.var("删除长度",width).step(RETURN_FUNCTION,"首次可行长度最短。");
+                    return width; // 首次可行长度最短。
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"所有合法窗口都不满足条件。");
+        return -1; // 所有合法窗口都不满足条件。
+    }

@@ -1,0 +1,47 @@
+name=检查「好数组」 · 裴蜀定理与辗转相除
+topics=数学,基础算法
+lc=1250
+slug=check-if-it-is-a-good-array
+difficulty=3
+format=输入一行正整数数组，存在结果为一的整数线性组合时输出 true，否则输出 false。
+scene=尝试用五和七的整数倍凑出一，再比较三和六的任意整数倍为什么始终不能凑出一。
+pre=把一对数中的大数替换成除法余数，原来的整数线性组合仍能由新数对表示，反过来也成立。
+idea=以零作为初始公约数，依次与当前元素做辗转相除。如果某次最大公约数变成一，后面任意元素都不再影响答案。
+proof=辗转相除每步保留全部整数线性组合，最后一对变为最大公约数和零。对数组重复归并后，可表示的数恰好是全体最大公约数的整数倍，包含一的必要充分条件是公约数为一。
+vars=g 为已处理前缀的最大公约数，x 为本轮尚待合并的数，r 为整除产生的余数。
+invariant=每轮归并结束，已读元素的所有整数线性组合与 g 的所有整数倍构成同一集合。
+time=O(n log(M+1)) 上界，M 为最大元素，每个数至多做对数次取余。
+space=O(1)，只保留公约数和两个辗转相除的临时量。
+boundary=单项为一时可以直接选它。未出现一的数组也可能由负系数配出一。
+mistakes=不能要求数组中必须存在两两互质的一对，六、十、十五整体互质却没有互质数对。
+pitch=我用裴蜀定理把能否凑一化成全体最大公约数是否为一。一路用辗转相除合并前缀，出现一就能结束。
+template=public boolean isGoodArray(int[] nums) {\n    int n = nums.length;\n    int g = 0;\n    for (int i = 0; i < n; ++i) {\n        int x = nums[i];\n        while (x != 0) {\n            int r = g % x;\n            g = x;\n            x = r;\n        }\n        if (g == 1) {\n            return true;\n        }\n    }\n    return false;\n}
+case=12 5 7 23 => true
+case=29 6 10 => true
+case=3 6 => false
+case=1 => true
+case=6 10 15 => true
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,1,1000000000); return s.isGoodArray(a);
+%%
+    public boolean isGoodArray(int[] nums) { // 裴蜀定理与辗转相除。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int g = 0; // 零与任意正数的最大公约数是该正数。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            int x = nums[i]; // 加入下一个元素。
+            //> t.focus(i).var("当前公约数",g).var("新元素",x).step(READ,"加入下一个元素。");
+            while (x != 0) { // 归并当前元素与历史公约数。
+                int r = g % x; // 取余得到更小的等价问题。
+                g = x; // 将除数作为下一轮被除数。
+                x = r; // 余数成为新除数。
+                //> t.var("g",g).var("余数",x).step(UPDATE_VARIABLE,"余数成为新除数。");
+            }
+            //< t.quiz("现在可以直接判定为好数组吗？",g==1,"当前公约数为一时，剩余项都可以不选。").step(COMPARE,"检查当前前缀是否已能凑出一。");
+            if (g == 1) { // 检查当前前缀是否已能凑出一。
+                //< t.step(RETURN_FUNCTION,"该前缀已经满足条件。");
+                return true; // 该前缀已经满足条件。
+            }
+        }
+        //< t.var("公约数",g).step(RETURN_FUNCTION,"全体仍有大于一的公共因子。");
+        return false; // 全体仍有大于一的公共因子。
+    }

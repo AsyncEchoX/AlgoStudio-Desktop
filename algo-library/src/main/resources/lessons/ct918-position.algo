@@ -1,0 +1,60 @@
+name=能否连接形成数组 · 目标位置连续性
+topics=哈希表,数组与双指针
+format=第一行输入目标数组，第二行输入各片段长度，第三行按给定片段顺序输入全部元素。每行各项以空格分隔。输出 true 或 false。
+lc=1640
+slug=check-array-formation-through-concatenation
+difficulty=1
+boundary=目标长度为 1 至 32，取值为 1 至 100，目标元素互异。每个片段非空，各片段所有元素合起来也互异且总长度等于目标长度。
+scene=给每个目标数字标注坐标，再观察同一片段中的数字是否恰好走过连续递增的位置。
+pre=片段在目标数组中必须是连续区间，不能拆开或调序。
+idea=为目标元素保存下标。逐段查每个数字的位置，要求首项存在，后续下标必须按照片段内部顺序逐一增加。
+proof=位置检查通过就说明每段占一个连续区间。所有片段元素互异，因此区间不会重叠。总长度等于目标长度，故各段可以按起点重新排列并无缝覆盖目标。
+vars=where 标记目标数字所在下标，start 是当前片段首项的位置，j 是段内偏移。
+invariant=检查完成的每个片段都对应目标中的一段合法且相互不重叠的连续区间。
+time=O(n + U)。目标和片段各扫描一次，初始化大小为 U 的位置表。
+space=O(U)。只需存储目标位置与段内指针。
+mistakes=查不到首项必须明确失败，不能把未知下标当作零或有效起点。
+pitch=我把目标数组反过来建立位置表，要求每段元素的目标下标连续递增，由互异性和总长度保证完整拼接。
+template=public boolean canFormArray(int[] arr, int[][] pieces) {\n    int n = arr.length;\n    int[] where = new int[101];\n    for (int i = 0; i < n; ++i) {\n        where[arr[i]] = i + 1;\n    }\n    for (int[] part : pieces) {\n        int start = where[part[0]];\n        if (start == 0) {\n            return false;\n        }\n        int size = part.length;\n        for (int j = 1; j < size; ++j) {\n            if (where[part[j]] != start + j) {\n                return false;\n            }\n        }\n    }\n    return true;\n}
+case=91 85 73 64|1 2 1|85 73 64 91 => true
+case=49 18 16|3|16 18 49 => false
+case=1 2 3|2 1|1 3 2 => false
+case=1|1|2 => false
+case=1 2 3|1 1 1|3 1 2 => true
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=32,"数据尺寸无效。"); for(int x:a) in.range(x,1,100); int[] l=in.ints(); in.check(l.length>=1 && l.length<=32,"数据尺寸无效。"); for(int x:l) in.range(x,1,32); int[] b=in.ints(); in.check(b.length>=1 && b.length<=32,"数据尺寸无效。"); for(int x:b) in.range(x,1,100); in.check(Arrays.stream(a).distinct().count()==a.length && Arrays.stream(b).distinct().count()==b.length && Arrays.stream(l).sum()==a.length && a.length==b.length,"片段长度或元素唯一性无效。"); int[][] pieces=new int[l.length][];int pos=0; for(int i=0;i<l.length;i++){pieces[i]=Arrays.copyOfRange(b,pos,pos+l[i]);pos+=l[i];}   return s.canFormArray(a,pieces);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canFormArray(int[] arr, int[][] pieces) { // 为目标元素保存下标。逐段查每个数字的位置，要求首项存在，后续下标必须按照片段内部顺序逐一增加。
+        //< __view.begin("").lane("arr",ARRAY,arr).show().quiz("输入数组长度是多少？", arr.length, "按输入顺序逐个计数。").step(START, "给每个目标数字标注坐标，再观察同一片段中的数字是否恰好走过连续递增的位置。");
+        int n = arr.length; // 读取元素个数。
+        //> __view.begin("").lane("arr",ARRAY,arr).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] where = new int[101]; // 用零标识目标中未出现的数字。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "用零标识目标中未出现的数字。");
+        for (int i = 0; i < n; ++i) { // 为目标元素编制位置表。
+        //> __view.begin("").lane("arr",ARRAY,arr,"i",i).show().step(ENTER_LOOP, "为目标元素编制位置表。");
+            where[arr[i]] = i + 1; // 将下标加一保存。
+            //> __view.begin("").scalar("i",i).show().step(WRITE, "将下标加一保存。");
+        }
+        for (int[] part : pieces) { // 逐段核对目标位置。
+        //> __view.begin("").lane("part",ARRAY,part).show().step(ENTER_LOOP, "逐段核对目标位置。");
+            int start = where[part[0]]; // 获取片段首项对应的一基位置。
+            //> __view.begin("").scalar("start",start).show().step(UPDATE_VARIABLE, "获取片段首项对应的一基位置。");
+            //< __view.begin("").scalar("start",start).show().step(COMPARE, "首元素是否不存在？");
+            if (start == 0) { // 首元素是否不存在？
+                //< __view.begin("").lane("part",ARRAY,part).show().step(RETURN_FUNCTION, "缺少元素时无法组成目标。");
+                return false; // 缺少元素时无法组成目标。
+            }
+            int size = part.length; // 读取该段长度。
+            //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "读取该段长度。");
+            for (int j = 1; j < size; ++j) { // 从第二个元素检查位置连续性。
+            //> __view.begin("").lane("part",ARRAY,part,"j",j).show().step(ENTER_LOOP, "从第二个元素检查位置连续性。");
+                //< __view.begin("").scalar("j",j).scalar("start",start).show().step(COMPARE, "是否与要求的下一位置不符？");
+                if (where[part[j]] != start + j) { // 是否与要求的下一位置不符？
+                    //< __view.begin("").lane("part",ARRAY,part).show().step(RETURN_FUNCTION, "片段在目标中无法按原序连续放置。");
+                    return false; // 片段在目标中无法按原序连续放置。
+                }
+            }
+        }
+        //< __view.begin("").lane("arr",ARRAY,arr).show().step(RETURN_FUNCTION, "全部片段可以无缝拼出目标数组。");
+        return true; // 全部片段可以无缝拼出目标数组。
+    }

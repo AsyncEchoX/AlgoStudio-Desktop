@@ -1,0 +1,63 @@
+name=最小绝对差 · 枚举所有无序对
+topics=数组与双指针,基础算法
+format=一行输入空格分隔的整数。输出二元整数列表。
+lc=1200
+slug=minimum-absolute-difference
+difficulty=1
+boundary=演示数组有 2 至 36 个互异的三十二位有符号整数。差值可能超过三十二位有符号范围，计算时要加宽。
+scene=逐个比较任意两个位置，找到所有同为最小绝对差的候选后再按要求整理。
+pre=固定较早位置并只与之后的位置配对，可以让每个无序对恰好出现一次。
+idea=穷举位置对，将两数按值从小到大摆放。随扫描更新最小差和并列结果，最终按较小端点排序。
+proof=所有可能答案都在枚举范围内。只有比旧差更小时才需要丢弃此前结果，相等时直接追加，结束时留下的恰好是全部全局最优数对。
+vars=i、j 枚举两个位置，gap 是按值排序后的差，out 记录当前并列解。
+invariant=已经检查的数对中，不存在比 best 更小的差，并列数对无遗漏。
+time=O(n²)。两层循环枚举全部无序对，最终至多 n 减一项的排序不改变主项。
+space=O(n) 含输出。对于固定正差，每个不同较小值至多对应一个较大值。
+mistakes=原数组的位置先后并不保证数值大小，还需规范对内顺序与最终列表顺序。
+pitch=我不改动输入，直接枚举所有位置对并维护最小绝对差，最后只给入选数对排序。
+template=public List<List<Integer>> minimumAbsDifference(int[] nums) {\n    int n = nums.length;\n    long best = 4294967296L;\n    List<List<Integer>> out = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        for (int j = i + 1; j < n; ++j) {\n            int lo = Math.min(nums[i], nums[j]);\n            int hi = Math.max(nums[i], nums[j]);\n            long gap = (long) hi - lo;\n            if (gap < best) {\n                best = gap;\n                out.clear();\n            }\n            if (gap == best) {\n                out.add(List.of(lo, hi));\n            }\n        }\n    }\n    out.sort(Comparator.comparingInt(p -> p.get(0)));\n    return out;\n}
+case=4 2 1 3 => [[1, 2], [2, 3], [3, 4]]
+case=1 3 6 10 15 => [[1, 3]]
+case=-5 -8 1 -2 => [[-8, -5], [-5, -2], [-2, 1]]
+case=-2147483648 2147483647 => [[-2147483648, 2147483647]]
+case=1 2 5 7 => [[1, 2]]
+run=int[] a=in.ints(); in.check(a.length>=2 && a.length<=36,"数据尺寸无效。"); for(int x:a) in.range(x,-2147483648,2147483647); in.check(Arrays.stream(a).distinct().count()==a.length,"输入必须互异。"); return s.minimumAbsDifference(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> minimumAbsDifference(int[] nums) { // 穷举位置对，将两数按值从小到大摆放。随扫描更新最小差和并列结果，最终按较小端点排序。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "逐个比较任意两个位置，找到所有同为最小绝对差的候选后再按要求整理。");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        long best = 4294967296L; // 使用比所有合法差值都大的初值。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "使用比所有合法差值都大的初值。");
+        List<List<Integer>> out = new ArrayList<>(); // 准备记录达到最小值的数对。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备记录达到最小值的数对。");
+        for (int i = 0; i < n; ++i) { // 选定较早位置。
+        //> __view.begin("").lane("nums",ARRAY,nums,"i",i).show().step(ENTER_LOOP, "选定较早位置。");
+            for (int j = i + 1; j < n; ++j) { // 只与后续位置配对。
+            //> __view.begin("").lane("nums",ARRAY,nums,"i",i,"j",j).show().step(ENTER_LOOP, "只与后续位置配对。");
+                int lo = Math.min(nums[i], nums[j]); // 确认较小值。
+                //> __view.begin("").scalar("lo",lo).show().step(UPDATE_VARIABLE, "确认较小值。");
+                int hi = Math.max(nums[i], nums[j]); // 确认较大值。
+                //> __view.begin("").scalar("hi",hi).show().step(UPDATE_VARIABLE, "确认较大值。");
+                long gap = (long) hi - lo; // 加宽后相减得到完整绝对差。
+                //> __view.begin("").scalar("gap",gap).show().step(UPDATE_VARIABLE, "加宽后相减得到完整绝对差。");
+                //< __view.begin("").scalar("gap",gap).scalar("best",best).show().step(COMPARE, "是否刷新最小值？");
+                if (gap < best) { // 是否刷新最小值？
+                    best = gap; // 更新最小差。
+                    //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "更新最小差。");
+                    out.clear(); // 删除旧差值对应的所有记录。
+                    //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "删除旧差值对应的所有记录。");
+                }
+                //< __view.begin("").scalar("gap",gap).scalar("best",best).show().step(COMPARE, "当前数对是否达到最小值？");
+                if (gap == best) { // 当前数对是否达到最小值？
+                    out.add(List.of(lo, hi)); // 保留当前有序数对。
+                    //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "保留当前有序数对。");
+                }
+            }
+        }
+        out.sort(Comparator.comparingInt(p -> p.get(0))); // 按数对的第一个数升序整理。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按数对的第一个数升序整理。");
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回全部最小差数对。");
+        return out; // 返回全部最小差数对。
+    }

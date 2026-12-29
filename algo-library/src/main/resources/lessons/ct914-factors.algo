@@ -1,0 +1,59 @@
+name=检查「好数组」 · 消除首项的公共质因子候选
+topics=数学,技巧
+lc=1250
+slug=check-if-it-is-a-good-array
+difficulty=3
+format=输入一行正整数数组，存在结果为一的整数线性组合时输出 true，否则输出 false。
+scene=把首项十二分成质因子二与三，分别找出数组中不能被二整除和不能被三整除的见证。
+pre=大于一的公共因子必含某个公共质因子，该质因子一定出现在首个数中。只需对首项分解一次。
+idea=从二开始尝试除尽首项的每个质因子。对每个不同候选检查能否整除其余元素，有一个公共质因子就判否，全部排除则判真。
+proof=存在公共质因子时任意整数线性组合也会被整除，不能等于一。若不存在，所有元素最大公约数只能为一，由裴蜀定理可得合法组合。试除到平方根后剩下的大于一的数本身就是质数。
+vars=rest 是首项尚未分解的部分，d 为试除数，prime 是当前要核验的因子，common 记录是否全体整除。
+invariant=每轮结束后，已排除的质因子都不可能整除整个数组，仍有可能的公共质因子都包含在 rest 中。
+time=O(√M+n log(M+1))，M 为首项。试除至多平方根次，不同候选不超过首项的二进制位数。
+space=O(1)，发现一个因子就立即检查，未保存完整因子表。
+boundary=首项为一时没有候选因子。仅含一个大于一的数时，找出的任何质因子都会通过全体检查。
+mistakes=试除结束后不要丢掉最后一个大质因子，还应当检查它是否也整除所有其他数字。
+pitch=我反过来找阻碍。如果首项的某个质因子能整除所有元素，任何整数倍组合都凑不出一。全部排除后，裴蜀定理就保证有解。
+template=public boolean isGoodArray(int[] nums) {\n    int n = nums.length;\n    int rest = nums[0];\n    int d = 2;\n    while (rest > 1) {\n        if (d > rest / d) {\n            d = rest;\n        }\n        if (rest % d == 0) {\n            int prime = d;\n            boolean common = true;\n            for (int i = 1; i < n; ++i) {\n                if (nums[i] % prime != 0) {\n                    common = false;\n                    break;\n                }\n            }\n            if (common) {\n                return false;\n            }\n            while (rest % prime == 0) {\n                rest /= prime;\n            }\n        }\n        ++d;\n    }\n    return true;\n}
+case=12 5 7 23 => true
+case=29 6 10 => true
+case=3 6 => false
+case=1 => true
+case=6 10 15 => true
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,1,1000000000); return s.isGoodArray(a);
+%%
+    public boolean isGoodArray(int[] nums) { // 消除首项的公共质因子候选。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int rest = nums[0]; // 公共因子必定整除首项。
+        int d = 2; // 从最小质数开始试除。
+        while (rest > 1) { // 仍有潜在公共因子。
+            if (d > rest / d) { // 未找到小因子时剩余部分是质数。
+                d = rest; // 直接处理最后一个因子。
+            }
+            if (rest % d == 0) { // 找到一个新质因子。
+                int prime = d; // 固定本次检查的候选。
+                //> t.focus(0).var("质因子",prime).step(READ,"固定本次检查的候选。");
+                boolean common = true; // 先假设全部整除。
+                for (int i = 1; i < n; ++i) { // 用其余元素检查候选。
+                    //< t.focus(i).quiz("当前元素可以排除该公因子吗？",nums[i]%prime!=0,"出现任何一个非倍数就能排除它。").step(COMPARE,"查找不能整除的见证。");
+                    if (nums[i] % prime != 0) { // 查找不能整除的见证。
+                        common = false; // 此质因子不可能被全体共有。
+                        break; // 无需再看其他元素。
+                    }
+                }
+                if (common) { // 确实存在公共质因子。
+                    //< t.var("共同质因子",prime).step(RETURN_FUNCTION,"所有组合都是其倍数。");
+                    return false; // 所有组合都是其倍数。
+                }
+                while (rest % prime == 0) { // 去掉该因子的所有幂次。
+                    rest /= prime; // 避免重复检查。
+                    //> t.var("余下首项",rest).step(UPDATE_VARIABLE,"避免重复检查。");
+                }
+            }
+            ++d; // 尝试下一个候选。
+        }
+        //< t.step(RETURN_FUNCTION,"全部潜在公共质因子都已排除。");
+        return true; // 全部潜在公共质因子都已排除。
+    }

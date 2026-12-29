@@ -1,0 +1,73 @@
+name=模式匹配 · 显式栈搜索首次绑定
+topics=递归与回溯,字符串
+lc=1618
+slug=pattern-matching-lcci
+difficulty=2
+format=第一行输入仅含 a、b 的模式串，第二行输入小写目标串，空串写 ""。可匹配输出 true，否则输出 false。
+scene=遇到第一个 b 时，从目标剩余部分依次试空串和各个非空前缀，看看再次遇到 b 时哪些分支仍能匹配。
+pre=替换必须从左到右连续消耗目标。因此未出现过的符号只有当前剩余串的各个前缀可供选择，已有符号则只能沿用旧值。
+idea=显式栈中保存模式进度、目标进度和两个符号的首次起点与长度。未绑定时尝试所有长度并排除相同映射，已绑定时比较旧片段，两个进度同时到头才成功。
+proof=首次绑定覆盖了任何合法方案的可能前缀，并检查另一符号与它不同。重复出现只需验证固定值。每次操作至少消耗一个模式字符，即使映射为空也能终止。完整消耗两串等价于匹配成功。
+vars=state 的前两项是模式下标和目标偏移，后两对数分别为 a 和 b 的起点与长度，负长度表示未绑定，slot 指向当前符号的起点项。
+invariant=每个栈内分支都能按其已绑定内容准确还原已读目标前缀，两个已绑定符号的内容一定不同。
+time=O((m+1)(n+1)³) 保守上界，两符号最多各分支 n 加一次，之后按模式逐段比较，每次比较至多扫描 n 个字符。
+space=O(n+m+1)，深度优先时只有两次首次绑定会留下多个兄弟分支，栈中每个状态只有六个整数。
+boundary=空映射也要前进一个模式位置。只有模式耗尽但目标仍有字符时，该分支不能成功。
+mistakes=排除相同绑定要比较片段实际字符，不能仅比较它们在目标中的起点是否相同。
+pitch=我沿模式逐个绑定。首次出现的字符尝试剩余文本的所有前缀，之后再遇到它就照原内容匹配。只有两串同时用完才算成功。
+template=public boolean patternMatching(String pattern, String value) {\n    int m = pattern.length();\n    int n = value.length();\n    Deque<int[]> stack = new ArrayDeque<>();\n    stack.addLast(new int[]{0, 0, 0, -1, 0, -1});\n    while (!stack.isEmpty()) {\n        int[] state = stack.removeLast();\n        int i = state[0];\n        int pos = state[1];\n        if (i == m) {\n            if (pos == n) {\n                return true;\n            }\n        } else {\n            int slot = pattern.charAt(i) == 'a' ? 2 : 4;\n            int other = 6 - slot;\n            int width = state[slot + 1];\n            if (width < 0) {\n                for (int k = n - pos; k >= 0; --k) {\n                    boolean equal = state[other + 1] == k && value.regionMatches(pos, value, state[other], k);\n                    if (!equal) {\n                        int[] next = state.clone();\n                        next[slot] = pos;\n                        next[slot + 1] = k;\n                        next[0] = i + 1;\n                        next[1] = pos + k;\n                        stack.addLast(next);\n                    }\n                }\n            } else {\n                int start = state[slot];\n                if (pos + width <= n && value.regionMatches(pos, value, start, width)) {\n                    state[0] = i + 1;\n                    state[1] = pos + width;\n                    stack.addLast(state);\n                }\n            }\n        }\n    }\n    return false;\n}
+case=abba|dogcatcatdog => true
+case=abba|dogcatcatfish => false
+case=abba|dogdogdogdog => true
+case=ab|"" => false
+case=""|"" => true
+case=bbbb|catcatcatcat => true
+run=String a=in.line(); in.check(a.matches("[ab]{0,16}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{0,24}"),"请检查字符串长度和允许的字符。"); return s.patternMatching(a, b);
+%%
+    public boolean patternMatching(String pattern, String value) { // 显式栈搜索首次绑定。
+        int m = pattern.length(); // 记录模式长度。
+        //> t.row("模式",pattern).row("目标",value).step(START,"记录模式长度。");
+        int n = value.length(); // 目标长度允许为零。
+        Deque<int[]> stack = new ArrayDeque<>(); // 保存待尝试匹配进度。
+        stack.addLast(new int[]{0, 0, 0, -1, 0, -1}); // 两个符号最初都未绑定。
+        while (!stack.isEmpty()) { // 深度优先尝试剩余分支。
+            int[] state = stack.removeLast(); // 取出一个合法前缀。
+            int i = state[0]; // 模式中的下一位置。
+            int pos = state[1]; // 目标中的下一位置。
+            //> t.row("进度与绑定",state).var("模式位置",i).var("目标位置",pos).quiz("当前分支已经完整匹配了吗？",i==m&&pos==n,"两个字符串都必须恰好处理完成。").step(READ,"目标中的下一位置。");
+            if (i == m) { // 模式已经用完。
+                if (pos == n) { // 没有剩余目标字符。
+                    //< t.step(RETURN_FUNCTION,"找到完整匹配。");
+                    return true; // 找到完整匹配。
+                }
+            } else { // 继续匹配当前符号。
+                int slot = pattern.charAt(i) == 'a' ? 2 : 4; // 选择本符号的起点记录。
+                int other = 6 - slot; // 另一种符号的起点记录。
+                int width = state[slot + 1]; // 长度为负表示首次出现。
+                if (width < 0) { // 需要绑定新内容。
+                    for (int k = n - pos; k >= 0; --k) { // 长前缀先压栈，优先尝试短前缀。
+                        boolean equal = state[other + 1] == k && value.regionMatches(pos, value, state[other], k); // 检查是否与另一绑定相同。
+                        if (!equal) { // 只接受有区别的绑定。
+                            int[] next = state.clone(); // 保留其他分支不变。
+                            next[slot] = pos; // 保存首次出现的起点。
+                            next[slot + 1] = k; // 记录允许为零的长度。
+                            next[0] = i + 1; // 消耗一个模式字符。
+                            next[1] = pos + k; // 同步推进目标进度。
+                            stack.addLast(next); // 保留新的候选绑定。
+                            //> t.use("模式").focus(i).use("目标").range(pos,pos+k).var("尝试长度",k).step(WRITE,"保留新的候选绑定。");
+                        }
+                    }
+                } else { // 已经有确定的映射。
+                    int start = state[slot]; // 读取最初的片段位置。
+                    if (pos + width <= n && value.regionMatches(pos, value, start, width)) { // 必须与首次片段一致。
+                        state[0] = i + 1; // 消耗当前模式字符。
+                        state[1] = pos + width; // 消耗对应目标片段。
+                        stack.addLast(state); // 继续当前确定分支。
+                        //> t.use("目标").range(pos,pos+width).var("复用长度",width).step(WRITE,"继续当前确定分支。");
+                    }
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"所有绑定都无法匹配完整目标。");
+        return false; // 所有绑定都无法匹配完整目标。
+    }

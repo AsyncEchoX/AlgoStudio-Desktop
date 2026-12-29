@@ -1,0 +1,54 @@
+name=使数组和能被 P 整除 · 前缀余数与最近起点
+topics=哈希表,数学
+lc=1590
+slug=make-sum-divisible-by-p
+difficulty=2
+format=首行输入正整数数组，次行输入除数 p，输出最短删除长度，无法实现时输出负一。
+scene=总和十除以六余四。固定一个前缀的末尾，想办法找出能让末段余数也为四的最近分界。
+pre=两个数之差被 p 整除等价于两数对 p 余数相同。前缀之差表示要删的连续区间和。
+idea=先算全数组余数。枚举右开端点时，检索前缀余数减目标余数再规范到零至 p 减一范围的最近位置。记录长度后更新当前余数的下标。
+proof=删除区间和必须与数组总和同余。前缀公式给出唯一需要查询的余数，取最后一次出现能让当前区间最短。遍历所有右端点后排除长度为整个数组的结果即可。
+vars=rem 是总和余数，cur 是当前前缀余数，need 是期望左端余数，last 记录每个余数最近的前缀长度。
+invariant=开始处理新右端时，last 已覆盖所有更早的前缀，各余数只保留最靠右位置。
+time=O(n) 期望时间，两次扫描，每次散列查询与更新期望为常数。
+space=O(min(n+1,p))，表项受前缀数量与可能余数总量共同限制。
+boundary=原和可整除时无需删除。空前缀要以零余数、零长度登记，允许删除开头一段。
+mistakes=余数差可能为负，先加 p 再取余可以让三种语言和散列表使用相同的非负键。
+pitch=我把删除要求改写成一个同余条件。对每个终点反查所需前缀余数的最近位置，得到最短候选，并排除删完整串的情况。
+template=public int minSubarray(int[] nums, int p) {\n    int n = nums.length;\n    long sum = 0;\n    for (int i = 0; i < n; ++i) {\n        sum += nums[i];\n    }\n    int rem = (int) (sum % p);\n    if (rem == 0) {\n        return 0;\n    }\n    Map<Integer, Integer> last = new HashMap<>();\n    last.put(0, 0);\n    int cur = 0;\n    int best = n;\n    for (int end = 1; end <= n; ++end) {\n        cur = (cur + nums[end - 1]) % p;\n        int need = (cur - rem + p) % p;\n        if (last.containsKey(need)) {\n            int start = last.get(need);\n            best = Math.min(best, end - start);\n        }\n        last.put(cur, end);\n    }\n    return best == n ? -1 : best;\n}
+case=3 1 4 2|6 => 1
+case=6 3 5 2|9 => 2
+case=1 2 3|3 => 0
+case=1 2 3|7 => -1
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,1,1000000000); int b=in.range(in.num(),1,1000000000); return s.minSubarray(a, b);
+%%
+    public int minSubarray(int[] nums, int p) { // 前缀余数与最近起点。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        long sum = 0; // 用宽整数累计，避免多项相加越界。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            sum += nums[i]; // 累加整个数组。
+        }
+        int rem = (int) (sum % p); // 删除段必须具有同样余数。
+        if (rem == 0) { // 原和已经可整除。
+            //< t.step(RETURN_FUNCTION,"无需删除。");
+            return 0; // 无需删除。
+        }
+        Map<Integer, Integer> last = new HashMap<>(); // 记录每个余数的最近位置。
+        last.put(0, 0); // 空前缀也可作为左端。
+        int cur = 0; // 初始前缀和为零。
+        int best = n; // 用禁止的整段长度表示尚无解。
+        for (int end = 1; end <= n; ++end) { // 依次处理右开端点。
+            cur = (cur + nums[end - 1]) % p; // 计算当前前缀余数。
+            int need = (cur - rem + p) % p; // 反求目标左端余数。
+            //> t.focus(end-1).var("总余数",rem).var("当前余数",cur).quiz("应查询哪个前缀余数？",need,"用当前余数减总余数，补上除数再取余。").step(READ,"反求目标左端余数。");
+            if (last.containsKey(need)) { // 已有满足要求的前缀。
+                int start = last.get(need); // 选最靠右的起点。
+                best = Math.min(best, end - start); // 记录更短候选。
+                //> t.range(start,end).var("best",best).step(UPDATE_VARIABLE,"记录更短候选。");
+            }
+            last.put(cur, end); // 刷新当前余数的最近位置。
+        }
+        //< t.var("最短候选",best).step(RETURN_FUNCTION,"不能将整个数组删除。");
+        return best == n ? -1 : best; // 不能将整个数组删除。
+    }

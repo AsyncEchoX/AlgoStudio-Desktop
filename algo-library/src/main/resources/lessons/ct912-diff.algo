@@ -1,0 +1,52 @@
+name=我的日程安排表 III · 有序端点差分
+topics=进阶数据结构
+format=一行按顺序输入预约，每次两个整数表示起止时间，预约之间用分号分隔。空序列写 []。输出各次峰值。
+boundary=课堂至多 20 次预约，起点非负且严格小于终点，终点至多十亿。重复提交的预约分别计数。
+template=public int[] simulate(int[][] a) {\n    int n = a.length;\n    int[] out = new int[n];\n    Map<Integer,Integer> delta = new TreeMap<>();\n    for (int i=0;i<n;i++) {\n        int l = a[i][0];\n        int r = a[i][1];\n        delta.merge(l,1,Integer::sum);\n        delta.merge(r,-1,Integer::sum);\n        int active = 0, best = 0;\n        for (int x:delta.keySet()) {\n            active += delta.get(x);\n            best = Math.max(best,active);\n        }\n        out[i] = best;\n    }\n    return out;\n}
+lc=732
+difficulty=3
+slug=my-calendar-iii
+scene=在同一时刻结束旧预约并开启新预约，观察两种变化合并后峰值是否虚增。
+pre=半开区间在起点增加一，在终点减少一，覆盖数等于差分前缀和。
+idea=每次更新两个端点，随后按时间顺序累加净变化，并保存本轮最大的前缀和。
+proof=对于任意时刻，已开始的预约各贡献一，已结束的又被扣除。相邻端点之间无变化，因此只在各端点净变化后取最大值即可。
+vars=delta 存各时刻净变化，active 是当前重叠数，best 为本轮峰值，out 是历史结果。
+invariant=扫描完一个端点后，active 等于从此刻到下一端点前的全部活跃预约数。
+time=有序映射总计 O(n²)，Python 每轮排序键的上界为 O(n² log(n+1))。
+space=O(n)，端点至多为预约数的两倍。
+mistakes=同一时间应合并所有增减再检查峰值，不能先增加就立即更新。
+pitch=把预约转成两次变化，按时间扫描所有净变化，前缀和的最大值就是峰值。
+case=10 20;20 30;15 25;17 18 => [1, 1, 2, 3]
+case=1 3;1 3;1 3 => [1, 2, 3]
+case=2 6;0 1;1 2 => [1, 1, 1]
+case=[] => []
+run=int[][] a=in.grid(); in.check(a.length<=20,"最多 20 次预约。"); for(int[] x:a) in.check(x.length==2 && x[0]>=0 && x[0]<x[1] && x[1]<=1000000000,"预约需要递增的合法起止时间。"); return s.simulate(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] simulate(int[][] a) { // 依次加入预约并记录每次峰值。
+        //< __view.begin("").grid("a", a).show().step(START, "确定请求总数。");
+        int n = a.length; // 确定请求总数。
+        int[] out = new int[n]; // 按次保留查询值。
+        Map<Integer,Integer> delta = new TreeMap<>(); // 以时间为键建立差分。
+        for (int i=0;i<n;i++) { // 只加入当前预约。
+            int l = a[i][0]; // 读取开始时刻。
+            //> __view.begin("").scalar("i", i).scalar("l", l).grid("a", a, i, 0).show().quiz("本次预约从什么时刻开始？", l, "读取开始时刻。").step(READ, "读取开始时刻。");
+            int r = a[i][1]; // 结束时刻本身不占用。
+            //> __view.begin("").scalar("i", i).scalar("l", l).scalar("r", r).show().step(READ, "结束时刻本身不占用。");
+            delta.merge(l,1,Integer::sum); // 起点计入新预约。
+            //> __view.begin("").scalar("l", l).lane("delta", HASH, delta).show().step(WRITE, "起点计入新预约。");
+            delta.merge(r,-1,Integer::sum); // 终点扣除该预约。
+            //> __view.begin("").scalar("r", r).lane("delta", HASH, delta).show().step(WRITE, "终点扣除该预约。");
+            int active = 0, best = 0; // 从最早端点之前重新扫描。
+            for (int x:delta.keySet()) { // 按时刻递增读取。
+                active += delta.get(x); // 同一时刻的净变化一次生效。
+                //> __view.begin("").scalar("x", x).scalar("active", active).lane("delta", HASH, delta).show().step(UPDATE_VARIABLE, "同一时刻的净变化一次生效。");
+                best = Math.max(best,active); // 保留本轮最大前缀和。
+                //> __view.begin("").scalar("active", active).scalar("best", best).show().step(UPDATE_VARIABLE, "保留本轮最大前缀和。");
+            }
+            out[i] = best; // 保留加入本次后的最大重叠数。
+            //> __view.begin("").scalar("i", i).scalar("best", best).lane("out", RESULT, out, "i", i).show().step(WRITE, "保留加入本次后的最大重叠数。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "按预约顺序交付结果。");
+        return out; // 按预约顺序交付结果。
+    }

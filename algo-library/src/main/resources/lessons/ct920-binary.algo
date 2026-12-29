@@ -1,0 +1,71 @@
+name=替换子串得到平衡字符串 · 前缀频数与二分替换长度
+topics=基础算法,字符串
+lc=1234
+slug=replace-the-substring-for-balanced-string
+difficulty=2
+format=输入一行由大写 Q、W、E、R 组成的字符串，输出最短替换长度。
+scene=如果某个长为二的片段替换后可以平衡，把它旁边的一位也划入替换范围，思考平衡方案是否仍可保留。
+pre=扩大可修改区间时可以让新增位置保持原状，所以某一长度可行时所有更长长度也都可行。
+idea=分别计算四种字符的前缀计数。二分长度，每次枚举所有该长度的区间，通过前缀差扣除内部字符，再检查外部是否超额。
+proof=每类外部字符不超目标是必要条件，也足以保证缺口之和刚好等于窗口长度。逐个窗口检查能确定长度的可行性，按可行长度单调性二分即可定位首次成功。
+vars=prefix[c][i] 记录前 i 位第 c 类字符数，lo 与 hi 为长度上下界，mid 为试探长度，ok 表示找到合格区间。
+invariant=lo 之前所有长度均不可行，hi 是一个可行长度，前缀表始终基于原字符串。
+time=O(n log n)，每次二分最多检查 n 加一个窗口，每个窗口查询四次频数。
+space=O(n)，四张字符前缀表各含 n 加一项。
+boundary=零长度也必须纳入二分范围。整串长度是必然可行的上界，所有外部计数都为零。
+mistakes=检查窗口外部时要从总数中扣掉区间数量，只比较窗口内部是否等于配额会产生错误。
+pitch=我先预处理各字符前缀次数。因为能改短段一定也能改更长段，所以直接二分长度，用前缀差快速验证每一个候选区间。
+template=public int balancedString(String s) {\n    int n = s.length();\n    String letters = "QWER";\n    int quota = n / 4;\n    int[][] prefix = new int[4][n + 1];\n    for (int c = 0; c < 4; ++c) {\n        for (int i = 0; i < n; ++i) {\n            prefix[c][i + 1] = prefix[c][i];\n            if (s.charAt(i) == letters.charAt(c)) {\n                ++prefix[c][i + 1];\n            }\n        }\n    }\n    int lo = 0;\n    int hi = n;\n    while (lo < hi) {\n        int mid = (lo + hi) / 2;\n        boolean ok = false;\n        for (int l = 0; l <= n - mid; ++l) {\n            int r = l + mid;\n            boolean fits = true;\n            for (int c = 0; c < 4; ++c) {\n                int outside = prefix[c][n] - prefix[c][r] + prefix[c][l];\n                if (outside > quota) {\n                    fits = false;\n                }\n            }\n            if (fits) {\n                ok = true;\n                break;\n            }\n        }\n        if (ok) {\n            hi = mid;\n        } else {\n            lo = mid + 1;\n        }\n    }\n    return lo;\n}
+case=QQWE => 1
+case=QWER => 0
+case=QQQW => 2
+case=QQQQ => 3
+case=WQWRQQQW => 3
+run=String a=in.line(); in.check(a.matches("[QWER]{4,64}"),"请检查字符串长度和允许的字符。"); in.check(a.length()%4==0,"长度必须是四的倍数。"); return s.balancedString(a);
+%%
+    public int balancedString(String s) { // 前缀频数与二分替换长度。
+        int n = s.length(); // 读取字符串长度。
+        //> t.row("原串",s).var("n",n).step(START,"读取字符串长度。");
+        String letters = "QWER"; // 固定四种字符的计数顺序。
+        int quota = n / 4; // 每类字符最终需要的数量。
+        int[][] prefix = new int[4][n + 1]; // 为每种字符建立前缀表。
+        for (int c = 0; c < 4; ++c) { // 按固定字符次序计数。
+            for (int i = 0; i < n; ++i) { // 延伸一个前缀。
+                prefix[c][i + 1] = prefix[c][i]; // 继承已有频数。
+                if (s.charAt(i) == letters.charAt(c)) { // 当前位属于该类。
+                    ++prefix[c][i + 1]; // 累计一次。
+                }
+            }
+        }
+        int lo = 0; // 允许零替换。
+        int hi = n; // 整串替换一定可行。
+        //> t.grid("前缀表",prefix,0,0).step(WRITE,"整串替换一定可行。");
+        while (lo < hi) { // 收窄长度范围。
+            int mid = (lo + hi) / 2; // 检查这个候选长度。
+            boolean ok = false; // 尚未发现可行窗口。
+            for (int l = 0; l <= n - mid; ++l) { // 枚举全部左端点。
+                int r = l + mid; // 定位右开边界。
+                boolean fits = true; // 先假定每类都不超额。
+                for (int c = 0; c < 4; ++c) { // 检查各类外部剩余数。
+                    int outside = prefix[c][n] - prefix[c][r] + prefix[c][l]; // 总数扣掉区间频次。
+                    if (outside > quota) { // 外部字符数已经太多。
+                        fits = false; // 当前窗口无法平衡。
+                    }
+                }
+                //< t.use("原串").range(l,r).var("候选长度",mid).quiz("这个窗口能用于平衡吗？",fits,"每类外部数量都不超过目标即可。").step(COMPARE,"检查该窗口能否覆盖多余字符。");
+                if (fits) { // 检查该窗口能否覆盖多余字符。
+                    ok = true; // 本长度可行。
+                    break; // 无需检查其他位置。
+                }
+            }
+            if (ok) { // 保留可行边界。
+                hi = mid; // 继续尝试缩短。
+                //> t.var("hi",hi).step(UPDATE_VARIABLE,"继续尝试缩短。");
+            } else { // 所有位置均失败。
+                lo = mid + 1; // 排除该长度及更小的长度。
+                //> t.var("lo",lo).step(UPDATE_VARIABLE,"排除该长度及更小的长度。");
+            }
+        }
+        //< t.var("最短长度",lo).step(RETURN_FUNCTION,"边界重合时得到最短长度。");
+        return lo; // 边界重合时得到最短长度。
+    }

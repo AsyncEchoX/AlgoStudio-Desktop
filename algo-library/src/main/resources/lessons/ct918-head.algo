@@ -1,0 +1,66 @@
+name=能否连接形成数组 · 由首元素匹配片段
+topics=哈希表,数组与双指针
+format=第一行输入目标数组，第二行输入各片段长度，第三行按给定片段顺序输入全部元素。每行各项以空格分隔。输出 true 或 false。
+lc=1640
+slug=check-array-formation-through-concatenation
+difficulty=1
+boundary=目标长度为 1 至 32，取值为 1 至 100，目标元素互异。每个片段非空，各片段所有元素合起来也互异且总长度等于目标长度。
+scene=读到目标数组当前第一个未匹配数字时，检查有哪一段能从它开始。
+pre=全部片段元素互异，每种数字至多对应一个以它开头的片段。
+idea=建立首元素到片段编号的映射。按目标顺序查询下一片段，逐项检验并前进，任何缺失或不符都返回失败。
+proof=若能拼成，当前位置必须是某个未使用片段的首项，互异性保证选择唯一。逐项一致才可继续。目标无重复且长度等于所有片段之和，所以成功覆盖时所有片段恰用一次。
+vars=head 保存首元素映射，pos 是待匹配目标位置，id 为将要核对的片段编号。
+invariant=每次查找前，目标前缀都已由完整且不同的若干片段拼出。
+time=O(n + U)。每个片段登记一次，目标元素至多核对一次，值域 U 为一百。
+space=O(U)。按值建立首元素到片段编号的表。
+mistakes=仅核对首元素或排序片段内部都可能误判。还要避免越过目标末尾。
+pitch=我靠全局互异性确定下一个片段，再逐项验证片段内部的顺序，直到覆盖完整目标。
+template=public boolean canFormArray(int[] arr, int[][] pieces) {\n    int n = arr.length;\n    int[] head = new int[101];\n    int m = pieces.length;\n    for (int i = 0; i < m; ++i) {\n        int first = pieces[i][0];\n        head[first] = i + 1;\n    }\n    int pos = 0;\n    while (pos < n) {\n        int id = head[arr[pos]] - 1;\n        if (id < 0) {\n            return false;\n        }\n        for (int x : pieces[id]) {\n            if (pos >= n || arr[pos] != x) {\n                return false;\n            }\n            pos += 1;\n        }\n    }\n    return true;\n}
+case=91 85 73 64|1 2 1|85 73 64 91 => true
+case=49 18 16|3|16 18 49 => false
+case=1 2 3|2 1|1 3 2 => false
+case=1|1|2 => false
+case=1 2 3|1 1 1|3 1 2 => true
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=32,"数据尺寸无效。"); for(int x:a) in.range(x,1,100); int[] l=in.ints(); in.check(l.length>=1 && l.length<=32,"数据尺寸无效。"); for(int x:l) in.range(x,1,32); int[] b=in.ints(); in.check(b.length>=1 && b.length<=32,"数据尺寸无效。"); for(int x:b) in.range(x,1,100); in.check(Arrays.stream(a).distinct().count()==a.length && Arrays.stream(b).distinct().count()==b.length && Arrays.stream(l).sum()==a.length && a.length==b.length,"片段长度或元素唯一性无效。"); int[][] pieces=new int[l.length][];int pos=0; for(int i=0;i<l.length;i++){pieces[i]=Arrays.copyOfRange(b,pos,pos+l[i]);pos+=l[i];}   return s.canFormArray(a,pieces);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canFormArray(int[] arr, int[][] pieces) { // 建立首元素到片段编号的映射。按目标顺序查询下一片段，逐项检验并前进，任何缺失或不符都返回失败。
+        //< __view.begin("").lane("arr",ARRAY,arr).show().quiz("输入数组长度是多少？", arr.length, "按输入顺序逐个计数。").step(START, "读到目标数组当前第一个未匹配数字时，检查有哪一段能从它开始。");
+        int n = arr.length; // 读取元素个数。
+        //> __view.begin("").lane("arr",ARRAY,arr).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] head = new int[101]; // 零表示没有对应的首元素。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "零表示没有对应的首元素。");
+        int m = pieces.length; // 获取片段数。
+        //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "获取片段数。");
+        for (int i = 0; i < m; ++i) { // 逐段登记首元素。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "逐段登记首元素。");
+            int first = pieces[i][0]; // 片段非空，读取首项。
+            //> __view.begin("").scalar("first",first).show().step(UPDATE_VARIABLE, "片段非空，读取首项。");
+            head[first] = i + 1; // 编号加一，避开未出现标记。
+            //> __view.begin("").scalar("first",first).scalar("i",i).show().step(WRITE, "编号加一，避开未出现标记。");
+        }
+        int pos = 0; // 从目标数组首项开始拼接。
+        //> __view.begin("").scalar("pos",pos).show().step(UPDATE_VARIABLE, "从目标数组首项开始拼接。");
+        while (pos < n) { // 还有未覆盖的目标元素。
+        //> __view.begin("").lane("arr",ARRAY,arr,"pos",pos).show().step(ENTER_LOOP, "还有未覆盖的目标元素。");
+            int id = head[arr[pos]] - 1; // 查询下一段的唯一编号。
+            //> __view.begin("").scalar("id",id).show().step(UPDATE_VARIABLE, "查询下一段的唯一编号。");
+            //< __view.begin("").scalar("id",id).show().step(COMPARE, "是否缺少这样的片段？");
+            if (id < 0) { // 是否缺少这样的片段？
+                //< __view.begin("").scalar("pos",pos).show().step(RETURN_FUNCTION, "此处无法继续拼接。");
+                return false; // 此处无法继续拼接。
+            }
+            for (int x : pieces[id]) { // 核对当前片段所有元素。
+            //> __view.begin("").scalar("id",id).scalar("x",x).show().step(ENTER_LOOP, "核对当前片段所有元素。");
+                //< __view.begin("").scalar("pos",pos).scalar("x",x).show().step(COMPARE, "检查长度与具体数值。");
+                if (pos >= n || arr[pos] != x) { // 检查长度与具体数值。
+                    //< __view.begin("").scalar("pos",pos).show().step(RETURN_FUNCTION, "当前片段无法完整对齐。");
+                    return false; // 当前片段无法完整对齐。
+                }
+                pos += 1; // 当前数字已匹配，移向下一项。
+                //> __view.begin("").scalar("pos",pos).show().step(UPDATE_VARIABLE, "当前数字已匹配，移向下一项。");
+            }
+        }
+        //< __view.begin("").lane("arr",ARRAY,arr).show().step(RETURN_FUNCTION, "全部片段可以无缝拼出目标数组。");
+        return true; // 全部片段可以无缝拼出目标数组。
+    }

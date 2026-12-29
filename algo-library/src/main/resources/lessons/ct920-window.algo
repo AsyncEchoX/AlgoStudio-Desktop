@@ -1,0 +1,58 @@
+name=替换子串得到平衡字符串 · 按窗口外频次收缩
+topics=滑动窗口,字符串
+lc=1234
+slug=replace-the-substring-for-balanced-string
+difficulty=2
+format=输入一行由大写 Q、W、E、R 组成的字符串，输出最短替换长度。
+scene=把两个 Q 中的第一个遮住，数出其余位置的四种字符个数，判断空位够不够补齐缺少的字符。
+pre=只有窗口内部可以任意重写。若窗口外某一类已超过配额，内部再怎么填都无法消除这些多余字符。
+idea=从整串频率开始，右移窗口右端时扣去刚纳入的字符。如果外面所有计数都不超配额，就比较窗口长度并从左端逐项归还，直到无法再缩。
+proof=外部不超额时，每类缺口非负且总和等于窗口长度，必能恰好填满。每个被移出的左端点都已得到当前可行长度，即使将来再用也只会更长，因此不会漏掉最短解。
+vars=outside 为各类窗口外数量，left 与 right 夹住候选窗口，quota 是单类目标，best 保存最短长度。
+invariant=每次检查窗口时，outside 只统计窗口之外的字符，检查通过后会尝试更短的窗口。
+time=O(n)，左右边界分别至多移动 n 次，四个频数的检查为常数时间。
+space=O(1)，字符表只有四个位置。
+boundary=原串本来就平衡时应返回零。只有一种字符时仍可保留四分之一的位置不变。
+mistakes=进入窗口的字符需要从外部计数扣除，移出时才加回，更新方向和统计窗口内部时相反。
+pitch=我一直维护窗口外的频数，外面都不超额就说明里面能补齐所有缺口。每次可行就收缩左端，记录最短长度。
+template=public int balancedString(String s) {\n    int n = s.length();\n    String letters = "QWER";\n    int quota = n / 4;\n    int[] outside = new int[4];\n    for (int i = 0; i < n; ++i) {\n        int id = letters.indexOf(s.charAt(i));\n        ++outside[id];\n    }\n    if (outside[0] == quota && outside[1] == quota && outside[2] == quota && outside[3] == quota) {\n        return 0;\n    }\n    int left = 0;\n    int best = n;\n    for (int right = 0; right < n; ++right) {\n        int add = letters.indexOf(s.charAt(right));\n        --outside[add];\n        while (outside[0] <= quota && outside[1] <= quota && outside[2] <= quota && outside[3] <= quota) {\n            best = Math.min(best, right - left + 1);\n            int drop = letters.indexOf(s.charAt(left));\n            ++outside[drop];\n            ++left;\n        }\n    }\n    return best;\n}
+case=QQWE => 1
+case=QWER => 0
+case=QQQW => 2
+case=QQQQ => 3
+case=WQWRQQQW => 3
+run=String a=in.line(); in.check(a.matches("[QWER]{4,64}"),"请检查字符串长度和允许的字符。"); in.check(a.length()%4==0,"长度必须是四的倍数。"); return s.balancedString(a);
+%%
+    public int balancedString(String s) { // 按窗口外频次收缩。
+        int n = s.length(); // 读取字符串长度。
+        //> t.row("原串",s).var("n",n).step(START,"读取字符串长度。");
+        String letters = "QWER"; // 固定四种字符的计数顺序。
+        int quota = n / 4; // 每类字符最终需要的数量。
+        int[] outside = new int[4]; // 统计窗口外四类字符。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            int id = letters.indexOf(s.charAt(i)); // 定位字符类别。
+            ++outside[id]; // 最开始全部都在窗口外。
+        }
+        //< t.row("外部频数",outside).var("配额",quota).quiz("原串已平衡吗？",outside[0]==quota&&outside[1]==quota&&outside[2]==quota&&outside[3]==quota,"四种字符数必须都等于配额。").step(COMPARE,"判断空窗口是否可行。");
+        if (outside[0] == quota && outside[1] == quota && outside[2] == quota && outside[3] == quota) { // 判断空窗口是否可行。
+            //< t.step(RETURN_FUNCTION,"原串无需替换。");
+            return 0; // 原串无需替换。
+        }
+        int left = 0; // 窗口左边界。
+        int best = n; // 全部替换一定可行。
+        for (int right = 0; right < n; ++right) { // 逐步扩大可替换区间。
+            int add = letters.indexOf(s.charAt(right)); // 纳入一个右端字符。
+            --outside[add]; // 外部少了这个字符。
+            //> t.use("原串").range(left,right+1).row("外部频数",outside).focus(add).step(WRITE,"外部少了这个字符。");
+            while (outside[0] <= quota && outside[1] <= quota && outside[2] <= quota && outside[3] <= quota) { // 外部无超额时尝试缩小。
+                best = Math.min(best, right - left + 1); // 记录当前可行长度。
+                //> t.var("best",best).step(UPDATE_VARIABLE,"记录当前可行长度。");
+                int drop = letters.indexOf(s.charAt(left)); // 准备放回最左字符。
+                ++outside[drop]; // 把该字符还给外部。
+                ++left; // 缩短一位后重新检查。
+                //> t.use("原串").range(left,right+1).row("外部频数",outside).focus(drop).step(MOVE_POINTER,"缩短一位后重新检查。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

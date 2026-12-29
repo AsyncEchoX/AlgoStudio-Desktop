@@ -1,0 +1,78 @@
+name=模式匹配 · 按出现次数求解映射长度
+topics=数学,字符串
+lc=1618
+slug=pattern-matching-lcci
+difficulty=2
+format=第一行输入仅含 a、b 的模式串，第二行输入小写目标串，空串写 ""。可匹配输出 true，否则输出 false。
+scene=对 abba 先数出两种字符各有两个，如果 a 需要三个字符，推算 b 能分到多少字符，再核对重复片段。
+pre=设两种映射长度分别为 x 与 y，出现次数乘对应长度之和必须等于目标长度。长度确定后每个片段的边界都已确定。
+idea=枚举 a 的长度，用剩余字符和 b 的出现次数推算另一长度。逐段切出映射，利用未绑定标记区分空串，拒绝重复绑定冲突和两个相同映射。
+proof=任何合法映射都会满足长度方程，因此一定在枚举中出现。对确定的长度组合，首次对应的片段唯一决定实际内容。所有出现都一致且两个出现过的映射不同，便能准确还原目标。
+vars=count 与 other 为两符号出现次数，x 和 y 是候选长度，a 和 b 保存首次绑定，pos 是当前目标偏移。
+invariant=每次读完一个模式前缀，若仍合法，已绑定的字符串能恰好还原目标的前 pos 个字符。
+time=O((n+1)(m+n+1))，最多尝试 n 加一种长度，每次扫描模式与所有对应片段。
+space=O(n+1)，只保存两种绑定和当前片段的副本。
+boundary=两串都为空时可以匹配。只出现一种符号时另一种无需参与比较。两个符号都出现时不能同时绑定空串。
+mistakes=不能用空串作为尚未绑定的标志，它本身就是允许的映射，应使用输入范围外的记号。
+pitch=我先用出现次数和目标长度列一个方程，枚举一个长度推另一个，再按固定切点验证全部片段的一致性和两种映射的区别。
+template=public boolean patternMatching(String pattern, String value) {\n    int m = pattern.length();\n    int n = value.length();\n    int count = 0;\n    for (int i = 0; i < m; ++i) {\n        if (pattern.charAt(i) == 'a') {\n            ++count;\n        }\n    }\n    int other = m - count;\n    int limit = count == 0 ? 0 : n / count;\n    for (int x = 0; x <= limit; ++x) {\n        int left = n - x * count;\n        boolean fits = other == 0 ? left == 0 : left % other == 0;\n        if (fits) {\n            int y = other == 0 ? 0 : left / other;\n            String a = "#";\n            String b = "#";\n            int pos = 0;\n            boolean valid = true;\n            for (int i = 0; i < m; ++i) {\n                boolean first = pattern.charAt(i) == 'a';\n                int width = first ? x : y;\n                String part = value.substring(pos, pos + width);\n                if (first) {\n                    if (a.equals("#")) {\n                        a = part;\n                    }\n                    valid = a.equals(part);\n                } else {\n                    if (b.equals("#")) {\n                        b = part;\n                    }\n                    valid = b.equals(part);\n                }\n                if (!valid) {\n                    break;\n                }\n                pos += width;\n            }\n            if (valid && (count == 0 || other == 0 || !a.equals(b))) {\n                return true;\n            }\n        }\n    }\n    return false;\n}
+case=abba|dogcatcatdog => true
+case=abba|dogcatcatfish => false
+case=abba|dogdogdogdog => true
+case=ab|"" => false
+case=""|"" => true
+case=bbbb|catcatcatcat => true
+run=String a=in.line(); in.check(a.matches("[ab]{0,16}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{0,24}"),"请检查字符串长度和允许的字符。"); return s.patternMatching(a, b);
+%%
+    public boolean patternMatching(String pattern, String value) { // 按出现次数求解映射长度。
+        int m = pattern.length(); // 记录模式长度。
+        //> t.row("模式",pattern).row("目标",value).step(START,"记录模式长度。");
+        int n = value.length(); // 目标长度允许为零。
+        int count = 0; // 统计字符 a。
+        for (int i = 0; i < m; ++i) { // 逐个扫描模式。
+            if (pattern.charAt(i) == 'a') { // 找到一次甲类符号。
+                ++count; // 累计出现次数。
+            }
+        }
+        int other = m - count; // 其余位置都是 b。
+        int limit = count == 0 ? 0 : n / count; // 没有 a 时仅需试一次。
+        for (int x = 0; x <= limit; ++x) { // 允许 a 绑定空串。
+            int left = n - x * count; // 扣除全部 a 占据的字符。
+            boolean fits = other == 0 ? left == 0 : left % other == 0; // 检查剩余长度能否按次数均分。
+            //> t.var("a 长度",x).var("剩余",left).var("b 次数",other).quiz("长度方程有可行解吗？",fits,"若没有 b 则剩余必须为零，否则应当整除。").step(READ,"检查剩余长度能否按次数均分。");
+            if (fits) { // 仅验证可行的长度组合。
+                int y = other == 0 ? 0 : left / other; // 推算 b 的映射长度。
+                String a = "#"; // 用非小写标记表示还没遇到 a。
+                String b = "#"; // 同样初始化 b。
+                int pos = 0; // 即将读取的目标下标。
+                boolean valid = true; // 当前候选尚未发现矛盾。
+                for (int i = 0; i < m; ++i) { // 按模式取出对应的连续片段。
+                    boolean first = pattern.charAt(i) == 'a'; // 选取对应符号。
+                    int width = first ? x : y; // 决定本段宽度。
+                    String part = value.substring(pos, pos + width); // 截取这一段。
+                    //> t.use("模式").focus(i).use("目标").range(pos,pos+width).var("片段",part).step(READ,"截取这一段。");
+                    if (first) { // 检查 a 的映射。
+                        if (a.equals("#")) { // 第一次出现 a。
+                            a = part; // 登记可能为空的实际片段。
+                        }
+                        valid = a.equals(part); // 后续都必须与首次相同。
+                    } else { // 检查 b 的映射。
+                        if (b.equals("#")) { // 第一次出现 b。
+                            b = part; // 登记实际片段。
+                        }
+                        valid = b.equals(part); // 检查 b 的一致性。
+                    }
+                    if (!valid) { // 当前长度组合不成立。
+                        break; // 停止本次核验。
+                    }
+                    pos += width; // 向后推进相应长度。
+                }
+                if (valid && (count == 0 || other == 0 || !a.equals(b))) { // 两个都出现时映射不可相同。
+                    //< t.var("a 映射",a).var("b 映射",b).step(RETURN_FUNCTION,"发现一对可行映射。");
+                    return true; // 发现一对可行映射。
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"所有可行长度都未通过核验。");
+        return false; // 所有可行长度都未通过核验。
+    }

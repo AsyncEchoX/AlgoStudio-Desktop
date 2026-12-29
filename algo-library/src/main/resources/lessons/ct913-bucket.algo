@@ -1,0 +1,59 @@
+name=按照频率将数组升序排序 · 按出现次数分桶
+topics=数组与双指针
+format=一行输入空格分隔的整数，输出按要求重排的数组。
+boundary=课堂输入 1 至 40 个数，每项为 −100 至 100。相同的值要按原有次数全部保留。
+template=public int[] frequencySort(int[] a) {\n    Map<Integer,Integer> freq = new HashMap<>();\n    for (int x:a) {\n        freq.merge(x,1,Integer::sum);\n    }\n    int n = a.length;\n    List<List<Integer>> groups = new ArrayList<>();\n    for (int f=0;f<=n;f++) {\n        groups.add(new ArrayList<>());\n    }\n    for (int x=100;x>=-100;x--) {\n        if (freq.containsKey(x)) {\n            int f = freq.get(x);\n            groups.get(f).add(x);\n        }\n    }\n    int p = 0;\n    for (int f=1;f<=n;f++) {\n        for (int x:groups.get(f)) {\n            for (int k=0;k<f;k++) {\n                a[p] = x;\n                p++;\n            }\n        }\n    }\n    return a;\n}
+lc=1636
+difficulty=1
+slug=sort-array-by-increasing-frequency
+scene=把所有出现两次的不同数字放在同一组中，观察能否通过放入顺序直接决定同组的大小次序。
+pre=频率最小为一，最大不会超过数组长度。
+idea=从数值上界向下枚举，将存在的数放到以次数为下标的桶中。随后按桶编号递增依次输出，每个值重复相应次数。
+proof=低频桶先输出满足第一顺序，按下降数值放入保证同一桶内较大者在前。每项按真实次数展开，所以结果无遗漏。
+vars=groups 按出现次数保存不同值，f 为当前桶编号，p 表示下一写入位置。
+invariant=每个桶内部保持严格降序，写出的每个桶都包含它所有的重复副本。
+time=O(n+U)，U 为固定的二百零一个可能值，哈希操作按平均常数计。
+space=O(n+U)，建立 n 加一组并保留所有不同的值。
+mistakes=桶内只保存一次不同值，取出时要重复写入 f 次。
+pitch=用次数划分先后，用倒序枚举保证同频顺序，最后展开每个值。
+case=1 1 2 2 2 3 => [3, 1, 1, 2, 2, 2]
+case=2 3 1 3 2 => [1, 3, 3, 2, 2]
+case=-1 1 -2 1 -1 => [-2, 1, 1, -1, -1]
+case=5 => [5]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=40,"数量应为 1 至 40 项。"); for(int x:a) in.range(x,-100,100); return s.frequencySort(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] frequencySort(int[] a) { // 按频次升序与数值降序排列。
+        //< __view.begin("").lane("a", ARRAY, a).show().step(START, "建立频次表。");
+        Map<Integer,Integer> freq = new HashMap<>(); // 建立频次表。
+        for (int x:a) { // 遍历每个数字。
+            freq.merge(x,1,Integer::sum); // 增加当前值出现的次数。
+            //> __view.begin("").lane("freq", HASH, freq).scalar("x", x).show().quiz("该值目前出现了几次？", freq.get(x), "增加当前值出现的次数。").step(WRITE, "增加当前值出现的次数。");
+        }
+        int n = a.length; // 最大频次为数组长度。
+        List<List<Integer>> groups = new ArrayList<>(); // 准备分组。
+        for (int f=0;f<=n;f++) { // 保留下标零以便直接索引。
+            groups.add(new ArrayList<>()); // 创建空桶。
+        }
+        for (int x=100;x>=-100;x--) { // 从大到小枚举允许的数字。
+            if (freq.containsKey(x)) { // 只登记出现过的数字。
+                int f = freq.get(x); // 读取当前值频次。
+                //> __view.begin("").scalar("x", x).scalar("f", f).show().step(READ, "读取当前值频次。");
+                groups.get(f).add(x); // 同频组自动按降序排列。
+                //> __view.begin("").scalar("x", x).scalar("f", f).lane("groups", ARRAY, groups, "f", f).show().step(WRITE, "同频组自动按降序排列。");
+            }
+        }
+        int p = 0; // 从首项开始写回。
+        for (int f=1;f<=n;f++) { // 低频组先输出。
+            for (int x:groups.get(f)) { // 按入桶顺序取出每个值。
+                for (int k=0;k<f;k++) { // 恢复这个值的全部副本。
+                    a[p] = x; // 写入一项。
+                    //> __view.begin("").scalar("p", p).scalar("x", x).scalar("f", f).lane("a", ARRAY, a, "p", p).show().step(WRITE, "写入一项。");
+                    p++; // 移动到下一写入位置。
+                    //> __view.begin("").scalar("p", p).show().step(MOVE_POINTER, "移动到下一写入位置。");
+                }
+            }
+        }
+        //< __view.begin("").lane("a", RESULT, a).show().step(RETURN_FUNCTION, "返回重排后的完整数组。");
+        return a; // 返回重排后的完整数组。
+    }

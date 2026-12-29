@@ -2519,6 +2519,32 @@ public final class RandomInputs {
             case "ct901-mark" -> lines("abcd", "2 0", "cd "+word("ab",1), "xy "+word("xyz",3));
             case "ct905-hash" -> "0 0;1 0;0 1;"+pick(2,7)+" 2";
             case "ct909-binary" -> lines("0 0 1 1;4 2 5 2",line(values(6,1,6)));
+            case "ct914-gcd" -> line(values(length(),2,24));
+            case "ct916-index" -> lines(line(values(length(),1,12)),pick(2,12));
+            case "ct919-length" -> {
+                String pattern=word("ab",pick(2,6));
+                String value=pattern.replace("a","xy").replace("b","zz");
+                yield lines(pattern,value+(pick(0,2)==0?"q":""));
+            }
+            case "ct920-window" -> word("QWER",4*pick(1,5));
+            case "ct915-gates" -> {
+                int n=pick(2,5);
+                int[][] a=new int[n][n];
+                for(int i=0;i<n;i++)for(int j=0;j<n;j++)a[i][j]=pick(0,4)==0?-1:2147483647;
+                a[0][0]=0;
+                if(pick(0,1)==1)a[n-1][n-1]=0;
+                yield grid(a);
+            }
+            case "ct917-adjacent" -> line(distinct(length(),-30,30));
+            case "ct918-head" -> {
+                int[] a=distinct(6,1,50);
+                int[] b={a[3],a[4],a[5],a[0],a[1],a[2]};
+                if(pick(0,1)==1)shuffle(b);
+                yield lines(line(a),"3 1 2",line(b));
+            }
+            case "ct911-max" -> lines(line(values(pick(2,8),1,10)),pick(1,5));
+            case "ct912-diff" -> "0 4;4 7;"+pick(1,3)+" 6;2 "+pick(4,8);
+            case "ct913-key" -> line(values(length(),-2,4));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

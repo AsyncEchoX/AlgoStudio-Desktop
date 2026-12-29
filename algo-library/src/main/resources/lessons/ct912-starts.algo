@@ -1,0 +1,60 @@
+name=我的日程安排表 III · 增量维护起点覆盖数
+topics=进阶数据结构
+format=一行按顺序输入预约，每次两个整数表示起止时间，预约之间用分号分隔。空序列写 []。输出各次峰值。
+boundary=课堂至多 20 次预约，起点非负且严格小于终点，终点至多十亿。重复提交的预约分别计数。
+template=public int[] simulate(int[][] a) {\n    int n = a.length;\n    int[] out = new int[n];\n    int[] count = new int[n];\n    int best = 0;\n    for (int i=0;i<n;i++) {\n        int l = a[i][0];\n        int r = a[i][1];\n        count[i] = 1;\n        for (int j=0;j<i;j++) {\n            if (l<=a[j][0] && a[j][0]<r) {\n                count[j]++;\n                best = Math.max(best,count[j]);\n            }\n            if (a[j][0]<=l && l<a[j][1]) {\n                count[i]++;\n            }\n        }\n        best = Math.max(best,count[i]);\n        out[i] = best;\n    }\n    return out;\n}
+lc=732
+difficulty=3
+slug=my-calendar-iii
+scene=把每次预约的开始时刻标在时间轴上，加入一段新日程时，只修改它能覆盖到的旧标记。
+pre=重叠数上升一定发生在某个预约的开始时刻。
+idea=保存每个已知起点的覆盖数。新预约到来时，逐个判断新段是否覆盖旧起点，同时统计旧段有多少覆盖新起点，再更新峰值。
+proof=任一峰值都能在某个起点取得。旧位置只受本次预约影响，新位置计入自己及全部覆盖它的旧段。由此更新的起点表包含所有可能峰值。
+vars=count 保存每个预约起点的覆盖数，i 为新预约，j 遍历旧预约，best 为全局峰值。
+invariant=每轮结束时所有已加入预约的起点都记录着当前准确的重叠数量。
+time=O(n²)，第 i 次预约只需依次检查此前的各段，三种语言均无需排序。
+space=O(n)，每次预约保存一项起点计数。
+mistakes=两个方向都必须检查，只更新新起点会错过出现在旧起点的新增峰值。
+pitch=我只在可能达到峰值的起点记数，每次新增一段，双向检查它与所有旧段的覆盖关系。
+case=10 20;20 30;15 25;17 18 => [1, 1, 2, 3]
+case=1 3;1 3;1 3 => [1, 2, 3]
+case=2 6;0 1;1 2 => [1, 1, 1]
+case=[] => []
+run=int[][] a=in.grid(); in.check(a.length<=20,"最多 20 次预约。"); for(int[] x:a) in.check(x.length==2 && x[0]>=0 && x[0]<x[1] && x[1]<=1000000000,"预约需要递增的合法起止时间。"); return s.simulate(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] simulate(int[][] a) { // 依次加入预约并记录每次峰值。
+        //< __view.begin("").grid("a", a).show().step(START, "确定请求总数。");
+        int n = a.length; // 确定请求总数。
+        int[] out = new int[n]; // 按次保留查询值。
+        int[] count = new int[n]; // 每个预约起点对应一个计数。
+        int best = 0; // 日程初始为空。
+        for (int i=0;i<n;i++) { // 只加入当前预约。
+            int l = a[i][0]; // 读取开始时刻。
+            //> __view.begin("").scalar("i", i).scalar("l", l).grid("a", a, i, 0).show().quiz("本次预约从什么时刻开始？", l, "读取开始时刻。").step(READ, "读取开始时刻。");
+            int r = a[i][1]; // 结束时刻本身不占用。
+            //> __view.begin("").scalar("i", i).scalar("l", l).scalar("r", r).show().step(READ, "结束时刻本身不占用。");
+            count[i] = 1; // 新预约覆盖自己的起点。
+            //> __view.begin("").scalar("i", i).lane("count", ARRAY, count, "i", i).show().step(WRITE, "新预约覆盖自己的起点。");
+            for (int j=0;j<i;j++) { // 与此前每个预约双向核对。
+                //< __view.begin("").scalar("l", l).scalar("r", r).scalar("j", j).grid("a", a, j, 0).show().step(COMPARE, "新段是否覆盖旧起点。");
+                if (l<=a[j][0] && a[j][0]<r) { // 新段是否覆盖旧起点。
+                    count[j]++; // 这个旧起点多一段覆盖。
+                    //> __view.begin("").scalar("j", j).lane("count", ARRAY, count, "j", j).show().step(UPDATE_VARIABLE, "这个旧起点多一段覆盖。");
+                    best = Math.max(best,count[j]); // 旧起点也可能刷新峰值。
+                    //> __view.begin("").scalar("best", best).scalar("j", j).show().step(UPDATE_VARIABLE, "旧起点也可能刷新峰值。");
+                }
+                //< __view.begin("").scalar("l", l).scalar("j", j).grid("a", a, j, 0).show().step(COMPARE, "旧段是否覆盖新起点。");
+                if (a[j][0]<=l && l<a[j][1]) { // 旧段是否覆盖新起点。
+                    count[i]++; // 更新新起点处的覆盖数。
+                    //> __view.begin("").scalar("i", i).lane("count", ARRAY, count, "i", i).show().step(UPDATE_VARIABLE, "更新新起点处的覆盖数。");
+                }
+            }
+            best = Math.max(best,count[i]); // 算完新起点后再比较峰值。
+            //> __view.begin("").scalar("best", best).scalar("i", i).lane("count", ARRAY, count).show().step(UPDATE_VARIABLE, "算完新起点后再比较峰值。");
+            out[i] = best; // 保留加入本次后的最大重叠数。
+            //> __view.begin("").scalar("i", i).scalar("best", best).lane("out", RESULT, out, "i", i).show().step(WRITE, "保留加入本次后的最大重叠数。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "按预约顺序交付结果。");
+        return out; // 按预约顺序交付结果。
+    }
