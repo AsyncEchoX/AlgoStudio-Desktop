@@ -2,6 +2,7 @@ package cn.algostudio.desktop;
 
 import cn.algostudio.core.*;
 import cn.algostudio.debugger.*;
+import cn.algostudio.library.PracticeAnswers;
 import javafx.application.Platform;
 import javafx.geometry.*;
 import javafx.scene.control.*;
@@ -104,8 +105,8 @@ final class Practice extends BorderPane {
                 for(var ex:l.examples()){
                     if(Thread.currentThread().isInterrupted())return;
                     var r=job.run(text,ex.input()+"\n");
-                    boolean ok=r.ok()&&normalize(r.stdout()).equals(normalize(ex.expected()));
-                    String line="用例 "+(++n)+(ok?"  通过":"  未通过\n"+(r.ok()?"预期 "+ex.expected()+"\n实际 "+r.stdout().strip():r.message()))+"\n";
+                    boolean ok=r.ok()&&PracticeAnswers.matches(l.id(),ex,r.stdout());
+                    String line="用例 "+(++n)+(ok?"  通过":"  未通过\n"+(r.ok()?"参考输出 "+ex.expected()+"\n实际 "+r.stdout().strip():r.message()))+"\n";
                     Platform.runLater(()->{if(session==ticket)results.appendText(line);});
                     if(!ok) {
                         all=false;fail=line;
@@ -128,9 +129,6 @@ final class Practice extends BorderPane {
                 study.app.sidebar.refresh();
             });
         });
-    }
-    private static String normalize(String s){
-        return s.strip().replace("\r\n","\n").replaceAll(",\\s+",",").replaceAll("[ \\t]+"," ");
     }
     private void idle(){judge=null;run.setDisable(false);stop.setDisable(true);editor.setEditable(true);}
     void stop(){ticket++;if(task!=null)task.cancel(true);if(judge!=null)judge.close();idle();results.appendText("\n已停止。");}

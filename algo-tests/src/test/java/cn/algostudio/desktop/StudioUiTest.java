@@ -1848,6 +1848,40 @@ public class StudioUiTest {
         switchToSource(false);
         ui(()->filter("#course-mode","算法分类"));
     }
+    @Test @Order(307) void practiceAcceptsOptimalAlternativesAndRejectsSmallerSubsets()throws Exception{
+        Assumptions.assumeTrue(nativeEnabled);
+        openRank(937,CodeTop.LIMIT);
+        switchToSource(Language.PYTHON);
+        var key=fx(()->app.current().languageKey());
+        long before=fx(()->app.store.number("solvedByLanguage",key,0));
+        ui(()->{
+            var s=app.current();
+            s.mode("默写模式");
+            // Take the lexicographically last optimum. On 1 2 3 this prints [1, 3].
+            s.practice.editor.setCode("""
+                from itertools import combinations
+                a = sorted(map(int, input().split()))
+                print(list(max((v for k in range(1, len(a)+1) for v in combinations(a,k)
+                                if all(y % x == 0 for x,y in combinations(v,2))),
+                               key=lambda v: (len(v),v))))
+                """);
+            s.practice.run();
+        });
+        until(()->!app.current().practice.running());
+        ui(()->{
+            assertEquals(before+1,app.store.number("solvedByLanguage",key,0));
+            var s=app.current();
+            s.practice.editor.setCode("print([min(map(int, input().split()))])\n");
+            s.practice.run();
+        });
+        until(()->!app.current().practice.running());
+        ui(()->{
+            assertEquals(before+1,app.store.number("solvedByLanguage",key,0));
+            app.current().returnDemo();
+        });
+        switchToSource(false);
+        ui(()->filter("#course-mode","算法分类"));
+    }
     private void verifySqlMethods(CodeTop.Entry entry)throws Exception{
         var seen=new HashSet<String>();
         for(var method:entry.methods()){

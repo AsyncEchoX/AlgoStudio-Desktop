@@ -1,0 +1,251 @@
+package cn.algostudio.library;
+
+import cn.algostudio.core.Example;
+import java.util.*;
+import java.util.regex.Pattern;
+
+/** Check sample output without running a second solution or exposing it to the learner. */
+public final class PracticeAnswers {
+    private PracticeAnswers() {}
+    private static final Pattern NUMBER=Pattern.compile("-?\\d+");
+
+    public static boolean matches(String id, Example example, String stdout) {
+        String actual=normalize(stdout);
+        String expected=normalize(example.expected());
+        if (actual.equals(expected)) return true;
+        int rank=CodeTop.forProblem(id).map(CodeTop.Entry::rank).orElse(0);
+        String input=example.input();
+        try {
+            return switch(rank) {
+                case 16,35,42,58,70,87,239,487 -> sortedEntries(actual).equals(sortedEntries(expected));
+                case 86 -> peak(numbers(input),Integer.parseInt(actual));
+                case 161 -> expected.equals("[]") ? entries(actual).isEmpty() : courseOrder(input,vector(actual));
+                case 180,347 -> parity(vector(expected),vector(actual),rank==180?1:0);
+                case 359 -> rearranged(input,actual);
+                case 445 -> winningPairs(input,vector(expected),vector(actual));
+                case 461 -> parentheses(input,expected,actual);
+                case 693 -> differences(numbers(input),vector(actual));
+                case 783 -> extrema(input,entries(actual));
+                case 823 -> ladder(input,entries(actual));
+                case 849 -> team(input,vector(expected).length,vector(actual));
+                case 876 -> encoded(input,expected,actual);
+                case 937 -> divisible(numbers(input),vector(expected).length,vector(actual));
+                default -> false;
+            };
+        } catch (IllegalArgumentException invalidAnswer) {
+            return false;
+        }
+    }
+
+    private static String normalize(String s) {
+        return s.strip().replace("\r\n","\n").replaceAll(",\\s+",",").replaceAll("[ \\t]+"," ");
+    }
+
+    /** Only the built-in input uses loose separators. A submission must print a complete list. */
+    private static int[] numbers(String input) {
+        return NUMBER.matcher(input).results().mapToInt(m->Integer.parseInt(m.group())).toArray();
+    }
+
+    private static int[] vector(String s) {
+        return entries(s).stream().mapToInt(Integer::parseInt).toArray();
+    }
+
+    private static List<String> entries(String s) {
+        if (!s.startsWith("[") || !s.endsWith("]")) throw new IllegalArgumentException();
+        var items=new ArrayList<String>();
+        if (s.substring(1,s.length()-1).isBlank()) return items;
+        int depth=0, start=1;
+        for (int i=1; i<s.length(); i++) {
+            char c=s.charAt(i);
+            if (i==s.length()-1 || (c==',' && depth==0)) {
+                if (depth!=0) throw new IllegalArgumentException();
+                var item=s.substring(start,i).strip();
+                if (item.isEmpty()) throw new IllegalArgumentException();
+                items.add(item);
+                start=i+1;
+            } else if (c=='[') depth++;
+            else if (c==']' && --depth<0) throw new IllegalArgumentException();
+        }
+        return items;
+    }
+
+    private static List<String> sortedEntries(String s) {
+        var result=entries(s);
+        Collections.sort(result);
+        return result;
+    }
+
+    private static boolean peak(int[] a,int i) {
+        return i>=0 && i<a.length && (i==0 || a[i-1]<a[i]) && (i+1==a.length || a[i]>a[i+1]);
+    }
+
+    private static boolean courseOrder(String input,int[] order) {
+        var lines=input.split("\\R");
+        int n=Integer.parseInt(lines[0]);
+        if (order.length!=n) return false;
+        int[] pos=new int[n];
+        for (int i=0; i<n; i++) {
+            int v=order[i];
+            if (v<0 || v>=n || pos[v]!=0) return false;
+            pos[v]=i+1;
+        }
+        int[] edges=numbers(lines[1]);
+        for (int i=0; i<edges.length; i+=2)
+            if (pos[edges[i]]<=pos[edges[i+1]]) return false;
+        return true;
+    }
+
+    private static boolean sameValues(int[] a,int[] b) {
+        if (a.length!=b.length) return false;
+        Arrays.sort(a);
+        Arrays.sort(b);
+        return Arrays.equals(a,b);
+    }
+
+    private static boolean parity(int[] expected,int[] actual,int first) {
+        boolean second=false;
+        for (int v:actual) {
+            if ((v&1)!=first) second=true;
+            else if (second) return false;
+        }
+        return sameValues(expected,actual);
+    }
+
+    private static boolean rearranged(String input,String result) {
+        if (input.length()!=result.length()) return false;
+        for (int i=1; i<result.length(); i++)
+            if (result.charAt(i-1)==result.charAt(i)) return false;
+        return sameValues(input.chars().toArray(),result.chars().toArray());
+    }
+
+    private static boolean winningPairs(String input,int[] expected,int[] actual) {
+        if (actual.length!=expected.length) return false;
+        var opponent=numbers(input.split("\\R")[1]);
+        int difference=0;
+        for (int i=0; i<actual.length; i++) {
+            if (actual[i]>opponent[i]) difference++;
+            if (expected[i]>opponent[i]) difference--;
+        }
+        return difference==0 && sameValues(expected,actual);
+    }
+
+    private static boolean parentheses(String input,String expected,String actual) {
+        if (actual.length()!=expected.length()) return false;
+        int balance=0, j=0;
+        for (int i=0; i<input.length(); i++) {
+            char c=input.charAt(i);
+            if (j<actual.length() && actual.charAt(j)==c) {
+                j++;
+                if (c=='(') balance++;
+                else if (c==')' && --balance<0) return false;
+            } else if (c!='(' && c!=')') return false;
+        }
+        return balance==0 && j==actual.length();
+    }
+
+    private static boolean differences(int[] params,int[] a) {
+        if (a.length!=params[0]) return false;
+        boolean[] seen=new boolean[a.length+1];
+        var gaps=new HashSet<Integer>();
+        for (int i=0; i<a.length; i++) {
+            int v=a[i];
+            if (v<1 || v>a.length || seen[v]) return false;
+            seen[v]=true;
+            if (i>0) gaps.add(Math.abs(a[i-1]-v));
+        }
+        return gaps.size()==params[1];
+    }
+
+    private static boolean extrema(String input,List<String> answer) {
+        var counts=new HashMap<String,Integer>();
+        int index=0;
+        for (var command:input.strip().split("\\s+")) {
+            if (command.equals("[]")) continue;
+            if (command.startsWith("+") || command.startsWith("-")) {
+                String key=command.substring(1);
+                if (counts.merge(key,command.startsWith("+")?1:-1,Integer::sum)==0) counts.remove(key);
+            } else {
+                if (index==answer.size()) return false;
+                String name=answer.get(index++);
+                if (counts.isEmpty()) {
+                    if (!name.equals("-")) return false;
+                } else {
+                    int best=command.equals("min")?Collections.min(counts.values()):Collections.max(counts.values());
+                    if (counts.getOrDefault(name,0)!=best) return false;
+                }
+            }
+        }
+        return index==answer.size();
+    }
+
+    private static boolean ladder(String input,List<String> words) {
+        var lines=input.split("\\R");
+        if (words.isEmpty() || !words.getFirst().equals(lines[0]) || !words.getLast().equals(lines[1]))
+            return false;
+        if (lines[0].equals(lines[1])) return words.size()==1;
+        var dictionary=new HashSet<>(Arrays.asList(lines[2].split("[\\[\\],，\\s]+")));
+        for (int i=1; i<words.size(); i++) {
+            String a=words.get(i-1), b=words.get(i);
+            if (a.length()!=b.length() || !dictionary.contains(b)) return false;
+            int changes=0;
+            for (int j=0; j<a.length(); j++) if (a.charAt(j)!=b.charAt(j)) changes++;
+            if (changes!=1) return false;
+        }
+        return true;
+    }
+
+    private static boolean team(String input,int minimum,int[] members) {
+        if (members.length!=minimum) return false;
+        var lines=input.split("\\R");
+        var missing=new HashSet<>(Arrays.asList(lines[0].strip().split("\\s+")));
+        var distinct=new HashSet<Integer>();
+        for (int member:members) {
+            if (member<0 || member>=lines.length-2 || !distinct.add(member)) return false;
+            missing.removeAll(Arrays.asList(lines[2+member].strip().split("\\s+")));
+        }
+        return missing.isEmpty();
+    }
+
+    private static boolean encoded(String word,String expected,String actual) {
+        if (actual.length()!=expected.length() || expected.length()==word.length()) return false;
+        var prefixes=new ArrayDeque<String>();
+        var repetitions=new ArrayDeque<Integer>();
+        String text="";
+        for (int i=0; i<actual.length();) {
+            char c=actual.charAt(i++);
+            if (c>='a' && c<='z') text+=c;
+            else if (c==']') {
+                if (repetitions.isEmpty() || text.isEmpty()) return false;
+                int count=repetitions.pop();
+                String prefix=prefixes.pop();
+                // Bound the expansion before allocating even for nested, malformed submissions.
+                if (count>(word.length()-prefix.length())/text.length()) return false;
+                text=prefix+text.repeat(count);
+            } else {
+                if (c<'1' || c>'9') return false;
+                int count=c-'0';
+                while (i<actual.length() && actual.charAt(i)>='0' && actual.charAt(i)<='9') {
+                    count=10*count+actual.charAt(i++)-'0';
+                    if (count>word.length()) return false;
+                }
+                if (count<2 || i==actual.length() || actual.charAt(i++)!='[') return false;
+                prefixes.push(text);
+                repetitions.push(count);
+                text="";
+            }
+        }
+        return repetitions.isEmpty() && word.equals(text);
+    }
+
+    private static boolean divisible(int[] input,int optimum,int[] values) {
+        if (values.length!=optimum) return false;
+        var available=new HashSet<Integer>();
+        for (int v:input) available.add(v);
+        int previous=1;
+        for (int v:values) {
+            if (!available.remove(v) || v%previous!=0) return false;
+            previous=v;
+        }
+        return true;
+    }
+}
