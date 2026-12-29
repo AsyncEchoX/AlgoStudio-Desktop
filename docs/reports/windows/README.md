@@ -8,6 +8,7 @@
 |---|---|---|---:|---:|---|
 | 1–520 | [6ce0de4](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/6ce0de4e95837e634d171d93988f2d1da28f884c) | [52514009188](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52514009188) | [21,884 项](520/tests.tsv) | [1,766,964 帧](520/renderer-audit.txt) | [通过](520/package.tsv) |
 | 1–650 | [eb10dae](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/eb10daeb4bb87051ee5da02367d9e59fd39f7f95) | [52520507342](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52520507342) | [26,188 项](650/tests.tsv) | [2,135,412 帧](650/renderer-audit.txt) | [通过](650/package.tsv) |
+| 1–780 | [d28215a](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/d28215abeb41da335594e897c1c2d71cb438e3ea) | [52526544886](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52526544886) | [30,347 项](780/tests.tsv) | [2,403,453 帧](780/renderer-audit.txt) | [通过](780/package.tsv) |
 
 ## 证据范围
 
