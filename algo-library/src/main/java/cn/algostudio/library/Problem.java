@@ -10,7 +10,7 @@ public record Problem(int number,String slug,boolean related) {
         "ct664-swap","ct664-front",
         "ct656-borrow","ct656-complement",
         "ct561-sides","ct561-area",
-        "bellman-ford","bfs","bst","compression","dfs","difference","factorial","fixed-window",
+        "bellman-ford","bfs","bst","compression","dfs","difference","factorial",
         "floyd","heap-ops","knapsack-01","knapsack-full","kruskal","linear","prim",
         "upper","fenwick","segment-tree","prefix","prefix-grid","trie","min-stack",
         "dijkstra","lru","stream-median","compress","bubble","selection","insertion","lower","window-slow",

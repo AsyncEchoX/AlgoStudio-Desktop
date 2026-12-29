@@ -210,6 +210,25 @@ def managers(db, query, data):
     return records(rows(db.execute(query), "name"))
 
 
+def movie_rating(db, query, data):
+    from datetime import datetime
+    db.executescript("""
+        CREATE TABLE Movies(movie_id INTEGER PRIMARY KEY, title TEXT);
+        CREATE TABLE Users(user_id INTEGER PRIMARY KEY, name TEXT);
+        CREATE TABLE MovieRating(
+            movie_id INTEGER, user_id INTEGER, rating INTEGER, created_at TEXT,
+            PRIMARY KEY(movie_id, user_id)
+        );
+    """)
+    titles, names, ratings = data.split("|")
+    db.executemany("INSERT INTO Movies VALUES(?,?)", enumerate(values(titles), 1))
+    db.executemany("INSERT INTO Users VALUES(?,?)", enumerate(values(names), 1))
+    db.executemany("INSERT INTO MovieRating VALUES(?,?,?,?)",
+                   ((m, u, rating, datetime.strptime(str(ymd), "%Y%m%d").date().isoformat())
+                    for m, u, rating, ymd in matrix(ratings)))
+    return records(rows(db.execute(query), "results"))
+
+
 FIXTURES = {
     421: exams,
     715: triangles,
@@ -229,4 +248,5 @@ FIXTURES = {
     1057: above_manager,
     1086: closest_points,
     1120: managers,
+    1132: movie_rating,
 }

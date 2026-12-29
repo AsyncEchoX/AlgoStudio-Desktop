@@ -1,0 +1,64 @@
+name=最大网络秩 · 度数相加扣除直连边
+topics=图论,哈希表
+format=第一行输入城市数，第二行输入道路端点矩阵，边之间用分号分隔，无道路写 []。输出最大网络秩。
+lc=1615
+slug=maximal-network-rank
+difficulty=2
+boundary=演示 2 至 16 座城市，至多 40 条无向边，不允许自环和重复道路。可以没有道路。若多个城市对并列，只返回最大的道路数。
+scene=两个度数最高的城市之间有直达道路，计算时为什么要减去一？
+pre=简单无向图中，两个不同顶点的关联边集合至多共享它们之间的直连边。
+idea=扫描道路获得每座城市的度数，并在邻接矩阵中记录直达关系。枚举不同城市对，度数和扣掉直连标记，更新最大值。
+proof=关联两城之一的道路在度数和中至少出现一次，只有直连道路出现两次。扣除该标记便是准确并集大小，枚举覆盖所有候选。
+vars=degree 是各城度数，edge 记录两城是否直连，rank 为当前网络秩。
+invariant=扫描过的城市对中，best 始终是已求得的最大网络秩。
+time=O(n² + E)。建表后每个城市对只需常数次查询。
+space=O(n²)。邻接矩阵和度数数组。
+mistakes=同一条道路需要更新两个端点的度数，但在两个端点共同被选中时只能贡献一次。
+pitch=我用度数和计算覆盖数，再扣掉可能被多算的一条直连边。
+template=public int maximalNetworkRank(int n, int[][] roads) {\n    int m = roads.length;\n    int[] degree = new int[n];\n    int[][] edge = new int[n][n];\n    for (int i = 0; i < m; ++i) {\n        int u = roads[i][0];\n        int v = roads[i][1];\n        degree[u] += 1;\n        degree[v] += 1;\n        edge[u][v] = 1;\n        edge[v][u] = 1;\n    }\n    int best = 0;\n    for (int i = 0; i < n; ++i) {\n        for (int j = i + 1; j < n; ++j) {\n            int rank = degree[i] + degree[j] - edge[i][j];\n            best = Math.max(best, rank);\n        }\n    }\n    return best;\n}
+case=4|0 1;0 3;1 2;1 3 => 4
+case=5|0 1;0 3;1 2;1 3;2 3;2 4 => 5
+case=2|0 1 => 1
+case=3|[] => 0
+case=4|0 1;2 3 => 2
+run=int n=in.range(in.num(),2,16); int[][] a=in.grid(); in.check(a.length>=0 && a.length<=40 && (a.length==0 || a[0].length==2),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,n-1);  Set<Integer> seen=new HashSet<>();for(int[] p:a)in.check(p[0]!=p[1]&&seen.add(Math.min(p[0],p[1])*n+Math.max(p[0],p[1])),"自环或重复道路。"); return s.maximalNetworkRank(n,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maximalNetworkRank(int n, int[][] roads) { // 扫描道路获得每座城市的度数，并在邻接矩阵中记录直达关系。枚举不同城市对，度数和扣掉直连标记，更新最大值。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "两个度数最高的城市之间有直达道路，计算时为什么要减去一？");
+        int m = roads.length; // 道路总数就是输入矩阵行数。
+        //> __view.begin("").scalar("n",n).scalar("m",m).show().quiz("m 的初值是多少？", m, "道路总数就是输入矩阵行数。").step(UPDATE_VARIABLE, "道路总数就是输入矩阵行数。");
+        int[] degree = new int[n]; // 每座城初始度数为零。
+        //> __view.begin("").lane("degree",ARRAY,degree).show().step(UPDATE_VARIABLE, "每座城初始度数为零。");
+        int[][] edge = new int[n][n]; // 准备双向邻接标记。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "准备双向邻接标记。");
+        for (int i = 0; i < m; ++i) { // 为道路登记两个端点。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "为道路登记两个端点。");
+            int u = roads[i][0]; // 取出首端城市。
+            //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "取出首端城市。");
+            int v = roads[i][1]; // 取出另一端城市。
+            //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "取出另一端城市。");
+            degree[u] += 1; // 增加首端城市度数。
+            //> __view.begin("").lane("degree",ARRAY,degree,"u",u).show().step(WRITE, "增加首端城市度数。");
+            degree[v] += 1; // 增加另一端城市度数。
+            //> __view.begin("").lane("degree",ARRAY,degree,"v",v).show().step(WRITE, "增加另一端城市度数。");
+            edge[u][v] = 1; // 记录直接道路。
+            //> __view.begin("").grid("edge",edge,u,v).show().step(WRITE, "记录直接道路。");
+            edge[v][u] = 1; // 反向同样可达。
+            //> __view.begin("").grid("edge",edge,v,u).show().step(WRITE, "反向同样可达。");
+        }
+        int best = 0; // 没有道路时答案为零。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "没有道路时答案为零。");
+        for (int i = 0; i < n; ++i) { // 选择第一座城市。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "选择第一座城市。");
+            for (int j = i + 1; j < n; ++j) { // 只查看尚未比较的无序城市对。
+            //> __view.begin("").scalar("j",j).show().step(ENTER_LOOP, "只查看尚未比较的无序城市对。");
+                int rank = degree[i] + degree[j] - edge[i][j]; // 扣除直接道路的重复贡献。
+                //> __view.begin("").lane("degree",ARRAY,degree,"i",i,"j",j).scalar("rank",rank).show().step(UPDATE_VARIABLE, "扣除直接道路的重复贡献。");
+                best = Math.max(best, rank); // 保留目前覆盖道路最多的值。
+                //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "保留目前覆盖道路最多的值。");
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "输出最大网络秩。");
+        return best; // 输出最大网络秩。
+    }

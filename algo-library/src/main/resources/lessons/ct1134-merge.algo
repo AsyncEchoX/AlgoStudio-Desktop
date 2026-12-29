@@ -1,0 +1,75 @@
+name=两个稀疏向量的点积 · 有序坐标双指针归并
+topics=哈希表
+format=两行分别输入两个等长整数数组，输出它们的点积。
+boundary=课堂每行 1 至 60 个整数，绝对值至多 100。允许全零、负值及两个向量的非零位置完全错开。
+template=public int compute(int[] a,int[] b) {\n    SparseVector left=new SparseVector(a);\n    SparseVector right=new SparseVector(b);\n    return left.dotProduct(right);\n}\nclass SparseVector {\n    private List<Integer> pos=new ArrayList<>();\n    private List<Integer> val=new ArrayList<>();\n    public SparseVector(int[] a) {\n        for (int i=0;i<a.length;i++) {\n            if (a[i]!=0) {\n                pos.add(i);\n                val.add(a[i]);\n            }\n        }\n    }\n    public int dotProduct(SparseVector other) {\n        int total=0;\n        int i=0;\n        int j=0;\n        while (i<pos.size() && j<other.pos.size()) {\n            int x=pos.get(i);\n            int y=other.pos.get(j);\n            if (x==y) {\n                total+=val.get(i)*other.val.get(j);\n            }\n            if (x<=y) {\n                i++;\n            }\n            if (y<=x) {\n                j++;\n            }\n        }\n        return total;\n    }\n}
+lc=1570
+difficulty=2
+slug=dot-product-of-two-sparse-vectors
+scene=第一向量的下一个坐标为三，第二向量却还在一。第二向量的一号坐标不可能再匹配，可以直接越过。
+pre=从头扫描稠密数组得到的非零坐标天然递增，无须再排序。
+idea=用平行列表保存下标和值。比较两边当前下标，较小者前进，相等时累加对应乘积并同时前进。
+proof=较小下标在另一侧剩余序列中必不存在，跳过它贡献为零。相等时该坐标唯一，计入后同时移进不会丢项，任意一侧耗尽即可结束。
+vars=pos 与 val 保存非零下标和对应数值，i 和 j 指向两边下一待处理项，x 和 y 是实际坐标。
+invariant=两游标左侧所有可能匹配的坐标都已结算，尚未计入的贡献只可能来自两个剩余后缀。
+time=构造 O(n)，点积 O(p+q)，每一轮至少消耗一个非零项。
+space=两个向量的压缩列表共占 O(p+q)，归并过程另用 O(1) 空间。
+mistakes=比较时用坐标，只有坐标相等才使用数值相乘。两边非零项数可以不同。
+pitch=两个有序下标表按归并顺序比较，坐标相同时乘值，较小坐标直接舍弃。
+case=1 0 0 2 3|3 0 0 4 0 => 11
+case=0 0|1 2 => 0
+case=-1 2|3 4 => 5
+case=1 0|0 1 => 0
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=60,"数量应为 1 至 60 项。"); for(int x:a) in.range(x,-100,100); int[] b=in.ints(); in.check(b.length>=1 && b.length<=60,"数量应为 1 至 60 项。"); for(int x:b) in.range(x,-100,100); in.check(a.length==b.length,"两行需要等长。"); return s.compute(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int compute(int[] a,int[] b) { // 分别压缩两个原向量。
+        //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).show().step(START, "构造第一向量。");
+        SparseVector left=new SparseVector(a); // 构造第一向量。
+        SparseVector right=new SparseVector(b); // 构造第二向量。
+        //> __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).show().quiz("原向量维数是多少？", a.length, "构造第二向量。").step(WRITE, "构造第二向量。");
+        //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).show().step(RETURN_FUNCTION, "由向量对象计算点积。");
+        return left.dotProduct(right); // 由向量对象计算点积。
+    }
+    class SparseVector { // 仅保存非零项信息。
+        private List<Integer> pos=new ArrayList<>(); // 保存非零坐标。
+        private List<Integer> val=new ArrayList<>(); // 同步保存非零值。
+        public SparseVector(int[] a) { // 按下标递增压缩输入。
+            for (int i=0;i<a.length;i++) { // 按原顺序读取每一项。
+                //< __view.begin("").lane("a", ARRAY, a, "i", i).show().step(COMPARE, "零项的贡献一定为零。");
+                if (a[i]!=0) { // 零项的贡献一定为零。
+                    pos.add(i); // 追加递增坐标。
+                    //> __view.begin("").lane("pos", ARRAY, pos).show().step(INSERT, "追加递增坐标。");
+                    val.add(a[i]); // 同步追加该坐标的值。
+                    //> __view.begin("").lane("val", ARRAY, val).show().step(INSERT, "同步追加该坐标的值。");
+                }
+            }
+        }
+        public int dotProduct(SparseVector other) { // 计算两组非零坐标上的点积。
+            int total=0; // 从零贡献开始。
+            int i=0; // 从第一份压缩表开头开始。
+            int j=0; // 第二份表也从首项开始。
+            //< __view.begin("").scalar("i", i).scalar("j", j).show().step(COMPARE, "两侧仍有可配对的坐标。");
+            while (i<pos.size() && j<other.pos.size()) { // 两侧仍有可配对的坐标。
+                int x=pos.get(i); // 读取第一坐标。
+                //> __view.begin("").lane("pos", ARRAY, pos, "i", i).scalar("x", x).show().step(READ, "读取第一坐标。");
+                int y=other.pos.get(j); // 读取第二坐标。
+                //> __view.begin("").lane("other.pos", ARRAY, other.pos, "j", j).scalar("y", y).show().step(READ, "读取第二坐标。");
+                //< __view.begin("").scalar("x", x).scalar("y", y).show().step(COMPARE, "坐标一致才能贡献乘积。");
+                if (x==y) { // 坐标一致才能贡献乘积。
+                    total+=val.get(i)*other.val.get(j); // 结算相同坐标。
+                    //> __view.begin("").lane("val", ARRAY, val, "i", i).lane("other.val", ARRAY, other.val, "j", j).scalar("total", total).show().step(UPDATE_VARIABLE, "结算相同坐标。");
+                }
+                if (x<=y) { // 第一项不可能再匹配后方坐标。
+                    i++; // 推进第一游标。
+                    //> __view.begin("").scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "推进第一游标。");
+                }
+                if (y<=x) { // 相等时第二游标也应前进。
+                    j++; // 推进第二游标。
+                    //> __view.begin("").scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "推进第二游标。");
+                }
+            }
+            //< __view.begin("").scalar("total", total).show().step(RETURN_FUNCTION, "全部共有坐标已结算。");
+            return total; // 全部共有坐标已结算。
+        }
+    }

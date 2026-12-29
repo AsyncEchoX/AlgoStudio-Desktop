@@ -54,6 +54,7 @@ public final class PracticeAnswers {
                 case 1103 -> sortedEntries(actual).equals(sortedEntries(expected));
                 case 1125 -> thirds(numbers(input),vector(actual));
                 case 1126 -> happy(numbers(input),expected.length(),actual);
+                case 1136 -> close(expected,actual,MILLIONTH);
                 default -> false;
             };
         } catch (IllegalArgumentException invalidAnswer) {

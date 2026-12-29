@@ -1,0 +1,43 @@
+name=子数组最大平均数 I · 前缀和枚举定长区间
+topics=数组与双指针,滑动窗口
+lc=643
+slug=maximum-average-subarray-i
+difficulty=1
+format=第一行输入整数数组，第二行输入窗口长度 k，满足 1 ≤ k ≤ n。输出长度恰好为 k 的子数组的最大平均数。
+scene=把一、十二、负五、负六、五十、三的七个前缀和排成一行，找出哪两个前缀的差对应和为五十一的窗口。
+pre=会用长度为零的前缀补齐边界，知道相同正分母下比较平均值等价于比较分子。
+idea=先建立宽整数前缀和表，再枚举每个合法右边界，减去相隔 k 项的前缀并记录最大差，最后转换为浮点平均数。
+proof=窗口右端之后的前缀减去左端之前的前缀，恰好剩下连续 k 项。所有完整窗口都被枚举一次，正数 k 相同，最大和对应最大平均值。
+vars=prefix[i] 表示前 i 项的精确和，r 是窗口右侧不含边界，best 保存迄今最大的完整窗口和。
+invariant=每轮查表后，best 已覆盖右边界不超过当前位置的全部合法长度 k 窗口。
+time=O(n)，建立前缀表和枚举区间各扫描一次。
+space=O(n)，保存 n 加一个宽整数前缀值。
+boundary=全部输入为负时用首个实际窗口和初始化，上百个三十二位极值相加需要宽整数。
+mistakes=要在浮点除法之前保持总和精确，不能将前缀存在三十二位整数里，也不能先做整数除法。
+pitch=我先记录每个位置之前的累计值，再对每个等长区间做两次查表和一次减法，取最大分子后统一除以窗口长度。
+template=public double findMaxAverage(int[] nums, int k) {\n    int n = nums.length;\n    long[] prefix = new long[n + 1];\n    for (int i = 0; i < n; ++i) {\n        prefix[i + 1] = prefix[i] + nums[i];\n    }\n    long best = prefix[k];\n    for (int r = k + 1; r <= n; ++r) {\n        long sum = prefix[r] - prefix[r - k];\n        best = Math.max(best, sum);\n    }\n    return (double) best / k;\n}
+case=1 12 -5 -6 50 3|4 => 12.75
+case=-7 -3 -8|2 => -5.0
+case=5|1 => 5.0
+case=2147483647 2147483647|2 => 2.147483647E9
+case=3 4|2 => 3.5
+run=int[] a=in.ints(); in.check(a.length>0,"数组必须非空"); return s.findMaxAverage(a,in.range(in.num(),1,a.length));
+%%
+    public double findMaxAverage(int[] nums, int k) { // 前缀和枚举定长区间。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        long[] prefix = new long[n + 1]; // 用宽整数保存所有前缀。
+        for (int i = 0; i < n; ++i) { // 依次累加原数组的元素。
+            prefix[i + 1] = prefix[i] + nums[i]; // 得到前 i 加一项的和。
+            //> t.row("前缀和",prefix).focus(i+1).step(WRITE,"得到前 i 加一项的和。");
+        }
+        long best = prefix[k]; // 用首个真实窗口初始化。
+        for (int r = k + 1; r <= n; ++r) { // 枚举后续完整窗口的右侧边界。
+            long sum = prefix[r] - prefix[r - k]; // 相距 k 的两个前缀相减。
+            //> t.row("前缀和",prefix).focus(r-k,r).var("窗口和",sum).step(READ,"相距 k 的两个前缀相减。");
+            //< t.quiz("当前窗口平均数更高吗？",sum>best,"分母相同，比较整数和即可。").step(COMPARE,"比较所有等长窗口的整数和。");
+            best = Math.max(best, sum); // 比较所有等长窗口的整数和。
+        }
+        //< t.var("最大和",best).var("长度",k).step(RETURN_FUNCTION,"转成浮点数再除以窗口长度。");
+        return (double) best / k; // 转成浮点数再除以窗口长度。
+    }

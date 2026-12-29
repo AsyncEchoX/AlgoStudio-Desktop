@@ -1,0 +1,56 @@
+name=自由之路 · 枚举相邻字符的对齐位置
+topics=动态规划,字符串
+lc=514
+slug=freedom-trail
+difficulty=3
+format=首行输入圆环字符串，次行输入待拼出的字符串，输出所需旋转与按键操作的最小总次数。
+scene=当圆环有两个 d 时，分别计算对齐这两个位置后再去下一个字母的距离。
+pre=知道环上两点可以沿两个方向到达，步数取直接距离和绕回距离中的较小值。
+idea=从起点开始，对目标串每个字母枚举所有匹配位置，并从上一轮每个有效位置尝试旋转加按键。
+proof=未来转动只受当前位置影响。固定这次停下的下标，上一位置与最短旋转方向给出全部可能的最优转移，取最小不会丢失更好的后续。
+vars=dp[i] 是已有前缀在位置 i 结束的最小步数，next 保存本次按键后的代价，dist 是单纯旋转距离。
+invariant=每次切换费用表后，只有与目标当前字母相同的位置可达，所记录的费用已包含该次按键。
+time=O(mn²)，m 个目标字母分别枚举 n 个当前和 n 个先前位置。
+space=O(n)，只保留前后两层对齐费用。
+boundary=相同字母连续输入时可以不转动但每次都要按键，单字母环也遵循这一规则。
+mistakes=同一目标字母的多个位置不能提前只取最近一个，否则后续旋转可能更远。
+pitch=我按目标前缀和对齐下标保存最优费用，比较所有上一次出现位置与本次位置的环距，最后在任一终点取最小值。
+template=public int findRotateSteps(String ring, String key) {\n    int n = ring.length();\n    int m = key.length();\n    int inf = 1000000;\n    int[] dp = new int[n];\n    for (int i = 1; i < n; ++i) {\n        dp[i] = inf;\n    }\n    for (int k = 0; k < m; ++k) {\n        int[] next = new int[n];\n        for (int j = 0; j < n; ++j) {\n            next[j] = inf;\n            if (ring.charAt(j) == key.charAt(k)) {\n                for (int i = 0; i < n; ++i) {\n                    int gap = Math.abs(i - j);\n                    int dist = Math.min(gap, n - gap);\n                    next[j] = Math.min(next[j], dp[i] + dist + 1);\n                }\n            }\n        }\n        dp = next;\n    }\n    int ans = inf;\n    for (int i = 0; i < n; ++i) {\n        ans = Math.min(ans, dp[i]);\n    }\n    return ans;\n}
+case=godding|gd => 4
+case=godding|godding => 13
+case=abc|ca => 4
+case=a|aaa => 3
+run=String a=in.line(); in.check(a.matches("[a-z]{1,20}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{1,20}"),"请检查字符串长度和允许的字符。"); for(char x:b.toCharArray()) in.check(a.indexOf(x)>=0,"目标字母必须在环上。"); return s.findRotateSteps(a, b);
+%%
+    public int findRotateSteps(String ring, String key) { // 枚举相邻字符的对齐位置。
+        int n = ring.length(); // 确定圆环的周长。
+        //> t.row("圆环",ring).row("目标",key).step(START,"确定圆环的周长。");
+        int m = key.length(); // 记录需要按键的次数。
+        int inf = 1000000; // 大于任何合法代价的哨兵。
+        int[] dp = new int[n]; // 按当前指针对齐的下标保存费用。
+        for (int i = 1; i < n; ++i) { // 初始化仅下标零直接可用。
+            dp[i] = inf; // 其他位置尚未对准。
+        }
+        for (int k = 0; k < m; ++k) { // 逐个拼出目标字符。
+            int[] next = new int[n]; // 保存当前输入后的各位置费用。
+            for (int j = 0; j < n; ++j) { // 检查可能的对齐目标。
+                next[j] = inf; // 非匹配字母不可停靠。
+                //< t.quiz("能在这个位置输入当前目标字符吗？",ring.charAt(j)==key.charAt(k),"圆环字符须和目标当前字符一致。").step(COMPARE,"仅在所需字母处按键。");
+                if (ring.charAt(j) == key.charAt(k)) { // 仅在所需字母处按键。
+                    for (int i = 0; i < n; ++i) { // 从上一轮各个位置尝试。
+                        int gap = Math.abs(i - j); // 按直线下标计算间隔。
+                        int dist = Math.min(gap, n - gap); // 比较顺时针和逆时针距离。
+                        next[j] = Math.min(next[j], dp[i] + dist + 1); // 加旋转和一次按键。
+                    }
+                }
+            }
+            dp = next; // 保留所有可能落点。
+            //> t.row("各位置步数",dp).var("输入进度",k+1).step(UPDATE_DP,"保留所有可能落点。");
+        }
+        int ans = inf; // 最终无须转回起点。
+        for (int i = 0; i < n; ++i) { // 比较所有终止对齐位置。
+            ans = Math.min(ans, dp[i]); // 取最低总步数。
+        }
+        //< t.var("步数",ans).step(RETURN_FUNCTION,"返回完整输入的最少操作数。");
+        return ans; // 返回完整输入的最少操作数。
+    }

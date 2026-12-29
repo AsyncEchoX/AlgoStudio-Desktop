@@ -1,0 +1,78 @@
+name=水资源分配优化 · 从打井费用逐户接入
+topics=图论,贪心
+format=第一行输入户数 n，第二行是 n 个打井费用，第三行是管道矩阵，每条写两端编号与费用，以分号分隔，无管道写 []。输出最小费用。
+lc=1168
+slug=optimize-water-distribution-in-a-village
+difficulty=3
+boundary=演示 1 至 12 户，至多 32 条管道，两端为不同的有效编号，费用均为零至十万的整数。同一对房屋可有多条报价，管道图可以不连通。最优方案不唯一时只输出最小总费用。
+scene=新通水的一户能否让周围邻居放弃独立打井，改走更便宜的管道？
+pre=从已经通水的集合接入新户，可选直接打井或跨越集合边界的管道。
+idea=初始化每户成本为打井费用。合并平行管道的最低报价，每轮选最便宜的未通水户，用它的管道价格更新剩余住户。
+proof=把直接打井理解为虚拟水源边，当前选择恰是已供水集合的最轻跨割边。它可通过交换纳入最优生成树，每轮增加一户，最终所有住户都通水。
+vars=cost 记录当前最低接入费，link 保存每对住宅的最低管道报价，used 标记已供水户。
+invariant=每轮更新后，每个未选住户的费用是打井和连接所有已供水邻居两类费用中的最小值。
+time=O(n² + E)。读入所有管道后每轮线性选点并更新报价。
+space=O(n²)。保存最小管道费用矩阵及两份线性表。
+mistakes=零费用管道也合法，不能用零表示没有管道。各户费用比较的是接入费，无需叠加已选路径费用。
+pitch=我让每户先拿打井费当作报价，逐户选择最低价，并用新接入住户的管道继续压低费用。
+template=public int minCostToSupplyWater(int n, int[] wells, int[][] pipes) {\n    int total = 0;\n    int[][] link = new int[n][n];\n    int[] cost = wells.clone();\n    int[] used = new int[n];\n    for (int i = 0; i < n; ++i) {\n        for (int j = 0; j < n; ++j) {\n            link[i][j] = 100001;\n        }\n    }\n    for (int[] p : pipes) {\n        int x = p[0] - 1;\n        int y = p[1] - 1;\n        link[x][y] = Math.min(link[x][y],p[2]);\n        link[y][x] = link[x][y];\n    }\n    for (int step = 0; step < n; ++step) {\n        int u = -1;\n        for (int i = 0; i < n; ++i) {\n            if (used[i] == 0 && (u < 0 || cost[i] < cost[u])) {\n                u = i;\n            }\n        }\n        used[u] = 1;\n        total += cost[u];\n        for (int v = 0; v < n; ++v) {\n            if (used[v] == 0) {\n                cost[v] = Math.min(cost[v],link[u][v]);\n            }\n        }\n    }\n    return total;\n}
+case=3|1 2 2|1 2 1;2 3 1 => 3
+case=2|5 3|1 2 8;2 1 1 => 4
+case=1|0|[] => 0
+case=3|3 5 8|[] => 16
+case=4|2 4 5 1|1 2 0;3 4 0 => 3
+run=int n=in.range(in.num(),1,12); int[] wells=in.ints(); in.check(wells.length>=1 && wells.length<=12,"数据尺寸无效。"); for(int x:wells) in.range(x,0,100000); int[][] pipes=in.grid(); in.check(pipes.length>=0 && pipes.length<=32 && (pipes.length==0 || pipes[0].length==3),"数据尺寸无效。"); for(int[] row:pipes) for(int x:row) in.range(x,0,100000);  in.check(wells.length == n,"井数应与户数一致。"); for(int[] p:pipes)in.check(p[0]>0&&p[0]<=n&&p[1]>0&&p[1]<=n&&p[0]!=p[1],"管道端点无效。"); return s.minCostToSupplyWater(n,wells,pipes);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minCostToSupplyWater(int n, int[] wells, int[][] pipes) { // 初始化每户成本为打井费用。合并平行管道的最低报价，每轮选最便宜的未通水户，用它的管道价格更新剩余住户。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "新通水的一户能否让周围邻居放弃独立打井，改走更便宜的管道？");
+        int total = 0; // 起初没有付出费用。
+        //> __view.begin("").scalar("n",n).scalar("total",total).show().quiz("total 的初值是多少？", total, "起初没有付出费用。").step(UPDATE_VARIABLE, "起初没有付出费用。");
+        int[][] link = new int[n][n]; // 使用零基住户下标建立费用表。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "使用零基住户下标建立费用表。");
+        int[] cost = wells.clone(); // 初始都可单独打井。
+        //> __view.begin("").lane("cost",ARRAY,cost).show().step(UPDATE_VARIABLE, "初始都可单独打井。");
+        int[] used = new int[n]; // 标记当前是否通水。
+        //> __view.begin("").lane("used",ARRAY,used).show().step(UPDATE_VARIABLE, "标记当前是否通水。");
+        for (int i = 0; i < n; ++i) { // 逐行初始化缺失管道。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "逐行初始化缺失管道。");
+            for (int j = 0; j < n; ++j) { // 超出最高报价的值代表不可用。
+                link[i][j] = 100001; // 暂时没有该管道。
+            }
+        }
+        for (int[] p : pipes) { // 登记双向管道。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "登记双向管道。");
+            int x = p[0] - 1; // 住户编号转为零基下标。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "住户编号转为零基下标。");
+            int y = p[1] - 1; // 转换另一端。
+            //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "转换另一端。");
+            link[x][y] = Math.min(link[x][y],p[2]); // 多个报价只留最低价。
+            //> __view.begin("").grid("link",link,x,y).show().step(WRITE, "多个报价只留最低价。");
+            link[y][x] = link[x][y]; // 反方向费用相同。
+            //> __view.begin("").grid("link",link,y,x).show().step(WRITE, "反方向费用相同。");
+        }
+        for (int step = 0; step < n; ++step) { // 每轮让一户接入供水网。
+        //> __view.begin("").scalar("step",step).show().step(ENTER_LOOP, "每轮让一户接入供水网。");
+            int u = -1; // 尚未选出住户。
+            //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "尚未选出住户。");
+            for (int i = 0; i < n; ++i) { // 扫描未通水的住户。
+                //< __view.begin("").lane("cost",ARRAY,cost,"i",i).show().step(COMPARE, "找到更低的接入费了吗？");
+                if (used[i] == 0 && (u < 0 || cost[i] < cost[u])) { // 找到更低的接入费了吗？
+                    u = i; // 记住当前最低报价。
+                    //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "记住当前最低报价。");
+                }
+            }
+            used[u] = 1; // 该住户已经通水。
+            //> __view.begin("").lane("used",ARRAY,used,"u",u).show().step(WRITE, "该住户已经通水。");
+            total += cost[u]; // 付出最低接入费。
+            //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "付出最低接入费。");
+            for (int v = 0; v < n; ++v) { // 尝试通过新住户接入邻居。
+                if (used[v] == 0) { // 只更新尚未通水的住户。
+                    cost[v] = Math.min(cost[v],link[u][v]); // 取原方案与新管道的较小费用。
+                    //> __view.begin("").lane("cost",ARRAY,cost,"v",v).show().step(WRITE, "取原方案与新管道的较小费用。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("total",total).show().step(RETURN_FUNCTION, "返回最低的供水总费用。");
+        return total; // 返回最低的供水总费用。
+    }

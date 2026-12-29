@@ -1,0 +1,90 @@
+name=水资源分配优化 · 虚拟源边与并查集
+topics=图论,贪心
+format=第一行输入户数 n，第二行是 n 个打井费用，第三行是管道矩阵，每条写两端编号与费用，以分号分隔，无管道写 []。输出最小费用。
+lc=1168
+slug=optimize-water-distribution-in-a-village
+difficulty=3
+boundary=演示 1 至 12 户，至多 32 条管道，两端为不同的有效编号，费用均为零至十万的整数。同一对房屋可有多条报价，管道图可以不连通。最优方案不唯一时只输出最小总费用。
+scene=把井看作通向水源的特殊管道，哪一条最便宜的连接可以放心选用？
+pre=虚拟零号节点连接所有井。每户供水等价于和零号节点连通。
+idea=把井和真实管道都记录为带费用的边，按费用升序扫描，用按大小合并的并查集选取跨分量边并累加费用。
+proof=任意供水方案都能连通虚拟源和所有房屋，删去环不会增加非负费用。跨分量的最轻边可替换最优树中的某条跨割边而不增加费用，因此逐次选边最优。
+vars=edges 按费用记录井边和管道，parent 保存分量父指针，size 用于比较分量大小。
+invariant=每次选边都连接不同分量，已选连接构成森林并可扩展为最优树。
+time=O((n+E) log(n+E))。排序全部井边和 E 条管道，按大小合并使查根为对数时间。
+space=O(n+E)。边表及并查集数组。
+mistakes=不能只挑全村最便宜的一口井，不相通区域可能各自需要打井。重边也按各自费用处理。
+pitch=我给每户加一条通向零号水源的井边，再用并查集按费用从小到大连接。
+template=public int minCostToSupplyWater(int n, int[] wells, int[][] pipes) {\n    int total = 0;\n    List<int[]> edges = new ArrayList<>();\n    int[] parent = new int[n + 1];\n    int[] size = new int[n + 1];\n    for (int i = 0; i < n + 1; ++i) {\n        parent[i] = i;\n        size[i] = 1;\n        if (i > 0) {\n            edges.add(new int[]{wells[i-1],0,i});\n        }\n    }\n    for (int[] p : pipes) {\n        edges.add(new int[]{p[2],p[0],p[1]});\n    }\n    edges.sort(Arrays::compare);\n    for (int[] e : edges) {\n        int u = e[1];\n        int v = e[2];\n        while (u != parent[u]) {\n            u = parent[u];\n        }\n        while (v != parent[v]) {\n            v = parent[v];\n        }\n        if (u != v) {\n            if (size[u] < size[v]) {\n                int tmp = u;\n                u = v;\n                v = tmp;\n            }\n            parent[v] = u;\n            size[u] += size[v];\n            total += e[0];\n        }\n    }\n    return total;\n}
+case=3|1 2 2|1 2 1;2 3 1 => 3
+case=2|5 3|1 2 8;2 1 1 => 4
+case=1|0|[] => 0
+case=3|3 5 8|[] => 16
+case=4|2 4 5 1|1 2 0;3 4 0 => 3
+run=int n=in.range(in.num(),1,12); int[] wells=in.ints(); in.check(wells.length>=1 && wells.length<=12,"数据尺寸无效。"); for(int x:wells) in.range(x,0,100000); int[][] pipes=in.grid(); in.check(pipes.length>=0 && pipes.length<=32 && (pipes.length==0 || pipes[0].length==3),"数据尺寸无效。"); for(int[] row:pipes) for(int x:row) in.range(x,0,100000);  in.check(wells.length == n,"井数应与户数一致。"); for(int[] p:pipes)in.check(p[0]>0&&p[0]<=n&&p[1]>0&&p[1]<=n&&p[0]!=p[1],"管道端点无效。"); return s.minCostToSupplyWater(n,wells,pipes);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minCostToSupplyWater(int n, int[] wells, int[][] pipes) { // 把井和真实管道都记录为带费用的边，按费用升序扫描，用按大小合并的并查集选取跨分量边并累加费用。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "把井看作通向水源的特殊管道，哪一条最便宜的连接可以放心选用？");
+        int total = 0; // 起初没有付出费用。
+        //> __view.begin("").scalar("n",n).scalar("total",total).show().quiz("total 的初值是多少？", total, "起初没有付出费用。").step(UPDATE_VARIABLE, "起初没有付出费用。");
+        List<int[]> edges = new ArrayList<>(); // 每条记录依次保存费用和两个端点。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "每条记录依次保存费用和两个端点。");
+        int[] parent = new int[n + 1]; // 给虚拟源也分配一个位置。
+        //> __view.begin("").lane("parent",ARRAY,parent).show().step(UPDATE_VARIABLE, "给虚拟源也分配一个位置。");
+        int[] size = new int[n + 1]; // 记录各分量当前大小。
+        //> __view.begin("").lane("size",ARRAY,size).show().step(UPDATE_VARIABLE, "记录各分量当前大小。");
+        for (int i = 0; i < n + 1; ++i) { // 初始每个节点自成一个分量。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "初始每个节点自成一个分量。");
+            parent[i] = i; // 自身是根。
+            //> __view.begin("").lane("parent",ARRAY,parent,"i",i).show().step(WRITE, "自身是根。");
+            size[i] = 1; // 每个分量只有一个节点。
+            //< __view.begin("").scalar("i",i).show().step(COMPARE, "实际住户都有对应井边。");
+            if (i > 0) { // 实际住户都有对应井边。
+                edges.add(new int[]{wells[i-1],0,i}); // 从水源到该户的代价为打井费用。
+                //> __view.begin("").scalar("i",i).lane("wells",ARRAY,wells).show().step(UPDATE_VARIABLE, "从水源到该户的代价为打井费用。");
+            }
+        }
+        for (int[] p : pipes) { // 读入全部管道。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "读入全部管道。");
+            edges.add(new int[]{p[2],p[0],p[1]}); // 把费用放在首位便于排序。
+        }
+        edges.sort(Arrays::compare); // 先比较报价，再比较端点。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "先比较报价，再比较端点。");
+        for (int[] e : edges) { // 依次尝试每个连接。
+            int u = e[1]; // 读取首端。
+            //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "读取首端。");
+            int v = e[2]; // 读取尾端。
+            //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "读取尾端。");
+            while (u != parent[u]) { // 寻找首端所在分量。
+            //> __view.begin("").scalar("u",u).show().step(ENTER_LOOP, "寻找首端所在分量。");
+                u = parent[u]; // 沿父指针上移。
+                //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "沿父指针上移。");
+            }
+            while (v != parent[v]) { // 寻找尾端所在分量。
+            //> __view.begin("").scalar("v",v).show().step(ENTER_LOOP, "寻找尾端所在分量。");
+                v = parent[v]; // 沿父指针上移。
+                //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "沿父指针上移。");
+            }
+            //< __view.begin("").scalar("u",u).scalar("v",v).show().step(COMPARE, "这条连接能打通两个分量吗？");
+            if (u != v) { // 这条连接能打通两个分量吗？
+                //< __view.begin("").lane("size",ARRAY,size,"u",u,"v",v).show().step(COMPARE, "让较大分量作为合并后的根。");
+                if (size[u] < size[v]) { // 让较大分量作为合并后的根。
+                    int tmp = u; // 先保存原根。
+                    //> __view.begin("").scalar("tmp",tmp).show().step(UPDATE_VARIABLE, "先保存原根。");
+                    u = v; // 较大者放在前面。
+                    //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "较大者放在前面。");
+                    v = tmp; // 较小者作为子树。
+                    //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "较小者作为子树。");
+                }
+                parent[v] = u; // 合并两个连通分量。
+                //> __view.begin("").lane("parent",ARRAY,parent,"v",v).show().step(WRITE, "合并两个连通分量。");
+                size[u] += size[v]; // 累加新分量大小。
+                //> __view.begin("").lane("size",ARRAY,size,"u",u).show().step(WRITE, "累加新分量大小。");
+                total += e[0]; // 选中的连接只支付一次。
+                //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "选中的连接只支付一次。");
+            }
+        }
+        //< __view.begin("").scalar("total",total).show().step(RETURN_FUNCTION, "返回最低的供水总费用。");
+        return total; // 返回最低的供水总费用。
+    }

@@ -1,0 +1,65 @@
+name=两个稀疏向量的点积 · 遍历较小的坐标表
+topics=哈希表
+format=两行分别输入两个等长整数数组，输出它们的点积。
+boundary=课堂每行 1 至 60 个整数，绝对值至多 100。允许全零、负值及两个向量的非零位置完全错开。
+template=public int compute(int[] a,int[] b) {\n    SparseVector left=new SparseVector(a);\n    SparseVector right=new SparseVector(b);\n    return left.dotProduct(right);\n}\nclass SparseVector {\n    private List<Integer> index=new ArrayList<>();\n    private Map<Integer,Integer> values=new LinkedHashMap<>();\n    public SparseVector(int[] a) {\n        for (int i=0;i<a.length;i++) {\n            if (a[i]!=0) {\n                index.add(i);\n                values.put(i,a[i]);\n            }\n        }\n    }\n    public int dotProduct(SparseVector other) {\n        int total=0;\n        boolean first=index.size()<=other.index.size();\n        SparseVector small=first?this:other;\n        SparseVector large=first?other:this;\n        for (int i:small.index) {\n            int x=small.values.get(i);\n            int y=large.values.getOrDefault(i,0);\n            total+=x*y;\n        }\n        return total;\n    }\n}
+lc=1570
+difficulty=2
+slug=dot-product-of-two-sparse-vectors
+scene=一边只有两个非零项，另一边却有很多项时，只要查询这两个坐标就能确定所有可能贡献。
+pre=映射用原始下标作键，不存储零值，缺失位置按零读取。
+idea=构造时过滤零项，另存有序非零下标。点积时选择非零项较少的对象，按其下标到另一对象查询。
+proof=任意非零乘积要求两边同一位置都非零，故较小表一定包含该位置。逐项查另一表，没有命中的补零，命中只乘一次，所得总和正好等于点积。
+vars=index 记录有值的下标，values 保存坐标到数值的映射，small 和 large 按非零项数量选择，total 为累计值。
+invariant=每个已查坐标的贡献都精确计入，未在较小表中的坐标无需访问。
+time=构造平均 O(n)，两边非零项数为 p 和 q 时单次点积平均 O(min(p,q))。
+space=两个压缩向量共占 O(p+q)，点积过程只需常数个额外变量。
+mistakes=哈希表的键是原坐标，若按压缩后的序号匹配，就会把不同位置错误相乘。
+pitch=只枚举更稀疏的一边，用原下标查另一边，缺失时视为零。
+case=1 0 0 2 3|3 0 0 4 0 => 11
+case=0 0|1 2 => 0
+case=-1 2|3 4 => 5
+case=1 0|0 1 => 0
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=60,"数量应为 1 至 60 项。"); for(int x:a) in.range(x,-100,100); int[] b=in.ints(); in.check(b.length>=1 && b.length<=60,"数量应为 1 至 60 项。"); for(int x:b) in.range(x,-100,100); in.check(a.length==b.length,"两行需要等长。"); return s.compute(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int compute(int[] a,int[] b) { // 分别压缩两个原向量。
+        //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).show().step(START, "构造第一向量。");
+        SparseVector left=new SparseVector(a); // 构造第一向量。
+        SparseVector right=new SparseVector(b); // 构造第二向量。
+        //> __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).show().quiz("原向量维数是多少？", a.length, "构造第二向量。").step(WRITE, "构造第二向量。");
+        //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).show().step(RETURN_FUNCTION, "由向量对象计算点积。");
+        return left.dotProduct(right); // 由向量对象计算点积。
+    }
+    class SparseVector { // 仅保存非零项信息。
+        private List<Integer> index=new ArrayList<>(); // 按原序保存有效下标。
+        private Map<Integer,Integer> values=new LinkedHashMap<>(); // 直接按下标查找值。
+        public SparseVector(int[] a) { // 按下标递增压缩输入。
+            for (int i=0;i<a.length;i++) { // 按原顺序读取每一项。
+                //< __view.begin("").lane("a", ARRAY, a, "i", i).show().step(COMPARE, "零项的贡献一定为零。");
+                if (a[i]!=0) { // 零项的贡献一定为零。
+                    index.add(i); // 保存非零位置。
+                    //> __view.begin("").lane("index", ARRAY, index).show().step(INSERT, "保存非零位置。");
+                    values.put(i,a[i]); // 登记该位置对应的真实值。
+                    //> __view.begin("").lane("values", HASH, values).scalar("i", i).show().step(INSERT, "登记该位置对应的真实值。");
+                }
+            }
+        }
+        public int dotProduct(SparseVector other) { // 计算两组非零坐标上的点积。
+            int total=0; // 从零贡献开始。
+            boolean first=index.size()<=other.index.size(); // 按非零位置数量选择较小表。
+            //> __view.begin("").scalar("first", first).show().step(WRITE, "按非零位置数量选择较小表。");
+            SparseVector small=first?this:other; // 较小表负责提供坐标。
+            SparseVector large=first?other:this; // 较大表提供查找。
+            for (int i:small.index) { // 只枚举可能产生非零贡献的位置。
+                int x=small.values.get(i); // 读取当前坐标值。
+                //> __view.begin("").scalar("i", i).scalar("x", x).show().step(READ, "读取当前坐标值。");
+                int y=large.values.getOrDefault(i,0); // 未存的坐标默认为零。
+                //> __view.begin("").scalar("i", i).scalar("x", x).scalar("y", y).show().step(READ, "未存的坐标默认为零。");
+                total+=x*y; // 累加同坐标乘积。
+                //> __view.begin("").scalar("total", total).scalar("x", x).scalar("y", y).show().step(UPDATE_VARIABLE, "累加同坐标乘积。");
+            }
+            //< __view.begin("").scalar("total", total).show().step(RETURN_FUNCTION, "全部共有坐标已结算。");
+            return total; // 全部共有坐标已结算。
+        }
+    }

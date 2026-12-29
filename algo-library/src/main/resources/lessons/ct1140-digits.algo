@@ -1,0 +1,46 @@
+name=自除数 · 逐位整除检验
+topics=数学,基础算法
+lc=728
+slug=self-dividing-numbers
+difficulty=1
+format=首行输入闭区间左端点，次行输入右端点，输出区间内的全部自除数，按升序排列。
+scene=依次取出一百二十八的个位、十位和百位，确认每次应拿哪个数做被除数。
+pre=掌握整除十去掉末位，对十取余得到末位，知道除数不能为零。
+idea=从小到大枚举每个整数，以副本拆出各位。若某一位为零或不能整除原数，就停止并跳过该数。
+proof=拆位遍历原数的全部数位，任一失败都足以排除候选，全部通过则符合定义。逐个递增枚举保证结果有序且完整。
+vars=x 保存不变的原数，rest 是尚未检查的高位，ok 记录是否尚未发现不合格数位。
+invariant=内层循环每轮开始时已检查的低位都非零且整除 x，未检查部分保留在 rest 中。
+time=O(WD)，W 是闭区间整数个数，D 是右端点的十进制位数。
+space=O(1) 额外空间，若找到 K 个自除数则输出占 O(K)。
+boundary=含零立即排除，只含一位的正整数都符合条件，左右端点相同时也要检查一次。
+mistakes=每位必须整除原数，不能把正在缩短的拆位副本当成被除数。
+pitch=我用副本逐位拆分并始终用原数做整除检查，一旦某位无效就结束当前检查，按升序收集全部通过者。
+template=public List<Integer> selfDividingNumbers(int left, int right) {\n    List<Integer> ans = new ArrayList<>();\n    for (int x = left; x <= right; ++x) {\n        int rest = x;\n        boolean ok = true;\n        while (rest > 0 && ok) {\n            int digit = rest % 10;\n            if (digit == 0 || x % digit != 0) {\n                ok = false;\n            }\n            rest /= 10;\n        }\n        if (ok) {\n            ans.add(x);\n        }\n    }\n    return ans;\n}
+case=1|22 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 15, 22]
+case=47|85 => [48, 55, 66, 77]
+case=10|10 => []
+case=128|128 => [128]
+run=int a=in.range(in.num(),1,10000); int b=in.range(in.num(),1,10000); in.check(a<=b,"左端不能大于右端。"); return s.selfDividingNumbers(a, b);
+%%
+    public List<Integer> selfDividingNumbers(int left, int right) { // 逐位整除检验。
+        List<Integer> ans = new ArrayList<>(); // 准备按数值升序收集答案。
+        //> t.row("闭区间",new int[]{left,right}).step(START,"准备按数值升序收集答案。");
+        for (int x = left; x <= right; ++x) { // 逐个考察区间内的数。
+            int rest = x; // 原数保留，副本用于拆位。
+            boolean ok = true; // 默认候选符合要求。
+            while (rest > 0 && ok) { // 尚有未检查数位且未失败。
+                int digit = rest % 10; // 取出最低位。
+                if (digit == 0 || x % digit != 0) { // 先排除零，再检验整除。
+                    ok = false; // 本数已经不合格。
+                }
+                rest /= 10; // 移去本次数位。
+            }
+            //< t.var("候选",x).quiz("当前数可以加入结果吗？",ok,"所有位非零而且都能整除原数才收录。").step(COMPARE,"判断所有数位是否都通过。");
+            if (ok) { // 判断所有数位是否都通过。
+                ans.add(x); // 按升序收录当前自除数。
+                //> t.var("自除数",x).var("已收录",ans.size()).step(UPDATE_VARIABLE,"按升序收录当前自除数。");
+            }
+        }
+        //< t.var("数量",ans.size()).step(RETURN_FUNCTION,"返回完整自除数列表。");
+        return ans; // 返回完整自除数列表。
+    }

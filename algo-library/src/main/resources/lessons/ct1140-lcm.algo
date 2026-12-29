@@ -1,0 +1,55 @@
+name=自除数 · 按数位集合求最小公倍数
+topics=数学,技巧
+lc=728
+slug=self-dividing-numbers
+difficulty=1
+format=首行输入闭区间左端点，次行输入右端点，输出区间内的全部自除数，按升序排列。
+scene=把一百二十八的三个数位合成一个共同的整除条件，再比较含零的数为何需要排除。
+pre=理解一个数能被多个正整数分别整除等价于能被其最小公倍数整除，会用辗转相除求最大公因数。
+idea=将候选写成十进制字符，逐位合并最小公倍数，零位单独标记无效。最后只对原数做一次联合整除判断。
+proof=每次通过最大公因数合并旧最小公倍数与新数位，因此最终得到所有非零数位的最小公倍数，满足它就同时满足每个数位。
+vars=digits 存十进制表示，multiple 为已读非零数位的最小公倍数，ok 记录是否没有零位。
+invariant=每个字符处理后，multiple 代表此前所有非零数位的联合整除要求，重复数字不会增加额外条件。
+time=O(WD)，每个候选最多 D 个数位，数位限定在零到九，求最大公因数的迭代次数有常数上界。
+space=O(D) 额外空间用于当前数字串，另有 K 项输出。
+boundary=数位仅有一至九，全部非零数位的最小公倍数不会超过二千五百二十。
+mistakes=不能简单乘所有数位，重复因子会把整除条件变得过强，含零的数还应明确剔除。
+pitch=我把所有非零数位的整除要求合并成一个最小公倍数，最后核对原数是否满足它，同时单独排除含零的候选。
+template=public List<Integer> selfDividingNumbers(int left, int right) {\n    List<Integer> ans = new ArrayList<>();\n    for (int x = left; x <= right; ++x) {\n        String digits = Integer.toString(x);\n        int multiple = 1;\n        boolean ok = true;\n        for (int i = 0; i < digits.length(); ++i) {\n            int digit = digits.charAt(i) - '0';\n            if (digit == 0) {\n                ok = false;\n            } else {\n                int a = multiple;\n                int b = digit;\n                while (b > 0) {\n                    int r = a % b;\n                    a = b;\n                    b = r;\n                }\n                multiple = multiple / a * digit;\n            }\n        }\n        if (ok && x % multiple == 0) {\n            ans.add(x);\n        }\n    }\n    return ans;\n}
+case=1|22 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 15, 22]
+case=47|85 => [48, 55, 66, 77]
+case=10|10 => []
+case=128|128 => [128]
+run=int a=in.range(in.num(),1,10000); int b=in.range(in.num(),1,10000); in.check(a<=b,"左端不能大于右端。"); return s.selfDividingNumbers(a, b);
+%%
+    public List<Integer> selfDividingNumbers(int left, int right) { // 按数位集合求最小公倍数。
+        List<Integer> ans = new ArrayList<>(); // 准备按数值升序收集答案。
+        //> t.row("闭区间",new int[]{left,right}).step(START,"准备按数值升序收集答案。");
+        for (int x = left; x <= right; ++x) { // 逐个考察区间内的数。
+            String digits = Integer.toString(x); // 逐字符读取十进制表示。
+            int multiple = 1; // 从最弱的整除条件开始。
+            boolean ok = true; // 准备检查零位。
+            for (int i = 0; i < digits.length(); ++i) { // 依次合并数位条件。
+                int digit = digits.charAt(i) - '0'; // 将字符还原为数位。
+                if (digit == 0) { // 含零不符合要求。
+                    ok = false; // 保留失败标记。
+                } else { // 非零数位参与最小公倍数。
+                    int a = multiple; // 准备求最大公因数。
+                    int b = digit; // 新加入的数位。
+                    while (b > 0) { // 辗转相除。
+                        int r = a % b; // 保留余数。
+                        a = b; // 交换除数。
+                        b = r; // 继续处理余数。
+                    }
+                    multiple = multiple / a * digit; // 约去公因数再乘新数位。
+                }
+            }
+            //< t.var("候选",x).var("公倍数",multiple).quiz("这个数满足所有数位要求吗？",ok&&x%multiple==0,"不含零且能被所有数位的最小公倍数整除。").step(COMPARE,"联合检查零位与整除性。");
+            if (ok && x % multiple == 0) { // 联合检查零位与整除性。
+                ans.add(x); // 按升序收录当前自除数。
+                //> t.var("自除数",x).var("已收录",ans.size()).step(UPDATE_VARIABLE,"按升序收录当前自除数。");
+            }
+        }
+        //< t.var("数量",ans.size()).step(RETURN_FUNCTION,"返回完整自除数列表。");
+        return ans; // 返回完整自除数列表。
+    }

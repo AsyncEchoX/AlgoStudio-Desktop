@@ -1,0 +1,71 @@
+name=电影评分 · 按编号分组累加
+topics=基础算法
+format=前两行依次输入电影标题数组和用户姓名数组，编号各从一开始。第三行用分号分隔记录，每条依次为电影号、用户号、评分和八位日期 yyyymmdd。先输出用户，再输出电影。
+boundary=电影与用户各 1 至 24 项，每行名称唯一且为 1 至 32 个英文字母，按大小写区分。至多 40 条评分，每对用户与电影至多一条，评分 1 至 5，日期有效且二月有记录。
+template=public List<String> movieRating(String[] titles,String[] users,int[][] data) {\n    int m=titles.length;\n    int n=users.length;\n    int[] freq=new int[n];\n    int[] total=new int[m];\n    int[] count=new int[m];\n    for (int[] row:data) {\n        int u=row[1]-1;\n        freq[u]++;\n        if (row[3]/100==202002) {\n            int i=row[0]-1;\n            total[i]+=row[2];\n            count[i]++;\n        }\n    }\n    int who=0;\n    for (int i=1;i<n;i++) {\n        if (freq[i]>freq[who] || (freq[i]==freq[who] && users[i].compareTo(users[who])<0)) {\n            who=i;\n        }\n    }\n    int film=-1;\n    for (int i=0;i<m;i++) {\n        if (count[i]>0) {\n            int diff=film<0?1:total[i]*count[film]-total[film]*count[i];\n            if (diff>0 || (diff==0 && titles[i].compareTo(titles[film])<0)) {\n                film=i;\n            }\n        }\n    }\n    return List.of(users[who],titles[film]);\n}
+lc=1341
+difficulty=2
+slug=movie-rating
+scene=一条一月的评分仍然影响最活跃用户，却不会影响二月的最高均分。两套统计要分开维护。
+pre=数组从零开始，输入编号从一开始。两个分母为正的分数可以交叉相乘比较。
+idea=逐条累计用户次数，只在二月时累计电影总分与次数。分别扫描两张统计表取最大，平局时比较名称。
+proof=电影与用户组合唯一，所以用户计数恰为评价电影数。二月的总分除以次数就是该月均分，交叉乘积保留精确大小关系。平局取较小名称符合两个排序规则。
+vars=freq 存用户评分次数，total 和 count 存二月电影总分与次数，who 和 film 是两张表中当前最佳下标。
+invariant=每读完一条记录，频次完整涵盖已读评分，电影统计只涵盖其中属于目标月份的部分。
+time=O(r+n+m)，评分表有 r 条记录，分别扫描 n 个用户和 m 部电影，名称长度有固定上界。
+space=O(n+m)，每个用户一个计数，每部电影两项统计。
+mistakes=没有二月评分的电影不能参评。不能先整除均分，否则可能把不同分数误判为平局。
+pitch=一次扫描维护两个统计口径，之后分别取最优值，均分用交叉相乘避免精度问题。
+case=Avengers Frozen Joker|Daniel Monica James|1 1 3 20200201;2 1 4 20200202;3 1 5 20200101;2 2 5 20200229;3 3 2 20200210 => [Daniel, Frozen]
+case=Zed Amy|Bob Ada|1 1 5 20200202;2 2 5 20200201 => [Ada, Amy]
+case=A|B|1 1 1 20200229 => [B, A]
+case=A B|Z Y|1 1 5 20200301;1 2 3 20200227;2 1 4 20200203 => [Z, B]
+run=String[] titles=in.words(); String[] users=in.words(); for(String[] a:List.of(titles,users)){     in.check(a.length>0 && a.length<=24,"电影和用户各 1 至 24 项。");     Set<String> keys=new LinkedHashSet<>();     for(String name:a) in.check(name.matches("[A-Za-z]{1,32}") && keys.add(name),"名称为 1 至 32 个英文字母，各行内唯一。"); } int[][] data=in.grid(); in.check(data.length<=40,"至多四十个评分。"); Set<Integer> seen=new LinkedHashSet<>(); boolean feb=false; for(int[] r:data){     in.check(r.length==4,"每条记录应有四个整数。");     int m=in.range(r[0],1,titles.length); int u=in.range(r[1],1,users.length);     in.check(seen.add(m*100+u),"每位用户对同一电影至多评分一次。");     in.range(r[2],1,5);     int d=in.range(r[3],10000101,99991231);     int y=d/10000; int month=in.range(d/100%100,1,12);     int leap=(y%400==0 || (y%4==0 && y%100!=0))?1:0;     int[] days={0,31,28+leap,31,30,31,30,31,31,30,31,30,31};     in.range(d%100,1,days[month]);     if(d/100==202002) feb=true; } in.check(feb,"2020 年二月必须有评分。"); return s.movieRating(titles,users,data);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> movieRating(String[] titles,String[] users,int[][] data) { // 分别选出最高活跃用户与二月最高分电影。
+        //< __view.begin("").lane("titles", ARRAY, titles).lane("users", ARRAY, users).grid("data", data).show().step(START, "统计电影数。");
+        int m=titles.length; // 统计电影数。
+        int n=users.length; // 统计用户数。
+        //> __view.begin("").scalar("m", m).scalar("n", n).show().quiz("共有几部候选电影？", m, "统计用户数。").step(WRITE, "统计用户数。");
+        int[] freq=new int[n]; // 记录每位用户的全部评分数。
+        int[] total=new int[m]; // 二月电影累计分数。
+        int[] count=new int[m]; // 二月电影累计评分数。
+        for (int[] row:data) { // 每条评分只读一次。
+            int u=row[1]-1; // 用户编号转为下标。
+            //> __view.begin("").lane("row", ARRAY, row).scalar("u", u).show().step(READ, "用户编号转为下标。");
+            freq[u]++; // 不论月份都计入用户贡献。
+            //> __view.begin("").lane("freq", ARRAY, freq, "u", u).show().step(WRITE, "不论月份都计入用户贡献。");
+            //< __view.begin("").lane("row", ARRAY, row).show().step(COMPARE, "只有二月记录进入均分。");
+            if (row[3]/100==202002) { // 只有二月记录进入均分。
+                int i=row[0]-1; // 电影编号转为下标。
+                total[i]+=row[2]; // 累计电影评分。
+                //> __view.begin("").lane("total", ARRAY, total, "i", i).show().step(UPDATE_VARIABLE, "累计电影评分。");
+                count[i]++; // 累计有效分母。
+                //> __view.begin("").lane("count", ARRAY, count, "i", i).show().step(UPDATE_VARIABLE, "累计有效分母。");
+            }
+        }
+        int who=0; // 用第一位用户初始化。
+        for (int i=1;i<n;i++) { // 依次比较用户。
+            //< __view.begin("").lane("freq", ARRAY, freq, "i", i).scalar("who", who).show().step(COMPARE, "先比次数，再比姓名。");
+            if (freq[i]>freq[who] || (freq[i]==freq[who] && users[i].compareTo(users[who])<0)) { // 先比次数，再比姓名。
+                who=i; // 更新领先用户。
+                //> __view.begin("").lane("users", ARRAY, users, "who", who).show().step(WRITE, "更新领先用户。");
+            }
+        }
+        int film=-1; // 尚未选出有评分的电影。
+        for (int i=0;i<m;i++) { // 扫描二月统计。
+            //< __view.begin("").lane("count", ARRAY, count, "i", i).show().step(COMPARE, "跳过没有二月评分的电影。");
+            if (count[i]>0) { // 跳过没有二月评分的电影。
+                int diff=film<0?1:total[i]*count[film]-total[film]*count[i]; // 首部直接入选，其余按交叉乘积之差比较。
+                //> __view.begin("").scalar("diff", diff).scalar("i", i).scalar("film", film).show().step(WRITE, "首部直接入选，其余按交叉乘积之差比较。");
+                //< __view.begin("").scalar("diff", diff).lane("titles", ARRAY, titles, "i", i).show().step(COMPARE, "同分取字典序较小者。");
+                if (diff>0 || (diff==0 && titles[i].compareTo(titles[film])<0)) { // 同分取字典序较小者。
+                    film=i; // 更新最佳电影。
+                    //> __view.begin("").lane("titles", ARRAY, titles, "film", film).show().step(WRITE, "更新最佳电影。");
+                }
+            }
+        }
+        //< __view.begin("").lane("users", ARRAY, users, "who", who).lane("titles", ARRAY, titles, "film", film).show().step(RETURN_FUNCTION, "先返回姓名，再返回片名。");
+        return List.of(users[who],titles[film]); // 先返回姓名，再返回片名。
+    }

@@ -112,4 +112,8 @@ class PracticeAnswersTest {
         check(1126,"1\n1\n1","abc","cba","aa","aab","ABC","acb!");
         check(1126,"3\n2\n0","aabab","ababa","aab","aaabb","aabca","baabb");
     }
+
+    @Test void fixedLengthAveragesAllowRounding() {
+        check(1136,"0 0 1\n3","0.3333333333333333","0.333333","0.333","-0.333333","1/3");
+    }
 }

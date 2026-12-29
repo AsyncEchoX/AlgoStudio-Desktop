@@ -3158,6 +3158,35 @@ public final class RandomInputs {
             case "ct1122-stack" -> line(values(length(),1,10));
             case "ct1124-shift" -> word("AB",pick(1,10));
             case "ct1129-stacks" -> lines(pick(0,3),"1 4;1 5;1 6;3 0;2 0;3 0");
+            case "ct1133-positions" -> lines("abc"+word("abc",4),word("abc",4));
+            case "ct1137-root" -> number(10,100000);
+            case "ct1140-digits" -> {
+                int a=pick(1,180);
+                yield lines(a,a+pick(5,30));
+            }
+            case "ct1131-kruskal" -> {
+                int n=pick(3,7);int[][] pipes=new int[n+2][3];
+                for(int[] p:pipes){p[0]=pick(1,n);p[1]=(p[0]-1+pick(1,n-1))%n+1;p[2]=pick(0,10);}
+                yield lines(n,line(values(n,0,9)),grid(pipes));
+            }
+            case "ct1135-degree" -> {
+                int n=pick(4,8);
+                var pairs=new ArrayList<int[]>();
+                for(int i=0;i<n;i++)for(int j=i+1;j<n;j++)if(pick(0,1)==1||i+j==1)pairs.add(new int[]{i,j});
+                yield lines(n,grid(pairs.toArray(int[][]::new)));
+            }
+            case "ct1138-intersect" -> {
+                int m=pick(4,15),n=pick(4,15);
+                int[][] ops=new int[pick(1,5)][2];
+                for(int[] p:ops){p[0]=pick(1,m);p[1]=pick(1,n);}
+                yield lines(m,n,grid(ops));
+            }
+            case "ct1139-swap" -> {
+                int[] seats=IntStream.range(0,pick(2,7)*2).toArray();
+                shuffle(seats);yield line(seats);
+            }
+            case "ct1132-aggregate" -> lines("River Star","Ben Amy","1 1 "+pick(1,5)+" 20200229;2 2 "+pick(1,5)+" 20200201");
+            case "ct1134-hash" -> { int n=length(); yield lines(line(values(n,-1,1)),line(values(n,-1,1))); }
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }
