@@ -50,6 +50,41 @@ class ChildProcessesTest {
         }
     }
 
+    public static class SingleCarrier {
+        public static void main(String[] args) throws Exception {
+            // Write more than the size of a typical pipe. A child can wait for stdin
+            // while the parent is simultaneously waiting for stdout and stderr.
+            String input="中文\n".repeat(20_000);
+            String source="""
+                    public class Main {
+                        public static void main(String[] args) throws Exception {
+                            System.err.print("ready");
+                            System.out.print(System.in.readAllBytes().length);
+                        }
+                    }
+                    """;
+            try (var judge=new Judge()) {
+                var result=judge.run(source,input);
+                if (!result.ok() || !result.stdout().equals("140000")) throw new AssertionError(result);
+            }
+        }
+    }
+
+    @Test void stdinCannotBeStarvedByOutputReaders(@TempDir Path scratch) throws Exception {
+        String classpath=Path.of(SingleCarrier.class.getProtectionDomain().getCodeSource().getLocation().toURI())
+                + File.pathSeparator + Path.of(ChildProcesses.class.getProtectionDomain().getCodeSource().getLocation().toURI())
+                + File.pathSeparator + Path.of(cn.algostudio.core.Language.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        Path launcher=javaLauncher();
+        var app=ChildProcesses.start(List.of(launcher.toString(),"-Djdk.virtualThreadScheduler.parallelism=1",
+                "-cp",classpath,SingleCarrier.class.getName()),scratch,launcher.getParent(),()->false);
+        try {
+            assertTrue(app.waitFor(30,TimeUnit.SECONDS),"Judge blocked while sending stdin");
+            assertEquals(0,app.exitValue(),new String(app.getErrorStream().readAllBytes()));
+        } finally {
+            if (app.isAlive()) ChildProcesses.terminate(app);
+        }
+    }
+
     @Test void cleanupOnlyTargetsOwnTemporaryFolder(@TempDir Path scratch) throws Exception {
         Path own = ChildProcesses.ownWorkspace(Files.createTempDirectory(scratch, "test-lab-"));
         Files.writeString(Files.createDirectories(own.resolve("classes/course")).resolve("Main.class"), "example");

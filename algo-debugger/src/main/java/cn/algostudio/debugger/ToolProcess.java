@@ -45,7 +45,7 @@ abstract class ToolProcess implements ProgramRun {
         Process process = ChildProcesses.start(command, root, bin, this::cancelled);
         current = process;
         if (cancelled()) ChildProcesses.terminate(process);
-        Thread.startVirtualThread(() -> {
+        ChildProcesses.worker("deadline", () -> {
             try {
                 while (process == current && process.isAlive()) {
                     if (System.nanoTime() - deadline >= 0 && process == current) {
@@ -62,7 +62,7 @@ abstract class ToolProcess implements ProgramRun {
     final int communicate(Process process, Capture output, String input) throws InterruptedException {
         Thread out = pump(process.getInputStream(), output, false);
         Thread err = pump(process.getErrorStream(), output, true);
-        Thread.startVirtualThread(() -> {
+        ChildProcesses.worker("stdin", () -> {
             try (var writer = process.getOutputStream()) { writer.write(input.getBytes(StandardCharsets.UTF_8)); }
             catch (IOException ignored) { }
         });
@@ -73,7 +73,7 @@ abstract class ToolProcess implements ProgramRun {
     }
 
     final Thread pump(InputStream input, Capture output, boolean error) {
-        return Thread.startVirtualThread(() -> {
+        return ChildProcesses.worker(error?"stderr":"stdout", () -> {
             try (input) {
                 byte[] chunk = new byte[4096];
                 int n;

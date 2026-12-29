@@ -139,12 +139,12 @@ final class JvmRun implements ProgramRun {
         out = capture;
         capture.stdout = pump(child.getInputStream(), capture, false);
         capture.stderr = pump(child.getErrorStream(), capture, true);
-        Thread.startVirtualThread(() -> {
+        ChildProcesses.worker("stdin", () -> {
             try (OutputStream stream = child.getOutputStream()) {
                 stream.write(input.getBytes(StandardCharsets.UTF_8));
             } catch (IOException ignored) { /* The program may finish without consuming its input. */ }
         });
-        Thread.startVirtualThread(() -> {
+        ChildProcesses.worker("deadline", () -> {
             try {
                 while (child == current && child.isAlive()) {
                     if (System.nanoTime() - deadline >= 0 && child == current) {
@@ -158,7 +158,7 @@ final class JvmRun implements ProgramRun {
     }
 
     private Thread pump(InputStream stream, Capture capture, boolean error) {
-        return Thread.startVirtualThread(() -> {
+        return ChildProcesses.worker(error?"stderr":"stdout", () -> {
             try (stream) {
                 byte[] chunk = new byte[4096];
                 int n;

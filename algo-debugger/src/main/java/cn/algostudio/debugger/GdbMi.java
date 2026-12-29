@@ -36,7 +36,7 @@ final class GdbMi implements AutoCloseable {
         this.debugger = debugger;
         reader = new BufferedReader(new InputStreamReader(debugger.getInputStream(), StandardCharsets.ISO_8859_1));
         writer = new BufferedWriter(new OutputStreamWriter(debugger.getOutputStream(), StandardCharsets.UTF_8));
-        Thread.startVirtualThread(() -> {
+        ChildProcesses.worker("gdb-stderr", () -> {
             try (var err = debugger.errorReader(StandardCharsets.UTF_8)) {
                 for (String line; (line = err.readLine()) != null;) note(line);
             } catch (IOException ignored) { }

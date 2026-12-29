@@ -39,6 +39,14 @@ final class ChildProcesses {
 
     private ChildProcesses() {}
 
+    // On JDK 21 a blocking native pipe can pin a virtual thread to its carrier.
+    // Keep stdout/stderr readers, the stdin writer and deadlines independent even
+    // when the scheduler has only one worker and a child waits for EOF on stdin.
+    static Thread worker(String role, Runnable task) {
+        return Thread.ofPlatform().daemon().name("algostudio-child-"+role)
+                .inheritInheritableThreadLocals(false).start(task);
+    }
+
     /** Register only freshly created per-run directories, never the shared temp directory. */
     static Path ownWorkspace(Path fresh) throws IOException {
         var attrs = Files.readAttributes(fresh, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);

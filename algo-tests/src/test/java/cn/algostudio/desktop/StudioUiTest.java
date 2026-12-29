@@ -1853,6 +1853,8 @@ public class StudioUiTest {
         openRank(937,CodeTop.LIMIT);
         switchToSource(Language.PYTHON);
         var key=fx(()->app.current().languageKey());
+        String id=fx(()->app.current().lesson.id());
+        long misses=fx(()->app.store.number("miss",id,0));
         long before=fx(()->app.store.number("solvedByLanguage",key,0));
         ui(()->{
             var s=app.current();
@@ -1869,7 +1871,9 @@ public class StudioUiTest {
         });
         until(()->!app.current().practice.running());
         ui(()->{
-            assertEquals(before+1,app.store.number("solvedByLanguage",key,0));
+            assertEquals(before+1,app.store.number("solvedByLanguage",key,0),
+                    ()->app.store.get("error",id+"#"+(misses+1)));
+            assertEquals(misses,app.store.number("miss",id,0));
             var s=app.current();
             s.practice.editor.setCode("print([min(map(int, input().split()))])\n");
             s.practice.run();
@@ -1877,6 +1881,8 @@ public class StudioUiTest {
         until(()->!app.current().practice.running());
         ui(()->{
             assertEquals(before+1,app.store.number("solvedByLanguage",key,0));
+            assertEquals(misses+1,app.store.number("miss",id,0));
+            assertTrue(app.store.get("error",id+"#"+(misses+1)).contains("参考输出"));
             app.current().returnDemo();
         });
         switchToSource(false);
