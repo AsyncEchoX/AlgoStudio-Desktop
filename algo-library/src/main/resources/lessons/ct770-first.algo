@@ -1,0 +1,63 @@
+name=表现良好的最长时间段 · 最早前缀出现位置
+topics=哈希表
+format=一行输入空格分隔的各天工作小时数，输出最大连续长度。
+lc=1124
+slug=longest-well-performing-interval
+difficulty=2
+boundary=输入 1 至 36 天，每天工作时间为 0 至 24 的整数。恰好八小时属于普通日，数量打平不算良好。不存在良好时段时返回零。
+scene=给每天记一分或负一分，看看总分非正时如何去掉最短的低分前缀。
+pre=区间和为正，等价于右端前缀比左端前缀大。前缀和每次只变一。
+idea=保存各前缀和首次出现的位置。当前和为正时直接取全长，否则查找比它小一的值第一次出现的位置。
+proof=当前和非正时，从零开始的路径若更早到过任一更小值，一定先经过当前和减一。因此这个值的首次位置就是最早可行左端。对每个右端取最大长度即可。
+vars=sum 是当前总分，first 保存每个分值的最早前缀长度，best 是最长正和长度。
+invariant=扫描后 first 不覆盖已出现过的分数，每个已读右端的最优长度都已参与比较。
+time=期望 O(n)。每个前缀只进行常数次哈希操作。
+space=O(n)。至多存储 n 个不同前缀值。
+mistakes=若把第一次出现改成最近一次，所得区间可能变短。八小时不能记正分。
+pitch=我用一分和负一分编码，当前和为正就全取，否则查找第一次比它低一的前缀。
+template=public int longestWPI(int[] hours) {\n    int n = hours.length;\n    int best = 0;\n    Map<Integer,Integer> first = new HashMap<>();\n    int sum = 0;\n    for (int i = 0; i < n; ++i) {\n        int score = hours[i] > 8 ? 1 : -1;\n        sum += score;\n        if (sum > 0) {\n            best = i + 1;\n        }\n        else {\n            if (first.containsKey(sum-1)) {\n                best = Math.max(best,i+1-first.get(sum-1));\n            }\n        }\n        if (!first.containsKey(sum)) {\n            first.put(sum,i+1);\n        }\n    }\n    return best;\n}
+case=9 9 6 0 6 6 9 => 3
+case=8 8 => 0
+case=9 => 1
+case=6 9 9 => 3
+case=9 8 9 8 => 3
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=36,"数据尺寸无效。"); for(int x:a) in.range(x,0,24); return s.longestWPI(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int longestWPI(int[] hours) { // 保存各前缀和首次出现的位置。当前和为正时直接取全长，否则查找比它小一的值第一次出现的位置。
+        //< __view.begin("").lane("hours",ARRAY,hours).show().quiz("输入数组长度是多少？", hours.length, "按输入顺序逐个计数。").step(START, "给每天记一分或负一分，看看总分非正时如何去掉最短的低分前缀。");
+        int n = hours.length; // 读取元素个数。
+        //> __view.begin("").lane("hours",ARRAY,hours).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int best = 0; // 初始没有可行时段。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "初始没有可行时段。");
+        Map<Integer,Integer> first = new HashMap<>(); // 只保留分数的最早位置。
+        //> __view.begin("").lane("first",HASH,first).show().step(UPDATE_VARIABLE, "只保留分数的最早位置。");
+        int sum = 0; // 累计分数从零开始。
+        //> __view.begin("").scalar("sum",sum).show().step(UPDATE_VARIABLE, "累计分数从零开始。");
+        for (int i = 0; i < n; ++i) { // 依次判断每天是否劳累。
+        //> __view.begin("").lane("hours",ARRAY,hours,"i",i).show().step(ENTER_LOOP, "依次判断每天是否劳累。");
+            int score = hours[i] > 8 ? 1 : -1; // 超过八小时贡献一，否则减一。
+            //> __view.begin("").lane("hours",ARRAY,hours,"i",i).scalar("score",score).show().step(UPDATE_VARIABLE, "超过八小时贡献一，否则减一。");
+            sum += score; // 更新到今天的总分。
+            //> __view.begin("").scalar("sum",sum).show().step(UPDATE_VARIABLE, "更新到今天的总分。");
+            //< __view.begin("").scalar("sum",sum).show().step(COMPARE, "整个前缀是否合格？");
+            if (sum > 0) { // 整个前缀是否合格？
+                best = i + 1; // 这是当前最长可能长度。
+                //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "这是当前最长可能长度。");
+            }
+            else { // 需要去掉较低分的前缀。
+                //< __view.begin("").lane("first",HASH,first).scalar("sum",sum).show().step(COMPARE, "是否出现过低一分的前缀？");
+                if (first.containsKey(sum-1)) { // 是否出现过低一分的前缀？
+                    best = Math.max(best,i+1-first.get(sum-1)); // 尽量保留更长的后段。
+                    //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "尽量保留更长的后段。");
+                }
+            }
+            //< __view.begin("").lane("first",HASH,first).show().step(COMPARE, "只在首次出现时记录。");
+            if (!first.containsKey(sum)) { // 只在首次出现时记录。
+                first.put(sum,i+1); // 记录已读天数。
+                //> __view.begin("").lane("first",HASH,first).show().step(UPDATE_VARIABLE, "记录已读天数。");
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "返回最长表现良好时段。");
+        return best; // 返回最长表现良好时段。
+    }

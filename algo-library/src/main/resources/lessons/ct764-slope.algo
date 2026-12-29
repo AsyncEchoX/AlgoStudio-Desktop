@@ -1,0 +1,58 @@
+name=最少移动次数使数组元素相等 II · 二分总代价停止下降的位置
+topics=数学,基础算法
+lc=462
+slug=minimum-moves-to-equal-array-elements-ii
+difficulty=2
+format=输入一行整数数组，输出使所有项相等的最少加减一步操作总数。
+scene=试着把最终目标从二移动到三，数一数哪些原数多付一步，哪些少付一步，再判断总费用上升还是下降。
+pre=共同目标增加一时，不大于旧目标的各项多移动一步，其余各项少移动一步。这个代价差随目标单调不减。
+idea=在原数组的最小值到最大值间二分。若不大于中点的项数至少占一半，则向左寻找更早的最低点，否则向右。最后累计到选定目标的距离。
+proof=设有 c 个数不大于当前目标，向右一步的总费用变化为 2c−n。随着目标增大，c 不会减少，因此变化首次非负的位置就能取得最小费用。
+vars=lo、hi 为最优目标的候选界限，mid 是本次试探值，count 记录不大于中点的项数，total 为最终步数。
+invariant=每轮都保留代价差首次达到非负的位置，右界始终是一个代价差非负的值。
+time=O(n log(D+2))，D 是输入极差，每轮二分都扫描全数组。
+space=O(1)，无需复制或排序，只保存边界、计数与费用。
+boundary=全相等时直接计算零代价。若某段的代价差为零，取最左端也能达到最优。
+mistakes=负数区间计算中点时应使用左端加上非负跨度的一半，避免负数截断造成区间不收缩。
+pitch=我观察目标向右一步时总费用怎样变化。这个变化只由目标左侧和右侧的人数决定，找到它首次不再为负的位置就能确定最优目标。
+template=public long minMoves2(int[] nums) {\n    int n = nums.length;\n    long lo = nums[0];\n    long hi = nums[0];\n    for (int x : nums) {\n        lo = Math.min(lo, x);\n        hi = Math.max(hi, x);\n    }\n    while (lo < hi) {\n        long mid = lo + (hi - lo) / 2;\n        int count = 0;\n        for (int x : nums) {\n            if (x <= mid) {\n                ++count;\n            }\n        }\n        if (2 * count >= n) {\n            hi = mid;\n        } else {\n            lo = mid + 1;\n        }\n    }\n    long total = 0;\n    for (int i = 0; i < n; ++i) {\n        total += Math.abs(lo - nums[i]);\n    }\n    return total;\n}
+case=1 10 2 9 => 16
+case=1 2 3 => 2
+case=-2 -2 -2 => 0
+case=8 => 0
+case=-2147483648 2147483647 => 4294967295
+run=int[] a=in.ints(); in.range(a.length,1,48); return s.minMoves2(a);
+%%
+    public long minMoves2(int[] nums) { // 二分总代价停止下降的位置。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        long lo = nums[0]; // 初始化最小目标。
+        long hi = nums[0]; // 初始化最大目标。
+        for (int x : nums) { // 收集数值范围。
+            lo = Math.min(lo, x); // 下界取最小项。
+            hi = Math.max(hi, x); // 上界取最大项。
+        }
+        while (lo < hi) { // 寻找费用差首次非负的位置。
+            long mid = lo + (hi - lo) / 2; // 按非负跨度计算中点。
+            //> t.var("lo",lo).var("hi",hi).var("mid",mid).step(READ,"按非负跨度计算中点。");
+            int count = 0; // 统计右移目标后多付一步的项。
+            for (int x : nums) { // 比较每个数字与目标。
+                if (x <= mid) { // 原值不大于当前目标。
+                    ++count; // 右移后该项距离增加一。
+                }
+            }
+            //< t.var("count",count).quiz("继续右移会降低总费用吗？",2*count<n,"增加的次数比减少的次数更少时才降低费用。").step(COMPARE,"右移总代价已经不再下降。");
+            if (2 * count >= n) { // 右移总代价已经不再下降。
+                hi = mid; // 保留中点并检查更小值。
+            } else { // 右移能让费用继续下降。
+                lo = mid + 1; // 排除中点和更小值。
+            }
+        }
+        long total = 0; // 准备累计最小费用。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            total += Math.abs(lo - nums[i]); // 每项到共同目标的距离就是操作数。
+            //> t.use("数组").focus(i).var("目标",lo).var("total",total).step(UPDATE_VARIABLE,"每项到共同目标的距离就是操作数。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

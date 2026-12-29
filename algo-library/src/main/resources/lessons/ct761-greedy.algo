@@ -1,0 +1,55 @@
+name=受标签影响的最大值 · 价值降序与标签计数
+topics=贪心,哈希表
+lc=1090
+slug=largest-values-from-labels
+difficulty=2
+format=前两行分别输入价值和标签，第三行输入总名额，第四行输入每个标签的名额，输出最大总价值。
+scene=当最大的两个价值属于同一标签且该类名额为一时，观察跳过第二件以后应该选取哪个标签。
+pre=一个标签最多保留本类价值最高的若干件，替换为更便宜的同类物品不会改善答案。
+idea=对下标按价值降序排序，按此顺序扫描。总名额未用完且当前标签有空位时接纳，并递增该类使用量。
+proof=任意可行方案都能在不降低收益的前提下换成本类排名靠前的物品。每个标签只保留前 useLimit 件后，对剩余候选直接取全局前 numWanted 件即可。降序扫描同时完成这两次筛选。
+vars=order 按价值排列原下标，used 记录标签使用次数，chosen 是总件数，total 是当前价值总和。
+invariant=已检查部分中，每个未被总名额截断的标签都保留了最先遇到的最大价值候选，且不会超限。
+time=O(n log n)，排序后扫描一遍，标签频数按散列表均摊常数时间访问。
+space=O(n)，保存物品下标和已选标签使用量。
+boundary=同价物品任选均不改变总价值。若可行物品不足总名额，可提前结束并返回已有总和。
+mistakes=不能只排序价值数组，否则会破坏与标签的对应关系，失去配额判断依据。
+pitch=我按价值从高到低选，遇到某类名额已满就略过。这样既保留了各类最贵的物品，也能把全局名额用在最划算的位置。
+template=public int largestValsFromLabels(int[] values, int[] labels, int numWanted, int useLimit) {\n    int n = values.length;\n    Integer[] order = new Integer[n];\n    for (int i = 0; i < n; ++i) {\n        order[i] = i;\n    }\n    Arrays.sort(order, (a, b) -> Integer.compare(values[b], values[a]));\n    Map<Integer, Integer> used = new HashMap<>();\n    int total = 0;\n    int chosen = 0;\n    for (int i : order) {\n        if (chosen == numWanted) {\n            break;\n        }\n        int label = labels[i];\n        int count = used.getOrDefault(label, 0);\n        if (count < useLimit) {\n            total += values[i];\n            used.put(label, count + 1);\n            ++chosen;\n        }\n    }\n    return total;\n}
+case=5 4 3 2 1|1 1 2 2 3|3|1 => 9
+case=5 4 3 2 1|1 3 3 3 2|3|2 => 12
+case=9 8 8 7 6|0 0 0 1 1|3|1 => 16
+case=0|0|1|1 => 0
+run=int[] a=in.ints(); in.range(a.length,1,10); for(int z:a) in.range(z,0,20000); int[] b=in.ints(); in.range(b.length,1,10); for(int z:b) in.range(z,0,20000); int c=in.range(in.num(),1,10); int d=in.range(in.num(),1,10); in.check(a.length==b.length && c<=a.length && d<=a.length,"请检查标签数和名额。"); return s.largestValsFromLabels(a, b, c, d);
+%%
+    public int largestValsFromLabels(int[] values, int[] labels, int numWanted, int useLimit) { // 价值降序与标签计数。
+        int n = values.length; // 同一下标对应同一件物品。
+        //> t.row("价值",values).row("标签",labels).var("总名额",numWanted).var("每类名额",useLimit).step(START,"同一下标对应同一件物品。");
+        Integer[] order = new Integer[n]; // 记录物品下标。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            order[i] = i; // 保持两组属性的对应关系。
+        }
+        Arrays.sort(order, (a, b) -> Integer.compare(values[b], values[a])); // 按价值递减排列。
+        //> t.row("下标顺序",order).step(WRITE,"按价值递减排列。");
+        Map<Integer, Integer> used = new HashMap<>(); // 按标签记录使用量。
+        int total = 0; // 初始化累计价值。
+        int chosen = 0; // 记录已选件数。
+        for (int i : order) { // 优先访问高价值物品。
+            if (chosen == numWanted) { // 总名额已经用完。
+                break; // 之后的候选不再增加收益。
+            }
+            int label = labels[i]; // 取对应标签。
+            //> t.use("价值").focus(i).use("标签").focus(i).step(READ,"取对应标签。");
+            int count = used.getOrDefault(label, 0); // 查看当前标签的已选数量。
+            //< t.var("count",count).quiz("还能接纳这一标签吗？",count<useLimit,"已使用数量必须小于标签上限。").step(COMPARE,"仍有该类名额。");
+            if (count < useLimit) { // 仍有该类名额。
+                total += values[i]; // 获得本件价值。
+                //> t.var("total",total).step(UPDATE_VARIABLE,"获得本件价值。");
+                used.put(label, count + 1); // 使用一个标签名额。
+                ++chosen; // 记录总件数。
+                //> t.var("chosen",chosen).var("标签",label).var("已用",count+1).step(UPDATE_VARIABLE,"记录总件数。");
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

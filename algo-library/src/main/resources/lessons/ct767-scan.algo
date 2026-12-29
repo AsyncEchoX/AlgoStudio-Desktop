@@ -1,0 +1,66 @@
+name=餐盘栈 · 双向逐栈查找
+topics=栈队列与堆
+format=首行容量，次行用分号分隔指令。1 x 压入，0 0 普通弹出，2 i 从第 i 栈弹出。无指令写 []。
+boundary=容量 1 至 30，最多 60 次操作。x 为 1 至 20000，栈号从 0 至 100000。
+template=public List<Integer> simulate(int n,int[][] ops) {\n    List<Deque<Integer>> stacks = new ArrayList<>();\n    List<Integer> out = new ArrayList<>();\n    for (int[] p : ops) {\n        if (p[0]==1) {\n            int i = 0;\n            while (i<stacks.size() && stacks.get(i).size()==n) {\n                i++;\n            }\n            if (i==stacks.size()) {\n                stacks.add(new ArrayDeque<>());\n            }\n            stacks.get(i).addLast(p[1]);\n        } else {\n            int right = stacks.size()-1;\n            if (p[0]==0) {\n                while (right>=0 && stacks.get(right).isEmpty()) {\n                    right--;\n                }\n            }\n            int i = p[0]==0 ? right : p[1];\n            int value = -1;\n            if (i>=0 && i<stacks.size() && !stacks.get(i).isEmpty()) {\n                value = stacks.get(i).removeLast();\n            }\n            out.add(value);\n        }\n    }\n    return out;\n}
+lc=1172
+difficulty=3
+slug=dinner-plate-stacks
+scene=从左找第一个有空位的栈，再从右边找第一个仍有盘的栈，观察中间空栈的影响。
+pre=指定栈号可以直接定位，普通操作按题目给出的方向枚举即可。
+idea=压入时从左跳过所有满栈，普通弹出时从右跳过所有空栈。指定位置弹出只检查该处。
+proof=找到第一个满足条件的栈之前的所有位置都不可选，因而搜索方向保证最左或最右要求。空位置始终保留原编号。
+vars=stacks 按编号保存栈，i 是本次目标，right 从末尾向左扫描，value 为弹出的值。
+invariant=每条指令后各栈的编号、内容和顺序均保持与实际操作一致。
+time=O(q²)。q 次操作中每次最多扫描 q 个栈。
+space=O(q)。已创建的栈和保存的元素均不超过 q。
+mistakes=空栈不能直接从中间删除，后面栈的编号仍被指定弹出使用。
+pitch=我保留全部栈号，严格按操作要求的方向逐个检查，适合对照有多个空位时的表现。
+case=2|1 1;1 2;1 3;2 0;1 4;0 0;0 0 => [2, 3, 4]
+case=1|0 0;2 7 => [-1, -1]
+case=1|1 5;1 6;2 0;0 0;0 0 => [5, 6, -1]
+case=2|[] => []
+run=int n=in.range(in.num(),1,30); int[][] ops=in.grid(); in.check(ops.length<=60,"最多 60 条指令。"); for(int[] p:ops) in.check(p.length==2 && (p[0]==0 && p[1]==0 || p[0]==1 && p[1]>=1 && p[1]<=20000 || p[0]==2 && p[1]>=0 && p[1]<=100000),"操作参数无效。"); return s.simulate(n,ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> simulate(int n,int[][] ops) { // 依次执行餐盘栈操作。
+        //< __view.begin("").scalar("n", n).grid("ops", ops).show().step(START, "按需建立实际使用的栈。");
+        List<Deque<Integer>> stacks = new ArrayList<>(); // 按需建立实际使用的栈。
+        List<Integer> out = new ArrayList<>(); // 记录各次弹出结果。
+        for (int[] p : ops) { // 依次处理指令。
+            //< __view.begin("").lane("p", ARRAY, p).lane("stacks", ARRAY, stacks).show().quiz("当前已建立几个栈？", stacks.size(), "压入时查找最左空位。").step(COMPARE, "压入时查找最左空位。");
+            if (p[0]==1) { // 压入时查找最左空位。
+                int i = 0; // 从最左边开始查找。
+                while (i<stacks.size() && stacks.get(i).size()==n) { // 跳过已满的栈。
+                    i++; // 尝试下一栈。
+                    //> __view.begin("").scalar("i", i).lane("stacks", ARRAY, stacks).show().step(MOVE_POINTER, "尝试下一栈。");
+                }
+                if (i==stacks.size()) { // 没有旧栈可用时新开一个。
+                    stacks.add(new ArrayDeque<>()); // 在右侧追加新栈。
+                    //> __view.begin("").scalar("i", i).lane("stacks", ARRAY, stacks).show().step(WRITE, "在右侧追加新栈。");
+                }
+                stacks.get(i).addLast(p[1]); // 压入目标栈。
+                //> __view.begin("").lane("stacks", ARRAY, stacks, "i", i).scalar("i", i).show().step(PUSH, "压入目标栈。");
+            } else { // 检查弹出目标。
+                int right = stacks.size()-1; // 从末端开始定位。
+                if (p[0]==0) { // 普通弹出才扫描右界。
+                    while (right>=0 && stacks.get(right).isEmpty()) { // 越过右端空栈。
+                        right--; // 向左寻找非空栈。
+                        //> __view.begin("").scalar("right", right).lane("stacks", ARRAY, stacks).show().step(MOVE_POINTER, "向左寻找非空栈。");
+                    }
+                }
+                int i = p[0]==0 ? right : p[1]; // 普通弹出使用右界，指定弹出直接用编号。
+                //> __view.begin("").scalar("i", i).scalar("right", right).lane("p", ARRAY, p).show().step(WRITE, "普通弹出使用右界，指定弹出直接用编号。");
+                int value = -1; // 默认没有可取的盘。
+                //< __view.begin("").scalar("i", i).lane("stacks", ARRAY, stacks).show().step(COMPARE, "存在非空目标栈才弹出。");
+                if (i>=0 && i<stacks.size() && !stacks.get(i).isEmpty()) { // 存在非空目标栈才弹出。
+                    value = stacks.get(i).removeLast(); // 取出栈顶。
+                    //> __view.begin("").scalar("value", value).scalar("i", i).lane("stacks", ARRAY, stacks).show().step(POP, "取出栈顶。");
+                }
+                out.add(value); // 登记本次结果。
+                //> __view.begin("").lane("out", RESULT, out).scalar("value", value).show().step(WRITE, "登记本次结果。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "交回所有弹出记录。");
+        return out; // 交回所有弹出记录。
+    }

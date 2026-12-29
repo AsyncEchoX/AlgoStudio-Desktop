@@ -1,0 +1,55 @@
+name=粉刷房子 II · 逐色枚举上一栋的可用颜色
+topics=动态规划
+lc=265
+slug=paint-house-ii
+difficulty=3
+format=输入一行费用矩阵，房屋之间用分号分隔，每行各列对应颜色。输出最低总费用。
+scene=为两栋房三种颜色画一张代价表，计算第二栋选择红色时，第一栋的哪两列允许参与比较。
+pre=若最后一栋的颜色已知，后面的房屋只关心这个颜色与此前的累计费用，更早的配色可以合并为最便宜的方案。
+idea=第一行直接使用首栋的各色费用。以后每个状态都枚举上一栋与当前不同的颜色，取最小费用并加上本栋刷漆费用。
+proof=任何可行的前缀配色都有唯一的末两种颜色。固定它们之后，更早房屋可替换为对应末颜色的最低费用方案而不影响相邻限制。枚举所有不同前驱能取得最优值。
+vars=dp[i][j] 表示刷至第 i 栋并使用颜色 j 时的最小总费用，prev 为前一栋候选颜色，best 保存末行最小值。
+invariant=当前行开始前，上一行所有结束颜色的最优代价都已经确定。每个新格只接受不同颜色的转移。
+time=O(nk²)，n 栋房的每个当前颜色最多检查 k 个前驱颜色。
+space=O(nk)，保存每栋房与每个结束颜色对应的最优代价。
+boundary=只有一栋时直接取费用最小的颜色，输入保证多栋时有不同颜色可选。
+mistakes=不能对上一行直接整体取最小值，必须先排除当前颜色自己的列。
+pitch=我把最后一栋的颜色作为状态。每次都遍历上一栋其他可选颜色，将最小的累计费用加到当前色上，最后取末行最小值。
+template=public int minCostII(int[][] costs) {\n    int n = costs.length;\n    int k = costs[0].length;\n    int[][] dp = new int[n][k];\n    for (int j = 0; j < k; ++j) {\n        dp[0][j] = costs[0][j];\n    }\n    for (int i = 1; i < n; ++i) {\n        for (int j = 0; j < k; ++j) {\n            int low = 1000000;\n            for (int prev = 0; prev < k; ++prev) {\n                if (prev != j) {\n                    low = Math.min(low, dp[i - 1][prev]);\n                }\n            }\n            dp[i][j] = low + costs[i][j];\n        }\n    }\n    int best = dp[n - 1][0];\n    for (int j = 1; j < k; ++j) {\n        best = Math.min(best, dp[n - 1][j]);\n    }\n    return best;\n}
+case=1 5 3;2 9 4 => 5
+case=1 1;1 2 => 2
+case=7 => 7
+case=1 2;1 2;1 2 => 4
+run=int[][] a=in.grid(); in.range(a.length,1,16); in.range(a[0].length,1,12); for(int[] row:a) for(int v:row) in.range(v,1,1000);  in.check(a.length==1||a[0].length>=2,"多栋房屋至少需要两种颜色。"); return s.minCostII(a);
+%%
+    public int minCostII(int[][] costs) { // 逐色枚举上一栋的可用颜色。
+        int n = costs.length; // 读取房屋数量。
+        //> t.grid("刷漆费用",costs,0,0).step(START,"读取房屋数量。");
+        int k = costs[0].length; // 列数代表颜色种类。
+        int[][] dp = new int[n][k]; // 按房屋和当前颜色存储最低费用。
+        for (int j = 0; j < k; ++j) { // 初始化首栋。
+            dp[0][j] = costs[0][j]; // 没有前一栋的费用。
+            //> t.grid("累计费用",dp,0,j).step(UPDATE_DP,"没有前一栋的费用。");
+        }
+        for (int i = 1; i < n; ++i) { // 从第二栋开始。
+            for (int j = 0; j < k; ++j) { // 选择本栋颜色。
+                int low = 1000000; // 初始化为足够大的代价。
+                for (int prev = 0; prev < k; ++prev) { // 枚举前一栋的颜色。
+                    //< t.grid("刷漆费用",costs,i,j).grid("累计费用",dp,i-1,prev).quiz("能沿用这个前驱方案吗？",prev!=j,"两栋相邻房屋必须异色。").step(COMPARE,"只有不同颜色才可衔接。");
+                    if (prev != j) { // 只有不同颜色才可衔接。
+                        low = Math.min(low, dp[i - 1][prev]); // 维护合法前驱中的最小代价。
+                        //> t.var("low",low).step(UPDATE_VARIABLE,"维护合法前驱中的最小代价。");
+                    }
+                }
+                dp[i][j] = low + costs[i][j]; // 计入本栋颜色费用。
+                //> t.grid("累计费用",dp,i,j).step(UPDATE_DP,"计入本栋颜色费用。");
+            }
+        }
+        int best = dp[n - 1][0]; // 先取末行第一种颜色。
+        for (int j = 1; j < k; ++j) { // 比较所有结束颜色。
+            best = Math.min(best, dp[n - 1][j]); // 保留更低总费用。
+            //> t.grid("累计费用",dp,n-1,j).var("best",best).step(COMPARE,"保留更低总费用。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回最低支出。");
+        return best; // 返回最低支出。
+    }

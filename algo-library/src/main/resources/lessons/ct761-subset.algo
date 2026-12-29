@@ -1,0 +1,57 @@
+name=受标签影响的最大值 · 按下标集合验证两重配额
+topics=技巧,哈希表
+lc=1090
+slug=largest-values-from-labels
+difficulty=2
+format=前两行分别输入价值和标签，第三行输入总名额，第四行输入每个标签的名额，输出最大总价值。
+scene=对三个下标逐位标记选或不选，找出总件数没有超限但某个标签被重复使用过多的组合。
+pre=每件物品独立选择，掩码中的一对应被选下标。总件数与某一标签出现次数是两个分别需要验证的限制。
+idea=枚举所有选择，先排除置位过多的集合。对余下集合统计标签频数并求和，只有每类都满足上限才比较价值。
+proof=掩码与选中下标集合一一对应。通过总数和标签两项检验恰好等价于选择可行，因此所有可行集合的最大总和就是答案。
+vars=mask 表示下标选择，used 记录本轮标签次数，valid 表示所有已统计的标签是否仍有效，sum 是当前价值。
+invariant=逐个处理已选下标时，sum 与 used 总能反映已经扫描的选中项，一旦超限该集合就不可行。
+time=O(n·2ⁿ) 期望时间，逐一检查下标集合，散列表操作均摊常数时间。
+space=O(n)，每轮新建最多 n 个标签的计数表，结束后无需保留。
+boundary=允许选取少于总名额的物品。所有价值为零时空集合就能达到最优值。
+mistakes=不同组合之间不能复用上轮的标签计数，否则会误判当前组合已超限。
+pitch=我把每种下标选择都作为独立方案，先看件数，再逐类核对使用量。用可行方案中的最大价值作为结果。
+template=public int largestValsFromLabels(int[] values, int[] labels, int numWanted, int useLimit) {\n    int n = values.length;\n    int best = 0;\n    for (int mask = 0; mask < (1 << n); ++mask) {\n        if (Integer.bitCount(mask) <= numWanted) {\n            Map<Integer, Integer> used = new HashMap<>();\n            int sum = 0;\n            boolean valid = true;\n            for (int i = 0; i < n; ++i) {\n                if ((mask & (1 << i)) != 0) {\n                    int label = labels[i];\n                    int count = used.getOrDefault(label, 0) + 1;\n                    if (count > useLimit) {\n                        valid = false;\n                        break;\n                    }\n                    used.put(label, count);\n                    sum += values[i];\n                }\n            }\n            if (valid) {\n                best = Math.max(best, sum);\n            }\n        }\n    }\n    return best;\n}
+case=5 4 3 2 1|1 1 2 2 3|3|1 => 9
+case=5 4 3 2 1|1 3 3 3 2|3|2 => 12
+case=9 8 8 7 6|0 0 0 1 1|3|1 => 16
+case=0|0|1|1 => 0
+run=int[] a=in.ints(); in.range(a.length,1,10); for(int z:a) in.range(z,0,20000); int[] b=in.ints(); in.range(b.length,1,10); for(int z:b) in.range(z,0,20000); int c=in.range(in.num(),1,10); int d=in.range(in.num(),1,10); in.check(a.length==b.length && c<=a.length && d<=a.length,"请检查标签数和名额。"); return s.largestValsFromLabels(a, b, c, d);
+%%
+    public int largestValsFromLabels(int[] values, int[] labels, int numWanted, int useLimit) { // 按下标集合验证两重配额。
+        int n = values.length; // 同一下标对应同一件物品。
+        //> t.row("价值",values).row("标签",labels).var("总名额",numWanted).var("每类名额",useLimit).step(START,"同一下标对应同一件物品。");
+        int best = 0; // 空集价值为零。
+        for (int mask = 0; mask < (1 << n); ++mask) { // 枚举选择标记。
+            if (Integer.bitCount(mask) <= numWanted) { // 仅核对总件数合格的选择。
+                Map<Integer, Integer> used = new HashMap<>(); // 清空各标签计数。
+                int sum = 0; // 从零开始累加。
+                //> t.var("mask",Integer.toBinaryString(mask)).step(READ,"从零开始累加。");
+                boolean valid = true; // 尚未违反标签配额。
+                for (int i = 0; i < n; ++i) { // 核对每个位置。
+                    if ((mask & (1 << i)) != 0) { // 选中当前物品。
+                        int label = labels[i]; // 读取其标签。
+                        int count = used.getOrDefault(label, 0) + 1; // 计算本类使用量。
+                        //> t.use("标签").focus(i).var("count",count).step(READ,"计算本类使用量。");
+                        //< t.quiz("这一类使用过多了吗？",count>useLimit,"新件数超过限制时整个方案不可用。").step(COMPARE,"检查本类是否超限。");
+                        if (count > useLimit) { // 检查本类是否超限。
+                            valid = false; // 标记为不可行。
+                            break; // 无需再计算这个集合。
+                        }
+                        used.put(label, count); // 写回使用量。
+                        sum += values[i]; // 累加价值。
+                    }
+                }
+                if (valid) { // 只比较合规集合。
+                    best = Math.max(best, sum); // 更新最佳总价值。
+                    //> t.var("sum",sum).var("best",best).step(UPDATE_VARIABLE,"更新最佳总价值。");
+                }
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

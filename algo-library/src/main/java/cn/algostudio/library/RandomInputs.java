@@ -2144,6 +2144,31 @@ public final class RandomInputs {
             case "ct758-scan" -> number(3,9);
             case "ct759-bits" -> word("abcdefghijk",length());
             case "ct760-flip" -> "a "+word("abc",length())+" z";
+            case "ct761-greedy" -> {
+                int n=length();
+                yield lines(line(values(n,0,20)),line(values(n,0,3)),pick(2,n),pick(1,3));
+            }
+            case "ct763-minima" -> {
+                int[][] a=new int[pick(2,6)][pick(2,5)];
+                for(int i=0;i<a.length;i++)a[i]=values(a[0].length,1,15);
+                yield grid(a);
+            }
+            case "ct764-median" -> line(values(length(),-20,20));
+            case "ct765-chain" -> {
+                String[] a=new String[pick(2,5)];
+                int n=pick(3,8);
+                for(int i=0;i<a.length;i++) a[i]=word("abcd",n);
+                yield String.join(" ",a);
+            }
+            case "ct762-flip" -> line(shuffle(IntStream.rangeClosed(1,length()).toArray()));
+            case "ct769-queue" -> {
+                int n=pick(2,6);
+                yield lines(n, pick(2,6), "0 1;1 1","RD"+word("UDLR",length()));
+            }
+            case "ct770-first" -> line(values(length(),4,13));
+            case "ct766-count" -> { int k=pick(1,6); yield "(".repeat(k)+"1"+")".repeat(k); }
+            case "ct767-heap" -> lines(pick(1,3),"1 2;1 3;1 4;2 0;1 7;0 0;0 0");
+            case "ct768-single" -> "1 0 3;2 0 8;3 1 "+pick(1,9)+";0 1 0;4 0 0;0 0 0";
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

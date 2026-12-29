@@ -1,0 +1,128 @@
+name=贪吃蛇 · 双端队列与占用集合
+topics=栈队列与堆,哈希表
+format=四行依次输入宽、高、食物坐标表、方向串。食物用空格分隔行列，分号分隔多项，无食物写 []。输出逐步得分列表。
+lc=353
+slug=design-snake-game
+difficulty=2
+boundary=宽高各为 1 至 8。食物最多 12 个，按行列从零计，首次食物不能位于原点，新出现食物不得落在当前蛇身。方向串含 1 至 24 个 U、D、L、R。没有进食时可以走入本步腾出的尾格。
+scene=让一条长度为二的蛇立即折返，观察本步原尾格为什么可以再次进入。
+pre=未进食时尾部与头部同时移动，可以先去尾再检查新的头部是否碰撞。
+idea=队首是尾部，队尾是头部。占用集合保存全部身体坐标。试走时先判断是否进食，再按需去尾，确认新头未越界或碰撞后加入。
+proof=初始只有原点。未增长时去掉的恰是唯一离开身体的坐标，增长时所有旧格仍占用。因此集合命中与实际碰撞等价。成功后加入头部恢复完整表示。
+vars=body 是尾到头的队列，used 记录占用，score 是得分也是下一个食物编号，alive 标记存活。
+invariant=每个成功动作后队列与集合指向同一组格子，长度等于得分加一。
+time=期望 O(L)。L 个动作分别用常数次队列及平均常数次哈希操作。
+space=O(L)。队列和集合至多保存走过的格数，得分序列长度为 L。
+mistakes=不要在判断进食前无条件删尾，也不能把尚未出现的食物当作当前食物。
+pitch=我把头尾维护在双端队列两端，未进食先删尾，再查占用集合，成功就追加新头。
+template=public int[] snakeGame(int w, int h, int[][] food, String s) {\n    int n = s.length();\n    int[] out = new int[n];\n    int score = 0;\n    boolean alive = true;\n    int count = food.length;\n    if (count > 0 && food[0][0] == 0 && food[0][1] == 0) {\n        throw new IllegalArgumentException("食物不能与蛇身重合。");\n    }\n    Deque<Integer> body = new ArrayDeque<>();\n    body.addLast(0);\n    Set<Integer> used = new HashSet<>(List.of(0));\n    for (int i = 0; i < n; ++i) {\n        out[i] = -1;\n        if (alive) {\n            int pos = body.peekLast();\n            char d = s.charAt(i);\n            int r = pos / w;\n            int c = pos % w;\n            if (d == 'U') {\n                r -= 1;\n            }\n            if (d == 'D') {\n                r += 1;\n            }\n            if (d == 'L') {\n                c -= 1;\n            }\n            if (d == 'R') {\n                c += 1;\n            }\n            boolean eat = score < count && r == food[score][0] && c == food[score][1];\n            if (eat == false) {\n                int tail = body.removeFirst();\n                used.remove(tail);\n            }\n            int next = r * w + c;\n            alive = r >= 0 && r < h && c >= 0 && c < w;\n            if (used.contains(next)) {\n                alive = false;\n            }\n            if (alive) {\n                body.addLast(next);\n                used.add(next);\n                if (eat) {\n                    score += 1;\n                    if (score < count) {\n                        int fresh = food[score][0] * w + food[score][1];\n                        if (used.contains(fresh)) {\n                            throw new IllegalArgumentException("食物不能与蛇身重合。");\n                        }\n                    }\n                }\n                out[i] = score;\n            }\n        }\n    }\n    return out;\n}
+case=3|2|1 1;0 2|RDRULU => [0, 1, 1, 2, 2, -1]
+case=1|1|[]|UD => [-1, -1]
+case=2|1|0 1|RL => [1, 1]
+case=3|1|0 1;0 2|RRL => [1, 2, -1]
+case=2|2|[]|RDLU => [0, 0, 0, 0]
+run=int w=in.range(in.num(),1,8),h=in.range(in.num(),1,8);int[][] f=in.grid();String d=in.line(); in.check(f.length<=12 && d.matches("[UDLR]{1,24}"),"操作无效。"); for(int[] p:f) in.check(p.length==2 && p[0]>=0 && p[0]<h && p[1]>=0 && p[1]<w,"食物位置无效。"); return s.snakeGame(w,h,f,d);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] snakeGame(int w, int h, int[][] food, String s) { // 队首是尾部，队尾是头部。占用集合保存全部身体坐标。试走时先判断是否进食，再按需去尾，确认新头未越界或碰撞后加入。
+        //< __view.begin("").lane("s",STRING,s).show().quiz("输入字符串长度是多少？", s.length(), "每个字符占一个位置。").step(START, "让一条长度为二的蛇立即折返，观察本步原尾格为什么可以再次进入。");
+        int n = s.length(); // 读取原串长度。
+        //> __view.begin("").scalar("n",n).lane("s",STRING,s).show().quiz("原串共占几个编码单元？", n, "按输入编码单元计数。").step(UPDATE_VARIABLE, "读取原串长度。");
+        int[] out = new int[n]; // 保存每次移动的分数。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "保存每次移动的分数。");
+        int score = 0; // 首份食物下标为零。
+        //> __view.begin("").scalar("score",score).show().step(UPDATE_VARIABLE, "首份食物下标为零。");
+        boolean alive = true; // 开始时游戏仍在进行。
+        //> __view.begin("").scalar("alive",alive).show().step(UPDATE_VARIABLE, "开始时游戏仍在进行。");
+        int count = food.length; // 记录食物数量。
+        //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "记录食物数量。");
+        //< __view.begin("").scalar("count",count).show().step(COMPARE, "开始位置不能有食物。");
+        if (count > 0 && food[0][0] == 0 && food[0][1] == 0) { // 开始位置不能有食物。
+            throw new IllegalArgumentException("食物不能与蛇身重合。"); // 拒绝无效的食物位置。
+        }
+        Deque<Integer> body = new ArrayDeque<>(); // 队首为尾，队尾为头。
+        //> __view.begin("").lane("body",QUEUE,body).show().step(UPDATE_VARIABLE, "队首为尾，队尾为头。");
+        body.addLast(0); // 加入初始位置。
+        //> __view.begin("").lane("body",QUEUE,body).show().step(ENQUEUE, "加入初始位置。");
+        Set<Integer> used = new HashSet<>(List.of(0)); // 原点已被占用。
+        //> __view.begin("").lane("used",HASH,used).show().step(UPDATE_VARIABLE, "原点已被占用。");
+        for (int i = 0; i < n; ++i) { // 读取下一方向。
+        //> __view.begin("").lane("s",STRING,s,"i",i).show().step(ENTER_LOOP, "读取下一方向。");
+            out[i] = -1; // 失败或已结束时保留负一。
+            //> __view.begin("").lane("out",RESULT,out,"i",i).show().step(WRITE, "失败或已结束时保留负一。");
+            //< __view.begin("").scalar("alive",alive).show().step(COMPARE, "仅在仍存活时移动。");
+            if (alive) { // 仅在仍存活时移动。
+                int pos = body.peekLast(); // 读取蛇头编号。
+                //> __view.begin("").lane("body",QUEUE,body).scalar("pos",pos).show().step(UPDATE_VARIABLE, "读取蛇头编号。");
+                char d = s.charAt(i); // 读出移动方向。
+                //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "读出移动方向。");
+                int r = pos / w; // 恢复原行号。
+                //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "恢复原行号。");
+                int c = pos % w; // 恢复原列号。
+                //> __view.begin("").scalar("c",c).show().step(UPDATE_VARIABLE, "恢复原列号。");
+                //< __view.begin("").scalar("d",d).show().step(COMPARE, "是否选择方向 U？");
+                if (d == 'U') { // 是否选择方向 U？
+                    r -= 1; // 沿指定方向走一格。
+                    //> __view.begin("").scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "沿指定方向走一格。");
+                }
+                //< __view.begin("").scalar("d",d).show().step(COMPARE, "是否选择方向 D？");
+                if (d == 'D') { // 是否选择方向 D？
+                    r += 1; // 沿指定方向走一格。
+                    //> __view.begin("").scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "沿指定方向走一格。");
+                }
+                //< __view.begin("").scalar("d",d).show().step(COMPARE, "是否选择方向 L？");
+                if (d == 'L') { // 是否选择方向 L？
+                    c -= 1; // 沿指定方向走一格。
+                    //> __view.begin("").scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "沿指定方向走一格。");
+                }
+                //< __view.begin("").scalar("d",d).show().step(COMPARE, "是否选择方向 R？");
+                if (d == 'R') { // 是否选择方向 R？
+                    c += 1; // 沿指定方向走一格。
+                    //> __view.begin("").scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "沿指定方向走一格。");
+                }
+                boolean eat = score < count && r == food[score][0] && c == food[score][1]; // 是否吃到当前食物？
+                //> __view.begin("").scalar("r",r).scalar("c",c).scalar("score",score).scalar("eat",eat).show().step(UPDATE_VARIABLE, "是否吃到当前食物？");
+                //< __view.begin("").scalar("eat",eat).show().step(COMPARE, "没有增长时尾格会腾空。");
+                if (eat == false) { // 没有增长时尾格会腾空。
+                    int tail = body.removeFirst(); // 移除尾格。
+                    //> __view.begin("").lane("body",QUEUE,body).scalar("tail",tail).show().step(DEQUEUE, "移除尾格。");
+                    used.remove(tail); // 释放该位置。
+                    //> __view.begin("").lane("used",HASH,used).show().step(UPDATE_VARIABLE, "释放该位置。");
+                }
+                int next = r * w + c; // 计算候选编号。
+                //> __view.begin("").scalar("next",next).show().step(UPDATE_VARIABLE, "计算候选编号。");
+                alive = r >= 0 && r < h && c >= 0 && c < w; // 先检查是否越界。
+                //> __view.begin("").scalar("r",r).scalar("c",c).scalar("alive",alive).show().step(UPDATE_VARIABLE, "先检查是否越界。");
+                //< __view.begin("").lane("used",HASH,used).scalar("next",next).show().step(COMPARE, "其余身体是否仍占用目标？");
+                if (used.contains(next)) { // 其余身体是否仍占用目标？
+                    alive = false; // 撞到身体，游戏结束。
+                    //> __view.begin("").scalar("alive",alive).show().step(UPDATE_VARIABLE, "撞到身体，游戏结束。");
+                }
+                //< __view.begin("").scalar("alive",alive).show().step(COMPARE, "安全时才能进入新格。");
+                if (alive) { // 安全时才能进入新格。
+                    body.addLast(next); // 新头放入队尾。
+                    //> __view.begin("").lane("body",QUEUE,body).show().step(ENQUEUE, "新头放入队尾。");
+                    used.add(next); // 登记占用。
+                    //> __view.begin("").lane("used",HASH,used).show().step(UPDATE_VARIABLE, "登记占用。");
+                    //< __view.begin("").scalar("eat",eat).show().step(COMPARE, "进食后增加得分。");
+                    if (eat) { // 进食后增加得分。
+                        score += 1; // 推进下一份食物。
+                        //> __view.begin("").scalar("score",score).show().step(UPDATE_VARIABLE, "推进下一份食物。");
+                        //< __view.begin("").scalar("score",score).show().step(COMPARE, "检查新出现的食物是否有效。");
+                        if (score < count) { // 检查新出现的食物是否有效。
+                            int fresh = food[score][0] * w + food[score][1]; // 定位新食物。
+                            //> __view.begin("").scalar("fresh",fresh).show().step(UPDATE_VARIABLE, "定位新食物。");
+                            //< __view.begin("").scalar("fresh",fresh).show().step(COMPARE, "食物不能落在蛇身上。");
+                            if (used.contains(fresh)) { // 食物不能落在蛇身上。
+                                throw new IllegalArgumentException("食物不能与蛇身重合。"); // 拒绝无效食物。
+                            }
+                        }
+                    }
+                    out[i] = score; // 移动成功，记录累计分数。
+                    //> __view.begin("").lane("out",RESULT,out,"i",i).scalar("score",score).show().step(WRITE, "移动成功，记录累计分数。");
+                }
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "按操作顺序返回分数。");
+        return out; // 按操作顺序返回分数。
+    }

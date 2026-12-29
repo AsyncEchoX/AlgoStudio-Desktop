@@ -1,0 +1,78 @@
+name=设计链表 · 单链表哨兵定位前驱
+topics=链表
+format=一行分号分隔指令。0 i 0 查询，1 0 x 头插，2 0 x 尾插，3 i x 在 i 处插入，4 i 0 删除。无指令写 []。
+boundary=最多 60 条操作。下标 i 与数值 x 在 0 至 1000，操作的其余占位参数必须为零。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic List<Integer> simulate(int[][] ops) {\n    ListNode head = new ListNode(0);\n    int size = 0;\n    List<Integer> out = new ArrayList<>();\n    for (int[] p : ops) {\n        int op = p[0];\n        int i = op==2 ? size : p[1];\n        if (i>size || (i==size && (op==0 || op==4))) {\n            if (op==0) {\n                out.add(-1);\n            }\n        } else {\n            ListNode prev = head;\n            for (int k=0;k<i;k++) {\n                prev = prev.next;\n            }\n            if (op==0) {\n                out.add(prev.next.val);\n            } else if (op==4) {\n                prev.next = prev.next.next;\n                size--;\n            } else {\n                ListNode node = new ListNode(p[2]);\n                node.next = prev.next;\n                prev.next = node;\n                size++;\n            }\n        }\n    }\n    return out;\n}
+lc=707
+difficulty=2
+slug=design-linked-list
+scene=在空链上插入首项，再删去这个唯一节点，观察头哨兵的后继如何变化。
+pre=从哨兵走 i 步恰好到达零基下标 i 的前驱，插入末尾时也成立。
+idea=维护长度并校验操作，把三种插入统一到一个下标。找到前驱后直接读取、绕过或接入后继。
+proof=哨兵固定在首位之前，确保任意合法位置都有前驱。插入时先接后缀，删除时只跨过一个节点，每条操作均保留其余元素顺序。
+vars=head 是头哨兵，size 记录实际长度，i 是目标下标，prev 是目标前驱。
+invariant=每次操作后从头哨兵出发恰好能遍历 size 个有效节点。
+time=O(q²)。q 条指令各自最多沿长度为 q 的链定位一次。
+space=O(q)。分配的节点和查询记录都不超过操作数。
+mistakes=下标等于长度时只有插入合法，不能读取不存在的尾后节点。
+pitch=我把所有位置操作归到前驱处理，一颗哨兵就消除了首节点的特殊情况。
+case=1 0 1;2 0 3;3 1 2;0 1 0;4 1 0;0 1 0 => [2, 3]
+case=0 0 0;4 0 0;3 1 1;0 0 0 => [-1, -1]
+case=3 0 5;0 0 0;4 0 0;0 0 0 => [5, -1]
+case=[] => []
+run=int[][] ops=in.grid(); in.check(ops.length<=60,"最多 60 条指令。"); for(int[] p:ops) in.check(p.length==3 && ((p[0]==0 || p[0]==4) && p[2]==0 || (p[0]==1 || p[0]==2) && p[1]==0 || p[0]==3) && p[1]>=0 && p[1]<=1000 && p[2]>=0 && p[2]<=1000,"操作参数无效。"); return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<Integer> simulate(int[][] ops) { // 顺序处理链表操作。
+        //< __view.begin("").grid("ops", ops).show().step(START, "先创建不计入数据的头哨兵。");
+        ListNode head = new ListNode(0); // 先创建不计入数据的头哨兵。
+        int size = 0; // 真实节点数为零。
+        //> __view.begin("").scalar("size", size).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "真实节点数为零。");
+        List<Integer> out = new ArrayList<>(); // 收集查询答案。
+        for (int[] p : ops) { // 按时间顺序取操作。
+            int op = p[0]; // 读取类型。
+            //> __view.begin("").lane("p", ARRAY, p).scalar("size", size).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前链表长度是多少？", size, "读取类型。").step(READ, "读取类型。");
+            int i = op==2 ? size : p[1]; // 尾插使用当前长度，头插给定下标为零。
+            //> __view.begin("").scalar("i", i).scalar("size", size).scalar("op", op).show().step(WRITE, "尾插使用当前长度，头插给定下标为零。");
+            //< __view.begin("").scalar("op", op).scalar("i", i).scalar("size", size).show().step(COMPARE, "检查目标是否越界。");
+            if (i>size || (i==size && (op==0 || op==4))) { // 检查目标是否越界。
+                if (op==0) { // 越界查询仍须记录。
+                    out.add(-1); // 写入负一。
+                    //> __view.begin("").lane("out", RESULT, out).scalar("i", i).show().step(WRITE, "写入负一。");
+                }
+            } else { // 合法位置可以定位前驱。
+                ListNode prev = head; // 从头哨兵开始。
+                //> __view.begin("").node("head", head).node("prev", prev).scalar("i", i).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "从头哨兵开始。");
+                for (int k=0;k<i;k++) { // 向后走到目标之前。
+                    prev = prev.next; // 推进一项。
+                    //> __view.begin("").node("prev", prev).scalar("k", k).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "推进一项。");
+                }
+                if (op==0) { // 查询前驱的后继。
+                    out.add(prev.next.val); // 记录被查节点值。
+                    //> __view.begin("").node("prev", prev).lane("out", RESULT, out).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "记录被查节点值。");
+                } else if (op==4) { // 删除当前位置。
+                    prev.next = prev.next.next; // 让前驱跨过目标。
+                    //> __view.begin("").node("head", head).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "让前驱跨过目标。");
+                    size--; // 缩短真实长度。
+                    //> __view.begin("").scalar("size", size).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "缩短真实长度。");
+                } else { // 处理三种插入。
+                    ListNode node = new ListNode(p[2]); // 构造新节点。
+                    //> __view.begin("").node("node", node).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "构造新节点。");
+                    node.next = prev.next; // 先接回原后缀。
+                    //> __view.begin("").node("node", node).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "先接回原后缀。");
+                    prev.next = node; // 前驱改接新节点。
+                    //> __view.begin("").node("node", node).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "前驱改接新节点。");
+                    size++; // 长度增加一。
+                    //> __view.begin("").scalar("size", size).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "长度增加一。");
+                }
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "交付全部读操作结果。");
+        return out; // 交付全部读操作结果。
+    }

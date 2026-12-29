@@ -1,0 +1,60 @@
+name=删列造序 III · 枚举保留列并逐行验证
+topics=技巧,字符串
+lc=960
+slug=delete-columns-to-make-sorted-iii
+difficulty=3
+format=一行输入空格分隔的等长小写字符串，输出使每一行都非递减的最少删列数。
+scene=用二进制标记要保留的列，分别检查同一个标记在两行中产生的新字符串是否都有序。
+pre=各行共享完全相同的删列方案，可以用一个整数的每一位表达对应列是否被保留。
+idea=递增枚举非空保留集合，对每行从左向右检查选中的列是否非递减。所有行都通过时，用删除的列数更新最小值。
+proof=每种非空保留方式都对应一个唯一掩码。对每行只需比较相邻保留列，若全部非递减，整行必然有序。单列必定可行，因此不必枚举空集。
+vars=mask 第 j 位标记列 j，prev 表示本行上一个保留位置，ok 记录是否已出现下降，best 是当前最少删除数。
+invariant=处理完一行时，若 ok 仍为真，则此前所有行在当前选择下都非递减。
+time=O(mn·2ⁿ)，对 n 列的全部保留集合最多各扫描 m 行的 n 个位置。
+space=O(1)，单个整数就能表示所有列的去留，检查时不构造新字符串。
+boundary=首个保留列没有前驱可以比较。不同的行要重新记录前驱位置。
+mistakes=检查相邻保留列时不能使用原下标的前一列，因为那一列可能已经被删除。
+pitch=我直接枚举共用的保留列集合，每一行只看选择后相邻的字母。找出所有行都能通过且删除数最少的方案。
+template=public int minDeletionSize(String[] strs) {\n    int m = strs.length;\n    int n = strs[0].length();\n    int best = n;\n    for (int mask = 1; mask < (1 << n); ++mask) {\n        boolean ok = true;\n        for (int r = 0; r < m; ++r) {\n            String w = strs[r];\n            int prev = -1;\n            for (int j = 0; j < n; ++j) {\n                if ((mask & (1 << j)) != 0) {\n                    if (prev >= 0 && w.charAt(prev) > w.charAt(j)) {\n                        ok = false;\n                        break;\n                    }\n                    prev = j;\n                }\n            }\n            if (!ok) {\n                break;\n            }\n        }\n        if (ok) {\n            int keep = Integer.bitCount(mask);\n            best = Math.min(best, n - keep);\n        }\n    }\n    return best;\n}
+case=babca bbazb => 3
+case=edcba => 4
+case=ghi def abc => 0
+case=ba ab => 1
+case=a b => 0
+run=String[] a=in.words(); in.range(a.length,1,8); for(String w:a) in.check(w.matches("[a-z]{1,9}"),"请检查单词字符与长度。"); for(String w:a) in.check(w.length()==a[0].length(),"各行应等长。"); return s.minDeletionSize(a);
+%%
+    public int minDeletionSize(String[] strs) { // 枚举保留列并逐行验证。
+        int m = strs.length; // 读取所有行。
+        //> t.row("各行",strs).var("行数",m).step(START,"读取所有行。");
+        int n = strs[0].length(); // 所有行共用相同列数。
+        int best = n; // 初始上界取全部列数。
+        for (int mask = 1; mask < (1 << n); ++mask) { // 枚举非空保留方案。
+            boolean ok = true; // 尚未发现顺序冲突。
+            //> t.var("mask",Integer.toBinaryString(mask)).step(READ,"尚未发现顺序冲突。");
+            for (int r = 0; r < m; ++r) { // 每行采用相同的列集合。
+                String w = strs[r]; // 读取待验证行。
+                int prev = -1; // 换行后清空前一个已选位置。
+                for (int j = 0; j < n; ++j) { // 按原列号向右读取。
+                    if ((mask & (1 << j)) != 0) { // 只关注被保留的列。
+                        if (prev >= 0 && w.charAt(prev) > w.charAt(j)) { // 若出现下降则整个方案无效。
+                            ok = false; // 发现反例。
+                            //> t.row("下降行",w).focus(prev,j).var("r",r).step(COMPARE,"发现反例。");
+                            break; // 跳出本行扫描。
+                        }
+                        prev = j; // 更新上一个被选位置。
+                    }
+                }
+                if (!ok) { // 已发现违反条件的行。
+                    break; // 跳过其余行。
+                }
+            }
+            if (ok) { // 全部通过才可计算删除数。
+                int keep = Integer.bitCount(mask); // 统计保留列数。
+                //> t.var("keep",keep).quiz("该方案删掉几列？",n-keep,"列数减去掩码中一的个数。").step(READ,"统计保留列数。");
+                best = Math.min(best, n - keep); // 更新最小删除量。
+                //> t.var("best",best).step(UPDATE_VARIABLE,"更新最小删除量。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回最少删除列数。");
+        return best; // 返回最少删除列数。
+    }

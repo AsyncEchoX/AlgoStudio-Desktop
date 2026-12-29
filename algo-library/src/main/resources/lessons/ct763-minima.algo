@@ -1,0 +1,58 @@
+name=粉刷房子 II · 每行保留两个不同颜色的最小值
+topics=动态规划
+lc=265
+slug=paint-house-ii
+difficulty=3
+format=输入一行费用矩阵，房屋之间用分号分隔，每行各列对应颜色。输出最低总费用。
+scene=假设上一栋以两种颜色结束时费用都是一，观察当前栋若选其中一种，另一种能否继续提供同样的最低费用。
+pre=选择当前颜色只排除上一栋的同色方案。只要知道前一行最便宜的颜色和另一个颜色的最小代价，就能直接完成转移。
+idea=逐栋读取费用，将当前颜色费用加上未被禁用的最低旧代价。扫描所有当前颜色时同步保存本行最优与次优费用及最优颜色。
+proof=若最便宜颜色与当前颜色不同，选择它显然最优。若冲突，则其他下标中最小的费用就是最优前驱。处理每栋只需保存这两个不同下标的费用。
+vars=first 和 second 是上一栋结束时不同颜色对应的两个最低费用，color 是最优颜色编号，low、next、id 保存本轮对应状态。
+invariant=开始下一栋时两个最低代价都覆盖已经完成的全部房屋，允许费用相同但对应不同颜色。
+time=O(nk)，每栋房屋只遍历一次全部颜色。
+space=O(1)，每轮只保存两组最小值与对应下标信息。
+boundary=首栋前没有颜色约束，用不存在的颜色和零费用开始。两种颜色同价时第二小允许等于最小。
+mistakes=若只保留不同数值的次小项，遇到并列最小值时会错过另一种同价的合法颜色。
+pitch=我只需要上一栋代价最低的两个不同颜色。当前色与第一名冲突就用第二名，同时顺手维护当前栋的两个最小值。
+template=public int minCostII(int[][] costs) {\n    int n = costs.length;\n    int k = costs[0].length;\n    int first = 0;\n    int second = 0;\n    int color = -1;\n    for (int i = 0; i < n; ++i) {\n        int low = 1000000;\n        int next = 1000000;\n        int id = -1;\n        for (int j = 0; j < k; ++j) {\n            int prev = j == color ? second : first;\n            int value = prev + costs[i][j];\n            if (value < low) {\n                next = low;\n                low = value;\n                id = j;\n            } else {\n                next = Math.min(next, value);\n            }\n        }\n        first = low;\n        second = next;\n        color = id;\n    }\n    return first;\n}
+case=1 5 3;2 9 4 => 5
+case=1 1;1 2 => 2
+case=7 => 7
+case=1 2;1 2;1 2 => 4
+run=int[][] a=in.grid(); in.range(a.length,1,16); in.range(a[0].length,1,12); for(int[] row:a) for(int v:row) in.range(v,1,1000);  in.check(a.length==1||a[0].length>=2,"多栋房屋至少需要两种颜色。"); return s.minCostII(a);
+%%
+    public int minCostII(int[][] costs) { // 每行保留两个不同颜色的最小值。
+        int n = costs.length; // 读取房屋数量。
+        //> t.grid("刷漆费用",costs,0,0).step(START,"读取房屋数量。");
+        int k = costs[0].length; // 列数代表颜色种类。
+        int first = 0; // 尚未刷房时总费用为零。
+        int second = 0; // 初始条件不限制第一栋。
+        int color = -1; // 没有前一栋的颜色。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            int low = 1000000; // 新一轮的最小费用初值高于所有合法结果。
+            int next = 1000000; // 重置第二小费用。
+            int id = -1; // 尚未确定本轮最优颜色。
+            for (int j = 0; j < k; ++j) { // 尝试当前颜色。
+                int prev = j == color ? second : first; // 同色冲突时改用第二小费用。
+                //> t.grid("刷漆费用",costs,i,j).var("color",color).quiz("这个颜色需要避开上一栋最优色吗？",j==color,"只有两者相同时才需要换用另一颜色。").step(READ,"同色冲突时改用第二小费用。");
+                int value = prev + costs[i][j]; // 合并当前费用。
+                //> t.var("value",value).step(UPDATE_DP,"合并当前费用。");
+                if (value < low) { // 出现新的最低代价。
+                    next = low; // 旧最优降为第二名。
+                    low = value; // 保留新最优。
+                    id = j; // 记录最优对应的颜色。
+                    //> t.var("low",low).var("next",next).var("id",id).step(WRITE,"记录最优对应的颜色。");
+                } else { // 该颜色与当前最优颜色不同。
+                    next = Math.min(next, value); // 即使同价也能成为第二选择。
+                    //> t.var("next",next).step(WRITE,"即使同价也能成为第二选择。");
+                }
+            }
+            first = low; // 更新上一栋最优值。
+            second = next; // 更新另一种颜色的最低值。
+            color = id; // 记录需要避免的颜色。
+            //> t.var("first",first).var("second",second).var("color",color).step(UPDATE_DP,"记录需要避免的颜色。");
+        }
+        //< t.var("first",first).step(RETURN_FUNCTION,"最后一栋无需限制结束颜色。");
+        return first; // 最后一栋无需限制结束颜色。
+    }

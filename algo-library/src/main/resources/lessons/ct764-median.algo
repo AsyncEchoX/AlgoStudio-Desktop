@@ -1,0 +1,46 @@
+name=最少移动次数使数组元素相等 II · 排序后配对两端求和
+topics=数学,贪心
+lc=462
+slug=minimum-moves-to-equal-array-elements-ii
+difficulty=2
+format=输入一行整数数组，输出使所有项相等的最少加减一步操作总数。
+scene=排序后把一和十、二和九配成两对，列出使两对各自达到最短移动距离的共同目标范围。
+pre=两个数要移到同一个位置，步数之和至少为两数距离，且只有目标在它们之间才能取到下界。
+idea=排序后左右指针分别从两端出发，逐对累计较大数减较小数。若剩一个中间元素，令它留在原位即可。
+proof=从外到内的配对区间逐层嵌套，任取中位数都在每个配对区间内。因此各对的距离下界可以同时达到，奇数长度剩下的中位数也不用移动。
+vars=a 为排序副本，left、right 是尚未配对的两端，total 是此前各对的最少总距离。
+invariant=每次向内收缩后，已处理的所有数对都能在剩余中间区间的任一点达到其最小代价。
+time=O(n log n)，排序后从两端向内扫描一次。
+space=O(n)，使用排序副本，配对计算本身只需常数个标量。
+boundary=一个元素时无需操作。两端接近整数极值时，差值本身就可能超过有符号 32 位。
+mistakes=先做窄整数相减再赋给宽变量仍会溢出，应在做差前将其中一个数扩宽。
+pitch=我把排序后的两端配对，每对至少要移动两者的距离。中位数正好能让每一对都实现下界，所以把这些距离加起来即可。
+template=public long minMoves2(int[] nums) {\n    int n = nums.length;\n    int[] a = nums.clone();\n    Arrays.sort(a);\n    int left = 0;\n    int right = n - 1;\n    long total = 0;\n    while (left < right) {\n        long gap = (long) a[right] - a[left];\n        total += gap;\n        ++left;\n        --right;\n    }\n    return total;\n}
+case=1 10 2 9 => 16
+case=1 2 3 => 2
+case=-2 -2 -2 => 0
+case=8 => 0
+case=-2147483648 2147483647 => 4294967295
+run=int[] a=in.ints(); in.range(a.length,1,48); return s.minMoves2(a);
+%%
+    public long minMoves2(int[] nums) { // 排序后配对两端求和。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] a = nums.clone(); // 复制数组，保留输入次序。
+        Arrays.sort(a); // 按数值从小到大排列。
+        //> t.row("有序数组",a).step(WRITE,"按数值从小到大排列。");
+        int left = 0; // 从最小值开始。
+        int right = n - 1; // 从最大值开始。
+        long total = 0; // 宽整数累计步数。
+        while (left < right) { // 至少还有两个未处理数字。
+            long gap = (long) a[right] - a[left]; // 先扩展数值范围再求距离。
+            //> t.use("有序数组").focus(left,right).quiz("这一对最少需要多少步？",gap,"在两端之间相遇即可达到两数之差。").step(READ,"先扩展数值范围再求距离。");
+            total += gap; // 合并本对的距离下界。
+            //> t.var("total",total).step(UPDATE_VARIABLE,"合并本对的距离下界。");
+            ++left; // 左端向内。
+            --right; // 右端向内。
+            //> t.var("left",left).var("right",right).step(MOVE_POINTER,"右端向内。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

@@ -1,0 +1,56 @@
+name=删列造序 III · 按结束列计算最长兼容链
+topics=动态规划,字符串
+lc=960
+slug=delete-columns-to-make-sorted-iii
+difficulty=3
+format=一行输入空格分隔的等长小写字符串，输出使每一行都非递减的最少删列数。
+scene=在 babca 和 bbazb 中尝试连接第零列与第三列，分别核对 b 到 c 和 b 到 z 是否满足要求。
+pre=若一列能接在另一列后面，每一行的前列字母都必须不大于后列字母。这个关系具有传递性。
+idea=以每列作为最后保留列，遍历所有更早列。若每行都满足非递减，就允许把对应的最长保留方案再延长一列。
+proof=任一合法列序列的最后两列都必须逐行兼容，去掉末列后仍然是合法方案。反过来，兼容就可以追加在已有合法链尾部。最长保留长度与最少删除数之和等于列数。
+vars=dp[j] 表示以 j 为末列的最大保留数，i 是候选前驱，ok 表示每一行都通过比较，best 保存最长链长度。
+invariant=处理 j 时所有更早列的最长链长度都已经确定，dp[j] 每次只接在检查通过的列之后。
+time=O(mn²)，n 列的每对候选最多比较 m 行。
+space=O(n)，只维护一个按列存储的长度数组。
+boundary=至少能单独保留一列。相等字母不违反条件，不用删除。
+mistakes=逐行单独求最长子序列后取最短长度并不可行，因为各行必须选择同一组列。
+pitch=我把列当作要选择的元素。两列必须在所有行都保持顺序才能相连，求出最长兼容列链后，没选中的列就是最少删除数。
+template=public int minDeletionSize(String[] strs) {\n    int m = strs.length;\n    int n = strs[0].length();\n    int[] dp = new int[n];\n    int best = 0;\n    for (int j = 0; j < n; ++j) {\n        dp[j] = 1;\n        for (int i = 0; i < j; ++i) {\n            boolean ok = true;\n            for (int r = 0; r < m; ++r) {\n                String w = strs[r];\n                if (w.charAt(i) > w.charAt(j)) {\n                    ok = false;\n                    break;\n                }\n            }\n            if (ok) {\n                dp[j] = Math.max(dp[j], dp[i] + 1);\n            }\n        }\n        best = Math.max(best, dp[j]);\n    }\n    return n - best;\n}
+case=babca bbazb => 3
+case=edcba => 4
+case=ghi def abc => 0
+case=ba ab => 1
+case=a b => 0
+run=String[] a=in.words(); in.range(a.length,1,8); for(String w:a) in.check(w.matches("[a-z]{1,9}"),"请检查单词字符与长度。"); for(String w:a) in.check(w.length()==a[0].length(),"各行应等长。"); return s.minDeletionSize(a);
+%%
+    public int minDeletionSize(String[] strs) { // 按结束列计算最长兼容链。
+        int m = strs.length; // 读取所有行。
+        //> t.row("各行",strs).var("行数",m).step(START,"读取所有行。");
+        int n = strs[0].length(); // 所有行共用相同列数。
+        int[] dp = new int[n]; // 按末列存储最优保留长度。
+        int best = 0; // 尚未处理任何列。
+        for (int j = 0; j < n; ++j) { // 枚举新的结束列。
+            dp[j] = 1; // 单独保留本列总是合法。
+            //> t.row("链长",dp).focus(j).step(UPDATE_DP,"单独保留本列总是合法。");
+            for (int i = 0; i < j; ++i) { // 尝试较早的每一列。
+                boolean ok = true; // 假设两列可连接。
+                for (int r = 0; r < m; ++r) { // 逐行检查顺序。
+                    String w = strs[r]; // 取出当前行。
+                    //> t.row("当前行",w).focus(i,j).var("r",r).step(READ,"取出当前行。");
+                    //< t.quiz("当前行允许这两列相连吗？",w.charAt(i)<=w.charAt(j),"前列字母不大于后列即可。").step(COMPARE,"只要一行下降就不相容。");
+                    if (w.charAt(i) > w.charAt(j)) { // 只要一行下降就不相容。
+                        ok = false; // 标记不相容。
+                        break; // 停止检查后面的行。
+                    }
+                }
+                if (ok) { // 所有行均满足条件。
+                    dp[j] = Math.max(dp[j], dp[i] + 1); // 可把已有链延长一列。
+                    //> t.row("链长",dp).focus(j).deps(i).step(UPDATE_DP,"可把已有链延长一列。");
+                }
+            }
+            best = Math.max(best, dp[j]); // 汇总保留长度。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"汇总保留长度。");
+        }
+        //< t.step(RETURN_FUNCTION,"删除不在最长链内的所有列。");
+        return n - best; // 删除不在最长链内的所有列。
+    }
