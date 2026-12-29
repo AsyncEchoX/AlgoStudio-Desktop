@@ -1,0 +1,40 @@
+name=飞机座位分配概率 · 按首次选座递推概率
+topics=动态规划,数学
+lc=1227
+slug=airplane-seat-assignment-probability
+difficulty=2
+format=输入乘客人数 n，输出末位乘客坐回自己座位的概率。
+scene=按第一位的选择分成多个分支，把选中中间座位的情况改写为人数更少的同类问题。
+pre=同样可能的座位分别对应一个条件概率，把这些概率加起来再除以座位数就是总概率。
+idea=令 p[i] 为 i 人登机时的成功概率。对 i≥2，分子为一加上 p[2] 至 p[i−1]，分母为 i，用滚动总和避免重复相加。
+proof=首人选首座贡献一，选末座贡献零。选中间第 j 座后，第 2 至 j−1 人正常入座。第 j 人在首座及 j+1 到 i 座中随机选，把首座看作他的座位，就化为 i−j+1 人的问题。各分支恰好覆盖递推式中的每项。
+vars=p[i] 记录 i 人的成功概率。sum 在计算 i 人的概率之前，保存首座贡献一加上所有规模从二到 i−1 的概率。
+invariant=每轮开始时，较小人数对应的结果已确定，sum 是本轮所有首座选择对应的条件成功概率之和。
+time=O(n)，递推每个规模时只做一次除法和一次加法。
+space=O(n)，保存各个人数的概率用于回看推导过程。
+boundary=一人时单独规定概率为一。两人时没有中间座位，分子只有首座贡献一。
+mistakes=选中第 j 座后剩余规模是 i−j+1，不能漏掉正在重新选座的第 j 人。
+pitch=我先按首人选到的座位分类。中间座位让后面的某个人重新随机选座，正好回到规模更小的问题。把这些概率滚动累加即可。
+template=public double nthPersonGetsNthSeat(int n) {\n    double[] p = new double[n + 1];\n    p[1] = 1.0;\n    double sum = 1.0;\n    for (int i = 2; i <= n; ++i) {\n        p[i] = sum / i;\n        sum += p[i];\n    }\n    return p[n];\n}
+case=3 => 0.5
+case=1 => 1.0
+case=2 => 0.5
+case=8 => 0.5
+run=return s.nthPersonGetsNthSeat(in.range(in.num(),1,120));
+%%
+    public double nthPersonGetsNthSeat(int n) { // 按首次选座递推概率。
+        double[] p = new double[n + 1]; // 用人数索引对应的成功概率。
+        //> t.row("概率",DP,p).var("n",n).step(START,"逐步增加登机人数。");
+        p[1] = 1.0; // 一人时只有一个座位。
+        //> t.row("概率",DP,p).focus(1).quiz("只有一人时是否必然坐对？",true,"唯一的座位就是他自己的。").step(UPDATE_DP,"一人登机的概率为一。");
+        double sum = 1.0; // 首座成功，末座失败，两者合计为一。
+        //> t.var("sum",sum).step(UPDATE_VARIABLE,"先放入关键座位的贡献。");
+        for (int i = 2; i <= n; ++i) { // 从两人开始增加问题规模。
+            p[i] = sum / i; // 每个座位被第一位乘客选中的概率相同。
+            //> t.row("概率",DP,p).focus(i).var("i",i).step(UPDATE_DP,"将 "+sum+" 除以 "+i+"，概率为 "+p[i]+"。");
+            sum += p[i]; // 加入新分支供下一轮使用。
+            //> t.var("sum",sum).step(UPDATE_VARIABLE,"下一轮分子的累计值为 "+sum+"。");
+        }
+        //< t.focus(n).step(RETURN_FUNCTION,"最终概率为 "+p[n]+"。");
+        return p[n]; // 取给定人数对应的概率。
+    }

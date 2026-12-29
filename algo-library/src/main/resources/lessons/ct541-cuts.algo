@@ -1,0 +1,72 @@
+name=最长单词 · 枚举字符间切分位置
+topics=字符串,技巧
+lc=1715
+slug=longest-word-lcci
+difficulty=2
+format=一行输入以空格分隔的单词，输出符合要求的最长单词，无解时输出空串。
+scene=在三个字母的单词里有两个空隙。把每个空隙看成一个开关，尝试只开左边、只开右边或同时打开。
+pre=长度 n 的词有 n−1 个内部间隔，每个位可以独立决定是否切开。位标记从一开始枚举以排除完全不切。
+idea=枚举非空切分方案，按从左到右的顺序读出每段，检查所有片段是否都能在词典中找到。一种方案成功即可比较候选。
+proof=每个合法切分唯一对应一组内部切点，至少一个切点保证片段都比原词短。位标记不会遗漏任何切点组合。某段不可用时，保留该切点组合已经不可能成功。
+vars=mask 的第 j 位表示是否在第 j+1 个字母后切开。start 是当前段起点，end 是右开端，valid 记录已检查的片段是否合法。
+invariant=每次切开之前，start 左侧的所有片段均在词典中。若 valid 为假，这一方案立刻结束。
+time=期望 O(mL·2ᴸ)，m 个候选词每个至多有 2 的 L−1 次方种切分，扫描与查找片段合计 O(L)。
+space=O(mL+L)，保存词典和当前片段，无需同时存放所有切分。
+boundary=单字母词没有可选切点。所有内部间隙都切开时，每段恰为单个字母。
+mistakes=即使最后一段后面没有内部切点，也必须在词尾检查它，否则可能只验证了前半部分。
+pitch=我把切分转化为选哪些间隔，每选一组就完整核验各段。适合短词，也可以用来对照前缀算法的结果。
+template=public String longestWord(String[] words) {\n    Set<String> lexicon = new HashSet<>(Arrays.asList(words));\n    String best = "";\n    for (int i = 0; i < words.length; ++i) {\n        String w = words[i];\n        int n = w.length();\n        boolean found = false;\n        for (int mask = 1; mask < (1 << (n - 1)); ++mask) {\n            int start = 0;\n            boolean valid = true;\n            for (int end = 1; end <= n; ++end) {\n                if (end == n || (mask & (1 << (end - 1))) != 0) {\n                    String part = w.substring(start, end);\n                    if (!lexicon.contains(part)) {\n                        valid = false;\n                        break;\n                    }\n                    start = end;\n                }\n            }\n            if (valid) {\n                found = true;\n                break;\n            }\n        }\n        if (found) {\n            if (n > best.length() || (n == best.length() && w.compareTo(best) < 0)) {\n                best = w;\n            }\n        }\n    }\n    return best;\n}
+case=dog cat dogcat catdog => catdog
+case=a aa aaa aaaa => aaaa
+case=cat cat => ""
+case=a b c abc => abc
+case=red sea redsea => redsea
+run=String[] a=in.words(); in.range(a.length,1,10); for(String w:a) in.check(w.matches("[a-z]{1,8}"),"单词应由一到八个小写字母组成。"); return s.longestWord(a);
+%%
+    public String longestWord(String[] words) { // 枚举字符间切分位置。
+        Set<String> lexicon = new HashSet<>(Arrays.asList(words)); // 将所有可用词放入集合。
+        //> t.row("词典",words).step(START,"每个候选都只能由更短的词拼接。");
+        String best = ""; // 没有找到可行词时保留空串。
+        //> t.var("best",best).step(UPDATE_VARIABLE,"先从空答案开始。");
+        for (int i = 0; i < words.length; ++i) { // 依次检查每个候选词。
+            String w = words[i]; // 取出当前单词。
+            //> t.use("词典").focus(i).row("候选",STRING,w).var("w",w).step(READ,"尝试拆分 "+w+"。");
+            int n = w.length(); // 记录长度。
+            //> t.var("n",n).quiz("这个词至少有两个字母吗？",n>=2,"每一段都非空，所以成功拆分至少需要两个字母。").step(UPDATE_VARIABLE,"候选长度为 "+n+"。");
+            boolean found = false; // 尚无成功的切分。
+            //> t.var("found",found).step(UPDATE_VARIABLE,"准备枚举非空切点集合。");
+            for (int mask = 1; mask < (1 << (n - 1)); ++mask) { // 跳过不切分的零标记。
+            //> t.var("mask",mask).step(READ,"尝试切分标记 "+mask+"。");
+                int start = 0; // 每个方案从开头检查。
+                boolean valid = true; // 尚未发现无效词段。
+                for (int end = 1; end <= n; ++end) { // 按字符顺序读取。
+                    if (end == n || (mask & (1 << (end - 1))) != 0) { // 末尾或切点处提取词段。
+                        String part = w.substring(start, end); // 读取本次切出的片段。
+                        //> t.use("候选").range(start,end).var("part",part).step(READ,"检查片段 "+part+"。");
+                        if (!lexicon.contains(part)) { // 片段必须来自词典。
+                            valid = false; // 一个非法片段即可排除整个方案。
+                            //> t.step(PRUNE,"词典中没有 "+part+"，放弃本方案。");
+                            break; // 结束本次扫描。
+                        }
+                        start = end; // 下一段紧接在当前段之后。
+                        //> t.var("start",start).step(MOVE_POINTER,"片段有效，继续处理剩余部分。");
+                    }
+                }
+                if (valid) { // 全部片段均已通过。
+                    found = true; // 标记当前词可拼出。
+                    //> t.var("found",found).step(UPDATE_VARIABLE,"找到一种完整切分。");
+                    break; // 其他切分不影响候选资格。
+                }
+            }
+            //< t.step(COMPARE,found?"有可行切分。":"没有可行切分。");
+            if (found) { // 把可行候选与当前最佳词比较。
+                //< t.step(COMPARE,"拆分成功，比较长度与字典序。");
+                if (n > best.length() || (n == best.length() && w.compareTo(best) < 0)) { // 优先长词，同长时取字典序较小的词。
+                    best = w; // 用更优候选覆盖答案。
+                    //> t.var("best",best).step(WRITE,"最佳单词更新为 "+best+"。");
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,best.isEmpty()?"没有可拆分的词。":"选出 "+best+"。");
+        return best; // 返回最佳单词或空串。
+    }

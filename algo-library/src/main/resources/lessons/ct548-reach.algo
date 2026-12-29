@@ -1,0 +1,75 @@
+name=机器人的运动范围 · 从原点扩展四邻域
+topics=图论,数组与双指针
+format=一行输入 m、n、k 三个以空格分隔的整数，输出可到达格子数。
+lc=130
+slug=ji-qi-ren-de-yun-dong-fan-wei-lcof
+difficulty=2
+boundary=三项均为整数。行数和列数分别为 1 至 12，行列下标从零开始。k 在 0 至 20 之间。只统计从原点连续走到的格子。
+scene=将网格改为一行十二列且上限为一，观察编号 10 的格子为什么满足数位限制却到不了。
+pre=可以进入的格子构成一张无向图。只有与起点连通的格子才应该被计入结果。
+idea=先按坐标的十进制数位和标记禁入格。再从原点开始广搜，每遇到未访问的合法邻格，就标记并加入队尾。
+proof=新加入的格子总能通过一个已到达的邻格进入，因此不会计入不可达格。沿任一合法路径，当前格出队后必然发现下一格，故所有可达格都会被发现且只计算一次。
+vars=board 用 −1、0、1 区分禁入、未访问与已访问。q 保存行号乘列数再加列号得到的编号，total 记录可达格数。
+invariant=每次出队前，已标为一的格子要么正在队列中，要么已检查过全部邻居，且都与原点连通。
+time=O(mn)。演示范围内每个坐标至多两位，标记网格与扫描四邻域均只需线性工作量。
+space=O(mn)。标记矩阵和队列最多容纳整个网格。
+mistakes=数位和在 9 到 10 时会下降，因此不能只统计符合阈值的格子。新格应在入队时标记。
+pitch=我先画出不能进入的格子，再由原点按层扩展，每次只计入新到达的位置，这样孤立的合法格子也不会误算。
+template=public int movingCount(int m, int n, int k) {\n    int[][] board = new int[m][n];\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            int sum = r / 10 + r % 10 + c / 10 + c % 10;\n            board[r][c] = sum > k ? -1 : 0;\n        }\n    }\n    int[] delta = {-1, 0, 1, 0, -1};\n    Deque<Integer> q = new ArrayDeque<>();\n    board[0][0] = 1;\n    q.addLast(0);\n    int total = 1;\n    while (!q.isEmpty()) {\n        int id = q.removeFirst();\n        for (int p = 0; p < 4; ++p) {\n            int r = id / n + delta[p];\n            int c = id % n + delta[p+1];\n            if (r >= 0 && r < m && c >= 0 && c < n && board[r][c] == 0) {\n                board[r][c] = 1;\n                q.addLast(r * n + c);\n                ++total;\n            }\n        }\n    }\n    return total;\n}
+case=2 3 1 => 3
+case=3 1 0 => 1
+case=1 1 2 => 1
+case=1 12 1 => 2
+case=3 3 4 => 9
+case=2 11 9 => 21
+run=int[] a = in.ints(); in.check(a.length == 3, "请输入行数、列数和数位和上限。"); return s.movingCount(in.range(a[0], 1, 12), in.range(a[1], 1, 12), in.range(a[2], 0, 20));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int movingCount(int m, int n, int k) { // 先按坐标的十进制数位和标记禁入格。再从原点开始广搜，每遇到未访问的合法邻格，就标记并加入队尾。
+        //< __view.begin("").scalar("m",m).scalar("n",n).scalar("k",k).show().quiz("网格一共有几格？", m*n, "行数乘列数。").step(START, "将网格改为一行十二列且上限为一，观察编号 10 的格子为什么满足数位限制却到不了。");
+        int[][] board = new int[m][n]; // 先将所有格标记为未访问。
+        //> __view.begin("").grid("board",board).scalar("m",m).scalar("n",n).scalar("k",k).show().step(UPDATE_VARIABLE, "先将所有格标记为未访问。");
+        for (int r = 0; r < m; ++r) { // 按行检查数位限制。
+        //> __view.begin("").grid("board",board,r,0).scalar("r",r).scalar("k",k).show().step(ENTER_LOOP, "按行检查数位限制。");
+            for (int c = 0; c < n; ++c) { // 定位当前列。
+            //> __view.begin("").grid("board",board,r,c).scalar("r",r).scalar("c",c).scalar("k",k).show().step(ENTER_LOOP, "定位当前列。");
+                int sum = r / 10 + r % 10 + c / 10 + c % 10; // 演示范围内行列编号均不超过两位，十位和个位分别相加。
+                //> __view.begin("").grid("board",board,r,c).scalar("r",r).scalar("c",c).scalar("k",k).scalar("sum",sum).show().step(UPDATE_VARIABLE, "演示范围内行列编号均不超过两位，十位和个位分别相加。");
+                board[r][c] = sum > k ? -1 : 0; // 超过阈值就标为禁入。
+                //> __view.begin("").grid("board",board,r,c).scalar("r",r).scalar("c",c).scalar("k",k).scalar("sum",sum).show().quiz("当前位置是否允许进入？", sum <= k, "数位和恰好等于阈值时也允许。").step(WRITE, "超过阈值就标为禁入。");
+            }
+        }
+        int[] delta = {-1, 0, 1, 0, -1}; // 相邻两个偏移依次表示上、右、下、左。
+        //> __view.begin("").lane("delta",ARRAY,delta).grid("board",board).show().step(UPDATE_VARIABLE, "相邻两个偏移依次表示上、右、下、左。");
+        Deque<Integer> q = new ArrayDeque<>(); // 队列保存已发现但未展开的格子。
+        //> __view.begin("").lane("q",QUEUE,q).grid("board",board).show().step(UPDATE_VARIABLE, "队列保存已发现但未展开的格子。");
+        board[0][0] = 1; // 原点的数位和为零，始终可达。
+        //> __view.begin("").grid("board",board,0,0).show().step(WRITE, "原点的数位和为零，始终可达。");
+        q.addLast(0); // 把原点放入队尾。
+        //> __view.begin("").lane("q",QUEUE,q).grid("board",board,0,0).show().step(ENQUEUE, "把原点放入队尾。");
+        int total = 1; // 已发现原点一格。
+        //> __view.begin("").lane("q",QUEUE,q).scalar("total",total).grid("board",board).show().step(UPDATE_VARIABLE, "已发现原点一格。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).scalar("total",total).grid("board",board).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int id = q.removeFirst(); // 取出一个待展开格子的编号。
+            //> __view.begin("").lane("q",QUEUE,q).scalar("id",id).scalar("total",total).grid("board",board).show().step(DEQUEUE, "取出一个待展开格子的编号。");
+            for (int p = 0; p < 4; ++p) { // 依次沿四个方向检查。
+            //> __view.begin("").lane("q",QUEUE,q).scalar("id",id).scalar("total",total).grid("board",board,id/n,id%n).scalar("p",p).show().step(ENTER_LOOP, "依次沿四个方向检查。");
+                int r = id / n + delta[p]; // 由编号还原行号并加偏移。
+                //> __view.begin("").lane("q",QUEUE,q).scalar("id",id).scalar("total",total).grid("board",board,id/n,id%n).scalar("p",p).scalar("r",r).show().step(UPDATE_VARIABLE, "由编号还原行号并加偏移。");
+                int c = id % n + delta[p+1]; // 由编号还原列号并加偏移。
+                //> __view.begin("").lane("q",QUEUE,q).scalar("id",id).scalar("total",total).grid("board",board,id/n,id%n).scalar("p",p).scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "由编号还原列号并加偏移。");
+                //< __view.begin("").lane("q",QUEUE,q).scalar("id",id).scalar("total",total).grid("board",board,id/n,id%n).scalar("p",p).scalar("r",r).scalar("c",c).show().step(COMPARE, "邻居必须在网格内、允许进入且尚未发现。");
+                if (r >= 0 && r < m && c >= 0 && c < n && board[r][c] == 0) { // 邻居必须在网格内、允许进入且尚未发现。
+                    board[r][c] = 1; // 立即标记，避免其他方向再次入队。
+                    //> __view.begin("").lane("q",QUEUE,q).grid("board",board,r,c).scalar("r",r).scalar("c",c).scalar("total",total).show().step(WRITE, "立即标记，避免其他方向再次入队。");
+                    q.addLast(r * n + c); // 将邻格编号放入队尾。
+                    //> __view.begin("").lane("q",QUEUE,q).grid("board",board,r,c).scalar("r",r).scalar("c",c).scalar("total",total).show().step(ENQUEUE, "将邻格编号放入队尾。");
+                    ++total; // 新到达一格。
+                    //> __view.begin("").lane("q",QUEUE,q).grid("board",board,r,c).scalar("r",r).scalar("c",c).scalar("total",total).show().step(UPDATE_VARIABLE, "新到达一格。");
+                }
+            }
+        }
+        //< __view.begin("").grid("board",board).scalar("total",total).show().step(RETURN_FUNCTION, "所有可达格子都已展开。");
+        return total; // 所有可达格子都已展开。
+    }

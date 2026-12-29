@@ -1,0 +1,69 @@
+name=数组的均值分割 · 按元素个数记录可达和
+topics=动态规划,哈希表
+lc=805
+slug=split-array-with-same-average
+difficulty=3
+format=输入一行非负整数，能分成两个非空等均值组时输出 true，否则输出 false。
+scene=在 1、2、3 中先尝试选一个数，再对更大的数组比较不同组大小对应的目标和。
+pre=若整体有 n 项，总和为 total，则选 k 项的目标和必须是 total 乘 k 再除以 n。余数不为零时，该组大小不可行。
+idea=按已选数量分层保存所有可达总和。每读一个数就逆序更新层数，把当前数加到前一层的每个和上。最终只检查大小不超过总数一半的非空组。
+proof=第 k 层的每个子集要么不选新数并保持原和，要么由原来第 k−1 层的一组再选新数形成。逆序更新确保每个位置至多用一次。合法分割必有一组大小不超过一半，且其均值等于整体均值。
+vars=limit 为需要检查的最大组大小，sums[k] 是选 k 项可达的所有和，x 为当前数字，target 为该层所需的总和乘 n。
+invariant=每轮结束后，所有层都恰好覆盖已扫描前缀内对应大小的子集和。零层只包含零。
+time=期望 O(n²(S+1)) 上界，S 为总和。每个数最多更新 n 层，每层可达和不超过 S+1 种。
+space=O(n(S+1)) 上界，按层保存不同的总和，实际仅分配可达状态。
+boundary=一项输入没有非空的较小组。总和为零时只要至少两项，就能在第一层找到零。
+mistakes=若从小到大更新层数，刚读取的元素可能被重复使用。目标和也不能直接向下取整，必须先验证整除。
+pitch=我用组大小和组内总和描述选择。逆序更新保证不重复选下标，再用整数乘法核对均值，避免浮点误差。
+template=public boolean splitArraySameAverage(int[] nums) {\n    int n = nums.length;\n    int total = 0;\n    for (int i = 0; i < n; ++i) {\n        total += nums[i];\n    }\n    int limit = n / 2;\n    List<Set<Integer>> sums = new ArrayList<>();\n    for (int k = 0; k <= limit; ++k) {\n        sums.add(new HashSet<>());\n    }\n    sums.get(0).add(0);\n    for (int i = 0; i < n; ++i) {\n        int x = nums[i];\n        for (int k = Math.min(limit, i + 1); k >= 1; --k) {\n            int before = sums.get(k).size();\n            for (int old : sums.get(k - 1)) {\n                sums.get(k).add(old + x);\n            }\n            int added = sums.get(k).size() - before;\n        }\n    }\n    for (int k = 1; k <= limit; ++k) {\n        int target = total * k;\n        if (target % n == 0 && sums.get(k).contains(target / n)) {\n            return true;\n        }\n    }\n    return false;\n}
+case=1 2 3 4 5 6 7 8 => true
+case=3 1 => false
+case=0 => false
+case=0 0 => true
+case=1 2 3 => true
+case=1 1 1 9 => false
+case=0 10000 5000 => true
+run=int[] a=in.ints(); in.range(a.length,1,14); for(int x:a) in.range(x,0,10000); return s.splitArraySameAverage(a);
+%%
+    public boolean splitArraySameAverage(int[] nums) { // 按元素个数记录可达和。
+        int n = nums.length; // 记录数组长度。
+        //> t.row("数组",nums).var("n",n).step(START,"两组的平均数都必须等于整个数组的平均数。");
+        int total = 0; // 准备统计总和。
+        //> t.var("total",total).step(UPDATE_VARIABLE,"开始求和。");
+        for (int i = 0; i < n; ++i) { // 依次读入各位置。
+            total += nums[i]; // 将当前值计入总和。
+            //> t.focus(i).var("total",total).quiz("现在读入的值是多少？",nums[i],"查看当前数组的高亮项。").step(READ,"前 "+(i+1)+" 项和为 "+total+"。");
+        }
+        int limit = n / 2; // 只需寻找较小的一组。
+        //> t.focus().var("limit",limit).step(SELECT_RANGE,"最多检查 "+limit+" 项组成的组。");
+        List<Set<Integer>> sums = new ArrayList<>(); // 每个组大小对应一层。
+        for (int k = 0; k <= limit; ++k) { // 从空集层开始分配。
+            sums.add(new HashSet<>()); // 各层分别去重。
+        }
+        sums.get(0).add(0); // 不选任何数只能得到零。
+        //> t.row("各层可达和种数",DP,sums.stream().mapToInt(Set::size).toArray()).focus(0).step(UPDATE_DP,"第零层初始只含总和零。");
+        for (int i = 0; i < n; ++i) { // 每个位置只处理一次。
+            int x = nums[i]; // 当前数可以选或不选。
+            //> t.use("数组").focus(i).var("x",x).step(READ,"准备加入 "+x+"。");
+            for (int k = Math.min(limit, i + 1); k >= 1; --k) { // 逆序更新防止重复使用。
+                int before = sums.get(k).size(); // 记录本层更新前的种类数。
+                //> t.var("k",k).step(READ,"即将扩展第 "+k+" 层。");
+                for (int old : sums.get(k - 1)) { // 枚举不含当前数的前一层总和。
+                    sums.get(k).add(old + x); // 保留已有结果并加入新的总和。
+                }
+                int added = sums.get(k).size() - before; // 计算本层新增的和数。
+                //> t.row("各层可达和种数",DP,sums.stream().mapToInt(Set::size).toArray()).focus(k).deps(k-1).step(UPDATE_DP,"加入当前数后，第 "+k+" 层新增 "+added+" 种和。");
+            }
+        }
+        for (int k = 1; k <= limit; ++k) { // 逐层核对目标。
+            int target = total * k; // 暂缓除法以免取整带来误差。
+            //> t.use("各层可达和种数").focus(k).var("target",target).step(UPDATE_VARIABLE,"选择 "+k+" 项时，需要总和乘 "+n+" 等于 "+target+"。");
+            //< t.step(COMPARE,"核对目标总和是否为整数并已在表中。");
+            if (target % n == 0 && sums.get(k).contains(target / n)) { // 目标必须整除且可达。
+                //< t.step(RETURN_FUNCTION,"选 "+k+" 个数能得到总和 "+(target/n)+"。");
+                return true; // 另一组也会得到相同平均数。
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"所有可能的较小组都无法达到目标。");
+        return false; // 没有可行的组大小。
+    }

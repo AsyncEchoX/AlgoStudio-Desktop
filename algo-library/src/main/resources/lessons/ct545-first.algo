@@ -1,0 +1,65 @@
+name=数组的度 · 首次下标与频次同步更新
+topics=哈希表,数组与双指针
+format=输入一行空格分隔的非负整数，输出与原数组同度的最短连续子数组长度。
+lc=697
+slug=degree-of-an-array
+difficulty=1
+boundary=输入数组含 1 至 64 个整数，取值在 0 至 49999 之间。连续子数组不能跳过中间位置，长度包含左右两个端点。
+scene=先观察两个 2 把最短长度设为 2，再检查末尾的 1 追平频次后为何不能覆盖答案。
+pre=若一个值出现次数达到数组的度，覆盖它全部出现位置的最短连续区间就是第一次到最后一次出现的闭区间。
+idea=从左到右记录每个值首次出现的位置和累计频次。若当前值提高了度，就用它的跨度重置答案；若追平了度，就保留较短跨度。
+proof=加入一个元素后，只有它的出现次数会改变。刷新度时只有当前值能满足新度，追平时与原有最优跨度比较即可。归纳到完整数组就得到最短长度。
+vars=first 保存首次位置，count 存累计频次，degree 是前缀中的最大频次，best 为同度的最短跨度。
+invariant=扫描完每个前缀后，degree 和 best 分别等于该前缀的度和对应最短长度。
+time=期望 O(n)。每个位置只执行常数次哈希表操作。
+space=O(u)。两张表各记录 u 个不同的元素。
+mistakes=首次下标只写一次。若度上升，不能拿之前更小度的长度继续取最小值。
+pitch=我只关心每个值从第一次到最近一次出现的跨度。谁刷新度就重置答案，谁追平度就比较长度。
+template=public int findShortestSubArray(int[] nums) {\n    int n = nums.length;\n    int degree = 0;\n    int best = n;\n    Map<Integer, Integer> first = new LinkedHashMap<>();\n    Map<Integer, Integer> count = new LinkedHashMap<>();\n    for (int i = 0; i < n; ++i) {\n        int x = nums[i];\n        first.putIfAbsent(x, i);\n        int hits = count.merge(x, 1, Integer::sum);\n        int span = i - first.get(x) + 1;\n        if (hits > degree) {\n            degree = hits;\n            best = span;\n        }\n        if (hits == degree && span < best) {\n            best = span;\n        }\n    }\n    return best;\n}
+case=1 2 2 3 1 => 2
+case=1 2 2 3 1 4 2 => 6
+case=4 => 1
+case=5 4 3 2 1 => 1
+case=0 0 0 0 => 4
+case=1 2 3 1 2 3 => 4
+run=int[] a = in.ints(); in.range(a.length, 1, 64); for (int x : a) in.range(x, 0, 49999); return s.findShortestSubArray(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findShortestSubArray(int[] nums) { // 从左到右记录每个值首次出现的位置和累计频次。若当前值提高了度，就用它的跨度重置答案；若追平了度，就保留较短跨度。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "先观察两个 2 把最短长度设为 2，再检查末尾的 1 追平频次后为何不能覆盖答案。");
+        int n = nums.length; // 读取输入数组的长度。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().step(UPDATE_VARIABLE, "读取输入数组的长度。");
+        int degree = 0; // 空前缀的度先记为零。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("degree",degree).show().step(UPDATE_VARIABLE, "空前缀的度先记为零。");
+        int best = n; // 完整数组一定能满足自身的度。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("degree",degree).scalar("best",best).show().step(UPDATE_VARIABLE, "完整数组一定能满足自身的度。");
+        Map<Integer, Integer> first = new LinkedHashMap<>(); // 存储每个值第一次出现的位置。
+        //> __view.begin("").lane("nums",ARRAY,nums).lane("first",HASH,first).show().step(UPDATE_VARIABLE, "存储每个值第一次出现的位置。");
+        Map<Integer, Integer> count = new LinkedHashMap<>(); // 存储每个值迄今出现的次数。
+        //> __view.begin("").lane("nums",ARRAY,nums).lane("count",HASH,count).show().step(UPDATE_VARIABLE, "存储每个值迄今出现的次数。");
+        for (int i = 0; i < n; ++i) { // 考察新加入前缀的元素。
+        //> __view.begin("").lane("nums",ARRAY,nums,"i",i).lane("first",HASH,first).lane("count",HASH,count).scalar("degree",degree).scalar("best",best).scalar("i",i).show().step(ENTER_LOOP, "考察新加入前缀的元素。");
+            int x = nums[i]; // 取出当前元素。
+            //> __view.begin("").lane("nums",ARRAY,nums,"i",i).lane("first",HASH,first).lane("count",HASH,count).scalar("degree",degree).scalar("best",best).scalar("i",i).scalar("x",x).show().step(UPDATE_VARIABLE, "取出当前元素。");
+            first.putIfAbsent(x, i); // 只有第一次出现时才写下标。
+            //> __view.begin("").lane("nums",ARRAY,nums,"i",i).lane("first",HASH,first).lane("count",HASH,count).scalar("degree",degree).scalar("best",best).scalar("i",i).scalar("x",x).show().step(INSERT, "只有第一次出现时才写下标。");
+            int hits = count.merge(x, 1, Integer::sum); // 更新累计频次。
+            //> __view.begin("").lane("nums",ARRAY,nums,"i",i).lane("first",HASH,first).lane("count",HASH,count).scalar("degree",degree).scalar("best",best).scalar("i",i).scalar("x",x).scalar("hits",hits).show().quiz("当前值累计出现多少次？", hits, "加上当前位置的一次。").step(WRITE, "更新累计频次。");
+            int span = i - first.get(x) + 1; // 计算覆盖全部匹配项的闭区间长度。
+            //> __view.begin("").lane("nums",ARRAY,nums,"i",i).lane("first",HASH,first).lane("count",HASH,count).scalar("degree",degree).scalar("best",best).scalar("i",i).scalar("hits",hits).scalar("span",span).show().step(UPDATE_VARIABLE, "计算覆盖全部匹配项的闭区间长度。");
+            //< __view.begin("").lane("nums",ARRAY,nums,"i",i).lane("first",HASH,first).lane("count",HASH,count).scalar("degree",degree).scalar("best",best).scalar("i",i).scalar("hits",hits).scalar("span",span).show().step(COMPARE, "检查候选频次是否成为新纪录。");
+            if (hits > degree) { // 检查候选频次是否成为新纪录。
+                degree = hits; // 更新最大出现次数。
+                //> __view.begin("").lane("nums",ARRAY,nums,"i",i).lane("first",HASH,first).lane("count",HASH,count).scalar("degree",degree).scalar("best",best).scalar("i",i).scalar("hits",hits).scalar("span",span).show().step(UPDATE_VARIABLE, "更新最大出现次数。");
+                best = span; // 新的度使旧答案失效，重新记录长度。
+                //> __view.begin("").lane("nums",ARRAY,nums,"i",i).lane("first",HASH,first).lane("count",HASH,count).scalar("degree",degree).scalar("best",best).scalar("i",i).scalar("hits",hits).scalar("span",span).show().step(UPDATE_VARIABLE, "新的度使旧答案失效，重新记录长度。");
+            }
+            //< __view.begin("").lane("nums",ARRAY,nums,"i",i).lane("first",HASH,first).lane("count",HASH,count).scalar("degree",degree).scalar("best",best).scalar("i",i).scalar("hits",hits).scalar("span",span).show().step(COMPARE, "若度相同，选择更短的区间。");
+            if (hits == degree && span < best) { // 若度相同，选择更短的区间。
+                best = span; // 缩短同度区间。
+                //> __view.begin("").lane("nums",ARRAY,nums,"i",i).lane("first",HASH,first).lane("count",HASH,count).scalar("degree",degree).scalar("best",best).scalar("i",i).scalar("hits",hits).scalar("span",span).show().step(UPDATE_VARIABLE, "缩短同度区间。");
+            }
+        }
+        //< __view.begin("").lane("nums",ARRAY,nums).scalar("degree",degree).scalar("best",best).show().step(RETURN_FUNCTION, "返回同度区间的最短长度。");
+        return best; // 返回同度区间的最短长度。
+    }

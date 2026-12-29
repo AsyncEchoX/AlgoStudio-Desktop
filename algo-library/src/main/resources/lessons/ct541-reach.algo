@@ -1,0 +1,65 @@
+name=最长单词 · 前缀可达性动态规划
+topics=动态规划,字符串
+lc=1715
+slug=longest-word-lcci
+difficulty=2
+format=一行输入以空格分隔的单词，输出符合要求的最长单词，无解时输出空串。
+scene=给 catdog 的每个前缀做标记。读到 cat 后，检查余下的 dog 能否把标记传到词尾。
+pre=每次拼接一个非空单词，已完成前缀就会变长。长度为零的前缀无须选词即可达到。
+idea=对每个候选按长度递增计算前缀是否可达。枚举最后一段的起点，检查它之前的前缀与最后一段能否同时成立。排除一次使用整个候选的转移。
+proof=任意合法切分的最后一段都在词典中，且前缀也存在合法切分。反过来任何可达前缀接上一个词都会构成一种切分。禁止从零直接到词尾，故整词可达时至少使用两个词。
+vars=lexicon 是词典，w 为当前候选，n 是长度，ok[end] 表示长度为 end 的前缀可以拼成，start 表示最后一段起点。
+invariant=开始检查长度 end 时，所有更短前缀的可达状态均已确定。best 是已检查候选中的最优答案。
+time=期望 O(mL³)，m 个词各有 O(L²) 个区间，构造并查找一个片段至多需 O(L) 时间，L 为最大词长。
+space=O(mL+L)，包括词典内容、前缀表和临时片段。
+boundary=只有一个字母时没有合法分界。重复使用同一短词是允许的。
+mistakes=若不排除完整区间，词典中的每个单词都会匹配自身，即使只输入 cat 也会错误地成功。
+pitch=我按前缀长度向右推进，每次寻找可用的最后一段。把整词自用这条路径去掉，末端可达就意味着真正拼接过。
+template=public String longestWord(String[] words) {\n    Set<String> lexicon = new HashSet<>(Arrays.asList(words));\n    String best = "";\n    for (int i = 0; i < words.length; ++i) {\n        String w = words[i];\n        int n = w.length();\n        boolean[] ok = new boolean[n + 1];\n        ok[0] = true;\n        for (int end = 1; end <= n; ++end) {\n            for (int start = 0; start < end; ++start) {\n                if (ok[start] && end - start < n) {\n                    String part = w.substring(start, end);\n                    if (lexicon.contains(part)) {\n                        ok[end] = true;\n                        break;\n                    }\n                }\n            }\n        }\n        if (ok[n]) {\n            if (n > best.length() || (n == best.length() && w.compareTo(best) < 0)) {\n                best = w;\n            }\n        }\n    }\n    return best;\n}
+case=dog cat dogcat catdog => catdog
+case=a aa aaa aaaa => aaaa
+case=cat cat => ""
+case=a b c abc => abc
+case=red sea redsea => redsea
+run=String[] a=in.words(); in.range(a.length,1,10); for(String w:a) in.check(w.matches("[a-z]{1,8}"),"单词应由一到八个小写字母组成。"); return s.longestWord(a);
+%%
+    public String longestWord(String[] words) { // 前缀可达性动态规划。
+        Set<String> lexicon = new HashSet<>(Arrays.asList(words)); // 将所有可用词放入集合。
+        //> t.row("词典",words).step(START,"每个候选都只能由更短的词拼接。");
+        String best = ""; // 没有找到可行词时保留空串。
+        //> t.var("best",best).step(UPDATE_VARIABLE,"先从空答案开始。");
+        for (int i = 0; i < words.length; ++i) { // 依次检查每个候选词。
+            String w = words[i]; // 取出当前单词。
+            //> t.use("词典").focus(i).row("候选",STRING,w).var("w",w).step(READ,"尝试拆分 "+w+"。");
+            int n = w.length(); // 记录长度。
+            //> t.var("n",n).quiz("这个词至少有两个字母吗？",n>=2,"每一段都非空，所以成功拆分至少需要两个字母。").step(UPDATE_VARIABLE,"候选长度为 "+n+"。");
+            boolean[] ok = new boolean[n + 1]; // 各前缀初始尚未到达。
+            //> t.row("可达前缀",DP,ok).step(UPDATE_VARIABLE,"为每个前缀保留一个可达标记。");
+            ok[0] = true; // 空前缀可达。
+            //> t.row("可达前缀",DP,ok).focus(0).step(UPDATE_DP,"从长度零出发。");
+            for (int end = 1; end <= n; ++end) { // 依次确定各前缀能否拼出。
+                for (int start = 0; start < end; ++start) { // 枚举上一段的终点。
+                    //< t.use("候选").range(start,end).use("可达前缀").focus(end).deps(start).step(COMPARE,"检查前缀 "+start+" 能否继续，并排除整词。");
+                    if (ok[start] && end - start < n) { // 前缀须可达，且不能选取整词。
+                        String part = w.substring(start, end); // 截取候选的最后一段。
+                        //> t.var("part",part).step(READ,"查找词段 "+part+"。");
+                        if (lexicon.contains(part)) { // 该片段是可用单词。
+                            ok[end] = true; // 标记更长前缀可达。
+                            //> t.row("可达前缀",DP,ok).focus(end).deps(start).step(UPDATE_DP,"加入 "+part+" 后可到达长度 "+end+"。");
+                            break; // 别的起点不再改变可达性。
+                        }
+                    }
+                }
+            }
+            //< t.step(COMPARE,ok[n]?"词尾可达。":"无法用短词到达词尾。");
+            if (ok[n]) { // 整个词已由多个短词拼出。
+                //< t.step(COMPARE,"拆分成功，比较长度与字典序。");
+                if (n > best.length() || (n == best.length() && w.compareTo(best) < 0)) { // 优先长词，同长时取字典序较小的词。
+                    best = w; // 用更优候选覆盖答案。
+                    //> t.var("best",best).step(WRITE,"最佳单词更新为 "+best+"。");
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,best.isEmpty()?"没有可拆分的词。":"选出 "+best+"。");
+        return best; // 返回最佳单词或空串。
+    }

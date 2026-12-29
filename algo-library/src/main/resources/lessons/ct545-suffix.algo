@@ -1,0 +1,69 @@
+name=数组的度 · 逐个起点核对后缀
+topics=哈希表,数组与双指针
+format=输入一行空格分隔的非负整数，输出与原数组同度的最短连续子数组长度。
+lc=697
+slug=degree-of-an-array
+difficulty=1
+boundary=输入数组含 1 至 64 个整数，取值在 0 至 49999 之间。连续子数组不能跳过中间位置，长度包含左右两个端点。
+scene=比较数组中 1 与 2 的首尾距离，观察从第二次出现开始扫描会遗漏哪些位置。
+pre=达到原数组的度必须完整覆盖某个出现最频繁的值。即使不建表，也可以逐个尝试候选值。
+idea=从每个位置开始向右统计与起点相同的元素，并记下最后匹配处。先按次数取最大，再在并列时取最短跨度。
+proof=每个值的首次位置总会被枚举，此时可以数出它的全部次数。其他起点至多得到更少次数。最终最大次数必为原数组的度，达到该次数的起点必是对应值的首次位置。
+vars=left 是候选的起点，right 扫描后缀，last 为最后匹配位置，hits 为匹配数。degree 和 best 汇总候选。
+invariant=扫描每个后缀时，hits 统计已检查部分中的匹配数，last 保留最近一次匹配位置。
+time=O(n²)。所有起点的后缀长度之和为 n(n+1)/2。
+space=O(1)。仅保存端点、计数和当前最优结果。
+mistakes=不应把匹配数当作区间长度。两次相同元素之间的其他内容也必须包含在连续子数组中。
+pitch=我轮流假设每个位置是最常见元素第一次出现的位置，向右统计次数和跨度，用平方时间换取常数辅助空间。
+template=public int findShortestSubArray(int[] nums) {\n    int n = nums.length;\n    int degree = 0;\n    int best = n;\n    for (int left = 0; left < n; ++left) {\n        int last = left;\n        int hits = 1;\n        for (int right = left + 1; right < n; ++right) {\n            if (nums[left] == nums[right]) {\n                ++hits;\n                last = right;\n            }\n        }\n        int span = last - left + 1;\n        if (hits > degree) {\n            degree = hits;\n            best = span;\n        }\n        if (hits == degree && span < best) {\n            best = span;\n        }\n    }\n    return best;\n}
+case=1 2 2 3 1 => 2
+case=1 2 2 3 1 4 2 => 6
+case=4 => 1
+case=5 4 3 2 1 => 1
+case=0 0 0 0 => 4
+case=1 2 3 1 2 3 => 4
+run=int[] a = in.ints(); in.range(a.length, 1, 64); for (int x : a) in.range(x, 0, 49999); return s.findShortestSubArray(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findShortestSubArray(int[] nums) { // 从每个位置开始向右统计与起点相同的元素，并记下最后匹配处。先按次数取最大，再在并列时取最短跨度。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "比较数组中 1 与 2 的首尾距离，观察从第二次出现开始扫描会遗漏哪些位置。");
+        int n = nums.length; // 读取输入数组的长度。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().step(UPDATE_VARIABLE, "读取输入数组的长度。");
+        int degree = 0; // 空前缀的度先记为零。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("degree",degree).show().step(UPDATE_VARIABLE, "空前缀的度先记为零。");
+        int best = n; // 完整数组一定能满足自身的度。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("degree",degree).scalar("best",best).show().step(UPDATE_VARIABLE, "完整数组一定能满足自身的度。");
+        for (int left = 0; left < n; ++left) { // 选择一个候选值的起始位置。
+        //> __view.begin("").lane("nums",ARRAY,nums,"left",left).scalar("left",left).scalar("degree",degree).scalar("best",best).show().step(ENTER_LOOP, "选择一个候选值的起始位置。");
+            int last = left; // 最初的匹配就在起点。
+            //> __view.begin("").lane("nums",ARRAY,nums,"left",left).scalar("left",left).scalar("degree",degree).scalar("best",best).scalar("last",last).show().step(UPDATE_VARIABLE, "最初的匹配就在起点。");
+            int hits = 1; // 起点本身算作一次匹配。
+            //> __view.begin("").lane("nums",ARRAY,nums,"left",left).scalar("left",left).scalar("degree",degree).scalar("best",best).scalar("hits",hits).show().step(UPDATE_VARIABLE, "起点本身算作一次匹配。");
+            for (int right = left + 1; right < n; ++right) { // 检查起点右边的元素。
+            //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("last",last).scalar("hits",hits).show().step(ENTER_LOOP, "检查起点右边的元素。");
+                //< __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("last",last).scalar("hits",hits).show().step(COMPARE, "只有与起点相同的元素才增加次数。");
+                if (nums[left] == nums[right]) { // 只有与起点相同的元素才增加次数。
+                    ++hits; // 增加一次匹配。
+                    //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("last",last).scalar("hits",hits).show().step(UPDATE_VARIABLE, "增加一次匹配。");
+                    last = right; // 更新最右匹配位置。
+                    //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("last",last).scalar("hits",hits).show().step(MOVE_POINTER, "更新最右匹配位置。");
+                }
+            }
+            int span = last - left + 1; // 闭区间长度包含两个端点。
+            //> __view.begin("").lane("nums",ARRAY,nums,"left",left).scalar("left",left).scalar("degree",degree).scalar("best",best).scalar("last",last).scalar("hits",hits).scalar("span",span).show().quiz("当前跨度是多少？", span, "右端减左端再加一。").step(UPDATE_VARIABLE, "闭区间长度包含两个端点。");
+            //< __view.begin("").lane("nums",ARRAY,nums,"left",left).scalar("left",left).scalar("degree",degree).scalar("best",best).scalar("hits",hits).scalar("span",span).show().step(COMPARE, "检查候选频次是否成为新纪录。");
+            if (hits > degree) { // 检查候选频次是否成为新纪录。
+                degree = hits; // 更新最大出现次数。
+                //> __view.begin("").lane("nums",ARRAY,nums,"left",left).scalar("left",left).scalar("degree",degree).scalar("best",best).scalar("hits",hits).scalar("span",span).show().step(UPDATE_VARIABLE, "更新最大出现次数。");
+                best = span; // 新的度使旧答案失效，重新记录长度。
+                //> __view.begin("").lane("nums",ARRAY,nums,"left",left).scalar("left",left).scalar("degree",degree).scalar("best",best).scalar("hits",hits).scalar("span",span).show().step(UPDATE_VARIABLE, "新的度使旧答案失效，重新记录长度。");
+            }
+            //< __view.begin("").lane("nums",ARRAY,nums,"left",left).scalar("left",left).scalar("degree",degree).scalar("best",best).scalar("hits",hits).scalar("span",span).show().step(COMPARE, "若度相同，选择更短的区间。");
+            if (hits == degree && span < best) { // 若度相同，选择更短的区间。
+                best = span; // 缩短同度区间。
+                //> __view.begin("").lane("nums",ARRAY,nums,"left",left).scalar("left",left).scalar("degree",degree).scalar("best",best).scalar("hits",hits).scalar("span",span).show().step(UPDATE_VARIABLE, "缩短同度区间。");
+            }
+        }
+        //< __view.begin("").lane("nums",ARRAY,nums).scalar("degree",degree).scalar("best",best).show().step(RETURN_FUNCTION, "返回同度区间的最短长度。");
+        return best; // 返回同度区间的最短长度。
+    }

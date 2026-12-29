@@ -1,0 +1,54 @@
+name=连续差相同的数字 · 深度优先枚举末位
+topics=递归与回溯
+format=第一行输入位数 n，第二行输入差值 k。按数值从小到大输出列表。
+boundary=演示限制为 2 至 4 位，k 介于 0 与 9 之间，首位以外允许出现零。
+template=public List<Integer> numsSameConsecDiff(int n, int k) {\n    List<Integer> out = new ArrayList<>();\n    for (int i = 1; i <= 9; i++) {\n        visit(i, n - 1, k, out);\n    }\n    return out;\n}\n\nprivate void visit(int x, int left, int k, List<Integer> out) {\n    if (left == 0) {\n        out.add(x);\n        return;\n    }\n    for (int d = 0; d <= 9; d++) {\n        if (Math.abs(x % 10 - d) == k) {\n            visit(x * 10 + d, left - 1, k, out);\n        }\n    }\n    return;\n}
+lc=967
+difficulty=2
+slug=numbers-with-same-consecutive-differences
+scene=固定首位 7，尝试零到九的候选并跟踪何时找到 707。
+pre=用剩余位数控制递归深度，只有当前最后两位满足要求时才继续。
+idea=从每个非零首位分别出发，逐个试探下一个数位。满足相邻差才递归，位数足够就保存。
+proof=每个结果对应唯一的数位选择路径，所有合法路径都通过逐位检查。按候选升序搜索且结果长度固定，所以输出无重复且有序。
+vars=x 为当前数，left 为还需追加的位数，d 为试探数位，out 保存结果。
+invariant=递归入口的所有相邻数位均满足差值条件。
+time=O(10×2^n)。每个前缀检查十个数字，仅至多两支能继续。
+space=O(n)。递归深度等于位数，不计输出。
+mistakes=必须在剩余位数为零时立即返回，否则还会继续追加。差值使用绝对值。
+pitch=我逐位试填数字，先满足局部差值才能走深一层，这样天然不会重复。
+case=3|7 => [181, 292, 707, 818, 929]
+case=2|9 => [90]
+case=2|0 => [11, 22, 33, 44, 55, 66, 77, 88, 99]
+case=4|9 => [9090]
+run=int n=in.range(in.num(),2,4); int k=in.range(in.num(),0,9); return s.numsSameConsecDiff(n,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> numsSameConsecDiff(int n, int k) { // 构造相邻数位差值固定的整数。
+        //< __view.begin("").scalar("n", n).scalar("k", k).show().step(START, "准备存储合格结果。");
+        List<Integer> out = new ArrayList<>(); // 准备存储合格结果。
+        for (int i = 1; i <= 9; i++) { // 首位只能从一到九选择。
+            //< __view.begin("").scalar("i", i).scalar("n", n).scalar("k", k).lane("out", RESULT, out).show().step(READ, "确定首位后还需填剩余数位。");
+            visit(i, n - 1, k, out); // 确定首位后还需填剩余数位。
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回完成的所有路径。");
+        return out; // 返回完成的所有路径。
+    }
+
+    private void visit(int x, int left, int k, List<Integer> out) { // 向当前数后面补足剩余数位。
+        //< t.enter("visit", ""); __view.begin("").scalar("x", x).scalar("left", left).scalar("k", k).lane("out", RESULT, out).show().step(ENTER_FUNCTION, "剩余位数决定是否结束。");
+        if (left == 0) { // 剩余位数决定是否结束。
+            out.add(x); // 收集已经满足长度的结果。
+            //> __view.begin("").scalar("x", x).lane("out", RESULT, out).show().step(INSERT, "收集已经满足长度的结果。");
+            //< __view.begin("").scalar("x", x).lane("out", RESULT, out).show().leave(x).step(RETURN_FUNCTION, "本条路径结束。");
+            return; // 本条路径结束。
+        }
+        for (int d = 0; d <= 9; d++) { // 从小到大尝试每个数字。
+            //< __view.begin("").scalar("x", x).scalar("left", left).scalar("d", d).scalar("k", k).show().quiz("可以追加该数字吗？", Math.abs(x%10-d)==k, "仅当末位与候选的绝对差正确时向下。").step(COMPARE, "仅当末位与候选的绝对差正确时向下。");
+            if (Math.abs(x % 10 - d) == k) { // 仅当末位与候选的绝对差正确时向下。
+                //< __view.begin("").scalar("x", x).scalar("d", d).scalar("left", left).lane("out", RESULT, out).show().step(READ, "在末尾追加一位，剩余位数减一。");
+                visit(x * 10 + d, left - 1, k, out); // 在末尾追加一位，剩余位数减一。
+            }
+        }
+        //< __view.begin("").scalar("x", x).scalar("left", left).lane("out", RESULT, out).show().leave("完成").step(RETURN_FUNCTION, "本前缀的所有后继已试完。");
+        return; // 本前缀的所有后继已试完。
+    }

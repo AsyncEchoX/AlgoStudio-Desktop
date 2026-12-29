@@ -108,6 +108,8 @@ public record Problem(int number,String slug,boolean related) {
             case "zui-xiao-tiao-yue-ci-shu" -> "LCP 09";
             case "intersection-of-two-linked-lists-lcci" -> "面试题 02.07";
             case "calculator-lcci" -> "面试题 16.26";
+            case "longest-word-lcci" -> "面试题 17.15";
+            case "ji-qi-ren-de-yun-dong-fan-wei-lcof" -> "LCR 130";
             default -> Integer.toString(number);
         };
     }
@@ -194,6 +196,7 @@ public record Problem(int number,String slug,boolean related) {
             case "补充题12" -> p.related() && p.slug().equals("successor-lcci");
             case "补充题11" -> p.related() && p.slug().equals("reverse-words-in-a-string");
             case "剑指 Offer 67" -> p.code().equals("LCR 192");
+            case "剑指 Offer 13" -> p.code().equals("LCR 130");
             default -> key.equals(p.code());
         };
     }

@@ -1,0 +1,65 @@
+name=自定义字符串排序 · 优先级表与插入排序
+topics=字符串,哈希表
+format=第一行输入 order，第二行输入 s。输出重排后的字符串，保留所有重复字母。
+lc=791
+slug=custom-sort-string
+difficulty=2
+boundary=order 和 s 仅含小写英文字母。order 长度 1 至 26，字符互异。s 长度 1 至 48，可以含重复字母。
+scene=为 e 和 c 赋予不同优先级，观察插入 c 时前面的哪些字符会被依次向右移动。
+pre=插入排序在每一步都保持一个有序前缀。自定义次序只需要改变字母之间的比较依据。
+idea=给顺序串中的字母依次分配较小的优先级，其他字母保留较大的普通字母序优先级。逐个把新字符插入有序前缀。
+proof=优先级准确表达题目要求。插入时仅将更大优先级的字符右移，空位左侧优先级不大于新字符，右侧均更大。每轮增加一个有序位置，最终全部有序。
+vars=rank 记录字母优先级，a 是可移动的字符序列，key 保留本轮要插入的字符，j 指向当前空位。
+invariant=每轮插入前，前 i 个字符已按自定义优先级排好，且未改变它们的出现次数。
+time=O(n²+L+26)。L 为顺序串长度，逆序时排序 n 个字符要移动平方数量的元素。
+space=O(n)。使用一个可写的字符副本和固定长度的优先级表。
+mistakes=未指定字母的优先级必须大于所有已指定的优先级。移动元素之前先保存要插入的字符。
+pitch=我把自定义顺序转成整数优先级，再按优先级逐项插入。它能逐步展示字符移动过程，但较长输入上不如计数法。
+template=public String customSortString(String order, String s) {\n    int[] rank = new int[26];\n    for (int i = 0; i < 26; ++i) {\n        rank[i] = 26 + i;\n    }\n    int m = order.length();\n    for (int i = 0; i < m; ++i) {\n        rank[order.charAt(i) - 'a'] = i;\n    }\n    char[] a = s.toCharArray();\n    int n = a.length;\n    for (int i = 1; i < n; ++i) {\n        char key = a[i];\n        int j = i;\n        while (j > 0 && rank[a[j-1] - 'a'] > rank[key - 'a']) {\n            a[j] = a[j-1];\n            --j;\n        }\n        a[j] = key;\n    }\n    return new String(a);\n}
+case=cba|eabcdc => ccbade
+case=xyz|aaa => aaa
+case=a|a => a
+case=kqep|pekeq => kqeep
+case=zy|yxzyx => zyyxx
+run=String order = in.line(), text = in.line(); in.check(order.matches("[a-z]{1,26}") && order.chars().distinct().count() == order.length(), "顺序串必须由互异的小写字母组成。"); in.check(text.matches("[a-z]{1,48}"), "待排序串应由 1 至 48 个小写字母组成。"); return s.customSortString(order, text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String customSortString(String order, String s) { // 给顺序串中的字母依次分配较小的优先级，其他字母保留较大的普通字母序优先级。逐个把新字符插入有序前缀。
+        //< __view.begin("").lane("order",STRING,order).lane("s",STRING,s).show().quiz("最终输出有几个字符？", s.length(), "重排不增删字符。").step(START, "为 e 和 c 赋予不同优先级，观察插入 c 时前面的哪些字符会被依次向右移动。");
+        int[] rank = new int[26]; // 准备优先级表，数值越小越靠前。
+        //> __view.begin("").lane("rank",ARRAY,rank).lane("order",STRING,order).show().step(UPDATE_VARIABLE, "准备优先级表，数值越小越靠前。");
+        for (int i = 0; i < 26; ++i) { // 先为全部字母设定较大的默认优先级。
+        //> __view.begin("").lane("rank",ARRAY,rank,"i",i).scalar("i",i).show().step(ENTER_LOOP, "先为全部字母设定较大的默认优先级。");
+            rank[i] = 26 + i; // 默认优先级从 26 开始，按字母递增。
+            //> __view.begin("").lane("rank",ARRAY,rank,"i",i).scalar("i",i).show().step(WRITE, "默认优先级从 26 开始，按字母递增。");
+        }
+        int m = order.length(); // 读取顺序串长度。
+        //> __view.begin("").lane("order",STRING,order).scalar("m",m).show().step(UPDATE_VARIABLE, "读取顺序串长度。");
+        for (int i = 0; i < m; ++i) { // 处理顺序串中每个字母。
+        //> __view.begin("").lane("order",STRING,order,"i",i).scalar("i",i).lane("rank",ARRAY,rank).show().step(ENTER_LOOP, "处理顺序串中每个字母。");
+            rank[order.charAt(i) - 'a'] = i; // 用该字母在顺序串中的下标覆盖默认优先级。
+            //> __view.begin("").lane("order",STRING,order,"i",i).scalar("i",i).lane("rank",ARRAY,rank).show().quiz("新优先级是多少？", i, "指定字母使用下标作为优先级。").step(WRITE, "用该字母在顺序串中的下标覆盖默认优先级。");
+        }
+        char[] a = s.toCharArray(); // 把字符串复制到可以移动字符的序列。
+        //> __view.begin("").lane("a",ARRAY,a).lane("rank",ARRAY,rank).show().step(UPDATE_VARIABLE, "把字符串复制到可以移动字符的序列。");
+        int n = a.length; // 读取输入数组的长度。
+        //> __view.begin("").lane("a",ARRAY,a).scalar("n",n).show().step(UPDATE_VARIABLE, "读取输入数组的长度。");
+        for (int i = 1; i < n; ++i) { // 把当前字符插入左边已排序的前缀。
+        //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).show().step(ENTER_LOOP, "把当前字符插入左边已排序的前缀。");
+            char key = a[i]; // 先记下待插入字符。
+            //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).scalar("key",key).show().step(READ, "先记下待插入字符。");
+            int j = i; // 当前空位在待插入字符原来的位置。
+            //> __view.begin("").lane("a",ARRAY,a,"i",i,"j",j).scalar("i",i).scalar("j",j).scalar("key",key).lane("rank",ARRAY,rank).show().step(UPDATE_VARIABLE, "当前空位在待插入字符原来的位置。");
+            while (j > 0 && rank[a[j-1] - 'a'] > rank[key - 'a']) { // 左侧字符优先级数值更大，需要让出位置。
+            //> __view.begin("").lane("a",ARRAY,a,"i",i,"j",j).scalar("i",i).scalar("j",j).scalar("key",key).lane("rank",ARRAY,rank).show().step(ENTER_LOOP, "左侧字符优先级数值更大，需要让出位置。");
+                a[j] = a[j-1]; // 将左边字符右移一格。
+                //> __view.begin("").lane("a",ARRAY,a,"i",i,"j",j).scalar("i",i).scalar("j",j).scalar("key",key).lane("rank",ARRAY,rank).show().step(WRITE, "将左边字符右移一格。");
+                --j; // 空位向左移动一格。
+                //> __view.begin("").lane("a",ARRAY,a,"i",i,"j",j).scalar("i",i).scalar("j",j).scalar("key",key).lane("rank",ARRAY,rank).show().step(MOVE_POINTER, "空位向左移动一格。");
+            }
+            a[j] = key; // 把保存的字符填入正确位置。
+            //> __view.begin("").lane("a",ARRAY,a,"i",i,"j",j).scalar("i",i).scalar("j",j).scalar("key",key).lane("rank",ARRAY,rank).show().step(WRITE, "把保存的字符填入正确位置。");
+        }
+        //< __view.begin("").lane("a",ARRAY,a).lane("rank",ARRAY,rank).show().step(RETURN_FUNCTION, "返回插入排序的结果。");
+        return new String(a); // 返回插入排序的结果。
+    }

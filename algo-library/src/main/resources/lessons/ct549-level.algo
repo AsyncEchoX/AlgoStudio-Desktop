@@ -1,0 +1,54 @@
+name=连续差相同的数字 · 按位扩展合法前缀
+topics=递归与回溯
+format=第一行输入位数 n，第二行输入差值 k。按数值从小到大输出列表。
+boundary=演示限制为 2 至 4 位，k 介于 0 与 9 之间，首位以外允许出现零。
+template=public List<Integer> numsSameConsecDiff(int n, int k) {\n    List<Integer> level = new ArrayList<>();\n    for (int i = 1; i <= 9; i++) {\n        level.add(i);\n    }\n    for (int len = 1; len < n; len++) {\n        List<Integer> next = new ArrayList<>();\n        for (int x : level) {\n            int d = x % 10;\n            if (d >= k) {\n                next.add(x * 10 + d - k);\n            }\n            if (k > 0 && d + k < 10) {\n                next.add(x * 10 + d + k);\n            }\n        }\n        level = next;\n    }\n    return level;\n}
+lc=967
+difficulty=2
+slug=numbers-with-same-consecutive-differences
+scene=在前缀 18 的末尾尝试加七和减七，判断哪一条分支仍能生成三位数。
+pre=若前缀本身合法，增加一位只需检查最后一对数位。
+idea=从非零首位开始，按长度扩展。先尝试末位减 k，再尝试末位加 k，去掉越界和重复的候选。
+proof=每个合法长前缀去掉末位必是上一层中的合法前缀。扩展恰好考虑所有合法末位且不重复；父前缀和候选都按升序，因此每层有序。
+vars=level 保存当前长度的前缀，next 保存下一层，d 表示末位。
+invariant=每轮开始时已有全部指定长度的合法数，按升序排列。
+time=O(2^n)。每个前缀至多扩展出两个孩子，首位只有九种。
+space=O(2^n)。保存相邻两层的前缀。
+mistakes=差为零时加减得到同一个数，只能添加一次。首位不允许零，其余位置可以是零。
+pitch=我只扩展已经合法的前缀，每个数至多尝试两种末位，按层生成到指定长度为止。
+case=3|7 => [181, 292, 707, 818, 929]
+case=2|9 => [90]
+case=2|0 => [11, 22, 33, 44, 55, 66, 77, 88, 99]
+case=4|9 => [9090]
+run=int n=in.range(in.num(),2,4); int k=in.range(in.num(),0,9); return s.numsSameConsecDiff(n,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> numsSameConsecDiff(int n, int k) { // 构造相邻数位差值固定的整数。
+        //< __view.begin("").scalar("n", n).scalar("k", k).show().step(START, "准备非零首位。");
+        List<Integer> level = new ArrayList<>(); // 准备非零首位。
+        for (int i = 1; i <= 9; i++) { // 从一至九选择起点。
+            level.add(i); // 每个非零数位都能起头。
+            //> __view.begin("").lane("level", ARRAY, level).scalar("i", i).show().step(INSERT, "每个非零数位都能起头。");
+        }
+        for (int len = 1; len < n; len++) { // 每轮使数字长度增加一。
+            List<Integer> next = new ArrayList<>(); // 准备存放下一层。
+            //> __view.begin("").lane("level", ARRAY, level).lane("next", RESULT, next).show().step(WRITE, "准备存放下一层。");
+            for (int x : level) { // 依次扩展当前层。
+                int d = x % 10; // 取末位判断可选方向。
+                //> __view.begin("").scalar("d", d).scalar("x", x).scalar("k", k).lane("next", RESULT, next).show().quiz("减去差值后仍是合法数字吗？", d>=k, "取末位判断可选方向。").step(READ, "取末位判断可选方向。");
+                if (d >= k) { // 先尝试较小的候选。
+                    next.add(x * 10 + d - k); // 追加末位减差的结果。
+                    //> __view.begin("").scalar("x", x).scalar("d", d).scalar("k", k).lane("next", RESULT, next).show().step(INSERT, "追加末位减差的结果。");
+                }
+                //< __view.begin("").scalar("x", x).scalar("d", d).scalar("k", k).lane("next", RESULT, next).show().step(COMPARE, "跳过重复或超过九的候选。");
+                if (k > 0 && d + k < 10) { // 跳过重复或超过九的候选。
+                    next.add(x * 10 + d + k); // 追加较大的合法候选。
+                    //> __view.begin("").scalar("x", x).scalar("d", d).scalar("k", k).lane("next", RESULT, next).show().step(INSERT, "追加较大的合法候选。");
+                }
+            }
+            level = next; // 新的一层已经就绪。
+            //> __view.begin("").lane("level", ARRAY, level).show().step(WRITE, "新的一层已经就绪。");
+        }
+        //< __view.begin("").lane("level", RESULT, level).show().step(RETURN_FUNCTION, "所有前缀已达到指定位数。");
+        return level; // 所有前缀已达到指定位数。
+    }

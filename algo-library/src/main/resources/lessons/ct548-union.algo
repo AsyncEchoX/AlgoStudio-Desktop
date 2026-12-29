@@ -1,0 +1,104 @@
+name=机器人的运动范围 · 按大小合并相邻区域
+topics=图论,数组与双指针
+format=一行输入 m、n、k 三个以空格分隔的整数，输出可到达格子数。
+lc=130
+slug=ji-qi-ren-de-yun-dong-fan-wei-lcof
+difficulty=2
+boundary=三项均为整数。行数和列数分别为 1 至 12，行列下标从零开始。k 在 0 至 20 之间。只统计从原点连续走到的格子。
+scene=沿网格行序合并相邻的合法格，留意与原点隔开的区域是否会改变原点所在集合的大小。
+pre=两个合法相邻格可以互相到达。并查集通过代表节点跟踪连通区域，根节点还可记录集合大小。
+idea=按行扫描合法格，只与上方和左侧合法邻居合并。使用负数保存根的集合大小，最终返回原点所属集合的大小。
+proof=每条无向邻边恰有一次由靠下或靠右的端点处理。合并只连接互相可达的区域，反之任一合法路径上的相邻格最终都已合并，因而原点分量恰好对应可达区域。
+vars=board 标记禁入格，parent 对根记录负的集合大小，对非根记录父编号。a 和 b 沿父链接找到两端代表。
+invariant=每处理完一个格子，已经扫描的合法格按照已处理的邻边分成连通分量，各根记录准确的负大小。
+time=O(mn log(mn+1))。每个格子只尝试两次合并，小集合挂到大集合后节点深度至多为对数级。
+space=O(mn)。为每个格子保留一个父编号和通行标记。
+mistakes=合并前先比较根，两个格子已连通时不得重复相加。大小用负数保存，负值更小代表集合更大。
+pitch=我把能相互走到的格子并成一组，只处理已经出现的邻居，最后查原点所在组的格数就能得到可达格数。
+template=public int movingCount(int m, int n, int k) {\n    int[][] board = new int[m][n];\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            int sum = r / 10 + r % 10 + c / 10 + c % 10;\n            board[r][c] = sum > k ? -1 : 0;\n        }\n    }\n    int[] parent = new int[m * n];\n    Arrays.fill(parent, -1);\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            if (board[r][c] == 0) {\n                for (int p = 0; p < 2; ++p) {\n                    int u = r - (p == 0 ? 1 : 0);\n                    int v = c - (p == 1 ? 1 : 0);\n                    if (u >= 0 && v >= 0 && board[u][v] == 0) {\n                        int a = r * n + c;\n                        int b = u * n + v;\n                        while (parent[a] >= 0) {\n                            a = parent[a];\n                        }\n                        while (parent[b] >= 0) {\n                            b = parent[b];\n                        }\n                        if (a != b) {\n                            if (parent[a] > parent[b]) {\n                                int tmp = a;\n                                a = b;\n                                b = tmp;\n                            }\n                            parent[a] += parent[b];\n                            parent[b] = a;\n                        }\n                    }\n                }\n            }\n        }\n    }\n    int root = 0;\n    while (parent[root] >= 0) {\n        root = parent[root];\n    }\n    return -parent[root];\n}
+case=2 3 1 => 3
+case=3 1 0 => 1
+case=1 1 2 => 1
+case=1 12 1 => 2
+case=3 3 4 => 9
+case=2 11 9 => 21
+run=int[] a = in.ints(); in.check(a.length == 3, "请输入行数、列数和数位和上限。"); return s.movingCount(in.range(a[0], 1, 12), in.range(a[1], 1, 12), in.range(a[2], 0, 20));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int movingCount(int m, int n, int k) { // 按行扫描合法格，只与上方和左侧合法邻居合并。使用负数保存根的集合大小，最终返回原点所属集合的大小。
+        //< __view.begin("").scalar("m",m).scalar("n",n).scalar("k",k).show().quiz("网格一共有几格？", m*n, "行数乘列数。").step(START, "沿网格行序合并相邻的合法格，留意与原点隔开的区域是否会改变原点所在集合的大小。");
+        int[][] board = new int[m][n]; // 先将所有格标记为未访问。
+        //> __view.begin("").grid("board",board).scalar("m",m).scalar("n",n).scalar("k",k).show().step(UPDATE_VARIABLE, "先将所有格标记为未访问。");
+        for (int r = 0; r < m; ++r) { // 按行检查数位限制。
+        //> __view.begin("").grid("board",board,r,0).scalar("r",r).scalar("k",k).show().step(ENTER_LOOP, "按行检查数位限制。");
+            for (int c = 0; c < n; ++c) { // 定位当前列。
+            //> __view.begin("").grid("board",board,r,c).scalar("r",r).scalar("c",c).scalar("k",k).show().step(ENTER_LOOP, "定位当前列。");
+                int sum = r / 10 + r % 10 + c / 10 + c % 10; // 演示范围内行列编号均不超过两位，十位和个位分别相加。
+                //> __view.begin("").grid("board",board,r,c).scalar("r",r).scalar("c",c).scalar("k",k).scalar("sum",sum).show().step(UPDATE_VARIABLE, "演示范围内行列编号均不超过两位，十位和个位分别相加。");
+                board[r][c] = sum > k ? -1 : 0; // 超过阈值就标为禁入。
+                //> __view.begin("").grid("board",board,r,c).scalar("r",r).scalar("c",c).scalar("k",k).scalar("sum",sum).show().quiz("当前位置是否允许进入？", sum <= k, "数位和恰好等于阈值时也允许。").step(WRITE, "超过阈值就标为禁入。");
+            }
+        }
+        int[] parent = new int[m * n]; // 为每个格子保留一个并查集位置。
+        //> __view.begin("").lane("parent",ARRAY,parent).grid("board",board).show().step(UPDATE_VARIABLE, "为每个格子保留一个并查集位置。");
+        Arrays.fill(parent, -1); // 每格最初各自成组，根存负的大小。
+        //> __view.begin("").lane("parent",ARRAY,parent).show().step(WRITE, "每格最初各自成组，根存负的大小。");
+        for (int r = 0; r < m; ++r) { // 从上到下处理各行。
+        //> __view.begin("").grid("board",board,r,0).scalar("r",r).show().step(ENTER_LOOP, "从上到下处理各行。");
+            for (int c = 0; c < n; ++c) { // 从左到右扫描各列。
+            //> __view.begin("").grid("board",board,r,c).scalar("r",r).scalar("c",c).lane("parent",ARRAY,parent).show().step(ENTER_LOOP, "从左到右扫描各列。");
+                //< __view.begin("").grid("board",board,r,c).scalar("r",r).scalar("c",c).lane("parent",ARRAY,parent).show().step(COMPARE, "禁入格不参与合并。");
+                if (board[r][c] == 0) { // 禁入格不参与合并。
+                    for (int p = 0; p < 2; ++p) { // 先看上方，再看左侧。
+                    //> __view.begin("").grid("board",board,r,c).scalar("r",r).scalar("c",c).lane("parent",ARRAY,parent).scalar("p",p).show().step(ENTER_LOOP, "先看上方，再看左侧。");
+                        int u = r - (p == 0 ? 1 : 0); // 计算邻居所在行。
+                        //> __view.begin("").grid("board",board,r,c).scalar("r",r).scalar("c",c).lane("parent",ARRAY,parent).scalar("p",p).scalar("u",u).show().step(UPDATE_VARIABLE, "计算邻居所在行。");
+                        int v = c - (p == 1 ? 1 : 0); // 计算邻居所在列。
+                        //> __view.begin("").grid("board",board,r,c).scalar("r",r).scalar("c",c).lane("parent",ARRAY,parent).scalar("p",p).scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "计算邻居所在列。");
+                        //< __view.begin("").grid("board",board,r,c).scalar("r",r).scalar("c",c).lane("parent",ARRAY,parent).scalar("u",u).scalar("v",v).show().step(COMPARE, "只与存在且允许进入的邻居合并。");
+                        if (u >= 0 && v >= 0 && board[u][v] == 0) { // 只与存在且允许进入的邻居合并。
+                            int a = r * n + c; // 计算当前格编号。
+                            //> __view.begin("").grid("board",board,r,c).scalar("r",r).scalar("c",c).lane("parent",ARRAY,parent).scalar("a",a).show().step(UPDATE_VARIABLE, "计算当前格编号。");
+                            int b = u * n + v; // 计算邻格编号。
+                            //> __view.begin("").grid("board",board,r,c).scalar("r",r).scalar("c",c).lane("parent",ARRAY,parent).scalar("a",a).scalar("b",b).show().step(UPDATE_VARIABLE, "计算邻格编号。");
+                            while (parent[a] >= 0) { // 非负值是父节点编号。
+                            //> __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).scalar("a",a).scalar("b",b).grid("board",board,r,c,u,v).show().step(ENTER_LOOP, "非负值是父节点编号。");
+                                a = parent[a]; // 向父节点前进，直到找到根。
+                                //> __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).scalar("a",a).scalar("b",b).grid("board",board,r,c,u,v).show().step(MOVE_POINTER, "向父节点前进，直到找到根。");
+                            }
+                            while (parent[b] >= 0) { // 非负值是父节点编号。
+                            //> __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).scalar("a",a).scalar("b",b).grid("board",board,r,c,u,v).show().step(ENTER_LOOP, "非负值是父节点编号。");
+                                b = parent[b]; // 向父节点前进，直到找到根。
+                                //> __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).scalar("a",a).scalar("b",b).grid("board",board,r,c,u,v).show().step(MOVE_POINTER, "向父节点前进，直到找到根。");
+                            }
+                            //< __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).scalar("a",a).scalar("b",b).grid("board",board,r,c,u,v).show().step(COMPARE, "两个根不同时才需要合并。");
+                            if (a != b) { // 两个根不同时才需要合并。
+                                //< __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).scalar("a",a).scalar("b",b).grid("board",board,r,c,u,v).show().step(COMPARE, "负值越大集合越小，交换后让较大集合居前。");
+                                if (parent[a] > parent[b]) { // 负值越大集合越小，交换后让较大集合居前。
+                                    int tmp = a; // 暂存第一个根。
+                                    //> __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).scalar("a",a).scalar("b",b).grid("board",board,r,c,u,v).scalar("tmp",tmp).show().step(UPDATE_VARIABLE, "暂存第一个根。");
+                                    a = b; // 将较大的集合根放到前面。
+                                    //> __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).scalar("a",a).scalar("b",b).grid("board",board,r,c,u,v).scalar("tmp",tmp).show().step(UPDATE_VARIABLE, "将较大的集合根放到前面。");
+                                    b = tmp; // 把较小的集合根放到后面。
+                                    //> __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).scalar("a",a).scalar("b",b).grid("board",board,r,c,u,v).show().step(UPDATE_VARIABLE, "把较小的集合根放到后面。");
+                                }
+                                parent[a] += parent[b]; // 把两个集合的负大小相加。
+                                //> __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).scalar("a",a).scalar("b",b).grid("board",board,r,c,u,v).show().step(WRITE, "把两个集合的负大小相加。");
+                                parent[b] = a; // 将小集合的根接到大集合的根上。
+                                //> __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).scalar("a",a).scalar("b",b).grid("board",board,r,c,u,v).show().step(WRITE, "将小集合的根接到大集合的根上。");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        int root = 0; // 从原点对应的编号开始找代表。
+        //> __view.begin("").lane("parent",ARRAY,parent,"root",root).scalar("root",root).show().step(UPDATE_VARIABLE, "从原点对应的编号开始找代表。");
+        while (parent[root] >= 0) { // 还有父节点就继续向上。
+        //> __view.begin("").lane("parent",ARRAY,parent,"root",root).scalar("root",root).show().step(ENTER_LOOP, "还有父节点就继续向上。");
+            root = parent[root]; // 沿父链接移动。
+            //> __view.begin("").lane("parent",ARRAY,parent,"root",root).scalar("root",root).show().step(MOVE_POINTER, "沿父链接移动。");
+        }
+        //< __view.begin("").lane("parent",ARRAY,parent,"root",root).scalar("root",root).show().step(RETURN_FUNCTION, "根处的负数取反就是原点所在区域大小。");
+        return -parent[root]; // 根处的负数取反就是原点所在区域大小。
+    }

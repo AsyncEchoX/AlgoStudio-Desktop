@@ -1,0 +1,54 @@
+name=自定义字符串排序 · 按顺序依次清空频次桶
+topics=字符串,哈希表
+format=第一行输入 order，第二行输入 s。输出重排后的字符串，保留所有重复字母。
+lc=791
+slug=custom-sort-string
+difficulty=2
+boundary=order 和 s 仅含小写英文字母。order 长度 1 至 26，字符互异。s 长度 1 至 48，可以含重复字母。
+scene=观察顺序串 cba 如何先取走两个 c，再检查哪些桶留给普通字母序处理。
+pre=重排不会改变各字母的出现次数。固定字母表可直接用字母偏移量作为计数桶下标。
+idea=先统计输入中每个字母的出现次数，再按顺序串和完整字母表依次访问桶，把桶内字母全部输出并清空。
+proof=第一次访问某个字母时恰好写出全部副本，之后再访问对应桶也不会重复写。顺序串中的字母最先按指定顺序处理，其余字母在第二阶段按普通字母序处理。
+vars=freq 记录尚未输出的数量，sequence 先列顺序串再列完整字母表，out 按访问次序收集字母。
+invariant=每个字母已有输出次数与桶内剩余次数之和，始终等于该字母在原串中的出现次数。
+time=O(n+L+26)。n 为待排序串长度，L 为顺序串长度，每个字符只写出一次。
+space=O(1) 辅助空间。频次数组和访问顺序长度受固定字母表限制，结果缓冲和返回值为 O(n)。
+mistakes=顺序串中可能有没出现的字母。输出完对应字母后要将桶清空，否则第二次访问时会多输出。
+pitch=我按字母计数，再用题目给出的顺序清空对应桶。剩下的按普通字母序补齐，不会漏掉未指定顺序的字母。
+template=public String customSortString(String order, String s) {\n    int[] freq = new int[26];\n    for (char c : s.toCharArray()) {\n        ++freq[c - 'a'];\n    }\n    String sequence = order + "abcdefghijklmnopqrstuvwxyz";\n    StringBuilder out = new StringBuilder();\n    for (char c : sequence.toCharArray()) {\n        int x = c - 'a';\n        while (freq[x] > 0) {\n            out.append(c);\n            --freq[x];\n        }\n    }\n    return out.toString();\n}
+case=cba|eabcdc => ccbade
+case=xyz|aaa => aaa
+case=a|a => a
+case=kqep|pekeq => kqeep
+case=zy|yxzyx => zyyxx
+run=String order = in.line(), text = in.line(); in.check(order.matches("[a-z]{1,26}") && order.chars().distinct().count() == order.length(), "顺序串必须由互异的小写字母组成。"); in.check(text.matches("[a-z]{1,48}"), "待排序串应由 1 至 48 个小写字母组成。"); return s.customSortString(order, text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String customSortString(String order, String s) { // 先统计输入中每个字母的出现次数，再按顺序串和完整字母表依次访问桶，把桶内字母全部输出并清空。
+        //< __view.begin("").lane("order",STRING,order).lane("s",STRING,s).show().quiz("最终输出有几个字符？", s.length(), "重排不增删字符。").step(START, "观察顺序串 cba 如何先取走两个 c，再检查哪些桶留给普通字母序处理。");
+        int[] freq = new int[26]; // 为每个小写字母保留频次。
+        //> __view.begin("").lane("s",STRING,s).lane("freq",ARRAY,freq).show().step(UPDATE_VARIABLE, "为每个小写字母保留频次。");
+        for (char c : s.toCharArray()) { // 读取一个待排序字母。
+        //> __view.begin("").lane("s",STRING,s).lane("freq",ARRAY,freq).scalar("c",c).show().step(READ, "读取一个待排序字母。");
+            ++freq[c - 'a']; // 对应频次加一。
+            //> __view.begin("").lane("freq",ARRAY,freq,"c",c-'a').scalar("c",c).show().quiz("刚读到的字母出现过几次？", freq[c-'a'], "将本次出现也统计在内。").step(WRITE, "对应频次加一。");
+        }
+        String sequence = order + "abcdefghijklmnopqrstuvwxyz"; // 先按自定义顺序，再按完整字母表访问。
+        //> __view.begin("").lane("sequence",STRING,sequence).lane("freq",ARRAY,freq).show().step(UPDATE_VARIABLE, "先按自定义顺序，再按完整字母表访问。");
+        StringBuilder out = new StringBuilder(); // 创建空结果。
+        //> __view.begin("").lane("out",RESULT,out).lane("freq",ARRAY,freq).show().step(UPDATE_VARIABLE, "创建空结果。");
+        for (char c : sequence.toCharArray()) { // 准备清空当前字母的桶。
+        //> __view.begin("").lane("out",RESULT,out).lane("freq",ARRAY,freq).scalar("c",c).show().step(READ, "准备清空当前字母的桶。");
+            int x = c - 'a'; // 计算字母下标。
+            //> __view.begin("").lane("freq",ARRAY,freq,"x",x).lane("out",RESULT,out).scalar("c",c).scalar("x",x).show().step(UPDATE_VARIABLE, "计算字母下标。");
+            while (freq[x] > 0) { // 桶里还有该字母时继续输出。
+            //> __view.begin("").lane("freq",ARRAY,freq,"x",x).lane("out",RESULT,out).scalar("c",c).scalar("x",x).show().step(ENTER_LOOP, "桶里还有该字母时继续输出。");
+                out.append(c); // 在结果末尾写入一个副本。
+                //> __view.begin("").lane("freq",ARRAY,freq,"x",x).lane("out",RESULT,out).scalar("c",c).scalar("x",x).show().step(WRITE, "在结果末尾写入一个副本。");
+                --freq[x]; // 剩余待输出数量减一。
+                //> __view.begin("").lane("freq",ARRAY,freq,"x",x).lane("out",RESULT,out).scalar("c",c).scalar("x",x).show().step(WRITE, "剩余待输出数量减一。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).lane("freq",ARRAY,freq).show().step(RETURN_FUNCTION, "返回清空全部桶后的字符串。");
+        return out.toString(); // 返回清空全部桶后的字符串。
+    }

@@ -1,0 +1,67 @@
+name=数组的均值分割 · 固定一项后折半搜索
+topics=技巧,哈希表
+lc=805
+slug=split-array-with-same-average
+difficulty=3
+format=输入一行非负整数，能分成两个非空等均值组时输出 true，否则输出 false。
+scene=先锁定数组最后一项归第二组。观察前面各项偏离平均数的方向，尝试在两半中找到互相抵消的组合。
+pre=若两组均值相同，就都等于整体均值。将每个数变成它与整体均值之差的 n 倍，目标组的变换和必为零。
+idea=固定末项不选。对余下位置分成两半，分别用位标记枚举非空子集。先保存左半的和，右半查找相反数，并单独接受任一半的零和。
+proof=任何合法分割都有一组不含末项，选择它即可避免误选全集。一个大小 k 的子集变换后总和为零，恰等价于其原始和乘 n 等于 k 倍总和。左、右两半单独成组或各取非空部分涵盖所有可能，且另一组必含末项。
+vars=mid 是左半长度，left 保存左半非空子集的变换和。side 指定当前半区，offset 和 width 是起点和长度，mask 选择下标，sum 是当前和。
+invariant=进入右半时，左半的所有非空和已经保存，且没有单独为零的和。每个右半子集只需查找自己的相反数。
+time=期望 O(n·2^(n/2))，两半各枚举约 2^(n/2) 个子集，每个最多检查 n 个位置。
+space=O(2^(n/2))，仅保存左半不同的和。演示范围内各项乘积与累计和都在 32 位有符号范围内。
+boundary=只有一个元素时没有可选位置。若某个单独元素等于平均数且另一组非空，就可以立即成功。
+mistakes=若允许两半都取空集，会让所有输入错误通过。若不留出末项，全集也会产生伪解。
+pitch=我把等均值改写成整数和为零，先给另一组留出一项，再把剩下的位置分成两半，通过相反数找出可抵消的选择。
+template=public boolean splitArraySameAverage(int[] nums) {\n    int n = nums.length;\n    int total = 0;\n    for (int i = 0; i < n; ++i) {\n        total += nums[i];\n    }\n    int mid = (n - 1) / 2;\n    Set<Integer> left = new HashSet<>();\n    for (int side = 0; side < 2; ++side) {\n        int offset = side == 0 ? 0 : mid;\n        int width = side == 0 ? mid : n - 1 - mid;\n        for (int mask = 1; mask < (1 << width); ++mask) {\n            int sum = 0;\n            for (int j = 0; j < width; ++j) {\n                if ((mask & (1 << j)) != 0) {\n                    sum += n * nums[offset + j] - total;\n                }\n            }\n            if (sum == 0 || (side == 1 && left.contains(-sum))) {\n                return true;\n            }\n            if (side == 0) {\n                left.add(sum);\n            }\n        }\n    }\n    return false;\n}
+case=1 2 3 4 5 6 7 8 => true
+case=3 1 => false
+case=0 => false
+case=0 0 => true
+case=1 2 3 => true
+case=1 1 1 9 => false
+case=0 10000 5000 => true
+run=int[] a=in.ints(); in.range(a.length,1,14); for(int x:a) in.range(x,0,10000); return s.splitArraySameAverage(a);
+%%
+    public boolean splitArraySameAverage(int[] nums) { // 固定一项后折半搜索。
+        int n = nums.length; // 记录数组长度。
+        //> t.row("数组",nums).var("n",n).step(START,"两组的平均数都必须等于整个数组的平均数。");
+        int total = 0; // 准备统计总和。
+        //> t.var("total",total).step(UPDATE_VARIABLE,"开始求和。");
+        for (int i = 0; i < n; ++i) { // 依次读入各位置。
+            total += nums[i]; // 将当前值计入总和。
+            //> t.focus(i).var("total",total).quiz("现在读入的值是多少？",nums[i],"查看当前数组的高亮项。").step(READ,"前 "+(i+1)+" 项和为 "+total+"。");
+        }
+        int mid = (n - 1) / 2; // 保留末项后划分两半。
+        //> t.focus(n-1).var("mid",mid).step(SELECT_RANGE,"固定最后一个数归另一组，左半长度为 "+mid+"。");
+        Set<Integer> left = new HashSet<>(); // 保存左半非空子集的和。
+        //> t.row("左半和",HASH,left).step(UPDATE_VARIABLE,"初始集合为空，不放入空集的和。");
+        for (int side = 0; side < 2; ++side) { // 先建左表，再查右半。
+            int offset = side == 0 ? 0 : mid; // 确定这一半的起始位置。
+            int width = side == 0 ? mid : n - 1 - mid; // 末项始终不属于当前范围。
+            //> t.use("数组").range(offset,offset+width).focus().var("width",width).step(SELECT_RANGE,side==0?"先枚举左半。":"再检查右半。");
+            for (int mask = 1; mask < (1 << width); ++mask) { // 从一开始，排除空集。
+                int sum = 0; // 每个子集单独求和。
+                //> t.var("mask",mask).var("sum",sum).step(UPDATE_VARIABLE,"当前位标记为 "+mask+"。");
+                for (int j = 0; j < width; ++j) { // 逐位检查所选位置。
+                    if ((mask & (1 << j)) != 0) { // 该位为一表示选中。
+                        sum += n * nums[offset + j] - total; // 加入当前值偏离整体平均数的 n 倍。
+                        //> t.use("数组").focus(offset+j).var("sum",sum).step(UPDATE_VARIABLE,"加入下标 "+(offset+j)+"，变换和为 "+sum+"。");
+                    }
+                }
+                //< t.step(COMPARE,"检查自身是否为零或存在互补和。");
+                if (sum == 0 || (side == 1 && left.contains(-sum))) { // 当前半区独自达标，或可与左半抵消。
+                    //< t.step(RETURN_FUNCTION,sum==0?"当前子集均值等于整体。":"左右子集的变换和互相抵消。");
+                    return true; // 找到非空且非全集的零和组合。
+                }
+                if (side == 0) { // 仅左半需要存表。
+                    left.add(sum); // 相同的和只需保留一份。
+                    //> t.row("左半和",HASH,left).step(INSERT,"左半已有 "+left.size()+" 种变换和。");
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"没有非空的等均值分组。");
+        return false; // 所有选择都失败。
+    }

@@ -1472,6 +1472,23 @@ public final class RandomInputs {
             case "ct533-path" -> { int n=length(); yield encode(shape(values(n,0,50),0,n)); }
             case "ct536-sort" -> { int n=length(); yield encode(shape(values(n,0,20),0,n)); }
             case "ct538-calculator-ii" -> sample("calculator-ii");
+            case "ct541-reach" -> {
+                String a=word("abc",2), b=word("abc",3);
+                yield String.join(" ",a,b,b+a,a+b,word("abc",6));
+            }
+            case "ct542-symmetry" -> number(1,40);
+            case "ct546-halves" -> line(values(pick(2,10),0,12));
+            case "ct543-buckets" -> {
+                var order = new StringBuilder();
+                for (int i : distinct(pick(1, 6), 0, 5)) order.append((char)('a' + i));
+                yield lines(order, word("abcdefgh", length()));
+            }
+            case "ct545-first" -> line(values(length(), 0, 4));
+            case "ct548-reach" -> line(pick(1, 8), pick(1, 8), pick(0, 10));
+            case "ct544-connect-level-tail" -> line(values((1<<pick(2,4))-1,1,20));
+            case "ct547-reverse" -> sample("bst-difference-stack");
+            case "ct549-level" -> lines(pick(2,4),pick(0,9));
+            case "ct550-divisor" -> random.nextBoolean()?Integer.toString((int)Math.pow(3,pick(0,19))):number(-30,4000);
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

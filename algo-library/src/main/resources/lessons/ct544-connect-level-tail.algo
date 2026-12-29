@@ -1,0 +1,54 @@
+name=填充每个节点的下一个右侧节点指针 · 沿已连接层构建下一层
+topics=二叉树
+scene=给完美二叉树的每层孩子串成一条链，观察第 5 个节点如何连到另一位父节点的左孩子。
+format=一行完整层序，空树用 []。按层输出节点值，用 # 表示本层结束，同时检查 next 所指对象。
+pre=在完美二叉树中，一个有孩子的节点必然同时有左右孩子，同层的其他节点也都有两个孩子。
+idea=从每层的最左端出发，沿已有的 next 走到右端。先令左孩子指向右孩子，再让右孩子指向相邻父节点的左孩子。全部连好后，向下进入最左孩子。
+proof=根节点独成一层，起初 next 已正确。若本层的 next 依次连向右邻，则每对兄弟内部以及相邻两对兄弟之间的边都能直接得到。最后一个父节点没有右邻，其右孩子的 next 为空。这样就建立了下一层的全部连接。
+vars=level 是当前层最左节点，cur 在本层向右走，neighbor 保存相邻父节点。两类 next 分别连接同父和不同父的孩子。
+invariant=开始扫描一层前，该层的 next 全部正确。处理过的每位父节点的两个孩子也都已经连到正确位置。
+time=O(n)。每个节点作为父和子各被处理一次。
+space=O(1)。只有当前层与下一层的几个指针。
+boundary=至多输入 63 个层序位置。节点值可以重复，空树写 []。只填充 next，保留原左右孩子和节点值。
+mistakes=一般二叉树可能有空缺，此时不能直接取右邻的左孩子。本题允许同值节点，连接时始终按对象身份判断。
+pitch=完美二叉树中，左孩子的右邻是兄弟，右孩子的右邻由父节点的 next 决定。借助上一层已经写好的连接，只需几个指针就能构建下一层。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right, next;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode connect(TreeNode root) {\n    TreeNode level = root;\n    while (level != null && level.left != null) {\n        TreeNode cur = level;\n        while (cur != null) {\n            cur.left.next = cur.right;\n            TreeNode neighbor = cur.next;\n            cur.right.next = neighbor == null ? null : neighbor.left;\n            cur = neighbor;\n        }\n        level = level.left;\n    }\n    return root;\n}
+lc=116
+slug=populating-next-right-pointers-in-each-node
+difficulty=2
+case=1 2 3 4 5 6 7 => [1, #, 2, 3, #, 4, 5, 6, 7, #]
+case=[] => []
+case=5 => [5, #]
+case=2 2 2 => [2, #, 2, 2, #]
+run=String[] rootTokens = in.words(); in.check((rootTokens.length & (rootTokens.length + 1)) == 0 && !Arrays.asList(rootTokens).contains("null"), "请输入完美二叉树的完整层序。"); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); var treeResult=s.connect(root); List<String> result=new ArrayList<>(); Deque<Solution.TreeNode> pendingNodes=new ArrayDeque<>(); if (treeResult!=null) pendingNodes.add(treeResult); while (!pendingNodes.isEmpty()) {     int count=pendingNodes.size();     for (int j=0;j<count;j++) {         var u=pendingNodes.remove();         in.check(u.next==(j+1==count?null:pendingNodes.peek()),"同层指针指向有误。");         result.add(String.valueOf(u.val));         if (u.left!=null) pendingNodes.add(u.left);         if (u.right!=null) pendingNodes.add(u.right);     }     result.add("#"); } return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right, next; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode connect(TreeNode root) { // 沿已连好的父节点连接每一对孩子。
+        //< __view.begin("").node("root", root).linkedLevels((TreeNode u) -> u.val, q -> q.left, q -> q.right, q -> q.next).show().step(START, "从根节点开始，完美二叉树的每个非叶节点都有两个孩子。");
+        TreeNode level = root; // 根节点是第一层的最左端。
+        //> __view.begin("").node("root", root).node("level", level).linkedLevels((TreeNode u) -> u.val, q -> q.left, q -> q.right, q -> q.next).show().step(VISIT_NODE, "定位当前层最左节点。");
+        while (level != null && level.left != null) { // 空树或叶子层无需继续。
+            TreeNode cur = level; // 每一轮都从当前层的最左端扫描。
+            //> __view.begin("").node("root", root).node("level", level).node("cur", cur).linkedLevels((TreeNode u) -> u.val, q -> q.left, q -> q.right, q -> q.next).show().step(VISIT_NODE, "从左到右处理每个父节点。");
+            while (cur != null) { // 沿着已构建的连接访问本层。
+                cur.left.next = cur.right; // 同一父节点的两个孩子一定相邻。
+                //> __view.begin("").node("root", root).node("level", level).node("cur", cur).linkedLevels((TreeNode u) -> u.val, q -> q.left, q -> q.right, q -> q.next).show().step(UPDATE_EDGE, "连接同一父节点的左、右孩子。");
+                TreeNode neighbor = cur.next; // 本层的右邻可以直接查到。
+                //> __view.begin("").node("root", root).node("level", level).node("cur", cur).node("neighbor", neighbor).linkedLevels((TreeNode u) -> u.val, q -> q.left, q -> q.right, q -> q.next).show().quiz("右孩子还需要跨父连接吗？", neighbor != null, "父节点有右邻时，需要连接两组孩子。").step(VISIT_NODE, "读取相邻的父节点。");
+                cur.right.next = neighbor == null ? null : neighbor.left; // 跨父连接，或标记层尾。
+                //> __view.begin("").node("root", root).node("level", level).node("cur", cur).node("neighbor", neighbor).linkedLevels((TreeNode u) -> u.val, q -> q.left, q -> q.right, q -> q.next).show().step(UPDATE_EDGE, "有右邻就连接其左孩子，否则在本层末尾断开。");
+                cur = neighbor; // 换到右侧的父节点。
+                //> __view.begin("").node("root", root).node("level", level).node("cur", cur).linkedLevels((TreeNode u) -> u.val, q -> q.left, q -> q.right, q -> q.next).show().step(MOVE_POINTER, "继续沿当前层向右走。");
+            }
+            level = level.left; // 下一层已连好，转到它的最左端。
+            //> __view.begin("").node("root", root).node("level", level).linkedLevels((TreeNode u) -> u.val, q -> q.left, q -> q.right, q -> q.next).show().step(MOVE_POINTER, "进入下一层的左端。");
+        }
+        //< __view.begin("").node("root", root).node("level", level).linkedLevels((TreeNode u) -> u.val, q -> q.left, q -> q.right, q -> q.next).show().step(RETURN_FUNCTION, "所有同层连接均已写入。");
+        return root; // 返回输入的根节点，保留节点身份。
+    }
