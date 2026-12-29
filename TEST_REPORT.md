@@ -1,38 +1,39 @@
-# AlgoStudio 1.3.0 开发版测试记录
+# AlgoStudio 1.3.0 全榜开发版测试记录
 
-**2026-12-29 交接，发布验收尚未完成。** 此次提交保留源码、测试工具和已核实的结果。请从[云端交接](docs/CLOUD_HANDOFF.md)继续，暂缓升级用户电脑、打标签和发布安装包。正式版 1.2.0 的报告可以在[基线提交](https://github.com/AsyncEchoX/AlgoStudio-Desktop/blob/b4c146a13c4b740d3f59aae455aba932cd6f7a6a/TEST_REPORT.md)查看。
+[使用说明](USER_GUIDE.md) · [分批课程](docs/EXPANSION.md) · [Windows x64 分项记录](docs/reports/windows/README.md) · [复核入口](docs/CLOUD_HANDOFF.md) · [原始交接报告](https://github.com/AsyncEchoX/AlgoStudio-Desktop/blob/27ceac9cf1f5f159ced03326bbdfbbb0b5b06d70/TEST_REPORT.md)
 
-## 云端增量验证
+**题库已完整接入，Windows 交互和升级验收仍在进行。** [总榜快照](docs/codetop-20261229.tsv)的 1,160 道题各有至少两种方法，共 2,437 种解法和 12,740 组样例。另有 33 个独立课例、181 组样例。合计 2,470 个课例、12,921 组样例。未在用户电脑安装，未发布 1.3.0 正式版。
 
-[分批记录](docs/EXPANSION.md)列出后续题目在 Linux 的独立编译、判定、教学回放和真实停靠顺序。下表保留交接时的口径。[Windows x64 分批验收](docs/reports/windows/README.md)按提交列出 Windows 单元测试、画布、安装包及隔离升级证据。
+## 题库与课件
 
-[无界面回归](docs/reports/portable/README.md)单列 GitHub 与隔离 Linux 的结果。交接的 584 课例、3,338 组样例已在 520 题版本中逐课复核文件摘要。从 520 扩充至 780 时，原有程序、模板和输入输出内容保持一致。
-
-## 前 500 名交接基线
-
-| 项目 | 结果 | 检查依据 |
+| 检查 | 全榜版本的结果 | 复核依据 |
 |---|---|---|
-| 课程目录 | CodeTop 前 500 题有 1,108 种解法，另有 40 个课例。三语言共用 6,605 组输入 | [总榜数据](docs/codetop-20261229.tsv) · [题库检查](tools/cloud-check.py) |
-| JUnit | 一次完整构建运行 50 个套件、21,128 项测试，跳过、失败和错误均为 0。后续单独检查了新增的解法讲义差异断言以及受影响的讲义测试 | [构建汇总](docs/reports/tests.tsv) · [CodeTopTest](algo-library/src/test/java/cn/algostudio/library/CodeTopTest.java) |
-| 算法参考值 | Python 独立参考程序对 974,679 组输入执行 2,092,427 次比较，覆盖 500 个名次的 1,108 种解法 | [逐题汇总](docs/reports/oracles.tsv) · [检查入口](tools/check-oracles.py) |
-| 跨语言一致性 | C++、Python 各核对 128,576 组固定种子随机输入、6,605 组样例、6,605 组模板和 3,970 组补充输入。末轮修改后单独复测 C++ 43 个、Python 36 个课例的相关范围 | [C++](docs/reports/cpp-parity.tsv) · [Python](docs/reports/python-parity.tsv) |
-| 原生执行顺序 | 三种语言各 6,605 个样例。每种语言 574,970 步，连续同一行合并为 542,676 组，均能在真实执行记录中按顺序找到 | [原始事件](docs/reports/native-events.zip) · [JDI](docs/reports/java-lines.tsv) · [GDB](docs/reports/native-lines.tsv) · [CPython](docs/reports/python-lines.tsv) |
-| 绘制 | 三种画布尺寸和主题合计 1,724,910 帧、7,092,381 次绘制、75,222 次快照 | [渲染报告](docs/reports/renderer-audit.txt) |
-| 侧栏与演示 | 27 组折叠及展开检查。第 500 题保留 0.75× 三语言切换演示和行号 | [分组](docs/reports/sidebar-groups.tsv) · [示例](docs/screenshots/codetop-500-playback.png) · [行号](docs/reports/codetop-500-playback.tsv) |
-| 讲义与 SQL | 已核对 1,148 份讲义、2,566 个解法跳转和 588 个代码随想录跳转。第 421 名的两份查询在 SQLite 中通过 10 个例子 | [题目说明](docs/QUESTIONS.md) · [查询检查](tools/verify-exam-queries.py) |
+| 目录与题意 | 1,193 个入口，保留前 100、300、500 名。全榜按首选解法分为 107 组。698 个课例可打开已核对的讲解 | [题目](docs/QUESTIONS.md) · [解法](docs/CODETOP.md) · [覆盖](ALGORITHM_COVERAGE.md) |
+| 独立参考算法 | 对 1,845,555 组输入执行 3,843,762 次 Python 输出比较，覆盖 1,160 道题的 2,437 种解法 | [逐题计数](docs/reports/oracles.tsv) · [程序](tools/check-oracles.py) |
+| 三语言对照 | C++ 和 Python 分别与 Java 核对 276,640 组固定种子随机输入、12,921 组样例、12,921 组模板，以及 4,759 组边界、303 组 Unicode、544 组空值和 4,674 组应拒绝的输入 | [C++](docs/reports/cpp-parity.tsv) · [Python](docs/reports/python-parity.tsv) |
+| 真实停靠顺序 | 每种语言均有 940,142 个教学步骤、871,594 个连续行组。JDI、GDB、CPython 分别记录 3,895,968、4,591,418、4,955,192 次命中 | [交接记录](docs/reports/native-events.zip) · [新增](docs/reports/expansion) · [替换](docs/reports/upgrade/native) |
+| 数据库题 | 21 题 42 种 SQL，在 SQLite 中通过 210 组样例和 6,784 次独立结果比较。题面复制与默写隐藏答案 | [查询索引](docs/CODETOP.md#数据库题参考语句) · [复核工具](tools/verify-exam-queries.py) |
+| 升级兼容性 | 1.2.0 的 368 个课例及 7,499 个原有文件路径全部保留。10 个旧课例涉及程序或模板变化，90 份代码单独复测。全部原有样例输入与输出一致 | [文件差异和复测](docs/reports/upgrade/README.md) |
+| Linux 无界面回归 | JDK 21 运行 12 套测试，26,664 项通过，1 项按环境条件跳过。独立使用 CPython 3.14.10 执行该项通过 | [逐套件结果](docs/reports/portable/linux-1160.tsv) · [命令与区别](docs/reports/portable/README.md) |
 
-本表合并基线和按修改范围复测的结果。末轮有讲义与程序变化，尚未对最终打包版本完成整轮回归。按顺序命中源码行只能证明教学事件与执行对应。连续播放、滚屏、折行和停稳耗时还要在真实图形会话下检验。JavaFX 脉冲间隔不能直接当作显示器帧率。
+第 501 至 1160 名分为 66 批。新增 1,322 个课例，另有 7 个沿用原 ID，见[旧入口去向](docs/CLOUD_HANDOFF.md#保留学习记录的课例迁移)。每次从旧记录复用停靠点前核对源码摘要。合并时只折叠连续停留在同一行的事件，离开后再回到该行须再次命中。并查集和线段树已复测，纳入计数各一次。调试顺序和桌面可见事件分别验证。
 
-## 中断点和剩余工作
+第 614、709、730、735、925 名的 5 种后进先出解法已改用入栈、出栈标记，并用同一迷宫比较广搜和深搜取点的先后。针对 5 批 101 个课例的 459 个样例重新运行三种调试器。每种语言 22,368 步中有 76 个入栈动作和 58 个出栈动作修正，步骤位置、三语言高亮行序、实际停靠点和练习包文件均未变化。Windows 会对[这 5 个课例](tools/native-audit/teaching.txt)的 25 组样例另作复核。
 
-| 范围 | 已留存 | 后续 |
-|---|---|---|
-| CodeTop 8× 真机回放 | Java 313 条，C++ 988 条，合计 1,301 条、73,000 个可见事件。第 192、252 名改动的 C++ 解法已重放 | Java 795 条，C++ 120 条，Python 1,108 条。另有 40 个非榜单课例需三语言回放 |
-| 独立练习 | 单工作进程按目录顺序运行。只采用最后一个显示零错误的完整检查点，584 个课例、3,338 组输入。后续有变化的 83 份文件单独检查通过，其中 37 份落在该前缀内 | 新包逐课核对源文件和样例的摘要。若均吻合，继续其余 564 个课例；不吻合的课例自动重测 |
-| Python 调试实验室 | 6,605 条旧输入记录。hashmap-chain 第 2 例首次判题未完成，单课 5 例重试通过，保留两次记录 | 36 个课例修改了源程序，至少 224 条样例须在最终构建复查 |
-| 最终验收 | 当前课件和工具已交接 | 补齐逐样例界面、切语言、速度、拖选、搜索、视口和升级测试。校验最终安装包后再允许本机升级 |
+## 桌面测试的范围
 
-- [回放数据](docs/reports/handoff/playback.tsv)按每种语言和课例去重。Java 只复用与最终播放逻辑、代码和默认样例相符的记录。[Java 剩余](docs/reports/handoff/java-pending.txt)与[C++ 剩余](docs/reports/handoff/cpp-pending.txt)可以直接传给续跑脚本。
-- [练习检查点](docs/reports/handoff/exercise-checkpoint.tsv)逐课保存相对路径及文件内容的组合 SHA-256。[变动文件](docs/reports/handoff/changed-exercises.tsv)记录修改前后摘要。检查点由单线程日志、已编译文件与增量复测结果重建，原程序在结束前不会写出全量报告。正式发版需要用新构建核实。
-- [Python 增量基线](docs/reports/handoff/python-lab.tsv)保留源码和输入摘要，[重试记录](docs/reports/handoff/python-retry.tsv)保留原失败事件。只复用程序、输入、解释器与调试器行为一致的结果。
-- [复核步骤](docs/CLOUD_HANDOFF.md#恢复-windows-验收)列出了各条指令。完整结果汇合前只使用 `tools/check-reports.py --native-only`，不要将上版记录拼成新版本的全量结果。
+- [Windows 分批验收](docs/reports/windows/README.md)记录每次构建的提交、测试、渲染、打包与升级检查。各作业单独计算。失败的构建、曾有异常的回放和复测记录保留在对应章节。
+- Linux JavaFX 21 使用 Monocle 和软件管线复核三种主题、三档侧栏宽度的 10,737 个标记和 16,632 次分组操作，测试 14 个关键名次的语言切换，以及两种区间和解法共享 32 个整数时的结果。第 1160 名两种方法修复了变量中显示内部类名的问题，重播时保留节点编号和数值。[代码视口](docs/reports/portable/viewport-1160.tsv)复核 503,157 个位置，其中 94,279 条语句折行后高于面板，均从行首显示。
+- 全榜版的 Windows 桌面检查需核对 38,763 个可见样例，7,311 个榜单及 99 个其他课例的首例连续回放，两套设置各 14,820 次有向语言切换，另查速度变化、实时切换、定位、列表、视口、Python 实验室和隔离升级。以实际初始化的 Prism 管线为准。JavaFX 脉冲间隔无法直接换算为显示器帧率。
+
+## 本地复核
+
+在仓库根目录使用 Python 3.11 或更高版本执行，均为只读操作。
+
+~~~bash
+python3 -X utf8 -B tools/cloud-check.py --next 10
+python3 -X utf8 -B tools/verify-exam-queries.py
+python3 -X utf8 -B tools/check-reports.py --native-only
+~~~
+
+[测试数据说明](docs/reports/README.md)给出按包复核与归档的命令。汇合之前，根目录的旧安装、切换、调试实验室与回放文件不得计入本版。实际发行前还须按版本核对安装程序、便携包、练习包及摘要清单，保存并关闭已有工作区。原有稳定版和用户档案保持不变。
