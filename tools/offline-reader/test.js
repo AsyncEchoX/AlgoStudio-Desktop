@@ -21,7 +21,20 @@ const errors=[], requests=[];
    const div=$('code').getBoundingClientRect(),line=highlighted.getBoundingClientRect();
    return {item:course.id,n:step,l:lang,line:highlighted.querySelector('.lineno').textContent,expected:course.samples[sample].trace[step][lang],visible:line.top>=div.top-1.25&&(line.bottom<=div.bottom+1.25||line.height>div.height),overflow:document.documentElement.scrollWidth>window.innerWidth,code:div.height,deltaTop:line.top-div.top,deltaBottom:div.bottom-line.bottom};
  });assert.equal(+a.line,a.expected);assert(a.visible&&!a.overflow&&a.code>75,JSON.stringify(a))};
+ // The HTML is embedded in an offline browser context. Exercise both the initial
+ // fragment and later changes, including direct navigation to a second method.
+ await ev(()=>{location.hash='segment-tree'});
  await p.setContent(fs.readFileSync(process.argv[2]||'AlgoStudio-Reader.html','utf8'));await p.waitForSelector('.line.on');
+ assert.deepEqual(await pos(),[1151,'segment-tree',0,0,0,0]);await visible();
+ for(const [hash,rank,id] of [['ct1149',1149,'ct1149-rain'],['ct1149-rain-stack',1149,'ct1149-rain-stack'],
+                              ['ct908',908,'ct908-group'],['ct908-window',908,'ct908-window'],['ct1160',1160,'ct1160-recursive'],
+                              ['ct1160-levels',1160,'ct1160-levels'],['ct1151',1151,'fenwick'],
+                              ['ct9999',1,'unique']]){
+    await ev(hash=>{location.hash=hash},hash);
+    await p.waitForFunction(id=>course.id===id&&location.hash==='#'+id,id);
+    assert.deepEqual(await pos(),[rank,id,0,0,0,0]);await visible();
+ }
+ await ev(()=>{location.hash=''});await p.waitForFunction(()=>course.id==='unique'&&location.hash==='#unique');
  await count(1160);
  assert.deepEqual(await pos(),[1,'unique',0,0,0,0]);await visible();
 
@@ -89,6 +102,6 @@ const errors=[], requests=[];
  await click('#copyCode');assert(await ev(()=>savedCopy===course.sources[lang].code));
  await ev(()=>selectExample(1));await click('#text .box:nth-child(3) button');assert(await ev(()=>savedCopy===course.samples[sample].in));
  assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
- console.log('PASS search, methods, replay, navigation, SQL, samples, 14 screen widths, no network');
+ console.log('PASS course links, search, methods, replay, navigation, SQL, samples, 14 screen widths, no network');
  }finally{console.log('errors',errors,'requests',requests);await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
