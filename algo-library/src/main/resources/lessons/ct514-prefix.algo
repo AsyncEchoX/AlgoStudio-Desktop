@@ -1,0 +1,53 @@
+name=不同的子序列 II · 前缀倍增并减去重复项
+topics=动态规划,字符串
+lc=940
+slug=distinct-subsequences-ii
+difficulty=3
+format=输入一行 1 至 80 个小写英文字母，输出不同非空子序列数对 1000000007 取模的结果。
+scene=对照 a、ab、aba 三个前缀，先把选与不选当前字符的方案合并，再找出需要去重的整段前缀计数。
+pre=为了让单字母串也能从追加操作得到，先把空串计入前缀状态，最终再减去一次。
+idea=每次向右扩展一个字符，先将已有字符串分别按不选和追加该字符计算，得到原总数的两倍。如果这个字符出现过，再扣掉它上一次出现之前的前缀总数。
+proof=若新生成的串原本就存在，它必以当前字母结尾，且末字母最晚可放到此前最后一次出现的位置。删去末字母后正好得到该位置之前的一种子序列。反过来每种这样的子序列都能形成一个重复串，因此应扣掉完整的对应前缀计数。
+vars=dp[i] 表示前 i 个字符可得到的不同字符串数，包含空串。last[c] 是该字母最近一次出现的从一开始的位置，零表示未出现。mod 为模数。
+invariant=开始处理第 i 个字符时，dp 已记录长为 0 至 i−1 的所有前缀计数，last 只包含这些前缀中的位置。
+time=O(n)，每个前缀只访问上个前缀及上次同字母之前的前缀。
+space=O(n+26)，保留 n+1 个前缀计数和 26 个最近位置。
+boundary=首个字符没有旧位置，不扣除重复项。每个前缀计数都已取余，最后减去空串时也要调整负余数。
+mistakes=若上一次出现位于第 p 个字符，只能扣除 dp[p−1]。扣掉 dp[p] 会多减，例如 aa 会漏掉一个合法的结果。
+pitch=我把空串作为起点，每读一个字母，已有的每个串都能原样保留或追加它。通过上次位置找到重复部分，再去掉空串得到答案。
+template=public int distinctSubseqII(String s) {\n    int mod = 1000000007;\n    int n = s.length();\n    int[] dp = new int[n + 1];\n    int[] last = new int[26];\n    dp[0] = 1;\n    for (int i = 1; i <= n; ++i) {\n        int c = s.charAt(i - 1) - 'a';\n        dp[i] = 2 * dp[i - 1] % mod;\n        if (last[c] != 0) {\n            dp[i] = (dp[i] - dp[last[c] - 1] + mod) % mod;\n        }\n        last[c] = i;\n    }\n    return (dp[n] - 1 + mod) % mod;\n}
+case=aba => 6
+case=abc => 7
+case=aaa => 3
+case=a => 1
+case=abab => 11
+case=abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz => 723430077
+run=String a = in.line(); in.check(a.length() >= 1 && a.length() <= 80, "请输入 1 至 80 个字母。"); for (char ch : a.toCharArray()) in.check(ch >= 'a' && ch <= 'z', "仅允许小写英文字母。"); return s.distinctSubseqII(a);
+%%
+    public int distinctSubseqII(String s) { // 前缀倍增并减去重复项。
+        int mod = 1000000007; // 固定所有状态的取余范围。
+        //> t.row("文本",STRING,s).step(START,"先保留空串，逐个前缀计算不同字符串的数量。");
+        int n = s.length(); // 记录需要处理的字符总数。
+        //> t.var("n",n).step(UPDATE_VARIABLE,"共 "+n+" 个非空前缀。");
+        int[] dp = new int[n + 1]; // 用长度作为前缀计数的下标。
+        //> t.row("前缀计数",DP,dp).step(UPDATE_VARIABLE,"额外留出下标零表示空前缀。");
+        int[] last = new int[26]; // 尚未出现的字母用零标记。
+        //> t.row("上次位置",last).step(UPDATE_VARIABLE,"位置从一开始，零是未出现的标记。");
+        dp[0] = 1; // 空前缀只能产生空串。
+        //> t.row("前缀计数",DP,dp).focus(0).step(UPDATE_DP,"空串计一次。");
+        for (int i = 1; i <= n; ++i) { // 逐步扩展前缀。
+            int c = s.charAt(i - 1) - 'a'; // 读取第 i 个字母的编号。
+            //> t.use("文本").focus(i-1).use("上次位置").focus(c).var("i",i).var("c",c).step(READ,"当前字母 "+s.charAt(i-1)+" 上次的位置记录为 "+last[c]+"。");
+            dp[i] = 2 * dp[i - 1] % mod; // 先分别计算选与不选这两部分。
+            //> t.row("前缀计数",DP,dp).focus(i).deps(i-1).step(UPDATE_DP,"去重之前的计数取余为 "+dp[i]+"。");
+            //< t.quiz("需要扣除重复项吗？",last[c]!=0,"当前字母有旧位置时，追加它才可能与已有串重合。").step(COMPARE,"检查该字母此前是否出现过。");
+            if (last[c] != 0) { // 只有遇到曾出现的字母才有重复。
+                dp[i] = (dp[i] - dp[last[c] - 1] + mod) % mod; // 扣除上次同字母之前的全部前缀方案。
+                //> t.row("前缀计数",DP,dp).focus(i).deps(last[c]-1).step(UPDATE_DP,"扣除前缀长度 "+(last[c]-1)+" 对应的计数后余数为 "+dp[i]+"。");
+            }
+            last[c] = i; // 去重完成后再覆盖最近位置。
+            //> t.row("上次位置",last).focus(c).step(WRITE,"该字母的最近位置更新为 "+i+"。");
+        }
+        //< t.step(RETURN_FUNCTION,"扣除唯一的空串，返回 "+((dp[n]-1+mod)%mod)+"。");
+        return (dp[n] - 1 + mod) % mod; // 去掉空串后返回非负余数。
+    }

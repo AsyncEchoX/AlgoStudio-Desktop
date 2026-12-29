@@ -1409,6 +1409,22 @@ public final class RandomInputs {
                 int[] letters = shuffle(text.chars().toArray());
                 yield new String(letters, 0, letters.length);
             }
+            case "ct511-window" -> line(values(length(),0,1));
+            case "ct513-parse-int" -> sample("parse-int");
+            case "ct514-ends" -> word("abcde",pick(1,14));
+            case "ct512-scan" -> {
+                int n = pick(2, 9), target = pick(10, 40);
+                yield lines(target, line(distinct(n, 0, target-1)), line(values(n, 1, 9)));
+            }
+            case "ct516-pair" -> {
+                int limit = pick(3, 16);
+                yield lines(line(values(length(), 1, limit)), limit);
+            }
+            case "ct517-dense" -> line(values(length(), 1, 7));
+            case "ct515-lazy" -> lines("[["+pick(-9,9)+" []] ["+pick(-9,9)+" "+pick(-9,9)+"]]", "hasNext next hasNext hasNext next next hasNext");
+            case "ct518-row" -> lines(line(values(length(),1,5)), line(values(length(),1,5)));
+            case "ct520-jump" -> word("xy",pick(1,3)) + "(" + word("abc",pick(1,5)) + "("
+                    + word("uvw",pick(1,4)) + ")" + word("gh",pick(1,3)) + ")()";
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

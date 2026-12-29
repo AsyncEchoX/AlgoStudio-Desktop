@@ -1,0 +1,53 @@
+name=最少交换次数来组合所有的 1 · 按位置跨度保留最多的 1
+topics=数组与双指针
+lc=1151
+slug=minimum-swaps-to-group-all-1s-together
+difficulty=2
+format=一行输入由空格分隔的 0 与 1，输出将全部 1 移入同一连续区间的最少交换次数。
+scene=只记下数组中等于 1 的位置。试着用一个给定宽度的区间覆盖尽可能多的这些点。
+pre=下标为 p 和 q 的两个点连同中间的位置一共占 q−p+1 格。要放入宽度 k 的区间，距离必须严格小于 k。
+idea=按升序收集所有 1 的下标。在这些下标上移动两端，删掉离当前右端太远的左端。用总数减去能同时覆盖的最多点数。
+proof=一段下标若首尾距离小于 k，就可放进某个长度为 k 的合法窗口，靠近边缘时向内平移即可。反之，任一窗口中的点都满足此条件。固定右端时，越靠左的合法起点保留的点越多，而之前移走的点不会再次合法。每个未覆盖点恰需一次交换。
+vars=pos 按升序保存所有 1 的位置，k 是位置总数。left 和 right 是位置表中的下标，kept 是能保留在原位的最多点数。
+invariant=每轮结束时，pos[left] 是可与 pos[right] 同处一个宽度 k 的区间的最早点。两端之间的其他点全部可以保留。
+time=O(n)，收集位置需要遍历数组，两个指针在位置表中各移动至多 k 步。
+space=O(k+1)，保存 k 个下标和常数个计数器。
+boundary=没有 1 时位置表为空，两个指针都不会访问表项。只有一个 1 时可以保留这个点。
+mistakes=在 [1, 0, 1] 中，两点距离等于 2，但连同端点共占 3 格，不能同时装入宽度为 2 的区间。
+pitch=我改为寻找能留下的最多原始位置。把相距过远的左端丢弃后，表中连续的一组点都能保留，剩余的点各换一次。
+template=public int minSwaps(int[] data) {\n    List<Integer> pos = new ArrayList<>();\n    for (int i = 0; i < data.length; ++i) {\n        if (data[i] == 1) {\n            pos.add(i);\n        }\n    }\n    int k = pos.size();\n    int left = 0, kept = 0;\n    for (int right = 0; right < k; ++right) {\n        while (pos.get(right) - pos.get(left) >= k) {\n            ++left;\n        }\n        kept = Math.max(kept, right - left + 1);\n    }\n    return k - kept;\n}
+case=1 0 1 0 1 => 1
+case=0 => 0
+case=1 => 0
+case=1 1 1 => 0
+case=0 1 1 0 => 0
+case=1 0 0 0 1 => 1
+case=1 0 1 0 1 0 1 => 2
+run=int[] a = in.ints(); in.check(a.length >= 1 && a.length <= 80, "请输入 1 至 80 项。"); for (int x : a) in.range(x, 0, 1); return s.minSwaps(a);
+%%
+    public int minSwaps(int[] data) { // 按位置跨度保留最多的 1。
+        List<Integer> pos = new ArrayList<>(); // 按出现顺序保存所有 1 的下标。
+        //> t.row("数组",data).row("位置",pos).step(START,"建立只有 1 所在下标的位置表。");
+        for (int i = 0; i < data.length; ++i) { // 逐个查看数组位置。
+            //< t.use("数组").focus(i).quiz("这个下标要写入位置表吗？",data[i]==1,"只保留等于 1 的位置。").step(COMPARE,"下标 "+i+" 处的值是 "+data[i]+"。");
+            if (data[i] == 1) { // 只记录值为 1 的位置。
+                pos.add(i); // 下标自动按递增顺序加入。
+                //> t.row("位置",pos).focus(pos.size()-1).step(INSERT,"记录下标 "+i+"。");
+            }
+        }
+        int k = pos.size(); // 位置数就是目标区间宽度。
+        //> t.use("数组").focus().use("位置").focus().var("k",k).step(UPDATE_VARIABLE,"一共要放入 "+k+" 个 1。");
+        int left = 0, kept = 0; // 从第一个位置开始，尚未保留任何点。
+        //> t.var("left",left).var("kept",kept).step(UPDATE_VARIABLE,"每次尽量保留更多连续的点。");
+        for (int right = 0; right < k; ++right) { // 将当前点作为最右边的 1。
+        //> t.ptr("left",left,"right",right).range(left,right+1).focus(right).step(READ,"尝试保留下标 "+pos.get(right)+" 处的 1。");
+            while (pos.get(right) - pos.get(left) >= k) { // 两端距离达到宽度就无法同时覆盖。
+                ++left; // 排除距离过远的最左点。
+                //> t.ptr("left",left,"right",right).range(left,right+1).focus(left).var("left",left).step(MOVE_POINTER,"两端相距过远，左端改为下标 "+pos.get(left)+" 处的 1。");
+            }
+            kept = Math.max(kept, right - left + 1); // 当前两端之间的 1 都可以原地保留。
+            //> t.focus().var("kept",kept).step(UPDATE_VARIABLE,"本轮可保留 "+(right-left+1)+" 个，最多保留 "+kept+" 个。");
+        }
+        //< t.step(RETURN_FUNCTION,"共有 "+k+" 个 1，能留下 "+kept+" 个，需交换 "+(k-kept)+" 次。");
+        return k - kept; // 其他位置各需交换一次。
+    }

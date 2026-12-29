@@ -1,0 +1,63 @@
+name=反转每对括号间的子串 · 用栈记录起点并原地反转已写内容
+topics=栈队列与堆,字符串
+format=输入一行字符串，输出完成所有反转并去掉括号后的字符串。没有字母时结果为空串。
+boundary=输入长度为 1 至 80，只含小写英文字母及左右圆括号，每个右括号必须与最近的未配对左括号匹配。允许空括号。
+template=public String reverseParentheses(String s) {\n    StringBuilder out = new StringBuilder();\n    List<Integer> starts = new ArrayList<>();\n    for (int i = 0; i < s.length(); i++) {\n        char c = s.charAt(i);\n        if (c == '(') {\n            starts.add(out.length());\n        } else if (c == ')') {\n            int left = starts.removeLast();\n            int right = out.length() - 1;\n            while (left < right) {\n                char hold = out.charAt(left);\n                out.setCharAt(left, out.charAt(right));\n                out.setCharAt(right, hold);\n                left++;\n                right--;\n            }\n        } else {\n            out.append(c);\n        }\n    }\n    return out.toString();\n}
+lc=1190
+difficulty=2
+slug=reverse-substrings-between-each-pair-of-parentheses
+scene=读到 (ab(cd)e) 的内层右括号时只交换 c 和 d，随后在外层重新反转整个已写区间。
+pre=一个闭区间可以用左右指针交换首尾来原地反转。栈顶记录尚未完成的最近一段起点。
+idea=仅把字母写入结果缓冲区。遇到左括号时保存当前长度，遇到右括号时从上次保存的起点反转到末尾。
+proof=读取右括号时，其内部的每个子区间都已按题意反转完毕，缓冲区从栈顶起点开始的部分就等于当前括号内的内容。反转该段不会触及前面的字母。由内到外重复即可得到答案。
+vars=starts 是未结束段的起点栈，out 为可变缓冲区。left 和 right 从两端向内交换，hold 暂存被覆盖的字母。
+invariant=已闭合括号的反转已经完成，栈内每个起点都使用去除括号后的坐标，内层交换不改变外层的起点。
+time=最坏 O(n²)。层层嵌套时，同一个字母可能参与线性次反转。无嵌套时只需线性时间。
+space=O(n)。缓冲区存放全部字母，另需与括号深度成正比的起点栈。
+mistakes=栈中记录结果缓冲区长度，而非输入下标。空括号的右端小于左端，这时不应交换。
+pitch=我用结果缓冲区模拟题目中的实际反转。每次配对只处理刚结束的部分，因此很直观，代价是深度很大时会反复交换。
+case=(u(love)i) => iloveu
+case=(ed(et(oc))el) => leetcode
+case=a(bcdefghijkl(mno)p)q => apmnolkjihgfedcbq
+case=(ab)(cd) => badc
+case=() => ""
+case=abc => abc
+run=String text = in.line(); in.range(text.length(), 1, 80); int depth = 0; for (char ch : text.toCharArray()) { if (ch == '(') depth++; else if (ch == ')') depth--; else in.check(ch >= 'a' && ch <= 'z', "仅限小写字母与圆括号。"); in.check(depth >= 0, "缺少左括号。"); } in.check(depth == 0, "缺少右括号。"); return s.reverseParentheses(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String reverseParentheses(String s) { // 读到右端时反转刚结束的区间。
+        StringBuilder out = new StringBuilder(); // 缓冲区只存放字母。
+        //> __view.begin("").lane("s", ARRAY, s).lane("out", RESULT, out).show().step(START, "缓冲区只存放字母。");
+        List<Integer> starts = new ArrayList<>(); // 栈中记录缓冲区坐标。
+        //> __view.begin("").lane("starts", STACK, starts).lane("out", RESULT, out).show().step(WRITE, "栈中记录缓冲区坐标。");
+        for (int i = 0; i < s.length(); i++) { // 从左向右处理输入。
+            char c = s.charAt(i); // 查看当前字符。
+            //> __view.begin("").lane("s", ARRAY, s, "i", i).scalar("c", c).lane("out", RESULT, out).lane("starts", STACK, starts).show().step(READ, "查看当前字符。");
+            if (c == '(') { // 开始新的一段。
+                starts.add(out.length()); // 保存这段开始前的字母个数。
+                //> __view.begin("").lane("starts", STACK, starts).lane("out", RESULT, out).show().step(PUSH, "保存这段开始前的字母个数。");
+            } else if (c == ')') { // 关闭最近的一段。
+                int left = starts.removeLast(); // 弹出这段在结果中的起点。
+                //> __view.begin("").scalar("left", left).lane("starts", STACK, starts).lane("out", RESULT, out).show().step(POP, "弹出这段在结果中的起点。");
+                int right = out.length() - 1; // 终点就是缓冲区的最后一个字母。
+                //> __view.begin("").lane("out", RESULT, out).scalar("left", left).scalar("right", right).show().quiz("这一段至少要交换一次吗？", left < right, "终点就是缓冲区的最后一个字母。").step(SELECT_RANGE, "终点就是缓冲区的最后一个字母。");
+                while (left < right) { // 还有一对不同的位置时才交换。
+                    char hold = out.charAt(left); // 暂存左端字母。
+                    //> __view.begin("").lane("out", RESULT, out, "left", left).scalar("right", right).scalar("hold", hold).show().step(READ, "暂存左端字母。");
+                    out.setCharAt(left, out.charAt(right)); // 用右端字母覆盖左端。
+                    //> __view.begin("").lane("out", RESULT, out, "left", left).scalar("right", right).scalar("hold", hold).show().step(WRITE, "用右端字母覆盖左端。");
+                    out.setCharAt(right, hold); // 把原左端字母写到右端。
+                    //> __view.begin("").lane("out", RESULT, out, "right", right).scalar("left", left).scalar("hold", hold).show().step(SWAP, "把原左端字母写到右端。");
+                    left++; // 左端向内移动。
+                    //> __view.begin("").scalar("left", left).scalar("right", right).lane("out", RESULT, out).show().step(MOVE_POINTER, "左端向内移动。");
+                    right--; // 右端也向内移动。
+                    //> __view.begin("").scalar("left", left).scalar("right", right).lane("out", RESULT, out).show().step(MOVE_POINTER, "右端也向内移动。");
+                }
+            } else { // 当前字符是字母。
+                out.append(c); // 将字母追加到缓冲区。
+                //> __view.begin("").lane("s", ARRAY, s, "i", i).lane("out", RESULT, out).show().step(INSERT, "将字母追加到缓冲区。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "所有反转都已完成。");
+        return out.toString(); // 所有反转都已完成。
+    }

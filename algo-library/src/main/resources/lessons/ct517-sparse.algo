@@ -1,0 +1,66 @@
+name=删除与获得点数 · 排序分组后按间隔更新取舍状态
+topics=动态规划,数组与双指针
+format=输入一行空格分隔的正整数。输出可以获得的最大总点数。
+lc=740
+slug=delete-and-earn
+difficulty=2
+boundary=演示数组含 1 至 64 个整数，取值为 1 至 100。相同的值可以多次选取，删除的邻居由数值决定，与下标无关。
+scene=比较数组 2、4 与数组 2、3，观察相邻分组之间的数值间隔如何改变选择范围。
+pre=排序让同值元素连续出现。对每一组，分别维护选中它和跳过它时能拿到的最高分。
+idea=排序后逐组汇总。若本组与前组相差一，只能在跳过前组时选它；若间隔更大，可以直接接到此前的最优方案之后。
+proof=选中本组时，唯一可能冲突的是前一个实际出现的值。前组恰好小一时只能继承跳过状态，否则可继承任意状态。跳过本组时没有额外限制。两种选择均保留最优收益，最终取较大者。
+vars=a 是有序副本，i 指向未处理区间，prev 是上一组的值，gain 是本组收益，take 和 skip 分别表示取与不取。
+invariant=处理完一组后，take 和 skip 表示截至该组、以两种决策结束时分别能达到的最高总分。
+time=O(n log n)。排序后每个元素只参与一次分组，即使最大数值很大也无须遍历空缺值。
+space=O(n)。保留排序副本，分组和递推本身只用常数空间。
+mistakes=排序后相邻的两个分组未必相差一。例如 2 和 4 可以全选，不能直接丢弃前组收益。
+pitch=我只处理实际出现的值。先把相同数的得分合并，再看与上一个值有没有冲突，分别更新取和不取两种收益。
+template=public int deleteAndEarn(int[] nums) {\n    int[] a = nums.clone();\n    Arrays.sort(a);\n    int i = 0;\n    int prev = -1;\n    int take = 0;\n    int skip = 0;\n    while (i < a.length) {\n        int x = a[i];\n        int gain = 0;\n        while (i < a.length && a[i] == x) {\n            gain += x;\n            ++i;\n        }\n        int best = Math.max(take, skip);\n        take = gain + (x == prev + 1 ? skip : best);\n        skip = best;\n        prev = x;\n    }\n    return Math.max(take, skip);\n}
+case=2 2 3 3 3 4 => 9
+case=3 4 2 => 6
+case=1 => 1
+case=5 5 5 => 15
+case=1 3 5 7 => 16
+case=4 2 4 2 3 => 12
+run=int[] nums = in.ints(); in.range(nums.length, 1, 64); for (int x : nums) in.range(x, 1, 100); return s.deleteAndEarn(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int deleteAndEarn(int[] nums) { // 排序后逐组汇总。若本组与前组相差一，只能在跳过前组时选它；若间隔更大，可以直接接到此前的最优方案之后。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("选取一个数会删掉其他同值元素吗？", false, "同时被删除的是相差一的两类元素。").step(START, "比较数组 2、4 与数组 2、3，观察相邻分组之间的数值间隔如何改变选择范围。");
+        int[] a = nums.clone(); // 复制输入以保留原始顺序。
+        //> __view.begin("").lane("nums",ARRAY,nums).lane("a",ARRAY,a).show().step(WRITE, "复制输入以保留原始顺序。");
+        Arrays.sort(a); // 排序使同值元素连续。
+        //> __view.begin("").lane("a",ARRAY,a).show().step(WRITE, "排序使同值元素连续。");
+        int i = 0; // 从第一项开始分组。
+        //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).show().step(UPDATE_VARIABLE, "从第一项开始分组。");
+        int prev = -1; // 用不会与首个正数冲突的值表示尚无前组。
+        //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).scalar("prev",prev).show().step(UPDATE_VARIABLE, "用不会与首个正数冲突的值表示尚无前组。");
+        int take = 0; // 开始时没有已选收益。
+        //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).scalar("prev",prev).scalar("take",take).show().step(UPDATE_VARIABLE, "开始时没有已选收益。");
+        int skip = 0; // 空前缀的跳过收益为零。
+        //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).scalar("prev",prev).scalar("take",take).scalar("skip",skip).show().step(UPDATE_VARIABLE, "空前缀的跳过收益为零。");
+        while (i < a.length) { // 从未处理的第一个元素开始新的一组。
+        //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).scalar("prev",prev).scalar("take",take).scalar("skip",skip).show().step(ENTER_LOOP, "从未处理的第一个元素开始新的一组。");
+            int x = a[i]; // 读取本组的数值。
+            //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).scalar("prev",prev).scalar("take",take).scalar("skip",skip).scalar("x",x).show().step(READ, "读取本组的数值。");
+            int gain = 0; // 初始化本组得分。
+            //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).scalar("prev",prev).scalar("take",take).scalar("skip",skip).scalar("x",x).scalar("gain",gain).show().step(UPDATE_VARIABLE, "初始化本组得分。");
+            while (i < a.length && a[i] == x) { // 继续读取同值元素。
+            //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).scalar("prev",prev).scalar("take",take).scalar("skip",skip).scalar("x",x).scalar("gain",gain).show().step(ENTER_LOOP, "继续读取同值元素。");
+                gain += x; // 累加本组点数。
+                //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).scalar("prev",prev).scalar("take",take).scalar("skip",skip).scalar("x",x).scalar("gain",gain).show().quiz("本组当前有多少点？", gain, "每个同值元素贡献相同的点数。").step(UPDATE_VARIABLE, "累加本组点数。");
+                ++i; // 移到下一项。
+                //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).scalar("prev",prev).scalar("take",take).scalar("skip",skip).scalar("x",x).scalar("gain",gain).show().step(MOVE_POINTER, "移到下一项。");
+            }
+            int best = Math.max(take, skip); // 更新前先保存前组的最优收益。
+            //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).scalar("prev",prev).scalar("take",take).scalar("skip",skip).scalar("x",x).scalar("gain",gain).scalar("best",best).show().step(UPDATE_DP, "更新前先保存前组的最优收益。");
+            take = gain + (x == prev + 1 ? skip : best); // 相差一时只能接在跳过前组的方案后面。
+            //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).scalar("prev",prev).scalar("take",take).scalar("skip",skip).scalar("x",x).scalar("gain",gain).scalar("best",best).show().step(UPDATE_DP, "相差一时只能接在跳过前组的方案后面。" + "  " + TraceBuilder.print(take));
+            skip = best; // 不取本组时，保留前组最优收益。
+            //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).scalar("prev",prev).scalar("take",take).scalar("skip",skip).scalar("x",x).scalar("gain",gain).scalar("best",best).show().step(UPDATE_DP, "不取本组时，保留前组最优收益。");
+            prev = x; // 记下刚处理的数值，留到下一轮判断冲突。
+            //> __view.begin("").lane("a",ARRAY,a,"i",i).scalar("i",i).scalar("prev",prev).scalar("take",take).scalar("skip",skip).scalar("x",x).scalar("gain",gain).show().step(UPDATE_VARIABLE, "记下刚处理的数值，留到下一轮判断冲突。");
+        }
+        //< __view.begin("").lane("a",ARRAY,a).scalar("take",take).scalar("skip",skip).show().step(RETURN_FUNCTION, "选或不选最后一组，取点数更多的方案。");
+        return Math.max(take, skip); // 选或不选最后一组，取点数更多的方案。
+    }

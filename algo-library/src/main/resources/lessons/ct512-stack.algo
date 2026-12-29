@@ -1,0 +1,68 @@
+name=车队 · 从远到近用单调栈合并车队
+topics=贪心,栈队列与堆
+format=依次输入终点位置、起点数组和速度数组，共三行，数组元素用空格分隔。输出车队数。
+lc=853
+slug=car-fleet
+difficulty=2
+boundary=终点位置和速度均为 1 至 1000000 的整数。车辆有 1 至 32 辆，起点为互不相同的非负整数，均小于终点位置。位置和速度按下标一一对应。
+scene=让速度很慢的车最后入栈，观察后方的多支车队怎样被它逐个吸收。
+pre=按起点从小到大扫描时，新车总在已扫描车队的前方。栈顶是与它距离最近的候选车队。
+idea=用栈保留暂时独立的车队。处理更靠前的车时，连续弹出能追上它的后方车队，再把当前车压栈作为合并后的代表。
+proof=栈底到栈顶的到达时间严格递减。若栈顶能追上当前车，它会并入并按当前车的时间到达。若追不上，栈内更远的车队只会更晚，也追不上。逐车合并后保留下来的代表数就是车队数。
+vars=cars 记录车辆的位置和速度。stack 自底向顶保存车队代表下标，back 是正等待比较的后方代表，i 是当前前车。
+invariant=每次压栈后，已扫描车辆内部可以合并的车队都已合并，栈内相邻代表的到达时刻严格递减。
+time=O(n log n)。排序后每辆车只会压栈一次，最多弹出一次。
+space=O(n)。车辆表和代表栈都至多容纳 n 项。
+mistakes=一次只弹一辆可能漏掉连锁合并。后方代表和当前车同一时刻抵达也必须弹出。
+pitch=我从后往前维护可能独立的车队，前方来了一辆慢车，就把能追上它的队伍依次并入，最后看栈里有多少个代表。
+template=public int carFleet(int target, int[] position, int[] speed) {\n    int n = position.length;\n    int[][] cars = new int[n][2];\n    for (int i = 0; i < n; ++i) {\n        cars[i][0] = position[i];\n        cars[i][1] = speed[i];\n    }\n    Arrays.sort(cars, Comparator.comparingInt(car -> car[0]));\n    Deque<Integer> stack = new ArrayDeque<>();\n    for (int i = 0; i < n; ++i) {\n        while (!stack.isEmpty()) {\n            int back = stack.getLast();\n            long a = (long) (target - cars[back][0]) * cars[i][1];\n            long b = (long) (target - cars[i][0]) * cars[back][1];\n            if (a > b) {\n                break;\n            }\n            stack.removeLast();\n        }\n        stack.addLast(i);\n    }\n    return stack.size();\n}
+case=12|10 8 0 5 3|2 4 1 1 3 => 3
+case=10|0 5|2 1 => 1
+case=10|0 5|1 2 => 2
+case=8|2|6 => 1
+case=15|0 5 10|3 2 1 => 1
+case=8|2 4 6|5 4 3 => 3
+run=int target = in.range(in.num(), 1, 1000000); int[] position = in.ints(), speed = in.ints(); in.range(position.length, 1, 32); in.check(speed.length == position.length, "位置和速度必须一一对应。"); Set<Integer> seen = new HashSet<>(); for (int x : position) in.check(seen.add(in.range(x, 0, target - 1)), "起点不能重复。"); for (int v : speed) in.range(v, 1, 1000000); return s.carFleet(target, position, speed);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int carFleet(int target, int[] position, int[] speed) { // 用栈保留暂时独立的车队。处理更靠前的车时，连续弹出能追上它的后方车队，再把当前车压栈作为合并后的代表。
+        //< __view.begin("").lane("position",ARRAY,position).lane("speed",ARRAY,speed).scalar("target",target).show().quiz("共有多少辆车？", position.length, "每个起点对应一辆车。").step(START, "让速度很慢的车最后入栈，观察后方的多支车队怎样被它逐个吸收。");
+        int n = position.length; // 先读取车辆总数。
+        //> __view.begin("").lane("position",ARRAY,position).lane("speed",ARRAY,speed).scalar("target",target).scalar("n",n).show().step(UPDATE_VARIABLE, "先读取车辆总数。");
+        int[][] cars = new int[n][2]; // 把位置和速度放在同一行，防止排序时失去对应关系。
+        //> __view.begin("").lane("position",ARRAY,position).lane("speed",ARRAY,speed).grid("cars",cars).show().step(UPDATE_VARIABLE, "把位置和速度放在同一行，防止排序时失去对应关系。");
+        for (int i = 0; i < n; ++i) { // 依次处理每辆车。
+        //> __view.begin("").lane("position",ARRAY,position,"i",i).lane("speed",ARRAY,speed,"i",i).scalar("i",i).show().step(ENTER_LOOP, "依次处理每辆车。");
+            cars[i][0] = position[i]; // 第一列存起点位置。
+            //> __view.begin("").lane("position",ARRAY,position,"i",i).grid("cars",cars,i,0).scalar("i",i).show().step(WRITE, "第一列存起点位置。");
+            cars[i][1] = speed[i]; // 第二列存对应速度。
+            //> __view.begin("").lane("speed",ARRAY,speed,"i",i).grid("cars",cars,i,1).scalar("i",i).show().quiz("本车速度是多少？", speed[i], "位置与速度按输入下标对应。").step(WRITE, "第二列存对应速度。");
+        }
+        Arrays.sort(cars, Comparator.comparingInt(car -> car[0])); // 按起点位置从小到大排序。
+        //> __view.begin("").grid("cars",cars).scalar("target",target).show().step(WRITE, "按起点位置从小到大排序。");
+        Deque<Integer> stack = new ArrayDeque<>(); // 暂时还没有候选车队。
+        //> __view.begin("").grid("cars",cars).lane("stack",STACK,stack).show().step(UPDATE_VARIABLE, "暂时还没有候选车队。");
+        for (int i = 0; i < n; ++i) { // 从起点最远离终点的车开始扫描。
+        //> __view.begin("").grid("cars",cars,i,0).lane("stack",STACK,stack).scalar("i",i).scalar("target",target).show().step(ENTER_LOOP, "从起点最远离终点的车开始扫描。");
+            while (!stack.isEmpty()) { // 尝试将后方车队并入当前车。
+            //> __view.begin("").grid("cars",cars,i,0).lane("stack",STACK,stack).scalar("i",i).scalar("target",target).show().step(ENTER_LOOP, "尝试将后方车队并入当前车。");
+                int back = stack.getLast(); // 栈顶是最近的后方车队代表。
+                //> __view.begin("").grid("cars",cars,i,0,back,0).lane("stack",STACK,stack).scalar("back",back).scalar("i",i).scalar("target",target).show().step(READ, "栈顶是最近的后方车队代表。");
+                long a = (long) (target - cars[back][0]) * cars[i][1]; // 后队路程乘以前车速度。
+                //> __view.begin("").grid("cars",cars,i,0,back,0).lane("stack",STACK,stack).scalar("back",back).scalar("i",i).scalar("target",target).scalar("a",a).show().step(UPDATE_VARIABLE, "后队路程乘以前车速度。");
+                long b = (long) (target - cars[i][0]) * cars[back][1]; // 前车路程乘以后队代表的速度。
+                //> __view.begin("").grid("cars",cars,i,0,back,0).lane("stack",STACK,stack).scalar("back",back).scalar("i",i).scalar("target",target).scalar("a",a).scalar("b",b).show().step(UPDATE_VARIABLE, "前车路程乘以后队代表的速度。");
+                //< __view.begin("").grid("cars",cars,i,0,back,0).lane("stack",STACK,stack).scalar("back",back).scalar("i",i).scalar("target",target).scalar("a",a).scalar("b",b).show().step(COMPARE, "若后队更晚抵达，就无法追上。");
+                if (a > b) { // 若后队更晚抵达，就无法追上。
+                    //< __view.begin("").grid("cars",cars,i,0,back,0).lane("stack",STACK,stack).scalar("back",back).scalar("i",i).scalar("target",target).show().step(EXIT_LOOP, "更远车队也追不上，停止合并。");
+                    break; // 更远车队也追不上，停止合并。
+                }
+                stack.removeLast(); // 后队会并入当前车，删去原代表。
+                //> __view.begin("").grid("cars",cars,i,0,back,0).lane("stack",STACK,stack).scalar("back",back).scalar("i",i).scalar("target",target).show().step(POP, "后队会并入当前车，删去原代表。");
+            }
+            stack.addLast(i); // 把当前车压栈，代表这次合并后的车队。
+            //> __view.begin("").grid("cars",cars,i,0).lane("stack",STACK,stack).scalar("i",i).show().step(PUSH, "把当前车压栈，代表这次合并后的车队。");
+        }
+        //< __view.begin("").lane("stack",STACK,stack).show().step(RETURN_FUNCTION, "每个剩余代表对应一支车队。" + "  " + TraceBuilder.print(stack.size()));
+        return stack.size(); // 每个剩余代表对应一支车队。
+    }

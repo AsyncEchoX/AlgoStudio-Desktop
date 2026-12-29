@@ -1,0 +1,59 @@
+name=最少交换次数来组合所有的 1 · 固定窗口统计缺口
+topics=滑动窗口
+lc=1151
+slug=minimum-swaps-to-group-all-1s-together
+difficulty=2
+format=一行输入由空格分隔的 0 与 1，输出将全部 1 移入同一连续区间的最少交换次数。
+scene=把长度等于 1 的个数的框放在数组开头，再向右每次挪一格。记录每个完整窗口还需要填多少个 1。
+pre=允许任意两项互换，因此一个窗外的 1 可以一步换入任一窗内空位，距离不影响代价。
+idea=先统计全数组中 1 的总数，将它作为目标窗口宽度。每次右移时加入进入的 0，并减去离开的 0，取所有完整窗口的最小缺口。
+proof=固定目标区间后，每次交换最多填一个 0，因此至少需要与缺口数相等的交换。由于区间长度等于 1 的总数，窗外的 1 恰好与这些缺口一一配对，所以下界可达。枚举所有起点后即得全局最优。
+vars=k 是窗口宽度，right 是当前右端下标，zeros 为当前窗口中的零数，best 是已见完整窗口的最小零数。
+invariant=处理完右端 right 后，zeros 等于以此位置结尾、长度至多为 k 的最长后缀中的零数。只有满宽窗口才参与比较。
+time=O(n)，先统计总数，再逐个处理窗口右端。每一项最多进入和离开窗口各一次。
+space=O(1)，窗口只需维护宽度、边界和零数。
+boundary=数组中没有 1 时不需要交换。全是 1 时唯一窗口覆盖整个数组，零数为零。
+mistakes=对 [1, 0, 1]，若长度只有一时就比较答案，会错误地得到 0。要等窗口达到目标宽度后才能更新。
+pitch=我先确定最终连续区间的长度，再找缺口最少的窗口。由于允许任意交换，一个缺口恰好消耗一次操作。
+template=public int minSwaps(int[] data) {\n    int k = 0;\n    for (int i = 0; i < data.length; ++i) {\n        k += data[i];\n    }\n    if (k == 0) {\n        return 0;\n    }\n    int best = k;\n    int zeros = 0;\n    for (int right = 0; right < data.length; ++right) {\n        zeros += 1 - data[right];\n        if (right >= k) {\n            zeros -= 1 - data[right - k];\n        }\n        if (right + 1 >= k) {\n            best = Math.min(best, zeros);\n        }\n    }\n    return best;\n}
+case=1 0 1 0 1 => 1
+case=0 => 0
+case=1 => 0
+case=1 1 1 => 0
+case=0 1 1 0 => 0
+case=1 0 0 0 1 => 1
+case=1 0 1 0 1 0 1 => 2
+run=int[] a = in.ints(); in.check(a.length >= 1 && a.length <= 80, "请输入 1 至 80 项。"); for (int x : a) in.range(x, 0, 1); return s.minSwaps(a);
+%%
+    public int minSwaps(int[] data) { // 固定窗口统计缺口。
+        int k = 0; // 计算所有 1 占用的总宽度。
+        //> t.row("数组",data).var("k",k).step(START,"先统计所有需要集中到一起的 1。");
+        for (int i = 0; i < data.length; ++i) { // 每一项都只有零或一两种取值。
+            k += data[i]; // 将这一项加入总数。
+            //> t.focus(i).var("k",k).step(UPDATE_VARIABLE,"扫描到下标 "+i+"，共有 "+k+" 个 1。");
+        }
+        //< t.focus().quiz("窗口宽度应是多少？",k,"目标是把所有的 1 放入同一个窗口。").step(COMPARE,"检查是否存在需要归拢的 1。");
+        if (k == 0) { // 没有需要移动的元素。
+            //< t.step(RETURN_FUNCTION,"没有 1，直接返回零。");
+            return 0; // 全零数组无需交换。
+        }
+        int best = k; // 每个窗口最多有 k 个缺口。
+        //> t.var("best",best).step(UPDATE_VARIABLE,"用窗口宽度作为上界。");
+        int zeros = 0; // 空窗口暂时没有缺口。
+        //> t.var("zeros",zeros).step(UPDATE_VARIABLE,"从左端开始滑动。");
+        for (int right = 0; right < data.length; ++right) { // 向右逐一加入新的位置。
+            zeros += 1 - data[right]; // 读到 0 时多一个缺口。
+            //> t.range(Math.max(0,right-k),right+1).focus(right).var("zeros",zeros).step(READ,"加入右端后有 "+zeros+" 个缺口。");
+            if (right >= k) { // 临时窗口超过 k 时移除左端。
+                zeros -= 1 - data[right - k]; // 移除离开窗口的项对缺口数的贡献。
+                //> t.range(right-k+1,right+1).focus(right-k).var("zeros",zeros).step(MOVE_POINTER,"移出下标 "+(right-k)+"，窗口剩 "+zeros+" 个缺口。");
+            }
+            //< t.focus().step(COMPARE,"必须凑够 "+k+" 项才可比较。");
+            if (right + 1 >= k) { // 检查当前窗口宽度是否已足够。
+                best = Math.min(best, zeros); // 完整窗口的缺口数等于交换次数。
+                //> t.var("best",best).step(UPDATE_VARIABLE,"本窗口需 "+zeros+" 次，最少需 "+best+" 次。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"最少交换 "+best+" 次。");
+        return best; // 已检查每个可能的连续区间。
+    }

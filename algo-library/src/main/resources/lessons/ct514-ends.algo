@@ -1,0 +1,48 @@
+name=不同的子序列 II · 按末尾字母替换贡献
+topics=动态规划,字符串
+lc=940
+slug=distinct-subsequences-ii
+difficulty=3
+format=输入一行 1 至 80 个小写英文字母，输出不同非空子序列数对 1000000007 取模的结果。
+scene=比较 aba 中两次读到 a 时以 a 结尾的字符串集合，观察旧集合如何被新集合完整覆盖。
+pre=两个末尾字母不同的字符串一定不同。给一组互异字符串都追加同一个字母，得到的字符串仍然互异。
+idea=将非空子序列按末尾字母分为 26 组。读到新字母时，把它接在原有每个字符串和空串之后，得到这一组的新规模。先扣除旧组，再加入新组。
+proof=任一旧的同尾字符串去掉最后一个字母，其前缀仍是已读部分的子序列，因此可用当前字母重新生成。新组包含所有旧组成员，且各成员因前缀不同而互异。其他组没有变化，所以替换一个组就能准确更新总数。
+vars=ends[c] 记录以编号 c 对应字母结束的不同非空子序列数，total 为所有组的和，fresh 为本次重新生成的一组。所有计数均对 mod 取余。
+invariant=处理完每个前缀后，每个不同非空字符串只在其末尾字母对应的组内计数一次，total 是各组计数之和的余数。
+time=O(n)，每个字符只读写对应的一个分组并更新总数。
+space=O(26)，小写英文字母表的大小固定，计数数组与输入长度无关。
+boundary=全部为相同字母时，每次只多出一种更长的字符串。扣除旧组后应先保证余数非负。
+mistakes=处理第二个 a 时，先前的 a 可以再次由空串生成。若只追加而不扣去旧组，就会把它计算两遍。
+pitch=我给每个字符串按尾字母分组。新字母生成的一整组已经包含它原来的组，所以只更新这一组和总数就够了。
+template=public int distinctSubseqII(String s) {\n    int mod = 1000000007;\n    int[] ends = new int[26];\n    int total = 0;\n    for (int i = 0; i < s.length(); ++i) {\n        int c = s.charAt(i) - 'a';\n        int fresh = (total + 1) % mod;\n        total = (total - ends[c] + mod) % mod;\n        ends[c] = fresh;\n        total = (total + fresh) % mod;\n    }\n    return total;\n}
+case=aba => 6
+case=abc => 7
+case=aaa => 3
+case=a => 1
+case=abab => 11
+case=abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz => 723430077
+run=String a = in.line(); in.check(a.length() >= 1 && a.length() <= 80, "请输入 1 至 80 个字母。"); for (char ch : a.toCharArray()) in.check(ch >= 'a' && ch <= 'z', "仅允许小写英文字母。"); return s.distinctSubseqII(a);
+%%
+    public int distinctSubseqII(String s) { // 按末尾字母替换贡献。
+        int mod = 1000000007; // 所有计数都用同一个模数。
+        //> t.row("文本",STRING,s).step(START,"按每个非空子序列的最后一个字母分组。");
+        int[] ends = new int[26]; // 从 a 到 z 各占一格。
+        //> t.row("末尾计数",DP,ends).step(UPDATE_VARIABLE,"初始没有非空子序列，各组都为零。");
+        int total = 0; // 记录全部非空子序列数。
+        //> t.var("total",total).step(UPDATE_VARIABLE,"空串暂不计入结果。");
+        for (int i = 0; i < s.length(); ++i) { // 按输入次序扩展前缀。
+            int c = s.charAt(i) - 'a'; // 定位当前末尾字母的组。
+            //> t.use("文本").focus(i).use("末尾计数").focus(c).var("c",c).step(READ,"读取 "+s.charAt(i)+"，本组原有计数为 "+ends[c]+"。");
+            int fresh = (total + 1) % mod; // 每个已有串及空串都可以追加当前字母。
+            //> t.var("fresh",fresh).quiz("新组的计数取余后是多少？",fresh,"在此前的非空总数上加一，对模数取余。").step(UPDATE_DP,"所有可用前缀产生的新组计数为 "+fresh+"。");
+            total = (total - ends[c] + mod) % mod; // 先移除将被覆盖的旧组。
+            //> t.var("total",total).step(UPDATE_VARIABLE,"其他组的计数之和取余为 "+total+"。");
+            ends[c] = fresh; // 替换这一组，避免重复计数。
+            //> t.row("末尾计数",DP,ends).focus(c).step(UPDATE_DP,"以 "+s.charAt(i)+" 结尾的不同串计数更新为 "+fresh+"。");
+            total = (total + fresh) % mod; // 将新组与其他各组合并。
+            //> t.var("total",total).step(UPDATE_DP,"目前不同非空子序列的总数取余为 "+total+"。");
+        }
+        //< t.step(RETURN_FUNCTION,"最终余数为 "+total+"。");
+        return total; // 各组只包含非空串。
+    }

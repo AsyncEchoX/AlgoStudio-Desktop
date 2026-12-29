@@ -79,6 +79,8 @@ final class TeachingSource {
             case "ct499-words-split" -> "words-split";
             case "ct503-regex-row" -> "regex-row";
             case "ct503-regex-cache" -> "regex-cache";
+            case "ct513-parse-int" -> "parse-int";
+            case "ct513-atoi-state" -> "atoi-state";
             default -> id;
         };
     }

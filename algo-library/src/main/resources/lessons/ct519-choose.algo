@@ -1,0 +1,50 @@
+name=分发饼干 · 保留原顺序并挑选最小可行饼干
+topics=贪心,数组与双指针
+format=第一行输入孩子们的正整数胃口，第二行输入饼干尺寸，均可为 []。每人至多一块，每块只给一人。输出最多满足人数。
+boundary=首行输入孩子们的需求，第二行输入饼干尺寸。每行最多 128 个 32 位正整数，允许重复。任一行为空数组 [] 时返回 0。
+template=public int findContentChildren(int[] g, int[] s) {\n    int count = 0;\n    for (int need : g) {\n        int best = -1;\n        for (int j = 0; j < s.length; j++) {\n            if (s[j] >= need && (best < 0 || s[j] < s[best])) {\n                best = j;\n            }\n        }\n        if (best >= 0) {\n            s[best] = 0;\n            count++;\n        }\n    }\n    return count;\n}
+lc=455
+difficulty=1
+slug=assign-cookies
+scene=孩子按胃口 3、1、2 的顺序到来，给出 4、2、3 三块饼干，找出每一步最小的够用尺寸。
+pre=尺寸不小于胃口才能完成分配。胃口为正，可以把已经分配的饼干位置标为零。
+idea=按输入顺序依次接待孩子。对每个孩子扫一遍剩余饼干，找到最小的够用尺寸，把对应位置清零。
+proof=如果最优分配使用了另一块更大的饼干，把两块交换，原本使用小饼干的人仍然得到满足。如果当前孩子没分到，那就把选中的饼干转给他，满足总数不减。若找不到候选，本轮跳过是唯一选择。
+vars=need 是当前胃口，best 是最合适的饼干下标，−1 表示尚无候选。s 中的零标记已分配，count 记录成功次数。
+invariant=扫描到任意位置，best 代表已扫描部分中尺寸最小且足够的剩余饼干，已分配的下标永远不会再次成为候选。
+time=O(nm+n)。n 个孩子各检查 m 个位置，即使没有饼干也要遍历孩子。
+space=O(1)。直接修改饼干数组，额外只保存计数和下标。
+mistakes=只找到第一块够用的就停可能浪费大饼干。分出后也要做标记，否则同一饼干能被使用多次。
+pitch=当不能改变孩子顺序时，我用扫描换取常数空间。每次选最小可用的一块，交换论证保证不会损失最优解。
+case=3 1 2|2 1 => 2
+case=1 2 3|1 1 => 1
+case=4 4 4|1 4 4 4 7 => 3
+case=[]|3 4 => 0
+case=9|[] => 0
+case=2 3|3 2 => 2
+run=int[] g=in.ints(), a=in.ints(); for(int x:g) in.check(x>0,"胃口必须是正整数"); for(int x:a) in.check(x>0,"尺寸必须是正整数"); return s.findContentChildren(g,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findContentChildren(int[] g, int[] s) { // 依次接待每个孩子。
+        int count = 0; // 起初还没有分出饼干。
+        //> __view.begin("").lane("g", ARRAY, g).lane("s", ARRAY, s).scalar("count", count).show().step(START, "起初还没有分出饼干。");
+        for (int need : g) { // 沿用原来的接待顺序。
+            int best = -1; // 为当前孩子重新寻找候选。
+            //> __view.begin("").lane("g", ARRAY, g).lane("s", ARRAY, s).scalar("need", need).scalar("best", best).scalar("count", count).show().step(READ, "为当前孩子重新寻找候选。");
+            for (int j = 0; j < s.length; j++) { // 每块剩下的饼干都有机会。
+                if (s[j] >= need && (best < 0 || s[j] < s[best])) { // 既要够用，也要比当前候选更小。
+                    best = j; // 更新最小的可用饼干下标。
+                    //> __view.begin("").lane("s", ARRAY, s, "best", best).scalar("need", need).scalar("best", best).scalar("count", count).show().step(UPDATE_VARIABLE, "更新最小的可用饼干下标。");
+                }
+            }
+            //< __view.begin("").lane("s", ARRAY, s).scalar("need", need).scalar("best", best).scalar("count", count).show().quiz("当前孩子能得到饼干吗？", best >= 0, "扫描结束，判断是否找到了合适的饼干。").step(COMPARE, "扫描结束，判断是否找到了合适的饼干。");
+            if (best >= 0) { // 扫描结束，判断是否找到了合适的饼干。
+                s[best] = 0; // 这个位置已经用过。
+                //> __view.begin("").lane("s", ARRAY, s, "best", best).scalar("best", best).scalar("need", need).show().step(WRITE, "这个位置已经用过。");
+                count++; // 已满足的孩子数增加一。
+                //> __view.begin("").lane("s", ARRAY, s, "best", best).scalar("count", count).show().step(UPDATE_VARIABLE, "已满足的孩子数增加一。");
+            }
+        }
+        //< __view.begin("").lane("g", ARRAY, g).lane("s", ARRAY, s).scalar("count", count).show().step(RETURN_FUNCTION, "返回分配成功的次数。");
+        return count; // 返回分配成功的次数。
+    }

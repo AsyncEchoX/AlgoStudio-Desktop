@@ -1,0 +1,59 @@
+name=删除与获得点数 · 按值汇总后滚动递推
+topics=动态规划,数组与双指针
+format=输入一行空格分隔的正整数。输出可以获得的最大总点数。
+lc=740
+slug=delete-and-earn
+difficulty=2
+boundary=演示数组含 1 至 64 个整数，取值为 1 至 100。相同的值可以多次选取，删除的邻居由数值决定，与下标无关。
+scene=把两个 2、三个 3 和一个 4 的收益分别放进三个桶，比较选择中间桶与选择两端桶的得分。
+pre=选一次 x 就已经清空了所有相邻数值，再选其他 x 不会多产生冲突。因为都是正数，可以将同值元素合并考虑。
+idea=把每个值 x 的全部点数累计到 gain[x]。按数值递增扫描，每次比较跳过当前值和选取当前值再加上前两格的最优解。
+proof=最优方案若不取 x，可直接沿用截至 x−1 的最优收益。若取 x，可以取完所有 x，但必须放弃 x−1，只能加上截至 x−2 的最优收益。两类方案穷尽所有可能。
+vars=gain 保存各值总收益，older 和 best 分别保存截至 x−2 和 x−1 的最优值，next 是本轮最优值。
+invariant=处理 x 前，两个滚动变量已经分别解决两个前缀。初始时没有可选正数，两者都为零。
+time=O(n+M)。n 为输入长度，M 是最大数值，汇总后顺序扫描 M 个位置。
+space=O(M)。收益表按最大数值分配，额外的滚动状态只占常数空间。
+mistakes=gain 累加的是数值而非出现次数。更新滚动变量前要先保存本轮最优值，避免覆盖旧状态。
+pitch=我先按值把分数加在一起，再在相邻数值之间做取舍。选当前值就隔开前一个值，不选就沿用之前的最优分数。
+template=public int deleteAndEarn(int[] nums) {\n    int maxValue = 0;\n    for (int x : nums) {\n        maxValue = Math.max(maxValue, x);\n    }\n    int[] gain = new int[maxValue + 1];\n    for (int x : nums) {\n        gain[x] += x;\n    }\n    int older = 0;\n    int best = 0;\n    for (int x = 1; x <= maxValue; ++x) {\n        int next = Math.max(best, older + gain[x]);\n        older = best;\n        best = next;\n    }\n    return best;\n}
+case=2 2 3 3 3 4 => 9
+case=3 4 2 => 6
+case=1 => 1
+case=5 5 5 => 15
+case=1 3 5 7 => 16
+case=4 2 4 2 3 => 12
+run=int[] nums = in.ints(); in.range(nums.length, 1, 64); for (int x : nums) in.range(x, 1, 100); return s.deleteAndEarn(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int deleteAndEarn(int[] nums) { // 把每个值 x 的全部点数累计到 gain[x]。按数值递增扫描，每次比较跳过当前值和选取当前值再加上前两格的最优解。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("选取一个数会删掉其他同值元素吗？", false, "同时被删除的是相差一的两类元素。").step(START, "把两个 2、三个 3 和一个 4 的收益分别放进三个桶，比较选择中间桶与选择两端桶的得分。");
+        int maxValue = 0; // 所有元素为正，从零开始求最大值。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("maxValue",maxValue).show().step(UPDATE_VARIABLE, "所有元素为正，从零开始求最大值。");
+        for (int x : nums) { // 依次读取待比较的元素。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("x",x).scalar("maxValue",maxValue).show().step(READ, "依次读取待比较的元素。");
+            maxValue = Math.max(maxValue, x); // 更新当前需要覆盖的最大数值。
+            //> __view.begin("").lane("nums",ARRAY,nums).scalar("x",x).scalar("maxValue",maxValue).show().step(UPDATE_VARIABLE, "更新当前需要覆盖的最大数值。");
+        }
+        int[] gain = new int[maxValue + 1]; // 用每个数值作下标，缺失的值收益为零。
+        //> __view.begin("").lane("nums",ARRAY,nums).lane("gain",ARRAY,gain).scalar("maxValue",maxValue).show().step(UPDATE_VARIABLE, "用每个数值作下标，缺失的值收益为零。");
+        for (int x : nums) { // 将每个数归入对应收益桶。
+        //> __view.begin("").lane("nums",ARRAY,nums).lane("gain",ARRAY,gain,"x",x).scalar("x",x).show().step(READ, "将每个数归入对应收益桶。");
+            gain[x] += x; // 把该元素的点数加到所属桶。
+            //> __view.begin("").lane("nums",ARRAY,nums).lane("gain",ARRAY,gain,"x",x).scalar("x",x).show().quiz("这个值的累计收益变成多少？", gain[x], "加入当前元素贡献的点数。").step(WRITE, "把该元素的点数加到所属桶。");
+        }
+        int older = 0; // 初始时还没有更早的正数可选。
+        //> __view.begin("").lane("gain",ARRAY,gain).scalar("older",older).show().step(UPDATE_VARIABLE, "初始时还没有更早的正数可选。");
+        int best = 0; // 只考虑零时最优收益也是零。
+        //> __view.begin("").lane("gain",ARRAY,gain).scalar("older",older).scalar("best",best).show().step(UPDATE_VARIABLE, "只考虑零时最优收益也是零。");
+        for (int x = 1; x <= maxValue; ++x) { // 按数值从小到大处理各收益桶。
+        //> __view.begin("").lane("gain",ARRAY,gain,"x",x).scalar("x",x).scalar("older",older).scalar("best",best).show().step(ENTER_LOOP, "按数值从小到大处理各收益桶。");
+            int next = Math.max(best, older + gain[x]); // 跳过本桶或取本桶加上更早的收益，两者取大。
+            //> __view.begin("").lane("gain",ARRAY,gain,"x",x).scalar("x",x).scalar("older",older).scalar("best",best).scalar("next",next).show().step(UPDATE_DP, "跳过本桶或取本桶加上更早的收益，两者取大。" + "  " + TraceBuilder.print(next));
+            older = best; // 保留当前前缀的最优值供下一轮使用。
+            //> __view.begin("").lane("gain",ARRAY,gain,"x",x).scalar("x",x).scalar("older",older).scalar("best",best).scalar("next",next).show().step(UPDATE_VARIABLE, "保留当前前缀的最优值供下一轮使用。");
+            best = next; // 把本轮最优值作为新的前缀最优。
+            //> __view.begin("").lane("gain",ARRAY,gain,"x",x).scalar("x",x).scalar("older",older).scalar("best",best).show().step(UPDATE_DP, "把本轮最优值作为新的前缀最优。");
+        }
+        //< __view.begin("").lane("gain",ARRAY,gain).scalar("best",best).show().step(RETURN_FUNCTION, "返回覆盖全部数值的最优收益。");
+        return best; // 返回覆盖全部数值的最优收益。
+    }

@@ -1,0 +1,63 @@
+name=车队 · 从近到远维护最晚到达时刻
+topics=贪心,栈队列与堆
+format=依次输入终点位置、起点数组和速度数组，共三行，数组元素用空格分隔。输出车队数。
+lc=853
+slug=car-fleet
+difficulty=2
+boundary=终点位置和速度均为 1 至 1000000 的整数。车辆有 1 至 32 辆，起点为互不相同的非负整数，均小于终点位置。位置和速度按下标一一对应。
+scene=将终点定在 12，比较位置 8 与 10 的两车抵达时刻，解释相等时为何只算一队。
+pre=单独行驶的时间是剩余路程除以速度。用两个正分母交叉相乘，可以精确比较分数的大小。
+idea=先按位置升序排列车辆，再倒序扫描。仅当当前车辆单独到达的时间严格大于前方最后一队的到达时间，才把它计作新队。
+proof=前方的运动不会受后车影响。若后车单独到达不晚于前队，则最迟在终点相遇，之后与该队同速。若更晚就无法追上，自己成为新的最后一队。依次处理全部车辆得到最终队数。
+vars=cars 每行保存位置和速度。lead 是最后一队的代表下标，i 为当前车，fleets 累计已确定的车队数。
+invariant=每次扫描后，已处理的车辆按车队分组，lead 的单独到达时刻是所有已处理车辆中最晚的。
+time=O(n log n)。位置排序占主导，倒序扫描每辆车一次。
+space=O(n)。复制位置与速度成对排序，扫描阶段仅使用常数个变量。
+mistakes=恰好在终点相遇也要合并，比较要用严格大于。交叉乘积可能达到一万亿，需容纳大整数。
+pitch=我从最靠近终点的车往后看，只保留最晚到达的那一队。后车比它还晚到就新开一队，否则直接并入。
+template=public int carFleet(int target, int[] position, int[] speed) {\n    int n = position.length;\n    int[][] cars = new int[n][2];\n    for (int i = 0; i < n; ++i) {\n        cars[i][0] = position[i];\n        cars[i][1] = speed[i];\n    }\n    Arrays.sort(cars, Comparator.comparingInt(car -> car[0]));\n    int lead = n - 1;\n    int fleets = 1;\n    for (int i = n - 2; i >= 0; --i) {\n        long a = (long) (target - cars[i][0]) * cars[lead][1];\n        long b = (long) (target - cars[lead][0]) * cars[i][1];\n        if (a > b) {\n            lead = i;\n            ++fleets;\n        }\n    }\n    return fleets;\n}
+case=12|10 8 0 5 3|2 4 1 1 3 => 3
+case=10|0 5|2 1 => 1
+case=10|0 5|1 2 => 2
+case=8|2|6 => 1
+case=15|0 5 10|3 2 1 => 1
+case=8|2 4 6|5 4 3 => 3
+run=int target = in.range(in.num(), 1, 1000000); int[] position = in.ints(), speed = in.ints(); in.range(position.length, 1, 32); in.check(speed.length == position.length, "位置和速度必须一一对应。"); Set<Integer> seen = new HashSet<>(); for (int x : position) in.check(seen.add(in.range(x, 0, target - 1)), "起点不能重复。"); for (int v : speed) in.range(v, 1, 1000000); return s.carFleet(target, position, speed);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int carFleet(int target, int[] position, int[] speed) { // 先按位置升序排列车辆，再倒序扫描。仅当当前车辆单独到达的时间严格大于前方最后一队的到达时间，才把它计作新队。
+        //< __view.begin("").lane("position",ARRAY,position).lane("speed",ARRAY,speed).scalar("target",target).show().quiz("共有多少辆车？", position.length, "每个起点对应一辆车。").step(START, "将终点定在 12，比较位置 8 与 10 的两车抵达时刻，解释相等时为何只算一队。");
+        int n = position.length; // 先读取车辆总数。
+        //> __view.begin("").lane("position",ARRAY,position).lane("speed",ARRAY,speed).scalar("target",target).scalar("n",n).show().step(UPDATE_VARIABLE, "先读取车辆总数。");
+        int[][] cars = new int[n][2]; // 把位置和速度放在同一行，防止排序时失去对应关系。
+        //> __view.begin("").lane("position",ARRAY,position).lane("speed",ARRAY,speed).grid("cars",cars).show().step(UPDATE_VARIABLE, "把位置和速度放在同一行，防止排序时失去对应关系。");
+        for (int i = 0; i < n; ++i) { // 依次处理每辆车。
+        //> __view.begin("").lane("position",ARRAY,position,"i",i).lane("speed",ARRAY,speed,"i",i).scalar("i",i).show().step(ENTER_LOOP, "依次处理每辆车。");
+            cars[i][0] = position[i]; // 第一列存起点位置。
+            //> __view.begin("").lane("position",ARRAY,position,"i",i).grid("cars",cars,i,0).scalar("i",i).show().step(WRITE, "第一列存起点位置。");
+            cars[i][1] = speed[i]; // 第二列存对应速度。
+            //> __view.begin("").lane("speed",ARRAY,speed,"i",i).grid("cars",cars,i,1).scalar("i",i).show().quiz("本车速度是多少？", speed[i], "位置与速度按输入下标对应。").step(WRITE, "第二列存对应速度。");
+        }
+        Arrays.sort(cars, Comparator.comparingInt(car -> car[0])); // 按起点位置从小到大排序。
+        //> __view.begin("").grid("cars",cars).scalar("target",target).show().step(WRITE, "按起点位置从小到大排序。");
+        int lead = n - 1; // 离终点最近的车率先成为一队。
+        //> __view.begin("").grid("cars",cars,lead,0).scalar("lead",lead).scalar("target",target).show().step(UPDATE_VARIABLE, "离终点最近的车率先成为一队。");
+        int fleets = 1; // 先计入第一队。
+        //> __view.begin("").grid("cars",cars,lead,0).scalar("lead",lead).scalar("fleets",fleets).show().step(UPDATE_VARIABLE, "先计入第一队。");
+        for (int i = n - 2; i >= 0; --i) { // 倒序查看后方车辆。
+        //> __view.begin("").grid("cars",cars,i,0,lead,0).scalar("i",i).scalar("lead",lead).scalar("fleets",fleets).scalar("target",target).show().step(ENTER_LOOP, "倒序查看后方车辆。");
+            long a = (long) (target - cars[i][0]) * cars[lead][1]; // 当前车的路程乘以前队速度。
+            //> __view.begin("").grid("cars",cars,i,0,lead,0).scalar("i",i).scalar("lead",lead).scalar("fleets",fleets).scalar("target",target).scalar("a",a).show().step(UPDATE_VARIABLE, "当前车的路程乘以前队速度。");
+            long b = (long) (target - cars[lead][0]) * cars[i][1]; // 前队路程乘以当前车速度，得到另一侧交叉乘积。
+            //> __view.begin("").grid("cars",cars,i,0,lead,0).scalar("i",i).scalar("lead",lead).scalar("fleets",fleets).scalar("target",target).scalar("a",a).scalar("b",b).show().step(UPDATE_VARIABLE, "前队路程乘以当前车速度，得到另一侧交叉乘积。");
+            //< __view.begin("").grid("cars",cars,i,0,lead,0).scalar("i",i).scalar("lead",lead).scalar("fleets",fleets).scalar("target",target).scalar("a",a).scalar("b",b).show().quiz("是否增加一支车队？", a>b, "相等时在终点合并，所以只有严格大于才需要增加。").step(COMPARE, "只有当前车更晚抵达时才形成新队。");
+            if (a > b) { // 只有当前车更晚抵达时才形成新队。
+                lead = i; // 将这辆车作为最后一支车队的代表。
+                //> __view.begin("").grid("cars",cars,i,0,lead,0).scalar("i",i).scalar("lead",lead).scalar("fleets",fleets).scalar("target",target).show().step(MOVE_POINTER, "将这辆车作为最后一支车队的代表。");
+                ++fleets; // 记录一支新车队。
+                //> __view.begin("").grid("cars",cars,i,0,lead,0).scalar("i",i).scalar("lead",lead).scalar("fleets",fleets).scalar("target",target).show().step(UPDATE_VARIABLE, "记录一支新车队。" + "  " + TraceBuilder.print(fleets));
+            }
+        }
+        //< __view.begin("").grid("cars",cars).scalar("lead",lead).scalar("fleets",fleets).show().step(RETURN_FUNCTION, "返回独立抵达终点的车队数。");
+        return fleets; // 返回独立抵达终点的车队数。
+    }

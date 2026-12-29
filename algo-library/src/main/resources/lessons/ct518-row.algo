@@ -1,0 +1,53 @@
+name=不相交的线 · 滚动一行计算公共子序列
+topics=动态规划,数组与双指针
+format=第一行输入数组 a，第二行输入数组 b，同行用空格分隔。输出不相交的连线数上限。
+boundary=两行各有 1 至 24 项，每项为 1 至 2000 之间的整数。重复值出现在不同下标时可以分别配对。
+template=public int maxUncrossedLines(int[] a, int[] b) {\n    int n = b.length;\n    int[] dp = new int[n + 1];\n    for (int x : a) {\n        int diag = 0;\n        for (int j = 1; j <= n; j++) {\n            int above = dp[j];\n            if (x == b[j - 1]) {\n                dp[j] = diag + 1;\n            } else {\n                dp[j] = Math.max(above, dp[j - 1]);\n            }\n            diag = above;\n        }\n    }\n    return dp[n];\n}
+lc=1035
+difficulty=2
+slug=uncrossed-lines
+scene=把 1、4、2 和 1、2、4 分别排成两行。尝试保留 1 的连线，再观察为什么 4 和 2 不能全部连上。
+pre=两行的配对下标必须保持相同次序。相等的两个末项可以同时接在较短前缀的最优方案后面。
+idea=按顺序读入第一行，每加入一个数，就从左到右更新第二行的每个前缀。用一个变量保留即将被覆盖的左上角状态。
+proof=两末项相等时，任一最优解中至多一条线单独使用它们之一，替换为末项互连不会减少条数。其余连线在较短前缀中取最优。两末项不等时至少有一个未使用，去掉任意一侧末项取较大值即可覆盖所有可能。
+vars=dp[j] 表示两段前缀的最大连线数，diag 是上一行的左邻状态，above 暂存更新前的当前列。
+invariant=计算第 j 列前，左侧各列已经属于新行，当前列及右侧仍是上一行，diag 保存上一行第 j−1 列。
+time=O(mn)。两行分别有 m 和 n 个数字，每个前缀对只计算一次。
+space=O(n)。只存一张长度为 n+1 的表和几个标量。
+mistakes=如果先写入再保存旧值，下一个格子的左上角就错了，同一个数字可能被重复使用。
+pitch=我把连线换成共同子序列，把完整表压到一行。更新前先保存旧值，再把它交给下一列充当左上角。
+case=1 4 2|1 2 4 => 2
+case=2 5 1 2 5|10 5 2 1 5 2 => 3
+case=1 3 7 1 7 5|1 9 2 5 1 => 2
+case=7 7 7|7 7 => 2
+case=1|1 => 1
+case=2 2|1 1 => 0
+run=int[] a = in.ints(), b = in.ints(); for (int[] v : new int[][]{a, b}) { in.range(v.length, 1, 24); for (int x : v) in.range(x, 1, 2000); } return s.maxUncrossedLines(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxUncrossedLines(int[] a, int[] b) { // 求最大连线数。
+        int n = b.length; // 用第二行的前缀长度作为列号。
+        //> __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).scalar("n", n).show().step(START, "用第二行的前缀长度作为列号。");
+        int[] dp = new int[n + 1]; // 空前缀无法连线。
+        //> __view.begin("").lane("dp", ARRAY, dp).show().step(WRITE, "空前缀无法连线。");
+        for (int x : a) { // 依次考虑上排的每个数。
+            int diag = 0; // 每一行的首列都没有配对。
+            //> __view.begin("").scalar("x", x).scalar("diag", diag).lane("dp", ARRAY, dp).show().step(READ, "每一行的首列都没有配对。");
+            for (int j = 1; j <= n; j++) { // 从短前缀递推到长前缀。
+                int above = dp[j]; // 保留上一行的值供下一列使用。
+                //> __view.begin("").scalar("x", x).scalar("j", j).lane("dp", ARRAY, dp, "j", j).scalar("diag", diag).scalar("above", above).show().step(READ, "保留上一行的值供下一列使用。");
+                //< __view.begin("").scalar("x", x).scalar("j", j).lane("b", ARRAY, b).lane("dp", ARRAY, dp, "j", j).scalar("diag", diag).show().quiz("两个末项可以连接吗？", x == b[j - 1], "检查两个末项是否相等。").step(COMPARE, "检查两个末项是否相等。");
+                if (x == b[j - 1]) { // 检查两个末项是否相等。
+                    dp[j] = diag + 1; // 在去掉两末项的前缀解上增加一条线。
+                    //> __view.begin("").scalar("x", x).scalar("j", j).lane("dp", ARRAY, dp, "j", j).scalar("diag", diag).show().step(UPDATE_DP, "在去掉两末项的前缀解上增加一条线。");
+                } else { // 不相等时至少跳过一个末项。
+                    dp[j] = Math.max(above, dp[j - 1]); // 取上方与左方的较好方案。
+                    //> __view.begin("").scalar("x", x).scalar("j", j).lane("dp", ARRAY, dp, "j", j).scalar("above", above).show().step(UPDATE_DP, "取上方与左方的较好方案。");
+                }
+                diag = above; // 当前上方成为下一列的左上角。
+                //> __view.begin("").scalar("j", j).lane("dp", ARRAY, dp, "j", j).scalar("diag", diag).show().step(UPDATE_VARIABLE, "当前上方成为下一列的左上角。");
+            }
+        }
+        //< __view.begin("").lane("dp", ARRAY, dp, "n", n).show().step(RETURN_FUNCTION, "最后一格覆盖了两个完整数组。");
+        return dp[n]; // 最后一格覆盖了两个完整数组。
+    }

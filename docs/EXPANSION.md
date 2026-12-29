@@ -9,6 +9,7 @@
 | 名次 | 解法 | 样例 | 独立参考输入 | 比较次数 | 每种语言教学步骤 | 原生记录 | 独立文件 |
 |---|---:|---:|---:|---:|---:|---|---|
 | [501–510](../algo-library/src/main/resources/codetop501-510.tsv) | 20 | 130 | 42,341 | 84,682 | 9,845 | [三语言](reports/expansion/501-510.zip) | [逐课结果](reports/expansion/501-510-exercises.tsv) |
+| [511–520](../algo-library/src/main/resources/codetop511-520.tsv) | 20 | 125 | 37,298 | 74,596 | 4,212 | [三语言](reports/expansion/511-520.zip) | [逐课结果](reports/expansion/511-520-exercises.tsv) |
 
 各行只计本批核对的输入。不同批次复用旧课例时不增加独立课例数。总数以 `python3 -B tools/cloud-check.py --next 10` 和[覆盖清单](../ALGORITHM_COVERAGE.md)为准。
 

@@ -1,0 +1,82 @@
+name=扁平化嵌套列表迭代器 · 逐层保存游标并预先展平
+topics=栈队列与堆
+format=首行输入嵌套列表，方括号内各项以空格分开，如 [[1 2] 3 []]。第二行输入用空格分开的 next 和 hasNext，无操作写 []。输出按调用顺序组成的列表。
+boundary=首行至多 120 个字符，整数为一至三位十进制数字，可带负号。至多 60 次操作，调用 next 时必须仍有可用整数。
+template=public List<String> iterate(List<?> nested, String[] ops) {\n    List<String> result = new ArrayList<>();\n    List<List<?>> levels = new ArrayList<>();\n    levels.add(nested);\n    List<Integer> index = new ArrayList<>();\n    index.add(0);\n    List<Integer> flat = new ArrayList<>();\n    while (!levels.isEmpty()) {\n        List<?> current = levels.getLast();\n        int i = index.getLast();\n        if (i == current.size()) {\n            levels.removeLast();\n            index.removeLast();\n            continue;\n        }\n        index.set(index.size() - 1, i + 1);\n        if (current.get(i) instanceof Integer) {\n            flat.add((Integer) current.get(i));\n        } else {\n            levels.add((List<?>) current.get(i));\n            index.add(0);\n        }\n    }\n    int pos = 0;\n    for (String cmd : ops) {\n        if (cmd.equals("hasNext")) {\n            result.add(String.valueOf(pos < flat.size()));\n        } else {\n            result.add(String.valueOf(flat.get(pos)));\n            pos++;\n        }\n    }\n    return result;\n}
+lc=341
+difficulty=2
+slug=flatten-nested-list-iterator
+scene=在任何指令执行前列出整数序列，遇到空子列表时检查上层游标是否已经前进。
+pre=逐层保存下一个访问位置，就能在走完子列表后回到上层，继续处理它右边的兄弟项。
+idea=用两组平行栈保存每层列表及其游标。进入子层前推进父层，遇到整数直接加入平坦序列。全部展开后用单个下标模拟读取。
+proof=每次只检查最深层未访问项，子列表遍历结束才回到其右侧，所以整数恰按题意排列。游标在每次 next 后前进一次，查询不会改变下一项。
+vars=levels 与 index 分别保存当前路径中的列表和位置，flat 是已展开的整数，pos 指向下一个待读整数。
+invariant=当前路径上方每层的游标都已跨过正在处理的子列表，flat 中的整数顺序与原列表展开后的前缀相同。
+time=O(n+q)。n 个嵌套项各处理一次，展开后 q 次查询或读取每次仅需常数时间。
+space=O(h+k)。最多保存 h 层游标和 k 个整数，另有 O(q) 响应列表。
+mistakes=若下降前忘记把父层指向下一项，回退后会再次进入同一个子列表。空子列表也必须回退。
+pitch=我先花一次遍历把整数整理成数组。之后只用一个位置回答所有指令，适合希望每次响应都很快的场景。
+case=[[1 [] -2] 3 []]|hasNext hasNext next next next hasNext => [true, true, 1, -2, 3, false]
+case=[]|hasNext => [false]
+case=[[] [[]]]|hasNext hasNext => [false, false]
+case=[0 [0] 1]|next hasNext next => [0, true, 0]
+case=[[[[999]]]]|next hasNext => [999, false]
+case=[1 2 3]|[] => []
+run=String line = in.line(); in.check(line.length() <= 120, "输入限 120 个字符。"); String[] tokens = line.replace("["," [ ").replace("]"," ] ").trim().split(" +"); Deque<List<Object>> path = new ArrayDeque<>(); List<Object> root = new ArrayList<>(); path.push(root); int count = 0; for (String token : tokens) { if(token.equals("[")) { List<Object> list = new ArrayList<>(); path.peek().add(list); path.push(list); } else if(token.equals("]")) { in.check(path.size()>1, "缺左括号。"); path.pop(); } else { in.check(token.matches("-?[0-9]{1,3}"), "请输入整数或方括号。"); path.peek().add(Integer.valueOf(token)); count++; } } in.check(path.size()==1 && root.size()==1 && root.getFirst() instanceof List<?>, "请输入一份完整的嵌套列表。"); String[] ops = in.words(); in.check(ops.length<=60,"操作最多 60 条。"); for(String cmd:ops) { if(cmd.equals("next")) in.check(--count >= 0, "没有可取的整数。"); else in.check(cmd.equals("hasNext"), "只支持 next 和 hasNext。"); } return s.iterate((List<?>)root.getFirst(), ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> iterate(List<?> nested, String[] ops) { // 依次执行有效的查询与读取操作。
+        //< __view.begin("").lane("nested", ARRAY, nested).lane("ops", ARRAY, ops).show().step(START, "收集每条指令的响应。");
+        List<String> result = new ArrayList<>(); // 收集每条指令的响应。
+        List<List<?>> levels = new ArrayList<>(); // 保存从最外层到当前层的路径。
+        //> __view.begin("").lane("nested", ARRAY, nested).show().step(WRITE, "保存从最外层到当前层的路径。");
+        levels.add(nested); // 从最外层列表开始。
+        //> __view.begin("").lane("nested", ARRAY, nested).show().step(PUSH, "从最外层列表开始。");
+        List<Integer> index = new ArrayList<>(); // 每个列表对应一个读取位置。
+        index.add(0); // 外层从下标零开始。
+        //> __view.begin("").lane("index", STACK, index).show().step(PUSH, "外层从下标零开始。");
+        List<Integer> flat = new ArrayList<>(); // 收集按顺序遇到的整数。
+        //> __view.begin("").lane("flat", RESULT, flat).lane("index", STACK, index).show().step(WRITE, "收集按顺序遇到的整数。");
+        while (!levels.isEmpty()) { // 尚有未完成的层时继续。
+            List<?> current = levels.getLast(); // 总是优先处理最深层。
+            //> __view.begin("").lane("current", ARRAY, current).lane("index", STACK, index).lane("flat", RESULT, flat).show().step(READ, "总是优先处理最深层。");
+            int i = index.getLast(); // 读取本层下一项的位置。
+            //> __view.begin("").lane("current", ARRAY, current, "i", i).lane("index", STACK, index).lane("flat", RESULT, flat).show().step(READ, "读取本层下一项的位置。");
+            //< __view.begin("").lane("current", ARRAY, current, "i", i).lane("index", STACK, index).lane("flat", RESULT, flat).show().quiz("这一层读完了吗？", i == current.size(), "当前位置等于列表长度就要回退。").step(COMPARE, "当前位置等于列表长度就要回退。");
+            if (i == current.size()) { // 当前位置等于列表长度就要回退。
+                levels.removeLast(); // 退出已经完成的列表。
+                //> __view.begin("").lane("current", ARRAY, current).lane("index", STACK, index).show().step(POP, "退出已经完成的列表。");
+                index.removeLast(); // 同步删除本层的游标。
+                //> __view.begin("").lane("index", STACK, index).lane("flat", RESULT, flat).show().step(POP, "同步删除本层的游标。");
+                continue; // 重新判断还有没有上层。
+            }
+            index.set(index.size() - 1, i + 1); // 先推进本层位置，确保回退时不会重复。
+            //> __view.begin("").lane("current", ARRAY, current, "i", i).lane("index", STACK, index).lane("flat", RESULT, flat).show().step(MOVE_POINTER, "先推进本层位置，确保回退时不会重复。");
+            //< __view.begin("").lane("current", ARRAY, current, "i", i).lane("index", STACK, index).show().step(COMPARE, "只有整数才能写入展开序列。");
+            if (current.get(i) instanceof Integer) { // 只有整数才能写入展开序列。
+                flat.add((Integer) current.get(i)); // 把整数追加到末尾。
+                //> __view.begin("").lane("current", ARRAY, current, "i", i).lane("flat", RESULT, flat).show().step(INSERT, "把整数追加到末尾。");
+            } else { // 列表项需要进入下一层。
+                levels.add((List<?>) current.get(i)); // 将子列表放到路径末尾。
+                //> __view.begin("").lane("current", ARRAY, current, "i", i).lane("index", STACK, index).show().step(PUSH, "将子列表放到路径末尾。");
+                index.add(0); // 新列表的游标从零开始。
+                //> __view.begin("").lane("index", STACK, index).lane("flat", RESULT, flat).show().step(PUSH, "新列表的游标从零开始。");
+            }
+        }
+        int pos = 0; // 展开结束，从首个整数开始响应。
+        //> __view.begin("").lane("flat", ARRAY, flat, "pos", pos).show().step(WRITE, "展开结束，从首个整数开始响应。");
+        for (String cmd : ops) { // 逐条处理操作。
+            //< __view.begin("").scalar("cmd", cmd).lane("flat", ARRAY, flat, "pos", pos).show().step(COMPARE, "查询只需判断是否还有未读整数。");
+            if (cmd.equals("hasNext")) { // 查询只需判断是否还有未读整数。
+                result.add(String.valueOf(pos < flat.size())); // 报告状态，读取位置保持不变。
+                //> __view.begin("").lane("flat", ARRAY, flat, "pos", pos).lane("result", RESULT, result).show().step(WRITE, "报告状态，读取位置保持不变。");
+            } else { // 本次请求取值。
+                result.add(String.valueOf(flat.get(pos))); // 取出位置对应的整数。
+                //> __view.begin("").lane("flat", ARRAY, flat, "pos", pos).lane("result", RESULT, result).show().step(WRITE, "取出位置对应的整数。");
+                pos++; // 下次从后一个整数继续。
+                //> __view.begin("").lane("flat", ARRAY, flat, "pos", pos).lane("result", RESULT, result).show().step(MOVE_POINTER, "下次从后一个整数继续。");
+            }
+        }
+        //< __view.begin("").lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回所有响应。");
+        return result; // 返回所有响应。
+    }

@@ -1,0 +1,78 @@
+name=不相交的线 · 倒序枚举匹配位置并维护最小结尾
+topics=动态规划,数组与双指针
+format=第一行输入数组 a，第二行输入数组 b，同行用空格分隔。输出不相交的连线数上限。
+boundary=两行各有 1 至 24 项，每项为 1 至 2000 之间的整数。重复值出现在不同下标时可以分别配对。
+template=public int maxUncrossedLines(int[] a, int[] b) {\n    int n = b.length;\n    Map<Integer, List<Integer>> pos = new HashMap<>();\n    for (int j = 0; j < n; j++) {\n        pos.computeIfAbsent(b[j], k -> new ArrayList<>()).add(j);\n    }\n    int[] tails = new int[n];\n    int size = 0;\n    for (int x : a) {\n        if (!pos.containsKey(x)) {\n            continue;\n        }\n        List<Integer> list = pos.get(x);\n        for (int k = list.size() - 1; k >= 0; k--) {\n            int j = list.get(k);\n            int lo = 0;\n            int hi = size;\n            while (lo < hi) {\n                int mid = (lo + hi) / 2;\n                if (tails[mid] < j) {\n                    lo = mid + 1;\n                } else {\n                    hi = mid;\n                }\n            }\n            tails[lo] = j;\n            if (lo == size) {\n                size++;\n            }\n        }\n    }\n    return size;\n}
+lc=1035
+difficulty=2
+slug=uncrossed-lines
+scene=让下排连续出现两个相同的 7，只给上排一个 7，观察枚举顺序如何避免重复连线。
+pre=严格递增子序列的长度可以由每种长度的最小末项确定。二分查找首个不小于当前位置的末项。
+idea=按数值索引下排的出现位置。对上排每个数，倒序加入它的所有下排位置，并在最小结尾数组上逐一二分更新。
+proof=同一个上排位置产生的下标严格递减，递增子序列最多选中其中一个。跨组的严格递增选择恰好对应所有不相交连线。以更小的下标替换同长度序列的末尾，只会留下更多后续选择。
+vars=pos 按值保存下排下标。tails[k] 是 k+1 条线能取得的最小末下标，size 为已有的最长长度，lo 与 hi 是二分边界。
+invariant=已处理部分中，tails 的前 size 个数严格递增，并且每个位置都是当前对应长度的最小可能末下标。
+time=平均 O(m+n+r log(n+1))。哈希索引下排列，r 为两行中相等的元素对数，数字大量重复时 r 可达 mn。
+space=O(n)。下排每个位置仅在一个列表中出现，另有至多 n 个最小末下标。
+mistakes=正序枚举同组下标会让一个上排数字贡献多条线。二分时还要拒绝相同的下排下标延长序列。
+pitch=我只处理两行值相等的候选对。将每组下标倒序合并，把不相交条件转换为严格递增条件，匹配稀少时可减少遍历。
+case=1 4 2|1 2 4 => 2
+case=2 5 1 2 5|10 5 2 1 5 2 => 3
+case=1 3 7 1 7 5|1 9 2 5 1 => 2
+case=7 7 7|7 7 => 2
+case=1|1 => 1
+case=2 2|1 1 => 0
+run=int[] a = in.ints(), b = in.ints(); for (int[] v : new int[][]{a, b}) { in.range(v.length, 1, 24); for (int x : v) in.range(x, 1, 2000); } return s.maxUncrossedLines(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxUncrossedLines(int[] a, int[] b) { // 按匹配的下标建立递增序列。
+        int n = b.length; // 下排长度是连线数的上界。
+        //> __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).scalar("n", n).show().step(START, "下排长度是连线数的上界。");
+        Map<Integer, List<Integer>> pos = new HashMap<>(); // 把相同数字的所有位置归在一起。
+        //> __view.begin("").scalar("n", n).show().step(WRITE, "把相同数字的所有位置归在一起。");
+        for (int j = 0; j < n; j++) { // 按下标递增顺序建立列表。
+            pos.computeIfAbsent(b[j], k -> new ArrayList<>()).add(j); // 记录当前出现位置。
+            //> __view.begin("").lane("b", ARRAY, b, "j", j).scalar("j", j).show().step(INSERT, "记录当前出现位置。");
+        }
+        int[] tails = new int[n]; // 每个长度保存一个最小结尾。
+        //> __view.begin("").lane("tails", ARRAY, tails).show().step(WRITE, "每个长度保存一个最小结尾。");
+        int size = 0; // 开始时还没有任何连线。
+        //> __view.begin("").scalar("size", size).lane("tails", ARRAY, tails).show().step(WRITE, "开始时还没有任何连线。");
+        for (int x : a) { // 按上排次序读取。
+            //< __view.begin("").scalar("x", x).scalar("size", size).show().step(COMPARE, "没有匹配位置时无需更新。");
+            if (!pos.containsKey(x)) { // 没有匹配位置时无需更新。
+                continue; // 转向下一个上排数字。
+            }
+            List<Integer> list = pos.get(x); // 取得对应的下排位置集合。
+            //> __view.begin("").scalar("x", x).lane("list", ARRAY, list).show().step(READ, "取得对应的下排位置集合。");
+            for (int k = list.size() - 1; k >= 0; k--) { // 一个上排数字只能用一次。
+                int j = list.get(k); // 倒序取出一个可能的下排端点。
+                //> __view.begin("").lane("list", ARRAY, list, "k", k).scalar("j", j).scalar("size", size).show().step(READ, "倒序取出一个可能的下排端点。");
+                int lo = 0; // 从第一个长度开始找。
+                //> __view.begin("").scalar("lo", lo).scalar("j", j).show().step(WRITE, "从第一个长度开始找。");
+                int hi = size; // 在已有结尾的左闭右开区间内查找。
+                //> __view.begin("").scalar("lo", lo).scalar("hi", hi).lane("tails", ARRAY, tails).show().step(WRITE, "在已有结尾的左闭右开区间内查找。");
+                while (lo < hi) { // 保留可能替换的区间。
+                    int mid = (lo + hi) / 2; // 检查区间中部的最小结尾。
+                    //> __view.begin("").scalar("lo", lo).scalar("hi", hi).lane("tails", ARRAY, tails, "mid", mid).scalar("j", j).show().step(READ, "检查区间中部的最小结尾。");
+                    //< __view.begin("").scalar("j", j).lane("tails", ARRAY, tails, "mid", mid).show().quiz("这个长度能再接一条线吗？", tails[mid] < j, "旧结尾严格更小才能接上新位置。").step(COMPARE, "旧结尾严格更小才能接上新位置。");
+                    if (tails[mid] < j) { // 旧结尾严格更小才能接上新位置。
+                        lo = mid + 1; // 继续寻找更长的可接序列。
+                        //> __view.begin("").scalar("lo", lo).scalar("hi", hi).show().step(MOVE_POINTER, "继续寻找更长的可接序列。");
+                    } else { // 当前长度的结尾可以换得更早。
+                        hi = mid; // 保留当前位置并向左收缩。
+                        //> __view.begin("").scalar("lo", lo).scalar("hi", hi).show().step(MOVE_POINTER, "保留当前位置并向左收缩。");
+                    }
+                }
+                tails[lo] = j; // 刷新该长度的最小结尾。
+                //> __view.begin("").scalar("j", j).lane("tails", ARRAY, tails, "lo", lo).scalar("size", size).show().step(UPDATE_DP, "刷新该长度的最小结尾。");
+                //< __view.begin("").scalar("lo", lo).scalar("size", size).show().step(COMPARE, "是否首次得到更长的序列？");
+                if (lo == size) { // 是否首次得到更长的序列？
+                    size++; // 增加最长可行连线数。
+                    //> __view.begin("").scalar("size", size).lane("tails", ARRAY, tails, "lo", lo).show().step(UPDATE_VARIABLE, "增加最长可行连线数。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("size", size).lane("tails", ARRAY, tails).show().step(RETURN_FUNCTION, "已有长度数就是最大连线数。");
+        return size; // 已有长度数就是最大连线数。
+    }

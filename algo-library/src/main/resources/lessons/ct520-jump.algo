@@ -1,0 +1,73 @@
+name=反转每对括号间的子串 · 括号配对后跳转并改变方向
+topics=栈队列与堆,字符串
+format=输入一行字符串，输出完成所有反转并去掉括号后的字符串。没有字母时结果为空串。
+boundary=输入长度为 1 至 80，只含小写英文字母及左右圆括号，每个右括号必须与最近的未配对左括号匹配。允许空括号。
+template=public String reverseParentheses(String s) {\n    int n = s.length();\n    int[] mate = new int[n];\n    List<Integer> open = new ArrayList<>();\n    for (int j = 0; j < n; j++) {\n        char c = s.charAt(j);\n        if (c == '(') {\n            open.add(j);\n        } else if (c == ')') {\n            int left = open.removeLast();\n            mate[left] = j;\n            mate[j] = left;\n        }\n    }\n    StringBuilder out = new StringBuilder();\n    int i = 0;\n    int dir = 1;\n    while (i >= 0 && i < n) {\n        char c = s.charAt(i);\n        if (c == '(' || c == ')') {\n            i = mate[i];\n            dir = -dir;\n        } else {\n            out.append(c);\n        }\n        i += dir;\n    }\n    return out.toString();\n}
+lc=1190
+difficulty=2
+slug=reverse-substrings-between-each-pair-of-parentheses
+scene=沿着 (u(love)i) 的下标前进，走到左括号就跳到右括号，再反向走，观察两次反向如何抵消。
+pre=用栈匹配圆括号。每进入一层，访问字符的方向反转一次，离开一层再反转一次。
+idea=先建立双向的配对下标。再次扫描时，字母直接写入答案，括号则跳到配对端、取反方向，再按新方向前进一步。
+proof=正向进入括号时从其右端向左遍历，反向进入时从左端向右遍历。两种情形在退出后都会恢复外层方向。由嵌套深度归纳，每层内的字母在正确方向上恰被输出一次。
+vars=mate 把括号映射到另一端，open 存放未配对左端。i 是读指针，dir 为每次移动的增量，out 为输出。
+invariant=进入下一次循环时，out 是已经确定的结果前缀，dir 由当前尚未退出的括号层数奇偶性确定。
+time=O(n)。建表遍历一次。第二次访问每个字母一次，每对括号只负责一次进入和一次退出。
+space=O(n)。配对表、未闭合下标栈及输出的长度都不会超过输入长度。
+mistakes=发生跳转后还要沿新方向走一步，否则会在同一对括号间来回跳转。配对关系也必须双向保存。
+pitch=我不直接反转子串，而是用括号另一端来决定下一个要读的字符。跳转配合方向取反，可以在线性时间里按最终次序读完。
+case=(u(love)i) => iloveu
+case=(ed(et(oc))el) => leetcode
+case=a(bcdefghijkl(mno)p)q => apmnolkjihgfedcbq
+case=(ab)(cd) => badc
+case=() => ""
+case=abc => abc
+run=String text = in.line(); in.range(text.length(), 1, 80); int depth = 0; for (char ch : text.toCharArray()) { if (ch == '(') depth++; else if (ch == ')') depth--; else in.check(ch >= 'a' && ch <= 'z', "仅限小写字母与圆括号。"); in.check(depth >= 0, "缺少左括号。"); } in.check(depth == 0, "缺少右括号。"); return s.reverseParentheses(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String reverseParentheses(String s) { // 用配对位置控制读取次序。
+        int n = s.length(); // 先标下每个圆括号的搭档。
+        //> __view.begin("").lane("s", ARRAY, s).scalar("n", n).show().step(START, "先标下每个圆括号的搭档。");
+        int[] mate = new int[n]; // 仅在圆括号所在位置读取配对表。
+        //> __view.begin("").lane("mate", ARRAY, mate).show().step(WRITE, "仅在圆括号所在位置读取配对表。");
+        List<Integer> open = new ArrayList<>(); // 存放尚未匹配的左端。
+        //> __view.begin("").lane("open", STACK, open).lane("s", ARRAY, s).show().step(WRITE, "存放尚未匹配的左端。");
+        for (int j = 0; j < n; j++) { // 从左到右扫描。
+            char c = s.charAt(j); // 读取当前位置的字符。
+            //> __view.begin("").lane("s", ARRAY, s, "j", j).scalar("c", c).lane("open", STACK, open).show().step(READ, "读取当前位置的字符。");
+            if (c == '(') { // 左端等待匹配。
+                open.add(j); // 压入新的左括号位置。
+                //> __view.begin("").lane("s", ARRAY, s, "j", j).lane("open", STACK, open).show().step(PUSH, "压入新的左括号位置。");
+            } else if (c == ')') { // 右端配对最近的左端。
+                int left = open.removeLast(); // 取出栈顶的左括号下标。
+                //> __view.begin("").lane("s", ARRAY, s, "j", j).lane("open", STACK, open).scalar("left", left).show().step(POP, "取出栈顶的左括号下标。");
+                mate[left] = j; // 从左端可以跳到右端。
+                //> __view.begin("").lane("mate", ARRAY, mate, "left", left).scalar("left", left).scalar("j", j).show().step(WRITE, "从左端可以跳到右端。");
+                mate[j] = left; // 反向走时也能找到左端。
+                //> __view.begin("").lane("mate", ARRAY, mate, "j", j).scalar("left", left).scalar("j", j).show().step(WRITE, "反向走时也能找到左端。");
+            }
+        }
+        StringBuilder out = new StringBuilder(); // 按结果次序收集字母。
+        //> __view.begin("").lane("out", RESULT, out).show().step(WRITE, "按结果次序收集字母。");
+        int i = 0; // 从第一个位置出发。
+        //> __view.begin("").lane("s", ARRAY, s, "i", i).show().step(WRITE, "从第一个位置出发。");
+        int dir = 1; // 最外层正向读取。
+        //> __view.begin("").scalar("dir", dir).lane("s", ARRAY, s, "i", i).show().step(WRITE, "最外层正向读取。");
+        while (i >= 0 && i < n) { // 仍处在字符串中时继续。
+            char c = s.charAt(i); // 区分字母和方向切换点。
+            //> __view.begin("").lane("s", ARRAY, s, "i", i).scalar("dir", dir).scalar("c", c).lane("out", RESULT, out).show().step(READ, "区分字母和方向切换点。");
+            if (c == '(' || c == ')') { // 遇到括号时必须转向。
+                i = mate[i]; // 跳到当前括号的另一端。
+                //> __view.begin("").lane("s", ARRAY, s, "i", i).lane("mate", ARRAY, mate, "i", i).scalar("dir", dir).show().quiz("接下来的方向增量是多少？", -dir, "跳到当前括号的另一端。").step(MOVE_POINTER, "跳到当前括号的另一端。");
+                dir = -dir; // 反转读取方向。
+                //> __view.begin("").scalar("dir", dir).lane("s", ARRAY, s, "i", i).show().step(UPDATE_VARIABLE, "反转读取方向。");
+            } else { // 字母无需改变方向。
+                out.append(c); // 把字母接到答案尾部。
+                //> __view.begin("").lane("s", ARRAY, s, "i", i).lane("out", RESULT, out).scalar("c", c).show().step(INSERT, "把字母接到答案尾部。");
+            }
+            i += dir; // 沿当前方向前进一步。
+            //> __view.begin("").scalar("dir", dir).scalar("i", i).lane("out", RESULT, out).show().step(MOVE_POINTER, "沿当前方向前进一步。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "只保留遇到的字母。");
+        return out.toString(); // 只保留遇到的字母。
+    }
