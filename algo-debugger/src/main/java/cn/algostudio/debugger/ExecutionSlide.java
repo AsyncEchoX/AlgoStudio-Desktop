@@ -84,7 +84,8 @@ final class ExecutionSlide extends AnimationTimer {
         }
     }
 
-    private Bounds row(int line) {
+    // A visibility query also resolves pending Flowless placement before measuring the row.
+    Bounds row(int line) {
         int index = line - 1;
         if (index < 0 || index >= area.getParagraphs().size()
                 || area.allParToVisibleParIndex(index).isEmpty()) return null;

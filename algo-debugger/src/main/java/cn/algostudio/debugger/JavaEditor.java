@@ -415,7 +415,8 @@ public final class JavaEditor extends BorderPane {
         }
         @Override protected void layoutChildren() {
             super.layoutChildren();
-            if (revealQueued) {
+            boolean landing = revealQueued;
+            if (landing) {
                 revealQueued = false;
                 reveal();
             }
@@ -424,10 +425,29 @@ public final class JavaEditor extends BorderPane {
                 // Finish positioning the page before the first painted frame.
                 follow.stop();
                 super.layoutChildren();
+                landing = true;
             }
+            if (landing) settleLanding();
             slide.layout();
         }
     }
+    /** Flowless can revise its scroll offset when it measures newly wrapped rows,
+     * especially when a jump reaches the end of a file. Resolve that pending layout
+     * and pin a clipped destination before drawing, without waiting for a timer.
+     * Only an explicit reveal can move the viewport. Manual scrolling stays put. */
+    private void settleLanding() {
+        int target = active + errorLine;
+        if (!valid(target) || area.getHeight() < 8 || getScene() == null || area.isPressed()) return;
+        var bounds = slide.row(target);
+        double height = area.getHeight();
+        if (bounds == null || bounds.getMinY() < -.5 ||
+                (bounds.getHeight() > height && bounds.getMinY() > .5)) {
+            area.showParagraphAtTop(target - 1);
+        } else if (bounds.getMaxY() > Math.max(height, bounds.getHeight()) + .5) {
+            area.showParagraphAtBottom(target - 1);
+        }
+    }
+
     private void reveal() {
         int target = active + errorLine;
         if (!valid(target) || area.getHeight() < 8 || getScene() == null) return;

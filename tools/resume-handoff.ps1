@@ -4,6 +4,9 @@ param(
         'samples-java','samples-cpp','samples-python','switches','system-switches','controls','system-controls',
         'lab-1','lab-2','lab-3','lab-4','lab-5','lab-6',
         'history-1','history-2','history-3','history-4','history-5','history-6','history-7','history-8',
+        'play-java-1','play-java-2','play-java-3','play-java-4','play-java-5','play-java-6','play-java-7','play-java-8',
+        'play-cpp-1','play-cpp-2','play-cpp-3','play-cpp-4','play-cpp-5','play-cpp-6','play-cpp-7','play-cpp-8',
+        'play-python-1','play-python-2','play-python-3','play-python-4','play-python-5','play-python-6','play-python-7','play-python-8',
         'viewport','study','live','listings','prior-gaps','recheck-java','recheck-cpp','recheck-python')][string]$Mode,
     [string]$Ranks
 )
@@ -43,6 +46,18 @@ $resources='algo-library/src/main/resources'
 $methods=Get-Content -LiteralPath "$resources/solutions.tsv" -Encoding utf8
 $first=501
 $last=[int]($methods[-1].Split([char]9)[0])
+if ($Mode -match '^play-(java|cpp|python)-([1-8])$') {
+    # The delta interval is only for incremental jobs. Each full replay uses
+    # contiguous ranks, so every method menu is visited in its usual order.
+    $language=$Matches[1]
+    $part=[int]$Matches[2]
+    $first=1+[int][Math]::Floor(($part-1)*$last/8)
+    $end=[int][Math]::Floor($part*$last/8)
+    if ($first -gt $end) { throw 'Empty playback group.' }
+    Write-Host "Whole catalogue $language part $part, ranks $first-$end of $last."
+    & "$PSScriptRoot/continuity.ps1" -CodeTop -AuditLanguage $language -Ranks "$first-$end" -RepeatGaps
+    return
+}
 if ($Ranks) {
     if ($Ranks -cnotmatch '^([1-9][0-9]{0,3})-([1-9][0-9]{0,3})$') { throw 'Invalid rank interval.' }
     $first=[int]$Matches[1]

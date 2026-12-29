@@ -41,6 +41,13 @@ def plan(subject, limit):
         modes.extend(DESKTOP)
     elif handoff:
         modes.extend(("extra", "rank", "upgrade"))
+    if "[play-all]" in subject:
+        if limit < 8:
+            raise ValueError("Eight replay groups need at least eight ranks")
+        # Use the global lesson slots for layout and theme, even at group boundaries.
+        modes.extend(f"play-{lang}-{k}" for lang in ("java", "cpp", "python") for k in range(1, 9))
+        if "extra" not in modes:
+            modes.append("extra")
     if not modes:
         raise ValueError("No audit requested")
     return modes, interval

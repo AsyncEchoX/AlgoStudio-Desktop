@@ -71,6 +71,16 @@ public class StudioUiTest {
         root.setMinSize(0,0);root.setPrefSize(w,h);root.resize(w,h);
         root.applyCss();root.layout();root.layout();
     }
+    // This Stage stays hidden. CSS/layout alone leaves detached nodes in JavaFX
+    // Parent.removed until a render synchronizes the scene graph. Flush a small
+    // crop at test boundaries and while navigating many independent problems.
+    @AfterEach void syncScene()throws Exception{
+        ui(()->{
+            var params=new SnapshotParameters();
+            params.setViewport(new javafx.geometry.Rectangle2D(0,0,1,1));
+            stage.getScene().getRoot().snapshot(params,new WritableImage(1,1));
+        });
+    }
     private void shot(String file,int w,int h,double scale)throws Exception{
         ui(()->layout(w/scale,h/scale));
         Thread.sleep(130);
@@ -1772,6 +1782,7 @@ public class StudioUiTest {
         });
     }
     private void openRank(int rank,int cap)throws Exception{
+        syncScene();
         var entry=cn.algostudio.library.CodeTop.atRank(rank).orElseThrow();
         ui(()->{
             app.switchTo(AlgoStudio.ScreenMode.LEARN);
@@ -1958,6 +1969,52 @@ public class StudioUiTest {
         }
         switchToSource(false);
         ui(()->filter("#course-mode","算法分类"));
+    }
+    @Test @Order(309) void wrappedReturnAtEndOfFileIsFullyVisibleOnFirstLayout()throws Exception{
+        for(String id:List.of("build-tree-stack","three-sum")){
+            boolean cpp=id.equals("three-sum");
+            if(cpp&&!nativeEnabled)continue;
+            open(id);
+            switchToSource(cpp);
+            ui(()->app.current().runFromStart(Catalog.get(id).examples().getFirst().input()));
+            until(()->app.current().ready()&&!app.current().loading);
+            ui(()->{
+                var view=app.current();
+                var editor=view.watch.editor;
+                int w=cpp?1076:894, h=cpp?529:427;
+                editor.setWrapText(true);
+                layout(w,h);
+                view.resetLayout();
+                layout(w,h);
+                var area=(org.fxmisc.richtext.CodeArea)editor.lookup(".code-area");
+                int end=view.player.trace().size()-1;
+                assertTrue(end>2);
+                int target=view.player.trace().at(end-1).line();
+                assertTrue(target-view.player.trace().at(end-2).line()>3,id+" needs a page jump");
+                for(boolean reduced:List.of(false,true)){
+                    editor.setReduced(reduced);
+                    for(int step:new int[]{0,end-2,end-1,end,0,end-2,end-1}){
+                        view.seek(step);
+                        var root=stage.getScene().getRoot();
+                        root.applyCss();
+                        root.layout();
+                        int line=view.player.frame().line();
+                        String point=id+" #"+(step+1)+" L"+line;
+                        assertEquals(line,editor.highlightedLine(),point);
+                        assertTrue(area.allParToVisibleParIndex(line-1).isPresent(),point);
+                        var number=area.getParagraphGraphic(line-1);
+                        assertTrue(number.getStyleClass().contains("j-gutter-active"),point);
+                        var row=number.getParent();
+                        var bounds=area.sceneToLocal(row.localToScene(row.getLayoutBounds()));
+                        assertTrue(bounds.getHeight()>0 && bounds.getMinY()>=-.5
+                                && bounds.getMaxY()<=Math.max(bounds.getHeight(),area.getHeight())+.5,
+                                point+" "+bounds+" in "+area.getHeight());
+                    }
+                }
+                editor.setReduced(app.reduced);
+            });
+        }
+        switchToSource(false);
     }
     private void verifySqlMethods(CodeTop.Entry entry)throws Exception{
         var seen=new HashSet<String>();
