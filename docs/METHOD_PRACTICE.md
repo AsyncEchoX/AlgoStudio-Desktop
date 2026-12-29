@@ -86,7 +86,7 @@
 
 **固定种子与任意合法答案有不同的检验目标。** `ct644` 的默写复现当前算法与种子的输出，另一个算法所得的圆内点可能是正确样本，但与当前样例不符。只看一个点也无法判断抽样是否均匀。开发测试另取两组圆参数，每种方法在每组上使用 8,192 个种子样本，分别核对圆内距离、重放和 32 个等面积区域的分布。对于 `ct1090`，输入直接提供票号，按票号与合法值的映射判定。
 
-通过样例后仍需自行试验边界。复核细节见[判定实现](../algo-library/src/main/java/cn/algostudio/library/PracticeAnswers.java)、[正确与错误答案对照](../algo-library/src/test/java/cn/algostudio/library/PracticeAnswersTest.java)和[跨方法实测](reports/portable/README.md#默写判定)。
+通过样例后仍需自行试验边界。复核细节见[判定实现](../algo-library/src/main/java/cn/algostudio/library/PracticeAnswers.java)、[正确与错误答案对照](../algo-library/src/test/java/cn/algostudio/library/PracticeAnswersTest.java)、[独立枚举](reports/portable/practice-candidates.tsv)和[跨方法实测](reports/portable/README.md#默写判定)。
 
 ## 在其他题目中查找可比较的样例
 

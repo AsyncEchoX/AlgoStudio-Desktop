@@ -3,6 +3,9 @@ import cn.algostudio.library.Catalog;
 import cn.algostudio.library.CodeTop;
 import cn.algostudio.library.PracticeAnswers;
 import cn.algostudio.library.RandomInputs;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashSet;
@@ -84,7 +87,41 @@ public final class PracticeAudit {
         return out.toString();
     }
 
+    /** Read inert answer strings from verify-practice.py. No submitted code is executed. */
+    private static void candidates() throws Exception {
+        var reader = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+        String id = null;
+        Example current = null;
+        int valid = 0, invalid = 0;
+        for (String row; (row = reader.readLine()) != null; ) {
+            if (row.startsWith("@")) {
+                String[] fields = row.substring(1).split("\t", -1);
+                check(fields.length == 4, "malformed case");
+                id = fields[0];
+                current = Catalog.get(id).examples().get(Integer.parseInt(fields[1]) - 1);
+                check(current.input().replace('\n', '|').equals(fields[2]) && current.expected().equals(fields[3]),
+                        id + " sample changed");
+            } else {
+                check(current != null && (row.startsWith("0\t") || row.startsWith("1\t")), "malformed candidate");
+                boolean expected = row.charAt(0) == '1';
+                String submitted = row.substring(2);
+                if (PracticeAnswers.matches(id, current, submitted) != expected) {
+                    throw new AssertionError(id + " on " + current.input() + " expected acceptance "
+                            + expected + " for " + submitted);
+                }
+                if (expected) valid++;
+                else invalid++;
+            }
+        }
+        check(valid > 0 && invalid > 0, "empty candidate list");
+        System.out.printf("%d valid and %d invalid submissions judged correctly%n", valid, invalid);
+    }
+
     public static void main(String[] args) throws Exception {
+        if (args.length == 1 && "--candidates".equals(args[0])) {
+            candidates();
+            return;
+        }
         boolean write = args.length == 1 && args[0].equals("--write");
         if (args.length > 0 && !write) throw new IllegalArgumentException("Expected no arguments or --write");
         standardOutput();

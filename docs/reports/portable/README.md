@@ -61,9 +61,11 @@
 
 [复核工具](../../../tools/PracticeAudit.java)还直接调用桌面版的判题函数，检查 12,921 组正确输出、38,763 组添加了无关文字的错误输出和 387,630 次解析尝试。最后一组用于确认空文本、短数组、错误的括号和特殊数值等输入不会中断判题。某些短数组或数字对特定题目恰好正确，这一组不计入拒绝数。
 
-JDK 21 环境下，在项目根目录按以下命令复查。只执行内置课程，检查已有的结果表。更新课程后可以在最后一条命令末尾加 `--write` 生成新表，再对照题目约定复核变化。Windows 下将类路径中的冒号换成分号并使用 `.\gradlew.bat`。
+[17 道题的独立枚举](practice-candidates.tsv)覆盖 90 组首选解法的内置输入。测试先按题目约束从候选答案中求出合法集合，再把答案作为文本交给判题函数。共 208,497 个候选，其中 3,522 个合法，204,975 个不合法，全部与独立结果相符。比如 `ct485` 先从起点向右或向下枚举真实可达路径，另用格子坐标的笛卡尔积产生候选路径。这样可发现错误接受越墙、重复格子或移动方向不符的情况。[生成程序](../../../tools/verify-practice.py)只对已核实的小样例做枚举。调整样例后，应先评估枚举规模再更新样例摘要。
+
+JDK 21 和 Python 3.11 以上环境下，在项目根目录按以下命令复查。只执行内置课程，候选答案均作为文本读取。默认检查两份结果表。更新课程后可在最后一条命令末尾加 `--write` 生成新表，再对照题意复核变化。Windows 下使用 `.\gradlew.bat` 和 `python`。
 
 ~~~bash
 ./gradlew :algo-library:classes
-java -Xmx512m -cp "algo-core/build/classes/java/main:algo-engine/build/classes/java/main:algo-library/build/classes/java/main:algo-library/build/resources/main" tools/PracticeAudit.java
+python3 -X utf8 -B tools/verify-practice.py
 ~~~
