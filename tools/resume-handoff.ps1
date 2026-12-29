@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)][ValidateSet('exercises','python-lab','java','cpp','python','extra','upgrade','native','rank',
         'samples-java','samples-cpp','samples-python','switches','system-switches','controls','system-controls',
-        'viewport','study','live','listings','prior-gaps')][string]$Mode,
+        'viewport','study','live','listings','prior-gaps','recheck-java','recheck-cpp','recheck-python')][string]$Mode,
     [string]$Ranks
 )
 # The caller supplies one verified CI artifact from this exact checkout.
@@ -87,6 +87,11 @@ switch ($Mode) {
     'rank' {
         & "$PSScriptRoot/continuity.ps1" -RankSearch
         & "$PSScriptRoot/continuity.ps1" -Groups
+    }
+    { $_ -like 'recheck-*' } {
+        python -X utf8 -B tools/select-replays.py ($Mode.Substring(8)) 'build/earlier.tsv'
+        if ($LASTEXITCODE -ne 0) { throw 'Failed to select earlier Windows playbacks.' }
+        & "$PSScriptRoot/continuity.ps1" -RepeatFrom 'build/earlier.tsv'
     }
     'prior-gaps' {
         $original=@(Get-Content -LiteralPath "$baseline/playback.tsv" -Encoding utf8)
