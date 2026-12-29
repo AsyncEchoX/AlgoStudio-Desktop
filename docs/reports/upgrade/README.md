@@ -10,3 +10,7 @@
 - `array-editor`、`deque-editor`、`inorder`、`postorder`、`preorder`、`queue-editor`、`stack-editor` 变更了 C++ 的 ACM 入口。
 
 对这些课例关闭检查点复用，在 Linux x64 上从练习包独立编译三种语言的全部 72 份文件。每种语言的 8 个 ACM 程序各自读取对应输入，共核对 39 份输出。另独立检查 48 份提交版和模板，不注入 ACM 适配代码。[逐课结果](v120-changed-exercises.tsv)使用与 Windows 同一组结果列。测试工具按 Linux 环境调整编译器和进程调用路径。
+
+## 开发版之间的复用
+
+[逐版核对清单](file-compatibility.tsv)按源文件和每组样例的相对路径与 SHA-256 比较各次 Linux 导出结果。它另对照[独立练习检查点](../handoff/exercise-checkpoint.tsv)，在每份导出中逐课重新计算九份代码与输入输出的组合摘要。可复用的结果只覆盖代码和样例。讲义可因排名、关联题和目录变化而更新，需要另外核对。
