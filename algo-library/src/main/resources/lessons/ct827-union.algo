@@ -1,0 +1,79 @@
+name=等式方程的可满足性 · 等价类合并
+topics=图论,进阶数据结构
+format=一行输入全部约束，约束之间用空格隔开，约束内部不留空格。输出 true 或 false。
+lc=990
+slug=satisfiability-of-equality-equations
+difficulty=2
+boundary=演示包含 1 至 18 条约束，写作 a==b 或 a!=b。允许变量相同、重复约束以及互相矛盾的约束。
+scene=把所有要求相等的变量合并到一组，再检查本应不同的两个变量是否已在同一组。
+pre=等号具有传递性，不等号没有这种传递性。
+idea=建立变量父指针。第一遍仅用等式合并两端所在集合，第二遍逐条查找不等式两端的根，根相同就拒绝。
+proof=合并后同组变量恰为能沿等式链相连的变量，必须同值。若没有组内不等式，就可以按组分别赋予不同整数，所有约束均满足。
+vars=parent 保存父指针，phase 区分合并与检查，a 和 b 最终保存两端代表编号。
+invariant=第一遍处理完的等式两端都在同一组，第二遍不会再改变分组。
+time=O(V + mV) 上界。V 为变量数，m 为约束数，每次查根最多经过 V 层。
+space=O(V)。父指针大小取二十六个小写字母。
+mistakes=若边读边判断不等式，后面的等式可能才引出矛盾，因此要分两遍。
+pitch=我先让等式建立所有等价类，再看有没有不等式要求同一个类分配两种值。
+template=public boolean equationsPossible(String[] equations) {\n    int n = equations.length;\n    int[] parent = new int[26];\n    for (int i = 0; i < 26; ++i) {\n        parent[i] = i;\n    }\n    for (int phase = 0; phase < 2; ++phase) {\n        for (int i = 0; i < n; ++i) {\n            String e = equations[i];\n            boolean equal = e.charAt(1) == '=';\n            if (equal == (phase == 0)) {\n                int a = e.charAt(0) - 'a';\n                int b = e.charAt(3) - 'a';\n                while (parent[a] != a) {\n                    a = parent[a];\n                }\n                while (parent[b] != b) {\n                    b = parent[b];\n                }\n                if (equal) {\n                    parent[a] = b;\n                }\n                else {\n                    if (a == b) {\n                        return false;\n                    }\n                }\n            }\n        }\n    }\n    return true;\n}
+case=a==b b==c a!=c => false
+case=a!=b b!=c c!=a => true
+case=a!=a => false
+case=a==a => true
+case=b!=d b==c c==d => false
+run=String[] a=in.words(); in.check(a.length >= 1 && a.length <= 18,"约束条数无效。"); for(String s0:a)in.check(s0.matches("[a-z][!=]=[a-z]"),"约束格式不正确。"); return s.equationsPossible(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean equationsPossible(String[] equations) { // 建立变量父指针。第一遍仅用等式合并两端所在集合，第二遍逐条查找不等式两端的根，根相同就拒绝。
+        //< __view.begin("").lane("equations",ARRAY,equations).show().quiz("输入数组长度是多少？", equations.length, "按输入顺序逐个计数。").step(START, "把所有要求相等的变量合并到一组，再检查本应不同的两个变量是否已在同一组。");
+        int n = equations.length; // 读取元素个数。
+        //> __view.begin("").lane("equations",ARRAY,equations).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] parent = new int[26]; // 建立二十六个变量。
+        //> __view.begin("").lane("parent",ARRAY,parent).show().step(UPDATE_VARIABLE, "建立二十六个变量。");
+        for (int i = 0; i < 26; ++i) { // 初始每个变量单独一组。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "初始每个变量单独一组。");
+            parent[i] = i; // 当前代表是自身。
+            //> __view.begin("").lane("parent",ARRAY,parent,"i",i).show().step(WRITE, "当前代表是自身。");
+        }
+        for (int phase = 0; phase < 2; ++phase) { // 先处理等式，再处理不等式。
+        //> __view.begin("").scalar("phase",phase).show().step(ENTER_LOOP, "先处理等式，再处理不等式。");
+            for (int i = 0; i < n; ++i) { // 逐条读取约束。
+            //> __view.begin("").lane("equations",ARRAY,equations,"i",i).show().step(ENTER_LOOP, "逐条读取约束。");
+                String e = equations[i]; // 取出四字符约束。
+                //> __view.begin("").scalar("e",e).show().step(UPDATE_VARIABLE, "取出四字符约束。");
+                boolean equal = e.charAt(1) == '='; // 检查第二个字符区分关系类型。
+                //> __view.begin("").scalar("equal",equal).show().step(UPDATE_VARIABLE, "检查第二个字符区分关系类型。");
+                //< __view.begin("").scalar("phase",phase).scalar("equal",equal).show().step(COMPARE, "只处理本轮对应类型的约束。");
+                if (equal == (phase == 0)) { // 只处理本轮对应类型的约束。
+                    int a = e.charAt(0) - 'a'; // 获取左变量编号。
+                    //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "获取左变量编号。");
+                    int b = e.charAt(3) - 'a'; // 获取右变量编号。
+                    //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "获取右变量编号。");
+                    while (parent[a] != a) { // 沿父指针寻找代表。
+                    //> __view.begin("").lane("parent",ARRAY,parent,"a",a).show().step(ENTER_LOOP, "沿父指针寻找代表。");
+                        a = parent[a]; // 向根结点靠近。
+                        //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "向根结点靠近。");
+                    }
+                    while (parent[b] != b) { // 沿父指针寻找代表。
+                    //> __view.begin("").lane("parent",ARRAY,parent,"b",b).show().step(ENTER_LOOP, "沿父指针寻找代表。");
+                        b = parent[b]; // 向根结点靠近。
+                        //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "向根结点靠近。");
+                    }
+                    //< __view.begin("").scalar("equal",equal).show().step(COMPARE, "第一轮合并同值组。");
+                    if (equal) { // 第一轮合并同值组。
+                        parent[a] = b; // 将一个代表接到另一个代表上。
+                        //> __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).show().step(WRITE, "将一个代表接到另一个代表上。");
+                    }
+                    else { // 第二轮检查不等式两端。
+                        //< __view.begin("").scalar("a",a).scalar("b",b).show().step(COMPARE, "判断两个代表是否相同。");
+                        if (a == b) { // 判断两个代表是否相同。
+                            //< __view.begin("").scalar("a",a).scalar("b",b).show().step(RETURN_FUNCTION, "约束要求必须相等的变量取不同值。");
+                            return false; // 约束要求必须相等的变量取不同值。
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("n",n).show().step(RETURN_FUNCTION, "各同值组分别赋不同整数即可。");
+        return true; // 各同值组分别赋不同整数即可。
+    }

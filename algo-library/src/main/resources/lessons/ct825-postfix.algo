@@ -1,0 +1,171 @@
+name=基本计算器 IV · 后缀表达式与有序系数表
+topics=栈队列与堆,数学,字符串
+lc=770
+slug=basic-calculator-iv
+difficulty=3
+format=第一行输入表达式，第二行用空格列出赋值变量，第三行列出对应整数，无赋值后两行均写 []。输出规范多项式的各项列表，零多项式输出 []。
+scene=先把 e 代为一，将两个括号各自化简，再观察括号相乘时哪些项有相同的变量组合。
+pre=后缀表达式把运算符放在两个操作数之后。把每个操作数扩展成一个有序系数表，就能沿用普通后缀求值的栈结构。
+idea=先切分记号，用运算符栈处理括号、优先级和左结合性。后缀求值时把常数与变量转成多项式，加减对应键的系数，乘法逐项相乘并把变量名排序后合并。
+proof=运算符出栈前其两侧子式均已输出，所以求值时栈顶依次是右式与左式。每个表按排序后的变量序列唯一标识单项式，乘法展开覆盖全部项对，累加即完成合并。键的乘号排在字母之前，因此同次数时字符串顺序与变量序列顺序一致。
+vars=ops 暂存运算符，post 为后缀记号，stack 保存各子式的系数表，result 为最终表，degrees 用于分次输出。
+invariant=求值栈上每张表代表一个完整子式，每个键的值都是该子式内对应单项式的系数和。
+time=O(N³P² log(P+1)) 为保守上界，N 是输入长度，P 为中间表最大项数。每次乘法最多枚举 P² 对，每对还需排序、拼接和查表。
+space=O(N²P)，最多暂存 N 张表，每张含 P 个长度不超过 N 的键，另含记号及输出。
+boundary=常数使用空变量键，未赋值变量保留。乘法后的重复变量不能消去，系数归零的项最终跳过，空列表代表零。
+mistakes=减法先弹出右式，必须从左式扣掉右式。遇到同优先级运算要先弹旧符号，确保连续减法按左结合计算。
+pitch=我先用栈解决括号和优先级，再把每个运算对象换成变量序列到系数的表。乘法做两表配对，变量排序后马上合并，最后按次数和字典序输出。
+template=public List<String> basicCalculatorIV(String expression, String[] evalvars, int[] evalints) {\n    int n = expression.length();\n    Map<String, Long> assigned = new TreeMap<>();\n    for (int i = 0; i < evalvars.length; ++i) {\n        assigned.put(evalvars[i], (long) evalints[i]);\n    }\n    List<String> tokens = new ArrayList<>();\n    int at = 0;\n    while (at < n) {\n        int first = at;\n        char ch = expression.charAt(at);\n        ++at;\n        if (ch != ' ') {\n            if (ch >= 'a') {\n                while (at < n && expression.charAt(at) >= 'a') {\n                    ++at;\n                }\n            } else {\n                if (ch >= '0' && ch <= '9') {\n                    while (at < n && expression.charAt(at) >= '0' && expression.charAt(at) <= '9') {\n                        ++at;\n                    }\n                }\n            }\n            String token = expression.substring(first, at);\n            tokens.add(token);\n        }\n    }\n    List<String> post = new ArrayList<>();\n    Deque<String> ops = new ArrayDeque<>();\n    for (String token : tokens) {\n        char ch = token.charAt(0);\n        if (ch >= '0') {\n            post.add(token);\n        } else {\n            if (ch == '(') {\n                ops.addLast(token);\n            } else {\n                while (!ops.isEmpty()) {\n                    char top = ops.getLast().charAt(0);\n                    if (top == '(' || (ch == '*' && top != '*')) {\n                        break;\n                    }\n                    post.add(ops.removeLast());\n                }\n                if (ch == ')') {\n                    ops.removeLast();\n                } else {\n                    ops.addLast(token);\n                }\n            }\n        }\n    }\n    while (!ops.isEmpty()) {\n        post.add(ops.removeLast());\n    }\n    Deque<Map<String, Long>> stack = new ArrayDeque<>();\n    for (String token : post) {\n        char ch = token.charAt(0);\n        Map<String, Long> poly = new TreeMap<>();\n        if (ch >= '0') {\n            String key = "";\n            long coefficient = 1;\n            if (ch >= 'a') {\n                if (assigned.containsKey(token)) {\n                    coefficient = assigned.get(token);\n                } else {\n                    key = "*" + token;\n                }\n            } else {\n                coefficient = Long.parseLong(token);\n            }\n            poly.put(key, coefficient);\n        } else {\n            Map<String, Long> b = stack.removeLast();\n            Map<String, Long> a = stack.removeLast();\n            if (ch == '*') {\n                for (String x : a.keySet()) {\n                    for (String y : b.keySet()) {\n                        String raw = x + y;\n                        List<String> factors = new ArrayList<>();\n                        int pos = 0;\n                        while (pos < raw.length()) {\n                            ++pos;\n                            int begin = pos;\n                            while (pos < raw.length() && raw.charAt(pos) != '*') {\n                                ++pos;\n                            }\n                            factors.add(raw.substring(begin, pos));\n                        }\n                        Collections.sort(factors);\n                        String canonical = "";\n                        for (String name : factors) {\n                            canonical += "*" + name;\n                        }\n                        long delta = a.get(x) * b.get(y);\n                        poly.put(canonical, poly.getOrDefault(canonical, 0L) + delta);\n                    }\n                }\n            } else {\n                poly.putAll(a);\n                for (String key : b.keySet()) {\n                    long delta = ch == '+' ? b.get(key) : -b.get(key);\n                    poly.put(key, poly.getOrDefault(key, 0L) + delta);\n                }\n            }\n        }\n        stack.addLast(poly);\n    }\n    Map<String, Long> result = stack.getLast();\n    List<String> answer = new ArrayList<>();\n    int maxDegree = 0;\n    Map<String, Integer> degrees = new TreeMap<>();\n    for (String key : result.keySet()) {\n        int d = 0;\n        for (int j = 0; j < key.length(); ++j) {\n            if (key.charAt(j) == '*') {\n                ++d;\n            }\n        }\n        degrees.put(key, d);\n        maxDegree = Math.max(maxDegree, d);\n    }\n    for (int d = maxDegree; d >= 0; --d) {\n        for (String key : result.keySet()) {\n            long coefficient = result.get(key);\n            if (degrees.get(key) == d && coefficient != 0) {\n                answer.add(coefficient + key);\n            }\n        }\n    }\n    return answer;\n}
+case=(e + 8) * (e - a)|e|1 => [-9*a, 9]
+case=e + 8 - a + 5|e|1 => [-1*a, 14]
+case=(e + 8) * (e - 8)|[]|[] => [1*e*e, -64]
+case=7 - 7|[]|[] => []
+case=a * b * c + b * a * c * 4|[]|[] => [5*a*b*c]
+case=((a - b) * (b - c) + (c - a))|[]|[] => [1*a*b, -1*a*c, -1*b*b, 1*b*c, -1*a, 1*c]
+case=ab + a + b * c + a * aa|b c|-2 3 => [1*a*aa, 1*a, 1*ab, -6]
+run=String expr=in.line(); String[] names=in.words(); int[] vals=in.ints(); in.range(expr.length(),1,128); in.range(names.length,0,100); in.check(names.length==vals.length,"赋值需要一一对应。"); Map<String,Integer> dict=new HashMap<>(); for(int i=0;i<names.length;i++){in.check(names[i].matches("[a-z]{1,20}") && !dict.containsKey(names[i]),"请检查变量名及重复赋值。"); dict.put(names[i],in.range(vals[i],-100,100));} boolean need=true; int depth=0; int count=0; long bound=1; for(int i=0;i<expr.length();){char ch=expr.charAt(i++); if(ch==' ') continue; if(ch=='('){in.check(need,"左括号前缺运算符。"); depth++;} else if(ch==')'){in.check(!need && depth>0,"括号不匹配。"); depth--;} else if("+-*".indexOf(ch)>=0){in.check(!need,"缺少操作数。"); need=true;} else {boolean num=ch>='0'&&ch<='9'; in.check(need && (num || ch>='a'&&ch<='z'),"无效操作数。"); int first=i-1; while(i<expr.length() && (num?"0123456789":"abcdefghijklmnopqrstuvwxyz").indexOf(expr.charAt(i))>=0)i++; String token=expr.substring(first,i); in.check(token.length()<=(num?9:20),"操作数过长。"); int v=num?Integer.parseInt(token):dict.getOrDefault(token,1); long scale=Math.max(2,Math.abs(v)); in.check(++count<=16 && bound<=1000000000000000000L/scale,"演示规模过大。"); bound*=scale; need=false;}} in.check(!need && depth==0,"表达式不完整。"); return s.basicCalculatorIV(expr,names,vals);
+%%
+    public List<String> basicCalculatorIV(String expression, String[] evalvars, int[] evalints) { // 后缀表达式与有序系数表。
+        int n = expression.length(); // 读取完整表达式。
+        //> t.row("表达式",expression).step(START,"读取完整表达式。");
+        Map<String, Long> assigned = new TreeMap<>(); // 建立变量赋值表。
+        for (int i = 0; i < evalvars.length; ++i) { // 同一下标对应变量和值。
+            assigned.put(evalvars[i], (long) evalints[i]); // 登记已赋值变量。
+            //> t.var("变量",evalvars[i]).var("取值",evalints[i]).step(WRITE,"登记已赋值变量。");
+        }
+        List<String> tokens = new ArrayList<>(); // 存放完整操作数和单个运算符。
+        int at = 0; // 从首个字符开始切分。
+        while (at < n) { // 读取下一个记号。
+            int first = at; // 记住记号起点。
+            char ch = expression.charAt(at); // 查看首字符。
+            ++at; // 先消费首字符。
+            if (ch != ' ') { // 跳过空格。
+                if (ch >= 'a') { // 变量由连续小写字母组成。
+                    while (at < n && expression.charAt(at) >= 'a') { // 读取同一变量的后续字母。
+                        ++at; // 延长变量名。
+                    }
+                } else { // 也可能是整数、括号或运算符。
+                    if (ch >= '0' && ch <= '9') { // 识别数字开头。
+                        while (at < n && expression.charAt(at) >= '0' && expression.charAt(at) <= '9') { // 读取其余数位。
+                            ++at; // 延长整数字面量。
+                        }
+                    }
+                }
+                String token = expression.substring(first, at); // 截取完整记号。
+                tokens.add(token); // 加入记号序列。
+                //> t.use("表达式").range(first,at).var("记号",token).step(WRITE,"加入记号序列。");
+            }
+        }
+        List<String> post = new ArrayList<>(); // 保存后缀顺序。
+        Deque<String> ops = new ArrayDeque<>(); // 暂存尚不能执行的运算符。
+        for (String token : tokens) { // 逐个处理记号。
+            char ch = token.charAt(0); // 判断记号类别。
+            //< t.var("当前",token).quiz("这是可以直接输出的操作数吗？",ch>='0',"变量和数字直接进入后缀序列，符号需要结合优先级处理。").step(COMPARE,"合法操作数的首字符编码都不小于零字符。");
+            if (ch >= '0') { // 合法操作数的首字符编码都不小于零字符。
+                post.add(token); // 操作数直接进入输出。
+            } else { // 处理运算符或括号。
+                if (ch == '(') { // 左括号隔开内外运算。
+                    ops.addLast(token); // 暂存括号。
+                } else { // 新符号可能触发前面的运算。
+                    while (!ops.isEmpty()) { // 检查栈顶能否先算。
+                        char top = ops.getLast().charAt(0); // 读出候选操作。
+                        if (top == '(' || (ch == '*' && top != '*')) { // 不能跨括号，也不能提前做加减。
+                            break; // 停止弹出。
+                        }
+                        post.add(ops.removeLast()); // 优先处理栈顶运算。
+                        //> t.row("后缀序列",post.toArray()).step(WRITE,"优先处理栈顶运算。");
+                    }
+                    if (ch == ')') { // 右括号结束内部表达式。
+                        ops.removeLast(); // 丢弃配对的左括号。
+                    } else { // 当前二元运算仍需等右式。
+                        ops.addLast(token); // 暂存当前符号。
+                    }
+                }
+            }
+        }
+        while (!ops.isEmpty()) { // 依次完成剩余操作。
+            post.add(ops.removeLast()); // 补入后缀序列。
+        }
+        Deque<Map<String, Long>> stack = new ArrayDeque<>(); // 栈元素是完整多项式。
+        //> t.row("后缀序列",post.toArray()).step(WRITE,"栈元素是完整多项式。");
+        for (String token : post) { // 按后缀顺序求值。
+            char ch = token.charAt(0); // 区分操作数和运算。
+            Map<String, Long> poly = new TreeMap<>(); // 建立当前多项式。
+            if (ch >= '0') { // 把操作数变成单项式。
+                String key = ""; // 常数项使用空键。
+                long coefficient = 1; // 未赋值变量的系数为一。
+                if (ch >= 'a') { // 处理变量。
+                    if (assigned.containsKey(token)) { // 有赋值时用常数代替。
+                        coefficient = assigned.get(token); // 读出变量值。
+                    } else { // 自由变量仍需保留。
+                        key = "*" + token; // 为每个变量加上乘号前缀。
+                    }
+                } else { // 当前操作数为整数。
+                    coefficient = Long.parseLong(token); // 记录常数。
+                }
+                poly.put(key, coefficient); // 将单项式写入系数表。
+            } else { // 二元运算需要两张表。
+                Map<String, Long> b = stack.removeLast(); // 先取右式。
+                Map<String, Long> a = stack.removeLast(); // 再取左式。
+                if (ch == '*') { // 分配律展开乘法。
+                    for (String x : a.keySet()) { // 枚举左项。
+                        for (String y : b.keySet()) { // 逐个配对右项。
+                            String raw = x + y; // 暂时串联两边的变量。
+                            List<String> factors = new ArrayList<>(); // 拆开这一项的变量名。
+                            int pos = 0; // 每个变量名之前都有一个乘号。
+                            while (pos < raw.length()) { // 遍历所有因子。
+                                ++pos; // 跳过当前乘号。
+                                int begin = pos; // 记录变量名的起点。
+                                while (pos < raw.length() && raw.charAt(pos) != '*') { // 定位下一个分隔符。
+                                    ++pos; // 收齐变量名中的所有字母。
+                                }
+                                factors.add(raw.substring(begin, pos)); // 保留完整变量名及重复次数。
+                            }
+                            Collections.sort(factors); // 按变量名的字典序排列。
+                            String canonical = ""; // 常数无需变量。
+                            for (String name : factors) { // 重建有序乘积。
+                                canonical += "*" + name; // 相同变量多重集合得到同一键。
+                            }
+                            long delta = a.get(x) * b.get(y); // 相乘得到本次系数。
+                            poly.put(canonical, poly.getOrDefault(canonical, 0L) + delta); // 合并同类乘积。
+                            //> t.var("变量键",canonical).var("系数增量",delta).var("当前系数",poly.get(canonical)).step(WRITE,"合并同类乘积。");
+                        }
+                    }
+                } else { // 加减法保持变量键不变。
+                    poly.putAll(a); // 先接纳左式。
+                    for (String key : b.keySet()) { // 按右式逐项调整。
+                        long delta = ch == '+' ? b.get(key) : -b.get(key); // 减法时改变右项的符号。
+                        poly.put(key, poly.getOrDefault(key, 0L) + delta); // 更新对应项系数。
+                        //> t.var("变量键",key).var("系数增量",delta).var("当前系数",poly.get(key)).step(WRITE,"更新对应项系数。");
+                    }
+                }
+            }
+            stack.addLast(poly); // 压入计算完的子式。
+            //> t.var("操作",token).var("表项",poly.size()).var("栈深",stack.size()).step(WRITE,"压入计算完的子式。");
+        }
+        Map<String, Long> result = stack.getLast(); // 最后只剩整个表达式。
+        List<String> answer = new ArrayList<>(); // 准备按次数分组输出。
+        int maxDegree = 0; // 先确定最大次数。
+        Map<String, Integer> degrees = new TreeMap<>(); // 记录每项的变量个数。
+        for (String key : result.keySet()) { // 按变量键的字典序扫描。
+            int d = 0; // 常数次数为零。
+            for (int j = 0; j < key.length(); ++j) { // 每个乘号对应一个变量。
+                if (key.charAt(j) == '*') { // 找到一个变量因子。
+                    ++d; // 重复因子也应累计。
+                }
+            }
+            degrees.put(key, d); // 登记次数。
+            maxDegree = Math.max(maxDegree, d); // 确定输出的起始次数。
+        }
+        for (int d = maxDegree; d >= 0; --d) { // 次数高的项优先输出。
+            for (String key : result.keySet()) { // 同次项按键的字典序输出。
+                long coefficient = result.get(key); // 取合并后的系数。
+                if (degrees.get(key) == d && coefficient != 0) { // 去掉零系数并匹配当前次数。
+                    answer.add(coefficient + key); // 保留系数与全部乘号。
+                    //> t.row("规范项",answer.toArray()).var("次数",d).step(WRITE,"保留系数与全部乘号。");
+                }
+            }
+        }
+        //< t.var("项数",answer.size()).step(RETURN_FUNCTION,"输出规范多项式。");
+        return answer; // 输出规范多项式。
+    }

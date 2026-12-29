@@ -1,0 +1,45 @@
+name=求1+2+…+n · 移位累加与短路递归
+topics=递归与回溯,数学
+format=一行输入正整数 n，输出 1 至 n 的和。
+boundary=课堂为逐帧观察递归限制 n 在 1 至 100。允许使用短路逻辑及位运算。
+template=public int sumNums(int n) {\n    int[] total = {0};\n    visit(n,n+1,total);\n    return total[0] >> 1;\n}\nprivate boolean visit(int x,int y,int[] total) {\n    int mask = -(y & 1);\n    int term = x & mask;\n    total[0] += term;\n    boolean done = y==1 || visit(x<<1,y>>1,total);\n    return done;\n}
+lc=189
+difficulty=2
+slug=qiu-12n-lcof
+scene=写下五和六的二进制表示。对六中每个为一的位，把五左移相应位数相加，最后再右移一位。
+pre=正反配对得两倍和 n(n+1)。左移一位等价于加倍，非负偶数右移一位恰好减半。
+idea=令 x 从 n 开始、y 从 n+1 开始。每次按 y 最低位的掩码决定加 x 还是加零，再把 x 左移、y 右移。仅在有未处理位时递归。
+proof=若 y 等于 2q+b，本轮加入 b 对应的 x 或零，剩余部分恰好是两倍 x 与 q 的乘积。所有位都处理完便得到两倍和，且相邻数乘积一定是偶数。
+vars=x 为当前位权对应的加数，y 为尚未拆开的位，mask 为全零或全一，total 保存已取各位的贡献。
+invariant=当前累计值与尚待计算的 x 和 y 的乘积相加，恒等于初始 n 与 n+1 的乘积。
+time=O(log n)，每一步去掉 y 的一个二进制位。
+space=O(log n)，每个未处理位至多增加一层调用。
+mistakes=最低位直接与 x 按位与只能保留最低位。需将最低位取负，得到能覆盖所有位的掩码。
+pitch=先求双倍和。用二进制把乘法拆成移位加法，借助短路逻辑只递归到最后一位。
+case=5 => 15
+case=1 => 1
+case=9 => 45
+case=16 => 136
+run=return s.sumNums(in.range(in.num(),1,100));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int sumNums(int n) { // 求从一加到给定上界的结果。
+        //< __view.begin("").scalar("n", n).show().step(START, "各层共享一个累加位置。");
+        int[] total = {0}; // 各层共享一个累加位置。
+        visit(n,n+1,total); // 按二进制位拆解配对后的总和。
+        //> __view.begin("").scalar("n", n).lane("total", ARRAY, total).show().step(READ, "按二进制位拆解配对后的总和。");
+        //< __view.begin("").lane("total", ARRAY, total).show().step(RETURN_FUNCTION, "两份序列累加后取一半。");
+        return total[0] >> 1; // 两份序列累加后取一半。
+    }
+    private boolean visit(int x,int y,int[] total) { // 处理乘数当前最低位并报告是否已全部完成。
+        //< t.enter("visit", ""); __view.begin("").scalar("x", x).scalar("y", y).lane("total", ARRAY, total).show().step(ENTER_FUNCTION, "末位为一时取负一，否则取零。");
+        int mask = -(y & 1); // 末位为一时取负一，否则取零。
+        int term = x & mask; // 按位与选出本位贡献。
+        //> __view.begin("").scalar("x", x).scalar("y", y).scalar("mask", mask).scalar("term", term).show().quiz("本位贡献是多少？", term, "按位与选出本位贡献。").step(WRITE, "按位与选出本位贡献。");
+        total[0] += term; // 累加本位选择的值。
+        //> __view.begin("").lane("total", ARRAY, total).scalar("term", term).show().step(UPDATE_VARIABLE, "累加本位选择的值。");
+        boolean done = y==1 || visit(x<<1,y>>1,total); // 最后一位可直接完成，否则处理更高位。
+        //> __view.begin("").lane("total", ARRAY, total).scalar("x", x).scalar("y", y).scalar("done", done).show().step(WRITE, "最后一位可直接完成，否则处理更高位。");
+        //< __view.begin("").scalar("done", done).lane("total", ARRAY, total).show().leave(done).step(RETURN_FUNCTION, "报告当前位及后续位均已处理。");
+        return done; // 报告当前位及后续位均已处理。
+    }

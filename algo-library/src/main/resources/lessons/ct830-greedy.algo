@@ -1,0 +1,54 @@
+name=非递减数列 · 优先降低左项
+topics=数组与双指针
+format=一行输入空格分隔的整数，输出 true 或 false。
+boundary=课堂数组长 1 至 20，每项在 −100000 至 100000 之间。原数组已有序时可以不改。
+template=public boolean checkPossibility(int[] nums) {\n\n    boolean used = false;\n    for (int i=1;i<nums.length;i++) {\n        if (nums[i-1]>nums[i]) {\n            if (used) {\n                return false;\n            }\n            used = true;\n            if (i==1 || nums[i-2]<=nums[i]) {\n                nums[i-1] = nums[i];\n            } else {\n                nums[i] = nums[i-1];\n            }\n        }\n    }\n    return true;\n}
+lc=665
+difficulty=1
+slug=non-decreasing-array
+scene=比较 4、2、3 与 3、4、2、3 中的同一处下降，检查左侧再多一个 3 为何会改变结论。
+pre=非递减允许相等，修改一项最多会影响它左右两对相邻关系。
+idea=从左到右扫描。首次下降时，若左项能降到右项而不破坏更早的关系就这样做，否则将右项升到左项。修复后再遇下降便失败。
+proof=任何方案都要修改首次下降的一端。能降低左项时保留右项给后续留下最小下界，否则只能升高右项且升到左值已是最小合法值。因此后续仍下降时没有其他修复能成功。
+vars=i 指向当前右项，used 表示是否用过修改机会，nums 在原地记录调整的结果。
+invariant=扫描过的前缀非递减。修复之后该前缀的末值在可行方案中尽量小。
+time=O(n)，每个相邻关系检查一次。
+space=O(1)，仅保存下标与修改标志，会修改输入数组。
+mistakes=仅统计原始下降次数不足以判断。若中间下降左右都受限，单次下降也可能无解。
+pitch=遇到下降先看能否降低前项。只能抬高后项时就抬到刚好相等，使下一个位置尽量容易接上。
+case=4 2 3 => true
+case=4 2 1 => false
+case=3 4 2 3 => false
+case=3 4 2 5 => true
+case=1 1 2 => true
+case=7 => true
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=20,"数量应为 1 至 20 项。"); for(int x:a) in.range(x,-100000,100000); return s.checkPossibility(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean checkPossibility(int[] nums) { // 判断一次修改能否消除所有逆序。
+
+        //< __view.begin("").lane("nums", ARRAY, nums).show().step(START, "最初保留一次修改机会。");
+        boolean used = false; // 最初保留一次修改机会。
+        for (int i=1;i<nums.length;i++) { // 从第二项开始查看邻居。
+            //< __view.begin("").scalar("i", i).lane("nums", ARRAY, nums, "i", i).scalar("used", used).show().quiz("当前右项的下标是多少？", i, "仅在严格下降时需要修复。").step(COMPARE, "仅在严格下降时需要修复。");
+            if (nums[i-1]>nums[i]) { // 仅在严格下降时需要修复。
+                //< __view.begin("").scalar("i", i).lane("nums", ARRAY, nums).scalar("used", used).show().step(COMPARE, "检查之前是否用过机会。");
+                if (used) { // 检查之前是否用过机会。
+                    //< __view.begin("").lane("nums", ARRAY, nums).scalar("used", used).show().step(RETURN_FUNCTION, "最宽松的修复仍不能避免新下降。");
+                    return false; // 最宽松的修复仍不能避免新下降。
+                }
+                used = true; // 这次下降必须消耗一次修改。
+                //> __view.begin("").scalar("i", i).scalar("used", used).show().step(WRITE, "这次下降必须消耗一次修改。");
+                //< __view.begin("").scalar("i", i).lane("nums", ARRAY, nums, "i", i).show().step(COMPARE, "更早的值不超过右项时可以降低左项。");
+                if (i==1 || nums[i-2]<=nums[i]) { // 更早的值不超过右项时可以降低左项。
+                    nums[i-1] = nums[i]; // 降低左项，保留较小的右值。
+                    //> __view.begin("").scalar("i", i).lane("nums", ARRAY, nums).show().step(WRITE, "降低左项，保留较小的右值。");
+                } else { // 降低左项会破坏前缀秩序。
+                    nums[i] = nums[i-1]; // 只能把右项提高到左项。
+                    //> __view.begin("").scalar("i", i).lane("nums", ARRAY, nums, "i", i).show().step(WRITE, "只能把右项提高到左项。");
+                }
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("used", used).show().step(RETURN_FUNCTION, "整个序列已达到非递减。");
+        return true; // 整个序列已达到非递减。
+    }

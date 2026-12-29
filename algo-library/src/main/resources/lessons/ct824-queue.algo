@@ -1,0 +1,92 @@
+name=扫雷游戏 · 按需统计与队列展开
+topics=图论,数组与双指针
+format=第一行输入等长棋盘行，行之间用空格隔开。第二行输入点击行号和列号。输出揭示后的字符矩阵。
+lc=529
+slug=minesweeper
+difficulty=2
+boundary=演示棋盘行列数均为 1 至 6，初始包含 M、E、B 或数字 1 至 8。已揭示格保持原状，点击位置只能是 M 或 E。行列号从零开始。
+scene=从点击点开始一圈圈翻开空格，观察显示数字的格子怎样阻止继续扩展。
+pre=有雷邻居的空格只显示数字，无雷邻居的空格才会引发自动揭示。
+idea=把起始空格入队，逐格检查周围雷数。若雷数为零则把未处理的相邻空格加入队列，入队时先标为 B 去重。
+proof=队列只会从真正的零雷格继续扩展，新增位置都应被揭示。所有按规则应被揭示的格子，沿触发链作归纳必会入队一次，因此处理完队列就是最终棋盘。
+vars=q 存储待处理的格子编号，r 和 c 是当前格坐标，count 表示周围的雷数。
+invariant=入队后的格子不再是 E，每个待处理位置均已确定需要翻开。
+time=O(mn)。每格至多入队一次，每次只检查常数个邻居。
+space=O(mn)。队列最多暂存棋盘上的全部位置。
+mistakes=仅在出队时标记可能导致同一格被多个邻居反复入队。预填 B 后要在有雷时改成数字。
+pitch=我从点击处逐层揭示，每次只让零雷格扩展，把显示数字的格子当作边界。
+template=public char[][] updateBoard(char[][] board, int[] click) {\n    int m = board.length;\n    int n = board[0].length;\n    int x = click[0];\n    int y = click[1];\n    if (board[x][y] == 'M') {\n        board[x][y] = 'X';\n        return board;\n    }\n    Deque<Integer> q = new ArrayDeque<>();\n    board[x][y] = 'B';\n    q.addLast(x * n + y);\n    while (!q.isEmpty()) {\n        int id = q.removeFirst();\n        int r = id / n;\n        int c = id % n;\n        int count = 0;\n        for (int a = r - 1; a < r + 2; ++a) {\n            for (int b = c - 1; b < c + 2; ++b) {\n                if (a >= 0 && a < m && b >= 0 && b < n && (a != r || b != c)) {\n                    if (board[a][b] == 'M') {\n                        count += 1;\n                    }\n                }\n            }\n        }\n        if (count > 0) {\n            board[r][c] = (char) ('0' + count);\n        }\n        else {\n            for (int a = r - 1; a < r + 2; ++a) {\n                for (int b = c - 1; b < c + 2; ++b) {\n                    if (a >= 0 && a < m && b >= 0 && b < n && (a != r || b != c)) {\n                        if (board[a][b] == 'E') {\n                            board[a][b] = 'B';\n                            q.addLast(a * n + b);\n                        }\n                    }\n                }\n            }\n        }\n    }\n    return board;\n}
+case=EEM EEE EEE|2 0 => [[B, 1, M], [B, 1, 1], [B, B, B]]
+case=M|0 0 => [[X]]
+case=E|0 0 => [[B]]
+case=MMM MEM MMM|1 1 => [[M, M, M], [M, 8, M], [M, M, M]]
+case=EM EE|1 0 => [[E, M], [1, E]]
+run=char[][] a=in.chars(); int[] c=in.ints(); in.check(a.length >= 1 && a.length <= 6 && a[0].length <= 6 && c.length == 2,"棋盘尺寸或点击格式无效。"); for(char[] row:a)for(char x:row)in.check("MEB12345678".indexOf(x)>=0,"棋盘字符无效。"); int r=in.range(c[0],0,a.length-1), k=in.range(c[1],0,a[0].length-1); in.check(a[r][k] == 'E' || a[r][k] == 'M',"只能点击未揭示的位置。"); return s.updateBoard(a,c);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public char[][] updateBoard(char[][] board, int[] click) { // 把起始空格入队，逐格检查周围雷数。若雷数为零则把未处理的相邻空格加入队列，入队时先标为 B 去重。
+        //< __view.begin("").grid("board",board).show().quiz("网格有几行？", board.length, "每个分号分开上下两行。").step(START, "从点击点开始一圈圈翻开空格，观察显示数字的格子怎样阻止继续扩展。");
+        int m = board.length; // 读取网格行数。
+        //> __view.begin("").grid("board",board).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = board[0].length; // 读取每行列数。
+        //> __view.begin("").grid("board",board).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int x = click[0]; // 读取点击行号。
+        //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "读取点击行号。");
+        int y = click[1]; // 读取点击列号。
+        //> __view.begin("").scalar("x",x).scalar("y",y).show().step(UPDATE_VARIABLE, "读取点击列号。");
+        //< __view.begin("").grid("board",board,x,y).show().step(COMPARE, "是否直接点到地雷？");
+        if (board[x][y] == 'M') { // 是否直接点到地雷？
+            board[x][y] = 'X'; // 将点到的地雷标成爆炸。
+            //> __view.begin("").grid("board",board,x,y).show().step(WRITE, "将点到的地雷标成爆炸。");
+            //< __view.begin("").grid("board",board).show().step(RETURN_FUNCTION, "踩雷后立即结束。");
+            return board; // 踩雷后立即结束。
+        }
+        Deque<Integer> q = new ArrayDeque<>(); // 队列中保存需要精确计算雷数的格子。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "队列中保存需要精确计算雷数的格子。");
+        board[x][y] = 'B'; // 先标记为已发现以防重复入队。
+        //> __view.begin("").grid("board",board,x,y).show().step(WRITE, "先标记为已发现以防重复入队。");
+        q.addLast(x * n + y); // 把起始格的编号入队。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "把起始格的编号入队。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int id = q.removeFirst(); // 取出下一格。
+            //> __view.begin("").scalar("id",id).lane("q",QUEUE,q).show().step(DEQUEUE, "取出下一格。");
+            int r = id / n; // 恢复行号。
+            //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "恢复行号。");
+            int c = id % n; // 恢复列号。
+            //> __view.begin("").scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "恢复列号。");
+            int count = 0; // 开始统计周围地雷。
+            //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "开始统计周围地雷。");
+            for (int a = r - 1; a < r + 2; ++a) { // 遍历当前格所在行及上下两行。
+                for (int b = c - 1; b < c + 2; ++b) { // 遍历当前列及左右两列。
+                    if (a >= 0 && a < m && b >= 0 && b < n && (a != r || b != c)) { // 仅考虑棋盘内的八邻格。
+                        if (board[a][b] == 'M') { // 判断邻格是否有雷。
+                            count += 1; // 每个地雷邻居使数字增加一。
+                            //> __view.begin("").scalar("count",count).scalar("a",a).scalar("b",b).show().step(UPDATE_VARIABLE, "每个地雷邻居使数字增加一。");
+                        }
+                    }
+                }
+            }
+            //< __view.begin("").scalar("count",count).show().step(COMPARE, "是否需要显示数字并停止扩展？");
+            if (count > 0) { // 是否需要显示数字并停止扩展？
+                board[r][c] = (char) ('0' + count); // 写入一位数字。
+                //> __view.begin("").grid("board",board,r,c).show().step(UPDATE_VARIABLE, "写入一位数字。");
+            }
+            else { // 只有零雷格才能继续揭示相邻位置。
+                for (int a = r - 1; a < r + 2; ++a) { // 遍历当前格所在行及上下两行。
+                    for (int b = c - 1; b < c + 2; ++b) { // 遍历当前列及左右两列。
+                        if (a >= 0 && a < m && b >= 0 && b < n && (a != r || b != c)) { // 仅考虑棋盘内的八邻格。
+                            if (board[a][b] == 'E') { // 跳过地雷和已经揭示的格子。
+                                board[a][b] = 'B'; // 预先标记新发现的空格。
+                                //> __view.begin("").grid("board",board,a,b).show().step(WRITE, "预先标记新发现的空格。");
+                                q.addLast(a * n + b); // 等待该格精确统计雷数。
+                                //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "等待该格精确统计雷数。");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").grid("board",board).show().step(RETURN_FUNCTION, "返回更新后的棋盘。");
+        return board; // 返回更新后的棋盘。
+    }

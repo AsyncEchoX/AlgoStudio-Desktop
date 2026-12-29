@@ -2284,6 +2284,41 @@ public final class RandomInputs {
             case "ct811-backfill" -> line(values(length(), -5, 12));
             case "ct815-carry" -> lines(pick(1,9)+" "+line(values(pick(1,6),0,9)),pick(0,10000));
             case "ct818-ends" -> sample("two-sorted-ends");
+            case "ct822-run" -> {
+                int[][] a=new int[pick(2,6)][pick(2,6)];
+                for(int[] row:a) for(int j=0;j<row.length;j++) row[j]=pick(0,2)==0?0:1;
+                yield grid(a);
+            }
+            case "ct825-postfix" -> lines("(abc + "+pick(1,9)+") * (b - a) + b * abc","a",pick(-5,5));
+            case "ct828-need" -> {
+                int k=length();
+                yield lines(pick(3,12),pick(0,15),line(values(k,1,4)),line(values(k,0,6)));
+            }
+            case "ct829-rolling" -> {
+                int n=pick(2,6);
+                int[][] a=new int[n][];
+                for(int i=0;i<n;i++) a[i]=values(n,-9,9);
+                yield grid(a);
+            }
+            case "ct823-bfs" -> {
+                var words=new StringJoiner(" ");
+                for(String t:List.of("aab","aba","baa","abb","bab","bba","bbb")) if(pick(0,4)!=0) words.add(t);
+                yield lines("aaa","bbb",words.length()==0?"[]":words.toString());
+            }
+            case "ct824-queue" -> {
+                int n=pick(2,5);
+                var rows=new StringJoiner(" ");
+                for(int i=0;i<n;i++)rows.add(word("EEEEM",n));
+                yield lines(rows.toString(),line(pick(0,n-1),pick(0,n-1)));
+            }
+            case "ct827-union" -> {
+                var terms=new StringJoiner(" ");
+                for(int i=pick(2,7);i>0;i--)terms.add(word("abcd",1)+(pick(0,1)==0?"==":"!=")+word("abcd",1));
+                yield terms.toString();
+            }
+            case "ct821-bits" -> Integer.toString(pick(1,14));
+            case "ct826-post" -> tree("invert");
+            case "ct830-greedy" -> line(values(pick(2,8),-3,7));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

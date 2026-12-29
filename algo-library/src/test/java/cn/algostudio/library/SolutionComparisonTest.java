@@ -171,6 +171,29 @@ class SolutionComparisonTest {
                     }
                     assertEquals(seen,actual.length,label);
                 }
+            }else if(entry.rank()==823){
+                String[] data=input.split("\\R");
+                var dict=Arrays.stream(data[2].split("[\\[\\],，\\s]+")).filter(x->!x.isEmpty()).collect(Collectors.toSet());
+                java.util.function.BiPredicate<String,String> adjacent=(x,y)->x.length()==y.length()
+                        && IntStream.range(0,x.length()).filter(i->x.charAt(i)!=y.charAt(i)).count()==1;
+                Set<String> reached=new HashSet<>(Set.of(data[0]));
+                for(int i=0;i<dict.size();i++)for(String word:dict){
+                    if(reached.stream().anyMatch(x->adjacent.test(x,word)))reached.add(word);
+                }
+                for(String answer:List.of(a,b)){
+                    if(!reached.contains(data[1])){
+                        assertEquals("[]",answer,label);
+                    }else{
+                        var path=Arrays.stream(answer.split("[\\[\\],\\s]+")).filter(x->!x.isEmpty()).toList();
+                        assertFalse(path.isEmpty(),label);
+                        assertEquals(data[0],path.getFirst(),label);
+                        assertEquals(data[1],path.getLast(),label);
+                        for(int i=1;i<path.size();i++){
+                            assertTrue(dict.contains(path.get(i)),label);
+                            assertTrue(adjacent.test(path.get(i-1),path.get(i)),label);
+                        }
+                    }
+                }
             }else if(Set.of(161,180,347,359,445,461,487).contains(entry.rank())){
                 for(String result:List.of(a,b))verifyChoice(entry.rank(),input,result,label);
             }else if(UNORDERED.contains(entry.rank())){

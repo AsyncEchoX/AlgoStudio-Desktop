@@ -1,0 +1,43 @@
+name=求1+2+…+n · 逐项累加与逻辑短路
+topics=递归与回溯,数学
+format=一行输入正整数 n，输出 1 至 n 的和。
+boundary=课堂为逐帧观察递归限制 n 在 1 至 100。允许使用短路逻辑及位运算。
+template=public int sumNums(int n) {\n    int[] total = {0};\n    visit(n,total);\n    return total[0];\n}\nprivate boolean visit(int k,int[] total) {\n    int next = k-1;\n    total[0] += k;\n    boolean done = next==0 || visit(next,total);\n    return done;\n}
+lc=189
+difficulty=2
+slug=qiu-12n-lcof
+scene=先累加当前最大项，再把剩下区间交给下一层。观察到达一时右侧递归表达式如何被跳过。
+pre=逻辑或在左侧为真时就能确定结果，右侧表达式不会求值。
+idea=递归调用先加入当前数，随后计算当前数是否为一，若为假才继续处理小一的数。
+proof=起点是 n，每次恰好减一并且调用前已加入本项。到一时仍先加入一，随后短路，不再进入零。所有正整数因此都恰加一次。
+vars=k 为本次待加的最大项，total 为各层共享的累计和，done 表示余下项是否已经处理完毕。
+invariant=进入处理 k 的调用时，累计位置已经装有从 k+1 到 n 的和。
+time=O(n)，从 n 到一每个整数调用一次。
+space=O(n)，最深时有 n 个待返回的调用。
+mistakes=若改成不短路的按位或，处理到一后仍会计算递归表达式，无法终止。
+pitch=我把循环写成逐项递归，再用逻辑或左侧的终止条件决定是否计算右侧调用。
+case=5 => 15
+case=1 => 1
+case=9 => 45
+case=16 => 136
+run=return s.sumNums(in.range(in.num(),1,100));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int sumNums(int n) { // 求从一加到给定上界的结果。
+        //< __view.begin("").scalar("n", n).show().step(START, "各层共享一个累加位置。");
+        int[] total = {0}; // 各层共享一个累加位置。
+        visit(n,total); // 从最大项开始递减。
+        //> __view.begin("").scalar("n", n).lane("total", ARRAY, total).show().step(READ, "从最大项开始递减。");
+        //< __view.begin("").lane("total", ARRAY, total).show().step(RETURN_FUNCTION, "共享位置保存了全部项之和。");
+        return total[0]; // 共享位置保存了全部项之和。
+    }
+    private boolean visit(int k,int[] total) { // 读取当前项并判断还有没有下一项。
+        //< t.enter("visit", ""); __view.begin("").scalar("k", k).lane("total", ARRAY, total).show().step(ENTER_FUNCTION, "计算剩余区间的上界。");
+        int next = k-1; // 计算剩余区间的上界。
+        total[0] += k; // 先把当前项累加进去。
+        //> __view.begin("").scalar("k", k).lane("total", ARRAY, total).show().quiz("加入当前项后累计和是多少？", total[0], "先把当前项累加进去。").step(UPDATE_VARIABLE, "先把当前项累加进去。");
+        boolean done = next==0 || visit(next,total); // 区间已空就短路，否则继续累加。
+        //> __view.begin("").scalar("k", k).scalar("next", next).lane("total", ARRAY, total).scalar("done", done).show().step(WRITE, "区间已空就短路，否则继续累加。");
+        //< __view.begin("").scalar("done", done).lane("total", ARRAY, total).show().leave(done).step(RETURN_FUNCTION, "向前一层报告累加结束。");
+        return done; // 向前一层报告累加结束。
+    }

@@ -1,0 +1,60 @@
+name=下降路径最小和 · 统一平移权重与多源最短路
+topics=图论,栈队列与堆
+lc=931
+slug=minimum-falling-path-sum
+difficulty=2
+format=输入一行整数方阵，矩阵各行用分号分隔，行内空格分隔数字，输出最小下降路径和。
+scene=给方阵每一格加上一百，比较两条完整路径的新旧代价差，想一想这种改动是否会改变最优路径。
+pre=非负边权图中，优先取出代价最小的未确定位置就能确定其最短距离。多源问题可以把所有起点同时入堆。
+idea=把每格代价加一百使之非负。顶行所有位置按新代价入最小堆，每次取代价最小的候选，首次访问时加入其合法后继。首次抵达底行就扣掉统一增加的代价。
+proof=所有完整路径恰好经过 n 个格子，统一增加相同总量不影响优劣。平移后没有负权，尚未扩展的候选不能产生比堆顶更小的路径，故首次取出某格就是该格最短距离，首次到达底行也就是全局最优。
+vars=queue 按代价与位置编号排序，cells 是方格总数，fixed 标记已确定距离的位置，cost 为平移后的路径和。
+invariant=所有已确定位置的最短代价保持不变，通往未确定区域的每条首条跨界边都已产生一个堆候选。
+time=O(n² log(n+1))，每格最多扩展一次并加入三个后继，每次堆操作为对数时间。
+space=O(n²)，保存位置标记和至多与边数同阶的堆条目。
+boundary=最小权重负一百平移后恰为零，也满足最短路要求。起点也要加一百。
+mistakes=不能在入堆时就把位置标成最优，也不能漏掉顶行的平移代价。最终须按经过格数恢复原值。
+pitch=我把每格统一加一百消除负权。因为完整路径一样长，最优顺序不变。再从所有顶行起点一起做最短路，首次到达底行就还原代价。
+template=public int minFallingPathSum(int[][] matrix) {\n    int n = matrix.length;\n    int cells = n * n;\n    int[] fixed = new int[cells];\n    PriorityQueue<Integer> queue = new PriorityQueue<>();\n    for (int j = 0; j < n; ++j) {\n        int code = (matrix[0][j] + 100) * cells + j;\n        queue.add(code);\n    }\n    while (!queue.isEmpty()) {\n        int code = queue.remove();\n        int id = code % cells;\n        if (fixed[id] == 0) {\n            fixed[id] = 1;\n            int cost = code / cells;\n            int i = id / n;\n            int j = id % n;\n            if (i == n - 1) {\n                return cost - 100 * n;\n            }\n            int lo = Math.max(0, j - 1);\n            int hi = Math.min(n - 1, j + 1);\n            for (int k = lo; k <= hi; ++k) {\n                int sum = cost + matrix[i + 1][k] + 100;\n                int next = sum * cells + (i + 1) * n + k;\n                queue.add(next);\n            }\n        }\n    }\n    return 0;\n}
+case=2 1 3;6 5 4;7 8 9 => 13
+case=-19 57;-40 -5 => -59
+case=7 => 7
+case=1 2;3 4 => 4
+run=int[][] a=in.grid(); in.range(a.length,1,16); in.range(a[0].length,1,16); for(int[] row:a) for(int v:row) in.range(v,-100,100);  in.check(a.length==a[0].length,"需要方阵。"); return s.minFallingPathSum(a);
+%%
+    public int minFallingPathSum(int[][] matrix) { // 统一平移权重与多源最短路。
+        int n = matrix.length; // 读取方阵边长。
+        //> t.grid("方阵",matrix,0,0).var("n",n).step(START,"读取方阵边长。");
+        int cells = n * n; // 用一维编号区分所有位置。
+        int[] fixed = new int[cells]; // 标记已经确定最小代价的位置。
+        PriorityQueue<Integer> queue = new PriorityQueue<>(); // 先比较代价，再比较位置编号。
+        for (int j = 0; j < n; ++j) { // 同时添加所有起点。
+            int code = (matrix[0][j] + 100) * cells + j; // 高位记录代价，低位记录编号。
+            queue.add(code); // 初始代价包括起点。
+        }
+        while (!queue.isEmpty()) { // 按代价递增扩展。
+            int code = queue.remove(); // 选出最小候选。
+            int id = code % cells; // 提取格子编号。
+            if (fixed[id] == 0) { // 舍弃已经处理过的重复候选。
+                fixed[id] = 1; // 首次弹出时最短代价已经确定。
+                int cost = code / cells; // 提取平移后的路径和。
+                int i = id / n; // 还原行号。
+                int j = id % n; // 还原列号。
+                //> t.grid("方阵",matrix,i,j).var("平移代价",cost).quiz("已经到达底行了吗？",i==n-1,"底行下标为边长减一。").step(READ,"还原列号。");
+                if (i == n - 1) { // 首次到达底行。
+                    //< t.var("原代价",cost-100*n).step(RETURN_FUNCTION,"扣掉每个经过格子的平移量。");
+                    return cost - 100 * n; // 扣掉每个经过格子的平移量。
+                }
+                int lo = Math.max(0, j - 1); // 最左合法后继。
+                int hi = Math.min(n - 1, j + 1); // 最右合法后继。
+                for (int k = lo; k <= hi; ++k) { // 枚举下一行相邻位置。
+                    int sum = cost + matrix[i + 1][k] + 100; // 计算扩展后的平移代价。
+                    int next = sum * cells + (i + 1) * n + k; // 代价和位置合成一个排序键。
+                    queue.add(next); // 放入新的路径候选。
+                    //> t.grid("方阵",matrix,i+1,k).var("候选代价",sum).var("堆大小",queue.size()).step(WRITE,"放入新的路径候选。");
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"合法方阵总能到达底行。");
+        return 0; // 合法方阵总能到达底行。
+    }

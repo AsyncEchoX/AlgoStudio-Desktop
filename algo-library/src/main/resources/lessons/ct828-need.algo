@@ -1,0 +1,48 @@
+name=盈利计划 · 倒序背包与最低利润需求
+topics=动态规划
+lc=879
+slug=profitable-schemes
+difficulty=3
+format=依次分四行输入人数上限、最低利润、项目所需人数数组、利润数组，输出合格子集数对 1000000007 取余的结果。
+scene=只考虑利润为三的第二个项目，若已经选择它，剩余两人或三人还需贡献多少利润才算合格？
+pre=背包中每个项目只有选与不选两种状态。利润目标是至少达到，已经达到后剩余需求统一记作零。
+idea=令状态表示在人数上限和利润要求下的方案数。初始任意上限在零要求时均可选空集。逐项目倒序枚举人数，累加选该项目后剩余子问题的方案数。
+proof=合法子集按是否包含当前下标唯一分为两类。不选时保留旧数，选时从人数更少、要求更低的状态转入。每个项目人数为正，倒序使来源还未被本轮覆盖，故每个项目只用一次。
+vars=dp[u][p] 表示使用至多 u 人、利润至少 p 的方案数，i 是新项目，need 是选中后仍需满足的利润。
+invariant=每处理完一个项目，计数表恰好覆盖已经考虑过的项目子集，并按各自上限与门槛计数。
+time=O(mn(P+1))，m 为项目数，P 为利润门槛，每项检查一遍人数和利润状态。
+space=O(n(P+1))，只保留一个二维计数表。
+boundary=利润门槛为零时空集符合条件。人数超过上限的项目无法加入，但不能清空不选它的方案。
+mistakes=人数维度是上限而非实际用量，最终直接查最大上限，若再对人数求和会重复统计。
+pitch=我把状态定义成还允许多少人、至少要多少利润。每个项目不选保留原值，选就扣掉人数和利润，倒着扫人数避免重复使用。
+template=public int profitableSchemes(int n, int minProfit, int[] group, int[] profit) {\n    int mod = 1000000007;\n    int m = group.length;\n    int[][] dp = new int[n + 1][minProfit + 1];\n    for (int u = 0; u <= n; ++u) {\n        dp[u][0] = 1;\n    }\n    for (int i = 0; i < m; ++i) {\n        int cost = group[i];\n        for (int u = n; u >= cost; --u) {\n            for (int p = 0; p <= minProfit; ++p) {\n                int need = Math.max(0, p - profit[i]);\n                dp[u][p] = (dp[u][p] + dp[u - cost][need]) % mod;\n            }\n        }\n        int current = dp[n][minProfit];\n    }\n    return dp[n][minProfit];\n}
+case=5|3|2 2|2 3 => 2
+case=10|5|2 3 5|6 7 8 => 7
+case=1|0|2|5 => 1
+case=2|0|1 1|0 0 => 4
+case=3|4|2 2|2 2 => 0
+run=int a=in.range(in.num(),1,100); int b=in.range(in.num(),0,50); int[] c=in.ints(); in.range(c.length,1,40); for(int z:c) in.range(z,1,100); int[] d=in.ints(); in.range(d.length,1,40); for(int z:d) in.range(z,0,100); in.check(c.length==d.length,"项目人数和利润应一一对应。"); return s.profitableSchemes(a, b, c, d);
+%%
+    public int profitableSchemes(int n, int minProfit, int[] group, int[] profit) { // 倒序背包与最低利润需求。
+        int mod = 1000000007; // 每次更新方案数后取余。
+        //> t.row("人数",group).row("利润",profit).var("人数上限",n).var("最低利润",minProfit).step(START,"每次更新方案数后取余。");
+        int m = group.length; // 计算项目数量。
+        int[][] dp = new int[n + 1][minProfit + 1]; // 下标为人数上限和利润要求。
+        for (int u = 0; u <= n; ++u) { // 所有人数上限都允许空集。
+            dp[u][0] = 1; // 空集只满足零利润要求。
+        }
+        for (int i = 0; i < m; ++i) { // 逐项纳入候选。
+            int cost = group[i]; // 记录本项所需成员。
+            //> t.use("人数").focus(i).var("利润",profit[i]).quiz("当前人数上限容得下这一项吗？",cost<=n,"单项所需人数不得超过上限。").step(READ,"记录本项所需成员。");
+            for (int u = n; u >= cost; --u) { // 倒序防止同一个项目多次入选。
+                for (int p = 0; p <= minProfit; ++p) { // 枚举当前利润要求。
+                    int need = Math.max(0, p - profit[i]); // 扣除本项利润并截到零。
+                    dp[u][p] = (dp[u][p] + dp[u - cost][need]) % mod; // 累加选或不选的两类子集。
+                }
+            }
+            int current = dp[n][minProfit]; // 汇总本轮达到目标的方案。
+            //> t.row("总人数上限下各门槛",dp[n]).focus(minProfit).var("合格方案",current).step(UPDATE_DP,"汇总本轮达到目标的方案。");
+        }
+        //< t.var("方案数",dp[n][minProfit]).step(RETURN_FUNCTION,"直接读取给定上限与门槛。");
+        return dp[n][minProfit]; // 直接读取给定上限与门槛。
+    }

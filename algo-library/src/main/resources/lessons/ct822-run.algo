@@ -1,0 +1,53 @@
+name=最大的以 1 为边界的正方形 · 连续边长与右下角枚举
+topics=动态规划,数组与双指针
+lc=1139
+slug=largest-1-bordered-square
+difficulty=2
+format=输入一行零一矩阵，行间以分号分隔，每行内数字用空格分隔，输出最大面积。
+scene=选定三乘三矩阵的右下角，分别向上和向左数连续的一，再检查另外两条边从哪里读取。
+pre=每格向左的连续一长度可由左邻加一得到，向上长度同理由上邻给出，遇零则中断。
+idea=按行计算连续边长。以当前格为右下角，从底边与右边允许的最大长度开始缩小，只检查有望超过已知最大值的候选。
+proof=底边和右边由当前格保证。只要右上角向左、左下角向上的连续一都足够，四边就完整。每个正方形有唯一右下角，跳过不能更优的边长不会错过最大值。
+vars=west 与 north 分别记录向左和向上的连续一长度，i、j 表示右下角，best 为已知最大边长。
+invariant=处理完一个格子时，之前全部位置的两种长度均已确定，best 覆盖所有已处理的右下角。
+time=O(mn·min(m,n))，每格至多枚举短边长度种候选，验边为常数时间。
+space=O(mn)，使用两个带零边界的连续长度表。
+boundary=原格为零不能作为右下角。单独一个一可同时满足四个方向的检查。
+mistakes=最长可能边长失败后仍要试短边长，左边与上边会随边长改变位置。
+pitch=我固定右下角，用向左和向上的连续长度限定候选。再去另外两个角查同样的表，就能快速确认剩下的两条边。
+template=public int largest1BorderedSquare(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[][] west = new int[m + 1][n + 1];\n    int[][] north = new int[m + 1][n + 1];\n    int best = 0;\n    for (int i = 1; i <= m; ++i) {\n        for (int j = 1; j <= n; ++j) {\n            if (grid[i - 1][j - 1] == 1) {\n                west[i][j] = west[i][j - 1] + 1;\n                north[i][j] = north[i - 1][j] + 1;\n                int limit = Math.min(west[i][j], north[i][j]);\n                for (int side = limit; side > best; --side) {\n                    boolean ok = west[i - side + 1][j] >= side && north[i][j - side + 1] >= side;\n                    if (ok) {\n                        best = side;\n                        break;\n                    }\n                }\n            }\n        }\n    }\n    return best * best;\n}
+case=1 1 1;1 0 1;1 1 1 => 9
+case=1 1 0 0 => 1
+case=0 => 0
+case=1 1;1 1 => 4
+run=int[][] a=in.grid(); in.range(a.length,1,16); in.range(a[0].length,1,16); for(int[] row:a) for(int v:row) in.range(v,0,1);  return s.largest1BorderedSquare(a);
+%%
+    public int largest1BorderedSquare(int[][] grid) { // 连续边长与右下角枚举。
+        int m = grid.length; // 记录行数。
+        //> t.grid("原矩阵",grid,0,0).step(START,"记录行数。");
+        int n = grid[0].length; // 记录列数。
+        int[][] west = new int[m + 1][n + 1]; // 按一基下标保存横向长度。
+        int[][] north = new int[m + 1][n + 1]; // 纵向长度同样保留零边界。
+        int best = 0; // 尚未发现合法边界。
+        for (int i = 1; i <= m; ++i) { // 按行处理右下角。
+            for (int j = 1; j <= n; ++j) { // 从左向右建立依赖。
+                if (grid[i - 1][j - 1] == 1) { // 只有一才可以延长边界。
+                    west[i][j] = west[i][j - 1] + 1; // 由左邻延长底边。
+                    north[i][j] = north[i - 1][j] + 1; // 由上邻延长右边。
+                    //> t.grid("原矩阵",grid,i-1,j-1).var("向左",west[i][j]).var("向上",north[i][j]).step(UPDATE_DP,"由上邻延长右边。");
+                    int limit = Math.min(west[i][j], north[i][j]); // 两条边共同限定上界。
+                    for (int side = limit; side > best; --side) { // 只试更大的边长。
+                        boolean ok = west[i - side + 1][j] >= side && north[i][j - side + 1] >= side; // 检查顶边和左边。
+                        //> t.var("side",side).quiz("另外两边也都完整吗？",ok,"右上角向左与左下角向上的长度都不能短于边长。").step(READ,"检查顶边和左边。");
+                        if (ok) { // 四条边都合格。
+                            best = side; // 更新最大边长。
+                            //> t.var("best",best).step(UPDATE_VARIABLE,"更新最大边长。");
+                            break; // 更小边长无法改善。
+                        }
+                    }
+                }
+            }
+        }
+        //< t.var("面积",best*best).step(RETURN_FUNCTION,"由最大边长求面积。");
+        return best * best; // 由最大边长求面积。
+    }

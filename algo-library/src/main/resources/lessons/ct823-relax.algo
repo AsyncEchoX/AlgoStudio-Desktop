@@ -1,0 +1,109 @@
+name=单词转换 · 反向距离松弛
+topics=图论,字符串
+format=三行依次输入起始词、目标词和空格分隔的词典，空词典写 []。输出一条可行路径，两种演示均按词典中出现顺序优先选取最短路径。
+lc=1722
+slug=word-transformer-lcci
+difficulty=2
+boundary=演示词长为 1 至 8，所有单词等长且仅含小写英文字母。词典至多 12 项，允许重复词。起点与目标相同时返回仅含起点的路径。
+scene=从目标词开始标出还需要几次替换，再沿距离严格下降的方向读出一条路径。
+pre=最少转换次数满足相邻点距离至多相差一的条件。
+idea=从所有等于目标的词开始，反复用邻居距离加一更新自身。起点可达时，每次选词典中首个能让距离减少一的单词。
+proof=每次改进都对应一条到目标的实际路线。第 t 轮后，至多经过 t 条边的最短路线都已被考虑。最短简单路径不超过点数减一，最终总能沿减一的邻居到达目标。
+vars=dist 记录各词到目标的当前距离上界，near 是一步转换表，cur 是路径当前位置。
+invariant=有限距离都由有效替换得到，恢复路径时每次追加一个新词并严格缩短剩余距离。
+time=O(n³ + n²L)。建表比较 n 个长度为 L 的词，随后最多 n 轮检查全部点对。
+space=O(n² + nL)。一步转换表占平方空间，另存词表、距离和路径。
+mistakes=找不到目标时所有距离都保持无穷，不能按默认下标继续拼接。
+pitch=我从目标反推每个单词的最少剩余步数，再从起点每次选择一个恰好近一步的邻词。
+template=public List<String> findLadders(String beginWord, String endWord, String[] wordList) {\n    int n = wordList.length + 1;\n    String[] words = new String[n];\n    words[0] = beginWord;\n    for (int i = 1; i < n; ++i) {\n        words[i] = wordList[i - 1];\n    }\n    int width = beginWord.length();\n    int[][] near = new int[n][n];\n    for (int i = 0; i < n; ++i) {\n        for (int j = i + 1; j < n; ++j) {\n            int diff = 0;\n            for (int k = 0; k < width; ++k) {\n                if (words[i].charAt(k) != words[j].charAt(k)) {\n                    diff += 1;\n                }\n            }\n            if (diff == 1) {\n                near[i][j] = 1;\n                near[j][i] = 1;\n            }\n        }\n    }\n    List<String> out = new ArrayList<>();\n    int[] dist = new int[n];\n    for (int i = 0; i < n; ++i) {\n        dist[i] = words[i].equals(endWord) ? 0 : n;\n    }\n    for (int passId = 1; passId < n; ++passId) {\n        for (int u = 0; u < n; ++u) {\n            for (int v = 1; v < n; ++v) {\n                if (near[u][v] == 1 && dist[v] + 1 < dist[u]) {\n                    dist[u] = dist[v] + 1;\n                }\n            }\n        }\n    }\n    if (dist[0] == n) {\n        return out;\n    }\n    int cur = 0;\n    out.add(beginWord);\n    while (dist[cur] > 0) {\n        for (int v = 1; v < n; ++v) {\n            if (near[cur][v] == 1 && dist[v] + 1 == dist[cur]) {\n                cur = v;\n                out.add(words[cur]);\n                break;\n            }\n        }\n    }\n    return out;\n}
+case=hit|cog|hot dot dog lot log cog => [hit, hot, dot, dog, cog]
+case=a|b|a b b => [a, b]
+case=cat|dog|cot cog => []
+case=aa|bb|aa bb => []
+case=cat|cat|[] => [cat]
+run=String a=in.line(), b=in.line();String[] w=in.words(); in.check(a.matches("[a-z]{1,8}") && b.matches("[a-z]{1,8}") && a.length()==b.length() && w.length<=12,"词长或词典规模无效。"); for(String x:w)in.check(x.length()==a.length() && x.matches("[a-z]+"),"词典中必须是等长小写词。"); return s.findLadders(a,b,w);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> findLadders(String beginWord, String endWord, String[] wordList) { // 从所有等于目标的词开始，反复用邻居距离加一更新自身。起点可达时，每次选词典中首个能让距离减少一的单词。
+        //< __view.begin("").lane("wordList",ARRAY,wordList).show().quiz("输入数组长度是多少？", wordList.length, "按输入顺序逐个计数。").step(START, "从目标词开始标出还需要几次替换，再沿距离严格下降的方向读出一条路径。");
+        int n = wordList.length + 1; // 将起点与词典一起编号。
+        //> __view.begin("").scalar("n",n).show().quiz("加入起点后共有多少个编号？", n, "保留原词典的全部位置。").step(UPDATE_VARIABLE, "将起点与词典一起编号。");
+        String[] words = new String[n]; // 为所有单词准备位置。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "为所有单词准备位置。");
+        words[0] = beginWord; // 起点编号固定为零。
+        //> __view.begin("").lane("words",ARRAY,words).show().step(WRITE, "起点编号固定为零。");
+        for (int i = 1; i < n; ++i) { // 依次复制词典项目。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "依次复制词典项目。");
+            words[i] = wordList[i - 1]; // 保留原有次序。
+            //> __view.begin("").lane("words",ARRAY,words,"i",i).show().step(WRITE, "保留原有次序。");
+        }
+        int width = beginWord.length(); // 读取共同词长。
+        //> __view.begin("").scalar("width",width).show().step(UPDATE_VARIABLE, "读取共同词长。");
+        int[][] near = new int[n][n]; // 准备记录可以直接转换的词对。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "准备记录可以直接转换的词对。");
+        for (int i = 0; i < n; ++i) { // 依次选取首个单词。
+        //> __view.begin("").lane("words",ARRAY,words,"i",i).show().step(ENTER_LOOP, "依次选取首个单词。");
+            for (int j = i + 1; j < n; ++j) { // 每对单词只比较一次。
+            //> __view.begin("").lane("words",ARRAY,words,"i",i,"j",j).show().step(ENTER_LOOP, "每对单词只比较一次。");
+                int diff = 0; // 从零开始统计不同位置。
+                for (int k = 0; k < width; ++k) { // 比较对应字母。
+                    if (words[i].charAt(k) != words[j].charAt(k)) { // 判断这一位是否不同。
+                        diff += 1; // 多一个需要改写的位置。
+                    }
+                }
+                //< __view.begin("").scalar("diff",diff).show().step(COMPARE, "只有恰好一处不同才能直接转换。");
+                if (diff == 1) { // 只有恰好一处不同才能直接转换。
+                    near[i][j] = 1; // 标记正向关系。
+                    //> __view.begin("").scalar("i",i).scalar("j",j).show().step(WRITE, "标记正向关系。");
+                    near[j][i] = 1; // 反向也只需改一个字母。
+                    //> __view.begin("").scalar("i",i).scalar("j",j).show().step(WRITE, "反向也只需改一个字母。");
+                }
+            }
+        }
+        List<String> out = new ArrayList<>(); // 准备记录路径。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备记录路径。");
+        int[] dist = new int[n]; // 记录各词到目标的剩余距离。
+        //> __view.begin("").lane("dist",DP,dist).show().step(UPDATE_VARIABLE, "记录各词到目标的剩余距离。");
+        for (int i = 0; i < n; ++i) { // 初始化所有目标位置。
+        //> __view.begin("").lane("words",ARRAY,words,"i",i).show().step(ENTER_LOOP, "初始化所有目标位置。");
+            dist[i] = words[i].equals(endWord) ? 0 : n; // 目标距离为零，其余暂不可达。
+            //> __view.begin("").lane("dist",DP,dist,"i",i).show().step(UPDATE_VARIABLE, "目标距离为零，其余暂不可达。");
+        }
+        for (int passId = 1; passId < n; ++passId) { // 简单路径最多经过点数减一条边。
+        //> __view.begin("").scalar("passId",passId).lane("dist",DP,dist).show().step(ENTER_LOOP, "简单路径最多经过点数减一条边。");
+            for (int u = 0; u < n; ++u) { // 查看有无更短的出路。
+                for (int v = 1; v < n; ++v) { // 下一步只能走向词典内的词。
+                    if (near[u][v] == 1 && dist[v] + 1 < dist[u]) { // 沿此邻词能否缩短剩余距离？
+                        dist[u] = dist[v] + 1; // 接上一条已有的更短路线。
+                        //> __view.begin("").lane("dist",DP,dist,"u",u,"v",v).show().step(WRITE, "接上一条已有的更短路线。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("dist",DP,dist).show().step(COMPARE, "起点距离是否仍为无穷？");
+        if (dist[0] == n) { // 起点距离是否仍为无穷？
+            //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "无法到达目标。");
+            return out; // 无法到达目标。
+        }
+        int cur = 0; // 从起点恢复转换序列。
+        //> __view.begin("").scalar("cur",cur).show().step(UPDATE_VARIABLE, "从起点恢复转换序列。");
+        out.add(beginWord); // 把起始单词写入路径。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "把起始单词写入路径。");
+        while (dist[cur] > 0) { // 剩余距离非零时继续替换。
+        //> __view.begin("").lane("dist",DP,dist,"cur",cur).show().step(ENTER_LOOP, "剩余距离非零时继续替换。");
+            for (int v = 1; v < n; ++v) { // 按词典顺序寻找下一步。
+            //> __view.begin("").scalar("v",v).scalar("cur",cur).show().step(ENTER_LOOP, "按词典顺序寻找下一步。");
+                //< __view.begin("").lane("dist",DP,dist,"cur",cur,"v",v).show().step(COMPARE, "该词能否让剩余距离恰好减少一？");
+                if (near[cur][v] == 1 && dist[v] + 1 == dist[cur]) { // 该词能否让剩余距离恰好减少一？
+                    cur = v; // 向目标靠近一步。
+                    //> __view.begin("").scalar("cur",cur).show().step(UPDATE_VARIABLE, "向目标靠近一步。");
+                    out.add(words[cur]); // 记录新词。
+                    //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "记录新词。");
+                    //< __view.begin("").scalar("cur",cur).show().step(EXIT_LOOP, "停止本轮选词。");
+                    break; // 停止本轮选词。
+                }
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "到达目标，返回完整路径。");
+        return out; // 到达目标，返回完整路径。
+    }

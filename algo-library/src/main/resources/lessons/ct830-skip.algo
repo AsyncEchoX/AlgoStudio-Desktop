@@ -1,0 +1,58 @@
+name=非递减数列 · 枚举可替换位置
+topics=数组与双指针
+format=一行输入空格分隔的整数，输出 true 或 false。
+boundary=课堂数组长 1 至 20，每项在 −100000 至 100000 之间。原数组已有序时可以不改。
+template=public boolean checkPossibility(int[] nums) {\n\n    int n = nums.length;\n    for (int skip=0;skip<n;skip++) {\n        int prev = -1;\n        boolean ok = true;\n        for (int i=0;i<n;i++) {\n            if (i!=skip) {\n                if (prev>=0 && nums[prev]>nums[i]) {\n                    ok = false;\n                    break;\n                }\n                prev = i;\n            }\n        }\n        if (ok) {\n            return true;\n        }\n    }\n    return false;\n}
+lc=665
+difficulty=1
+slug=non-decreasing-array
+scene=先把待修改的格子盖住，只看其余数值。如果仍按顺序排好，空位一定能填成相邻值。
+pre=掌握顺序扫描时保留上一个有效位置的方法。
+idea=依次假设每个位置可自由改写。跳过该位置，检查留下的元素是不是非递减，只要有一次成立即可。
+proof=修改后有序则删去修改位置仍有序。反过来，若删去一项后有序，就可以复制任一相邻值填回，只有一个元素时也必然可行。
+vars=skip 是被跳过的位置，prev 为上一个保留位置，ok 标记已检查部分能否保持非递减。
+invariant=每轮内层循环只比较相邻保留项，因此能直接检查跨过空位后形成的新邻接关系。
+time=O(n²)，枚举 n 个空位，每次至多扫描 n 项。
+space=O(1)，通过跳过下标避免复制数组。
+mistakes=若仅忽略与空位相关的两次比较，就会漏掉空位两边相互逆序的情况。
+pitch=把修改等价转成删除检查。剩下的有序就能复制邻居填回，因而无须试探所有整数。
+case=4 2 3 => true
+case=4 2 1 => false
+case=3 4 2 3 => false
+case=3 4 2 5 => true
+case=1 1 2 => true
+case=7 => true
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=20,"数量应为 1 至 20 项。"); for(int x:a) in.range(x,-100000,100000); return s.checkPossibility(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean checkPossibility(int[] nums) { // 判断一次修改能否消除所有逆序。
+
+        //< __view.begin("").lane("nums", ARRAY, nums).show().step(START, "记录数组长度以枚举空位。");
+        int n = nums.length; // 记录数组长度以枚举空位。
+        for (int skip=0;skip<n;skip++) { // 暂时忽略一个可调整的位置。
+            int prev = -1; // 当前还没有保留元素。
+            //> __view.begin("").scalar("skip", skip).scalar("prev", prev).lane("nums", ARRAY, nums, "skip", skip).show().quiz("本轮跳过哪个下标？", skip, "当前还没有保留元素。").step(WRITE, "当前还没有保留元素。");
+            boolean ok = true; // 空前缀满足要求。
+            //> __view.begin("").scalar("ok", ok).scalar("skip", skip).show().step(WRITE, "空前缀满足要求。");
+            for (int i=0;i<n;i++) { // 考察每个位置。
+                //< __view.begin("").scalar("skip", skip).scalar("i", i).lane("nums", ARRAY, nums, "i", i).scalar("prev", prev).show().step(COMPARE, "被忽略的元素不参与比较。");
+                if (i!=skip) { // 被忽略的元素不参与比较。
+                    //< __view.begin("").scalar("prev", prev).scalar("i", i).lane("nums", ARRAY, nums).show().step(COMPARE, "两个保留项若下降就无法靠空位修复。");
+                    if (prev>=0 && nums[prev]>nums[i]) { // 两个保留项若下降就无法靠空位修复。
+                        ok = false; // 当前空位不可行。
+                        //> __view.begin("").scalar("prev", prev).scalar("i", i).scalar("ok", ok).show().step(WRITE, "当前空位不可行。");
+                        break; // 提前结束这一轮检查。
+                    }
+                    prev = i; // 保存最近一个未忽略的位置。
+                    //> __view.begin("").scalar("prev", prev).lane("nums", ARRAY, nums, "prev", prev).show().step(MOVE_POINTER, "保存最近一个未忽略的位置。");
+                }
+            }
+            //< __view.begin("").scalar("skip", skip).scalar("ok", ok).show().step(COMPARE, "检查是否全部保留项有序。");
+            if (ok) { // 检查是否全部保留项有序。
+                //< __view.begin("").scalar("skip", skip).lane("nums", ARRAY, nums).show().step(RETURN_FUNCTION, "该位置可复制邻居以维持顺序。");
+                return true; // 该位置可复制邻居以维持顺序。
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).show().step(RETURN_FUNCTION, "所有位置均无法独自修复。");
+        return false; // 所有位置均无法独自修复。
+    }

@@ -1,0 +1,53 @@
+name=下降路径最小和 · 自底向上滚动最小代价
+topics=动态规划
+lc=931
+slug=minimum-falling-path-sum
+difficulty=2
+format=输入一行整数方阵，矩阵各行用分号分隔，行内空格分隔数字，输出最小下降路径和。
+scene=先算中间一行的每一格走到最底行至少要花多少，再用这些结果选择顶行的最佳起点。
+pre=从某格出发的最小路径和等于格子自身加上下一步所有合法选择的最小后续代价。
+idea=以末行数值作为初始代价，自底向上逐格比较正下与两侧斜下的可用位置，整行算完才替换旧行，最后返回顶行最小值。
+proof=末行无需再走，代价就是本格。若下一行已记录准确的最优结果，则任何当前路径的下一格都在三种选择中，取其最小即可得到当前最优。归纳到顶行便覆盖全部起点。
+vars=below 为下一行的最小后续代价，cur 保存正在计算的当前行，cost 是选中的下一格代价，best 为顶行最优值。
+invariant=每次向上一行时，below 已完整表示其下一行每列到达末行的最小路径和。
+time=O(n²)，每个方格最多检查三个后继。
+space=O(n)，两个一维数组轮流保存行结果。
+boundary=左端没有左下，右端没有右下。只有一行时直接选该行最小值。
+mistakes=不能把不存在的邻居代价处理成零，否则全为正数时会错误地抄近路。
+pitch=我从底部往回算，每格只关心正下和两个斜下的最小代价。整行算完就滚动覆盖，到第一行再比较所有起点。
+template=public int minFallingPathSum(int[][] matrix) {\n    int n = matrix.length;\n    int[] below = matrix[n - 1].clone();\n    for (int i = n - 2; i >= 0; --i) {\n        int[] cur = new int[n];\n        for (int j = 0; j < n; ++j) {\n            int cost = below[j];\n            if (j > 0) {\n                cost = Math.min(cost, below[j - 1]);\n            }\n            if (j + 1 < n) {\n                cost = Math.min(cost, below[j + 1]);\n            }\n            cur[j] = matrix[i][j] + cost;\n        }\n        below = cur;\n    }\n    int best = below[0];\n    for (int j = 1; j < n; ++j) {\n        best = Math.min(best, below[j]);\n    }\n    return best;\n}
+case=2 1 3;6 5 4;7 8 9 => 13
+case=-19 57;-40 -5 => -59
+case=7 => 7
+case=1 2;3 4 => 4
+run=int[][] a=in.grid(); in.range(a.length,1,16); in.range(a[0].length,1,16); for(int[] row:a) for(int v:row) in.range(v,-100,100);  in.check(a.length==a[0].length,"需要方阵。"); return s.minFallingPathSum(a);
+%%
+    public int minFallingPathSum(int[][] matrix) { // 自底向上滚动最小代价。
+        int n = matrix.length; // 读取方阵边长。
+        //> t.grid("方阵",matrix,0,0).var("n",n).step(START,"读取方阵边长。");
+        int[] below = matrix[n - 1].clone(); // 末行无需继续下降。
+        //> t.row("下行代价",below).step(WRITE,"末行无需继续下降。");
+        for (int i = n - 2; i >= 0; --i) { // 从倒数第二行向上计算。
+            int[] cur = new int[n]; // 避免提前覆盖下一行。
+            for (int j = 0; j < n; ++j) { // 逐列寻找最佳后继。
+                int cost = below[j]; // 先考虑正下方。
+                if (j > 0) { // 左下方在矩阵内。
+                    cost = Math.min(cost, below[j - 1]); // 比较左下代价。
+                }
+                if (j + 1 < n) { // 右下方在矩阵内。
+                    cost = Math.min(cost, below[j + 1]); // 比较右下代价。
+                }
+                cur[j] = matrix[i][j] + cost; // 加入当前格的数值。
+                //> t.grid("方阵",matrix,i,j).row("当前行代价",cur).focus(j).var("后继代价",cost).quiz("从本格出发的最小路径和是多少？",cur[j],"当前格数值加最小后继代价。").step(UPDATE_DP,"加入当前格的数值。");
+            }
+            below = cur; // 整行计算完成后向上推进。
+            //> t.row("下行代价",below).step(WRITE,"整行计算完成后向上推进。");
+        }
+        int best = below[0]; // 顶行第一列也是合法起点。
+        for (int j = 1; j < n; ++j) { // 比较顶行其余起点。
+            best = Math.min(best, below[j]); // 记录最优路径和。
+            //> t.focus(j).var("best",best).step(UPDATE_VARIABLE,"记录最优路径和。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

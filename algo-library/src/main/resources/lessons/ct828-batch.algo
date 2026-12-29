@@ -1,0 +1,69 @@
+name=盈利计划 · 同类项目分组与组合数卷积
+topics=数学,动态规划
+lc=879
+slug=profitable-schemes
+difficulty=3
+format=依次分四行输入人数上限、最低利润、项目所需人数数组、利润数组，输出合格子集数对 1000000007 取余的结果。
+scene=若三个项目都需要一人且利润相同，选其中两项可以有几种不同下标组合？
+pre=相同成本和利润的项目在计数中可以成组处理，选定个数后用二项式系数还原下标方案数。
+idea=按人数与利润分组。为每组生成选择不同个数的组合数，将原有每个精确用人数与已得利润状态，按选择个数扩展到新表，累计利润达到门槛后合并。
+proof=每个子集唯一对应各组的选择个数和具体下标。组内选 k 个有相应组合数种方式，与已处理组互相独立，因此相乘再汇总。利润非负，超过门槛后不必区分具体金额。最终按实际人数相加不会重数。
+vars=freq 存同类项目数，ways 为恰用人数与已得利润的方案表，choose 为组内组合数，next 接收新一轮的全部状态。
+invariant=每组处理后，ways 完整表示这些组的所有合法人数选择，最后一列收纳已经达标的状态。
+time=O(m²+mn(P+1))，组合数生成总计至多平方时间，各组可选个数之和不超过两倍项目数。
+space=O(n(P+1)+m)，两张状态表加上分组计数及一行组合数。
+boundary=空集只在实际人数为零处初始化一次。全组不选也要转移，利润为零时不同项目子集仍分别计数。
+mistakes=组合数与原方案数相乘可能超过普通整数范围，先用宽整数乘加再取余。
+pitch=我把相同的项目归组。每组只枚举选几个，再乘上对应的组合数，按实际人数和已得利润累加，最后把所有达标人数的方案合起来。
+template=public int profitableSchemes(int n, int minProfit, int[] group, int[] profit) {\n    int mod = 1000000007;\n    int m = group.length;\n    Map<Integer, Integer> freq = new TreeMap<>();\n    for (int i = 0; i < m; ++i) {\n        int key = group[i] * 101 + profit[i];\n        freq.put(key, freq.getOrDefault(key, 0) + 1);\n    }\n    long[][] ways = new long[n + 1][minProfit + 1];\n    ways[0][0] = 1;\n    for (int key : freq.keySet()) {\n        int count = freq.get(key);\n        int cost = key / 101;\n        int gain = key % 101;\n        long[] choose = new long[count + 1];\n        choose[0] = 1;\n        for (int i = 1; i <= count; ++i) {\n            for (int k = i; k > 0; --k) {\n                choose[k] = (choose[k] + choose[k - 1]) % mod;\n            }\n        }\n        long[][] next = new long[n + 1][minProfit + 1];\n        for (int k = 0; k <= count; ++k) {\n            int people = k * cost;\n            for (int u = 0; u <= n - people; ++u) {\n                for (int p = 0; p <= minProfit; ++p) {\n                    int earned = Math.min(minProfit, p + k * gain);\n                    next[u + people][earned] = (next[u + people][earned] + ways[u][p] * choose[k]) % mod;\n                }\n            }\n        }\n        ways = next;\n    }\n    long total = 0;\n    for (int u = 0; u <= n; ++u) {\n        total = (total + ways[u][minProfit]) % mod;\n    }\n    return (int) total;\n}
+case=5|3|2 2|2 3 => 2
+case=10|5|2 3 5|6 7 8 => 7
+case=1|0|2|5 => 1
+case=2|0|1 1|0 0 => 4
+case=3|4|2 2|2 2 => 0
+run=int a=in.range(in.num(),1,100); int b=in.range(in.num(),0,50); int[] c=in.ints(); in.range(c.length,1,40); for(int z:c) in.range(z,1,100); int[] d=in.ints(); in.range(d.length,1,40); for(int z:d) in.range(z,0,100); in.check(c.length==d.length,"项目人数和利润应一一对应。"); return s.profitableSchemes(a, b, c, d);
+%%
+    public int profitableSchemes(int n, int minProfit, int[] group, int[] profit) { // 同类项目分组与组合数卷积。
+        int mod = 1000000007; // 每次更新方案数后取余。
+        //> t.row("人数",group).row("利润",profit).var("人数上限",n).var("最低利润",minProfit).step(START,"每次更新方案数后取余。");
+        int m = group.length; // 计算项目数量。
+        Map<Integer, Integer> freq = new TreeMap<>(); // 按项目属性分组。
+        for (int i = 0; i < m; ++i) { // 读取每个项目。
+            int key = group[i] * 101 + profit[i]; // 利润不超过一百，编码无冲突。
+            freq.put(key, freq.getOrDefault(key, 0) + 1); // 记录同类项目数量。
+        }
+        long[][] ways = new long[n + 1][minProfit + 1]; // 记录实际人数与已得利润。
+        ways[0][0] = 1; // 空集实际使用零人。
+        for (int key : freq.keySet()) { // 按编码顺序处理分组。
+            int count = freq.get(key); // 取得本组项目总数。
+            int cost = key / 101; // 还原单项人数。
+            int gain = key % 101; // 还原单项利润。
+            long[] choose = new long[count + 1]; // 一行保存所有组合数。
+            choose[0] = 1; // 全部不选有一种方式。
+            for (int i = 1; i <= count; ++i) { // 逐个纳入本组下标。
+                for (int k = i; k > 0; --k) { // 倒序合并旧行组合数。
+                    choose[k] = (choose[k] + choose[k - 1]) % mod; // 选择或跳过当前下标。
+                }
+            }
+            long[][] next = new long[n + 1][minProfit + 1]; // 为整组更新准备新表。
+            //> t.row("组内组合数",choose).var("单项人数",cost).var("单项利润",gain).quiz("从本组恰选一项有几种方式？",count,"每个下标都可以单独选中。").step(READ,"为整组更新准备新表。");
+            for (int k = 0; k <= count; ++k) { // 枚举选择个数，包括零。
+                int people = k * cost; // 本组投入的总人数。
+                for (int u = 0; u <= n - people; ++u) { // 保留足够名额给本组。
+                    for (int p = 0; p <= minProfit; ++p) { // 枚举原有利润状态。
+                        int earned = Math.min(minProfit, p + k * gain); // 达标后统一归入末列。
+                        next[u + people][earned] = (next[u + people][earned] + ways[u][p] * choose[k]) % mod; // 组内外的独立选择相乘。
+                    }
+                }
+            }
+            ways = next; // 整组转移完成。
+            //> t.row("恰好用满人数的利润分布",ways[n]).var("组内项目",count).step(UPDATE_DP,"整组转移完成。");
+        }
+        long total = 0; // 准备汇总各种实际人数。
+        for (int u = 0; u <= n; ++u) { // 每个子集只对应一个实际人数。
+            total = (total + ways[u][minProfit]) % mod; // 累加达标方案。
+            //> t.row("当前人数利润分布",ways[u]).focus(minProfit).var("实际人数",u).var("total",total).step(UPDATE_VARIABLE,"累加达标方案。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回最终余数。");
+        return (int) total; // 返回最终余数。
+    }

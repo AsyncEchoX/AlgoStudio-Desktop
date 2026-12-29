@@ -1,0 +1,57 @@
+name=最大的以 1 为边界的正方形 · 矩形前缀和扣除内部
+topics=数学,基础算法
+lc=1139
+slug=largest-1-bordered-square
+difficulty=2
+format=输入一行零一矩阵，行间以分号分隔，每行内数字用空格分隔，输出最大面积。
+scene=数一数三乘三方阵里零的个数，再扣除中心位置的零，看看剩下多少个零落在边界。
+pre=二维前缀和用四个端点即可查询矩形总量，整块的零数减去内部零数便是边界零数。
+idea=先建立零元素的二维前缀和，按边长从大到小枚举左上角。比较外方块与内方块的零数，相同则可以直接返回。
+proof=内部是整块去掉外圈的剩余部分，因此零数相同当且仅当各边没有零。按降序试遍边长，首次成功必然给出最大面积。
+vars=zero 是零元素计数表，i、j 和 r、c 是左上角及右开边界，all 与 inner 是整块及内部的零数。
+invariant=检查某一边长之前，更大的正方形均已排除。前缀表覆盖半开矩形，不会重复计算角落。
+time=O(mn·min(m,n))，建立前缀表后，每种边长枚举至多 mn 个位置。
+space=O(mn)，保存带一行一列补零的前缀计数表。
+boundary=边长一或二时不存在内部，直接令内部零数为零。若所有格子都是零则没有答案。
+mistakes=内部方块两侧各缩一格，总边长会减少二，不能只减一。
+pitch=我让前缀和统计零的个数，再把每个候选的内部零扣掉。外圈没有零就合格，先检查大方块可以直接返回面积。
+template=public int largest1BorderedSquare(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[][] zero = new int[m + 1][n + 1];\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            zero[i + 1][j + 1] = zero[i + 1][j] + zero[i][j + 1] - zero[i][j] + 1 - grid[i][j];\n        }\n    }\n    int limit = Math.min(m, n);\n    for (int side = limit; side > 0; --side) {\n        for (int i = 0; i <= m - side; ++i) {\n            for (int j = 0; j <= n - side; ++j) {\n                int r = i + side;\n                int c = j + side;\n                int all = zero[r][c] - zero[i][c] - zero[r][j] + zero[i][j];\n                int inner = 0;\n                if (side > 2) {\n                    inner = zero[r - 1][c - 1] - zero[i + 1][c - 1] - zero[r - 1][j + 1] + zero[i + 1][j + 1];\n                }\n                if (all == inner) {\n                    return side * side;\n                }\n            }\n        }\n    }\n    return 0;\n}
+case=1 1 1;1 0 1;1 1 1 => 9
+case=1 1 0 0 => 1
+case=0 => 0
+case=1 1;1 1 => 4
+run=int[][] a=in.grid(); in.range(a.length,1,16); in.range(a[0].length,1,16); for(int[] row:a) for(int v:row) in.range(v,0,1);  return s.largest1BorderedSquare(a);
+%%
+    public int largest1BorderedSquare(int[][] grid) { // 矩形前缀和扣除内部。
+        int m = grid.length; // 记录行数。
+        //> t.grid("原矩阵",grid,0,0).step(START,"记录行数。");
+        int n = grid[0].length; // 记录列数。
+        int[][] zero = new int[m + 1][n + 1]; // 创建零元素前缀计数表。
+        for (int i = 0; i < m; ++i) { // 逐行累计。
+            for (int j = 0; j < n; ++j) { // 逐列处理。
+                zero[i + 1][j + 1] = zero[i + 1][j] + zero[i][j + 1] - zero[i][j] + 1 - grid[i][j]; // 合并前缀并计入当前位置。
+                //> t.grid("零数前缀",zero,i+1,j+1).step(UPDATE_DP,"合并前缀并计入当前位置。");
+            }
+        }
+        int limit = Math.min(m, n); // 边长不能超过较短维度。
+        for (int side = limit; side > 0; --side) { // 优先检查更大面积。
+            for (int i = 0; i <= m - side; ++i) { // 枚举上边界。
+                for (int j = 0; j <= n - side; ++j) { // 枚举左边界。
+                    int r = i + side; // 下方开边界。
+                    int c = j + side; // 右方开边界。
+                    int all = zero[r][c] - zero[i][c] - zero[r][j] + zero[i][j]; // 计算完整方块的零数。
+                    int inner = 0; // 默认没有内部格子。
+                    if (side > 2) { // 去掉外圈后仍有格子。
+                        inner = zero[r - 1][c - 1] - zero[i + 1][c - 1] - zero[r - 1][j + 1] + zero[i + 1][j + 1]; // 扣出内层的零数。
+                    }
+                    //< t.grid("原矩阵",grid,i,j).var("边长",side).var("整块零数",all).var("内部零数",inner).quiz("边界全为一吗？",all==inner,"整块与内部零数相等说明外圈没有零。").step(COMPARE,"检查整个外圈。");
+                    if (all == inner) { // 检查整个外圈。
+                        //< t.var("面积",side*side).step(RETURN_FUNCTION,"第一个成功边长即最大值。");
+                        return side * side; // 第一个成功边长即最大值。
+                    }
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"没有任何合格方块。");
+        return 0; // 没有任何合格方块。
+    }
