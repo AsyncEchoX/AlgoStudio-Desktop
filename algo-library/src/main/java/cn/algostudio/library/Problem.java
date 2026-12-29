@@ -12,7 +12,7 @@ public record Problem(int number,String slug,boolean related) {
         "ct561-sides","ct561-area",
         "bellman-ford","bfs","bst","compression","dfs","difference","factorial",
         "floyd","heap-ops","knapsack-01","knapsack-full","kruskal","linear","prim",
-        "upper","fenwick","segment-tree","prefix","prefix-grid","trie","min-stack",
+        "upper","prefix","prefix-grid","trie","min-stack",
         "dijkstra","lru","stream-median","compress","bubble","selection","insertion","lower","window-slow",
         "odd-even-sorted", "odd-even-divide", "dependency-kahn", "dependency-colors",
         "cycle-return-ways", "cycle-return-combos", "base36-carry", "base36-columns",

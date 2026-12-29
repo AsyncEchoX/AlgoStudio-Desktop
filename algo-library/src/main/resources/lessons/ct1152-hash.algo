@@ -1,0 +1,52 @@
+name=独特的电子邮件地址 · 扫描本地名与集合去重
+topics=哈希表
+format=一行输入用空格分隔的地址列表，输出不同收件地址数量。
+boundary=课堂允许 1 至 40 个长度至多 100 的地址。本地名以小写字母开始，只含小写字母、句点和加号。域名由小写字母段组成并以 .com 结尾。
+template=public int numUniqueEmails(String[] emails) {\n    Set<String> seen=new LinkedHashSet<>();\n    for (String mail:emails) {\n        int at=mail.indexOf('@');\n        StringBuilder local=new StringBuilder();\n        for (int i=0;i<at;i++) {\n            char ch=mail.charAt(i);\n            if (ch=='+') {\n                break;\n            }\n            if (ch!='.') {\n                local.append(ch);\n            }\n        }\n        String key=local.toString()+mail.substring(at);\n        seen.add(key);\n    }\n    return seen.size();\n}
+lc=929
+difficulty=1
+slug=unique-email-addresses
+scene=a.b 和 ab 可以投递到同一个本地名，域名中的 a.b 和 ab 却必须区分。
+pre=以 @ 分隔地址，本地名只保留首个加号之前的非句点字符。
+idea=先找到 @，从头扫描本地名并跳过句点，遇加号停止。拼回完整域名，在集合中登记规范地址。
+proof=本地名转换严格按规则删除被忽略部分，域名和分隔符完整保留。因此同一邮箱得到相同键，不同邮箱仍有不同键。集合大小即为答案。
+vars=at 是分隔位置，local 是生效的本地名，key 是规范地址，seen 收集不同规范地址。
+invariant=集合始终准确表示已处理邮件对应的不同投递目标。
+time=平均 O(S)，S 为所有邮件总长度，每个字符只参与常数次扫描或散列。
+space=O(S)，所有地址都不重复时需保存全部规范键。
+mistakes=不能全串删除句点，域名里的点有实际含义。加号出现后也需要保留域名。
+pitch=先限定本地名范围，按规则清洗后拼回原域名，用集合大小回答。
+case=a.b+one@x.com ab+two@x.com ab@y.com => 2
+case=a@b.c.com a@bc.com => 2
+case=a+b+c@d.com a@d.com => 1
+case=x@a.com => 1
+run=String[] emails=in.words(); in.check(emails.length>=1 && emails.length<=40,"请输入一至四十项。"); for(String item:emails) in.check(item.length()<=100 && item.matches("[a-z][a-z.+]*@[a-z]+([.][a-z]+)*[.]com"),"请按邮件格式输入小写地址，域名以 .com 结尾。"); return s.numUniqueEmails(emails);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numUniqueEmails(String[] emails) { // 统计真实收件地址数。
+        //< __view.begin("").lane("emails", ARRAY, emails).show().step(START, "建立去重集合。");
+        Set<String> seen=new LinkedHashSet<>(); // 建立去重集合。
+        for (String mail:emails) { // 逐个处理地址。
+            int at=mail.indexOf('@'); // 先确定域名边界。
+            //> __view.begin("").lane("mail", STRING, mail, "at", at).scalar("at", at).show().quiz("分隔符下标是多少？", at, "先确定域名边界。").step(READ, "先确定域名边界。");
+            StringBuilder local=new StringBuilder(); // 准备有效本地名。
+            for (int i=0;i<at;i++) { // 只扫描分隔符之前的字符。
+                char ch=mail.charAt(i); // 读取本地名字符。
+                //> __view.begin("").lane("mail", STRING, mail, "i", i).scalar("ch", ch).show().step(READ, "读取本地名字符。");
+                //< __view.begin("").scalar("ch", ch).show().step(COMPARE, "加号截断本地名。");
+                if (ch=='+') { // 加号截断本地名。
+                    break; // 忽略余下的本地名。
+                }
+                if (ch!='.') { // 跳过句点。
+                    local.append(ch); // 追加有效字母。
+                    //> __view.begin("").lane("local", STRING, local).show().step(WRITE, "追加有效字母。");
+                }
+            }
+            String key=local.toString()+mail.substring(at); // 原样拼回分隔符和域名。
+            //> __view.begin("").lane("key", STRING, key).show().step(WRITE, "原样拼回分隔符和域名。");
+            seen.add(key); // 相同地址只记录一次。
+            //> __view.begin("").lane("seen", HASH, seen).show().step(INSERT, "相同地址只记录一次。");
+        }
+        //< __view.begin("").lane("seen", HASH, seen).show().step(RETURN_FUNCTION, "返回不同邮箱数量。");
+        return seen.size(); // 返回不同邮箱数量。
+    }

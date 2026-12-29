@@ -1,0 +1,58 @@
+name=段式回文 · 优先切出最短相等外段
+topics=字符串,贪心
+lc=1147
+slug=longest-chunked-palindrome-decomposition
+difficulty=3
+format=一行输入非空小写字符串，输出两端片段依次相同的最大分段数。
+scene=对 abcabc 从一位开始比较前缀和后缀，判断何时能切出一对完全相同的块。
+pre=了解前后缀与非重叠约束，明白对称的两块应按相同方向比较。
+idea=每次由短到长找剩余区间最短的相等首尾段，找到就各切去一段。若没有相等段，则整个剩余部分作为中心。
+proof=若最优外段比最短匹配段长，则这个外段自身也以最短段起止。两端若重叠，重叠部分会给出更短的首尾匹配，矛盾。否则可把两份外段都分成最短段、中间部分、最短段，省去空的中间部分后仍对称且段数更多，矛盾。
+vars=l 和 r 是尚未切分的半开区间，size 为试探长度，count 是已经确定的片段数。
+invariant=已切出的左右各段一一对应且可以作为某个最优方案的外层，剩余问题仍具有相同结构。
+time=O(n²)，试探长度累计不超过线性，每次逐字符比较至多线性。
+space=O(1) 额外空间，按下标比较两段字符。
+boundary=区间恰被两段用尽时不再添加中心，剩一个字符则必有一个中心块。
+mistakes=不能把后缀倒着读取，段式回文比较的是两个完整片段按原方向的字符串。
+pitch=我先找最短匹配外段，因为更长的匹配外段本身还可以继续对称拆开。每次去掉这一对，直到只剩不可再分的中心。
+template=public int longestDecomposition(String text) {\n    int n = text.length();\n    int l = 0;\n    int r = n;\n    int count = 0;\n    while (l < r) {\n        int size = 1;\n        boolean found = false;\n        while (2 * size <= r - l && found == false) {\n            int j = 0;\n            while (j < size && text.charAt(l + j) == text.charAt(r - size + j)) {\n                ++j;\n            }\n            found = j == size;\n            if (found == false) {\n                ++size;\n            }\n        }\n        if (found) {\n            l += size;\n            r -= size;\n            count += 2;\n        } else {\n            ++count;\n            l = r;\n        }\n    }\n    return count;\n}
+case=ghiabcdefhelloadamhelloabcdefghi => 7
+case=merchant => 1
+case=antaprezatepzapreanta => 11
+case=aaa => 3
+case=abcabc => 2
+run=String a=in.line(); in.check(a.matches("[a-z]{1,80}"),"请检查字符串长度和允许的字符。"); return s.longestDecomposition(a);
+%%
+    public int longestDecomposition(String text) { // 优先切出最短相等外段。
+        int n = text.length(); // 读取原串长度。
+        //> t.row("字符串",text).step(START,"读取原串长度。");
+        int l = 0; // 未处理区域左端。
+        int r = n; // 未处理区域右端不含。
+        int count = 0; // 记录确定的分段数。
+        while (l < r) { // 仍有未处理字符。
+            int size = 1; // 从最短非空段开始。
+            boolean found = false; // 尚未找到相等外段。
+            while (2 * size <= r - l && found == false) { // 两段必须互不重叠。
+                int j = 0; // 记录已匹配的字符数。
+                while (j < size && text.charAt(l + j) == text.charAt(r - size + j)) { // 按相同方向比较首段与尾段。
+                    ++j; // 继续核对下一个字符。
+                }
+                found = j == size; // 全部位置相等时可以成对切出。
+                //< t.row("字符串",text).range(l,r).var("试探长度",size).quiz("两段可以作为一对切出吗？",found,"两段对应位置都相同才满足要求。").step(COMPARE,"判断是否需要继续扩大候选。");
+                if (found == false) { // 判断是否需要继续扩大候选。
+                    ++size; // 尝试更长的首尾段。
+                }
+            }
+            if (found) { // 发现最短相等外段。
+                l += size; // 切去首段。
+                r -= size; // 切去尾段。
+                count += 2; // 累计两个对称块。
+                //> t.var("剩余长度",r-l).var("段数",count).step(UPDATE_VARIABLE,"累计两个对称块。");
+            } else { // 剩余内容无法再对称切开。
+                ++count; // 将全部剩余内容作为一个中心块。
+                l = r; // 剩余区间清空。
+            }
+        }
+        //< t.var("段数",count).step(RETURN_FUNCTION,"输出最多分段数量。");
+        return count; // 输出最多分段数量。
+    }

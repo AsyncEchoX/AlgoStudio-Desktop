@@ -1,0 +1,95 @@
+name=将 N 叉树编码为二叉树 · 递归构造左孩子右兄弟
+topics=二叉树
+format=一行输入 N 叉树层序。根之后依次为各父节点的孩子组，每组以 null 开始，尾部空组可省略。输出解码后的规范层序，空树写 []。
+boundary=课堂层序最多 48 个位置，值为 32 位整数，允许重复。采用左孩子右兄弟表示，往返后创建独立节点，不改原树。
+template=static class Node {\n    int val;\n    List<Node> children = new ArrayList<>();\n    Node(int val) { this.val = val; }\n}\nstatic class TreeNode {\n    TreeNode(int value) { val=value; }\n    int val;\n    TreeNode left;\n    TreeNode right;\n}\npublic Node roundTrip(Node root) {\n    TreeNode binary=encode(root);\n    Node rebuilt=decode(binary);\n    return rebuilt;\n}\npublic TreeNode encode(Node root) {\n    if (root==null) {\n        return null;\n    }\n    TreeNode binary=new TreeNode(root.val);\n    TreeNode prev=null;\n    for (Node child:root.children) {\n        TreeNode part=encode(child);\n        if (prev==null) {\n            binary.left=part;\n        } else {\n            prev.right=part;\n        }\n        prev=part;\n    }\n    return binary;\n}\npublic Node decode(TreeNode binary) {\n    if (binary==null) {\n        return null;\n    }\n    Node root=new Node(binary.val);\n    TreeNode cur=binary.left;\n    while (cur!=null) {\n        Node child=decode(cur);\n        root.children.add(child);\n        cur=cur.right;\n    }\n    return root;\n}
+lc=431
+difficulty=3
+slug=encode-n-ary-tree-to-binary-tree
+scene=一个父节点可以有很多孩子。把第一个孩子接到左边，其余孩子依次牵在前一个孩子的右边，就只需要两个方向。
+pre=左指针只表示本节点的第一个孩子，右指针只表示同一父亲下的下一位兄弟。
+idea=递归编码每个孩子，按原顺序连接返回的二叉根。解码时从左指针出发，逐个沿右指针找到孩子，再分别递归还原它们的后代。
+proof=叶子没有左孩子，解码得到空孩子表。若子树都能独立还原，左入口与右链就准确保存同层孩子的次序。子调用只处理自己的左入口，因此不会跨入兄弟节点。
+vars=binary 是二叉根，prev 是上一个编码完成的兄弟，part 是刚编码好的孩子，cur 是解码时沿右链移动的指针。
+invariant=编码若干孩子后左入口与右链精确保留处理过的孩子次序，解码沿同一条链按序恢复。
+time=编码和解码各 O(n)，每个节点仅创建一次，每条兄弟边只移动一次。
+space=除新树的 O(n) 存储外，递归调用栈为 O(h)，h 为原 N 叉树高度，兄弟通过循环处理。
+mistakes=解码时右指针属于当前节点的兄弟，不能把它当成当前节点的第二个孩子。
+pitch=把孩子数组改写为从左入口开始的右链，子树递归独立处理，逆向顺序读回即可。
+case=1 null 3 2 4 null 5 6 => [1, null, 3, 2, 4, null, 5, 6]
+case=[] => []
+case=7 => [7]
+case=1 null 2 3 null null 4 => [1, null, 2, 3, null, null, 4]
+case=5 null 5 5 null 5 null 5 => [5, null, 5, 5, null, 5, null, 5]
+run=String[] tokens=in.words(); in.check(tokens.length<=48,"层序输入至多 48 项。"); List<Solution.Node> originals=new ArrayList<>(); Solution.Node root=tokens.length==0 ? null : new Solution.Node(Integer.parseInt(tokens[0])); if (root!=null) originals.add(root); int p=1; for (int parent=0;p<tokens.length;parent++) {     in.check(parent<originals.size() && tokens[p++].equals("null"),"每组孩子前应有 null 和对应的父节点。");     while(p<tokens.length && !tokens[p].equals("null")) {         var next=new Solution.Node(Integer.parseInt(tokens[p++]));         originals.get(parent).children.add(next);         originals.add(next);     } } var rebuilt=s.roundTrip(root); List<Solution.Node> queueOut=new ArrayList<>(); List<String> result=new ArrayList<>(); if (rebuilt!=null) {queueOut.add(rebuilt);result.add(String.valueOf(rebuilt.val));} for (int idx=0;idx<queueOut.size();idx++){     var copied=queueOut.get(idx);     in.check(idx<originals.size() && copied!=originals.get(idx) && copied.val==originals.get(idx).val &&            copied.children.size()==originals.get(idx).children.size(),"序列化往返后节点有误。");     result.add("null");     for (var child:copied.children) {result.add(String.valueOf(child.val));queueOut.add(child);} } in.check(originals.size()==queueOut.size(),"反序列化丢失节点。"); while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    //> private final StudyView __binaryView = new StudyView(t);
+    static class Node { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        List<Node> children = new ArrayList<>(); // 有序保存孩子或邻接节点，不复制节点对象。
+        Node(int val) { this.val = val; } // 新建节点还没有连接。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    static class TreeNode { // 二叉节点只保存值和两条连接。
+        TreeNode(int value) { val=value; } // 初始化二叉节点。
+        int val; // 数值与原节点相同。
+        TreeNode left; // 左连接指向第一个孩子。
+        TreeNode right; // 右连接指向下一个兄弟。
+    }
+    public Node roundTrip(Node root) { // 依次执行两个独立的转换接口。
+        //< __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(START, "先编码为左孩子右兄弟结构。");
+        TreeNode binary=encode(root); // 先编码为左孩子右兄弟结构。
+        //< __binaryView.begin("").node("binary", binary).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "仅利用二叉树重建所有孩子。");
+        Node rebuilt=decode(binary); // 仅利用二叉树重建所有孩子。
+        //< __view.begin("").node("rebuilt", rebuilt).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(RETURN_FUNCTION, "返回独立重建的 N 叉树。");
+        return rebuilt; // 返回独立重建的 N 叉树。
+    }
+    public TreeNode encode(Node root) { // 将每个孩子列表转成一条右链。
+        //< t.enter("visit", ""); __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(ENTER_FUNCTION, "空的 N 叉树对应空二叉树。");
+        if (root==null) { // 空的 N 叉树对应空二叉树。
+            //< __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().leave("空").step(RETURN_FUNCTION, "不产生二叉节点。");
+            return null; // 不产生二叉节点。
+        }
+        TreeNode binary=new TreeNode(root.val); // 复制当前根值。
+        //> __binaryView.begin("").node("binary", binary).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("新二叉节点的值是多少？", root.val, "复制当前根值。").step(WRITE, "复制当前根值。");
+        TreeNode prev=null; // 开始新的一组兄弟。
+        for (Node child:root.children) { // 按原有次序处理孩子。
+            TreeNode part=encode(child); // 递归生成当前孩子的二叉子树。
+            //> __binaryView.begin("").node("part", part).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "递归生成当前孩子的二叉子树。");
+            //< __binaryView.begin("").node("prev", prev).node("part", part).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "当前是否为本组第一个孩子。");
+            if (prev==null) { // 当前是否为本组第一个孩子。
+                binary.left=part; // 第一个孩子接在父节点左边。
+                //> __binaryView.begin("").node("binary", binary).node("part", part).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "第一个孩子接在父节点左边。");
+            } else { // 已有更靠左的兄弟。
+                prev.right=part; // 其余孩子接在前一兄弟的右边。
+                //> __binaryView.begin("").node("prev", prev).node("part", part).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "其余孩子接在前一兄弟的右边。");
+            }
+            prev=part; // 记录新的链尾。
+            //> __binaryView.begin("").node("prev", prev).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "记录新的链尾。");
+        }
+        //< __binaryView.begin("").node("binary", binary).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(binary.val).step(RETURN_FUNCTION, "返回当前编码根。");
+        return binary; // 返回当前编码根。
+    }
+    public Node decode(TreeNode binary) { // 从左孩子开始读取兄弟链。
+        //< t.enter("visit", ""); __binaryView.begin("").node("binary", binary).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空二叉树解码后仍为空。");
+        if (binary==null) { // 空二叉树解码后仍为空。
+            //< __binaryView.begin("").node("binary", binary).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("空").step(RETURN_FUNCTION, "空输入直接返回。");
+            return null; // 空输入直接返回。
+        }
+        Node root=new Node(binary.val); // 创建新的 N 叉树节点。
+        //> __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "创建新的 N 叉树节点。");
+        TreeNode cur=binary.left; // 左指针给出第一个孩子。
+        //> __binaryView.begin("").node("cur", cur).node("binary", binary).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "左指针给出第一个孩子。");
+        //< __binaryView.begin("").node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "尚有兄弟节点未处理。");
+        while (cur!=null) { // 尚有兄弟节点未处理。
+            Node child=decode(cur); // 单独还原此孩子自己的后代。
+            //> __view.begin("").node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(READ, "单独还原此孩子自己的后代。");
+            root.children.add(child); // 按链上顺序加入孩子列表。
+            //> __view.begin("").node("root", root).node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(INSERT, "按链上顺序加入孩子列表。");
+            cur=cur.right; // 移向同一父节点的下一个孩子。
+            //> __binaryView.begin("").node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "移向同一父节点的下一个孩子。");
+        }
+        //< __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().leave(root.val).step(RETURN_FUNCTION, "返回有序孩子全部恢复的节点。");
+        return root; // 返回有序孩子全部恢复的节点。
+    }

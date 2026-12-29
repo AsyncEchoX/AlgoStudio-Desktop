@@ -1,0 +1,55 @@
+name=段式回文 · 公共前缀表与对称区间递推
+topics=字符串,动态规划
+lc=1147
+slug=longest-chunked-palindrome-decomposition
+difficulty=3
+format=一行输入非空小写字符串，输出两端片段依次相同的最大分段数。
+scene=给两个起点相同的字符标记向右能连续相等几位，用它判断任意两个候选片段是否相同。
+pre=会用两个后缀的最长公共前缀长度判断定长片段相等，知道分割后左右两侧删去的字符数相同。
+idea=从右向左预处理后缀的公共前缀表。按两端已删除的等长字符数建立状态，枚举下一个外段长度，匹配时取二加内部最优段数。
+proof=任何方案要么把非空区间整体保留，要么存在一对相同外段。公共前缀足够长当且仅当外段完全相同，因此枚举覆盖所有可行拆法。
+vars=lcp[i][j] 表示两个后缀开头连续相等的长度，dp[l] 为区间从 l 到 n 减 l 之前的最大分段数。
+invariant=处理 l 时所有更小的对称内部区间已求解，只需比较保持整段和各对可行外段的结果。
+time=O(n²)，预处理所有起点对，随后至多平方次枚举外段长度。
+space=O(n²)，公共前缀表占主导，另有线性区间状态。
+boundary=偶数长度最内层为空时贡献零，奇数长度最内层单字符贡献一。
+mistakes=只需判断公共前缀长度至少为目标段长，不要求恰好相同长度，避免漏掉重复字符。
+pitch=我先预处理任意两段能连续匹配多长，再以两侧已切掉的长度为状态，常数时间检查每种外段后取最大分段数。
+template=public int longestDecomposition(String text) {\n    int n = text.length();\n    int[][] lcp = new int[n + 1][n + 1];\n    for (int i = n - 1; i >= 0; --i) {\n        for (int j = n - 1; j > i; --j) {\n            if (text.charAt(i) == text.charAt(j)) {\n                lcp[i][j] = 1 + lcp[i + 1][j + 1];\n            }\n        }\n    }\n    int half = n / 2;\n    int[] dp = new int[half + 1];\n    for (int l = half; l >= 0; --l) {\n        int r = n - l;\n        if (l < r) {\n            dp[l] = 1;\n        }\n        int limit = (r - l) / 2;\n        for (int size = 1; size <= limit; ++size) {\n            if (lcp[l][r - size] >= size) {\n                dp[l] = Math.max(dp[l], 2 + dp[l + size]);\n            }\n        }\n    }\n    return dp[0];\n}
+case=ghiabcdefhelloadamhelloabcdefghi => 7
+case=merchant => 1
+case=antaprezatepzapreanta => 11
+case=aaa => 3
+case=abcabc => 2
+run=String a=in.line(); in.check(a.matches("[a-z]{1,80}"),"请检查字符串长度和允许的字符。"); return s.longestDecomposition(a);
+%%
+    public int longestDecomposition(String text) { // 公共前缀表与对称区间递推。
+        int n = text.length(); // 读取原串长度。
+        //> t.row("字符串",text).step(START,"读取原串长度。");
+        int[][] lcp = new int[n + 1][n + 1]; // 空后缀与任何后缀的公共长度为零。
+        for (int i = n - 1; i >= 0; --i) { // 从右向左处理首个起点。
+            for (int j = n - 1; j > i; --j) { // 只需比较位置更靠后的另一起点。
+                if (text.charAt(i) == text.charAt(j)) { // 两处首字母相等。
+                    lcp[i][j] = 1 + lcp[i + 1][j + 1]; // 接上后续位置的公共长度。
+                }
+            }
+        }
+        int half = n / 2; // 两边各自最多切去半串。
+        int[] dp = new int[half + 1]; // 按两侧已切去的字符数建表。
+        for (int l = half; l >= 0; --l) { // 从最小内部区间向外扩张。
+            int r = n - l; // 剩余区间右端不含。
+            if (l < r) { // 非空区间可整体作为中心。
+                dp[l] = 1; // 不再细分时至少一段。
+            }
+            int limit = (r - l) / 2; // 限制外段不能重叠。
+            for (int size = 1; size <= limit; ++size) { // 枚举所有允许的外段长度。
+                //< t.var("段长",size).var("公共长度",lcp[l][r-size]).quiz("该段长度允许对称拆分吗？",lcp[l][r-size]>=size,"公共前缀至少覆盖整个候选片段。").step(COMPARE,"检查两个片段是否相同。");
+                if (lcp[l][r - size] >= size) { // 检查两个片段是否相同。
+                    dp[l] = Math.max(dp[l], 2 + dp[l + size]); // 加上新外段与内部最优解。
+                    //> t.row("分段数",dp).focus(l).step(UPDATE_DP,"加上新外段与内部最优解。");
+                }
+            }
+        }
+        //< t.var("段数",dp[0]).step(RETURN_FUNCTION,"从原串两端开始的最优答案。");
+        return dp[0]; // 从原串两端开始的最优答案。
+    }

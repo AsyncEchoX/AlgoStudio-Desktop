@@ -1929,6 +1929,32 @@ public class StudioUiTest {
         switchToSource(false);
         ui(()->filter("#course-mode","算法分类"));
     }
+    @Test @Order(308) void rangeEditsSurviveMethodAndLanguageSwitches()throws Exception{
+        openRank(1151,CodeTop.LIMIT);
+        String input="2147483647 ".repeat(31)+"2147483647\n0 0 31;1 31 -2147483648;0 30 31;0 31 31";
+        String expected=List.of(32L*Integer.MAX_VALUE,-1L,(long)Integer.MIN_VALUE).toString();
+        ui(()->app.current().runFromStart(input));
+        until(()->app.current().ready()&&!app.current().loading&&input.equals(app.current().input));
+        for(String method:List.of("fenwick","segment-tree","fenwick")){
+            if(!fx(()->method.equals(app.current().lesson.id()))){
+                ui(()->app.current().switchMethod(method));
+                until(()->app.current().ready()&&!app.current().loading&&method.equals(app.current().lesson.id()));
+            }
+            for(Language lang:languages){
+                switchToSource(lang);
+                ui(()->{
+                    var view=app.current();
+                    assertEquals(input,view.input);
+                    assertEquals(method,view.lesson.id());
+                    assertEquals(lang,view.language);
+                    assertEquals(expected,view.player.trace().result());
+                    assertEquals(view.player.frame().line(),view.watch.editor.highlightedLine());
+                });
+            }
+        }
+        switchToSource(false);
+        ui(()->filter("#course-mode","算法分类"));
+    }
     private void verifySqlMethods(CodeTop.Entry entry)throws Exception{
         var seen=new HashSet<String>();
         for(var method:entry.methods()){

@@ -1,0 +1,52 @@
+name=独特的电子邮件地址 · 截取规范地址后排序计段
+topics=哈希表
+format=一行输入用空格分隔的地址列表，输出不同收件地址数量。
+boundary=课堂允许 1 至 40 个长度至多 100 的地址。本地名以小写字母开始，只含小写字母、句点和加号。域名由小写字母段组成并以 .com 结尾。
+template=public int numUniqueEmails(String[] emails) {\n    List<String> keys=new ArrayList<>();\n    for (String mail:emails) {\n        int at=mail.indexOf('@');\n        int plus=mail.indexOf('+');\n        int stop=plus<0?at:plus;\n        String local=mail.substring(0,stop).replace(".","");\n        keys.add(local+mail.substring(at));\n    }\n    Collections.sort(keys);\n    int count=0;\n    for (int i=0;i<keys.size();i++) {\n        if (i==0 || !keys.get(i).equals(keys.get(i-1))) {\n            count++;\n        }\n    }\n    return count;\n}
+lc=929
+difficulty=1
+slug=unique-email-addresses
+scene=相同投递地址可能在输入中相距很远，将规范地址排序后便会连在一起。
+pre=有序数组中的相同值一定连续，每个不同值只对应一个连续段的开头。
+idea=截取加号或分隔符前的本地名，去掉句点，拼回域名。排序全部规范地址，再统计相邻地址发生变化的次数及首项。
+proof=转换所得字符串保留全部有效内容。排序让每组相同地址相邻，组首恰是首项或不同于前项的位置，因此每组只被计数一次。
+vars=stop 为有效前缀右边界，keys 保存规范地址，count 统计已出现的不同段数。
+invariant=排序后扫描至任意位置，count 恰等于已扫描部分的不同收件地址数。
+time=n 个长度至多 L 的地址，规范化 O(nL)，字符串排序最坏 O(nL log n)。
+space=O(nL)，存储清洗后的地址表，另有排序所需的临时空间。
+mistakes=不能只比较原始地址。先将本地名规范化，排序后的连续性才有意义。
+pitch=先规范化所有地址，再排序统计不同段首，不必依赖哈希表。
+case=a.b+one@x.com ab+two@x.com ab@y.com => 2
+case=a@b.c.com a@bc.com => 2
+case=a+b+c@d.com a@d.com => 1
+case=x@a.com => 1
+run=String[] emails=in.words(); in.check(emails.length>=1 && emails.length<=40,"请输入一至四十项。"); for(String item:emails) in.check(item.length()<=100 && item.matches("[a-z][a-z.+]*@[a-z]+([.][a-z]+)*[.]com"),"请按邮件格式输入小写地址，域名以 .com 结尾。"); return s.numUniqueEmails(emails);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numUniqueEmails(String[] emails) { // 统计真实收件地址数。
+        //< __view.begin("").lane("emails", ARRAY, emails).show().step(START, "准备待排序地址表。");
+        List<String> keys=new ArrayList<>(); // 准备待排序地址表。
+        for (String mail:emails) { // 生成各地址的规范键。
+            int at=mail.indexOf('@'); // 定位分隔符。
+            //> __view.begin("").lane("mail", STRING, mail, "at", at).show().step(READ, "定位分隔符。");
+            int plus=mail.indexOf('+'); // 寻找首个加号。
+            //> __view.begin("").scalar("plus", plus).scalar("at", at).show().step(READ, "寻找首个加号。");
+            int stop=plus<0?at:plus; // 确定截取位置。
+            //> __view.begin("").scalar("stop", stop).scalar("plus", plus).scalar("at", at).show().quiz("本地名截断位置是多少？", stop, "确定截取位置。").step(WRITE, "确定截取位置。");
+            String local=mail.substring(0,stop).replace(".",""); // 截取有效段并删除点号。
+            keys.add(local+mail.substring(at)); // 追加完整规范地址。
+            //> __view.begin("").lane("keys", ARRAY, keys).lane("local", STRING, local).show().step(INSERT, "追加完整规范地址。");
+        }
+        Collections.sort(keys); // 相同键变成连续段。
+        //> __view.begin("").lane("keys", ARRAY, keys).show().step(WRITE, "相同键变成连续段。");
+        int count=0; // 尚未记录任何一段。
+        for (int i=0;i<keys.size();i++) { // 依次识别每段开头。
+            //< __view.begin("").lane("keys", ARRAY, keys, "i", i).show().step(COMPARE, "当前键与前项不同才是新地址。");
+            if (i==0 || !keys.get(i).equals(keys.get(i-1))) { // 当前键与前项不同才是新地址。
+                count++; // 新增一个不同邮箱。
+                //> __view.begin("").scalar("count", count).show().step(UPDATE_VARIABLE, "新增一个不同邮箱。");
+            }
+        }
+        //< __view.begin("").scalar("count", count).show().step(RETURN_FUNCTION, "分组数量即为答案。");
+        return count; // 分组数量即为答案。
+    }

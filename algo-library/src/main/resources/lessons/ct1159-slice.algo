@@ -1,0 +1,70 @@
+name=函数的独占时间 · 按栈顶划分时间片
+topics=栈队列与堆
+format=第一行输入函数总数 n，第二行输入空格分隔的日志。每项按 编号:start:时间 或 编号:end:时间 书写。输出按编号排列的独占时间数组。
+lc=636
+slug=exclusive-time-of-functions
+difficulty=2
+boundary=函数总数为 1 至 16，编号从零开始。演示 1 至 20 次完整调用，时间戳为 0 至 1000000000，记录按实际事件顺序排列且嵌套匹配。两个开始事件或两个结束事件不能同刻，一个调用可在同一时间单位开始并结束。
+scene=子调用在第五个时间单位末尾结束，父调用应该从哪个时刻继续计时？
+pre=把记录统一看作时间边界，开始事件在时间戳起点，结束事件在时间戳加一处。
+idea=维护活跃函数栈与上次结算边界。新函数开始时先为被打断的栈顶结算，再压入新函数。结束时包含当前单位，结算后弹栈。
+proof=相邻事件间栈顶不变且独占处理器。每段在下一事件到来时恰好结算一次，空栈期间不属于任何函数。递归调用虽然编号相同，结算到同一编号也符合累计要求。
+vars=stack 存当前调用链，prev 是尚未结算的首个时刻，ans 为按函数编号累计的独占时间。
+invariant=处理下一条记录之前，prev 以前所有已执行的时间片都已归入唯一的函数。
+time=O(L + n)。日志总长度 L，每条只解析一次并至多压栈或弹栈一次。
+space=O(n + h)。结果长度为 n，调用栈深度为 h。
+mistakes=结束时刻属于函数本身，必须计入这一单位，再从下一时刻恢复父调用。处理器空闲时不能给上一个函数加时。
+pitch=我把时间轴按日志切开，每段都归给当时的栈顶，结束边界统一移到下一个时间单位。
+template=public int[] exclusiveTime(int n, String[] logs) {\n    int t = logs.length;\n    int[] ans = new int[n];\n    Deque<Integer> stack = new ArrayDeque<>();\n    int prev = 0;\n    for (String entry : logs) {\n        String[] p = entry.split(":");\n        int id = Integer.parseInt(p[0]);\n        int time = Integer.parseInt(p[2]);\n        if (p[1].equals("start")) {\n            if (!stack.isEmpty()) {\n                int parent = stack.getLast();\n                ans[parent] += time - prev;\n            }\n            stack.addLast(id);\n            prev = time;\n        }\n        else {\n            ans[id] += time - prev + 1;\n            stack.removeLast();\n            prev = time + 1;\n        }\n    }\n    return ans;\n}
+case=2|0:start:0 1:start:2 1:end:5 0:end:7 => [4, 4]
+case=1|0:start:0 0:end:0 => [1]
+case=1|0:start:0 0:start:2 0:end:4 0:end:6 => [7]
+case=3|2:start:2 2:end:4 0:start:7 0:end:8 => [2, 0, 3]
+case=2|0:start:0 1:start:1 1:end:1 0:end:2 => [2, 1]
+run=int n=in.range(in.num(),1,16);String[] logs=in.words(); in.check(logs.length >= 2 && logs.length <= 40,"日志数量无效。"); Deque<Integer> stack=new ArrayDeque<>();int next=0,prev=-1; for(String s0:logs){in.check(s0.matches("[0-9]{1,2}:(start|end):[0-9]{1,10}"),"日志格式无效。");String[] p=s0.split(":"); int id=in.range(Integer.parseInt(p[0]),0,n-1),time=in.range(Integer.parseInt(p[2]),next,1000000000);   if(p[1].equals("start")){in.check(prev<time,"同刻重复开始。");stack.push(id);next=time;prev=time;}    else{in.check(!stack.isEmpty()&&stack.pop()==id,"调用不匹配。");next=time+1;}}   in.check(stack.isEmpty(),"有调用尚未返回。"); return s.exclusiveTime(n,logs);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] exclusiveTime(int n, String[] logs) { // 维护活跃函数栈与上次结算边界。新函数开始时先为被打断的栈顶结算，再压入新函数。结束时包含当前单位，结算后弹栈。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "子调用在第五个时间单位末尾结束，父调用应该从哪个时刻继续计时？");
+        int t = logs.length; // 读取事件总数。
+        //> __view.begin("").scalar("n",n).scalar("t",t).show().quiz("t 的初值是多少？", t, "读取事件总数。").step(UPDATE_VARIABLE, "读取事件总数。");
+        int[] ans = new int[n]; // 为每个函数分配时间计数器。
+        //> __view.begin("").lane("ans",RESULT,ans).show().step(UPDATE_VARIABLE, "为每个函数分配时间计数器。");
+        Deque<Integer> stack = new ArrayDeque<>(); // 栈顶是当前正在执行的函数。
+        //> __view.begin("").lane("stack",STACK,stack).show().step(UPDATE_VARIABLE, "栈顶是当前正在执行的函数。");
+        int prev = 0; // 初始化尚未结算的时间边界。
+        //> __view.begin("").scalar("prev",prev).show().step(UPDATE_VARIABLE, "初始化尚未结算的时间边界。");
+        for (String entry : logs) { // 依次处理每条日志。
+        //> __view.begin("").scalar("entry",entry).show().step(ENTER_LOOP, "依次处理每条日志。");
+            String[] p = entry.split(":"); // 拆分函数编号、事件类型和时间。
+            //> __view.begin("").lane("p",ARRAY,p).show().step(UPDATE_VARIABLE, "拆分函数编号、事件类型和时间。");
+            int id = Integer.parseInt(p[0]); // 读取函数编号。
+            //> __view.begin("").scalar("id",id).show().step(UPDATE_VARIABLE, "读取函数编号。");
+            int time = Integer.parseInt(p[2]); // 读取时间戳。
+            //> __view.begin("").scalar("time",time).show().step(UPDATE_VARIABLE, "读取时间戳。");
+            //< __view.begin("").lane("p",ARRAY,p).show().step(COMPARE, "有新调用开始吗？");
+            if (p[1].equals("start")) { // 有新调用开始吗？
+                //< __view.begin("").lane("stack",STACK,stack).show().step(COMPARE, "是否有上层函数被打断？");
+                if (!stack.isEmpty()) { // 是否有上层函数被打断？
+                    int parent = stack.getLast(); // 找到先前占用处理器的函数。
+                    //> __view.begin("").scalar("parent",parent).show().step(UPDATE_VARIABLE, "找到先前占用处理器的函数。");
+                    ans[parent] += time - prev; // 当前时间单位留给新调用。
+                    //> __view.begin("").lane("ans",RESULT,ans,"parent",parent).scalar("prev",prev).scalar("time",time).show().step(WRITE, "当前时间单位留给新调用。");
+                }
+                stack.addLast(id); // 将新调用压入栈顶。
+                //> __view.begin("").lane("stack",STACK,stack).show().step(UPDATE_VARIABLE, "将新调用压入栈顶。");
+                prev = time; // 新函数从此刻开始计时。
+                //> __view.begin("").scalar("prev",prev).show().step(UPDATE_VARIABLE, "新函数从此刻开始计时。");
+            }
+            else { // 结束事件发生在该时间单位末尾。
+                ans[id] += time - prev + 1; // 结算到当前时间单位结束。
+                //> __view.begin("").lane("ans",RESULT,ans,"id",id).scalar("prev",prev).scalar("time",time).show().step(WRITE, "结算到当前时间单位结束。");
+                stack.removeLast(); // 返回父调用。
+                //> __view.begin("").lane("stack",STACK,stack).show().step(UPDATE_VARIABLE, "返回父调用。");
+                prev = time + 1; // 下一单位起才能继续计时。
+                //> __view.begin("").scalar("prev",prev).show().step(UPDATE_VARIABLE, "下一单位起才能继续计时。");
+            }
+        }
+        //< __view.begin("").lane("ans",RESULT,ans).show().step(RETURN_FUNCTION, "返回每个函数的累计独占时间。");
+        return ans; // 返回每个函数的累计独占时间。
+    }

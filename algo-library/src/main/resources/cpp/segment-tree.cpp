@@ -73,7 +73,7 @@ public:
 };
 %%
 auto nums = in.ints();
-in.check(nums.size() >= 1 && nums.size() <= 16, "请输入 1 至 16 个数");
+in.check(nums.size() >= 1 && nums.size() <= 32, "请输入 1 至 32 个数");
 auto ops = in.grid();
 in.check(ops.size() <= 30, "最多演示 30 次操作");
 for (const auto& op : ops) {

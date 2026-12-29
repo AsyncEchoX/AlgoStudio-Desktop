@@ -1,0 +1,67 @@
+name=矩阵中最长的连续1线段 · 按方向递推末尾长度
+topics=动态规划,数组与双指针
+format=一行输入零一矩阵，行内数字用空格分隔，行间用分号分隔。输出最长连续一线段的长度。
+lc=562
+slug=longest-line-of-consecutive-one-in-matrix
+difficulty=2
+boundary=演示 1 至 8 行、1 至 8 列。全零时返回零，孤立的一也构成长为一的线段。若有多条最长线段，只输出长度。
+scene=把当前格当作一条直线的终点，之前算过的哪一个格子能提供长度？
+pre=固定方向后，经过当前格的连续段必须从唯一的前驱格延伸，或者从此处重新开始。
+idea=依次处理四种方向，每轮新建一张长度表。按行遍历，一格若为一就记为一再加上同方向前驱长度，零格保持零。随时更新最大值。
+proof=四种前驱都在上一行或本行左侧，读取时结果已经确定。遇零重置为零，遇一只延伸同方向，因此每个终点都获得真实连续长度，取最大即可。
+vars=dr 和 dc 为前进方向，dp 是当前方向的末尾长度，u、v 是前驱坐标。
+invariant=当前方向已经扫过的所有格子，都准确保存以该格结束的最长连续一长度。
+time=O(mn)。四个方向各扫描一次全部格子。
+space=O(mn)。每次只保存一个方向的长度矩阵。
+mistakes=右上到左下的前驱在右上角，不能错误使用左上角。不同方向不能共用旧表中的残留值。
+pitch=我固定一个方向后逐格递推末尾长度，所有方向和末位置中的最大值就是答案。
+template=public int longestLine(int[][] a) {\n    int m = a.length;\n    int n = a[0].length;\n    int[] dr = {0,1,1,1};\n    int[] dc = {1,0,1,-1};\n    int best = 0;\n    for (int d = 0; d < 4; ++d) {\n        int[][] dp = new int[m][n];\n        for (int r = 0; r < m; ++r) {\n            for (int c = 0; c < n; ++c) {\n                if (a[r][c] == 1) {\n                    int u = r - dr[d];\n                    int v = c - dc[d];\n                    dp[r][c] = 1;\n                    if (u >= 0 && u < m && v >= 0 && v < n) {\n                        dp[r][c] += dp[u][v];\n                    }\n                    best = Math.max(best, dp[r][c]);\n                }\n            }\n        }\n    }\n    return best;\n}
+case=0 1 1 0;0 1 1 0;0 0 0 1 => 3
+case=0 => 0
+case=1 => 1
+case=0 0 1;0 1 0;1 0 0 => 3
+case=1 1 1 1 0 1 => 4
+case=1;1;1 => 3
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 8 && a[0].length <= 8, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1);  return s.longestLine(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int longestLine(int[][] a) { // 依次处理四种方向，每轮新建一张长度表。按行遍历，一格若为一就记为一再加上同方向前驱长度，零格保持零。随时更新最大值。
+        //< __view.begin("").grid("a",a).show().quiz("网格有几行？", a.length, "每个分号分开上下两行。").step(START, "把当前格当作一条直线的终点，之前算过的哪一个格子能提供长度？");
+        int m = a.length; // 读取网格行数。
+        //> __view.begin("").grid("a",a).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = a[0].length; // 读取每行列数。
+        //> __view.begin("").grid("a",a).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int[] dr = {0,1,1,1}; // 四个方向依次为右、下、右下、左下。
+        //> __view.begin("").lane("dr",ARRAY,dr).show().step(UPDATE_VARIABLE, "四个方向依次为右、下、右下、左下。");
+        int[] dc = {1,0,1,-1}; // 列增量与行增量一一对应。
+        //> __view.begin("").lane("dc",ARRAY,dc).show().step(UPDATE_VARIABLE, "列增量与行增量一一对应。");
+        int best = 0; // 全零矩阵返回零。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "全零矩阵返回零。");
+        for (int d = 0; d < 4; ++d) { // 每次只研究一个方向。
+        //> __view.begin("").scalar("d",d).show().step(ENTER_LOOP, "每次只研究一个方向。");
+            int[][] dp = new int[m][n]; // 新方向从全零表开始。
+            //> __view.begin("").grid("dp",dp).show().step(UPDATE_VARIABLE, "新方向从全零表开始。");
+            for (int r = 0; r < m; ++r) { // 依次处理各行。
+            //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+                for (int c = 0; c < n; ++c) { // 读取本行下一格。
+                //> __view.begin("").grid("a",a,r,c).show().step(ENTER_LOOP, "读取本行下一格。");
+                    //< __view.begin("").scalar("r",r).scalar("c",c).show().step(COMPARE, "当前格能构成线段吗？");
+                    if (a[r][c] == 1) { // 当前格能构成线段吗？
+                        int u = r - dr[d]; // 计算前驱行号。
+                        int v = c - dc[d]; // 计算前驱列号。
+                        dp[r][c] = 1; // 当前格至少自成一段。
+                        //> __view.begin("").grid("dp",dp,r,c).show().step(WRITE, "当前格至少自成一段。");
+                        //< __view.begin("").scalar("u",u).scalar("v",v).show().step(COMPARE, "存在同方向前驱格吗？");
+                        if (u >= 0 && u < m && v >= 0 && v < n) { // 存在同方向前驱格吗？
+                            dp[r][c] += dp[u][v]; // 接上前驱的连续长度。
+                            //> __view.begin("").grid("dp",dp,r,c).show().step(WRITE, "接上前驱的连续长度。");
+                        }
+                        best = Math.max(best, dp[r][c]); // 更新最长记录。
+                        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "更新最长记录。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "返回四个方向中的最大长度。");
+        return best; // 返回四个方向中的最大长度。
+    }

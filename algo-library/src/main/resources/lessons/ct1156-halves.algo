@@ -1,0 +1,79 @@
+name=最高的广告牌 · 折半枚举有向高度差
+topics=技巧,基础算法
+lc=956
+slug=tallest-billboard
+difficulty=3
+format=一行输入所有钢筋长度，输出左右等高时单侧最高可以达到的高度。没有正高度方案时输出 0。
+scene=把一、二、三、六分成前后两组，分别算左高减右高，看看哪些组合能够相互抵消。
+pre=知道三进制每一位可以表示不用、接左和接右，并能按有向差值合并两个独立子集。
+idea=折半划分钢筋，独立枚举每一半的三种选择组合，按左高减右高记录左侧最大高度。最后配对互为相反数的差值。
+proof=任何完整方案唯一拆为两半方案，最终等高恰好要求两半差值互为相反数。固定差值时左侧越高越优，只需各自最大值相加。
+vars=table 保存两半各有向差值下的最高左侧，sum 是差值偏移，code 记录一半的三进制选择。
+invariant=枚举到某个编号后，表中每个有向差均只保留已枚举方案中左侧最高的一个。
+time=O(n·3^⌈n/2⌉+S)，对两半分别枚举并逐根解码，再遍历总长 S 允许的差值。
+space=O(S)，两个有向高度差表通过加总长将负差映射为数组下标。
+boundary=一半为空时仍有全不选这一种配法，两侧有向差可以为负，不能直接作为下标。
+mistakes=不能把两个差值都取绝对值后仍只相加左侧高度，保留方向才能确保最终相抵。
+pitch=我把每根钢筋的三种安排在两半里分别枚举，用相反的高度差拼接，避免一次遍历全部三的 n 次方个组合。
+template=public int tallestBillboard(int[] rods) {\n    int n = rods.length;\n    int sum = 0;\n    for (int i = 0; i < n; ++i) {\n        sum += rods[i];\n    }\n    int width = 2 * sum + 1;\n    int[][] table = new int[2][width];\n    int mid = n / 2;\n    for (int part = 0; part < 2; ++part) {\n        for (int j = 0; j < width; ++j) {\n            table[part][j] = -1;\n        }\n        int l = 0;\n        int r = mid;\n        if (part == 1) {\n            l = mid;\n            r = n;\n        }\n        int size = 1;\n        for (int i = l; i < r; ++i) {\n            size *= 3;\n        }\n        for (int code = 0; code < size; ++code) {\n            int state = code;\n            int left = 0;\n            int right = 0;\n            for (int i = l; i < r; ++i) {\n                int choice = state % 3;\n                state /= 3;\n                if (choice == 1) {\n                    left += rods[i];\n                }\n                if (choice == 2) {\n                    right += rods[i];\n                }\n            }\n            int index = sum + left - right;\n            table[part][index] = Math.max(table[part][index], left);\n        }\n    }\n    int best = 0;\n    for (int d = -sum; d <= sum; ++d) {\n        int a = table[0][sum + d];\n        int b = table[1][sum - d];\n        if (a >= 0 && b >= 0) {\n            best = Math.max(best, a + b);\n        }\n    }\n    return best;\n}
+case=1 2 3 6 => 6
+case=1 2 3 4 5 6 => 10
+case=1 2 => 0
+case=5 5 => 5
+run=int[] a=in.ints(); in.range(a.length,1,14); for(int z:a) in.range(z,1,1000); in.check(Arrays.stream(a).sum()<=5000,"总长度不超过五千。"); return s.tallestBillboard(a);
+%%
+    public int tallestBillboard(int[] rods) { // 折半枚举有向高度差。
+        int n = rods.length; // 记录钢筋根数。
+        //> t.row("钢筋",rods).step(START,"记录钢筋根数。");
+        int sum = 0; // 准备求高度差上界。
+        for (int i = 0; i < n; ++i) { // 统计所有可用长度。
+            sum += rods[i]; // 加上当前钢筋。
+        }
+        int width = 2 * sum + 1; // 有向差值从负总长到正总长。
+        int[][] table = new int[2][width]; // 分别保存两半的左侧最大值。
+        int mid = n / 2; // 选择两组分界。
+        for (int part = 0; part < 2; ++part) { // 分别处理前半和后半。
+            for (int j = 0; j < width; ++j) { // 先将全部差值标为未见。
+                table[part][j] = -1; // 负值表示不可能。
+            }
+            int l = 0; // 前半段的起点。
+            int r = mid; // 前半段右端不含。
+            if (part == 1) { // 切换到后半段。
+                l = mid; // 从分界处开始。
+                r = n; // 到数组末端结束。
+            }
+            int size = 1; // 空选择有一个组合。
+            for (int i = l; i < r; ++i) { // 每根钢筋增加三种选择。
+                size *= 3; // 累计组合个数。
+            }
+            for (int code = 0; code < size; ++code) { // 枚举本半段的全部选择。
+                int state = code; // 保留尚未读取的三进制位。
+                int left = 0; // 左侧高度从零起。
+                int right = 0; // 右侧高度从零起。
+                for (int i = l; i < r; ++i) { // 逐根读取处置方式。
+                    int choice = state % 3; // 零为不用，一为左，二为右。
+                    state /= 3; // 移去已经读取的选择。
+                    if (choice == 1) { // 本根用于左侧。
+                        left += rods[i]; // 累加左高。
+                    }
+                    if (choice == 2) { // 本根用于右侧。
+                        right += rods[i]; // 累加右高。
+                    }
+                }
+                int index = sum + left - right; // 给有向高度差加偏移。
+                //< t.quiz("这一半的左侧比右侧更高吗？",left>right,"左高减右高大于零表示需要另一半补右侧。").step(COMPARE,"同一差值选择左侧更高的配法。");
+                table[part][index] = Math.max(table[part][index], left); // 同一差值选择左侧更高的配法。
+            }
+        }
+        int best = 0; // 允许全放弃。
+        for (int d = -sum; d <= sum; ++d) { // 查找能相互抵消的两种差值。
+            int a = table[0][sum + d]; // 前半段的最高左侧。
+            int b = table[1][sum - d]; // 后半段的相反差值。
+            if (a >= 0 && b >= 0) { // 两种方案都实际存在。
+                best = Math.max(best, a + b); // 合并后的左右两侧必然等高。
+                //> t.var("前半差值",d).var("最高",best).step(UPDATE_VARIABLE,"合并后的左右两侧必然等高。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

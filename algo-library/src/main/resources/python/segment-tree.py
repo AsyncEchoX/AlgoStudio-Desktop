@@ -58,7 +58,7 @@ class Solution:  # @4 把解法和辅助方法放在同一类中。
 # %%
 def solve(data, s):
     nums = data.ints()
-    data.check(len(nums) >= 1 and len(nums) <= 16, '请输入 1 至 16 个数')
+    data.check(len(nums) >= 1 and len(nums) <= 32, '请输入 1 至 32 个数')
     ops = data.grid()
     data.check(len(ops) <= 30, '最多演示 30 次操作')
     for op in ops:

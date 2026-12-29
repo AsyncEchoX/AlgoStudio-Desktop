@@ -1,0 +1,122 @@
+name=完全二叉树插入器 · 按层序编号的路径位定位
+topics=二叉树
+format=首行输入无缺位的完全树层序，第二行输入依次插入的值。输出两项列表，分别是每次插入得到的父值、调用 get_root 后读出的最终层序。
+boundary=初始 1 至 31 个节点，至多插入 24 次，值在零至五千之间且可以重复。无插入时第二行写 []。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<List<Integer>> simulate(TreeNode root,int[] more) {\n    CBTInserter app=new CBTInserter(root);\n    List<Integer> parents=new ArrayList<>();\n    for (int x:more) {\n        int value=app.insert(x);\n        parents.add(value);\n    }\n    TreeNode first=app.get_root();\n    List<Integer> level=new ArrayList<>();\n    Deque<TreeNode> q=new ArrayDeque<>();\n    q.add(first);\n    while (!q.isEmpty()) {\n        TreeNode node=q.remove();\n        level.add(node.val);\n        if (node.left!=null) {\n            q.add(node.left);\n        }\n        if (node.right!=null) {\n            q.add(node.right);\n        }\n    }\n    return List.of(parents,level);\n}\nclass CBTInserter {\n    private TreeNode origin;\n    private int count=0;\n    public CBTInserter(TreeNode root) {\n        origin=root;\n        Deque<TreeNode> q=new ArrayDeque<>();\n        q.add(root);\n        while (!q.isEmpty()) {\n            TreeNode node=q.remove();\n            count++;\n            if (node.left!=null) {\n                q.add(node.left);\n            }\n            if (node.right!=null) {\n                q.add(node.right);\n            }\n        }\n    }\n    public int insert(int x) {\n        TreeNode child=new TreeNode(x);\n        count++;\n        int bit=Integer.highestOneBit(count)>>1;\n        TreeNode parent=origin;\n        while (bit>1) {\n            parent=(count&bit)==0?parent.left:parent.right;\n            bit>>=1;\n        }\n        if (count%2==0) {\n            parent.left=child;\n        } else {\n            parent.right=child;\n        }\n        return parent.val;\n    }\n    public TreeNode get_root() {\n        return origin;\n    }\n}
+lc=919
+difficulty=2
+slug=complete-binary-tree-inserter
+scene=第四个节点的编号写作二进制 100。从根向左到二号节点，再向左就是目标位置。
+pre=从一开始的完全树层序编号中，左孩子编号为父编号两倍，右孩子再加一。
+idea=初始化时只统计节点总数。每次新增编号加一，忽略最高位，从高到低按零左一右读取路径，最低位决定接入方向。
+proof=已有 n 个节点的完全树恰好占满一到 n 的编号。孩子编号就是父编号末尾追加一位方向位，所以按新编号的前缀一定走到正确父亲，末位指定下一个空位。
+vars=count 为节点总数，bit 是当前方向掩码，parent 为按编号前缀到达的节点。
+invariant=读取每一位后，当前节点的层序编号恰等于已读取的二进制前缀。
+time=构造时按层统计 O(n)，每次插入 O(log n)，读取根 O(1)，最后导出另计。
+space=初始化临时队列占 O(n)，完成后除树外只保留常数状态，每次插入另需 O(1) 空间。
+mistakes=最高位表示根，应当跳过。最低位留给新边，若提前走完就会进入空节点。
+pitch=把下一个层序编号翻成路径，利用二进制前缀找到父亲，再用最后一位决定左右。
+case=1 2|3 4 => [[1, 2], [1, 2, 3, 4]]
+case=1|2 3 4 => [[1, 1, 2], [1, 2, 3, 4]]
+case=5 5 5|5 => [[5], [5, 5, 5, 5]]
+case=7|[] => [[], [7]]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 0, 5000); in.check(root!=null && rootTokens.length<=31 && !Arrays.asList(rootTokens).contains("null"),"初始层序必须非空、无缺位且至多 31 项。"); int[] more=in.ints(); in.check(more.length<=24,"至多插入 24 次。"); for(int x:more) in.range(x,0,5000); return s.simulate(root,more);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<List<Integer>> simulate(TreeNode root,int[] more) { // 依次插入并核对最终层序。
+        //< __view.begin("").node("root", root).lane("more", ARRAY, more).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "以原始树构造插入器。");
+        CBTInserter app=new CBTInserter(root); // 以原始树构造插入器。
+        List<Integer> parents=new ArrayList<>(); // 记录每次返回的父值。
+        for (int x:more) { // 按给定顺序插入。
+            int value=app.insert(x); // 读取新节点的父值。
+            //> __view.begin("").node("root", root).scalar("x", x).scalar("value", value).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这次插入的父节点值是多少？", value, "读取新节点的父值。").step(READ, "读取新节点的父值。");
+            parents.add(value); // 收集父值。
+            //> __view.begin("").lane("parents", RESULT, parents).show().step(INSERT, "收集父值。");
+        }
+        TreeNode first=app.get_root(); // 读取修改后的根。
+        //> __view.begin("").node("first", first).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "读取修改后的根。");
+        List<Integer> level=new ArrayList<>(); // 导出树的当前层序。
+        Deque<TreeNode> q=new ArrayDeque<>(); // 建立待处理节点队列。
+        //> __view.begin("").node("first", first).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "建立待处理节点队列。");
+        q.add(first); // 让根节点首先入队。
+        //> __view.begin("").lane("q", QUEUE, q).node("first", first).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "让根节点首先入队。");
+        //< __view.begin("").lane("q", QUEUE, q).show().step(COMPARE, "是否还有节点需要处理。");
+        while (!q.isEmpty()) { // 是否还有节点需要处理。
+            TreeNode node=q.remove(); // 取出下一节点。
+            //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "取出下一节点。");
+            level.add(node.val); // 记录原树中的真实节点。
+            //> __view.begin("").lane("level", RESULT, level).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(INSERT, "记录原树中的真实节点。");
+            if (node.left!=null) { // 检查左孩子。
+                q.add(node.left); // 保持层序。
+                //> __view.begin("").lane("q", QUEUE, q).show().step(ENQUEUE, "保持层序。");
+            }
+            if (node.right!=null) { // 检查右孩子。
+                q.add(node.right); // 保持层序。
+                //> __view.begin("").lane("q", QUEUE, q).show().step(ENQUEUE, "保持层序。");
+            }
+        }
+        //< __view.begin("").lane("parents", RESULT, parents).lane("level", RESULT, level).show().step(RETURN_FUNCTION, "返回父值序列及最终树。");
+        return List.of(parents,level); // 返回父值序列及最终树。
+    }
+    class CBTInserter { // 维护原树与下一插入位置。
+        private TreeNode origin; // 始终保留初始根。
+        private int count=0; // 统计已有节点数。
+        public CBTInserter(TreeNode root) { // 初始化插入器。
+            origin=root; // 记录非空根。
+            Deque<TreeNode> q=new ArrayDeque<>(); // 建立待处理节点队列。
+            //> __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "建立待处理节点队列。");
+            q.add(root); // 让根节点首先入队。
+            //> __view.begin("").lane("q", QUEUE, q).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "让根节点首先入队。");
+            //< __view.begin("").lane("q", QUEUE, q).show().step(COMPARE, "是否还有节点需要处理。");
+            while (!q.isEmpty()) { // 是否还有节点需要处理。
+                TreeNode node=q.remove(); // 取出下一节点。
+                //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "取出下一节点。");
+                count++; // 计入实际遇到的节点。
+                //> __view.begin("").scalar("count", count).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "计入实际遇到的节点。");
+                if (node.left!=null) { // 检查左孩子是否存在。
+                    q.add(node.left); // 按层加入左孩子。
+                    //> __view.begin("").lane("q", QUEUE, q).show().step(ENQUEUE, "按层加入左孩子。");
+                }
+                if (node.right!=null) { // 检查右孩子是否存在。
+                    q.add(node.right); // 按层加入右孩子。
+                    //> __view.begin("").lane("q", QUEUE, q).show().step(ENQUEUE, "按层加入右孩子。");
+                }
+            }
+        }
+        public int insert(int x) { // 把新值放到首个空位置。
+            TreeNode child=new TreeNode(x); // 分配一个新节点。
+            //> __view.begin("").node("child", child).scalar("x", x).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "分配一个新节点。");
+            count++; // 新节点获得下一层序编号。
+            //> __view.begin("").scalar("count", count).show().step(WRITE, "新节点获得下一层序编号。");
+            int bit=Integer.highestOneBit(count)>>1; // 略过表示根的最高位。
+            //> __view.begin("").scalar("bit", bit).scalar("count", count).show().step(WRITE, "略过表示根的最高位。");
+            TreeNode parent=origin; // 从根沿路径查找。
+            //< __view.begin("").scalar("bit", bit).node("parent", parent).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "最低位留作最后接边。");
+            while (bit>1) { // 最低位留作最后接边。
+                parent=(count&bit)==0?parent.left:parent.right; // 零走左边，一走右边。
+                //> __view.begin("").node("parent", parent).scalar("count", count).scalar("bit", bit).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "零走左边，一走右边。");
+                bit>>=1; // 读取下一方向位。
+                //> __view.begin("").scalar("bit", bit).show().step(UPDATE_VARIABLE, "读取下一方向位。");
+            }
+            //< __view.begin("").scalar("count", count).node("parent", parent).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "偶数编号是左孩子。");
+            if (count%2==0) { // 偶数编号是左孩子。
+                parent.left=child; // 接上左孩子。
+                //> __view.begin("").node("parent", parent).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "接上左孩子。");
+            } else { // 奇数编号是右孩子。
+                parent.right=child; // 接上右孩子。
+                //> __view.begin("").node("parent", parent).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "接上右孩子。");
+            }
+            //< __view.begin("").node("parent", parent).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回本次插入位置的父值。");
+            return parent.val; // 返回本次插入位置的父值。
+        }
+        public TreeNode get_root() { // 获取当前树根。
+            //< __view.begin("").node("origin", origin).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "插入孩子未改变原根身份。");
+            return origin; // 插入孩子未改变原根身份。
+        }
+    }

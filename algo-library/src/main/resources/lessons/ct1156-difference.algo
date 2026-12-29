@@ -1,0 +1,54 @@
+name=最高的广告牌 · 按高度差保存较矮侧
+topics=动态规划
+lc=956
+slug=tallest-billboard
+difficulty=3
+format=一行输入所有钢筋长度，输出左右等高时单侧最高可以达到的高度。没有正高度方案时输出 0。
+scene=若两侧高度为三和五，把长度四接到较矮侧，重新计算哪边更高以及新的高度差。
+pre=理解同一高度差下，较矮侧越高，两侧就同时越高，未来能用完全相同的选择继续扩展。
+idea=记录每种非负差值下较矮侧最大高度。对每根钢筋分别考虑丢弃、加高侧和加矮侧，若加矮侧后超过高侧则交换角色。
+proof=相同差值下较矮侧更高的方案总能替代更低的方案。加高侧只改变差值，加矮侧后较矮高度增加原差与新长度的较小者，所以每种选择都能准确更新。
+vars=dp[d] 表示两侧差 d 时最大短侧高度，负一为不可达，next 保存加入当前钢筋后的新表。
+invariant=每轮仅从上一层可达状态扩展，每根钢筋至多用一次，零差状态即当前最高等高支架。
+time=O(nS)，每根钢筋扫描从零到总长度 S 的差值。
+space=O(S)，只保留相邻两轮的差值表。
+boundary=两侧都不选时零差对应零高度，无法形成正高度时它仍可作为结果。
+mistakes=直接在旧表中更新会重复使用同一根钢筋，加到矮侧后还要考虑高低互换。
+pitch=我用差值压缩两侧高度，相同差值只保留短侧更高的一种方案，再以三种选择转移，最后读取零差值即可。
+template=public int tallestBillboard(int[] rods) {\n    int n = rods.length;\n    int sum = 0;\n    for (int i = 0; i < n; ++i) {\n        sum += rods[i];\n    }\n    int[] dp = new int[sum + 1];\n    for (int d = 1; d <= sum; ++d) {\n        dp[d] = -1;\n    }\n    int used = 0;\n    for (int i = 0; i < n; ++i) {\n        int x = rods[i];\n        int[] next = dp.clone();\n        for (int d = 0; d <= used; ++d) {\n            if (dp[d] >= 0) {\n                next[d + x] = Math.max(next[d + x], dp[d]);\n                int gap = Math.abs(d - x);\n                int height = dp[d] + Math.min(d, x);\n                next[gap] = Math.max(next[gap], height);\n            }\n        }\n        used += x;\n        dp = next;\n    }\n    return dp[0];\n}
+case=1 2 3 6 => 6
+case=1 2 3 4 5 6 => 10
+case=1 2 => 0
+case=5 5 => 5
+run=int[] a=in.ints(); in.range(a.length,1,14); for(int z:a) in.range(z,1,1000); in.check(Arrays.stream(a).sum()<=5000,"总长度不超过五千。"); return s.tallestBillboard(a);
+%%
+    public int tallestBillboard(int[] rods) { // 按高度差保存较矮侧。
+        int n = rods.length; // 记录钢筋根数。
+        //> t.row("钢筋",rods).step(START,"记录钢筋根数。");
+        int sum = 0; // 准备求高度差上界。
+        for (int i = 0; i < n; ++i) { // 统计所有可用长度。
+            sum += rods[i]; // 加上当前钢筋。
+        }
+        int[] dp = new int[sum + 1]; // 差值零初始短侧为零。
+        for (int d = 1; d <= sum; ++d) { // 其他差值还不能达到。
+            dp[d] = -1; // 标记不可达。
+        }
+        int used = 0; // 已经处理的钢筋总长。
+        for (int i = 0; i < n; ++i) { // 依次考虑每根钢筋。
+            int x = rods[i]; // 读取当前长度。
+            int[] next = dp.clone(); // 先继承放弃当前钢筋的方案。
+            for (int d = 0; d <= used; ++d) { // 枚举当前可能高度差。
+                if (dp[d] >= 0) { // 只从可达状态继续。
+                    next[d + x] = Math.max(next[d + x], dp[d]); // 接到较高侧时短侧高度不变。
+                    int gap = Math.abs(d - x); // 接到较矮侧后的新高度差。
+                    int height = dp[d] + Math.min(d, x); // 短侧最多增加原高度差。
+                    next[gap] = Math.max(next[gap], height); // 保留同差值的较高方案。
+                }
+            }
+            used += x; // 扩大下一轮的高度差范围。
+            //< t.var("本根",x).var("新等高",next[0]).quiz("当前钢筋能提高最佳等高高度吗？",next[0]>dp[0],"比较新旧两个零差状态。").step(COMPARE,"完成当前钢筋的所有合法选择。");
+            dp = next; // 完成当前钢筋的所有合法选择。
+        }
+        //< t.var("等高高度",dp[0]).step(RETURN_FUNCTION,"差值为零时两侧完全等高。");
+        return dp[0]; // 差值为零时两侧完全等高。
+    }

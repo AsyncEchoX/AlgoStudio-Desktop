@@ -1,0 +1,72 @@
+name=函数的独占时间 · 整段时长扣除子调用
+topics=栈队列与堆
+format=第一行输入函数总数 n，第二行输入空格分隔的日志。每项按 编号:start:时间 或 编号:end:时间 书写。输出按编号排列的独占时间数组。
+lc=636
+slug=exclusive-time-of-functions
+difficulty=2
+boundary=函数总数为 1 至 16，编号从零开始。演示 1 至 20 次完整调用，时间戳为 0 至 1000000000，记录按实际事件顺序排列且嵌套匹配。两个开始事件或两个结束事件不能同刻，一个调用可在同一时间单位开始并结束。
+scene=一个调用从开始到结束的完整时长里，有多少时间实际让给了直接子调用？
+pre=同一调用的直接子调用区间互不重叠，每个子区间已经包含它自己的所有后代。
+idea=按调用深度保存开始时间和直接子调用总时长。结束时用完整时长减去子调用时长，按编号累加独占值，再把整段时长加入父层的扣除量。
+proof=单线程下调用中的非独占部分恰好等于所有直接子区间的并集。每个区间只传给紧邻父层一次，因此不会重复扣除孙调用。按深度记录可区分递归帧。
+vars=start 和 child 分别保存各活动层的起始与已结束子调用总时长，top 为当前层数，span 为完整时长。
+invariant=每个活动层的 child 都只累计其已经结束的直接子调用的完整时长。
+time=O(L + n)。总长度 L 的日志只解析一遍，每次结束只更新自己和父层。
+space=O(n + t)。按日志条数 t 分配帧数组，另有 n 项返回值。
+mistakes=传给父层的是当前完整区间而非独占时间。新帧复用旧槽位前要清空子调用时长。
+pitch=我按栈帧计算每次调用的完整时长，扣掉直接子调用的整段耗时，再把结果按编号合并。
+template=public int[] exclusiveTime(int n, String[] logs) {\n    int t = logs.length;\n    int[] ans = new int[n];\n    int[] start = new int[t];\n    int[] child = new int[t];\n    int top = 0;\n    for (String entry : logs) {\n        String[] p = entry.split(":");\n        int id = Integer.parseInt(p[0]);\n        int time = Integer.parseInt(p[2]);\n        if (p[1].equals("start")) {\n            start[top] = time;\n            child[top] = 0;\n            top += 1;\n        }\n        else {\n            top -= 1;\n            int span = time - start[top] + 1;\n            ans[id] += span - child[top];\n            if (top > 0) {\n                child[top - 1] += span;\n            }\n        }\n    }\n    return ans;\n}
+case=2|0:start:0 1:start:2 1:end:5 0:end:7 => [4, 4]
+case=1|0:start:0 0:end:0 => [1]
+case=1|0:start:0 0:start:2 0:end:4 0:end:6 => [7]
+case=3|2:start:2 2:end:4 0:start:7 0:end:8 => [2, 0, 3]
+case=2|0:start:0 1:start:1 1:end:1 0:end:2 => [2, 1]
+run=int n=in.range(in.num(),1,16);String[] logs=in.words(); in.check(logs.length >= 2 && logs.length <= 40,"日志数量无效。"); Deque<Integer> stack=new ArrayDeque<>();int next=0,prev=-1; for(String s0:logs){in.check(s0.matches("[0-9]{1,2}:(start|end):[0-9]{1,10}"),"日志格式无效。");String[] p=s0.split(":"); int id=in.range(Integer.parseInt(p[0]),0,n-1),time=in.range(Integer.parseInt(p[2]),next,1000000000);   if(p[1].equals("start")){in.check(prev<time,"同刻重复开始。");stack.push(id);next=time;prev=time;}    else{in.check(!stack.isEmpty()&&stack.pop()==id,"调用不匹配。");next=time+1;}}   in.check(stack.isEmpty(),"有调用尚未返回。"); return s.exclusiveTime(n,logs);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] exclusiveTime(int n, String[] logs) { // 按调用深度保存开始时间和直接子调用总时长。结束时用完整时长减去子调用时长，按编号累加独占值，再把整段时长加入父层的扣除量。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "一个调用从开始到结束的完整时长里，有多少时间实际让给了直接子调用？");
+        int t = logs.length; // 读取事件总数。
+        //> __view.begin("").scalar("n",n).scalar("t",t).show().quiz("t 的初值是多少？", t, "读取事件总数。").step(UPDATE_VARIABLE, "读取事件总数。");
+        int[] ans = new int[n]; // 为每个函数分配时间计数器。
+        //> __view.begin("").lane("ans",RESULT,ans).show().step(UPDATE_VARIABLE, "为每个函数分配时间计数器。");
+        int[] start = new int[t]; // 每层独立保存开始时间。
+        //> __view.begin("").lane("start",STACK,start).show().step(UPDATE_VARIABLE, "每层独立保存开始时间。");
+        int[] child = new int[t]; // 记录直接子调用的完整耗时。
+        //> __view.begin("").lane("child",STACK,child).show().step(UPDATE_VARIABLE, "记录直接子调用的完整耗时。");
+        int top = 0; // 当前没有活动帧。
+        //> __view.begin("").scalar("top",top).show().step(UPDATE_VARIABLE, "当前没有活动帧。");
+        for (String entry : logs) { // 依次处理每条日志。
+        //> __view.begin("").scalar("entry",entry).show().step(ENTER_LOOP, "依次处理每条日志。");
+            String[] p = entry.split(":"); // 拆分函数编号、事件类型和时间。
+            //> __view.begin("").lane("p",ARRAY,p).show().step(UPDATE_VARIABLE, "拆分函数编号、事件类型和时间。");
+            int id = Integer.parseInt(p[0]); // 读取函数编号。
+            //> __view.begin("").scalar("id",id).show().step(UPDATE_VARIABLE, "读取函数编号。");
+            int time = Integer.parseInt(p[2]); // 读取时间戳。
+            //> __view.begin("").scalar("time",time).show().step(UPDATE_VARIABLE, "读取时间戳。");
+            //< __view.begin("").lane("p",ARRAY,p).show().step(COMPARE, "有新调用开始吗？");
+            if (p[1].equals("start")) { // 有新调用开始吗？
+                start[top] = time; // 记录本次调用起点。
+                //> __view.begin("").lane("start",STACK,start,"top",top).show().step(WRITE, "记录本次调用起点。");
+                child[top] = 0; // 新调用还没有子调用。
+                //> __view.begin("").lane("child",STACK,child,"top",top).show().step(WRITE, "新调用还没有子调用。");
+                top += 1; // 创建新帧。
+                //> __view.begin("").scalar("top",top).show().step(UPDATE_VARIABLE, "创建新帧。");
+            }
+            else { // 当前调用结束，结算整段。
+                top -= 1; // 恢复结束帧所在的下标。
+                //> __view.begin("").scalar("top",top).show().step(UPDATE_VARIABLE, "恢复结束帧所在的下标。");
+                int span = time - start[top] + 1; // 首尾时间都计入完整时长。
+                //> __view.begin("").lane("start",STACK,start,"top",top).scalar("span",span).show().step(UPDATE_VARIABLE, "首尾时间都计入完整时长。");
+                ans[id] += span - child[top]; // 扣掉所有直接子调用的整段。
+                //> __view.begin("").lane("ans",RESULT,ans,"id",id).lane("child",STACK,child,"top",top).show().step(WRITE, "扣掉所有直接子调用的整段。");
+                //< __view.begin("").scalar("top",top).show().step(COMPARE, "是否存在父层？");
+                if (top > 0) { // 是否存在父层？
+                    child[top - 1] += span; // 整段传给父层，只扣一次。
+                    //> __view.begin("").lane("child",STACK,child).scalar("span",span).show().step(WRITE, "整段传给父层，只扣一次。");
+                }
+            }
+        }
+        //< __view.begin("").lane("ans",RESULT,ans).show().step(RETURN_FUNCTION, "返回每个函数的累计独占时间。");
+        return ans; // 返回每个函数的累计独占时间。
+    }

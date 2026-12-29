@@ -1,0 +1,66 @@
+name=矩阵区域和 · 横纵两遍滑动求和
+topics=滑动窗口,数组与双指针
+lc=1314
+slug=matrix-block-sum
+difficulty=2
+format=首行输入整数矩阵，行之间以分号分隔，行内元素用空格分隔。次行输入半径 k，输出各格邻域和组成的矩阵。
+scene=先在每一行标出中心列附近的三项和，再把这些横向小计沿竖直方向相加。
+pre=熟悉固定半径的一维滑动窗口，知道矩形求和可以先按行再按列。
+idea=第一遍在每行维护横向半径窗口，得到每个中心列的小计。第二遍固定列，对这些小计再按行滑动。
+proof=目标区域能够按行拆成若干段互不重叠的横向窗口，每行都在同一列居中。对对应的横向和累加正好覆盖整个区域，每步只需移除和新增边界项。
+vars=row 保存横向邻域和，value 为当前方向的窗口总和，ans 保存两遍汇总的结果。
+invariant=每次写入前 value 仅包含中心左右或上下各 k 格内仍位于边界以内的项。
+time=O(mn)，两个方向的初始窗口至多覆盖整行或整列，随后每步常数时间更新。
+space=O(mn)，中间矩阵记录横向结果，另有等大输出。
+boundary=单行时纵向只保留该行，半径超过行列长度时无需加入越界值。
+mistakes=纵向合并时不能读取已改过的最终结果，应始终读取第一遍的横向小计。
+pitch=我把一个二维窗口拆成两遍一维滑动求和，先横向再纵向，移动时只增减进出边界的项。
+template=public int[][] matrixBlockSum(int[][] mat, int k) {\n    int m = mat.length;\n    int n = mat[0].length;\n    int[][] ans = new int[m][n];\n    int[][] row = new int[m][n];\n    for (int i = 0; i < m; ++i) {\n        int value = 0;\n        for (int j = 0; j < Math.min(k, n); ++j) {\n            value += mat[i][j];\n        }\n        for (int j = 0; j < n; ++j) {\n            if (j + k < n) {\n                value += mat[i][j + k];\n            }\n            if (j > k) {\n                value -= mat[i][j - k - 1];\n            }\n            row[i][j] = value;\n        }\n    }\n    for (int j = 0; j < n; ++j) {\n        int value = 0;\n        for (int i = 0; i < Math.min(k, m); ++i) {\n            value += row[i][j];\n        }\n        for (int i = 0; i < m; ++i) {\n            if (i + k < m) {\n                value += row[i + k][j];\n            }\n            if (i > k) {\n                value -= row[i - k - 1][j];\n            }\n            ans[i][j] = value;\n        }\n    }\n    return ans;\n}
+case=1 2 3;4 5 6;7 8 9|1 => [[12, 21, 16], [27, 45, 33], [24, 39, 28]]
+case=1 2;3 4|2 => [[10, 10], [10, 10]]
+case=5|1 => [[5]]
+case=1 2 3|1 => [[3, 6, 5]]
+run=int[][] a=in.grid(); in.range(a.length,1,16); in.range(a[0].length,1,16); for(int[] row:a) for(int v:row) in.range(v,1,100); int k=in.range(in.num(),1,100); return s.matrixBlockSum(a, k);
+%%
+    public int[][] matrixBlockSum(int[][] mat, int k) { // 横纵两遍滑动求和。
+        int m = mat.length; // 读取行数与半径。
+        //> t.grid("原矩阵",mat,0,0).var("半径",k).step(START,"读取行数与半径。");
+        int n = mat[0].length; // 读取矩阵列数。
+        int[][] ans = new int[m][n]; // 为每个中心格保留结果。
+        int[][] row = new int[m][n]; // 暂存每行的横向小计。
+        for (int i = 0; i < m; ++i) { // 逐行滑动。
+            int value = 0; // 首个中心之前先纳入前 k 列。
+            for (int j = 0; j < Math.min(k, n); ++j) { // 预装不越界的初始部分。
+                value += mat[i][j]; // 累计首批元素。
+            }
+            for (int j = 0; j < n; ++j) { // 移动横向中心。
+                //< t.quiz("本轮有新的右侧元素进入吗？",j+k<n,"新右端下标必须小于矩阵列数。").step(COMPARE,"存在新进入的右边界项。");
+                if (j + k < n) { // 存在新进入的右边界项。
+                    value += mat[i][j + k]; // 加入右端。
+                }
+                if (j > k) { // 左端开始过期。
+                    value -= mat[i][j - k - 1]; // 剔除远离中心的旧值。
+                }
+                row[i][j] = value; // 写入当前横向小计。
+                //> t.grid("横向窗口",row,i,j).step(WRITE,"写入当前横向小计。");
+            }
+        }
+        for (int j = 0; j < n; ++j) { // 固定列进行纵向合并。
+            int value = 0; // 清空上一列的总和。
+            for (int i = 0; i < Math.min(k, m); ++i) { // 预装前 k 行以内的横向小计。
+                value += row[i][j]; // 累加上方的初始部分。
+            }
+            for (int i = 0; i < m; ++i) { // 逐行下移中心。
+                if (i + k < m) { // 底部仍有新行进入。
+                    value += row[i + k][j]; // 加上新行的横向小计。
+                }
+                if (i > k) { // 顶部有行离开。
+                    value -= row[i - k - 1][j]; // 扣除过期行的小计。
+                }
+                ans[i][j] = value; // 保存完整矩形总和。
+                //> t.grid("区域和",ans,i,j).step(WRITE,"保存完整矩形总和。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"返回结果。");
+        return ans; // 返回结果。
+    }

@@ -25,7 +25,7 @@ final class AdvancedLessonsTest {
         Random rd=new Random(307);
         Pattern label=Pattern.compile("\\[(\\d+),(\\d+)\\) (-?\\d+)");
         for(int trial=0;trial<70;++trial) {
-            int n=rd.nextInt(1,17);
+            int n=trial==0 ? 32 : rd.nextInt(1,33);
             int[] a=rd.ints(n).toArray();
             String values=Arrays.toString(a);
             StringJoiner commands=new StringJoiner(";");

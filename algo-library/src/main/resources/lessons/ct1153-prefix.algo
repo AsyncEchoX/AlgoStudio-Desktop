@@ -1,0 +1,49 @@
+name=矩阵区域和 · 二维前缀和裁剪查询
+topics=数组与双指针,技巧
+lc=1314
+slug=matrix-block-sum
+difficulty=2
+format=首行输入整数矩阵，行之间以分号分隔，行内元素用空格分隔。次行输入半径 k，输出各格邻域和组成的矩阵。
+scene=在三乘三矩阵中画出左上角和中心格各自半径一的区域，比较它们裁剪后的边界。
+pre=会用二维前缀和表示从左上角出发的矩形总和，理解左闭右开的下标约定。
+idea=先构造多一行一列的二维前缀和，逐格计算裁剪后的上下左右界，用容斥公式查询区域总和。
+proof=裁剪后的行区间与列区间的笛卡尔积恰好是符合距离要求的全部位置。从右下前缀减掉上部和左部，再加回被重复扣除的角落，就仅剩目标矩形。
+vars=sum[r][c] 存前 r 行前 c 列的和，top 和 bottom 确定行区间，left 和 right 确定列区间。
+invariant=预处理时每个新前缀由已完成的上、左及左上前缀求出，查询阶段不修改原始数据。
+time=O(mn)，一遍预处理，一遍逐格常数时间查询。
+space=O(mn)，二维前缀表和结果矩阵均与输入同阶。
+boundary=半径大于整个矩阵时，每个位置都得到相同的全矩阵和。
+mistakes=下边与右边使用不含端点，因此中心加半径后还要加一再截断。
+pitch=我把每个邻域看成边界截断后的矩形，用四个角的前缀和做容斥，无论半径多大都能常数时间求出一格。
+template=public int[][] matrixBlockSum(int[][] mat, int k) {\n    int m = mat.length;\n    int n = mat[0].length;\n    int[][] ans = new int[m][n];\n    int[][] sum = new int[m + 1][n + 1];\n    for (int i = 1; i <= m; ++i) {\n        for (int j = 1; j <= n; ++j) {\n            sum[i][j] = mat[i - 1][j - 1] + sum[i - 1][j] + sum[i][j - 1] - sum[i - 1][j - 1];\n        }\n    }\n    for (int i = 0; i < m; ++i) {\n        int top = Math.max(0, i - k);\n        int bottom = Math.min(m, i + k + 1);\n        for (int j = 0; j < n; ++j) {\n            int left = Math.max(0, j - k);\n            int right = Math.min(n, j + k + 1);\n            ans[i][j] = sum[bottom][right] - sum[top][right] - sum[bottom][left] + sum[top][left];\n        }\n    }\n    return ans;\n}
+case=1 2 3;4 5 6;7 8 9|1 => [[12, 21, 16], [27, 45, 33], [24, 39, 28]]
+case=1 2;3 4|2 => [[10, 10], [10, 10]]
+case=5|1 => [[5]]
+case=1 2 3|1 => [[3, 6, 5]]
+run=int[][] a=in.grid(); in.range(a.length,1,16); in.range(a[0].length,1,16); for(int[] row:a) for(int v:row) in.range(v,1,100); int k=in.range(in.num(),1,100); return s.matrixBlockSum(a, k);
+%%
+    public int[][] matrixBlockSum(int[][] mat, int k) { // 二维前缀和裁剪查询。
+        int m = mat.length; // 读取行数与半径。
+        //> t.grid("原矩阵",mat,0,0).var("半径",k).step(START,"读取行数与半径。");
+        int n = mat[0].length; // 读取矩阵列数。
+        int[][] ans = new int[m][n]; // 为每个中心格保留结果。
+        int[][] sum = new int[m + 1][n + 1]; // 上侧和左侧补零。
+        for (int i = 1; i <= m; ++i) { // 逐行建立前缀和。
+            for (int j = 1; j <= n; ++j) { // 逐列累加。
+                sum[i][j] = mat[i - 1][j - 1] + sum[i - 1][j] + sum[i][j - 1] - sum[i - 1][j - 1]; // 合并上方与左方并扣除重叠。
+            }
+        }
+        for (int i = 0; i < m; ++i) { // 确定中心行。
+            int top = Math.max(0, i - k); // 上边界不能为负。
+            int bottom = Math.min(m, i + k + 1); // 下边界不含末位。
+            for (int j = 0; j < n; ++j) { // 逐个考察中心列。
+                int left = Math.max(0, j - k); // 截断左边界。
+                //< t.quiz("这一格的右侧需要裁剪吗？",j+k+1>n,"原始右边界大于列数时才需要截断。").step(COMPARE,"截断右边界。");
+                int right = Math.min(n, j + k + 1); // 截断右边界。
+                ans[i][j] = sum[bottom][right] - sum[top][right] - sum[bottom][left] + sum[top][left]; // 由四个角恢复矩形和。
+                //> t.grid("区域和",ans,i,j).step(WRITE,"由四个角恢复矩形和。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"返回结果。");
+        return ans; // 返回结果。
+    }

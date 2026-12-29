@@ -3213,6 +3213,28 @@ public final class RandomInputs {
             case "ct1145-index" -> "mkdir:/a/b add:/a/f:"+word("abc",3)+" ls:/a read:/a/f";
             case "ct1147-post" -> line(values(length(),1,6));
             case "ct1148-content" -> "a x.txt(abc) y.txt(k);b a.txt("+word("ab",3)+") z.txt(abc)";
+            default -> sample1151(id);
+        };
+    }
+
+    private String sample1151(String id) {
+        return switch (id) {
+            case "ct1153-prefix" -> lines(grid(new int[][]{values(4,1,8),values(4,1,8),values(4,1,8)}),pick(1,3));
+            case "ct1156-difference" -> line(values(length(),1,10));
+            case "ct1158-greedy" -> pick(0,1)==0 ? "ab"+word("abc",4)+"ab" : word("abc",length());
+            case "ct1157-dp" -> {
+                int[][] a=new int[pick(2,6)][pick(2,6)];
+                for(int i=0;i<a.length;i++)a[i]=values(a[i].length,0,1);
+                yield grid(a);
+            }
+            case "ct1159-slice" -> {
+                int n=pick(2,6),a=pick(0,n-1),b=pick(0,n-1),c=pick(0,n-1),s=pick(1,3),e=pick(4,7);
+                yield lines(n,a+":start:0 "+b+":start:"+s+" "+b+":end:"+e+" "+c+":start:8 "+c+":end:10 "+a+":end:12");
+            }
+            case "ct1152-hash" -> "a.b+"+word("ab",3)+"@x.com ab@x.com "+word("abc",3)+"@x.com";
+            case "ct1154-queue" -> lines(line(values(length(),1,9)),line(values(4,0,9)));
+            case "ct1155-post" -> sample("ct691-post");
+            case "ct1160-recursive" -> sample("nary-codec-depth");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }
