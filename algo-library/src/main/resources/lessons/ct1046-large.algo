@@ -1,0 +1,87 @@
+name=二倍数对数组 · 大数优先寻找半值
+topics=贪心,哈希表
+format=一行输入空格分隔的整数数组，输出是否能完整配对的布尔值。
+lc=954
+slug=array-of-doubled-pairs
+difficulty=2
+boundary=演示长度为 2 至 40 的偶数数组，值在负十万至十万之间。元素可以重复和为负，零只可与另一个零配对。只需判定是否存在合法重排。
+scene=观察剩余数字中离零最远的一个，若它是奇数，还有机会组成数对吗？
+pre=绝对值最大的非零数不能再翻倍，只可能作为偶数的两倍项。
+idea=按绝对值升序排列下标，从末尾反向访问。跳过已匹配下标，若当前值为奇数则失败，否则在更早的未用位置查找半值并标记。
+proof=当前非零最大项必须被某个整数翻倍得到，半值因此唯一。相同半值出现在哪个位置不影响后续分配，零也能通过寻找另一位置上的零配对。
+vars=order 是按绝对值排序的下标，used 标记已经配对的位置，x 是较大一项，mate 是要消耗的同伴下标。
+invariant=每次开始查找时，更靠后的所有元素已经成对，所有未用元素的绝对值都不超过当前值。
+time=O(n²)。排序后每次至多扫描前面 n 个下标。
+space=O(n)。按原下标记录使用情况，另有排序下标。
+mistakes=必须先确认偶数再做整除，负奇数取余不一定等于正一。零不能与自己所在位置重复配对。
+pitch=我反向考虑绝对值最大的剩余数，把它当作二倍项，在未用位置中找半值。
+template=public boolean canReorderDoubled(int[] nums) {\n    int n = nums.length;\n    int[] absolute = new int[n];\n    for (int i = 0; i < n; ++i) {\n        absolute[i] = Math.abs(nums[i]);\n    }\n    Integer[] order = new Integer[n];\n    for (int i = 0; i < n; ++i) {\n        order[i] = i;\n    }\n    Arrays.sort(order, Comparator.comparingInt(i -> absolute[i]));\n    int[] used = new int[n];\n    for (int step = 0; step < n; ++step) {\n        int pos = n - 1 - step;\n        int i = order[pos];\n        if (used[i] == 0) {\n            int x = nums[i];\n            if (x % 2 != 0) {\n                return false;\n            }\n            int mate = -1;\n            for (int j = 0; j < pos; ++j) {\n                int v = order[j];\n                if (used[v] == 0 && nums[v] == x / 2) {\n                    mate = v;\n                    break;\n                }\n            }\n            if (mate < 0) {\n                return false;\n            }\n            used[i] = 1;\n            used[mate] = 1;\n        }\n    }\n    return true;\n}
+case=4 -2 2 -4 => true
+case=3 1 3 6 => false
+case=0 0 => true
+case=0 1 => false
+case=-2 -4 -4 -8 => true
+run=int[] a=in.ints(); in.check(a.length>=2 && a.length<=40,"数据尺寸无效。"); for(int x:a) in.range(x,-100000,100000); in.check(a.length % 2 == 0,"需要偶数个数。"); return s.canReorderDoubled(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canReorderDoubled(int[] nums) { // 按绝对值升序排列下标，从末尾反向访问。跳过已匹配下标，若当前值为奇数则失败，否则在更早的未用位置查找半值并标记。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "观察剩余数字中离零最远的一个，若它是奇数，还有机会组成数对吗？");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] absolute = new int[n]; // 建立绝对值排序键。
+        //> __view.begin("").lane("absolute",ARRAY,absolute).show().step(UPDATE_VARIABLE, "建立绝对值排序键。");
+        for (int i = 0; i < n; ++i) { // 计算各项到零的距离。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "计算各项到零的距离。");
+            absolute[i] = Math.abs(nums[i]); // 保留原数，另存绝对值。
+            //> __view.begin("").lane("absolute",ARRAY,absolute,"i",i).show().step(WRITE, "保留原数，另存绝对值。");
+        }
+        Integer[] order = new Integer[n]; // 借助下标排序，保留原始记录。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "借助下标排序，保留原始记录。");
+        for (int i = 0; i < n; ++i) { // 登记各条记录的原始位置。
+            order[i] = i; // 保存当前下标。
+        }
+        Arrays.sort(order, Comparator.comparingInt(i -> absolute[i])); // 按绝对值由小到大排列原下标。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "按绝对值由小到大排列原下标。");
+        int[] used = new int[n]; // 按原下标标记已经匹配的值。
+        //> __view.begin("").lane("used",ARRAY,used).show().step(UPDATE_VARIABLE, "按原下标标记已经匹配的值。");
+        for (int step = 0; step < n; ++step) { // 从绝对值最大一端开始。
+        //> __view.begin("").scalar("step",step).show().step(ENTER_LOOP, "从绝对值最大一端开始。");
+            int pos = n - 1 - step; // 获取逆序位置。
+            //> __view.begin("").scalar("pos",pos).show().step(UPDATE_VARIABLE, "获取逆序位置。");
+            int i = order[pos]; // 读取原下标。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "读取原下标。");
+            //< __view.begin("").lane("used",ARRAY,used,"i",i).show().step(COMPARE, "该数尚未配对吗？");
+            if (used[i] == 0) { // 该数尚未配对吗？
+                int x = nums[i]; // 把该数当作双倍项。
+                //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "把该数当作双倍项。");
+                //< __view.begin("").scalar("x",x).show().step(COMPARE, "奇数无法由整数翻倍得到。");
+                if (x % 2 != 0) { // 奇数无法由整数翻倍得到。
+                    //< __view.begin("").scalar("x",x).show().step(RETURN_FUNCTION, "本轮必要条件失败。");
+                    return false; // 本轮必要条件失败。
+                }
+                int mate = -1; // 尚未找到匹配下标。
+                //> __view.begin("").scalar("mate",mate).show().step(UPDATE_VARIABLE, "尚未找到匹配下标。");
+                for (int j = 0; j < pos; ++j) { // 在剩余位置中找一半。
+                    int v = order[j]; // 取出候选原下标。
+                    //< __view.begin("").lane("nums",ARRAY,nums,"v",v).scalar("x",x).show().step(COMPARE, "未使用且恰为一半吗？");
+                    if (used[v] == 0 && nums[v] == x / 2) { // 未使用且恰为一半吗？
+                        mate = v; // 保存这个同伴。
+                        //> __view.begin("").scalar("mate",mate).show().step(UPDATE_VARIABLE, "保存这个同伴。");
+                        //< __view.begin("").scalar("mate",mate).show().step(EXIT_LOOP, "已有同伴，无需再找。");
+                        break; // 已有同伴，无需再找。
+                    }
+                }
+                //< __view.begin("").scalar("mate",mate).show().step(COMPARE, "没有可用的半值吗？");
+                if (mate < 0) { // 没有可用的半值吗？
+                    //< __view.begin("").scalar("x",x).show().step(RETURN_FUNCTION, "当前数无法配对。");
+                    return false; // 当前数无法配对。
+                }
+                used[i] = 1; // 标记双倍项。
+                //> __view.begin("").lane("used",ARRAY,used,"i",i).show().step(WRITE, "标记双倍项。");
+                used[mate] = 1; // 标记较小一项。
+                //> __view.begin("").lane("used",ARRAY,used,"mate",mate).show().step(WRITE, "标记较小一项。");
+            }
+        }
+        //< __view.begin("").lane("nums",ARRAY,nums).show().step(RETURN_FUNCTION, "所有元素都已配对。");
+        return true; // 所有元素都已配对。
+    }

@@ -1,0 +1,70 @@
+name=锯齿迭代器 · 双游标轮换
+topics=栈队列与堆
+format=两行各输入一个整数数组，空数组为 []。输出依次调用 next 所得的整数列表。
+boundary=课堂限制两行合计至多 60 项，元素为 32 位整数。两行都空时没有任何结果，仅在仍有元素时调用 next。
+template=public List<Integer> simulate(int[] a,int[] b) {\n    ZigzagIterator it=new ZigzagIterator(a,b);\n    List<Integer> out=new ArrayList<>();\n    while (it.hasNext()) {\n        int value=it.next();\n        out.add(value);\n    }\n    return out;\n}\nclass ZigzagIterator {\n    private int[][] rows;\n    private int[] pos=new int[2];\n    private int turn=0;\n    public ZigzagIterator(int[] a,int[] b) {\n        rows=new int[][]{a,b};\n    }\n    public boolean hasNext() {\n        return pos[0]<rows[0].length || pos[1]<rows[1].length;\n    }\n    public int next() {\n        int r=turn;\n        if (pos[r]==rows[r].length) {\n            r=1-r;\n        }\n        int value=rows[r][pos[r]];\n        pos[r]++;\n        turn=1-r;\n        return value;\n    }\n}
+lc=281
+difficulty=2
+slug=zigzag-iterator
+scene=两个人交替发言，一方内容用尽时，由另一方继续说完。
+pre=每行用一个游标指向未读区，下一轮优先选择刚才没有读取的那一行。
+idea=查询时检查任一游标是否未到末尾。取数时先看轮到的行，若已读完就切换，读完一项后将优先权交给另一行。
+proof=两行都非空时优先行每次翻转，保证严格交替。若优先行为空而调用合法，则另一行必定非空，跳过空行后仍能取出唯一可选元素。
+vars=rows 引用原数组，pos 指向各行未读的首个位置，turn 是优先行，r 为实际读取行。
+invariant=游标之前的元素恰好已全部按序返回，hasNext 不会改变任何状态。
+time=每次查询和取数均为 O(1)，全部迭代总耗时 O(n+m)，n、m 为两行长度。
+space=除返回序列外只需 O(1) 空间，原数组由调用者保留。
+mistakes=别把两个未读条件写成同时满足，否则较长一行的尾部会丢失。
+pitch=用两个位置和一个轮次号交替推进，一行读完就让另一行接手。
+case=1 2|3 4 5 6 => [1, 3, 2, 4, 5, 6]
+case=[]|1 2 => [1, 2]
+case=1|[] => [1]
+case=[]|[] => []
+case=1 2 3|4 => [1, 4, 2, 3]
+run=int[] a=in.ints(); int[] b=in.ints(); in.check(a.length+b.length<=60,"两行总长度至多 60。"); return s.simulate(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> simulate(int[] a,int[] b) { // 驱动迭代器取出全部元素。
+        //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).show().step(START, "以两个原数组初始化。");
+        ZigzagIterator it=new ZigzagIterator(a,b); // 以两个原数组初始化。
+        List<Integer> out=new ArrayList<>(); // 按实际返回顺序记录结果。
+        //< __view.begin("").lane("out", RESULT, out).show().step(COMPARE, "仅在存在下一项时读取。");
+        while (it.hasNext()) { // 仅在存在下一项时读取。
+            int value=it.next(); // 取出下一元素。
+            //> __view.begin("").scalar("value", value).show().quiz("本次返回哪个数？", value, "取出下一元素。").step(READ, "取出下一元素。");
+            out.add(value); // 写到结果尾部。
+            //> __view.begin("").lane("out", RESULT, out).scalar("value", value).show().step(INSERT, "写到结果尾部。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "迭代结束。");
+        return out; // 迭代结束。
+    }
+    class ZigzagIterator { // 迭代器只读取原数组。
+        private int[][] rows; // 按行号引用两行原数据。
+        private int[] pos=new int[2]; // 保存下一项位置。
+        private int turn=0; // 第一行拥有最初的优先权。
+        public ZigzagIterator(int[] a,int[] b) { // 记录输入引用。
+            rows=new int[][]{a,b}; // 两行均从开头读取。
+            //> __view.begin("").lane("pos", ARRAY, pos).show().step(WRITE, "两行均从开头读取。");
+        }
+        public boolean hasNext() { // 查询还有没有元素。
+            //< __view.begin("").lane("pos", ARRAY, pos).scalar("turn", turn).show().step(RETURN_FUNCTION, "任一行尚有数据即可。");
+            return pos[0]<rows[0].length || pos[1]<rows[1].length; // 任一行尚有数据即可。
+        }
+        public int next() { // 消费一个元素。
+            int r=turn; // 先尝试优先行。
+            //> __view.begin("").scalar("r", r).lane("pos", ARRAY, pos).show().step(READ, "先尝试优先行。");
+            //< __view.begin("").lane("pos", ARRAY, pos, "r", r).scalar("r", r).show().step(COMPARE, "判断该行是否读完。");
+            if (pos[r]==rows[r].length) { // 判断该行是否读完。
+                r=1-r; // 剩余项一定在另一行。
+                //> __view.begin("").scalar("r", r).show().step(WRITE, "剩余项一定在另一行。");
+            }
+            int value=rows[r][pos[r]]; // 取出所选行尚未读取的第一项。
+            //> __view.begin("").scalar("r", r).lane("pos", ARRAY, pos, "r", r).scalar("value", value).show().step(READ, "取出所选行尚未读取的第一项。");
+            pos[r]++; // 只推进刚刚读取的行。
+            //> __view.begin("").lane("pos", ARRAY, pos, "r", r).scalar("r", r).show().step(MOVE_POINTER, "只推进刚刚读取的行。");
+            turn=1-r; // 将优先权交给另一行。
+            //> __view.begin("").scalar("turn", turn).lane("pos", ARRAY, pos).show().step(UPDATE_VARIABLE, "将优先权交给另一行。");
+            //< __view.begin("").scalar("value", value).show().step(RETURN_FUNCTION, "返回刚读出的元素。");
+            return value; // 返回刚读出的元素。
+        }
+    }

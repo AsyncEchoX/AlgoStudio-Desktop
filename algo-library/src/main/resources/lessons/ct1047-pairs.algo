@@ -1,0 +1,53 @@
+name=删列造序 II · 跟踪相邻行判定状态
+topics=贪心,字符串
+lc=955
+slug=delete-columns-to-make-sorted-ii
+difficulty=2
+format=一行输入用空格分隔的等长小写字符串，输出使各行按字典序非递减所需删除的最少列数。
+scene=观察 xc、yb、za 的第二列虽然下降，为什么仍然可以保留它。
+pre=理解字典序由首个不同字符决定，判断整组有序只需比较相邻行。
+idea=记录哪些相邻行已经严格递增，只检查尚未分出的行对。当前列造成逆序就删除，否则提交新的严格关系。
+proof=未分出的行对若在当前列逆序，后面的列无法补救。安全列只会让更多行对确定有序，保留它不会使剩余问题更难，因此逐列保留安全列最优。
+vars=fixed 标记相邻行是否已由前缀严格区分，bad 标记当前列是否存在冲突，removed 记录删列数。
+invariant=每轮开始时已保留的前缀按字典序有序，未标记的相邻行前缀仍然相等。
+time=O(nm)，每列至多检查两遍所有相邻行。
+space=O(n)，按行维护严格递增标记。
+boundary=一行无需删除列，相同单词可以一直处于未分出状态。
+mistakes=检查到一半不能提前提交新标记，否则后面发现逆序而删除本列时会留下错误关系。
+pitch=我只关注还没被前缀区分的相邻行，当前列不制造逆序就保留，之后只会减少需要关注的行对。
+template=public int minDeletionSize(String[] strs) {\n    int n = strs.length;\n    int m = strs[0].length();\n    int[] fixed = new int[n];\n    int removed = 0;\n    for (int j = 0; j < m; ++j) {\n        boolean bad = false;\n        for (int i = 1; i < n; ++i) {\n            if (fixed[i] == 0 && strs[i - 1].charAt(j) > strs[i].charAt(j)) {\n                bad = true;\n            }\n        }\n        if (bad) {\n            ++removed;\n        } else {\n            for (int i = 1; i < n; ++i) {\n                if (strs[i - 1].charAt(j) < strs[i].charAt(j)) {\n                    fixed[i] = 1;\n                }\n            }\n        }\n    }\n    return removed;\n}
+case=ca bb ac => 1
+case=xc yb za => 0
+case=zyx wvu tsr => 3
+case=aa aa => 0
+run=String[] a=in.words(); in.range(a.length,1,24); for(String w:a) in.check(w.matches("[a-z]{1,10}"),"请检查单词字符与长度。"); for(String w:a) in.check(w.length()==a[0].length(),"请保持单词等长。"); return s.minDeletionSize(a);
+%%
+    public int minDeletionSize(String[] strs) { // 跟踪相邻行判定状态。
+        int n = strs.length; // 记录单词数量。
+        //> t.row("首行",strs[0]).var("行数",n).step(START,"记录单词数量。");
+        int m = strs[0].length(); // 读取列数。
+        int[] fixed = new int[n]; // 位置 i 标记第 i 行与上一行是否已分出顺序。
+        int removed = 0; // 统计必须删除的列。
+        for (int j = 0; j < m; ++j) { // 从左到右处理字符列。
+            boolean bad = false; // 先假设可保留本列。
+            for (int i = 1; i < n; ++i) { // 逐对检查相邻行。
+                if (fixed[i] == 0 && strs[i - 1].charAt(j) > strs[i].charAt(j)) { // 相同前缀后出现降序。
+                    bad = true; // 后面字符无法补救。
+                }
+            }
+            //< t.quiz("必须删去这一列吗？",bad,"尚未分出顺序的相邻行出现逆序时只能删除本列。").step(COMPARE,"确认本列是否有冲突。");
+            if (bad) { // 确认本列是否有冲突。
+                ++removed; // 放弃本列，不改变行对关系。
+                //> t.var("删除列",j).var("已删",removed).step(UPDATE_VARIABLE,"放弃本列，不改变行对关系。");
+            } else { // 确认安全后再更新标记。
+                for (int i = 1; i < n; ++i) { // 检查新分出次序的行对。
+                    if (strs[i - 1].charAt(j) < strs[i].charAt(j)) { // 本列提供严格升序。
+                        fixed[i] = 1; // 以后无需再比较这一对。
+                        //> t.row("已确定关系",fixed).focus(i).step(WRITE,"以后无需再比较这一对。");
+                    }
+                }
+            }
+        }
+        //< t.var("删除数",removed).step(RETURN_FUNCTION,"返回必须删除的列数。");
+        return removed; // 返回必须删除的列数。
+    }

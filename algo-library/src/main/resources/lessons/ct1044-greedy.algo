@@ -1,0 +1,60 @@
+name=最小化舍入误差以满足目标 · 按小数部分选择上取整
+topics=贪心,数学
+lc=1058
+slug=minimize-rounding-error-to-meet-target
+difficulty=2
+format=首行给出以空格分隔的三位小数价格，次行输入目标整数。输出固定三位小数的最小总误差，无可行方案输出 -1。
+scene=比较把零点七和四点九各自从向下改为向上时，误差分别会减少多少。
+pre=知道向下和向上两种误差相加为一个单位，价格为整数时不允许向上多加一。
+idea=先扣除各项整数部分，累加全部向下时的误差，再改动小数部分最大的若干项。
+proof=一次改动把千分位误差从 f 改成一千减 f。增量随 f 增大而减小，因此若选择了较小的 f 却漏掉较大的，交换后误差不会增加。
+vars=frac 记录各项千分位，need 是必须进位的个数，error 是当前误差总和的千分位。
+invariant=每次改动都选择尚未进位中小数最大的项目，已完成进位数固定时误差最小。
+time=O(n log n)，排序小数后依次选择。
+space=O(n)，保存精确千分位数组。
+boundary=目标小于全部下取整之和或超过全部上取整之和时都无解。
+mistakes=不能用浮点减法判定整数价格，直接解析末三位可避免舍入引入误差。
+pitch=我先把目标换成进位次数，再按每项改变方向带来的误差增量排序，精确挑出最合适的进位项。
+template=public String minimizeError(String[] prices, int target) {\n    int n = prices.length;\n    int[] frac = new int[n];\n    int need = target;\n    for (int i = 0; i < n; ++i) {\n        String price = prices[i];\n        int dot = price.length() - 4;\n        need -= Integer.parseInt(price.substring(0, dot));\n        frac[i] = Integer.parseInt(price.substring(dot + 1));\n    }\n    int error = 0;\n    int count = 0;\n    for (int i = 0; i < n; ++i) {\n        error += frac[i];\n        if (frac[i] > 0) {\n            ++count;\n        }\n    }\n    if (need < 0 || need > count) {\n        return "-1";\n    }\n    Arrays.sort(frac);\n    for (int i = n - 1; i >= n - need; --i) {\n        error += 1000 - 2 * frac[i];\n    }\n    String digits = Integer.toString(error + 1000);\n    String tail = digits.substring(digits.length() - 3);\n    return (error / 1000) + "." + tail;\n}
+case=0.700 2.800 4.900|8 => 1.000
+case=1.500 2.500|5 => 1.000
+case=1.000 2.000|4 => -1
+case=0.001|0 => 0.001
+case=0.999|1 => 0.001
+run=String[] a=in.words(); in.range(a.length,1,48); for(String w:a) in.check(w.matches("(?:[0-9]{1,3}[.][0-9]{3}|1000[.]000)"),"价格范围为零至一千，固定三位小数。"); int k=in.range(in.num(),0,48000); return s.minimizeError(a,k);
+%%
+    public String minimizeError(String[] prices, int target) { // 按小数部分选择上取整。
+        int n = prices.length; // 记录价格项数和总和目标。
+        //> t.row("项数与目标",new int[]{n,target}).step(START,"记录价格项数和总和目标。");
+        int[] frac = new int[n]; // 用整数存储千分位。
+        int need = target; // 准备扣除全部整数部分。
+        for (int i = 0; i < n; ++i) { // 逐个精确拆分价格。
+            String price = prices[i]; // 保留三位小数文本。
+            int dot = price.length() - 4; // 定位小数点。
+            need -= Integer.parseInt(price.substring(0, dot)); // 扣除向下取整值。
+            frac[i] = Integer.parseInt(price.substring(dot + 1)); // 保留千分位整数。
+            //> t.row("千分位",frac).focus(i).var("待补总额",need).step(WRITE,"保留千分位整数。");
+        }
+        int error = 0; // 先累计向下取整的总误差。
+        int count = 0; // 记录有进位选择的项数。
+        for (int i = 0; i < n; ++i) { // 检查每个小数部分。
+            error += frac[i]; // 加入下取整误差。
+            if (frac[i] > 0) { // 只有非整数允许进位。
+                ++count; // 增加可用名额。
+            }
+        }
+        //< t.quiz("目标能通过舍入得到吗？",need>=0&&need<=count,"可进位次数从零到非整数项数。").step(COMPARE,"核对目标可达性。");
+        if (need < 0 || need > count) { // 核对目标可达性。
+            //< t.step(RETURN_FUNCTION,"可行范围外直接失败。");
+            return "-1"; // 可行范围外直接失败。
+        }
+        Arrays.sort(frac); // 按小数升序排列。
+        for (int i = n - 1; i >= n - need; --i) { // 从末尾选取最大的若干项。
+            error += 1000 - 2 * frac[i]; // 用上取整误差替换下取整误差。
+            //> t.row("有序千分位",frac).focus(i).var("总误差",error).step(UPDATE_VARIABLE,"用上取整误差替换下取整误差。");
+        }
+        String digits = Integer.toString(error + 1000); // 额外加一千保证至少四位，末三位不变。
+        String tail = digits.substring(digits.length() - 3); // 取固定三位小数。
+        //< t.var("总误差千分位",error).step(RETURN_FUNCTION,"输出精确的三位小数。");
+        return (error / 1000) + "." + tail; // 输出精确的三位小数。
+    }

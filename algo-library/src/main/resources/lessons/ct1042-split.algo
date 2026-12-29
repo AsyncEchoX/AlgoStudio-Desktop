@@ -1,0 +1,69 @@
+name=最小化去加油站的最大距离 · 最长区间优先细分
+topics=基础算法,贪心
+format=第一行输入原站位置数组，第二行输入新增站数 k。输出最小化后的最大间距。
+lc=774
+slug=minimize-max-distance-to-gas-station
+difficulty=3
+boundary=演示有 2 至 20 座原站，位置为零至一亿的整数。新增站数 k 为 1 至 60。输出向上取整到千万分之一距离单位的结果，允许省略末尾零。
+scene=每多一座站，先把当前最长的一组等分段重新均分，观察瓶颈如何变化。
+pre=每个原间距有一列可选代价，分别是长度除以一、二、三等段数，随段数增加而减小。
+idea=每段初始分成一份。重复 k 次，扫描各段用交叉相乘找出最大均分长度，把该段的份数加一。最后向上取整最大值。
+proof=把每列当前代价看作表头。每次移除全局最大的表头，等价于删除所有列合并后的一个最大值。任意 k 次分配至多删除 k 个表头，因此剩下的最大值不可能低于贪心结果。
+vars=gap 保存原长度，parts 保存均分份数，best 表示最大均分段所在的原区间。
+invariant=每轮以后，已移除的代价是各递减列合并后的最大若干项，当前每列只露出首个未移除值。
+time=O(n(k + 1))。每分配一个站扫描一次，最后再扫描一次。
+space=O(n)。保存各原区间长度和份数。
+mistakes=重新分配一个原区间内的所有新站，不能固定已有位置只劈半某个子段。比较比值时避免整除截断。
+pitch=我把每段看成递减的等分长度序列，每次推进当前最大的序列，分完站后读取最大剩余值。
+template=public double minmaxGasDist(int[] stations, int k) {\n    int n = stations.length;\n    long unit = 10000000;\n    int m = n - 1;\n    int[] gap = new int[m];\n    int[] parts = new int[m];\n    for (int i = 0; i < m; ++i) {\n        gap[i] = stations[i + 1] - stations[i];\n        parts[i] = 1;\n    }\n    int best = 0;\n    for (int step = 0; step < k + 1; ++step) {\n        best = 0;\n        for (int i = 1; i < m; ++i) {\n            if ((long) gap[i] * parts[best] > (long) gap[best] * parts[i]) {\n                best = i;\n            }\n        }\n        if (step < k) {\n            parts[best] += 1;\n        }\n    }\n    long ticks = (unit * gap[best] + parts[best] - 1) / parts[best];\n    return ticks / 10000000.0;\n}
+case=0 10 14|1 => 5.0
+case=0 10|2 => 3.3333334
+case=0 1 2 3|3 => 0.5
+case=0 5 10|1 => 5.0
+case=0 100000000|1 => 5.0E7
+run=int[] a=in.ints(); in.check(a.length>=2 && a.length<=20,"数据尺寸无效。"); for(int x:a) in.range(x,0,100000000); int k=in.range(in.num(),1,60); for(int i=1;i<a.length;i++)in.check(a[i-1]<a[i],"位置必须严格递增。"); return s.minmaxGasDist(a,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public double minmaxGasDist(int[] stations, int k) { // 每段初始分成一份。重复 k 次，扫描各段用交叉相乘找出最大均分长度，把该段的份数加一。最后向上取整最大值。
+        //< __view.begin("").lane("stations",ARRAY,stations).show().quiz("输入数组长度是多少？", stations.length, "按输入顺序逐个计数。").step(START, "每多一座站，先把当前最长的一组等分段重新均分，观察瓶颈如何变化。");
+        int n = stations.length; // 读取元素个数。
+        //> __view.begin("").lane("stations",ARRAY,stations).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        long unit = 10000000; // 将长度放大到千万分之一刻度。
+        //> __view.begin("").scalar("unit",unit).show().step(UPDATE_VARIABLE, "将长度放大到千万分之一刻度。");
+        int m = n - 1; // 相邻原站之间共有这么多段。
+        //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "相邻原站之间共有这么多段。");
+        int[] gap = new int[m]; // 存储原始间距。
+        //> __view.begin("").lane("gap",ARRAY,gap).show().step(UPDATE_VARIABLE, "存储原始间距。");
+        int[] parts = new int[m]; // 记录每段分成的份数。
+        //> __view.begin("").lane("parts",ARRAY,parts).show().step(UPDATE_VARIABLE, "记录每段分成的份数。");
+        for (int i = 0; i < m; ++i) { // 逐段初始化。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "逐段初始化。");
+            gap[i] = stations[i + 1] - stations[i]; // 计算相邻站距离。
+            //> __view.begin("").lane("gap",ARRAY,gap,"i",i).show().step(WRITE, "计算相邻站距离。");
+            parts[i] = 1; // 初始每个间距只有一份。
+            //> __view.begin("").lane("parts",ARRAY,parts,"i",i).show().step(WRITE, "初始每个间距只有一份。");
+        }
+        int best = 0; // 当前最大平均间距的下标。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "当前最大平均间距的下标。");
+        for (int step = 0; step < k + 1; ++step) { // 最后一次扫描只查最大值。
+        //> __view.begin("").scalar("step",step).show().step(ENTER_LOOP, "最后一次扫描只查最大值。");
+            best = 0; // 从第一段重新比较。
+            //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "从第一段重新比较。");
+            for (int i = 1; i < m; ++i) { // 比较各段的均分长度。
+                //< __view.begin("").lane("gap",ARRAY,gap,"i",i,"best",best).lane("parts",ARRAY,parts,"i",i,"best",best).show().step(COMPARE, "交叉相乘比较两个平均值。");
+                if ((long) gap[i] * parts[best] > (long) gap[best] * parts[i]) { // 交叉相乘比较两个平均值。
+                    best = i; // 更大的均分长度成为新瓶颈。
+                    //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "更大的均分长度成为新瓶颈。");
+                }
+            }
+            //< __view.begin("").scalar("step",step).scalar("k",k).show().step(COMPARE, "还有新站可以分配吗？");
+            if (step < k) { // 还有新站可以分配吗？
+                parts[best] += 1; // 为当前瓶颈多分一份。
+                //> __view.begin("").lane("parts",ARRAY,parts,"best",best).show().step(WRITE, "为当前瓶颈多分一份。");
+            }
+        }
+        long ticks = (unit * gap[best] + parts[best] - 1) / parts[best]; // 对最终最大均分长度向上取整。
+        //> __view.begin("").scalar("ticks",ticks).scalar("best",best).show().step(UPDATE_VARIABLE, "对最终最大均分长度向上取整。");
+        //< __view.begin("").scalar("ticks",ticks).show().step(RETURN_FUNCTION, "把整数刻度还原为距离。");
+        return ticks / 10000000.0; // 把整数刻度还原为距离。
+    }

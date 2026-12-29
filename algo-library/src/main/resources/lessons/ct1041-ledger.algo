@@ -1,0 +1,80 @@
+name=在二叉树中分配硬币 · 按层编号后逆序汇总
+topics=二叉树
+format=一行输入紧凑层序，空位写 null。输出最少移动次数。
+boundary=课堂限制至多 63 个层序位置，硬币数均非负且总和等于节点数，空树 [] 按零次处理。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int distributeCoins(TreeNode root) {\n    if (root==null) {\n        return 0;\n    }\n    List<TreeNode> order=new ArrayList<>();\n    List<Integer> parent=new ArrayList<>();\n    List<Integer> net=new ArrayList<>();\n    order.add(root);\n    parent.add(-1);\n    int i=0;\n    while (i<order.size()) {\n        TreeNode node=order.get(i);\n        net.add(node.val-1);\n        if (node.left!=null) {\n            order.add(node.left);\n            parent.add(i);\n        }\n        if (node.right!=null) {\n            order.add(node.right);\n            parent.add(i);\n        }\n        i++;\n    }\n    int moves=0;\n    while (i>1) {\n        i--;\n        int p=parent.get(i);\n        int delta=net.get(i);\n        moves+=Math.abs(delta);\n        net.set(p,net.get(p)+delta);\n    }\n    return moves;\n}
+lc=979
+difficulty=2
+slug=distribute-coins-in-binary-tree
+scene=按层给每个节点建立账户，初始余额等于它有的硬币减一。孩子结清之后，再把净余额归入父亲。
+pre=层序表里父节点的下标一定小于孩子，因此逆序处理可先完成所有后代。
+idea=记录各节点父下标与初始盈亏。倒序逐个把余额加到父账，并按绝对值统计跨边移动。
+proof=倒序结算某一项时，后代余额已经全部汇入，所以当前余额就是整棵子树的净余量。子树与外界只有一条边，这一缺口必须补足或送出。先收多余再分配缺口即可逐边达到下界。
+vars=order 按层保存节点，parent 记录父下标，net 是尚未转交的余额，moves 为总移动次数。
+invariant=反向处理到 i 时，所有编号大于 i 的子树都已向上缴交完整余额，经过的边只收费一次。
+time=O(n)，建表和反向汇总各扫描一次。
+space=O(n)，用三个线性表代替递归调用栈。
+mistakes=根没有通往父亲的边，反向汇总应在编号一处结束。空树需要直接返回零。
+pitch=把树摊成父下标表，从后向前做带符号加法，每次转账的绝对值累加进答案。
+case=3 0 0 => 2
+case=0 3 0 => 3
+case=1 => 0
+case=0 null 0 null 3 => 3
+case=[] => 0
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 0, 63); int diff=0; for(String a:rootTokens) if(!a.equals("null")) diff+=Integer.parseInt(a)-1; in.check(diff==0,"硬币总数应等于节点数。"); return s.distributeCoins(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int distributeCoins(TreeNode root) { // 统计每条边必须搬运的硬币数。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "空树不需要任何移动。");
+        if (root==null) { // 空树不需要任何移动。
+            //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "直接返回零。");
+            return 0; // 直接返回零。
+        }
+        List<TreeNode> order=new ArrayList<>(); // 准备节点表。
+        List<Integer> parent=new ArrayList<>(); // 准备父编号表。
+        List<Integer> net=new ArrayList<>(); // 准备余额表。
+        order.add(root); // 根占据编号零。
+        parent.add(-1); // 根没有父亲。
+        int i=0; // 从根开始。
+        //< __view.begin("").scalar("i", i).lane("parent", ARRAY, parent).show().step(COMPARE, "按层展开所有节点。");
+        while (i<order.size()) { // 按层展开所有节点。
+            TreeNode node=order.get(i); // 读出本轮节点。
+            //> __view.begin("").node("node", node).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "读出本轮节点。");
+            net.add(node.val-1); // 每人先预留一枚。
+            //> __view.begin("").node("node", node).lane("net", ARRAY, net, "i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("本节点的初始余额是多少？", node.val-1, "每人先预留一枚。").step(INSERT, "每人先预留一枚。");
+            if (node.left!=null) { // 登记左侧的真实孩子。
+                order.add(node.left); // 让孩子排在父亲后面。
+                parent.add(i); // 记录父下标。
+                //> __view.begin("").lane("parent", ARRAY, parent).scalar("i", i).show().step(WRITE, "记录父下标。");
+            }
+            if (node.right!=null) { // 登记右侧的真实孩子。
+                order.add(node.right); // 让孩子排在父亲后面。
+                parent.add(i); // 记录父下标。
+                //> __view.begin("").lane("parent", ARRAY, parent).scalar("i", i).show().step(WRITE, "记录父下标。");
+            }
+            i++; // 继续按层展开。
+            //> __view.begin("").scalar("i", i).show().step(MOVE_POINTER, "继续按层展开。");
+        }
+        int moves=0; // 开始反向结算。
+        //< __view.begin("").lane("net", ARRAY, net).scalar("i", i).show().step(COMPARE, "根没有父边，无需向上转交。");
+        while (i>1) { // 根没有父边，无需向上转交。
+            i--; // 从最后一个非根节点开始。
+            //> __view.begin("").lane("net", ARRAY, net, "i", i).show().step(MOVE_POINTER, "从最后一个非根节点开始。");
+            int p=parent.get(i); // 查找父编号。
+            //> __view.begin("").lane("parent", ARRAY, parent, "i", i).scalar("p", p).show().step(READ, "查找父编号。");
+            int delta=net.get(i); // 当前余额已涵盖全部后代。
+            //> __view.begin("").scalar("delta", delta).lane("net", ARRAY, net, "i", i).show().step(READ, "当前余额已涵盖全部后代。");
+            moves+=Math.abs(delta); // 按绝对值结算父边。
+            //> __view.begin("").scalar("moves", moves).scalar("delta", delta).show().step(UPDATE_VARIABLE, "按绝对值结算父边。");
+            net.set(p,net.get(p)+delta); // 向父亲传递带符号的余额。
+            //> __view.begin("").lane("net", ARRAY, net, "p", p).scalar("delta", delta).show().step(WRITE, "向父亲传递带符号的余额。");
+        }
+        //< __view.begin("").scalar("moves", moves).lane("net", ARRAY, net).show().step(RETURN_FUNCTION, "所有父边都已结算。");
+        return moves; // 所有父边都已结算。
+    }

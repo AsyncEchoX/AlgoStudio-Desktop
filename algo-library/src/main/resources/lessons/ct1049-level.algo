@@ -1,0 +1,77 @@
+name=二叉树的堂兄弟节点 · 按层寻找目标父节点
+topics=二叉树
+format=第一行输入紧凑层序，缺位写 null。第二、三行分别输入 x 和 y。输出 true 或 false。
+boundary=课堂层序最多 63 个位置，节点值在 1 至 100 之间且唯一。两个目标不同且都存在，根不能成为堂兄弟节点。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic boolean isCousins(TreeNode root,int x,int y) {\n    if (root.val==x || root.val==y) {\n        return false;\n    }\n    Deque<TreeNode> q=new ArrayDeque<>();\n    q.add(root);\n    while (!q.isEmpty()) {\n        int width=q.size();\n        TreeNode px=null;\n        TreeNode py=null;\n        for (int i=0;i<width;i++) {\n            TreeNode node=q.remove();\n            TreeNode[] kids={node.left,node.right};\n            for (TreeNode child:kids) {\n                if (child!=null) {\n                    if (child.val==x) {\n                        px=node;\n                    }\n                    if (child.val==y) {\n                        py=node;\n                    }\n                    q.add(child);\n                }\n            }\n        }\n        if (px!=null || py!=null) {\n            return px!=null && py!=null && px!=py;\n        }\n    }\n    return false;\n}
+lc=993
+difficulty=1
+slug=cousins-in-binary-tree
+scene=同层的两个孩子可能是亲兄弟。检查这一层的父节点能同时判断深度和亲缘。
+pre=在每轮开始固定队列长度，这一轮取出的节点都处在同一层。
+idea=遍历一层父节点时查找其孩子中是否有两个目标。若出现任意一个目标，处理完整层后判断是否都出现且父亲不同。
+proof=同一轮看到的所有孩子深度相同。目标值唯一，一旦某轮只出现其中之一，另一个就不可能在这一深度。两个都出现时只需比较父节点身份。
+vars=q 保存待扫描节点，width 为本层宽度，px 和 py 分别是本轮发现的两个目标的父节点。
+invariant=每轮开始队列里只有同一深度的节点，两个父节点记录都重新置空。
+time=O(n)，每个节点至多入队出队一次。
+space=O(w)，队列最多容纳相邻两层的一部分，w 为最大层宽。
+mistakes=看到第一个目标不能立即返回失败，要等同一层的其余父节点全部查完。
+pitch=逐层查孩子并记父亲，首个命中目标的层处理完就能判定结果。
+case=1 2 3 null 4 null 5|4|5 => true
+case=1 2 3|2|3 => false
+case=1 2 null 3|2|3 => false
+case=1 2|1|2 => false
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 1, 100); Set<Integer> vals=new HashSet<>(); for(String token:rootTokens) if(!token.equals("null")) in.check(vals.add(Integer.parseInt(token)),"节点值不能重复。"); int x=in.num(); int y=in.num(); in.check(x!=y && vals.contains(x) && vals.contains(y),"两个目标应不同且都存在。"); return s.isCousins(root,x,y);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean isCousins(TreeNode root,int x,int y) { // 判断是否同层且父节点不同。
+        //< __view.begin("").node("root", root).scalar("x", x).scalar("y", y).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "根没有同深度的其他节点。");
+        if (root.val==x || root.val==y) { // 根没有同深度的其他节点。
+            //< __view.begin("").node("root", root).scalar("x", x).scalar("y", y).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "根不满足条件。");
+            return false; // 根不满足条件。
+        }
+        Deque<TreeNode> q=new ArrayDeque<>(); // 建立待处理节点队列。
+        //> __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "建立待处理节点队列。");
+        q.add(root); // 让根节点首先入队。
+        //> __view.begin("").lane("q", QUEUE, q).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "让根节点首先入队。");
+        //< __view.begin("").lane("q", QUEUE, q).show().step(COMPARE, "每轮检查一层父节点。");
+        while (!q.isEmpty()) { // 每轮检查一层父节点。
+            int width=q.size(); // 固定这一层的节点数量。
+            //> __view.begin("").scalar("width", width).lane("q", QUEUE, q).show().quiz("本轮要检查几个父节点？", width, "固定这一层的节点数量。").step(WRITE, "固定这一层的节点数量。");
+            TreeNode px=null; // 清空前一个深度的记录。
+            TreeNode py=null; // 第二个目标尚未发现。
+            for (int i=0;i<width;i++) { // 新加入的孩子只在下一轮处理。
+                TreeNode node=q.remove(); // 检查这个父亲的孩子。
+                //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "检查这个父亲的孩子。");
+                TreeNode[] kids={node.left,node.right}; // 按左右次序收集孩子。
+                for (TreeNode child:kids) { // 检查每个孩子位置。
+                    if (child!=null) { // 忽略空位。
+                        //< __view.begin("").node("child", child).scalar("x", x).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "是否遇到第一个目标。");
+                        if (child.val==x) { // 是否遇到第一个目标。
+                            px=node; // 保存第一个目标的父亲。
+                            //> __view.begin("").node("px", px).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "保存第一个目标的父亲。");
+                        }
+                        //< __view.begin("").node("child", child).scalar("y", y).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "是否遇到第二个目标。");
+                        if (child.val==y) { // 是否遇到第二个目标。
+                            py=node; // 保存第二个目标的父亲。
+                            //> __view.begin("").node("py", py).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "保存第二个目标的父亲。");
+                        }
+                        q.add(child); // 下层节点加入队尾。
+                        //> __view.begin("").lane("q", QUEUE, q).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "下层节点加入队尾。");
+                    }
+                }
+            }
+            //< __view.begin("").node("px", px).node("py", py).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "出现任一目标即可在本层结束时判定。");
+            if (px!=null || py!=null) { // 出现任一目标即可在本层结束时判定。
+                //< __view.begin("").node("px", px).node("py", py).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "同层均出现且父节点不同才成立。");
+                return px!=null && py!=null && px!=py; // 同层均出现且父节点不同才成立。
+            }
+        }
+        //< __view.begin("").scalar("x", x).scalar("y", y).show().step(RETURN_FUNCTION, "没有匹配的一层。");
+        return false; // 没有匹配的一层。
+    }

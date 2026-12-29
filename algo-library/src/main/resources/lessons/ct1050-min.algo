@@ -1,0 +1,64 @@
+name=删除重复的电子邮箱 · 分组保留最小编号
+topics=哈希表,基础算法
+format=两行分别输入人员编号数组和对应邮箱数组，空表两行都写 []。每条结果写编号、空格、邮箱，按编号升序输出列表。
+lc=196
+slug=delete-duplicate-emails
+difficulty=1
+boundary=演示 0 至 32 行。编号为互异正三十二位整数。邮箱采用简化的小写格式，长度最多 64，域名含点，地址按完整文本精确比较。程序只处理本地输入，不连接数据库。
+scene=同一个地址最后出现的记录却有最小编号，先遇到的那行该如何处理？
+pre=邮箱是分组键，同地址的编号最小值唯一。
+idea=先扫描所有记录，为每个邮箱保留已见的最小编号。再将原下标按编号排序，仅把编号与所属组最小值相同的记录加入保留表。
+proof=初始每组首次出现时最小值正确，以后遇到更小编号才替换，因此扫描后得到全组最小值。编号唯一使每组恰有一条记录被保留。
+vars=low 保存邮箱到最小编号的映射，order 按编号排列下标，out 表示删除后的记录。
+invariant=扫描前缀后，low 对每个出现过的地址都保存该前缀中最小编号。
+time=期望 O(n log n + nL)。哈希比较最长 L 个字符，排序使用整数编号。
+space=O(nL + n)。需保留分组表、下标顺序和输出行。
+mistakes=不要按出现顺序保留第一条。输出按编号排序，不能直接采用哈希表迭代顺序。
+pitch=我先分组求最小编号，再按编号筛掉不等于组内最小值的行。
+template=public List<String> deleteDuplicateEmails(int[] ids, String[] mail) {\n    int n = ids.length;\n    Map<String,Integer> low = new HashMap<>();\n    for (int i = 0; i < n; ++i) {\n        String key = mail[i];\n        if (!low.containsKey(key) || ids[i] < low.get(key)) {\n            low.put(key,ids[i]);\n        }\n    }\n    Integer[] order = new Integer[n];\n    for (int i = 0; i < n; ++i) {\n        order[i] = i;\n    }\n    Arrays.sort(order, Comparator.comparingInt(i -> ids[i]));\n    List<String> out = new ArrayList<>();\n    for (int i : order) {\n        if (ids[i] == low.get(mail[i])) {\n            String row = ids[i] + " " + mail[i];\n            out.add(row);\n        }\n    }\n    return out;\n}
+case=3 2 1|john@example.com bob@example.com john@example.com => [1 john@example.com, 2 bob@example.com]
+case=5 2 9|a@b.cc a@b.cc a@b.cc => [2 a@b.cc]
+case=[]|[] => []
+case=7|s@t.cn => [7 s@t.cn]
+case=10 3|x+y@abc.net x@abc.net => [3 x@abc.net, 10 x+y@abc.net]
+run=int[] ids=in.ints();String[] mail=in.words(); in.check(ids.length <= 32 && ids.length == mail.length,"两列长度不一致或过长。"); Set<Integer> seen=new HashSet<>();for(int id:ids)in.check(id>0&&seen.add(id),"编号需要为互异正整数。"); for(String t:mail)in.check(t.length()<=64&&t.matches("[a-z0-9._%+'-]+@[a-z0-9-]+([.][a-z0-9-]+)+"),"邮箱格式无效。"); return s.deleteDuplicateEmails(ids,mail);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> deleteDuplicateEmails(int[] ids, String[] mail) { // 先扫描所有记录，为每个邮箱保留已见的最小编号。再将原下标按编号排序，仅把编号与所属组最小值相同的记录加入保留表。
+        //< __view.begin("").lane("ids",ARRAY,ids).show().quiz("输入数组长度是多少？", ids.length, "按输入顺序逐个计数。").step(START, "同一个地址最后出现的记录却有最小编号，先遇到的那行该如何处理？");
+        int n = ids.length; // 读取元素个数。
+        //> __view.begin("").lane("ids",ARRAY,ids).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        Map<String,Integer> low = new HashMap<>(); // 为每个邮箱记录当前最小编号。
+        //> __view.begin("").lane("low",HASH,low).show().step(UPDATE_VARIABLE, "为每个邮箱记录当前最小编号。");
+        for (int i = 0; i < n; ++i) { // 按原顺序扫描记录。
+        //> __view.begin("").lane("ids",ARRAY,ids,"i",i).lane("mail",ARRAY,mail,"i",i).show().step(ENTER_LOOP, "按原顺序扫描记录。");
+            String key = mail[i]; // 取出分组键。
+            //> __view.begin("").scalar("key",key).show().step(UPDATE_VARIABLE, "取出分组键。");
+            //< __view.begin("").lane("low",HASH,low).scalar("key",key).show().step(COMPARE, "首次见到或找到更小编号吗？");
+            if (!low.containsKey(key) || ids[i] < low.get(key)) { // 首次见到或找到更小编号吗？
+                low.put(key,ids[i]); // 更新对应组的最小值。
+                //> __view.begin("").lane("low",HASH,low).show().step(UPDATE_VARIABLE, "更新对应组的最小值。");
+            }
+        }
+        Integer[] order = new Integer[n]; // 借助下标排序，保留原始记录。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "借助下标排序，保留原始记录。");
+        for (int i = 0; i < n; ++i) { // 登记各条记录的原始位置。
+            order[i] = i; // 保存当前下标。
+        }
+        Arrays.sort(order, Comparator.comparingInt(i -> ids[i])); // 按人员编号从小到大排列下标。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "按人员编号从小到大排列下标。");
+        List<String> out = new ArrayList<>(); // 逐项收集返回记录。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "逐项收集返回记录。");
+        for (int i : order) { // 核对当前人员是否保留。
+        //> __view.begin("").lane("ids",ARRAY,ids,"i",i).lane("mail",ARRAY,mail,"i",i).show().step(ENTER_LOOP, "核对当前人员是否保留。");
+            //< __view.begin("").lane("low",HASH,low).scalar("i",i).show().step(COMPARE, "是否为本邮箱的最小编号？");
+            if (ids[i] == low.get(mail[i])) { // 是否为本邮箱的最小编号？
+                String row = ids[i] + " " + mail[i]; // 拼接保留行的编号和地址。
+                //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "拼接保留行的编号和地址。");
+                out.add(row); // 把这条记录放入删除后的表。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "把这条记录放入删除后的表。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回按编号升序保留的记录。");
+        return out; // 返回按编号升序保留的记录。
+    }

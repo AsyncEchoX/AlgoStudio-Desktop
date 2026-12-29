@@ -1,0 +1,53 @@
+name=删列造序 II · 枚举保留列集合
+topics=字符串,技巧
+lc=955
+slug=delete-columns-to-make-sorted-ii
+difficulty=2
+format=一行输入用空格分隔的等长小写字符串，输出使各行按字典序非递减所需删除的最少列数。
+scene=把两列分别用一个二进制位表示，逐一比较保留零列、一列或两列的结果。
+pre=知道掩码的一位代表一列的取舍，比较字典序要在保留的列中寻找第一个不同字符。
+idea=枚举所有保留列的子集，对每一对相邻行找到最早的不同保留列。若无下降就更新最小删除数。
+proof=每个删列方案都对应唯一的保留掩码。首个不同保留字符决定每一对的顺序，所有相邻行均非递减正是整组有序的条件。
+vars=mask 标记保留列，order 记录当前相邻行的首次差异，best 是目前合法方案最少删除数。
+invariant=检查完一个掩码后，best 是所有已检查方案中可以实现的最少删列数。
+time=O(2^m·nm)，m 为列数，逐一枚举保留集合并比较相邻行。
+space=O(1)，只按位读取，不生成删列后的新字符串。
+boundary=空掩码相当于保留空串，全部相等始终合法。
+mistakes=找到第一处不同后必须停止更新该行对的顺序，后续字符不能覆盖之前的决定。
+pitch=我从所有保留列集合出发，用首次差异检验相邻行顺序，小列数时可以完整验证每一个删列方案。
+template=public int minDeletionSize(String[] strs) {\n    int n = strs.length;\n    int m = strs[0].length();\n    int size = 1 << m;\n    int best = m;\n    for (int mask = 0; mask < size; ++mask) {\n        boolean ok = true;\n        for (int i = 1; i < n; ++i) {\n            int order = 0;\n            for (int j = 0; j < m; ++j) {\n                if (order == 0 && (mask & (1 << j)) != 0) {\n                    order = strs[i - 1].charAt(j) - strs[i].charAt(j);\n                }\n            }\n            if (order > 0) {\n                ok = false;\n            }\n        }\n        if (ok) {\n            int kept = Integer.bitCount(mask);\n            best = Math.min(best, m - kept);\n        }\n    }\n    return best;\n}
+case=ca bb ac => 1
+case=xc yb za => 0
+case=zyx wvu tsr => 3
+case=aa aa => 0
+run=String[] a=in.words(); in.range(a.length,1,24); for(String w:a) in.check(w.matches("[a-z]{1,10}"),"请检查单词字符与长度。"); for(String w:a) in.check(w.length()==a[0].length(),"请保持单词等长。"); return s.minDeletionSize(a);
+%%
+    public int minDeletionSize(String[] strs) { // 枚举保留列集合。
+        int n = strs.length; // 记录单词数量。
+        //> t.row("首行",strs[0]).var("行数",n).step(START,"记录单词数量。");
+        int m = strs[0].length(); // 读取列数。
+        int size = 1 << m; // 每一列对应掩码中的一位。
+        int best = m; // 删除全部列一定可行。
+        for (int mask = 0; mask < size; ++mask) { // 枚举保留列的所有选择。
+            boolean ok = true; // 默认所有行均有序。
+            for (int i = 1; i < n; ++i) { // 逐对比较相邻行。
+                int order = 0; // 零表示尚无差异。
+                for (int j = 0; j < m; ++j) { // 依次考察字符。
+                    if (order == 0 && (mask & (1 << j)) != 0) { // 只读首个差异之前的保留列。
+                        order = strs[i - 1].charAt(j) - strs[i].charAt(j); // 按字符差记录比较结果。
+                    }
+                }
+                if (order > 0) { // 上一行排在下一行之后。
+                    ok = false; // 当前保留集合不可行。
+                }
+            }
+            //< t.quiz("当前保留方案可行吗？",ok,"相邻两行都不能在首个不同保留列出现下降。").step(COMPARE,"检查所有相邻关系。");
+            if (ok) { // 检查所有相邻关系。
+                int kept = Integer.bitCount(mask); // 统计保留列数。
+                best = Math.min(best, m - kept); // 保留越多就删得越少。
+                //> t.var("保留掩码",mask).var("删除数",best).step(UPDATE_VARIABLE,"保留越多就删得越少。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

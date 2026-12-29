@@ -2908,6 +2908,38 @@ public final class RandomInputs {
             case "ct1032-sorted-bst" -> sample("sorted-bst");
             case "ct1034-queue" -> lines("-1 0 0 1 2",line(pick(0,9),pick(0,9),pick(0,9),0,0));
             case "ct1035-root" -> Integer.toString(pick(1,100000));
+            case "ct1043-ends" -> lines(line(sorted(length(),false)),pick(-3,3),pick(-5,5),pick(-3,3));
+            case "ct1044-greedy" -> {
+                var q=new StringJoiner(" ");
+                for(int i=0;i<5;i++) q.add("0."+pick(100,999));
+                yield lines(q.toString(),pick(0,5));
+            }
+            case "ct1047-pairs" -> {
+                var q=new StringJoiner(" ");
+                for(int i=0;i<4;i++) q.add(word("abc",5));
+                yield q.toString();
+            }
+            case "ct1048-hash" -> lines(line(values(length(),-3,4)),pick(-2,2));
+            case "ct1042-scale" -> {
+                int[] a=distinct(pick(3,8),0,40);
+                Arrays.sort(a);
+                yield lines(line(a),pick(1,10));
+            }
+            case "ct1046-small" -> {
+                int[] a=values(8,-5,5);
+                if(pick(0,1)==1)for(int i=1;i<a.length;i+=2)a[i]=2*a[i-1];
+                shuffle(a);
+                yield line(a);
+            }
+            case "ct1050-min" -> {
+                int n=length();
+                var mail=new StringJoiner(" ");
+                for(int i=0;i<n;i++)mail.add(word("abc",1)+"@example.com");
+                yield lines(line(distinct(n,1,30)),mail.toString());
+            }
+            case "ct1041-balance" -> { int x=pick(0,3); yield line(x,3-x,0); }
+            case "ct1045-turn" -> lines(line(values(length(),1,8)),line(values(length(),1,8)));
+            case "ct1049-level" -> lines("1 2 3 4 5 6 7",4,pick(1,3)+4);
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

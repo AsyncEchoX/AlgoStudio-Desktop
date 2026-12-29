@@ -1,0 +1,64 @@
+name=二叉树的堂兄弟节点 · 递归记录父值和深度
+topics=二叉树
+format=第一行输入紧凑层序，缺位写 null。第二、三行分别输入 x 和 y。输出 true 或 false。
+boundary=课堂层序最多 63 个位置，节点值在 1 至 100 之间且唯一。两个目标不同且都存在，根不能成为堂兄弟节点。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic boolean isCousins(TreeNode root,int x,int y) {\n    int[] depth=new int[2];\n    int[] parent=new int[2];\n    int count=visit(root,0,0,x,y,depth,parent);\n    return count==2 && depth[0]==depth[1] && parent[0]!=parent[1];\n}\nprivate int visit(TreeNode node,int d,int prev,int x,int y,int[] depth,int[] parent) {\n    if (node==null) {\n        return 0;\n    }\n    int count=0;\n    if (node.val==x || node.val==y) {\n        int i=node.val==x ? 0 : 1;\n        depth[i]=d;\n        parent[i]=prev;\n        count=1;\n    }\n    count+=visit(node.left,d+1,node.val,x,y,depth,parent);\n    count+=visit(node.right,d+1,node.val,x,y,depth,parent);\n    return count;\n}
+lc=993
+difficulty=1
+slug=cousins-in-binary-tree
+scene=分别给两个目标记下家长和所处层数。即使它们在完全不同的分支，也可直接比较。
+pre=进入孩子时，深度比父亲多一。节点值唯一，所以父值能够标识父节点。
+idea=深度优先遍历，遇到目标时写入对应的深度和父值。遍历结束后比较两组记录。
+proof=根深度为零，递归参数每下行一条边加一，并传入上一个节点的值，故每条记录都准确。两个目标恰好各遇到一次，最终比较正是题目的定义。
+vars=depth 和 parent 的两个格子分别对应 x、y，d 是当前深度，prev 是父值，count 是已遇到的目标数。
+invariant=一次调用返回其子树中的目标个数，已经访问过的目标均已记录完整信息。
+time=O(n)，每个节点恰好访问一次。
+space=O(h)，递归栈与树高有关，仅额外存储两份目标信息。
+mistakes=父节点不同还要同时满足深度相同。根用零作父值，避免与真实节点编号冲突。
+pitch=递归携带深度和父值，只保存两个目标的信息，最后同时比较两个条件。
+case=1 2 3 null 4 null 5|4|5 => true
+case=1 2 3|2|3 => false
+case=1 2 null 3|2|3 => false
+case=1 2|1|2 => false
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 1, 100); Set<Integer> vals=new HashSet<>(); for(String token:rootTokens) if(!token.equals("null")) in.check(vals.add(Integer.parseInt(token)),"节点值不能重复。"); int x=in.num(); int y=in.num(); in.check(x!=y && vals.contains(x) && vals.contains(y),"两个目标应不同且都存在。"); return s.isCousins(root,x,y);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean isCousins(TreeNode root,int x,int y) { // 判断是否同层且父节点不同。
+        //< __view.begin("").node("root", root).scalar("x", x).scalar("y", y).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "准备两份深度记录。");
+        int[] depth=new int[2]; // 准备两份深度记录。
+        int[] parent=new int[2]; // 按目标顺序记录父值。
+        int count=visit(root,0,0,x,y,depth,parent); // 扫描全部节点。
+        //> __view.begin("").scalar("count", count).lane("depth", ARRAY, depth).lane("parent", ARRAY, parent).show().step(READ, "扫描全部节点。");
+        //< __view.begin("").lane("depth", ARRAY, depth).lane("parent", ARRAY, parent).show().step(RETURN_FUNCTION, "同时检查深度与父节点。");
+        return count==2 && depth[0]==depth[1] && parent[0]!=parent[1]; // 同时检查深度与父节点。
+    }
+    private int visit(TreeNode node,int d,int prev,int x,int y,int[] depth,int[] parent) { // 统计子树中的目标数。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).scalar("prev", prev).scalar("d", d).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空树没有目标。");
+        if (node==null) { // 空树没有目标。
+            //< __view.begin("").scalar("d", d).show().leave(0).step(RETURN_FUNCTION, "返回零个目标。");
+            return 0; // 返回零个目标。
+        }
+        int count=0; // 尚未命中目标。
+        //< __view.begin("").node("node", node).scalar("x", x).scalar("y", y).scalar("d", d).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "只记录目标节点。");
+        if (node.val==x || node.val==y) { // 只记录目标节点。
+            int i=node.val==x ? 0 : 1; // 根据命中目标选择记录位置。
+            //> __view.begin("").scalar("i", i).scalar("d", d).scalar("prev", prev).show().quiz("该目标的深度是多少？", d, "根据命中目标选择记录位置。").step(WRITE, "根据命中目标选择记录位置。");
+            depth[i]=d; // 记录深度。
+            //> __view.begin("").lane("depth", ARRAY, depth, "i", i).show().step(WRITE, "记录深度。");
+            parent[i]=prev; // 记录直属父值。
+            //> __view.begin("").lane("parent", ARRAY, parent, "i", i).show().step(WRITE, "记录直属父值。");
+            count=1; // 计入当前目标。
+        }
+        count+=visit(node.left,d+1,node.val,x,y,depth,parent); // 统计左侧命中。
+        //> __view.begin("").scalar("count", count).scalar("d", d).show().step(UPDATE_VARIABLE, "统计左侧命中。");
+        count+=visit(node.right,d+1,node.val,x,y,depth,parent); // 统计右侧命中。
+        //> __view.begin("").scalar("count", count).scalar("d", d).show().step(UPDATE_VARIABLE, "统计右侧命中。");
+        //< __view.begin("").scalar("count", count).show().leave(count).step(RETURN_FUNCTION, "交回本子树目标总数。");
+        return count; // 交回本子树目标总数。
+    }

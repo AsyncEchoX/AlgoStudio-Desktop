@@ -1,0 +1,60 @@
+name=最小化去加油站的最大距离 · 整数刻度二分
+topics=基础算法,贪心
+format=第一行输入原站位置数组，第二行输入新增站数 k。输出最小化后的最大间距。
+lc=774
+slug=minimize-max-distance-to-gas-station
+difficulty=3
+boundary=演示有 2 至 20 座原站，位置为零至一亿的整数。新增站数 k 为 1 至 60。输出向上取整到千万分之一距离单位的结果，允许省略末尾零。
+scene=给最长间距设定一个上限，怎样计算每个旧区间最少要加几座站？
+pre=长度为 D 的间距均分成 t 段时，最大子段的最小值为 D 除以 t。
+idea=把距离放大千万倍，在正整数范围二分最大间距。对每个原区间，用放大后长度减一再整除候选上限，累加最少新增数。
+proof=均分可达平均值，下限要求段数至少是长度除以上限向上取整。减去原有的一段恰等于长度减一再整除。所需站数单调不增，首个可行刻度超出真实最优值不足千万分之一。
+vars=unit 是放大倍数，lo 和 hi 限定候选刻度，mid 是本轮间距，need 是最少新增站数。
+invariant=每轮开始时最小可行整数刻度在闭区间内，右端一定可行。
+time=O(n log(D × unit))。D 为原站总跨度，每次判定扫描全部间距。
+space=O(1)。只保留整数边界、当前长度和所需站数。
+mistakes=长度恰好整除上限时要少加一座站。乘法先扩展为宽整数，避免放大后溢出。
+pitch=我固定最大间距反推站数，用整数刻度二分找第一个可行值，最后再恢复距离单位。
+template=public double minmaxGasDist(int[] stations, int k) {\n    int n = stations.length;\n    long unit = 10000000;\n    long lo = 1;\n    long hi = unit * (stations[n - 1] - stations[0]);\n    while (lo < hi) {\n        long mid = (lo + hi) / 2;\n        long need = 0;\n        for (int i = 1; i < n; ++i) {\n            long length = unit * (stations[i] - stations[i - 1]);\n            need += (length - 1) / mid;\n        }\n        if (need > k) {\n            lo = mid + 1;\n        }\n        else {\n            hi = mid;\n        }\n    }\n    return lo / 10000000.0;\n}
+case=0 10 14|1 => 5.0
+case=0 10|2 => 3.3333334
+case=0 1 2 3|3 => 0.5
+case=0 5 10|1 => 5.0
+case=0 100000000|1 => 5.0E7
+run=int[] a=in.ints(); in.check(a.length>=2 && a.length<=20,"数据尺寸无效。"); for(int x:a) in.range(x,0,100000000); int k=in.range(in.num(),1,60); for(int i=1;i<a.length;i++)in.check(a[i-1]<a[i],"位置必须严格递增。"); return s.minmaxGasDist(a,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public double minmaxGasDist(int[] stations, int k) { // 把距离放大千万倍，在正整数范围二分最大间距。对每个原区间，用放大后长度减一再整除候选上限，累加最少新增数。
+        //< __view.begin("").lane("stations",ARRAY,stations).show().quiz("输入数组长度是多少？", stations.length, "按输入顺序逐个计数。").step(START, "给最长间距设定一个上限，怎样计算每个旧区间最少要加几座站？");
+        int n = stations.length; // 读取元素个数。
+        //> __view.begin("").lane("stations",ARRAY,stations).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        long unit = 10000000; // 将长度放大到千万分之一刻度。
+        //> __view.begin("").scalar("unit",unit).show().step(UPDATE_VARIABLE, "将长度放大到千万分之一刻度。");
+        long lo = 1; // 从最小正刻度开始。
+        //> __view.begin("").scalar("lo",lo).show().step(UPDATE_VARIABLE, "从最小正刻度开始。");
+        long hi = unit * (stations[n - 1] - stations[0]); // 原站总跨度一定可行。
+        //> __view.begin("").scalar("hi",hi).show().step(UPDATE_VARIABLE, "原站总跨度一定可行。");
+        while (lo < hi) { // 继续缩小间距范围。
+        //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(ENTER_LOOP, "继续缩小间距范围。");
+            long mid = (lo + hi) / 2; // 尝试当前间距上限。
+            //> __view.begin("").scalar("mid",mid).show().step(UPDATE_VARIABLE, "尝试当前间距上限。");
+            long need = 0; // 清空本轮所需站数。
+            //> __view.begin("").scalar("need",need).show().step(UPDATE_VARIABLE, "清空本轮所需站数。");
+            for (int i = 1; i < n; ++i) { // 依次检查每段原间距。
+                long length = unit * (stations[i] - stations[i - 1]); // 求放大后的间距。
+                need += (length - 1) / mid; // 减一后整除，得到最少新增站数。
+                //> __view.begin("").scalar("length",length).scalar("mid",mid).scalar("need",need).show().step(UPDATE_VARIABLE, "减一后整除，得到最少新增站数。");
+            }
+            //< __view.begin("").scalar("need",need).scalar("k",k).show().step(COMPARE, "是否用站过多？");
+            if (need > k) { // 是否用站过多？
+                lo = mid + 1; // 必须放宽间距限制。
+                //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "必须放宽间距限制。");
+            }
+            else { // 当前间距已经可行。
+                hi = mid; // 继续尝试更小的可行值。
+                //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "继续尝试更小的可行值。");
+            }
+        }
+        //< __view.begin("").scalar("lo",lo).show().step(RETURN_FUNCTION, "把整数刻度还原为距离。");
+        return lo / 10000000.0; // 把整数刻度还原为距离。
+    }

@@ -1,0 +1,72 @@
+name=二倍数对数组 · 绝对值递增匹配双倍
+topics=贪心,哈希表
+format=一行输入空格分隔的整数数组，输出是否能完整配对的布尔值。
+lc=954
+slug=array-of-doubled-pairs
+difficulty=2
+boundary=演示长度为 2 至 40 的偶数数组，值在负十万至十万之间。元素可以重复和为负，零只可与另一个零配对。只需判定是否存在合法重排。
+scene=从绝对值最小的数开始，为它寻找一个尚未被使用的双倍值。
+pre=若非零数是某数的两倍，则另一半的绝对值更小。
+idea=统计每个整数的剩余次数，按绝对值从小到大访问。每次先消耗当前数，再检查并消耗它的双倍值，已经用完的数直接跳过。
+proof=剩余绝对值最小的非零数不可能被当作两倍项，只能与双倍值成对。零只能配零。因此每次都执行必要的配对，失败就意味着无解。
+vars=freq 是剩余频数，order 保存按绝对值排序的下标，x 和 y 是本轮配对值。
+invariant=已消耗的记录恰好形成合法数对，剩余频数精确记录未匹配元素。
+time=期望 O(n log n)。排序占主导，每步哈希访问期望常数时间。
+space=O(n)。频数表和排序下标各至多 n 项。
+mistakes=负数不能按数值升序直接寻找两倍。零要先减去自身，才能检查是否还剩第二个零。
+pitch=我按绝对值从小到大消耗每个数和它的两倍，找不到必需的另一半就返回假。
+template=public boolean canReorderDoubled(int[] nums) {\n    int n = nums.length;\n    int[] absolute = new int[n];\n    for (int i = 0; i < n; ++i) {\n        absolute[i] = Math.abs(nums[i]);\n    }\n    Integer[] order = new Integer[n];\n    for (int i = 0; i < n; ++i) {\n        order[i] = i;\n    }\n    Arrays.sort(order, Comparator.comparingInt(i -> absolute[i]));\n    Map<Integer,Integer> freq = new HashMap<>();\n    for (int x : nums) {\n        freq.merge(x,1,Integer::sum);\n    }\n    for (int i : order) {\n        int x = nums[i];\n        if (freq.get(x) > 0) {\n            freq.put(x, freq.get(x) - 1);\n            int y = 2 * x;\n            if (freq.getOrDefault(y,0) == 0) {\n                return false;\n            }\n            freq.put(y, freq.get(y) - 1);\n        }\n    }\n    return true;\n}
+case=4 -2 2 -4 => true
+case=3 1 3 6 => false
+case=0 0 => true
+case=0 1 => false
+case=-2 -4 -4 -8 => true
+run=int[] a=in.ints(); in.check(a.length>=2 && a.length<=40,"数据尺寸无效。"); for(int x:a) in.range(x,-100000,100000); in.check(a.length % 2 == 0,"需要偶数个数。"); return s.canReorderDoubled(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canReorderDoubled(int[] nums) { // 统计每个整数的剩余次数，按绝对值从小到大访问。每次先消耗当前数，再检查并消耗它的双倍值，已经用完的数直接跳过。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "从绝对值最小的数开始，为它寻找一个尚未被使用的双倍值。");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] absolute = new int[n]; // 建立绝对值排序键。
+        //> __view.begin("").lane("absolute",ARRAY,absolute).show().step(UPDATE_VARIABLE, "建立绝对值排序键。");
+        for (int i = 0; i < n; ++i) { // 计算各项到零的距离。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "计算各项到零的距离。");
+            absolute[i] = Math.abs(nums[i]); // 保留原数，另存绝对值。
+            //> __view.begin("").lane("absolute",ARRAY,absolute,"i",i).show().step(WRITE, "保留原数，另存绝对值。");
+        }
+        Integer[] order = new Integer[n]; // 借助下标排序，保留原始记录。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "借助下标排序，保留原始记录。");
+        for (int i = 0; i < n; ++i) { // 登记各条记录的原始位置。
+            order[i] = i; // 保存当前下标。
+        }
+        Arrays.sort(order, Comparator.comparingInt(i -> absolute[i])); // 按绝对值由小到大排列原下标。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "按绝对值由小到大排列原下标。");
+        Map<Integer,Integer> freq = new HashMap<>(); // 保存每个数剩余的可用次数。
+        //> __view.begin("").lane("freq",HASH,freq).show().step(UPDATE_VARIABLE, "保存每个数剩余的可用次数。");
+        for (int x : nums) { // 登记全部数字。
+            freq.merge(x,1,Integer::sum); // 当前数可用次数加一。
+            //> __view.begin("").lane("freq",HASH,freq).show().step(UPDATE_VARIABLE, "当前数可用次数加一。");
+        }
+        for (int i : order) { // 优先处理绝对值小的数。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "优先处理绝对值小的数。");
+            int x = nums[i]; // 取出当前原值。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "取出当前原值。");
+            //< __view.begin("").scalar("x",x).lane("freq",HASH,freq).show().step(COMPARE, "它是否仍有剩余？");
+            if (freq.get(x) > 0) { // 它是否仍有剩余？
+                freq.put(x, freq.get(x) - 1); // 先消耗自身，防止一个零被用两次。
+                //> __view.begin("").lane("freq",HASH,freq).show().step(UPDATE_VARIABLE, "先消耗自身，防止一个零被用两次。");
+                int y = 2 * x; // 确定必须匹配的双倍值。
+                //> __view.begin("").scalar("x",x).scalar("y",y).show().step(UPDATE_VARIABLE, "确定必须匹配的双倍值。");
+                //< __view.begin("").scalar("y",y).lane("freq",HASH,freq).show().step(COMPARE, "对应的双倍值用完了吗？");
+                if (freq.getOrDefault(y,0) == 0) { // 对应的双倍值用完了吗？
+                    //< __view.begin("").scalar("x",x).scalar("y",y).show().step(RETURN_FUNCTION, "缺少必要配对。");
+                    return false; // 缺少必要配对。
+                }
+                freq.put(y, freq.get(y) - 1); // 再消耗双倍值完成配对。
+                //> __view.begin("").lane("freq",HASH,freq).show().step(UPDATE_VARIABLE, "再消耗双倍值完成配对。");
+            }
+        }
+        //< __view.begin("").lane("nums",ARRAY,nums).show().step(RETURN_FUNCTION, "所有元素都已配对。");
+        return true; // 所有元素都已配对。
+    }

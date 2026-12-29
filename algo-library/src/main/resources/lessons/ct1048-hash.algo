@@ -1,0 +1,41 @@
+name=最长定差子序列 · 按末值压缩状态
+topics=哈希表,动态规划
+lc=1218
+slug=longest-arithmetic-subsequence-of-given-difference
+difficulty=2
+format=首行输入整数数组，次行输入指定的相邻差值。输出符合条件的最长子序列长度。
+scene=遇到五且公差为负二时，回头寻找哪一个值能作为它的前驱。
+pre=知道定差子序列的前驱值可由当前值减去公差得到，理解按值合并前缀状态。
+idea=记录每种末值对应的最长链长度，读入新数时先查它的唯一前驱，再把长度加一写回当前值。
+proof=任意可接前缀必以该前驱值结尾。较长的同末值链始终可以替代较短的，且随扫描推进前驱最优长度不会下降，因此直接写入不会丢失更优结果。
+vars=dp 把末值映射到长度，prev 为所需前驱，best 保存最长链。
+invariant=读完每个元素，表中每个出现过的末值都有当前前缀中的最长定差链长度。
+time=平均 O(n)，每项常数次哈希操作。
+space=O(n)，最多记录每个不同值一次。
+boundary=差为零时读取和写入同一键，必须先读旧长度。
+mistakes=负公差时前驱比当前数大，不可用绝对差替代有向差。
+pitch=我把所有相同末值的链压成最优长度，利用前驱值唯一的条件，每读一个数就能直接接在最佳前驱后面。
+template=public int longestSubsequence(int[] arr, int difference) {\n    int n = arr.length;\n    Map<Integer, Integer> dp = new HashMap<>();\n    int best = 0;\n    for (int i = 0; i < n; ++i) {\n        int x = arr[i];\n        int prev = x - difference;\n        int size = dp.getOrDefault(prev, 0) + 1;\n        dp.put(x, size);\n        best = Math.max(best, size);\n    }\n    return best;\n}
+case=1 5 7 8 5 3 4 2 1|-2 => 4
+case=1 2 3 4|1 => 4
+case=1 3 5 7|1 => 1
+case=2 2 2|0 => 3
+run=int[] a=in.ints(); in.range(a.length,1,100); for(int z:a) in.range(z,-10000,10000); int b=in.range(in.num(),-10000,10000); return s.longestSubsequence(a, b);
+%%
+    public int longestSubsequence(int[] arr, int difference) { // 按末值压缩状态。
+        int n = arr.length; // 记录输入长度。
+        //> t.row("数组",arr).var("n",n).step(START,"记录输入长度。");
+        Map<Integer, Integer> dp = new HashMap<>(); // 按末值记录链长。
+        int best = 0; // 尚未读取元素。
+        for (int i = 0; i < n; ++i) { // 依次读入原数组。
+            int x = arr[i]; // 取当前末项。
+            int prev = x - difference; // 确定唯一可能的前驱。
+            //< t.quiz("此前出现过可连接的前驱吗？",dp.containsKey(prev),"只有末值等于当前值减公差时才能接续。").step(COMPARE,"无前驱时从单项开始。");
+            int size = dp.getOrDefault(prev, 0) + 1; // 无前驱时从单项开始。
+            dp.put(x, size); // 记录当前末值的最长长度。
+            best = Math.max(best, size); // 更新所有末值中的最大长度。
+            //> t.row("数组",arr).focus(i).var("前驱值",prev).var("链长",size).var("最佳",best).step(UPDATE_VARIABLE,"更新所有末值中的最大长度。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

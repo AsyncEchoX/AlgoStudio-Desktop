@@ -1,0 +1,63 @@
+name=删除重复的电子邮箱 · 排除存在更小同址行的记录
+topics=哈希表,基础算法
+format=两行分别输入人员编号数组和对应邮箱数组，空表两行都写 []。每条结果写编号、空格、邮箱，按编号升序输出列表。
+lc=196
+slug=delete-duplicate-emails
+difficulty=1
+boundary=演示 0 至 32 行。编号为互异正三十二位整数。邮箱采用简化的小写格式，长度最多 64，域名含点，地址按完整文本精确比较。程序只处理本地输入，不连接数据库。
+scene=针对当前记录寻找一条能证明它应该被删除的同邮箱记录。
+pre=编号唯一，当前记录不是组内最小值，当且仅当存在同地址且编号更小的一行。
+idea=按编号升序排列行下标，逐行检查原表。发现同邮箱的小编号记录就标为删除，找不到才加入结果。
+proof=有更小记录时当前行一定不能保留。若找不到，当前编号是唯一组内最小值。按编号顺序访问，留下的行天然有序。
+vars=order 是访问顺序，i 为待判断记录，j 是潜在证据，drop 表示是否找到更小编号。
+invariant=每次完成判断，输出已包含处理范围内所有无更小同址记录的行。
+time=O(n²L)。每行至多检查所有其余行，每次邮箱匹配最多比较 L 个字符。
+space=O(n + nL)。下标排序用线性空间，另计保留记录的文本。
+mistakes=编号比较必须严格小于，否则自身就会导致删除。只能匹配完整邮箱，不能只看域名。
+pitch=我把删除条件直接写成存在性判断，发现同一地址有更小编号就跳过本行。
+template=public List<String> deleteDuplicateEmails(int[] ids, String[] mail) {\n    int n = ids.length;\n    Integer[] order = new Integer[n];\n    for (int i = 0; i < n; ++i) {\n        order[i] = i;\n    }\n    Arrays.sort(order, Comparator.comparingInt(i -> ids[i]));\n    List<String> out = new ArrayList<>();\n    for (int i : order) {\n        boolean drop = false;\n        for (int j = 0; j < n; ++j) {\n            if (ids[j] < ids[i] && mail[j].equals(mail[i])) {\n                drop = true;\n                break;\n            }\n        }\n        if (!drop) {\n            String row = ids[i] + " " + mail[i];\n            out.add(row);\n        }\n    }\n    return out;\n}
+case=3 2 1|john@example.com bob@example.com john@example.com => [1 john@example.com, 2 bob@example.com]
+case=5 2 9|a@b.cc a@b.cc a@b.cc => [2 a@b.cc]
+case=[]|[] => []
+case=7|s@t.cn => [7 s@t.cn]
+case=10 3|x+y@abc.net x@abc.net => [3 x@abc.net, 10 x+y@abc.net]
+run=int[] ids=in.ints();String[] mail=in.words(); in.check(ids.length <= 32 && ids.length == mail.length,"两列长度不一致或过长。"); Set<Integer> seen=new HashSet<>();for(int id:ids)in.check(id>0&&seen.add(id),"编号需要为互异正整数。"); for(String t:mail)in.check(t.length()<=64&&t.matches("[a-z0-9._%+'-]+@[a-z0-9-]+([.][a-z0-9-]+)+"),"邮箱格式无效。"); return s.deleteDuplicateEmails(ids,mail);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> deleteDuplicateEmails(int[] ids, String[] mail) { // 按编号升序排列行下标，逐行检查原表。发现同邮箱的小编号记录就标为删除，找不到才加入结果。
+        //< __view.begin("").lane("ids",ARRAY,ids).show().quiz("输入数组长度是多少？", ids.length, "按输入顺序逐个计数。").step(START, "针对当前记录寻找一条能证明它应该被删除的同邮箱记录。");
+        int n = ids.length; // 读取元素个数。
+        //> __view.begin("").lane("ids",ARRAY,ids).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        Integer[] order = new Integer[n]; // 借助下标排序，保留原始记录。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "借助下标排序，保留原始记录。");
+        for (int i = 0; i < n; ++i) { // 登记各条记录的原始位置。
+            order[i] = i; // 保存当前下标。
+        }
+        Arrays.sort(order, Comparator.comparingInt(i -> ids[i])); // 按人员编号从小到大排列下标。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "按人员编号从小到大排列下标。");
+        List<String> out = new ArrayList<>(); // 逐项收集返回记录。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "逐项收集返回记录。");
+        for (int i : order) { // 核对当前人员是否保留。
+        //> __view.begin("").lane("ids",ARRAY,ids,"i",i).lane("mail",ARRAY,mail,"i",i).show().step(ENTER_LOOP, "核对当前人员是否保留。");
+            boolean drop = false; // 暂未发现删除依据。
+            //> __view.begin("").scalar("drop",drop).show().step(UPDATE_VARIABLE, "暂未发现删除依据。");
+            for (int j = 0; j < n; ++j) { // 查找另一条编号更小的同邮箱记录。
+                //< __view.begin("").lane("ids",ARRAY,ids,"i",i,"j",j).lane("mail",ARRAY,mail,"i",i,"j",j).show().step(COMPARE, "两个条件是否同时成立？");
+                if (ids[j] < ids[i] && mail[j].equals(mail[i])) { // 两个条件是否同时成立？
+                    drop = true; // 找到需要删除当前行的证据。
+                    //> __view.begin("").scalar("drop",drop).show().step(UPDATE_VARIABLE, "找到需要删除当前行的证据。");
+                    //< __view.begin("").scalar("j",j).show().step(EXIT_LOOP, "不必再寻找其他同址记录。");
+                    break; // 不必再寻找其他同址记录。
+                }
+            }
+            //< __view.begin("").scalar("drop",drop).show().step(COMPARE, "这条记录能否保留？");
+            if (!drop) { // 这条记录能否保留？
+                String row = ids[i] + " " + mail[i]; // 拼接保留行的编号和地址。
+                //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "拼接保留行的编号和地址。");
+                out.add(row); // 把这条记录放入删除后的表。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "把这条记录放入删除后的表。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回按编号升序保留的记录。");
+        return out; // 返回按编号升序保留的记录。
+    }

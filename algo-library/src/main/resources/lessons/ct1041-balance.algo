@@ -1,0 +1,57 @@
+name=在二叉树中分配硬币 · 后序返回净余量
+topics=二叉树
+format=一行输入紧凑层序，空位写 null。输出最少移动次数。
+boundary=课堂限制至多 63 个层序位置，硬币数均非负且总和等于节点数，空树 [] 按零次处理。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int distributeCoins(TreeNode root) {\n    int[] moves={0};\n    int net=visit(root,moves);\n    return moves[0];\n}\nprivate int visit(TreeNode node,int[] moves) {\n    if (node==null) {\n        return 0;\n    }\n    int left=visit(node.left,moves);\n    int right=visit(node.right,moves);\n    moves[0]+=Math.abs(left)+Math.abs(right);\n    int net=node.val-1+left+right;\n    return net;\n}
+lc=979
+difficulty=2
+slug=distribute-coins-in-binary-tree
+scene=左孩子有三枚，自己留一枚后，必须向父亲送出两枚，其中一枚再经父亲送到右孩子。
+pre=子树净余量等于硬币总数减去节点数，正数表示可送出，负数表示要补入。
+idea=递归接收左右子树的净余量，把两个绝对值累加为移动次数，再返回包含本节点的新余量。
+proof=每条父子边至少要搬运对应子树净余量的绝对值次，因为子树只有这个出口。先将多余硬币向上汇集，再按缺口向下分配，各边只需单向搬运，故下界可达。
+vars=left 和 right 是两侧净余量，moves 的唯一格子累计已经结算的移动次数。
+invariant=每次递归返回时内部所有边已经计费，返回值是与外界还需交换的带符号数量。
+time=O(n)，每个节点和每条边只结算一次。
+space=O(h)，递归深度由树高 h 决定。
+mistakes=绝对值只用于统计次数。向父层汇总时一定保留符号，否则无法抵消盈亏。
+pitch=让每个子树汇报多出或缺少几枚硬币，跨边次数取绝对值，向父层传递原符号。
+case=3 0 0 => 2
+case=0 3 0 => 3
+case=1 => 0
+case=0 null 0 null 3 => 3
+case=[] => 0
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 0, 63); int diff=0; for(String a:rootTokens) if(!a.equals("null")) diff+=Integer.parseInt(a)-1; in.check(diff==0,"硬币总数应等于节点数。"); return s.distributeCoins(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int distributeCoins(TreeNode root) { // 统计每条边必须搬运的硬币数。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "建立共享计数。");
+        int[] moves={0}; // 建立共享计数。
+        int net=visit(root,moves); // 全树净余量应为零。
+        //> __view.begin("").lane("moves", ARRAY, moves).scalar("net", net).show().step(READ, "全树净余量应为零。");
+        //< __view.begin("").lane("moves", ARRAY, moves).show().step(RETURN_FUNCTION, "返回所有内部边的费用。");
+        return moves[0]; // 返回所有内部边的费用。
+    }
+    private int visit(TreeNode node,int[] moves) { // 计算当前子树向外提供的净余量。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).lane("moves", ARRAY, moves).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空子树没有供求。");
+        if (node==null) { // 空子树没有供求。
+            //< __view.begin("").lane("moves", ARRAY, moves).show().leave(0).step(RETURN_FUNCTION, "空侧贡献为零。");
+            return 0; // 空侧贡献为零。
+        }
+        int left=visit(node.left,moves); // 读取左侧盈亏。
+        //> __view.begin("").node("node", node).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "读取左侧盈亏。");
+        int right=visit(node.right,moves); // 读取右侧盈亏。
+        //> __view.begin("").node("node", node).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "读取右侧盈亏。");
+        moves[0]+=Math.abs(left)+Math.abs(right); // 左、右两条边各结算一次。
+        //> __view.begin("").lane("moves", ARRAY, moves).scalar("left", left).scalar("right", right).show().quiz("累计移动几次？", moves[0], "左、右两条边各结算一次。").step(UPDATE_VARIABLE, "左、右两条边各结算一次。");
+        int net=node.val-1+left+right; // 本节点留一枚，合并带符号的盈亏。
+        //> __view.begin("").scalar("net", net).scalar("left", left).scalar("right", right).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "本节点留一枚，合并带符号的盈亏。");
+        //< __view.begin("").scalar("net", net).show().leave(net).step(RETURN_FUNCTION, "将余量交给父层。");
+        return net; // 将余量交给父层。
+    }

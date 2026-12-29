@@ -1,0 +1,68 @@
+name=最小化舍入误差以满足目标 · 按进位次数递推最小误差
+topics=动态规划,数学
+lc=1058
+slug=minimize-rounding-error-to-meet-target
+difficulty=2
+format=首行给出以空格分隔的三位小数价格，次行输入目标整数。输出固定三位小数的最小总误差，无可行方案输出 -1。
+scene=每加入一个价格，分别记录已经进位零次和一次时的最小误差。
+pre=会用不可达标记处理恰好选若干项的背包，理解倒序更新保留旧状态。
+idea=扣除整数部分后用进位次数建表，每个项目可以不进位，也可在小数非零时多进一位，分别累加对应误差。
+proof=按最后一项是否进位分类，旧状态分别需要相同次数或少一次。两类的误差可以直接相加取小，因而逐步得到精确最优值。
+vars=dp[j] 是已处理价格恰有 j 次进位的最低千分位误差，inf 表示不可达。
+invariant=更新 j 时，dp[j] 与 dp[j-1] 都来自上轮，更新后已包含当前价格的一次舍入。
+time=O(n²)，最多枚举 n 个价格和 n 个进位数量。
+space=O(n)，用一行保存最小误差。
+boundary=进位数为零也要累计下取整误差，整数价格只能沿用原来的进位次数。
+mistakes=若目标差超过项目数，先返回无解，避免根据无效差额分配大表。
+pitch=我用精确千分位把舍入写成两种选择，按进位次数记录最低费用，最终恰好命中目标状态才算有效。
+template=public String minimizeError(String[] prices, int target) {\n    int n = prices.length;\n    int[] frac = new int[n];\n    int need = target;\n    for (int i = 0; i < n; ++i) {\n        String price = prices[i];\n        int dot = price.length() - 4;\n        need -= Integer.parseInt(price.substring(0, dot));\n        frac[i] = Integer.parseInt(price.substring(dot + 1));\n    }\n    if (need < 0 || need > n) {\n        return "-1";\n    }\n    int inf = 1000000;\n    int[] dp = new int[need + 1];\n    for (int j = 1; j <= need; ++j) {\n        dp[j] = inf;\n    }\n    for (int i = 0; i < n; ++i) {\n        for (int j = need; j >= 0; --j) {\n            int down = dp[j] + frac[i];\n            int up = inf;\n            if (j > 0 && frac[i] > 0) {\n                up = dp[j - 1] + 1000 - frac[i];\n            }\n            dp[j] = Math.min(down, up);\n        }\n    }\n    int error = dp[need];\n    if (error >= inf) {\n        return "-1";\n    }\n    String digits = Integer.toString(error + 1000);\n    String tail = digits.substring(digits.length() - 3);\n    return (error / 1000) + "." + tail;\n}
+case=0.700 2.800 4.900|8 => 1.000
+case=1.500 2.500|5 => 1.000
+case=1.000 2.000|4 => -1
+case=0.001|0 => 0.001
+case=0.999|1 => 0.001
+run=String[] a=in.words(); in.range(a.length,1,48); for(String w:a) in.check(w.matches("(?:[0-9]{1,3}[.][0-9]{3}|1000[.]000)"),"价格范围为零至一千，固定三位小数。"); int k=in.range(in.num(),0,48000); return s.minimizeError(a,k);
+%%
+    public String minimizeError(String[] prices, int target) { // 按进位次数递推最小误差。
+        int n = prices.length; // 记录价格项数和总和目标。
+        //> t.row("项数与目标",new int[]{n,target}).step(START,"记录价格项数和总和目标。");
+        int[] frac = new int[n]; // 用整数存储千分位。
+        int need = target; // 准备扣除全部整数部分。
+        for (int i = 0; i < n; ++i) { // 逐个精确拆分价格。
+            String price = prices[i]; // 保留三位小数文本。
+            int dot = price.length() - 4; // 定位小数点。
+            need -= Integer.parseInt(price.substring(0, dot)); // 扣除向下取整值。
+            frac[i] = Integer.parseInt(price.substring(dot + 1)); // 保留千分位整数。
+            //> t.row("千分位",frac).focus(i).var("待补总额",need).step(WRITE,"保留千分位整数。");
+        }
+        if (need < 0 || need > n) { // 排除不可能的进位数。
+            //< t.step(RETURN_FUNCTION,"无法达到目标。");
+            return "-1"; // 无法达到目标。
+        }
+        int inf = 1000000; // 定义不可达标记。
+        int[] dp = new int[need + 1]; // 无项目时零次进位费用为零。
+        for (int j = 1; j <= need; ++j) { // 其他次数尚不可达。
+            dp[j] = inf; // 初始没有任何可进位的项。
+        }
+        for (int i = 0; i < n; ++i) { // 逐项处理价格。
+            for (int j = need; j >= 0; --j) { // 从高次数向低次数推进。
+                int down = dp[j] + frac[i]; // 向下舍入保持次数。
+                int up = inf; // 初始禁止向上舍入。
+                //< t.quiz("当前项允许尝试向上舍入吗？",j>0&&frac[i]>0,"进位数为正且不是整数时可尝试。").step(COMPARE,"必须有进位名额和非零小数。");
+                if (j > 0 && frac[i] > 0) { // 必须有进位名额和非零小数。
+                    up = dp[j - 1] + 1000 - frac[i]; // 由少一次进位的状态转移。
+                }
+                dp[j] = Math.min(down, up); // 取两种方向的较小误差。
+                //> t.row("误差表",dp).focus(j).step(UPDATE_DP,"取两种方向的较小误差。");
+            }
+        }
+        int error = dp[need]; // 读取恰好所需次数的状态。
+        if (error >= inf) { // 整数价格可能导致进位名额不足。
+            //< t.step(RETURN_FUNCTION,"目标不可达。");
+            return "-1"; // 目标不可达。
+        }
+        String digits = Integer.toString(error + 1000); // 额外加一千保证至少四位，末三位不变。
+        String tail = digits.substring(digits.length() - 3); // 取固定三位小数。
+        //< t.var("总误差千分位",error).step(RETURN_FUNCTION,"输出精确的三位小数。");
+        return (error / 1000) + "." + tail; // 输出精确的三位小数。
+    }

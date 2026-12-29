@@ -1,6 +1,8 @@
 package cn.algostudio.library;
 
 import cn.algostudio.core.Example;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -8,6 +10,10 @@ import java.util.regex.Pattern;
 public final class PracticeAnswers {
     private PracticeAnswers() {}
     private static final Pattern NUMBER=Pattern.compile("-?\\d+");
+
+    private static final BigDecimal MILLIONTH=new BigDecimal("0.000001");
+    private static final Pattern DECIMAL=Pattern.compile(
+            "[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[Ee][+-]?[0-9]{1,3})?");
 
     public static boolean matches(String id, Example example, String stdout) {
         String actual=normalize(stdout);
@@ -18,6 +24,11 @@ public final class PracticeAnswers {
         try {
             return switch(rank) {
                 case 16,35,42,58,70,87,239,487 -> sortedEntries(actual).equals(sortedEntries(expected));
+                case 37,542,726,795,807,998 -> decimal(actual).compareTo(decimal(expected))==0;
+                case 142,642 -> close(expected,actual,decimal(expected).abs().movePointLeft(12));
+                case 606,956,992 -> close(expected,actual,MILLIONTH);
+                case 843,879,928 -> closeVector(entries(expected),entries(actual));
+                case 1042 -> validSpacing(numbers(input),decimal(actual));
                 case 86 -> peak(numbers(input),Integer.parseInt(actual));
                 case 161 -> expected.equals("[]") ? entries(actual).isEmpty() : courseOrder(input,vector(actual));
                 case 180,347 -> parity(vector(expected),vector(actual),rank==180?1:0);
@@ -35,6 +46,39 @@ public final class PracticeAnswers {
         } catch (IllegalArgumentException invalidAnswer) {
             return false;
         }
+    }
+
+    private static BigDecimal decimal(String token) {
+        // Exclude NaN, infinity, suffixes and unbounded exponents before doing arithmetic.
+        if (token.length()>80 || !DECIMAL.matcher(token).matches()) throw new IllegalArgumentException();
+        return new BigDecimal(token);
+    }
+
+    private static boolean close(String expected,String actual,BigDecimal tolerance) {
+        return decimal(expected).subtract(decimal(actual)).abs().compareTo(tolerance)<=0;
+    }
+
+    private static boolean closeVector(List<String> expected,List<String> actual) {
+        if (expected.size()!=actual.size()) return false;
+        for (int i=0;i<expected.size();i++)
+            if (!close(expected.get(i),actual.get(i),MILLIONTH)) return false;
+        return true;
+    }
+
+    /** Compare with the exact optimum. The displayed answer was rounded up to seven decimals. */
+    private static boolean validSpacing(int[] data,BigDecimal value) {
+        if (value.signum()<=0 || data.length<3) return false;
+        BigDecimal high=value.add(MILLIONTH), low=value.subtract(MILLIONTH);
+        BigDecimal budget=BigDecimal.valueOf(data[data.length-1]);
+        BigDecimal atMost=BigDecimal.ZERO, strictlyBelow=BigDecimal.ZERO;
+        for (int i=1;i<data.length-1;i++) {
+            BigDecimal gap=BigDecimal.valueOf((long)data[i]-data[i-1]);
+            // Each original gap needs ceil(gap/high)-1 stations for <= high. For < low
+            // it needs floor(gap/low), including when gap is exactly divisible by low.
+            atMost=atMost.add(gap.divide(high,0,RoundingMode.CEILING).subtract(BigDecimal.ONE));
+            if (low.signum()>0) strictlyBelow=strictlyBelow.add(gap.divide(low,0,RoundingMode.FLOOR));
+        }
+        return atMost.compareTo(budget)<=0 && (low.signum()<=0 || strictlyBelow.compareTo(budget)>0);
     }
 
     private static String normalize(String s) {

@@ -152,6 +152,16 @@ def football(db, query, data):
     return records(rows(db.execute(query), "team_id", "team_name", "num_points"))
 
 
+def dedup_emails(db, query, data):
+    db.execute("CREATE TABLE Person(id INTEGER PRIMARY KEY, email TEXT NOT NULL)")
+    ids, emails = map(values, data.split("|"))
+    db.executemany("INSERT INTO Person VALUES(?,?)", zip(map(int, ids), emails, strict=True))
+    # Check the table itself. Printing the right subset without deleting the other rows is insufficient.
+    if db.execute(query).description is not None:
+        raise ValueError("Expected a statement deleting duplicate rows")
+    return records(rows(db.execute("SELECT id, email FROM Person ORDER BY id"), "id", "email"))
+
+
 FIXTURES = {
     421: exams,
     715: triangles,
@@ -164,4 +174,5 @@ FIXTURES = {
     908: products,
     972: last_passenger,
     993: football,
+    1050: dedup_emails,
 }
