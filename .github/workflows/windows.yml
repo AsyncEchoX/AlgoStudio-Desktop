@@ -140,6 +140,18 @@ jobs:
           path: |
             build/reader/AlgoStudio-Reader.html
             build/reader/SHA256SUMS.txt
+      # After the independent Windows jobs have been reconciled, verify the
+      # archive against a clean export. Intermediate builds need no archive.
+      - name: Verify archived UI, debugger and upgrade records against the fresh exercise ZIP
+        if: >-
+          github.event_name == 'push' && github.actor == github.repository_owner &&
+          github.repository == 'AsyncEchoX/AlgoStudio-Desktop' &&
+          contains(github.event.head_commit.message, '[reports]')
+        shell: pwsh
+        run: |
+          python -X utf8 -B tools/check-reports.py --exercises dist/AlgoStudio-Exercises.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Report reconciliation failed.' }
+          & ./tools/verify-download.ps1 -Path ./dist/AlgoStudio-Exercises.zip
 
   # Opt in on a development push. Each timing run gets an isolated VM.
   audit-plan:
