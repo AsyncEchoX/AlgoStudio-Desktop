@@ -1,0 +1,66 @@
+name=第 N 个神奇数字 · 容斥计数与二分
+topics=数学,基础算法
+format=三行依次输入 n、a、b，输出第 n 个神奇数字对 1000000007 取余的结果。
+lc=878
+slug=nth-magical-number
+difficulty=3
+boundary=n 从一开始，最大为十亿，a 和 b 均为 2 至 40000 的整数。两个除数可以相等，也可能存在倍数关系。排名以取余前的数字为准。
+scene=给出一个候选上限，能否直接数出排在它之前及等于它的神奇数？
+pre=两个倍数集合的交集恰是最小公倍数的所有倍数。
+idea=辗转相除求最小公倍数。用两项倍数个数相加再减交集来计算前缀数量，二分首个前缀数量达到 n 的位置。
+proof=计数单调且每次增加至多一。较小除数的第 n 个倍数一定达到目标。二分不断排除数量不足的前缀，收敛位置恰是第 n 个数。
+vars=x 最终为最大公约数，unit 为最小公倍数，lo 和 hi 为候选边界，count 为前缀数量。
+invariant=真实答案始终在闭区间内，lo 之前的计数都小于 n。
+time=O(log(n × min(a,b)))。包含辗转相除及二分，每次计数只需三次整除。
+space=O(1)。只保存整数边界和计数。
+mistakes=不要在比较前取模。上界和乘积用宽整数，重复倍数只减一次。
+pitch=我用容斥快速数出每个上界下的神奇数，再二分第一次达到目标排名的位置。
+template=public int nthMagicalNumber(int n, int a, int b) {\n    int x = a;\n    int y = b;\n    while (y > 0) {\n        int rem = x % y;\n        x = y;\n        y = rem;\n    }\n    int unit = a / x * b;\n    long lo = 1;\n    long hi = (long) n * Math.min(a, b);\n    while (lo < hi) {\n        long mid = (lo + hi) / 2;\n        long count = mid / a + mid / b - mid / unit;\n        if (count < n) {\n            lo = mid + 1;\n        }\n        else {\n            hi = mid;\n        }\n    }\n    return (int) (lo % 1000000007);\n}
+case=7|3|5 => 15
+case=1|2|3 => 2
+case=8|4|6 => 24
+case=5|2|4 => 10
+case=1000000000|40000|40000 => 999720007
+run=int n=in.range(in.num(),1,1000000000); int a=in.range(in.num(),2,40000); int b=in.range(in.num(),2,40000); return s.nthMagicalNumber(n,a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int nthMagicalNumber(int n, int a, int b) { // 辗转相除求最小公倍数。用两项倍数个数相加再减交集来计算前缀数量，二分首个前缀数量达到 n 的位置。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "给出一个候选上限，能否直接数出排在它之前及等于它的神奇数？");
+        int x = a; // 取第一个除数开始求公约数。
+        //> __view.begin("").scalar("n",n).scalar("a",a).scalar("b",b).scalar("x",x).show().quiz("x 的初值是多少？", x, "取第一个除数开始求公约数。").step(UPDATE_VARIABLE, "取第一个除数开始求公约数。");
+        int y = b; // 初始化第二个除数。
+        //> __view.begin("").scalar("x",x).scalar("y",y).show().step(UPDATE_VARIABLE, "初始化第二个除数。");
+        while (y > 0) { // 余数不为零时继续约简。
+        //> __view.begin("").scalar("x",x).scalar("y",y).show().step(ENTER_LOOP, "余数不为零时继续约简。");
+            int rem = x % y; // 取本轮余数。
+            //> __view.begin("").scalar("x",x).scalar("y",y).scalar("rem",rem).show().step(UPDATE_VARIABLE, "取本轮余数。");
+            x = y; // 原除数成为新的被除数。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "原除数成为新的被除数。");
+            y = rem; // 原余数成为新除数。
+            //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "原余数成为新除数。");
+        }
+        int unit = a / x * b; // 先除最大公约数再乘，求最小公倍数。
+        //> __view.begin("").scalar("x",x).scalar("unit",unit).show().step(UPDATE_VARIABLE, "先除最大公约数再乘，求最小公倍数。");
+        long lo = 1; // 最小可能答案为正。
+        //> __view.begin("").scalar("lo",lo).show().step(UPDATE_VARIABLE, "最小可能答案为正。");
+        long hi = (long) n * Math.min(a, b); // 较小除数的第 n 个倍数一定足够。
+        //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "较小除数的第 n 个倍数一定足够。");
+        while (lo < hi) { // 候选区间尚未收缩到一点。
+        //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(ENTER_LOOP, "候选区间尚未收缩到一点。");
+            long mid = (lo + hi) / 2; // 尝试中间上界。
+            //> __view.begin("").scalar("mid",mid).show().step(UPDATE_VARIABLE, "尝试中间上界。");
+            long count = mid / a + mid / b - mid / unit; // 两类倍数求和后扣除交集。
+            //> __view.begin("").scalar("mid",mid).scalar("count",count).show().step(UPDATE_VARIABLE, "两类倍数求和后扣除交集。");
+            //< __view.begin("").scalar("count",count).scalar("n",n).show().step(COMPARE, "当前倍数数量不足吗？");
+            if (count < n) { // 当前倍数数量不足吗？
+                lo = mid + 1; // 排除当前上界及更小数字。
+                //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "排除当前上界及更小数字。");
+            }
+            else { // 保留第一个可能达标的位置。
+                hi = mid; // 缩小候选上界。
+                //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "缩小候选上界。");
+            }
+        }
+        //< __view.begin("").scalar("lo",lo).show().step(RETURN_FUNCTION, "最后再对指定模数取余。");
+        return (int) (lo % 1000000007); // 最后再对指定模数取余。
+    }

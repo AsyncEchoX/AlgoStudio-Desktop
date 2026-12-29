@@ -1,0 +1,72 @@
+name=金币路径 · 单调队列维护最优落点
+topics=动态规划,滑动窗口
+lc=656
+slug=coin-path
+difficulty=3
+format=首行输入各格费用，次行输入最大跳距。输出最省钱路径的一基编号列表，同价取字典序最小者，无路输出 []。
+scene=把跳距二的可选落点从三、四移到二、三，找出离开窗口和新进入窗口的格子。
+pre=会用单调队列维护滑动窗口最小值，知道倒序扫描时较小下标更晚失效。
+idea=倒序计算后缀费用，队首剔除超出跳距的落点。新格可达时从队尾移除所有费用不低的格子，再将它入队。
+proof=新入队下标更小，在后续窗口中保留更久。同价时它的字典序也更小，故被移除的落点绝不更优。剩余队首就是所需最优后继。
+vars=q 在半开区间 head 到 tail 内存可达下标，费用严格递增，next 保存队首给出的下一跳。
+invariant=去掉越界元素后，队列完整代表当前窗口中未被支配的可达后继。
+time=O(n)，每个下标最多进队和出队各一次。
+space=O(n)，队列、后缀费用和后继均按格数分配，另有输出列表。
+boundary=遇到障碍仍需让窗口前移，但障碍和不可达位置不可入队。
+mistakes=从右向左加入更小编号，同价旧项必须出队，才能保证最终的字典序。
+pitch=我把后继选择看成固定跳距内求最小值，用单调队列保留可达位置，让新加入的较小编号淘汰同价旧项。
+template=public List<Integer> cheapestJump(int[] coins, int maxJump) {\n    int n = coins.length;\n    int inf = 1000000;\n    int[] dp = new int[n];\n    int[] next = new int[n];\n    int[] q = new int[n];\n    int head = 0;\n    int tail = 0;\n    for (int i = n - 1; i >= 0; --i) {\n        while (head < tail && q[head] > i + maxJump) {\n            ++head;\n        }\n        dp[i] = inf;\n        next[i] = n;\n        if (coins[i] >= 0) {\n            if (i == n - 1) {\n                dp[i] = coins[i];\n            } else {\n                if (head < tail) {\n                    next[i] = q[head];\n                    dp[i] = coins[i] + dp[next[i]];\n                }\n            }\n        }\n        if (dp[i] < inf) {\n            while (head < tail && dp[q[tail - 1]] >= dp[i]) {\n                --tail;\n            }\n            q[tail] = i;\n            ++tail;\n        }\n    }\n    List<Integer> ans = new ArrayList<>();\n    if (dp[0] < inf) {\n        int i = 0;\n        while (i < n) {\n            ans.add(i + 1);\n            i = next[i];\n        }\n    }\n    return ans;\n}
+case=1 2 4 -1 2|2 => [1, 3, 5]
+case=1 2 4 -1 2|1 => []
+case=0 0 0|2 => [1, 2, 3]
+case=5|1 => [1]
+case=1 -1|2 => []
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,-1,100); int b=in.range(in.num(),1,64); in.check(a[0]>=0,"起点可通行。"); return s.cheapestJump(a, b);
+%%
+    public List<Integer> cheapestJump(int[] coins, int maxJump) { // 单调队列维护最优落点。
+        int n = coins.length; // 读取格子数量和跳距。
+        //> t.row("费用",coins).var("最大跳距",maxJump).step(START,"读取格子数量和跳距。");
+        int inf = 1000000; // 设定大于合法费用的哨兵。
+        int[] dp = new int[n]; // 记录从各格到终点的最低费用。
+        int[] next = new int[n]; // 记录最优路径的下一跳下标。
+        int[] q = new int[n]; // 保存可能成为最优的后继。
+        int head = 0; // 队首位置。
+        int tail = 0; // 队尾后一位。
+        for (int i = n - 1; i >= 0; --i) { // 窗口向左滑动。
+            while (head < tail && q[head] > i + maxJump) { // 过远的落点不能再用。
+                ++head; // 移除失效队首。
+            }
+            dp[i] = inf; // 默认不可达。
+            next[i] = n; // 终点使用结束标记。
+            if (coins[i] >= 0) { // 障碍不能参与路径。
+                //< t.quiz("当前格不需要后继就能完成路径吗？",i==n-1,"仅终点可直接支付自身费用后停止。").step(COMPARE,"判断是否已经到达终点。");
+                if (i == n - 1) { // 判断是否已经到达终点。
+                    dp[i] = coins[i]; // 支付终点费用。
+                } else { // 中间位置需要合法后继。
+                    if (head < tail) { // 窗口内有可达位置。
+                        next[i] = q[head]; // 队首是最佳后继。
+                        dp[i] = coins[i] + dp[next[i]]; // 加上本格费用。
+                    }
+                }
+            }
+            if (dp[i] < inf) { // 只让可达位置进入队列。
+                while (head < tail && dp[q[tail - 1]] >= dp[i]) { // 更小编号可取代同价或更贵的旧项。
+                    --tail; // 删除被支配的队尾。
+                }
+                q[tail] = i; // 保存新候选。
+                ++tail; // 扩展队尾。
+                //> t.row("最低费用",dp).focus(i).var("队首下标",q[head]).var("候选数",tail-head).step(WRITE,"扩展队尾。");
+            }
+        }
+        List<Integer> ans = new ArrayList<>(); // 准备按前进顺序还原路径。
+        if (dp[0] < inf) { // 只还原可达的路径。
+            int i = 0; // 从第一格出发。
+            while (i < n) { // 终点之后停止。
+                ans.add(i + 1); // 将零基下标转换成编号。
+                //> t.row("费用",coins).focus(i).var("选中编号",i+1).step(WRITE,"将零基下标转换成编号。");
+                i = next[i]; // 沿最优后继前进。
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"输出最优路径或空列表。");
+        return ans; // 输出最优路径或空列表。
+    }

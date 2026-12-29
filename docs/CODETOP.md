@@ -1,8 +1,8 @@
-# CodeTop 前 1020 · 按最优解分类
+# CodeTop 前 1030 · 按最优解分类
 
 [按出现次数查看完整排名](../ALGORITHM_COVERAGE.md#codetop)　·　[图文指南](../USER_GUIDE.md)　·　[离线题库和样例](QUESTIONS.md)　·　[数据库题](#数据库题参考语句)
 
-**100 个分类 · 2156 种解法**　简单 271 题、中等 572 题、困难 177 题。
+**102 个分类 · 2176 种解法**　简单 271 题、中等 578 题、困难 181 题。
 
 题目来自 [CodeTop](https://codetop.cc/) 2026-12-29 默认总榜。CT 后为名次，“次”对应当天的频度。类别按题量排列，组内保留原排名。“原新增”沿用前 100 的历史分组，共 26 题。应用题名与榜单有措辞差异时列出原名。
 
@@ -14,17 +14,17 @@
 
 | 分类与题数 | 分类与题数 | 分类与题数 |
 |---|---|---|
-| [动态规划](#动态规划) · 99 | [贪心](#贪心) · 62 | [数学](#数学) · 60 |
+| [动态规划](#动态规划) · 102 | [贪心](#贪心) · 62 | [数学](#数学) · 60 |
 | [广度优先搜索](#广度优先搜索) · 56 | [双指针](#双指针) · 52 | [深度优先搜索](#深度优先搜索) · 46 |
-| [哈希表](#哈希表) · 45 | [二分查找](#二分查找) · 41 | [字符串](#字符串) · 38 |
-| [位运算](#位运算) · 36 | [栈与队列](#栈与队列) · 32 | [链表](#链表) · 31 |
+| [哈希表](#哈希表) · 46 | [二分查找](#二分查找) · 42 | [字符串](#字符串) · 38 |
+| [位运算](#位运算) · 36 | [链表](#链表) · 32 | [栈与队列](#栈与队列) · 32 |
 | [滑动窗口](#滑动窗口) · 30 | [回溯](#回溯) · 21 | [单调栈](#单调栈) · 19 |
 | [数组](#数组) · 18 | [二叉搜索树](#二叉搜索树) · 18 | [前缀和](#前缀和) · 16 |
 | [排序](#排序) · 13 | [堆](#堆) · 13 | [矩阵模拟](#矩阵模拟) · 12 |
 | [模拟](#模拟) · 12 | [计数](#计数) · 12 | [并查集](#并查集) · 10 |
-| [快慢指针](#快慢指针) · 9 | [树形动态规划](#树形动态规划) · 9 | [最短路](#最短路) · 8 |
-| [拓扑排序](#拓扑排序) · 7 | [字典树](#字典树) · 7 | [区间动态规划](#区间动态规划) · 7 |
-| [二分答案](#二分答案) · 7 | [状态压缩](#状态压缩) · 7 | [并发](#并发) · 7 |
+| [快慢指针](#快慢指针) · 9 | [树形动态规划](#树形动态规划) · 9 | [二分答案](#二分答案) · 8 |
+| [最短路](#最短路) · 8 | [拓扑排序](#拓扑排序) · 7 | [字典树](#字典树) · 7 |
+| [区间动态规划](#区间动态规划) · 7 | [状态压缩](#状态压缩) · 7 | [并发](#并发) · 7 |
 | [计算几何](#计算几何) · 7 | [字典序](#字典序) · 6 | [分治](#分治) · 6 |
 | [Morris 遍历](#morris-遍历) · 6 | [分组统计](#分组统计) · 6 | [单调队列](#单调队列) · 5 |
 | [双向扫描](#双向扫描) · 5 | [表达式求值](#表达式求值) · 5 | [树状数组](#树状数组) · 5 |
@@ -32,11 +32,11 @@
 | [二叉树](#二叉树) · 4 | [快速幂](#快速幂) · 4 | [递归](#递归) · 4 |
 | [差分](#差分) · 4 | [计数排序](#计数排序) · 4 | [选择算法](#选择算法) · 3 |
 | [摩尔投票](#摩尔投票) · 3 | [区间贪心](#区间贪心) · 3 | [桶排序](#桶排序) · 3 |
-| [枚举](#枚举) · 3 | [设计](#设计) · 3 | [前缀异或](#前缀异或) · 3 |
-| [贪心与二分](#贪心与二分) · 2 | [有限状态机](#有限状态机) · 2 | [原地哈希](#原地哈希) · 2 |
-| [矩阵搜索](#矩阵搜索) · 2 | [堆排序](#堆排序) · 2 | [概率与随机](#概率与随机) · 2 |
-| [进阶数据结构](#进阶数据结构) · 2 | [前缀积与后缀积](#前缀积与后缀积) · 2 | [KMP](#kmp) · 2 |
-| [中序遍历](#中序遍历) · 2 | [最小生成树](#最小生成树) · 2 | [扫描线](#扫描线) · 2 |
+| [枚举](#枚举) · 3 | [最小生成树](#最小生成树) · 3 | [设计](#设计) · 3 |
+| [前缀异或](#前缀异或) · 3 | [贪心与二分](#贪心与二分) · 2 | [有限状态机](#有限状态机) · 2 |
+| [原地哈希](#原地哈希) · 2 | [矩阵搜索](#矩阵搜索) · 2 | [堆排序](#堆排序) · 2 |
+| [概率与随机](#概率与随机) · 2 | [进阶数据结构](#进阶数据结构) · 2 | [前缀积与后缀积](#前缀积与后缀积) · 2 |
+| [KMP](#kmp) · 2 | [中序遍历](#中序遍历) · 2 | [扫描线](#扫描线) · 2 |
 | [日期计算](#日期计算) · 2 | [拒绝采样](#拒绝采样) · 1 | [基数排序](#基数排序) · 1 |
 | [前缀和与哈希](#前缀和与哈希) · 1 | [字典树与动态规划](#字典树与动态规划) · 1 | [后缀自动机](#后缀自动机) · 1 |
 | [记忆化搜索](#记忆化搜索) · 1 | [数位动态规划](#数位动态规划) · 1 | [牛顿迭代](#牛顿迭代) · 1 |
@@ -47,7 +47,7 @@
 | [换根动态规划](#换根动态规划) · 1 | [图遍历](#图遍历) · 1 | [前缀和与二分查找](#前缀和与二分查找) · 1 |
 | [极角排序](#极角排序) · 1 | [凸包与二分查找](#凸包与二分查找) · 1 | [有序集合](#有序集合) · 1 |
 | [贡献统计](#贡献统计) · 1 | [字符串匹配](#字符串匹配) · 1 | [因数分解](#因数分解) · 1 |
-| [传递闭包](#传递闭包) · 1 |  |  |
+| [传递闭包](#传递闭包) · 1 | [后序遍历](#后序遍历) · 1 | [树形统计](#树形统计) · 1 |
 
 ## 数据库题参考语句
 
@@ -678,6 +678,24 @@
 - **最优解**　末列交换状态递推　[Java](../algo-library/src/main/resources/lessons/ct1018-dp.algo) · [C++](../algo-library/src/main/resources/cpp/ct1018-dp.cpp) · [Python](../algo-library/src/main/resources/python/ct1018-dp.py)
   - 位置 i 只会与前一位置发生大小比较。记录前一列是否交换的两种最小代价，按原序和交叉两种比较结果转移即可。
 - 相邻约束分段与互补选择　[Java](../algo-library/src/main/resources/lessons/ct1018-segments.algo) · [C++](../algo-library/src/main/resources/cpp/ct1018-segments.cpp) · [Python](../algo-library/src/main/resources/python/ct1018-segments.py)
+
+**CT 1022 · 1 次**　[1259 · 不相交的握手](https://leetcode.cn/problems/handshakes-that-dont-cross/)　·　困难　·　[题目与示例](QUESTIONS.md#1022-不相交的握手)
+
+- **最优解**　首条弦分割圆周　[Java](../algo-library/src/main/resources/lessons/ct1022-split.algo) · [C++](../algo-library/src/main/resources/cpp/ct1022-split.cpp) · [Python](../algo-library/src/main/resources/python/ct1022-split.py)
+  - 固定第一人的握手对象，连线把圆拆成两段。每段只能内部配对，按人数查表并相乘就得到这一条连线对应的全部方案。
+- 括号序列高度递推　[Java](../algo-library/src/main/resources/lessons/ct1022-bracket.algo) · [C++](../algo-library/src/main/resources/cpp/ct1022-bracket.cpp) · [Python](../algo-library/src/main/resources/python/ct1022-bracket.py)
+
+**CT 1025 · 1 次**　[656 · 金币路径](https://leetcode.cn/problems/coin-path/)　·　困难　·　[题目与示例](QUESTIONS.md#1025-金币路径)
+
+- **最优解**　倒推后缀并记录下一跳　[Java](../algo-library/src/main/resources/lessons/ct1025-suffix.algo) · [C++](../algo-library/src/main/resources/cpp/ct1025-suffix.cpp) · [Python](../algo-library/src/main/resources/python/ct1025-suffix.py)
+  - 从终点倒推每个位置到终点的最低费用。对费用相同的后继总取编号最小者，便可在还原路径时自然满足字典序要求。
+- 单调队列维护最优落点　[Java](../algo-library/src/main/resources/lessons/ct1025-deque.algo) · [C++](../algo-library/src/main/resources/cpp/ct1025-deque.cpp) · [Python](../algo-library/src/main/resources/python/ct1025-deque.py)
+
+**CT 1027 · 1 次**　[730 · 统计不同回文子序列](https://leetcode.cn/problems/count-different-palindromic-subsequences/)　·　困难　·　[题目与示例](QUESTIONS.md#1027-统计不同回文子序列)
+
+- **最优解**　按外层字母分类　[Java](../algo-library/src/main/resources/lessons/ct1027-edges.algo) · [C++](../algo-library/src/main/resources/cpp/ct1027-edges.cpp) · [Python](../algo-library/src/main/resources/python/ct1027-edges.py)
+  - 按回文的首尾字母分成互斥的四类。每类只需查看区间内最早和最晚的这个字母，二者之间的所有非空回文都可以包上同一对外壳。
+- 两端容斥与内部去重　[Java](../algo-library/src/main/resources/lessons/ct1027-both.algo) · [C++](../algo-library/src/main/resources/cpp/ct1027-both.cpp) · [Python](../algo-library/src/main/resources/python/ct1027-both.py)
 
 ## 贪心
 
@@ -2668,6 +2686,12 @@
   - 把每个词轮流遮住一位，并记录被遮住的字母集合。查询时找到同一模式下不同的字母，即可保证其他位置都相同，且确实修改了一个字符。
 - 逐词计算不同位置数　[Java](../algo-library/src/main/resources/lessons/ct985-compare.algo) · [C++](../algo-library/src/main/resources/cpp/ct985-compare.cpp) · [Python](../algo-library/src/main/resources/python/ct985-compare.py)
 
+**CT 1030 · 1 次**　[1261 · 在受污染的二叉树中查找元素](https://leetcode.cn/problems/find-elements-in-a-contaminated-binary-tree/)　·　中等　·　[题目与示例](QUESTIONS.md#1030-在受污染的二叉树中查找元素)
+
+- **最优解**　按层复原并建立集合　[Java](../algo-library/src/main/resources/lessons/ct1030-set.algo) · [C++](../algo-library/src/main/resources/cpp/ct1030-set.cpp) · [Python](../algo-library/src/main/resources/python/ct1030-set.py)
+  - 还原时顺手把所有节点编号插入集合，避免每次查询重新走一条树路径。目标重复时也只需一次集合查找。
+- 按编号二进制路径查询　[Java](../algo-library/src/main/resources/lessons/ct1030-bits.algo) · [C++](../algo-library/src/main/resources/cpp/ct1030-bits.cpp) · [Python](../algo-library/src/main/resources/python/ct1030-bits.py)
+
 ## 二分查找
 
 [返回分类索引](#分类索引)
@@ -2924,6 +2948,12 @@
 - **最优解**　二分定位相邻预约　[Java](../algo-library/src/main/resources/lessons/ct987-adjacent.algo) · [C++](../algo-library/src/main/resources/cpp/ct987-adjacent.cpp) · [Python](../algo-library/src/main/resources/python/ct987-adjacent.py)
   - 所有已接受预约互不重叠。维护按开始时间递增的列表，新区间只需与插入位置的前后两项检查冲突，二分定位还可让失败预约提前结束。
 - 按接受顺序逐项查交　[Java](../algo-library/src/main/resources/lessons/ct987-scan.algo) · [C++](../algo-library/src/main/resources/cpp/ct987-scan.cpp) · [Python](../algo-library/src/main/resources/python/ct987-scan.py)
+
+**CT 1024 · 1 次**　[436 · 寻找右区间](https://leetcode.cn/problems/find-right-interval/)　·　中等　·　[题目与示例](QUESTIONS.md#1024-寻找右区间)
+
+- **最优解**　起点下界二分　[Java](../algo-library/src/main/resources/lessons/ct1024-lower.algo) · [C++](../algo-library/src/main/resources/cpp/ct1024-lower.cpp) · [Python](../algo-library/src/main/resources/python/ct1024-lower.py)
+  - 区间起点互异，因此对任意终点，满足条件的最小起点唯一。排序后查找第一个不小于终点的起点即可取得原下标。
+- 双序扫描　[Java](../algo-library/src/main/resources/lessons/ct1024-sweep.algo) · [C++](../algo-library/src/main/resources/cpp/ct1024-sweep.cpp) · [Python](../algo-library/src/main/resources/python/ct1024-sweep.py)
 
 ## 字符串
 
@@ -3384,6 +3414,210 @@
   - 七个互异字母中首字母必选，余下六个可以自由选择，因此每道谜面只有六十四个候选字母集合。提前统计各单词字母掩码的频数即可快速查表。
 - 逐词判断掩码包含　[Java](../algo-library/src/main/resources/lessons/ct957-filter.algo) · [C++](../algo-library/src/main/resources/cpp/ct957-filter.cpp) · [Python](../algo-library/src/main/resources/python/ct957-filter.py)
 
+## 链表
+
+[返回分类索引](#分类索引)
+
+**CT 3 · 766 次**　[206 · 反转链表](https://leetcode.cn/problems/reverse-linked-list/)　·　简单　·　[题目与示例](QUESTIONS.md#003-反转链表)　·　[代码随想录](https://programmercarl.com/algo/linked-list/0206-reverse-linked-list.html)
+
+- **最优解**　原地反转指针　[Java](../algo-library/src/main/resources/lessons/reverse.algo) · [C++](../algo-library/src/main/resources/cpp/reverse.cpp) · [Python](../algo-library/src/main/resources/python/reverse.py)
+  - 每次只改一条 next 边。遍历一遍即可反转整条链，额外只需常数个指针。
+- 递归反转　[Java](../algo-library/src/main/resources/lessons/reverse-rec.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-rec.cpp) · [Python](../algo-library/src/main/resources/python/reverse-rec.py)
+- 辅助栈倒序接链　[Java](../algo-library/src/main/resources/lessons/reverse-stack.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-stack.cpp) · [Python](../algo-library/src/main/resources/python/reverse-stack.py)
+
+**CT 5 · 543 次**　[25 · K 个一组翻转链表](https://leetcode.cn/problems/reverse-nodes-in-k-group/)　·　困难　·　[题目与示例](QUESTIONS.md#005-k-个一组翻转链表)　·　[代码随想录](https://programmercarl.com/hot100/0025.reverse-nodes-in-k-group.html)
+
+- **最优解**　固定分组原地改边　[Java](../algo-library/src/main/resources/lessons/reverse-k.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-k.cpp) · [Python](../algo-library/src/main/resources/python/reverse-k.py)
+  - 先确认一组有足够节点，再就地改边。每个节点至多经历常数次访问，最后不足一组的尾段保持不变。
+- 递归分组翻转　[Java](../algo-library/src/main/resources/lessons/reverse-k-rec.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-k-rec.cpp) · [Python](../algo-library/src/main/resources/python/reverse-k-rec.py)
+- 分组压栈再接回　[Java](../algo-library/src/main/resources/lessons/reverse-k-stack.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-k-stack.cpp) · [Python](../algo-library/src/main/resources/python/reverse-k-stack.py)
+
+**CT 11 · 337 次**　[21 · 合并两个有序链表](https://leetcode.cn/problems/merge-two-sorted-lists/)　·　简单　·　[题目与示例](QUESTIONS.md#011-合并两个有序链表)　·　[代码随想录](https://programmercarl.com/hot100/0021.merge-two-sorted-lists.html)
+
+- **最优解**　双链归并　[Java](../algo-library/src/main/resources/lessons/merge-lists.algo) · [C++](../algo-library/src/main/resources/cpp/merge-lists.cpp) · [Python](../algo-library/src/main/resources/python/merge-lists.py)
+  - 每次摘下较小的头节点，剩下一条链时直接接到末尾。只扫描一次，复用全部原节点。
+- 递归归并　[Java](../algo-library/src/main/resources/lessons/merge-lists-rec.algo) · [C++](../algo-library/src/main/resources/cpp/merge-lists-rec.cpp) · [Python](../algo-library/src/main/resources/python/merge-lists-rec.py)
+
+**CT 20 · 276 次**　[92 · 反转链表 II](https://leetcode.cn/problems/reverse-linked-list-ii/)　·　中等　·　原新增　·　[题目与示例](QUESTIONS.md#020-反转链表-ii)
+
+- **最优解**　区间头插原地翻转　[Java](../algo-library/src/main/resources/lessons/reverse-between.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-between.cpp) · [Python](../algo-library/src/main/resources/python/reverse-between.py)
+  - 固定区间之前的节点，逐个把后面的节点提到区间首部。只改变局部连接，一遍扫描且不需要数组或递归栈。
+- 区间逐边反转再拼接　[Java](../algo-library/src/main/resources/lessons/reverse-between-cut.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-between-cut.cpp) · [Python](../algo-library/src/main/resources/python/reverse-between-cut.py)
+- 栈存区间节点　[Java](../algo-library/src/main/resources/lessons/reverse-between-stack.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-between-stack.cpp) · [Python](../algo-library/src/main/resources/python/reverse-between-stack.py)
+
+**CT 25 · 260 次**　[143 · 重排链表](https://leetcode.cn/problems/reorder-list/)　·　中等　·　原新增　·　[题目与示例](QUESTIONS.md#025-重排链表)　·　[代码随想录](https://programmercarl.com/algo/other/0143-reorder-list.html)
+
+- **最优解**　快慢指针分半、原地逆序与交织　[Java](../algo-library/src/main/resources/lessons/reorder-list.algo) · [C++](../algo-library/src/main/resources/cpp/reorder-list.cpp) · [Python](../algo-library/src/main/resources/python/reorder-list.py)
+  - 从中点断开后，后半段原地逆序，再交错接回。每个阶段都是线性扫描，额外只用常数个指针。
+- 节点表两端交织　[Java](../algo-library/src/main/resources/lessons/reorder-buffer.algo) · [C++](../algo-library/src/main/resources/cpp/reorder-buffer.cpp) · [Python](../algo-library/src/main/resources/python/reorder-buffer.py)
+
+**CT 34 · 188 次**　[82 · 删除排序链表中的重复元素 II](https://leetcode.cn/problems/remove-duplicates-from-sorted-list-ii/)　·　中等　·　原新增　·　[题目与示例](QUESTIONS.md#034-删除排序链表中的重复元素-ii)
+
+- **最优解**　哨兵定位与整段跳过　[Java](../algo-library/src/main/resources/lessons/dedup-list-all.algo) · [C++](../algo-library/src/main/resources/cpp/dedup-list-all.cpp) · [Python](../algo-library/src/main/resources/python/dedup-list-all.py)
+  - 有序性保证重复值连成整段。用哨兵保留前驱，每段只过一遍，重复的整段可以直接跳过。
+- 递归跳过整段　[Java](../algo-library/src/main/resources/lessons/dedup-all-rec.algo) · [C++](../algo-library/src/main/resources/cpp/dedup-all-rec.cpp) · [Python](../algo-library/src/main/resources/python/dedup-all-rec.py)
+- 统计频次再筛选　[Java](../algo-library/src/main/resources/lessons/dedup-all-map.algo) · [C++](../algo-library/src/main/resources/cpp/dedup-all-map.cpp) · [Python](../algo-library/src/main/resources/python/dedup-all-map.py)
+
+**CT 55 · 133 次**　[2 · 两数相加](https://leetcode.cn/problems/add-two-numbers/)　·　中等　·　[题目与示例](QUESTIONS.md#055-两数相加)　·　[代码随想录](https://programmercarl.com/hot100/0002.add-two-numbers.html)
+
+- **最优解**　双链同步推进与进位　[Java](../algo-library/src/main/resources/lessons/add-lists.algo) · [C++](../algo-library/src/main/resources/cpp/add-lists.cpp) · [Python](../algo-library/src/main/resources/python/add-lists.py)
+  - 输入已经按低位在前排列。两条链同步向前，只需保留进位和结果尾指针，不需要为每一位保留递归层。
+- 递归传递进位　[Java](../algo-library/src/main/resources/lessons/add-lists-rec.algo) · [C++](../algo-library/src/main/resources/cpp/add-lists-rec.cpp) · [Python](../algo-library/src/main/resources/python/add-lists-rec.py)
+
+**CT 76 · 88 次**　[234 · 回文链表](https://leetcode.cn/problems/palindrome-linked-list/)　·　简单　·　[题目与示例](QUESTIONS.md#076-回文链表)　·　[代码随想录](https://programmercarl.com/algo/other/0234-palindrome-linked-list.html)
+
+- **最优解**　反转半链与逐项比较　[Java](../algo-library/src/main/resources/lessons/palindrome-list.algo) · [C++](../algo-library/src/main/resources/cpp/palindrome-list.cpp) · [Python](../algo-library/src/main/resources/python/palindrome-list.py)
+  - 找到中点后反转半链，两个读头即可比较对称位置。线性时间、常数额外空间，返回前把链恢复原样。
+- 节点数组相向比较　[Java](../algo-library/src/main/resources/lessons/palindrome-buffer.algo) · [C++](../algo-library/src/main/resources/cpp/palindrome-buffer.cpp) · [Python](../algo-library/src/main/resources/python/palindrome-buffer.py)
+- 递归回程比较　[Java](../algo-library/src/main/resources/lessons/palindrome-rec.algo) · [C++](../algo-library/src/main/resources/cpp/palindrome-rec.cpp) · [Python](../algo-library/src/main/resources/python/palindrome-rec.py)
+
+**CT 91 · 73 次**　[24 · 两两交换链表中的节点](https://leetcode.cn/problems/swap-nodes-in-pairs/)　·　中等　·　[题目与示例](QUESTIONS.md#091-两两交换链表中的节点)　·　[代码随想录](https://programmercarl.com/algo/other/0024-swap-nodes-in-pairs.html)
+
+- **最优解**　前驱定位与成对换边　[Java](../algo-library/src/main/resources/lessons/swap-pairs.algo) · [C++](../algo-library/src/main/resources/cpp/swap-pairs.cpp) · [Python](../algo-library/src/main/resources/python/swap-pairs.py)
+  - 用前驱定位每一对，在局部修改三条连接。每对只处理一次，最后的单节点自动保留，也无需递归栈。
+- 递归交换相邻节点　[Java](../algo-library/src/main/resources/lessons/swap-pairs-rec.algo) · [C++](../algo-library/src/main/resources/cpp/swap-pairs-rec.cpp) · [Python](../algo-library/src/main/resources/python/swap-pairs-rec.py)
+
+**CT 97 · 69 次**　[83 · 删除排序链表中的重复元素](https://leetcode.cn/problems/remove-duplicates-from-sorted-list/)　·　简单　·　原新增　·　[题目与示例](QUESTIONS.md#097-删除排序链表中的重复元素)
+
+- **最优解**　相邻比较与原地旁路　[Java](../algo-library/src/main/resources/lessons/dedup-list.algo) · [C++](../algo-library/src/main/resources/cpp/dedup-list.cpp) · [Python](../algo-library/src/main/resources/python/dedup-list.py)
+  - 相同值在有序链中连续出现。相邻比较后原地改边，每个节点至多跳过一次，额外空间为常数。
+- 递归合并相邻等值节点　[Java](../algo-library/src/main/resources/lessons/dedup-rec.algo) · [C++](../algo-library/src/main/resources/cpp/dedup-rec.cpp) · [Python](../algo-library/src/main/resources/python/dedup-rec.py)
+
+**CT 108 · 59 次**　[138 · 复制带随机指针的链表](https://leetcode.cn/problems/copy-list-with-random-pointer/)　·　中等　·　[题目与示例](QUESTIONS.md#108-复制带随机指针的链表)　·　[代码随想录](https://programmercarl.com/hot100/0138.copy-list-with-random-pointer.html)
+
+- **最优解**　交织复制与拆分　[Java](../algo-library/src/main/resources/lessons/copy-interleaved.algo) · [C++](../algo-library/src/main/resources/cpp/copy-interleaved.cpp) · [Python](../algo-library/src/main/resources/python/copy-interleaved.py)
+  - 先把副本插在原节点后，再让副本的随机边指向原目标的后继，最后恢复原链。每个原节点的直接后继始终是自己的副本，随机边可以前指或后指。
+- 哈希表映射旧节点到副本　[Java](../algo-library/src/main/resources/lessons/random-copy.algo) · [C++](../algo-library/src/main/resources/cpp/random-copy.cpp) · [Python](../algo-library/src/main/resources/python/random-copy.py)
+
+**CT 120 · 51 次**　[61 · 旋转链表](https://leetcode.cn/problems/rotate-list/)　·　中等　·　[题目与示例](QUESTIONS.md#120-旋转链表)
+
+- **最优解**　闭环后定位新尾　[Java](../algo-library/src/main/resources/lessons/list-rotate-ring.algo) · [C++](../algo-library/src/main/resources/cpp/list-rotate-ring.cpp) · [Python](../algo-library/src/main/resources/python/list-rotate-ring.py)
+  - 先让尾节点接回头节点，再从原头向后数到新的尾节点，取其后继作新头并断开环。右移 k 位等价于从第 n−k 个位置开始读取环上连续 n 个节点，节点次序在环上未发生变化。
+- 节点数组直接寻址　[Java](../algo-library/src/main/resources/lessons/list-rotate-index.algo) · [C++](../algo-library/src/main/resources/cpp/list-rotate-index.cpp) · [Python](../algo-library/src/main/resources/python/list-rotate-index.py)
+
+**CT 129 · 47 次**　[补充题1 · 关联练习 148 · 排序奇升偶降链表](https://leetcode.cn/problems/sort-list/)　·　中等　·　[题目与示例](QUESTIONS.md#129-排序奇升偶降链表)
+
+- **最优解**　分链反转后归并　[Java](../algo-library/src/main/resources/lessons/odd-even-sorted.algo) · [C++](../algo-library/src/main/resources/cpp/odd-even-sorted.cpp) · [Python](../algo-library/src/main/resources/python/odd-even-sorted.py)
+  - 一次扫描中把奇数位接到第一条链的尾部，把偶数位插到第二条链的头部。最后用双指针合并。尾插保留奇数位的非递减次序，头插恰好反转偶数位的非递增次序。
+- 按中点分治归并　[Java](../algo-library/src/main/resources/lessons/odd-even-divide.algo) · [C++](../algo-library/src/main/resources/cpp/odd-even-divide.cpp) · [Python](../algo-library/src/main/resources/python/odd-even-divide.py)
+
+**CT 148 · 40 次**　[445 · 两数相加 II](https://leetcode.cn/problems/add-two-numbers-ii/)　·　中等　·　[题目与示例](QUESTIONS.md#148-两数相加-ii)
+
+- **最优解**　对齐数位与回补进位　[Java](../algo-library/src/main/resources/lessons/sum-forward-carry.algo) · [C++](../algo-library/src/main/resources/cpp/sum-forward-carry.cpp) · [Python](../algo-library/src/main/resources/python/sum-forward-carry.py)
+  - 先求长度差，高位对齐后逐位生成输出。记录最后一个不等于 9 的输出节点，发生进位时将它加一，把它后面的连续 9 全部改为 0。最近一个非 9 节点之后只能是连续的 9。
+- 双栈倒序取位　[Java](../algo-library/src/main/resources/lessons/sum-forward-stacks.algo) · [C++](../algo-library/src/main/resources/cpp/sum-forward-stacks.cpp) · [Python](../algo-library/src/main/resources/python/sum-forward-stacks.py)
+- 原链翻转后恢复　[Java](../algo-library/src/main/resources/lessons/sum-forward-reverse.algo) · [C++](../algo-library/src/main/resources/cpp/sum-forward-reverse.cpp) · [Python](../algo-library/src/main/resources/python/sum-forward-reverse.py)
+
+**CT 163 · 35 次**　[328 · 奇偶链表](https://leetcode.cn/problems/odd-even-linked-list/)　·　中等　·　[题目与示例](QUESTIONS.md#163-奇偶链表)
+
+- **最优解**　两条尾指针交替跳接　[Java](../algo-library/src/main/resources/lessons/list-odd-even.algo) · [C++](../algo-library/src/main/resources/cpp/list-odd-even.cpp) · [Python](../algo-library/src/main/resources/python/list-odd-even.py)
+  - 先记下偶数链表头，用奇数尾和偶数尾交替跨过一个相邻节点。拆分完成后把偶数链头接到奇数尾。每轮开始时，两条链已各自按原顺序串好处理过的部分。
+- 先收集再分组串接　[Java](../algo-library/src/main/resources/lessons/list-odd-even-gather.algo) · [C++](../algo-library/src/main/resources/cpp/list-odd-even-gather.cpp) · [Python](../algo-library/src/main/resources/python/list-odd-even-gather.py)
+
+**CT 207 · 24 次**　[面试题 02.05 · 链表求和](https://leetcode.cn/problems/sum-lists-lcci/)　·　中等　·　[题目与示例](QUESTIONS.md#207-链表求和)
+
+- **最优解**　双链同步推进与进位　[Java](../algo-library/src/main/resources/lessons/ct207-add-lists.algo) · [C++](../algo-library/src/main/resources/cpp/ct207-add-lists.cpp) · [Python](../algo-library/src/main/resources/python/ct207-add-lists.py)
+  - 链表求和与两数相加采用相同输入约定。输入已经按低位在前排列。两条链同步向前，只需保留进位和结果尾指针，不需要为每一位保留递归层。
+- 递归传递进位　[Java](../algo-library/src/main/resources/lessons/ct207-add-lists-rec.algo) · [C++](../algo-library/src/main/resources/cpp/ct207-add-lists-rec.cpp) · [Python](../algo-library/src/main/resources/python/ct207-add-lists-rec.py)
+
+**CT 217 · 22 次**　[86 · 分隔链表](https://leetcode.cn/problems/partition-list/)　·　中等　·　[题目与示例](QUESTIONS.md#217-分隔链表)
+
+- **最优解**　两个哨兵与双尾指针　[Java](../algo-library/src/main/resources/lessons/partition-list-tails.algo) · [C++](../algo-library/src/main/resources/cpp/partition-list-tails.cpp) · [Python](../algo-library/src/main/resources/python/partition-list-tails.py)
+  - 为小于 x 和大于等于 x 的节点各建一条临时链，按读取顺序追加到对应尾部。最后将较小链的末尾接到另一条链头。每个节点恰好进入一组，尾插保留原相对顺序。
+- 原链内摘下小节点前插　[Java](../algo-library/src/main/resources/lessons/partition-list-splice.algo) · [C++](../algo-library/src/main/resources/cpp/partition-list-splice.cpp) · [Python](../algo-library/src/main/resources/python/partition-list-splice.py)
+
+**CT 220 · 22 次**　[剑指 Offer 52 · LCR 171 · 两个链表的第一个公共节点](https://leetcode.cn/problems/liang-ge-lian-biao-de-di-yi-ge-gong-gong-jie-dian-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#220-两个链表的第一个公共节点)
+
+- **最优解**　交换起点消除长度差　[Java](../algo-library/src/main/resources/lessons/ct220-intersection.algo) · [C++](../algo-library/src/main/resources/cpp/ct220-intersection.cpp) · [Python](../algo-library/src/main/resources/python/ct220-intersection.py)
+  - 两个链表的第一个公共节点与相交链表采用相同输入约定。两个读头分别走完两条链，自动抵消到交点之前的长度差。无需保存访问集合，也无需提前统计两条链的长度。
+- 记录首链节点集合　[Java](../algo-library/src/main/resources/lessons/ct220-intersection-set.algo) · [C++](../algo-library/src/main/resources/cpp/ct220-intersection-set.cpp) · [Python](../algo-library/src/main/resources/python/ct220-intersection-set.py)
+- 按长度差对齐　[Java](../algo-library/src/main/resources/lessons/ct220-intersection-length.algo) · [C++](../algo-library/src/main/resources/cpp/ct220-intersection-length.cpp) · [Python](../algo-library/src/main/resources/python/ct220-intersection-length.py)
+
+**CT 298 · 14 次**　[剑指 Offer 24 · LCR 141 · 反转链表](https://leetcode.cn/problems/fan-zhuan-lian-biao-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#298-反转链表)
+
+- **最优解**　原地反转指针　[Java](../algo-library/src/main/resources/lessons/ct298-reverse.algo) · [C++](../algo-library/src/main/resources/cpp/ct298-reverse.cpp) · [Python](../algo-library/src/main/resources/python/ct298-reverse.py)
+  - 反转链表与反转链表采用相同输入约定。每次只改一条 next 边。遍历一遍即可反转整条链，额外只需常数个指针。
+- 递归反转　[Java](../algo-library/src/main/resources/lessons/ct298-reverse-rec.algo) · [C++](../algo-library/src/main/resources/cpp/ct298-reverse-rec.cpp) · [Python](../algo-library/src/main/resources/python/ct298-reverse-rec.py)
+- 辅助栈倒序接链　[Java](../algo-library/src/main/resources/lessons/ct298-reverse-stack.algo) · [C++](../algo-library/src/main/resources/cpp/ct298-reverse-stack.cpp) · [Python](../algo-library/src/main/resources/python/ct298-reverse-stack.py)
+
+**CT 302 · 14 次**　[剑指 Offer 35 · LCR 154 · 复杂链表的复制](https://leetcode.cn/problems/fu-za-lian-biao-de-fu-zhi-lcof/)　·　中等　·　[题目与示例](QUESTIONS.md#302-复杂链表的复制)
+
+- **最优解**　交织复制与拆分　[Java](../algo-library/src/main/resources/lessons/ct302-copy-interleaved.algo) · [C++](../algo-library/src/main/resources/cpp/ct302-copy-interleaved.cpp) · [Python](../algo-library/src/main/resources/python/ct302-copy-interleaved.py)
+  - 复制节点时把新节点暂时插到原节点后面。原节点的随机指针如果指向 x，副本就能通过 x 的后继找到 x 的副本，最后拆开两条链即可省下额外映射。
+- 哈希表映射旧节点到副本　[Java](../algo-library/src/main/resources/lessons/ct302-random-copy.algo) · [C++](../algo-library/src/main/resources/cpp/ct302-random-copy.cpp) · [Python](../algo-library/src/main/resources/python/ct302-random-copy.py)
+
+**CT 413 · 7 次**　[237 · 删除链表中的节点](https://leetcode.cn/problems/delete-node-in-a-linked-list/)　·　简单　·　[题目与示例](QUESTIONS.md#413-删除链表中的节点)
+
+- **最优解**　复制后继并跳过节点　[Java](../algo-library/src/main/resources/lessons/delete-linked-copy.algo) · [C++](../algo-library/src/main/resources/cpp/delete-linked-copy.cpp) · [Python](../algo-library/src/main/resources/python/delete-linked-copy.py)
+  - 当前节点的前驱不在手中，因此保留当前节点的身份。用后继值覆盖当前值，再把当前节点的连接直接改为后继的下一节点。目标后面的第一项被复制到目标位置，原后继脱离链表，后续所有节点维持原顺序。
+- 依次前移后缀值并断尾　[Java](../algo-library/src/main/resources/lessons/delete-linked-shift.algo) · [C++](../algo-library/src/main/resources/cpp/delete-linked-shift.cpp) · [Python](../algo-library/src/main/resources/python/delete-linked-shift.py)
+
+**CT 426 · 7 次**　[剑指 Offer 25 · LCR 142 · 合并两个排序的链表](https://leetcode.cn/problems/he-bing-liang-ge-pai-xu-de-lian-biao-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#426-合并两个排序的链表)
+
+- **最优解**　双链归并　[Java](../algo-library/src/main/resources/lessons/ct426-merge-lists.algo) · [C++](../algo-library/src/main/resources/cpp/ct426-merge-lists.cpp) · [Python](../algo-library/src/main/resources/python/ct426-merge-lists.py)
+  - 合并两个排序的链表与合并两个有序链表采用相同输入约定。每次摘下较小的头节点，剩下一条链时直接接到末尾。只扫描一次，复用全部原节点。
+- 递归归并　[Java](../algo-library/src/main/resources/lessons/ct426-merge-lists-rec.algo) · [C++](../algo-library/src/main/resources/cpp/ct426-merge-lists-rec.cpp) · [Python](../algo-library/src/main/resources/python/ct426-merge-lists-rec.py)
+
+**CT 434 · 6 次**　[147 · 对链表进行插入排序](https://leetcode.cn/problems/insertion-sort-list/)　·　中等　·　[题目与示例](QUESTIONS.md#434-对链表进行插入排序)
+
+- **最优解**　维护有序段尾与原地插入　[Java](../algo-library/src/main/resources/lessons/insertion-list-boundary.algo) · [C++](../algo-library/src/main/resources/cpp/insertion-list-boundary.cpp) · [Python](../algo-library/src/main/resources/python/insertion-list-boundary.py)
+  - 维护已经排好的链表前缀及其尾节点。若下一项不小于当前尾值，直接扩展有序段。否则从哨兵向后寻找插入点，摘下这项再插入正确位置。每轮之前有序尾节点左侧都已排序。
+- 逐个摘取节点插入有序链　[Java](../algo-library/src/main/resources/lessons/insertion-list-extract.algo) · [C++](../algo-library/src/main/resources/cpp/insertion-list-extract.cpp) · [Python](../algo-library/src/main/resources/python/insertion-list-extract.py)
+
+**CT 466 · 5 次**　[369 · 给单链表加一](https://leetcode.cn/problems/plus-one-linked-list/)　·　中等　·　[题目与示例](QUESTIONS.md#466-给单链表加一)
+
+- **最优解**　定位最后一个非九节点　[Java](../algo-library/src/main/resources/lessons/list-add-last-non-nine.algo) · [C++](../algo-library/src/main/resources/cpp/list-add-last-non-nine.cpp) · [Python](../algo-library/src/main/resources/python/list-add-last-non-nine.py)
+  - 在头部增加零哨兵，从左向右记住最后一个值不是九的节点。给这个节点加一，然后把其右边所有节点置零。如果进位落在哨兵上，就直接把它作为新头。最后一个非九节点之后全是九。
+- 递归回程传递进位　[Java](../algo-library/src/main/resources/lessons/list-add-carry-back.algo) · [C++](../algo-library/src/main/resources/cpp/list-add-carry-back.cpp) · [Python](../algo-library/src/main/resources/python/list-add-carry-back.py)
+
+**CT 521 · 4 次**　[1669 · 合并两个链表](https://leetcode.cn/problems/merge-in-between-linked-lists/)　·　中等　·　[题目与示例](QUESTIONS.md#521-合并两个链表)
+
+- **最优解**　定位前驱和后继再接链　[Java](../algo-library/src/main/resources/lessons/ct521-splice.algo) · [C++](../algo-library/src/main/resources/cpp/ct521-splice.cpp) · [Python](../algo-library/src/main/resources/python/ct521-splice.py)
+  - 原链表只需改动两处连接。顺着第一条链找到待删除区间两侧，接入第二条链即可，不必另外保存所有节点。
+- 节点表按下标拼接　[Java](../algo-library/src/main/resources/lessons/ct521-index.algo) · [C++](../algo-library/src/main/resources/cpp/ct521-index.cpp) · [Python](../algo-library/src/main/resources/python/ct521-index.py)
+
+**CT 566 · 4 次**　[203 · 移除链表元素](https://leetcode.cn/problems/remove-linked-list-elements/)　·　简单　·　[题目与示例](QUESTIONS.md#566-移除链表元素)　·　[代码随想录](https://programmercarl.com/algo/linked-list/0203-remove-linked-list-elements.html)
+
+- **最优解**　哨兵固定前驱　[Java](../algo-library/src/main/resources/lessons/ct566-skip.algo) · [C++](../algo-library/src/main/resources/cpp/ct566-skip.cpp) · [Python](../algo-library/src/main/resources/python/ct566-skip.py)
+  - 用哨兵作为表头的前驱，遇到目标就让前驱跳过它。保持前驱不动即可处理连续命中，单次扫描只需常数空间。
+- 递归接回处理后的后缀　[Java](../algo-library/src/main/resources/lessons/ct566-suffix.algo) · [C++](../algo-library/src/main/resources/cpp/ct566-suffix.cpp) · [Python](../algo-library/src/main/resources/python/ct566-suffix.py)
+
+**CT 567 · 4 次**　[剑指 Offer 18 · LCR 136 · 删除链表的节点](https://leetcode.cn/problems/shan-chu-lian-biao-de-jie-dian-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#567-删除链表的节点)
+
+- **最优解**　哨兵定位并提前结束　[Java](../algo-library/src/main/resources/lessons/ct567-skip.algo) · [C++](../algo-library/src/main/resources/cpp/ct567-skip.cpp) · [Python](../algo-library/src/main/resources/python/ct567-skip.py)
+  - 节点值互异，找到目标后让前驱直接越过该节点即可停止。借助哨兵可以统一处理删除原头节点的情形。
+- 递归接回处理后的后缀　[Java](../algo-library/src/main/resources/lessons/ct567-suffix.algo) · [C++](../algo-library/src/main/resources/cpp/ct567-suffix.cpp) · [Python](../algo-library/src/main/resources/python/ct567-suffix.py)
+
+**CT 664 · 3 次**　[补充题18 · 关联练习 206 · 反转双向链表](https://leetcode.cn/problems/reverse-linked-list/)　·　中等　·　[题目与示例](QUESTIONS.md#664-反转双向链表)
+
+- **最优解**　逐节点交换前驱后继　[Java](../algo-library/src/main/resources/lessons/ct664-swap.algo) · [C++](../algo-library/src/main/resources/cpp/ct664-swap.cpp) · [Python](../algo-library/src/main/resources/python/ct664-swap.py)
+  - 反转后每个节点的前驱和后继恰好互换。先保存原后继再交换两个引用，沿原方向走完一遍即可，不需要额外数组。
+- 反复摘下节点插到链首　[Java](../algo-library/src/main/resources/lessons/ct664-front.algo) · [C++](../algo-library/src/main/resources/cpp/ct664-front.cpp) · [Python](../algo-library/src/main/resources/python/ct664-front.py)
+
+**CT 708 · 2 次**　[1290 · 二进制链表转整数](https://leetcode.cn/problems/convert-binary-number-in-a-linked-list-to-integer/)　·　简单　·　[题目与示例](QUESTIONS.md#708-二进制链表转整数)
+
+- **最优解**　逐位扩展前缀　[Java](../algo-library/src/main/resources/lessons/ct708-fold.algo) · [C++](../algo-library/src/main/resources/cpp/ct708-fold.cpp) · [Python](../algo-library/src/main/resources/python/ct708-fold.py)
+  - 每读入一个二进制位，已有前缀向左移动一位，数值等于乘二再加新位。一次从头遍历即可，无需预知链长。
+- 确定最高位权后逐项相加　[Java](../algo-library/src/main/resources/lessons/ct708-weight.algo) · [C++](../algo-library/src/main/resources/cpp/ct708-weight.cpp) · [Python](../algo-library/src/main/resources/python/ct708-weight.py)
+
+**CT 710 · 2 次**　[面试题 02.04 · 分割链表](https://leetcode.cn/problems/partition-list-lcci/)　·　中等　·　[题目与示例](QUESTIONS.md#710-分割链表)
+
+- **最优解**　两个哨兵与双尾指针　[Java](../algo-library/src/main/resources/lessons/ct710-partition-list-tails.algo) · [C++](../algo-library/src/main/resources/cpp/ct710-partition-list-tails.cpp) · [Python](../algo-library/src/main/resources/python/ct710-partition-list-tails.py)
+  - 分别用两条链收集小于 x 和不小于 x 的节点，每次只需在对应尾部接入，最后拼接。两组内部保序可以给出确定的合法结果。
+- 原链内摘下小节点前插　[Java](../algo-library/src/main/resources/lessons/ct710-partition-list-splice.algo) · [C++](../algo-library/src/main/resources/cpp/ct710-partition-list-splice.cpp) · [Python](../algo-library/src/main/resources/python/ct710-partition-list-splice.py)
+
+**CT 768 · 2 次**　[707 · 设计链表](https://leetcode.cn/problems/design-linked-list/)　·　中等　·　[题目与示例](QUESTIONS.md#768-设计链表)　·　[代码随想录](https://programmercarl.com/algo/linked-list/0707-design-linked-list.html)
+
+- **最优解**　单链表哨兵定位前驱　[Java](../algo-library/src/main/resources/lessons/ct768-single.algo) · [C++](../algo-library/src/main/resources/cpp/ct768-single.cpp) · [Python](../algo-library/src/main/resources/python/ct768-single.py)
+  - 固定哨兵让首位和中间位置的插删都能通过前驱完成，额外维护链长即可统一头插、尾插和按下标插入。
+- 双哨兵就近定位　[Java](../algo-library/src/main/resources/lessons/ct768-double.algo) · [C++](../algo-library/src/main/resources/cpp/ct768-double.cpp) · [Python](../algo-library/src/main/resources/python/ct768-double.py)
+
+**CT 1028 · 1 次**　[725 · 分隔链表](https://leetcode.cn/problems/split-linked-list-in-parts/)　·　中等　·　[题目与示例](QUESTIONS.md#1028-分隔链表)
+
+- **最优解**　动态均分与顺序断链　[Java](../algo-library/src/main/resources/lessons/ct1028-ceil.algo) · [C++](../algo-library/src/main/resources/cpp/ct1028-ceil.cpp) · [Python](../algo-library/src/main/resources/python/ct1028-ceil.py)
+  - 每次给当前段分配剩余节点数除以剩余段数的上取整，顺序走到段尾并断链。除返回的数组外只需常数空间。
+- 节点索引与边界公式　[Java](../algo-library/src/main/resources/lessons/ct1028-index.algo) · [C++](../algo-library/src/main/resources/cpp/ct1028-index.cpp) · [Python](../algo-library/src/main/resources/python/ct1028-index.py)
+
 ## 栈与队列
 
 [返回分类索引](#分类索引)
@@ -3584,204 +3818,6 @@
 - **最优解**　显式栈逐层封装　[Java](../algo-library/src/main/resources/lessons/ct1017-stack.algo) · [C++](../algo-library/src/main/resources/cpp/ct1017-stack.cpp) · [Python](../algo-library/src/main/resources/python/ct1017-stack.py)
   - 左括号开始新列表，右括号让最近的列表完工，栈正好保存这些等待闭合的层级。使用显式栈还能避免解析时递归过深。
 - 递归下降与共享游标　[Java](../algo-library/src/main/resources/lessons/ct1017-recursive.algo) · [C++](../algo-library/src/main/resources/cpp/ct1017-recursive.cpp) · [Python](../algo-library/src/main/resources/python/ct1017-recursive.py)
-
-## 链表
-
-[返回分类索引](#分类索引)
-
-**CT 3 · 766 次**　[206 · 反转链表](https://leetcode.cn/problems/reverse-linked-list/)　·　简单　·　[题目与示例](QUESTIONS.md#003-反转链表)　·　[代码随想录](https://programmercarl.com/algo/linked-list/0206-reverse-linked-list.html)
-
-- **最优解**　原地反转指针　[Java](../algo-library/src/main/resources/lessons/reverse.algo) · [C++](../algo-library/src/main/resources/cpp/reverse.cpp) · [Python](../algo-library/src/main/resources/python/reverse.py)
-  - 每次只改一条 next 边。遍历一遍即可反转整条链，额外只需常数个指针。
-- 递归反转　[Java](../algo-library/src/main/resources/lessons/reverse-rec.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-rec.cpp) · [Python](../algo-library/src/main/resources/python/reverse-rec.py)
-- 辅助栈倒序接链　[Java](../algo-library/src/main/resources/lessons/reverse-stack.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-stack.cpp) · [Python](../algo-library/src/main/resources/python/reverse-stack.py)
-
-**CT 5 · 543 次**　[25 · K 个一组翻转链表](https://leetcode.cn/problems/reverse-nodes-in-k-group/)　·　困难　·　[题目与示例](QUESTIONS.md#005-k-个一组翻转链表)　·　[代码随想录](https://programmercarl.com/hot100/0025.reverse-nodes-in-k-group.html)
-
-- **最优解**　固定分组原地改边　[Java](../algo-library/src/main/resources/lessons/reverse-k.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-k.cpp) · [Python](../algo-library/src/main/resources/python/reverse-k.py)
-  - 先确认一组有足够节点，再就地改边。每个节点至多经历常数次访问，最后不足一组的尾段保持不变。
-- 递归分组翻转　[Java](../algo-library/src/main/resources/lessons/reverse-k-rec.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-k-rec.cpp) · [Python](../algo-library/src/main/resources/python/reverse-k-rec.py)
-- 分组压栈再接回　[Java](../algo-library/src/main/resources/lessons/reverse-k-stack.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-k-stack.cpp) · [Python](../algo-library/src/main/resources/python/reverse-k-stack.py)
-
-**CT 11 · 337 次**　[21 · 合并两个有序链表](https://leetcode.cn/problems/merge-two-sorted-lists/)　·　简单　·　[题目与示例](QUESTIONS.md#011-合并两个有序链表)　·　[代码随想录](https://programmercarl.com/hot100/0021.merge-two-sorted-lists.html)
-
-- **最优解**　双链归并　[Java](../algo-library/src/main/resources/lessons/merge-lists.algo) · [C++](../algo-library/src/main/resources/cpp/merge-lists.cpp) · [Python](../algo-library/src/main/resources/python/merge-lists.py)
-  - 每次摘下较小的头节点，剩下一条链时直接接到末尾。只扫描一次，复用全部原节点。
-- 递归归并　[Java](../algo-library/src/main/resources/lessons/merge-lists-rec.algo) · [C++](../algo-library/src/main/resources/cpp/merge-lists-rec.cpp) · [Python](../algo-library/src/main/resources/python/merge-lists-rec.py)
-
-**CT 20 · 276 次**　[92 · 反转链表 II](https://leetcode.cn/problems/reverse-linked-list-ii/)　·　中等　·　原新增　·　[题目与示例](QUESTIONS.md#020-反转链表-ii)
-
-- **最优解**　区间头插原地翻转　[Java](../algo-library/src/main/resources/lessons/reverse-between.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-between.cpp) · [Python](../algo-library/src/main/resources/python/reverse-between.py)
-  - 固定区间之前的节点，逐个把后面的节点提到区间首部。只改变局部连接，一遍扫描且不需要数组或递归栈。
-- 区间逐边反转再拼接　[Java](../algo-library/src/main/resources/lessons/reverse-between-cut.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-between-cut.cpp) · [Python](../algo-library/src/main/resources/python/reverse-between-cut.py)
-- 栈存区间节点　[Java](../algo-library/src/main/resources/lessons/reverse-between-stack.algo) · [C++](../algo-library/src/main/resources/cpp/reverse-between-stack.cpp) · [Python](../algo-library/src/main/resources/python/reverse-between-stack.py)
-
-**CT 25 · 260 次**　[143 · 重排链表](https://leetcode.cn/problems/reorder-list/)　·　中等　·　原新增　·　[题目与示例](QUESTIONS.md#025-重排链表)　·　[代码随想录](https://programmercarl.com/algo/other/0143-reorder-list.html)
-
-- **最优解**　快慢指针分半、原地逆序与交织　[Java](../algo-library/src/main/resources/lessons/reorder-list.algo) · [C++](../algo-library/src/main/resources/cpp/reorder-list.cpp) · [Python](../algo-library/src/main/resources/python/reorder-list.py)
-  - 从中点断开后，后半段原地逆序，再交错接回。每个阶段都是线性扫描，额外只用常数个指针。
-- 节点表两端交织　[Java](../algo-library/src/main/resources/lessons/reorder-buffer.algo) · [C++](../algo-library/src/main/resources/cpp/reorder-buffer.cpp) · [Python](../algo-library/src/main/resources/python/reorder-buffer.py)
-
-**CT 34 · 188 次**　[82 · 删除排序链表中的重复元素 II](https://leetcode.cn/problems/remove-duplicates-from-sorted-list-ii/)　·　中等　·　原新增　·　[题目与示例](QUESTIONS.md#034-删除排序链表中的重复元素-ii)
-
-- **最优解**　哨兵定位与整段跳过　[Java](../algo-library/src/main/resources/lessons/dedup-list-all.algo) · [C++](../algo-library/src/main/resources/cpp/dedup-list-all.cpp) · [Python](../algo-library/src/main/resources/python/dedup-list-all.py)
-  - 有序性保证重复值连成整段。用哨兵保留前驱，每段只过一遍，重复的整段可以直接跳过。
-- 递归跳过整段　[Java](../algo-library/src/main/resources/lessons/dedup-all-rec.algo) · [C++](../algo-library/src/main/resources/cpp/dedup-all-rec.cpp) · [Python](../algo-library/src/main/resources/python/dedup-all-rec.py)
-- 统计频次再筛选　[Java](../algo-library/src/main/resources/lessons/dedup-all-map.algo) · [C++](../algo-library/src/main/resources/cpp/dedup-all-map.cpp) · [Python](../algo-library/src/main/resources/python/dedup-all-map.py)
-
-**CT 55 · 133 次**　[2 · 两数相加](https://leetcode.cn/problems/add-two-numbers/)　·　中等　·　[题目与示例](QUESTIONS.md#055-两数相加)　·　[代码随想录](https://programmercarl.com/hot100/0002.add-two-numbers.html)
-
-- **最优解**　双链同步推进与进位　[Java](../algo-library/src/main/resources/lessons/add-lists.algo) · [C++](../algo-library/src/main/resources/cpp/add-lists.cpp) · [Python](../algo-library/src/main/resources/python/add-lists.py)
-  - 输入已经按低位在前排列。两条链同步向前，只需保留进位和结果尾指针，不需要为每一位保留递归层。
-- 递归传递进位　[Java](../algo-library/src/main/resources/lessons/add-lists-rec.algo) · [C++](../algo-library/src/main/resources/cpp/add-lists-rec.cpp) · [Python](../algo-library/src/main/resources/python/add-lists-rec.py)
-
-**CT 76 · 88 次**　[234 · 回文链表](https://leetcode.cn/problems/palindrome-linked-list/)　·　简单　·　[题目与示例](QUESTIONS.md#076-回文链表)　·　[代码随想录](https://programmercarl.com/algo/other/0234-palindrome-linked-list.html)
-
-- **最优解**　反转半链与逐项比较　[Java](../algo-library/src/main/resources/lessons/palindrome-list.algo) · [C++](../algo-library/src/main/resources/cpp/palindrome-list.cpp) · [Python](../algo-library/src/main/resources/python/palindrome-list.py)
-  - 找到中点后反转半链，两个读头即可比较对称位置。线性时间、常数额外空间，返回前把链恢复原样。
-- 节点数组相向比较　[Java](../algo-library/src/main/resources/lessons/palindrome-buffer.algo) · [C++](../algo-library/src/main/resources/cpp/palindrome-buffer.cpp) · [Python](../algo-library/src/main/resources/python/palindrome-buffer.py)
-- 递归回程比较　[Java](../algo-library/src/main/resources/lessons/palindrome-rec.algo) · [C++](../algo-library/src/main/resources/cpp/palindrome-rec.cpp) · [Python](../algo-library/src/main/resources/python/palindrome-rec.py)
-
-**CT 91 · 73 次**　[24 · 两两交换链表中的节点](https://leetcode.cn/problems/swap-nodes-in-pairs/)　·　中等　·　[题目与示例](QUESTIONS.md#091-两两交换链表中的节点)　·　[代码随想录](https://programmercarl.com/algo/other/0024-swap-nodes-in-pairs.html)
-
-- **最优解**　前驱定位与成对换边　[Java](../algo-library/src/main/resources/lessons/swap-pairs.algo) · [C++](../algo-library/src/main/resources/cpp/swap-pairs.cpp) · [Python](../algo-library/src/main/resources/python/swap-pairs.py)
-  - 用前驱定位每一对，在局部修改三条连接。每对只处理一次，最后的单节点自动保留，也无需递归栈。
-- 递归交换相邻节点　[Java](../algo-library/src/main/resources/lessons/swap-pairs-rec.algo) · [C++](../algo-library/src/main/resources/cpp/swap-pairs-rec.cpp) · [Python](../algo-library/src/main/resources/python/swap-pairs-rec.py)
-
-**CT 97 · 69 次**　[83 · 删除排序链表中的重复元素](https://leetcode.cn/problems/remove-duplicates-from-sorted-list/)　·　简单　·　原新增　·　[题目与示例](QUESTIONS.md#097-删除排序链表中的重复元素)
-
-- **最优解**　相邻比较与原地旁路　[Java](../algo-library/src/main/resources/lessons/dedup-list.algo) · [C++](../algo-library/src/main/resources/cpp/dedup-list.cpp) · [Python](../algo-library/src/main/resources/python/dedup-list.py)
-  - 相同值在有序链中连续出现。相邻比较后原地改边，每个节点至多跳过一次，额外空间为常数。
-- 递归合并相邻等值节点　[Java](../algo-library/src/main/resources/lessons/dedup-rec.algo) · [C++](../algo-library/src/main/resources/cpp/dedup-rec.cpp) · [Python](../algo-library/src/main/resources/python/dedup-rec.py)
-
-**CT 108 · 59 次**　[138 · 复制带随机指针的链表](https://leetcode.cn/problems/copy-list-with-random-pointer/)　·　中等　·　[题目与示例](QUESTIONS.md#108-复制带随机指针的链表)　·　[代码随想录](https://programmercarl.com/hot100/0138.copy-list-with-random-pointer.html)
-
-- **最优解**　交织复制与拆分　[Java](../algo-library/src/main/resources/lessons/copy-interleaved.algo) · [C++](../algo-library/src/main/resources/cpp/copy-interleaved.cpp) · [Python](../algo-library/src/main/resources/python/copy-interleaved.py)
-  - 先把副本插在原节点后，再让副本的随机边指向原目标的后继，最后恢复原链。每个原节点的直接后继始终是自己的副本，随机边可以前指或后指。
-- 哈希表映射旧节点到副本　[Java](../algo-library/src/main/resources/lessons/random-copy.algo) · [C++](../algo-library/src/main/resources/cpp/random-copy.cpp) · [Python](../algo-library/src/main/resources/python/random-copy.py)
-
-**CT 120 · 51 次**　[61 · 旋转链表](https://leetcode.cn/problems/rotate-list/)　·　中等　·　[题目与示例](QUESTIONS.md#120-旋转链表)
-
-- **最优解**　闭环后定位新尾　[Java](../algo-library/src/main/resources/lessons/list-rotate-ring.algo) · [C++](../algo-library/src/main/resources/cpp/list-rotate-ring.cpp) · [Python](../algo-library/src/main/resources/python/list-rotate-ring.py)
-  - 先让尾节点接回头节点，再从原头向后数到新的尾节点，取其后继作新头并断开环。右移 k 位等价于从第 n−k 个位置开始读取环上连续 n 个节点，节点次序在环上未发生变化。
-- 节点数组直接寻址　[Java](../algo-library/src/main/resources/lessons/list-rotate-index.algo) · [C++](../algo-library/src/main/resources/cpp/list-rotate-index.cpp) · [Python](../algo-library/src/main/resources/python/list-rotate-index.py)
-
-**CT 129 · 47 次**　[补充题1 · 关联练习 148 · 排序奇升偶降链表](https://leetcode.cn/problems/sort-list/)　·　中等　·　[题目与示例](QUESTIONS.md#129-排序奇升偶降链表)
-
-- **最优解**　分链反转后归并　[Java](../algo-library/src/main/resources/lessons/odd-even-sorted.algo) · [C++](../algo-library/src/main/resources/cpp/odd-even-sorted.cpp) · [Python](../algo-library/src/main/resources/python/odd-even-sorted.py)
-  - 一次扫描中把奇数位接到第一条链的尾部，把偶数位插到第二条链的头部。最后用双指针合并。尾插保留奇数位的非递减次序，头插恰好反转偶数位的非递增次序。
-- 按中点分治归并　[Java](../algo-library/src/main/resources/lessons/odd-even-divide.algo) · [C++](../algo-library/src/main/resources/cpp/odd-even-divide.cpp) · [Python](../algo-library/src/main/resources/python/odd-even-divide.py)
-
-**CT 148 · 40 次**　[445 · 两数相加 II](https://leetcode.cn/problems/add-two-numbers-ii/)　·　中等　·　[题目与示例](QUESTIONS.md#148-两数相加-ii)
-
-- **最优解**　对齐数位与回补进位　[Java](../algo-library/src/main/resources/lessons/sum-forward-carry.algo) · [C++](../algo-library/src/main/resources/cpp/sum-forward-carry.cpp) · [Python](../algo-library/src/main/resources/python/sum-forward-carry.py)
-  - 先求长度差，高位对齐后逐位生成输出。记录最后一个不等于 9 的输出节点，发生进位时将它加一，把它后面的连续 9 全部改为 0。最近一个非 9 节点之后只能是连续的 9。
-- 双栈倒序取位　[Java](../algo-library/src/main/resources/lessons/sum-forward-stacks.algo) · [C++](../algo-library/src/main/resources/cpp/sum-forward-stacks.cpp) · [Python](../algo-library/src/main/resources/python/sum-forward-stacks.py)
-- 原链翻转后恢复　[Java](../algo-library/src/main/resources/lessons/sum-forward-reverse.algo) · [C++](../algo-library/src/main/resources/cpp/sum-forward-reverse.cpp) · [Python](../algo-library/src/main/resources/python/sum-forward-reverse.py)
-
-**CT 163 · 35 次**　[328 · 奇偶链表](https://leetcode.cn/problems/odd-even-linked-list/)　·　中等　·　[题目与示例](QUESTIONS.md#163-奇偶链表)
-
-- **最优解**　两条尾指针交替跳接　[Java](../algo-library/src/main/resources/lessons/list-odd-even.algo) · [C++](../algo-library/src/main/resources/cpp/list-odd-even.cpp) · [Python](../algo-library/src/main/resources/python/list-odd-even.py)
-  - 先记下偶数链表头，用奇数尾和偶数尾交替跨过一个相邻节点。拆分完成后把偶数链头接到奇数尾。每轮开始时，两条链已各自按原顺序串好处理过的部分。
-- 先收集再分组串接　[Java](../algo-library/src/main/resources/lessons/list-odd-even-gather.algo) · [C++](../algo-library/src/main/resources/cpp/list-odd-even-gather.cpp) · [Python](../algo-library/src/main/resources/python/list-odd-even-gather.py)
-
-**CT 207 · 24 次**　[面试题 02.05 · 链表求和](https://leetcode.cn/problems/sum-lists-lcci/)　·　中等　·　[题目与示例](QUESTIONS.md#207-链表求和)
-
-- **最优解**　双链同步推进与进位　[Java](../algo-library/src/main/resources/lessons/ct207-add-lists.algo) · [C++](../algo-library/src/main/resources/cpp/ct207-add-lists.cpp) · [Python](../algo-library/src/main/resources/python/ct207-add-lists.py)
-  - 链表求和与两数相加采用相同输入约定。输入已经按低位在前排列。两条链同步向前，只需保留进位和结果尾指针，不需要为每一位保留递归层。
-- 递归传递进位　[Java](../algo-library/src/main/resources/lessons/ct207-add-lists-rec.algo) · [C++](../algo-library/src/main/resources/cpp/ct207-add-lists-rec.cpp) · [Python](../algo-library/src/main/resources/python/ct207-add-lists-rec.py)
-
-**CT 217 · 22 次**　[86 · 分隔链表](https://leetcode.cn/problems/partition-list/)　·　中等　·　[题目与示例](QUESTIONS.md#217-分隔链表)
-
-- **最优解**　两个哨兵与双尾指针　[Java](../algo-library/src/main/resources/lessons/partition-list-tails.algo) · [C++](../algo-library/src/main/resources/cpp/partition-list-tails.cpp) · [Python](../algo-library/src/main/resources/python/partition-list-tails.py)
-  - 为小于 x 和大于等于 x 的节点各建一条临时链，按读取顺序追加到对应尾部。最后将较小链的末尾接到另一条链头。每个节点恰好进入一组，尾插保留原相对顺序。
-- 原链内摘下小节点前插　[Java](../algo-library/src/main/resources/lessons/partition-list-splice.algo) · [C++](../algo-library/src/main/resources/cpp/partition-list-splice.cpp) · [Python](../algo-library/src/main/resources/python/partition-list-splice.py)
-
-**CT 220 · 22 次**　[剑指 Offer 52 · LCR 171 · 两个链表的第一个公共节点](https://leetcode.cn/problems/liang-ge-lian-biao-de-di-yi-ge-gong-gong-jie-dian-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#220-两个链表的第一个公共节点)
-
-- **最优解**　交换起点消除长度差　[Java](../algo-library/src/main/resources/lessons/ct220-intersection.algo) · [C++](../algo-library/src/main/resources/cpp/ct220-intersection.cpp) · [Python](../algo-library/src/main/resources/python/ct220-intersection.py)
-  - 两个链表的第一个公共节点与相交链表采用相同输入约定。两个读头分别走完两条链，自动抵消到交点之前的长度差。无需保存访问集合，也无需提前统计两条链的长度。
-- 记录首链节点集合　[Java](../algo-library/src/main/resources/lessons/ct220-intersection-set.algo) · [C++](../algo-library/src/main/resources/cpp/ct220-intersection-set.cpp) · [Python](../algo-library/src/main/resources/python/ct220-intersection-set.py)
-- 按长度差对齐　[Java](../algo-library/src/main/resources/lessons/ct220-intersection-length.algo) · [C++](../algo-library/src/main/resources/cpp/ct220-intersection-length.cpp) · [Python](../algo-library/src/main/resources/python/ct220-intersection-length.py)
-
-**CT 298 · 14 次**　[剑指 Offer 24 · LCR 141 · 反转链表](https://leetcode.cn/problems/fan-zhuan-lian-biao-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#298-反转链表)
-
-- **最优解**　原地反转指针　[Java](../algo-library/src/main/resources/lessons/ct298-reverse.algo) · [C++](../algo-library/src/main/resources/cpp/ct298-reverse.cpp) · [Python](../algo-library/src/main/resources/python/ct298-reverse.py)
-  - 反转链表与反转链表采用相同输入约定。每次只改一条 next 边。遍历一遍即可反转整条链，额外只需常数个指针。
-- 递归反转　[Java](../algo-library/src/main/resources/lessons/ct298-reverse-rec.algo) · [C++](../algo-library/src/main/resources/cpp/ct298-reverse-rec.cpp) · [Python](../algo-library/src/main/resources/python/ct298-reverse-rec.py)
-- 辅助栈倒序接链　[Java](../algo-library/src/main/resources/lessons/ct298-reverse-stack.algo) · [C++](../algo-library/src/main/resources/cpp/ct298-reverse-stack.cpp) · [Python](../algo-library/src/main/resources/python/ct298-reverse-stack.py)
-
-**CT 302 · 14 次**　[剑指 Offer 35 · LCR 154 · 复杂链表的复制](https://leetcode.cn/problems/fu-za-lian-biao-de-fu-zhi-lcof/)　·　中等　·　[题目与示例](QUESTIONS.md#302-复杂链表的复制)
-
-- **最优解**　交织复制与拆分　[Java](../algo-library/src/main/resources/lessons/ct302-copy-interleaved.algo) · [C++](../algo-library/src/main/resources/cpp/ct302-copy-interleaved.cpp) · [Python](../algo-library/src/main/resources/python/ct302-copy-interleaved.py)
-  - 复制节点时把新节点暂时插到原节点后面。原节点的随机指针如果指向 x，副本就能通过 x 的后继找到 x 的副本，最后拆开两条链即可省下额外映射。
-- 哈希表映射旧节点到副本　[Java](../algo-library/src/main/resources/lessons/ct302-random-copy.algo) · [C++](../algo-library/src/main/resources/cpp/ct302-random-copy.cpp) · [Python](../algo-library/src/main/resources/python/ct302-random-copy.py)
-
-**CT 413 · 7 次**　[237 · 删除链表中的节点](https://leetcode.cn/problems/delete-node-in-a-linked-list/)　·　简单　·　[题目与示例](QUESTIONS.md#413-删除链表中的节点)
-
-- **最优解**　复制后继并跳过节点　[Java](../algo-library/src/main/resources/lessons/delete-linked-copy.algo) · [C++](../algo-library/src/main/resources/cpp/delete-linked-copy.cpp) · [Python](../algo-library/src/main/resources/python/delete-linked-copy.py)
-  - 当前节点的前驱不在手中，因此保留当前节点的身份。用后继值覆盖当前值，再把当前节点的连接直接改为后继的下一节点。目标后面的第一项被复制到目标位置，原后继脱离链表，后续所有节点维持原顺序。
-- 依次前移后缀值并断尾　[Java](../algo-library/src/main/resources/lessons/delete-linked-shift.algo) · [C++](../algo-library/src/main/resources/cpp/delete-linked-shift.cpp) · [Python](../algo-library/src/main/resources/python/delete-linked-shift.py)
-
-**CT 426 · 7 次**　[剑指 Offer 25 · LCR 142 · 合并两个排序的链表](https://leetcode.cn/problems/he-bing-liang-ge-pai-xu-de-lian-biao-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#426-合并两个排序的链表)
-
-- **最优解**　双链归并　[Java](../algo-library/src/main/resources/lessons/ct426-merge-lists.algo) · [C++](../algo-library/src/main/resources/cpp/ct426-merge-lists.cpp) · [Python](../algo-library/src/main/resources/python/ct426-merge-lists.py)
-  - 合并两个排序的链表与合并两个有序链表采用相同输入约定。每次摘下较小的头节点，剩下一条链时直接接到末尾。只扫描一次，复用全部原节点。
-- 递归归并　[Java](../algo-library/src/main/resources/lessons/ct426-merge-lists-rec.algo) · [C++](../algo-library/src/main/resources/cpp/ct426-merge-lists-rec.cpp) · [Python](../algo-library/src/main/resources/python/ct426-merge-lists-rec.py)
-
-**CT 434 · 6 次**　[147 · 对链表进行插入排序](https://leetcode.cn/problems/insertion-sort-list/)　·　中等　·　[题目与示例](QUESTIONS.md#434-对链表进行插入排序)
-
-- **最优解**　维护有序段尾与原地插入　[Java](../algo-library/src/main/resources/lessons/insertion-list-boundary.algo) · [C++](../algo-library/src/main/resources/cpp/insertion-list-boundary.cpp) · [Python](../algo-library/src/main/resources/python/insertion-list-boundary.py)
-  - 维护已经排好的链表前缀及其尾节点。若下一项不小于当前尾值，直接扩展有序段。否则从哨兵向后寻找插入点，摘下这项再插入正确位置。每轮之前有序尾节点左侧都已排序。
-- 逐个摘取节点插入有序链　[Java](../algo-library/src/main/resources/lessons/insertion-list-extract.algo) · [C++](../algo-library/src/main/resources/cpp/insertion-list-extract.cpp) · [Python](../algo-library/src/main/resources/python/insertion-list-extract.py)
-
-**CT 466 · 5 次**　[369 · 给单链表加一](https://leetcode.cn/problems/plus-one-linked-list/)　·　中等　·　[题目与示例](QUESTIONS.md#466-给单链表加一)
-
-- **最优解**　定位最后一个非九节点　[Java](../algo-library/src/main/resources/lessons/list-add-last-non-nine.algo) · [C++](../algo-library/src/main/resources/cpp/list-add-last-non-nine.cpp) · [Python](../algo-library/src/main/resources/python/list-add-last-non-nine.py)
-  - 在头部增加零哨兵，从左向右记住最后一个值不是九的节点。给这个节点加一，然后把其右边所有节点置零。如果进位落在哨兵上，就直接把它作为新头。最后一个非九节点之后全是九。
-- 递归回程传递进位　[Java](../algo-library/src/main/resources/lessons/list-add-carry-back.algo) · [C++](../algo-library/src/main/resources/cpp/list-add-carry-back.cpp) · [Python](../algo-library/src/main/resources/python/list-add-carry-back.py)
-
-**CT 521 · 4 次**　[1669 · 合并两个链表](https://leetcode.cn/problems/merge-in-between-linked-lists/)　·　中等　·　[题目与示例](QUESTIONS.md#521-合并两个链表)
-
-- **最优解**　定位前驱和后继再接链　[Java](../algo-library/src/main/resources/lessons/ct521-splice.algo) · [C++](../algo-library/src/main/resources/cpp/ct521-splice.cpp) · [Python](../algo-library/src/main/resources/python/ct521-splice.py)
-  - 原链表只需改动两处连接。顺着第一条链找到待删除区间两侧，接入第二条链即可，不必另外保存所有节点。
-- 节点表按下标拼接　[Java](../algo-library/src/main/resources/lessons/ct521-index.algo) · [C++](../algo-library/src/main/resources/cpp/ct521-index.cpp) · [Python](../algo-library/src/main/resources/python/ct521-index.py)
-
-**CT 566 · 4 次**　[203 · 移除链表元素](https://leetcode.cn/problems/remove-linked-list-elements/)　·　简单　·　[题目与示例](QUESTIONS.md#566-移除链表元素)　·　[代码随想录](https://programmercarl.com/algo/linked-list/0203-remove-linked-list-elements.html)
-
-- **最优解**　哨兵固定前驱　[Java](../algo-library/src/main/resources/lessons/ct566-skip.algo) · [C++](../algo-library/src/main/resources/cpp/ct566-skip.cpp) · [Python](../algo-library/src/main/resources/python/ct566-skip.py)
-  - 用哨兵作为表头的前驱，遇到目标就让前驱跳过它。保持前驱不动即可处理连续命中，单次扫描只需常数空间。
-- 递归接回处理后的后缀　[Java](../algo-library/src/main/resources/lessons/ct566-suffix.algo) · [C++](../algo-library/src/main/resources/cpp/ct566-suffix.cpp) · [Python](../algo-library/src/main/resources/python/ct566-suffix.py)
-
-**CT 567 · 4 次**　[剑指 Offer 18 · LCR 136 · 删除链表的节点](https://leetcode.cn/problems/shan-chu-lian-biao-de-jie-dian-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#567-删除链表的节点)
-
-- **最优解**　哨兵定位并提前结束　[Java](../algo-library/src/main/resources/lessons/ct567-skip.algo) · [C++](../algo-library/src/main/resources/cpp/ct567-skip.cpp) · [Python](../algo-library/src/main/resources/python/ct567-skip.py)
-  - 节点值互异，找到目标后让前驱直接越过该节点即可停止。借助哨兵可以统一处理删除原头节点的情形。
-- 递归接回处理后的后缀　[Java](../algo-library/src/main/resources/lessons/ct567-suffix.algo) · [C++](../algo-library/src/main/resources/cpp/ct567-suffix.cpp) · [Python](../algo-library/src/main/resources/python/ct567-suffix.py)
-
-**CT 664 · 3 次**　[补充题18 · 关联练习 206 · 反转双向链表](https://leetcode.cn/problems/reverse-linked-list/)　·　中等　·　[题目与示例](QUESTIONS.md#664-反转双向链表)
-
-- **最优解**　逐节点交换前驱后继　[Java](../algo-library/src/main/resources/lessons/ct664-swap.algo) · [C++](../algo-library/src/main/resources/cpp/ct664-swap.cpp) · [Python](../algo-library/src/main/resources/python/ct664-swap.py)
-  - 反转后每个节点的前驱和后继恰好互换。先保存原后继再交换两个引用，沿原方向走完一遍即可，不需要额外数组。
-- 反复摘下节点插到链首　[Java](../algo-library/src/main/resources/lessons/ct664-front.algo) · [C++](../algo-library/src/main/resources/cpp/ct664-front.cpp) · [Python](../algo-library/src/main/resources/python/ct664-front.py)
-
-**CT 708 · 2 次**　[1290 · 二进制链表转整数](https://leetcode.cn/problems/convert-binary-number-in-a-linked-list-to-integer/)　·　简单　·　[题目与示例](QUESTIONS.md#708-二进制链表转整数)
-
-- **最优解**　逐位扩展前缀　[Java](../algo-library/src/main/resources/lessons/ct708-fold.algo) · [C++](../algo-library/src/main/resources/cpp/ct708-fold.cpp) · [Python](../algo-library/src/main/resources/python/ct708-fold.py)
-  - 每读入一个二进制位，已有前缀向左移动一位，数值等于乘二再加新位。一次从头遍历即可，无需预知链长。
-- 确定最高位权后逐项相加　[Java](../algo-library/src/main/resources/lessons/ct708-weight.algo) · [C++](../algo-library/src/main/resources/cpp/ct708-weight.cpp) · [Python](../algo-library/src/main/resources/python/ct708-weight.py)
-
-**CT 710 · 2 次**　[面试题 02.04 · 分割链表](https://leetcode.cn/problems/partition-list-lcci/)　·　中等　·　[题目与示例](QUESTIONS.md#710-分割链表)
-
-- **最优解**　两个哨兵与双尾指针　[Java](../algo-library/src/main/resources/lessons/ct710-partition-list-tails.algo) · [C++](../algo-library/src/main/resources/cpp/ct710-partition-list-tails.cpp) · [Python](../algo-library/src/main/resources/python/ct710-partition-list-tails.py)
-  - 分别用两条链收集小于 x 和不小于 x 的节点，每次只需在对应尾部接入，最后拼接。两组内部保序可以给出确定的合法结果。
-- 原链内摘下小节点前插　[Java](../algo-library/src/main/resources/lessons/ct710-partition-list-splice.algo) · [C++](../algo-library/src/main/resources/cpp/ct710-partition-list-splice.cpp) · [Python](../algo-library/src/main/resources/python/ct710-partition-list-splice.py)
-
-**CT 768 · 2 次**　[707 · 设计链表](https://leetcode.cn/problems/design-linked-list/)　·　中等　·　[题目与示例](QUESTIONS.md#768-设计链表)　·　[代码随想录](https://programmercarl.com/algo/linked-list/0707-design-linked-list.html)
-
-- **最优解**　单链表哨兵定位前驱　[Java](../algo-library/src/main/resources/lessons/ct768-single.algo) · [C++](../algo-library/src/main/resources/cpp/ct768-single.cpp) · [Python](../algo-library/src/main/resources/python/ct768-single.py)
-  - 固定哨兵让首位和中间位置的插删都能通过前驱完成，额外维护链长即可统一头插、尾插和按下标插入。
-- 双哨兵就近定位　[Java](../algo-library/src/main/resources/lessons/ct768-double.algo) · [C++](../algo-library/src/main/resources/cpp/ct768-double.cpp) · [Python](../algo-library/src/main/resources/python/ct768-double.py)
 
 ## 滑动窗口
 
@@ -5130,6 +5166,58 @@
   - 向左一步后只能接右起步的交错段，反之亦然。后序为每个节点计算两种起步方向的长度，同时保留所有起点中的最大值。
 - 自顶向下维护交替后缀　[Java](../algo-library/src/main/resources/lessons/ct889-prefix.algo) · [C++](../algo-library/src/main/resources/cpp/ct889-prefix.cpp) · [Python](../algo-library/src/main/resources/python/ct889-prefix.py)
 
+## 二分答案
+
+[返回分类索引](#分类索引)
+
+**CT 179 · 30 次**　[887 · 鸡蛋掉落](https://leetcode.cn/problems/super-egg-drop/)　·　困难　·　[题目与示例](QUESTIONS.md#179-鸡蛋掉落)
+
+- **最优解**　二分次数与组合数覆盖　[Java](../algo-library/src/main/resources/lessons/egg-binomial.algo) · [C++](../algo-library/src/main/resources/cpp/egg-binomial.cpp) · [Python](../algo-library/src/main/resources/python/egg-binomial.py)
+  - 固定可用次数时，最多能区分的楼层数是前 k 个非零阶组合数之和。这个上限随次数单调增加，因此可以二分第一个足够的次数。若有 m 次尝试和 k 枚蛋，覆盖量等于下方碎蛋分支、当前一层以及上方未碎分支三者之和。
+- 按次数递推可覆盖楼层　[Java](../algo-library/src/main/resources/lessons/egg-coverage.algo) · [C++](../algo-library/src/main/resources/cpp/egg-coverage.cpp) · [Python](../algo-library/src/main/resources/python/egg-coverage.py)
+
+**CT 189 · 27 次**　[378 · 有序矩阵中第K小的元素](https://leetcode.cn/problems/kth-smallest-element-in-a-sorted-matrix/)　·　中等　·　[题目与示例](QUESTIONS.md#189-有序矩阵中第k小的元素)
+
+- **最优解**　值域二分与阶梯计数　[Java](../algo-library/src/main/resources/lessons/matrix-kth-value.algo) · [C++](../algo-library/src/main/resources/cpp/matrix-kth-value.cpp) · [Python](../algo-library/src/main/resources/python/matrix-kth-value.py)
+  - 二分候选值，统计不超过该值的格子数。从左下角开始，若当前值足够小则整列上方都可计入，否则向上移动。候选值越大，满足条件的格子数不会减少。
+- 每行一项的多路归并　[Java](../algo-library/src/main/resources/lessons/matrix-kth-heap.algo) · [C++](../algo-library/src/main/resources/cpp/matrix-kth-heap.cpp) · [Python](../algo-library/src/main/resources/python/matrix-kth-heap.py)
+
+**CT 245 · 19 次**　[410 · 分割数组的最大值](https://leetcode.cn/problems/split-array-largest-sum/)　·　困难　·　[题目与示例](QUESTIONS.md#245-分割数组的最大值)
+
+- **最优解**　二分上限与贪心验段　[Java](../algo-library/src/main/resources/lessons/split-max-binary.algo) · [C++](../algo-library/src/main/resources/cpp/split-max-binary.cpp) · [Python](../algo-library/src/main/resources/python/split-max-binary.py)
+  - 在最大单项到全数组总和之间二分一个上限。按顺序尽可能装满当前段，装不下下一项才开新段，检查所需段数是否不超过 k。非负数使贪心的每段末端都不早于任何其他可行切法，因而所需段数最少。
+- 枚举最后一段起点　[Java](../algo-library/src/main/resources/lessons/split-max-dp.algo) · [C++](../algo-library/src/main/resources/cpp/split-max-dp.cpp) · [Python](../algo-library/src/main/resources/python/split-max-dp.py)
+
+**CT 362 · 10 次**　[875 · 爱吃香蕉的珂珂](https://leetcode.cn/problems/koko-eating-bananas/)　·　中等　·　[题目与示例](QUESTIONS.md#362-爱吃香蕉的珂珂)
+
+- **最优解**　二分第一个可行速度　[Java](../algo-library/src/main/resources/lessons/banana-speed-search.algo) · [C++](../algo-library/src/main/resources/cpp/banana-speed-search.cpp) · [Python](../algo-library/src/main/resources/python/banana-speed-search.py)
+  - 速度越大所需的时间越少或不变。在 1 到最大堆大小之间二分，对每堆分别向上取整，再把总用时与 h 比较。初始右端保证每堆一小时。
+- 按位构造最大不可行速度　[Java](../algo-library/src/main/resources/lessons/banana-speed-bits.algo) · [C++](../algo-library/src/main/resources/cpp/banana-speed-bits.cpp) · [Python](../algo-library/src/main/resources/python/banana-speed-bits.py)
+
+**CT 409 · 7 次**　[1011 · 在 D 天内送达包裹的能力](https://leetcode.cn/problems/capacity-to-ship-packages-within-d-days/)　·　中等　·　[题目与示例](QUESTIONS.md#409-在-d-天内送达包裹的能力)
+
+- **最优解**　二分运力与按序贪心　[Java](../algo-library/src/main/resources/lessons/ship-days-binary.algo) · [C++](../algo-library/src/main/resources/cpp/ship-days-binary.cpp) · [Python](../algo-library/src/main/resources/python/ship-days-binary.py)
+  - 最低运力至少等于最重包裹，最高不超过所有重量之和。二分试探运力，每天装入能装下的最长连续前缀，统计所需天数。固定运力下，贪心在每天结束时都不会比其他装法完成得少，因此给出最少天数。
+- 按天数枚举最后一批　[Java](../algo-library/src/main/resources/lessons/ship-days-dp.algo) · [C++](../algo-library/src/main/resources/cpp/ship-days-dp.cpp) · [Python](../algo-library/src/main/resources/python/ship-days-dp.py)
+
+**CT 418 · 7 次**　[补充题7 · 关联练习 2226 · 木头切割问题](https://leetcode.cn/problems/maximum-candies-allocated-to-k-children/)　·　中等　·　[题目与示例](QUESTIONS.md#418-木头切割问题)
+
+- **最优解**　二分最后一个可行段长　[Java](../algo-library/src/main/resources/lessons/wood-cut-binary.algo) · [C++](../algo-library/src/main/resources/cpp/wood-cut-binary.cpp) · [Python](../algo-library/src/main/resources/python/wood-cut-binary.py)
+  - 段长越长，每根木头能提供的段数只会越少。在 [1, 最长木头长度+1) 内二分第一个无法得到 k 段的长度。它的前一个长度就是答案，连 1 都不可行时答案为 0。固定长度后每根木头最多能切出的数量就是整除商，各根互不影响。
+- 堆归并各根木头的整除商　[Java](../algo-library/src/main/resources/lessons/wood-cut-quotients.algo) · [C++](../algo-library/src/main/resources/cpp/wood-cut-quotients.cpp) · [Python](../algo-library/src/main/resources/python/wood-cut-quotients.py)
+
+**CT 451 · 6 次**　[786 · 第 K 个最小的素数分数](https://leetcode.cn/problems/k-th-smallest-prime-fraction/)　·　困难　·　[题目与示例](QUESTIONS.md#451-第-k-个最小的素数分数)
+
+- **最优解**　定点二分与双指针计数　[Java](../algo-library/src/main/resources/lessons/kth-fraction-count.algo) · [C++](../algo-library/src/main/resources/cpp/kth-fraction-count.cpp) · [Python](../algo-library/src/main/resources/python/kth-fraction-count.py)
+  - 把零到一划分为十亿个等宽小格。二分包含至少 k 个分数的最小上界，用交叉相乘作比较，并沿分母从小到大单向推进允许的最大分子。最终找出不超过该上界的最大分数。不同分数交叉相乘的差至少为一，分母乘积最多九亿，故不同分数的差大于十亿分之一。
+- 固定分母的有序序列归并　[Java](../algo-library/src/main/resources/lessons/kth-fraction-streams.algo) · [C++](../algo-library/src/main/resources/cpp/kth-fraction-streams.cpp) · [Python](../algo-library/src/main/resources/python/kth-fraction-streams.py)
+
+**CT 1029 · 1 次**　[878 · 第 N 个神奇数字](https://leetcode.cn/problems/nth-magical-number/)　·　困难　·　[题目与示例](QUESTIONS.md#1029-第-n-个神奇数字)
+
+- **最优解**　容斥计数与二分　[Java](../algo-library/src/main/resources/lessons/ct1029-count.algo) · [C++](../algo-library/src/main/resources/cpp/ct1029-count.cpp) · [Python](../algo-library/src/main/resources/python/ct1029-count.py)
+  - 不超过某上界的神奇数数量单调不减。用容斥去掉重复倍数，再找第一个满足目标数量的上界，能避免枚举大量候选。
+- 周期分块与双路归并　[Java](../algo-library/src/main/resources/lessons/ct1029-period.algo) · [C++](../algo-library/src/main/resources/cpp/ct1029-period.cpp) · [Python](../algo-library/src/main/resources/python/ct1029-period.py)
+
 ## 最短路
 
 [返回分类索引](#分类索引)
@@ -5319,52 +5407,6 @@
 - **最优解**　双串等长区间配对　[Java](../algo-library/src/main/resources/lessons/ct683-parts.algo) · [C++](../algo-library/src/main/resources/cpp/ct683-parts.cpp) · [Python](../algo-library/src/main/resources/python/ct683-parts.py)
   - 把两个等长区间能否对应的结果记录起来。枚举第一次切分的位置，分别检查两段保持次序和交换次序的情况，即可复用更短区间的判断。
 - 生成每段可达的字符串集合　[Java](../algo-library/src/main/resources/lessons/ct683-language.algo) · [C++](../algo-library/src/main/resources/cpp/ct683-language.cpp) · [Python](../algo-library/src/main/resources/python/ct683-language.py)
-
-## 二分答案
-
-[返回分类索引](#分类索引)
-
-**CT 179 · 30 次**　[887 · 鸡蛋掉落](https://leetcode.cn/problems/super-egg-drop/)　·　困难　·　[题目与示例](QUESTIONS.md#179-鸡蛋掉落)
-
-- **最优解**　二分次数与组合数覆盖　[Java](../algo-library/src/main/resources/lessons/egg-binomial.algo) · [C++](../algo-library/src/main/resources/cpp/egg-binomial.cpp) · [Python](../algo-library/src/main/resources/python/egg-binomial.py)
-  - 固定可用次数时，最多能区分的楼层数是前 k 个非零阶组合数之和。这个上限随次数单调增加，因此可以二分第一个足够的次数。若有 m 次尝试和 k 枚蛋，覆盖量等于下方碎蛋分支、当前一层以及上方未碎分支三者之和。
-- 按次数递推可覆盖楼层　[Java](../algo-library/src/main/resources/lessons/egg-coverage.algo) · [C++](../algo-library/src/main/resources/cpp/egg-coverage.cpp) · [Python](../algo-library/src/main/resources/python/egg-coverage.py)
-
-**CT 189 · 27 次**　[378 · 有序矩阵中第K小的元素](https://leetcode.cn/problems/kth-smallest-element-in-a-sorted-matrix/)　·　中等　·　[题目与示例](QUESTIONS.md#189-有序矩阵中第k小的元素)
-
-- **最优解**　值域二分与阶梯计数　[Java](../algo-library/src/main/resources/lessons/matrix-kth-value.algo) · [C++](../algo-library/src/main/resources/cpp/matrix-kth-value.cpp) · [Python](../algo-library/src/main/resources/python/matrix-kth-value.py)
-  - 二分候选值，统计不超过该值的格子数。从左下角开始，若当前值足够小则整列上方都可计入，否则向上移动。候选值越大，满足条件的格子数不会减少。
-- 每行一项的多路归并　[Java](../algo-library/src/main/resources/lessons/matrix-kth-heap.algo) · [C++](../algo-library/src/main/resources/cpp/matrix-kth-heap.cpp) · [Python](../algo-library/src/main/resources/python/matrix-kth-heap.py)
-
-**CT 245 · 19 次**　[410 · 分割数组的最大值](https://leetcode.cn/problems/split-array-largest-sum/)　·　困难　·　[题目与示例](QUESTIONS.md#245-分割数组的最大值)
-
-- **最优解**　二分上限与贪心验段　[Java](../algo-library/src/main/resources/lessons/split-max-binary.algo) · [C++](../algo-library/src/main/resources/cpp/split-max-binary.cpp) · [Python](../algo-library/src/main/resources/python/split-max-binary.py)
-  - 在最大单项到全数组总和之间二分一个上限。按顺序尽可能装满当前段，装不下下一项才开新段，检查所需段数是否不超过 k。非负数使贪心的每段末端都不早于任何其他可行切法，因而所需段数最少。
-- 枚举最后一段起点　[Java](../algo-library/src/main/resources/lessons/split-max-dp.algo) · [C++](../algo-library/src/main/resources/cpp/split-max-dp.cpp) · [Python](../algo-library/src/main/resources/python/split-max-dp.py)
-
-**CT 362 · 10 次**　[875 · 爱吃香蕉的珂珂](https://leetcode.cn/problems/koko-eating-bananas/)　·　中等　·　[题目与示例](QUESTIONS.md#362-爱吃香蕉的珂珂)
-
-- **最优解**　二分第一个可行速度　[Java](../algo-library/src/main/resources/lessons/banana-speed-search.algo) · [C++](../algo-library/src/main/resources/cpp/banana-speed-search.cpp) · [Python](../algo-library/src/main/resources/python/banana-speed-search.py)
-  - 速度越大所需的时间越少或不变。在 1 到最大堆大小之间二分，对每堆分别向上取整，再把总用时与 h 比较。初始右端保证每堆一小时。
-- 按位构造最大不可行速度　[Java](../algo-library/src/main/resources/lessons/banana-speed-bits.algo) · [C++](../algo-library/src/main/resources/cpp/banana-speed-bits.cpp) · [Python](../algo-library/src/main/resources/python/banana-speed-bits.py)
-
-**CT 409 · 7 次**　[1011 · 在 D 天内送达包裹的能力](https://leetcode.cn/problems/capacity-to-ship-packages-within-d-days/)　·　中等　·　[题目与示例](QUESTIONS.md#409-在-d-天内送达包裹的能力)
-
-- **最优解**　二分运力与按序贪心　[Java](../algo-library/src/main/resources/lessons/ship-days-binary.algo) · [C++](../algo-library/src/main/resources/cpp/ship-days-binary.cpp) · [Python](../algo-library/src/main/resources/python/ship-days-binary.py)
-  - 最低运力至少等于最重包裹，最高不超过所有重量之和。二分试探运力，每天装入能装下的最长连续前缀，统计所需天数。固定运力下，贪心在每天结束时都不会比其他装法完成得少，因此给出最少天数。
-- 按天数枚举最后一批　[Java](../algo-library/src/main/resources/lessons/ship-days-dp.algo) · [C++](../algo-library/src/main/resources/cpp/ship-days-dp.cpp) · [Python](../algo-library/src/main/resources/python/ship-days-dp.py)
-
-**CT 418 · 7 次**　[补充题7 · 关联练习 2226 · 木头切割问题](https://leetcode.cn/problems/maximum-candies-allocated-to-k-children/)　·　中等　·　[题目与示例](QUESTIONS.md#418-木头切割问题)
-
-- **最优解**　二分最后一个可行段长　[Java](../algo-library/src/main/resources/lessons/wood-cut-binary.algo) · [C++](../algo-library/src/main/resources/cpp/wood-cut-binary.cpp) · [Python](../algo-library/src/main/resources/python/wood-cut-binary.py)
-  - 段长越长，每根木头能提供的段数只会越少。在 [1, 最长木头长度+1) 内二分第一个无法得到 k 段的长度。它的前一个长度就是答案，连 1 都不可行时答案为 0。固定长度后每根木头最多能切出的数量就是整除商，各根互不影响。
-- 堆归并各根木头的整除商　[Java](../algo-library/src/main/resources/lessons/wood-cut-quotients.algo) · [C++](../algo-library/src/main/resources/cpp/wood-cut-quotients.cpp) · [Python](../algo-library/src/main/resources/python/wood-cut-quotients.py)
-
-**CT 451 · 6 次**　[786 · 第 K 个最小的素数分数](https://leetcode.cn/problems/k-th-smallest-prime-fraction/)　·　困难　·　[题目与示例](QUESTIONS.md#451-第-k-个最小的素数分数)
-
-- **最优解**　定点二分与双指针计数　[Java](../algo-library/src/main/resources/lessons/kth-fraction-count.algo) · [C++](../algo-library/src/main/resources/cpp/kth-fraction-count.cpp) · [Python](../algo-library/src/main/resources/python/kth-fraction-count.py)
-  - 把零到一划分为十亿个等宽小格。二分包含至少 k 个分数的最小上界，用交叉相乘作比较，并沿分母从小到大单向推进允许的最大分子。最终找出不超过该上界的最大分数。不同分数交叉相乘的差至少为一，分母乘积最多九亿，故不同分数的差大于十亿分之一。
-- 固定分母的有序序列归并　[Java](../algo-library/src/main/resources/lessons/kth-fraction-streams.algo) · [C++](../algo-library/src/main/resources/cpp/kth-fraction-streams.cpp) · [Python](../algo-library/src/main/resources/python/kth-fraction-streams.py)
 
 ## 状态压缩
 
@@ -6171,6 +6213,28 @@
   - 每来一个新数，只需扩展已经存在且末值不超过它的序列。先固定本轮可扩展的序列数，并对新产生的值序列去重，就不会重复使用同一个下标。
 - 枚举下标集合并检验顺序　[Java](../algo-library/src/main/resources/lessons/ct623-subsets.algo) · [C++](../algo-library/src/main/resources/cpp/ct623-subsets.cpp) · [Python](../algo-library/src/main/resources/python/ct623-subsets.py)
 
+## 最小生成树
+
+[返回分类索引](#分类索引)
+
+**CT 720 · 2 次**　[1135 · 最低成本联通所有城市](https://leetcode.cn/problems/connecting-cities-with-minimum-cost/)　·　中等　·　[题目与示例](QUESTIONS.md#720-最低成本联通所有城市)
+
+- **最优解**　排序选边与并查集　[Java](../algo-library/src/main/resources/lessons/ct720-kruskal.algo) · [C++](../algo-library/src/main/resources/cpp/ct720-kruskal.cpp) · [Python](../algo-library/src/main/resources/python/ct720-kruskal.py)
+  - 把道路按费用从低到高排列，借助并查集只选择连接不同连通块的边。每次合并都会减少一个连通块，可以从剩余块数判断能否全部连通。
+- 最低费用逐城扩张　[Java](../algo-library/src/main/resources/lessons/ct720-prim.algo) · [C++](../algo-library/src/main/resources/cpp/ct720-prim.cpp) · [Python](../algo-library/src/main/resources/python/ct720-prim.py)
+
+**CT 944 · 1 次**　[1489 · 找到最小生成树里的关键边和伪关键边](https://leetcode.cn/problems/find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree/)　·　困难　·　[题目与示例](QUESTIONS.md#944-找到最小生成树里的关键边和伪关键边)
+
+- **最优解**　禁用与强制选边　[Java](../algo-library/src/main/resources/lessons/ct944-kruskal.algo) · [C++](../algo-library/src/main/resources/cpp/ct944-kruskal.cpp) · [Python](../algo-library/src/main/resources/python/ct944-kruskal.py)
+  - 先计算最小生成树的基准权重，再分别禁用和强制使用每条边。禁用导致变贵或不连通说明它必选，非必选边若能被强制加入而不增加权重，就属于伪关键边。
+- 枚举最优树取交并集　[Java](../algo-library/src/main/resources/lessons/ct944-trees.algo) · [C++](../algo-library/src/main/resources/cpp/ct944-trees.cpp) · [Python](../algo-library/src/main/resources/python/ct944-trees.py)
+
+**CT 1026 · 1 次**　[1584 · 连接所有点的最小费用](https://leetcode.cn/problems/min-cost-to-connect-all-points/)　·　中等　·　[题目与示例](QUESTIONS.md#1026-连接所有点的最小费用)
+
+- **最优解**　稠密图普里姆算法　[Java](../algo-library/src/main/resources/lessons/ct1026-prim.algo) · [C++](../algo-library/src/main/resources/cpp/ct1026-prim.cpp) · [Python](../algo-library/src/main/resources/python/ct1026-prim.py)
+  - 任意两点间都可以直接连线，显式记录全部边需要平方空间。只维护每个未选点到当前树的最低接入费用，就能按割的最轻边逐步扩大连通区域。
+- 边排序与分量合并　[Java](../algo-library/src/main/resources/lessons/ct1026-kruskal.algo) · [C++](../algo-library/src/main/resources/cpp/ct1026-kruskal.cpp) · [Python](../algo-library/src/main/resources/python/ct1026-kruskal.py)
+
 ## 设计
 
 [返回分类索引](#分类索引)
@@ -6382,22 +6446,6 @@
 - **最优解**　沿父指针寻找中序后继　[Java](../algo-library/src/main/resources/lessons/ct810-tree-successor-up.algo) · [C++](../algo-library/src/main/resources/cpp/ct810-tree-successor-up.cpp) · [Python](../algo-library/src/main/resources/python/ct810-tree-successor-up.py)
   - 只给定有父指针的目标节点。有右子树就找右子树最小键，反之向上寻找首个把当前路径放在左侧的祖先。最多沿一条路径移动，无需恢复整树。
 - 上溯根节点后顺序遍历　[Java](../algo-library/src/main/resources/lessons/ct810-tree-successor-inorder.algo) · [C++](../algo-library/src/main/resources/cpp/ct810-tree-successor-inorder.cpp) · [Python](../algo-library/src/main/resources/python/ct810-tree-successor-inorder.py)
-
-## 最小生成树
-
-[返回分类索引](#分类索引)
-
-**CT 720 · 2 次**　[1135 · 最低成本联通所有城市](https://leetcode.cn/problems/connecting-cities-with-minimum-cost/)　·　中等　·　[题目与示例](QUESTIONS.md#720-最低成本联通所有城市)
-
-- **最优解**　排序选边与并查集　[Java](../algo-library/src/main/resources/lessons/ct720-kruskal.algo) · [C++](../algo-library/src/main/resources/cpp/ct720-kruskal.cpp) · [Python](../algo-library/src/main/resources/python/ct720-kruskal.py)
-  - 把道路按费用从低到高排列，借助并查集只选择连接不同连通块的边。每次合并都会减少一个连通块，可以从剩余块数判断能否全部连通。
-- 最低费用逐城扩张　[Java](../algo-library/src/main/resources/lessons/ct720-prim.algo) · [C++](../algo-library/src/main/resources/cpp/ct720-prim.cpp) · [Python](../algo-library/src/main/resources/python/ct720-prim.py)
-
-**CT 944 · 1 次**　[1489 · 找到最小生成树里的关键边和伪关键边](https://leetcode.cn/problems/find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree/)　·　困难　·　[题目与示例](QUESTIONS.md#944-找到最小生成树里的关键边和伪关键边)
-
-- **最优解**　禁用与强制选边　[Java](../algo-library/src/main/resources/lessons/ct944-kruskal.algo) · [C++](../algo-library/src/main/resources/cpp/ct944-kruskal.cpp) · [Python](../algo-library/src/main/resources/python/ct944-kruskal.py)
-  - 先计算最小生成树的基准权重，再分别禁用和强制使用每条边。禁用导致变贵或不连通说明它必选，非必选边若能被强制加入而不增加权重，就属于伪关键边。
-- 枚举最优树取交并集　[Java](../algo-library/src/main/resources/lessons/ct944-trees.algo) · [C++](../algo-library/src/main/resources/cpp/ct944-trees.cpp) · [Python](../algo-library/src/main/resources/python/ct944-trees.py)
 
 ## 扫描线
 
@@ -6734,3 +6782,23 @@
 - **最优解**　逐点扩展可达矩阵　[Java](../algo-library/src/main/resources/lessons/ct1002-floyd.algo) · [C++](../algo-library/src/main/resources/cpp/ct1002-floyd.cpp) · [Python](../algo-library/src/main/resources/python/ct1002-floyd.py)
   - 同一组课程要回答多次查询。按照允许中转的课程编号逐轮扩展可达关系，所有查询都可以直接查表。
 - 逐问广度优先搜索　[Java](../algo-library/src/main/resources/lessons/ct1002-search.algo) · [C++](../algo-library/src/main/resources/cpp/ct1002-search.cpp) · [Python](../algo-library/src/main/resources/python/ct1002-search.py)
+
+## 后序遍历
+
+[返回分类索引](#分类索引)
+
+**CT 1021 · 1 次**　[1080 · 根到叶路径上的不足节点](https://leetcode.cn/problems/insufficient-nodes-in-root-to-leaf-paths/)　·　中等　·　[题目与示例](QUESTIONS.md#1021-根到叶路径上的不足节点)
+
+- **最优解**　递归扣减剩余阈值　[Java](../algo-library/src/main/resources/lessons/ct1021-remaining.algo) · [C++](../algo-library/src/main/resources/cpp/ct1021-remaining.cpp) · [Python](../algo-library/src/main/resources/python/ct1021-remaining.py)
+  - 节点的去留取决于穿过它的原始根叶路径。向下传递剩余阈值，回程直接重接保留下来的子树，无需单独存储每个节点的路径和。
+- 正向记录与逆序标记　[Java](../algo-library/src/main/resources/lessons/ct1021-mark.algo) · [C++](../algo-library/src/main/resources/cpp/ct1021-mark.cpp) · [Python](../algo-library/src/main/resources/python/ct1021-mark.py)
+
+## 树形统计
+
+[返回分类索引](#分类索引)
+
+**CT 1023 · 1 次**　[1145 · 二叉树着色游戏](https://leetcode.cn/problems/binary-tree-coloring-game/)　·　中等　·　[题目与示例](QUESTIONS.md#1023-二叉树着色游戏)
+
+- **最优解**　后序统计三个方向　[Java](../algo-library/src/main/resources/lessons/ct1023-sizes.algo) · [C++](../algo-library/src/main/resources/cpp/ct1023-sizes.cpp) · [Python](../algo-library/src/main/resources/python/ct1023-sizes.py)
+  - 红方首选节点隔开了至多三个区域。蓝方只需占住最大区域的入口，后序遍历统计左右规模即可算出第三个区域。
+- 跳过红点的并查集　[Java](../algo-library/src/main/resources/lessons/ct1023-union.algo) · [C++](../algo-library/src/main/resources/cpp/ct1023-union.cpp) · [Python](../algo-library/src/main/resources/python/ct1023-union.py)

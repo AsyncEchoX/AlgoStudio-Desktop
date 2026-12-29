@@ -1,0 +1,55 @@
+name=统计不同回文子序列 · 按外层字母分类
+topics=动态规划,字符串
+lc=730
+slug=count-different-palindromic-subsequences
+difficulty=3
+format=输入由 a、b、c、d 组成的非空字符串，输出不同非空回文子序列数对 1000000007 取余的结果。
+scene=把 bccb 的全部回文按首字母分组，检查 b 开头的四个回文来自哪一对端点。
+pre=理解子序列可以跳过字符，知道扩大可选区间不会丢失已有子序列。
+idea=倒序推进左端点，正序推进右端点，维护四种字母在区间内的首次和末次位置，按外层字母分别计数。
+proof=每个外层字母都贡献单字。若至少出现两次，还贡献双字和首末位置之间所有非空回文包上该字母的结果。最外两次出现能容纳其他同字端点的所有内部选择，所以既不遗漏也不重复。
+vars=first 和 last 标记当前区间内每种字母的最左与最右位置，dp 统计每个区间的不同回文。
+invariant=计算当前区间时，所有严格内部区间都已知，已累加的类别以不同字母开头，彼此互斥。
+time=O(4n²)，每个区间检查四种字母。
+space=O(n²)，区间表占主导，两组位置只需常数空间。
+boundary=仅出现一次的字母不能构成双字，两个相邻相同字母中间的空区间贡献零。
+mistakes=首末位置相同时只能计单字，不能再把它用作两个端点。
+pitch=我按最外层字母分组，并用最远的同字位置包住所有可能的内部子序列，直接按内容分类去重。
+template=public int countPalindromicSubsequences(String s) {\n    int n = s.length();\n    int mod = 1000000007;\n    int[][] dp = new int[n][n];\n    for (int i = n - 1; i >= 0; --i) {\n        int[] first = new int[4];\n        int[] last = new int[4];\n        for (int j = i; j < n; ++j) {\n            int x = s.charAt(j) - 'a';\n            if (first[x] == 0) {\n                first[x] = j + 1;\n            }\n            last[x] = j + 1;\n            for (int k = 0; k < 4; ++k) {\n                if (first[k] > 0) {\n                    int add = 1;\n                    if (first[k] < last[k]) {\n                        add += 1 + dp[first[k]][last[k] - 2];\n                    }\n                    dp[i][j] = (dp[i][j] + add) % mod;\n                }\n            }\n        }\n    }\n    return dp[0][n - 1];\n}
+case=bccb => 6
+case=aaa => 3
+case=abcd => 4
+case=a => 1
+case=abcba => 10
+run=String a=in.line(); in.check(a.matches("[abcd]{1,96}"),"请检查字符串长度和允许的字符。"); return s.countPalindromicSubsequences(a);
+%%
+    public int countPalindromicSubsequences(String s) { // 按外层字母分类。
+        int n = s.length(); // 读取字符串长度。
+        //> t.row("原串",s).var("n",n).step(START,"读取字符串长度。");
+        int mod = 1000000007; // 按题意取余。
+        int[][] dp = new int[n][n]; // 按闭区间保存结果，空区间默认为零。
+        for (int i = n - 1; i >= 0; --i) { // 从右向左选择左边界。
+            int[] first = new int[4]; // 首次出现的位置加一，零表示未出现。
+            int[] last = new int[4]; // 末次出现的位置加一。
+            for (int j = i; j < n; ++j) { // 逐次延伸右端点。
+                int x = s.charAt(j) - 'a'; // 读取新字符的编号。
+                if (first[x] == 0) { // 若此前未出现就记下左端点。
+                    first[x] = j + 1; // 保留最左的一次。
+                }
+                last[x] = j + 1; // 更新最右的一次。
+                //> t.row("原串",s).range(i,j+1).var("最新字母编号",x).step(WRITE,"更新最右的一次。");
+                for (int k = 0; k < 4; ++k) { // 枚举回文的外层字母。
+                    if (first[k] > 0) { // 该字母在区间内出现过。
+                        int add = 1; // 单字回文贡献一种。
+                        //< t.quiz("可以用这个字母组成双字回文吗？",first[k]<last[k],"首次与末次位置不同时才有两个字符可取。").step(COMPARE,"两处不同位置才能同时取作端点。");
+                        if (first[k] < last[k]) { // 两处不同位置才能同时取作端点。
+                            add += 1 + dp[first[k]][last[k] - 2]; // 加上双字和所有包裹非空回文的方案。
+                        }
+                        dp[i][j] = (dp[i][j] + add) % mod; // 累加互斥类别。
+                    }
+                }
+            }
+        }
+        //< t.var("数量",dp[0][n-1]).step(RETURN_FUNCTION,"读取整个字符串的不同回文数。");
+        return dp[0][n - 1]; // 读取整个字符串的不同回文数。
+    }

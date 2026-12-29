@@ -1,0 +1,97 @@
+name=根到叶路径上的不足节点 · 正向记录与逆序标记
+topics=二叉树
+format=首行输入紧凑层序，缺位用 null，空树用 []。次行输入阈值。输出剪枝后的紧凑层序。
+boundary=层序最多 63 个位置，节点值绝对值至多十万，阈值绝对值至多一百万。恰好等于阈值的路径保留。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode sufficientSubset(TreeNode root, int limit) {\n    if (root==null) {\n        return null;\n    }\n    List<TreeNode> order=new ArrayList<>();\n    List<Integer> sums=new ArrayList<>();\n    Set<TreeNode> keep=new HashSet<>();\n    order.add(root);\n    sums.add(root.val);\n    int i=0;\n    while (i<order.size()) {\n        TreeNode node=order.get(i);\n        int total=sums.get(i);\n        if (node.left==null && node.right==null && total>=limit) {\n            keep.add(node);\n        }\n        if (node.left!=null) {\n            order.add(node.left);\n            sums.add(total+node.left.val);\n        }\n        if (node.right!=null) {\n            order.add(node.right);\n            sums.add(total+node.right.val);\n        }\n        i++;\n    }\n    while (i>0) {\n        i--;\n        TreeNode node=order.get(i);\n        if (keep.contains(node.left)) {\n            keep.add(node);\n        } else {\n            node.left=null;\n        }\n        if (keep.contains(node.right)) {\n            keep.add(node);\n        } else {\n            node.right=null;\n        }\n    }\n    return keep.contains(root) ? root : null;\n}
+lc=1080
+difficulty=2
+slug=insufficient-nodes-in-root-to-leaf-paths
+scene=先统计每个叶子的完整路径和，给达标的叶子打上标记，再让这些标记向上汇合到根。
+pre=把孩子追加到顺序表尾部，父节点必然出现在孩子之前。倒序读取时就能先处理孩子。
+idea=按层记录节点及对应的根路径和，只有原始叶子能直接取得保留标记。逆序处理所有节点，去掉没有标记的孩子，并从幸存孩子继承标记。
+proof=每个达标叶子唯一对应一条合格路径，标记从叶子逐层传向祖先恰好覆盖这条路径。倒序使孩子的标记先确定，因此断开的边之下没有任何合格叶子。
+vars=order 保存父亲在先的次序，sums 保存同下标的路径和，keep 收集可保留的节点身份。
+invariant=正向阶段每项都有真实的根路径和，逆向阶段处理某项时其所有后代的保留状态已确定。
+time=平均 O(n)，正反各扫描一次，哈希集合的插入与查询平均常数时间。
+space=O(n)，节点表、路径和表与标记集合最多各存 n 项。
+mistakes=标记要以节点身份为键。相同数值可能处在总和不同的两条路径上。
+pitch=先算叶子是否合格，再按孩子先于父亲的顺序传递标记，同时剪掉没有标记的连接。
+case=5 4 8 -7 null -3|10 => [5, null, 8, -3]
+case=5 -7|4 => []
+case=1|1 => [1]
+case=-1 -2 3|0 => [-1, null, 3]
+case=[]|0 => []
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), -100000, 100000); int limit=in.range(in.num(),-1000000,1000000); var result=s.sufficientSubset(root,limit); List<String> out=new ArrayList<>(); List<Solution.TreeNode> nodes=new ArrayList<>(); nodes.add(result); for(int i=0;i<nodes.size();i++) { var v=nodes.get(i); out.add(v==null ? "null" : String.valueOf(v.val)); if(v!=null) { nodes.add(v.left); nodes.add(v.right); } } while(!out.isEmpty() && out.get(out.size()-1).equals("null")) out.remove(out.size()-1); return out;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode sufficientSubset(TreeNode root, int limit) { // 保留所有至少一条达标路径经过的节点。
+        //< __view.begin("").node("root", root).scalar("limit", limit).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "空树无需展开。");
+        if (root==null) { // 空树无需展开。
+            //< __view.begin("").scalar("limit", limit).show().step(RETURN_FUNCTION, "返回空根。");
+            return null; // 返回空根。
+        }
+        List<TreeNode> order=new ArrayList<>(); // 准备按层记录节点。
+        List<Integer> sums=new ArrayList<>(); // 并行保存路径和。
+        Set<TreeNode> keep=new HashSet<>(); // 准备保存达标节点身份。
+        order.add(root); // 根最先出现。
+        //> __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(INSERT, "根最先出现。");
+        sums.add(root.val); // 根路径只含根自身。
+        //> __view.begin("").lane("sums", ARRAY, sums).scalar("limit", limit).show().quiz("第一条前缀和是多少？", root.val, "根路径只含根自身。").step(WRITE, "根路径只含根自身。");
+        int i=0; // 从头读取节点表。
+        //> __view.begin("").scalar("i", i).lane("sums", ARRAY, sums).show().step(WRITE, "从头读取节点表。");
+        //< __view.begin("").scalar("i", i).lane("sums", ARRAY, sums).show().step(COMPARE, "处理过程中表尾会继续增长。");
+        while (i<order.size()) { // 处理过程中表尾会继续增长。
+            TreeNode node=order.get(i); // 取出对应的节点。
+            //> __view.begin("").node("node", node).lane("sums", ARRAY, sums, "i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "取出对应的节点。");
+            int total=sums.get(i); // 读取到达该节点的路径和。
+            //> __view.begin("").scalar("total", total).scalar("limit", limit).show().step(READ, "读取到达该节点的路径和。");
+            //< __view.begin("").node("node", node).scalar("total", total).scalar("limit", limit).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "只有原始叶子可以直接达标。");
+            if (node.left==null && node.right==null && total>=limit) { // 只有原始叶子可以直接达标。
+                keep.add(node); // 标记这个达标叶子。
+                //> __view.begin("").node("node", node).scalar("keep.size()", keep.size()).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(INSERT, "标记这个达标叶子。");
+            }
+            if (node.left!=null) { // 检查左孩子。
+                order.add(node.left); // 把左孩子排到父节点后面。
+                sums.add(total+node.left.val); // 同步追加左侧路径和。
+                //> __view.begin("").node("node", node).lane("sums", ARRAY, sums, "i", i).scalar("total", total).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "同步追加左侧路径和。");
+            }
+            if (node.right!=null) { // 检查右孩子。
+                order.add(node.right); // 把右孩子排到父节点后面。
+                sums.add(total+node.right.val); // 同步追加右侧路径和。
+                //> __view.begin("").node("node", node).lane("sums", ARRAY, sums, "i", i).scalar("total", total).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "同步追加右侧路径和。");
+            }
+            i++; // 下一个节点接着展开。
+            //> __view.begin("").scalar("i", i).show().step(MOVE_POINTER, "下一个节点接着展开。");
+        }
+        //< __view.begin("").scalar("i", i).scalar("keep.size()", keep.size()).show().step(COMPARE, "从末尾向前传递标记。");
+        while (i>0) { // 从末尾向前传递标记。
+            i--; // 先回退至有效位置。
+            //> __view.begin("").scalar("i", i).lane("sums", ARRAY, sums, "i", i).show().step(MOVE_POINTER, "先回退至有效位置。");
+            TreeNode node=order.get(i); // 此时两侧后代均已处理。
+            //> __view.begin("").node("node", node).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "此时两侧后代均已处理。");
+            //< __view.begin("").node("node", node).scalar("keep.size()", keep.size()).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "检查左侧是否保有达标路径。");
+            if (keep.contains(node.left)) { // 检查左侧是否保有达标路径。
+                keep.add(node); // 把达标标记传给父节点。
+                //> __view.begin("").node("node", node).scalar("keep.size()", keep.size()).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(INSERT, "把达标标记传给父节点。");
+            } else { // 没有合格叶子的方向应断开。
+                node.left=null; // 移除无效的左连接。
+                //> __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "移除无效的左连接。");
+            }
+            //< __view.begin("").node("node", node).scalar("keep.size()", keep.size()).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "检查右侧是否保有达标路径。");
+            if (keep.contains(node.right)) { // 检查右侧是否保有达标路径。
+                keep.add(node); // 把达标标记传给父节点。
+                //> __view.begin("").node("node", node).scalar("keep.size()", keep.size()).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(INSERT, "把达标标记传给父节点。");
+            } else { // 没有合格叶子的方向应断开。
+                node.right=null; // 移除无效的右连接。
+                //> __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "移除无效的右连接。");
+            }
+        }
+        //< __view.begin("").node("root", root).scalar("keep.size()", keep.size()).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "按根标记返回结果。");
+        return keep.contains(root) ? root : null; // 按根标记返回结果。
+    }

@@ -1,0 +1,41 @@
+name=不相交的握手 · 首条弦分割圆周
+topics=动态规划,数学
+lc=1259
+slug=handshakes-that-dont-cross
+difficulty=3
+format=输入圆周上的偶数人数，输出所有握手弦互不相交的配对数量对 1000000007 取余的值。
+scene=连接一号和四号，数一数这条弦的两侧各留下多少对人。
+pre=知道不穿过一条弦的其他弦只能分别落在两侧，独立选择数相乘。
+idea=以配对数为规模，依次枚举首人所连弦的内侧对数，外侧对数由总数减一再减内侧得到。
+proof=若连线两侧有奇数人则必有交叉。否则两侧任意合法配对可组合，且首人的搭档唯一确定划分，各方案恰被计一次。
+vars=dp[i] 表示 i 对人的方案数，left 和 right 是第一对之外两侧的配对数。
+invariant=计算 i 对之前，所有更小规模的结果均已求出，当前累加值只包括已枚举的搭档。
+time=O(n²)，每个规模枚举所有内侧对数。
+space=O(n)，记录每种对数的结果。
+boundary=空的一侧有一种空配对，必须令零对对应一。
+mistakes=两个取余结果相乘可能超过普通整数范围，应先用宽整数计算。
+pitch=我先确定第一条弦，两侧互不干扰，用较小规模结果相乘，再把首人所有可行搭档的贡献相加。
+template=public int numberOfWays(int numPeople) {\n    int mod = 1000000007;\n    int pairs = numPeople / 2;\n    long[] dp = new long[pairs + 1];\n    dp[0] = 1;\n    for (int i = 1; i <= pairs; ++i) {\n        for (int left = 0; left < i; ++left) {\n            int right = i - 1 - left;\n            dp[i] = (dp[i] + dp[left] * dp[right]) % mod;\n        }\n    }\n    return (int) dp[pairs];\n}
+case=6 => 5
+case=2 => 1
+case=4 => 2
+case=8 => 14
+run=int a=in.range(in.num(),2,160); in.check(a%2==0,"人数必须为偶数。"); return s.numberOfWays(a);
+%%
+    public int numberOfWays(int numPeople) { // 首条弦分割圆周。
+        int mod = 1000000007; // 对方案数取余。
+        //> t.row("人数",new int[]{numPeople}).step(START,"对方案数取余。");
+        int pairs = numPeople / 2; // 把人数换成配对数。
+        long[] dp = new long[pairs + 1]; // 保存各规模的方案数量。
+        dp[0] = 1; // 空集合有一种配对。
+        for (int i = 1; i <= pairs; ++i) { // 由少到多计算。
+            for (int left = 0; left < i; ++left) { // 枚举第一条弦内侧的配对数。
+                //< t.quiz("这次外侧是否为空？",i-1-left==0,"总对数减去首对和内侧对数即为外侧对数。").step(COMPARE,"扣除首对和内侧。");
+                int right = i - 1 - left; // 扣除首对和内侧。
+                dp[i] = (dp[i] + dp[left] * dp[right]) % mod; // 独立两侧方案相乘后累加。
+                //> t.row("配对方案",dp).focus(i).var("内侧",left).var("外侧",right).step(UPDATE_DP,"独立两侧方案相乘后累加。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"读取全部人数的配对数。");
+        return (int) dp[pairs]; // 读取全部人数的配对数。
+    }

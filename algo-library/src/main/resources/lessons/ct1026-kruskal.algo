@@ -1,0 +1,70 @@
+name=连接所有点的最小费用 · 边排序与分量合并
+topics=图论,贪心
+format=一行输入点坐标矩阵，每点写横纵坐标，点之间用分号分隔。输出最小总费用。
+lc=1584
+slug=min-cost-to-connect-all-points
+difficulty=2
+boundary=演示 1 至 12 个互异的整数坐标点，每个坐标在负一百万至正一百万之间。只有一个点时不需要连接。最优边集可能不唯一，只返回费用。
+scene=先列出所有可能的连接，看看哪些便宜的边会在已连接区域内形成环。
+pre=各自连通的点组成分量，只有跨分量的边才会减少分量数。
+idea=生成每对点的费用和端点，按费用再按端点排序。给每个点一个分量标签，遇到跨分量边就选中并统一标签。
+proof=每次选中的边是某个当前分量到外部的最轻边，依据割性质可延伸为最小生成树。分量合并不会产生环，完全图扫描结束后所有点连通。
+vars=edges 记录费用和两个端点，group 直接存所属分量，x 和 y 固定合并前的旧标签。
+invariant=已选边始终构成森林，同标签的两个点恰好已经连通。
+time=O(n² log n)。排序平方条边占主导，至多 n 减一次合并各扫描 n 个标签。
+space=O(n²)。显式存放所有点对的边及一份分量数组。
+mistakes=若边两端已经连通，再选它会形成环。改标签前要保存旧值，不能在扫描时丢失原标记。
+pitch=我先把所有边按费用排序，只挑跨分量的边，选中后一次改完该分量的所有标记。
+template=public int minCostConnectPoints(int[][] points) {\n    int n = points.length;\n    int total = 0;\n    List<int[]> edges = new ArrayList<>();\n    int[] group = new int[n];\n    for (int u = 0; u < n; ++u) {\n        group[u] = u;\n        for (int v = u + 1; v < n; ++v) {\n            int w = Math.abs(points[u][0] - points[v][0]) + Math.abs(points[u][1] - points[v][1]);\n            edges.add(new int[]{w,u,v});\n        }\n    }\n    edges.sort(Arrays::compare);\n    for (int[] edge : edges) {\n        int x = group[edge[1]];\n        int y = group[edge[2]];\n        if (x != y) {\n            total += edge[0];\n            for (int i = 0; i < n; ++i) {\n                if (group[i] == y) {\n                    group[i] = x;\n                }\n            }\n        }\n    }\n    return total;\n}
+case=0 0;0 2;2 0 => 4
+case=0 0;2 2;3 10;5 2;7 0 => 20
+case=3 12;-2 5;-4 1 => 18
+case=4 9 => 0
+case=-1 -1;1 1 => 4
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=12 && (a.length==0 || a[0].length==2),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,-1000000,1000000);  for(int i=0;i<a.length;i++)for(int j=0;j<i;j++)in.check(!Arrays.equals(a[i],a[j]),"点不能重复。"); return s.minCostConnectPoints(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minCostConnectPoints(int[][] points) { // 生成每对点的费用和端点，按费用再按端点排序。给每个点一个分量标签，遇到跨分量边就选中并统一标签。
+        //< __view.begin("").grid("points",points).show().quiz("每条记录有几个字段？", points[0].length, "用第一条记录的列数判断。").step(START, "先列出所有可能的连接，看看哪些便宜的边会在已连接区域内形成环。");
+        int n = points.length; // 读取记录总数。
+        //> __view.begin("").grid("points",points).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int total = 0; // 累计已选边的总费用。
+        //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "累计已选边的总费用。");
+        List<int[]> edges = new ArrayList<>(); // 建立候选边集合。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "建立候选边集合。");
+        int[] group = new int[n]; // 记录连通分量标签。
+        //> __view.begin("").lane("group",ARRAY,group).show().step(UPDATE_VARIABLE, "记录连通分量标签。");
+        for (int u = 0; u < n; ++u) { // 枚举第一个端点。
+        //> __view.begin("").scalar("u",u).show().step(ENTER_LOOP, "枚举第一个端点。");
+            group[u] = u; // 每个点起初独立。
+            //> __view.begin("").lane("group",ARRAY,group,"u",u).show().step(WRITE, "每个点起初独立。");
+            for (int v = u + 1; v < n; ++v) { // 仅枚举一次无序点对。
+            //> __view.begin("").scalar("v",v).show().step(ENTER_LOOP, "仅枚举一次无序点对。");
+                int w = Math.abs(points[u][0] - points[v][0]) + Math.abs(points[u][1] - points[v][1]); // 求出当前点对的连接费用。
+                //> __view.begin("").scalar("u",u).scalar("v",v).scalar("w",w).show().step(UPDATE_VARIABLE, "求出当前点对的连接费用。");
+                edges.add(new int[]{w,u,v}); // 保存费用及端点编号。
+                //> __view.begin("").scalar("w",w).scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "保存费用及端点编号。");
+            }
+        }
+        edges.sort(Arrays::compare); // 按费用和端点编号升序排列。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "按费用和端点编号升序排列。");
+        for (int[] edge : edges) { // 取出下一条便宜的边。
+            int x = group[edge[1]]; // 找到第一端所在分量。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "找到第一端所在分量。");
+            int y = group[edge[2]]; // 找到第二端所在分量。
+            //> __view.begin("").scalar("x",x).scalar("y",y).show().step(UPDATE_VARIABLE, "找到第二端所在分量。");
+            //< __view.begin("").scalar("x",x).scalar("y",y).show().step(COMPARE, "两端是否尚未连通？");
+            if (x != y) { // 两端是否尚未连通？
+                total += edge[0]; // 收下这条边的费用。
+                //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "收下这条边的费用。");
+                for (int i = 0; i < n; ++i) { // 将第二个分量合入第一个。
+                    if (group[i] == y) { // 这个点属于旧分量吗？
+                        group[i] = x; // 统一连通分量标签。
+                        //> __view.begin("").lane("group",ARRAY,group,"i",i).show().step(WRITE, "统一连通分量标签。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("total",total).show().step(RETURN_FUNCTION, "返回连通所有点的最小费用。");
+        return total; // 返回连通所有点的最小费用。
+    }

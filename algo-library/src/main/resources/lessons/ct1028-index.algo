@@ -1,0 +1,65 @@
+name=分隔链表 · 节点索引与边界公式
+topics=链表
+format=第一行输入链表值，空链表用 []。下一行输入段数 k。按顺序输出各段的节点值列表。
+boundary=课堂最多 40 个节点，值的绝对值至多一百万，段数为 1 到 50。各段仅复用原节点，尾指针必须为空。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode[] splitListToParts(ListNode head,int k) {\n    ListNode[] out=new ListNode[k];\n    List<ListNode> nodes=new ArrayList<>();\n    while (head!=null) {\n        nodes.add(head);\n        head=head.next;\n    }\n    int n=nodes.size();\n    int base=n/k;\n    int extra=n%k;\n    for (int i=0;i<k;i++) {\n        int start=i*base+Math.min(i,extra);\n        int end=(i+1)*base+Math.min(i+1,extra);\n        if (start<end) {\n            out[i]=nodes.get(start);\n            ListNode tail=nodes.get(end-1);\n            tail.next=null;\n        }\n    }\n    return out;\n}
+lc=725
+difficulty=2
+slug=split-linked-list-in-parts
+scene=把原链节点依次编号，就能直接定位每段的首尾，即使先前的连接已经被断开。
+pre=整数除法给出每段的基础长度，余数决定前面多长一位的段数。
+idea=存储全部节点引用。第 i 段的起点是前 i 段基础长度加已用额外名额，终点由下一段起点减一得到。
+proof=前 i 段分掉 i 个基础长度以及 min(i,余数) 个额外节点。相邻两个边界之差恰为要求的段长，首边界为零、末边界为节点数，所以没有重叠或遗漏。
+vars=nodes 按原序保存引用，base 表示基础长度，extra 为较长段数，start 和 end 围出左闭右开区间。
+invariant=处理下一段时，早先的尾指针都已断开，但所有原节点仍可通过索引表直接访问。
+time=O(n+k)，建表遍历 n 个节点，每段只做两次下标计算。
+space=O(n) 额外引用表，另需 O(k) 的段头输出。
+mistakes=当起止位置相等时是空段，不能访问 end−1，否则可能误断前一段。
+pitch=先把链表映射为节点索引，再按商和余数算出每个区间，直接在末端断链。
+case=1 2 3 4 5 6 7 8|3 => [[1, 2, 3], [4, 5, 6], [7, 8]]
+case=1 2|4 => [[1], [2], [], []]
+case=[]|2 => [[], []]
+case=3 3|1 => [[3, 3]]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } Solution.ListNode scanIn = head; int sizeIn = 0; while (scanIn != null) {     sizeIn += 1;     in.check(sizeIn <= 40 && (-1000000 <= scanIn.val && scanIn.val <= 1000000), "链表至多 40 个节点，数值绝对值不超过一百万。");     scanIn = scanIn.next; } int k=in.range(in.num(),1,50); var parts=s.splitListToParts(head,k); List<List<Integer>> out=new ArrayList<>(); for(var h:parts){ List<Integer> row=new ArrayList<>(); for(;h!=null;h=h.next){in.check(row.size()<40,"输出链表有环。");row.add(h.val);} out.add(row);} return out;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode[] splitListToParts(ListNode head,int k) { // 保持节点次序并均衡切分。
+        //< __view.begin("").node("head", head).scalar("k", k).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "所有段头初始化为空。");
+        ListNode[] out=new ListNode[k]; // 所有段头初始化为空。
+        List<ListNode> nodes=new ArrayList<>(); // 建立原节点的索引表。
+        //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(COMPARE, "顺序扫描链表。");
+        while (head!=null) { // 顺序扫描链表。
+            nodes.add(head); // 保存节点身份而非数值副本。
+            //> __view.begin("").node("head", head).scalar("nodes.size()", nodes.size()).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(INSERT, "保存节点身份而非数值副本。");
+            head=head.next; // 继续收集下一节点。
+            //> __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "继续收集下一节点。");
+        }
+        int n=nodes.size(); // 得到总长度。
+        int base=n/k; // 每段至少有这些节点。
+        //> __view.begin("").scalar("base", base).scalar("n", n).scalar("k", k).show().step(WRITE, "每段至少有这些节点。");
+        int extra=n%k; // 余数决定多少段需要多分一个。
+        //> __view.begin("").scalar("extra", extra).scalar("base", base).scalar("n", n).scalar("k", k).show().quiz("几段会多分一个节点？", extra, "余数决定多少段需要多分一个。").step(WRITE, "余数决定多少段需要多分一个。");
+        for (int i=0;i<k;i++) { // 按段号定位边界。
+            int start=i*base+Math.min(i,extra); // 已分配节点数就是起点。
+            //> __view.begin("").scalar("start", start).scalar("i", i).scalar("extra", extra).scalar("base", base).show().step(WRITE, "已分配节点数就是起点。");
+            int end=(i+1)*base+Math.min(i+1,extra); // 再计算下一段起点。
+            //> __view.begin("").scalar("end", end).scalar("start", start).scalar("i", i).show().step(WRITE, "再计算下一段起点。");
+            //< __view.begin("").scalar("start", start).scalar("end", end).show().step(COMPARE, "空段无需切断。");
+            if (start<end) { // 空段无需切断。
+                out[i]=nodes.get(start); // 记录首节点。
+                //> __view.begin("").scalar("i", i).scalar("start", start).show().step(WRITE, "记录首节点。");
+                ListNode tail=nodes.get(end-1); // 定位末尾的原节点。
+                //> __view.begin("").node("tail", tail).scalar("end", end).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(READ, "定位末尾的原节点。");
+                tail.next=null; // 在区间末尾切断。
+                //> __view.begin("").node("tail", tail).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "在区间末尾切断。");
+            }
+        }
+        //< __view.begin("").scalar("k", k).scalar("n", n).show().step(RETURN_FUNCTION, "按段号返回所有头指针。");
+        return out; // 按段号返回所有头指针。
+    }

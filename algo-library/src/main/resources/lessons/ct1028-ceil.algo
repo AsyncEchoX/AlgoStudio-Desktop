@@ -1,0 +1,64 @@
+name=分隔链表 · 动态均分与顺序断链
+topics=链表
+format=第一行输入链表值，空链表用 []。下一行输入段数 k。按顺序输出各段的节点值列表。
+boundary=课堂最多 40 个节点，值的绝对值至多一百万，段数为 1 到 50。各段仅复用原节点，尾指针必须为空。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode[] splitListToParts(ListNode head,int k) {\n    ListNode[] out=new ListNode[k];\n    int left=0;\n    ListNode cur=head;\n    while (cur!=null) {\n        left++;\n        cur=cur.next;\n    }\n    for (int i=0;i<k && left>0;i++) {\n        int groups=k-i;\n        int take=(left+groups-1)/groups;\n        out[i]=head;\n        ListNode tail=head;\n        for (int j=1;j<take;j++) {\n            tail=tail.next;\n        }\n        head=tail.next;\n        tail.next=null;\n        left-=take;\n    }\n    return out;\n}
+lc=725
+difficulty=2
+slug=split-linked-list-in-parts
+scene=八个节点先取三个，剩余五个分两段再取三个，最后只剩两个。
+pre=非负数 a 除以正整数 b 的上取整等于 (a+b−1) 整除 b。
+idea=先数节点，再用剩余节点数和待分段数求本段长度。从当前头走到段尾，保存下一段入口后切断连接。
+proof=若剩余节点数为 q 倍段数再加 r，r 非零时先取 q+1，余数随之减少一。余数耗尽后每段取 q，恰好前长后短。
+vars=left 和 groups 为剩余节点数与段数，take 为本段长度，tail 指向段尾，head 指向未分配部分。
+invariant=每次分段前，已完成各段都以空指针结束，head 后还有 left 个原节点。
+time=O(n+k)，先数 n 个节点，切分时各节点只再经过一次，初始化 k 个结果位置。
+space=除 k 个段头组成的输出数组外，只使用 O(1) 辅助空间。
+mistakes=断开尾指针前要保存下一段入口。节点用尽时不要访问空头，让其余位置保持空值。
+pitch=每轮取当前平均长度的上取整，优先消化余数，顺序断链即可。
+case=1 2 3 4 5 6 7 8|3 => [[1, 2, 3], [4, 5, 6], [7, 8]]
+case=1 2|4 => [[1], [2], [], []]
+case=[]|2 => [[], []]
+case=3 3|1 => [[3, 3]]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } Solution.ListNode scanIn = head; int sizeIn = 0; while (scanIn != null) {     sizeIn += 1;     in.check(sizeIn <= 40 && (-1000000 <= scanIn.val && scanIn.val <= 1000000), "链表至多 40 个节点，数值绝对值不超过一百万。");     scanIn = scanIn.next; } int k=in.range(in.num(),1,50); var parts=s.splitListToParts(head,k); List<List<Integer>> out=new ArrayList<>(); for(var h:parts){ List<Integer> row=new ArrayList<>(); for(;h!=null;h=h.next){in.check(row.size()<40,"输出链表有环。");row.add(h.val);} out.add(row);} return out;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode[] splitListToParts(ListNode head,int k) { // 保持节点次序并均衡切分。
+        //< __view.begin("").node("head", head).scalar("k", k).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "所有段头初始化为空。");
+        ListNode[] out=new ListNode[k]; // 所有段头初始化为空。
+        int left=0; // 从零开始计数。
+        ListNode cur=head; // 用游标计数以保留原链头。
+        //< __view.begin("").node("cur", cur).scalar("left", left).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(COMPARE, "检查还有没有节点。");
+        while (cur!=null) { // 检查还有没有节点。
+            left++; // 计入当前节点。
+            //> __view.begin("").node("cur", cur).scalar("left", left).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_VARIABLE, "计入当前节点。");
+            cur=cur.next; // 继续向后读。
+            //> __view.begin("").node("cur", cur).scalar("left", left).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "继续向后读。");
+        }
+        for (int i=0;i<k && left>0;i++) { // 只处理非空的段。
+            int groups=k-i; // 计算剩余段数。
+            int take=(left+groups-1)/groups; // 当前平均长度向上取整。
+            //> __view.begin("").scalar("left", left).scalar("groups", groups).scalar("take", take).show().quiz("这一段应取几个节点？", take, "当前平均长度向上取整。").step(WRITE, "当前平均长度向上取整。");
+            out[i]=head; // 记录本段原始头节点。
+            //> __view.begin("").node("head", head).scalar("i", i).scalar("take", take).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "记录本段原始头节点。");
+            ListNode tail=head; // 尾指针先指向首节点。
+            for (int j=1;j<take;j++) { // 首节点已经就位，只需继续走剩余步数。
+                tail=tail.next; // 向后移动到本段最后一项。
+                //> __view.begin("").node("tail", tail).scalar("j", j).scalar("take", take).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "向后移动到本段最后一项。");
+            }
+            head=tail.next; // 先保存余下的链表。
+            //> __view.begin("").node("tail", tail).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(READ, "先保存余下的链表。");
+            tail.next=null; // 再断开本段。
+            //> __view.begin("").node("tail", tail).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "再断开本段。");
+            left-=take; // 更新未分配数量。
+            //> __view.begin("").scalar("left", left).show().step(UPDATE_VARIABLE, "更新未分配数量。");
+        }
+        //< __view.begin("").scalar("k", k).scalar("left", left).show().step(RETURN_FUNCTION, "未填的段头保持为空。");
+        return out; // 未填的段头保持为空。
+    }

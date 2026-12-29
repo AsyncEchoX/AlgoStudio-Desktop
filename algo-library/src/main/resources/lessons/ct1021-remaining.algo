@@ -1,0 +1,63 @@
+name=根到叶路径上的不足节点 · 递归扣减剩余阈值
+topics=二叉树
+format=首行输入紧凑层序，缺位用 null，空树用 []。次行输入阈值。输出剪枝后的紧凑层序。
+boundary=层序最多 63 个位置，节点值绝对值至多十万，阈值绝对值至多一百万。恰好等于阈值的路径保留。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode sufficientSubset(TreeNode root, int limit) {\n    TreeNode kept=visit(root,limit);\n    return kept;\n}\nprivate TreeNode visit(TreeNode root, int limit) {\n    if (root==null) {\n        return null;\n    }\n    if (root.left==null && root.right==null) {\n        return root.val>=limit ? root : null;\n    }\n    int need=limit-root.val;\n    root.left=visit(root.left,need);\n    root.right=visit(root.right,need);\n    if (root.left==null && root.right==null) {\n        return null;\n    }\n    return root;\n}
+lc=1080
+difficulty=2
+slug=insufficient-nodes-in-root-to-leaf-paths
+scene=根节点五单独看已超过四，但唯一的孩子是负七。原始路径之和不足，父子都必须删除。
+pre=递归可以把已经经过的祖先值从阈值中减掉，后序阶段由孩子的返回值决定是否保留父节点。
+idea=先识别原始叶子并直接判断。内部节点把扣掉自身后的门槛传给孩子，用两侧返回值覆盖旧连接，若两侧都空就删除自身。
+proof=原始叶子只有一条后续路径，直接比较即可。内部节点的所有后续路径都经过某个孩子，减去本节点值不会改变达标条件。两侧都没有达标路径时，本节点也不属于任何达标路径。
+vars=root 是本次处理的根，limit 是扣除祖先后的门槛，need 是孩子仍需达到的数值。
+invariant=返回的子树只包含原树中至少位于一条达标路径上的节点，且保持所有幸存连接的原方向。
+time=O(n)，每个非空节点最多访问一次，回程只检查两个连接。
+space=O(h)，调用栈最深等于树高加一，直接修改原树连接。
+mistakes=必须在剪枝前识别原始叶子，否则可能把失去孩子的内部节点当成一条更短的达标路径。
+pitch=把祖先贡献从目标里扣掉，让叶子直接决定去留，父节点在回程时看是否还有孩子留下。
+case=5 4 8 -7 null -3|10 => [5, null, 8, -3]
+case=5 -7|4 => []
+case=1|1 => [1]
+case=-1 -2 3|0 => [-1, null, 3]
+case=[]|0 => []
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), -100000, 100000); int limit=in.range(in.num(),-1000000,1000000); var result=s.sufficientSubset(root,limit); List<String> out=new ArrayList<>(); List<Solution.TreeNode> nodes=new ArrayList<>(); nodes.add(result); for(int i=0;i<nodes.size();i++) { var v=nodes.get(i); out.add(v==null ? "null" : String.valueOf(v.val)); if(v!=null) { nodes.add(v.left); nodes.add(v.right); } } while(!out.isEmpty() && out.get(out.size()-1).equals("null")) out.remove(out.size()-1); return out;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode sufficientSubset(TreeNode root, int limit) { // 保留所有至少一条达标路径经过的节点。
+        //< __view.begin("").node("root", root).scalar("limit", limit).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "按原始路径判断去留。");
+        TreeNode kept=visit(root,limit); // 按原始路径判断去留。
+        //< __view.begin("").node("kept", kept).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回剪枝后的根。");
+        return kept; // 返回剪枝后的根。
+    }
+    private TreeNode visit(TreeNode root, int limit) { // 递归筛选当前子树。
+        //< t.enter("visit", ""); __view.begin("").node("root", root).scalar("limit", limit).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空树没有可保留的节点。");
+        if (root==null) { // 空树没有可保留的节点。
+            //< __view.begin("").scalar("limit", limit).show().leave("空").step(RETURN_FUNCTION, "空树保持为空。");
+            return null; // 空树保持为空。
+        }
+        //< __view.begin("").node("root", root).scalar("limit", limit).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "剪枝之前先识别原始叶子。");
+        if (root.left==null && root.right==null) { // 剪枝之前先识别原始叶子。
+            //< __view.begin("").node("root", root).scalar("limit", limit).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(root.val>=limit).step(RETURN_FUNCTION, "达标的原始叶子才能留下。");
+            return root.val>=limit ? root : null; // 达标的原始叶子才能留下。
+        }
+        int need=limit-root.val; // 扣除当前节点的贡献。
+        //> __view.begin("").node("root", root).scalar("limit", limit).scalar("need", need).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("孩子还需要达到多少？", need, "扣除当前节点的贡献。").step(WRITE, "扣除当前节点的贡献。");
+        root.left=visit(root.left,need); // 左侧只接回有达标路径的子树。
+        //> __view.begin("").node("root", root).scalar("need", need).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "左侧只接回有达标路径的子树。");
+        root.right=visit(root.right,need); // 右侧按相同门槛筛选。
+        //> __view.begin("").node("root", root).scalar("need", need).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "右侧按相同门槛筛选。");
+        //< __view.begin("").node("root", root).scalar("need", need).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "原内部节点的孩子是否已经全部消失。");
+        if (root.left==null && root.right==null) { // 原内部节点的孩子是否已经全部消失。
+            //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("删除").step(RETURN_FUNCTION, "不存在经过本节点的合格原始路径。");
+            return null; // 不存在经过本节点的合格原始路径。
+        }
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(root.val).step(RETURN_FUNCTION, "至少有一条路径可以保留。");
+        return root; // 至少有一条路径可以保留。
+    }

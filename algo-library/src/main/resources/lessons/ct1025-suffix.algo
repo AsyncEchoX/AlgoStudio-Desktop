@@ -1,0 +1,62 @@
+name=金币路径 · 倒推后缀并记录下一跳
+topics=动态规划
+lc=656
+slug=coin-path
+difficulty=3
+format=首行输入各格费用，次行输入最大跳距。输出最省钱路径的一基编号列表，同价取字典序最小者，无路输出 []。
+scene=比较直接从第一格跳到第三格和经过第二格再跳到第三格的总费用。
+pre=了解有向无环图的后缀最短路，知道字典序由第一个不同编号决定。
+idea=从右向左求每个位置到终点的最低费用，从近到远检查后继，严格更便宜才更新下一跳。
+proof=任何路径都先跳到一个合法后继，再沿其后缀前进。相同总代价时更早的下一跳确定更小的字典序，后续也按同一规则选择。
+vars=dp 表示含当前格的最小后缀费用，next 保存后继下标，inf 标记不可达。
+invariant=处理位置 i 时，右侧所有位置的最小费用以及同价最小字典序路径都已确定。
+time=O(n·min(n,k))，每格至多检查跳距 k 个后继。
+space=O(n)，保存费用及后继，另有至多 n 项输出。
+boundary=单格路径包含起点。末格为障碍或所有落点都不可达时返回空列表。
+mistakes=不能在同价时覆盖更早的下一跳，零费用格可能使更长的路径字典序更小。
+pitch=我把最短路从终点向前算，同价时保留最小的下一格编号，从起点沿后继走就得到符合字典序的完整路径。
+template=public List<Integer> cheapestJump(int[] coins, int maxJump) {\n    int n = coins.length;\n    int inf = 1000000;\n    int[] dp = new int[n];\n    int[] next = new int[n];\n    for (int i = n - 1; i >= 0; --i) {\n        dp[i] = inf;\n        next[i] = n;\n        if (coins[i] >= 0) {\n            if (i == n - 1) {\n                dp[i] = coins[i];\n            }\n            int end = Math.min(n - 1, i + maxJump);\n            for (int j = i + 1; j <= end; ++j) {\n                int cost = coins[i] + dp[j];\n                if (cost < dp[i]) {\n                    dp[i] = cost;\n                    next[i] = j;\n                }\n            }\n        }\n    }\n    List<Integer> ans = new ArrayList<>();\n    if (dp[0] < inf) {\n        int i = 0;\n        while (i < n) {\n            ans.add(i + 1);\n            i = next[i];\n        }\n    }\n    return ans;\n}
+case=1 2 4 -1 2|2 => [1, 3, 5]
+case=1 2 4 -1 2|1 => []
+case=0 0 0|2 => [1, 2, 3]
+case=5|1 => [1]
+case=1 -1|2 => []
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,-1,100); int b=in.range(in.num(),1,64); in.check(a[0]>=0,"起点可通行。"); return s.cheapestJump(a, b);
+%%
+    public List<Integer> cheapestJump(int[] coins, int maxJump) { // 倒推后缀并记录下一跳。
+        int n = coins.length; // 读取格子数量和跳距。
+        //> t.row("费用",coins).var("最大跳距",maxJump).step(START,"读取格子数量和跳距。");
+        int inf = 1000000; // 设定大于合法费用的哨兵。
+        int[] dp = new int[n]; // 记录从各格到终点的最低费用。
+        int[] next = new int[n]; // 记录最优路径的下一跳下标。
+        for (int i = n - 1; i >= 0; --i) { // 按依赖顺序倒推。
+            dp[i] = inf; // 先假设无法到达。
+            next[i] = n; // 默认无后继。
+            if (coins[i] >= 0) { // 障碍不能落脚。
+                if (i == n - 1) { // 终点不再跳跃。
+                    dp[i] = coins[i]; // 只需支付自身费用。
+                }
+                int end = Math.min(n - 1, i + maxJump); // 限制最远落点。
+                for (int j = i + 1; j <= end; ++j) { // 按编号从小到大尝试落点。
+                    int cost = coins[i] + dp[j]; // 加上后缀费用。
+                    //< t.quiz("这次要更新下一跳吗？",cost<dp[i],"同价应保留先遇到的较小编号。").step(COMPARE,"只有严格改进才替换。");
+                    if (cost < dp[i]) { // 只有严格改进才替换。
+                        dp[i] = cost; // 保存更低的费用。
+                        next[i] = j; // 记录最优后继。
+                        //> t.row("最低费用",dp).focus(i).var("下一编号",j+1).step(UPDATE_DP,"记录最优后继。");
+                    }
+                }
+            }
+        }
+        List<Integer> ans = new ArrayList<>(); // 准备按前进顺序还原路径。
+        if (dp[0] < inf) { // 只还原可达的路径。
+            int i = 0; // 从第一格出发。
+            while (i < n) { // 终点之后停止。
+                ans.add(i + 1); // 将零基下标转换成编号。
+                //> t.row("费用",coins).focus(i).var("选中编号",i+1).step(WRITE,"将零基下标转换成编号。");
+                i = next[i]; // 沿最优后继前进。
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"输出最优路径或空列表。");
+        return ans; // 输出最优路径或空列表。
+    }

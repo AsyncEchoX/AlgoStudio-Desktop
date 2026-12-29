@@ -1,0 +1,71 @@
+name=统计不同回文子序列 · 两端容斥与内部去重
+topics=动态规划,字符串
+lc=730
+slug=count-different-palindromic-subsequences
+difficulty=3
+format=输入由 a、b、c、d 组成的非空字符串，输出不同非空回文子序列数对 1000000007 取余的结果。
+scene=在 aaaa 中给中间的 aa 再包上两个 a，思考原有计数中哪些字符串会重复出现。
+pre=会对两个有重叠的集合做容斥，理解按内容去重和按下标数方案的不同。
+idea=两端不同时合并去掉一端的两个区间并扣除交集。相同时把内部回文保留并包裹，再根据内部同字出现零次、一次或多次修正。
+proof=异端不能同时作为一个回文的首尾，所以交集恰是内部回文。同端时除保留与包裹外还可选单字和双字。内部同字出现一次会重复单字，多次还会重复双字及最内同字边界之间可包裹的所有非空回文。
+vars=next 和 prev 记录同字相邻出现位置，lo 和 hi 为内部最左、最右同字位置，dp 保存区间答案。
+invariant=依长度递增计算时，所有去掉一端、两端及被重复包裹的更短区间都已有答案。
+time=O(n²)，预处理相邻同字位置后每个区间只需常数次查表。
+space=O(n²)，区间表之外只需线性的同字位置表。
+boundary=相邻同字之间没有字符，内部区间为零。做减法时先补一个模数以免负余数。
+mistakes=内部存在多个同字时只减掉它们最外两次之间的回文数，不能减整个内部区间。
+pitch=我先处理两端不同的容斥，再讨论相同端点能否在内部重建，用相邻同字位置常数时间确定去重范围。
+template=public int countPalindromicSubsequences(String s) {\n    int n = s.length();\n    int mod = 1000000007;\n    int[][] dp = new int[n][n];\n    int[] next = new int[n];\n    int[] prev = new int[n];\n    int[] seen = new int[4];\n    for (int i = 0; i < n; ++i) {\n        int x = s.charAt(i) - 'a';\n        prev[i] = seen[x] - 1;\n        next[i] = n;\n        if (prev[i] >= 0) {\n            next[prev[i]] = i;\n        }\n        seen[x] = i + 1;\n        dp[i][i] = 1;\n    }\n    for (int span = 2; span <= n; ++span) {\n        for (int i = 0; i <= n - span; ++i) {\n            int j = i + span - 1;\n            long value = 0;\n            if (s.charAt(i) != s.charAt(j)) {\n                value = dp[i + 1][j] + dp[i][j - 1] - dp[i + 1][j - 1];\n            } else {\n                value = 2 * dp[i + 1][j - 1];\n                int lo = next[i];\n                int hi = prev[j];\n                if (lo > hi) {\n                    value += 2;\n                } else {\n                    if (lo == hi) {\n                        ++value;\n                    } else {\n                        value -= dp[lo + 1][hi - 1];\n                    }\n                }\n            }\n            dp[i][j] = (int) ((value + mod) % mod);\n        }\n    }\n    return dp[0][n - 1];\n}
+case=bccb => 6
+case=aaa => 3
+case=abcd => 4
+case=a => 1
+case=abcba => 10
+run=String a=in.line(); in.check(a.matches("[abcd]{1,96}"),"请检查字符串长度和允许的字符。"); return s.countPalindromicSubsequences(a);
+%%
+    public int countPalindromicSubsequences(String s) { // 两端容斥与内部去重。
+        int n = s.length(); // 读取字符串长度。
+        //> t.row("原串",s).var("n",n).step(START,"读取字符串长度。");
+        int mod = 1000000007; // 按题意取余。
+        int[][] dp = new int[n][n]; // 按闭区间保存结果，空区间默认为零。
+        int[] next = new int[n]; // 保存右侧最近同字的位置。
+        int[] prev = new int[n]; // 保存左侧最近同字的位置。
+        int[] seen = new int[4]; // 按字母记录最近下标加一。
+        for (int i = 0; i < n; ++i) { // 建立相邻同字的双向联系。
+            int x = s.charAt(i) - 'a'; // 取字母编号。
+            prev[i] = seen[x] - 1; // 没有前驱时为负一。
+            next[i] = n; // 先设没有后继。
+            if (prev[i] >= 0) { // 找到上一次相同字符。
+                next[prev[i]] = i; // 将上次位置的后继设为当前下标。
+            }
+            seen[x] = i + 1; // 记录最近一次出现。
+            dp[i][i] = 1; // 单字只有自身。
+        }
+        for (int span = 2; span <= n; ++span) { // 从短区间向长区间合并。
+            for (int i = 0; i <= n - span; ++i) { // 枚举左端点。
+                int j = i + span - 1; // 确定右端点。
+                long value = 0; // 用宽整数保留取余前的和。
+                //< t.quiz("两端需要用异字容斥吗？",s.charAt(i)!=s.charAt(j),"两端不同就不能同时充当回文首尾。").step(COMPARE,"区分端点是否相等。");
+                if (s.charAt(i) != s.charAt(j)) { // 区分端点是否相等。
+                    value = dp[i + 1][j] + dp[i][j - 1] - dp[i + 1][j - 1]; // 合并左右并扣除共同内部。
+                } else { // 两端相同，考虑包裹。
+                    value = 2 * dp[i + 1][j - 1]; // 内部回文可保留或包上两端。
+                    int lo = next[i]; // 内部同字的最左候选。
+                    int hi = prev[j]; // 内部同字的最右候选。
+                    if (lo > hi) { // 内部没有同字。
+                        value += 2; // 单字和双字都新增。
+                    } else { // 内部已有同字。
+                        if (lo == hi) { // 内部仅有一个同字。
+                            ++value; // 只有双字新增。
+                        } else { // 内部至少两个同字。
+                            value -= dp[lo + 1][hi - 1]; // 扣除内部已能包出的回文。
+                        }
+                    }
+                }
+                dp[i][j] = (int) ((value + mod) % mod); // 调整为非负余数。
+                //> t.row("原串",s).range(i,j+1).var("回文种数",dp[i][j]).step(UPDATE_DP,"调整为非负余数。");
+            }
+        }
+        //< t.var("数量",dp[0][n-1]).step(RETURN_FUNCTION,"读取整个字符串的不同回文数。");
+        return dp[0][n - 1]; // 读取整个字符串的不同回文数。
+    }

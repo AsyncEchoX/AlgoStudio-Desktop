@@ -1,0 +1,89 @@
+name=二叉树着色游戏 · 跳过红点的并查集
+topics=二叉树
+format=首行输入紧凑层序，缺位写 null，节点数 n 自动统计。次行输入红方首选编号 x。输出 true 或 false。
+boundary=最多 63 个层序位置，节点总数须为正奇数，x 必须存在。单节点没有可供蓝方选择的点，返回 false。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic boolean btreeGameWinningMove(TreeNode root,int n,int x) {\n    int[] parent=new int[n+1];\n    int[] size=new int[n+1];\n    for (int i=1;i<=n;i++) {\n        parent[i]=i;\n        size[i]=1;\n    }\n    int best=n>1 ? 1 : 0;\n    Deque<TreeNode> q=new ArrayDeque<>();\n    q.add(root);\n    while (!q.isEmpty()) {\n        TreeNode node=q.remove();\n        TreeNode[] children={node.left,node.right};\n        for (TreeNode child:children) {\n            if (child!=null) {\n                q.add(child);\n                int a=node.val;\n                int b=child.val;\n                if (a!=x && b!=x) {\n                    while (parent[a]!=a) {\n                        a=parent[a];\n                    }\n                    while (parent[b]!=b) {\n                        b=parent[b];\n                    }\n                    if (size[a]<size[b]) {\n                        int temp=a;\n                        a=b;\n                        b=temp;\n                    }\n                    parent[b]=a;\n                    size[a]+=size[b];\n                    best=Math.max(best,size[a]);\n                }\n            }\n        }\n    }\n    return 2*best>n;\n}
+lc=1145
+difficulty=2
+slug=binary-tree-coloring-game
+scene=把红点相邻的连线剪断，每组仍然连通的节点就是蓝方可以独占的一片地盘。
+pre=并查集用代表编号识别连通分量。较小的集合挂到较大的集合下，代表位置保存分量大小。
+idea=按层扫描树边，跳过任一端为 x 的边。对其余边合并两端所属集合，记录最大的非红分量规模。
+proof=树边没有环，每条保留边都连接两个原本分离的部分。合并完成后的非红分量正好是删去 x 后的各个区域。蓝方不能穿过红点去别区，却能选择本区紧邻红点的点阻止红方进入，因而可以获得整个最大分量。
+vars=parent 是集合父表，size 记录各代表控制的规模，best 是当前最大可选区域，a、b 是待合并代表。
+invariant=每处理完一条边，非红节点在并查集中等价，当且仅当它们已被处理过的保留边连通。
+time=O(n log n)，按大小合并后，每个节点深度每增加一次其集合至少翻倍，沿父表寻找代表至多对数步。
+space=O(n)，并查集数组和遍历队列均为线性大小。
+mistakes=即使跳过了连接红点的边，也要继续扫描孩子内部的边。只有一个红点时最大可选区域为零。
+pitch=忽略红点相关的边，合并其余端点，最大非红连通分量就是蓝方能独占的最大区域。
+case=1 2 3 4 5 6 7|2 => true
+case=1 2 3|1 => false
+case=1|1 => false
+case=1 null 2 null 3|1 => true
+case=2 1 3|1 => true
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 1, 63); Set<Integer> vals=new HashSet<>(); int n=0; for(String tok:rootTokens) if(!tok.equals("null")) { n++; vals.add(Integer.parseInt(tok)); } in.check(n%2==1 && vals.size()==n && Collections.max(vals)==n,"节点数须为奇数，编号为 1 至节点数且无重复。"); return s.btreeGameWinningMove(root,n,in.range(in.num(),1,n));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean btreeGameWinningMove(TreeNode root,int n,int x) { // 判断蓝方是否有能控制过半节点的选择。
+        //< __view.begin("").node("root", root).scalar("x", x).scalar("n", n).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "编号从一开始。");
+        int[] parent=new int[n+1]; // 编号从一开始。
+        int[] size=new int[n+1]; // 存放集合代表的分量规模。
+        for (int i=1;i<=n;i++) { // 初始化单点分量。
+            parent[i]=i; // 每个节点起初代表自己。
+            //> __view.begin("").lane("parent", ARRAY, parent, "i", i).scalar("i", i).show().step(WRITE, "每个节点起初代表自己。");
+            size[i]=1; // 每个分量暂时只含一个点。
+            //> __view.begin("").lane("size", ARRAY, size, "i", i).scalar("i", i).show().step(WRITE, "每个分量暂时只含一个点。");
+        }
+        int best=n>1 ? 1 : 0; // 有非红节点时至少可选一个。
+        //> __view.begin("").scalar("best", best).scalar("n", n).show().step(WRITE, "有非红节点时至少可选一个。");
+        Deque<TreeNode> q=new ArrayDeque<>(); // 建立待处理节点队列。
+        //> __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "建立待处理节点队列。");
+        q.add(root); // 让根节点首先入队。
+        //> __view.begin("").lane("q", QUEUE, q).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前队列中有多少个节点？", q.size(), "让根节点首先入队。").step(ENQUEUE, "让根节点首先入队。");
+        //< __view.begin("").lane("q", QUEUE, q).show().step(COMPARE, "是否还有节点需要处理。");
+        while (!q.isEmpty()) { // 是否还有节点需要处理。
+            TreeNode node=q.remove(); // 取出下一节点。
+            //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "取出下一节点。");
+            TreeNode[] children={node.left,node.right}; // 按左右顺序检查两条边。
+            for (TreeNode child:children) { // 遍历可能存在的孩子。
+                //< __view.begin("").node("node", node).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "只扫描真实树边。");
+                if (child!=null) { // 只扫描真实树边。
+                    q.add(child); // 红点下方的节点也必须扫描。
+                    //> __view.begin("").lane("q", QUEUE, q).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "红点下方的节点也必须扫描。");
+                    int a=node.val; // 记录父端编号。
+                    int b=child.val; // 记录子端编号。
+                    //> __view.begin("").scalar("a", a).scalar("b", b).scalar("x", x).show().step(READ, "记录子端编号。");
+                    //< __view.begin("").scalar("a", a).scalar("b", b).scalar("x", x).show().step(COMPARE, "保留两端都不是红点的边。");
+                    if (a!=x && b!=x) { // 保留两端都不是红点的边。
+                        while (parent[a]!=a) { // 寻找父端代表。
+                            a=parent[a]; // 沿集合父表上行。
+                            //> __view.begin("").lane("parent", ARRAY, parent, "a", a).scalar("a", a).show().step(MOVE_POINTER, "沿集合父表上行。");
+                        }
+                        while (parent[b]!=b) { // 寻找子端代表。
+                            b=parent[b]; // 继续上行找到代表。
+                            //> __view.begin("").lane("parent", ARRAY, parent, "b", b).scalar("b", b).show().step(MOVE_POINTER, "继续上行找到代表。");
+                        }
+                        if (size[a]<size[b]) { // 确保 a 代表较大的分量。
+                            int temp=a; // 暂存第一个代表。
+                            a=b; // 较大代表放在前面。
+                            b=temp; // 交换代表编号。
+                        }
+                        parent[b]=a; // 树中没有环，两端必属于不同集合。
+                        //> __view.begin("").lane("parent", ARRAY, parent, "b", b).scalar("a", a).scalar("b", b).show().step(UPDATE_EDGE, "树中没有环，两端必属于不同集合。");
+                        size[a]+=size[b]; // 累计新分量规模。
+                        //> __view.begin("").lane("size", ARRAY, size, "a", a).scalar("a", a).scalar("b", b).show().step(WRITE, "累计新分量规模。");
+                        best=Math.max(best,size[a]); // 更新最大非红分量。
+                        //> __view.begin("").scalar("best", best).lane("size", ARRAY, size, "a", a).show().step(UPDATE_VARIABLE, "更新最大非红分量。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("best", best).scalar("n", n).show().step(RETURN_FUNCTION, "比较最大分量与全树半数。");
+        return 2*best>n; // 比较最大分量与全树半数。
+    }

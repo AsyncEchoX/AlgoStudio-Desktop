@@ -1,0 +1,71 @@
+name=连接所有点的最小费用 · 稠密图普里姆算法
+topics=图论,贪心
+format=一行输入点坐标矩阵，每点写横纵坐标，点之间用分号分隔。输出最小总费用。
+lc=1584
+slug=min-cost-to-connect-all-points
+difficulty=2
+boundary=演示 1 至 12 个互异的整数坐标点，每个坐标在负一百万至正一百万之间。只有一个点时不需要连接。最优边集可能不唯一，只返回费用。
+scene=从一个点开始修路，每次寻找把一个新点接进来的最便宜连线。
+pre=最小生成树的割性质允许优先选择跨越已选区与未选区的最轻边。
+idea=零号点以零费用启动。每轮选出接入费用最低的未选点并累加费用，用这个新点到其他点的曼哈顿距离更新接入费用。
+proof=最轻跨割边若不在某棵最优树上，加入它后环上还有另一条跨割边，替换后费用不增。每轮添一个新点无环，最终得到最优树。
+vars=used 表示入树标记，cost 表示各点的最低接入费用，u 是本轮选中的点，total 为累计费用。
+invariant=每轮更新后，每个未选点的 cost 是它连向当前树的最小单边费用。
+time=O(n²)。n 轮各扫描全部点两次。
+space=O(n)。保存入树标记和最低接入费用，不保存完整边表。
+mistakes=更新费用只算一条新边的长度，不能把到树根的累计路程也加进去。
+pitch=我不显式建完全图，每轮接入最近的一个点，再用新点刷新所有候选的接入费用。
+template=public int minCostConnectPoints(int[][] points) {\n    int n = points.length;\n    int total = 0;\n    int[] used = new int[n];\n    int[] cost = new int[n];\n    for (int i = 1; i < n; ++i) {\n        cost[i] = 4000001;\n    }\n    for (int step = 0; step < n; ++step) {\n        int u = -1;\n        for (int i = 0; i < n; ++i) {\n            if (used[i] == 0 && (u == -1 || cost[i] < cost[u])) {\n                u = i;\n            }\n        }\n        used[u] = 1;\n        total += cost[u];\n        for (int v = 0; v < n; ++v) {\n            if (used[v] == 0) {\n                int w = Math.abs(points[u][0] - points[v][0]) + Math.abs(points[u][1] - points[v][1]);\n                cost[v] = Math.min(cost[v], w);\n            }\n        }\n    }\n    return total;\n}
+case=0 0;0 2;2 0 => 4
+case=0 0;2 2;3 10;5 2;7 0 => 20
+case=3 12;-2 5;-4 1 => 18
+case=4 9 => 0
+case=-1 -1;1 1 => 4
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=12 && (a.length==0 || a[0].length==2),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,-1000000,1000000);  for(int i=0;i<a.length;i++)for(int j=0;j<i;j++)in.check(!Arrays.equals(a[i],a[j]),"点不能重复。"); return s.minCostConnectPoints(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minCostConnectPoints(int[][] points) { // 零号点以零费用启动。每轮选出接入费用最低的未选点并累加费用，用这个新点到其他点的曼哈顿距离更新接入费用。
+        //< __view.begin("").grid("points",points).show().quiz("每条记录有几个字段？", points[0].length, "用第一条记录的列数判断。").step(START, "从一个点开始修路，每次寻找把一个新点接进来的最便宜连线。");
+        int n = points.length; // 读取记录总数。
+        //> __view.begin("").grid("points",points).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int total = 0; // 累计已选边的总费用。
+        //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "累计已选边的总费用。");
+        int[] used = new int[n]; // 初始没有点加入树。
+        //> __view.begin("").lane("used",ARRAY,used).show().step(UPDATE_VARIABLE, "初始没有点加入树。");
+        int[] cost = new int[n]; // 零号点保留初始费用零。
+        //> __view.begin("").lane("cost",ARRAY,cost).show().step(UPDATE_VARIABLE, "零号点保留初始费用零。");
+        for (int i = 1; i < n; ++i) { // 其余各点尚未找到接入边。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "其余各点尚未找到接入边。");
+            cost[i] = 4000001; // 使用超过最大单边费用的哨兵。
+            //> __view.begin("").lane("cost",ARRAY,cost,"i",i).show().step(WRITE, "使用超过最大单边费用的哨兵。");
+        }
+        for (int step = 0; step < n; ++step) { // 每轮加入一个点。
+        //> __view.begin("").scalar("step",step).show().step(ENTER_LOOP, "每轮加入一个点。");
+            int u = -1; // 暂未选定接入点。
+            //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "暂未选定接入点。");
+            for (int i = 0; i < n; ++i) { // 扫描所有未入树点。
+            //> __view.begin("").lane("used",ARRAY,used,"i",i).show().step(ENTER_LOOP, "扫描所有未入树点。");
+                //< __view.begin("").scalar("i",i).scalar("u",u).lane("cost",ARRAY,cost).show().step(COMPARE, "这是更便宜的候选吗？");
+                if (used[i] == 0 && (u == -1 || cost[i] < cost[u])) { // 这是更便宜的候选吗？
+                    u = i; // 保留费用最小的候选。
+                    //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "保留费用最小的候选。");
+                }
+            }
+            used[u] = 1; // 将所选点并入树。
+            //> __view.begin("").lane("used",ARRAY,used,"u",u).show().step(WRITE, "将所选点并入树。");
+            total += cost[u]; // 加上它的最低接入费用。
+            //> __view.begin("").scalar("total",total).lane("cost",ARRAY,cost,"u",u).show().step(UPDATE_VARIABLE, "加上它的最低接入费用。");
+            for (int v = 0; v < n; ++v) { // 检查其他点能否借新点接入。
+            //> __view.begin("").scalar("v",v).show().step(ENTER_LOOP, "检查其他点能否借新点接入。");
+                //< __view.begin("").lane("used",ARRAY,used,"v",v).show().step(COMPARE, "只考虑树外的点。");
+                if (used[v] == 0) { // 只考虑树外的点。
+                    int w = Math.abs(points[u][0] - points[v][0]) + Math.abs(points[u][1] - points[v][1]); // 计算两点的曼哈顿距离。
+                    //> __view.begin("").scalar("u",u).scalar("v",v).scalar("w",w).show().step(UPDATE_VARIABLE, "计算两点的曼哈顿距离。");
+                    cost[v] = Math.min(cost[v], w); // 保留更便宜的连接。
+                    //> __view.begin("").lane("cost",ARRAY,cost,"v",v).show().step(WRITE, "保留更便宜的连接。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("total",total).show().step(RETURN_FUNCTION, "返回连通所有点的最小费用。");
+        return total; // 返回连通所有点的最小费用。
+    }

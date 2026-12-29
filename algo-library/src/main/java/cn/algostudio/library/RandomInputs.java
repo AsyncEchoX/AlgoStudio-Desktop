@@ -2864,6 +2864,22 @@ public final class RandomInputs {
             case "ct1015-min-stack-delta" -> sample("min-stack");
             case "ct1016-append" -> lines("X "+word("ab ",6)+"____",8);
             case "ct1017-stack" -> "["+pick(-99,90)+",["+pick(-90,90)+",[]],"+pick(1,9)+"]";
+            case "ct1022-split" -> Integer.toString(2*pick(1,9));
+            case "ct1025-suffix" -> lines(line(values(length(),0,4)),pick(1,3));
+            case "ct1027-edges" -> word("abcd",length());
+            case "ct1024-lower" -> {
+                int[] starts=distinct(length(),-9,9);
+                yield grid(Arrays.stream(starts).mapToObj(x -> new int[]{x,x+pick(0,6)}).toArray(int[][]::new));
+            }
+            case "ct1026-prim" -> {
+                int[] codes=distinct(pick(3,7),0,120);
+                yield grid(Arrays.stream(codes).mapToObj(x -> new int[]{x/11-5,x%11-5}).toArray(int[][]::new));
+            }
+            case "ct1029-count" -> lines(pick(3,120),pick(2,20),pick(2,20));
+            case "ct1021-remaining" -> lines(line(values(length(),-8,8)),pick(-4,14));
+            case "ct1023-sizes" -> lines("1 2 3 4 5 6 7",pick(1,7));
+            case "ct1028-ceil" -> lines(line(values(length(),1,8)),pick(1,8));
+            case "ct1030-set" -> lines("-1 -1 -1 null -1 -1",line(values(length(),0,8)));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

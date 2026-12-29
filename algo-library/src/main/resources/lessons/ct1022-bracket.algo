@@ -1,0 +1,44 @@
+name=不相交的握手 · 括号序列高度递推
+topics=动态规划,栈队列与堆
+lc=1259
+slug=handshakes-that-dont-cross
+difficulty=3
+format=输入圆周上的偶数人数，输出所有握手弦互不相交的配对数量对 1000000007 取余的值。
+scene=沿圆周走一圈，第一次见到一条弦时记左括号，第二次记右括号。
+pre=了解合法括号串的前缀余额不能为负，以及后开先闭的匹配规律。
+idea=把弦端点依次编码成括号，按已处理人数与未闭合弦数计数。新增端点可以开弦，余额为正时也可闭弦。
+proof=若闭合的弦不是最近开启者，它会与较晚开启而未闭合的弦相交。因此合法括号串通过后进先出唯一恢复一个不交叉配对。
+vars=dp[h] 表示当前有 h 条未闭合弦的前缀数，next 累计再走一个座位后的分布。
+invariant=每一层只统计前缀高度从未为负的编码，每个合法编码都有唯一的上一步。
+time=O(n²)，每个端点扫描之前所有可能高度。
+space=O(n)，只保留相邻两层的高度分布。
+boundary=没有开启的弦时不能闭合，处理完全部座位只接受高度零。
+mistakes=闭弦时不能乘以当前高度，因为不相交要求只能闭合最近开启的一条。
+pitch=我把弦的两个端点视为一对括号，不交叉强制后开先闭，因此只需数余额从不为负、最终为零的路径。
+template=public int numberOfWays(int numPeople) {\n    int mod = 1000000007;\n    int[] dp = new int[numPeople + 1];\n    dp[0] = 1;\n    for (int i = 0; i < numPeople; ++i) {\n        int[] next = new int[numPeople + 1];\n        for (int h = 0; h <= i; ++h) {\n            next[h + 1] = (next[h + 1] + dp[h]) % mod;\n            if (h > 0) {\n                next[h - 1] = (next[h - 1] + dp[h]) % mod;\n            }\n        }\n        dp = next;\n    }\n    return dp[0];\n}
+case=6 => 5
+case=2 => 1
+case=4 => 2
+case=8 => 14
+run=int a=in.range(in.num(),2,160); in.check(a%2==0,"人数必须为偶数。"); return s.numberOfWays(a);
+%%
+    public int numberOfWays(int numPeople) { // 括号序列高度递推。
+        int mod = 1000000007; // 对方案数取余。
+        //> t.row("人数",new int[]{numPeople}).step(START,"对方案数取余。");
+        int[] dp = new int[numPeople + 1]; // 按未闭合弦数分组。
+        dp[0] = 1; // 空前缀只有一种。
+        for (int i = 0; i < numPeople; ++i) { // 沿圆周再看一个座位。
+            int[] next = new int[numPeople + 1]; // 新建本层计数。
+            for (int h = 0; h <= i; ++h) { // 未闭合弦数不超过已处理人数。
+                next[h + 1] = (next[h + 1] + dp[h]) % mod; // 当前座位开启新弦。
+                //< t.quiz("这个高度允许闭弦吗？",h>0,"至少有一条未闭合的弦才能配对。").step(COMPARE,"检查能否闭合最近的弦。");
+                if (h > 0) { // 检查能否闭合最近的弦。
+                    next[h - 1] = (next[h - 1] + dp[h]) % mod; // 闭弦时高度减少一。
+                }
+            }
+            dp = next; // 切换到新一层的分布。
+            //> t.row("高度分布",dp).var("已处理",i+1).step(WRITE,"切换到新一层的分布。");
+        }
+        //< t.step(RETURN_FUNCTION,"只接受全部完成的配对。");
+        return dp[0]; // 只接受全部完成的配对。
+    }

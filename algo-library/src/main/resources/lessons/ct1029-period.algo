@@ -1,0 +1,77 @@
+name=第 N 个神奇数字 · 周期分块与双路归并
+topics=数学,基础算法
+format=三行依次输入 n、a、b，输出第 n 个神奇数字对 1000000007 取余的结果。
+lc=878
+slug=nth-magical-number
+difficulty=3
+boundary=n 从一开始，最大为十亿，a 和 b 均为 2 至 40000 的整数。两个除数可以相等，也可能存在倍数关系。排名以取余前的数字为准。
+scene=在两个最小公倍数之间画出所有倍数，观察整段向右平移后哪些位置会重复。
+pre=同时加上最小公倍数会保持两个整除条件不变。
+idea=求出一个周期内不同倍数的个数，把 n 减一分解为整周期数和周期内零基下标。只归并一个周期内的两路倍数，最后补回周期偏移。
+proof=每段左开右闭的周期只在右端发生一次重复。每跳过一个周期，排名增加固定项数，数值增加最小公倍数。归并每步同时推进命中最小值的各路，故无重复。
+vars=unit 是周期长度，size 是段内数量，blocks 是完整段数，p 和 q 指向两路最小未用倍数。
+invariant=每次推进后，所有已跳过的段内倍数都小于两个当前候选，剩余的最小值必在两指针处。
+time=O(log min(a,b) + min(n,(a+b)/g))。g 为最大公约数，归并最多一个周期。
+space=O(1)。无需保存完整倍数序列。
+mistakes=先将一基排名换为零基下标，周期右端也在本段中。整数乘法要在取余前确保不会溢出。
+pitch=我按最小公倍数切成等长周期，整段直接跳过，剩下的排名用两路倍数归并求出。
+template=public int nthMagicalNumber(int n, int a, int b) {\n    int x = a;\n    int y = b;\n    while (y > 0) {\n        int rem = x % y;\n        x = y;\n        y = rem;\n    }\n    int unit = a / x * b;\n    int size = unit / a + unit / b - 1;\n    int blocks = (n - 1) / size;\n    int skip = (n - 1) % size;\n    int p = a;\n    int q = b;\n    int i = 0;\n    int stride = 1 + skip / 128;\n    while (i < skip) {\n        int stop = Math.min(skip, i + stride);\n        while (i < stop) {\n            int z = Math.min(p, q);\n            if (p == z) {\n                p += a;\n            }\n            if (q == z) {\n                q += b;\n            }\n            i += 1;\n        }\n    }\n    long answer = (long) blocks * unit + Math.min(p,q);\n    return (int) (answer % 1000000007);\n}
+case=7|3|5 => 15
+case=1|2|3 => 2
+case=8|4|6 => 24
+case=5|2|4 => 10
+case=1000000000|40000|40000 => 999720007
+run=int n=in.range(in.num(),1,1000000000); int a=in.range(in.num(),2,40000); int b=in.range(in.num(),2,40000); return s.nthMagicalNumber(n,a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int nthMagicalNumber(int n, int a, int b) { // 求出一个周期内不同倍数的个数，把 n 减一分解为整周期数和周期内零基下标。只归并一个周期内的两路倍数，最后补回周期偏移。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "在两个最小公倍数之间画出所有倍数，观察整段向右平移后哪些位置会重复。");
+        int x = a; // 取第一个除数开始求公约数。
+        //> __view.begin("").scalar("n",n).scalar("a",a).scalar("b",b).scalar("x",x).show().quiz("x 的初值是多少？", x, "取第一个除数开始求公约数。").step(UPDATE_VARIABLE, "取第一个除数开始求公约数。");
+        int y = b; // 初始化第二个除数。
+        //> __view.begin("").scalar("x",x).scalar("y",y).show().step(UPDATE_VARIABLE, "初始化第二个除数。");
+        while (y > 0) { // 余数不为零时继续约简。
+        //> __view.begin("").scalar("x",x).scalar("y",y).show().step(ENTER_LOOP, "余数不为零时继续约简。");
+            int rem = x % y; // 取本轮余数。
+            //> __view.begin("").scalar("x",x).scalar("y",y).scalar("rem",rem).show().step(UPDATE_VARIABLE, "取本轮余数。");
+            x = y; // 原除数成为新的被除数。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "原除数成为新的被除数。");
+            y = rem; // 原余数成为新除数。
+            //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "原余数成为新除数。");
+        }
+        int unit = a / x * b; // 先除最大公约数再乘，求最小公倍数。
+        //> __view.begin("").scalar("x",x).scalar("unit",unit).show().step(UPDATE_VARIABLE, "先除最大公约数再乘，求最小公倍数。");
+        int size = unit / a + unit / b - 1; // 周期末尾的共同倍数只计一次。
+        //> __view.begin("").scalar("size",size).scalar("unit",unit).show().step(UPDATE_VARIABLE, "周期末尾的共同倍数只计一次。");
+        int blocks = (n - 1) / size; // 直接跳过若干完整周期。
+        //> __view.begin("").scalar("blocks",blocks).show().step(UPDATE_VARIABLE, "直接跳过若干完整周期。");
+        int skip = (n - 1) % size; // 计算段内应跳过的项数。
+        //> __view.begin("").scalar("skip",skip).show().step(UPDATE_VARIABLE, "计算段内应跳过的项数。");
+        int p = a; // 第一列从最小正倍数出发。
+        //> __view.begin("").scalar("p",p).show().step(UPDATE_VARIABLE, "第一列从最小正倍数出发。");
+        int q = b; // 第二列同样从自身开始。
+        //> __view.begin("").scalar("q",q).show().step(UPDATE_VARIABLE, "第二列同样从自身开始。");
+        int i = 0; // 从段内第一项开始计数。
+        //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "从段内第一项开始计数。");
+        int stride = 1 + skip / 128; // 分成至多一百二十八组推进，小规模时每步一组。
+        //> __view.begin("").scalar("stride",stride).show().step(UPDATE_VARIABLE, "分成至多一百二十八组推进，小规模时每步一组。");
+        while (i < skip) { // 处理下一组候选。
+        //> __view.begin("").scalar("i",i).scalar("skip",skip).scalar("p",p).scalar("q",q).show().step(ENTER_LOOP, "处理下一组候选。");
+            int stop = Math.min(skip, i + stride); // 确定本组要达到的进度。
+            //> __view.begin("").scalar("stop",stop).scalar("i",i).show().step(UPDATE_VARIABLE, "确定本组要达到的进度。");
+            while (i < stop) { // 合并两列的最小未用项。
+                int z = Math.min(p, q); // 选出较小候选。
+                if (p == z) { // 第一列是否命中？
+                    p += a; // 推进第一列。
+                }
+                if (q == z) { // 第二列是否也命中？
+                    q += b; // 推进第二列。
+                }
+                i += 1; // 一个不同倍数已经处理完毕。
+            }
+        }
+        long answer = (long) blocks * unit + Math.min(p,q); // 将段内最小候选平移到目标周期。
+        //> __view.begin("").scalar("p",p).scalar("q",q).scalar("blocks",blocks).scalar("answer",answer).show().step(UPDATE_VARIABLE, "将段内最小候选平移到目标周期。");
+        //< __view.begin("").scalar("answer",answer).show().step(RETURN_FUNCTION, "最后再对指定模数取余。");
+        return (int) (answer % 1000000007); // 最后再对指定模数取余。
+    }

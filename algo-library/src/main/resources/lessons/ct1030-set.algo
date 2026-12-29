@@ -1,0 +1,79 @@
+name=在受污染的二叉树中查找元素 · 按层复原并建立集合
+topics=二叉树
+format=首行输入非空树的紧凑层序，所有实节点写 -1，空位写 null。次行输入目标数组，空数组为 []。输出各次查询的布尔值。
+boundary=课堂限制层序至多 41 个位置，因此最大深度为 20 条边。至多 32 次查询，目标在零至一百万之间。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic boolean[] simulate(TreeNode root,int[] targets) {\n    FindElements index=new FindElements(root);\n    boolean[] out=new boolean[targets.length];\n    for (int i=0;i<targets.length;i++) {\n        out[i]=index.find(targets[i]);\n    }\n    return out;\n}\nclass FindElements {\n    private Set<Integer> seen=new HashSet<>();\n    public FindElements(TreeNode root) {\n        root.val=0;\n        Deque<TreeNode> q=new ArrayDeque<>();\n        q.add(root);\n        while (!q.isEmpty()) {\n            TreeNode node=q.remove();\n            seen.add(node.val);\n            if (node.left!=null) {\n                node.left.val=2*node.val+1;\n                q.add(node.left);\n            }\n            if (node.right!=null) {\n                node.right.val=2*node.val+2;\n                q.add(node.right);\n            }\n        }\n    }\n    public boolean find(int target) {\n        return seen.contains(target);\n    }\n}
+lc=1261
+difficulty=2
+slug=find-elements-in-a-contaminated-binary-tree
+scene=根只接了右孩子时，第二个访问到的点编号为二。按访问顺序连续编号会错误地填上缺失的一。
+pre=按层遍历能保证父节点先于孩子得到编号。集合查询只关心目标是否存在。
+idea=构造时给根赋零，按父值计算真实孩子的编号并逐个入队。把出队节点的恢复值加入集合，查询时直接检查成员关系。
+proof=根值正确，若父值正确，按公式写出的孩子值也正确。逐层归纳可知所有真实节点恰好入队一次且没有虚构节点，所以集合恰好等于恢复后的编号集合。
+vars=q 等待展开节点，seen 保存已恢复值，target 是本次查询编号，out 收集布尔答案。
+invariant=每次出队时当前节点已经恢复，集合恰好包含先前所有已出队节点的真实值。
+time=平均 O(n) 构造，每次查询平均 O(1)，共 m 次查询平均耗时 O(n+m)。
+space=集合占 O(n)，临时队列占 O(w)，w 为树的最大层宽，不含查询输出。
+mistakes=不能给空孩子分配节点，也不能只记录编号却忘了修改原树中的值。
+pitch=按层复原时同步建集合，用一次额外存储换取后续常数级平均查询。
+case=-1 null -1 -1|1 2 5 0 => [false, true, true, true]
+case=-1|0 1 0 => [true, false, true]
+case=-1 -1 -1|2 1 3 => [true, true, false]
+case=-1|[] => []
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 41, "每棵树最多 41 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), -1, -1); in.check(root!=null,"树不能为空。"); int[] targets=in.ints(); in.check(targets.length<=32,"至多 32 项查询。"); for(int x:targets) in.range(x,0,1000000); return s.simulate(root,targets);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean[] simulate(TreeNode root,int[] targets) { // 用同一对象完成全部查询。
+        //< __view.begin("").node("root", root).lane("targets", ARRAY, targets).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "先恢复全部原节点。");
+        FindElements index=new FindElements(root); // 先恢复全部原节点。
+        boolean[] out=new boolean[targets.length]; // 为查询结果保留位置。
+        //> __view.begin("").node("root", root).lane("targets", ARRAY, targets).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "为查询结果保留位置。");
+        for (int i=0;i<targets.length;i++) { // 依次查询每个目标。
+            out[i]=index.find(targets[i]); // 记录目标是否存在。
+            //> __view.begin("").lane("targets", ARRAY, targets, "i", i).lane("out", RESULT, out, "i", i).show().step(WRITE, "记录目标是否存在。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "结果与查询顺序一致。");
+        return out; // 结果与查询顺序一致。
+    }
+    class FindElements { // 持续维护复原后的二叉树。
+        private Set<Integer> seen=new HashSet<>(); // 集合属于单个对象。
+        public FindElements(TreeNode root) { // 恢复树上的所有编号。
+            root.val=0; // 真实根编号为零。
+            //> __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("恢复后根的编号是多少？", root.val, "真实根编号为零。").step(WRITE, "真实根编号为零。");
+            Deque<TreeNode> q=new ArrayDeque<>(); // 建立待处理节点队列。
+            //> __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "建立待处理节点队列。");
+            q.add(root); // 让根节点首先入队。
+            //> __view.begin("").lane("q", QUEUE, q).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "让根节点首先入队。");
+            //< __view.begin("").lane("q", QUEUE, q).show().step(COMPARE, "是否还有节点需要处理。");
+            while (!q.isEmpty()) { // 是否还有节点需要处理。
+                TreeNode node=q.remove(); // 取出下一节点。
+                //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "取出下一节点。");
+                seen.add(node.val); // 登记恢复后的值。
+                //> __view.begin("").lane("seen", HASH, seen).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(INSERT, "登记恢复后的值。");
+                //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "只恢复真实存在的左孩子。");
+                if (node.left!=null) { // 只恢复真实存在的左孩子。
+                    node.left.val=2*node.val+1; // 依据父节点编号计算左孩子。
+                    //> __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "依据父节点编号计算左孩子。");
+                    q.add(node.left); // 加入队尾等待处理。
+                    //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "加入队尾等待处理。");
+                }
+                //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "只恢复真实存在的右孩子。");
+                if (node.right!=null) { // 只恢复真实存在的右孩子。
+                    node.right.val=2*node.val+2; // 依据父节点编号计算右孩子。
+                    //> __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "依据父节点编号计算右孩子。");
+                    q.add(node.right); // 加入队尾等待处理。
+                    //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "加入队尾等待处理。");
+                }
+            }
+        }
+        public boolean find(int target) { // 查询指定编号是否存在。
+            //< __view.begin("").lane("seen", HASH, seen).scalar("target", target).show().step(RETURN_FUNCTION, "按集合成员关系作答。");
+            return seen.contains(target); // 按集合成员关系作答。
+        }
+    }

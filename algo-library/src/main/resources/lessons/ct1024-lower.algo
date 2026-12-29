@@ -1,0 +1,67 @@
+name=寻找右区间 · 起点下界二分
+topics=基础算法,数组与双指针
+format=一行输入区间矩阵，每个区间写起点和终点，区间间用分号分隔。输出原下标数组。
+lc=436
+slug=find-right-interval
+difficulty=2
+boundary=输入 1 至 32 个区间，端点是有符号三十二位整数，起点不大于终点。下标从零开始。零长度区间可以成为自己的右区间。
+scene=把所有起点排到刻度轴上，看看每个终点向右碰到的第一个刻度。
+pre=起点升序后，小于查询值的项形成前缀，其余项形成后缀。
+idea=按起点对下标排序。逐一读取终点，在半开区间二分首个不小于终点的起点。若下界落到数组末尾则写负一。
+proof=中点过小时，它和左边都不可能满足条件。否则中点仍有可能是首个合法位置。边界合并时，左侧都不合法，留下的首个合法起点必然最小。
+vars=starts 存起点排序后的下标，lo 和 hi 限定下界范围，end 是当前终点。
+invariant=下标小于 lo 的起点都过小，从 hi 起的所有起点都符合要求。
+time=O(n log n)。排序一次，再做 n 次二分查询。
+space=O(n)。排序下标和返回数组都与区间数等长。
+mistakes=命中相等时仍要保留中点。返回原下标，不能把排序后的位置当作答案。
+pitch=我先按起点给下标排序，再对每个终点查下界，末尾位置表示无解。
+template=public int[] findRightInterval(int[][] intervals) {\n    int n = intervals.length;\n    Integer[] starts = new Integer[n];\n    for (int i = 0; i < n; ++i) {\n        starts[i] = i;\n    }\n    Arrays.sort(starts, Comparator.comparingInt(i -> intervals[i][0]));\n    int[] out = new int[n];\n    for (int i = 0; i < n; ++i) {\n        int end = intervals[i][1];\n        int lo = 0;\n        int hi = n;\n        while (lo < hi) {\n            int mid = (lo + hi) / 2;\n            if (intervals[starts[mid]][0] < end) {\n                lo = mid + 1;\n            }\n            else {\n                hi = mid;\n            }\n        }\n        out[i] = lo < n ? starts[lo] : -1;\n    }\n    return out;\n}
+case=3 4;2 3;1 2 => [-1, 0, 1]
+case=1 1 => [0]
+case=1 3;2 4;3 4 => [2, -1, -1]
+case=-4 -2;0 8;-2 -1 => [2, -1, 1]
+case=4 5 => [-1]
+run=int[][] a=in.grid(); in.check(a.length >= 1 && a.length <= 32 && a[0].length == 2,"需要一到三十二个区间。"); Set<Integer> seen=new HashSet<>();for(int[] p:a)in.check(p[0]<=p[1]&&seen.add(p[0]),"起点重复或区间倒置。"); return s.findRightInterval(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] findRightInterval(int[][] intervals) { // 按起点对下标排序。逐一读取终点，在半开区间二分首个不小于终点的起点。若下界落到数组末尾则写负一。
+        //< __view.begin("").grid("intervals",intervals).show().quiz("每条记录有几个字段？", intervals[0].length, "用第一条记录的列数判断。").step(START, "把所有起点排到刻度轴上，看看每个终点向右碰到的第一个刻度。");
+        int n = intervals.length; // 读取记录总数。
+        //> __view.begin("").grid("intervals",intervals).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        Integer[] starts = new Integer[n]; // 借助下标排序，保留原始记录。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "借助下标排序，保留原始记录。");
+        for (int i = 0; i < n; ++i) { // 登记各条记录的原始位置。
+            starts[i] = i; // 保存当前下标。
+        }
+        Arrays.sort(starts, Comparator.comparingInt(i -> intervals[i][0])); // 按起点排序区间下标。
+        //> __view.begin("").lane("starts",ARRAY,starts).show().step(UPDATE_VARIABLE, "按起点排序区间下标。");
+        int[] out = new int[n]; // 按原下标分配结果。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按原下标分配结果。");
+        for (int i = 0; i < n; ++i) { // 依次处理原区间。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "依次处理原区间。");
+            int end = intervals[i][1]; // 查询起点的下限。
+            //> __view.begin("").scalar("end",end).show().step(UPDATE_VARIABLE, "查询起点的下限。");
+            int lo = 0; // 从起点表最左端开始。
+            //> __view.begin("").scalar("lo",lo).show().step(UPDATE_VARIABLE, "从起点表最左端开始。");
+            int hi = n; // 末尾位置也可能是答案。
+            //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "末尾位置也可能是答案。");
+            while (lo < hi) { // 下界仍不确定吗？
+            //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(ENTER_LOOP, "下界仍不确定吗？");
+                int mid = (lo + hi) / 2; // 读取候选中间位置。
+                //> __view.begin("").lane("starts",ARRAY,starts,"mid",mid).show().step(UPDATE_VARIABLE, "读取候选中间位置。");
+                //< __view.begin("").lane("starts",ARRAY,starts,"mid",mid).scalar("end",end).show().step(COMPARE, "中间起点过小吗？");
+                if (intervals[starts[mid]][0] < end) { // 中间起点过小吗？
+                    lo = mid + 1; // 跳过中点及更早的起点。
+                    //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "跳过中点及更早的起点。");
+                }
+                else { // 中点仍有可能是最早合格起点。
+                    hi = mid; // 收紧右边界。
+                    //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "收紧右边界。");
+                }
+            }
+            out[i] = lo < n ? starts[lo] : -1; // 存在候选时填入原下标，否则填负一。
+            //> __view.begin("").lane("out",RESULT,out,"i",i).show().step(UPDATE_VARIABLE, "存在候选时填入原下标，否则填负一。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回原始顺序中的各个右区间。");
+        return out; // 返回原始顺序中的各个右区间。
+    }
