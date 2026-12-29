@@ -1,0 +1,77 @@
+name=相似字符串组 · 交换生成邻居广搜
+topics=图论,字符串
+format=一行输入空格分隔的单词，输出相似字符串组数。
+lc=839
+slug=similar-string-groups
+difficulty=3
+boundary=演示有 1 至 14 个字符串，每个串长 1 至 9，均为小写英文字母且互为字母异位词。允许出现相同字符串，也允许有重复字母。
+scene=从某个词枚举交换两个位置能生成的所有词，在仍未分组的词典里寻找下一层成员。
+pre=相同拼写必然同组，因此可以先去重并只按不同单词搜索。
+idea=把所有不同词放进待访问集合。按输入顺序选未访问词开新组，广搜中交换当前词的任意两个位置，若结果还在集合则删除并入队。
+proof=任一不同的直接相似词都可由一次交换生成，搜索因此能遍历所在组全部成员。新发现时从集合移除确保一个拼写只入队一次，下一次开始搜索必属另一组。
+vars=rest 保存未分组拼写，q 为待检查成员，chars 是可交换的字符数组，groups 是已启动的搜索次数。
+invariant=每次队列清空，整组相似词都已从待访问集合删除，其他组保持不变。
+time=期望 O(nL³)。每个词最多尝试 L² 次交换，生成与哈希新词各需 O(L)。
+space=O(nL)。集合与队列合计至多保存 n 个不同的长度 L 的字符串。
+mistakes=一次交换生成候选后必须还原原词，否则后续生成的是多次交换得到的词。
+pitch=我直接枚举一个词所有可能的交换邻居，用未访问单词集合过滤，每次广搜正好取走一组。
+template=public int numSimilarGroups(String[] words) {\n    int n = words.length;\n    int width = words[0].length();\n    Set<String> rest = new HashSet<>(List.of(words));\n    Deque<String> q = new ArrayDeque<>();\n    int groups = 0;\n    for (String start : words) {\n        if (rest.contains(start)) {\n            groups += 1;\n            rest.remove(start);\n            q.addLast(start);\n            while (!q.isEmpty()) {\n                String word = q.removeFirst();\n                char[] chars = word.toCharArray();\n                for (int i = 0; i < width; ++i) {\n                    for (int j = i + 1; j < width; ++j) {\n                        char tmp = chars[i];\n                        chars[i] = chars[j];\n                        chars[j] = tmp;\n                        String next = new String(chars);\n                        if (rest.contains(next)) {\n                            rest.remove(next);\n                            q.addLast(next);\n                        }\n                        chars[j] = chars[i];\n                        chars[i] = tmp;\n                    }\n                }\n            }\n        }\n    }\n    return groups;\n}
+case=tars rats arts star => 2
+case=omv ovm => 1
+case=abc bca cab => 3
+case=abc abc bac => 1
+case=a => 1
+run=String[] w=in.words(); in.check(w.length >= 1 && w.length <= 14,"单词数无效。"); char[] base=w[0].toCharArray();Arrays.sort(base); for(String x:w){char[] y=x.toCharArray();Arrays.sort(y);in.check(x.matches("[a-z]{1,9}")&&Arrays.equals(y,base),"单词必须互为异位词。");} return s.numSimilarGroups(w);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numSimilarGroups(String[] words) { // 把所有不同词放进待访问集合。按输入顺序选未访问词开新组，广搜中交换当前词的任意两个位置，若结果还在集合则删除并入队。
+        //< __view.begin("").lane("words",ARRAY,words).show().quiz("输入数组长度是多少？", words.length, "按输入顺序逐个计数。").step(START, "从某个词枚举交换两个位置能生成的所有词，在仍未分组的词典里寻找下一层成员。");
+        int n = words.length; // 读取元素个数。
+        //> __view.begin("").lane("words",ARRAY,words).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int width = words[0].length(); // 所有词长度一致。
+        //> __view.begin("").scalar("width",width).show().step(UPDATE_VARIABLE, "所有词长度一致。");
+        Set<String> rest = new HashSet<>(List.of(words)); // 相同拼写只需要搜索一次。
+        //> __view.begin("").lane("rest",HASH,rest).show().step(UPDATE_VARIABLE, "相同拼写只需要搜索一次。");
+        Deque<String> q = new ArrayDeque<>(); // 存放本组待展开的词。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "存放本组待展开的词。");
+        int groups = 0; // 记录已发现组数。
+        //> __view.begin("").scalar("groups",groups).show().step(UPDATE_VARIABLE, "记录已发现组数。");
+        for (String start : words) { // 按原始输入顺序选择起点。
+        //> __view.begin("").scalar("start",start).show().step(ENTER_LOOP, "按原始输入顺序选择起点。");
+            //< __view.begin("").scalar("start",start).show().step(COMPARE, "这个拼写是否尚未归组？");
+            if (rest.contains(start)) { // 这个拼写是否尚未归组？
+                groups += 1; // 发现一个未访问分组。
+                //> __view.begin("").scalar("groups",groups).show().step(UPDATE_VARIABLE, "发现一个未访问分组。");
+                rest.remove(start); // 从待访问集合去掉首词。
+                //> __view.begin("").lane("rest",HASH,rest).show().step(UPDATE_VARIABLE, "从待访问集合去掉首词。");
+                q.addLast(start); // 安排检查它的所有交换邻居。
+                //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "安排检查它的所有交换邻居。");
+                while (!q.isEmpty()) { // 继续处理待扩展的队首。
+                //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+                    String word = q.removeFirst(); // 取出当前词。
+                    //> __view.begin("").scalar("word",word).show().step(UPDATE_VARIABLE, "取出当前词。");
+                    char[] chars = word.toCharArray(); // 创建可修改的字符序列。
+                    //> __view.begin("").lane("chars",ARRAY,chars).show().step(UPDATE_VARIABLE, "创建可修改的字符序列。");
+                    for (int i = 0; i < width; ++i) { // 尝试所有不同交换位置。
+                        for (int j = i + 1; j < width; ++j) { // 每对下标只交换一次。
+                            char tmp = chars[i]; // 保存左侧字符。
+                            chars[i] = chars[j]; // 右侧字符移到左边。
+                            chars[j] = tmp; // 完成单次交换。
+                            String next = new String(chars); // 构造候选邻居。
+                            //> __view.begin("").scalar("next",next).scalar("i",i).scalar("j",j).show().step(UPDATE_VARIABLE, "构造候选邻居。");
+                            if (rest.contains(next)) { // 只访问词典中尚未分组的候选。
+                                rest.remove(next); // 发现时立即标记。
+                                //> __view.begin("").lane("rest",HASH,rest).show().step(UPDATE_VARIABLE, "发现时立即标记。");
+                                q.addLast(next); // 继续沿相似链扩展。
+                                //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "继续沿相似链扩展。");
+                            }
+                            chars[j] = chars[i]; // 恢复右侧原字符。
+                            chars[i] = tmp; // 还原左侧便于下轮独立交换。
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("groups",groups).show().step(RETURN_FUNCTION, "返回所有相似连通块的个数。");
+        return groups; // 返回所有相似连通块的个数。
+    }

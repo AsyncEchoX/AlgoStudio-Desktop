@@ -1,0 +1,68 @@
+name=实现一个魔法字典 · 单字符遮盖与位集合
+topics=哈希表,字符串
+format=首行字典，次行查询，单词之间用空格分隔，空查询写 []。输出各次查询的布尔值。
+boundary=字典含 1 至 12 个不同单词，查询至多 12 次。每个单词为 1 至 10 个小写字母，可重复查询。
+template=public List<Boolean> queries(String[] book,String[] asks) {\n    buildDict(book);\n    List<Boolean> out = new ArrayList<>();\n    for (String word:asks) {\n        boolean ok = search(word);\n        out.add(ok);\n    }\n    return out;\n}\nprivate Map<String,Integer> masks = new HashMap<>();\npublic void buildDict(String[] book) {\n    masks.clear();\n    for (String w:book) {\n        for (int i=0;i<w.length();i++) {\n            String key = w.substring(0,i)+"*"+w.substring(i+1);\n            int bit = 1<<(w.charAt(i)-'a');\n            masks.put(key,masks.getOrDefault(key,0)|bit);\n        }\n    }\n}\npublic boolean search(String w) {\n    for (int i=0;i<w.length();i++) {\n        String key = w.substring(0,i)+"*"+w.substring(i+1);\n        int bit = 1<<(w.charAt(i)-'a');\n        int choices = masks.getOrDefault(key,0);\n        if ((choices|bit)!=bit) {\n            return true;\n        }\n    }\n    return false;\n}
+lc=676
+difficulty=2
+slug=implement-magic-dictionary
+scene=把 hello 的第二个字母遮住，比较 hhllo 与 hello 分别能否在这个位置换成别的字母。
+pre=遮住同一位置后模式完全相同，说明长度与其他位置都相同。
+idea=构建时对每个单词依次遮住一位，用位集合保存该位置出现过的字母。查询同样枚举模式，排除查询字符后还有可选字母即成功。
+proof=如果两词只差一位，遮住该位就得到相同的键且对应两个不同字母。反过来，键相同保证其他字符一致，剩余字母保证这次替换实际改变了一个字符。
+vars=masks 按模式存可用字母掩码，key 为当前遮盖串，bit 为当前位置字母，choices 为字典给出的集合。
+invariant=字典中每个模式只保留实际在该位置出现过的字母，重复登记也不会改变集合。
+time=平均建表 O(dL²)，每次查询 O(L²)，d 为词数，L 为最大词长，每个模式复制 O(L) 个字符。
+space=O(dL²)，最多有 dL 个长度不超过 L 的模式键。
+mistakes=模式存在不代表一定能改，必须确认集合中还有不同于原字符的候选。
+pitch=按遮盖位置把词分组，再用一位一个字母的集合快速判断是否存在可替换的字母。
+case=hello leetcode|hello hhllo hell => [false, true, false]
+case=abc abd|abc abe aab => [true, true, false]
+case=a|a b => [false, true]
+case=abc|[] => []
+run=String[] book=in.words(), asks=in.words(); for(String[] seq:new String[][]{book,asks}){ in.check(seq.length<=12,"每行至多 12 个词。"); for(String x:seq) in.check(x.matches("[a-z]{1,10}"),"每个单词由 1 至 10 个小写字母组成。"); } in.check(book.length>0 && new HashSet<>(Arrays.asList(book)).size()==book.length,"字典要求非空且不重复。"); return s.queries(book,asks);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Boolean> queries(String[] book,String[] asks) { // 先建字典，再逐条执行查询。
+        //< __view.begin("").lane("book", ARRAY, book).lane("asks", ARRAY, asks).show().step(START, "所有查询共享同一份字典。");
+        buildDict(book); // 所有查询共享同一份字典。
+        List<Boolean> out = new ArrayList<>(); // 按顺序保存判断。
+        for (String word:asks) { // 依次读取查询词。
+            boolean ok = search(word); // 判断恰好一处修改是否可行。
+            //> __view.begin("").lane("word", STRING, word).scalar("ok", ok).show().step(READ, "判断恰好一处修改是否可行。");
+            out.add(ok); // 保存结果。
+            //> __view.begin("").lane("out", RESULT, out).show().step(WRITE, "保存结果。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回查询序列的结果。");
+        return out; // 返回查询序列的结果。
+    }
+    private Map<String,Integer> masks = new HashMap<>(); // 按模式保存不同候选字母。
+    public void buildDict(String[] book) { // 建立单字母遮盖索引。
+        masks.clear(); // 移除上一次建立的内容。
+        for (String w:book) { // 为每个字典词建索引。
+            for (int i=0;i<w.length();i++) { // 依次选择遮盖位置。
+                String key = w.substring(0,i)+"*"+w.substring(i+1); // 星号仅取代当前位置。
+                //> __view.begin("").lane("key", STRING, key).scalar("i", i).lane("w", STRING, w, "i", i).show().quiz("遮盖位置下标是多少？", i, "星号仅取代当前位置。").step(WRITE, "星号仅取代当前位置。");
+                int bit = 1<<(w.charAt(i)-'a'); // 将原字符转成对应置位。
+                //> __view.begin("").scalar("bit", bit).scalar("i", i).show().step(WRITE, "将原字符转成对应置位。");
+                masks.put(key,masks.getOrDefault(key,0)|bit); // 合并所有同模式的候选。
+                //> __view.begin("").lane("key", STRING, key).lane("masks", HASH, masks).show().step(WRITE, "合并所有同模式的候选。");
+            }
+        }
+    }
+    public boolean search(String w) { // 判断是否存在恰好一个不同字符。
+        for (int i=0;i<w.length();i++) { // 枚举允许改变的位置。
+            String key = w.substring(0,i)+"*"+w.substring(i+1); // 生成查询模式。
+            //> __view.begin("").lane("key", STRING, key).scalar("i", i).show().step(WRITE, "生成查询模式。");
+            int bit = 1<<(w.charAt(i)-'a'); // 原字符本身不算替换。
+            int choices = masks.getOrDefault(key,0); // 读取字典中已有的字母集合。
+            //> __view.begin("").lane("key", STRING, key).scalar("bit", bit).scalar("choices", choices).show().step(READ, "读取字典中已有的字母集合。");
+            //< __view.begin("").scalar("bit", bit).scalar("choices", choices).show().step(COMPARE, "检查是否仍有其他置位。");
+            if ((choices|bit)!=bit) { // 检查是否仍有其他置位。
+                //< __view.begin("").scalar("bit", bit).scalar("choices", choices).show().step(READ, "该位置存在不同的字母。");
+                return true; // 该位置存在不同的字母。
+            }
+        }
+        //< __view.begin("").lane("w", STRING, w).show().step(READ, "找不到符合条件的候选。");
+        return false; // 找不到符合条件的候选。
+    }

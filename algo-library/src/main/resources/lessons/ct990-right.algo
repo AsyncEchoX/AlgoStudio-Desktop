@@ -1,0 +1,53 @@
+name=设置交集大小至少为2 · 按右端点贪心补点
+topics=贪心,基础算法
+lc=757
+slug=set-intersection-size-at-least-two
+difficulty=3
+format=输入若干闭区间，每对左右端点用空格分隔，区间之间用分号分隔。输出满足双重覆盖所需的最少不同整数个数。
+scene=在二到三和三到五两个区间上画点，观察为什么共享三后仍要再加一个数。
+pre=会按右端点升序、左端点降序排列区间，能比较一个点右移前后对未来区间的覆盖。
+idea=按序处理区间，检查已选的两个最大点。两点都在就跳过，只在一个就加右端点，都不在就补最右两个。
+proof=此前选点均不超过当前右端点。未处理区间的右端点不更小，补足所需点时能把最优补点向右换至最右空位而不损失未来覆盖，已处理区间也已由原选点满足。
+vars=a 为排序后的区间，low 和 high 是已选次大值和最大值，total 为当前集合大小。
+invariant=处理完每个区间时已有集合满足全部已处理区间，且存在包含这些已选点的最优方案。
+time=O(n log n)，按端点排序后扫描一次。
+space=O(n)，复制区间顺序用于排序。
+boundary=同一右端点优先处理左端更靠右的区间，后面的同终点区间就不可能只覆盖一个已选点。
+mistakes=只缺一个点时要保留原来最大值。若同右端点没有先处理更短区间，可能重复添加同一个点。
+pitch=我用交换论证把必须新增的点推到最右端，再用最近两个已选点判断每个区间究竟缺几个点。
+template=public int intersectionSizeTwo(int[][] intervals) {\n    int n = intervals.length;\n    int[][] a = intervals.clone();\n    Arrays.sort(a, (x, y) -> x[1] != y[1] ? x[1] - y[1] : y[0] - x[0]);\n    int low = -2;\n    int high = -1;\n    int total = 0;\n    for (int i = 0; i < n; ++i) {\n        int left = a[i][0];\n        int right = a[i][1];\n        if (left > high) {\n            low = right - 1;\n            high = right;\n            total += 2;\n        } else {\n            if (left > low) {\n                low = high;\n                high = right;\n                ++total;\n            }\n        }\n    }\n    return total;\n}
+case=1 3;1 4;2 3;3 5 => 3
+case=1 2;2 3;2 4;4 5 => 5
+case=0 80 => 2
+case=0 1;0 1 => 2
+run=int[][] a=in.grid(); in.range(a.length,1,24); in.range(a[0].length,2,2); for(int[] row:a) for(int v:row) in.range(v,0,80);  for(int[] row:a) in.check(row[0]<row[1],"左端点应小于右端点。"); return s.intersectionSizeTwo(a);
+%%
+    public int intersectionSizeTwo(int[][] intervals) { // 按右端点贪心补点。
+        int n = intervals.length; // 记录区间数量。
+        //> t.grid("闭区间",intervals,0,0).var("n",n).step(START,"记录区间数量。");
+        int[][] a = intervals.clone(); // 复制区间次序。
+        Arrays.sort(a, (x, y) -> x[1] != y[1] ? x[1] - y[1] : y[0] - x[0]); // 右端升序，同终点先处理短区间。
+        int low = -2; // 次大点初始位于全部区间之前。
+        int high = -1; // 最大点也尚未选取。
+        int total = 0; // 初始集合为空。
+        for (int i = 0; i < n; ++i) { // 依次检查各个区间。
+            int left = a[i][0]; // 读取左端点。
+            int right = a[i][1]; // 读取右端点。
+            //< t.quiz("当前区间需要补两个点吗？",left>high,"最大点仍小于左端点时没有可复用的点。").step(COMPARE,"检查最大点是否仍在区间左侧。");
+            if (left > high) { // 检查最大点是否仍在区间左侧。
+                low = right - 1; // 取倒数第二个整数。
+                high = right; // 再取右端点。
+                total += 2; // 增加两个不同的数。
+                //> t.var("次大",low).var("最大",high).var("总数",total).step(UPDATE_VARIABLE,"增加两个不同的数。");
+            } else { // 当前至少已有一个点。
+                if (left > low) { // 只有最大点可复用。
+                    low = high; // 保留原最大点。
+                    high = right; // 补上最右可选点。
+                    ++total; // 只增加一个数。
+                    //> t.var("次大",low).var("最大",high).var("总数",total).step(UPDATE_VARIABLE,"只增加一个数。");
+                }
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

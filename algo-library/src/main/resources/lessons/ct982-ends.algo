@@ -1,0 +1,39 @@
+name=将字符串翻转到单调递增 · 按末位递推代价
+topics=动态规划,字符串
+lc=926
+slug=flip-string-to-monotone-increasing
+difficulty=2
+format=一行输入非空二进制字符串，输出使其单调不降的最少单字符翻转次数。
+scene=观察读到 00110 的末尾时，是把它全部改成零便宜，还是让末位变成一便宜。
+pre=会把二进制单调前缀分成全零和以一结尾两类，并计算单字符修改成本。
+idea=用 zero 记录改成全零的费用，用 one 记录以一结尾的费用，每次先从旧的两种状态取较小者更新 one。
+proof=单调串末位为零时前面只能全零，末位为一时两类合法前缀都能连接。两类互斥且覆盖所有答案。
+vars=zero 是全零代价，one 是以一结尾的单调代价，空串允许两种起点。
+invariant=处理完每个字符时，两种代价都只计算到当前前缀，且分别达到各自的最小值。
+time=O(n)，每个字符只更新两个标量。
+space=O(1)，无需保存过去的前缀。
+boundary=全零时保留全零方案，全一时保留以一结尾的方案。
+mistakes=若先更新 zero 再用它更新 one，会把当前字符的费用算两次。
+pitch=我把答案按末位拆开，接零只能从全零来，接一可以从任意单调前缀来，于是一次扫描就能算出答案。
+template=public int minFlipsMonoIncr(String s) {\n    int n = s.length();\n    int zero = 0;\n    int one = 0;\n    for (int i = 0; i < n; ++i) {\n        int bit = s.charAt(i) - '0';\n        one = Math.min(zero, one) + 1 - bit;\n        zero += bit;\n    }\n    return Math.min(zero, one);\n}
+case=00110 => 1
+case=010110 => 2
+case=00011000 => 2
+case=1111 => 0
+run=String a=in.line(); in.check(a.matches("[01]{1,120}"),"请检查字符串长度和允许的字符。"); return s.minFlipsMonoIncr(a);
+%%
+    public int minFlipsMonoIncr(String s) { // 按末位递推代价。
+        int n = s.length(); // 读取字符串长度。
+        //> t.row("原串",s).var("n",n).step(START,"读取字符串长度。");
+        int zero = 0; // 空串改成全零没有费用。
+        int one = 0; // 空串可以直接接一。
+        for (int i = 0; i < n; ++i) { // 从左向右读入字符。
+            int bit = s.charAt(i) - '0'; // 取得当前数位。
+            //< t.quiz("当前字符接成一需要翻转吗？",bit==0,"只有当前位为零才需要翻成一。").step(COMPARE,"接一时允许任意单调前缀。");
+            one = Math.min(zero, one) + 1 - bit; // 接一时允许任意单调前缀。
+            zero += bit; // 接零时整个前缀必须全零。
+            //> t.row("原串",s).focus(i).var("zero",zero).var("one",one).step(UPDATE_VARIABLE,"接零时整个前缀必须全零。");
+        }
+        //< t.var("zero",zero).var("one",one).step(RETURN_FUNCTION,"选择代价较小的合法结尾。");
+        return Math.min(zero, one); // 选择代价较小的合法结尾。
+    }

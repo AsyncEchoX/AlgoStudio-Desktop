@@ -1,0 +1,92 @@
+name=从字符串生成二叉树 · 栈记录父节点与孩子次序
+topics=二叉树,字符串
+format=一行输入树表达式，空树留空行。输出紧凑层序列表，缺失位置用 null 表示。
+boundary=课堂表达式至多 80 个字符，节点值为一至四位十进制数字，可有负号，不含空格。一个非空孩子组默认是左孩子。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode str2tree(String s) {\n    int n = s.length();\n    if (n==0) {\n        return null;\n    }\n    Deque<TreeNode> stack = new ArrayDeque<>();\n    Deque<Integer> sides = new ArrayDeque<>();\n    int i = 0;\n    while (i<n) {\n        char ch = s.charAt(i);\n        if (ch=='(') {\n            sides.push(sides.pop()+1);\n            i++;\n            if (s.charAt(i)==')') {\n                i++;\n            }\n        } else if (ch==')') {\n            stack.pop();\n            sides.pop();\n            i++;\n        } else {\n            int start = i;\n            i++;\n            while (i<n && Character.isDigit(s.charAt(i))) {\n                i++;\n            }\n            int value = Integer.parseInt(s.substring(start,i));\n            TreeNode node = new TreeNode(value);\n            if (!stack.isEmpty()) {\n                TreeNode parent = stack.peek();\n                if (sides.peek()==1) {\n                    parent.left = node;\n                } else {\n                    parent.right = node;\n                }\n            }\n            stack.push(node);\n            sides.push(0);\n        }\n    }\n    return stack.peek();\n}
+lc=536
+difficulty=2
+slug=construct-binary-tree-from-string
+scene=每读到左括号就为当前父节点留一个孩子槽，遇到右括号再回到父节点继续。
+pre=最近创建且尚未闭合的节点就是新子树的父节点。
+idea=并行维护节点栈和已开始的孩子组数。读整数时创建并接到栈顶，左括号增加组数，右括号结束子树，空括号则只消耗一个组号。
+proof=括号嵌套与栈的后进先出一致。每个新节点的父亲总是还没有结束的最深节点，已开始组数又唯一决定连接方向。
+vars=stack 保存开放节点，sides 保存对应的组数，i 是当前字符下标，node 表示刚解析的节点。
+invariant=两个栈始终保存同一条根到当前节点的路径及其对应状态，空孩子没有独立栈帧。
+time=O(n)，每个符号处理一次，每个节点至多入栈出栈一次。
+space=O(h) 辅助空间，两栈的最大长度均为树高。
+mistakes=不能用左指针是否为空判断孩子方向，显式空左组会让这个依据失效。
+pitch=我用栈匹配括号层次，并额外记住各层已经读过几组孩子，能直接连接每个新节点。
+case=4(2(3)(1))(6(5)) => [4, 2, 6, 3, 1, 5]
+case=-12()(34) => [-12, null, 34]
+case=1(2) => [1, 2]
+case=0 => [0]
+case="" => []
+run=String text=in.line(); int n=text.length(); in.check(n<=80,"输入至多 80 个字符。"); int[] depthCount=new int[81]; int depth=0; for(int i=0;i<n;){ char ch=text.charAt(i); if(i==0 || text.charAt(i-1)==40 && ch!=41){ if(ch==45)i++; int start=i; while(i<n && text.charAt(i)>=48 && text.charAt(i)<=57)i++; in.check(i>start && i-start<=4,"节点需有一至四位数字。"); } else if(ch==40){ in.check(++depthCount[depth]<=2,"每个节点至多两个孩子。"); depth++; depthCount[depth]=0; i++; } else { in.check(ch==41 && depth>0,"括号或数字位置不正确。"); depth--; i++; } } in.check(depth==0,"括号未闭合。"); List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.str2tree(text)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode str2tree(String s) { // 按先根表达式还原二叉树。
+        //< __view.begin("").lane("s", STRING, s).show().step(START, "记录表达式边界。");
+        int n = s.length(); // 记录表达式边界。
+        if (n==0) { // 空字符串对应空树。
+            //< __view.begin("").scalar("n", n).show().step(RETURN_FUNCTION, "没有根节点。");
+            return null; // 没有根节点。
+        }
+        Deque<TreeNode> stack = new ArrayDeque<>(); // 保存开放的父节点。
+        Deque<Integer> sides = new ArrayDeque<>(); // 同步登记孩子组号。
+        int i = 0; // 从开头解析。
+        //< __view.begin("").scalar("i", i).lane("s", STRING, s, "i", i).show().step(COMPARE, "每轮消费符号或一个整数。");
+        while (i<n) { // 每轮消费符号或一个整数。
+            char ch = s.charAt(i); // 识别当前位置。
+            //> __view.begin("").scalar("i", i).scalar("ch", ch).show().step(READ, "识别当前位置。");
+            if (ch=='(') { // 开始一个新孩子组。
+                sides.push(sides.pop()+1); // 父节点的组号加一。
+                //> __view.begin("").lane("sides", STACK, sides).show().step(WRITE, "父节点的组号加一。");
+                i++; // 进入组内。
+                //> __view.begin("").scalar("i", i).show().step(MOVE_POINTER, "进入组内。");
+                if (s.charAt(i)==')') { // 空组无需添加节点。
+                    i++; // 直接跨过空组的右括号。
+                    //> __view.begin("").scalar("i", i).show().step(MOVE_POINTER, "直接跨过空组的右括号。");
+                }
+            } else if (ch==')') { // 非空孩子组结束。
+                stack.pop(); // 当前子树已连接完成。
+                //> __view.begin("").lane("stack", STACK, stack).show().step(POP, "当前子树已连接完成。");
+                sides.pop(); // 一并移除组号。
+                //> __view.begin("").lane("sides", STACK, sides).show().step(POP, "一并移除组号。");
+                i++; // 继续父层的后续内容。
+            } else { // 当前位置开始一个整数。
+                int start = i; // 同时保留可能的负号。
+                i++; // 消费整数的第一个字符。
+                while (i<n && Character.isDigit(s.charAt(i))) { // 读取剩余数字。
+                    i++; // 扩展整数范围。
+                    //> __view.begin("").scalar("i", i).scalar("start", start).show().step(MOVE_POINTER, "扩展整数范围。");
+                }
+                int value = Integer.parseInt(s.substring(start,i)); // 将这一段转为节点值。
+                //> __view.begin("").scalar("start", start).scalar("i", i).scalar("value", value).show().quiz("本次读取的整数是多少？", value, "将这一段转为节点值。").step(READ, "将这一段转为节点值。");
+                TreeNode node = new TreeNode(value); // 新节点从空孩子开始。
+                //> __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "新节点从空孩子开始。");
+                if (!stack.isEmpty()) { // 根以外的节点需要连接父亲。
+                    TreeNode parent = stack.peek(); // 找到最近开放的父节点。
+                    //> __view.begin("").node("parent", parent).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "找到最近开放的父节点。");
+                    if (sides.peek()==1) { // 第一组连接到左侧。
+                        parent.left = node; // 填入左孩子。
+                        //> __view.begin("").node("parent", parent).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "填入左孩子。");
+                    } else { // 第二组连接到右侧。
+                        parent.right = node; // 填入右孩子。
+                        //> __view.begin("").node("parent", parent).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "填入右孩子。");
+                    }
+                }
+                stack.push(node); // 当前节点成为新的开放节点。
+                //> __view.begin("").lane("stack", STACK, stack).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "当前节点成为新的开放节点。");
+                sides.push(0); // 还没有开始任何孩子组。
+                //> __view.begin("").lane("sides", STACK, sides).show().step(PUSH, "还没有开始任何孩子组。");
+            }
+        }
+        //< __view.begin("").lane("stack", STACK, stack).show().step(RETURN_FUNCTION, "表达式结束时只剩根节点。");
+        return stack.peek(); // 表达式结束时只剩根节点。
+    }

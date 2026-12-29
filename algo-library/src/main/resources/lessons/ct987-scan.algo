@@ -1,0 +1,52 @@
+name=我的日程安排表 I · 按接受顺序逐项查交
+topics=数组与双指针
+format=一行输入预约序列，各次用分号分隔，每次给出开始与结束时间，空序列写 []。输出布尔列表。
+boundary=课堂至多 20 次预约，开始时间非负，严格小于结束时间，结束时间不超过十亿。相接但不交叠的预约可以共存。
+template=public List<Boolean> simulate(int[][] events) {\n    List<Boolean> out = new ArrayList<>();\n    List<int[]> saved = new ArrayList<>();\n    for (int[] e:events) {\n        int start = e[0], end = e[1];\n        boolean ok = true;\n        for (int[] old:saved) {\n            if (start<old[1] && old[0]<end) {\n                ok = false;\n                break;\n            }\n        }\n        if (ok) {\n            saved.add(e);\n        }\n        out.add(ok);\n    }\n    return out;\n}
+lc=729
+difficulty=2
+slug=my-calendar-i
+scene=预约 15 至 25 被拒后，不应拿它与之后的新预约比较。需要一直区分已提交和已接受两份记录。
+pre=两个半开区间有交集，当且仅当各自的开始都严格早于对方结束。
+idea=逐项检查成功列表。任一旧预约与新区间相交就拒绝，否则把新区间追加到成功列表。
+proof=若发现相交者则构成明确冲突。若遍历完整列表仍无交集，加入新预约后任意两项仍不重叠，因此判断充分且必要。
+vars=e 是新预约，old 是一个已接受区间，ok 表示截至当前检查是否仍可接受，saved 保留成功列表。
+invariant=每次扫描只读取已接受记录，加入时已确认没有任何一项与新段重叠。
+time=已有 m 条成功预约时一次请求最坏 O(m)，首个冲突即可停止。
+space=O(m)，仅存储获得批准的区间。
+mistakes=闭区间测试会把首尾相接误当冲突，两个方向都要使用严格小于。
+pitch=用两个严格不等式判断是否有交集，先扫描确认，再决定是否追加本次预约。
+case=10 20;15 25;20 30 => [true, false, true]
+case=5 8;1 5;1 5;8 9 => [true, true, false, true]
+case=0 10;2 3;3 4 => [true, false, false]
+case=[] => []
+run=int[][] a=in.grid(); in.check(a.length<=20,"最多 20 次预约。"); for(int[] x:a) in.check(x.length==2 && x[0]>=0 && x[0]<x[1] && x[1]<=1000000000,"预约需要递增的合法起止时间。"); return s.simulate(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Boolean> simulate(int[][] events) { // 逐条处理日程表请求。
+        //< __view.begin("").grid("events", events).show().step(START, "按输入次序收集接受结果。");
+        List<Boolean> out = new ArrayList<>(); // 按输入次序收集接受结果。
+        List<int[]> saved = new ArrayList<>(); // 只保存已成功的预约。
+        for (int[] e:events) { // 先核验再登记。
+            int start = e[0], end = e[1]; // 读取新预约的半开边界。
+            //> __view.begin("").lane("e", ARRAY, e).scalar("start", start).scalar("end", end).show().quiz("本次开始时刻是多少？", start, "读取新预约的半开边界。").step(READ, "读取新预约的半开边界。");
+            boolean ok = true; // 从尚无冲突开始判断。
+            for (int[] old:saved) { // 逐个核对成功登记的区间。
+                //< __view.begin("").scalar("start", start).scalar("end", end).lane("old", ARRAY, old).show().step(COMPARE, "两个严格不等式同时成立才算相交。");
+                if (start<old[1] && old[0]<end) { // 两个严格不等式同时成立才算相交。
+                    ok = false; // 发现一项冲突即拒绝。
+                    //> __view.begin("").lane("old", ARRAY, old).scalar("ok", ok).show().step(WRITE, "发现一项冲突即拒绝。");
+                    break; // 不必查看其他预约。
+                }
+            }
+            //< __view.begin("").scalar("ok", ok).show().step(COMPARE, "所有已接受区间均无冲突。");
+            if (ok) { // 所有已接受区间均无冲突。
+                saved.add(e); // 仅追加核验成功的预约。
+                //> __view.begin("").lane("saved", ARRAY, saved).lane("e", ARRAY, e).show().step(INSERT, "仅追加核验成功的预约。");
+            }
+            out.add(ok); // 记录当前请求的接受结果。
+            //> __view.begin("").scalar("ok", ok).lane("out", RESULT, out).show().step(WRITE, "记录当前请求的接受结果。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "按提交顺序返回判断。");
+        return out; // 按提交顺序返回判断。
+    }

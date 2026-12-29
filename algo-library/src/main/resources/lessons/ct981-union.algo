@@ -1,0 +1,82 @@
+name=相似字符串组 · 比较差异并合并集合
+topics=图论,字符串
+format=一行输入空格分隔的单词，输出相似字符串组数。
+lc=839
+slug=similar-string-groups
+difficulty=3
+boundary=演示有 1 至 14 个字符串，每个串长 1 至 9，均为小写英文字母且互为字母异位词。允许出现相同字符串，也允许有重复字母。
+scene=找出两词之间不同的位置，再检查中间词是否能把看起来不相似的词连接成同一组。
+pre=异位词若只在两个位置不同，两个不同字符必然恰好交换了位置。
+idea=两两比较记录不同字符数，相同或恰好有两处不同就查找各自的根。根不同才合并，并把组数减少一。
+proof=每条直接相似边都被考察，且只有满足相似条件的词才会触发合并。并查集维护已处理边的连通分量，最终与题目要求的分组完全一致。
+vars=parent 为各下标的父指针，diff 是两个词的差异位置数，groups 为当前连通块数。
+invariant=处理任意一批词对后，同根的词之间总能找到已处理的直接相似链。
+time=O(n²(L + n)) 保守上界。每对词比较长度 L，朴素查根最多走 n 层。
+space=O(n)。每个输入位置只需一个父指针。
+mistakes=只数两个差异位置的充分性依赖于输入保证互为异位词。相同字符串也要合并。
+pitch=我用异位词性质直接数不同位置，再把相似关系交给并查集传递，剩余根数就是组数。
+template=public int numSimilarGroups(String[] words) {\n    int n = words.length;\n    int width = words[0].length();\n    int[] parent = new int[n];\n    int groups = n;\n    for (int i = 0; i < n; ++i) {\n        parent[i] = i;\n    }\n    for (int i = 0; i < n; ++i) {\n        for (int j = i + 1; j < n; ++j) {\n            int diff = 0;\n            for (int k = 0; k < width; ++k) {\n                if (words[i].charAt(k) != words[j].charAt(k)) {\n                    diff += 1;\n                }\n            }\n            if (diff == 0 || diff == 2) {\n                int a = i;\n                while (parent[a] != a) {\n                    a = parent[a];\n                }\n                int b = j;\n                while (parent[b] != b) {\n                    b = parent[b];\n                }\n                if (a != b) {\n                    parent[a] = b;\n                    groups -= 1;\n                }\n            }\n        }\n    }\n    return groups;\n}
+case=tars rats arts star => 2
+case=omv ovm => 1
+case=abc bca cab => 3
+case=abc abc bac => 1
+case=a => 1
+run=String[] w=in.words(); in.check(w.length >= 1 && w.length <= 14,"单词数无效。"); char[] base=w[0].toCharArray();Arrays.sort(base); for(String x:w){char[] y=x.toCharArray();Arrays.sort(y);in.check(x.matches("[a-z]{1,9}")&&Arrays.equals(y,base),"单词必须互为异位词。");} return s.numSimilarGroups(w);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numSimilarGroups(String[] words) { // 两两比较记录不同字符数，相同或恰好有两处不同就查找各自的根。根不同才合并，并把组数减少一。
+        //< __view.begin("").lane("words",ARRAY,words).show().quiz("输入数组长度是多少？", words.length, "按输入顺序逐个计数。").step(START, "找出两词之间不同的位置，再检查中间词是否能把看起来不相似的词连接成同一组。");
+        int n = words.length; // 读取元素个数。
+        //> __view.begin("").lane("words",ARRAY,words).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int width = words[0].length(); // 所有词长度一致。
+        //> __view.begin("").scalar("width",width).show().step(UPDATE_VARIABLE, "所有词长度一致。");
+        int[] parent = new int[n]; // 建立每个词对应的父指针。
+        //> __view.begin("").lane("parent",ARRAY,parent).show().step(UPDATE_VARIABLE, "建立每个词对应的父指针。");
+        int groups = n; // 尚未发现任何相似关系。
+        //> __view.begin("").scalar("groups",groups).show().step(UPDATE_VARIABLE, "尚未发现任何相似关系。");
+        for (int i = 0; i < n; ++i) { // 每个词初始单独成组。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "每个词初始单独成组。");
+            parent[i] = i; // 自身作为代表。
+            //> __view.begin("").lane("parent",ARRAY,parent,"i",i).show().step(WRITE, "自身作为代表。");
+        }
+        for (int i = 0; i < n; ++i) { // 选择一对词中的前者。
+        //> __view.begin("").lane("words",ARRAY,words,"i",i).show().step(ENTER_LOOP, "选择一对词中的前者。");
+            for (int j = i + 1; j < n; ++j) { // 每对词只需比较一次。
+            //> __view.begin("").lane("words",ARRAY,words,"i",i,"j",j).show().step(ENTER_LOOP, "每对词只需比较一次。");
+                int diff = 0; // 从零开始统计差异。
+                //> __view.begin("").scalar("diff",diff).show().step(UPDATE_VARIABLE, "从零开始统计差异。");
+                for (int k = 0; k < width; ++k) { // 逐个字符比较。
+                    if (words[i].charAt(k) != words[j].charAt(k)) { // 检查对应位置是否不同。
+                        diff += 1; // 多一个不同位置。
+                        //> __view.begin("").scalar("k",k).scalar("diff",diff).show().step(UPDATE_VARIABLE, "多一个不同位置。");
+                    }
+                }
+                //< __view.begin("").scalar("diff",diff).show().step(COMPARE, "相同或能通过一次交换得到。");
+                if (diff == 0 || diff == 2) { // 相同或能通过一次交换得到。
+                    int a = i; // 寻找这个词所属集合。
+                    //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "寻找这个词所属集合。");
+                    while (parent[a] != a) { // 检查是否已经走到根。
+                    //> __view.begin("").scalar("a",a).show().step(ENTER_LOOP, "检查是否已经走到根。");
+                        a = parent[a]; // 沿父指针向上走。
+                        //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "沿父指针向上走。");
+                    }
+                    int b = j; // 寻找这个词所属集合。
+                    //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "寻找这个词所属集合。");
+                    while (parent[b] != b) { // 检查是否已经走到根。
+                    //> __view.begin("").scalar("b",b).show().step(ENTER_LOOP, "检查是否已经走到根。");
+                        b = parent[b]; // 沿父指针向上走。
+                        //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "沿父指针向上走。");
+                    }
+                    //< __view.begin("").scalar("a",a).scalar("b",b).show().step(COMPARE, "尚未归在同一组吗？");
+                    if (a != b) { // 尚未归在同一组吗？
+                        parent[a] = b; // 合并直接相似词的分组。
+                        //> __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).show().step(WRITE, "合并直接相似词的分组。");
+                        groups -= 1; // 两个组变成一个组。
+                        //> __view.begin("").scalar("groups",groups).show().step(UPDATE_VARIABLE, "两个组变成一个组。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("groups",groups).show().step(RETURN_FUNCTION, "返回所有相似连通块的个数。");
+        return groups; // 返回所有相似连通块的个数。
+    }

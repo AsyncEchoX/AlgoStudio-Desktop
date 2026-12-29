@@ -1,0 +1,47 @@
+name=将字符串翻转到单调递增 · 移动零和一的分界点
+topics=字符串,技巧
+lc=926
+slug=flip-string-to-monotone-increasing
+difficulty=2
+format=一行输入非空二进制字符串，输出使其单调不降的最少单字符翻转次数。
+scene=在 010110 中画一条竖线，左边错放的一与右边错放的零合起来有几个。
+pre=知道任意单调二进制串可以写成若干个零接若干个一，两段都允许为空。
+idea=先把分界放在串首，计算全部改为一的代价。每右移一位，一使费用加一，零使费用减一。
+proof=分界移动只改变跨过的字符的目标值。遍历从串首到串尾的全部分界就枚举了所有合法目标。
+vars=cost 是当前分界的错误字符数，best 保存走过的各分界的最小值。
+invariant=移动 i 次后，cost 正好等于前 i 位的一的个数加上剩余位置的零的个数。
+time=O(n)，先计数再扫描分界。
+space=O(1)，仅维护两个计数值。
+boundary=分界在最左或最右时分别表示全部为一和全部为零。
+mistakes=初始化 best 时要包含还没移动的分界，否则全一串会多算一次。
+pitch=我直接枚举目标串的分界，利用两种相邻目标只差一个字符的性质，常数时间更新每种费用。
+template=public int minFlipsMonoIncr(String s) {\n    int n = s.length();\n    int cost = 0;\n    for (int i = 0; i < n; ++i) {\n        if (s.charAt(i) == '0') {\n            ++cost;\n        }\n    }\n    int best = cost;\n    for (int i = 0; i < n; ++i) {\n        if (s.charAt(i) == '1') {\n            ++cost;\n        } else {\n            --cost;\n        }\n        best = Math.min(best, cost);\n    }\n    return best;\n}
+case=00110 => 1
+case=010110 => 2
+case=00011000 => 2
+case=1111 => 0
+run=String a=in.line(); in.check(a.matches("[01]{1,120}"),"请检查字符串长度和允许的字符。"); return s.minFlipsMonoIncr(a);
+%%
+    public int minFlipsMonoIncr(String s) { // 移动零和一的分界点。
+        int n = s.length(); // 读取字符串长度。
+        //> t.row("原串",s).var("n",n).step(START,"读取字符串长度。");
+        int cost = 0; // 从全一目标开始。
+        for (int i = 0; i < n; ++i) { // 先统计所有零。
+            if (s.charAt(i) == '0') { // 零与初始目标不符。
+                ++cost; // 增加错误计数。
+            }
+        }
+        int best = cost; // 包含分界位于最左端的方案。
+        for (int i = 0; i < n; ++i) { // 逐字把右段首位划给左段。
+            //< t.quiz("跨过这一位会增加代价吗？",s.charAt(i)=='1',"一从右段移入左段会新增一个错误。").step(COMPARE,"左段要求当前字符是零。");
+            if (s.charAt(i) == '1') { // 左段要求当前字符是零。
+                ++cost; // 左侧多了一个一。
+            } else { // 零被划入正确一侧。
+                --cost; // 右侧少了一个零。
+            }
+            best = Math.min(best, cost); // 比较新的分界代价。
+            //> t.row("原串",s).focus(i).var("cost",cost).var("best",best).step(UPDATE_VARIABLE,"比较新的分界代价。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

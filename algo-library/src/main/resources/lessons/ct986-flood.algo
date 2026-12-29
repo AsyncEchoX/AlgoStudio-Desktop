@@ -1,0 +1,84 @@
+name=甲板上的战舰 · 搜索相连船格
+topics=数组与双指针,图论
+format=一行输入甲板的各行字符串，行间用空格隔开。输出战舰总数。
+lc=419
+slug=battleships-in-a-board
+difficulty=2
+boundary=演示矩阵行列各为 1 至 8，允许单格战舰、全空甲板和仅在对角线接触的不同战舰。出现拐弯或分叉的形状将被拒绝。
+scene=找到一个新的船格就把整艘战舰搜索完，之后扫描到这艘船的其他部分直接跳过。
+pre=每艘战舰在四邻连接下恰好是一个连通块。
+idea=逐格查找尚未访问的船格，新块使计数加一。用队列沿四邻扩展，把本块全部船格标记为已经访问。
+proof=同一战舰上的任意两格沿直线可达，不同战舰之间没有共边路径，因此一次搜索只访问一艘且一定完整覆盖它。每块只启动一次搜索。
+vars=seen 为访问标记，q 为待处理的船格队列，ans 表示已启动的独立搜索次数。
+invariant=每次搜索结束，已统计船只的所有船格都打上标记，其他船只仍未被触及。
+time=O(mn)。外层扫描一次，每格至多入队和出队一次。
+space=O(mn)。使用与甲板同样大小的访问矩阵和队列。
+mistakes=新格入队时就应标记，避免沿同一艘船来回访问。
+pitch=我按四邻连通块统计战舰，发现新船时广搜标记完整船身，再回到甲板扫描。
+template=public int countBattleships(char[][] board) {\n    int m = board.length;\n    int n = board[0].length;\n    int ans = 0;\n    int[] delta = {-1, 0, 1, 0, -1};\n    int[][] seen = new int[m][n];\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            if (board[i][j] == 'X' && seen[i][j] == 0) {\n                ans += 1;\n                seen[i][j] = 1;\n                q.addLast(i * n + j);\n                while (!q.isEmpty()) {\n                    int id = q.removeFirst();\n                    int r = id / n;\n                    int c = id % n;\n                    for (int d = 0; d < 4; ++d) {\n                        int u = r + delta[d];\n                        int v = c + delta[d + 1];\n                        if (u >= 0 && u < m && v >= 0 && v < n) {\n                            if (board[u][v] == 'X' && seen[u][v] == 0) {\n                                seen[u][v] = 1;\n                                q.addLast(u * n + v);\n                            }\n                        }\n                    }\n                }\n            }\n        }\n    }\n    return ans;\n}
+case=X..X ...X ...X => 2
+case=. => 0
+case=X => 1
+case=X. .X => 2
+case=XXXX .... XX.. => 2
+run=char[][] a=in.chars(); in.check(a.length >= 1 && a.length <= 8 && a[0].length <= 8,"甲板尺寸无效。"); int m=a.length,n=a[0].length; for(int i=0;i<m;i++)for(int j=0;j<n;j++){char c=a[i][j];  in.check(c=='X' || c=='.',"甲板标志无效。"); boolean h=(j>0&&a[i][j-1]=='X')||(j+1<n&&a[i][j+1]=='X'); boolean v=(i>0&&a[i-1][j]=='X')||(i+1<m&&a[i+1][j]=='X'); in.check(c!='X'||!h||!v,"战舰不能弯折。");} return s.countBattleships(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int countBattleships(char[][] board) { // 逐格查找尚未访问的船格，新块使计数加一。用队列沿四邻扩展，把本块全部船格标记为已经访问。
+        //< __view.begin("").grid("board",board).show().quiz("网格有几行？", board.length, "每个分号分开上下两行。").step(START, "找到一个新的船格就把整艘战舰搜索完，之后扫描到这艘船的其他部分直接跳过。");
+        int m = board.length; // 读取网格行数。
+        //> __view.begin("").grid("board",board).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = board[0].length; // 读取每行列数。
+        //> __view.begin("").grid("board",board).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int ans = 0; // 尚未发现战舰。
+        //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "尚未发现战舰。");
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        int[][] seen = new int[m][n]; // 分配船格标记矩阵。
+        //> __view.begin("").grid("seen",seen).show().step(UPDATE_VARIABLE, "分配船格标记矩阵。");
+        Deque<Integer> q = new ArrayDeque<>(); // 准备从首个未标记船格出发。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "准备从首个未标记船格出发。");
+        for (int i = 0; i < m; ++i) { // 逐行扫描甲板。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "逐行扫描甲板。");
+            for (int j = 0; j < n; ++j) { // 查看下一位置。
+            //> __view.begin("").grid("board",board,i,j).show().step(ENTER_LOOP, "查看下一位置。");
+                //< __view.begin("").scalar("i",i).scalar("j",j).show().step(COMPARE, "发现未处理的船格。");
+                if (board[i][j] == 'X' && seen[i][j] == 0) { // 发现未处理的船格。
+                    ans += 1; // 开始访问新的战舰。
+                    //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "开始访问新的战舰。");
+                    seen[i][j] = 1; // 将搜索起点标为已发现。
+                    //> __view.begin("").grid("seen",seen,i,j).show().step(WRITE, "将搜索起点标为已发现。");
+                    q.addLast(i * n + j); // 将起点编号入队。
+                    //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "将起点编号入队。");
+                    while (!q.isEmpty()) { // 继续处理待扩展的队首。
+                    //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+                        int id = q.removeFirst(); // 从队列中读取一个船格。
+                        //> __view.begin("").scalar("id",id).show().step(DEQUEUE, "从队列中读取一个船格。");
+                        int r = id / n; // 解出行号。
+                        //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "解出行号。");
+                        int c = id % n; // 解出列号。
+                        //> __view.begin("").scalar("c",c).show().step(UPDATE_VARIABLE, "解出列号。");
+                        for (int d = 0; d < 4; ++d) { // 尝试下一方向。
+                        //> __view.begin("").scalar("r",r).scalar("c",c).scalar("d",d).show().step(ENTER_LOOP, "尝试下一方向。");
+                            int u = r + delta[d]; // 计算相邻行号。
+                            //> __view.begin("").scalar("r",r).scalar("c",c).scalar("d",d).scalar("u",u).show().step(UPDATE_VARIABLE, "计算相邻行号。");
+                            int v = c + delta[d + 1]; // 计算相邻列号。
+                            //> __view.begin("").scalar("r",r).scalar("c",c).scalar("d",d).scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "计算相邻列号。");
+                            //< __view.begin("").scalar("r",r).scalar("c",c).scalar("u",u).scalar("v",v).show().step(COMPARE, "只处理网格内的邻居。");
+                            if (u >= 0 && u < m && v >= 0 && v < n) { // 只处理网格内的邻居。
+                                //< __view.begin("").scalar("u",u).scalar("v",v).show().step(COMPARE, "检查是否为未访问的相邻船格。");
+                                if (board[u][v] == 'X' && seen[u][v] == 0) { // 检查是否为未访问的相邻船格。
+                                    seen[u][v] = 1; // 标记同一战舰的延伸部分。
+                                    //> __view.begin("").grid("seen",seen,u,v).show().step(WRITE, "标记同一战舰的延伸部分。");
+                                    q.addLast(u * n + v); // 继续探索这艘船。
+                                    //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "继续探索这艘船。");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("ans",ans).show().step(RETURN_FUNCTION, "返回战舰的总数。");
+        return ans; // 返回战舰的总数。
+    }

@@ -56,6 +56,7 @@
 | [951–960](../algo-library/src/main/resources/codetop951-960.tsv) | 20 | 94 | 7,995 | 15,990 | 8,053 | [三语言](reports/expansion/951-960.zip) | [逐课结果](reports/expansion/951-960-exercises.tsv) |
 | [961–970](../algo-library/src/main/resources/codetop961-970.tsv) | 21 | 99 | 8,123 | 17,537 | 2,883 | [三语言](reports/expansion/961-970.zip) | [逐课结果](reports/expansion/961-970-exercises.tsv) |
 | [971–980](../algo-library/src/main/resources/codetop971-980.tsv) | 20 | 88 | 4,074 | 8,148 | 1,943 | [三语言](reports/expansion/971-980.zip) | [逐课结果](reports/expansion/971-980-exercises.tsv) |
+| [981–990](../algo-library/src/main/resources/codetop981-990.tsv) | 20 | 88 | 7,793 | 15,586 | 3,527 | [三语言](reports/expansion/981-990.zip) | [逐课结果](reports/expansion/981-990-exercises.tsv) |
 
 各行只计本批核对的输入。不同批次复用旧课例时不增加独立课例数。总数以 `python3 -B tools/cloud-check.py --next 10` 和[覆盖清单](../ALGORITHM_COVERAGE.md)为准。
 

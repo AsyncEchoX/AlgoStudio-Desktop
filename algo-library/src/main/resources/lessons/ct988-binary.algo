@@ -1,0 +1,60 @@
+name=等差数列中缺失的数字 · 二分首个错位下标
+topics=数学,数组与双指针
+format=一行输入按原顺序保留的数字，以空格分隔。输出缺失数字。
+lc=1228
+slug=missing-number-in-arithmetic-progression
+difficulty=1
+boundary=演示剩余长度为 3 至 40，元素在三十二位有符号整数范围内，保证可以由一个整数等差数列删除一个内部项得到。用宽整数计算和与差。
+scene=逐个对照原本应有的项，看看哪一处开始所有保留元素都比理论位置提前一格。
+pre=删除内部一项后，原数列共有 n 个间隔，公差等于首尾差除以 n。
+idea=先求公差，公差为零时直接返回首项。否则二分第一个与原下标理论值不同的位置，用完整数列公式计算其应有值。
+proof=删除位置之前，实际值和理论值相等。删除位置及之后，实际值等于理论值加上一个非零公差，因此不再相等。二分该真假分界即可找到缺失位置。
+vars=step 是原公差，lo 与 hi 是可能缺失的内部下标区间，expect 是中点原本的数。
+invariant=非零公差时，缺失下标始终在二分闭区间中，对齐的中点一定早于缺口。
+time=O(log n)。每轮排除一半左右的待查下标。
+space=O(1)。保存公差、边界和候选数值。
+mistakes=比较使用相等关系，不能假设公差一定为正。零公差时没有可辨识的错位。
+pitch=我将每个位置与理论等差项比较，二分第一个不相等的位置，那里原本应该放的数就是答案。
+template=public int missingNumber(int[] arr) {\n    int n = arr.length;\n    long step = ((long) arr[n - 1] - arr[0]) / n;\n    if (step == 0) {\n        return arr[0];\n    }\n    int lo = 1;\n    int hi = n - 1;\n    while (lo < hi) {\n        int mid = (lo + hi) / 2;\n        long expect = arr[0] + mid * step;\n        if (arr[mid] == expect) {\n            lo = mid + 1;\n        }\n        else {\n            hi = mid;\n        }\n    }\n    return (int) (arr[0] + lo * step);\n}
+case=5 9 13 21 25 => 17
+case=15 10 0 => 5
+case=4 4 4 => 4
+case=1 5 7 => 3
+case=-2147483648 -1073741824 1073741824 => 0
+run=int[] a=in.ints(); in.check(a.length>=3 && a.length<=40,"数据尺寸无效。"); for(int x:a) in.range(x,-2147483648,2147483647); int n=a.length;long gap=(long)a[n-1]-a[0]; in.check(gap % n == 0,"原数列需要整数公差。"); long step=gap/n;int twice=0; for(int i=1;i<n;i++){long x=(long)a[i]-a[i-1];in.check(x==step||x==2*step,"相邻差无效。");if(x!=step)twice++;}   in.check(step == 0 || twice == 1,"缺失项必须在内部。"); return s.missingNumber(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int missingNumber(int[] arr) { // 先求公差，公差为零时直接返回首项。否则二分第一个与原下标理论值不同的位置，用完整数列公式计算其应有值。
+        //< __view.begin("").lane("arr",ARRAY,arr).show().quiz("输入数组长度是多少？", arr.length, "按输入顺序逐个计数。").step(START, "逐个对照原本应有的项，看看哪一处开始所有保留元素都比理论位置提前一格。");
+        int n = arr.length; // 读取元素个数。
+        //> __view.begin("").lane("arr",ARRAY,arr).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        long step = ((long) arr[n - 1] - arr[0]) / n; // 原数列中有 n 个等长间隔。
+        //> __view.begin("").scalar("step",step).show().step(UPDATE_VARIABLE, "原数列中有 n 个等长间隔。");
+        //< __view.begin("").scalar("step",step).show().step(COMPARE, "所有项是否相等？");
+        if (step == 0) { // 所有项是否相等？
+            //< __view.begin("").lane("arr",ARRAY,arr).show().step(RETURN_FUNCTION, "缺失项与任一保留项相同。");
+            return arr[0]; // 缺失项与任一保留项相同。
+        }
+        int lo = 1; // 首项不能删除。
+        //> __view.begin("").scalar("lo",lo).show().step(UPDATE_VARIABLE, "首项不能删除。");
+        int hi = n - 1; // 原末项之前是最晚可删位置。
+        //> __view.begin("").scalar("hi",hi).show().step(UPDATE_VARIABLE, "原末项之前是最晚可删位置。");
+        while (lo < hi) { // 继续缩小可能缺失的区间。
+        //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(ENTER_LOOP, "继续缩小可能缺失的区间。");
+            int mid = (lo + hi) / 2; // 选取候选中点。
+            //> __view.begin("").scalar("mid",mid).show().step(UPDATE_VARIABLE, "选取候选中点。");
+            long expect = arr[0] + mid * step; // 计算完整数列中此处应有值。
+            //> __view.begin("").scalar("expect",expect).show().step(UPDATE_VARIABLE, "计算完整数列中此处应有值。");
+            //< __view.begin("").lane("arr",ARRAY,arr,"mid",mid).scalar("expect",expect).show().step(COMPARE, "对应下标是否仍然对齐？");
+            if (arr[mid] == expect) { // 对应下标是否仍然对齐？
+                lo = mid + 1; // 此处仍对齐，缺失位置在右侧。
+                //> __view.begin("").scalar("lo",lo).show().step(UPDATE_VARIABLE, "此处仍对齐，缺失位置在右侧。");
+            }
+            else { // 已经发生错位。
+                hi = mid; // 当前下标可能就是缺口。
+                //> __view.begin("").scalar("hi",hi).show().step(UPDATE_VARIABLE, "当前下标可能就是缺口。");
+            }
+        }
+        //< __view.begin("").scalar("lo",lo).scalar("step",step).show().step(RETURN_FUNCTION, "还原该位置原本的数字。");
+        return (int) (arr[0] + lo * step); // 还原该位置原本的数字。
+    }

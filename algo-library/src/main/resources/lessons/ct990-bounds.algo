@@ -1,0 +1,61 @@
+name=设置交集大小至少为2 · 前缀计数差分约束
+topics=图论,技巧
+lc=757
+slug=set-intersection-size-at-least-two
+difficulty=3
+format=输入若干闭区间，每对左右端点用空格分隔，区间之间用分号分隔。输出满足双重覆盖所需的最少不同整数个数。
+scene=记录每个整数之前累计选了多少个点，把区间二到三的要求改写成两个前缀数的差至少为二。
+pre=了解差分约束中的下界传播。相邻前缀之差只能是零或一，这决定了正反两个方向的约束。
+idea=对每个位置维护其之前选点数的下界。正向传播前缀单调性，反向限制每格最多加一，再把每个区间要求传播到其右端后一格，直到稳定。
+proof=每次更新只加入任何合法解必须满足的下界。稳定后相邻差为零或一，可以按差值直接选点，且每个区间至少有两个点，所以得到可实现的最小下界。
+vars=cap 是最大右端点加一，dp[i] 是小于 i 的已选整数个数下界，changed 记录本轮是否提高。
+invariant=下界不超过任何可行方案对应的前缀计数，且只会增加。无正权环时最长必要约束链可取为简单路径。
+time=O(U(U+n))，U 为最大右端点加一，至多 U 轮传播后再检查一轮。
+space=O(U)，只保存各前缀的下界。
+boundary=区间包含右端点，因此约束写入右端点加一的位置。起点计数始终为零。
+mistakes=只向右传播会允许一个整数贡献多于一次，必须补上反向的相邻差上界。
+pitch=我把选点转换为整数前缀计数的下界问题，反复放松三类约束，稳定后的相邻差就编码了一套最小集合。
+template=public int intersectionSizeTwo(int[][] intervals) {\n    int n = intervals.length;\n    int cap = 0;\n    for (int i = 0; i < n; ++i) {\n        cap = Math.max(cap, intervals[i][1] + 1);\n    }\n    int[] dp = new int[cap + 1];\n    boolean changed = true;\n    while (changed) {\n        changed = false;\n        for (int i = 1; i <= cap; ++i) {\n            if (dp[i] < dp[i - 1]) {\n                dp[i] = dp[i - 1];\n                changed = true;\n            }\n        }\n        for (int i = cap; i > 0; --i) {\n            if (dp[i - 1] < dp[i] - 1) {\n                dp[i - 1] = dp[i] - 1;\n                changed = true;\n            }\n        }\n        for (int i = 0; i < n; ++i) {\n            int a = intervals[i][0];\n            int b = intervals[i][1] + 1;\n            if (dp[b] < dp[a] + 2) {\n                dp[b] = dp[a] + 2;\n                changed = true;\n            }\n        }\n    }\n    return dp[cap];\n}
+case=1 3;1 4;2 3;3 5 => 3
+case=1 2;2 3;2 4;4 5 => 5
+case=0 80 => 2
+case=0 1;0 1 => 2
+run=int[][] a=in.grid(); in.range(a.length,1,24); in.range(a[0].length,2,2); for(int[] row:a) for(int v:row) in.range(v,0,80);  for(int[] row:a) in.check(row[0]<row[1],"左端点应小于右端点。"); return s.intersectionSizeTwo(a);
+%%
+    public int intersectionSizeTwo(int[][] intervals) { // 前缀计数差分约束。
+        int n = intervals.length; // 记录区间数量。
+        //> t.grid("闭区间",intervals,0,0).var("n",n).step(START,"记录区间数量。");
+        int cap = 0; // 确定需要处理的前缀范围。
+        for (int i = 0; i < n; ++i) { // 遍历所有右端点。
+            cap = Math.max(cap, intervals[i][1] + 1); // 在最右整数之后再加一个边界。
+        }
+        int[] dp = new int[cap + 1]; // 所有前缀的下界从零开始。
+        boolean changed = true; // 启动首轮传播。
+        while (changed) { // 若还有下界改变就继续。
+            changed = false; // 先假设已稳定。
+            for (int i = 1; i <= cap; ++i) { // 向右保证前缀单调。
+                if (dp[i] < dp[i - 1]) { // 后一个前缀不能更小。
+                    dp[i] = dp[i - 1]; // 继承左边的下界。
+                    changed = true; // 标记本轮有更新。
+                }
+            }
+            for (int i = cap; i > 0; --i) { // 向左保证一个整数至多计一次。
+                if (dp[i - 1] < dp[i] - 1) { // 若相邻增量超过一则抬高前项。
+                    dp[i - 1] = dp[i] - 1; // 补足更早必须选取的点数。
+                    changed = true; // 需要再次核对所有条件。
+                }
+            }
+            for (int i = 0; i < n; ++i) { // 传播每个区间的需求。
+                int a = intervals[i][0]; // 左端点之前的前缀。
+                int b = intervals[i][1] + 1; // 右端点之后的前缀。
+                //< t.quiz("这段前缀差还小于二吗？",dp[b]<dp[a]+2,"前缀差必须覆盖至少两个不同整数。").step(COMPARE,"检验双重覆盖条件。");
+                if (dp[b] < dp[a] + 2) { // 检验双重覆盖条件。
+                    dp[b] = dp[a] + 2; // 把区间要求传到右端之后。
+                    //> t.row("前缀下界",dp).focus(b).step(WRITE,"把区间要求传到右端之后。");
+                    changed = true; // 重新检查相邻差。
+                }
+            }
+        }
+        //< t.var("集合大小",dp[cap]).step(RETURN_FUNCTION,"稳定后总数下界恰好可实现。");
+        return dp[cap]; // 稳定后总数下界恰好可实现。
+    }

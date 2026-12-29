@@ -2712,6 +2712,34 @@ public final class RandomInputs {
             case "ct971-stable" -> "d1 5;a "+word("ab",2)+";b aa;d2 "+pick(1,9)+";c ab";
             case "ct974-cursor" -> lines("0 1 "+pick(2,5)+" 8",-2,10);
             case "ct978-children" -> sample("nary-codec-depth");
+            case "ct982-ends" -> word("01",length());
+            case "ct989-groups" -> lines(line(values(6,1,6)),pick(2,3));
+            case "ct990-right" -> {
+                int[][] a = new int[5][2];
+                for (int[] row : a) { row[0] = pick(0,8); row[1] = pick(row[0]+1,10); }
+                yield grid(a);
+            }
+            case "ct981-union" -> {
+                var words=new StringJoiner(" ");
+                for(int i=length();i>0;i--){
+                    int[] a={0,1,2,3};shuffle(a);
+                    var s=new StringBuilder();
+                    for(int x:a)s.append((char)('a'+x));
+                    words.add(s.toString());
+                }
+                yield words.toString();
+            }
+            case "ct986-heads" -> lines(word("X.",5)+" ..... "+word("X.",5)+" ..... "+word("X.",5));
+            case "ct988-sum" -> {
+                int n=length(),gap=pick(1,n-1),start=pick(-15,30),d=pick(-6,6);
+                int[] a=new int[n];
+                for(int i=0;i<n;i++)a[i]=start+d*(i<gap?i:i+1);
+                yield line(a);
+            }
+            case "ct983-recursive" -> "4(2("+pick(-9,9)+")(1))(6(5))";
+            case "ct984-sort" -> lines(line(values(length(),-7,7)),pick(1,9));
+            case "ct985-mask" -> lines("aba abc cbb",word("abc",3)+" aba ab cba");
+            case "ct987-adjacent" -> "10 20;"+pick(1,9)+" 10;"+pick(10,22)+" 25;20 24";
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

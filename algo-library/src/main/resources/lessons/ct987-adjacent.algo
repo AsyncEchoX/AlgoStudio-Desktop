@@ -1,0 +1,63 @@
+name=我的日程安排表 I · 二分定位相邻预约
+topics=数组与双指针
+format=一行输入预约序列，各次用分号分隔，每次给出开始与结束时间，空序列写 []。输出布尔列表。
+boundary=课堂至多 20 次预约，开始时间非负，严格小于结束时间，结束时间不超过十亿。相接但不交叠的预约可以共存。
+template=public List<Boolean> simulate(int[][] events) {\n    List<Boolean> out = new ArrayList<>();\n    List<int[]> saved = new ArrayList<>();\n    for (int[] e:events) {\n        int start = e[0], end = e[1];\n        int l = 0;\n        int r = saved.size();\n        while (l<r) {\n            int m = (l+r)/2;\n            if (saved.get(m)[0]<start) {\n                l = m+1;\n            } else {\n                r = m;\n            }\n        }\n        boolean left = l==0 || saved.get(l-1)[1]<=start;\n        boolean right = l==saved.size() || end<=saved.get(l)[0];\n        boolean ok = left && right;\n        if (ok) {\n            saved.add(l,e);\n        }\n        out.add(ok);\n    }\n    return out;\n}
+lc=729
+difficulty=2
+slug=my-calendar-i
+scene=尝试把预约放进两个已接受区间之间，只需要检查前一段结束得够不够早、后一段开始得够不够晚。
+pre=已接受区间互不相交，按起点排序后终点顺序也相同。
+idea=二分找到首个起点不小于新起点的位置。左邻终点不晚于新起点且右邻起点不早于新终点时，才在这里插入。
+proof=左邻拥有左侧最大的结束时刻，右邻拥有右侧最小的开始时刻。通过两项检查后其余区间必然也不冲突，若失败则直接存在冲突。
+vars=saved 按起点升序保存成功预约，l 和 r 为二分边界，ok 表示能否在 l 处插入。
+invariant=每次处理后 saved 中的区间始终有序且互不重叠，拒绝操作不改变列表。
+time=已有 m 项时定位 O(log(m+1))，接受后数组插入最坏 O(m)。
+space=O(m)，保留已接受预约列表。
+mistakes=首尾位置可能没有相邻段，先判断下标有效再访问。相等时允许首尾相接。
+pitch=维护已接受预约的有序性，用二分锁定两侧邻居，拒绝时无需扫描整个列表。
+case=10 20;15 25;20 30 => [true, false, true]
+case=5 8;1 5;1 5;8 9 => [true, true, false, true]
+case=0 10;2 3;3 4 => [true, false, false]
+case=[] => []
+run=int[][] a=in.grid(); in.check(a.length<=20,"最多 20 次预约。"); for(int[] x:a) in.check(x.length==2 && x[0]>=0 && x[0]<x[1] && x[1]<=1000000000,"预约需要递增的合法起止时间。"); return s.simulate(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Boolean> simulate(int[][] events) { // 逐条处理日程表请求。
+        //< __view.begin("").grid("events", events).show().step(START, "按输入次序收集接受结果。");
+        List<Boolean> out = new ArrayList<>(); // 按输入次序收集接受结果。
+        List<int[]> saved = new ArrayList<>(); // 只保存已成功的预约。
+        for (int[] e:events) { // 先核验再登记。
+            int start = e[0], end = e[1]; // 读取新预约的半开边界。
+            //> __view.begin("").lane("e", ARRAY, e).scalar("start", start).scalar("end", end).show().quiz("本次开始时刻是多少？", start, "读取新预约的半开边界。").step(READ, "读取新预约的半开边界。");
+            int l = 0; // 初始插入位置可以在最前。
+            int r = saved.size(); // 末尾也是合法候选。
+            //> __view.begin("").scalar("l", l).scalar("r", r).lane("saved", ARRAY, saved).show().step(WRITE, "末尾也是合法候选。");
+            while (l<r) { // 查找首个起点不早于新预约的位置。
+                int m = (l+r)/2; // 选择中间预约。
+                //> __view.begin("").scalar("l", l).scalar("m", m).scalar("r", r).lane("saved", ARRAY, saved, "m", m).show().step(READ, "选择中间预约。");
+                //< __view.begin("").scalar("m", m).scalar("start", start).show().step(COMPARE, "中间预约在新起点之前。");
+                if (saved.get(m)[0]<start) { // 中间预约在新起点之前。
+                    l = m+1; // 继续在右半查找。
+                    //> __view.begin("").scalar("l", l).scalar("r", r).show().step(MOVE_POINTER, "继续在右半查找。");
+                } else { // 这个位置可能正是待插入处。
+                    r = m; // 保留中点并缩小右界。
+                    //> __view.begin("").scalar("l", l).scalar("r", r).show().step(MOVE_POINTER, "保留中点并缩小右界。");
+                }
+            }
+            boolean left = l==0 || saved.get(l-1)[1]<=start; // 左侧最晚结束时间不能晚于新起点。
+            //> __view.begin("").scalar("left", left).scalar("l", l).scalar("start", start).show().step(WRITE, "左侧最晚结束时间不能晚于新起点。");
+            boolean right = l==saved.size() || end<=saved.get(l)[0]; // 右侧最早起点不能早于新终点。
+            //> __view.begin("").scalar("right", right).scalar("l", l).scalar("end", end).show().step(WRITE, "右侧最早起点不能早于新终点。");
+            boolean ok = left && right; // 两侧均无冲突才可登记。
+            //> __view.begin("").scalar("left", left).scalar("right", right).scalar("ok", ok).show().step(WRITE, "两侧均无冲突才可登记。");
+            if (ok) { // 拒绝时不改变原日程。
+                saved.add(l,e); // 插入有序位置。
+                //> __view.begin("").scalar("l", l).lane("saved", ARRAY, saved, "l", l).show().step(INSERT, "插入有序位置。");
+            }
+            out.add(ok); // 记录当前请求的接受结果。
+            //> __view.begin("").scalar("ok", ok).lane("out", RESULT, out).show().step(WRITE, "记录当前请求的接受结果。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "按提交顺序返回判断。");
+        return out; // 按提交顺序返回判断。
+    }

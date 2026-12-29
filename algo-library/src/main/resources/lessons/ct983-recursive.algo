@@ -1,0 +1,83 @@
+name=从字符串生成二叉树 · 共享游标递归解析
+topics=二叉树,字符串
+format=一行输入树表达式，空树留空行。输出紧凑层序列表，缺失位置用 null 表示。
+boundary=课堂表达式至多 80 个字符，节点值为一至四位十进制数字，可有负号，不含空格。一个非空孩子组默认是左孩子。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode str2tree(String s) {\n    int n = s.length();\n    if (n==0) {\n        return null;\n    }\n    int[] pos = {0};\n    TreeNode root = visit(s,pos);\n    return root;\n}\nprivate TreeNode visit(String s,int[] pos) {\n    int start = pos[0];\n    if (s.charAt(start)=='-') {\n        pos[0]++;\n    }\n    while (pos[0]<s.length() && Character.isDigit(s.charAt(pos[0]))) {\n        pos[0]++;\n    }\n    int value = Integer.parseInt(s.substring(start,pos[0]));\n    TreeNode node = new TreeNode(value);\n    for (int side=0;side<2;side++) {\n        if (pos[0]<s.length() && s.charAt(pos[0])=='(') {\n            pos[0]++;\n            if (s.charAt(pos[0])!=')') {\n                TreeNode child = visit(s,pos);\n                if (side==0) {\n                    node.left = child;\n                } else {\n                    node.right = child;\n                }\n            }\n            pos[0]++;\n        }\n    }\n    return node;\n}
+lc=536
+difficulty=2
+slug=construct-binary-tree-from-string
+scene=解析 2 的孩子时停在当前括号组末尾，再把闭括号留给读取它的父层。
+pre=一个整数开启一棵非空子树，其后最多出现两个同样语法的括号组。
+idea=读取可选负号及所有连续数字建立根，按顺序消费至多两个括号组，组内非空就递归，子树返回后再越过右括号。
+proof=整数边界由下一个非数字唯一确定。子调用只消费自身整数和孩子组，不跨过父层的右括号，因此每层都能按左右次序准确接回子树。
+vars=pos 为共享的下一读位，start 记录整数开始处，side 标记左右孩子，node 是当前根。
+invariant=每次递归完成时，本棵子树全部构建完毕，游标停在其表示之后的首个字符。
+time=O(n)，n 是字符串长度，每个字符只被读取常数次。
+space=O(h) 辅助空间，递归深度由树高决定。
+mistakes=遇到空括号也要占用一个孩子位置，避免将后面的右孩子错接到左边。
+pitch=把游标交给子递归读取一棵树，父层只负责消费成对的外括号并连接结果。
+case=4(2(3)(1))(6(5)) => [4, 2, 6, 3, 1, 5]
+case=-12()(34) => [-12, null, 34]
+case=1(2) => [1, 2]
+case=0 => [0]
+case="" => []
+run=String text=in.line(); int n=text.length(); in.check(n<=80,"输入至多 80 个字符。"); int[] depthCount=new int[81]; int depth=0; for(int i=0;i<n;){ char ch=text.charAt(i); if(i==0 || text.charAt(i-1)==40 && ch!=41){ if(ch==45)i++; int start=i; while(i<n && text.charAt(i)>=48 && text.charAt(i)<=57)i++; in.check(i>start && i-start<=4,"节点需有一至四位数字。"); } else if(ch==40){ in.check(++depthCount[depth]<=2,"每个节点至多两个孩子。"); depth++; depthCount[depth]=0; i++; } else { in.check(ch==41 && depth>0,"括号或数字位置不正确。"); depth--; i++; } } in.check(depth==0,"括号未闭合。"); List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.str2tree(text)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode str2tree(String s) { // 按先根表达式还原二叉树。
+        //< __view.begin("").lane("s", STRING, s).show().step(START, "记录表达式边界。");
+        int n = s.length(); // 记录表达式边界。
+        if (n==0) { // 空字符串对应空树。
+            //< __view.begin("").scalar("n", n).show().step(RETURN_FUNCTION, "没有根节点。");
+            return null; // 没有根节点。
+        }
+        int[] pos = {0}; // 建立共享游标。
+        TreeNode root = visit(s,pos); // 从首个整数开始构造。
+        //> __view.begin("").node("root", root).lane("pos", ARRAY, pos).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "从首个整数开始构造。");
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回重建的根。");
+        return root; // 返回重建的根。
+    }
+    private TreeNode visit(String s,int[] pos) { // 消费一个非空的子树表示。
+        //< t.enter("visit", ""); __view.begin("").lane("s", STRING, s).lane("pos", ARRAY, pos).show().step(ENTER_FUNCTION, "保存带符号整数的起始位置。");
+        int start = pos[0]; // 保存带符号整数的起始位置。
+        if (s.charAt(start)=='-') { // 负号属于整数的一部分。
+            pos[0]++; // 继续读数字。
+            //> __view.begin("").lane("pos", ARRAY, pos).show().step(MOVE_POINTER, "继续读数字。");
+        }
+        while (pos[0]<s.length() && Character.isDigit(s.charAt(pos[0]))) { // 所有连续数字属于同一个节点。
+            pos[0]++; // 向前消费一位数字。
+            //> __view.begin("").scalar("start", start).lane("pos", ARRAY, pos).lane("s", STRING, s).show().step(MOVE_POINTER, "向前消费一位数字。");
+        }
+        int value = Integer.parseInt(s.substring(start,pos[0])); // 解析完整整数。
+        //> __view.begin("").scalar("value", value).scalar("start", start).lane("pos", ARRAY, pos).show().quiz("当前节点值是多少？", value, "解析完整整数。").step(READ, "解析完整整数。");
+        TreeNode node = new TreeNode(value); // 建立子树根。
+        //> __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "建立子树根。");
+        for (int side=0;side<2;side++) { // 每个根至多有两个孩子组。
+            //< __view.begin("").lane("pos", ARRAY, pos).scalar("side", side).lane("s", STRING, s).show().step(COMPARE, "遇到左括号才进入这一组。");
+            if (pos[0]<s.length() && s.charAt(pos[0])=='(') { // 遇到左括号才进入这一组。
+                pos[0]++; // 跳过组首括号。
+                //> __view.begin("").lane("pos", ARRAY, pos).show().step(MOVE_POINTER, "跳过组首括号。");
+                if (s.charAt(pos[0])!=')') { // 仅非空子树需要递归。
+                    TreeNode child = visit(s,pos); // 读取一整棵孩子子树。
+                    //> __view.begin("").node("child", child).lane("pos", ARRAY, pos).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "读取一整棵孩子子树。");
+                    if (side==0) { // 第一组属于左侧。
+                        node.left = child; // 连接左孩子。
+                        //> __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "连接左孩子。");
+                    } else { // 第二组属于右侧。
+                        node.right = child; // 连接右孩子。
+                        //> __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "连接右孩子。");
+                    }
+                }
+                pos[0]++; // 本层消费结束括号。
+                //> __view.begin("").lane("pos", ARRAY, pos).show().step(MOVE_POINTER, "本层消费结束括号。");
+            }
+        }
+        //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(node.val).step(RETURN_FUNCTION, "子树已完整读取。");
+        return node; // 子树已完整读取。
+    }
