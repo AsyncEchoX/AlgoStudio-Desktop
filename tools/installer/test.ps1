@@ -71,15 +71,13 @@ Assert-Condition (Test-Path -LiteralPath "$dest\Uninstall.exe") 'Fresh install f
 # Inspect shortcuts independently of the production IShellLinkW writer.
 $actualLinks=@(Get-ChildItem -Path "$work\desktop\*.lnk","$work\menu\*.lnk")
 Assert-Condition ($actualLinks.Count -eq 2) 'Missing fixture links.'
+foreach ($file in $actualLinks) {
+    Assert-Condition ($file.Name -ceq 'AlgoStudio 算法实验室.lnk') 'Incorrect localized filename.'
+    & "$PSScriptRoot\check-link.ps1" -Path $file.FullName -ExpectedProgram "$dest\AlgoStudio.exe" -ExpectedDirectory $dest
+}
+# Deliberately use a different writer for the unrelated ASCII fixture.
 $shell=New-Object -ComObject WScript.Shell
 try {
-    foreach ($file in $actualLinks) {
-        Assert-Condition ($file.Name -ceq 'AlgoStudio 算法实验室.lnk') 'Incorrect localized filename.'
-        $read=$shell.CreateShortcut($file.FullName)
-        try {
-            Assert-Condition ($read.TargetPath -eq "$dest\AlgoStudio.exe" -and $read.WorkingDirectory -eq $dest -and !$read.Arguments) 'Shortcut lost its Unicode target or working directory.'
-        } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($read) }
-    }
     $other=$shell.CreateShortcut("$work\foreign.lnk")
     try {
         $other.TargetPath="$sample\AlgoStudio.exe"
@@ -98,11 +96,9 @@ Assert-Condition ((Get-FileHash -LiteralPath $foreign -Algorithm SHA256).Hash -e
 Invoke-Fixture retain-shortcut "$dest\Uninstall.exe" 0
 Assert-Condition ((Get-FileHash -LiteralPath $foreign -Algorithm SHA256).Hash -eq $digest) 'Other shortcut removed.'
 [IO.File]::Delete($foreign)
-foreach($n in @('menu')){
-    $source=(Resolve-Path -LiteralPath (Join-Path $work $n)).Path
-    Assert-Condition ($source -eq (Join-Path $work $n)) 'Unexpected link fixture path.'
-    [IO.Directory]::Delete($source,$false)
-}
+$source=(Resolve-Path -LiteralPath (Join-Path $work 'menu')).Path
+Assert-Condition ($source -eq (Join-Path $work 'menu')) 'Unexpected link fixture path.'
+[IO.Directory]::Delete($source,$false)
 Write-Fixture "$dest\user-file.txt" 'preserve me'
 Invoke-Fixture protect-unrelated $exe 1
 Assert-Condition ([IO.File]::ReadAllText("$dest\user-file.txt") -eq 'preserve me') 'Unrelated folder changed.'

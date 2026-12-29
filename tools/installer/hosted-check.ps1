@@ -44,18 +44,9 @@ Confirm-Check 'executable-version' ((Get-Item -LiteralPath $exe).VersionInfo.Pro
 $registration=Get-ItemProperty -LiteralPath $key
 Confirm-Check 'registration' ($registration.InstallLocation -eq $dest -and $registration.DisplayVersion -eq '1.3.0' -and
     $registration.DisplayName -eq $name -and $registration.QuietUninstallString -eq ('"'+$remove+'" --quiet'))
-$shell=New-Object -ComObject WScript.Shell
-try {
-    foreach ($path in $links) {
-        if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw 'Missing shortcut.' }
-        $lnk=$shell.CreateShortcut($path)
-        try {
-            if ($lnk.TargetPath -ne $exe -or $lnk.WorkingDirectory -ne $dest -or $lnk.Arguments) {
-                throw 'Shortcut does not start the installed product.'
-            }
-        } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($lnk) }
-    }
-} finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+foreach ($path in $links) {
+    & "$PSScriptRoot\check-link.ps1" -Path $path -ExpectedProgram $exe -ExpectedDirectory $dest
+}
 Confirm-Check 'desktop-and-start-menu' ($links.Count -eq 2 -and $links[0] -ne $links[1])
 # The normal profile path is new in this VM. --self-test creates it atomically.
 & "$PSScriptRoot\..\verify.ps1" -AppDir $dest -OutputDir $profileDir
