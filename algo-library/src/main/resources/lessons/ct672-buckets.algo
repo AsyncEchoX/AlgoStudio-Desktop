@@ -1,0 +1,66 @@
+name=比较字符串最小字母出现频次 · 频次分桶后缀累加
+topics=字符串
+format=首行查询词，次行词典，各行以空格分隔。输出按查询顺序排列的计数列表。
+boundary=每行 1 至 20 项，每项为 1 至 10 个小写字母。频次相等的单词不计入。
+template=public int[] numSmallerByFrequency(String[] q, String[] words) {\n    int[] out = new int[q.length];\n    int[] bins = new int[12];\n    for (String w : words) {\n        int f = visit(w);\n        bins[f]++;\n    }\n    for (int i = 10; i >= 1; i--) {\n        bins[i] += bins[i+1];\n    }\n    for (int i = 0; i < q.length; i++) {\n        int k = visit(q[i]);\n        out[i] = bins[k+1];\n    }\n    return out;\n}\nprivate int visit(String word) {\n    char low = 'z';\n    int count = 0;\n    for (char c : word.toCharArray()) {\n        if (c < low) {\n            low = c;\n            count = 0;\n        }\n        if (c == low) {\n            count++;\n        }\n    }\n    return count;\n}
+lc=1170
+difficulty=1
+slug=compare-strings-by-frequency-of-the-smallest-character
+scene=把词典中最小字母出现次数相同的词放在一起，再圈出超过查询阈值的所有桶。
+pre=每个词长度至多十，因此最小字母频次在一至十之间。
+idea=统计各频次的单词数，倒序累加得到频次至少为某值的数量，查询时把门槛提高一。
+proof=每个词只进入对应桶一次。倒序合并高一档的累计值后，当前桶覆盖所有不低于本档的数量，恰好能回答严格大于前一档的查询。
+vars=bins 由频次分布变为后缀数量，k 为查询阈值，out 收集查询结果。
+invariant=处理完第 i 档时，bins[i] 是频次至少为 i 的单词数。
+time=O(L+10)。L 为查询与词典的总字符数。
+space=O(10)。除输出外保留固定频次表和单词副本。
+mistakes=最大频次十也要能查到下一档，留出值为零的第十一档。
+pitch=我把单词先转成一个小整数，再用频次的后缀计数一次回答所有查询。
+case=bbb cc|a aa aaa aaaa => [1, 2]
+case=cbd|zaaaz => [1]
+case=z|a a => [0]
+case=baab|aaa aaa => [2]
+run=String[] q=in.words(), w=in.words(); for(String[] a:new String[][]{q,w}) { in.check(a.length>=1 && a.length<=20,"每行 1 至 20 项。"); for(String s0:a) in.check(s0.matches("[a-z]{1,10}"),"每词 1 至 10 个小写字母。"); } return s.numSmallerByFrequency(q,w);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] numSmallerByFrequency(String[] q, String[] words) { // 逐词比较最小字母频率。
+        //< __view.begin("").lane("words", ARRAY, words).lane("q", ARRAY, q).show().step(START, "给每个查询预留结果。");
+        int[] out = new int[q.length]; // 给每个查询预留结果。
+        int[] bins = new int[12]; // 给最高档再留一个空桶。
+        for (String w : words) { // 预处理词典。
+            int f = visit(w); // 计算所属桶。
+            bins[f]++; // 当前词进入对应桶。
+            //> __view.begin("").lane("bins", ARRAY, bins, "f", f).scalar("w", w).scalar("f", f).show().step(WRITE, "当前词进入对应桶。");
+        }
+        for (int i = 10; i >= 1; i--) { // 从高频到低频累加。
+            bins[i] += bins[i+1]; // 并入所有更高档。
+            //> __view.begin("").lane("bins", ARRAY, bins, "i", i).scalar("i", i).show().step(WRITE, "并入所有更高档。");
+        }
+        for (int i = 0; i < q.length; i++) { // 按顺序处理查询。
+            int k = visit(q[i]); // 算出当前词的最小字母频次。
+            //> __view.begin("").lane("q", ARRAY, q, "i", i).scalar("i", i).scalar("k", k).show().quiz("当前阈值是多少？", k, "算出当前词的最小字母频次。").step(READ, "算出当前词的最小字母频次。");
+            out[i] = bins[k+1]; // 排除相等档，从下一档取累计值。
+            //> __view.begin("").lane("bins", ARRAY, bins).lane("out", RESULT, out, "i", i).scalar("k", k).show().step(WRITE, "排除相等档，从下一档取累计值。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回各个查询的答案。");
+        return out; // 返回各个查询的答案。
+    }
+    private int visit(String word) { // 计算最小字母的频次。
+        //< t.enter("visit", ""); __view.begin("").lane("word", STRING, word).show().step(ENTER_FUNCTION, "从最大的字母开始比较。");
+        char low = 'z'; // 从最大的字母开始比较。
+        int count = 0; // 尚未读取任何字符。
+        for (char c : word.toCharArray()) { // 依次检查每个字母。
+            //< __view.begin("").scalar("c", c).scalar("low", low).scalar("count", count).show().step(COMPARE, "遇到了更小的字母。");
+            if (c < low) { // 遇到了更小的字母。
+                low = c; // 更新最小字母。
+                count = 0; // 旧频次作废。
+                //> __view.begin("").scalar("low", low).scalar("count", count).show().step(WRITE, "旧频次作废。");
+            }
+            if (c == low) { // 统计当前最小字母。
+                count++; // 累计一次。
+                //> __view.begin("").scalar("c", c).scalar("low", low).scalar("count", count).show().step(WRITE, "累计一次。");
+            }
+        }
+        //< __view.begin("").scalar("word", word).scalar("count", count).show().leave(count).step(RETURN_FUNCTION, "交回该词的频次。");
+        return count; // 交回该词的频次。
+    }

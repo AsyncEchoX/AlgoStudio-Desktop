@@ -128,6 +128,8 @@ public record Problem(int number,String slug,boolean related) {
             case "ti-huan-kong-ge-lcof" -> "LCR 122";
             case "remove-duplicate-node-lcci" -> "面试题 02.01";
             case "er-cha-shu-de-shen-du-lcof" -> "LCR 175";
+            case "xun-bao" -> "LCP 13";
+            case "sorted-merge-lcci" -> "面试题 10.01";
             default -> Integer.toString(number);
         };
     }

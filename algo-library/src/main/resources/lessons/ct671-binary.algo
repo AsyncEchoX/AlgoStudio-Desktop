@@ -1,0 +1,58 @@
+name=超级次方 · 十进制长除二与平方累乘
+topics=数学,技巧
+lc=372
+slug=super-pow
+difficulty=2
+format=第一行输入正底数 a，第二行输入高位在前的指数数字数组 b，输出模 1337 的结果。
+scene=将十进制数字数组一、零连续除以二，记下每次余数，检查哪些轮次需要把当前底数乘入结果。
+pre=任意非负指数都可以写成两倍商加余数。余数是一时，先单独拿出一个底数，其余部分可以用平方后的底数和商继续计算。
+idea=复制指数数字，按从高位到低位的长除法求商和奇偶性。若余数为一就累乘当前底数，然后底数平方、指数换成商，直到所有数位都为零。
+proof=若剩余指数为 2q+r，本轮累乘底数的 r 次幂后，还需计算平方底数的 q 次幂。二者乘积保持原来的幂，反复折半后剩余指数为零。
+vars=digits 保存还要处理的十进制指数，first 指向首个非零位，carry 暂存除二余数，base 是当前二进制权位对应的底数幂。
+invariant=ans 与 base 的剩余指数次方相乘后，所得余数始终等于原问题答案。
+time=O(n²)，n 位十进制数最多经过 O(n) 次折半，每次长除法最多扫描 n 位。
+space=O(n)，保存用于原地更新商的指数副本。
+boundary=末位偶数时这轮只需平方。商的前导零要依次略过，整个商为零时终止。
+mistakes=长除法的进位要先乘十再加当前位，否则各个数字独立除以二得不到正确的商。
+pitch=我用十进制长除法提取最低二进制位。余数决定这轮是否乘入底数，然后底数平方，用商继续做下一轮。
+template=public int superPow(int a, int[] b) {\n    int n = b.length;\n    int base = a % 1337;\n    int ans = 1;\n    int[] digits = b.clone();\n    int first = 0;\n    while (first < n) {\n        int carry = 0;\n        for (int i = first; i < n; ++i) {\n            int x = carry * 10 + digits[i];\n            digits[i] = x / 2;\n            carry = x % 2;\n        }\n        if (carry == 1) {\n            ans = ans * base % 1337;\n        }\n        base = base * base % 1337;\n        while (first < n && digits[first] == 0) {\n            ++first;\n        }\n    }\n    return ans;\n}
+case=2|1 0 => 1024
+case=2|3 => 8
+case=2|1 2 3 => 1191
+case=1337|9 => 0
+case=2147483647|2 0 0 => 1198
+run=int a=in.range(in.num(),1,2147483647); int[] b=in.ints(); in.range(b.length,1,40); for(int z:b) in.range(z,0,9); in.range(b[0],1,9); return s.superPow(a, b);
+%%
+    public int superPow(int a, int[] b) { // 十进制长除二与平方累乘。
+        int n = b.length; // 记录指数的十进制位数。
+        //> t.row("指数",b).var("a",a).step(START,"记录指数的十进制位数。");
+        int base = a % 1337; // 先取余以控制后续乘积。
+        //> t.var("base",base).step(UPDATE_VARIABLE,"先取余以控制后续乘积。");
+        int ans = 1; // 尚未处理数字时使用乘法单位元。
+        int[] digits = b.clone(); // 只在指数副本上执行长除法。
+        int first = 0; // 首位保证非零。
+        while (first < n) { // 还有未处理的正指数。
+            int carry = 0; // 本轮从高位重新开始除二。
+            for (int i = first; i < n; ++i) { // 逐位计算商。
+                int x = carry * 10 + digits[i]; // 把前一位的余数带入当前位。
+                //> t.var("x",x).var("i",i).step(READ,"把前一位的余数带入当前位。");
+                digits[i] = x / 2; // 写入商的对应数字。
+                //> t.row("剩余指数",digits).focus(i).step(WRITE,"写入商的对应数字。");
+                carry = x % 2; // 记录未除尽的部分。
+                //> t.var("carry",carry).step(UPDATE_VARIABLE,"记录未除尽的部分。");
+            }
+            //< t.quiz("这一轮需要乘入底数吗？",carry==1,"除二余一表示当前二进制位为一。").step(COMPARE,"余数一代表原指数为奇数。");
+            if (carry == 1) { // 余数一代表原指数为奇数。
+                ans = ans * base % 1337; // 积累当前权位。
+                //> t.var("ans",ans).step(UPDATE_VARIABLE,"积累当前权位。");
+            }
+            base = base * base % 1337; // 平方并转至更高权位。
+            //> t.var("base",base).step(UPDATE_VARIABLE,"平方并转至更高权位。");
+            while (first < n && digits[first] == 0) { // 移除商的前导零。
+                ++first; // 推进有效起点。
+                //> t.var("first",first).step(MOVE_POINTER,"推进有效起点。");
+            }
+        }
+        //< t.var("ans",ans).step(RETURN_FUNCTION,"返回最终非负余数。");
+        return ans; // 返回最终非负余数。
+    }

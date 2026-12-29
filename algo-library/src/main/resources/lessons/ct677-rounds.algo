@@ -1,0 +1,58 @@
+name=K 站中转内最便宜的航班 · 限轮松弛
+topics=图论,动态规划
+format=依次输入五行，分别为城市数、航班表、起点、终点、K。航班按起点、终点、票价输入，空格分列分号分行，无航班写 []。输出最低票价或 -1。
+lc=787
+slug=cheapest-flights-within-k-stops
+difficulty=2
+boundary=城市数 n 为 2 至 6，编号为 0 至 n 减一。航班最多 12 条，无自环或重复方向的同一航线，票价 1 至 100。起终点不同，K 从 0 到 n 减一。
+scene=把两段可以衔接的机票放在相邻两行，检查零次中转时是否会被误用成一条路线。
+pre=至多 K 次中转等于至多搭乘 K 加一段航班，每轮更新只允许新增一段。
+idea=用零段费用初始化起点。每轮复制旧表保留已有路线，然后只从旧表读取各起点费用，尝试追加每张机票。
+proof=至多 i 段的路线要么已经在前一轮出现，要么由至多 i 减一段的前缀追加最后一张票得到。逐一比较两类路线，恰好枚举了所有允许的选择。
+vars=cost 记录上一轮最低费用，next 写入本轮结果，limit 是允许搭乘的总段数。
+invariant=完成第 i 轮后，cost 只包含不超过 i 段航班的最优总价。
+time=O((K + 1)(n + E))。每轮复制 n 项表并查看全部 E 条航班。
+space=O(n)。只保存两轮费用数组，不保留路径。
+mistakes=若直接从正在更新的表读取，就可能在一轮里连用多张票，违反中转限制。
+pitch=我把中转数换成航段数，每轮只从旧费用出发多坐一段，更新规定轮数后读取终点。
+template=public int findCheapestPrice(int n, int[][] flights, int src, int dst, int k) {\n    int limit = k + 1;\n    int[] cost = new int[n];\n    Arrays.fill(cost,10000);\n    cost[src] = 0;\n    for (int i = 0; i < limit; ++i) {\n        int[] next = cost.clone();\n        for (int[] edge : flights) {\n            int price = cost[edge[0]] + edge[2];\n            next[edge[1]] = Math.min(next[edge[1]], price);\n        }\n        cost = next;\n    }\n    if (cost[dst] < 10000) {\n        return cost[dst];\n    }\n    return -1;\n}
+case=3|0 1 10;1 2 10;0 2 50|0|2|1 => 20
+case=3|0 1 10;1 2 10;0 2 50|0|2|0 => 50
+case=2|[]|0|1|0 => -1
+case=3|0 1 1;1 2 1|0|2|0 => -1
+case=4|0 1 5;0 2 1;2 1 1;1 3 2|0|3|1 => 7
+run=int n=in.range(in.num(),2,6); int[][] f=in.grid(); in.check(f.length>=0 && f.length<=12 && (f.length==0 || f[0].length==3),"数据尺寸无效。"); for(int[] row:f) for(int x:row) in.range(x,0,100);  int src=in.range(in.num(),0,5); int t=in.range(in.num(),0,5); int k=in.range(in.num(),0,5); in.check(src < n && t < n && src != t && k < n,"端点或中转数无效。"); Set<Integer> seen=new HashSet<>(); for(int[] a:f) in.check(a[0]<n && a[1]<n && a[0]!=a[1] && a[2]>0 && seen.add(a[0]*n+a[1]),"航班无效。");   return s.findCheapestPrice(n,f,src,t,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findCheapestPrice(int n, int[][] flights, int src, int dst, int k) { // 用零段费用初始化起点。每轮复制旧表保留已有路线，然后只从旧表读取各起点费用，尝试追加每张机票。
+        //< __view.begin("").scalar("k",k).show().quiz("输入的 k 是多少？", k, "读取对应的一行输入。").step(START, "把两段可以衔接的机票放在相邻两行，检查零次中转时是否会被误用成一条路线。");
+        int limit = k + 1; // 中转次数加一得到最多航段数。
+        //> __view.begin("").scalar("k",k).scalar("limit",limit).scalar("n",n).show().quiz("limit 的初值是多少？", limit, "中转次数加一得到最多航段数。").step(UPDATE_VARIABLE, "中转次数加一得到最多航段数。");
+        int[] cost = new int[n]; // 每座城市保留一项费用。
+        //> __view.begin("").lane("cost",DP,cost).show().step(UPDATE_VARIABLE, "每座城市保留一项费用。");
+        Arrays.fill(cost,10000); // 用大于可行总价的值表示不可达。
+        //> __view.begin("").lane("cost",DP,cost).show().step(UPDATE_VARIABLE, "用大于可行总价的值表示不可达。");
+        cost[src] = 0; // 起点不需要机票。
+        //> __view.begin("").lane("cost",DP,cost,"src",src).show().step(WRITE, "起点不需要机票。");
+        for (int i = 0; i < limit; ++i) { // 增加一段可用航程。
+        //> __view.begin("").lane("cost",DP,cost).scalar("i",i).show().step(ENTER_LOOP, "增加一段可用航程。");
+            int[] next = cost.clone(); // 保留原来的较短路线。
+            //> __view.begin("").lane("next",DP,next).lane("cost",DP,cost).show().step(UPDATE_VARIABLE, "保留原来的较短路线。");
+            for (int[] edge : flights) { // 查看下一张机票。
+            //> __view.begin("").lane("edge",ARRAY,edge).show().step(ENTER_LOOP, "查看下一张机票。");
+                int price = cost[edge[0]] + edge[2]; // 从上一轮费用加上票价。
+                //> __view.begin("").lane("cost",DP,cost).lane("edge",ARRAY,edge).scalar("price",price).show().step(UPDATE_VARIABLE, "从上一轮费用加上票价。");
+                next[edge[1]] = Math.min(next[edge[1]], price); // 为该终点保留较小费用。
+                //> __view.begin("").lane("next",DP,next).scalar("price",price).show().step(UPDATE_DP, "为该终点保留较小费用。");
+            }
+            cost = next; // 整轮结束后切换费用表。
+            //> __view.begin("").lane("cost",DP,cost).show().step(UPDATE_VARIABLE, "整轮结束后切换费用表。");
+        }
+        //< __view.begin("").lane("cost",DP,cost,"dst",dst).show().step(COMPARE, "检查目标是否有合法票价。");
+        if (cost[dst] < 10000) { // 检查目标是否有合法票价。
+            //< __view.begin("").lane("cost",DP,cost,"dst",dst).show().step(RETURN_FUNCTION, "返回限额内的最优票价。");
+            return cost[dst]; // 返回限额内的最优票价。
+        }
+        //< __view.begin("").scalar("src",src).scalar("dst",dst).scalar("limit",limit).show().step(RETURN_FUNCTION, "没有满足航段限制的路线。");
+        return -1; // 没有满足航段限制的路线。
+    }

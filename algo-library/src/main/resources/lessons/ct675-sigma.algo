@@ -1,0 +1,51 @@
+name=完美数 · 分解质因数并乘各次幂之和
+topics=数学
+lc=507
+slug=perfect-number
+difficulty=1
+format=输入一行正整数，若它是完美数输出 true，否则输出 false。
+scene=把二十八分解为二的平方乘七，展开一加二加四与一加七的乘积，核对是否生成每个正因子。
+pre=正整数的因子可以通过为每个质因数独立选择零至原指数次幂构造。所有选择相加可以用乘法分配律分解。
+idea=从小到大试除，每发现一个质因数就累加它的所有可选幂，再把该组和乘入总因子和。最后检查总因子和是否等于原数两倍。
+proof=每个正因子对应唯一一组指数。各质因数幂和的乘积展开后恰好为全部正因子之和。去掉原数后等于原数，等价于总和为两倍原数。
+vars=rest 保存尚未分解的部分，p 是试除因子，power、part 分别是当前幂与当前幂和，sigma 为已处理部分的正因子总和。
+invariant=每当完成一类质因数，rest 已不再含该因子，sigma 只组合已完成的质因数指数选择。
+time=O(√n)，试除到原数平方根即可，成功除尽的次数至多为对数级。
+space=O(1)，各质因数处理完即可丢弃，累计值使用宽整数。
+boundary=若最后 rest 大于一，它必是质数，应再乘一加 rest。输入一时总因子和为一。
+mistakes=每组幂和都必须包含零次幂一，否则会遗漏不含该质因数的因子。
+pitch=我先算包含自身的所有因子之和。按质因数把它拆成若干组幂和相乘，最后比较结果是不是原数的两倍。
+template=public boolean checkPerfectNumber(int num) {\n    int rest = num;\n    long sigma = 1;\n    for (int p = 2; p * p <= num; ++p) {\n        if (rest % p == 0) {\n            long power = 1;\n            long part = 1;\n            while (rest % p == 0) {\n                rest /= p;\n                power *= p;\n                part += power;\n            }\n            sigma *= part;\n        }\n    }\n    if (rest > 1) {\n        sigma *= rest + 1;\n    }\n    return sigma == 2 * num;\n}
+case=28 => true
+case=6 => true
+case=1 => false
+case=36 => false
+case=8128 => true
+run=return s.checkPerfectNumber(in.range(in.num(),1,10000000));
+%%
+    public boolean checkPerfectNumber(int num) { // 分解质因数并乘各次幂之和。
+        int rest = num; // 复制待分解的正整数。
+        //> t.row("输入",new int[]{num}).var("rest",rest).step(START,"复制待分解的正整数。");
+        long sigma = 1; // 空的质因数集合只产生因子一。
+        for (int p = 2; p * p <= num; ++p) { // 按递增顺序尝试因子。
+            if (rest % p == 0) { // 更小因子已经除尽，当前命中的是质因数。
+                long power = 1; // 从零次幂开始。
+                long part = 1; // 不选择当前质因数也是一种可能。
+                while (rest % p == 0) { // 取出全部相同因子。
+                    rest /= p; // 除掉一份已确认的质因数。
+                    //> t.var("rest",rest).var("p",p).step(UPDATE_VARIABLE,"除掉一份已确认的质因数。");
+                    power *= p; // 升高一次幂。
+                    part += power; // 汇总所有已允许的指数。
+                    //> t.var("power",power).var("part",part).quiz("当前幂和为多少？",part,"将最新的质因数幂加入原来的幂和。").step(UPDATE_VARIABLE,"汇总所有已允许的指数。");
+                }
+                sigma *= part; // 合并独立的指数选择。
+                //> t.var("sigma",sigma).step(UPDATE_VARIABLE,"合并独立的指数选择。");
+            }
+        }
+        if (rest > 1) { // 余下单独一个质因数。
+            sigma *= rest + 1; // 包含与不包含这个质数都要考虑。
+            //> t.var("sigma",sigma).step(UPDATE_VARIABLE,"包含与不包含这个质数都要考虑。");
+        }
+        //< t.var("sigma",sigma).step(RETURN_FUNCTION,"含自身的总和应为原数两倍。");
+        return sigma == 2 * num; // 含自身的总和应为原数两倍。
+    }

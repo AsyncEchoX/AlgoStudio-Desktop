@@ -104,6 +104,9 @@ final class TeachingSource {
             case "ct670-depth" -> "depth";
             case "ct670-depth-bfs" -> "depth-bfs";
             case "ct670-depth-stack" -> "depth-stack";
+            case "ct674-merge-arrays" -> "merge-arrays";
+            case "ct674-merge-arrays-copy" -> "merge-arrays-copy";
+            case "ct674-merge-arrays-sort" -> "merge-arrays-sort";
             default -> id;
         };
     }

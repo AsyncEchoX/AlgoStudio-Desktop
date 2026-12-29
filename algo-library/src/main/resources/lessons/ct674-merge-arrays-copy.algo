@@ -1,0 +1,38 @@
+name=合并排序的数组 · 复制后正向归并
+topics=数组与双指针
+difficulty=1
+lc=1001
+slug=sorted-merge-lcci
+scene=先把 A 中所有有效值暂存，再看向前写入为什么不会覆盖下一次比较所需的值。
+format=两行分别为非递减数组 A 和 B，空数组填 []。入口会为首数组扩容，输出合并后的升序数组。
+pre=第一段是 2、4，第二段是 1、3。若直接把 1 写到第一段开头，尚未比较完的 2 会丢失，先保存它所在的有效区间。
+idea=复制第一段有效元素，再从两段的头部选择较小者依次写入目标数组。
+proof=两段的最小剩余元素都位于各自的头部。写入较小者后结果前缀仍有序，且原始数据不会被覆盖。
+vars=left 是首段的备份，i、j 是两段当前下标，w 指出写入位置。
+invariant=两段未读的数仍按升序排列，写位置之前已经放好了全部取出的较小项。
+time=O(m+n)，每项只写入一次。
+space=O(m)，只额外复制首数组的有效部分。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　[] / 1 → [1]　3 4 / [] → [3, 4]
+mistakes=只能备份 m 个有效元素，末尾用于容纳第二段的空间不能当作输入零值。
+pitch=正向写入会覆盖第一组还未使用的数据。我先保存它的有效前缀，再比较两组当前最小项，逐个写回目标位置。
+template=public void merge(int[] a, int m, int[] b, int n) {\n    int[] left = Arrays.copyOf(a, m);\n    int i = 0, j = 0;\n    for (int w = 0; w < m + n; w++) {\n        boolean takeLeft = j == n || (i < m && left[i] <= b[j]);\n        a[w] = takeLeft ? left[i++] : b[j++];\n    }\n    return;\n}
+case=1 2 3|2 5 6 => [1, 2, 2, 3, 5, 6]
+case=[]|1 => [1]
+case=3 4|[] => [3, 4]
+case=[]|[] => []
+case=-5 -2 -2|0 1 => [-5, -2, -2, 0, 1]
+run=int[] a=in.ints(), b=in.ints(); for(int[] x:List.of(a,b))for(int i=1;i<x.length;i++)in.check(x[i-1]<=x[i],"两组数据均应非递减"); int[] dest=Arrays.copyOf(a,a.length+b.length); s.merge(dest,a.length,b,b.length); return dest;
+%%
+    public void merge(int[] a, int m, int[] b, int n) { // 将备份和第二段从前往后归并
+        int[] left = Arrays.copyOf(a, m); // 保护会被覆盖的有效前缀
+        int i = 0, j = 0; // 两个读取下标
+        //> t.row("左备份",left).row("右数组",b).row("目标",a).range(0,0).step(START,"两个读取下标都从头出发。");
+        for (int w = 0; w < m + n; w++) { // 每轮填一个位置
+            boolean takeLeft = j == n || (i < m && left[i] <= b[j]); // 右侧耗尽时只能取左侧
+            //> t.use("左备份").ptr("i",i).use("右数组").ptr("j",j).use("目标").ptr("w",w).quiz("本次取左侧吗？",takeLeft,"右侧已空或左边仍有不大于右边的值。").step(COMPARE,"准备写入位置 "+w+"。");
+            a[w] = takeLeft ? left[i++] : b[j++]; // 只前移实际读取的一边
+            //> t.row("目标",a).range(0,w+1).focus(w).step(WRITE,"填入 "+a[w]+"，已写前缀有序。");
+        }
+        //< t.row("目标",a).range(0,m+n).step(RETURN_FUNCTION,"两段已经全部归并。");
+        return; // 原数组带回答案
+    }

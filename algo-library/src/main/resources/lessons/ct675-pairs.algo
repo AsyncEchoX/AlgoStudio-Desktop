@@ -1,0 +1,48 @@
+name=完美数 · 平方根以内枚举因子对
+topics=数学
+lc=507
+slug=perfect-number
+difficulty=1
+format=输入一行正整数，若它是完美数输出 true，否则输出 false。
+scene=将三十六的正因子按乘积为三十六配对，找出其中配对的两个因子相同的那一组。
+pre=若 d 整除 num，它的配对因子为 num 除以 d。每对中较小者不大于平方根。
+idea=先排除一。其余数先计入真因子一，再从二扫描到平方根，每发现一对便累加两个不同成员，最后比较总和。
+proof=任一大于一的真因子都属于一对，其中较小者恰好在扫描范围内。只访问小端且两端相同时只累加一次，保证不漏不重。
+vars=sum 是真因子累计和，d 是正在尝试的小端，other 表示整数商对应的大端。
+invariant=检查到 d 之前，所有小端小于 d 的配对均已处理，只有原数自身被排除。
+time=O(√n)，只需要检查不超过平方根的整数。
+space=O(1)，仅保存当前因子对及其宽整数累计和。
+boundary=一没有真因子，不能用一作为它的初始和。平方数的中间配对不能重复统计。
+mistakes=从一开始累加两个因子会误把原数本身算入总和，导致正确答案被高估。
+pitch=我只遍历到平方根，找到一个因子就一起得到对应的商。排除数字本身，并让平方根只加一次，最后判断真因子和。
+template=public boolean checkPerfectNumber(int num) {\n    long sum = 1;\n    if (num == 1) {\n        return false;\n    }\n    for (int d = 2; d * d <= num; ++d) {\n        if (num % d == 0) {\n            int other = num / d;\n            sum += d;\n            if (other != d) {\n                sum += other;\n            }\n        }\n    }\n    return sum == num;\n}
+case=28 => true
+case=6 => true
+case=1 => false
+case=36 => false
+case=8128 => true
+run=return s.checkPerfectNumber(in.range(in.num(),1,10000000));
+%%
+    public boolean checkPerfectNumber(int num) { // 平方根以内枚举因子对。
+        long sum = 1; // 大于一时，先计入因子一。
+        //> t.row("输入",new int[]{num}).var("num",num).step(START,"大于一时，先计入因子一。");
+        //< t.quiz("一是当前数的真因子吗？",num>1,"只有当前数大于一时才严格小于原数。").step(COMPARE,"一没有真因子。");
+        if (num == 1) { // 一没有真因子。
+            //< t.step(RETURN_FUNCTION,"一的真因子和是零。");
+            return false; // 一的真因子和是零。
+        }
+        for (int d = 2; d * d <= num; ++d) { // 只访问每一对的小端。
+            if (num % d == 0) { // 找到一个整除因子。
+                int other = num / d; // 计算配对的大端。
+                //> t.row("因子对",new int[]{d,other}).step(READ,"计算配对的大端。");
+                sum += d; // 计入较小因子。
+                //> t.var("sum",sum).step(UPDATE_VARIABLE,"计入较小因子。");
+                if (other != d) { // 平方根不重复计入。
+                    sum += other; // 补上不同的大端。
+                    //> t.var("sum",sum).step(UPDATE_VARIABLE,"补上不同的大端。");
+                }
+            }
+        }
+        //< t.var("sum",sum).step(RETURN_FUNCTION,"比较真因子总和与原数。");
+        return sum == num; // 比较真因子总和与原数。
+    }

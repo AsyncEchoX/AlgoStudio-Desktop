@@ -1,0 +1,158 @@
+name=寻宝 · 关键点距离与集合规划
+topics=图论,动态规划
+format=输入一行由空格分隔的等长地图行，每行内部连续书写字符。输出最少移动步数或 -1。
+lc=13
+slug=xun-bao
+difficulty=3
+boundary=地图宽高均为 1 至 4，恰有一个起点 S 和宝藏 T，机关 M 至多两个。普通地面为点号，石堆 O 可以没有。所有非墙格都能通过，取石和开启机关不额外计步。
+scene=把两座机关分别当作下一站，比较经过同一石堆和改用其他石堆的总路程。
+pre=开启机关后手中没有石头。下一次开启前必须取石，石堆可以多次取用。非墙格间移动可逆。
+idea=从起点和每个机关分别广搜，得到到各格的最短距离。按已开集合枚举最后位置、待开机关和石堆，合并两段距离，最后直接走向宝藏。
+proof=任意方案按开启动作切段，每段必经过一个取石点，段长至少是两端到该石堆的最短距离之和。把两段最短路拼起来即可达到此下界，途中可跳过其他机关。遍历所有取石点和开启顺序即可得到最优值。
+vars=points 的首项是起点，随后是机关，dist 记录各关键点到格子的距离，dp 按集合与最后位置记录最小路程。
+invariant=当处理 mask 时，所有更小的前驱集合已完成转移，表中有限值对应一个真实的空手到达方案。
+time=O((k + 1)V + 2^k(k + 1)²V)。V 为格数，k 为机关数。先做 k 加一次广搜，再枚举状态、目标和石堆。
+space=O((k + 1)(V + 2^k))。保存关键点距离表、队列和集合规划表。
+mistakes=两个机关距离再近也不能直接转移，必须找可到达的石堆。没有机关时只需从起点走到宝藏。
+pitch=我在每次开完机关时切开路径，算出经过石堆到下一机关的路程，再按集合选最好的开启顺序。
+template=public int minimalSteps(char[][] maze) {\n    int m = maze.length;\n    int n = maze[0].length;\n    int cells = m * n;\n    int[] delta = {-1, 0, 1, 0, -1};\n    int[] points = new int[3];\n    int k = 0;\n    int target = -1;\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            int id = r * n + c;\n            if (maze[r][c] == 'S') {\n                points[0] = id;\n            }\n            if (maze[r][c] == 'T') {\n                target = id;\n            }\n            if (maze[r][c] == 'M') {\n                k += 1;\n                points[k] = id;\n            }\n        }\n    }\n    int states = 1 << k;\n    Deque<Integer> q = new ArrayDeque<>();\n    int[][] dist = new int[k + 1][cells];\n    for (int i = 0; i < k + 1; ++i) {\n        Arrays.fill(dist[i],10000);\n        dist[i][points[i]] = 0;\n        q.addLast(points[i]);\n        while (!q.isEmpty()) {\n            int pos = q.removeFirst();\n            for (int d = 0; d < 4; ++d) {\n                int r = pos / n + delta[d];\n                int c = pos % n + delta[d + 1];\n                if (r >= 0 && r < m && c >= 0 && c < n && maze[r][c] != '#') {\n                    int to = r * n + c;\n                    if (dist[i][to] == 10000) {\n                        dist[i][to] = dist[i][pos] + 1;\n                        q.addLast(to);\n                    }\n                }\n            }\n        }\n    }\n    int[][] dp = new int[states][k + 1];\n    for (int i = 0; i < states; ++i) {\n        Arrays.fill(dp[i],10000);\n    }\n    dp[0][0] = 0;\n    int best = 10000;\n    for (int mask = 0; mask < states; ++mask) {\n        for (int i = 0; i < k + 1; ++i) {\n            if (dp[mask][i] < 10000) {\n                if (mask == states - 1) {\n                    best = Math.min(best, dp[mask][i] + dist[i][target]);\n                }\n                for (int j = 1; j < k + 1; ++j) {\n                    int next = mask | (1 << (j - 1));\n                    if (next != mask) {\n                        for (int z = 0; z < cells; ++z) {\n                            if (maze[z / n][z % n] == 'O') {\n                                int total = dp[mask][i] + dist[i][z] + dist[j][z];\n                                dp[next][j] = Math.min(dp[next][j], total);\n                            }\n                        }\n                    }\n                }\n            }\n        }\n    }\n    if (best < 10000) {\n        return best;\n    }\n    return -1;\n}
+case=SOM ..T => 3
+case=S.T => 2
+case=SMT => -1
+case=S#T => -1
+case=SOM M.T => 7
+case=S#O M.. M.T => 16
+run=char[][] a=in.chars(); in.check(a.length >= 1 && a.length <= 4 && a[0].length <= 4,"地图尺寸无效。"); int[] counts=new int[128]; for(char[] row:a) for(char c:row) {in.check("SOMT.#".indexOf(c)>=0,"地图字符无效。");counts[c]++;}    in.check(counts[83] == 1,"特殊位置必须各有一个。"); in.check(counts[84] == 1,"特殊位置必须各有一个。"); in.check(counts[77] <= 2,"机关数量过多。"); return s.minimalSteps(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minimalSteps(char[][] maze) { // 从起点和每个机关分别广搜，得到到各格的最短距离。按已开集合枚举最后位置、待开机关和石堆，合并两段距离，最后直接走向宝藏。
+        //< __view.begin("").grid("maze",maze).show().quiz("地图有几行？", maze.length, "按地图行数计数。").step(START, "把两座机关分别当作下一站，比较经过同一石堆和改用其他石堆的总路程。");
+        int m = maze.length; // 读取地图高度。
+        //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "读取地图高度。");
+        int n = maze[0].length; // 读取地图宽度。
+        //> __view.begin("").scalar("m",m).scalar("n",n).show().quiz("地图有几列？", n, "每行的格数就是宽度。").step(UPDATE_VARIABLE, "读取地图宽度。");
+        int cells = m * n; // 将格子按行连续编号。
+        //> __view.begin("").scalar("m",m).scalar("n",n).scalar("cells",cells).show().step(UPDATE_VARIABLE, "将格子按行连续编号。");
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        int[] points = new int[3]; // 零号关键点预留给起点，随后登记机关。
+        //> __view.begin("").lane("points",ARRAY,points).show().step(UPDATE_VARIABLE, "零号关键点预留给起点，随后登记机关。");
+        int k = 0; // 先假设没有机关。
+        //> __view.begin("").scalar("k",k).show().step(UPDATE_VARIABLE, "先假设没有机关。");
+        int target = -1; // 等待定位宝藏。
+        //> __view.begin("").scalar("target",target).show().step(UPDATE_VARIABLE, "等待定位宝藏。");
+        for (int r = 0; r < m; ++r) { // 扫描地图各行。
+        //> __view.begin("").scalar("r",r).show().step(ENTER_LOOP, "扫描地图各行。");
+            for (int c = 0; c < n; ++c) { // 识别当前格子的类型。
+            //> __view.begin("").grid("maze",maze,r,c).show().step(ENTER_LOOP, "识别当前格子的类型。");
+                int id = r * n + c; // 读取格子编号。
+                //> __view.begin("").scalar("r",r).scalar("c",c).scalar("id",id).show().step(UPDATE_VARIABLE, "读取格子编号。");
+                //< __view.begin("").grid("maze",maze,r,c).show().step(COMPARE, "检查特殊格 S。");
+                if (maze[r][c] == 'S') { // 检查特殊格 S。
+                    points[0] = id; // 登记起点。
+                    //> __view.begin("").lane("points",ARRAY,points).show().step(WRITE, "登记起点。");
+                }
+                //< __view.begin("").grid("maze",maze,r,c).show().step(COMPARE, "检查特殊格 T。");
+                if (maze[r][c] == 'T') { // 检查特殊格 T。
+                    target = id; // 登记宝藏。
+                    //> __view.begin("").scalar("target",target).show().step(UPDATE_VARIABLE, "登记宝藏。");
+                }
+                //< __view.begin("").grid("maze",maze,r,c).show().step(COMPARE, "检查特殊格 M。");
+                if (maze[r][c] == 'M') { // 检查特殊格 M。
+                    k += 1; // 增加一个机关。
+                    //> __view.begin("").scalar("k",k).show().step(UPDATE_VARIABLE, "增加一个机关。");
+                    points[k] = id; // 保存机关位置。
+                    //> __view.begin("").lane("points",ARRAY,points,"k",k).show().step(WRITE, "保存机关位置。");
+                }
+            }
+        }
+        int states = 1 << k; // 计算机关集合的总数。
+        //> __view.begin("").scalar("k",k).scalar("states",states).show().step(UPDATE_VARIABLE, "计算机关集合的总数。");
+        Deque<Integer> q = new ArrayDeque<>(); // 建立广搜队列。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "建立广搜队列。");
+        int[][] dist = new int[k + 1][cells]; // 为每个关键点保存到所有格子的距离。
+        //> __view.begin("").grid("dist",dist).show().step(UPDATE_VARIABLE, "为每个关键点保存到所有格子的距离。");
+        for (int i = 0; i < k + 1; ++i) { // 依次从起点和各机关出发。
+        //> __view.begin("").lane("points",ARRAY,points,"i",i).show().step(ENTER_LOOP, "依次从起点和各机关出发。");
+            Arrays.fill(dist[i],10000); // 用足够大的数标记不可达。
+            //> __view.begin("").grid("dist",dist).scalar("i",i).show().step(UPDATE_VARIABLE, "用足够大的数标记不可达。");
+            dist[i][points[i]] = 0; // 到自身距离是零。
+            //> __view.begin("").grid("dist",dist,i,points[i]).show().step(WRITE, "到自身距离是零。");
+            q.addLast(points[i]); // 从当前关键点开始。
+            //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "从当前关键点开始。");
+            while (!q.isEmpty()) { // 继续处理待扩展的队首。
+            //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+                int pos = q.removeFirst(); // 取最近的待访问格。
+                //> __view.begin("").lane("q",QUEUE,q).scalar("pos",pos).show().step(DEQUEUE, "取最近的待访问格。");
+                for (int d = 0; d < 4; ++d) { // 检查四个移动方向。
+                //> __view.begin("").scalar("pos",pos).scalar("d",d).show().step(ENTER_LOOP, "检查四个移动方向。");
+                    int r = pos / n + delta[d]; // 计算下一格的行号。
+                    //> __view.begin("").scalar("pos",pos).scalar("r",r).show().step(UPDATE_VARIABLE, "计算下一格的行号。");
+                    int c = pos % n + delta[d + 1]; // 计算下一格的列号。
+                    //> __view.begin("").scalar("pos",pos).scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "计算下一格的列号。");
+                    //< __view.begin("").scalar("r",r).scalar("c",c).show().step(COMPARE, "不能走出地图或进入墙壁。");
+                    if (r >= 0 && r < m && c >= 0 && c < n && maze[r][c] != '#') { // 不能走出地图或进入墙壁。
+                        int to = r * n + c; // 把新位置转为编号。
+                        //> __view.begin("").grid("maze",maze,r,c).scalar("to",to).show().step(UPDATE_VARIABLE, "把新位置转为编号。");
+                        //< __view.begin("").grid("dist",dist,i,to).show().step(COMPARE, "只扩展第一次到达的格子。");
+                        if (dist[i][to] == 10000) { // 只扩展第一次到达的格子。
+                            dist[i][to] = dist[i][pos] + 1; // 沿一条边多走一步。
+                            //> __view.begin("").grid("dist",dist,i,to).show().step(WRITE, "沿一条边多走一步。");
+                            q.addLast(to); // 进入下一层。
+                            //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "进入下一层。");
+                        }
+                    }
+                }
+            }
+        }
+        int[][] dp = new int[states][k + 1]; // 行号表示已开机关集合，列号表示最后位置。
+        //> __view.begin("").grid("dp",dp).show().step(UPDATE_VARIABLE, "行号表示已开机关集合，列号表示最后位置。");
+        for (int i = 0; i < states; ++i) { // 把各状态设为尚不可达。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "把各状态设为尚不可达。");
+            Arrays.fill(dp[i],10000); // 初始化当前行。
+            //> __view.begin("").grid("dp",dp).show().step(UPDATE_VARIABLE, "初始化当前行。");
+        }
+        dp[0][0] = 0; // 起初在起点，尚未开启机关。
+        //> __view.begin("").grid("dp",dp,0,0).show().step(WRITE, "起初在起点，尚未开启机关。");
+        int best = 10000; // 等待第一个完整方案。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "等待第一个完整方案。");
+        for (int mask = 0; mask < states; ++mask) { // 按集合编号递增处理。
+        //> __view.begin("").scalar("mask",mask).show().step(ENTER_LOOP, "按集合编号递增处理。");
+            for (int i = 0; i < k + 1; ++i) { // 枚举刚刚开启的机关或起点。
+            //> __view.begin("").grid("dp",dp,mask,i).show().step(ENTER_LOOP, "枚举刚刚开启的机关或起点。");
+                //< __view.begin("").grid("dp",dp,mask,i).show().step(COMPARE, "只扩展已经到达的位置。");
+                if (dp[mask][i] < 10000) { // 只扩展已经到达的位置。
+                    //< __view.begin("").scalar("mask",mask).scalar("states",states).show().step(COMPARE, "是否已开全部机关？");
+                    if (mask == states - 1) { // 是否已开全部机关？
+                        best = Math.min(best, dp[mask][i] + dist[i][target]); // 最后一段直接前往宝藏。
+                        //> __view.begin("").scalar("best",best).scalar("i",i).scalar("target",target).show().step(UPDATE_VARIABLE, "最后一段直接前往宝藏。");
+                    }
+                    for (int j = 1; j < k + 1; ++j) { // 选择下一座待开机关。
+                    //> __view.begin("").scalar("j",j).scalar("mask",mask).show().step(ENTER_LOOP, "选择下一座待开机关。");
+                        int next = mask | (1 << (j - 1)); // 计算开启后的集合。
+                        //> __view.begin("").scalar("mask",mask).scalar("next",next).scalar("j",j).show().step(UPDATE_VARIABLE, "计算开启后的集合。");
+                        //< __view.begin("").scalar("next",next).scalar("mask",mask).show().step(COMPARE, "已开启的机关无需再开。");
+                        if (next != mask) { // 已开启的机关无需再开。
+                            for (int z = 0; z < cells; ++z) { // 寻找可供取石的格子。
+                            //> __view.begin("").scalar("z",z).show().step(ENTER_LOOP, "寻找可供取石的格子。");
+                                //< __view.begin("").scalar("z",z).scalar("i",i).scalar("j",j).show().step(COMPARE, "只有石堆能补充石头。");
+                                if (maze[z / n][z % n] == 'O') { // 只有石堆能补充石头。
+                                    int total = dp[mask][i] + dist[i][z] + dist[j][z]; // 两端到同一石堆的距离合成一次转移。
+                                    //> __view.begin("").scalar("total",total).scalar("i",i).scalar("j",j).scalar("z",z).show().step(UPDATE_VARIABLE, "两端到同一石堆的距离合成一次转移。");
+                                    dp[next][j] = Math.min(dp[next][j], total); // 保留开到这里的最短路线。
+                                    //> __view.begin("").grid("dp",dp,next,j).scalar("total",total).show().step(UPDATE_DP, "保留开到这里的最短路线。");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(COMPARE, "是否存在完成任务的路线？");
+        if (best < 10000) { // 是否存在完成任务的路线？
+            //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "返回最少移动步数。");
+            return best; // 返回最少移动步数。
+        }
+        //< __view.begin("").scalar("target",target).scalar("k",k).show().step(RETURN_FUNCTION, "没有找到符合要求的路线。");
+        return -1; // 没有找到符合要求的路线。
+    }

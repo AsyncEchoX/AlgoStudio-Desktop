@@ -1,0 +1,57 @@
+name=翻转子数组得到最大的数组值 · 用相邻边区间的极值求增益
+topics=贪心,数学
+lc=1330
+slug=reverse-subarray-to-maximize-array-value
+difficulty=3
+format=输入一行整数数组，输出翻转一个连续区间后可达到的最大相邻绝对差之和。
+scene=把相邻边二到三与五到四画成两条数轴区间，翻转两边之间的部分，检查新增总距离为什么等于两区间间隔的两倍。
+pre=翻转相邻边之间的部分后，两条原边拆开并交换内侧端点。边内部的绝对距离和不受方向改变影响。
+idea=逐条边计算原始价值和翻转前缀、后缀的单边收益。把每条边的较小值取最大、较大值取最小，若二者相隔正距离，则再考虑两倍间隔。
+proof=两条边对应的数轴区间相交时，取公共点将四个端点连向它，原边总长正好等于四段距离之和，新配对由三角不等式可知不更大。若区间分离，两条新边都跨过间隔，恰好多出两倍间隔。正的最大间隔由最大左端与最小右端确定。
+vars=original 为初始价值，low 是所有边较小端的最大值，high 是较大端的最小值，gain 为可保留的最大增益。
+invariant=处理完一条边后，两个极值覆盖全部已见边，gain 覆盖已检查的贴边翻转和保持不变的选择。
+time=O(n)，每条相邻边只需处理一次，最后常数时间合并内部翻转收益。
+space=O(1)，只维护原始和及三个增益相关整数。
+boundary=单项数组没有边，直接返回零。相交区间产生的内部增益不为正，可以保持原值。
+mistakes=两条边所跨区间的最大间距要取最大的小端减最小的大端，取反将错误地奖励区间重叠。
+pitch=我把翻转分成贴边和内部两种。贴边直接比替换一条边的收益，内部要找数轴上最远的两段间隔，乘二就是最大增益。
+template=public int maxValueAfterReverse(int[] nums) {\n    int n = nums.length;\n    int original = 0;\n    if (n == 1) {\n        return 0;\n    }\n    int low = -100000;\n    int high = 100000;\n    int gain = 0;\n    for (int i = 1; i < n; ++i) {\n        int a = nums[i - 1];\n        int b = nums[i];\n        int cost = Math.abs(a - b);\n        original += cost;\n        gain = Math.max(gain, Math.abs(nums[0] - b) - cost);\n        gain = Math.max(gain, Math.abs(nums[n - 1] - a) - cost);\n        low = Math.max(low, Math.min(a, b));\n        high = Math.min(high, Math.max(a, b));\n    }\n    gain = Math.max(gain, 2 * (low - high));\n    return original + gain;\n}
+case=2 3 1 5 4 => 10
+case=2 4 9 24 2 1 10 => 68
+case=1 5 2 4 => 10
+case=7 => 0
+case=2 2 2 => 0
+run=int[] a=in.ints(); in.range(a.length,1,48); for(int z:a) in.range(z,-100000,100000); return s.maxValueAfterReverse(a);
+%%
+    public int maxValueAfterReverse(int[] nums) { // 用相邻边区间的极值求增益。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int original = 0; // 先累计原始价值。
+        if (n == 1) { // 单项没有相邻边。
+            //< t.step(RETURN_FUNCTION,"无需计算区间极值。");
+            return 0; // 无需计算区间极值。
+        }
+        int low = -100000; // 初始化最大左端。
+        int high = 100000; // 初始化最小右端。
+        int gain = 0; // 单点翻转保证至少保持原值。
+        for (int i = 1; i < n; ++i) { // 逐条检查相邻边。
+            int a = nums[i - 1]; // 读取前端点。
+            int b = nums[i]; // 读取后端点。
+            //> t.use("数组").focus(i-1,i).step(READ,"读取后端点。");
+            int cost = Math.abs(a - b); // 原边贡献是两端距离。
+            //> t.var("cost",cost).quiz("这条边原来贡献多少？",cost,"相邻值做差后取绝对值。").step(READ,"原边贡献是两端距离。");
+            original += cost; // 累计翻转前的价值。
+            gain = Math.max(gain, Math.abs(nums[0] - b) - cost); // 翻转到前端点的前缀。
+            //> t.var("gain",gain).step(UPDATE_VARIABLE,"翻转到前端点的前缀。");
+            gain = Math.max(gain, Math.abs(nums[n - 1] - a) - cost); // 翻转从后端点开始的后缀。
+            //> t.var("gain",gain).step(UPDATE_VARIABLE,"翻转从后端点开始的后缀。");
+            low = Math.max(low, Math.min(a, b)); // 更新各区间左端的最大值。
+            //> t.var("low",low).step(UPDATE_VARIABLE,"更新各区间左端的最大值。");
+            high = Math.min(high, Math.max(a, b)); // 更新各区间右端的最小值。
+            //> t.var("high",high).var("original",original).step(UPDATE_VARIABLE,"更新各区间右端的最小值。");
+        }
+        gain = Math.max(gain, 2 * (low - high)); // 比较内部翻转可能增加的两倍间距。
+        //> t.var("gain",gain).step(UPDATE_VARIABLE,"比较内部翻转可能增加的两倍间距。");
+        //< t.var("最大价值",original+gain).step(RETURN_FUNCTION,"初始价值加最大增益。");
+        return original + gain; // 初始价值加最大增益。
+    }

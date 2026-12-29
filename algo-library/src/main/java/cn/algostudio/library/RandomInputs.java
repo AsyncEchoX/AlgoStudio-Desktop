@@ -1897,6 +1897,39 @@ public final class RandomInputs {
             case "ct666-reverse" -> { int a=pick(10,70); yield line(a,a-4,a+5,a-6,a-2,a+2,a+9); }
             case "ct668-seen" -> line(values(length(),0,3));
             case "ct670-depth" -> sample("depth");
+            case "ct671-decimal" -> {
+                int[] b=values(pick(2,8),0,9);
+                b[0]=pick(1,9);
+                yield lines(pick(2,3000),line(b));
+            }
+            case "ct675-pairs" -> number(2,500);
+            case "ct680-gain" -> line(values(length(),-9,12));
+            case "ct677-rounds" -> {
+                int n = pick(3, 5);
+                var flights = new StringJoiner(";");
+                for (int i = 0; i < n; ++i)
+                    for (int j = 0; j < n; ++j)
+                        if (i != j && (i + 1 == j || (i < j && random.nextBoolean())))
+                            flights.add(line(i,j,pick(1,50)));
+                yield lines(n, flights, 0, n-1, pick(0,n-1));
+            }
+            case "ct678-doors" -> {
+                char[] a = "SOTM.....".toCharArray();
+                a[4] = random.nextBoolean() ? 'M' : '#';
+                a[5] = random.nextBoolean() ? '.' : '#';
+                int[] p = shuffle(IntStream.range(0,9).toArray());
+                var result = new StringBuilder();
+                for (int i = 0; i < 9; ++i) {
+                    if (i == 3 || i == 6) result.append(' ');
+                    result.append(a[p[i]]);
+                }
+                yield result.toString();
+            }
+            case "ct679-last" -> lines(line(values(length(), -4, 4)), pick(0, 6));
+            case "ct672-buckets" -> lines(word("ab",length())+" bb","a aa aaa aaaa abba");
+            case "ct673-stack" -> { int n=length(); yield lines(line(values(n,0,9)),pick(1,n)); }
+            case "ct674-merge-arrays" -> sample("merge-arrays");
+            case "ct676-net" -> lines(pick(4,30),pick(2,6));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

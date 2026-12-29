@@ -1,0 +1,54 @@
+name=翻转子数组得到最大的数组值 · 枚举翻转端点并更新相邻差
+topics=数组与双指针
+lc=1330
+slug=reverse-subarray-to-maximize-array-value
+difficulty=3
+format=输入一行整数数组，输出翻转一个连续区间后可达到的最大相邻绝对差之和。
+scene=选择中间相邻的两项翻转，逐条对比原数组和新数组的相邻差，标出只有哪些外侧边发生变化。
+pre=翻转后内部相邻元素仍然相邻，只是顺序相反。绝对差保持不变，最多只有两条连接外部的边需要重算。
+idea=先累计原数组价值。枚举翻转闭区间，分别检查左端和右端是否存在外邻居，有则扣除旧边并加回交换端点后的新边。
+proof=每个合法翻转都有唯一的一对端点。区间内外其他边对总和的贡献均不变，两条边的替换给出精确的新值，所以遍历后得到全局最大值。
+vars=l、r 是翻转闭区间边界，value 为当前假设翻转后的总价值，best 是历史最优值。
+invariant=每轮从原始价值重新开始，仅加入当前端点的边界差额，之前尝试的区间不会影响当前数组。
+time=O(n²)，枚举所有端点对，每个区间只替换至多两条边。
+space=O(1)，无需实际复制或翻转数组。
+boundary=整段翻转时两端都没有外部邻居，价值不变。只翻一个数时新边与原边相同。
+mistakes=忽略首尾边界检查会在处理完整前缀或后缀时访问数组之外的位置。
+pitch=我枚举所有可翻转区间，但不真的翻转。只计算两条边替换后增加或减少多少，就能常数时间得到每个方案的价值。
+template=public int maxValueAfterReverse(int[] nums) {\n    int n = nums.length;\n    int original = 0;\n    for (int i = 1; i < n; ++i) {\n        original += Math.abs(nums[i] - nums[i - 1]);\n    }\n    int best = original;\n    for (int l = 0; l < n; ++l) {\n        for (int r = l; r < n; ++r) {\n            int value = original;\n            if (l > 0) {\n                value += Math.abs(nums[l - 1] - nums[r]) - Math.abs(nums[l - 1] - nums[l]);\n            }\n            if (r + 1 < n) {\n                value += Math.abs(nums[r + 1] - nums[l]) - Math.abs(nums[r + 1] - nums[r]);\n            }\n            best = Math.max(best, value);\n        }\n    }\n    return best;\n}
+case=2 3 1 5 4 => 10
+case=2 4 9 24 2 1 10 => 68
+case=1 5 2 4 => 10
+case=7 => 0
+case=2 2 2 => 0
+run=int[] a=in.ints(); in.range(a.length,1,48); for(int z:a) in.range(z,-100000,100000); return s.maxValueAfterReverse(a);
+%%
+    public int maxValueAfterReverse(int[] nums) { // 枚举翻转端点并更新相邻差。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int original = 0; // 先累计原始价值。
+        for (int i = 1; i < n; ++i) { // 遍历原有相邻边。
+            original += Math.abs(nums[i] - nums[i - 1]); // 求初始价值。
+            //> t.use("数组").focus(i-1,i).var("original",original).step(READ,"求初始价值。");
+        }
+        int best = original; // 至少可以保持原值。
+        for (int l = 0; l < n; ++l) { // 固定翻转左端。
+            for (int r = l; r < n; ++r) { // 枚举不早于左端的右端。
+                int value = original; // 从未修改的数组价值开始。
+                //> t.use("数组").range(l,r+1).var("value",value).step(SELECT_RANGE,"从未修改的数组价值开始。");
+                //< t.quiz("翻转区间左边还有邻居吗？",l>0,"左端下标为零时贴着数组开头。").step(COMPARE,"检查左外侧是否存在边。");
+                if (l > 0) { // 检查左外侧是否存在边。
+                    value += Math.abs(nums[l - 1] - nums[r]) - Math.abs(nums[l - 1] - nums[l]); // 用原右端替代原左端。
+                    //> t.var("value",value).step(UPDATE_VARIABLE,"用原右端替代原左端。");
+                }
+                if (r + 1 < n) { // 检查右外侧是否存在边。
+                    value += Math.abs(nums[r + 1] - nums[l]) - Math.abs(nums[r + 1] - nums[r]); // 用原左端替代原右端。
+                    //> t.var("value",value).step(UPDATE_VARIABLE,"用原左端替代原右端。");
+                }
+                best = Math.max(best, value); // 保留最高价值。
+                //> t.var("best",best).step(UPDATE_VARIABLE,"保留最高价值。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

@@ -1,0 +1,66 @@
+name=K 站中转内最便宜的航班 · 分层最小堆
+topics=图论,动态规划
+format=依次输入五行，分别为城市数、航班表、起点、终点、K。航班按起点、终点、票价输入，空格分列分号分行，无航班写 []。输出最低票价或 -1。
+lc=787
+slug=cheapest-flights-within-k-stops
+difficulty=2
+boundary=城市数 n 为 2 至 6，编号为 0 至 n 减一。航班最多 12 条，无自环或重复方向的同一航线，票价 1 至 100。起终点不同，K 从 0 到 n 减一。
+scene=找一条便宜却已耗尽中转额度的路线，比较另一条贵一些却还能继续飞的路线。
+pre=在同一城市使用不同段数属于不同状态。机票价格非负，可以优先展开总价最小的状态。
+idea=按费用、已坐段数和城市编号排序入堆。每对段数与城市只在第一次取出时展开，若还有航段额度就尝试全部出边。
+proof=任一更便宜的到达方式都要经过票价不超过它的前缀，这些前缀应先从堆中取出。因此首次取出的状态费用最优，首次到达目标也就是所有合法段数中的最低费用。
+vars=heap 以费用为首键，done 标记已确定的段数与城市组合，used 是已乘航段数。
+invariant=每次从堆中确认的新状态都有合法路线，已确认状态的费用不再需要改进。
+time=O((K + 1)(n(E + 1) + E log((K + 1)E + 2)))。每个分层状态扫描航班表，每层最多产生 E 次入堆。
+space=O((K + 1)(n + E))。分层标记表和堆保存城市状态及候选航线。
+mistakes=不能只按城市去重，相同城市剩余的航段不同会决定后续是否能到达终点。
+pitch=我把已用航段也放进状态，用最小堆先取便宜的路线。只在额度允许时继续飞，首次取出终点就结束。
+template=public int findCheapestPrice(int n, int[][] flights, int src, int dst, int k) {\n    int limit = k + 1;\n    int[][] done = new int[limit + 1][n];\n    PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare);\n    heap.add(new int[]{0,0,src});\n    while (!heap.isEmpty()) {\n        int[] top = heap.remove();\n        int used = top[1];\n        int u = top[2];\n        if (u == dst) {\n            return top[0];\n        }\n        if (used < limit && done[used][u] == 0) {\n            done[used][u] = 1;\n            for (int[] edge : flights) {\n                if (edge[0] == u) {\n                    heap.add(new int[]{top[0]+edge[2],used+1,edge[1]});\n                }\n            }\n        }\n    }\n    return -1;\n}
+case=3|0 1 10;1 2 10;0 2 50|0|2|1 => 20
+case=3|0 1 10;1 2 10;0 2 50|0|2|0 => 50
+case=2|[]|0|1|0 => -1
+case=3|0 1 1;1 2 1|0|2|0 => -1
+case=4|0 1 5;0 2 1;2 1 1;1 3 2|0|3|1 => 7
+run=int n=in.range(in.num(),2,6); int[][] f=in.grid(); in.check(f.length>=0 && f.length<=12 && (f.length==0 || f[0].length==3),"数据尺寸无效。"); for(int[] row:f) for(int x:row) in.range(x,0,100);  int src=in.range(in.num(),0,5); int t=in.range(in.num(),0,5); int k=in.range(in.num(),0,5); in.check(src < n && t < n && src != t && k < n,"端点或中转数无效。"); Set<Integer> seen=new HashSet<>(); for(int[] a:f) in.check(a[0]<n && a[1]<n && a[0]!=a[1] && a[2]>0 && seen.add(a[0]*n+a[1]),"航班无效。");   return s.findCheapestPrice(n,f,src,t,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findCheapestPrice(int n, int[][] flights, int src, int dst, int k) { // 按费用、已坐段数和城市编号排序入堆。每对段数与城市只在第一次取出时展开，若还有航段额度就尝试全部出边。
+        //< __view.begin("").scalar("k",k).show().quiz("输入的 k 是多少？", k, "读取对应的一行输入。").step(START, "找一条便宜却已耗尽中转额度的路线，比较另一条贵一些却还能继续飞的路线。");
+        int limit = k + 1; // 中转次数加一得到最多航段数。
+        //> __view.begin("").scalar("k",k).scalar("limit",limit).scalar("n",n).show().quiz("limit 的初值是多少？", limit, "中转次数加一得到最多航段数。").step(UPDATE_VARIABLE, "中转次数加一得到最多航段数。");
+        int[][] done = new int[limit + 1][n]; // 每种段数对应一行标记。
+        //> __view.begin("").grid("done",done).show().step(UPDATE_VARIABLE, "每种段数对应一行标记。");
+        PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare); // 建立按费用优先的候选堆。
+        //> __view.begin("").lane("heap",HEAP,heap).show().step(UPDATE_VARIABLE, "建立按费用优先的候选堆。");
+        heap.add(new int[]{0,0,src}); // 起点费用和已用段数均为零。
+        //> __view.begin("").lane("heap",HEAP,heap).show().step(UPDATE_VARIABLE, "起点费用和已用段数均为零。");
+        while (!heap.isEmpty()) { // 继续展开最低费用路线。
+        //> __view.begin("").lane("heap",HEAP,heap).show().step(ENTER_LOOP, "继续展开最低费用路线。");
+            int[] top = heap.remove(); // 取出当前最便宜的候选。
+            //> __view.begin("").lane("top",ARRAY,top).show().step(UPDATE_VARIABLE, "取出当前最便宜的候选。");
+            int used = top[1]; // 查看已经使用的航段数。
+            //> __view.begin("").lane("top",ARRAY,top).scalar("used",used).show().step(UPDATE_VARIABLE, "查看已经使用的航段数。");
+            int u = top[2]; // 读取所在城市。
+            //> __view.begin("").lane("top",ARRAY,top).scalar("u",u).show().step(UPDATE_VARIABLE, "读取所在城市。");
+            //< __view.begin("").scalar("u",u).scalar("dst",dst).show().step(COMPARE, "是否已经到达目标？");
+            if (u == dst) { // 是否已经到达目标？
+                //< __view.begin("").lane("top",ARRAY,top).show().step(RETURN_FUNCTION, "首次到达时总价格最低。");
+                return top[0]; // 首次到达时总价格最低。
+            }
+            //< __view.begin("").grid("done",done,used,u).scalar("limit",limit).show().step(COMPARE, "还有额度且没有展开过该状态。");
+            if (used < limit && done[used][u] == 0) { // 还有额度且没有展开过该状态。
+                done[used][u] = 1; // 登记这对航段数及城市。
+                //> __view.begin("").grid("done",done,used,u).show().step(WRITE, "登记这对航段数及城市。");
+                for (int[] edge : flights) { // 查看下一张机票。
+                //> __view.begin("").lane("edge",ARRAY,edge).show().step(ENTER_LOOP, "查看下一张机票。");
+                    //< __view.begin("").lane("edge",ARRAY,edge).scalar("u",u).show().step(COMPARE, "只接受从当前城市出发的机票。");
+                    if (edge[0] == u) { // 只接受从当前城市出发的机票。
+                        heap.add(new int[]{top[0]+edge[2],used+1,edge[1]}); // 累计票价并增加一段。
+                        //> __view.begin("").lane("heap",HEAP,heap).scalar("used",used).show().step(UPDATE_VARIABLE, "累计票价并增加一段。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("src",src).scalar("dst",dst).scalar("limit",limit).show().step(RETURN_FUNCTION, "没有满足航段限制的路线。");
+        return -1; // 没有满足航段限制的路线。
+    }

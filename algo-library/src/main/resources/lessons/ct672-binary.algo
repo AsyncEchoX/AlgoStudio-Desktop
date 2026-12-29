@@ -1,0 +1,77 @@
+name=比较字符串最小字母出现频次 · 排序后查找严格上界
+topics=字符串
+format=首行查询词，次行词典，各行以空格分隔。输出按查询顺序排列的计数列表。
+boundary=每行 1 至 20 项，每项为 1 至 10 个小写字母。频次相等的单词不计入。
+template=public int[] numSmallerByFrequency(String[] q, String[] words) {\n    int[] out = new int[q.length];\n    int n = words.length;\n    int[] a = new int[n];\n    for (int i = 0; i < n; i++) {\n        a[i] = visit(words[i]);\n    }\n    Arrays.sort(a);\n    for (int i = 0; i < q.length; i++) {\n        int k = visit(q[i]);\n        int l = 0, r = n;\n        while (l < r) {\n            int m = (l+r)/2;\n            if (a[m] <= k) {\n                l = m+1;\n            } else {\n                r = m;\n            }\n        }\n        out[i] = n-l;\n    }\n    return out;\n}\nprivate int visit(String word) {\n    char low = 'z';\n    int count = 0;\n    for (char c : word.toCharArray()) {\n        if (c < low) {\n            low = c;\n            count = 0;\n        }\n        if (c == low) {\n            count++;\n        }\n    }\n    return count;\n}
+lc=1170
+difficulty=1
+slug=compare-strings-by-frequency-of-the-smallest-character
+scene=把频次按升序排列，观察二分遇到相等项时为什么必须越过它。
+pre=满足严格大于阈值的词在频次排序后构成一个后缀。
+idea=先计算并排序词典频次，再为每个查询二分寻找首个大于阈值的位置，取右侧长度。
+proof=中点频次不超过阈值时左半段全部无效，否则从中点开始都有效。收缩至左右端相遇即得到有效后缀的开头。
+vars=a 是有序频次表，k 是查询阈值，l 与 r 夹住尚未确定的区间。
+invariant=l 左侧的频次都不大于 k，r 及其右侧都严格大于 k。
+time=O(L+(n+q)log n)。L 为总字符数，n 个词排序后做 q 次查询。
+space=O(n)。存储词典的频次表。
+mistakes=相等时若保留左半边，就会把相同频次误计入答案。
+pitch=我对词典频次排序，并对每个查询找第一个严格更大的下标，剩下的长度就是答案。
+case=bbb cc|a aa aaa aaaa => [1, 2]
+case=cbd|zaaaz => [1]
+case=z|a a => [0]
+case=baab|aaa aaa => [2]
+run=String[] q=in.words(), w=in.words(); for(String[] a:new String[][]{q,w}) { in.check(a.length>=1 && a.length<=20,"每行 1 至 20 项。"); for(String s0:a) in.check(s0.matches("[a-z]{1,10}"),"每词 1 至 10 个小写字母。"); } return s.numSmallerByFrequency(q,w);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] numSmallerByFrequency(String[] q, String[] words) { // 逐词比较最小字母频率。
+        //< __view.begin("").lane("words", ARRAY, words).lane("q", ARRAY, q).show().step(START, "给每个查询预留结果。");
+        int[] out = new int[q.length]; // 给每个查询预留结果。
+        int n = words.length; // 读取词典规模。
+        int[] a = new int[n]; // 保存各词频次。
+        for (int i = 0; i < n; i++) { // 逐词统计。
+            a[i] = visit(words[i]); // 写入最小字母频次。
+            //> __view.begin("").lane("a", ARRAY, a, "i", i).scalar("i", i).show().step(WRITE, "写入最小字母频次。");
+        }
+        Arrays.sort(a); // 按频次排序。
+        //> __view.begin("").lane("a", ARRAY, a).show().step(WRITE, "按频次排序。");
+        for (int i = 0; i < q.length; i++) { // 按顺序处理查询。
+            int k = visit(q[i]); // 算出当前词的最小字母频次。
+            //> __view.begin("").lane("q", ARRAY, q, "i", i).scalar("i", i).scalar("k", k).show().quiz("当前阈值是多少？", k, "算出当前词的最小字母频次。").step(READ, "算出当前词的最小字母频次。");
+            int l = 0, r = n; // 在整个数组中搜索。
+            while (l < r) { // 仍有未判定的频次。
+                int m = (l+r)/2; // 取区间中点。
+                //> __view.begin("").lane("a", ARRAY, a, "m", m).scalar("l", l).scalar("r", r).scalar("k", k).show().step(WRITE, "取区间中点。");
+                //< __view.begin("").lane("a", ARRAY, a, "m", m).scalar("k", k).show().step(COMPARE, "小于或等于阈值均无效。");
+                if (a[m] <= k) { // 小于或等于阈值均无效。
+                    l = m+1; // 跳过左半段。
+                    //> __view.begin("").scalar("l", l).scalar("r", r).scalar("k", k).show().step(MOVE_POINTER, "跳过左半段。");
+                } else { // 右半段都满足要求。
+                    r = m; // 缩小右界。
+                    //> __view.begin("").scalar("l", l).scalar("r", r).scalar("k", k).show().step(MOVE_POINTER, "缩小右界。");
+                }
+            }
+            out[i] = n-l; // 记录严格更大的项数。
+            //> __view.begin("").scalar("l", l).lane("out", RESULT, out, "i", i).show().step(WRITE, "记录严格更大的项数。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回各个查询的答案。");
+        return out; // 返回各个查询的答案。
+    }
+    private int visit(String word) { // 计算最小字母的频次。
+        //< t.enter("visit", ""); __view.begin("").lane("word", STRING, word).show().step(ENTER_FUNCTION, "从最大的字母开始比较。");
+        char low = 'z'; // 从最大的字母开始比较。
+        int count = 0; // 尚未读取任何字符。
+        for (char c : word.toCharArray()) { // 依次检查每个字母。
+            //< __view.begin("").scalar("c", c).scalar("low", low).scalar("count", count).show().step(COMPARE, "遇到了更小的字母。");
+            if (c < low) { // 遇到了更小的字母。
+                low = c; // 更新最小字母。
+                count = 0; // 旧频次作废。
+                //> __view.begin("").scalar("low", low).scalar("count", count).show().step(WRITE, "旧频次作废。");
+            }
+            if (c == low) { // 统计当前最小字母。
+                count++; // 累计一次。
+                //> __view.begin("").scalar("c", c).scalar("low", low).scalar("count", count).show().step(WRITE, "累计一次。");
+            }
+        }
+        //< __view.begin("").scalar("word", word).scalar("count", count).show().leave(count).step(RETURN_FUNCTION, "交回该词的频次。");
+        return count; // 交回该词的频次。
+    }

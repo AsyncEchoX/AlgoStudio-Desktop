@@ -1,0 +1,50 @@
+name=超级次方 · 按十进制前缀递推
+topics=数学
+lc=372
+slug=super-pow
+difficulty=2
+format=第一行输入正底数 a，第二行输入高位在前的指数数字数组 b，输出模 1337 的结果。
+scene=把指数十二拆成先读一再读二，写出读完第二位后前一轮结果为什么要先取十次方。
+pre=若已读前缀表示数 p，新读入 d 后得到 10p+d。乘积的余数可由两因子的余数相乘后再取余得到。
+idea=预先算好底数从零次到九次幂的余数。依次读取指数位，将原答案通过平方得到二、四、八次方，组合成十次方后再乘本位对应的小幂。
+proof=假设前缀已经给出正确余数，将它取十次方再乘底数的 d 次方，指数正好更新为 10p+d。初始空前缀为零，因此逐位处理后结果正确。
+vars=power[d] 存底数 d 次幂余数，ans 表示已读指数前缀的幂余数，square、fourth、eighth 组成十次方。
+invariant=每轮所有已取余的数均在零至 1336 之间，两项相乘后立即取余可避免大整数乘积。
+time=O(n)，预处理十个小幂后每个指数位仅需固定次数的乘法。
+space=O(1)，只保存十项小幂表以及少量余数。
+boundary=读到零时仍要取十次方。底数能被 1337 整除时，正指数的结果必为零。
+mistakes=若连续相乘三项才取余，可能超出有符号整数范围。应在每两项相乘后取余。
+pitch=我把指数看成正在输入的十进制数。读一位时旧指数乘十再加新位，换到幂上就是旧结果的十次方乘一个预先算好的小幂。
+template=public int superPow(int a, int[] b) {\n    int n = b.length;\n    int base = a % 1337;\n    int ans = 1;\n    int[] power = new int[10];\n    power[0] = 1;\n    for (int d = 1; d < 10; ++d) {\n        power[d] = power[d - 1] * base % 1337;\n    }\n    for (int i = 0; i < n; ++i) {\n        int square = ans * ans % 1337;\n        int fourth = square * square % 1337;\n        int eighth = fourth * fourth % 1337;\n        int tenth = eighth * square % 1337;\n        ans = tenth * power[b[i]] % 1337;\n    }\n    return ans;\n}
+case=2|1 0 => 1024
+case=2|3 => 8
+case=2|1 2 3 => 1191
+case=1337|9 => 0
+case=2147483647|2 0 0 => 1198
+run=int a=in.range(in.num(),1,2147483647); int[] b=in.ints(); in.range(b.length,1,40); for(int z:b) in.range(z,0,9); in.range(b[0],1,9); return s.superPow(a, b);
+%%
+    public int superPow(int a, int[] b) { // 按十进制前缀递推。
+        int n = b.length; // 记录指数的十进制位数。
+        //> t.row("指数",b).var("a",a).step(START,"记录指数的十进制位数。");
+        int base = a % 1337; // 先取余以控制后续乘积。
+        //> t.var("base",base).step(UPDATE_VARIABLE,"先取余以控制后续乘积。");
+        int ans = 1; // 尚未处理数字时使用乘法单位元。
+        int[] power = new int[10]; // 准备十个数字对应的幂表。
+        power[0] = 1; // 零次方为一。
+        for (int d = 1; d < 10; ++d) { // 按指数递增计算小幂。
+            power[d] = power[d - 1] * base % 1337; // 上一个幂乘底数后取余。
+            //> t.row("小幂",power).focus(d).deps(d-1).step(WRITE,"上一个幂乘底数后取余。");
+        }
+        for (int i = 0; i < n; ++i) { // 从最高位读入指数。
+            int square = ans * ans % 1337; // 计算前缀结果的平方。
+            //> t.use("指数").focus(i).var("square",square).step(READ,"计算前缀结果的平方。");
+            int fourth = square * square % 1337; // 再次平方得到四次方。
+            int eighth = fourth * fourth % 1337; // 继续平方得到八次方。
+            int tenth = eighth * square % 1337; // 用八次方与平方合成十次方。
+            //> t.var("tenth",tenth).step(UPDATE_VARIABLE,"用八次方与平方合成十次方。");
+            ans = tenth * power[b[i]] % 1337; // 补上当前数字对应的小幂。
+            //> t.use("小幂").focus(b[i]).var("ans",ans).quiz("这一步还要乘底数的几次方？",b[i],"读入数字的值就是追加的指数。").step(UPDATE_VARIABLE,"补上当前数字对应的小幂。");
+        }
+        //< t.var("ans",ans).step(RETURN_FUNCTION,"返回最终非负余数。");
+        return ans; // 返回最终非负余数。
+    }

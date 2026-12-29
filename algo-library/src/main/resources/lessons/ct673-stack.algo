@@ -1,0 +1,49 @@
+name=找出最具竞争力的子序列 · 限制长度的单调栈
+topics=栈队列与堆
+format=首行输入整数数组，次行输入 k，输出所选序列。
+boundary=数组长度在 1 至 60 之间，元素为 0 至 1000000000，k 在 1 至数组长度之间。
+template=public int[] mostCompetitive(int[] a, int k) {\n    int n = a.length;\n    int[] out = new int[k];\n    int size = 0;\n    for (int i = 0; i < n; i++) {\n        while (size > 0 && out[size-1] > a[i] && size-1+n-i >= k) {\n            size--;\n        }\n        if (size < k) {\n            out[size] = a[i];\n            size++;\n        }\n    }\n    return out;\n}
+lc=1673
+difficulty=2
+slug=find-the-most-competitive-subsequence
+scene=观察遇到 2 时栈顶的 5 和 3 为什么都能弹出，换成 k 等于三再比较。
+pre=删去较大元素能让较小元素提前，但剩余数量必须足够。
+idea=把输出数组当栈。遇到更小值且弹出后仍能填满时反复退栈，空位存在时写入新值。
+proof=每次弹出都使更小的新值有机会提前，且剩余数量允许补齐。无法弹出时，要么旧项更小或相等且更早，要么余下元素必须全选，保留它不会失去更优方案。
+vars=size 是已选长度，out 的前 size 个位置组成栈，i 是当前候选下标。
+invariant=每步之后已选数量加未读数量至少为 k，栈中元素保持输入相对顺序。
+time=O(n)。每个元素最多入栈和出栈各一次。
+space=O(1)。复用 k 项输出数组作为栈。
+mistakes=不要弹出等值项，较早的相同值保留更多后续选择。
+pitch=我用剩余数量约束能否退栈，优先让更小的元素靠前，保证结尾恰好有 k 项。
+case=3 5 2 6|2 => [2, 6]
+case=2 4 3 3 5 4 9 6|4 => [2, 3, 3, 4]
+case=3 2 1|3 => [3, 2, 1]
+case=7|1 => [7]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=60,"需要 1 至 60 项。"); for(int x:a) in.range(x,0,1000000000); return s.mostCompetitive(a,in.range(in.num(),1,a.length));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] mostCompetitive(int[] a, int k) { // 选取字典序最小的定长子序列。
+        //< __view.begin("").lane("a", ARRAY, a).scalar("k", k).show().step(START, "记录原数组长度。");
+        int n = a.length; // 记录原数组长度。
+        int[] out = new int[k]; // 预留所需位置。
+        //> __view.begin("").scalar("k", k).scalar("n", n).show().step(WRITE, "预留所需位置。");
+        int size = 0; // 已选前缀为空。
+        //> __view.begin("").scalar("size", size).show().step(WRITE, "已选前缀为空。");
+        for (int i = 0; i < n; i++) { // 依次读入候选。
+            //< __view.begin("").scalar("size", size).lane("a", ARRAY, a, "i", i).lane("out", ARRAY, out).scalar("k", k).show().step(COMPARE, "检查弹出后是否仍能选够。");
+            while (size > 0 && out[size-1] > a[i] && size-1+n-i >= k) { // 检查弹出后是否仍能选够。
+                size--; // 放弃过大的末项，缩短有效前缀。
+                //> __view.begin("").scalar("size", size).lane("out", ARRAY, out, "size", size).scalar("k", k).show().step(POP, "放弃过大的末项，缩短有效前缀。");
+            }
+            //< __view.begin("").scalar("size", size).scalar("k", k).scalar("i", i).show().quiz("当前有效长度是多少？", size, "仍有空位时接纳当前值。").step(COMPARE, "仍有空位时接纳当前值。");
+            if (size < k) { // 仍有空位时接纳当前值。
+                out[size] = a[i]; // 写到有效前缀末尾。
+                //> __view.begin("").lane("out", ARRAY, out, "size", size).scalar("i", i).show().step(WRITE, "写到有效前缀末尾。");
+                size++; // 有效长度增加。
+                //> __view.begin("").lane("out", ARRAY, out).scalar("size", size).show().step(PUSH, "有效长度增加。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回选定的序列。");
+        return out; // 返回选定的序列。
+    }
