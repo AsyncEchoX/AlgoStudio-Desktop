@@ -91,6 +91,14 @@
 | C++ | [二分](scale-125-cpp-binary.png) · [链表](scale-125-cpp-list-editor.png) · [实验室](scale-125-cpp-lab.png) · [默写](scale-125-cpp-practice.png) · [对比](scale-125-cpp-compare.png) | [二分](scale-150-cpp-binary.png) · [链表](scale-150-cpp-list-editor.png) · [实验室](scale-150-cpp-lab.png) · [默写](scale-150-cpp-practice.png) · [对比](scale-150-cpp-compare.png) |
 | Python | [二分](scale-125-python-binary.png) · [链表](scale-125-python-list-editor.png) · [实验室](scale-125-python-lab.png) · [默写](scale-125-python-practice.png) · [对比](scale-125-python-compare.png) | [二分](scale-150-python-binary.png) · [链表](scale-150-python-list-editor.png) · [实验室](scale-150-python-lab.png) · [默写](scale-150-python-practice.png) · [对比](scale-150-python-compare.png) |
 
+## 动图与时间索引
+
+[三个动画 PNG 的复核记录](../reports/portable/demos.tsv)保留原始文件的 SHA-256。已按 PNG 数据块核对校验码和帧序号，并逐帧解压验证尺寸及持续时间。页面里的动图沿用交接版，界面细节以新截图为准。
+
+- [二分查找](three-languages.png)共 73 帧、12,139 毫秒。[7 个时间点](../reports/three-languages.tsv)均对应帧起点，逐步核对了 `binary` 的首例和当前语言源码行。
+- [第 500 名](codetop-500-playback.png)共 66 帧、15,424 毫秒。[9 个时间点](../reports/codetop-500-playback.tsv)均对应帧起点，行号与 `left-leaves-flag` 的首例一致。
+- [头插法高亮](execution-slide.png)有 53 帧，时长 5,737 毫秒。此片段没有课例步号表，仅核对图像与时间结构。
+
 ## 早期演示视频索引
 
 | 时间 | 场景 | 观察点 |
@@ -102,4 +110,4 @@
 | 00:34.83 | 白色 · 打家劫舍 | 依赖箭头、取舍比较、回溯选中的房屋 |
 | 00:51.47 | 黑色 · 三路快排 | 交换、区间边界与下一次比较 |
 
-此处保留 1.2.0 视频的[逐事件索引](../reports/video-steps.tsv)，以 30 帧每秒记录视频位置。视频帧从 0 开始，教学步号与源码行号从 1 开始。片段切换时省去了等待窗口布局和切换课程的时间。
+此处保留 1.2.0 视频的[逐事件索引](../reports/video-steps.tsv)，以 30 帧每秒记录视频位置。视频帧从 0 开始，教学步号与源码行号从 1 开始。片段切换时省去了等待窗口布局和切换课程的时间。索引记录拍摄时的输入与代码。原视频中单链表和三路快排的末两步与当前默认样例的源码位置不同，不能用旧索引替代当前的回放测试。
