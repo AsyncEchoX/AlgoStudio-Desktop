@@ -1,4 +1,4 @@
-from collections import deque  # @- 引入支持首尾常数时间操作的队列。
+from collections import deque  # @- 引入双端队列，本题从同一端压入和弹出，作为栈使用。
 class Solution:  # @4 封装解法，每次处理一组独立输入。
     def numEnclaves(self, grid: list[list[int]]) -> int:  # @5
         m = len(grid)  # @6

@@ -37,6 +37,42 @@ final class DenseTraceTest {
         return IntStream.range(0,t.size()).mapToObj(t::at);
     }
 
+    @Test void lastInFirstOutActionsAndMazeTraversalOrderMatchTheListing() throws Exception {
+        for (String id: List.of("ct614-stack", "ct709-stack", "ct730-lazy", "ct735-islands", "ct925-stacks")) {
+            var lesson=Catalog.get(id);
+            var lines=lesson.solution().lines().toList();
+            var seen=EnumSet.noneOf(Op.class);
+            for (var ex:lesson.examples()) {
+                var trace=check(id,ex.input());
+                for (int i=0;i<trace.size();i++) {
+                    var frame=trace.at(i);
+                    String source=lines.get(frame.line()-1);
+                    String label=id+" L"+frame.line();
+                    assertNotEquals(Op.ENQUEUE,frame.op(),label);
+                    assertNotEquals(Op.DEQUEUE,frame.op(),label);
+                    if (source.contains(".addLast(")) assertEquals(Op.PUSH,frame.op(),label);
+                    if (source.contains(".removeLast(")) assertEquals(Op.POP,frame.op(),label);
+                    seen.add(frame.op());
+                }
+            }
+            assertTrue(seen.containsAll(EnumSet.of(Op.PUSH,Op.POP)),id);
+        }
+        String input="0 0;0 0\n0 1\n1 0";
+        var breadth=check("ct614-queue",input);
+        var depth=check("ct614-stack",input);
+        assertEquals("true",breadth.result());
+        assertEquals(breadth.result(),depth.result());
+        // From the upper right, down is discovered before left.
+        assertEquals(List.of("1","3","0","2"),frames(breadth).filter(f->f.op()==Op.DEQUEUE)
+                .map(f->f.vars().get("id")).toList());
+        assertEquals(List.of("1","0","2"),frames(depth).filter(f->f.op()==Op.POP)
+                .map(f->f.vars().get("id")).toList());
+        for (var lang:Language.values()) {
+            var notes=Catalog.get("ct614-stack",lang).notes().values();
+            assertFalse(notes.stream().anyMatch(s->s.contains("队首")||s.contains("入队")));
+        }
+    }
+
     @Test void eitherDirectionOfWordSearchAndDictionarySearchRespectsTheWholeGrid() throws Exception {
         String grid="AAAAA AAAAA AAAAA AAAAC AAACB\n";
         for(var m:methods(370)){
