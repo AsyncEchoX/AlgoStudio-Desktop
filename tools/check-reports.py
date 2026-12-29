@@ -8,10 +8,12 @@ import hashlib
 import csv
 import io
 import itertools
+import re
 import runpy
 import zipfile
 from collections import Counter
 from pathlib import Path
+from urllib.parse import quote
 
 PROJECT = Path(__file__).resolve().parents[1]
 REPORTS = PROJECT / "docs/reports"
@@ -492,6 +494,42 @@ def windows_manifest(archive):
             and hashlib.sha256(manifest).hexdigest() == row["manifest_sha256_lf"], "Windows exercise manifest")
 
 
+def handout_links(archive, lessons):
+    """Check offline exercise navigation, including inherited tutorial URLs."""
+    groups, peers = {}, {}
+    for line in (RESOURCES / "solutions.tsv").read_text("utf-8").splitlines():
+        rank, lesson, _ = line.split("\t")
+        group = groups.setdefault(rank, [])
+        group.append(lesson)
+        peers[lesson] = group
+    tutorials = {}
+    for line in (RESOURCES / "tutorials.tsv").read_text("utf-8").splitlines():
+        lesson, _, _, path = line.split("\t")
+        tutorials[lesson] = "https://programmercarl.com" + quote(path, safe="/#")
+    links = articles = 0
+    for lesson, cases in lessons.items():
+        page = archive.read(f"AlgoStudio-Exercises/{lesson}/README.md").decode("utf-8")
+        actual = re.findall(r"\[[^\]\n]*\]\(([^)\n]+)\)", page)
+        require(actual and re.fullmatch(r"https://leetcode\.cn/problems/[0-9a-zA-Z-]+/", actual[0]),
+                (lesson, "exercise problem URL"))
+        source = (RESOURCES / "lessons" / (lesson + ".algo")).read_text("utf-8")
+        slug = re.search(r"^slug=(.+)$", source, re.M)
+        if slug:
+            require(actual[0] == f"https://leetcode.cn/problems/{slug[1]}/", (lesson, "problem slug"))
+        others = peers.get(lesson, [])
+        article = tutorials.get(lesson) or (tutorials.get(others[0]) if others else None)
+        if article:
+            articles += 1
+            require(actual[1:2] == [article], (lesson, "tutorial"))
+        expected = ["#手算样例"] + [f"../{peer}/README.md" for peer in others]
+        expected += ["java/acm/Main.java", "cpp/acm/main.cpp", "python/acm/main.py"]
+        expected += [f"cases/{i:02d}.{ext}" for i in range(1, cases + 1) for ext in ("in", "out")]
+        require("## 手算样例" in page.splitlines() and actual[2 if article else 1:] == expected,
+                (lesson, "exercise handout links"))
+        links += len(expected)
+    print(links, "offline exercise links,", len(lessons), "problem URLs,", articles, "tutorial references")
+
+
 def exercise_files(filename, lessons):
     """Match the exported teaching files against the exact bytes covered by the local regression."""
     def sha(data):
@@ -515,6 +553,7 @@ def exercise_files(filename, lessons):
     seen, checked_delta = set(), set()
     with zipfile.ZipFile(filename) as z:
         windows_manifest(z)
+        handout_links(z, lessons)
         expected = {"AlgoStudio-Exercises/README.md"}
         for r in sources:
             course, lang = r["lesson"], r["language"]
