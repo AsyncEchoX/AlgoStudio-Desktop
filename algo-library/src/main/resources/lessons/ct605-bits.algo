@@ -1,0 +1,50 @@
+name=组合总和 III · 按高位优先枚举数字集合
+topics=技巧
+lc=216
+slug=combination-sum-iii
+difficulty=2
+format=第一行输入选择个数 k，第二行输入目标和 n，输出按字典序排列的所有升序组合。
+scene=给一至九各画一个格子，小数字在左，按从大到小的二进制数观察同样选三格时的输出顺序。
+pre=九个独立的选或不选决定一个集合。把数字一对应最高位，数字九对应最低位。
+idea=从最大掩码向下枚举，先按置位数筛选，再从小到大还原选中数字并求和。命中时直接写入结果。
+proof=任意集合对应唯一掩码。两个等长组合第一次选取不同的地方，含有较小数字的集合在最高不同位上为一，掩码也较大，因此逆序枚举掩码就得到字典序。
+vars=mask 表示选择集合，x 是当前检查的数字，path 收集置位对应的数字，sum 同步累加。
+invariant=扫描到数字 x 后，path 恰好保存不大于 x 的已选数字，并按严格递增次序排列。
+time=O(9·2⁹)，至多检查 512 个集合，每个集合检查九个数字。
+space=O(k)，只还原含 k 项的集合，另需 O(kR) 保存 R 个答案。
+boundary=位数正确也可能总和不符。所有集合都被过滤时返回空列表。
+mistakes=若把数字一映射到最低位，逆序枚举就无法保证等长数字组合按字典序输出。
+pitch=我让高位代表小数字，只处理含 k 个一的掩码。掩码从大到小，得到的组合就从字典序最小排到最大。
+template=public List<List<Integer>> combinationSum3(int k, int n) {\n    List<List<Integer>> ans = new ArrayList<>();\n    for (int mask = 511; mask >= 0; --mask) {\n        if (Integer.bitCount(mask) == k) {\n            int sum = 0;\n            List<Integer> path = new ArrayList<>();\n            for (int x = 1; x <= 9; ++x) {\n                if ((mask & (1 << (9 - x))) != 0) {\n                    path.add(x);\n                    sum += x;\n                }\n            }\n            if (sum == n) {\n                ans.add(new ArrayList<>(path));\n            }\n        }\n    }\n    return ans;\n}
+case=3|9 => [[1, 2, 6], [1, 3, 5], [2, 3, 4]]
+case=3|7 => [[1, 2, 4]]
+case=4|1 => []
+case=9|45 => [[1, 2, 3, 4, 5, 6, 7, 8, 9]]
+run=int a=in.range(in.num(),2,9); int b=in.range(in.num(),1,60); return s.combinationSum3(a, b);
+%%
+    public List<List<Integer>> combinationSum3(int k, int n) { // 按高位优先枚举数字集合。
+        List<List<Integer>> ans = new ArrayList<>(); // 记录满足个数与总和的组合。
+        //> t.row("参数",new int[]{k,n}).var("k",k).var("n",n).step(START,"记录满足个数与总和的组合。");
+        for (int mask = 511; mask >= 0; --mask) { // 遍历九位二进制选择。
+            if (Integer.bitCount(mask) == k) { // 只还原指定大小的集合。
+                int sum = 0; // 开始计算这个集合的和。
+                //> t.var("mask",Integer.toBinaryString(mask)).step(READ,"开始计算这个集合的和。");
+                List<Integer> path = new ArrayList<>(); // 收集选中的数字。
+                for (int x = 1; x <= 9; ++x) { // 按升序检查各数字。
+                    if ((mask & (1 << (9 - x))) != 0) { // 当前数字对应的位被选中。
+                        path.add(x); // 加入该数字。
+                        //> t.row("当前组合",path).var("x",x).step(WRITE,"加入该数字。");
+                        sum += x; // 更新组合和。
+                        //> t.var("sum",sum).step(UPDATE_VARIABLE,"更新组合和。");
+                    }
+                }
+                //< t.var("sum",sum).quiz("这个组合符合总和要求吗？",sum==n,"组合已含指定个数的不同数字，只需检查和。").step(COMPARE,"比较组合和与目标。");
+                if (sum == n) { // 比较组合和与目标。
+                    ans.add(new ArrayList<>(path)); // 复制当前组合，防止后续修改影响已有结果。
+                    //> t.row("已选",path).var("组合数",ans.size()).step(WRITE,"复制当前组合，防止后续修改影响已有结果。");
+                }
+            }
+        }
+        //< t.var("组合数",ans.size()).step(RETURN_FUNCTION,"按访问顺序返回全部组合。");
+        return ans; // 按访问顺序返回全部组合。
+    }

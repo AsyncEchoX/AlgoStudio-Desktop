@@ -1,0 +1,58 @@
+name=设计哈希集合 · 余数分桶与冲突链
+topics=哈希表
+format=一行输入操作，各操作用分号分隔。1 键表示添加，2 键表示删除，0 键表示查询。按次序输出查询结果，存在为 1，否则为 0。
+boundary=最多 48 次操作，键在 0 至 1000000 之间。没有操作时写 []。
+template=public List<Integer> simulate(int[][] ops) {\n    List<Integer> out = new ArrayList<>();\n    int cap = Math.max(17, ops.length);\n    List<List<Integer>> table = new ArrayList<>();\n    for (int i = 0; i < cap; i++) {\n        table.add(new ArrayList<>());\n    }\n    for (int[] op : ops) {\n        int key = op[1];\n        List<Integer> chain = table.get(key % cap);\n        int pos = chain.indexOf(key);\n        if (op[0] == 0) {\n            out.add(pos < 0 ? 0 : 1);\n        }\n        if (op[0] == 1 && pos < 0) {\n            chain.add(key);\n        }\n        if (op[0] == 2 && pos >= 0) {\n            chain.remove(pos);\n        }\n    }\n    return out;\n}
+lc=705
+difficulty=1
+slug=design-hashset
+scene=跟踪 1 和 18 分到同一桶后，删除其中一个是否会误删另一个。
+pre=桶号只用于定位候选，最终仍要比较完整的键。
+idea=取余确定桶号，在桶中查找目标。添加时避免重复，删除时只移除精确匹配项。
+proof=同一键总会落入同一桶。桶内保留每个实际存在的不同键一份，因此按键查找能正确判断成员资格。
+vars=cap 为桶数，chain 保存当前桶内的键，pos 为查找结果。
+invariant=当前所有键都只存在于所属桶内且互不重复。
+time=平均每次 O(1)，均匀散列时平均桶长不超过一。最坏冲突时单次 O(n)。
+space=O(n+17)。桶数与操作数 n 同阶，最多保存 n 个键。
+mistakes=删除时若清空整个桶会误删其他同余键。
+pitch=我先按余数定位小范围，再用真实的键解决冲突。
+case=1 1;1 18;0 1;2 1;0 1;0 18 => [1, 0, 1]
+case=[] => []
+case=1 0;1 0;2 0;0 0 => [0]
+case=2 7;0 7;1 1000000;0 1000000 => [0, 1]
+run=int[][] a=in.grid(); in.check(a.length<=48,"至多 48 项。"); for(int[] p:a) in.check(p.length==2 && p[0]>=0 && p[0]<=2 && p[1]>=0 && p[1]<=1000000,"操作或键无效。"); return s.simulate(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> simulate(int[][] ops) { // 从空集合执行指令。
+        //< __view.begin("").grid("ops", ops).show().step(START, "只有查询产生输出。");
+        List<Integer> out = new ArrayList<>(); // 只有查询产生输出。
+        int cap = Math.max(17, ops.length); // 桶数至少为十七。
+        //> __view.begin("").scalar("cap", cap).show().step(WRITE, "桶数至少为十七。");
+        List<List<Integer>> table = new ArrayList<>(); // 准备各自独立的桶。
+        for (int i = 0; i < cap; i++) { // 初始化所有桶。
+            table.add(new ArrayList<>()); // 每个桶初始为空。
+        }
+        for (int[] op : ops) { // 逐条执行。
+            int key = op[1]; // 读取本次键。
+            //> __view.begin("").lane("op", ARRAY, op).scalar("key", key).scalar("cap", cap).show().quiz("键会进入第几号桶？", key%cap, "读取本次键。").step(READ, "读取本次键。");
+            List<Integer> chain = table.get(key % cap); // 取出冲突链。
+            //> __view.begin("").lane("chain", ARRAY, chain).scalar("key", key).show().step(READ, "取出冲突链。");
+            int pos = chain.indexOf(key); // 比较完整的键并定位。
+            //> __view.begin("").scalar("key", key).lane("chain", ARRAY, chain).show().step(READ, "比较完整的键并定位。");
+            //< __view.begin("").lane("op", ARRAY, op).scalar("pos", pos).show().step(COMPARE, "按位置回答查询。");
+            if (op[0] == 0) { // 按位置回答查询。
+                out.add(pos < 0 ? 0 : 1); // 存在时记录一。
+                //> __view.begin("").scalar("pos", pos).lane("out", RESULT, out).show().step(INSERT, "存在时记录一。");
+            }
+            if (op[0] == 1 && pos < 0) { // 只添加尚未存在的键。
+                chain.add(key); // 向此桶追加新键。
+                //> __view.begin("").lane("chain", ARRAY, chain).scalar("key", key).show().step(INSERT, "向此桶追加新键。");
+            }
+            if (op[0] == 2 && pos >= 0) { // 只删除实际找到的键。
+                chain.remove(pos); // 其他键保持不变。
+                //> __view.begin("").lane("chain", ARRAY, chain).scalar("key", key).scalar("pos", pos).show().step(DELETE, "其他键保持不变。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回所有查询结果。");
+        return out; // 返回所有查询结果。
+    }

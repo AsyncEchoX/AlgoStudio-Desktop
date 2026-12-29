@@ -1,0 +1,62 @@
+name=组合总和 III · 递增元组的字典序后继
+topics=技巧
+lc=216
+slug=combination-sum-iii
+difficulty=2
+format=第一行输入选择个数 k，第二行输入目标和 n，输出按字典序排列的所有升序组合。
+scene=从 1、2、9 出发，手算下一个三元组，观察为什么改变中间一位之后需要把末位重置为四。
+pre=第 i 位后面还需预留 k−1−i 个更大的数，因此该位最大只能取 10−k+i。
+idea=用最小的 k 个数启动枚举。每次检查总和，再从右向左寻找可以增加的位置，将它加一，尾部重置为紧随其后的连续整数。
+proof=末尾已到各自上界的部分无法单独变大。最右可行位增加一、再取最小后缀，恰好得到严格更大的最小组合。初始和结束组合分别是全局最小和最大，因此不会遗漏。
+vars=path 保存递增元组，sum 是当前总和，pos 指向待进位的位置，ans 保存命中结果。
+invariant=每轮开始时 path 严格递增且各位不超上界，所有字典序更小的组合已检验一次。
+time=O(k·C(9,k))，每个组合的求和、进位和复制各至多扫描 k 项。
+space=O(k)，暂存当前组合，另外输出 R 组结果需要 O(kR) 空间。
+boundary=k 等于九时只有一个组合。整组达到上界时 pos 会减到负一，不能再用作下标。
+mistakes=进位后若保留原后缀，就会遗漏字典序较小但仍然可行的后续组合。
+pitch=我用递增元组代替逐个试数字。每轮找出能加一的最右位置，后面的数接着连续填写，自然按字典序枚举。
+template=public List<List<Integer>> combinationSum3(int k, int n) {\n    List<List<Integer>> ans = new ArrayList<>();\n    List<Integer> path = new ArrayList<>();\n    for (int i = 1; i <= k; ++i) {\n        path.add(i);\n    }\n    boolean more = true;\n    while (more) {\n        int sum = 0;\n        for (int x : path) {\n            sum += x;\n        }\n        if (sum == n) {\n            ans.add(new ArrayList<>(path));\n        }\n        int pos = k - 1;\n        while (pos >= 0 && path.get(pos) == 10 - k + pos) {\n            --pos;\n        }\n        more = pos >= 0;\n        if (more) {\n            path.set(pos, path.get(pos) + 1);\n            for (int i = pos + 1; i < k; ++i) {\n                path.set(i, path.get(i - 1) + 1);\n            }\n        }\n    }\n    return ans;\n}
+case=3|9 => [[1, 2, 6], [1, 3, 5], [2, 3, 4]]
+case=3|7 => [[1, 2, 4]]
+case=4|1 => []
+case=9|45 => [[1, 2, 3, 4, 5, 6, 7, 8, 9]]
+run=int a=in.range(in.num(),2,9); int b=in.range(in.num(),1,60); return s.combinationSum3(a, b);
+%%
+    public List<List<Integer>> combinationSum3(int k, int n) { // 递增元组的字典序后继。
+        List<List<Integer>> ans = new ArrayList<>(); // 记录满足个数与总和的组合。
+        //> t.row("参数",new int[]{k,n}).var("k",k).var("n",n).step(START,"记录满足个数与总和的组合。");
+        List<Integer> path = new ArrayList<>(); // 准备可重复更新的组合。
+        for (int i = 1; i <= k; ++i) { // 从一开始填充最小组合。
+            path.add(i); // 依次加入递增数字。
+            //> t.row("当前组合",path).step(WRITE,"依次加入递增数字。");
+        }
+        boolean more = true; // 至少有一个候选组合。
+        while (more) { // 检查当前组合。
+            int sum = 0; // 从零开始求和。
+            for (int x : path) { // 遍历已选数字。
+                sum += x; // 累加每个数字。
+            }
+            //< t.var("sum",sum).quiz("这个组合符合总和要求吗？",sum==n,"组合已含指定个数的不同数字，只需检查和。").step(COMPARE,"比较组合和与目标。");
+            if (sum == n) { // 比较组合和与目标。
+                ans.add(new ArrayList<>(path)); // 复制当前组合，防止后续修改影响已有结果。
+                //> t.row("已选",path).var("组合数",ans.size()).step(WRITE,"复制当前组合，防止后续修改影响已有结果。");
+            }
+            int pos = k - 1; // 从最后一个位置尝试进位。
+            //> t.use("当前组合").focus(pos).step(MOVE_POINTER,"从最后一个位置尝试进位。");
+            while (pos >= 0 && path.get(pos) == 10 - k + pos) { // 跳过已达到上界的位置。
+                --pos; // 向左寻找可增加的位置。
+                //> t.var("pos",pos).step(MOVE_POINTER,"向左寻找可增加的位置。");
+            }
+            more = pos >= 0; // 所有位置都不能增加时结束。
+            if (more) { // 构造紧邻的下一个组合。
+                path.set(pos, path.get(pos) + 1); // 增加最右侧可进位的数字。
+                //> t.row("当前组合",path).focus(pos).step(WRITE,"增加最右侧可进位的数字。");
+                for (int i = pos + 1; i < k; ++i) { // 依次重置后面的各位。
+                    path.set(i, path.get(i - 1) + 1); // 取比前一位大一的最小值。
+                    //> t.row("当前组合",path).focus(i).deps(i-1).step(WRITE,"取比前一位大一的最小值。");
+                }
+            }
+        }
+        //< t.var("组合数",ans.size()).step(RETURN_FUNCTION,"按访问顺序返回全部组合。");
+        return ans; // 按访问顺序返回全部组合。
+    }

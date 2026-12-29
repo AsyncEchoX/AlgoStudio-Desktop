@@ -1,0 +1,96 @@
+name=滑动谜题 · 棋盘单向广搜
+topics=图论
+format=输入一行棋盘，行内空格分隔、两行用分号隔开。输出最少回合数或 -1。
+lc=773
+slug=sliding-puzzle
+difficulty=3
+boundary=矩阵必须恰好两行三列，六个位置各填一个不同的 0 至 5 的整数。已是目标时返回 0，换行处不能左右跨越。
+scene=把一块数字滑入空格得到一个新棋盘，观察队列从一步到多步的出队顺序。
+pre=无权图中队列能按与起点的距离逐层展开。六个位置足够用六位字符串唯一编码。
+idea=忽略空位计算逆序数，奇数时直接判无解。其余情况从当前棋盘入队，记录每个首次发现的棋盘所需步数，直到取出目标。
+proof=横移不改变非零数字次序，竖移跨过两个数字，故逆序奇偶保持不变。每条有效边都对应一次交换。按队列顺序，距离较短的棋盘先扩展，首次发现时路径最短。穷尽仍未到目标则不可达。
+vars=q 存待展开棋盘，dist 记录最少交换次数，hole 为空位的一维编号。
+invariant=每次取出的棋盘距离非递减，队内所有棋盘都有距离记录，重复到达不会改变最短距离。
+time=O(V + E)。V 为棋盘总数，E 为有效交换的数量，六格串长固定，查表按平均常数计。
+space=O(V)。每种排列只记录一次距离，最多有 720 种排列。
+mistakes=第二格和第三格按零起算恰好分居两行，不是相邻位置。入队时就标记距离才能避免循环。
+pitch=我为每个空位编号列出可换的邻居，从起点按步数递增地枚举新棋盘，取出目标时直接读距离。
+template=public int slidingPuzzle(int[][] board) {\n    String initial = "";\n    for (int k = 0; k < 6; ++k) {\n        initial += board[k / 3][k % 3];\n    }\n    int inv = 0;\n    for (int i = 1; i < 6; ++i) {\n        for (int j = 0; j < i; ++j) {\n            if (initial.charAt(i) != '0' && initial.charAt(j) > initial.charAt(i)) {\n                inv += 1;\n            }\n        }\n    }\n    if (inv % 2 != 0) {\n        return -1;\n    }\n    int[][] next = {{1,3},{0,2,4},{1,5},{0,4},{1,3,5},{2,4}};\n    Deque<String> q = new ArrayDeque<>(List.of(initial));\n    Map<String,Integer> dist = new HashMap<>();\n    dist.put(initial, 0);\n    while (!q.isEmpty()) {\n        String state = q.removeFirst();\n        int steps = dist.get(state);\n        if (state.equals("123450")) {\n            return steps;\n        }\n        int hole = state.indexOf('0');\n        for (int p : next[hole]) {\n            char[] a = state.toCharArray();\n            a[hole] = a[p];\n            a[p] = '0';\n            String child = new String(a);\n            if (!dist.containsKey(child)) {\n                dist.put(child,steps+1);\n                q.addLast(child);\n            }\n        }\n    }\n    return -1;\n}
+case=1 2 3;4 0 5 => 1
+case=1 2 3;4 5 0 => 0
+case=1 2 3;5 4 0 => -1
+case=4 1 2;5 0 3 => 5
+case=3 2 4;1 5 0 => 14
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 3 && a[0].length <= 3, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 5); in.check(a.length==2 && a[0].length==3 && Arrays.stream(a).flatMapToInt(Arrays::stream).distinct().count()==6,"需要六个不同数字。");  return s.slidingPuzzle(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int slidingPuzzle(int[][] board) { // 忽略空位计算逆序数，奇数时直接判无解。其余情况从当前棋盘入队，记录每个首次发现的棋盘所需步数，直到取出目标。
+        //< __view.begin("").grid("board",board).show().quiz("棋盘有几列？", board[0].length, "列数决定上下移动的跨度。").step(START, "把一块数字滑入空格得到一个新棋盘，观察队列从一步到多步的出队顺序。");
+        String initial = ""; // 准备按行记录棋盘。
+        //> __view.begin("").grid("board",board).lane("initial",STRING,initial).show().step(UPDATE_VARIABLE, "准备按行记录棋盘。");
+        for (int k = 0; k < 6; ++k) { // 逐个读取六个位置。
+        //> __view.begin("").scalar("k",k).lane("initial",STRING,initial).show().step(ENTER_LOOP, "逐个读取六个位置。");
+            initial += board[k / 3][k % 3]; // 保留空位所在的精确位置。
+            //> __view.begin("").scalar("k",k).lane("initial",STRING,initial).show().quiz("已经写了几个字符？", initial.length(), "每次追加一个数字。").step(UPDATE_VARIABLE, "保留空位所在的精确位置。");
+        }
+        int inv = 0; // 统计非零数字之间的逆序。
+        //> __view.begin("").lane("initial",STRING,initial).scalar("inv",inv).show().step(UPDATE_VARIABLE, "统计非零数字之间的逆序。");
+        for (int i = 1; i < 6; ++i) { // 选右端数字。
+        //> __view.begin("").lane("initial",STRING,initial,"i",i).scalar("inv",inv).show().step(ENTER_LOOP, "选右端数字。");
+            for (int j = 0; j < i; ++j) { // 比较更靠左的数字。
+            //> __view.begin("").lane("initial",STRING,initial,"i",i,"j",j).scalar("inv",inv).show().step(ENTER_LOOP, "比较更靠左的数字。");
+                //< __view.begin("").lane("initial",STRING,initial,"i",i,"j",j).scalar("inv",inv).show().step(COMPARE, "跳过空位，检查是否前大后小。");
+                if (initial.charAt(i) != '0' && initial.charAt(j) > initial.charAt(i)) { // 跳过空位，检查是否前大后小。
+                    inv += 1; // 增加一对逆序。
+                    //> __view.begin("").scalar("inv",inv).show().step(UPDATE_VARIABLE, "增加一对逆序。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("inv",inv).show().step(COMPARE, "交换无法改变非零逆序数的奇偶。");
+        if (inv % 2 != 0) { // 交换无法改变非零逆序数的奇偶。
+            //< __view.begin("").scalar("inv",inv).show().step(RETURN_FUNCTION, "奇偶与目标不同，无法到达。");
+            return -1; // 奇偶与目标不同，无法到达。
+        }
+        int[][] next = {{1,3},{0,2,4},{1,5},{0,4},{1,3,5},{2,4}}; // 按空格位置列出合法邻居。
+        //> __view.begin("").lane("initial",STRING,initial).show().step(UPDATE_VARIABLE, "按空格位置列出合法邻居。");
+        Deque<String> q = new ArrayDeque<>(List.of(initial)); // 将起始棋盘放入队列。
+        //> __view.begin("").lane("initial",STRING,initial).show().step(UPDATE_VARIABLE, "将起始棋盘放入队列。");
+        Map<String,Integer> dist = new HashMap<>(); // 建立棋盘距离表。
+        //> __view.begin("").lane("initial",STRING,initial).show().step(UPDATE_VARIABLE, "建立棋盘距离表。");
+        dist.put(initial, 0); // 起点距离为零。
+        //> __view.begin("").lane("initial",STRING,initial).show().step(UPDATE_VARIABLE, "起点距离为零。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("initial",STRING,initial).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            String state = q.removeFirst(); // 取出距离最小的待扩展棋盘。
+            //> __view.begin("").lane("state",STRING,state).show().step(UPDATE_VARIABLE, "取出距离最小的待扩展棋盘。");
+            int steps = dist.get(state); // 读取到达它所用的最少步数。
+            //> __view.begin("").lane("state",STRING,state).scalar("steps",steps).show().step(UPDATE_VARIABLE, "读取到达它所用的最少步数。");
+            //< __view.begin("").lane("state",STRING,state).scalar("steps",steps).show().step(COMPARE, "检查是否已经排列完成。");
+            if (state.equals("123450")) { // 检查是否已经排列完成。
+                //< __view.begin("").scalar("steps",steps).show().step(RETURN_FUNCTION, "首次取出目标，返回最短距离。");
+                return steps; // 首次取出目标，返回最短距离。
+            }
+            int hole = state.indexOf('0'); // 定位空位。
+            //> __view.begin("").lane("state",STRING,state,"hole",hole).scalar("steps",steps).show().step(UPDATE_VARIABLE, "定位空位。");
+            for (int p : next[hole]) { // 枚举一个能滑入空位的数字。
+            //> __view.begin("").lane("state",STRING,state,"hole",hole,"p",p).scalar("steps",steps).show().step(ENTER_LOOP, "枚举一个能滑入空位的数字。");
+                char[] a = state.toCharArray(); // 复制棋盘，避免修改其他方向的起点。
+                //> __view.begin("").lane("state",STRING,state,"hole",hole,"p",p).show().step(UPDATE_VARIABLE, "复制棋盘，避免修改其他方向的起点。");
+                a[hole] = a[p]; // 将相邻数字移入空位。
+                //> __view.begin("").lane("a",ARRAY,a,"hole",hole,"p",p).show().step(WRITE, "将相邻数字移入空位。");
+                a[p] = '0'; // 原位置变为空位。
+                //> __view.begin("").lane("a",ARRAY,a,"hole",hole,"p",p).show().step(WRITE, "原位置变为空位。");
+                String child = new String(a); // 编码相邻棋盘。
+                //> __view.begin("").lane("child",STRING,child).scalar("steps",steps).show().step(UPDATE_VARIABLE, "编码相邻棋盘。");
+                //< __view.begin("").lane("child",STRING,child).scalar("steps",steps).show().step(COMPARE, "只在首次到达时记录。");
+                if (!dist.containsKey(child)) { // 只在首次到达时记录。
+                    dist.put(child,steps+1); // 子棋盘比父棋盘多走一步。
+                    //> __view.begin("").lane("child",STRING,child).scalar("steps",steps).show().step(UPDATE_VARIABLE, "子棋盘比父棋盘多走一步。");
+                    q.addLast(child); // 排到本层剩余棋盘的后面。
+                    //> __view.begin("").lane("child",STRING,child).show().step(ENQUEUE, "排到本层剩余棋盘的后面。");
+                }
+            }
+        }
+        //< __view.begin("").lane("initial",STRING,initial).show().step(RETURN_FUNCTION, "搜索穷尽仍未接通。");
+        return -1; // 搜索穷尽仍未接通。
+    }

@@ -1,0 +1,62 @@
+name=两数之和 IV - 输入 BST · 栈遍历与补数集合
+topics=二叉树
+format=第一行输入层序树，空位用 null，空树写 []。第二行输入目标，输出 true 或 false。
+boundary=至多 63 个层序位置，中序严格递增。键和目标均为有符号 32 位整数。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic boolean findTarget(TreeNode root, int k) {\n    Set<Long> seen = new LinkedHashSet<>();\n    List<TreeNode> stack = new ArrayList<>();\n    if (root != null) {\n        stack.add(root);\n    }\n    while (!stack.isEmpty()) {\n        TreeNode node = stack.removeLast();\n        long need = (long) k - node.val;\n        if (seen.contains(need)) {\n            return true;\n        }\n        seen.add((long) node.val);\n        for (TreeNode child : new TreeNode[]{node.right, node.left}) {\n            if (child != null) {\n                stack.add(child);\n            }\n        }\n    }\n    return false;\n}
+lc=653
+difficulty=1
+slug=two-sum-iv-input-is-a-bst
+scene=先访问根 5，检查到达节点 4 时，集合中是否已有配对的另一个键。
+pre=两个数相加等于目标，等价于其中一个是目标减去另一个。
+idea=利用栈遍历节点，每次先查已有集合是否包含补数，未命中再加入当前键。
+proof=若配对存在，较晚访问的一方必能在集合中找到先前的一方。先查后存保证不会把当前节点同时当成两个操作数。
+vars=stack 保存待访问节点，seen 是已经访问的键集合，need 为所需补数。
+invariant=每次检查时，集合只包含先前访问的节点。
+time=平均 O(n)。每个节点进行常数次哈希操作，极端冲突时可达 O(n²)。
+space=O(n)。显式栈与集合至多保存线性数量的项。
+mistakes=补数可能越过单个键的取值范围，减法应在宽整数上进行。
+pitch=我不依赖遍历顺序，遇到每个节点先查差值，之后再登记自己。
+case=5 3 6 2 4 null 7|9 => true
+case=5|10 => false
+case=[]|1 => false
+case=0 -2147483648 2147483647|-1 => true
+case=1 null 2147483647|-2147483648 => false
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> todo = new ArrayList<>(); Solution.TreeNode scan = root; List<Integer> ordered = new ArrayList<>(); while (scan != null || todo.size() > 0) {     while (scan != null) {         todo.add(scan);         scan = scan.left;     }     scan = todo.getLast();     todo.removeLast();     in.check(ordered.size() == 0 || ordered.getLast() < scan.val, "请输入中序严格递增的二叉搜索树。");     ordered.add(scan.val);     scan = scan.right; }  return s.findTarget(root, in.num());
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean findTarget(TreeNode root, int k) { // 选择两个不同节点。
+        //< __view.begin("").node("root", root).scalar("k", k).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "集合暂时为空。");
+        Set<Long> seen = new LinkedHashSet<>(); // 集合暂时为空。
+        List<TreeNode> stack = new ArrayList<>(); // 准备遍历栈。
+        if (root != null) { // 空树无需遍历。
+            stack.add(root); // 根先入栈。
+            //> __view.begin("").node("root", root).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "根先入栈。");
+        }
+        while (!stack.isEmpty()) { // 每次访问一个节点。
+            TreeNode node = stack.removeLast(); // 取得栈顶。
+            //> __view.begin("").node("node", node).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "取得栈顶。");
+            long need = (long) k - node.val; // 计算补数。
+            //> __view.begin("").node("node", node).scalar("need", need).lane("seen", HASH, seen).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("补数已出现吗？", seen.contains(need), "计算补数。").step(WRITE, "计算补数。");
+            //< __view.begin("").scalar("need", need).lane("seen", HASH, seen).show().step(COMPARE, "核对先前节点。");
+            if (seen.contains(need)) { // 核对先前节点。
+                //< __view.begin("").scalar("need", need).lane("seen", HASH, seen).show().step(RETURN_FUNCTION, "找到了不同节点。");
+                return true; // 找到了不同节点。
+            }
+            seen.add((long) node.val); // 未命中才登记自身。
+            //> __view.begin("").node("node", node).lane("seen", HASH, seen).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(INSERT, "未命中才登记自身。");
+            for (TreeNode child : new TreeNode[]{node.right, node.left}) { // 先压右再压左。
+                if (child != null) { // 跳过空链接。
+                    stack.add(child); // 安排访问非空孩子。
+                    //> __view.begin("").node("child", child).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "安排访问非空孩子。");
+                }
+            }
+        }
+        //< __view.begin("").lane("seen", HASH, seen).show().step(RETURN_FUNCTION, "所有节点都已检查。");
+        return false; // 所有节点都已检查。
+    }

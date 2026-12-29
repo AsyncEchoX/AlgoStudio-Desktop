@@ -1,0 +1,46 @@
+name=设计哈希集合 · 有限键域直接寻址
+topics=哈希表
+format=一行输入操作，各操作用分号分隔。1 键表示添加，2 键表示删除，0 键表示查询。按次序输出查询结果，存在为 1，否则为 0。
+boundary=最多 48 次操作，键在 0 至 1000000 之间。没有操作时写 []。
+template=public List<Integer> simulate(int[][] ops) {\n    List<Integer> out = new ArrayList<>();\n    boolean[] present = new boolean[1000001];\n    for (int[] op : ops) {\n        int key = op[1];\n        boolean before = present[key];\n        if (op[0] == 0) {\n            out.add(before ? 1 : 0);\n        } else {\n            present[key] = op[0] == 1;\n        }\n    }\n    return out;\n}
+lc=705
+difficulty=1
+slug=design-hashset
+scene=观察键零和键一百万对应的两个位置，检查重复写入同一位置的效果。
+pre=键范围有限时，可以直接把键值看作下标。
+idea=分配布尔标记数组。添加置真，删除置假，查询读取该位置。
+proof=每个合法键对应唯一位置，写入只影响自身。同一个标记反复置为相同值不会产生额外副本。
+vars=present 标记所有键，key 为当前下标，before 为操作前的状态。
+invariant=处理前缀指令后，每个标记都等价于该键当前是否存在。
+time=O(U+n)。初始化 U 个标记，之后 n 次操作各用常数时间。
+space=O(U)。为一百万零一个可能的键都保留标记。
+mistakes=最大下标等于一百万，因此数组长度必须再加一。查询不能改变标记。
+pitch=我用已知的键范围换取稳定的常数访问时间，代价是即便只有一个键也要初始化整张表。
+case=1 1;1 18;0 1;2 1;0 1;0 18 => [1, 0, 1]
+case=[] => []
+case=1 0;1 0;2 0;0 0 => [0]
+case=2 7;0 7;1 1000000;0 1000000 => [0, 1]
+run=int[][] a=in.grid(); in.check(a.length<=48,"至多 48 项。"); for(int[] p:a) in.check(p.length==2 && p[0]>=0 && p[0]<=2 && p[1]>=0 && p[1]<=1000000,"操作或键无效。"); return s.simulate(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> simulate(int[][] ops) { // 从空集合执行指令。
+        //< __view.begin("").grid("ops", ops).show().step(START, "只有查询产生输出。");
+        List<Integer> out = new ArrayList<>(); // 只有查询产生输出。
+        boolean[] present = new boolean[1000001]; // 每个合法键都有一个初始为假的位置。
+        for (int[] op : ops) { // 按序处理所有指令。
+            int key = op[1]; // 键就是表中下标。
+            //> __view.begin("").lane("op", ARRAY, op).scalar("key", key).show().step(READ, "键就是表中下标。");
+            boolean before = present[key]; // 读取操作前的状态。
+            //> __view.begin("").lane("op", ARRAY, op).scalar("key", key).scalar("before", before).show().quiz("当前键已经在集合中吗？", before, "读取操作前的状态。").step(READ, "读取操作前的状态。");
+            //< __view.begin("").lane("op", ARRAY, op).scalar("before", before).show().step(COMPARE, "查询操作只读。");
+            if (op[0] == 0) { // 查询操作只读。
+                out.add(before ? 1 : 0); // 输出已记录的状态。
+                //> __view.begin("").scalar("key", key).scalar("before", before).lane("out", RESULT, out).show().step(INSERT, "输出已记录的状态。");
+            } else { // 添加与删除都直接覆盖标记。
+                present[key] = op[0] == 1; // 添加置真，删除置假。
+                //> __view.begin("").lane("op", ARRAY, op).scalar("key", key).scalar("before", before).show().step(WRITE, "添加置真，删除置假。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回查询序列。");
+        return out; // 返回查询序列。
+    }

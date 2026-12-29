@@ -1,0 +1,93 @@
+name=匹配子序列的单词数 · 位置索引与二分
+topics=字符串
+format=首行输入主串，次行以空格分隔输入单词。输出匹配的项数。
+lc=792
+slug=number-of-matching-subsequences
+difficulty=2
+boundary=主串长度 1 至 40，列表包含 1 至 16 个单词，每个长度 1 至 12。仅用小写英文字母。相同位置不能在同一次匹配中重复使用。
+scene=把主串中字母的位置分组，尝试为单词里连续两个相同字母选出不同位置。
+pre=同一字母的位置按从左到右的顺序自然有序，可以二分查找第一个严格大于上次选择的位置。
+idea=先建二十六张位置表。逐词重置上次位置，对每个字符二分出最早可用的下标，无法找到就结束本词。
+proof=若存在合法选择，改用不晚于它的最早位置不会减少后续选择。逐字应用可知，贪心匹配失败时任意其他方案也无法完成。
+vars=pos 按字母保存位置，last 是最近一次选中的下标，left 和 right 界定二分区间，matched 是成功选出的字符数。
+invariant=二分时左边界以前的位置都不大于 last，右边界及之后的位置都严格大于它。
+time=O(n + L log(n + 1))。主串长 n，建表一次，所有单词共 L 个字符，每个字符至多二分一次。
+space=O(n)。各表合计 n 个位置，另有固定大小的字母表。
+mistakes=相等的下标也必须排除，否则只有一个字母的主串可以错误地匹配重复字符。
+pitch=我先按字母分组保存有序下标，再为每个单词字符找到严格靠后的第一个位置，能全部找到就计数。
+template=public int numMatchingSubseq(String text, String[] words) {\n    int n = text.length();\n    List<List<Integer>> pos = new ArrayList<>();\n    for (int i = 0; i < 26; ++i) {\n        pos.add(new ArrayList<>());\n    }\n    for (int i = 0; i < n; ++i) {\n        pos.get(text.charAt(i)-'a').add(i);\n    }\n    int total = 0;\n    for (String word : words) {\n        int matched = 0;\n        int size = word.length();\n        int last = -1;\n        while (matched < size) {\n            List<Integer> a = pos.get(word.charAt(matched)-'a');\n            int left = 0;\n            int right = a.size();\n            while (left < right) {\n                int mid = (left + right) / 2;\n                if (a.get(mid) <= last) {\n                    left = mid + 1;\n                }\n                else {\n                    right = mid;\n                }\n            }\n            if (left == a.size()) {\n                break;\n            }\n            last = a.get(left);\n            matched += 1;\n        }\n        if (matched == size) {\n            total += 1;\n        }\n    }\n    return total;\n}
+case=abcde|a bb acd ace => 3
+case=a|a a aa => 2
+case=abc|ca d => 0
+case=aaaa|aa aaaa aaaaa => 2
+case=baa|ba ab aa => 2
+run=String t = in.line(); String[] w = in.words(); in.check(t.matches("[a-z]{1,40}") && w.length >= 1 && w.length <= 16,"需要小写串和单词表。"); for(String x : w) in.check(x.matches("[a-z]{1,12}"),"需要小写单词。"); return s.numMatchingSubseq(t,w);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numMatchingSubseq(String text, String[] words) { // 先建二十六张位置表。逐词重置上次位置，对每个字符二分出最早可用的下标，无法找到就结束本词。
+        //< __view.begin("").lane("text",STRING,text).lane("words",ARRAY,words).show().quiz("输入了几个单词？", words.length, "重复项也要计入。").step(START, "把主串中字母的位置分组，尝试为单词里连续两个相同字母选出不同位置。");
+        int n = text.length(); // 读取字符串长度。
+        //> __view.begin("").lane("text",STRING,text).scalar("n",n).show().quiz("字符串有多少个字符？", n, "每个字母占一个位置。").step(UPDATE_VARIABLE, "读取字符串长度。");
+        List<List<Integer>> pos = new ArrayList<>(); // 准备按字母分组。
+        //> __view.begin("").lane("text",STRING,text).show().step(UPDATE_VARIABLE, "准备按字母分组。");
+        for (int i = 0; i < 26; ++i) { // 每个小写字母分配一组。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "每个小写字母分配一组。");
+            pos.add(new ArrayList<>()); // 加入空的位置表。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "加入空的位置表。");
+        }
+        for (int i = 0; i < n; ++i) { // 按下标递增次序读取主串。
+        //> __view.begin("").lane("text",STRING,text,"i",i).show().step(ENTER_LOOP, "按下标递增次序读取主串。");
+            pos.get(text.charAt(i)-'a').add(i); // 追加到对应字母的有序表。
+            //> __view.begin("").lane("text",STRING,text,"i",i).lane("pos",ARRAY,pos).show().step(UPDATE_VARIABLE, "追加到对应字母的有序表。");
+        }
+        int total = 0; // 初始没有成功的单词。
+        //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "初始没有成功的单词。");
+        for (String word : words) { // 独立匹配列表的下一项。
+        //> __view.begin("").lane("word",STRING,word).scalar("total",total).show().step(ENTER_LOOP, "独立匹配列表的下一项。");
+            int matched = 0; // 每个单词从头匹配。
+            //> __view.begin("").lane("word",STRING,word).scalar("matched",matched).show().step(UPDATE_VARIABLE, "每个单词从头匹配。");
+            int size = word.length(); // 确定单词需要的字符数。
+            //> __view.begin("").lane("word",STRING,word).scalar("size",size).show().step(UPDATE_VARIABLE, "确定单词需要的字符数。");
+            int last = -1; // 首字符允许从下标零开始。
+            //> __view.begin("").lane("word",STRING,word).scalar("last",last).show().step(UPDATE_VARIABLE, "首字符允许从下标零开始。");
+            while (matched < size) { // 继续寻找下一个字母。
+            //> __view.begin("").lane("word",STRING,word,"matched",matched).scalar("last",last).show().step(ENTER_LOOP, "继续寻找下一个字母。");
+                List<Integer> a = pos.get(word.charAt(matched)-'a'); // 读取该字符的出现位置。
+                //> __view.begin("").lane("word",STRING,word,"matched",matched).lane("a",ARRAY,a).scalar("last",last).show().step(UPDATE_VARIABLE, "读取该字符的出现位置。");
+                int left = 0; // 左边界从零开始。
+                //> __view.begin("").lane("a",ARRAY,a,"left",left).show().step(UPDATE_VARIABLE, "左边界从零开始。");
+                int right = a.size(); // 右边界为表尾之后。
+                //> __view.begin("").lane("a",ARRAY,a,"left",left,"right",right).scalar("last",last).show().step(UPDATE_VARIABLE, "右边界为表尾之后。");
+                while (left < right) { // 缩小尚未分类的区间。
+                //> __view.begin("").lane("a",ARRAY,a,"left",left,"right",right).scalar("last",last).show().step(ENTER_LOOP, "缩小尚未分类的区间。");
+                    int mid = (left + right) / 2; // 检查区间中点。
+                    //> __view.begin("").lane("a",ARRAY,a,"mid",mid).scalar("last",last).show().step(UPDATE_VARIABLE, "检查区间中点。");
+                    //< __view.begin("").lane("a",ARRAY,a,"mid",mid).scalar("last",last).show().step(COMPARE, "该位置已经过时或已用。");
+                    if (a.get(mid) <= last) { // 该位置已经过时或已用。
+                        left = mid + 1; // 排除中点及其左边。
+                        //> __view.begin("").lane("a",ARRAY,a,"left",left,"right",right).scalar("last",last).show().step(UPDATE_VARIABLE, "排除中点及其左边。");
+                    }
+                    else { // 中点还可能是最早可用位置。
+                        right = mid; // 保留中点，继续向左找。
+                        //> __view.begin("").lane("a",ARRAY,a,"left",left,"right",right).scalar("last",last).show().step(UPDATE_VARIABLE, "保留中点，继续向左找。");
+                    }
+                }
+                //< __view.begin("").lane("a",ARRAY,a,"left",left).scalar("last",last).show().step(COMPARE, "越过表尾表示不存在可用位置。");
+                if (left == a.size()) { // 越过表尾表示不存在可用位置。
+                    //< __view.begin("").lane("word",STRING,word).scalar("matched",matched).show().step(EXIT_LOOP, "本词无法匹配。");
+                    break; // 本词无法匹配。
+                }
+                last = a.get(left); // 选取最早可用位置。
+                //> __view.begin("").lane("a",ARRAY,a,"left",left).scalar("last",last).show().step(UPDATE_VARIABLE, "选取最早可用位置。");
+                matched += 1; // 成功匹配一个新字符。
+                //> __view.begin("").lane("word",STRING,word).scalar("matched",matched).show().step(UPDATE_VARIABLE, "成功匹配一个新字符。");
+            }
+            //< __view.begin("").lane("word",STRING,word).scalar("matched",matched).scalar("size",size).show().step(COMPARE, "是否已经匹配整个单词？");
+            if (matched == size) { // 是否已经匹配整个单词？
+                total += 1; // 计入当前这一项。
+                //> __view.begin("").lane("word",STRING,word).scalar("total",total).show().step(UPDATE_VARIABLE, "计入当前这一项。");
+            }
+        }
+        //< __view.begin("").scalar("total",total).show().step(RETURN_FUNCTION, "返回全部成功项数。");
+        return total; // 返回全部成功项数。
+    }

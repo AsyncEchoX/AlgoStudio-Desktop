@@ -1,0 +1,54 @@
+name=拼车 · 站点差分
+topics=数组与双指针
+format=首行每组按人数、起点、终点输入，数字以空格分隔，组间用分号。第二行输入容量，输出 true 或 false。
+lc=1094
+slug=car-pooling
+difficulty=2
+boundary=行程数为 1 至 16，每组人数和总容量均为 1 至 100。位置为 0 至 30 的整数，上车位置严格小于下车位置。同站先下后上。
+scene=把同站下车的一组和上车的一组放进同一个变化量，查看净增加的人数。
+pre=半开区间包含起点而排除终点，在两端分别加减同一个量即可表示整段占用。
+idea=用每组人数分别增加起点差分和减少终点差分。再从西向东累加变化量，任何位置超过容量都返回假。
+proof=单个行程对前缀和的贡献在起点前为零，从起点开始等于人数，到终点后抵消。各行程贡献可以相加，所以每个前缀和恰是该位置离站人数，逐个验证就覆盖了全程。
+vars=delta 记录每站净变化，load 是当前车上人数，capacity 是可坐人数上限。
+invariant=处理完站点 p 后，load 等于所有覆盖 p 的行程人数之和，之前各站都已核对。
+time=O(n + U)。n 组行程分别更新两次，再扫过 U 个可能的位置。
+space=O(U)。只保存各站净变化，题设演示最多使用 31 个位置。
+mistakes=终点的扣减应当发生在终点本身。只在同站变化全部合并后判断容量。
+pitch=我把上车记成正数、下车记成负数。每站的前缀和就是离站人数，和座位数逐站比较。
+template=public boolean carPooling(int[][] trips, int capacity) {\n    int n = trips.length;\n    int[] delta = new int[31];\n    for (int i = 0; i < n; ++i) {\n        delta[trips[i][1]] += trips[i][0];\n        delta[trips[i][2]] -= trips[i][0];\n    }\n    int load = 0;\n    for (int p = 0; p < 31; ++p) {\n        load += delta[p];\n        if (load > capacity) {\n            return false;\n        }\n    }\n    return true;\n}
+case=2 1 5;3 3 7|4 => false
+case=2 1 5;3 3 7|5 => true
+case=2 0 5;3 5 8|3 => true
+case=1 29 30|1 => true
+case=2 0 1;2 0 1|3 => false
+run=int[][] a=in.grid(); int k=in.range(in.num(),1,100); in.check(a.length>0 && a.length<=16 && a[0].length==3,"需要行程三元组。"); for(int[] x:a) {in.range(x[0],1,100); in.range(x[1],0,29); in.range(x[2],x[1]+1,30);} return s.carPooling(a,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean carPooling(int[][] trips, int capacity) { // 用每组人数分别增加起点差分和减少终点差分。再从西向东累加变化量，任何位置超过容量都返回假。
+        //< __view.begin("").grid("trips",trips).show().quiz("每条记录有几个字段？", trips[0].length, "用第一条记录的列数判断。").step(START, "把同站下车的一组和上车的一组放进同一个变化量，查看净增加的人数。");
+        int n = trips.length; // 读取记录总数。
+        //> __view.begin("").grid("trips",trips).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int[] delta = new int[31]; // 为每个位置预留净变化量。
+        //> __view.begin("").lane("delta",ARRAY,delta).scalar("capacity",capacity).show().step(UPDATE_VARIABLE, "为每个位置预留净变化量。");
+        for (int i = 0; i < n; ++i) { // 取下一组乘客。
+        //> __view.begin("").grid("trips",trips,i,0).scalar("i",i).show().step(ENTER_LOOP, "取下一组乘客。");
+            delta[trips[i][1]] += trips[i][0]; // 起点登记上车人数。
+            //> __view.begin("").grid("trips",trips,i,1).lane("delta",ARRAY,delta).scalar("i",i).show().step(WRITE, "起点登记上车人数。");
+            delta[trips[i][2]] -= trips[i][0]; // 终点扣回相同人数。
+            //> __view.begin("").grid("trips",trips,i,2).lane("delta",ARRAY,delta).scalar("i",i).show().step(WRITE, "终点扣回相同人数。");
+        }
+        int load = 0; // 车辆最初为空。
+        //> __view.begin("").scalar("load",load).scalar("capacity",capacity).show().step(UPDATE_VARIABLE, "车辆最初为空。");
+        for (int p = 0; p < 31; ++p) { // 向东经过下一站。
+        //> __view.begin("").lane("delta",ARRAY,delta,"p",p).scalar("load",load).scalar("capacity",capacity).show().step(ENTER_LOOP, "向东经过下一站。");
+            load += delta[p]; // 合并同一站的上下车变化。
+            //> __view.begin("").lane("delta",ARRAY,delta,"p",p).scalar("load",load).scalar("capacity",capacity).show().step(UPDATE_VARIABLE, "合并同一站的上下车变化。");
+            //< __view.begin("").scalar("p",p).scalar("load",load).scalar("capacity",capacity).show().step(COMPARE, "满载合法，超过才失败。");
+            if (load > capacity) { // 满载合法，超过才失败。
+                //< __view.begin("").scalar("p",p).scalar("load",load).scalar("capacity",capacity).show().step(RETURN_FUNCTION, "发现超载位置，无法接送所有人。");
+                return false; // 发现超载位置，无法接送所有人。
+            }
+        }
+        //< __view.begin("").scalar("n",n).scalar("capacity",capacity).show().step(RETURN_FUNCTION, "没有位置超过座位数。");
+        return true; // 没有位置超过座位数。
+    }

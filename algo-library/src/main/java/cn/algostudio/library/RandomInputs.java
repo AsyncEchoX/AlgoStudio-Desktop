@@ -1668,6 +1668,48 @@ public final class RandomInputs {
             case "ct591-stack" -> line(values(length(),1,20));
             case "ct592-depth" -> "(".repeat(2)+"()".repeat(pick(1,5))+"))"+"()".repeat(pick(0,4));
             case "ct597-stack" -> { String p=random.nextBoolean()?"&":"|"; StringJoiner list=new StringJoiner(",",p+"(",")"); for(int i=0;i<6;i++) list.add(List.of("t","f","!(f)","&(f,t)","|(t,f)").get(pick(0,4))); yield list.toString(); }
+            default -> sample601(id);
+        };
+    }
+
+    private String sample601(String id) {
+        return switch (id) {
+            case "ct601-ugly-three" -> sample("ugly-three");
+            case "ct605-next" -> lines(pick(2,6),pick(6,30));
+            case "ct606-groups" -> {
+                int n=pick(3,8);
+                yield lines(line(values(n,1,25)),pick(1,n));
+            }
+            case "ct608-keep" -> lines(word("abc",length()),word("abc",length()));
+            case "ct602-delta" -> {
+                int[][] a = new int[pick(2, 6)][3];
+                for (int[] x : a) {
+                    x[0] = pick(1, 6);
+                    x[1] = pick(0, 9);
+                    x[2] = pick(x[1]+1, 12);
+                }
+                yield lines(grid(a), pick(4, 14));
+            }
+            case "ct604-meet" -> {
+                int[] a = {1, 2, 3, 4, 5, 0};
+                int[][] next = {{1,3},{0,2,4},{1,5},{0,4},{1,3,5},{2,4}};
+                int hole = 5;
+                for (int i = pick(1, 7); i > 0; i--) {
+                    int p = next[hole][pick(0, next[hole].length-1)];
+                    a[hole] = a[p];
+                    a[p] = 0;
+                    hole = p;
+                }
+                yield line(a[0],a[1],a[2]) + ";" + line(a[3],a[4],a[5]);
+            }
+            case "ct609-positions" -> {
+                var words = new StringJoiner(" ");
+                for (int i = length(); i > 0; i--) words.add(word("abcd", pick(1, 5)));
+                yield lines(word("abcd", 10), words);
+            }
+            case "ct603-order" -> lines(sample("bst-difference-stack"),pick(-10,30));
+            case "ct607-swap" -> lines(word("abcxyz",length()),pick(1,7));
+            case "ct610-chain" -> { int x=pick(1,90); yield "1 "+x+";1 "+(x+17)+";0 "+x+";2 "+x+";0 "+(x+17); }
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

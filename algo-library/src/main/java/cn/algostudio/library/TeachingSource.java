@@ -91,6 +91,8 @@ final class TeachingSource {
             case "ct568-dedup-letters-front" -> "dedup-letters-front";
             case "ct575-bst-difference-stack" -> "bst-difference-stack";
             case "ct575-bst-difference-bounds" -> "bst-difference-bounds";
+            case "ct601-ugly-three" -> "ugly-three";
+            case "ct601-ugly-min-heap" -> "ugly-min-heap";
             default -> id;
         };
     }

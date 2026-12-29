@@ -1,0 +1,50 @@
+name=最大平均值和的分组 · 前缀最优值与末组起点
+topics=动态规划
+lc=813
+slug=largest-sum-of-averages
+difficulty=2
+format=第一行输入正整数数组，第二行输入组数上限 k，输出双精度的最大平均值和。
+scene=把末组左端点从中间向右挪到最后一个九，观察前面各组的最佳总分与末组均值如何共同变化。
+pre=任意一段拆成两段后，原均值位于两段均值之间，新得分是两个正均值的和，一定增加。因此可以恰好分成 k 组。
+idea=先记录每个非空前缀分一组时的均值，再逐层增加组数。固定前缀长度和末组起点，用之前的最优分数加末段均值更新表格。
+proof=任意合法分法都有唯一末组。保留末组并将之前的各段替换成同样组数下的最优方案不会降低得分。枚举所有末组起点恰好包含最优解。
+vars=prefix 保存累加和，dp[g][i] 是前 i 项分成 g 组时的最大得分，j 是末组首下标，score 表示候选得分。
+invariant=计算第 g 层时上一层所有可行前缀都已算完。起点最小为 g−1，最大为 i−1，保证每组至少含一项。
+time=O(kn²)，每个组数和前缀长度组合最多比较 n 个末段起点。
+space=O(kn)，存储分组表以及长度为 n+1 的前缀和。
+boundary=只分一组时直接返回全体均值。每项单独分组时得分等于数组之和。
+mistakes=计算均值必须保留小数。若先做整数除法再转浮点数，已经损失的精度无法补回。
+pitch=正数让每次切分都有收益，所以我要分满 k 组。我枚举最后一段从哪里开始，再把它的均值加到前面少一组的最佳得分上。
+template=public double largestSumOfAverages(int[] nums, int k) {\n    int n = nums.length;\n    double[] prefix = new double[n + 1];\n    double[][] dp = new double[k + 1][n + 1];\n    for (int i = 1; i <= n; ++i) {\n        prefix[i] = prefix[i - 1] + nums[i - 1];\n        dp[1][i] = prefix[i] / i;\n    }\n    for (int g = 2; g <= k; ++g) {\n        for (int i = g; i <= n; ++i) {\n            for (int j = g - 1; j < i; ++j) {\n                double score = dp[g - 1][j] + (prefix[i] - prefix[j]) / (i - j);\n                dp[g][i] = Math.max(dp[g][i], score);\n            }\n        }\n    }\n    return dp[k][n];\n}
+case=9 1 2 3 9|3 => 20.0
+case=1 2 3 4 5 6 7|4 => 20.5
+case=1 2 4|1 => 2.3333333333333335
+case=3 5|2 => 8.0
+case=7|1 => 7.0
+run=int[] a=in.ints(); in.range(a.length,1,10); for(int z:a) in.range(z,1,10000); int b=in.range(in.num(),1,10); in.range(b,1,a.length); return s.largestSumOfAverages(a, b);
+%%
+    public double largestSumOfAverages(int[] nums, int k) { // 前缀最优值与末组起点。
+        int n = nums.length; // 读取正整数序列长度。
+        //> t.row("数组",nums).var("n",n).var("k",k).step(START,"读取正整数序列长度。");
+        double[] prefix = new double[n + 1]; // 前缀和从零起算并使用浮点数。
+        double[][] dp = new double[k + 1][n + 1]; // 下标分别表示组数和前缀长度。
+        //> t.grid("最优得分",dp,0,0).step(UPDATE_DP,"下标分别表示组数和前缀长度。");
+        for (int i = 1; i <= n; ++i) { // 枚举非空前缀。
+            prefix[i] = prefix[i - 1] + nums[i - 1]; // 累加新元素。
+            //> t.row("前缀和",prefix).focus(i).step(WRITE,"累加新元素。");
+            dp[1][i] = prefix[i] / i; // 一组时只有前缀本身。
+            //> t.grid("最优得分",dp,1,i).quiz("这一组含有几个数？",i,"整个前缀都属于同一组。").step(UPDATE_DP,"一组时只有前缀本身。");
+        }
+        for (int g = 2; g <= k; ++g) { // 增加一组。
+            for (int i = g; i <= n; ++i) { // 保证至少有足够的元素。
+                for (int j = g - 1; j < i; ++j) { // 枚举非空末组的起点。
+                    double score = dp[g - 1][j] + (prefix[i] - prefix[j]) / (i - j); // 合并前缀最佳得分和末组均值。
+                    //> t.use("数组").range(j,i).var("g",g).var("score",score).step(READ,"合并前缀最佳得分和末组均值。");
+                    dp[g][i] = Math.max(dp[g][i], score); // 记录当前最佳分割。
+                    //> t.grid("最优得分",dp,g,i,(g-1)*(n+1)+j).step(UPDATE_DP,"记录当前最佳分割。");
+                }
+            }
+        }
+        //< t.var("得分",dp[k][n]).step(RETURN_FUNCTION,"取完整序列分满组数的答案。");
+        return dp[k][n]; // 取完整序列分满组数的答案。
+    }

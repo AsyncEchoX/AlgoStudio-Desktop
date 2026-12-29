@@ -1,0 +1,52 @@
+name=最大平均值和的分组 · 按切点集合直接评分
+topics=技巧
+lc=813
+slug=largest-sum-of-averages
+difficulty=2
+format=第一行输入正整数数组，第二行输入组数上限 k，输出双精度的最大平均值和。
+scene=给五个数之间的四个缝隙标号，试着选择两个缝隙切开数组并逐段核算分数。
+pre=每个相邻元素之间的缝隙有切或不断两种选择。非空连续分组完全由选中的缝隙决定。
+idea=用二进制掩码枚举切点，留下切点个数小于 k 的集合。逐项累加，遇到切点或数组末尾时结算这一段的均值。
+proof=每种可行方案都能且只能用一个切点集合表示，实际组数等于切点数加一。枚举所有允许的集合并逐段计分，最大得分必来自其中。
+vars=mask 的第 i 位表示是否在下标 i 右侧切开，left 记录本组起点，sum 为本组和，score 累加已结算均值。
+invariant=每次结算时，本组恰好包含从 left 到当前下标的元素。重置后下一次累加从新组开头开始。
+time=O(n·2ⁿ)，最多枚举 2 的 n−1 次方个集合，各扫描 n 项。
+space=O(1)，切点可放入单个整数，额外只需要当前段和与累计得分。
+boundary=单元素时没有缝隙，仍要枚举空集合并结算唯一的一项。
+mistakes=最后一个元素右边没有可选切点。若忘记在数组末尾强制结算，就会丢掉最后一段。
+pitch=我枚举切开哪些缝隙，切点数加一就是组数。只对不超过限制的方案按从左到右顺序求均值和，再比较最高分。
+template=public double largestSumOfAverages(int[] nums, int k) {\n    int n = nums.length;\n    double best = 0.0;\n    for (int mask = 0; mask < (1 << (n - 1)); ++mask) {\n        if (Integer.bitCount(mask) < k) {\n            int left = 0;\n            double score = 0.0;\n            double sum = 0.0;\n            for (int i = 0; i < n; ++i) {\n                sum += nums[i];\n                if (i == n - 1 || (mask & (1 << i)) != 0) {\n                    score += sum / (i - left + 1);\n                    left = i + 1;\n                    sum = 0.0;\n                }\n            }\n            best = Math.max(best, score);\n        }\n    }\n    return best;\n}
+case=9 1 2 3 9|3 => 20.0
+case=1 2 3 4 5 6 7|4 => 20.5
+case=1 2 4|1 => 2.3333333333333335
+case=3 5|2 => 8.0
+case=7|1 => 7.0
+run=int[] a=in.ints(); in.range(a.length,1,10); for(int z:a) in.range(z,1,10000); int b=in.range(in.num(),1,10); in.range(b,1,a.length); return s.largestSumOfAverages(a, b);
+%%
+    public double largestSumOfAverages(int[] nums, int k) { // 按切点集合直接评分。
+        int n = nums.length; // 读取正整数序列长度。
+        //> t.row("数组",nums).var("n",n).var("k",k).step(START,"读取正整数序列长度。");
+        double best = 0.0; // 正数保证任一合法得分大于零。
+        for (int mask = 0; mask < (1 << (n - 1)); ++mask) { // 枚举相邻项之间的切点。
+            if (Integer.bitCount(mask) < k) { // 切点数必须小于组数上限。
+                int left = 0; // 从第一项开始新组。
+                //> t.var("mask",Integer.toBinaryString(mask)).quiz("这个方案分成几组？",Integer.bitCount(mask)+1,"每切开一个缝隙，组数就增加一。").step(SELECT_RANGE,"从第一项开始新组。");
+                double score = 0.0; // 清空本次分组得分。
+                double sum = 0.0; // 当前段尚未加入元素。
+                for (int i = 0; i < n; ++i) { // 逐项累加。
+                    sum += nums[i]; // 将当前项纳入本段。
+                    //> t.use("数组").range(left,i+1).var("sum",sum).step(READ,"将当前项纳入本段。");
+                    if (i == n - 1 || (mask & (1 << i)) != 0) { // 末尾或发生切分时结算。
+                        score += sum / (i - left + 1); // 累计这段的均值。
+                        //> t.var("score",score).step(UPDATE_VARIABLE,"累计这段的均值。");
+                        left = i + 1; // 下一组从后继位置开始。
+                        sum = 0.0; // 清空本组的累加值。
+                    }
+                }
+                best = Math.max(best, score); // 保留最高得分。
+                //> t.var("best",best).step(UPDATE_VARIABLE,"保留最高得分。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有合法方案中的最高分。");
+        return best; // 返回所有合法方案中的最高分。
+    }

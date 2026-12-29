@@ -1,0 +1,73 @@
+name=两数之和 IV - 输入 BST · 中序序列双指针
+topics=二叉树
+format=第一行输入层序树，空位用 null，空树写 []。第二行输入目标，输出 true 或 false。
+boundary=至多 63 个层序位置，中序严格递增。键和目标均为有符号 32 位整数。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic boolean findTarget(TreeNode root, int k) {\n    List<Integer> a = new ArrayList<>();\n    visit(root, a);\n    int i = 0, j = a.size() - 1;\n    while (i < j) {\n        long sum = (long) a.get(i) + a.get(j);\n        if (sum == k) {\n            return true;\n        }\n        if (sum < k) {\n            i++;\n        } else {\n            j--;\n        }\n    }\n    return false;\n}\n\nprivate void visit(TreeNode node, List<Integer> a) {\n    if (node == null) {\n        return;\n    }\n    visit(node.left, a);\n    a.add(node.val);\n    visit(node.right, a);\n    return;\n}
+lc=653
+difficulty=1
+slug=two-sum-iv-input-is-a-bst
+scene=列出升序的节点值，用两端之和判断第一次应该移动哪一侧。
+pre=二叉搜索树的中序序列严格递增。
+idea=按中序保存节点值，比较最左与最右之和，偏小时增大左值，偏大时减小右值。
+proof=和偏小时固定左端不可能再得到更大和，所以可以丢弃左端。偏大时同理排除右端。每次移动不会丢失可行数对。
+vars=a 保存节点值，i 和 j 为候选区间两个端点，sum 为当前和。
+invariant=尚有可能满足要求的配对都在两个端点之间。
+time=O(n)。中序与双指针各扫描一次。
+space=O(n)。保存线性序列和递归栈。
+mistakes=指针相遇时不能拿同一个键相加。加法之前要使用足够宽的数值类型。
+pitch=我先利用中序获得排序结果，再按和的偏差逐步排除一端。
+case=5 3 6 2 4 null 7|9 => true
+case=5|10 => false
+case=[]|1 => false
+case=0 -2147483648 2147483647|-1 => true
+case=1 null 2147483647|-2147483648 => false
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> todo = new ArrayList<>(); Solution.TreeNode scan = root; List<Integer> ordered = new ArrayList<>(); while (scan != null || todo.size() > 0) {     while (scan != null) {         todo.add(scan);         scan = scan.left;     }     scan = todo.getLast();     todo.removeLast();     in.check(ordered.size() == 0 || ordered.getLast() < scan.val, "请输入中序严格递增的二叉搜索树。");     ordered.add(scan.val);     scan = scan.right; }  return s.findTarget(root, in.num());
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean findTarget(TreeNode root, int k) { // 选择两个不同节点。
+        //< __view.begin("").node("root", root).scalar("k", k).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "准备升序数组。");
+        List<Integer> a = new ArrayList<>(); // 准备升序数组。
+        visit(root, a); // 完成中序收集。
+        //> __view.begin("").lane("a", ARRAY, a).show().step(WRITE, "完成中序收集。");
+        int i = 0, j = a.size() - 1; // 从两端开始。
+        while (i < j) { // 保持下标不同。
+            long sum = (long) a.get(i) + a.get(j); // 求和时避免溢出。
+            //> __view.begin("").lane("a", ARRAY, a, "i", i).scalar("i", i).scalar("j", j).scalar("sum", sum).scalar("k", k).show().quiz("这对符合要求吗？", sum==k, "求和时避免溢出。").step(READ, "求和时避免溢出。");
+            //< __view.begin("").scalar("sum", sum).scalar("k", k).show().step(COMPARE, "等于目标则找到答案。");
+            if (sum == k) { // 等于目标则找到答案。
+                //< __view.begin("").scalar("i", i).scalar("j", j).scalar("sum", sum).show().step(RETURN_FUNCTION, "两端对应不同节点。");
+                return true; // 两端对应不同节点。
+            }
+            if (sum < k) { // 和偏小时增大左端。
+                i++; // 排除太小的键。
+                //> __view.begin("").lane("a", ARRAY, a, "i", i).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "排除太小的键。");
+            } else { // 和偏大时缩小右端。
+                j--; // 排除太大的键。
+                //> __view.begin("").lane("a", ARRAY, a, "j", j).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "排除太大的键。");
+            }
+        }
+        //< __view.begin("").lane("a", ARRAY, a).show().step(RETURN_FUNCTION, "没有可用的两个位置。");
+        return false; // 没有可用的两个位置。
+    }
+
+    private void visit(TreeNode node, List<Integer> a) { // 按左根右次序访问。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "先检查节点是否为空。");
+        if (node == null) { // 先检查节点是否为空。
+            //< __view.begin("").lane("a", ARRAY, a).show().leave("空").step(RETURN_FUNCTION, "空树没有键可收集。");
+            return; // 空树没有键可收集。
+        }
+        //< __view.begin("").node("node", node).lane("a", ARRAY, a).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "先访问较小的键。");
+        visit(node.left, a); // 先访问较小的键。
+        a.add(node.val); // 追加当前键。
+        //> __view.begin("").node("node", node).lane("a", ARRAY, a).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(INSERT, "追加当前键。");
+        //< __view.begin("").node("node", node).lane("a", ARRAY, a).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "最后访问较大的键。");
+        visit(node.right, a); // 最后访问较大的键。
+        //< __view.begin("").lane("a", ARRAY, a).show().leave("完成").step(RETURN_FUNCTION, "本段收集结束。");
+        return; // 本段收集结束。
+    }

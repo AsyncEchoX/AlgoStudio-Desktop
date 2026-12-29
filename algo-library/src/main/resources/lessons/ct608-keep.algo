@@ -1,0 +1,50 @@
+name=两个字符串的删除操作 · 滚动求最长共同保留部分
+topics=动态规划,字符串
+lc=583
+slug=delete-operation-for-two-strings
+difficulty=2
+format=分两行输入小写英文字符串，输出使它们相等的最少删除次数。
+scene=对比 sea 和 eat，分别圈出可以同时保留且次序相同的字符，看看总长度和删除数相差几份保留长度。
+pre=删除操作不会改变其余字符的顺序。两个字符串最终相同意味着保留了同一条公共子序列。
+idea=逐行计算前缀最长公共子序列的长度。匹配时延长左上状态，不匹配时取左方和上方的较大值。再换算为删除数。
+proof=公共子序列长 L 时，两串必须分别删除 m−L 和 n−L 个字符。末字符相同时可把最长解的末次匹配移到两串末尾，若未使用任一末字符还可追加它们。末字符不同则至少一方不能保留末位。因此滚动转移能得到最大 L。
+vars=dp[j] 代表匹配第二串前 j 项的最长长度，above 暂存上方状态，diag 存储更新前的左上值。
+invariant=更新第 j 列前，dp 的左半段已属于当前行，从 j 开始还属于上一行。diag 恰好表示两个前缀各缩短一项。
+time=O(mn)，每对前缀末字符比较一次。
+space=O(n)，额外保存一行前缀长度和常数个变量。
+boundary=两串完全不同就必须全部删除。若两串相等，所有字符都能保留。
+mistakes=每保留一个匹配字符，两串各少一次删除，所以最终要减去两倍匹配长度。
+pitch=我改成求最多能留下多少字符。公共子序列越长，删除代价越小，最后用原始总长度减去两倍的最长公共子序列长度。
+template=public int minDistance(String word1, String word2) {\n    int m = word1.length();\n    int n = word2.length();\n    int[] dp = new int[n + 1];\n    for (int i = 1; i <= m; ++i) {\n        int diag = 0;\n        for (int j = 1; j <= n; ++j) {\n            int above = dp[j];\n            if (word1.charAt(i - 1) == word2.charAt(j - 1)) {\n                dp[j] = diag + 1;\n            } else {\n                dp[j] = Math.max(dp[j - 1], above);\n            }\n            diag = above;\n        }\n    }\n    return m + n - 2 * dp[n];\n}
+case=sea|eat => 2
+case=leetcode|etco => 4
+case=ab|ba => 2
+case=abc|abc => 0
+case=z|y => 2
+run=String a=in.line(); in.check(a.matches("[a-z]{1,24}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{1,24}"),"请检查字符串长度和允许的字符。"); return s.minDistance(a, b);
+%%
+    public int minDistance(String word1, String word2) { // 滚动求最长共同保留部分。
+        int m = word1.length(); // 记录第一串长度。
+        //> t.row("第一串",word1).row("第二串",word2).var("m",m).step(START,"记录第一串长度。");
+        int n = word2.length(); // 记录第二串长度。
+        int[] dp = new int[n + 1]; // 任意串与空串的公共长度为零。
+        //> t.row("保留长度",dp).step(UPDATE_DP,"任意串与空串的公共长度为零。");
+        for (int i = 1; i <= m; ++i) { // 推进第一串。
+            int diag = 0; // 行首左上状态为零。
+            for (int j = 1; j <= n; ++j) { // 推进第二串。
+                int above = dp[j]; // 先保存覆盖前的上方值。
+                //> t.var("diag",diag).var("above",above).step(READ,"先保存覆盖前的上方值。");
+                //< t.use("第一串").focus(i-1).use("第二串").focus(j-1).quiz("可以同时保留这两个字符吗？",word1.charAt(i-1)==word2.charAt(j-1),"相同末字符可以接到之前的公共子序列上。").step(COMPARE,"比较两个前缀的末字符。");
+                if (word1.charAt(i - 1) == word2.charAt(j - 1)) { // 比较两个前缀的末字符。
+                    dp[j] = diag + 1; // 把这对匹配字符接到旧解后面。
+                    //> t.row("保留长度",dp).focus(j).step(UPDATE_DP,"把这对匹配字符接到旧解后面。");
+                } else { // 末字符不相同。
+                    dp[j] = Math.max(dp[j - 1], above); // 至少舍弃一方的末字符。
+                    //> t.row("保留长度",dp).focus(j).deps(j-1).step(UPDATE_DP,"至少舍弃一方的末字符。");
+                }
+                diag = above; // 本列旧值成为下一列的左上值。
+            }
+        }
+        //< t.var("保留",dp[n]).step(RETURN_FUNCTION,"每个匹配可省去两次删除。");
+        return m + n - 2 * dp[n]; // 每个匹配可省去两次删除。
+    }

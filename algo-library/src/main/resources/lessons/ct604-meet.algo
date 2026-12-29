@@ -1,0 +1,112 @@
+name=滑动谜题 · 双向逐层相遇
+topics=图论
+format=输入一行棋盘，行内空格分隔、两行用分号隔开。输出最少回合数或 -1。
+lc=773
+slug=sliding-puzzle
+difficulty=3
+boundary=矩阵必须恰好两行三列，六个位置各填一个不同的 0 至 5 的整数。已是目标时返回 0，换行处不能左右跨越。
+scene=从初盘和终盘轮流滑动空位，找两边第一次能得到的共同棋盘。
+pre=每次交换都可以原路撤销，因而从目标倒推一步和从起点正推一步使用同一张邻接表。
+idea=按行拼成字符串，先用非零逆序数排除无解。维护两个等深前沿集合，轮流向对方扩一层，遇到对方前沿就返回累计层数。
+proof=奇数列时上下移动越过两个数字，左右移动不改变其他数字的相对次序，所以奇数逆序无解。两端各覆盖一段最短路半径，半径和每次增加一。若最短路长度恰等于新半径和，这条路上必有一个点位于两个前沿，首次碰面即为最短路。
+vars=front 和 back 是两侧当前层，seen 记录已发现的棋盘，steps 是双方已走的总层数。
+invariant=交换两侧之前，本轮新前沿只含首次出现的下一层棋盘。两侧尚未相遇就没有更短的连接路径。
+time=O(V + E)。每种棋盘至多入集合一次，每次查看相邻滑法。六格固定，哈希表平均查询为常数时间。
+space=O(V)。两侧前沿和访问表只保存有限的棋盘，本题 V 至多 720。
+mistakes=应在过滤已访问棋盘之前检查另一侧前沿，否则真正相遇的棋盘也会被丢弃。
+pitch=我把棋盘作为点，滑动作为无向边，两边轮流扩一层，前沿第一次相交时走过的总层数就是答案。
+template=public int slidingPuzzle(int[][] board) {\n    String initial = "";\n    for (int k = 0; k < 6; ++k) {\n        initial += board[k / 3][k % 3];\n    }\n    int inv = 0;\n    for (int i = 1; i < 6; ++i) {\n        for (int j = 0; j < i; ++j) {\n            if (initial.charAt(i) != '0' && initial.charAt(j) > initial.charAt(i)) {\n                inv += 1;\n            }\n        }\n    }\n    if (inv % 2 != 0) {\n        return -1;\n    }\n    int[][] next = {{1,3},{0,2,4},{1,5},{0,4},{1,3,5},{2,4}};\n    if (initial.equals("123450")) {\n        return 0;\n    }\n    Set<String> front = new LinkedHashSet<>(List.of(initial));\n    Set<String> back = new LinkedHashSet<>(List.of("123450"));\n    Set<String> seen = new HashSet<>(List.of(initial, "123450"));\n    int steps = 0;\n    while (!front.isEmpty() && !back.isEmpty()) {\n        steps += 1;\n        Set<String> layer = new LinkedHashSet<>();\n        Set<String> target = new HashSet<>(back);\n        for (String state : front) {\n            int hole = state.indexOf('0');\n            for (int p : next[hole]) {\n                char[] a = state.toCharArray();\n                a[hole] = a[p];\n                a[p] = '0';\n                String child = new String(a);\n                if (target.contains(child)) {\n                    return steps;\n                }\n                if (!seen.contains(child)) {\n                    seen.add(child);\n                    layer.add(child);\n                }\n            }\n        }\n        front = back;\n        back = layer;\n    }\n    return -1;\n}
+case=1 2 3;4 0 5 => 1
+case=1 2 3;4 5 0 => 0
+case=1 2 3;5 4 0 => -1
+case=4 1 2;5 0 3 => 5
+case=3 2 4;1 5 0 => 14
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 3 && a[0].length <= 3, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 5); in.check(a.length==2 && a[0].length==3 && Arrays.stream(a).flatMapToInt(Arrays::stream).distinct().count()==6,"需要六个不同数字。");  return s.slidingPuzzle(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int slidingPuzzle(int[][] board) { // 按行拼成字符串，先用非零逆序数排除无解。维护两个等深前沿集合，轮流向对方扩一层，遇到对方前沿就返回累计层数。
+        //< __view.begin("").grid("board",board).show().quiz("棋盘有几列？", board[0].length, "列数决定上下移动的跨度。").step(START, "从初盘和终盘轮流滑动空位，找两边第一次能得到的共同棋盘。");
+        String initial = ""; // 准备按行记录棋盘。
+        //> __view.begin("").grid("board",board).lane("initial",STRING,initial).show().step(UPDATE_VARIABLE, "准备按行记录棋盘。");
+        for (int k = 0; k < 6; ++k) { // 逐个读取六个位置。
+        //> __view.begin("").scalar("k",k).lane("initial",STRING,initial).show().step(ENTER_LOOP, "逐个读取六个位置。");
+            initial += board[k / 3][k % 3]; // 保留空位所在的精确位置。
+            //> __view.begin("").scalar("k",k).lane("initial",STRING,initial).show().quiz("已经写了几个字符？", initial.length(), "每次追加一个数字。").step(UPDATE_VARIABLE, "保留空位所在的精确位置。");
+        }
+        int inv = 0; // 统计非零数字之间的逆序。
+        //> __view.begin("").lane("initial",STRING,initial).scalar("inv",inv).show().step(UPDATE_VARIABLE, "统计非零数字之间的逆序。");
+        for (int i = 1; i < 6; ++i) { // 选右端数字。
+        //> __view.begin("").lane("initial",STRING,initial,"i",i).scalar("inv",inv).show().step(ENTER_LOOP, "选右端数字。");
+            for (int j = 0; j < i; ++j) { // 比较更靠左的数字。
+            //> __view.begin("").lane("initial",STRING,initial,"i",i,"j",j).scalar("inv",inv).show().step(ENTER_LOOP, "比较更靠左的数字。");
+                //< __view.begin("").lane("initial",STRING,initial,"i",i,"j",j).scalar("inv",inv).show().step(COMPARE, "跳过空位，检查是否前大后小。");
+                if (initial.charAt(i) != '0' && initial.charAt(j) > initial.charAt(i)) { // 跳过空位，检查是否前大后小。
+                    inv += 1; // 增加一对逆序。
+                    //> __view.begin("").scalar("inv",inv).show().step(UPDATE_VARIABLE, "增加一对逆序。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("inv",inv).show().step(COMPARE, "交换无法改变非零逆序数的奇偶。");
+        if (inv % 2 != 0) { // 交换无法改变非零逆序数的奇偶。
+            //< __view.begin("").scalar("inv",inv).show().step(RETURN_FUNCTION, "奇偶与目标不同，无法到达。");
+            return -1; // 奇偶与目标不同，无法到达。
+        }
+        int[][] next = {{1,3},{0,2,4},{1,5},{0,4},{1,3,5},{2,4}}; // 按空格位置列出合法邻居。
+        //> __view.begin("").lane("initial",STRING,initial).show().step(UPDATE_VARIABLE, "按空格位置列出合法邻居。");
+        //< __view.begin("").lane("initial",STRING,initial).show().step(COMPARE, "先判断两个起点是否重合。");
+        if (initial.equals("123450")) { // 先判断两个起点是否重合。
+            //< __view.begin("").lane("initial",STRING,initial).show().step(RETURN_FUNCTION, "已是目标，无需交换。");
+            return 0; // 已是目标，无需交换。
+        }
+        Set<String> front = new LinkedHashSet<>(List.of(initial)); // 建立两端前沿及访问记录。
+        //> __view.begin("").lane("initial",STRING,initial).show().step(UPDATE_VARIABLE, "建立两端前沿及访问记录。");
+        Set<String> back = new LinkedHashSet<>(List.of("123450")); // 建立两端前沿及访问记录。
+        //> __view.begin("").lane("initial",STRING,initial).show().step(UPDATE_VARIABLE, "建立两端前沿及访问记录。");
+        Set<String> seen = new HashSet<>(List.of(initial, "123450")); // 建立两端前沿及访问记录。
+        //> __view.begin("").lane("initial",STRING,initial).show().step(UPDATE_VARIABLE, "建立两端前沿及访问记录。");
+        int steps = 0; // 双方都还没有扩展。
+        //> __view.begin("").scalar("steps",steps).show().step(UPDATE_VARIABLE, "双方都还没有扩展。");
+        while (!front.isEmpty() && !back.isEmpty()) { // 两侧都有候选时继续推进。
+        //> __view.begin("").scalar("steps",steps).show().step(ENTER_LOOP, "两侧都有候选时继续推进。");
+            steps += 1; // 一侧将再向外走一步。
+            //> __view.begin("").scalar("steps",steps).show().step(UPDATE_VARIABLE, "一侧将再向外走一步。");
+            Set<String> layer = new LinkedHashSet<>(); // 准备下一层。
+            //> __view.begin("").scalar("steps",steps).show().step(UPDATE_VARIABLE, "准备下一层。");
+            Set<String> target = new HashSet<>(back); // 索引另一侧前沿供快速查询。
+            //> __view.begin("").scalar("steps",steps).show().step(UPDATE_VARIABLE, "索引另一侧前沿供快速查询。");
+            for (String state : front) { // 按发现顺序展开当前层。
+            //> __view.begin("").lane("state",STRING,state).scalar("steps",steps).show().step(ENTER_LOOP, "按发现顺序展开当前层。");
+                int hole = state.indexOf('0'); // 定位空位。
+                //> __view.begin("").lane("state",STRING,state,"hole",hole).scalar("steps",steps).show().step(UPDATE_VARIABLE, "定位空位。");
+                for (int p : next[hole]) { // 枚举一个能滑入空位的数字。
+                //> __view.begin("").lane("state",STRING,state,"hole",hole,"p",p).scalar("steps",steps).show().step(ENTER_LOOP, "枚举一个能滑入空位的数字。");
+                    char[] a = state.toCharArray(); // 复制棋盘，避免修改其他方向的起点。
+                    //> __view.begin("").lane("state",STRING,state,"hole",hole,"p",p).show().step(UPDATE_VARIABLE, "复制棋盘，避免修改其他方向的起点。");
+                    a[hole] = a[p]; // 将相邻数字移入空位。
+                    //> __view.begin("").lane("a",ARRAY,a,"hole",hole,"p",p).show().step(WRITE, "将相邻数字移入空位。");
+                    a[p] = '0'; // 原位置变为空位。
+                    //> __view.begin("").lane("a",ARRAY,a,"hole",hole,"p",p).show().step(WRITE, "原位置变为空位。");
+                    String child = new String(a); // 编码相邻棋盘。
+                    //> __view.begin("").lane("child",STRING,child).scalar("steps",steps).show().step(UPDATE_VARIABLE, "编码相邻棋盘。");
+                    //< __view.begin("").lane("child",STRING,child).scalar("steps",steps).show().step(COMPARE, "先查对面是否已经到达这里。");
+                    if (target.contains(child)) { // 先查对面是否已经到达这里。
+                        //< __view.begin("").lane("child",STRING,child).scalar("steps",steps).show().step(RETURN_FUNCTION, "两端相遇，返回合计层数。");
+                        return steps; // 两端相遇，返回合计层数。
+                    }
+                    //< __view.begin("").lane("child",STRING,child).scalar("steps",steps).show().step(COMPARE, "只保留全新棋盘。");
+                    if (!seen.contains(child)) { // 只保留全新棋盘。
+                        seen.add(child); // 当场标记，避免同层重复。
+                        //> __view.begin("").lane("child",STRING,child).show().step(UPDATE_VARIABLE, "当场标记，避免同层重复。");
+                        layer.add(child); // 将新棋盘放入下一层。
+                        //> __view.begin("").lane("child",STRING,child).scalar("steps",steps).show().step(UPDATE_VARIABLE, "将新棋盘放入下一层。");
+                    }
+                }
+            }
+            front = back; // 下一轮从另一侧出发。
+            //> __view.begin("").scalar("steps",steps).show().step(UPDATE_VARIABLE, "下一轮从另一侧出发。");
+            back = layer; // 保存刚扩展完的前沿。
+            //> __view.begin("").scalar("steps",steps).show().step(UPDATE_VARIABLE, "保存刚扩展完的前沿。");
+        }
+        //< __view.begin("").lane("initial",STRING,initial).show().step(RETURN_FUNCTION, "搜索穷尽仍未接通。");
+        return -1; // 搜索穷尽仍未接通。
+    }

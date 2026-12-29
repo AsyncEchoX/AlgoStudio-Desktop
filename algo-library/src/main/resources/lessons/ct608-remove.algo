@@ -1,0 +1,54 @@
+name=两个字符串的删除操作 · 直接计算前缀删除代价
+topics=动态规划,字符串
+lc=583
+slug=delete-operation-for-two-strings
+difficulty=2
+format=分两行输入小写英文字符串，输出使它们相等的最少删除次数。
+scene=把前缀 ab 与 ba 的删除代价写成小表，从右下角观察应删掉哪个末字符。
+pre=只允许删除，不能替换。一个前缀为空时，只能把另一个前缀全部删掉。
+idea=建立两串前缀之间的最小删除次数表。末位相同则继承左上代价，否则在删除任意一方末位的两种方案中取小值再加一。
+proof=末位不同就无法同时保留，必须先考虑删除其中之一。末位相同则可以让最优解最后使用这两个相同字符，若之前只保留一侧末位，可把另一侧的对应匹配移到末尾，不增加费用。
+vars=dp[i][j] 是第一串前 i 个字符与第二串前 j 个字符变得相同的最少删除次数。
+invariant=按行填表时，当前状态依赖的上方、左方和左上方代价都已确定，表边缘是对空串的删除次数。
+time=O(mn)，共计算 m 与 n 的乘积个非空前缀对。
+space=O(mn)，完整保留每对前缀的删除代价。
+boundary=若没有任何相同字符，答案是总长度。空前缀对应的表边缘不能全设为零。
+mistakes=当末字符不同时，直接从左上角加一相当于允许一次替换，本题禁止这样的操作。
+pitch=我用每对前缀的最小删除次数建表。末尾相同就能免费保留，否则必须删掉一边，选择剩余代价较小的方向。
+template=public int minDistance(String word1, String word2) {\n    int m = word1.length();\n    int n = word2.length();\n    int[][] dp = new int[m + 1][n + 1];\n    for (int i = 1; i <= m; ++i) {\n        dp[i][0] = i;\n    }\n    for (int j = 1; j <= n; ++j) {\n        dp[0][j] = j;\n    }\n    for (int i = 1; i <= m; ++i) {\n        for (int j = 1; j <= n; ++j) {\n            if (word1.charAt(i - 1) == word2.charAt(j - 1)) {\n                dp[i][j] = dp[i - 1][j - 1];\n            } else {\n                dp[i][j] = 1 + Math.min(dp[i - 1][j], dp[i][j - 1]);\n            }\n        }\n    }\n    return dp[m][n];\n}
+case=sea|eat => 2
+case=leetcode|etco => 4
+case=ab|ba => 2
+case=abc|abc => 0
+case=z|y => 2
+run=String a=in.line(); in.check(a.matches("[a-z]{1,24}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{1,24}"),"请检查字符串长度和允许的字符。"); return s.minDistance(a, b);
+%%
+    public int minDistance(String word1, String word2) { // 直接计算前缀删除代价。
+        int m = word1.length(); // 记录第一串长度。
+        //> t.row("第一串",word1).row("第二串",word2).var("m",m).step(START,"记录第一串长度。");
+        int n = word2.length(); // 记录第二串长度。
+        int[][] dp = new int[m + 1][n + 1]; // 同时保留两条空前缀边界。
+        //> t.grid("删除次数",dp,0,0).step(UPDATE_DP,"同时保留两条空前缀边界。");
+        for (int i = 1; i <= m; ++i) { // 第二串为空。
+            dp[i][0] = i; // 删除第一串全部前缀。
+            //> t.grid("删除次数",dp,i,0).step(UPDATE_DP,"删除第一串全部前缀。");
+        }
+        for (int j = 1; j <= n; ++j) { // 第一串为空。
+            dp[0][j] = j; // 删除第二串全部前缀。
+            //> t.grid("删除次数",dp,0,j).step(UPDATE_DP,"删除第二串全部前缀。");
+        }
+        for (int i = 1; i <= m; ++i) { // 枚举第一串的非空前缀。
+            for (int j = 1; j <= n; ++j) { // 枚举第二串的非空前缀。
+                //< t.use("第一串").focus(i-1).use("第二串").focus(j-1).quiz("可以同时保留这两个字符吗？",word1.charAt(i-1)==word2.charAt(j-1),"相同末字符可以接到之前的公共子序列上。").step(COMPARE,"比较两个前缀的末字符。");
+                if (word1.charAt(i - 1) == word2.charAt(j - 1)) { // 比较两个前缀的末字符。
+                    dp[i][j] = dp[i - 1][j - 1]; // 免费保留相同末字符。
+                    //> t.grid("删除次数",dp,i,j,(i-1)*(n+1)+j-1).step(UPDATE_DP,"免费保留相同末字符。");
+                } else { // 至少要删除一方的末字符。
+                    dp[i][j] = 1 + Math.min(dp[i - 1][j], dp[i][j - 1]); // 比较两条删除路径的成本。
+                    //> t.grid("删除次数",dp,i,j,(i-1)*(n+1)+j,i*(n+1)+j-1).step(UPDATE_DP,"比较两条删除路径的成本。");
+                }
+            }
+        }
+        //< t.var("代价",dp[m][n]).step(RETURN_FUNCTION,"取两个完整字符串的删除代价。");
+        return dp[m][n]; // 取两个完整字符串的删除代价。
+    }

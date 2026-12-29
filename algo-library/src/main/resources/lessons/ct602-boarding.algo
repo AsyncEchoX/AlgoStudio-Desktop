@@ -1,0 +1,53 @@
+name=拼车 · 上车点核载
+topics=数组与双指针
+format=首行每组按人数、起点、终点输入，数字以空格分隔，组间用分号。第二行输入容量，输出 true 或 false。
+lc=1094
+slug=car-pooling
+difficulty=2
+boundary=行程数为 1 至 16，每组人数和总容量均为 1 至 100。位置为 0 至 30 的整数，上车位置严格小于下车位置。同站先下后上。
+scene=枚举所有上车地点，在每处重新清点仍在车上的乘客，验证上下车重合时的边界。
+pre=只有新乘客上车时，车内人数才可能上升。其余位置不会出现新的超载。
+idea=取每组的起点，扫描所有行程，将包含该位置的半开区间人数相加，再检查是否超限。
+proof=若发生超载，首次超载点必须有乘客上车，它一定在枚举的起点中。清点时包含刚上车的人并排除已下车的人，得到的总数准确，因此任意一次超过容量就能判定失败。
+vars=p 是候选上车位置，j 是待核对行程的下标，load 只统计当前选定的位置。
+invariant=内层处理完前 j 组后，load 正好是这些组中在位置 p 仍在乘车的人数。
+time=O(n²)。每个起点都重新检查全部 n 组行程。
+space=O(1)。除输入外只维护位置、人数和两个下标。
+mistakes=不同组可以同时在同一点上车。要把它们全部算入，不能按输入先后决定谁已上车。
+pitch=我只看人数可能变大的上车点，在每个这样的点数清占座人数，避免为整条路线开数组。
+template=public boolean carPooling(int[][] trips, int capacity) {\n    int n = trips.length;\n    for (int i = 0; i < n; ++i) {\n        int p = trips[i][1];\n        int load = 0;\n        for (int j = 0; j < n; ++j) {\n            if (trips[j][1] <= p && p < trips[j][2]) {\n                load += trips[j][0];\n            }\n        }\n        if (load > capacity) {\n            return false;\n        }\n    }\n    return true;\n}
+case=2 1 5;3 3 7|4 => false
+case=2 1 5;3 3 7|5 => true
+case=2 0 5;3 5 8|3 => true
+case=1 29 30|1 => true
+case=2 0 1;2 0 1|3 => false
+run=int[][] a=in.grid(); int k=in.range(in.num(),1,100); in.check(a.length>0 && a.length<=16 && a[0].length==3,"需要行程三元组。"); for(int[] x:a) {in.range(x[0],1,100); in.range(x[1],0,29); in.range(x[2],x[1]+1,30);} return s.carPooling(a,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean carPooling(int[][] trips, int capacity) { // 取每组的起点，扫描所有行程，将包含该位置的半开区间人数相加，再检查是否超限。
+        //< __view.begin("").grid("trips",trips).show().quiz("每条记录有几个字段？", trips[0].length, "用第一条记录的列数判断。").step(START, "枚举所有上车地点，在每处重新清点仍在车上的乘客，验证上下车重合时的边界。");
+        int n = trips.length; // 读取记录总数。
+        //> __view.begin("").grid("trips",trips).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        for (int i = 0; i < n; ++i) { // 枚举可能首次超载的位置。
+        //> __view.begin("").grid("trips",trips,i,1).scalar("i",i).show().step(ENTER_LOOP, "枚举可能首次超载的位置。");
+            int p = trips[i][1]; // 读取该组上车位置。
+            //> __view.begin("").grid("trips",trips,i,1).scalar("p",p).show().step(UPDATE_VARIABLE, "读取该组上车位置。");
+            int load = 0; // 在这个位置重新清点。
+            //> __view.begin("").scalar("p",p).scalar("load",load).scalar("capacity",capacity).show().step(UPDATE_VARIABLE, "在这个位置重新清点。");
+            for (int j = 0; j < n; ++j) { // 核实下一组是否在车上。
+            //> __view.begin("").grid("trips",trips,j,0).scalar("j",j).scalar("p",p).show().step(ENTER_LOOP, "核实下一组是否在车上。");
+                //< __view.begin("").grid("trips",trips,j,1).scalar("p",p).scalar("load",load).show().step(COMPARE, "包含起点但排除终点。");
+                if (trips[j][1] <= p && p < trips[j][2]) { // 包含起点但排除终点。
+                    load += trips[j][0]; // 整组乘客仍在车上。
+                    //> __view.begin("").grid("trips",trips,j,0).scalar("p",p).scalar("load",load).show().step(UPDATE_VARIABLE, "整组乘客仍在车上。");
+                }
+            }
+            //< __view.begin("").scalar("p",p).scalar("load",load).scalar("capacity",capacity).show().step(COMPARE, "满载合法，超过才失败。");
+            if (load > capacity) { // 满载合法，超过才失败。
+                //< __view.begin("").scalar("p",p).scalar("load",load).scalar("capacity",capacity).show().step(RETURN_FUNCTION, "发现超载位置，无法接送所有人。");
+                return false; // 发现超载位置，无法接送所有人。
+            }
+        }
+        //< __view.begin("").scalar("n",n).scalar("capacity",capacity).show().step(RETURN_FUNCTION, "没有位置超过座位数。");
+        return true; // 没有位置超过座位数。
+    }
