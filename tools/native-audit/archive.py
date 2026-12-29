@@ -11,12 +11,18 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 RES = Path(__file__).resolve().parents[2] / 'algo-library/src/main/resources'
 
 
-def archive(output, reports, baseline=None):
+def archive(output, reports, baseline=None, only=None):
     expected = reports[0].joinpath('expected.tsv').read_text('utf8')
     if not expected or any((p / 'expected.tsv').read_text('utf8') != expected for p in reports[1:]):
         raise ValueError("The teaching indexes differ or are empty")
     ids = sorted({row.split('\t')[0] for row in expected.splitlines()})
     reused = set()
+    if only:
+        keep = set(only.split(","))
+        if baseline or "" in keep or not keep.issubset(ids):
+            raise ValueError("Use --only with existing lesson IDs and without --baseline")
+        reused = set(ids) - keep
+        ids = sorted(keep)
     if baseline:
         # An unchanged, previously standalone exercise can join a new problem.
         # Its complete teaching sequence must still agree with the original run.
@@ -68,5 +74,6 @@ if __name__ == '__main__':
     for language in ('java', 'cpp', 'python'):
         parser.add_argument('--' + language, required=True, type=Path)
     parser.add_argument('--baseline', type=Path, help="Omit lessons with the exact same teaching sequence in this archive")
+    parser.add_argument('--only', help="Keep these comma-separated lesson IDs for a separate retest archive")
     args = parser.parse_args()
-    archive(args.output, [args.java, args.cpp, args.python], args.baseline)
+    archive(args.output, [args.java, args.cpp, args.python], args.baseline, args.only)

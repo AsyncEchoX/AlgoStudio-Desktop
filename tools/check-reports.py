@@ -57,7 +57,7 @@ def load_steps(z):
     return samples
 
 
-def execution(z, samples, language, supplemental=False):
+def execution(z, samples, language, supplemental=False, replaced=()):
     # Several consecutive explanatory events can describe the same source line.
     # Each new run must match a later real stop, even when revisiting a line.
     total = [0, 0, 0]
@@ -85,6 +85,8 @@ def execution(z, samples, language, supplemental=False):
                              ("observed_lines", len(set(lines))), ("line_groups", len(groups)),
                              ("ordered_matches", target), (HITS[language], hits)):
             require(int(row[name]) == result, (item, name))
+        if item[0] in replaced:
+            continue  # Validate the original records but count only the replacement.
         total[0] += len(lines)
         total[1] += target
         total[2] += hits
@@ -92,29 +94,54 @@ def execution(z, samples, language, supplemental=False):
     return total
 
 
+def changed_sources(records, expected):
+    seen, changed = set(), set()
+    for row in records:
+        lesson = row["lesson"]
+        require(lesson not in seen and lesson.isascii() and lesson.replace("-", "").isalnum(),
+                ("source id", lesson))
+        seen.add(lesson)
+        for lang, folder, ext in zip(TRACES, ("lessons", "cpp", "python"), ("algo", "cpp", "py")):
+            source = (RESOURCES / folder / f"{lesson}.{ext}").read_text("utf8")
+            if hashlib.sha256(source.encode()).hexdigest() != row[lang]:
+                changed.add(lesson)
+    require(seen == expected, ("source set", sorted(seen ^ expected)[:5]))
+    return changed
+
+
+def retests():
+    return sorted((REPORTS / "upgrade/native").glob("*.zip"))
+
+
 def check_native():
     samples = {}
     totals = [[0] * 3 for _ in LANGUAGES]
-    paths = [REPORTS / "native-events.zip", *sorted((REPORTS / "expansion").glob("*.zip"))]
+    refresh = retests()
+    replaced = set()
+    pending = set()
+    paths = [REPORTS / "native-events.zip", *sorted((REPORTS / "expansion").glob("*.zip")), *refresh]
     for i, path in enumerate(paths):
         with zipfile.ZipFile(path) as z:
             current = load_steps(z)
-            if i:
-                source_ids = set()
-                for row in raw(z, "sources"):
-                    lesson = row["lesson"]
-                    require(lesson not in source_ids and lesson.isascii()
-                            and lesson.replace("-", "").isalnum(), ("source id", lesson))
-                    source_ids.add(lesson)
-                    for lang, folder, ext in zip(TRACES, ("lessons", "cpp", "python"), ("algo", "cpp", "py")):
-                        source = (RESOURCES / folder / f"{lesson}.{ext}").read_text("utf8")
-                        require(hashlib.sha256(source.encode()).hexdigest() == row[lang], (lesson, lang, "source changed"))
-                require(source_ids == {item[0] for item in current}, (path, "source set"))
-            require(samples.keys().isdisjoint(current), (path, "duplicate native sample"))
+            ids = {lesson for lesson, _ in current}
+            if i == 0:
+                replaced = changed_sources(report("handoff/native-sources"), ids)
+                pending = replaced.copy()
+            else:
+                changed = changed_sources(raw(z, "sources"), ids)
+                require(not changed, (path, "source changed", sorted(changed)[:5]))
+            if path in refresh:
+                require(ids and ids <= pending, (path, "unexpected or duplicate retest", sorted(ids - pending)))
+                original = {key: lines for key, lines in samples.items() if key[0] in ids}
+                require(current == original, (path, "teaching sequence changed"))
+                pending.difference_update(ids)
+            else:
+                require(samples.keys().isdisjoint(current), (path, "duplicate native sample"))
             for language in range(len(LANGUAGES)):
-                added = execution(z, current, language, supplemental=bool(i))
+                added = execution(z, current, language, supplemental=bool(i), replaced=() if i else replaced)
                 totals[language] = [a + b for a, b in zip(totals[language], added)]
             samples.update(current)
+    require(not pending, ("changed handoff source needs a fresh debugger run", sorted(pending)[:5]))
     required = set()
     for file in (RESOURCES / "lessons").glob("*.algo"):
         count = sum(line.startswith("case=") for line in file.read_text("utf8").splitlines())
@@ -340,6 +367,11 @@ def motion(samples):
 def trace_totals():
     """Keep handoff results separate and accumulate each verified expansion batch once."""
     totals = {}
+    refresh = retests()
+    replaced = set()
+    for path in refresh:
+        with zipfile.ZipFile(path) as z:
+            replaced.update(row["lesson"] for row in raw(z, "sources"))
     for language, report_name, column in zip(TRACES, LINES, HITS, strict=True):
         hits = Counter()
         seen = set()
@@ -351,8 +383,8 @@ def trace_totals():
                 seen.add(item)
                 hits[item[0]] += int(r[column])
 
-        add(report(report_name))
-        for path in sorted((REPORTS / "expansion").glob("*.zip")):
+        add(row for row in report(report_name) if row["lesson"] not in replaced)
+        for path in [*sorted((REPORTS / "expansion").glob("*.zip")), *refresh]:
             with zipfile.ZipFile(path) as z:
                 add(raw(z, language + "-summary"))
         totals[language] = hits

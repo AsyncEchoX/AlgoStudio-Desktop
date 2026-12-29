@@ -44,6 +44,17 @@ python -B tools/check-reports.py --native-only
 
 归档含三种课件的 SHA-256、逐例结果、教学事件与原始停靠点，文本统一为 LF。修改课件后需用对应提交重建该批次的记录。图形回放与实验室调试另行验收。
 
+### 旧课例修改后的复测
+
+交接版本 `27ceac9` 的 [1,148 个课例指纹](../../docs/reports/handoff/native-sources.tsv)记录 Java 课件、C++ 和 Python 源码按 LF 统一换行后的 SHA-256。任何一份发生变化都需要复测。对只改接口、输入校验等未改变教学事件的课例，保留原始归档，在同一批的三份新报告中另存复测部分。例如把 `union-find` 的三语言记录单独保存。
+
+~~~bash
+python -B tools/native-audit/archive.py docs/reports/upgrade/native/union-find.zip --java build/java-run --cpp build/cpp-run --python build/python-run --only union-find
+python -B tools/check-reports.py --native-only
+~~~
+
+如同批有新增解法，新增部分照常通过 `--baseline` 归档。核验程序先检查原始记录，再核对复测解法的指纹、样例、行序与真实停靠点。汇总中同一课例只计入新结果一次。若教学顺序本身改变，须更新完整教学索引和受影响的回放记录，不能使用这个增量流程。
+
 ## 复核 Windows 构建的记录
 
 下载对应运行的原始 `handoff-native` 报告，保留外层 ZIP。指定[同次运行的摘要表](../../docs/reports/windows/520/artifacts.tsv)和实际测过的名次范围。
