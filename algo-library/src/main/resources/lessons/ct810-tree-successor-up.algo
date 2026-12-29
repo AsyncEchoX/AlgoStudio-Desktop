@@ -1,0 +1,59 @@
+name=二叉搜索树中的中序后继 II · 沿父指针寻找中序后继
+topics=二叉树
+scene=从搜索树的节点 7 向上走，检查为什么祖先 6 需要跳过，而祖先 8 应当保留。
+format=第一行用层序输入二叉树，空孩子写 null。第二行输入要定位的节点值。平台连接父指针后只传入该节点，输出后继节点值或 null。
+pre=中序访问中，有右子树就去找右子树最左节点。若没有，要沿父指针向上走，直到第一次从左孩子返回。
+idea=若有右子树，后继就是右子树最左侧的节点。若没有，则沿父指针一直向上，跳过刚从右孩子返回的祖先，第一次从左孩子返回的祖先就是后继。
+proof=中序访问根后会进入右子树，所以有右子树时先访问其中的最左节点。没有右子树时，沿右边回溯到的祖先都已经访问过，首个从左侧返回的祖先才尚未访问。
+vars=cur 有右子树时沿其左侧寻找后继，否则通过 parent 逐层向上，直到第一次从左侧返回。
+invariant=中序访问根后会进入右子树，所以有右子树时先访问其中的最左节点。
+time=O(h)。沿一条下降或上升路径寻找，h 为树高。
+space=O(1)。只需要当前节点与祖先指针。
+boundary=非空严格二叉搜索树的层序输入至多 63 个位置，键为互异的有符号 32 位整数，目标必须存在。根的父指针为空。
+mistakes=给定的是节点引用，回退时用左右孩子的身份确定是否已访问祖先。若一直回溯到根都没有从左边返回，就不存在后继。
+pitch=有右子树时后继是右侧最靠左的节点。否则向上越过所有已经访问过的祖先，第一次从左边返回的父节点就是后继。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right, parent;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode inorderSuccessor(TreeNode node) {\n    if (node.right != null) {\n        TreeNode cur = node.right;\n        while (cur.left != null) {\n            cur = cur.left;\n        }\n        return cur;\n    }\n    TreeNode cur = node;\n    TreeNode parent = cur.parent;\n    while (parent != null && parent.right == cur) {\n        cur = parent;\n        parent = cur.parent;\n    }\n    return parent;\n}
+lc=510
+slug=inorder-successor-in-bst-ii
+difficulty=2
+case=8 6 10 5 7 9 11|7 => 8
+case=8 6 10 5 7 9 11|8 => 9
+case=8 6 10 5 7 9 11|11 => null
+case=9|9 => null
+case=1 null 3 2|2 => 3
+run=String[] nodeTokens = in.words(); in.check(nodeTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode node = nodeTokens.length == 0 || nodeTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(nodeTokens[0])); Deque<Solution.TreeNode> nodeQueue = new ArrayDeque<>(); if (node != null) nodeQueue.add(node); int nodeIndex = 1; while (nodeIndex < nodeTokens.length && !nodeQueue.isEmpty()) {     var nodeParent = nodeQueue.remove();     for (int nodeSide = 0; nodeSide < 2 && nodeIndex < nodeTokens.length; ++nodeSide) {         String nodeToken = nodeTokens[nodeIndex++];         if (nodeToken.equals("null")) continue;         var nodeChild = new Solution.TreeNode(Integer.parseInt(nodeToken));         if (nodeSide == 0) nodeParent.left = nodeChild;         else nodeParent.right = nodeChild;         nodeQueue.add(nodeChild);     } } while (nodeIndex < nodeTokens.length) in.check(nodeTokens[nodeIndex++].equals("null"), "树中有节点缺少父节点。"); Deque<Solution.TreeNode> pathIn=new ArrayDeque<>(); var probe=node; long last=Long.MIN_VALUE; while(probe!=null || !pathIn.isEmpty()){while(probe!=null){pathIn.push(probe); probe=probe.left;} probe=pathIn.pop(); in.check(last<probe.val,"须为严格二叉搜索树。"); last=probe.val; probe=probe.right;} int keyIn=in.num(); List<Solution.TreeNode> levelIn=new ArrayList<>(); if(node!=null)levelIn.add(node); Set<Integer> valuesIn=new HashSet<>(); Solution.TreeNode selectedIn=null; for(int pIn=0;pIn<levelIn.size();pIn++){     var currentIn=levelIn.get(pIn);     in.check(valuesIn.add(currentIn.val),"节点值不能重复。");     if(currentIn.val==keyIn)selectedIn=currentIn;     for(var childIn:new Solution.TreeNode[]{currentIn.left,currentIn.right}){         if(childIn==null)continue;         childIn.parent=currentIn;         levelIn.add(childIn);     } } in.check(selectedIn!=null,"给出的节点不在树中。"); s.__view.node("原树",node); node=selectedIn; var resultOut=s.inorderSuccessor(node); return resultOut==null ? "null" : Integer.toString(resultOut.val);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right, parent; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode inorderSuccessor(TreeNode node) { // 沿父指针寻找中序后继。若有右子树，后继就是右子树最左侧的节点。若没有，则沿父指针一直向上，跳过刚从右孩子返回的祖先，第一次从左孩子返回的祖先就是后继。
+        //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "沿父指针寻找中序后继。若有右子树，后继就是右子树最左侧的节点。若没有，则沿父指针一直向上，跳过刚从右孩子返回的祖先，第一次从左孩子返回的祖先就是后继。"); __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.right != null, "若 node 有右子树，先走到右孩子，再寻找其中最靠左的节点。").step(COMPARE, "若 node 有右子树，先走到右孩子，再寻找其中最靠左的节点。" + "  " + "条件 = " + TraceBuilder.print(node.right != null));
+        if (node.right != null) { // 若 node 有右子树，先走到右孩子，再寻找其中最靠左的节点。
+            TreeNode cur = node.right; // 用 cur 保存 node 的右孩子引用。
+            //> __view.begin("cur").node("node", node).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "用 cur 保存 node 的右孩子引用。");
+            while (cur.left != null) { // 沿左孩子继续向下，直到当前节点没有左孩子。
+            //> __view.begin("").node("node", node).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "沿左孩子继续向下，直到当前节点没有左孩子。");
+                cur = cur.left; // 沿 left 连接移动，让 cur 指向原位置的左孩子。
+                //> __view.begin("cur").node("node", node).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 left 连接移动，让 cur 指向原位置的左孩子。");
+            }
+            //< __view.begin("").node("node", node).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回 cur 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(cur));
+            return cur; // 返回 cur 所指向的节点。
+        }
+        TreeNode cur = node; // 将 node 存入 cur。
+        //> __view.begin("cur").node("node", node).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 node 存入 cur。");
+        TreeNode parent = cur.parent; // 用 parent 保存 cur 的父节点引用。
+        //> __view.begin("parent").node("node", node).node("cur", cur).node("parent", parent).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "用 parent 保存 cur 的父节点引用。");
+        while (parent != null && parent.right == cur) { // 只要 cur 是父节点的右孩子，就继续上溯，寻找第一次从左侧到达的祖先。
+        //> __view.begin("").node("node", node).node("cur", cur).node("parent", parent).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 cur 是父节点的右孩子，就继续上溯，寻找第一次从左侧到达的祖先。");
+            cur = parent; // 将 parent 存入 cur。
+            //> __view.begin("cur").node("node", node).node("cur", cur).node("parent", parent).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 parent 存入 cur。");
+            parent = cur.parent; // 用 parent 保存 cur 的父节点引用。
+            //> __view.begin("parent").node("node", node).node("cur", cur).node("parent", parent).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "用 parent 保存 cur 的父节点引用。");
+        }
+        //< __view.begin("").node("node", node).node("cur", cur).node("parent", parent).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "本次调用的结果是 parent，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(parent));
+        return parent; // 本次调用的结果是 parent，将它交给调用方。
+    }

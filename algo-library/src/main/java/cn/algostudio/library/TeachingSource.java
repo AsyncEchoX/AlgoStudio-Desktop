@@ -114,6 +114,13 @@ final class TeachingSource {
             case "ct727-cycle-entry-length" -> "cycle-entry-length";
             case "ct776-lca" -> "lca";
             case "ct776-lca-parent" -> "lca-parent";
+            case "ct801-bst-lca-split" -> "bst-lca-split";
+            case "ct801-bst-lca-paths" -> "bst-lca-paths";
+            case "ct806-balanced-tree" -> "balanced-tree";
+            case "ct806-balance-top" -> "balance-top";
+            case "ct806-balance-stack" -> "balance-stack";
+            case "ct810-tree-successor-up" -> "tree-successor-up";
+            case "ct810-tree-successor-inorder" -> "tree-successor-inorder";
             default -> id;
         };
     }

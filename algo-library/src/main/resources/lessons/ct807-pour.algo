@@ -1,0 +1,43 @@
+name=香槟塔 · 逐层分流与原地滚动
+topics=动态规划,基础算法
+lc=799
+slug=champagne-tower
+difficulty=2
+format=依次分三行输入总杯数、零基行号和零基列号，输出该杯装满的比例。
+scene=对比向塔顶倒入三杯和四杯时第二行的接收量，看看第三行中间杯从何时开始得到液体。
+pre=每个杯子保留至多一杯，只将非负溢出量的一半沿每条边送走。两侧来水必须先汇合再判断溢出。
+idea=从塔顶开始，逐行从右向左分配多余液体。覆盖当前位置作为左下杯的来水，并将等量液体累加到已处理的右下杯。
+proof=右到左处理时，右邻已切换为下一行，当前位置仍是本行完整来水。左下杯另一份来水稍后会由左邻补齐，右下杯加完即完整。逐行归纳即可得到目标流量。
+vars=flow 复用两行的存储，i 和 j 是当前行列，half 是每个下方杯子获得的份额。
+invariant=处理 j 之前，左侧和 j 仍保存本行接收量，右侧保存已处理杯子分出的下一行流量。
+time=O(r²+1)，依次访问目标行上方所有杯子。
+space=O(r+1)，用一个目标行长度的数组滚动更新。
+boundary=目标在塔顶时无需分配。若来水不足一杯，给下方的份额必须为零。
+mistakes=不能先把接收量截断为一再计算外流，否则会丢失全部溢出信息。
+pitch=我一层层让每个杯子留下最多一杯，把多出的部分平分下去。从右往左写就能在同一数组里安全地滚动两行。
+template=public double champagneTower(int poured, int queryRow, int queryGlass) {\n    int r = queryRow;\n    double[] flow = new double[r + 1];\n    flow[0] = poured;\n    for (int i = 0; i < r; ++i) {\n        for (int j = i; j >= 0; --j) {\n            double half = Math.max(0.0, flow[j] - 1.0) / 2.0;\n            flow[j] = half;\n            flow[j + 1] += half;\n        }\n    }\n    return Math.min(1.0, flow[queryGlass]);\n}
+case=4|2|1 => 0.5
+case=1|1|1 => 0.0
+case=2|1|1 => 0.5
+case=0|0|0 => 0.0
+case=1000000000|99|99 => 0.0
+run=int a=in.range(in.num(),0,1000000000); int b=in.range(in.num(),0,99); int c=in.range(in.num(),0,99); in.check(c<=b,"列号超过该行范围。"); return s.champagneTower(a, b, c);
+%%
+    public double champagneTower(int poured, int queryRow, int queryGlass) { // 逐层分流与原地滚动。
+        int r = queryRow; // 读取目标深度。
+        //> t.row("总量、行、列",new int[]{poured,queryRow,queryGlass}).step(START,"读取目标深度。");
+        double[] flow = new double[r + 1]; // 为目标行分配空间。
+        flow[0] = poured; // 全部液体先进入塔顶。
+        //> t.row("接收量",flow).focus(0).step(WRITE,"全部液体先进入塔顶。");
+        for (int i = 0; i < r; ++i) { // 处理目标行之前的各层。
+            for (int j = i; j >= 0; --j) { // 从右到左防止覆盖旧值。
+                double half = Math.max(0.0, flow[j] - 1.0) / 2.0; // 计算单侧溢出量。
+                //> t.focus(j).var("行号",i).var("half",half).quiz("这个杯子会向下溢出吗？",flow[j]>1.0,"收到超过一杯才有多余液体。").step(READ,"计算单侧溢出量。");
+                flow[j] = half; // 左下杯先接收这一份。
+                flow[j + 1] += half; // 给右下杯补齐另一份。
+                //> t.row("接收量",flow).focus(j,j+1).step(WRITE,"给右下杯补齐另一份。");
+            }
+        }
+        //< t.focus(queryGlass).step(RETURN_FUNCTION,"最终容量不能超过一杯。");
+        return Math.min(1.0, flow[queryGlass]); // 最终容量不能超过一杯。
+    }

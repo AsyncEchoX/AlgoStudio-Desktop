@@ -2231,6 +2231,35 @@ public final class RandomInputs {
             case "ct794-post" -> lines("1 2 3 4 5 6 7",line(distinct(2,1,7)));
             case "ct797-reverse" -> lines(word("abc1--XY",length()),pick(1,4));
             case "ct800-suffix" -> line(values(length(),0,1));
+            default -> sample801(id);
+        };
+    }
+
+    private String sample801(String id) {
+        return switch (id) {
+            case "ct807-pour" -> {
+                int r=pick(1,7);
+                yield lines(pick(1,64),r,pick(0,r));
+            }
+            case "ct808-merge" -> line(values(length(),0,8));
+            case "ct802-counts" -> lines(word("ab",pick(1,6)),word("abc",length()));
+            case "ct803-prefix" -> {
+                var a=new StringJoiner(" ");
+                for(int i=length();i>0;i--) a.add(pick(0,1)==0?word("ABcd",2):number(0,50));
+                yield a.toString();
+            }
+            case "ct805-reverse" -> {
+                int n=pick(2,6);
+                int[][] e=new int[pick(1,6)][2];
+                e[0][1]=n-1;
+                for(int i=1;i<e.length;i++){e[i][0]=pick(0,n-1);e[i][1]=pick(0,n-1);}
+                yield lines(n,grid(e),0,n-1);
+            }
+            case "ct801-bst-lca-split" -> sample("bst-lca-split");
+            case "ct804-queue" -> tree("invert");
+            case "ct806-balanced-tree" -> sample("balanced-tree");
+            case "ct809-recursive" -> lines("5 2 8 1 3 7 9",pick(1,4),pick(5,8));
+            case "ct810-tree-successor-up" -> lines("8 6 10 5 7 9 11",pick(5,11));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

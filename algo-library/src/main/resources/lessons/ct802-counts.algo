@@ -1,0 +1,56 @@
+name=赎金信 · 逐字扣减库存
+topics=哈希表,字符串
+format=两行依次输入信件字符串和杂志字符串。输出 true 或 false。
+lc=383
+slug=ransom-note
+difficulty=1
+boundary=两串各含 1 至 48 个小写英文字母。相同字母每出现一次都需要一张独立纸片。
+scene=把杂志里的字母当作库存，观察第二次请求同一个字母时还有几张可用。
+pre=每个字母都只能由相同字母提供，各类库存互不影响。
+idea=用二十六个计数器登记杂志字母。按信件顺序扣减，任一库存变负就立即返回失败。
+proof=处理到信件任一前缀时，各库存等于供应总数减去该前缀用量。出现负值意味着需求已超过供给，否则所有需求都能从对应库存中满足。
+vars=stock 是剩余库存，idx 是当前字母在字母表中的编号。
+invariant=每处理一个信件字母，只改变该字母对应的一个库存。
+time=O(m + n)。两行长度分别为 m 和 n，各扫描至多一遍。
+space=O(1)。英文字母表固定，始终只分配二十六个计数器。
+mistakes=只查看字母是否存在会忽略重复需求，还需要统计可用份数。
+pitch=我先逐字登记杂志库存，再按需求逐次扣减，遇到负数立即判定不足。
+template=public boolean canConstruct(String a, String b) {\n    int m = a.length();\n    int n = b.length();\n    int[] stock = new int[26];\n    for (int j = 0; j < n; ++j) {\n        int idx = b.charAt(j) - 'a';\n        stock[idx] += 1;\n    }\n    for (int i = 0; i < m; ++i) {\n        int idx = a.charAt(i) - 'a';\n        stock[idx] -= 1;\n        if (stock[idx] < 0) {\n            return false;\n        }\n    }\n    return true;\n}
+case=aa|ab => false
+case=a|b => false
+case=aa|aab => true
+case=cab|abc => true
+case=aaa|a => false
+run=String a=in.line(), b=in.line(); in.check(a.matches("[a-z]{1,48}") && b.matches("[a-z]{1,48}"),"需要两行小写字母。"); return s.canConstruct(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canConstruct(String a, String b) { // 用二十六个计数器登记杂志字母。按信件顺序扣减，任一库存变负就立即返回失败。
+        //< __view.begin("").lane("a",STRING,a).show().quiz("输入字符串长度是多少？", a.length(), "每个字符占一个位置。").step(START, "把杂志里的字母当作库存，观察第二次请求同一个字母时还有几张可用。");
+        int m = a.length(); // 统计信件需要的纸片数。
+        //> __view.begin("").scalar("m",m).lane("a",STRING,a).show().quiz("信件需要多少张纸片？", m, "每个字符都需要一张纸片。").step(UPDATE_VARIABLE, "统计信件需要的纸片数。");
+        int n = b.length(); // 统计杂志提供的纸片总数。
+        //> __view.begin("").scalar("n",n).lane("b",STRING,b).show().step(UPDATE_VARIABLE, "统计杂志提供的纸片总数。");
+        int[] stock = new int[26]; // 为每种小写字母分配库存。
+        //> __view.begin("").lane("stock",ARRAY,stock).show().step(UPDATE_VARIABLE, "为每种小写字母分配库存。");
+        for (int j = 0; j < n; ++j) { // 逐字清点杂志。
+        //> __view.begin("").lane("b",STRING,b,"j",j).show().step(ENTER_LOOP, "逐字清点杂志。");
+            int idx = b.charAt(j) - 'a'; // 得到杂志字母的编号。
+            //> __view.begin("").scalar("idx",idx).show().step(UPDATE_VARIABLE, "得到杂志字母的编号。");
+            stock[idx] += 1; // 增加一份供应。
+            //> __view.begin("").lane("stock",ARRAY,stock,"idx",idx).show().step(WRITE, "增加一份供应。");
+        }
+        for (int i = 0; i < m; ++i) { // 请求信中的下一张纸片。
+        //> __view.begin("").lane("a",STRING,a,"i",i).show().step(ENTER_LOOP, "请求信中的下一张纸片。");
+            int idx = a.charAt(i) - 'a'; // 得到需要的字母编号。
+            //> __view.begin("").scalar("idx",idx).show().step(UPDATE_VARIABLE, "得到需要的字母编号。");
+            stock[idx] -= 1; // 尝试取走一张。
+            //> __view.begin("").lane("stock",ARRAY,stock,"idx",idx).show().step(WRITE, "尝试取走一张。");
+            //< __view.begin("").lane("stock",ARRAY,stock,"idx",idx).show().step(COMPARE, "核对是否已超过可用数量。");
+            if (stock[idx] < 0) { // 核对是否已超过可用数量。
+                //< __view.begin("").scalar("i",i).scalar("idx",idx).show().step(RETURN_FUNCTION, "当前字母供不应求。");
+                return false; // 当前字母供不应求。
+            }
+        }
+        //< __view.begin("").lane("stock",ARRAY,stock).show().step(RETURN_FUNCTION, "全部字母都能提供。");
+        return true; // 全部字母都能提供。
+    }

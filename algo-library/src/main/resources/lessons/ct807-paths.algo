@@ -1,0 +1,52 @@
+name=香槟塔 · 按左右步数计算祖先流量
+topics=动态规划,数学
+lc=799
+slug=champagne-tower
+difficulty=2
+format=依次分三行输入总杯数、零基行号和零基列号，输出该杯装满的比例。
+scene=从第三行的左边缘向塔顶追溯，观察哪些方向的来水不可能到达这个杯子。
+pre=向左下走一步只增加行号，向右下走一步同时增加行列号。用两种步数就能唯一定位杯子。
+idea=给目标计算左右步数，只在两种步数都不超出目标的矩形内递推。每个位置分别取两种前驱的溢出量，求和后再平分。
+proof=所有能到目标的路径都不能超用任一方向的步数。每个杯子只有两个可能的前驱，按左步数再按右步数递增时，它们都已经处理。相加得到完整来水，目标杯再按容量取小。
+vars=left 与 right 是目标所需的两种步数，water[i][j] 表示走 i 步左下与 j 步右下对应杯子的总来水。
+invariant=遍历到一个位置时，减少任一步数能得到的所有前驱均已准确记录，范围外杯子对目标没有贡献。
+time=O((left+1)(right+1))，只访问目标可追溯到的杯子，边缘目标只需一条路径。
+space=O((left+1)(right+1))，矩形表保存相关杯子的完整接收量。
+boundary=当一个方向步数为零时只有一个上游来源。塔顶直接使用倒入量。
+mistakes=两个上游杯必须分别扣掉自身容量后再合计，不能让一个杯子的缺额抵消另一个杯子的溢出。
+pitch=我用左右下行的步数重新标记杯子，只算目标的祖先。按步数递增从两个前驱取流量，就能跳过不相关的区域。
+template=public double champagneTower(int poured, int queryRow, int queryGlass) {\n    int r = queryRow;\n    int right = queryGlass;\n    int left = r - right;\n    double[][] water = new double[left + 1][right + 1];\n    water[0][0] = poured;\n    for (int i = 0; i <= left; ++i) {\n        for (int j = 0; j <= right; ++j) {\n            if (i + j > 0) {\n                double extra = 0.0;\n                if (i > 0) {\n                    extra += Math.max(0.0, water[i - 1][j] - 1.0);\n                }\n                if (j > 0) {\n                    extra += Math.max(0.0, water[i][j - 1] - 1.0);\n                }\n                water[i][j] = extra / 2.0;\n            }\n        }\n    }\n    return Math.min(1.0, water[left][right]);\n}
+case=4|2|1 => 0.5
+case=1|1|1 => 0.0
+case=2|1|1 => 0.5
+case=0|0|0 => 0.0
+case=1000000000|99|99 => 0.0
+run=int a=in.range(in.num(),0,1000000000); int b=in.range(in.num(),0,99); int c=in.range(in.num(),0,99); in.check(c<=b,"列号超过该行范围。"); return s.champagneTower(a, b, c);
+%%
+    public double champagneTower(int poured, int queryRow, int queryGlass) { // 按左右步数计算祖先流量。
+        int r = queryRow; // 读取目标深度。
+        //> t.row("总量、行、列",new int[]{poured,queryRow,queryGlass}).step(START,"读取目标深度。");
+        int right = queryGlass; // 列号就是右下步数。
+        int left = r - right; // 其余步数都向左下。
+        double[][] water = new double[left + 1][right + 1]; // 只保留能流到目标的杯子。
+        water[0][0] = poured; // 塔顶没有经过任何移动。
+        //> t.row("本行来水",water[0]).focus(0).step(WRITE,"塔顶没有经过任何移动。");
+        for (int i = 0; i <= left; ++i) { // 枚举向左下移动的次数。
+            for (int j = 0; j <= right; ++j) { // 枚举向右下移动的次数。
+                if (i + j > 0) { // 塔顶已经赋值。
+                    double extra = 0.0; // 初始化两个前驱的总溢出。
+                    //< t.var("左步数",i).var("右步数",j).quiz("存在左步数更少的前驱吗？",i>0,"只有当前左步数大于零才存在该前驱。").step(COMPARE,"可以撤销一次左下移动。");
+                    if (i > 0) { // 可以撤销一次左下移动。
+                        extra += Math.max(0.0, water[i - 1][j] - 1.0); // 扣除上一行前驱的自留量。
+                    }
+                    if (j > 0) { // 可以撤销一次右下移动。
+                        extra += Math.max(0.0, water[i][j - 1] - 1.0); // 计入当前行前一列的溢出。
+                    }
+                    water[i][j] = extra / 2.0; // 每个前驱只分出一半给当前杯。
+                    //> t.row("本行来水",water[i]).focus(j).var("extra",extra).step(UPDATE_DP,"每个前驱只分出一半给当前杯。");
+                }
+            }
+        }
+        //< t.focus(right).step(RETURN_FUNCTION,"取目标杯最终留下的比例。");
+        return Math.min(1.0, water[left][right]); // 取目标杯最终留下的比例。
+    }

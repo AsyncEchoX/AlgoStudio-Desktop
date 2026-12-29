@@ -1,0 +1,54 @@
+name=删除最短的子数组使剩余数组有序 · 双指针拼接有序两端
+topics=数组与双指针
+lc=1574
+slug=shortest-subarray-to-be-removed-to-make-array-sorted
+difficulty=2
+format=输入一行整数数组，输出使余下部分非递减的最短连续删除长度。
+scene=找出末尾已经有序的二、三、五，尝试把前缀一、二、三接在这个后缀之前。
+pre=删除一段只留下前缀和后缀，两段内部必须各自非递减，拼接时仅需比较交界两项。
+idea=从右向左找最长有序后缀，先考虑只留该后缀。再从左向右扩展有序前缀，同时向右寻找第一个不小于前缀末值的后缀首项。
+proof=固定前缀时，取最早能拼的后缀使删除最短。前缀末值不降，以前太小的后缀首项仍然太小，所以指针无需后退。枚举所有合法前缀即覆盖最优方案。
+vars=right 是最早可拼的后缀起点，left 是保留的前缀末项下标，best 是最短删除长度。
+invariant=每次更新答案时，前缀与后缀均有序且能拼接，中间删除长度对该前缀最小。
+time=O(n)，后缀先向左定位一次，两端指针随后都只向右。
+space=O(1)，只保存几个位置和最优长度。
+boundary=完全有序时直接返回零。后缀起点走到数组末尾外表示只保留前缀。
+mistakes=相等元素允许拼接，移动后缀时只能跳过严格较小的元素。
+pitch=我把保留部分分成有序前后缀。固定前缀后找最早能接上的后缀，两端单调移动就能比较全部候选。
+template=public int findLengthOfShortestSubarray(int[] arr) {\n    int n = arr.length;\n    int right = n - 1;\n    while (right > 0 && arr[right - 1] <= arr[right]) {\n        --right;\n    }\n    if (right == 0) {\n        return 0;\n    }\n    int best = right;\n    for (int left = 0; left < n; ++left) {\n        if (left > 0 && arr[left] < arr[left - 1]) {\n            break;\n        }\n        while (right < n && arr[right] < arr[left]) {\n            ++right;\n        }\n        int removed = right - left - 1;\n        best = Math.min(best, removed);\n    }\n    return best;\n}
+case=1 2 3 10 4 2 3 5 => 3
+case=5 4 3 2 1 => 4
+case=1 2 3 => 0
+case=1 => 0
+case=1 3 2 2 => 1
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,0,1000000000); return s.findLengthOfShortestSubarray(a);
+%%
+    public int findLengthOfShortestSubarray(int[] arr) { // 双指针拼接有序两端。
+        int n = arr.length; // 读取待处理序列。
+        //> t.row("输入",arr).var("n",n).step(START,"读取待处理序列。");
+        int right = n - 1; // 单个尾项总是有序。
+        while (right > 0 && arr[right - 1] <= arr[right]) { // 向左延长有序后缀。
+            --right; // 纳入新首项。
+            //> t.range(right,n).var("right",right).step(MOVE_POINTER,"纳入新首项。");
+        }
+        if (right == 0) { // 整个数组已经有序。
+            //< t.step(RETURN_FUNCTION,"无需删除。");
+            return 0; // 无需删除。
+        }
+        int best = right; // 先尝试删除整个前部。
+        for (int left = 0; left < n; ++left) { // 枚举有序前缀的最后一项。
+            if (left > 0 && arr[left] < arr[left - 1]) { // 前缀首次出现降序。
+                break; // 更长前缀不再合法。
+            }
+            while (right < n && arr[right] < arr[left]) { // 跳过过小的后缀首项。
+                ++right; // 缩短保留的后缀。
+                //> t.range(right,n).var("right",right).step(MOVE_POINTER,"缩短保留的后缀。");
+            }
+            int removed = right - left - 1; // 两个保留端点之间是待删除区间。
+            //> t.range(left+1,right).var("left",left).quiz("当前需要删去几项？",removed,"后缀起点减去前缀长度。").step(READ,"两个保留端点之间是待删除区间。");
+            best = Math.min(best, removed); // 记录更短的删除方案。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"记录更短的删除方案。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

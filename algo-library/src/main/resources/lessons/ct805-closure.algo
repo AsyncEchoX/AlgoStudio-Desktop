@@ -1,0 +1,77 @@
+name=从始点到终点的所有路径 · 传递闭包排除坏路径
+topics=图论
+format=四行依次输入点数、有向边、起点和目标点。每条边按来源和去向写两个整数，多条边用分号分隔，无边写 []。输出 true 或 false。
+lc=1059
+slug=all-paths-from-source-lead-to-destination
+difficulty=2
+boundary=演示图有 1 至 9 个点，编号从零开始，允许 0 至 24 条有向边，包括平行边和自环。起点与目标点可以相同。
+scene=从起点可达的区域中，寻找环或错误的死胡同作为反例。
+pre=有限图上能永远走下去当且仅当能进入有向环。
+idea=计算所有正长度可达关系，再检查起点和所有可达点。若有点能回到自身或能停在非目标点则失败。
+proof=可达环给出无限走法，非目标汇点给出错误的有限走法。若均不存在，有限图中重复顶点不可能出现，所有路径都必须终止，且只能终止在目标点。
+vars=reach 表示正长度路径，out 记录是否有后继，mid 是本轮允许经过的中转点。
+invariant=处理完一个中转点后，矩阵准确表示只经过已处理的中转点的正长度路径。
+time=O(n³ + E)。三重循环扩充可达关系，建图需要扫描 E 条边。
+space=O(n²)。保存全部点对的可达矩阵。
+mistakes=不能预填对角线为真，否则零步原地停留会被误认成环。检查坏点时不要遗漏起点自身。
+pitch=我把失败分成无限循环和停错地方，计算可达矩阵后逐点排除这两种反例。
+template=public boolean leadsToDestination(int n, int[][] edges, int source, int destination) {\n    int m = edges.length;\n    int[][] reach = new int[n][n];\n    int[] out = new int[n];\n    for (int i = 0; i < m; ++i) {\n        int u = edges[i][0];\n        int v = edges[i][1];\n        reach[u][v] = 1;\n        out[u] = 1;\n    }\n    for (int mid = 0; mid < n; ++mid) {\n        for (int a = 0; a < n; ++a) {\n            for (int b = 0; b < n; ++b) {\n                if (reach[a][mid] == 1 && reach[mid][b] == 1) {\n                    reach[a][b] = 1;\n                }\n            }\n        }\n    }\n    for (int x = 0; x < n; ++x) {\n        if (x == source || reach[source][x] == 1) {\n            if (reach[x][x] == 1) {\n                return false;\n            }\n            if (out[x] == 0 && x != destination) {\n                return false;\n            }\n        }\n    }\n    return true;\n}
+case=4|0 1;0 2;1 3;2 3|0|3 => true
+case=3|0 1;0 2|0|2 => false
+case=2|0 1;1 1|0|1 => false
+case=2|0 1;0 1|0|1 => true
+case=1|[]|0|0 => true
+case=4|0 1;1 0;1 3|0|3 => false
+run=int n=in.range(in.num(),1,9); int[][] e=in.grid(); in.check(e.length>=0 && e.length<=24 && (e.length==0 || e[0].length==2),"数据尺寸无效。"); for(int[] row:e) for(int x:row) in.range(x,0,n-1);  int a=in.range(in.num(),0,n-1); int b=in.range(in.num(),0,n-1); return s.leadsToDestination(n,e,a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean leadsToDestination(int n, int[][] edges, int source, int destination) { // 计算所有正长度可达关系，再检查起点和所有可达点。若有点能回到自身或能停在非目标点则失败。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "从起点可达的区域中，寻找环或错误的死胡同作为反例。");
+        int m = edges.length; // 统计有向边的数量。
+        //> __view.begin("").scalar("m",m).scalar("n",n).scalar("source",source).scalar("destination",destination).show().quiz("m 的初值是多少？", m, "统计有向边的数量。").step(UPDATE_VARIABLE, "统计有向边的数量。");
+        int[][] reach = new int[n][n]; // 初始只认直接有向边。
+        //> __view.begin("").grid("reach",reach).show().step(UPDATE_VARIABLE, "初始只认直接有向边。");
+        int[] out = new int[n]; // 记录各点能否继续向前走。
+        //> __view.begin("").lane("out",ARRAY,out).show().step(UPDATE_VARIABLE, "记录各点能否继续向前走。");
+        for (int i = 0; i < m; ++i) { // 读取一条有向边。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "读取一条有向边。");
+            int u = edges[i][0]; // 读取来源。
+            //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "读取来源。");
+            int v = edges[i][1]; // 读取去向。
+            //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "读取去向。");
+            reach[u][v] = 1; // 登记正长度可达性。
+            //> __view.begin("").grid("reach",reach,u,v).show().step(WRITE, "登记正长度可达性。");
+            out[u] = 1; // 该点不可能直接停下。
+            //> __view.begin("").lane("out",ARRAY,out,"u",u).show().step(WRITE, "该点不可能直接停下。");
+        }
+        for (int mid = 0; mid < n; ++mid) { // 本轮允许经过新的中转点。
+        //> __view.begin("").scalar("mid",mid).show().step(ENTER_LOOP, "本轮允许经过新的中转点。");
+            for (int a = 0; a < n; ++a) { // 枚举路径起点。
+            //> __view.begin("").scalar("a",a).scalar("mid",mid).show().step(ENTER_LOOP, "枚举路径起点。");
+                for (int b = 0; b < n; ++b) { // 枚举路径终点。
+                    if (reach[a][mid] == 1 && reach[mid][b] == 1) { // 两段路径能否拼接？
+                        reach[a][b] = 1; // 新的点对已有正长度路径。
+                        //> __view.begin("").grid("reach",reach,a,b).scalar("mid",mid).show().step(WRITE, "新的点对已有正长度路径。");
+                    }
+                }
+            }
+        }
+        for (int x = 0; x < n; ++x) { // 逐点查找失败证据。
+        //> __view.begin("").scalar("x",x).show().step(ENTER_LOOP, "逐点查找失败证据。");
+            //< __view.begin("").scalar("source",source).scalar("x",x).show().step(COMPARE, "只考虑起点能到达的部分。");
+            if (x == source || reach[source][x] == 1) { // 只考虑起点能到达的部分。
+                //< __view.begin("").grid("reach",reach,x,x).show().step(COMPARE, "是否能沿非空路径回到自身？");
+                if (reach[x][x] == 1) { // 是否能沿非空路径回到自身？
+                    //< __view.begin("").scalar("x",x).show().step(RETURN_FUNCTION, "可达环允许永远走下去。");
+                    return false; // 可达环允许永远走下去。
+                }
+                //< __view.begin("").lane("out",ARRAY,out,"x",x).show().step(COMPARE, "能否在目标以外停下？");
+                if (out[x] == 0 && x != destination) { // 能否在目标以外停下？
+                    //< __view.begin("").scalar("x",x).scalar("destination",destination).show().step(RETURN_FUNCTION, "找到错误终点。");
+                    return false; // 找到错误终点。
+                }
+            }
+        }
+        //< __view.begin("").scalar("source",source).scalar("destination",destination).show().step(RETURN_FUNCTION, "所有路径都有限且停在目标。");
+        return true; // 所有路径都有限且停在目标。
+    }

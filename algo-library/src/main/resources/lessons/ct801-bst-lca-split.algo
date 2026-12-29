@@ -1,0 +1,60 @@
+name=二叉搜索树的最近公共祖先 · 沿有序路径寻找分叉
+topics=二叉树
+scene=在根旁标出两个目标的较小值与较大值，观察当前键何时第一次落入这个区间。
+format=第一行输入搜索树层序，第二、三行分别输入两个目标键值。输出最近公共祖先的键。
+pre=在搜索树中，两个键若分别位于当前键两侧，向下就没有共同路径。若某个键等于当前键，该节点也能作为祖先。
+idea=把两个目标值按大小记作上下界。当前键小于下界就去右边，大于上界就去左边，否则当前节点就是答案。
+proof=两个目标同侧时，那一侧的孩子仍是共同祖先。第一次落入闭区间时，要么有一个目标就是当前节点，要么两者分居两侧。
+vars=low 与 high 给出 p、q 的值域，cur 依照大小关系向下走，首次进入这个区间就遇到共同祖先。
+invariant=两个目标同侧时，那一侧的孩子仍是共同祖先。
+time=O(h)。最多向下走一个树高。
+space=O(1)。只保存两个边界及当前节点。
+boundary=严格搜索树，层序不超过 63 个位置。两个目标键不同且均存在于树中，允许其中一方就是所求祖先。
+mistakes=判断使用闭区间，不能漏掉某个目标恰好为祖先的情形。无需将两个差值相乘，避免整数溢出。
+pitch=我利用搜索树的大小关系判断两个目标是否还在同一侧。第一次落在两者闭区间里的节点就是分叉点，也包含一个目标本身是祖先的情况。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int lowestCommonAncestor(TreeNode root, int p, int q) {\n    int low = Math.min(p, q);\n    int high = Math.max(p, q);\n    TreeNode cur = root;\n    while (cur != null) {\n        if (cur.val < low) {\n            cur = cur.right;\n        } else {\n            if (cur.val > high) {\n                cur = cur.left;\n            } else {\n                return cur.val;\n            }\n        }\n    }\n    return 0;\n}
+lc=193
+slug=er-cha-sou-suo-shu-de-zui-jin-gong-gong-zu-xian-lcof
+difficulty=1
+case=6 2 8 0 4 7 9 null null 3 5|2|8 => 6
+case=6 2 8 0 4 7 9 null null 3 5|2|4 => 2
+case=2 1|2|1 => 2
+case=0 -3 4|-3|4 => 0
+case=1 null 2 null 3|3|2 => 2
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); int p = in.num(); int q = in.num(); List<Solution.TreeNode> todo = new ArrayList<>(); Solution.TreeNode scan = root; List<Integer> ordered = new ArrayList<>(); while (scan != null || todo.size() > 0) {     while (scan != null) {         todo.add(scan);         scan = scan.left;     }     scan = todo.getLast();     todo.removeLast();     in.check(ordered.size() == 0 || ordered.getLast() < scan.val, "请输入中序严格递增的二叉搜索树。");     ordered.add(scan.val);     scan = scan.right; } boolean hasP = false; boolean hasQ = false; for (int vIn : ordered) {     hasP = hasP || p == vIn;     hasQ = hasQ || q == vIn; } in.check(p != q && hasP && hasQ, "两个目标必须不同且都在树中。"); return s.lowestCommonAncestor(root, p, q);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int lowestCommonAncestor(TreeNode root, int p, int q) { // 沿有序路径寻找分叉。把两个目标值按大小记作上下界。当前键小于下界就去右边，大于上界就去左边，否则当前节点就是答案。
+        //< __view.begin("").node("root", root).scalar("p", p).scalar("q", q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "沿有序路径寻找分叉。把两个目标值按大小记作上下界。当前键小于下界就去右边，大于上界就去左边，否则当前节点就是答案。");
+        int low = Math.min(p, q); // 从 p 和 q 中选较小值，写入 low。
+        //> __view.begin("low").node("root", root).scalar("p", p).scalar("q", q).scalar("low", low).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 low 的值是多少？", low, "从 p 和 q 中选较小值，写入 low。").step(UPDATE_VARIABLE, "从 p 和 q 中选较小值，写入 low。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = Math.max(p, q); // 从 p 和 q 中选较大值，写入 high。
+        //> __view.begin("high").node("root", root).scalar("p", p).scalar("q", q).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 high 的值是多少？", high, "从 p 和 q 中选较大值，写入 high。").step(UPDATE_VARIABLE, "从 p 和 q 中选较大值，写入 high。" + "  " + "high = " + TraceBuilder.print(high));
+        TreeNode cur = root; // 将 root 存入 cur。
+        //> __view.begin("cur").node("root", root).scalar("p", p).scalar("q", q).scalar("low", low).scalar("high", high).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 root 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).scalar("p", p).scalar("q", q).scalar("low", low).scalar("high", high).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").node("root", root).scalar("p", p).scalar("q", q).scalar("low", low).scalar("high", high).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", cur.val < low, "当前值小于下界 low，转向 cur 的右子树。").step(COMPARE, "当前值小于下界 low，转向 cur 的右子树。" + "  " + "条件 = " + TraceBuilder.print(cur.val < low));
+            if (cur.val < low) { // 当前值小于下界 low，转向 cur 的右子树。
+                cur = cur.right; // 沿 right 连接移动，让 cur 指向原位置的右孩子。
+                //> __view.begin("cur").node("root", root).scalar("p", p).scalar("q", q).scalar("low", low).scalar("high", high).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 right 连接移动，让 cur 指向原位置的右孩子。" + "  " + "cur = " + TraceBuilder.print(cur));
+            } else { // 条件不成立，处理另一种情况。
+                //< __view.begin("").node("root", root).scalar("p", p).scalar("q", q).scalar("low", low).scalar("high", high).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", cur.val > high, "当前值大于上界 high，转向 cur 的左子树。").step(COMPARE, "当前值大于上界 high，转向 cur 的左子树。" + "  " + "条件 = " + TraceBuilder.print(cur.val > high));
+                if (cur.val > high) { // 当前值大于上界 high，转向 cur 的左子树。
+                    cur = cur.left; // 沿 left 连接移动，让 cur 指向原位置的左孩子。
+                    //> __view.begin("cur").node("root", root).scalar("p", p).scalar("q", q).scalar("low", low).scalar("high", high).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 left 连接移动，让 cur 指向原位置的左孩子。" + "  " + "cur = " + TraceBuilder.print(cur));
+                } else { // 条件不成立，处理另一种情况。
+                    //< __view.begin("").node("root", root).scalar("p", p).scalar("q", q).scalar("low", low).scalar("high", high).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回当前节点 cur 的值。" + "  " + "返回值 = " + TraceBuilder.print(cur.val));
+                    return cur.val; // 返回当前节点 cur 的值。
+                }
+            }
+        }
+        //< __view.begin("").node("root", root).scalar("p", p).scalar("q", q).scalar("low", low).scalar("high", high).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "本次调用的结果是 0，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(0));
+        return 0; // 本次调用的结果是 0，将它交给调用方。
+    }

@@ -142,6 +142,10 @@ public record Problem(int number,String slug,boolean related) {
             case "three-steps-problem-lcci" -> "面试题 08.01";
             case "baby-names-lcci" -> "面试题 17.07";
             case "biao-shi-shu-zhi-de-zi-fu-chuan-lcof" -> "LCR 138";
+            case "find-longest-subarray-lcci" -> "面试题 17.05";
+            case "er-cha-sou-suo-shu-de-zui-jin-gong-gong-zu-xian-lcof" -> "LCR 193";
+            case "cong-shang-dao-xia-da-yin-er-cha-shu-lcof" -> "LCR 149";
+            case "ping-heng-er-cha-shu-lcof" -> "LCR 176";
             default -> Integer.toString(number);
         };
     }
@@ -247,6 +251,9 @@ public record Problem(int number,String slug,boolean related) {
             case "剑指 Offer 68 - II" -> p.code().equals("LCR 194");
             case "剑指 Offer 14- II" -> p.code().equals("LCR 132");
             case "剑指 Offer 20" -> p.code().equals("LCR 138");
+            case "剑指 Offer 68 - I" -> p.code().equals("LCR 193");
+            case "剑指 Offer 32 - I" -> p.code().equals("LCR 149");
+            case "剑指 Offer 55 - II" -> p.code().equals("LCR 176");
             default -> key.equals(p.code());
         };
     }

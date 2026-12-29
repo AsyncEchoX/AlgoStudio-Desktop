@@ -1,0 +1,70 @@
+name=字母与数字 · 最早前缀差
+topics=数组与双指针,哈希表
+format=一行输入数组，各项用空格分隔，空数组写 []。输出原有顺序的子数组。
+lc=1705
+slug=find-longest-subarray-lcci
+difficulty=2
+boundary=演示数组长度为 0 至 32，每项由 1 至 12 个英文字母或 1 至 12 个十进制数字组成。一个多位数仍然算一项，前导零保留。
+scene=把字母和数字抵消掉，在差值再次出现时寻找最早的相同差值。
+pre=平衡区间的字母数减去数字数等于零。
+idea=维护前缀差，差值平移数组长度后作为下标。若以前出现过同一差值，就用最早位置与当前边界形成候选区间。
+proof=相同前缀差之间的区间一定平衡，反之任意平衡区间的两端差值必定相同。对每个右端点只取最早的左端点可得该处最长解，长度相等时先出现的右端点也有更早左端点。
+vars=first 是每个平移差值首次出现的前缀长度，key 是平移后的当前差值，left 和 best 记录最优区间。
+invariant=每处理一项后，所有已出现的差值仍指向最早的前缀位置。
+time=O(n)。预填数组、扫描输入和复制答案均为线性操作。
+space=O(n)。前缀差位于负 n 到正 n 之间，记录至多两倍长度加一个位置。
+mistakes=不要漏掉前缀长度为零时的初始差值，否则会丢失从首项开始的答案。
+pitch=我把两类项的差值作为前缀状态，保留每个状态最早出现的位置，寻找最远的重复。
+template=public String[] findLongestSubarray(String[] a) {\n    int n = a.length;\n    int left = 0;\n    int best = 0;\n    int[] first = new int[2 * n + 1];\n    Arrays.fill(first, -1);\n    int key = n;\n    first[key] = 0;\n    for (int i = 0; i < n; ++i) {\n        char ch = a[i].charAt(0);\n        boolean digit = ch >= '0' && ch <= '9';\n        key += digit ? -1 : 1;\n        if (first[key] < 0) {\n            first[key] = i + 1;\n        }\n        else {\n            int width = i + 1 - first[key];\n            if (width > best) {\n                left = first[key];\n                best = width;\n            }\n        }\n    }\n    return Arrays.copyOfRange(a, left, left + best);\n}
+case=A 1 B C 2 3 D => [A, 1, B, C, 2, 3]
+case=a 00 b => [a, 00]
+case=ABC 002 7 Z => [ABC, 002, 7, Z]
+case=3 5 6 => []
+case=[] => []
+run=String[] a=in.words(); in.check(a.length<=32,"项目过多。"); for(String t:a)in.check(t.matches("[a-zA-Z]{1,12}|[0-9]{1,12}"),"项目类型无效。"); return s.findLongestSubarray(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String[] findLongestSubarray(String[] a) { // 维护前缀差，差值平移数组长度后作为下标。若以前出现过同一差值，就用最早位置与当前边界形成候选区间。
+        //< __view.begin("").lane("a",ARRAY,a).show().quiz("输入数组长度是多少？", a.length, "按输入顺序逐个计数。").step(START, "把字母和数字抵消掉，在差值再次出现时寻找最早的相同差值。");
+        int n = a.length; // 读取元素个数。
+        //> __view.begin("").lane("a",ARRAY,a).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int left = 0; // 暂定答案从首项开始。
+        //> __view.begin("").scalar("left",left).show().step(UPDATE_VARIABLE, "暂定答案从首项开始。");
+        int best = 0; // 默认返回空区间。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "默认返回空区间。");
+        int[] first = new int[2 * n + 1]; // 分配全部平移后的差值位置。
+        //> __view.begin("").lane("first",ARRAY,first).show().step(UPDATE_VARIABLE, "分配全部平移后的差值位置。");
+        Arrays.fill(first, -1); // 负一表示尚未出现。
+        //> __view.begin("").lane("first",ARRAY,first).show().step(UPDATE_VARIABLE, "负一表示尚未出现。");
+        int key = n; // 将零差值平移到中间位置。
+        //> __view.begin("").scalar("key",key).show().step(UPDATE_VARIABLE, "将零差值平移到中间位置。");
+        first[key] = 0; // 登记空前缀。
+        //> __view.begin("").lane("first",ARRAY,first,"key",key).show().step(WRITE, "登记空前缀。");
+        for (int i = 0; i < n; ++i) { // 按输入顺序读取各项。
+        //> __view.begin("").lane("a",ARRAY,a,"i",i).show().step(ENTER_LOOP, "按输入顺序读取各项。");
+            char ch = a[i].charAt(0); // 首字符足以区分两类元素。
+            //> __view.begin("").scalar("ch",ch).show().step(UPDATE_VARIABLE, "首字符足以区分两类元素。");
+            boolean digit = ch >= '0' && ch <= '9'; // 判断这一项是否是数字。
+            //> __view.begin("").scalar("digit",digit).show().step(UPDATE_VARIABLE, "判断这一项是否是数字。");
+            key += digit ? -1 : 1; // 数字让差值减一，字母使其加一。
+            //> __view.begin("").scalar("key",key).show().step(UPDATE_VARIABLE, "数字让差值减一，字母使其加一。");
+            //< __view.begin("").lane("first",ARRAY,first,"key",key).show().step(COMPARE, "检验差值是否首次出现。");
+            if (first[key] < 0) { // 检验差值是否首次出现。
+                first[key] = i + 1; // 保存当前前缀长度。
+                //> __view.begin("").lane("first",ARRAY,first,"key",key).show().step(WRITE, "保存当前前缀长度。");
+            }
+            else { // 相同差值之间的区间平衡。
+                int width = i + 1 - first[key]; // 从最早前缀算出最长跨度。
+                //> __view.begin("").scalar("width",width).show().step(UPDATE_VARIABLE, "从最早前缀算出最长跨度。");
+                //< __view.begin("").scalar("width",width).scalar("best",best).show().step(COMPARE, "只在严格变长时替换答案。");
+                if (width > best) { // 只在严格变长时替换答案。
+                    left = first[key]; // 更新最早起点。
+                    //> __view.begin("").scalar("left",left).show().step(UPDATE_VARIABLE, "更新最早起点。");
+                    best = width; // 记录最长长度。
+                    //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "记录最长长度。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("left",left).scalar("best",best).lane("a",ARRAY,a).show().step(RETURN_FUNCTION, "复制最优区间并保留元素原样。");
+        return Arrays.copyOfRange(a, left, left + best); // 复制最优区间并保留元素原样。
+    }

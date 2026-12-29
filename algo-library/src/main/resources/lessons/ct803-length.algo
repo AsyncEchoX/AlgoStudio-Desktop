@@ -1,0 +1,76 @@
+name=字母与数字 · 按偶数长度滑窗
+topics=数组与双指针,哈希表
+format=一行输入数组，各项用空格分隔，空数组写 []。输出原有顺序的子数组。
+lc=1705
+slug=find-longest-subarray-lcci
+difficulty=2
+boundary=演示数组长度为 0 至 32，每项由 1 至 12 个英文字母或 1 至 12 个十进制数字组成。一个多位数仍然算一项，前导零保留。
+scene=从最大偶数长度往回试，让第一个成功的窗口自然满足两个优先条件。
+pre=平衡子数组必然具有偶数长度，且数字项恰好占一半。
+idea=把数字项标为一。按偶数长度递减枚举，同一长度从左到右维护窗口数字项个数。第一次命中即确定答案。
+proof=滑动时加入右端并移出过期项可保持计数准确。较长长度优先保证首个命中最长，同一长度左端递增又保证命中起点最早。
+vars=flag 记录每项是否为数字，width 记录窗口长度，count 是窗口中的数字项数。
+invariant=当前长度首次达标之前，所有更长窗口和同长更早窗口均已被排除。
+time=O(n²)。长度至多有一半数组长度种，每种最多检查 n 项。
+space=O(n)。保存分类标志并复制最终子数组。
+mistakes=窗口未满时即使数字数量够了也不能提前接受。
+pitch=我按答案优先级逐个检查偶数长度的窗口，用滑动计数避免重复统计窗口内的数字。
+template=public String[] findLongestSubarray(String[] a) {\n    int n = a.length;\n    int left = 0;\n    int best = 0;\n    int[] flag = new int[n];\n    for (int i = 0; i < n; ++i) {\n        char ch = a[i].charAt(0);\n        boolean digit = ch >= '0' && ch <= '9';\n        flag[i] = digit ? 1 : 0;\n    }\n    int width = n - n % 2;\n    while (width > 0 && best == 0) {\n        int count = 0;\n        for (int j = 0; j < n; ++j) {\n            count += flag[j];\n            if (j >= width) {\n                count -= flag[j - width];\n            }\n            if (j + 1 >= width && count * 2 == width) {\n                left = j + 1 - width;\n                best = width;\n                break;\n            }\n        }\n        width -= 2;\n    }\n    return Arrays.copyOfRange(a, left, left + best);\n}
+case=A 1 B C 2 3 D => [A, 1, B, C, 2, 3]
+case=a 00 b => [a, 00]
+case=ABC 002 7 Z => [ABC, 002, 7, Z]
+case=3 5 6 => []
+case=[] => []
+run=String[] a=in.words(); in.check(a.length<=32,"项目过多。"); for(String t:a)in.check(t.matches("[a-zA-Z]{1,12}|[0-9]{1,12}"),"项目类型无效。"); return s.findLongestSubarray(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String[] findLongestSubarray(String[] a) { // 把数字项标为一。按偶数长度递减枚举，同一长度从左到右维护窗口数字项个数。第一次命中即确定答案。
+        //< __view.begin("").lane("a",ARRAY,a).show().quiz("输入数组长度是多少？", a.length, "按输入顺序逐个计数。").step(START, "从最大偶数长度往回试，让第一个成功的窗口自然满足两个优先条件。");
+        int n = a.length; // 读取元素个数。
+        //> __view.begin("").lane("a",ARRAY,a).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int left = 0; // 暂定答案从首项开始。
+        //> __view.begin("").scalar("left",left).show().step(UPDATE_VARIABLE, "暂定答案从首项开始。");
+        int best = 0; // 默认返回空区间。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "默认返回空区间。");
+        int[] flag = new int[n]; // 保存每项对应的数字指示值。
+        //> __view.begin("").lane("flag",ARRAY,flag).show().step(UPDATE_VARIABLE, "保存每项对应的数字指示值。");
+        for (int i = 0; i < n; ++i) { // 按输入顺序读取各项。
+        //> __view.begin("").lane("a",ARRAY,a,"i",i).show().step(ENTER_LOOP, "按输入顺序读取各项。");
+            char ch = a[i].charAt(0); // 首字符足以区分两类元素。
+            //> __view.begin("").scalar("ch",ch).show().step(UPDATE_VARIABLE, "首字符足以区分两类元素。");
+            boolean digit = ch >= '0' && ch <= '9'; // 判断这一项是否是数字。
+            //> __view.begin("").scalar("digit",digit).show().step(UPDATE_VARIABLE, "判断这一项是否是数字。");
+            flag[i] = digit ? 1 : 0; // 数字标为一，字母标为零。
+            //> __view.begin("").lane("flag",ARRAY,flag,"i",i).show().step(UPDATE_VARIABLE, "数字标为一，字母标为零。");
+        }
+        int width = n - n % 2; // 从不超过数组长度的最大偶数开始。
+        //> __view.begin("").scalar("width",width).show().step(UPDATE_VARIABLE, "从不超过数组长度的最大偶数开始。");
+        while (width > 0 && best == 0) { // 未命中时才检查较小长度。
+        //> __view.begin("").scalar("width",width).show().step(ENTER_LOOP, "未命中时才检查较小长度。");
+            int count = 0; // 重新统计这一长度的窗口。
+            //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "重新统计这一长度的窗口。");
+            for (int j = 0; j < n; ++j) { // 按右端点递增滑动窗口。
+            //> __view.begin("").lane("flag",ARRAY,flag,"j",j).show().step(ENTER_LOOP, "按右端点递增滑动窗口。");
+                count += flag[j]; // 加入新项。
+                //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "加入新项。");
+                //< __view.begin("").scalar("j",j).scalar("width",width).show().step(COMPARE, "窗口是否超过指定长度？");
+                if (j >= width) { // 窗口是否超过指定长度？
+                    count -= flag[j - width]; // 移出最左一项。
+                    //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "移出最左一项。");
+                }
+                //< __view.begin("").scalar("count",count).scalar("width",width).show().step(COMPARE, "窗口已满且数字恰占一半。");
+                if (j + 1 >= width && count * 2 == width) { // 窗口已满且数字恰占一半。
+                    left = j + 1 - width; // 第一次成功就是最早起点。
+                    //> __view.begin("").scalar("left",left).show().step(UPDATE_VARIABLE, "第一次成功就是最早起点。");
+                    best = width; // 已找到最大可行长度。
+                    //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "已找到最大可行长度。");
+                    //< __view.begin("").scalar("best",best).show().step(EXIT_LOOP, "停止检查同一长度的其他位置。");
+                    break; // 停止检查同一长度的其他位置。
+                }
+            }
+            width -= 2; // 下一候选长度也是偶数。
+            //> __view.begin("").scalar("width",width).show().step(UPDATE_VARIABLE, "下一候选长度也是偶数。");
+        }
+        //< __view.begin("").scalar("left",left).scalar("best",best).lane("a",ARRAY,a).show().step(RETURN_FUNCTION, "复制最优区间并保留元素原样。");
+        return Arrays.copyOfRange(a, left, left + best); // 复制最优区间并保留元素原样。
+    }

@@ -1,0 +1,67 @@
+name=删除最短的子数组使剩余数组有序 · 二分删除长度与前后缀验证
+topics=基础算法,数组与双指针
+lc=1574
+slug=shortest-subarray-to-be-removed-to-make-array-sorted
+difficulty=2
+format=输入一行整数数组，输出使余下部分非递减的最短连续删除长度。
+scene=如果删掉三项已经得到有序结果，试着把删除区间向一侧扩大一项，看看是否仍然可行。
+pre=非递减数组再删除元素仍然非递减，因此可行删除长度具有单调性。预处理前后缀有序标记可快速检查两端。
+idea=二分待删除长度，每次枚举该长度所有连续区间。若首尾保留部分有序且交界处不降，则该长度可行，继续向较短长度搜索。
+proof=任意可行区间在尚未覆盖全数组时都能向至少一侧扩展，且保留序列仍有序。检查两段内部和唯一接缝已充分必要，因此按单调性取第一个可行长度就是最短答案。
+vars=pre 和 suf 分别标记前缀和后缀是否有序，lo 与 hi 包围答案，mid 是试探长度，ok 表示找到可行区间。
+invariant=每次二分后，lo 之前的长度都不可能，hi 始终可以通过某种删除实现。
+time=O(n log n)，预处理线性，二分每轮最多检查 n 个起点。
+space=O(n)，两个标记数组记录每个位置对应的前后缀状态。
+boundary=删除零项时同样检查接缝。删除前缀或后缀时只有一段，接缝自动合法。
+mistakes=不能只检查接缝，两侧保留部分自身也必须分别有序。
+pitch=我先预处理哪些前缀和后缀已经有序。删除越长越容易满足条件，所以二分长度，每轮逐个检查可能的删除起点。
+template=public int findLengthOfShortestSubarray(int[] arr) {\n    int n = arr.length;\n    int[] pre = new int[n + 1];\n    int[] suf = new int[n + 1];\n    pre[0] = 1;\n    suf[n] = 1;\n    for (int i = 0; i < n; ++i) {\n        if (i == 0 || arr[i - 1] <= arr[i]) {\n            pre[i + 1] = pre[i];\n        }\n        int j = n - 1 - i;\n        if (j == n - 1 || arr[j] <= arr[j + 1]) {\n            suf[j] = suf[j + 1];\n        }\n    }\n    int lo = 0;\n    int hi = n - 1;\n    while (lo < hi) {\n        int mid = (lo + hi) / 2;\n        boolean ok = false;\n        for (int i = 0; i <= n - mid; ++i) {\n            int j = i + mid;\n            boolean join = i == 0 || j == n || arr[i - 1] <= arr[j];\n            if (pre[i] == 1 && suf[j] == 1 && join) {\n                ok = true;\n                break;\n            }\n        }\n        if (ok) {\n            hi = mid;\n        } else {\n            lo = mid + 1;\n        }\n    }\n    return lo;\n}
+case=1 2 3 10 4 2 3 5 => 3
+case=5 4 3 2 1 => 4
+case=1 2 3 => 0
+case=1 => 0
+case=1 3 2 2 => 1
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,0,1000000000); return s.findLengthOfShortestSubarray(a);
+%%
+    public int findLengthOfShortestSubarray(int[] arr) { // 二分删除长度与前后缀验证。
+        int n = arr.length; // 读取待处理序列。
+        //> t.row("输入",arr).var("n",n).step(START,"读取待处理序列。");
+        int[] pre = new int[n + 1]; // 以长度为下标标记有序前缀。
+        int[] suf = new int[n + 1]; // 以起点为下标标记有序后缀。
+        pre[0] = 1; // 空前缀合法。
+        suf[n] = 1; // 空后缀合法。
+        for (int i = 0; i < n; ++i) { // 同时从两端建立标记。
+            if (i == 0 || arr[i - 1] <= arr[i]) { // 右端相邻项不下降。
+                pre[i + 1] = pre[i]; // 继承较短前缀的有序性。
+            }
+            int j = n - 1 - i; // 从右侧定位对称位置。
+            if (j == n - 1 || arr[j] <= arr[j + 1]) { // 左端相邻项不下降。
+                suf[j] = suf[j + 1]; // 继承较短后缀的有序性。
+            }
+        }
+        int lo = 0; // 尝试不删除。
+        int hi = n - 1; // 只留一项一定合法。
+        //> t.row("有序前缀",pre).row("有序后缀",suf).step(WRITE,"只留一项一定合法。");
+        while (lo < hi) { // 搜索最小可行长度。
+            int mid = (lo + hi) / 2; // 取中间长度。
+            boolean ok = false; // 尚未找到合法区间。
+            for (int i = 0; i <= n - mid; ++i) { // 枚举删除起点。
+                int j = i + mid; // 右侧保留部分从这里开始。
+                boolean join = i == 0 || j == n || arr[i - 1] <= arr[j]; // 检查接缝是否有序。
+                //> t.use("输入").range(i,j).var("mid",mid).quiz("只看接缝，两端可以拼接吗？",join,"一侧为空或左末项不超过右首项时可以拼接。").step(READ,"检查接缝是否有序。");
+                if (pre[i] == 1 && suf[j] == 1 && join) { // 还要验证两侧内部。
+                    ok = true; // 找到一种可行删除。
+                    break; // 无需继续枚举。
+                }
+            }
+            if (ok) { // 当前长度可行。
+                hi = mid; // 继续尝试更短长度。
+                //> t.var("hi",hi).step(UPDATE_VARIABLE,"继续尝试更短长度。");
+            } else { // 所有起点都不行。
+                lo = mid + 1; // 排除当前及更短的长度。
+                //> t.var("lo",lo).step(UPDATE_VARIABLE,"排除当前及更短的长度。");
+            }
+        }
+        //< t.var("lo",lo).step(RETURN_FUNCTION,"两端相遇得到最短长度。");
+        return lo; // 两端相遇得到最短长度。
+    }

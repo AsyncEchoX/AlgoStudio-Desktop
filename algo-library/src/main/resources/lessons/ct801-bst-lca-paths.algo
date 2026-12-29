@@ -1,0 +1,75 @@
+name=二叉搜索树的最近公共祖先 · 两条根路径取公共前缀
+topics=二叉树
+scene=分别走出根到两个目标的有序搜索路径，逐个比较它们在分叉之前经过的节点。
+format=第一行输入搜索树层序，第二、三行分别输入两个目标键值。输出最近公共祖先的键。
+pre=分别记录从根走到两个目标的路径。共同前缀的最后一个节点，是两条路径上深度最大的公共节点。
+idea=分别从根按搜索树规则走到两个目标，记录沿途节点。对齐两条路径，最后一个相同位置的节点就是最近公共祖先。
+proof=一棵树中从根走到每个节点的路径唯一。两条路径分开后不会重新汇合，因此公共前缀包含全部公共祖先。
+vars=first 和 second 保存从根到目标的两条路径，i 同步比较，ancestor 保留最后一个相同节点。
+invariant=一棵树中从根走到每个节点的路径唯一。
+time=O(h)。构造两条有序搜索路径。
+space=O(h)。保存两条节点路径。
+boundary=严格搜索树，层序不超过 63 个位置。两个目标键不同且均存在于树中，允许其中一方就是所求祖先。
+mistakes=当短路径是长路径的前缀时，短路径最后一项就是答案，不要再向后读取。
+pitch=我把祖先关系转成路径的共同前缀。搜索树能直接指引到目标，逐项比较两条路径，最后重合的位置就是最近公共祖先。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int lowestCommonAncestor(TreeNode root, int p, int q) {\n    List<TreeNode> first = pathTo(root, p);\n    List<TreeNode> second = pathTo(root, q);\n    TreeNode ancestor = root;\n    for (int i = 0; i < Math.min(first.size(), second.size()); ++i) {\n        if (first.get(i) != second.get(i)) {\n            break;\n        }\n        ancestor = first.get(i);\n    }\n    return ancestor.val;\n}\n\nprivate List<TreeNode> pathTo(TreeNode root, int target) {\n    List<TreeNode> path = new ArrayList<>();\n    TreeNode node = root;\n    while (node != null) {\n        path.add(node);\n        if (node.val == target) {\n            break;\n        }\n        node = target < node.val ? node.left : node.right;\n    }\n    return path;\n}
+lc=193
+slug=er-cha-sou-suo-shu-de-zui-jin-gong-gong-zu-xian-lcof
+difficulty=1
+case=6 2 8 0 4 7 9 null null 3 5|2|8 => 6
+case=6 2 8 0 4 7 9 null null 3 5|2|4 => 2
+case=2 1|2|1 => 2
+case=0 -3 4|-3|4 => 0
+case=1 null 2 null 3|3|2 => 2
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); int p = in.num(); int q = in.num(); List<Solution.TreeNode> todo = new ArrayList<>(); Solution.TreeNode scan = root; List<Integer> ordered = new ArrayList<>(); while (scan != null || todo.size() > 0) {     while (scan != null) {         todo.add(scan);         scan = scan.left;     }     scan = todo.getLast();     todo.removeLast();     in.check(ordered.size() == 0 || ordered.getLast() < scan.val, "请输入中序严格递增的二叉搜索树。");     ordered.add(scan.val);     scan = scan.right; } boolean hasP = false; boolean hasQ = false; for (int vIn : ordered) {     hasP = hasP || p == vIn;     hasQ = hasQ || q == vIn; } in.check(p != q && hasP && hasQ, "两个目标必须不同且都在树中。"); return s.lowestCommonAncestor(root, p, q);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int lowestCommonAncestor(TreeNode root, int p, int q) { // 两条根路径取公共前缀。分别从根按搜索树规则走到两个目标，记录沿途节点。对齐两条路径，最后一个相同位置的节点就是最近公共祖先。
+        //< __view.begin("").node("root", root).scalar("p", p).scalar("q", q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "两条根路径取公共前缀。分别从根按搜索树规则走到两个目标，记录沿途节点。对齐两条路径，最后一个相同位置的节点就是最近公共祖先。");
+        List<TreeNode> first = pathTo(root, p); // 调用 pathTo，把本次返回值存到 first，供后面的步骤使用。
+        //> __view.begin("first").node("root", root).scalar("p", p).scalar("q", q).lane("first", ARRAY, first).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 pathTo，把本次返回值存到 first，供后面的步骤使用。");
+        List<TreeNode> second = pathTo(root, q); // 调用 pathTo，把本次返回值存到 second，供后面的步骤使用。
+        //> __view.begin("second").node("root", root).scalar("p", p).scalar("q", q).lane("first", ARRAY, first).lane("second", ARRAY, second).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 pathTo，把本次返回值存到 second，供后面的步骤使用。");
+        TreeNode ancestor = root; // 将 root 存入 ancestor。
+        //> __view.begin("ancestor").node("root", root).scalar("p", p).scalar("q", q).lane("first", ARRAY, first).lane("second", ARRAY, second).node("ancestor", ancestor).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 root 存入 ancestor。" + "  " + "ancestor = " + TraceBuilder.print(ancestor));
+        for (int i = 0; i < Math.min(first.size(), second.size()); ++i) { // i 从 0 开始逐一递增，取值范围是 [0, 较小值(first 的长度, second 的长度))。
+        //> __view.begin("").node("root", root).scalar("p", p).scalar("q", q).lane("first", ARRAY, first).lane("second", ARRAY, second).node("ancestor", ancestor).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, 较小值(first 的长度, second 的长度))。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").node("root", root).scalar("p", p).scalar("q", q).lane("first", ARRAY, first, "i", i).lane("second", ARRAY, second, "i", i).node("ancestor", ancestor).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", first.get(i) != second.get(i), "若 first[i] 不等于 second[i]，则结束当前循环。").step(COMPARE, "若 first[i] 不等于 second[i]，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(first.get(i) != second.get(i)));
+            if (first.get(i) != second.get(i)) { // 若 first[i] 不等于 second[i]，则结束当前循环。
+                //< __view.begin("").node("root", root).scalar("p", p).scalar("q", q).lane("first", ARRAY, first).lane("second", ARRAY, second).node("ancestor", ancestor).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PRUNE, "first[i] 不等于 second[i]，结束最内层循环。");
+                break; // first[i] 不等于 second[i]，结束最内层循环。
+            }
+            ancestor = first.get(i); // 读取 first[i]，把这个位置的值保存到 ancestor。
+            //> __view.begin("ancestor").node("root", root).scalar("p", p).scalar("q", q).lane("first", ARRAY, first, "i", i).lane("second", ARRAY, second).node("ancestor", ancestor).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 first[i]，把这个位置的值保存到 ancestor。" + "  " + "ancestor = " + TraceBuilder.print(ancestor));
+        }
+        //< __view.begin("").node("root", root).scalar("p", p).scalar("q", q).lane("first", ARRAY, first).lane("second", ARRAY, second).node("ancestor", ancestor).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回公共祖先 ancestor 的值。" + "  " + "返回值 = " + TraceBuilder.print(ancestor.val));
+        return ancestor.val; // 返回公共祖先 ancestor 的值。
+    }
+
+    private List<TreeNode> pathTo(TreeNode root, int target) { // 调用 pathTo，这一层使用独立的参数 root, target。
+        //< t.enter("pathTo", String.valueOf(root) + ", " + String.valueOf(target)); __view.begin("").node("root", root).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 pathTo 对应的子问题。");
+        List<TreeNode> path = new ArrayList<>(); // 从空路径出发，进入分支时加入选择，回退时再移除。
+        //> __view.begin("path").node("root", root).scalar("target", target).lane("path", Kind.PATH, path).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "从空路径出发，进入分支时加入选择，回退时再移除。");
+        TreeNode node = root; // 将 root 存入 node。
+        //> __view.begin("node").node("root", root).scalar("target", target).lane("path", Kind.PATH, path).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 root 存入 node。" + "  " + "node = " + TraceBuilder.print(node));
+        while (node != null) { // 只要 node 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).scalar("target", target).lane("path", Kind.PATH, path).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 node 非空，就继续循环。每轮开始前重新判断。");
+            path.add(node); // 把 node 加入当前路径 path，记录这一层的选择。
+            //> __view.begin("path").node("root", root).scalar("target", target).lane("path", Kind.PATH, path).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "把 node 加入当前路径 path，记录这一层的选择。");
+            //< __view.begin("").node("root", root).scalar("target", target).lane("path", Kind.PATH, path).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.val == target, "当前值等于 target 时，停止查找。").step(COMPARE, "当前值等于 target 时，停止查找。" + "  " + "条件 = " + TraceBuilder.print(node.val == target));
+            if (node.val == target) { // 当前值等于 target 时，停止查找。
+                //< __view.begin("").node("root", root).scalar("target", target).lane("path", Kind.PATH, path).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PRUNE, "当前值等于 target，路径已到达目标，停止向下查找。");
+                break; // 当前值等于 target，路径已到达目标，停止向下查找。
+            }
+            node = target < node.val ? node.left : node.right; // 比较 target 和 node 的值，较小时往左走，否则往右走。
+            //> __view.begin("node").node("root", root).scalar("target", target).lane("path", Kind.PATH, path).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "比较 target 和 node 的值，较小时往左走，否则往右走。" + "  " + "node = " + TraceBuilder.print(node));
+        }
+        //< __view.begin("").node("root", root).scalar("target", target).lane("path", Kind.PATH, path).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(path).step(RETURN_FUNCTION, "本次调用的结果是 path，将它交给调用方。");
+        return path; // 本次调用的结果是 path，将它交给调用方。
+    }

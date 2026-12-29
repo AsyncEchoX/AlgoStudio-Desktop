@@ -1,0 +1,61 @@
+name=修剪二叉搜索树 · 递归返回合法子树根
+topics=二叉树
+format=首行紧凑层序，空位写 null，后两行分别为下界和上界。输出修剪后的层序，空树写 []。
+boundary=层序至多 63 项，键互不相同。键及上下界在 0 至 10000，允许两端相等。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode trimBST(TreeNode root,int low,int high) {\n    TreeNode result = visit(root,low,high);\n    return result;\n}\nprivate TreeNode visit(TreeNode node,int low,int high) {\n    if (node==null) {\n        return null;\n    }\n    int x = node.val;\n    TreeNode result = node;\n    if (x<low) {\n        result = visit(node.right,low,high);\n    } else if (x>high) {\n        result = visit(node.left,low,high);\n    } else {\n        node.left = visit(node.left,low,high);\n        node.right = visit(node.right,low,high);\n    }\n    return result;\n}
+lc=669
+difficulty=1
+slug=trim-a-binary-search-tree
+scene=走到小于下界的节点时，检查为什么可以直接排除左侧整棵子树。
+pre=搜索树中比根小的键全在左侧，比根大的键全在右侧。
+idea=根过小就只修剪右侧并返回，过大则只修剪左侧。根合法时递归修剪左右子树并更新原连接。
+proof=被整体舍弃的一侧都与根在区间同一外侧。合法根保留且剪后左右子树仍各在原侧，所以存活节点的祖先关系不变。
+vars=node 是递归当前点，low 与 high 为闭区间边界，result 是修剪后该分支的新根。
+invariant=每次返回的树恰好包含原分支所有区间内的键，保持原搜索顺序。
+time=O(n)。每个节点最多检查一次。
+space=O(h)。递归栈最多为原树高 h。
+mistakes=删除越界节点不等于删除它的全部后代，另一侧还需继续修剪。
+pitch=我让递归返回每个分支应保留的根，借助有序性跳过整片不可能合法的子树。
+case=3 0 4 null 2 null null 1|1|3 => [3, 2, null, 1]
+case=1 0 2|2|2 => [2]
+case=1|3|5 => []
+case=[]|0|0 => []
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); Deque<Solution.TreeNode> path = new ArrayDeque<>(); var cur = root; int prev = -1; while (cur != null || !path.isEmpty()) { while (cur != null) { path.push(cur); cur = cur.left; } cur = path.pop(); in.check(prev < cur.val && cur.val <= 10000, "要求键在 0 至 10000 之间且中序严格递增。"); prev = cur.val; cur = cur.right; } int low=in.range(in.num(),0,10000); int high=in.range(in.num(),low,10000); List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.trimBST(root,low,high)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode trimBST(TreeNode root,int low,int high) { // 修剪键值超出闭区间的节点。
+        //< __view.begin("").node("root", root).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "求整棵树的新根。");
+        TreeNode result = visit(root,low,high); // 求整棵树的新根。
+        //< __view.begin("").node("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回修剪结果。");
+        return result; // 返回修剪结果。
+    }
+    private TreeNode visit(TreeNode node,int low,int high) { // 修剪一个分支。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "检查空分支。");
+        if (node==null) { // 检查空分支。
+            //< __view.begin("").scalar("low", low).scalar("high", high).show().leave("空").step(RETURN_FUNCTION, "空树保持为空。");
+            return null; // 空树保持为空。
+        }
+        int x = node.val; // 读取根值并比较边界。
+        //> __view.begin("").scalar("x", x).scalar("low", low).scalar("high", high).show().quiz("当前键是多少？", x, "读取根值并比较边界。").step(READ, "读取根值并比较边界。");
+        TreeNode result = node; // 默认保留本节点。
+        if (x<low) { // 左侧全部过小。
+            result = visit(node.right,low,high); // 只保留右侧可能合格的部分。
+            //> __view.begin("").node("result", result).scalar("x", x).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "只保留右侧可能合格的部分。");
+        } else if (x>high) { // 右侧全部过大。
+            result = visit(node.left,low,high); // 左侧修剪后提升。
+            //> __view.begin("").node("result", result).scalar("x", x).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "左侧修剪后提升。");
+        } else { // 根在范围内。
+            node.left = visit(node.left,low,high); // 接回合法左树。
+            //> __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "接回合法左树。");
+            node.right = visit(node.right,low,high); // 接回合法右树。
+            //> __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "接回合法右树。");
+        }
+        //< __view.begin("").node("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(result==null?"空":result.val).step(RETURN_FUNCTION, "交回新的分支根。");
+        return result; // 交回新的分支根。
+    }

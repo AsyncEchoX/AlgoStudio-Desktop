@@ -1,0 +1,74 @@
+name=二叉搜索树中的中序后继 II · 上溯根节点后顺序遍历
+topics=二叉树
+scene=利用父指针从节点 7 重建中序遍历的起点，观察键递增的序列中哪一个紧跟在 7 后面。
+format=第一行用层序输入二叉树，空孩子写 null。第二行输入要定位的节点值。平台连接父指针后只传入该节点，输出后继节点值或 null。
+pre=沿父指针可以先找回整棵树的根。按中序访问时记下是否已经经过指定节点，它的下一次访问就是答案。
+idea=先沿父指针找到整棵树的根。此后按标准中序遍历访问节点，遇到给定节点时立起标志，下一次实际出栈的节点就是答案。
+proof=出栈的顺序与中序访问顺序相同，所以在指定节点之后首次出栈的节点正是目标。遍历结束仍未返回则说明它是末项。
+vars=cur 先沿父指针回到根，stack 维护中序访问过程，found 记下是否刚遇到过目标节点。
+invariant=出栈的顺序与中序访问顺序相同，所以在指定节点之后首次出栈的节点正是目标。
+time=O(n)。最坏要走完整棵树。
+space=O(h)。显式栈保存树的左侧路径。
+boundary=非空严格二叉搜索树的层序输入至多 63 个位置，键为互异的有符号 32 位整数，目标必须存在。根的父指针为空。
+mistakes=寻找根时不要覆盖用来比较的原节点指针。必须先检查是否已遇到目标，再在当前节点等于目标时设置标志。
+pitch=我先恢复整棵树的遍历起点。找到目标节点之后，下一次真正访问到的节点就是它的后继，若遍历结束则没有后继。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right, parent;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode inorderSuccessor(TreeNode node) {\n    TreeNode cur = node;\n    while (cur.parent != null) {\n        cur = cur.parent;\n    }\n    List<TreeNode> stack = new ArrayList<>();\n    boolean found = false;\n    while (cur != null || stack.size() > 0) {\n        while (cur != null) {\n            stack.add(cur);\n            cur = cur.left;\n        }\n        cur = stack.getLast();\n        stack.removeLast();\n        if (found) {\n            return cur;\n        }\n        if (cur == node) {\n            found = true;\n        }\n        cur = cur.right;\n    }\n    return null;\n}
+lc=510
+slug=inorder-successor-in-bst-ii
+difficulty=2
+case=8 6 10 5 7 9 11|7 => 8
+case=8 6 10 5 7 9 11|8 => 9
+case=8 6 10 5 7 9 11|11 => null
+case=9|9 => null
+case=1 null 3 2|2 => 3
+run=String[] nodeTokens = in.words(); in.check(nodeTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode node = nodeTokens.length == 0 || nodeTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(nodeTokens[0])); Deque<Solution.TreeNode> nodeQueue = new ArrayDeque<>(); if (node != null) nodeQueue.add(node); int nodeIndex = 1; while (nodeIndex < nodeTokens.length && !nodeQueue.isEmpty()) {     var nodeParent = nodeQueue.remove();     for (int nodeSide = 0; nodeSide < 2 && nodeIndex < nodeTokens.length; ++nodeSide) {         String nodeToken = nodeTokens[nodeIndex++];         if (nodeToken.equals("null")) continue;         var nodeChild = new Solution.TreeNode(Integer.parseInt(nodeToken));         if (nodeSide == 0) nodeParent.left = nodeChild;         else nodeParent.right = nodeChild;         nodeQueue.add(nodeChild);     } } while (nodeIndex < nodeTokens.length) in.check(nodeTokens[nodeIndex++].equals("null"), "树中有节点缺少父节点。"); Deque<Solution.TreeNode> pathIn=new ArrayDeque<>(); var probe=node; long last=Long.MIN_VALUE; while(probe!=null || !pathIn.isEmpty()){while(probe!=null){pathIn.push(probe); probe=probe.left;} probe=pathIn.pop(); in.check(last<probe.val,"须为严格二叉搜索树。"); last=probe.val; probe=probe.right;} int keyIn=in.num(); List<Solution.TreeNode> levelIn=new ArrayList<>(); if(node!=null)levelIn.add(node); Set<Integer> valuesIn=new HashSet<>(); Solution.TreeNode selectedIn=null; for(int pIn=0;pIn<levelIn.size();pIn++){     var currentIn=levelIn.get(pIn);     in.check(valuesIn.add(currentIn.val),"节点值不能重复。");     if(currentIn.val==keyIn)selectedIn=currentIn;     for(var childIn:new Solution.TreeNode[]{currentIn.left,currentIn.right}){         if(childIn==null)continue;         childIn.parent=currentIn;         levelIn.add(childIn);     } } in.check(selectedIn!=null,"给出的节点不在树中。"); s.__view.node("原树",node); node=selectedIn; var resultOut=s.inorderSuccessor(node); return resultOut==null ? "null" : Integer.toString(resultOut.val);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right, parent; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode inorderSuccessor(TreeNode node) { // 上溯根节点后顺序遍历。先沿父指针找到整棵树的根。此后按标准中序遍历访问节点，遇到给定节点时立起标志，下一次实际出栈的节点就是答案。
+        //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "上溯根节点后顺序遍历。先沿父指针找到整棵树的根。此后按标准中序遍历访问节点，遇到给定节点时立起标志，下一次实际出栈的节点就是答案。");
+        TreeNode cur = node; // 将 node 存入 cur。
+        //> __view.begin("cur").node("node", node).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 node 存入 cur。");
+        while (cur.parent != null) { // 只要 cur 还有父节点，就继续向上走。
+        //> __view.begin("").node("node", node).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 cur 还有父节点，就继续向上走。");
+            cur = cur.parent; // 沿 parent 连接移动，让 cur 指向原位置的父节点。
+            //> __view.begin("cur").node("node", node).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 parent 连接移动，让 cur 指向原位置的父节点。");
+        }
+        List<TreeNode> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").node("node", node).node("cur", cur).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        boolean found = false; // 令 found 取值假。
+        //> __view.begin("found").node("node", node).node("cur", cur).lane("stack", STACK, stack).scalar("found", found).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "令 found 取值假。" + "  " + "found = " + TraceBuilder.print(found));
+        while (cur != null || stack.size() > 0) { // 只要 cur 非空或 stack 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("node", node).node("cur", cur).lane("stack", STACK, stack).scalar("found", found).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 cur 非空或 stack 非空，就继续循环。每轮开始前重新判断。");
+            while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").node("node", node).node("cur", cur).lane("stack", STACK, stack).scalar("found", found).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+                stack.add(cur); // 把 cur 压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").node("node", node).node("cur", cur).lane("stack", STACK, stack).scalar("found", found).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "把 cur 压到 stack 末端，保留之前的元素。");
+                cur = cur.left; // 沿 left 连接移动，让 cur 指向原位置的左孩子。
+                //> __view.begin("cur").node("node", node).node("cur", cur).lane("stack", STACK, stack).scalar("found", found).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 left 连接移动，让 cur 指向原位置的左孩子。");
+            }
+            cur = stack.getLast(); // 读取 stack 的末项，把这个位置的值保存到 cur。
+            //> __view.begin("cur").node("node", node).node("cur", cur).lane("stack", STACK, stack).scalar("found", found).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 stack 的末项，把这个位置的值保存到 cur。");
+            stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+            //> __view.begin("stack").node("node", node).node("cur", cur).lane("stack", STACK, stack).scalar("found", found).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+            //< __view.begin("").node("node", node).node("cur", cur).lane("stack", STACK, stack).scalar("found", found).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", found, "若 found 为真，则返回 cur。").step(COMPARE, "若 found 为真，则返回 cur。" + "  " + "条件 = " + TraceBuilder.print(found));
+            if (found) { // 若 found 为真，则返回 cur。
+                //< __view.begin("").node("node", node).node("cur", cur).lane("stack", STACK, stack).scalar("found", found).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "found 为真，直接返回 cur，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(cur));
+                return cur; // found 为真，直接返回 cur，不再执行后面的步骤。
+            }
+            //< __view.begin("").node("node", node).node("cur", cur).lane("stack", STACK, stack).scalar("found", found).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", cur == node, "若 cur 等于 node，则把 found 标记为真。").step(COMPARE, "若 cur 等于 node，则把 found 标记为真。" + "  " + "条件 = " + TraceBuilder.print(cur == node));
+            if (cur == node) { // 若 cur 等于 node，则把 found 标记为真。
+                found = true; // 令 found 取值真。
+                //> __view.begin("found").node("node", node).node("cur", cur).lane("stack", STACK, stack).scalar("found", found).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "令 found 取值真。" + "  " + "found = " + TraceBuilder.print(found));
+            }
+            cur = cur.right; // 沿 right 连接移动，让 cur 指向原位置的右孩子。
+            //> __view.begin("cur").node("node", node).node("cur", cur).lane("stack", STACK, stack).scalar("found", found).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 right 连接移动，让 cur 指向原位置的右孩子。");
+        }
+        //< __view.begin("").node("node", node).node("cur", cur).lane("stack", STACK, stack).scalar("found", found).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "本次调用的结果是空引用，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(null));
+        return null; // 本次调用的结果是空引用，将它交给调用方。
+    }

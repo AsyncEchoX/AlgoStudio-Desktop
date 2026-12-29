@@ -1,0 +1,58 @@
+name=从上到下打印二叉树 · 队列按左右顺序展开
+topics=二叉树
+format=一行紧凑层序，缺失写 null，空树写 []。按打印顺序输出一维列表。
+boundary=层序共至多 63 个位置，值为有符号 32 位整数。相等节点按位置分别输出。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<Integer> levelOrder(TreeNode root) {\n    List<Integer> out = new ArrayList<>();\n    if (root==null) {\n        return out;\n    }\n    Deque<TreeNode> q = new ArrayDeque<>();\n    q.add(root);\n    while (!q.isEmpty()) {\n        TreeNode node = q.remove();\n        out.add(node.val);\n        if (node.left != null) {\n            q.add(node.left);\n        }\n        if (node.right != null) {\n            q.add(node.right);\n        }\n    }\n    return out;\n}
+lc=149
+difficulty=2
+slug=cong-shang-dao-xia-da-yin-er-cha-shu-lcof
+scene=在仍有本层节点排队时，把刚看到的孩子追加到队尾，观察它们为何不会提前输出。
+pre=先进先出保证早入队的节点先处理，同一父节点先登记左孩子。
+idea=根先入队，每次取队首并输出节点值，然后先左后右把非空孩子放到队尾。
+proof=本层按左右顺序出队时，各父节点的孩子组也按此顺序进入下一层，且都在本层剩余节点之后。逐层归纳即得到打印顺序。
+vars=q 为待打印节点队列，node 为当前节点，out 是已输出前缀。
+invariant=任一时刻队列中只包含当前层的剩余节点及下一层已发现的节点。
+time=O(n)。每个节点入队出队各一次。
+space=O(w)。除输出外，队列大小取决于最大层宽 w。
+mistakes=同一父节点应先左后右，空孩子不需要占位。
+pitch=我把出队顺序直接作为打印顺序，孩子从左到右追加，所有层就自然连成一列。
+case=3 9 20 null null 15 7 => [3, 9, 20, 15, 7]
+case=[] => []
+case=1 2 3 4 null 5 => [1, 2, 3, 4, 5]
+case=1 null 1 => [1, 1]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); return s.levelOrder(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<Integer> levelOrder(TreeNode root) { // 按层依次收集节点值。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "把各层写入同一列表。");
+        List<Integer> out = new ArrayList<>(); // 把各层写入同一列表。
+        if (root==null) { // 检查空树。
+            //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "空树没有输出值。");
+            return out; // 空树没有输出值。
+        }
+        Deque<TreeNode> q = new ArrayDeque<>(); // 准备分层队列。
+        q.add(root); // 根构成第一层。
+        //> __view.begin("").node("root", root).lane("q", QUEUE, q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "根构成第一层。");
+        while (!q.isEmpty()) { // 只要还有下一层就继续。
+            TreeNode node = q.remove(); // 取出队首节点。
+            //> __view.begin("").node("node", node).lane("q", QUEUE, q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前队首的值是多少？", node.val, "取出队首节点。").step(DEQUEUE, "取出队首节点。");
+            out.add(node.val); // 按出队顺序写入。
+            //> __view.begin("").lane("out", RESULT, out).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "按出队顺序写入。");
+            if (node.left != null) { // 检查左孩子。
+                q.add(node.left); // 左孩子留到下一轮。
+                //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "左孩子留到下一轮。");
+            }
+            if (node.right != null) { // 检查右孩子。
+                q.add(node.right); // 右孩子留到下一轮。
+                //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "右孩子留到下一轮。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "交付一维输出。");
+        return out; // 交付一维输出。
+    }

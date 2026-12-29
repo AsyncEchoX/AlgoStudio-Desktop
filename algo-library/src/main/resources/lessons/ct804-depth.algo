@@ -1,0 +1,66 @@
+name=从上到下打印二叉树 · 深度分组后顺序拼接
+topics=二叉树
+format=一行紧凑层序，缺失写 null，空树写 []。按打印顺序输出一维列表。
+boundary=层序共至多 63 个位置，值为有符号 32 位整数。相等节点按位置分别输出。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<Integer> levelOrder(TreeNode root) {\n    List<Integer> out = new ArrayList<>();\n    if (root==null) {\n        return out;\n    }\n    List<List<Integer>> rows = new ArrayList<>();\n    visit(root,0,rows);\n    for (List<Integer> row:rows) {\n        out.addAll(row);\n    }\n    return out;\n}\nprivate int visit(TreeNode node,int depth,List<List<Integer>> rows) {\n    if (node==null) {\n        return 0;\n    }\n    if (depth==rows.size()) {\n        rows.add(new ArrayList<>());\n    }\n    rows.get(depth).add(node.val);\n    int l = visit(node.left,depth+1,rows);\n    int r = visit(node.right,depth+1,rows);\n    return l+r+1;\n}
+lc=149
+difficulty=2
+slug=cong-shang-dao-xia-da-yin-er-cha-shu-lcof
+scene=先沿最左路径深入，观察第三层得到首项后，第二层的右侧节点如何回填到前面。
+pre=深度决定打印的层号，左子树在同一层始终先于右子树。
+idea=递归访问时把值追加到对应深度列表，先处理左侧，最后由浅入深拼接所有列表。
+proof=每个节点只加入自己的深度组。同深度的任意两点在共同祖先处分向左右，左侧递归必先处理，组内顺序正确。
+vars=rows 记录每层列表，depth 为根起算的边数，out 用于拼接。
+invariant=每个已访问深度组都按从左到右的相对次序保存已访问节点。
+time=O(n)。各节点访问一次、拼接一次。
+space=O(n)。分层列表总长度等于节点数，另需递归栈。
+mistakes=递归先序不能直接写入一维结果，必须先按深度分组。
+pitch=我让深度决定每个值写在哪一行，再按行把它们连接起来，得到单个列表。
+case=3 9 20 null null 15 7 => [3, 9, 20, 15, 7]
+case=[] => []
+case=1 2 3 4 null 5 => [1, 2, 3, 4, 5]
+case=1 null 1 => [1, 1]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); return s.levelOrder(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<Integer> levelOrder(TreeNode root) { // 按层依次收集节点值。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "把各层写入同一列表。");
+        List<Integer> out = new ArrayList<>(); // 把各层写入同一列表。
+        if (root==null) { // 检查空树。
+            //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "空树没有输出值。");
+            return out; // 空树没有输出值。
+        }
+        List<List<Integer>> rows = new ArrayList<>(); // 准备分组。
+        visit(root,0,rows); // 从根收集各层。
+        //> __view.begin("").lane("rows", ARRAY, rows).show().step(READ, "从根收集各层。");
+        for (List<Integer> row:rows) { // 按层拼接。
+            out.addAll(row); // 追加整层。
+            //> __view.begin("").lane("out", RESULT, out).lane("row", ARRAY, row).show().step(WRITE, "追加整层。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "交付一维输出。");
+        return out; // 交付一维输出。
+    }
+    private int visit(TreeNode node,int depth,List<List<Integer>> rows) { // 按深度登记当前节点。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).scalar("depth", depth).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "检查空节点。");
+        if (node==null) { // 检查空节点。
+            //< __view.begin("").scalar("depth", depth).show().leave(0).step(RETURN_FUNCTION, "空树无节点。");
+            return 0; // 空树无节点。
+        }
+        if (depth==rows.size()) { // 首次到达新层。
+            rows.add(new ArrayList<>()); // 建立本层列表。
+        }
+        rows.get(depth).add(node.val); // 写入本层末尾。
+        //> __view.begin("").lane("rows", ARRAY, rows).scalar("depth", depth).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前深度是多少？", depth, "写入本层末尾。").step(WRITE, "写入本层末尾。");
+        int l = visit(node.left,depth+1,rows); // 先访问左侧。
+        //> __view.begin("").scalar("l", l).scalar("depth", depth).show().step(READ, "先访问左侧。");
+        int r = visit(node.right,depth+1,rows); // 再访问右侧。
+        //> __view.begin("").scalar("r", r).scalar("depth", depth).show().step(READ, "再访问右侧。");
+        //< __view.begin("").scalar("l", l).scalar("r", r).show().leave(l+r+1).step(RETURN_FUNCTION, "报告本分支访问数量。");
+        return l+r+1; // 报告本分支访问数量。
+    }

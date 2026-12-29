@@ -1,0 +1,76 @@
+name=从始点到终点的所有路径 · 逆向消去安全出边
+topics=图论
+format=四行依次输入点数、有向边、起点和目标点。每条边按来源和去向写两个整数，多条边用分号分隔，无边写 []。输出 true 或 false。
+lc=1059
+slug=all-paths-from-source-lead-to-destination
+difficulty=2
+boundary=演示图有 1 至 9 个点，编号从零开始，允许 0 至 24 条有向边，包括平行边和自环。起点与目标点可以相同。
+scene=先承认唯一允许停下的终点，再逐层检查哪些前驱的全部选择都已经安全。
+pre=非终点必须有出边，且其每个后继都保证最终停在目标点。
+idea=统计出度。只有当目标点出度为零时才将它入队，逐次消去指向已确认安全点的边。最后检查起点是否也被确认。
+proof=每次加入非终点都因所有出边已指向安全点，所以加入者必安全。反过来，任一安全点可达部分无环，以最长剩余路程归纳，全部后继先被确认后它必能入队。
+vars=remain 记录未确认安全的出边数，safe 记录已确认的点，q 保存等待反向处理的点。
+invariant=尚未处理的每个前驱，其计数始终包含每条尚未消去的出边，平行边分别计算。
+time=O(n(E + 1))。至多出队 n 个点，每次直接扫描 E 条边寻找前驱。
+space=O(n)。借用输入边表，仅申请出度、标志和队列。
+mistakes=其他无出边点不能作为初始安全点。平行边的出度计数和消去次数要一致。
+pitch=我从允许停下的目标反向出发，只有当一个点的最后一条出边也安全时才承认它安全。
+template=public boolean leadsToDestination(int n, int[][] edges, int source, int destination) {\n    int m = edges.length;\n    int[] remain = new int[n];\n    int[] safe = new int[n];\n    for (int i = 0; i < m; ++i) {\n        remain[edges[i][0]] += 1;\n    }\n    if (remain[destination] > 0) {\n        return false;\n    }\n    Deque<Integer> q = new ArrayDeque<>();\n    safe[destination] = 1;\n    q.addLast(destination);\n    while (!q.isEmpty()) {\n        int v = q.removeFirst();\n        for (int i = 0; i < m; ++i) {\n            if (edges[i][1] == v) {\n                int u = edges[i][0];\n                remain[u] -= 1;\n                if (remain[u] == 0) {\n                    safe[u] = 1;\n                    q.addLast(u);\n                }\n            }\n        }\n    }\n    return safe[source] == 1;\n}
+case=4|0 1;0 2;1 3;2 3|0|3 => true
+case=3|0 1;0 2|0|2 => false
+case=2|0 1;1 1|0|1 => false
+case=2|0 1;0 1|0|1 => true
+case=1|[]|0|0 => true
+case=4|0 1;1 0;1 3|0|3 => false
+run=int n=in.range(in.num(),1,9); int[][] e=in.grid(); in.check(e.length>=0 && e.length<=24 && (e.length==0 || e[0].length==2),"数据尺寸无效。"); for(int[] row:e) for(int x:row) in.range(x,0,n-1);  int a=in.range(in.num(),0,n-1); int b=in.range(in.num(),0,n-1); return s.leadsToDestination(n,e,a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean leadsToDestination(int n, int[][] edges, int source, int destination) { // 统计出度。只有当目标点出度为零时才将它入队，逐次消去指向已确认安全点的边。最后检查起点是否也被确认。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "先承认唯一允许停下的终点，再逐层检查哪些前驱的全部选择都已经安全。");
+        int m = edges.length; // 统计有向边的数量。
+        //> __view.begin("").scalar("m",m).scalar("n",n).scalar("source",source).scalar("destination",destination).show().quiz("m 的初值是多少？", m, "统计有向边的数量。").step(UPDATE_VARIABLE, "统计有向边的数量。");
+        int[] remain = new int[n]; // 保存未确认的出边数量。
+        //> __view.begin("").lane("remain",ARRAY,remain).show().step(UPDATE_VARIABLE, "保存未确认的出边数量。");
+        int[] safe = new int[n]; // 暂时没有点得到安全确认。
+        //> __view.begin("").lane("safe",ARRAY,safe).show().step(UPDATE_VARIABLE, "暂时没有点得到安全确认。");
+        for (int i = 0; i < m; ++i) { // 检查每条原始有向边。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "检查每条原始有向边。");
+            remain[edges[i][0]] += 1; // 向起始点的出度加一。
+            //> __view.begin("").lane("remain",ARRAY,remain).show().step(WRITE, "向起始点的出度加一。");
+        }
+        //< __view.begin("").lane("remain",ARRAY,remain,"destination",destination).show().step(COMPARE, "只有没有出边才能停在目标点。");
+        if (remain[destination] > 0) { // 只有没有出边才能停在目标点。
+            //< __view.begin("").scalar("destination",destination).show().step(RETURN_FUNCTION, "目标无法成为终止位置。");
+            return false; // 目标无法成为终止位置。
+        }
+        Deque<Integer> q = new ArrayDeque<>(); // 准备反向传递安全性。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "准备反向传递安全性。");
+        safe[destination] = 1; // 确认目标点可以安全停下。
+        //> __view.begin("").lane("safe",ARRAY,safe,"destination",destination).show().step(WRITE, "确认目标点可以安全停下。");
+        q.addLast(destination); // 从目标点开始反向消去。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "从目标点开始反向消去。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int v = q.removeFirst(); // 取出新确认的安全点。
+            //> __view.begin("").lane("q",QUEUE,q).scalar("v",v).show().step(DEQUEUE, "取出新确认的安全点。");
+            for (int i = 0; i < m; ++i) { // 扫描所有指向该点的边。
+            //> __view.begin("").scalar("i",i).scalar("v",v).show().step(ENTER_LOOP, "扫描所有指向该点的边。");
+                //< __view.begin("").scalar("i",i).scalar("v",v).show().step(COMPARE, "检查边的终点。");
+                if (edges[i][1] == v) { // 检查边的终点。
+                    int u = edges[i][0]; // 找到前驱。
+                    //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "找到前驱。");
+                    remain[u] -= 1; // 消去一条已经安全的选择。
+                    //> __view.begin("").lane("remain",ARRAY,remain,"u",u).show().step(WRITE, "消去一条已经安全的选择。");
+                    //< __view.begin("").lane("remain",ARRAY,remain,"u",u).show().step(COMPARE, "此点的所有后继都已安全。");
+                    if (remain[u] == 0) { // 此点的所有后继都已安全。
+                        safe[u] = 1; // 确认该点最终也只会停在目标。
+                        //> __view.begin("").lane("safe",ARRAY,safe,"u",u).show().step(WRITE, "确认该点最终也只会停在目标。");
+                        q.addLast(u); // 继续把结论传给更早的点。
+                        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "继续把结论传给更早的点。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("safe",ARRAY,safe,"source",source).show().step(RETURN_FUNCTION, "起点是否也得到安全确认？");
+        return safe[source] == 1; // 起点是否也得到安全确认？
+    }
