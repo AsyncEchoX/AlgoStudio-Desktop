@@ -158,6 +158,52 @@ def replay(samples, ranked, all_ids):
         print(name, len(checked), "playbacks,", events, "steps")
 
 
+def rank_ui():
+    parts = dict(row.split("=", 1) for row in
+                 (PROJECT / "tools/installer/catalog.properties").read_text("ascii").splitlines())["parts"]
+    entries = {}
+    for part in parts.split(","):
+        for line in (RESOURCES / part).read_text("utf-8").splitlines():
+            fields = line.split("\t")
+            require(fields[0] not in entries, ("duplicate rank", fields[0]))
+            entries[fields[0]] = fields
+    extras = {row.split("\t", 1)[0]: row.split("\t") for row in
+              (RESOURCES / "codetop-extra.tsv").read_text("utf-8").splitlines()}
+    counts = Counter(fields[3] for fields in entries.values())
+    sizes = {"165", "235", "340"}
+    themes = {"白色", "黑色", "米色"}
+    for name, column, values in (("rank-ui", "rank", entries), ("extra-rank-ui", "lesson", extras)):
+        remaining = set(itertools.product(values, themes, sizes))
+        for row in report(name):
+            badge = row[column], row["theme"], row["width"]
+            require(badge in remaining, (name, "duplicate or unexpected", badge))
+            remaining.remove(badge)
+            fields = values[badge[0]]
+            require(0 < float(row["badge_width"]) < int(row["width"])
+                    and 0 < float(row["right_margin"]) < int(row["width"]), (name, badge))
+            if column == "rank":
+                require(row["frequency"] == fields[3] and row["preferred_id"] == fields[5]
+                        and int(row["matching_rows"]) == counts[fields[3]]
+                        and int(row["title_matches"]) >= 1, (name, badge))
+            else:
+                require([row[c] for c in ("kind", "key", "rank", "frequency")] == fields[1:5], (name, badge))
+        require(not remaining, (name, "missing badges", len(remaining)))
+    categories = len({fields[7] for fields in entries.values()})
+    combinations = {(a, b, mode, text) for a, b in itertools.product(themes, sizes)
+                    for mode, text in (("算法分类", ""), ("按最优解分类", ""), ("按最优解分类", "ct"))}
+    events = 0
+    for row in report("sidebar-groups"):
+        item = row["theme"], row["width"], row["mode"], row["query"]
+        require(item in combinations, ("sidebar-groups", item))
+        combinations.remove(item)
+        groups = int(row["groups"])
+        require(groups == (17 if row["mode"] == "算法分类" else categories)
+                and int(row["events"]) == 8 * groups, ("sidebar-groups", item))
+        events += int(row["events"])
+    require(not combinations, ("missing sidebar state", combinations))
+    print(9 * (len(entries) + len(extras)), "rendered badges,", events, "sidebar actions")
+
+
 def graphics():
     """Verify the actual initialized Prism pipeline for each desktop recording."""
     combined = ("continuity", "speed-changes", "execution-slides", "rapid-steps", "language-switches")
@@ -419,6 +465,7 @@ def main():
     require(len(table) == len(ranked) and ranked <= exercises.keys(), "method list")
     step_view(samples)
     replay(samples, ranked, set(exercises))
+    rank_ui()
     graphics()
     switches(samples, set(exercises))
     live_and_listings(samples)
