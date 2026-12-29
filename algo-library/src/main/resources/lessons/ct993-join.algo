@@ -1,0 +1,75 @@
+name=查询球队积分 · 逐队匹配比赛
+topics=哈希表,数组与双指针
+format=第一行球队编号，第二行对应队名，第三行比赛矩阵。每场写主队编号、客队编号、主队进球、客队进球，场次之间用分号分隔，无比赛写 []。输出各项为编号、名称和积分的列表。
+lc=1212
+slug=team-scores-in-football-tournament
+difficulty=2
+boundary=演示 1 至 16 支球队，编号是互异的三十二位整数，队名由 1 至 16 个英文字母组成。最多 32 场比赛，双方编号均有效且不同，进球数为非负三十二位整数。相同对阵的不同场次都要计入。
+scene=为一支球队翻阅所有赛果，无论它打主场还是客场，都从本队角度比较进球数。
+pre=一支球队的总分等于所有包含它的比赛中该队所得积分之和。
+idea=按球队表逐行处理，各自扫描比赛记录。若命中主队或客队，先转换为本队与对方进球，再按胜平负累计。按双键排序输出。
+proof=每场比赛的两个队号不同，指定球队最多匹配一侧。所有匹配记录都从该队视角计算积分，无匹配则保留零分，因此没有漏算或重算。
+vars=i 是当前球队下标，own 和 other 分别代表本队和对手进球，score 为全队累计积分。
+invariant=处理完每支球队后，其分数已经完整确定，后面的球队不会改动它。
+time=O(TM + T log T)。每支球队扫描 M 场比赛，最后排序 T 支球队。
+space=O(T)。保存积分、排序下标和输出，不需要额外比赛索引。
+mistakes=客队视角的进球顺序与输入相反。无赛果的队也要保留，编号比较不能直接相减以免溢出。
+pitch=我逐队核对每场有它参与的比赛，先统一成己方和对手两种进球角色，再计分排序。
+template=public List<String> teamScores(int[] ids, String[] names, int[][] matches) {\n    int n = ids.length;\n    int[] score = new int[n];\n    for (int i = 0; i < n; ++i) {\n        for (int[] p : matches) {\n            if (p[0] == ids[i] || p[1] == ids[i]) {\n                int own = p[0] == ids[i] ? p[2] : p[3];\n                int other = p[0] == ids[i] ? p[3] : p[2];\n                if (own == other) {\n                    score[i] += 1;\n                }\n                if (own > other) {\n                    score[i] += 3;\n                }\n            }\n        }\n    }\n    Integer[] order = new Integer[n];\n    for (int i = 0; i < n; ++i) {\n        order[i] = i;\n    }\n    Arrays.sort(order, Comparator.comparingInt((Integer i) -> -score[i]).thenComparingInt(i -> ids[i]));\n    List<String> out = new ArrayList<>();\n    for (int i : order) {\n        String row = ids[i] + " " + names[i] + " " + score[i];\n        out.add(row);\n    }\n    return out;\n}
+case=2 3 4|Bears Fox Lions|4 3 2 0;2 4 1 1 => [4 Lions 4, 2 Bears 1, 3 Fox 0]
+case=9 1 4|AA BB CC|[] => [1 BB 0, 4 CC 0, 9 AA 0]
+case=2 1|A B|1 2 1 0;2 1 1 0 => [1 B 3, 2 A 3]
+case=1|Solo|[] => [1 Solo 0]
+case=1 2 3|A B C|1 2 0 2;1 2 0 2 => [2 B 6, 1 A 0, 3 C 0]
+run=int[] ids=in.ints();String[] names=in.words();int[][] a=in.grid(); in.check(ids.length >= 1 && ids.length <= 16 && ids.length == names.length && a.length <= 32 && (a.length == 0 || a[0].length == 4),"球队或比赛数量无效。"); Set<Integer> teams=new HashSet<>();for(int id:ids)in.check(teams.add(id),"队号重复。"); for(String t:names)in.check(t.matches("[a-zA-Z]{1,16}"),"队名无效。"); for(int[] p:a)in.check(teams.contains(p[0])&&teams.contains(p[1])&&p[0]!=p[1]&&p[2]>=0&&p[3]>=0,"比赛信息无效。"); return s.teamScores(ids,names,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> teamScores(int[] ids, String[] names, int[][] matches) { // 按球队表逐行处理，各自扫描比赛记录。若命中主队或客队，先转换为本队与对方进球，再按胜平负累计。按双键排序输出。
+        //< __view.begin("").lane("ids",ARRAY,ids).show().quiz("输入数组长度是多少？", ids.length, "按输入顺序逐个计数。").step(START, "为一支球队翻阅所有赛果，无论它打主场还是客场，都从本队角度比较进球数。");
+        int n = ids.length; // 读取元素个数。
+        //> __view.begin("").lane("ids",ARRAY,ids).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] score = new int[n]; // 所有球队初始分数均为零。
+        //> __view.begin("").lane("score",ARRAY,score).show().step(UPDATE_VARIABLE, "所有球队初始分数均为零。");
+        for (int i = 0; i < n; ++i) { // 为当前球队核对全部比赛。
+        //> __view.begin("").lane("ids",ARRAY,ids,"i",i).show().step(ENTER_LOOP, "为当前球队核对全部比赛。");
+            for (int[] p : matches) { // 查找该队的比赛。
+                //< __view.begin("").lane("p",ARRAY,p).scalar("i",i).show().step(COMPARE, "只计算该队参与的场次。");
+                if (p[0] == ids[i] || p[1] == ids[i]) { // 只计算该队参与的场次。
+                    int own = p[0] == ids[i] ? p[2] : p[3]; // 从本队角度读取进球数。
+                    //> __view.begin("").scalar("own",own).show().step(UPDATE_VARIABLE, "从本队角度读取进球数。");
+                    int other = p[0] == ids[i] ? p[3] : p[2]; // 读取对手进球数。
+                    //> __view.begin("").scalar("other",other).show().step(UPDATE_VARIABLE, "读取对手进球数。");
+                    //< __view.begin("").scalar("own",own).scalar("other",other).show().step(COMPARE, "平局时双方都得一分。");
+                    if (own == other) { // 平局时双方都得一分。
+                        score[i] += 1; // 给当前队加一分。
+                        //> __view.begin("").lane("score",ARRAY,score,"i",i).show().step(WRITE, "给当前队加一分。");
+                    }
+                    //< __view.begin("").scalar("own",own).scalar("other",other).show().step(COMPARE, "当前队是否获胜？");
+                    if (own > other) { // 当前队是否获胜？
+                        score[i] += 3; // 胜场增加三分。
+                        //> __view.begin("").lane("score",ARRAY,score,"i",i).show().step(WRITE, "胜场增加三分。");
+                    }
+                }
+            }
+        }
+        Integer[] order = new Integer[n]; // 用下标连接名称和积分。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "用下标连接名称和积分。");
+        for (int i = 0; i < n; ++i) { // 所有球队都参与排名。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "所有球队都参与排名。");
+            order[i] = i; // 保留原下标。
+            //> __view.begin("").lane("order",ARRAY,order,"i",i).show().step(WRITE, "保留原下标。");
+        }
+        Arrays.sort(order, Comparator.comparingInt((Integer i) -> -score[i]).thenComparingInt(i -> ids[i])); // 先按积分降序，同分时按队号升序。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "先按积分降序，同分时按队号升序。");
+        List<String> out = new ArrayList<>(); // 准备逐条写入积分榜。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备逐条写入积分榜。");
+        for (int i : order) { // 按榜单顺序读取球队。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "按榜单顺序读取球队。");
+            String row = ids[i] + " " + names[i] + " " + score[i]; // 拼出队号、队名和最终积分。
+            //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "拼出队号、队名和最终积分。");
+            out.add(row); // 记录本队排名结果。
+            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "记录本队排名结果。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回包含零分球队的完整榜单。");
+        return out; // 返回包含零分球队的完整榜单。
+    }

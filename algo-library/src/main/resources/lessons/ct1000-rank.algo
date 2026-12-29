@@ -1,0 +1,49 @@
+name=数组的相对排序 · 建立自定义排序键
+topics=数组与双指针
+format=第一行输入待排数组，第二行输入指定次序数组。输出排好的完整数组。
+boundary=第一行 1 至 40 项，每项在 0 至 1000。第二行至少一项，指定值互不重复，第一行的重复值不能删去。
+template=public int[] relativeSortArray(int[] a,int[] b) {\n    int n = a.length;\n    int m = b.length;\n    Map<Integer,Integer> rank = new HashMap<>();\n    for (int i=0;i<m;i++) {\n        rank.put(b[i],i);\n    }\n    for (int x:a) {\n        rank.putIfAbsent(x,m+x);\n    }\n    Integer[] order = Arrays.stream(a).boxed().toArray(Integer[]::new);\n    Arrays.sort(order,Comparator.comparingInt(rank::get));\n    for (int i=0;i<n;i++) {\n        a[i] = order[i];\n    }\n    return a;\n}
+lc=1122
+difficulty=1
+slug=relative-sort-array
+scene=给指定值依次发放从零开始的名次，其他值使用排在这些名次之后的一段编号。
+pre=按一个整数键排序时，小键会先出现，同键元素之间不需要区分。
+idea=将指定值映射为次序表下标，其余值以次序表长度加上原数为键。按这个键排列全部元素。
+proof=前一类键小于次序表长度，而后一类因元素非负必定不小于它。因此指定项整体靠前，且两类内部的键分别保持指定次序与自然顺序。
+vars=m 是指定值数量，rank 保存它们的排名，order 是带重复项的排序副本。
+invariant=每个原值始终对应同一个排序键，各不同值的键互不相同。
+time=O(m+n log(n+1))，平均常数查表，主要工作量来自比较排序。
+space=O(n+m)，保存排名表与排序副本。
+mistakes=给所有未指定值同一个键会丢失它们的升序要求，必须把原值计入后半段排名。
+pitch=用两个不相交的整数区间编码排序优先级，可以直接调用常规升序排序。
+case=2 3 1 3 2 4 6 7 9 2 19|2 1 4 3 9 6 => [2, 2, 2, 1, 4, 3, 3, 9, 6, 7, 19]
+case=4 2 4 3 1|4 => [4, 4, 1, 2, 3]
+case=0 1 2|2 1 0 => [2, 1, 0]
+case=8|8 => [8]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=40,"数量应为 1 至 40 项。"); for(int x:a) in.range(x,0,1000); int[] b=in.ints(); Set<Integer> keys=new HashSet<>(); for(int x:a)keys.add(x); in.check(b.length>0,"第二行不能为空。"); for(int y:b)in.check(keys.remove(y),"次序表须由原数组中的互异值组成。"); return s.relativeSortArray(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] relativeSortArray(int[] a,int[] b) { // 先按指定次序分组，再按常规升序排余项。
+        //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).show().step(START, "原数组每一项都需写回。");
+        int n = a.length; // 原数组每一项都需写回。
+        int m = b.length; // 指定项使用零到 m 减一的名次。
+        Map<Integer,Integer> rank = new HashMap<>(); // 建立指定值的优先级表。
+        for (int i=0;i<m;i++) { // 次序表下标就是优先级。
+            rank.put(b[i],i); // 登记当前指定值。
+            //> __view.begin("").lane("rank", HASH, rank).scalar("i", i).lane("b", ARRAY, b, "i", i).show().quiz("本项获得的排序键为多少？", i, "登记当前指定值。").step(WRITE, "登记当前指定值。");
+        }
+        for (int x:a) { // 为未指定项分配更大的排序键。
+            rank.putIfAbsent(x,m+x); // 仅在没有指定名次时使用后备键。
+            //> __view.begin("").scalar("x", x).lane("rank", HASH, rank).show().step(WRITE, "仅在没有指定名次时使用后备键。");
+        }
+        Integer[] order = Arrays.stream(a).boxed().toArray(Integer[]::new); // 准备包含全部原值的排序副本。
+        //> __view.begin("").lane("order", ARRAY, order).show().step(WRITE, "准备包含全部原值的排序副本。");
+        Arrays.sort(order,Comparator.comparingInt(rank::get)); // 按名次从小到大排列。
+        //> __view.begin("").lane("order", ARRAY, order).lane("rank", HASH, rank).show().step(WRITE, "按名次从小到大排列。");
+        for (int i=0;i<n;i++) { // 按序写回原数组。
+            a[i] = order[i]; // 保留排序后每一个位置的值。
+            //> __view.begin("").lane("a", ARRAY, a, "i", i).scalar("i", i).show().step(WRITE, "保留排序后每一个位置的值。");
+        }
+        //< __view.begin("").lane("a", RESULT, a).show().step(RETURN_FUNCTION, "返回保持原频次的重排结果。");
+        return a; // 返回保持原频次的重排结果。
+    }

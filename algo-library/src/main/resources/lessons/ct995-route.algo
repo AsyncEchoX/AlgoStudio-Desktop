@@ -1,0 +1,80 @@
+name=摘樱桃 · 枚举去程再优化返程
+topics=动态规划,技巧
+lc=741
+slug=cherry-pickup
+difficulty=3
+format=输入一行方阵，矩阵行之间用分号分隔，行内数字用空格分隔。输出一次完整往返能采到的最多樱桃数。
+scene=固定一条经过上边和右边的去程，把经过的樱桃划掉，再寻找还能采最多樱桃的返程。
+pre=能用位串编码向右和向下的步子，理解单人网格路径的最大收益递推。
+idea=枚举向下步数恰好为边长减一的方向串，验证去程，标记已采格子，再做一次反向看待的返程最优路径计算。
+proof=每条去程恰对应一个方向串。固定去程后已采格子的价值变成零，其余可达格子的收益只依赖于上方或左侧的最优值，因此能精确优化所有配对返程。
+vars=used 记录去程足迹，first 为其收益，dp 为反向返程能额外采到的最多樱桃数。
+invariant=每当完成一条合法去程，best 已包含它和任意返程配对可得的最大值。
+time=O(4^n·n²)，每个方向串最多再做一次方阵递推。
+space=O(n²)，足迹和返程代价表按路线重建。
+boundary=去程遇障碍则整条舍弃，返程可完全复用去程，此时额外收益为零。
+mistakes=标记去程时不可将沿途格子封锁，已经采过的格子仍可通行。
+pitch=我枚举去程来固定哪些樱桃已经采掉，再对返程单独做最优路径，借此验证两条路线之间的相互影响。
+template=public int cherryPickup(int[][] grid) {\n    int n = grid.length;\n    int steps = 2 * n - 2;\n    int best = 0;\n    int size = 1 << steps;\n    for (int mask = 0; mask < size; ++mask) {\n        int down = Integer.bitCount(mask);\n        if (down == n - 1) {\n            int[][] used = new int[n][n];\n            int r = 0;\n            int c = 0;\n            int first = grid[0][0];\n            used[0][0] = 1;\n            boolean ok = true;\n            for (int i = 0; i < steps; ++i) {\n                if ((mask & (1 << i)) != 0) {\n                    ++r;\n                } else {\n                    ++c;\n                }\n                if (grid[r][c] == -1) {\n                    ok = false;\n                }\n                first += grid[r][c];\n                used[r][c] = 1;\n            }\n            if (ok) {\n                int[][] dp = new int[n][n];\n                for (int i = 0; i < n; ++i) {\n                    for (int j = 0; j < n; ++j) {\n                        int prev = -1;\n                        if (i + j == 0) {\n                            prev = 0;\n                        }\n                        if (i > 0) {\n                            prev = Math.max(prev, dp[i - 1][j]);\n                        }\n                        if (j > 0) {\n                            prev = Math.max(prev, dp[i][j - 1]);\n                        }\n                        dp[i][j] = -1;\n                        if (prev >= 0 && grid[i][j] >= 0) {\n                            dp[i][j] = prev + grid[i][j] * (1 - used[i][j]);\n                        }\n                    }\n                }\n                best = Math.max(best, first + dp[n - 1][n - 1]);\n            }\n        }\n    }\n    return best;\n}
+case=0 1 -1;1 0 -1;1 1 1 => 5
+case=1 -1;-1 1 => 0
+case=1 => 1
+case=1 1;1 1 => 4
+run=int[][] a=in.grid(); in.range(a.length,1,6); in.range(a[0].length,1,6); for(int[] row:a) for(int v:row) in.range(v,-1,1);  in.check(a.length==a[0].length && a[0][0]>=0 && a[a.length-1][a.length-1]>=0,"要求方阵且起终点无障碍。"); return s.cherryPickup(a);
+%%
+    public int cherryPickup(int[][] grid) { // 枚举去程再优化返程。
+        int n = grid.length; // 确认方阵边长。
+        //> t.grid("樱桃地",grid,0,0).var("n",n).step(START,"确认方阵边长。");
+        int steps = 2 * n - 2; // 单程步数由方阵边长确定。
+        int best = 0; // 没有合法去程时答案为零。
+        int size = 1 << steps; // 每位记录向下或向右。
+        for (int mask = 0; mask < size; ++mask) { // 依次验证方向串。
+            int down = Integer.bitCount(mask); // 计算向下步数。
+            if (down == n - 1) { // 确保终点恰好在右下角。
+                int[][] used = new int[n][n]; // 标记去程足迹。
+                int r = 0; // 起始行。
+                int c = 0; // 起始列。
+                int first = grid[0][0]; // 计入起点。
+                used[0][0] = 1; // 起点已采。
+                boolean ok = true; // 尚未遇到障碍。
+                for (int i = 0; i < steps; ++i) { // 依次执行各步。
+                    if ((mask & (1 << i)) != 0) { // 一表示向下。
+                        ++r; // 进入下一行。
+                    } else { // 零表示向右。
+                        ++c; // 进入下一列。
+                    }
+                    //< t.quiz("这一步会使路线失效吗？",grid[r][c]<0,"只有负一格禁止通行。").step(COMPARE,"检查去程是否碰到障碍。");
+                    if (grid[r][c] == -1) { // 检查去程是否碰到障碍。
+                        ok = false; // 该方向串不能作为去程。
+                    }
+                    first += grid[r][c]; // 累计去程数值，失效时不使用。
+                    used[r][c] = 1; // 标记经过的格子。
+                }
+                if (ok) { // 只优化合法路线的返程。
+                    int[][] dp = new int[n][n]; // 将返程倒过来计算。
+                    for (int i = 0; i < n; ++i) { // 逐行计算返程收益。
+                        for (int j = 0; j < n; ++j) { // 从上方和左侧寻找前驱。
+                            int prev = -1; // 默认不可达。
+                            if (i + j == 0) { // 起点可直接到达。
+                                prev = 0; // 尚未额外采摘。
+                            }
+                            if (i > 0) { // 可以从上一行进入。
+                                prev = Math.max(prev, dp[i - 1][j]); // 比较上方收益。
+                            }
+                            if (j > 0) { // 可以从左侧进入。
+                                prev = Math.max(prev, dp[i][j - 1]); // 比较左方收益。
+                            }
+                            dp[i][j] = -1; // 障碍或断路保留负一。
+                            if (prev >= 0 && grid[i][j] >= 0) { // 仅从可达位置继续。
+                                dp[i][j] = prev + grid[i][j] * (1 - used[i][j]); // 已采过的格子额外收益为零。
+                            }
+                        }
+                    }
+                    best = Math.max(best, first + dp[n - 1][n - 1]); // 比较这次往返的总收益。
+                    //> t.grid("去程足迹",used,0,0).var("去程",first).var("最优",best).step(UPDATE_VARIABLE,"比较这次往返的总收益。");
+                }
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

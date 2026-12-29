@@ -1,0 +1,64 @@
+name=生命游戏 · 双位并存
+topics=数组与双指针,技巧
+format=一行输入矩阵，行内数字以空格分隔，行间用分号分隔。输出更新后的二维数组。
+lc=289
+slug=game-of-life
+difficulty=2
+boundary=演示棋盘有 1 至 6 行和 1 至 6 列。边角处只有部分邻居，邻居数不含格子自身。所有格子先一起判断，再进入新的一代。
+scene=一条竖线变为横线时，已经计算好的格子怎么继续提供旧状态？
+pre=格子原来只有零和一，最低位之外的位都可以临时借用。
+idea=对每格汇总邻居最低位，按规则把新状态写入第二位。所有格子写完后统一右移一位。
+proof=第一轮只置第二位，不改变任何最低位，所以后面读到的邻居状态仍然属于原棋盘。第二轮丢弃最低位，留下正确的新状态。
+vars=board 的最低位指旧代，第二位指新代，live 统计活邻居，r 和 c 标出中心。
+invariant=第一轮扫描期间所有格子最低位不变，已访问格子的第二位等于新状态。
+time=O(mn)。每格最多读取八个邻居，最后再扫描一次棋盘。
+space=O(1)。两个状态共用输入格子，额外只用常数个变量。
+mistakes=计数直接相加整个数会把新状态混进旧代。还要排除中心自身。
+pitch=我让每格的最低位保持旧值，只在第二位保存新值，最后统一右移。
+template=public int[][] gameOfLife(int[][] board) {\n    int m = board.length;\n    int n = board[0].length;\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            int live = 0;\n            for (int u = r - 1; u < r + 2; ++u) {\n                for (int v = c - 1; v < c + 2; ++v) {\n                    if (u >= 0 && u < m && v >= 0 && v < n && (u != r || v != c)) {\n                        live += board[u][v] & 1;\n                    }\n                }\n            }\n            if (live == 3 || (live == 2 && board[r][c] == 1)) {\n                board[r][c] |= 2;\n            }\n        }\n    }\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            board[r][c] >>= 1;\n        }\n    }\n    return board;\n}
+case=0 1 0;0 1 0;0 1 0 => [[0, 0, 0], [1, 1, 1], [0, 0, 0]]
+case=1 => [[0]]
+case=1 1;1 1 => [[1, 1], [1, 1]]
+case=1 1 1 => [[0, 1, 0]]
+case=1 1 1;1 1 1;1 1 1 => [[1, 0, 1], [0, 0, 0], [1, 0, 1]]
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 6 && a[0].length <= 6, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1);  return s.gameOfLife(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[][] gameOfLife(int[][] board) { // 对每格汇总邻居最低位，按规则把新状态写入第二位。所有格子写完后统一右移一位。
+        //< __view.begin("").grid("board",board).show().quiz("网格有几行？", board.length, "每个分号分开上下两行。").step(START, "一条竖线变为横线时，已经计算好的格子怎么继续提供旧状态？");
+        int m = board.length; // 读取网格行数。
+        //> __view.begin("").grid("board",board).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = board[0].length; // 读取每行列数。
+        //> __view.begin("").grid("board",board).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("board",board,r,c).show().step(ENTER_LOOP, "读取本行下一格。");
+                int live = 0; // 重新统计当前格的活邻居。
+                //> __view.begin("").scalar("r",r).scalar("c",c).scalar("live",live).show().step(UPDATE_VARIABLE, "重新统计当前格的活邻居。");
+                for (int u = r - 1; u < r + 2; ++u) { // 检查中心行及相邻两行。
+                    for (int v = c - 1; v < c + 2; ++v) { // 检查中心列及相邻两列。
+                        if (u >= 0 && u < m && v >= 0 && v < n && (u != r || v != c)) { // 排除越界位置和中心格。
+                            live += board[u][v] & 1; // 仅读取旧代的最低位。
+                            //> __view.begin("").grid("board",board,u,v).scalar("live",live).show().step(UPDATE_VARIABLE, "仅读取旧代的最低位。");
+                        }
+                    }
+                }
+                //< __view.begin("").grid("board",board,r,c).scalar("live",live).show().step(COMPARE, "恰有三个活邻居，或原来存活且有两个活邻居吗？");
+                if (live == 3 || (live == 2 && board[r][c] == 1)) { // 恰有三个活邻居，或原来存活且有两个活邻居吗？
+                    board[r][c] |= 2; // 置第二位，保留原来的最低位。
+                    //> __view.begin("").grid("board",board,r,c).show().step(WRITE, "置第二位，保留原来的最低位。");
+                }
+            }
+        }
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("board",board,r,c).show().step(ENTER_LOOP, "读取本行下一格。");
+                board[r][c] >>= 1; // 右移丢弃旧代。
+                //> __view.begin("").grid("board",board,r,c).show().step(WRITE, "右移丢弃旧代。");
+            }
+        }
+        //< __view.begin("").grid("board",board).show().step(RETURN_FUNCTION, "返回更新后的棋盘。");
+        return board; // 返回更新后的棋盘。
+    }

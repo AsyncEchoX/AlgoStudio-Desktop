@@ -1,0 +1,80 @@
+name=查询球队积分 · 逐场分发主客积分
+topics=哈希表,数组与双指针
+format=第一行球队编号，第二行对应队名，第三行比赛矩阵。每场写主队编号、客队编号、主队进球、客队进球，场次之间用分号分隔，无比赛写 []。输出各项为编号、名称和积分的列表。
+lc=1212
+slug=team-scores-in-football-tournament
+difficulty=2
+boundary=演示 1 至 16 支球队，编号是互异的三十二位整数，队名由 1 至 16 个英文字母组成。最多 32 场比赛，双方编号均有效且不同，进球数为非负三十二位整数。相同对阵的不同场次都要计入。
+scene=一场平局需要更新两支球队的分数，换成客场获胜后观察得分者怎样改变。
+pre=一场比赛的全部积分只与两队这一次进球数的大小关系有关。
+idea=用球队编号建立输入下标索引，为每队分配零分。逐场找出主客下标，平局各加一，否则给获胜方加三。最后按积分和编号排序。
+proof=每场比赛恰好处理一次，两侧增量分别符合胜平负规则。所有球队都在积分表中，未参与比赛的记录保持零分。按两级键排序即满足输出要求。
+vars=pos 将队号映射到输入位置，score 按位置累计积分，order 保存排序后的球队下标。
+invariant=每场比赛结束后，各队积分都是截至这场比赛的实际累计分数。
+time=期望 O(M + T log T)。哈希查询每场计分期望常数时间，最后对 T 支球队排序，M 为场次数。
+space=O(T)。保存球队索引、分数、排序下标及返回结果。
+mistakes=不能把相同对阵和比分去重。每行都是独立比赛，一场平局两边都加分。
+pitch=我先初始化所有球队，再逐场给主客双方计分，最后按积分降序和队号升序输出。
+template=public List<String> teamScores(int[] ids, String[] names, int[][] matches) {\n    int n = ids.length;\n    int[] score = new int[n];\n    Map<Integer, Integer> pos = new HashMap<>();\n    for (int i = 0; i < n; ++i) {\n        pos.put(ids[i], i);\n    }\n    for (int[] p : matches) {\n        int home = pos.get(p[0]);\n        int away = pos.get(p[1]);\n        if (p[2] == p[3]) {\n            score[home] += 1;\n            score[away] += 1;\n        }\n        else {\n            int winner = p[2] > p[3] ? home : away;\n            score[winner] += 3;\n        }\n    }\n    Integer[] order = new Integer[n];\n    for (int i = 0; i < n; ++i) {\n        order[i] = i;\n    }\n    Arrays.sort(order, Comparator.comparingInt((Integer i) -> -score[i]).thenComparingInt(i -> ids[i]));\n    List<String> out = new ArrayList<>();\n    for (int i : order) {\n        String row = ids[i] + " " + names[i] + " " + score[i];\n        out.add(row);\n    }\n    return out;\n}
+case=2 3 4|Bears Fox Lions|4 3 2 0;2 4 1 1 => [4 Lions 4, 2 Bears 1, 3 Fox 0]
+case=9 1 4|AA BB CC|[] => [1 BB 0, 4 CC 0, 9 AA 0]
+case=2 1|A B|1 2 1 0;2 1 1 0 => [1 B 3, 2 A 3]
+case=1|Solo|[] => [1 Solo 0]
+case=1 2 3|A B C|1 2 0 2;1 2 0 2 => [2 B 6, 1 A 0, 3 C 0]
+run=int[] ids=in.ints();String[] names=in.words();int[][] a=in.grid(); in.check(ids.length >= 1 && ids.length <= 16 && ids.length == names.length && a.length <= 32 && (a.length == 0 || a[0].length == 4),"球队或比赛数量无效。"); Set<Integer> teams=new HashSet<>();for(int id:ids)in.check(teams.add(id),"队号重复。"); for(String t:names)in.check(t.matches("[a-zA-Z]{1,16}"),"队名无效。"); for(int[] p:a)in.check(teams.contains(p[0])&&teams.contains(p[1])&&p[0]!=p[1]&&p[2]>=0&&p[3]>=0,"比赛信息无效。"); return s.teamScores(ids,names,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> teamScores(int[] ids, String[] names, int[][] matches) { // 用球队编号建立输入下标索引，为每队分配零分。逐场找出主客下标，平局各加一，否则给获胜方加三。最后按积分和编号排序。
+        //< __view.begin("").lane("ids",ARRAY,ids).show().quiz("输入数组长度是多少？", ids.length, "按输入顺序逐个计数。").step(START, "一场平局需要更新两支球队的分数，换成客场获胜后观察得分者怎样改变。");
+        int n = ids.length; // 读取元素个数。
+        //> __view.begin("").lane("ids",ARRAY,ids).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] score = new int[n]; // 所有球队初始分数均为零。
+        //> __view.begin("").lane("score",ARRAY,score).show().step(UPDATE_VARIABLE, "所有球队初始分数均为零。");
+        Map<Integer, Integer> pos = new HashMap<>(); // 建立球队编号索引。
+        //> __view.begin("").lane("pos",HASH,pos).show().step(UPDATE_VARIABLE, "建立球队编号索引。");
+        for (int i = 0; i < n; ++i) { // 逐队登记。
+        //> __view.begin("").lane("ids",ARRAY,ids,"i",i).show().step(ENTER_LOOP, "逐队登记。");
+            pos.put(ids[i], i); // 保存编号对应的原始位置。
+            //> __view.begin("").lane("pos",HASH,pos).show().step(UPDATE_VARIABLE, "保存编号对应的原始位置。");
+        }
+        for (int[] p : matches) { // 每条比赛记录都独立计分。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "每条比赛记录都独立计分。");
+            int home = pos.get(p[0]); // 定位主队。
+            //> __view.begin("").scalar("home",home).show().step(UPDATE_VARIABLE, "定位主队。");
+            int away = pos.get(p[1]); // 定位客队。
+            //> __view.begin("").scalar("away",away).show().step(UPDATE_VARIABLE, "定位客队。");
+            //< __view.begin("").lane("p",ARRAY,p).show().step(COMPARE, "双方进球数是否相同？");
+            if (p[2] == p[3]) { // 双方进球数是否相同？
+                score[home] += 1; // 平局给主队一分。
+                //> __view.begin("").lane("score",ARRAY,score,"home",home).show().step(WRITE, "平局给主队一分。");
+                score[away] += 1; // 平局给客队一分。
+                //> __view.begin("").lane("score",ARRAY,score,"away",away).show().step(WRITE, "平局给客队一分。");
+            }
+            else { // 分出胜负时只有一支球队得分。
+                int winner = p[2] > p[3] ? home : away; // 选出进球更多的队。
+                //> __view.begin("").scalar("winner",winner).show().step(UPDATE_VARIABLE, "选出进球更多的队。");
+                score[winner] += 3; // 为获胜队增加三分。
+                //> __view.begin("").lane("score",ARRAY,score,"winner",winner).show().step(WRITE, "为获胜队增加三分。");
+            }
+        }
+        Integer[] order = new Integer[n]; // 用下标连接名称和积分。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "用下标连接名称和积分。");
+        for (int i = 0; i < n; ++i) { // 所有球队都参与排名。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "所有球队都参与排名。");
+            order[i] = i; // 保留原下标。
+            //> __view.begin("").lane("order",ARRAY,order,"i",i).show().step(WRITE, "保留原下标。");
+        }
+        Arrays.sort(order, Comparator.comparingInt((Integer i) -> -score[i]).thenComparingInt(i -> ids[i])); // 先按积分降序，同分时按队号升序。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "先按积分降序，同分时按队号升序。");
+        List<String> out = new ArrayList<>(); // 准备逐条写入积分榜。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备逐条写入积分榜。");
+        for (int i : order) { // 按榜单顺序读取球队。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "按榜单顺序读取球队。");
+            String row = ids[i] + " " + names[i] + " " + score[i]; // 拼出队号、队名和最终积分。
+            //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "拼出队号、队名和最终积分。");
+            out.add(row); // 记录本队排名结果。
+            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "记录本队排名结果。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回包含零分球队的完整榜单。");
+        return out; // 返回包含零分球队的完整榜单。
+    }

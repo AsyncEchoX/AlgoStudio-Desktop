@@ -1,0 +1,58 @@
+name=数组的相对排序 · 频次分组按序写回
+topics=数组与双指针
+format=第一行输入待排数组，第二行输入指定次序数组。输出排好的完整数组。
+boundary=第一行 1 至 40 项，每项在 0 至 1000。第二行至少一项，指定值互不重复，第一行的重复值不能删去。
+template=public int[] relativeSortArray(int[] a,int[] b) {\n    int n = a.length;\n    Map<Integer,Integer> freq = new TreeMap<>();\n    for (int x:a) {\n        freq.merge(x,1,Integer::sum);\n    }\n    int p = 0;\n    for (int x:b) {\n        int count = freq.remove(x);\n        for (int j=0;j<count;j++) {\n            a[p] = x;\n            p++;\n        }\n    }\n    for (int x:freq.keySet()) {\n        int count = freq.get(x);\n        for (int j=0;j<count;j++) {\n            a[p] = x;\n            p++;\n        }\n    }\n    return a;\n}
+lc=1122
+difficulty=1
+slug=relative-sort-array
+scene=从频次表取出三个 2，连续写入结果前面，再查看哪些值仍未按指定次序取走。
+pre=同一个值的所有副本必定在结果中相邻，按次数写回即可保持数量。
+idea=先建立有序频次表。按次序表依次取出并移除每组值，再从小到大遍历剩余键，按次数写回。
+proof=指定值互异且都存在，所以第一阶段准确输出指定前缀。移除之后表中只剩未指定项，按键升序遍历使末尾满足条件。每一组恰好使用一次。
+vars=freq 保存尚未写完的频次，p 是下一个待写位置，count 表示本组应写多少项，x 表示本组值。
+invariant=写回位置 p 之前已按要求排好，全部组的原始次数合计等于 n。
+time=O(n log(d+1))，d 为不同值的数量，Python 使用字典后仅对剩余键排序。
+space=O(d)，各不同值只存一项频次。
+mistakes=按指定顺序输出后必须移除整组，否则剩余遍历会重复写入。
+pitch=先用频次压缩重复值，再按指定顺序和自然顺序分两批恢复所有副本。
+case=2 3 1 3 2 4 6 7 9 2 19|2 1 4 3 9 6 => [2, 2, 2, 1, 4, 3, 3, 9, 6, 7, 19]
+case=4 2 4 3 1|4 => [4, 4, 1, 2, 3]
+case=0 1 2|2 1 0 => [2, 1, 0]
+case=8|8 => [8]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=40,"数量应为 1 至 40 项。"); for(int x:a) in.range(x,0,1000); int[] b=in.ints(); Set<Integer> keys=new HashSet<>(); for(int x:a)keys.add(x); in.check(b.length>0,"第二行不能为空。"); for(int y:b)in.check(keys.remove(y),"次序表须由原数组中的互异值组成。"); return s.relativeSortArray(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] relativeSortArray(int[] a,int[] b) { // 先按指定次序分组，再按常规升序排余项。
+        //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).show().step(START, "原数组每一项都需写回。");
+        int n = a.length; // 原数组每一项都需写回。
+        Map<Integer,Integer> freq = new TreeMap<>(); // 建立按值分组的频次表。
+        for (int x:a) { // 读取原数组中的每一项。
+            freq.merge(x,1,Integer::sum); // 累计组内数量。
+            //> __view.begin("").lane("freq", HASH, freq).scalar("x", x).show().step(WRITE, "累计组内数量。");
+        }
+        int p = 0; // 准备写入最前面的位置。
+        //> __view.begin("").scalar("p", p).scalar("n", n).show().step(WRITE, "准备写入最前面的位置。");
+        for (int x:b) { // 按指定次序读取每个键。
+            int count = freq.remove(x); // 取出该组频次并移除。
+            //> __view.begin("").scalar("x", x).scalar("count", count).lane("freq", HASH, freq).show().quiz("该值本轮应写几次？", count, "取出该组频次并移除。").step(DELETE, "取出该组频次并移除。");
+            for (int j=0;j<count;j++) { // 逐个还原该值。
+                a[p] = x; // 写入一个指定值。
+                //> __view.begin("").lane("a", ARRAY, a, "p", p).scalar("x", x).scalar("p", p).show().step(WRITE, "写入一个指定值。");
+                p++; // 推进输出游标。
+                //> __view.begin("").scalar("p", p).show().step(MOVE_POINTER, "推进输出游标。");
+            }
+        }
+        for (int x:freq.keySet()) { // 读取其余组，键从小到大。
+            int count = freq.get(x); // 确定本组写入次数。
+            //> __view.begin("").scalar("x", x).scalar("count", count).show().step(READ, "确定本组写入次数。");
+            for (int j=0;j<count;j++) { // 逐个追加所有副本。
+                a[p] = x; // 按升序追加剩余值。
+                //> __view.begin("").lane("a", ARRAY, a, "p", p).scalar("x", x).scalar("p", p).show().step(WRITE, "按升序追加剩余值。");
+                p++; // 留出下一格。
+                //> __view.begin("").scalar("p", p).show().step(MOVE_POINTER, "留出下一格。");
+            }
+        }
+        //< __view.begin("").lane("a", RESULT, a).show().step(RETURN_FUNCTION, "返回保持原频次的重排结果。");
+        return a; // 返回保持原频次的重排结果。
+    }

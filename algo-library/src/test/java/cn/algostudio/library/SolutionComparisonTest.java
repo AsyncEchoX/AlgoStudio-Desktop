@@ -294,6 +294,10 @@ class SolutionComparisonTest {
                         for(int j=0;j<i;j++)assertTrue(subset[j]<subset[i]&&subset[i]%subset[j]==0,label);
                     }
                 }
+            }else if(entry.rank()==992){
+                double p=Double.parseDouble(a), q=Double.parseDouble(b);
+                assertTrue(p>=-1e-9 && p<=1+1e-9 && q>=-1e-9 && q<=1+1e-9,label);
+                assertEquals(p,q,1e-9,label);
             }else if(Set.of(161,180,347,359,445,461,487).contains(entry.rank())){
                 for(String result:List.of(a,b))verifyChoice(entry.rank(),input,result,label);
             }else if(UNORDERED.contains(entry.rank())){

@@ -137,6 +137,21 @@ def last_passenger(db, query, data):
     return nullable_scalar(db.execute(query), "person_name")
 
 
+def football(db, query, data):
+    db.executescript("""
+        CREATE TABLE Teams(team_id INTEGER PRIMARY KEY, team_name TEXT);
+        CREATE TABLE Matches(
+            match_id INTEGER PRIMARY KEY, host_team INTEGER, guest_team INTEGER,
+            host_goals INTEGER, guest_goals INTEGER
+        );
+    """)
+    ids, names, matches = data.split("|")
+    db.executemany("INSERT INTO Teams VALUES(?,?)", zip(map(int, values(ids)), values(names), strict=True))
+    db.executemany("INSERT INTO Matches VALUES(?,?,?,?,?)",
+                   ((i, *row) for i, row in enumerate(matrix(matches), 1)))
+    return records(rows(db.execute(query), "team_id", "team_name", "num_points"))
+
+
 FIXTURES = {
     421: exams,
     715: triangles,
@@ -148,4 +163,5 @@ FIXTURES = {
     907: active,
     908: products,
     972: last_passenger,
+    993: football,
 }

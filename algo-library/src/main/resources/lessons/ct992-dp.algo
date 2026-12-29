@@ -1,0 +1,44 @@
+name=抛掷硬币 · 倒序更新正面个数分布
+topics=动态规划,数学
+lc=1230
+slug=toss-strange-coins
+difficulty=2
+format=首行输入以空格分隔的十进制正面概率，次行给出目标正面个数，输出恰好达到目标的概率。
+scene=先写出抛第一枚后的概率分布，再算第二枚为正和为反分别会给目标一带来多少概率。
+pre=会用乘法计算独立事件同时发生的概率，知道互斥情形应相加。
+idea=把正面次数作为状态，按当前硬币正反面分情况，从大到小更新恰好出现各次数的概率。
+proof=最后一枚为反时正面总数不变，为正时之前必须少一个正面。两类互斥且覆盖了所有可能，因此加权相加即为所求。
+vars=dp[j] 表示已抛硬币中恰有 j 个正面的概率，p 是本次正面概率。
+invariant=更新 j 时其本身和 j 减一项均来自上一轮，超过目标的次数不可能减少到目标。
+time=O(n(target+1))，每枚硬币最多更新目标加一项。
+space=O(target+1)，滚动保存正面次数的概率。
+boundary=零次正面要求全部反面，单独乘上每枚的反面概率。概率为零或一时无需除法。
+mistakes=从小到大覆盖概率会把同一枚硬币重复计入，原地更新必须倒序。
+pitch=我以已出现的正面数建分布，把最后一次的两个互斥事件加权相加，倒序更新就可以复用一行空间。
+template=public double probabilityOfHeads(double[] prob, int target) {\n    int n = prob.length;\n    double[] dp = new double[target + 1];\n    dp[0] = 1.0;\n    for (int i = 0; i < n; ++i) {\n        double p = prob[i];\n        for (int j = Math.min(target, i + 1); j >= 1; --j) {\n            double tails = dp[j] * (1.0 - p);\n            double heads = dp[j - 1] * p;\n            dp[j] = tails + heads;\n        }\n        dp[0] *= 1.0 - p;\n    }\n    return dp[target];\n}
+case=0.25 0.75|1 => 0.625
+case=0.5 0.5 0.5|2 => 0.375
+case=1 0|0 => 0.0
+case=0.5|0 => 0.5
+case=1 1|2 => 1.0
+run=String[] tokens=in.words(); in.range(tokens.length,1,12); double[] a=new double[tokens.length]; for(int i=0;i<a.length;++i){ in.check(tokens[i].matches("0(?:[.][0-9]{1,6})?|1(?:[.]0{1,6})?"),"概率在零到一之间，小数最多六位。"); a[i]=Double.parseDouble(tokens[i]); } return s.probabilityOfHeads(a,in.range(in.num(),0,a.length));
+%%
+    public double probabilityOfHeads(double[] prob, int target) { // 倒序更新正面个数分布。
+        int n = prob.length; // 记录硬币数量与目标。
+        //> t.row("枚数与目标",new int[]{n,target}).step(START,"记录硬币数量与目标。");
+        double[] dp = new double[target + 1]; // 只保存不超过目标的状态。
+        dp[0] = 1.0; // 还未抛时必有零个正面。
+        for (int i = 0; i < n; ++i) { // 按顺序抛硬币。
+            double p = prob[i]; // 读取正面概率。
+            for (int j = Math.min(target, i + 1); j >= 1; --j) { // 按次数从大到小更新。
+                double tails = dp[j] * (1.0 - p); // 反面时次数不变。
+                double heads = dp[j - 1] * p; // 正面时由少一次的状态转移。
+                //< t.quiz("这一步正面分支贡献更大吗？",heads>tails,"比较正面和反面两个互斥分支各自的概率。").step(COMPARE,"合并互斥事件。");
+                dp[j] = tails + heads; // 合并互斥事件。
+            }
+            dp[0] *= 1.0 - p; // 零正面要求本次为反面。
+            //> t.var("已抛枚数",i+1).var("正面概率",p).var("目标概率",dp[target]).step(UPDATE_VARIABLE,"零正面要求本次为反面。");
+        }
+        //< t.var("概率",dp[target]).step(RETURN_FUNCTION,"读取恰好达到目标的概率。");
+        return dp[target]; // 读取恰好达到目标的概率。
+    }

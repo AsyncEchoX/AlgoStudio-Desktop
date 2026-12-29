@@ -1,0 +1,54 @@
+name=地下城游戏 · 二分初始生命与正向判定
+topics=动态规划,基础算法
+lc=174
+slug=dungeon-game
+difficulty=3
+format=输入地下城矩阵，用分号分隔各行，行内整数以空格分隔。输出能活着到达右下角的最小初始生命值。
+scene=先给骑士六点生命尝试所有方向，再思考为什么多给一点只可能改善存活情况。
+pre=会在单调真假序列上寻找第一个真值，理解同一位置剩余生命较大时可以覆盖较小的路径。
+idea=二分初始生命，按行模拟可达房间能保留的最多生命，零表示无法存活。能活着到终点就降低上界。
+proof=初始生命增加不会让一条可行路径失效。固定初始值时，同一格剩余生命更高的前缀不会损失任何后续选择，保留最大值就足以判定。
+vars=lo 和 hi 包围最小可行初值，hp[j] 是当前列到达该房间后的最大正生命或零。
+invariant=每轮检查完后最小可行初值仍在闭区间内，模拟时不允许从生命为零的位置复活。
+time=O(mn log H)，H 为按每格最多损失一千估计的生命上界。
+space=O(n)，可达生命表按行滚动。
+boundary=单格地下城仍需处理起点伤害，所有房间均为增益时最低初始生命为一。
+mistakes=只有至少一个前驱存活时才能计入本格增益，否则会允许骑士在死亡后复活。
+pitch=我二分出发时的生命，在判定里从左上正向模拟，每格只保留存活前缀中的最高剩余生命。
+template=public int calculateMinimumHP(int[][] dungeon) {\n    int m = dungeon.length;\n    int n = dungeon[0].length;\n    int lo = 1;\n    int hi = 1 + (m + n - 1) * 1000;\n    while (lo < hi) {\n        int mid = (lo + hi) / 2;\n        int[] hp = new int[n + 1];\n        hp[1] = mid;\n        for (int i = 0; i < m; ++i) {\n            for (int j = 1; j <= n; ++j) {\n                int prev = Math.max(hp[j], hp[j - 1]);\n                if (prev > 0) {\n                    hp[j] = Math.max(0, prev + dungeon[i][j - 1]);\n                }\n            }\n        }\n        if (hp[n] > 0) {\n            hi = mid;\n        } else {\n            lo = mid + 1;\n        }\n    }\n    return lo;\n}
+case=-2 -3 3;-5 -10 1;10 30 -5 => 7
+case=0 => 1
+case=-5 => 6
+case=4 -8 => 5
+run=int[][] a=in.grid(); in.range(a.length,1,12); in.range(a[0].length,1,12); for(int[] row:a) for(int v:row) in.range(v,-1000,1000);  return s.calculateMinimumHP(a);
+%%
+    public int calculateMinimumHP(int[][] dungeon) { // 二分初始生命与正向判定。
+        int m = dungeon.length; // 记录房间行数。
+        //> t.grid("地下城",dungeon,0,0).step(START,"记录房间行数。");
+        int n = dungeon[0].length; // 记录房间列数。
+        int lo = 1; // 至少带一点生命出发。
+        int hi = 1 + (m + n - 1) * 1000; // 即使沿路全是最大伤害也能存活。
+        while (lo < hi) { // 寻找第一个可行的生命值。
+            int mid = (lo + hi) / 2; // 试用区间中点。
+            int[] hp = new int[n + 1]; // 零表示未能活着到达。
+            hp[1] = mid; // 将试用生命交给起点。
+            for (int i = 0; i < m; ++i) { // 从顶行向下推进。
+                for (int j = 1; j <= n; ++j) { // 左端补一列不可达哨兵。
+                    int prev = Math.max(hp[j], hp[j - 1]); // 取上方或左侧的最多生命。
+                    if (prev > 0) { // 只允许活着的路径继续。
+                        hp[j] = Math.max(0, prev + dungeon[i][j - 1]); // 立即结算房间内的变化。
+                    }
+                }
+            }
+            //< t.quiz("当前初始值能让骑士存活到终点吗？",hp[n]>0,"终点生命严格为正才可行。").step(COMPARE,"判定终点能否存活。");
+            if (hp[n] > 0) { // 判定终点能否存活。
+                hi = mid; // 尝试更少的初始生命。
+                //> t.var("下界",lo).var("上界",hi).step(UPDATE_VARIABLE,"尝试更少的初始生命。");
+            } else { // 试用值过低。
+                lo = mid + 1; // 排除所有更低的初始生命。
+                //> t.var("下界",lo).var("上界",hi).step(UPDATE_VARIABLE,"排除所有更低的初始生命。");
+            }
+        }
+        //< t.var("生命",lo).step(RETURN_FUNCTION,"返回最小可行初始生命值。");
+        return lo; // 返回最小可行初始生命值。
+    }

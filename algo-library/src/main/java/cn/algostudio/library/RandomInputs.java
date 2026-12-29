@@ -2740,6 +2740,40 @@ public final class RandomInputs {
             case "ct984-sort" -> lines(line(values(length(),-7,7)),pick(1,9));
             case "ct985-mask" -> lines("aba abc cbb",word("abc",3)+" aba ab cba");
             case "ct987-adjacent" -> "10 20;"+pick(1,9)+" 10;"+pick(10,22)+" 25;20 24";
+            case "ct992-dp" -> {
+                var coins = new StringJoiner(" ");
+                for (int i=0;i<6;++i) coins.add(Double.toString(pick(0,4)/4.0));
+                yield lines(coins.toString(),pick(0,6));
+            }
+            case "ct995-pair" -> {
+                int[][] a = new int[][]{values(4,-1,1),values(4,-1,1),values(4,-1,1),values(4,-1,1) };
+                a[0][0]=a[3][3]=1;
+                yield grid(a);
+            }
+            case "ct996-ends" -> lines(pick(2,8),pick(1,5));
+            case "ct999-reverse" -> grid(new int[][]{values(4,-8,8),values(4,-8,8),values(4,-8,8)});
+            case "ct991-pairs" -> line(values(length(), 1, 90));
+            case "ct993-union" -> {
+                int n = pick(2, 6);
+                int[] ids = distinct(n, 1, 20);
+                int[][] games = new int[pick(2, 9)][4];
+                for (int[] g : games) {
+                    int i = pick(0, n - 1);
+                    g[0] = ids[i];
+                    g[1] = ids[(i + pick(1, n - 1)) % n];
+                    g[2] = pick(0, 5);
+                    g[3] = pick(0, 5);
+                }
+                yield lines(line(ids), String.join(" ", Arrays.copyOf(new String[]{"Lions","Reds","Fox","Blue","Sun","Go"}, n)), grid(games));
+            }
+            case "ct994-bits" -> {
+                int[][] a = new int[pick(2, 5)][pick(2, 5)];
+                for (int[] row : a) for (int i = 0; i < row.length; i++) row[i] = pick(0, 1);
+                yield grid(a);
+            }
+            case "ct997-choose" -> { String a=word("abc",3); yield a+a+word("xyz",1); }
+            case "ct998-angles" -> lines(pick(1,12),pick(0,59));
+            case "ct1000-count" -> lines("3 1 2 "+line(values(5,0,7)),"3 1 2");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

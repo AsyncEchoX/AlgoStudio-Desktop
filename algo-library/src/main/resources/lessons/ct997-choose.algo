@@ -1,0 +1,80 @@
+name=回文排列 II · 按剩余频次回溯半串
+topics=递归与回溯
+format=输入一行小写字母串。课件统一按字典序输出所有不同的回文串。
+boundary=课堂串长 1 至 8。最多只有一种字母的次数可以是奇数，奇数次字母放在回文中央。
+template=public List<String> generatePalindromes(String s) {\n    List<String> out = new ArrayList<>();\n    int[] freq = new int[26];\n    for (char c:s.toCharArray()) {\n        int i = c-'a';\n        freq[i]++;\n    }\n    String middle = "";\n    for (int i=0;i<26;i++) {\n        if (freq[i]%2==1) {\n            if (!middle.isEmpty()) {\n                return out;\n            }\n            middle = String.valueOf((char)('a'+i));\n        }\n        freq[i] /= 2;\n    }\n    char[] half = new char[s.length()/2];\n    int size = visit(freq,half,0,middle,out);\n    return out;\n}\nprivate int visit(int[] freq,char[] half,int p,String middle,List<String> out) {\n    if (p==half.length) {\n        String left = new String(half);\n        out.add(left+middle+new StringBuilder(left).reverse());\n        return out.size();\n    }\n    for (int i=0;i<26;i++) {\n        if (freq[i]>0) {\n            freq[i]--;\n            half[p] = (char)('a'+i);\n            visit(freq,half,p+1,middle,out);\n            freq[i]++;\n        }\n    }\n    return out.size();\n}
+lc=267
+difficulty=2
+slug=palindrome-permutation-ii
+scene=把两个 a 当成一对，只在左半串中选择其中的一份，另一份的位置就由镜像决定。
+pre=回文中除中心以外的每个位置都与一个相同字符配对。
+idea=先确定中心并将各字符次数减半。递归按字母顺序选择还有剩余次数的字符，填满左半串后将其与中心、逆序左半串拼接。
+proof=每个回文唯一确定一条左半串选择路径。每层每种字母只尝试一次，完整消耗频次的每条路径都能镜像成合法回文，故结果完整且不重。
+vars=freq 为左半串剩余次数，half 是共享的字符数组，p 为当前待填位置，middle 是中心字符。
+invariant=进入一层调用时，已写前缀与所有剩余次数合计正好为原始左半串的用量。
+time=O(n+nP)，固定字母表下 P 为合法结果数，每个结果至多经过 n 层并复制 n 个字符。
+space=O(n) 辅助空间，结果另占 O(nP)。
+mistakes=返回上一层时要把删除的次数加回，同一字母有多对时仍只能在当前层选择一次。
+pitch=我只排列左半串，利用剩余频次避免同字母的不同副本引起重复，填满后镜像得到完整回文。
+case=aabb => [abba, baab]
+case=abc => []
+case=aab => [aba]
+case=aaaa => [aaaa]
+case=z => [z]
+run=String a=in.line(); in.check(a.matches("[a-z]{1,8}"),"请输入长度为 1 至 8 的小写字母串。"); return s.generatePalindromes(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> generatePalindromes(String s) { // 列出所有互异回文排列。
+        //< __view.begin("").lane("s", STRING, s).show().step(START, "准备收集合法排列。");
+        List<String> out = new ArrayList<>(); // 准备收集合法排列。
+        int[] freq = new int[26]; // 按字母计数。
+        for (char c:s.toCharArray()) { // 检查每个输入字符。
+            int i = c-'a'; // 定位计数下标。
+            freq[i]++; // 增加本字母的出现次数。
+            //> __view.begin("").scalar("i", i).lane("freq", ARRAY, freq, "i", i).show().quiz("本字母目前出现了几次？", freq[i], "增加本字母的出现次数。").step(WRITE, "增加本字母的出现次数。");
+        }
+        String middle = ""; // 偶数长度时没有中心字符。
+        for (int i=0;i<26;i++) { // 检查奇偶性并准备左半串的计数。
+            //< __view.begin("").scalar("i", i).lane("freq", ARRAY, freq, "i", i).show().step(COMPARE, "奇数次字母必须用作中心。");
+            if (freq[i]%2==1) { // 奇数次字母必须用作中心。
+                if (!middle.isEmpty()) { // 第二个奇数次字母无法安放。
+                    //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "无法组成回文。");
+                    return out; // 无法组成回文。
+                }
+                middle = String.valueOf((char)('a'+i)); // 保留唯一的中心字符。
+                //> __view.begin("").lane("middle", STRING, middle).show().step(WRITE, "保留唯一的中心字符。");
+            }
+            freq[i] /= 2; // 每对只在左侧放一个。
+            //> __view.begin("").scalar("i", i).lane("freq", ARRAY, freq, "i", i).show().step(WRITE, "每对只在左侧放一个。");
+        }
+        char[] half = new char[s.length()/2]; // 预留左半串的位置。
+        int size = visit(freq,half,0,middle,out); // 从第一个位置开始枚举。
+        //> __view.begin("").scalar("size", size).lane("out", RESULT, out).show().step(READ, "从第一个位置开始枚举。");
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回字典序排列的回文。");
+        return out; // 返回字典序排列的回文。
+    }
+    private int visit(int[] freq,char[] half,int p,String middle,List<String> out) { // 按字母顺序填写一个位置。
+        //< t.enter("visit", ""); __view.begin("").scalar("p", p).lane("half", ARRAY, half).show().step(ENTER_FUNCTION, "左侧每个位置是否已经确定。");
+        if (p==half.length) { // 左侧每个位置是否已经确定。
+            String left = new String(half); // 保存完整左半串。
+            //> __view.begin("").lane("left", STRING, left).show().step(READ, "保存完整左半串。");
+            out.add(left+middle+new StringBuilder(left).reverse()); // 镜像得到完整回文。
+            //> __view.begin("").lane("out", RESULT, out).show().step(WRITE, "镜像得到完整回文。");
+            //< __view.begin("").lane("out", RESULT, out).show().leave(out.size()).step(RETURN_FUNCTION, "返回当前结果数量。");
+            return out.size(); // 返回当前结果数量。
+        }
+        for (int i=0;i<26;i++) { // 每层按字母尝试一次。
+            if (freq[i]>0) { // 必须还有可以配对的字母。
+                freq[i]--; // 当前选择暂时占用一份。
+                //> __view.begin("").lane("freq", ARRAY, freq, "i", i).scalar("i", i).show().step(UPDATE_VARIABLE, "当前选择暂时占用一份。");
+                half[p] = (char)('a'+i); // 写入当前格。
+                //> __view.begin("").lane("half", ARRAY, half, "p", p).scalar("p", p).show().step(WRITE, "写入当前格。");
+                visit(freq,half,p+1,middle,out); // 保持已填前缀，继续完成剩余各格。
+                //> __view.begin("").lane("out", RESULT, out).show().step(READ, "保持已填前缀，继续完成剩余各格。");
+                freq[i]++; // 回溯恢复该字母次数。
+                //> __view.begin("").lane("freq", ARRAY, freq, "i", i).show().step(UPDATE_VARIABLE, "回溯恢复该字母次数。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().leave(out.size()).step(RETURN_FUNCTION, "本层所有选择已完成。");
+        return out.size(); // 本层所有选择已完成。
+    }

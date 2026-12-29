@@ -1,0 +1,49 @@
+name=抛掷硬币 · 按正面位置枚举结果
+topics=数学,技巧
+lc=1230
+slug=toss-strange-coins
+difficulty=2
+format=首行输入以空格分隔的十进制正面概率，次行给出目标正面个数，输出恰好达到目标的概率。
+scene=用两个二进制位分别表示两枚硬币的结果，圈出只有一位为一的所有结果。
+pre=知道二进制一位能代表一枚硬币的正反面，明白不同结果的概率未必相等。
+idea=枚举所有正反面掩码，只对正面个数恰好符合目标的掩码，逐枚相乘得出该结果的概率并累加。
+proof=每个完整抛掷结果与一个掩码一一对应，且结果之间互斥。硬币相互独立，因此各枚对应面的概率乘积就是该结果概率。
+vars=mask 的第 i 位标记第 i 枚是否为正面，weight 表示该结果的概率，total 累计合格结果。
+invariant=扫描完每个掩码后，total 恰好包含此前达到指定正面次数的所有结果。
+time=O(n·2^n)，最坏每个结果都要检查 n 位。
+space=O(1)，只使用掩码、乘积和累计量。
+boundary=零目标对应全零掩码，目标等于硬币数对应全一掩码。
+mistakes=不能用合格掩码数量直接除以所有结果数，偏置硬币的不同结果概率不同。
+pitch=我用正面位置集合给每种结果唯一编号，再把符合个数限制的独立概率乘积相加，适合用小规模样本检验递推。
+template=public double probabilityOfHeads(double[] prob, int target) {\n    int n = prob.length;\n    int size = 1 << n;\n    double total = 0.0;\n    for (int mask = 0; mask < size; ++mask) {\n        int count = Integer.bitCount(mask);\n        if (count == target) {\n            double weight = 1.0;\n            for (int i = 0; i < n; ++i) {\n                if ((mask & (1 << i)) != 0) {\n                    weight *= prob[i];\n                } else {\n                    weight *= 1.0 - prob[i];\n                }\n            }\n            total += weight;\n        }\n    }\n    return total;\n}
+case=0.25 0.75|1 => 0.625
+case=0.5 0.5 0.5|2 => 0.375
+case=1 0|0 => 0.0
+case=0.5|0 => 0.5
+case=1 1|2 => 1.0
+run=String[] tokens=in.words(); in.range(tokens.length,1,12); double[] a=new double[tokens.length]; for(int i=0;i<a.length;++i){ in.check(tokens[i].matches("0(?:[.][0-9]{1,6})?|1(?:[.]0{1,6})?"),"概率在零到一之间，小数最多六位。"); a[i]=Double.parseDouble(tokens[i]); } return s.probabilityOfHeads(a,in.range(in.num(),0,a.length));
+%%
+    public double probabilityOfHeads(double[] prob, int target) { // 按正面位置枚举结果。
+        int n = prob.length; // 记录硬币数量与目标。
+        //> t.row("枚数与目标",new int[]{n,target}).step(START,"记录硬币数量与目标。");
+        int size = 1 << n; // 每枚硬币有两种结果。
+        double total = 0.0; // 尚未累计任何结果。
+        for (int mask = 0; mask < size; ++mask) { // 逐一枚举完整结果。
+            int count = Integer.bitCount(mask); // 计算正面个数。
+            //< t.quiz("这个掩码需要计入答案吗？",count==target,"一位代表一次正面，位数之和必须等于目标。").step(COMPARE,"只处理次数恰好匹配的结果。");
+            if (count == target) { // 只处理次数恰好匹配的结果。
+                double weight = 1.0; // 从乘法单位元开始。
+                for (int i = 0; i < n; ++i) { // 根据每一位乘入相应概率。
+                    if ((mask & (1 << i)) != 0) { // 这一枚是正面。
+                        weight *= prob[i]; // 乘以正面概率。
+                    } else { // 这一枚是反面。
+                        weight *= 1.0 - prob[i]; // 乘以反面概率。
+                    }
+                }
+                total += weight; // 累加这一种完整结果的概率。
+                //> t.var("掩码",mask).var("本次概率",weight).var("累计",total).step(UPDATE_VARIABLE,"累加这一种完整结果的概率。");
+            }
+        }
+        //< t.var("概率",total).step(RETURN_FUNCTION,"返回恰好达到目标的概率。");
+        return total; // 返回恰好达到目标的概率。
+    }

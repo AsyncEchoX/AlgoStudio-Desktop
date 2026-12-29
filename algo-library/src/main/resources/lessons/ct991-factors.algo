@@ -1,0 +1,71 @@
+name=四因数 · 质因数指数分类
+topics=数学
+format=一行输入用空格分隔的正整数数组，输出符合条件的所有因数和。
+lc=1390
+slug=four-divisors
+difficulty=2
+boundary=演示数组长度为 1 至 24，每个数在 1 至 100000 之间。不同位置上的同一个数应分别计入结果。一个数的平方根若为整数只能计算一次。
+scene=比较八和六的质因数分解，看看为什么一个只含一种质因子，另一个却有两种。
+pre=若质因数指数为 e，因数可独立选择零至 e 次，因此因数总数是各指数加一的乘积。
+idea=找出最小质因数 p，去掉一次得到 q。若 q 是 p 的平方则是质数立方。否则只在 q 与 p 不同且 q 本身是质数时计入。
+proof=四只能分解为四或二乘二，所以合法整数恰是单个质数的立方或两个不同质数的积。最小非平凡因数必为质数，因此只需进一步判断商是否满足两类条件。
+vars=p 是最小非平凡因数，q 是商，prime 表示该商是否为质数，ans 累加两类合法因数和。
+invariant=每完成一个输入值的判定，ans 只包含已检查值中属于两种合法分解之一的贡献。
+time=O(n√M)。每项对原数和商各进行一次至多平方根范围的试除。
+space=O(1)。只保留当前质因数、商和试除指针。
+mistakes=两个相同质数的乘积只有三个不同正因数，必须排除。
+pitch=我用因数个数乘法公式把四因数整数分成质数立方与两不同质数乘积，再按类型直接求和。
+template=public int sumFourDivisors(int[] nums) {\n    int n = nums.length;\n    int ans = 0;\n    for (int x : nums) {\n        int p = 2;\n        while (p * p <= x && x % p != 0) {\n            p += 1;\n        }\n        if (p * p <= x) {\n            int q = x / p;\n            if (q == p * p) {\n                ans += 1 + p + q + x;\n            }\n            else {\n                boolean prime = q != p;\n                int d = 2;\n                while (d * d <= q && prime) {\n                    if (q % d == 0) {\n                        prime = false;\n                    }\n                    d += 1;\n                }\n                if (prime) {\n                    ans += (1 + p) * (1 + q);\n                }\n            }\n        }\n    }\n    return ans;\n}
+case=21 4 7 => 32
+case=8 6 => 27
+case=1 4 9 => 0
+case=6 6 => 24
+case=16 27 => 40
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=24,"数据尺寸无效。"); for(int x:a) in.range(x,1,100000); return s.sumFourDivisors(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int sumFourDivisors(int[] nums) { // 找出最小质因数 p，去掉一次得到 q。若 q 是 p 的平方则是质数立方。否则只在 q 与 p 不同且 q 本身是质数时计入。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "比较八和六的质因数分解，看看为什么一个只含一种质因子，另一个却有两种。");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int ans = 0; // 初始没有符合条件的贡献。
+        //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "初始没有符合条件的贡献。");
+        for (int x : nums) { // 每个位置独立判断。
+        //> __view.begin("").scalar("x",x).show().step(ENTER_LOOP, "每个位置独立判断。");
+            int p = 2; // 质因数从二开始。
+            //> __view.begin("").scalar("p",p).show().step(UPDATE_VARIABLE, "质因数从二开始。");
+            while (p * p <= x && x % p != 0) { // 寻找平方根以内的首个整除者。
+                p += 1; // 当前不能整除，继续前进。
+            }
+            //< __view.begin("").scalar("p",p).scalar("x",x).show().step(COMPARE, "一和质数都没有这样的因数。");
+            if (p * p <= x) { // 一和质数都没有这样的因数。
+                int q = x / p; // 移除最小质因数一次。
+                //> __view.begin("").scalar("p",p).scalar("q",q).show().step(UPDATE_VARIABLE, "移除最小质因数一次。");
+                //< __view.begin("").scalar("p",p).scalar("q",q).show().step(COMPARE, "原数是否等于质数立方？");
+                if (q == p * p) { // 原数是否等于质数立方？
+                    ans += 1 + p + q + x; // 加入一、质数、平方和立方。
+                    //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "加入一、质数、平方和立方。");
+                }
+                else { // 继续判断是否是不同质数的乘积。
+                    boolean prime = q != p; // 先排除两个相同的质数。
+                    //> __view.begin("").scalar("prime",prime).show().step(UPDATE_VARIABLE, "先排除两个相同的质数。");
+                    int d = 2; // 从最小可能因数开始检查商。
+                    //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "从最小可能因数开始检查商。");
+                    while (d * d <= q && prime) { // 仍可能是质数时继续试除。
+                        if (q % d == 0) { // 是否找到了非平凡因数？
+                            prime = false; // 商是合数，不满足第二类。
+                            //> __view.begin("").scalar("q",q).scalar("d",d).scalar("prime",prime).show().step(UPDATE_VARIABLE, "商是合数，不满足第二类。");
+                        }
+                        d += 1; // 继续核对下一个因数。
+                    }
+                    //< __view.begin("").scalar("p",p).scalar("q",q).scalar("prime",prime).show().step(COMPARE, "两个不同质数是否已经确认？");
+                    if (prime) { // 两个不同质数是否已经确认？
+                        ans += (1 + p) * (1 + q); // 展开乘积就是四个不同因数之和。
+                        //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "展开乘积就是四个不同因数之和。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("ans",ans).show().step(RETURN_FUNCTION, "返回全部符合条件的项目贡献。");
+        return ans; // 返回全部符合条件的项目贡献。
+    }

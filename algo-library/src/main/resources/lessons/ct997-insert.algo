@@ -1,0 +1,75 @@
+name=回文排列 II · 逐份插入与集合去重
+topics=递归与回溯
+format=输入一行小写字母串。课件统一按字典序输出所有不同的回文串。
+boundary=课堂串长 1 至 8。最多只有一种字母的次数可以是奇数，奇数次字母放在回文中央。
+template=public List<String> generatePalindromes(String s) {\n    List<String> out = new ArrayList<>();\n    int[] freq = new int[26];\n    for (char c:s.toCharArray()) {\n        int i = c-'a';\n        freq[i]++;\n    }\n    String middle = "";\n    for (int i=0;i<26;i++) {\n        if (freq[i]%2==1) {\n            if (!middle.isEmpty()) {\n                return out;\n            }\n            middle = String.valueOf((char)('a'+i));\n        }\n        freq[i] /= 2;\n    }\n    Set<String> parts = new TreeSet<>();\n    parts.add("");\n    for (int i=0;i<26;i++) {\n        char c = (char)('a'+i);\n        for (int k=0;k<freq[i];k++) {\n            Set<String> next = new TreeSet<>();\n            for (String word:parts) {\n                for (int pos=0;pos<=word.length();pos++) {\n                    String x = word.substring(0,pos)+c+word.substring(pos);\n                    next.add(x);\n                }\n            }\n            parts = next;\n        }\n    }\n    for (String left:parts) {\n        out.add(left+middle+new StringBuilder(left).reverse());\n    }\n    return out;\n}
+lc=267
+difficulty=2
+slug=palindrome-permutation-ii
+scene=已有左半串 a，再添加 b 时可以放在前面或后面。若添加的也是 a，两个插入位置产生同一个串。
+pre=任意排列删去指定字符的一个副本后，就是其余字符的一种排列。
+idea=从只含空串的集合出发，把每一份左半字符插入旧排列的所有空隙，借助有序集合合并重复。最终为每个左半串补上中心和镜像。
+proof=每种新排列都能删除本次添加的一个字符而退回某个旧排列，因而所有排列都被生成。相同文本由集合合并，镜像保持唯一性。
+vars=parts 为已有半串集合，next 是加入一份字符后的新集合，pos 枚举每个缝隙。
+invariant=完成一轮时集合准确包含已用字符多重集合的所有不同排列。
+time=O(n³P log(P+1)) 为上界，n 为原串长度，P 为结果数，每次插入需构造并比较字符串。
+space=O(nP)，同时保留相邻两轮的半串集合与结果。
+mistakes=每一轮须使用新集合；在旧集合上边遍历边加入可能重复使用当前字符。
+pitch=把递归选择换成逐层构造，每次向所有缝隙插入一份字符，重复文本交给集合合并。
+case=aabb => [abba, baab]
+case=abc => []
+case=aab => [aba]
+case=aaaa => [aaaa]
+case=z => [z]
+run=String a=in.line(); in.check(a.matches("[a-z]{1,8}"),"请输入长度为 1 至 8 的小写字母串。"); return s.generatePalindromes(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> generatePalindromes(String s) { // 列出所有互异回文排列。
+        //< __view.begin("").lane("s", STRING, s).show().step(START, "准备收集合法排列。");
+        List<String> out = new ArrayList<>(); // 准备收集合法排列。
+        int[] freq = new int[26]; // 按字母计数。
+        for (char c:s.toCharArray()) { // 检查每个输入字符。
+            int i = c-'a'; // 定位计数下标。
+            freq[i]++; // 增加本字母的出现次数。
+            //> __view.begin("").scalar("i", i).lane("freq", ARRAY, freq, "i", i).show().quiz("本字母目前出现了几次？", freq[i], "增加本字母的出现次数。").step(WRITE, "增加本字母的出现次数。");
+        }
+        String middle = ""; // 偶数长度时没有中心字符。
+        for (int i=0;i<26;i++) { // 检查奇偶性并准备左半串的计数。
+            //< __view.begin("").scalar("i", i).lane("freq", ARRAY, freq, "i", i).show().step(COMPARE, "奇数次字母必须用作中心。");
+            if (freq[i]%2==1) { // 奇数次字母必须用作中心。
+                if (!middle.isEmpty()) { // 第二个奇数次字母无法安放。
+                    //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "无法组成回文。");
+                    return out; // 无法组成回文。
+                }
+                middle = String.valueOf((char)('a'+i)); // 保留唯一的中心字符。
+                //> __view.begin("").lane("middle", STRING, middle).show().step(WRITE, "保留唯一的中心字符。");
+            }
+            freq[i] /= 2; // 每对只在左侧放一个。
+            //> __view.begin("").scalar("i", i).lane("freq", ARRAY, freq, "i", i).show().step(WRITE, "每对只在左侧放一个。");
+        }
+        Set<String> parts = new TreeSet<>(); // 保持当前所有不同半串。
+        parts.add(""); // 起点是一种空排列。
+        for (int i=0;i<26;i++) { // 依次处理所有字母。
+            char c = (char)('a'+i); // 取得本轮字母。
+            for (int k=0;k<freq[i];k++) { // 每轮只增加一份字符。
+                Set<String> next = new TreeSet<>(); // 新建下一层集合。
+                //> __view.begin("").scalar("c", c).lane("parts", HASH, parts).show().step(WRITE, "新建下一层集合。");
+                for (String word:parts) { // 取出一个已有排列。
+                    for (int pos=0;pos<=word.length();pos++) { // 首尾都能插入新字符。
+                        String x = word.substring(0,pos)+c+word.substring(pos); // 在选定缝隙放入字符。
+                        //> __view.begin("").lane("word", STRING, word).scalar("c", c).scalar("pos", pos).lane("x", STRING, x).show().step(WRITE, "在选定缝隙放入字符。");
+                        next.add(x); // 相同结果只保留一份。
+                        //> __view.begin("").lane("next", HASH, next).show().step(INSERT, "相同结果只保留一份。");
+                    }
+                }
+                parts = next; // 下一轮使用新集合。
+                //> __view.begin("").lane("parts", HASH, parts).show().step(WRITE, "下一轮使用新集合。");
+            }
+        }
+        for (String left:parts) { // 按字典序遍历最终半串。
+            out.add(left+middle+new StringBuilder(left).reverse()); // 拼接中心和镜像。
+            //> __view.begin("").lane("left", STRING, left).lane("out", RESULT, out).show().step(WRITE, "拼接中心和镜像。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回去重后的回文列表。");
+        return out; // 返回去重后的回文列表。
+    }

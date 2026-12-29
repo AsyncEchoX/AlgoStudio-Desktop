@@ -1,0 +1,66 @@
+name=生命游戏 · 新旧棋盘分离
+topics=数组与双指针,技巧
+format=一行输入矩阵，行内数字以空格分隔，行间用分号分隔。输出更新后的二维数组。
+lc=289
+slug=game-of-life
+difficulty=2
+boundary=演示棋盘有 1 至 6 行和 1 至 6 列。边角处只有部分邻居，邻居数不含格子自身。所有格子先一起判断，再进入新的一代。
+scene=把一张空白棋盘放在原棋盘旁边，每次计算都只往空白棋盘里写。
+pre=能判定每个邻居是否位于棋盘内部，并按规则统计活格数。
+idea=分配同尺寸的新棋盘，读取原棋盘周围八格，按存活条件写入新棋盘。全部算完后逐格复制回原棋盘。
+proof=每次判定只读未修改的原棋盘，因而所有邻居都来自同一代。新棋盘完整保存每个位置的下一代，最后复制不会影响判定。
+vars=after 是新棋盘，board 是原棋盘，live 统计周围活格数量，u 和 v 表示候选邻居。
+invariant=复制前，已处理区域在 after 中保存准确的新状态，原棋盘保持初始内容。
+time=O(mn)。每个位置比较固定数量的邻居并复制一次。
+space=O(mn)。需要额外保存一张同样大小的棋盘。
+mistakes=活邻居数为二只允许活格继续存活。越界格不参与计数，不能把两边连接起来。
+pitch=我用另一张棋盘收集同步更新结果，再写回输入，保证每次判断都以旧棋盘为准。
+template=public int[][] gameOfLife(int[][] board) {\n    int m = board.length;\n    int n = board[0].length;\n    int[][] after = new int[m][n];\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            int live = 0;\n            for (int u = r - 1; u < r + 2; ++u) {\n                for (int v = c - 1; v < c + 2; ++v) {\n                    if (u >= 0 && u < m && v >= 0 && v < n && (u != r || v != c)) {\n                        live += board[u][v];\n                    }\n                }\n            }\n            if (live == 3 || (live == 2 && board[r][c] == 1)) {\n                after[r][c] = 1;\n            }\n        }\n    }\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            board[r][c] = after[r][c];\n        }\n    }\n    return board;\n}
+case=0 1 0;0 1 0;0 1 0 => [[0, 0, 0], [1, 1, 1], [0, 0, 0]]
+case=1 => [[0]]
+case=1 1;1 1 => [[1, 1], [1, 1]]
+case=1 1 1 => [[0, 1, 0]]
+case=1 1 1;1 1 1;1 1 1 => [[1, 0, 1], [0, 0, 0], [1, 0, 1]]
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 6 && a[0].length <= 6, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1);  return s.gameOfLife(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[][] gameOfLife(int[][] board) { // 分配同尺寸的新棋盘，读取原棋盘周围八格，按存活条件写入新棋盘。全部算完后逐格复制回原棋盘。
+        //< __view.begin("").grid("board",board).show().quiz("网格有几行？", board.length, "每个分号分开上下两行。").step(START, "把一张空白棋盘放在原棋盘旁边，每次计算都只往空白棋盘里写。");
+        int m = board.length; // 读取网格行数。
+        //> __view.begin("").grid("board",board).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = board[0].length; // 读取每行列数。
+        //> __view.begin("").grid("board",board).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int[][] after = new int[m][n]; // 未写入的格子默认为死亡。
+        //> __view.begin("").grid("after",after).show().step(UPDATE_VARIABLE, "未写入的格子默认为死亡。");
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("board",board,r,c).show().step(ENTER_LOOP, "读取本行下一格。");
+                int live = 0; // 重新统计当前格的活邻居。
+                //> __view.begin("").scalar("r",r).scalar("c",c).scalar("live",live).show().step(UPDATE_VARIABLE, "重新统计当前格的活邻居。");
+                for (int u = r - 1; u < r + 2; ++u) { // 检查中心行及相邻两行。
+                    for (int v = c - 1; v < c + 2; ++v) { // 检查中心列及相邻两列。
+                        if (u >= 0 && u < m && v >= 0 && v < n && (u != r || v != c)) { // 排除越界位置和中心格。
+                            live += board[u][v]; // 累加活邻居。
+                            //> __view.begin("").grid("board",board,u,v).scalar("live",live).show().step(UPDATE_VARIABLE, "累加活邻居。");
+                        }
+                    }
+                }
+                //< __view.begin("").grid("board",board,r,c).scalar("live",live).show().step(COMPARE, "恰有三个活邻居，或原来存活且有两个活邻居吗？");
+                if (live == 3 || (live == 2 && board[r][c] == 1)) { // 恰有三个活邻居，或原来存活且有两个活邻居吗？
+                    after[r][c] = 1; // 记录下一代的活格。
+                    //> __view.begin("").grid("after",after,r,c).show().step(WRITE, "记录下一代的活格。");
+                }
+            }
+        }
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("board",board,r,c).show().step(ENTER_LOOP, "读取本行下一格。");
+                board[r][c] = after[r][c]; // 把计算好的格子复制回原棋盘。
+                //> __view.begin("").grid("board",board,r,c).show().step(WRITE, "把计算好的格子复制回原棋盘。");
+            }
+        }
+        //< __view.begin("").grid("board",board).show().step(RETURN_FUNCTION, "返回更新后的棋盘。");
+        return board; // 返回更新后的棋盘。
+    }

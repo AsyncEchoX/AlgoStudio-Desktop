@@ -1,0 +1,63 @@
+name=摘樱桃 · 双人同步分层递推
+topics=动态规划
+lc=741
+slug=cherry-pickup
+difficulty=3
+format=输入一行方阵，矩阵行之间用分号分隔，行内数字用空格分隔。输出一次完整往返能采到的最多樱桃数。
+scene=把从右下返回左上的路线倒着画，找出它与去程重合的位置和相应步数。
+pre=知道右移或下移一次会让行列之和增加一，因而步数和行号足以确定列号。
+idea=同步推进两名采摘者，以步数分层，用两人的行号作状态。枚举上一步的四种走法，取最大值并加上当前不同格子的樱桃。
+proof=任何往返等价于两条同向路径。经过同一格必在相同步数，所以只在当前层判断重合即可。四种前驱穷尽所有合法走法。
+vars=dp[a][b] 为两人在上一层各处于行 a 和 b 的最大收益，next 保存下一层，负一表示到不了。
+invariant=每层结束后每个可达状态记录两条前缀路径并集上的最大樱桃数。
+time=O(n³)，共有线性层数，每层枚举行号对和四个前驱。
+space=O(n²)，只保留相邻两层。
+boundary=起点只算一次，单格方阵不必移动，终态不可达就返回零。
+mistakes=不可达的前驱不能直接加上当前樱桃，否则障碍后的格子会凭空成为可达状态。
+pitch=我把回程逆向成第二条去程，利用同一格只能在同一步到达，把全局去重化成当前层是否同格的判断。
+template=public int cherryPickup(int[][] grid) {\n    int n = grid.length;\n    int steps = 2 * n - 2;\n    int[][] dp = new int[n][n];\n    dp[0][0] = grid[0][0];\n    for (int step = 1; step <= steps; ++step) {\n        int[][] next = new int[n][n];\n        int lo = Math.max(0, step - n + 1);\n        int hi = Math.min(step, n - 1);\n        for (int a = lo; a <= hi; ++a) {\n            for (int b = lo; b <= hi; ++b) {\n                next[a][b] = -1;\n                int x = grid[a][step - a];\n                int y = grid[b][step - b];\n                if (x >= 0 && y >= 0) {\n                    int prev = -1;\n                    for (int i = Math.max(0, a - 1); i <= Math.min(a, step - 1); ++i) {\n                        for (int j = Math.max(0, b - 1); j <= Math.min(b, step - 1); ++j) {\n                            prev = Math.max(prev, dp[i][j]);\n                        }\n                    }\n                    if (prev >= 0) {\n                        int gain = x;\n                        if (a != b) {\n                            gain += y;\n                        }\n                        next[a][b] = prev + gain;\n                    }\n                }\n            }\n        }\n        dp = next;\n    }\n    return Math.max(0, dp[n - 1][n - 1]);\n}
+case=0 1 -1;1 0 -1;1 1 1 => 5
+case=1 -1;-1 1 => 0
+case=1 => 1
+case=1 1;1 1 => 4
+run=int[][] a=in.grid(); in.range(a.length,1,6); in.range(a[0].length,1,6); for(int[] row:a) for(int v:row) in.range(v,-1,1);  in.check(a.length==a[0].length && a[0][0]>=0 && a[a.length-1][a.length-1]>=0,"要求方阵且起终点无障碍。"); return s.cherryPickup(a);
+%%
+    public int cherryPickup(int[][] grid) { // 双人同步分层递推。
+        int n = grid.length; // 确认方阵边长。
+        //> t.grid("樱桃地",grid,0,0).var("n",n).step(START,"确认方阵边长。");
+        int steps = 2 * n - 2; // 单程步数由方阵边长确定。
+        int[][] dp = new int[n][n]; // 保存上一层的行号组合。
+        dp[0][0] = grid[0][0]; // 两人在起点只采一次。
+        for (int step = 1; step <= steps; ++step) { // 沿等步数斜线同步推进。
+            int[][] next = new int[n][n]; // 为本层建立新表。
+            int lo = Math.max(0, step - n + 1); // 列号小于边长限制最小行号。
+            int hi = Math.min(step, n - 1); // 行列都要留在网格内。
+            for (int a = lo; a <= hi; ++a) { // 枚举第一人的行号。
+                for (int b = lo; b <= hi; ++b) { // 枚举第二人的行号。
+                    next[a][b] = -1; // 先标记不可达。
+                    int x = grid[a][step - a]; // 第一人当前格。
+                    int y = grid[b][step - b]; // 第二人当前格。
+                    if (x >= 0 && y >= 0) { // 两人都要避开障碍。
+                        int prev = -1; // 寻找收益最大的前驱。
+                        for (int i = Math.max(0, a - 1); i <= Math.min(a, step - 1); ++i) { // 第一人可以从上方或左侧来。
+                            for (int j = Math.max(0, b - 1); j <= Math.min(b, step - 1); ++j) { // 第二人也有两种前驱。
+                                prev = Math.max(prev, dp[i][j]); // 比较上一层的联合收益。
+                            }
+                        }
+                        if (prev >= 0) { // 至少一对前驱能够到达。
+                            int gain = x; // 先计算第一人的格子。
+                            //< t.quiz("还要计入第二格的樱桃吗？",a!=b,"同一步行号相同意味着列号也相同。").step(COMPARE,"只在两人不同格时额外采摘。");
+                            if (a != b) { // 只在两人不同格时额外采摘。
+                                gain += y; // 增加第二人的独立收益。
+                            }
+                            next[a][b] = prev + gain; // 保存同步到达的最优收益。
+                            //> t.var("步数",step).var("行一",a).var("行二",b).var("收益",next[a][b]).step(UPDATE_VARIABLE,"保存同步到达的最优收益。");
+                        }
+                    }
+                }
+            }
+            dp = next; // 本层成为下一步的依据。
+        }
+        //< t.var("终点状态",dp[n-1][n-1]).step(RETURN_FUNCTION,"无法到达时返回零。");
+        return Math.max(0, dp[n - 1][n - 1]); // 无法到达时返回零。
+    }

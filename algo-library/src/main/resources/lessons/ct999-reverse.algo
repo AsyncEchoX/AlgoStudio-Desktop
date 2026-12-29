@@ -1,0 +1,45 @@
+name=地下城游戏 · 倒推入房生命下限
+topics=动态规划
+lc=174
+slug=dungeon-game
+difficulty=3
+format=输入地下城矩阵，用分号分隔各行，行内整数以空格分隔。输出能活着到达右下角的最小初始生命值。
+scene=从生命变化为负五的终点开始，推算进入最后一间房至少要有多少点生命。
+pre=理解生命始终要严格为正，知道从终点反向求解可以把未来生存条件转化为一个下限。
+idea=从右下角开始倒推，每格选择右方与下方中较小的入房需求，减去本格的生命增量，再把结果限制为至少一。
+proof=给定进房生命，触发本格后必须能够达到某一后继的入房下限。满足较小者就能沿对应路径生存，低于两者则无法继续，因此转移精确。
+vars=need[j] 在更新前是下方入房需求，更新后是当前格需求，最右额外一项表示越界。
+invariant=倒序处理时右侧已经更新为本行状态，下方仍保留在本列中。
+time=O(mn)，每格一次转移。
+space=O(n)，只需一行生命下限。
+boundary=终点后只要求保留一点生命，增益再大的房间也必须以正生命进入。
+mistakes=先取较小的后继需求再减当前增量，不能仅根据路径总收益判断能否生存。
+pitch=我倒推每个房间的最低入场生命，扣掉本格收益后至少取一，这样所有中途存活条件都包含在一个状态里。
+template=public int calculateMinimumHP(int[][] dungeon) {\n    int m = dungeon.length;\n    int n = dungeon[0].length;\n    int[] need = new int[n + 1];\n    for (int j = 0; j <= n; ++j) {\n        need[j] = 1000000;\n    }\n    need[n - 1] = 1;\n    for (int i = m - 1; i >= 0; --i) {\n        for (int j = n - 1; j >= 0; --j) {\n            int after = Math.min(need[j], need[j + 1]);\n            int before = after - dungeon[i][j];\n            need[j] = Math.max(1, before);\n        }\n    }\n    return need[0];\n}
+case=-2 -3 3;-5 -10 1;10 30 -5 => 7
+case=0 => 1
+case=-5 => 6
+case=4 -8 => 5
+run=int[][] a=in.grid(); in.range(a.length,1,12); in.range(a[0].length,1,12); for(int[] row:a) for(int v:row) in.range(v,-1000,1000);  return s.calculateMinimumHP(a);
+%%
+    public int calculateMinimumHP(int[][] dungeon) { // 倒推入房生命下限。
+        int m = dungeon.length; // 记录房间行数。
+        //> t.grid("地下城",dungeon,0,0).step(START,"记录房间行数。");
+        int n = dungeon[0].length; // 记录房间列数。
+        int[] need = new int[n + 1]; // 额外一格代表右侧边界。
+        for (int j = 0; j <= n; ++j) { // 默认越界方向不可用。
+            need[j] = 1000000; // 超过任意合法路径所需的生命值。
+        }
+        need[n - 1] = 1; // 终点离开时仅需一点生命。
+        for (int i = m - 1; i >= 0; --i) { // 从底行开始反推。
+            for (int j = n - 1; j >= 0; --j) { // 从右向左更新本行。
+                int after = Math.min(need[j], need[j + 1]); // 选生命要求更低的后继。
+                int before = after - dungeon[i][j]; // 撤销当前房间的增益或伤害。
+                //> t.grid("当前房间",dungeon,i,j).var("后继需求",after).var("倒推需求",before).step(UPDATE_VARIABLE,"撤销当前房间的增益或伤害。");
+                //< t.quiz("只带一点生命进入这格就够吗？",before<=1,"扣掉本格变化后需求不超过一即可。").step(COMPARE,"进入房间前必须活着。");
+                need[j] = Math.max(1, before); // 进入房间前必须活着。
+            }
+        }
+        //< t.var("生命",need[0]).step(RETURN_FUNCTION,"起点入房下限就是初始生命。");
+        return need[0]; // 起点入房下限就是初始生命。
+    }

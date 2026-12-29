@@ -1,0 +1,46 @@
+name=栅栏涂色 · 枚举双根色块数量
+topics=数学
+lc=276
+slug=paint-fence
+difficulty=1
+format=首行输入栅栏根数 n，次行输入颜色数 k，输出没有连续三根同色的涂法数量。
+scene=将红红蓝红拆成三个最大同色块，数一数长度为二的色块可以放在几个位置。
+pre=掌握从若干位置中选出固定个数的组合数，能把序列分成最大同色连续段。
+idea=设有 d 个双根块，总块数为 n 减 d。从块位中选 d 个作为双根块，再为首块任选颜色，后续每块避开前一个颜色。
+proof=合法涂色唯一分解成长度一或二的最大同色块。反过来相邻块异色保证不会合并，因此每种块长和颜色的组合恰好对应一个合法方案。
+vars=d 为双根块数，blocks 为总块数，choose 为长度安排数，colors 为块颜色安排数。
+invariant=累加到指定 d 时，所有双根块数不超过 d 的涂色方案已被统计且各计一次。
+time=O(n²)，分别计算每种块数的组合数与配色数。
+space=O(1)，用连乘递推组合数。
+boundary=只有一个块时首块选色后无需再乘因子，因此单一颜色也能涂一根或两根。
+mistakes=双根块要从压缩后的块位置中选，若从原始栅栏位置选会计入重叠的双根块。
+pitch=我先按最大同色段拆分，分开计算段长排列和相邻异色的配色，再按双根段的数量相加。
+template=public int numWays(int n, int k) {\n    int total = 0;\n    int limit = n / 2;\n    for (int d = 0; d <= limit; ++d) {\n        int blocks = n - d;\n        int choose = 1;\n        for (int j = 1; j <= d; ++j) {\n            choose = choose * (blocks - j + 1) / j;\n        }\n        int colors = k;\n        for (int j = 1; j < blocks; ++j) {\n            colors *= k - 1;\n        }\n        total += choose * colors;\n    }\n    return total;\n}
+case=3|2 => 6
+case=1|3 => 3
+case=2|1 => 1
+case=3|1 => 0
+case=4|2 => 10
+run=int a=in.range(in.num(),1,10); int b=in.range(in.num(),1,8); return s.numWays(a, b);
+%%
+    public int numWays(int n, int k) { // 枚举双根色块数量。
+        int total = 0; // 按双根块数量累加。
+        //> t.row("根数与颜色数",new int[]{n,k}).step(START,"按双根块数量累加。");
+        int limit = n / 2; // 双根块数不超过一半。
+        for (int d = 0; d <= limit; ++d) { // 枚举双根块个数。
+            int blocks = n - d; // 每个双根块减少一个块位。
+            int choose = 1; // 零个双根位置有一种选法。
+            for (int j = 1; j <= d; ++j) { // 递推组合数。
+                choose = choose * (blocks - j + 1) / j; // 从选少一个位置推进。
+            }
+            int colors = k; // 首块可以任选颜色。
+            for (int j = 1; j < blocks; ++j) { // 为后面的每块选色。
+                //< t.quiz("当前块有多于一种颜色可选吗？",k>2,"排除前一块的颜色后，还剩 k 减一种选择。").step(COMPARE,"相邻块必须异色。");
+                colors *= k - 1; // 相邻块必须异色。
+            }
+            total += choose * colors; // 长度安排和颜色安排相互独立。
+            //> t.var("双根块",d).var("长度安排",choose).var("配色",colors).var("合计",total).step(UPDATE_VARIABLE,"长度安排和颜色安排相互独立。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }
