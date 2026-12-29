@@ -25,6 +25,12 @@ def plan(subject, limit):
             raise ValueError(f"Expected ascending ranks in 1-{limit}")
         interval = f"{first}-{last}"
     modes = list(DELTA) if handoff or ranges else []
+    if "[lab-all]" in subject:
+        # A different process runtime invalidates the previous laboratory baseline.
+        # Include every lesson exactly once, also the non-ranked lessons.
+        if "python-lab" in modes:
+            modes.remove("python-lab")
+        modes.extend(f"lab-{k}" for k in range(1, 7))
     if "[prior-gaps]" in subject:
         modes.append("prior-gaps")
     if "[recheck-gaps]" in subject:

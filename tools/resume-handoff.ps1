@@ -2,6 +2,7 @@
 param(
     [Parameter(Mandatory)][ValidateSet('exercises','python-lab','java','cpp','python','extra','upgrade','native','rank',
         'samples-java','samples-cpp','samples-python','switches','system-switches','controls','system-controls',
+        'lab-1','lab-2','lab-3','lab-4','lab-5','lab-6',
         'viewport','study','live','listings','prior-gaps','recheck-java','recheck-cpp','recheck-python')][string]$Mode,
     [string]$Ranks
 )
@@ -52,6 +53,22 @@ switch ($Mode) {
         $scope=if ($Ranks) { @('--lesson-ids','build/selected.txt') } else { @('--reuse',"$baseline/exercise-checkpoint.tsv") }
         python -X utf8 -B -u tools/check-exercises.py --all-files --jobs 1 @scope
         if ($LASTEXITCODE -ne 0) { throw 'Failed standalone verification.' }
+    }
+    { $_ -like 'lab-*' } {
+        # Use the immutable question index order, independent of the current rank interval.
+        $index = [int]($Mode.Substring(4)) - 1
+        $catalog = Get-Content -LiteralPath 'tools/installer/catalog.properties' -Raw | ConvertFrom-StringData
+        $ids = @(Get-Content -LiteralPath "$resources/questions.tsv" -Encoding utf8 | ForEach-Object {
+            $id = $_.Split([char]9)[0]
+            if ($id -cnotmatch '^[a-z0-9][a-z0-9-]*$') { throw 'Invalid lesson identifier.' }
+            $id
+        })
+        if ($ids.Count -ne [int]$catalog.lessons -or ($ids | Sort-Object -Unique).Count -ne $ids.Count) {
+            throw 'Incomplete or duplicate question index.'
+        }
+        $part = @(for ($i=$index; $i -lt $ids.Count; $i+=6) { $ids[$i] })
+        Write-Host "Full laboratory audit $Mode, $($part.Count) of $($ids.Count) lessons."
+        & "$PSScriptRoot/python-audit/run.ps1" -Mode All -Lesson ($part -join ',')
     }
     'python-lab' {
         if ($Ranks) { & "$PSScriptRoot/python-audit/run.ps1" -Mode All -Lesson ($added -join ',') }
