@@ -1,0 +1,57 @@
+name=T9键盘 · 按数字逐列筛选候选
+topics=字符串
+format=首行输入数字串，第二行输入空格分隔的候选词，空列表用 []。按原列表顺序输出全部匹配项。
+boundary=数字串和每个词长度为 1 至 24，最多 20 个小写英文单词。只接受 2 至 9，保留重复单词。
+template=public List<String> getValidT9Words(String num,String[] words) {\n    List<String> out=new ArrayList<>();\n    int n=num.length();\n    String[] groups={"abc","def","ghi","jkl","mno","pqrs","tuv","wxyz"};\n    for (String word:words) {\n        if (word.length()==n) {\n            out.add(word);\n        }\n    }\n    for (int i=0;i<n;i++) {\n        String group=groups[num.charAt(i)-'2'];\n        int write=0;\n        for (int j=0;j<out.size();j++) {\n            if (group.indexOf(out.get(j).charAt(i))>=0) {\n                out.set(write,out.get(j));\n                write++;\n            }\n        }\n        out.subList(write,out.size()).clear();\n    }\n    return out;\n}
+lc=1620
+difficulty=2
+slug=t9-lcci
+scene=先圈出长度正确的词。按下第一个数字后划去首字母不合适的词，随后每按一次键再缩小候选表。
+pre=一个数字对应固定的字母集合，只有每一列都满足集合约束的行才合格。
+idea=将等长的词加入候选列表，逐列读取数字对应的字母组，在候选表中原地压紧通过本列检查的词。
+proof=初始表恰好包含等长词。假定此前保留者满足已有前缀，当前列检查后就恰好得到满足更长前缀的词。稳定压紧保留相同单词的次数与先后次序。
+vars=groups 按 2 到 9 依次存储字母组，out 是当前候选表，i 为数字列，write 是压紧后的长度。
+invariant=完成第 i 列时，候选表中的每个词都与前 i+1 次按键相符，已删除的词不可能重新入选。
+time=O(mn)，每一列最多检查 m 个候选，单组至多四个字母。若复制单词内容，复制成本还与词长有关。
+space=候选表最多包含 m 个词，除候选和输出外只需固定大小的字母组。
+mistakes=只有列检查结束后才能截断表尾，边遍历边删除可能跳过连续失配的候选。
+pitch=将输入按键看成一组列约束，逐列淘汰不合格的词，保留下来的顺序与原表一致。
+case=8733|tree used true => [tree, used]
+case=79|pw sz sx tzz => [pw, sz, sx]
+case=2|a b a d => [a, b, a]
+case=23|[] => []
+case=7777|abc xyz => []
+run=String a=in.line(); String[] words=in.words(); in.check(a.matches("[2-9]{1,24}") && words.length<=20,"首行输入 1 至 24 个数字 2 至 9，词数至多 20。"); for(String w:words) in.check(w.matches("[a-z]{1,24}"),"单词为 1 至 24 个小写字母。"); return s.getValidT9Words(a,words);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> getValidT9Words(String num,String[] words) { // 按原顺序筛选能由数字串拼出的单词。
+        //< __view.begin("").lane("num", STRING, num).lane("words", ARRAY, words).show().step(START, "保留通过检查的所有词。");
+        List<String> out=new ArrayList<>(); // 保留通过检查的所有词。
+        int n=num.length(); // 每次按键应对应一个字母。
+        //> __view.begin("").lane("num", STRING, num).scalar("n", n).show().quiz("候选词应有几个字母？", n, "每次按键应对应一个字母。").step(WRITE, "每次按键应对应一个字母。");
+        String[] groups={"abc","def","ghi","jkl","mno","pqrs","tuv","wxyz"}; // 建立数字对应的字母组。
+        for (String word:words) { // 先按长度过滤。
+            if (word.length()==n) { // 只保留等长单词。
+                out.add(word); // 先纳入初始候选表。
+                //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "先纳入初始候选表。");
+            }
+        }
+        for (int i=0;i<n;i++) { // 依次处理数字列。
+            String group=groups[num.charAt(i)-'2']; // 取得本次按键允许的字母。
+            //> __view.begin("").lane("num", STRING, num, "i", i).lane("group", STRING, group).show().step(READ, "取得本次按键允许的字母。");
+            int write=0; // 从表头开始压紧。
+            for (int j=0;j<out.size();j++) { // 逐行核验这一列。
+                //< __view.begin("").lane("out", ARRAY, out, "j", j).lane("group", STRING, group).scalar("i", i).show().step(COMPARE, "只有字母属于本组才保留。");
+                if (group.indexOf(out.get(j).charAt(i))>=0) { // 只有字母属于本组才保留。
+                    out.set(write,out.get(j)); // 压紧到下一个保留位置。
+                    //> __view.begin("").lane("out", ARRAY, out, "write", write).scalar("j", j).show().step(WRITE, "压紧到下一个保留位置。");
+                    write++; // 有效候选数增加。
+                    //> __view.begin("").scalar("write", write).show().step(UPDATE_VARIABLE, "有效候选数增加。");
+                }
+            }
+            out.subList(write,out.size()).clear(); // 截掉无效表尾。
+            //> __view.begin("").lane("out", RESULT, out).scalar("write", write).show().step(DELETE, "截掉无效表尾。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "保留通过全部按键的单词。");
+        return out; // 保留通过全部按键的单词。
+    }

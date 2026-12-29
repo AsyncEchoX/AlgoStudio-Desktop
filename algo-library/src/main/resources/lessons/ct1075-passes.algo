@@ -1,0 +1,62 @@
+name=到最近的人的最大距离 · 双向最近距离
+topics=数组与双指针,动态规划
+format=一行输入由零和一组成的座位数组，输出最大最近距离。
+lc=849
+slug=maximize-distance-to-closest-person
+difficulty=1
+boundary=演示座位数为 2 至 64，至少有一个空位和一个已有人座位。两端可以是空位。多个位置可能同样好，只返回最大的距离，不要求输出具体下标。
+scene=先只看左边的人，再从右边折返，为每个空位补上另一侧的最近距离。
+pre=任一空位的最近乘客必然是左边最近者或右边最近者。
+idea=第一遍正向扫描，记录各位置到左侧最近人的距离。第二遍反向维护右侧距离，每个空位取两侧较小者，再取全局最大。
+proof=顺着一个方向遇到有人座位时距离重置为零，跨过一个空位就加一，因此两遍分别得到两侧最近距离。每格取小再整体取大就是目标。
+vars=dist 是左侧最近距离，gap 是当前方向的距离，near 是本位置两侧的较小值。
+invariant=第二遍扫描时，所有已经越过的空位都计算了双侧最近距离，best 为它们的最大值。
+time=O(n)。正向和反向各扫描一遍。
+space=O(n)。保存每个位置的左侧最近距离，另一侧只用一个变量。
+mistakes=一侧无人时应给出大于任意实际距离的哨兵，不能设成零。最终比较仅对空位执行。
+pitch=我用两遍扫描得到左右最近人的距离，逐个空位取近的一侧，再选这个距离最大的。
+template=public int maxDistToClosest(int[] seats) {\n    int n = seats.length;\n    int best = 0;\n    int[] dist = new int[n];\n    int gap = n;\n    for (int i = 0; i < n; ++i) {\n        gap = seats[i] == 1 ? 0 : gap + 1;\n        dist[i] = gap;\n    }\n    gap = n;\n    for (int step = 0; step < n; ++step) {\n        int i = n - 1 - step;\n        gap = seats[i] == 1 ? 0 : gap + 1;\n        if (seats[i] == 0) {\n            int near = Math.min(dist[i], gap);\n            best = Math.max(best, near);\n        }\n    }\n    return best;\n}
+case=1 0 0 0 1 0 1 => 2
+case=1 0 0 0 => 3
+case=0 0 1 1 => 2
+case=0 1 => 1
+case=1 0 0 1 => 1
+run=int[] a=in.ints(); in.check(a.length>=2 && a.length<=64,"数据尺寸无效。"); for(int x:a) in.range(x,0,1); int sum=Arrays.stream(a).sum();in.check(sum>0 && sum<a.length,"至少需要一个空位和一名乘客。"); return s.maxDistToClosest(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxDistToClosest(int[] seats) { // 第一遍正向扫描，记录各位置到左侧最近人的距离。第二遍反向维护右侧距离，每个空位取两侧较小者，再取全局最大。
+        //< __view.begin("").lane("seats",ARRAY,seats).show().quiz("输入数组长度是多少？", seats.length, "按输入顺序逐个计数。").step(START, "先只看左边的人，再从右边折返，为每个空位补上另一侧的最近距离。");
+        int n = seats.length; // 读取元素个数。
+        //> __view.begin("").lane("seats",ARRAY,seats).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int best = 0; // 初始化可达到的最大距离。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "初始化可达到的最大距离。");
+        int[] dist = new int[n]; // 保存各位置左侧距离。
+        //> __view.begin("").lane("dist",ARRAY,dist).show().step(UPDATE_VARIABLE, "保存各位置左侧距离。");
+        int gap = n; // 未遇到乘客时保留足够大的距离。
+        //> __view.begin("").scalar("gap",gap).show().step(UPDATE_VARIABLE, "未遇到乘客时保留足够大的距离。");
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+        //> __view.begin("").lane("seats",ARRAY,seats,"i",i).show().step(ENTER_LOOP, "从左向右扫描。");
+            gap = seats[i] == 1 ? 0 : gap + 1; // 遇人清零，遇空位距离加一。
+            //> __view.begin("").scalar("gap",gap).show().step(UPDATE_VARIABLE, "遇人清零，遇空位距离加一。");
+            dist[i] = gap; // 写入左侧距离。
+            //> __view.begin("").lane("dist",ARRAY,dist,"i",i).show().step(WRITE, "写入左侧距离。");
+        }
+        gap = n; // 右侧暂时无人。
+        //> __view.begin("").scalar("gap",gap).show().step(UPDATE_VARIABLE, "右侧暂时无人。");
+        for (int step = 0; step < n; ++step) { // 从右往左反向检查。
+        //> __view.begin("").scalar("step",step).show().step(ENTER_LOOP, "从右往左反向检查。");
+            int i = n - 1 - step; // 当前反向下标。
+            //> __view.begin("").lane("seats",ARRAY,seats,"i",i).show().step(UPDATE_VARIABLE, "当前反向下标。");
+            gap = seats[i] == 1 ? 0 : gap + 1; // 维护右侧最近距离。
+            //> __view.begin("").scalar("gap",gap).show().step(UPDATE_VARIABLE, "维护右侧最近距离。");
+            //< __view.begin("").lane("seats",ARRAY,seats,"i",i).show().step(COMPARE, "这里可以就座吗？");
+            if (seats[i] == 0) { // 这里可以就座吗？
+                int near = Math.min(dist[i], gap); // 取两侧较近的人。
+                //> __view.begin("").lane("dist",ARRAY,dist,"i",i).scalar("near",near).show().step(UPDATE_VARIABLE, "取两侧较近的人。");
+                best = Math.max(best, near); // 选择最近距离最大的空位。
+                //> __view.begin("").scalar("best",best).scalar("near",near).show().step(UPDATE_VARIABLE, "选择最近距离最大的空位。");
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "返回能够达到的最大最近距离。");
+        return best; // 返回能够达到的最大最近距离。
+    }

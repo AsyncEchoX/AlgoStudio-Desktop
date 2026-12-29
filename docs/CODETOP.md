@@ -1,8 +1,8 @@
-# CodeTop 前 1070 · 按最优解分类
+# CodeTop 前 1080 · 按最优解分类
 
 [按出现次数查看完整排名](../ALGORITHM_COVERAGE.md#codetop)　·　[图文指南](../USER_GUIDE.md)　·　[离线题库和样例](QUESTIONS.md)　·　[数据库题](#数据库题参考语句)
 
-**115 个分类 · 2256 种解法**　简单 285 题、中等 597 题、困难 188 题。
+**118 个分类 · 2277 种解法**　简单 287 题、中等 603 题、困难 190 题。
 
 题目来自 [CodeTop](https://codetop.cc/) 2026-12-29 默认总榜。CT 后为名次，“次”对应当天的频度。类别按题量排列，组内保留原排名。“原新增”沿用前 100 的历史分组，共 26 题。应用题名与榜单有措辞差异时列出原名。
 
@@ -14,21 +14,21 @@
 
 | 分类与题数 | 分类与题数 | 分类与题数 |
 |---|---|---|
-| [动态规划](#动态规划) · 105 | [贪心](#贪心) · 65 | [数学](#数学) · 62 |
-| [广度优先搜索](#广度优先搜索) · 58 | [双指针](#双指针) · 55 | [深度优先搜索](#深度优先搜索) · 46 |
-| [哈希表](#哈希表) · 46 | [二分查找](#二分查找) · 43 | [字符串](#字符串) · 41 |
-| [位运算](#位运算) · 36 | [栈与队列](#栈与队列) · 33 | [链表](#链表) · 32 |
+| [动态规划](#动态规划) · 105 | [贪心](#贪心) · 66 | [数学](#数学) · 62 |
+| [广度优先搜索](#广度优先搜索) · 59 | [双指针](#双指针) · 55 | [深度优先搜索](#深度优先搜索) · 46 |
+| [哈希表](#哈希表) · 46 | [二分查找](#二分查找) · 43 | [字符串](#字符串) · 42 |
+| [位运算](#位运算) · 36 | [栈与队列](#栈与队列) · 34 | [链表](#链表) · 32 |
 | [滑动窗口](#滑动窗口) · 30 | [回溯](#回溯) · 21 | [单调栈](#单调栈) · 19 |
-| [数组](#数组) · 19 | [二叉搜索树](#二叉搜索树) · 19 | [前缀和](#前缀和) · 16 |
+| [数组](#数组) · 19 | [二叉搜索树](#二叉搜索树) · 19 | [前缀和](#前缀和) · 17 |
 | [排序](#排序) · 13 | [堆](#堆) · 13 | [矩阵模拟](#矩阵模拟) · 12 |
 | [模拟](#模拟) · 12 | [计数](#计数) · 12 | [并查集](#并查集) · 10 |
 | [快慢指针](#快慢指针) · 9 | [二分答案](#二分答案) · 9 | [树形动态规划](#树形动态规划) · 9 |
 | [最短路](#最短路) · 8 | [分治](#分治) · 7 | [拓扑排序](#拓扑排序) · 7 |
 | [字典树](#字典树) · 7 | [区间动态规划](#区间动态规划) · 7 | [状态压缩](#状态压缩) · 7 |
-| [并发](#并发) · 7 | [计算几何](#计算几何) · 7 | [字典序](#字典序) · 6 |
-| [Morris 遍历](#morris-遍历) · 6 | [分组统计](#分组统计) · 6 | [单调队列](#单调队列) · 5 |
-| [双向扫描](#双向扫描) · 5 | [表达式求值](#表达式求值) · 5 | [树状数组](#树状数组) · 5 |
-| [数组与双指针](#数组与双指针) · 5 | [哈希表与链表](#哈希表与链表) · 4 | [归并排序](#归并排序) · 4 |
+| [并发](#并发) · 7 | [计算几何](#计算几何) · 7 | [数组与双指针](#数组与双指针) · 7 |
+| [字典序](#字典序) · 6 | [Morris 遍历](#morris-遍历) · 6 | [分组统计](#分组统计) · 6 |
+| [单调队列](#单调队列) · 5 | [双向扫描](#双向扫描) · 5 | [表达式求值](#表达式求值) · 5 |
+| [树状数组](#树状数组) · 5 | [哈希表与链表](#哈希表与链表) · 4 | [归并排序](#归并排序) · 4 |
 | [背包动态规划](#背包动态规划) · 4 | [二叉树](#二叉树) · 4 | [快速幂](#快速幂) · 4 |
 | [递归](#递归) · 4 | [差分](#差分) · 4 | [计数排序](#计数排序) · 4 |
 | [选择算法](#选择算法) · 3 | [摩尔投票](#摩尔投票) · 3 | [区间贪心](#区间贪心) · 3 |
@@ -52,7 +52,8 @@
 | [倍数配对](#倍数配对) · 1 | [分组最小值](#分组最小值) · 1 | [日期自连接](#日期自连接) · 1 |
 | [稠密排名](#稠密排名) · 1 | [去重排序](#去重排序) · 1 | [有序映射](#有序映射) · 1 |
 | [树旋转](#树旋转) · 1 | [二维树状数组](#二维树状数组) · 1 | [异或消去](#异或消去) · 1 |
-| [分段扫描](#分段扫描) · 1 |  |  |
+| [分段扫描](#分段扫描) · 1 | [稳定排序](#稳定排序) · 1 | [空段扫描](#空段扫描) · 1 |
+| [位移统计](#位移统计) · 1 |  |  |
 
 ## 数据库题参考语句
 
@@ -1123,6 +1124,12 @@
   - 从左到右尽早放入新花，至多占用右侧紧邻一个位置。将任意方案的首朵新花前移到最早合法处，不会减少剩余可用位置。
 - 分段计算容量　[Java](../algo-library/src/main/resources/lessons/ct1060-gaps.algo) · [C++](../algo-library/src/main/resources/cpp/ct1060-gaps.cpp) · [Python](../algo-library/src/main/resources/python/ct1060-gaps.py)
 
+**CT 1072 · 1 次**　[1665 · 完成所有任务的最少初始能量](https://leetcode.cn/problems/minimum-initial-energy-to-finish-tasks/)　·　困难　·　[题目与示例](QUESTIONS.md#1072-完成所有任务的最少初始能量)
+
+- **最优解**　按门槛与消耗差排序　[Java](../algo-library/src/main/resources/lessons/ct1072-reserve.algo) · [C++](../algo-library/src/main/resources/cpp/ct1072-reserve.cpp) · [Python](../algo-library/src/main/resources/python/ct1072-reserve.py)
+  - 把门槛减去消耗看成任务完成后仍要求留存的能量。按该差值从大到小安排任务能减少对初始能量的需求，再沿顺序逐项计算下限。
+- 枚举首项的子集递推　[Java](../algo-library/src/main/resources/lessons/ct1072-subset.algo) · [C++](../algo-library/src/main/resources/cpp/ct1072-subset.cpp) · [Python](../algo-library/src/main/resources/python/ct1072-subset.py)
+
 ## 数学
 
 [返回分类索引](#分类索引)
@@ -1863,6 +1870,12 @@
 - **最优解**　按层寻找目标父节点　[Java](../algo-library/src/main/resources/lessons/ct1049-level.algo) · [C++](../algo-library/src/main/resources/cpp/ct1049-level.cpp) · [Python](../algo-library/src/main/resources/python/ct1049-level.py)
   - 逐层扫描孩子时直接记录两个目标的父节点。只要一层出现任一目标，就能在该层结束时决定答案，无需建立整棵树的父表。
 - 递归记录父值和深度　[Java](../algo-library/src/main/resources/lessons/ct1049-dfs.algo) · [C++](../algo-library/src/main/resources/cpp/ct1049-dfs.cpp) · [Python](../algo-library/src/main/resources/python/ct1049-dfs.py)
+
+**CT 1077 · 1 次**　[1361 · 验证二叉树](https://leetcode.cn/problems/validate-binary-tree-nodes/)　·　中等　·　[题目与示例](QUESTIONS.md#1077-验证二叉树)
+
+- **最优解**　唯一根与覆盖检查　[Java](../algo-library/src/main/resources/lessons/ct1077-root.algo) · [C++](../algo-library/src/main/resources/cpp/ct1077-root.cpp) · [Python](../algo-library/src/main/resources/python/ct1077-root.py)
+  - 先统计每个孩子被引用的次数，找出唯一根并排除多个父亲。再从根遍历一次检查覆盖范围，避免误收独立环。
+- 并查集逐边排环　[Java](../algo-library/src/main/resources/lessons/ct1077-union.algo) · [C++](../algo-library/src/main/resources/cpp/ct1077-union.cpp) · [Python](../algo-library/src/main/resources/python/ct1077-union.py)
 
 ## 双指针
 
@@ -3307,6 +3320,12 @@
   - 逐个判断候选词能否切成词典中的若干段。把前缀最多能切成的段数记录下来，最后至少两段才合格，这样无需把候选词从词典删除。
 - 前缀树与切点广度搜索　[Java](../algo-library/src/main/resources/lessons/ct1066-trie.algo) · [C++](../algo-library/src/main/resources/cpp/ct1066-trie.cpp) · [Python](../algo-library/src/main/resources/python/ct1066-trie.py)
 
+**CT 1071 · 1 次**　[面试题 16.20 · T9键盘](https://leetcode.cn/problems/t9-lcci/)　·　中等　·　[题目与示例](QUESTIONS.md#1071-t9键盘)
+
+- **最优解**　逐词查表与提前停止　[Java](../algo-library/src/main/resources/lessons/ct1071-lookup.algo) · [C++](../algo-library/src/main/resources/cpp/ct1071-lookup.cpp) · [Python](../algo-library/src/main/resources/python/ct1071-lookup.py)
+  - 字母所属的数字键固定。逐词检查长度与每一位的对应关系，遇到不匹配立即停下，无需展开按键对应的所有字母组合。
+- 按数字逐列筛选候选　[Java](../algo-library/src/main/resources/lessons/ct1071-filter.algo) · [C++](../algo-library/src/main/resources/cpp/ct1071-filter.cpp) · [Python](../algo-library/src/main/resources/python/ct1071-filter.py)
+
 ## 位运算
 
 [返回分类索引](#分类索引)
@@ -3734,6 +3753,13 @@
 - **最优解**　插入时完整恢复主栈　[Java](../algo-library/src/main/resources/lessons/ct1064-restore.algo) · [C++](../algo-library/src/main/resources/cpp/ct1064-restore.cpp) · [Python](../algo-library/src/main/resources/python/ct1064-restore.py)
   - 每次插入前将比新值小的元素暂存到唯一的辅助栈，放入新值后倒回。主栈始终栈顶最小，查询和删除都只需常数时间。
 - 保留有序分界并延迟归并　[Java](../algo-library/src/main/resources/lessons/ct1064-lazy.algo) · [C++](../algo-library/src/main/resources/cpp/ct1064-lazy.cpp) · [Python](../algo-library/src/main/resources/python/ct1064-lazy.py)
+
+**CT 1078 · 1 次**　[剑指 Offer 30 · LCR 147 · 包含min函数的栈](https://leetcode.cn/problems/bao-han-minhan-shu-de-zhan-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#1078-包含min函数的栈)
+
+- **最优解**　单栈存相对最小值的差　[Java](../algo-library/src/main/resources/lessons/ct1078-min-stack-delta.algo) · [C++](../algo-library/src/main/resources/cpp/ct1078-min-stack-delta.cpp) · [Python](../algo-library/src/main/resources/python/ct1078-min-stack-delta.py)
+  - 保存每项入栈时相对最小值的差。负差表明最小值曾改变，弹栈时可以直接恢复，min 与 top 都只需常数时间。计算差值需使用宽整数。
+- 同步最小值栈　[Java](../algo-library/src/main/resources/lessons/ct1078-min-stack.algo) · [C++](../algo-library/src/main/resources/cpp/ct1078-min-stack.cpp) · [Python](../algo-library/src/main/resources/python/ct1078-min-stack.py)
+- 每项保存同步最小值　[Java](../algo-library/src/main/resources/lessons/ct1078-min-stack-pairs.algo) · [C++](../algo-library/src/main/resources/cpp/ct1078-min-stack-pairs.cpp) · [Python](../algo-library/src/main/resources/python/ct1078-min-stack-pairs.py)
 
 ## 链表
 
@@ -4714,6 +4740,12 @@
 - **最优解**　二维前缀和逐格扩边　[Java](../algo-library/src/main/resources/lessons/ct973-prefix.algo) · [C++](../algo-library/src/main/resources/cpp/ct973-prefix.cpp) · [Python](../algo-library/src/main/resources/python/ct973-prefix.py)
   - 元素非负使得大正方形合格时其中的任意小正方形也合格。以每个格子为右下角，只用前缀和检查比当前纪录多一格的边长。
 - 二分边长与列和滑窗　[Java](../algo-library/src/main/resources/lessons/ct973-window.algo) · [C++](../algo-library/src/main/resources/cpp/ct973-window.cpp) · [Python](../algo-library/src/main/resources/python/ct973-window.py)
+
+**CT 1076 · 1 次**　[677 · 键值映射](https://leetcode.cn/problems/map-sum-pairs/)　·　中等　·　[题目与示例](QUESTIONS.md#1076-键值映射)
+
+- **最优解**　按值差维护所有前缀　[Java](../algo-library/src/main/resources/lessons/ct1076-delta.algo) · [C++](../algo-library/src/main/resources/cpp/ct1076-delta.cpp) · [Python](../algo-library/src/main/resources/python/ct1076-delta.py)
+  - 覆盖相同键时仅把新旧值之差加到它的所有前缀上，查询时可以直接取出对应前缀总和，避免每次扫描整个键集合。
+- 查询时扫描完整键　[Java](../algo-library/src/main/resources/lessons/ct1076-scan.algo) · [C++](../algo-library/src/main/resources/cpp/ct1076-scan.cpp) · [Python](../algo-library/src/main/resources/python/ct1076-scan.py)
 
 ## 排序
 
@@ -5733,6 +5765,52 @@
   - 两根指针在每分钟内都匀速运动。直接把小时与分钟换成相对十二点方向的角度，取两角差和一周补角中较小的即可。
 - 模拟每分钟相对追赶　[Java](../algo-library/src/main/resources/lessons/ct998-ticks.algo) · [C++](../algo-library/src/main/resources/cpp/ct998-ticks.cpp) · [Python](../algo-library/src/main/resources/python/ct998-ticks.py)
 
+## 数组与双指针
+
+[返回分类索引](#分类索引)
+
+**CT 1039 · 1 次**　[1685 · 有序数组中差绝对值之和](https://leetcode.cn/problems/sum-of-absolute-differences-in-a-sorted-array/)　·　中等　·　[题目与示例](QUESTIONS.md#1039-有序数组中差绝对值之和)
+
+- **最优解**　左右两侧元素总和　[Java](../algo-library/src/main/resources/lessons/ct1039-prefix.algo) · [C++](../algo-library/src/main/resources/cpp/ct1039-prefix.cpp) · [Python](../algo-library/src/main/resources/python/ct1039-prefix.py)
+  - 数组已经有序，每个位置左侧的差可直接用当前值减去邻项，右侧相反。预先求总和再移动前缀，就能常数时间结算每个位置。
+- 相邻取值差的增量　[Java](../algo-library/src/main/resources/lessons/ct1039-slope.algo) · [C++](../algo-library/src/main/resources/cpp/ct1039-slope.cpp) · [Python](../algo-library/src/main/resources/python/ct1039-slope.py)
+
+**CT 1040 · 1 次**　[775 · 全局倒置与局部倒置](https://leetcode.cn/problems/global-and-local-inversions/)　·　中等　·　[题目与示例](QUESTIONS.md#1040-全局倒置与局部倒置)
+
+- **最优解**　排查非相邻逆序　[Java](../algo-library/src/main/resources/lessons/ct1040-prefix.algo) · [C++](../algo-library/src/main/resources/cpp/ct1040-prefix.cpp) · [Python](../algo-library/src/main/resources/python/ct1040-prefix.py)
+  - 每个相邻逆序一定是全局逆序，两个计数相等恰好意味着不存在间隔至少二的逆序。扫描右端时保留所有足够远的左端最大值就能直接判断。
+- 排列元素位移判定　[Java](../algo-library/src/main/resources/lessons/ct1040-place.algo) · [C++](../algo-library/src/main/resources/cpp/ct1040-place.cpp) · [Python](../algo-library/src/main/resources/python/ct1040-place.py)
+
+**CT 1043 · 1 次**　[360 · 有序转化数组](https://leetcode.cn/problems/sort-transformed-array/)　·　中等　·　[题目与示例](QUESTIONS.md#1043-有序转化数组)
+
+- **最优解**　比较端点定向填入　[Java](../algo-library/src/main/resources/lessons/ct1043-ends.algo) · [C++](../algo-library/src/main/resources/cpp/ct1043-ends.cpp) · [Python](../algo-library/src/main/resources/python/ct1043-ends.py)
+  - 二次项系数非负时，区间最大函数值一定能在端点取得。系数为负时则是最小值。根据开口选择填入答案的方向即可线性完成排序。
+- 逐项变换再排序　[Java](../algo-library/src/main/resources/lessons/ct1043-sort.algo) · [C++](../algo-library/src/main/resources/cpp/ct1043-sort.cpp) · [Python](../algo-library/src/main/resources/python/ct1043-sort.py)
+
+**CT 1061 · 1 次**　[1480 · 一维数组的动态和](https://leetcode.cn/problems/running-sum-of-1d-array/)　·　简单　·　[题目与示例](QUESTIONS.md#1061-一维数组的动态和)
+
+- **最优解**　顺序累加前缀　[Java](../algo-library/src/main/resources/lessons/ct1061-scan.algo) · [C++](../algo-library/src/main/resources/cpp/ct1061-scan.cpp) · [Python](../algo-library/src/main/resources/python/ct1061-scan.py)
+  - 相邻前缀只相差一个元素，因此顺序读取时维护已经读过的总和，每加入一个元素就可以确定一项答案。
+- 倍增合并相邻区间　[Java](../algo-library/src/main/resources/lessons/ct1061-doubling.algo) · [C++](../algo-library/src/main/resources/cpp/ct1061-doubling.cpp) · [Python](../algo-library/src/main/resources/python/ct1061-doubling.py)
+
+**CT 1069 · 1 次**　[930 · 和相同的二元子数组](https://leetcode.cn/problems/binary-subarrays-with-sum/)　·　中等　·　[题目与示例](QUESTIONS.md#1069-和相同的二元子数组)
+
+- **最优解**　前缀和出现次数　[Java](../algo-library/src/main/resources/lessons/ct1069-freq.algo) · [C++](../algo-library/src/main/resources/cpp/ct1069-freq.cpp) · [Python](../algo-library/src/main/resources/python/ct1069-freq.py)
+  - 把区间和转成两个前缀和的差。读取每个新元素后查找比当前前缀少目标值的历史前缀出现次数，再把当前前缀登记进去。
+- 两个上界窗口作差　[Java](../algo-library/src/main/resources/lessons/ct1069-window.algo) · [C++](../algo-library/src/main/resources/cpp/ct1069-window.cpp) · [Python](../algo-library/src/main/resources/python/ct1069-window.py)
+
+**CT 1074 · 1 次**　[1524 · 和为奇数的子数组数目](https://leetcode.cn/problems/number-of-sub-arrays-with-odd-sum/)　·　中等　·　[题目与示例](QUESTIONS.md#1074-和为奇数的子数组数目)
+
+- **最优解**　异奇偶前缀配对　[Java](../algo-library/src/main/resources/lessons/ct1074-parity.algo) · [C++](../algo-library/src/main/resources/cpp/ct1074-parity.cpp) · [Python](../algo-library/src/main/resources/python/ct1074-parity.py)
+  - 子数组和为奇数等价于两端前缀和的奇偶性不同。把所有前缀连同空前缀按奇偶分成两组，两组数量相乘就是答案。
+- 按结束位置递推奇偶个数　[Java](../algo-library/src/main/resources/lessons/ct1074-ends.algo) · [C++](../algo-library/src/main/resources/cpp/ct1074-ends.cpp) · [Python](../algo-library/src/main/resources/python/ct1074-ends.py)
+
+**CT 1079 · 1 次**　[768 · 最多能完成排序的块 II](https://leetcode.cn/problems/max-chunks-to-make-sorted-ii/)　·　困难　·　[题目与示例](QUESTIONS.md#1079-最多能完成排序的块-ii)
+
+- **最优解**　前缀最大值与后缀最小值　[Java](../algo-library/src/main/resources/lessons/ct1079-suffix.algo) · [C++](../algo-library/src/main/resources/cpp/ct1079-suffix.cpp) · [Python](../algo-library/src/main/resources/python/ct1079-suffix.py)
+  - 任意切点能否保留只取决于左边最大值是否不大于右边最小值。预先建立后缀最小值，再扫描前缀，就能一次找出全部可同时使用的切点。
+- 单调栈在线合并块　[Java](../algo-library/src/main/resources/lessons/ct1079-stack.algo) · [C++](../algo-library/src/main/resources/cpp/ct1079-stack.cpp) · [Python](../algo-library/src/main/resources/python/ct1079-stack.py)
+
 ## 字典序
 
 [返回分类索引](#分类索引)
@@ -6007,40 +6085,6 @@
 - **最优解**　数位队列与树状数组　[Java](../algo-library/src/main/resources/lessons/ct785-fenwick.algo) · [C++](../algo-library/src/main/resources/cpp/ct785-fenwick.cpp) · [Python](../algo-library/src/main/resources/python/ct785-fenwick.py)
   - 每一位都应先选择可移到前端的最小数字。用树状数组统计某个位置之前仍未取走的数位，就能快速计算它需要的相邻交换次数。
 - 有限窗口冒泡　[Java](../algo-library/src/main/resources/lessons/ct785-bubble.algo) · [C++](../algo-library/src/main/resources/cpp/ct785-bubble.cpp) · [Python](../algo-library/src/main/resources/python/ct785-bubble.py)
-
-## 数组与双指针
-
-[返回分类索引](#分类索引)
-
-**CT 1039 · 1 次**　[1685 · 有序数组中差绝对值之和](https://leetcode.cn/problems/sum-of-absolute-differences-in-a-sorted-array/)　·　中等　·　[题目与示例](QUESTIONS.md#1039-有序数组中差绝对值之和)
-
-- **最优解**　左右两侧元素总和　[Java](../algo-library/src/main/resources/lessons/ct1039-prefix.algo) · [C++](../algo-library/src/main/resources/cpp/ct1039-prefix.cpp) · [Python](../algo-library/src/main/resources/python/ct1039-prefix.py)
-  - 数组已经有序，每个位置左侧的差可直接用当前值减去邻项，右侧相反。预先求总和再移动前缀，就能常数时间结算每个位置。
-- 相邻取值差的增量　[Java](../algo-library/src/main/resources/lessons/ct1039-slope.algo) · [C++](../algo-library/src/main/resources/cpp/ct1039-slope.cpp) · [Python](../algo-library/src/main/resources/python/ct1039-slope.py)
-
-**CT 1040 · 1 次**　[775 · 全局倒置与局部倒置](https://leetcode.cn/problems/global-and-local-inversions/)　·　中等　·　[题目与示例](QUESTIONS.md#1040-全局倒置与局部倒置)
-
-- **最优解**　排查非相邻逆序　[Java](../algo-library/src/main/resources/lessons/ct1040-prefix.algo) · [C++](../algo-library/src/main/resources/cpp/ct1040-prefix.cpp) · [Python](../algo-library/src/main/resources/python/ct1040-prefix.py)
-  - 每个相邻逆序一定是全局逆序，两个计数相等恰好意味着不存在间隔至少二的逆序。扫描右端时保留所有足够远的左端最大值就能直接判断。
-- 排列元素位移判定　[Java](../algo-library/src/main/resources/lessons/ct1040-place.algo) · [C++](../algo-library/src/main/resources/cpp/ct1040-place.cpp) · [Python](../algo-library/src/main/resources/python/ct1040-place.py)
-
-**CT 1043 · 1 次**　[360 · 有序转化数组](https://leetcode.cn/problems/sort-transformed-array/)　·　中等　·　[题目与示例](QUESTIONS.md#1043-有序转化数组)
-
-- **最优解**　比较端点定向填入　[Java](../algo-library/src/main/resources/lessons/ct1043-ends.algo) · [C++](../algo-library/src/main/resources/cpp/ct1043-ends.cpp) · [Python](../algo-library/src/main/resources/python/ct1043-ends.py)
-  - 二次项系数非负时，区间最大函数值一定能在端点取得。系数为负时则是最小值。根据开口选择填入答案的方向即可线性完成排序。
-- 逐项变换再排序　[Java](../algo-library/src/main/resources/lessons/ct1043-sort.algo) · [C++](../algo-library/src/main/resources/cpp/ct1043-sort.cpp) · [Python](../algo-library/src/main/resources/python/ct1043-sort.py)
-
-**CT 1061 · 1 次**　[1480 · 一维数组的动态和](https://leetcode.cn/problems/running-sum-of-1d-array/)　·　简单　·　[题目与示例](QUESTIONS.md#1061-一维数组的动态和)
-
-- **最优解**　顺序累加前缀　[Java](../algo-library/src/main/resources/lessons/ct1061-scan.algo) · [C++](../algo-library/src/main/resources/cpp/ct1061-scan.cpp) · [Python](../algo-library/src/main/resources/python/ct1061-scan.py)
-  - 相邻前缀只相差一个元素，因此顺序读取时维护已经读过的总和，每加入一个元素就可以确定一项答案。
-- 倍增合并相邻区间　[Java](../algo-library/src/main/resources/lessons/ct1061-doubling.algo) · [C++](../algo-library/src/main/resources/cpp/ct1061-doubling.cpp) · [Python](../algo-library/src/main/resources/python/ct1061-doubling.py)
-
-**CT 1069 · 1 次**　[930 · 和相同的二元子数组](https://leetcode.cn/problems/binary-subarrays-with-sum/)　·　中等　·　[题目与示例](QUESTIONS.md#1069-和相同的二元子数组)
-
-- **最优解**　前缀和出现次数　[Java](../algo-library/src/main/resources/lessons/ct1069-freq.algo) · [C++](../algo-library/src/main/resources/cpp/ct1069-freq.cpp) · [Python](../algo-library/src/main/resources/python/ct1069-freq.py)
-  - 把区间和转成两个前缀和的差。读取每个新元素后查找比当前前缀少目标值的历史前缀出现次数，再把当前前缀登记进去。
-- 两个上界窗口作差　[Java](../algo-library/src/main/resources/lessons/ct1069-window.algo) · [C++](../algo-library/src/main/resources/cpp/ct1069-window.cpp) · [Python](../algo-library/src/main/resources/python/ct1069-window.py)
 
 ## 哈希表与链表
 
@@ -7106,3 +7150,33 @@
 - **最优解**　顺序扩展连续段　[Java](../algo-library/src/main/resources/lessons/ct1068-scan.algo) · [C++](../algo-library/src/main/resources/cpp/ct1068-scan.cpp) · [Python](../algo-library/src/main/resources/python/ct1068-scan.py)
   - 严格递增的整数数组里，两个相邻数之间有缺口就必须断开。顺序延伸每个连续区间，能够一次扫描得到全部最少区间。
 - 二分定位首个缺口　[Java](../algo-library/src/main/resources/lessons/ct1068-binary.algo) · [C++](../algo-library/src/main/resources/cpp/ct1068-binary.cpp) · [Python](../algo-library/src/main/resources/python/ct1068-binary.py)
+
+## 稳定排序
+
+[返回分类索引](#分类索引)
+
+**CT 1073 · 1 次**　[1451 · 重新排列句子中的单词](https://leetcode.cn/problems/rearrange-words-in-a-sentence/)　·　中等　·　[题目与示例](QUESTIONS.md#1073-重新排列句子中的单词)
+
+- **最优解**　按词长稳定排序　[Java](../algo-library/src/main/resources/lessons/ct1073-stable.algo) · [C++](../algo-library/src/main/resources/cpp/ct1073-stable.cpp) · [Python](../algo-library/src/main/resources/python/ct1073-stable.py)
+  - 只有单词长度决定位置，同长度的相对次序必须保持不变。先统一字母大小写，再按长度稳定排序，最后只恢复新句首的大写。
+- 长度计数与顺序填位　[Java](../algo-library/src/main/resources/lessons/ct1073-count.algo) · [C++](../algo-library/src/main/resources/cpp/ct1073-count.cpp) · [Python](../algo-library/src/main/resources/python/ct1073-count.py)
+
+## 空段扫描
+
+[返回分类索引](#分类索引)
+
+**CT 1075 · 1 次**　[849 · 到最近的人的最大距离](https://leetcode.cn/problems/maximize-distance-to-closest-person/)　·　简单　·　[题目与示例](QUESTIONS.md#1075-到最近的人的最大距离)
+
+- **最优解**　两端与内部空段　[Java](../algo-library/src/main/resources/lessons/ct1075-gaps.algo) · [C++](../algo-library/src/main/resources/cpp/ct1075-gaps.cpp) · [Python](../algo-library/src/main/resources/python/ct1075-gaps.py)
+  - 坐到两个有人座位之间时，距离受较近的一侧限制，最佳选择在中点。首尾空段只有单侧限制，分段扫描便可用常数空间求最大距离。
+- 双向最近距离　[Java](../algo-library/src/main/resources/lessons/ct1075-passes.algo) · [C++](../algo-library/src/main/resources/cpp/ct1075-passes.cpp) · [Python](../algo-library/src/main/resources/python/ct1075-passes.py)
+
+## 位移统计
+
+[返回分类索引](#分类索引)
+
+**CT 1080 · 1 次**　[835 · 图像重叠](https://leetcode.cn/problems/image-overlap/)　·　中等　·　[题目与示例](QUESTIONS.md#1080-图像重叠)
+
+- **最优解**　亮点对位移计数　[Java](../algo-library/src/main/resources/lessons/ct1080-offset.algo) · [C++](../algo-library/src/main/resources/cpp/ct1080-offset.cpp) · [Python](../algo-library/src/main/resources/python/ct1080-offset.py)
+  - 任取两张图中的两个亮点，它们只有在一个确定的位移下才会重合。统计各个位移收到的亮点对数量，最大值就是最佳重叠数。
+- 整行位移与按位求交　[Java](../algo-library/src/main/resources/lessons/ct1080-mask.algo) · [C++](../algo-library/src/main/resources/cpp/ct1080-mask.cpp) · [Python](../algo-library/src/main/resources/python/ct1080-mask.py)

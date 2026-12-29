@@ -1,0 +1,77 @@
+name=键值映射 · 查询时扫描完整键
+topics=哈希表
+format=一行输入空格分隔的操作。apple=3 表示插入或覆盖，ap 表示查询前缀。输出各次查询得到的整数列表。
+boundary=最多 32 项，键和前缀由 1 至 20 个小写字母构成。值为 1 至 1000 的正整数，十进制写法至多四位，空操作用 []。
+template=public List<Integer> simulate(String[] ops) {\n    MapSum table=new MapSum();\n    List<Integer> out=new ArrayList<>();\n    for (String op:ops) {\n        int eq=op.indexOf('=');\n        if (eq<0) {\n            int value=table.sum(op);\n            out.add(value);\n        } else {\n            String key=op.substring(0,eq);\n            int value=Integer.parseInt(op.substring(eq+1));\n            table.insert(key,value);\n        }\n    }\n    return out;\n}\nclass MapSum {\n    private Map<String,Integer> values=new HashMap<>();\n    private List<String> order=new ArrayList<>();\n    public void insert(String key,int value) {\n        if (!values.containsKey(key)) {\n            order.add(key);\n        }\n        values.put(key,value);\n    }\n    public int sum(String prefix) {\n        int total=0;\n        for (String key:order) {\n            if (key.startsWith(prefix)) {\n                total+=values.get(key);\n            }\n        }\n        return total;\n    }\n}
+lc=677
+difficulty=2
+slug=map-sum-pairs
+scene=键 a 和 ab 都能为前缀 a 贡献值，但只有后者对前缀 ab 有贡献。
+pre=映射的同键写入会覆盖旧记录。前缀要求从首字符开始逐位相同。
+idea=只存完整键的最新数值。查询时遍历全部键，遇到以指定前缀开头的键就累加对应值。
+proof=映射中不同键各有一项，覆盖不会增加条目。前缀匹配是每个键应否贡献的充要条件，所以遍历一次后没有重复或遗漏。
+vars=values 是键值表，order 按首次写入记录各键，key 为遍历到的键，prefix 为查询条件，total 为已命中键的总和。
+invariant=每轮累加后，total 等于已检查键中符合前缀约束的当前值之和。
+time=平均写入 O(L)，L 为键长。查询最多比较 m 个长度 P 的前缀，另需查表，按最长键长计平均 O(mL)，m 是当前键数。
+space=存储 m 个最长为 L 的键及对应值占 O(mL)，查询只用常数额外空间。
+mistakes=包含子串未必是以它开头。应使用从下标零开始的匹配。
+pitch=让写入保持简单，只覆盖完整键。查询时逐个核对前缀并加总，适合写入多而查询少的场景。
+case=apple=3 ap app=2 ap apple=1 ap => [3, 5, 3]
+case=a ab => [0, 0]
+case=x=2 x=2 x y => [2, 0]
+case=a=1 ab=2 b=5 a ab b => [3, 2, 5]
+case=[] => []
+run=String[] ops=in.words(); in.check(ops.length<=32,"至多 32 次操作。"); for(String op:ops){in.check(op.matches("[a-z]{1,20}(=[0-9]{1,4})?"),"输入小写前缀或键=正整数。"); int eq=op.indexOf('='); if(eq>=0) in.range(Integer.parseInt(op.substring(eq+1)),1,1000);} return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> simulate(String[] ops) { // 依次执行键值映射操作。
+        //< __view.begin("").lane("ops", ARRAY, ops).show().step(START, "同一批操作共享映射。");
+        MapSum table=new MapSum(); // 同一批操作共享映射。
+        List<Integer> out=new ArrayList<>(); // 准备查询结果列表。
+        for (String op:ops) { // 按给定顺序执行。
+            int eq=op.indexOf('='); // 有等号表示更新。
+            //> __view.begin("").lane("op", STRING, op).scalar("eq", eq).show().step(READ, "有等号表示更新。");
+            //< __view.begin("").lane("op", STRING, op).scalar("eq", eq).show().step(COMPARE, "没有等号就是前缀查询。");
+            if (eq<0) { // 没有等号就是前缀查询。
+                int value=table.sum(op); // 取出此时的前缀总和。
+                //> __view.begin("").lane("op", STRING, op).scalar("value", value).show().quiz("这次查询结果是多少？", value, "取出此时的前缀总和。").step(READ, "取出此时的前缀总和。");
+                out.add(value); // 记录查询结果。
+                //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "记录查询结果。");
+            } else { // 等号左右分别是键和值。
+                String key=op.substring(0,eq); // 截取待写入的键。
+                //> __view.begin("").lane("key", STRING, key).scalar("eq", eq).show().step(READ, "截取待写入的键。");
+                int value=Integer.parseInt(op.substring(eq+1)); // 读取新的映射值。
+                //> __view.begin("").scalar("value", value).lane("key", STRING, key).show().step(READ, "读取新的映射值。");
+                //< __view.begin("").scalar("value", value).lane("key", STRING, key).show().step(WRITE, "同一键只保留最新值。");
+                table.insert(key,value); // 同一键只保留最新值。
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "仅输出查询结果。");
+        return out; // 仅输出查询结果。
+    }
+    class MapSum { // 独立维护一组动态映射。
+        private Map<String,Integer> values=new HashMap<>(); // 登记完整键的最新值。
+        private List<String> order=new ArrayList<>(); // 维护各键第一次出现的顺序。
+        public void insert(String key,int value) { // 插入或替换键。
+            //< __view.begin("").lane("order", ARRAY, order).lane("key", STRING, key).show().step(COMPARE, "首次写入才记录键名。");
+            if (!values.containsKey(key)) { // 首次写入才记录键名。
+                order.add(key); // 后续查询按首次写入顺序扫描。
+                //> __view.begin("").lane("order", ARRAY, order).show().step(INSERT, "后续查询按首次写入顺序扫描。");
+            }
+            values.put(key,value); // 只保留最新数值。
+            //> __view.begin("").lane("values", HASH, values).lane("key", STRING, key).scalar("value", value).show().step(WRITE, "只保留最新数值。");
+        }
+        public int sum(String prefix) { // 统计此刻的前缀和。
+            int total=0; // 每次查询重新计数。
+            //> __view.begin("").lane("values", HASH, values).scalar("total", total).lane("prefix", STRING, prefix).show().step(WRITE, "每次查询重新计数。");
+            for (String key:order) { // 逐个查看完整键。
+                //< __view.begin("").lane("key", STRING, key).lane("prefix", STRING, prefix).show().step(COMPARE, "只接受开头匹配的键。");
+                if (key.startsWith(prefix)) { // 只接受开头匹配的键。
+                    total+=values.get(key); // 命中一次就加入该键的最新值。
+                    //> __view.begin("").scalar("total", total).lane("key", STRING, key).show().step(UPDATE_VARIABLE, "命中一次就加入该键的最新值。");
+                }
+            }
+            //< __view.begin("").scalar("total", total).show().step(RETURN_FUNCTION, "全部检查后得到查询答案。");
+            return total; // 全部检查后得到查询答案。
+        }
+    }

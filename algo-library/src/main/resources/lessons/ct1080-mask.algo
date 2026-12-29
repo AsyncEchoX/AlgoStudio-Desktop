@@ -1,0 +1,76 @@
+name=图像重叠 · 整行位移与按位求交
+topics=哈希表,技巧
+format=两行各输入一张图，同行数字用空格分开，矩阵各行之间用分号分隔。输出最大重叠亮点数。
+lc=835
+slug=image-overlap
+difficulty=2
+boundary=两张图边长相同，为 1 至 6，元素只有零和一。可以不移动，也可向左或向上移动。若有多种最佳位移，只返回最大重叠数量。任一张全零时结果为零。
+scene=把一整行亮点编码成一个整数，平移后能否用一次按位与同时比较这一行？
+pre=每个列号对应一个二进制位，按位与保留两行同时点亮的位置。
+idea=将两张图的每行打包为位掩码。遍历可能的上下左右位移，对重叠行执行相应左右移位、按位与和置位计数，累加后更新答案。
+proof=平移超过边长不产生亮点重合。对于其余每个位移，纵向只保留行号合法的行，横向移出的位要么消失要么与零相交。因此计数恰好包含所有有效重合点。
+vars=left 和 right 分别保存两图行掩码，dy 和 dx 为行列位移，total 是当前位移下的重叠数。
+invariant=对于固定的行列位移，total 等于已经检查的各行中同时为一的位数之和。
+time=O(n³)。枚举平方个可能位移，每次扫描 n 行，演示宽度下整行装入一个整数。
+space=O(n)。两张图各用 n 个行掩码。
+mistakes=列号对应从低位向高位，因此向右移动图像用左移。不能把负数直接当作移位步长。
+pitch=我把每行变成位掩码，枚举位移后用按位与找同时点亮的位置，再逐行累加置位数。
+template=public int largestOverlap(int[][] a, int[][] b) {\n    int n = a.length;\n    int best = 0;\n    int[] left = new int[n];\n    int[] right = new int[n];\n    for (int r = 0; r < n; ++r) {\n        for (int c = 0; c < n; ++c) {\n            if (a[r][c] == 1) {\n                left[r] |= 1 << c;\n            }\n            if (b[r][c] == 1) {\n                right[r] |= 1 << c;\n            }\n        }\n    }\n    for (int dy = 1 - n; dy < n; ++dy) {\n        for (int dx = 1 - n; dx < n; ++dx) {\n            int total = 0;\n            for (int r = 0; r < n; ++r) {\n                int target = r + dy;\n                if (target >= 0 && target < n) {\n                    int shifted = dx >= 0 ? left[r] << dx : left[r] >> (-dx);\n                    int both = shifted & right[target];\n                    total += Integer.bitCount(both);\n                }\n            }\n            best = Math.max(best, total);\n        }\n    }\n    return best;\n}
+case=1 1 0;0 1 0;0 1 0|0 0 0;0 1 1;0 0 1 => 3
+case=1|1 => 1
+case=0|1 => 0
+case=0 0;0 1|1 0;0 0 => 1
+case=1 1;1 1|1 1;1 1 => 4
+run=int[][] a=in.grid(),b=in.grid(); in.check(a.length >= 1 && a.length <= 6 && b.length == a.length && a[0].length == a.length && b[0].length == a.length,"需要同尺寸的方阵。"); for(int[][] g:new int[][][]{a,b})for(int[] row:g)for(int x:row)in.range(x,0,1);   return s.largestOverlap(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int largestOverlap(int[][] a, int[][] b) { // 将两张图的每行打包为位掩码。遍历可能的上下左右位移，对重叠行执行相应左右移位、按位与和置位计数，累加后更新答案。
+        //< __view.begin("").grid("a",a).show().quiz("每条记录有几个字段？", a[0].length, "用第一条记录的列数判断。").step(START, "把一整行亮点编码成一个整数，平移后能否用一次按位与同时比较这一行？");
+        int n = a.length; // 读取记录总数。
+        //> __view.begin("").grid("a",a).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int best = 0; // 任一张图没有亮点时，结果保持为零。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "任一张图没有亮点时，结果保持为零。");
+        int[] left = new int[n]; // 为一张图的每一行分配掩码。
+        //> __view.begin("").lane("left",ARRAY,left).show().step(UPDATE_VARIABLE, "为一张图的每一行分配掩码。");
+        int[] right = new int[n]; // 为一张图的每一行分配掩码。
+        //> __view.begin("").lane("right",ARRAY,right).show().step(UPDATE_VARIABLE, "为一张图的每一行分配掩码。");
+        for (int r = 0; r < n; ++r) { // 逐行读取两张图。
+        //> __view.begin("").scalar("r",r).show().step(ENTER_LOOP, "逐行读取两张图。");
+            for (int c = 0; c < n; ++c) { // 列号就是行内位置。
+            //> __view.begin("").scalar("c",c).show().step(ENTER_LOOP, "列号就是行内位置。");
+                //< __view.begin("").grid("a",a,r,c).show().step(COMPARE, "这个位置有亮点吗？");
+                if (a[r][c] == 1) { // 这个位置有亮点吗？
+                    left[r] |= 1 << c; // 将对应列位置一。
+                    //> __view.begin("").lane("left",ARRAY,left,"r",r).show().step(WRITE, "将对应列位置一。");
+                }
+                //< __view.begin("").grid("b",b,r,c).show().step(COMPARE, "这个位置有亮点吗？");
+                if (b[r][c] == 1) { // 这个位置有亮点吗？
+                    right[r] |= 1 << c; // 将对应列位置一。
+                    //> __view.begin("").lane("right",ARRAY,right,"r",r).show().step(WRITE, "将对应列位置一。");
+                }
+            }
+        }
+        for (int dy = 1 - n; dy < n; ++dy) { // 枚举全部有效纵向位移。
+        //> __view.begin("").scalar("dy",dy).show().step(ENTER_LOOP, "枚举全部有效纵向位移。");
+            for (int dx = 1 - n; dx < n; ++dx) { // 枚举全部有效横向位移。
+            //> __view.begin("").scalar("dx",dx).scalar("dy",dy).show().step(ENTER_LOOP, "枚举全部有效横向位移。");
+                int total = 0; // 每个位移独立计算重合数量。
+                //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "每个位移独立计算重合数量。");
+                for (int r = 0; r < n; ++r) { // 检查源图的每一行。
+                    int target = r + dy; // 确定平移后的行号。
+                    if (target >= 0 && target < n) { // 只比对仍在网格中的行。
+                        int shifted = dx >= 0 ? left[r] << dx : left[r] >> (-dx); // 根据列移动方向选择移位操作。
+                        //> __view.begin("").lane("left",ARRAY,left,"r",r).scalar("dx",dx).scalar("shifted",shifted).show().step(UPDATE_VARIABLE, "根据列移动方向选择移位操作。");
+                        int both = shifted & right[target]; // 保留两图同时为一的列。
+                        //> __view.begin("").lane("right",ARRAY,right,"target",target).scalar("both",both).show().step(UPDATE_VARIABLE, "保留两图同时为一的列。");
+                        total += Integer.bitCount(both); // 累加该行置位数。
+                        //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "累加该行置位数。");
+                    }
+                }
+                best = Math.max(best, total); // 当前位移是否创造更高重合数？
+                //> __view.begin("").scalar("best",best).scalar("total",total).show().step(UPDATE_VARIABLE, "当前位移是否创造更高重合数？");
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "返回最佳位移下的重合点数。");
+        return best; // 返回最佳位移下的重合点数。
+    }

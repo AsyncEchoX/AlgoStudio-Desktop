@@ -1,0 +1,84 @@
+name=验证二叉树 · 并查集逐边排环
+topics=图论
+format=首行和次行分别输入左孩子数组和右孩子数组，节点数由数组长度确定。输出 true 或 false。
+boundary=课堂限制 1 至 40 个节点。两个数组长度相同，编号范围为负一到 n−1。共享孩子、环、自环和多棵独立树都是待判定的反例。
+template=public boolean validateBinaryTreeNodes(int n,int[] left,int[] right) {\n    int[] degree=new int[n];\n    int[] parent=new int[n];\n    int[] size=new int[n];\n    int parts=n;\n    for (int i=0;i<n;i++) {\n        parent[i]=i;\n        size[i]=1;\n    }\n    for (int u=0;u<n;u++) {\n        int[] children={left[u],right[u]};\n        for (int v:children) {\n            if (v!=-1) {\n                degree[v]++;\n                if (degree[v]>1) {\n                    return false;\n                }\n                int a=u;\n                int b=v;\n                while (parent[a]!=a) {\n                    a=parent[a];\n                }\n                while (parent[b]!=b) {\n                    b=parent[b];\n                }\n                if (a==b) {\n                    return false;\n                }\n                if (size[a]<size[b]) {\n                    int tmp=a;\n                    a=b;\n                    b=tmp;\n                }\n                parent[b]=a;\n                size[a]+=size[b];\n                parts--;\n            }\n        }\n    }\n    return parts==1;\n}
+lc=1361
+difficulty=2
+slug=validate-binary-tree-nodes
+scene=向两个已经连通的节点之间再加一条边，会闭合一条环路。记录不同分量的数目还能判断最后是否只剩一棵树。
+pre=忽略方向后，树是一张连通无环图。方向还要求每点至多一条入边。
+idea=每条真实边先检查孩子是否已有入边，再查两端是否同属一个分量。同分量则拒绝，否则按规模合并。最后检查分量数是否为一。
+proof=无环且只有一个分量的无向图有 n−1 条边。各点入度至多一且总和 n−1，恰好有一个根。沿父边回溯没有环，必到达该根，所以方向也正确。
+vars=parent 是并查集父表，size 为分量大小，parts 记录分量数，degree 另外检查有向入边。
+invariant=成功处理过的边形成一片森林，每个节点入度不超过一，parts 是当前森林的树数。
+time=O(n log n)，按规模合并限制树高为对数级，至多检查 2n 条候选边。
+space=O(n)，使用入度、并查集父表和规模三个数组。
+mistakes=并查集只识别无向连通关系，不能替代入度约束。两棵树汇向同一个孩子也可能无环。
+pitch=入度限制方向，并查集检查无环与连通，所有边合并完只剩一个分量即可。
+case=1 -1 3 -1|2 -1 -1 -1 => true
+case=1 -1 3 -1|2 3 -1 -1 => false
+case=1 0|-1 -1 => false
+case=-1|-1 => true
+case=-1 2 1|-1 -1 -1 => false
+case=-1 -1|-1 -1 => false
+run=int[] left=in.ints(); int[] right=in.ints(); int n=left.length; in.check(n>=1 && n<=40 && right.length==n,"两行应等长且各有 1 至 40 项。"); for(int x:left) in.range(x,-1,n-1); for(int x:right) in.range(x,-1,n-1); return s.validateBinaryTreeNodes(n,left,right);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean validateBinaryTreeNodes(int n,int[] left,int[] right) { // 检查左右连接是否组成单棵二叉树。
+        //< __view.begin("").lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("n", n).show().step(START, "记录每个编号被指向的次数。");
+        int[] degree=new int[n]; // 记录每个编号被指向的次数。
+        int[] parent=new int[n]; // 准备分量代表。
+        int[] size=new int[n]; // 记录各分量规模。
+        int parts=n; // 初始每点独立。
+        //> __view.begin("").scalar("parts", parts).show().step(WRITE, "初始每点独立。");
+        for (int i=0;i<n;i++) { // 初始化并查集。
+            parent[i]=i; // 各自代表自己。
+            //> __view.begin("").lane("parent", ARRAY, parent, "i", i).show().step(WRITE, "各自代表自己。");
+            size[i]=1; // 单点规模为一。
+        }
+        for (int u=0;u<n;u++) { // 逐个检查父节点。
+            int[] children={left[u],right[u]}; // 收集左右两个位置。
+            //> __view.begin("").lane("left", ARRAY, left, "u", u).lane("right", ARRAY, right, "u", u).lane("children", ARRAY, children).show().step(READ, "收集左右两个位置。");
+            for (int v:children) { // 按先左后右的顺序核对。
+                //< __view.begin("").scalar("u", u).scalar("v", v).show().step(COMPARE, "空位置不形成边。");
+                if (v!=-1) { // 空位置不形成边。
+                    degree[v]++; // 给孩子累计一条入边。
+                    //> __view.begin("").scalar("u", u).scalar("v", v).lane("degree", ARRAY, degree, "v", v).show().quiz("该孩子目前有几条入边？", degree[v], "给孩子累计一条入边。").step(UPDATE_VARIABLE, "给孩子累计一条入边。");
+                    //< __view.begin("").lane("degree", ARRAY, degree, "v", v).show().step(COMPARE, "同一编号不能被重复指向。");
+                    if (degree[v]>1) { // 同一编号不能被重复指向。
+                        //< __view.begin("").scalar("v", v).show().step(RETURN_FUNCTION, "孩子有多条入边。");
+                        return false; // 孩子有多条入边。
+                    }
+                    int a=u; // 从父端开始找代表。
+                    int b=v; // 从子端开始找代表。
+                    while (parent[a]!=a) { // 第一端沿父表上行。
+                        a=parent[a]; // 靠近第一端代表。
+                        //> __view.begin("").lane("parent", ARRAY, parent, "a", a).show().step(MOVE_POINTER, "靠近第一端代表。");
+                    }
+                    while (parent[b]!=b) { // 第二端沿父表上行。
+                        b=parent[b]; // 靠近第二端代表。
+                        //> __view.begin("").lane("parent", ARRAY, parent, "b", b).show().step(MOVE_POINTER, "靠近第二端代表。");
+                    }
+                    //< __view.begin("").scalar("a", a).scalar("b", b).show().step(COMPARE, "同一分量内再连边会成环。");
+                    if (a==b) { // 同一分量内再连边会成环。
+                        //< __view.begin("").scalar("u", u).scalar("v", v).show().step(RETURN_FUNCTION, "检测到环。");
+                        return false; // 检测到环。
+                    }
+                    if (size[a]<size[b]) { // 较大的集合保留代表。
+                        int tmp=a; // 暂存较小代表。
+                        a=b; // 换入较大代表。
+                        b=tmp; // 较小代表移到后面。
+                    }
+                    parent[b]=a; // 连接两个原本分离的分量。
+                    //> __view.begin("").lane("parent", ARRAY, parent, "b", b).scalar("a", a).scalar("b", b).show().step(UPDATE_EDGE, "连接两个原本分离的分量。");
+                    size[a]+=size[b]; // 更新合并后规模。
+                    //> __view.begin("").lane("size", ARRAY, size, "a", a).show().step(WRITE, "更新合并后规模。");
+                    parts--; // 分量数减少一。
+                    //> __view.begin("").scalar("parts", parts).show().step(UPDATE_VARIABLE, "分量数减少一。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("parts", parts).show().step(RETURN_FUNCTION, "所有节点必须属于同一分量。");
+        return parts==1; // 所有节点必须属于同一分量。
+    }

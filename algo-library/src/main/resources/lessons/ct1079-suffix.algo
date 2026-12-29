@@ -1,0 +1,45 @@
+name=最多能完成排序的块 II · 前缀最大值与后缀最小值
+topics=数组与双指针,技巧
+lc=768
+slug=max-chunks-to-make-sorted-ii
+difficulty=3
+format=一行输入非负整数数组，输出各块分别排序后能得到整体非递减序列的最多分块数。
+scene=对二、一、三、四、四的每个间隙比较左右两边的最大值与最小值，找出哪些间隙能保留。
+pre=知道分块排序不能把一个数移到其他块，整体有序要求切点左边的所有数都不大于右边的数。
+idea=从右向左记录后缀最小值，再从左向右维护前缀最大值。每个左大值不超过右小值的间隙都增加一块。
+proof=若跨切点有逆序，两数永远无法交换位置。反之保留全部没有跨界逆序的间隙时，任意相邻两块之间都已整体有序，各自排序即可，因而切点可同时取到。
+vars=low[i] 是从 i 到末尾的最小值，high 是当前切点左边最大值，count 是一个初始块加合法切点数。
+invariant=检查完一个间隙后，已计入的每个边界都不可能存在跨过它的逆序对。
+time=O(n)，正反各扫描一次。
+space=O(n)，后缀最小值表保存每个位置的右侧信息。
+boundary=单个元素也构成一块。两侧边界值相等时可以切开。
+mistakes=要比较完整前缀和后缀，不能只看紧挨切点的一对数是否递增。
+pitch=我先证明一个切点合法当且仅当没有跨界逆序，然后用前缀最大与后缀最小在线性时间检查所有间隙。
+template=public int maxChunksToSorted(int[] arr) {\n    int n = arr.length;\n    int[] low = new int[n];\n    low[n - 1] = arr[n - 1];\n    for (int i = n - 2; i >= 0; --i) {\n        low[i] = Math.min(arr[i], low[i + 1]);\n    }\n    int high = arr[0];\n    int count = 1;\n    for (int i = 1; i < n; ++i) {\n        if (high <= low[i]) {\n            ++count;\n        }\n        high = Math.max(high, arr[i]);\n    }\n    return count;\n}
+case=2 1 3 4 4 => 4
+case=5 4 3 2 1 => 1
+case=1 1 1 => 3
+case=1 0 1 3 2 => 3
+run=int[] a=in.ints(); in.range(a.length,1,100); for(int z:a) in.range(z,0,100000000); return s.maxChunksToSorted(a);
+%%
+    public int maxChunksToSorted(int[] arr) { // 前缀最大值与后缀最小值。
+        int n = arr.length; // 记录输入长度。
+        //> t.row("数组",arr).var("n",n).step(START,"记录输入长度。");
+        int[] low = new int[n]; // 为每个后缀存最小值。
+        low[n - 1] = arr[n - 1]; // 最后一项自成后缀。
+        for (int i = n - 2; i >= 0; --i) { // 从右向左扩展后缀。
+            low[i] = Math.min(arr[i], low[i + 1]); // 当前项与右侧最小值取小。
+            //> t.row("后缀最小值",low).focus(i).step(WRITE,"当前项与右侧最小值取小。");
+        }
+        int high = arr[0]; // 最初前缀只有首项。
+        int count = 1; // 非空数组至少一块。
+        for (int i = 1; i < n; ++i) { // 尝试在当前下标之前切开。
+            //< t.var("左侧最大",high).var("右侧最小",low[i]).quiz("可以在当前下标之前切开吗？",high<=low[i],"左右边界允许相等，但左侧不能出现更大的数。").step(COMPARE,"检验有无跨界逆序。");
+            if (high <= low[i]) { // 检验有无跨界逆序。
+                ++count; // 多一个合法间隙就多一块。
+            }
+            high = Math.max(high, arr[i]); // 把当前项纳入下一轮的前缀。
+        }
+        //< t.var("块数",count).step(RETURN_FUNCTION,"返回可同时成立的最大块数。");
+        return count; // 返回可同时成立的最大块数。
+    }

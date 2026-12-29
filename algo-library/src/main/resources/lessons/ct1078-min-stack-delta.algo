@@ -1,0 +1,81 @@
+name=包含min函数的栈 · 单栈存相对最小值的差
+topics=栈队列与堆
+difficulty=1
+lc=147
+slug=bao-han-minhan-shu-de-zhan-lcof
+scene=压入一个更小的数会让 min 立刻变化。记录最小值下降了多少，弹出这项就能逆推出之前的最小值。
+format=输入一行操作，空格分隔。整数表示压入该数，pop 弹栈，top 查询栈顶，min 查询最小值。输出所有 top 和 min 的查询结果。空序列用 []，不得查询或弹出空栈。
+pre=已知最小值为 5，再压入 2 时记录差值 −3。弹出这一层，用当前最小值 2 减去 −3，就能还原之前的 5。
+idea=只保存一个当前最小值，每一层压入新值与旧最小值的差。负差说明这一项刷新了最小值，弹出时用减法还原旧值。
+proof=差值非负时压栈没有改变最小值，栈顶等于最小值加差值。差值为负时栈顶就是新最小值，减去这个负差恰好恢复原最小值。
+vars=diff 栈按顺序保存 64 位差，low 表示非空栈的当前最小值，d 是本次操作的差。
+invariant=非空时独立变量等于全栈最小值。栈中每个负差都能还原该项入栈前的最小值。
+time=每次操作 O(1)，执行 m 条指令共 O(m)。
+space=O(n)，每层只保存一个差值，另用一个最小值。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　2 1 1 pop min pop min → [1, 2]　-2147483648 top min → [-2147483648, -2147483648]
+mistakes=两个 32 位有符号整数的差可能越界，必须先提升位宽。重新向空栈压入首项时要重置最小值。
+pitch=我采用单栈存相对最小值的差。只保存一个当前最小值，每一层压入新值与旧最小值的差。非空时独立变量等于全栈最小值。栈中每个负差都能还原该项入栈前的最小值。 每次操作 O(1)，执行 m 条指令共 O(m)。
+template=class MinStack {\n    private final Deque<Long> diff = new ArrayDeque<>();\n    private long low;\n    public void push(int x) {\n        if (diff.isEmpty()) low = x;\n        long d = x - low;\n        diff.addLast(d);\n        if (d < 0) low = x;\n    }\n    public void pop() {\n        long d = diff.removeLast();\n        if (d < 0) low -= d;\n    }\n    public int top() {\n        long d = diff.getLast();\n        return (int) (d < 0 ? low : low + d);\n    }\n    public int min() {\n        return (int) low;\n    }\n}\npublic List<Integer> simulate(String[] ops) {\n    MinStack st = new MinStack();\n    List<Integer> ans = new ArrayList<>();\n    for (int i = 0; i < ops.length; i++) {\n        String op = ops[i];\n        if (op.equals("pop")) st.pop(); else if (op.equals("top")) {\n            ans.add(st.top());\n        } else if (op.equals("min")) {\n            ans.add(st.min());\n        } else {\n            st.push(Integer.parseInt(op));\n        }\n    }\n    return ans;\n}
+case=-2 0 -3 min pop top min => [-3, 0, -2]
+case=2 1 1 pop min pop min => [1, 2]
+case=-2147483648 top min => [-2147483648, -2147483648]
+case=5 pop => []
+case=[] => []
+run=String[] ops=in.words(); int depth=0; for(String op:ops){ if(op.equals("pop")||op.equals("min")||op.equals("top")){in.check(depth>0,"空栈不能执行 "+op); if(op.equals("pop")) depth--; }else{ try{Integer.parseInt(op);}catch(NumberFormatException e){throw new IllegalArgumentException("只允许整数、pop、top 和 min");} depth++; }} return s.simulate(ops);
+%%
+    class MinStack { // 用差值记录最小值变化
+        private final Deque<Long> diff = new ArrayDeque<>(); // 保存每次相对旧最小值的差
+        private long low; // 非空时才读取
+        public void push(int x) { // 新元素入栈
+            if (diff.isEmpty()) { // 首项本身就是最小值
+                low = x; // 首项与自身差为零
+            }
+            long d = x - low; // 在宽整数下计算差
+            //> t.var("旧最小值",low).var("压入",x).var("差",d).step(COMPARE,"差为 "+d+"，负数表示出现更小值。");
+            diff.addLast(d); // 保存变化
+            //> t.row("差值栈",STACK,diff).focus(diff.size()-1).step(PUSH,"保存差值 "+d+"。");
+            if (d < 0) { // 刷新最小值
+                low = x; // 新栈顶即最小值
+                //> t.var("当前最小值",low).step(WRITE,"最小值更新为 "+low+"。");
+            }
+        }
+        public void pop() { // 撤销最近一次入栈
+            long d = diff.removeLast(); // 弹出差值
+            //> t.row("差值栈",STACK,diff).var("弹出差",d).var("当前最小值",diff.isEmpty()?"空":String.valueOf(low)).step(POP,"检查差 "+d+" 是否需要恢复旧最小值。");
+            if (d < 0) { // 这次弹出的是严格更小的值
+                low -= d; // 新值减差等于旧值
+                //> t.var("当前最小值",low).step(UPDATE_VARIABLE,"恢复最小值 "+low+"。");
+            }
+        }
+        public int top() { // 解码顶部压入值
+            long d = diff.getLast(); // 只读不弹出
+            //> t.use("差值栈").focus(diff.size()-1).var("差",d).var("当前最小值",low).step(READ,"负差直接取最小值，否则加上差。");
+            return (int) (d < 0 ? low : low + d); // 还原栈顶
+        }
+        public int min() { // 读取缓存
+            //< t.var("当前最小值",low).step(READ,"最小值始终独立保存在变量中。");
+            return (int) low; // 无须扫描差值栈
+        }
+    }
+    public List<Integer> simulate(String[] ops) { // 依次重放命令
+        MinStack st = new MinStack(); // 初始为空
+        List<Integer> ans = new ArrayList<>(); // 查询结果
+        //> t.row("操作",ops).row("查询结果",RESULT,ans).step(START,"逐个执行操作，只在查询时收集答案。");
+        for (int i = 0; i < ops.length; i++) { // 每轮执行一条命令
+            String op = ops[i]; // 取当前命令
+            //> t.use("操作").focus(i).quiz("这一步会产生查询结果吗？",op.equals("min")||op.equals("top"),"只有 top 和 min 需要输出。").step(COMMAND,"执行 "+op+"。");
+            if (op.equals("pop")) { // 弹出栈顶
+                st.pop(); // 输入保证栈非空
+            } else if (op.equals("top")) { // 查询顶部
+                ans.add(st.top()); // 记录栈顶
+                //> t.row("查询结果",RESULT,ans).focus(ans.size()-1).step(OUTPUT,"栈顶为 "+ans.getLast()+"。");
+            } else if (op.equals("min")) { // 查询当前最小值
+                ans.add(st.min()); // 记录最小值
+                //> t.row("查询结果",RESULT,ans).focus(ans.size()-1).step(OUTPUT,"最小值为 "+ans.getLast()+"。");
+            } else { // 整数表示压栈
+                st.push(Integer.parseInt(op)); // 执行入栈
+            }
+        }
+        //< t.row("查询结果",RESULT,ans).step(RETURN_FUNCTION,"操作完成，按查询顺序返回。");
+        return ans; // 空操作序列返回空列表
+    }

@@ -1,0 +1,79 @@
+name=重新排列句子中的单词 · 长度计数与顺序填位
+topics=字符串,基础算法
+format=一行输入首字母大写的英文句子，输出按词长稳定重排后的完整句子。
+lc=1451
+slug=rearrange-words-in-a-sentence
+difficulty=2
+boundary=演示句子包含 1 至 64 个字符，单词仅由英文字母组成，词间只有一个空格。句首句尾不能有空格，不含标点和连续空格。单个词也需要保留首字母大写。
+scene=如果句子很短，可以直接算出各个词长在结果中应该从哪个位置开始吗？
+pre=每组起始下标等于所有更短单词的个数，组内按输入顺序填入。
+idea=统计每个长度的词数，前缀累加得到各组的起始位置。按原序遍历词表，放入所属组的下一空位并右移指针。拼接后恢复首字母。
+proof=各长度段由计数确定，互不重叠且恰好覆盖全部输出位置。按原序填入并递增指针，保证每个等长段的相对顺序不变。
+vars=count 统计词长频数，next 指向各段的下一空位，order 保存输出位置对应的原下标。
+invariant=每次放词后，各段已填部分恰是输入前缀中属于该长度的所有单词，次序一致。
+time=O(L + n)。按总字符数 L 分配长度表并逐词计数和填位。
+space=O(L + n)。两张长度表、下标表、词表和最终句子。
+mistakes=起点应累加更短单词的数量，不包括本组。填完一次要推进对应组的指针。
+pitch=我按长度计数求每组的起点，再沿原顺序填入各组，线性时间得到稳定的长度顺序。
+template=public String arrangeWords(String text) {\n    String lower = text.toLowerCase(Locale.ROOT);\n    String[] words = lower.split(" ");\n    int n = words.length;\n    int[] lengths = new int[n];\n    for (int i = 0; i < n; ++i) {\n        lengths[i] = words[i].length();\n    }\n    int limit = text.length();\n    int[] count = new int[limit + 1];\n    for (int size : lengths) {\n        count[size] += 1;\n    }\n    int[] next = new int[limit + 1];\n    for (int i = 1; i < limit + 1; ++i) {\n        next[i] = next[i - 1] + count[i - 1];\n    }\n    int[] order = new int[n];\n    for (int i = 0; i < n; ++i) {\n        int size = lengths[i];\n        order[next[size]] = i;\n        next[size] += 1;\n    }\n    List<String> out = new ArrayList<>();\n    for (int i : order) {\n        out.add(words[i]);\n    }\n    String joined = String.join(" ",out);\n    return Character.toUpperCase(joined.charAt(0)) + joined.substring(1);\n}
+case=Leetcode is cool => Is cool leetcode
+case=Keep calm and code on => On and keep calm code
+case=To be or not to be => To be or to be not
+case=A => A
+case=Hello a a ox => A a ox hello
+run=String t=in.line(); in.check(t.length()<=64 && t.matches("[A-Z][a-z]*( [a-z]+)*"),"句子格式无效。"); return s.arrangeWords(t);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String arrangeWords(String text) { // 统计每个长度的词数，前缀累加得到各组的起始位置。按原序遍历词表，放入所属组的下一空位并右移指针。拼接后恢复首字母。
+        //< __view.begin("").lane("text",STRING,text).show().quiz("输入字符串长度是多少？", text.length(), "每个字符占一个位置。").step(START, "如果句子很短，可以直接算出各个词长在结果中应该从哪个位置开始吗？");
+        String lower = text.toLowerCase(Locale.ROOT); // 将原来的句首字母也转成小写。
+        //> __view.begin("").lane("lower",STRING,lower).show().step(UPDATE_VARIABLE, "将原来的句首字母也转成小写。");
+        String[] words = lower.split(" "); // 按空格拆分出各个单词。
+        //> __view.begin("").lane("words",ARRAY,words).show().step(UPDATE_VARIABLE, "按空格拆分出各个单词。");
+        int n = words.length; // 记录需要重排的单词数。
+        //> __view.begin("").scalar("n",n).show().quiz("句子中有几个单词？", n, "每个分词都要保留，重复词也计入。").step(UPDATE_VARIABLE, "记录需要重排的单词数。");
+        int[] lengths = new int[n]; // 保存各单词的长度。
+        //> __view.begin("").lane("lengths",ARRAY,lengths).show().step(UPDATE_VARIABLE, "保存各单词的长度。");
+        for (int i = 0; i < n; ++i) { // 逐个读取单词。
+        //> __view.begin("").lane("words",ARRAY,words,"i",i).show().step(ENTER_LOOP, "逐个读取单词。");
+            lengths[i] = words[i].length(); // 提取排序关键字。
+            //> __view.begin("").lane("lengths",ARRAY,lengths,"i",i).show().step(UPDATE_VARIABLE, "提取排序关键字。");
+        }
+        int limit = text.length(); // 最长单词不会超过整句长度。
+        //> __view.begin("").scalar("limit",limit).show().step(UPDATE_VARIABLE, "最长单词不会超过整句长度。");
+        int[] count = new int[limit + 1]; // 为各种长度准备计数。
+        //> __view.begin("").lane("count",ARRAY,count).show().step(UPDATE_VARIABLE, "为各种长度准备计数。");
+        for (int size : lengths) { // 按词长分组。
+        //> __view.begin("").scalar("size",size).show().step(ENTER_LOOP, "按词长分组。");
+            count[size] += 1; // 对应组多一个单词。
+            //> __view.begin("").lane("count",ARRAY,count,"size",size).show().step(WRITE, "对应组多一个单词。");
+        }
+        int[] next = new int[limit + 1]; // 记录每组起始位置。
+        //> __view.begin("").lane("next",ARRAY,next).show().step(UPDATE_VARIABLE, "记录每组起始位置。");
+        for (int i = 1; i < limit + 1; ++i) { // 按词长从小到大计算。
+            next[i] = next[i - 1] + count[i - 1]; // 上组起点加上组数量即本组起点。
+            //> __view.begin("").lane("next",ARRAY,next,"i",i).show().step(WRITE, "上组起点加上组数量即本组起点。");
+        }
+        int[] order = new int[n]; // 为每个输出位置分配原下标。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "为每个输出位置分配原下标。");
+        for (int i = 0; i < n; ++i) { // 按原序处理以保证稳定。
+        //> __view.begin("").lane("words",ARRAY,words,"i",i).show().step(ENTER_LOOP, "按原序处理以保证稳定。");
+            int size = lengths[i]; // 取当前词长。
+            //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "取当前词长。");
+            order[next[size]] = i; // 送到该组首个空位。
+            //> __view.begin("").lane("order",ARRAY,order).show().step(WRITE, "送到该组首个空位。");
+            next[size] += 1; // 本组填充位置右移。
+            //> __view.begin("").lane("next",ARRAY,next,"size",size).show().step(WRITE, "本组填充位置右移。");
+        }
+        List<String> out = new ArrayList<>(); // 逐项收集返回记录。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "逐项收集返回记录。");
+        for (int i : order) { // 按新的下标次序取词。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "按新的下标次序取词。");
+            out.add(words[i]); // 保留同长度单词的原始顺序。
+            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "保留同长度单词的原始顺序。");
+        }
+        String joined = String.join(" ",out); // 用一个空格重新连接单词。
+        //> __view.begin("").lane("joined",STRING,joined).show().step(UPDATE_VARIABLE, "用一个空格重新连接单词。");
+        //< __view.begin("").lane("joined",STRING,joined).show().step(RETURN_FUNCTION, "只把新句子的首字母大写。");
+        return Character.toUpperCase(joined.charAt(0)) + joined.substring(1); // 只把新句子的首字母大写。
+    }

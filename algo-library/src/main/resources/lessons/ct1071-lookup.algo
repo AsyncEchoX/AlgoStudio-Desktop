@@ -1,0 +1,57 @@
+name=T9键盘 · 逐词查表与提前停止
+topics=字符串
+format=首行输入数字串，第二行输入空格分隔的候选词，空列表用 []。按原列表顺序输出全部匹配项。
+boundary=数字串和每个词长度为 1 至 24，最多 20 个小写英文单词。只接受 2 至 9，保留重复单词。
+template=public List<String> getValidT9Words(String num,String[] words) {\n    List<String> out=new ArrayList<>();\n    int n=num.length();\n    String keys="22233344455566677778889999";\n    for (String word:words) {\n        if (word.length()==n) {\n            int i=0;\n            while (i<n) {\n                int code=word.charAt(i)-'a';\n                if (keys.charAt(code)!=num.charAt(i)) {\n                    break;\n                }\n                i++;\n            }\n            if (i==n) {\n                out.add(word);\n            }\n        }\n    }\n    return out;\n}
+lc=1620
+difficulty=2
+slug=t9-lcci
+scene=按键八既可以打出 t 也可以打出 u。只要逐位验证，就能发现不同的词可以来自同一串数字。
+pre=小写字母减去 a 得到从零开始的字母序号。
+idea=预先列出二十六个字母对应的数字。跳过长度不同的单词，再逐位验证，遇错就提前换词。
+proof=一个词可由给定按键产生，当且仅当字符数相同且每个字母都在对应按键上。查表逐位检验了全部必要条件，通过者也必然可拼出。
+vars=keys 以字母序号为下标，i 是当前检查位置，word 是正在核验的词，n 为数字串长度。
+invariant=下标 i 之前的每个字母都已匹配，只有 i 达到 n 时才接受整词。
+time=O(mn)，m 个候选词各至多核对 n 个位置。
+space=除输出外 O(1)，映射表始终只有二十六项。
+mistakes=七和九各对应四个字母，不能把字母下标一律除以三。
+pitch=先检查长度，再通过固定映射核对每个字母所属的键，第一处失配就换下一个词。
+case=8733|tree used true => [tree, used]
+case=79|pw sz sx tzz => [pw, sz, sx]
+case=2|a b a d => [a, b, a]
+case=23|[] => []
+case=7777|abc xyz => []
+run=String a=in.line(); String[] words=in.words(); in.check(a.matches("[2-9]{1,24}") && words.length<=20,"首行输入 1 至 24 个数字 2 至 9，词数至多 20。"); for(String w:words) in.check(w.matches("[a-z]{1,24}"),"单词为 1 至 24 个小写字母。"); return s.getValidT9Words(a,words);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> getValidT9Words(String num,String[] words) { // 按原顺序筛选能由数字串拼出的单词。
+        //< __view.begin("").lane("num", STRING, num).lane("words", ARRAY, words).show().step(START, "保留通过检查的所有词。");
+        List<String> out=new ArrayList<>(); // 保留通过检查的所有词。
+        int n=num.length(); // 每次按键应对应一个字母。
+        //> __view.begin("").lane("num", STRING, num).scalar("n", n).show().quiz("候选词应有几个字母？", n, "每次按键应对应一个字母。").step(WRITE, "每次按键应对应一个字母。");
+        String keys="22233344455566677778889999"; // 按字母顺序写下所属数字。
+        for (String word:words) { // 按给定次序核对单词。
+            //< __view.begin("").lane("word", STRING, word).scalar("n", n).show().step(COMPARE, "长度不同时直接淘汰。");
+            if (word.length()==n) { // 长度不同时直接淘汰。
+                int i=0; // 从第一个字母开始。
+                //< __view.begin("").lane("word", STRING, word).scalar("i", i).show().step(COMPARE, "当前词是否还有未核对位置。");
+                while (i<n) { // 当前词是否还有未核对位置。
+                    int code=word.charAt(i)-'a'; // 转为字母表下标。
+                    //> __view.begin("").lane("keys", STRING, keys, "code", code).lane("word", STRING, word, "i", i).show().step(READ, "转为字母表下标。");
+                    //< __view.begin("").lane("keys", STRING, keys, "code", code).lane("num", STRING, num, "i", i).show().step(COMPARE, "所属按键必须与目标相同。");
+                    if (keys.charAt(code)!=num.charAt(i)) { // 所属按键必须与目标相同。
+                        break; // 单个错位足以排除此词。
+                    }
+                    i++; // 移至下一位。
+                    //> __view.begin("").scalar("i", i).scalar("n", n).show().step(MOVE_POINTER, "移至下一位。");
+                }
+                //< __view.begin("").scalar("i", i).scalar("n", n).show().step(COMPARE, "每位都通过才保留。");
+                if (i==n) { // 每位都通过才保留。
+                    out.add(word); // 写入匹配词。
+                    //> __view.begin("").lane("out", RESULT, out).lane("word", STRING, word).show().step(INSERT, "写入匹配词。");
+                }
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回全部可拼出的词。");
+        return out; // 返回全部可拼出的词。
+    }

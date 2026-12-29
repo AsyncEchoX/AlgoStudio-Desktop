@@ -1,0 +1,86 @@
+name=验证二叉树 · 唯一根与覆盖检查
+topics=图论
+format=首行和次行分别输入左孩子数组和右孩子数组，节点数由数组长度确定。输出 true 或 false。
+boundary=课堂限制 1 至 40 个节点。两个数组长度相同，编号范围为负一到 n−1。共享孩子、环、自环和多棵独立树都是待判定的反例。
+template=public boolean validateBinaryTreeNodes(int n,int[] left,int[] right) {\n    int[] degree=new int[n];\n    for (int u=0;u<n;u++) {\n        int[] children={left[u],right[u]};\n        for (int v:children) {\n            if (v!=-1) {\n                degree[v]++;\n                if (degree[v]>1) {\n                    return false;\n                }\n            }\n        }\n    }\n    int root=-1;\n    for (int i=0;i<n;i++) {\n        if (degree[i]==0) {\n            if (root!=-1) {\n                return false;\n            }\n            root=i;\n        }\n    }\n    if (root==-1) {\n        return false;\n    }\n    Deque<Integer> q=new ArrayDeque<>();\n    q.add(root);\n    int count=0;\n    while (!q.isEmpty()) {\n        int u=q.remove();\n        count++;\n        if (left[u]!=-1) {\n            q.add(left[u]);\n        }\n        if (right[u]!=-1) {\n            q.add(right[u]);\n        }\n    }\n    return count==n;\n}
+lc=1361
+difficulty=2
+slug=validate-binary-tree-nodes
+scene=一个孤立的根旁边还可能有两点互指的环。即使只有一个零入度节点，也得检查能否访问全部节点。
+pre=除根外每个节点必须恰有一条入边，根没有入边。
+idea=先统计孩子的入度，拒绝重复入边。找到唯一零入度根，从根按层访问所有可达节点并核对总数。
+proof=若可达路径形成环，入环点会同时有来自路径和环内的入边，或根会有入边，这与前述条件矛盾。因此从根出发不会重复访问，恰好到达 n 个点就保证树连通且无环。
+vars=degree 是入度，root 标记唯一根，q 存待访问编号，count 是已访问数量。
+invariant=开始遍历时每个非根点只有一个父亲，已出队节点不会再次进入队列。
+time=O(n)，每个节点最多两个孩子，统计和遍历各检查常数次。
+space=O(n)，入度表和队列各最多容纳 n 个编号。
+mistakes=只有唯一根并不足够，还要检查未被访问到的独立环。左右孩子相同也应判错。
+pitch=先验证每点的父亲数量，再从唯一根数节点，连通和无环即可同时确认。
+case=1 -1 3 -1|2 -1 -1 -1 => true
+case=1 -1 3 -1|2 3 -1 -1 => false
+case=1 0|-1 -1 => false
+case=-1|-1 => true
+case=-1 2 1|-1 -1 -1 => false
+case=-1 -1|-1 -1 => false
+run=int[] left=in.ints(); int[] right=in.ints(); int n=left.length; in.check(n>=1 && n<=40 && right.length==n,"两行应等长且各有 1 至 40 项。"); for(int x:left) in.range(x,-1,n-1); for(int x:right) in.range(x,-1,n-1); return s.validateBinaryTreeNodes(n,left,right);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean validateBinaryTreeNodes(int n,int[] left,int[] right) { // 检查左右连接是否组成单棵二叉树。
+        //< __view.begin("").lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("n", n).show().step(START, "记录每个编号被指向的次数。");
+        int[] degree=new int[n]; // 记录每个编号被指向的次数。
+        for (int u=0;u<n;u++) { // 逐个检查父节点。
+            int[] children={left[u],right[u]}; // 收集左右两个位置。
+            //> __view.begin("").lane("left", ARRAY, left, "u", u).lane("right", ARRAY, right, "u", u).lane("children", ARRAY, children).show().step(READ, "收集左右两个位置。");
+            for (int v:children) { // 按先左后右的顺序核对。
+                //< __view.begin("").scalar("u", u).scalar("v", v).show().step(COMPARE, "空位置不形成边。");
+                if (v!=-1) { // 空位置不形成边。
+                    degree[v]++; // 给孩子累计一条入边。
+                    //> __view.begin("").scalar("u", u).scalar("v", v).lane("degree", ARRAY, degree, "v", v).show().quiz("该孩子目前有几条入边？", degree[v], "给孩子累计一条入边。").step(UPDATE_VARIABLE, "给孩子累计一条入边。");
+                    //< __view.begin("").lane("degree", ARRAY, degree, "v", v).show().step(COMPARE, "同一编号不能被重复指向。");
+                    if (degree[v]>1) { // 同一编号不能被重复指向。
+                        //< __view.begin("").scalar("v", v).show().step(RETURN_FUNCTION, "孩子有多条入边。");
+                        return false; // 孩子有多条入边。
+                    }
+                }
+            }
+        }
+        int root=-1; // 暂未发现根。
+        for (int i=0;i<n;i++) { // 检查全部节点入度。
+            //< __view.begin("").lane("degree", ARRAY, degree, "i", i).scalar("root", root).show().step(COMPARE, "只有零入度才能作根。");
+            if (degree[i]==0) { // 只有零入度才能作根。
+                //< __view.begin("").scalar("root", root).scalar("i", i).show().step(COMPARE, "发现另一个根候选。");
+                if (root!=-1) { // 发现另一个根候选。
+                    //< __view.begin("").scalar("root", root).scalar("i", i).show().step(RETURN_FUNCTION, "根节点不唯一。");
+                    return false; // 根节点不唯一。
+                }
+                root=i; // 记录根编号。
+                //> __view.begin("").scalar("root", root).show().step(WRITE, "记录根编号。");
+            }
+        }
+        //< __view.begin("").scalar("root", root).show().step(COMPARE, "排除所有节点都有父亲的情况。");
+        if (root==-1) { // 排除所有节点都有父亲的情况。
+            //< __view.begin("").scalar("root", root).show().step(RETURN_FUNCTION, "没有合法根。");
+            return false; // 没有合法根。
+        }
+        Deque<Integer> q=new ArrayDeque<>(); // 建立遍历队列。
+        q.add(root); // 从唯一根开始。
+        //> __view.begin("").lane("q", QUEUE, q).scalar("root", root).show().step(ENQUEUE, "从唯一根开始。");
+        int count=0; // 尚未访问任何节点。
+        //< __view.begin("").lane("q", QUEUE, q).scalar("count", count).show().step(COMPARE, "继续按层访问。");
+        while (!q.isEmpty()) { // 继续按层访问。
+            int u=q.remove(); // 取出队首节点。
+            //> __view.begin("").lane("q", QUEUE, q).scalar("u", u).show().step(DEQUEUE, "取出队首节点。");
+            count++; // 每个可达节点只计入一次。
+            //> __view.begin("").scalar("count", count).scalar("n", n).show().step(UPDATE_VARIABLE, "每个可达节点只计入一次。");
+            if (left[u]!=-1) { // 检查左侧位置。
+                q.add(left[u]); // 加入左孩子。
+                //> __view.begin("").lane("q", QUEUE, q).lane("left", ARRAY, left, "u", u).show().step(ENQUEUE, "加入左孩子。");
+            }
+            if (right[u]!=-1) { // 检查右侧位置。
+                q.add(right[u]); // 加入右孩子。
+                //> __view.begin("").lane("q", QUEUE, q).lane("right", ARRAY, right, "u", u).show().step(ENQUEUE, "加入右孩子。");
+            }
+        }
+        //< __view.begin("").scalar("count", count).scalar("n", n).show().step(RETURN_FUNCTION, "只有覆盖全部节点才成立。");
+        return count==n; // 只有覆盖全部节点才成立。
+    }

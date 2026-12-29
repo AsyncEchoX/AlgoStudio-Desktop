@@ -1,0 +1,42 @@
+name=完成所有任务的最少初始能量 · 按门槛与消耗差排序
+topics=贪心,基础算法
+lc=1665
+slug=minimum-initial-energy-to-finish-tasks
+difficulty=3
+format=输入一行任务矩阵，每个任务用空格分隔实际消耗与能量门槛，任务之间用分号分隔。输出最少初始能量。
+scene=比较先做消耗一门槛二和先做消耗四门槛八所需的初始能量。
+pre=知道固定执行顺序时，任一任务对初始能量的要求等于此前消耗总和加自身门槛。
+idea=按门槛减消耗的差值降序排序。顺序扫描时，把累计消耗加上当前门槛作为一个下限，取所有下限的最大值。
+proof=若甲的差值不小于乙，先甲后乙的两个下限分别为甲门槛和甲消耗加乙门槛，都不超过乙消耗加甲门槛。交换后总消耗相同，后续不受影响，所以这种次序不会更差。
+vars=order 按差值排序，spent 记录先前累计消耗，need 是目前各任务提出的最大初始需求。
+invariant=每处理完一个前缀，need 是按此顺序完成这个前缀的最低初始能量。
+time=O(n log n)，按差值排序后线性计算门槛下限。
+space=O(n)，复制任务顺序以保留输入。
+boundary=同差值任务的先后不影响最低初始能量，全部消耗等于门槛时只需总消耗。
+mistakes=扣掉的是实际消耗，不能把门槛也当成扣除量，计算下限时应使用此前的消耗。
+pitch=我用相邻交换证明完成后要求保留能量更多的任务应排在前面，再取各任务倒推出的初始下限最大值。
+template=public int minimumEffort(int[][] tasks) {\n    int n = tasks.length;\n    int[][] order = tasks.clone();\n    Arrays.sort(order, (a, b) -> (b[1] - b[0]) - (a[1] - a[0]));\n    int spent = 0;\n    int need = 0;\n    for (int i = 0; i < n; ++i) {\n        int bound = spent + order[i][1];\n        need = Math.max(need, bound);\n        spent += order[i][0];\n    }\n    return need;\n}
+case=1 2;2 4;4 8 => 8
+case=1 3;2 4;10 11;10 12;8 9 => 32
+case=1 7 => 7
+case=2 2;3 3 => 5
+run=int[][] a=in.grid(); in.range(a.length,1,10); in.range(a[0].length,2,2); for(int[] row:a) for(int v:row) in.range(v,1,10000);  for(int[] row:a) in.check(row[0]<=row[1],"消耗不能超过门槛。"); return s.minimumEffort(a);
+%%
+    public int minimumEffort(int[][] tasks) { // 按门槛与消耗差排序。
+        int n = tasks.length; // 记录任务数。
+        //> t.grid("任务",tasks,0,0).var("数量",n).step(START,"记录任务数。");
+        int[][] order = tasks.clone(); // 复制任务次序。
+        Arrays.sort(order, (a, b) -> (b[1] - b[0]) - (a[1] - a[0])); // 按门槛减消耗的差值降序排列。
+        //> t.grid("任务顺序",order,0,0).step(WRITE,"按门槛减消耗的差值降序排列。");
+        int spent = 0; // 尚未消耗能量。
+        int need = 0; // 空序列没有能量要求。
+        for (int i = 0; i < n; ++i) { // 依次满足每个任务门槛。
+            int bound = spent + order[i][1]; // 把当前门槛换算成起始要求。
+            //< t.quiz("当前任务要求提高初始能量吗？",bound>need,"只有之前消耗加门槛超过原下限时才要提高。").step(COMPARE,"更新最大的起始要求。");
+            need = Math.max(need, bound); // 更新最大的起始要求。
+            spent += order[i][0]; // 仅扣除实际消耗。
+            //> t.grid("任务顺序",order,i,0).var("已消耗",spent).var("初始需求",need).step(UPDATE_VARIABLE,"仅扣除实际消耗。");
+        }
+        //< t.var("最低能量",need).step(RETURN_FUNCTION,"返回所有门槛共同要求的最低能量。");
+        return need; // 返回所有门槛共同要求的最低能量。
+    }

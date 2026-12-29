@@ -2992,6 +2992,51 @@ public final class RandomInputs {
             case "ct1062-prune" -> lines("4 2 6 1 3 5 7",pick(1,4),pick(4,8));
             case "ct1064-restore" -> line(values(6,-4,5))+" peek pop peek empty";
             case "ct1070-streams" -> lines("2 1 4","5 3 8",pick(1,12));
+            case "ct1072-reserve" -> {
+                int[][] a=new int[5][2];
+                for(int[] task:a){task[0]=pick(1,6); task[1]=task[0]+pick(0,8);}
+                yield grid(a);
+            }
+            case "ct1074-parity" -> line(values(length(),1,10));
+            case "ct1079-suffix" -> line(values(length(),0,6));
+            case "ct1073-stable" -> {
+                StringBuilder sentence = new StringBuilder(word("abcde",pick(1,7)));
+                sentence.setCharAt(0, Character.toUpperCase(sentence.charAt(0)));
+                for(int i=0;i<5;i++)sentence.append(' ').append(word("abcde",pick(1,7)));
+                yield sentence.toString();
+            }
+            case "ct1075-gaps" -> {
+                int[] a=values(length(),0,1);
+                a[0]=1; a[1]=0; shuffle(a);
+                yield line(a);
+            }
+            case "ct1080-offset" -> {
+                int n=pick(2,5);
+                int[][] a=new int[n][n], b=new int[n][n];
+                for(int i=0;i<n;i++){a[i]=values(n,0,1);b[i]=values(n,0,1);}
+                yield lines(grid(a),grid(b));
+            }
+            case "ct1071-lookup" -> lines("23","ad be cf "+word("abcdef",2));
+            case "ct1076-delta" -> "abc="+pick(1,20)+" ab ab="+pick(1,20)+" a abc=1 a";
+            case "ct1077-root" -> {
+                int n=pick(2,12);
+                int[] labels=new int[n],left=new int[n],right=new int[n];
+                for(int i=0;i<n;i++){ labels[i]=i; left[i]=right[i]=-1; }
+                shuffle(labels);
+                for(int i=1;i<n;i++) {
+                    int parent=labels[(i-1)/2];
+                    if((i&1)==1) left[parent]=labels[i]; else right[parent]=labels[i];
+                }
+                int last=labels[n-1];
+                switch(pick(0,5)) {
+                    case 0 -> left[last]=labels[0];     // 闭环
+                    case 1 -> left[last]=last;          // 自环
+                    case 2 -> left[labels[0]]=-1;       // 断开一条边
+                    case 3 -> right[last]=labels[1];    // 两个入边
+                }
+                yield lines(line(left),line(right));
+            }
+            case "ct1078-min-stack-delta" -> sample("min-stack");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

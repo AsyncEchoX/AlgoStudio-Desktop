@@ -1,0 +1,47 @@
+name=最多能完成排序的块 II · 单调栈在线合并块
+topics=栈队列与堆
+lc=768
+slug=max-chunks-to-make-sorted-ii
+difficulty=3
+format=一行输入非负整数数组，输出各块分别排序后能得到整体非递减序列的最多分块数。
+scene=逐项读入二、一、三、零，观察最后出现的零会迫使前面哪些块合并。
+pre=理解一块排序之后最大元素位于末尾，能够整体有序的块最大值必然非递减。
+idea=栈中保存当前最细分块的最大值。新数不小于栈顶就单独成块，否则合并所有最大值严格大于它的尾块，并保留旧栈顶作为合并块最大值。
+proof=每个被弹出的块都存在大于新数的元素，必须消除它到新数之间的边界。剩余块的最大值不超过新数，原有顺序也正确，因而它们与合并块之间仍可分开。
+vars=stack 记录各块最大值，top 为有效块数，high 暂存被合并尾部的最大值。
+invariant=每处理一个前缀，栈从底到顶非递减且表示该前缀能够形成的最多有序块。
+time=O(n)，每项至多产生一次入栈，已弹出的项不再参与比较。
+space=O(n)，原数组已排序时保留 n 个独立块。
+boundary=相等值可以分成多块，严格更小的新数才触发合并。
+mistakes=合并后压回的是所有被合并块的最大值，直接压入新数会丢失对未来的约束。
+pitch=我在线维护当前前缀的最细分块，当新元素打破顺序时，只合并那些被跨界逆序强制连在一起的尾块。
+template=public int maxChunksToSorted(int[] arr) {\n    int n = arr.length;\n    int[] stack = new int[n];\n    int top = 0;\n    for (int i = 0; i < n; ++i) {\n        int x = arr[i];\n        int high = x;\n        if (top > 0 && stack[top - 1] > x) {\n            high = stack[top - 1];\n            while (top > 0 && stack[top - 1] > x) {\n                --top;\n            }\n        }\n        stack[top] = high;\n        ++top;\n    }\n    return top;\n}
+case=2 1 3 4 4 => 4
+case=5 4 3 2 1 => 1
+case=1 1 1 => 3
+case=1 0 1 3 2 => 3
+run=int[] a=in.ints(); in.range(a.length,1,100); for(int z:a) in.range(z,0,100000000); return s.maxChunksToSorted(a);
+%%
+    public int maxChunksToSorted(int[] arr) { // 单调栈在线合并块。
+        int n = arr.length; // 记录输入长度。
+        //> t.row("数组",arr).var("n",n).step(START,"记录输入长度。");
+        int[] stack = new int[n]; // 栈内只保存各块的最大值。
+        int top = 0; // 没有已处理块。
+        for (int i = 0; i < n; ++i) { // 依次读入元素。
+            int x = arr[i]; // 当前元素尝试单独成块。
+            int high = x; // 先假设新块只含自身。
+            //< t.quiz("当前元素会触发合并吗？",top>0&&stack[top-1]>x,"只有前面块的最大值严格大于新元素才必须合并。").step(COMPARE,"较小元素打破原来的分块顺序。");
+            if (top > 0 && stack[top - 1] > x) { // 较小元素打破原来的分块顺序。
+                high = stack[top - 1]; // 保存合并后的最大值。
+                while (top > 0 && stack[top - 1] > x) { // 所有过大尾块都要一起合并。
+                    --top; // 删除一条不能保留的边界。
+                    //> t.var("待合并数",x).var("剩余块",top).step(UPDATE_VARIABLE,"删除一条不能保留的边界。");
+                }
+            }
+            stack[top] = high; // 将新的块最大值写到栈顶。
+            ++top; // 增加合并后的一块。
+            //> t.row("块最大值",Arrays.copyOf(stack,top)).focus(top-1).var("当前块数",top).step(WRITE,"增加合并后的一块。");
+        }
+        //< t.var("块数",top).step(RETURN_FUNCTION,"栈中每个有效元素代表一个块。");
+        return top; // 栈中每个有效元素代表一个块。
+    }

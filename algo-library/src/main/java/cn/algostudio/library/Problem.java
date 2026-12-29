@@ -170,6 +170,8 @@ public record Problem(int number,String slug,boolean related) {
             case "string-to-url-lcci" -> "面试题 01.03";
             case "minimum-height-tree-lcci" -> "面试题 04.02";
             case "binode-lcci" -> "面试题 17.12";
+            case "t9-lcci" -> "面试题 16.20";
+            case "bao-han-minhan-shu-de-zhan-lcof" -> "LCR 147";
             default -> Integer.toString(number);
         };
     }
@@ -284,6 +286,7 @@ public record Problem(int number,String slug,boolean related) {
             case "剑指 Offer 28" -> p.code().equals("LCR 145");
             case "剑指 Offer 56 - I" -> p.code().equals("LCR 177");
             case "剑指 Offer 58 - II" -> p.code().equals("LCR 182");
+            case "剑指 Offer 30" -> p.code().equals("LCR 147");
             default -> key.equals(p.code());
         };
     }

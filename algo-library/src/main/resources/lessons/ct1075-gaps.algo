@@ -1,0 +1,56 @@
+name=到最近的人的最大距离 · 两端与内部空段
+topics=数组与双指针,动态规划
+format=一行输入由零和一组成的座位数组，输出最大最近距离。
+lc=849
+slug=maximize-distance-to-closest-person
+difficulty=1
+boundary=演示座位数为 2 至 64，至少有一个空位和一个已有人座位。两端可以是空位。多个位置可能同样好，只返回最大的距离，不要求输出具体下标。
+scene=同样长的空段放在座位两端和放在两人之间，最佳位置会改变吗？
+pre=中间空位只需要考虑左右最邻近的两个人，边缘空位只受一侧影响。
+idea=由左向右寻找有人座位，首次发现时结算开头空段。以后用相邻两人下标差的一半向下取整更新答案，最后补算尾部空段。
+proof=内部区间的两个距离之和等于两人间隔，较小者至多为一半向下取整，在中点能达到。外侧空段离唯一邻居最远的是边界，三类候选穷尽所有空位。
+vars=last 是上一名乘客的下标，i 是当前检查位置，best 保存已结算的最大距离。
+invariant=处理完每个有人座位时，左侧所有空段都已结算，last 恰为最新的有人位置。
+time=O(n)。从左向右扫描一遍座位。
+space=O(1)。只保存最近乘客和最大距离。
+mistakes=两人之间要用下标差除以二，两端却不能除以二。最后一个人之后的空位要单独处理。
+pitch=我用相邻两人的中点评估内部空位，再比较开头和末尾整段的长度。
+template=public int maxDistToClosest(int[] seats) {\n    int n = seats.length;\n    int best = 0;\n    int last = -1;\n    for (int i = 0; i < n; ++i) {\n        if (seats[i] == 1) {\n            if (last < 0) {\n                best = i;\n            }\n            else {\n                best = Math.max(best, (i - last) / 2);\n            }\n            last = i;\n        }\n    }\n    best = Math.max(best, n - 1 - last);\n    return best;\n}
+case=1 0 0 0 1 0 1 => 2
+case=1 0 0 0 => 3
+case=0 0 1 1 => 2
+case=0 1 => 1
+case=1 0 0 1 => 1
+run=int[] a=in.ints(); in.check(a.length>=2 && a.length<=64,"数据尺寸无效。"); for(int x:a) in.range(x,0,1); int sum=Arrays.stream(a).sum();in.check(sum>0 && sum<a.length,"至少需要一个空位和一名乘客。"); return s.maxDistToClosest(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxDistToClosest(int[] seats) { // 由左向右寻找有人座位，首次发现时结算开头空段。以后用相邻两人下标差的一半向下取整更新答案，最后补算尾部空段。
+        //< __view.begin("").lane("seats",ARRAY,seats).show().quiz("输入数组长度是多少？", seats.length, "按输入顺序逐个计数。").step(START, "同样长的空段放在座位两端和放在两人之间，最佳位置会改变吗？");
+        int n = seats.length; // 读取元素个数。
+        //> __view.begin("").lane("seats",ARRAY,seats).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int best = 0; // 初始化可达到的最大距离。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "初始化可达到的最大距离。");
+        int last = -1; // 尚未看到有人座位。
+        //> __view.begin("").scalar("last",last).show().step(UPDATE_VARIABLE, "尚未看到有人座位。");
+        for (int i = 0; i < n; ++i) { // 从左向右寻找乘客。
+        //> __view.begin("").lane("seats",ARRAY,seats,"i",i).show().step(ENTER_LOOP, "从左向右寻找乘客。");
+            //< __view.begin("").scalar("i",i).show().step(COMPARE, "这里有人吗？");
+            if (seats[i] == 1) { // 这里有人吗？
+                //< __view.begin("").scalar("last",last).show().step(COMPARE, "这是第一名乘客吗？");
+                if (last < 0) { // 这是第一名乘客吗？
+                    best = i; // 从开头坐到最左端可达这个距离。
+                    //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "从开头坐到最左端可达这个距离。");
+                }
+                else { // 两名相邻乘客形成内部区间。
+                    best = Math.max(best, (i - last) / 2); // 取靠近中间的位置。
+                    //> __view.begin("").scalar("last",last).scalar("i",i).scalar("best",best).show().step(UPDATE_VARIABLE, "取靠近中间的位置。");
+                }
+                last = i; // 保存右侧乘客作为下一段的左界。
+                //> __view.begin("").scalar("last",last).show().step(UPDATE_VARIABLE, "保存右侧乘客作为下一段的左界。");
+            }
+        }
+        best = Math.max(best, n - 1 - last); // 最右一段只受左边乘客限制。
+        //> __view.begin("").scalar("last",last).scalar("best",best).show().step(UPDATE_VARIABLE, "最右一段只受左边乘客限制。");
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "返回能够达到的最大最近距离。");
+        return best; // 返回能够达到的最大最近距离。
+    }
