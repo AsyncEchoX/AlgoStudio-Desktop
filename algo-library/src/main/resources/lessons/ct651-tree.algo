@@ -1,0 +1,59 @@
+name=构建乘积数组 · 乘积树自顶向下分配区间外积
+topics=进阶数据结构
+lc=191
+slug=gou-jian-cheng-ji-shu-zu-lcof
+difficulty=2
+format=输入一行整数数组，空数组写 []，按原位置输出除当前项外的所有元素乘积。
+scene=给三个数字补一个一，分成左右两组，检查左组里每个元素的答案为何都需要乘上整个右组。
+pre=把数组铺成二叉树叶子，内部结点表示一段区间。某个子区间的外部正好由父区间外部和兄弟区间两部分组成。
+idea=把叶子数补到二的幂，向上相乘得到每个区间的积。再从根开始，分别把父区间的外积乘上另一半区间的积传给两个孩子。
+proof=根外没有因子，故外积为一。若父结点外积正确，那么对子区间而言，兄弟区间与父区间之外互不重叠且覆盖所有外部因子。归纳到叶子即可得到排除自身后的乘积。
+vars=base 是第一片叶子的下标，inside 保存区间内部积，outside 保存外部积。结点 p 的两个孩子编号为 2p 与 2p+1。
+invariant=自底向上时孩子已算好内部积，自顶向下时父结点的外部积已经正确。补入的因子一不会改变任何结果。
+time=O(n+1)，叶子数不超过有效长度的两倍，建树和传播各遍历一次。
+space=O(n+1)，内部积与外部积各使用一棵数组表示的树，另有返回数组。
+boundary=不足整层时必须补乘法单位元一。空数组使用一个虚拟叶子，但不输出它。
+mistakes=向左孩子传播时要乘右兄弟的内部积，若误乘自己的内部积，就无法排除自己。
+pitch=我先把连续区间的内部积自底向上算出来，再从根传播每段之外的积。走到叶子，它收到的恰好是除自己外所有数的乘积。
+template=public long[] constructArr(int[] a) {\n    int n = a.length;\n    long[] ans = new long[n];\n    int base = 1;\n    while (base < n) {\n        base *= 2;\n    }\n    long[] inside = new long[2 * base];\n    long[] outside = new long[2 * base];\n    for (int i = 0; i < base; ++i) {\n        inside[base + i] = i < n ? a[i] : 1;\n    }\n    for (int p = base - 1; p >= 1; --p) {\n        inside[p] = inside[2 * p] * inside[2 * p + 1];\n    }\n    outside[1] = 1;\n    for (int p = 1; p < base; ++p) {\n        outside[2 * p] = outside[p] * inside[2 * p + 1];\n        outside[2 * p + 1] = outside[p] * inside[2 * p];\n    }\n    for (int i = 0; i < n; ++i) {\n        ans[i] = outside[base + i];\n    }\n    return ans;\n}
+case=1 2 3 4 => [24, 12, 8, 6]
+case=-1 1 0 -3 3 => [0, 0, 9, 0, 0]
+case=0 0 => [0, 0]
+case=7 => [1]
+case=[] => []
+run=int[] a=in.ints(); in.range(a.length,0,18); for(int z:a) in.range(z,-9,9); return s.constructArr(a);
+%%
+    public long[] constructArr(int[] a) { // 乘积树自顶向下分配区间外积。
+        int n = a.length; // 记录原始项数。
+        //> t.row("输入",a).var("n",n).step(START,"记录原始项数。");
+        long[] ans = new long[n]; // 为各位置保存宽整数乘积。
+        int base = 1; // 从一个叶子开始。
+        while (base < n) { // 寻找容纳输入的完整叶层。
+            base *= 2; // 每增加一层可存数量翻倍。
+            //> t.var("base",base).step(UPDATE_VARIABLE,"每增加一层可存数量翻倍。");
+        }
+        long[] inside = new long[2 * base]; // 保存区间内部乘积。
+        long[] outside = new long[2 * base]; // 保存区间外部乘积。
+        for (int i = 0; i < base; ++i) { // 准备叶子。
+            inside[base + i] = i < n ? a[i] : 1; // 缺少输入的位置补一。
+            //> t.row("内部积",inside).focus(base+i).step(WRITE,"缺少输入的位置补一。");
+        }
+        for (int p = base - 1; p >= 1; --p) { // 从最底层的父结点开始。
+            inside[p] = inside[2 * p] * inside[2 * p + 1]; // 合并两段内部乘积。
+            //> t.row("内部积",inside).focus(p).deps(2*p,2*p+1).step(UPDATE_DP,"合并两段内部乘积。");
+        }
+        outside[1] = 1; // 根区间外没有其他因子。
+        //> t.row("外部积",outside).focus(1).quiz("根区间之外的乘积是多少？",outside[1],"空乘积为一。").step(WRITE,"根区间外没有其他因子。");
+        for (int p = 1; p < base; ++p) { // 先处理父结点再处理子结点。
+            outside[2 * p] = outside[p] * inside[2 * p + 1]; // 左孩子的外部包括右孩子整段。
+            //> t.use("内部积").focus(2*p+1).row("外部积",outside).focus(2*p).deps(p).step(UPDATE_DP,"左孩子的外部包括右孩子整段。");
+            outside[2 * p + 1] = outside[p] * inside[2 * p]; // 右孩子的外部包括左孩子整段。
+            //> t.use("内部积").focus(2*p).row("外部积",outside).focus(2*p+1).deps(p).step(UPDATE_DP,"右孩子的外部包括左孩子整段。");
+        }
+        for (int i = 0; i < n; ++i) { // 只读取原数组对应的叶子。
+            ans[i] = outside[base + i]; // 叶子外部即其余全部因子。
+            //> t.use("外部积").focus(base+i).row("答案",ans).focus(i).step(WRITE,"叶子外部即其余全部因子。");
+        }
+        //< t.row("答案",ans).step(RETURN_FUNCTION,"按输入下标返回各自的区间外积。");
+        return ans; // 按输入下标返回各自的区间外积。
+    }

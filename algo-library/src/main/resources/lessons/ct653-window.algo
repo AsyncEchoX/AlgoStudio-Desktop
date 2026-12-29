@@ -1,0 +1,54 @@
+name=掷骰子的N种方法 · 滚动窗口累计上一层方案
+topics=动态规划,滑动窗口
+lc=1155
+slug=number-of-dice-rolls-with-target-sum
+difficulty=2
+format=分三行输入骰子数 n、每颗面数 k 和目标和 target，输出方案数对 1000000007 的余数。
+scene=将两颗六面骰子的目标从七改为八，观察上一层需要累加的和怎样从一至六变为二至七。
+pre=最后一颗掷出 x 时其余骰子必须凑成 s−x，所有可能的前一层下标构成一段连续区间。
+idea=初始零颗骰子只有和为零的一种方案。每加一颗，从小到大计算目标和，将上一层的新右端纳入窗口并去掉过期左端。
+proof=按照最后一颗的点数分类，各组方案没有重叠。窗口覆盖上一层从 s−k 到 s−1 的有效下标，恰好对应所有可能点数，所以窗口和等于本层方案数。
+vars=prev 是较少一颗骰子时的各和计数，next 是本层计数，window 保存当前和的有效范围内各项之和的余数。
+invariant=写入 next[s] 前，窗口已包含所有能通过增加一颗骰子变成 s 的上一层状态，并且已将负余数转回非负。
+time=O(nT)，每颗骰子对每个目标和 T 以内的状态只需常数次加减。
+space=O(T)，保存相邻两层以及一个窗口和。
+boundary=骰子点数最小为一，不能从上一层的相同和直接转移。目标太小或太大时自然得到零。
+mistakes=窗口移动时过期项是 s−k−1，若移走 s−k 会漏掉恰好掷出 k 的方案。
+pitch=我按最后一颗骰子分类。相邻目标只差窗口两端的两个计数，因此维护上一层连续区间和即可快速更新本层。
+template=public int numRollsToTarget(int n, int k, int target) {\n    int mod = 1000000007;\n    int[] prev = new int[target + 1];\n    prev[0] = 1;\n    for (int dice = 1; dice <= n; ++dice) {\n        int[] next = new int[target + 1];\n        long window = 0;\n        for (int s = 1; s <= target; ++s) {\n            window += prev[s - 1];\n            if (s > k) {\n                window -= prev[s - k - 1];\n            }\n            window = (window + mod) % mod;\n            next[s] = (int) window;\n        }\n        prev = next;\n    }\n    return prev[target];\n}
+case=2|6|7 => 6
+case=1|6|3 => 1
+case=2|1|3 => 0
+case=3|2|2 => 0
+case=20|30|50 => 684765607
+run=int a=in.range(in.num(),1,20); int b=in.range(in.num(),1,30); int c=in.range(in.num(),1,50); return s.numRollsToTarget(a, b, c);
+%%
+    public int numRollsToTarget(int n, int k, int target) { // 滚动窗口累计上一层方案。
+        int mod = 1000000007; // 记录统一模数。
+        //> t.row("参数",new int[]{n,k,target}).var("n",n).var("k",k).var("target",target).step(START,"记录统一模数。");
+        int[] prev = new int[target + 1]; // 记录零颗骰子的状态。
+        prev[0] = 1; // 空投掷只产生总和零。
+        //> t.row("上一层",prev).focus(0).step(UPDATE_DP,"空投掷只产生总和零。");
+        for (int dice = 1; dice <= n; ++dice) { // 加入一颗骰子。
+            int[] next = new int[target + 1]; // 创建新的计数层。
+            //> t.row("当前层",next).var("dice",dice).step(WRITE,"创建新的计数层。");
+            long window = 0; // 本层从空窗口开始。
+            for (int s = 1; s <= target; ++s) { // 按点数和递增移动窗口。
+                window += prev[s - 1]; // 新加入掷出一点对应的状态。
+                //> t.use("上一层").focus(s-1).var("s",s).step(READ,"新加入掷出一点对应的状态。");
+                //< t.quiz("现在需要移走一个旧状态吗？",s>k,"窗口左侧首次越过零时才需要移除。").step(COMPARE,"检查是否已有下标过期。");
+                if (s > k) { // 检查是否已有下标过期。
+                    window -= prev[s - k - 1]; // 移除需要掷出超过 k 点的状态。
+                    //> t.use("上一层").focus(s-k-1).step(READ,"移除需要掷出超过 k 点的状态。");
+                }
+                window = (window + mod) % mod; // 将差值规范为非负余数。
+                //> t.var("window",window).step(UPDATE_VARIABLE,"将差值规范为非负余数。");
+                next[s] = (int) window; // 记录本层当前和的方案数。
+                //> t.use("上一层").range(Math.max(0,s-k),s).row("当前层",next).focus(s).step(UPDATE_DP,"记录本层当前和的方案数。");
+            }
+            prev = next; // 将完成的层作为后续依据。
+            //> t.row("上一层",prev).step(WRITE,"将完成的层作为后续依据。");
+        }
+        //< t.var("答案",prev[target]).step(RETURN_FUNCTION,"全部骰子用完后查询目标。");
+        return prev[target]; // 全部骰子用完后查询目标。
+    }

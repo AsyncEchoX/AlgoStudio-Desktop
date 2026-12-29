@@ -1,0 +1,69 @@
+name=层数最深叶子节点的和 · 深度优先更新最深记录
+topics=二叉树
+format=一行输入紧凑层序，空位写 null，空树写 []。输出最深一层的和。
+boundary=层序至多 63 项，节点值在 1 至 100 之间。空树的和按零处理，单点树计入根。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int deepestLeavesSum(TreeNode root) {\n    if (root == null) {\n        return 0;\n    }\n    int[] best = {-1, 0};\n    int total = visit(root,0,best);\n    return total;\n}\nprivate int visit(TreeNode node, int depth, int[] best) {\n    if (depth > best[0]) {\n        best[0] = depth;\n        best[1] = 0;\n    }\n    if (depth == best[0]) {\n        best[1] += node.val;\n    }\n    if (node.left != null) {\n        visit(node.left,depth+1,best);\n    }\n    if (node.right != null) {\n        visit(node.right,depth+1,best);\n    }\n    return best[1];\n}
+lc=1302
+difficulty=2
+slug=deepest-leaves-sum
+scene=沿左边路径到达叶子，换到右边后观察更深节点何时能清空旧和。
+pre=遍历时只需维护当前最大深度和达到这个深度的节点总和。
+idea=深度优先访问节点，更深时重置和并更新深度，深度相同则加入当前节点，较浅时只递归。
+proof=每个节点按深度比较后，记录恰好覆盖已访问的最深节点。遍历结束时这些节点不可能有孩子，否则还有更深节点。
+vars=depth 表示当前深度，best 的第一项为最大深度，第二项为对应的和。
+invariant=每次处理后 best 记录所有已访问节点中的最大深度及该深度的完整总和。
+time=O(n)。每个非空节点只访问一次。
+space=O(h)。递归栈占用与树高 h 成正比的空间。
+mistakes=更新最大深度时需要丢弃原有总和，只在同深度时累加。
+pitch=我在递归过程中维护全局最深记录，遇到更深层就重新开始，同层再相加。
+case=1 2 3 4 5 null 6 7 null null null null 8 => 15
+case=[] => 0
+case=9 => 9
+case=1 2 3 4 => 4
+case=1 2 2 => 4
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 1, 100); return s.deepestLeavesSum(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int deepestLeavesSum(TreeNode root) { // 求最深一层的叶子和。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "先判断树是否为空。");
+        if (root == null) { // 先判断树是否为空。
+            //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "空树按零处理。");
+            return 0; // 空树按零处理。
+        }
+        int[] best = {-1, 0}; // 初始还没有访问任何深度。
+        //> __view.begin("").lane("best", ARRAY, best).show().step(WRITE, "初始还没有访问任何深度。");
+        int total = visit(root,0,best); // 从根开始的遍历结束，记录最终的层和。
+        //> __view.begin("").lane("best", ARRAY, best).scalar("total", total).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "从根开始的遍历结束，记录最终的层和。");
+        //< __view.begin("").lane("best", ARRAY, best).scalar("total", total).show().step(RETURN_FUNCTION, "返回最深一层的总和。");
+        return total; // 返回最深一层的总和。
+    }
+    private int visit(TreeNode node, int depth, int[] best) { // 处理当前非空节点。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).scalar("depth", depth).lane("best", ARRAY, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "发现更深的层时重置。");
+        if (depth > best[0]) { // 发现更深的层时重置。
+            best[0] = depth; // 记录新的最大深度。
+            //> __view.begin("").scalar("depth", depth).lane("best", ARRAY, best).show().step(WRITE, "记录新的最大深度。");
+            best[1] = 0; // 清空浅层的和。
+            //> __view.begin("").lane("best", ARRAY, best).show().step(WRITE, "清空浅层的和。");
+        }
+        //< __view.begin("").scalar("depth", depth).lane("best", ARRAY, best).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前深度是多少？", depth, "当前节点在已知最深层吗？").step(COMPARE, "当前节点在已知最深层吗？");
+        if (depth == best[0]) { // 当前节点在已知最深层吗？
+            best[1] += node.val; // 计入当前最深层。
+            //> __view.begin("").lane("best", ARRAY, best).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "计入当前最深层。");
+        }
+        if (node.left != null) { // 检查左孩子。
+            visit(node.left,depth+1,best); // 向左深入一层。
+            //> __view.begin("").lane("best", ARRAY, best).scalar("depth", depth).show().step(READ, "向左深入一层。");
+        }
+        if (node.right != null) { // 检查右孩子。
+            visit(node.right,depth+1,best); // 向右深入一层。
+            //> __view.begin("").lane("best", ARRAY, best).scalar("depth", depth).show().step(READ, "向右深入一层。");
+        }
+        //< __view.begin("").scalar("depth", depth).lane("best", ARRAY, best).show().leave(best[1]).step(RETURN_FUNCTION, "本分支遍历结束，返回截至此时最深层的累计值。");
+        return best[1]; // 本分支遍历结束，返回截至此时最深层的累计值。
+    }

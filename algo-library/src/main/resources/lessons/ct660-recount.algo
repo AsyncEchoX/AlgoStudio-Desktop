@@ -1,0 +1,93 @@
+name=岛屿数量 II · 每步广搜重计
+topics=图论,进阶数据结构
+format=第一行输入行数，第二行输入列数，第三行依次按行号、列号输入操作，坐标内用空格、操作间用分号。输出岛数序列。
+lc=305
+slug=number-of-islands-ii
+difficulty=3
+boundary=行数和列数各为 1 至 5，操作数为 1 至 12。坐标从零计，必须在网格中，可以重复。仅在对角相邻的陆格仍属于不同岛屿。
+scene=每填一格就重新给所有岛屿编号，观察一个桥接位置怎样让多座岛合并。
+pre=在固定的网格上，每次从尚未访问的陆地出发做广搜，就能完整标记一座岛。
+idea=每步先将目标格置为陆地，重新建立访问矩阵并扫描全图。遇到未访问陆格时岛数加一，用队列标记其整个连通块，最后记录本轮岛数。
+proof=广搜只经过相邻陆格，因而不会跨越岛屿。任一同岛陆格都能沿陆地路径被发现，所以每座岛恰有第一个被扫描到的格子触发计数。重复操作不改变地图，重计结果也相同。
+vars=land 记录实际地图，seen 只在本轮有效，q 存当前连通块中待展开的编号，count 累计本轮岛数。
+invariant=每次完成一轮广搜后，已计入的岛屿内所有陆格均有本轮标记，尚未计数的岛屿没有标记。
+time=O(qmn)。每次操作重新扫描全图，各陆格在一轮广搜计数中至多入队一次。
+space=O(mn + q)。地图、访问表和队列至多各占 mn 项，结果长度为 q。
+mistakes=不能沿用上一步的访问表。新陆格可能把多个旧岛连起来，必须让广搜重新经过那些已知陆格。
+pitch=我先按当前操作更新地图，再独立统计一次连通块。这样所有桥接和重复填海都由重新计数自然处理。
+template=public int[] numIslands2(int m, int n, int[][] positions) {\n    int turns = positions.length;\n    int[] out = new int[turns];\n    int[] delta = {-1, 0, 1, 0, -1};\n    int[][] land = new int[m][n];\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int t = 0; t < turns; ++t) {\n        land[positions[t][0]][positions[t][1]] = 1;\n        int[][] seen = new int[m][n];\n        int count = 0;\n        for (int i = 0; i < m; ++i) {\n            for (int j = 0; j < n; ++j) {\n                if (land[i][j] == 1 && seen[i][j] == 0) {\n                    count += 1;\n                    seen[i][j] = 1;\n                    q.addLast(i * n + j);\n                    while (!q.isEmpty()) {\n                        int id = q.removeFirst();\n                        int r = id / n;\n                        int c = id % n;\n                        for (int d = 0; d < 4; ++d) {\n                            int u = r + delta[d];\n                            int v = c + delta[d + 1];\n                            if (u >= 0 && u < m && v >= 0 && v < n) {\n                                if (land[u][v] == 1 && seen[u][v] == 0) {\n                                    seen[u][v] = 1;\n                                    q.addLast(u * n + v);\n                                }\n                            }\n                        }\n                    }\n                }\n            }\n        }\n        out[t] = count;\n    }\n    return out;\n}
+case=3|3|0 0;0 1;1 2;2 1;1 1 => [1, 1, 2, 3, 1]
+case=1|1|0 0;0 0 => [1, 1]
+case=2|2|0 0;1 1 => [1, 2]
+case=2|2|0 0;0 1;1 1;1 0 => [1, 1, 1, 1]
+case=1|3|0 2;0 0;0 1 => [1, 2, 1]
+run=int m=in.range(in.num(),1,5), n=in.range(in.num(),1,5); int[][] a=in.grid(); in.check(a.length>=1 && a.length<=12 && a[0].length==2,"需要坐标对。"); for(int[] p:a){in.range(p[0],0,m-1);in.range(p[1],0,n-1);} return s.numIslands2(m,n,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] numIslands2(int m, int n, int[][] positions) { // 每步先将目标格置为陆地，重新建立访问矩阵并扫描全图。遇到未访问陆格时岛数加一，用队列标记其整个连通块，最后记录本轮岛数。
+        //< __view.begin("").grid("positions",positions).scalar("m",m).scalar("n",n).show().quiz("网格共多少格？", m*n, "行数乘列数得到格子数。").step(START, "每填一格就重新给所有岛屿编号，观察一个桥接位置怎样让多座岛合并。");
+        int turns = positions.length; // 每条操作都要记录一次岛数。
+        //> __view.begin("").scalar("turns",turns).show().quiz("结果有多少项？", turns, "重复填海也会产生一项。").step(UPDATE_VARIABLE, "每条操作都要记录一次岛数。");
+        int[] out = new int[turns]; // 预留每步结果。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "预留每步结果。");
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        int[][] land = new int[m][n]; // 初始没有陆地。
+        //> __view.begin("").grid("land",land).show().step(UPDATE_VARIABLE, "初始没有陆地。");
+        Deque<Integer> q = new ArrayDeque<>(); // 队列在每次连通块遍历后都会清空。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "队列在每次连通块遍历后都会清空。");
+        for (int t = 0; t < turns; ++t) { // 处理下一次填海。
+        //> __view.begin("").grid("positions",positions,t,0).scalar("t",t).show().step(ENTER_LOOP, "处理下一次填海。");
+            land[positions[t][0]][positions[t][1]] = 1; // 指定格改为陆地，重复操作保持原样。
+            //> __view.begin("").grid("land",land).scalar("t",t).show().step(WRITE, "指定格改为陆地，重复操作保持原样。");
+            int[][] seen = new int[m][n]; // 每一轮独立标记。
+            //> __view.begin("").grid("seen",seen).show().step(UPDATE_VARIABLE, "每一轮独立标记。");
+            int count = 0; // 从头统计当前岛屿。
+            //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "从头统计当前岛屿。");
+            for (int i = 0; i < m; ++i) { // 扫描每一行。
+            //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "扫描每一行。");
+                for (int j = 0; j < n; ++j) { // 查看这一格是否属于未计数的岛。
+                //> __view.begin("").grid("land",land,i,j).show().step(ENTER_LOOP, "查看这一格是否属于未计数的岛。");
+                    //< __view.begin("").grid("seen",seen,i,j).show().step(COMPARE, "找到一座尚未登记的新岛。");
+                    if (land[i][j] == 1 && seen[i][j] == 0) { // 找到一座尚未登记的新岛。
+                        count += 1; // 为整座岛只加一次。
+                        //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "为整座岛只加一次。");
+                        seen[i][j] = 1; // 先标记起点。
+                        //> __view.begin("").grid("seen",seen,i,j).show().step(WRITE, "先标记起点。");
+                        q.addLast(i * n + j); // 从这个格子出发。
+                        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "从这个格子出发。");
+                        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+                        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+                            int id = q.removeFirst(); // 展开已发现的一个陆格。
+                            //> __view.begin("").lane("q",QUEUE,q).scalar("id",id).show().step(DEQUEUE, "展开已发现的一个陆格。");
+                            int r = id / n; // 还原行号。
+                            //> __view.begin("").scalar("r",r).scalar("id",id).show().step(UPDATE_VARIABLE, "还原行号。");
+                            int c = id % n; // 还原列号。
+                            //> __view.begin("").scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "还原列号。");
+                            for (int d = 0; d < 4; ++d) { // 尝试下一方向。
+                            //> __view.begin("").grid("land",land,r,c).scalar("d",d).show().step(ENTER_LOOP, "尝试下一方向。");
+                                int u = r + delta[d]; // 计算相邻行号。
+                                //> __view.begin("").grid("land",land,r,c).scalar("d",d).scalar("u",u).show().step(UPDATE_VARIABLE, "计算相邻行号。");
+                                int v = c + delta[d + 1]; // 计算相邻列号。
+                                //> __view.begin("").grid("land",land,r,c).scalar("d",d).scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "计算相邻列号。");
+                                //< __view.begin("").grid("land",land,r,c).scalar("u",u).scalar("v",v).show().step(COMPARE, "只处理网格内的邻居。");
+                                if (u >= 0 && u < m && v >= 0 && v < n) { // 只处理网格内的邻居。
+                                    //< __view.begin("").grid("land",land,u,v).show().step(COMPARE, "只收集尚未访问的邻接陆格。");
+                                    if (land[u][v] == 1 && seen[u][v] == 0) { // 只收集尚未访问的邻接陆格。
+                                        seen[u][v] = 1; // 标记为本岛成员。
+                                        //> __view.begin("").grid("seen",seen,u,v).show().step(WRITE, "标记为本岛成员。");
+                                        q.addLast(u * n + v); // 继续从该格扩展。
+                                        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "继续从该格扩展。");
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            out[t] = count; // 记录本次操作完成后的岛数。
+            //> __view.begin("").lane("out",RESULT,out,"t",t).scalar("count",count).show().step(WRITE, "记录本次操作完成后的岛数。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "按输入顺序返回每次操作后的岛数。");
+        return out; // 按输入顺序返回每次操作后的岛数。
+    }

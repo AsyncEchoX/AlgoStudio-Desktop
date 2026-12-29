@@ -1,0 +1,62 @@
+name=形成三的最大倍数 · 按余数保留最优降序串
+topics=动态规划,字符串
+lc=1363
+slug=largest-multiple-of-three
+difficulty=3
+format=输入一行十进制数字数组，输出最大的三的倍数字符串。无解时返回空字符串，全零结果仅保留一位零。
+scene=从大到小处理数字八、七、六，记录每处理完一位后，除以三余零、余一和余二的最大候选各是什么。
+pre=降序排列后，任何选择按此顺序写下都是该组数字的最大排列。比较候选时先看长度，再看同长字符串字典序。
+idea=用三个状态记录各余数下的最佳字符串。每轮复制旧表代表跳过当前数字，再给旧表中的每个可达字符串追加该数字，尝试更新新表。
+proof=同余候选追加完全相同的后缀后余数仍然相同，长度或字典序占优的前缀不会变差。因此每个余数只保留一个候选足够。降序保证第一位为零时整串都是零。
+vars=a 是有序数字副本，dp[r] 保存余数 r 的最优降序串，短横线表示不可达，空串表示尚未选择任何数字，next 为新一轮候选。
+invariant=每处理一个数字，三格中保留用已处理部分所能得到的最佳各余数候选，每个下标最多使用一次。
+time=O(n²)，排序后逐位转移，每次只看三个状态，字符串复制和字典序比较至多处理 n 个字符。
+space=O(n)，同时维护常数个长度至多 n 的候选字符串与有序副本，包含最终结果。
+boundary=空串只作为初始余零候选。若没有非空的余零候选，就返回空串。多个零统一返回一个零。
+mistakes=如果直接在原表上转移，当前数字可能被追加多次。还要先比较长度，单靠字典序会误判九比八十一更大。
+pitch=我按降序处理每个数字，每种余数只保留目前最好的写法。每轮都比较跳过和追加两类方案，最后读取余零的结果。
+template=public String largestMultipleOfThree(int[] digits) {\n    int n = digits.length;\n    int[] a = digits.clone();\n    Arrays.sort(a);\n    String[] dp = {"", "-", "-"};\n    for (int i = n - 1; i >= 0; --i) {\n        String[] next = dp.clone();\n        for (int r = 0; r < 3; ++r) {\n            if (!dp[r].equals("-")) {\n                int to = (r + a[i]) % 3;\n                String candidate = dp[r] + a[i];\n                String old = next[to];\n                boolean larger = candidate.length() == old.length() && candidate.compareTo(old) > 0;\n                if (old.equals("-") || candidate.length() > old.length() || larger) {\n                    next[to] = candidate;\n                }\n            }\n        }\n        dp = next;\n    }\n    String ans = dp[0];\n    if (ans.length() > 0 && ans.charAt(0) == '0') {\n        return "0";\n    }\n    return ans;\n}
+case=8 6 7 1 0 => 8760
+case=8 1 9 => 981
+case=1 => ""
+case=0 0 0 => 0
+case=2 2 3 => 3
+case=1 0 => 0
+run=int[] a=in.ints(); in.range(a.length,1,18); for(int z:a) in.range(z,0,9); return s.largestMultipleOfThree(a);
+%%
+    public String largestMultipleOfThree(int[] digits) { // 按余数保留最优降序串。
+        int n = digits.length; // 读取可用数字总数。
+        //> t.row("数字",digits).var("n",n).step(START,"读取可用数字总数。");
+        int[] a = digits.clone(); // 保留原始输入。
+        Arrays.sort(a); // 升序排列后从末尾取数字。
+        //> t.row("有序数字",a).step(WRITE,"升序排列后从末尾取数字。");
+        String[] dp = {"", "-", "-"}; // 空串余零，其余两种暂不可达。
+        //> t.row("最佳串",dp).step(UPDATE_DP,"空串余零，其余两种暂不可达。");
+        for (int i = n - 1; i >= 0; --i) { // 按数字从大到小处理。
+            String[] next = dp.clone(); // 复制所有跳过当前数字的方案。
+            //> t.use("有序数字").focus(i).row("新层",next).step(WRITE,"复制所有跳过当前数字的方案。");
+            for (int r = 0; r < 3; ++r) { // 尝试从每种余数继续。
+                if (!dp[r].equals("-")) { // 仅扩展已有的候选。
+                    int to = (r + a[i]) % 3; // 追加一位后按数字和更新余数。
+                    //> t.use("最佳串").focus(r).var("to",to).quiz("新候选的余数是多少？",to,"十除以三余一，旧余数直接加本位后取余。").step(READ,"追加一位后按数字和更新余数。");
+                    String candidate = dp[r] + a[i]; // 在旧串的末尾接上数字。
+                    //> t.var("candidate",candidate).step(UPDATE_VARIABLE,"在旧串的末尾接上数字。");
+                    String old = next[to]; // 读取新层已知的最优值。
+                    boolean larger = candidate.length() == old.length() && candidate.compareTo(old) > 0; // 同长时取字典序更大的数字串。
+                    if (old.equals("-") || candidate.length() > old.length() || larger) { // 首次到达、位数更多或同长更大时更新。
+                        next[to] = candidate; // 保留较优表示。
+                        //> t.row("新层",next).focus(to).step(UPDATE_DP,"保留较优表示。");
+                    }
+                }
+            }
+            dp = next; // 当前数字的所有转移已经完成。
+            //> t.row("最佳串",dp).step(WRITE,"当前数字的所有转移已经完成。");
+        }
+        String ans = dp[0]; // 读取能被三整除的最大候选。
+        if (ans.length() > 0 && ans.charAt(0) == '0') { // 若最高位为零则整个数为零。
+            //< t.step(RETURN_FUNCTION,"消除多余前导零。");
+            return "0"; // 消除多余前导零。
+        }
+        //< t.var("ans",ans).step(RETURN_FUNCTION,"没有合法非空选择时自然返回空串。");
+        return ans; // 没有合法非空选择时自然返回空串。
+    }

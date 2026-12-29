@@ -1,0 +1,65 @@
+name=层数最深叶子节点的和 · 逐层覆盖求和
+topics=二叉树
+format=一行输入紧凑层序，空位写 null，空树写 []。输出最深一层的和。
+boundary=层序至多 63 项，节点值在 1 至 100 之间。空树的和按零处理，单点树计入根。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int deepestLeavesSum(TreeNode root) {\n    if (root == null) {\n        return 0;\n    }\n    Deque<TreeNode> q = new ArrayDeque<>();\n    q.add(root);\n    int sum = 0;\n    while (!q.isEmpty()) {\n        int width = q.size();\n        sum = 0;\n        for (int i = 0; i < width; i++) {\n            TreeNode node = q.remove();\n            sum += node.val;\n            if (node.left != null) {\n                q.add(node.left);\n            }\n            if (node.right != null) {\n                q.add(node.right);\n            }\n        }\n    }\n    return sum;\n}
+lc=1302
+difficulty=2
+slug=deepest-leaves-sum
+scene=观察队列进入最后一层的时刻，检查较浅层叶子的值何时被清除。
+pre=同一层节点在队列中连续排列，新加入的孩子属于下一层。
+idea=每层开始时固定队列长度，清零本层和，取出这一层所有节点并将孩子排到队尾。
+proof=固定数量保证每轮恰好处理一层。最终队列为空意味着该层没有孩子，所有最深叶子恰在最后一轮被计算。
+vars=q 保存等待访问的节点，width 是本层数量，sum 是本层已访问节点之和。
+invariant=每轮结束时 sum 仅含本层的值，q 中恰好是下一层的全部节点。
+time=O(n)。每个节点入队出队各一次。
+space=O(w)。队列存储相邻两层的部分节点，w 为最大层宽。
+mistakes=不能把上一层的和带进新一轮，即使上一层也存在叶子。
+pitch=我每层都重新算和，最终一次的参与者必然全是叶子，而且深度最大。
+case=1 2 3 4 5 null 6 7 null null null null 8 => 15
+case=[] => 0
+case=9 => 9
+case=1 2 3 4 => 4
+case=1 2 2 => 4
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 1, 100); return s.deepestLeavesSum(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int deepestLeavesSum(TreeNode root) { // 求最深一层的叶子和。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "先判断树是否为空。");
+        if (root == null) { // 先判断树是否为空。
+            //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "空树按零处理。");
+            return 0; // 空树按零处理。
+        }
+        Deque<TreeNode> q = new ArrayDeque<>(); // 准备分层队列。
+        q.add(root); // 根构成第一层。
+        //> __view.begin("").node("root", root).lane("q", QUEUE, q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "根构成第一层。");
+        int sum = 0; // 初始化答案。
+        while (!q.isEmpty()) { // 只要还有下一层就继续。
+            int width = q.size(); // 固定本层节点数量。
+            //> __view.begin("").lane("q", QUEUE, q).scalar("width", width).show().quiz("本轮处理多少个节点？", width, "固定本层节点数量。").step(READ, "固定本层节点数量。");
+            sum = 0; // 丢弃旧层的和。
+            //> __view.begin("").scalar("sum", sum).scalar("width", width).lane("q", QUEUE, q).show().step(WRITE, "丢弃旧层的和。");
+            for (int i = 0; i < width; i++) { // 本轮只取当前层。
+                TreeNode node = q.remove(); // 取出队首节点。
+                //> __view.begin("").node("node", node).lane("q", QUEUE, q).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "取出队首节点。");
+                sum += node.val; // 累加当前节点值。
+                //> __view.begin("").scalar("sum", sum).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "累加当前节点值。");
+                if (node.left != null) { // 检查左孩子。
+                    q.add(node.left); // 左孩子留到下一轮。
+                    //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "左孩子留到下一轮。");
+                }
+                if (node.right != null) { // 检查右孩子。
+                    q.add(node.right); // 右孩子留到下一轮。
+                    //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "右孩子留到下一轮。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("sum", sum).show().step(RETURN_FUNCTION, "最后一层的和就是答案。");
+        return sum; // 最后一层的和就是答案。
+    }

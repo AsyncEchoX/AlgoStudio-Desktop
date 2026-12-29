@@ -1,0 +1,58 @@
+name=最接近原点的 K 个点 · 定长最大堆
+topics=栈队列与堆
+format=首行每个点按横纵坐标输入，点内用空格、点间用分号。次行输入 K，输出有序点列表。
+lc=973
+slug=k-closest-points-to-origin
+difficulty=2
+boundary=点数为 1 至 20，横纵坐标都在 -100 至 100 之间，K 从 1 到点数。重复点按出现次数分别计算，距离相等时也遵循指定顺序。
+scene=先加入一个远点，再加入几个近点，检查堆顶何时应当被淘汰。
+pre=欧氏距离非负，平方保持顺序。按距离平方、横坐标、纵坐标比较，最大项是最应淘汰的点。
+idea=为每个点构造三项排序键。最大堆每加入一个点，若超过 K 项就删除最大项。最后由后向前填写出堆结果。
+proof=处理前缀后，已经被删的点都至少有 K 个不劣于它的候选。下一轮只需在旧候选和新点中再次去掉最大项，留下的仍是新前缀最优的 K 项。由大到小取出并反向放置即满足输出顺序。
+vars=d 表示平方距离，heap 保存候选的排序键，out 按反向出堆顺序记录坐标。
+invariant=每次淘汰结束后，堆内恰好是当前前缀中排名最靠前的至多 K 个点。
+time=O(n log(K + 1))。每个点至多进出堆各一次，堆中最多临时放入 K 加一项。
+space=O(K)。堆和返回值均与 K 成正比，输入不需要整体排序。
+mistakes=淘汰时要删除排序键最大的一项。距离相等时仍要继续比较坐标，才能在截断处保留正确候选。
+pitch=我让最差的候选待在堆顶，新点到来就保留较好的 K 个。最后倒着填答案，自然得到从近到远的次序。
+template=public int[][] kClosest(int[][] points, int k) {\n    int n = points.length;\n    PriorityQueue<int[]> heap = new PriorityQueue<>((a,b) -> Arrays.compare(b,a));\n    for (int[] p : points) {\n        int d = p[0] * p[0] + p[1] * p[1];\n        heap.add(new int[]{d,p[0],p[1]});\n        if (heap.size() > k) {\n            heap.remove();\n        }\n    }\n    int[][] out = new int[k][2];\n    for (int i = k - 1; i >= 0; --i) {\n        int[] key = heap.remove();\n        out[i][0] = key[1];\n        out[i][1] = key[2];\n    }\n    return out;\n}
+case=1 3;-2 2;0 1|2 => [[0, 1], [-2, 2]]
+case=0 0|1 => [[0, 0]]
+case=1 0;0 1;0 -1;-1 0|3 => [[-1, 0], [0, -1], [0, 1]]
+case=2 1;2 1;4 2|2 => [[2, 1], [2, 1]]
+case=0 2;0 0|2 => [[0, 0], [0, 2]]
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=20 && a[0].length==2,"坐标格式无效。"); for(int[] p:a) for(int x:p) in.range(x,-100,100); return s.kClosest(a,in.range(in.num(),1,a.length));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[][] kClosest(int[][] points, int k) { // 为每个点构造三项排序键。最大堆每加入一个点，若超过 K 项就删除最大项。最后由后向前填写出堆结果。
+        //< __view.begin("").grid("points",points).show().quiz("每条记录有几个字段？", points[0].length, "用第一条记录的列数判断。").step(START, "先加入一个远点，再加入几个近点，检查堆顶何时应当被淘汰。");
+        int n = points.length; // 读取记录总数。
+        //> __view.begin("").grid("points",points).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        PriorityQueue<int[]> heap = new PriorityQueue<>((a,b) -> Arrays.compare(b,a)); // 维护能够先取出最差候选的堆。
+        //> __view.begin("").lane("heap",HEAP,heap).scalar("k",k).show().step(UPDATE_VARIABLE, "维护能够先取出最差候选的堆。");
+        for (int[] p : points) { // 取下一个点。
+        //> __view.begin("").lane("p",ARRAY,p).scalar("k",k).show().step(ENTER_LOOP, "取下一个点。");
+            int d = p[0] * p[0] + p[1] * p[1]; // 计算到原点的距离平方。
+            //> __view.begin("").lane("p",ARRAY,p).scalar("d",d).show().step(UPDATE_VARIABLE, "计算到原点的距离平方。");
+            heap.add(new int[]{d,p[0],p[1]}); // 把距离和两个坐标一起纳入比较。
+            //> __view.begin("").lane("p",ARRAY,p).scalar("d",d).lane("heap",HEAP,heap).show().step(UPDATE_VARIABLE, "把距离和两个坐标一起纳入比较。");
+            //< __view.begin("").lane("heap",HEAP,heap).scalar("k",k).show().step(COMPARE, "候选数量是否超过要求？");
+            if (heap.size() > k) { // 候选数量是否超过要求？
+                heap.remove(); // 丢掉当前排序最靠后的点。
+                //> __view.begin("").lane("heap",HEAP,heap).scalar("k",k).show().step(UPDATE_VARIABLE, "丢掉当前排序最靠后的点。");
+            }
+        }
+        int[][] out = new int[k][2]; // 分配结果位置。
+        //> __view.begin("").grid("out",out).show().step(UPDATE_VARIABLE, "分配结果位置。");
+        for (int i = k - 1; i >= 0; --i) { // 按出堆顺序反向填写。
+        //> __view.begin("").scalar("i",i).lane("heap",HEAP,heap).show().step(ENTER_LOOP, "按出堆顺序反向填写。");
+            int[] key = heap.remove(); // 取出剩余候选中最靠后的一项。
+            //> __view.begin("").lane("key",ARRAY,key).scalar("i",i).show().step(UPDATE_VARIABLE, "取出剩余候选中最靠后的一项。");
+            out[i][0] = key[1]; // 复制横坐标。
+            //> __view.begin("").grid("out",out,i,0).lane("key",ARRAY,key).show().step(WRITE, "复制横坐标。");
+            out[i][1] = key[2]; // 复制纵坐标。
+            //> __view.begin("").grid("out",out,i,1).lane("key",ARRAY,key).show().step(WRITE, "复制纵坐标。");
+        }
+        //< __view.begin("").grid("out",out).show().step(RETURN_FUNCTION, "返回按约定排列的点。");
+        return out; // 返回按约定排列的点。
+    }

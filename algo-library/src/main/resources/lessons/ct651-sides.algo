@@ -1,0 +1,46 @@
+name=构建乘积数组 · 复用输出数组叠加右积
+topics=数组与双指针
+lc=191
+slug=gou-jian-cheng-ji-shu-zu-lcof
+difficulty=2
+format=输入一行整数数组，空数组写 []，按原位置输出除当前项外的所有元素乘积。
+scene=将数组中一个数改成零，分别写出它两侧的乘积，观察为什么只有这个零位置的答案可能非零。
+pre=所有参与第 i 项计算的因子可分为严格在 i 左侧和严格在 i 右侧两组。没有因子时约定乘积为一。
+idea=从左向右把当前位置之前的乘积写入答案，再反向扫描，把右侧因子的累计乘积补乘到对应位置。
+proof=两组因子没有重合，合并后恰好覆盖所有应参与的位置。先使用累计乘积再将当前项乘进去，保证每一轮都只排除当前位置。
+vars=left 是当前左侧乘积，right 是当前右侧乘积，ans 先存各位置左积，再变成最终答案。
+invariant=正向处理 i 时 left 不含 a[i]，逆向处理 i 时 right 也不含 a[i]，其右边的答案都已完整。
+time=O(n)，正向和反向各遍历一次。
+space=O(1)，除 O(n) 的返回数组外只需两个滚动乘积。
+boundary=没有输入项时两趟都跳过。单元素时两个方向都是空积，得到一。
+mistakes=若先将当前因子合并到右积再写回，就会把需要排除的数又算进答案。
+pitch=我用答案数组先存每个位置以左的乘积，然后反向扫描，用一个右积补齐另一半，这样有零也能直接算。
+template=public long[] constructArr(int[] a) {\n    int n = a.length;\n    long[] ans = new long[n];\n    long left = 1;\n    for (int i = 0; i < n; ++i) {\n        ans[i] = left;\n        left *= a[i];\n    }\n    long right = 1;\n    for (int i = n - 1; i >= 0; --i) {\n        ans[i] *= right;\n        right *= a[i];\n    }\n    return ans;\n}
+case=1 2 3 4 => [24, 12, 8, 6]
+case=-1 1 0 -3 3 => [0, 0, 9, 0, 0]
+case=0 0 => [0, 0]
+case=7 => [1]
+case=[] => []
+run=int[] a=in.ints(); in.range(a.length,0,18); for(int z:a) in.range(z,-9,9); return s.constructArr(a);
+%%
+    public long[] constructArr(int[] a) { // 复用输出数组叠加右积。
+        int n = a.length; // 记录原始项数。
+        //> t.row("输入",a).var("n",n).step(START,"记录原始项数。");
+        long[] ans = new long[n]; // 为各位置保存宽整数乘积。
+        long left = 1; // 空前缀的乘积为一。
+        for (int i = 0; i < n; ++i) { // 从左向右移动。
+            ans[i] = left; // 写入严格左侧的乘积。
+            //> t.use("输入").focus(i).row("左积",ans).focus(i).quiz("当前位置的左积是多少？",left,"只包含已经经过的因子。").step(WRITE,"写入严格左侧的乘积。");
+            left *= a[i]; // 纳入当前位置供下一项使用。
+            //> t.var("left",left).step(UPDATE_VARIABLE,"纳入当前位置供下一项使用。");
+        }
+        long right = 1; // 空后缀的乘积同样为一。
+        for (int i = n - 1; i >= 0; --i) { // 反向补上右积。
+            ans[i] *= right; // 合并两个不相交的部分。
+            //> t.use("输入").focus(i).row("答案",ans).focus(i).var("right",right).step(WRITE,"合并两个不相交的部分。");
+            right *= a[i]; // 更新右侧累计值。
+            //> t.var("right",right).step(UPDATE_VARIABLE,"更新右侧累计值。");
+        }
+        //< t.row("答案",ans).step(RETURN_FUNCTION,"按输入下标返回各自的区间外积。");
+        return ans; // 按输入下标返回各自的区间外积。
+    }

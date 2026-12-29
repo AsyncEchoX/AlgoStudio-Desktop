@@ -1,0 +1,70 @@
+name=形成三的最大倍数 · 按余数删除最小的数字
+topics=贪心,数学
+lc=1363
+slug=largest-multiple-of-three
+difficulty=3
+format=输入一行十进制数字数组，输出最大的三的倍数字符串。无解时返回空字符串，全零结果仅保留一位零。
+scene=比较从 8、6、7、1、0 中去掉一和去掉七两种办法，看看同样减少一位时为什么保留大的数字更优。
+pre=十进制数对三的余数等于数字和对三的余数。固定所选数字后，降序排列能得到最大值。
+idea=统计十种数字的数量和总和余数。余数非零时，优先删去一个同余数字，若不存在则删两个另一非零余数的数字。均从小到大删除，最后按降序输出。
+proof=若有同余数字，删一个即可且保留位数最多。若没有，剩余非零余数的数字必为另一类且至少有两个，删两个恰好修正。固定删除数量及余数类别后，优先删小数字保留了更大的高位。
+vars=count 保存各数字剩余次数，rem 是总和余数，need 是还需移除的数字数，kind 指定移除的余数类别，ans 形成输出。
+invariant=删除扫描期间只减少指定余数类别的最小可用数字，删除结束后剩余数字和必然是三的倍数。
+time=O(n)，统计和输出各扫描至多 n 项，其余只遍历十种数字。
+space=O(1) 辅助计数空间，另用 O(n) 空间构造返回字符串。
+boundary=没有剩余数字时返回空串。若最大的剩余数字为零，则所有剩余数字均为零，结果只保留一个零。
+mistakes=需要修正余一时，若没有余一数字必须删两个余二数字，不能随便选两个小数字。
+pitch=我先修正数字和的余数，能删一个就不删两个。删的时候尽量舍弃小数，最后从九到零输出剩余数字。
+template=public String largestMultipleOfThree(int[] digits) {\n    int n = digits.length;\n    int[] count = new int[10];\n    int rem = 0;\n    for (int i = 0; i < n; ++i) {\n        int x = digits[i];\n        ++count[x];\n        rem = (rem + x) % 3;\n    }\n    if (rem != 0) {\n        int kind = rem;\n        int need = 1;\n        if (count[rem] + count[rem + 3] + count[rem + 6] == 0) {\n            kind = 3 - rem;\n            need = 2;\n        }\n        for (int x = kind; x <= 9; x += 3) {\n            while (need > 0 && count[x] > 0) {\n                --count[x];\n                --need;\n            }\n        }\n    }\n    StringBuilder ans = new StringBuilder();\n    for (int x = 9; x >= 0; --x) {\n        for (int i = 0; i < count[x]; ++i) {\n            ans.append(x);\n        }\n    }\n    if (ans.length() > 0 && ans.charAt(0) == '0') {\n        return "0";\n    }\n    return ans.toString();\n}
+case=8 6 7 1 0 => 8760
+case=8 1 9 => 981
+case=1 => ""
+case=0 0 0 => 0
+case=2 2 3 => 3
+case=1 0 => 0
+run=int[] a=in.ints(); in.range(a.length,1,18); for(int z:a) in.range(z,0,9); return s.largestMultipleOfThree(a);
+%%
+    public String largestMultipleOfThree(int[] digits) { // 按余数删除最小的数字。
+        int n = digits.length; // 读取可用数字总数。
+        //> t.row("数字",digits).var("n",n).step(START,"读取可用数字总数。");
+        int[] count = new int[10]; // 为十种数字分别计数。
+        int rem = 0; // 累计数字和的余数。
+        for (int i = 0; i < n; ++i) { // 读入每一位。
+            int x = digits[i]; // 取出当前位置的数字。
+            ++count[x]; // 增加数字频次。
+            //> t.use("数字").focus(i).row("频数",count).focus(x).step(WRITE,"增加数字频次。");
+            rem = (rem + x) % 3; // 每次只保留模三余数。
+            //> t.var("rem",rem).quiz("当前数字和除以三余几？",rem,"把本位加到之前的余数上，再对三取余。").step(UPDATE_VARIABLE,"每次只保留模三余数。");
+        }
+        if (rem != 0) { // 需要调整数字和。
+            int kind = rem; // 优先删除同余的一位。
+            int need = 1; // 只要能删一位就保留最多位数。
+            if (count[rem] + count[rem + 3] + count[rem + 6] == 0) { // 检查三种同余数字是否都缺少。
+                kind = 3 - rem; // 改为删除另一类非零余数。
+                //> t.var("kind",kind).step(UPDATE_VARIABLE,"改为删除另一类非零余数。");
+                need = 2; // 同类两个数字合起来修正余数。
+                //> t.var("need",need).step(UPDATE_VARIABLE,"同类两个数字合起来修正余数。");
+            }
+            for (int x = kind; x <= 9; x += 3) { // 从最小的指定类别数字开始。
+                while (need > 0 && count[x] > 0) { // 删除所需的最小可用数字。
+                    --count[x]; // 减少剩余频数。
+                    //> t.row("频数",count).focus(x).step(WRITE,"减少剩余频数。");
+                    --need; // 减少还需删除的个数。
+                    //> t.var("need",need).step(UPDATE_VARIABLE,"减少还需删除的个数。");
+                }
+            }
+        }
+        StringBuilder ans = new StringBuilder(); // 按高位优先写入候选结果。
+        for (int x = 9; x >= 0; --x) { // 从大到小读取数字。
+            for (int i = 0; i < count[x]; ++i) { // 每次只使用一个剩余数字。
+                ans.append(x); // 把当前数字写到末尾。
+                //> t.row("结果",ans.toString()).step(WRITE,"把当前数字写到末尾。");
+            }
+        }
+        if (ans.length() > 0 && ans.charAt(0) == '0') { // 若最高位是零，整个结果只能是零。
+            //< t.step(RETURN_FUNCTION,"只保留一位零。");
+            return "0"; // 只保留一位零。
+        }
+        //< t.step(RETURN_FUNCTION,"返回降序数字，无剩余数字时返回空串。");
+        return ans.toString(); // 返回降序数字，无剩余数字时返回空串。
+    }

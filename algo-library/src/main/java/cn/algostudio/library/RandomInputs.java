@@ -1838,6 +1838,41 @@ public final class RandomInputs {
             case "ct645-stack" -> line(distinct(length(),0,50));
             case "ct647-carry" -> { int[] a=values(length(),0,9); a[0]=pick(1,9); if(random.nextBoolean())a[a.length-1]=9; yield line(a); }
             case "ct650-groups" -> lines(line(values(pick(1,8)*2,-9,9)),pick(1,7));
+            default -> sample651(id);
+        };
+    }
+
+    private String sample651(String id) {
+        return switch (id) {
+            case "ct651-sides" -> line(values(length(),-4,4));
+            case "ct653-window" -> lines(pick(2,6),pick(3,8),pick(5,20));
+            case "ct657-search" -> {
+                int[] a=distinct(length(),1,30);
+                Arrays.sort(a);
+                yield lines(line(a),pick(1,16));
+            }
+            case "ct658-greedy" -> line(values(length(),0,9));
+            case "ct654-heap" -> {
+                int[][] points = new int[length()][2];
+                for (int[] p : points) {
+                    p[0] = pick(-6, 6);
+                    p[1] = pick(-6, 6);
+                }
+                yield lines(grid(points), pick(1, points.length));
+            }
+            case "ct659-mirror" -> number(1, 9999999);
+            case "ct660-union" -> {
+                int m = pick(2, 5), n = pick(2, 5);
+                int[][] a = new int[length()][2];
+                for (int[] p : a) {
+                    p[0] = pick(0, m-1);
+                    p[1] = pick(0, n-1);
+                }
+                yield lines(m,n,grid(a));
+            }
+            case "ct652-suffix" -> { int n=length(); yield lines(word("abxyz",n),line(values(n,0,100))); }
+            case "ct655-level" -> line(values(length(),1,100));
+            case "ct656-borrow" -> sample("base36-carry");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

@@ -1,0 +1,95 @@
+name=寻找最近的回文数 · 二分半径与回文计数
+topics=数学,字符串
+format=输入一行十进制正整数字符串，输出最近回文数的十进制表示。
+lc=564
+slug=find-the-closest-palindrome
+difficulty=3
+boundary=输入为不含前导零的 1 至 18 位正整数。零也是回文数。答案不得等于原数，允许跨越位数边界。计算使用足够宽的整数。
+scene=从一个小半径开始检查区间里有没有别的回文数，观察半径增大时答案何时由假变真。
+pre=非负回文可按位数和前缀排序。对上界 t，设前缀为 p，后半段长 k，则不超过它的回文数个数为 p 加十的 k 次方减一，再加上当前镜像是否不超过 t 的指示量。
+idea=先判断原数是否回文。二分最小正半径，用左右端点的回文累计数之差判断区间中是否有其他回文。最后优先检查左端点。
+proof=按长度枚举首位不为零的前缀。计入零后，比 2k 位短的回文有 11 乘十的 k 减一次方再减一项，比 2k 加一位短的有两倍十的 k 次方减一项。加上同长度更小的前缀，两种情况都得到 p 加十的 k 次方减一，零单独也满足公式。区间随半径扩大而包含更多回文，首次满足时最优解必在两端。
+vars=low 和 high 限定半径，mid 是试探半径，count 累计区间内除自身外的回文个数，bound 是当前计数上界。
+invariant=每轮开始时比 low 更小的正半径均不可行，high 是已知能包含其他回文的半径。
+time=O(L log N)。N 为原数，每轮计算两次长度至多 L 加一的前缀计数，二分轮数为对数级，按固定位宽整数运算计。
+space=O(L)。计数时只需保存端点字符串及其镜像，二分复用变量。
+mistakes=区间左侧要扣除严格小于左端点的回文。若原数自身是回文，还需额外扣除一次。
+pitch=我用前缀公式算出一个区间内有多少回文，再二分最小可行距离。到达最小半径后先试较小端点。
+template=public String nearestPalindromic(String text) {\n    long value = Long.parseLong(text);\n    long low = 1;\n    long high = value;\n    int selfCount = text.equals(new StringBuilder(text).reverse().toString()) ? 1 : 0;\n    while (low < high) {\n        long mid = (low + high) / 2;\n        long count = -selfCount;\n        for (int side = 0; side < 2; ++side) {\n            long bound = side == 0 ? value + mid : value - mid - 1;\n            String s = Long.toString(bound);\n            int n = s.length();\n            int k = n / 2;\n            String left = s.substring(0,n-k);\n            String tail = new StringBuilder(s.substring(0,k)).reverse().toString();\n            long power = 1;\n            for (int i = 0; i < k; ++i) {\n                power *= 10;\n            }\n            long total = Long.parseLong(left) + power - 1;\n            if (Long.parseLong(left+tail) <= bound) {\n                total += 1;\n            }\n            count += side == 0 ? total : -total;\n        }\n        if (count > 0) {\n            high = mid;\n        }\n        else {\n            low = mid + 1;\n        }\n    }\n    String smaller = Long.toString(value - low);\n    if (smaller.equals(new StringBuilder(smaller).reverse().toString())) {\n        return smaller;\n    }\n    return Long.toString(value+low);\n}
+case=123 => 121
+case=1 => 0
+case=10 => 9
+case=99 => 101
+case=1000 => 999
+case=121 => 111
+case=999999999999999999 => 1000000000000000001
+run=String t=in.line(); in.check(t.matches("[1-9][0-9]{0,17}"),"需要至多十八位的正整数。"); return s.nearestPalindromic(t);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String nearestPalindromic(String text) { // 先判断原数是否回文。二分最小正半径，用左右端点的回文累计数之差判断区间中是否有其他回文。最后优先检查左端点。
+        //< __view.begin("").lane("text",STRING,text).show().quiz("输入字符串长度是多少？", text.length(), "每个字符占一个位置。").step(START, "从一个小半径开始检查区间里有没有别的回文数，观察半径增大时答案何时由假变真。");
+        long value = Long.parseLong(text); // 使用宽整数读取原数。
+        //> __view.begin("").scalar("value",value).lane("text",STRING,text).show().quiz("读出的原数是多少？", value, "按十进制读取所有数字。").step(UPDATE_VARIABLE, "使用宽整数读取原数。");
+        long low = 1; // 不允许自身，半径最小为一。
+        //> __view.begin("").scalar("low",low).show().step(UPDATE_VARIABLE, "不允许自身，半径最小为一。");
+        long high = value; // 半径达到原数时区间一定包含零。
+        //> __view.begin("").scalar("low",low).scalar("high",high).show().step(UPDATE_VARIABLE, "半径达到原数时区间一定包含零。");
+        int selfCount = text.equals(new StringBuilder(text).reverse().toString()) ? 1 : 0; // 判断区间中是否需要排除原数。
+        //> __view.begin("").scalar("selfCount",selfCount).show().step(UPDATE_VARIABLE, "判断区间中是否需要排除原数。");
+        while (low < high) { // 二分首次存在其他回文的正半径。
+        //> __view.begin("").scalar("low",low).scalar("high",high).show().step(ENTER_LOOP, "二分首次存在其他回文的正半径。");
+            long mid = (low + high) / 2; // 取当前半径区间中点。
+            //> __view.begin("").scalar("mid",mid).scalar("low",low).scalar("high",high).show().step(UPDATE_VARIABLE, "取当前半径区间中点。");
+            long count = -selfCount; // 先扣除可能存在的自身。
+            //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "先扣除可能存在的自身。");
+            for (int side = 0; side < 2; ++side) { // 先加右端累计数，再减左端以前的累计数。
+            //> __view.begin("").scalar("side",side).scalar("count",count).show().step(ENTER_LOOP, "先加右端累计数，再减左端以前的累计数。");
+                long bound = side == 0 ? value + mid : value - mid - 1; // 取本次计数的非负上界。
+                //> __view.begin("").scalar("side",side).scalar("bound",bound).show().step(UPDATE_VARIABLE, "取本次计数的非负上界。");
+                String s = Long.toString(bound); // 读出端点的十进制表示。
+                //> __view.begin("").lane("s",STRING,s).show().step(UPDATE_VARIABLE, "读出端点的十进制表示。");
+                int n = s.length(); // 确定位数。
+                //> __view.begin("").scalar("n",n).lane("s",STRING,s).show().step(UPDATE_VARIABLE, "确定位数。");
+                int k = n / 2; // 取后半段长度，不含中心。
+                //> __view.begin("").scalar("n",n).scalar("k",k).show().step(UPDATE_VARIABLE, "取后半段长度，不含中心。");
+                String left = s.substring(0,n-k); // 确定端点前缀。
+                //> __view.begin("").lane("left",STRING,left).scalar("k",k).show().step(UPDATE_VARIABLE, "确定端点前缀。");
+                String tail = new StringBuilder(s.substring(0,k)).reverse().toString(); // 镜像出后半段。
+                //> __view.begin("").lane("left",STRING,left).lane("tail",STRING,tail).show().step(UPDATE_VARIABLE, "镜像出后半段。");
+                long power = 1; // 准备计算十的幂。
+                //> __view.begin("").scalar("power",power).scalar("k",k).show().step(UPDATE_VARIABLE, "准备计算十的幂。");
+                for (int i = 0; i < k; ++i) { // 按尾段长度增加十进制权值。
+                //> __view.begin("").scalar("i",i).scalar("k",k).show().step(ENTER_LOOP, "按尾段长度增加十进制权值。");
+                    power *= 10; // 权值乘十。
+                    //> __view.begin("").scalar("power",power).show().step(UPDATE_VARIABLE, "权值乘十。");
+                }
+                long total = Long.parseLong(left) + power - 1; // 计算更短和同位较小前缀的回文总数。
+                //> __view.begin("").scalar("total",total).scalar("power",power).lane("left",STRING,left).show().step(UPDATE_VARIABLE, "计算更短和同位较小前缀的回文总数。");
+                //< __view.begin("").scalar("bound",bound).lane("left",STRING,left).lane("tail",STRING,tail).show().step(COMPARE, "检查同前缀回文能否计入。");
+                if (Long.parseLong(left+tail) <= bound) { // 检查同前缀回文能否计入。
+                    total += 1; // 计入同前缀回文。
+                    //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "计入同前缀回文。");
+                }
+                count += side == 0 ? total : -total; // 按端点方向累加。
+                //> __view.begin("").scalar("total",total).scalar("count",count).scalar("side",side).show().step(UPDATE_VARIABLE, "按端点方向累加。");
+            }
+            //< __view.begin("").scalar("count",count).scalar("mid",mid).show().step(COMPARE, "区间是否已含其他回文？");
+            if (count > 0) { // 区间是否已含其他回文？
+                high = mid; // 这个半径可行，尝试更小值。
+                //> __view.begin("").scalar("low",low).scalar("high",high).show().step(UPDATE_VARIABLE, "这个半径可行，尝试更小值。");
+            }
+            else { // 半径还不够大。
+                low = mid + 1; // 排除当前半径及所有更小值。
+                //> __view.begin("").scalar("low",low).scalar("high",high).show().step(UPDATE_VARIABLE, "排除当前半径及所有更小值。");
+            }
+        }
+        String smaller = Long.toString(value - low); // 得到最优半径对应的左端点。
+        //> __view.begin("").lane("smaller",STRING,smaller).scalar("low",low).show().step(UPDATE_VARIABLE, "得到最优半径对应的左端点。");
+        //< __view.begin("").lane("smaller",STRING,smaller).show().step(COMPARE, "若左端是回文就优先选择它。");
+        if (smaller.equals(new StringBuilder(smaller).reverse().toString())) { // 若左端是回文就优先选择它。
+            //< __view.begin("").lane("smaller",STRING,smaller).show().step(RETURN_FUNCTION, "返回较小端点。");
+            return smaller; // 返回较小端点。
+        }
+        //< __view.begin("").scalar("value",value).scalar("low",low).show().step(RETURN_FUNCTION, "左端不符时，右端必为最优回文。");
+        return Long.toString(value+low); // 左端不符时，右端必为最优回文。
+    }

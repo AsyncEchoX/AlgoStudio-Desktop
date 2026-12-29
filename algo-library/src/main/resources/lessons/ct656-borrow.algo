@@ -1,0 +1,85 @@
+name=36进制减法 · 由低向高逐位借一
+topics=字符串
+format=两行各输入一个三十六进制数。输出小写结果，负数以减号开头，零写成 0。
+boundary=每个输入含 1 至 80 个数字或小写英文字母，可以有前导零，不能带正负号。
+template=public String subtract36(String a, String b) {\n    String alphabet = "0123456789abcdefghijklmnopqrstuvwxyz";\n    int i = 0, j = 0;\n    while (i+1 < a.length() && a.charAt(i) == '0') {\n        i++;\n    }\n    while (j+1 < b.length() && b.charAt(j) == '0') {\n        j++;\n    }\n    a = a.substring(i);\n    b = b.substring(j);\n    boolean neg = a.length()<b.length() || a.length()==b.length() && a.compareTo(b)<0;\n    if (neg) {\n        String temp = a;\n        a = b;\n        b = temp;\n    }\n    int n = a.length();\n    b = "0".repeat(n-b.length()) + b;\n    char[] out = new char[n];\n    int borrow = 0;\n    for (int pos = n-1; pos >= 0; pos--) {\n        int x = alphabet.indexOf(a.charAt(pos));\n        int y = alphabet.indexOf(b.charAt(pos));\n        int value = x-y-borrow;\n        borrow = 0;\n        if (value < 0) {\n            value += 36;\n            borrow = 1;\n        }\n        out[pos] = alphabet.charAt(value);\n    }\n    int first = 0;\n    while (first+1 < n && out[first] == '0') {\n        first++;\n    }\n    String result = (neg ? "-" : "") + new String(out).substring(first);\n    return result;\n}
+lc=415
+difficulty=2
+slug=add-strings
+scene=从 1000 中减一，观察每个零如何先偿还借位再向更高位借一。
+pre=三十六进制中，相邻高位的一单位相当于本位的三十六单位，数位最大为 z。
+idea=规范输入后先确定符号，较大数减较小数，从最低位开始减去右侧数值和前一次借位，不足则补三十六。
+proof=借走高位一单位并给本位补三十六不会改变总值。当前位最小为负三十六，因此最多借一，且最后高位总够用。
+vars=neg 记录符号，alphabet 是字符表，borrow 表示向下一高位借走的单位数，out 存放各位。
+invariant=已写出的低位都是差的正确低位，剩余高位还要扣除 borrow。
+time=O(n)。n 为较长输入的长度，每位只查固定大小的表。
+space=O(n)。等宽数串与结果缓冲均只需线性空间。
+mistakes=去除多余前导零后才能比较大小。相等时应输出零，不能带负号。
+pitch=我先确定符号，把数位字符映射为零至三十五的数，再按借一补三十六的规则完成竖式减法。
+case=1000|1 => zzz
+case=0|z => -z
+case=00a|9 => 1
+case=1|10 => -z
+case=000|0 => 0
+case=zz|a => zp
+run=String a = in.line(); String b = in.line(); in.check(1 <= a.length() && a.length() <= 80, "a 长度应在 1 到 80 之间。"); for (char symbol : a.toCharArray()) {     in.check("0123456789abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(1 <= b.length() && b.length() <= 80, "b 长度应在 1 到 80 之间。"); for (char symbol : b.toCharArray()) {     in.check("0123456789abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.subtract36(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String subtract36(String a, String b) { // 计算三十六进制差。
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().step(START, "按数值排列每个可用字符。");
+        String alphabet = "0123456789abcdefghijklmnopqrstuvwxyz"; // 按数值排列每个可用字符。
+        int i = 0, j = 0; // 定位有效数字的起点。
+        while (i+1 < a.length() && a.charAt(i) == '0') { // 保留至少一位。
+            i++; // 越过被减数的多余零。
+            //> __view.begin("").lane("a", STRING, a, "i", i).scalar("i", i).show().step(MOVE_POINTER, "越过被减数的多余零。");
+        }
+        while (j+1 < b.length() && b.charAt(j) == '0') { // 同样处理减数。
+            j++; // 越过减数的多余零。
+            //> __view.begin("").lane("b", STRING, b, "j", j).scalar("j", j).show().step(MOVE_POINTER, "越过减数的多余零。");
+        }
+        a = a.substring(i); // 保留有效被减数。
+        //> __view.begin("").lane("a", STRING, a).scalar("i", i).show().step(WRITE, "保留有效被减数。");
+        b = b.substring(j); // 保留有效减数。
+        //> __view.begin("").lane("b", STRING, b).scalar("j", j).show().step(WRITE, "保留有效减数。");
+        boolean neg = a.length()<b.length() || a.length()==b.length() && a.compareTo(b)<0; // 先按有效长度再按字典序确定符号。
+        //> __view.begin("").lane("a", STRING, a).lane("b", STRING, b).scalar("neg", neg).show().quiz("结果为负数吗？", neg, "先按有效长度再按字典序确定符号。").step(WRITE, "先按有效长度再按字典序确定符号。");
+        if (neg) { // 需要交换两数，使左侧不小于右侧。
+            String temp = a; // 暂存原被减数。
+            a = b; // 把较大数放到左侧。
+            b = temp; // 把较小数放到右侧。
+            //> __view.begin("").lane("a", STRING, a).lane("b", STRING, b).scalar("neg", neg).show().step(WRITE, "把较小数放到右侧。");
+        }
+        int n = a.length(); // 统一对齐位宽。
+        b = "0".repeat(n-b.length()) + b; // 较小数不足的高位补零。
+        //> __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().step(WRITE, "较小数不足的高位补零。");
+        char[] out = new char[n]; // 为每个结果位预留位置。
+        int borrow = 0; // 最低位没有先前借位。
+        //> __view.begin("").scalar("borrow", borrow).show().step(WRITE, "最低位没有先前借位。");
+        for (int pos = n-1; pos >= 0; pos--) { // 由低位向高位处理。
+            int x = alphabet.indexOf(a.charAt(pos)); // 按字符表查询左侧数值。
+            //> __view.begin("").lane("a", STRING, a, "pos", pos).scalar("x", x).scalar("pos", pos).show().step(READ, "按字符表查询左侧数值。");
+            int y = alphabet.indexOf(b.charAt(pos)); // 查询右侧数值。
+            //> __view.begin("").lane("b", STRING, b, "pos", pos).scalar("x", x).scalar("y", y).scalar("pos", pos).show().step(READ, "查询右侧数值。");
+            int value = x-y-borrow; // 先还清低位的借位。
+            //> __view.begin("").scalar("value", value).scalar("x", x).scalar("y", y).scalar("borrow", borrow).show().step(WRITE, "先还清低位的借位。");
+            borrow = 0; // 清空原借位。
+            //< __view.begin("").scalar("value", value).scalar("pos", pos).show().step(COMPARE, "本位不够时再借。");
+            if (value < 0) { // 本位不够时再借。
+                value += 36; // 本位增加三十六。
+                //> __view.begin("").scalar("value", value).scalar("pos", pos).show().step(WRITE, "本位增加三十六。");
+                borrow = 1; // 下一高位需要扣一。
+                //> __view.begin("").scalar("value", value).scalar("borrow", borrow).show().step(WRITE, "下一高位需要扣一。");
+            }
+            out[pos] = alphabet.charAt(value); // 把本位数值转回字符。
+            //> __view.begin("").lane("out", ARRAY, out, "pos", pos).scalar("value", value).scalar("borrow", borrow).show().step(WRITE, "把本位数值转回字符。");
+        }
+        int first = 0; // 从最高位开始清理。
+        while (first+1 < n && out[first] == '0') { // 结果至少保留一位。
+            first++; // 越过一个多余的前导零。
+            //> __view.begin("").lane("out", ARRAY, out, "first", first).scalar("first", first).show().step(MOVE_POINTER, "越过一个多余的前导零。");
+        }
+        String result = (neg ? "-" : "") + new String(out).substring(first); // 恢复符号。
+        //> __view.begin("").lane("result", RESULT, result).scalar("first", first).show().step(WRITE, "恢复符号。");
+        //< __view.begin("").lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回规范表示。");
+        return result; // 返回规范表示。
+    }

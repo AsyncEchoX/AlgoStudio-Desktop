@@ -6,6 +6,7 @@ import java.util.Set;
 /** Link to the problem statement. A related exercise never assigns a course to the Hot 100. */
 public record Problem(int number,String slug,boolean related) {
     private static final Set<String> RELATED=Set.of(
+        "ct656-borrow","ct656-complement",
         "ct561-sides","ct561-area",
         "bellman-ford","bfs","bst","compression","dfs","difference","factorial","fixed-window",
         "floyd","heap-ops","knapsack-01","knapsack-full","kruskal","linear","prim",
@@ -122,6 +123,7 @@ public record Problem(int number,String slug,boolean related) {
             case "li-wu-de-zui-da-jie-zhi-lcof" -> "LCR 166";
             case "shu-zhi-de-zheng-shu-ci-fang-lcof" -> "LCR 134";
             case "shu-zu-zhong-shu-zi-chu-xian-de-ci-shu-ii-lcof" -> "LCR 178";
+            case "gou-jian-cheng-ji-shu-zu-lcof" -> "LCR 191";
             default -> Integer.toString(number);
         };
     }
@@ -219,6 +221,8 @@ public record Problem(int number,String slug,boolean related) {
             case "剑指 Offer 47" -> p.code().equals("LCR 166");
             case "剑指 Offer 16" -> p.code().equals("LCR 134");
             case "剑指 Offer 56 - II" -> p.code().equals("LCR 178");
+            case "剑指 Offer 66" -> p.code().equals("LCR 191");
+            case "补充题10" -> p.related() && p.slug().equals("add-strings");
             default -> key.equals(p.code());
         };
     }

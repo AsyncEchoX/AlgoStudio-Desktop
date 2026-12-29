@@ -1,0 +1,42 @@
+name=有序数组中的缺失元素 · 逐段扣除相邻缺口
+topics=数组与双指针
+lc=1060
+slug=missing-element-in-sorted-array
+difficulty=2
+format=第一行输入严格递增数组，第二行输入从一开始的缺失排名 k，输出第 k 个缺失整数。
+scene=在数轴上标出四和七之间的空位，把第三个缺失数的排名扣掉前两个空位后再向右寻找。
+pre=相邻已有值 x 和 y 之间，缺失的整数全部连续，个数等于 y 减 x 再减一。
+idea=逐对查看相邻数值之间的缺口。目标排名超过缺口时扣除整段，否则从左端点向右平移剩余排名。所有缺口都用完后从尾项继续。
+proof=不同相邻缺口按从小到大的顺序排列，彼此不重叠。扣除一个完整缺口不会改变其余缺失数字的相对顺序，因此首次容纳剩余排名的缺口就包含答案。
+vars=gap 是两个数组元素之间的空位数，remaining 是尚未跨过的缺失排名，i 为缺口右端的数组下标。
+invariant=检查每个缺口前，remaining 恰为从当前左端点向右重新计数时的目标排名，始终是正数。
+time=O(n)，最多逐一检查 n−1 个相邻区间。
+space=O(1)，仅保存当前缺口大小和剩余排名。
+boundary=相邻整数间缺口为零，不会改变剩余排名。单项数组可直接返回首项加 k。
+mistakes=当剩余排名等于缺口大小时，目标就是右端点前一项，不应再扣除整个缺口。
+pitch=我从左到右数每两个已有值之间空了几个位置。能整个跳过就扣掉这一段，剩下的排名不够跳时直接加到当前左端。
+template=public int missingElement(int[] nums, int k) {\n    int n = nums.length;\n    int remaining = k;\n    for (int i = 1; i < n; ++i) {\n        int gap = nums[i] - nums[i - 1] - 1;\n        if (remaining <= gap) {\n            return nums[i - 1] + remaining;\n        }\n        remaining -= gap;\n    }\n    return nums[n - 1] + remaining;\n}
+case=4 7 9 10|3 => 8
+case=4 7 9 10|1 => 5
+case=1 2 4|3 => 6
+case=100|1 => 101
+run=int[] a=in.ints(); in.range(a.length,1,50); for(int z:a) in.range(z,1,1000000000); int b=in.range(in.num(),1,1000000000); for(int i=1;i<a.length;i++) in.check(a[i]>a[i-1],"需要严格递增数组。"); return s.missingElement(a, b);
+%%
+    public int missingElement(int[] nums, int k) { // 逐段扣除相邻缺口。
+        int n = nums.length; // 记录原数组长度与目标排名。
+        //> t.row("数组",nums).var("k",k).var("n",n).step(START,"记录原数组长度与目标排名。");
+        int remaining = k; // 开始时尚未跳过任何缺失数。
+        for (int i = 1; i < n; ++i) { // 枚举相邻的已知值。
+            int gap = nums[i] - nums[i - 1] - 1; // 不计两个端点。
+            //> t.use("数组").focus(i-1,i).var("gap",gap).var("remaining",remaining).step(READ,"不计两个端点。");
+            //< t.quiz("目标就在当前缺口内吗？",remaining<=gap,"剩余排名不超过空位数时即可定位。").step(COMPARE,"检查当前缺口能否容纳目标。");
+            if (remaining <= gap) { // 检查当前缺口能否容纳目标。
+                //< t.var("remaining",remaining).step(RETURN_FUNCTION,"在当前连续空位中直接定位。");
+                return nums[i - 1] + remaining; // 在当前连续空位中直接定位。
+            }
+            remaining -= gap; // 跳过这段全部缺失数。
+            //> t.var("remaining",remaining).step(UPDATE_VARIABLE,"跳过这段全部缺失数。");
+        }
+        //< t.use("数组").focus(n-1).var("remaining",remaining).step(RETURN_FUNCTION,"其余整数都在最后一个已知值之后。");
+        return nums[n - 1] + remaining; // 其余整数都在最后一个已知值之后。
+    }

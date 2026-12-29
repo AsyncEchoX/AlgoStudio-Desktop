@@ -1,0 +1,56 @@
+name=掷骰子的N种方法 · 隔板计数与越界容斥
+topics=数学
+lc=1155
+slug=number-of-dice-rolls-with-target-sum
+difficulty=2
+format=分三行输入骰子数 n、每颗面数 k 和目标和 target，输出方案数对 1000000007 的余数。
+scene=两颗六面骰子凑成八时，先写出所有正整数拆分，再去掉出现七点的两个违规方案。
+pre=给每颗骰子预留一点，剩下的点数按非负整数分给 n 颗骰子。若不设上限，可以用 n−1 个隔板划分这些点。
+idea=枚举指定 j 颗骰子违规的情况，给它们各预留额外 k 点，再用隔板法分配剩余点数。按指定骰子数的奇偶交替加减。
+proof=每个含 b 颗违规骰子的分配在枚举 j 颗违规时被计入 C(b,j) 次，交替求和得到 (1−1) 的 b 次方。只含合法点数的方案保留一次，其他贡献全部抵消。
+vars=j 是指定违规的骰子数，choose 计选择这些骰子的方式，top 是剩余点数加隔板数，ways 是对应的无上限分配数，ans 是容斥累计值。
+invariant=第 j 轮前 choose 恰为 C(n,j)。每轮使用精确整数连乘连除得到 C(top,n−1)，再先取余后相乘。
+time=O(n²)，指定违规数量最多 n 种，每次用至多 n−1 次乘除计算组合数。
+space=O(1)，只保存若干 64 位组合计数，题内 top 至多为四十九，连乘中间值也可表示。
+boundary=总点数小于骰子数时连零个违规的初始方案都不存在。容斥相减后要把余数调整到非负范围。
+mistakes=扣过基本的一点之后，违规条件为剩余分得至少 k 点，不能再额外扣 k+1 点。
+pitch=我先用隔板法统计不限制上界的分配，然后按指定多少颗骰子超上限做容斥，违规的分配互相抵消，只保留合法结果。
+template=public int numRollsToTarget(int n, int k, int target) {\n    int mod = 1000000007;\n    long choose = 1;\n    long ans = 0;\n    for (int j = 0; j <= n; ++j) {\n        int top = target - 1 - j * k;\n        if (top >= n - 1) {\n            long ways = 1;\n            for (int i = 1; i < n; ++i) {\n                ways = ways * (top - i + 1) / i;\n            }\n            long term = (ways % mod) * choose % mod;\n            if (j % 2 == 0) {\n                ans = (ans + term) % mod;\n            } else {\n                ans = (ans - term + mod) % mod;\n            }\n        }\n        choose = choose * (n - j) / (j + 1);\n    }\n    return (int) ans;\n}
+case=2|6|7 => 6
+case=1|6|3 => 1
+case=2|1|3 => 0
+case=3|2|2 => 0
+case=20|30|50 => 684765607
+run=int a=in.range(in.num(),1,20); int b=in.range(in.num(),1,30); int c=in.range(in.num(),1,50); return s.numRollsToTarget(a, b, c);
+%%
+    public int numRollsToTarget(int n, int k, int target) { // 隔板计数与越界容斥。
+        int mod = 1000000007; // 记录统一模数。
+        //> t.row("参数",new int[]{n,k,target}).var("n",n).var("k",k).var("target",target).step(START,"记录统一模数。");
+        long choose = 1; // 选择零颗违规骰子的方法数为一。
+        long ans = 0; // 初始容斥和为零。
+        for (int j = 0; j <= n; ++j) { // 逐一指定违规骰子的数量。
+            int top = target - 1 - j * k; // 扣掉每颗的基础点和违规额外点，再加入隔板数。
+            //> t.var("j",j).var("top",top).var("choose",choose).step(UPDATE_VARIABLE,"扣掉每颗的基础点和违规额外点，再加入隔板数。");
+            //< t.quiz("还够放下所有隔板吗？",top>=n-1,"必须留出至少 n−1 个位置作为隔板。").step(COMPARE,"确认剩余点数非负。");
+            if (top >= n - 1) { // 确认剩余点数非负。
+                long ways = 1; // 从组合数的第零项开始。
+                for (int i = 1; i < n; ++i) { // 逐步增加选择的位置数。
+                    ways = ways * (top - i + 1) / i; // 用相邻组合数比值精确递推。
+                    //> t.var("i",i).var("ways",ways).step(UPDATE_VARIABLE,"用相邻组合数比值精确递推。");
+                }
+                long term = (ways % mod) * choose % mod; // 先对较大组合数取余再相乘。
+                //> t.var("term",term).step(UPDATE_VARIABLE,"先对较大组合数取余再相乘。");
+                if (j % 2 == 0) { // 偶数项相加。
+                    ans = (ans + term) % mod; // 加入该组贡献。
+                    //> t.var("ans",ans).step(UPDATE_VARIABLE,"加入该组贡献。");
+                } else { // 奇数项相减。
+                    ans = (ans - term + mod) % mod; // 扣掉该组并让结果非负。
+                    //> t.var("ans",ans).step(UPDATE_VARIABLE,"扣掉该组并让结果非负。");
+                }
+            }
+            choose = choose * (n - j) / (j + 1); // 计算下一轮指定违规骰子的方案数。
+            //> t.var("choose",choose).step(UPDATE_VARIABLE,"计算下一轮指定违规骰子的方案数。");
+        }
+        //< t.var("ans",ans).step(RETURN_FUNCTION,"返回容斥后保留的方案数。");
+        return (int) ans; // 返回容斥后保留的方案数。
+    }
