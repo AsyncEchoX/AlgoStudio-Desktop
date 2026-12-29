@@ -1,0 +1,49 @@
+name=复写零 · 待写队列
+topics=数组与双指针
+format=输入一行空格分隔的整数。方法原地修改数组，入口输出更新后的数组。
+lc=1089
+slug=duplicate-zeros
+difficulty=1
+boundary=数组长度为 1 至 32，元素为 0 至 9 的整数。只复写原来的零，新增零不再重复处理。若末尾只剩一格，第二个零会被截掉。
+scene=从左往右读数组，把零变成两个待写项，观察新增内容怎样通过队列推迟后面的元素。
+pre=先进先出的队列可以保留展开后尚未写回的内容。
+idea=每到一格先保存原值，依次将原值和可能额外的零加入队尾，再取队首写回这一格。
+proof=每轮至少加入一项，故取队首不会失败。队列按原始展开顺序排列，当前原值在被覆盖前已入队，因此写回的正是目标序列下一项。
+vars=q 保存尚未写出的展开内容，x 为当前原始值，i 同时表示读取和写回位置。
+invariant=第 i 轮前，数组前 i 项已正确，队中为前 i 个原始元素展开后尚未写出的部分。
+time=O(n)。每项至多入队两次，出队一次。
+space=O(n)。每遇到一个零，队列净增加一项。
+mistakes=当前格必须先入队再覆盖。数组写满时队列里可能仍有内容，不再写入。
+pitch=我用队列暂存被往后推的元素，每轮先收下原值再写入队首，正好写满固定长度。
+template=public void duplicateZeros(int[] nums) {\n    int n = nums.length;\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int i = 0; i < n; ++i) {\n        int x = nums[i];\n        q.addLast(x);\n        if (x == 0) {\n            q.addLast(0);\n        }\n        nums[i] = q.removeFirst();\n    }\n    return;\n}
+case=1 0 2 3 0 4 5 => [1, 0, 0, 2, 3, 0, 0]
+case=1 2 3 => [1, 2, 3]
+case=0 => [0]
+case=0 0 1 => [0, 0, 0]
+case=1 0 2 0 => [1, 0, 0, 2]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=32,"数组长度无效。"); for(int x:a) in.range(x,0,9); s.duplicateZeros(a); return a;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public void duplicateZeros(int[] nums) { // 每到一格先保存原值，依次将原值和可能额外的零加入队尾，再取队首写回这一格。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "从左往右读数组，把零变成两个待写项，观察新增内容怎样通过队列推迟后面的元素。");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        Deque<Integer> q = new ArrayDeque<>(); // 队列按展开顺序存储待写元素。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "队列按展开顺序存储待写元素。");
+        for (int i = 0; i < n; ++i) { // 依次读写每个位置。
+        //> __view.begin("").lane("nums",ARRAY,nums,"i",i).show().step(ENTER_LOOP, "依次读写每个位置。");
+            int x = nums[i]; // 保存覆盖前的原值。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "保存覆盖前的原值。");
+            q.addLast(x); // 先排入原值。
+            //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "先排入原值。");
+            //< __view.begin("").scalar("x",x).show().step(COMPARE, "是否还要增加一个零？");
+            if (x == 0) { // 是否还要增加一个零？
+                q.addLast(0); // 把复写的零放入队尾。
+                //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "把复写的零放入队尾。");
+            }
+            nums[i] = q.removeFirst(); // 写入当前最早的待写项。
+            //> __view.begin("").lane("nums",ARRAY,nums,"i",i).lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "写入当前最早的待写项。");
+        }
+        //< __view.begin("").lane("nums",ARRAY,nums).show().step(RETURN_FUNCTION, "原地写入完成。");
+        return; // 原地写入完成。
+    }

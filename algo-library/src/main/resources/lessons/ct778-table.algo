@@ -1,0 +1,51 @@
+name=青蛙过河 · 按最后两块石头更新跳长表
+topics=动态规划
+lc=403
+slug=frog-jump
+difficulty=3
+format=输入一行从零开始的严格递增石头坐标，输出能否到达最后一块石头。
+scene=比较到达同一块石头时上次跳一格和上次跳三格的情况，检查下一步能跳的距离是否相同。
+pre=落在第 i 块石头时，至多已经跳了 i 次。跳长从一开始每次最多增加一，因此当前跳长不超过 i。
+idea=按落点下标递增，枚举它之前的每个起跳位置。以两者距离为本次跳长，检查起跳位置上是否有差距不超过一的上次跳长。
+proof=任何合法路径的最后一步都连接一对递增下标，跳长由距离唯一确定。三个前驱候选正好对应全部允许变化，起点虚拟跳长零只允许首次真实跳长为一。
+vars=dp[i][d] 表示能否以长度 d 跳到第 i 块石头，j 是更早的起跳点，d 为两块石头的位置差。
+invariant=计算第 i 行时所有更早行已经确定，每个标记为一的状态都有一条实际可行路线。
+time=O(n²)，处理所有起跳与落点下标对，每对只检查三个前驱。
+space=O(n²)，存储各石头的可达跳长，额外留出用于查找相邻跳长的列。
+boundary=第一块之后若没有位置一的石头，任何后续石头也不可达。远距离必须先与步长上界比较再作数组下标。
+mistakes=只给每块石头标记一个是否到达的布尔值，会丢掉最后跳长，导致后续错误转移。
+pitch=我从落点往回看，任取前一块石头就知道本次跳长，只要那里的三个相邻跳长状态中有一个可达即可。
+template=public boolean canCross(int[] stones) {\n    int n = stones.length;\n    int[][] dp = new int[n][n + 2];\n    dp[0][0] = 1;\n    for (int i = 1; i < n; ++i) {\n        for (int j = 0; j < i; ++j) {\n            int d = stones[i] - stones[j];\n            if (d <= i) {\n                dp[i][d] = dp[j][d - 1] | dp[j][d] | dp[j][d + 1];\n            }\n        }\n    }\n    for (int d = 1; d < n; ++d) {\n        if (dp[n - 1][d] == 1) {\n            return true;\n        }\n    }\n    return false;\n}
+case=0 1 3 5 6 8 12 17 => true
+case=0 1 2 3 4 8 9 11 => false
+case=0 1 => true
+case=0 2 => false
+case=0 1 2147483647 => false
+run=int[] a=in.ints(); in.range(a.length,2,32); in.check(a[0]==0,"首项必须为零。"); for(int i=1;i<a.length;i++) in.check(a[i]>a[i-1],"严格递增。"); return s.canCross(a);
+%%
+    public boolean canCross(int[] stones) { // 按最后两块石头更新跳长表。
+        int n = stones.length; // 记录所有可落脚的位置。
+        //> t.row("石头",stones).var("n",n).step(START,"记录所有可落脚的位置。");
+        int[][] dp = new int[n][n + 2]; // 按石头下标与上一跳长度标记可达状态。
+        dp[0][0] = 1; // 约定起点还未跳跃，跳长为零。
+        //> t.grid("可达",dp,0,0).step(UPDATE_DP,"约定起点还未跳跃，跳长为零。");
+        for (int i = 1; i < n; ++i) { // 逐块确定可能的落点。
+            for (int j = 0; j < i; ++j) { // 枚举更早的起跳位置。
+                int d = stones[i] - stones[j]; // 确定本次跳长。
+                //> t.use("石头").focus(j,i).var("d",d).step(READ,"确定本次跳长。");
+                //< t.quiz("跳长没有超过本行理论上限吗？",d<=i,"跳到下标 i 最多完成 i 跳，距离每跳最多增长一。").step(COMPARE,"排除超出跳数所能达到的距离。");
+                if (d <= i) { // 排除超出跳数所能达到的距离。
+                    dp[i][d] = dp[j][d - 1] | dp[j][d] | dp[j][d + 1]; // 三种允许的前驱取并集。
+                    //> t.grid("可达",dp,i,d,j*(n+2)+d-1,j*(n+2)+d,j*(n+2)+d+1).step(UPDATE_DP,"三种允许的前驱取并集。");
+                }
+            }
+        }
+        for (int d = 1; d < n; ++d) { // 检查末石所有可能跳长。
+            if (dp[n - 1][d] == 1) { // 任一个可达状态都足够。
+                //< t.grid("可达",dp,n-1,d).step(RETURN_FUNCTION,"存在成功路线。");
+                return true; // 存在成功路线。
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"所有末石跳长均不可达。");
+        return false; // 所有末石跳长均不可达。
+    }

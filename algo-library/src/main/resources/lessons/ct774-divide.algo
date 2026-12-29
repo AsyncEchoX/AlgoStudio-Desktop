@@ -1,0 +1,55 @@
+name=到达终点数字 · 按步数模四分类二分
+topics=基础算法,数学
+lc=754
+slug=reach-a-number
+difficulty=2
+format=输入一行非零整数 target，输出从原点按步长规则到达它的最少步数。
+scene=列出步数一至八的全向右距离，按步数除以四的余数分组，观察组内距离的奇偶性是否变化。
+pre=每多走连续四步，总长度增加一个偶数。三角数在步数模四为零、三时是偶数，为一、二时是奇数。
+idea=只考虑总和与目标奇偶性一致的两个余数类。分别在形如 4q+r 的步数中二分总路程首次达到目标的位置，再取较小候选。
+proof=反向会让总长减少两倍步长。步长一到 n 可以凑出零到总和之间任何整数，所以足够且同奇偶就是充要条件。同一类内三角数递增，两个可行类的首次命中覆盖最优答案。
+vars=r 为步数的模四余数，lo、hi 为商 q 的边界，steps 表示当前步数，sum 为全向右的距离，best 为已处理类中的最小结果。
+invariant=每次二分只保留总距离首次达标的商所在区间。同类任何候选都已满足奇偶要求。
+time=O(log(|target|+1))，以目标绝对值为商的初始上界，只需两次二分。
+space=O(1)，用宽整数计算中间三角数，不保存方向序列。
+boundary=输入上限取十亿时商直接取目标会使中间平方较大，使用目标与 12500 的较小值即可覆盖五万步内的答案。
+mistakes=判断单调性前必须先固定余数类。直接对所有步数二分能否精确到达会受到奇偶变化的干扰。
+pitch=我把步数按模四拆开，在每一类里总距离的奇偶性都固定。只在匹配的两类中二分首次走够的步数，取较小值。
+template=public int reachNumber(int target) {\n    long goal = Math.abs(target);\n    int best = 50004;\n    for (int r = 0; r < 4; ++r) {\n        int parity = (r * (r + 1) / 2) % 2;\n        if (parity == goal % 2) {\n            int lo = 0;\n            int hi = Math.min(Math.abs(target), 12500);\n            while (lo < hi) {\n                int mid = (lo + hi) / 2;\n                long steps = 4 * mid + r;\n                long sum = steps * (steps + 1) / 2;\n                if (sum >= goal) {\n                    hi = mid;\n                } else {\n                    lo = mid + 1;\n                }\n            }\n            best = Math.min(best, 4 * lo + r);\n        }\n    }\n    return best;\n}
+case=2 => 3
+case=3 => 2
+case=-1 => 1
+case=5 => 5
+case=1000000000 => 44723
+run=int a=in.range(in.num(),-1000000000,1000000000); in.check(a!=0,"目标不能为零。"); return s.reachNumber(a);
+%%
+    public int reachNumber(int target) { // 按步数模四分类二分。
+        long goal = Math.abs(target); // 利用对称性只考虑正目标。
+        //> t.row("目标",new int[]{target}).var("goal",goal).step(START,"利用对称性只考虑正目标。");
+        int best = 50004; // 五万步已超过允许的最远距离。
+        for (int r = 0; r < 4; ++r) { // 枚举步数除以四的余数。
+            int parity = (r * (r + 1) / 2) % 2; // 用本类最小三角数确定奇偶性。
+            //> t.var("r",r).var("parity",parity).step(READ,"用本类最小三角数确定奇偶性。");
+            //< t.quiz("本类总和的奇偶性合适吗？",parity==goal%2,"同一类每多四步只增加偶数长度。").step(COMPARE,"排除奇偶性不匹配的步数类。");
+            if (parity == goal % 2) { // 排除奇偶性不匹配的步数类。
+                int lo = 0; // 商可以从零起步。
+                int hi = Math.min(Math.abs(target), 12500); // 足以覆盖目标且限制乘法范围。
+                while (lo < hi) { // 查找本类的首个可行步数。
+                    int mid = (lo + hi) / 2; // 取候选商的中点。
+                    long steps = 4 * mid + r; // 还原步数。
+                    //> t.var("steps",steps).step(READ,"还原步数。");
+                    long sum = steps * (steps + 1) / 2; // 计算总距离。
+                    //> t.var("sum",sum).step(UPDATE_VARIABLE,"计算总距离。");
+                    if (sum >= goal) { // 路程足够，继续尝试更少的步数。
+                        hi = mid; // 保留可行中点。
+                    } else { // 还无法到达目标。
+                        lo = mid + 1; // 排除不足的商。
+                    }
+                }
+                best = Math.min(best, 4 * lo + r); // 合并两类可行结果。
+                //> t.var("best",best).step(UPDATE_VARIABLE,"合并两类可行结果。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

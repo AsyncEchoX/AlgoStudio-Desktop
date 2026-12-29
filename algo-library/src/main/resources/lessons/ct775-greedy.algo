@@ -1,0 +1,91 @@
+name=强密码检验器 · 按连续段余数分配删除
+topics=贪心,字符串
+lc=420
+slug=strong-password-checker
+difficulty=3
+format=输入一行长度 1 至 50 的字符串，输出同时满足长度、三种字符类别与无三连要求的最少编辑次数。
+scene=对长度分别为三、四、五的重复段各尝试删一个字符，比较哪一段会立刻少用一次替换。
+pre=长度为 w 的单一字符段至少要打断每个互不重叠的三连，替换次数为 w 整除三。若先删除，减少第一次替换分别需要一、二或三次删除。
+idea=短于六时取补长度和补种类的较大值。其余先统计各段替换数和余零、余一段数。超长时按代价一、二、三的顺序换取替换数下降，再取剩余替换与缺少种类的较大值。
+proof=短串最多有一段三连，插入能同时打断并补类别。长段首次节省替换的代价为余数加一，之后每节省一次都需再删三项，先选便宜的收益最大。有效删减总保留至少两项，若还有多余删除可先缩短双连，再删不影响种类的单字符。替换时可以选缺少的类别并避开邻居。
+vars=missing 是缺少的种类数，remove 是必须删除的数量，replace 为待打断的三连数，one 和 two 分别记录首次节省需要一次和两次删除的段数。
+invariant=每完成一个价格档的删除，更低代价的节省机会已经用完或余额已经不足。每个被消除的三连只记一次。
+time=O(n)，两次线性扫描后按三个价格档做常数次算术。
+space=O(1)，除了类别标志、段边界和分档计数无需其他存储。
+boundary=六与二十都属于合法长度。连续的句点和感叹号也要按完整段长计算，最后一段不能遗漏。
+mistakes=缺失类别和打断重复可共用一次替换，不能简单相加。超长串也不能把全部删除次数一律除以三。
+pitch=我先算长度强制产生的操作，再看每个重复段少一次替换要删几个字符。优先使用最省删除的机会，最后用替换同时完成种类补充和去三连。
+template=public int strongPasswordChecker(String password) {\n    int n = password.length();\n    boolean lower = false;\n    boolean upper = false;\n    boolean digit = false;\n    for (int i = 0; i < n; ++i) {\n        char c = password.charAt(i);\n        lower = lower || ('a' <= c && c <= 'z');\n        upper = upper || ('A' <= c && c <= 'Z');\n        digit = digit || ('0' <= c && c <= '9');\n    }\n    int missing = (lower ? 0 : 1) + (upper ? 0 : 1) + (digit ? 0 : 1);\n    if (n < 6) {\n        return Math.max(6 - n, missing);\n    }\n    int remove = Math.max(n - 20, 0);\n    int replace = 0;\n    int one = 0;\n    int two = 0;\n    int i = 0;\n    while (i < n) {\n        int end = i + 1;\n        while (end < n && password.charAt(end) == password.charAt(i)) {\n            ++end;\n        }\n        int width = end - i;\n        if (width >= 3) {\n            replace += width / 3;\n            if (width % 3 == 0) {\n                ++one;\n            }\n            if (width % 3 == 1) {\n                ++two;\n            }\n        }\n        i = end;\n    }\n    int use = Math.min(remove, one);\n    replace -= use;\n    int rest = remove - use;\n    use = Math.min(rest / 2, two);\n    replace -= use;\n    rest -= 2 * use;\n    replace = Math.max(0, replace - rest / 3);\n    return remove + Math.max(missing, replace);\n}
+case=aA1aaa => 1
+case=a => 5
+case=aA1 => 3
+case=1337C0d3 => 0
+case=aaa111 => 2
+case=aaaaaaaaaaaaaaaaaaaa => 6
+case=aaaaaaaaaaaaaaaaaaaaa => 7
+case=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa => 36
+case=ABABABABABABABABABAB1 => 2
+case=...!!! => 3
+run=String a=in.line(); in.check(a.matches("[abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.!]{1,50}"),"请检查字符串长度和允许的字符。"); return s.strongPasswordChecker(a);
+%%
+    public int strongPasswordChecker(String password) { // 按连续段余数分配删除。
+        int n = password.length(); // 读取完整输入，标点也占用长度。
+        //> t.row("输入",password).var("n",n).step(START,"读取完整输入，标点也占用长度。");
+        boolean lower = false; // 记录是否已有小写字母。
+        boolean upper = false; // 记录是否已有大写字母。
+        boolean digit = false; // 记录是否已有数字。
+        for (int i = 0; i < n; ++i) { // 先核对三种字符要求。
+            char c = password.charAt(i); // 读取当前字符。
+            lower = lower || ('a' <= c && c <= 'z'); // 发现小写后保持该标志。
+            upper = upper || ('A' <= c && c <= 'Z'); // 发现大写后保持该标志。
+            digit = digit || ('0' <= c && c <= '9'); // 标点不计入任何必需种类。
+            //> t.use("输入").focus(i).var("小写",lower).var("大写",upper).var("数字",digit).step(READ,"标点不计入任何必需种类。");
+        }
+        int missing = (lower ? 0 : 1) + (upper ? 0 : 1) + (digit ? 0 : 1); // 总共还缺少多少种字符。
+        //> t.var("missing",missing).step(UPDATE_VARIABLE,"总共还缺少多少种字符。");
+        //< t.quiz("必须增加字符才能达到最短长度吗？",n<6,"至少要有六个字符。").step(COMPARE,"先判断是否需要补长度。");
+        if (n < 6) { // 先判断是否需要补长度。
+            //< t.var("至少插入",6-n).step(RETURN_FUNCTION,"插入能同时补充类别并打断短串中的重复。");
+            return Math.max(6 - n, missing); // 插入能同时补充类别并打断短串中的重复。
+        }
+        int remove = Math.max(n - 20, 0); // 超过最大长度的部分必须删除。
+        //> t.var("remove",remove).step(UPDATE_VARIABLE,"超过最大长度的部分必须删除。");
+        int replace = 0; // 累计尚未删减时的替换需求。
+        int one = 0; // 记录一次删除就有收益的段数。
+        int two = 0; // 记录两次删除才有收益的段数。
+        int i = 0; // 从首字符开始识别连续段。
+        while (i < n) { // 每轮处理一段相同字符。
+            int end = i + 1; // 当前段至少有一个字符。
+            while (end < n && password.charAt(end) == password.charAt(i)) { // 连续相同就继续扩展。
+                ++end; // 推进到下一个待检查字符。
+            }
+            int width = end - i; // 用开边界计算实际段长。
+            //> t.use("输入").range(i,end).var("width",width).step(SELECT_RANGE,"用开边界计算实际段长。");
+            if (width >= 3) { // 只处理会形成三连的段。
+                replace += width / 3; // 每三个连续相同字符至少打断一次。
+                //> t.var("replace",replace).step(UPDATE_VARIABLE,"每三个连续相同字符至少打断一次。");
+                if (width % 3 == 0) { // 余零段删一次即可少替换一次。
+                    ++one; // 登记一次删除的机会。
+                    //> t.var("one",one).step(UPDATE_VARIABLE,"登记一次删除的机会。");
+                }
+                if (width % 3 == 1) { // 余一段需先删两个。
+                    ++two; // 登记两次删除的机会。
+                    //> t.var("two",two).step(UPDATE_VARIABLE,"登记两次删除的机会。");
+                }
+            }
+            i = end; // 从本段之后继续扫描。
+        }
+        int use = Math.min(remove, one); // 优先使用一次删除的机会。
+        //> t.var("use",use).step(UPDATE_VARIABLE,"优先使用一次删除的机会。");
+        replace -= use; // 每个机会节省一次替换。
+        int rest = remove - use; // 扣除已分配的删除。
+        use = Math.min(rest / 2, two); // 再处理代价为二的机会。
+        //> t.var("use",use).step(UPDATE_VARIABLE,"再处理代价为二的机会。");
+        replace -= use; // 减少本轮节省的替换。
+        rest -= 2 * use; // 计算剩余删除数。
+        //> t.var("rest",rest).step(UPDATE_VARIABLE,"计算剩余删除数。");
+        replace = Math.max(0, replace - rest / 3); // 此后每三次删除才可消去一个替换。
+        //> t.var("replace",replace).step(UPDATE_VARIABLE,"此后每三次删除才可消去一个替换。");
+        //< t.var("missing",missing).step(RETURN_FUNCTION,"强制删除后，替换也可用于补齐类别。");
+        return remove + Math.max(missing, replace); // 强制删除后，替换也可用于补齐类别。
+    }

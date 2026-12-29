@@ -1,0 +1,44 @@
+name=树节点的第 K 个祖先 · 沿父节点逐步上行
+topics=进阶数据结构
+format=首行父节点数组，根的父编号为 −1。次行以分号分隔查询，每组输入节点和步数。输出祖先编号列表。
+boundary=节点数 n 为 1 至 40，编号从 0 至 n−1。父指针必须构成一棵树。查询 1 至 20 组，k 在 1 至 n。
+template=public int[] ancestors(int[] parent,int[][] queries) {\n    int[] out = new int[queries.length];\n    for (int i=0;i<queries.length;i++) {\n        int u = queries[i][0];\n        int k = queries[i][1];\n        while (k>0 && u>=0) {\n            u = parent[u];\n            k--;\n        }\n        out[i] = u;\n    }\n    return out;\n}
+lc=1483
+difficulty=3
+slug=kth-ancestor-of-a-tree-node
+scene=从一个叶子沿父指针向上走，观察步数耗尽与越过根的两种结局。
+pre=父数组中的每个条目就是该节点的一步祖先。
+idea=每组查询从指定节点开始，每次走到父节点并扣减一步，没有父节点或步数耗尽时停止。
+proof=父指针唯一，每前进一步就多走了一条所需边。到达负一代表无法继续，剩余步数为零时当前位置恰为所求。
+vars=parent 保存父编号，u 是当前节点，k 表示剩余步数，out 记录结果。
+invariant=走过的边数与剩余步数之和等于本次请求总步数。
+time=O(qh)。q 次查询各自最多走树高 h 步。
+space=O(1)。不计 q 项输出，无额外预处理表。
+mistakes=根节点本身是有效答案，只有走到根的父节点才应返回负一。
+pitch=我直接从查询节点沿父指针逐步上移，用剩余步数核对结果，单次查询无需预处理。
+case=-1 0 0 1 1 2 2|3 1;5 2;6 3 => [1, 0, -1]
+case=-1|0 1 => [-1]
+case=-1 2 0|1 2;2 1 => [0, 0]
+run=int[] a=in.ints(); int n=a.length; in.check(n>=1 && n<=40 && a[0]==-1,"根的父编号应为 -1，长度 1 至 40。"); for(int i=1;i<n;i++) in.range(a[i],0,n-1); for(int i=1;i<n;i++){ int u=i; for(int t=0;t<n && u!=-1;t++) u=a[u]; in.check(u==-1,"父指针存在环。"); } int[][] q=in.grid(); in.check(q.length>=1 && q.length<=20,"需要 1 至 20 组查询。"); for(int[] p:q) in.check(p.length==2 && p[0]>=0 && p[0]<n && p[1]>=1 && p[1]<=n,"需要有效节点与步数。"); return s.ancestors(a,q);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] ancestors(int[] parent,int[][] queries) { // 处理多组祖先查询。
+        //< __view.begin("").lane("parent", ARRAY, parent).grid("queries", queries).show().step(START, "每组对应一个输出。");
+        int[] out = new int[queries.length]; // 每组对应一个输出。
+        for (int i=0;i<queries.length;i++) { // 处理当前查询。
+            int u = queries[i][0]; // 取出起始节点。
+            //> __view.begin("").scalar("u", u).scalar("i", i).show().step(READ, "取出起始节点。");
+            int k = queries[i][1]; // 取出上移步数。
+            //> __view.begin("").scalar("u", u).scalar("i", i).scalar("k", k).show().quiz("本组要走多少步？", k, "取出上移步数。").step(READ, "取出上移步数。");
+            while (k>0 && u>=0) { // 还有步数和合法节点。
+                u = parent[u]; // 上移一条边。
+                //> __view.begin("").scalar("u", u).lane("parent", ARRAY, parent).scalar("k", k).show().step(MOVE_POINTER, "上移一条边。");
+                k--; // 扣除已经走过的一步。
+                //> __view.begin("").scalar("k", k).scalar("u", u).show().step(WRITE, "扣除已经走过的一步。");
+            }
+            out[i] = u; // 记录本次祖先或负一。
+            //> __view.begin("").lane("out", RESULT, out, "i", i).scalar("u", u).show().step(WRITE, "记录本次祖先或负一。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "按原顺序交付。");
+        return out; // 按原顺序交付。
+    }

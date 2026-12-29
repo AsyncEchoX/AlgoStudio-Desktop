@@ -1,0 +1,41 @@
+name=到达终点数字 · 求解三角数下界并修正奇偶性
+topics=数学
+lc=754
+slug=reach-a-number
+difficulty=2
+format=输入一行非零整数 target，输出从原点按步长规则到达它的最少步数。
+scene=以五为目标，三步总长为六，第四步只能让奇偶性保持不变，观察第五步怎样让差值变成偶数。
+pre=前 n 步一直向右会走到 n(n+1)/2。让某几步反向时，终点会减少这些步长总和的两倍。
+idea=由三角数不小于目标解出最小候选步数，向上取整。若多出的距离为奇数，下一步是奇数则补一步，否则补两步。
+proof=一到 n 的子集和覆盖从零到总和的每个整数，归纳时新步长不会在两段可达和之间留下空隙。因此总和足够且差值为偶数时总能翻转合适的一组步长。连续两步中一定有一个奇数。
+vars=goal 是目标绝对值，steps 是总长首次足够的步数，sum 为对应三角数，extra 是为修正奇偶性补的步数。
+invariant=取整后所有更少步数的总距离都不足。若差值奇偶性不符，就补到第一次遇到新的奇数步为止。
+time=O(1)，在固定整数范围内执行一次平方根和常数次算术运算。
+space=O(1)，只保存目标、候选步数与总和。
+boundary=负向目标将所有方向反转即可。大目标计算八倍目标和三角数时使用宽整数。
+mistakes=总距离刚刚足够不一定能精确到达。若差值为奇数且下一步为偶数，需要连补两步。
+pitch=我先解三角数下界得到最快够远的步数，再看多出的距离能否被二整除。不能就补到下一次奇数步，最多两步。
+template=public int reachNumber(int target) {\n    long goal = Math.abs(target);\n    int steps = (int) Math.ceil((Math.sqrt(1 + 8 * goal) - 1) / 2);\n    long sum = (long) steps * (steps + 1) / 2;\n    int extra = 0;\n    if ((sum - goal) % 2 != 0) {\n        extra = 1 + steps % 2;\n    }\n    return steps + extra;\n}
+case=2 => 3
+case=3 => 2
+case=-1 => 1
+case=5 => 5
+case=1000000000 => 44723
+run=int a=in.range(in.num(),-1000000000,1000000000); in.check(a!=0,"目标不能为零。"); return s.reachNumber(a);
+%%
+    public int reachNumber(int target) { // 求解三角数下界并修正奇偶性。
+        long goal = Math.abs(target); // 利用对称性只考虑正目标。
+        //> t.row("目标",new int[]{target}).var("goal",goal).step(START,"利用对称性只考虑正目标。");
+        int steps = (int) Math.ceil((Math.sqrt(1 + 8 * goal) - 1) / 2); // 解二次不等式并向上取整。
+        //> t.var("steps",steps).step(UPDATE_VARIABLE,"解二次不等式并向上取整。");
+        long sum = (long) steps * (steps + 1) / 2; // 计算全向右时的总距离。
+        //> t.var("sum",sum).step(UPDATE_VARIABLE,"计算全向右时的总距离。");
+        int extra = 0; // 先假设无需补步。
+        //< t.quiz("当前差值可以通过反向消掉吗？",(sum-goal)%2==0,"反向每一步都会让总距离减少偶数。").step(COMPARE,"检查能否通过反向消去差值。");
+        if ((sum - goal) % 2 != 0) { // 检查能否通过反向消去差值。
+            extra = 1 + steps % 2; // 现有步数为偶数就补一步，否则补两步。
+            //> t.var("extra",extra).step(UPDATE_VARIABLE,"现有步数为偶数就补一步，否则补两步。");
+        }
+        //< t.var("答案",steps+extra).step(RETURN_FUNCTION,"返回首次同时满足距离和奇偶要求的步数。");
+        return steps + extra; // 返回首次同时满足距离和奇偶要求的步数。
+    }

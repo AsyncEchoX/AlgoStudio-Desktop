@@ -1,0 +1,79 @@
+name=铺瓷砖 · 轮廓状态分层搜索
+topics=图论,技巧
+lc=1240
+slug=tiling-a-rectangle-with-the-fewest-squares
+difficulty=3
+format=第一行输入边长 n，第二行输入边长 m，输出无缝铺满矩形的最少正方形块数。
+scene=依次尝试先铺边长为一或二的正方形，记录每列已铺高度，观察首次全部铺满出现在哪一层。
+pre=把每列已铺的连续高度看成一条轮廓。一次合法放砖是一条代价为一的边，广度优先搜索按已用块数分层。
+idea=对每个轮廓选最靠左的最低列，在它右侧等高范围内枚举正方形边长。将被覆盖的列同时升高，合并互为左右镜像的轮廓。
+proof=最左最低空格的左侧与下方都不能再放砖，任何补全方案覆盖它的正方形必以它为左下角。等高列和剩余高度确定全部可行尺寸。镜像的剩余需求相同，可以合并。每步多用一块，首次铺满时用砖最少。
+vars=h 是各列高度，x 是最左最低列，side 是尝试边长，queue 保存待扩展轮廓，seen 用正反编码的较小值合并镜像，used 为当前层块数。
+invariant=每轮只读取本层轮廓，下一层恰好多放一块。每个轮廓与其镜像只会首次入队。
+time=O(Sw²) 期望时间，w 为短边，S 为访问轮廓数。每次至多试 w 个边长，复制与编码至多用 w 列。
+space=O(Sw)，保存去重集合和等待访问的轮廓。每列高度不超过十三，十三列共需五十二位二进制数编码。
+boundary=正方形整块可铺。十一乘十三能用六块完成，若只枚举贯穿整个矩形的切线会错过交错布局的最优解。
+mistakes=遇到比最低列更高的台阶就要停止增大边长，否则会与已经铺过的方块重叠。
+pitch=我记录每列铺了多少格，从最左的最低空位尝试放正方形。按已用块数分层搜索，第一次全部到顶就得到了答案。
+template=public int tilingRectangle(int n, int m) {\n    int width = Math.min(n, m);\n    int height = Math.max(n, m);\n    Deque<int[]> queue = new ArrayDeque<>();\n    Set<Long> seen = new HashSet<>();\n    queue.addLast(new int[width]);\n    seen.add(0L);\n    int used = 0;\n    while (!queue.isEmpty()) {\n        int count = queue.size();\n        for (int p = 0; p < count; ++p) {\n            int[] h = queue.removeFirst();\n            int x = 0;\n            for (int j = 1; j < width; ++j) {\n                if (h[j] < h[x]) {\n                    x = j;\n                }\n            }\n            int y = h[x];\n            if (y == height) {\n                return used;\n            }\n            int limit = Math.min(width - x, height - y);\n            for (int side = 1; side <= limit; ++side) {\n                if (h[x + side - 1] != y) {\n                    break;\n                }\n                int[] next = h.clone();\n                for (int j = x; j < x + side; ++j) {\n                    next[j] += side;\n                }\n                long code = 0;\n                long rev = 0;\n                for (int j = 0; j < width; ++j) {\n                    code = (code << 4) + next[j];\n                    rev = (rev << 4) + next[width - j - 1];\n                }\n                long key = Math.min(code, rev);\n                if (!seen.contains(key)) {\n                    seen.add(key);\n                    queue.addLast(next);\n                }\n            }\n        }\n        ++used;\n    }\n    return -1;\n}
+case=2|3 => 3
+case=5|8 => 5
+case=11|13 => 6
+case=4|4 => 1
+case=1|7 => 7
+run=int a=in.range(in.num(),1,13); int b=in.range(in.num(),1,13); return s.tilingRectangle(a, b);
+%%
+    public int tilingRectangle(int n, int m) { // 轮廓状态分层搜索。
+        int width = Math.min(n, m); // 用短边作为宽度，旋转不改变最少块数。
+        //> t.row("边长",new int[]{n,m}).var("width",width).step(START,"用短边作为宽度，旋转不改变最少块数。");
+        int height = Math.max(n, m); // 长边作为高度。
+        Deque<int[]> queue = new ArrayDeque<>(); // 按已用方块数量分层。
+        Set<Long> seen = new HashSet<>(); // 登记已访问的轮廓。
+        queue.addLast(new int[width]); // 初始各列高度均为零。
+        seen.add(0L); // 记录空轮廓。
+        int used = 0; // 尚未使用任何砖。
+        while (!queue.isEmpty()) { // 处理尚未扩展的轮廓。
+            int count = queue.size(); // 固定当前层的状态数。
+            //> t.var("used",used).var("本层数",count).step(READ,"固定当前层的状态数。");
+            for (int p = 0; p < count; ++p) { // 本层已用砖数相同。
+                int[] h = queue.removeFirst(); // 取出当前轮廓。
+                int x = 0; // 先假设首列最低。
+                for (int j = 1; j < width; ++j) { // 从左向右比较各列。
+                    if (h[j] < h[x]) { // 只有严格更低时才换列。
+                        x = j; // 保存最新最低列。
+                    }
+                }
+                int y = h[x]; // 找到最靠左的最低位置。
+                //> t.row("当前轮廓",h).focus(x).var("x",x).var("y",y).quiz("现在整个矩形铺满了吗？",y==height,"最低列达到总高度就全部铺满。").step(READ,"找到最靠左的最低位置。");
+                if (y == height) { // 所有列都已到顶。
+                    //< t.var("used",used).step(RETURN_FUNCTION,"首次铺满的层数最小。");
+                    return used; // 首次铺满的层数最小。
+                }
+                int limit = Math.min(width - x, height - y); // 检查右侧与上方的剩余空间。
+                for (int side = 1; side <= limit; ++side) { // 尝试所有可能的方块尺寸。
+                    if (h[x + side - 1] != y) { // 遇到更高的已铺列。
+                        break; // 更大的方块也会重叠。
+                    }
+                    int[] next = h.clone(); // 复制轮廓避免影响其他分支。
+                    for (int j = x; j < x + side; ++j) { // 更新覆盖范围。
+                        next[j] += side; // 每列都升高所选边长。
+                    }
+                    long code = 0; // 正向编码。
+                    long rev = 0; // 反向编码。
+                    for (int j = 0; j < width; ++j) { // 每列占四个二进制位。
+                        code = (code << 4) + next[j]; // 从左向右拼入高度。
+                        rev = (rev << 4) + next[width - j - 1]; // 从右向左拼入高度。
+                    }
+                    long key = Math.min(code, rev); // 合并两种镜像方向。
+                    if (!seen.contains(key)) { // 仅保留首次遇见的轮廓。
+                        seen.add(key); // 登记该状态。
+                        queue.addLast(next); // 加入下一层。
+                        //> t.row("新轮廓",next).range(x,x+side).var("边长",side).var("砖数",used+1).step(WRITE,"加入下一层。");
+                    }
+                }
+            }
+            ++used; // 进入多用一块砖的下一层。
+        }
+        //< t.step(RETURN_FUNCTION,"合法矩形总能用单位砖铺满。");
+        return -1; // 合法矩形总能用单位砖铺满。
+    }

@@ -1,0 +1,58 @@
+name=添加与搜索单词 - 数据结构设计 · 按长度分组逐位比较
+topics=进阶数据结构,字符串
+format=一行用空格分隔指令，+word 添加，?pattern 查询。输出查询结果列表，1 表示匹配，0 表示未匹配。无操作写 []。
+boundary=最多 30 项，词与模式长度在 1 至 12，点号仅用于查询，重复添加不影响匹配。
+template=public List<Integer> simulate(String[] ops) {\n    List<Integer> out = new ArrayList<>();\n    Map<Integer,List<String>> groups = new HashMap<>();\n    for (String t : ops) {\n        String w = t.substring(1);\n        if (t.charAt(0)=='+') {\n            groups.computeIfAbsent(w.length(),k->new ArrayList<>()).add(w);\n        } else {\n            boolean ok = false;\n            for (String word : groups.getOrDefault(w.length(),List.of())) {\n                int j = 0;\n                while (j<w.length() && (w.charAt(j)=='.' || w.charAt(j)==word.charAt(j))) {\n                    j++;\n                }\n                if (j==w.length()) {\n                    ok = true;\n                    break;\n                }\n            }\n            out.add(ok ? 1 : 0);\n        }\n    }\n    return out;\n}
+lc=211
+difficulty=2
+slug=design-add-and-search-words-data-structure
+scene=同时放入 a 和 ab，观察查询两个点时哪些单词根本无需比较。
+pre=每个点号严格占一位，只有等长单词可能匹配。
+idea=将新单词加入对应长度的列表，每次仅枚举同一长度组，逐位比较普通字母，点号无条件通过。
+proof=不同长度必然失败，等长时只要所有非点号位置都相同就满足定义。逐一检查所有可行词，因此不会遗漏。
+vars=groups 按长度保存已添加单词，w 为当前指令文本，word 为候选，j 记录连续通过的位数。
+invariant=比较到 j 时，之前所有位置均符合模式，j 达到词长表示整个词匹配。
+time=O(L+Σkm)。L 为输入总长，每组查询最多检查 k 个等长候选，各长 m。
+space=O(L)。单词归入各自的长度组，累计保存量不超过输入总长度。
+mistakes=点号不匹配空串，不能把更短的单词放入候选。
+pitch=我先用长度排除大量无关候选，再逐字核对同长度的词，点号只放行当前位置。
+case=+bad +dad +mad ?pad ?bad ?.ad ?b.. => [0, 1, 1, 1]
+case=?a +ab ?a ?.. => [0, 0, 1]
+case=+a +a ?. ?aa => [1, 0]
+case=[] => []
+run=String[] ops=in.words(); in.check(ops.length<=30,"最多 30 项。"); for(String t:ops) in.check(t.matches("[+][a-z]{1,12}") || t.matches("[?][a-z.]{1,12}"),"添加或查询格式有误。"); return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> simulate(String[] ops) { // 处理添加与通配查询。
+        //< __view.begin("").lane("ops", ARRAY, ops).show().step(START, "收集查询结果。");
+        List<Integer> out = new ArrayList<>(); // 收集查询结果。
+        Map<Integer,List<String>> groups = new HashMap<>(); // 用词长作索引。
+        for (String t : ops) { // 逐条处理指令。
+            String w = t.substring(1); // 去掉指令标记。
+            //> __view.begin("").scalar("w", w).scalar("t", t).show().quiz("本条文本有几个字母或点号？", w.length(), "去掉指令标记。").step(READ, "去掉指令标记。");
+            //< __view.begin("").scalar("t", t).scalar("w", w).show().step(COMPARE, "添加到当前词典。");
+            if (t.charAt(0)=='+') { // 添加到当前词典。
+                groups.computeIfAbsent(w.length(),k->new ArrayList<>()).add(w); // 只加入对应词长组。
+                //> __view.begin("").scalar("w", w).lane("groups", HASH, groups).show().step(INSERT, "只加入对应词长组。");
+            } else { // 按模式长度筛选。
+                boolean ok = false; // 默认无匹配。
+                for (String word : groups.getOrDefault(w.length(),List.of())) { // 枚举同长度候选。
+                    int j = 0; // 从第一位开始。
+                    //> __view.begin("").scalar("word", word).scalar("w", w).scalar("j", j).show().step(WRITE, "从第一位开始。");
+                    while (j<w.length() && (w.charAt(j)=='.' || w.charAt(j)==word.charAt(j))) { // 点号或相同字母都通过。
+                        j++; // 下一位继续。
+                        //> __view.begin("").lane("word", STRING, word, "j", j).lane("w", STRING, w, "j", j).scalar("j", j).show().step(MOVE_POINTER, "下一位继续。");
+                    }
+                    if (j==w.length()) { // 所有位置均匹配。
+                        ok = true; // 确定存在完整匹配。
+                        //> __view.begin("").scalar("ok", ok).scalar("word", word).scalar("w", w).show().step(WRITE, "确定存在完整匹配。");
+                        break; // 无需其他单词。
+                    }
+                }
+                out.add(ok ? 1 : 0); // 把匹配结果转成数字。
+                //> __view.begin("").scalar("w", w).scalar("ok", ok).lane("out", RESULT, out).show().step(WRITE, "把匹配结果转成数字。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "交回全部查询记录。");
+        return out; // 交回全部查询记录。
+    }

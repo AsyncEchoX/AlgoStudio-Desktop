@@ -1,0 +1,81 @@
+name=铺瓷砖 · 行位图与面积界限回溯
+topics=技巧,递归与回溯
+lc=1240
+slug=tiling-a-rectangle-with-the-fewest-squares
+difficulty=3
+format=第一行输入边长 n，第二行输入边长 m，输出无缝铺满矩形的最少正方形块数。
+scene=把左上角两行前三格用二进制位表示，尝试在第一行的首个空格放一块大砖，看看能否避开下一行已铺的砖。
+pre=每行用一个整数记录已占位置。选定左上角和边长后，用连续的一段二进制位同时检查每行是否有重叠。
+idea=从第一行第一个空位开始，压入每个能放下的正方形对应的新布局。先探索大砖方案以取得较小的已知上界，用剩余空位数判断是否还可能改进。
+proof=首个空格的上方和左侧均无空位，覆盖它的砖只能以它为左上角。依次试探所有尺寸直到发生冲突即已穷尽选择。每块至多覆盖剩余高度与宽度中较小者的平方格，若剩余名额不够铺满就不可能改善当前答案。
+vars=state 的前 height 项为各行位图，末项记录块数，r 和 c 定位首个空格，mask 是一行将要占据的位置，best 为已知上界。
+invariant=栈内每个布局均无重叠和越界，弹出布局时，所有有望改进答案的后续铺法仍会被枚举。
+time=O(Bwh)，B 为搜索布局数，最坏呈指数增长。每轮至多尝试 w 个边长，每次检查及复制至多 h 行。
+space=O(w²h²)，最多深入 wh 层，每层保留至多 w 个含 h 行的候选。
+boundary=一行或一列只需单位砖，初始上界已经最优。只差一格时仍可用单位砖补全。
+mistakes=不能只试能放下的最大正方形。较小的砖有时可以在剩余区域拼出更节省的布局。
+pitch=我先给每个空格预留一块单位砖，再按首个空格枚举方块。每次排除重叠和不可能改善答案的选择，保留最少块数。
+template=public int tilingRectangle(int n, int m) {\n    int width = Math.min(n, m);\n    int height = Math.max(n, m);\n    Deque<int[]> stack = new ArrayDeque<>();\n    stack.addLast(new int[height + 1]);\n    int full = (1 << width) - 1;\n    int best = width * height;\n    while (!stack.isEmpty()) {\n        int[] state = stack.removeLast();\n        int used = state[height];\n        int r = 0;\n        while (r < height && state[r] == full) {\n            ++r;\n        }\n        if (r == height) {\n            best = Math.min(best, used);\n        } else {\n            int empty = 0;\n            for (int j = r; j < height; ++j) {\n                empty += width - Integer.bitCount(state[j]);\n            }\n            int sideMax = Math.min(width, height - r);\n            if ((best - used - 1) * sideMax * sideMax >= empty) {\n                int c = 0;\n                while ((state[r] & (1 << c)) != 0) {\n                    ++c;\n                }\n                int limit = Math.min(width - c, height - r);\n                for (int side = 1; side <= limit; ++side) {\n                    int mask = ((1 << side) - 1) << c;\n                    boolean free = true;\n                    for (int j = r; j < r + side; ++j) {\n                        if ((state[j] & mask) != 0) {\n                            free = false;\n                        }\n                    }\n                    if (!free) {\n                        break;\n                    }\n                    int[] next = state.clone();\n                    for (int j = r; j < r + side; ++j) {\n                        next[j] |= mask;\n                    }\n                    next[height] = used + 1;\n                    stack.addLast(next);\n                }\n            }\n        }\n    }\n    return best;\n}
+case=2|3 => 3
+case=5|8 => 5
+case=11|13 => 6
+case=4|4 => 1
+case=1|7 => 7
+run=int a=in.range(in.num(),1,13); int b=in.range(in.num(),1,13); return s.tilingRectangle(a, b);
+%%
+    public int tilingRectangle(int n, int m) { // 行位图与面积界限回溯。
+        int width = Math.min(n, m); // 用短边作为宽度，旋转不改变最少块数。
+        //> t.row("边长",new int[]{n,m}).var("width",width).step(START,"用短边作为宽度，旋转不改变最少块数。");
+        int height = Math.max(n, m); // 长边作为高度。
+        Deque<int[]> stack = new ArrayDeque<>(); // 用栈代替递归调用。
+        stack.addLast(new int[height + 1]); // 从空白矩形开始。
+        int full = (1 << width) - 1; // 所有列的位均为一。
+        int best = width * height; // 每格各用一块一定可行。
+        while (!stack.isEmpty()) { // 继续深度优先探索。
+            int[] state = stack.removeLast(); // 先尝试最后压入的大砖方案。
+            int used = state[height]; // 末项单独存放已用块数。
+            int r = 0; // 从第一行开始找空格。
+            while (r < height && state[r] == full) { // 跳过已满的行。
+                ++r; // 检查下一行。
+            }
+            //< t.row("各行位图",Arrays.copyOf(state,height)).var("已用",used).var("best",best).quiz("所有行都已填满吗？",r==height,"首个未铺满行的编号等于高度才表示完成。").step(COMPARE,"检查是否完成铺砖。");
+            if (r == height) { // 检查是否完成铺砖。
+                best = Math.min(best, used); // 记录更好的完整方案。
+                //> t.var("best",best).step(UPDATE_VARIABLE,"记录更好的完整方案。");
+            } else { // 还有未覆盖的格子。
+                int empty = 0; // 计算空格总数。
+                for (int j = r; j < height; ++j) { // 遍历剩下各行。
+                    empty += width - Integer.bitCount(state[j]); // 从整行扣除已占用的格子。
+                }
+                int sideMax = Math.min(width, height - r); // 任意后续砖的边长不超过这个值。
+                if ((best - used - 1) * sideMax * sideMax >= empty) { // 若剩余名额足够，继续尝试改善答案。
+                    int c = 0; // 从最左一列寻找空位。
+                    while ((state[r] & (1 << c)) != 0) { // 检查第几位还未被占领。
+                        ++c; // 向右移动一列。
+                    }
+                    int limit = Math.min(width - c, height - r); // 基于左上角限制本块的边长。
+                    for (int side = 1; side <= limit; ++side) { // 依次加大尺寸。
+                        int mask = ((1 << side) - 1) << c; // 将连续一段位对准起始列。
+                        boolean free = true; // 暂未发现冲突。
+                        for (int j = r; j < r + side; ++j) { // 检查每个受影响的行。
+                            if ((state[j] & mask) != 0) { // 检测到重叠。
+                                free = false; // 当前尺寸已放不下。
+                            }
+                        }
+                        if (!free) { // 同一角落放更大的砖仍会冲突。
+                            break; // 结束尺寸试探。
+                        }
+                        int[] next = state.clone(); // 保留当前布局供其他尺寸使用。
+                        for (int j = r; j < r + side; ++j) { // 更新每一行的位图。
+                            next[j] |= mask; // 标为已铺砖。
+                        }
+                        next[height] = used + 1; // 累加砖数。
+                        stack.addLast(next); // 压入合法布局。
+                        //> t.row("新布局",Arrays.copyOf(next,height)).range(r,r+side).var("起点列",c).var("边长",side).step(WRITE,"压入合法布局。");
+                    }
+                }
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

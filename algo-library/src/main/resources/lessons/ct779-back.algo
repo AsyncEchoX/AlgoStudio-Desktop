@@ -1,0 +1,60 @@
+name=复写零 · 虚拟尾部逆写
+topics=数组与双指针
+format=输入一行空格分隔的整数。方法原地修改数组，入口输出更新后的数组。
+lc=1089
+slug=duplicate-zeros
+difficulty=1
+boundary=数组长度为 1 至 32，元素为 0 至 9 的整数。只复写原来的零，新增零不再重复处理。若末尾只剩一格，第二个零会被截掉。
+scene=把扩展后落在数组外的零也画出来，检查它虽不写入却为何仍占一个虚拟位置。
+pre=复写只会把后面的元素向右推，逆向写不会覆盖尚未读的原元素。
+idea=统计零数得到虚拟末下标，再倒序读取原数组。非零写一次，零写两次，超出真实范围的写入只移动指针。
+proof=逆写前剩余虚拟长度等于未读前缀展开后的长度，因此写位置不早于读位置。每次消耗当前元素对应的全部位置，最终保留下来的恰是展开序列前 n 项。
+vars=write 是下一个虚拟写入位置，i 是原串下标，copies 表示需要写几次。
+invariant=已经处理的后缀都位于对应的最终位置，原数组未读部分保持完整。
+time=O(n)。每个位置扫描两次，最多产生两次写入尝试。
+space=O(1)。只维护虚拟位置和少量循环变量。
+mistakes=虚拟位置超过末尾时也必须减一，否则实际写入会错位。
+pitch=我先算出完整展开后有多长，倒着往原数组里写，落在范围外的内容直接舍去。
+template=public void duplicateZeros(int[] nums) {\n    int n = nums.length;\n    int write = n - 1;\n    for (int i = 0; i < n; ++i) {\n        if (nums[i] == 0) {\n            write += 1;\n        }\n    }\n    for (int i = n - 1; i >= 0; --i) {\n        int x = nums[i];\n        int copies = x == 0 ? 2 : 1;\n        for (int j = 0; j < copies; ++j) {\n            if (write < n) {\n                nums[write] = x;\n            }\n            write -= 1;\n        }\n    }\n    return;\n}
+case=1 0 2 3 0 4 5 => [1, 0, 0, 2, 3, 0, 0]
+case=1 2 3 => [1, 2, 3]
+case=0 => [0]
+case=0 0 1 => [0, 0, 0]
+case=1 0 2 0 => [1, 0, 0, 2]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=32,"数组长度无效。"); for(int x:a) in.range(x,0,9); s.duplicateZeros(a); return a;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public void duplicateZeros(int[] nums) { // 统计零数得到虚拟末下标，再倒序读取原数组。非零写一次，零写两次，超出真实范围的写入只移动指针。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "把扩展后落在数组外的零也画出来，检查它虽不写入却为何仍占一个虚拟位置。");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int write = n - 1; // 先按不复写估计末位置。
+        //> __view.begin("").scalar("write",write).show().step(UPDATE_VARIABLE, "先按不复写估计末位置。");
+        for (int i = 0; i < n; ++i) { // 统计全部原始零。
+        //> __view.begin("").lane("nums",ARRAY,nums,"i",i).show().step(ENTER_LOOP, "统计全部原始零。");
+            //< __view.begin("").lane("nums",ARRAY,nums,"i",i).show().step(COMPARE, "每个原始零多占一格。");
+            if (nums[i] == 0) { // 每个原始零多占一格。
+                write += 1; // 增加虚拟长度。
+                //> __view.begin("").scalar("write",write).show().step(UPDATE_VARIABLE, "增加虚拟长度。");
+            }
+        }
+        for (int i = n - 1; i >= 0; --i) { // 从右向左处理原始元素。
+        //> __view.begin("").lane("nums",ARRAY,nums,"i",i).scalar("write",write).show().step(ENTER_LOOP, "从右向左处理原始元素。");
+            int x = nums[i]; // 先读出原值。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "先读出原值。");
+            int copies = x == 0 ? 2 : 1; // 零要写两次。
+            //> __view.begin("").scalar("copies",copies).show().step(UPDATE_VARIABLE, "零要写两次。");
+            for (int j = 0; j < copies; ++j) { // 逐份放回。
+            //> __view.begin("").scalar("j",j).scalar("write",write).show().step(ENTER_LOOP, "逐份放回。");
+                //< __view.begin("").scalar("write",write).scalar("n",n).show().step(COMPARE, "虚拟位置在真实范围内吗？");
+                if (write < n) { // 虚拟位置在真实范围内吗？
+                    nums[write] = x; // 写入目标位置。
+                    //> __view.begin("").lane("nums",ARRAY,nums,"write",write).scalar("x",x).show().step(WRITE, "写入目标位置。");
+                }
+                write -= 1; // 无论是否截断都消耗一个位置。
+                //> __view.begin("").scalar("write",write).show().step(UPDATE_VARIABLE, "无论是否截断都消耗一个位置。");
+            }
+        }
+        //< __view.begin("").lane("nums",ARRAY,nums).show().step(RETURN_FUNCTION, "原地写入完成。");
+        return; // 原地写入完成。
+    }

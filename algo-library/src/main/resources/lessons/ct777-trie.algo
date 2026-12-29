@@ -1,0 +1,84 @@
+name=添加与搜索单词 - 数据结构设计 · 字典树按层展开候选
+topics=进阶数据结构,字符串
+format=一行用空格分隔指令，+word 添加，?pattern 查询。输出查询结果列表，1 表示匹配，0 表示未匹配。无操作写 []。
+boundary=最多 30 项，词与模式长度在 1 至 12，点号仅用于查询，重复添加不影响匹配。
+template=public List<Integer> simulate(String[] ops) {\n    List<Integer> out = new ArrayList<>();\n    List<int[]> next = new ArrayList<>();\n    next.add(new int[26]);\n    Set<Integer> end = new HashSet<>();\n    for (String t : ops) {\n        String w = t.substring(1);\n        if (t.charAt(0)=='+') {\n            int u = 0;\n            for (char c : w.toCharArray()) {\n                int k = c-'a';\n                if (next.get(u)[k]==0) {\n                    next.get(u)[k] = next.size();\n                    next.add(new int[26]);\n                }\n                u = next.get(u)[k];\n            }\n            end.add(u);\n        } else {\n            List<Integer> active = new ArrayList<>(List.of(0));\n            for (char c : w.toCharArray()) {\n                List<Integer> layer = new ArrayList<>();\n                int lo = c=='.' ? 0 : c-'a';\n                int hi = c=='.' ? 26 : lo+1;\n                for (int u : active) {\n                    for (int k=lo;k<hi;k++) {\n                        int v = next.get(u)[k];\n                        if (v!=0) {\n                            layer.add(v);\n                        }\n                    }\n                }\n                active = layer;\n            }\n            boolean ok = false;\n            for (int u : active) {\n                if (end.contains(u)) {\n                    ok = true;\n                    break;\n                }\n            }\n            out.add(ok ? 1 : 0);\n        }\n    }\n    return out;\n}
+lc=211
+difficulty=2
+slug=design-add-and-search-words-data-structure
+scene=观察 .ad 的首个点号怎样同时保留三种不同开头，末尾再检查完整单词。
+pre=每个前缀只对应字典树的一个节点，共享前缀不必重复存储。
+idea=逐字扩展字典树并标记词尾。查询从根集合开始，普通字母只走同名边，点号允许走任意边。最后寻找带词尾标记的节点。
+proof=每步展开后节点恰好对应匹配当前模式前缀的所有词典前缀。最后要求词尾标记，便同时保证长度一致和逐位匹配。
+vars=next 保存每个编号的孩子表，end 标记词尾，active 保存当前层所有可能编号，u 为正在处理的节点。
+invariant=处理模式前 i 位后，active 只包含深度 i 且对应前缀满足全部已读条件的节点。
+time=O(L+ΣV)。字母表固定，L 为指令总长度，V 为每次查询实际访问的节点数。
+space=O(26L)。最坏每个字母都建立一个带二十六个分支槽的新节点。
+mistakes=只匹配到中间前缀不能返回成功，必须确认末节点也标记过完整词。
+pitch=我让点号同时沿所有现有边前进，普通字符收窄候选，最后检查是否到达一个完整单词。
+case=+bad +dad +mad ?pad ?bad ?.ad ?b.. => [0, 1, 1, 1]
+case=?a +ab ?a ?.. => [0, 0, 1]
+case=+a +a ?. ?aa => [1, 0]
+case=[] => []
+run=String[] ops=in.words(); in.check(ops.length<=30,"最多 30 项。"); for(String t:ops) in.check(t.matches("[+][a-z]{1,12}") || t.matches("[?][a-z.]{1,12}"),"添加或查询格式有误。"); return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> simulate(String[] ops) { // 处理添加与通配查询。
+        //< __view.begin("").lane("ops", ARRAY, ops).show().step(START, "收集查询结果。");
+        List<Integer> out = new ArrayList<>(); // 收集查询结果。
+        List<int[]> next = new ArrayList<>(); // 节点编号从零起。
+        next.add(new int[26]); // 建立根，零边表示不存在。
+        Set<Integer> end = new HashSet<>(); // 单独标记词尾。
+        for (String t : ops) { // 逐条处理指令。
+            String w = t.substring(1); // 去掉指令标记。
+            //> __view.begin("").scalar("w", w).scalar("t", t).show().quiz("本条文本有几个字母或点号？", w.length(), "去掉指令标记。").step(READ, "去掉指令标记。");
+            //< __view.begin("").scalar("t", t).scalar("w", w).show().step(COMPARE, "添加到当前词典。");
+            if (t.charAt(0)=='+') { // 添加到当前词典。
+                int u = 0; // 每次从根开始插入。
+                for (char c : w.toCharArray()) { // 逐字建立路径。
+                    int k = c-'a'; // 确定分支编号。
+                    //> __view.begin("").scalar("k", k).scalar("u", u).scalar("c", c).show().step(WRITE, "确定分支编号。");
+                    if (next.get(u)[k]==0) { // 仅缺失时建新节点。
+                        next.get(u)[k] = next.size(); // 为新孩子指定编号。
+                        next.add(new int[26]); // 初始化新节点的分支。
+                    }
+                    u = next.get(u)[k]; // 进入下一层。
+                    //> __view.begin("").scalar("u", u).scalar("c", c).show().step(MOVE_POINTER, "进入下一层。");
+                }
+                end.add(u); // 标记单词终点。
+                //> __view.begin("").lane("end", HASH, end).scalar("u", u).show().step(INSERT, "标记单词终点。");
+            } else { // 查询已有单词。
+                List<Integer> active = new ArrayList<>(List.of(0)); // 空前缀仅匹配根。
+                //> __view.begin("").lane("active", ARRAY, active).scalar("w", w).show().step(WRITE, "空前缀仅匹配根。");
+                for (char c : w.toCharArray()) { // 逐层推进。
+                    List<Integer> layer = new ArrayList<>(); // 收集下一层可能位置。
+                    int lo = c=='.' ? 0 : c-'a'; // 点号从第一条边开始。
+                    int hi = c=='.' ? 26 : lo+1; // 普通字母只检查一条边。
+                    //> __view.begin("").scalar("lo", lo).scalar("hi", hi).scalar("c", c).lane("active", ARRAY, active).show().step(WRITE, "普通字母只检查一条边。");
+                    for (int u : active) { // 从每个可能节点出发。
+                        for (int k=lo;k<hi;k++) { // 检查允许的边。
+                            int v = next.get(u)[k]; // 取边的终点。
+                            if (v!=0) { // 存在匹配孩子。
+                                layer.add(v); // 加入下一层。
+                                //> __view.begin("").lane("layer", ARRAY, layer).scalar("v", v).scalar("u", u).show().step(INSERT, "加入下一层。");
+                            }
+                        }
+                    }
+                    active = layer; // 转向新候选集合。
+                    //> __view.begin("").lane("active", ARRAY, active).scalar("c", c).show().step(WRITE, "转向新候选集合。");
+                }
+                boolean ok = false; // 尚未确认完整单词。
+                for (int u : active) { // 检查末层是否有词尾。
+                    if (end.contains(u)) { // 找到完整词。
+                        ok = true; // 本次查询成功。
+                        //> __view.begin("").scalar("ok", ok).scalar("u", u).lane("end", HASH, end).show().step(WRITE, "本次查询成功。");
+                        break; // 不需要更多命中。
+                    }
+                }
+                out.add(ok ? 1 : 0); // 把匹配结果转成数字。
+                //> __view.begin("").scalar("w", w).scalar("ok", ok).lane("out", RESULT, out).show().step(WRITE, "把匹配结果转成数字。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "交回全部查询记录。");
+        return out; // 交回全部查询记录。
+    }

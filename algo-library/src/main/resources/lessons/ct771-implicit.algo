@@ -1,0 +1,61 @@
+name=跳跃游戏 IV · 隐式图逐点检查
+topics=图论,哈希表
+format=一行输入空格分隔的整数数组。输出最少跳跃步数。
+lc=1345
+slug=jump-game-iv
+difficulty=3
+boundary=数组长度为 1 至 24，元素是三十二位有符号整数。可以向左或向右跳，不能跳出数组。长度为一时起点即终点，答案为零。
+scene=从每个位置出发遍历候选下标，检查相邻与同值两种条件怎样共同定义一条边。
+pre=无权图中按队列先后扩展，第一次发现顶点时步数最少，无须实际保存所有边。
+idea=起点入队，每次取出下标后扫描所有未见位置，用相邻或同值条件判断是否可以一步到达。
+proof=每对下标的判断与跳跃规则完全一致，因此每条合法路线都在隐式图中。队列按距离递增扩展，首次到达目标前所有更短的路线已经处理，结果必最短。
+vars=i 是当前出发位置，j 枚举终点，q 保存待展开的位置，dist 以步数加一记录已访问下标。
+invariant=所有入队下标都已记录最短步数，不会因其他路径再次入队。
+time=O(n²)。每个下标至多出队一次，每次都检查全部 n 个候选。
+space=O(n)。只保存队列和距离数组，不存整张邻接表。
+mistakes=不能只查右边的下标，有时需要先向左跳一步再利用同值通道。
+pitch=我直接按规则判断两个位置能否相连，用广搜逐层找最后下标，不额外构造所有边。
+template=public int minJumps(int[] nums) {\n    int n = nums.length;\n    Deque<Integer> q = new ArrayDeque<>();\n    int[] dist = new int[n];\n    dist[0] = 1;\n    q.addLast(0);\n    while (!q.isEmpty()) {\n        int i = q.removeFirst();\n        if (i == n - 1) {\n            return dist[i] - 1;\n        }\n        for (int j = 0; j < n; ++j) {\n            if (dist[j] == 0 && (Math.abs(i - j) == 1 || nums[i] == nums[j])) {\n                dist[j] = dist[i] + 1;\n                q.addLast(j);\n            }\n        }\n    }\n    return -1;\n}
+case=100 -23 -23 404 100 23 23 23 3 404 => 3
+case=7 => 0
+case=7 1 7 => 1
+case=1 2 3 => 2
+case=1 1 1 1 => 1
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=24,"数组长度无效。"); return s.minJumps(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minJumps(int[] nums) { // 起点入队，每次取出下标后扫描所有未见位置，用相邻或同值条件判断是否可以一步到达。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "从每个位置出发遍历候选下标，检查相邻与同值两种条件怎样共同定义一条边。");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        Deque<Integer> q = new ArrayDeque<>(); // 准备按距离扩展。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "准备按距离扩展。");
+        int[] dist = new int[n]; // 用零表示尚未发现。
+        //> __view.begin("").lane("dist",DP,dist).show().step(UPDATE_VARIABLE, "用零表示尚未发现。");
+        dist[0] = 1; // 起点已知，实际距离为零。
+        //> __view.begin("").lane("dist",DP,dist).show().step(WRITE, "起点已知，实际距离为零。");
+        q.addLast(0); // 首先加入起点。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "首先加入起点。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int i = q.removeFirst(); // 取出最早加入的位置。
+            //> __view.begin("").lane("q",QUEUE,q).scalar("i",i).show().step(DEQUEUE, "取出最早加入的位置。");
+            //< __view.begin("").scalar("i",i).scalar("n",n).show().step(COMPARE, "是否已到终点？");
+            if (i == n - 1) { // 是否已到终点？
+                //< __view.begin("").lane("dist",DP,dist,"i",i).show().step(RETURN_FUNCTION, "还原实际最少步数。");
+                return dist[i] - 1; // 还原实际最少步数。
+            }
+            for (int j = 0; j < n; ++j) { // 检查每个待选下标。
+            //> __view.begin("").lane("nums",ARRAY,nums,"i",i,"j",j).show().step(ENTER_LOOP, "检查每个待选下标。");
+                //< __view.begin("").lane("nums",ARRAY,nums,"i",i,"j",j).show().step(COMPARE, "未访问且满足任一跳转条件。");
+                if (dist[j] == 0 && (Math.abs(i - j) == 1 || nums[i] == nums[j])) { // 未访问且满足任一跳转条件。
+                    dist[j] = dist[i] + 1; // 首次到达只增加一步。
+                    //> __view.begin("").lane("dist",DP,dist,"i",i,"j",j).show().step(WRITE, "首次到达只增加一步。");
+                    q.addLast(j); // 留待下一层扩展。
+                    //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "留待下一层扩展。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("n",n).show().step(RETURN_FUNCTION, "防御性处理不可达的情况。");
+        return -1; // 防御性处理不可达的情况。
+    }

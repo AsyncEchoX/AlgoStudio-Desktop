@@ -112,6 +112,8 @@ final class TeachingSource {
             case "ct727-cycle-entry" -> "cycle-entry";
             case "ct727-cycle-entry-set" -> "cycle-entry-set";
             case "ct727-cycle-entry-length" -> "cycle-entry-length";
+            case "ct776-lca" -> "lca";
+            case "ct776-lca-parent" -> "lca-parent";
             default -> id;
         };
     }

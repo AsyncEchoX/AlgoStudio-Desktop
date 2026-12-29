@@ -1,0 +1,66 @@
+name=树节点的第 K 个祖先 · 二进制倍增跳转
+topics=进阶数据结构
+format=首行父节点数组，根的父编号为 −1。次行以分号分隔查询，每组输入节点和步数。输出祖先编号列表。
+boundary=节点数 n 为 1 至 40，编号从 0 至 n−1。父指针必须构成一棵树。查询 1 至 20 组，k 在 1 至 n。
+template=public int[] ancestors(int[] parent,int[][] queries) {\n    int[] out = new int[queries.length];\n    int n = parent.length;\n    int levels = 1;\n    while ((1L<<levels)<=n) {\n        levels++;\n    }\n    int[][] up = new int[levels][n];\n    up[0] = parent.clone();\n    for (int b=1;b<levels;b++) {\n        for (int v=0;v<n;v++) {\n            int mid = up[b-1][v];\n            up[b][v] = mid<0 ? -1 : up[b-1][mid];\n        }\n    }\n    for (int i=0;i<queries.length;i++) {\n        int u = queries[i][0];\n        int k = queries[i][1];\n        int b = 0;\n        while (k>0 && u>=0) {\n            if ((k&1)!=0) {\n                u = up[b][u];\n            }\n            k >>= 1;\n            b++;\n        }\n        out[i] = u;\n    }\n    return out;\n}
+lc=1483
+difficulty=3
+slug=kth-ancestor-of-a-tree-node
+scene=把三步拆成一步和两步，观察第二次跳转为何从第一次到达的节点出发。
+pre=向上走两倍距离等于连续走两次相同距离，前提是中间节点存在。
+idea=预处理每个节点向上走二的各次幂的祖先。按位扫描 k，某位为一就从当前位置按该位权向上跳。
+proof=倍增表首行是原父节点，后续各行由前一行连续跳两次得到。二进制位权之和正是所需边数，任何一步越界都意味着祖先不存在。
+vars=up 的第 b 行对应二的 b 次方步，u 是当前节点，k 保存尚未处理的高位。
+invariant=每次处理下一位前，u 恰好已上移所有已选低位代表的步数。
+time=O((n+q)log n)。预处理 n 行节点信息并处理 q 组查询。
+space=O(n log n)。保存每个节点的各级祖先，另需 q 项输出。
+mistakes=负一不能再当下标访问。即使 k 恰好是二的幂，也需覆盖其最高位。
+pitch=我预先算好按二次幂跳跃的结果，再把每个查询拆成至多对数次小查询。
+case=-1 0 0 1 1 2 2|3 1;5 2;6 3 => [1, 0, -1]
+case=-1|0 1 => [-1]
+case=-1 2 0|1 2;2 1 => [0, 0]
+run=int[] a=in.ints(); int n=a.length; in.check(n>=1 && n<=40 && a[0]==-1,"根的父编号应为 -1，长度 1 至 40。"); for(int i=1;i<n;i++) in.range(a[i],0,n-1); for(int i=1;i<n;i++){ int u=i; for(int t=0;t<n && u!=-1;t++) u=a[u]; in.check(u==-1,"父指针存在环。"); } int[][] q=in.grid(); in.check(q.length>=1 && q.length<=20,"需要 1 至 20 组查询。"); for(int[] p:q) in.check(p.length==2 && p[0]>=0 && p[0]<n && p[1]>=1 && p[1]<=n,"需要有效节点与步数。"); return s.ancestors(a,q);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] ancestors(int[] parent,int[][] queries) { // 处理多组祖先查询。
+        //< __view.begin("").lane("parent", ARRAY, parent).grid("queries", queries).show().step(START, "每组对应一个输出。");
+        int[] out = new int[queries.length]; // 每组对应一个输出。
+        int n = parent.length; // 确定最大可能步数。
+        int levels = 1; // 至少记录一步。
+        while ((1L<<levels)<=n) { // 确保覆盖所有查询高位。
+            levels++; // 新增一级。
+            //> __view.begin("").scalar("levels", levels).scalar("n", n).show().step(WRITE, "新增一级。");
+        }
+        int[][] up = new int[levels][n]; // 建立跳转表。
+        up[0] = parent.clone(); // 首行为直接父节点。
+        //> __view.begin("").grid("up", up).show().step(WRITE, "首行为直接父节点。");
+        for (int b=1;b<levels;b++) { // 从短距离到长距离。
+            for (int v=0;v<n;v++) { // 逐节点计算。
+                int mid = up[b-1][v]; // 取走完一半的中间点。
+                //> __view.begin("").scalar("mid", mid).scalar("b", b).scalar("v", v).show().step(READ, "取走完一半的中间点。");
+                up[b][v] = mid<0 ? -1 : up[b-1][mid]; // 再跳相同距离。
+                //> __view.begin("").grid("up", up).scalar("b", b).scalar("v", v).show().step(WRITE, "再跳相同距离。");
+            }
+        }
+        for (int i=0;i<queries.length;i++) { // 处理当前查询。
+            int u = queries[i][0]; // 取出起始节点。
+            //> __view.begin("").scalar("u", u).scalar("i", i).show().step(READ, "取出起始节点。");
+            int k = queries[i][1]; // 取出上移步数。
+            //> __view.begin("").scalar("u", u).scalar("i", i).scalar("k", k).show().quiz("本组要走多少步？", k, "取出上移步数。").step(READ, "取出上移步数。");
+            int b = 0; // 从最低位开始。
+            while (k>0 && u>=0) { // 仅在节点存在时继续。
+                //< __view.begin("").scalar("k", k).scalar("b", b).scalar("u", u).show().step(COMPARE, "本位为一时执行跳跃。");
+                if ((k&1)!=0) { // 本位为一时执行跳跃。
+                    u = up[b][u]; // 跳过当前位权的距离。
+                    //> __view.begin("").scalar("u", u).scalar("b", b).grid("up", up).show().step(MOVE_POINTER, "跳过当前位权的距离。");
+                }
+                k >>= 1; // 移除最低位。
+                b++; // 提高跳跃级别。
+                //> __view.begin("").scalar("k", k).scalar("b", b).scalar("u", u).show().step(WRITE, "提高跳跃级别。");
+            }
+            out[i] = u; // 记录本次祖先或负一。
+            //> __view.begin("").lane("out", RESULT, out, "i", i).scalar("u", u).show().step(WRITE, "记录本次祖先或负一。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "按原顺序交付。");
+        return out; // 按原顺序交付。
+    }

@@ -2169,6 +2169,26 @@ public final class RandomInputs {
             case "ct766-count" -> { int k=pick(1,6); yield "(".repeat(k)+"1"+")".repeat(k); }
             case "ct767-heap" -> lines(pick(1,3),"1 2;1 3;1 4;2 0;1 7;0 0;0 0");
             case "ct768-single" -> "1 0 3;2 0 8;3 1 "+pick(1,9)+";0 1 0;4 0 0;0 0 0";
+            case "ct774-root" -> number(1,500);
+            case "ct775-greedy" -> {
+                String[] blocks={"a","A","2","aaa","BBBB","11111","!!","."};
+                StringBuilder value=new StringBuilder();
+                for(int i=0,n=pick(1,9);i<n;i++)value.append(blocks[pick(0,blocks.length-1)]);
+                yield value.toString();
+            }
+            case "ct778-table" -> {
+                int[] a=new int[length()];
+                a[1]=1;
+                for(int i=2;i<a.length;i++)a[i]=a[i-1]+pick(1,3);
+                yield line(a);
+            }
+            case "ct780-skyline" -> lines(pick(2,7),pick(2,8));
+            case "ct771-groups" -> line(values(length(),-2,2));
+            case "ct772-max" -> line(shuffle(IntStream.rangeClosed(1,length()).toArray()));
+            case "ct779-back" -> line(values(length(),0,3));
+            case "ct773-lift" -> lines("-1 0 0 1 2 4",pick(1,5)+" 1;5 "+pick(1,5));
+            case "ct776-lca" -> sample("lca");
+            case "ct777-trie" -> "+ab +abc ?a. ?.. ?"+word("ab.",3)+" +b ?.b";
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }
