@@ -1,0 +1,64 @@
+name=钥匙和房间 · 反复扩充可进入集合
+topics=图论
+format=首行输入房间数 n，其后依次输入每个房间的钥匙编号，每个房间占一行，多个编号用空格分隔。没有钥匙写 []。输出 true 或 false。
+lc=841
+slug=keys-and-rooms
+difficulty=2
+boundary=房间数为 1 至 16，钥匙编号为 0 至 n−1。一个房间内的钥匙互不重复，不同房间可以含相同钥匙。
+scene=让钥匙顺序指向 3、2、1，观察为何按编号检查一轮仍然不够。
+pre=能进入的房间集合只会增长。若一整轮都没有得到新房间，就不可能再扩展。
+idea=反复扫描已标记房间的全部钥匙。若它们指向未标记的房间就补上标记。一整轮无变化时检查能否覆盖全部房间。
+proof=每个新增标记都由可达房间的钥匙产生，必定正确。终止时已标记集合包含起点并对所有可用钥匙封闭，故按路径长度归纳可以覆盖全部可达房间。
+vars=seen 表示能否进入，changed 记录本轮有没有新发现，count 只在首次发现时增加。
+invariant=每一轮开始时所有旧标记仍保留，至少已覆盖用不超过上一轮数把钥匙就能进入的房间。
+time=O(n(n+K))。每轮检查至多 n 间房与 K 把钥匙，每个有变化的轮次至少新增一间房。
+space=O(n)。只保存访问标记和少量循环变量，无须队列。
+mistakes=不能直接汇总全体房间的钥匙。被锁在不可达房间内的钥匙无法使用。
+pitch=我用轮次让已获得的钥匙不断扩充能进入的房间，直到一轮没有任何变化。省去队列的代价是反复检查旧钥匙。
+template=public boolean canVisitAllRooms(int[][] rooms) {\n    int n = rooms.length;\n    int[] seen = new int[n];\n    seen[0] = 1;\n    int count = 1;\n    boolean changed = true;\n    while (changed) {\n        changed = false;\n        for (int u = 0; u < n; ++u) {\n            if (seen[u] == 1) {\n                for (int v : rooms[u]) {\n                    if (seen[v] == 0) {\n                        seen[v] = 1;\n                        count += 1;\n                        changed = true;\n                    }\n                }\n            }\n        }\n    }\n    return count == n;\n}
+case=4|1|2|3|[] => true
+case=1|[] => true
+case=3|1|0|[] => false
+case=4|1 3|3 0 1|2|0 => false
+case=4|3|[]|1|2 => true
+run=int n = in.range(in.num(), 1, 16); int[][] rooms = new int[n][]; for (int i = 0; i < n; ++i) { rooms[i] = in.ints(); Set<Integer> keys = new HashSet<>(); for (int x : rooms[i]) in.check(keys.add(in.range(x, 0, n-1)), "同一房间的钥匙不能重复。"); } return s.canVisitAllRooms(rooms);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canVisitAllRooms(int[][] rooms) { // 反复扫描已标记房间的全部钥匙。若它们指向未标记的房间就补上标记。一整轮无变化时检查能否覆盖全部房间。
+        //< __view.begin("").lane("rooms",ARRAY,rooms).show().quiz("输入数组长度是多少？", rooms.length, "按输入顺序逐个计数。").step(START, "让钥匙顺序指向 3、2、1，观察为何按编号检查一轮仍然不够。");
+        int n = rooms.length; // 读取元素个数。
+        //> __view.begin("").lane("rooms",ARRAY,rooms).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] seen = new int[n]; // 初始未检查任何房间。
+        //> __view.begin("").lane("rooms",ARRAY,rooms).lane("seen",ARRAY,seen).show().step(UPDATE_VARIABLE, "初始未检查任何房间。");
+        seen[0] = 1; // 标记唯一已开放的起点。
+        //> __view.begin("").lane("rooms",ARRAY,rooms).lane("seen",ARRAY,seen).show().step(WRITE, "标记唯一已开放的起点。");
+        int count = 1; // 先计入零号房间。
+        //> __view.begin("").scalar("count",count).lane("seen",ARRAY,seen).show().step(UPDATE_VARIABLE, "先计入零号房间。");
+        boolean changed = true; // 启动第一轮检查。
+        //> __view.begin("").lane("seen",ARRAY,seen).scalar("count",count).scalar("changed",changed).show().step(UPDATE_VARIABLE, "启动第一轮检查。");
+        while (changed) { // 只有上一轮有新发现时才继续。
+        //> __view.begin("").lane("seen",ARRAY,seen).scalar("count",count).scalar("changed",changed).show().step(ENTER_LOOP, "只有上一轮有新发现时才继续。");
+            changed = false; // 本轮从无变化开始。
+            //> __view.begin("").lane("seen",ARRAY,seen).scalar("count",count).scalar("changed",changed).show().step(UPDATE_VARIABLE, "本轮从无变化开始。");
+            for (int u = 0; u < n; ++u) { // 按编号查看各个房间。
+            //> __view.begin("").lane("rooms",ARRAY,rooms,"u",u).lane("seen",ARRAY,seen,"u",u).scalar("u",u).scalar("count",count).show().step(ENTER_LOOP, "按编号查看各个房间。");
+                //< __view.begin("").lane("seen",ARRAY,seen,"u",u).scalar("u",u).scalar("count",count).show().step(COMPARE, "只能使用可进入房间里的钥匙。");
+                if (seen[u] == 1) { // 只能使用可进入房间里的钥匙。
+                    for (int v : rooms[u]) { // 读取一把钥匙。
+                    //> __view.begin("").lane("rooms",ARRAY,rooms,"u",u).lane("seen",ARRAY,seen,"v",v).scalar("u",u).scalar("v",v).scalar("count",count).show().step(READ, "读取一把钥匙。");
+                        //< __view.begin("").lane("rooms",ARRAY,rooms,"u",u).lane("seen",ARRAY,seen,"v",v).scalar("u",u).scalar("v",v).scalar("count",count).show().step(COMPARE, "尚未标记的房间才会增加总数。");
+                        if (seen[v] == 0) { // 尚未标记的房间才会增加总数。
+                            seen[v] = 1; // 标记新发现的房间。
+                            //> __view.begin("").lane("rooms",ARRAY,rooms,"u",u).lane("seen",ARRAY,seen,"v",v).scalar("u",u).scalar("v",v).scalar("count",count).show().step(WRITE, "标记新发现的房间。");
+                            count += 1; // 可进入房间数增加一。
+                            //> __view.begin("").lane("rooms",ARRAY,rooms,"u",u).lane("seen",ARRAY,seen,"v",v).scalar("u",u).scalar("v",v).scalar("count",count).show().step(UPDATE_VARIABLE, "可进入房间数增加一。");
+                            changed = true; // 本轮发现了新的房间。
+                            //> __view.begin("").lane("rooms",ARRAY,rooms,"u",u).lane("seen",ARRAY,seen,"v",v).scalar("u",u).scalar("v",v).scalar("count",count).scalar("changed",changed).show().step(UPDATE_VARIABLE, "本轮发现了新的房间。");
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("seen",ARRAY,seen).scalar("count",count).scalar("n",n).show().step(RETURN_FUNCTION, "判断所有房间是否都能进入。");
+        return count == n; // 判断所有房间是否都能进入。
+    }

@@ -1,0 +1,55 @@
+name=字母大小写全排列 · 按高位优先枚举二进制选择
+topics=字符串
+format=输入一行字母和数字，输出所有变化后的字符串组成的列表。
+boundary=演示长度为 1 至 8，区分大小写。每个位置只能改变大小写，不能改变相对次序。
+template=public List<String> letterCasePermutation(String s) {\n    int k = 0;\n    for (char c : s.toCharArray()) {\n        if (Character.isLetter(c)) {\n            k++;\n        }\n    }\n    List<String> out = new ArrayList<>();\n    for (int mask = 0; mask < (1 << k); mask++) {\n        int bit = k;\n        char[] text = s.toCharArray();\n        for (int i = 0; i < text.length; i++) {\n            if (Character.isLetter(text[i])) {\n                bit--;\n                text[i] = (mask & (1 << bit)) == 0 ? Character.toUpperCase(text[i]) : Character.toLowerCase(text[i]);\n            }\n        }\n        out.add(new String(text));\n    }\n    return out;\n}
+lc=784
+difficulty=1
+slug=letter-case-permutation
+scene=给两个字母依次分配高位与低位，比较选择码 01 和 10 产生的结果。
+pre=一个二进制位就能表示一个字母的两种大小写选择。
+idea=先统计字母数，再枚举所有选择码。按字母位置从高位向低位读取，零选大写，一选小写。
+proof=每个结果与一个二进制选择码一一对应。第一个不同的选择位决定字典序，高位分配给较早的字母即可保持顺序。
+vars=k 表示字母数，mask 表示选择码，bit 指向待读取的位置。
+invariant=每处理一个字母就恰好消费一个选择位，数字不消耗位。
+time=O(n·2^k)。扫描 n 位构造每个结果。
+space=O(n)。不计输出，仅保留当前构造的字符序列。
+mistakes=若遇到数字也消耗一位，后续的选择会错位。
+pitch=我给每个字母一个开关，按二进制数顺序读这些开关，就能生成所有组合。
+case=a1B => [A1B, A1b, a1B, a1b]
+case=3z => [3Z, 3z]
+case=123 => [123]
+case=Q => [Q, q]
+run=String s1=in.line(); in.check(s1.matches("[a-zA-Z0-9]{1,8}"),"请输入 1 至 8 个字母和数字。"); return s.letterCasePermutation(s1);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> letterCasePermutation(String s) { // 按字典序生成全部合法结果。
+        //< __view.begin("").lane("s", STRING, s).show().step(START, "先统计可选择的位置。");
+        int k = 0; // 先统计可选择的位置。
+        for (char c : s.toCharArray()) { // 只给字母分配位。
+            //< __view.begin("").scalar("c", c).scalar("k", k).show().quiz("要增加选择位吗？", Character.isLetter(c), "检查是否是字母。").step(COMPARE, "检查是否是字母。");
+            if (Character.isLetter(c)) { // 检查是否是字母。
+                k++; // 增加一个二进制位。
+                //> __view.begin("").scalar("k", k).scalar("c", c).show().step(WRITE, "增加一个二进制位。");
+            }
+        }
+        List<String> out = new ArrayList<>(); // 准备返回列表。
+        for (int mask = 0; mask < (1 << k); mask++) { // 依次尝试全部选择码。
+            int bit = k; // 首个字母对应最高位。
+            //> __view.begin("").scalar("bit", bit).scalar("mask", mask).show().step(WRITE, "首个字母对应最高位。");
+            char[] text = s.toCharArray(); // 先复制原字符串。
+            for (int i = 0; i < text.length; i++) { // 从左向右修改字母。
+                //< __view.begin("").lane("text", ARRAY, text, "i", i).scalar("bit", bit).scalar("mask", mask).show().step(COMPARE, "数字保持原样。");
+                if (Character.isLetter(text[i])) { // 数字保持原样。
+                    bit--; // 移动到当前选择位。
+                    //> __view.begin("").scalar("bit", bit).scalar("mask", mask).show().step(MOVE_POINTER, "移动到当前选择位。");
+                    text[i] = (mask & (1 << bit)) == 0 ? Character.toUpperCase(text[i]) : Character.toLowerCase(text[i]); // 根据该位设置大小写。
+                    //> __view.begin("").lane("text", ARRAY, text, "i", i).scalar("bit", bit).scalar("mask", mask).show().step(WRITE, "根据该位设置大小写。");
+                }
+            }
+            out.add(new String(text)); // 保存当前组合。
+            //> __view.begin("").lane("out", RESULT, out).scalar("mask", mask).show().step(INSERT, "保存当前组合。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "选择码全部用完。");
+        return out; // 选择码全部用完。
+    }

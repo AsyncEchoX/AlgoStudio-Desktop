@@ -1,0 +1,61 @@
+name=合并石头的最低成本 · 按剩余堆数压缩区间状态
+topics=动态规划
+lc=1000
+slug=minimum-cost-to-merge-stones
+difficulty=3
+format=第一行输入石堆数量数组，第二行输入每次合并的堆数 k，输出最低总费用或 -1。
+scene=每次只能合并三堆时，分别检查长度二、三、四的区间最多能压缩到几堆。
+pre=一次合并减少 k−1 堆。长度 len 的区间最少剩下 1+(len−1) 对 k−1 取余所得的堆数。
+idea=按区间从短到长填表，枚举左侧恰合成一堆的切点，比较左右部分总费用。可合成一堆时追加最后合并的费用。
+proof=若最少剩多堆，取最左成品堆的右端作切点，后缀也必须合到最少堆数。若最少剩一堆，则在最后合并前恰有 k 堆，仍可以第一堆为界。枚举的分割覆盖这些情形，反过来每个切点都能构成合法方案。
+vars=dp[l][r] 表示闭区间合至最少堆数的最低费用，mid 是左侧最后一项，prefix 用于计算最后一轮的费用。
+invariant=处理长度 len 时，所有更短子区间已经得到最优值。只有能合为一堆且长度大于一时才追加费用。
+time=O(n³)，区间共 O(n²) 个，每个至多检查 n 个切点。
+space=O(n²)，保留区间表和前缀和。
+boundary=一堆费用为零。若 n−1 不能被 k−1 整除，无论如何选择都无法完成。
+mistakes=对 k=3、长度二的区间不能加入总和，因为根本没有执行合并。
+pitch=我让区间长度决定剩余堆数，只在最后一轮确实能合成一堆时付整段费用。切点只需要考虑能把左边合成一堆的位置。
+template=public int mergeStones(int[] stones, int k) {\n    int n = stones.length;\n    if ((n - 1) % (k - 1) != 0) {\n        return -1;\n    }\n    int[] prefix = new int[n + 1];\n    for (int i = 0; i < n; ++i) {\n        prefix[i + 1] = prefix[i] + stones[i];\n    }\n    int[][] dp = new int[n][n];\n    for (int width = 2; width <= n; ++width) {\n        for (int l = 0; l + width <= n; ++l) {\n            int r = l + width - 1;\n            dp[l][r] = 1000000;\n            for (int mid = l; mid < r; mid += k - 1) {\n                int cost = dp[l][mid] + dp[mid + 1][r];\n                dp[l][r] = Math.min(dp[l][r], cost);\n            }\n            if ((width - 1) % (k - 1) == 0) {\n                dp[l][r] += prefix[r + 1] - prefix[l];\n            }\n        }\n    }\n    return dp[0][n - 1];\n}
+case=3 2 4 1|2 => 20
+case=3 2 4 1|3 => -1
+case=3 5 1 2 6|3 => 25
+case=7|4 => 0
+case=2 3 4|3 => 9
+run=int[] a=in.ints(); in.range(a.length,1,9); for(int x:a) in.range(x,1,100); return s.mergeStones(a,in.range(in.num(),2,9));
+%%
+    public int mergeStones(int[] stones, int k) { // 按剩余堆数压缩区间状态。
+        int n = stones.length; // 记录原始堆数。
+        //> t.row("石堆",stones).var("n",n).var("k",k).step(START,"记录原始堆数。");
+        //< t.quiz("堆数允许合为一堆吗？",(n-1)%(k-1)==0,"需要减少的堆数应是每次减少量的倍数。").step(COMPARE,"每次减少固定堆数，检查能否到达一堆。");
+        if ((n - 1) % (k - 1) != 0) { // 每次减少固定堆数，检查能否到达一堆。
+            //< t.step(RETURN_FUNCTION,"无法只剩一堆。");
+            return -1; // 无法只剩一堆。
+        }
+        int[] prefix = new int[n + 1]; // 预处理石子前缀和。
+        for (int i = 0; i < n; ++i) { // 累加每一堆。
+            prefix[i + 1] = prefix[i] + stones[i]; // 相邻前缀和相差当前堆大小。
+            //> t.row("前缀和",prefix).focus(i+1).deps(i).step(WRITE,"相邻前缀和相差当前堆大小。");
+        }
+        int[][] dp = new int[n][n]; // 单堆费用为零。
+        //> t.grid("区间费用",dp,0,0).step(UPDATE_DP,"单堆费用为零。");
+        for (int width = 2; width <= n; ++width) { // 按长度递增处理。
+            for (int l = 0; l + width <= n; ++l) { // 确定左端点。
+                int r = l + width - 1; // 计算闭区间右端点。
+                //> t.use("石堆").range(l,r+1).step(SELECT_RANGE,"计算闭区间右端点。");
+                dp[l][r] = 1000000; // 使用远大于最大总费用的初值。
+                for (int mid = l; mid < r; mid += k - 1) { // 左侧必须能合为一堆。
+                    int cost = dp[l][mid] + dp[mid + 1][r]; // 计算左右两部分压缩费用。
+                    //> t.var("mid",mid).var("cost",cost).step(READ,"计算左右两部分压缩费用。");
+                    dp[l][r] = Math.min(dp[l][r], cost); // 保留最低的分割费用。
+                    //> t.grid("区间费用",dp,l,r,l*n+mid,(mid+1)*n+r).step(UPDATE_DP,"保留最低的分割费用。");
+                }
+                //< t.var("width",width).step(COMPARE,"当前区间可合成一堆。");
+                if ((width - 1) % (k - 1) == 0) { // 当前区间可合成一堆。
+                    dp[l][r] += prefix[r + 1] - prefix[l]; // 最终合并需支付区间总和。
+                    //> t.grid("区间费用",dp,l,r).step(UPDATE_DP,"最终合并需支付区间总和。");
+                }
+            }
+        }
+        //< t.grid("区间费用",dp,0,n-1).step(RETURN_FUNCTION,"取完整区间的最低费用。");
+        return dp[0][n - 1]; // 取完整区间的最低费用。
+    }

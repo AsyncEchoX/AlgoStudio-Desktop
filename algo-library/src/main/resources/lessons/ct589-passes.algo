@@ -1,0 +1,97 @@
+name=地图分析 · 正反两遍传递距离
+topics=图论,动态规划
+format=输入一行零一方阵，行内用空格、行间用分号分隔。输出最大最近距离，不存在两种地形时输出 −1。
+lc=1162
+slug=as-far-from-land-as-possible
+difficulty=2
+boundary=地图边长为 1 至 6，元素为 0 或 1。距离只按水平和竖直移动计算，对角方向不能一步到达。
+scene=让地图上唯一的陆地位于右下角，观察反向扫描如何把最近距离传到最远的海格。
+pre=无障碍矩阵中两点的最短步数等于两个坐标差的绝对值之和。可在保持步数不变的前提下重排水平与竖直步。
+idea=让陆地的初值为零，其他格为大数。先从左上到右下利用上方和左方更新，再反过来利用下方和右方更新。最后只统计海格的最大有限距离。
+proof=从任一陆地到目标的最短路线都可先走向右或向下的步，再走向左或向上的步。前一段在正向扫描中完成，后一段在反向扫描中完成。所有更新都来自真实邻接路径，因此两次扫描足够。
+vars=dist 保存当前最短估计，r 与 c 定位正在更新的格子，m+n 是超过所有合法最短距离的标记。
+invariant=正向扫描后已考虑从左上区域单调走来的路径，反向扫描后还纳入其余方向来源。
+time=O(mn)。每格只接受固定次数的邻居更新。
+space=O(mn)。距离表占用与网格相同数量的格子，遍历本身只用常数变量。
+mistakes=反向扫描的两个坐标都要逆序，保证右边和下面的邻居都已更新。若有障碍阻断最短路线则不能照搬此法。全是海洋或全是陆地时都没有有效候选。
+pitch=网格没有障碍，我把最短路按方向拆成两段，让两个相反方向的扫描传递陆地的距离，不用维护队列。
+template=public int maxDistance(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[][] dist = new int[m][n];\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            if (grid[r][c] == 1) {\n                dist[r][c] = 0;\n            }\n            else {\n                dist[r][c] = m + n;\n            }\n        }\n    }\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            if (r > 0) {\n                dist[r][c] = Math.min(dist[r][c], dist[r-1][c] + 1);\n            }\n            if (c > 0) {\n                dist[r][c] = Math.min(dist[r][c], dist[r][c-1] + 1);\n            }\n        }\n    }\n    for (int r = m - 1; r >= 0; --r) {\n        for (int c = n - 1; c >= 0; --c) {\n            if (r + 1 < m) {\n                dist[r][c] = Math.min(dist[r][c], dist[r+1][c] + 1);\n            }\n            if (c + 1 < n) {\n                dist[r][c] = Math.min(dist[r][c], dist[r][c+1] + 1);\n            }\n        }\n    }\n    int best = -1;\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            if (grid[r][c] == 0 && dist[r][c] < m + n) {\n                best = Math.max(best, dist[r][c]);\n            }\n        }\n    }\n    return best;\n}
+case=1 0 1;0 0 0;1 0 1 => 2
+case=0 => -1
+case=1 1;1 1 => -1
+case=1 0;0 0 => 2
+case=0 0 0;0 0 0;0 0 1 => 4
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 6 && a[0].length <= 6 && a.length == a[0].length, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1);  return s.maxDistance(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxDistance(int[][] grid) { // 让陆地的初值为零，其他格为大数。先从左上到右下利用上方和左方更新，再反过来利用下方和右方更新。最后只统计海格的最大有限距离。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "让地图上唯一的陆地位于右下角，观察反向扫描如何把最近距离传到最远的海格。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int[][] dist = new int[m][n]; // 建立记录最近陆地距离的矩阵。
+        //> __view.begin("").grid("dist",dist).show().step(UPDATE_VARIABLE, "建立记录最近陆地距离的矩阵。");
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(ENTER_LOOP, "读取本行下一格。");
+                //< __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(COMPARE, "识别所有陆地。");
+                if (grid[r][c] == 1) { // 识别所有陆地。
+                    dist[r][c] = 0; // 源点到自身的距离是零。
+                    //> __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(WRITE, "源点到自身的距离是零。");
+                }
+                else { // 其他位置的距离还未确定。
+                    dist[r][c] = m + n; // 暂用超过最远距离的数标记。
+                    //> __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(WRITE, "暂用超过最远距离的数标记。");
+                }
+            }
+        }
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(ENTER_LOOP, "读取本行下一格。");
+                //< __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(COMPARE, "检查上方是否存在邻格。");
+                if (r > 0) { // 检查上方是否存在邻格。
+                    dist[r][c] = Math.min(dist[r][c], dist[r-1][c] + 1); // 尝试从上方传来更短的路线。
+                    //> __view.begin("").grid("dist",dist,r,c,r-1,c).scalar("r",r).scalar("c",c).show().step(UPDATE_DP, "尝试从上方传来更短的路线。");
+                }
+                //< __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(COMPARE, "检查左侧是否存在邻格。");
+                if (c > 0) { // 检查左侧是否存在邻格。
+                    dist[r][c] = Math.min(dist[r][c], dist[r][c-1] + 1); // 尝试从左侧传来更短的路线。
+                    //> __view.begin("").grid("dist",dist,r,c,r,c-1).scalar("r",r).scalar("c",c).show().step(UPDATE_DP, "尝试从左侧传来更短的路线。");
+                }
+            }
+        }
+        for (int r = m - 1; r >= 0; --r) { // 从最后一行开始反向处理。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "从最后一行开始反向处理。");
+            for (int c = n - 1; c >= 0; --c) { // 从最右一列向左处理。
+            //> __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(ENTER_LOOP, "从最右一列向左处理。");
+                //< __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(COMPARE, "检查下方是否存在邻格。");
+                if (r + 1 < m) { // 检查下方是否存在邻格。
+                    dist[r][c] = Math.min(dist[r][c], dist[r+1][c] + 1); // 尝试从下方传来更短的路线。
+                    //> __view.begin("").grid("dist",dist,r,c,r+1,c).scalar("r",r).scalar("c",c).show().step(UPDATE_DP, "尝试从下方传来更短的路线。");
+                }
+                //< __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(COMPARE, "检查右侧是否存在邻格。");
+                if (c + 1 < n) { // 检查右侧是否存在邻格。
+                    dist[r][c] = Math.min(dist[r][c], dist[r][c+1] + 1); // 尝试从右侧传来更短的路线。
+                    //> __view.begin("").grid("dist",dist,r,c,r,c+1).scalar("r",r).scalar("c",c).show().step(UPDATE_DP, "尝试从右侧传来更短的路线。");
+                }
+            }
+        }
+        int best = -1; // 暂时没有可达海格。
+        //> __view.begin("").grid("dist",dist).scalar("best",best).show().step(UPDATE_VARIABLE, "暂时没有可达海格。");
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).scalar("best",best).show().step(ENTER_LOOP, "读取本行下一格。");
+                //< __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).scalar("best",best).show().step(COMPARE, "只比较确有陆地可达的海格。");
+                if (grid[r][c] == 0 && dist[r][c] < m + n) { // 只比较确有陆地可达的海格。
+                    best = Math.max(best, dist[r][c]); // 保留最大的最近距离。
+                    //> __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).scalar("best",best).show().step(UPDATE_VARIABLE, "保留最大的最近距离。");
+                }
+            }
+        }
+        //< __view.begin("").grid("dist",dist).scalar("best",best).show().step(RETURN_FUNCTION, "若没有有效候选，保留初值负一。");
+        return best; // 若没有有效候选，保留初值负一。
+    }

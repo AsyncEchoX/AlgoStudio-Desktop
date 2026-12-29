@@ -1,0 +1,60 @@
+name=堆箱子 · 限制层数逐轮延长箱塔
+topics=动态规划,图论
+lc=813
+slug=pile-box-lcci
+difficulty=3
+format=输入分号分隔的宽深高三元组，每项不超过 100，输出最大堆叠高度。
+scene=按允许的最大层数逐轮尝试，不预先调整箱子的排列。比较允许一层和允许两层的答案。
+pre=任意两只箱子之间的可叠放关系都是确定的。向下添加一只箱子后，所有尺寸都会严格增加。
+idea=从高度零的空塔出发，每轮在上一轮可行的塔下增加一个更大的底箱。分别记录以每只箱子为底的最佳高度，若整轮没有改善则停止。
+proof=按层数归纳，最优塔去掉底箱后得到上一轮允许的层数范围内的塔。枚举每个更小次底箱和空塔即可找到当前最佳值。尺寸严格增加使同一箱子不可能重复，最多 n 轮。
+vars=dp 存放上一轮高度，next 记录本轮加入一个底箱后的最大高度，top 为可能的次底箱，changed 表示本轮有改善。
+invariant=第 round 轮结束时，每个底箱的高度都是不超过 round 层的最大可行高度。
+time=O(n³)，最多 n 轮，每轮至多检查 n² 对箱子。
+space=O(n)，只保留相邻两轮的高度表。
+boundary=相同尺寸的箱子无法继续叠放，若没有任何一对能叠放，两轮内即可确定结果。
+mistakes=不要把本轮结果直接用作上一轮，否则一次扫描可能增加多层，使层数的含义失效。
+pitch=我从一层开始不断增加允许的高度层数，依靠尺寸严格增长保证不会重复使用，稳定后就结束。
+template=public int pileBox(int[][] box) {\n    int n = box.length;\n    int[] dp = new int[n];\n    int best = 0;\n    for (int round = 1; round <= n; ++round) {\n        int[] next = new int[n];\n        boolean changed = false;\n        for (int i = 0; i < n; ++i) {\n            next[i] = box[i][2];\n            for (int top = 0; top < n; ++top) {\n                if (box[top][0] < box[i][0] && box[top][1] < box[i][1] && box[top][2] < box[i][2]) {\n                    next[i] = Math.max(next[i], dp[top] + box[i][2]);\n                }\n            }\n            changed = changed || next[i] > dp[i];\n            best = Math.max(best, next[i]);\n        }\n        dp = next;\n        if (!changed) {\n            break;\n        }\n    }\n    return best;\n}
+case=1 1 1;2 2 2;3 3 3 => 6
+case=4 4 8 => 8
+case=2 2 3;2 3 4 => 4
+case=6 3 6;2 2 3;4 4 4 => 9
+case=2 1 2;5 3 5;3 2 3 => 10
+run=int[][] a=in.grid(); in.range(a.length,1,14); in.range(a[0].length,3,3); for(int[] row:a) for(int v:row) in.range(v,1,100);  return s.pileBox(a);
+%%
+    public int pileBox(int[][] box) { // 限制层数逐轮延长箱塔。
+        int n = box.length; // 确定箱子总数。
+        //> t.grid("尺寸",box,0,0).var("n",n).step(START,"确定箱子总数。");
+        int[] dp = new int[n]; // 零层的高度为零。
+        //> t.row("上轮",DP,dp).step(UPDATE_DP,"零层的高度为零。");
+        int best = 0; // 全局最大高度初始化。
+        for (int round = 1; round <= n; ++round) { // 逐步放宽层数限制。
+        //> t.var("round",round).step(READ,"逐步放宽层数限制。");
+            int[] next = new int[n]; // 保存本轮结果。
+            boolean changed = false; // 记录是否能形成更高的塔。
+            for (int i = 0; i < n; ++i) { // 逐一固定底部。
+                next[i] = box[i][2]; // 只选择当前箱子。
+                //> t.row("本轮",DP,next).focus(i).quiz("本箱高度是多少？",next[i],"查看宽深高中的第三项。").step(UPDATE_DP,"只选择当前箱子。");
+                for (int top = 0; top < n; ++top) { // 检查上一轮所有底箱。
+                    //< t.grid("尺寸",box,i,2,3*top+2).var("top",top).step(COMPARE,"判断能否支撑整座旧塔。");
+                    if (box[top][0] < box[i][0] && box[top][1] < box[i][1] && box[top][2] < box[i][2]) { // 判断能否支撑整座旧塔。
+                        next[i] = Math.max(next[i], dp[top] + box[i][2]); // 在旧塔下方放入当前箱子。
+                        //> t.row("本轮",DP,next).focus(i).use("上轮").focus(top).step(UPDATE_DP,"在旧塔下方放入当前箱子。");
+                    }
+                }
+                changed = changed || next[i] > dp[i]; // 判断本轮是否改进。
+                //> t.var("changed",changed).step(COMPARE,"判断本轮是否改进。");
+                best = Math.max(best, next[i]); // 记录全局最佳高度。
+                //> t.var("best",best).step(UPDATE_VARIABLE,"记录全局最佳高度。");
+            }
+            dp = next; // 将新状态交给下一轮。
+            //> t.row("上轮",DP,dp).step(UPDATE_DP,"将新状态交给下一轮。");
+            if (!changed) { // 一次更新没有改变任何项。
+                //< t.step(PRUNE,"继续迭代不会改变结果。");
+                break; // 继续迭代不会改变结果。
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"返回稳定后的最大高度。");
+        return best; // 返回稳定后的最大高度。
+    }

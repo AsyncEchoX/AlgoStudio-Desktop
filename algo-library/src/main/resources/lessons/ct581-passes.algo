@@ -1,0 +1,84 @@
+name=01 矩阵 · 正反两遍传递距离
+topics=图论,动态规划
+format=输入一行零一矩阵，行内用空格、行间用分号分隔。输出同形状的整数距离矩阵。
+lc=542
+slug=01-matrix
+difficulty=2
+boundary=行数和列数均在 1 至 6 之间，至少有一个零。原本为零的格子到自身的距离为零。
+scene=在右下角放置唯一的零，验证第一次正向扫描后哪些格子的距离仍待反向更新。
+pre=无障碍矩阵中两点的最短步数等于两个坐标差的绝对值之和。可在保持步数不变的前提下重排水平与竖直步。
+idea=让零格的初值为零，其他格为大数。先从左上到右下利用上方和左方更新，再反过来利用下方和右方更新。
+proof=从任一零格到目标的最短路线都可先走向右或向下的步，再走向左或向上的步。前一段在正向扫描中完成，后一段在反向扫描中完成。所有更新都来自真实邻接路径，因此两次扫描足够。
+vars=dist 保存当前最短估计，r 与 c 定位正在更新的格子，m+n 是超过所有合法最短距离的标记。
+invariant=正向扫描后已考虑从左上区域单调走来的路径，反向扫描后还纳入其余方向来源。
+time=O(mn)。每格只接受固定次数的邻居更新。
+space=O(mn)。距离表占用与网格相同数量的格子，遍历本身只用常数变量。
+mistakes=反向扫描的两个坐标都要逆序，保证右边和下面的邻居都已更新。若有障碍阻断最短路线则不能照搬此法。
+pitch=网格没有障碍，我把最短路按方向拆成两段，让两个相反方向的扫描传递零格的距离，不用维护队列。
+template=public int[][] updateMatrix(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[][] dist = new int[m][n];\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            if (grid[r][c] == 0) {\n                dist[r][c] = 0;\n            }\n            else {\n                dist[r][c] = m + n;\n            }\n        }\n    }\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            if (r > 0) {\n                dist[r][c] = Math.min(dist[r][c], dist[r-1][c] + 1);\n            }\n            if (c > 0) {\n                dist[r][c] = Math.min(dist[r][c], dist[r][c-1] + 1);\n            }\n        }\n    }\n    for (int r = m - 1; r >= 0; --r) {\n        for (int c = n - 1; c >= 0; --c) {\n            if (r + 1 < m) {\n                dist[r][c] = Math.min(dist[r][c], dist[r+1][c] + 1);\n            }\n            if (c + 1 < n) {\n                dist[r][c] = Math.min(dist[r][c], dist[r][c+1] + 1);\n            }\n        }\n    }\n    return dist;\n}
+case=0 0 0;0 1 0;1 1 1 => [[0, 0, 0], [0, 1, 0], [1, 2, 1]]
+case=0 => [[0]]
+case=1 1 0 => [[2, 1, 0]]
+case=1 1;1 0 => [[2, 1], [1, 0]]
+case=0 1 1;1 1 0 => [[0, 1, 1], [1, 1, 0]]
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 6 && a[0].length <= 6, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1); boolean found = false; for (int[] row : a) for (int x : row) if (x == 0) found = true; in.check(found, "至少有一个零。"); return s.updateMatrix(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[][] updateMatrix(int[][] grid) { // 让零格的初值为零，其他格为大数。先从左上到右下利用上方和左方更新，再反过来利用下方和右方更新。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "在右下角放置唯一的零，验证第一次正向扫描后哪些格子的距离仍待反向更新。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int[][] dist = new int[m][n]; // 建立记录最近零格距离的矩阵。
+        //> __view.begin("").grid("dist",dist).show().step(UPDATE_VARIABLE, "建立记录最近零格距离的矩阵。");
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(ENTER_LOOP, "读取本行下一格。");
+                //< __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(COMPARE, "识别所有零格。");
+                if (grid[r][c] == 0) { // 识别所有零格。
+                    dist[r][c] = 0; // 源点到自身的距离是零。
+                    //> __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(WRITE, "源点到自身的距离是零。");
+                }
+                else { // 其他位置的距离还未确定。
+                    dist[r][c] = m + n; // 暂用超过最远距离的数标记。
+                    //> __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(WRITE, "暂用超过最远距离的数标记。");
+                }
+            }
+        }
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(ENTER_LOOP, "读取本行下一格。");
+                //< __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(COMPARE, "检查上方是否存在邻格。");
+                if (r > 0) { // 检查上方是否存在邻格。
+                    dist[r][c] = Math.min(dist[r][c], dist[r-1][c] + 1); // 尝试从上方传来更短的路线。
+                    //> __view.begin("").grid("dist",dist,r,c,r-1,c).scalar("r",r).scalar("c",c).show().step(UPDATE_DP, "尝试从上方传来更短的路线。");
+                }
+                //< __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(COMPARE, "检查左侧是否存在邻格。");
+                if (c > 0) { // 检查左侧是否存在邻格。
+                    dist[r][c] = Math.min(dist[r][c], dist[r][c-1] + 1); // 尝试从左侧传来更短的路线。
+                    //> __view.begin("").grid("dist",dist,r,c,r,c-1).scalar("r",r).scalar("c",c).show().step(UPDATE_DP, "尝试从左侧传来更短的路线。");
+                }
+            }
+        }
+        for (int r = m - 1; r >= 0; --r) { // 从最后一行开始反向处理。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "从最后一行开始反向处理。");
+            for (int c = n - 1; c >= 0; --c) { // 从最右一列向左处理。
+            //> __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(ENTER_LOOP, "从最右一列向左处理。");
+                //< __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(COMPARE, "检查下方是否存在邻格。");
+                if (r + 1 < m) { // 检查下方是否存在邻格。
+                    dist[r][c] = Math.min(dist[r][c], dist[r+1][c] + 1); // 尝试从下方传来更短的路线。
+                    //> __view.begin("").grid("dist",dist,r,c,r+1,c).scalar("r",r).scalar("c",c).show().step(UPDATE_DP, "尝试从下方传来更短的路线。");
+                }
+                //< __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(COMPARE, "检查右侧是否存在邻格。");
+                if (c + 1 < n) { // 检查右侧是否存在邻格。
+                    dist[r][c] = Math.min(dist[r][c], dist[r][c+1] + 1); // 尝试从右侧传来更短的路线。
+                    //> __view.begin("").grid("dist",dist,r,c,r,c+1).scalar("r",r).scalar("c",c).show().step(UPDATE_DP, "尝试从右侧传来更短的路线。");
+                }
+            }
+        }
+        //< __view.begin("").grid("dist",dist).show().step(RETURN_FUNCTION, "返回每格到最近零格的移动步数。");
+        return dist; // 返回每格到最近零格的移动步数。
+    }

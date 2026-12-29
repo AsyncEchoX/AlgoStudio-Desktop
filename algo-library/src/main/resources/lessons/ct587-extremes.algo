@@ -1,0 +1,59 @@
+name=矩阵的最大非负积 · 滚动保存最大积和最小积
+topics=动态规划
+lc=1594
+slug=maximum-non-negative-product-in-a-matrix
+difficulty=2
+format=输入一个矩阵，行间用分号分隔，输出最大非负积取余后的结果。不存在时输出 -1。
+scene=比较终点前的两条路径，观察遇到第二个负数时，先前的负乘积怎样变成正数。
+pre=固定乘数为负时，乘法会颠倒大小顺序。乘数为零时，所有前驱都得到零。
+idea=按行遍历，每个格子先从左侧和上方取得最小、最大前驱积，将两者分别乘当前值，再重新比较两个结果。
+proof=合法路径只可能从上方或左侧进入。乘法对固定因子单调或反向单调，故两个极值足以得到新极值。起点用乘法单位元一作为唯一前驱。
+vars=lo 和 hi 分别保存各列的最小和最大乘积，a、b 为当前前驱极值，x、y 为乘上本格后的两个候选。
+invariant=更新第 j 列之前，左边的列已属于当前行，而第 j 列仍是上一行的结果。
+time=O(mn)，每个格子只检查两个前驱。
+space=O(n)，使用两行长度为列数的滚动状态。至多十一项相乘，64 位整数足够。
+boundary=首行只能从左边转移，首列只能从上面转移。单格直接使用自身值。
+mistakes=只保留最大值会漏掉负负得正的最优路径。中途取余会破坏真实乘积的大小顺序。
+pitch=我在每格同时记住最大积和最小积，乘上当前数后重新比较，直到终点才判断非负并取余。
+template=public int maxProductPath(int[][] grid) {\n    int m = grid.length, n = grid[0].length;\n    long[] lo = new long[n], hi = new long[n];\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            long a = 1, b = 1;\n            if (i > 0) {\n                a = lo[j];\n                b = hi[j];\n            }\n            if (j > 0) {\n                a = i == 0 ? lo[j - 1] : Math.min(a, lo[j - 1]);\n                b = i == 0 ? hi[j - 1] : Math.max(b, hi[j - 1]);\n            }\n            long x = a * grid[i][j], y = b * grid[i][j];\n            lo[j] = Math.min(x, y);\n            hi[j] = Math.max(x, y);\n        }\n    }\n    long best = hi[n - 1];\n    return best < 0 ? -1 : (int) (best % 1000000007);\n}
+case=1 -2 1;1 -2 1;3 -4 1 => 8
+case=-1 -2;-3 -4 => -1
+case=1 0;-2 3 => 0
+case=-2 => -1
+case=4 => 4
+case=9 9 9 9 9 9;9 9 9 9 9 9;9 9 9 9 9 9;9 9 9 9 9 9;9 9 9 9 9 9;9 9 9 9 9 9 => 381059392
+run=int[][] a=in.grid(); in.range(a.length,1,6); in.range(a[0].length,1,6); for(int[] row:a) for(int v:row) in.range(v,-9,9);  return s.maxProductPath(a);
+%%
+    public int maxProductPath(int[][] grid) { // 滚动保存最大积和最小积。
+        int m = grid.length, n = grid[0].length; // 读取行数与列数。
+        //> t.grid("矩阵",grid,0,0).step(START,"读取行数与列数。");
+        long[] lo = new long[n], hi = new long[n]; // 每列保留两个乘积极值。
+        //> t.row("最小",DP,lo).row("最大",DP,hi).step(UPDATE_VARIABLE,"每列保留两个乘积极值。");
+        for (int i = 0; i < m; ++i) { // 按行处理。
+            for (int j = 0; j < n; ++j) { // 逐列更新。
+                long a = 1, b = 1; // 起点之前使用乘法单位元。
+                //> t.grid("矩阵",grid,i,j).quiz("当前格为负数吗？",grid[i][j]<0,"负因子会反转极值顺序。").step(READ,"起点之前使用乘法单位元。");
+                if (i > 0) { // 上方存在前驱。
+                    a = lo[j]; // 先取上方最小值。
+                    b = hi[j]; // 再取上方最大值。
+                    //> t.var("a",a).var("b",b).step(READ,"再取上方最大值。");
+                }
+                if (j > 0) { // 左侧存在前驱。
+                    a = i == 0 ? lo[j - 1] : Math.min(a, lo[j - 1]); // 合并左侧的最小值。
+                    //> t.var("a",a).step(UPDATE_VARIABLE,"合并左侧的最小值。");
+                    b = i == 0 ? hi[j - 1] : Math.max(b, hi[j - 1]); // 合并左侧的最大值。
+                    //> t.var("b",b).step(UPDATE_VARIABLE,"合并左侧的最大值。");
+                }
+                long x = a * grid[i][j], y = b * grid[i][j]; // 计算两个候选乘积。
+                //> t.var("x",x).var("y",y).step(UPDATE_VARIABLE,"计算两个候选乘积。");
+                lo[j] = Math.min(x, y); // 保留较小值。
+                //> t.row("最小",DP,lo).focus(j).step(UPDATE_DP,"保留较小值。");
+                hi[j] = Math.max(x, y); // 保留较大值。
+                //> t.row("最大",DP,hi).focus(j).step(UPDATE_DP,"保留较大值。");
+            }
+        }
+        long best = hi[n - 1]; // 读取终点最大乘积。
+        //> t.use("最大").focus(n-1).step(READ,"读取终点最大乘积。");
+        //< t.var("best",best).step(RETURN_FUNCTION,"若所有结果为负则返回负一，否则只在此时取余。");
+        return best < 0 ? -1 : (int) (best % 1000000007); // 若所有结果为负则返回负一，否则只在此时取余。
+    }

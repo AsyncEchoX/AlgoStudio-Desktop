@@ -1,0 +1,48 @@
+name=K个逆序对数组 · 逐一枚举最大值插入位置
+topics=动态规划
+lc=629
+slug=k-inverse-pairs-array
+difficulty=3
+format=分两行输入 n 和 k，输出符合条件的排列数量对 1000000007 取余的结果。
+scene=把 3 依次插到 12 的末尾、中间和最前，核对产生的逆序对数为什么依次为零、一、二。
+pre=固定最大值右边有多少个较小元素，就决定了它贡献的逆序对数以及具体插入位置。
+idea=记录每个长度与逆序对数对应的排列数。逐一枚举最大值右侧的元素个数，将上一行相应的计数加到当前项。
+proof=每个长度 i 的排列删掉最大元素后，剩下的逆序对都来自短排列。最大元素右边有 add 个元素时恰新增 add 对。还原时插入位置唯一，所以各项可以直接相加。
+vars=dp[i][j] 是长度 i 且有 j 个逆序对的排列数，add 是最大元素右边的元素数，mod 控制余数范围。
+invariant=开始处理长度 i 前，所有更短长度的答案均已确定。每个插入位置只给当前项贡献一次。
+time=O(n²(k+1))，每个状态最多枚举 n 个插入位置。
+space=O(n(k+1))，按长度和逆序对数保留整张表。
+boundary=当 j 为零时，只能把最大元素放在末尾。超过最大逆序对数的状态不会产生合法贡献。
+mistakes=新增的对数必须严格小于当前长度，同时不能超过目标对数，否则会读取负下标。
+pitch=我把最大值拿出来，按右侧有几个数分类，剩下的逆序对交给较短的排列。完整表格可看出每个插入位置的贡献。
+template=public int kInversePairs(int n, int k) {\n    int mod = 1000000007;\n    if (k > n * (n - 1) / 2) {\n        return 0;\n    }\n    int[][] dp = new int[n + 1][k + 1];\n    dp[0][0] = 1;\n    for (int i = 1; i <= n; ++i) {\n        for (int j = 0; j <= k; ++j) {\n            for (int add = 0; add < i && add <= j; ++add) {\n                dp[i][j] = (dp[i][j] + dp[i-1][j-add]) % mod;\n            }\n        }\n    }\n    return dp[n][k];\n}
+case=3|1 => 2
+case=3|0 => 1
+case=1|1 => 0
+case=4|6 => 1
+case=4|3 => 6
+case=5|4 => 20
+run=int n=in.range(in.num(),1,18); return s.kInversePairs(n,in.range(in.num(),0,100));
+%%
+    public int kInversePairs(int n, int k) { // 逐一枚举最大值插入位置。
+        int mod = 1000000007; // 所有计数按同一模数保存。
+        //> t.row("规模与对数",new int[]{n,k}).step(START,"所有计数按同一模数保存。");
+        //< t.quiz("最大逆序对数是多少？",n*(n-1)/2,"倒序时每一对位置都产生逆序。").step(COMPARE,"倒序排列的逆序对最多。");
+        if (k > n * (n - 1) / 2) { // 倒序排列的逆序对最多。
+            //< t.step(RETURN_FUNCTION,"目标超过上限，无解。");
+            return 0; // 目标超过上限，无解。
+        }
+        int[][] dp = new int[n + 1][k + 1]; // 行表示长度，列表示逆序对数。
+        dp[0][0] = 1; // 空排列只有一个。
+        //> t.grid("排列数",dp,0,0).step(UPDATE_DP,"空排列只有一个。");
+        for (int i = 1; i <= n; ++i) { // 逐个加入最大元素。
+            for (int j = 0; j <= k; ++j) { // 枚举要得到的逆序对数。
+                for (int add = 0; add < i && add <= j; ++add) { // 右侧最多有 i−1 个数。
+                    dp[i][j] = (dp[i][j] + dp[i-1][j-add]) % mod; // 加入该位置对应的所有短排列。
+                    //> t.grid("排列数",dp,i,j,(i-1)*(k+1)+j-add).var("add",add).var("计数",dp[i][j]).step(UPDATE_DP,"加入该位置对应的所有短排列。");
+                }
+            }
+        }
+        //< t.grid("排列数",dp,n,k).step(RETURN_FUNCTION,"取目标长度与目标对数的交点。");
+        return dp[n][k]; // 取目标长度与目标对数的交点。
+    }

@@ -1,0 +1,58 @@
+name=矩阵的最大非负积 · 按方向位枚举所有合法路径
+topics=技巧,数学
+lc=1594
+slug=maximum-non-negative-product-in-a-matrix
+difficulty=2
+format=输入一个矩阵，行间用分号分隔，输出最大非负积取余后的结果。不存在时输出 -1。
+scene=把三行三列矩阵中的路径写成四个方向标记，选出其中恰好两个向下的序列并核算乘积。
+pre=从左上到右下的所有路径步数相同，向下的次数必须是行数减一，向右的次数必须是列数减一。
+idea=用一个整数的二进制位表示每一步方向。只保留向下次数正确的标记，顺着这条路线逐格相乘，比较所有非负结果。
+proof=每条路径唯一对应一个方向序列。方向总数和向下次数正确时，向右次数也必然正确，任何前缀都不会走出矩阵。故检查全部合法标记能覆盖所有乘积。
+vars=steps 是步数，mask 的一位为一表示向下，i 和 j 记录当前位置，product 是当前路径乘积，best 从负一开始只会被非负整数改善。
+invariant=每步后的乘积包括起点及已经到达的所有位置。每条完整路径结束后，best 保留所有已尝试路径的最佳非负积或无解标记。
+time=O((s+1)·2ˢ)，s=m+n−2，枚举方向并沿合法序列扫描。
+space=O(1)，用一个整数保存至多十个方向，乘积使用 64 位整数。
+boundary=单格时零步路径也必须枚举。没有正数路径时可能仍有乘积零。
+mistakes=若把最大值初始设为零，全负的情况会被误判为存在零积路径。
+pitch=我把每条路径编码成固定数量的方向选择位，过滤掉方向次数不合法的编码，逐条乘到底再比较。
+template=public int maxProductPath(int[][] grid) {\n    int m = grid.length, n = grid[0].length;\n    int steps = m + n - 2;\n    long best = -1;\n    for (int mask = 0; mask < (1 << steps); ++mask) {\n        if (Integer.bitCount(mask) != m - 1) {\n            continue;\n        }\n        int i = 0, j = 0;\n        long product = grid[0][0];\n        for (int k = 0; k < steps; ++k) {\n            if ((mask & (1 << k)) != 0) {\n                ++i;\n            } else {\n                ++j;\n            }\n            product *= grid[i][j];\n        }\n        best = Math.max(best, product);\n    }\n    return best < 0 ? -1 : (int) (best % 1000000007);\n}
+case=1 -2 1;1 -2 1;3 -4 1 => 8
+case=-1 -2;-3 -4 => -1
+case=1 0;-2 3 => 0
+case=-2 => -1
+case=4 => 4
+case=9 9 9 9 9 9;9 9 9 9 9 9;9 9 9 9 9 9;9 9 9 9 9 9;9 9 9 9 9 9;9 9 9 9 9 9 => 381059392
+run=int[][] a=in.grid(); in.range(a.length,1,6); in.range(a[0].length,1,6); for(int[] row:a) for(int v:row) in.range(v,-9,9);  return s.maxProductPath(a);
+%%
+    public int maxProductPath(int[][] grid) { // 按方向位枚举所有合法路径。
+        int m = grid.length, n = grid[0].length; // 读取行数与列数。
+        //> t.grid("矩阵",grid,0,0).step(START,"读取行数与列数。");
+        int steps = m + n - 2; // 每条路径的移动次数相同。
+        //> t.var("steps",steps).quiz("需要向下几步？",m-1,"从第零行到最后一行。").step(UPDATE_VARIABLE,"每条路径的移动次数相同。");
+        long best = -1; // 负一代表没有非负结果。
+        for (int mask = 0; mask < (1 << steps); ++mask) { // 枚举所有移动方向。
+            if (Integer.bitCount(mask) != m - 1) { // 向下次数必须与目标一致。
+                continue; // 过滤无法到达终点的方向组合。
+            }
+            int i = 0, j = 0; // 从左上角出发。
+            //> t.grid("矩阵",grid,i,j).var("mask",mask).step(READ,"从左上角出发。");
+            long product = grid[0][0]; // 起点也要参与乘法。
+            //> t.var("product",product).step(UPDATE_VARIABLE,"起点也要参与乘法。");
+            for (int k = 0; k < steps; ++k) { // 按从低到高的顺序读取方向。
+                //< t.var("k",k).step(COMPARE,"位为一就向下。");
+                if ((mask & (1 << k)) != 0) { // 位为一就向下。
+                    ++i; // 进入下一行。
+                    //> t.grid("矩阵",grid,i,j).step(MOVE_POINTER,"进入下一行。");
+                } else { // 位为零就向右。
+                    ++j; // 进入下一列。
+                    //> t.grid("矩阵",grid,i,j).step(MOVE_POINTER,"进入下一列。");
+                }
+                product *= grid[i][j]; // 乘上当前格的值。
+                //> t.var("product",product).step(UPDATE_VARIABLE,"乘上当前格的值。");
+            }
+            best = Math.max(best, product); // 仅非负乘积能改善初始值。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"仅非负乘积能改善初始值。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"若所有结果为负则返回负一，否则只在此时取余。");
+        return best < 0 ? -1 : (int) (best % 1000000007); // 若所有结果为负则返回负一，否则只在此时取余。
+    }

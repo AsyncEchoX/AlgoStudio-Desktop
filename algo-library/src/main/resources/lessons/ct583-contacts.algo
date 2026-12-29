@@ -1,0 +1,127 @@
+name=账户合并 · 邮箱连边与连通分量
+topics=图论,哈希表
+format=首行输入账户数，其后每行输入姓名和用空格分隔的邮箱。输出合并后的账户列表。
+lc=721
+slug=accounts-merge
+difficulty=2
+boundary=输入 1 至 12 个账户，每个账户含 1 至 6 个邮箱。姓名由 1 至 12 个英文字母组成，邮箱采用小写字母或数字组成的用户名、@ 和小写域名，各段长度 1 至 8，以 .com 结尾。同邮箱必须同名。
+scene=从共用邮箱的两个 Ann 账户向外扩展，检查另一个同名账户为什么不应加入。
+pre=把账户看作顶点，共用一个邮箱就能在两个账户间建立无向联系，同一人的所有记录构成连通分量。
+idea=用哈希表记录每个邮箱的第一位使用者。再次发现时建立双向联系。再按原顺序从未分组账户广搜，收集各组邮箱并排序。
+proof=同一邮箱的使用者都通过首次记录相连，不同邮箱引起的间接关系由路径传递。广搜只沿共用邮箱的边前进，因此每个分量恰好对应一位用户。
+vars=first 保存邮箱首次编号，adj 为账户邻接表，group 给出各账户所属的最早记录，emails 收集每组的不同邮箱。
+invariant=广搜每次加入的账户都与起点有关联，已经分组的账户不会重复入队。
+time=期望 O(E log(E+1)+n²)。n 为账户数，E 为邮箱条目数。建图与遍历线性，按组收集时扫描账户并对邮箱排序。
+space=O(E+n)。保存邮箱索引、联系边、标签和队列，另计返回结果。
+mistakes=同一个邮箱在一条记录中可能出现多次，最终需要去重。不要仅按姓名合并。
+pitch=我用共享邮箱把账户连成图，从每个未访问的账户找出完整连通分量。组内邮箱去重后排序，组之间保留首次出现的先后次序。
+template=public List<List<String>> accountsMerge(List<List<String>> accounts) {\n    int n = accounts.size();\n    int[] group = new int[n];\n    List<List<Integer>> adj = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        adj.add(new ArrayList<>());\n        group[i] = -1;\n    }\n    Map<String, Integer> first = new LinkedHashMap<>();\n    for (int i = 0; i < n; ++i) {\n        int size = accounts.get(i).size();\n        for (int j = 1; j < size; ++j) {\n            String email = accounts.get(i).get(j);\n            if (!first.containsKey(email)) {\n                first.put(email, i);\n                continue;\n            }\n            int other = first.get(email);\n            adj.get(i).add(other);\n            adj.get(other).add(i);\n        }\n    }\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int root = 0; root < n; ++root) {\n        if (group[root] == -1) {\n            group[root] = root;\n            q.addLast(root);\n            while (!q.isEmpty()) {\n                int u = q.removeFirst();\n                for (int v : adj.get(u)) {\n                    if (group[v] == -1) {\n                        group[v] = root;\n                        q.addLast(v);\n                    }\n                }\n            }\n        }\n    }\n    List<List<String>> out = new ArrayList<>();\n    for (int r = 0; r < n; ++r) {\n        if (group[r] == r) {\n            Set<String> emails = new TreeSet<>();\n            for (int i = 0; i < n; ++i) {\n                if (group[i] == r) {\n                    int width = accounts.get(i).size();\n                    for (int j = 1; j < width; ++j) {\n                        emails.add(accounts.get(i).get(j));\n                    }\n                }\n            }\n            List<String> row = new ArrayList<>();\n            row.add(accounts.get(r).get(0));\n            row.addAll(emails);\n            out.add(row);\n        }\n    }\n    return out;\n}
+case=3|Ann b@x.com a@x.com|Ann c@x.com b@x.com|Ann z@x.com => [[Ann, a@x.com, b@x.com, c@x.com], [Ann, z@x.com]]
+case=1|Bob b@y.com b@y.com => [[Bob, b@y.com]]
+case=3|A a@x.com|A c@x.com|A c@x.com a@x.com => [[A, a@x.com, c@x.com]]
+case=2|Z z@z.com|A a@a.com => [[Z, z@z.com], [A, a@a.com]]
+case=3|Jane j@x.com|Leo l@y.com|Jane j@x.com k@z.com => [[Jane, j@x.com, k@z.com], [Leo, l@y.com]]
+run=int n = in.range(in.num(), 1, 12); List<List<String>> accounts = new ArrayList<>(); Map<String,String> owners = new HashMap<>(); for (int i=0; i<n; ++i) { String[] a = in.words(); in.check(a.length >= 2 && a.length <= 7 && a[0].matches("[A-Za-z]{1,12}"), "检查姓名与邮箱数量。"); for (int j=1; j<a.length; ++j) { in.check(a[j].matches("[a-z0-9]{1,8}@[a-z]{1,8}[.]com"), "邮箱格式无效。"); in.check(owners.getOrDefault(a[j], a[0]).equals(a[0]), "同一邮箱的姓名应一致。"); owners.put(a[j], a[0]); } accounts.add(Arrays.asList(a)); } return s.accountsMerge(accounts);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<String>> accountsMerge(List<List<String>> accounts) { // 用哈希表记录每个邮箱的第一位使用者。再次发现时建立双向联系。再按原顺序从未分组账户广搜，收集各组邮箱并排序。
+        //< __view.begin("").lane("accounts",ARRAY,accounts).show().quiz("有几条原始记录？", accounts.size(), "每行账户算一条记录。").step(START, "从共用邮箱的两个 Ann 账户向外扩展，检查另一个同名账户为什么不应加入。");
+        int n = accounts.size(); // 读取账户数量。
+        //> __view.begin("").lane("accounts",ARRAY,accounts).scalar("n",n).show().step(UPDATE_VARIABLE, "读取账户数量。");
+        int[] group = new int[n]; // 为每条记录保留最终代表编号。
+        //> __view.begin("").lane("group",ARRAY,group).show().step(UPDATE_VARIABLE, "为每条记录保留最终代表编号。");
+        List<List<Integer>> adj = new ArrayList<>(); // 为联系边建立邻接表。
+        //> __view.begin("").lane("adj",ARRAY,adj).scalar("n",n).show().step(UPDATE_VARIABLE, "为联系边建立邻接表。");
+        for (int i = 0; i < n; ++i) { // 每条记录都是一个顶点。
+        //> __view.begin("").lane("group",ARRAY,group,"i",i).scalar("i",i).show().step(ENTER_LOOP, "每条记录都是一个顶点。");
+            adj.add(new ArrayList<>()); // 添加空的邻接列表。
+            //> __view.begin("").lane("adj",ARRAY,adj,"i",i).scalar("i",i).show().step(INSERT, "添加空的邻接列表。");
+            group[i] = -1; // 负一表示尚未分组。
+            //> __view.begin("").lane("group",ARRAY,group,"i",i).scalar("i",i).show().step(WRITE, "负一表示尚未分组。");
+        }
+        Map<String, Integer> first = new LinkedHashMap<>(); // 建立邮箱到首次账户的索引。
+        //> __view.begin("").lane("accounts",ARRAY,accounts).lane("first",HASH,first).show().step(UPDATE_VARIABLE, "建立邮箱到首次账户的索引。");
+        for (int i = 0; i < n; ++i) { // 按输入顺序处理账户。
+        //> __view.begin("").lane("accounts",ARRAY,accounts,"i",i).scalar("i",i).show().step(ENTER_LOOP, "按输入顺序处理账户。");
+            int size = accounts.get(i).size(); // 读取这条记录的字段数量。
+            //> __view.begin("").lane("accounts",ARRAY,accounts,"i",i).scalar("size",size).scalar("i",i).show().step(UPDATE_VARIABLE, "读取这条记录的字段数量。");
+            for (int j = 1; j < size; ++j) { // 跳过最前面的姓名字段。
+            //> __view.begin("").lane("accounts",ARRAY,accounts,"i",i).scalar("i",i).scalar("j",j).show().step(ENTER_LOOP, "跳过最前面的姓名字段。");
+                String email = accounts.get(i).get(j); // 读取当前邮箱地址。
+                //> __view.begin("").lane("accounts",ARRAY,accounts,"i",i).lane("first",HASH,first).scalar("i",i).scalar("j",j).lane("email",STRING,email).show().quiz("邮箱从第几个下标开始？", 1, "下标零是姓名。").step(READ, "读取当前邮箱地址。");
+                //< __view.begin("").lane("accounts",ARRAY,accounts,"i",i).lane("first",HASH,first).scalar("i",i).scalar("j",j).lane("email",STRING,email).show().step(COMPARE, "检查该邮箱是否第一次出现。");
+                if (!first.containsKey(email)) { // 检查该邮箱是否第一次出现。
+                    first.put(email, i); // 保存首次所属账户。
+                    //> __view.begin("").lane("accounts",ARRAY,accounts,"i",i).lane("first",HASH,first).scalar("i",i).scalar("j",j).lane("email",STRING,email).show().step(INSERT, "保存首次所属账户。");
+                    //< __view.begin("").lane("accounts",ARRAY,accounts,"i",i).lane("first",HASH,first).scalar("i",i).scalar("j",j).lane("email",STRING,email).show().step(PRUNE, "首次出现时没有其他记录需要合并。");
+                    continue; // 首次出现时没有其他记录需要合并。
+                }
+                int other = first.get(email); // 找到另一条使用过此邮箱的记录。
+                //> __view.begin("").lane("accounts",ARRAY,accounts,"i",i).lane("first",HASH,first).scalar("i",i).scalar("j",j).lane("email",STRING,email).scalar("other",other).show().step(UPDATE_VARIABLE, "找到另一条使用过此邮箱的记录。");
+                adj.get(i).add(other); // 在两个账户之间添加一个方向的联系。
+                //> __view.begin("").lane("adj",ARRAY,adj,"i",i,"other",other).scalar("i",i).scalar("other",other).show().step(INSERT, "在两个账户之间添加一个方向的联系。");
+                adj.get(other).add(i); // 在两个账户之间添加一个方向的联系。
+                //> __view.begin("").lane("adj",ARRAY,adj,"i",i,"other",other).scalar("i",i).scalar("other",other).show().step(INSERT, "在两个账户之间添加一个方向的联系。");
+            }
+        }
+        Deque<Integer> q = new ArrayDeque<>(); // 队列记录待检查的同组账户。
+        //> __view.begin("").lane("q",QUEUE,q).lane("group",ARRAY,group).show().step(UPDATE_VARIABLE, "队列记录待检查的同组账户。");
+        for (int root = 0; root < n; ++root) { // 寻找每组最早出现的账户。
+        //> __view.begin("").lane("group",ARRAY,group,"root",root).scalar("root",root).show().step(ENTER_LOOP, "寻找每组最早出现的账户。");
+            //< __view.begin("").lane("group",ARRAY,group,"root",root).scalar("root",root).show().step(COMPARE, "只从未分组的记录出发。");
+            if (group[root] == -1) { // 只从未分组的记录出发。
+                group[root] = root; // 选择起点为该组代表。
+                //> __view.begin("").lane("group",ARRAY,group,"root",root).scalar("root",root).show().step(WRITE, "选择起点为该组代表。");
+                q.addLast(root); // 将起点加入队列。
+                //> __view.begin("").lane("group",ARRAY,group,"root",root).lane("q",QUEUE,q).scalar("root",root).show().step(ENQUEUE, "将起点加入队列。");
+                while (!q.isEmpty()) { // 继续处理待扩展的队首。
+                //> __view.begin("").lane("q",QUEUE,q).scalar("root",root).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+                    int u = q.removeFirst(); // 沿邮箱联系向外查找。
+                    //> __view.begin("").lane("q",QUEUE,q).scalar("root",root).scalar("u",u).show().step(DEQUEUE, "沿邮箱联系向外查找。");
+                    for (int v : adj.get(u)) { // 读取与该账户共享邮箱的另一条记录。
+                    //> __view.begin("").lane("adj",ARRAY,adj,"u",u).lane("group",ARRAY,group,"v",v).scalar("u",u).scalar("v",v).scalar("root",root).show().step(READ, "读取与该账户共享邮箱的另一条记录。");
+                        //< __view.begin("").lane("adj",ARRAY,adj,"u",u).lane("group",ARRAY,group,"v",v).scalar("u",u).scalar("v",v).scalar("root",root).show().step(COMPARE, "只处理尚未分组的邻居。");
+                        if (group[v] == -1) { // 只处理尚未分组的邻居。
+                            group[v] = root; // 将邻居划入当前组。
+                            //> __view.begin("").lane("adj",ARRAY,adj,"u",u).lane("group",ARRAY,group,"v",v).scalar("u",u).scalar("v",v).scalar("root",root).show().step(WRITE, "将邻居划入当前组。");
+                            q.addLast(v); // 接下来继续检查邻居的邮箱联系。
+                            //> __view.begin("").lane("adj",ARRAY,adj,"u",u).lane("group",ARRAY,group,"v",v).scalar("u",u).scalar("v",v).scalar("root",root).lane("q",QUEUE,q).show().step(ENQUEUE, "接下来继续检查邻居的邮箱联系。");
+                        }
+                    }
+                }
+            }
+        }
+        List<List<String>> out = new ArrayList<>(); // 按代表编号升序整理输出。
+        //> __view.begin("").lane("group",ARRAY,group).lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按代表编号升序整理输出。");
+        for (int r = 0; r < n; ++r) { // 检查每个可能的组号。
+        //> __view.begin("").lane("group",ARRAY,group,"r",r).scalar("r",r).show().step(ENTER_LOOP, "检查每个可能的组号。");
+            //< __view.begin("").lane("group",ARRAY,group,"r",r).scalar("r",r).show().step(COMPARE, "每个代表只输出一次。");
+            if (group[r] == r) { // 每个代表只输出一次。
+                Set<String> emails = new TreeSet<>(); // 收集本组互异的邮箱。
+                //> __view.begin("").lane("emails",HASH,emails).scalar("r",r).show().step(UPDATE_VARIABLE, "收集本组互异的邮箱。");
+                for (int i = 0; i < n; ++i) { // 依次检查原始账户。
+                //> __view.begin("").lane("group",ARRAY,group,"i",i).scalar("i",i).scalar("r",r).lane("emails",HASH,emails).show().step(ENTER_LOOP, "依次检查原始账户。");
+                    //< __view.begin("").lane("group",ARRAY,group,"i",i).scalar("i",i).scalar("r",r).lane("emails",HASH,emails).show().step(COMPARE, "只读取属于当前组的记录。");
+                    if (group[i] == r) { // 只读取属于当前组的记录。
+                        int width = accounts.get(i).size(); // 读取这条记录的长度。
+                        //> __view.begin("").lane("group",ARRAY,group,"i",i).scalar("i",i).scalar("r",r).lane("emails",HASH,emails).scalar("width",width).show().step(UPDATE_VARIABLE, "读取这条记录的长度。");
+                        for (int j = 1; j < width; ++j) { // 排除姓名，逐个收集邮箱。
+                        //> __view.begin("").lane("group",ARRAY,group,"i",i).scalar("i",i).scalar("r",r).lane("emails",HASH,emails).scalar("j",j).show().step(ENTER_LOOP, "排除姓名，逐个收集邮箱。");
+                            emails.add(accounts.get(i).get(j)); // 重复邮箱只保留一次。
+                            //> __view.begin("").lane("group",ARRAY,group,"i",i).scalar("i",i).scalar("r",r).lane("emails",HASH,emails).scalar("j",j).show().step(INSERT, "重复邮箱只保留一次。");
+                        }
+                    }
+                }
+                List<String> row = new ArrayList<>(); // 创建一条合并后的记录。
+                //> __view.begin("").lane("row",RESULT,row).scalar("r",r).show().step(UPDATE_VARIABLE, "创建一条合并后的记录。");
+                row.add(accounts.get(r).get(0)); // 首个字段保留姓名。
+                //> __view.begin("").lane("row",RESULT,row).scalar("r",r).show().step(WRITE, "首个字段保留姓名。");
+                row.addAll(emails); // 按字典序追加去重后的邮箱。
+                //> __view.begin("").lane("row",RESULT,row).lane("emails",HASH,emails).show().step(WRITE, "按字典序追加去重后的邮箱。");
+                out.add(row); // 将合并结果加入输出。
+                //> __view.begin("").lane("out",RESULT,out).lane("row",ARRAY,row).show().step(WRITE, "将合并结果加入输出。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回按最早记录排序的账户。");
+        return out; // 返回按最早记录排序的账户。
+    }

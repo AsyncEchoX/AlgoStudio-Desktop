@@ -1,0 +1,72 @@
+name=合并石头的最低成本 · 枚举保留的堆间边界
+topics=动态规划,技巧
+lc=1000
+slug=minimum-cost-to-merge-stones
+difficulty=3
+format=第一行输入石堆数量数组，第二行输入每次合并的堆数 k，输出最低总费用或 -1。
+scene=在四个原始石堆之间画三道竖线，每合并相邻两堆就抹去一道线，观察不同抹除顺序到达同一状态时的费用。
+pre=当前每一堆都由一段连续原始石堆组成，记录剩余分隔线就能恢复全部当前石堆。
+idea=用整数的每一位表示相邻两堆之间是否还存在边界。枚举当前连续 k 堆，清除它们之间的分隔线，按最低费用更新新状态。
+proof=边界唯一决定当前分组和每堆的石子数。合并等价于清除连续 k 堆内部的所有边界，任何合法选择都可以这样表示。边界只会减少，按掩码递减遍历时每个状态都已收齐可能的前驱。
+vars=mask 是保留的边界，pos 列出当前各堆的左右端点，next 是一次合并后的状态，dp 保存最小费用。
+invariant=处理 mask 时，所有可能转移到它的更大掩码均已处理。状态零代表不再有内部边界。
+time=O(n·2ⁿ)，每个边界集合扫描原始位置并枚举相邻堆的起点。
+space=O(2ⁿ+n)，保留各边界状态的最低费用及当前分界位置。
+boundary=只有一堆时初始状态就是零，无需操作。若当前不足 k 堆则没有合法转移。
+mistakes=只删除合并范围内部的分隔线，两侧与其他堆相邻的边界应保留。
+pitch=我将石堆看作一组连续分区，记录哪些分隔线还在。每一步只会抹去边界，因此按编号递减就能求到最终最小费用。
+template=public int mergeStones(int[] stones, int k) {\n    int n = stones.length;\n    if ((n - 1) % (k - 1) != 0) {\n        return -1;\n    }\n    int[] prefix = new int[n + 1];\n    for (int i = 0; i < n; ++i) {\n        prefix[i + 1] = prefix[i] + stones[i];\n    }\n    int full = (1 << (n - 1)) - 1;\n    int[] dp = new int[full + 1];\n    Arrays.fill(dp, 1000000);\n    dp[full] = 0;\n    for (int mask = full; mask > 0; --mask) {\n        if (dp[mask] == 1000000) {\n            continue;\n        }\n        int[] pos = new int[n + 1];\n        int size = 0;\n        for (int p = 1; p <= n; ++p) {\n            if (p == n || (mask & (1 << (p - 1))) != 0) {\n                ++size;\n                pos[size] = p;\n            }\n        }\n        for (int i = 0; i + k <= size; ++i) {\n            int l = pos[i], r = pos[i + k];\n            int next = mask & ~((1 << (r - 1)) - (1 << l));\n            int cost = dp[mask] + prefix[r] - prefix[l];\n            dp[next] = Math.min(dp[next], cost);\n        }\n    }\n    return dp[0];\n}
+case=3 2 4 1|2 => 20
+case=3 2 4 1|3 => -1
+case=3 5 1 2 6|3 => 25
+case=7|4 => 0
+case=2 3 4|3 => 9
+run=int[] a=in.ints(); in.range(a.length,1,9); for(int x:a) in.range(x,1,100); return s.mergeStones(a,in.range(in.num(),2,9));
+%%
+    public int mergeStones(int[] stones, int k) { // 枚举保留的堆间边界。
+        int n = stones.length; // 记录原始堆数。
+        //> t.row("石堆",stones).var("n",n).var("k",k).step(START,"记录原始堆数。");
+        //< t.quiz("堆数允许合为一堆吗？",(n-1)%(k-1)==0,"需要减少的堆数应是每次减少量的倍数。").step(COMPARE,"每次减少固定堆数，检查能否到达一堆。");
+        if ((n - 1) % (k - 1) != 0) { // 每次减少固定堆数，检查能否到达一堆。
+            //< t.step(RETURN_FUNCTION,"无法只剩一堆。");
+            return -1; // 无法只剩一堆。
+        }
+        int[] prefix = new int[n + 1]; // 预处理石子前缀和。
+        for (int i = 0; i < n; ++i) { // 累加每一堆。
+            prefix[i + 1] = prefix[i] + stones[i]; // 相邻前缀和相差当前堆大小。
+            //> t.row("前缀和",prefix).focus(i+1).deps(i).step(WRITE,"相邻前缀和相差当前堆大小。");
+        }
+        int full = (1 << (n - 1)) - 1; // 初始保留所有边界。
+        //> t.var("full",full).step(UPDATE_VARIABLE,"初始保留所有边界。");
+        int[] dp = new int[full + 1]; // 每个掩码对应一个费用。
+        Arrays.fill(dp, 1000000); // 用足够大的费用表示不可达。
+        dp[full] = 0; // 初始状态费用为零。
+        //> t.row("边界费用",DP,dp).focus(full).step(UPDATE_DP,"初始状态费用为零。");
+        for (int mask = full; mask > 0; --mask) { // 按状态编号递减处理。
+            if (dp[mask] == 1000000) { // 不处理不可达的状态。
+                continue; // 跳过该边界组合。
+            }
+            int[] pos = new int[n + 1]; // 第一堆从位置零开始。
+            //> t.use("边界费用").focus(mask).var("mask",mask).step(READ,"第一堆从位置零开始。");
+            int size = 0; // 记录已确定的堆数。
+            for (int p = 1; p <= n; ++p) { // 逐位恢复所有边界。
+                if (p == n || (mask & (1 << (p - 1))) != 0) { // 末端始终作为右边界。
+                    ++size; // 得到完整的一堆。
+                    pos[size] = p; // 记录当前堆的右开端点。
+                    //> t.row("分界",pos).focus(size).step(WRITE,"记录当前堆的右开端点。");
+                }
+            }
+            for (int i = 0; i + k <= size; ++i) { // 枚举连续 k 堆。
+                int l = pos[i], r = pos[i + k]; // 确定原数组里的左右边界。
+                //> t.use("石堆").range(l,r).step(SELECT_RANGE,"确定原数组里的左右边界。");
+                int next = mask & ~((1 << (r - 1)) - (1 << l)); // 清除下标 l 至 r−2 的内部边界。
+                //> t.var("next",next).step(UPDATE_VARIABLE,"清除下标 l 至 r−2 的内部边界。");
+                int cost = dp[mask] + prefix[r] - prefix[l]; // 增加本次合并费用。
+                //> t.var("cost",cost).step(UPDATE_VARIABLE,"增加本次合并费用。");
+                dp[next] = Math.min(dp[next], cost); // 若更便宜则覆盖新状态。
+                //> t.row("边界费用",DP,dp).focus(next).deps(mask).step(UPDATE_DP,"若更便宜则覆盖新状态。");
+            }
+        }
+        //< t.use("边界费用").focus(0).step(RETURN_FUNCTION,"所有内部边界已消失。");
+        return dp[0]; // 所有内部边界已消失。
+    }

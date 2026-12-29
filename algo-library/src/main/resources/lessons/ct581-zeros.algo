@@ -1,0 +1,84 @@
+name=01 矩阵 · 多源广搜寻找最近零格
+topics=图论,动态规划
+format=输入一行零一矩阵，行内用空格、行间用分号分隔。输出同形状的整数距离矩阵。
+lc=542
+slug=01-matrix
+difficulty=2
+boundary=行数和列数均在 1 至 6 之间，至少有一个零。原本为零的格子到自身的距离为零。
+scene=观察底行中心格从两侧收到距离信息时，为何只需第一次发现就能确定答案。
+pre=网格相邻边的长度都是一。把全部零格放在队列的第一层，就能同时从它们出发。
+idea=先将每个零格的距离置零并入队，其他格暂记为未知。按先进先出顺序扩展四个相邻位置，发现新格时把距离加一。
+proof=起始层的距离都是零。若到某个新格还存在更短路径，那么那条路径上的前一个格应该更早出队并发现它，产生矛盾。故首次入队就是离零格的最短距离。
+vars=dist 记录到最近零格的距离，q 保存待扩展的格子编号，r 和 c 是当前坐标，u 和 v 是相邻坐标。
+invariant=队列中等待处理的距离非递减。每个已标记格子的距离已最短，不会重复入队。
+time=O(mn)。m 行 n 列中每格最多出队一次，检查四个方向。
+space=O(mn)。队列和距离表都以格数为上界。
+mistakes=必须让所有零格先入队。若先完整扩展一个源点，其他源点就无法纠正已经标记的距离。
+pitch=我把全部零格视为同一层起点，离它们最近的一圈先确定，再逐层向外扩展，每个格子只访问一次。
+template=public int[][] updateMatrix(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[][] dist = new int[m][n];\n    int[] delta = {-1, 0, 1, 0, -1};\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            if (grid[r][c] == 0) {\n                dist[r][c] = 0;\n                q.addLast(r * n + c);\n            }\n            else {\n                dist[r][c] = m + n;\n            }\n        }\n    }\n    while (!q.isEmpty()) {\n        int id = q.removeFirst();\n        int r = id / n;\n        int c = id % n;\n        for (int d = 0; d < 4; ++d) {\n            int u = r + delta[d];\n            int v = c + delta[d + 1];\n            if (u >= 0 && u < m && v >= 0 && v < n) {\n                if (dist[u][v] == m + n) {\n                    dist[u][v] = dist[r][c] + 1;\n                    q.addLast(u * n + v);\n                }\n            }\n        }\n    }\n    return dist;\n}
+case=0 0 0;0 1 0;1 1 1 => [[0, 0, 0], [0, 1, 0], [1, 2, 1]]
+case=0 => [[0]]
+case=1 1 0 => [[2, 1, 0]]
+case=1 1;1 0 => [[2, 1], [1, 0]]
+case=0 1 1;1 1 0 => [[0, 1, 1], [1, 1, 0]]
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 6 && a[0].length <= 6, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1); boolean found = false; for (int[] row : a) for (int x : row) if (x == 0) found = true; in.check(found, "至少有一个零。"); return s.updateMatrix(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[][] updateMatrix(int[][] grid) { // 先将每个零格的距离置零并入队，其他格暂记为未知。按先进先出顺序扩展四个相邻位置，发现新格时把距离加一。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "观察底行中心格从两侧收到距离信息时，为何只需第一次发现就能确定答案。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int[][] dist = new int[m][n]; // 建立记录最近零格距离的矩阵。
+        //> __view.begin("").grid("dist",dist).show().step(UPDATE_VARIABLE, "建立记录最近零格距离的矩阵。");
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        Deque<Integer> q = new ArrayDeque<>(); // 收集所有距离为零的源点。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "收集所有距离为零的源点。");
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(ENTER_LOOP, "读取本行下一格。");
+                //< __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(COMPARE, "识别所有零格。");
+                if (grid[r][c] == 0) { // 识别所有零格。
+                    dist[r][c] = 0; // 源点到自身的距离是零。
+                    //> __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(WRITE, "源点到自身的距离是零。");
+                    q.addLast(r * n + c); // 把这个源点加入初始队列。
+                    //> __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).lane("q",QUEUE,q).show().step(ENQUEUE, "把这个源点加入初始队列。");
+                }
+                else { // 其他位置的距离还未确定。
+                    dist[r][c] = m + n; // 暂用超过最远距离的数标记。
+                    //> __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).show().step(WRITE, "暂用超过最远距离的数标记。");
+                }
+            }
+        }
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).grid("dist",dist).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int id = q.removeFirst(); // 取出待处理的最小距离位置。
+            //> __view.begin("").lane("q",QUEUE,q).scalar("id",id).show().step(DEQUEUE, "取出待处理的最小距离位置。");
+            int r = id / n; // 恢复行号。
+            //> __view.begin("").scalar("r",r).scalar("id",id).show().step(UPDATE_VARIABLE, "恢复行号。");
+            int c = id % n; // 恢复列号。
+            //> __view.begin("").scalar("r",r).scalar("c",c).scalar("id",id).show().step(UPDATE_VARIABLE, "恢复列号。");
+            for (int d = 0; d < 4; ++d) { // 尝试下一方向。
+            //> __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).scalar("d",d).show().step(ENTER_LOOP, "尝试下一方向。");
+                int u = r + delta[d]; // 计算相邻行号。
+                //> __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).scalar("d",d).scalar("u",u).show().step(UPDATE_VARIABLE, "计算相邻行号。");
+                int v = c + delta[d + 1]; // 计算相邻列号。
+                //> __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).scalar("d",d).scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "计算相邻列号。");
+                //< __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).scalar("u",u).scalar("v",v).show().step(COMPARE, "只处理网格内的邻居。");
+                if (u >= 0 && u < m && v >= 0 && v < n) { // 只处理网格内的邻居。
+                    //< __view.begin("").grid("dist",dist,u,v,r,c).scalar("r",r).scalar("c",c).scalar("u",u).scalar("v",v).show().step(COMPARE, "只处理第一次访问的邻格。");
+                    if (dist[u][v] == m + n) { // 只处理第一次访问的邻格。
+                        dist[u][v] = dist[r][c] + 1; // 沿一条边扩展，距离增加一。
+                        //> __view.begin("").grid("dist",dist,u,v,r,c).scalar("r",r).scalar("c",c).scalar("u",u).scalar("v",v).show().step(UPDATE_DP, "沿一条边扩展，距离增加一。");
+                        q.addLast(u * n + v); // 新格加入下一层。
+                        //> __view.begin("").grid("dist",dist,u,v,r,c).scalar("r",r).scalar("c",c).scalar("u",u).scalar("v",v).lane("q",QUEUE,q).show().step(ENQUEUE, "新格加入下一层。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").grid("dist",dist).show().step(RETURN_FUNCTION, "返回每格到最近零格的移动步数。");
+        return dist; // 返回每格到最近零格的移动步数。
+    }

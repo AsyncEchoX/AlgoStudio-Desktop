@@ -1,0 +1,49 @@
+name=堆箱子 · 按宽度拓扑排序后求最高塔
+topics=动态规划
+lc=813
+slug=pile-box-lcci
+difficulty=3
+format=输入分号分隔的宽深高三元组，每项不超过 100，输出最大堆叠高度。
+scene=把箱子按宽度排成一行，先计算小箱子能承载的最高塔，再考虑把整塔放到大箱子上。
+pre=合法堆叠的宽度必然严格单调，因此按宽度递增处理就不会遇到尚未求解的上方箱子。
+idea=按宽度稳定排序，计算以每个箱子为底的最大高度。只要此前某个底座在三个维度都更小，就能把此前整座塔叠上来。
+proof=固定底箱后，上方要么为空，要么紧接一个三维都更小的次底箱。把次底箱上方替换成以它为底的最优塔不会破坏尺寸约束。枚举全部前驱即可取得最优解。
+vars=a 为按宽度排序的副本，dp[i] 是底箱为 i 时的最高塔高度，j 枚举可能的次底箱，best 为全局最高值。
+invariant=第 i 轮开始之前，所有更窄的箱子已算出其最优高度。相同宽度不能相叠。
+time=O(n²)，排序后检查所有可能的前后组合。
+space=O(n)，保存排序副本以及每个底箱的最佳高度。
+boundary=单个箱子的答案是自身高度，任何一个尺寸相等都不能堆叠。
+mistakes=只比较底面积或两个水平尺寸会忽略高度也须严格变小的要求。
+pitch=我把严格的宽度顺序用作处理顺序，按底箱求最优高度，再从所有底箱中挑出最高的塔。
+template=public int pileBox(int[][] box) {\n    int[][] a = box.clone();\n    Arrays.sort(a, Comparator.comparingInt(v -> v[0]));\n    int[] dp = new int[a.length];\n    int best = 0;\n    for (int i = 0; i < a.length; ++i) {\n        dp[i] = a[i][2];\n        for (int j = 0; j < i; ++j) {\n            if (a[j][0] < a[i][0] && a[j][1] < a[i][1] && a[j][2] < a[i][2]) {\n                dp[i] = Math.max(dp[i], dp[j] + a[i][2]);\n            }\n        }\n        best = Math.max(best, dp[i]);\n    }\n    return best;\n}
+case=1 1 1;2 2 2;3 3 3 => 6
+case=4 4 8 => 8
+case=2 2 3;2 3 4 => 4
+case=6 3 6;2 2 3;4 4 4 => 9
+case=2 1 2;5 3 5;3 2 3 => 10
+run=int[][] a=in.grid(); in.range(a.length,1,14); in.range(a[0].length,3,3); for(int[] row:a) for(int v:row) in.range(v,1,100);  return s.pileBox(a);
+%%
+    public int pileBox(int[][] box) { // 按宽度拓扑排序后求最高塔。
+        int[][] a = box.clone(); // 复制外层序列保证原顺序不变。
+        //> t.grid("箱子",box,0,0).step(START,"复制外层序列保证原顺序不变。");
+        Arrays.sort(a, Comparator.comparingInt(v -> v[0])); // 按宽度从小到大排列。
+        //> t.grid("箱子",a,0,0).step(WRITE,"按宽度从小到大排列。");
+        int[] dp = new int[a.length]; // 每个箱子都可以单独成为塔底。
+        int best = 0; // 当前最大高度为零。
+        //> t.var("best",best).step(UPDATE_VARIABLE,"当前最大高度为零。");
+        for (int i = 0; i < a.length; ++i) { // 尝试每一个底座。
+            dp[i] = a[i][2]; // 先只摆放底箱。
+            //> t.grid("箱子",a,i,2).row("高度",DP,dp).focus(i).quiz("只放这一只箱子有多高？",dp[i],"读取第三项高度。").step(UPDATE_DP,"先只摆放底箱。");
+            for (int j = 0; j < i; ++j) { // 枚举此前的次底箱。
+                //< t.grid("箱子",a,i,0,3*j,3*j+1,3*j+2).var("j",j).step(COMPARE,"三个尺寸都必须严格小于底箱。");
+                if (a[j][0] < a[i][0] && a[j][1] < a[i][1] && a[j][2] < a[i][2]) { // 三个尺寸都必须严格小于底箱。
+                    dp[i] = Math.max(dp[i], dp[j] + a[i][2]); // 尝试在已有塔下方添加底箱。
+                    //> t.row("高度",DP,dp).focus(i).deps(j).step(UPDATE_DP,"尝试在已有塔下方添加底箱。");
+                }
+            }
+            best = Math.max(best, dp[i]); // 更新已检查底箱中的最大值。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"更新已检查底箱中的最大值。");
+        }
+        //< t.step(RETURN_FUNCTION,"返回最高塔高度。");
+        return best; // 返回最高塔高度。
+    }

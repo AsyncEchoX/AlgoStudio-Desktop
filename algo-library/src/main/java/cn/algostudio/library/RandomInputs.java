@@ -1583,6 +1583,48 @@ public final class RandomInputs {
             case "ct575-bst-difference-stack" -> sample("bst-difference-stack");
             case "ct576-delta" -> { int n=length(); yield lines(word("012345",n),word("012345",n)); }
             case "ct577-pair" -> lines(line(values(length(),1,40)), pick(2,80));
+            case "ct582-interval" -> lines(line(values(pick(2,7),1,15)),pick(2,4));
+            case "ct585-order" -> {
+                int[][] box=new int[length()][3];
+                for(int i=0;i<box.length;i++)box[i]=values(3,1,9);
+                yield grid(box);
+            }
+            case "ct587-extremes" -> {
+                int[][] a=new int[pick(1,4)][pick(1,4)];
+                for(int i=0;i<a.length;i++)a[i]=values(a[0].length,-3,3);
+                yield grid(a);
+            }
+            case "ct590-window" -> lines(pick(1,9),pick(0,15));
+            case "ct581-zeros", "ct589-land" -> {
+                int n = pick(2, 5), m = id.equals("ct581-zeros") ? pick(2, 5) : n;
+                int[][] a = new int[m][];
+                for (int i=0; i<m; i++) a[i] = values(n, 0, 1);
+                a[pick(0,m-1)][pick(0,n-1)] = 0;
+                yield grid(a);
+            }
+            case "ct583-contacts" -> {
+                int n = pick(3, 7);
+                StringJoiner out = new StringJoiner("\n");
+                out.add(Integer.toString(n));
+                for (int i=0; i<n; i++) {
+                    String name = random.nextBoolean() ? "Ana" : "Leo";
+                    String prefix = name.equals("Ana") ? "a" : "l";
+                    StringJoiner row = new StringJoiner(" ");
+                    row.add(name);
+                    for (int j : distinct(pick(1, 3), 0, 6)) row.add(prefix+j+"@x.com");
+                    out.add(row.toString());
+                }
+                yield out.toString();
+            }
+            case "ct588-keys" -> {
+                int n = pick(3, 8);
+                StringJoiner out = new StringJoiner("\n");
+                out.add(Integer.toString(n));
+                for (int i=0; i<n; i++) out.add(line(distinct(pick(0, 3), 0, n-1)));
+                yield out.toString();
+            }
+            case "ct584-prefix" -> word("abC12",pick(1,6));
+            case "ct586-root" -> number(0,10000);
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }
