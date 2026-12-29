@@ -1,0 +1,79 @@
+name=可能的二分法 · 邻接表分量染色
+topics=图论
+format=第一行输入人数，第二行输入互斥对，每对由两个空格分隔的编号组成，各对之间用分号分隔。没有互斥对写 []。输出 true 或 false。
+lc=886
+slug=possible-bipartition
+difficulty=2
+boundary=人数为 1 至 16，最多 40 对互斥关系。每对先写较小编号再写较大编号，相同的一对不重复输入。
+scene=先给 1 号指定组别，按照互斥关系推出其余人的分组，再在第二个分量加入三角形观察冲突。
+pre=每一对互斥关系都是无向边。有两个分组可选时，确定一端就能确定另一端。
+idea=从每个未分组的人开始，用队列把邻居分到另一组。若一条边的两个端点已经同组，立刻报告冲突。
+proof=一个连通分量的起点可任选组别，其余顶点沿路径被强制分组。若出现同组边，即使把整个分量组别交换也无法消除冲突。若没有冲突，每条边两端必异组。
+vars=adj 是双向邻接表，color 的零表示未分组，正负一表示两个组。q 按发现顺序存储等待处理的人员。
+invariant=入队前即确定组别。每个人最多入队一次，已检查的边两端分属不同组。
+time=O(n+m)。n 为人数，m 为互斥对数，每条边从两端各检查一次。
+space=O(n+m)。邻接表含 2m 项，队列和组别表各至多 n 个有效位置。
+mistakes=不能只从 1 号开始。独立分量中可能有另一处冲突，必须逐一处理。
+pitch=我把不愿同组的关系画成边，沿边给人分配相反的组别，逐个分量检查能否始终保持这个规则。
+template=public boolean possibleBipartition(int n, int[][] dislikes) {\n    List<List<Integer>> adj = new ArrayList<>();\n    for (int i = 0; i < n + 1; ++i) {\n        adj.add(new ArrayList<>());\n    }\n    for (int[] e : dislikes) {\n        adj.get(e[0]).add(e[1]);\n        adj.get(e[1]).add(e[0]);\n    }\n    int[] color = new int[n + 1];\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int root = 1; root < n + 1; ++root) {\n        if (color[root] == 0) {\n            color[root] = 1;\n            q.addLast(root);\n            while (!q.isEmpty()) {\n                int u = q.removeFirst();\n                for (int v : adj.get(u)) {\n                    if (color[v] == color[u]) {\n                        return false;\n                    }\n                    if (color[v] == 0) {\n                        color[v] = -color[u];\n                        q.addLast(v);\n                    }\n                }\n            }\n        }\n    }\n    return true;\n}
+case=4|1 2;1 3;2 4 => true
+case=3|1 2;1 3;2 3 => false
+case=1|[] => true
+case=5|1 2;3 4;4 5;3 5 => false
+case=5|1 3;2 4;1 4;2 3 => true
+run=int n = in.range(in.num(), 1, 16); int[][] a = in.grid(); in.check(a.length <= 40, "至多 40 对。"); Set<Integer> pairs = new HashSet<>(); for (int[] e : a) { in.check(e.length == 2 && 1 <= e[0] && e[0] < e[1] && e[1] <= n, "需要两个递增的有效编号。"); in.check(pairs.add(e[0] * n + e[1]), "关系不能重复。"); } return s.possibleBipartition(n, a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean possibleBipartition(int n, int[][] dislikes) { // 从每个未分组的人开始，用队列把邻居分到另一组。若一条边的两个端点已经同组，立刻报告冲突。
+        //< __view.begin("").scalar("n",n).lane("dislikes",ARRAY,dislikes).show().quiz("共有多少人？", n, "第一行给出人数。").step(START, "先给 1 号指定组别，按照互斥关系推出其余人的分组，再在第二个分量加入三角形观察冲突。");
+        List<List<Integer>> adj = new ArrayList<>(); // 准备双向邻接表。
+        //> __view.begin("").lane("dislikes",ARRAY,dislikes).scalar("n",n).show().step(UPDATE_VARIABLE, "准备双向邻接表。");
+        for (int i = 0; i < n + 1; ++i) { // 按人数建表，零号位置留空。
+        //> __view.begin("").lane("adj",ARRAY,adj).scalar("i",i).show().step(ENTER_LOOP, "按人数建表，零号位置留空。");
+            adj.add(new ArrayList<>()); // 添加一份独立邻居列表。
+            //> __view.begin("").lane("adj",ARRAY,adj,"i",i).scalar("i",i).show().quiz("此时已有几行？", i+1, "从零号位置开始依次建表。").step(WRITE, "添加一份独立邻居列表。");
+        }
+        for (int[] e : dislikes) { // 读取一对互斥关系。
+        //> __view.begin("").lane("adj",ARRAY,adj).lane("e",ARRAY,e).show().step(READ, "读取一对互斥关系。");
+            adj.get(e[0]).add(e[1]); // 把另一端加入邻接表。
+            //> __view.begin("").lane("adj",ARRAY,adj,"端点",e[0]).lane("e",ARRAY,e).show().step(WRITE, "把另一端加入邻接表。");
+            adj.get(e[1]).add(e[0]); // 把另一端加入邻接表。
+            //> __view.begin("").lane("adj",ARRAY,adj,"端点",e[1]).lane("e",ARRAY,e).show().step(WRITE, "把另一端加入邻接表。");
+        }
+        int[] color = new int[n + 1]; // 起初所有人都未分组。
+        //> __view.begin("").lane("adj",ARRAY,adj).lane("color",ARRAY,color).show().step(UPDATE_VARIABLE, "起初所有人都未分组。");
+        Deque<Integer> q = new ArrayDeque<>(); // 准备待访问队列。
+        //> __view.begin("").lane("q",QUEUE,q).lane("color",ARRAY,color).show().step(UPDATE_VARIABLE, "准备待访问队列。");
+        for (int root = 1; root < n + 1; ++root) { // 逐个寻找未分组的起点。
+        //> __view.begin("").lane("q",QUEUE,q).lane("color",ARRAY,color,"root",root).scalar("root",root).show().step(ENTER_LOOP, "逐个寻找未分组的起点。");
+            //< __view.begin("").lane("q",QUEUE,q).lane("color",ARRAY,color,"root",root).scalar("root",root).show().step(COMPARE, "每个新分量可独立选择起点组别。");
+            if (color[root] == 0) { // 每个新分量可独立选择起点组别。
+                color[root] = 1; // 将起点分到正组。
+                //> __view.begin("").lane("q",QUEUE,q).lane("color",ARRAY,color,"root",root).scalar("root",root).show().step(WRITE, "将起点分到正组。");
+                q.addLast(root); // 从本分量起点开始。
+                //> __view.begin("").lane("q",QUEUE,q).lane("color",ARRAY,color,"root",root).scalar("root",root).show().step(ENQUEUE, "从本分量起点开始。");
+                while (!q.isEmpty()) { // 继续处理待扩展的队首。
+                //> __view.begin("").lane("q",QUEUE,q).lane("color",ARRAY,color,"root",root).scalar("root",root).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+                    int u = q.removeFirst(); // 读取队首人员。
+                    //> __view.begin("").lane("q",QUEUE,q).lane("color",ARRAY,color,"u",u).scalar("u",u).show().step(DEQUEUE, "读取队首人员。");
+                    for (int v : adj.get(u)) { // 检查每一个互斥的邻居。
+                    //> __view.begin("").lane("q",QUEUE,q).lane("color",ARRAY,color,"u",u,"v",v).scalar("u",u).scalar("v",v).show().step(READ, "检查每一个互斥的邻居。");
+                        //< __view.begin("").lane("q",QUEUE,q).lane("color",ARRAY,color,"u",u,"v",v).scalar("u",u).scalar("v",v).show().step(COMPARE, "两人已有相同组别就出现矛盾。");
+                        if (color[v] == color[u]) { // 两人已有相同组别就出现矛盾。
+                            //< __view.begin("").lane("q",QUEUE,q).lane("color",ARRAY,color,"u",u,"v",v).scalar("u",u).scalar("v",v).show().step(RETURN_FUNCTION, "互斥双方同组，无法分配。");
+                            return false; // 互斥双方同组，无法分配。
+                        }
+                        //< __view.begin("").lane("q",QUEUE,q).lane("color",ARRAY,color,"u",u,"v",v).scalar("u",u).scalar("v",v).show().step(COMPARE, "尚未分组的邻居需要指定组别。");
+                        if (color[v] == 0) { // 尚未分组的邻居需要指定组别。
+                            color[v] = -color[u]; // 分到另一组。
+                            //> __view.begin("").lane("q",QUEUE,q).lane("color",ARRAY,color,"u",u,"v",v).scalar("u",u).scalar("v",v).show().step(WRITE, "分到另一组。");
+                            q.addLast(v); // 安排检查这位新成员的邻居。
+                            //> __view.begin("").lane("q",QUEUE,q).lane("color",ARRAY,color,"u",u,"v",v).scalar("u",u).scalar("v",v).show().step(ENQUEUE, "安排检查这位新成员的邻居。");
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("color",ARRAY,color).scalar("n",n).show().step(RETURN_FUNCTION, "所有互斥关系均可满足。");
+        return true; // 所有互斥关系均可满足。
+    }

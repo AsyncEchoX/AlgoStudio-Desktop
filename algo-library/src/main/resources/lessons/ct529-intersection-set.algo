@@ -1,0 +1,93 @@
+name=链表相交 · 记录首链节点集合
+topics=链表,哈希表
+difficulty=1
+lc=207
+slug=intersection-of-two-linked-lists-lcci
+scene=为首链中的对象做标记，从第二条链起点沿后继寻找首个带标记的对象。
+format=三行依次为 A 的独有前缀、B 的独有前缀、共用后缀，总节点数至多 40。算法返回交点对象，输出其在 A 中的下标；两链不交输出 −1。
+pre=两条链分别经过一个值为 5 的节点，只有它们指向同一个节点时才算相交。用节点本身作集合的键。
+idea=先把第一条链上的节点全部存入集合，再沿第二条链查找第一个已经存在的节点。
+proof=单链一旦共享同一节点，此后的所有后继都会共享。第二条链首次遇到第一条链中的节点恰好就是交点。
+vars=seen 保存第一条链的节点身份，p 是当前正在检查的节点。
+invariant=集合保存第一条链的全部节点身份，第二条链第一次命中的节点就是公共尾段起点。
+time=期望 O(m+n)，两条链各扫描至多一次。
+space=O(m)，m 是第一条链的长度。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　2 3 / 2 3 / [] → -1　[] / [] / 7 → 0
+mistakes=比较节点身份而非数值，两条前缀里出现相同值不代表两条链在这里合流。
+pitch=我先记下第一条链的所有节点，沿第二条链第一次命中时就到达公共后缀的开头。判断依据是同一个节点引用，值相等并不足够。
+template=public ListNode getIntersectionNode(ListNode a, ListNode b) {\n    Set<ListNode> seen = new LinkedHashSet<>();\n    for (ListNode p = a; p != null; p = p.next) seen.add(p);\n    for (ListNode p = b; p != null; p = p.next) {\n        if (seen.contains(p)) return p;\n    }\n    return null;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int v) { val = v; }\n}\n\nListNode list(int[] values) {\n    ListNode head = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        ListNode node = new ListNode(values[i]);\n        node.next = head;\n        head = node;\n    }\n    return head;\n}\n\n\nListNode prefix(int[] a, ListNode tail) {\n    for (int i = a.length - 1; i >= 0; i--) {\n        ListNode p = new ListNode(a[i]);\n        p.next = tail;\n        tail = p;\n    }\n    return tail;\n}\n\nint position(ListNode p, ListNode target) {\n    if (target == null) return -1;\n    int i = 0;\n    while (p != target) { p = p.next; ++i; }\n    return i;\n}
+case=4 1|5 6 1|8 4 5 => 2
+case=2 3|2 3|[] => -1
+case=[]|[]|7 => 0
+case=[]|5|[] => -1
+case=[]|[]|[] => -1
+run=int[] a=in.ints(), b=in.ints(), c=in.ints(); in.check(a.length+b.length+c.length<=40,"三段合计最多 40 个节点"); Solution.ListNode tail=s.list(c), ha=s.prefix(a,tail), hb=s.prefix(b,tail); return s.position(ha,s.getIntersectionNode(ha,hb));
+%%
+    public ListNode getIntersectionNode(ListNode a, ListNode b) { // 返回两个链头共有的第一个节点
+        Set<ListNode> seen = new LinkedHashSet<>(); // 每个地址只记录一次
+        //> remember(a,b);draw(a,"A",a,"B",b).step(START,"给两链的节点分配稳定编号，共用后缀只保留一套节点。");
+        for (ListNode p = a; p != null; p = p.next) { // 先记录全部 A 节点
+            seen.add(p); // 把当前对象身份存入集合
+            //> draw(p,"p",p).row("A 节点下标",HASH,seen.stream().map(this::pos).toList()).step(INSERT,"记录 "+ref(p)+"。");
+        }
+        for (ListNode p = b; p != null; p = p.next) { // 从 B 头开始查表
+            //< draw(p,"p",p).quiz("当前节点也属于 A 吗？",seen.contains(p),"核对节点的唯一编号。").step(COMPARE,"检查 "+ref(p)+" 的身份。");
+            if (seen.contains(p)) { // 首次命中
+                //< draw(p,"交点",p).step(RETURN_FUNCTION,"已找到第一处共用节点。");
+                return p; // 返回实际节点
+            }
+        }
+        //< draw(null).step(RETURN_FUNCTION,"两条链没有共同节点。");
+        return null; // 不相交
+    }
+
+    static class ListNode { // 节点有值和指向后继的引用
+        int val; // 元素值与节点身份分开，相等的值也可以属于不同节点
+        ListNode next; // 保存后继节点的引用，尾节点的 next 为空
+        ListNode(int v) { val = v; } // 初始后继为 null
+    }
+
+    ListNode list(int[] values) { // 输入适配，从尾到头建立链表
+        ListNode head = null; // 先从空链表开始构造
+        for (int i = values.length - 1; i >= 0; i--) { // 倒序读数组再头插，链表最终顺序与数组相同
+            ListNode node = new ListNode(values[i]); // 为该元素分配独立节点
+            node.next = head; // 让新节点先连上旧表头，保留整条链
+            head = node; // 更新头引用，下一次将在它前面插入
+        }
+        return head; // 返回新建链表的首节点，空表返回 null
+    }
+
+    //> private final ArrayList<ListNode> all = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), removed = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //> for (ListNode h:heads) while(h!=null&&!all.contains(h)) { all.add(h); h=h.next; }
+    //> }
+    //> private String ref(ListNode p) { return p==null?"null":(sentinels.contains(p)?"dummy":p.val+" @"+all.indexOf(p)); }
+    //> private TraceBuilder draw(ListNode active,Object... ptr) {
+    //> var nodes=new ArrayList<Vertex>(); var edges=new ArrayList<Edge>(); var ps=new LinkedHashMap<String,Integer>();
+    //> for (int i=0;i<all.size();i++) {
+    //> ListNode p=all.get(i);
+    //> nodes.add(new Vertex(i,sentinels.contains(p)?"dummy":String.valueOf(p.val),p==active?ACTIVE:removed.contains(p)?MUTED:sentinels.contains(p)?FOCUS:NORMAL));
+    //> if (!removed.contains(p) && p.next!=null) edges.add(new Edge(i,all.indexOf(p.next),"next",true,p==active?ACTIVE:NORMAL));
+    //> }
+    //> for (int i=0;i<ptr.length;i+=2) if(ptr[i+1]!=null) ps.put((String)ptr[i],all.indexOf(ptr[i+1]));
+    //> return t.network(new Network("链表 · next",LIST,nodes,edges,ps));
+    //> }
+    //> private int pos(ListNode p){return p==null?-1:all.indexOf(p);}
+    //> private void init(ListNode head,ListNode dummy){remember(head);if(dummy!=null){all.add(dummy);sentinels.add(dummy);}}
+
+    ListNode prefix(int[] a, ListNode tail) { // 测试用的两条链共享同一个 tail
+        for (int i = a.length - 1; i >= 0; i--) { // 从后向前装配独有前缀
+            ListNode p = new ListNode(a[i]); // 即使数值相同，也创建不同的对象
+            p.next = tail; // 复用后缀的引用
+            tail = p; // 新首节点
+        }
+        return tail; // 空前缀直接复用共用后缀
+    }
+
+    int position(ListNode p, ListNode target) { // 输出适配
+        if (target == null) return -1; // 无交点
+        int i = 0; // 头的下标
+        while (p != target) { p = p.next; ++i; } // 沿 A 数到交点
+        return i; // 不是节点的值
+    }

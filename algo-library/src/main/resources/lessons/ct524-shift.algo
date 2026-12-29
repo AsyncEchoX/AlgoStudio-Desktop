@@ -1,0 +1,40 @@
+name=第 k 个缺失的正整数 · 遇到已占数字就顺延候选
+topics=数组与双指针
+lc=1539
+slug=kth-missing-positive-number
+difficulty=1
+format=第一行输入严格递增的正整数数组，第二行输入正整数 k，输出第 k 个缺失的正整数。
+scene=假设所有座位都空着，先把第 k 号当作答案。按编号从小到大记录占用的座位，看看目标需要向后移动几次。
+pre=没有任何已占正整数时，第 k 个空缺就是 k。每占用一个不大于目标的数，目标便顺延一位。
+idea=沿着递增数组扫描。遇到小于或等于当前候选的值就把候选加一，遇到更大值就停止。
+proof=只考虑已扫描的数时，候选恰好是第 k 个空缺。新占用一个不超过候选的数会使前面的空缺少一个，下一整数尚未被已扫描部分占用，因此候选增一即可。若当前项更大，余下的项也都不会影响答案。
+vars=answer 表示目前的第 k 个缺口，i 表示即将处理的已占编号。
+invariant=进入每轮时，仅考虑下标 i 之前的值，answer 本身未被占用且不超过它的空缺恰有 k 个。
+time=O(n)，最多扫描数组一遍，可以提前停止。
+space=O(1)，仅保存下标和候选。
+boundary=首项大于 k 时无须顺延。若数组从一开始连续增长，结果将超过数组末尾。
+mistakes=在 [1, 2] 中查第一个空缺，候选从 1 变成 2 后还要继续移动，不能始终与初始 k 比较。
+pitch=我把 k 当成没有任何占用时的答案。每读到一个会挤掉前面缺口的数，就把答案后移一位，直到读到更大的数。
+template=public int findKthPositive(int[] arr, int k) {\n    int answer = k;\n    for (int i = 0; i < arr.length; ++i) {\n        if (arr[i] > answer) {\n            break;\n        }\n        ++answer;\n    }\n    return answer;\n}
+case=2 3 4 7 11|5 => 9
+case=1 2 3 4|2 => 6
+case=5|3 => 3
+case=1|1 => 2
+case=2 4 7|2 => 3
+run=int[] a=in.ints(); in.range(a.length,1,80); for(int i=0;i<a.length;i++){ in.range(a[i],1,1000); in.check(i==0 || a[i]>a[i-1],"数组应严格递增。"); } return s.findKthPositive(a,in.range(in.num(),1,1000));
+%%
+    public int findKthPositive(int[] arr, int k) { // 遇到已占数字就顺延候选。
+        int answer = k; // 初始时还没有已占数字。
+        //> t.row("已占",arr).var("answer",answer).step(START,"暂时把 "+k+" 当作目标。");
+        for (int i = 0; i < arr.length; ++i) { // 从小到大依次处理。
+            //< t.focus(i).quiz("需要顺延候选吗？",arr[i]<=answer,"不大于当前候选时才需要顺延。").step(COMPARE,"比较 "+arr[i]+" 与 "+answer+"。");
+            if (arr[i] > answer) { // 若当前数更大，余下各数也不影响目标。
+                //< t.step(PRUNE,"余下所有值都在目标之后。");
+                break; // 目标已确定。
+            }
+            ++answer; // 补回一个被占用的空缺。
+            //> t.var("answer",answer).step(UPDATE_VARIABLE,"候选后移到 "+answer+"。");
+        }
+        //< t.step(RETURN_FUNCTION,"最终目标为 "+answer+"。");
+        return answer; // 当前候选是第 k 个缺口。
+    }

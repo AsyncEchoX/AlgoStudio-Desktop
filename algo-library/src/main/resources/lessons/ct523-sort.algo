@@ -1,0 +1,47 @@
+name=第三大的数 · 排序后从大到小跳过重复值
+topics=基础算法
+lc=414
+slug=third-maximum-number
+difficulty=1
+format=输入一行 1 至 80 个整数，输出第三大的不同值，不足三种时输出最大值。
+scene=把数组排序后从右向左移动，遇到相同数值时停留在同一名次，直到进入第三个不同值的区间。
+pre=升序排列后相同数值都相邻。从右往左每遇到一次严格下降，就进入下一个名次。
+idea=复制数组并按升序排列，先将最后一项视为第一名。向左比较相邻项，每遇到一个新值就将名次加一。
+proof=排序后不同值各占一个连续区间，按从右到左经过这些区间的顺序恰好是数值从大到小的顺序。因此越过两次边界即到达第三名。若没有越过两次边界则取最右项。
+vars=a 是排好序的副本，rank 是已遇到的不同值数量，i 是待比较项的下标。
+invariant=每轮开始时，rank 等于下标 i 右侧已检查部分中的不同数值个数。
+time=O(n log n)，比较排序占主要时间，向左扫描至多 n−1 次。
+space=O(n)，排序副本占线性空间，不改变原数组。
+boundary=只有一个元素时扫描直接结束。所有数都相等时始终只有一个名次。
+mistakes=在 [1, 2, 2, 3] 中，排序后直接取倒数第三项会得到 2，必须跳过重复项。
+pitch=我把相同的数聚在一起，从末尾开始数不同值的分界。越过两条分界线就是第三大，否则取末尾最大值。
+template=public int thirdMax(int[] nums) {\n    int[] a = nums.clone();\n    Arrays.sort(a);\n    int rank = 1;\n    for (int i = a.length - 2; i >= 0; --i) {\n        if (a[i] != a[i + 1]) {\n            ++rank;\n            if (rank == 3) {\n                return a[i];\n            }\n        }\n    }\n    return a[a.length - 1];\n}
+case=2 2 3 1 => 1
+case=1 2 => 2
+case=7 => 7
+case=-1 -5 -2 -3 => -3
+case=-2147483648 1 0 => -2147483648
+case=2 2 2 => 2
+run=int[] a = in.ints(); in.range(a.length, 1, 80); return s.thirdMax(a);
+%%
+    public int thirdMax(int[] nums) { // 排序后从大到小跳过重复值。
+        int[] a = nums.clone(); // 保留原输入，排序在副本上进行。
+        //> t.row("输入",nums).step(START,"先复制数组，再按数值排序。");
+        Arrays.sort(a); // 使相同的值相邻。
+        //> t.row("有序",a).step(WRITE,"最大的数在最右侧。");
+        int rank = 1; // 最右项是第一名。
+        //> t.focus(a.length-1).var("rank",rank).quiz("第一名的值是多少？",a[a.length-1],"读取升序数组的最后一项。").step(UPDATE_VARIABLE,"从最大值开始计数。");
+        for (int i = a.length - 2; i >= 0; --i) { // 向左寻找更小的新值。
+            //< t.focus(i,i+1).step(COMPARE,"比较 "+a[i]+" 和 "+a[i+1]+"。");
+            if (a[i] != a[i + 1]) { // 遇到不同值时才进入下一名。
+                ++rank; // 越过一组相同的项。
+                //> t.focus(i).var("rank",rank).step(UPDATE_VARIABLE,"当前是第 "+rank+" 名。");
+                if (rank == 3) { // 检查是否已经找到第三名。
+                    //< t.step(RETURN_FUNCTION,"第三名为 "+a[i]+"。");
+                    return a[i]; // 返回当前不同值。
+                }
+            }
+        }
+        //< t.focus(a.length-1).step(RETURN_FUNCTION,"只有 "+rank+" 个不同值，返回最大值。");
+        return a[a.length - 1]; // 不同值不足三个，返回最大值。
+    }

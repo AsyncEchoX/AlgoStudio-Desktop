@@ -1,0 +1,61 @@
+name=第三大的数 · 维护三个不同的最大值
+topics=数组与双指针,技巧
+lc=414
+slug=third-maximum-number
+difficulty=1
+format=输入一行 1 至 80 个整数，输出第三大的不同值，不足三种时输出最大值。
+scene=把前三名写在三张卡片上。观察重复的 2 是否会多占一张，以及 3 到来时旧的第一名移到哪里。
+pre=用比任何合法输入都小的数代表尚未产生的名次。新数必须与已有名次都不同才能入选。
+idea=顺序读取数组并跳过已有候选。按从大到小的顺序找到新数应插入的位置，将较小的旧候选依次后移。
+proof=初始三个位置均为空。一个新值若能进入前三，只会使其后各名次后移一位。若排在第三之后，则不影响前三。先移动靠后的项可以保存旧值，归纳可得最终顺序。
+vars=low 为空位标记，first、second、third 分别表示当前最大的三个不同值，x 是当前读到的数。
+invariant=已占用的位置严格递减，剩余位置保持为空。每个已读的不同值要么位列前三，要么小于第三名。
+time=O(n)，对每个元素只做常数次比较和移动。
+space=O(1)，固定保存三个名次和一个空位标记。
+boundary=即使输入等于最小的 32 位整数，也必须能正确入选。用更宽的整数在范围外设置空位。
+mistakes=若从第一名开始向后覆盖，新的第二名会覆盖旧第二名，导致第三名丢失。遇到重复值必须先跳过。
+pitch=我让三个变量保存去重后的前三名。遇到新候选就从后向前腾位置，最后若第三位仍为空就返回第一位。
+template=public int thirdMax(int[] nums) {\n    long low = -2147483649L;\n    long first = low, second = low, third = low;\n    for (int i = 0; i < nums.length; ++i) {\n        int x = nums[i];\n        boolean duplicate = x == first || x == second || x == third;\n        if (duplicate) {\n            continue;\n        }\n        if (x > first) {\n            third = second;\n            second = first;\n            first = x;\n        } else if (x > second) {\n            third = second;\n            second = x;\n        } else if (x > third) {\n            third = x;\n        }\n    }\n    return (int) (third == low ? first : third);\n}
+case=2 2 3 1 => 1
+case=1 2 => 2
+case=7 => 7
+case=-1 -5 -2 -3 => -3
+case=-2147483648 1 0 => -2147483648
+case=2 2 2 => 2
+run=int[] a = in.ints(); in.range(a.length, 1, 80); return s.thirdMax(a);
+%%
+    public int thirdMax(int[] nums) { // 维护三个不同的最大值。
+        long low = -2147483649L; // 使用比任一合法输入都小的值代表空位。
+        //> t.row("数组",nums).var("low",low).step(START,"三个名次起初都为空。");
+        long first = low, second = low, third = low; // 按降序保存三个不同的数。
+        //> t.row("前三",new long[]{first,second,third}).step(UPDATE_VARIABLE,"用范围外的标记填充前三名。");
+        for (int i = 0; i < nums.length; ++i) { // 逐个查看候选数字。
+            int x = nums[i]; // 取出本轮候选。
+            //> t.use("数组").focus(i).var("x",x).step(READ,"读入 "+x+"。");
+            //< t.quiz("这个值已在前三名中吗？",x==first||x==second||x==third,"比较三个位置，重复值只能占一名。").step(COMPARE,"检查 "+x+" 是否重复。");
+            boolean duplicate = x == first || x == second || x == third; // 判断是否已经占有名次。
+            if (duplicate) { // 重复值不会改变前三名。
+                //> t.var("duplicate",duplicate).step(PRUNE,"已有相同值，名次不变。");
+                continue; // 重复候选直接跳过。
+            }
+            //< t.step(COMPARE,"与当前前三名依次比较。");
+            if (x > first) { // 新值超过了第一名。
+                third = second; // 先为旧的第二名保留位置。
+                //> t.row("前三",new long[]{first,second,third}).focus(2).step(WRITE,"第二名移到第三位。");
+                second = first; // 旧第一名移动到第二位。
+                //> t.row("前三",new long[]{first,second,third}).focus(1).step(WRITE,"第一名向后移一位。");
+                first = x; // 新值成为第一名。
+                //> t.row("前三",new long[]{first,second,third}).focus(0).step(WRITE,"第一名更新为 "+x+"。");
+            } else if (x > second) { // 新值排在第二位。
+                third = second; // 保留原来的第二名。
+                //> t.row("前三",new long[]{first,second,third}).focus(2).step(WRITE,"第二名移到第三位。");
+                second = x; // 更新第二名。
+                //> t.row("前三",new long[]{first,second,third}).focus(1).step(WRITE,"第二名更新为 "+x+"。");
+            } else if (x > third) { // 新值只超过第三名。
+                third = x; // 仅替换最后一位。
+                //> t.row("前三",new long[]{first,second,third}).focus(2).step(WRITE,"第三名更新为 "+x+"。");
+            }
+        }
+        //< t.use("前三").focus(third==low?0:2).step(RETURN_FUNCTION,third==low?"不同值不足三个，返回最大值。":"返回第三名。");
+        return (int) (third == low ? first : third); // 第三名不存在时按要求取第一名。
+    }

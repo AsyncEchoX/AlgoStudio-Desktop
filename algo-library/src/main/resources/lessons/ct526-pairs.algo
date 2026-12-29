@@ -1,0 +1,66 @@
+name=翻转等价二叉树 · 按子节点值确定配对方向
+topics=二叉树
+format=两行分别输入两棵树的紧凑层序，用 null 表示缺失的孩子，空树写 []。输出 true 或 false。
+boundary=每棵树的层序最多 63 个位置；同一棵树中的键互不相同且在 0 至 99 之间。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic boolean flipEquiv(TreeNode a, TreeNode b) {\n    boolean result = visit(a, b);\n    return result;\n}\n\nprivate boolean visit(TreeNode a, TreeNode b) {\n    if (a == null || b == null) {\n        return a == b;\n    }\n    if (a.val != b.val) {\n        return false;\n    }\n    int x = a.left == null ? -1 : a.left.val;\n    int y = b.left == null ? -1 : b.left.val;\n    boolean swap = x != y;\n    boolean ok = visit(a.left, swap ? b.right : b.left);\n    if (ok) {\n        ok = visit(a.right, swap ? b.left : b.right);\n    }\n    return ok;\n}
+lc=951
+difficulty=2
+slug=flip-equivalent-binary-trees
+scene=观察根的两个孩子第一次对不上时，应该如何组合左右子树继续验证。
+pre=交换左右孩子不会改变根节点的值。树内键唯一时，左孩子的值足以决定是否需要交换。
+idea=先比较当前根。用负一代表空孩子，若左孩子的值不同，就把第二棵树的左右交换配对，递归检查两对子树。
+proof=根不等则无解。两边的左孩子相同且非空时，唯一性保证必须直接配对；都为空时也无需交换。否则唯一可能是交叉配对。递归验证两侧分别成立就能组合成完整翻转。
+vars=x 和 y 为两边左孩子对应的值，swap 标记交叉，ok 保存第一对的结果。
+invariant=每次调用仅判定当前两个子树，父层选定的配对不会被更深的翻转改变。
+time=O(n+m)。每层只选一个方向，每个节点最多比较一次。
+space=O(h)。递归深度受两树中较高的树高限制。
+mistakes=若节点值允许重复，局部比较无法决定唯一方向，必须另行处理。两棵空树应判为等价。
+pitch=我利用值互异来确定方向，递归只检查选好的两对子树，避免尝试所有交换组合。
+case=1 2 3 4 5|1 3 2 null null 5 4 => true
+case=[]|[] => true
+case=1|[] => false
+case=1 2 3|1 2 null 3 => false
+case=2 null 0|2 0 => true
+run=String[] aTokens = in.words(); in.check(aTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode a = aTokens.length == 0 || aTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(aTokens[0])); Deque<Solution.TreeNode> aQueue = new ArrayDeque<>(); if (a != null) aQueue.add(a); int aIndex = 1; while (aIndex < aTokens.length && !aQueue.isEmpty()) {     var aParent = aQueue.remove();     for (int aSide = 0; aSide < 2 && aIndex < aTokens.length; ++aSide) {         String aToken = aTokens[aIndex++];         if (aToken.equals("null")) continue;         var aChild = new Solution.TreeNode(Integer.parseInt(aToken));         if (aSide == 0) aParent.left = aChild;         else aParent.right = aChild;         aQueue.add(aChild);     } } while (aIndex < aTokens.length) in.check(aTokens[aIndex++].equals("null"), "树中有节点缺少父节点。"); String[] bTokens = in.words(); in.check(bTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode b = bTokens.length == 0 || bTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(bTokens[0])); Deque<Solution.TreeNode> bQueue = new ArrayDeque<>(); if (b != null) bQueue.add(b); int bIndex = 1; while (bIndex < bTokens.length && !bQueue.isEmpty()) {     var bParent = bQueue.remove();     for (int bSide = 0; bSide < 2 && bIndex < bTokens.length; ++bSide) {         String bToken = bTokens[bIndex++];         if (bToken.equals("null")) continue;         var bChild = new Solution.TreeNode(Integer.parseInt(bToken));         if (bSide == 0) bParent.left = bChild;         else bParent.right = bChild;         bQueue.add(bChild);     } } while (bIndex < bTokens.length) in.check(bTokens[bIndex++].equals("null"), "树中有节点缺少父节点。"); Set<Integer> aSeen = new HashSet<>(); for (String token : aTokens) if (!token.equals("null")) in.check(aSeen.add(in.range(Integer.parseInt(token),0,99)), "树内值应互异。"); Set<Integer> bSeen = new HashSet<>(); for (String token : bTokens) if (!token.equals("null")) in.check(bSeen.add(in.range(Integer.parseInt(token),0,99)), "树内值应互异。"); return s.flipEquiv(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean flipEquiv(TreeNode a, TreeNode b) { // 比较两棵树是否翻转等价。
+        //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "从两棵树的根开始。");
+        boolean result = visit(a, b); // 从两棵树的根开始。
+        //< __view.begin("").scalar("result", result).show().step(RETURN_FUNCTION, "返回完整比较结果。");
+        return result; // 返回完整比较结果。
+    }
+
+    private boolean visit(TreeNode a, TreeNode b) { // 只检查本次分配的两个子树。
+        //< t.enter("visit", ""); __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "首先检查是否存在空子树。");
+        if (a == null || b == null) { // 首先检查是否存在空子树。
+            //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(a == b).step(RETURN_FUNCTION, "两个都为空才等价。");
+            return a == b; // 两个都为空才等价。
+        }
+        //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("根的值不同吗？", a.val != b.val, "翻转无法改变根的值。").step(COMPARE, "翻转无法改变根的值。");
+        if (a.val != b.val) { // 翻转无法改变根的值。
+            //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(false).step(RETURN_FUNCTION, "根值不一致，无法匹配。");
+            return false; // 根值不一致，无法匹配。
+        }
+        int x = a.left == null ? -1 : a.left.val; // 取得第一棵树的左孩子值，空时记负一。
+        //> __view.begin("").node("a", a).node("b", b).scalar("x", x).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "取得第一棵树的左孩子值，空时记负一。");
+        int y = b.left == null ? -1 : b.left.val; // 同样读取第二棵树的左孩子。
+        //> __view.begin("").node("a", a).node("b", b).scalar("x", x).scalar("y", y).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "同样读取第二棵树的左孩子。");
+        boolean swap = x != y; // 左孩子不同则尝试交叉配对。
+        //> __view.begin("").node("a", a).node("b", b).scalar("x", x).scalar("y", y).scalar("swap", swap).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "左孩子不同则尝试交叉配对。");
+        boolean ok = visit(a.left, swap ? b.right : b.left); // 验证第一棵树的左子树。
+        //> __view.begin("").node("a", a).node("b", b).scalar("swap", swap).scalar("ok", ok).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "验证第一棵树的左子树。");
+        //< __view.begin("").node("a", a).node("b", b).scalar("swap", swap).scalar("ok", ok).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "第一对成功后才有必要检查第二对。");
+        if (ok) { // 第一对成功后才有必要检查第二对。
+            ok = visit(a.right, swap ? b.left : b.right); // 另一子树与剩余的一侧配对。
+            //> __view.begin("").node("a", a).node("b", b).scalar("swap", swap).scalar("ok", ok).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "另一子树与剩余的一侧配对。");
+        }
+        //< __view.begin("").scalar("ok", ok).show().leave(ok).step(RETURN_FUNCTION, "两对都成功才等价。");
+        return ok; // 两对都成功才等价。
+    }

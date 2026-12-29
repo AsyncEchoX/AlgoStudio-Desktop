@@ -1,0 +1,61 @@
+name=给定数字能组成的最大时间 · 枚举数字下标排列
+topics=递归与回溯,技巧
+lc=949
+slug=largest-time-for-given-digits
+difficulty=1
+format=输入四个以空格分开的数字，输出两位小时、冒号和两位分钟。无解时输出空串。
+scene=为小时和分钟依次挑选数字卡。记录每一种排法的时分，排除小时超过 23 或分钟超过 59 的组合。
+pre=四个下标的和恒为 6。选定三个互不相同的下标，第四个下标便可以用减法求出。
+idea=枚举小时十位、小时个位和分钟十位的三个下标，自动补上剩余下标。过滤非法时刻，将合法时刻转换成总分钟数取最大值。
+proof=每种合法时间都对应至少一种下标排列。枚举前三个下标会恰好遍历全部排列，重复数值导致的重复时间不会影响最大值。总分钟数随时间严格递增。
+vars=i、j 和 k 表示前三位的下标，hour、minute 为候选时分，best 是目前最晚的总分钟数，负一表示尚无解。
+invariant=检查完一个排列后，best 始终是所有已检查合法排列中的最大分钟数，若不存在则为负一。
+time=O(1)，只有四个数字，恰好检查 24 种完整排列。
+space=O(1)，只用固定数量的下标和时分变量。
+boundary=午夜对应总分钟数零，必须与无解区分。输出小时和分钟都要保留前导零。
+mistakes=不能只取能组成的最大小时。例如 [2, 0, 6, 6] 选 20 后剩下 66，必须回头考虑 06:26。
+pitch=我枚举下标确保每张卡只使用一次，过滤非法时分后比较总分钟数，最后才补零输出。
+template=public String largestTimeFromDigits(int[] a) {\n    int best = -1;\n    for (int i = 0; i < 4; ++i) {\n        for (int j = 0; j < 4; ++j) {\n            if (i == j) {\n                continue;\n            }\n            int hour = 10 * a[i] + a[j];\n            for (int k = 0; k < 4; ++k) {\n                if (k == i || k == j) {\n                    continue;\n                }\n                int minute = 10 * a[k] + a[6 - i - j - k];\n                if (hour < 24 && minute < 60) {\n                    best = Math.max(best, 60 * hour + minute);\n                }\n            }\n        }\n    }\n    if (best < 0) {\n        return "";\n    }\n    int h = best / 60, m = best % 60;\n    return String.format(Locale.ROOT, "%02d:%02d", h, m);\n}
+case=1 2 3 4 => 23:41
+case=5 5 5 5 => ""
+case=0 0 0 0 => 00:00
+case=2 3 5 9 => 23:59
+case=0 0 4 9 => 09:40
+case=2 4 0 0 => 20:40
+run=int[] a = in.ints(); in.range(a.length,4,4); for(int x:a) in.range(x,0,9); return s.largestTimeFromDigits(a);
+%%
+    public String largestTimeFromDigits(int[] a) { // 枚举数字下标排列。
+        int best = -1; // 负一表示还没有合法时间。
+        //> t.row("数字",a).var("best",best).step(START,"检查四张数字卡的排列。");
+        for (int i = 0; i < 4; ++i) { // 选小时十位。
+        //> t.focus(i).step(READ,"小时十位选择 "+a[i]+"。");
+            for (int j = 0; j < 4; ++j) { // 选小时个位。
+                if (i == j) { // 同一下标不可重复使用。
+                    continue; // 跳过已用下标。
+                }
+                int hour = 10 * a[i] + a[j]; // 组合两位小时。
+                //> t.focus(i,j).var("hour",hour).quiz("这个小时有效吗？",hour<24,"小时最大为 23。").step(UPDATE_VARIABLE,"候选小时为 "+hour+"。");
+                for (int k = 0; k < 4; ++k) { // 选择分钟十位。
+                    if (k == i || k == j) { // 排除小时使用过的卡。
+                        continue; // 换下一张卡。
+                    }
+                    int minute = 10 * a[k] + a[6 - i - j - k]; // 用下标之和确定分钟个位。
+                    //> t.focus(k,6-i-j-k).var("minute",minute).step(UPDATE_VARIABLE,"剩下两张卡组成 "+minute+" 分。");
+                    //< t.step(COMPARE,hour<24&&minute<60?"时分均在范围内。":"当前时刻无效。");
+                    if (hour < 24 && minute < 60) { // 只比较合法时间。
+                        best = Math.max(best, 60 * hour + minute); // 将时分换成总分钟数比较。
+                        //> t.var("best",best).step(UPDATE_VARIABLE,"最晚时间距离午夜 "+best+" 分钟。");
+                    }
+                }
+            }
+        }
+        //< t.step(COMPARE,"所有排列均已检查。");
+        if (best < 0) { // 检查是否有可用排列。
+            //< t.step(RETURN_FUNCTION,"没有合法时刻，返回空串。");
+            return ""; // 没有符合要求的时间。
+        }
+        int h = best / 60, m = best % 60; // 还原小时和分钟。
+        //> t.var("h",h).var("m",m).step(UPDATE_VARIABLE,"用商表示小时，余数表示分钟。");
+        //< t.step(RETURN_FUNCTION,"输出 "+h+" 时 "+m+" 分，个位数前补零。");
+        return String.format(Locale.ROOT, "%02d:%02d", h, m); // 将两部分补齐为两位数字。
+    }

@@ -105,6 +105,8 @@ public record Problem(int number,String slug,boolean related) {
             case "sort-of-stacks-lcci" -> "面试题 03.05";
             case "successor-lcci" -> "面试题 04.06";
             case "ba-zi-fu-chuan-zhuan-huan-cheng-zheng-shu-lcof" -> "LCR 192";
+            case "zui-xiao-tiao-yue-ci-shu" -> "LCP 09";
+            case "intersection-of-two-linked-lists-lcci" -> "面试题 02.07";
             default -> Integer.toString(number);
         };
     }

@@ -1,0 +1,40 @@
+name=使用最小花费爬楼梯 · 逆向滚动计算剩余费用
+topics=动态规划
+lc=746
+slug=min-cost-climbing-stairs
+difficulty=1
+format=输入一行非负费用数组 cost，至多 60 项，每项不超过 10⁷。可从下标 0 或 1 免费出发，每次离开某级付该级费用并上 1 或 2 级。输出到达楼顶的最小费用。
+scene=从最靠近楼顶的台阶开始标价，比较站在每一级还要付多少费用，最后再决定从第几级出发。
+pre=离开当前级时无论下一跳走一步还是两步都需先付当前费用。已经到达楼顶时后续费用为零。
+idea=从后向前处理台阶，当前剩余费用等于本级费用加上下两种落点中较低的剩余费用。每次更新只保留最近的两个值。
+proof=最后一级只能走一步到楼顶，剩余费用恰为本级费用。更低的台阶可以选择两个合法落点，在费用固定时只需挑选剩余支出较少的一个。逆向归纳到开头，取两个起点的较小值。
+vars=near 和 far 表示近、远两个落点的剩余费用。cur 是从下标 i 出发时还须支付的最低总费用。
+invariant=处理 i 前，near 已是第 i+1 级的最优值，far 对应第 i+2 级。在最后一级两个变量都以楼顶费用零初始化，等效于唯一合法落点。
+time=O(n+1)，每一级只比较两个后继的费用。
+space=O(1)，仅保留两个后继的费用和当前值。
+boundary=零级或一级时有一个免费起点就是楼顶，返回零。只有两级时选择较低费用出发。
+mistakes=不能先覆盖 near 再把它交给 far，否则两个后继会被写成同一个值。还应比较两个起点，不能总从第零级开始。
+pitch=我从楼顶算剩余费用，每一级付自己的费用再选较便宜的下一跳。滚动保留两项，最终从两个免费起点里挑一个。
+template=public int minCostClimbingStairs(int[] cost) {\n    int near = 0, far = 0;\n    for (int i = cost.length - 1; i >= 0; --i) {\n        int cur = cost[i] + Math.min(near, far);\n        far = near;\n        near = cur;\n    }\n    return Math.min(near, far);\n}
+case=10 15 20 => 15
+case=1 100 1 1 1 100 1 1 100 1 => 6
+case=[] => 0
+case=7 => 0
+case=7 2 => 2
+run=int[] a = in.ints(); in.check(a.length <= 60, "最多 60 个收费台阶"); for (int x : a) in.range(x, 0, 10000000); return s.minCostClimbingStairs(a);
+%%
+    public int minCostClimbingStairs(int[] cost) { // 逆向滚动计算剩余费用。
+        int near = 0, far = 0; // 楼顶无需支付后续费用。
+        //> t.row("费用",cost).var("near",near).var("far",far).step(START,"从楼顶反推各个起点的费用。");
+        for (int i = cost.length - 1; i >= 0; --i) { // 向前逐级计算。
+        //> t.focus(i).step(READ,"从第 "+i+" 级出发要先支付 "+cost[i]+"。");
+            int cur = cost[i] + Math.min(near, far); // 本级的费用加较低的剩余费用。
+            //> t.var("cur",cur).quiz("从这里出发至少还要付多少？",cur,"本级费用加上后继费用中的较小值。").step(UPDATE_DP,"最低剩余费用为 "+cur+"。");
+            far = near; // 原来的近端成为下一轮的远端。
+            //> t.var("far",far).step(UPDATE_VARIABLE,"保存旧的近端费用 "+far+"。");
+            near = cur; // 本级将成为下一轮的近端。
+            //> t.var("near",near).step(UPDATE_VARIABLE,"新的近端费用为 "+near+"。");
+        }
+        //< t.step(RETURN_FUNCTION,"最低支出为 "+Math.min(near,far)+"。");
+        return Math.min(near, far); // 比较两个合法起点的支出。
+    }

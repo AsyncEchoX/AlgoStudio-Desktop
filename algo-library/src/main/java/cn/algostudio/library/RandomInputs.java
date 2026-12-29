@@ -1425,6 +1425,27 @@ public final class RandomInputs {
             case "ct518-row" -> lines(line(values(length(),1,5)), line(values(length(),1,5)));
             case "ct520-jump" -> word("xy",pick(1,3)) + "(" + word("abc",pick(1,5)) + "("
                     + word("uvw",pick(1,4)) + ")" + word("gh",pick(1,3)) + ")()";
+            case "ct523-podium" -> line(values(length(),-4,4));
+            case "ct524-binary" -> {
+                int[] a=IntStream.rangeClosed(1,20).filter(i->random.nextBoolean()).toArray();
+                yield lines(a.length==0?"1":line(a),pick(1,16));
+            }
+            case "ct528-perm" -> line(values(4,0,9));
+            case "ct522-frontier" -> line(values(length(), 1, 5));
+            case "ct525-flags" -> {
+                String decimal = number(0, 99)+"."+number(0, 99);
+                yield (random.nextBoolean() ? "-" : "+") + decimal + "e" + (random.nextBoolean() ? number(0, 9) : word("e+x.", 2));
+            }
+            case "ct527-paint" -> {
+                int n = pick(3, 8);
+                var pairs = new StringJoiner(";");
+                for (int i=1; i<n; i++) for (int j=i+1; j<=n; j++)
+                    if (pick(0, 2) == 0) pairs.add(line(i, j));
+                yield lines(n, pairs.length() == 0 ? "[]" : pairs);
+            }
+            case "ct521-splice" -> { int n=pick(3,10), a=pick(1,n-2); yield lines(line(values(n,0,9)),a,pick(a,n-2),line(values(length(),0,9))); }
+            case "ct526-pairs" -> { int n=length(); String a=encode(shape(distinct(n,0,99),0,n)); yield lines(a, random.nextBoolean()?a:encode(shape(distinct(n,0,99),0,n))); }
+            case "ct529-intersection" -> sample("intersection");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

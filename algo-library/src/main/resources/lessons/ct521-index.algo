@@ -1,0 +1,50 @@
+name=合并两个链表 · 节点表按下标拼接
+topics=链表
+format=四行依次输入第一条链、下标 a、下标 b、第二条链。每条链用空格分隔整数。输出新链表的值列表。
+boundary=下标从零起，1 ≤ a ≤ b ≤ 第一条链长度减二，第二条非空。两链合计至多 40 个有符号 32 位整数。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode mergeInBetween(ListNode head, int a, int b, ListNode other) {\n    List<ListNode> left = new ArrayList<>();\n    List<ListNode> right = new ArrayList<>();\n    for (ListNode cur = head; cur != null; cur = cur.next) {\n        left.add(cur);\n    }\n    for (ListNode cur = other; cur != null; cur = cur.next) {\n        right.add(cur);\n    }\n    left.get(a - 1).next = right.getFirst();\n    right.getLast().next = left.get(b + 1);\n    return head;\n}
+lc=1669
+difficulty=2
+slug=merge-in-between-linked-lists
+scene=依次写下两条链中每个节点的位置，直接找出需要连接的两端。
+pre=保存节点引用后，就可以按位置访问单链表中的任意节点。
+idea=按原顺序把两链分别收集到节点表中。直接用下标读取保留前缀的末尾、保留后缀的开头和新链的首尾。
+proof=记录时每次追加当前节点，所以表中下标与链中下标相同。两次查表接线跳过且仅跳过闭区间，其他节点顺序不变。
+vars=left 保存首链节点，right 保存第二条链的节点，cur 负责遍历。
+invariant=每次追加后，表中的节点依次对应已经经过的链表前缀。
+time=O(n+m)。完整扫描两个链表后再做两次常数时间的改边。
+space=O(n+m)。两张表保存全部节点的引用。
+mistakes=若把表中的节点换成数值副本，修改副本无法更新原链。多个节点还可能有相同值。
+pitch=我用额外空间换取按下标直接找节点的能力，适合说明位置与节点身份的区别。
+case=0 1 2 3 4|2|3|7 8 => [0, 1, 7, 8, 4]
+case=1 2 3|1|1|6 => [1, 6, 3]
+case=5 5 5 5|1|2|5 6 => [5, 5, 6, 5]
+case=1 2 3 4|1|1|0 9 => [1, 0, 9, 3, 4]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } int a=in.num(), b=in.num(); int[] otherValues = in.ints(); in.check(otherValues.length <= 100, "链表最多 100 项。"); Solution.ListNode other = null; for (int otherIndex = otherValues.length - 1; otherIndex >= 0; --otherIndex) {     var otherChild = new Solution.ListNode(otherValues[otherIndex]);     otherChild.next = other;     other = otherChild; } in.check(1<=a && a<=b && b<headValues.length-1 && other!=null && headValues.length+otherValues.length<=40,"请保留首尾，第二条链非空，总长至多 40。"); var nodeOut = s.mergeInBetween(head,a,b,other);  List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode mergeInBetween(ListNode head, int a, int b, ListNode other) { // 替换闭区间内的节点。
+        //< __view.begin("").node("head", head).node("other", other).scalar("a", a).scalar("b", b).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "准备记录第一条链。");
+        List<ListNode> left = new ArrayList<>(); // 准备记录第一条链。
+        List<ListNode> right = new ArrayList<>(); // 另建一张表保存新链。
+        for (ListNode cur = head; cur != null; cur = cur.next) { // 沿原链收集节点。
+            left.add(cur); // 记录当前节点及其位置。
+            //> __view.begin("").node("cur", cur).lane("left", ARRAY, left).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(INSERT, "记录当前节点及其位置。");
+        }
+        for (ListNode cur = other; cur != null; cur = cur.next) { // 沿第二条链收集节点。
+            right.add(cur); // 保留新链节点的原有先后次序。
+            //> __view.begin("").node("cur", cur).lane("right", ARRAY, right).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(INSERT, "保留新链节点的原有先后次序。");
+        }
+        left.get(a - 1).next = right.getFirst(); // 下标 a−1 对应保留前驱，把它连到新链首项。
+        //> __view.begin("").node("head", head).node("other", other).lane("left", ARRAY, left).lane("right", ARRAY, right).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("后缀从哪个下标开始？", b+1, "下标 a−1 对应保留前驱，把它连到新链首项。").step(UPDATE_EDGE, "下标 a−1 对应保留前驱，把它连到新链首项。");
+        right.getLast().next = left.get(b + 1); // 尾节点接回原表的 b+1 号节点。
+        //> __view.begin("").node("head", head).node("other", other).lane("left", ARRAY, left).lane("right", ARRAY, right).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "尾节点接回原表的 b+1 号节点。");
+        //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "头节点保留，返回修改后的链。");
+        return head; // 头节点保留，返回修改后的链。
+    }

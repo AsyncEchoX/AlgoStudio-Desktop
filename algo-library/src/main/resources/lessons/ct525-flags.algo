@@ -1,0 +1,94 @@
+name=有效数字 · 逐项检查语法标记
+topics=字符串,基础算法
+format=输入一行原始字符串，若整行表示有效数字则输出 true，否则输出 false。
+lc=65
+slug=valid-number
+difficulty=3
+boundary=一行包含 1 至 64 个可打印 ASCII 字符。不忽略空格，允许前导零和大写的指数标记，不需要求出数值。
+scene=分别输入 1e 与 1e0，在指数符号处暂停，观察为何要清空已读数字标记。
+pre=尾数和指数都至少含一个数字。正负号只能位于整串开头或紧跟指数符号的位置。
+idea=顺序扫描，分别记录是否已有数字、是否见过小数点和是否开始指数。遇到指数符号时先检查尾数再重置数字标记。
+proof=除数字外的每一个字符都在出现时接受位置和次数检查。进入指数前已经确认尾数合法，最终再检查当前部分是否至少含一位数字，因此既能拒绝不完整的串又不会排除合法表示。
+vars=digit 记录当前部分是否含数字，dot 记录尾数中的小数点，exp 记录是否处于指数部分。
+invariant=处理到任一位置时，已扫描前缀满足位置约束，只有当前部分是否最终含数字尚可待定。
+time=O(n)。每个字符只检查一次，符号仅需向前查看一位。
+space=O(1)。保存三个标记和当前位置。
+mistakes=允许 1. 和 .1，但单独一个小数点无效。不能因为尾数有数字就直接接受 1e。
+pitch=我把尾数和指数分开计数字，见到指数符号先验收尾数再重新开始，扫描结束时还要确保最后一段有数字。
+template=public boolean isNumber(String s) {\n    int n = s.length();\n    boolean digit = false;\n    boolean dot = false;\n    boolean exp = false;\n    for (int i = 0; i < n; ++i) {\n        char c = s.charAt(i);\n        if ('0' <= c && c <= '9') {\n            digit = true;\n            continue;\n        }\n        if (c == '+' || c == '-') {\n            boolean allowed = i == 0 || s.charAt(i-1) == 'e' || s.charAt(i-1) == 'E';\n            if (allowed) {\n                continue;\n            }\n            return false;\n        }\n        if (c == '.') {\n            if (dot || exp) {\n                return false;\n            }\n            dot = true;\n            continue;\n        }\n        if (c == 'e' || c == 'E') {\n            if (exp || !digit) {\n                return false;\n            }\n            exp = true;\n            digit = false;\n            continue;\n        }\n        return false;\n    }\n    return digit;\n}
+case=-90.5E+3 => true
+case=.1 => true
+case=4. => true
+case=2e0 => true
+case=. => false
+case=1e+ => false
+case=+.8e2.3 => false
+case=6a => false
+case=1 2 => false
+run=String text = in.line(); in.check(text.matches("[ -~]{1,64}"), "输入 1 到 64 个可打印 ASCII 字符。"); return s.isNumber(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isNumber(String s) { // 顺序扫描，分别记录是否已有数字、是否见过小数点和是否开始指数。遇到指数符号时先检查尾数再重置数字标记。
+        //< __view.begin("").lane("s",STRING,s).show().quiz("输入字符串长度是多少？", s.length(), "每个字符占一个位置。").step(START, "分别输入 1e 与 1e0，在指数符号处暂停，观察为何要清空已读数字标记。");
+        int n = s.length(); // 记录待检查的字符数。
+        //> __view.begin("").lane("s",STRING,s).scalar("n",n).show().step(UPDATE_VARIABLE, "记录待检查的字符数。");
+        boolean digit = false; // 当前部分尚无数字。
+        //> __view.begin("").lane("s",STRING,s).scalar("digit",digit).show().step(UPDATE_VARIABLE, "当前部分尚无数字。");
+        boolean dot = false; // 尾数尚无小数点。
+        //> __view.begin("").lane("s",STRING,s).scalar("digit",digit).scalar("dot",dot).show().step(UPDATE_VARIABLE, "尾数尚无小数点。");
+        boolean exp = false; // 尚未进入指数部分。
+        //> __view.begin("").lane("s",STRING,s).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).show().step(UPDATE_VARIABLE, "尚未进入指数部分。");
+        for (int i = 0; i < n; ++i) { // 检查下一个字符。
+        //> __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).show().step(ENTER_LOOP, "检查下一个字符。");
+            char c = s.charAt(i); // 读取本轮字符。
+            //> __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().quiz("当前下标是多少？", i, "从零开始按顺序读取。").step(READ, "读取本轮字符。");
+            //< __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(COMPARE, "判断是否为十进制数字。");
+            if ('0' <= c && c <= '9') { // 判断是否为十进制数字。
+                digit = true; // 当前部分已经包含数字。
+                //> __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(UPDATE_VARIABLE, "当前部分已经包含数字。");
+                //< __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(MOVE_POINTER, "当前字符已通过检查，继续读取。");
+                continue; // 当前字符已通过检查，继续读取。
+            }
+            //< __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(COMPARE, "判断是否为正负号。");
+            if (c == '+' || c == '-') { // 判断是否为正负号。
+                //< __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(COMPARE, "正负号只能出现在开头或指数标记之后。");
+                boolean allowed = i == 0 || s.charAt(i-1) == 'e' || s.charAt(i-1) == 'E'; // 正负号只能出现在开头或指数标记之后。
+                if (allowed) { // 合法的符号不影响现有数字标记。
+                    //> __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).scalar("allowed",allowed).show().step(COMPARE, "符号位置合法，继续读取下一位。");
+                    continue; // 当前字符已通过检查，继续读取。
+                }
+                //< __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(RETURN_FUNCTION, "正负号所处位置无效。");
+                return false; // 正负号所处位置无效。
+            }
+            //< __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(COMPARE, "判断是否为小数点。");
+            if (c == '.') { // 判断是否为小数点。
+                //< __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(COMPARE, "检查是否重复出现小数点或已经进入指数。");
+                if (dot || exp) { // 检查是否重复出现小数点或已经进入指数。
+                    //< __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(RETURN_FUNCTION, "此处不能出现小数点。");
+                    return false; // 此处不能出现小数点。
+                }
+                dot = true; // 记下尾数中的小数点。
+                //> __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(UPDATE_VARIABLE, "记下尾数中的小数点。");
+                //< __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(MOVE_POINTER, "当前字符已通过检查，继续读取。");
+                continue; // 当前字符已通过检查，继续读取。
+            }
+            //< __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(COMPARE, "判断是否为指数标记。");
+            if (c == 'e' || c == 'E') { // 判断是否为指数标记。
+                //< __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(COMPARE, "指数标记至多一个，且必须跟在有效尾数后。");
+                if (exp || !digit) { // 指数标记至多一个，且必须跟在有效尾数后。
+                    //< __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(RETURN_FUNCTION, "指数标记重复或缺少尾数。");
+                    return false; // 指数标记重复或缺少尾数。
+                }
+                exp = true; // 接下来只能读取带可选符号的整数。
+                //> __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(UPDATE_VARIABLE, "接下来只能读取带可选符号的整数。");
+                digit = false; // 指数必须独立拥有至少一位数字。
+                //> __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(UPDATE_VARIABLE, "指数必须独立拥有至少一位数字。");
+                //< __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(MOVE_POINTER, "当前字符已通过检查，继续读取。");
+                continue; // 当前字符已通过检查，继续读取。
+            }
+            //< __view.begin("").lane("s",STRING,s,"i",i).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).scalar("i",i).scalar("c",c).show().step(RETURN_FUNCTION, "发现不属于数字语法的字符。");
+            return false; // 发现不属于数字语法的字符。
+        }
+        //< __view.begin("").lane("s",STRING,s).scalar("digit",digit).scalar("dot",dot).scalar("exp",exp).show().step(RETURN_FUNCTION, "最后一段也必须含有数字。");
+        return digit; // 最后一段也必须含有数字。
+    }

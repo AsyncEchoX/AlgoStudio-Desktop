@@ -1,0 +1,68 @@
+name=最小跳跃次数 · 从出口反复松弛代价
+topics=图论,动态规划
+format=输入一行以空格分隔的各弹簧右跳距离，输出最少按动次数。
+lc=9
+slug=zui-xiao-tiao-yue-ci-shu
+difficulty=3
+boundary=输入含 1 至 16 个正整数，每项为 1 至 100。弹簧从 0 开始编号，只能从右侧离开。
+scene=把出口的代价定为零，逐轮传播还需按动的次数，检查向左绕行怎样改善起点代价。
+pre=若已知下一位置离出口还差多少步，再加一就是从当前位置出发的一条可行路线长度。
+idea=从出口反推所有位置的剩余代价。每轮遍历每个弹簧，将右跳与所有左跳的候选距离取最小值，直到整轮不变。
+proof=正向一直右跳至多 n 步就会离开。每一轮至少能确定路径长度不超过该轮数的所有最优解。代价只会因实际路径变短而下降，因此 n 轮足够，无更新时可提前终止。
+vars=cost 的最后一格代表出口，其他格表示剩余步数上界。best 是当前格的最佳候选，changed 表示是否有改善。
+invariant=出口代价一直为零，已得到的有限代价均对应合法路径。每轮后可认证的路径长度至少增加一步。
+time=O(n³)。至多 n 轮，每轮对 n 个位置分别检查至多 n 个后继。
+space=O(n)。所有轮次共用一张剩余代价表。
+mistakes=左跳会产生环，不能仅从右向左填一遍表。使用 n+1 区分未知和恰好要按 n 次的合法路线。
+pitch=我把出口看作额外一格，从每个弹簧比较所有下一步，反复更新到出口的代价。它能直接展示左跳带来的收益，但比广搜更慢。
+template=public int minJump(int[] jump) {\n    int n = jump.length;\n    int[] cost = new int[n + 1];\n    Arrays.fill(cost, n + 1);\n    cost[n] = 0;\n    for (int r = 0; r < n; ++r) {\n        boolean changed = false;\n        for (int i = 0; i < n; ++i) {\n            int right = Math.min(n, i + jump[i]);\n            int best = 1 + cost[right];\n            for (int j = 0; j < i; ++j) {\n                best = Math.min(best, 1 + cost[j]);\n            }\n            if (best < cost[i]) {\n                cost[i] = best;\n                changed = true;\n            }\n        }\n        if (!changed) {\n            break;\n        }\n    }\n    return cost[0];\n}
+case=2 5 1 1 1 1 => 3
+case=1 => 1
+case=1 1 1 1 => 4
+case=5 1 1 2 1 => 1
+case=3 1 5 1 1 1 1 => 3
+run=int[] a = in.ints(); in.range(a.length, 1, 16); for (int x : a) in.range(x, 1, 100); return s.minJump(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minJump(int[] jump) { // 从出口反推所有位置的剩余代价。每轮遍历每个弹簧，将右跳与所有左跳的候选距离取最小值，直到整轮不变。
+        //< __view.begin("").lane("jump",ARRAY,jump).show().quiz("输入数组长度是多少？", jump.length, "按输入顺序逐个计数。").step(START, "把出口的代价定为零，逐轮传播还需按动的次数，检查向左绕行怎样改善起点代价。");
+        int n = jump.length; // 读取输入数组的长度。
+        //> __view.begin("").lane("jump",ARRAY,jump).scalar("n",n).show().step(UPDATE_VARIABLE, "读取输入数组的长度。");
+        int[] cost = new int[n + 1]; // 额外预留一格作为出口。
+        //> __view.begin("").lane("cost",DP,cost).scalar("n",n).show().step(UPDATE_VARIABLE, "额外预留一格作为出口。");
+        Arrays.fill(cost, n + 1); // 将代价初始化为不可能的高值。
+        //> __view.begin("").lane("cost",DP,cost).scalar("n",n).show().step(WRITE, "将代价初始化为不可能的高值。");
+        cost[n] = 0; // 到达出口后无需继续按动。
+        //> __view.begin("").lane("cost",DP,cost,"n",n).scalar("n",n).show().quiz("出口的剩余代价是多少？", cost[n], "已经离开机器。").step(WRITE, "到达出口后无需继续按动。");
+        for (int r = 0; r < n; ++r) { // 最多尝试与弹簧数相同的轮数。
+        //> __view.begin("").lane("cost",DP,cost).scalar("r",r).show().step(ENTER_LOOP, "最多尝试与弹簧数相同的轮数。");
+            boolean changed = false; // 先假设本轮没有改善。
+            //> __view.begin("").lane("cost",DP,cost).scalar("r",r).scalar("changed",changed).show().step(UPDATE_VARIABLE, "先假设本轮没有改善。");
+            for (int i = 0; i < n; ++i) { // 依次检查每个弹簧。
+            //> __view.begin("").lane("cost",DP,cost,"i",i).lane("jump",ARRAY,jump,"i",i).scalar("r",r).scalar("changed",changed).scalar("i",i).show().step(ENTER_LOOP, "依次检查每个弹簧。");
+                int right = Math.min(n, i + jump[i]); // 越过数组的目标统一指向出口。
+                //> __view.begin("").lane("cost",DP,cost,"i",i).lane("jump",ARRAY,jump,"i",i).scalar("r",r).scalar("changed",changed).scalar("i",i).scalar("right",right).show().step(UPDATE_VARIABLE, "越过数组的目标统一指向出口。");
+                int best = 1 + cost[right]; // 先考虑右跳。
+                //> __view.begin("").lane("cost",DP,cost,"i",i).lane("jump",ARRAY,jump,"i",i).scalar("r",r).scalar("changed",changed).scalar("i",i).scalar("right",right).scalar("best",best).show().step(UPDATE_VARIABLE, "先考虑右跳。");
+                for (int j = 0; j < i; ++j) { // 再逐个尝试左跳。
+                //> __view.begin("").lane("cost",DP,cost,"i",i,"j",j).scalar("r",r).scalar("i",i).scalar("j",j).scalar("best",best).show().step(ENTER_LOOP, "再逐个尝试左跳。");
+                    best = Math.min(best, 1 + cost[j]); // 保留较小代价。
+                    //> __view.begin("").lane("cost",DP,cost,"i",i,"j",j).scalar("i",i).scalar("j",j).scalar("best",best).show().step(UPDATE_DP, "保留较小代价。");
+                }
+                //< __view.begin("").lane("cost",DP,cost,"i",i).lane("jump",ARRAY,jump,"i",i).scalar("r",r).scalar("changed",changed).scalar("i",i).scalar("best",best).show().step(COMPARE, "只有更短的路线才值得记录。");
+                if (best < cost[i]) { // 只有更短的路线才值得记录。
+                    cost[i] = best; // 改善当前弹簧的剩余代价。
+                    //> __view.begin("").lane("cost",DP,cost,"i",i).lane("jump",ARRAY,jump,"i",i).scalar("r",r).scalar("changed",changed).scalar("i",i).scalar("best",best).show().step(WRITE, "改善当前弹簧的剩余代价。");
+                    changed = true; // 本轮有改进。
+                    //> __view.begin("").lane("cost",DP,cost,"i",i).lane("jump",ARRAY,jump,"i",i).scalar("r",r).scalar("changed",changed).scalar("i",i).show().step(UPDATE_VARIABLE, "本轮有改进。");
+                }
+            }
+            //< __view.begin("").lane("cost",DP,cost).scalar("changed",changed).scalar("r",r).show().step(COMPARE, "一轮没有变化说明已收敛。");
+            if (!changed) { // 一轮没有变化说明已收敛。
+                //< __view.begin("").lane("cost",DP,cost).scalar("changed",changed).scalar("r",r).show().step(EXIT_LOOP, "提前停止。");
+                break; // 提前停止。
+            }
+        }
+        //< __view.begin("").lane("cost",DP,cost).show().step(RETURN_FUNCTION, "返回起点的最少按动次数。");
+        return cost[0]; // 返回起点的最少按动次数。
+    }

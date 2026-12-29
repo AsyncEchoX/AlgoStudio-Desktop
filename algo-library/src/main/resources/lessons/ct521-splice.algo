@@ -1,0 +1,57 @@
+name=合并两个链表 · 定位前驱和后继再接链
+topics=链表
+format=四行依次输入第一条链、下标 a、下标 b、第二条链。每条链用空格分隔整数。输出新链表的值列表。
+boundary=下标从零起，1 ≤ a ≤ b ≤ 第一条链长度减二，第二条非空。两链合计至多 40 个有符号 32 位整数。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode mergeInBetween(ListNode head, int a, int b, ListNode other) {\n    ListNode prev = head;\n    for (int i = 1; i < a; i++) {\n        prev = prev.next;\n    }\n    ListNode after = prev.next;\n    for (int i = a; i <= b; i++) {\n        after = after.next;\n    }\n    ListNode tail = other;\n    while (tail.next != null) {\n        tail = tail.next;\n    }\n    tail.next = after;\n    prev.next = other;\n    return head;\n}
+lc=1669
+difficulty=2
+slug=merge-in-between-linked-lists
+scene=在 1 和 4 两个保留节点之间插入一条链，观察两处连接改写的先后顺序。
+pre=下标从零开始，待删区间的前驱位于 a−1，后继位于 b+1。
+idea=先在首链上走到前驱，再从前驱数到后继。找到第二条链的尾部后，先接后继再接前驱。
+proof=定位后，前缀以原来的前驱结尾，后缀从记录的后继开始。第二条链原本独立，在尾部接上后缀，再让前驱指向它，遍历将恰好跳过删除段。
+vars=prev 指向前驱，after 保存后缀入口，tail 在第二条链上向后移动。
+invariant=定位过程中原链接未变，第一次修改后前后两个待拼接的入口仍可访问。
+time=O(n+m)。第一条链的前半段和第二条链各扫描一次。
+space=O(1)。仅保留三个移动指针。
+mistakes=若先改前驱再沿它查找后继，就会沿新链移动，丢失原后缀。
+pitch=我先找准两侧要保留的节点，再修改两条边，其他节点都能原样复用。
+case=0 1 2 3 4|2|3|7 8 => [0, 1, 7, 8, 4]
+case=1 2 3|1|1|6 => [1, 6, 3]
+case=5 5 5 5|1|2|5 6 => [5, 5, 6, 5]
+case=1 2 3 4|1|1|0 9 => [1, 0, 9, 3, 4]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } int a=in.num(), b=in.num(); int[] otherValues = in.ints(); in.check(otherValues.length <= 100, "链表最多 100 项。"); Solution.ListNode other = null; for (int otherIndex = otherValues.length - 1; otherIndex >= 0; --otherIndex) {     var otherChild = new Solution.ListNode(otherValues[otherIndex]);     otherChild.next = other;     other = otherChild; } in.check(1<=a && a<=b && b<headValues.length-1 && other!=null && headValues.length+otherValues.length<=40,"请保留首尾，第二条链非空，总长至多 40。"); var nodeOut = s.mergeInBetween(head,a,b,other);  List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode mergeInBetween(ListNode head, int a, int b, ListNode other) { // 替换闭区间内的节点。
+        //< __view.begin("").node("head", head).node("other", other).scalar("a", a).scalar("b", b).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "从原链表头开始。");
+        ListNode prev = head; // 从原链表头开始。
+        for (int i = 1; i < a; i++) { // 先前进到下标 a−1。
+            prev = prev.next; // 沿首链向前走一步。
+            //> __view.begin("").node("prev", prev).scalar("i", i).scalar("a", a).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "沿首链向前走一步。");
+        }
+        ListNode after = prev.next; // 先到待删除区间首项。
+        //> __view.begin("").node("prev", prev).node("after", after).scalar("a", a).scalar("b", b).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("还要跳过多少个节点？", b-a+1, "先到待删除区间首项。").step(WRITE, "先到待删除区间首项。");
+        for (int i = a; i <= b; i++) { // 两个端点都要跳过。
+            after = after.next; // 越过本次要移除的节点。
+            //> __view.begin("").node("prev", prev).node("after", after).scalar("i", i).scalar("b", b).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "越过本次要移除的节点。");
+        }
+        ListNode tail = other; // 从新链的头开始找尾部。
+        //> __view.begin("").node("tail", tail).node("after", after).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "从新链的头开始找尾部。");
+        while (tail.next != null) { // 仍有后继时继续向后。
+            tail = tail.next; // 移动新链尾指针。
+            //> __view.begin("").node("tail", tail).node("after", after).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "移动新链尾指针。");
+        }
+        tail.next = after; // 先接回需要保留的后缀。
+        //> __view.begin("").node("tail", tail).node("after", after).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "先接回需要保留的后缀。");
+        prev.next = other; // 前驱连接新链的头节点。
+        //> __view.begin("").node("prev", prev).node("other", other).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "前驱连接新链的头节点。");
+        //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "头节点保留，返回修改后的链。");
+        return head; // 头节点保留，返回修改后的链。
+    }

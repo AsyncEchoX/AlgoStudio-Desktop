@@ -1,0 +1,45 @@
+name=给定数字能组成的最大时间 · 从最晚时刻反查数字
+topics=哈希表,技巧
+lc=949
+slug=largest-time-for-given-digits
+difficulty=1
+format=输入四个以空格分开的数字，输出两位小时、冒号和两位分钟。无解时输出空串。
+scene=把时钟拨到 23 点 59 分，按分钟倒退。对照四张卡的可用次数，判断何时能拼出当前显示。
+pre=把一个时间拆为四位数字时，前导零也占一张卡。两个多重集合相同等价于排序后的序列相同。
+idea=将输入数字排序。每次取一个时间，把小时和分钟拆为四位后也排序。按时间从晚到早查找第一组相同数字。
+proof=每个被枚举的时刻均合法。排序后相同意味着每种数字的需求量和提供量完全相等，因此该时刻可组成。此前所有更晚时刻均不满足条件，首次成功即最优。
+vars=digits 是输入排序副本，tick 为距离午夜的分钟数，h、m 是拆出的时分，need 是候选时刻的四个数字。
+invariant=每次判断 tick 时，所有比它更晚的合法时刻均已排除。
+time=O(1)，最多检查一天的 1440 个时刻，每次只排序四项。
+space=O(1)，只同时保存两个四项数组与固定的时分变量。
+boundary=循环必须包含零分。全零输入只有最后一次检查能够成功。
+mistakes=不能把数字放进普通集合。[0, 0, 1, 1] 与 [0, 1, 1, 1] 的集合相同，实际所需卡片不同。
+pitch=我从最大合法时刻开始倒查，观察数字排序后是否完全相同。找到一次就能直接返回，不必另外记录最大值。
+template=public String largestTimeFromDigits(int[] a) {\n    int[] digits = a.clone();\n    Arrays.sort(digits);\n    for (int tick = 1439; tick >= 0; --tick) {\n        int h = tick / 60, m = tick % 60;\n        int[] need = {h / 10, h % 10, m / 10, m % 10};\n        Arrays.sort(need);\n        if (Arrays.equals(digits, need)) {\n            return String.format(Locale.ROOT, "%02d:%02d", h, m);\n        }\n    }\n    return "";\n}
+case=1 2 3 4 => 23:41
+case=5 5 5 5 => ""
+case=0 0 0 0 => 00:00
+case=2 3 5 9 => 23:59
+case=0 0 4 9 => 09:40
+case=2 4 0 0 => 20:40
+run=int[] a = in.ints(); in.range(a.length,4,4); for(int x:a) in.range(x,0,9); return s.largestTimeFromDigits(a);
+%%
+    public String largestTimeFromDigits(int[] a) { // 从最晚时刻反查数字。
+        int[] digits = a.clone(); // 避免修改输入。
+        //> t.row("数字",a).step(START,"从全天最后一分钟往前查找。");
+        Arrays.sort(digits); // 按从小到大排列数字卡。
+        //> t.row("可用",digits).quiz("最小的数字是多少？",digits[0],"排序后的首项就是最小卡号。").step(WRITE,"将输入整理为有序的四个数字。");
+        for (int tick = 1439; tick >= 0; --tick) { // 依次倒查所有合法时刻。
+            int h = tick / 60, m = tick % 60; // 由总分钟数还原时和分。
+            int[] need = {h / 10, h % 10, m / 10, m % 10}; // 拆成四张卡，保留补位的零。
+            //> t.row("时分",need).var("h",h).var("m",m).step(READ,"检查 "+h+" 时 "+m+" 分。");
+            Arrays.sort(need); // 按与输入相同的方式排序。
+            //< t.row("需要",need).step(COMPARE,"比较两组有序数字是否相同。");
+            if (Arrays.equals(digits, need)) { // 核对每个数字的使用次数。
+                //< t.step(RETURN_FUNCTION,"首次匹配，得到最晚的合法时间。");
+                return String.format(Locale.ROOT, "%02d:%02d", h, m); // 找到最晚的可行时间，补齐两位。
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"全天都无法匹配，返回空串。");
+        return ""; // 没有合法时间。
+    }

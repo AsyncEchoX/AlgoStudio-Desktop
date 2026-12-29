@@ -1,0 +1,45 @@
+name=第 k 个缺失的正整数 · 二分定位缺口累计数
+topics=基础算法
+lc=1539
+slug=kth-missing-positive-number
+difficulty=1
+format=第一行输入严格递增的正整数数组，第二行输入正整数 k，输出第 k 个缺失的正整数。
+scene=在数组 2、3、4、7、11 中标注每项之前的缺口数，寻找第五个缺口所在的两项之间。
+pre=下标 i 从零开始，到 arr[i] 为止已出现 i+1 个正整数，因此缺少 arr[i]−i−1 个。
+idea=寻找第一个累计缺失数至少为 k 的位置。设它为 left，则目标之前恰有 left 个已出现的数，应将 k 加上 left。
+proof=相邻数值至少相差一，累计缺失数因此单调不减。第一个达到 k 的值严格大于目标，其前各值都小于目标。如果没有达到 k 的位置，整个数组都在目标之前。将已出现的个数和缺失的个数相加便得到目标。
+vars=left 和 right 包围尚待确定的分界，mid 是中点，missing 为截至中点的累计缺失数。
+invariant=left 左边的项之前缺失数均小于 k，right 及右侧的项之前缺失数均至少为 k。
+time=O(log n)，输入满足约定时，每次比较排除约一半位置。读取与校验输入另需 O(n)。
+space=O(1)，只用几个下标和一个计数。
+boundary=目标在首项之前时 left 为零，目标在末项之后时 left 等于数组长度。
+mistakes=下标 i 对应第 i+1 个实际值，不能漏减一。遇到缺失数恰好等于 k 时仍要向左缩小。
+pitch=我把缺口数变成一个可随时计算的单调函数，通过二分数出有多少个数组元素在目标之前，再把它加到 k 上。
+template=public int findKthPositive(int[] arr, int k) {\n    int left = 0, right = arr.length;\n    while (left < right) {\n        int mid = left + (right - left) / 2;\n        int missing = arr[mid] - mid - 1;\n        if (missing < k) {\n            left = mid + 1;\n        } else {\n            right = mid;\n        }\n    }\n    return k + left;\n}
+case=2 3 4 7 11|5 => 9
+case=1 2 3 4|2 => 6
+case=5|3 => 3
+case=1|1 => 2
+case=2 4 7|2 => 3
+run=int[] a=in.ints(); in.range(a.length,1,80); for(int i=0;i<a.length;i++){ in.range(a[i],1,1000); in.check(i==0 || a[i]>a[i-1],"数组应严格递增。"); } return s.findKthPositive(a,in.range(in.num(),1,1000));
+%%
+    public int findKthPositive(int[] arr, int k) { // 二分定位缺口累计数。
+        int left = 0, right = arr.length; // 缺失位置可能在末项之后。
+        //> t.row("正整数",arr).ptr("left",left,"right",right).var("k",k).step(START,"寻找累计缺失数首次达到 "+k+" 的位置。");
+        while (left < right) { // 继续缩小查找范围。
+            int mid = left + (right - left) / 2; // 取中点。
+            //> t.focus(mid).var("mid",mid).step(READ,"中点的数值为 "+arr[mid]+"。");
+            int missing = arr[mid] - mid - 1; // 总数减去数组中已有的个数。
+            //> t.var("missing",missing).quiz("到中点为止缺少几个正整数？",missing,"数值减去下标再减一。").step(UPDATE_VARIABLE,"共有 "+missing+" 个缺口。");
+            //< t.step(COMPARE,"将 "+missing+" 与 "+k+" 比较。");
+            if (missing < k) { // 目标比当前数大。
+                left = mid + 1; // 排除中点及之前的所有项。
+                //> t.ptr("left",left,"right",right).range(left,right).step(MOVE_POINTER,"缺口不够，继续向右。");
+            } else { // 目标在中点数值之前。
+                right = mid; // 保留中点作为分界候选。
+                //> t.ptr("left",left,"right",right).range(left,right).step(MOVE_POINTER,"缺口足够，尝试更早的位置。");
+            }
+        }
+        //< t.focus().step(RETURN_FUNCTION,"目标前有 "+left+" 个已出现的数，返回 "+(k+left)+"。");
+        return k + left; // 补回目标之前已出现的数。
+    }

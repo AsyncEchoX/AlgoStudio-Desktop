@@ -1,0 +1,66 @@
+name=可能的二分法 · 合并带符号的分量标签
+topics=图论
+format=第一行输入人数，第二行输入互斥对，每对由两个空格分隔的编号组成，各对之间用分号分隔。没有互斥对写 []。输出 true 或 false。
+lc=886
+slug=possible-bipartition
+difficulty=2
+boundary=人数为 1 至 16，最多 40 对互斥关系。每对先写较小编号再写较大编号，相同的一对不重复输入。
+scene=为每个人分配一个独立编号，用编号的正负表示相对组别，尝试合并两组已有约束的人。
+pre=不同连通分量可以整体交换两组而不破坏内部关系。用相同绝对值表示同一分量，符号表示所在的一侧。
+idea=每读到一对人，先比较他们的有符号标签。相同则矛盾，相反则已经满足。否则重写第二个分量的所有标签，让两个端点符号相反。
+proof=若同标签端点必须拆开，已有关系使它们无法分开。若来自两个分量，把第二分量中与第二端点同侧者全部映到第一端点对侧，另一侧反向映射，既保持旧关系又满足新关系。
+vars=tag 保存分量及组别，a 和 b 是当前两端的旧标签，i 扫描需要改组的人。
+invariant=每处理完一对关系，所有已处理边都关联相反的标签；同一分量内的相对组别固定。
+time=O(n²+m)。每对检查常数时间，两个分量至多合并 n−1 次，每次扫描 n 人。
+space=O(n)。直接读取互斥对，无须额外的邻接表。
+mistakes=改写组别前必须保存旧标签。若边扫描边重新读取端点标签，会把同一个分量拆散。
+pitch=我给每个连通分量一个编号，正负号区分两侧。逐对合并时可以整体翻转一个分量，只有已知同侧的两人新增互斥关系才无解。
+template=public boolean possibleBipartition(int n, int[][] dislikes) {\n    int[] tag = new int[n + 1];\n    for (int i = 1; i < n + 1; ++i) {\n        tag[i] = i;\n    }\n    for (int[] e : dislikes) {\n        int a = tag[e[0]];\n        int b = tag[e[1]];\n        if (a == b) {\n            return false;\n        }\n        if (a != -b) {\n            for (int i = 1; i < n + 1; ++i) {\n                if (tag[i] == b) {\n                    tag[i] = -a;\n                }\n                if (tag[i] == -b) {\n                    tag[i] = a;\n                }\n            }\n        }\n    }\n    return true;\n}
+case=4|1 2;1 3;2 4 => true
+case=3|1 2;1 3;2 3 => false
+case=1|[] => true
+case=5|1 2;3 4;4 5;3 5 => false
+case=5|1 3;2 4;1 4;2 3 => true
+run=int n = in.range(in.num(), 1, 16); int[][] a = in.grid(); in.check(a.length <= 40, "至多 40 对。"); Set<Integer> pairs = new HashSet<>(); for (int[] e : a) { in.check(e.length == 2 && 1 <= e[0] && e[0] < e[1] && e[1] <= n, "需要两个递增的有效编号。"); in.check(pairs.add(e[0] * n + e[1]), "关系不能重复。"); } return s.possibleBipartition(n, a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean possibleBipartition(int n, int[][] dislikes) { // 每读到一对人，先比较他们的有符号标签。相同则矛盾，相反则已经满足。否则重写第二个分量的所有标签，让两个端点符号相反。
+        //< __view.begin("").scalar("n",n).lane("dislikes",ARRAY,dislikes).show().quiz("共有多少人？", n, "第一行给出人数。").step(START, "为每个人分配一个独立编号，用编号的正负表示相对组别，尝试合并两组已有约束的人。");
+        int[] tag = new int[n + 1]; // 为每个人分配标签位置。
+        //> __view.begin("").lane("tag",ARRAY,tag).scalar("n",n).show().step(UPDATE_VARIABLE, "为每个人分配标签位置。");
+        for (int i = 1; i < n + 1; ++i) { // 初始化独立分量。
+        //> __view.begin("").lane("tag",ARRAY,tag,"i",i).scalar("i",i).show().step(ENTER_LOOP, "初始化独立分量。");
+            tag[i] = i; // 用人员编号作为初始标签。
+            //> __view.begin("").lane("tag",ARRAY,tag,"i",i).scalar("i",i).show().quiz("初始标签是多少？", i, "每个人起初自成一组。").step(WRITE, "用人员编号作为初始标签。");
+        }
+        for (int[] e : dislikes) { // 读取当前约束。
+        //> __view.begin("").lane("tag",ARRAY,tag).lane("e",ARRAY,e).show().step(READ, "读取当前约束。");
+            int a = tag[e[0]]; // 保存第一个端点的标签。
+            //> __view.begin("").lane("tag",ARRAY,tag).lane("e",ARRAY,e).scalar("a",a).show().step(UPDATE_VARIABLE, "保存第一个端点的标签。");
+            int b = tag[e[1]]; // 保存第二个端点的标签。
+            //> __view.begin("").lane("tag",ARRAY,tag).lane("e",ARRAY,e).scalar("a",a).scalar("b",b).show().step(UPDATE_VARIABLE, "保存第二个端点的标签。");
+            //< __view.begin("").lane("tag",ARRAY,tag).lane("e",ARRAY,e).scalar("a",a).scalar("b",b).show().step(COMPARE, "同一分量同侧的人不能互斥。");
+            if (a == b) { // 同一分量同侧的人不能互斥。
+                //< __view.begin("").lane("tag",ARRAY,tag).lane("e",ARRAY,e).scalar("a",a).scalar("b",b).show().step(RETURN_FUNCTION, "已知同组的两人必须分开，出现矛盾。");
+                return false; // 已知同组的两人必须分开，出现矛盾。
+            }
+            //< __view.begin("").lane("tag",ARRAY,tag).lane("e",ARRAY,e).scalar("a",a).scalar("b",b).show().step(COMPARE, "不是相反标签就要合并两个不同分量。");
+            if (a != -b) { // 不是相反标签就要合并两个不同分量。
+                for (int i = 1; i < n + 1; ++i) { // 查找第二个端点所在分量。
+                //> __view.begin("").lane("tag",ARRAY,tag,"i",i).scalar("i",i).scalar("a",a).scalar("b",b).show().step(ENTER_LOOP, "查找第二个端点所在分量。");
+                    //< __view.begin("").lane("tag",ARRAY,tag,"i",i).scalar("i",i).scalar("a",a).scalar("b",b).show().step(COMPARE, "检查当前成员所在的一侧。");
+                    if (tag[i] == b) { // 检查当前成员所在的一侧。
+                        tag[i] = -a; // 整体映射这一侧，使两端点分属两组。
+                        //> __view.begin("").lane("tag",ARRAY,tag,"i",i).scalar("i",i).scalar("a",a).scalar("b",b).show().step(WRITE, "整体映射这一侧，使两端点分属两组。");
+                    }
+                    //< __view.begin("").lane("tag",ARRAY,tag,"i",i).scalar("i",i).scalar("a",a).scalar("b",b).show().step(COMPARE, "检查当前成员所在的一侧。");
+                    if (tag[i] == -b) { // 检查当前成员所在的一侧。
+                        tag[i] = a; // 整体映射这一侧，使两端点分属两组。
+                        //> __view.begin("").lane("tag",ARRAY,tag,"i",i).scalar("i",i).scalar("a",a).scalar("b",b).show().step(WRITE, "整体映射这一侧，使两端点分属两组。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("tag",ARRAY,tag).scalar("n",n).show().step(RETURN_FUNCTION, "所有互斥关系均可满足。");
+        return true; // 所有互斥关系均可满足。
+    }

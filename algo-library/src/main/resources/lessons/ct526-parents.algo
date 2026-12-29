@@ -1,0 +1,69 @@
+name=翻转等价二叉树 · 比较不分左右的父子关系
+topics=二叉树
+format=两行分别输入两棵树的紧凑层序，用 null 表示缺失的孩子，空树写 []。输出 true 或 false。
+boundary=每棵树的层序最多 63 个位置；同一棵树中的键互不相同且在 0 至 99 之间。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic boolean flipEquiv(TreeNode a, TreeNode b) {\n    int[] p = parents(a);\n    int[] q = parents(b);\n    return Arrays.equals(p, q);\n}\n\nprivate int[] parents(TreeNode root) {\n    int[] p = new int[100];\n    Arrays.fill(p, -2);\n    List<TreeNode> todo = new ArrayList<>();\n    if (root != null) {\n        p[root.val] = -1;\n        todo.add(root);\n    }\n    while (!todo.isEmpty()) {\n        TreeNode node = todo.removeLast();\n        for (TreeNode child : new TreeNode[]{node.left, node.right}) {\n            if (child != null) {\n                p[child.val] = node.val;\n                todo.add(child);\n            }\n        }\n    }\n    return p;\n}
+lc=951
+difficulty=2
+slug=flip-equivalent-binary-trees
+scene=将两棵树转写成按键排列的父节点表，观察一次翻转会不会改变其中任何一项。
+pre=翻转只会改变某个孩子在父节点的左侧还是右侧，不会改变它的父节点。
+idea=对两棵树分别建立父键表，用负一表示根，负二表示缺失。最后直接比较两个表。
+proof=若两表相同，节点集合、根及每个节点的无序孩子集合相同。逐节点翻转即可对齐左右顺序。反之每次翻转都保留父子关系，等价的树必有相同的表。
+vars=p 和 q 分别记录两棵树的父键，todo 保存尚未展开的节点。
+invariant=节点入栈时其父键已经确定，此后不会更改。
+time=O(n+m+U)。每个节点访问一次，比较值域大小为 U 的两张表。
+space=O(U+h)。两张表按值域分配，深度优先栈至多树高，U 为 100。
+mistakes=不能只比较两棵树出现的值，例如同样的 1、2、3 可以组成链或两侧都有孩子的树。
+pitch=我忽略孩子方向，但保留每个键的父亲。只要这张关系表没有变化，左右顺序就能通过翻转调整。
+case=1 2 3 4 5|1 3 2 null null 5 4 => true
+case=[]|[] => true
+case=1|[] => false
+case=1 2 3|1 2 null 3 => false
+case=2 null 0|2 0 => true
+run=String[] aTokens = in.words(); in.check(aTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode a = aTokens.length == 0 || aTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(aTokens[0])); Deque<Solution.TreeNode> aQueue = new ArrayDeque<>(); if (a != null) aQueue.add(a); int aIndex = 1; while (aIndex < aTokens.length && !aQueue.isEmpty()) {     var aParent = aQueue.remove();     for (int aSide = 0; aSide < 2 && aIndex < aTokens.length; ++aSide) {         String aToken = aTokens[aIndex++];         if (aToken.equals("null")) continue;         var aChild = new Solution.TreeNode(Integer.parseInt(aToken));         if (aSide == 0) aParent.left = aChild;         else aParent.right = aChild;         aQueue.add(aChild);     } } while (aIndex < aTokens.length) in.check(aTokens[aIndex++].equals("null"), "树中有节点缺少父节点。"); String[] bTokens = in.words(); in.check(bTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode b = bTokens.length == 0 || bTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(bTokens[0])); Deque<Solution.TreeNode> bQueue = new ArrayDeque<>(); if (b != null) bQueue.add(b); int bIndex = 1; while (bIndex < bTokens.length && !bQueue.isEmpty()) {     var bParent = bQueue.remove();     for (int bSide = 0; bSide < 2 && bIndex < bTokens.length; ++bSide) {         String bToken = bTokens[bIndex++];         if (bToken.equals("null")) continue;         var bChild = new Solution.TreeNode(Integer.parseInt(bToken));         if (bSide == 0) bParent.left = bChild;         else bParent.right = bChild;         bQueue.add(bChild);     } } while (bIndex < bTokens.length) in.check(bTokens[bIndex++].equals("null"), "树中有节点缺少父节点。"); Set<Integer> aSeen = new HashSet<>(); for (String token : aTokens) if (!token.equals("null")) in.check(aSeen.add(in.range(Integer.parseInt(token),0,99)), "树内值应互异。"); Set<Integer> bSeen = new HashSet<>(); for (String token : bTokens) if (!token.equals("null")) in.check(bSeen.add(in.range(Integer.parseInt(token),0,99)), "树内值应互异。"); return s.flipEquiv(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean flipEquiv(TreeNode a, TreeNode b) { // 比较两棵树的父子关系。
+        //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "先记录第一棵树。");
+        int[] p = parents(a); // 先记录第一棵树。
+        int[] q = parents(b); // 再记录第二棵树。
+        //> __view.begin("").lane("p", ARRAY, p).lane("q", ARRAY, q).show().step(WRITE, "再记录第二棵树。");
+        //< __view.begin("").lane("p", ARRAY, p).lane("q", ARRAY, q).show().step(RETURN_FUNCTION, "根及所有父子关系相同就可翻转等价。");
+        return Arrays.equals(p, q); // 根及所有父子关系相同就可翻转等价。
+    }
+
+    private int[] parents(TreeNode root) { // 按唯一键记录父节点。
+        int[] p = new int[100]; // 准备一百个位置。
+        Arrays.fill(p, -2); // 负二表示树中尚无此键。
+        //> __view.begin("").node("root", root).lane("p", ARRAY, p).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "负二表示树中尚无此键。");
+        List<TreeNode> todo = new ArrayList<>(); // 以栈保存未处理节点。
+        //< __view.begin("").node("root", root).lane("todo", STACK, todo).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("有根节点吗？", root!=null, "只有非空树才有根。").step(COMPARE, "只有非空树才有根。");
+        if (root != null) { // 只有非空树才有根。
+            p[root.val] = -1; // 负一标记唯一根。
+            //> __view.begin("").node("root", root).lane("p", ARRAY, p).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "负一标记唯一根。");
+            todo.add(root); // 根节点等待处理。
+            //> __view.begin("").node("root", root).lane("todo", STACK, todo).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "根节点等待处理。");
+        }
+        while (!todo.isEmpty()) { // 处理未展开的节点。
+            TreeNode node = todo.removeLast(); // 取出当前父节点。
+            //> __view.begin("").node("node", node).lane("todo", STACK, todo).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "取出当前父节点。");
+            for (TreeNode child : new TreeNode[]{node.left, node.right}) { // 左右孩子采用相同规则。
+                //< __view.begin("").node("node", node).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "跳过缺失的孩子。");
+                if (child != null) { // 跳过缺失的孩子。
+                    p[child.val] = node.val; // 键对应的表项保存父键。
+                    //> __view.begin("").node("node", node).node("child", child).lane("p", ARRAY, p).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "键对应的表项保存父键。");
+                    todo.add(child); // 子节点入栈等待检查。
+                    //> __view.begin("").node("child", child).lane("todo", STACK, todo).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "子节点入栈等待检查。");
+                }
+            }
+        }
+        //< __view.begin("").lane("p", ARRAY, p).show().step(RETURN_FUNCTION, "返回完整父键表。");
+        return p; // 返回完整父键表。
+    }

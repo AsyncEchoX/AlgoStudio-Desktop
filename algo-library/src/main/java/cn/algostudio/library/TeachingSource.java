@@ -81,6 +81,9 @@ final class TeachingSource {
             case "ct503-regex-cache" -> "regex-cache";
             case "ct513-parse-int" -> "parse-int";
             case "ct513-atoi-state" -> "atoi-state";
+            case "ct529-intersection" -> "intersection";
+            case "ct529-intersection-set" -> "intersection-set";
+            case "ct529-intersection-length" -> "intersection-length";
             default -> id;
         };
     }

@@ -1,0 +1,75 @@
+name=有效数字 · 有限状态转移表
+topics=字符串,基础算法
+format=输入一行原始字符串，若整行表示有效数字则输出 true，否则输出 false。
+lc=65
+slug=valid-number
+difficulty=3
+boundary=一行包含 1 至 64 个可打印 ASCII 字符。不忽略空格，允许前导零和大写的指数标记，不需要求出数值。
+scene=从状态零出发逐字符走转移表，比较 . 和 4. 结束时所在状态。
+pre=有限状态机把前缀划分为若干类。两个前缀若允许追加完全相同的后缀，就可以共用一个状态。
+idea=用九种状态表示起点、尾数符号、整数、带整数的小数点、单独的点、小数、指数标记、指数符号和指数数字。按字符类别查表转移。
+proof=初始状态只允许符号、数字或点。表中每一行列出该前缀允许的下一字符，负一表示没有合法转移。只有完整整数、带整数的点、小数或完整指数可以结束。
+vars=state 表示当前前缀状态。table 的列依次是数字、正负号、点、指数和其他字符。kind 为查表列号。
+invariant=每次转移后，state 精确描述已读前缀。进入负一时后续字符无法使这个非法前缀重新合法。
+time=O(n)。每个字符只需分类并查一次固定大小的表。
+space=O(1)。转移表固定为九行五列，与输入长度无关。
+mistakes=状态 3 可以结束，状态 4 必须继续读到数字；指数符号和指数正负号也都不是合法结束状态。
+pitch=我用状态表示前缀缺少什么。每读一个字符就查下一状态，最后只接受不再缺数字的四个状态。
+template=public boolean isNumber(String s) {\n    int n = s.length();\n    int[][] table = {{2, 1, 4, -1, -1}, {2, -1, 4, -1, -1}, {2, -1, 3, 6, -1}, {5, -1, -1, 6, -1}, {5, -1, -1, -1, -1}, {5, -1, -1, 6, -1}, {8, 7, -1, -1, -1}, {8, -1, -1, -1, -1}, {8, -1, -1, -1, -1}};\n    int state = 0;\n    for (int i = 0; i < n; ++i) {\n        char c = s.charAt(i);\n        int kind = 4;\n        if ('0' <= c && c <= '9') {\n            kind = 0;\n        }\n        if (c == '+' || c == '-') {\n            kind = 1;\n        }\n        if (c == '.') {\n            kind = 2;\n        }\n        if (c == 'e' || c == 'E') {\n            kind = 3;\n        }\n        state = table[state][kind];\n        if (state < 0) {\n            return false;\n        }\n    }\n    return state == 2 || state == 3 || state == 5 || state == 8;\n}
+case=-90.5E+3 => true
+case=.1 => true
+case=4. => true
+case=2e0 => true
+case=. => false
+case=1e+ => false
+case=+.8e2.3 => false
+case=6a => false
+case=1 2 => false
+run=String text = in.line(); in.check(text.matches("[ -~]{1,64}"), "输入 1 到 64 个可打印 ASCII 字符。"); return s.isNumber(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isNumber(String s) { // 用九种状态表示起点、尾数符号、整数、带整数的小数点、单独的点、小数、指数标记、指数符号和指数数字。按字符类别查表转移。
+        //< __view.begin("").lane("s",STRING,s).show().quiz("输入字符串长度是多少？", s.length(), "每个字符占一个位置。").step(START, "从状态零出发逐字符走转移表，比较 . 和 4. 结束时所在状态。");
+        int n = s.length(); // 记录待检查的字符数。
+        //> __view.begin("").lane("s",STRING,s).scalar("n",n).show().step(UPDATE_VARIABLE, "记录待检查的字符数。");
+        int[][] table = {{2, 1, 4, -1, -1}, {2, -1, 4, -1, -1}, {2, -1, 3, 6, -1}, {5, -1, -1, 6, -1}, {5, -1, -1, -1, -1}, {5, -1, -1, 6, -1}, {8, 7, -1, -1, -1}, {8, -1, -1, -1, -1}, {8, -1, -1, -1, -1}}; // 五列依次对应数字、符号、小数点、指数标记和其他字符。
+        //> __view.begin("").lane("s",STRING,s).grid("table",table).show().step(UPDATE_VARIABLE, "五列依次对应数字、符号、小数点、指数标记和其他字符。");
+        int state = 0; // 初始状态尚未读取任何字符。
+        //> __view.begin("").lane("s",STRING,s).scalar("state",state).show().step(UPDATE_VARIABLE, "初始状态尚未读取任何字符。");
+        for (int i = 0; i < n; ++i) { // 检查下一个字符。
+        //> __view.begin("").lane("s",STRING,s,"i",i).scalar("state",state).scalar("i",i).show().step(ENTER_LOOP, "检查下一个字符。");
+            char c = s.charAt(i); // 读取本轮字符。
+            //> __view.begin("").lane("s",STRING,s,"i",i).scalar("state",state).scalar("i",i).scalar("c",c).show().quiz("当前下标是多少？", i, "从零开始按顺序读取。").step(READ, "读取本轮字符。");
+            int kind = 4; // 默认归入其他字符。
+            //> __view.begin("").lane("s",STRING,s,"i",i).scalar("state",state).scalar("i",i).scalar("c",c).scalar("kind",kind).show().step(UPDATE_VARIABLE, "默认归入其他字符。");
+            //< __view.begin("").lane("s",STRING,s,"i",i).scalar("state",state).scalar("i",i).scalar("c",c).scalar("kind",kind).show().step(COMPARE, "判断是否为十进制数字。");
+            if ('0' <= c && c <= '9') { // 判断是否为十进制数字。
+                kind = 0; // 选择十进制数字对应的列。
+                //> __view.begin("").lane("s",STRING,s,"i",i).scalar("state",state).scalar("i",i).scalar("c",c).scalar("kind",kind).show().step(UPDATE_VARIABLE, "选择十进制数字对应的列。");
+            }
+            //< __view.begin("").lane("s",STRING,s,"i",i).scalar("state",state).scalar("i",i).scalar("c",c).scalar("kind",kind).show().step(COMPARE, "判断是否为正负号。");
+            if (c == '+' || c == '-') { // 判断是否为正负号。
+                kind = 1; // 选择正负号对应的列。
+                //> __view.begin("").lane("s",STRING,s,"i",i).scalar("state",state).scalar("i",i).scalar("c",c).scalar("kind",kind).show().step(UPDATE_VARIABLE, "选择正负号对应的列。");
+            }
+            //< __view.begin("").lane("s",STRING,s,"i",i).scalar("state",state).scalar("i",i).scalar("c",c).scalar("kind",kind).show().step(COMPARE, "判断是否为小数点。");
+            if (c == '.') { // 判断是否为小数点。
+                kind = 2; // 选择小数点对应的列。
+                //> __view.begin("").lane("s",STRING,s,"i",i).scalar("state",state).scalar("i",i).scalar("c",c).scalar("kind",kind).show().step(UPDATE_VARIABLE, "选择小数点对应的列。");
+            }
+            //< __view.begin("").lane("s",STRING,s,"i",i).scalar("state",state).scalar("i",i).scalar("c",c).scalar("kind",kind).show().step(COMPARE, "判断是否为指数标记。");
+            if (c == 'e' || c == 'E') { // 判断是否为指数标记。
+                kind = 3; // 选择指数标记对应的列。
+                //> __view.begin("").lane("s",STRING,s,"i",i).scalar("state",state).scalar("i",i).scalar("c",c).scalar("kind",kind).show().step(UPDATE_VARIABLE, "选择指数标记对应的列。");
+            }
+            state = table[state][kind]; // 根据当前状态和字符类别转移。
+            //> __view.begin("").lane("s",STRING,s,"i",i).scalar("state",state).scalar("i",i).scalar("c",c).scalar("kind",kind).grid("table",table).show().step(UPDATE_VARIABLE, "根据当前状态和字符类别转移。" + "  " + TraceBuilder.print(state));
+            //< __view.begin("").lane("s",STRING,s,"i",i).scalar("state",state).scalar("i",i).scalar("c",c).scalar("kind",kind).show().step(COMPARE, "负一表示不存在合法转移。");
+            if (state < 0) { // 负一表示不存在合法转移。
+                //< __view.begin("").lane("s",STRING,s,"i",i).scalar("state",state).scalar("i",i).scalar("c",c).scalar("kind",kind).show().step(RETURN_FUNCTION, "当前前缀无效。");
+                return false; // 当前前缀无效。
+            }
+        }
+        //< __view.begin("").lane("s",STRING,s).scalar("state",state).show().step(RETURN_FUNCTION, "只有状态 2、3、5、8 允许结束。");
+        return state == 2 || state == 3 || state == 5 || state == 8; // 只有状态 2、3、5、8 允许结束。
+    }
