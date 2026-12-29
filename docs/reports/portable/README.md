@@ -16,6 +16,7 @@
 | 910 | [84a70df](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52534928009) | 1,070 | 0 | 0 |
 | 1040 | [24c073b](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52543683179) | 1,202 | 0 | 0 |
 | 1050 | [708942f](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52544844033) | 1,218 | 0 | 0 |
+| 1120 | [0dfb1b8](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52549810499) | 1,293 | 0 | 0 |
 
 ## 隔离的 Linux 回归
 
@@ -26,8 +27,7 @@
 | [780 题](linux-780.tsv) | 18,943 | 0 | 1 | 通过 |
 | [910 题](linux-910.tsv) | 21,617 | 0 | 1 | 通过 |
 | [1,050 题](linux-1050.tsv) | 24,471 | 0 | 1 | 通过 |
-
-1,040 题版本的五套 GitHub 无界面检查均通过，另行运行的 12 套 Linux 检查中有 1 项失败。第 958 名两份 Python 说明把算法返回值和命令行的空值标记混为一谈。修复后，Python 返回 `None`，C++ 返回 `nullopt`，命令行统一打印 `null`。1,050 题版已重新核验。表中不计入失败的快照。
+| [1,120 题](linux-1120.tsv) | 25,883 | 0 | 1 | 通过 |
 
 可在独立源码目录运行以下检查。项目没有配置随包工具链时，JUnit 会按条件跳过相应测试。不要把不同构建和重复执行的计数相加。
 
