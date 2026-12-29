@@ -604,6 +604,78 @@ def handout_links(archive, lessons):
     print(links, "offline exercise links,", len(lessons), "problem URLs,", articles, "tutorial references")
 
 
+def verify_reuse(archive, lessons, changes):
+    """Recompute each reused nine-program checkpoint, with its complete input/output set."""
+    prefix = "AlgoStudio-Exercises/"
+    original = list(report("handoff/exercise-checkpoint"))
+    reused = {r["lesson"]: r for r in original}
+    require(len(original) == len(reused) == 584 and sum(lessons[k] for k in reused) == 3338,
+            "handoff exercise coverage")
+    groups = {lesson: [] for lesson in reused}
+    for path in archive.namelist():
+        if path.startswith(prefix):
+            lesson, _, rest = path[len(prefix):].partition("/")
+            if lesson in groups and rest and rest != "README.md":
+                groups[lesson].append(rest)
+    for lesson, paths in groups.items():
+        fingerprint = hashlib.sha256()
+        for rel in sorted(paths):
+            data = archive.read(prefix + lesson + "/" + rel)
+            fingerprint.update(rel.encode() + b"\0" + hashlib.sha256(data).digest())
+        require(len(paths) == 9 + 2 * lessons[lesson] and int(reused[lesson]["cases"]) == lessons[lesson]
+                and reused[lesson]["files_sha256"] == fingerprint.hexdigest(), ("reused exercise", lesson))
+
+    # Reconcile the focused exercise retests with the complete nine-file results.
+    results = {r["lesson"]: r for r in report("exercises")}
+    modified = {row["file"].split("/")[1] for row in changes}
+    rechecked = list(report("upgrade/v120-changed-exercises"))
+    require(len(rechecked) == len(modified) and
+            {r["lesson"]: r for r in rechecked} == {k: results[k] for k in modified},
+            "independent 1.2.0 source retests")
+
+    # Each earlier build must account for every changed source, even when the same
+    # course appeared in several exports before it moved into the ranked catalogue.
+    stages = {r["last"]: r for r in report("windows/exercise-coverage")}
+    newest = max(stages, key=int)
+    snapshots = list(report("upgrade/file-compatibility"))
+    require(len(snapshots) == len(stages) and {r["source_ranks"] for r in snapshots} == stages.keys(),
+            "compatibility snapshots")
+    edits = list(report("upgrade/changed-since-handoff"))
+    require(len(edits) == len({(r["source_ranks"], r["path"]) for r in edits})
+            and all(r["source_ranks"] in stages and r["compared_to"] == newest and r["result"] == "PASS"
+                    for r in edits), "migration file list")
+    migrations = {"union-find": "1091-1100", "segment-tree": "1151-1160"}
+    migrated_at = {k: int(v.split("-")[1]) for k, v in migrations.items()}
+    for lesson, batch in migrations.items():
+        item, = [r for r in report(f"expansion/{batch}-exercises") if r["lesson"] == lesson]
+        require(item == results[lesson], ("post-migration recheck", lesson))
+    for summary in snapshots:
+        limit = summary["source_ranks"]
+        count, samples = (int(stages[limit][k]) for k in ("total_lessons", "total_cases"))
+        expected = {r["file"]: r for r in changes
+                    if int(limit) < migrated_at.get(r["file"].split("/")[1], 0)}
+        current = [r for r in edits if r["source_ranks"] == limit]
+        require(expected.keys() == {r["path"] for r in current}, ("migration paths", limit))
+        for row in current:
+            path, lesson = row["path"], row["lesson"]
+            require(lesson == path.split("/")[1] and migrations[lesson] == row["batch"]
+                    and int(row["examples"]) == lessons[lesson]
+                    and all(row[k] == expected[path][k] for k in ("before_sha256", "after_sha256"))
+                    and row["after_sha256"] == hashlib.sha256(archive.read(path)).hexdigest(), (limit, path))
+        fields = ("files", "lessons", "sources", "inputs_and_outputs",
+                  "checked_lessons", "checked_samples", "changed_programs_or_samples")
+        require(summary["compared_to"] == newest and [int(summary[k]) for k in fields]
+                == [1 + 10*count + 2*samples, count, 9*count, 2*samples, len(reused), 3338, len(current)],
+                ("migration totals", limit))
+        # The first build pre-dates the separately archived Windows manifest.
+        if int(limit) > min(map(int, stages)):
+            manifest, = report(f"windows/{limit}/exercise-manifest")
+            require(summary["source_manifest_sha256"] == manifest["manifest_sha256_lf"],
+                    ("source manifest", limit))
+    print(len(reused), "reused exercises verified,", len(modified), "changed lessons since 1.2.0,",
+          len(edits), "migration records across", len(stages), "exports")
+
+
 def exercise_files(filename, lessons):
     """Match the exported teaching files against the exact bytes covered by the local regression."""
     def sha(data):
@@ -628,6 +700,7 @@ def exercise_files(filename, lessons):
     with zipfile.ZipFile(filename) as z:
         windows_manifest(z)
         handout_links(z, lessons)
+        verify_reuse(z, lessons, changes)
         expected = {"AlgoStudio-Exercises/README.md"}
         for r in sources:
             course, lang = r["lesson"], r["language"]
@@ -640,13 +713,16 @@ def exercise_files(filename, lessons):
             expected.add(parent + "README.md")
             require(sha(z.read(parent + "README.md")) == r["handout_sha256"], key)
             ext, entry = {"java": ("java", "Main"), "cpp": ("cpp", "main"), "python": ("py", "main")}[lang]
-            for part in ("solution", "acm", "template"):
+            parts = ("solution", "acm", "template")
+            changed_parts = r["standalone_delta"].split(",") if r["standalone_delta"] else []
+            require(changed_parts == [p for p in parts if p in changed_parts], (key, "changed file list"))
+            for part in parts:
                 base = entry if part == "acm" else "Solution"
                 path = f"{parent}{lang}/{part}/{base}.{ext}"
                 expected.add(path)
                 digest = sha(z.read(path))
                 require(digest == r[part + "_sha256"], path)
-                if part in r["standalone_delta"].split(","):
+                if part in changed_parts:
                     changed = delta[path]
                     require(changed["after_sha256"] == digest and changed["before_sha256"] != digest, path)
                     require(int(changed["samples"]) == (lessons[course] if part == "acm" else 0), path)
