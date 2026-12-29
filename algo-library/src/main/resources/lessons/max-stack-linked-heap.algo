@@ -1,0 +1,124 @@
+name=最大栈 · 双向链表与按值索引的堆
+topics=进阶数据结构,栈队列与堆
+scene=让最大值在栈中间出现两次，检查移除较新的一次时哪些前驱和后继要改动。
+format=一行输入 push 整数、pop、top、peekMax、popMax。按执行顺序返回除 push 以外各操作的结果。
+pre=普通弹栈关心最后一个节点，弹最大值则关心最大的键和它最近的副本。两个索引要能定位到同一个节点。
+idea=用两个下标数组把仍有效的入栈事件连成双向链表，栈顶指向最后一项。堆按值从大到小、相同时按时间从晚到早排列。普通出栈只断开链接，访问最大值时跳过已删除事件。
+proof=链表依时间顺序保留所有未删节点，所以尾部就是栈顶。每个节点在堆里有一条记录，去掉无效堆顶后，剩余最高优先级记录就是要选择的最新最大值。
+vars=before 和 after 保存栈内前后关系，top 定位栈顶，heap 提供最大项，live 区分仍在栈中的节点。
+invariant=链表依时间顺序保留所有未删节点，所以尾部就是栈顶。
+time=均摊每项 O(log(q+1))，查看与移除栈顶为 O(1)，q 为操作总数。
+space=O(q)。用压入时刻区分各节点，堆中可留待清理项。
+boundary=操作和参数合计不超过 72 项，元素取 32 位有符号整数。空操作写 []，查看和删除前栈须非空。
+mistakes=堆不能只存数值，必须区分多个相同副本。按位取反把大值映射成小键，也不会发生对最小整数取负的溢出。
+pitch=我给同一批入栈记录建立两种索引。链表维护栈次序，堆维护数值和新旧次序，找到最大项后就能从链中准确摘下。
+template=public List<Integer> maxStack(String[] ops) {\n    int n = ops.length;\n    int[] before = new int[n];\n    int[] after = new int[n];\n    int[] values = new int[n];\n    boolean[] live = new boolean[n];\n    PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare);\n    int top = -1;\n    int p = 0;\n    List<Integer> result = new ArrayList<>();\n    while (p < n) {\n        String cmd = ops[p];\n        if (cmd.equals("push")) {\n            int x = Integer.parseInt(ops[p + 1]);\n            values[p] = x;\n            before[p] = top;\n            after[p] = -1;\n            if (top >= 0) {\n                after[top] = p;\n            }\n            top = p;\n            live[p] = true;\n            heap.add(new int[]{~x, -p});\n            p += 2;\n            continue;\n        }\n        int node = top;\n        if (cmd.equals("peekMax") || cmd.equals("popMax")) {\n            while (!live[-heap.peek()[1]]) {\n                heap.remove();\n            }\n            node = -heap.peek()[1];\n            if (cmd.equals("popMax")) {\n                heap.remove();\n            }\n        }\n        result.add(values[node]);\n        if (cmd.equals("pop") || cmd.equals("popMax")) {\n            live[node] = false;\n            int prev = before[node];\n            int nxt = after[node];\n            if (prev >= 0) {\n                after[prev] = nxt;\n            }\n            if (nxt >= 0) {\n                before[nxt] = prev;\n            } else {\n                top = prev;\n            }\n        }\n        p += 1;\n    }\n    return result;\n}
+lc=716
+slug=max-stack
+difficulty=1
+case=push 5 push 1 push 5 top popMax top peekMax pop top => [5, 5, 1, 5, 1, 5]
+case=push 2 peekMax popMax => [2, 2]
+case=push -4 push -1 pop peekMax => [-1, -4]
+case=push 9 push 1 push 8 popMax top popMax top => [9, 8, 8, 1]
+case=[] => []
+case=push -2147483648 push 2147483647 popMax pop => [2147483647, -2147483648]
+run=String[] ops = in.words(); in.check(ops.length <= 72, "最多给出 72 个指令及参数词项。"); int pIn = 0; int sizeIn = 0; while (pIn < ops.length) {     String cmdIn = ops[pIn];     if (cmdIn.equals("push")) {         in.check(pIn + 1 < ops.length, "push 缺少要入栈的值。");         int xIn = Integer.parseInt(ops[pIn + 1]);         sizeIn += 1;         pIn += 2;     } else {         in.check(sizeIn > 0 && (cmdIn.equals("pop") || cmdIn.equals("top") || cmdIn.equals("peekMax") || cmdIn.equals("popMax")), "请检查指令拼写和当前栈是否为空。");         if (cmdIn.equals("pop") || cmdIn.equals("popMax")) {             sizeIn -= 1;         }         pIn += 1;     } } return s.maxStack(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> maxStack(String[] ops) { // 双向链表与按值索引的堆。用两个下标数组把仍有效的入栈事件连成双向链表，栈顶指向最后一项。堆按值从大到小、相同时按时间从晚到早排列。普通出栈只断开链接，访问最大值时跳过已删除事件。
+        //< __view.begin("").lane("ops", STACK, ops).show().quiz("开始时 ops 的长度是多少？", ops.length, "先从输入确认 ops 的范围，首个下标为 0。").step(START, "双向链表与按值索引的堆。用两个下标数组把仍有效的入栈事件连成双向链表，栈顶指向最后一项。堆按值从大到小、相同时按时间从晚到早排列。普通出栈只断开链接，访问最大值时跳过已删除事件。");
+        int n = ops.length; // 用 n 记录 ops 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("ops", STACK, ops).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 ops 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 ops 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] before = new int[n]; // 为 before 分配 n 个位置，初值均为 0。
+        //> __view.begin("before").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).show().step(UPDATE_VARIABLE, "为 before 分配 n 个位置，初值均为 0。");
+        int[] after = new int[n]; // 为 after 分配 n 个位置，初值均为 0。
+        //> __view.begin("after").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).show().step(UPDATE_VARIABLE, "为 after 分配 n 个位置，初值均为 0。");
+        int[] values = new int[n]; // 为 values 分配 n 个位置，初值均为 0。
+        //> __view.begin("values").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).show().step(UPDATE_VARIABLE, "为 values 分配 n 个位置，初值均为 0。");
+        boolean[] live = new boolean[n]; // 为 live 分配 n 个位置，初值均为假。
+        //> __view.begin("live").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).show().step(UPDATE_VARIABLE, "为 live 分配 n 个位置，初值均为假。");
+        PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare); // 准备 heap，保存较小的候选值。
+        //> __view.begin("heap").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).show().step(UPDATE_VARIABLE, "准备 heap，保存较小的候选值。");
+        int top = -1; // 令 top 取值 -1。
+        //> __view.begin("top").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).show().quiz("这一步 top 的值是多少？", top, "令 top 取值 -1。").step(UPDATE_VARIABLE, "令 top 取值 -1。" + "  " + "top = " + TraceBuilder.print(top));
+        int p = 0; // 令 p 取值 0。
+        //> __view.begin("p").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).show().step(UPDATE_VARIABLE, "令 p 取值 0。" + "  " + "p = " + TraceBuilder.print(p));
+        List<Integer> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        while (p < n) { // 只要 p < n，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).show().step(ENTER_LOOP, "只要 p < n，就继续循环。每轮开始前重新判断。");
+            String cmd = ops[p]; // 读取 ops[p]，把这个位置的值保存到 cmd。
+            //> __view.begin("cmd").lane("ops", STACK, ops, "p", p).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).show().step(UPDATE_VARIABLE, "读取 ops[p]，把这个位置的值保存到 cmd。" + "  " + "cmd = " + TraceBuilder.print(cmd));
+            //< __view.begin("").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).show().quiz("当前条件成立吗？（是/否）", cmd.equals("push"), "若 cmd 等于 “push”，则令 x = ops[p+1] 的数值。").step(COMPARE, "若 cmd 等于 “push”，则令 x = ops[p+1] 的数值。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("push")));
+            if (cmd.equals("push")) { // 若 cmd 等于 “push”，则令 x = ops[p+1] 的数值。
+                int x = Integer.parseInt(ops[p + 1]); // 将 ops[p+1] 的数值存入 x。
+                //> __view.begin("x").lane("ops", STACK, ops, "p + 1", p + 1).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "将 ops[p+1] 的数值存入 x。").step(UPDATE_VARIABLE, "将 ops[p+1] 的数值存入 x。" + "  " + "x = " + TraceBuilder.print(x));
+                values[p] = x; // 将 x 写入 values[p]，只改动这个位置。
+                //> __view.begin("values").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values, "p", p).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("x", x).show().quiz("这一步 values[p] 会变成多少？", values[p], "将 x 写入 values[p]，只改动这个位置。").step(WRITE, "将 x 写入 values[p]，只改动这个位置。" + "  " + "values[p] = " + TraceBuilder.print(values[p]));
+                before[p] = top; // 将 top 写入 before[p]，只改动这个位置。
+                //> __view.begin("before").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before, "p", p).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("x", x).show().quiz("这一步 before[p] 会变成多少？", before[p], "将 top 写入 before[p]，只改动这个位置。").step(WRITE, "将 top 写入 before[p]，只改动这个位置。" + "  " + "before[p] = " + TraceBuilder.print(before[p]));
+                after[p] = -1; // 将 -1 写入 after[p]，只改动这个位置。
+                //> __view.begin("after").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after, "p", p).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("x", x).show().quiz("这一步 after[p] 会变成多少？", after[p], "将 -1 写入 after[p]，只改动这个位置。").step(WRITE, "将 -1 写入 after[p]，只改动这个位置。" + "  " + "after[p] = " + TraceBuilder.print(after[p]));
+                //< __view.begin("").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("x", x).show().quiz("当前条件成立吗？（是/否）", top >= 0, "若 top ≥ 0，则令 after[top] = p。").step(COMPARE, "若 top ≥ 0，则令 after[top] = p。" + "  " + "条件 = " + TraceBuilder.print(top >= 0));
+                if (top >= 0) { // 若 top ≥ 0，则令 after[top] = p。
+                    after[top] = p; // 将 p 写入 after[top]，只改动这个位置。
+                    //> __view.begin("after").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after, "top", top).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("x", x).show().quiz("这一步 after[top] 会变成多少？", after[top], "将 p 写入 after[top]，只改动这个位置。").step(WRITE, "将 p 写入 after[top]，只改动这个位置。" + "  " + "after[top] = " + TraceBuilder.print(after[top]));
+                }
+                top = p; // 将 p 存入 top。
+                //> __view.begin("top").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("x", x).show().quiz("这一步 top 的值是多少？", top, "将 p 存入 top。").step(UPDATE_VARIABLE, "将 p 存入 top。" + "  " + "top = " + TraceBuilder.print(top));
+                live[p] = true; // 将真写入 live[p]，只改动这个位置。
+                //> __view.begin("live").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live, "p", p).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("x", x).show().quiz("更新后 live[p] 成立吗？（是/否）", live[p], "将真写入 live[p]，只改动这个位置。").step(WRITE, "将真写入 live[p]，只改动这个位置。" + "  " + "live[p] = " + TraceBuilder.print(live[p]));
+                heap.add(new int[]{~x, -p}); // 把 [按位取反 x, -p] 放进堆 heap，调整位置以保持堆序。
+                //> __view.begin("heap").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("x", x).show().step(ENQUEUE, "把 [按位取反 x, -p] 放进堆 heap，调整位置以保持堆序。");
+                p += 2; // 把 2 加到 p 上。
+                //> __view.begin("p").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("x", x).show().quiz("这一步 p 的值是多少？", p, "把 2 加到 p 上。").step(UPDATE_VARIABLE, "把 2 加到 p 上。" + "  " + "p = " + TraceBuilder.print(p));
+                //< __view.begin("").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("x", x).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            int node = top; // 将 top 存入 node。
+            //> __view.begin("node").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).show().quiz("这一步 node 的值是多少？", node, "将 top 存入 node。").step(UPDATE_VARIABLE, "将 top 存入 node。" + "  " + "node = " + TraceBuilder.print(node));
+            //< __view.begin("").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).show().quiz("当前条件成立吗？（是/否）", cmd.equals("peekMax") || cmd.equals("popMax"), "判断 cmd 等于 “peekMax” 或 cmd 等于 “popMax” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 cmd 等于 “peekMax” 或 cmd 等于 “popMax” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("peekMax") || cmd.equals("popMax")));
+            if (cmd.equals("peekMax") || cmd.equals("popMax")) { // 判断 cmd 等于 “peekMax” 或 cmd 等于 “popMax” 是否成立，决定是否进入这个分支。
+                while (!live[-heap.peek()[1]]) { // 只要 live[-heap[0][1]] 为假，就继续循环。每轮开始前重新判断。
+                //> __view.begin("").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).show().step(ENTER_LOOP, "只要 live[-heap[0][1]] 为假，就继续循环。每轮开始前重新判断。");
+                    heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+                    //> __view.begin("heap").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+                }
+                node = -heap.peek()[1]; // 令 node 取值 -heap[0][1]。
+                //> __view.begin("node").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).show().quiz("这一步 node 的值是多少？", node, "令 node 取值 -heap[0][1]。").step(UPDATE_VARIABLE, "令 node 取值 -heap[0][1]。" + "  " + "node = " + TraceBuilder.print(node));
+                //< __view.begin("").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).show().quiz("当前条件成立吗？（是/否）", cmd.equals("popMax"), "判断 cmd 等于 “popMax” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 cmd 等于 “popMax” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("popMax")));
+                if (cmd.equals("popMax")) { // 判断 cmd 等于 “popMax” 是否成立，决定是否进入这个分支。
+                    heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+                    //> __view.begin("heap").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+                }
+            }
+            result.add(values[node]); // 将 values[node] 追加到结果 result 的末尾。
+            //> __view.begin("result").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values, "node", node).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).show().step(WRITE, "将 values[node] 追加到结果 result 的末尾。");
+            //< __view.begin("").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).show().quiz("当前条件成立吗？（是/否）", cmd.equals("pop") || cmd.equals("popMax"), "若 cmd 等于 “pop” 或 cmd 等于 “popMax”，则把 live[node] 标记为假。").step(COMPARE, "若 cmd 等于 “pop” 或 cmd 等于 “popMax”，则把 live[node] 标记为假。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("pop") || cmd.equals("popMax")));
+            if (cmd.equals("pop") || cmd.equals("popMax")) { // 若 cmd 等于 “pop” 或 cmd 等于 “popMax”，则把 live[node] 标记为假。
+                live[node] = false; // 将假写入 live[node]，只改动这个位置。
+                //> __view.begin("live").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live, "node", node).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).show().quiz("更新后 live[node] 成立吗？（是/否）", live[node], "将假写入 live[node]，只改动这个位置。").step(WRITE, "将假写入 live[node]，只改动这个位置。" + "  " + "live[node] = " + TraceBuilder.print(live[node]));
+                int prev = before[node]; // 先把 before[node] 保存到 prev，避免后面改写时丢失原值。
+                //> __view.begin("prev").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before, "node", node).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).scalar("prev", prev).show().quiz("这一步 prev 的值是多少？", prev, "先把 before[node] 保存到 prev，避免后面改写时丢失原值。").step(UPDATE_VARIABLE, "先把 before[node] 保存到 prev，避免后面改写时丢失原值。" + "  " + "prev = " + TraceBuilder.print(prev));
+                int nxt = after[node]; // 读取 after[node]，把这个位置的值保存到 nxt。
+                //> __view.begin("nxt").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after, "node", node).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).scalar("prev", prev).scalar("nxt", nxt).show().quiz("这一步 nxt 的值是多少？", nxt, "读取 after[node]，把这个位置的值保存到 nxt。").step(UPDATE_VARIABLE, "读取 after[node]，把这个位置的值保存到 nxt。" + "  " + "nxt = " + TraceBuilder.print(nxt));
+                //< __view.begin("").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).scalar("prev", prev).scalar("nxt", nxt).show().quiz("当前条件成立吗？（是/否）", prev >= 0, "若 prev ≥ 0，则令 after[prev] = nxt。").step(COMPARE, "若 prev ≥ 0，则令 after[prev] = nxt。" + "  " + "条件 = " + TraceBuilder.print(prev >= 0));
+                if (prev >= 0) { // 若 prev ≥ 0，则令 after[prev] = nxt。
+                    after[prev] = nxt; // 将 nxt 写入 after[prev]，只改动这个位置。
+                    //> __view.begin("after").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after, "prev", prev).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).scalar("prev", prev).scalar("nxt", nxt).show().quiz("这一步 after[prev] 会变成多少？", after[prev], "将 nxt 写入 after[prev]，只改动这个位置。").step(WRITE, "将 nxt 写入 after[prev]，只改动这个位置。" + "  " + "after[prev] = " + TraceBuilder.print(after[prev]));
+                }
+                //< __view.begin("").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).scalar("prev", prev).scalar("nxt", nxt).show().quiz("当前条件成立吗？（是/否）", nxt >= 0, "若 nxt ≥ 0，则令 before[nxt] = prev。").step(COMPARE, "若 nxt ≥ 0，则令 before[nxt] = prev。" + "  " + "条件 = " + TraceBuilder.print(nxt >= 0));
+                if (nxt >= 0) { // 若 nxt ≥ 0，则令 before[nxt] = prev。
+                    before[nxt] = prev; // 将 prev 写入 before[nxt]，只改动这个位置。
+                    //> __view.begin("before").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before, "nxt", nxt).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).scalar("prev", prev).scalar("nxt", nxt).show().quiz("这一步 before[nxt] 会变成多少？", before[nxt], "将 prev 写入 before[nxt]，只改动这个位置。").step(WRITE, "将 prev 写入 before[nxt]，只改动这个位置。" + "  " + "before[nxt] = " + TraceBuilder.print(before[nxt]));
+                } else { // 条件不成立，处理另一种情况。
+                    top = prev; // 将 prev 存入 top。
+                    //> __view.begin("top").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).scalar("prev", prev).scalar("nxt", nxt).show().quiz("这一步 top 的值是多少？", top, "将 prev 存入 top。").step(UPDATE_VARIABLE, "将 prev 存入 top。" + "  " + "top = " + TraceBuilder.print(top));
+                }
+            }
+            p += 1; // 将 p 增加 1。
+            //> __view.begin("p").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).lane("cmd", STRING, cmd).scalar("node", node).show().quiz("这一步 p 的值是多少？", p, "将 p 增加 1。").step(UPDATE_VARIABLE, "将 p 增加 1。" + "  " + "p = " + TraceBuilder.print(p));
+        }
+        //< __view.begin("").lane("ops", STACK, ops).scalar("n", n).lane("before", ARRAY, before).lane("after", ARRAY, after).lane("values", ARRAY, values).lane("live", ARRAY, live).lane("heap", HEAP, heap).scalar("top", top).scalar("p", p).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

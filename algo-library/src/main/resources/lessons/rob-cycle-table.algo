@@ -1,0 +1,57 @@
+name=打家劫舍 II · 两种禁选条件的状态表
+topics=动态规划
+scene=把首尾两间都设成高金额，在两列中分别找出哪一间从一开始就被排除。
+format=输入一行环形房屋的非负金额，最多 60 项，每项不超过 10⁷。首尾也相邻，输出不同时选择相邻房屋时的最大收益。
+pre=环上首尾两户相邻。分别考虑禁选第一户与禁选最后一户，剩下的房屋都能按直线排列。
+idea=将禁选首间和禁选末间作为两列。每行保存处理完当前房屋时两种限制下的最大金额。
+proof=任意合法选择至少满足一列限制。选择当前房屋时要接上两行前的最佳收益，不选时继承上一行。
+vars=i 标出当前房屋。dp 的两列分别禁止选首间和末间，向前错开两行就能读取不相邻的收益。
+invariant=任意合法选择至少满足一列限制。
+time=O(n)。逐行更新两种限制。
+space=O(n)。保存两列状态。
+boundary=一行输入至多 60 个整数，每户金额为 0～10⁷。没有房屋时写 []，返回 0。只有一户时可以选取该户。
+mistakes=只有一间时首尾重合，需要单独返回该金额。
+pitch=首尾相邻意味着至少有一间不能选。我并行维护禁选首间和禁选末间的线性最优值，取较大者就覆盖了环上的全部合法情况。
+template=public int rob(int[] nums) {\n    int n = nums.length;\n    if (n == 1) {\n        return nums[0];\n    }\n    int[][] dp = new int[n + 2][2];\n    for (int i = 0; i < n; ++i) {\n        dp[i + 2][0] = dp[i + 1][0];\n        dp[i + 2][1] = dp[i + 1][1];\n        if (i > 0) {\n            dp[i + 2][0] = Math.max(dp[i + 2][0], dp[i][0] + nums[i]);\n        }\n        if (i < n - 1) {\n            dp[i + 2][1] = Math.max(dp[i + 2][1], dp[i][1] + nums[i]);\n        }\n    }\n    return Math.max(dp[n + 1][0], dp[n + 1][1]);\n}
+lc=213
+slug=house-robber-ii
+difficulty=2
+case=2 3 2 => 3
+case=1 2 3 1 => 4
+case=7 => 7
+case=5 1 1 5 => 6
+case=[] => 0
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 60, "nums 长度应在 0 到 60 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 10000000, "nums 每个值应在 0 至 10000000 之间。"); } return s.rob(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int rob(int[] nums) { // 两种禁选条件的状态表。将禁选首间和禁选末间作为两列。每行保存处理完当前房屋时两种限制下的最大金额。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "两种禁选条件的状态表。将禁选首间和禁选末间作为两列。每行保存处理完当前房屋时两种限制下的最大金额。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", n == 1, "若 n 等于 1，则返回 nums[0]。").step(COMPARE, "若 n 等于 1，则返回 nums[0]。" + "  " + "条件 = " + TraceBuilder.print(n == 1));
+        if (n == 1) { // 若 n 等于 1，则返回 nums[0]。
+            //< __view.begin("").lane("nums", ARRAY, nums, "0", 0).scalar("n", n).show().step(RETURN_FUNCTION, "读取 nums[0] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(nums[0]));
+            return nums[0]; // 读取 nums[0] 作为这次调用的结果。
+        }
+        int[][] dp = new int[n + 2][2]; // 为 dp 建立 n+2 个位置，每个位置单独初始化。
+        //> __view.begin("dp").lane("nums", ARRAY, nums).scalar("n", n).grid("dp", dp).show().step(UPDATE_VARIABLE, "为 dp 建立 n+2 个位置，每个位置单独初始化。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).grid("dp", dp).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            dp[i + 2][0] = dp[i + 1][0]; // 将前一状态 dp[i+1][0] 的结果传递到 dp[i+2][0]。
+            //> __view.begin("dp").lane("nums", ARRAY, nums, "i", i).scalar("n", n).grid("dp", dp, i + 2, 0, i + 1, 0).scalar("i", i).show().quiz("这一步 dp[i + 2][0] 会变成多少？", dp[i + 2][0], "将前一状态 dp[i+1][0] 的结果传递到 dp[i+2][0]。").step(UPDATE_DP, "将前一状态 dp[i+1][0] 的结果传递到 dp[i+2][0]。" + "  " + "dp[i + 2][0] = " + TraceBuilder.print(dp[i + 2][0]));
+            dp[i + 2][1] = dp[i + 1][1]; // 将前一状态 dp[i+1][1] 的结果传递到 dp[i+2][1]。
+            //> __view.begin("dp").lane("nums", ARRAY, nums, "i", i).scalar("n", n).grid("dp", dp, i + 2, 1, i + 1, 1).scalar("i", i).show().quiz("这一步 dp[i + 2][1] 会变成多少？", dp[i + 2][1], "将前一状态 dp[i+1][1] 的结果传递到 dp[i+2][1]。").step(UPDATE_DP, "将前一状态 dp[i+1][1] 的结果传递到 dp[i+2][1]。" + "  " + "dp[i + 2][1] = " + TraceBuilder.print(dp[i + 2][1]));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).grid("dp", dp).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", i > 0, "第一列不允许选首间。").step(COMPARE, "第一列不允许选首间。" + "  " + "条件 = " + TraceBuilder.print(i > 0));
+            if (i > 0) { // 第一列不允许选首间。
+                dp[i + 2][0] = Math.max(dp[i + 2][0], dp[i][0] + nums[i]); // 用候选转移 dp[i][0]+nums[i] 更新 dp[i+2][0]，只有更大时才改写。
+                //> __view.begin("dp").lane("nums", ARRAY, nums, "i", i).scalar("n", n).grid("dp", dp, i + 2, 0, i + 2, 0, i, 0).scalar("i", i).show().quiz("这一步 dp[i + 2][0] 会变成多少？", dp[i + 2][0], "用候选转移 dp[i][0]+nums[i] 更新 dp[i+2][0]，只有更大时才改写。").step(UPDATE_DP, "用候选转移 dp[i][0]+nums[i] 更新 dp[i+2][0]，只有更大时才改写。" + "  " + "dp[i + 2][0] = " + TraceBuilder.print(dp[i + 2][0]));
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).grid("dp", dp).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", i < n - 1, "第二列不允许选末间。").step(COMPARE, "第二列不允许选末间。" + "  " + "条件 = " + TraceBuilder.print(i < n - 1));
+            if (i < n - 1) { // 第二列不允许选末间。
+                dp[i + 2][1] = Math.max(dp[i + 2][1], dp[i][1] + nums[i]); // 用候选转移 dp[i][1]+nums[i] 更新 dp[i+2][1]，只有更大时才改写。
+                //> __view.begin("dp").lane("nums", ARRAY, nums, "i", i).scalar("n", n).grid("dp", dp, i + 2, 1, i + 2, 1, i, 1).scalar("i", i).show().quiz("这一步 dp[i + 2][1] 会变成多少？", dp[i + 2][1], "用候选转移 dp[i][1]+nums[i] 更新 dp[i+2][1]，只有更大时才改写。").step(UPDATE_DP, "用候选转移 dp[i][1]+nums[i] 更新 dp[i+2][1]，只有更大时才改写。" + "  " + "dp[i + 2][1] = " + TraceBuilder.print(dp[i + 2][1]));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).grid("dp", dp, n + 1, 0, n + 1, 1).show().step(RETURN_FUNCTION, "比较两种结果，返回较大值(dp[n+1][0], dp[n+1][1])。" + "  " + "返回值 = " + TraceBuilder.print(Math.max(dp[n + 1][0], dp[n + 1][1])));
+        return Math.max(dp[n + 1][0], dp[n + 1][1]); // 比较两种结果，返回较大值(dp[n+1][0], dp[n+1][1])。
+    }

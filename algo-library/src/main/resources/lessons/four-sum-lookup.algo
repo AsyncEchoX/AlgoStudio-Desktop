@@ -1,0 +1,75 @@
+name=四数之和 · 三层枚举与末次位置表
+topics=数组与双指针
+scene=枚举出前三项后，查看第四个值最后出现的位置，判断它是否还在可用区间内。
+format=第一行输入数组，第二行输入目标和。按字典序输出所有不重复四元组。
+pre=先确定三个不同下标，就能算出还缺哪个值。查询该值最后出现的位置，判断它能否排在第三个下标之后。
+idea=对有序数组记录每个值最靠右的下标。枚举前三个位置后求出第四个数，检查它是否还在当前下标之后出现。
+proof=若所需数的最后位置大于第三项下标，就存在合法且不同的第四个位置。各层跳过同一前缀下相同的值即可去重。
+vars=i、j 和 k 依次确定前三项，need 是还差的数，last 用它检查第四个位置是否仍在右侧。
+invariant=若所需数的最后位置大于第三项下标，就存在合法且不同的第四个位置。
+time=平均 O(n³)，三次枚举后哈希查找第四项。
+space=O(n)。末次位置哈希表与排序工作区。
+boundary=至多 16 个数，数值和目标的绝对值不超过 10⁹。相同值允许选多次，但必须来自不同下标。
+mistakes=补数可能超出输入值范围。用宽整数算完并检查范围后再作为查表键，避免转换时溢出。
+pitch=我为每个值保存最右下标。算出最后一项后，只要它在第三个下标之后还有一次出现，就能凑齐四个互不重复的位置。
+template=public List<int[]> fourSum(int[] nums, int target) {\n    Arrays.sort(nums);\n    int n = nums.length;\n    Map<Integer, Integer> last = new LinkedHashMap<>();\n    List<int[]> ans = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        last.put(nums[i], i);\n    }\n    for (int i = 0; i < n - 3; ++i) {\n        if (i > 0 && nums[i] == nums[i - 1]) {\n            continue;\n        }\n        for (int j = i + 1; j < n - 2; ++j) {\n            if (j > i + 1 && nums[j] == nums[j - 1]) {\n                continue;\n            }\n            for (int k = j + 1; k < n - 1; ++k) {\n                if (k > j + 1 && nums[k] == nums[k - 1]) {\n                    continue;\n                }\n                long need = (long) target - nums[i] - nums[j] - nums[k];\n                if ((-1000000000 <= need && need <= 1000000000) && last.getOrDefault((int) need, -1) > k) {\n                    ans.add(new int[]{nums[i], nums[j], nums[k], (int) need});\n                }\n            }\n        }\n    }\n    return ans;\n}
+lc=18
+slug=4sum
+difficulty=2
+case=1 0 -1 0 -2 2|0 => [[-2, -1, 1, 2], [-2, 0, 0, 2], [-1, 0, 0, 1]]
+case=2 2 2 2 2|8 => [[2, 2, 2, 2]]
+case=[]|1 => []
+case=0 0 0 0|0 => [[0, 0, 0, 0]]
+case=1000000000 1000000000 1000000000 1000000000|-294967296 => []
+run=int[] nums = in.ints(); int target = in.num(); in.check(0 <= nums.length && nums.length <= 16, "nums 长度应在 0 到 16 之间。"); for (int item : nums) {     in.check(-1000000000 <= item && item <= 1000000000, "nums 每个值应在 -1000000000 至 1000000000 之间。"); } in.check(-1000000000 <= target && target <= 1000000000, "target 取值为 -1000000000 至 1000000000。"); return s.fourSum(nums, target).toArray(int[][]::new);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<int[]> fourSum(int[] nums, int target) { // 三层枚举与末次位置表。对有序数组记录每个值最靠右的下标。枚举前三个位置后求出第四个数，检查它是否还在当前下标之后出现。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "三层枚举与末次位置表。对有序数组记录每个值最靠右的下标。枚举前三个位置后求出第四个数，检查它是否还在当前下标之后出现。");
+        Arrays.sort(nums); // 将 nums 排序，使后续步骤可以按序处理。
+        //> __view.begin("nums").lane("nums", ARRAY, nums).scalar("target", target).show().step(WRITE, "将 nums 排序，使后续步骤可以按序处理。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("target", target).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        Map<Integer, Integer> last = new LinkedHashMap<>(); // 建立空映射 last，把键和对应的值成对保存。
+        //> __view.begin("last").lane("nums", ARRAY, nums).scalar("target", target).scalar("n", n).lane("last", HASH, last).show().step(UPDATE_VARIABLE, "建立空映射 last，把键和对应的值成对保存。");
+        List<int[]> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            last.put(nums[i], i); // 将 i 写入 last[nums[i]]，只改动这个位置。
+            //> __view.begin("last").lane("nums", ARRAY, nums, "i", i).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).scalar("i", i).show().quiz("这一步 last[nums[i]] 会变成多少？", last.get(nums[i]), "将 i 写入 last[nums[i]]，只改动这个位置。").step(WRITE, "将 i 写入 last[nums[i]]，只改动这个位置。" + "  " + "last[nums[i]] = " + TraceBuilder.print(last.get(nums[i])));
+        }
+        for (int i = 0; i < n - 3; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n-3)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n-3)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "i - 1", i - 1).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", i > 0 && nums[i] == nums[i - 1], "若 i > 0 且 nums[i] 等于 nums[i-1]，则跳过本轮剩余操作。").step(COMPARE, "若 i > 0 且 nums[i] 等于 nums[i-1]，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(i > 0 && nums[i] == nums[i - 1]));
+            if (i > 0 && nums[i] == nums[i - 1]) { // 若 i > 0 且 nums[i] 等于 nums[i-1]，则跳过本轮剩余操作。
+                //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).scalar("i", i).show().step(PRUNE, "i > 0 且 nums[i] 等于 nums[i-1]，从下一轮继续，不处理本轮余下的语句。");
+                continue; // i > 0 且 nums[i] 等于 nums[i-1]，从下一轮继续，不处理本轮余下的语句。
+            }
+            for (int j = i + 1; j < n - 2; ++j) { // j 从 i+1 开始逐一递增，取值范围是 [i+1, n-2)。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).show().step(READ, "j 从 i+1 开始逐一递增，取值范围是 [i+1, n-2)。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").lane("nums", ARRAY, nums, "j", j, "j - 1", j - 1, "i", i).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", j > i + 1 && nums[j] == nums[j - 1], "若 j > i+1 且 nums[j] 等于 nums[j-1]，则跳过本轮剩余操作。").step(COMPARE, "若 j > i+1 且 nums[j] 等于 nums[j-1]，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(j > i + 1 && nums[j] == nums[j - 1]));
+                if (j > i + 1 && nums[j] == nums[j - 1]) { // 若 j > i+1 且 nums[j] 等于 nums[j-1]，则跳过本轮剩余操作。
+                    //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).show().step(PRUNE, "j > i+1 且 nums[j] 等于 nums[j-1]，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // j > i+1 且 nums[j] 等于 nums[j-1]，从下一轮继续，不处理本轮余下的语句。
+                }
+                for (int k = j + 1; k < n - 1; ++k) { // k 从 j+1 开始逐一递增，取值范围是 [j+1, n-1)。
+                //> __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j, "k", k).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("k", k).show().step(READ, "k 从 j+1 开始逐一递增，取值范围是 [j+1, n-1)。" + "  " + "k = " + TraceBuilder.print(k));
+                    //< __view.begin("").lane("nums", ARRAY, nums, "k", k, "k - 1", k - 1, "i", i, "j", j).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("k", k).show().quiz("当前条件成立吗？（是/否）", k > j + 1 && nums[k] == nums[k - 1], "若 k > j+1 且 nums[k] 等于 nums[k-1]，则跳过本轮剩余操作。").step(COMPARE, "若 k > j+1 且 nums[k] 等于 nums[k-1]，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(k > j + 1 && nums[k] == nums[k - 1]));
+                    if (k > j + 1 && nums[k] == nums[k - 1]) { // 若 k > j+1 且 nums[k] 等于 nums[k-1]，则跳过本轮剩余操作。
+                        //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j, "k", k).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("k", k).show().step(PRUNE, "k > j+1 且 nums[k] 等于 nums[k-1]，从下一轮继续，不处理本轮余下的语句。");
+                        continue; // k > j+1 且 nums[k] 等于 nums[k-1]，从下一轮继续，不处理本轮余下的语句。
+                    }
+                    long need = (long) target - nums[i] - nums[j] - nums[k]; // 用 target-nums[i]-nums[j]-nums[k] 计算新的 need。
+                    //> __view.begin("need").lane("nums", ARRAY, nums, "k", k, "j", j, "i", i).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("k", k).scalar("need", need).show().quiz("这一步 need 的值是多少？", need, "用 target-nums[i]-nums[j]-nums[k] 计算新的 need。").step(UPDATE_VARIABLE, "用 target-nums[i]-nums[j]-nums[k] 计算新的 need。" + "  " + "need = " + TraceBuilder.print(need));
+                    //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j, "k", k).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("k", k).scalar("need", need).show().quiz("当前条件成立吗？（是/否）", (-1000000000 <= need && need <= 1000000000) && last.getOrDefault((int) need, -1) > k, "检查分支条件，成立时进入下方处理。").step(COMPARE, "检查分支条件，成立时进入下方处理。" + "  " + "条件 = " + TraceBuilder.print((-1000000000 <= need && need <= 1000000000) && last.getOrDefault((int) need, -1) > k));
+                    if ((-1000000000 <= need && need <= 1000000000) && last.getOrDefault((int) need, -1) > k) { // 检查分支条件，成立时进入下方处理。
+                        ans.add(new int[]{nums[i], nums[j], nums[k], (int) need}); // 将 [nums[i], nums[j], nums[k], need] 追加到结果 ans 的末尾。
+                        //> __view.begin("ans").lane("nums", ARRAY, nums, "i", i, "j", j, "k", k).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("k", k).scalar("need", need).show().step(WRITE, "将 [nums[i], nums[j], nums[k], need] 追加到结果 ans 的末尾。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).scalar("n", n).lane("last", HASH, last).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

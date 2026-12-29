@@ -45,4 +45,7 @@ public:
 %%
 auto data = in.words();
 in.check(data.size() <= 63, "最多 63 个树位置");
+for (const auto& token : data) {
+    if (token != "null") in.integer(token);
+}
 return s.inorderTraversal(s.tree(data));

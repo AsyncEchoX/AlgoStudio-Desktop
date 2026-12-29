@@ -1,0 +1,55 @@
+name=划分字母区间 · 从片段起点逐次探测
+topics=贪心,滑动窗口
+scene=在当前片段即将结束时加入一个后面还会出现的字母，观察右边界怎样再次延长。
+format=一行字符串，同一字母只能出现在一段中。输出分成最多段时各段的长度，按 Java char 处理。
+pre=若一个片段包含字母 a，就必须延伸到最后一个 a。新纳入的字符可能再次把结束位置推后。
+idea=从左向右读当前片段。遇到一个字符，就从尾部找它最后出现的位置，按需延长这段。
+proof=当前片段必须覆盖每一个已遇字符的最后位置。扫完边界之前继续扩张，停止时恰好满足独立切割条件。
+vars=start 与 end 界定当前片段，i 顺序读字符，j 从末尾探测是否还要把右界推得更远。
+invariant=当前片段必须覆盖每一个已遇字符的最后位置。
+time=O(n²)。对遇到的字符向后查找。
+space=O(1)。不计返回列表。
+boundary=输入一行长度不超过 128 的字符串，按 UTF-16 代码单元区分字符并计算长度，区分大小写。空串写 ""，返回 []。
+mistakes=找到末次位置后要继续处理被纳入片段的新字符。
+pitch=只要片段包含一个字母，就必须覆盖它的最后一次出现。我逐个检查并扩展边界，走到边界时便能安全切下最短的一段。
+template=public List<Integer> partitionLabels(String text) {\n    List<Integer> ans = new ArrayList<>();\n    int start = 0;\n    int end = 0;\n    for (int i = 0; i < text.length(); ++i) {\n        int j = text.length() - 1;\n        while (j > end && text.charAt(j) != text.charAt(i)) {\n            j -= 1;\n        }\n        end = Math.max(end, j);\n        if (i == end) {\n            ans.add(i - start + 1);\n            start = i + 1;\n        }\n    }\n    return ans;\n}
+lc=763
+slug=partition-labels
+difficulty=2
+case=ababcbacadefegdehijhklij => [9, 7, 8]
+case=eccbbbbdec => [10]
+case=abc => [1, 1, 1]
+case="" => []
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 128, "text 长度应在 0 到 128 之间。"); return s.partitionLabels(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> partitionLabels(String text) { // 从片段起点逐次探测。从左向右读当前片段。遇到一个字符，就从尾部找它最后出现的位置，按需延长这段。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "从片段起点逐次探测。从左向右读当前片段。遇到一个字符，就从尾部找它最后出现的位置，按需延长这段。");
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("text", STRING, text).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        int start = 0; // 把 start 放在起点 0，从最左侧开始处理。
+        //> __view.begin("start").lane("text", STRING, text, "start", start).lane("ans", RESULT, ans).scalar("start", start).show().step(MOVE_POINTER, "把 start 放在起点 0，从最左侧开始处理。" + "  " + "start = " + TraceBuilder.print(start));
+        int end = 0; // 令 end 取值 0。
+        //> __view.begin("end").lane("text", STRING, text, "start", start, "end", end).lane("ans", RESULT, ans).scalar("start", start).scalar("end", end).show().step(MOVE_POINTER, "令 end 取值 0。" + "  " + "end = " + TraceBuilder.print(end));
+        for (int i = 0; i < text.length(); ++i) { // 让 i 从 0 开始，按顺序访问 text 的每个位置。
+        //> __view.begin("").lane("text", STRING, text, "start", start, "end", end, "i", i).lane("ans", RESULT, ans).scalar("start", start).scalar("end", end).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 text 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            int j = text.length() - 1; // 用 text 的长度-1 计算新的 j。
+            //> __view.begin("j").lane("text", STRING, text, "start", start, "end", end, "i", i, "j", j).lane("ans", RESULT, ans).scalar("start", start).scalar("end", end).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "用 text 的长度-1 计算新的 j。" + "  " + "j = " + TraceBuilder.print(j));
+            while (j > end && text.charAt(j) != text.charAt(i)) { // 只要 j > end 且 text[j] 不等于 text[i]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("text", STRING, text, "j", j, "i", i, "start", start, "end", end).lane("ans", RESULT, ans).scalar("start", start).scalar("end", end).scalar("i", i).scalar("j", j).show().step(ENTER_LOOP, "只要 j > end 且 text[j] 不等于 text[i]，就继续循环。每轮开始前重新判断。");
+                j -= 1; // 将 j 向前移动一位，回到上一个位置。
+                //> __view.begin("j").lane("text", STRING, text, "start", start, "end", end, "i", i, "j", j).lane("ans", RESULT, ans).scalar("start", start).scalar("end", end).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 j 向前移动一位，回到上一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+            end = Math.max(end, j); // 将 end 与 j 比较，让 end 保留较大值。
+            //> __view.begin("end").lane("text", STRING, text, "start", start, "end", end, "i", i, "j", j).lane("ans", RESULT, ans).scalar("start", start).scalar("end", end).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 end 与 j 比较，让 end 保留较大值。" + "  " + "end = " + TraceBuilder.print(end));
+            //< __view.begin("").lane("text", STRING, text, "start", start, "end", end, "i", i, "j", j).lane("ans", RESULT, ans).scalar("start", start).scalar("end", end).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", i == end, "本段里的字母都不再出现在后方。").step(COMPARE, "本段里的字母都不再出现在后方。" + "  " + "条件 = " + TraceBuilder.print(i == end));
+            if (i == end) { // 本段里的字母都不再出现在后方。
+                ans.add(i - start + 1); // 将 i-start+1 追加到结果 ans 的末尾。
+                //> __view.begin("ans").lane("text", STRING, text, "start", start, "end", end, "i", i, "j", j).lane("ans", RESULT, ans).scalar("start", start).scalar("end", end).scalar("i", i).scalar("j", j).show().step(WRITE, "将 i-start+1 追加到结果 ans 的末尾。");
+                start = i + 1; // 用 i+1 计算新的 start。
+                //> __view.begin("start").lane("text", STRING, text, "start", start, "end", end, "i", i, "j", j).lane("ans", RESULT, ans).scalar("start", start).scalar("end", end).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "用 i+1 计算新的 start。" + "  " + "start = " + TraceBuilder.print(start));
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text, "start", start, "end", end).lane("ans", RESULT, ans).scalar("start", start).scalar("end", end).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

@@ -1,0 +1,84 @@
+name=设计哈希映射 · 线性探测与墓碑标记
+topics=哈希表,进阶数据结构
+scene=找到一条有冲突的探测路径，删除最早写入的键，再沿原路线查找后面的键。
+format=操作写成三列，分号分隔。1 键 值 表示写入，0 键 0 查询，2 键 0 删除。依次输出所有查询结果。
+pre=从哈希位置向后找空位。删除时留下可跨过的标记，否则检索可能提前停止，漏掉后面碰撞的键。
+idea=用两个平行数组存放键值。冲突时依次向后探测，用 −1 表示从未写过，−2 表示曾有元素但已经删除。新增时优先复用遇到的首个删除位。
+proof=每个有效键从自己的散列位置到实际位置之间都没有从未使用的空槽。保留删除标记后，后续键的查询路径仍然连续。
+vars=pos 在碰撞时向后探测，freeSlot 留住首个已删除位置，found 确认旧键是否在更靠后的槽中。
+invariant=每个有效键从自己的散列位置到实际位置之间都没有从未使用的空槽。
+time=平均 O(1) 均匀散列且负载较低，最坏单次线性。
+space=O(q)。根据 q 次操作预分配两倍以上的槽位。
+boundary=最多 48 次操作，键和值都在 0 至 1000000。输出只包含查询结果。操作表为空时可输入 []。
+mistakes=遇到删除位不能立即停止查找，待更新的同名键可能还在后面。只有从未使用的空槽才能证明该键不存在。
+pitch=从未使用的位置表示查找结束，已删除的位置却可能连着后续键。我分别标记这两种状态，插入时才能安全复用空位。
+template=public List<Integer> simulate(int[][] ops) {\n    int cap = 2 * ops.length + 1;\n    int[] keys = new int[cap];\n    int[] values = new int[cap];\n    Arrays.fill(keys, -1);\n    List<Integer> ans = new ArrayList<>();\n    for (int[] op : ops) {\n        int key = op[1];\n        int pos = key % cap;\n        int freeSlot = -1;\n        while (keys[pos] != -1 && keys[pos] != key) {\n            if (keys[pos] == -2 && freeSlot < 0) {\n                freeSlot = pos;\n            }\n            pos = (pos + 1) % cap;\n        }\n        boolean found = keys[pos] == key;\n        if (op[0] == 0) {\n            ans.add(found ? values[pos] : -1);\n        }\n        if (op[0] == 1) {\n            if (!found && freeSlot >= 0) {\n                pos = freeSlot;\n            }\n            keys[pos] = key;\n            values[pos] = op[2];\n        }\n        if (op[0] == 2 && found) {\n            keys[pos] = -2;\n        }\n    }\n    return ans;\n}
+lc=706
+slug=design-hashmap
+difficulty=1
+case=1 1 10;1 18 20;0 1 0;1 1 30;0 1 0;2 1 0;0 1 0;0 18 0 => [10, 30, -1, 20]
+case=[] => []
+case=0 4 0;2 4 0;0 4 0 => [-1, -1]
+case=1 0 0;0 0 0;1 0 7;0 0 0 => [0, 7]
+case=1 1 2;1 12 3;2 1 0;0 12 0;0 1 0 => [3, -1]
+run=int[][] ops = in.grid(); in.check(ops.length <= 48, "操作最多 48 次。"); for (int[] event : ops) {     in.check(event.length == 3 && (0 <= event[0] && event[0] <= 2) && (0 <= event[1] && event[1] <= 1000000) && (0 <= event[2] && event[2] <= 1000000) && (event[0] == 1 || event[2] == 0), "请使用三列的合法操作，键和值均在 0 至一百万之间。"); } return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> simulate(int[][] ops) { // 线性探测与墓碑标记。用两个平行数组存放键值。冲突时依次向后探测，用 −1 表示从未写过，−2 表示曾有元素但已经删除。新增时优先复用遇到的首个删除位。
+        //< __view.begin("").grid("ops", ops).show().quiz("开始时 ops 有多少行？", ops.length, "先从输入确认 ops 的范围，首个下标为 0。").step(START, "线性探测与墓碑标记。用两个平行数组存放键值。冲突时依次向后探测，用 −1 表示从未写过，−2 表示曾有元素但已经删除。新增时优先复用遇到的首个删除位。");
+        int cap = 2 * ops.length + 1; // 用 2×ops 的长度+1 计算新的 cap。
+        //> __view.begin("cap").grid("ops", ops).scalar("cap", cap).show().quiz("这一步 cap 的值是多少？", cap, "用 2×ops 的长度+1 计算新的 cap。").step(UPDATE_VARIABLE, "用 2×ops 的长度+1 计算新的 cap。" + "  " + "cap = " + TraceBuilder.print(cap));
+        int[] keys = new int[cap]; // 为 keys 分配 cap 个位置，初值均为 0。
+        //> __view.begin("keys").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).show().step(UPDATE_VARIABLE, "为 keys 分配 cap 个位置，初值均为 0。");
+        int[] values = new int[cap]; // 为 values 分配 cap 个位置，初值均为 0。
+        //> __view.begin("values").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values).show().step(UPDATE_VARIABLE, "为 values 分配 cap 个位置，初值均为 0。");
+        Arrays.fill(keys, -1); // 统一设置 keys 的起始值。
+        //> __view.begin("keys").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values).show().step(WRITE, "统一设置 keys 的起始值。");
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        for (int[] op : ops) { // 依次读取 ops 中的元素，当前元素记为 op。
+        //> __view.begin("").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).show().step(READ, "依次读取 ops 中的元素，当前元素记为 op。");
+            int key = op[1]; // 读取 op[1]，把这个位置的值保存到 key。
+            //> __view.begin("key").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op, "1", 1).scalar("key", key).show().quiz("这一步 key 的值是多少？", key, "读取 op[1]，把这个位置的值保存到 key。").step(UPDATE_VARIABLE, "读取 op[1]，把这个位置的值保存到 key。" + "  " + "key = " + TraceBuilder.print(key));
+            int pos = key % cap; // 求 key 除以 cap 的余数，存入 pos。
+            //> __view.begin("pos").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("pos", pos).show().step(MOVE_POINTER, "求 key 除以 cap 的余数，存入 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+            int freeSlot = -1; // 令 freeSlot 取值 -1。
+            //> __view.begin("freeSlot").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("pos", pos).scalar("freeSlot", freeSlot).show().quiz("这一步 freeSlot 的值是多少？", freeSlot, "令 freeSlot 取值 -1。").step(UPDATE_VARIABLE, "令 freeSlot 取值 -1。" + "  " + "freeSlot = " + TraceBuilder.print(freeSlot));
+            while (keys[pos] != -1 && keys[pos] != key) { // 只要 keys[pos] 不等于 -1 且 keys[pos] 不等于 key，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys, "pos", pos).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("pos", pos).scalar("freeSlot", freeSlot).show().step(ENTER_LOOP, "只要 keys[pos] 不等于 -1 且 keys[pos] 不等于 key，就继续循环。每轮开始前重新判断。");
+                //< __view.begin("").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys, "pos", pos).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("pos", pos).scalar("freeSlot", freeSlot).show().quiz("当前条件成立吗？（是/否）", keys[pos] == -2 && freeSlot < 0, "若 keys[pos] 等于 -2 且 freeSlot < 0，则令 freeSlot = pos。").step(COMPARE, "若 keys[pos] 等于 -2 且 freeSlot < 0，则令 freeSlot = pos。" + "  " + "条件 = " + TraceBuilder.print(keys[pos] == -2 && freeSlot < 0));
+                if (keys[pos] == -2 && freeSlot < 0) { // 若 keys[pos] 等于 -2 且 freeSlot < 0，则令 freeSlot = pos。
+                    freeSlot = pos; // 将 pos 存入 freeSlot。
+                    //> __view.begin("freeSlot").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("pos", pos).scalar("freeSlot", freeSlot).show().quiz("这一步 freeSlot 的值是多少？", freeSlot, "将 pos 存入 freeSlot。").step(UPDATE_VARIABLE, "将 pos 存入 freeSlot。" + "  " + "freeSlot = " + TraceBuilder.print(freeSlot));
+                }
+                pos = (pos + 1) % cap; // 求 pos+1 除以 cap 的余数，存入 pos。
+                //> __view.begin("pos").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("pos", pos).scalar("freeSlot", freeSlot).show().step(MOVE_POINTER, "求 pos+1 除以 cap 的余数，存入 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+            }
+            boolean found = keys[pos] == key; // 判断 keys[pos] 等于 key，把真假结果存入 found。
+            //> __view.begin("found").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys, "pos", pos).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("pos", pos).scalar("freeSlot", freeSlot).scalar("found", found).show().quiz("这一步 found 成立吗？（是/否）", found, "判断 keys[pos] 等于 key，把真假结果存入 found。").step(UPDATE_VARIABLE, "判断 keys[pos] 等于 key，把真假结果存入 found。" + "  " + "found = " + TraceBuilder.print(found));
+            //< __view.begin("").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op, "0", 0).scalar("key", key).scalar("pos", pos).scalar("freeSlot", freeSlot).scalar("found", found).show().quiz("当前条件成立吗？（是/否）", op[0] == 0, "判断 op[0] 等于 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 op[0] 等于 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(op[0] == 0));
+            if (op[0] == 0) { // 判断 op[0] 等于 0 是否成立，决定是否进入这个分支。
+                ans.add(found ? values[pos] : -1); // 把当前项追加到 ans 的末尾。
+                //> __view.begin("ans").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values, "pos", pos).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("pos", pos).scalar("freeSlot", freeSlot).scalar("found", found).show().step(WRITE, "把当前项追加到 ans 的末尾。");
+            }
+            //< __view.begin("").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op, "0", 0).scalar("key", key).scalar("pos", pos).scalar("freeSlot", freeSlot).scalar("found", found).show().quiz("当前条件成立吗？（是/否）", op[0] == 1, "判断 op[0] 等于 1 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 op[0] 等于 1 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(op[0] == 1));
+            if (op[0] == 1) { // 判断 op[0] 等于 1 是否成立，决定是否进入这个分支。
+                //< __view.begin("").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("pos", pos).scalar("freeSlot", freeSlot).scalar("found", found).show().quiz("当前条件成立吗？（是/否）", !found && freeSlot >= 0, "若 found 为假且 freeSlot ≥ 0，则令 pos = freeSlot。").step(COMPARE, "若 found 为假且 freeSlot ≥ 0，则令 pos = freeSlot。" + "  " + "条件 = " + TraceBuilder.print(!found && freeSlot >= 0));
+                if (!found && freeSlot >= 0) { // 若 found 为假且 freeSlot ≥ 0，则令 pos = freeSlot。
+                    pos = freeSlot; // 将 freeSlot 存入 pos。
+                    //> __view.begin("pos").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("pos", pos).scalar("freeSlot", freeSlot).scalar("found", found).show().step(MOVE_POINTER, "将 freeSlot 存入 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+                }
+                keys[pos] = key; // 将 key 写入 keys[pos]，只改动这个位置。
+                //> __view.begin("keys").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys, "pos", pos).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("pos", pos).scalar("freeSlot", freeSlot).scalar("found", found).show().quiz("这一步 keys[pos] 会变成多少？", keys[pos], "将 key 写入 keys[pos]，只改动这个位置。").step(WRITE, "将 key 写入 keys[pos]，只改动这个位置。" + "  " + "keys[pos] = " + TraceBuilder.print(keys[pos]));
+                values[pos] = op[2]; // 读取 op[2]，把这个位置的值保存到 values[pos]。
+                //> __view.begin("values").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values, "pos", pos).lane("ans", RESULT, ans).lane("op", ARRAY, op, "2", 2).scalar("key", key).scalar("pos", pos).scalar("freeSlot", freeSlot).scalar("found", found).show().quiz("这一步 values[pos] 会变成多少？", values[pos], "读取 op[2]，把这个位置的值保存到 values[pos]。").step(WRITE, "读取 op[2]，把这个位置的值保存到 values[pos]。" + "  " + "values[pos] = " + TraceBuilder.print(values[pos]));
+            }
+            //< __view.begin("").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op, "0", 0).scalar("key", key).scalar("pos", pos).scalar("freeSlot", freeSlot).scalar("found", found).show().quiz("当前条件成立吗？（是/否）", op[0] == 2 && found, "若 op[0] 等于 2 且 found 为真，则令 keys[pos] = -2。").step(COMPARE, "若 op[0] 等于 2 且 found 为真，则令 keys[pos] = -2。" + "  " + "条件 = " + TraceBuilder.print(op[0] == 2 && found));
+            if (op[0] == 2 && found) { // 若 op[0] 等于 2 且 found 为真，则令 keys[pos] = -2。
+                keys[pos] = -2; // 将 -2 写入 keys[pos]，只改动这个位置。
+                //> __view.begin("keys").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys, "pos", pos).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("pos", pos).scalar("freeSlot", freeSlot).scalar("found", found).show().quiz("这一步 keys[pos] 会变成多少？", keys[pos], "将 -2 写入 keys[pos]，只改动这个位置。").step(WRITE, "将 -2 写入 keys[pos]，只改动这个位置。" + "  " + "keys[pos] = " + TraceBuilder.print(keys[pos]));
+            }
+        }
+        //< __view.begin("").grid("ops", ops).scalar("cap", cap).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

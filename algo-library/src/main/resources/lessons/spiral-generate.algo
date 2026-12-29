@@ -1,0 +1,78 @@
+name=螺旋矩阵 II · 四条边向内收缩
+topics=数组与双指针
+scene=在奇数阶方阵上标出四条边各自负责的角，检查最后一个中心格写了几次。
+format=输入一行正整数 n，输出按行展示的完整二维方阵。
+pre=在 3×3 方阵中先沿上、右、下、左填外圈，再缩小四条边。剩下一格时只需写一次中心。
+idea=以外圈左上和右下的下标为边界，四条边各自包含起点、排除终点。写完一圈就同时向内缩进。
+proof=四个半开区间互不重叠，恰好覆盖这一圈。缩小后剩下同样结构的方阵，奇数边长最终只余一个中心格。
+vars=low 和 high 划定尚未填充的正方形边界，i 和 j 沿四边移动，value 是待写入的数字。
+invariant=四个半开区间互不重叠，恰好覆盖这一圈。
+time=O(n²)。每个格子只写一次。
+space=O(1)。不计返回矩阵。
+boundary=n 为 1 至 10 的正整数。应恰好写入 n² 个数，每个格子只填写一次。
+mistakes=四个角不要重复填。只有 low 与 high 相等时才需要单独处理中心。
+pitch=我让每条边只负责出发的角，把终点交给下一条边。处理完一圈再缩小范围，若最后剩一个中心格就单独填入。
+template=public int[][] generateMatrix(int n) {\n    int[][] grid = new int[n][n];\n    int low = 0;\n    int high = n - 1;\n    int value = 1;\n    while (low < high) {\n        for (int j = low; j < high; ++j) {\n            grid[low][j] = value;\n            value += 1;\n        }\n        for (int i = low; i < high; ++i) {\n            grid[i][high] = value;\n            value += 1;\n        }\n        for (int j = high; j > low; --j) {\n            grid[high][j] = value;\n            value += 1;\n        }\n        for (int i = high; i > low; --i) {\n            grid[i][low] = value;\n            value += 1;\n        }\n        low += 1;\n        high -= 1;\n    }\n    if (low == high) {\n        grid[low][low] = value;\n    }\n    return grid;\n}
+lc=59
+slug=spiral-matrix-ii
+difficulty=2
+case=3 => [[1, 2, 3], [8, 9, 4], [7, 6, 5]]
+case=1 => [[1]]
+case=2 => [[1, 2], [4, 3]]
+case=4 => [[1, 2, 3, 4], [12, 13, 14, 5], [11, 16, 15, 6], [10, 9, 8, 7]]
+run=int n = in.num(); in.check(1 <= n && n <= 10, "n 取值为 1 至 10。"); return s.generateMatrix(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[][] generateMatrix(int n) { // 四条边向内收缩。以外圈左上和右下的下标为边界，四条边各自包含起点、排除终点。写完一圈就同时向内缩进。
+        //< __view.begin("").scalar("n", n).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "四条边向内收缩。以外圈左上和右下的下标为边界，四条边各自包含起点、排除终点。写完一圈就同时向内缩进。");
+        int[][] grid = new int[n][n]; // 为 grid 建立 n 个位置，每个位置单独初始化。
+        //> __view.begin("grid").scalar("n", n).grid("grid", grid).show().step(UPDATE_VARIABLE, "为 grid 建立 n 个位置，每个位置单独初始化。");
+        int low = 0; // 把 low 放在起点 0，从最左侧开始处理。
+        //> __view.begin("low").scalar("n", n).grid("grid", grid).scalar("low", low).show().step(UPDATE_VARIABLE, "把 low 放在起点 0，从最左侧开始处理。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = n - 1; // 用 n-1 计算新的 high。
+        //> __view.begin("high").scalar("n", n).grid("grid", grid).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "用 n-1 计算新的 high。").step(UPDATE_VARIABLE, "用 n-1 计算新的 high。" + "  " + "high = " + TraceBuilder.print(high));
+        int value = 1; // 令 value 取值 1。
+        //> __view.begin("value").scalar("n", n).grid("grid", grid).scalar("low", low).scalar("high", high).scalar("value", value).show().step(UPDATE_VARIABLE, "令 value 取值 1。" + "  " + "value = " + TraceBuilder.print(value));
+        while (low < high) { // 只要 low < high，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("n", n).grid("grid", grid).scalar("low", low).scalar("high", high).scalar("value", value).show().step(ENTER_LOOP, "只要 low < high，就继续循环。每轮开始前重新判断。");
+            for (int j = low; j < high; ++j) { // j 从 low 开始逐一递增，取值范围是 [low, high)。
+            //> __view.begin("").scalar("n", n).grid("grid", grid).scalar("low", low).scalar("high", high).scalar("value", value).scalar("j", j).show().step(READ, "j 从 low 开始逐一递增，取值范围是 [low, high)。" + "  " + "j = " + TraceBuilder.print(j));
+                grid[low][j] = value; // 将 value 写入 grid[low][j]，只改动这个位置。
+                //> __view.begin("grid").scalar("n", n).grid("grid", grid, low, j).scalar("low", low).scalar("high", high).scalar("value", value).scalar("j", j).show().quiz("这一步 grid[low][j] 会变成多少？", grid[low][j], "将 value 写入 grid[low][j]，只改动这个位置。").step(WRITE, "将 value 写入 grid[low][j]，只改动这个位置。" + "  " + "grid[low][j] = " + TraceBuilder.print(grid[low][j]));
+                value += 1; // 将 value 增加 1。
+                //> __view.begin("value").scalar("n", n).grid("grid", grid).scalar("low", low).scalar("high", high).scalar("value", value).scalar("j", j).show().quiz("这一步 value 的值是多少？", value, "将 value 增加 1。").step(UPDATE_VARIABLE, "将 value 增加 1。" + "  " + "value = " + TraceBuilder.print(value));
+            }
+            for (int i = low; i < high; ++i) { // i 从 low 开始逐一递增，取值范围是 [low, high)。
+            //> __view.begin("").scalar("n", n).grid("grid", grid).scalar("low", low).scalar("high", high).scalar("value", value).scalar("i", i).show().step(READ, "i 从 low 开始逐一递增，取值范围是 [low, high)。" + "  " + "i = " + TraceBuilder.print(i));
+                grid[i][high] = value; // 将 value 写入 grid[i][high]，只改动这个位置。
+                //> __view.begin("grid").scalar("n", n).grid("grid", grid, i, high).scalar("low", low).scalar("high", high).scalar("value", value).scalar("i", i).show().quiz("这一步 grid[i][high] 会变成多少？", grid[i][high], "将 value 写入 grid[i][high]，只改动这个位置。").step(WRITE, "将 value 写入 grid[i][high]，只改动这个位置。" + "  " + "grid[i][high] = " + TraceBuilder.print(grid[i][high]));
+                value += 1; // 将 value 增加 1。
+                //> __view.begin("value").scalar("n", n).grid("grid", grid).scalar("low", low).scalar("high", high).scalar("value", value).scalar("i", i).show().quiz("这一步 value 的值是多少？", value, "将 value 增加 1。").step(UPDATE_VARIABLE, "将 value 增加 1。" + "  " + "value = " + TraceBuilder.print(value));
+            }
+            for (int j = high; j > low; --j) { // j 从 high 开始递减，处理所有大于 low 的位置。
+            //> __view.begin("").scalar("n", n).grid("grid", grid).scalar("low", low).scalar("high", high).scalar("value", value).scalar("j", j).show().step(READ, "j 从 high 开始递减，处理所有大于 low 的位置。" + "  " + "j = " + TraceBuilder.print(j));
+                grid[high][j] = value; // 将 value 写入 grid[high][j]，只改动这个位置。
+                //> __view.begin("grid").scalar("n", n).grid("grid", grid, high, j).scalar("low", low).scalar("high", high).scalar("value", value).scalar("j", j).show().quiz("这一步 grid[high][j] 会变成多少？", grid[high][j], "将 value 写入 grid[high][j]，只改动这个位置。").step(WRITE, "将 value 写入 grid[high][j]，只改动这个位置。" + "  " + "grid[high][j] = " + TraceBuilder.print(grid[high][j]));
+                value += 1; // 将 value 增加 1。
+                //> __view.begin("value").scalar("n", n).grid("grid", grid).scalar("low", low).scalar("high", high).scalar("value", value).scalar("j", j).show().quiz("这一步 value 的值是多少？", value, "将 value 增加 1。").step(UPDATE_VARIABLE, "将 value 增加 1。" + "  " + "value = " + TraceBuilder.print(value));
+            }
+            for (int i = high; i > low; --i) { // i 从 high 开始递减，处理所有大于 low 的位置。
+            //> __view.begin("").scalar("n", n).grid("grid", grid).scalar("low", low).scalar("high", high).scalar("value", value).scalar("i", i).show().step(READ, "i 从 high 开始递减，处理所有大于 low 的位置。" + "  " + "i = " + TraceBuilder.print(i));
+                grid[i][low] = value; // 将 value 写入 grid[i][low]，只改动这个位置。
+                //> __view.begin("grid").scalar("n", n).grid("grid", grid, i, low).scalar("low", low).scalar("high", high).scalar("value", value).scalar("i", i).show().quiz("这一步 grid[i][low] 会变成多少？", grid[i][low], "将 value 写入 grid[i][low]，只改动这个位置。").step(WRITE, "将 value 写入 grid[i][low]，只改动这个位置。" + "  " + "grid[i][low] = " + TraceBuilder.print(grid[i][low]));
+                value += 1; // 将 value 增加 1。
+                //> __view.begin("value").scalar("n", n).grid("grid", grid).scalar("low", low).scalar("high", high).scalar("value", value).scalar("i", i).show().quiz("这一步 value 的值是多少？", value, "将 value 增加 1。").step(UPDATE_VARIABLE, "将 value 增加 1。" + "  " + "value = " + TraceBuilder.print(value));
+            }
+            low += 1; // 将 low 向后移动一位，检查下一个位置。
+            //> __view.begin("low").scalar("n", n).grid("grid", grid).scalar("low", low).scalar("high", high).scalar("value", value).show().quiz("这一步 low 的值是多少？", low, "将 low 向后移动一位，检查下一个位置。").step(UPDATE_VARIABLE, "将 low 向后移动一位，检查下一个位置。" + "  " + "low = " + TraceBuilder.print(low));
+            high -= 1; // 将 high 向前移动一位，回到上一个位置。
+            //> __view.begin("high").scalar("n", n).grid("grid", grid).scalar("low", low).scalar("high", high).scalar("value", value).show().quiz("这一步 high 的值是多少？", high, "将 high 向前移动一位，回到上一个位置。").step(UPDATE_VARIABLE, "将 high 向前移动一位，回到上一个位置。" + "  " + "high = " + TraceBuilder.print(high));
+        }
+        //< __view.begin("").scalar("n", n).grid("grid", grid).scalar("low", low).scalar("high", high).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", low == high, "若 low 等于 high，则令 grid[low][low] = value。").step(COMPARE, "若 low 等于 high，则令 grid[low][low] = value。" + "  " + "条件 = " + TraceBuilder.print(low == high));
+        if (low == high) { // 若 low 等于 high，则令 grid[low][low] = value。
+            grid[low][low] = value; // 将 value 写入 grid[low][low]，只改动这个位置。
+            //> __view.begin("grid").scalar("n", n).grid("grid", grid, low, low).scalar("low", low).scalar("high", high).scalar("value", value).show().quiz("这一步 grid[low][low] 会变成多少？", grid[low][low], "将 value 写入 grid[low][low]，只改动这个位置。").step(WRITE, "将 value 写入 grid[low][low]，只改动这个位置。" + "  " + "grid[low][low] = " + TraceBuilder.print(grid[low][low]));
+        }
+        //< __view.begin("").scalar("n", n).grid("grid", grid).scalar("low", low).scalar("high", high).scalar("value", value).show().step(RETURN_FUNCTION, "本次调用的结果是 grid，将它交给调用方。");
+        return grid; // 本次调用的结果是 grid，将它交给调用方。
+    }

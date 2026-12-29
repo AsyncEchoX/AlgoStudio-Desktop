@@ -1,0 +1,54 @@
+name=买卖股票的最佳时机含手续费 · 动态调整含费成本价
+topics=动态规划
+scene=让价格连续上涨几天，检查首次记入收益以后为什么没有每天重新扣一笔手续费。
+format=第一行每日非负价格，最多 60 天，每项不超过 10⁷。第二行手续费 fee（0～10⁷）。不限交易次数，每笔完整买卖只收费一次，输出最大净利润。
+pre=把手续费计入一次买入卖出的总成本。若价格继续上涨，可以调整已记下的成本基准，避免把同一段涨幅重复扣费。
+idea=把手续费并入买入成本。新低价可以降低成本，越过成本后先记下利润，再将成本改成当天价格以便继续计入涨幅。
+proof=连续上涨时，后一次只增加与上次卖价之间的差额，多次小增量合起来与最后一次卖出等价。若价格下降超过手续费，就可以重新独立买入。
+vars=cost 是计入手续费后的买入基准，price 超过它时把差额计入 profit，并将基准抬到当前价。
+invariant=连续上涨时，后一次只增加与上次卖价之间的差额，多次小增量合起来与最后一次卖出等价。
+time=O(n)。每天只比较一次买入候选和卖出收益。
+space=O(1)。保存最低有效成本和已获得的收益。
+boundary=首行输入至多 60 天的整数价格，第二行输入整数手续费。价格和手续费均在 0～10⁷ 之间。可以不交易，价格数组为 [] 或仅有一天时利润为 0。
+mistakes=累计一次收益之后重置成本时不能再加手续费，否则延长持有区间时会重复扣费。
+pitch=我先把手续费放进买入成本。首次获利后把参考成本移到当天价格，若继续上涨只补记新增的涨幅，这样整段上涨只付一次费用。
+template=public int maxProfit(int[] prices, int fee) {\n    if (prices.length == 0) {\n        return 0;\n    }\n    int cost = prices[0] + fee;\n    int profit = 0;\n    for (int price : prices) {\n        if (price + fee < cost) {\n            cost = price + fee;\n        }\n        if (price > cost) {\n            profit += price - cost;\n            cost = price;\n        }\n    }\n    return profit;\n}
+lc=714
+slug=best-time-to-buy-and-sell-stock-with-transaction-fee
+difficulty=2
+case=1 3 2 8 4 9|2 => 8
+case=1 3 7 5 10 3|3 => 6
+case=1 2 3|5 => 0
+case=[]|1 => 0
+case=1 5 2 7|0 => 9
+run=int[] prices = in.ints(); int fee = in.num(); in.check(0 <= prices.length && prices.length <= 60, "prices 长度应在 0 到 60 之间。"); for (int item : prices) {     in.check(0 <= item && item <= 10000000, "prices 每个值应在 0 至 10000000 之间。"); } in.check(0 <= fee && fee <= 10000000, "fee 取值为 0 至 10000000。"); return s.maxProfit(prices, fee);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxProfit(int[] prices, int fee) { // 动态调整含费成本价。把手续费并入买入成本。新低价可以降低成本，越过成本后先记下利润，再将成本改成当天价格以便继续计入涨幅。
+        //< __view.begin("").lane("prices", ARRAY, prices).scalar("fee", fee).show().quiz("开始时 prices 的长度是多少？", prices.length, "先从输入确认 prices 的范围，首个下标为 0。").step(START, "动态调整含费成本价。把手续费并入买入成本。新低价可以降低成本，越过成本后先记下利润，再将成本改成当天价格以便继续计入涨幅。"); __view.begin("").lane("prices", ARRAY, prices).scalar("fee", fee).show().quiz("当前条件成立吗？（是/否）", prices.length == 0, "若 prices 为空，则返回 0。").step(COMPARE, "若 prices 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(prices.length == 0));
+        if (prices.length == 0) { // 若 prices 为空，则返回 0。
+            //< __view.begin("").lane("prices", ARRAY, prices).scalar("fee", fee).show().step(RETURN_FUNCTION, "prices 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // prices 为空，直接返回 0，不再执行后面的步骤。
+        }
+        int cost = prices[0] + fee; // 用 prices[0]+fee 计算新的 cost。
+        //> __view.begin("cost").lane("prices", ARRAY, prices, "0", 0).scalar("fee", fee).scalar("cost", cost).show().quiz("这一步 cost 的值是多少？", cost, "用 prices[0]+fee 计算新的 cost。").step(UPDATE_VARIABLE, "用 prices[0]+fee 计算新的 cost。" + "  " + "cost = " + TraceBuilder.print(cost));
+        int profit = 0; // 令 profit 取值 0。
+        //> __view.begin("profit").lane("prices", ARRAY, prices).scalar("fee", fee).scalar("cost", cost).scalar("profit", profit).show().step(UPDATE_VARIABLE, "令 profit 取值 0。" + "  " + "profit = " + TraceBuilder.print(profit));
+        for (int price : prices) { // 依次读取 prices 中的元素，当前元素记为 price。
+        //> __view.begin("").lane("prices", ARRAY, prices).scalar("fee", fee).scalar("cost", cost).scalar("profit", profit).scalar("price", price).show().step(READ, "依次读取 prices 中的元素，当前元素记为 price。" + "  " + "price = " + TraceBuilder.print(price));
+            //< __view.begin("").lane("prices", ARRAY, prices).scalar("fee", fee).scalar("cost", cost).scalar("profit", profit).scalar("price", price).show().quiz("当前条件成立吗？（是/否）", price + fee < cost, "若 price+fee < cost，则令 cost = price+fee。").step(COMPARE, "若 price+fee < cost，则令 cost = price+fee。" + "  " + "条件 = " + TraceBuilder.print(price + fee < cost));
+            if (price + fee < cost) { // 若 price+fee < cost，则令 cost = price+fee。
+                cost = price + fee; // 用 price+fee 计算新的 cost。
+                //> __view.begin("cost").lane("prices", ARRAY, prices).scalar("fee", fee).scalar("cost", cost).scalar("profit", profit).scalar("price", price).show().quiz("这一步 cost 的值是多少？", cost, "用 price+fee 计算新的 cost。").step(UPDATE_VARIABLE, "用 price+fee 计算新的 cost。" + "  " + "cost = " + TraceBuilder.print(cost));
+            }
+            //< __view.begin("").lane("prices", ARRAY, prices).scalar("fee", fee).scalar("cost", cost).scalar("profit", profit).scalar("price", price).show().quiz("当前条件成立吗？（是/否）", price > cost, "若 price > cost，则把 price-cost 加到 profit。").step(COMPARE, "若 price > cost，则把 price-cost 加到 profit。" + "  " + "条件 = " + TraceBuilder.print(price > cost));
+            if (price > cost) { // 若 price > cost，则把 price-cost 加到 profit。
+                profit += price - cost; // 只结算刚刚超过成本的部分。
+                //> __view.begin("profit").lane("prices", ARRAY, prices).scalar("fee", fee).scalar("cost", cost).scalar("profit", profit).scalar("price", price).show().quiz("这一步 profit 的值是多少？", profit, "只结算刚刚超过成本的部分。").step(UPDATE_VARIABLE, "只结算刚刚超过成本的部分。" + "  " + "profit = " + TraceBuilder.print(profit));
+                cost = price; // 将 price 存入 cost。
+                //> __view.begin("cost").lane("prices", ARRAY, prices).scalar("fee", fee).scalar("cost", cost).scalar("profit", profit).scalar("price", price).show().quiz("这一步 cost 的值是多少？", cost, "将 price 存入 cost。").step(UPDATE_VARIABLE, "将 price 存入 cost。" + "  " + "cost = " + TraceBuilder.print(cost));
+            }
+        }
+        //< __view.begin("").lane("prices", ARRAY, prices).scalar("fee", fee).scalar("cost", cost).scalar("profit", profit).show().step(RETURN_FUNCTION, "本次调用的结果是 profit，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(profit));
+        return profit; // 本次调用的结果是 profit，将它交给调用方。
+    }

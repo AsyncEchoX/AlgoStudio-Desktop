@@ -1,0 +1,65 @@
+name=汉诺塔问题 · 先移走上层再移动底盘
+topics=递归与回溯
+scene=在最大圆盘移动前暂停，检查上方所有小盘的位置，随后观察辅助柱如何换角色。
+format=输入一行 A 柱从底到顶的盘号，数值越大盘越大，B 与 C 为空。输出完成后 C 柱从底到顶的盘号，逐步查看三柱变化。
+pre=移动最底层圆盘前，要先把上方所有小盘移到辅助柱。底盘就位以后，再把那一叠小盘放到它上面。
+idea=把 n−1 个小盘通过目标柱暂移到辅助柱，露出最大盘。将最大盘移到目标柱，再把其余盘通过原柱移到目标柱。
+proof=最大盘移动时，其上方所有盘都必须集中在剩下的一根柱上，之后还必须全部移到最大盘上。因此最少步数恰好满足 T(n)=2T(n−1)+1。
+vars=n 表示要移动的盘数，source 和 target 是出发柱与目标柱，spare 暂存上方的小盘，disk 是本轮移动的盘。
+invariant=最大盘移动时，其上方所有盘都必须集中在剩下的一根柱上，之后还必须全部移到最大盘上。
+time=O(2ⁿ)。共完成 2ⁿ−1 次必要移动。
+space=O(n)。柱上圆盘及递归层数均与 n 成正比。
+boundary=0 至 7 个圆盘。盘号为 0 至 100 的不同整数，从底到顶严格递减。每次只移动最上面一个盘，不能让大盘压在小盘上。
+mistakes=每次递归要重新识别当前的起点、辅助柱和目标柱。保存盘号后先弹出再压入，不能凭空复制圆盘。
+pitch=移动底盘的前提是把上面的小盘整体移开。两次更小规模的搬运夹着一次底盘移动，每次递归只需要重新分配三根柱子的角色。
+template=public List<Integer> hanota(int[] disks) {\n    List<List<Integer>> towers = new ArrayList<>();\n    for (int i = 0; i < 3; ++i) {\n        towers.add(new ArrayList<>());\n    }\n    for (int disk : disks) {\n        towers.get(0).add(disk);\n    }\n    move(towers, disks.length, 0, 1, 2);\n    return towers.get(2);\n}\n\nprivate void move(List<List<Integer>> towers, int n, int source, int spare, int target) {\n    if (n == 0) {\n        return;\n    }\n    move(towers, n - 1, source, target, spare);\n    int disk = towers.get(source).getLast();\n    towers.get(source).removeLast();\n    towers.get(target).add(disk);\n    move(towers, n - 1, spare, source, target);\n    return;\n}
+lc=806
+slug=hanota-lcci
+difficulty=1
+case=2 1 0 => [2, 1, 0]
+case=1 0 => [1, 0]
+case=0 => [0]
+case=[] => []
+case=5 4 2 1 => [5, 4, 2, 1]
+run=int[] disks = in.ints(); in.check(0 <= disks.length && disks.length <= 7, "disks 长度应在 0 到 7 之间。"); for (int item : disks) {     in.check(0 <= item && item <= 100, "disks 每个值应在 0 至 100 之间。"); } for (int jIn = 1; jIn < disks.length; ++jIn) {     in.check(disks[jIn] < disks[jIn - 1], "请从柱底到柱顶按严格递减顺序输入。"); } return s.hanota(disks);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> hanota(int[] disks) { // 先移走上层再移动底盘。把 n−1 个小盘通过目标柱暂移到辅助柱，露出最大盘。将最大盘移到目标柱，再把其余盘通过原柱移到目标柱。
+        //< __view.begin("").lane("disks", ARRAY, disks).show().quiz("开始时 disks 的长度是多少？", disks.length, "先从输入确认 disks 的范围，首个下标为 0。").step(START, "先移走上层再移动底盘。把 n−1 个小盘通过目标柱暂移到辅助柱，露出最大盘。将最大盘移到目标柱，再把其余盘通过原柱移到目标柱。");
+        List<List<Integer>> towers = new ArrayList<>(); // 建立空的 towers，按加入顺序保存元素。
+        //> __view.begin("towers").lane("disks", ARRAY, disks).lane("towers", STACK, towers).show().step(UPDATE_VARIABLE, "建立空的 towers，按加入顺序保存元素。");
+        for (int i = 0; i < 3; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, 3)。
+        //> __view.begin("").lane("disks", ARRAY, disks, "i", i).lane("towers", STACK, towers).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, 3)。" + "  " + "i = " + TraceBuilder.print(i));
+            towers.add(new ArrayList<>()); // 把 [] 追加到 towers 的末尾。
+            //> __view.begin("towers").lane("disks", ARRAY, disks, "i", i).lane("towers", STACK, towers).scalar("i", i).show().step(PUSH, "把 [] 追加到 towers 的末尾。");
+        }
+        for (int disk : disks) { // 依次读取 disks 中的元素，当前元素记为 disk。
+        //> __view.begin("").lane("disks", ARRAY, disks).lane("towers", STACK, towers).scalar("disk", disk).show().step(READ, "依次读取 disks 中的元素，当前元素记为 disk。" + "  " + "disk = " + TraceBuilder.print(disk));
+            towers.get(0).add(disk); // 把 disk 追加到 towers[0] 的末尾。
+            //> __view.begin("towers").lane("disks", ARRAY, disks).lane("towers", STACK, towers, "0", 0).scalar("disk", disk).show().step(PUSH, "把 disk 追加到 towers[0] 的末尾。");
+        }
+        //< __view.begin("").lane("disks", ARRAY, disks).lane("towers", STACK, towers).show().step(VISIT_NODE, "调用 move 完成这一部分工作，返回后继续执行。");
+        move(towers, disks.length, 0, 1, 2); // 调用 move 完成这一部分工作，返回后继续执行。
+        //< __view.begin("").lane("disks", ARRAY, disks).lane("towers", STACK, towers, "2", 2).show().step(RETURN_FUNCTION, "读取 towers[2] 作为这次调用的结果。");
+        return towers.get(2); // 读取 towers[2] 作为这次调用的结果。
+    }
+
+    private void move(List<List<Integer>> towers, int n, int source, int spare, int target) { // 调用 move，这一层使用独立的参数 towers, n, source, spare, target。
+        //< t.tree().enter("move", String.valueOf(n) + ", " + String.valueOf(source) + ", " + String.valueOf(spare)); __view.begin("").lane("towers", STACK, towers).scalar("n", n).scalar("source", source).scalar("spare", spare).scalar("target", target).show().step(ENTER_FUNCTION, "处理 move 对应的子问题。"); __view.begin("").lane("towers", STACK, towers).scalar("n", n).scalar("source", source).scalar("spare", spare).scalar("target", target).show().quiz("当前条件成立吗？（是/否）", n == 0, "若 n 等于 0，则结束这次调用。").step(COMPARE, "若 n 等于 0，则结束这次调用。" + "  " + "条件 = " + TraceBuilder.print(n == 0));
+        if (n == 0) { // 若 n 等于 0，则结束这次调用。
+            //< __view.begin("").lane("towers", STACK, towers).scalar("n", n).scalar("source", source).scalar("spare", spare).scalar("target", target).show().leave("void").step(RETURN_FUNCTION, "n 等于 0，结束这一分支，回到调用处。");
+            return; // n 等于 0，结束这一分支，回到调用处。
+        }
+        //< __view.begin("").lane("towers", STACK, towers).scalar("n", n).scalar("source", source).scalar("spare", spare).scalar("target", target).show().step(VISIT_NODE, "调用 move 完成这一部分工作，返回后继续执行。");
+        move(towers, n - 1, source, target, spare); // 调用 move 完成这一部分工作，返回后继续执行。
+        int disk = towers.get(source).getLast(); // 读取 towers[source] 的末项，把这个位置的值保存到 disk。
+        //> __view.begin("disk").lane("towers", STACK, towers, "source", source).scalar("n", n).scalar("source", source).scalar("spare", spare).scalar("target", target).scalar("disk", disk).show().quiz("这一步 disk 的值是多少？", disk, "读取 towers[source] 的末项，把这个位置的值保存到 disk。").step(UPDATE_VARIABLE, "读取 towers[source] 的末项，把这个位置的值保存到 disk。" + "  " + "disk = " + TraceBuilder.print(disk));
+        towers.get(source).removeLast(); // 从源柱顶端拿起圆盘。
+        //> __view.begin("towers").lane("towers", STACK, towers, "source", source).scalar("n", n).scalar("source", source).scalar("spare", spare).scalar("target", target).scalar("disk", disk).show().step(POP, "从源柱顶端拿起圆盘。");
+        towers.get(target).add(disk); // 将手中的盘放到目标柱顶端。
+        //> __view.begin("towers").lane("towers", STACK, towers, "target", target).scalar("n", n).scalar("source", source).scalar("spare", spare).scalar("target", target).scalar("disk", disk).show().step(PUSH, "将手中的盘放到目标柱顶端。");
+        //< __view.begin("").lane("towers", STACK, towers).scalar("n", n).scalar("source", source).scalar("spare", spare).scalar("target", target).scalar("disk", disk).show().step(VISIT_NODE, "调用 move 完成这一部分工作，返回后继续执行。");
+        move(towers, n - 1, spare, source, target); // 调用 move 完成这一部分工作，返回后继续执行。
+        //< __view.begin("").lane("towers", STACK, towers).scalar("n", n).scalar("source", source).scalar("spare", spare).scalar("target", target).scalar("disk", disk).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

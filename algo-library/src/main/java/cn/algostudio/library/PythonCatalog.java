@@ -37,7 +37,7 @@ public final class PythonCatalog {
         return LESSONS.computeIfAbsent(id, key -> {
             var b = Catalog.get(key);
             var u = unit(key);
-            var g = GUIDES.getOrDefault(key,Map.of());
+            var g = GUIDES.getOrDefault(TeachingSource.of(key),Map.of());
             return new Lesson(key, b.name(), b.topics(), b.difficulty(), b.leetcode(), b.slug(),
                     b.scenario(), g.getOrDefault("format",guide(b.format())),
                     g.getOrDefault("prerequisite",guide(b.prerequisite())),
@@ -142,11 +142,11 @@ public final class PythonCatalog {
         };
     }
     private static String variables(Lesson b, Unit unit, String text) {
-        if (b.id().equals("stream-median")) text += " low 在入堆时取负，读出时再还原原值。";
-        if (b.id().equals("merge-k-lists")) text += " ticket 用来区分值相同的节点，堆无需直接比较两个节点。";
-        if (b.id().equals("longest-sequence")) text += " 字典只使用键，按首次插入顺序检查各起点。";
-        if (b.id().equals("n-queens")) text = text.replace("sum[r+c]","diagonal[r+c]（画布标为 sum）");
-        if (Set.of("unique","unique-enum","unique-set","anagrams","min-cover","cover-enum","cover-filter","partition","kmp").contains(b.id()))
+        if (TeachingSource.of(b.id()).equals("stream-median")) text += " low 在入堆时取负，读出时再还原原值。";
+        if (TeachingSource.of(b.id()).equals("merge-k-lists")) text += " ticket 用来区分值相同的节点，堆无需直接比较两个节点。";
+        if (TeachingSource.of(b.id()).equals("longest-sequence")) text += " 字典只使用键，按首次插入顺序检查各起点。";
+        if (TeachingSource.of(b.id()).equals("n-queens")) text = text.replace("sum[r+c]","diagonal[r+c]（画布标为 sum）");
+        if (unit.acm().contains("data.units()") || Set.of("unique","unique-enum","unique-set","anagrams","min-cover","cover-enum","cover-filter","partition","kmp").contains(TeachingSource.of(b.id())))
             text += " 为统一动画下标，ACM 入口把字符串按 UTF-16 编码单元展开。直接调用解法时，普通 Python 字符串按 Unicode 码位计数。";
         List<String> names = new ArrayList<>();
         String body = unit.body();
@@ -160,12 +160,12 @@ public final class PythonCatalog {
         return names.isEmpty() ? text : text+" 动画变量与 Python 源码的对应关系为 "+String.join("、",names)+"。";
     }
     private static String time(Lesson b) {
-        if (b.id().equals("lru-time"))
+        if (TeachingSource.of(b.id()).equals("lru-time"))
             return "哈希读写平均 O(1)。为按键序重现动画，淘汰时先排序再扫描，最坏 O(C log(C+1))，C 是容量。";
         return guide(b.time());
     }
     private static String space(Lesson b) {
-        return switch (b.id()) {
+        return switch (TeachingSource.of(b.id())) {
             case "cookies" -> "两根指针的扫描只用 O(1) 空间。两次分别排序，临时缓冲最多 O(max(n,m))。";
             case "kth-largest-sort", "majority-sort", "sequence-sort", "permutation-sort" ->
                     "Python 排序最多使用 O(n) 辅助空间，后续下标操作只用 O(1)。";

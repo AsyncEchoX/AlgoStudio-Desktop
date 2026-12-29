@@ -1,0 +1,58 @@
+name=快乐数 · 集合保留来过的数字
+topics=数学,技巧
+scene=从一个非快乐数开始，把每轮结果按出现次序写下，找出最先再次出现的数。
+format=输入一个正整数，若为快乐数则输出 true。
+pre=以 19 为例，下一项为 82。把已经遇到的数字存入集合，再次遇到旧值就意味着后面的变化会重复。
+idea=用集合保存已经处理过的数字。每次转换前检查是否是一或是否已经存在，出现重复且还没到一就结束。
+proof=每个数字都只有唯一后继。重复访问某一非一状态后，再向前必然重复相同路径，无法首次遇到一。
+vars=seen 保存此前算过的数字，digitValue 从 n 末尾逐位取出，total 是这一轮求得的数位平方和。
+invariant=每个数字都只有唯一后继。
+time=O(log n)。首轮拆分后状态规模有界。
+space=O(p)。记录 p 个不同状态。
+boundary=1 至 2147483647 的正整数。按十进制拆分，数字 0 的平方对总和没有贡献。
+mistakes=要记录的是完整的平方和状态，不能只记录当前处理的某个十进制数字。
+pitch=我用集合记录已经展开过的数字。变换是确定的，同一数再次出现以后只会重复原路线，除非已经到达 1，否则可以停止。
+template=public boolean isHappy(int n) {\n    Set<Integer> seen = new LinkedHashSet<>();\n    while (n != 1 && !seen.contains(n)) {\n        seen.add(n);\n        n = nextNumber(n);\n    }\n    return n == 1;\n}\n\nprivate int nextNumber(int n) {\n    int total = 0;\n    while (n > 0) {\n        int digitValue = n % 10;\n        total += digitValue * digitValue;\n        n = n / 10;\n    }\n    return total;\n}
+lc=202
+slug=happy-number
+difficulty=1
+case=19 => true
+case=1 => true
+case=2 => false
+case=7 => true
+case=100 => true
+case=4 => false
+run=int n = in.num(); in.check(1 <= n && n <= 2147483647, "n 取值为 1 至 2147483647。"); return s.isHappy(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isHappy(int n) { // 集合保留来过的数字。用集合保存已经处理过的数字。每次转换前检查是否是一或是否已经存在，出现重复且还没到一就结束。
+        //< __view.begin("").scalar("n", n).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "集合保留来过的数字。用集合保存已经处理过的数字。每次转换前检查是否是一或是否已经存在，出现重复且还没到一就结束。");
+        Set<Integer> seen = new LinkedHashSet<>(); // 准备 seen，保存已出现的不同值。
+        //> __view.begin("seen").scalar("n", n).lane("seen", HASH, seen).show().step(UPDATE_VARIABLE, "准备 seen，保存已出现的不同值。");
+        while (n != 1 && !seen.contains(n)) { // 只要 n 不等于 1 且 seen 中没有 n，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("n", n).lane("seen", HASH, seen).show().step(ENTER_LOOP, "只要 n 不等于 1 且 seen 中没有 n，就继续循环。每轮开始前重新判断。");
+            seen.add(n); // 把 n 加入集合 seen，重复值只计一次。
+            //> __view.begin("seen").scalar("n", n).lane("seen", HASH, seen).show().step(INSERT, "把 n 加入集合 seen，重复值只计一次。");
+            n = nextNumber(n); // 调用 nextNumber，把本次返回值存到 n，供后面的步骤使用。
+            //> __view.begin("n").scalar("n", n).lane("seen", HASH, seen).show().step(UPDATE_VARIABLE, "调用 nextNumber，把本次返回值存到 n，供后面的步骤使用。" + "  " + "n = " + TraceBuilder.print(n));
+        }
+        //< __view.begin("").scalar("n", n).lane("seen", HASH, seen).show().step(RETURN_FUNCTION, "返回判断结果，n 等于 1 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(n == 1));
+        return n == 1; // 返回判断结果，n 等于 1 时为真，否则为假。
+    }
+
+    private int nextNumber(int n) { // 调用 nextNumber，这一层使用独立的参数 n。
+        //< t.enter("nextNumber", String.valueOf(n)); __view.begin("").scalar("n", n).show().step(ENTER_FUNCTION, "处理 nextNumber 对应的子问题。");
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").scalar("n", n).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        while (n > 0) { // 只要 n > 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("n", n).scalar("total", total).show().step(ENTER_LOOP, "只要 n > 0，就继续循环。每轮开始前重新判断。");
+            int digitValue = n % 10; // 求 n 除以 10 的余数，存入 digitValue。
+            //> __view.begin("digitValue").scalar("n", n).scalar("total", total).scalar("digitValue", digitValue).show().quiz("这一步 digitValue 的值是多少？", digitValue, "求 n 除以 10 的余数，存入 digitValue。").step(UPDATE_VARIABLE, "求 n 除以 10 的余数，存入 digitValue。" + "  " + "digitValue = " + TraceBuilder.print(digitValue));
+            total += digitValue * digitValue; // 把本轮的 digitValue×digitValue 累加到 total，保留之前的贡献。
+            //> __view.begin("total").scalar("n", n).scalar("total", total).scalar("digitValue", digitValue).show().quiz("这一步 total 的值是多少？", total, "把本轮的 digitValue×digitValue 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 digitValue×digitValue 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+            n = n / 10; // 将 n 除以 10 的整数商存入 n。
+            //> __view.begin("n").scalar("n", n).scalar("total", total).scalar("digitValue", digitValue).show().quiz("这一步 n 的值是多少？", n, "将 n 除以 10 的整数商存入 n。").step(UPDATE_VARIABLE, "将 n 除以 10 的整数商存入 n。" + "  " + "n = " + TraceBuilder.print(n));
+        }
+        //< __view.begin("").scalar("n", n).scalar("total", total).show().leave(total).step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

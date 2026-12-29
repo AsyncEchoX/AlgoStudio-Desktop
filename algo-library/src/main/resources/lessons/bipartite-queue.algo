@@ -1,0 +1,73 @@
+name=判断二分图 · 逐个连通分量交替染色
+topics=图论
+scene=对包含多个互不连通分量的图逐个着色，观察哪一条边第一次让同色顶点相邻。
+format=第 i 行列出顶点 i 的所有邻居，各行放在同一行输入，用分号隔开。顶点从 0 编号。孤立点用 [] 占位，单个孤立点写 [[]]，空图写 []。
+pre=若一条边的两端必须异色，先给一个顶点着色，再给它的邻居分配另一色。没有连边相通的分量需要各自选起点。
+idea=遍历所有尚未染色的起点，先给它分配第一组。沿队列向外扩展，未分组的邻居必须选择另一组。若邻居已经与当前点同组，立即判定失败。
+proof=在同一连通分量中，起点的组一旦指定，沿每条边的分组就被强制确定。出现同组边时整体交换组名也无法消除冲突。没有冲突时每条边都跨组。
+vars=start 为未着色分量指定起点，queue 逐层访问，color 要求每条边的两端 u 和 v 使用不同颜色。
+invariant=在同一连通分量中，起点的组一旦指定，沿每条边的分组就被强制确定。
+time=O(V + E)。每个顶点入队一次，每条无向边检查两次。
+space=O(V)。保存队列与分组编号。
+boundary=最多 14 个顶点。输入是无自环、无重复边的无向图，邻接关系对称，允许单独的孤立点和多个连通分量。
+mistakes=不能只从零号点出发。邻居应在入队时就染色，避免从多个方向重复入队。
+pitch=我从每个尚未染色的分量开始，让相邻顶点分到不同组。遇到连接同色顶点的边就发现矛盾，孤立点也能单独放进一组。
+template=public boolean isBipartite(int[][] graph) {\n    int[] color = new int[graph.length];\n    Deque<Integer> queue = new ArrayDeque<>();\n    for (int start = 0; start < graph.length; ++start) {\n        if (color[start] != 0) {\n            continue;\n        }\n        color[start] = 1;\n        queue.add(start);\n        while (queue.size() > 0) {\n            int u = queue.getFirst();\n            queue.removeFirst();\n            for (int v : graph[u]) {\n                if (color[v] == color[u]) {\n                    return false;\n                }\n                if (color[v] == 0) {\n                    color[v] = 3 - color[u];\n                    queue.add(v);\n                }\n            }\n        }\n    }\n    return true;\n}
+lc=785
+slug=is-graph-bipartite
+difficulty=2
+case=1 3;0 2;1 3;0 2 => true
+case=1 2 3;0 2;0 1 3;0 2 => false
+case=1;0;[] => true
+case=[];2 3;1 3;1 2 => false
+case=[];[];[] => true
+case=[[]] => true
+case=[] => true
+case=1;0;3;2 => true
+case=1 2;0 2;0 1 => false
+run=String rowText=in.line().strip(); String[] rowsIn=rowText.equals("[]")?new String[0]:rowText.split("[;；]",-1); in.check(rowsIn.length<=64,"行数不能超过 64。"); int[][] graph=new int[rowsIn.length][]; for (int rIn=0;rIn<rowsIn.length;rIn++) {     StringTokenizer nextRow=new StringTokenizer(rowsIn[rIn]," ,，[]\t");     int widthIn=nextRow.countTokens();     in.check(widthIn<=64,"每行最多 64 个整数。");     graph[rIn]=new int[widthIn];     for (int cIn=0;cIn<widthIn;cIn++) graph[rIn][cIn]=Integer.parseInt(nextRow.nextToken()); } in.check(graph.length <= 14, "最多 14 个顶点。"); boolean[][] edgesIn = new boolean[graph.length][graph.length]; for (int iIn = 0; iIn < graph.length; ++iIn) {     for (int vIn : graph[iIn]) {         in.check((0 <= vIn && vIn < graph.length) && vIn != iIn, "请检查邻居编号，不允许自环。");         in.check(!edgesIn[iIn][vIn], "邻居不能重复。");         edgesIn[iIn][vIn] = true;     } } for (int iIn = 0; iIn < graph.length; ++iIn) {     for (int vIn : graph[iIn]) {         in.check(edgesIn[vIn][iIn], "每条无向边都应出现在两端的邻接表中。");     } } return s.isBipartite(graph);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isBipartite(int[][] graph) { // 逐个连通分量交替染色。遍历所有尚未染色的起点，先给它分配第一组。沿队列向外扩展，未分组的邻居必须选择另一组。若邻居已经与当前点同组，立即判定失败。
+        //< __view.begin("").grid("graph", graph).bipartite(graph, -1, null).show().quiz("开始时 graph 有多少行？", graph.length, "先从输入确认 graph 的范围，首个下标为 0。").step(START, "逐个连通分量交替染色。遍历所有尚未染色的起点，先给它分配第一组。沿队列向外扩展，未分组的邻居必须选择另一组。若邻居已经与当前点同组，立即判定失败。");
+        int[] color = new int[graph.length]; // 每个顶点先标 0，表示未染色。1 和 2 分别代表两组。
+        //> __view.begin("color").grid("graph", graph).lane("color", ARRAY, color).bipartite(graph, -1, color).show().step(UPDATE_VARIABLE, "每个顶点先标 0，表示未染色。1 和 2 分别代表两组。");
+        Deque<Integer> queue = new ArrayDeque<>(); // 用队列按层检查边，同一条边的两个端点必须颜色不同。
+        //> __view.begin("queue").grid("graph", graph).lane("color", ARRAY, color).lane("queue", QUEUE, queue).bipartite(graph, -1, color).show().step(UPDATE_VARIABLE, "用队列按层检查边，同一条边的两个端点必须颜色不同。");
+        for (int start = 0; start < graph.length; ++start) { // 图可能不连通，每个尚未染色的顶点都要作为新起点。
+        //> __view.begin("").grid("graph", graph).lane("color", ARRAY, color).lane("queue", QUEUE, queue).scalar("start", start).bipartite(graph, start, color).show().step(READ, "图可能不连通，每个尚未染色的顶点都要作为新起点。" + "  " + "start = " + TraceBuilder.print(start));
+            //< __view.begin("").grid("graph", graph).lane("color", ARRAY, color, "start", start).lane("queue", QUEUE, queue).scalar("start", start).bipartite(graph, start, color).show().quiz("当前条件成立吗？（是/否）", color[start] != 0, "已染色的顶点在之前的连通分量中已经处理。").step(COMPARE, "已染色的顶点在之前的连通分量中已经处理。" + "  " + "条件 = " + TraceBuilder.print(color[start] != 0));
+            if (color[start] != 0) { // 已染色的顶点在之前的连通分量中已经处理。
+                //< __view.begin("").grid("graph", graph).lane("color", ARRAY, color).lane("queue", QUEUE, queue).scalar("start", start).bipartite(graph, start, color).show().step(PRUNE, "跳过这个顶点，不要覆盖之前确定的颜色。");
+                continue; // 跳过这个顶点，不要覆盖之前确定的颜色。
+            }
+            color[start] = 1; // 新分量的第一种颜色可以任取，这里先用 1。
+            //> __view.begin("color").grid("graph", graph).lane("color", ARRAY, color, "start", start).lane("queue", QUEUE, queue).scalar("start", start).bipartite(graph, start, color).show().quiz("这一步 color[start] 会变成多少？", color[start], "新分量的第一种颜色可以任取，这里先用 1。").step(WRITE, "新分量的第一种颜色可以任取，这里先用 1。" + "  " + "color[start] = " + TraceBuilder.print(color[start]));
+            queue.add(start); // 把起点入队，准备给它的邻居分配另一种颜色。
+            //> __view.begin("queue").grid("graph", graph).lane("color", ARRAY, color).lane("queue", QUEUE, queue).scalar("start", start).bipartite(graph, start, color).show().step(WRITE, "把起点入队，准备给它的邻居分配另一种颜色。");
+            while (queue.size() > 0) { // 当前分量还有待处理的顶点，就继续检查相邻边。
+            //> __view.begin("").grid("graph", graph).lane("color", ARRAY, color).lane("queue", QUEUE, queue).scalar("start", start).bipartite(graph, start, color).show().step(ENTER_LOOP, "当前分量还有待处理的顶点，就继续检查相邻边。");
+                int u = queue.getFirst(); // 记下即将取出的顶点编号 u。
+                //> __view.begin("u").grid("graph", graph).lane("color", ARRAY, color).lane("queue", QUEUE, queue).scalar("start", start).scalar("u", u).bipartite(graph, u, color).show().quiz("这一步 u 的值是多少？", u, "记下即将取出的顶点编号 u。").step(UPDATE_VARIABLE, "记下即将取出的顶点编号 u。" + "  " + "u = " + TraceBuilder.print(u));
+                queue.removeFirst(); // 从队首移走 u，后续处理不会再重复入队。
+                //> __view.begin("queue").grid("graph", graph).lane("color", ARRAY, color).lane("queue", QUEUE, queue).scalar("start", start).scalar("u", u).bipartite(graph, u, color).show().step(DEQUEUE, "从队首移走 u，后续处理不会再重复入队。");
+                for (int v : graph[u]) { // 遍历所有连接 u 的边，逐一检查另一端 v。
+                //> __view.begin("").grid("graph", graph).lane("color", ARRAY, color).lane("queue", QUEUE, queue).scalar("start", start).scalar("u", u).scalar("v", v).bipartite(graph, v, color).show().step(READ, "遍历所有连接 u 的边，逐一检查另一端 v。" + "  " + "v = " + TraceBuilder.print(v));
+                    //< __view.begin("").grid("graph", graph).lane("color", ARRAY, color, "v", v, "u", u).lane("queue", QUEUE, queue).scalar("start", start).scalar("u", u).scalar("v", v).bipartite(graph, v, color).show().quiz("当前条件成立吗？（是/否）", color[v] == color[u], "两端颜色相同表示这条边违反了二分图的要求。").step(COMPARE, "两端颜色相同表示这条边违反了二分图的要求。" + "  " + "条件 = " + TraceBuilder.print(color[v] == color[u]));
+                    if (color[v] == color[u]) { // 两端颜色相同表示这条边违反了二分图的要求。
+                        //< __view.begin("").grid("graph", graph).lane("color", ARRAY, color).lane("queue", QUEUE, queue).scalar("start", start).scalar("u", u).scalar("v", v).bipartite(graph, v, color).show().step(RETURN_FUNCTION, "出现颜色冲突，整个图不可能分成满足要求的两组。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                        return false; // 出现颜色冲突，整个图不可能分成满足要求的两组。
+                    }
+                    //< __view.begin("").grid("graph", graph).lane("color", ARRAY, color, "v", v).lane("queue", QUEUE, queue).scalar("start", start).scalar("u", u).scalar("v", v).bipartite(graph, v, color).show().quiz("当前条件成立吗？（是/否）", color[v] == 0, "只为没访问过的邻居分配颜色。").step(COMPARE, "只为没访问过的邻居分配颜色。" + "  " + "条件 = " + TraceBuilder.print(color[v] == 0));
+                    if (color[v] == 0) { // 只为没访问过的邻居分配颜色。
+                        color[v] = 3 - color[u]; // 用 3 减当前颜色，把 1 变为 2，把 2 变为 1。
+                        //> __view.begin("color").grid("graph", graph).lane("color", ARRAY, color, "v", v, "u", u).lane("queue", QUEUE, queue).scalar("start", start).scalar("u", u).scalar("v", v).bipartite(graph, v, color).show().quiz("这一步 color[v] 会变成多少？", color[v], "用 3 减当前颜色，把 1 变为 2，把 2 变为 1。").step(WRITE, "用 3 减当前颜色，把 1 变为 2，把 2 变为 1。" + "  " + "color[v] = " + TraceBuilder.print(color[v]));
+                        queue.add(v); // 邻居已染色，再把它入队，避免同一顶点被重复加入。
+                        //> __view.begin("queue").grid("graph", graph).lane("color", ARRAY, color).lane("queue", QUEUE, queue).scalar("start", start).scalar("u", u).scalar("v", v).bipartite(graph, v, color).show().step(WRITE, "邻居已染色，再把它入队，避免同一顶点被重复加入。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").grid("graph", graph).lane("color", ARRAY, color).lane("queue", QUEUE, queue).bipartite(graph, -1, color).show().step(RETURN_FUNCTION, "每个分量都检查完毕且没有同色边，图可以分为两组。" + "  " + "返回值 = " + TraceBuilder.print(true));
+        return true; // 每个分量都检查完毕且没有同色边，图可以分为两组。
+    }

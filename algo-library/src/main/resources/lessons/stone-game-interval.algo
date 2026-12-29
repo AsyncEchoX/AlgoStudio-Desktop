@@ -1,0 +1,49 @@
+name=石子游戏 · 区间最优分差
+topics=动态规划
+scene=在四堆石子中，分别计算先手从左右取走一堆后，对方能获得的最佳分差。
+format=输入一行各堆石子数，输出 true 或 false。先手与后手每轮各自只能取一端的一整堆。
+pre=轮到自己拿一端后，余下区间换对手先选。当前拿到的石子减去对手在余下区间的最优分差，就是这一步的净收益。
+idea=以当前行动者能够取得的最大分差为状态。取左端时得到左端石子减去对手在余下区间的最优分差，取右端同理，取两者较大值。
+proof=剩余区间的行动者与当前相反，故其最优分差要取相反数。单堆时行动者获得全部，按区间长度逐级递推就是完整对局的最优分差。
+vars=size 控制剩余区间长度，left 和 right 是两端位置，first 与 last 分别衡量拿走两端后能得到的净优势。
+invariant=剩余区间的行动者与当前相反，故其最优分差要取相反数。
+time=O(n²)。枚举每个区间的左右端选择。
+space=O(n)。原地滚动保留上一长度的状态。
+boundary=堆数为不超过 16 的正偶数，每堆 1 至十万颗，石子总数为奇数，保证没有平局。
+mistakes=状态表示双方得分之差，不能将对手的分差再次相加。原地更新要使下一位置仍保留上一轮值。
+pitch=我把每个区间描述为当前行动者能保证的分差。拿走一端后剩余区间归对手，因此用到手石子减去对方优势，再在两端中选较大值。
+template=public boolean stoneGame(int[] piles) {\n    int[] dp = piles.clone();\n    int n = piles.length;\n    for (int size = 2; size < n + 1; ++size) {\n        for (int left = 0; left < n - size + 1; ++left) {\n            int right = left + size - 1;\n            int first = piles[left] - dp[left + 1];\n            int last = piles[right] - dp[left];\n            dp[left] = Math.max(first, last);\n        }\n    }\n    return dp[0] > 0;\n}
+lc=877
+slug=stone-game
+difficulty=2
+case=5 3 4 5 => true
+case=3 7 2 3 => true
+case=1 2 => true
+case=8 2 10 1 5 7 => true
+case=1 1 1 2 => true
+run=int[] piles = in.ints(); in.check(2 <= piles.length && piles.length <= 16, "piles 长度应在 2 到 16 之间。"); for (int item : piles) {     in.check(1 <= item && item <= 100000, "piles 每个值应在 1 至 100000 之间。"); } int sumIn = 0; for (int valueIn : piles) {     sumIn += valueIn; } in.check(piles.length % 2 == 0 && sumIn % 2 == 1, "堆数必须为偶数，石子总数必须为奇数。"); return s.stoneGame(piles);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean stoneGame(int[] piles) { // 区间最优分差。以当前行动者能够取得的最大分差为状态。取左端时得到左端石子减去对手在余下区间的最优分差，取右端同理，取两者较大值。
+        //< __view.begin("").lane("piles", ARRAY, piles).show().quiz("开始时 piles 的长度是多少？", piles.length, "先从输入确认 piles 的范围，首个下标为 0。").step(START, "区间最优分差。以当前行动者能够取得的最大分差为状态。取左端时得到左端石子减去对手在余下区间的最优分差，取右端同理，取两者较大值。");
+        int[] dp = piles.clone(); // 准备 dp，保存后续步骤需要的中间状态。
+        //> __view.begin("dp").lane("piles", ARRAY, piles).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "准备 dp，保存后续步骤需要的中间状态。");
+        int n = piles.length; // 用 n 记录 piles 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("piles", ARRAY, piles).lane("dp", DP, dp).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 piles 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 piles 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        for (int size = 2; size < n + 1; ++size) { // size 从 2 开始逐一递增，取值范围是 [2, n+1)。
+        //> __view.begin("").lane("piles", ARRAY, piles).lane("dp", DP, dp).scalar("n", n).scalar("size", size).show().step(READ, "size 从 2 开始逐一递增，取值范围是 [2, n+1)。" + "  " + "size = " + TraceBuilder.print(size));
+            for (int left = 0; left < n - size + 1; ++left) { // left 从 0 开始逐一递增，取值范围是 [0, n-size+1)。
+            //> __view.begin("").lane("piles", ARRAY, piles, "left", left).lane("dp", DP, dp).scalar("n", n).scalar("size", size).scalar("left", left).show().step(READ, "left 从 0 开始逐一递增，取值范围是 [0, n-size+1)。" + "  " + "left = " + TraceBuilder.print(left));
+                int right = left + size - 1; // 用 left+size-1 计算新的 right。
+                //> __view.begin("right").lane("piles", ARRAY, piles, "left", left, "right", right).lane("dp", DP, dp).scalar("n", n).scalar("size", size).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "用 left+size-1 计算新的 right。" + "  " + "right = " + TraceBuilder.print(right));
+                int first = piles[left] - dp[left + 1]; // 用 piles[left]-dp[left+1] 计算新的 first。
+                //> __view.begin("first").lane("piles", ARRAY, piles, "left", left, "right", right).lane("dp", DP, dp, "left + 1", left + 1).scalar("n", n).scalar("size", size).scalar("left", left).scalar("right", right).scalar("first", first).show().quiz("这一步 first 的值是多少？", first, "用 piles[left]-dp[left+1] 计算新的 first。").step(UPDATE_VARIABLE, "用 piles[left]-dp[left+1] 计算新的 first。" + "  " + "first = " + TraceBuilder.print(first));
+                int last = piles[right] - dp[left]; // 用 piles[right]-dp[left] 计算新的 last。
+                //> __view.begin("last").lane("piles", ARRAY, piles, "right", right, "left", left).lane("dp", DP, dp, "left", left).scalar("n", n).scalar("size", size).scalar("left", left).scalar("right", right).scalar("first", first).scalar("last", last).show().quiz("这一步 last 的值是多少？", last, "用 piles[right]-dp[left] 计算新的 last。").step(UPDATE_VARIABLE, "用 piles[right]-dp[left] 计算新的 last。" + "  " + "last = " + TraceBuilder.print(last));
+                dp[left] = Math.max(first, last); // 从 first 和 last 中选较大值，写入 dp[left]。
+                //> __view.begin("dp").lane("piles", ARRAY, piles, "left", left, "right", right).lane("dp", DP, dp, "left", left).scalar("n", n).scalar("size", size).scalar("left", left).scalar("right", right).scalar("first", first).scalar("last", last).show().quiz("这一步 dp[left] 会变成多少？", dp[left], "从 first 和 last 中选较大值，写入 dp[left]。").step(UPDATE_DP, "从 first 和 last 中选较大值，写入 dp[left]。" + "  " + "dp[left] = " + TraceBuilder.print(dp[left]));
+            }
+        }
+        //< __view.begin("").lane("piles", ARRAY, piles).lane("dp", DP, dp, "0", 0).scalar("n", n).show().step(RETURN_FUNCTION, "返回判断结果，dp[0] > 0 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(dp[0] > 0));
+        return dp[0] > 0; // 返回判断结果，dp[0] > 0 时为真，否则为假。
+    }

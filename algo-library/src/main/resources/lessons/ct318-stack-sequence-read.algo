@@ -1,0 +1,52 @@
+name=栈的压入、弹出序列 · 按弹出目标驱动压栈
+topics=栈队列与堆
+scene=故意让一个较早压入的值被另一个值挡住，观察继续压入能否满足当前弹出要求。
+format=输入两行等长且含相同元素的数组，分别为压栈次序和弹出次序。输出是否可以实现。
+pre=把弹出序列当成逐个到来的请求。请求的数还没进栈时继续压入，若被更晚压入的数挡住就无法直接弹出。
+idea=逐个处理弹出目标。若它不在当前栈顶就依次压入尚未读取的数字，直到目标到达顶部或输入耗尽。
+proof=固定下一个弹出值后，在它出现之前不允许弹出其他数字。选择只剩继续压栈，若耗尽仍无法匹配就不可能实现。
+vars=target 指定当前期待的栈顶，i 标明还有哪些元素可入栈，stack 用于验证目标能否按顺序弹出。
+invariant=固定下一个弹出值后，在它出现之前不允许弹出其他数字。
+time=O(n)。每个输入项最多处理两次。
+space=O(n)。使用独立的模拟栈。
+boundary=每个序列最多 64 个 32 位整数。元素互异，两个序列必须是同一组数的排列。空序列可以合法完成。
+mistakes=目标可能已经在栈顶，不能无条件先压入新数。若输入已耗尽要检查栈是否为空。
+pitch=我依次落实每一个要弹出的值。栈顶不符时只能继续按原顺序压入，一旦用光输入还无法取到目标，就不存在可行操作。
+template=public boolean validateStackSequences(int[] pushed, int[] popped) {\n    List<Integer> stack = new ArrayList<>();\n    int i = 0;\n    for (int target : popped) {\n        while (i < pushed.length && (stack.size() == 0 || stack.getLast() != target)) {\n            stack.add(pushed[i]);\n            i += 1;\n        }\n        if (stack.size() == 0 || stack.getLast() != target) {\n            return false;\n        }\n        stack.removeLast();\n    }\n    return true;\n}
+lc=148
+slug=zhan-de-ya-ru-dan-chu-xu-lie-lcof
+difficulty=2
+case=1 2 3 4 5|4 5 3 2 1 => true
+case=1 2 3 4 5|4 3 5 1 2 => false
+case=[]|[] => true
+case=1|1 => true
+case=2 1 3|3 2 1 => false
+run=int[] pushed = in.ints(); int[] popped = in.ints(); in.check(pushed.length == popped.length && pushed.length <= 64, "两行要等长且最多 64 项。"); Set<Integer> items = new LinkedHashSet<>(); for (int xIn : pushed) {     items.add(xIn); } in.check(items.size() == pushed.length, "压入的数字不能重复。"); for (int yIn : popped) {     in.check(items.contains(yIn), "弹出序列必须是压入序列的排列。");     items.remove(yIn); } return s.validateStackSequences(pushed, popped);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean validateStackSequences(int[] pushed, int[] popped) { // 按弹出目标驱动压栈。逐个处理弹出目标。若它不在当前栈顶就依次压入尚未读取的数字，直到目标到达顶部或输入耗尽。
+        //< __view.begin("").lane("pushed", ARRAY, pushed).lane("popped", ARRAY, popped).show().quiz("开始时 pushed 的长度是多少？", pushed.length, "先从输入确认 pushed 的范围，首个下标为 0。").step(START, "按弹出目标驱动压栈。逐个处理弹出目标。若它不在当前栈顶就依次压入尚未读取的数字，直到目标到达顶部或输入耗尽。");
+        List<Integer> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("pushed", ARRAY, pushed).lane("popped", ARRAY, popped).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").lane("pushed", ARRAY, pushed, "i", i).lane("popped", ARRAY, popped).lane("stack", STACK, stack).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        for (int target : popped) { // 依次读取 popped 中的元素，当前元素记为 target。
+        //> __view.begin("").lane("pushed", ARRAY, pushed, "i", i).lane("popped", ARRAY, popped).lane("stack", STACK, stack).scalar("i", i).scalar("target", target).show().step(READ, "依次读取 popped 中的元素，当前元素记为 target。" + "  " + "target = " + TraceBuilder.print(target));
+            while (i < pushed.length && (stack.size() == 0 || stack.getLast() != target)) { // 当循环条件仍然成立时，继续处理当前状态。
+            //> __view.begin("").lane("pushed", ARRAY, pushed, "i", i).lane("popped", ARRAY, popped).lane("stack", STACK, stack).scalar("i", i).scalar("target", target).show().step(ENTER_LOOP, "当循环条件仍然成立时，继续处理当前状态。");
+                stack.add(pushed[i]); // 把 pushed[i] 压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").lane("pushed", ARRAY, pushed, "i", i).lane("popped", ARRAY, popped).lane("stack", STACK, stack).scalar("i", i).scalar("target", target).show().step(PUSH, "把 pushed[i] 压到 stack 末端，保留之前的元素。");
+                i += 1; // 将 i 向后移动一位，检查下一个位置。
+                //> __view.begin("i").lane("pushed", ARRAY, pushed, "i", i).lane("popped", ARRAY, popped).lane("stack", STACK, stack).scalar("i", i).scalar("target", target).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            }
+            //< __view.begin("").lane("pushed", ARRAY, pushed, "i", i).lane("popped", ARRAY, popped).lane("stack", STACK, stack).scalar("i", i).scalar("target", target).show().quiz("当前条件成立吗？（是/否）", stack.size() == 0 || stack.getLast() != target, "若 stack 为空或 stack 的末项不等于 target，则返回假。").step(COMPARE, "若 stack 为空或 stack 的末项不等于 target，则返回假。" + "  " + "条件 = " + TraceBuilder.print(stack.size() == 0 || stack.getLast() != target));
+            if (stack.size() == 0 || stack.getLast() != target) { // 若 stack 为空或 stack 的末项不等于 target，则返回假。
+                //< __view.begin("").lane("pushed", ARRAY, pushed, "i", i).lane("popped", ARRAY, popped).lane("stack", STACK, stack).scalar("i", i).scalar("target", target).show().step(RETURN_FUNCTION, "stack 为空或 stack 的末项不等于 target，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                return false; // stack 为空或 stack 的末项不等于 target，直接返回假，不再执行后面的步骤。
+            }
+            stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+            //> __view.begin("stack").lane("pushed", ARRAY, pushed, "i", i).lane("popped", ARRAY, popped).lane("stack", STACK, stack).scalar("i", i).scalar("target", target).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+        }
+        //< __view.begin("").lane("pushed", ARRAY, pushed, "i", i).lane("popped", ARRAY, popped).lane("stack", STACK, stack).scalar("i", i).show().step(RETURN_FUNCTION, "本次调用的结果是真，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(true));
+        return true; // 本次调用的结果是真，将它交给调用方。
+    }

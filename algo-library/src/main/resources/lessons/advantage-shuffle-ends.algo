@@ -1,0 +1,70 @@
+name=优势洗牌 · 从强到弱安排对手
+topics=贪心,数组与双指针
+scene=从最大的对手开始，如果最强的一项也赢不了，观察算法让谁去承担这次失分。
+format=两行分别给出 a 和 b。输出重新排列后的 a，不能改变 b 的次序。
+pre=先看对手的最大值。如果己方最大值也无法获胜，就把最小值分给它，把较强的候选留给下一轮。
+idea=把第一列从小到大排序，第二列记录原位置后从大到小排序。对于当前最大的对手，若我方最大值能赢就配它，否则把最小值交给这一位。
+proof=若最大值也赢不了，当前这一分注定拿不到，交出最弱值可保留更强选项。若最大值能赢，可以把已有最优匹配中赢过当前对手的值与最大值交换，较弱的对手仍能被击败。
+vars=opponents 携带原下标按实力排队，left 和 right 分别提供最弱和最强候选，pos 把安排还原到原位置。
+invariant=若最大值也赢不了，当前这一分注定拿不到，交出最弱值可保留更强选项。
+time=O(n log n)。排序后用两个端点分配全部数值。
+space=O(n)。保存对手原下标和排序副本。
+boundary=两列长度相同，为 1 至 28，数值介于零和十亿之间，可以有重复。只有严格大于才得分，允许输出不同的最优排列。
+mistakes=答案必须写回第二列的原始位置。双方数值相等算不得分，不要把相等当作能赢。
+pitch=我从强到弱处理对手，最强项能赢就先拿分，否则交出最弱项，给后续较弱的对手留下更好的机会。
+template=public int[] advantageCount(int[] a, int[] b) {\n    int n = a.length;\n    Arrays.sort(a);\n    int[][] opponents = new int[n][2];\n    for (int i = 0; i < n; ++i) {\n        opponents[i][0] = b[i];\n        opponents[i][1] = i;\n    }\n    Arrays.sort(opponents, (x, y) -> Integer.compare(y[0], x[0]));\n    int left = 0;\n    int right = n - 1;\n    int[] result = new int[n];\n    for (int[] pair : opponents) {\n        int pos = pair[1];\n        if (a[right] > pair[0]) {\n            result[pos] = a[right];\n            right -= 1;\n        } else {\n            result[pos] = a[left];\n            left += 1;\n        }\n    }\n    return result;\n}
+lc=870
+slug=advantage-shuffle
+difficulty=2
+case=2 7 11 15|1 10 4 11 => [2, 11, 7, 15]
+case=12 24 8 32|13 25 32 11 => [24, 32, 8, 12]
+case=1 1 1|1 1 1 => [1, 1, 1]
+case=3|2 => [3]
+case=0 2 1 1|0 1 2 1 => [1, 2, 0, 1]
+case=9 1 3 6|10 10 10 10 => [1, 3, 6, 9]
+run=int[] a = in.ints(); int[] b = in.ints(); in.check(1 <= a.length && a.length <= 28, "a 长度应在 1 到 28 之间。"); for (int item : a) {     in.check(0 <= item && item <= 1000000000, "a 每个值应在 0 至 1000000000 之间。"); } in.check(1 <= b.length && b.length <= 28, "b 长度应在 1 到 28 之间。"); for (int item : b) {     in.check(0 <= item && item <= 1000000000, "b 每个值应在 0 至 1000000000 之间。"); } in.check(a.length == b.length, "两列长度应当相等。"); return s.advantageCount(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] advantageCount(int[] a, int[] b) { // 从强到弱安排对手。把第一列从小到大排序，第二列记录原位置后从大到小排序。对于当前最大的对手，若我方最大值能赢就配它，否则把最小值交给这一位。
+        //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).show().quiz("开始时 a 的长度是多少？", a.length, "先从输入确认 a 的范围，首个下标为 0。").step(START, "从强到弱安排对手。把第一列从小到大排序，第二列记录原位置后从大到小排序。对于当前最大的对手，若我方最大值能赢就配它，否则把最小值交给这一位。");
+        int n = a.length; // 用 n 记录 a 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("a", ARRAY, a).lane("b", ARRAY, b).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 a 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 a 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        Arrays.sort(a); // 将 a 排序，使后续步骤可以按序处理。
+        //> __view.begin("a").lane("a", ARRAY, a).lane("b", ARRAY, b).scalar("n", n).show().step(WRITE, "将 a 排序，使后续步骤可以按序处理。");
+        int[][] opponents = new int[n][2]; // 为 opponents 建立 n 个位置，每个位置单独初始化。
+        //> __view.begin("opponents").lane("a", ARRAY, a).lane("b", ARRAY, b).scalar("n", n).grid("opponents", opponents).show().step(UPDATE_VARIABLE, "为 opponents 建立 n 个位置，每个位置单独初始化。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("a", ARRAY, a, "i", i).lane("b", ARRAY, b).scalar("n", n).grid("opponents", opponents).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            opponents[i][0] = b[i]; // 读取 b[i]，把这个位置的值保存到 opponents[i][0]。
+            //> __view.begin("opponents").lane("a", ARRAY, a, "i", i).lane("b", ARRAY, b, "i", i).scalar("n", n).grid("opponents", opponents, i, 0).scalar("i", i).show().quiz("这一步 opponents[i][0] 会变成多少？", opponents[i][0], "读取 b[i]，把这个位置的值保存到 opponents[i][0]。").step(WRITE, "读取 b[i]，把这个位置的值保存到 opponents[i][0]。" + "  " + "opponents[i][0] = " + TraceBuilder.print(opponents[i][0]));
+            opponents[i][1] = i; // 将 i 写入 opponents[i][1]，只改动这个位置。
+            //> __view.begin("opponents").lane("a", ARRAY, a, "i", i).lane("b", ARRAY, b).scalar("n", n).grid("opponents", opponents, i, 1).scalar("i", i).show().quiz("这一步 opponents[i][1] 会变成多少？", opponents[i][1], "将 i 写入 opponents[i][1]，只改动这个位置。").step(WRITE, "将 i 写入 opponents[i][1]，只改动这个位置。" + "  " + "opponents[i][1] = " + TraceBuilder.print(opponents[i][1]));
+        }
+        Arrays.sort(opponents, (x, y) -> Integer.compare(y[0], x[0])); // 将 opponents 排序，使后续步骤可以按序处理。
+        //> __view.begin("opponents").lane("a", ARRAY, a).lane("b", ARRAY, b).scalar("n", n).grid("opponents", opponents).show().step(WRITE, "将 opponents 排序，使后续步骤可以按序处理。");
+        int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+        //> __view.begin("left").lane("a", ARRAY, a, "left", left).lane("b", ARRAY, b).scalar("n", n).grid("opponents", opponents).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+        int right = n - 1; // 用 n-1 计算新的 right。
+        //> __view.begin("right").lane("a", ARRAY, a, "left", left, "right", right).lane("b", ARRAY, b).scalar("n", n).grid("opponents", opponents).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "用 n-1 计算新的 right。" + "  " + "right = " + TraceBuilder.print(right));
+        int[] result = new int[n]; // 为 result 分配 n 个位置，初值均为 0。
+        //> __view.begin("result").lane("a", ARRAY, a, "left", left, "right", right).lane("b", ARRAY, b).scalar("n", n).grid("opponents", opponents).scalar("left", left).scalar("right", right).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "为 result 分配 n 个位置，初值均为 0。");
+        for (int[] pair : opponents) { // 依次读取 opponents 中的元素，当前元素记为 pair。
+        //> __view.begin("").lane("a", ARRAY, a, "left", left, "right", right).lane("b", ARRAY, b).scalar("n", n).grid("opponents", opponents).scalar("left", left).scalar("right", right).lane("result", RESULT, result).lane("pair", ARRAY, pair).show().step(READ, "依次读取 opponents 中的元素，当前元素记为 pair。");
+            int pos = pair[1]; // 读取 pair[1]，把这个位置的值保存到 pos。
+            //> __view.begin("pos").lane("a", ARRAY, a, "left", left, "right", right, "pos", pos).lane("b", ARRAY, b).scalar("n", n).grid("opponents", opponents).scalar("left", left).scalar("right", right).lane("result", RESULT, result).lane("pair", ARRAY, pair, "1", 1).scalar("pos", pos).show().step(MOVE_POINTER, "读取 pair[1]，把这个位置的值保存到 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+            //< __view.begin("").lane("a", ARRAY, a, "right", right, "left", left, "pos", pos).lane("b", ARRAY, b).scalar("n", n).grid("opponents", opponents).scalar("left", left).scalar("right", right).lane("result", RESULT, result).lane("pair", ARRAY, pair, "0", 0).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", a[right] > pair[0], "若 a[right] > pair[0]，则令 result[pos] = a[right]。").step(COMPARE, "若 a[right] > pair[0]，则令 result[pos] = a[right]。" + "  " + "条件 = " + TraceBuilder.print(a[right] > pair[0]));
+            if (a[right] > pair[0]) { // 若 a[right] > pair[0]，则令 result[pos] = a[right]。
+                result[pos] = a[right]; // 读取 a[right]，把这个位置的值保存到 result[pos]。
+                //> __view.begin("result").lane("a", ARRAY, a, "right", right, "left", left, "pos", pos).lane("b", ARRAY, b).scalar("n", n).grid("opponents", opponents).scalar("left", left).scalar("right", right).lane("result", RESULT, result, "pos", pos).lane("pair", ARRAY, pair).scalar("pos", pos).show().quiz("这一步 result[pos] 会变成多少？", result[pos], "读取 a[right]，把这个位置的值保存到 result[pos]。").step(WRITE, "读取 a[right]，把这个位置的值保存到 result[pos]。" + "  " + "result[pos] = " + TraceBuilder.print(result[pos]));
+                right -= 1; // 将 right 向前移动一位，回到上一个位置。
+                //> __view.begin("right").lane("a", ARRAY, a, "left", left, "right", right, "pos", pos).lane("b", ARRAY, b).scalar("n", n).grid("opponents", opponents).scalar("left", left).scalar("right", right).lane("result", RESULT, result).lane("pair", ARRAY, pair).scalar("pos", pos).show().step(MOVE_POINTER, "将 right 向前移动一位，回到上一个位置。" + "  " + "right = " + TraceBuilder.print(right));
+            } else { // 条件不成立，处理另一种情况。
+                result[pos] = a[left]; // 读取 a[left]，把这个位置的值保存到 result[pos]。
+                //> __view.begin("result").lane("a", ARRAY, a, "left", left, "right", right, "pos", pos).lane("b", ARRAY, b).scalar("n", n).grid("opponents", opponents).scalar("left", left).scalar("right", right).lane("result", RESULT, result, "pos", pos).lane("pair", ARRAY, pair).scalar("pos", pos).show().quiz("这一步 result[pos] 会变成多少？", result[pos], "读取 a[left]，把这个位置的值保存到 result[pos]。").step(WRITE, "读取 a[left]，把这个位置的值保存到 result[pos]。" + "  " + "result[pos] = " + TraceBuilder.print(result[pos]));
+                left += 1; // 将 left 向后移动一位，检查下一个位置。
+                //> __view.begin("left").lane("a", ARRAY, a, "left", left, "right", right, "pos", pos).lane("b", ARRAY, b).scalar("n", n).grid("opponents", opponents).scalar("left", left).scalar("right", right).lane("result", RESULT, result).lane("pair", ARRAY, pair).scalar("pos", pos).show().step(MOVE_POINTER, "将 left 向后移动一位，检查下一个位置。" + "  " + "left = " + TraceBuilder.print(left));
+            }
+        }
+        //< __view.begin("").lane("a", ARRAY, a, "left", left, "right", right).lane("b", ARRAY, b).scalar("n", n).grid("opponents", opponents).scalar("left", left).scalar("right", right).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

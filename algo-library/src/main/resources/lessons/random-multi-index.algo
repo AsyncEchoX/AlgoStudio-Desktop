@@ -1,0 +1,104 @@
+name=O(1) 时间插入、删除和获取随机元素 - 允许重复 · 稠密表与副本位置栈
+topics=哈希表,进阶数据结构
+scene=对同一个值插入多个副本，再删除一次，检查搬到空位的副本能否从位置表中准确找回。
+format=输入一行指令与整数，insert x、remove x、getRandom i。i 是本次均匀抽到的下标，方便重放。约定删去最近插入的同值副本，末项填补空位。
+pre=每个副本都在数组里占一个位置，同值副本需要按插入次序记录位置。用末项补洞后还要同步更新它的位置记录。
+idea=每个值有一栈当前下标。稠密数组还反向记录每个副本在该栈中的位置。删除时取出目标栈顶，把末尾副本搬到空位，通过反向编号直接更新对应下标。
+proof=下标栈始终按插入时间排列，副本移动只修改位置，不改变插入先后。每个活跃副本占据一个独立稠密下标，故按下标均匀取样就符合出现次数分布。
+vars=positions 保存同一值各副本的下标，offsets 让末项 moved 在填入 hole 后能同步更新它在位置表中的记录。
+invariant=下标栈始终按插入时间排列，副本移动只修改位置，不改变插入先后。
+time=平均每项 O(1)，哈希访问和数组尾部操作按均摊计。
+space=O(n)。记录各个副本的位置和在同值栈内的编号。
+boundary=至多 36 项操作，值是 32 位整数。空操作写 []，空集合不能抽样。随机输入会对每次查询生成均匀的有效签号。
+mistakes=要同时更新搬迁副本的反向索引，尤其注意被移除的值和末尾值相同的情况。最后一个副本移除后应删去空栈。
+pitch=我为每个副本记录它在同值位置栈中的槽号。删除时把末项搬到空位，通过反向记录能直接修正旧下标，随机抽取仍按副本数量加权。
+template=public List<String> simulate(String[] ops) {\n    Map<Integer, List<Integer>> positions = new LinkedHashMap<>();\n    List<Integer> values = new ArrayList<>();\n    List<Integer> offsets = new ArrayList<>();\n    List<String> result = new ArrayList<>();\n    for (int p = 0; p < ops.length; p += 2) {\n        String cmd = ops[p];\n        int x = Integer.parseInt(ops[p + 1]);\n        if (cmd.equals("getRandom")) {\n            result.add(String.valueOf(values.get(x)));\n            continue;\n        }\n        boolean exists = positions.containsKey(x);\n        if (cmd.equals("insert")) {\n            if (!exists) {\n                positions.put(x, new ArrayList<>());\n            }\n            offsets.add(positions.get(x).size());\n            positions.get(x).add(values.size());\n            values.add(x);\n            result.add(exists ? "false" : "true");\n        } else {\n            if (exists) {\n                int hole = positions.get(x).getLast();\n                positions.get(x).removeLast();\n                if (hole != values.size() - 1) {\n                    int moved = values.getLast();\n                    int slot = offsets.getLast();\n                    values.set(hole, moved);\n                    offsets.set(hole, slot);\n                    positions.get(moved).set(slot, hole);\n                }\n                values.removeLast();\n                offsets.removeLast();\n                if (positions.get(x).size() == 0) {\n                    positions.remove(x);\n                }\n            }\n            result.add(exists ? "true" : "false");\n        }\n    }\n    return result;\n}
+lc=381
+slug=insert-delete-getrandom-o1-duplicates-allowed
+difficulty=3
+case=insert 1 insert 1 insert 2 getRandom 1 remove 1 getRandom 1 => [true, false, true, 1, true, 2]
+case=remove 1 insert 1 remove 1 remove 1 => [false, true, true, false]
+case=[] => []
+case=insert 2 insert 2 remove 2 getRandom 0 remove 2 insert 2 => [true, false, true, 2, true, true]
+case=insert 0 insert 2 insert 1 insert 2 remove 0 remove 2 getRandom 0 getRandom 1 => [true, true, true, false, true, true, 1, 2]
+case=insert -2 insert 0 insert -2 remove 0 remove -2 getRandom 0 => [true, true, false, true, true, -2]
+run=String[] ops = in.words(); in.check(ops.length % 2 == 0 && ops.length <= 72, "每次请给指令和一个整数，至多 36 次。"); Map<Integer, Integer> freqIn = new LinkedHashMap<>(); int sizeIn = 0; for (int pIn = 0; pIn < ops.length; pIn += 2) {     String cmdIn = ops[pIn];     int valIn = Integer.parseInt(ops[pIn + 1]);     if (cmdIn.equals("insert")) {         freqIn.put(valIn, freqIn.getOrDefault(valIn, 0) + 1);         sizeIn += 1;     } else {         if (cmdIn.equals("remove")) {             if (freqIn.getOrDefault(valIn, 0) > 0) {                 freqIn.put(valIn, freqIn.get(valIn) - 1);                 sizeIn -= 1;             }         } else {             in.check(cmdIn.equals("getRandom") && (0 <= valIn && valIn < sizeIn), "查询时请给出当前有效的抽样下标。");         }     } } return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> simulate(String[] ops) { // 稠密表与副本位置栈。每个值有一栈当前下标。稠密数组还反向记录每个副本在该栈中的位置。删除时取出目标栈顶，把末尾副本搬到空位，通过反向编号直接更新对应下标。
+        //< __view.begin("").lane("ops", STACK, ops).show().quiz("开始时 ops 的长度是多少？", ops.length, "先从输入确认 ops 的范围，首个下标为 0。").step(START, "稠密表与副本位置栈。每个值有一栈当前下标。稠密数组还反向记录每个副本在该栈中的位置。删除时取出目标栈顶，把末尾副本搬到空位，通过反向编号直接更新对应下标。");
+        Map<Integer, List<Integer>> positions = new LinkedHashMap<>(); // 建立空映射 positions，把键和对应的值成对保存。
+        //> __view.begin("positions").lane("ops", STACK, ops).lane("positions", HASH, positions).show().step(UPDATE_VARIABLE, "建立空映射 positions，把键和对应的值成对保存。");
+        List<Integer> values = new ArrayList<>(); // 建立空的 values，按加入顺序保存元素。
+        //> __view.begin("values").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).show().step(UPDATE_VARIABLE, "建立空的 values，按加入顺序保存元素。");
+        List<Integer> offsets = new ArrayList<>(); // 建立空的 offsets，按加入顺序保存元素。
+        //> __view.begin("offsets").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).show().step(UPDATE_VARIABLE, "建立空的 offsets，按加入顺序保存元素。");
+        List<String> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (int p = 0; p < ops.length; p += 2) { // p 从 0 出发，每轮按步长 2 移动，终点 ops 的长度不计入范围。
+        //> __view.begin("").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).show().step(READ, "p 从 0 出发，每轮按步长 2 移动，终点 ops 的长度不计入范围。" + "  " + "p = " + TraceBuilder.print(p));
+            String cmd = ops[p]; // 读取 ops[p]，把这个位置的值保存到 cmd。
+            //> __view.begin("cmd").lane("ops", STACK, ops, "p", p).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).show().step(UPDATE_VARIABLE, "读取 ops[p]，把这个位置的值保存到 cmd。" + "  " + "cmd = " + TraceBuilder.print(cmd));
+            int x = Integer.parseInt(ops[p + 1]); // 将 ops[p+1] 的数值存入 x。
+            //> __view.begin("x").lane("ops", STACK, ops, "p + 1", p + 1).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "将 ops[p+1] 的数值存入 x。").step(UPDATE_VARIABLE, "将 ops[p+1] 的数值存入 x。" + "  " + "x = " + TraceBuilder.print(x));
+            //< __view.begin("").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).show().quiz("当前条件成立吗？（是/否）", cmd.equals("getRandom"), "判断 cmd 等于 “getRandom” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 cmd 等于 “getRandom” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("getRandom")));
+            if (cmd.equals("getRandom")) { // 判断 cmd 等于 “getRandom” 是否成立，决定是否进入这个分支。
+                result.add(String.valueOf(values.get(x))); // 将 values[x] 的文本形式追加到结果 result 的末尾。
+                //> __view.begin("result").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values, "x", x).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).show().step(WRITE, "将 values[x] 的文本形式追加到结果 result 的末尾。");
+                //< __view.begin("").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            boolean exists = positions.containsKey(x); // 判断 positions 中有 x，把真假结果存入 exists。
+            //> __view.begin("exists").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).show().quiz("这一步 exists 成立吗？（是/否）", exists, "判断 positions 中有 x，把真假结果存入 exists。").step(UPDATE_VARIABLE, "判断 positions 中有 x，把真假结果存入 exists。" + "  " + "exists = " + TraceBuilder.print(exists));
+            //< __view.begin("").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).show().quiz("当前条件成立吗？（是/否）", cmd.equals("insert"), "判断 cmd 等于 “insert” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 cmd 等于 “insert” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("insert")));
+            if (cmd.equals("insert")) { // 判断 cmd 等于 “insert” 是否成立，决定是否进入这个分支。
+                //< __view.begin("").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).show().quiz("当前条件成立吗？（是/否）", !exists, "若 exists 为假，则令 positions[x] = []。").step(COMPARE, "若 exists 为假，则令 positions[x] = []。" + "  " + "条件 = " + TraceBuilder.print(!exists));
+                if (!exists) { // 若 exists 为假，则令 positions[x] = []。
+                    positions.put(x, new ArrayList<>()); // 为 positions[x] 单独创建空列表，避免与其他位置共享内容。
+                    //> __view.begin("positions").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).show().step(WRITE, "为 positions[x] 单独创建空列表，避免与其他位置共享内容。");
+                }
+                offsets.add(positions.get(x).size()); // 把 positions[x] 的长度追加到 offsets 的末尾。
+                //> __view.begin("offsets").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).show().step(WRITE, "把 positions[x] 的长度追加到 offsets 的末尾。");
+                positions.get(x).add(values.size()); // 把 values 的长度追加到 positions[x] 的末尾。
+                //> __view.begin("positions").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).show().step(WRITE, "把 values 的长度追加到 positions[x] 的末尾。");
+                values.add(x); // 把 x 压到 values 末端，保留之前的元素。
+                //> __view.begin("values").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).show().step(WRITE, "把 x 压到 values 末端，保留之前的元素。");
+                result.add(exists ? "false" : "true"); // 把当前项追加到 result 的末尾。
+                //> __view.begin("result").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).show().step(WRITE, "把当前项追加到 result 的末尾。");
+            } else { // 条件不成立，处理另一种情况。
+                //< __view.begin("").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).show().quiz("当前条件成立吗？（是/否）", exists, "若 exists 为真，则令 hole = positions[x] 的末项。").step(COMPARE, "若 exists 为真，则令 hole = positions[x] 的末项。" + "  " + "条件 = " + TraceBuilder.print(exists));
+                if (exists) { // 若 exists 为真，则令 hole = positions[x] 的末项。
+                    int hole = positions.get(x).getLast(); // 读取 positions[x] 的末项，把这个位置的值保存到 hole。
+                    //> __view.begin("hole").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).scalar("hole", hole).show().quiz("这一步 hole 的值是多少？", hole, "读取 positions[x] 的末项，把这个位置的值保存到 hole。").step(UPDATE_VARIABLE, "读取 positions[x] 的末项，把这个位置的值保存到 hole。" + "  " + "hole = " + TraceBuilder.print(hole));
+                    positions.get(x).removeLast(); // 移除 positions[x] 的最后一项，之前的顺序保持不变。
+                    //> __view.begin("positions").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).scalar("hole", hole).show().step(POP, "移除 positions[x] 的最后一项，之前的顺序保持不变。");
+                    //< __view.begin("").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).scalar("hole", hole).show().quiz("当前条件成立吗？（是/否）", hole != values.size() - 1, "若 hole 不等于 values 的长度-1，则令 moved = values 的末项。").step(COMPARE, "若 hole 不等于 values 的长度-1，则令 moved = values 的末项。" + "  " + "条件 = " + TraceBuilder.print(hole != values.size() - 1));
+                    if (hole != values.size() - 1) { // 若 hole 不等于 values 的长度-1，则令 moved = values 的末项。
+                        int moved = values.getLast(); // 读取 values 的末项，把这个位置的值保存到 moved。
+                        //> __view.begin("moved").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).scalar("hole", hole).scalar("moved", moved).show().quiz("这一步 moved 的值是多少？", moved, "读取 values 的末项，把这个位置的值保存到 moved。").step(UPDATE_VARIABLE, "读取 values 的末项，把这个位置的值保存到 moved。" + "  " + "moved = " + TraceBuilder.print(moved));
+                        int slot = offsets.getLast(); // 读取 offsets 的末项，把这个位置的值保存到 slot。
+                        //> __view.begin("slot").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).scalar("hole", hole).scalar("moved", moved).scalar("slot", slot).show().quiz("这一步 slot 的值是多少？", slot, "读取 offsets 的末项，把这个位置的值保存到 slot。").step(UPDATE_VARIABLE, "读取 offsets 的末项，把这个位置的值保存到 slot。" + "  " + "slot = " + TraceBuilder.print(slot));
+                        values.set(hole, moved); // 将 moved 写入 values[hole]，只改动这个位置。
+                        //> __view.begin("values").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values, "hole", hole).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).scalar("hole", hole).scalar("moved", moved).scalar("slot", slot).show().quiz("这一步 values[hole] 会变成多少？", values.get(hole), "将 moved 写入 values[hole]，只改动这个位置。").step(WRITE, "将 moved 写入 values[hole]，只改动这个位置。" + "  " + "values[hole] = " + TraceBuilder.print(values.get(hole)));
+                        offsets.set(hole, slot); // 将 slot 写入 offsets[hole]，只改动这个位置。
+                        //> __view.begin("offsets").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets, "hole", hole).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).scalar("hole", hole).scalar("moved", moved).scalar("slot", slot).show().quiz("这一步 offsets[hole] 会变成多少？", offsets.get(hole), "将 slot 写入 offsets[hole]，只改动这个位置。").step(WRITE, "将 slot 写入 offsets[hole]，只改动这个位置。" + "  " + "offsets[hole] = " + TraceBuilder.print(offsets.get(hole)));
+                        positions.get(moved).set(slot, hole); // 将 hole 写入 positions[moved][slot]，只改动这个位置。
+                        //> __view.begin("positions").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).scalar("hole", hole).scalar("moved", moved).scalar("slot", slot).show().quiz("这一步 positions[moved][slot] 会变成多少？", positions.get(moved).get(slot), "将 hole 写入 positions[moved][slot]，只改动这个位置。").step(WRITE, "将 hole 写入 positions[moved][slot]，只改动这个位置。" + "  " + "positions[moved][slot] = " + TraceBuilder.print(positions.get(moved).get(slot)));
+                    }
+                    values.removeLast(); // 移除 values 的最后一项，之前的顺序保持不变。
+                    //> __view.begin("values").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).scalar("hole", hole).show().step(POP, "移除 values 的最后一项，之前的顺序保持不变。");
+                    offsets.removeLast(); // 移除 offsets 的最后一项，之前的顺序保持不变。
+                    //> __view.begin("offsets").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).scalar("hole", hole).show().step(POP, "移除 offsets 的最后一项，之前的顺序保持不变。");
+                    //< __view.begin("").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).scalar("hole", hole).show().quiz("当前条件成立吗？（是/否）", positions.get(x).size() == 0, "若 positions[x] 为空，则移除 positions 的末项。").step(COMPARE, "若 positions[x] 为空，则移除 positions 的末项。" + "  " + "条件 = " + TraceBuilder.print(positions.get(x).size() == 0));
+                    if (positions.get(x).size() == 0) { // 若 positions[x] 为空，则移除 positions 的末项。
+                        positions.remove(x); // 从 positions 删除本轮处理的项。
+                        //> __view.begin("positions").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).scalar("hole", hole).show().step(DELETE, "从 positions 删除本轮处理的项。");
+                    }
+                }
+                result.add(exists ? "true" : "false"); // 把当前项追加到 result 的末尾。
+                //> __view.begin("result").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("exists", exists).show().step(WRITE, "把当前项追加到 result 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("ops", STACK, ops).lane("positions", HASH, positions).lane("values", ARRAY, values).lane("offsets", ARRAY, offsets).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

@@ -1,0 +1,59 @@
+name=分发糖果 · 双向扫描取较大值
+topics=贪心
+scene=先只看从左到右的分配，圈出仍违反右邻要求的人，再观察回扫怎样修正。
+format=输入一行整数评分，输出最少的糖果总数。相同评分之间没有大小要求。
+pre=从左往右能处理比左邻评分高的条件，从右往左能处理比右邻评分高的条件。每个位置取两者较大值。
+idea=从左向右满足左邻居约束，再从右向左补齐右邻居约束。每个人只取两侧要求中的较大值。
+proof=任何合法分法都不低于两次单向计算的下界。两个下界的逐点最大值同时满足两侧约束，整体也是最小的。
+vars=amounts 逐项保存左右约束共同要求的糖果数，i 标出扫描位置，total 合计各项。
+invariant=任何合法分法都不低于两次单向计算的下界。
+time=O(n)。左右各扫描一次。
+space=O(n)。存储逐人的糖果数量。
+boundary=最多 64 个评分，每项为 0 至 10000 的整数。空队列不需要糖果，连续等分可以各得一颗。
+mistakes=从右更新时需要保留左边已有的要求，不能直接用右侧数量加一覆盖。
+pitch=两个方向分别给出每个孩子必须达到的下限。取这两个下限中的较大值，就能同时满足邻居关系，而且没有多发。
+template=public int candy(int[] ratings) {\n    int n = ratings.length;\n    int[] amounts = new int[n];\n    Arrays.fill(amounts, 1);\n    for (int i = 1; i < n; ++i) {\n        if (ratings[i] > ratings[i - 1]) {\n            amounts[i] = amounts[i - 1] + 1;\n        }\n    }\n    int total = 0;\n    for (int i = n - 1; i > -1; --i) {\n        if (i + 1 < n && ratings[i] > ratings[i + 1]) {\n            amounts[i] = Math.max(amounts[i], amounts[i + 1] + 1);\n        }\n        total += amounts[i];\n    }\n    return total;\n}
+lc=135
+slug=candy
+difficulty=3
+case=1 0 2 => 5
+case=1 2 2 => 4
+case=1 2 3 2 1 0 => 13
+case=5 => 1
+case=5 4 3 2 => 10
+case=1 1 1 => 3
+case=[] => 0
+run=int[] ratings = in.ints(); in.check(0 <= ratings.length && ratings.length <= 64, "ratings 长度应在 0 到 64 之间。"); for (int item : ratings) {     in.check(0 <= item && item <= 10000, "ratings 每个值应在 0 至 10000 之间。"); } return s.candy(ratings);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int candy(int[] ratings) { // 双向扫描取较大值。从左向右满足左邻居约束，再从右向左补齐右邻居约束。每个人只取两侧要求中的较大值。
+        //< __view.begin("").lane("ratings", ARRAY, ratings).show().quiz("开始时 ratings 的长度是多少？", ratings.length, "先从输入确认 ratings 的范围，首个下标为 0。").step(START, "双向扫描取较大值。从左向右满足左邻居约束，再从右向左补齐右邻居约束。每个人只取两侧要求中的较大值。");
+        int n = ratings.length; // 用 n 记录 ratings 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("ratings", ARRAY, ratings).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 ratings 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 ratings 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] amounts = new int[n]; // 为 amounts 分配 n 个位置，初值均为 0。
+        //> __view.begin("amounts").lane("ratings", ARRAY, ratings).scalar("n", n).lane("amounts", ARRAY, amounts).show().step(UPDATE_VARIABLE, "为 amounts 分配 n 个位置，初值均为 0。");
+        Arrays.fill(amounts, 1); // 统一设置 amounts 的起始值。
+        //> __view.begin("amounts").lane("ratings", ARRAY, ratings).scalar("n", n).lane("amounts", ARRAY, amounts).show().step(WRITE, "统一设置 amounts 的起始值。");
+        for (int i = 1; i < n; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, n)。
+        //> __view.begin("").lane("ratings", ARRAY, ratings, "i", i).scalar("n", n).lane("amounts", ARRAY, amounts).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("ratings", ARRAY, ratings, "i", i, "i - 1", i - 1).scalar("n", n).lane("amounts", ARRAY, amounts).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", ratings[i] > ratings[i - 1], "判断 ratings[i] > ratings[i-1] 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 ratings[i] > ratings[i-1] 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(ratings[i] > ratings[i - 1]));
+            if (ratings[i] > ratings[i - 1]) { // 判断 ratings[i] > ratings[i-1] 是否成立，决定是否进入这个分支。
+                amounts[i] = amounts[i - 1] + 1; // 计算 amounts[i-1]+1，将结果写回 amounts[i]。
+                //> __view.begin("amounts").lane("ratings", ARRAY, ratings, "i", i).scalar("n", n).lane("amounts", ARRAY, amounts, "i", i, "i - 1", i - 1).scalar("i", i).show().quiz("这一步 amounts[i] 会变成多少？", amounts[i], "计算 amounts[i-1]+1，将结果写回 amounts[i]。").step(WRITE, "计算 amounts[i-1]+1，将结果写回 amounts[i]。" + "  " + "amounts[i] = " + TraceBuilder.print(amounts[i]));
+            }
+        }
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("ratings", ARRAY, ratings).scalar("n", n).lane("amounts", ARRAY, amounts).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int i = n - 1; i > -1; --i) { // 从 n-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("ratings", ARRAY, ratings, "i", i).scalar("n", n).lane("amounts", ARRAY, amounts).scalar("total", total).scalar("i", i).show().step(READ, "从 n-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("ratings", ARRAY, ratings, "i", i, "i + 1", i + 1).scalar("n", n).lane("amounts", ARRAY, amounts).scalar("total", total).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", i + 1 < n && ratings[i] > ratings[i + 1], "判断 i+1 < n 且 ratings[i] > ratings[i+1] 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 i+1 < n 且 ratings[i] > ratings[i+1] 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(i + 1 < n && ratings[i] > ratings[i + 1]));
+            if (i + 1 < n && ratings[i] > ratings[i + 1]) { // 判断 i+1 < n 且 ratings[i] > ratings[i+1] 是否成立，决定是否进入这个分支。
+                amounts[i] = Math.max(amounts[i], amounts[i + 1] + 1); // 将 amounts[i] 与 amounts[i+1]+1 比较，让 amounts[i] 保留较大值。
+                //> __view.begin("amounts").lane("ratings", ARRAY, ratings, "i", i).scalar("n", n).lane("amounts", ARRAY, amounts, "i", i, "i + 1", i + 1).scalar("total", total).scalar("i", i).show().quiz("这一步 amounts[i] 会变成多少？", amounts[i], "将 amounts[i] 与 amounts[i+1]+1 比较，让 amounts[i] 保留较大值。").step(WRITE, "将 amounts[i] 与 amounts[i+1]+1 比较，让 amounts[i] 保留较大值。" + "  " + "amounts[i] = " + TraceBuilder.print(amounts[i]));
+            }
+            total += amounts[i]; // 把本轮的 amounts[i] 累加到 total，保留之前的贡献。
+            //> __view.begin("total").lane("ratings", ARRAY, ratings, "i", i).scalar("n", n).lane("amounts", ARRAY, amounts, "i", i).scalar("total", total).scalar("i", i).show().quiz("这一步 total 的值是多少？", total, "把本轮的 amounts[i] 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 amounts[i] 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+        }
+        //< __view.begin("").lane("ratings", ARRAY, ratings).scalar("n", n).lane("amounts", ARRAY, amounts).scalar("total", total).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

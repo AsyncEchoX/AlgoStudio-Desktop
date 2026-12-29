@@ -1,0 +1,64 @@
+name=二叉树的层次遍历 II · 按深度收集后翻转
+topics=二叉树
+scene=从左侧最深叶子返回较浅的右分支，观察该节点会补在哪一个已建好的分组。
+format=输入树的层序序列，缺失位置用 null。输出由各层节点值组成的嵌套列表。
+pre=根的深度为零，孩子深度比父节点大一。按深度把节点放进不同列表，先访问左子树就能保持同层顺序。
+idea=按先根后左再右的次序递归，深度作为结果分组下标。第一次遇到某个深度就建立分组，最后将深度顺序翻转。
+proof=对同一层任意两个节点，它们的首次分叉处一定先访问左子树。因此同深度节点按递归访问顺序追加正好从左到右。
+vars=depth 为当前 node 指定所属层，ans 先按从上到下的顺序分组，最后再把底层放到前面。
+invariant=对同一层任意两个节点，它们的首次分叉处一定先访问左子树。
+time=O(n)。每个节点访问一次。
+space=O(h)。调用栈与树高同阶。
+boundary=按层序最多输入 63 个位置。空树结果为空列表。层内以左侧节点优先，仅组间顺序颠倒。
+mistakes=每次到达新深度只创建一组，已有组不能被后来的节点覆盖。
+pitch=我把深度作为分组编号，先左后右访问让同一层自然有序。全部分组收集完毕后再改变层次方向。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<List<Integer>> levelOrderBottom(TreeNode root) {\n    List<List<Integer>> ans = new ArrayList<>();\n    visit(root, 0, ans);\n    Collections.reverse(ans);\n    return ans;\n}\n\nprivate void visit(TreeNode node, int depth, List<List<Integer>> ans) {\n    if (node == null) {\n        return;\n    }\n    if (ans.size() == depth) {\n        ans.add(new ArrayList<>());\n    }\n    ans.get(depth).add(node.val);\n    visit(node.left, depth + 1, ans);\n    visit(node.right, depth + 1, ans);\n    return;\n}
+lc=107
+slug=binary-tree-level-order-traversal-ii
+difficulty=2
+case=3 9 20 null null 15 7 => [[15, 7], [9, 20], [3]]
+case=1 => [[1]]
+case=[] => []
+case=1 2 null 3 => [[3], [2], [1]]
+case=1 2 3 4 null null 5 => [[4, 5], [2, 3], [1]]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); return s.levelOrderBottom(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<List<Integer>> levelOrderBottom(TreeNode root) { // 按深度收集后翻转。按先根后左再右的次序递归，深度作为结果分组下标。第一次遇到某个深度就建立分组，最后将深度顺序翻转。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "按深度收集后翻转。按先根后左再右的次序递归，深度作为结果分组下标。第一次遇到某个深度就建立分组，最后将深度顺序翻转。");
+        List<List<Integer>> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").node("root", root).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        //< __view.begin("").node("root", root).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。");
+        visit(root, 0, ans); // 进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。
+        Collections.reverse(ans); // 反转 ans 的元素顺序，把末端转到开头。
+        //> __view.begin("ans").node("root", root).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "反转 ans 的元素顺序，把末端转到开头。");
+        //< __view.begin("").node("root", root).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }
+
+    private void visit(TreeNode node, int depth, List<List<Integer>> ans) { // 调用 visit，这一层使用独立的参数 node, depth, ans。
+        //< t.enter("visit", String.valueOf(node) + ", " + String.valueOf(depth)); __view.begin("").node("node", node).scalar("depth", depth).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 visit 对应的子问题。"); __view.begin("").node("node", node).scalar("depth", depth).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则结束这次调用。").step(COMPARE, "若 node 为空，则结束这次调用。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则结束这次调用。
+            //< __view.begin("").node("node", node).scalar("depth", depth).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "node 为空，结束这一分支，回到调用处。");
+            return; // node 为空，结束这一分支，回到调用处。
+        }
+        //< __view.begin("").node("node", node).scalar("depth", depth).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", ans.size() == depth, "若 ans 的长度等于 depth，则把 [] 加入 ans。").step(COMPARE, "若 ans 的长度等于 depth，则把 [] 加入 ans。" + "  " + "条件 = " + TraceBuilder.print(ans.size() == depth));
+        if (ans.size() == depth) { // 若 ans 的长度等于 depth，则把 [] 加入 ans。
+            ans.add(new ArrayList<>()); // 将 [] 追加到结果 ans 的末尾。
+            //> __view.begin("ans").node("node", node).scalar("depth", depth).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "将 [] 追加到结果 ans 的末尾。");
+        }
+        ans.get(depth).add(node.val); // 将 node 的值存入 ans 中深度为 depth 的那一层。
+        //> __view.begin("ans").node("node", node).scalar("depth", depth).lane("ans", RESULT, ans, "depth", depth).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "将 node 的值存入 ans 中深度为 depth 的那一层。");
+        //< __view.begin("").node("node", node).scalar("depth", depth).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入左子树，处理完后回到当前节点。");
+        visit(node.left, depth + 1, ans); // 进入左子树，处理完后回到当前节点。
+        //< __view.begin("").node("node", node).scalar("depth", depth).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入右子树，处理完后回到当前节点。");
+        visit(node.right, depth + 1, ans); // 进入右子树，处理完后回到当前节点。
+        //< __view.begin("").node("node", node).scalar("depth", depth).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

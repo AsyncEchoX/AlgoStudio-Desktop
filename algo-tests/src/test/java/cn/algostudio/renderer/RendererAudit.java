@@ -20,12 +20,31 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Standalone JavaFX regression entry point. Never starts a Stage or shares the UI test process.
  * Draws every example, including reverse playback and interruptions, using the production renderer.
  */
 public final class RendererAudit {
+    private static volatile long lastSnapshot;
+
+    private static String awaitReport(FutureTask<String> task) throws Exception {
+        // The number of frames varies widely by lesson. Keep a slow but progressing
+        // software renderer alive, and fail promptly if it stops producing snapshots.
+        long started = System.nanoTime();
+        for (;;) {
+            try {
+                return task.get(5, TimeUnit.MINUTES);
+            } catch (TimeoutException stillRunning) {
+                long now = System.nanoTime();
+                if (now - lastSnapshot > TimeUnit.MINUTES.toNanos(10))
+                    throw new TimeoutException("No renderer snapshot in ten minutes");
+                if (now - started > TimeUnit.HOURS.toNanos(6))
+                    throw new TimeoutException("Renderer audit exceeded six hours");
+            }
+        }
+    }
     private record Surface(String title, int width, int height, boolean bars, int graphView,
                            boolean light, boolean beige) {}
 
@@ -132,6 +151,7 @@ public final class RendererAudit {
     private void snapshot() {
         canvas.snapshot(null, image);
         counts.snapshots++;
+        lastSnapshot = System.nanoTime();
     }
 
     private void sample(Lesson lesson, Example example, int index) throws Exception {
@@ -164,10 +184,15 @@ public final class RendererAudit {
 
     private void sweep() {
         try {
+            int courses = 0;
             for (Lesson lesson : Catalog.all()) {
                 int i = 0;
                 if (lesson.examples().isEmpty()) throw new AssertionError(lesson.id() + " 缺少样例");
                 for (Example example : lesson.examples()) sample(lesson, example, ++i);
+                if (++courses % 50 == 0 || courses == Catalog.all().size()) {
+                    System.out.printf("Rendered %dx%d, %d/%d courses, %d samples, %d frames%n",
+                            surface.width, surface.height, courses, Catalog.all().size(), counts.samples, counts.frames);
+                }
             }
         } catch (Throwable problem) {
             throw new AssertionError(surface.title + " " + surface.width + "×" + surface.height + "，" + context, problem);
@@ -203,9 +228,10 @@ public final class RendererAudit {
         Path file = Path.of(args.length == 0 ? "build/reports/renderer-audit.txt" : args[0]).toAbsolutePath();
         Files.createDirectories(file.getParent());
         var task = new FutureTask<>(RendererAudit::audit);
+        lastSnapshot = System.nanoTime();
         Platform.startup(task);
         try {
-            String report = task.get(10, TimeUnit.MINUTES);
+            String report = awaitReport(task);
             Files.writeString(file, report, StandardCharsets.UTF_8);
             // Windows can select a legacy console charset for the JavaExec child process.
             System.out.write(report.getBytes(StandardCharsets.UTF_8));

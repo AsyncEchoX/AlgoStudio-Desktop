@@ -1,0 +1,59 @@
+name=加油站 · 逐站试走一圈
+topics=贪心
+scene=固定起点走到第一次油量不足的位置，再换起点，比较两次失败前走过几站。
+format=第一行输入每站可加油量 gas，第二行输入到下一站的耗油量 cost。两行等长，数值非负。输出空油箱出发能绕行一圈的起点下标，无法完成或输入为空返回 −1。
+pre=先选一个候选起点，按环形顺序逐站加油、扣费。任何一站余额变负就能排除这次起点。
+idea=按站号从小到大尝试起点，油量变负就换下一站，成功走满一圈就返回。
+proof=起点固定时油量的变化完全由沿途的差值决定，任一前缀为负便说明该起点失败。
+vars=start 选定起点，pos 是本次到达的站，tank 记录油量余额，steps 统计成功走过的路段。
+invariant=起点固定时油量的变化完全由沿途的差值决定，任一前缀为负便说明该起点失败。
+time=O(n²)。每个起点最多尝试 n 步。
+space=O(1)。油量与位置。
+boundary=两行分别给出加油量和耗油量，长度相同，每行至多 128 个非负 32 位整数。编号从 0 开始，油量恰好耗尽时仍可到站。两行都是 [] 时返回 -1。
+mistakes=到站后先加油再支付路费，最后一站返回第一站也要付出对应油量。
+pitch=我从每个候选站独立模拟，沿途油量只要有一次为负就不能继续。这个直接判定适合用小规模输入核对贪心选出的起点。
+template=public int canCompleteCircuit(int[] gas, int[] cost) {\n    int n = gas.length;\n    for (int start = 0; start < n; ++start) {\n        long tank = (long) 0;\n        int steps = 0;\n        while (steps < n) {\n            int pos = (start + steps) % n;\n            tank += (long) gas[pos] - cost[pos];\n            if (tank < 0) {\n                break;\n            }\n            steps += 1;\n        }\n        if (steps == n) {\n            return start;\n        }\n    }\n    return -1;\n}
+lc=134
+slug=gas-station
+difficulty=2
+case=1 2 3 4 5|3 4 5 1 2 => 3
+case=2 3 4|3 4 3 => -1
+case=0|0 => 0
+case=2147483647 2147483647 0|0 0 1 => 0
+case=[]|[] => -1
+run=int[] gas = in.ints(); int[] cost = in.ints(); in.check(0 <= gas.length && gas.length <= 128, "gas 长度应在 0 到 128 之间。"); for (int item : gas) {     in.check(0 <= item && item <= 2147483647, "gas 每个值应在 0 至 2147483647 之间。"); } in.check(0 <= cost.length && cost.length <= 128, "cost 长度应在 0 到 128 之间。"); for (int item : cost) {     in.check(0 <= item && item <= 2147483647, "cost 每个值应在 0 至 2147483647 之间。"); } in.check(gas.length == cost.length, "两行的站数须相同。"); return s.canCompleteCircuit(gas, cost);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int canCompleteCircuit(int[] gas, int[] cost) { // 逐站试走一圈。按站号从小到大尝试起点，油量变负就换下一站，成功走满一圈就返回。
+        //< __view.begin("").lane("gas", ARRAY, gas).lane("cost", DP, cost).show().quiz("开始时 gas 的长度是多少？", gas.length, "先从输入确认 gas 的范围，首个下标为 0。").step(START, "逐站试走一圈。按站号从小到大尝试起点，油量变负就换下一站，成功走满一圈就返回。");
+        int n = gas.length; // 用 n 记录 gas 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("gas", ARRAY, gas).lane("cost", DP, cost).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 gas 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 gas 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        for (int start = 0; start < n; ++start) { // start 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("gas", ARRAY, gas, "start", start).lane("cost", DP, cost).scalar("n", n).scalar("start", start).show().step(READ, "start 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "start = " + TraceBuilder.print(start));
+            long tank = (long) 0; // 令 tank 取值 0。
+            //> __view.begin("tank").lane("gas", ARRAY, gas, "start", start).lane("cost", DP, cost).scalar("n", n).scalar("start", start).scalar("tank", tank).show().quiz("这一步 tank 的值是多少？", tank, "令 tank 取值 0。").step(UPDATE_VARIABLE, "令 tank 取值 0。" + "  " + "tank = " + TraceBuilder.print(tank));
+            int steps = 0; // 将 steps 置为 0，从这个基准开始统计。
+            //> __view.begin("steps").lane("gas", ARRAY, gas, "start", start).lane("cost", DP, cost).scalar("n", n).scalar("start", start).scalar("tank", tank).scalar("steps", steps).show().step(UPDATE_VARIABLE, "将 steps 置为 0，从这个基准开始统计。" + "  " + "steps = " + TraceBuilder.print(steps));
+            while (steps < n) { // 只要 steps < n，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("gas", ARRAY, gas, "start", start).lane("cost", DP, cost).scalar("n", n).scalar("start", start).scalar("tank", tank).scalar("steps", steps).show().step(ENTER_LOOP, "只要 steps < n，就继续循环。每轮开始前重新判断。");
+                int pos = (start + steps) % n; // 求 start+steps 除以 n 的余数，存入 pos。
+                //> __view.begin("pos").lane("gas", ARRAY, gas, "start", start, "pos", pos).lane("cost", DP, cost).scalar("n", n).scalar("start", start).scalar("tank", tank).scalar("steps", steps).scalar("pos", pos).show().step(MOVE_POINTER, "求 start+steps 除以 n 的余数，存入 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+                tank += (long) gas[pos] - cost[pos]; // 记入本次补给和路费。
+                //> __view.begin("tank").lane("gas", ARRAY, gas, "pos", pos, "start", start).lane("cost", DP, cost, "pos", pos).scalar("n", n).scalar("start", start).scalar("tank", tank).scalar("steps", steps).scalar("pos", pos).show().quiz("这一步 tank 的值是多少？", tank, "记入本次补给和路费。").step(UPDATE_VARIABLE, "记入本次补给和路费。" + "  " + "tank = " + TraceBuilder.print(tank));
+                //< __view.begin("").lane("gas", ARRAY, gas, "start", start, "pos", pos).lane("cost", DP, cost).scalar("n", n).scalar("start", start).scalar("tank", tank).scalar("steps", steps).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", tank < 0, "若 tank < 0，则结束当前循环。").step(COMPARE, "若 tank < 0，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(tank < 0));
+                if (tank < 0) { // 若 tank < 0，则结束当前循环。
+                    //< __view.begin("").lane("gas", ARRAY, gas, "start", start, "pos", pos).lane("cost", DP, cost).scalar("n", n).scalar("start", start).scalar("tank", tank).scalar("steps", steps).scalar("pos", pos).show().step(PRUNE, "tank < 0，结束最内层循环。");
+                    break; // tank < 0，结束最内层循环。
+                }
+                steps += 1; // 将 steps 增加 1。
+                //> __view.begin("steps").lane("gas", ARRAY, gas, "start", start, "pos", pos).lane("cost", DP, cost).scalar("n", n).scalar("start", start).scalar("tank", tank).scalar("steps", steps).scalar("pos", pos).show().quiz("这一步 steps 的值是多少？", steps, "将 steps 增加 1。").step(UPDATE_VARIABLE, "将 steps 增加 1。" + "  " + "steps = " + TraceBuilder.print(steps));
+            }
+            //< __view.begin("").lane("gas", ARRAY, gas, "start", start).lane("cost", DP, cost).scalar("n", n).scalar("start", start).scalar("tank", tank).scalar("steps", steps).show().quiz("当前条件成立吗？（是/否）", steps == n, "若 steps 等于 n，则返回 start。").step(COMPARE, "若 steps 等于 n，则返回 start。" + "  " + "条件 = " + TraceBuilder.print(steps == n));
+            if (steps == n) { // 若 steps 等于 n，则返回 start。
+                //< __view.begin("").lane("gas", ARRAY, gas, "start", start).lane("cost", DP, cost).scalar("n", n).scalar("start", start).scalar("tank", tank).scalar("steps", steps).show().step(RETURN_FUNCTION, "steps 等于 n，直接返回 start，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(start));
+                return start; // steps 等于 n，直接返回 start，不再执行后面的步骤。
+            }
+        }
+        //< __view.begin("").lane("gas", ARRAY, gas).lane("cost", DP, cost).scalar("n", n).show().step(RETURN_FUNCTION, "这条分支没有找到可用结果，返回 −1。" + "  " + "返回值 = " + TraceBuilder.print(-1));
+        return -1; // 这条分支没有找到可用结果，返回 −1。
+    }

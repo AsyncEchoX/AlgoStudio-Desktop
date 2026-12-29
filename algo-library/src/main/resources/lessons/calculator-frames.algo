@@ -1,0 +1,93 @@
+name=基本计算器 · 保存括号外部分和
+topics=栈队列与堆,字符串
+scene=在最内层右括号处停下，写出栈中的外层结果，以及接下来要合并的数。
+format=输入一行算式，输出一个整数。允许括号嵌套，例如 -(2 - 5)。
+pre=读到 9−( 时，先把已算出的 9 和减号压栈。括号内可以从零重新累加，出栈时再合并。
+idea=遇到左括号时保存外层的结果与待用符号，先独立算出括号里的值。遇到右括号再合并。
+proof=每个括号层的部分和只包含该层已完成的项，子层的值在右括号处作为一个带符号的整体加入父层。
+vars=saved 保存进入括号前的部分和与符号。total 只结算当前层，value 是接下来要按 sign 合入的数。
+invariant=每个括号层的部分和只包含该层已完成的项，子层的值在右括号处作为一个带符号的整体加入父层。
+time=O(n)。每个数字和括号只消费一次。
+space=O(h)。每层暂存部分和及符号。
+boundary=算式长度不超过 100，每个非负数字块不超过七位。可包含一元负号，输入必须符合题目语法。
+mistakes=左括号后要重置局部和与符号，右括号后要把已用过的符号清掉。
+pitch=我把括号内看成一个暂时独立的表达式。遇到右括号后把它当成一个数，带上之前保存的符号接回外层。
+template=public int calculate(String expr) {\n    List<Integer> saved = new ArrayList<>();\n    int total = 0;\n    int sign = 1;\n    int i = 0;\n    while (i < expr.length()) {\n        char token = expr.charAt(i);\n        if (token == '(') {\n            saved.add(total);\n            saved.add(sign);\n            total = 0;\n            sign = 1;\n        }\n        if (token == ')') {\n            total *= saved.getLast();\n            saved.removeLast();\n            total += saved.getLast();\n            saved.removeLast();\n            sign = 1;\n        }\n        if (token == '-') {\n            sign = -sign;\n        }\n        if ((token >= '0' && token <= '9')) {\n            int value = 0;\n            while (i < expr.length() && (expr.charAt(i) >= '0' && expr.charAt(i) <= '9')) {\n                value = value * 10 + (expr.charAt(i) - '0');\n                i += 1;\n            }\n            total += sign * value;\n            sign = 1;\n        } else {\n            i += 1;\n        }\n    }\n    return total;\n}
+lc=224
+slug=basic-calculator
+difficulty=3
+case=1-(2-3)+4 => 6
+case=-(3 + 2) => -5
+case=12 + 4 - 7 => 9
+case=1-(-2) => 3
+case=(1+(4+5+2)-3)+(6+8) => 23
+case=0 => 0
+run=String expr = in.line(); in.check(0 <= expr.length() && expr.length() <= 100, "expr 长度应在 0 到 100 之间。"); for (char symbol : expr.toCharArray()) {     in.check("0123456789 +-()".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } int depth = 0; boolean want = true; int digits = 0; for (char token : expr.toCharArray()) {     if (token == ' ') {         if (digits > 0) {             digits = -1;         }         continue;     }     if ((token >= '0' && token <= '9')) {         in.check(want || digits > 0, "相邻数字中间不能断开。");         digits = Math.max(0, digits) + 1;         in.check(digits <= 7, "每个数最多七位。");         want = false;     } else {         digits = 0;         if (token == '(') {             in.check(want, "左括号前需要运算符。");             depth += 1;         } else {             if (token == ')') {                 in.check(depth > 0 && !want, "右括号缺少匹配。");                 depth -= 1;             } else {                 in.check(!want || token == '-', "一元符号只接受负号。");                 want = true;             }         }     } } in.check(depth == 0 && !want, "请补全表达式。"); return s.calculate(expr);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int calculate(String expr) { // 保存括号外部分和。遇到左括号时保存外层的结果与待用符号，先独立算出括号里的值。遇到右括号再合并。
+        //< __view.begin("").lane("expr", STRING, expr).show().quiz("开始时 expr 的长度是多少？", expr.length(), "先从输入确认 expr 的范围，首个下标为 0。").step(START, "保存括号外部分和。遇到左括号时保存外层的结果与待用符号，先独立算出括号里的值。遇到右括号再合并。");
+        List<Integer> saved = new ArrayList<>(); // 建立空的 saved，按加入顺序保存元素。
+        //> __view.begin("saved").lane("expr", STRING, expr).lane("saved", STACK, saved).show().step(UPDATE_VARIABLE, "建立空的 saved，按加入顺序保存元素。");
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("expr", STRING, expr).lane("saved", STACK, saved).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        int sign = 1; // 令 sign 取值 1。
+        //> __view.begin("sign").lane("expr", STRING, expr).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).show().step(UPDATE_VARIABLE, "令 sign 取值 1。" + "  " + "sign = " + TraceBuilder.print(sign));
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        while (i < expr.length()) { // 只要 i < expr 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).show().step(ENTER_LOOP, "只要 i < expr 的长度，就继续循环。每轮开始前重新判断。");
+            char token = expr.charAt(i); // 读取 expr[i]，把这个位置的值保存到 token。
+            //> __view.begin("token").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().step(UPDATE_VARIABLE, "读取 expr[i]，把这个位置的值保存到 token。" + "  " + "token = " + TraceBuilder.print(token));
+            //< __view.begin("").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().quiz("当前条件成立吗？（是/否）", token == '(', "若 token 等于 “(”，则把 total 加入 saved。").step(COMPARE, "若 token 等于 “(”，则把 total 加入 saved。" + "  " + "条件 = " + TraceBuilder.print(token == '('));
+            if (token == '(') { // 若 token 等于 “(”，则把 total 加入 saved。
+                saved.add(total); // 把 total 追加到 saved 的末尾。
+                //> __view.begin("saved").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().step(PUSH, "把 total 追加到 saved 的末尾。");
+                saved.add(sign); // 把 sign 追加到 saved 的末尾。
+                //> __view.begin("saved").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().step(PUSH, "把 sign 追加到 saved 的末尾。");
+                total = 0; // 将 total 置为 0，从这个基准开始统计。
+                //> __view.begin("total").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+                sign = 1; // 令 sign 取值 1。
+                //> __view.begin("sign").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().step(UPDATE_VARIABLE, "令 sign 取值 1。" + "  " + "sign = " + TraceBuilder.print(sign));
+            }
+            //< __view.begin("").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().quiz("当前条件成立吗？（是/否）", token == ')', "判断 token 等于 “)” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 token 等于 “)” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(token == ')'));
+            if (token == ')') { // 判断 token 等于 “)” 是否成立，决定是否进入这个分支。
+                total *= saved.getLast(); // 将 total 乘以 saved 的末项，保存新的乘积。
+                //> __view.begin("total").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().quiz("这一步 total 的值是多少？", total, "将 total 乘以 saved 的末项，保存新的乘积。").step(UPDATE_VARIABLE, "将 total 乘以 saved 的末项，保存新的乘积。" + "  " + "total = " + TraceBuilder.print(total));
+                saved.removeLast(); // 移除 saved 的最后一项，之前的顺序保持不变。
+                //> __view.begin("saved").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().step(POP, "移除 saved 的最后一项，之前的顺序保持不变。");
+                total += saved.getLast(); // 把本轮的 saved 的末项累加到 total，保留之前的贡献。
+                //> __view.begin("total").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().quiz("这一步 total 的值是多少？", total, "把本轮的 saved 的末项累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 saved 的末项累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                saved.removeLast(); // 移除 saved 的最后一项，之前的顺序保持不变。
+                //> __view.begin("saved").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().step(POP, "移除 saved 的最后一项，之前的顺序保持不变。");
+                sign = 1; // 令 sign 取值 1。
+                //> __view.begin("sign").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().step(UPDATE_VARIABLE, "令 sign 取值 1。" + "  " + "sign = " + TraceBuilder.print(sign));
+            }
+            //< __view.begin("").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().quiz("当前条件成立吗？（是/否）", token == '-', "若 token 等于 “-”，则令 sign = -sign。").step(COMPARE, "若 token 等于 “-”，则令 sign = -sign。" + "  " + "条件 = " + TraceBuilder.print(token == '-'));
+            if (token == '-') { // 若 token 等于 “-”，则令 sign = -sign。
+                sign = -sign; // 令 sign 取值 -sign。
+                //> __view.begin("sign").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().quiz("这一步 sign 的值是多少？", sign, "令 sign 取值 -sign。").step(UPDATE_VARIABLE, "令 sign 取值 -sign。" + "  " + "sign = " + TraceBuilder.print(sign));
+            }
+            //< __view.begin("").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().quiz("当前条件成立吗？（是/否）", (token >= '0' && token <= '9'), "条件成立时，令 value = 0。").step(COMPARE, "条件成立时，令 value = 0。" + "  " + "条件 = " + TraceBuilder.print((token >= '0' && token <= '9')));
+            if ((token >= '0' && token <= '9')) { // 条件成立时，令 value = 0。
+                int value = 0; // 令 value 取值 0。
+                //> __view.begin("value").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).scalar("value", value).show().step(UPDATE_VARIABLE, "令 value 取值 0。" + "  " + "value = " + TraceBuilder.print(value));
+                while (i < expr.length() && (expr.charAt(i) >= '0' && expr.charAt(i) <= '9')) { // 当循环条件仍然成立时，继续处理当前状态。
+                //> __view.begin("").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).scalar("value", value).show().step(ENTER_LOOP, "当循环条件仍然成立时，继续处理当前状态。");
+                    value = value * 10 + (expr.charAt(i) - '0'); // 用 value×10+expr[i] 的数值计算新的 value。
+                    //> __view.begin("value").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "用 value×10+expr[i] 的数值计算新的 value。").step(UPDATE_VARIABLE, "用 value×10+expr[i] 的数值计算新的 value。" + "  " + "value = " + TraceBuilder.print(value));
+                    i += 1; // 将 i 向后移动一位，检查下一个位置。
+                    //> __view.begin("i").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).scalar("value", value).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                }
+                total += sign * value; // 把本轮的 sign×value 累加到 total，保留之前的贡献。
+                //> __view.begin("total").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).scalar("value", value).show().quiz("这一步 total 的值是多少？", total, "把本轮的 sign×value 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 sign×value 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                sign = 1; // 令 sign 取值 1。
+                //> __view.begin("sign").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).scalar("value", value).show().step(UPDATE_VARIABLE, "令 sign 取值 1。" + "  " + "sign = " + TraceBuilder.print(sign));
+            } else { // 条件不成立，处理另一种情况。
+                i += 1; // 将 i 向后移动一位，检查下一个位置。
+                //> __view.begin("i").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).scalar("token", token).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            }
+        }
+        //< __view.begin("").lane("expr", STRING, expr, "i", i).lane("saved", STACK, saved).scalar("total", total).scalar("sign", sign).scalar("i", i).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

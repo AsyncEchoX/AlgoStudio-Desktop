@@ -1,0 +1,97 @@
+name=对角线遍历 · 碰到边界换向
+topics=数组与双指针
+scene=尝试单行、单列和长方形矩阵，找出同时触及两个边界时应该优先走的方向。
+format=输入一行矩阵，分号分行，行内用空格分隔。输出斜向遍历所得的一维数组。
+pre=向右上走时行号减一、列号加一。到达顶边或右边后，下一步先沿边走一格，再换到左下方向。
+idea=直接维护当前行、列与方向。向右上移动时优先检查右边界，再检查上边界。反向时对称处理。
+proof=斜向移动保持行列和不变。到边界后向下或向右一步使行列和增加一，且恰好落在下一斜线的端点。
+vars=i 与 j 表示当前位置，up 决定下一步往右上还是左下，p 标记 ans 中下一处写入点。
+invariant=斜向移动保持行列和不变。
+time=O(mn)。每次前进一个位置。
+space=O(1)。记录行列和方向。
+boundary=行数和列数各为 1 到 8，每项为 −1000 至 1000 的整数。矩阵不必是正方形。
+mistakes=到达右上角时应向下走，到达左下角时应向右走。边界判断顺序决定角落是否越界。
+pitch=我只维护坐标和当前方向。走到角落时先检查会让下一步越界的那一侧，再切到下一条对角线，每格只输出一次。
+template=public int[] findDiagonalOrder(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int i = 0;\n    int j = 0;\n    boolean up = true;\n    int[] ans = new int[m * n];\n    for (int p = 0; p < m * n; ++p) {\n        ans[p] = grid[i][j];\n        if (p + 1 == m * n) {\n            break;\n        }\n        if (up) {\n            if (j == n - 1) {\n                i += 1;\n                up = false;\n            } else {\n                if (i == 0) {\n                    j += 1;\n                    up = false;\n                } else {\n                    i -= 1;\n                    j += 1;\n                }\n            }\n        } else {\n            if (i == m - 1) {\n                j += 1;\n                up = true;\n            } else {\n                if (j == 0) {\n                    i += 1;\n                    up = true;\n                } else {\n                    i += 1;\n                    j -= 1;\n                }\n            }\n        }\n    }\n    return ans;\n}
+lc=498
+slug=diagonal-traverse
+difficulty=2
+case=1 2 3;4 5 6;7 8 9 => [1, 2, 4, 7, 5, 3, 6, 8, 9]
+case=1 2;3 4 => [1, 2, 3, 4]
+case=8;7;6 => [8, 7, 6]
+case=1 2 3;4 5 6 => [1, 2, 4, 5, 3, 6]
+case=2 => [2]
+run=int[][] grid = in.grid(); in.check(1 <= grid.length && grid.length <= 8, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 8, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(-1000 <= cell && cell <= 1000, "请检查矩阵中的值。");     } } return s.findDiagonalOrder(grid);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] findDiagonalOrder(int[][] grid) { // 碰到边界换向。直接维护当前行、列与方向。向右上移动时优先检查右边界，再检查上边界。反向时对称处理。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "碰到边界换向。直接维护当前行、列与方向。向右上移动时优先检查右边界，再检查上边界。反向时对称处理。");
+        int m = grid.length; // 记录矩阵的行数 m，用它限制纵向下标。
+        //> __view.begin("m").grid("grid", grid).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "记录矩阵的行数 m，用它限制纵向下标。").step(UPDATE_VARIABLE, "记录矩阵的行数 m，用它限制纵向下标。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = grid[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("grid", grid).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        int j = 0; // 令 j 从 0 开始，准备处理第一个位置。
+        //> __view.begin("j").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "令 j 从 0 开始，准备处理第一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        boolean up = true; // 令 up 取值真。
+        //> __view.begin("up").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).show().step(UPDATE_VARIABLE, "令 up 取值真。" + "  " + "up = " + TraceBuilder.print(up));
+        int[] ans = new int[m * n]; // 为 ans 分配 m×n 个位置，初值均为 0。
+        //> __view.begin("ans").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "为 ans 分配 m×n 个位置，初值均为 0。");
+        for (int p = 0; p < m * n; ++p) { // p 从 0 开始逐一递增，取值范围是 [0, m×n)。
+        //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().step(READ, "p 从 0 开始逐一递增，取值范围是 [0, m×n)。" + "  " + "p = " + TraceBuilder.print(p));
+            ans[p] = grid[i][j]; // 读取 grid[i][j]，把这个位置的值保存到 ans[p]。
+            //> __view.begin("ans").grid("grid", grid, i, j).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans, "p", p).scalar("p", p).show().quiz("这一步 ans[p] 会变成多少？", ans[p], "读取 grid[i][j]，把这个位置的值保存到 ans[p]。").step(WRITE, "读取 grid[i][j]，把这个位置的值保存到 ans[p]。" + "  " + "ans[p] = " + TraceBuilder.print(ans[p]));
+            //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().quiz("当前条件成立吗？（是/否）", p + 1 == m * n, "若 p+1 等于 m×n，则结束当前循环。").step(COMPARE, "若 p+1 等于 m×n，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(p + 1 == m * n));
+            if (p + 1 == m * n) { // 若 p+1 等于 m×n，则结束当前循环。
+                //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().step(PRUNE, "p+1 等于 m×n，结束最内层循环。");
+                break; // p+1 等于 m×n，结束最内层循环。
+            }
+            //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().quiz("当前条件成立吗？（是/否）", up, "判断 up 为真是否成立，决定是否进入这个分支。").step(COMPARE, "判断 up 为真是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(up));
+            if (up) { // 判断 up 为真是否成立，决定是否进入这个分支。
+                //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().quiz("当前条件成立吗？（是/否）", j == n - 1, "若 j 等于 n-1，则把 1 加到 i。").step(COMPARE, "若 j 等于 n-1，则把 1 加到 i。" + "  " + "条件 = " + TraceBuilder.print(j == n - 1));
+                if (j == n - 1) { // 若 j 等于 n-1，则把 1 加到 i。
+                    i += 1; // 将 i 向后移动一位，检查下一个位置。
+                    //> __view.begin("i").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                    up = false; // 令 up 取值假。
+                    //> __view.begin("up").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().step(UPDATE_VARIABLE, "令 up 取值假。" + "  " + "up = " + TraceBuilder.print(up));
+                } else { // 条件不成立，处理另一种情况。
+                    //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().quiz("当前条件成立吗？（是/否）", i == 0, "若 i 等于 0，则把 1 加到 j。").step(COMPARE, "若 i 等于 0，则把 1 加到 j。" + "  " + "条件 = " + TraceBuilder.print(i == 0));
+                    if (i == 0) { // 若 i 等于 0，则把 1 加到 j。
+                        j += 1; // 将 j 向后移动一位，检查下一个位置。
+                        //> __view.begin("j").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                        up = false; // 令 up 取值假。
+                        //> __view.begin("up").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().step(UPDATE_VARIABLE, "令 up 取值假。" + "  " + "up = " + TraceBuilder.print(up));
+                    } else { // 条件不成立，处理另一种情况。
+                        i -= 1; // 将 i 向前移动一位，回到上一个位置。
+                        //> __view.begin("i").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().step(MOVE_POINTER, "将 i 向前移动一位，回到上一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                        j += 1; // 将 j 向后移动一位，检查下一个位置。
+                        //> __view.begin("j").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                    }
+                }
+            } else { // 条件不成立，处理另一种情况。
+                //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().quiz("当前条件成立吗？（是/否）", i == m - 1, "若 i 等于 m-1，则把 1 加到 j。").step(COMPARE, "若 i 等于 m-1，则把 1 加到 j。" + "  " + "条件 = " + TraceBuilder.print(i == m - 1));
+                if (i == m - 1) { // 若 i 等于 m-1，则把 1 加到 j。
+                    j += 1; // 将 j 向后移动一位，检查下一个位置。
+                    //> __view.begin("j").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                    up = true; // 令 up 取值真。
+                    //> __view.begin("up").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().step(UPDATE_VARIABLE, "令 up 取值真。" + "  " + "up = " + TraceBuilder.print(up));
+                } else { // 条件不成立，处理另一种情况。
+                    //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().quiz("当前条件成立吗？（是/否）", j == 0, "若 j 等于 0，则把 1 加到 i。").step(COMPARE, "若 j 等于 0，则把 1 加到 i。" + "  " + "条件 = " + TraceBuilder.print(j == 0));
+                    if (j == 0) { // 若 j 等于 0，则把 1 加到 i。
+                        i += 1; // 将 i 向后移动一位，检查下一个位置。
+                        //> __view.begin("i").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                        up = true; // 令 up 取值真。
+                        //> __view.begin("up").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().step(UPDATE_VARIABLE, "令 up 取值真。" + "  " + "up = " + TraceBuilder.print(up));
+                    } else { // 条件不成立，处理另一种情况。
+                        i += 1; // 将 i 向后移动一位，检查下一个位置。
+                        //> __view.begin("i").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                        j -= 1; // 将 j 向前移动一位，回到上一个位置。
+                        //> __view.begin("j").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).scalar("p", p).show().step(MOVE_POINTER, "将 j 向前移动一位，回到上一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                    }
+                }
+            }
+        }
+        //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("up", up).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

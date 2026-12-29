@@ -1,0 +1,74 @@
+name=克隆图 · 队列广搜逐点补齐邻居
+topics=图论,哈希表
+scene=选两个拥有相同邻居的节点，观察它们分别出队时新图中会生成几个共享邻居。
+format=第一行给出节点数 n，编号 1 至 n。第二行是分号分隔的无向边列表，无边写 []。从节点 1 复制，按编号依次输出各副本的邻居编号。
+pre=队列记录已经建好副本、但尚未补齐邻接关系的原节点。再次遇到同一邻居时，复用已建立的副本。
+idea=先复制起点并入队原节点。每出队一个节点，就按邻接表顺序补齐它的所有连边，新发现的原节点加入队尾。
+proof=映射记录了每个原节点唯一的副本。出队一次就能把它所有的邻居关系完整接入，即使邻居本身还没出队也已拥有对应对象。
+vars=queue 保存还需处理的原节点，cur 出队后从 copies 找到 replica，逐个连接相邻副本，root 保留入口。
+invariant=映射记录了每个原节点唯一的副本。
+time=O(V+E)。每个原节点只进队一次。
+space=O(V)。用队列和映射暂存节点，不计输出图。
+boundary=0 至 12 个节点，非空图要求连通。不能出现自环或重复边。空图的起点为空，返回空副本。
+mistakes=同一节点无需再次入队，但即便它已经访问过，也需要把相应的这条边写到副本中。
+pitch=我用队列逐个补齐副本的邻接表。发现新节点时就登记并入队，后续边只需连到同一副本，保留原来的共享关系。
+template=static class Node {\n    int val;\n    List<Node> neighbors = new ArrayList<>();\n    Node(int val) { this.val = val; }\n}\npublic Node cloneGraph(Node node) {\n    if (node == null) {\n        return null;\n    }\n    Map<Node, Node> copies = new LinkedHashMap<>();\n    Deque<Node> queue = new ArrayDeque<>();\n    Node root = new Node(node.val);\n    copies.put(node, root);\n    queue.add(node);\n    while (queue.size() > 0) {\n        Node cur = queue.getFirst();\n        queue.removeFirst();\n        Node replica = copies.get(cur);\n        for (Node peer : cur.neighbors) {\n            if (!copies.containsKey(peer)) {\n                copies.put(peer, new Node(peer.val));\n                queue.add(peer);\n            }\n            Node linked = copies.get(peer);\n            replica.neighbors.add(linked);\n        }\n    }\n    return root;\n}
+lc=133
+slug=clone-graph
+difficulty=2
+case=4|1 2;1 4;2 3;3 4 => [[2, 4], [1, 3], [2, 4], [1, 3]]
+case=1|[] => [[]]
+case=0|[] => []
+case=2|1 2 => [[2], [1]]
+case=3|1 2;2 3;3 1 => [[2, 3], [1, 3], [2, 1]]
+run=int n=in.range(in.num(),0,12); int[][] edgesIn=in.grid(); List<Solution.Node> originals=new ArrayList<>(); for (int k=0;k<n;k++) originals.add(new Solution.Node(k+1)); for (int[] edgeIn:edgesIn) {     in.check(edgeIn.length==2,"每条边用两个编号表示。");     var aIn=originals.get(in.range(edgeIn[0],1,n)-1);     var bIn=originals.get(in.range(edgeIn[1],1,n)-1);     in.check(aIn!=bIn && !aIn.neighbors.contains(bIn),"输入应为简单无向图。");     aIn.neighbors.add(bIn);     bIn.neighbors.add(aIn); } Solution.Node node=n==0?null:originals.getFirst(); var cloneResult=s.cloneGraph(node); Map<Integer,Solution.Node> reached=new HashMap<>(); Deque<Solution.Node> checkQ=new ArrayDeque<>(); if (cloneResult!=null) {checkQ.add(cloneResult); reached.put(cloneResult.val,cloneResult);} while (!checkQ.isEmpty()) {     var copy=checkQ.remove();     in.check(!originals.contains(copy),"副本仍然指向原节点。");     for (var next:copy.neighbors) {         var old=reached.putIfAbsent(next.val,next);         if (old==null) checkQ.add(next);         else in.check(old==next,"同一节点被重复复制。");     } } in.check(reached.size()==n,"请输入连通图。"); List<List<Integer>> out=new ArrayList<>(); for (int i=1;i<=n;i++) {     var values=reached.get(i).neighbors.stream().map(v->v.val).toList();     in.check(values.equals(originals.get(i-1).neighbors.stream().map(v->v.val).toList()),"邻接关系不一致。");     out.add(values); } return out;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class Node { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        List<Node> neighbors = new ArrayList<>(); // 有序保存孩子或邻接节点，不复制节点对象。
+        Node(int val) { this.val = val; } // 新建节点还没有连接。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public Node cloneGraph(Node node) { // 队列广搜逐点补齐邻居。先复制起点并入队原节点。每出队一个节点，就按邻接表顺序补齐它的所有连边，新发现的原节点加入队尾。
+        //< __view.begin("").node("node", node).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(START, "队列广搜逐点补齐邻居。先复制起点并入队原节点。每出队一个节点，就按邻接表顺序补齐它的所有连边，新发现的原节点加入队尾。"); __view.begin("").node("node", node).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则返回空引用。").step(COMPARE, "若 node 为空，则返回空引用。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则返回空引用。
+            //< __view.begin("").node("node", node).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(RETURN_FUNCTION, "node 为空，此处没有可返回的节点。");
+            return null; // node 为空，此处没有可返回的节点。
+        }
+        Map<Node, Node> copies = new LinkedHashMap<>(); // 建立空映射 copies，把键和对应的值成对保存。
+        //> __view.begin("copies").node("node", node).lane("copies", HASH, copies).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(UPDATE_VARIABLE, "建立空映射 copies，把键和对应的值成对保存。");
+        Deque<Node> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").node("node", node).lane("copies", HASH, copies).lane("queue", QUEUE, queue).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        Node root = new Node(node.val); // 创建和 node 同值的副本，记作新图的入口 root。
+        //> __view.begin("root").node("node", node).lane("copies", HASH, copies).lane("queue", QUEUE, queue).node("root", root).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(VISIT_NODE, "创建和 node 同值的副本，记作新图的入口 root。");
+        copies.put(node, root); // 将 root 写入 copies[node]，只改动这个位置。
+        //> __view.begin("copies").node("node", node).lane("copies", HASH, copies).lane("queue", QUEUE, queue).node("root", root).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(WRITE, "将 root 写入 copies[node]，只改动这个位置。");
+        queue.add(node); // 把 node 放到 queue 队尾，等待后续处理。
+        //> __view.begin("queue").node("node", node).lane("copies", HASH, copies).lane("queue", QUEUE, queue).node("root", root).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(WRITE, "把 node 放到 queue 队尾，等待后续处理。");
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("node", node).lane("copies", HASH, copies).lane("queue", QUEUE, queue).node("root", root).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+            Node cur = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 cur。
+            //> __view.begin("cur").node("node", node).lane("copies", HASH, copies).lane("queue", QUEUE, queue).node("root", root).node("cur", cur).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(VISIT_NODE, "读取 queue[0]，把这个位置的值保存到 cur。");
+            queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+            //> __view.begin("queue").node("node", node).lane("copies", HASH, copies).lane("queue", QUEUE, queue).node("root", root).node("cur", cur).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+            Node replica = copies.get(cur); // 读取 copies[cur]，把这个位置的值保存到 replica。
+            //> __view.begin("replica").node("node", node).lane("copies", HASH, copies).lane("queue", QUEUE, queue).node("root", root).node("cur", cur).node("replica", replica).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(VISIT_NODE, "读取 copies[cur]，把这个位置的值保存到 replica。");
+            for (Node peer : cur.neighbors) { // 逐个访问 cur 的邻居，用 peer 表示当前邻居。
+            //> __view.begin("").node("node", node).lane("copies", HASH, copies).lane("queue", QUEUE, queue).node("root", root).node("cur", cur).node("replica", replica).node("peer", peer).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(READ, "逐个访问 cur 的邻居，用 peer 表示当前邻居。");
+                //< __view.begin("").node("node", node).lane("copies", HASH, copies).lane("queue", QUEUE, queue).node("root", root).node("cur", cur).node("replica", replica).node("peer", peer).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().quiz("当前条件成立吗？（是/否）", !copies.containsKey(peer), "判断 copies 中没有 peer 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 copies 中没有 peer 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(!copies.containsKey(peer)));
+                if (!copies.containsKey(peer)) { // 判断 copies 中没有 peer 是否成立，决定是否进入这个分支。
+                    copies.put(peer, new Node(peer.val)); // 为邻居 peer 建立同值副本，并保存在 copies 中供后续复用。
+                    //> __view.begin("copies").node("node", node).lane("copies", HASH, copies).lane("queue", QUEUE, queue).node("root", root).node("cur", cur).node("replica", replica).node("peer", peer).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(WRITE, "为邻居 peer 建立同值副本，并保存在 copies 中供后续复用。");
+                    queue.add(peer); // 把 peer 放到 queue 队尾，等待后续处理。
+                    //> __view.begin("queue").node("node", node).lane("copies", HASH, copies).lane("queue", QUEUE, queue).node("root", root).node("cur", cur).node("replica", replica).node("peer", peer).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(WRITE, "把 peer 放到 queue 队尾，等待后续处理。");
+                }
+                Node linked = copies.get(peer); // 读取 copies[peer]，把这个位置的值保存到 linked。
+                //> __view.begin("linked").node("node", node).lane("copies", HASH, copies).lane("queue", QUEUE, queue).node("root", root).node("cur", cur).node("replica", replica).node("peer", peer).node("linked", linked).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(VISIT_NODE, "读取 copies[peer]，把这个位置的值保存到 linked。");
+                replica.neighbors.add(linked); // 把对应的副本 linked 加入 replica 的邻接表，保留边的次序。
+                //> __view.begin("replica").node("node", node).lane("copies", HASH, copies).lane("queue", QUEUE, queue).node("root", root).node("cur", cur).node("replica", replica).node("peer", peer).node("linked", linked).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(WRITE, "把对应的副本 linked 加入 replica 的邻接表，保留边的次序。");
+            }
+        }
+        //< __view.begin("").node("node", node).lane("copies", HASH, copies).lane("queue", QUEUE, queue).node("root", root).adjacent(false, (Node __n) -> __n.val, q -> q.neighbors).show().step(RETURN_FUNCTION, "返回 root 所指向的节点。");
+        return root; // 返回 root 所指向的节点。
+    }

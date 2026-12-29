@@ -1,0 +1,74 @@
+name=最大栈 · 栈顶向下寻找最大值
+topics=进阶数据结构,栈队列与堆
+scene=从栈顶向下标记第一个最大值，继续扫描到同样大的值，观察候选下标是否变化。
+format=一行输入 push 整数、pop、top、peekMax、popMax。按执行顺序返回除 push 以外各操作的结果。
+pre=从栈顶向下找最大值，遇到多个相同最大值时先删最靠近栈顶的一项。取出的上层元素要按原顺序恢复。
+idea=直接用顺序表模拟栈，查看或移除最大值时从栈顶往下扫，只在遇到更大值时更新候选下标。若要删除就移除这一项。
+proof=逆序上的首次最大值离栈顶最近。扫描中相等时不更换下标，因此最终选中的恰好是所有最大副本中最新的一个。
+vars=cmd 决定本次栈操作，i 自栈顶向下查找，pos 在相同最大值中保留离顶最近的一个位置。
+invariant=逆序上的首次最大值离栈顶最近。
+time=O(n) 查看或删除最大值，普通栈操作均摊 O(1)。
+space=O(n)。只用有序保存入栈数据的列表。
+boundary=操作和参数合计不超过 72 项，元素取 32 位有符号整数。空操作写 []，查看和删除前栈须非空。
+mistakes=查看操作不应删除元素。删除最大值时需保留它上面所有元素的相对顺序。
+pitch=我从顶部出发，只在遇到更大值时更新候选。这样同值时自然保留最近压入的一项，代价是查询最大值时可能扫描整个栈。
+template=public List<Integer> maxStack(String[] ops) {\n    List<Integer> stack = new ArrayList<>();\n    List<Integer> result = new ArrayList<>();\n    int p = 0;\n    while (p < ops.length) {\n        String cmd = ops[p];\n        if (cmd.equals("push")) {\n            stack.add(Integer.parseInt(ops[p + 1]));\n            p += 2;\n            continue;\n        }\n        int pos = stack.size() - 1;\n        if (cmd.equals("peekMax") || cmd.equals("popMax")) {\n            for (int i = stack.size() - 2; i > -1; --i) {\n                if (stack.get(i) > stack.get(pos)) {\n                    pos = i;\n                }\n            }\n        }\n        result.add(stack.get(pos));\n        if (cmd.equals("pop") || cmd.equals("popMax")) {\n            stack.remove(pos);\n        }\n        p += 1;\n    }\n    return result;\n}
+lc=716
+slug=max-stack
+difficulty=1
+case=push 5 push 1 push 5 top popMax top peekMax pop top => [5, 5, 1, 5, 1, 5]
+case=push 2 peekMax popMax => [2, 2]
+case=push -4 push -1 pop peekMax => [-1, -4]
+case=push 9 push 1 push 8 popMax top popMax top => [9, 8, 8, 1]
+case=[] => []
+case=push -2147483648 push 2147483647 popMax pop => [2147483647, -2147483648]
+run=String[] ops = in.words(); in.check(ops.length <= 72, "最多给出 72 个指令及参数词项。"); int pIn = 0; int sizeIn = 0; while (pIn < ops.length) {     String cmdIn = ops[pIn];     if (cmdIn.equals("push")) {         in.check(pIn + 1 < ops.length, "push 缺少要入栈的值。");         int xIn = Integer.parseInt(ops[pIn + 1]);         sizeIn += 1;         pIn += 2;     } else {         in.check(sizeIn > 0 && (cmdIn.equals("pop") || cmdIn.equals("top") || cmdIn.equals("peekMax") || cmdIn.equals("popMax")), "请检查指令拼写和当前栈是否为空。");         if (cmdIn.equals("pop") || cmdIn.equals("popMax")) {             sizeIn -= 1;         }         pIn += 1;     } } return s.maxStack(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> maxStack(String[] ops) { // 栈顶向下寻找最大值。直接用顺序表模拟栈，查看或移除最大值时从栈顶往下扫，只在遇到更大值时更新候选下标。若要删除就移除这一项。
+        //< __view.begin("").lane("ops", STACK, ops).show().quiz("开始时 ops 的长度是多少？", ops.length, "先从输入确认 ops 的范围，首个下标为 0。").step(START, "栈顶向下寻找最大值。直接用顺序表模拟栈，查看或移除最大值时从栈顶往下扫，只在遇到更大值时更新候选下标。若要删除就移除这一项。");
+        List<Integer> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("ops", STACK, ops).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        List<Integer> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("ops", STACK, ops).lane("stack", STACK, stack).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        int p = 0; // 令 p 取值 0。
+        //> __view.begin("p").lane("ops", STACK, ops).lane("stack", STACK, stack).lane("result", RESULT, result).scalar("p", p).show().step(UPDATE_VARIABLE, "令 p 取值 0。" + "  " + "p = " + TraceBuilder.print(p));
+        while (p < ops.length) { // 只要 p < ops 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("ops", STACK, ops).lane("stack", STACK, stack).lane("result", RESULT, result).scalar("p", p).show().step(ENTER_LOOP, "只要 p < ops 的长度，就继续循环。每轮开始前重新判断。");
+            String cmd = ops[p]; // 读取 ops[p]，把这个位置的值保存到 cmd。
+            //> __view.begin("cmd").lane("ops", STACK, ops, "p", p).lane("stack", STACK, stack).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).show().step(UPDATE_VARIABLE, "读取 ops[p]，把这个位置的值保存到 cmd。" + "  " + "cmd = " + TraceBuilder.print(cmd));
+            //< __view.begin("").lane("ops", STACK, ops).lane("stack", STACK, stack).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).show().quiz("当前条件成立吗？（是/否）", cmd.equals("push"), "若 cmd 等于 “push”，则把 ops[p+1] 的数值加入 stack。").step(COMPARE, "若 cmd 等于 “push”，则把 ops[p+1] 的数值加入 stack。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("push")));
+            if (cmd.equals("push")) { // 若 cmd 等于 “push”，则把 ops[p+1] 的数值加入 stack。
+                stack.add(Integer.parseInt(ops[p + 1])); // 把 ops[p+1] 的数值压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").lane("ops", STACK, ops, "p + 1", p + 1).lane("stack", STACK, stack).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).show().step(PUSH, "把 ops[p+1] 的数值压到 stack 末端，保留之前的元素。");
+                p += 2; // 把 2 加到 p 上。
+                //> __view.begin("p").lane("ops", STACK, ops).lane("stack", STACK, stack).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).show().quiz("这一步 p 的值是多少？", p, "把 2 加到 p 上。").step(UPDATE_VARIABLE, "把 2 加到 p 上。" + "  " + "p = " + TraceBuilder.print(p));
+                //< __view.begin("").lane("ops", STACK, ops).lane("stack", STACK, stack).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            int pos = stack.size() - 1; // 用 stack 的长度-1 计算新的 pos。
+            //> __view.begin("pos").lane("ops", STACK, ops, "pos", pos).lane("stack", STACK, stack).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("pos", pos).show().step(MOVE_POINTER, "用 stack 的长度-1 计算新的 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+            //< __view.begin("").lane("ops", STACK, ops, "pos", pos).lane("stack", STACK, stack).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", cmd.equals("peekMax") || cmd.equals("popMax"), "判断 cmd 等于 “peekMax” 或 cmd 等于 “popMax” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 cmd 等于 “peekMax” 或 cmd 等于 “popMax” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("peekMax") || cmd.equals("popMax")));
+            if (cmd.equals("peekMax") || cmd.equals("popMax")) { // 判断 cmd 等于 “peekMax” 或 cmd 等于 “popMax” 是否成立，决定是否进入这个分支。
+                for (int i = stack.size() - 2; i > -1; --i) { // 从 stack 的长度-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+                //> __view.begin("").lane("ops", STACK, ops, "pos", pos, "i", i).lane("stack", STACK, stack).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("pos", pos).scalar("i", i).show().step(READ, "从 stack 的长度-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+                    //< __view.begin("").lane("ops", STACK, ops, "pos", pos, "i", i).lane("stack", STACK, stack, "i", i, "pos", pos).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("pos", pos).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", stack.get(i) > stack.get(pos), "若 stack[i] > stack[pos]，则令 pos = i。").step(COMPARE, "若 stack[i] > stack[pos]，则令 pos = i。" + "  " + "条件 = " + TraceBuilder.print(stack.get(i) > stack.get(pos)));
+                    if (stack.get(i) > stack.get(pos)) { // 若 stack[i] > stack[pos]，则令 pos = i。
+                        pos = i; // 将 i 存入 pos。
+                        //> __view.begin("pos").lane("ops", STACK, ops, "pos", pos, "i", i).lane("stack", STACK, stack).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("pos", pos).scalar("i", i).show().step(MOVE_POINTER, "将 i 存入 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+                    }
+                }
+            }
+            result.add(stack.get(pos)); // 将 stack[pos] 追加到结果 result 的末尾。
+            //> __view.begin("result").lane("ops", STACK, ops, "pos", pos).lane("stack", STACK, stack, "pos", pos).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("pos", pos).show().step(WRITE, "将 stack[pos] 追加到结果 result 的末尾。");
+            //< __view.begin("").lane("ops", STACK, ops, "pos", pos).lane("stack", STACK, stack).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", cmd.equals("pop") || cmd.equals("popMax"), "若 cmd 等于 “pop” 或 cmd 等于 “popMax”，则移除 stack 的末项。").step(COMPARE, "若 cmd 等于 “pop” 或 cmd 等于 “popMax”，则移除 stack 的末项。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("pop") || cmd.equals("popMax")));
+            if (cmd.equals("pop") || cmd.equals("popMax")) { // 若 cmd 等于 “pop” 或 cmd 等于 “popMax”，则移除 stack 的末项。
+                stack.remove(pos); // 从 stack 删除本轮处理的项。
+                //> __view.begin("stack").lane("ops", STACK, ops, "pos", pos).lane("stack", STACK, stack).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("pos", pos).show().step(DELETE, "从 stack 删除本轮处理的项。");
+            }
+            p += 1; // 将 p 增加 1。
+            //> __view.begin("p").lane("ops", STACK, ops, "pos", pos).lane("stack", STACK, stack).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("pos", pos).show().quiz("这一步 p 的值是多少？", p, "将 p 增加 1。").step(UPDATE_VARIABLE, "将 p 增加 1。" + "  " + "p = " + TraceBuilder.print(p));
+        }
+        //< __view.begin("").lane("ops", STACK, ops).lane("stack", STACK, stack).lane("result", RESULT, result).scalar("p", p).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

@@ -1,0 +1,77 @@
+name=搜索旋转数组 · 找出下降点后分段找左界
+topics=基础算法
+scene=把数组分成两个有序区间，分别找出目标在两段中的最早位置，再核对实际查找先后。
+format=第一行输入旋转后的数组，第二行给出 target。下标从 0 开始，输出满足条件的最小下标。
+pre=先找后一项严格变小的接缝。若同一目标在接缝两边都出现，原数组左段的下标更小，应先检查左段。
+idea=定位数组中第一处严格下降。下降点把数组分为两个非递减区间，按原下标顺序先查第一段的最左位置，未命中再查第二段。
+proof=每个分段内部可以用普通的下界二分。第一段全部下标都早于第二段，第一次命中自然是全局最左结果。
+vars=splitAt 找到数组下降点，first 与 second 分别记录两个有序段的查询结果，low 与 high 负责段内找左界。
+invariant=每个分段内部可以用普通的下界二分。
+time=O(n)。线性查找下降点，再做至多两次二分。
+space=O(1)。使用两个有序段的边界。
+boundary=最多 80 个数，绝对值不超过一百万，目标为任意 32 位整数。允许空数组、重复值以及旋转零位，必须返回当前排列的最左命中位置。
+mistakes=不能把相等值视为下降点。若整个数组有序，第一个区间覆盖全部元素，第二个区间可以为空。
+pitch=我先找严格下降的位置，将旋转数组还原成两个有序区间。优先检查原数组靠前的一段，在段内用左边界查找处理重复值。
+template=public int search(int[] nums, int target) {\n    int splitAt = nums.length;\n    for (int i = 1; i < nums.length; ++i) {\n        if (nums[i] < nums[i - 1]) {\n            splitAt = i;\n            break;\n        }\n    }\n    int first = lowerSearch(nums, 0, splitAt, target);\n    if (first >= 0) {\n        return first;\n    }\n    int second = lowerSearch(nums, splitAt, nums.length, target);\n    return second;\n}\n\nprivate int lowerSearch(int[] nums, int start, int end, int target) {\n    int low = start;\n    int high = end;\n    while (low < high) {\n        int mid = (low + high) / 2;\n        if (nums[mid] < target) {\n            low = mid + 1;\n        } else {\n            high = mid;\n        }\n    }\n    return low < end && nums[low] == target ? low : -1;\n}
+lc=1003
+slug=search-rotate-array-lcci
+difficulty=2
+case=5 5 1 2 3 3 3 4|3 => 4
+case=15 16 19 20 25 1 3 4 5 7 10 14|5 => 8
+case=4 5 6 7 0 1 2|3 => -1
+case=[]|1 => -1
+case=1 1 1 3 1|3 => 3
+case=2 2 3 4 2|2 => 0
+case=1|1 => 0
+run=int[] nums = in.ints(); int target = in.num(); in.check(0 <= nums.length && nums.length <= 80, "nums 长度应在 0 到 80 之间。"); for (int item : nums) {     in.check(-1000000 <= item && item <= 1000000, "nums 每个值应在 -1000000 至 1000000 之间。"); } int drops = 0; for (int iIn = 0; iIn < nums.length; ++iIn) {     if (nums[iIn] > nums[(iIn + 1) % nums.length]) {         drops += 1;     } } in.check(drops <= 1, "数组必须由非递减序列循环旋转而成。"); return s.search(nums, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int search(int[] nums, int target) { // 找出下降点后分段找左界。定位数组中第一处严格下降。下降点把数组分为两个非递减区间，按原下标顺序先查第一段的最左位置，未命中再查第二段。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "找出下降点后分段找左界。定位数组中第一处严格下降。下降点把数组分为两个非递减区间，按原下标顺序先查第一段的最左位置，未命中再查第二段。");
+        int splitAt = nums.length; // 若不存在下降点，第一段就覆盖整个数组，第二段为空。
+        //> __view.begin("splitAt").lane("nums", ARRAY, nums).scalar("target", target).scalar("splitAt", splitAt).show().quiz("这一步 splitAt 的值是多少？", splitAt, "若不存在下降点，第一段就覆盖整个数组，第二段为空。").step(UPDATE_VARIABLE, "若不存在下降点，第一段就覆盖整个数组，第二段为空。" + "  " + "splitAt = " + TraceBuilder.print(splitAt));
+        for (int i = 1; i < nums.length; ++i) { // 从第二个元素开始比较相邻值，避免访问下标 −1。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("target", target).scalar("splitAt", splitAt).scalar("i", i).show().step(READ, "从第二个元素开始比较相邻值，避免访问下标 −1。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "i - 1", i - 1).scalar("target", target).scalar("splitAt", splitAt).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", nums[i] < nums[i - 1], "只有后一个值严格更小才是下降点，两个相同的值仍属于非递减段。").step(COMPARE, "只有后一个值严格更小才是下降点，两个相同的值仍属于非递减段。" + "  " + "条件 = " + TraceBuilder.print(nums[i] < nums[i - 1]));
+            if (nums[i] < nums[i - 1]) { // 只有后一个值严格更小才是下降点，两个相同的值仍属于非递减段。
+                splitAt = i; // 把较小的那个元素作为第二段的起点。
+                //> __view.begin("splitAt").lane("nums", ARRAY, nums, "i", i).scalar("target", target).scalar("splitAt", splitAt).scalar("i", i).show().quiz("这一步 splitAt 的值是多少？", splitAt, "把较小的那个元素作为第二段的起点。").step(UPDATE_VARIABLE, "把较小的那个元素作为第二段的起点。" + "  " + "splitAt = " + TraceBuilder.print(splitAt));
+                //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("target", target).scalar("splitAt", splitAt).scalar("i", i).show().step(PRUNE, "合法的旋转数组至多有一个这样的下降点，找到后停止扫描。");
+                break; // 合法的旋转数组至多有一个这样的下降点，找到后停止扫描。
+            }
+        }
+        int first = lowerSearch(nums, 0, splitAt, target); // 先查下标更小的 [0, splitAt)，这一段的答案优先。
+        //> __view.begin("first").lane("nums", ARRAY, nums).scalar("target", target).scalar("splitAt", splitAt).scalar("first", first).show().step(UPDATE_VARIABLE, "先查下标更小的 [0, splitAt)，这一段的答案优先。" + "  " + "first = " + TraceBuilder.print(first));
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).scalar("splitAt", splitAt).scalar("first", first).show().quiz("当前条件成立吗？（是/否）", first >= 0, "非负结果表示第一段中已经找到了最左位置。").step(COMPARE, "非负结果表示第一段中已经找到了最左位置。" + "  " + "条件 = " + TraceBuilder.print(first >= 0));
+        if (first >= 0) { // 非负结果表示第一段中已经找到了最左位置。
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).scalar("splitAt", splitAt).scalar("first", first).show().step(RETURN_FUNCTION, "第一段的下标一定更小，第二段即使命中也不会更优。" + "  " + "返回值 = " + TraceBuilder.print(first));
+            return first; // 第一段的下标一定更小，第二段即使命中也不会更优。
+        }
+        int second = lowerSearch(nums, splitAt, nums.length, target); // 第一段没有目标，改查后面的非递减区间。
+        //> __view.begin("second").lane("nums", ARRAY, nums).scalar("target", target).scalar("splitAt", splitAt).scalar("first", first).scalar("second", second).show().step(UPDATE_VARIABLE, "第一段没有目标，改查后面的非递减区间。" + "  " + "second = " + TraceBuilder.print(second));
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).scalar("splitAt", splitAt).scalar("first", first).scalar("second", second).show().step(RETURN_FUNCTION, "第二段的最左命中就是答案。仍无匹配时返回 −1。" + "  " + "返回值 = " + TraceBuilder.print(second));
+        return second; // 第二段的最左命中就是答案。仍无匹配时返回 −1。
+    }
+
+    private int lowerSearch(int[] nums, int start, int end, int target) { // 在一个非递减区间中查找第一个不小于 target 的位置。
+        //< t.enter("lowerSearch", String.valueOf(start) + ", " + String.valueOf(end) + ", " + String.valueOf(target)); __view.begin("").lane("nums", ARRAY, nums, "start", start, "end", end).scalar("start", start).scalar("end", end).scalar("target", target).show().step(ENTER_FUNCTION, "处理 lowerSearch 对应的子问题。");
+        int low = start; // 左界属于候选区间，起始位置也要参与检查。
+        //> __view.begin("low").lane("nums", ARRAY, nums, "start", start, "end", end).scalar("start", start).scalar("end", end).scalar("target", target).scalar("low", low).show().quiz("这一步 low 的值是多少？", low, "左界属于候选区间，起始位置也要参与检查。").step(UPDATE_VARIABLE, "左界属于候选区间，起始位置也要参与检查。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = end; // 右端点不属于候选区间，end 本身不会用于取值。
+        //> __view.begin("high").lane("nums", ARRAY, nums, "start", start, "end", end).scalar("start", start).scalar("end", end).scalar("target", target).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "右端点不属于候选区间，end 本身不会用于取值。").step(UPDATE_VARIABLE, "右端点不属于候选区间，end 本身不会用于取值。" + "  " + "high = " + TraceBuilder.print(high));
+        while (low < high) { // 两个边界重合时，第一个不小于目标的位置已经确定。
+        //> __view.begin("").lane("nums", ARRAY, nums, "start", start, "end", end).scalar("start", start).scalar("end", end).scalar("target", target).scalar("low", low).scalar("high", high).show().step(ENTER_LOOP, "两个边界重合时，第一个不小于目标的位置已经确定。");
+            int mid = (low + high) / 2; // 在剩余区间内选出中点，比较一次就可以排除半边。
+            //> __view.begin("mid").lane("nums", ARRAY, nums, "start", start, "end", end, "mid", mid).scalar("start", start).scalar("end", end).scalar("target", target).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "在剩余区间内选出中点，比较一次就可以排除半边。").step(UPDATE_VARIABLE, "在剩余区间内选出中点，比较一次就可以排除半边。" + "  " + "mid = " + TraceBuilder.print(mid));
+            //< __view.begin("").lane("nums", ARRAY, nums, "mid", mid, "start", start, "end", end).scalar("start", start).scalar("end", end).scalar("target", target).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", nums[mid] < target, "中点太小意味着它左边的数也都小于目标。").step(COMPARE, "中点太小意味着它左边的数也都小于目标。" + "  " + "条件 = " + TraceBuilder.print(nums[mid] < target));
+            if (nums[mid] < target) { // 中点太小意味着它左边的数也都小于目标。
+                low = mid + 1; // 跳过中点和它左边的所有值。
+                //> __view.begin("low").lane("nums", ARRAY, nums, "start", start, "end", end, "mid", mid).scalar("start", start).scalar("end", end).scalar("target", target).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 low 的值是多少？", low, "跳过中点和它左边的所有值。").step(UPDATE_VARIABLE, "跳过中点和它左边的所有值。" + "  " + "low = " + TraceBuilder.print(low));
+            } else { // 条件不成立，处理另一种情况。
+                high = mid; // 中点可能等于目标，保留它作为边界并尝试寻找更早的下标。
+                //> __view.begin("high").lane("nums", ARRAY, nums, "start", start, "end", end, "mid", mid).scalar("start", start).scalar("end", end).scalar("target", target).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 high 的值是多少？", high, "中点可能等于目标，保留它作为边界并尝试寻找更早的下标。").step(UPDATE_VARIABLE, "中点可能等于目标，保留它作为边界并尝试寻找更早的下标。" + "  " + "high = " + TraceBuilder.print(high));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "low", low, "start", start, "end", end).scalar("start", start).scalar("end", end).scalar("target", target).scalar("low", low).scalar("high", high).show().leave(low < end && nums[low] == target ? low : -1).step(RETURN_FUNCTION, "先确认下标没有越过本段末尾，再检查是否恰好等于目标。" + "  " + "返回值 = " + TraceBuilder.print(low < end && nums[low] == target ? low : -1));
+        return low < end && nums[low] == target ? low : -1; // 先确认下标没有越过本段末尾，再检查是否恰好等于目标。
+    }

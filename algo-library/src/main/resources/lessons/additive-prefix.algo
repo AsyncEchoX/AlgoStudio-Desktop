@@ -1,0 +1,80 @@
+name=累加数 · 逐位构造与和上界剪枝
+topics=递归与回溯
+scene=当已读数字刚刚超过前两项的和时暂停，判断继续拼接下一位是否还可能匹配。
+format=输入一行十进制数字，输出是否存在完整的累加序列划分。
+pre=构造下一项时先比较它与前两项之和。当前十进制值若已经过大，继续追加数字也无法恢复匹配。
+idea=从当前位置逐位扩展候选数字。已有两项后，新候选必须等于前两数之和。小于目标就继续读入，大于目标就终止这个分支。
+proof=没有前导零的非负十进制数向右添加数字后不会减小，超出所需和时可以安全剪枝。完成前两项后只有一种可行的数值。
+vars=start 和 end 逐步扩展候选数 value，count 标记已选了几项，从第三项起只能接入 a 与 b 的和。
+invariant=没有前导零的非负十进制数向右添加数字后不会减小，超出所需和时可以安全剪枝。
+time=O(n³)。首两段确定后其余位单调匹配。
+space=O(n)。递归链至多包含 n 个数字。
+boundary=长度 3 至 35，所有字符必须全部使用。首项和第二项可以是零。分支超过 16000 个细节步骤后折叠重复部分，最终答案按完整搜索计算。
+mistakes=本题总长最多 35。若某项超过 18 位，另外至少有一个相邻项需要至少 18 位，无法容纳。限制读入 18 位并以宽整数求和可避免溢出。
+pitch=前两项确定以后，下一个候选只有一个目标值。逐位扩展时，小于目标可以继续，超过目标就能停止，等于目标才打开新的一段。
+template=public boolean isAdditiveNumber(String text) {\n    boolean valid = extend(text, 0, 0, 0, 0);\n    return valid;\n}\n\nprivate boolean extend(String text, int start, int count, long a, long b) {\n    if (start == text.length()) {\n        return count >= 3;\n    }\n    long value = 0L;\n    for (int end = start; end < Math.min(text.length(), start + 18); ++end) {\n        if (end > start && text.charAt(start) == '0') {\n            break;\n        }\n        if (count < 2 && text.length() - end - 1 < end - start + 1) {\n            break;\n        }\n        value = value * 10 + (text.charAt(end) - '0');\n        if (count >= 2 && value < a + b) {\n            continue;\n        }\n        if (count >= 2 && value > a + b) {\n            break;\n        }\n        boolean ok = extend(text, end + 1, count + 1, b, value);\n        if (ok) {\n            return true;\n        }\n    }\n    return false;\n}
+lc=306
+slug=additive-number
+difficulty=2
+case=112358 => true
+case=199100199 => true
+case=1023 => false
+case=000 => true
+case=101 => true
+case=1203 => false
+case=1234 => false
+case=10000000000000000110000000000000001 => true
+run=String text = in.line(); in.check(3 <= text.length() && text.length() <= 35, "text 长度应在 3 到 35 之间。"); for (char symbol : text.toCharArray()) {     in.check("0123456789".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.isAdditiveNumber(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isAdditiveNumber(String text) { // 逐位构造与和上界剪枝。从当前位置逐位扩展候选数字。已有两项后，新候选必须等于前两数之和。小于目标就继续读入，大于目标就终止这个分支。
+        //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "逐位构造与和上界剪枝。从当前位置逐位扩展候选数字。已有两项后，新候选必须等于前两数之和。小于目标就继续读入，大于目标就终止这个分支。"); }
+        boolean valid = extend(text, 0, 0, 0, 0); // 调用 extend，把本次返回值存到 valid，供后面的步骤使用。
+        //> if (__view.branchEvent()) { __view.begin("valid").lane("text", STRING, text).scalar("valid", valid).show().step(UPDATE_VARIABLE, "调用 extend，把本次返回值存到 valid，供后面的步骤使用。" + "  " + "valid = " + TraceBuilder.print(valid)); }
+        //< __view.begin("").lane("text", STRING, text).scalar("valid", valid).show().step(RETURN_FUNCTION, "本次调用的结果是 valid，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(valid) + __view.branchNote());
+        return valid; // 本次调用的结果是 valid，将它交给调用方。
+    }
+
+    private boolean extend(String text, int start, int count, long a, long b) { // 调用 extend，这一层使用独立的参数 text, start, count, a, b。
+        //< if (__view.branchStart()) { t.tree().enter("extend", String.valueOf(start) + ", " + String.valueOf(count) + ", " + String.valueOf(a)); __view.begin("").lane("text", STRING, text, "start", start).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).show().step(ENTER_FUNCTION, "处理 extend 对应的子问题。"); } if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "start", start).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).show().quiz("当前条件成立吗？（是/否）", start == text.length(), "判断 start 等于 text 的长度是否成立，决定是否进入这个分支。").step(COMPARE, "判断 start 等于 text 的长度是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(start == text.length())); }
+        if (start == text.length()) { // 判断 start 等于 text 的长度是否成立，决定是否进入这个分支。
+            //< if (__view.branchEnd()) { __view.begin("").lane("text", STRING, text, "start", start).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).show().leave(count >= 3).step(RETURN_FUNCTION, "返回判断结果，count ≥ 3 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(count >= 3) + __view.branchNote()); }
+            return count >= 3; // 返回判断结果，count ≥ 3 时为真，否则为假。
+        }
+        long value = 0L; // 令 value 取值 0。
+        //> if (__view.branchEvent()) { __view.begin("value").lane("text", STRING, text, "start", start).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).scalar("value", value).show().step(UPDATE_VARIABLE, "令 value 取值 0。" + "  " + "value = " + TraceBuilder.print(value)); }
+        for (int end = start; end < Math.min(text.length(), start + 18); ++end) { // end 从 start 开始逐一递增，取值范围是 [start, 较小值(text 的长度, start+18))。
+        //> if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "start", start, "end", end).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).scalar("value", value).scalar("end", end).show().step(READ, "end 从 start 开始逐一递增，取值范围是 [start, 较小值(text 的长度, start+18))。" + "  " + "end = " + TraceBuilder.print(end)); }
+            //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "start", start, "end", end).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).scalar("value", value).scalar("end", end).show().quiz("当前条件成立吗？（是/否）", end > start && text.charAt(start) == '0', "若 end > start 且 text[start] 等于 “0”，则结束当前循环。").step(COMPARE, "若 end > start 且 text[start] 等于 “0”，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(end > start && text.charAt(start) == '0')); }
+            if (end > start && text.charAt(start) == '0') { // 若 end > start 且 text[start] 等于 “0”，则结束当前循环。
+                //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "start", start, "end", end).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).scalar("value", value).scalar("end", end).show().step(PRUNE, "end > start 且 text[start] 等于 “0”，结束最内层循环。"); }
+                break; // end > start 且 text[start] 等于 “0”，结束最内层循环。
+            }
+            //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "start", start, "end", end).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).scalar("value", value).scalar("end", end).show().quiz("当前条件成立吗？（是/否）", count < 2 && text.length() - end - 1 < end - start + 1, "若 count < 2 且 text 的长度-end-1 < end-start+1，则结束当前循环。").step(COMPARE, "若 count < 2 且 text 的长度-end-1 < end-start+1，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(count < 2 && text.length() - end - 1 < end - start + 1)); }
+            if (count < 2 && text.length() - end - 1 < end - start + 1) { // 若 count < 2 且 text 的长度-end-1 < end-start+1，则结束当前循环。
+                //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "start", start, "end", end).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).scalar("value", value).scalar("end", end).show().step(PRUNE, "count < 2 且 text 的长度-end-1 < end-start+1，结束最内层循环。"); }
+                break; // count < 2 且 text 的长度-end-1 < end-start+1，结束最内层循环。
+            }
+            value = value * 10 + (text.charAt(end) - '0'); // 用 value×10+text[end] 的数值计算新的 value。
+            //> if (__view.branchEvent()) { __view.begin("value").lane("text", STRING, text, "end", end, "start", start).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).scalar("value", value).scalar("end", end).show().quiz("这一步 value 的值是多少？", value, "用 value×10+text[end] 的数值计算新的 value。").step(UPDATE_VARIABLE, "用 value×10+text[end] 的数值计算新的 value。" + "  " + "value = " + TraceBuilder.print(value)); }
+            //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "start", start, "end", end).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).scalar("value", value).scalar("end", end).show().quiz("当前条件成立吗？（是/否）", count >= 2 && value < a + b, "若 count ≥ 2 且 value < a+b，则跳过本轮剩余操作。").step(COMPARE, "若 count ≥ 2 且 value < a+b，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(count >= 2 && value < a + b)); }
+            if (count >= 2 && value < a + b) { // 若 count ≥ 2 且 value < a+b，则跳过本轮剩余操作。
+                //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "start", start, "end", end).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).scalar("value", value).scalar("end", end).show().step(PRUNE, "count ≥ 2 且 value < a+b，从下一轮继续，不处理本轮余下的语句。"); }
+                continue; // count ≥ 2 且 value < a+b，从下一轮继续，不处理本轮余下的语句。
+            }
+            //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "start", start, "end", end).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).scalar("value", value).scalar("end", end).show().quiz("当前条件成立吗？（是/否）", count >= 2 && value > a + b, "若 count ≥ 2 且 value > a+b，则结束当前循环。").step(COMPARE, "若 count ≥ 2 且 value > a+b，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(count >= 2 && value > a + b)); }
+            if (count >= 2 && value > a + b) { // 若 count ≥ 2 且 value > a+b，则结束当前循环。
+                //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "start", start, "end", end).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).scalar("value", value).scalar("end", end).show().step(PRUNE, "count ≥ 2 且 value > a+b，结束最内层循环。"); }
+                break; // count ≥ 2 且 value > a+b，结束最内层循环。
+            }
+            boolean ok = extend(text, end + 1, count + 1, b, value); // 调用 extend，把本次返回值存到 ok，供后面的步骤使用。
+            //> if (__view.branchEvent()) { __view.begin("ok").lane("text", STRING, text, "start", start, "end", end).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).scalar("value", value).scalar("end", end).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 extend，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok)); }
+            //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "start", start, "end", end).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).scalar("value", value).scalar("end", end).scalar("ok", ok).show().quiz("当前条件成立吗？（是/否）", ok, "若 ok 为真，则返回真。").step(COMPARE, "若 ok 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(ok)); }
+            if (ok) { // 若 ok 为真，则返回真。
+                //< if (__view.branchEnd()) { __view.begin("").lane("text", STRING, text, "start", start, "end", end).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).scalar("value", value).scalar("end", end).scalar("ok", ok).show().leave(true).step(RETURN_FUNCTION, "ok 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true) + __view.branchNote()); }
+                return true; // ok 为真，直接返回真，不再执行后面的步骤。
+            }
+        }
+        //< if (__view.branchEnd()) { __view.begin("").lane("text", STRING, text, "start", start).scalar("start", start).scalar("count", count).scalar("a", a).scalar("b", b).scalar("value", value).show().leave(false).step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote()); }
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

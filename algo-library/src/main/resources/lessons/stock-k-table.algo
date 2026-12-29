@@ -1,0 +1,53 @@
+name=买卖股票的最佳时机 IV · 枚举卖出日并维护最佳买入余额
+topics=动态规划
+scene=固定一个卖出日，尝试换几个买入日，核对哪个买入时刻留下的可用余额最多。
+format=第一行是每日非负股价，最多 60 天，每项不超过 10⁷。第二行是交易上限 k（0～10）。最多持有一股，输出至多 k 笔买卖所得的最大利润。
+pre=想象在今天卖出。先前的买入成本可以由上一笔利润抵消，因此真正需要比较的是先前利润减买入价格。
+idea=分层处理允许的交易笔数。从左到右尝试卖出日，滚动记录以前买入可以保留的最高余额。
+proof=要在当天卖出，必须先在某一天买入。用上一层在买入前的最大利润减买入价，保留这些余额的最大值即可。
+vars=trade 和 day 确定交易上限与截止日，dp 记录已实现的最高收益，balance 是考虑先前收益后的最佳买入余额。
+invariant=要在当天卖出，必须先在某一天买入。
+time=O(nk)。每笔交易扫描所有交易日。
+space=O(nk)。保留各额度的历史收益。
+boundary=第一行按时间先后输入至多 60 个整数价格，每项为 0～10⁷。第二行输入整数 k，0 ≤ k ≤ 10。允许少做或不做交易，价格数组为 [] 或 k 为 0 时返回 0。
+mistakes=维护买入余额时要用少一笔交易的行，否则可能超出次数上限。
+pitch=每增加一笔交易额度，我扫描所有可能的卖出日。此前最佳买入余额可以边走边维护，避免为每个卖出日再枚举全部买入日。
+template=public int maxProfit(int[] prices, int k) {\n    int n = prices.length;\n    if (n == 0) {\n        return 0;\n    }\n    int[][] dp = new int[k + 1][n];\n    for (int trade = 1; trade < k + 1; ++trade) {\n        int balance = -prices[0];\n        for (int day = 1; day < n; ++day) {\n            dp[trade][day] = Math.max(dp[trade][day - 1], balance + prices[day]);\n            balance = Math.max(balance, dp[trade - 1][day - 1] - prices[day]);\n        }\n    }\n    return dp[k][n - 1];\n}
+lc=188
+slug=best-time-to-buy-and-sell-stock-iv
+difficulty=3
+case=3 2 6 5 0 3|2 => 7
+case=2 4 1|2 => 2
+case=1 3 1 3 1 3|1 => 2
+case=1 3 1 3 1 3|3 => 6
+case=[]|2 => 0
+case=1 4|0 => 0
+run=int[] prices = in.ints(); int k = in.num(); in.check(0 <= prices.length && prices.length <= 60, "prices 长度应在 0 到 60 之间。"); for (int item : prices) {     in.check(0 <= item && item <= 10000000, "prices 每个值应在 0 至 10000000 之间。"); } in.check(0 <= k && k <= 10, "k 取值为 0 至 10。"); return s.maxProfit(prices, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxProfit(int[] prices, int k) { // 枚举卖出日并维护最佳买入余额。分层处理允许的交易笔数。从左到右尝试卖出日，滚动记录以前买入可以保留的最高余额。
+        //< __view.begin("").lane("prices", ARRAY, prices, "k", k).scalar("k", k).show().quiz("开始时 prices 的长度是多少？", prices.length, "先从输入确认 prices 的范围，首个下标为 0。").step(START, "枚举卖出日并维护最佳买入余额。分层处理允许的交易笔数。从左到右尝试卖出日，滚动记录以前买入可以保留的最高余额。");
+        int n = prices.length; // 用 n 记录 prices 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("prices", ARRAY, prices, "k", k).scalar("k", k).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 prices 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 prices 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        //< __view.begin("").lane("prices", ARRAY, prices, "k", k).scalar("k", k).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", n == 0, "若 n 等于 0，则返回 0。").step(COMPARE, "若 n 等于 0，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(n == 0));
+        if (n == 0) { // 若 n 等于 0，则返回 0。
+            //< __view.begin("").lane("prices", ARRAY, prices, "k", k).scalar("k", k).scalar("n", n).show().step(RETURN_FUNCTION, "n 等于 0，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // n 等于 0，直接返回 0，不再执行后面的步骤。
+        }
+        int[][] dp = new int[k + 1][n]; // 为 dp 建立 k+1 个位置，每个位置单独初始化。
+        //> __view.begin("dp").lane("prices", ARRAY, prices, "k", k).scalar("k", k).scalar("n", n).grid("dp", dp).show().step(UPDATE_VARIABLE, "为 dp 建立 k+1 个位置，每个位置单独初始化。");
+        for (int trade = 1; trade < k + 1; ++trade) { // trade 从 1 开始逐一递增，取值范围是 [1, k+1)。
+        //> __view.begin("").lane("prices", ARRAY, prices, "k", k).scalar("k", k).scalar("n", n).grid("dp", dp).scalar("trade", trade).show().step(READ, "trade 从 1 开始逐一递增，取值范围是 [1, k+1)。" + "  " + "trade = " + TraceBuilder.print(trade));
+            int balance = -prices[0]; // 令 balance 取值 -prices[0]。
+            //> __view.begin("balance").lane("prices", ARRAY, prices, "0", 0, "k", k).scalar("k", k).scalar("n", n).grid("dp", dp).scalar("trade", trade).scalar("balance", balance).show().quiz("这一步 balance 的值是多少？", balance, "令 balance 取值 -prices[0]。").step(UPDATE_VARIABLE, "令 balance 取值 -prices[0]。" + "  " + "balance = " + TraceBuilder.print(balance));
+            for (int day = 1; day < n; ++day) { // day 从 1 开始逐一递增，取值范围是 [1, n)。
+            //> __view.begin("").lane("prices", ARRAY, prices, "k", k).scalar("k", k).scalar("n", n).grid("dp", dp).scalar("trade", trade).scalar("balance", balance).scalar("day", day).show().step(READ, "day 从 1 开始逐一递增，取值范围是 [1, n)。" + "  " + "day = " + TraceBuilder.print(day));
+                dp[trade][day] = Math.max(dp[trade][day - 1], balance + prices[day]); // 今天不卖，或完成当前交易。
+                //> __view.begin("dp").lane("prices", ARRAY, prices, "day", day, "k", k).scalar("k", k).scalar("n", n).grid("dp", dp, trade, day, trade, day - 1).scalar("trade", trade).scalar("balance", balance).scalar("day", day).show().quiz("这一步 dp[trade][day] 会变成多少？", dp[trade][day], "今天不卖，或完成当前交易。").step(UPDATE_DP, "今天不卖，或完成当前交易。" + "  " + "dp[trade][day] = " + TraceBuilder.print(dp[trade][day]));
+                balance = Math.max(balance, dp[trade - 1][day - 1] - prices[day]); // 为未来的卖出维护最佳买入余额。
+                //> __view.begin("balance").lane("prices", ARRAY, prices, "day", day, "k", k).scalar("k", k).scalar("n", n).grid("dp", dp, trade - 1, day - 1).scalar("trade", trade).scalar("balance", balance).scalar("day", day).show().quiz("这一步 balance 的值是多少？", balance, "为未来的卖出维护最佳买入余额。").step(UPDATE_VARIABLE, "为未来的卖出维护最佳买入余额。" + "  " + "balance = " + TraceBuilder.print(balance));
+            }
+        }
+        //< __view.begin("").lane("prices", ARRAY, prices, "k", k).scalar("k", k).scalar("n", n).grid("dp", dp, k, n - 1).show().step(RETURN_FUNCTION, "从状态表中读取 dp[k][n-1]，这就是要求的子问题答案。" + "  " + "返回值 = " + TraceBuilder.print(dp[k][n - 1]));
+        return dp[k][n - 1]; // 从状态表中读取 dp[k][n-1]，这就是要求的子问题答案。
+    }

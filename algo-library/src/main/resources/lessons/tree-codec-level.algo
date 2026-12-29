@@ -1,0 +1,120 @@
+name=二叉树的序列化与反序列化 · 队列层序存取
+topics=二叉树
+scene=让同层的两个父节点各缺一个孩子，逐对核对编码里的标记和还原后的连线。
+format=输入紧凑层序，空孩子写 null，空树用 []。输出重建树的层序，省略末尾连续的 null。编码内容可在画布中查看。
+pre=用队列记录尚未分配孩子的父节点。读完根的两个孩子位置后，再给队首的下一个父节点读两个位置。
+idea=层序编码保留缺失孩子。恢复时队列只保存真实父节点，每次按左右顺序消费两个标记。
+proof=所有等待孩子的节点按层序排队，队首必定对应尚未消费的第一对标记。
+vars=queue 只排入真实节点，head 指向等待分配孩子的父节点。pos 指向 parts 中尚未读取的孩子标记。
+invariant=所有等待孩子的节点按层序排队，队首必定对应尚未消费的第一对标记。
+time=O(n)。每个父节点对应两个孩子标记。
+space=O(n)。依次保存各层节点。
+boundary=层序最多 63 个位置，非空节点使用 32 位整数。内部编码用逗号分隔并以 # 表示一个空指针。
+mistakes=编码时空节点不再产生孩子，解码时也不把空标记当作新父节点入队。
+pitch=我把等待分配孩子的真实节点排进队列。每次消费一对左右标记，空位置也占序号，却不会再被当成父节点。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode roundTrip(TreeNode root) {\n    String encoded = serialize(root);\n    TreeNode result = deserialize(encoded);\n    return result;\n}\n\nprivate String serialize(TreeNode root) {\n    List<TreeNode> queue = new ArrayList<>();\n    queue.add(root);\n    List<String> parts = new ArrayList<>();\n    int head = 0;\n    while (head < queue.size()) {\n        TreeNode node = queue.get(head);\n        head += 1;\n        if (node == null) {\n            parts.add("#");\n        } else {\n            parts.add(String.valueOf(node.val));\n            queue.add(node.left);\n            queue.add(node.right);\n        }\n    }\n    return String.join(",", parts);\n}\n\nprivate TreeNode deserialize(String encoded) {\n    String[] parts = encoded.split(java.util.regex.Pattern.quote(","), -1);\n    if (parts[0].equals("#")) {\n        return null;\n    }\n    TreeNode root = new TreeNode(Integer.parseInt(parts[0]));\n    Deque<TreeNode> queue = new ArrayDeque<>();\n    queue.addLast(root);\n    int pos = 1;\n    while (queue.size() > 0) {\n        TreeNode node = queue.getFirst();\n        queue.removeFirst();\n        if (!parts[pos].equals("#")) {\n            node.left = new TreeNode(Integer.parseInt(parts[pos]));\n            queue.addLast(node.left);\n        }\n        pos += 1;\n        if (!parts[pos].equals("#")) {\n            node.right = new TreeNode(Integer.parseInt(parts[pos]));\n            queue.addLast(node.right);\n        }\n        pos += 1;\n    }\n    return root;\n}
+lc=297
+slug=serialize-and-deserialize-binary-tree
+difficulty=3
+case=1 2 3 null null 4 5 => [1, 2, 3, null, null, 4, 5]
+case=[] => []
+case=3 => [3]
+case=1 null -2 1 => [1, null, -2, 1]
+case=5 5 5 => [5, 5, 5]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.roundTrip(root)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode roundTrip(TreeNode root) { // 队列层序存取。层序编码保留缺失孩子。恢复时队列只保存真实父节点，每次按左右顺序消费两个标记。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "队列层序存取。层序编码保留缺失孩子。恢复时队列只保存真实父节点，每次按左右顺序消费两个标记。");
+        String encoded = serialize(root); // 调用 serialize，把本次返回值存到 encoded，供后面的步骤使用。
+        //> __view.begin("encoded").node("root", root).lane("encoded", STRING, encoded).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 serialize，把本次返回值存到 encoded，供后面的步骤使用。" + "  " + "encoded = " + TraceBuilder.print(encoded));
+        TreeNode result = deserialize(encoded); // 调用 deserialize，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").node("root", root).lane("encoded", STRING, encoded).node("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 deserialize，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").node("root", root).lane("encoded", STRING, encoded).node("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }
+
+    private String serialize(TreeNode root) { // 调用 serialize，这一层使用独立的参数 root。
+        //< t.enter("serialize", String.valueOf(root)); __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 serialize 对应的子问题。");
+        List<TreeNode> queue = new ArrayList<>(); // 建立空的 queue，按加入顺序保存元素。
+        //> __view.begin("queue").node("root", root).lane("queue", ARRAY, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空的 queue，按加入顺序保存元素。");
+        queue.add(root); // 把 root 放到 queue 队尾，等待后续处理。
+        //> __view.begin("queue").node("root", root).lane("queue", ARRAY, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "把 root 放到 queue 队尾，等待后续处理。");
+        List<String> parts = new ArrayList<>(); // 准备空的 parts，依次收集符合要求的结果。
+        //> __view.begin("parts").node("root", root).lane("queue", ARRAY, queue).lane("parts", ARRAY, parts).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备空的 parts，依次收集符合要求的结果。");
+        int head = 0; // 令 head 取值 0。
+        //> __view.begin("head").node("root", root).lane("queue", ARRAY, queue).lane("parts", ARRAY, parts).scalar("head", head).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "令 head 取值 0。" + "  " + "head = " + TraceBuilder.print(head));
+        while (head < queue.size()) { // 只要 head < queue 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).lane("queue", ARRAY, queue).lane("parts", ARRAY, parts).scalar("head", head).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 head < queue 的长度，就继续循环。每轮开始前重新判断。");
+            TreeNode node = queue.get(head); // 读取 queue[head]，把这个位置的值保存到 node。
+            //> __view.begin("node").node("root", root).lane("queue", ARRAY, queue, "head", head).lane("parts", ARRAY, parts).scalar("head", head).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 queue[head]，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node));
+            head += 1; // 将 head 增加 1。
+            //> __view.begin("head").node("root", root).lane("queue", ARRAY, queue).lane("parts", ARRAY, parts).scalar("head", head).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 head 的值是多少？", head, "将 head 增加 1。").step(UPDATE_VARIABLE, "将 head 增加 1。" + "  " + "head = " + TraceBuilder.print(head));
+            //< __view.begin("").node("root", root).lane("queue", ARRAY, queue).lane("parts", ARRAY, parts).scalar("head", head).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则把 “#” 加入 parts。").step(COMPARE, "若 node 为空，则把 “#” 加入 parts。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+            if (node == null) { // 若 node 为空，则把 “#” 加入 parts。
+                parts.add("#"); // 把 “#” 追加到 parts 的末尾。
+                //> __view.begin("parts").node("root", root).lane("queue", ARRAY, queue).lane("parts", ARRAY, parts).scalar("head", head).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "把 “#” 追加到 parts 的末尾。");
+            } else { // 条件不成立，处理另一种情况。
+                parts.add(String.valueOf(node.val)); // 将 node 的值转成文本，追加到 parts。
+                //> __view.begin("parts").node("root", root).lane("queue", ARRAY, queue).lane("parts", ARRAY, parts).scalar("head", head).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "将 node 的值转成文本，追加到 parts。");
+                queue.add(node.left); // 让 node 的左孩子进入队尾，等待处理。
+                //> __view.begin("queue").node("root", root).lane("queue", ARRAY, queue).lane("parts", ARRAY, parts).scalar("head", head).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "让 node 的左孩子进入队尾，等待处理。");
+                queue.add(node.right); // 让 node 的右孩子进入队尾，等待处理。
+                //> __view.begin("queue").node("root", root).lane("queue", ARRAY, queue).lane("parts", ARRAY, parts).scalar("head", head).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "让 node 的右孩子进入队尾，等待处理。");
+            }
+        }
+        //< __view.begin("").node("root", root).lane("queue", ARRAY, queue).lane("parts", ARRAY, parts).scalar("head", head).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(String.join(",", parts)).step(RETURN_FUNCTION, "本次调用的结果是 “,” 连接的 parts，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(String.join(",", parts)));
+        return String.join(",", parts); // 本次调用的结果是 “,” 连接的 parts，将它交给调用方。
+    }
+
+    private TreeNode deserialize(String encoded) { // 调用 deserialize，这一层使用独立的参数 encoded。
+        //< t.enter("deserialize", "deserialize"); __view.begin("").lane("encoded", STRING, encoded).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 deserialize 对应的子问题。");
+        String[] parts = encoded.split(java.util.regex.Pattern.quote(","), -1); // 按分隔符切分 encoded，将得到的各段保存到 parts。
+        //> __view.begin("parts").lane("encoded", STRING, encoded).lane("parts", ARRAY, parts).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "按分隔符切分 encoded，将得到的各段保存到 parts。");
+        //< __view.begin("").lane("encoded", STRING, encoded).lane("parts", ARRAY, parts, "0", 0).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", parts[0].equals("#"), "若 parts[0] 等于 “#”，则返回空引用。").step(COMPARE, "若 parts[0] 等于 “#”，则返回空引用。" + "  " + "条件 = " + TraceBuilder.print(parts[0].equals("#")));
+        if (parts[0].equals("#")) { // 若 parts[0] 等于 “#”，则返回空引用。
+            //< __view.begin("").lane("encoded", STRING, encoded).lane("parts", ARRAY, parts).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(null).step(RETURN_FUNCTION, "parts[0] 等于 “#”，此处没有可返回的节点。" + "  " + "返回值 = " + TraceBuilder.print(null));
+            return null; // parts[0] 等于 “#”，此处没有可返回的节点。
+        }
+        TreeNode root = new TreeNode(Integer.parseInt(parts[0])); // 新建一个节点，用 parts[0] 的数值初始化它的值，由 root 保存引用。
+        //> __view.begin("root").lane("encoded", STRING, encoded).lane("parts", ARRAY, parts, "0", 0).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "新建一个节点，用 parts[0] 的数值初始化它的值，由 root 保存引用。" + "  " + "root = " + TraceBuilder.print(root));
+        Deque<TreeNode> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").lane("encoded", STRING, encoded).lane("parts", ARRAY, parts).node("root", root).lane("queue", QUEUE, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        queue.addLast(root); // 把 root 放到 queue 队尾，等待后续处理。
+        //> __view.begin("queue").lane("encoded", STRING, encoded).lane("parts", ARRAY, parts).node("root", root).lane("queue", QUEUE, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把 root 放到 queue 队尾，等待后续处理。");
+        int pos = 1; // 令 pos 取值 1。
+        //> __view.begin("pos").lane("encoded", STRING, encoded, "pos", pos).lane("parts", ARRAY, parts).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "令 pos 取值 1。" + "  " + "pos = " + TraceBuilder.print(pos));
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("encoded", STRING, encoded, "pos", pos).lane("parts", ARRAY, parts).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+            TreeNode node = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 node。
+            //> __view.begin("node").lane("encoded", STRING, encoded, "pos", pos).lane("parts", ARRAY, parts).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 queue[0]，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node));
+            queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+            //> __view.begin("queue").lane("encoded", STRING, encoded, "pos", pos).lane("parts", ARRAY, parts).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+            //< __view.begin("").lane("encoded", STRING, encoded, "pos", pos).lane("parts", ARRAY, parts, "pos", pos).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", !parts[pos].equals("#"), "判断 parts[pos] 不等于 “#” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 parts[pos] 不等于 “#” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(!parts[pos].equals("#")));
+            if (!parts[pos].equals("#")) { // 判断 parts[pos] 不等于 “#” 是否成立，决定是否进入这个分支。
+                node.left = new TreeNode(Integer.parseInt(parts[pos])); // 把 parts 中第 pos 项解析为节点值，创建 node 的左孩子。
+                //> __view.begin("node").lane("encoded", STRING, encoded, "pos", pos).lane("parts", ARRAY, parts, "pos", pos).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "把 parts 中第 pos 项解析为节点值，创建 node 的左孩子。");
+                queue.addLast(node.left); // 让 node 的左孩子进入队尾，等待处理。
+                //> __view.begin("queue").lane("encoded", STRING, encoded, "pos", pos).lane("parts", ARRAY, parts).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "让 node 的左孩子进入队尾，等待处理。");
+            }
+            pos += 1; // 将 pos 向后移动一位，检查下一个位置。
+            //> __view.begin("pos").lane("encoded", STRING, encoded, "pos", pos).lane("parts", ARRAY, parts).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "将 pos 向后移动一位，检查下一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+            //< __view.begin("").lane("encoded", STRING, encoded, "pos", pos).lane("parts", ARRAY, parts, "pos", pos).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", !parts[pos].equals("#"), "判断 parts[pos] 不等于 “#” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 parts[pos] 不等于 “#” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(!parts[pos].equals("#")));
+            if (!parts[pos].equals("#")) { // 判断 parts[pos] 不等于 “#” 是否成立，决定是否进入这个分支。
+                node.right = new TreeNode(Integer.parseInt(parts[pos])); // 把 parts 中第 pos 项解析为节点值，创建 node 的右孩子。
+                //> __view.begin("node").lane("encoded", STRING, encoded, "pos", pos).lane("parts", ARRAY, parts, "pos", pos).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "把 parts 中第 pos 项解析为节点值，创建 node 的右孩子。");
+                queue.addLast(node.right); // 让 node 的右孩子进入队尾，等待处理。
+                //> __view.begin("queue").lane("encoded", STRING, encoded, "pos", pos).lane("parts", ARRAY, parts).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "让 node 的右孩子进入队尾，等待处理。");
+            }
+            pos += 1; // 将 pos 向后移动一位，检查下一个位置。
+            //> __view.begin("pos").lane("encoded", STRING, encoded, "pos", pos).lane("parts", ARRAY, parts).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "将 pos 向后移动一位，检查下一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+        }
+        //< __view.begin("").lane("encoded", STRING, encoded, "pos", pos).lane("parts", ARRAY, parts).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(root).step(RETURN_FUNCTION, "返回 root 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(root));
+        return root; // 返回 root 所指向的节点。
+    }

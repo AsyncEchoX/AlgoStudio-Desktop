@@ -1,0 +1,75 @@
+name=迷路的机器人 · 记录死路的路径回溯
+topics=递归与回溯,图论
+scene=找一块可由上方和左方分别进入的死路，观察第二次接近这个位置时能否跳过搜索。
+format=一行输入矩阵，行间用分号分隔，0 表示可通行，1 表示障碍。输出从零开始的 [行, 列] 坐标列表。
+pre=每一步只能向右或向下。若某格的两种走法都失败，换一条前缀再到这里也不会成功，可以把这个死路记下来。
+idea=从起点优先尝试向下走，在死路处退回并改走右边。一个格子的所有后续方向都失败时，把它登记为死路。找到终点后保留递归路径并立即返回。
+proof=到达同一格之后可走的方向与此前路线无关，因此可以复用已知失败的结论。成功时路径包含沿途每个坐标，失败时撤销当前格便恢复到父节点的状态。
+vars=path 记录已经走过的格子，down 和 right 依次尝试两种前进方向，blocked 标记两边都走不通的起点。
+invariant=到达同一格之后可走的方向与此前路线无关，因此可以复用已知失败的结论。
+time=O(mn)。失败格不会再被完整搜索。
+space=O(mn)。记录死路，另有至多 m 加 n 层调用栈。
+boundary=网格为 1 至 8 行、1 至 8 列。允许起点或终点被堵住。任一路径都可行，演示在两条路都能到达时优先向下。
+mistakes=递归成功后不能再弹出路径。只有向下和向右都失败，才能把当前格永久标为死路。
+pitch=机器人只能向右或向下，某格后续的可行路线与来路无关。我在两个方向都失败后才把它记成死路，找到终点就保留当前路径。
+template=public List<int[]> pathWithObstacles(int[][] grid) {\n    boolean[][] blocked = new boolean[grid.length][grid[0].length];\n    List<int[]> path = new ArrayList<>();\n    boolean ok = walk(grid, 0, 0, blocked, path);\n    return path;\n}\n\nprivate boolean walk(int[][] grid, int row, int col, boolean[][] blocked, List<int[]> path) {\n    if (row == grid.length || col == grid[0].length || grid[row][col] == 1 || blocked[row][col]) {\n        return false;\n    }\n    path.add(new int[]{row, col});\n    if (row == grid.length - 1 && col == grid[0].length - 1) {\n        return true;\n    }\n    boolean down = walk(grid, row + 1, col, blocked, path);\n    if (down) {\n        return true;\n    }\n    boolean right = walk(grid, row, col + 1, blocked, path);\n    if (right) {\n        return true;\n    }\n    path.removeLast();\n    blocked[row][col] = true;\n    return false;\n}
+lc=802
+slug=robot-in-a-grid-lcci
+difficulty=2
+case=0 0 0;0 1 0;0 0 0 => [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]]
+case=0 1;1 0 => []
+case=0 => [[0, 0]]
+case=1 => []
+case=0 0 1 => []
+case=0;0;0 => [[0, 0], [1, 0], [2, 0]]
+case=0 0 0;0 1 0;1 0 0 => [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]]
+case=1 0;0 0 => []
+run=int[][] grid = in.grid(); in.check(1 <= grid.length && grid.length <= 8, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 8, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(0 <= cell && cell <= 1, "请检查矩阵中的值。");     } } return s.pathWithObstacles(grid).toArray(int[][]::new);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<int[]> pathWithObstacles(int[][] grid) { // 记录死路的路径回溯。从起点优先尝试向下走，在死路处退回并改走右边。一个格子的所有后续方向都失败时，把它登记为死路。找到终点后保留递归路径并立即返回。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "记录死路的路径回溯。从起点优先尝试向下走，在死路处退回并改走右边。一个格子的所有后续方向都失败时，把它登记为死路。找到终点后保留递归路径并立即返回。");
+        boolean[][] blocked = new boolean[grid.length][grid[0].length]; // 为 blocked 建立 grid 的长度个位置，每个位置单独初始化。
+        //> __view.begin("blocked").grid("grid", grid).grid("blocked", blocked).show().step(UPDATE_VARIABLE, "为 blocked 建立 grid 的长度个位置，每个位置单独初始化。");
+        List<int[]> path = new ArrayList<>(); // 从空路径出发，进入分支时加入选择，回退时再移除。
+        //> __view.begin("path").grid("grid", grid).grid("blocked", blocked).lane("path", Kind.PATH, path).show().step(UPDATE_VARIABLE, "从空路径出发，进入分支时加入选择，回退时再移除。");
+        boolean ok = walk(grid, 0, 0, blocked, path); // 调用 walk 处理子问题，返回后将结果保存到 ok。
+        //> __view.begin("ok").grid("grid", grid).grid("blocked", blocked).lane("path", Kind.PATH, path).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 walk 处理子问题，返回后将结果保存到 ok。" + "  " + "ok = " + TraceBuilder.print(ok));
+        //< __view.begin("").grid("grid", grid).grid("blocked", blocked).lane("path", Kind.PATH, path).scalar("ok", ok).show().step(RETURN_FUNCTION, "本次调用的结果是 path，将它交给调用方。");
+        return path; // 本次调用的结果是 path，将它交给调用方。
+    }
+
+    private boolean walk(int[][] grid, int row, int col, boolean[][] blocked, List<int[]> path) { // 调用 walk，这一层使用独立的参数 grid, row, col, blocked, path。
+        //< t.tree().enter("walk", String.valueOf(row) + ", " + String.valueOf(col)); __view.begin("").grid("grid", grid).scalar("row", row).scalar("col", col).grid("blocked", blocked).lane("path", Kind.PATH, path).show().step(ENTER_FUNCTION, "处理 walk 对应的子问题。"); __view.begin("").grid("grid", grid, row, col).scalar("row", row).scalar("col", col).grid("blocked", blocked, row, col).lane("path", Kind.PATH, path).show().quiz("当前条件成立吗？（是/否）", row == grid.length || col == grid[0].length || grid[row][col] == 1 || blocked[row][col], "条件成立时，返回假。").step(COMPARE, "条件成立时，返回假。" + "  " + "条件 = " + TraceBuilder.print(row == grid.length || col == grid[0].length || grid[row][col] == 1 || blocked[row][col]));
+        if (row == grid.length || col == grid[0].length || grid[row][col] == 1 || blocked[row][col]) { // 条件成立时，返回假。
+            //< __view.begin("").grid("grid", grid).scalar("row", row).scalar("col", col).grid("blocked", blocked).lane("path", Kind.PATH, path).show().leave(false).step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // 本次调用的结果是假，将它交给调用方。
+        }
+        path.add(new int[]{row, col}); // 把 [row, col] 加入当前路径 path，记录这一层的选择。
+        //> __view.begin("path").grid("grid", grid).scalar("row", row).scalar("col", col).grid("blocked", blocked).lane("path", Kind.PATH, path).show().step(WRITE, "把 [row, col] 加入当前路径 path，记录这一层的选择。");
+        //< __view.begin("").grid("grid", grid).scalar("row", row).scalar("col", col).grid("blocked", blocked).lane("path", Kind.PATH, path).show().quiz("当前条件成立吗？（是/否）", row == grid.length - 1 && col == grid[0].length - 1, "若 row 等于 grid 的长度-1 且 col 等于 grid[0] 的长度-1，则返回真。").step(COMPARE, "若 row 等于 grid 的长度-1 且 col 等于 grid[0] 的长度-1，则返回真。" + "  " + "条件 = " + TraceBuilder.print(row == grid.length - 1 && col == grid[0].length - 1));
+        if (row == grid.length - 1 && col == grid[0].length - 1) { // 若 row 等于 grid 的长度-1 且 col 等于 grid[0] 的长度-1，则返回真。
+            //< __view.begin("").grid("grid", grid).scalar("row", row).scalar("col", col).grid("blocked", blocked).lane("path", Kind.PATH, path).show().leave(true).step(RETURN_FUNCTION, "本次调用的结果是真，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(true));
+            return true; // 本次调用的结果是真，将它交给调用方。
+        }
+        boolean down = walk(grid, row + 1, col, blocked, path); // 调用 walk 处理子问题，返回后将结果保存到 down。
+        //> __view.begin("down").grid("grid", grid).scalar("row", row).scalar("col", col).grid("blocked", blocked).lane("path", Kind.PATH, path).scalar("down", down).show().step(UPDATE_VARIABLE, "调用 walk 处理子问题，返回后将结果保存到 down。" + "  " + "down = " + TraceBuilder.print(down));
+        //< __view.begin("").grid("grid", grid).scalar("row", row).scalar("col", col).grid("blocked", blocked).lane("path", Kind.PATH, path).scalar("down", down).show().quiz("当前条件成立吗？（是/否）", down, "若 down 为真，则返回真。").step(COMPARE, "若 down 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(down));
+        if (down) { // 若 down 为真，则返回真。
+            //< __view.begin("").grid("grid", grid).scalar("row", row).scalar("col", col).grid("blocked", blocked).lane("path", Kind.PATH, path).scalar("down", down).show().leave(true).step(RETURN_FUNCTION, "down 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+            return true; // down 为真，直接返回真，不再执行后面的步骤。
+        }
+        boolean right = walk(grid, row, col + 1, blocked, path); // 调用 walk 处理子问题，返回后将结果保存到 right。
+        //> __view.begin("right").grid("grid", grid).scalar("row", row).scalar("col", col).grid("blocked", blocked).lane("path", Kind.PATH, path).scalar("down", down).scalar("right", right).show().step(MOVE_POINTER, "调用 walk 处理子问题，返回后将结果保存到 right。" + "  " + "right = " + TraceBuilder.print(right));
+        //< __view.begin("").grid("grid", grid).scalar("row", row).scalar("col", col).grid("blocked", blocked).lane("path", Kind.PATH, path).scalar("down", down).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", right, "若 right 为真，则返回真。").step(COMPARE, "若 right 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(right));
+        if (right) { // 若 right 为真，则返回真。
+            //< __view.begin("").grid("grid", grid).scalar("row", row).scalar("col", col).grid("blocked", blocked).lane("path", Kind.PATH, path).scalar("down", down).scalar("right", right).show().leave(true).step(RETURN_FUNCTION, "right 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+            return true; // right 为真，直接返回真，不再执行后面的步骤。
+        }
+        path.removeLast(); // 撤销路径 path 的最后一次选择，回到进入本层前的状态。
+        //> __view.begin("path").grid("grid", grid).scalar("row", row).scalar("col", col).grid("blocked", blocked).lane("path", Kind.PATH, path).scalar("down", down).scalar("right", right).show().step(POP, "撤销路径 path 的最后一次选择，回到进入本层前的状态。");
+        blocked[row][col] = true; // 将真写入 blocked[row][col]，只改动这个位置。
+        //> __view.begin("blocked").grid("grid", grid).scalar("row", row).scalar("col", col).grid("blocked", blocked, row, col).lane("path", Kind.PATH, path).scalar("down", down).scalar("right", right).show().quiz("更新后 blocked[row][col] 成立吗？（是/否）", blocked[row][col], "将真写入 blocked[row][col]，只改动这个位置。").step(WRITE, "将真写入 blocked[row][col]，只改动这个位置。" + "  " + "blocked[row][col] = " + TraceBuilder.print(blocked[row][col]));
+        //< __view.begin("").grid("grid", grid).scalar("row", row).scalar("col", col).grid("blocked", blocked).lane("path", Kind.PATH, path).scalar("down", down).scalar("right", right).show().leave(false).step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

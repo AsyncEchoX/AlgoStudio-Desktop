@@ -1,0 +1,81 @@
+name=计算数组的小和 · 归并时批量统计跨段贡献
+topics=基础算法,进阶数据结构
+scene=固定归并中的一个左侧值，记录它一次能给多少个尚未出列的右侧值贡献小和。
+format=一行输入用空格分隔的整数，空数组写 []，输出一个整数。
+pre=归并时若左边的 2 小于右边当前的 4，而且右边还剩三项，2 对右边这三项一共贡献 6。
+idea=递归处理左右两半的小和。合并时一旦左边当前值严格更小，它就对右边所有还未取走的位置各贡献一次自身数值，乘以剩余数量后累加。
+proof=每个符合条件的数对在第一次分到左右两边的那层被统计。左右段已经有序，取出左值时尚未处理的右值都更大，已经取走的都不大于它。
+vars=i 和 j 分别指向两个有序段，较小的左项能同时贡献给右边多项，pos 记录合并到 temp 的位置。
+invariant=每个符合条件的数对在第一次分到左右两边的那层被统计。
+time=O(n log n)。每层归并处理线性个元素。
+space=O(n)。复用一份临时数组和对数深度递归栈。
+boundary=数组最多 36 项，每项绝对值不超过二十亿。采用严格小于的定义，允许负贡献。总和用 64 位有符号数保存。
+mistakes=左右当前值相等时先取右侧，否则会漏掉左值对后面更大元素的贡献。乘法的操作数要先转成宽整数。
+pitch=当左侧当前项严格小于右侧首项时，它也小于右侧全部剩余项。我把自身数值乘以剩余项数，一次结清整批贡献。
+template=public long smallSum(int[] nums) {\n    int[] temp = new int[nums.length];\n    long total = divide(nums, temp, 0, nums.length);\n    return total;\n}\n\nprivate long divide(int[] nums, int[] temp, int left, int right) {\n    if (right - left < 2) {\n        return 0L;\n    }\n    int mid = (left + right) / 2;\n    long first = divide(nums, temp, left, mid);\n    long second = divide(nums, temp, mid, right);\n    long total = first + second;\n    int i = left;\n    int j = mid;\n    for (int pos = left; pos < right; ++pos) {\n        if (i < mid && (j == right || nums[i] < nums[j])) {\n            total += (long) nums[i] * (right - j);\n            temp[pos] = nums[i];\n            i += 1;\n        } else {\n            temp[pos] = nums[j];\n            j += 1;\n        }\n    }\n    for (int pos = left; pos < right; ++pos) {\n        nums[pos] = temp[pos];\n    }\n    return total;\n}
+lc=315
+slug=count-of-smaller-numbers-after-self
+difficulty=2
+case=1 3 4 2 5 => 16
+case=2 2 2 => 0
+case=5 4 3 2 => 0
+case=1 1 2 => 2
+case=-2 -1 3 => -5
+case=[] => 0
+case=1000000000 1000000000 1000000000 1000000001 => 3000000000
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 36, "nums 长度应在 0 到 36 之间。"); for (int item : nums) {     in.check(-2000000000 <= item && item <= 2000000000, "nums 每个值应在 -2000000000 至 2000000000 之间。"); } return s.smallSum(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public long smallSum(int[] nums) { // 归并时批量统计跨段贡献。递归处理左右两半的小和。合并时一旦左边当前值严格更小，它就对右边所有还未取走的位置各贡献一次自身数值，乘以剩余数量后累加。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "归并时批量统计跨段贡献。递归处理左右两半的小和。合并时一旦左边当前值严格更小，它就对右边所有还未取走的位置各贡献一次自身数值，乘以剩余数量后累加。");
+        int[] temp = new int[nums.length]; // 为 temp 分配 nums 的长度个位置，初值均为 0。
+        //> __view.begin("temp").lane("nums", ARRAY, nums).lane("temp", ARRAY, temp).show().step(UPDATE_VARIABLE, "为 temp 分配 nums 的长度个位置，初值均为 0。");
+        long total = divide(nums, temp, 0, nums.length); // 调用 divide 处理子问题，返回后将结果保存到 total。
+        //> __view.begin("total").lane("nums", ARRAY, nums).lane("temp", ARRAY, temp).scalar("total", total).show().step(UPDATE_VARIABLE, "调用 divide 处理子问题，返回后将结果保存到 total。" + "  " + "total = " + TraceBuilder.print(total));
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("temp", ARRAY, temp).scalar("total", total).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }
+
+    private long divide(int[] nums, int[] temp, int left, int right) { // 调用 divide，这一层使用独立的参数 nums, temp, left, right。
+        //< t.tree().enter("divide", String.valueOf(left) + ", " + String.valueOf(right)); __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).show().step(ENTER_FUNCTION, "处理 divide 对应的子问题。"); __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", right - left < 2, "若 right-left < 2，则返回 0。").step(COMPARE, "若 right-left < 2，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(right - left < 2));
+        if (right - left < 2) { // 若 right-left < 2，则返回 0。
+            //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).show().leave(0L).step(RETURN_FUNCTION, "right-left < 2，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0L));
+            return 0L; // right-left < 2，直接返回 0，不再执行后面的步骤。
+        }
+        int mid = (left + right) / 2; // 将 left+right 整除 2 得到中点 mid。
+        //> __view.begin("mid").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 left+right 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 left+right 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+        long first = divide(nums, temp, left, mid); // 调用 divide 处理子问题，返回后将结果保存到 first。
+        //> __view.begin("first").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("first", first).show().step(UPDATE_VARIABLE, "调用 divide 处理子问题，返回后将结果保存到 first。" + "  " + "first = " + TraceBuilder.print(first));
+        long second = divide(nums, temp, mid, right); // 调用 divide 处理子问题，返回后将结果保存到 second。
+        //> __view.begin("second").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("first", first).scalar("second", second).show().step(UPDATE_VARIABLE, "调用 divide 处理子问题，返回后将结果保存到 second。" + "  " + "second = " + TraceBuilder.print(second));
+        long total = first + second; // 用 first+second 计算新的 total。
+        //> __view.begin("total").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("first", first).scalar("second", second).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "用 first+second 计算新的 total。").step(UPDATE_VARIABLE, "用 first+second 计算新的 total。" + "  " + "total = " + TraceBuilder.print(total));
+        int i = left; // 将 left 存入 i。
+        //> __view.begin("i").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("first", first).scalar("second", second).scalar("total", total).scalar("i", i).show().step(MOVE_POINTER, "将 left 存入 i。" + "  " + "i = " + TraceBuilder.print(i));
+        int j = mid; // 将 mid 存入 j。
+        //> __view.begin("j").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("first", first).scalar("second", second).scalar("total", total).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 mid 存入 j。" + "  " + "j = " + TraceBuilder.print(j));
+        for (int pos = left; pos < right; ++pos) { // pos 从 left 开始逐一递增，取值范围是 [left, right)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("first", first).scalar("second", second).scalar("total", total).scalar("i", i).scalar("j", j).scalar("pos", pos).show().step(READ, "pos 从 left 开始逐一递增，取值范围是 [left, right)。" + "  " + "pos = " + TraceBuilder.print(pos));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("first", first).scalar("second", second).scalar("total", total).scalar("i", i).scalar("j", j).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", i < mid && (j == right || nums[i] < nums[j]), "判断 i < mid 且 （j 等于 right 或 nums[i] < nums[j]） 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 i < mid 且 （j 等于 right 或 nums[i] < nums[j]） 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(i < mid && (j == right || nums[i] < nums[j])));
+            if (i < mid && (j == right || nums[i] < nums[j])) { // 判断 i < mid 且 （j 等于 right 或 nums[i] < nums[j]） 是否成立，决定是否进入这个分支。
+                total += (long) nums[i] * (right - j); // 把本轮的 nums[i]×(right-j) 累加到 total，保留之前的贡献。
+                //> __view.begin("total").lane("nums", ARRAY, nums, "i", i, "left", left, "right", right, "mid", mid).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("first", first).scalar("second", second).scalar("total", total).scalar("i", i).scalar("j", j).scalar("pos", pos).show().quiz("这一步 total 的值是多少？", total, "把本轮的 nums[i]×(right-j) 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 nums[i]×(right-j) 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                temp[pos] = nums[i]; // 读取 nums[i]，把这个位置的值保存到 temp[pos]。
+                //> __view.begin("temp").lane("nums", ARRAY, nums, "i", i, "left", left, "right", right, "mid", mid).lane("temp", ARRAY, temp, "pos", pos).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("first", first).scalar("second", second).scalar("total", total).scalar("i", i).scalar("j", j).scalar("pos", pos).show().quiz("这一步 temp[pos] 会变成多少？", temp[pos], "读取 nums[i]，把这个位置的值保存到 temp[pos]。").step(WRITE, "读取 nums[i]，把这个位置的值保存到 temp[pos]。" + "  " + "temp[pos] = " + TraceBuilder.print(temp[pos]));
+                i += 1; // 将 i 向后移动一位，检查下一个位置。
+                //> __view.begin("i").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("first", first).scalar("second", second).scalar("total", total).scalar("i", i).scalar("j", j).scalar("pos", pos).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            } else { // 条件不成立，处理另一种情况。
+                temp[pos] = nums[j]; // 读取 nums[j]，把这个位置的值保存到 temp[pos]。
+                //> __view.begin("temp").lane("nums", ARRAY, nums, "j", j, "left", left, "right", right, "mid", mid).lane("temp", ARRAY, temp, "pos", pos).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("first", first).scalar("second", second).scalar("total", total).scalar("i", i).scalar("j", j).scalar("pos", pos).show().quiz("这一步 temp[pos] 会变成多少？", temp[pos], "读取 nums[j]，把这个位置的值保存到 temp[pos]。").step(WRITE, "读取 nums[j]，把这个位置的值保存到 temp[pos]。" + "  " + "temp[pos] = " + TraceBuilder.print(temp[pos]));
+                j += 1; // 将 j 向后移动一位，检查下一个位置。
+                //> __view.begin("j").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("first", first).scalar("second", second).scalar("total", total).scalar("i", i).scalar("j", j).scalar("pos", pos).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+        }
+        for (int pos = left; pos < right; ++pos) { // pos 从 left 开始逐一递增，取值范围是 [left, right)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("first", first).scalar("second", second).scalar("total", total).scalar("i", i).scalar("j", j).scalar("pos", pos).show().step(READ, "pos 从 left 开始逐一递增，取值范围是 [left, right)。" + "  " + "pos = " + TraceBuilder.print(pos));
+            nums[pos] = temp[pos]; // 读取 temp[pos]，把这个位置的值保存到 nums[pos]。
+            //> __view.begin("nums").lane("nums", ARRAY, nums, "pos", pos, "left", left, "right", right, "mid", mid).lane("temp", ARRAY, temp, "pos", pos).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("first", first).scalar("second", second).scalar("total", total).scalar("i", i).scalar("j", j).scalar("pos", pos).show().quiz("这一步 nums[pos] 会变成多少？", nums[pos], "读取 temp[pos]，把这个位置的值保存到 nums[pos]。").step(WRITE, "读取 temp[pos]，把这个位置的值保存到 nums[pos]。" + "  " + "nums[pos] = " + TraceBuilder.print(nums[pos]));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("temp", ARRAY, temp).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("first", first).scalar("second", second).scalar("total", total).scalar("i", i).scalar("j", j).show().leave(total).step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

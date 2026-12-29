@@ -1,0 +1,69 @@
+name=最大频率栈 · 频率与时间双关键字堆
+topics=栈队列与堆,哈希表
+scene=给每次压入标记频次和操作次序，检查连续两次弹出时是哪个关键字决定结果。
+format=写一行操作，push 后跟一个数，pop 不带参数。输出所有 pop 的结果，空操作写 []。
+pre=每次压入都能记录当前频次和操作时间。比较两个候选时优先看频次，平局时选时间更晚的项。
+idea=每次压入记录该值刚达到的次数和当前操作下标，用二者的相反数作为最小堆前两项。弹出堆顶即可同时处理频率优先和最近优先。
+proof=同一值的后一次有效压入总有更高的频率，只有更高频的项被弹出之后，更早的项才会成为候选。因此堆顶的频率始终符合当前计数。
+vars=freq 更新后将次数和时间信息一起放入 heap，entry 表示频率最高且在同频中最近的一次记录。
+invariant=同一值的后一次有效压入总有更高的频率，只有更高频的项被弹出之后，更早的项才会成为候选。
+time=O(log(n+1))。每次操作向堆中加入或删除一条记录。
+space=O(n)。堆和频次表。
+boundary=指令与参数合计最多 72 项，每个值为有符号 32 位整数。仅允许从非空栈弹出，压入操作不产生输出。
+mistakes=相同频率应优先弹出时间较大的项。第三项直接保存原值，不能对最小有符号整数取负。
+pitch=我用出现次数决定第一优先级，用时间决定同频先后。把每次压入作为独立事件保存在堆中，移走最高优先项后旧记录会自然接替。
+template=public List<Integer> frequencyStack(String[] ops) {\n    Map<Integer, Integer> freq = new LinkedHashMap<>();\n    PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare);\n    List<Integer> result = new ArrayList<>();\n    int p = 0;\n    while (p < ops.length) {\n        if (ops[p].equals("push")) {\n            int value = Integer.parseInt(ops[p + 1]);\n            int count = freq.getOrDefault(value, 0) + 1;\n            freq.put(value, count);\n            heap.add(new int[]{-count, -p, value});\n            p += 2;\n        } else {\n            int[] entry = heap.peek();\n            heap.remove();\n            int value = entry[2];\n            freq.put(value, freq.get(value) - 1);\n            result.add(value);\n            p += 1;\n        }\n    }\n    return result;\n}
+lc=895
+slug=maximum-frequency-stack
+difficulty=3
+case=push 5 push 7 push 5 push 7 push 4 push 5 pop pop pop pop => [5, 7, 5, 4]
+case=push 1 push 2 pop pop => [2, 1]
+case=push 3 push 3 pop push 1 pop pop => [3, 1, 3]
+case=[] => []
+case=push -2 pop => [-2]
+case=push 1 push 1 push 2 pop push 2 pop => [1, 2]
+run=String[] ops = in.words(); in.check(ops.length <= 72, "最多输入 72 个指令及参数词项。"); int sizeIn = 0; int pIn = 0; while (pIn < ops.length) {     if (ops[pIn].equals("push")) {         in.check(pIn + 1 < ops.length, "push 缺少整数。");         int valIn = Integer.parseInt(ops[pIn + 1]);         sizeIn += 1;         pIn += 2;     } else {         in.check(ops[pIn].equals("pop") && sizeIn > 0, "只可对非空栈执行 pop。");         pIn += 1;         sizeIn -= 1;     } } return s.frequencyStack(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> frequencyStack(String[] ops) { // 频率与时间双关键字堆。每次压入记录该值刚达到的次数和当前操作下标，用二者的相反数作为最小堆前两项。弹出堆顶即可同时处理频率优先和最近优先。
+        //< __view.begin("").lane("ops", STACK, ops).show().quiz("开始时 ops 的长度是多少？", ops.length, "先从输入确认 ops 的范围，首个下标为 0。").step(START, "频率与时间双关键字堆。每次压入记录该值刚达到的次数和当前操作下标，用二者的相反数作为最小堆前两项。弹出堆顶即可同时处理频率优先和最近优先。");
+        Map<Integer, Integer> freq = new LinkedHashMap<>(); // 建立空表 freq，按键查询和更新对应的统计值。
+        //> __view.begin("freq").lane("ops", STACK, ops).lane("freq", HASH, freq).show().step(UPDATE_VARIABLE, "建立空表 freq，按键查询和更新对应的统计值。");
+        PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare); // 准备 heap，保存较小的候选值。
+        //> __view.begin("heap").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("heap", HEAP, heap).show().step(UPDATE_VARIABLE, "准备 heap，保存较小的候选值。");
+        List<Integer> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        int p = 0; // 令 p 取值 0。
+        //> __view.begin("p").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("p", p).show().step(UPDATE_VARIABLE, "令 p 取值 0。" + "  " + "p = " + TraceBuilder.print(p));
+        while (p < ops.length) { // 只要 p < ops 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("p", p).show().step(ENTER_LOOP, "只要 p < ops 的长度，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").lane("ops", STACK, ops, "p", p).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("p", p).show().quiz("当前条件成立吗？（是/否）", ops[p].equals("push"), "若 ops[p] 等于 “push”，则令 value = ops[p+1] 的数值。").step(COMPARE, "若 ops[p] 等于 “push”，则令 value = ops[p+1] 的数值。" + "  " + "条件 = " + TraceBuilder.print(ops[p].equals("push")));
+            if (ops[p].equals("push")) { // 若 ops[p] 等于 “push”，则令 value = ops[p+1] 的数值。
+                int value = Integer.parseInt(ops[p + 1]); // 将 ops[p+1] 的数值存入 value。
+                //> __view.begin("value").lane("ops", STACK, ops, "p + 1", p + 1).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("p", p).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "将 ops[p+1] 的数值存入 value。").step(UPDATE_VARIABLE, "将 ops[p+1] 的数值存入 value。" + "  " + "value = " + TraceBuilder.print(value));
+                int count = freq.getOrDefault(value, 0) + 1; // 用 freq 中 value 的值（没有则取 0）+1 计算新的 count。
+                //> __view.begin("count").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("p", p).scalar("value", value).scalar("count", count).show().quiz("这一步 count 的值是多少？", count, "用 freq 中 value 的值（没有则取 0）+1 计算新的 count。").step(UPDATE_VARIABLE, "用 freq 中 value 的值（没有则取 0）+1 计算新的 count。" + "  " + "count = " + TraceBuilder.print(count));
+                freq.put(value, count); // 将 count 写入 freq[value]，只改动这个位置。
+                //> __view.begin("freq").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("p", p).scalar("value", value).scalar("count", count).show().quiz("这一步 freq[value] 会变成多少？", freq.get(value), "将 count 写入 freq[value]，只改动这个位置。").step(WRITE, "将 count 写入 freq[value]，只改动这个位置。" + "  " + "freq[value] = " + TraceBuilder.print(freq.get(value)));
+                heap.add(new int[]{-count, -p, value}); // 把 [-count, -p, value] 放进堆 heap，调整位置以保持堆序。
+                //> __view.begin("heap").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("p", p).scalar("value", value).scalar("count", count).show().step(ENQUEUE, "把 [-count, -p, value] 放进堆 heap，调整位置以保持堆序。");
+                p += 2; // 把 2 加到 p 上。
+                //> __view.begin("p").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("p", p).scalar("value", value).scalar("count", count).show().quiz("这一步 p 的值是多少？", p, "把 2 加到 p 上。").step(UPDATE_VARIABLE, "把 2 加到 p 上。" + "  " + "p = " + TraceBuilder.print(p));
+            } else { // 条件不成立，处理另一种情况。
+                int[] entry = heap.peek(); // 读取 heap[0]，把这个位置的值保存到 entry。
+                //> __view.begin("entry").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("p", p).lane("entry", ARRAY, entry).show().step(UPDATE_VARIABLE, "读取 heap[0]，把这个位置的值保存到 entry。");
+                heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+                //> __view.begin("heap").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("p", p).lane("entry", ARRAY, entry).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+                int value = entry[2]; // 读取 entry[2]，把这个位置的值保存到 value。
+                //> __view.begin("value").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("p", p).lane("entry", ARRAY, entry, "2", 2).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "读取 entry[2]，把这个位置的值保存到 value。").step(UPDATE_VARIABLE, "读取 entry[2]，把这个位置的值保存到 value。" + "  " + "value = " + TraceBuilder.print(value));
+                freq.put(value, freq.get(value) - 1); // 把 freq[value] 的计数减 1。
+                //> __view.begin("freq").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("p", p).lane("entry", ARRAY, entry).scalar("value", value).show().quiz("这一步 freq[value] 会变成多少？", freq.get(value), "把 freq[value] 的计数减 1。").step(WRITE, "把 freq[value] 的计数减 1。" + "  " + "freq[value] = " + TraceBuilder.print(freq.get(value)));
+                result.add(value); // 将 value 追加到结果 result 的末尾。
+                //> __view.begin("result").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("p", p).lane("entry", ARRAY, entry).scalar("value", value).show().step(WRITE, "将 value 追加到结果 result 的末尾。");
+                p += 1; // 将 p 增加 1。
+                //> __view.begin("p").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("p", p).lane("entry", ARRAY, entry).scalar("value", value).show().quiz("这一步 p 的值是多少？", p, "将 p 增加 1。").step(UPDATE_VARIABLE, "将 p 增加 1。" + "  " + "p = " + TraceBuilder.print(p));
+            }
+        }
+        //< __view.begin("").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("p", p).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

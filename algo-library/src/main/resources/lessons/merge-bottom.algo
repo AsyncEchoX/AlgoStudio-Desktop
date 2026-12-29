@@ -1,0 +1,78 @@
+name=手撕归并排序 · 迭代倍增归并
+topics=基础算法
+scene=选一个长度不是二的幂的数组，记录每轮最后一段的范围以及有无配对段。
+format=一行整数数组，输出从小到大的排列。支持重复值、负数和空数组。
+pre=初始时每个单元素段都有序。先两两归并成长度 2 的段，再合成长度 4 的段，末尾可能有不完整的一组。
+idea=从每个元素单独有序开始，把宽度相同的相邻有序段合并。每一轮结束将段宽加倍。
+proof=每个输出段都是两个相邻有序段稳定合并的结果。最后一轮段宽覆盖整个序列。
+vars=width 是本轮单段宽度，start、mid、end 划分待合并的相邻两段，buffer 暂存排好序的结果。
+invariant=每个输出段都是两个相邻有序段稳定合并的结果。
+time=O(n log n)。每层合并总长度为 n。
+space=O(n)。交替使用输入和一个缓冲区。
+boundary=一行输入至多 80 个 32 位整数，允许负数和重复项。空数组写 []，长度不足 2 时原样返回。
+mistakes=右侧残段不足指定宽度时要截断到数组末尾。
+pitch=我从长度一的有序段开始，两两归并后把段宽翻倍。尾段不足时用实际长度截断，整个过程无需递归栈。
+template=public int[] mergeSort(int[] nums) {\n    int n = nums.length;\n    int[] buffer = new int[n];\n    int width = 1;\n    while (width < n) {\n        int start = 0;\n        while (start < n) {\n            int mid = Math.min(n, start + width);\n            int end = Math.min(n, mid + width);\n            int i = start;\n            int j = mid;\n            for (int k = start; k < end; ++k) {\n                if (i < mid && (j >= end || nums[i] <= nums[j])) {\n                    buffer[k] = nums[i];\n                    i += 1;\n                } else {\n                    buffer[k] = nums[j];\n                    j += 1;\n                }\n            }\n            start = end;\n        }\n        for (int p = 0; p < n; ++p) {\n            nums[p] = buffer[p];\n        }\n        width *= 2;\n    }\n    return nums;\n}
+lc=912
+slug=sort-an-array
+difficulty=2
+case=7 2 5 1 8 3 5 => [1, 2, 3, 5, 5, 7, 8]
+case=[] => []
+case=-2 => [-2]
+case=4 4 4 => [4, 4, 4]
+case=2147483647 0 -2147483648 => [-2147483648, 0, 2147483647]
+case=3 2 1 => [1, 2, 3]
+run=int[] nums = in.ints(); return s.mergeSort(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] mergeSort(int[] nums) { // 迭代倍增归并。从每个元素单独有序开始，把宽度相同的相邻有序段合并。每一轮结束将段宽加倍。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "迭代倍增归并。从每个元素单独有序开始，把宽度相同的相邻有序段合并。每一轮结束将段宽加倍。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] buffer = new int[n]; // 为 buffer 分配 n 个位置，初值均为 0。
+        //> __view.begin("buffer").lane("nums", ARRAY, nums).scalar("n", n).lane("buffer", ARRAY, buffer).show().step(UPDATE_VARIABLE, "为 buffer 分配 n 个位置，初值均为 0。");
+        int width = 1; // 令 width 取值 1。
+        //> __view.begin("width").lane("nums", ARRAY, nums).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).show().step(UPDATE_VARIABLE, "令 width 取值 1。" + "  " + "width = " + TraceBuilder.print(width));
+        while (width < n) { // 只要 width < n，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).show().step(ENTER_LOOP, "只要 width < n，就继续循环。每轮开始前重新判断。");
+            int start = 0; // 把 start 放在起点 0，从最左侧开始处理。
+            //> __view.begin("start").lane("nums", ARRAY, nums, "start", start).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).scalar("start", start).show().step(MOVE_POINTER, "把 start 放在起点 0，从最左侧开始处理。" + "  " + "start = " + TraceBuilder.print(start));
+            while (start < n) { // 只要 start < n，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums, "start", start).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).scalar("start", start).show().step(ENTER_LOOP, "只要 start < n，就继续循环。每轮开始前重新判断。");
+                int mid = Math.min(n, start + width); // 从 n 和 start+width 中选较小值，写入 mid。
+                //> __view.begin("mid").lane("nums", ARRAY, nums, "start", start, "mid", mid).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).scalar("start", start).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "从 n 和 start+width 中选较小值，写入 mid。").step(UPDATE_VARIABLE, "从 n 和 start+width 中选较小值，写入 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+                int end = Math.min(n, mid + width); // 从 n 和 mid+width 中选较小值，写入 end。
+                //> __view.begin("end").lane("nums", ARRAY, nums, "start", start, "mid", mid, "end", end).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).scalar("start", start).scalar("mid", mid).scalar("end", end).show().step(MOVE_POINTER, "从 n 和 mid+width 中选较小值，写入 end。" + "  " + "end = " + TraceBuilder.print(end));
+                int i = start; // 将 start 存入 i。
+                //> __view.begin("i").lane("nums", ARRAY, nums, "start", start, "mid", mid, "end", end, "i", i).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).scalar("start", start).scalar("mid", mid).scalar("end", end).scalar("i", i).show().step(MOVE_POINTER, "将 start 存入 i。" + "  " + "i = " + TraceBuilder.print(i));
+                int j = mid; // 将 mid 存入 j。
+                //> __view.begin("j").lane("nums", ARRAY, nums, "start", start, "mid", mid, "end", end, "i", i).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).scalar("start", start).scalar("mid", mid).scalar("end", end).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 mid 存入 j。" + "  " + "j = " + TraceBuilder.print(j));
+                for (int k = start; k < end; ++k) { // k 从 start 开始逐一递增，取值范围是 [start, end)。
+                //> __view.begin("").lane("nums", ARRAY, nums, "start", start, "mid", mid, "end", end, "i", i).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).scalar("start", start).scalar("mid", mid).scalar("end", end).scalar("i", i).scalar("j", j).scalar("k", k).show().step(READ, "k 从 start 开始逐一递增，取值范围是 [start, end)。" + "  " + "k = " + TraceBuilder.print(k));
+                    //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j, "start", start, "mid", mid).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).scalar("start", start).scalar("mid", mid).scalar("end", end).scalar("i", i).scalar("j", j).scalar("k", k).show().quiz("当前条件成立吗？（是/否）", i < mid && (j >= end || nums[i] <= nums[j]), "相等时优先放左段，保持稳定。").step(COMPARE, "相等时优先放左段，保持稳定。" + "  " + "条件 = " + TraceBuilder.print(i < mid && (j >= end || nums[i] <= nums[j])));
+                    if (i < mid && (j >= end || nums[i] <= nums[j])) { // 相等时优先放左段，保持稳定。
+                        buffer[k] = nums[i]; // 读取 nums[i]，把这个位置的值保存到 buffer[k]。
+                        //> __view.begin("buffer").lane("nums", ARRAY, nums, "i", i, "start", start, "mid", mid, "end", end).scalar("n", n).lane("buffer", ARRAY, buffer, "k", k).scalar("width", width).scalar("start", start).scalar("mid", mid).scalar("end", end).scalar("i", i).scalar("j", j).scalar("k", k).show().quiz("这一步 buffer[k] 会变成多少？", buffer[k], "读取 nums[i]，把这个位置的值保存到 buffer[k]。").step(WRITE, "读取 nums[i]，把这个位置的值保存到 buffer[k]。" + "  " + "buffer[k] = " + TraceBuilder.print(buffer[k]));
+                        i += 1; // 将 i 向后移动一位，检查下一个位置。
+                        //> __view.begin("i").lane("nums", ARRAY, nums, "start", start, "mid", mid, "end", end, "i", i).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).scalar("start", start).scalar("mid", mid).scalar("end", end).scalar("i", i).scalar("j", j).scalar("k", k).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                    } else { // 条件不成立，处理另一种情况。
+                        buffer[k] = nums[j]; // 读取 nums[j]，把这个位置的值保存到 buffer[k]。
+                        //> __view.begin("buffer").lane("nums", ARRAY, nums, "j", j, "start", start, "mid", mid, "end", end).scalar("n", n).lane("buffer", ARRAY, buffer, "k", k).scalar("width", width).scalar("start", start).scalar("mid", mid).scalar("end", end).scalar("i", i).scalar("j", j).scalar("k", k).show().quiz("这一步 buffer[k] 会变成多少？", buffer[k], "读取 nums[j]，把这个位置的值保存到 buffer[k]。").step(WRITE, "读取 nums[j]，把这个位置的值保存到 buffer[k]。" + "  " + "buffer[k] = " + TraceBuilder.print(buffer[k]));
+                        j += 1; // 将 j 向后移动一位，检查下一个位置。
+                        //> __view.begin("j").lane("nums", ARRAY, nums, "start", start, "mid", mid, "end", end, "i", i).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).scalar("start", start).scalar("mid", mid).scalar("end", end).scalar("i", i).scalar("j", j).scalar("k", k).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                    }
+                }
+                start = end; // 将 end 存入 start。
+                //> __view.begin("start").lane("nums", ARRAY, nums, "start", start, "mid", mid, "end", end, "i", i).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).scalar("start", start).scalar("mid", mid).scalar("end", end).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 end 存入 start。" + "  " + "start = " + TraceBuilder.print(start));
+            }
+            for (int p = 0; p < n; ++p) { // p 从 0 开始逐一递增，取值范围是 [0, n)。
+            //> __view.begin("").lane("nums", ARRAY, nums, "start", start).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).scalar("start", start).scalar("p", p).show().step(READ, "p 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "p = " + TraceBuilder.print(p));
+                nums[p] = buffer[p]; // 整轮完成后再写回，不覆盖尚未读出的项。
+                //> __view.begin("nums").lane("nums", ARRAY, nums, "p", p, "start", start).scalar("n", n).lane("buffer", ARRAY, buffer, "p", p).scalar("width", width).scalar("start", start).scalar("p", p).show().quiz("这一步 nums[p] 会变成多少？", nums[p], "整轮完成后再写回，不覆盖尚未读出的项。").step(WRITE, "整轮完成后再写回，不覆盖尚未读出的项。" + "  " + "nums[p] = " + TraceBuilder.print(nums[p]));
+            }
+            width *= 2; // 下轮把更长的有序段合并。
+            //> __view.begin("width").lane("nums", ARRAY, nums, "start", start).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).scalar("start", start).show().quiz("这一步 width 的值是多少？", width, "下轮把更长的有序段合并。").step(UPDATE_VARIABLE, "下轮把更长的有序段合并。" + "  " + "width = " + TraceBuilder.print(width));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("width", width).show().step(RETURN_FUNCTION, "本次调用的结果是 nums，将它交给调用方。");
+        return nums; // 本次调用的结果是 nums，将它交给调用方。
+    }

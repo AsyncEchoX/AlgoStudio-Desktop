@@ -1,0 +1,91 @@
+name=排序奇升偶降链表 · 按中点分治归并
+topics=链表
+scene=跟踪长度为奇数的链在中点如何断开，再检查归并时是否遗漏了尾节点。
+format=输入一行节点值，首项位于奇数位置。输出排序后的链表，允许重复值和空链。
+pre=快慢指针可以找到链表中点。把左右两段断开，各自有序后就能逐次选取较小的链头。
+idea=不依赖奇偶位的额外性质，快慢指针找到中点，把左右半链分别排好序，最后归并。
+proof=空链与单节点链天然有序。两条有序链的较小头必为剩余节点的最小值，反复取出即可保持全局有序。
+vars=slow 和 fast 找到分界，right 保留右段入口。归并时 a 和 b 指向两段的当前节点，tail 连接新结果。
+invariant=空链与单节点链天然有序。
+time=O(n log n)。每层拆链和归并都为线性。
+space=O(log n)。递归分割深度。
+boundary=最多 100 个节点。第 1、3、5… 项非递减，第 2、4、6… 项非递增。按位置分组，与节点值的奇偶性无关。
+mistakes=快指针从第二项开始，保证只剩两个节点时也能切成两个非空的更短子问题。
+pitch=我按普通链表归并排序处理，两半各自有序后再逐头合并。它适用于一般无序链，代价是没有利用奇偶位置的既有顺序。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode sortOddEven(ListNode head) {\n    ListNode result = sortOddEvenRec(head);\n    return result;\n}\n\nprivate ListNode sortOddEvenRec(ListNode head) {\n    if (head == null || head.next == null) {\n        return head;\n    }\n    ListNode slow = head;\n    ListNode fast = head.next;\n    while (fast != null && fast.next != null) {\n        slow = slow.next;\n        fast = fast.next.next;\n    }\n    ListNode right = slow.next;\n    slow.next = null;\n    ListNode a = sortOddEvenRec(head);\n    ListNode b = sortOddEvenRec(right);\n    ListNode dummy = new ListNode(0);\n    ListNode tail = dummy;\n    while (a != null && b != null) {\n        if (a.val < b.val) {\n            tail.next = a;\n            a = a.next;\n        } else {\n            tail.next = b;\n            b = b.next;\n        }\n        tail = tail.next;\n    }\n    tail.next = a != null ? a : b;\n    return dummy.next;\n}
+lc=148
+slug=sort-list
+difficulty=2
+case=1 8 3 6 5 4 7 2 => [1, 2, 3, 4, 5, 6, 7, 8]
+case=3 5 3 4 6 => [3, 3, 4, 5, 6]
+case=[] => []
+case=5 => [5]
+case=8 1 => [1, 8]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } Solution.ListNode cur = head; boolean odd = true; while (cur != null && cur.next != null && cur.next.next != null) {     in.check(odd ? cur.val <= cur.next.next.val : cur.val >= cur.next.next.val, "请检查奇数位是否递增、偶数位是否递减。");     odd = !odd;     cur = cur.next; } var nodeOut = s.sortOddEven(head); List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode sortOddEven(ListNode head) { // 按中点分治归并。不依赖奇偶位的额外性质，快慢指针找到中点，把左右半链分别排好序，最后归并。
+        //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "按中点分治归并。不依赖奇偶位的额外性质，快慢指针找到中点，把左右半链分别排好序，最后归并。");
+        ListNode result = sortOddEvenRec(head); // 调用 sortOddEvenRec，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").node("head", head).node("result", result).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "调用 sortOddEvenRec，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").node("head", head).node("result", result).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }
+
+    private ListNode sortOddEvenRec(ListNode head) { // 调用 sortOddEvenRec，这一层使用独立的参数 head。
+        //< t.enter("sortOddEvenRec", String.valueOf(head)); __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_FUNCTION, "处理 sortOddEvenRec 对应的子问题。"); __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前条件成立吗？（是/否）", head == null || head.next == null, "若链表为空或只有一个节点，直接返回 head。").step(COMPARE, "若链表为空或只有一个节点，直接返回 head。" + "  " + "条件 = " + TraceBuilder.print(head == null || head.next == null));
+        if (head == null || head.next == null) { // 若链表为空或只有一个节点，直接返回 head。
+            //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().leave(head).step(RETURN_FUNCTION, "链表至多有一个节点，直接返回原来的 head。" + "  " + "返回值 = " + TraceBuilder.print(head));
+            return head; // 链表至多有一个节点，直接返回原来的 head。
+        }
+        ListNode slow = head; // 将 head 存入 slow。
+        //> __view.begin("slow").node("head", head).node("slow", slow).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 head 存入 slow。" + "  " + "slow = " + TraceBuilder.print(slow));
+        ListNode fast = head.next; // 用 fast 保存 head 的后继节点引用。
+        //> __view.begin("fast").node("head", head).node("slow", slow).node("fast", fast).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "用 fast 保存 head 的后继节点引用。" + "  " + "fast = " + TraceBuilder.print(fast));
+        while (fast != null && fast.next != null) { // fast 和它的后继都存在时，快指针才能安全地前进两步。
+        //> __view.begin("").node("head", head).node("slow", slow).node("fast", fast).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "fast 和它的后继都存在时，快指针才能安全地前进两步。");
+            slow = slow.next; // 沿 next 连接移动，让 slow 指向原位置的后继节点。
+            //> __view.begin("slow").node("head", head).node("slow", slow).node("fast", fast).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 slow 指向原位置的后继节点。" + "  " + "slow = " + TraceBuilder.print(slow));
+            fast = fast.next.next; // 快指针 fast 一次跨过两条连接。
+            //> __view.begin("fast").node("head", head).node("slow", slow).node("fast", fast).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "快指针 fast 一次跨过两条连接。" + "  " + "fast = " + TraceBuilder.print(fast));
+        }
+        ListNode right = slow.next; // 用 right 保存 slow 的后继节点引用。
+        //> __view.begin("right").node("head", head).node("slow", slow).node("fast", fast).node("right", right).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "用 right 保存 slow 的后继节点引用。" + "  " + "right = " + TraceBuilder.print(right));
+        slow.next = null; // 断开 slow 的后继连接。
+        //> __view.begin("slow").node("head", head).node("slow", slow).node("fast", fast).node("right", right).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "断开 slow 的后继连接。");
+        ListNode a = sortOddEvenRec(head); // 调用 sortOddEvenRec，把本次返回值存到 a，供后面的步骤使用。
+        //> __view.begin("a").node("head", head).node("slow", slow).node("fast", fast).node("right", right).node("a", a).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "调用 sortOddEvenRec，把本次返回值存到 a，供后面的步骤使用。" + "  " + "a = " + TraceBuilder.print(a));
+        ListNode b = sortOddEvenRec(right); // 调用 sortOddEvenRec，把本次返回值存到 b，供后面的步骤使用。
+        //> __view.begin("b").node("head", head).node("slow", slow).node("fast", fast).node("right", right).node("a", a).node("b", b).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "调用 sortOddEvenRec，把本次返回值存到 b，供后面的步骤使用。" + "  " + "b = " + TraceBuilder.print(b));
+        ListNode dummy = new ListNode(0); // 新建一个节点，用 0 初始化它的值，由 dummy 保存引用。
+        //> __view.begin("dummy").node("head", head).node("slow", slow).node("fast", fast).node("right", right).node("a", a).node("b", b).node("dummy", dummy).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "新建一个节点，用 0 初始化它的值，由 dummy 保存引用。" + "  " + "dummy = " + TraceBuilder.print(dummy));
+        ListNode tail = dummy; // 将 dummy 存入 tail。
+        //> __view.begin("tail").node("head", head).node("slow", slow).node("fast", fast).node("right", right).node("a", a).node("b", b).node("dummy", dummy).node("tail", tail).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 dummy 存入 tail。" + "  " + "tail = " + TraceBuilder.print(tail));
+        while (a != null && b != null) { // 只要 a 非空且 b 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).node("slow", slow).node("fast", fast).node("right", right).node("a", a).node("b", b).node("dummy", dummy).node("tail", tail).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 a 非空且 b 非空，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").node("head", head).node("slow", slow).node("fast", fast).node("right", right).node("a", a).node("b", b).node("dummy", dummy).node("tail", tail).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前条件成立吗？（是/否）", a.val < b.val, "当 a 的值更小，把 a 接到结果链 tail 后面。").step(COMPARE, "当 a 的值更小，把 a 接到结果链 tail 后面。" + "  " + "条件 = " + TraceBuilder.print(a.val < b.val));
+            if (a.val < b.val) { // 当 a 的值更小，把 a 接到结果链 tail 后面。
+                tail.next = a; // 将 tail 的后继指向 a。
+                //> __view.begin("tail").node("head", head).node("slow", slow).node("fast", fast).node("right", right).node("a", a).node("b", b).node("dummy", dummy).node("tail", tail).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 tail 的后继指向 a。");
+                a = a.next; // 沿 next 连接移动，让 a 指向原位置的后继节点。
+                //> __view.begin("a").node("head", head).node("slow", slow).node("fast", fast).node("right", right).node("a", a).node("b", b).node("dummy", dummy).node("tail", tail).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 a 指向原位置的后继节点。" + "  " + "a = " + TraceBuilder.print(a));
+            } else { // 条件不成立，处理另一种情况。
+                tail.next = b; // 将 tail 的后继指向 b。
+                //> __view.begin("tail").node("head", head).node("slow", slow).node("fast", fast).node("right", right).node("a", a).node("b", b).node("dummy", dummy).node("tail", tail).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 tail 的后继指向 b。");
+                b = b.next; // 沿 next 连接移动，让 b 指向原位置的后继节点。
+                //> __view.begin("b").node("head", head).node("slow", slow).node("fast", fast).node("right", right).node("a", a).node("b", b).node("dummy", dummy).node("tail", tail).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 b 指向原位置的后继节点。" + "  " + "b = " + TraceBuilder.print(b));
+            }
+            tail = tail.next; // 沿 next 连接移动，让 tail 指向原位置的后继节点。
+            //> __view.begin("tail").node("head", head).node("slow", slow).node("fast", fast).node("right", right).node("a", a).node("b", b).node("dummy", dummy).node("tail", tail).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 tail 指向原位置的后继节点。" + "  " + "tail = " + TraceBuilder.print(tail));
+        }
+        tail.next = a != null ? a : b; // 从 a 和 b 中找出未处理完的一条链，接到 tail 后面。
+        //> __view.begin("tail").node("head", head).node("slow", slow).node("fast", fast).node("right", right).node("a", a).node("b", b).node("dummy", dummy).node("tail", tail).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "从 a 和 b 中找出未处理完的一条链，接到 tail 后面。");
+        //< __view.begin("").node("head", head).node("slow", slow).node("fast", fast).node("right", right).node("a", a).node("b", b).node("dummy", dummy).node("tail", tail).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().leave(dummy.next).step(RETURN_FUNCTION, "跳过哨兵 dummy，返回它后面的实际首节点。" + "  " + "返回值 = " + TraceBuilder.print(dummy.next));
+        return dummy.next; // 跳过哨兵 dummy，返回它后面的实际首节点。
+    }

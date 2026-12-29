@@ -61,7 +61,7 @@ final class PackageCheck {
     }
     private static void checkRankedLessons(Language language)throws Exception{
         var entries=CodeTop.all();
-        require(entries.size()==100&&entries.stream().filter(CodeTop.Entry::added).count()==26,
+        require(CodeTop.top100().size()==100&&CodeTop.top300().size()==300&&entries.size()==500&&entries.stream().filter(CodeTop.Entry::added).count()==26,
                 "CodeTop 排行或版本新增课程缺失");
         int methods=0;
         for(var item:entries){
@@ -73,7 +73,7 @@ final class PackageCheck {
                 methods++;
             }
         }
-        require(methods==279,"CodeTop 解法数量不符");
+        require(methods==1108,"CodeTop 解法数量不符");
         int prompts=0;
         for(var base:Catalog.all()){
             var l=Catalog.get(base.id(),language);
@@ -84,10 +84,10 @@ final class PackageCheck {
                     &&text.contains("示例 "+l.examples().size()+"\n"),"题目、频度或样例缺失 "+l.id());
             prompts++;
         }
-        require(prompts==368,"题面覆盖不完整");
+        require(prompts==1148,"题面覆盖不完整");
         log("Question cards / "+language.display()+": "+prompts+" statements, examples and frequency labels OK");
         log("CodeTop "+CodeTop.DATE+" / "+language.display()
-                +": 100 questions, 26 additions, 279 solutions with examples and templates OK");
+                +": 500 questions, 26 original additions, 1108 solutions with examples and templates OK");
     }
     private static void require(boolean ok,String info){
         if(!ok)throw new IllegalStateException(info);

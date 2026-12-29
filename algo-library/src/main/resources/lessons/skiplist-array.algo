@@ -1,0 +1,80 @@
+name=设计跳表 · 有序表二分模拟同一接口
+topics=进阶数据结构,链表
+scene=依次插入两个相同的键，再删除一次，检查二分找到的位置及剩余元素。
+format=一行输入操作。add x h 以高度 h 插入 x，search x 查询，erase x 删除一份。按顺序输出所有查询和删除的布尔结果，空操作写 []。
+pre=用有序表模拟查找、插入与删除。二分定位第一个不小于目标的下标，删除时只移走一个相等值。
+idea=保留所有键的有序顺序表。对每条指令用二分找第一个不小于目标的下标，再按指令插入、读取或移除一个元素。
+proof=有序表和跳表底层包含同一个多重集合。二分找到的下界与跳表沿层下降所定位的首个候选相同。
+vars=cmd 区分操作，left 和 right 在 ordered 中二分定位 key，found 决定查询或删除是否命中。
+invariant=有序表和跳表底层包含同一个多重集合。
+time=O(log n) 查询，插入与删除最坏 O(n)。
+space=O(n)。保留所有键。
+boundary=最多 32 次操作。键为有符号 32 位整数，节点高度为 1 至 6。随机模式用独立抛硬币的方式逐层提升，任意给定高度不会改变搜索与删除的语义。
+mistakes=作为接口对照，本方法读取但不使用层高。删除时只能移除一个位置，不能把重复值全部移除。
+pitch=我用有序顺序表实现相同的操作。二分定位很快，但插入和删除要移动后面的元素，适合与跳表的逐层改链进行比较。
+template=public List<String> runSkiplist(String[] ops) {\n    List<String> out = new ArrayList<>();\n    List<Integer> ordered = new ArrayList<>();\n    int i = 0;\n    while (i < ops.length) {\n        String cmd = ops[i];\n        int key = Integer.parseInt(ops[i + 1]);\n        i += 2;\n        int left = 0;\n        int right = ordered.size();\n        while (left < right) {\n            int mid = (left + right) / 2;\n            if (ordered.get(mid) < key) {\n                left = mid + 1;\n            } else {\n                right = mid;\n            }\n        }\n        if (cmd.equals("add")) {\n            i += 1;\n            ordered.add(left, key);\n        } else {\n            boolean found = left < ordered.size() && ordered.get(left) == key;\n            out.add(found ? "true" : "false");\n            if (cmd.equals("erase") && found) {\n                ordered.remove(left);\n            }\n        }\n    }\n    return out;\n}
+lc=1206
+slug=design-skiplist
+difficulty=3
+case=add 3 2 add 1 1 search 2 search 3 erase 3 erase 3 => [false, true, true, false]
+case=[] => []
+case=search 5 erase 1 => [false, false]
+case=add 8 6 add 8 2 erase 8 search 8 erase 8 search 8 => [true, true, true, false]
+case=add -5 1 add 0 3 search 0 erase -5 => [true, true]
+run=String[] ops = in.words(); in.check(ops.length <= 96, "最多 96 个词元。"); int kIn = 0; int countIn = 0; while (kIn < ops.length) {     String opIn = ops[kIn];     in.check(opIn.equals("add") || opIn.equals("search") || opIn.equals("erase"), "需要 add、search 或 erase。");     in.check(kIn + 1 < ops.length, "操作缺少整数值。");     int valIn = Integer.parseInt(ops[kIn + 1]);     kIn += 2;     if (opIn.equals("add")) {         in.check(kIn < ops.length, "add 后应写入值和节点高度。");         int heightIn = Integer.parseInt(ops[kIn]);         in.check(1 <= heightIn && heightIn <= 6, "高度应为 1 至 6。");         kIn += 1;     }     countIn += 1; } in.check(countIn <= 32, "最多 32 次操作。"); return s.runSkiplist(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> runSkiplist(String[] ops) { // 有序表二分模拟同一接口。保留所有键的有序顺序表。对每条指令用二分找第一个不小于目标的下标，再按指令插入、读取或移除一个元素。
+        //< __view.begin("").lane("ops", STACK, ops).show().quiz("开始时 ops 的长度是多少？", ops.length, "先从输入确认 ops 的范围，首个下标为 0。").step(START, "有序表二分模拟同一接口。保留所有键的有序顺序表。对每条指令用二分找第一个不小于目标的下标，再按指令插入、读取或移除一个元素。");
+        List<String> out = new ArrayList<>(); // 准备空的 out，依次收集符合要求的结果。
+        //> __view.begin("out").lane("ops", STACK, ops).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "准备空的 out，依次收集符合要求的结果。");
+        List<Integer> ordered = new ArrayList<>(); // 建立空的 ordered，按加入顺序保存元素。
+        //> __view.begin("ordered").lane("ops", STACK, ops).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).show().step(UPDATE_VARIABLE, "建立空的 ordered，按加入顺序保存元素。");
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").lane("ops", STACK, ops, "i", i).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        while (i < ops.length) { // 只要 i < ops 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("ops", STACK, ops, "i", i).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).show().step(ENTER_LOOP, "只要 i < ops 的长度，就继续循环。每轮开始前重新判断。");
+            String cmd = ops[i]; // 读取 ops[i]，把这个位置的值保存到 cmd。
+            //> __view.begin("cmd").lane("ops", STACK, ops, "i", i).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).lane("cmd", STRING, cmd).show().step(UPDATE_VARIABLE, "读取 ops[i]，把这个位置的值保存到 cmd。" + "  " + "cmd = " + TraceBuilder.print(cmd));
+            int key = Integer.parseInt(ops[i + 1]); // 将 ops[i+1] 的数值存入 key。
+            //> __view.begin("key").lane("ops", STACK, ops, "i + 1", i + 1, "i", i).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).show().quiz("这一步 key 的值是多少？", key, "将 ops[i+1] 的数值存入 key。").step(UPDATE_VARIABLE, "将 ops[i+1] 的数值存入 key。" + "  " + "key = " + TraceBuilder.print(key));
+            i += 2; // 把 2 加到 i 上。
+            //> __view.begin("i").lane("ops", STACK, ops, "i", i).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).show().step(MOVE_POINTER, "把 2 加到 i 上。" + "  " + "i = " + TraceBuilder.print(i));
+            int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+            //> __view.begin("left").lane("ops", STACK, ops, "i", i, "left", left).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+            int right = ordered.size(); // 用 right 记录 ordered 的长度，后面可直接判断是否越界。
+            //> __view.begin("right").lane("ops", STACK, ops, "i", i, "left", left, "right", right).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "用 right 记录 ordered 的长度，后面可直接判断是否越界。" + "  " + "right = " + TraceBuilder.print(right));
+            while (left < right) { // 只要 left < right，就计算新的中点，进一步缩小查找范围。
+            //> __view.begin("").lane("ops", STACK, ops, "i", i, "left", left, "right", right).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).scalar("left", left).scalar("right", right).show().step(ENTER_LOOP, "只要 left < right，就计算新的中点，进一步缩小查找范围。");
+                int mid = (left + right) / 2; // 将 left+right 整除 2 得到中点 mid。
+                //> __view.begin("mid").lane("ops", STACK, ops, "i", i, "left", left, "right", right, "mid", mid).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 left+right 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 left+right 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+                //< __view.begin("").lane("ops", STACK, ops, "i", i, "left", left, "right", right, "mid", mid).lane("out", RESULT, out).lane("ordered", ARRAY, ordered, "mid", mid).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", ordered.get(mid) < key, "若 ordered[mid] < key，则排除中点及其左侧。").step(COMPARE, "若 ordered[mid] < key，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(ordered.get(mid) < key));
+                if (ordered.get(mid) < key) { // 若 ordered[mid] < key，则排除中点及其左侧。
+                    left = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                    //> __view.begin("left").lane("ops", STACK, ops, "i", i, "left", left, "right", right, "mid", mid).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "left = " + TraceBuilder.print(left));
+                } else { // 条件不成立，处理另一种情况。
+                    right = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                    //> __view.begin("right").lane("ops", STACK, ops, "i", i, "left", left, "right", right, "mid", mid).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "right = " + TraceBuilder.print(right));
+                }
+            }
+            //< __view.begin("").lane("ops", STACK, ops, "i", i, "left", left, "right", right).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).scalar("left", left).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", cmd.equals("add"), "若 cmd 等于 “add”，则把 1 加到 i。").step(COMPARE, "若 cmd 等于 “add”，则把 1 加到 i。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("add")));
+            if (cmd.equals("add")) { // 若 cmd 等于 “add”，则把 1 加到 i。
+                i += 1; // 将 i 向后移动一位，检查下一个位置。
+                //> __view.begin("i").lane("ops", STACK, ops, "i", i, "left", left, "right", right).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                ordered.add(left, key); // 将 key 插到 ordered 的位置 left，后面的项顺次右移。
+                //> __view.begin("ordered").lane("ops", STACK, ops, "i", i, "left", left, "right", right).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).scalar("left", left).scalar("right", right).show().step(INSERT, "将 key 插到 ordered 的位置 left，后面的项顺次右移。");
+            } else { // 条件不成立，处理另一种情况。
+                boolean found = left < ordered.size() && ordered.get(left) == key; // 判断 left < ordered 的长度且 ordered[left] 等于 key，把真假结果存入 found。
+                //> __view.begin("found").lane("ops", STACK, ops, "i", i, "left", left, "right", right).lane("out", RESULT, out).lane("ordered", ARRAY, ordered, "left", left).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).scalar("left", left).scalar("right", right).scalar("found", found).show().quiz("这一步 found 成立吗？（是/否）", found, "判断 left < ordered 的长度且 ordered[left] 等于 key，把真假结果存入 found。").step(UPDATE_VARIABLE, "判断 left < ordered 的长度且 ordered[left] 等于 key，把真假结果存入 found。" + "  " + "found = " + TraceBuilder.print(found));
+                out.add(found ? "true" : "false"); // 把当前项追加到 out 的末尾。
+                //> __view.begin("out").lane("ops", STACK, ops, "i", i, "left", left, "right", right).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).scalar("left", left).scalar("right", right).scalar("found", found).show().step(WRITE, "把当前项追加到 out 的末尾。");
+                //< __view.begin("").lane("ops", STACK, ops, "i", i, "left", left, "right", right).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).scalar("left", left).scalar("right", right).scalar("found", found).show().quiz("当前条件成立吗？（是/否）", cmd.equals("erase") && found, "若 cmd 等于 “erase” 且 found 为真，则移除 ordered 的末项。").step(COMPARE, "若 cmd 等于 “erase” 且 found 为真，则移除 ordered 的末项。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("erase") && found));
+                if (cmd.equals("erase") && found) { // 若 cmd 等于 “erase” 且 found 为真，则移除 ordered 的末项。
+                    ordered.remove(left); // 从 ordered 删除本轮处理的项。
+                    //> __view.begin("ordered").lane("ops", STACK, ops, "i", i, "left", left, "right", right).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).lane("cmd", STRING, cmd).scalar("key", key).scalar("left", left).scalar("right", right).scalar("found", found).show().step(DELETE, "从 ordered 删除本轮处理的项。");
+                }
+            }
+        }
+        //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("out", RESULT, out).lane("ordered", ARRAY, ordered).scalar("i", i).show().step(RETURN_FUNCTION, "返回已经收集好的 out。");
+        return out; // 返回已经收集好的 out。
+    }

@@ -1,0 +1,83 @@
+name=滑动窗口中位数 · 二分定位与有序表维护
+topics=栈队列与堆,滑动窗口
+scene=用偶数长度、含重复值的窗口滑动一次，核对移走了几份旧值以及新的两个中间项。
+format=首行给出数组，第二行给出窗口宽度 k。中位数统一显示一位小数。
+pre=把窗口看成一张有序表。每次滑动只删掉一个旧值、插入一个新值，重复元素也要按实际副本数保留。
+idea=按从小到大顺序维护窗口的数组列表。每次向右滑动，先在有序表中找到离开的值并删除一项，再把新值插入第一个不小于它的位置。
+proof=删除一个相同值就准确移除了窗口中的一次出现。按下界插入能保持列表有序，因此中位数总是由两个固定下标给出，奇数时两下标相同。
+vars=window 保持有序，old 是滑出元素在有序表中的位置，pos 是新项的插入位置，first 与 second 标出用于取中位数的两项。
+invariant=删除一个相同值就准确移除了窗口中的一次出现。
+time=O(nk)。二分找到位置后，移动列表元素最坏线性。
+space=O(k)。仅保存当前排序窗口。
+boundary=数组含 1 至 40 个有符号 32 位整数，1 ≤ k ≤ 数组长度。中间两数的加法应先使用宽整数，防止取平均前发生溢出。
+mistakes=有重复值时只删除一个。偶数长度要同时读中间两项，且要在相加前转换为 64 位。
+pitch=我始终维护一个有序窗口。二分定位后只删除一份旧值，再插入新值。中位数读取方便，但顺序表的移动成本随窗口大小增长。
+template=public double[] medianSlidingWindow(int[] nums, int k) {\n    List<Integer> window = new ArrayList<>();\n    double[] result = new double[nums.length - k + 1];\n    for (int right = 0; right < nums.length; ++right) {\n        if (right >= k) {\n            int old = lowerBound(window, nums[right - k]);\n            window.remove(old);\n        }\n        int pos = lowerBound(window, nums[right]);\n        window.add(pos, nums[right]);\n        if (right + 1 >= k) {\n            int first = window.get((k - 1) / 2);\n            int second = window.get(k / 2);\n            result[right - k + 1] = ((long) first + second) / 2.0;\n        }\n    }\n    return result;\n}\n\nprivate int lowerBound(List<Integer> window, int x) {\n    int low = 0;\n    int high = window.size();\n    while (low < high) {\n        int mid = (low + high) / 2;\n        if (window.get(mid) < x) {\n            low = mid + 1;\n        } else {\n            high = mid;\n        }\n    }\n    return low;\n}
+lc=480
+slug=sliding-window-median
+difficulty=3
+case=1 3 -1 -3 5 3 6 7|3 => [1.0, -1.0, -1.0, 3.0, 5.0, 6.0]
+case=1 2 3 4|2 => [1.5, 2.5, 3.5]
+case=1 1 1 1|1 => [1.0, 1.0, 1.0, 1.0]
+case=2147483647 2147483647 -2147483648 -2147483648|2 => [2147483647.0, -0.5, -2147483648.0]
+case=1 4 2 7 4 0 5 5 6 8 1 2 3 4|4 => [3.0, 4.0, 3.0, 4.5, 4.5, 5.0, 5.5, 5.5, 4.0, 2.5, 2.5]
+case=8 7 6 5 4 3 2 1 0 -1 -2 -3 -4 -5 -6|3 => [7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0, 0.0, -1.0, -2.0, -3.0, -4.0, -5.0]
+case=1 1 0 0 2 2 3 3|8 => [1.5]
+run=int[] nums = in.ints(); int k = in.num(); in.check(1 <= nums.length && nums.length <= 40, "nums 长度应在 1 到 40 之间。"); for (int item : nums) {     in.check(-2147483648L <= item && item <= 2147483647, "nums 每个值应在 -2147483648 至 2147483647 之间。"); } in.check(1 <= k && k <= nums.length, "请给出 1 和数组长度之间的窗口宽度。"); var med=s.medianSlidingWindow(nums, k); List<String> valuesOut=new ArrayList<>(); for (double vOut:med) valuesOut.add(String.format(Locale.ROOT,"%.1f",vOut)); return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public double[] medianSlidingWindow(int[] nums, int k) { // 二分定位与有序表维护。按从小到大顺序维护窗口的数组列表。每次向右滑动，先在有序表中找到离开的值并删除一项，再把新值插入第一个不小于它的位置。
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "二分定位与有序表维护。按从小到大顺序维护窗口的数组列表。每次向右滑动，先在有序表中找到离开的值并删除一项，再把新值插入第一个不小于它的位置。");
+        List<Integer> window = new ArrayList<>(); // 建立空的 window，按加入顺序保存元素。
+        //> __view.begin("window").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("window", ARRAY, window).show().step(UPDATE_VARIABLE, "建立空的 window，按加入顺序保存元素。");
+        double[] result = new double[nums.length - k + 1]; // 为 result 分配 nums 的长度-k+1 个位置，初值均为 0.0。
+        //> __view.begin("result").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("window", ARRAY, window).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "为 result 分配 nums 的长度-k+1 个位置，初值均为 0.0。");
+        for (int right = 0; right < nums.length; ++right) { // 让 right 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "right", right).scalar("k", k).lane("window", ARRAY, window).lane("result", RESULT, result).scalar("right", right).show().step(READ, "让 right 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "right = " + TraceBuilder.print(right));
+            //< __view.begin("").lane("nums", ARRAY, nums, "k", k, "right", right).scalar("k", k).lane("window", ARRAY, window).lane("result", RESULT, result).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", right >= k, "判断 right ≥ k 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 right ≥ k 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(right >= k));
+            if (right >= k) { // 判断 right ≥ k 是否成立，决定是否进入这个分支。
+                int old = lowerBound(window, nums[right - k]); // 调用 lowerBound，把本次返回值存到 old，供后面的步骤使用。
+                //> __view.begin("old").lane("nums", ARRAY, nums, "right - k", right - k, "k", k, "right", right).scalar("k", k).lane("window", ARRAY, window).lane("result", RESULT, result).scalar("right", right).scalar("old", old).show().step(UPDATE_VARIABLE, "调用 lowerBound，把本次返回值存到 old，供后面的步骤使用。" + "  " + "old = " + TraceBuilder.print(old));
+                window.remove(old); // 从 window 删除本轮处理的项。
+                //> __view.begin("window").lane("nums", ARRAY, nums, "k", k, "right", right).scalar("k", k).lane("window", ARRAY, window).lane("result", RESULT, result).scalar("right", right).scalar("old", old).show().step(DELETE, "从 window 删除本轮处理的项。");
+            }
+            int pos = lowerBound(window, nums[right]); // 调用 lowerBound，把本次返回值存到 pos，供后面的步骤使用。
+            //> __view.begin("pos").lane("nums", ARRAY, nums, "right", right, "k", k, "pos", pos).scalar("k", k).lane("window", ARRAY, window).lane("result", RESULT, result).scalar("right", right).scalar("pos", pos).show().step(MOVE_POINTER, "调用 lowerBound，把本次返回值存到 pos，供后面的步骤使用。" + "  " + "pos = " + TraceBuilder.print(pos));
+            window.add(pos, nums[right]); // 将 nums[right] 插到 window 的位置 pos，后面的项顺次右移。
+            //> __view.begin("window").lane("nums", ARRAY, nums, "right", right, "k", k, "pos", pos).scalar("k", k).lane("window", ARRAY, window).lane("result", RESULT, result).scalar("right", right).scalar("pos", pos).show().step(INSERT, "将 nums[right] 插到 window 的位置 pos，后面的项顺次右移。");
+            //< __view.begin("").lane("nums", ARRAY, nums, "k", k, "right", right, "pos", pos).scalar("k", k).lane("window", ARRAY, window).lane("result", RESULT, result).scalar("right", right).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", right + 1 >= k, "判断 right+1 ≥ k 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 right+1 ≥ k 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(right + 1 >= k));
+            if (right + 1 >= k) { // 判断 right+1 ≥ k 是否成立，决定是否进入这个分支。
+                int first = window.get((k - 1) / 2); // 读取 window[(k-1) 整除 2]，把这个位置的值保存到 first。
+                //> __view.begin("first").lane("nums", ARRAY, nums, "k", k, "right", right, "pos", pos).scalar("k", k).lane("window", ARRAY, window).lane("result", RESULT, result).scalar("right", right).scalar("pos", pos).scalar("first", first).show().quiz("这一步 first 的值是多少？", first, "读取 window[(k-1) 整除 2]，把这个位置的值保存到 first。").step(UPDATE_VARIABLE, "读取 window[(k-1) 整除 2]，把这个位置的值保存到 first。" + "  " + "first = " + TraceBuilder.print(first));
+                int second = window.get(k / 2); // 读取 window[k 整除 2]，把这个位置的值保存到 second。
+                //> __view.begin("second").lane("nums", ARRAY, nums, "k", k, "right", right, "pos", pos).scalar("k", k).lane("window", ARRAY, window).lane("result", RESULT, result).scalar("right", right).scalar("pos", pos).scalar("first", first).scalar("second", second).show().quiz("这一步 second 的值是多少？", second, "读取 window[k 整除 2]，把这个位置的值保存到 second。").step(UPDATE_VARIABLE, "读取 window[k 整除 2]，把这个位置的值保存到 second。" + "  " + "second = " + TraceBuilder.print(second));
+                result[right - k + 1] = ((long) first + second) / 2.0; // 计算 (first+second)÷2.0，将结果写回 result[right-k+1]。
+                //> __view.begin("result").lane("nums", ARRAY, nums, "k", k, "right", right, "pos", pos).scalar("k", k).lane("window", ARRAY, window).lane("result", RESULT, result, "right - k + 1", right - k + 1).scalar("right", right).scalar("pos", pos).scalar("first", first).scalar("second", second).show().step(WRITE, "计算 (first+second)÷2.0，将结果写回 result[right-k+1]。" + "  " + "result[right - k + 1] = " + TraceBuilder.print(result[right - k + 1]));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("window", ARRAY, window).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }
+
+    private int lowerBound(List<Integer> window, int x) { // 调用 lowerBound，这一层使用独立的参数 window, x。
+        //< t.enter("lowerBound", String.valueOf(x)); __view.begin("").lane("window", ARRAY, window).scalar("x", x).show().step(ENTER_FUNCTION, "处理 lowerBound 对应的子问题。");
+        int low = 0; // 把 low 放在起点 0，从最左侧开始处理。
+        //> __view.begin("low").lane("window", ARRAY, window).scalar("x", x).scalar("low", low).show().step(UPDATE_VARIABLE, "把 low 放在起点 0，从最左侧开始处理。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = window.size(); // 用 high 记录 window 的长度，后面可直接判断是否越界。
+        //> __view.begin("high").lane("window", ARRAY, window).scalar("x", x).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "用 high 记录 window 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 high 记录 window 的长度，后面可直接判断是否越界。" + "  " + "high = " + TraceBuilder.print(high));
+        while (low < high) { // 只要 low < high，就计算新的中点，进一步缩小查找范围。
+        //> __view.begin("").lane("window", ARRAY, window).scalar("x", x).scalar("low", low).scalar("high", high).show().step(ENTER_LOOP, "只要 low < high，就计算新的中点，进一步缩小查找范围。");
+            int mid = (low + high) / 2; // 将 low+high 整除 2 得到中点 mid。
+            //> __view.begin("mid").lane("window", ARRAY, window, "mid", mid).scalar("x", x).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 low+high 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 low+high 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+            //< __view.begin("").lane("window", ARRAY, window, "mid", mid).scalar("x", x).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", window.get(mid) < x, "若 window[mid] < x，则排除中点及其左侧。").step(COMPARE, "若 window[mid] < x，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(window.get(mid) < x));
+            if (window.get(mid) < x) { // 若 window[mid] < x，则排除中点及其左侧。
+                low = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                //> __view.begin("low").lane("window", ARRAY, window, "mid", mid).scalar("x", x).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 low 的值是多少？", low, "中点不再是候选，从 mid 的下一位继续向右查找。").step(UPDATE_VARIABLE, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "low = " + TraceBuilder.print(low));
+            } else { // 条件不成立，处理另一种情况。
+                high = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                //> __view.begin("high").lane("window", ARRAY, window, "mid", mid).scalar("x", x).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 high 的值是多少？", high, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。").step(UPDATE_VARIABLE, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "high = " + TraceBuilder.print(high));
+            }
+        }
+        //< __view.begin("").lane("window", ARRAY, window).scalar("x", x).scalar("low", low).scalar("high", high).show().leave(low).step(RETURN_FUNCTION, "查找范围已经收缩完成，返回最后定位到的 low。" + "  " + "返回值 = " + TraceBuilder.print(low));
+        return low; // 查找范围已经收缩完成，返回最后定位到的 low。
+    }

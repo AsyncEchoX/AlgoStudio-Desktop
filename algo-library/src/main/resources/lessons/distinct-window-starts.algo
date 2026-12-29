@@ -1,0 +1,51 @@
+name=至多包含 K 个不同字符的最长子串 · 逐起点维护不同字符集合
+topics=滑动窗口
+scene=在同一个起点上逐渐放宽 k，记录第一次出现过多种字符的位置如何变化。
+format=第一行输入文本，第二行输入 k。空串写 ""，输出最长窗口的长度。
+pre=固定起点向右扩展，集合只会增加新字符。种类超过上限后，再往右走也不会让这个起点重新可行。
+idea=固定子串起点，使用集合记录从这里向右遇到的不同字符。一旦集合大小超过 k，该起点之后更长的范围也都不可行。
+proof=给定左端点，向右扩张只会维持或增加字符种类。第一次超出限制就可以终止本轮，不会漏掉以后可能的合法片段。
+vars=left 固定本轮起点，right 逐字向后试探，seen 收集当前出现过的不同字符，种类超过 k 时停止。
+invariant=给定左端点，向右扩张只会维持或增加字符种类。
+time=O(n²)。每个起点向后搜索可行前缀。
+space=O(min(n,k)+1)。保存范围内出现的字母。
+boundary=文本长度最多 48 个 UTF-16 代码单元，可输入中文。三个语言均按 UTF-16 单元计数，k 在 0 至 100。
+mistakes=每次换起点需要清空集合。应在确认没有超出限制后再更新最大长度。
+pitch=我从每个起点重新收集字符种类。右端继续扩展不可能让种类减少，因此一旦超额就结束这一轮，转到下一起点。
+template=public int lengthOfLongestSubstringKDistinct(String text, int k) {\n    int best = 0;\n    for (int left = 0; left < text.length(); ++left) {\n        Set<Character> seen = new LinkedHashSet<>();\n        for (int right = left; right < text.length(); ++right) {\n            seen.add(text.charAt(right));\n            if (seen.size() > k) {\n                break;\n            }\n            best = Math.max(best, right - left + 1);\n        }\n    }\n    return best;\n}
+lc=340
+slug=longest-substring-with-at-most-k-distinct-characters
+difficulty=3
+case=eceba|2 => 3
+case=aa|1 => 2
+case=abc|0 => 0
+case=""|2 => 0
+case=abaccc|2 => 4
+case=你好你世界|2 => 3
+run=String text = in.line(); int k = in.num(); in.check(0 <= text.length() && text.length() <= 48, "text 长度应在 0 到 48 之间。"); in.check(0 <= k && k <= 100, "k 取值为 0 至 100。"); return s.lengthOfLongestSubstringKDistinct(text, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int lengthOfLongestSubstringKDistinct(String text, int k) { // 逐起点维护不同字符集合。固定子串起点，使用集合记录从这里向右遇到的不同字符。一旦集合大小超过 k，该起点之后更长的范围也都不可行。
+        //< __view.begin("").lane("text", STRING, text, "k", k).scalar("k", k).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "逐起点维护不同字符集合。固定子串起点，使用集合记录从这里向右遇到的不同字符。一旦集合大小超过 k，该起点之后更长的范围也都不可行。");
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("text", STRING, text, "k", k).scalar("k", k).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int left = 0; left < text.length(); ++left) { // 让 left 从 0 开始，按顺序访问 text 的每个位置。
+        //> __view.begin("").lane("text", STRING, text, "k", k, "left", left).scalar("k", k).scalar("best", best).scalar("left", left).show().step(READ, "让 left 从 0 开始，按顺序访问 text 的每个位置。" + "  " + "left = " + TraceBuilder.print(left));
+            Set<Character> seen = new LinkedHashSet<>(); // 准备 seen，保存已出现的不同值。
+            //> __view.begin("seen").lane("text", STRING, text, "k", k, "left", left).scalar("k", k).scalar("best", best).scalar("left", left).lane("seen", HASH, seen).show().step(UPDATE_VARIABLE, "准备 seen，保存已出现的不同值。");
+            for (int right = left; right < text.length(); ++right) { // right 从 left 开始逐一递增，取值范围是 [left, text 的长度)。
+            //> __view.begin("").lane("text", STRING, text, "k", k, "left", left, "right", right).scalar("k", k).scalar("best", best).scalar("left", left).lane("seen", HASH, seen).scalar("right", right).show().step(READ, "right 从 left 开始逐一递增，取值范围是 [left, text 的长度)。" + "  " + "right = " + TraceBuilder.print(right));
+                seen.add(text.charAt(right)); // 把 text[right] 加入集合 seen，重复值只计一次。
+                //> __view.begin("seen").lane("text", STRING, text, "right", right, "k", k, "left", left).scalar("k", k).scalar("best", best).scalar("left", left).lane("seen", HASH, seen).scalar("right", right).show().step(INSERT, "把 text[right] 加入集合 seen，重复值只计一次。");
+                //< __view.begin("").lane("text", STRING, text, "k", k, "left", left, "right", right).scalar("k", k).scalar("best", best).scalar("left", left).lane("seen", HASH, seen).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", seen.size() > k, "若 seen 的长度 > k，则结束当前循环。").step(COMPARE, "若 seen 的长度 > k，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(seen.size() > k));
+                if (seen.size() > k) { // 若 seen 的长度 > k，则结束当前循环。
+                    //< __view.begin("").lane("text", STRING, text, "k", k, "left", left, "right", right).scalar("k", k).scalar("best", best).scalar("left", left).lane("seen", HASH, seen).scalar("right", right).show().step(PRUNE, "seen 的长度 > k，结束最内层循环。");
+                    break; // seen 的长度 > k，结束最内层循环。
+                }
+                best = Math.max(best, right - left + 1); // 用包含左右端点的窗口长度 right−left+1 更新目前的最大值。
+                //> __view.begin("best").lane("text", STRING, text, "k", k, "left", left, "right", right).scalar("k", k).scalar("best", best).scalar("left", left).lane("seen", HASH, seen).scalar("right", right).show().quiz("这一步 best 的值是多少？", best, "用包含左右端点的窗口长度 right−left+1 更新目前的最大值。").step(UPDATE_VARIABLE, "用包含左右端点的窗口长度 right−left+1 更新目前的最大值。" + "  " + "best = " + TraceBuilder.print(best));
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text, "k", k).scalar("k", k).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

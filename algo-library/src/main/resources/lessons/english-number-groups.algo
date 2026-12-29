@@ -1,0 +1,85 @@
+name=整数转换英文表示 · 三位分组逐段读数
+topics=数学
+scene=选一个中间三位组全为零的数，观察哪个英文单位应该跳过，哪一组仍要读出。
+format=输入一行非负整数，输出英文读法，不加逗号、连字符或 and。
+pre=英文大数按每三位分组。把 1002003 分成 1、002、003，分别对应百万段、千段和个位段。
+idea=依次提取十亿、百万、千和个位组。每个非零组先处理百位，余数小于二十时直接查表，否则按整十和个位分开查表，最后追加本组单位。
+proof=十进制每三位正好构成一个 0 到 999 的组。每组的内部读法不依赖其他组，按高到低拼接非空组即可恢复原数。
+vars=power 选择当前三位数的数量级，group 是本节内容，small 和 tens 负责节内表达，scales 给出大单位。
+invariant=十进制每三位正好构成一个 0 到 999 的组。
+time=O(d)。从最高的千进制组开始读取各个数位。
+space=O(1)。单词表和组数固定，不计输出。
+boundary=输入是 0 至 2147483647 之间的整数。整段为零时跳过该段和单位，只有输入本身为零才输出 Zero。
+mistakes=十到十九有专用单词。在零组后不要添加单位，使用单词列表统一连接以免多余空格。
+pitch=我把大数按千进位切成小组。每个非零组都用相同的三位数规则读出，再补对应的量级名称，最后按原次序拼接。
+template=public String numberToWords(int num) {\n    if (num == 0) {\n        return "Zero";\n    }\n    String[] small = new String[]{"", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"};\n    String[] tens = new String[]{"", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"};\n    String[] scales = new String[]{"", "Thousand", "Million", "Billion"};\n    List<String> words = new ArrayList<>();\n    int power = 1000000000;\n    for (int group = 3; group > -1; --group) {\n        int part = num / power % 1000;\n        power = power / 1000;\n        if (part == 0) {\n            continue;\n        }\n        if (part >= 100) {\n            words.add(small[part / 100]);\n            words.add("Hundred");\n            part = part % 100;\n        }\n        if (part >= 20) {\n            words.add(tens[part / 10]);\n            part = part % 10;\n        }\n        if (part > 0) {\n            words.add(small[part]);\n        }\n        if (group > 0) {\n            words.add(scales[group]);\n        }\n    }\n    return String.join(" ", words);\n}
+lc=273
+slug=integer-to-english-words
+difficulty=3
+case=12345 => Twelve Thousand Three Hundred Forty Five
+case=0 => Zero
+case=1000001 => One Million One
+case=10 => Ten
+case=1000010 => One Million Ten
+case=101 => One Hundred One
+case=2147483647 => Two Billion One Hundred Forty Seven Million Four Hundred Eighty Three Thousand Six Hundred Forty Seven
+run=int num = in.num(); in.check(0 <= num && num <= 2147483647, "num 取值为 0 至 2147483647。"); return s.numberToWords(num);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String numberToWords(int num) { // 三位分组逐段读数。依次提取十亿、百万、千和个位组。每个非零组先处理百位，余数小于二十时直接查表，否则按整十和个位分开查表，最后追加本组单位。
+        //< __view.begin("").scalar("num", num).show().quiz("输入参数 num 的初值是多少？", num, "从题目的输入中读取 num，后面会用它判断边界。").step(START, "三位分组逐段读数。依次提取十亿、百万、千和个位组。每个非零组先处理百位，余数小于二十时直接查表，否则按整十和个位分开查表，最后追加本组单位。"); __view.begin("").scalar("num", num).show().quiz("当前条件成立吗？（是/否）", num == 0, "若 num 等于 0，则返回 “Zero”。").step(COMPARE, "若 num 等于 0，则返回 “Zero”。" + "  " + "条件 = " + TraceBuilder.print(num == 0));
+        if (num == 0) { // 若 num 等于 0，则返回 “Zero”。
+            //< __view.begin("").scalar("num", num).show().step(RETURN_FUNCTION, "num 等于 0，直接返回 “Zero”，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print("Zero"));
+            return "Zero"; // num 等于 0，直接返回 “Zero”，不再执行后面的步骤。
+        }
+        String[] small = new String[]{"", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"}; // 准备 small，保存后续步骤需要的中间状态。
+        //> __view.begin("small").scalar("num", num).lane("small", ARRAY, small).show().step(UPDATE_VARIABLE, "准备 small，保存后续步骤需要的中间状态。");
+        String[] tens = new String[]{"", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"}; // 准备 tens，保存后续步骤需要的中间状态。
+        //> __view.begin("tens").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).show().step(UPDATE_VARIABLE, "准备 tens，保存后续步骤需要的中间状态。");
+        String[] scales = new String[]{"", "Thousand", "Million", "Billion"}; // 用 [空字符串, “Thousand”, “Million”, “Billion”] 作为 scales 的初始内容。
+        //> __view.begin("scales").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).show().step(UPDATE_VARIABLE, "用 [空字符串, “Thousand”, “Million”, “Billion”] 作为 scales 的初始内容。");
+        List<String> words = new ArrayList<>(); // 建立空的 words，按加入顺序保存元素。
+        //> __view.begin("words").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).show().step(UPDATE_VARIABLE, "建立空的 words，按加入顺序保存元素。");
+        int power = 1000000000; // 令 power 取值 1000000000。
+        //> __view.begin("power").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).show().step(UPDATE_VARIABLE, "令 power 取值 1000000000。" + "  " + "power = " + TraceBuilder.print(power));
+        for (int group = 3; group > -1; --group) { // 从 3 开始倒序遍历，group 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).show().step(READ, "从 3 开始倒序遍历，group 每轮减 1，直到处理完下标 0。" + "  " + "group = " + TraceBuilder.print(group));
+            int part = num / power % 1000; // 求 num 整除 power 除以 1000 的余数，存入 part。
+            //> __view.begin("part").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).scalar("part", part).show().quiz("这一步 part 的值是多少？", part, "求 num 整除 power 除以 1000 的余数，存入 part。").step(UPDATE_VARIABLE, "求 num 整除 power 除以 1000 的余数，存入 part。" + "  " + "part = " + TraceBuilder.print(part));
+            power = power / 1000; // 将 power 除以 1000 的整数商存入 power。
+            //> __view.begin("power").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).scalar("part", part).show().quiz("这一步 power 的值是多少？", power, "将 power 除以 1000 的整数商存入 power。").step(UPDATE_VARIABLE, "将 power 除以 1000 的整数商存入 power。" + "  " + "power = " + TraceBuilder.print(power));
+            //< __view.begin("").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).scalar("part", part).show().quiz("当前条件成立吗？（是/否）", part == 0, "若 part 等于 0，则跳过本轮剩余操作。").step(COMPARE, "若 part 等于 0，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(part == 0));
+            if (part == 0) { // 若 part 等于 0，则跳过本轮剩余操作。
+                //< __view.begin("").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).scalar("part", part).show().step(PRUNE, "part 等于 0，从下一轮继续，不处理本轮余下的语句。");
+                continue; // part 等于 0，从下一轮继续，不处理本轮余下的语句。
+            }
+            //< __view.begin("").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).scalar("part", part).show().quiz("当前条件成立吗？（是/否）", part >= 100, "判断 part ≥ 100 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 part ≥ 100 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(part >= 100));
+            if (part >= 100) { // 判断 part ≥ 100 是否成立，决定是否进入这个分支。
+                words.add(small[part / 100]); // 把 small[part 整除 100] 追加到 words 的末尾。
+                //> __view.begin("words").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).scalar("part", part).show().step(WRITE, "把 small[part 整除 100] 追加到 words 的末尾。");
+                words.add("Hundred"); // 把 “Hundred” 追加到 words 的末尾。
+                //> __view.begin("words").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).scalar("part", part).show().step(WRITE, "把 “Hundred” 追加到 words 的末尾。");
+                part = part % 100; // 求 part 除以 100 的余数，存入 part。
+                //> __view.begin("part").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).scalar("part", part).show().quiz("这一步 part 的值是多少？", part, "求 part 除以 100 的余数，存入 part。").step(UPDATE_VARIABLE, "求 part 除以 100 的余数，存入 part。" + "  " + "part = " + TraceBuilder.print(part));
+            }
+            //< __view.begin("").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).scalar("part", part).show().quiz("当前条件成立吗？（是/否）", part >= 20, "判断 part ≥ 20 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 part ≥ 20 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(part >= 20));
+            if (part >= 20) { // 判断 part ≥ 20 是否成立，决定是否进入这个分支。
+                words.add(tens[part / 10]); // 把 tens[part 整除 10] 追加到 words 的末尾。
+                //> __view.begin("words").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).scalar("part", part).show().step(WRITE, "把 tens[part 整除 10] 追加到 words 的末尾。");
+                part = part % 10; // 求 part 除以 10 的余数，存入 part。
+                //> __view.begin("part").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).scalar("part", part).show().quiz("这一步 part 的值是多少？", part, "求 part 除以 10 的余数，存入 part。").step(UPDATE_VARIABLE, "求 part 除以 10 的余数，存入 part。" + "  " + "part = " + TraceBuilder.print(part));
+            }
+            //< __view.begin("").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).scalar("part", part).show().quiz("当前条件成立吗？（是/否）", part > 0, "若 part > 0，则把 small[part] 加入 words。").step(COMPARE, "若 part > 0，则把 small[part] 加入 words。" + "  " + "条件 = " + TraceBuilder.print(part > 0));
+            if (part > 0) { // 若 part > 0，则把 small[part] 加入 words。
+                words.add(small[part]); // 把 small[part] 追加到 words 的末尾。
+                //> __view.begin("words").scalar("num", num).lane("small", ARRAY, small, "part", part).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).scalar("part", part).show().step(WRITE, "把 small[part] 追加到 words 的末尾。");
+            }
+            //< __view.begin("").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).scalar("part", part).show().quiz("当前条件成立吗？（是/否）", group > 0, "若 group > 0，则把 scales[group] 加入 words。").step(COMPARE, "若 group > 0，则把 scales[group] 加入 words。" + "  " + "条件 = " + TraceBuilder.print(group > 0));
+            if (group > 0) { // 若 group > 0，则把 scales[group] 加入 words。
+                words.add(scales[group]); // 把 scales[group] 追加到 words 的末尾。
+                //> __view.begin("words").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales, "group", group).lane("words", ARRAY, words).scalar("power", power).scalar("group", group).scalar("part", part).show().step(WRITE, "把 scales[group] 追加到 words 的末尾。");
+            }
+        }
+        //< __view.begin("").scalar("num", num).lane("small", ARRAY, small).lane("tens", ARRAY, tens).lane("scales", ARRAY, scales).lane("words", ARRAY, words).scalar("power", power).show().step(RETURN_FUNCTION, "本次调用的结果是 “空格” 连接的 words，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(String.join(" ", words)));
+        return String.join(" ", words); // 本次调用的结果是 “空格” 连接的 words，将它交给调用方。
+    }

@@ -1,0 +1,62 @@
+name=预测赢家 · 记忆化极大极小搜索
+topics=动态规划
+scene=让两个玩家先后选择不同端点，找出两条选择路径会进入的同一剩余区间。
+format=输入一行非负整数。若先手至少能打平则输出 true。
+pre=两人都做最有利于自己的选择。从同一位玩家的角度看，自己的回合取最大值，对手的回合取最小值。
+idea=递归考察先拿哪一端，下一层让对方在剩余区间按同样规则选择。保存每对端点的最佳差值。
+proof=只剩一个数字时当前人拿走它。将对手能取得的最佳净收益从本次拿到的值中减去，正好是当前人的最终优势。
+vars=left 和 right 是可取区间的端点，a 和 b 是不同选择留给对手的优势，known 区分 memo 中已计算的格子。
+invariant=只剩一个数字时当前人拿走它。
+time=O(n²)。相同端点只求一次。
+space=O(n²)。区间缓存和线性深度的调用栈。
+boundary=数组有 1 至 20 项，每项是 0 至一千万之间的整数。每轮只能从一端取一个数，平分时先手获胜。
+mistakes=负值也可能是合法净胜分，应单独标记哪些区间已经计算，不能把负一固定当作未知。
+pitch=双方都按最优方式行动，所以我递归比较两种选择能确保的净胜分。剩余端点相同就可以复用同一结果，最终平局也按题意处理。
+template=public boolean predictTheWinner(int[] nums) {\n    int n = nums.length;\n    boolean[][] known = new boolean[n][n];\n    int[][] memo = new int[n][n];\n    int result = score(nums, 0, n - 1, known, memo);\n    return result >= 0;\n}\n\nprivate int score(int[] nums, int left, int right, boolean[][] known, int[][] memo) {\n    if (left == right) {\n        return nums[left];\n    }\n    if (known[left][right]) {\n        return memo[left][right];\n    }\n    int a = score(nums, left + 1, right, known, memo);\n    int b = score(nums, left, right - 1, known, memo);\n    memo[left][right] = Math.max(nums[left] - a, nums[right] - b);\n    known[left][right] = true;\n    return memo[left][right];\n}
+lc=486
+slug=predict-the-winner
+difficulty=2
+case=1 5 2 => false
+case=1 5 233 7 => true
+case=0 => true
+case=1 1 => true
+case=1 7 2 5 2 => false
+run=int[] nums = in.ints(); in.check(1 <= nums.length && nums.length <= 20, "nums 长度应在 1 到 20 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 10000000, "nums 每个值应在 0 至 10000000 之间。"); } return s.predictTheWinner(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean predictTheWinner(int[] nums) { // 记忆化极大极小搜索。递归考察先拿哪一端，下一层让对方在剩余区间按同样规则选择。保存每对端点的最佳差值。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "记忆化极大极小搜索。递归考察先拿哪一端，下一层让对方在剩余区间按同样规则选择。保存每对端点的最佳差值。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        boolean[][] known = new boolean[n][n]; // 为 known 建立 n 个位置，每个位置单独初始化。
+        //> __view.begin("known").lane("nums", ARRAY, nums).scalar("n", n).grid("known", known).show().step(UPDATE_VARIABLE, "为 known 建立 n 个位置，每个位置单独初始化。");
+        int[][] memo = new int[n][n]; // 为 memo 建立 n 个位置，每个位置单独初始化。
+        //> __view.begin("memo").lane("nums", ARRAY, nums).scalar("n", n).grid("known", known).grid("memo", memo).show().step(UPDATE_VARIABLE, "为 memo 建立 n 个位置，每个位置单独初始化。");
+        int result = score(nums, 0, n - 1, known, memo); // 调用 score，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").lane("nums", ARRAY, nums).scalar("n", n).grid("known", known).grid("memo", memo).scalar("result", result).show().step(UPDATE_VARIABLE, "调用 score，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).grid("known", known).grid("memo", memo).scalar("result", result).show().step(RETURN_FUNCTION, "返回判断结果，result ≥ 0 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(result >= 0));
+        return result >= 0; // 返回判断结果，result ≥ 0 时为真，否则为假。
+    }
+
+    private int score(int[] nums, int left, int right, boolean[][] known, int[][] memo) { // 调用 score，这一层使用独立的参数 nums, left, right, known, memo。
+        //< t.tree().enter("score", String.valueOf(left) + ", " + String.valueOf(right)); __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).grid("known", known).grid("memo", memo).show().step(ENTER_FUNCTION, "处理 score 对应的子问题。"); __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).grid("known", known).grid("memo", memo).show().quiz("当前条件成立吗？（是/否）", left == right, "若 left 等于 right，则返回 nums[left]。").step(COMPARE, "若 left 等于 right，则返回 nums[left]。" + "  " + "条件 = " + TraceBuilder.print(left == right));
+        if (left == right) { // 若 left 等于 right，则返回 nums[left]。
+            //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).grid("known", known).grid("memo", memo).show().leave(nums[left]).step(RETURN_FUNCTION, "读取 nums[left] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(nums[left]));
+            return nums[left]; // 读取 nums[left] 作为这次调用的结果。
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).grid("known", known, left, right).grid("memo", memo).show().quiz("当前条件成立吗？（是/否）", known[left][right], "若 known[left][right] 为真，则返回 memo[left][right]。").step(COMPARE, "若 known[left][right] 为真，则返回 memo[left][right]。" + "  " + "条件 = " + TraceBuilder.print(known[left][right]));
+        if (known[left][right]) { // 若 known[left][right] 为真，则返回 memo[left][right]。
+            //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).grid("known", known).grid("memo", memo, left, right).show().leave(memo[left][right]).step(RETURN_FUNCTION, "这个状态已经求过，直接返回 memo[left][right]，不再展开递归。" + "  " + "返回值 = " + TraceBuilder.print(memo[left][right]));
+            return memo[left][right]; // 这个状态已经求过，直接返回 memo[left][right]，不再展开递归。
+        }
+        int a = score(nums, left + 1, right, known, memo); // 调用 score，把本次返回值存到 a，供后面的步骤使用。
+        //> __view.begin("a").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).grid("known", known).grid("memo", memo).scalar("a", a).show().step(UPDATE_VARIABLE, "调用 score，把本次返回值存到 a，供后面的步骤使用。" + "  " + "a = " + TraceBuilder.print(a));
+        int b = score(nums, left, right - 1, known, memo); // 调用 score，把本次返回值存到 b，供后面的步骤使用。
+        //> __view.begin("b").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).grid("known", known).grid("memo", memo).scalar("a", a).scalar("b", b).show().step(UPDATE_VARIABLE, "调用 score，把本次返回值存到 b，供后面的步骤使用。" + "  " + "b = " + TraceBuilder.print(b));
+        memo[left][right] = Math.max(nums[left] - a, nums[right] - b); // 从 nums[left]-a 和 nums[right]-b 中选较大值，写入 memo[left][right]。
+        //> __view.begin("memo").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).grid("known", known).grid("memo", memo, left, right).scalar("a", a).scalar("b", b).show().quiz("这一步 memo[left][right] 会变成多少？", memo[left][right], "从 nums[left]-a 和 nums[right]-b 中选较大值，写入 memo[left][right]。").step(UPDATE_DP, "从 nums[left]-a 和 nums[right]-b 中选较大值，写入 memo[left][right]。" + "  " + "memo[left][right] = " + TraceBuilder.print(memo[left][right]));
+        known[left][right] = true; // 将真写入 known[left][right]，只改动这个位置。
+        //> __view.begin("known").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).grid("known", known, left, right).grid("memo", memo).scalar("a", a).scalar("b", b).show().quiz("更新后 known[left][right] 成立吗？（是/否）", known[left][right], "将真写入 known[left][right]，只改动这个位置。").step(WRITE, "将真写入 known[left][right]，只改动这个位置。" + "  " + "known[left][right] = " + TraceBuilder.print(known[left][right]));
+        //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).grid("known", known).grid("memo", memo, left, right).scalar("a", a).scalar("b", b).show().leave(memo[left][right]).step(RETURN_FUNCTION, "这个状态已经求过，直接返回 memo[left][right]，不再展开递归。" + "  " + "返回值 = " + TraceBuilder.print(memo[left][right]));
+        return memo[left][right]; // 这个状态已经求过，直接返回 memo[left][right]，不再展开递归。
+    }

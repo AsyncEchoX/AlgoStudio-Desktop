@@ -1,0 +1,56 @@
+name=链表随机节点 · 单个蓄水池在线替换
+topics=数学,链表
+scene=用同一串抽签结果重放一次，核对第 i 个节点以多大的概率替换此前的候选。
+format=第一行输入节点值，第二行输入相同长度的抽签序列。第 i 项从 0 到 i−1 中均匀抽取，i 从 1 开始。抽到零时改选当前节点。输出最终的值。
+pre=第一个节点一定入选。读到第 i 个节点时，以 i 分之一的概率改选它，这样前 i 个节点才各有相同的机会。
+idea=访问第 i 个节点时，用 1/i 的概率把答案改成当前值，其他情况保留旧值。随机输入把每次等概率选择记录成一个签号，零代表接受。
+proof=处理完 i−1 个节点时，旧节点各以 1/(i−1) 的概率被选。保留概率是 (i−1)/i，所以每个旧节点最后概率都是 1/i，新节点的概率也正好是 1/i。
+vars=cur 每轮指向一个新候选，i 定位对应的 draws 抽签结果，签号为零时用该节点的值替换 answer。
+invariant=处理完 i−1 个节点时，旧节点各以 1/(i−1) 的概率被选。
+time=O(n)。只遍历链表一趟，无需预知链表长度。
+space=O(1)。除输入的随机签号外只留一个候选值。
+boundary=链表由 1 至 48 个有符号整数节点组成。每个节点对应一个签号。随机输入会独立生成各项合法签号，手动输入可复现实验。
+mistakes=首个节点必须以概率一选中。链表中相同值的多个节点不能合并为一张签，否则概率会失真。
+pitch=读到第 i 项时我按 i 分之一的概率替换。每个旧节点都以相同的比例留下，因此处理完这一项以后，已读节点仍然等概率入选。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic int getRandom(ListNode head, int[] draws) {\n    int answer = head.val;\n    ListNode cur = head;\n    int i = 0;\n    while (cur != null) {\n        if (draws[i] == 0) {\n            answer = cur.val;\n        }\n        cur = cur.next;\n        i += 1;\n    }\n    return answer;\n}
+lc=382
+slug=linked-list-random-node
+difficulty=2
+case=10 20 30 40|0 1 0 3 => 30
+case=123|0 => 123
+case=1 2 3|0 1 2 => 1
+case=1 2 3|0 0 0 => 3
+case=-1 -1 4|0 0 1 => -1
+case=5 8 2 9|0 0 2 3 => 8
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } int[] draws = in.ints(); in.check(1 <= draws.length && draws.length <= 48, "抽签次数应在 1 至 48 之间。"); Solution.ListNode scanIn = head; for (int pIn = 0; pIn < draws.length; ++pIn) {     in.check(scanIn != null && (0 <= draws[pIn] && draws[pIn] <= pIn), "第 i 个签号从 0 到 i−1，且签数应与链表长度一致。");     scanIn = scanIn.next; } in.check(scanIn == null, "请给每个节点一个签号。"); return s.getRandom(head, draws);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int getRandom(ListNode head, int[] draws) { // 单个蓄水池在线替换。访问第 i 个节点时，用 1/i 的概率把答案改成当前值，其他情况保留旧值。随机输入把每次等概率选择记录成一个签号，零代表接受。
+        //< __view.begin("").node("head", head).lane("draws", ARRAY, draws).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "单个蓄水池在线替换。访问第 i 个节点时，用 1/i 的概率把答案改成当前值，其他情况保留旧值。随机输入把每次等概率选择记录成一个签号，零代表接受。");
+        int answer = head.val; // 读出节点 head 保存的值，存入 answer。
+        //> __view.begin("answer").node("head", head).lane("draws", ARRAY, draws).scalar("answer", answer).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 answer 的值是多少？", answer, "读出节点 head 保存的值，存入 answer。").step(UPDATE_VARIABLE, "读出节点 head 保存的值，存入 answer。" + "  " + "answer = " + TraceBuilder.print(answer));
+        ListNode cur = head; // 将 head 存入 cur。
+        //> __view.begin("cur").node("head", head).lane("draws", ARRAY, draws).scalar("answer", answer).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 head 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").node("head", head).lane("draws", ARRAY, draws, "i", i).scalar("answer", answer).node("cur", cur).scalar("i", i).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).lane("draws", ARRAY, draws, "i", i).scalar("answer", answer).node("cur", cur).scalar("i", i).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").node("head", head).lane("draws", ARRAY, draws, "i", i).scalar("answer", answer).node("cur", cur).scalar("i", i).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前条件成立吗？（是/否）", draws[i] == 0, "当第 i 次抽签得到 0，用当前节点的值替换候选答案。").step(COMPARE, "当第 i 次抽签得到 0，用当前节点的值替换候选答案。" + "  " + "条件 = " + TraceBuilder.print(draws[i] == 0));
+            if (draws[i] == 0) { // 当第 i 次抽签得到 0，用当前节点的值替换候选答案。
+                answer = cur.val; // 读出节点 cur 保存的值，存入 answer。
+                //> __view.begin("answer").node("head", head).lane("draws", ARRAY, draws, "i", i).scalar("answer", answer).node("cur", cur).scalar("i", i).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 answer 的值是多少？", answer, "读出节点 cur 保存的值，存入 answer。").step(UPDATE_VARIABLE, "读出节点 cur 保存的值，存入 answer。" + "  " + "answer = " + TraceBuilder.print(answer));
+            }
+            cur = cur.next; // 沿 next 连接移动，让 cur 指向原位置的后继节点。
+            //> __view.begin("cur").node("head", head).lane("draws", ARRAY, draws, "i", i).scalar("answer", answer).node("cur", cur).scalar("i", i).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 cur 指向原位置的后继节点。" + "  " + "cur = " + TraceBuilder.print(cur));
+            i += 1; // 将 i 向后移动一位，检查下一个位置。
+            //> __view.begin("i").node("head", head).lane("draws", ARRAY, draws, "i", i).scalar("answer", answer).node("cur", cur).scalar("i", i).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        }
+        //< __view.begin("").node("head", head).lane("draws", ARRAY, draws, "i", i).scalar("answer", answer).node("cur", cur).scalar("i", i).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "返回计算完成的 answer。" + "  " + "返回值 = " + TraceBuilder.print(answer));
+        return answer; // 返回计算完成的 answer。
+    }

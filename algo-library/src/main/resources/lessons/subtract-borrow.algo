@@ -1,0 +1,108 @@
+name=字符串相减 · 比较大小后逐位借一
+topics=字符串
+scene=用 1000 减一个个位数，再把被减数和减数交换，检查连续借位与最终符号。
+format=两行各输入一串数字，允许前导零。输出差值文本，负数以减号开头，零只输出一个 0。
+pre=先跳过多余前导零，比较两数的有效长度和字典序。用较大数减较小数时，当前位不足就向高位借十。
+idea=去除前导零后先按长度再按字典序比较，保证用较大值减较小值。由低位向高位传递一个借位标记，最后按比较结果添加符号。
+proof=每次借一都等价于本位加十、高位减一。低位一旦写出就不再受后续计算影响，较大的被减数保证最后不会再借。
+vars=negative 记录原差的符号，i 与 j 从低位对齐两数，borrow 传递借位，value 是本轮相减的结果。
+invariant=每次借一都等价于本位加十、高位减一。
+time=O(n)。依次检查和生成各位。
+space=O(n)。保存输出缓冲。
+boundary=每串包含 1 至 96 个十进制数字。输入只含非负整数，输出要正确处理负差、相等和连续借位。
+mistakes=要先规范前导零再判断符号，两个数相等要直接输出零。遇到被借空的零仍可能继续向高位借。
+pitch=我先比较两数的绝对大小，让较大的数负责被减。逐位减时只传递一个借位，最后按原顺序确定结果符号并清理多余零。
+template=public String subtractStrings(String a, String b) {\n    int i = 0;\n    while (i + 1 < a.length() && a.charAt(i) == '0') {\n        i += 1;\n    }\n    a = a.substring(i, a.length());\n    int j = 0;\n    while (j + 1 < b.length() && b.charAt(j) == '0') {\n        j += 1;\n    }\n    b = b.substring(j, b.length());\n    if (a.equals(b)) {\n        return "0";\n    }\n    boolean negative = a.length() < b.length() || a.length() == b.length() && a.compareTo(b) < 0;\n    if (negative) {\n        String temp = a;\n        a = b;\n        b = temp;\n    }\n    String sign = negative ? "-" : "";\n    StringBuilder out = new StringBuilder();\n    int borrow = 0;\n    i = a.length() - 1;\n    j = b.length() - 1;\n    while (i >= 0) {\n        int value = (a.charAt(i) - '0') - borrow;\n        if (j >= 0) {\n            value -= (b.charAt(j) - '0');\n        }\n        borrow = 0;\n        if (value < 0) {\n            value += 10;\n            borrow = 1;\n        }\n        out.append((char) (48 + value));\n        i -= 1;\n        j -= 1;\n    }\n    while (out.length() > 1 && out.charAt(out.length() - 1) == '0') {\n        out.deleteCharAt(out.length() - 1);\n    }\n    String digits = out.toString();\n    return sign + new StringBuilder(digits).reverse().toString();\n}
+lc=415
+slug=add-strings
+difficulty=2
+case=1000|1 => 999
+case=123|456 => -333
+case=000|00 => 0
+case=00012|0007 => 5
+case=1|100000000000000000001 => -100000000000000000000
+case=0|1 => -1
+run=String a = in.line(); String b = in.line(); in.check(1 <= a.length() && a.length() <= 96, "a 长度应在 1 到 96 之间。"); for (char symbol : a.toCharArray()) {     in.check("0123456789".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(1 <= b.length() && b.length() <= 96, "b 长度应在 1 到 96 之间。"); for (char symbol : b.toCharArray()) {     in.check("0123456789".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.subtractStrings(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String subtractStrings(String a, String b) { // 比较大小后逐位借一。去除前导零后先按长度再按字典序比较，保证用较大值减较小值。由低位向高位传递一个借位标记，最后按比较结果添加符号。
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().quiz("开始时 a 的长度是多少？", a.length(), "先从输入确认 a 的范围，首个下标为 0。").step(START, "比较大小后逐位借一。去除前导零后先按长度再按字典序比较，保证用较大值减较小值。由低位向高位传递一个借位标记，最后按比较结果添加符号。");
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").lane("a", STRING, a, "i", i).lane("b", STRING, b).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        while (i + 1 < a.length() && a.charAt(i) == '0') { // 只要 i+1 < a 的长度且 a[i] 等于 “0”，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("a", STRING, a, "i", i).lane("b", STRING, b).scalar("i", i).show().step(ENTER_LOOP, "只要 i+1 < a 的长度且 a[i] 等于 “0”，就继续循环。每轮开始前重新判断。");
+            i += 1; // 将 i 向后移动一位，检查下一个位置。
+            //> __view.begin("i").lane("a", STRING, a, "i", i).lane("b", STRING, b).scalar("i", i).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        }
+        a = a.substring(i, a.length()); // 截取 a 的区间 [i, 末尾后一位)，右端点不在截取范围内，结果存入 a。
+        //> __view.begin("a").lane("a", STRING, a, "i", i).lane("b", STRING, b).scalar("i", i).show().step(UPDATE_VARIABLE, "截取 a 的区间 [i, 末尾后一位)，右端点不在截取范围内，结果存入 a。" + "  " + "a = " + TraceBuilder.print(a));
+        int j = 0; // 令 j 从 0 开始，准备处理第一个位置。
+        //> __view.begin("j").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "令 j 从 0 开始，准备处理第一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        while (j + 1 < b.length() && b.charAt(j) == '0') { // 只要 j+1 < b 的长度且 b[j] 等于 “0”，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b, "j", j).scalar("i", i).scalar("j", j).show().step(ENTER_LOOP, "只要 j+1 < b 的长度且 b[j] 等于 “0”，就继续循环。每轮开始前重新判断。");
+            j += 1; // 将 j 向后移动一位，检查下一个位置。
+            //> __view.begin("j").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        }
+        b = b.substring(j, b.length()); // 截取 b 的区间 [j, 末尾后一位)，右端点不在截取范围内，结果存入 b。
+        //> __view.begin("b").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).show().step(UPDATE_VARIABLE, "截取 b 的区间 [j, 末尾后一位)，右端点不在截取范围内，结果存入 b。" + "  " + "b = " + TraceBuilder.print(b));
+        //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", a.equals(b), "若 a 等于 b，则返回 “0”。").step(COMPARE, "若 a 等于 b，则返回 “0”。" + "  " + "条件 = " + TraceBuilder.print(a.equals(b)));
+        if (a.equals(b)) { // 若 a 等于 b，则返回 “0”。
+            //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).show().step(RETURN_FUNCTION, "a 等于 b，直接返回 “0”，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print("0"));
+            return "0"; // a 等于 b，直接返回 “0”，不再执行后面的步骤。
+        }
+        boolean negative = a.length() < b.length() || a.length() == b.length() && a.compareTo(b) < 0; // 判断 a 的长度 < b 的长度或 （a 的长度等于 b 的长度且 a < b），把真假结果存入 negative。
+        //> __view.begin("negative").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).show().quiz("这一步 negative 成立吗？（是/否）", negative, "判断 a 的长度 < b 的长度或 （a 的长度等于 b 的长度且 a < b），把真假结果存入 negative。").step(UPDATE_VARIABLE, "判断 a 的长度 < b 的长度或 （a 的长度等于 b 的长度且 a < b），把真假结果存入 negative。" + "  " + "negative = " + TraceBuilder.print(negative));
+        //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).show().quiz("当前条件成立吗？（是/否）", negative, "若 negative 为真，则令 temp = a。").step(COMPARE, "若 negative 为真，则令 temp = a。" + "  " + "条件 = " + TraceBuilder.print(negative));
+        if (negative) { // 若 negative 为真，则令 temp = a。
+            String temp = a; // 先把 a 暂存到 temp，防止后面覆盖后无法取回。
+            //> __view.begin("temp").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("temp", STRING, temp).show().step(UPDATE_VARIABLE, "先把 a 暂存到 temp，防止后面覆盖后无法取回。" + "  " + "temp = " + TraceBuilder.print(temp));
+            a = b; // 将 b 存入 a。
+            //> __view.begin("a").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("temp", STRING, temp).show().step(UPDATE_VARIABLE, "将 b 存入 a。" + "  " + "a = " + TraceBuilder.print(a));
+            b = temp; // 将 temp 存入 b。
+            //> __view.begin("b").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("temp", STRING, temp).show().step(UPDATE_VARIABLE, "将 temp 存入 b。" + "  " + "b = " + TraceBuilder.print(b));
+        }
+        String sign = negative ? "-" : ""; // 若 negative 为真，sign 取 “-”，否则取空字符串。
+        //> __view.begin("sign").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).show().step(UPDATE_VARIABLE, "若 negative 为真，sign 取 “-”，否则取空字符串。" + "  " + "sign = " + TraceBuilder.print(sign));
+        StringBuilder out = new StringBuilder(); // 准备空的 out，依次收集符合要求的结果。
+        //> __view.begin("out").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "准备空的 out，依次收集符合要求的结果。");
+        int borrow = 0; // 令 borrow 取值 0。
+        //> __view.begin("borrow").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).show().step(UPDATE_VARIABLE, "令 borrow 取值 0。" + "  " + "borrow = " + TraceBuilder.print(borrow));
+        i = a.length() - 1; // 用 a 的长度-1 计算新的 i。
+        //> __view.begin("i").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).show().step(MOVE_POINTER, "用 a 的长度-1 计算新的 i。" + "  " + "i = " + TraceBuilder.print(i));
+        j = b.length() - 1; // 用 b 的长度-1 计算新的 j。
+        //> __view.begin("j").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).show().step(MOVE_POINTER, "用 b 的长度-1 计算新的 j。" + "  " + "j = " + TraceBuilder.print(j));
+        while (i >= 0) { // 只要 i ≥ 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).show().step(ENTER_LOOP, "只要 i ≥ 0，就继续循环。每轮开始前重新判断。");
+            int value = (a.charAt(i) - '0') - borrow; // 用 a[i] 的数值-borrow 计算新的 value。
+            //> __view.begin("value").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "用 a[i] 的数值-borrow 计算新的 value。").step(UPDATE_VARIABLE, "用 a[i] 的数值-borrow 计算新的 value。" + "  " + "value = " + TraceBuilder.print(value));
+            //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", j >= 0, "若 j ≥ 0，则从 value 中减去 b[j] 的数值。").step(COMPARE, "若 j ≥ 0，则从 value 中减去 b[j] 的数值。" + "  " + "条件 = " + TraceBuilder.print(j >= 0));
+            if (j >= 0) { // 若 j ≥ 0，则从 value 中减去 b[j] 的数值。
+                value -= (b.charAt(j) - '0'); // 从 value 中减去 b[j] 的数值。
+                //> __view.begin("value").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b, "j", j).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "从 value 中减去 b[j] 的数值。").step(UPDATE_VARIABLE, "从 value 中减去 b[j] 的数值。" + "  " + "value = " + TraceBuilder.print(value));
+            }
+            borrow = 0; // 令 borrow 取值 0。
+            //> __view.begin("borrow").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).scalar("value", value).show().step(UPDATE_VARIABLE, "令 borrow 取值 0。" + "  " + "borrow = " + TraceBuilder.print(borrow));
+            //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value < 0, "若 value < 0，则把 10 加到 value。").step(COMPARE, "若 value < 0，则把 10 加到 value。" + "  " + "条件 = " + TraceBuilder.print(value < 0));
+            if (value < 0) { // 若 value < 0，则把 10 加到 value。
+                value += 10; // 把 10 加到 value 上。
+                //> __view.begin("value").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "把 10 加到 value 上。").step(UPDATE_VARIABLE, "把 10 加到 value 上。" + "  " + "value = " + TraceBuilder.print(value));
+                borrow = 1; // 令 borrow 取值 1。
+                //> __view.begin("borrow").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).scalar("value", value).show().step(UPDATE_VARIABLE, "令 borrow 取值 1。" + "  " + "borrow = " + TraceBuilder.print(borrow));
+            }
+            out.append((char) (48 + value)); // 将编码为 48+value 的字符追加到结果 out 的末尾。
+            //> __view.begin("out").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).scalar("value", value).show().step(WRITE, "将编码为 48+value 的字符追加到结果 out 的末尾。");
+            i -= 1; // 将 i 向前移动一位，回到上一个位置。
+            //> __view.begin("i").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).scalar("value", value).show().step(MOVE_POINTER, "将 i 向前移动一位，回到上一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            j -= 1; // 将 j 向前移动一位，回到上一个位置。
+            //> __view.begin("j").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).scalar("value", value).show().step(MOVE_POINTER, "将 j 向前移动一位，回到上一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        }
+        while (out.length() > 1 && out.charAt(out.length() - 1) == '0') { // 只要 out 的长度 > 1 且 out[out 的长度-1] 等于 “0”，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).show().step(ENTER_LOOP, "只要 out 的长度 > 1 且 out[out 的长度-1] 等于 “0”，就继续循环。每轮开始前重新判断。");
+            out.deleteCharAt(out.length() - 1); // 移除 out 的最后一项，之前的顺序保持不变。
+            //> __view.begin("out").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).show().step(POP, "移除 out 的最后一项，之前的顺序保持不变。");
+        }
+        String digits = out.toString(); // 直接拼接 out 的各段，生成 digits。
+        //> __view.begin("digits").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).lane("digits", STRING, digits).show().step(UPDATE_VARIABLE, "直接拼接 out 的各段，生成 digits。" + "  " + "digits = " + TraceBuilder.print(digits));
+        //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("out", RESULT, out).scalar("borrow", borrow).lane("digits", STRING, digits).show().step(RETURN_FUNCTION, "计算 sign+反转后的 digits，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(sign + new StringBuilder(digits).reverse().toString()));
+        return sign + new StringBuilder(digits).reverse().toString(); // 计算 sign+反转后的 digits，将合并后的值返回给调用方。
+    }

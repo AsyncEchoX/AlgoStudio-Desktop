@@ -1,0 +1,99 @@
+name=矩阵中的最长递增路径 · 按出度逐层剥离
+topics=图论,动态规划
+scene=尝试让矩阵同时出现多个峰顶，观察一轮移除后哪些低格会变成新峰顶。
+format=输入一行矩阵，每行用分号隔开，行内数字用空格隔开。输出最大路径长度。
+pre=从较小格向较大邻格连边。局部最高点没有出边，移除这一层后，原来依赖它的格子出度会减少。
+idea=统计每格能走向多少个更高的邻格。从没有上升方向的格子开始，每轮同时移除当前所有山峰。
+proof=一格所有更高邻居都已移除时，它才会成为新的山峰。其移除轮数等于最长后继的轮数加一。
+vars=degree 记录每格还通向多少个更高邻格，queue 保存已可移除的格子，size 固定本轮处理量，levels 记录轮数。
+invariant=一格所有更高邻居都已移除时，它才会成为新的山峰。
+time=O(mn)。每边检查常数次。
+space=O(mn)。记录出度与队列。
+boundary=矩阵行列均为 1 到 7，格值在 −1000 至 1000 之间。相等的相邻格不能连成一步。
+mistakes=必须先固定每一轮处理的队列长度，否则会把新入队的格子错误地算到同层。
+pitch=我给每条上升关系定向，从没有更高邻居的格子往回处理。一个格子要等所有更高邻居都移除后才入下一层，层数正好反映最长路径。
+template=public int longestIncreasingPath(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[][] degree = new int[m][n];\n    Deque<Integer> queue = new ArrayDeque<>();\n    int[] step = new int[]{-1, 0, 1, 0, -1};\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            for (int k = 0; k < 4; ++k) {\n                int r = i + step[k];\n                int c = j + step[k + 1];\n                if ((0 <= r && r < m) && (0 <= c && c < n) && grid[r][c] > grid[i][j]) {\n                    degree[i][j] += 1;\n                }\n            }\n            if (degree[i][j] == 0) {\n                queue.addLast(i * n + j);\n            }\n        }\n    }\n    int levels = 0;\n    while (queue.size() > 0) {\n        int size = queue.size();\n        levels += 1;\n        for (int p = 0; p < size; ++p) {\n            int i = queue.getFirst() / n;\n            int j = queue.getFirst() % n;\n            queue.removeFirst();\n            for (int k = 0; k < 4; ++k) {\n                int r = i + step[k];\n                int c = j + step[k + 1];\n                if ((0 <= r && r < m) && (0 <= c && c < n) && grid[r][c] < grid[i][j]) {\n                    degree[r][c] -= 1;\n                    if (degree[r][c] == 0) {\n                        queue.addLast(r * n + c);\n                    }\n                }\n            }\n        }\n    }\n    return levels;\n}
+lc=329
+slug=longest-increasing-path-in-a-matrix
+difficulty=3
+case=9 9 4;6 6 8;2 1 1 => 4
+case=3 4 5;3 2 6;2 2 1 => 4
+case=1 => 1
+case=0 0;0 0 => 1
+case=-1 -2 -3 => 3
+run=int[][] grid = in.grid(); in.check(1 <= grid.length && grid.length <= 7, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 7, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(-1000 <= cell && cell <= 1000, "请检查矩阵中的值。");     } } return s.longestIncreasingPath(grid);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int longestIncreasingPath(int[][] grid) { // 按出度逐层剥离。统计每格能走向多少个更高的邻格。从没有上升方向的格子开始，每轮同时移除当前所有山峰。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "按出度逐层剥离。统计每格能走向多少个更高的邻格。从没有上升方向的格子开始，每轮同时移除当前所有山峰。");
+        int m = grid.length; // 记录矩阵的行数 m，用它限制纵向下标。
+        //> __view.begin("m").grid("grid", grid).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "记录矩阵的行数 m，用它限制纵向下标。").step(UPDATE_VARIABLE, "记录矩阵的行数 m，用它限制纵向下标。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = grid[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("grid", grid).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        int[][] degree = new int[m][n]; // 为 degree 建立 m 个位置，每个位置单独初始化。
+        //> __view.begin("degree").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).show().step(UPDATE_VARIABLE, "为 degree 建立 m 个位置，每个位置单独初始化。");
+        Deque<Integer> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        int[] step = new int[]{-1, 0, 1, 0, -1}; // 准备 step，保存后续步骤需要的中间状态。
+        //> __view.begin("step").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).show().step(UPDATE_VARIABLE, "准备 step，保存后续步骤需要的中间状态。");
+        for (int i = 0; i < m; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, m)。
+        //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, m)。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = 0; j < n; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, n)。
+            //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("i", i).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "j = " + TraceBuilder.print(j));
+                for (int k = 0; k < 4; ++k) { // k 从 0 开始逐一递增，取值范围是 [0, 4)。
+                //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("i", i).scalar("j", j).scalar("k", k).show().step(READ, "k 从 0 开始逐一递增，取值范围是 [0, 4)。" + "  " + "k = " + TraceBuilder.print(k));
+                    int r = i + step[k]; // 用 i+step[k] 计算新的 r。
+                    //> __view.begin("r").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step, "k", k).scalar("i", i).scalar("j", j).scalar("k", k).scalar("r", r).show().quiz("这一步 r 的值是多少？", r, "用 i+step[k] 计算新的 r。").step(UPDATE_VARIABLE, "用 i+step[k] 计算新的 r。" + "  " + "r = " + TraceBuilder.print(r));
+                    int c = j + step[k + 1]; // 用 j+step[k+1] 计算新的 c。
+                    //> __view.begin("c").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step, "k + 1", k + 1).scalar("i", i).scalar("j", j).scalar("k", k).scalar("r", r).scalar("c", c).show().quiz("这一步 c 的值是多少？", c, "用 j+step[k+1] 计算新的 c。").step(UPDATE_VARIABLE, "用 j+step[k+1] 计算新的 c。" + "  " + "c = " + TraceBuilder.print(c));
+                    //< __view.begin("").grid("grid", grid, r, c, i, j).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("i", i).scalar("j", j).scalar("k", k).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", (0 <= r && r < m) && (0 <= c && c < n) && grid[r][c] > grid[i][j], "条件成立时，把 1 加到 degree[i][j]。").step(COMPARE, "条件成立时，把 1 加到 degree[i][j]。" + "  " + "条件 = " + TraceBuilder.print((0 <= r && r < m) && (0 <= c && c < n) && grid[r][c] > grid[i][j]));
+                    if ((0 <= r && r < m) && (0 <= c && c < n) && grid[r][c] > grid[i][j]) { // 条件成立时，把 1 加到 degree[i][j]。
+                        degree[i][j] += 1; // 把 degree[i][j] 的计数加 1。
+                        //> __view.begin("degree").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree, i, j).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("i", i).scalar("j", j).scalar("k", k).scalar("r", r).scalar("c", c).show().quiz("这一步 degree[i][j] 会变成多少？", degree[i][j], "把 degree[i][j] 的计数加 1。").step(WRITE, "把 degree[i][j] 的计数加 1。" + "  " + "degree[i][j] = " + TraceBuilder.print(degree[i][j]));
+                    }
+                }
+                //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree, i, j).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", degree[i][j] == 0, "若 degree[i][j] 等于 0，则把 i×n+j 加入 queue。").step(COMPARE, "若 degree[i][j] 等于 0，则把 i×n+j 加入 queue。" + "  " + "条件 = " + TraceBuilder.print(degree[i][j] == 0));
+                if (degree[i][j] == 0) { // 若 degree[i][j] 等于 0，则把 i×n+j 加入 queue。
+                    queue.addLast(i * n + j); // 把 i×n+j 放到 queue 队尾，等待后续处理。
+                    //> __view.begin("queue").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("i", i).scalar("j", j).show().step(ENQUEUE, "把 i×n+j 放到 queue 队尾，等待后续处理。");
+                }
+            }
+        }
+        int levels = 0; // 令 levels 取值 0。
+        //> __view.begin("levels").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("levels", levels).show().step(UPDATE_VARIABLE, "令 levels 取值 0。" + "  " + "levels = " + TraceBuilder.print(levels));
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("levels", levels).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+            int size = queue.size(); // 先记下当前队列长度 size，这一轮只处理这批元素。
+            //> __view.begin("size").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("levels", levels).scalar("size", size).show().quiz("这一步 size 的值是多少？", size, "先记下当前队列长度 size，这一轮只处理这批元素。").step(UPDATE_VARIABLE, "先记下当前队列长度 size，这一轮只处理这批元素。" + "  " + "size = " + TraceBuilder.print(size));
+            levels += 1; // 此轮移除的格子能构成长为 levels 的路径。
+            //> __view.begin("levels").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("levels", levels).scalar("size", size).show().quiz("这一步 levels 的值是多少？", levels, "此轮移除的格子能构成长为 levels 的路径。").step(UPDATE_VARIABLE, "此轮移除的格子能构成长为 levels 的路径。" + "  " + "levels = " + TraceBuilder.print(levels));
+            for (int p = 0; p < size; ++p) { // p 从 0 开始逐一递增，取值范围是 [0, size)。
+            //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("levels", levels).scalar("size", size).scalar("p", p).show().step(READ, "p 从 0 开始逐一递增，取值范围是 [0, size)。" + "  " + "p = " + TraceBuilder.print(p));
+                int i = queue.getFirst() / n; // 将 queue[0] 除以 n 的整数商存入 i。
+                //> __view.begin("i").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("levels", levels).scalar("size", size).scalar("p", p).scalar("i", i).show().step(MOVE_POINTER, "将 queue[0] 除以 n 的整数商存入 i。" + "  " + "i = " + TraceBuilder.print(i));
+                int j = queue.getFirst() % n; // 求 queue[0] 除以 n 的余数，存入 j。
+                //> __view.begin("j").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("levels", levels).scalar("size", size).scalar("p", p).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "求 queue[0] 除以 n 的余数，存入 j。" + "  " + "j = " + TraceBuilder.print(j));
+                queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+                //> __view.begin("queue").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("levels", levels).scalar("size", size).scalar("p", p).scalar("i", i).scalar("j", j).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+                for (int k = 0; k < 4; ++k) { // k 从 0 开始逐一递增，取值范围是 [0, 4)。
+                //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("levels", levels).scalar("size", size).scalar("p", p).scalar("i", i).scalar("j", j).scalar("k", k).show().step(READ, "k 从 0 开始逐一递增，取值范围是 [0, 4)。" + "  " + "k = " + TraceBuilder.print(k));
+                    int r = i + step[k]; // 用 i+step[k] 计算新的 r。
+                    //> __view.begin("r").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step, "k", k).scalar("levels", levels).scalar("size", size).scalar("p", p).scalar("i", i).scalar("j", j).scalar("k", k).scalar("r", r).show().quiz("这一步 r 的值是多少？", r, "用 i+step[k] 计算新的 r。").step(UPDATE_VARIABLE, "用 i+step[k] 计算新的 r。" + "  " + "r = " + TraceBuilder.print(r));
+                    int c = j + step[k + 1]; // 用 j+step[k+1] 计算新的 c。
+                    //> __view.begin("c").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step, "k + 1", k + 1).scalar("levels", levels).scalar("size", size).scalar("p", p).scalar("i", i).scalar("j", j).scalar("k", k).scalar("r", r).scalar("c", c).show().quiz("这一步 c 的值是多少？", c, "用 j+step[k+1] 计算新的 c。").step(UPDATE_VARIABLE, "用 j+step[k+1] 计算新的 c。" + "  " + "c = " + TraceBuilder.print(c));
+                    //< __view.begin("").grid("grid", grid, r, c, i, j).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("levels", levels).scalar("size", size).scalar("p", p).scalar("i", i).scalar("j", j).scalar("k", k).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", (0 <= r && r < m) && (0 <= c && c < n) && grid[r][c] < grid[i][j], "条件成立时，从 degree[r][c] 中减去 1。").step(COMPARE, "条件成立时，从 degree[r][c] 中减去 1。" + "  " + "条件 = " + TraceBuilder.print((0 <= r && r < m) && (0 <= c && c < n) && grid[r][c] < grid[i][j]));
+                    if ((0 <= r && r < m) && (0 <= c && c < n) && grid[r][c] < grid[i][j]) { // 条件成立时，从 degree[r][c] 中减去 1。
+                        degree[r][c] -= 1; // 把 degree[r][c] 的计数减 1。
+                        //> __view.begin("degree").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree, r, c).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("levels", levels).scalar("size", size).scalar("p", p).scalar("i", i).scalar("j", j).scalar("k", k).scalar("r", r).scalar("c", c).show().quiz("这一步 degree[r][c] 会变成多少？", degree[r][c], "把 degree[r][c] 的计数减 1。").step(WRITE, "把 degree[r][c] 的计数减 1。" + "  " + "degree[r][c] = " + TraceBuilder.print(degree[r][c]));
+                        //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree, r, c).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("levels", levels).scalar("size", size).scalar("p", p).scalar("i", i).scalar("j", j).scalar("k", k).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", degree[r][c] == 0, "若 degree[r][c] 等于 0，则把 r×n+c 加入 queue。").step(COMPARE, "若 degree[r][c] 等于 0，则把 r×n+c 加入 queue。" + "  " + "条件 = " + TraceBuilder.print(degree[r][c] == 0));
+                        if (degree[r][c] == 0) { // 若 degree[r][c] 等于 0，则把 r×n+c 加入 queue。
+                            queue.addLast(r * n + c); // 把 r×n+c 放到 queue 队尾，等待后续处理。
+                            //> __view.begin("queue").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("levels", levels).scalar("size", size).scalar("p", p).scalar("i", i).scalar("j", j).scalar("k", k).scalar("r", r).scalar("c", c).show().step(ENQUEUE, "把 r×n+c 放到 queue 队尾，等待后续处理。");
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("degree", degree).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("levels", levels).show().step(RETURN_FUNCTION, "本次调用的结果是 levels，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(levels));
+        return levels; // 本次调用的结果是 levels，将它交给调用方。
+    }

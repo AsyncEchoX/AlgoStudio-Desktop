@@ -1,0 +1,46 @@
+name=数字转换为十六进制数 · 从高位提取四位组
+topics=技巧
+scene=分别检查零、含内部零和负数的十六进制结果，观察哪些零会被省略。
+format=输入一行有符号十进制整数，输出小写的十六进制表示，不带任何前缀。
+pre=十六进制的一位对应四个二进制位。32 位整数可以分成八组，从最高的非零组开始依次写出数字。
+idea=从最高的四位组开始，把这一组右移到最低位，再与 15 做按位与。第一个非零组出现后按顺序把各组映射到十六进制字符。
+proof=每个十六进制位对应四个二进制位。移位之后的掩码只保留待提取的位，负数右移在高位补的符号位不会混进这四位。
+vars=shift 标出本轮四位组的位置，part 取出对应的数值，digits 把它换成十六进制字符再写入 out。
+invariant=每个十六进制位对应四个二进制位。
+time=O(1)。32 位整数恰好检查八组。
+space=O(1)。输出至多八位。
+boundary=范围为 −2147483648 至 2147483647。结果使用数字和 a 至 f，零只写一位 0。
+mistakes=中间的零不能跳过。若直到最低组都为零，最后仍需写一个 0。
+pitch=一个十六进制字符对应四个二进制位。我从最高组开始提取，首个有效组之前的零可以跳过，中间和尾部的零都必须保留。
+template=public String toHex(int num) {\n    String digits = "0123456789abcdef";\n    StringBuilder out = new StringBuilder();\n    for (int shift = 28; shift > -1; shift += -4) {\n        int part = num >> shift & 15;\n        if (part != 0 || out.length() > 0 || shift == 0) {\n            out.append(digits.charAt(part));\n        }\n    }\n    return out.toString();\n}
+lc=405
+slug=convert-a-number-to-hexadecimal
+difficulty=1
+case=26 => 1a
+case=-1 => ffffffff
+case=0 => 0
+case=-2147483648 => 80000000
+case=2147483647 => 7fffffff
+case=-26 => ffffffe6
+run=int num = in.num(); in.check(-2147483648L <= num && num <= 2147483647, "num 取值为 -2147483648 至 2147483647。"); return s.toHex(num);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String toHex(int num) { // 从高位提取四位组。从最高的四位组开始，把这一组右移到最低位，再与 15 做按位与。第一个非零组出现后按顺序把各组映射到十六进制字符。
+        //< __view.begin("").scalar("num", num).show().quiz("输入参数 num 的初值是多少？", num, "从题目的输入中读取 num，后面会用它判断边界。").step(START, "从高位提取四位组。从最高的四位组开始，把这一组右移到最低位，再与 15 做按位与。第一个非零组出现后按顺序把各组映射到十六进制字符。");
+        String digits = "0123456789abcdef"; // 令 digits 取值 “0123456789abcdef”。
+        //> __view.begin("digits").scalar("num", num).lane("digits", STRING, digits).show().step(UPDATE_VARIABLE, "令 digits 取值 “0123456789abcdef”。" + "  " + "digits = " + TraceBuilder.print(digits));
+        StringBuilder out = new StringBuilder(); // 准备空的 out，依次收集符合要求的结果。
+        //> __view.begin("out").scalar("num", num).lane("digits", STRING, digits).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "准备空的 out，依次收集符合要求的结果。");
+        for (int shift = 28; shift > -1; shift += -4) { // shift 从 28 出发，每轮按步长 -4 移动，终点 -1 不计入范围。
+        //> __view.begin("").scalar("num", num).lane("digits", STRING, digits).lane("out", RESULT, out).scalar("shift", shift).show().step(READ, "shift 从 28 出发，每轮按步长 -4 移动，终点 -1 不计入范围。" + "  " + "shift = " + TraceBuilder.print(shift));
+            int part = num >> shift & 15; // 用 num 右移 shift & 15 计算新的 part。
+            //> __view.begin("part").scalar("num", num).lane("digits", STRING, digits).lane("out", RESULT, out).scalar("shift", shift).scalar("part", part).show().quiz("这一步 part 的值是多少？", part, "用 num 右移 shift & 15 计算新的 part。").step(UPDATE_VARIABLE, "用 num 右移 shift & 15 计算新的 part。" + "  " + "part = " + TraceBuilder.print(part));
+            //< __view.begin("").scalar("num", num).lane("digits", STRING, digits).lane("out", RESULT, out).scalar("shift", shift).scalar("part", part).show().quiz("当前条件成立吗？（是/否）", part != 0 || out.length() > 0 || shift == 0, "若 part 不等于 0 或 out 非空或 shift 等于 0，则把 digits[part] 加入 out。").step(COMPARE, "若 part 不等于 0 或 out 非空或 shift 等于 0，则把 digits[part] 加入 out。" + "  " + "条件 = " + TraceBuilder.print(part != 0 || out.length() > 0 || shift == 0));
+            if (part != 0 || out.length() > 0 || shift == 0) { // 若 part 不等于 0 或 out 非空或 shift 等于 0，则把 digits[part] 加入 out。
+                out.append(digits.charAt(part)); // 将 digits[part] 追加到结果 out 的末尾。
+                //> __view.begin("out").scalar("num", num).lane("digits", STRING, digits, "part", part).lane("out", RESULT, out).scalar("shift", shift).scalar("part", part).show().step(WRITE, "将 digits[part] 追加到结果 out 的末尾。");
+            }
+        }
+        //< __view.begin("").scalar("num", num).lane("digits", STRING, digits).lane("out", RESULT, out).show().step(RETURN_FUNCTION, "本次调用的结果是 out 拼接成的字符串，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(out.toString()));
+        return out.toString(); // 本次调用的结果是 out 拼接成的字符串，将它交给调用方。
+    }

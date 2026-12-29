@@ -1,0 +1,80 @@
+name=最小区间 · 最小堆推进最小端点
+topics=栈队列与堆,滑动窗口
+scene=保持每个列表都有一个候选，在当前区间记录完毕后，判断先推进哪一列才有机会变短。
+format=同一列表内的数用空格隔开，列表之间用分号分隔，长度可以不同。输出 [左端, 右端]。
+pre=每个有序列表先选一个数，当前最小值和最大值确定覆盖区间。想把区间左端推高，就得推进提供最小值的那一列。
+idea=每列先取一个数进入最小堆，同时维护堆中最大值。当前最小和最大值可以覆盖全部列表。每轮仅从最小值所在列表取下一项替换它，直到某列用尽。
+proof=要让当前覆盖区间变短，必须提高最小值，单独移动其他列只能维持或增大右端。最小值单调不降，只在长度严格减小时更新便能保留最早的左端。
+vars=heap 取出当前最小端 low，high 保存覆盖各行的最大端，row 与 pos 指示哪一行需要推进候选。
+invariant=要让当前覆盖区间变短，必须提高最小值，单独移动其他列只能维持或增大右端。
+time=O(N log(k+1))。N 是总项数，堆中始终每列一项。
+space=O(k)。最多存 k 条列表的当前项。
+boundary=列表数为 1 至 8，每条至少有一个整数，所有列表总长至多 52。各行非递减，数值绝对值至多一亿。
+mistakes=某列最后一项弹出时仍要先比较当前答案。若无法补充这一列，继续搜索就不再具有完整覆盖。
+pitch=区间左端由当前最小值决定。其他列向前只会保持或增大右端，只有推进最小值所在列才有机会改善区间，某列耗尽后就无法再完整覆盖。
+template=public int[] smallestRange(int[][] nums) {\n    PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare);\n    int high = nums[0][0];\n    for (int i = 0; i < nums.length; ++i) {\n        int value = nums[i][0];\n        high = Math.max(high, value);\n        heap.add(new int[]{value, i, 0});\n    }\n    int bestLeft = heap.peek()[0];\n    int bestRight = high;\n    while (heap.size() > 0) {\n        int[] item = heap.peek();\n        heap.remove();\n        int low = item[0];\n        if (high - low < bestRight - bestLeft) {\n            bestLeft = low;\n            bestRight = high;\n        }\n        int row = item[1];\n        int pos = item[2] + 1;\n        if (pos == nums[row].length) {\n            break;\n        }\n        int nextValue = nums[row][pos];\n        high = Math.max(high, nextValue);\n        heap.add(new int[]{nextValue, row, pos});\n    }\n    return new int[]{bestLeft, bestRight};\n}
+lc=632
+slug=smallest-range-covering-elements-from-k-lists
+difficulty=3
+case=4 10 15 24 26;0 9 12 20;5 18 22 30 => [20, 24]
+case=1 2 3;1 2 3;1 2 3 => [1, 1]
+case=1 5;3 7 => [1, 3]
+case=1;2;3 => [1, 3]
+case=-5 -2 0;-3;8 9 => [-3, 8]
+case=3 5 7 => [3, 3]
+run=String rowText=in.line().strip(); String[] rowsIn=rowText.equals("[]")?new String[0]:rowText.split("[;；]",-1); in.check(rowsIn.length<=64,"行数不能超过 64。"); int[][] nums=new int[rowsIn.length][]; for (int rIn=0;rIn<rowsIn.length;rIn++) {     StringTokenizer nextRow=new StringTokenizer(rowsIn[rIn]," ,，[]\t");     int widthIn=nextRow.countTokens();     in.check(widthIn>0 && widthIn<=64,"每行应有 1 至 64 个整数。");     nums[rIn]=new int[widthIn];     for (int cIn=0;cIn<widthIn;cIn++) nums[rIn][cIn]=Integer.parseInt(nextRow.nextToken()); } in.check(1 <= nums.length && nums.length <= 8, "请给出 1 至 8 条列表。"); int sizeIn = 0; for (int[] rowIn : nums) {     sizeIn += rowIn.length;     in.check(sizeIn <= 52, "总元素数不能超过 52。");     for (int iIn = 0; iIn < rowIn.length; ++iIn) {         in.check(-100000000 <= rowIn[iIn] && rowIn[iIn] <= 100000000, "元素绝对值不超过一亿。");         in.check(iIn == 0 || rowIn[iIn - 1] <= rowIn[iIn], "每条列表应非递减。");     } } return s.smallestRange(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] smallestRange(int[][] nums) { // 最小堆推进最小端点。每列先取一个数进入最小堆，同时维护堆中最大值。当前最小和最大值可以覆盖全部列表。每轮仅从最小值所在列表取下一项替换它，直到某列用尽。
+        //< __view.begin("").grid("nums", nums).show().quiz("开始时 nums 有多少行？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "最小堆推进最小端点。每列先取一个数进入最小堆，同时维护堆中最大值。当前最小和最大值可以覆盖全部列表。每轮仅从最小值所在列表取下一项替换它，直到某列用尽。");
+        PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare); // 准备 heap，保存较小的候选值。
+        //> __view.begin("heap").grid("nums", nums).lane("heap", HEAP, heap).show().step(UPDATE_VARIABLE, "准备 heap，保存较小的候选值。");
+        int high = nums[0][0]; // 读取 nums[0][0]，把这个位置的值保存到 high。
+        //> __view.begin("high").grid("nums", nums, 0, 0).lane("heap", HEAP, heap).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "读取 nums[0][0]，把这个位置的值保存到 high。").step(UPDATE_VARIABLE, "读取 nums[0][0]，把这个位置的值保存到 high。" + "  " + "high = " + TraceBuilder.print(high));
+        for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            int value = nums[i][0]; // 读取 nums[i][0]，把这个位置的值保存到 value。
+            //> __view.begin("value").grid("nums", nums, i, 0).lane("heap", HEAP, heap).scalar("high", high).scalar("i", i).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "读取 nums[i][0]，把这个位置的值保存到 value。").step(UPDATE_VARIABLE, "读取 nums[i][0]，把这个位置的值保存到 value。" + "  " + "value = " + TraceBuilder.print(value));
+            high = Math.max(high, value); // 将 high 与 value 比较，让 high 保留较大值。
+            //> __view.begin("high").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("i", i).scalar("value", value).show().quiz("这一步 high 的值是多少？", high, "将 high 与 value 比较，让 high 保留较大值。").step(UPDATE_VARIABLE, "将 high 与 value 比较，让 high 保留较大值。" + "  " + "high = " + TraceBuilder.print(high));
+            heap.add(new int[]{value, i, 0}); // 把 [value, i, 0] 放进堆 heap，调整位置以保持堆序。
+            //> __view.begin("heap").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("i", i).scalar("value", value).show().step(ENQUEUE, "把 [value, i, 0] 放进堆 heap，调整位置以保持堆序。");
+        }
+        int bestLeft = heap.peek()[0]; // 读取 heap[0][0]，把这个位置的值保存到 bestLeft。
+        //> __view.begin("bestLeft").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).show().quiz("这一步 bestLeft 的值是多少？", bestLeft, "读取 heap[0][0]，把这个位置的值保存到 bestLeft。").step(UPDATE_VARIABLE, "读取 heap[0][0]，把这个位置的值保存到 bestLeft。" + "  " + "bestLeft = " + TraceBuilder.print(bestLeft));
+        int bestRight = high; // 将 high 存入 bestRight。
+        //> __view.begin("bestRight").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).show().quiz("这一步 bestRight 的值是多少？", bestRight, "将 high 存入 bestRight。").step(UPDATE_VARIABLE, "将 high 存入 bestRight。" + "  " + "bestRight = " + TraceBuilder.print(bestRight));
+        while (heap.size() > 0) { // 只要 heap 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).show().step(ENTER_LOOP, "只要 heap 非空，就继续循环。每轮开始前重新判断。");
+            int[] item = heap.peek(); // 读取 heap[0]，把这个位置的值保存到 item。
+            //> __view.begin("item").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).lane("item", ARRAY, item).show().step(UPDATE_VARIABLE, "读取 heap[0]，把这个位置的值保存到 item。");
+            heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+            //> __view.begin("heap").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).lane("item", ARRAY, item).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+            int low = item[0]; // 读取 item[0]，把这个位置的值保存到 low。
+            //> __view.begin("low").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).lane("item", ARRAY, item, "0", 0).scalar("low", low).show().quiz("这一步 low 的值是多少？", low, "读取 item[0]，把这个位置的值保存到 low。").step(UPDATE_VARIABLE, "读取 item[0]，把这个位置的值保存到 low。" + "  " + "low = " + TraceBuilder.print(low));
+            //< __view.begin("").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).lane("item", ARRAY, item).scalar("low", low).show().quiz("当前条件成立吗？（是/否）", high - low < bestRight - bestLeft, "若 high-low < bestRight-bestLeft，则令 bestLeft = low。").step(COMPARE, "若 high-low < bestRight-bestLeft，则令 bestLeft = low。" + "  " + "条件 = " + TraceBuilder.print(high - low < bestRight - bestLeft));
+            if (high - low < bestRight - bestLeft) { // 若 high-low < bestRight-bestLeft，则令 bestLeft = low。
+                bestLeft = low; // 将 low 存入 bestLeft。
+                //> __view.begin("bestLeft").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).lane("item", ARRAY, item).scalar("low", low).show().quiz("这一步 bestLeft 的值是多少？", bestLeft, "将 low 存入 bestLeft。").step(UPDATE_VARIABLE, "将 low 存入 bestLeft。" + "  " + "bestLeft = " + TraceBuilder.print(bestLeft));
+                bestRight = high; // 将 high 存入 bestRight。
+                //> __view.begin("bestRight").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).lane("item", ARRAY, item).scalar("low", low).show().quiz("这一步 bestRight 的值是多少？", bestRight, "将 high 存入 bestRight。").step(UPDATE_VARIABLE, "将 high 存入 bestRight。" + "  " + "bestRight = " + TraceBuilder.print(bestRight));
+            }
+            int row = item[1]; // 读取 item[1]，把这个位置的值保存到 row。
+            //> __view.begin("row").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).lane("item", ARRAY, item, "1", 1).scalar("low", low).scalar("row", row).show().quiz("这一步 row 的值是多少？", row, "读取 item[1]，把这个位置的值保存到 row。").step(UPDATE_VARIABLE, "读取 item[1]，把这个位置的值保存到 row。" + "  " + "row = " + TraceBuilder.print(row));
+            int pos = item[2] + 1; // 用 item[2]+1 计算新的 pos。
+            //> __view.begin("pos").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).lane("item", ARRAY, item, "2", 2).scalar("low", low).scalar("row", row).scalar("pos", pos).show().step(MOVE_POINTER, "用 item[2]+1 计算新的 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+            //< __view.begin("").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).lane("item", ARRAY, item).scalar("low", low).scalar("row", row).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", pos == nums[row].length, "若 pos 等于 nums[row] 的长度，则结束当前循环。").step(COMPARE, "若 pos 等于 nums[row] 的长度，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(pos == nums[row].length));
+            if (pos == nums[row].length) { // 若 pos 等于 nums[row] 的长度，则结束当前循环。
+                //< __view.begin("").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).lane("item", ARRAY, item).scalar("low", low).scalar("row", row).scalar("pos", pos).show().step(PRUNE, "pos 等于 nums[row] 的长度，结束最内层循环。");
+                break; // pos 等于 nums[row] 的长度，结束最内层循环。
+            }
+            int nextValue = nums[row][pos]; // 读取 nums[row][pos]，把这个位置的值保存到 nextValue。
+            //> __view.begin("nextValue").grid("nums", nums, row, pos).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).lane("item", ARRAY, item).scalar("low", low).scalar("row", row).scalar("pos", pos).scalar("nextValue", nextValue).show().quiz("这一步 nextValue 的值是多少？", nextValue, "读取 nums[row][pos]，把这个位置的值保存到 nextValue。").step(UPDATE_VARIABLE, "读取 nums[row][pos]，把这个位置的值保存到 nextValue。" + "  " + "nextValue = " + TraceBuilder.print(nextValue));
+            high = Math.max(high, nextValue); // 将 high 与 nextValue 比较，让 high 保留较大值。
+            //> __view.begin("high").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).lane("item", ARRAY, item).scalar("low", low).scalar("row", row).scalar("pos", pos).scalar("nextValue", nextValue).show().quiz("这一步 high 的值是多少？", high, "将 high 与 nextValue 比较，让 high 保留较大值。").step(UPDATE_VARIABLE, "将 high 与 nextValue 比较，让 high 保留较大值。" + "  " + "high = " + TraceBuilder.print(high));
+            heap.add(new int[]{nextValue, row, pos}); // 把 [nextValue, row, pos] 放进堆 heap，调整位置以保持堆序。
+            //> __view.begin("heap").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).lane("item", ARRAY, item).scalar("low", low).scalar("row", row).scalar("pos", pos).scalar("nextValue", nextValue).show().step(ENQUEUE, "把 [nextValue, row, pos] 放进堆 heap，调整位置以保持堆序。");
+        }
+        //< __view.begin("").grid("nums", nums).lane("heap", HEAP, heap).scalar("high", high).scalar("bestLeft", bestLeft).scalar("bestRight", bestRight).show().step(RETURN_FUNCTION, "本次调用的结果是 [bestLeft, bestRight]，将它交给调用方。");
+        return new int[]{bestLeft, bestRight}; // 本次调用的结果是 [bestLeft, bestRight]，将它交给调用方。
+    }

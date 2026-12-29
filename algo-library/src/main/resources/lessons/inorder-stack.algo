@@ -5,7 +5,7 @@ lc=94
 slug=binary-tree-inorder-traversal
 scene=按左子树、当前节点、右子树的顺序读取一棵树。把它用于搜索树时，观察访问记录和键值次序的关系。 本次练习采用显式栈中序。
 format=一行层序节点值，空孩子用 null 占位，末尾的 null 可省略。输出按左 → 根 → 右 顺序访问到的值，最多 63 个位置。
-pre=先手算第一个样例，标出需要保存的状态。建议对照递归中序遍历，比较两者的访问顺序和额外空间。
+pre=想象从根 3 依次走到左孩子 2 和 1。每次向左都把根压栈，遇空后先弹出 1。访问它的右子树后才能回到 2。
 idea=一路向左压栈，走到空位置时弹出最近尚未处理的根，记录它的值，随后进入右子树。
 proof=栈顶是左侧已经访问完毕而根尚未处理的最近节点，因此弹出顺序是完整中序。每个节点恰好弹出一次，孩子不会遗漏。
 vars=cur 是待进入的子树，st 保存返回时需要恢复的祖先。ans 保存弹出次序。
@@ -14,7 +14,7 @@ time=O(n)，每个节点最多压栈和弹栈各一次。
 space=O(h)，h 是树高，栈只保存活动路径。
 boundary=分别检查下面两组输入，再尝试改动其中一个值。　[] → []　5 → [5]
 mistakes=不能在压栈时就输出节点，否则会变成根先于左子树的顺序。
-pitch=我采用显式栈中序。一路向左压栈，走到空位置时弹出最近尚未处理的根，记录它的值，随后进入右子树。栈中每个祖先都还没有输出，弹出时左子树已访问完，右子树尚未开始。 时间复杂度为 O(n)，每个节点最多压栈和弹栈各一次。
+pitch=我把向左走时暂时跳过的根压入栈。左边走完就弹出最近的根，访问它以后再进右子树，用栈重现递归返回的顺序。
 template=public List<Integer> inorderTraversal(TreeNode root) {\n    List<Integer> ans = new ArrayList<>();\n    Deque<TreeNode> st = new ArrayDeque<>();\n    TreeNode cur = root;\n    while (cur != null || !st.isEmpty()) {\n        while (cur != null) {\n            st.addLast(cur);\n            cur = cur.left;\n        }\n        cur = st.removeLast();\n        ans.add(cur.val);\n        cur = cur.right;\n    }\n    return ans;\n}\n\nstatic class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\n\nTreeNode tree(String[] a) {\n    if (a.length == 0 || a.length == 1 && a[0].equals("null")) return null;\n    if (a[0].equals("null")) throw new IllegalArgumentException("空根不能再有孩子");\n    TreeNode root = new TreeNode(Integer.parseInt(a[0]));\n    Deque<TreeNode> q = new ArrayDeque<>();\n    q.addLast(root);\n    int i = 1;\n    while (i < a.length) {\n        if (q.isEmpty()) throw new IllegalArgumentException("输入中有找不到父节点的孩子");\n        TreeNode p = q.removeFirst();\n        if (!a[i].equals("null")) q.addLast(p.left = new TreeNode(Integer.parseInt(a[i])));\n        i++;\n        if (i < a.length && !a[i].equals("null")) q.addLast(p.right = new TreeNode(Integer.parseInt(a[i])));\n        i++;\n    }\n    return root;\n}
 case=1 2 3 4 5 null 6 => [4, 2, 5, 1, 3, 6]
 case=[] => []

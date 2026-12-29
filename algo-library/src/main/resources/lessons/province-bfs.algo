@@ -1,0 +1,70 @@
+name=省份数量（原朋友圈） · 逐分量广度搜索
+topics=图论
+scene=让两座城市没有直接连接却共用一个邻居，观察它们会不会被算成两个省份。
+format=一行输入方阵，列用空格、行用分号隔开。1 表示直接相连，0 表示没有直接连接。输出连通分量数。
+pre=城市之间能通过中转站互达时也属于同一省份。从一个未访问的城市出发，一次广度搜索能找出它的整个分量。
+idea=从每一个还没访问的城市开始，把所有可达邻居加入队列。新的搜索次数就是省份数。
+proof=一次搜索只会通过已存在的连接扩展，且最终覆盖起点的所有间接邻居。搜索完成后不会再从这个省份重复出发。
+vars=start 遇到尚未访问的城市时开启一个省份，queue 逐层扩展，seen 标出已归类的城市，count 统计省份数。
+invariant=一次搜索只会通过已存在的连接扩展，且最终覆盖起点的所有间接邻居。
+time=O(n²)。每座城市的邻接行只扫一次。
+space=O(n)。保存已访问标记与待访问队列。
+boundary=1 至 12 阶的对称方阵，取值只有 0 和 1，对角线全部为 1。每个孤立的城市也自成一个省份。
+mistakes=入队时就标记，否则同一个城市可能被多位邻居多次加入。每一行都要扫描，不能只数直接邻居。
+pitch=我从每座还没访问过的城市发起一次广搜，把能够间接到达的城市也全部标记。启动搜索的次数就是连通分量数。
+template=public int findCircleNum(int[][] matrix) {\n    int n = matrix.length;\n    boolean[] seen = new boolean[n];\n    int count = 0;\n    Deque<Integer> queue = new ArrayDeque<>();\n    for (int start = 0; start < n; ++start) {\n        if (seen[start]) {\n            continue;\n        }\n        count += 1;\n        seen[start] = true;\n        queue.add(start);\n        while (queue.size() > 0) {\n            int u = queue.getFirst();\n            queue.removeFirst();\n            for (int v = 0; v < n; ++v) {\n                if (matrix[u][v] == 1 && !seen[v]) {\n                    seen[v] = true;\n                    queue.add(v);\n                }\n            }\n        }\n    }\n    return count;\n}
+lc=547
+slug=number-of-provinces
+difficulty=2
+case=1 1 0;1 1 0;0 0 1 => 2
+case=1 => 1
+case=1 0;0 1 => 2
+case=1 1;1 1 => 1
+case=1 1 0;1 1 1;0 1 1 => 1
+run=int[][] matrix = in.grid(); in.check(1 <= matrix.length && matrix.length <= 12, "矩阵行数超出范围。"); for (int[] rowCheck : matrix) {     in.check(1 <= rowCheck.length && rowCheck.length <= 12, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(0 <= cell && cell <= 1, "请检查矩阵中的值。");     } } in.check(matrix.length == matrix[0].length, "必须是方阵。"); for (int rIn = 0; rIn < matrix.length; ++rIn) {     in.check(matrix[rIn][rIn] == 1, "对角线必须为一。");     for (int cIn = 0; cIn < rIn; ++cIn) {         in.check(matrix[rIn][cIn] == matrix[cIn][rIn], "无向连接必须对称。");     } } return s.findCircleNum(matrix);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findCircleNum(int[][] matrix) { // 逐分量广度搜索。从每一个还没访问的城市开始，把所有可达邻居加入队列。新的搜索次数就是省份数。
+        //< __view.begin("").grid("matrix", matrix).show().quiz("开始时 matrix 有多少行？", matrix.length, "先从输入确认 matrix 的范围，首个下标为 0。").step(START, "逐分量广度搜索。从每一个还没访问的城市开始，把所有可达邻居加入队列。新的搜索次数就是省份数。");
+        int n = matrix.length; // 用 n 记录 matrix 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").grid("matrix", matrix).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 matrix 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 matrix 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        boolean[] seen = new boolean[n]; // 为 seen 分配 n 个位置，初值均为假。
+        //> __view.begin("seen").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen).show().step(UPDATE_VARIABLE, "为 seen 分配 n 个位置，初值均为假。");
+        int count = 0; // 将 count 置为 0，从这个基准开始统计。
+        //> __view.begin("count").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen).scalar("count", count).show().step(UPDATE_VARIABLE, "将 count 置为 0，从这个基准开始统计。" + "  " + "count = " + TraceBuilder.print(count));
+        Deque<Integer> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen).scalar("count", count).lane("queue", QUEUE, queue).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        for (int start = 0; start < n; ++start) { // start 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen).scalar("count", count).lane("queue", QUEUE, queue).scalar("start", start).show().step(READ, "start 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "start = " + TraceBuilder.print(start));
+            //< __view.begin("").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen, "start", start).scalar("count", count).lane("queue", QUEUE, queue).scalar("start", start).show().quiz("当前条件成立吗？（是/否）", seen[start], "若 seen[start] 为真，则跳过本轮剩余操作。").step(COMPARE, "若 seen[start] 为真，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(seen[start]));
+            if (seen[start]) { // 若 seen[start] 为真，则跳过本轮剩余操作。
+                //< __view.begin("").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen).scalar("count", count).lane("queue", QUEUE, queue).scalar("start", start).show().step(PRUNE, "seen[start] 为真，从下一轮继续，不处理本轮余下的语句。");
+                continue; // seen[start] 为真，从下一轮继续，不处理本轮余下的语句。
+            }
+            count += 1; // 还未覆盖的起点代表一个新的省份。
+            //> __view.begin("count").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen).scalar("count", count).lane("queue", QUEUE, queue).scalar("start", start).show().quiz("这一步 count 的值是多少？", count, "还未覆盖的起点代表一个新的省份。").step(UPDATE_VARIABLE, "还未覆盖的起点代表一个新的省份。" + "  " + "count = " + TraceBuilder.print(count));
+            seen[start] = true; // 将 seen[start] 设为真，标记该位置已被使用。
+            //> __view.begin("seen").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen, "start", start).scalar("count", count).lane("queue", QUEUE, queue).scalar("start", start).show().quiz("更新后 seen[start] 成立吗？（是/否）", seen[start], "将 seen[start] 设为真，标记该位置已被使用。").step(WRITE, "将 seen[start] 设为真，标记该位置已被使用。" + "  " + "seen[start] = " + TraceBuilder.print(seen[start]));
+            queue.add(start); // 把 start 放到 queue 队尾，等待后续处理。
+            //> __view.begin("queue").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen).scalar("count", count).lane("queue", QUEUE, queue).scalar("start", start).show().step(WRITE, "把 start 放到 queue 队尾，等待后续处理。");
+            while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen).scalar("count", count).lane("queue", QUEUE, queue).scalar("start", start).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+                int u = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 u。
+                //> __view.begin("u").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen).scalar("count", count).lane("queue", QUEUE, queue).scalar("start", start).scalar("u", u).show().quiz("这一步 u 的值是多少？", u, "读取 queue[0]，把这个位置的值保存到 u。").step(UPDATE_VARIABLE, "读取 queue[0]，把这个位置的值保存到 u。" + "  " + "u = " + TraceBuilder.print(u));
+                queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+                //> __view.begin("queue").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen).scalar("count", count).lane("queue", QUEUE, queue).scalar("start", start).scalar("u", u).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+                for (int v = 0; v < n; ++v) { // v 从 0 开始逐一递增，取值范围是 [0, n)。
+                //> __view.begin("").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen).scalar("count", count).lane("queue", QUEUE, queue).scalar("start", start).scalar("u", u).scalar("v", v).show().step(READ, "v 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "v = " + TraceBuilder.print(v));
+                    //< __view.begin("").grid("matrix", matrix, u, v).scalar("n", n).lane("seen", ARRAY, seen, "v", v).scalar("count", count).lane("queue", QUEUE, queue).scalar("start", start).scalar("u", u).scalar("v", v).show().quiz("当前条件成立吗？（是/否）", matrix[u][v] == 1 && !seen[v], "若 matrix[u][v] 等于 1 且 seen[v] 为假，则把 seen[v] 标记为真。").step(COMPARE, "若 matrix[u][v] 等于 1 且 seen[v] 为假，则把 seen[v] 标记为真。" + "  " + "条件 = " + TraceBuilder.print(matrix[u][v] == 1 && !seen[v]));
+                    if (matrix[u][v] == 1 && !seen[v]) { // 若 matrix[u][v] 等于 1 且 seen[v] 为假，则把 seen[v] 标记为真。
+                        seen[v] = true; // 将 seen[v] 设为真，标记该位置已被使用。
+                        //> __view.begin("seen").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen, "v", v).scalar("count", count).lane("queue", QUEUE, queue).scalar("start", start).scalar("u", u).scalar("v", v).show().quiz("更新后 seen[v] 成立吗？（是/否）", seen[v], "将 seen[v] 设为真，标记该位置已被使用。").step(WRITE, "将 seen[v] 设为真，标记该位置已被使用。" + "  " + "seen[v] = " + TraceBuilder.print(seen[v]));
+                        queue.add(v); // 把 v 放到 queue 队尾，等待后续处理。
+                        //> __view.begin("queue").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen).scalar("count", count).lane("queue", QUEUE, queue).scalar("start", start).scalar("u", u).scalar("v", v).show().step(WRITE, "把 v 放到 queue 队尾，等待后续处理。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").grid("matrix", matrix).scalar("n", n).lane("seen", ARRAY, seen).scalar("count", count).lane("queue", QUEUE, queue).show().step(RETURN_FUNCTION, "返回累积得到的 count。" + "  " + "返回值 = " + TraceBuilder.print(count));
+        return count; // 返回累积得到的 count。
+    }

@@ -1,0 +1,79 @@
+name=子集 II · 按值分组枚举选取次数
+topics=递归与回溯,数组与双指针
+scene=为含三个相同值的输入逐次选择零到三份，检查这些选择分别对应多少个不同子集。
+format=一行输入整数，空数组写 []。输出所有唯一子集，每个子集内部按非递减顺序列出。
+pre=两个相同的 2 可以选零个、一个或两个。选择一个时无须区分来自哪个下标，按数量分支可以避免重复子集。
+idea=排序后，把相等的值看成一组。从最大值组向前，依次选择零份、一份直到取满，递归到下一组。到达末尾时复制路径并转成升序。
+proof=一个子集唯一对应每种不同值各取几次。每一层枚举这一组的所有可用次数，所以所有子集都会出现一次，不必事后去重。
+vars=start 和 end 限定一组相同的数，count 枚举这一组取几个，path 保留前面各组已选的内容。
+invariant=一个子集唯一对应每种不同值各取几次。
+time=O(n log(n+1)+nP)，P 为不同子集数，包含写出子集的代价。
+space=O(n)。当前路径与递归栈，不计结果。
+boundary=数组至多 8 项，值的绝对值不超过一百万。子集可以包含多个相同的值，但不能超出它在原数组中的出现次数。
+mistakes=选择完一个值的所有次数后，要把本层加入的元素全部撤回。空输入也有一个子集，即空集。
+pitch=相同值之间没有身份差别，只有所取份数会改变子集。我把同值项归成一组，枚举每一组的可用数量，每个结果只产生一次。
+template=public List<List<Integer>> subsetsWithDup(int[] nums) {\n    Arrays.sort(nums);\n    List<List<Integer>> result = new ArrayList<>();\n    List<Integer> path = new ArrayList<>();\n    collect(nums, nums.length, path, result);\n    return result;\n}\n\nprivate void collect(int[] nums, int end, List<Integer> path, List<List<Integer>> result) {\n    if (end == 0) {\n        List<Integer> subset = new ArrayList<>(path);\n        Collections.reverse(subset);\n        result.add(subset);\n        return;\n    }\n    int start = end - 1;\n    while (start > 0 && nums[start - 1] == nums[end - 1]) {\n        start -= 1;\n    }\n    int count = end - start;\n    collect(nums, start, path, result);\n    for (int k = 0; k < count; ++k) {\n        path.add(nums[start]);\n        collect(nums, start, path, result);\n    }\n    for (int k = 0; k < count; ++k) {\n        path.removeLast();\n    }\n    return;\n}
+lc=90
+slug=subsets-ii
+difficulty=2
+case=1 2 2 => [[], [1], [2], [1, 2], [2, 2], [1, 2, 2]]
+case=0 => [[], [0]]
+case=[] => [[]]
+case=2 2 2 => [[], [2], [2, 2], [2, 2, 2]]
+case=2 1 2 1 => [[], [1], [1, 1], [2], [1, 2], [1, 1, 2], [2, 2], [1, 2, 2], [1, 1, 2, 2]]
+case=3 1 -1 1 2 => [[], [-1], [1], [-1, 1], [1, 1], [-1, 1, 1], [2], [-1, 2], [1, 2], [-1, 1, 2], [1, 1, 2], [-1, 1, 1, 2], [3], [-1, 3], [1, 3], [-1, 1, 3], [1, 1, 3], [-1, 1, 1, 3], [2, 3], [-1, 2, 3], [1, 2, 3], [-1, 1, 2, 3], [1, 1, 2, 3], [-1, 1, 1, 2, 3]]
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 8, "nums 长度应在 0 到 8 之间。"); for (int item : nums) {     in.check(-1000000 <= item && item <= 1000000, "nums 每个值应在 -1000000 至 1000000 之间。"); } return s.subsetsWithDup(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> subsetsWithDup(int[] nums) { // 按值分组枚举选取次数。排序后，把相等的值看成一组。从最大值组向前，依次选择零份、一份直到取满，递归到下一组。到达末尾时复制路径并转成升序。
+        //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "按值分组枚举选取次数。排序后，把相等的值看成一组。从最大值组向前，依次选择零份、一份直到取满，递归到下一组。到达末尾时复制路径并转成升序。"); }
+        Arrays.sort(nums); // 将 nums 排序，使后续步骤可以按序处理。
+        //> if (__view.branchEvent()) { __view.begin("nums").lane("nums", ARRAY, nums).show().step(WRITE, "将 nums 排序，使后续步骤可以按序处理。"); }
+        List<List<Integer>> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> if (__view.branchEvent()) { __view.begin("result").lane("nums", ARRAY, nums).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。"); }
+        List<Integer> path = new ArrayList<>(); // 从空路径出发，进入分支时加入选择，回退时再移除。
+        //> if (__view.branchEvent()) { __view.begin("path").lane("nums", ARRAY, nums).lane("result", RESULT, result).lane("path", Kind.PATH, path).show().step(UPDATE_VARIABLE, "从空路径出发，进入分支时加入选择，回退时再移除。"); }
+        //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums).lane("result", RESULT, result).lane("path", Kind.PATH, path).show().step(VISIT_NODE, "进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。"); }
+        collect(nums, nums.length, path, result); // 进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("result", RESULT, result).lane("path", Kind.PATH, path).show().step(RETURN_FUNCTION, "返回已经收集好的 result。" + __view.branchNote());
+        return result; // 返回已经收集好的 result。
+    }
+
+    private void collect(int[] nums, int end, List<Integer> path, List<List<Integer>> result) { // 调用 collect，这一层使用独立的参数 nums, end, path, result。
+        //< if (__view.branchStart()) { t.tree().enter("collect", String.valueOf(end)); __view.begin("").lane("nums", ARRAY, nums, "end", end).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).show().step(ENTER_FUNCTION, "处理 collect 对应的子问题。"); } if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "end", end).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).show().quiz("当前条件成立吗？（是/否）", end == 0, "判断 end 等于 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 end 等于 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(end == 0)); }
+        if (end == 0) { // 判断 end 等于 0 是否成立，决定是否进入这个分支。
+            List<Integer> subset = new ArrayList<>(path); // 准备 subset，保存后续步骤需要的中间状态。
+            //> if (__view.branchEvent()) { __view.begin("subset").lane("nums", ARRAY, nums, "end", end).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).lane("subset", ARRAY, subset).show().step(UPDATE_VARIABLE, "准备 subset，保存后续步骤需要的中间状态。"); }
+            Collections.reverse(subset); // 反转 subset 的元素顺序，把末端转到开头。
+            //> if (__view.branchEvent()) { __view.begin("subset").lane("nums", ARRAY, nums, "end", end).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).lane("subset", ARRAY, subset).show().step(WRITE, "反转 subset 的元素顺序，把末端转到开头。"); }
+            result.add(subset); // 将 subset 追加到结果 result 的末尾。
+            //> if (__view.branchEvent()) { __view.begin("result").lane("nums", ARRAY, nums, "end", end).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).lane("subset", ARRAY, subset).show().step(WRITE, "将 subset 追加到结果 result 的末尾。"); }
+            //< if (__view.branchEnd()) { __view.begin("").lane("nums", ARRAY, nums, "end", end).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).lane("subset", ARRAY, subset).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。" + __view.branchNote()); }
+            return; // 当前调用已处理完毕，返回上一层继续执行。
+        }
+        int start = end - 1; // 用 end-1 计算新的 start。
+        //> if (__view.branchEvent()) { __view.begin("start").lane("nums", ARRAY, nums, "end", end, "start", start).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).scalar("start", start).show().step(MOVE_POINTER, "用 end-1 计算新的 start。" + "  " + "start = " + TraceBuilder.print(start)); }
+        while (start > 0 && nums[start - 1] == nums[end - 1]) { // 只要 start > 0 且 nums[start-1] 等于 nums[end-1]，就继续循环。每轮开始前重新判断。
+        //> if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "start - 1", start - 1, "end - 1", end - 1, "end", end, "start", start).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).scalar("start", start).show().step(ENTER_LOOP, "只要 start > 0 且 nums[start-1] 等于 nums[end-1]，就继续循环。每轮开始前重新判断。"); }
+            start -= 1; // 将 start 向前移动一位，回到上一个位置。
+            //> if (__view.branchEvent()) { __view.begin("start").lane("nums", ARRAY, nums, "end", end, "start", start).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).scalar("start", start).show().step(MOVE_POINTER, "将 start 向前移动一位，回到上一个位置。" + "  " + "start = " + TraceBuilder.print(start)); }
+        }
+        int count = end - start; // 用 end-start 计算新的 count。
+        //> if (__view.branchEvent()) { __view.begin("count").lane("nums", ARRAY, nums, "end", end, "start", start).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).scalar("start", start).scalar("count", count).show().quiz("这一步 count 的值是多少？", count, "用 end-start 计算新的 count。").step(UPDATE_VARIABLE, "用 end-start 计算新的 count。" + "  " + "count = " + TraceBuilder.print(count)); }
+        //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "end", end, "start", start).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).scalar("start", start).scalar("count", count).show().step(VISIT_NODE, "进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。"); }
+        collect(nums, start, path, result); // 进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。
+        for (int k = 0; k < count; ++k) { // k 从 0 开始逐一递增，取值范围是 [0, count)。
+        //> if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "end", end, "start", start, "k", k).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).scalar("start", start).scalar("count", count).scalar("k", k).show().step(READ, "k 从 0 开始逐一递增，取值范围是 [0, count)。" + "  " + "k = " + TraceBuilder.print(k)); }
+            path.add(nums[start]); // 把 nums[start] 加入当前路径 path，记录这一层的选择。
+            //> if (__view.branchEvent()) { __view.begin("path").lane("nums", ARRAY, nums, "start", start, "end", end, "k", k).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).scalar("start", start).scalar("count", count).scalar("k", k).show().step(WRITE, "把 nums[start] 加入当前路径 path，记录这一层的选择。"); }
+            //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "end", end, "start", start, "k", k).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).scalar("start", start).scalar("count", count).scalar("k", k).show().step(VISIT_NODE, "进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。"); }
+            collect(nums, start, path, result); // 进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。
+        }
+        for (int k = 0; k < count; ++k) { // k 从 0 开始逐一递增，取值范围是 [0, count)。
+        //> if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "end", end, "start", start, "k", k).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).scalar("start", start).scalar("count", count).scalar("k", k).show().step(READ, "k 从 0 开始逐一递增，取值范围是 [0, count)。" + "  " + "k = " + TraceBuilder.print(k)); }
+            path.removeLast(); // 撤销路径 path 的最后一次选择，回到进入本层前的状态。
+            //> if (__view.branchEvent()) { __view.begin("path").lane("nums", ARRAY, nums, "end", end, "start", start, "k", k).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).scalar("start", start).scalar("count", count).scalar("k", k).show().step(POP, "撤销路径 path 的最后一次选择，回到进入本层前的状态。"); }
+        }
+        //< if (__view.branchEnd()) { __view.begin("").lane("nums", ARRAY, nums, "end", end, "start", start).scalar("end", end).lane("path", Kind.PATH, path).lane("result", RESULT, result).scalar("start", start).scalar("count", count).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。" + __view.branchNote()); }
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

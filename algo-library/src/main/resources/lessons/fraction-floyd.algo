@@ -1,0 +1,91 @@
+name=分数到小数 · 余数序列快慢指针
+topics=哈希表
+scene=跟踪快慢指针相遇后重新出发的过程，检查循环入口与相遇位置是否总在同一处。
+format=分子和非零分母各占一行。输出带符号的十进制结果，整数不写小数点。
+pre=同一个余数总会产生同一个后继余数。把余数序列看成链表，快慢指针相遇后还要区分到达零和非零循环。
+idea=把余数到下一余数视作单向链路，用快慢指针找到相遇点，再回到初始位置同步走到入口。按入口前、入口后两段输出。
+proof=每个余数只有一个后继。相遇后两指针分别从起点和相遇处等速前进，第一次相等就处在循环入口。零是有限小数的特殊终点。
+vars=slow 与 fast 在余数序列中按不同速度推进，rem 回到循环入口时区分有限小数和非零循环节。
+invariant=每个余数只有一个后继。
+time=O(p)。定位循环入口后再次生成数字。
+space=O(1)。除返回内容的构造区外只用固定数量的余数。
+boundary=分子可为任意 32 位有符号整数，分母绝对值为 1 至 500。按长除法生成精确小数，不使用浮点近似。
+mistakes=余数为零时即使两个指针相等也不能输出循环零。生成循环段时至少输出一位，再检查是否回到入口。
+pitch=我把每次长除法的余数当作状态，下一余数唯一。快慢指针能找到循环入口，沿状态链再走一遍就能区分非循环段和循环段。
+template=public String fractionToDecimal(int numerator, int denominator) {\n    long a = Math.abs((long) numerator);\n    long b = Math.abs((long) denominator);\n    String sign = a != 0 && (numerator < 0) != (denominator < 0) ? "-" : "";\n    String prefix = sign + String.valueOf(a / b);\n    long rem = a % b;\n    if (rem == 0) {\n        return prefix;\n    }\n    prefix += ".";\n    StringBuilder digits = new StringBuilder();\n    long slow = rem * 10 % b;\n    long fast = slow * 10 % b;\n    while (slow != fast) {\n        slow = slow * 10 % b;\n        fast = fast * 100 % b;\n    }\n    while (rem != slow) {\n        digits.append((char) ((int) (rem * 10 / b) + 48));\n        rem = rem * 10 % b;\n        slow = slow * 10 % b;\n    }\n    if (rem != 0) {\n        digits.append('(');\n        while (true) {\n            digits.append((char) ((int) (rem * 10 / b) + 48));\n            rem = rem * 10 % b;\n            if (rem == slow) {\n                break;\n            }\n        }\n        digits.append(')');\n    }\n    return prefix + digits.toString();\n}
+lc=166
+slug=fraction-to-recurring-decimal
+difficulty=2
+case=1|6 => 0.1(6)
+case=2|1 => 2
+case=4|333 => 0.(012)
+case=-50|8 => -6.25
+case=1|-90 => -0.0(1)
+case=0|-3 => 0
+case=-2147483648|-1 => 2147483648
+case=22|7 => 3.(142857)
+run=int numerator = in.num(); int denominator = in.num(); in.check(denominator != 0 && Math.abs((long) denominator) <= 500, "分母不能为零，绝对值不超过 500。"); return s.fractionToDecimal(numerator, denominator);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String fractionToDecimal(int numerator, int denominator) { // 余数序列快慢指针。把余数到下一余数视作单向链路，用快慢指针找到相遇点，再回到初始位置同步走到入口。按入口前、入口后两段输出。
+        //< __view.begin("").scalar("numerator", numerator).scalar("denominator", denominator).show().quiz("输入参数 numerator 的初值是多少？", numerator, "从题目的输入中读取 numerator，后面会用它判断边界。").step(START, "余数序列快慢指针。把余数到下一余数视作单向链路，用快慢指针找到相遇点，再回到初始位置同步走到入口。按入口前、入口后两段输出。");
+        long a = Math.abs((long) numerator); // 取 numerator 的绝对值存入 a，忽略正负方向。
+        //> __view.begin("a").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).show().quiz("这一步 a 的值是多少？", a, "取 numerator 的绝对值存入 a，忽略正负方向。").step(UPDATE_VARIABLE, "取 numerator 的绝对值存入 a，忽略正负方向。" + "  " + "a = " + TraceBuilder.print(a));
+        long b = Math.abs((long) denominator); // 取 denominator 的绝对值存入 b，忽略正负方向。
+        //> __view.begin("b").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).show().quiz("这一步 b 的值是多少？", b, "取 denominator 的绝对值存入 b，忽略正负方向。").step(UPDATE_VARIABLE, "取 denominator 的绝对值存入 b，忽略正负方向。" + "  " + "b = " + TraceBuilder.print(b));
+        String sign = a != 0 && (numerator < 0) != (denominator < 0) ? "-" : ""; // 确定 sign 的初值，供后续步骤使用。
+        //> __view.begin("sign").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).show().step(UPDATE_VARIABLE, "确定 sign 的初值，供后续步骤使用。" + "  " + "sign = " + TraceBuilder.print(sign));
+        String prefix = sign + String.valueOf(a / b); // 用 sign+a 整除 b 的文本形式计算新的 prefix。
+        //> __view.begin("prefix").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).show().step(UPDATE_VARIABLE, "用 sign+a 整除 b 的文本形式计算新的 prefix。" + "  " + "prefix = " + TraceBuilder.print(prefix));
+        long rem = a % b; // 求 a 除以 b 的余数，存入 rem。
+        //> __view.begin("rem").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).show().quiz("这一步 rem 的值是多少？", rem, "求 a 除以 b 的余数，存入 rem。").step(UPDATE_VARIABLE, "求 a 除以 b 的余数，存入 rem。" + "  " + "rem = " + TraceBuilder.print(rem));
+        //< __view.begin("").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).show().quiz("当前条件成立吗？（是/否）", rem == 0, "若 rem 等于 0，则返回 prefix。").step(COMPARE, "若 rem 等于 0，则返回 prefix。" + "  " + "条件 = " + TraceBuilder.print(rem == 0));
+        if (rem == 0) { // 若 rem 等于 0，则返回 prefix。
+            //< __view.begin("").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).show().step(RETURN_FUNCTION, "rem 等于 0，直接返回 prefix，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(prefix));
+            return prefix; // rem 等于 0，直接返回 prefix，不再执行后面的步骤。
+        }
+        prefix += "."; // 把 “.” 加到 prefix 上。
+        //> __view.begin("prefix").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).show().step(UPDATE_VARIABLE, "把 “.” 加到 prefix 上。" + "  " + "prefix = " + TraceBuilder.print(prefix));
+        StringBuilder digits = new StringBuilder(); // 建立空的 digits，按加入顺序保存元素。
+        //> __view.begin("digits").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).show().step(UPDATE_VARIABLE, "建立空的 digits，按加入顺序保存元素。");
+        long slow = rem * 10 % b; // 求 rem×10 除以 b 的余数，存入 slow。
+        //> __view.begin("slow").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).show().step(MOVE_POINTER, "求 rem×10 除以 b 的余数，存入 slow。" + "  " + "slow = " + TraceBuilder.print(slow));
+        long fast = slow * 10 % b; // 求 slow×10 除以 b 的余数，存入 fast。
+        //> __view.begin("fast").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().step(MOVE_POINTER, "求 slow×10 除以 b 的余数，存入 fast。" + "  " + "fast = " + TraceBuilder.print(fast));
+        while (slow != fast) { // 只要 slow 不等于 fast，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().step(ENTER_LOOP, "只要 slow 不等于 fast，就继续循环。每轮开始前重新判断。");
+            slow = slow * 10 % b; // 求 slow×10 除以 b 的余数，存入 slow。
+            //> __view.begin("slow").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().step(MOVE_POINTER, "求 slow×10 除以 b 的余数，存入 slow。" + "  " + "slow = " + TraceBuilder.print(slow));
+            fast = fast * 100 % b; // 求 fast×100 除以 b 的余数，存入 fast。
+            //> __view.begin("fast").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().step(MOVE_POINTER, "求 fast×100 除以 b 的余数，存入 fast。" + "  " + "fast = " + TraceBuilder.print(fast));
+        }
+        while (rem != slow) { // 只要 rem 不等于 slow，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().step(ENTER_LOOP, "只要 rem 不等于 slow，就继续循环。每轮开始前重新判断。");
+            digits.append((char) ((int) (rem * 10 / b) + 48)); // 把编码为 rem×10 整除 b+48 的字符追加到 digits 的末尾。
+            //> __view.begin("digits").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().step(WRITE, "把编码为 rem×10 整除 b+48 的字符追加到 digits 的末尾。");
+            rem = rem * 10 % b; // 求 rem×10 除以 b 的余数，存入 rem。
+            //> __view.begin("rem").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().quiz("这一步 rem 的值是多少？", rem, "求 rem×10 除以 b 的余数，存入 rem。").step(UPDATE_VARIABLE, "求 rem×10 除以 b 的余数，存入 rem。" + "  " + "rem = " + TraceBuilder.print(rem));
+            slow = slow * 10 % b; // 求 slow×10 除以 b 的余数，存入 slow。
+            //> __view.begin("slow").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().step(MOVE_POINTER, "求 slow×10 除以 b 的余数，存入 slow。" + "  " + "slow = " + TraceBuilder.print(slow));
+        }
+        //< __view.begin("").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().quiz("当前条件成立吗？（是/否）", rem != 0, "若 rem 不等于 0，则把 “(” 加入 digits。").step(COMPARE, "若 rem 不等于 0，则把 “(” 加入 digits。" + "  " + "条件 = " + TraceBuilder.print(rem != 0));
+        if (rem != 0) { // 若 rem 不等于 0，则把 “(” 加入 digits。
+            digits.append('('); // 把 “(” 追加到 digits 的末尾。
+            //> __view.begin("digits").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().step(WRITE, "把 “(” 追加到 digits 的末尾。");
+            while (true) { // 当循环条件仍然成立时，继续处理当前状态。
+                digits.append((char) ((int) (rem * 10 / b) + 48)); // 把编码为 rem×10 整除 b+48 的字符追加到 digits 的末尾。
+                //> __view.begin("digits").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().step(WRITE, "把编码为 rem×10 整除 b+48 的字符追加到 digits 的末尾。");
+                rem = rem * 10 % b; // 求 rem×10 除以 b 的余数，存入 rem。
+                //> __view.begin("rem").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().quiz("这一步 rem 的值是多少？", rem, "求 rem×10 除以 b 的余数，存入 rem。").step(UPDATE_VARIABLE, "求 rem×10 除以 b 的余数，存入 rem。" + "  " + "rem = " + TraceBuilder.print(rem));
+                //< __view.begin("").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().quiz("当前条件成立吗？（是/否）", rem == slow, "若 rem 等于 slow，则结束当前循环。").step(COMPARE, "若 rem 等于 slow，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(rem == slow));
+                if (rem == slow) { // 若 rem 等于 slow，则结束当前循环。
+                    //< __view.begin("").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().step(PRUNE, "rem 等于 slow，结束最内层循环。");
+                    break; // rem 等于 slow，结束最内层循环。
+                }
+            }
+            digits.append(')'); // 把 “)” 追加到 digits 的末尾。
+            //> __view.begin("digits").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().step(WRITE, "把 “)” 追加到 digits 的末尾。");
+        }
+        //< __view.begin("").scalar("numerator", numerator).scalar("denominator", denominator).scalar("a", a).scalar("b", b).lane("sign", STRING, sign).lane("prefix", STRING, prefix).scalar("rem", rem).lane("digits", STRING, digits).scalar("slow", slow).scalar("fast", fast).show().step(RETURN_FUNCTION, "计算 prefix+digits 拼接成的字符串，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(prefix + digits.toString()));
+        return prefix + digits.toString(); // 计算 prefix+digits 拼接成的字符串，将合并后的值返回给调用方。
+    }

@@ -1,0 +1,57 @@
+name=对角线遍历 · 按行列和枚举斜线
+topics=数组与双指针
+scene=任选一条穿过矩阵中央的斜线，核对两个端点的行列和，再预测下一条的方向。
+format=输入一行矩阵，分号分行，行内用空格分隔。输出斜向遍历所得的一维数组。
+pre=位置从零开始时，格子 (0,2)、(1,1)、(2,0) 的行列之和都为 2，它们在同一条斜线上。
+idea=同一条斜线的行列下标和不变。枚举行列和，再根据奇偶确定从较大行号还是较小行号开始。
+proof=行号不越界且列号在合法区间，恰好给出一段连续的行号范围。行列和唯一，所有格子会被覆盖一次。
+vars=total 是同一条对角线的行列下标和，low 与 high 限制可用行号。i 和 j 定位元素，pos 指向输出位置。
+invariant=行号不越界且列号在合法区间，恰好给出一段连续的行号范围。
+time=O(mn)。每格访问一次。
+space=O(1)。除答案外维护斜线边界。
+boundary=行数和列数各为 1 到 8，每项为 −1000 至 1000 的整数。矩阵不必是正方形。
+mistakes=右边界取决于列数，不能把方阵的写法照搬到长方形矩阵中。
+pitch=每条反对角线的行列和唯一。我按这个和从小到大遍历，用矩阵边界限定行号，再按奇偶交替换向。
+template=public int[] findDiagonalOrder(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[] ans = new int[m * n];\n    int pos = 0;\n    for (int total = 0; total < m + n - 1; ++total) {\n        int low = Math.max(0, total - n + 1);\n        int high = Math.min(total, m - 1);\n        for (int k = 0; k < high - low + 1; ++k) {\n            int i = total % 2 == 0 ? high - k : low + k;\n            int j = total - i;\n            ans[pos] = grid[i][j];\n            pos += 1;\n        }\n    }\n    return ans;\n}
+lc=498
+slug=diagonal-traverse
+difficulty=2
+case=1 2 3;4 5 6;7 8 9 => [1, 2, 4, 7, 5, 3, 6, 8, 9]
+case=1 2;3 4 => [1, 2, 3, 4]
+case=8;7;6 => [8, 7, 6]
+case=1 2 3;4 5 6 => [1, 2, 4, 5, 3, 6]
+case=2 => [2]
+run=int[][] grid = in.grid(); in.check(1 <= grid.length && grid.length <= 8, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 8, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(-1000 <= cell && cell <= 1000, "请检查矩阵中的值。");     } } return s.findDiagonalOrder(grid);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] findDiagonalOrder(int[][] grid) { // 按行列和枚举斜线。同一条斜线的行列下标和不变。枚举行列和，再根据奇偶确定从较大行号还是较小行号开始。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "按行列和枚举斜线。同一条斜线的行列下标和不变。枚举行列和，再根据奇偶确定从较大行号还是较小行号开始。");
+        int m = grid.length; // 记录矩阵的行数 m，用它限制纵向下标。
+        //> __view.begin("m").grid("grid", grid).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "记录矩阵的行数 m，用它限制纵向下标。").step(UPDATE_VARIABLE, "记录矩阵的行数 m，用它限制纵向下标。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = grid[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("grid", grid).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] ans = new int[m * n]; // 为 ans 分配 m×n 个位置，初值均为 0。
+        //> __view.begin("ans").grid("grid", grid).scalar("m", m).scalar("n", n).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "为 ans 分配 m×n 个位置，初值均为 0。");
+        int pos = 0; // 令 pos 从 0 开始，准备处理第一个位置。
+        //> __view.begin("pos").grid("grid", grid).scalar("m", m).scalar("n", n).lane("ans", RESULT, ans).scalar("pos", pos).show().step(MOVE_POINTER, "令 pos 从 0 开始，准备处理第一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+        for (int total = 0; total < m + n - 1; ++total) { // total 从 0 开始逐一递增，取值范围是 [0, m+n-1)。
+        //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("ans", RESULT, ans).scalar("pos", pos).scalar("total", total).show().step(READ, "total 从 0 开始逐一递增，取值范围是 [0, m+n-1)。" + "  " + "total = " + TraceBuilder.print(total));
+            int low = Math.max(0, total - n + 1); // 从 0 和 total-n+1 中选较大值，写入 low。
+            //> __view.begin("low").grid("grid", grid).scalar("m", m).scalar("n", n).lane("ans", RESULT, ans).scalar("pos", pos).scalar("total", total).scalar("low", low).show().quiz("这一步 low 的值是多少？", low, "从 0 和 total-n+1 中选较大值，写入 low。").step(UPDATE_VARIABLE, "从 0 和 total-n+1 中选较大值，写入 low。" + "  " + "low = " + TraceBuilder.print(low));
+            int high = Math.min(total, m - 1); // 从 total 和 m-1 中选较小值，写入 high。
+            //> __view.begin("high").grid("grid", grid).scalar("m", m).scalar("n", n).lane("ans", RESULT, ans).scalar("pos", pos).scalar("total", total).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "从 total 和 m-1 中选较小值，写入 high。").step(UPDATE_VARIABLE, "从 total 和 m-1 中选较小值，写入 high。" + "  " + "high = " + TraceBuilder.print(high));
+            for (int k = 0; k < high - low + 1; ++k) { // k 从 0 开始逐一递增，取值范围是 [0, high-low+1)。
+            //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("ans", RESULT, ans).scalar("pos", pos).scalar("total", total).scalar("low", low).scalar("high", high).scalar("k", k).show().step(READ, "k 从 0 开始逐一递增，取值范围是 [0, high-low+1)。" + "  " + "k = " + TraceBuilder.print(k));
+                int i = total % 2 == 0 ? high - k : low + k; // 偶数斜线从下往上。
+                //> __view.begin("i").grid("grid", grid).scalar("m", m).scalar("n", n).lane("ans", RESULT, ans).scalar("pos", pos).scalar("total", total).scalar("low", low).scalar("high", high).scalar("k", k).scalar("i", i).show().step(MOVE_POINTER, "偶数斜线从下往上。" + "  " + "i = " + TraceBuilder.print(i));
+                int j = total - i; // 用 total-i 计算新的 j。
+                //> __view.begin("j").grid("grid", grid).scalar("m", m).scalar("n", n).lane("ans", RESULT, ans).scalar("pos", pos).scalar("total", total).scalar("low", low).scalar("high", high).scalar("k", k).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "用 total-i 计算新的 j。" + "  " + "j = " + TraceBuilder.print(j));
+                ans[pos] = grid[i][j]; // 读取 grid[i][j]，把这个位置的值保存到 ans[pos]。
+                //> __view.begin("ans").grid("grid", grid, i, j).scalar("m", m).scalar("n", n).lane("ans", RESULT, ans, "pos", pos).scalar("pos", pos).scalar("total", total).scalar("low", low).scalar("high", high).scalar("k", k).scalar("i", i).scalar("j", j).show().quiz("这一步 ans[pos] 会变成多少？", ans[pos], "读取 grid[i][j]，把这个位置的值保存到 ans[pos]。").step(WRITE, "读取 grid[i][j]，把这个位置的值保存到 ans[pos]。" + "  " + "ans[pos] = " + TraceBuilder.print(ans[pos]));
+                pos += 1; // 将 pos 向后移动一位，检查下一个位置。
+                //> __view.begin("pos").grid("grid", grid).scalar("m", m).scalar("n", n).lane("ans", RESULT, ans).scalar("pos", pos).scalar("total", total).scalar("low", low).scalar("high", high).scalar("k", k).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 pos 向后移动一位，检查下一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+            }
+        }
+        //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("ans", RESULT, ans).scalar("pos", pos).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

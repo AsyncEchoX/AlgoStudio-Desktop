@@ -1,0 +1,53 @@
+name=数组中重复的数据 · 借用符号位标记
+topics=数组与双指针
+scene=当读到一个已经被改成负数的元素时，先猜它代表哪个值，再观察最后的还原。
+format=输入一行数组，输出重复值列表。若不存在重复值，结果为空列表。
+pre=值域是 1 到数组长度，值 3 可以借用位置 2 的正负号记忆出现状态。读取原值时要先取绝对值。
+idea=把数值 x 对应到下标 x−1。第一次访问时把那格改成负数，第二次访问时直接记入结果。
+proof=原始数字全为正数，取绝对值总能恢复原数。某格为负数恰好说明它所代表的值至少出现过一次。
+vars=value 是从当前项恢复的原值，pos 是它对应的标记下标。nums[pos] 的符号说明此前是否已经出现过，ans 保存重复项。
+invariant=原始数字全为正数，取绝对值总能恢复原数。
+time=O(n)。扫描并还原数组。
+space=O(1)。不计输出，复用原数组的符号位。
+boundary=数组长度不超过 64，每项在 1 至 n 范围内，每个值至多出现两次。允许临时修改输入。
+mistakes=读取当前项必须先取绝对值，因为该位置可能已被前面的值标记。
+pitch=数值范围恰好能映射到数组下标，我借对应格子的正负号保存访问状态。读取时取绝对值，结束后再把标记还原。
+template=public List<Integer> findDuplicates(int[] nums) {\n    List<Integer> ans = new ArrayList<>();\n    for (int i = 0; i < nums.length; ++i) {\n        int value = Math.abs(nums[i]);\n        int pos = value - 1;\n        if (nums[pos] < 0) {\n            ans.add(value);\n        } else {\n            nums[pos] = -nums[pos];\n        }\n    }\n    for (int i = 0; i < nums.length; ++i) {\n        nums[i] = Math.abs(nums[i]);\n    }\n    return ans;\n}
+lc=442
+slug=find-all-duplicates-in-an-array
+difficulty=2
+case=4 3 2 7 8 2 3 1 => [2, 3]
+case=1 1 2 => [1]
+case=1 => []
+case=2 2 1 1 => [2, 1]
+case=[] => []
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(1 <= item && item <= 64, "nums 每个值应在 1 至 64 之间。"); } int[] freq = new int[nums.length + 1]; for (int x : nums) {     in.check(x <= nums.length, "数值不能超过数组长度。");     freq[x] += 1;     in.check(freq[x] <= 2, "每个值最多出现两次。"); } return s.findDuplicates(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> findDuplicates(int[] nums) { // 借用符号位标记。把数值 x 对应到下标 x−1。第一次访问时把那格改成负数，第二次访问时直接记入结果。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "借用符号位标记。把数值 x 对应到下标 x−1。第一次访问时把那格改成负数，第二次访问时直接记入结果。");
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("ans", RESULT, ans).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            int value = Math.abs(nums[i]); // 取 nums[i] 的绝对值存入 value，忽略正负方向。
+            //> __view.begin("value").lane("nums", ARRAY, nums, "i", i).lane("ans", RESULT, ans).scalar("i", i).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "取 nums[i] 的绝对值存入 value，忽略正负方向。").step(UPDATE_VARIABLE, "取 nums[i] 的绝对值存入 value，忽略正负方向。" + "  " + "value = " + TraceBuilder.print(value));
+            int pos = value - 1; // 用 value-1 计算新的 pos。
+            //> __view.begin("pos").lane("nums", ARRAY, nums, "i", i, "pos", pos).lane("ans", RESULT, ans).scalar("i", i).scalar("value", value).scalar("pos", pos).show().step(MOVE_POINTER, "用 value-1 计算新的 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+            //< __view.begin("").lane("nums", ARRAY, nums, "pos", pos, "i", i).lane("ans", RESULT, ans).scalar("i", i).scalar("value", value).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", nums[pos] < 0, "对应的标记格已被翻成负数。").step(COMPARE, "对应的标记格已被翻成负数。" + "  " + "条件 = " + TraceBuilder.print(nums[pos] < 0));
+            if (nums[pos] < 0) { // 对应的标记格已被翻成负数。
+                ans.add(value); // 将 value 追加到结果 ans 的末尾。
+                //> __view.begin("ans").lane("nums", ARRAY, nums, "i", i, "pos", pos).lane("ans", RESULT, ans).scalar("i", i).scalar("value", value).scalar("pos", pos).show().step(WRITE, "将 value 追加到结果 ans 的末尾。");
+            } else { // 条件不成立，处理另一种情况。
+                nums[pos] = -nums[pos]; // 将 -nums[pos] 写入 nums[pos]，只改动这个位置。
+                //> __view.begin("nums").lane("nums", ARRAY, nums, "pos", pos, "i", i).lane("ans", RESULT, ans).scalar("i", i).scalar("value", value).scalar("pos", pos).show().quiz("这一步 nums[pos] 会变成多少？", nums[pos], "将 -nums[pos] 写入 nums[pos]，只改动这个位置。").step(WRITE, "将 -nums[pos] 写入 nums[pos]，只改动这个位置。" + "  " + "nums[pos] = " + TraceBuilder.print(nums[pos]));
+            }
+        }
+        for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("ans", RESULT, ans).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            nums[i] = Math.abs(nums[i]); // 取 nums[i] 的绝对值存入 nums[i]，忽略正负方向。
+            //> __view.begin("nums").lane("nums", ARRAY, nums, "i", i).lane("ans", RESULT, ans).scalar("i", i).show().quiz("这一步 nums[i] 会变成多少？", nums[i], "取 nums[i] 的绝对值存入 nums[i]，忽略正负方向。").step(WRITE, "取 nums[i] 的绝对值存入 nums[i]，忽略正负方向。" + "  " + "nums[i] = " + TraceBuilder.print(nums[i]));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

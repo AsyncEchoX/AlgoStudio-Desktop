@@ -1,0 +1,55 @@
+name=二叉搜索树的后序遍历序列 · 倒序单调栈与祖先上界
+topics=栈队列与堆,二叉树
+scene=将后序序列从右向左读，定位第一次退到祖先左侧的位置，记录之后不能越过的上界。
+format=输入一行互异的整数，输出 true 或 false。无需显式构造树。
+pre=倒读后序会得到根、右、左。每次从右子树退到左子树，都为后续访问的键增加一个祖先上界。
+idea=逆序扫描就得到根、右、左的访问次序。用栈保存尚可能进入其左子树的祖先。新值小于栈顶时连续回退，最后弹出的值是新的上界。
+proof=一旦进入某个祖先的左子树，后续属于这一部分的值必须比该祖先小。单调栈从低层到高层弹出，能维护当前最紧的上界。
+vars=i 逆向读取后序序列，stack 保存等待确定左子树的祖先，upper 限制下一项 x 能取的上界。
+invariant=一旦进入某个祖先的左子树，后续属于这一部分的值必须比该祖先小。
+time=O(n)。每个节点值最多压入和弹出各一次。
+space=O(n)。最坏情况下栈中保留全部祖先。
+boundary=最多 48 个互不相同的 32 位有符号整数，允许空序列。左子树中所有键小于根，右子树中所有键大于根。
+mistakes=不能只弹出一个较大节点。初始上界要大于所有合法整数，包括 2147483647。
+pitch=倒序后序按根、右、左出现。每次退回祖先的左子树，就获得一个新的严格上界，后面的值超过它便与搜索树性质矛盾。
+template=public boolean verifyPostorder(int[] order) {\n    long upper = 2147483648L;\n    List<Integer> stack = new ArrayList<>();\n    for (int i = order.length - 1; i > -1; --i) {\n        int x = order[i];\n        if (x >= upper) {\n            return false;\n        }\n        while (stack.size() > 0 && x < stack.getLast()) {\n            upper = stack.getLast();\n            stack.removeLast();\n        }\n        stack.add(x);\n    }\n    return true;\n}
+lc=152
+slug=er-cha-sou-suo-shu-de-hou-xu-bian-li-xu-lie-lcof
+difficulty=2
+case=1 3 2 6 5 => true
+case=1 6 3 2 5 => false
+case=[] => true
+case=5 => true
+case=3 2 1 => true
+case=2147483647 -2147483648 => true
+run=int[] order = in.ints(); in.check(order.length <= 48, "最多输入 48 项。"); Set<Integer> distinctIn = new LinkedHashSet<>(); for (int xIn : order) {     distinctIn.add(xIn); } in.check(distinctIn.size() == order.length, "序列中的值不能重复。"); return s.verifyPostorder(order);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean verifyPostorder(int[] order) { // 倒序单调栈与祖先上界。逆序扫描就得到根、右、左的访问次序。用栈保存尚可能进入其左子树的祖先。新值小于栈顶时连续回退，最后弹出的值是新的上界。
+        //< __view.begin("").lane("order", RESULT, order).show().quiz("开始时 order 的长度是多少？", order.length, "先从输入确认 order 的范围，首个下标为 0。").step(START, "倒序单调栈与祖先上界。逆序扫描就得到根、右、左的访问次序。用栈保存尚可能进入其左子树的祖先。新值小于栈顶时连续回退，最后弹出的值是新的上界。");
+        long upper = 2147483648L; // 令 upper 取值 2147483648。
+        //> __view.begin("upper").lane("order", RESULT, order).scalar("upper", upper).show().step(UPDATE_VARIABLE, "令 upper 取值 2147483648。" + "  " + "upper = " + TraceBuilder.print(upper));
+        List<Integer> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("order", RESULT, order).scalar("upper", upper).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        for (int i = order.length - 1; i > -1; --i) { // 从 order 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("order", RESULT, order, "i", i).scalar("upper", upper).lane("stack", STACK, stack).scalar("i", i).show().step(READ, "从 order 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            int x = order[i]; // 读取 order[i]，把这个位置的值保存到 x。
+            //> __view.begin("x").lane("order", RESULT, order, "i", i).scalar("upper", upper).lane("stack", STACK, stack).scalar("i", i).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "读取 order[i]，把这个位置的值保存到 x。").step(UPDATE_VARIABLE, "读取 order[i]，把这个位置的值保存到 x。" + "  " + "x = " + TraceBuilder.print(x));
+            //< __view.begin("").lane("order", RESULT, order, "i", i).scalar("upper", upper).lane("stack", STACK, stack).scalar("i", i).scalar("x", x).show().quiz("当前条件成立吗？（是/否）", x >= upper, "若 x ≥ upper，则返回假。").step(COMPARE, "若 x ≥ upper，则返回假。" + "  " + "条件 = " + TraceBuilder.print(x >= upper));
+            if (x >= upper) { // 若 x ≥ upper，则返回假。
+                //< __view.begin("").lane("order", RESULT, order, "i", i).scalar("upper", upper).lane("stack", STACK, stack).scalar("i", i).scalar("x", x).show().step(RETURN_FUNCTION, "x ≥ upper，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                return false; // x ≥ upper，直接返回假，不再执行后面的步骤。
+            }
+            while (stack.size() > 0 && x < stack.getLast()) { // 只要 stack 非空且 x < stack 的末项，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("order", RESULT, order, "i", i).scalar("upper", upper).lane("stack", STACK, stack).scalar("i", i).scalar("x", x).show().step(ENTER_LOOP, "只要 stack 非空且 x < stack 的末项，就继续循环。每轮开始前重新判断。");
+                upper = stack.getLast(); // 读取 stack 的末项，把这个位置的值保存到 upper。
+                //> __view.begin("upper").lane("order", RESULT, order, "i", i).scalar("upper", upper).lane("stack", STACK, stack).scalar("i", i).scalar("x", x).show().quiz("这一步 upper 的值是多少？", upper, "读取 stack 的末项，把这个位置的值保存到 upper。").step(UPDATE_VARIABLE, "读取 stack 的末项，把这个位置的值保存到 upper。" + "  " + "upper = " + TraceBuilder.print(upper));
+                stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                //> __view.begin("stack").lane("order", RESULT, order, "i", i).scalar("upper", upper).lane("stack", STACK, stack).scalar("i", i).scalar("x", x).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+            }
+            stack.add(x); // 把 x 压到 stack 末端，保留之前的元素。
+            //> __view.begin("stack").lane("order", RESULT, order, "i", i).scalar("upper", upper).lane("stack", STACK, stack).scalar("i", i).scalar("x", x).show().step(PUSH, "把 x 压到 stack 末端，保留之前的元素。");
+        }
+        //< __view.begin("").lane("order", RESULT, order).scalar("upper", upper).lane("stack", STACK, stack).show().step(RETURN_FUNCTION, "本次调用的结果是真，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(true));
+        return true; // 本次调用的结果是真，将它交给调用方。
+    }

@@ -1,0 +1,87 @@
+name=接雨水 II · 最小堆维护最低外边界
+topics=栈队列与堆,图论
+scene=在低洼地形的边缘打开一个缺口，观察最小堆中哪个出口首先限制了内部水位。
+format=一行输入矩形，空格分列，分号分行。输出所有位置蓄水量之和。
+pre=边界格不能蓄水。先从最低的外沿向内部推进，邻格水位至少受到来路高度限制，同时不能低于本格地面。
+idea=让所有边界格先进入最小堆，每次取最低的已知出口，向内检查尚未访问的邻格。低于出口的部分可以蓄水，再以填满后的高度把邻格放入堆。
+proof=当前堆顶是尚未封闭区域的最低已知出口。若有更低的排水路径，它必已从更低的边界先行到达，因此首次确定的水面不会被高估。
+vars=heap 总是先取出最低边界 edge，r 与 c 指向相邻位置，level 表示新边界能达到的水位，seen 防止重复计水。
+invariant=当前堆顶是尚未封闭区域的最低已知出口。
+time=O(mn log(mn))。每格进出堆各一次。
+space=O(mn)。已见格标记和堆。
+boundary=矩形长宽均为 1 至 7，非负高度至多为 20000。水从四个方向流动，不能沿对角直接流走。
+mistakes=扩展时要使用填满后的高度而非原地势，否则低洼处会变成错误的泄水口。角落只需入堆一次。
+pitch=我从外圈最低的可达边界向内推进。较低的邻格可以蓄到当前出口高度，填平后的高度又成为下一层的边界。
+template=public int trapRainWater(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    boolean[][] seen = new boolean[m][n];\n    PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare);\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            if (i == 0 || j == 0 || i == m - 1 || j == n - 1) {\n                heap.add(new int[]{grid[i][j], i, j});\n                seen[i][j] = true;\n            }\n        }\n    }\n    int[] dirs = new int[]{-1, 0, 1, 0, -1};\n    int answer = 0;\n    while (heap.size() > 0) {\n        int[] edge = heap.peek();\n        heap.remove();\n        int height = edge[0];\n        for (int d = 0; d < 4; ++d) {\n            int r = edge[1] + dirs[d];\n            int c = edge[2] + dirs[d + 1];\n            boolean invalid = r < 0 || r >= m || c < 0 || c >= n || seen[r][c];\n            if (invalid) {\n                continue;\n            }\n            seen[r][c] = true;\n            answer += Math.max(0, height - grid[r][c]);\n            int level = Math.max(height, grid[r][c]);\n            heap.add(new int[]{level, r, c});\n        }\n    }\n    return answer;\n}
+lc=407
+slug=trapping-rain-water-ii
+difficulty=3
+case=1 4 3 1 3 2;3 2 1 3 2 4;2 3 3 2 3 1 => 4
+case=3 3 3;3 0 3;3 3 3 => 3
+case=1 => 0
+case=2 2;2 2 => 0
+case=5 1 5;5 0 5;5 5 5 => 1
+run=int[][] grid = in.grid(); in.check(1 <= grid.length && grid.length <= 7, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 7, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(0 <= cell && cell <= 20000, "请检查矩阵中的值。");     } } return s.trapRainWater(grid);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int trapRainWater(int[][] grid) { // 最小堆维护最低外边界。让所有边界格先进入最小堆，每次取最低的已知出口，向内检查尚未访问的邻格。低于出口的部分可以蓄水，再以填满后的高度把邻格放入堆。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "最小堆维护最低外边界。让所有边界格先进入最小堆，每次取最低的已知出口，向内检查尚未访问的邻格。低于出口的部分可以蓄水，再以填满后的高度把邻格放入堆。");
+        int m = grid.length; // 记录矩阵的行数 m，用它限制纵向下标。
+        //> __view.begin("m").grid("grid", grid).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "记录矩阵的行数 m，用它限制纵向下标。").step(UPDATE_VARIABLE, "记录矩阵的行数 m，用它限制纵向下标。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = grid[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("grid", grid).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        boolean[][] seen = new boolean[m][n]; // 为 seen 建立 m 个位置，每个位置单独初始化。
+        //> __view.begin("seen").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).show().step(UPDATE_VARIABLE, "为 seen 建立 m 个位置，每个位置单独初始化。");
+        PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare); // 准备 heap，保存较小的候选值。
+        //> __view.begin("heap").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).show().step(UPDATE_VARIABLE, "准备 heap，保存较小的候选值。");
+        for (int i = 0; i < m; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, m)。
+        //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, m)。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = 0; j < n; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, n)。
+            //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).scalar("i", i).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", i == 0 || j == 0 || i == m - 1 || j == n - 1, "判断 i 等于 0 或 j 等于 0 或 i 等于 m-1 或 j 等于 n-1 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 i 等于 0 或 j 等于 0 或 i 等于 m-1 或 j 等于 n-1 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(i == 0 || j == 0 || i == m - 1 || j == n - 1));
+                if (i == 0 || j == 0 || i == m - 1 || j == n - 1) { // 判断 i 等于 0 或 j 等于 0 或 i 等于 m-1 或 j 等于 n-1 是否成立，决定是否进入这个分支。
+                    heap.add(new int[]{grid[i][j], i, j}); // 把 [grid[i][j], i, j] 放进堆 heap，调整位置以保持堆序。
+                    //> __view.begin("heap").grid("grid", grid, i, j).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).scalar("i", i).scalar("j", j).show().step(ENQUEUE, "把 [grid[i][j], i, j] 放进堆 heap，调整位置以保持堆序。");
+                    seen[i][j] = true; // 将 seen[i][j] 设为真，标记该位置已被使用。
+                    //> __view.begin("seen").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen, i, j).lane("heap", HEAP, heap).scalar("i", i).scalar("j", j).show().quiz("更新后 seen[i][j] 成立吗？（是/否）", seen[i][j], "将 seen[i][j] 设为真，标记该位置已被使用。").step(WRITE, "将 seen[i][j] 设为真，标记该位置已被使用。" + "  " + "seen[i][j] = " + TraceBuilder.print(seen[i][j]));
+                }
+            }
+        }
+        int[] dirs = new int[]{-1, 0, 1, 0, -1}; // 准备 dirs，保存后续步骤需要的中间状态。
+        //> __view.begin("dirs").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs).show().step(UPDATE_VARIABLE, "准备 dirs，保存后续步骤需要的中间状态。");
+        int answer = 0; // 将 answer 置为 0，从这个基准开始统计。
+        //> __view.begin("answer").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs).scalar("answer", answer).show().step(UPDATE_VARIABLE, "将 answer 置为 0，从这个基准开始统计。" + "  " + "answer = " + TraceBuilder.print(answer));
+        while (heap.size() > 0) { // 只要 heap 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs).scalar("answer", answer).show().step(ENTER_LOOP, "只要 heap 非空，就继续循环。每轮开始前重新判断。");
+            int[] edge = heap.peek(); // 读取 heap[0]，把这个位置的值保存到 edge。
+            //> __view.begin("edge").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs).scalar("answer", answer).lane("edge", ARRAY, edge).show().step(UPDATE_VARIABLE, "读取 heap[0]，把这个位置的值保存到 edge。");
+            heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+            //> __view.begin("heap").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs).scalar("answer", answer).lane("edge", ARRAY, edge).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+            int height = edge[0]; // 读取 edge[0]，把这个位置的值保存到 height。
+            //> __view.begin("height").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs).scalar("answer", answer).lane("edge", ARRAY, edge, "0", 0).scalar("height", height).show().quiz("这一步 height 的值是多少？", height, "读取 edge[0]，把这个位置的值保存到 height。").step(UPDATE_VARIABLE, "读取 edge[0]，把这个位置的值保存到 height。" + "  " + "height = " + TraceBuilder.print(height));
+            for (int d = 0; d < 4; ++d) { // d 从 0 开始逐一递增，取值范围是 [0, 4)。
+            //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs).scalar("answer", answer).lane("edge", ARRAY, edge).scalar("height", height).scalar("d", d).show().step(READ, "d 从 0 开始逐一递增，取值范围是 [0, 4)。" + "  " + "d = " + TraceBuilder.print(d));
+                int r = edge[1] + dirs[d]; // 用 edge[1]+dirs[d] 计算新的 r。
+                //> __view.begin("r").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs, "d", d).scalar("answer", answer).lane("edge", ARRAY, edge, "1", 1).scalar("height", height).scalar("d", d).scalar("r", r).show().quiz("这一步 r 的值是多少？", r, "用 edge[1]+dirs[d] 计算新的 r。").step(UPDATE_VARIABLE, "用 edge[1]+dirs[d] 计算新的 r。" + "  " + "r = " + TraceBuilder.print(r));
+                int c = edge[2] + dirs[d + 1]; // 用 edge[2]+dirs[d+1] 计算新的 c。
+                //> __view.begin("c").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs, "d + 1", d + 1).scalar("answer", answer).lane("edge", ARRAY, edge, "2", 2).scalar("height", height).scalar("d", d).scalar("r", r).scalar("c", c).show().quiz("这一步 c 的值是多少？", c, "用 edge[2]+dirs[d+1] 计算新的 c。").step(UPDATE_VARIABLE, "用 edge[2]+dirs[d+1] 计算新的 c。" + "  " + "c = " + TraceBuilder.print(c));
+                boolean invalid = r < 0 || r >= m || c < 0 || c >= n || seen[r][c]; // 越界或已经入堆的格子不能再次加入。
+                //> __view.begin("invalid").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen, r, c).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs).scalar("answer", answer).lane("edge", ARRAY, edge).scalar("height", height).scalar("d", d).scalar("r", r).scalar("c", c).scalar("invalid", invalid).show().quiz("这一步 invalid 成立吗？（是/否）", invalid, "越界或已经入堆的格子不能再次加入。").step(UPDATE_VARIABLE, "越界或已经入堆的格子不能再次加入。" + "  " + "invalid = " + TraceBuilder.print(invalid));
+                //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs).scalar("answer", answer).lane("edge", ARRAY, edge).scalar("height", height).scalar("d", d).scalar("r", r).scalar("c", c).scalar("invalid", invalid).show().quiz("当前条件成立吗？（是/否）", invalid, "若 invalid 为真，则跳过本轮剩余操作。").step(COMPARE, "若 invalid 为真，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(invalid));
+                if (invalid) { // 若 invalid 为真，则跳过本轮剩余操作。
+                    //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs).scalar("answer", answer).lane("edge", ARRAY, edge).scalar("height", height).scalar("d", d).scalar("r", r).scalar("c", c).scalar("invalid", invalid).show().step(PRUNE, "invalid 为真，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // invalid 为真，从下一轮继续，不处理本轮余下的语句。
+                }
+                seen[r][c] = true; // 将 seen[r][c] 设为真，标记该位置已被使用。
+                //> __view.begin("seen").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen, r, c).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs).scalar("answer", answer).lane("edge", ARRAY, edge).scalar("height", height).scalar("d", d).scalar("r", r).scalar("c", c).scalar("invalid", invalid).show().quiz("更新后 seen[r][c] 成立吗？（是/否）", seen[r][c], "将 seen[r][c] 设为真，标记该位置已被使用。").step(WRITE, "将 seen[r][c] 设为真，标记该位置已被使用。" + "  " + "seen[r][c] = " + TraceBuilder.print(seen[r][c]));
+                answer += Math.max(0, height - grid[r][c]); // 把本轮的较大值(0, height-grid[r][c]) 累加到 answer，保留之前的贡献。
+                //> __view.begin("answer").grid("grid", grid, r, c).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs).scalar("answer", answer).lane("edge", ARRAY, edge).scalar("height", height).scalar("d", d).scalar("r", r).scalar("c", c).scalar("invalid", invalid).show().quiz("这一步 answer 的值是多少？", answer, "把本轮的较大值(0, height-grid[r][c]) 累加到 answer，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的较大值(0, height-grid[r][c]) 累加到 answer，保留之前的贡献。" + "  " + "answer = " + TraceBuilder.print(answer));
+                int level = Math.max(height, grid[r][c]); // 从 height 和 grid[r][c] 中选较大值，写入 level。
+                //> __view.begin("level").grid("grid", grid, r, c).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs).scalar("answer", answer).lane("edge", ARRAY, edge).scalar("height", height).scalar("d", d).scalar("r", r).scalar("c", c).scalar("invalid", invalid).scalar("level", level).show().quiz("这一步 level 的值是多少？", level, "从 height 和 grid[r][c] 中选较大值，写入 level。").step(UPDATE_VARIABLE, "从 height 和 grid[r][c] 中选较大值，写入 level。" + "  " + "level = " + TraceBuilder.print(level));
+                heap.add(new int[]{level, r, c}); // 把 [level, r, c] 放进堆 heap，调整位置以保持堆序。
+                //> __view.begin("heap").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs).scalar("answer", answer).lane("edge", ARRAY, edge).scalar("height", height).scalar("d", d).scalar("r", r).scalar("c", c).scalar("invalid", invalid).scalar("level", level).show().step(ENQUEUE, "把 [level, r, c] 放进堆 heap，调整位置以保持堆序。");
+            }
+        }
+        //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("seen", seen).lane("heap", HEAP, heap).lane("dirs", ARRAY, dirs).scalar("answer", answer).show().step(RETURN_FUNCTION, "返回计算完成的 answer。" + "  " + "返回值 = " + TraceBuilder.print(answer));
+        return answer; // 返回计算完成的 answer。
+    }

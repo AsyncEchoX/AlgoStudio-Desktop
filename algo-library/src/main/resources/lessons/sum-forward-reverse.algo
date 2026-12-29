@@ -1,0 +1,99 @@
+name=两数相加 II · 原链翻转后恢复
+topics=链表
+scene=先给两条输入链拍下初始顺序，再对照求和前、求和后和恢复后的链头。
+format=分两行输入两个链表，每位数字用空格隔开。输出和的各位组成的链表。
+pre=把高位在前的链表翻转，头节点就对应个位。记住反转后各自的头，计算完再恢复原来的连接。
+idea=先把两个输入原地反转，从低到高同步扫描并头插结果。完成后再反转一次，恢复两条输入链的方向。
+proof=反转把首节点变成最低位。每步写入当前和的个位，将十位传给下一步，头插保证输出按高位在前。
+vars=first 和 second 保留翻转后的两条链，x 与 y 逐位前进，carry 保留进位，head 收集结果。
+invariant=反转把首节点变成最低位。
+time=O(m+n)。翻转、相加和恢复都是线性的。
+space=O(1)。除结果链外只用固定数量的指针。
+boundary=每个输入链表包含 1 至 100 位数字，除零本身外不含前导零。推荐解法保留输入链表不变。
+mistakes=要保留反转后的头节点，才能在移动游标之后恢复原链。此法要求输入链互不共享节点。
+pitch=我暂时反转两条输入链来顺序处理低位，再反转回来。省去了两个栈，但要确保拥有修改输入的权限，并在结束前恢复连接。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode addTwoNumbers(ListNode a, ListNode b) {\n    ListNode first = reverseList(a);\n    ListNode second = reverseList(b);\n    ListNode x = first;\n    ListNode y = second;\n    ListNode head = null;\n    int carry = 0;\n    while (x != null || y != null || carry > 0) {\n        int total = carry;\n        if (x != null) {\n            total += x.val;\n            x = x.next;\n        }\n        if (y != null) {\n            total += y.val;\n            y = y.next;\n        }\n        ListNode node = new ListNode(total % 10);\n        node.next = head;\n        head = node;\n        carry = total / 10;\n    }\n    a = reverseList(first);\n    b = reverseList(second);\n    return head;\n}\n\nprivate ListNode reverseList(ListNode head) {\n    ListNode prev = null;\n    while (head != null) {\n        ListNode following = head.next;\n        head.next = prev;\n        prev = head;\n        head = following;\n    }\n    return prev;\n}
+lc=445
+slug=add-two-numbers-ii
+difficulty=2
+case=7 2 4 3|5 6 4 => [7, 8, 0, 7]
+case=2 4 3|5 6 4 => [8, 0, 7]
+case=9 9|1 => [1, 0, 0]
+case=0|0 => [0]
+case=1|9 9 9 => [1, 0, 0, 0]
+run=int[] aValues = in.ints(); in.check(aValues.length <= 100, "链表最多 100 项。"); Solution.ListNode a = null; for (int aIndex = aValues.length - 1; aIndex >= 0; --aIndex) {     var aChild = new Solution.ListNode(aValues[aIndex]);     aChild.next = a;     a = aChild; } int[] bValues = in.ints(); in.check(bValues.length <= 100, "链表最多 100 项。"); Solution.ListNode b = null; for (int bIndex = bValues.length - 1; bIndex >= 0; --bIndex) {     var bChild = new Solution.ListNode(bValues[bIndex]);     bChild.next = b;     b = bChild; } in.check(a != null && (a.val != 0 || a.next == null), "链表非空，除零以外不能有前导零。"); Solution.ListNode checka = a; while (checka != null) {     in.check(0 <= checka.val && checka.val <= 9, "节点值应为十进制数字。");     checka = checka.next; } in.check(b != null && (b.val != 0 || b.next == null), "链表非空，除零以外不能有前导零。"); Solution.ListNode checkb = b; while (checkb != null) {     in.check(0 <= checkb.val && checkb.val <= 9, "节点值应为十进制数字。");     checkb = checkb.next; } var nodeOut = s.addTwoNumbers(a, b); List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode addTwoNumbers(ListNode a, ListNode b) { // 原链翻转后恢复。先把两个输入原地反转，从低到高同步扫描并头插结果。完成后再反转一次，恢复两条输入链的方向。
+        //< __view.begin("").node("a", a).node("b", b).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "原链翻转后恢复。先把两个输入原地反转，从低到高同步扫描并头插结果。完成后再反转一次，恢复两条输入链的方向。");
+        ListNode first = reverseList(a); // 调用 reverseList，把本次返回值存到 first，供后面的步骤使用。
+        //> __view.begin("first").node("a", a).node("b", b).node("first", first).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "调用 reverseList，把本次返回值存到 first，供后面的步骤使用。" + "  " + "first = " + TraceBuilder.print(first));
+        ListNode second = reverseList(b); // 调用 reverseList，把本次返回值存到 second，供后面的步骤使用。
+        //> __view.begin("second").node("a", a).node("b", b).node("first", first).node("second", second).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "调用 reverseList，把本次返回值存到 second，供后面的步骤使用。" + "  " + "second = " + TraceBuilder.print(second));
+        ListNode x = first; // 将 first 存入 x。
+        //> __view.begin("x").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 first 存入 x。" + "  " + "x = " + TraceBuilder.print(x));
+        ListNode y = second; // 将 second 存入 y。
+        //> __view.begin("y").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 second 存入 y。" + "  " + "y = " + TraceBuilder.print(y));
+        ListNode head = null; // 先让 head 指向空，随后再连接到实际节点。
+        //> __view.begin("head").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "先让 head 指向空，随后再连接到实际节点。" + "  " + "head = " + TraceBuilder.print(head));
+        int carry = 0; // 将 carry 置为 0，从这个基准开始统计。
+        //> __view.begin("carry").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_VARIABLE, "将 carry 置为 0，从这个基准开始统计。" + "  " + "carry = " + TraceBuilder.print(carry));
+        while (x != null || y != null || carry > 0) { // 只要 x 非空或 y 非空或 carry > 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 x 非空或 y 非空或 carry > 0，就继续循环。每轮开始前重新判断。");
+            int total = carry; // 将 carry 存入 total。
+            //> __view.begin("total").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).scalar("total", total).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 total 的值是多少？", total, "将 carry 存入 total。").step(UPDATE_VARIABLE, "将 carry 存入 total。" + "  " + "total = " + TraceBuilder.print(total));
+            //< __view.begin("").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).scalar("total", total).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前条件成立吗？（是/否）", x != null, "x 存在时，把它代表的这一位加到 total。").step(COMPARE, "x 存在时，把它代表的这一位加到 total。" + "  " + "条件 = " + TraceBuilder.print(x != null));
+            if (x != null) { // x 存在时，把它代表的这一位加到 total。
+                total += x.val; // 将 x 的当前位计入 total。
+                //> __view.begin("total").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).scalar("total", total).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 total 的值是多少？", total, "将 x 的当前位计入 total。").step(UPDATE_VARIABLE, "将 x 的当前位计入 total。" + "  " + "total = " + TraceBuilder.print(total));
+                x = x.next; // 沿 next 连接移动，让 x 指向原位置的后继节点。
+                //> __view.begin("x").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).scalar("total", total).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 x 指向原位置的后继节点。" + "  " + "x = " + TraceBuilder.print(x));
+            }
+            //< __view.begin("").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).scalar("total", total).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前条件成立吗？（是/否）", y != null, "y 存在时，把它代表的这一位加到 total。").step(COMPARE, "y 存在时，把它代表的这一位加到 total。" + "  " + "条件 = " + TraceBuilder.print(y != null));
+            if (y != null) { // y 存在时，把它代表的这一位加到 total。
+                total += y.val; // 将 y 的当前位计入 total。
+                //> __view.begin("total").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).scalar("total", total).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 total 的值是多少？", total, "将 y 的当前位计入 total。").step(UPDATE_VARIABLE, "将 y 的当前位计入 total。" + "  " + "total = " + TraceBuilder.print(total));
+                y = y.next; // 沿 next 连接移动，让 y 指向原位置的后继节点。
+                //> __view.begin("y").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).scalar("total", total).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 y 指向原位置的后继节点。" + "  " + "y = " + TraceBuilder.print(y));
+            }
+            ListNode node = new ListNode(total % 10); // 新建一个节点，用 total mod 10 初始化它的值，由 node 保存引用。
+            //> __view.begin("node").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).scalar("total", total).node("node", node).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "新建一个节点，用 total mod 10 初始化它的值，由 node 保存引用。" + "  " + "node = " + TraceBuilder.print(node));
+            node.next = head; // 将 node 的后继指向 head。
+            //> __view.begin("node").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).scalar("total", total).node("node", node).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 node 的后继指向 head。");
+            head = node; // 将 node 存入 head。
+            //> __view.begin("head").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).scalar("total", total).node("node", node).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 node 存入 head。" + "  " + "head = " + TraceBuilder.print(head));
+            carry = total / 10; // 将 total 除以 10 的整数商存入 carry。
+            //> __view.begin("carry").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).scalar("total", total).node("node", node).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 carry 的值是多少？", carry, "将 total 除以 10 的整数商存入 carry。").step(UPDATE_VARIABLE, "将 total 除以 10 的整数商存入 carry。" + "  " + "carry = " + TraceBuilder.print(carry));
+        }
+        a = reverseList(first); // 调用 reverseList，把本次返回值存到 a，供后面的步骤使用。
+        //> __view.begin("a").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "调用 reverseList，把本次返回值存到 a，供后面的步骤使用。" + "  " + "a = " + TraceBuilder.print(a));
+        b = reverseList(second); // 调用 reverseList，把本次返回值存到 b，供后面的步骤使用。
+        //> __view.begin("b").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "调用 reverseList，把本次返回值存到 b，供后面的步骤使用。" + "  " + "b = " + TraceBuilder.print(b));
+        //< __view.begin("").node("a", a).node("b", b).node("first", first).node("second", second).node("x", x).node("y", y).node("head", head).scalar("carry", carry).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "返回 head 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(head));
+        return head; // 返回 head 所指向的节点。
+    }
+
+    private ListNode reverseList(ListNode head) { // 调用 reverseList，这一层使用独立的参数 head。
+        //< t.enter("reverseList", String.valueOf(head)); __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_FUNCTION, "处理 reverseList 对应的子问题。");
+        ListNode prev = null; // 先让 prev 指向空，随后再连接到实际节点。
+        //> __view.begin("prev").node("head", head).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "先让 prev 指向空，随后再连接到实际节点。" + "  " + "prev = " + TraceBuilder.print(prev));
+        while (head != null) { // 只要 head 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 head 非空，就继续循环。每轮开始前重新判断。");
+            ListNode following = head.next; // 用 following 保存 head 的后继节点引用。
+            //> __view.begin("following").node("head", head).node("prev", prev).node("following", following).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "用 following 保存 head 的后继节点引用。" + "  " + "following = " + TraceBuilder.print(following));
+            head.next = prev; // 将 head 的后继指向 prev。
+            //> __view.begin("head").node("head", head).node("prev", prev).node("following", following).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 head 的后继指向 prev。");
+            prev = head; // 将 head 存入 prev。
+            //> __view.begin("prev").node("head", head).node("prev", prev).node("following", following).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 head 存入 prev。" + "  " + "prev = " + TraceBuilder.print(prev));
+            head = following; // 将 following 存入 head。
+            //> __view.begin("head").node("head", head).node("prev", prev).node("following", following).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 following 存入 head。" + "  " + "head = " + TraceBuilder.print(head));
+        }
+        //< __view.begin("").node("head", head).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().leave(prev).step(RETURN_FUNCTION, "本次调用的结果是 prev，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(prev));
+        return prev; // 本次调用的结果是 prev，将它交给调用方。
+    }

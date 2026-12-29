@@ -12,7 +12,8 @@ def collect(limit):
             return None
         if event == "line" and 0 < frame.f_lineno <= limit:
             events.append(frame.f_lineno)
-            if len(events) > 250_000:
+            # Dense lock and queen samples exceed 500,000 individual CPython lines.
+            if len(events) > 1_500_000:
                 raise RuntimeError("Too many events in an example")
         return trace
 

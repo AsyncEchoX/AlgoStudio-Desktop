@@ -14,7 +14,7 @@ $regBase="Software\AlgoStudioQA-$id"
 $reg="HKCU:\$regBase\Product"
 $sample=Join-Path $work 'fixture\AlgoStudio'
 $zip=Join-Path $work 'fixture.zip'
-$exe=Join-Path $work 'AlgoStudio-Setup-1.2.0-x64.exe'
+$exe=Join-Path $work 'AlgoStudio-Setup-1.3.0-x64.exe'
 $utf8=[Text.UTF8Encoding]::new($false)
 function Assert-Condition([bool]$Ok,[string]$Text) { if(!$Ok){throw $Text} }
 function Write-Fixture([string]$File,[string]$Text) {
@@ -43,12 +43,12 @@ internal static class Scope {
 Write-Fixture (Join-Path $tools 'Scope.cs') $testScope
 Write-Fixture $state 'simulated user data'
 Write-Fixture "$sample\app\AlgoStudio.cfg" 'app.mainclass=cn.algostudio.desktop.Launcher'
-foreach($n in @('AlgoStudio.exe','runtime\bin\java.exe','app\algo-desktop-1.2.0.jar','cpp\bin\g++.exe','cpp\bin\gdb.exe','cpp\bin\python.exe','cpp\algostudio-lessons.exe','guide.txt')){
+foreach($n in @('AlgoStudio.exe','runtime\bin\java.exe','app\algo-desktop-1.3.0.jar','cpp\bin\g++.exe','cpp\bin\gdb.exe','cpp\bin\python.exe','cpp\algostudio-lessons.exe','guide.txt')){
     Write-Fixture (Join-Path $sample $n) 'fixture'
 }
 & tar.exe -a -cf $zip -C (Join-Path $work 'fixture') AlgoStudio
 Assert-Condition ($LASTEXITCODE -eq 0) 'Could not create QA zip.'
-& (Join-Path $tools 'build.ps1') -Zip $zip -Version '1.2.0'
+& (Join-Path $tools 'build.ps1') -Zip $zip -Version '1.3.0'
 foreach($n in @('desktop','menu')){[void][IO.Directory]::CreateDirectory((Join-Path $work $n))}
 Invoke-Fixture $exe 0
 Assert-Condition (Test-Path -LiteralPath "$dest\Uninstall.exe") 'Fresh install failed.'
@@ -71,7 +71,7 @@ Assert-Condition ([IO.File]::ReadAllText("$dest\AlgoStudio.exe") -eq 'previous')
 Assert-Condition (!(Test-Path -LiteralPath $reg)) 'Test key should not exist.'
 foreach($n in @('desktop','menu')){[void][IO.Directory]::CreateDirectory((Join-Path $work $n))}
 Invoke-Fixture $exe 0
-Assert-Condition ((Get-ItemProperty -LiteralPath $reg).DisplayVersion -eq '1.2.0') 'No version in registry.'
+Assert-Condition ((Get-ItemProperty -LiteralPath $reg).DisplayVersion -eq '1.3.0') 'No version in registry.'
 $backup=@(Get-ChildItem -LiteralPath $programs -Directory -Filter 'AlgoStudio.previous-*')
 Assert-Condition ($backup.Count -eq 1) 'Missing previous installation.'
 Assert-Condition ([IO.File]::ReadAllText((Join-Path $backup[0].FullName 'user-file.txt')) -eq 'preserve me') 'Backup lost a file.'

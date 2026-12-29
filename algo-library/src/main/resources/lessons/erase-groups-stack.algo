@@ -1,0 +1,66 @@
+name=删除字符串中的所有相邻重复项 II · 字符段与计数栈
+topics=栈队列与堆,字符串
+scene=让一段字符刚好达到 k 次并消失，观察新暴露的栈顶能否与后续字符连成下一次消除。
+format=第一行输入字符串，第二行输入整数 k。空串写 ""。连续超过 k 个相同字符时每次只删 k 个。
+pre=栈顶保存最后一段的字符与连续次数。次数达到 k 时整段弹出，栈顶露出的旧字符还可能和后面新字符连成一段。
+idea=在栈里分开保存每一段的字符和数量。新字符与栈顶相同时增加计数，否则开启新段。计数恰好达到 k 就立刻弹出整段，最后按栈中记录拼回结果。
+proof=栈在读完每个前缀时都表示其无法继续消去的部分。增加一个新字符只会使栈顶达到删除条件，弹出后原先的前段可与后续字符自然接上。
+vars=stack 按段保留字符，counts 同步记录连续长度，pos 定位栈顶，凑满 k 个时整段一起出栈。
+invariant=栈在读完每个前缀时都表示其无法继续消去的部分。
+time=O(n)。每个字符只参与一次更新和一次可能的消除。
+space=O(n)。保存尚未消除的字符段。
+boundary=文本长度至多 64，仅包含小写字母，2 ≤ k ≤ 100。允许多轮连锁删除，返回不能再消去任何一组的结果。
+mistakes=弹出时字符与次数两列要一起删除。删除后的前一个字符段仍然可能和下一个输入字符合并。
+pitch=我把连续字符压成字符和数量的组合。计数达到 k 就删掉这一段，栈顶自然恢复为之前的结尾，后来的字符可以接着触发连锁反应。
+template=public String removeDuplicates(String text, int k) {\n    List<Character> stack = new ArrayList<>();\n    List<Integer> counts = new ArrayList<>();\n    for (char ch : text.toCharArray()) {\n        if (stack.size() > 0 && stack.getLast() == ch) {\n            int pos = counts.size() - 1;\n            counts.set(pos, counts.get(pos) + 1);\n        } else {\n            stack.add(ch);\n            counts.add(1);\n        }\n        if (counts.getLast() == k) {\n            stack.removeLast();\n            counts.removeLast();\n        }\n    }\n    StringBuilder out = new StringBuilder();\n    for (int i = 0; i < stack.size(); ++i) {\n        out.append(String.valueOf(stack.get(i)).repeat(counts.get(i)));\n    }\n    return out.toString();\n}
+lc=1209
+slug=remove-all-adjacent-duplicates-in-string-ii
+difficulty=2
+case=deeedbbcccbdaa|3 => aa
+case=pbbcggttciiippooaais|2 => ps
+case=abcd|2 => abcd
+case=aaaaa|2 => a
+case=abba|2 => ""
+case=""|3 => ""
+case=azxxzy|2 => ay
+run=String text = in.line(); int k = in.num(); in.check(0 <= text.length() && text.length() <= 64, "text 长度应在 0 到 64 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(2 <= k && k <= 100, "k 取值为 2 至 100。"); return s.removeDuplicates(text, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String removeDuplicates(String text, int k) { // 字符段与计数栈。在栈里分开保存每一段的字符和数量。新字符与栈顶相同时增加计数，否则开启新段。计数恰好达到 k 就立刻弹出整段，最后按栈中记录拼回结果。
+        //< __view.begin("").lane("text", STRING, text, "k", k).scalar("k", k).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "字符段与计数栈。在栈里分开保存每一段的字符和数量。新字符与栈顶相同时增加计数，否则开启新段。计数恰好达到 k 就立刻弹出整段，最后按栈中记录拼回结果。");
+        List<Character> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("text", STRING, text, "k", k).scalar("k", k).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        List<Integer> counts = new ArrayList<>(); // 建立空的 counts，按加入顺序保存元素。
+        //> __view.begin("counts").lane("text", STRING, text, "k", k).scalar("k", k).lane("stack", STACK, stack).lane("counts", ARRAY, counts).show().step(UPDATE_VARIABLE, "建立空的 counts，按加入顺序保存元素。");
+        for (char ch : text.toCharArray()) { // 依次读取 text 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("text", STRING, text, "k", k).scalar("k", k).lane("stack", STACK, stack).lane("counts", ARRAY, counts).scalar("ch", ch).show().step(READ, "依次读取 text 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            //< __view.begin("").lane("text", STRING, text, "k", k).scalar("k", k).lane("stack", STACK, stack).lane("counts", ARRAY, counts).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", stack.size() > 0 && stack.getLast() == ch, "若 stack 非空且 stack 的末项等于 ch，则令 pos = counts 的长度-1。").step(COMPARE, "若 stack 非空且 stack 的末项等于 ch，则令 pos = counts 的长度-1。" + "  " + "条件 = " + TraceBuilder.print(stack.size() > 0 && stack.getLast() == ch));
+            if (stack.size() > 0 && stack.getLast() == ch) { // 若 stack 非空且 stack 的末项等于 ch，则令 pos = counts 的长度-1。
+                int pos = counts.size() - 1; // 用 counts 的长度-1 计算新的 pos。
+                //> __view.begin("pos").lane("text", STRING, text, "k", k, "pos", pos).scalar("k", k).lane("stack", STACK, stack).lane("counts", ARRAY, counts).scalar("ch", ch).scalar("pos", pos).show().step(MOVE_POINTER, "用 counts 的长度-1 计算新的 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+                counts.set(pos, counts.get(pos) + 1); // 把 counts[pos] 的计数加 1。
+                //> __view.begin("counts").lane("text", STRING, text, "k", k, "pos", pos).scalar("k", k).lane("stack", STACK, stack).lane("counts", ARRAY, counts, "pos", pos).scalar("ch", ch).scalar("pos", pos).show().quiz("这一步 counts[pos] 会变成多少？", counts.get(pos), "把 counts[pos] 的计数加 1。").step(WRITE, "把 counts[pos] 的计数加 1。" + "  " + "counts[pos] = " + TraceBuilder.print(counts.get(pos)));
+            } else { // 条件不成立，处理另一种情况。
+                stack.add(ch); // 把 ch 压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").lane("text", STRING, text, "k", k).scalar("k", k).lane("stack", STACK, stack).lane("counts", ARRAY, counts).scalar("ch", ch).show().step(PUSH, "把 ch 压到 stack 末端，保留之前的元素。");
+                counts.add(1); // 把 1 追加到 counts 的末尾。
+                //> __view.begin("counts").lane("text", STRING, text, "k", k).scalar("k", k).lane("stack", STACK, stack).lane("counts", ARRAY, counts).scalar("ch", ch).show().step(WRITE, "把 1 追加到 counts 的末尾。");
+            }
+            //< __view.begin("").lane("text", STRING, text, "k", k).scalar("k", k).lane("stack", STACK, stack).lane("counts", ARRAY, counts).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", counts.getLast() == k, "若 counts 的末项等于 k，则移除 stack 的末项。").step(COMPARE, "若 counts 的末项等于 k，则移除 stack 的末项。" + "  " + "条件 = " + TraceBuilder.print(counts.getLast() == k));
+            if (counts.getLast() == k) { // 若 counts 的末项等于 k，则移除 stack 的末项。
+                stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                //> __view.begin("stack").lane("text", STRING, text, "k", k).scalar("k", k).lane("stack", STACK, stack).lane("counts", ARRAY, counts).scalar("ch", ch).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+                counts.removeLast(); // 移除 counts 的最后一项，之前的顺序保持不变。
+                //> __view.begin("counts").lane("text", STRING, text, "k", k).scalar("k", k).lane("stack", STACK, stack).lane("counts", ARRAY, counts).scalar("ch", ch).show().step(POP, "移除 counts 的最后一项，之前的顺序保持不变。");
+            }
+        }
+        StringBuilder out = new StringBuilder(); // 准备空的 out，依次收集符合要求的结果。
+        //> __view.begin("out").lane("text", STRING, text, "k", k).scalar("k", k).lane("stack", STACK, stack).lane("counts", ARRAY, counts).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "准备空的 out，依次收集符合要求的结果。");
+        for (int i = 0; i < stack.size(); ++i) { // 让 i 从 0 开始，按顺序访问 stack 的每个位置。
+        //> __view.begin("").lane("text", STRING, text, "k", k, "i", i).scalar("k", k).lane("stack", STACK, stack).lane("counts", ARRAY, counts).lane("out", RESULT, out).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 stack 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            out.append(String.valueOf(stack.get(i)).repeat(counts.get(i))); // 把当前项追加到 out 的末尾。
+            //> __view.begin("out").lane("text", STRING, text, "k", k, "i", i).scalar("k", k).lane("stack", STACK, stack, "i", i).lane("counts", ARRAY, counts, "i", i).lane("out", RESULT, out).scalar("i", i).show().step(WRITE, "把当前项追加到 out 的末尾。");
+        }
+        //< __view.begin("").lane("text", STRING, text, "k", k).scalar("k", k).lane("stack", STACK, stack).lane("counts", ARRAY, counts).lane("out", RESULT, out).show().step(RETURN_FUNCTION, "本次调用的结果是 out 拼接成的字符串，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(out.toString()));
+        return out.toString(); // 本次调用的结果是 out 拼接成的字符串，将它交给调用方。
+    }

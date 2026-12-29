@@ -1,0 +1,55 @@
+name=旋转数组的最小数字 · 比较中点与右端的二分
+topics=基础算法
+scene=让数组首尾有多个相同的最小值，观察每次缩去右端后区间里是否仍有一个最小值。
+format=输入一行整数，输出最小的值。旋转可以把数组末尾的一段整体搬到开头。
+pre=例如 2、2、2、0、1 中，把中点值与右端值比较，可知下降点在右边。若二者相等，需要缩小范围再判断。
+idea=比较中点值与右端点值。中点更大时最小值在其右方，较小时保留中点和左方，相等时只缩去一个右端点。
+proof=中点和右端相等时，即使右端是最小值，中点也保留了一个相同的候选。每次缩小后区间内仍至少有一个全局最小值。
+vars=mid 把 left 与 right 之间的候选拆开，比较中点和末端的值可判断旋转断点所在的一侧。
+invariant=中点和右端相等时，即使右端是最小值，中点也保留了一个相同的候选。
+time=平均 O(log n)，大量重复时最坏 O(n)。
+space=O(1)。只维护闭区间边界。
+boundary=1 至 64 项，绝对值不超过一百万。允许相同数值出现在旋转点两侧。全相等时最小值可位于任意下标。
+mistakes=相等时无法可靠排除半段，只能安全去掉一个重复位置。中点较小时不能把中点也丢掉。
+pitch=我用右边界作为参照。大小关系明确时舍弃一半，相同则只缩短一格，因为中点和右端可能分处断点两边。
+template=public int findMin(int[] nums) {\n    int left = 0;\n    int right = nums.length - 1;\n    while (left < right) {\n        int mid = left + (right - left) / 2;\n        if (nums[mid] > nums[right]) {\n            left = mid + 1;\n        } else {\n            if (nums[mid] < nums[right]) {\n                right = mid;\n            } else {\n                right -= 1;\n            }\n        }\n    }\n    return nums[left];\n}
+lc=128
+slug=xuan-zhuan-shu-zu-de-zui-xiao-shu-zi-lcof
+difficulty=1
+case=2 2 2 0 1 => 0
+case=1 3 5 => 1
+case=10 1 10 10 10 => 1
+case=2 2 2 => 2
+case=8 => 8
+case=3 4 5 1 2 => 1
+run=int[] nums = in.ints(); in.check(1 <= nums.length && nums.length <= 64, "nums 长度应在 1 到 64 之间。"); for (int item : nums) {     in.check(-1000000 <= item && item <= 1000000, "nums 每个值应在 -1000000 至 1000000 之间。"); } int drops = 0; for (int iIn = 0; iIn < nums.length; ++iIn) {     if (nums[iIn] > nums[(iIn + 1) % nums.length]) {         drops += 1;     } } in.check(drops <= 1, "输入必须由非递减数组旋转得到。"); return s.findMin(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findMin(int[] nums) { // 比较中点与右端的二分。比较中点值与右端点值。中点更大时最小值在其右方，较小时保留中点和左方，相等时只缩去一个右端点。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "比较中点与右端的二分。比较中点值与右端点值。中点更大时最小值在其右方，较小时保留中点和左方，相等时只缩去一个右端点。");
+        int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+        //> __view.begin("left").lane("nums", ARRAY, nums, "left", left).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+        int right = nums.length - 1; // 用 nums 的长度-1 计算新的 right。
+        //> __view.begin("right").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "用 nums 的长度-1 计算新的 right。" + "  " + "right = " + TraceBuilder.print(right));
+        while (left < right) { // 只要 left < right，就计算新的中点，进一步缩小查找范围。
+        //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).show().step(ENTER_LOOP, "只要 left < right，就计算新的中点，进一步缩小查找范围。");
+            int mid = left + (right - left) / 2; // 左端点加上两端差值的一半，向下取整得到中点 mid。
+            //> __view.begin("mid").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "左端点加上两端差值的一半，向下取整得到中点 mid。").step(UPDATE_VARIABLE, "左端点加上两端差值的一半，向下取整得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+            //< __view.begin("").lane("nums", ARRAY, nums, "mid", mid, "right", right, "left", left).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", nums[mid] > nums[right], "若 nums[mid] > nums[right]，则排除中点及其左侧。").step(COMPARE, "若 nums[mid] > nums[right]，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(nums[mid] > nums[right]));
+            if (nums[mid] > nums[right]) { // 若 nums[mid] > nums[right]，则排除中点及其左侧。
+                left = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                //> __view.begin("left").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "left = " + TraceBuilder.print(left));
+            } else { // 条件不成立，处理另一种情况。
+                //< __view.begin("").lane("nums", ARRAY, nums, "mid", mid, "right", right, "left", left).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", nums[mid] < nums[right], "若 nums[mid] < nums[right]，则把右界移到 mid。").step(COMPARE, "若 nums[mid] < nums[right]，则把右界移到 mid。" + "  " + "条件 = " + TraceBuilder.print(nums[mid] < nums[right]));
+                if (nums[mid] < nums[right]) { // 若 nums[mid] < nums[right]，则把右界移到 mid。
+                    right = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                    //> __view.begin("right").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "right = " + TraceBuilder.print(right));
+                } else { // 条件不成立，处理另一种情况。
+                    right -= 1; // 中点仍保留一个与右端相同的候选值。
+                    //> __view.begin("right").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "中点仍保留一个与右端相同的候选值。" + "  " + "right = " + TraceBuilder.print(right));
+                }
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).show().step(RETURN_FUNCTION, "读取 nums[left] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(nums[left]));
+        return nums[left]; // 读取 nums[left] 作为这次调用的结果。
+    }

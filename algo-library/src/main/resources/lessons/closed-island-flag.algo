@@ -1,0 +1,95 @@
+name=统计封闭岛屿的数目 · 逐岛广搜检查边界
+topics=图论,递归与回溯
+scene=让搜索从岛的内部开始，跟踪首次碰到边界后还要继续访问哪些格子。
+format=输入一行矩阵，列用空格分开，行用分号分开。输出封闭岛屿数。注意本题用零表示陆地。
+pre=每发现一块新陆地就遍历整座岛。只要其中有一格落在最外圈，这个连通块就不能计入封闭岛屿。
+idea=每当扫描到一块未访问陆地就进行广搜。先假定这座岛封闭，遍历中若任何格子处于边界就把标记改成否。整座岛访问完成后再决定是否计数。
+proof=搜索会且只会遍历同一座岛的全部格子，因此边界标记可以准确说明是否有陆地与外界相连。每次搜索开始时起点还没有被别的岛访问。
+vars=queue 遍历同一座岛的各个位置，closed 一旦发现岛上有格子接触边界就取消，count 只接纳通过检查的岛。
+invariant=搜索会且只会遍历同一座岛的全部格子，因此边界标记可以准确说明是否有陆地与外界相连。
+time=O(mn)。陆地格最多进入队列一次。
+space=O(mn)。队列和当前岛的访问标记。
+boundary=行数和列数都在 1 至 7 之间。只允许上下左右连通，斜角接触不连通。触及边界的整座岛都不能计入。
+mistakes=确认某一格接触边界后也要走完同一座岛，否则剩余部分会被当成另一座岛重新计数。
+pitch=我按岛逐个判定，在广搜中记录是否曾经触边。即使已经确定它开放，也要把同一座岛全部标记，避免之后重复启动。
+template=public int closedIsland(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[] dirs = new int[]{1, 0, -1, 0, 1};\n    int count = 0;\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            if (grid[r][c] != 0) {\n                continue;\n            }\n            boolean closed = true;\n            Deque<Integer> queue = new ArrayDeque<>();\n            queue.add(r * n + c);\n            grid[r][c] = 1;\n            while (queue.size() > 0) {\n                int pos = queue.getFirst();\n                queue.removeFirst();\n                int x = pos / n;\n                int y = pos % n;\n                if (x == 0 || y == 0 || x == m - 1 || y == n - 1) {\n                    closed = false;\n                }\n                for (int d = 0; d < 4; ++d) {\n                    int nr = x + dirs[d];\n                    int nc = y + dirs[d + 1];\n                    if ((0 <= nr && nr < m) && (0 <= nc && nc < n) && grid[nr][nc] == 0) {\n                        grid[nr][nc] = 1;\n                        queue.add(nr * n + nc);\n                    }\n                }\n            }\n            if (closed) {\n                count += 1;\n            }\n        }\n    }\n    return count;\n}
+lc=1254
+slug=number-of-closed-islands
+difficulty=2
+case=1 1 1;1 0 1;1 1 1 => 1
+case=0 0 0;0 0 0;0 0 0 => 0
+case=1 1 1 1 1;1 0 1 0 1;1 1 1 1 1 => 2
+case=1 0 1;1 0 1;1 1 1 => 0
+case=0 => 0
+case=1 1 1;1 1 1 => 0
+case=0 1 1;1 0 1;1 1 0 => 1
+run=int[][] grid = in.grid(); in.check(1 <= grid.length && grid.length <= 7, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 7, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(0 <= cell && cell <= 1, "请检查矩阵中的值。");     } } return s.closedIsland(grid);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int closedIsland(int[][] grid) { // 逐岛广搜检查边界。每当扫描到一块未访问陆地就进行广搜。先假定这座岛封闭，遍历中若任何格子处于边界就把标记改成否。整座岛访问完成后再决定是否计数。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "逐岛广搜检查边界。每当扫描到一块未访问陆地就进行广搜。先假定这座岛封闭，遍历中若任何格子处于边界就把标记改成否。整座岛访问完成后再决定是否计数。");
+        int m = grid.length; // 记录矩阵的行数 m，用它限制纵向下标。
+        //> __view.begin("m").grid("grid", grid).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "记录矩阵的行数 m，用它限制纵向下标。").step(UPDATE_VARIABLE, "记录矩阵的行数 m，用它限制纵向下标。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = grid[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("grid", grid).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] dirs = new int[]{1, 0, -1, 0, 1}; // 准备 dirs，保存后续步骤需要的中间状态。
+        //> __view.begin("dirs").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).show().step(UPDATE_VARIABLE, "准备 dirs，保存后续步骤需要的中间状态。");
+        int count = 0; // 将 count 置为 0，从这个基准开始统计。
+        //> __view.begin("count").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).show().step(UPDATE_VARIABLE, "将 count 置为 0，从这个基准开始统计。" + "  " + "count = " + TraceBuilder.print(count));
+        for (int r = 0; r < m; ++r) { // r 从 0 开始逐一递增，取值范围是 [0, m)。
+        //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).show().step(READ, "r 从 0 开始逐一递增，取值范围是 [0, m)。" + "  " + "r = " + TraceBuilder.print(r));
+            for (int c = 0; c < n; ++c) { // c 从 0 开始逐一递增，取值范围是 [0, n)。
+            //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).show().step(READ, "c 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "c = " + TraceBuilder.print(c));
+                //< __view.begin("").grid("grid", grid, r, c).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", grid[r][c] != 0, "若 grid[r][c] 不等于 0，则跳过本轮剩余操作。").step(COMPARE, "若 grid[r][c] 不等于 0，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(grid[r][c] != 0));
+                if (grid[r][c] != 0) { // 若 grid[r][c] 不等于 0，则跳过本轮剩余操作。
+                    //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).show().step(PRUNE, "grid[r][c] 不等于 0，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // grid[r][c] 不等于 0，从下一轮继续，不处理本轮余下的语句。
+                }
+                boolean closed = true; // 令 closed 取值真。
+                //> __view.begin("closed").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).show().step(UPDATE_VARIABLE, "令 closed 取值真。" + "  " + "closed = " + TraceBuilder.print(closed));
+                Deque<Integer> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+                //> __view.begin("queue").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+                queue.add(r * n + c); // 把 r×n+c 放到 queue 队尾，等待后续处理。
+                //> __view.begin("queue").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).show().step(WRITE, "把 r×n+c 放到 queue 队尾，等待后续处理。");
+                grid[r][c] = 1; // 将 1 写入 grid[r][c]，只改动这个位置。
+                //> __view.begin("grid").grid("grid", grid, r, c).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).show().quiz("这一步 grid[r][c] 会变成多少？", grid[r][c], "将 1 写入 grid[r][c]，只改动这个位置。").step(WRITE, "将 1 写入 grid[r][c]，只改动这个位置。" + "  " + "grid[r][c] = " + TraceBuilder.print(grid[r][c]));
+                while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+                //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+                    int pos = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 pos。
+                    //> __view.begin("pos").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).scalar("pos", pos).show().step(MOVE_POINTER, "读取 queue[0]，把这个位置的值保存到 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+                    queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+                    //> __view.begin("queue").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).scalar("pos", pos).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+                    int x = pos / n; // 将 pos 除以 n 的整数商存入 x。
+                    //> __view.begin("x").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "将 pos 除以 n 的整数商存入 x。").step(UPDATE_VARIABLE, "将 pos 除以 n 的整数商存入 x。" + "  " + "x = " + TraceBuilder.print(x));
+                    int y = pos % n; // 求 pos 除以 n 的余数，存入 y。
+                    //> __view.begin("y").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("x", x).scalar("y", y).show().quiz("这一步 y 的值是多少？", y, "求 pos 除以 n 的余数，存入 y。").step(UPDATE_VARIABLE, "求 pos 除以 n 的余数，存入 y。" + "  " + "y = " + TraceBuilder.print(y));
+                    //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("x", x).scalar("y", y).show().quiz("当前条件成立吗？（是/否）", x == 0 || y == 0 || x == m - 1 || y == n - 1, "若 x 等于 0 或 y 等于 0 或 x 等于 m-1 或 y 等于 n-1，则把 closed 标记为假。").step(COMPARE, "若 x 等于 0 或 y 等于 0 或 x 等于 m-1 或 y 等于 n-1，则把 closed 标记为假。" + "  " + "条件 = " + TraceBuilder.print(x == 0 || y == 0 || x == m - 1 || y == n - 1));
+                    if (x == 0 || y == 0 || x == m - 1 || y == n - 1) { // 若 x 等于 0 或 y 等于 0 或 x 等于 m-1 或 y 等于 n-1，则把 closed 标记为假。
+                        closed = false; // 令 closed 取值假。
+                        //> __view.begin("closed").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("x", x).scalar("y", y).show().step(UPDATE_VARIABLE, "令 closed 取值假。" + "  " + "closed = " + TraceBuilder.print(closed));
+                    }
+                    for (int d = 0; d < 4; ++d) { // d 从 0 开始逐一递增，取值范围是 [0, 4)。
+                    //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("x", x).scalar("y", y).scalar("d", d).show().step(READ, "d 从 0 开始逐一递增，取值范围是 [0, 4)。" + "  " + "d = " + TraceBuilder.print(d));
+                        int nr = x + dirs[d]; // 用 x+dirs[d] 计算新的 nr。
+                        //> __view.begin("nr").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs, "d", d).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("x", x).scalar("y", y).scalar("d", d).scalar("nr", nr).show().quiz("这一步 nr 的值是多少？", nr, "用 x+dirs[d] 计算新的 nr。").step(UPDATE_VARIABLE, "用 x+dirs[d] 计算新的 nr。" + "  " + "nr = " + TraceBuilder.print(nr));
+                        int nc = y + dirs[d + 1]; // 用 y+dirs[d+1] 计算新的 nc。
+                        //> __view.begin("nc").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs, "d + 1", d + 1).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("x", x).scalar("y", y).scalar("d", d).scalar("nr", nr).scalar("nc", nc).show().quiz("这一步 nc 的值是多少？", nc, "用 y+dirs[d+1] 计算新的 nc。").step(UPDATE_VARIABLE, "用 y+dirs[d+1] 计算新的 nc。" + "  " + "nc = " + TraceBuilder.print(nc));
+                        //< __view.begin("").grid("grid", grid, nr, nc).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("x", x).scalar("y", y).scalar("d", d).scalar("nr", nr).scalar("nc", nc).show().quiz("当前条件成立吗？（是/否）", (0 <= nr && nr < m) && (0 <= nc && nc < n) && grid[nr][nc] == 0, "条件成立时，令 grid[nr][nc] = 1。").step(COMPARE, "条件成立时，令 grid[nr][nc] = 1。" + "  " + "条件 = " + TraceBuilder.print((0 <= nr && nr < m) && (0 <= nc && nc < n) && grid[nr][nc] == 0));
+                        if ((0 <= nr && nr < m) && (0 <= nc && nc < n) && grid[nr][nc] == 0) { // 条件成立时，令 grid[nr][nc] = 1。
+                            grid[nr][nc] = 1; // 将 1 写入 grid[nr][nc]，只改动这个位置。
+                            //> __view.begin("grid").grid("grid", grid, nr, nc).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("x", x).scalar("y", y).scalar("d", d).scalar("nr", nr).scalar("nc", nc).show().quiz("这一步 grid[nr][nc] 会变成多少？", grid[nr][nc], "将 1 写入 grid[nr][nc]，只改动这个位置。").step(WRITE, "将 1 写入 grid[nr][nc]，只改动这个位置。" + "  " + "grid[nr][nc] = " + TraceBuilder.print(grid[nr][nc]));
+                            queue.add(nr * n + nc); // 把 nr×n+nc 放到 queue 队尾，等待后续处理。
+                            //> __view.begin("queue").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("x", x).scalar("y", y).scalar("d", d).scalar("nr", nr).scalar("nc", nc).show().step(WRITE, "把 nr×n+nc 放到 queue 队尾，等待后续处理。");
+                        }
+                    }
+                }
+                //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).show().quiz("当前条件成立吗？（是/否）", closed, "若 closed 为真，则把 1 加到 count。").step(COMPARE, "若 closed 为真，则把 1 加到 count。" + "  " + "条件 = " + TraceBuilder.print(closed));
+                if (closed) { // 若 closed 为真，则把 1 加到 count。
+                    count += 1; // 把 count 的计数加 1。
+                    //> __view.begin("count").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).scalar("closed", closed).lane("queue", QUEUE, queue).show().quiz("这一步 count 的值是多少？", count, "把 count 的计数加 1。").step(UPDATE_VARIABLE, "把 count 的计数加 1。" + "  " + "count = " + TraceBuilder.print(count));
+                }
+            }
+        }
+        //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).show().step(RETURN_FUNCTION, "返回累积得到的 count。" + "  " + "返回值 = " + TraceBuilder.print(count));
+        return count; // 返回累积得到的 count。
+    }

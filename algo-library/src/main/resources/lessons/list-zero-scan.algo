@@ -1,0 +1,70 @@
+name=从链表中删去总和值为零的连续节点 · 逐起点扫描最远零和终点
+topics=链表,哈希表
+scene=从头节点起依次计算区间和，标出它多次回到零时最终会用哪一个断点。
+format=输入一行按链表顺序排列的整数，空表写 []。输出处理后仍然可达的节点值序列。
+pre=从同一个前驱出发，若多次累加到零，最后一次对应最长可删段。删除后还要从新连接处继续检查。
+idea=从当前前驱的后继出发向后求和，记录每次累计为零的终点。扫描完后，跳过直到最远终点的所有节点，再处理下一个留下的节点。
+proof=固定起点时每个累计值恰好表示一个从该点开始的区间和。去掉最长零和段后，若剩余首项还能开出零和段，说明刚才找到的终点并非最远。
+vars=prev 是待检查区间的前驱，scan 逐项向后累加 total，end 保留最后一次和为零时的节点。
+invariant=固定起点时每个累计值恰好表示一个从该点开始的区间和。
+time=O(n²)。每个保留下来的节点最多扫描一遍后缀。
+space=O(1)。只用链表指针和累计值。
+boundary=最多 40 个节点，值的绝对值至多一百万。删除后保留其余节点原有顺序，允许最终为空表。
+mistakes=要继续扫描到尾部才能知道最远位置。链表头部也可能被删，所以同样使用哨兵。
+pitch=我在每个前驱之后扫描所有可能终点，只保留最远的零和终点。一次跳过整段后继续处理余链，适合直接核对删除过程。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode removeZeroSumSublists(ListNode head) {\n    ListNode dummy = new ListNode(0);\n    dummy.next = head;\n    ListNode prev = dummy;\n    while (prev != null) {\n        int total = 0;\n        ListNode end = prev;\n        ListNode scan = prev.next;\n        while (scan != null) {\n            total += scan.val;\n            if (total == 0) {\n                end = scan;\n            }\n            scan = scan.next;\n        }\n        prev.next = end.next;\n        prev = prev.next;\n    }\n    return dummy.next;\n}
+lc=1171
+slug=remove-zero-sum-consecutive-nodes-from-linked-list
+difficulty=2
+case=1 2 -3 3 1 => [3, 1]
+case=1 2 3 -3 4 => [1, 2, 4]
+case=1 2 3 -3 -2 => [1]
+case=0 0 0 => []
+case=[] => []
+case=2 -2 3 -3 5 => [5]
+case=1 -1 1 -1 2 => [2]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } Solution.ListNode scanIn = head; int sizeIn = 0; while (scanIn != null) {     sizeIn += 1;     in.check(sizeIn <= 40 && (-1000000 <= scanIn.val && scanIn.val <= 1000000), "链表至多 40 个节点，数值绝对值不超过一百万。");     scanIn = scanIn.next; } var nodeOut = s.removeZeroSumSublists(head); List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode removeZeroSumSublists(ListNode head) { // 逐起点扫描最远零和终点。从当前前驱的后继出发向后求和，记录每次累计为零的终点。扫描完后，跳过直到最远终点的所有节点，再处理下一个留下的节点。
+        //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "逐起点扫描最远零和终点。从当前前驱的后继出发向后求和，记录每次累计为零的终点。扫描完后，跳过直到最远终点的所有节点，再处理下一个留下的节点。");
+        ListNode dummy = new ListNode(0); // 新建一个节点，用 0 初始化它的值，由 dummy 保存引用。
+        //> __view.begin("dummy").node("head", head).node("dummy", dummy).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "新建一个节点，用 0 初始化它的值，由 dummy 保存引用。" + "  " + "dummy = " + TraceBuilder.print(dummy));
+        dummy.next = head; // 将 dummy 的后继指向 head。
+        //> __view.begin("dummy").node("head", head).node("dummy", dummy).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 dummy 的后继指向 head。");
+        ListNode prev = dummy; // 将 dummy 存入 prev。
+        //> __view.begin("prev").node("head", head).node("dummy", dummy).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 dummy 存入 prev。" + "  " + "prev = " + TraceBuilder.print(prev));
+        while (prev != null) { // 只要 prev 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).node("dummy", dummy).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 prev 非空，就继续循环。每轮开始前重新判断。");
+            int total = 0; // 将 total 置为 0，从这个基准开始统计。
+            //> __view.begin("total").node("head", head).node("dummy", dummy).node("prev", prev).scalar("total", total).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+            ListNode end = prev; // 将 prev 存入 end。
+            //> __view.begin("end").node("head", head).node("dummy", dummy).node("prev", prev).scalar("total", total).node("end", end).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 prev 存入 end。" + "  " + "end = " + TraceBuilder.print(end));
+            ListNode scan = prev.next; // 用 scan 保存 prev 的后继节点引用。
+            //> __view.begin("scan").node("head", head).node("dummy", dummy).node("prev", prev).scalar("total", total).node("end", end).node("scan", scan).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "用 scan 保存 prev 的后继节点引用。" + "  " + "scan = " + TraceBuilder.print(scan));
+            while (scan != null) { // 只要 scan 非空，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").node("head", head).node("dummy", dummy).node("prev", prev).scalar("total", total).node("end", end).node("scan", scan).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 scan 非空，就继续循环。每轮开始前重新判断。");
+                total += scan.val; // 将 scan 当前节点的值加入 total。
+                //> __view.begin("total").node("head", head).node("dummy", dummy).node("prev", prev).scalar("total", total).node("end", end).node("scan", scan).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 total 的值是多少？", total, "将 scan 当前节点的值加入 total。").step(UPDATE_VARIABLE, "将 scan 当前节点的值加入 total。" + "  " + "total = " + TraceBuilder.print(total));
+                //< __view.begin("").node("head", head).node("dummy", dummy).node("prev", prev).scalar("total", total).node("end", end).node("scan", scan).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前条件成立吗？（是/否）", total == 0, "若 total 等于 0，则令 end = scan。").step(COMPARE, "若 total 等于 0，则令 end = scan。" + "  " + "条件 = " + TraceBuilder.print(total == 0));
+                if (total == 0) { // 若 total 等于 0，则令 end = scan。
+                    end = scan; // 将 scan 存入 end。
+                    //> __view.begin("end").node("head", head).node("dummy", dummy).node("prev", prev).scalar("total", total).node("end", end).node("scan", scan).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 scan 存入 end。" + "  " + "end = " + TraceBuilder.print(end));
+                }
+                scan = scan.next; // 沿 next 连接移动，让 scan 指向原位置的后继节点。
+                //> __view.begin("scan").node("head", head).node("dummy", dummy).node("prev", prev).scalar("total", total).node("end", end).node("scan", scan).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 scan 指向原位置的后继节点。" + "  " + "scan = " + TraceBuilder.print(scan));
+            }
+            prev.next = end.next; // 让 prev 接到 end 的后继，移除中间和为零的一段。
+            //> __view.begin("prev").node("head", head).node("dummy", dummy).node("prev", prev).scalar("total", total).node("end", end).node("scan", scan).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "让 prev 接到 end 的后继，移除中间和为零的一段。");
+            prev = prev.next; // 沿 next 连接移动，让 prev 指向原位置的后继节点。
+            //> __view.begin("prev").node("head", head).node("dummy", dummy).node("prev", prev).scalar("total", total).node("end", end).node("scan", scan).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 prev 指向原位置的后继节点。" + "  " + "prev = " + TraceBuilder.print(prev));
+        }
+        //< __view.begin("").node("head", head).node("dummy", dummy).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "跳过哨兵 dummy，返回它后面的实际首节点。" + "  " + "返回值 = " + TraceBuilder.print(dummy.next));
+        return dummy.next; // 跳过哨兵 dummy，返回它后面的实际首节点。
+    }

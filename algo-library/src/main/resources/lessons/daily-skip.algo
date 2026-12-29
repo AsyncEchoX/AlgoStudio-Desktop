@@ -1,0 +1,57 @@
+name=每日温度 · 沿等待天数向后跳
+topics=栈队列与堆
+scene=在一次跨过多天的跳转前暂停，找出被跳过的每一天能被排除的理由。
+format=一行整数温度，输出每天等待下一个严格更暖日的天数。等不到时填 0。
+pre=从右向左看温度 70、68、69、72。已知 68 要等一天，站在 70 这天就能沿着这个距离跳到 69。
+idea=从最后一天往前算，后面的等待天数已经确定。候选日不够热时，直接跳到它的下一个更暖日。
+proof=候选日和它的下一次升温之间，没有比候选日更热的日期。不够热的候选日因此可以连同这段一起排除。
+vars=i 是正在求解的日期，j 是候选日。ans[j] 记录从候选日再等几天，跳转后要重新比较 temps 中的温度。
+invariant=候选日和它的下一次升温之间，没有比候选日更热的日期。
+time=O(n)。逆序扫描，跳过的候选日会退出有效候选链。
+space=O(1)。复用输出数组保存下一跳。
+boundary=一行输入 0～128 个 32 位整数，每项表示一天的温度，允许负温和连续同温。空数组写 []，结果也为 []。
+mistakes=等待值为零表示后方不再升温，此时继续加零会死循环。
+pitch=我从后往前填答案。某天还不够暖时，它等到升温之前的那些天也不可能满足今天，已经算过的等待距离就能直接拿来跳。
+template=public int[] dailyTemperatures(int[] temps) {\n    int n = temps.length;\n    int[] ans = new int[n];\n    for (int i = n - 2; i > -1; --i) {\n        int j = i + 1;\n        while (j < n && temps[j] <= temps[i]) {\n            if (ans[j] == 0) {\n                j = n;\n                break;\n            }\n            j += ans[j];\n        }\n        if (j < n) {\n            ans[i] = j - i;\n        }\n    }\n    return ans;\n}
+lc=739
+slug=daily-temperatures
+difficulty=2
+case=73 74 75 71 69 72 76 73 => [1, 1, 4, 2, 1, 1, 0, 0]
+case=70 70 71 => [2, 1, 0]
+case=3 2 1 => [0, 0, 0]
+case=[] => []
+case=-1 0 => [1, 0]
+run=int[] temps = in.ints(); return s.dailyTemperatures(temps);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] dailyTemperatures(int[] temps) { // 沿等待天数向后跳。从最后一天往前算，后面的等待天数已经确定。候选日不够热时，直接跳到它的下一个更暖日。
+        //< __view.begin("").lane("temps", ARRAY, temps).show().quiz("开始时 temps 的长度是多少？", temps.length, "先从输入确认 temps 的范围，首个下标为 0。").step(START, "沿等待天数向后跳。从最后一天往前算，后面的等待天数已经确定。候选日不够热时，直接跳到它的下一个更暖日。");
+        int n = temps.length; // 用 n 记录 temps 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("temps", ARRAY, temps).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 temps 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 temps 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] ans = new int[n]; // 为 ans 分配 n 个位置，初值均为 0。
+        //> __view.begin("ans").lane("temps", ARRAY, temps).scalar("n", n).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "为 ans 分配 n 个位置，初值均为 0。");
+        for (int i = n - 2; i > -1; --i) { // 让右侧的答案先准备好。
+        //> __view.begin("").lane("temps", ARRAY, temps, "i", i).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).show().step(READ, "让右侧的答案先准备好。" + "  " + "i = " + TraceBuilder.print(i));
+            int j = i + 1; // 用 i+1 计算新的 j。
+            //> __view.begin("j").lane("temps", ARRAY, temps, "i", i, "j", j).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "用 i+1 计算新的 j。" + "  " + "j = " + TraceBuilder.print(j));
+            while (j < n && temps[j] <= temps[i]) { // 相等的气温也不能结束等待。
+            //> __view.begin("").lane("temps", ARRAY, temps, "j", j, "i", i).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).show().step(ENTER_LOOP, "相等的气温也不能结束等待。");
+                //< __view.begin("").lane("temps", ARRAY, temps, "i", i, "j", j).scalar("n", n).lane("ans", RESULT, ans, "j", j).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", ans[j] == 0, "若 ans[j] 等于 0，则令 j = n。").step(COMPARE, "若 ans[j] 等于 0，则令 j = n。" + "  " + "条件 = " + TraceBuilder.print(ans[j] == 0));
+                if (ans[j] == 0) { // 若 ans[j] 等于 0，则令 j = n。
+                    j = n; // 右侧已没有更暖的日期。
+                    //> __view.begin("j").lane("temps", ARRAY, temps, "i", i, "j", j).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "右侧已没有更暖的日期。" + "  " + "j = " + TraceBuilder.print(j));
+                    //< __view.begin("").lane("temps", ARRAY, temps, "i", i, "j", j).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).show().step(PRUNE, "已确定停止位置，结束本层循环。");
+                    break; // 已确定停止位置，结束本层循环。
+                }
+                j += ans[j]; // 跨过候选日之后所有不比它热的天。
+                //> __view.begin("j").lane("temps", ARRAY, temps, "i", i, "j", j).scalar("n", n).lane("ans", RESULT, ans, "j", j).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "跨过候选日之后所有不比它热的天。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+            //< __view.begin("").lane("temps", ARRAY, temps, "i", i, "j", j).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", j < n, "若 j < n，则令 ans[i] = j-i。").step(COMPARE, "若 j < n，则令 ans[i] = j-i。" + "  " + "条件 = " + TraceBuilder.print(j < n));
+            if (j < n) { // 若 j < n，则令 ans[i] = j-i。
+                ans[i] = j - i; // 用两个日期的距离记录等待天数。
+                //> __view.begin("ans").lane("temps", ARRAY, temps, "i", i, "j", j).scalar("n", n).lane("ans", RESULT, ans, "i", i).scalar("i", i).scalar("j", j).show().quiz("这一步 ans[i] 会变成多少？", ans[i], "用两个日期的距离记录等待天数。").step(WRITE, "用两个日期的距离记录等待天数。" + "  " + "ans[i] = " + TraceBuilder.print(ans[i]));
+            }
+        }
+        //< __view.begin("").lane("temps", ARRAY, temps).scalar("n", n).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

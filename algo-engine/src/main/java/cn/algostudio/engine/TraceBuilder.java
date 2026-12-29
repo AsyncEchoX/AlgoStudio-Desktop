@@ -247,10 +247,44 @@ public final class TraceBuilder {
         finished=true;
         return new History(List.copyOf(frames),result);
     }
-    public static String print(Object v) {
-        if(v==null || !v.getClass().isArray()) return String.valueOf(v);
-        String text=Arrays.deepToString(new Object[]{v});
+    /** Arrays inside heaps, queues or maps are values too. Never expose the VM identity of a coordinate. */
+    public static String print(Object value) {
+        if (value==null) return "null";
+        if (value instanceof Collection<?> || value instanceof Map<?,?> ||
+                value instanceof Map.Entry<?,?> || value instanceof Object[]) {
+            StringBuilder text=new StringBuilder();
+            appendValue(text,value,new IdentityHashMap<>());
+            return text.toString();
+        }
+        if (!value.getClass().isArray()) return String.valueOf(value);
+        String text=Arrays.deepToString(new Object[]{value});
         return text.substring(1,text.length()-1);
+    }
+    private static void appendValue(StringBuilder out,Object value,IdentityHashMap<Object,Boolean> path) {
+        if (!(value instanceof Collection<?> || value instanceof Map<?,?> ||
+                value instanceof Map.Entry<?,?> || value instanceof Object[])) {
+            out.append(print(value));
+            return;
+        }
+        if (path.put(value,true)!=null) {out.append("…");return;}
+        if (value instanceof Map.Entry<?,?> e) {
+            appendValue(out,e.getKey(),path);
+            out.append('=');
+            appendValue(out,e.getValue(),path);
+        } else {
+            boolean map=value instanceof Map<?,?>;
+            Iterable<?> items=value instanceof Map<?,?> m ? m.entrySet() :
+                    value instanceof Object[] a ? Arrays.asList(a) : (Collection<?>)value;
+            out.append(map?'{':'[');
+            boolean first=true;
+            for(Object item:items) {
+                if(!first)out.append(", ");
+                appendValue(out,item,path);
+                first=false;
+            }
+            out.append(map?'}':']');
+        }
+        path.remove(value);
     }
     private static String shorten(String s,int n) { return s.length()<=n?s:s.substring(0,n)+"…"; }
     private record History(List<Frame> frames,String result) implements Trace {

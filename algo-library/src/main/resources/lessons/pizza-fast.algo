@@ -1,0 +1,104 @@
+name=切披萨的方案数 · 首个可切位置与后缀和优化
+topics=动态规划
+scene=找到一片左上角没有苹果的区域，标出第一次可以横切的位置，核对后面哪些切口能合并计数。
+format=第一行输入由空格分隔的各行字符，第二行输入份数 k。输出不同切割方案数。
+pre=切出的一块至少要含一个苹果。固定左上角后，能送出的横切位置从第一个可行位置开始连续出现，可用后缀和批量求和。
+idea=从右下角倒推每个起点的首个可横切位置和可竖切位置。合法切口在同一方向形成连续后缀，用上一层的行列后缀和直接得到两类贡献。
+proof=切走的区域只会随着切口移动而扩大。一旦出现苹果，更远的切口也可送出这一份。余下部分是否可行已经由上一层的方案数保证。
+vars=firstRow 和 firstCol 给出能切走苹果的首个界限，down 与 across 汇总两种切法，parts 标明当前份数。
+invariant=切走的区域只会随着切口移动而扩大。
+time=O(kmn)。每层只需两次二维扫描。
+space=O(mn)。预处理首个合法切口，滚动维护方案数。
+boundary=行列均为 1 到 7，分成 1 至 7 份。每次都保留右下角所在的部分继续切，切割的先后顺序也计入方案。
+mistakes=首个可切位置是遇到首个含苹果的行或列之后一格。最外边界没有剩余区域，补零行和零列可以统一处理。
+pitch=同一方向上，交出的部分一旦含苹果，再往后切也满足这个条件。我找到第一个合格切口，再用上一层的后缀和一次汇总其余分法。
+template=public int ways(char[][] pizza, int k) {\n    int m = pizza.length;\n    int n = pizza[0].length;\n    int mod = 1000000007;\n    int[][] firstRow = new int[m + 1][n + 1];\n    int[][] firstCol = new int[m + 1][n + 1];\n    int[][] dp = new int[m][n];\n    for (int i = m - 1; i > -1; --i) {\n        for (int j = n - 1; j > -1; --j) {\n            if (pizza[i][j] == 'A' || firstRow[i][j + 1] == i + 1) {\n                firstRow[i][j] = i + 1;\n            } else {\n                firstRow[i][j] = firstRow[i + 1][j];\n            }\n            if (pizza[i][j] == 'A' || firstCol[i + 1][j] == j + 1) {\n                firstCol[i][j] = j + 1;\n            } else {\n                firstCol[i][j] = firstCol[i][j + 1];\n            }\n            if (firstRow[i][j] > 0) {\n                dp[i][j] = 1;\n            }\n        }\n    }\n    for (int parts = 2; parts < k + 1; ++parts) {\n        int[][] down = new int[m + 1][n + 1];\n        int[][] across = new int[m + 1][n + 1];\n        for (int i = m - 1; i > -1; --i) {\n            for (int j = n - 1; j > -1; --j) {\n                down[i][j] = (down[i + 1][j] + dp[i][j]) % mod;\n                across[i][j] = (across[i][j + 1] + dp[i][j]) % mod;\n            }\n        }\n        for (int i = 0; i < m; ++i) {\n            for (int j = 0; j < n; ++j) {\n                int r = firstRow[i][j];\n                int c = firstCol[i][j];\n                if (r > 0) {\n                    dp[i][j] = (down[r][j] + across[i][c]) % mod;\n                }\n            }\n        }\n    }\n    return dp[0][0];\n}
+lc=1444
+slug=number-of-ways-of-cutting-a-pizza
+difficulty=3
+case=A.. AAA ...|3 => 3
+case=A.. AA. ...|3 => 1
+case=A.. A.. ...|1 => 1
+case=... ...|1 => 0
+case=AA AA|2 => 2
+case=A|2 => 0
+case=A.A .A. A.A|3 => 10
+run=char[][] pizza = in.chars(); int k = in.num(); in.check(1 <= k && k <= 7, "k 取值为 1 至 7。"); in.check(1 <= pizza.length && pizza.length <= 7, "行数应为 1 至 7。"); for (char[] rowIn : pizza) {     in.check(1 <= rowIn.length && rowIn.length <= 7, "每行最多 7 格。");     for (char chIn : rowIn) {         in.check(chIn == 'A' || chIn == '.', "每格只允许 A 或点号。");     } } return s.ways(pizza, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int ways(char[][] pizza, int k) { // 首个可切位置与后缀和优化。从右下角倒推每个起点的首个可横切位置和可竖切位置。合法切口在同一方向形成连续后缀，用上一层的行列后缀和直接得到两类贡献。
+        //< __view.begin("").grid("pizza", pizza).scalar("k", k).show().quiz("开始时 pizza 有多少行？", pizza.length, "先从输入确认 pizza 的范围，首个下标为 0。").step(START, "首个可切位置与后缀和优化。从右下角倒推每个起点的首个可横切位置和可竖切位置。合法切口在同一方向形成连续后缀，用上一层的行列后缀和直接得到两类贡献。");
+        int m = pizza.length; // 用 m 记录 pizza 的长度，后面可直接判断是否越界。
+        //> __view.begin("m").grid("pizza", pizza).scalar("k", k).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "用 m 记录 pizza 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 m 记录 pizza 的长度，后面可直接判断是否越界。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = pizza[0].length; // 用 n 记录 pizza[0] 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 pizza[0] 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 pizza[0] 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int mod = 1000000007; // 令 mod 取值 1000000007。
+        //> __view.begin("mod").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).show().step(UPDATE_VARIABLE, "令 mod 取值 1000000007。" + "  " + "mod = " + TraceBuilder.print(mod));
+        int[][] firstRow = new int[m + 1][n + 1]; // 为 firstRow 建立 m+1 个位置，每个位置单独初始化。
+        //> __view.begin("firstRow").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).show().step(UPDATE_VARIABLE, "为 firstRow 建立 m+1 个位置，每个位置单独初始化。");
+        int[][] firstCol = new int[m + 1][n + 1]; // 为 firstCol 建立 m+1 个位置，每个位置单独初始化。
+        //> __view.begin("firstCol").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).show().step(UPDATE_VARIABLE, "为 firstCol 建立 m+1 个位置，每个位置单独初始化。");
+        int[][] dp = new int[m][n]; // 为 dp 建立 m 个位置，每个位置单独初始化。
+        //> __view.begin("dp").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp).show().step(UPDATE_VARIABLE, "为 dp 建立 m 个位置，每个位置单独初始化。");
+        for (int i = m - 1; i > -1; --i) { // 从 m-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp).scalar("i", i).show().step(READ, "从 m-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = n - 1; j > -1; --j) { // 从 n-1 开始倒序遍历，j 每轮减 1，直到处理完下标 0。
+            //> __view.begin("").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp).scalar("i", i).scalar("j", j).show().step(READ, "从 n-1 开始倒序遍历，j 每轮减 1，直到处理完下标 0。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").grid("pizza", pizza, i, j).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow, i, j + 1).grid("firstCol", firstCol).grid("dp", dp).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", pizza[i][j] == 'A' || firstRow[i][j + 1] == i + 1, "判断 pizza[i][j] 等于 “A” 或 firstRow[i][j+1] 等于 i+1 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 pizza[i][j] 等于 “A” 或 firstRow[i][j+1] 等于 i+1 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(pizza[i][j] == 'A' || firstRow[i][j + 1] == i + 1));
+                if (pizza[i][j] == 'A' || firstRow[i][j + 1] == i + 1) { // 判断 pizza[i][j] 等于 “A” 或 firstRow[i][j+1] 等于 i+1 是否成立，决定是否进入这个分支。
+                    firstRow[i][j] = i + 1; // 计算 i+1，将结果写回 firstRow[i][j]。
+                    //> __view.begin("firstRow").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow, i, j).grid("firstCol", firstCol).grid("dp", dp).scalar("i", i).scalar("j", j).show().quiz("这一步 firstRow[i][j] 会变成多少？", firstRow[i][j], "计算 i+1，将结果写回 firstRow[i][j]。").step(WRITE, "计算 i+1，将结果写回 firstRow[i][j]。" + "  " + "firstRow[i][j] = " + TraceBuilder.print(firstRow[i][j]));
+                } else { // 条件不成立，处理另一种情况。
+                    firstRow[i][j] = firstRow[i + 1][j]; // 读取 firstRow[i+1][j]，把这个位置的值保存到 firstRow[i][j]。
+                    //> __view.begin("firstRow").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow, i, j, i + 1, j).grid("firstCol", firstCol).grid("dp", dp).scalar("i", i).scalar("j", j).show().quiz("这一步 firstRow[i][j] 会变成多少？", firstRow[i][j], "读取 firstRow[i+1][j]，把这个位置的值保存到 firstRow[i][j]。").step(WRITE, "读取 firstRow[i+1][j]，把这个位置的值保存到 firstRow[i][j]。" + "  " + "firstRow[i][j] = " + TraceBuilder.print(firstRow[i][j]));
+                }
+                //< __view.begin("").grid("pizza", pizza, i, j).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol, i + 1, j).grid("dp", dp).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", pizza[i][j] == 'A' || firstCol[i + 1][j] == j + 1, "判断 pizza[i][j] 等于 “A” 或 firstCol[i+1][j] 等于 j+1 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 pizza[i][j] 等于 “A” 或 firstCol[i+1][j] 等于 j+1 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(pizza[i][j] == 'A' || firstCol[i + 1][j] == j + 1));
+                if (pizza[i][j] == 'A' || firstCol[i + 1][j] == j + 1) { // 判断 pizza[i][j] 等于 “A” 或 firstCol[i+1][j] 等于 j+1 是否成立，决定是否进入这个分支。
+                    firstCol[i][j] = j + 1; // 计算 j+1，将结果写回 firstCol[i][j]。
+                    //> __view.begin("firstCol").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol, i, j).grid("dp", dp).scalar("i", i).scalar("j", j).show().quiz("这一步 firstCol[i][j] 会变成多少？", firstCol[i][j], "计算 j+1，将结果写回 firstCol[i][j]。").step(WRITE, "计算 j+1，将结果写回 firstCol[i][j]。" + "  " + "firstCol[i][j] = " + TraceBuilder.print(firstCol[i][j]));
+                } else { // 条件不成立，处理另一种情况。
+                    firstCol[i][j] = firstCol[i][j + 1]; // 读取 firstCol[i][j+1]，把这个位置的值保存到 firstCol[i][j]。
+                    //> __view.begin("firstCol").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol, i, j, i, j + 1).grid("dp", dp).scalar("i", i).scalar("j", j).show().quiz("这一步 firstCol[i][j] 会变成多少？", firstCol[i][j], "读取 firstCol[i][j+1]，把这个位置的值保存到 firstCol[i][j]。").step(WRITE, "读取 firstCol[i][j+1]，把这个位置的值保存到 firstCol[i][j]。" + "  " + "firstCol[i][j] = " + TraceBuilder.print(firstCol[i][j]));
+                }
+                //< __view.begin("").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow, i, j).grid("firstCol", firstCol).grid("dp", dp).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", firstRow[i][j] > 0, "若 firstRow[i][j] > 0，则令 dp[i][j] = 1。").step(COMPARE, "若 firstRow[i][j] > 0，则令 dp[i][j] = 1。" + "  " + "条件 = " + TraceBuilder.print(firstRow[i][j] > 0));
+                if (firstRow[i][j] > 0) { // 若 firstRow[i][j] > 0，则令 dp[i][j] = 1。
+                    dp[i][j] = 1; // 只分一份时，区域含苹果就可行。
+                    //> __view.begin("dp").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp, i, j).scalar("i", i).scalar("j", j).show().quiz("这一步 dp[i][j] 会变成多少？", dp[i][j], "只分一份时，区域含苹果就可行。").step(UPDATE_DP, "只分一份时，区域含苹果就可行。" + "  " + "dp[i][j] = " + TraceBuilder.print(dp[i][j]));
+                }
+            }
+        }
+        for (int parts = 2; parts < k + 1; ++parts) { // parts 从 2 开始逐一递增，取值范围是 [2, k+1)。
+        //> __view.begin("").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp).scalar("parts", parts).show().step(READ, "parts 从 2 开始逐一递增，取值范围是 [2, k+1)。" + "  " + "parts = " + TraceBuilder.print(parts));
+            int[][] down = new int[m + 1][n + 1]; // 为 down 建立 m+1 个位置，每个位置单独初始化。
+            //> __view.begin("down").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp).scalar("parts", parts).grid("down", down).show().step(UPDATE_VARIABLE, "为 down 建立 m+1 个位置，每个位置单独初始化。");
+            int[][] across = new int[m + 1][n + 1]; // 为 across 建立 m+1 个位置，每个位置单独初始化。
+            //> __view.begin("across").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp).scalar("parts", parts).grid("down", down).grid("across", across).show().step(UPDATE_VARIABLE, "为 across 建立 m+1 个位置，每个位置单独初始化。");
+            for (int i = m - 1; i > -1; --i) { // 从 m-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+            //> __view.begin("").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp).scalar("parts", parts).grid("down", down).grid("across", across).scalar("i", i).show().step(READ, "从 m-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+                for (int j = n - 1; j > -1; --j) { // 从 n-1 开始倒序遍历，j 每轮减 1，直到处理完下标 0。
+                //> __view.begin("").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp).scalar("parts", parts).grid("down", down).grid("across", across).scalar("i", i).scalar("j", j).show().step(READ, "从 n-1 开始倒序遍历，j 每轮减 1，直到处理完下标 0。" + "  " + "j = " + TraceBuilder.print(j));
+                    down[i][j] = (down[i + 1][j] + dp[i][j]) % mod; // 求 down[i+1][j]+dp[i][j] 除以 mod 的余数，存入 down[i][j]。
+                    //> __view.begin("down").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp, i, j).scalar("parts", parts).grid("down", down, i, j, i + 1, j).grid("across", across).scalar("i", i).scalar("j", j).show().quiz("这一步 down[i][j] 会变成多少？", down[i][j], "求 down[i+1][j]+dp[i][j] 除以 mod 的余数，存入 down[i][j]。").step(WRITE, "求 down[i+1][j]+dp[i][j] 除以 mod 的余数，存入 down[i][j]。" + "  " + "down[i][j] = " + TraceBuilder.print(down[i][j]));
+                    across[i][j] = (across[i][j + 1] + dp[i][j]) % mod; // 求 across[i][j+1]+dp[i][j] 除以 mod 的余数，存入 across[i][j]。
+                    //> __view.begin("across").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp, i, j).scalar("parts", parts).grid("down", down).grid("across", across, i, j, i, j + 1).scalar("i", i).scalar("j", j).show().quiz("这一步 across[i][j] 会变成多少？", across[i][j], "求 across[i][j+1]+dp[i][j] 除以 mod 的余数，存入 across[i][j]。").step(WRITE, "求 across[i][j+1]+dp[i][j] 除以 mod 的余数，存入 across[i][j]。" + "  " + "across[i][j] = " + TraceBuilder.print(across[i][j]));
+                }
+            }
+            for (int i = 0; i < m; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, m)。
+            //> __view.begin("").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp).scalar("parts", parts).grid("down", down).grid("across", across).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, m)。" + "  " + "i = " + TraceBuilder.print(i));
+                for (int j = 0; j < n; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, n)。
+                //> __view.begin("").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp).scalar("parts", parts).grid("down", down).grid("across", across).scalar("i", i).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "j = " + TraceBuilder.print(j));
+                    int r = firstRow[i][j]; // 读取 firstRow[i][j]，把这个位置的值保存到 r。
+                    //> __view.begin("r").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow, i, j).grid("firstCol", firstCol).grid("dp", dp).scalar("parts", parts).grid("down", down).grid("across", across).scalar("i", i).scalar("j", j).scalar("r", r).show().quiz("这一步 r 的值是多少？", r, "读取 firstRow[i][j]，把这个位置的值保存到 r。").step(UPDATE_VARIABLE, "读取 firstRow[i][j]，把这个位置的值保存到 r。" + "  " + "r = " + TraceBuilder.print(r));
+                    int c = firstCol[i][j]; // 读取 firstCol[i][j]，把这个位置的值保存到 c。
+                    //> __view.begin("c").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol, i, j).grid("dp", dp).scalar("parts", parts).grid("down", down).grid("across", across).scalar("i", i).scalar("j", j).scalar("r", r).scalar("c", c).show().quiz("这一步 c 的值是多少？", c, "读取 firstCol[i][j]，把这个位置的值保存到 c。").step(UPDATE_VARIABLE, "读取 firstCol[i][j]，把这个位置的值保存到 c。" + "  " + "c = " + TraceBuilder.print(c));
+                    //< __view.begin("").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp).scalar("parts", parts).grid("down", down).grid("across", across).scalar("i", i).scalar("j", j).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", r > 0, "判断 r > 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 r > 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(r > 0));
+                    if (r > 0) { // 判断 r > 0 是否成立，决定是否进入这个分支。
+                        dp[i][j] = (down[r][j] + across[i][c]) % mod; // 由 (down[r][j]+across[i][c]) mod mod 推得当前状态 dp[i][j] 的值。
+                        //> __view.begin("dp").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp, i, j).scalar("parts", parts).grid("down", down, r, j).grid("across", across, i, c).scalar("i", i).scalar("j", j).scalar("r", r).scalar("c", c).show().quiz("这一步 dp[i][j] 会变成多少？", dp[i][j], "由 (down[r][j]+across[i][c]) mod mod 推得当前状态 dp[i][j] 的值。").step(UPDATE_DP, "由 (down[r][j]+across[i][c]) mod mod 推得当前状态 dp[i][j] 的值。" + "  " + "dp[i][j] = " + TraceBuilder.print(dp[i][j]));
+                    }
+                }
+            }
+        }
+        //< __view.begin("").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).scalar("mod", mod).grid("firstRow", firstRow).grid("firstCol", firstCol).grid("dp", dp, 0, 0).show().step(RETURN_FUNCTION, "从状态表中读取 dp[0][0]，这就是要求的子问题答案。" + "  " + "返回值 = " + TraceBuilder.print(dp[0][0]));
+        return dp[0][0]; // 从状态表中读取 dp[0][0]，这就是要求的子问题答案。
+    }

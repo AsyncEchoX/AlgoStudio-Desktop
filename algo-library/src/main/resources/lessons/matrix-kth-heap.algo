@@ -1,0 +1,56 @@
+name=有序矩阵中第K小的元素 · 每行一项的多路归并
+topics=基础算法
+scene=给同一个数安排多个坐标，观察每弹出一个最小值后由哪一行补充候选。
+format=第一行输入矩阵，行间用分号分隔。第二行输入排名 k，输出第 k 小的数。
+pre=把每一行当作一条有序序列。取出堆顶最小项后，只需要从它所在的那一行补入下一个数。
+idea=每行本身有序，把行首及其坐标放入最小堆。每取出一个候选，就补入同一行的下一格。
+proof=全局未读元素中的最小者，必在某一行的最前端。每次弹出后只需推进它所在的那一行。
+vars=heap 保留各行最小的未取项，top 带出当前最小值及坐标，j 决定同一行的下一候选。
+invariant=全局未读元素中的最小者，必在某一行的最前端。
+time=O((n+k) log(n+1))。维护每行最靠前的未读元素。
+space=O(n)。堆中每行至多一个候选。
+boundary=1 至 9 阶方阵，数值为 −10⁹ 至 10⁹。每行每列均非递减，排名从 1 到 n²。
+mistakes=相同数值可能来自不同行或同一行不同列，需要记录完整坐标而非按数值去重。
+pitch=每一行都是独立的有序流。堆里只放每行尚未取出的最小项，弹出第 k 个元素就得到答案，重复值按出现位置分别计数。
+template=public int kthSmallest(int[][] grid, int k) {\n    PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare);\n    for (int i = 0; i < grid.length; ++i) {\n        heap.add(new int[]{grid[i][0], i, 0});\n    }\n    for (int step = 0; step < k - 1; ++step) {\n        int[] top = heap.peek();\n        heap.remove();\n        int i = top[1];\n        int j = top[2] + 1;\n        if (j < grid.length) {\n            heap.add(new int[]{grid[i][j], i, j});\n        }\n    }\n    int[] item = heap.peek();\n    return item[0];\n}
+lc=378
+slug=kth-smallest-element-in-a-sorted-matrix
+difficulty=2
+case=1 5 9;10 11 13;12 13 15|8 => 13
+case=-5|1 => -5
+case=1 1;1 2|3 => 1
+case=1 2;3 4|4 => 4
+case=-3 -2;0 8|2 => -2
+run=int[][] grid = in.grid(); int k = in.num(); in.check(1 <= grid.length && grid.length <= 9, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 9, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(-1000000000 <= cell && cell <= 1000000000, "请检查矩阵中的值。");     } } int sizeIn = grid.length; in.check(1 <= k && k <= sizeIn * sizeIn, "排名超出了格子总数。"); for (int r = 0; r < sizeIn; ++r) {     in.check(grid[r].length == sizeIn, "矩阵必须为方阵。");     for (int c = 0; c < sizeIn; ++c) {         in.check((r == 0 || grid[r - 1][c] <= grid[r][c]) && (c == 0 || grid[r][c - 1] <= grid[r][c]), "矩阵各行各列需非递减。");     } } return s.kthSmallest(grid, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int kthSmallest(int[][] grid, int k) { // 每行一项的多路归并。每行本身有序，把行首及其坐标放入最小堆。每取出一个候选，就补入同一行的下一格。
+        //< __view.begin("").grid("grid", grid).scalar("k", k).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "每行一项的多路归并。每行本身有序，把行首及其坐标放入最小堆。每取出一个候选，就补入同一行的下一格。");
+        PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare); // 准备 heap，保存较小的候选值。
+        //> __view.begin("heap").grid("grid", grid).scalar("k", k).lane("heap", HEAP, heap).show().step(UPDATE_VARIABLE, "准备 heap，保存较小的候选值。");
+        for (int i = 0; i < grid.length; ++i) { // 让 i 从 0 开始，按顺序访问 grid 的每个位置。
+        //> __view.begin("").grid("grid", grid).scalar("k", k).lane("heap", HEAP, heap).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 grid 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            heap.add(new int[]{grid[i][0], i, 0}); // 把 [grid[i][0], i, 0] 放进堆 heap，调整位置以保持堆序。
+            //> __view.begin("heap").grid("grid", grid, i, 0).scalar("k", k).lane("heap", HEAP, heap).scalar("i", i).show().step(ENQUEUE, "把 [grid[i][0], i, 0] 放进堆 heap，调整位置以保持堆序。");
+        }
+        for (int step = 0; step < k - 1; ++step) { // step 从 0 开始逐一递增，取值范围是 [0, k-1)。
+        //> __view.begin("").grid("grid", grid).scalar("k", k).lane("heap", HEAP, heap).scalar("step", step).show().step(READ, "step 从 0 开始逐一递增，取值范围是 [0, k-1)。" + "  " + "step = " + TraceBuilder.print(step));
+            int[] top = heap.peek(); // 读取 heap[0]，把这个位置的值保存到 top。
+            //> __view.begin("top").grid("grid", grid).scalar("k", k).lane("heap", HEAP, heap).scalar("step", step).lane("top", ARRAY, top).show().step(UPDATE_VARIABLE, "读取 heap[0]，把这个位置的值保存到 top。");
+            heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+            //> __view.begin("heap").grid("grid", grid).scalar("k", k).lane("heap", HEAP, heap).scalar("step", step).lane("top", ARRAY, top).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+            int i = top[1]; // 读取 top[1]，把这个位置的值保存到 i。
+            //> __view.begin("i").grid("grid", grid).scalar("k", k).lane("heap", HEAP, heap).scalar("step", step).lane("top", ARRAY, top, "1", 1).scalar("i", i).show().step(MOVE_POINTER, "读取 top[1]，把这个位置的值保存到 i。" + "  " + "i = " + TraceBuilder.print(i));
+            int j = top[2] + 1; // 用 top[2]+1 计算新的 j。
+            //> __view.begin("j").grid("grid", grid).scalar("k", k).lane("heap", HEAP, heap).scalar("step", step).lane("top", ARRAY, top, "2", 2).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "用 top[2]+1 计算新的 j。" + "  " + "j = " + TraceBuilder.print(j));
+            //< __view.begin("").grid("grid", grid).scalar("k", k).lane("heap", HEAP, heap).scalar("step", step).lane("top", ARRAY, top).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", j < grid.length, "判断 j < grid 的长度是否成立，决定是否进入这个分支。").step(COMPARE, "判断 j < grid 的长度是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(j < grid.length));
+            if (j < grid.length) { // 判断 j < grid 的长度是否成立，决定是否进入这个分支。
+                heap.add(new int[]{grid[i][j], i, j}); // 把 [grid[i][j], i, j] 放进堆 heap，调整位置以保持堆序。
+                //> __view.begin("heap").grid("grid", grid, i, j).scalar("k", k).lane("heap", HEAP, heap).scalar("step", step).lane("top", ARRAY, top).scalar("i", i).scalar("j", j).show().step(ENQUEUE, "把 [grid[i][j], i, j] 放进堆 heap，调整位置以保持堆序。");
+            }
+        }
+        int[] item = heap.peek(); // 读取 heap[0]，把这个位置的值保存到 item。
+        //> __view.begin("item").grid("grid", grid).scalar("k", k).lane("heap", HEAP, heap).lane("item", ARRAY, item).show().step(UPDATE_VARIABLE, "读取 heap[0]，把这个位置的值保存到 item。");
+        //< __view.begin("").grid("grid", grid).scalar("k", k).lane("heap", HEAP, heap).lane("item", ARRAY, item, "0", 0).show().step(RETURN_FUNCTION, "读取 item[0] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(item[0]));
+        return item[0]; // 读取 item[0] 作为这次调用的结果。
+    }

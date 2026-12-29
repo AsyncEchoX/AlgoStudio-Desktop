@@ -1,0 +1,87 @@
+name=最大矩形 · 动态维护左右可扩展界
+topics=栈队列与堆
+scene=让上下两行中的零错开一格，跟踪同一列可向左右延伸的区间怎样收紧。
+format=一行内每个 01 串代表一行矩阵，多行以空格分开。空矩阵写 []。输出最大面积。
+pre=给每列记录连续高度和左右可用边界。遇到新的一行时，矩形的有效宽度由多行允许区间的交集决定。
+idea=同时维护每列的连续高度、允许的最左位置和最右开边界。每行从左向右、从右向左各扫一次，把新行的连续区间与旧范围相交。
+proof=以当前列为中心并使用其全部连续高度时，每一行都必须允许这段宽度。交集的左界取最大，右界取最小，就得到可用的最宽矩形。
+vars=height 保存每列连续高度，left 与 right 限制同一高度的横向范围，low 和 high 随本行障碍收紧边界。
+invariant=以当前列为中心并使用其全部连续高度时，每一行都必须允许这段宽度。
+time=O(mn)。每行向右、向左各扫描一次。
+space=O(n)。三个一维状态数组。
+boundary=至多 10 行、12 列，行宽相同。字符 1 表示可用格子，矩形不能跨过 0，空矩阵面积为零。
+mistakes=遇到零要同时重置相应列的高度与边界。右界按开区间存储，面积中的宽度直接使用右减左。
+pitch=同一列向上延伸的每一行都必须覆盖矩形的宽度。我用区间交集保留共同范围，遇到零就重置该列的高度和边界。
+template=public int maximalRectangle(char[][] grid) {\n    if (grid.length == 0) {\n        return 0;\n    }\n    int n = grid[0].length;\n    int[] height = new int[n];\n    int[] left = new int[n];\n    int[] right = new int[n];\n    Arrays.fill(right, n);\n    int best = 0;\n    for (int i = 0; i < grid.length; ++i) {\n        int low = 0;\n        for (int j = 0; j < n; ++j) {\n            if (grid[i][j] == '1') {\n                height[j] += 1;\n                left[j] = Math.max(left[j], low);\n            } else {\n                height[j] = 0;\n                left[j] = 0;\n                low = j + 1;\n            }\n        }\n        int high = n;\n        for (int j = n - 1; j > -1; --j) {\n            if (grid[i][j] == '1') {\n                right[j] = Math.min(right[j], high);\n                best = Math.max(best, (right[j] - left[j]) * height[j]);\n            } else {\n                high = j;\n                right[j] = n;\n            }\n        }\n    }\n    return best;\n}
+lc=85
+slug=maximal-rectangle
+difficulty=3
+case=10100 10111 11111 10010 => 6
+case=0 => 0
+case=1 => 1
+case=[] => 0
+case=11 11 => 4
+case=101 101 101 => 3
+run=char[][] grid = in.chars(); in.check(grid.length <= 10, "最多 10 行。"); for (char[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 12, "每行 1 至 12 列。");     for (char chIn : rowCheck) {         in.check(chIn == '0' || chIn == '1', "矩阵内只能使用 0 或 1。");     } } return s.maximalRectangle(grid);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maximalRectangle(char[][] grid) { // 动态维护左右可扩展界。同时维护每列的连续高度、允许的最左位置和最右开边界。每行从左向右、从右向左各扫一次，把新行的连续区间与旧范围相交。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "动态维护左右可扩展界。同时维护每列的连续高度、允许的最左位置和最右开边界。每行从左向右、从右向左各扫一次，把新行的连续区间与旧范围相交。"); __view.begin("").grid("grid", grid).show().quiz("当前条件成立吗？（是/否）", grid.length == 0, "若 grid 为空，则返回 0。").step(COMPARE, "若 grid 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(grid.length == 0));
+        if (grid.length == 0) { // 若 grid 为空，则返回 0。
+            //< __view.begin("").grid("grid", grid).show().step(RETURN_FUNCTION, "grid 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // grid 为空，直接返回 0，不再执行后面的步骤。
+        }
+        int n = grid[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("grid", grid).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] height = new int[n]; // 为 height 分配 n 个位置，初值均为 0。
+        //> __view.begin("height").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).show().step(UPDATE_VARIABLE, "为 height 分配 n 个位置，初值均为 0。");
+        int[] left = new int[n]; // 为 left 分配 n 个位置，初值均为 0。
+        //> __view.begin("left").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).show().step(MOVE_POINTER, "为 left 分配 n 个位置，初值均为 0。");
+        int[] right = new int[n]; // 为 right 分配 n 个位置，初值均为 0。
+        //> __view.begin("right").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).lane("right", ARRAY, right).show().step(MOVE_POINTER, "为 right 分配 n 个位置，初值均为 0。");
+        Arrays.fill(right, n); // 统一设置 right 的起始值。
+        //> __view.begin("right").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).lane("right", ARRAY, right).show().step(WRITE, "统一设置 right 的起始值。");
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int i = 0; i < grid.length; ++i) { // 让 i 从 0 开始，按顺序访问 grid 的每个位置。
+        //> __view.begin("").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("best", best).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 grid 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            int low = 0; // 把 low 放在起点 0，从最左侧开始处理。
+            //> __view.begin("low").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("best", best).scalar("i", i).scalar("low", low).show().step(UPDATE_VARIABLE, "把 low 放在起点 0，从最左侧开始处理。" + "  " + "low = " + TraceBuilder.print(low));
+            for (int j = 0; j < n; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, n)。
+            //> __view.begin("").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("best", best).scalar("i", i).scalar("low", low).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").grid("grid", grid, i, j).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("best", best).scalar("i", i).scalar("low", low).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", grid[i][j] == '1', "若 grid[i][j] 等于 “1”，则把 1 加到 height[j]。").step(COMPARE, "若 grid[i][j] 等于 “1”，则把 1 加到 height[j]。" + "  " + "条件 = " + TraceBuilder.print(grid[i][j] == '1'));
+                if (grid[i][j] == '1') { // 若 grid[i][j] 等于 “1”，则把 1 加到 height[j]。
+                    height[j] += 1; // 把 height[j] 的计数加 1。
+                    //> __view.begin("height").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height, "j", j).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("best", best).scalar("i", i).scalar("low", low).scalar("j", j).show().quiz("这一步 height[j] 会变成多少？", height[j], "把 height[j] 的计数加 1。").step(WRITE, "把 height[j] 的计数加 1。" + "  " + "height[j] = " + TraceBuilder.print(height[j]));
+                    left[j] = Math.max(left[j], low); // 将 left[j] 与 low 比较，让 left[j] 保留较大值。
+                    //> __view.begin("left").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left, "j", j).lane("right", ARRAY, right).scalar("best", best).scalar("i", i).scalar("low", low).scalar("j", j).show().quiz("这一步 left[j] 会变成多少？", left[j], "将 left[j] 与 low 比较，让 left[j] 保留较大值。").step(WRITE, "将 left[j] 与 low 比较，让 left[j] 保留较大值。" + "  " + "left[j] = " + TraceBuilder.print(left[j]));
+                } else { // 条件不成立，处理另一种情况。
+                    height[j] = 0; // 将 0 写入 height[j]，只改动这个位置。
+                    //> __view.begin("height").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height, "j", j).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("best", best).scalar("i", i).scalar("low", low).scalar("j", j).show().quiz("这一步 height[j] 会变成多少？", height[j], "将 0 写入 height[j]，只改动这个位置。").step(WRITE, "将 0 写入 height[j]，只改动这个位置。" + "  " + "height[j] = " + TraceBuilder.print(height[j]));
+                    left[j] = 0; // 将 0 写入 left[j]，只改动这个位置。
+                    //> __view.begin("left").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left, "j", j).lane("right", ARRAY, right).scalar("best", best).scalar("i", i).scalar("low", low).scalar("j", j).show().quiz("这一步 left[j] 会变成多少？", left[j], "将 0 写入 left[j]，只改动这个位置。").step(WRITE, "将 0 写入 left[j]，只改动这个位置。" + "  " + "left[j] = " + TraceBuilder.print(left[j]));
+                    low = j + 1; // 用 j+1 计算新的 low。
+                    //> __view.begin("low").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("best", best).scalar("i", i).scalar("low", low).scalar("j", j).show().quiz("这一步 low 的值是多少？", low, "用 j+1 计算新的 low。").step(UPDATE_VARIABLE, "用 j+1 计算新的 low。" + "  " + "low = " + TraceBuilder.print(low));
+                }
+            }
+            int high = n; // 将 n 存入 high。
+            //> __view.begin("high").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("best", best).scalar("i", i).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "将 n 存入 high。").step(UPDATE_VARIABLE, "将 n 存入 high。" + "  " + "high = " + TraceBuilder.print(high));
+            for (int j = n - 1; j > -1; --j) { // 从 n-1 开始倒序遍历，j 每轮减 1，直到处理完下标 0。
+            //> __view.begin("").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("best", best).scalar("i", i).scalar("low", low).scalar("high", high).scalar("j", j).show().step(READ, "从 n-1 开始倒序遍历，j 每轮减 1，直到处理完下标 0。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").grid("grid", grid, i, j).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("best", best).scalar("i", i).scalar("low", low).scalar("high", high).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", grid[i][j] == '1', "判断 grid[i][j] 等于 “1” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 grid[i][j] 等于 “1” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(grid[i][j] == '1'));
+                if (grid[i][j] == '1') { // 判断 grid[i][j] 等于 “1” 是否成立，决定是否进入这个分支。
+                    right[j] = Math.min(right[j], high); // 将 right[j] 与 high 比较，让 right[j] 保留较小值。
+                    //> __view.begin("right").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).lane("right", ARRAY, right, "j", j).scalar("best", best).scalar("i", i).scalar("low", low).scalar("high", high).scalar("j", j).show().quiz("这一步 right[j] 会变成多少？", right[j], "将 right[j] 与 high 比较，让 right[j] 保留较小值。").step(WRITE, "将 right[j] 与 high 比较，让 right[j] 保留较小值。" + "  " + "right[j] = " + TraceBuilder.print(right[j]));
+                    best = Math.max(best, (right[j] - left[j]) * height[j]); // 比较候选值 (right[j]-left[j])×height[j] 和之前的 best，只保留更大的值。
+                    //> __view.begin("best").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height, "j", j).lane("left", ARRAY, left, "j", j).lane("right", ARRAY, right, "j", j).scalar("best", best).scalar("i", i).scalar("low", low).scalar("high", high).scalar("j", j).show().quiz("这一步 best 的值是多少？", best, "比较候选值 (right[j]-left[j])×height[j] 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 (right[j]-left[j])×height[j] 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+                } else { // 条件不成立，处理另一种情况。
+                    high = j; // 将 j 存入 high。
+                    //> __view.begin("high").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("best", best).scalar("i", i).scalar("low", low).scalar("high", high).scalar("j", j).show().quiz("这一步 high 的值是多少？", high, "将 j 存入 high。").step(UPDATE_VARIABLE, "将 j 存入 high。" + "  " + "high = " + TraceBuilder.print(high));
+                    right[j] = n; // 将 n 写入 right[j]，只改动这个位置。
+                    //> __view.begin("right").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).lane("right", ARRAY, right, "j", j).scalar("best", best).scalar("i", i).scalar("low", low).scalar("high", high).scalar("j", j).show().quiz("这一步 right[j] 会变成多少？", right[j], "将 n 写入 right[j]，只改动这个位置。").step(WRITE, "将 n 写入 right[j]，只改动这个位置。" + "  " + "right[j] = " + TraceBuilder.print(right[j]));
+                }
+            }
+        }
+        //< __view.begin("").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

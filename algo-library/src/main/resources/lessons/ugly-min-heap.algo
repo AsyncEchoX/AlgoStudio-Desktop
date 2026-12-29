@@ -1,0 +1,61 @@
+name=丑数 II · 最小堆与去重集合
+topics=动态规划
+scene=追踪 2 乘 3 和 3 乘 2 两种生成方式，确认同一个候选在堆中保留几份。
+format=输入排名 n，输出对应的正整数。可以重复使用因子 2、3、5。
+pre=从 1 出发，把取出的最小值分别乘以 2、3、5 放回候选集。用集合保证 2×3 和 3×2 只进堆一次。
+idea=从 1 开始，每次取最小的候选，把它分别乘以三个允许因子，未出现过的积放回堆里。
+proof=每个合法数都能由更小的合法数扩展得到。在它之前的所有丑数都已取出时，它一定已经进入候选堆。
+vars=heap 让最小候选最先取出，nxt 是 value 乘上 factor 的结果，seen 防止同一乘积重复入堆。
+invariant=每个合法数都能由更小的合法数扩展得到。
+time=O(n log n)。每次至多加入三个候选。
+space=O(n)。保存已见数字和未选候选。
+boundary=演示使用 1 至 180 的排名。1 是第一个丑数，相同数字无论有多少种生成方式都只出现一次。
+mistakes=应在入堆时去重，避免同一个数通过不同的因子顺序反复入堆。
+pitch=我从最小丑数 1 逐步扩展，用最小堆保证取出顺序。不同乘法路径可能得到同一数，所以在入堆前就要去重。
+template=public int nthUglyNumber(int n) {\n    PriorityQueue<Integer> heap = new PriorityQueue<>();\n    Set<Integer> seen = new LinkedHashSet<>();\n    int[] factors = new int[]{2, 3, 5};\n    heap.add(1);\n    seen.add(1);\n    for (int step = 0; step < n - 1; ++step) {\n        int value = heap.peek();\n        heap.remove();\n        for (int factor : factors) {\n            int nxt = value * factor;\n            if (!seen.contains(nxt)) {\n                seen.add(nxt);\n                heap.add(nxt);\n            }\n        }\n    }\n    return heap.peek();\n}
+lc=264
+slug=ugly-number-ii
+difficulty=2
+case=10 => 12
+case=1 => 1
+case=2 => 2
+case=7 => 8
+case=15 => 24
+case=30 => 80
+run=int n = in.num(); in.check(1 <= n && n <= 180, "n 取值为 1 至 180。"); return s.nthUglyNumber(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int nthUglyNumber(int n) { // 最小堆与去重集合。从 1 开始，每次取最小的候选，把它分别乘以三个允许因子，未出现过的积放回堆里。
+        //< __view.begin("").scalar("n", n).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "最小堆与去重集合。从 1 开始，每次取最小的候选，把它分别乘以三个允许因子，未出现过的积放回堆里。");
+        PriorityQueue<Integer> heap = new PriorityQueue<>(); // 准备 heap，保存较小的候选值。
+        //> __view.begin("heap").scalar("n", n).lane("heap", HEAP, heap).show().step(UPDATE_VARIABLE, "准备 heap，保存较小的候选值。");
+        Set<Integer> seen = new LinkedHashSet<>(); // 准备 seen，保存已出现的不同值。
+        //> __view.begin("seen").scalar("n", n).lane("heap", HEAP, heap).lane("seen", HASH, seen).show().step(UPDATE_VARIABLE, "准备 seen，保存已出现的不同值。");
+        int[] factors = new int[]{2, 3, 5}; // 用 [2, 3, 5] 作为 factors 的初始内容。
+        //> __view.begin("factors").scalar("n", n).lane("heap", HEAP, heap).lane("seen", HASH, seen).lane("factors", ARRAY, factors).show().step(UPDATE_VARIABLE, "用 [2, 3, 5] 作为 factors 的初始内容。");
+        heap.add(1); // 把 1 放进堆 heap，调整位置以保持堆序。
+        //> __view.begin("heap").scalar("n", n).lane("heap", HEAP, heap).lane("seen", HASH, seen).lane("factors", ARRAY, factors).show().step(ENQUEUE, "把 1 放进堆 heap，调整位置以保持堆序。");
+        seen.add(1); // 把 1 加入集合 seen，重复值只计一次。
+        //> __view.begin("seen").scalar("n", n).lane("heap", HEAP, heap).lane("seen", HASH, seen).lane("factors", ARRAY, factors).show().step(INSERT, "把 1 加入集合 seen，重复值只计一次。");
+        for (int step = 0; step < n - 1; ++step) { // step 从 0 开始逐一递增，取值范围是 [0, n-1)。
+        //> __view.begin("").scalar("n", n).lane("heap", HEAP, heap).lane("seen", HASH, seen).lane("factors", ARRAY, factors).scalar("step", step).show().step(READ, "step 从 0 开始逐一递增，取值范围是 [0, n-1)。" + "  " + "step = " + TraceBuilder.print(step));
+            int value = heap.peek(); // 读取 heap[0]，把这个位置的值保存到 value。
+            //> __view.begin("value").scalar("n", n).lane("heap", HEAP, heap).lane("seen", HASH, seen).lane("factors", ARRAY, factors).scalar("step", step).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "读取 heap[0]，把这个位置的值保存到 value。").step(UPDATE_VARIABLE, "读取 heap[0]，把这个位置的值保存到 value。" + "  " + "value = " + TraceBuilder.print(value));
+            heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+            //> __view.begin("heap").scalar("n", n).lane("heap", HEAP, heap).lane("seen", HASH, seen).lane("factors", ARRAY, factors).scalar("step", step).scalar("value", value).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+            for (int factor : factors) { // 依次读取 factors 中的元素，当前元素记为 factor。
+            //> __view.begin("").scalar("n", n).lane("heap", HEAP, heap).lane("seen", HASH, seen).lane("factors", ARRAY, factors).scalar("step", step).scalar("value", value).scalar("factor", factor).show().step(READ, "依次读取 factors 中的元素，当前元素记为 factor。" + "  " + "factor = " + TraceBuilder.print(factor));
+                int nxt = value * factor; // 用 value×factor 计算新的 nxt。
+                //> __view.begin("nxt").scalar("n", n).lane("heap", HEAP, heap).lane("seen", HASH, seen).lane("factors", ARRAY, factors).scalar("step", step).scalar("value", value).scalar("factor", factor).scalar("nxt", nxt).show().quiz("这一步 nxt 的值是多少？", nxt, "用 value×factor 计算新的 nxt。").step(UPDATE_VARIABLE, "用 value×factor 计算新的 nxt。" + "  " + "nxt = " + TraceBuilder.print(nxt));
+                //< __view.begin("").scalar("n", n).lane("heap", HEAP, heap).lane("seen", HASH, seen).lane("factors", ARRAY, factors).scalar("step", step).scalar("value", value).scalar("factor", factor).scalar("nxt", nxt).show().quiz("当前条件成立吗？（是/否）", !seen.contains(nxt), "若 seen 中没有 nxt，则在 seen 中记录 nxt。").step(COMPARE, "若 seen 中没有 nxt，则在 seen 中记录 nxt。" + "  " + "条件 = " + TraceBuilder.print(!seen.contains(nxt)));
+                if (!seen.contains(nxt)) { // 若 seen 中没有 nxt，则在 seen 中记录 nxt。
+                    seen.add(nxt); // 把 nxt 加入集合 seen，重复值只计一次。
+                    //> __view.begin("seen").scalar("n", n).lane("heap", HEAP, heap).lane("seen", HASH, seen).lane("factors", ARRAY, factors).scalar("step", step).scalar("value", value).scalar("factor", factor).scalar("nxt", nxt).show().step(INSERT, "把 nxt 加入集合 seen，重复值只计一次。");
+                    heap.add(nxt); // 把 nxt 放进堆 heap，调整位置以保持堆序。
+                    //> __view.begin("heap").scalar("n", n).lane("heap", HEAP, heap).lane("seen", HASH, seen).lane("factors", ARRAY, factors).scalar("step", step).scalar("value", value).scalar("factor", factor).scalar("nxt", nxt).show().step(ENQUEUE, "把 nxt 放进堆 heap，调整位置以保持堆序。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("n", n).lane("heap", HEAP, heap).lane("seen", HASH, seen).lane("factors", ARRAY, factors).show().step(RETURN_FUNCTION, "读取 heap[0] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(heap.peek()));
+        return heap.peek(); // 读取 heap[0] 作为这次调用的结果。
+    }

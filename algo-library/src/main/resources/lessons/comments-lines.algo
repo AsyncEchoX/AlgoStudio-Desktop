@@ -1,0 +1,89 @@
+name=删除注释 · 按行扫描与块注释状态
+topics=字符串,技巧
+scene=用一段跨越多行的块注释，观察它前面保留的字符如何与结束标记后面的字符接起来。
+format=先写源代码行数，再逐行输入内容，空行写 ""。返回保留下来的行，跨行块注释两侧的内容拼接到同一行。
+pre=块注释可能跨越多行。遇到注释开头时先保存这一行已有的正文，直到找到结束标记后才继续拼接。
+idea=维护是否在块注释中，并复用当前输出行的缓冲区。遇到行注释跳过本行剩余部分，块注释中仅查找结束标志。行末若仍在块内就继续保留已有字符。
+proof=缓冲区始终是最近一个有效换行之后所有已经确定保留的字符。块内行末也属于注释，所以不会截断这段内容。
+vars=block 记录是否仍在跨行注释里，pair 辨认注释边界，line 暂存保留的代码，结束注释后再继续拼接。
+invariant=缓冲区始终是最近一个有效换行之后所有已经确定保留的字符。
+time=O(n)。每个字符只会被扫描一次。
+space=O(n)。需要保存去掉块注释后尚未结束的行。
+boundary=1 至 12 行，总长度不超过 160 个可显示的 ASCII 字符。所有块注释必须闭合，输入不含需要识别引号或转义的字面量。只有空格的行仍需保留。
+mistakes=遇到双字符标志时应整体跳过，避免同一个星号既开启又关闭注释。不能把只剩空格的行当作空串删除。
+pitch=我用一个状态记录是否还在块注释里。只要块还没结束就不提交当前行，跨行注释前后的有效内容就能直接接上。
+template=public List<String> removeComments(String[] source) {\n    List<String> result = new ArrayList<>();\n    boolean block = false;\n    StringBuilder line = new StringBuilder();\n    for (String row : source) {\n        int i = 0;\n        while (i < row.length()) {\n            boolean pair = i + 1 < row.length();\n            if (block) {\n                if (pair && row.charAt(i) == '*' && row.charAt(i + 1) == '/') {\n                    block = false;\n                    i += 2;\n                } else {\n                    i += 1;\n                }\n            } else {\n                if (pair && row.charAt(i) == '/' && row.charAt(i + 1) == '/') {\n                    break;\n                }\n                if (pair && row.charAt(i) == '/' && row.charAt(i + 1) == '*') {\n                    block = true;\n                    i += 2;\n                } else {\n                    line.append(row.charAt(i));\n                    i += 1;\n                }\n            }\n        }\n        if (!block && line.length() > 0) {\n            result.add(line.toString());\n            line.setLength(0);\n        }\n    }\n    if (!(!block)) throw new IllegalArgumentException("块注释缺少结束标志。");\n    return result;\n}
+lc=722
+slug=remove-comments
+difficulty=2
+case=3|a/*comment|line|more*/b => [ab]
+case=3|int x;//end|/*a*/int y;|return x; => [int x;, int y;, return x;]
+case=1|//nothing => []
+case=2|a/**/b|c/d => [ab, c/d]
+case=2|a///*|b => [a, b]
+case=1|a/* // */b/*x*/c => [abc]
+case=3|/**/|""|code => [code]
+run=int totalIn=in.num(); in.check(totalIn>=1 && totalIn<=12,"请输入 1 至 12 行。"); String[] source=new String[totalIn]; for(int rIn=0;rIn<totalIn;rIn++)source[rIn]=in.line(); int lengthIn = 0; for (String rowIn : source) {     lengthIn += rowIn.length();     in.check(lengthIn <= 160, "所有代码行合计不超过 160 字符。");     for (char cIn : rowIn.toCharArray()) {         in.check(32 <= (int) cIn && (int) cIn <= 126, "请使用可显示的 ASCII 字符。");     } } return s.removeComments(source);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> removeComments(String[] source) { // 按行扫描与块注释状态。维护是否在块注释中，并复用当前输出行的缓冲区。遇到行注释跳过本行剩余部分，块注释中仅查找结束标志。行末若仍在块内就继续保留已有字符。
+        //< __view.begin("").lane("source", ARRAY, source).show().quiz("开始时 source 的长度是多少？", source.length, "先从输入确认 source 的范围，首个下标为 0。").step(START, "按行扫描与块注释状态。维护是否在块注释中，并复用当前输出行的缓冲区。遇到行注释跳过本行剩余部分，块注释中仅查找结束标志。行末若仍在块内就继续保留已有字符。");
+        List<String> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("source", ARRAY, source).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        boolean block = false; // 令 block 取值假。
+        //> __view.begin("block").lane("source", ARRAY, source).lane("result", RESULT, result).scalar("block", block).show().step(UPDATE_VARIABLE, "令 block 取值假。" + "  " + "block = " + TraceBuilder.print(block));
+        StringBuilder line = new StringBuilder(); // 建立空的 line，按加入顺序保存元素。
+        //> __view.begin("line").lane("source", ARRAY, source).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).show().step(UPDATE_VARIABLE, "建立空的 line，按加入顺序保存元素。");
+        for (String row : source) { // 依次读取 source 中的元素，当前元素记为 row。
+        //> __view.begin("").lane("source", ARRAY, source).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row).show().step(READ, "依次读取 source 中的元素，当前元素记为 row。" + "  " + "row = " + TraceBuilder.print(row));
+            int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+            //> __view.begin("i").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            while (i < row.length()) { // 只要 i < row 的长度，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row).scalar("i", i).show().step(ENTER_LOOP, "只要 i < row 的长度，就继续循环。每轮开始前重新判断。");
+                boolean pair = i + 1 < row.length(); // 判断 i+1 < row 的长度，把真假结果存入 pair。
+                //> __view.begin("pair").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row).scalar("i", i).scalar("pair", pair).show().quiz("这一步 pair 成立吗？（是/否）", pair, "判断 i+1 < row 的长度，把真假结果存入 pair。").step(UPDATE_VARIABLE, "判断 i+1 < row 的长度，把真假结果存入 pair。" + "  " + "pair = " + TraceBuilder.print(pair));
+                //< __view.begin("").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row).scalar("i", i).scalar("pair", pair).show().quiz("当前条件成立吗？（是/否）", block, "判断 block 为真是否成立，决定是否进入这个分支。").step(COMPARE, "判断 block 为真是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(block));
+                if (block) { // 判断 block 为真是否成立，决定是否进入这个分支。
+                    //< __view.begin("").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row, "i", i, "i + 1", i + 1).scalar("i", i).scalar("pair", pair).show().quiz("当前条件成立吗？（是/否）", pair && row.charAt(i) == '*' && row.charAt(i + 1) == '/', "若 pair 为真且 row[i] 等于 “*” 且 row[i+1] 等于 “/”，则把 block 标记为假。").step(COMPARE, "若 pair 为真且 row[i] 等于 “*” 且 row[i+1] 等于 “/”，则把 block 标记为假。" + "  " + "条件 = " + TraceBuilder.print(pair && row.charAt(i) == '*' && row.charAt(i + 1) == '/'));
+                    if (pair && row.charAt(i) == '*' && row.charAt(i + 1) == '/') { // 若 pair 为真且 row[i] 等于 “*” 且 row[i+1] 等于 “/”，则把 block 标记为假。
+                        block = false; // 令 block 取值假。
+                        //> __view.begin("block").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row).scalar("i", i).scalar("pair", pair).show().step(UPDATE_VARIABLE, "令 block 取值假。" + "  " + "block = " + TraceBuilder.print(block));
+                        i += 2; // 把 2 加到 i 上。
+                        //> __view.begin("i").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row).scalar("i", i).scalar("pair", pair).show().step(MOVE_POINTER, "把 2 加到 i 上。" + "  " + "i = " + TraceBuilder.print(i));
+                    } else { // 条件不成立，处理另一种情况。
+                        i += 1; // 将 i 向后移动一位，检查下一个位置。
+                        //> __view.begin("i").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row).scalar("i", i).scalar("pair", pair).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                    }
+                } else { // 条件不成立，处理另一种情况。
+                    //< __view.begin("").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row, "i", i, "i + 1", i + 1).scalar("i", i).scalar("pair", pair).show().quiz("当前条件成立吗？（是/否）", pair && row.charAt(i) == '/' && row.charAt(i + 1) == '/', "若 pair 为真且 row[i] 等于 “/” 且 row[i+1] 等于 “/”，则结束当前循环。").step(COMPARE, "若 pair 为真且 row[i] 等于 “/” 且 row[i+1] 等于 “/”，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(pair && row.charAt(i) == '/' && row.charAt(i + 1) == '/'));
+                    if (pair && row.charAt(i) == '/' && row.charAt(i + 1) == '/') { // 若 pair 为真且 row[i] 等于 “/” 且 row[i+1] 等于 “/”，则结束当前循环。
+                        //< __view.begin("").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row).scalar("i", i).scalar("pair", pair).show().step(PRUNE, "pair 为真且 row[i] 等于 “/” 且 row[i+1] 等于 “/”，结束最内层循环。");
+                        break; // pair 为真且 row[i] 等于 “/” 且 row[i+1] 等于 “/”，结束最内层循环。
+                    }
+                    //< __view.begin("").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row, "i", i, "i + 1", i + 1).scalar("i", i).scalar("pair", pair).show().quiz("当前条件成立吗？（是/否）", pair && row.charAt(i) == '/' && row.charAt(i + 1) == '*', "若 pair 为真且 row[i] 等于 “/” 且 row[i+1] 等于 “*”，则把 block 标记为真。").step(COMPARE, "若 pair 为真且 row[i] 等于 “/” 且 row[i+1] 等于 “*”，则把 block 标记为真。" + "  " + "条件 = " + TraceBuilder.print(pair && row.charAt(i) == '/' && row.charAt(i + 1) == '*'));
+                    if (pair && row.charAt(i) == '/' && row.charAt(i + 1) == '*') { // 若 pair 为真且 row[i] 等于 “/” 且 row[i+1] 等于 “*”，则把 block 标记为真。
+                        block = true; // 令 block 取值真。
+                        //> __view.begin("block").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row).scalar("i", i).scalar("pair", pair).show().step(UPDATE_VARIABLE, "令 block 取值真。" + "  " + "block = " + TraceBuilder.print(block));
+                        i += 2; // 把 2 加到 i 上。
+                        //> __view.begin("i").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row).scalar("i", i).scalar("pair", pair).show().step(MOVE_POINTER, "把 2 加到 i 上。" + "  " + "i = " + TraceBuilder.print(i));
+                    } else { // 条件不成立，处理另一种情况。
+                        line.append(row.charAt(i)); // 把 row[i] 追加到 line 的末尾。
+                        //> __view.begin("line").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row, "i", i).scalar("i", i).scalar("pair", pair).show().step(WRITE, "把 row[i] 追加到 line 的末尾。");
+                        i += 1; // 将 i 向后移动一位，检查下一个位置。
+                        //> __view.begin("i").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row).scalar("i", i).scalar("pair", pair).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                    }
+                }
+            }
+            //< __view.begin("").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", !block && line.length() > 0, "若 block 为假且 line 非空，则把 line 拼接成的字符串加入 result。").step(COMPARE, "若 block 为假且 line 非空，则把 line 拼接成的字符串加入 result。" + "  " + "条件 = " + TraceBuilder.print(!block && line.length() > 0));
+            if (!block && line.length() > 0) { // 若 block 为假且 line 非空，则把 line 拼接成的字符串加入 result。
+                result.add(line.toString()); // 将 line 拼接成的字符串追加到结果 result 的末尾。
+                //> __view.begin("result").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row).scalar("i", i).show().step(WRITE, "将 line 拼接成的字符串追加到结果 result 的末尾。");
+                line.setLength(0); // 清空 line，下一轮重新收集内容。
+                //> __view.begin("line").lane("source", ARRAY, source, "i", i).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).lane("row", STRING, row).scalar("i", i).show().step(VISIT_NODE, "清空 line，下一轮重新收集内容。");
+            }
+        }
+        //< __view.begin("").lane("source", ARRAY, source).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).show().step(COMPARE, "检查输入是否符合本题的取值约定。");
+        if (!(!block)) throw new IllegalArgumentException("块注释缺少结束标志。"); // 检查输入是否符合本题的取值约定。
+        //< __view.begin("").lane("source", ARRAY, source).lane("result", RESULT, result).scalar("block", block).lane("line", STRING, line).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

@@ -1,0 +1,53 @@
+name=解码方法 · 滚动保存两个前缀计数
+topics=动态规划
+scene=分别输入含 10、26 和 30 的数字串，预测本轮能从哪几个前缀继承方案。
+format=输入一行十进制数字串，输出合法解码的总数。零不能单独解码。
+pre=读到字符串 12 的末尾时，最后一次可以解码 2，也可以解码 12。分别查看前一位与前两位的方案数。
+idea=按最后一段使用一位还是两位分类。非零末位可以独立成段，末两位组成 10 到 26 时也可以合并成段。
+proof=两种末段长度互不相交，删除它们后分别对应前一个或前两个前缀的合法切分，所以贡献可以相加。
+vars=older 和 prev 保存前两个前缀的方案数，pair 是当前两位组成的数，ways 合并本步合法选择。
+invariant=两种末段长度互不相交，删除它们后分别对应前一个或前两个前缀的合法切分，所以贡献可以相加。
+time=O(n)。按从左到右更新每个前缀。
+space=O(1)。只依赖前两个状态。
+boundary=数字串长度为 1 到 44，保证结果可用 32 位整数保存。10 与 20 合法，01 和 30 不合法。
+mistakes=空前缀有一种完成方法，用来支持开头直接选择两位。遇到 0 时不能直接继承前一项。
+pitch=我按最后一个字母占一位还是两位拆分。两类互不重复，只依赖前两个计数，遇到零时尤其要检查它能否与上一位合并。
+template=public int numDecodings(String digits) {\n    int older = 1;\n    int prev = digits.charAt(0) == '0' ? 0 : 1;\n    for (int i = 1; i < digits.length(); ++i) {\n        int ways = digits.charAt(i) != '0' ? prev : 0;\n        int pair = (digits.charAt(i - 1) - '0') * 10 + (digits.charAt(i) - '0');\n        if (10 <= pair && pair <= 26) {\n            ways += older;\n        }\n        older = prev;\n        prev = ways;\n    }\n    return prev;\n}
+lc=91
+slug=decode-ways
+difficulty=2
+case=226 => 3
+case=12 => 2
+case=06 => 0
+case=10 => 1
+case=100 => 0
+case=2101 => 1
+case=0 => 0
+run=String digits = in.line(); in.check(1 <= digits.length() && digits.length() <= 44, "digits 长度应在 1 到 44 之间。"); for (char symbol : digits.toCharArray()) {     in.check("0123456789".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.numDecodings(digits);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numDecodings(String digits) { // 滚动保存两个前缀计数。按最后一段使用一位还是两位分类。非零末位可以独立成段，末两位组成 10 到 26 时也可以合并成段。
+        //< __view.begin("").lane("digits", STRING, digits).show().quiz("开始时 digits 的长度是多少？", digits.length(), "先从输入确认 digits 的范围，首个下标为 0。").step(START, "滚动保存两个前缀计数。按最后一段使用一位还是两位分类。非零末位可以独立成段，末两位组成 10 到 26 时也可以合并成段。");
+        int older = 1; // 令 older 取值 1。
+        //> __view.begin("older").lane("digits", STRING, digits).scalar("older", older).show().step(UPDATE_VARIABLE, "令 older 取值 1。" + "  " + "older = " + TraceBuilder.print(older));
+        int prev = digits.charAt(0) == '0' ? 0 : 1; // 若 digits[0] 等于 “0”，prev 取 0，否则取 1。
+        //> __view.begin("prev").lane("digits", STRING, digits, "0", 0).scalar("older", older).scalar("prev", prev).show().quiz("这一步 prev 的值是多少？", prev, "若 digits[0] 等于 “0”，prev 取 0，否则取 1。").step(UPDATE_VARIABLE, "若 digits[0] 等于 “0”，prev 取 0，否则取 1。" + "  " + "prev = " + TraceBuilder.print(prev));
+        for (int i = 1; i < digits.length(); ++i) { // i 从 1 开始逐一递增，取值范围是 [1, digits 的长度)。
+        //> __view.begin("").lane("digits", STRING, digits, "i", i).scalar("older", older).scalar("prev", prev).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, digits 的长度)。" + "  " + "i = " + TraceBuilder.print(i));
+            int ways = digits.charAt(i) != '0' ? prev : 0; // 若 digits[i] 不等于 “0”，ways 取 prev，否则取 0。
+            //> __view.begin("ways").lane("digits", STRING, digits, "i", i).scalar("older", older).scalar("prev", prev).scalar("i", i).scalar("ways", ways).show().quiz("这一步 ways 的值是多少？", ways, "若 digits[i] 不等于 “0”，ways 取 prev，否则取 0。").step(UPDATE_VARIABLE, "若 digits[i] 不等于 “0”，ways 取 prev，否则取 0。" + "  " + "ways = " + TraceBuilder.print(ways));
+            int pair = (digits.charAt(i - 1) - '0') * 10 + (digits.charAt(i) - '0'); // 用 digits[i-1] 的数值×10+digits[i] 的数值计算新的 pair。
+            //> __view.begin("pair").lane("digits", STRING, digits, "i", i, "i - 1", i - 1).scalar("older", older).scalar("prev", prev).scalar("i", i).scalar("ways", ways).scalar("pair", pair).show().quiz("这一步 pair 的值是多少？", pair, "用 digits[i-1] 的数值×10+digits[i] 的数值计算新的 pair。").step(UPDATE_VARIABLE, "用 digits[i-1] 的数值×10+digits[i] 的数值计算新的 pair。" + "  " + "pair = " + TraceBuilder.print(pair));
+            //< __view.begin("").lane("digits", STRING, digits, "i", i).scalar("older", older).scalar("prev", prev).scalar("i", i).scalar("ways", ways).scalar("pair", pair).show().quiz("当前条件成立吗？（是/否）", 10 <= pair && pair <= 26, "若 10 ≤ pair 且 pair ≤ 26，则把 older 加到 ways。").step(COMPARE, "若 10 ≤ pair 且 pair ≤ 26，则把 older 加到 ways。" + "  " + "条件 = " + TraceBuilder.print(10 <= pair && pair <= 26));
+            if (10 <= pair && pair <= 26) { // 若 10 ≤ pair 且 pair ≤ 26，则把 older 加到 ways。
+                ways += older; // 把本轮的 older 累加到 ways，保留之前的贡献。
+                //> __view.begin("ways").lane("digits", STRING, digits, "i", i).scalar("older", older).scalar("prev", prev).scalar("i", i).scalar("ways", ways).scalar("pair", pair).show().quiz("这一步 ways 的值是多少？", ways, "把本轮的 older 累加到 ways，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 older 累加到 ways，保留之前的贡献。" + "  " + "ways = " + TraceBuilder.print(ways));
+            }
+            older = prev; // 将 prev 存入 older。
+            //> __view.begin("older").lane("digits", STRING, digits, "i", i).scalar("older", older).scalar("prev", prev).scalar("i", i).scalar("ways", ways).scalar("pair", pair).show().quiz("这一步 older 的值是多少？", older, "将 prev 存入 older。").step(UPDATE_VARIABLE, "将 prev 存入 older。" + "  " + "older = " + TraceBuilder.print(older));
+            prev = ways; // 向前推进一个前缀。
+            //> __view.begin("prev").lane("digits", STRING, digits, "i", i).scalar("older", older).scalar("prev", prev).scalar("i", i).scalar("ways", ways).scalar("pair", pair).show().quiz("这一步 prev 的值是多少？", prev, "向前推进一个前缀。").step(UPDATE_VARIABLE, "向前推进一个前缀。" + "  " + "prev = " + TraceBuilder.print(prev));
+        }
+        //< __view.begin("").lane("digits", STRING, digits).scalar("older", older).scalar("prev", prev).show().step(RETURN_FUNCTION, "本次调用的结果是 prev，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(prev));
+        return prev; // 本次调用的结果是 prev，将它交给调用方。
+    }

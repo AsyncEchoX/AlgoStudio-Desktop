@@ -1,0 +1,96 @@
+name=最小K个数 · 三路快速选择
+topics=基础算法
+scene=比较把切分点放在等值段左侧、内部和右侧时，后续需要检查的范围。
+format=第一行输入整数数组，第二行给出 k。输出 k 个最小值，k 为 0 时返回空数组。
+pre=把数组按与基准的大小关系分成三段。若前两段合起来恰有 k 项，它们就是要取的部分。
+idea=围绕中间位置的值将数组划分成小于、等于、大于三段。只要前 k 项的切分点落在等值段边界以内即可结束。
+proof=等值段左侧的所有值更小，右侧全部更大。切分点落在哪一侧，只需继续处理那一侧，另一侧的入选情况已经确定。
+vars=pivot 将候选分成三段，i 扫描未知元素，low 与 high 标出分界，k 决定还需细分哪一边。
+invariant=等值段左侧的所有值更小，右侧全部更大。
+time=平均 O(n)，最坏 O(n²)。每轮只进入包含边界的一段。
+space=O(1)。原地划分，返回的 k 项不计入额外空间。
+boundary=数组长度最多 48，值在 −10000 至 10000，0 ≤ k ≤ n。复杂度不含展示时统一排序的开销。
+mistakes=交换到右侧后，换入的值还没有检查，扫描下标不能同时移动。若输入需保持原样，应先复制数组。
+pitch=我只定位最小 k 项和其余项的分界。相同基准值集中后，分界如果已经落在它们之间，就无需再处理左右两半。
+template=public int[] smallestK(int[] nums, int k) {\n    if (k == 0) {\n        return new int[0];\n    }\n    int left = 0;\n    int right = nums.length;\n    while (left < right) {\n        int pivot = nums[(left + right) / 2];\n        int low = left;\n        int high = right;\n        int i = left;\n        while (i < high) {\n            if (nums[i] < pivot) {\n                int tmp = nums[i];\n                nums[i] = nums[low];\n                nums[low] = tmp;\n                low += 1;\n                i += 1;\n            } else {\n                if (nums[i] > pivot) {\n                    high -= 1;\n                    int tmp = nums[i];\n                    nums[i] = nums[high];\n                    nums[high] = tmp;\n                } else {\n                    i += 1;\n                }\n            }\n        }\n        if (low <= k && k <= high) {\n            break;\n        }\n        if (k < low) {\n            right = low;\n        } else {\n            left = high;\n        }\n    }\n    return Arrays.copyOfRange(nums, 0, k);\n}
+lc=1714
+slug=smallest-k-lcci
+difficulty=2
+case=1 3 5 7 2 4 6 8|4 => [1, 2, 3, 4]
+case=3 2 1|2 => [1, 2]
+case=0 1 2 1|1 => [0]
+case=3 3 3|2 => [3, 3]
+case=[]|0 => []
+case=1|1 => [1]
+case=2 1|0 => []
+run=int[] nums = in.ints(); int k = in.num(); in.check(0 <= nums.length && nums.length <= 48, "nums 长度应在 0 到 48 之间。"); for (int item : nums) {     in.check(-10000 <= item && item <= 10000, "nums 每个值应在 -10000 至 10000 之间。"); } in.check(0 <= k && k <= nums.length, "k 应在 0 与数组长度之间。"); int[] out = s.smallestK(nums, k); Arrays.sort(out); return out;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] smallestK(int[] nums, int k) { // 三路快速选择。围绕中间位置的值将数组划分成小于、等于、大于三段。只要前 k 项的切分点落在等值段边界以内即可结束。
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "三路快速选择。围绕中间位置的值将数组划分成小于、等于、大于三段。只要前 k 项的切分点落在等值段边界以内即可结束。"); __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("当前条件成立吗？（是/否）", k == 0, "若 k 等于 0，则返回 [0]×0。").step(COMPARE, "若 k 等于 0，则返回 [0]×0。" + "  " + "条件 = " + TraceBuilder.print(k == 0));
+        if (k == 0) { // 若 k 等于 0，则返回 [0]×0。
+            //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().step(RETURN_FUNCTION, "计算 [0]×0，将合并后的值返回给调用方。");
+            return new int[0]; // 计算 [0]×0，将合并后的值返回给调用方。
+        }
+        int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+        //> __view.begin("left").lane("nums", ARRAY, nums, "k", k, "left", left).scalar("k", k).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+        int right = nums.length; // 用 right 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("right").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right).scalar("k", k).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "用 right 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "right = " + TraceBuilder.print(right));
+        while (left < right) { // 只要 left < right，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right).scalar("k", k).scalar("left", left).scalar("right", right).show().step(ENTER_LOOP, "只要 left < right，就继续循环。每轮开始前重新判断。");
+            int pivot = nums[(left + right) / 2]; // 读取 nums[(left+right) 整除 2]，把这个位置的值保存到 pivot。
+            //> __view.begin("pivot").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).show().quiz("这一步 pivot 的值是多少？", pivot, "读取 nums[(left+right) 整除 2]，把这个位置的值保存到 pivot。").step(UPDATE_VARIABLE, "读取 nums[(left+right) 整除 2]，把这个位置的值保存到 pivot。" + "  " + "pivot = " + TraceBuilder.print(pivot));
+            int low = left; // 将 left 存入 low。
+            //> __view.begin("low").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).show().quiz("这一步 low 的值是多少？", low, "将 left 存入 low。").step(UPDATE_VARIABLE, "将 left 存入 low。" + "  " + "low = " + TraceBuilder.print(low));
+            int high = right; // 将 right 存入 high。
+            //> __view.begin("high").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "将 right 存入 high。").step(UPDATE_VARIABLE, "将 right 存入 high。" + "  " + "high = " + TraceBuilder.print(high));
+            int i = left; // 将 left 存入 i。
+            //> __view.begin("i").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right, "i", i).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).show().step(MOVE_POINTER, "将 left 存入 i。" + "  " + "i = " + TraceBuilder.print(i));
+            while (i < high) { // 只要 i < high，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right, "i", i).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).show().step(ENTER_LOOP, "只要 i < high，就继续循环。每轮开始前重新判断。");
+                //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "k", k, "left", left, "right", right).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", nums[i] < pivot, "若 nums[i] < pivot，则令 tmp = nums[i]。").step(COMPARE, "若 nums[i] < pivot，则令 tmp = nums[i]。" + "  " + "条件 = " + TraceBuilder.print(nums[i] < pivot));
+                if (nums[i] < pivot) { // 若 nums[i] < pivot，则令 tmp = nums[i]。
+                    int tmp = nums[i]; // 在覆盖前先用 tmp 暂存 nums[i] 的原值。
+                    //> __view.begin("tmp").lane("nums", ARRAY, nums, "i", i, "k", k, "left", left, "right", right).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).scalar("tmp", tmp).show().quiz("这一步 tmp 的值是多少？", tmp, "在覆盖前先用 tmp 暂存 nums[i] 的原值。").step(UPDATE_VARIABLE, "在覆盖前先用 tmp 暂存 nums[i] 的原值。" + "  " + "tmp = " + TraceBuilder.print(tmp));
+                    nums[i] = nums[low]; // 读取 nums[low]，把这个位置的值保存到 nums[i]。
+                    //> __view.begin("nums").lane("nums", ARRAY, nums, "i", i, "low", low, "k", k, "left", left).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).scalar("tmp", tmp).show().quiz("这一步 nums[i] 会变成多少？", nums[i], "读取 nums[low]，把这个位置的值保存到 nums[i]。").step(WRITE, "读取 nums[low]，把这个位置的值保存到 nums[i]。" + "  " + "nums[i] = " + TraceBuilder.print(nums[i]));
+                    nums[low] = tmp; // 将 tmp 写入 nums[low]，只改动这个位置。
+                    //> __view.begin("nums").lane("nums", ARRAY, nums, "low", low, "k", k, "left", left, "right", right).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).scalar("tmp", tmp).show().quiz("这一步 nums[low] 会变成多少？", nums[low], "将 tmp 写入 nums[low]，只改动这个位置。").step(WRITE, "将 tmp 写入 nums[low]，只改动这个位置。" + "  " + "nums[low] = " + TraceBuilder.print(nums[low]));
+                    low += 1; // 将 low 向后移动一位，检查下一个位置。
+                    //> __view.begin("low").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right, "i", i).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).scalar("tmp", tmp).show().quiz("这一步 low 的值是多少？", low, "将 low 向后移动一位，检查下一个位置。").step(UPDATE_VARIABLE, "将 low 向后移动一位，检查下一个位置。" + "  " + "low = " + TraceBuilder.print(low));
+                    i += 1; // 将 i 向后移动一位，检查下一个位置。
+                    //> __view.begin("i").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right, "i", i).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).scalar("tmp", tmp).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                } else { // 条件不成立，处理另一种情况。
+                    //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "k", k, "left", left, "right", right).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", nums[i] > pivot, "若 nums[i] > pivot，则从 high 中减去 1。").step(COMPARE, "若 nums[i] > pivot，则从 high 中减去 1。" + "  " + "条件 = " + TraceBuilder.print(nums[i] > pivot));
+                    if (nums[i] > pivot) { // 若 nums[i] > pivot，则从 high 中减去 1。
+                        high -= 1; // 将 high 向前移动一位，回到上一个位置。
+                        //> __view.begin("high").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right, "i", i).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).show().quiz("这一步 high 的值是多少？", high, "将 high 向前移动一位，回到上一个位置。").step(UPDATE_VARIABLE, "将 high 向前移动一位，回到上一个位置。" + "  " + "high = " + TraceBuilder.print(high));
+                        int tmp = nums[i]; // 在覆盖前先用 tmp 暂存 nums[i] 的原值。
+                        //> __view.begin("tmp").lane("nums", ARRAY, nums, "i", i, "k", k, "left", left, "right", right).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).scalar("tmp", tmp).show().quiz("这一步 tmp 的值是多少？", tmp, "在覆盖前先用 tmp 暂存 nums[i] 的原值。").step(UPDATE_VARIABLE, "在覆盖前先用 tmp 暂存 nums[i] 的原值。" + "  " + "tmp = " + TraceBuilder.print(tmp));
+                        nums[i] = nums[high]; // 读取 nums[high]，把这个位置的值保存到 nums[i]。
+                        //> __view.begin("nums").lane("nums", ARRAY, nums, "i", i, "high", high, "k", k, "left", left).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).scalar("tmp", tmp).show().quiz("这一步 nums[i] 会变成多少？", nums[i], "读取 nums[high]，把这个位置的值保存到 nums[i]。").step(WRITE, "读取 nums[high]，把这个位置的值保存到 nums[i]。" + "  " + "nums[i] = " + TraceBuilder.print(nums[i]));
+                        nums[high] = tmp; // 将 tmp 写入 nums[high]，只改动这个位置。
+                        //> __view.begin("nums").lane("nums", ARRAY, nums, "high", high, "k", k, "left", left, "right", right).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).scalar("tmp", tmp).show().quiz("这一步 nums[high] 会变成多少？", nums[high], "将 tmp 写入 nums[high]，只改动这个位置。").step(WRITE, "将 tmp 写入 nums[high]，只改动这个位置。" + "  " + "nums[high] = " + TraceBuilder.print(nums[high]));
+                    } else { // 条件不成立，处理另一种情况。
+                        i += 1; // 将 i 向后移动一位，检查下一个位置。
+                        //> __view.begin("i").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right, "i", i).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                    }
+                }
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right, "i", i).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", low <= k && k <= high, "前 k 项已经由小值和部分等值组成。").step(COMPARE, "前 k 项已经由小值和部分等值组成。" + "  " + "条件 = " + TraceBuilder.print(low <= k && k <= high));
+            if (low <= k && k <= high) { // 前 k 项已经由小值和部分等值组成。
+                //< __view.begin("").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right, "i", i).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).show().step(PRUNE, "low ≤ k 且 k ≤ high，结束最内层循环。");
+                break; // low ≤ k 且 k ≤ high，结束最内层循环。
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right, "i", i).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", k < low, "若 k < low，则令 right = low。").step(COMPARE, "若 k < low，则令 right = low。" + "  " + "条件 = " + TraceBuilder.print(k < low));
+            if (k < low) { // 若 k < low，则令 right = low。
+                right = low; // 将 low 存入 right。
+                //> __view.begin("right").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right, "i", i).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).show().step(MOVE_POINTER, "将 low 存入 right。" + "  " + "right = " + TraceBuilder.print(right));
+            } else { // 条件不成立，处理另一种情况。
+                left = high; // 将 high 存入 left。
+                //> __view.begin("left").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right, "i", i).scalar("k", k).scalar("left", left).scalar("right", right).scalar("pivot", pivot).scalar("low", low).scalar("high", high).scalar("i", i).show().step(MOVE_POINTER, "将 high 存入 left。" + "  " + "left = " + TraceBuilder.print(left));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k, "left", left, "right", right).scalar("k", k).scalar("left", left).scalar("right", right).show().step(RETURN_FUNCTION, "返回 nums 的区间 [0, k)，包含左端点，不包含右端点。");
+        return Arrays.copyOfRange(nums, 0, k); // 返回 nums 的区间 [0, k)，包含左端点，不包含右端点。
+    }

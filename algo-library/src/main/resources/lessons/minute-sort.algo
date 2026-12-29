@@ -1,0 +1,50 @@
+name=最小时间差 · 排序比较圆周相邻差
+topics=基础算法
+scene=把时刻按分钟数从早到晚排好，分别比较内部相邻差和首尾绕过午夜的距离。
+format=一行输入若干个 HH:mm，时刻间用空格分隔。按 24 小时制记录，返回整数分钟差。
+pre=把每个时刻转换成距零点的分钟数，排好序后比较相邻间隔。最后一个时刻和次日第一个时刻也相邻。
+idea=先把每个时刻转换成距当天零点的分钟数并排序，用最早时刻加一天减最晚时刻得到首尾间隔，再与每对相邻时刻的差比较。
+proof=在排好序的循环序列中，任意非相邻间隔都可以分成若干个非负的相邻间隔，因此最小值由相邻记录或首尾记录给出。
+vars=minutes 把输入统一成从零点算起的分钟数，i 比较排序后的相邻项，best 还需考虑首尾跨天的差。
+invariant=在排好序的循环序列中，任意非相邻间隔都可以分成若干个非负的相邻间隔，因此最小值由相邻记录或首尾记录给出。
+time=O(n log n)。转换和求差各线性一次，排序占主导。
+space=O(n)。保存换算后的分钟数。
+boundary=输入 2 至 48 个时刻，格式为 00:00 至 23:59，时和分都必须写两位。允许相同记录，此时答案为零。
+mistakes=直接用最晚减最早会错过跨日的较短方向。相邻记录相同时差为零，不能把重复时刻先去掉。
+pitch=最近的两个时刻在时钟圆周上一定相邻。排序后检查每对相邻项，再给最早时刻加上一天与最晚时刻比较，就补全了首尾关系。
+template=public int findMinDifference(String[] times) {\n    int[] minutes = new int[times.length];\n    for (int i = 0; i < times.length; ++i) {\n        minutes[i] = Integer.parseInt(times[i].substring(0, 2)) * 60 + Integer.parseInt(times[i].substring(3, times[i].length()));\n    }\n    Arrays.sort(minutes);\n    int best = minutes[0] + 1440 - minutes[minutes.length - 1];\n    for (int i = 1; i < minutes.length; ++i) {\n        best = Math.min(best, minutes[i] - minutes[i - 1]);\n    }\n    return best;\n}
+lc=539
+slug=minimum-time-difference
+difficulty=2
+case=23:59 00:00 => 1
+case=00:00 23:59 00:00 => 0
+case=12:30 12:35 11:00 => 5
+case=00:00 12:00 => 720
+case=02:10 21:50 => 260
+case=07:15 07:00 07:29 => 14
+case=00:29 00:30 => 1
+case=13:10 13:10 => 0
+run=String[] times = in.words(); in.check(2 <= times.length && times.length <= 48, "请输入 2 至 48 条记录。"); for (String timestamp : times) {     in.check(timestamp.length() == 5 && timestamp.charAt(2) == ':', "时刻格式应为 HH:mm。");     in.check((timestamp.charAt(0) >= '0' && timestamp.charAt(0) <= '9') && (timestamp.charAt(1) >= '0' && timestamp.charAt(1) <= '9') && (timestamp.charAt(3) >= '0' && timestamp.charAt(3) <= '9') && (timestamp.charAt(4) >= '0' && timestamp.charAt(4) <= '9'), "请用数字表示时和分。");     in.check(Integer.parseInt(timestamp.substring(0, 2)) <= 23 && Integer.parseInt(timestamp.substring(3, timestamp.length())) <= 59, "请检查时和分的范围。"); } return s.findMinDifference(times);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findMinDifference(String[] times) { // 排序比较圆周相邻差。先把每个时刻转换成距当天零点的分钟数并排序，用最早时刻加一天减最晚时刻得到首尾间隔，再与每对相邻时刻的差比较。
+        //< __view.begin("").lane("times", ARRAY, times).show().quiz("开始时 times 的长度是多少？", times.length, "先从输入确认 times 的范围，首个下标为 0。").step(START, "排序比较圆周相邻差。先把每个时刻转换成距当天零点的分钟数并排序，用最早时刻加一天减最晚时刻得到首尾间隔，再与每对相邻时刻的差比较。");
+        int[] minutes = new int[times.length]; // 为 minutes 分配 times 的长度个位置，初值均为 0。
+        //> __view.begin("minutes").lane("times", ARRAY, times).lane("minutes", ARRAY, minutes).show().step(UPDATE_VARIABLE, "为 minutes 分配 times 的长度个位置，初值均为 0。");
+        for (int i = 0; i < times.length; ++i) { // 让 i 从 0 开始，按顺序访问 times 的每个位置。
+        //> __view.begin("").lane("times", ARRAY, times, "i", i).lane("minutes", ARRAY, minutes).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 times 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            minutes[i] = Integer.parseInt(times[i].substring(0, 2)) * 60 + Integer.parseInt(times[i].substring(3, times[i].length())); // 把计算结果写入 minutes 的对应位置。
+            //> __view.begin("minutes").lane("times", ARRAY, times, "i", i).lane("minutes", ARRAY, minutes, "i", i).scalar("i", i).show().quiz("这一步 minutes[i] 会变成多少？", minutes[i], "把计算结果写入 minutes 的对应位置。").step(WRITE, "把计算结果写入 minutes 的对应位置。" + "  " + "minutes[i] = " + TraceBuilder.print(minutes[i]));
+        }
+        Arrays.sort(minutes); // 将 minutes 排序，使后续步骤可以按序处理。
+        //> __view.begin("minutes").lane("times", ARRAY, times).lane("minutes", ARRAY, minutes).show().step(WRITE, "将 minutes 排序，使后续步骤可以按序处理。");
+        int best = minutes[0] + 1440 - minutes[minutes.length - 1]; // 用 minutes[0]+1440-minutes[minutes 的长度-1] 计算新的 best。
+        //> __view.begin("best").lane("times", ARRAY, times).lane("minutes", ARRAY, minutes, "0", 0).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "用 minutes[0]+1440-minutes[minutes 的长度-1] 计算新的 best。").step(UPDATE_VARIABLE, "用 minutes[0]+1440-minutes[minutes 的长度-1] 计算新的 best。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int i = 1; i < minutes.length; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, minutes 的长度)。
+        //> __view.begin("").lane("times", ARRAY, times, "i", i).lane("minutes", ARRAY, minutes).scalar("best", best).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, minutes 的长度)。" + "  " + "i = " + TraceBuilder.print(i));
+            best = Math.min(best, minutes[i] - minutes[i - 1]); // 比较候选值 minutes[i]-minutes[i-1] 和之前的 best，只保留更小的值。
+            //> __view.begin("best").lane("times", ARRAY, times, "i", i).lane("minutes", ARRAY, minutes, "i", i, "i - 1", i - 1).scalar("best", best).scalar("i", i).show().quiz("这一步 best 的值是多少？", best, "比较候选值 minutes[i]-minutes[i-1] 和之前的 best，只保留更小的值。").step(UPDATE_VARIABLE, "比较候选值 minutes[i]-minutes[i-1] 和之前的 best，只保留更小的值。" + "  " + "best = " + TraceBuilder.print(best));
+        }
+        //< __view.begin("").lane("times", ARRAY, times).lane("minutes", ARRAY, minutes).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

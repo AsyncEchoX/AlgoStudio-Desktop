@@ -1,0 +1,59 @@
+name=连续数组 · 相同前缀差的最早位置
+topics=数组与双指针,哈希表
+scene=从零和一数量相同的前缀开始，观察再次遇到同一计数差时为何只保留最早位置。
+format=输入一行由 0 和 1 组成的数组。输出一个非负的偶数长度。
+pre=把零看作 −1、一看作 1。若两个前缀的和相等，中间的零和一一样多，保留最早位置能得到更长区间。
+idea=把 1 计为加一，0 计为减一。记录每种前缀差最早出现的下标，再次遇到同一差值时计算两者之间的距离。
+proof=两个前缀的差值相同意味着中间这一段的净变化为零，即零和一数量相等。保留最早位置能让以后形成的区间尽可能长。
+vars=balance 是两种数字的累计计数差，slot 将差值映射为数组下标，first 保留每个差值的最早位置。
+invariant=两个前缀的差值相同意味着中间这一段的净变化为零，即零和一数量相等。
+time=O(n)。单次扫描并直接寻址。
+space=O(n)。保存 −n 到 n 的最早前缀位置。
+boundary=数组长度为 0 到 64，每项只能是 0 或 1。所选各项必须在原数组中连续。
+mistakes=开始前要把前缀零放在位置 0。负差值需要加上统一偏移量才能作为合法数组下标。
+pitch=我把零看作负一。两个前缀和相同就说明中间区间正负抵消，固定右端时，使用这个和最早出现的位置能得到最长区间。
+template=public int findMaxLength(int[] nums) {\n    int n = nums.length;\n    int[] first = new int[2 * n + 1];\n    Arrays.fill(first, -1);\n    first[n] = 0;\n    int balance = 0;\n    int best = 0;\n    for (int i = 0; i < n; ++i) {\n        balance += nums[i] == 1 ? 1 : -1;\n        int slot = balance + n;\n        if (first[slot] < 0) {\n            first[slot] = i + 1;\n        } else {\n            best = Math.max(best, i + 1 - first[slot]);\n        }\n    }\n    return best;\n}
+lc=525
+slug=contiguous-array
+difficulty=2
+case=0 1 0 1 1 => 4
+case=0 1 => 2
+case=0 1 0 => 2
+case=0 0 0 => 0
+case=[] => 0
+case=1 1 0 0 1 0 => 6
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 1, "nums 每个值应在 0 至 1 之间。"); } return s.findMaxLength(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findMaxLength(int[] nums) { // 相同前缀差的最早位置。把 1 计为加一，0 计为减一。记录每种前缀差最早出现的下标，再次遇到同一差值时计算两者之间的距离。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "相同前缀差的最早位置。把 1 计为加一，0 计为减一。记录每种前缀差最早出现的下标，再次遇到同一差值时计算两者之间的距离。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] first = new int[2 * n + 1]; // 为 first 分配 2×n+1 个位置，初值均为 0。
+        //> __view.begin("first").lane("nums", ARRAY, nums).scalar("n", n).lane("first", ARRAY, first).show().step(UPDATE_VARIABLE, "为 first 分配 2×n+1 个位置，初值均为 0。");
+        Arrays.fill(first, -1); // 统一设置 first 的起始值。
+        //> __view.begin("first").lane("nums", ARRAY, nums).scalar("n", n).lane("first", ARRAY, first).show().step(WRITE, "统一设置 first 的起始值。");
+        first[n] = 0; // 将 0 写入 first[n]，只改动这个位置。
+        //> __view.begin("first").lane("nums", ARRAY, nums).scalar("n", n).lane("first", ARRAY, first, "n", n).show().quiz("这一步 first[n] 会变成多少？", first[n], "将 0 写入 first[n]，只改动这个位置。").step(WRITE, "将 0 写入 first[n]，只改动这个位置。" + "  " + "first[n] = " + TraceBuilder.print(first[n]));
+        int balance = 0; // 将 balance 置为 0，从这个基准开始统计。
+        //> __view.begin("balance").lane("nums", ARRAY, nums).scalar("n", n).lane("first", ARRAY, first).scalar("balance", balance).show().step(UPDATE_VARIABLE, "将 balance 置为 0，从这个基准开始统计。" + "  " + "balance = " + TraceBuilder.print(balance));
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("nums", ARRAY, nums).scalar("n", n).lane("first", ARRAY, first).scalar("balance", balance).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("first", ARRAY, first).scalar("balance", balance).scalar("best", best).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            balance += nums[i] == 1 ? 1 : -1; // 用当前数据更新 balance，作为下一步的依据。
+            //> __view.begin("balance").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("first", ARRAY, first).scalar("balance", balance).scalar("best", best).scalar("i", i).show().quiz("这一步 balance 的值是多少？", balance, "用当前数据更新 balance，作为下一步的依据。").step(UPDATE_VARIABLE, "用当前数据更新 balance，作为下一步的依据。" + "  " + "balance = " + TraceBuilder.print(balance));
+            int slot = balance + n; // 用 balance+n 计算新的 slot。
+            //> __view.begin("slot").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("first", ARRAY, first).scalar("balance", balance).scalar("best", best).scalar("i", i).scalar("slot", slot).show().quiz("这一步 slot 的值是多少？", slot, "用 balance+n 计算新的 slot。").step(UPDATE_VARIABLE, "用 balance+n 计算新的 slot。" + "  " + "slot = " + TraceBuilder.print(slot));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("first", ARRAY, first, "slot", slot).scalar("balance", balance).scalar("best", best).scalar("i", i).scalar("slot", slot).show().quiz("当前条件成立吗？（是/否）", first[slot] < 0, "若 first[slot] < 0，则令 first[slot] = i+1。").step(COMPARE, "若 first[slot] < 0，则令 first[slot] = i+1。" + "  " + "条件 = " + TraceBuilder.print(first[slot] < 0));
+            if (first[slot] < 0) { // 若 first[slot] < 0，则令 first[slot] = i+1。
+                first[slot] = i + 1; // 计算 i+1，将结果写回 first[slot]。
+                //> __view.begin("first").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("first", ARRAY, first, "slot", slot).scalar("balance", balance).scalar("best", best).scalar("i", i).scalar("slot", slot).show().quiz("这一步 first[slot] 会变成多少？", first[slot], "计算 i+1，将结果写回 first[slot]。").step(WRITE, "计算 i+1，将结果写回 first[slot]。" + "  " + "first[slot] = " + TraceBuilder.print(first[slot]));
+            } else { // 条件不成立，处理另一种情况。
+                best = Math.max(best, i + 1 - first[slot]); // 比较候选值 i+1-first[slot] 和之前的 best，只保留更大的值。
+                //> __view.begin("best").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("first", ARRAY, first, "slot", slot).scalar("balance", balance).scalar("best", best).scalar("i", i).scalar("slot", slot).show().quiz("这一步 best 的值是多少？", best, "比较候选值 i+1-first[slot] 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 i+1-first[slot] 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("first", ARRAY, first).scalar("balance", balance).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

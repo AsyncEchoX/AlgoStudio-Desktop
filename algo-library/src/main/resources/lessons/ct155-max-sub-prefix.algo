@@ -1,0 +1,40 @@
+name=连续子数组的最大和 · 前缀和减历史最小值
+topics=数组与双指针
+difficulty=1
+lc=161
+slug=lian-xu-zi-shu-zu-de-zui-da-he-lcof
+scene=在「连续子数组的最大和」中用前缀和减历史最小值处理输入。收支记录按天排列，收入为正、支出为负。挑出连续的一段时间，让这段时间内的净收益最大。 本次练习采用前缀和减历史最小值。
+format=一行 1～80 个整数，单项绝对值不超过 10⁷。输出非空连续子数组的最大和。
+pre=−3、2 的前缀和依次是 0、−3、−1。以第二项收尾时，减去此前最小的 −3，就得到单项 2。
+idea=把每个连续区间写成两个前缀和的差。固定右端点时减去它之前最小的前缀，再更新历史最小值。
+proof=固定当前前缀时，减数越小差越大。先结算再更新最小值可确保两个端点不相同。
+vars=sum 表示当前前缀，low 是此前最小的前缀和，best 是迄今最大区间和。
+invariant=当前前缀之前的最小前缀决定了以当前位置结尾的最大非空连续和。
+time=O(n)，只扫描一次。
+space=O(1)，三个整数，无需存下整个前缀数组。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　-8 -3 -6 → -3　5 → 5
+mistakes=全负输入不能让空数组参与竞争，最大值应从实际元素开始。
+pitch=我采用前缀和减历史最小值。把每个连续区间写成两个前缀和的差。当前前缀之前的最小前缀决定了以当前位置结尾的最大非空连续和。 时间复杂度为 O(n)，只扫描一次。
+template=public int maxSubArray(int[] a) {\n    int sum = 0, low = 0, best = a[0];\n    for (int i = 0; i < a.length; i++) {\n        sum += a[i];\n        best = Math.max(best, sum - low);\n        low = Math.min(low, sum);\n    }\n    return best;\n}
+case=-2 1 -3 4 -1 2 1 -5 4 => 6
+case=-8 -3 -6 => -3
+case=5 => 5
+case=0 -1 0 => 0
+case=5 4 -1 7 8 => 23
+run=int[] a = in.ints(); in.check(a.length >= 1 && a.length <= 80, "请输入 1～80 个整数，子数组必须非空"); for (int v : a) in.range(v, -10000000, 10000000); return s.maxSubArray(a);
+%%
+    public int maxSubArray(int[] a) { // 利用前缀和之差
+        int sum = 0, low = 0, best = a[0]; // 空前缀和为零，候选结果必须非空
+        //> int begin=0;t.row("输入",a).var("low",0).var("best",best).step(START,"先把空前缀纳入最小值候选。");
+        for (int i = 0; i < a.length; i++) { // 固定当前区间右边界
+            sum += a[i]; // 得到以 i 结束的前缀和
+            //> t.ptr("起",begin,"i",i).range(begin,i+1).focus(i).var("sum",sum).quiz("本轮最大区间和是多少？",sum-low,"用当前前缀减此前最小前缀。").step(READ,"当前前缀和为 "+sum+"，此前最低为 "+low+"。");
+            best = Math.max(best, sum - low); // 非空区间在更新最小值前结算
+            //> t.var("best",best).step(UPDATE_VARIABLE,"截至当前位置最优值为 "+best+"。");
+            //< if(sum<low)begin=i+1;
+            low = Math.min(low, sum); // 为下一轮准备最小前缀
+            //> t.var("low",low).ptr("新起点",begin).step(MOVE_POINTER,"下一轮可减去的最小前缀为 "+low+"。");
+        }
+        //< t.focus().step(RETURN_FUNCTION,"所有右端都已结算。");
+        return best; // 最大非空连续段和
+    }

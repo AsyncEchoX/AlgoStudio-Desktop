@@ -15,6 +15,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercise the short methods independently of the fully explained solution and its animation code. */
 class RecTemplateTest {
+    @Test void sourceLineBreaksAndNewlineLiteralsDoNotConflict() {
+        assertEquals("int i=0;\nchar c='\\n';\nString end=\"\\n\";",
+                Catalog.decodeTemplate("int i=0;\\nchar c='\\\\n';\\nString end=\"\\\\n\";"));
+        assertEquals("x\\ty",Catalog.decodeTemplate("x\\ty"));
+        var source=Catalog.get("comments-flat").template();
+        assertTrue(source.contains("String.join(\"\\n\", source)"));
+        assertTrue(source.contains("!= '\\n'"));
+        assertFalse(source.contains("\"\n\""));
+    }
+
     @Test void compileAndRunShortMethods(@TempDir Path temp) throws Exception {
         verify(Catalog.all(), temp);
     }

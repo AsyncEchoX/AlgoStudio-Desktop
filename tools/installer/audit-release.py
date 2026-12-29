@@ -141,13 +141,13 @@ def exercise_catalog(names):
     root = "AlgoStudio-Exercises/"
     expected = {root + "README.md"}
     ids = {m[1] for name in names if (m := re.fullmatch(root + r"([a-z0-9-]+)/README\.md", name))}
-    check(len(ids) == 368, "Unexpected lesson count")
+    check(len(ids) == 1148, "Unexpected lesson count")
     cases = {item: set() for item in ids}
     for name in names:
         m = re.fullmatch(root + r"([a-z0-9-]+)/cases/([0-9]{2})\.in", name)
         if m and m[1] in cases:
             cases[m[1]].add(int(m[2]))
-    check(sum(map(len, cases.values())) == 1909, "Unexpected sample count")
+    check(sum(map(len, cases.values())) == 6605, "Unexpected sample count")
     for item in ids:
         prefix = root + item + "/"
         expected.add(prefix + "README.md")
@@ -172,11 +172,14 @@ def verify_handouts(library, exercises, ids):
         check(all(len(row) == width and all(item.strip() for item in row) for row in fields), "Malformed " + name)
         return fields
 
-    top = {row[0]: row[3] for row in rows("codetop100.tsv", 11)}
-    check(len(top) == 100, "Missing ranked problems")
+    ranking = [r for part in ("codetop100.tsv", "codetop101-300.tsv", "codetop301-500.tsv")
+               for r in rows(part, 11)]
+    check([int(r[0]) for r in ranking] == list(range(1, 501)), "Missing CodeTop rank")
+    top = {row[0]: row[3] for row in ranking}
+    check(len(top) == 500, "Missing ranked problems")
     labels = {lesson: f"CodeTop 第 {rank} 名 · {top[rank]} 次"
               for rank, lesson, _ in rows("solutions.tsv", 3)}
-    check(len(labels) == 279, "Missing solutions")
+    check(len(labels) == 1108, "Missing solutions")
     for lesson, kind, _, rank, freq, _ in rows("codetop-extra.tsv", 6):
         check(lesson not in labels and kind in {"DIRECT", "RELATED", "UNLISTED"}, "Duplicate or invalid frequency")
         if kind == "DIRECT":
@@ -188,7 +191,7 @@ def verify_handouts(library, exercises, ids):
             labels[lesson] = "CodeTop 未收录"
     prompts = rows("questions.tsv", 4)
     check(set(labels) == {r[0] for r in prompts} == ids and len(prompts) == len(ids), "Question coverage incomplete")
-    preferred = {r[0]: r[5] for r in rows("codetop100.tsv", 11)}
+    preferred = {r[0]: r[5] for r in ranking}
     primary = {lesson: preferred[rank] for rank, lesson, _ in rows("solutions.tsv", 3)}
     captions = {"PROBLEM": "题解", "TOPIC": "专题", "RELATED": "关联题"}
     articles = {}
@@ -203,14 +206,26 @@ def verify_handouts(library, exercises, ids):
         prefix = "AlgoStudio-Exercises/" + lesson + "/"
         handout = exercises.read(prefix + "README.md").decode("utf-8")
         check(all(s in handout for s in (labels[lesson], body, limits, note)), "Handout mismatch in " + lesson)
+        lesson_text = library.read(f"lessons/{lesson}.algo").decode("utf-8")
+        metadata = lesson_text.split("\n%%\n", 1)[0].splitlines()
+        for field, title in (("scene", "练习目标"), ("pre", "先备知识"), ("idea", "解题思路"),
+                             ("vars", "变量与不变量"), ("time", "复杂度"), ("boundary", "边界与误区"),
+                             ("pitch", "面试表达")):
+            values = [s.split("=", 1)[1].strip().replace("\\n", "\n")
+                      for s in metadata if s.startswith(field + "=")]
+            check(len(values) == 1 and values[0] and "## " + title + "\n\n" + values[0] + "\n" in handout,
+                  "Handout " + field + " mismatch in " + lesson)
         article = articles.get(lesson, articles.get(primary.get(lesson)))
         check(handout.count("programmercarl.com") == int(bool(article)) and (not article or article in handout),
               "Tutorial mismatch in " + lesson)
+        if lesson in ("exams-aggregate", "exams-correlated"):
+            sql = library.read(f"sql/{lesson}.sql").decode("utf-8").strip()
+            check("~~~sql\n" + sql + "\n~~~" in handout, "SQL mismatch in " + lesson)
         linked += int(bool(article))
         for suffix in ("in", "out"):
             sample = exercises.read(prefix + "cases/01." + suffix).decode("utf-8").removesuffix("\n") or '""'
             check("~~~text\n" + sample + "\n~~~" in handout, "Sample mismatch in " + lesson)
-    check(linked == 299, "Tutorial coverage incomplete")
+    check(linked == 588, "Tutorial coverage incomplete")
     print("Matched prompts, frequency labels and first examples", len(prompts), "tutorials", linked, flush=True)
 
 
@@ -246,11 +261,14 @@ def main():
         for name in ("AlgoStudio.exe", f"app/algo-desktop-{version}.jar", "runtime/bin/java.exe",
                      "cpp/bin/g++.exe", "cpp/bin/gdb.exe", "cpp/bin/python.exe",
                      "cpp/lib/python3.14/encodings/utf_8.py", "cpp/share/licenses/python3.14/LICENSE",
-                     f"app/algo-library-{version}.jar", "cpp/algostudio-lessons.exe", "USER_GUIDE.md"):
+                     f"app/algo-library-{version}.jar", "cpp/algostudio-lessons.exe", "USER_GUIDE.md",
+                     "docs/screenshots/python-question.png", "docs/screenshots/codetop-339.png",
+                     "docs/screenshots/codetop-500.png"):
             check("AlgoStudio/" + name in names, "Incomplete application image")
         with zipfile.ZipFile(io.BytesIO(z.read(f"AlgoStudio/app/algo-library-{version}.jar"))) as library:
             files = set(library.namelist())
-            check({"codetop100.tsv", "codetop-extra.tsv", "questions.tsv", "solutions.tsv", "tutorials.tsv",
+            check({"codetop100.tsv", "codetop101-300.tsv", "codetop301-500.tsv", "codetop-extra.tsv",
+                   "sql/exams-aggregate.sql", "sql/exams-correlated.sql", "questions.tsv", "solutions.tsv", "tutorials.tsv",
                    "cpp/io.hpp", "python/io.py", "python/guide.tsv"} <= files,
                   "Missing teaching resources")
             with zipfile.ZipFile(folder / lessons) as exercises:

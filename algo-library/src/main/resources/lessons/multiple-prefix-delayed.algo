@@ -1,0 +1,50 @@
+name=连续的子数组和 · 延迟加入可用的余数
+topics=数组与双指针,哈希表
+scene=在处理第二个数之前查看集合，预测上一轮的余数什么时候才允许成为左端。
+format=第一行给出数组，第二行给出 k。如果存在合法区间则输出 true。
+pre=要求子数组长度至少为二。处理右端点时，只加入至少相隔两项的旧前缀，就能避开长度为一的候选。
+idea=让哈希集合滞后一轮。检查当前前缀时，集合中只包含距离至少为二的位置的余数，比较完成后再放入上一个前缀。
+proof=若当前是第 i 个前缀，集合恰好保存到第 i−2 个前缀为止的所有余数。此时同余就同时保证区间和与长度条件。
+vars=current 是更新后的余数，previous 推迟到查询后才加入 available，保证命中的子数组至少长两项。
+invariant=若当前是第 i 个前缀，集合恰好保存到第 i−2 个前缀为止的所有余数。
+time=平均 O(n)，只记录符合最短间距的前缀。
+space=O(min(n,k)+1)。仅保存余数集合。
+boundary=最多 64 个非负整数，每项不超过一百万。k 为正的有符号 32 位整数。只含一个元素的区间不符合要求。
+mistakes=查询必须在插入前，否则长度为一的区间可能被错误接受。不能在初始集合中提前加入空前缀。
+pitch=我延迟一轮放入前缀余数。当前查询能看到的全部起点都已经满足长度限制，只需检查有没有相同的余数。
+template=public boolean checkSubarraySum(int[] nums, int k) {\n    Set<Integer> available = new LinkedHashSet<>();\n    int previous = 0;\n    for (int x : nums) {\n        int current = (previous + x) % k;\n        if (available.contains(current)) {\n            return true;\n        }\n        available.add(previous);\n        previous = current;\n    }\n    return false;\n}
+lc=523
+slug=continuous-subarray-sum
+difficulty=2
+case=23 2 4 6 7|6 => true
+case=23 2 6 4 7|13 => false
+case=0 0|5 => true
+case=6|6 => false
+case=[]|1 => false
+case=1 0 0|7 => true
+run=int[] nums = in.ints(); int k = in.num(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 1000000, "nums 每个值应在 0 至 1000000 之间。"); } in.check(1 <= k && k <= 2147483647, "k 取值为 1 至 2147483647。"); return s.checkSubarraySum(nums, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean checkSubarraySum(int[] nums, int k) { // 延迟加入可用的余数。让哈希集合滞后一轮。检查当前前缀时，集合中只包含距离至少为二的位置的余数，比较完成后再放入上一个前缀。
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "延迟加入可用的余数。让哈希集合滞后一轮。检查当前前缀时，集合中只包含距离至少为二的位置的余数，比较完成后再放入上一个前缀。");
+        Set<Integer> available = new LinkedHashSet<>(); // 准备 available，保存已出现的不同值。
+        //> __view.begin("available").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("available", HASH, available).show().step(UPDATE_VARIABLE, "准备 available，保存已出现的不同值。");
+        int previous = 0; // 令 previous 取值 0。
+        //> __view.begin("previous").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("available", HASH, available).scalar("previous", previous).show().step(UPDATE_VARIABLE, "令 previous 取值 0。" + "  " + "previous = " + TraceBuilder.print(previous));
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("available", HASH, available).scalar("previous", previous).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            int current = (previous + x) % k; // 求 previous+x 除以 k 的余数，存入 current。
+            //> __view.begin("current").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("available", HASH, available).scalar("previous", previous).scalar("x", x).scalar("current", current).show().quiz("这一步 current 的值是多少？", current, "求 previous+x 除以 k 的余数，存入 current。").step(UPDATE_VARIABLE, "求 previous+x 除以 k 的余数，存入 current。" + "  " + "current = " + TraceBuilder.print(current));
+            //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("available", HASH, available).scalar("previous", previous).scalar("x", x).scalar("current", current).show().quiz("当前条件成立吗？（是/否）", available.contains(current), "若 available 中有 current，则返回真。").step(COMPARE, "若 available 中有 current，则返回真。" + "  " + "条件 = " + TraceBuilder.print(available.contains(current)));
+            if (available.contains(current)) { // 若 available 中有 current，则返回真。
+                //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("available", HASH, available).scalar("previous", previous).scalar("x", x).scalar("current", current).show().step(RETURN_FUNCTION, "available 中有 current，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                return true; // available 中有 current，直接返回真，不再执行后面的步骤。
+            }
+            available.add(previous); // 把 previous 加入集合 available，重复值只计一次。
+            //> __view.begin("available").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("available", HASH, available).scalar("previous", previous).scalar("x", x).scalar("current", current).show().step(INSERT, "把 previous 加入集合 available，重复值只计一次。");
+            previous = current; // 先把 current 暂存到 previous，防止后面覆盖后无法取回。
+            //> __view.begin("previous").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("available", HASH, available).scalar("previous", previous).scalar("x", x).scalar("current", current).show().quiz("这一步 previous 的值是多少？", previous, "先把 current 暂存到 previous，防止后面覆盖后无法取回。").step(UPDATE_VARIABLE, "先把 current 暂存到 previous，防止后面覆盖后无法取回。" + "  " + "previous = " + TraceBuilder.print(previous));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("available", HASH, available).scalar("previous", previous).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

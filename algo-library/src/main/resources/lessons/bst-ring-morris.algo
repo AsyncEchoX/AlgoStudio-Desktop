@@ -1,0 +1,89 @@
+name=将二叉搜索树转化为排序的双向链表 · Morris 中序与反向补链
+topics=二叉树
+scene=找出临时回线第二次被碰到的时刻，检查恢复树边与写入链表后继为什么分两趟做。
+format=输入一行层序节点，空位置写 null。输出从最小节点向右走一圈得到的值，并校验反向连接。
+pre=中序遍历需要回到祖先。先借左子树最右节点的空指针建立返回路径，第二次到达时再解除这条临时连接。
+idea=用 Morris 遍历取得中序顺序，先只写每个节点的前驱，避免改变尚需追踪的右边。遍历结束从最大节点倒走，补齐后继并封环。
+proof=第二次遇到临时线索时，左子树已经处理完。此时上一个节点就是中序前驱，逐一保存即可得到一条从大到小的链。
+vars=pred 和 cur 配合建立与拆除临时回路，prev 串起中序前驱，tail 在反向补链后用于首尾相接。
+invariant=第二次遇到临时线索时，左子树已经处理完。
+time=O(n)。每条树边只经历常数次访问。
+space=O(1)。借用空右指针回到祖先。
+boundary=层序输入最多 63 个位置，空树写 []。键为不重复的 32 位整数。单节点的前驱和后继都指向自身。
+mistakes=先还原线索，再写前驱。中序扫描时提前重接所有右指针，会破坏寻找原前驱所依赖的右边路径。
+pitch=中序访问决定了每个节点的前驱。我先保留遍历需要的右边，等前驱链完整后再从大到小接通反向连接，最后连接两端。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode treeToDoublyList(TreeNode root) {\n    if (root == null) {\n        return null;\n    }\n    TreeNode cur = root;\n    TreeNode prev = null;\n    while (cur != null) {\n        if (cur.left != null) {\n            TreeNode pred = cur.left;\n            while (pred.right != null && pred.right != cur) {\n                pred = pred.right;\n            }\n            if (pred.right == null) {\n                pred.right = cur;\n                cur = cur.left;\n                continue;\n            }\n            pred.right = null;\n        }\n        cur.left = prev;\n        prev = cur;\n        cur = cur.right;\n    }\n    TreeNode tail = prev;\n    while (prev.left != null) {\n        prev.left.right = prev;\n        prev = prev.left;\n    }\n    prev.left = tail;\n    tail.right = prev;\n    return prev;\n}
+lc=426
+slug=convert-binary-search-tree-to-sorted-doubly-linked-list
+difficulty=2
+case=4 2 5 1 3 => [1, 2, 3, 4, 5]
+case=2 1 3 => [1, 2, 3]
+case=[] => []
+case=7 => [7]
+case=1 null 2 null 3 => [1, 2, 3]
+case=0 -3 8 null -1 => [-3, -1, 0, 8]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> todo = new ArrayList<>(); Solution.TreeNode scan = root; List<Integer> ordered = new ArrayList<>(); while (scan != null || todo.size() > 0) {     while (scan != null) {         todo.add(scan);         scan = scan.left;     }     scan = todo.getLast();     todo.removeLast();     in.check(ordered.size() == 0 || ordered.getLast() < scan.val, "请输入中序严格递增的二叉搜索树。");     ordered.add(scan.val);     scan = scan.right; } var firstNode = s.treeToDoublyList(root); var nodeOut = firstNode; List<Integer> valuesOut = new ArrayList<>(); if (firstNode != null) do {     in.check(nodeOut.right!=null && nodeOut.right.left==nodeOut && valuesOut.size()<ordered.size(),"双向连接不完整。");     valuesOut.add(nodeOut.val);     nodeOut=nodeOut.right; } while (nodeOut!=firstNode); in.check(ordered.equals(valuesOut),"循环链表没有按中序覆盖全部节点。"); return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode treeToDoublyList(TreeNode root) { // Morris 中序与反向补链。用 Morris 遍历取得中序顺序，先只写每个节点的前驱，避免改变尚需追踪的右边。遍历结束从最大节点倒走，补齐后继并封环。
+        //< __view.begin("").node("root", root).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "Morris 中序与反向补链。用 Morris 遍历取得中序顺序，先只写每个节点的前驱，避免改变尚需追踪的右边。遍历结束从最大节点倒走，补齐后继并封环。"); __view.begin("").node("root", root).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root == null, "若 root 为空，则返回空引用。").step(COMPARE, "若 root 为空，则返回空引用。" + "  " + "条件 = " + TraceBuilder.print(root == null));
+        if (root == null) { // 若 root 为空，则返回空引用。
+            //< __view.begin("").node("root", root).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "root 为空，此处没有可返回的节点。" + "  " + "返回值 = " + TraceBuilder.print(null));
+            return null; // root 为空，此处没有可返回的节点。
+        }
+        TreeNode cur = root; // 将 root 存入 cur。
+        //> __view.begin("cur").node("root", root).node("cur", cur).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 root 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        TreeNode prev = null; // 先让 prev 指向空，随后再连接到实际节点。
+        //> __view.begin("prev").node("root", root).node("cur", cur).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "先让 prev 指向空，随后再连接到实际节点。" + "  " + "prev = " + TraceBuilder.print(prev));
+        while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).node("cur", cur).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").node("root", root).node("cur", cur).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", cur.left != null, "发现左子树时，先从左孩子开始寻找中序前驱 pred。").step(COMPARE, "发现左子树时，先从左孩子开始寻找中序前驱 pred。" + "  " + "条件 = " + TraceBuilder.print(cur.left != null));
+            if (cur.left != null) { // 发现左子树时，先从左孩子开始寻找中序前驱 pred。
+                TreeNode pred = cur.left; // 用 pred 保存 cur 的左孩子引用。
+                //> __view.begin("pred").node("root", root).node("cur", cur).node("prev", prev).node("pred", pred).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "用 pred 保存 cur 的左孩子引用。" + "  " + "pred = " + TraceBuilder.print(pred));
+                while (pred.right != null && pred.right != cur) { // 沿前驱的右边继续寻找，遇到空位或指回 cur 的临时连线就停下。
+                //> __view.begin("").node("root", root).node("cur", cur).node("prev", prev).node("pred", pred).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "沿前驱的右边继续寻找，遇到空位或指回 cur 的临时连线就停下。");
+                    pred = pred.right; // 沿 right 连接移动，让 pred 指向原位置的右孩子。
+                    //> __view.begin("pred").node("root", root).node("cur", cur).node("prev", prev).node("pred", pred).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 right 连接移动，让 pred 指向原位置的右孩子。" + "  " + "pred = " + TraceBuilder.print(pred));
+                }
+                //< __view.begin("").node("root", root).node("cur", cur).node("prev", prev).node("pred", pred).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", pred.right == null, "如果前驱 pred 还没有右孩子，建立一条临时连线，指回 cur。").step(COMPARE, "如果前驱 pred 还没有右孩子，建立一条临时连线，指回 cur。" + "  " + "条件 = " + TraceBuilder.print(pred.right == null));
+                if (pred.right == null) { // 如果前驱 pred 还没有右孩子，建立一条临时连线，指回 cur。
+                    pred.right = cur; // 建立一次性返回线索。
+                    //> __view.begin("pred").node("root", root).node("cur", cur).node("prev", prev).node("pred", pred).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "建立一次性返回线索。");
+                    cur = cur.left; // 沿 left 连接移动，让 cur 指向原位置的左孩子。
+                    //> __view.begin("cur").node("root", root).node("cur", cur).node("prev", prev).node("pred", pred).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 left 连接移动，让 cur 指向原位置的左孩子。" + "  " + "cur = " + TraceBuilder.print(cur));
+                    //< __view.begin("").node("root", root).node("cur", cur).node("prev", prev).node("pred", pred).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                    continue; // 跳过当前候选，转入下一轮检查。
+                }
+                pred.right = null; // 左子树已访问完，先撤销线索。
+                //> __view.begin("pred").node("root", root).node("cur", cur).node("prev", prev).node("pred", pred).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "左子树已访问完，先撤销线索。");
+            }
+            cur.left = prev; // 仅记录前驱，不干扰原有右路径。
+            //> __view.begin("cur").node("root", root).node("cur", cur).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "仅记录前驱，不干扰原有右路径。");
+            prev = cur; // 将 cur 存入 prev。
+            //> __view.begin("prev").node("root", root).node("cur", cur).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 cur 存入 prev。" + "  " + "prev = " + TraceBuilder.print(prev));
+            cur = cur.right; // 沿 right 连接移动，让 cur 指向原位置的右孩子。
+            //> __view.begin("cur").node("root", root).node("cur", cur).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 right 连接移动，让 cur 指向原位置的右孩子。" + "  " + "cur = " + TraceBuilder.print(cur));
+        }
+        TreeNode tail = prev; // 将 prev 存入 tail。
+        //> __view.begin("tail").node("root", root).node("cur", cur).node("prev", prev).node("tail", tail).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 prev 存入 tail。" + "  " + "tail = " + TraceBuilder.print(tail));
+        while (prev.left != null) { // 沿 prev 记录的前驱回溯，直到找到双向链表的首节点。
+        //> __view.begin("").node("root", root).node("cur", cur).node("prev", prev).node("tail", tail).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "沿 prev 记录的前驱回溯，直到找到双向链表的首节点。");
+            prev.left.right = prev; // 沿前驱链反向补齐后继。
+            //> __view.begin("prev").node("root", root).node("cur", cur).node("prev", prev).node("tail", tail).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "沿前驱链反向补齐后继。");
+            prev = prev.left; // 沿 left 连接移动，让 prev 指向原位置的左孩子。
+            //> __view.begin("prev").node("root", root).node("cur", cur).node("prev", prev).node("tail", tail).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 left 连接移动，让 prev 指向原位置的左孩子。" + "  " + "prev = " + TraceBuilder.print(prev));
+        }
+        prev.left = tail; // 将 prev 的左孩子指向 tail。
+        //> __view.begin("prev").node("root", root).node("cur", cur).node("prev", prev).node("tail", tail).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "将 prev 的左孩子指向 tail。");
+        tail.right = prev; // 闭合成环。
+        //> __view.begin("tail").node("root", root).node("cur", cur).node("prev", prev).node("tail", tail).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "闭合成环。");
+        //< __view.begin("").node("root", root).node("cur", cur).node("prev", prev).node("tail", tail).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "本次调用的结果是 prev，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(prev));
+        return prev; // 本次调用的结果是 prev，将它交给调用方。
+    }

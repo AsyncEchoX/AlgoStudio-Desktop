@@ -1,8 +1,11 @@
 [CmdletBinding()]
 param(
     [string]$AppDir,
+    [ValidateSet('JAVA','CPP','PYTHON')][string]$AuditLanguage,
     [switch]$LanguageSwitches,
     [switch]$CodeTop,
+    [string]$Ranks,
+    [string]$LessonIds,
     [switch]$RankSearch,
     [switch]$SpeedChanges,
     [switch]$SystemGraphics,
@@ -20,6 +23,25 @@ if (@($modes | Where-Object { $_.IsPresent }).Count -gt 1) { throw 'Choose one a
 $ErrorActionPreference='Stop'
 $project=(Resolve-Path -LiteralPath (Split-Path -Parent $PSScriptRoot)).Path
 if(!$AppDir) { $AppDir=Join-Path $project 'dist\AlgoStudio' }
+$selection=@{}
+$included=@()
+if ($PSBoundParameters.ContainsKey('LessonIds')) {
+    if (!$CodeTop -or $PSBoundParameters.ContainsKey('Ranks')) { throw 'Use -LessonIds with -CodeTop without -Ranks.' }
+    $LessonIds=(Resolve-Path -LiteralPath $LessonIds -ErrorAction Stop).Path
+    $included=@(Get-Content -LiteralPath $LessonIds -Encoding UTF8)
+    if (!$included.Count -or @($included | Where-Object { $_ -cnotmatch '^[a-z0-9-]+$' }).Count -or
+        @($included | Sort-Object -Unique).Count -ne $included.Count) { throw 'Expected one distinct lesson ID per line.' }
+}
+if ($PSBoundParameters.ContainsKey('Ranks')) {
+    if (!$CodeTop) { throw 'Use -Ranks only with -CodeTop.' }
+    foreach ($interval in $Ranks.Split(',')) {
+        if ($interval -notmatch '^([1-9][0-9]{0,2})(?:-([1-9][0-9]{0,2}))?$') { throw 'Example: -Ranks "1,200-205,500"' }
+        $first=[int]$Matches[1]
+        $last=if ($Matches[2]) { [int]$Matches[2] } else { $first }
+        if ($first -gt $last -or $last -gt 500) { throw 'Choose ascending ranks between 1 and 500.' }
+        foreach ($rank in $first..$last) { $selection[$rank]=$true }
+    }
+}
 $app=(Resolve-Path -LiteralPath $AppDir).Path
 $java=Join-Path $app 'runtime\bin\java.exe'
 $runner=Join-Path $app 'cpp\algostudio-lessons.exe'
@@ -41,7 +63,7 @@ $arguments=@("$test\continuity.tsv")
 $expected=25
 if ($RankSearch) {
     $arguments=@("$test\rank-ui.tsv")
-    $expected=901
+    $expected=4501
 } elseif ($SpeedChanges) {
     $arguments=@("$test\speed-changes.tsv",'--speed-changes')
     $expected=37
@@ -65,19 +87,36 @@ if ($RankSearch) {
     $expected=361
 } elseif ($SampleSteps) {
     $arguments=@("$test\sample-steps.tsv",'--sample-steps')
-    $expected=5728
+    $expected=19816
 } elseif ($LiveSwitches) {
     $arguments=@("$test\live-switches.tsv",'--live-switches')
     $expected=73
 } elseif ($LanguageSwitches) {
     $arguments=@("$test\language-switches.tsv",'--switches')
-    $expected=2209
+    $expected=6889
 } elseif ($CodeTop) {
     $arguments=@("$test\codetop-playback.tsv",'--codetop')
-    $expected=838
+    $expected=3325
+    if ($included.Count) {
+        $flags+="-Dalgostudio.audit.ids=$LessonIds"
+        $expected=1+3*$included.Count
+    }
+    if ($selection.Count) {
+        $flags+="-Dalgostudio.audit.ranks=$(($selection.Keys | Sort-Object) -join ',')"
+        $solutions=Get-Content -Encoding UTF8 -LiteralPath "$project/algo-library/src/main/resources/solutions.tsv"
+        $count=@($solutions | Where-Object { $selection.ContainsKey([int]($_.Split([char]9)[0])) }).Count
+        if ($count -lt 2*$selection.Count) { throw 'Missing ranked methods.' }
+        $expected=1+3*$count
+    }
 } elseif ($OtherCourses) {
     $arguments=@("$test\other-playback.tsv",'--other-courses')
-    $expected=268
+    $expected=121
+}
+# The three long replays can also be run once per language with isolated profiles.
+if ($AuditLanguage) {
+    if (!($CodeTop -or $OtherCourses -or $SampleSteps)) { throw 'Use -AuditLanguage with -CodeTop, -OtherCourses or -SampleSteps.' }
+    $flags+="-Dalgostudio.audit.language=$($AuditLanguage.ToUpperInvariant())"
+    $expected=[int](($expected-1)/3)+1
 }
 # Use a reproducible renderer by default. The optional desktop run lets JavaFX
 # pick the local graphics pipeline, as it does when started from the shortcut.
@@ -88,7 +127,7 @@ $rows=Get-Content -Encoding UTF8 -LiteralPath $arguments[0]
 if($rows.Count -ne $expected){throw 'Missing UI test results.'}
 if ($RankSearch) {
     $extra=Get-Content -Encoding UTF8 -LiteralPath "$test\extra-rank-ui.tsv"
-    if ($extra.Count -ne 802) { throw 'Missing extended CodeTop checks.' }
+    if ($extra.Count -ne 361) { throw 'Missing extended CodeTop checks.' }
     Write-Host "Rank and search checks passed. Report: $($arguments[0])"
 }
 else { Write-Host "Playback checks passed. Report: $($arguments[0])" }

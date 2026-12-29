@@ -1,0 +1,58 @@
+name=最短回文串 · 前缀函数求最长回文前缀
+topics=字符串
+scene=把原串与反串隔开，标记末尾匹配到的最长前缀，再找出真正需要补在开头的字符。
+format=一行输入小写字符串，空串写 ""。输出在开头补齐后的最短回文。
+pre=只能在开头补字符，因此要尽量保留原串开头已经对称的部分。把原串与逆序串用分隔符连接，可以借前缀函数找出它。
+idea=将原串、一个不会出现在输入中的分隔符和反转串连起来，计算 KMP 前缀函数。最后一个值就是原串最长回文前缀的长度，反转未覆盖部分并补在前面。
+proof=反转串的后缀恰好是原串同长度前缀的倒序。拼接串的相等前后缀不能跨越唯一分隔符，所以最长匹配等价于最长回文前缀。
+vars=rev 是反串，joined 把正反两串隔开后拼接，prefix 记录匹配的前后缀长度，length 取最长回文前缀长度。
+invariant=反转串的后缀恰好是原串同长度前缀的倒序。
+time=O(n)。前缀函数构建和反转都在线性时间内完成。
+space=O(n)。拼接串、前缀函数表与输出。
+boundary=长度至多 52，只含小写英文字母。新增字符只能位于原串之前，结果必须保留完整输入作为后缀。
+mistakes=分隔符不能与输入字母相同。最后只反转剩余的尾段，不能把匹配的前缀再次补入。
+pitch=只能从前面添加字符，所以原串里能保留的最长对称部分必须是前缀。把原串和反串隔开求前缀函数，就能一次找到这段长度。
+template=public String shortestPalindrome(String text) {\n    String rev = new StringBuilder(text).reverse().toString();\n    String joined = text + "#" + rev;\n    int[] prefix = new int[joined.length()];\n    for (int i = 1; i < joined.length(); ++i) {\n        int j = prefix[i - 1];\n        while (j > 0 && joined.charAt(i) != joined.charAt(j)) {\n            j = prefix[j - 1];\n        }\n        if (joined.charAt(i) == joined.charAt(j)) {\n            j += 1;\n        }\n        prefix[i] = j;\n    }\n    int length = prefix[joined.length() - 1];\n    return rev.substring(0, text.length() - length) + text;\n}
+lc=214
+slug=shortest-palindrome
+difficulty=3
+case=aacecaaa => aaacecaaa
+case=abcd => dcbabcd
+case="" => ""
+case=a => a
+case=racecar => racecar
+case=abbacd => dcabbacd
+case=aaaaab => baaaaab
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 52, "text 长度应在 0 到 52 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.shortestPalindrome(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String shortestPalindrome(String text) { // 前缀函数求最长回文前缀。将原串、一个不会出现在输入中的分隔符和反转串连起来，计算 KMP 前缀函数。最后一个值就是原串最长回文前缀的长度，反转未覆盖部分并补在前面。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "前缀函数求最长回文前缀。将原串、一个不会出现在输入中的分隔符和反转串连起来，计算 KMP 前缀函数。最后一个值就是原串最长回文前缀的长度，反转未覆盖部分并补在前面。");
+        String rev = new StringBuilder(text).reverse().toString(); // 把 text 逆序存入 rev，首项与末项交换位置。
+        //> __view.begin("rev").lane("text", STRING, text).lane("rev", STRING, rev).show().step(UPDATE_VARIABLE, "把 text 逆序存入 rev，首项与末项交换位置。" + "  " + "rev = " + TraceBuilder.print(rev));
+        String joined = text + "#" + rev; // 用 text+“#”+rev 计算新的 joined。
+        //> __view.begin("joined").lane("text", STRING, text).lane("rev", STRING, rev).lane("joined", STRING, joined).show().step(UPDATE_VARIABLE, "用 text+“#”+rev 计算新的 joined。" + "  " + "joined = " + TraceBuilder.print(joined));
+        int[] prefix = new int[joined.length()]; // 为 prefix 分配 joined 的长度个位置，初值均为 0。
+        //> __view.begin("prefix").lane("text", STRING, text).lane("rev", STRING, rev).lane("joined", STRING, joined).lane("prefix", ARRAY, prefix).show().step(UPDATE_VARIABLE, "为 prefix 分配 joined 的长度个位置，初值均为 0。");
+        for (int i = 1; i < joined.length(); ++i) { // i 从 1 开始逐一递增，取值范围是 [1, joined 的长度)。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("rev", STRING, rev).lane("joined", STRING, joined).lane("prefix", ARRAY, prefix).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, joined 的长度)。" + "  " + "i = " + TraceBuilder.print(i));
+            int j = prefix[i - 1]; // 读取 prefix[i-1]，把这个位置的值保存到 j。
+            //> __view.begin("j").lane("text", STRING, text, "i", i, "j", j).lane("rev", STRING, rev).lane("joined", STRING, joined).lane("prefix", ARRAY, prefix, "i - 1", i - 1).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "读取 prefix[i-1]，把这个位置的值保存到 j。" + "  " + "j = " + TraceBuilder.print(j));
+            while (j > 0 && joined.charAt(i) != joined.charAt(j)) { // 只要 j > 0 且 joined[i] 不等于 joined[j]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("rev", STRING, rev).lane("joined", STRING, joined, "i", i, "j", j).lane("prefix", ARRAY, prefix).scalar("i", i).scalar("j", j).show().step(ENTER_LOOP, "只要 j > 0 且 joined[i] 不等于 joined[j]，就继续循环。每轮开始前重新判断。");
+                j = prefix[j - 1]; // 读取 prefix[j-1]，把这个位置的值保存到 j。
+                //> __view.begin("j").lane("text", STRING, text, "i", i, "j", j).lane("rev", STRING, rev).lane("joined", STRING, joined).lane("prefix", ARRAY, prefix, "j - 1", j - 1).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "读取 prefix[j-1]，把这个位置的值保存到 j。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+            //< __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("rev", STRING, rev).lane("joined", STRING, joined, "i", i, "j", j).lane("prefix", ARRAY, prefix).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", joined.charAt(i) == joined.charAt(j), "若 joined[i] 等于 joined[j]，则把 1 加到 j。").step(COMPARE, "若 joined[i] 等于 joined[j]，则把 1 加到 j。" + "  " + "条件 = " + TraceBuilder.print(joined.charAt(i) == joined.charAt(j)));
+            if (joined.charAt(i) == joined.charAt(j)) { // 若 joined[i] 等于 joined[j]，则把 1 加到 j。
+                j += 1; // 将 j 向后移动一位，检查下一个位置。
+                //> __view.begin("j").lane("text", STRING, text, "i", i, "j", j).lane("rev", STRING, rev).lane("joined", STRING, joined).lane("prefix", ARRAY, prefix).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+            prefix[i] = j; // 将 j 写入 prefix[i]，只改动这个位置。
+            //> __view.begin("prefix").lane("text", STRING, text, "i", i, "j", j).lane("rev", STRING, rev).lane("joined", STRING, joined).lane("prefix", ARRAY, prefix, "i", i).scalar("i", i).scalar("j", j).show().quiz("这一步 prefix[i] 会变成多少？", prefix[i], "将 j 写入 prefix[i]，只改动这个位置。").step(WRITE, "将 j 写入 prefix[i]，只改动这个位置。" + "  " + "prefix[i] = " + TraceBuilder.print(prefix[i]));
+        }
+        int length = prefix[joined.length() - 1]; // 读取 prefix[joined 的长度-1]，把这个位置的值保存到 length。
+        //> __view.begin("length").lane("text", STRING, text).lane("rev", STRING, rev).lane("joined", STRING, joined).lane("prefix", ARRAY, prefix).scalar("length", length).show().quiz("这一步 length 的值是多少？", length, "读取 prefix[joined 的长度-1]，把这个位置的值保存到 length。").step(UPDATE_VARIABLE, "读取 prefix[joined 的长度-1]，把这个位置的值保存到 length。" + "  " + "length = " + TraceBuilder.print(length));
+        //< __view.begin("").lane("text", STRING, text).lane("rev", STRING, rev).lane("joined", STRING, joined).lane("prefix", ARRAY, prefix).scalar("length", length).show().step(RETURN_FUNCTION, "计算 rev 的区间 [0, text 的长度-length)+text，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(rev.substring(0, text.length() - length) + text));
+        return rev.substring(0, text.length() - length) + text; // 计算 rev 的区间 [0, text 的长度-length)+text，将合并后的值返回给调用方。
+    }

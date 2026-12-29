@@ -1,0 +1,58 @@
+name=字典序排数 · 隐式字典树的常量空间后继
+topics=进阶数据结构
+scene=在末位为 9 或继续补零会超过上限时暂停，推算要退回几位才能找到下一个前缀。
+format=输入一行正整数 n。返回字典序排列的整数列表。
+pre=字典序中 1 后面可能是 10，而 19 后面可能要退回到 2。用乘十、加一和除十模拟树上的下行与返回。
+idea=从 1 开始，优先在末尾补零进入最小子节点。不能下行时，退回到还有下一个兄弟节点的前缀，再把末位加一。
+proof=字典序对应十进制前缀树的先序。当前数之后先访问其第一个孩子，若没有孩子就找最近的未访问兄弟或祖先的兄弟。
+vars=current 是要写入的字典序数字，i 控制生成次数，尝试深入下一位或回到仍有后继的前缀。
+invariant=字典序对应十进制前缀树的先序。
+time=O(n)。每条隐式树边最多下行和回退一次。
+space=O(1)。不显式建树，仅保存当前数。
+boundary=n 在 1 至 160 之间，应恰好输出 n 个整数。首位不允许为 0，后面的位可以取 0 至 9。
+mistakes=末位已经为 9 时不能直接加一进位。上界也可能让某个不为 9 的末位无法继续增加。
+pitch=我把数字当作隐式字典树中的路径。优先补零向下，无路可走时用整除退回还有兄弟的祖先，整个遍历只需保存当前数。
+template=public List<Integer> lexicalOrder(int n) {\n    List<Integer> ans = new ArrayList<>();\n    int current = 1;\n    for (int i = 0; i < n; ++i) {\n        ans.add(current);\n        if (i + 1 == n) {\n            break;\n        }\n        if (current * 10 <= n) {\n            current *= 10;\n        } else {\n            while (current % 10 == 9 || current + 1 > n) {\n                current /= 10;\n            }\n            current += 1;\n        }\n    }\n    return ans;\n}
+lc=386
+slug=lexicographical-numbers
+difficulty=2
+case=13 => [1, 10, 11, 12, 13, 2, 3, 4, 5, 6, 7, 8, 9]
+case=1 => [1]
+case=9 => [1, 2, 3, 4, 5, 6, 7, 8, 9]
+case=10 => [1, 10, 2, 3, 4, 5, 6, 7, 8, 9]
+case=27 => [1, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 2, 20, 21, 22, 23, 24, 25, 26, 27, 3, 4, 5, 6, 7, 8, 9]
+run=int n = in.num(); in.check(1 <= n && n <= 160, "n 取值为 1 至 160。"); return s.lexicalOrder(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> lexicalOrder(int n) { // 隐式字典树的常量空间后继。从 1 开始，优先在末尾补零进入最小子节点。不能下行时，退回到还有下一个兄弟节点的前缀，再把末位加一。
+        //< __view.begin("").scalar("n", n).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "隐式字典树的常量空间后继。从 1 开始，优先在末尾补零进入最小子节点。不能下行时，退回到还有下一个兄弟节点的前缀，再把末位加一。");
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").scalar("n", n).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        int current = 1; // 令 current 取值 1。
+        //> __view.begin("current").scalar("n", n).lane("ans", RESULT, ans).scalar("current", current).show().step(UPDATE_VARIABLE, "令 current 取值 1。" + "  " + "current = " + TraceBuilder.print(current));
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").scalar("n", n).lane("ans", RESULT, ans).scalar("current", current).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            ans.add(current); // 将 current 追加到结果 ans 的末尾。
+            //> __view.begin("ans").scalar("n", n).lane("ans", RESULT, ans).scalar("current", current).scalar("i", i).show().step(WRITE, "将 current 追加到结果 ans 的末尾。");
+            //< __view.begin("").scalar("n", n).lane("ans", RESULT, ans).scalar("current", current).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", i + 1 == n, "若 i+1 等于 n，则结束当前循环。").step(COMPARE, "若 i+1 等于 n，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(i + 1 == n));
+            if (i + 1 == n) { // 若 i+1 等于 n，则结束当前循环。
+                //< __view.begin("").scalar("n", n).lane("ans", RESULT, ans).scalar("current", current).scalar("i", i).show().step(PRUNE, "i+1 等于 n，结束最内层循环。");
+                break; // i+1 等于 n，结束最内层循环。
+            }
+            //< __view.begin("").scalar("n", n).lane("ans", RESULT, ans).scalar("current", current).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", current * 10 <= n, "判断 current×10 ≤ n 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 current×10 ≤ n 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(current * 10 <= n));
+            if (current * 10 <= n) { // 判断 current×10 ≤ n 是否成立，决定是否进入这个分支。
+                current *= 10; // 将 current 乘以 10，保存新的乘积。
+                //> __view.begin("current").scalar("n", n).lane("ans", RESULT, ans).scalar("current", current).scalar("i", i).show().quiz("这一步 current 的值是多少？", current, "将 current 乘以 10，保存新的乘积。").step(UPDATE_VARIABLE, "将 current 乘以 10，保存新的乘积。" + "  " + "current = " + TraceBuilder.print(current));
+            } else { // 条件不成立，处理另一种情况。
+                while (current % 10 == 9 || current + 1 > n) { // 只要 current mod 10 等于 9 或 current+1 > n，就继续循环。每轮开始前重新判断。
+                //> __view.begin("").scalar("n", n).lane("ans", RESULT, ans).scalar("current", current).scalar("i", i).show().step(ENTER_LOOP, "只要 current mod 10 等于 9 或 current+1 > n，就继续循环。每轮开始前重新判断。");
+                    current /= 10; // 用 current 除以 10 的整数商替换原值。
+                    //> __view.begin("current").scalar("n", n).lane("ans", RESULT, ans).scalar("current", current).scalar("i", i).show().quiz("这一步 current 的值是多少？", current, "用 current 除以 10 的整数商替换原值。").step(UPDATE_VARIABLE, "用 current 除以 10 的整数商替换原值。" + "  " + "current = " + TraceBuilder.print(current));
+                }
+                current += 1; // 将 current 增加 1。
+                //> __view.begin("current").scalar("n", n).lane("ans", RESULT, ans).scalar("current", current).scalar("i", i).show().quiz("这一步 current 的值是多少？", current, "将 current 增加 1。").step(UPDATE_VARIABLE, "将 current 增加 1。" + "  " + "current = " + TraceBuilder.print(current));
+            }
+        }
+        //< __view.begin("").scalar("n", n).lane("ans", RESULT, ans).scalar("current", current).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

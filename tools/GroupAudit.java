@@ -104,13 +104,26 @@ public final class GroupAudit {
                             }
                             groups++;
                         }
-                        check(groups==(kind==0?17:36),"groups "+groups);
+                        check(groups==(kind==0?17:70),"groups "+groups);
                         String line=theme+"\t"+w+"\t"+name+"\t"+bar.search.getText()+"\t"+groups+"\t"+(events-initial)+"\tPASS";
                         System.out.println(line);out.write(line+"\n");out.flush();
                     }
+                    bar.search.clear();mode.setValue("算法分类");bar.refresh();
+                    spot=theme+" "+w+" scrolled-fold";
+                    int start=bar.tree.getItems().size()-1;
+                    find(start,true);click(start,1,1);
+                    bar.tree.scrollTo(bar.tree.getItems().size()-1);layout();
+                    var collapse=(Button)bar.lookup("#fold-current-group");
+                    check(collapse.isVisible()&&"收起 数学".equals(collapse.getAccessibleText()),"offscreen");
+                    var bounds=collapse.localToScene(collapse.getBoundsInLocal());
+                    check(bounds.getMinX()>=0 && bounds.getMaxX()<=w+1 && bounds.getWidth()>=18,"fold bounds "+bounds);
+                    collapse.fire();layout();
+                    check(!collapse.isVisible()&&find(start,false).getAccessibleText().endsWith("已收起"),"hidden after closing");
+                    check(selected.get()==0,"changed active lesson");
+                    System.out.println(spot+" PASS");
                 }
             }
-            check(events==6408,"click count "+events);
+            check(events==11313,"click count "+events);
             bar.search.clear();mode.setValue("算法分类");bar.refresh();
             root.getStyleClass().removeAll("light","beige");root.resize(304,586);layout();
             int math=bar.tree.getItems().size()-1;
@@ -120,11 +133,17 @@ public final class GroupAudit {
             click(math,1,1);
             bar.tree.scrollTo(bar.tree.getItems().size()-1);layout();
             capture(dir.resolve("math-open.png"));
-            click(math,1,2);
+            var fold=(Button)bar.lookup("#fold-current-group");
+            check(fold.isVisible() && fold.getAccessibleText().equals("收起 数学"),"fold off-screen header");
+            fold.fire();layout();
+            check(selected.get()==0,"fold must not open a lesson");
             check(find(math,false).getAccessibleText().endsWith("已收起"),"heading after collapse");
             capture(dir.resolve("math-closed.png"));
             click(math,0,1);
             capture(dir.resolve("math-repeat.png"));
+            find(math,true);
+            click(math,1,2);
+            check(find(math,false).getAccessibleText().endsWith("已收起"),"second regular click");
             System.out.println("Math title: "+find(math,false).getAccessibleText());
             System.out.println("Completed "+events+" presses with no accidental lesson switches");
         }
@@ -139,6 +158,6 @@ public final class GroupAudit {
                 catch(Throwable ex){r.completeExceptionally(ex);}
             });
         });
-        try{r.get(13,TimeUnit.MINUTES);}finally{Platform.exit();}
+        try{r.get(24,TimeUnit.MINUTES);}finally{Platform.exit();}
     }
 }

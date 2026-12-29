@@ -1,0 +1,94 @@
+name=省份数量（原朋友圈） · 按大小合并并压缩路径
+topics=图论,进阶数据结构
+scene=观察三座城市相互连通时的最后一次合并，判断省份数是否还要继续减少。
+format=一行输入方阵，列用空格、行用分号隔开。1 表示直接相连，0 表示没有直接连接。输出连通分量数。
+pre=每个城市起初独立成组。连接两组时让小组的根指向大组的根，查询时缩短沿途的父指针路径。
+idea=把每座城市看成一个独立集合。遍历矩阵上三角中的连接，合并根不同的两个集合，每成功一次就减少一个省份。
+proof=所有已处理边的端点最终都在同一集合，合并也不会把不相连的城市放在一起。处理全部连接就得到连通分量。
+vars=parent 记录代表关系，size 让小集合接到大集合上，a 和 b 不同才会合并并减少 count。
+invariant=所有已处理边的端点最终都在同一集合，合并也不会把不相连的城市放在一起。
+time=O(n²·α(n))。对每条无向边最多尝试合并一次。
+space=O(n)。维护父指针与集合大小。
+boundary=1 至 12 阶的对称方阵，取值只有 0 和 1，对角线全部为 1。每个孤立的城市也自成一个省份。
+mistakes=父节点必须从根之间选择。遇到重复连通的城市不能再次减少计数。
+pitch=我从每个城市独立成组开始，每遇到一条连接就尝试合并。仅当两个根不同时才减少计数，已有路径造成的重复连接不会多减。
+template=public int findCircleNum(int[][] matrix) {\n    int n = matrix.length;\n    int[] parent = new int[n];\n    int[] size = new int[n];\n    int count = n;\n    for (int i = 0; i < n; ++i) {\n        parent[i] = i;\n        size[i] = 1;\n    }\n    for (int i = 0; i < n; ++i) {\n        for (int j = i + 1; j < n; ++j) {\n            if (matrix[i][j] == 0) {\n                continue;\n            }\n            int a = rootOf(parent, i);\n            int b = rootOf(parent, j);\n            if (a == b) {\n                continue;\n            }\n            if (size[a] < size[b]) {\n                int tmp = a;\n                a = b;\n                b = tmp;\n            }\n            parent[b] = a;\n            size[a] += size[b];\n            count -= 1;\n        }\n    }\n    return count;\n}\n\nprivate int rootOf(int[] parent, int u) {\n    while (u != parent[u]) {\n        parent[u] = parent[parent[u]];\n        u = parent[u];\n    }\n    return u;\n}
+lc=547
+slug=number-of-provinces
+difficulty=2
+case=1 1 0;1 1 0;0 0 1 => 2
+case=1 => 1
+case=1 0;0 1 => 2
+case=1 1;1 1 => 1
+case=1 1 0;1 1 1;0 1 1 => 1
+run=int[][] matrix = in.grid(); in.check(1 <= matrix.length && matrix.length <= 12, "矩阵行数超出范围。"); for (int[] rowCheck : matrix) {     in.check(1 <= rowCheck.length && rowCheck.length <= 12, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(0 <= cell && cell <= 1, "请检查矩阵中的值。");     } } in.check(matrix.length == matrix[0].length, "必须是方阵。"); for (int rIn = 0; rIn < matrix.length; ++rIn) {     in.check(matrix[rIn][rIn] == 1, "对角线必须为一。");     for (int cIn = 0; cIn < rIn; ++cIn) {         in.check(matrix[rIn][cIn] == matrix[cIn][rIn], "无向连接必须对称。");     } } return s.findCircleNum(matrix);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findCircleNum(int[][] matrix) { // 按大小合并并压缩路径。把每座城市看成一个独立集合。遍历矩阵上三角中的连接，合并根不同的两个集合，每成功一次就减少一个省份。
+        //< __view.begin("").grid("matrix", matrix).show().quiz("开始时 matrix 有多少行？", matrix.length, "先从输入确认 matrix 的范围，首个下标为 0。").step(START, "按大小合并并压缩路径。把每座城市看成一个独立集合。遍历矩阵上三角中的连接，合并根不同的两个集合，每成功一次就减少一个省份。");
+        int n = matrix.length; // 用 n 记录 matrix 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").grid("matrix", matrix).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 matrix 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 matrix 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] parent = new int[n]; // 为 parent 分配 n 个位置，初值均为 0。
+        //> __view.begin("parent").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).show().step(UPDATE_VARIABLE, "为 parent 分配 n 个位置，初值均为 0。");
+        int[] size = new int[n]; // 为 size 分配 n 个位置，初值均为 0。
+        //> __view.begin("size").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).show().step(UPDATE_VARIABLE, "为 size 分配 n 个位置，初值均为 0。");
+        int count = n; // 将 n 存入 count。
+        //> __view.begin("count").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).scalar("count", count).show().quiz("这一步 count 的值是多少？", count, "将 n 存入 count。").step(UPDATE_VARIABLE, "将 n 存入 count。" + "  " + "count = " + TraceBuilder.print(count));
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).scalar("count", count).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            parent[i] = i; // 将 i 写入 parent[i]，只改动这个位置。
+            //> __view.begin("parent").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent, "i", i).lane("size", ARRAY, size).scalar("count", count).scalar("i", i).show().quiz("这一步 parent[i] 会变成多少？", parent[i], "将 i 写入 parent[i]，只改动这个位置。").step(WRITE, "将 i 写入 parent[i]，只改动这个位置。" + "  " + "parent[i] = " + TraceBuilder.print(parent[i]));
+            size[i] = 1; // 将 1 写入 size[i]，只改动这个位置。
+            //> __view.begin("size").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size, "i", i).scalar("count", count).scalar("i", i).show().quiz("这一步 size[i] 会变成多少？", size[i], "将 1 写入 size[i]，只改动这个位置。").step(WRITE, "将 1 写入 size[i]，只改动这个位置。" + "  " + "size[i] = " + TraceBuilder.print(size[i]));
+        }
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).scalar("count", count).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = i + 1; j < n; ++j) { // j 从 i+1 开始逐一递增，取值范围是 [i+1, n)。
+            //> __view.begin("").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).scalar("count", count).scalar("i", i).scalar("j", j).show().step(READ, "j 从 i+1 开始逐一递增，取值范围是 [i+1, n)。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").grid("matrix", matrix, i, j).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).scalar("count", count).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", matrix[i][j] == 0, "若 matrix[i][j] 等于 0，则跳过本轮剩余操作。").step(COMPARE, "若 matrix[i][j] 等于 0，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(matrix[i][j] == 0));
+                if (matrix[i][j] == 0) { // 若 matrix[i][j] 等于 0，则跳过本轮剩余操作。
+                    //< __view.begin("").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).scalar("count", count).scalar("i", i).scalar("j", j).show().step(PRUNE, "matrix[i][j] 等于 0，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // matrix[i][j] 等于 0，从下一轮继续，不处理本轮余下的语句。
+                }
+                int a = rootOf(parent, i); // 查找 parent 所在集合的代表节点，记为 a。
+                //> __view.begin("a").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).scalar("count", count).scalar("i", i).scalar("j", j).scalar("a", a).show().step(UPDATE_VARIABLE, "查找 parent 所在集合的代表节点，记为 a。" + "  " + "a = " + TraceBuilder.print(a));
+                int b = rootOf(parent, j); // 查找 parent 所在集合的代表节点，记为 b。
+                //> __view.begin("b").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).scalar("count", count).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).show().step(UPDATE_VARIABLE, "查找 parent 所在集合的代表节点，记为 b。" + "  " + "b = " + TraceBuilder.print(b));
+                //< __view.begin("").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).scalar("count", count).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).show().quiz("当前条件成立吗？（是/否）", a == b, "若 a 等于 b，则跳过本轮剩余操作。").step(COMPARE, "若 a 等于 b，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(a == b));
+                if (a == b) { // 若 a 等于 b，则跳过本轮剩余操作。
+                    //< __view.begin("").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).scalar("count", count).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).show().step(PRUNE, "a 等于 b，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // a 等于 b，从下一轮继续，不处理本轮余下的语句。
+                }
+                //< __view.begin("").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size, "a", a, "b", b).scalar("count", count).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).show().quiz("当前条件成立吗？（是/否）", size[a] < size[b], "若 size[a] < size[b]，则令 tmp = a。").step(COMPARE, "若 size[a] < size[b]，则令 tmp = a。" + "  " + "条件 = " + TraceBuilder.print(size[a] < size[b]));
+                if (size[a] < size[b]) { // 若 size[a] < size[b]，则令 tmp = a。
+                    int tmp = a; // 先把 a 暂存到 tmp，防止后面覆盖后无法取回。
+                    //> __view.begin("tmp").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).scalar("count", count).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).scalar("tmp", tmp).show().quiz("这一步 tmp 的值是多少？", tmp, "先把 a 暂存到 tmp，防止后面覆盖后无法取回。").step(UPDATE_VARIABLE, "先把 a 暂存到 tmp，防止后面覆盖后无法取回。" + "  " + "tmp = " + TraceBuilder.print(tmp));
+                    a = b; // 将 b 存入 a。
+                    //> __view.begin("a").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).scalar("count", count).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).scalar("tmp", tmp).show().quiz("这一步 a 的值是多少？", a, "将 b 存入 a。").step(UPDATE_VARIABLE, "将 b 存入 a。" + "  " + "a = " + TraceBuilder.print(a));
+                    b = tmp; // 将 tmp 存入 b。
+                    //> __view.begin("b").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).scalar("count", count).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).scalar("tmp", tmp).show().quiz("这一步 b 的值是多少？", b, "将 tmp 存入 b。").step(UPDATE_VARIABLE, "将 tmp 存入 b。" + "  " + "b = " + TraceBuilder.print(b));
+                }
+                parent[b] = a; // 将 a 写入 parent[b]，只改动这个位置。
+                //> __view.begin("parent").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent, "b", b).lane("size", ARRAY, size).scalar("count", count).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).show().quiz("这一步 parent[b] 会变成多少？", parent[b], "将 a 写入 parent[b]，只改动这个位置。").step(WRITE, "将 a 写入 parent[b]，只改动这个位置。" + "  " + "parent[b] = " + TraceBuilder.print(parent[b]));
+                size[a] += size[b]; // 把 size[b] 加到 size[a] 上。
+                //> __view.begin("size").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size, "a", a, "b", b).scalar("count", count).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).show().quiz("这一步 size[a] 会变成多少？", size[a], "把 size[b] 加到 size[a] 上。").step(WRITE, "把 size[b] 加到 size[a] 上。" + "  " + "size[a] = " + TraceBuilder.print(size[a]));
+                count -= 1; // 把 count 的计数减 1。
+                //> __view.begin("count").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).scalar("count", count).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).show().quiz("这一步 count 的值是多少？", count, "把 count 的计数减 1。").step(UPDATE_VARIABLE, "把 count 的计数减 1。" + "  " + "count = " + TraceBuilder.print(count));
+            }
+        }
+        //< __view.begin("").grid("matrix", matrix).scalar("n", n).lane("parent", ARRAY, parent).lane("size", ARRAY, size).scalar("count", count).show().step(RETURN_FUNCTION, "返回累积得到的 count。" + "  " + "返回值 = " + TraceBuilder.print(count));
+        return count; // 返回累积得到的 count。
+    }
+
+    private int rootOf(int[] parent, int u) { // 调用 rootOf，这一层使用独立的参数 parent, u。
+        //< t.enter("rootOf", String.valueOf(u)); __view.begin("").lane("parent", ARRAY, parent).scalar("u", u).show().step(ENTER_FUNCTION, "处理 rootOf 对应的子问题。");
+        while (u != parent[u]) { // 只要 u 不等于 parent[u]，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("parent", ARRAY, parent, "u", u).scalar("u", u).show().step(ENTER_LOOP, "只要 u 不等于 parent[u]，就继续循环。每轮开始前重新判断。");
+            parent[u] = parent[parent[u]]; // 读取 parent[parent[u]]，把这个位置的值保存到 parent[u]。
+            //> __view.begin("parent").lane("parent", ARRAY, parent, "u", u).scalar("u", u).show().quiz("这一步 parent[u] 会变成多少？", parent[u], "读取 parent[parent[u]]，把这个位置的值保存到 parent[u]。").step(WRITE, "读取 parent[parent[u]]，把这个位置的值保存到 parent[u]。" + "  " + "parent[u] = " + TraceBuilder.print(parent[u]));
+            u = parent[u]; // 读取 parent[u]，把这个位置的值保存到 u。
+            //> __view.begin("u").lane("parent", ARRAY, parent, "u", u).scalar("u", u).show().quiz("这一步 u 的值是多少？", u, "读取 parent[u]，把这个位置的值保存到 u。").step(UPDATE_VARIABLE, "读取 parent[u]，把这个位置的值保存到 u。" + "  " + "u = " + TraceBuilder.print(u));
+        }
+        //< __view.begin("").lane("parent", ARRAY, parent).scalar("u", u).show().leave(u).step(RETURN_FUNCTION, "本次调用的结果是 u，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(u));
+        return u; // 本次调用的结果是 u，将它交给调用方。
+    }

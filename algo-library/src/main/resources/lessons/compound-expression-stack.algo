@@ -1,0 +1,133 @@
+name=基本计算器 III · 双栈按优先级归约
+topics=栈队列与堆,字符串
+scene=在包含乘法和括号的加法表达式上，预测一个新运算符到来前栈顶有哪些运算要先完成。
+format=输入一行表达式，允许在词元间加入空格。输出计算结果。减号作为二元操作符，负数可写成 (0-x)。
+pre=读到加号时，之前的乘法可以先结算。括号暂时把内外两层运算分开，数值栈保存尚未合并的操作数。
+idea=遇到整数就完整读入。新运算符到来前，先算完栈顶优先级不低于它的操作。括号把独立的计算范围隔开。
+proof=低优先级的符号不影响已经确定的高优先级运算。相同优先级时先算较早的符号，恰好实现左结合。
+vars=numbers 保存尚未合并的数，ops 保存运算符，symbol 决定怎样把先后取出的 right 和 left 合并。
+invariant=低优先级的符号不影响已经确定的高优先级运算。
+time=O(n)。每个符号进出栈各一次。
+space=O(n)。暂存操作数和运算符。
+boundary=最多 64 个字符，数字字符总数不超过 9，以保证各项运算在整数范围内。仅支持二元运算，除数的值不能为零。
+mistakes=出栈时先得到右操作数。右括号只收缩到匹配的左括号，整数除法对负数也要向零取整。
+pitch=我分开保存数字和待执行的运算符。新符号到来时先处理优先级更高或相同的栈顶操作，左括号则挡住跨层计算。
+template=public int calculate(String text) {\n    List<Integer> numbers = new ArrayList<>();\n    List<Character> ops = new ArrayList<>();\n    int i = 0;\n    while (i < text.length()) {\n        char ch = text.charAt(i);\n        if ((ch >= '0' && ch <= '9')) {\n            int value = 0;\n            while (i < text.length() && (text.charAt(i) >= '0' && text.charAt(i) <= '9')) {\n                value = value * 10 + (text.charAt(i) - '0');\n                i += 1;\n            }\n            numbers.add(value);\n            continue;\n        }\n        if (ch == '(') {\n            ops.add(ch);\n        } else {\n            if (ch != ' ') {\n                while (ops.size() > 0 && ops.getLast() != '(') {\n                    if ("*/".indexOf(ch) >= 0 && "+-".indexOf(ops.getLast()) >= 0) {\n                        break;\n                    }\n                    reduceTop(numbers, ops);\n                }\n                if (ch == ')') {\n                    ops.removeLast();\n                } else {\n                    ops.add(ch);\n                }\n            }\n        }\n        i += 1;\n    }\n    while (ops.size() > 0) {\n        reduceTop(numbers, ops);\n    }\n    return numbers.get(0);\n}\n\nprivate void reduceTop(List<Integer> numbers, List<Character> ops) {\n    int right = numbers.getLast();\n    numbers.removeLast();\n    int left = numbers.getLast();\n    numbers.removeLast();\n    char symbol = ops.getLast();\n    ops.removeLast();\n    if (symbol == '+') {\n        numbers.add(left + right);\n    }\n    if (symbol == '-') {\n        numbers.add(left - right);\n    }\n    if (symbol == '*') {\n        numbers.add(left * right);\n    }\n    if (symbol == '/') {\n        if (!(right != 0)) throw new IllegalArgumentException("除数不能为零。");\n        numbers.add(left / right);\n    }\n    return;\n}
+lc=772
+slug=basic-calculator-iii
+difficulty=3
+case=2*(5+5*2)/3+(6/2+8) => 21
+case=2*(1+2)-5 => 1
+case=(0-7)/3 => -2
+case=10-6/2*3 => 1
+case=42 => 42
+case=(2+6*3+5-(3*4/2+2)*5) => -15
+run=String text = in.line(); in.check(1 <= text.length() && text.length() <= 64, "text 长度应在 1 到 64 之间。"); for (char symbol : text.toCharArray()) {     in.check("0123456789+-*/() ".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } int depthIn = 0; boolean need = true; boolean numberPart = false; int digitsIn = 0; for (char chIn : text.toCharArray()) {     if (chIn == ' ') {         numberPart = false;         continue;     }     if ((chIn >= '0' && chIn <= '9')) {         in.check(need || numberPart, "相邻整数之间需要运算符。");         need = false;         numberPart = true;         digitsIn += 1;         continue;     }     numberPart = false;     if (chIn == '(') {         in.check(need, "左括号之前缺少运算符。");         depthIn += 1;     } else {         if (chIn == ')') {             in.check(!need && depthIn > 0, "括号不匹配或括号内不完整。");             depthIn -= 1;         } else {             in.check(!need, "运算符前需要数字或右括号。");             need = true;         }     } } in.check(digitsIn <= 9 && !need && depthIn == 0, "最多 9 个数字字符，表达式须完整且括号配对。"); return s.calculate(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int calculate(String text) { // 双栈按优先级归约。遇到整数就完整读入。新运算符到来前，先算完栈顶优先级不低于它的操作。括号把独立的计算范围隔开。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "双栈按优先级归约。遇到整数就完整读入。新运算符到来前，先算完栈顶优先级不低于它的操作。括号把独立的计算范围隔开。");
+        List<Integer> numbers = new ArrayList<>(); // 建立空的 numbers，按加入顺序保存元素。
+        //> __view.begin("numbers").lane("text", STRING, text).lane("numbers", STACK, numbers).show().step(UPDATE_VARIABLE, "建立空的 numbers，按加入顺序保存元素。");
+        List<Character> ops = new ArrayList<>(); // 建立空的 ops，按加入顺序保存元素。
+        //> __view.begin("ops").lane("text", STRING, text).lane("numbers", STACK, numbers).lane("ops", STACK, ops).show().step(UPDATE_VARIABLE, "建立空的 ops，按加入顺序保存元素。");
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        while (i < text.length()) { // 只要 i < text 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).show().step(ENTER_LOOP, "只要 i < text 的长度，就继续循环。每轮开始前重新判断。");
+            char ch = text.charAt(i); // 读取 text[i]，把这个位置的值保存到 ch。
+            //> __view.begin("ch").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).show().step(UPDATE_VARIABLE, "读取 text[i]，把这个位置的值保存到 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            //< __view.begin("").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", (ch >= '0' && ch <= '9'), "条件成立时，令 value = 0。").step(COMPARE, "条件成立时，令 value = 0。" + "  " + "条件 = " + TraceBuilder.print((ch >= '0' && ch <= '9')));
+            if ((ch >= '0' && ch <= '9')) { // 条件成立时，令 value = 0。
+                int value = 0; // 令 value 取值 0。
+                //> __view.begin("value").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).scalar("value", value).show().step(UPDATE_VARIABLE, "令 value 取值 0。" + "  " + "value = " + TraceBuilder.print(value));
+                while (i < text.length() && (text.charAt(i) >= '0' && text.charAt(i) <= '9')) { // 当循环条件仍然成立时，继续处理当前状态。
+                //> __view.begin("").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).scalar("value", value).show().step(ENTER_LOOP, "当循环条件仍然成立时，继续处理当前状态。");
+                    value = value * 10 + (text.charAt(i) - '0'); // 用 value×10+text[i] 的数值计算新的 value。
+                    //> __view.begin("value").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "用 value×10+text[i] 的数值计算新的 value。").step(UPDATE_VARIABLE, "用 value×10+text[i] 的数值计算新的 value。" + "  " + "value = " + TraceBuilder.print(value));
+                    i += 1; // 将 i 向后移动一位，检查下一个位置。
+                    //> __view.begin("i").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).scalar("value", value).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                }
+                numbers.add(value); // 把 value 追加到 numbers 的末尾。
+                //> __view.begin("numbers").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).scalar("value", value).show().step(PUSH, "把 value 追加到 numbers 的末尾。");
+                //< __view.begin("").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).scalar("value", value).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", ch == '(', "若 ch 等于 “(”，则把 ch 加入 ops。").step(COMPARE, "若 ch 等于 “(”，则把 ch 加入 ops。" + "  " + "条件 = " + TraceBuilder.print(ch == '('));
+            if (ch == '(') { // 若 ch 等于 “(”，则把 ch 加入 ops。
+                ops.add(ch); // 把 ch 压到 ops 末端，保留之前的元素。
+                //> __view.begin("ops").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).show().step(PUSH, "把 ch 压到 ops 末端，保留之前的元素。");
+            } else { // 条件不成立，处理另一种情况。
+                //< __view.begin("").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", ch != ' ', "判断 ch 不等于 “空格” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 ch 不等于 “空格” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(ch != ' '));
+                if (ch != ' ') { // 判断 ch 不等于 “空格” 是否成立，决定是否进入这个分支。
+                    while (ops.size() > 0 && ops.getLast() != '(') { // 只要 ops 非空且 ops 的末项不等于 “(”，就继续循环。每轮开始前重新判断。
+                    //> __view.begin("").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).show().step(ENTER_LOOP, "只要 ops 非空且 ops 的末项不等于 “(”，就继续循环。每轮开始前重新判断。");
+                        //< __view.begin("").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", "*/".indexOf(ch) >= 0 && "+-".indexOf(ops.getLast()) >= 0, "若 “*/” 中有 ch 且 “+-” 中有 ops 的末项，则结束当前循环。").step(COMPARE, "若 “*/” 中有 ch 且 “+-” 中有 ops 的末项，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print("*/".indexOf(ch) >= 0 && "+-".indexOf(ops.getLast()) >= 0));
+                        if ("*/".indexOf(ch) >= 0 && "+-".indexOf(ops.getLast()) >= 0) { // 若 “*/” 中有 ch 且 “+-” 中有 ops 的末项，则结束当前循环。
+                            //< __view.begin("").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).show().step(PRUNE, "“*/” 中有 ch 且 “+-” 中有 ops 的末项，结束最内层循环。");
+                            break; // “*/” 中有 ch 且 “+-” 中有 ops 的末项，结束最内层循环。
+                        }
+                        //< __view.begin("").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).show().step(VISIT_NODE, "调用 reduceTop 完成这一部分工作，返回后继续执行。");
+                        reduceTop(numbers, ops); // 调用 reduceTop 完成这一部分工作，返回后继续执行。
+                    }
+                    //< __view.begin("").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", ch == ')', "若 ch 等于 “)”，则移除 ops 的末项。").step(COMPARE, "若 ch 等于 “)”，则移除 ops 的末项。" + "  " + "条件 = " + TraceBuilder.print(ch == ')'));
+                    if (ch == ')') { // 若 ch 等于 “)”，则移除 ops 的末项。
+                        ops.removeLast(); // 经过刚才的归约，栈顶恰好是对应左括号。
+                        //> __view.begin("ops").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).show().step(POP, "经过刚才的归约，栈顶恰好是对应左括号。");
+                    } else { // 条件不成立，处理另一种情况。
+                        ops.add(ch); // 把 ch 压到 ops 末端，保留之前的元素。
+                        //> __view.begin("ops").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).show().step(PUSH, "把 ch 压到 ops 末端，保留之前的元素。");
+                    }
+                }
+            }
+            i += 1; // 将 i 向后移动一位，检查下一个位置。
+            //> __view.begin("i").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).scalar("ch", ch).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        }
+        while (ops.size() > 0) { // 只要 ops 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).show().step(ENTER_LOOP, "只要 ops 非空，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers).lane("ops", STACK, ops).scalar("i", i).show().step(VISIT_NODE, "调用 reduceTop 完成这一部分工作，返回后继续执行。");
+            reduceTop(numbers, ops); // 调用 reduceTop 完成这一部分工作，返回后继续执行。
+        }
+        //< __view.begin("").lane("text", STRING, text, "i", i).lane("numbers", STACK, numbers, "0", 0).lane("ops", STACK, ops).scalar("i", i).show().step(RETURN_FUNCTION, "读取 numbers[0] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(numbers.get(0)));
+        return numbers.get(0); // 读取 numbers[0] 作为这次调用的结果。
+    }
+
+    private void reduceTop(List<Integer> numbers, List<Character> ops) { // 调用 reduceTop，这一层使用独立的参数 numbers, ops。
+        //< t.enter("reduceTop", "reduceTop"); __view.begin("").lane("numbers", STACK, numbers).lane("ops", STACK, ops).show().step(ENTER_FUNCTION, "处理 reduceTop 对应的子问题。");
+        int right = numbers.getLast(); // 读取 numbers 的末项，把这个位置的值保存到 right。
+        //> __view.begin("right").lane("numbers", STACK, numbers, "right", right).lane("ops", STACK, ops).scalar("right", right).show().step(MOVE_POINTER, "读取 numbers 的末项，把这个位置的值保存到 right。" + "  " + "right = " + TraceBuilder.print(right));
+        numbers.removeLast(); // 移除 numbers 的最后一项，之前的顺序保持不变。
+        //> __view.begin("numbers").lane("numbers", STACK, numbers, "right", right).lane("ops", STACK, ops).scalar("right", right).show().step(POP, "移除 numbers 的最后一项，之前的顺序保持不变。");
+        int left = numbers.getLast(); // 读取 numbers 的末项，把这个位置的值保存到 left。
+        //> __view.begin("left").lane("numbers", STACK, numbers, "right", right, "left", left).lane("ops", STACK, ops).scalar("right", right).scalar("left", left).show().step(MOVE_POINTER, "读取 numbers 的末项，把这个位置的值保存到 left。" + "  " + "left = " + TraceBuilder.print(left));
+        numbers.removeLast(); // 移除 numbers 的最后一项，之前的顺序保持不变。
+        //> __view.begin("numbers").lane("numbers", STACK, numbers, "right", right, "left", left).lane("ops", STACK, ops).scalar("right", right).scalar("left", left).show().step(POP, "移除 numbers 的最后一项，之前的顺序保持不变。");
+        char symbol = ops.getLast(); // 读取 ops 的末项，把这个位置的值保存到 symbol。
+        //> __view.begin("symbol").lane("numbers", STACK, numbers, "right", right, "left", left).lane("ops", STACK, ops).scalar("right", right).scalar("left", left).scalar("symbol", symbol).show().step(UPDATE_VARIABLE, "读取 ops 的末项，把这个位置的值保存到 symbol。" + "  " + "symbol = " + TraceBuilder.print(symbol));
+        ops.removeLast(); // 弹出 ops 的栈顶，下面的元素成为新的候选。
+        //> __view.begin("ops").lane("numbers", STACK, numbers, "right", right, "left", left).lane("ops", STACK, ops).scalar("right", right).scalar("left", left).scalar("symbol", symbol).show().step(POP, "弹出 ops 的栈顶，下面的元素成为新的候选。");
+        //< __view.begin("").lane("numbers", STACK, numbers, "right", right, "left", left).lane("ops", STACK, ops).scalar("right", right).scalar("left", left).scalar("symbol", symbol).show().quiz("当前条件成立吗？（是/否）", symbol == '+', "若 symbol 等于 “+”，则把 left+right 加入 numbers。").step(COMPARE, "若 symbol 等于 “+”，则把 left+right 加入 numbers。" + "  " + "条件 = " + TraceBuilder.print(symbol == '+'));
+        if (symbol == '+') { // 若 symbol 等于 “+”，则把 left+right 加入 numbers。
+            numbers.add(left + right); // 把 left+right 追加到 numbers 的末尾。
+            //> __view.begin("numbers").lane("numbers", STACK, numbers, "right", right, "left", left).lane("ops", STACK, ops).scalar("right", right).scalar("left", left).scalar("symbol", symbol).show().step(PUSH, "把 left+right 追加到 numbers 的末尾。");
+        }
+        //< __view.begin("").lane("numbers", STACK, numbers, "right", right, "left", left).lane("ops", STACK, ops).scalar("right", right).scalar("left", left).scalar("symbol", symbol).show().quiz("当前条件成立吗？（是/否）", symbol == '-', "若 symbol 等于 “-”，则把 left-right 加入 numbers。").step(COMPARE, "若 symbol 等于 “-”，则把 left-right 加入 numbers。" + "  " + "条件 = " + TraceBuilder.print(symbol == '-'));
+        if (symbol == '-') { // 若 symbol 等于 “-”，则把 left-right 加入 numbers。
+            numbers.add(left - right); // 把 left-right 追加到 numbers 的末尾。
+            //> __view.begin("numbers").lane("numbers", STACK, numbers, "right", right, "left", left).lane("ops", STACK, ops).scalar("right", right).scalar("left", left).scalar("symbol", symbol).show().step(PUSH, "把 left-right 追加到 numbers 的末尾。");
+        }
+        //< __view.begin("").lane("numbers", STACK, numbers, "right", right, "left", left).lane("ops", STACK, ops).scalar("right", right).scalar("left", left).scalar("symbol", symbol).show().quiz("当前条件成立吗？（是/否）", symbol == '*', "若 symbol 等于 “*”，则把 left×right 加入 numbers。").step(COMPARE, "若 symbol 等于 “*”，则把 left×right 加入 numbers。" + "  " + "条件 = " + TraceBuilder.print(symbol == '*'));
+        if (symbol == '*') { // 若 symbol 等于 “*”，则把 left×right 加入 numbers。
+            numbers.add(left * right); // 把 left×right 追加到 numbers 的末尾。
+            //> __view.begin("numbers").lane("numbers", STACK, numbers, "right", right, "left", left).lane("ops", STACK, ops).scalar("right", right).scalar("left", left).scalar("symbol", symbol).show().step(PUSH, "把 left×right 追加到 numbers 的末尾。");
+        }
+        //< __view.begin("").lane("numbers", STACK, numbers, "right", right, "left", left).lane("ops", STACK, ops).scalar("right", right).scalar("left", left).scalar("symbol", symbol).show().quiz("当前条件成立吗？（是/否）", symbol == '/', "判断 symbol 等于 “/” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 symbol 等于 “/” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(symbol == '/'));
+        if (symbol == '/') { // 判断 symbol 等于 “/” 是否成立，决定是否进入这个分支。
+            //< __view.begin("").lane("numbers", STACK, numbers, "right", right, "left", left).lane("ops", STACK, ops).scalar("right", right).scalar("left", left).scalar("symbol", symbol).show().step(COMPARE, "检查输入是否符合本题的取值约定。");
+            if (!(right != 0)) throw new IllegalArgumentException("除数不能为零。"); // 检查输入是否符合本题的取值约定。
+            numbers.add(left / right); // 把 left÷right 的数值追加到 numbers 的末尾。
+            //> __view.begin("numbers").lane("numbers", STACK, numbers, "right", right, "left", left).lane("ops", STACK, ops).scalar("right", right).scalar("left", left).scalar("symbol", symbol).show().step(PUSH, "把 left÷right 的数值追加到 numbers 的末尾。");
+        }
+        //< __view.begin("").lane("numbers", STACK, numbers, "right", right, "left", left).lane("ops", STACK, ops).scalar("right", right).scalar("left", left).scalar("symbol", symbol).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

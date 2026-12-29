@@ -1,0 +1,73 @@
+name=矩形面积 · 按竖直边切分条带
+topics=数学
+scene=在两个矩形的每条竖边处划线，按左到右顺序计算各条带实际覆盖的总高度。
+format=每个矩形输入一行，顺序为左、下、右、上四个整数坐标。输出总面积。
+pre=沿两个矩形的竖直边把平面切成若干条带。每条带中覆盖高度保持不变，用宽度乘合并后的纵向长度。
+idea=收集两个矩形的四个横坐标并排序。相邻坐标之间不会再遇到竖边，在每个条带内合并有覆盖的纵向区间，累加宽乘高。
+proof=所有竖边都已用作分界，所以每个条带内部的覆盖高度恒定。不同条带没有面积交叠，分段相加就是总面积。
+vars=edges 记录四条竖边，left 和 right 限定当前条带，height 表示带内覆盖的总高度，total 逐段累加面积。
+invariant=所有竖边都已用作分界，所以每个条带内部的覆盖高度恒定。
+time=O(1)。两矩形最多形成三个有宽度的条带。
+space=O(1)。固定四个分界点。
+boundary=每个坐标都是绝对值不超过十亿的整数，左端严格小于右端，下端严格小于上端。用 64 位整数计算面积。
+mistakes=同一横坐标出现多次时跳过零宽条带。两个矩形都覆盖此带时，纵向可能仍有空隙。
+pitch=相邻竖边之间不会再出现横向覆盖变化。我在每个条带内合并纵向区间，乘上条带宽度，各条带互不重叠，可以直接求和。
+template=public long computeArea(int[] a, int[] b) {\n    int[] edges = new int[]{a[0], a[2], b[0], b[2]};\n    Arrays.sort(edges);\n    long total = 0L;\n    for (int i = 1; i < 4; ++i) {\n        int left = edges[i - 1];\n        int right = edges[i];\n        if (left == right) {\n            continue;\n        }\n        boolean first = a[0] <= left && right <= a[2];\n        boolean second = b[0] <= left && right <= b[2];\n        long height = 0L;\n        if (first) {\n            height += a[3] - a[1];\n        }\n        if (second) {\n            height += b[3] - b[1];\n        }\n        if (first && second) {\n            height -= Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));\n        }\n        total += height * (right - left);\n    }\n    return total;\n}
+lc=223
+slug=rectangle-area
+difficulty=2
+case=-3 0 3 4|0 -1 9 2 => 45
+case=-2 -2 2 2|-2 -2 2 2 => 16
+case=0 0 1 1|1 1 2 2 => 2
+case=0 0 5 5|1 1 2 2 => 25
+case=0 0 3 2|4 5 6 9 => 14
+case=-1000000000 -1000000000 1000000000 1000000000|0 0 1 1 => 4000000000000000000
+run=int[] a = in.ints(); int[] b = in.ints(); in.check(4 <= a.length && a.length <= 4, "a 长度应在 4 到 4 之间。"); for (int item : a) {     in.check(-1000000000 <= item && item <= 1000000000, "a 每个值应在 -1000000000 至 1000000000 之间。"); } in.check(a[0] < a[2] && a[1] < a[3], "请先给左下角，再给右上角。"); in.check(4 <= b.length && b.length <= 4, "b 长度应在 4 到 4 之间。"); for (int item : b) {     in.check(-1000000000 <= item && item <= 1000000000, "b 每个值应在 -1000000000 至 1000000000 之间。"); } in.check(b[0] < b[2] && b[1] < b[3], "请先给左下角，再给右上角。"); return s.computeArea(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public long computeArea(int[] a, int[] b) { // 按竖直边切分条带。收集两个矩形的四个横坐标并排序。相邻坐标之间不会再遇到竖边，在每个条带内合并有覆盖的纵向区间，累加宽乘高。
+        //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).show().quiz("开始时 a 的长度是多少？", a.length, "先从输入确认 a 的范围，首个下标为 0。").step(START, "按竖直边切分条带。收集两个矩形的四个横坐标并排序。相邻坐标之间不会再遇到竖边，在每个条带内合并有覆盖的纵向区间，累加宽乘高。");
+        int[] edges = new int[]{a[0], a[2], b[0], b[2]}; // 用 [a[0], a[2], b[0], b[2]] 作为 edges 的初始内容。
+        //> __view.begin("edges").lane("a", ARRAY, a, "0", 0, "2", 2).lane("b", ARRAY, b, "0", 0, "2", 2).lane("edges", ARRAY, edges).show().step(UPDATE_VARIABLE, "用 [a[0], a[2], b[0], b[2]] 作为 edges 的初始内容。");
+        Arrays.sort(edges); // 将 edges 排序，使后续步骤可以按序处理。
+        //> __view.begin("edges").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("edges", ARRAY, edges).show().step(WRITE, "将 edges 排序，使后续步骤可以按序处理。");
+        long total = 0L; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("edges", ARRAY, edges).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int i = 1; i < 4; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, 4)。
+        //> __view.begin("").lane("a", ARRAY, a, "i", i).lane("b", ARRAY, b).lane("edges", ARRAY, edges).scalar("total", total).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, 4)。" + "  " + "i = " + TraceBuilder.print(i));
+            int left = edges[i - 1]; // 读取 edges[i-1]，把这个位置的值保存到 left。
+            //> __view.begin("left").lane("a", ARRAY, a, "i", i, "left", left).lane("b", ARRAY, b).lane("edges", ARRAY, edges, "i - 1", i - 1).scalar("total", total).scalar("i", i).scalar("left", left).show().step(MOVE_POINTER, "读取 edges[i-1]，把这个位置的值保存到 left。" + "  " + "left = " + TraceBuilder.print(left));
+            int right = edges[i]; // 读取 edges[i]，把这个位置的值保存到 right。
+            //> __view.begin("right").lane("a", ARRAY, a, "i", i, "left", left, "right", right).lane("b", ARRAY, b).lane("edges", ARRAY, edges, "i", i).scalar("total", total).scalar("i", i).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "读取 edges[i]，把这个位置的值保存到 right。" + "  " + "right = " + TraceBuilder.print(right));
+            //< __view.begin("").lane("a", ARRAY, a, "i", i, "left", left, "right", right).lane("b", ARRAY, b).lane("edges", ARRAY, edges).scalar("total", total).scalar("i", i).scalar("left", left).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", left == right, "若 left 等于 right，则跳过本轮剩余操作。").step(COMPARE, "若 left 等于 right，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(left == right));
+            if (left == right) { // 若 left 等于 right，则跳过本轮剩余操作。
+                //< __view.begin("").lane("a", ARRAY, a, "i", i, "left", left, "right", right).lane("b", ARRAY, b).lane("edges", ARRAY, edges).scalar("total", total).scalar("i", i).scalar("left", left).scalar("right", right).show().step(PRUNE, "left 等于 right，从下一轮继续，不处理本轮余下的语句。");
+                continue; // left 等于 right，从下一轮继续，不处理本轮余下的语句。
+            }
+            boolean first = a[0] <= left && right <= a[2]; // 判断 a[0] ≤ left 且 right ≤ a[2]，把真假结果存入 first。
+            //> __view.begin("first").lane("a", ARRAY, a, "0", 0, "2", 2, "i", i, "left", left).lane("b", ARRAY, b).lane("edges", ARRAY, edges).scalar("total", total).scalar("i", i).scalar("left", left).scalar("right", right).scalar("first", first).show().quiz("这一步 first 成立吗？（是/否）", first, "判断 a[0] ≤ left 且 right ≤ a[2]，把真假结果存入 first。").step(UPDATE_VARIABLE, "判断 a[0] ≤ left 且 right ≤ a[2]，把真假结果存入 first。" + "  " + "first = " + TraceBuilder.print(first));
+            boolean second = b[0] <= left && right <= b[2]; // 判断 b[0] ≤ left 且 right ≤ b[2]，把真假结果存入 second。
+            //> __view.begin("second").lane("a", ARRAY, a, "i", i, "left", left, "right", right).lane("b", ARRAY, b, "0", 0, "2", 2).lane("edges", ARRAY, edges).scalar("total", total).scalar("i", i).scalar("left", left).scalar("right", right).scalar("first", first).scalar("second", second).show().quiz("这一步 second 成立吗？（是/否）", second, "判断 b[0] ≤ left 且 right ≤ b[2]，把真假结果存入 second。").step(UPDATE_VARIABLE, "判断 b[0] ≤ left 且 right ≤ b[2]，把真假结果存入 second。" + "  " + "second = " + TraceBuilder.print(second));
+            long height = 0L; // 令 height 取值 0。
+            //> __view.begin("height").lane("a", ARRAY, a, "i", i, "left", left, "right", right).lane("b", ARRAY, b).lane("edges", ARRAY, edges).scalar("total", total).scalar("i", i).scalar("left", left).scalar("right", right).scalar("first", first).scalar("second", second).scalar("height", height).show().step(UPDATE_VARIABLE, "令 height 取值 0。" + "  " + "height = " + TraceBuilder.print(height));
+            //< __view.begin("").lane("a", ARRAY, a, "i", i, "left", left, "right", right).lane("b", ARRAY, b).lane("edges", ARRAY, edges).scalar("total", total).scalar("i", i).scalar("left", left).scalar("right", right).scalar("first", first).scalar("second", second).scalar("height", height).show().quiz("当前条件成立吗？（是/否）", first, "若 first 为真，则把 a[3]-a[1] 加到 height。").step(COMPARE, "若 first 为真，则把 a[3]-a[1] 加到 height。" + "  " + "条件 = " + TraceBuilder.print(first));
+            if (first) { // 若 first 为真，则把 a[3]-a[1] 加到 height。
+                height += a[3] - a[1]; // 把 a[3]-a[1] 加到 height 上。
+                //> __view.begin("height").lane("a", ARRAY, a, "3", 3, "1", 1, "i", i, "left", left).lane("b", ARRAY, b).lane("edges", ARRAY, edges).scalar("total", total).scalar("i", i).scalar("left", left).scalar("right", right).scalar("first", first).scalar("second", second).scalar("height", height).show().quiz("这一步 height 的值是多少？", height, "把 a[3]-a[1] 加到 height 上。").step(UPDATE_VARIABLE, "把 a[3]-a[1] 加到 height 上。" + "  " + "height = " + TraceBuilder.print(height));
+            }
+            //< __view.begin("").lane("a", ARRAY, a, "i", i, "left", left, "right", right).lane("b", ARRAY, b).lane("edges", ARRAY, edges).scalar("total", total).scalar("i", i).scalar("left", left).scalar("right", right).scalar("first", first).scalar("second", second).scalar("height", height).show().quiz("当前条件成立吗？（是/否）", second, "若 second 为真，则把 b[3]-b[1] 加到 height。").step(COMPARE, "若 second 为真，则把 b[3]-b[1] 加到 height。" + "  " + "条件 = " + TraceBuilder.print(second));
+            if (second) { // 若 second 为真，则把 b[3]-b[1] 加到 height。
+                height += b[3] - b[1]; // 把 b[3]-b[1] 加到 height 上。
+                //> __view.begin("height").lane("a", ARRAY, a, "i", i, "left", left, "right", right).lane("b", ARRAY, b, "3", 3, "1", 1).lane("edges", ARRAY, edges).scalar("total", total).scalar("i", i).scalar("left", left).scalar("right", right).scalar("first", first).scalar("second", second).scalar("height", height).show().quiz("这一步 height 的值是多少？", height, "把 b[3]-b[1] 加到 height 上。").step(UPDATE_VARIABLE, "把 b[3]-b[1] 加到 height 上。" + "  " + "height = " + TraceBuilder.print(height));
+            }
+            //< __view.begin("").lane("a", ARRAY, a, "i", i, "left", left, "right", right).lane("b", ARRAY, b).lane("edges", ARRAY, edges).scalar("total", total).scalar("i", i).scalar("left", left).scalar("right", right).scalar("first", first).scalar("second", second).scalar("height", height).show().quiz("当前条件成立吗？（是/否）", first && second, "判断 first 为真且 second 为真是否成立，决定是否进入这个分支。").step(COMPARE, "判断 first 为真且 second 为真是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(first && second));
+            if (first && second) { // 判断 first 为真且 second 为真是否成立，决定是否进入这个分支。
+                height -= Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])); // 从 height 中减去较大值(0, 较小值(a[3], b[3])-较大值(a[1], b[1]))。
+                //> __view.begin("height").lane("a", ARRAY, a, "3", 3, "1", 1, "i", i, "left", left).lane("b", ARRAY, b, "3", 3, "1", 1).lane("edges", ARRAY, edges).scalar("total", total).scalar("i", i).scalar("left", left).scalar("right", right).scalar("first", first).scalar("second", second).scalar("height", height).show().quiz("这一步 height 的值是多少？", height, "从 height 中减去较大值(0, 较小值(a[3], b[3])-较大值(a[1], b[1]))。").step(UPDATE_VARIABLE, "从 height 中减去较大值(0, 较小值(a[3], b[3])-较大值(a[1], b[1]))。" + "  " + "height = " + TraceBuilder.print(height));
+            }
+            total += height * (right - left); // 把本轮的 height×(right-left) 累加到 total，保留之前的贡献。
+            //> __view.begin("total").lane("a", ARRAY, a, "i", i, "left", left, "right", right).lane("b", ARRAY, b).lane("edges", ARRAY, edges).scalar("total", total).scalar("i", i).scalar("left", left).scalar("right", right).scalar("first", first).scalar("second", second).scalar("height", height).show().quiz("这一步 total 的值是多少？", total, "把本轮的 height×(right-left) 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 height×(right-left) 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+        }
+        //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("edges", ARRAY, edges).scalar("total", total).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

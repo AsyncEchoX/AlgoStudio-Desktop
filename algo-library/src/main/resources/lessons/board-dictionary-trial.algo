@@ -1,0 +1,101 @@
+name=单词搜索 II · 每个单词独立深搜
+topics=递归与回溯,图论
+scene=选择首字母相同的两个目标词，核对第二个词的搜索会不会继承第一个词的访问标记。
+format=首行用空格隔开网格的各行，每行内部字母连续，第二行用空格隔开单词。按词典输入次序返回所有命中的单词。
+pre=每个单词单独寻找起点，沿上下左右延伸。撤销一次尝试时恢复已访问状态，下一条路径才能重新使用这个格子。
+idea=依次选择目标单词，枚举与它首字母相同的起点。每一步标记当前格子已用，只递归进入含有目标下一个字符的邻格。第一次成功就停止这个词的搜索。
+proof=任何合法单词路径都以首字母格为起点，且后续每个字符都来自未使用的相邻格。逐步枚举所有这些选择，能够覆盖所有合法路径。
+vars=word 是当前单独查找的目标，pos 是要匹配的位置，r 和 c 标出本格，found 在完整命中后停止搜索。
+invariant=任何合法单词路径都以首字母格为起点，且后续每个字符都来自未使用的相邻格。
+time=O(qmn·3ᴸ)，q 为单词数，L 为最长词长。
+space=O(L)。在原网格做暂时的访问标记，栈深不超过单词长度。
+boundary=网格宽高 1 至 5，至多 8 个不同单词，长度 1 至 7，总长不超过 36，均为小写字母。空词典写 []，只沿四个正方向移动。
+mistakes=即使已经找到答案，也要先还原临时标记再退出递归。不能因为同一个词有多条可行路径就重复输出。
+pitch=我把每个词当成独立的路径问题，只从首字符匹配的格子开始，同一路径内不重复用格子。这种方法直接，但会重复检查公共前缀。
+template=public List<String> findWords(char[][] board, String[] words) {\n    List<String> result = new ArrayList<>();\n    int[] dirs = new int[]{1, 0, -1, 0, 1};\n    for (String word : words) {\n        boolean found = false;\n        for (int r = 0; r < board.length; ++r) {\n            for (int c = 0; c < board[0].length; ++c) {\n                if (board[r][c] == word.charAt(0)) {\n                    found = search(board, r, c, word, 0, dirs);\n                    if (found) {\n                        break;\n                    }\n                }\n            }\n            if (found) {\n                break;\n            }\n        }\n        if (found) {\n            result.add(word);\n        }\n    }\n    return result;\n}\n\nprivate boolean search(char[][] board, int r, int c, String word, int pos, int[] dirs) {\n    if (pos + 1 == word.length()) {\n        return true;\n    }\n    board[r][c] = '*';\n    boolean found = false;\n    for (int d = 0; d < 4; ++d) {\n        int x = r + dirs[d];\n        int y = c + dirs[d + 1];\n        if ((0 <= x && x < board.length) && (0 <= y && y < board[0].length) && board[x][y] == word.charAt(pos + 1)) {\n            found = search(board, x, y, word, pos + 1, dirs);\n            if (found) {\n                break;\n            }\n        }\n    }\n    board[r][c] = word.charAt(pos);\n    return found;\n}
+lc=212
+slug=word-search-ii
+difficulty=3
+case=oaan etae ihkr iflv|oath pea eat rain => [oath, eat]
+case=ab cd|abcb => []
+case=aa aa|aa aaa aaaa aaaaa => [aa, aaa, aaaa]
+case=a|a aa => [a]
+case=ab cd|ac ab dc bad => [ac, ab, dc]
+case=abc def|[] => []
+case=abc bca cab|abc ab abcab bca => [abc, ab, abcab, bca]
+run=char[][] board = in.chars(); String[] words = in.words(); in.check((1 <= board.length && board.length <= 5) && (1 <= board[0].length && board[0].length <= 5), "网格宽高均为 1 至 5。"); for (char[] rowIn : board) {     for (char cIn : rowIn) {         in.check('a' <= cIn && cIn <= 'z', "网格仅限小写字母。");     } } in.check(words.length <= 8, "至多给出八个单词。"); Set<String> seenIn = new LinkedHashSet<>(); int totalIn = 0; for (String wordIn : words) {     totalIn += wordIn.length();     in.check((1 <= wordIn.length() && wordIn.length() <= 7) && totalIn <= 36 && !seenIn.contains(wordIn), "单词非空且不重复，每词最多七个字母，总长至多 36。");     seenIn.add(wordIn);     for (char chIn : wordIn.toCharArray()) {         in.check('a' <= chIn && chIn <= 'z', "单词只含小写字母。");     } } return s.findWords(board, words);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> findWords(char[][] board, String[] words) { // 每个单词独立深搜。依次选择目标单词，枚举与它首字母相同的起点。每一步标记当前格子已用，只递归进入含有目标下一个字符的邻格。第一次成功就停止这个词的搜索。
+        //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words).show().quiz("开始时 board 有多少行？", board.length, "先从输入确认 board 的范围，首个下标为 0。").step(START, "每个单词独立深搜。依次选择目标单词，枚举与它首字母相同的起点。每一步标记当前格子已用，只递归进入含有目标下一个字符的邻格。第一次成功就停止这个词的搜索。"); }
+        List<String> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> if (__view.branchEvent()) { __view.begin("result").grid("board", board).lane("words", ARRAY, words).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。"); }
+        int[] dirs = new int[]{1, 0, -1, 0, 1}; // 准备 dirs，保存后续步骤需要的中间状态。
+        //> if (__view.branchEvent()) { __view.begin("dirs").grid("board", board).lane("words", ARRAY, words).lane("result", RESULT, result).lane("dirs", ARRAY, dirs).show().step(UPDATE_VARIABLE, "准备 dirs，保存后续步骤需要的中间状态。"); }
+        for (String word : words) { // 依次读取 words 中的元素，当前元素记为 word。
+        //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words).lane("result", RESULT, result).lane("dirs", ARRAY, dirs).lane("word", STRING, word).show().step(READ, "依次读取 words 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word)); }
+            boolean found = false; // 令 found 取值假。
+            //> if (__view.branchEvent()) { __view.begin("found").grid("board", board).lane("words", ARRAY, words).lane("result", RESULT, result).lane("dirs", ARRAY, dirs).lane("word", STRING, word).scalar("found", found).show().step(UPDATE_VARIABLE, "令 found 取值假。" + "  " + "found = " + TraceBuilder.print(found)); }
+            for (int r = 0; r < board.length; ++r) { // 让 r 从 0 开始，按顺序访问 board 的每个位置。
+            //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words, "r", r).lane("result", RESULT, result).lane("dirs", ARRAY, dirs).lane("word", STRING, word).scalar("found", found).scalar("r", r).show().step(READ, "让 r 从 0 开始，按顺序访问 board 的每个位置。" + "  " + "r = " + TraceBuilder.print(r)); }
+                for (int c = 0; c < board[0].length; ++c) { // 让 c 从 0 开始，按顺序访问 board[0] 的每个位置。
+                //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words, "r", r).lane("result", RESULT, result).lane("dirs", ARRAY, dirs).lane("word", STRING, word).scalar("found", found).scalar("r", r).scalar("c", c).show().step(READ, "让 c 从 0 开始，按顺序访问 board[0] 的每个位置。" + "  " + "c = " + TraceBuilder.print(c)); }
+                    //< if (__view.branchEvent()) { __view.begin("").grid("board", board, r, c).lane("words", ARRAY, words, "r", r).lane("result", RESULT, result).lane("dirs", ARRAY, dirs).lane("word", STRING, word, "0", 0).scalar("found", found).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", board[r][c] == word.charAt(0), "判断 board[r][c] 等于 word[0] 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 board[r][c] 等于 word[0] 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(board[r][c] == word.charAt(0))); }
+                    if (board[r][c] == word.charAt(0)) { // 判断 board[r][c] 等于 word[0] 是否成立，决定是否进入这个分支。
+                        found = search(board, r, c, word, 0, dirs); // 调用 search 处理子问题，返回后将结果保存到 found。
+                        //> if (__view.branchEvent()) { __view.begin("found").grid("board", board).lane("words", ARRAY, words, "r", r).lane("result", RESULT, result).lane("dirs", ARRAY, dirs).lane("word", STRING, word).scalar("found", found).scalar("r", r).scalar("c", c).show().step(UPDATE_VARIABLE, "调用 search 处理子问题，返回后将结果保存到 found。" + "  " + "found = " + TraceBuilder.print(found)); }
+                        //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words, "r", r).lane("result", RESULT, result).lane("dirs", ARRAY, dirs).lane("word", STRING, word).scalar("found", found).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", found, "若 found 为真，则结束当前循环。").step(COMPARE, "若 found 为真，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(found)); }
+                        if (found) { // 若 found 为真，则结束当前循环。
+                            //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words, "r", r).lane("result", RESULT, result).lane("dirs", ARRAY, dirs).lane("word", STRING, word).scalar("found", found).scalar("r", r).scalar("c", c).show().step(PRUNE, "found 为真，结束最内层循环。"); }
+                            break; // found 为真，结束最内层循环。
+                        }
+                    }
+                }
+                //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words, "r", r).lane("result", RESULT, result).lane("dirs", ARRAY, dirs).lane("word", STRING, word).scalar("found", found).scalar("r", r).show().quiz("当前条件成立吗？（是/否）", found, "若 found 为真，则结束当前循环。").step(COMPARE, "若 found 为真，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(found)); }
+                if (found) { // 若 found 为真，则结束当前循环。
+                    //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words, "r", r).lane("result", RESULT, result).lane("dirs", ARRAY, dirs).lane("word", STRING, word).scalar("found", found).scalar("r", r).show().step(PRUNE, "found 为真，结束最内层循环。"); }
+                    break; // found 为真，结束最内层循环。
+                }
+            }
+            //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words).lane("result", RESULT, result).lane("dirs", ARRAY, dirs).lane("word", STRING, word).scalar("found", found).show().quiz("当前条件成立吗？（是/否）", found, "若 found 为真，则把 word 加入 result。").step(COMPARE, "若 found 为真，则把 word 加入 result。" + "  " + "条件 = " + TraceBuilder.print(found)); }
+            if (found) { // 若 found 为真，则把 word 加入 result。
+                result.add(word); // 将 word 追加到结果 result 的末尾。
+                //> if (__view.branchEvent()) { __view.begin("result").grid("board", board).lane("words", ARRAY, words).lane("result", RESULT, result).lane("dirs", ARRAY, dirs).lane("word", STRING, word).scalar("found", found).show().step(WRITE, "将 word 追加到结果 result 的末尾。"); }
+            }
+        }
+        //< __view.begin("").grid("board", board).lane("words", ARRAY, words).lane("result", RESULT, result).lane("dirs", ARRAY, dirs).show().step(RETURN_FUNCTION, "返回已经收集好的 result。" + __view.branchNote());
+        return result; // 返回已经收集好的 result。
+    }
+
+    private boolean search(char[][] board, int r, int c, String word, int pos, int[] dirs) { // 调用 search，这一层使用独立的参数 board, r, c, word, pos, dirs。
+        //< if (__view.branchStart()) { t.tree().enter("search", String.valueOf(r) + ", " + String.valueOf(c) + ", " + String.valueOf(pos)); __view.begin("").grid("board", board).scalar("r", r).scalar("c", c).lane("word", STRING, word, "r", r, "pos", pos).scalar("pos", pos).lane("dirs", ARRAY, dirs).show().step(ENTER_FUNCTION, "处理 search 对应的子问题。"); } if (__view.branchEvent()) { __view.begin("").grid("board", board).scalar("r", r).scalar("c", c).lane("word", STRING, word, "r", r, "pos", pos).scalar("pos", pos).lane("dirs", ARRAY, dirs).show().quiz("当前条件成立吗？（是/否）", pos + 1 == word.length(), "若 pos+1 等于 word 的长度，则返回真。").step(COMPARE, "若 pos+1 等于 word 的长度，则返回真。" + "  " + "条件 = " + TraceBuilder.print(pos + 1 == word.length())); }
+        if (pos + 1 == word.length()) { // 若 pos+1 等于 word 的长度，则返回真。
+            //< if (__view.branchEnd()) { __view.begin("").grid("board", board).scalar("r", r).scalar("c", c).lane("word", STRING, word, "r", r, "pos", pos).scalar("pos", pos).lane("dirs", ARRAY, dirs).show().leave(true).step(RETURN_FUNCTION, "pos+1 等于 word 的长度，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true) + __view.branchNote()); }
+            return true; // pos+1 等于 word 的长度，直接返回真，不再执行后面的步骤。
+        }
+        board[r][c] = '*'; // 将 “*” 写入 board[r][c]，只改动这个位置。
+        //> if (__view.branchEvent()) { __view.begin("board").grid("board", board, r, c).scalar("r", r).scalar("c", c).lane("word", STRING, word, "r", r, "pos", pos).scalar("pos", pos).lane("dirs", ARRAY, dirs).show().step(WRITE, "将 “*” 写入 board[r][c]，只改动这个位置。" + "  " + "board[r][c] = " + TraceBuilder.print(board[r][c])); }
+        boolean found = false; // 令 found 取值假。
+        //> if (__view.branchEvent()) { __view.begin("found").grid("board", board).scalar("r", r).scalar("c", c).lane("word", STRING, word, "r", r, "pos", pos).scalar("pos", pos).lane("dirs", ARRAY, dirs).scalar("found", found).show().step(UPDATE_VARIABLE, "令 found 取值假。" + "  " + "found = " + TraceBuilder.print(found)); }
+        for (int d = 0; d < 4; ++d) { // d 从 0 开始逐一递增，取值范围是 [0, 4)。
+        //> if (__view.branchEvent()) { __view.begin("").grid("board", board).scalar("r", r).scalar("c", c).lane("word", STRING, word, "r", r, "pos", pos).scalar("pos", pos).lane("dirs", ARRAY, dirs).scalar("found", found).scalar("d", d).show().step(READ, "d 从 0 开始逐一递增，取值范围是 [0, 4)。" + "  " + "d = " + TraceBuilder.print(d)); }
+            int x = r + dirs[d]; // 用 r+dirs[d] 计算新的 x。
+            //> if (__view.branchEvent()) { __view.begin("x").grid("board", board).scalar("r", r).scalar("c", c).lane("word", STRING, word, "r", r, "pos", pos).scalar("pos", pos).lane("dirs", ARRAY, dirs, "d", d).scalar("found", found).scalar("d", d).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "用 r+dirs[d] 计算新的 x。").step(UPDATE_VARIABLE, "用 r+dirs[d] 计算新的 x。" + "  " + "x = " + TraceBuilder.print(x)); }
+            int y = c + dirs[d + 1]; // 用 c+dirs[d+1] 计算新的 y。
+            //> if (__view.branchEvent()) { __view.begin("y").grid("board", board).scalar("r", r).scalar("c", c).lane("word", STRING, word, "r", r, "pos", pos).scalar("pos", pos).lane("dirs", ARRAY, dirs, "d + 1", d + 1).scalar("found", found).scalar("d", d).scalar("x", x).scalar("y", y).show().quiz("这一步 y 的值是多少？", y, "用 c+dirs[d+1] 计算新的 y。").step(UPDATE_VARIABLE, "用 c+dirs[d+1] 计算新的 y。" + "  " + "y = " + TraceBuilder.print(y)); }
+            //< if (__view.branchEvent()) { __view.begin("").grid("board", board, x, y).scalar("r", r).scalar("c", c).lane("word", STRING, word, "pos + 1", pos + 1, "r", r, "pos", pos).scalar("pos", pos).lane("dirs", ARRAY, dirs).scalar("found", found).scalar("d", d).scalar("x", x).scalar("y", y).show().quiz("当前条件成立吗？（是/否）", (0 <= x && x < board.length) && (0 <= y && y < board[0].length) && board[x][y] == word.charAt(pos + 1), "检查分支条件，成立时进入下方处理。").step(COMPARE, "检查分支条件，成立时进入下方处理。" + "  " + "条件 = " + TraceBuilder.print((0 <= x && x < board.length) && (0 <= y && y < board[0].length) && board[x][y] == word.charAt(pos + 1))); }
+            if ((0 <= x && x < board.length) && (0 <= y && y < board[0].length) && board[x][y] == word.charAt(pos + 1)) { // 检查分支条件，成立时进入下方处理。
+                found = search(board, x, y, word, pos + 1, dirs); // 调用 search 处理子问题，返回后将结果保存到 found。
+                //> if (__view.branchEvent()) { __view.begin("found").grid("board", board).scalar("r", r).scalar("c", c).lane("word", STRING, word, "r", r, "pos", pos).scalar("pos", pos).lane("dirs", ARRAY, dirs).scalar("found", found).scalar("d", d).scalar("x", x).scalar("y", y).show().step(UPDATE_VARIABLE, "调用 search 处理子问题，返回后将结果保存到 found。" + "  " + "found = " + TraceBuilder.print(found)); }
+                //< if (__view.branchEvent()) { __view.begin("").grid("board", board).scalar("r", r).scalar("c", c).lane("word", STRING, word, "r", r, "pos", pos).scalar("pos", pos).lane("dirs", ARRAY, dirs).scalar("found", found).scalar("d", d).scalar("x", x).scalar("y", y).show().quiz("当前条件成立吗？（是/否）", found, "若 found 为真，则结束当前循环。").step(COMPARE, "若 found 为真，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(found)); }
+                if (found) { // 若 found 为真，则结束当前循环。
+                    //< if (__view.branchEvent()) { __view.begin("").grid("board", board).scalar("r", r).scalar("c", c).lane("word", STRING, word, "r", r, "pos", pos).scalar("pos", pos).lane("dirs", ARRAY, dirs).scalar("found", found).scalar("d", d).scalar("x", x).scalar("y", y).show().step(PRUNE, "found 为真，结束最内层循环。"); }
+                    break; // found 为真，结束最内层循环。
+                }
+            }
+        }
+        board[r][c] = word.charAt(pos); // 读取 word[pos]，把这个位置的值保存到 board[r][c]。
+        //> if (__view.branchEvent()) { __view.begin("board").grid("board", board, r, c).scalar("r", r).scalar("c", c).lane("word", STRING, word, "pos", pos, "r", r).scalar("pos", pos).lane("dirs", ARRAY, dirs).scalar("found", found).show().step(WRITE, "读取 word[pos]，把这个位置的值保存到 board[r][c]。" + "  " + "board[r][c] = " + TraceBuilder.print(board[r][c])); }
+        //< if (__view.branchEnd()) { __view.begin("").grid("board", board).scalar("r", r).scalar("c", c).lane("word", STRING, word, "r", r, "pos", pos).scalar("pos", pos).lane("dirs", ARRAY, dirs).scalar("found", found).show().leave(found).step(RETURN_FUNCTION, "本次调用的结果是 found，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(found) + __view.branchNote()); }
+        return found; // 本次调用的结果是 found，将它交给调用方。
+    }

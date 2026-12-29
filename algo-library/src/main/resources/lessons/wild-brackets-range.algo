@@ -1,0 +1,51 @@
+name=有效的括号字符串 · 可行未匹配数区间
+topics=贪心
+scene=在连续星号之后插入多个右括号，观察可行区间何时包含零、何时彻底消失。
+format=输入一行由 (、) 和 * 组成的字符串。空串用 "" 表示，输出是否存在合法解释。
+pre=一个星号可以当左括号、右括号或空串。尝试记录读完当前前缀后还可能缺少几个右括号。
+idea=维护读完当前前缀后，未匹配左括号数量的最小值与最大值。星号可以让数量减一、不变或加一，整个可行集合始终连续。
+proof=从连续区间出发，左右括号平移区间，星号把两端各扩一格。丢弃负数后若仍有可行值，剩下的也是区间。
+vars=low 与 high 是仍可保留的最少和最多左括号数，ch 决定这两个边界怎样变化。
+invariant=从连续区间出发，左右括号平移区间，星号把两端各扩一格。
+time=O(n)。每个字符维护两个边界。
+space=O(1)。不需要保存所有星号的位置。
+boundary=长度为 0 至 64。星号之间相互独立。任何前缀都不能出现右括号多于左括号的情况。
+mistakes=最大值小于零说明右括号一定过多，应立即失败。最小值小于零时只需截断到零。
+pitch=我用上下界概括当前仍可能剩下的左括号数。星号能让数量增一、减一或不变，所以可行值连续。读完时只要零仍可行就能配平。
+template=public boolean checkValidString(String text) {\n    int low = 0;\n    int high = 0;\n    for (char ch : text.toCharArray()) {\n        low += ch == '(' ? 1 : -1;\n        high += ch == ')' ? -1 : 1;\n        if (high < 0) {\n            return false;\n        }\n        low = Math.max(low, 0);\n    }\n    return low == 0;\n}
+lc=678
+slug=valid-parenthesis-string
+difficulty=2
+case=(*)) => true
+case=(*) => true
+case=)* => false
+case=**( => false
+case="" => true
+case=((*) => true
+case=(((*) => false
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 64, "text 长度应在 0 到 64 之间。"); for (char symbol : text.toCharArray()) {     in.check("()*".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.checkValidString(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean checkValidString(String text) { // 可行未匹配数区间。维护读完当前前缀后，未匹配左括号数量的最小值与最大值。星号可以让数量减一、不变或加一，整个可行集合始终连续。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "可行未匹配数区间。维护读完当前前缀后，未匹配左括号数量的最小值与最大值。星号可以让数量减一、不变或加一，整个可行集合始终连续。");
+        int low = 0; // 把 low 放在起点 0，从最左侧开始处理。
+        //> __view.begin("low").lane("text", STRING, text).scalar("low", low).show().step(UPDATE_VARIABLE, "把 low 放在起点 0，从最左侧开始处理。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = 0; // 令 high 取值 0。
+        //> __view.begin("high").lane("text", STRING, text).scalar("low", low).scalar("high", high).show().step(UPDATE_VARIABLE, "令 high 取值 0。" + "  " + "high = " + TraceBuilder.print(high));
+        for (char ch : text.toCharArray()) { // 依次读取 text 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("text", STRING, text).scalar("low", low).scalar("high", high).scalar("ch", ch).show().step(READ, "依次读取 text 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            low += ch == '(' ? 1 : -1; // 用当前数据更新 low，作为下一步的依据。
+            //> __view.begin("low").lane("text", STRING, text).scalar("low", low).scalar("high", high).scalar("ch", ch).show().quiz("这一步 low 的值是多少？", low, "用当前数据更新 low，作为下一步的依据。").step(UPDATE_VARIABLE, "用当前数据更新 low，作为下一步的依据。" + "  " + "low = " + TraceBuilder.print(low));
+            high += ch == ')' ? -1 : 1; // 用当前数据更新 high，作为下一步的依据。
+            //> __view.begin("high").lane("text", STRING, text).scalar("low", low).scalar("high", high).scalar("ch", ch).show().quiz("这一步 high 的值是多少？", high, "用当前数据更新 high，作为下一步的依据。").step(UPDATE_VARIABLE, "用当前数据更新 high，作为下一步的依据。" + "  " + "high = " + TraceBuilder.print(high));
+            //< __view.begin("").lane("text", STRING, text).scalar("low", low).scalar("high", high).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", high < 0, "若 high < 0，则返回假。").step(COMPARE, "若 high < 0，则返回假。" + "  " + "条件 = " + TraceBuilder.print(high < 0));
+            if (high < 0) { // 若 high < 0，则返回假。
+                //< __view.begin("").lane("text", STRING, text).scalar("low", low).scalar("high", high).scalar("ch", ch).show().step(RETURN_FUNCTION, "high < 0，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                return false; // high < 0，直接返回假，不再执行后面的步骤。
+            }
+            low = Math.max(low, 0); // 未配对的左括号不可能少于零。
+            //> __view.begin("low").lane("text", STRING, text).scalar("low", low).scalar("high", high).scalar("ch", ch).show().quiz("这一步 low 的值是多少？", low, "未配对的左括号不可能少于零。").step(UPDATE_VARIABLE, "未配对的左括号不可能少于零。" + "  " + "low = " + TraceBuilder.print(low));
+        }
+        //< __view.begin("").lane("text", STRING, text).scalar("low", low).scalar("high", high).show().step(RETURN_FUNCTION, "返回判断结果，low 等于 0 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(low == 0));
+        return low == 0; // 返回判断结果，low 等于 0 时为真，否则为假。
+    }

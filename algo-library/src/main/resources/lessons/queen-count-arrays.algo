@@ -1,0 +1,94 @@
+name=N皇后 II · 逐行回溯统计完整布局
+topics=递归与回溯
+scene=在一次走到最后一行的成功分支后，跟踪列和两条对角线的占用怎样逐层恢复。
+format=输入棋盘边长 n，返回完整布局总数。旋转或镜像后只要落子位置不同就分别计算。
+pre=每行恰好选一列。两格若列号相同、行列差相同或行列和相同，就会互相攻击。撤销一次落子时，三项占用都要恢复。
+idea=按行放置皇后。三张布尔表分别记录已用的列、行列差和行列和。每次放置后递归处理下一行，回到本层就恢复三处标志并尝试其余列。
+proof=一行只选择一列，三个占用条件又恰好排除列冲突和斜线冲突。递归成功放完所有行时，每条完整路径对应一个不同棋盘，因此返回一。
+vars=row 和 col 指定待试位置，cols、diag 与 anti 标出已经占用的列和斜线，total 累加能够完成的布局数。
+invariant=一行只选择一列，三个占用条件又恰好排除列冲突和斜线冲突。
+time=O(n·n!) 最坏每个候选节点检查 n 个列位置。
+space=O(n)。列、两条斜线数组和递归路径。
+boundary=边长为 1 至 9，每行选一个位置。搜索较大棋盘时可折叠重复分支，最终数量来自完整搜索。
+mistakes=反斜线的行列差可能为负，需加上 n−1 作为下标。递归退出后必须撤销刚才的三个标记和路径。
+pitch=我按行放置皇后，通过三个方向的占用表快速排除冲突。只有每行都成功放下一枚才增加计数，回退会撤销当前层的选择。
+template=public int totalNQueens(int n) {\n    boolean[] cols = new boolean[n];\n    boolean[] diag = new boolean[2 * n - 1];\n    boolean[] anti = new boolean[2 * n - 1];\n    List<Integer> path = new ArrayList<>();\n    int answer = place(n, cols, diag, anti, path);\n    return answer;\n}\n\nprivate int place(int n, boolean[] cols, boolean[] diag, boolean[] anti, List<Integer> path) {\n    int row = path.size();\n    if (row == n) {\n        return 1;\n    }\n    int total = 0;\n    for (int col = 0; col < n; ++col) {\n        int a = row - col + n - 1;\n        int b = row + col;\n        boolean attacked = cols[col] || diag[a] || anti[b];\n        if (attacked) {\n            continue;\n        }\n        cols[col] = true;\n        diag[a] = true;\n        anti[b] = true;\n        path.add(col);\n        int count = place(n, cols, diag, anti, path);\n        total += count;\n        path.removeLast();\n        cols[col] = false;\n        diag[a] = false;\n        anti[b] = false;\n    }\n    return total;\n}
+lc=52
+slug=n-queens-ii
+difficulty=3
+case=4 => 2
+case=1 => 1
+case=2 => 0
+case=3 => 0
+case=5 => 10
+case=6 => 4
+case=7 => 40
+case=8 => 92
+case=9 => 352
+run=int n = in.num(); in.check(1 <= n && n <= 9, "n 取值为 1 至 9。"); return s.totalNQueens(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int totalNQueens(int n) { // 逐行回溯统计完整布局。按行放置皇后。三张布尔表分别记录已用的列、行列差和行列和。每次放置后递归处理下一行，回到本层就恢复三处标志并尝试其余列。
+        //< if (__view.branchEvent()) { __view.begin("").scalar("n", n).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "逐行回溯统计完整布局。按行放置皇后。三张布尔表分别记录已用的列、行列差和行列和。每次放置后递归处理下一行，回到本层就恢复三处标志并尝试其余列。"); }
+        boolean[] cols = new boolean[n]; // 为 cols 分配 n 个位置，初值均为假。
+        //> if (__view.branchEvent()) { __view.begin("cols").scalar("n", n).lane("cols", ARRAY, cols).show().step(UPDATE_VARIABLE, "为 cols 分配 n 个位置，初值均为假。"); }
+        boolean[] diag = new boolean[2 * n - 1]; // 为 diag 分配 2×n-1 个位置，初值均为假。
+        //> if (__view.branchEvent()) { __view.begin("diag").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).show().step(UPDATE_VARIABLE, "为 diag 分配 2×n-1 个位置，初值均为假。"); }
+        boolean[] anti = new boolean[2 * n - 1]; // 为 anti 分配 2×n-1 个位置，初值均为假。
+        //> if (__view.branchEvent()) { __view.begin("anti").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).show().step(UPDATE_VARIABLE, "为 anti 分配 2×n-1 个位置，初值均为假。"); }
+        List<Integer> path = new ArrayList<>(); // 从空路径出发，进入分支时加入选择，回退时再移除。
+        //> if (__view.branchEvent()) { __view.begin("path").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).queens(path, n).show().step(UPDATE_VARIABLE, "从空路径出发，进入分支时加入选择，回退时再移除。"); }
+        int answer = place(n, cols, diag, anti, path); // 调用 place 处理子问题，返回后将结果保存到 answer。
+        //> if (__view.branchEvent()) { __view.begin("answer").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("answer", answer).queens(path, n).show().step(UPDATE_VARIABLE, "调用 place 处理子问题，返回后将结果保存到 answer。" + "  " + "answer = " + TraceBuilder.print(answer)); }
+        //< __view.begin("").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("answer", answer).queens(path, n).show().step(RETURN_FUNCTION, "返回计算完成的 answer。" + "  " + "返回值 = " + TraceBuilder.print(answer) + __view.branchNote());
+        return answer; // 返回计算完成的 answer。
+    }
+
+    private int place(int n, boolean[] cols, boolean[] diag, boolean[] anti, List<Integer> path) { // 调用 place，这一层使用独立的参数 n, cols, diag, anti, path。
+        //< if (__view.branchStart()) { t.tree().enter("place", String.valueOf(n)); __view.begin("").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).queens(path, n).show().step(ENTER_FUNCTION, "处理 place 对应的子问题。"); }
+        int row = path.size(); // 用 row 记录 path 的长度，后面可直接判断是否越界。
+        //> if (__view.branchEvent()) { __view.begin("row").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).queens(path, n).show().quiz("这一步 row 的值是多少？", row, "用 row 记录 path 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 row 记录 path 的长度，后面可直接判断是否越界。" + "  " + "row = " + TraceBuilder.print(row)); }
+        //< if (__view.branchEvent()) { __view.begin("").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).queens(path, n).show().quiz("当前条件成立吗？（是/否）", row == n, "若 row 等于 n，则返回 1。").step(COMPARE, "若 row 等于 n，则返回 1。" + "  " + "条件 = " + TraceBuilder.print(row == n)); }
+        if (row == n) { // 若 row 等于 n，则返回 1。
+            //< if (__view.branchEnd()) { __view.begin("").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).queens(path, n).show().leave(1).step(RETURN_FUNCTION, "row 等于 n，直接返回 1，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(1) + __view.branchNote()); }
+            return 1; // row 等于 n，直接返回 1，不再执行后面的步骤。
+        }
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> if (__view.branchEvent()) { __view.begin("total").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).queens(path, n).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total)); }
+        for (int col = 0; col < n; ++col) { // col 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> if (__view.branchEvent()) { __view.begin("").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).queens(path, n).show().step(READ, "col 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "col = " + TraceBuilder.print(col)); }
+            int a = row - col + n - 1; // 用 row-col+n-1 计算新的 a。
+            //> if (__view.branchEvent()) { __view.begin("a").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).scalar("a", a).queens(path, n).show().quiz("这一步 a 的值是多少？", a, "用 row-col+n-1 计算新的 a。").step(UPDATE_VARIABLE, "用 row-col+n-1 计算新的 a。" + "  " + "a = " + TraceBuilder.print(a)); }
+            int b = row + col; // 用 row+col 计算新的 b。
+            //> if (__view.branchEvent()) { __view.begin("b").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).scalar("a", a).scalar("b", b).queens(path, n).show().quiz("这一步 b 的值是多少？", b, "用 row+col 计算新的 b。").step(UPDATE_VARIABLE, "用 row+col 计算新的 b。" + "  " + "b = " + TraceBuilder.print(b)); }
+            boolean attacked = cols[col] || diag[a] || anti[b]; // 检查列和两条对角线，只要有一条被占用就发生冲突。
+            //> if (__view.branchEvent()) { __view.begin("attacked").scalar("n", n).lane("cols", ARRAY, cols, "col", col).lane("diag", ARRAY, diag, "a", a).lane("anti", ARRAY, anti, "b", b).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).scalar("a", a).scalar("b", b).scalar("attacked", attacked).queens(path, n).show().quiz("这一步 attacked 成立吗？（是/否）", attacked, "检查列和两条对角线，只要有一条被占用就发生冲突。").step(UPDATE_VARIABLE, "检查列和两条对角线，只要有一条被占用就发生冲突。" + "  " + "attacked = " + TraceBuilder.print(attacked)); }
+            //< if (__view.branchEvent()) { __view.begin("").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).scalar("a", a).scalar("b", b).scalar("attacked", attacked).queens(path, n).show().quiz("当前条件成立吗？（是/否）", attacked, "若 attacked 为真，则跳过本轮剩余操作。").step(COMPARE, "若 attacked 为真，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(attacked)); }
+            if (attacked) { // 若 attacked 为真，则跳过本轮剩余操作。
+                //< if (__view.branchEvent()) { __view.begin("").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).scalar("a", a).scalar("b", b).scalar("attacked", attacked).queens(path, n).show().step(PRUNE, "attacked 为真，从下一轮继续，不处理本轮余下的语句。"); }
+                continue; // attacked 为真，从下一轮继续，不处理本轮余下的语句。
+            }
+            cols[col] = true; // 将真写入 cols[col]，只改动这个位置。
+            //> if (__view.branchEvent()) { __view.begin("cols").scalar("n", n).lane("cols", ARRAY, cols, "col", col).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).scalar("a", a).scalar("b", b).scalar("attacked", attacked).queens(path, n).show().quiz("更新后 cols[col] 成立吗？（是/否）", cols[col], "将真写入 cols[col]，只改动这个位置。").step(WRITE, "将真写入 cols[col]，只改动这个位置。" + "  " + "cols[col] = " + TraceBuilder.print(cols[col])); }
+            diag[a] = true; // 将真写入 diag[a]，只改动这个位置。
+            //> if (__view.branchEvent()) { __view.begin("diag").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag, "a", a).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).scalar("a", a).scalar("b", b).scalar("attacked", attacked).queens(path, n).show().quiz("更新后 diag[a] 成立吗？（是/否）", diag[a], "将真写入 diag[a]，只改动这个位置。").step(WRITE, "将真写入 diag[a]，只改动这个位置。" + "  " + "diag[a] = " + TraceBuilder.print(diag[a])); }
+            anti[b] = true; // 将真写入 anti[b]，只改动这个位置。
+            //> if (__view.branchEvent()) { __view.begin("anti").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti, "b", b).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).scalar("a", a).scalar("b", b).scalar("attacked", attacked).queens(path, n).show().quiz("更新后 anti[b] 成立吗？（是/否）", anti[b], "将真写入 anti[b]，只改动这个位置。").step(WRITE, "将真写入 anti[b]，只改动这个位置。" + "  " + "anti[b] = " + TraceBuilder.print(anti[b])); }
+            path.add(col); // 把 col 加入当前路径 path，记录这一层的选择。
+            //> if (__view.branchEvent()) { __view.begin("path").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).scalar("a", a).scalar("b", b).scalar("attacked", attacked).queens(path, n).show().step(WRITE, "把 col 加入当前路径 path，记录这一层的选择。"); }
+            int count = place(n, cols, diag, anti, path); // 调用 place 处理子问题，返回后将结果保存到 count。
+            //> if (__view.branchEvent()) { __view.begin("count").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).scalar("a", a).scalar("b", b).scalar("attacked", attacked).scalar("count", count).queens(path, n).show().step(UPDATE_VARIABLE, "调用 place 处理子问题，返回后将结果保存到 count。" + "  " + "count = " + TraceBuilder.print(count)); }
+            total += count; // 把本轮的 count 累加到 total，保留之前的贡献。
+            //> if (__view.branchEvent()) { __view.begin("total").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).scalar("a", a).scalar("b", b).scalar("attacked", attacked).scalar("count", count).queens(path, n).show().quiz("这一步 total 的值是多少？", total, "把本轮的 count 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 count 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total)); }
+            path.removeLast(); // 撤销路径 path 的最后一次选择，回到进入本层前的状态。
+            //> if (__view.branchEvent()) { __view.begin("path").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).scalar("a", a).scalar("b", b).scalar("attacked", attacked).scalar("count", count).queens(path, n).show().step(POP, "撤销路径 path 的最后一次选择，回到进入本层前的状态。"); }
+            cols[col] = false; // 将假写入 cols[col]，只改动这个位置。
+            //> if (__view.branchEvent()) { __view.begin("cols").scalar("n", n).lane("cols", ARRAY, cols, "col", col).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).scalar("a", a).scalar("b", b).scalar("attacked", attacked).scalar("count", count).queens(path, n).show().quiz("更新后 cols[col] 成立吗？（是/否）", cols[col], "将假写入 cols[col]，只改动这个位置。").step(WRITE, "将假写入 cols[col]，只改动这个位置。" + "  " + "cols[col] = " + TraceBuilder.print(cols[col])); }
+            diag[a] = false; // 将假写入 diag[a]，只改动这个位置。
+            //> if (__view.branchEvent()) { __view.begin("diag").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag, "a", a).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).scalar("a", a).scalar("b", b).scalar("attacked", attacked).scalar("count", count).queens(path, n).show().quiz("更新后 diag[a] 成立吗？（是/否）", diag[a], "将假写入 diag[a]，只改动这个位置。").step(WRITE, "将假写入 diag[a]，只改动这个位置。" + "  " + "diag[a] = " + TraceBuilder.print(diag[a])); }
+            anti[b] = false; // 将假写入 anti[b]，只改动这个位置。
+            //> if (__view.branchEvent()) { __view.begin("anti").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti, "b", b).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).scalar("col", col).scalar("a", a).scalar("b", b).scalar("attacked", attacked).scalar("count", count).queens(path, n).show().quiz("更新后 anti[b] 成立吗？（是/否）", anti[b], "将假写入 anti[b]，只改动这个位置。").step(WRITE, "将假写入 anti[b]，只改动这个位置。" + "  " + "anti[b] = " + TraceBuilder.print(anti[b])); }
+        }
+        //< if (__view.branchEnd()) { __view.begin("").scalar("n", n).lane("cols", ARRAY, cols).lane("diag", ARRAY, diag).lane("anti", ARRAY, anti).lane("path", Kind.PATH, path).scalar("row", row).scalar("total", total).queens(path, n).show().leave(total).step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total) + __view.branchNote()); }
+        return total; // 返回累积得到的 total。
+    }

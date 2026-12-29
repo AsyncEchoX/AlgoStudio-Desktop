@@ -1,0 +1,69 @@
+name=规划兼职工作 · 按开始时刻扫描结束事件
+topics=动态规划,栈队列与堆
+scene=在同一时刻安排一份工作结束和另一份开始，检查新工作能继承哪些已经兑现的收入。
+format=三行依次输入同一批工作的开始时间、结束时间和报酬，各数组按下标一一对应。无工作时三行都写 []。
+pre=按开工时间逐个考虑任务，把尚未结束的收益候选按结束时间排队。到达下一开工时刻时再结算已经完成的任务。
+idea=按开始时间依次读取工作，用最小堆存储结束时刻和以该工作收尾的最佳收入。开始新工作前弹出所有已结束项，维护当前能自由使用的最大收入。
+proof=处理当前开始时刻时，堆中所有不晚于它结束的方案都能衔接。把这些方案的最高收入与当前报酬相加，就得到以当前工作结束的最佳安排。
+vars=heap 按结束时刻保存候选，ready 是当前工作开始前已能兑现的最优收益，gain 把它与当前报酬相加。
+invariant=处理当前开始时刻时，堆中所有不晚于它结束的方案都能衔接。
+time=O(n log(n+1))。每项工作最多进堆出堆各一次。
+space=O(n)。保留还未处理结束事件的工作。
+boundary=最多 30 份工作，时间和报酬在零至一百万之间，每份的结束时刻严格晚于开始时刻。区间右端允许与下一份工作的起点重合。
+mistakes=要弹出全部已结束工作，只弹一个会漏掉更大收入。尚未结束的计划也要参与最终答案比较。
+pitch=我按开始时间处理任务，把未来可兑现的收益按结束时刻放进堆。新任务开始前结算全部已结束项，最佳已结算收入就能与它相加。
+template=public int jobScheduling(int[] starts, int[] ends, int[] profits) {\n    int n = starts.length;\n    int[][] jobs = new int[n][3];\n    for (int i = 0; i < n; ++i) {\n        jobs[i][0] = starts[i];\n        jobs[i][1] = ends[i];\n        jobs[i][2] = profits[i];\n    }\n    Arrays.sort(jobs, (x, y) -> Integer.compare(x[0], y[0]));\n    PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare);\n    int ready = 0;\n    int best = 0;\n    for (int[] job : jobs) {\n        while (heap.size() > 0 && heap.peek()[0] <= job[0]) {\n            ready = Math.max(ready, heap.peek()[1]);\n            heap.remove();\n        }\n        int gain = ready + job[2];\n        heap.add(new int[]{job[1], gain});\n        best = Math.max(best, gain);\n    }\n    return best;\n}
+lc=1235
+slug=maximum-profit-in-job-scheduling
+difficulty=3
+case=1 2 3 3|3 4 5 6|50 10 40 70 => 120
+case=1 2 3 4 6|3 5 10 6 9|20 20 100 70 60 => 150
+case=1 1 1|2 3 4|5 6 4 => 6
+case=[]|[]|[] => 0
+case=3 1|4 3|7 6 => 13
+case=2 2 4|4 4 5|20 20 1 => 21
+run=int[] starts = in.ints(); int[] ends = in.ints(); int[] profits = in.ints(); in.check(0 <= starts.length && starts.length <= 30, "starts 长度应在 0 到 30 之间。"); for (int item : starts) {     in.check(0 <= item && item <= 1000000, "starts 每个值应在 0 至 1000000 之间。"); } in.check(0 <= ends.length && ends.length <= 30, "ends 长度应在 0 到 30 之间。"); for (int item : ends) {     in.check(0 <= item && item <= 1000000, "ends 每个值应在 0 至 1000000 之间。"); } in.check(0 <= profits.length && profits.length <= 30, "profits 长度应在 0 到 30 之间。"); for (int item : profits) {     in.check(0 <= item && item <= 1000000, "profits 每个值应在 0 至 1000000 之间。"); } in.check(starts.length == ends.length && ends.length == profits.length, "三行需要等长。"); for (int iIn = 0; iIn < starts.length; ++iIn) {     in.check(starts[iIn] < ends[iIn], "每份工作的结束时刻必须晚于开始时刻。"); } return s.jobScheduling(starts, ends, profits);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int jobScheduling(int[] starts, int[] ends, int[] profits) { // 按开始时刻扫描结束事件。按开始时间依次读取工作，用最小堆存储结束时刻和以该工作收尾的最佳收入。开始新工作前弹出所有已结束项，维护当前能自由使用的最大收入。
+        //< __view.begin("").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).show().quiz("开始时 starts 的长度是多少？", starts.length, "先从输入确认 starts 的范围，首个下标为 0。").step(START, "按开始时刻扫描结束事件。按开始时间依次读取工作，用最小堆存储结束时刻和以该工作收尾的最佳收入。开始新工作前弹出所有已结束项，维护当前能自由使用的最大收入。");
+        int n = starts.length; // 用 n 记录 starts 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 starts 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 starts 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[][] jobs = new int[n][3]; // 为 jobs 建立 n 个位置，每个位置单独初始化。
+        //> __view.begin("jobs").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).show().step(UPDATE_VARIABLE, "为 jobs 建立 n 个位置，每个位置单独初始化。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("starts", ARRAY, starts, "i", i).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            jobs[i][0] = starts[i]; // 读取 starts[i]，把这个位置的值保存到 jobs[i][0]。
+            //> __view.begin("jobs").lane("starts", ARRAY, starts, "i", i).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs, i, 0).scalar("i", i).show().quiz("这一步 jobs[i][0] 会变成多少？", jobs[i][0], "读取 starts[i]，把这个位置的值保存到 jobs[i][0]。").step(WRITE, "读取 starts[i]，把这个位置的值保存到 jobs[i][0]。" + "  " + "jobs[i][0] = " + TraceBuilder.print(jobs[i][0]));
+            jobs[i][1] = ends[i]; // 读取 ends[i]，把这个位置的值保存到 jobs[i][1]。
+            //> __view.begin("jobs").lane("starts", ARRAY, starts, "i", i).lane("ends", ARRAY, ends, "i", i).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs, i, 1).scalar("i", i).show().quiz("这一步 jobs[i][1] 会变成多少？", jobs[i][1], "读取 ends[i]，把这个位置的值保存到 jobs[i][1]。").step(WRITE, "读取 ends[i]，把这个位置的值保存到 jobs[i][1]。" + "  " + "jobs[i][1] = " + TraceBuilder.print(jobs[i][1]));
+            jobs[i][2] = profits[i]; // 读取 profits[i]，把这个位置的值保存到 jobs[i][2]。
+            //> __view.begin("jobs").lane("starts", ARRAY, starts, "i", i).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits, "i", i).scalar("n", n).grid("jobs", jobs, i, 2).scalar("i", i).show().quiz("这一步 jobs[i][2] 会变成多少？", jobs[i][2], "读取 profits[i]，把这个位置的值保存到 jobs[i][2]。").step(WRITE, "读取 profits[i]，把这个位置的值保存到 jobs[i][2]。" + "  " + "jobs[i][2] = " + TraceBuilder.print(jobs[i][2]));
+        }
+        Arrays.sort(jobs, (x, y) -> Integer.compare(x[0], y[0])); // 将 jobs 排序，使后续步骤可以按序处理。
+        //> __view.begin("jobs").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).show().step(WRITE, "将 jobs 排序，使后续步骤可以按序处理。");
+        PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare); // 准备 heap，保存较小的候选值。
+        //> __view.begin("heap").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("heap", HEAP, heap).show().step(UPDATE_VARIABLE, "准备 heap，保存较小的候选值。");
+        int ready = 0; // 令 ready 取值 0。
+        //> __view.begin("ready").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("heap", HEAP, heap).scalar("ready", ready).show().step(UPDATE_VARIABLE, "令 ready 取值 0。" + "  " + "ready = " + TraceBuilder.print(ready));
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("heap", HEAP, heap).scalar("ready", ready).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int[] job : jobs) { // 依次读取 jobs 中的元素，当前元素记为 job。
+        //> __view.begin("").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("heap", HEAP, heap).scalar("ready", ready).scalar("best", best).lane("job", ARRAY, job).show().step(READ, "依次读取 jobs 中的元素，当前元素记为 job。");
+            while (heap.size() > 0 && heap.peek()[0] <= job[0]) { // 只要 heap 非空且 heap[0][0] ≤ job[0]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("heap", HEAP, heap).scalar("ready", ready).scalar("best", best).lane("job", ARRAY, job, "0", 0).show().step(ENTER_LOOP, "只要 heap 非空且 heap[0][0] ≤ job[0]，就继续循环。每轮开始前重新判断。");
+                ready = Math.max(ready, heap.peek()[1]); // 将 ready 与 heap[0][1] 比较，让 ready 保留较大值。
+                //> __view.begin("ready").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("heap", HEAP, heap).scalar("ready", ready).scalar("best", best).lane("job", ARRAY, job).show().quiz("这一步 ready 的值是多少？", ready, "将 ready 与 heap[0][1] 比较，让 ready 保留较大值。").step(UPDATE_VARIABLE, "将 ready 与 heap[0][1] 比较，让 ready 保留较大值。" + "  " + "ready = " + TraceBuilder.print(ready));
+                heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+                //> __view.begin("heap").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("heap", HEAP, heap).scalar("ready", ready).scalar("best", best).lane("job", ARRAY, job).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+            }
+            int gain = ready + job[2]; // 用 ready+job[2] 计算新的 gain。
+            //> __view.begin("gain").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("heap", HEAP, heap).scalar("ready", ready).scalar("best", best).lane("job", ARRAY, job, "2", 2).scalar("gain", gain).show().quiz("这一步 gain 的值是多少？", gain, "用 ready+job[2] 计算新的 gain。").step(UPDATE_VARIABLE, "用 ready+job[2] 计算新的 gain。" + "  " + "gain = " + TraceBuilder.print(gain));
+            heap.add(new int[]{job[1], gain}); // 把 [job[1], gain] 放进堆 heap，调整位置以保持堆序。
+            //> __view.begin("heap").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("heap", HEAP, heap).scalar("ready", ready).scalar("best", best).lane("job", ARRAY, job, "1", 1).scalar("gain", gain).show().step(ENQUEUE, "把 [job[1], gain] 放进堆 heap，调整位置以保持堆序。");
+            best = Math.max(best, gain); // 比较候选值 gain 和之前的 best，只保留更大的值。
+            //> __view.begin("best").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("heap", HEAP, heap).scalar("ready", ready).scalar("best", best).lane("job", ARRAY, job).scalar("gain", gain).show().quiz("这一步 best 的值是多少？", best, "比较候选值 gain 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 gain 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+        }
+        //< __view.begin("").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("heap", HEAP, heap).scalar("ready", ready).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

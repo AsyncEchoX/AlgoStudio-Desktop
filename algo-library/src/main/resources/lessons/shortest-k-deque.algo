@@ -1,0 +1,63 @@
+name=和至少为 K 的最短子数组 · 递增前缀和双端队列
+topics=栈队列与堆
+scene=跟踪一次队首因达到目标而移除，以及一次队尾因新前缀更优而移除。
+format=第一行输入整数数组，第二行输入正整数 k。输出最短可行长度。
+pre=两个前缀和之差等于中间子数组的和。若较晚的前缀和更小，它能给出更短且和更大的候选区间。
+idea=按右端点扫描。若与队首前缀的差达到目标，就结算长度并移除这个起点。若新前缀更小或相等，就淘汰队尾较差的旧起点。
+proof=已经达标的队首再往右只会得到更长区间。新起点更晚且前缀和更小，就能给任何未来右端提供更大和与更短长度，因此旧起点不会更优。
+vars=prefix 用前缀差计算区间和，queue 保留前缀值递增的起点，end 扩大右界，start 尝试缩短长度。
+invariant=已经达标的队首再往右只会得到更长区间。
+time=O(n)。每个前缀下标进队一次、出队至多一次。
+space=O(n)。前缀和与候选队列。
+boundary=数组最多 64 项，绝对值不超过 100000，目标 1 至 10⁹。负数会使普通滑动窗口求和的单调性失效。
+mistakes=包含负数时不能简单地在总和不足时只扩大窗口。要保留下标 0 的空前缀，才能找到从数组首项开始的区间。
+pitch=我用前缀和处理负数。队首达标后再等只会更长，队尾若比新前缀更大且更早出现也没有优势，两端都可以安全淘汰。
+template=public int shortestSubarray(int[] nums, int k) {\n    int n = nums.length;\n    long[] prefix = new long[n + 1];\n    Deque<Integer> queue = new ArrayDeque<>();\n    queue.addLast(0);\n    int best = n + 1;\n    for (int end = 1; end < n + 1; ++end) {\n        prefix[end] = prefix[end - 1] + nums[end - 1];\n        while (queue.size() > 0 && prefix[end] - prefix[queue.getFirst()] >= k) {\n            int start = queue.getFirst();\n            best = Math.min(best, end - start);\n            queue.removeFirst();\n        }\n        while (queue.size() > 0 && prefix[queue.getLast()] >= prefix[end]) {\n            queue.removeLast();\n        }\n        queue.addLast(end);\n    }\n    return best <= n ? best : -1;\n}
+lc=862
+slug=shortest-subarray-with-sum-at-least-k
+difficulty=3
+case=84 -37 32 40 95|167 => 3
+case=1|1 => 1
+case=1 2|4 => -1
+case=2 -1 2|3 => 3
+case=[]|1 => -1
+case=4 -10 3 7|7 => 1
+run=int[] nums = in.ints(); int k = in.num(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(-100000 <= item && item <= 100000, "nums 每个值应在 -100000 至 100000 之间。"); } in.check(1 <= k && k <= 1000000000, "k 取值为 1 至 1000000000。"); return s.shortestSubarray(nums, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int shortestSubarray(int[] nums, int k) { // 递增前缀和双端队列。按右端点扫描。若与队首前缀的差达到目标，就结算长度并移除这个起点。若新前缀更小或相等，就淘汰队尾较差的旧起点。
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "递增前缀和双端队列。按右端点扫描。若与队首前缀的差达到目标，就结算长度并移除这个起点。若新前缀更小或相等，就淘汰队尾较差的旧起点。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        long[] prefix = new long[n + 1]; // 为 prefix 分配 n+1 个位置，初值均为 0。
+        //> __view.begin("prefix").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).show().step(UPDATE_VARIABLE, "为 prefix 分配 n+1 个位置，初值均为 0。");
+        Deque<Integer> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).lane("queue", QUEUE, queue).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        queue.addLast(0); // 把 0 放到 queue 队尾，等待后续处理。
+        //> __view.begin("queue").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).lane("queue", QUEUE, queue).show().step(ENQUEUE, "把 0 放到 queue 队尾，等待后续处理。");
+        int best = n + 1; // 用 n+1 计算新的 best。
+        //> __view.begin("best").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).lane("queue", QUEUE, queue).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "用 n+1 计算新的 best。").step(UPDATE_VARIABLE, "用 n+1 计算新的 best。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int end = 1; end < n + 1; ++end) { // end 从 1 开始逐一递增，取值范围是 [1, n+1)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "end", end).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).lane("queue", QUEUE, queue).scalar("best", best).scalar("end", end).show().step(READ, "end 从 1 开始逐一递增，取值范围是 [1, n+1)。" + "  " + "end = " + TraceBuilder.print(end));
+            prefix[end] = prefix[end - 1] + nums[end - 1]; // 计算 prefix[end-1]+nums[end-1]，将结果写回 prefix[end]。
+            //> __view.begin("prefix").lane("nums", ARRAY, nums, "end - 1", end - 1, "k", k, "end", end).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix, "end", end, "end - 1", end - 1).lane("queue", QUEUE, queue).scalar("best", best).scalar("end", end).show().quiz("这一步 prefix[end] 会变成多少？", prefix[end], "计算 prefix[end-1]+nums[end-1]，将结果写回 prefix[end]。").step(WRITE, "计算 prefix[end-1]+nums[end-1]，将结果写回 prefix[end]。" + "  " + "prefix[end] = " + TraceBuilder.print(prefix[end]));
+            while (queue.size() > 0 && prefix[end] - prefix[queue.getFirst()] >= k) { // 只要 queue 非空且 prefix[end]-prefix[queue[0]] ≥ k，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "end", end).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix, "end", end).lane("queue", QUEUE, queue).scalar("best", best).scalar("end", end).show().step(ENTER_LOOP, "只要 queue 非空且 prefix[end]-prefix[queue[0]] ≥ k，就继续循环。每轮开始前重新判断。");
+                int start = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 start。
+                //> __view.begin("start").lane("nums", ARRAY, nums, "k", k, "end", end, "start", start).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).lane("queue", QUEUE, queue).scalar("best", best).scalar("end", end).scalar("start", start).show().step(MOVE_POINTER, "读取 queue[0]，把这个位置的值保存到 start。" + "  " + "start = " + TraceBuilder.print(start));
+                best = Math.min(best, end - start); // 比较候选值 end-start 和之前的 best，只保留更小的值。
+                //> __view.begin("best").lane("nums", ARRAY, nums, "k", k, "end", end, "start", start).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).lane("queue", QUEUE, queue).scalar("best", best).scalar("end", end).scalar("start", start).show().quiz("这一步 best 的值是多少？", best, "比较候选值 end-start 和之前的 best，只保留更小的值。").step(UPDATE_VARIABLE, "比较候选值 end-start 和之前的 best，只保留更小的值。" + "  " + "best = " + TraceBuilder.print(best));
+                queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+                //> __view.begin("queue").lane("nums", ARRAY, nums, "k", k, "end", end, "start", start).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).lane("queue", QUEUE, queue).scalar("best", best).scalar("end", end).scalar("start", start).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+            }
+            while (queue.size() > 0 && prefix[queue.getLast()] >= prefix[end]) { // 只要 queue 非空且 prefix[queue 的末项] ≥ prefix[end]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "end", end).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix, "end", end).lane("queue", QUEUE, queue).scalar("best", best).scalar("end", end).show().step(ENTER_LOOP, "只要 queue 非空且 prefix[queue 的末项] ≥ prefix[end]，就继续循环。每轮开始前重新判断。");
+                queue.removeLast(); // 后来的起点前缀更小，旧起点被完全支配。
+                //> __view.begin("queue").lane("nums", ARRAY, nums, "k", k, "end", end).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).lane("queue", QUEUE, queue).scalar("best", best).scalar("end", end).show().step(POP, "后来的起点前缀更小，旧起点被完全支配。");
+            }
+            queue.addLast(end); // 把 end 放到 queue 队尾，等待后续处理。
+            //> __view.begin("queue").lane("nums", ARRAY, nums, "k", k, "end", end).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).lane("queue", QUEUE, queue).scalar("best", best).scalar("end", end).show().step(ENQUEUE, "把 end 放到 queue 队尾，等待后续处理。");
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).lane("queue", QUEUE, queue).scalar("best", best).show().step(RETURN_FUNCTION, "若 best ≤ n 就返回 best，否则返回 -1。" + "  " + "返回值 = " + TraceBuilder.print(best <= n ? best : -1));
+        return best <= n ? best : -1; // 若 best ≤ n 就返回 best，否则返回 -1。
+    }

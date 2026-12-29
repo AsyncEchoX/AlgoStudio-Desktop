@@ -1,0 +1,68 @@
+name=根据字符出现频率排序 · 按出现次数分桶
+topics=基础算法,哈希表
+scene=为几个出现次数相同的字符建立同一个桶，检查最终输出里每个字符的连续长度和次序。
+format=输入一行英文字母或数字，返回重排后的字符串。空串用 "" 表示。
+pre=按出现次数给字符分桶。频次高的桶先输出，同一桶中的字符按题目规定的字符顺序排列。
+idea=统计每个字符的出现次数，按编码升序把字符放入对应频次的桶。从最大频次向下取桶，每个字符输出对应次数。
+proof=桶编号恰好等于字符频次，逆序遍历使高频组先写出。桶内按编码顺序插入，因此同频时也有确定的顺序。
+vars=freq 先统计字符次数，buckets 以次数分组，i 从较大的频次向下读取，out 依次写入这些字符。
+invariant=桶编号恰好等于字符频次，逆序遍历使高频组先写出。
+time=O(n+Σ)。计数、分桶与写出都为线性。
+space=O(n+Σ)。用频次桶容纳不同字符。
+boundary=长度至多 60，允许大小写英文字母及十进制数字。同频按编码升序，数字在大写字母之前，大写又在小写之前。
+mistakes=每个字符只入桶一次。在写出时才按频次重复，避免把同一个字符组重复生成。
+pitch=我按出现次数给不同字符分桶，按频次从高到低读取。每个字符只入桶一次，写出时再根据对应的频次重复。
+template=public String frequencySort(String text) {\n    int[] freq = new int[128];\n    for (char ch : text.toCharArray()) {\n        freq[(int) ch] += 1;\n    }\n    int n = text.length();\n    List<List<Integer>> buckets = new ArrayList<>();\n    for (int i = 0; i < n + 1; ++i) {\n        buckets.add(new ArrayList<>());\n    }\n    for (int code = 0; code < 128; ++code) {\n        int count = freq[code];\n        if (count > 0) {\n            buckets.get(count).add(code);\n        }\n    }\n    StringBuilder out = new StringBuilder();\n    for (int count = n; count > 0; --count) {\n        for (int code : buckets.get(count)) {\n            out.append(String.valueOf((char) code).repeat(count));\n        }\n    }\n    return out.toString();\n}
+lc=451
+slug=sort-characters-by-frequency
+difficulty=2
+case=tree => eert
+case=cccaaa => aaaccc
+case=Aabb => bbAa
+case=b2a22 => 222ab
+case="" => ""
+case=a => a
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 60, "text 长度应在 0 到 60 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.frequencySort(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String frequencySort(String text) { // 按出现次数分桶。统计每个字符的出现次数，按编码升序把字符放入对应频次的桶。从最大频次向下取桶，每个字符输出对应次数。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "按出现次数分桶。统计每个字符的出现次数，按编码升序把字符放入对应频次的桶。从最大频次向下取桶，每个字符输出对应次数。");
+        int[] freq = new int[128]; // 为 freq 分配 128 个位置，初值均为 0。
+        //> __view.begin("freq").lane("text", STRING, text).lane("freq", ARRAY, freq).show().step(UPDATE_VARIABLE, "为 freq 分配 128 个位置，初值均为 0。");
+        for (char ch : text.toCharArray()) { // 依次读取 text 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("text", STRING, text).lane("freq", ARRAY, freq).scalar("ch", ch).show().step(READ, "依次读取 text 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            freq[(int) ch] += 1; // 把 freq[ch 的编码] 的计数加 1。
+            //> __view.begin("freq").lane("text", STRING, text).lane("freq", ARRAY, freq).scalar("ch", ch).show().step(WRITE, "把 freq[ch 的编码] 的计数加 1。");
+        }
+        int n = text.length(); // 用 n 记录 text 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("text", STRING, text).lane("freq", ARRAY, freq).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 text 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 text 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        List<List<Integer>> buckets = new ArrayList<>(); // 建立空的 buckets，按加入顺序保存元素。
+        //> __view.begin("buckets").lane("text", STRING, text).lane("freq", ARRAY, freq).scalar("n", n).lane("buckets", ARRAY, buckets).show().step(UPDATE_VARIABLE, "建立空的 buckets，按加入顺序保存元素。");
+        for (int i = 0; i < n + 1; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n+1)。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("freq", ARRAY, freq).scalar("n", n).lane("buckets", ARRAY, buckets).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n+1)。" + "  " + "i = " + TraceBuilder.print(i));
+            buckets.add(new ArrayList<>()); // 把 [] 追加到 buckets 的末尾。
+            //> __view.begin("buckets").lane("text", STRING, text, "i", i).lane("freq", ARRAY, freq).scalar("n", n).lane("buckets", ARRAY, buckets).scalar("i", i).show().step(WRITE, "把 [] 追加到 buckets 的末尾。");
+        }
+        for (int code = 0; code < 128; ++code) { // code 从 0 开始逐一递增，取值范围是 [0, 128)。
+        //> __view.begin("").lane("text", STRING, text).lane("freq", ARRAY, freq).scalar("n", n).lane("buckets", ARRAY, buckets).scalar("code", code).show().step(READ, "code 从 0 开始逐一递增，取值范围是 [0, 128)。" + "  " + "code = " + TraceBuilder.print(code));
+            int count = freq[code]; // 读取 freq[code]，把这个位置的值保存到 count。
+            //> __view.begin("count").lane("text", STRING, text).lane("freq", ARRAY, freq, "code", code).scalar("n", n).lane("buckets", ARRAY, buckets).scalar("code", code).scalar("count", count).show().quiz("这一步 count 的值是多少？", count, "读取 freq[code]，把这个位置的值保存到 count。").step(UPDATE_VARIABLE, "读取 freq[code]，把这个位置的值保存到 count。" + "  " + "count = " + TraceBuilder.print(count));
+            //< __view.begin("").lane("text", STRING, text).lane("freq", ARRAY, freq).scalar("n", n).lane("buckets", ARRAY, buckets).scalar("code", code).scalar("count", count).show().quiz("当前条件成立吗？（是/否）", count > 0, "若 count > 0，则把 code 加入 buckets[count]。").step(COMPARE, "若 count > 0，则把 code 加入 buckets[count]。" + "  " + "条件 = " + TraceBuilder.print(count > 0));
+            if (count > 0) { // 若 count > 0，则把 code 加入 buckets[count]。
+                buckets.get(count).add(code); // 把 code 追加到 buckets[count] 的末尾。
+                //> __view.begin("buckets").lane("text", STRING, text).lane("freq", ARRAY, freq).scalar("n", n).lane("buckets", ARRAY, buckets, "count", count).scalar("code", code).scalar("count", count).show().step(WRITE, "把 code 追加到 buckets[count] 的末尾。");
+            }
+        }
+        StringBuilder out = new StringBuilder(); // 准备空的 out，依次收集符合要求的结果。
+        //> __view.begin("out").lane("text", STRING, text).lane("freq", ARRAY, freq).scalar("n", n).lane("buckets", ARRAY, buckets).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "准备空的 out，依次收集符合要求的结果。");
+        for (int count = n; count > 0; --count) { // count 从 n 开始递减，处理所有大于 0 的位置。
+        //> __view.begin("").lane("text", STRING, text).lane("freq", ARRAY, freq).scalar("n", n).lane("buckets", ARRAY, buckets).lane("out", RESULT, out).scalar("count", count).show().step(READ, "count 从 n 开始递减，处理所有大于 0 的位置。" + "  " + "count = " + TraceBuilder.print(count));
+            for (int code : buckets.get(count)) { // 依次读取 buckets[count] 中的元素，当前元素记为 code。
+            //> __view.begin("").lane("text", STRING, text).lane("freq", ARRAY, freq).scalar("n", n).lane("buckets", ARRAY, buckets, "count", count).lane("out", RESULT, out).scalar("count", count).scalar("code", code).show().step(READ, "依次读取 buckets[count] 中的元素，当前元素记为 code。" + "  " + "code = " + TraceBuilder.print(code));
+                out.append(String.valueOf((char) code).repeat(count)); // 把当前项追加到 out 的末尾。
+                //> __view.begin("out").lane("text", STRING, text).lane("freq", ARRAY, freq).scalar("n", n).lane("buckets", ARRAY, buckets).lane("out", RESULT, out).scalar("count", count).scalar("code", code).show().step(WRITE, "把当前项追加到 out 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("freq", ARRAY, freq).scalar("n", n).lane("buckets", ARRAY, buckets).lane("out", RESULT, out).show().step(RETURN_FUNCTION, "本次调用的结果是 out 拼接成的字符串，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(out.toString()));
+        return out.toString(); // 本次调用的结果是 out 拼接成的字符串，将它交给调用方。
+    }

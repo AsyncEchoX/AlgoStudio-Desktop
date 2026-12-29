@@ -1,0 +1,69 @@
+name=最短无序连续子数组 · 前缀最大值与后缀最小值
+topics=数组与双指针
+scene=从两侧扫描同一个数组，分别标出破坏前缀最大值和后缀最小值的最远位置。
+format=输入一行整数，输出需要排序的最短区间长度。
+pre=从左向右看，比前缀最大值小的元素次序有误。从右向左做对称检查，能分别确定需要整理的右端和左端。
+idea=从左向右找最后一个小于此前最大值的位置作为右边界，再反向找最靠左且大于其后最小值的下标。
+proof=每个逆序对的两个端点都必须落在重排区间内。两趟扫描分别拿到所有逆序对最右与最左的端点，外侧已经不会和它们发生冲突。
+vars=high 跟踪左侧最大值并确定需排序的最右位置 right，low 反向跟踪最小值并确定左界 left。
+invariant=每个逆序对的两个端点都必须落在重排区间内。
+time=O(n)。两趟单向扫描。
+space=O(1)。记录两个边界和两个极值。
+boundary=0 至 64 个 32 位整数。允许相等的相邻元素，空数组和单个元素均视为已排序。
+mistakes=允许重复值，因此只在严格逆序时更新边界。如果右边界始终未确定，就直接返回零。
+pitch=右边界由最后一个小于此前最大值的元素决定，左边界对称地由后面的较小值决定。两趟扫描就能圈住所有必须参与重排的位置。
+template=public int findUnsortedSubarray(int[] nums) {\n    if (nums.length < 2) {\n        return 0;\n    }\n    int high = nums[0];\n    int right = -1;\n    for (int i = 1; i < nums.length; ++i) {\n        if (nums[i] < high) {\n            right = i;\n        }\n        high = Math.max(high, nums[i]);\n    }\n    if (right < 0) {\n        return 0;\n    }\n    int low = nums[nums.length - 1];\n    int left = right;\n    for (int i = nums.length - 2; i > -1; --i) {\n        if (nums[i] > low) {\n            left = i;\n        }\n        low = Math.min(low, nums[i]);\n    }\n    return right - left + 1;\n}
+lc=581
+slug=shortest-unsorted-continuous-subarray
+difficulty=1
+case=2 6 4 8 10 9 15 => 5
+case=1 2 3 => 0
+case=1 => 0
+case=3 2 1 => 3
+case=1 3 2 2 2 => 4
+case=[] => 0
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(-2147483648L <= item && item <= 2147483647, "nums 每个值应在 -2147483648 至 2147483647 之间。"); } return s.findUnsortedSubarray(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findUnsortedSubarray(int[] nums) { // 前缀最大值与后缀最小值。从左向右找最后一个小于此前最大值的位置作为右边界，再反向找最靠左且大于其后最小值的下标。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "前缀最大值与后缀最小值。从左向右找最后一个小于此前最大值的位置作为右边界，再反向找最靠左且大于其后最小值的下标。"); __view.begin("").lane("nums", ARRAY, nums).show().quiz("当前条件成立吗？（是/否）", nums.length < 2, "若 nums 的长度 < 2，则返回 0。").step(COMPARE, "若 nums 的长度 < 2，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(nums.length < 2));
+        if (nums.length < 2) { // 若 nums 的长度 < 2，则返回 0。
+            //< __view.begin("").lane("nums", ARRAY, nums).show().step(RETURN_FUNCTION, "nums 的长度 < 2，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // nums 的长度 < 2，直接返回 0，不再执行后面的步骤。
+        }
+        int high = nums[0]; // 读取 nums[0]，把这个位置的值保存到 high。
+        //> __view.begin("high").lane("nums", ARRAY, nums, "0", 0).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "读取 nums[0]，把这个位置的值保存到 high。").step(UPDATE_VARIABLE, "读取 nums[0]，把这个位置的值保存到 high。" + "  " + "high = " + TraceBuilder.print(high));
+        int right = -1; // 令 right 取值 -1。
+        //> __view.begin("right").lane("nums", ARRAY, nums, "right", right).scalar("high", high).scalar("right", right).show().step(MOVE_POINTER, "令 right 取值 -1。" + "  " + "right = " + TraceBuilder.print(right));
+        for (int i = 1; i < nums.length; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, nums 的长度)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "right", right, "i", i).scalar("high", high).scalar("right", right).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, nums 的长度)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "right", right).scalar("high", high).scalar("right", right).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", nums[i] < high, "若 nums[i] < high，则令 right = i。").step(COMPARE, "若 nums[i] < high，则令 right = i。" + "  " + "条件 = " + TraceBuilder.print(nums[i] < high));
+            if (nums[i] < high) { // 若 nums[i] < high，则令 right = i。
+                right = i; // 将 i 存入 right。
+                //> __view.begin("right").lane("nums", ARRAY, nums, "right", right, "i", i).scalar("high", high).scalar("right", right).scalar("i", i).show().step(MOVE_POINTER, "将 i 存入 right。" + "  " + "right = " + TraceBuilder.print(right));
+            }
+            high = Math.max(high, nums[i]); // 将 high 与 nums[i] 比较，让 high 保留较大值。
+            //> __view.begin("high").lane("nums", ARRAY, nums, "i", i, "right", right).scalar("high", high).scalar("right", right).scalar("i", i).show().quiz("这一步 high 的值是多少？", high, "将 high 与 nums[i] 比较，让 high 保留较大值。").step(UPDATE_VARIABLE, "将 high 与 nums[i] 比较，让 high 保留较大值。" + "  " + "high = " + TraceBuilder.print(high));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "right", right).scalar("high", high).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", right < 0, "若 right < 0，则返回 0。").step(COMPARE, "若 right < 0，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(right < 0));
+        if (right < 0) { // 若 right < 0，则返回 0。
+            //< __view.begin("").lane("nums", ARRAY, nums, "right", right).scalar("high", high).scalar("right", right).show().step(RETURN_FUNCTION, "right < 0，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // right < 0，直接返回 0，不再执行后面的步骤。
+        }
+        int low = nums[nums.length - 1]; // 读取 nums[nums 的长度-1]，把这个位置的值保存到 low。
+        //> __view.begin("low").lane("nums", ARRAY, nums, "right", right).scalar("high", high).scalar("right", right).scalar("low", low).show().quiz("这一步 low 的值是多少？", low, "读取 nums[nums 的长度-1]，把这个位置的值保存到 low。").step(UPDATE_VARIABLE, "读取 nums[nums 的长度-1]，把这个位置的值保存到 low。" + "  " + "low = " + TraceBuilder.print(low));
+        int left = right; // 将 right 存入 left。
+        //> __view.begin("left").lane("nums", ARRAY, nums, "right", right, "left", left).scalar("high", high).scalar("right", right).scalar("low", low).scalar("left", left).show().step(MOVE_POINTER, "将 right 存入 left。" + "  " + "left = " + TraceBuilder.print(left));
+        for (int i = nums.length - 2; i > -1; --i) { // 从 nums 的长度-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("nums", ARRAY, nums, "right", right, "left", left, "i", i).scalar("high", high).scalar("right", right).scalar("low", low).scalar("left", left).scalar("i", i).show().step(READ, "从 nums 的长度-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "right", right, "left", left).scalar("high", high).scalar("right", right).scalar("low", low).scalar("left", left).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", nums[i] > low, "若 nums[i] > low，则令 left = i。").step(COMPARE, "若 nums[i] > low，则令 left = i。" + "  " + "条件 = " + TraceBuilder.print(nums[i] > low));
+            if (nums[i] > low) { // 若 nums[i] > low，则令 left = i。
+                left = i; // 将 i 存入 left。
+                //> __view.begin("left").lane("nums", ARRAY, nums, "right", right, "left", left, "i", i).scalar("high", high).scalar("right", right).scalar("low", low).scalar("left", left).scalar("i", i).show().step(MOVE_POINTER, "将 i 存入 left。" + "  " + "left = " + TraceBuilder.print(left));
+            }
+            low = Math.min(low, nums[i]); // 将 low 与 nums[i] 比较，让 low 保留较小值。
+            //> __view.begin("low").lane("nums", ARRAY, nums, "i", i, "right", right, "left", left).scalar("high", high).scalar("right", right).scalar("low", low).scalar("left", left).scalar("i", i).show().quiz("这一步 low 的值是多少？", low, "将 low 与 nums[i] 比较，让 low 保留较小值。").step(UPDATE_VARIABLE, "将 low 与 nums[i] 比较，让 low 保留较小值。" + "  " + "low = " + TraceBuilder.print(low));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "right", right, "left", left).scalar("high", high).scalar("right", right).scalar("low", low).scalar("left", left).show().step(RETURN_FUNCTION, "计算 right-left+1，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(right - left + 1));
+        return right - left + 1; // 计算 right-left+1，将合并后的值返回给调用方。
+    }

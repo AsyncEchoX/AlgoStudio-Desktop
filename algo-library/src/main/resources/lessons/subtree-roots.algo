@@ -1,0 +1,90 @@
+name=另一个树的子树 · 逐个候选根比较整树
+topics=二叉树,字符串
+scene=让候选树多出一个叶子，观察根和值都匹配时为什么仍然会失败。
+format=第一行输入大树，第二行输入目标树。都按层序排列，缺失位置用 null。输出布尔值。
+pre=相同的根值只能说明值得继续比较。检查整棵子树时，两边对应位置必须同时为空或同时有相等的节点。
+idea=先判断当前节点能否与目标根完整匹配。若不能，分别去左、右子树寻找其他候选根。
+proof=一个候选根要么是当前节点，要么位于其左右子树之一。对齐比较要求每一对空位置也完全相同。
+vars=root 是候选起点，target 是目标树根。检查两树时 a 与 b 表示对应位置，matched 标记是否整棵匹配。
+invariant=一个候选根要么是当前节点，要么位于其左右子树之一。
+time=O(nm)。每个候选根最多检查目标大小的节点。
+space=O(h₁+h₂)。两棵树的递归路径。
+boundary=每棵树最多 63 个层序位置。目标树非空，值可以重复。多出任意一个后代都会导致对应根的匹配失败。
+mistakes=与子结构不同，目标树到达空位时主树也必须在对应位置为空。
+pitch=我在主树中枚举起点，选定起点后要求两边连空位置也完全相同。这样能排除只匹配了目标形状、却多出分支的情况。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic boolean isSubtree(TreeNode root, TreeNode target) {\n    boolean result = isSubtreeRec(root, target);\n    return result;\n}\n\nprivate boolean isSubtreeRec(TreeNode root, TreeNode target) {\n    if (root == null) {\n        return false;\n    }\n    boolean matched = same(root, target);\n    if (matched) {\n        return true;\n    }\n    boolean left = isSubtreeRec(root.left, target);\n    if (left) {\n        return true;\n    }\n    boolean right = isSubtreeRec(root.right, target);\n    return right;\n}\n\nprivate boolean same(TreeNode a, TreeNode b) {\n    if (a == null || b == null) {\n        return a == b;\n    }\n    if (a.val != b.val) {\n        return false;\n    }\n    boolean left = same(a.left, b.left);\n    if (!left) {\n        return false;\n    }\n    boolean right = same(a.right, b.right);\n    return right;\n}
+lc=572
+slug=subtree-of-another-tree
+difficulty=1
+case=3 4 5 1 2|4 1 2 => true
+case=3 4 5 1 2 null null null null 0|4 1 2 => false
+case=12|2 => false
+case=1 1 1|1 => true
+case=1 2 null 3|2 null 3 => false
+case=[]|2 => false
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); String[] targetTokens = in.words(); in.check(targetTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode target = targetTokens.length == 0 || targetTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(targetTokens[0])); Deque<Solution.TreeNode> targetQueue = new ArrayDeque<>(); if (target != null) targetQueue.add(target); int targetIndex = 1; while (targetIndex < targetTokens.length && !targetQueue.isEmpty()) {     var targetParent = targetQueue.remove();     for (int targetSide = 0; targetSide < 2 && targetIndex < targetTokens.length; ++targetSide) {         String targetToken = targetTokens[targetIndex++];         if (targetToken.equals("null")) continue;         var targetChild = new Solution.TreeNode(Integer.parseInt(targetToken));         if (targetSide == 0) targetParent.left = targetChild;         else targetParent.right = targetChild;         targetQueue.add(targetChild);     } } while (targetIndex < targetTokens.length) in.check(targetTokens[targetIndex++].equals("null"), "树中有节点缺少父节点。"); in.check(target != null, "目标树不能为空。"); return s.isSubtree(root, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean isSubtree(TreeNode root, TreeNode target) { // 逐个候选根比较整树。先判断当前节点能否与目标根完整匹配。若不能，分别去左、右子树寻找其他候选根。
+        //< __view.begin("").node("root", root).node("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "逐个候选根比较整树。先判断当前节点能否与目标根完整匹配。若不能，分别去左、右子树寻找其他候选根。");
+        boolean result = isSubtreeRec(root, target); // 调用 isSubtreeRec，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").node("root", root).node("target", target).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 isSubtreeRec，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").node("root", root).node("target", target).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }
+
+    private boolean isSubtreeRec(TreeNode root, TreeNode target) { // 调用 isSubtreeRec，这一层使用独立的参数 root, target。
+        //< t.enter("isSubtreeRec", String.valueOf(root) + ", " + String.valueOf(target)); __view.begin("").node("root", root).node("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 isSubtreeRec 对应的子问题。"); __view.begin("").node("root", root).node("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root == null, "若 root 为空，则返回假。").step(COMPARE, "若 root 为空，则返回假。" + "  " + "条件 = " + TraceBuilder.print(root == null));
+        if (root == null) { // 若 root 为空，则返回假。
+            //< __view.begin("").node("root", root).node("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(false).step(RETURN_FUNCTION, "root 为空，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // root 为空，直接返回假，不再执行后面的步骤。
+        }
+        boolean matched = same(root, target); // 调用 same，把本次返回值存到 matched，供后面的步骤使用。
+        //> __view.begin("matched").node("root", root).node("target", target).scalar("matched", matched).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 same，把本次返回值存到 matched，供后面的步骤使用。" + "  " + "matched = " + TraceBuilder.print(matched));
+        //< __view.begin("").node("root", root).node("target", target).scalar("matched", matched).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", matched, "若 matched 为真，则返回真。").step(COMPARE, "若 matched 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(matched));
+        if (matched) { // 若 matched 为真，则返回真。
+            //< __view.begin("").node("root", root).node("target", target).scalar("matched", matched).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(true).step(RETURN_FUNCTION, "matched 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+            return true; // matched 为真，直接返回真，不再执行后面的步骤。
+        }
+        boolean left = isSubtreeRec(root.left, target); // 先求出左子树的结果，存入 left，等另一侧返回后再合并。
+        //> __view.begin("left").node("root", root).node("target", target).scalar("matched", matched).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出左子树的结果，存入 left，等另一侧返回后再合并。" + "  " + "left = " + TraceBuilder.print(left));
+        //< __view.begin("").node("root", root).node("target", target).scalar("matched", matched).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", left, "若 left 为真，则返回真。").step(COMPARE, "若 left 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(left));
+        if (left) { // 若 left 为真，则返回真。
+            //< __view.begin("").node("root", root).node("target", target).scalar("matched", matched).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(true).step(RETURN_FUNCTION, "left 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+            return true; // left 为真，直接返回真，不再执行后面的步骤。
+        }
+        boolean right = isSubtreeRec(root.right, target); // 先求出右子树的结果，存入 right，等另一侧返回后再合并。
+        //> __view.begin("right").node("root", root).node("target", target).scalar("matched", matched).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出右子树的结果，存入 right，等另一侧返回后再合并。" + "  " + "right = " + TraceBuilder.print(right));
+        //< __view.begin("").node("root", root).node("target", target).scalar("matched", matched).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(right).step(RETURN_FUNCTION, "本次调用的结果是 right，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(right));
+        return right; // 本次调用的结果是 right，将它交给调用方。
+    }
+
+    private boolean same(TreeNode a, TreeNode b) { // 调用 same，这一层使用独立的参数 a, b。
+        //< t.enter("same", String.valueOf(a) + ", " + String.valueOf(b)); __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 same 对应的子问题。"); __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", a == null || b == null, "判断 a 为空或 b 为空是否成立，决定是否进入这个分支。").step(COMPARE, "判断 a 为空或 b 为空是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(a == null || b == null));
+        if (a == null || b == null) { // 判断 a 为空或 b 为空是否成立，决定是否进入这个分支。
+            //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(a == b).step(RETURN_FUNCTION, "返回判断结果，a 等于 b 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(a == b));
+            return a == b; // 返回判断结果，a 等于 b 时为真，否则为假。
+        }
+        //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", a.val != b.val, "比较 a 和 b 的值，不同则两棵树不相同。").step(COMPARE, "比较 a 和 b 的值，不同则两棵树不相同。" + "  " + "条件 = " + TraceBuilder.print(a.val != b.val));
+        if (a.val != b.val) { // 比较 a 和 b 的值，不同则两棵树不相同。
+            //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(false).step(RETURN_FUNCTION, "a、b 的节点值不同，返回假。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // a、b 的节点值不同，返回假。
+        }
+        boolean left = same(a.left, b.left); // 先求出左子树的结果，存入 left，等另一侧返回后再合并。
+        //> __view.begin("left").node("a", a).node("b", b).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出左子树的结果，存入 left，等另一侧返回后再合并。" + "  " + "left = " + TraceBuilder.print(left));
+        //< __view.begin("").node("a", a).node("b", b).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", !left, "若 left 为假，则返回假。").step(COMPARE, "若 left 为假，则返回假。" + "  " + "条件 = " + TraceBuilder.print(!left));
+        if (!left) { // 若 left 为假，则返回假。
+            //< __view.begin("").node("a", a).node("b", b).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(false).step(RETURN_FUNCTION, "left 为假，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // left 为假，直接返回假，不再执行后面的步骤。
+        }
+        boolean right = same(a.right, b.right); // 先求出右子树的结果，存入 right，等另一侧返回后再合并。
+        //> __view.begin("right").node("a", a).node("b", b).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出右子树的结果，存入 right，等另一侧返回后再合并。" + "  " + "right = " + TraceBuilder.print(right));
+        //< __view.begin("").node("a", a).node("b", b).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(right).step(RETURN_FUNCTION, "本次调用的结果是 right，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(right));
+        return right; // 本次调用的结果是 right，将它交给调用方。
+    }

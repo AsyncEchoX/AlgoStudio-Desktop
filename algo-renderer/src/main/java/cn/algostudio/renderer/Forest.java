@@ -25,7 +25,7 @@ final class Forest {
         for (Vertex node : net.nodes()) ids.add(node.id());
         for (Edge edge : edges) {
             // An inorder thread leads back to an ancestor. It never changes the tree layout.
-            if (isThread(net,edge)) continue;
+            if (isThread(net,edge) || (net.shape()==Shape.TREE && edge.label().equals("next"))) continue;
             if (!ids.contains(edge.from()) || !ids.contains(edge.to()) || edge.from() == edge.to()) continue;
             children.computeIfAbsent(edge.from(), k -> new ArrayList<>()).add(edge.to());
             parents.add(edge.from()); destination.add(edge.to());

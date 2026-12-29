@@ -1,0 +1,67 @@
+name=二叉树的所有路径 · 共用路径栈的回溯
+topics=二叉树
+scene=从一个叶子退回父节点，再进入兄弟分支，确认路径中没有上个叶子的残留值。
+format=按层序输入一行节点，空位写 null。按先左后右的顺序输出路径字符串列表。
+pre=一条根到叶的路径由当前递归栈决定。走完左子树回到父节点时，要先撤销左侧的路径再进入右侧。
+idea=沿根到当前节点的路径维护一组值。进入节点时压入，只有真正到达叶子才拼出路径，返回父节点前再弹出。
+proof=进入每层后，栈里的内容恰好是该根到当前节点的所有值。回溯弹出本层就能恢复父节点的路径，不会让左右分支互相污染。
+vars=path 跟随 node 的进入和退出增减，ans 只在走到叶子时保留当时的完整路径。
+invariant=进入每层后，栈里的内容恰好是该根到当前节点的所有值。
+time=O(n+L)。每个节点只访问一次，L 为全部输出字符数。
+space=O(h)。保存当前根到节点的路径和调用栈。
+boundary=最多 63 个层序位置。若不同叶子路径的节点值碰巧相同，仍分别输出，不按文本去重。
+mistakes=只有一侧孩子为空时仍要继续搜索另一边。每个节点离开时都应弹栈，叶子也不能例外。
+pitch=我让递归过程共用一条当前路径，进入时追加、退出时撤销。只有抵达叶子才生成结果文本，避免为每个中间分支都复制路径。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<String> binaryTreePaths(TreeNode root) {\n    List<String> path = new ArrayList<>();\n    List<String> ans = new ArrayList<>();\n    visit(root, path, ans);\n    return ans;\n}\n\nprivate void visit(TreeNode node, List<String> path, List<String> ans) {\n    if (node == null) {\n        return;\n    }\n    path.add(String.valueOf(node.val));\n    if (node.left == null && node.right == null) {\n        ans.add(String.join("->", path));\n    } else {\n        visit(node.left, path, ans);\n        visit(node.right, path, ans);\n    }\n    path.removeLast();\n    return;\n}
+lc=257
+slug=binary-tree-paths
+difficulty=1
+case=1 2 3 null 5 => [1->2->5, 1->3]
+case=1 => [1]
+case=[] => []
+case=-1 0 -3 => [-1->0, -1->-3]
+case=1 1 1 => [1->1, 1->1]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); return s.binaryTreePaths(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<String> binaryTreePaths(TreeNode root) { // 共用路径栈的回溯。沿根到当前节点的路径维护一组值。进入节点时压入，只有真正到达叶子才拼出路径，返回父节点前再弹出。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "共用路径栈的回溯。沿根到当前节点的路径维护一组值。进入节点时压入，只有真正到达叶子才拼出路径，返回父节点前再弹出。");
+        List<String> path = new ArrayList<>(); // 从空路径出发，进入分支时加入选择，回退时再移除。
+        //> __view.begin("path").node("root", root).lane("path", Kind.PATH, path).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "从空路径出发，进入分支时加入选择，回退时再移除。");
+        List<String> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").node("root", root).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        //< __view.begin("").node("root", root).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。");
+        visit(root, path, ans); // 进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。
+        //< __view.begin("").node("root", root).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }
+
+    private void visit(TreeNode node, List<String> path, List<String> ans) { // 调用 visit，这一层使用独立的参数 node, path, ans。
+        //< t.enter("visit", String.valueOf(node)); __view.begin("").node("node", node).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 visit 对应的子问题。"); __view.begin("").node("node", node).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则结束这次调用。").step(COMPARE, "若 node 为空，则结束这次调用。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则结束这次调用。
+            //< __view.begin("").node("node", node).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "node 为空，结束这一分支，回到调用处。");
+            return; // node 为空，结束这一分支，回到调用处。
+        }
+        path.add(String.valueOf(node.val)); // 把当前节点的值写成文本，加入正在构造的路径 path。
+        //> __view.begin("path").node("node", node).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "把当前节点的值写成文本，加入正在构造的路径 path。");
+        //< __view.begin("").node("node", node).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.left == null && node.right == null, "当 node 是叶子时，用箭头连接 path 中的各项，加入答案。").step(COMPARE, "当 node 是叶子时，用箭头连接 path 中的各项，加入答案。" + "  " + "条件 = " + TraceBuilder.print(node.left == null && node.right == null));
+        if (node.left == null && node.right == null) { // 当 node 是叶子时，用箭头连接 path 中的各项，加入答案。
+            ans.add(String.join("->", path)); // 将 “->” 连接的 path 追加到结果 ans 的末尾。
+            //> __view.begin("ans").node("node", node).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "将 “->” 连接的 path 追加到结果 ans 的末尾。");
+        } else { // 条件不成立，处理另一种情况。
+            //< __view.begin("").node("node", node).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入左子树，处理完后回到当前节点。");
+            visit(node.left, path, ans); // 进入左子树，处理完后回到当前节点。
+            //< __view.begin("").node("node", node).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入右子树，处理完后回到当前节点。");
+            visit(node.right, path, ans); // 进入右子树，处理完后回到当前节点。
+        }
+        path.removeLast(); // 撤销路径 path 的最后一次选择，回到进入本层前的状态。
+        //> __view.begin("path").node("node", node).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "撤销路径 path 的最后一次选择，回到进入本层前的状态。");
+        //< __view.begin("").node("node", node).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

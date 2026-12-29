@@ -1,0 +1,59 @@
+name=重复的DNA序列 · 二十位滚动编码
+topics=哈希表,技巧,字符串
+scene=用十个字符的窗口逐格右移，比较移出最左字符和加入新字符时编码保留了哪些位。
+format=输入一行仅含四种大写字母的字符串，空串写 ""。输出出现过至少两次的十字符片段。
+pre=四种字符各用两位就能表示，连续十个字符共用二十位。窗口移动时移入新字符，再清掉超出窗口的高位。
+idea=每个字符映射为两位数。窗口右移时把原值左移两位、加入新字符，再保留最低二十位。统计每个完整窗口的出现次数，只在次数达到二时写入结果。
+proof=十个字符各占两位，编码与十字符窗口一一对应。掩码移除最早两位，保留下来的正好对应最近十项，不存在不同片段占用同一编码的情况。
+vars=alphabet 将字符映射成两位二进制值，mask 只留下最近二十位，count 按滚动编码 code 记录出现次数。
+invariant=十个字符各占两位，编码与十字符窗口一一对应。
+time=平均 O(n)，每个字符只更新一次编码。
+space=O(min(n,2²⁰))。只登记出现过的编码。
+boundary=输入长度 0 至 64，字母限 A、C、G、T。窗口宽度固定为十，出现次数按不同起始下标统计，重叠也计入。
+mistakes=读满十个字符之前不计数。即使相邻窗口完全相同，也应只在第二次出现时输出一次。
+pitch=字母表只有四种字符，每个位置两位就能完整表示。十个位置固定占二十位，窗口滑动时保留低二十位就能得到新的精确编号。
+template=public List<String> findRepeatedDnaSequences(String text) {\n    String alphabet = "ACGT";\n    int mask = (1 << 20) - 1;\n    int code = 0;\n    Map<Integer, Integer> count = new LinkedHashMap<>();\n    List<String> result = new ArrayList<>();\n    for (int i = 0; i < text.length(); ++i) {\n        int value = alphabet.indexOf(text.charAt(i));\n        code = (code << 2 | value) & mask;\n        if (i >= 9) {\n            count.put(code, count.getOrDefault(code, 0) + 1);\n            if (count.get(code) == 2) {\n                result.add(text.substring(i - 9, i + 1));\n            }\n        }\n    }\n    return result;\n}
+lc=187
+slug=repeated-dna-sequences
+difficulty=2
+case=AAAAACCCCCAAAAACCCCCCAAAAAGGGTTT => [AAAAACCCCC, CCCCCAAAAA]
+case=AAAAAAAAAAAAA => [AAAAAAAAAA]
+case=ACGTACGTAC => []
+case="" => []
+case=ACGTACGTACGTAC => [ACGTACGTAC]
+case=AAAAAGGGGGTTTTTCCCCC => []
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 64, "text 长度应在 0 到 64 之间。"); for (char symbol : text.toCharArray()) {     in.check("ACGT".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.findRepeatedDnaSequences(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> findRepeatedDnaSequences(String text) { // 二十位滚动编码。每个字符映射为两位数。窗口右移时把原值左移两位、加入新字符，再保留最低二十位。统计每个完整窗口的出现次数，只在次数达到二时写入结果。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "二十位滚动编码。每个字符映射为两位数。窗口右移时把原值左移两位、加入新字符，再保留最低二十位。统计每个完整窗口的出现次数，只在次数达到二时写入结果。");
+        String alphabet = "ACGT"; // 令 alphabet 取值 “ACGT”。
+        //> __view.begin("alphabet").lane("text", STRING, text).lane("alphabet", STRING, alphabet).show().step(UPDATE_VARIABLE, "令 alphabet 取值 “ACGT”。" + "  " + "alphabet = " + TraceBuilder.print(alphabet));
+        int mask = (1 << 20) - 1; // 用 (1 左移 20)-1 计算新的 mask。
+        //> __view.begin("mask").lane("text", STRING, text).lane("alphabet", STRING, alphabet).scalar("mask", mask).show().quiz("这一步 mask 的值是多少？", mask, "用 (1 左移 20)-1 计算新的 mask。").step(UPDATE_VARIABLE, "用 (1 左移 20)-1 计算新的 mask。" + "  " + "mask = " + TraceBuilder.print(mask));
+        int code = 0; // 令 code 取值 0。
+        //> __view.begin("code").lane("text", STRING, text).lane("alphabet", STRING, alphabet).scalar("mask", mask).scalar("code", code).show().step(UPDATE_VARIABLE, "令 code 取值 0。" + "  " + "code = " + TraceBuilder.print(code));
+        Map<Integer, Integer> count = new LinkedHashMap<>(); // 建立空表 count，按键查询和更新对应的统计值。
+        //> __view.begin("count").lane("text", STRING, text).lane("alphabet", STRING, alphabet).scalar("mask", mask).scalar("code", code).lane("count", HASH, count).show().step(UPDATE_VARIABLE, "建立空表 count，按键查询和更新对应的统计值。");
+        List<String> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("text", STRING, text).lane("alphabet", STRING, alphabet).scalar("mask", mask).scalar("code", code).lane("count", HASH, count).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (int i = 0; i < text.length(); ++i) { // 让 i 从 0 开始，按顺序访问 text 的每个位置。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("alphabet", STRING, alphabet).scalar("mask", mask).scalar("code", code).lane("count", HASH, count).lane("result", RESULT, result).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 text 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            int value = alphabet.indexOf(text.charAt(i)); // 确定 value 的初值，供后续步骤使用。
+            //> __view.begin("value").lane("text", STRING, text, "i", i).lane("alphabet", STRING, alphabet).scalar("mask", mask).scalar("code", code).lane("count", HASH, count).lane("result", RESULT, result).scalar("i", i).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "确定 value 的初值，供后续步骤使用。").step(UPDATE_VARIABLE, "确定 value 的初值，供后续步骤使用。" + "  " + "value = " + TraceBuilder.print(value));
+            code = (code << 2 | value) & mask; // 用 (code 左移 2 | value) & mask 计算新的 code。
+            //> __view.begin("code").lane("text", STRING, text, "i", i).lane("alphabet", STRING, alphabet).scalar("mask", mask).scalar("code", code).lane("count", HASH, count).lane("result", RESULT, result).scalar("i", i).scalar("value", value).show().quiz("这一步 code 的值是多少？", code, "用 (code 左移 2 | value) & mask 计算新的 code。").step(UPDATE_VARIABLE, "用 (code 左移 2 | value) & mask 计算新的 code。" + "  " + "code = " + TraceBuilder.print(code));
+            //< __view.begin("").lane("text", STRING, text, "i", i).lane("alphabet", STRING, alphabet).scalar("mask", mask).scalar("code", code).lane("count", HASH, count).lane("result", RESULT, result).scalar("i", i).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", i >= 9, "判断 i ≥ 9 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 i ≥ 9 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(i >= 9));
+            if (i >= 9) { // 判断 i ≥ 9 是否成立，决定是否进入这个分支。
+                count.put(code, count.getOrDefault(code, 0) + 1); // 计算 count 中 code 的值（没有则取 0）+1，将结果写回 count[code]。
+                //> __view.begin("count").lane("text", STRING, text, "i", i).lane("alphabet", STRING, alphabet).scalar("mask", mask).scalar("code", code).lane("count", HASH, count).lane("result", RESULT, result).scalar("i", i).scalar("value", value).show().quiz("这一步 count[code] 会变成多少？", count.get(code), "计算 count 中 code 的值（没有则取 0）+1，将结果写回 count[code]。").step(WRITE, "计算 count 中 code 的值（没有则取 0）+1，将结果写回 count[code]。" + "  " + "count[code] = " + TraceBuilder.print(count.get(code)));
+                //< __view.begin("").lane("text", STRING, text, "i", i).lane("alphabet", STRING, alphabet).scalar("mask", mask).scalar("code", code).lane("count", HASH, count).lane("result", RESULT, result).scalar("i", i).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", count.get(code) == 2, "判断 count[code] 等于 2 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 count[code] 等于 2 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(count.get(code) == 2));
+                if (count.get(code) == 2) { // 判断 count[code] 等于 2 是否成立，决定是否进入这个分支。
+                    result.add(text.substring(i - 9, i + 1)); // 将 text 的区间 [i-9, i+1) 追加到结果 result 的末尾。
+                    //> __view.begin("result").lane("text", STRING, text, "i", i).lane("alphabet", STRING, alphabet).scalar("mask", mask).scalar("code", code).lane("count", HASH, count).lane("result", RESULT, result).scalar("i", i).scalar("value", value).show().step(WRITE, "将 text 的区间 [i-9, i+1) 追加到结果 result 的末尾。");
+                }
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("alphabet", STRING, alphabet).scalar("mask", mask).scalar("code", code).lane("count", HASH, count).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

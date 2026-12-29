@@ -1,0 +1,55 @@
+name=罗马数字转整数 · 逆序维护右侧面值
+topics=字符串
+scene=比较 VI 与 IV 的逆序读取过程，记录同一个 I 在两次计算里分别带什么符号。
+format=输入一行大写罗马数字，输出对应的十进制整数。
+pre=倒着读 IV 时先遇到 V。左侧 I 表示的值更小，因此这一项要从总和里减去。
+idea=从右向左读取。当前符号若比右侧相邻符号小，就从总和中减掉它，否则把它加上。
+proof=规范减法组合恰好由一个小符号接一个更大符号构成。倒读时大符号已加到总数，扣掉左侧小符号就得到差值。
+vars=value 是本轮罗马数字对应的面值，last 保存右邻面值，total 根据两者大小相加或相减。
+invariant=规范减法组合恰好由一个小符号接一个更大符号构成。
+time=O(n)。每个字符处理一次。
+space=O(1)。固定符号表和一个相邻面值。
+boundary=输入使用 1 至 3999 的规范罗马数字写法。IV、IX、XL、XC、CD 和 CM 是允许的减法组合。
+mistakes=比较的是相邻符号的面值，不是它们的字符编码。相等时应做加法。
+pitch=我从右向左走，保留相邻右侧符号的面值。规范写法里，小符号出现在更大符号之前时作减法，其余位置作加法。
+template=public int romanToInt(String text) {\n    String symbols = "IVXLCDM";\n    int[] values = new int[]{1, 5, 10, 50, 100, 500, 1000};\n    int last = 0;\n    int total = 0;\n    for (int i = text.length() - 1; i > -1; --i) {\n        int value = values[symbols.indexOf(text.charAt(i))];\n        if (value < last) {\n            total -= value;\n        } else {\n            total += value;\n        }\n        last = value;\n    }\n    return total;\n}
+lc=13
+slug=roman-to-integer
+difficulty=1
+case=MCMXCIV => 1994
+case=III => 3
+case=LVIII => 58
+case=IV => 4
+case=IX => 9
+case=MMMCMXCIX => 3999
+run=String text = in.line(); in.check(1 <= text.length() && text.length() <= 15, "text 长度应在 1 到 15 之间。"); for (char symbol : text.toCharArray()) {     in.check("IVXLCDM".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } int[] values = new int[]{1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1}; String[] forms = new String[]{"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"}; String restIn = text; int sumIn = 0; for (int iIn = 0; iIn < values.length; ++iIn) {     while (restIn.startsWith(forms[iIn])) {         sumIn += values[iIn];         restIn = restIn.substring(forms[iIn].length(), restIn.length());     } } in.check((1 <= sumIn && sumIn <= 3999) && restIn.length() == 0, "罗马数字格式不正确。"); String[] ones = new String[]{"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"}; String[] tens = new String[]{"", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC"}; String[] hundreds = new String[]{"", "C", "CC", "CCC", "CD", "D", "DC", "DCC", "DCCC", "CM"}; String[] thousands = new String[]{"", "M", "MM", "MMM"}; in.check((thousands[sumIn / 1000] + hundreds[sumIn / 100 % 10] + tens[sumIn / 10 % 10] + ones[sumIn % 10]).equals(text), "应使用规范罗马数字。"); return s.romanToInt(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int romanToInt(String text) { // 逆序维护右侧面值。从右向左读取。当前符号若比右侧相邻符号小，就从总和中减掉它，否则把它加上。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "逆序维护右侧面值。从右向左读取。当前符号若比右侧相邻符号小，就从总和中减掉它，否则把它加上。");
+        String symbols = "IVXLCDM"; // 令 symbols 取值 “IVXLCDM”。
+        //> __view.begin("symbols").lane("text", STRING, text).lane("symbols", STRING, symbols).show().step(UPDATE_VARIABLE, "令 symbols 取值 “IVXLCDM”。" + "  " + "symbols = " + TraceBuilder.print(symbols));
+        int[] values = new int[]{1, 5, 10, 50, 100, 500, 1000}; // 准备 values，保存后续步骤需要的中间状态。
+        //> __view.begin("values").lane("text", STRING, text).lane("symbols", STRING, symbols).lane("values", ARRAY, values).show().step(UPDATE_VARIABLE, "准备 values，保存后续步骤需要的中间状态。");
+        int last = 0; // 令 last 取值 0。
+        //> __view.begin("last").lane("text", STRING, text).lane("symbols", STRING, symbols).lane("values", ARRAY, values).scalar("last", last).show().step(UPDATE_VARIABLE, "令 last 取值 0。" + "  " + "last = " + TraceBuilder.print(last));
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("text", STRING, text).lane("symbols", STRING, symbols).lane("values", ARRAY, values).scalar("last", last).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int i = text.length() - 1; i > -1; --i) { // 从 text 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("symbols", STRING, symbols).lane("values", ARRAY, values).scalar("last", last).scalar("total", total).scalar("i", i).show().step(READ, "从 text 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            int value = values[symbols.indexOf(text.charAt(i))]; // 确定 value 的初值，供后续步骤使用。
+            //> __view.begin("value").lane("text", STRING, text, "i", i).lane("symbols", STRING, symbols).lane("values", ARRAY, values).scalar("last", last).scalar("total", total).scalar("i", i).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "确定 value 的初值，供后续步骤使用。").step(UPDATE_VARIABLE, "确定 value 的初值，供后续步骤使用。" + "  " + "value = " + TraceBuilder.print(value));
+            //< __view.begin("").lane("text", STRING, text, "i", i).lane("symbols", STRING, symbols).lane("values", ARRAY, values).scalar("last", last).scalar("total", total).scalar("i", i).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value < last, "若 value < last，则从 total 中减去 value。").step(COMPARE, "若 value < last，则从 total 中减去 value。" + "  " + "条件 = " + TraceBuilder.print(value < last));
+            if (value < last) { // 若 value < last，则从 total 中减去 value。
+                total -= value; // 从 total 中减去 value。
+                //> __view.begin("total").lane("text", STRING, text, "i", i).lane("symbols", STRING, symbols).lane("values", ARRAY, values).scalar("last", last).scalar("total", total).scalar("i", i).scalar("value", value).show().quiz("这一步 total 的值是多少？", total, "从 total 中减去 value。").step(UPDATE_VARIABLE, "从 total 中减去 value。" + "  " + "total = " + TraceBuilder.print(total));
+            } else { // 条件不成立，处理另一种情况。
+                total += value; // 把本轮的 value 累加到 total，保留之前的贡献。
+                //> __view.begin("total").lane("text", STRING, text, "i", i).lane("symbols", STRING, symbols).lane("values", ARRAY, values).scalar("last", last).scalar("total", total).scalar("i", i).scalar("value", value).show().quiz("这一步 total 的值是多少？", total, "把本轮的 value 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 value 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+            }
+            last = value; // 将 value 存入 last。
+            //> __view.begin("last").lane("text", STRING, text, "i", i).lane("symbols", STRING, symbols).lane("values", ARRAY, values).scalar("last", last).scalar("total", total).scalar("i", i).scalar("value", value).show().quiz("这一步 last 的值是多少？", last, "将 value 存入 last。").step(UPDATE_VARIABLE, "将 value 存入 last。" + "  " + "last = " + TraceBuilder.print(last));
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("symbols", STRING, symbols).lane("values", ARRAY, values).scalar("last", last).scalar("total", total).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

@@ -1,0 +1,79 @@
+name=交错字符串 · 双起点记忆化搜索
+topics=动态规划
+scene=让两个字符串有相同开头，观察一条分支走不通之后另一个起点组合能否成功。
+format=依次输入三个字符串，每行一个，空串写 ""。输出第三个串能否由前两个交错构成。
+pre=下一字符在两串开头都能匹配时，需要保留两条分支。已消费的两个长度足以标识后续问题。
+idea=同时记录两个字符串已读取的长度。每次尝试从能匹配目标下一位的来源继续搜索，已失败的起点组合无需再试。
+proof=相同的两个下标对应完全相同的剩余字符串与目标位置，因此缓存失败状态不会排除其他可行路径。
+vars=i 和 j 是两串已取的长度，ch 是下一目标字符，failed 记录已证实走不通的起点组合。
+invariant=相同的两个下标对应完全相同的剩余字符串与目标位置，因此缓存失败状态不会排除其他可行路径。
+time=O((m+1)(n+1))。每对起点最多展开一次。
+space=O((m+1)(n+1))。备忘录和递归路径。
+boundary=两个来源各最多 20 个可打印 ASCII 字符，目标最多 40 个。若长度之和不符，可以立即判为不可行。
+mistakes=两个来源都能匹配时，第一条路径失败还必须尝试第二条。只有两条都失败才能写入失败缓存。
+pitch=我记录两个源串各自读到了哪里。它们的下标和就是目标位置，无需再存第三个维度。同一对起点即使经不同分支抵达，剩余问题也相同。
+template=public boolean isInterleave(String a, String b, String target) {\n    if (a.length() + b.length() != target.length()) {\n        return false;\n    }\n    boolean[][] failed = new boolean[a.length() + 1][b.length() + 1];\n    boolean ok = walk(a, b, target, 0, 0, failed);\n    return ok;\n}\n\nprivate boolean walk(String a, String b, String target, int i, int j, boolean[][] failed) {\n    if (i + j == target.length()) {\n        return true;\n    }\n    if (failed[i][j]) {\n        return false;\n    }\n    char ch = target.charAt(i + j);\n    if (i < a.length() && a.charAt(i) == ch) {\n        boolean ok = walk(a, b, target, i + 1, j, failed);\n        if (ok) {\n            return true;\n        }\n    }\n    if (j < b.length() && b.charAt(j) == ch) {\n        boolean ok = walk(a, b, target, i, j + 1, failed);\n        if (ok) {\n            return true;\n        }\n    }\n    failed[i][j] = true;\n    return false;\n}
+lc=97
+slug=interleaving-string
+difficulty=2
+case=aabcc|dbbca|aadbbcbcac => true
+case=aabcc|dbbca|aadbbbaccc => false
+case=""|""|"" => true
+case=a|""|a => true
+case=ab|cd|abc => false
+case=ab|cd|acbd => true
+run=String a = in.line(); String b = in.line(); String target = in.line(); in.check(0 <= a.length() && a.length() <= 20, "a 长度应在 0 到 20 之间。"); for (char symbol : a.toCharArray()) {     in.check(32 <= (int) symbol && (int) symbol <= 126, "请对照题目限定的字符范围输入。"); } in.check(0 <= b.length() && b.length() <= 20, "b 长度应在 0 到 20 之间。"); for (char symbol : b.toCharArray()) {     in.check(32 <= (int) symbol && (int) symbol <= 126, "请对照题目限定的字符范围输入。"); } in.check(0 <= target.length() && target.length() <= 40, "target 长度应在 0 到 40 之间。"); for (char symbol : target.toCharArray()) {     in.check(32 <= (int) symbol && (int) symbol <= 126, "请对照题目限定的字符范围输入。"); } return s.isInterleave(a, b, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isInterleave(String a, String b, String target) { // 双起点记忆化搜索。同时记录两个字符串已读取的长度。每次尝试从能匹配目标下一位的来源继续搜索，已失败的起点组合无需再试。
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).lane("target", STRING, target).show().quiz("开始时 a 的长度是多少？", a.length(), "先从输入确认 a 的范围，首个下标为 0。").step(START, "双起点记忆化搜索。同时记录两个字符串已读取的长度。每次尝试从能匹配目标下一位的来源继续搜索，已失败的起点组合无需再试。"); __view.begin("").lane("a", STRING, a).lane("b", STRING, b).lane("target", STRING, target).show().quiz("当前条件成立吗？（是/否）", a.length() + b.length() != target.length(), "若 a 的长度+b 的长度不等于 target 的长度，则返回假。").step(COMPARE, "若 a 的长度+b 的长度不等于 target 的长度，则返回假。" + "  " + "条件 = " + TraceBuilder.print(a.length() + b.length() != target.length()));
+        if (a.length() + b.length() != target.length()) { // 若 a 的长度+b 的长度不等于 target 的长度，则返回假。
+            //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).lane("target", STRING, target).show().step(RETURN_FUNCTION, "a 的长度+b 的长度不等于 target 的长度，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // a 的长度+b 的长度不等于 target 的长度，直接返回假，不再执行后面的步骤。
+        }
+        boolean[][] failed = new boolean[a.length() + 1][b.length() + 1]; // 为 failed 建立 a 的长度+1 个位置，每个位置单独初始化。
+        //> __view.begin("failed").lane("a", STRING, a).lane("b", STRING, b).lane("target", STRING, target).grid("failed", failed).show().step(UPDATE_VARIABLE, "为 failed 建立 a 的长度+1 个位置，每个位置单独初始化。");
+        boolean ok = walk(a, b, target, 0, 0, failed); // 调用 walk 处理子问题，返回后将结果保存到 ok。
+        //> __view.begin("ok").lane("a", STRING, a).lane("b", STRING, b).lane("target", STRING, target).grid("failed", failed).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 walk 处理子问题，返回后将结果保存到 ok。" + "  " + "ok = " + TraceBuilder.print(ok));
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).lane("target", STRING, target).grid("failed", failed).scalar("ok", ok).show().step(RETURN_FUNCTION, "本次调用的结果是 ok，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(ok));
+        return ok; // 本次调用的结果是 ok，将它交给调用方。
+    }
+
+    private boolean walk(String a, String b, String target, int i, int j, boolean[][] failed) { // 调用 walk，这一层使用独立的参数 a, b, target, i, j, failed。
+        //< t.tree().enter("walk", String.valueOf(i) + ", " + String.valueOf(j)); __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("failed", failed).show().step(ENTER_FUNCTION, "处理 walk 对应的子问题。"); __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("failed", failed).show().quiz("当前条件成立吗？（是/否）", i + j == target.length(), "若 i+j 等于 target 的长度，则返回真。").step(COMPARE, "若 i+j 等于 target 的长度，则返回真。" + "  " + "条件 = " + TraceBuilder.print(i + j == target.length()));
+        if (i + j == target.length()) { // 若 i+j 等于 target 的长度，则返回真。
+            //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("failed", failed).show().leave(true).step(RETURN_FUNCTION, "i+j 等于 target 的长度，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+            return true; // i+j 等于 target 的长度，直接返回真，不再执行后面的步骤。
+        }
+        //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("failed", failed, i, j).show().quiz("当前条件成立吗？（是/否）", failed[i][j], "若 failed[i][j] 为真，则返回假。").step(COMPARE, "若 failed[i][j] 为真，则返回假。" + "  " + "条件 = " + TraceBuilder.print(failed[i][j]));
+        if (failed[i][j]) { // 若 failed[i][j] 为真，则返回假。
+            //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("failed", failed).show().leave(false).step(RETURN_FUNCTION, "failed[i][j] 为真，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // failed[i][j] 为真，直接返回假，不再执行后面的步骤。
+        }
+        char ch = target.charAt(i + j); // 读取 target[i+j]，把这个位置的值保存到 ch。
+        //> __view.begin("ch").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("target", STRING, target, "i + j", i + j).scalar("i", i).scalar("j", j).grid("failed", failed).scalar("ch", ch).show().step(UPDATE_VARIABLE, "读取 target[i+j]，把这个位置的值保存到 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+        //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("failed", failed).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", i < a.length() && a.charAt(i) == ch, "判断 i < a 的长度且 a[i] 等于 ch 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 i < a 的长度且 a[i] 等于 ch 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(i < a.length() && a.charAt(i) == ch));
+        if (i < a.length() && a.charAt(i) == ch) { // 判断 i < a 的长度且 a[i] 等于 ch 是否成立，决定是否进入这个分支。
+            boolean ok = walk(a, b, target, i + 1, j, failed); // 调用 walk 处理子问题，返回后将结果保存到 ok。
+            //> __view.begin("ok").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("failed", failed).scalar("ch", ch).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 walk 处理子问题，返回后将结果保存到 ok。" + "  " + "ok = " + TraceBuilder.print(ok));
+            //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("failed", failed).scalar("ch", ch).scalar("ok", ok).show().quiz("当前条件成立吗？（是/否）", ok, "若 ok 为真，则返回真。").step(COMPARE, "若 ok 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(ok));
+            if (ok) { // 若 ok 为真，则返回真。
+                //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("failed", failed).scalar("ch", ch).scalar("ok", ok).show().leave(true).step(RETURN_FUNCTION, "ok 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                return true; // ok 为真，直接返回真，不再执行后面的步骤。
+            }
+        }
+        //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b, "j", j).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("failed", failed).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", j < b.length() && b.charAt(j) == ch, "判断 j < b 的长度且 b[j] 等于 ch 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 j < b 的长度且 b[j] 等于 ch 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(j < b.length() && b.charAt(j) == ch));
+        if (j < b.length() && b.charAt(j) == ch) { // 判断 j < b 的长度且 b[j] 等于 ch 是否成立，决定是否进入这个分支。
+            boolean ok = walk(a, b, target, i, j + 1, failed); // 调用 walk 处理子问题，返回后将结果保存到 ok。
+            //> __view.begin("ok").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("failed", failed).scalar("ch", ch).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 walk 处理子问题，返回后将结果保存到 ok。" + "  " + "ok = " + TraceBuilder.print(ok));
+            //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("failed", failed).scalar("ch", ch).scalar("ok", ok).show().quiz("当前条件成立吗？（是/否）", ok, "若 ok 为真，则返回真。").step(COMPARE, "若 ok 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(ok));
+            if (ok) { // 若 ok 为真，则返回真。
+                //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("failed", failed).scalar("ch", ch).scalar("ok", ok).show().leave(true).step(RETURN_FUNCTION, "ok 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                return true; // ok 为真，直接返回真，不再执行后面的步骤。
+            }
+        }
+        failed[i][j] = true; // 将真写入 failed[i][j]，只改动这个位置。
+        //> __view.begin("failed").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("failed", failed, i, j).scalar("ch", ch).show().quiz("更新后 failed[i][j] 成立吗？（是/否）", failed[i][j], "将真写入 failed[i][j]，只改动这个位置。").step(WRITE, "将真写入 failed[i][j]，只改动这个位置。" + "  " + "failed[i][j] = " + TraceBuilder.print(failed[i][j]));
+        //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("failed", failed).scalar("ch", ch).show().leave(false).step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

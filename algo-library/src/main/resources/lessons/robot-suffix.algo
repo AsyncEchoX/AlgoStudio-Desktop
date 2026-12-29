@@ -1,0 +1,83 @@
+name=迷路的机器人 · 从终点逆推再还原路线
+topics=动态规划,图论
+scene=从终点开始标出可以到达它的格子，随后从起点选择一条始终保持可达的路线。
+format=一行输入矩阵，行间用分号分隔，0 表示可通行，1 表示障碍。输出从零开始的 [行, 列] 坐标列表。
+pre=从终点往回看，一个空格能到达终点，只要它的右侧或下侧至少有一条可行路线。记录这些格子后再从起点还原路径。
+idea=从右下角往左上角倒推。除障碍外，如果当前格是终点，或其下侧、右侧至少有一格能到终点，就把它标记为可达。再从起点沿可达格前进。
+proof=每条合法路径的下一步只能向下或向右，倒推时这两格的状态已经确定。从可达起点出发每一步都保留到达终点的可能，且行列和严格增加，一定会结束。
+vars=dp 从终点反推每个格子是否可达，down 和 right 记录两种方向，row 与 col 在还原时指示路径所在的位置。
+invariant=每条合法路径的下一步只能向下或向右，倒推时这两格的状态已经确定。
+time=O(mn)。每个格子递推一次，沿路径再走一遍。
+space=O(mn)。保存每格能否通向终点。
+boundary=网格为 1 至 8 行、1 至 8 列。允许起点或终点被堵住。任一路径都可行，演示在两条路都能到达时优先向下。
+mistakes=终点被挡时不能直接把它初始化成可达。恢复路线时只有在当前格可达的前提下才能推出某个方向可行。
+pitch=我先反向确认每个位置能否通过右侧或下侧到达终点。再从起点只进入已经确定可行的格子，就能还原整条路线。
+template=public List<int[]> pathWithObstacles(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    boolean[][] dp = new boolean[m][n];\n    for (int i = m - 1; i > -1; --i) {\n        for (int j = n - 1; j > -1; --j) {\n            if (grid[i][j] == 1) {\n                continue;\n            }\n            boolean down = i + 1 < m && dp[i + 1][j];\n            boolean right = j + 1 < n && dp[i][j + 1];\n            dp[i][j] = i == m - 1 && j == n - 1 || down || right;\n        }\n    }\n    List<int[]> path = new ArrayList<>();\n    if (!dp[0][0]) {\n        return path;\n    }\n    int row = 0;\n    int col = 0;\n    path.add(new int[]{row, col});\n    while (row < m - 1 || col < n - 1) {\n        if (row + 1 < m && dp[row + 1][col]) {\n            row += 1;\n        } else {\n            col += 1;\n        }\n        path.add(new int[]{row, col});\n    }\n    return path;\n}
+lc=802
+slug=robot-in-a-grid-lcci
+difficulty=2
+case=0 0 0;0 1 0;0 0 0 => [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]]
+case=0 1;1 0 => []
+case=0 => [[0, 0]]
+case=1 => []
+case=0 0 1 => []
+case=0;0;0 => [[0, 0], [1, 0], [2, 0]]
+case=0 0 0;0 1 0;1 0 0 => [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]]
+case=1 0;0 0 => []
+run=int[][] grid = in.grid(); in.check(1 <= grid.length && grid.length <= 8, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 8, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(0 <= cell && cell <= 1, "请检查矩阵中的值。");     } } return s.pathWithObstacles(grid).toArray(int[][]::new);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<int[]> pathWithObstacles(int[][] grid) { // 从终点逆推再还原路线。从右下角往左上角倒推。除障碍外，如果当前格是终点，或其下侧、右侧至少有一格能到终点，就把它标记为可达。再从起点沿可达格前进。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "从终点逆推再还原路线。从右下角往左上角倒推。除障碍外，如果当前格是终点，或其下侧、右侧至少有一格能到终点，就把它标记为可达。再从起点沿可达格前进。");
+        int m = grid.length; // 记录矩阵的行数 m，用它限制纵向下标。
+        //> __view.begin("m").grid("grid", grid).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "记录矩阵的行数 m，用它限制纵向下标。").step(UPDATE_VARIABLE, "记录矩阵的行数 m，用它限制纵向下标。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = grid[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("grid", grid).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        boolean[][] dp = new boolean[m][n]; // 为 dp 建立 m 个位置，每个位置单独初始化。
+        //> __view.begin("dp").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp).show().step(UPDATE_VARIABLE, "为 dp 建立 m 个位置，每个位置单独初始化。");
+        for (int i = m - 1; i > -1; --i) { // 从 m-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp).scalar("i", i).show().step(READ, "从 m-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = n - 1; j > -1; --j) { // 从 n-1 开始倒序遍历，j 每轮减 1，直到处理完下标 0。
+            //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp).scalar("i", i).scalar("j", j).show().step(READ, "从 n-1 开始倒序遍历，j 每轮减 1，直到处理完下标 0。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").grid("grid", grid, i, j).scalar("m", m).scalar("n", n).grid("dp", dp).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", grid[i][j] == 1, "若 grid[i][j] 等于 1，则跳过本轮剩余操作。").step(COMPARE, "若 grid[i][j] 等于 1，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(grid[i][j] == 1));
+                if (grid[i][j] == 1) { // 若 grid[i][j] 等于 1，则跳过本轮剩余操作。
+                    //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp).scalar("i", i).scalar("j", j).show().step(PRUNE, "grid[i][j] 等于 1，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // grid[i][j] 等于 1，从下一轮继续，不处理本轮余下的语句。
+                }
+                boolean down = i + 1 < m && dp[i + 1][j]; // 判断 i+1 < m 且 dp[i+1][j] 为真，把真假结果存入 down。
+                //> __view.begin("down").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp, i + 1, j).scalar("i", i).scalar("j", j).scalar("down", down).show().quiz("这一步 down 成立吗？（是/否）", down, "判断 i+1 < m 且 dp[i+1][j] 为真，把真假结果存入 down。").step(UPDATE_VARIABLE, "判断 i+1 < m 且 dp[i+1][j] 为真，把真假结果存入 down。" + "  " + "down = " + TraceBuilder.print(down));
+                boolean right = j + 1 < n && dp[i][j + 1]; // 判断 j+1 < n 且 dp[i][j+1] 为真，把真假结果存入 right。
+                //> __view.begin("right").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp, i, j + 1).scalar("i", i).scalar("j", j).scalar("down", down).scalar("right", right).show().step(MOVE_POINTER, "判断 j+1 < n 且 dp[i][j+1] 为真，把真假结果存入 right。" + "  " + "right = " + TraceBuilder.print(right));
+                dp[i][j] = i == m - 1 && j == n - 1 || down || right; // 判断 （i 等于 m-1 且 j 等于 n-1） 或 down 为真或 right 为真，把真假结果存入 dp[i][j]。
+                //> __view.begin("dp").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp, i, j).scalar("i", i).scalar("j", j).scalar("down", down).scalar("right", right).show().quiz("更新后 dp[i][j] 成立吗？（是/否）", dp[i][j], "判断 （i 等于 m-1 且 j 等于 n-1） 或 down 为真或 right 为真，把真假结果存入 dp[i][j]。").step(UPDATE_DP, "判断 （i 等于 m-1 且 j 等于 n-1） 或 down 为真或 right 为真，把真假结果存入 dp[i][j]。" + "  " + "dp[i][j] = " + TraceBuilder.print(dp[i][j]));
+            }
+        }
+        List<int[]> path = new ArrayList<>(); // 从空路径出发，进入分支时加入选择，回退时再移除。
+        //> __view.begin("path").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp).lane("path", Kind.PATH, path).show().step(UPDATE_VARIABLE, "从空路径出发，进入分支时加入选择，回退时再移除。");
+        //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp, 0, 0).lane("path", Kind.PATH, path).show().quiz("当前条件成立吗？（是/否）", !dp[0][0], "若 dp[0][0] 为假，则返回 path。").step(COMPARE, "若 dp[0][0] 为假，则返回 path。" + "  " + "条件 = " + TraceBuilder.print(!dp[0][0]));
+        if (!dp[0][0]) { // 若 dp[0][0] 为假，则返回 path。
+            //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp).lane("path", Kind.PATH, path).show().step(RETURN_FUNCTION, "dp[0][0] 为假，直接返回 path，不再执行后面的步骤。");
+            return path; // dp[0][0] 为假，直接返回 path，不再执行后面的步骤。
+        }
+        int row = 0; // 令 row 取值 0。
+        //> __view.begin("row").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp).lane("path", Kind.PATH, path).scalar("row", row).show().step(UPDATE_VARIABLE, "令 row 取值 0。" + "  " + "row = " + TraceBuilder.print(row));
+        int col = 0; // 令 col 取值 0。
+        //> __view.begin("col").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp).lane("path", Kind.PATH, path).scalar("row", row).scalar("col", col).show().step(UPDATE_VARIABLE, "令 col 取值 0。" + "  " + "col = " + TraceBuilder.print(col));
+        path.add(new int[]{row, col}); // 把 [row, col] 加入当前路径 path，记录这一层的选择。
+        //> __view.begin("path").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp).lane("path", Kind.PATH, path).scalar("row", row).scalar("col", col).show().step(WRITE, "把 [row, col] 加入当前路径 path，记录这一层的选择。");
+        while (row < m - 1 || col < n - 1) { // 只要 row < m-1 或 col < n-1，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp).lane("path", Kind.PATH, path).scalar("row", row).scalar("col", col).show().step(ENTER_LOOP, "只要 row < m-1 或 col < n-1，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp, row + 1, col).lane("path", Kind.PATH, path).scalar("row", row).scalar("col", col).show().quiz("当前条件成立吗？（是/否）", row + 1 < m && dp[row + 1][col], "若 row+1 < m 且 dp[row+1][col] 为真，则把 1 加到 row。").step(COMPARE, "若 row+1 < m 且 dp[row+1][col] 为真，则把 1 加到 row。" + "  " + "条件 = " + TraceBuilder.print(row + 1 < m && dp[row + 1][col]));
+            if (row + 1 < m && dp[row + 1][col]) { // 若 row+1 < m 且 dp[row+1][col] 为真，则把 1 加到 row。
+                row += 1; // 将 row 增加 1。
+                //> __view.begin("row").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp).lane("path", Kind.PATH, path).scalar("row", row).scalar("col", col).show().quiz("这一步 row 的值是多少？", row, "将 row 增加 1。").step(UPDATE_VARIABLE, "将 row 增加 1。" + "  " + "row = " + TraceBuilder.print(row));
+            } else { // 条件不成立，处理另一种情况。
+                col += 1; // 将 col 增加 1。
+                //> __view.begin("col").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp).lane("path", Kind.PATH, path).scalar("row", row).scalar("col", col).show().quiz("这一步 col 的值是多少？", col, "将 col 增加 1。").step(UPDATE_VARIABLE, "将 col 增加 1。" + "  " + "col = " + TraceBuilder.print(col));
+            }
+            path.add(new int[]{row, col}); // 把 [row, col] 加入当前路径 path，记录这一层的选择。
+            //> __view.begin("path").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp).lane("path", Kind.PATH, path).scalar("row", row).scalar("col", col).show().step(WRITE, "把 [row, col] 加入当前路径 path，记录这一层的选择。");
+        }
+        //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("dp", dp).lane("path", Kind.PATH, path).scalar("row", row).scalar("col", col).show().step(RETURN_FUNCTION, "本次调用的结果是 path，将它交给调用方。");
+        return path; // 本次调用的结果是 path，将它交给调用方。
+    }

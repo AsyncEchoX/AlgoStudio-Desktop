@@ -1,0 +1,83 @@
+name=复杂链表的复制 · 交织复制与拆分
+topics=链表
+scene=构造两条随机指针互相指向的链，检查拆分后每条副本边是否仍会指回原节点。
+format=第一行是节点值，第二行是同长度的 random 目标下标，−1 表示 null。最多 24 个节点，输出副本的 [值, random 下标] 列表。
+pre=原节点 A 的随机指针若指向 B，在每个原节点之后插入副本，沿 B 的后继就能找到对应的 B 副本。
+idea=先把副本插在原节点后，再让副本的随机边指向原目标的后继，最后恢复原链。
+proof=每个原节点的直接后继始终是自己的副本，随机边可以前指或后指。所有随机边就绪后才拆分。
+vars=cur 指向处理中的节点，twin 是刚复制的节点。拆分完成后 head 仍指向原链，result 指向新链。
+invariant=每个原节点的直接后继始终是自己的副本，随机边可以前指或后指。
+time=O(n)。三轮遍历原链。
+space=O(1)。不计新节点及输入输出转换。
+boundary=首行输入 n 个 32 位整数节点值，第二行输入 n 个 random 目标下标，0 ≤ n ≤ 24。目标下标范围为 0～n-1，-1 表示空指针，允许自指和多个节点指向同一节点。空链表两行都写 []，结果为 []。
+mistakes=拆分时先留住下一个原节点，再恢复原链的后继，避免断链。
+pitch=我把副本临时安在本体右边，随机边无论向前指还是向后指，都能借目标节点的后继找到副本。最后再分离两条链。
+template=static class Node {\n    int val;\n    Node next, random;\n    Node(int val) { this.val = val; }\n}\npublic Node copyRandomList(Node head) {\n    if (head == null) {\n        return null;\n    }\n    Node cur = head;\n    while (cur != null) {\n        Node twin = new Node(cur.val);\n        twin.next = cur.next;\n        cur.next = twin;\n        cur = twin.next;\n    }\n    cur = head;\n    while (cur != null) {\n        if (cur.random != null) {\n            cur.next.random = cur.random.next;\n        }\n        cur = cur.next.next;\n    }\n    Node result = head.next;\n    cur = head;\n    while (cur != null) {\n        Node twin = cur.next;\n        cur.next = twin.next;\n        if (cur.next != null) {\n            twin.next = cur.next.next;\n        }\n        cur = cur.next;\n    }\n    return result;\n}
+lc=154
+slug=fu-za-lian-biao-de-fu-zhi-lcof
+difficulty=2
+case=7 13 11 10 1|-1 0 4 2 0 => [[7, -1], [13, 0], [11, 4], [10, 2], [1, 0]]
+case=1|0 => [[1, 0]]
+case=[]|[] => []
+case=5 5|1 0 => [[5, 1], [5, 0]]
+run=int[] vals = in.ints(), targets = in.ints(); in.check(vals.length <= 24 && vals.length == targets.length, "节点和随机指针数量应相同且不超过 24 个。"); Solution.Node[] nodes = new Solution.Node[vals.length]; for (int k = 0; k < vals.length; k++) nodes[k] = new Solution.Node(vals[k]); for (int k = 0; k < vals.length; k++) {     if (k + 1 < vals.length) nodes[k].next = nodes[k + 1];     int dest = in.range(targets[k], -1, vals.length-1);     if (dest >= 0) nodes[k].random = nodes[dest]; } Solution.Node head = vals.length == 0 ? null : nodes[0]; var clone = s.copyRandomList(head); Map<Solution.Node,Integer> pos = new IdentityHashMap<>(); for (var p = clone; p != null; p = p.next) pos.put(p, pos.size()); List<int[]> answer = new ArrayList<>(); for (var p = clone; p != null; p = p.next) answer.add(new int[]{p.val, p.random == null ? -1 : pos.get(p.random)}); return answer.toArray(int[][]::new);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class Node { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        Node next, random; // 保存节点值和连接信息。
+        Node(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public Node copyRandomList(Node head) { // 交织复制与拆分。先把副本插在原节点后，再让副本的随机边指向原目标的后继，最后恢复原链。
+        //< __view.begin("").node("head", head).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(START, "交织复制与拆分。先把副本插在原节点后，再让副本的随机边指向原目标的后继，最后恢复原链。"); __view.begin("").node("head", head).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().quiz("当前条件成立吗？（是/否）", head == null, "若 head 为空，则返回空引用。").step(COMPARE, "若 head 为空，则返回空引用。" + "  " + "条件 = " + TraceBuilder.print(head == null));
+        if (head == null) { // 若 head 为空，则返回空引用。
+            //< __view.begin("").node("head", head).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(RETURN_FUNCTION, "head 为空，此处没有可返回的节点。");
+            return null; // head 为空，此处没有可返回的节点。
+        }
+        Node cur = head; // 将 head 存入 cur。
+        //> __view.begin("cur").node("head", head).node("cur", cur).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(VISIT_NODE, "将 head 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).node("cur", cur).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+            Node twin = new Node(cur.val); // 新建同值节点，身份与原节点不同。
+            //> __view.begin("twin").node("head", head).node("cur", cur).node("twin", twin).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(VISIT_NODE, "新建同值节点，身份与原节点不同。" + "  " + "twin = " + TraceBuilder.print(twin));
+            twin.next = cur.next; // 让副本 twin 接回 cur 后方的链，保留原链的后续节点。
+            //> __view.begin("twin").node("head", head).node("cur", cur).node("twin", twin).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(UPDATE_EDGE, "让副本 twin 接回 cur 后方的链，保留原链的后续节点。");
+            cur.next = twin; // 原节点后紧跟自己的副本。
+            //> __view.begin("cur").node("head", head).node("cur", cur).node("twin", twin).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(UPDATE_EDGE, "原节点后紧跟自己的副本。");
+            cur = twin.next; // 用 cur 保存 twin 的后继节点引用。
+            //> __view.begin("cur").node("head", head).node("cur", cur).node("twin", twin).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(VISIT_NODE, "用 cur 保存 twin 的后继节点引用。" + "  " + "cur = " + TraceBuilder.print(cur));
+        }
+        cur = head; // 将 head 存入 cur。
+        //> __view.begin("cur").node("head", head).node("cur", cur).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(VISIT_NODE, "将 head 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).node("cur", cur).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").node("head", head).node("cur", cur).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().quiz("当前条件成立吗？（是/否）", cur.random != null, "检查 cur 的随机指针是否指向某个节点。").step(COMPARE, "检查 cur 的随机指针是否指向某个节点。" + "  " + "条件 = " + TraceBuilder.print(cur.random != null));
+            if (cur.random != null) { // 检查 cur 的随机指针是否指向某个节点。
+                cur.next.random = cur.random.next; // 沿旧随机边后再走一步，找到相应副本。
+                //> __view.begin("cur").node("head", head).node("cur", cur).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(UPDATE_EDGE, "沿旧随机边后再走一步，找到相应副本。");
+            }
+            cur = cur.next.next; // cur 跳过紧跟在它后面的副本，移到下一个原节点。
+            //> __view.begin("cur").node("head", head).node("cur", cur).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(VISIT_NODE, "cur 跳过紧跟在它后面的副本，移到下一个原节点。" + "  " + "cur = " + TraceBuilder.print(cur));
+        }
+        Node result = head.next; // 用 result 保存 head 的后继节点引用。
+        //> __view.begin("result").node("head", head).node("cur", cur).node("result", result).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(VISIT_NODE, "用 result 保存 head 的后继节点引用。" + "  " + "result = " + TraceBuilder.print(result));
+        cur = head; // 将 head 存入 cur。
+        //> __view.begin("cur").node("head", head).node("cur", cur).node("result", result).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(VISIT_NODE, "将 head 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).node("cur", cur).node("result", result).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+            Node twin = cur.next; // 用 twin 保存 cur 的后继节点引用。
+            //> __view.begin("twin").node("head", head).node("cur", cur).node("result", result).node("twin", twin).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(VISIT_NODE, "用 twin 保存 cur 的后继节点引用。" + "  " + "twin = " + TraceBuilder.print(twin));
+            cur.next = twin.next; // 恢复原链。
+            //> __view.begin("cur").node("head", head).node("cur", cur).node("result", result).node("twin", twin).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(UPDATE_EDGE, "恢复原链。");
+            //< __view.begin("").node("head", head).node("cur", cur).node("result", result).node("twin", twin).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().quiz("当前条件成立吗？（是/否）", cur.next != null, "检查 cur 是否还有后继节点。").step(COMPARE, "检查 cur 是否还有后继节点。" + "  " + "条件 = " + TraceBuilder.print(cur.next != null));
+            if (cur.next != null) { // 检查 cur 是否还有后继节点。
+                twin.next = cur.next.next; // 跳过原节点，只连接新节点。
+                //> __view.begin("twin").node("head", head).node("cur", cur).node("result", result).node("twin", twin).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(UPDATE_EDGE, "跳过原节点，只连接新节点。");
+            }
+            cur = cur.next; // 沿 next 连接移动，让 cur 指向原位置的后继节点。
+            //> __view.begin("cur").node("head", head).node("cur", cur).node("result", result).node("twin", twin).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(VISIT_NODE, "沿 next 连接移动，让 cur 指向原位置的后继节点。" + "  " + "cur = " + TraceBuilder.print(cur));
+        }
+        //< __view.begin("").node("head", head).node("cur", cur).node("result", result).links(LIST, (Node __n) -> __n.val, __n -> __n.next, __n -> __n.random).show().step(RETURN_FUNCTION, "返回计算完成的 result。");
+        return result; // 返回计算完成的 result。
+    }

@@ -1,0 +1,64 @@
+name=根据字符出现频率排序 · 频次与字符双关键字堆
+topics=基础算法,哈希表
+scene=在堆中放入同频和不同频的字符，观察哪一个比较条件决定了弹出顺序。
+format=输入一行英文字母或数字，返回重排后的字符串。空串用 "" 表示。
+pre=优先队列需要两个比较条件，先让出现次数多的字符出队，同频时再比较字符本身。
+idea=把每种字符的负频次和编码组成二元组后放入最小堆。依次弹出堆顶，把该字符重复写入相应次数。
+proof=负频次越小表示出现越多。二元组的第二项用编码比较，在首项相等时恰好符合约定的字典顺序。
+vars=heap 用频次和字符顺序排列候选，pair 保存本次取出的信息，out 将它按对应次数连续写入。
+invariant=负频次越小表示出现越多。
+time=O(n+Σ log(Σ+1))。每种出现在文本中的字符进出堆一次。
+space=O(Σ)。存储字符频率和堆节点。
+boundary=长度至多 60，允许大小写英文字母及十进制数字。同频按编码升序，数字在大写字母之前，大写又在小写之前。
+mistakes=堆里存的是相反数，输出前要将符号还原。只放入出现过的字符。
+pitch=我把频次取负作为第一关键字，让高频项优先出最小堆。第二关键字用字符编码明确平局次序，取出后一次写完这一整组。
+template=public String frequencySort(String text) {\n    int[] freq = new int[128];\n    for (char ch : text.toCharArray()) {\n        freq[(int) ch] += 1;\n    }\n    PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare);\n    for (int code = 0; code < 128; ++code) {\n        if (freq[code] > 0) {\n            heap.add(new int[]{-freq[code], code});\n        }\n    }\n    StringBuilder out = new StringBuilder();\n    int size = heap.size();\n    while (size > 0) {\n        int[] pair = heap.peek();\n        heap.remove();\n        out.append(String.valueOf((char) pair[1]).repeat(-pair[0]));\n        size -= 1;\n    }\n    return out.toString();\n}
+lc=451
+slug=sort-characters-by-frequency
+difficulty=2
+case=tree => eert
+case=cccaaa => aaaccc
+case=Aabb => bbAa
+case=b2a22 => 222ab
+case="" => ""
+case=a => a
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 60, "text 长度应在 0 到 60 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.frequencySort(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String frequencySort(String text) { // 频次与字符双关键字堆。把每种字符的负频次和编码组成二元组后放入最小堆。依次弹出堆顶，把该字符重复写入相应次数。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "频次与字符双关键字堆。把每种字符的负频次和编码组成二元组后放入最小堆。依次弹出堆顶，把该字符重复写入相应次数。");
+        int[] freq = new int[128]; // 为 freq 分配 128 个位置，初值均为 0。
+        //> __view.begin("freq").lane("text", STRING, text).lane("freq", ARRAY, freq).show().step(UPDATE_VARIABLE, "为 freq 分配 128 个位置，初值均为 0。");
+        for (char ch : text.toCharArray()) { // 依次读取 text 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("text", STRING, text).lane("freq", ARRAY, freq).scalar("ch", ch).show().step(READ, "依次读取 text 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            freq[(int) ch] += 1; // 把 freq[ch 的编码] 的计数加 1。
+            //> __view.begin("freq").lane("text", STRING, text).lane("freq", ARRAY, freq).scalar("ch", ch).show().step(WRITE, "把 freq[ch 的编码] 的计数加 1。");
+        }
+        PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare); // 准备 heap，保存较小的候选值。
+        //> __view.begin("heap").lane("text", STRING, text).lane("freq", ARRAY, freq).lane("heap", HEAP, heap).show().step(UPDATE_VARIABLE, "准备 heap，保存较小的候选值。");
+        for (int code = 0; code < 128; ++code) { // code 从 0 开始逐一递增，取值范围是 [0, 128)。
+        //> __view.begin("").lane("text", STRING, text).lane("freq", ARRAY, freq).lane("heap", HEAP, heap).scalar("code", code).show().step(READ, "code 从 0 开始逐一递增，取值范围是 [0, 128)。" + "  " + "code = " + TraceBuilder.print(code));
+            //< __view.begin("").lane("text", STRING, text).lane("freq", ARRAY, freq, "code", code).lane("heap", HEAP, heap).scalar("code", code).show().quiz("当前条件成立吗？（是/否）", freq[code] > 0, "判断 freq[code] > 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 freq[code] > 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(freq[code] > 0));
+            if (freq[code] > 0) { // 判断 freq[code] > 0 是否成立，决定是否进入这个分支。
+                heap.add(new int[]{-freq[code], code}); // 把 [-freq[code], code] 放进堆 heap，调整位置以保持堆序。
+                //> __view.begin("heap").lane("text", STRING, text).lane("freq", ARRAY, freq, "code", code).lane("heap", HEAP, heap).scalar("code", code).show().step(ENQUEUE, "把 [-freq[code], code] 放进堆 heap，调整位置以保持堆序。");
+            }
+        }
+        StringBuilder out = new StringBuilder(); // 准备空的 out，依次收集符合要求的结果。
+        //> __view.begin("out").lane("text", STRING, text).lane("freq", ARRAY, freq).lane("heap", HEAP, heap).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "准备空的 out，依次收集符合要求的结果。");
+        int size = heap.size(); // 用 size 记录 heap 的长度，后面可直接判断是否越界。
+        //> __view.begin("size").lane("text", STRING, text).lane("freq", ARRAY, freq).lane("heap", HEAP, heap).lane("out", RESULT, out).scalar("size", size).show().quiz("这一步 size 的值是多少？", size, "用 size 记录 heap 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 size 记录 heap 的长度，后面可直接判断是否越界。" + "  " + "size = " + TraceBuilder.print(size));
+        while (size > 0) { // 只要 size > 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("text", STRING, text).lane("freq", ARRAY, freq).lane("heap", HEAP, heap).lane("out", RESULT, out).scalar("size", size).show().step(ENTER_LOOP, "只要 size > 0，就继续循环。每轮开始前重新判断。");
+            int[] pair = heap.peek(); // 读取 heap[0]，把这个位置的值保存到 pair。
+            //> __view.begin("pair").lane("text", STRING, text).lane("freq", ARRAY, freq).lane("heap", HEAP, heap).lane("out", RESULT, out).scalar("size", size).lane("pair", ARRAY, pair).show().step(UPDATE_VARIABLE, "读取 heap[0]，把这个位置的值保存到 pair。");
+            heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+            //> __view.begin("heap").lane("text", STRING, text).lane("freq", ARRAY, freq).lane("heap", HEAP, heap).lane("out", RESULT, out).scalar("size", size).lane("pair", ARRAY, pair).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+            out.append(String.valueOf((char) pair[1]).repeat(-pair[0])); // 把当前项追加到 out 的末尾。
+            //> __view.begin("out").lane("text", STRING, text).lane("freq", ARRAY, freq).lane("heap", HEAP, heap).lane("out", RESULT, out).scalar("size", size).lane("pair", ARRAY, pair, "1", 1, "0", 0).show().step(WRITE, "把当前项追加到 out 的末尾。");
+            size -= 1; // 将 size 减少 1。
+            //> __view.begin("size").lane("text", STRING, text).lane("freq", ARRAY, freq).lane("heap", HEAP, heap).lane("out", RESULT, out).scalar("size", size).lane("pair", ARRAY, pair).show().quiz("这一步 size 的值是多少？", size, "将 size 减少 1。").step(UPDATE_VARIABLE, "将 size 减少 1。" + "  " + "size = " + TraceBuilder.print(size));
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("freq", ARRAY, freq).lane("heap", HEAP, heap).lane("out", RESULT, out).scalar("size", size).show().step(RETURN_FUNCTION, "本次调用的结果是 out 拼接成的字符串，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(out.toString()));
+        return out.toString(); // 本次调用的结果是 out 拼接成的字符串，将它交给调用方。
+    }

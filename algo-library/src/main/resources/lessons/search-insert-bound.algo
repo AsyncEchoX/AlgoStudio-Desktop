@@ -1,0 +1,49 @@
+name=搜索插入位置 · 左闭右开区间找下界
+topics=基础算法
+scene=在空缺位置、已有值和数组最右侧分别尝试插入，观察两个边界最后停在哪里。
+format=第一行输入严格递增数组，空数组写 []。第二行输入目标整数，返回从 0 开始的下标。
+pre=在左闭右开区间中，右端可以等于数组长度。第一次遇到不小于目标的位置，就是保持有序时的插入点。
+idea=插入下标就是第一个不小于目标的元素位置。用左闭右开区间查找，若中点偏小就排除它和左半部分，否则把右边界移动到中点。
+proof=左边界之前的值总是小于目标，右边界及以后的值总是不小于目标。两边界重合时唯一分界位置便是答案。
+vars=low 和 high 划定左闭右开区间，mid 处的数小于 target 时排除左半，最终 low 是首个可插入位置。
+invariant=左边界之前的值总是小于目标，右边界及以后的值总是不小于目标。
+time=O(log(n+1))。每步将候选范围至少缩小一半。
+space=O(1)。只用边界与中点。
+boundary=数组至多 64 项，严格递增。目标与元素均是有符号 32 位整数，返回范围为零至数组长度，包含两端。
+mistakes=右边界从数组长度开始，因插入位置可以在最后一个元素后。相等时保留中点作为候选。
+pitch=我查找第一个不小于目标的下标。比目标小的一段可以整体排除，最右侧的开边界还能表示插在所有元素之后。
+template=public int searchInsert(int[] nums, int target) {\n    int low = 0;\n    int high = nums.length;\n    while (low < high) {\n        int mid = low + (high - low) / 2;\n        if (nums[mid] < target) {\n            low = mid + 1;\n        } else {\n            high = mid;\n        }\n    }\n    return low;\n}
+lc=35
+slug=search-insert-position
+difficulty=1
+case=1 3 5 6|2 => 1
+case=1 3 5 6|5 => 2
+case=1 3 5 6|7 => 4
+case=1 3 5 6|0 => 0
+case=[]|9 => 0
+case=9|9 => 0
+run=int[] nums = in.ints(); int target = in.num(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(-2147483648L <= item && item <= 2147483647, "nums 每个值应在 -2147483648 至 2147483647 之间。"); } for (int z = 1; z < nums.length; ++z) {     in.check(nums[z - 1] < nums[z], "输入需要严格递增。"); } return s.searchInsert(nums, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int searchInsert(int[] nums, int target) { // 左闭右开区间找下界。插入下标就是第一个不小于目标的元素位置。用左闭右开区间查找，若中点偏小就排除它和左半部分，否则把右边界移动到中点。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "左闭右开区间找下界。插入下标就是第一个不小于目标的元素位置。用左闭右开区间查找，若中点偏小就排除它和左半部分，否则把右边界移动到中点。");
+        int low = 0; // 把 low 放在起点 0，从最左侧开始处理。
+        //> __view.begin("low").lane("nums", ARRAY, nums).scalar("target", target).scalar("low", low).show().step(UPDATE_VARIABLE, "把 low 放在起点 0，从最左侧开始处理。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = nums.length; // 用 high 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("high").lane("nums", ARRAY, nums).scalar("target", target).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "用 high 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 high 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "high = " + TraceBuilder.print(high));
+        while (low < high) { // 只要 low < high，就计算新的中点，进一步缩小查找范围。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).scalar("low", low).scalar("high", high).show().step(ENTER_LOOP, "只要 low < high，就计算新的中点，进一步缩小查找范围。");
+            int mid = low + (high - low) / 2; // 左端点加上两端差值的一半，向下取整得到中点 mid。
+            //> __view.begin("mid").lane("nums", ARRAY, nums, "mid", mid).scalar("target", target).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "左端点加上两端差值的一半，向下取整得到中点 mid。").step(UPDATE_VARIABLE, "左端点加上两端差值的一半，向下取整得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+            //< __view.begin("").lane("nums", ARRAY, nums, "mid", mid).scalar("target", target).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", nums[mid] < target, "若 nums[mid] < target，则排除中点及其左侧。").step(COMPARE, "若 nums[mid] < target，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(nums[mid] < target));
+            if (nums[mid] < target) { // 若 nums[mid] < target，则排除中点及其左侧。
+                low = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                //> __view.begin("low").lane("nums", ARRAY, nums, "mid", mid).scalar("target", target).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 low 的值是多少？", low, "中点不再是候选，从 mid 的下一位继续向右查找。").step(UPDATE_VARIABLE, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "low = " + TraceBuilder.print(low));
+            } else { // 条件不成立，处理另一种情况。
+                high = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                //> __view.begin("high").lane("nums", ARRAY, nums, "mid", mid).scalar("target", target).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 high 的值是多少？", high, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。").step(UPDATE_VARIABLE, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "high = " + TraceBuilder.print(high));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).scalar("low", low).scalar("high", high).show().step(RETURN_FUNCTION, "查找范围已经收缩完成，返回最后定位到的 low。" + "  " + "返回值 = " + TraceBuilder.print(low));
+        return low; // 查找范围已经收缩完成，返回最后定位到的 low。
+    }

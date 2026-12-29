@@ -1,0 +1,111 @@
+name=火柴拼正方形 · 按已用集合记忆化搜索
+topics=动态规划,递归与回溯
+scene=在两条选取次序不同的路径上标出已用火柴，比较相同掩码下当前边剩余的长度。
+format=一行输入所有火柴长度。能分成四组且每组长度之和相等时返回 true，否则返回 false。
+pre=用一个二进制位代表一根已选火柴。已选长度之和对目标边长取余，就能知道当前边已经拼了多长。
+idea=从长到短尝试把未使用的火柴接到当前边。达到目标边长就从零开始拼下一条边。把已用火柴编码为位集合，记住无法完成的集合，避免不同摆放次序造成的重复搜索。
+proof=已用集合决定已用总长度，对目标边长取余就是当前这条边的长度。未来选择只取决于集合。每次都不越过边界，且总长度为四倍目标时，用完所有火柴就恰好拼完四条边。
+vars=side 是每条边需要的长度，mask 标出已用火柴，used 记录当前边已拼长度，failed 排除无解的组合。
+invariant=已用集合决定已用总长度，对目标边长取余就是当前这条边的长度。
+time=O(n × 2ⁿ)。每个已用集合最多检查 n 根火柴。
+space=O(2ⁿ)。记录已经确认不能完成的集合。
+boundary=最多 15 根火柴，每根长度在 1 至 1000000 之间。少于四根时不能成形。总长度必须能被四整除。
+mistakes=只有所有可行选择都失败之后才能登记失败状态。新边可以固定使用最长的剩余火柴，因为边与边可以互换顺序。
+pitch=我先确定每边目标长度。已用集合决定总长度，也就决定当前未完成边的长度，缓存失败的集合可以避开不同次序造成的重复搜索。
+template=public boolean makesquare(int[] sticks) {\n    if (sticks.length < 4) {\n        return false;\n    }\n    int total = 0;\n    for (int length : sticks) {\n        total += length;\n    }\n    if (total % 4 != 0) {\n        return false;\n    }\n    int side = total / 4;\n    Arrays.sort(sticks);\n    if (sticks[sticks.length - 1] > side) {\n        return false;\n    }\n    Set<Integer> failed = new LinkedHashSet<>();\n    boolean ok = attach(sticks, side, 0, 0, failed);\n    return ok;\n}\n\nprivate boolean attach(int[] sticks, int side, int mask, int used, Set<Integer> failed) {\n    if (mask == (1 << sticks.length) - 1) {\n        return true;\n    }\n    if (failed.contains(mask)) {\n        return false;\n    }\n    int previous = -1;\n    for (int i = sticks.length - 1; i > -1; --i) {\n        int bit = 1 << i;\n        boolean skipStick = (mask & bit) != 0 || sticks[i] == previous || used + sticks[i] > side;\n        if (skipStick) {\n            continue;\n        }\n        previous = sticks[i];\n        int nextLen = (used + sticks[i]) % side;\n        boolean done = attach(sticks, side, mask | bit, nextLen, failed);\n        if (done) {\n            return true;\n        }\n        if (used == 0) {\n            break;\n        }\n    }\n    failed.add(mask);\n    return false;\n}
+lc=473
+slug=matchsticks-to-square
+difficulty=2
+case=1 1 2 2 2 => true
+case=3 3 3 3 4 => false
+case=1 1 1 1 => true
+case=1 2 3 => false
+case=1 1 1 9 => false
+case=5 5 5 5 4 4 4 4 3 3 3 3 => true
+case=2 2 2 2 2 2 => false
+case=1 2 2 3 3 4 4 5 => true
+case=[] => false
+run=int[] sticks = in.ints(); in.check(0 <= sticks.length && sticks.length <= 15, "sticks 长度应在 0 到 15 之间。"); for (int item : sticks) {     in.check(1 <= item && item <= 1000000, "sticks 每个值应在 1 至 1000000 之间。"); } return s.makesquare(sticks);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean makesquare(int[] sticks) { // 按已用集合记忆化搜索。从长到短尝试把未使用的火柴接到当前边。达到目标边长就从零开始拼下一条边。把已用火柴编码为位集合，记住无法完成的集合，避免不同摆放次序造成的重复搜索。
+        //< if (__view.branchEvent()) { __view.begin("").lane("sticks", ARRAY, sticks).show().quiz("开始时 sticks 的长度是多少？", sticks.length, "先从输入确认 sticks 的范围，首个下标为 0。").step(START, "按已用集合记忆化搜索。从长到短尝试把未使用的火柴接到当前边。达到目标边长就从零开始拼下一条边。把已用火柴编码为位集合，记住无法完成的集合，避免不同摆放次序造成的重复搜索。"); } if (__view.branchEvent()) { __view.begin("").lane("sticks", ARRAY, sticks).show().quiz("当前条件成立吗？（是/否）", sticks.length < 4, "若 sticks 的长度 < 4，则返回假。").step(COMPARE, "若 sticks 的长度 < 4，则返回假。" + "  " + "条件 = " + TraceBuilder.print(sticks.length < 4)); }
+        if (sticks.length < 4) { // 若 sticks 的长度 < 4，则返回假。
+            //< __view.begin("").lane("sticks", ARRAY, sticks).show().step(RETURN_FUNCTION, "sticks 的长度 < 4，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote());
+            return false; // sticks 的长度 < 4，直接返回假，不再执行后面的步骤。
+        }
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> if (__view.branchEvent()) { __view.begin("total").lane("sticks", ARRAY, sticks).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total)); }
+        for (int length : sticks) { // 依次读取 sticks 中的元素，当前元素记为 length。
+        //> if (__view.branchEvent()) { __view.begin("").lane("sticks", ARRAY, sticks).scalar("total", total).scalar("length", length).show().step(READ, "依次读取 sticks 中的元素，当前元素记为 length。" + "  " + "length = " + TraceBuilder.print(length)); }
+            total += length; // 把本轮的 length 累加到 total，保留之前的贡献。
+            //> if (__view.branchEvent()) { __view.begin("total").lane("sticks", ARRAY, sticks).scalar("total", total).scalar("length", length).show().quiz("这一步 total 的值是多少？", total, "把本轮的 length 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 length 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total)); }
+        }
+        //< if (__view.branchEvent()) { __view.begin("").lane("sticks", ARRAY, sticks).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", total % 4 != 0, "若 total mod 4 不等于 0，则返回假。").step(COMPARE, "若 total mod 4 不等于 0，则返回假。" + "  " + "条件 = " + TraceBuilder.print(total % 4 != 0)); }
+        if (total % 4 != 0) { // 若 total mod 4 不等于 0，则返回假。
+            //< __view.begin("").lane("sticks", ARRAY, sticks).scalar("total", total).show().step(RETURN_FUNCTION, "total mod 4 不等于 0，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote());
+            return false; // total mod 4 不等于 0，直接返回假，不再执行后面的步骤。
+        }
+        int side = total / 4; // 将 total 除以 4 的整数商存入 side。
+        //> if (__view.branchEvent()) { __view.begin("side").lane("sticks", ARRAY, sticks).scalar("total", total).scalar("side", side).show().quiz("这一步 side 的值是多少？", side, "将 total 除以 4 的整数商存入 side。").step(UPDATE_VARIABLE, "将 total 除以 4 的整数商存入 side。" + "  " + "side = " + TraceBuilder.print(side)); }
+        Arrays.sort(sticks); // 将 sticks 排序，使后续步骤可以按序处理。
+        //> if (__view.branchEvent()) { __view.begin("sticks").lane("sticks", ARRAY, sticks).scalar("total", total).scalar("side", side).show().step(WRITE, "将 sticks 排序，使后续步骤可以按序处理。"); }
+        //< if (__view.branchEvent()) { __view.begin("").lane("sticks", ARRAY, sticks).scalar("total", total).scalar("side", side).show().quiz("当前条件成立吗？（是/否）", sticks[sticks.length - 1] > side, "若 sticks[sticks 的长度-1] > side，则返回假。").step(COMPARE, "若 sticks[sticks 的长度-1] > side，则返回假。" + "  " + "条件 = " + TraceBuilder.print(sticks[sticks.length - 1] > side)); }
+        if (sticks[sticks.length - 1] > side) { // 若 sticks[sticks 的长度-1] > side，则返回假。
+            //< __view.begin("").lane("sticks", ARRAY, sticks).scalar("total", total).scalar("side", side).show().step(RETURN_FUNCTION, "sticks[sticks 的长度-1] > side，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote());
+            return false; // sticks[sticks 的长度-1] > side，直接返回假，不再执行后面的步骤。
+        }
+        Set<Integer> failed = new LinkedHashSet<>(); // 准备 failed，保存已出现的不同值。
+        //> if (__view.branchEvent()) { __view.begin("failed").lane("sticks", ARRAY, sticks).scalar("total", total).scalar("side", side).lane("failed", HASH, failed).show().step(UPDATE_VARIABLE, "准备 failed，保存已出现的不同值。"); }
+        boolean ok = attach(sticks, side, 0, 0, failed); // 调用 attach，把本次返回值存到 ok，供后面的步骤使用。
+        //> if (__view.branchEvent()) { __view.begin("ok").lane("sticks", ARRAY, sticks).scalar("total", total).scalar("side", side).lane("failed", HASH, failed).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 attach，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok)); }
+        //< __view.begin("").lane("sticks", ARRAY, sticks).scalar("total", total).scalar("side", side).lane("failed", HASH, failed).scalar("ok", ok).show().step(RETURN_FUNCTION, "本次调用的结果是 ok，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(ok) + __view.branchNote());
+        return ok; // 本次调用的结果是 ok，将它交给调用方。
+    }
+
+    private boolean attach(int[] sticks, int side, int mask, int used, Set<Integer> failed) { // 调用 attach，这一层使用独立的参数 sticks, side, mask, used, failed。
+        //< if (__view.branchStart()) { t.tree().enter("attach", String.valueOf(side) + ", " + String.valueOf(mask) + ", " + String.valueOf(used)); __view.begin("").lane("sticks", ARRAY, sticks).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).show().step(ENTER_FUNCTION, "处理 attach 对应的子问题。"); } if (__view.branchEvent()) { __view.begin("").lane("sticks", ARRAY, sticks).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).show().quiz("当前条件成立吗？（是/否）", mask == (1 << sticks.length) - 1, "若 mask 等于 (1 左移 sticks 的长度)-1，则返回真。").step(COMPARE, "若 mask 等于 (1 左移 sticks 的长度)-1，则返回真。" + "  " + "条件 = " + TraceBuilder.print(mask == (1 << sticks.length) - 1)); }
+        if (mask == (1 << sticks.length) - 1) { // 若 mask 等于 (1 左移 sticks 的长度)-1，则返回真。
+            //< if (__view.branchEnd()) { __view.begin("").lane("sticks", ARRAY, sticks).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).show().leave(true).step(RETURN_FUNCTION, "mask 等于 (1 左移 sticks 的长度)-1，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true) + __view.branchNote()); }
+            return true; // mask 等于 (1 左移 sticks 的长度)-1，直接返回真，不再执行后面的步骤。
+        }
+        //< if (__view.branchEvent()) { __view.begin("").lane("sticks", ARRAY, sticks).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).show().quiz("当前条件成立吗？（是/否）", failed.contains(mask), "若 failed 中有 mask，则返回假。").step(COMPARE, "若 failed 中有 mask，则返回假。" + "  " + "条件 = " + TraceBuilder.print(failed.contains(mask))); }
+        if (failed.contains(mask)) { // 若 failed 中有 mask，则返回假。
+            //< if (__view.branchEnd()) { __view.begin("").lane("sticks", ARRAY, sticks).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).show().leave(false).step(RETURN_FUNCTION, "failed 中有 mask，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote()); }
+            return false; // failed 中有 mask，直接返回假，不再执行后面的步骤。
+        }
+        int previous = -1; // 令 previous 取值 -1。
+        //> if (__view.branchEvent()) { __view.begin("previous").lane("sticks", ARRAY, sticks).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).scalar("previous", previous).show().quiz("这一步 previous 的值是多少？", previous, "令 previous 取值 -1。").step(UPDATE_VARIABLE, "令 previous 取值 -1。" + "  " + "previous = " + TraceBuilder.print(previous)); }
+        for (int i = sticks.length - 1; i > -1; --i) { // 从 sticks 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> if (__view.branchEvent()) { __view.begin("").lane("sticks", ARRAY, sticks, "i", i).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).scalar("previous", previous).scalar("i", i).show().step(READ, "从 sticks 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i)); }
+            int bit = 1 << i; // 将 1 左移 i 位，得到只有这一位为 1 的掩码 bit。
+            //> if (__view.branchEvent()) { __view.begin("bit").lane("sticks", ARRAY, sticks, "i", i).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).scalar("previous", previous).scalar("i", i).scalar("bit", bit).show().quiz("这一步 bit 的值是多少？", bit, "将 1 左移 i 位，得到只有这一位为 1 的掩码 bit。").step(UPDATE_VARIABLE, "将 1 左移 i 位，得到只有这一位为 1 的掩码 bit。" + "  " + "bit = " + TraceBuilder.print(bit)); }
+            boolean skipStick = (mask & bit) != 0 || sticks[i] == previous || used + sticks[i] > side; // 跳过已用的火柴、同长重复尝试和会让边长超标的火柴。
+            //> if (__view.branchEvent()) { __view.begin("skipStick").lane("sticks", ARRAY, sticks, "i", i).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).scalar("previous", previous).scalar("i", i).scalar("bit", bit).scalar("skipStick", skipStick).show().quiz("这一步 skipStick 成立吗？（是/否）", skipStick, "跳过已用的火柴、同长重复尝试和会让边长超标的火柴。").step(UPDATE_VARIABLE, "跳过已用的火柴、同长重复尝试和会让边长超标的火柴。" + "  " + "skipStick = " + TraceBuilder.print(skipStick)); }
+            //< if (__view.branchEvent()) { __view.begin("").lane("sticks", ARRAY, sticks, "i", i).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).scalar("previous", previous).scalar("i", i).scalar("bit", bit).scalar("skipStick", skipStick).show().quiz("当前条件成立吗？（是/否）", skipStick, "若 skipStick 为真，则跳过本轮剩余操作。").step(COMPARE, "若 skipStick 为真，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(skipStick)); }
+            if (skipStick) { // 若 skipStick 为真，则跳过本轮剩余操作。
+                //< if (__view.branchEvent()) { __view.begin("").lane("sticks", ARRAY, sticks, "i", i).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).scalar("previous", previous).scalar("i", i).scalar("bit", bit).scalar("skipStick", skipStick).show().step(PRUNE, "skipStick 为真，从下一轮继续，不处理本轮余下的语句。"); }
+                continue; // skipStick 为真，从下一轮继续，不处理本轮余下的语句。
+            }
+            previous = sticks[i]; // 读取 sticks[i]，把这个位置的值保存到 previous。
+            //> if (__view.branchEvent()) { __view.begin("previous").lane("sticks", ARRAY, sticks, "i", i).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).scalar("previous", previous).scalar("i", i).scalar("bit", bit).scalar("skipStick", skipStick).show().quiz("这一步 previous 的值是多少？", previous, "读取 sticks[i]，把这个位置的值保存到 previous。").step(UPDATE_VARIABLE, "读取 sticks[i]，把这个位置的值保存到 previous。" + "  " + "previous = " + TraceBuilder.print(previous)); }
+            int nextLen = (used + sticks[i]) % side; // 求 used+sticks[i] 除以 side 的余数，存入 nextLen。
+            //> if (__view.branchEvent()) { __view.begin("nextLen").lane("sticks", ARRAY, sticks, "i", i).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).scalar("previous", previous).scalar("i", i).scalar("bit", bit).scalar("skipStick", skipStick).scalar("nextLen", nextLen).show().quiz("这一步 nextLen 的值是多少？", nextLen, "求 used+sticks[i] 除以 side 的余数，存入 nextLen。").step(UPDATE_VARIABLE, "求 used+sticks[i] 除以 side 的余数，存入 nextLen。" + "  " + "nextLen = " + TraceBuilder.print(nextLen)); }
+            boolean done = attach(sticks, side, mask | bit, nextLen, failed); // 调用 attach，把本次返回值存到 done，供后面的步骤使用。
+            //> if (__view.branchEvent()) { __view.begin("done").lane("sticks", ARRAY, sticks, "i", i).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).scalar("previous", previous).scalar("i", i).scalar("bit", bit).scalar("skipStick", skipStick).scalar("nextLen", nextLen).scalar("done", done).show().step(UPDATE_VARIABLE, "调用 attach，把本次返回值存到 done，供后面的步骤使用。" + "  " + "done = " + TraceBuilder.print(done)); }
+            //< if (__view.branchEvent()) { __view.begin("").lane("sticks", ARRAY, sticks, "i", i).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).scalar("previous", previous).scalar("i", i).scalar("bit", bit).scalar("skipStick", skipStick).scalar("nextLen", nextLen).scalar("done", done).show().quiz("当前条件成立吗？（是/否）", done, "若 done 为真，则返回真。").step(COMPARE, "若 done 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(done)); }
+            if (done) { // 若 done 为真，则返回真。
+                //< if (__view.branchEnd()) { __view.begin("").lane("sticks", ARRAY, sticks, "i", i).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).scalar("previous", previous).scalar("i", i).scalar("bit", bit).scalar("skipStick", skipStick).scalar("nextLen", nextLen).scalar("done", done).show().leave(true).step(RETURN_FUNCTION, "done 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true) + __view.branchNote()); }
+                return true; // done 为真，直接返回真，不再执行后面的步骤。
+            }
+            //< if (__view.branchEvent()) { __view.begin("").lane("sticks", ARRAY, sticks, "i", i).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).scalar("previous", previous).scalar("i", i).scalar("bit", bit).scalar("skipStick", skipStick).scalar("nextLen", nextLen).scalar("done", done).show().quiz("当前条件成立吗？（是/否）", used == 0, "若 used 等于 0，则结束当前循环。").step(COMPARE, "若 used 等于 0，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(used == 0)); }
+            if (used == 0) { // 若 used 等于 0，则结束当前循环。
+                //< if (__view.branchEvent()) { __view.begin("").lane("sticks", ARRAY, sticks, "i", i).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).scalar("previous", previous).scalar("i", i).scalar("bit", bit).scalar("skipStick", skipStick).scalar("nextLen", nextLen).scalar("done", done).show().step(PRUNE, "used 等于 0，结束最内层循环。"); }
+                break; // used 等于 0，结束最内层循环。
+            }
+        }
+        failed.add(mask); // 把 mask 加入集合 failed，重复值只计一次。
+        //> if (__view.branchEvent()) { __view.begin("failed").lane("sticks", ARRAY, sticks).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).scalar("previous", previous).show().step(INSERT, "把 mask 加入集合 failed，重复值只计一次。"); }
+        //< if (__view.branchEnd()) { __view.begin("").lane("sticks", ARRAY, sticks).scalar("side", side).scalar("mask", mask).scalar("used", used).lane("failed", HASH, failed).scalar("previous", previous).show().leave(false).step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote()); }
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

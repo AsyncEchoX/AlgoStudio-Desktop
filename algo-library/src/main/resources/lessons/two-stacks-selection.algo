@@ -1,0 +1,71 @@
+name=双栈排序 · 逐轮选最大值沉底
+topics=栈队列与堆
+scene=在每轮寻找最大值后检查原栈底部，标出已经确定位置、后面不再参与扫描的数。
+format=输入与输出都按栈顶到栈底的顺序给出，空栈写 []。动画中栈的末尾是栈顶。
+pre=每一轮只在尚未排好的元素中找最大值。把它留在底部后，下一轮参与搜索的范围会少一个元素。
+idea=把原栈底部作为已经排好的部分。每轮扫描其余元素，把最大值暂存在变量中，其他项送入辅助栈。先把最大值放回，再把辅助栈倒回，缩小一格范围。
+proof=一轮后未排序区中最大的一个元素被放到已排区上方。它不大于之前已经放好的值，因此栈底到栈顶逐轮形成非递增顺序。
+vars=remain 是还未排好的项数，best 记录本轮最大值，saved 暂存扫描过的项，归位后缩小待处理范围。
+invariant=一轮后未排序区中最大的一个元素被放到已排区上方。
+time=O(n²)。每轮搬运未排序的部分。
+space=O(n)。一个辅助栈与一个候选值。
+boundary=至多 24 个有符号整数，允许负数和重复值。输入输出只展示栈的逻辑顺序，排序过程只可再借用一个栈。
+mistakes=本轮只处理顶部还未归位的元素，不能把底部已排好的部分再次拿出来。多个最大值每轮只固定一个。
+pitch=我每次从未排序部分选出最大值，暂时借辅助栈移开其他元素，再让这个值沉到已排序段上面。每轮固定一个最终位置。
+template=public void sortStack(List<Integer> stack) {\n    List<Integer> saved = new ArrayList<>();\n    int remain = stack.size();\n    while (remain > 1) {\n        int best = stack.getLast();\n        stack.removeLast();\n        for (int i = 1; i < remain; ++i) {\n            int value = stack.getLast();\n            stack.removeLast();\n            if (value > best) {\n                saved.add(best);\n                best = value;\n            } else {\n                saved.add(value);\n            }\n        }\n        stack.add(best);\n        while (saved.size() > 0) {\n            stack.add(saved.getLast());\n            saved.removeLast();\n        }\n        remain -= 1;\n    }\n    return;\n}
+lc=305
+slug=sort-of-stacks-lcci
+difficulty=2
+case=3 1 4 2 => [1, 2, 3, 4]
+case=1 2 3 => [1, 2, 3]
+case=4 3 2 1 => [1, 2, 3, 4]
+case=2 2 2 => [2, 2, 2]
+case=[] => []
+case=3 -1 0 -1 => [-1, -1, 0, 3]
+run=List<Integer> stack=new ArrayList<>(); for (int vIn:in.ints()) stack.add(vIn); Collections.reverse(stack); in.check(0 <= stack.size() && stack.size() <= 24, "stack 长度应在 0 到 24 之间。"); for (int item : stack) {     in.check(-2147483648L <= item && item <= 2147483647, "stack 每个值应在 -2147483648 至 2147483647 之间。"); } s.sortStack(stack); Collections.reverse(stack); return stack;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public void sortStack(List<Integer> stack) { // 逐轮选最大值沉底。把原栈底部作为已经排好的部分。每轮扫描其余元素，把最大值暂存在变量中，其他项送入辅助栈。先把最大值放回，再把辅助栈倒回，缩小一格范围。
+        //< __view.begin("").lane("stack", STACK, stack).show().quiz("开始时 stack 的长度是多少？", stack.size(), "先从输入确认 stack 的范围，首个下标为 0。").step(START, "逐轮选最大值沉底。把原栈底部作为已经排好的部分。每轮扫描其余元素，把最大值暂存在变量中，其他项送入辅助栈。先把最大值放回，再把辅助栈倒回，缩小一格范围。");
+        List<Integer> saved = new ArrayList<>(); // 建立空的 saved，按加入顺序保存元素。
+        //> __view.begin("saved").lane("stack", STACK, stack).lane("saved", STACK, saved).show().step(UPDATE_VARIABLE, "建立空的 saved，按加入顺序保存元素。");
+        int remain = stack.size(); // 用 remain 记录 stack 的长度，后面可直接判断是否越界。
+        //> __view.begin("remain").lane("stack", STACK, stack).lane("saved", STACK, saved).scalar("remain", remain).show().quiz("这一步 remain 的值是多少？", remain, "用 remain 记录 stack 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 remain 记录 stack 的长度，后面可直接判断是否越界。" + "  " + "remain = " + TraceBuilder.print(remain));
+        while (remain > 1) { // 只要 remain > 1，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("stack", STACK, stack).lane("saved", STACK, saved).scalar("remain", remain).show().step(ENTER_LOOP, "只要 remain > 1，就继续循环。每轮开始前重新判断。");
+            int best = stack.getLast(); // 读取 stack 的末项，把这个位置的值保存到 best。
+            //> __view.begin("best").lane("stack", STACK, stack).lane("saved", STACK, saved).scalar("remain", remain).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "读取 stack 的末项，把这个位置的值保存到 best。").step(UPDATE_VARIABLE, "读取 stack 的末项，把这个位置的值保存到 best。" + "  " + "best = " + TraceBuilder.print(best));
+            stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+            //> __view.begin("stack").lane("stack", STACK, stack).lane("saved", STACK, saved).scalar("remain", remain).scalar("best", best).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+            for (int i = 1; i < remain; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, remain)。
+            //> __view.begin("").lane("stack", STACK, stack, "i", i).lane("saved", STACK, saved).scalar("remain", remain).scalar("best", best).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, remain)。" + "  " + "i = " + TraceBuilder.print(i));
+                int value = stack.getLast(); // 读取 stack 的末项，把这个位置的值保存到 value。
+                //> __view.begin("value").lane("stack", STACK, stack, "i", i).lane("saved", STACK, saved).scalar("remain", remain).scalar("best", best).scalar("i", i).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "读取 stack 的末项，把这个位置的值保存到 value。").step(UPDATE_VARIABLE, "读取 stack 的末项，把这个位置的值保存到 value。" + "  " + "value = " + TraceBuilder.print(value));
+                stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                //> __view.begin("stack").lane("stack", STACK, stack, "i", i).lane("saved", STACK, saved).scalar("remain", remain).scalar("best", best).scalar("i", i).scalar("value", value).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+                //< __view.begin("").lane("stack", STACK, stack, "i", i).lane("saved", STACK, saved).scalar("remain", remain).scalar("best", best).scalar("i", i).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value > best, "若 value > best，则把 best 加入 saved。").step(COMPARE, "若 value > best，则把 best 加入 saved。" + "  " + "条件 = " + TraceBuilder.print(value > best));
+                if (value > best) { // 若 value > best，则把 best 加入 saved。
+                    saved.add(best); // 把 best 追加到 saved 的末尾。
+                    //> __view.begin("saved").lane("stack", STACK, stack, "i", i).lane("saved", STACK, saved).scalar("remain", remain).scalar("best", best).scalar("i", i).scalar("value", value).show().step(PUSH, "把 best 追加到 saved 的末尾。");
+                    best = value; // 用当前候选 value 更新 best。
+                    //> __view.begin("best").lane("stack", STACK, stack, "i", i).lane("saved", STACK, saved).scalar("remain", remain).scalar("best", best).scalar("i", i).scalar("value", value).show().quiz("这一步 best 的值是多少？", best, "用当前候选 value 更新 best。").step(UPDATE_VARIABLE, "用当前候选 value 更新 best。" + "  " + "best = " + TraceBuilder.print(best));
+                } else { // 条件不成立，处理另一种情况。
+                    saved.add(value); // 把 value 追加到 saved 的末尾。
+                    //> __view.begin("saved").lane("stack", STACK, stack, "i", i).lane("saved", STACK, saved).scalar("remain", remain).scalar("best", best).scalar("i", i).scalar("value", value).show().step(PUSH, "把 value 追加到 saved 的末尾。");
+                }
+            }
+            stack.add(best); // 把 best 压到 stack 末端，保留之前的元素。
+            //> __view.begin("stack").lane("stack", STACK, stack).lane("saved", STACK, saved).scalar("remain", remain).scalar("best", best).show().step(PUSH, "把 best 压到 stack 末端，保留之前的元素。");
+            while (saved.size() > 0) { // 只要 saved 非空，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("stack", STACK, stack).lane("saved", STACK, saved).scalar("remain", remain).scalar("best", best).show().step(ENTER_LOOP, "只要 saved 非空，就继续循环。每轮开始前重新判断。");
+                stack.add(saved.getLast()); // 把 saved 的末项压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").lane("stack", STACK, stack).lane("saved", STACK, saved).scalar("remain", remain).scalar("best", best).show().step(PUSH, "把 saved 的末项压到 stack 末端，保留之前的元素。");
+                saved.removeLast(); // 移除 saved 的最后一项，之前的顺序保持不变。
+                //> __view.begin("saved").lane("stack", STACK, stack).lane("saved", STACK, saved).scalar("remain", remain).scalar("best", best).show().step(POP, "移除 saved 的最后一项，之前的顺序保持不变。");
+            }
+            remain -= 1; // 将 remain 减少 1。
+            //> __view.begin("remain").lane("stack", STACK, stack).lane("saved", STACK, saved).scalar("remain", remain).scalar("best", best).show().quiz("这一步 remain 的值是多少？", remain, "将 remain 减少 1。").step(UPDATE_VARIABLE, "将 remain 减少 1。" + "  " + "remain = " + TraceBuilder.print(remain));
+        }
+        //< __view.begin("").lane("stack", STACK, stack).lane("saved", STACK, saved).scalar("remain", remain).show().step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

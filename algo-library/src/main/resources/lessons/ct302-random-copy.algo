@@ -1,0 +1,80 @@
+name=复杂链表的复制 · 哈希表映射旧节点到副本
+topics=链表
+difficulty=2
+lc=154
+slug=fu-za-lian-biao-de-fu-zhi-lcof
+scene=让两个不同节点的随机指针指向同一个目标，检查副本建立后这两条边是否仍会共用一个新节点。
+format=第一行是节点值，第二行是同长度的 random 目标下标，−1 表示 null。最多 24 个节点，输出副本的 [值, random 下标] 列表。
+pre=对象引用、深拷贝、哈希映射。
+idea=为每个旧节点建一个对应的新节点。第一遍只复制值并建立旧到新的映射，第二遍再通过映射转换 next 和 random，不必沿 random 方向遍历。
+proof=任何非空引用的目标都在原链的节点集合内。第一遍结束后每个目标都有唯一副本，第二遍为每条边换成对应的新端点，因而保留图结构且所有引用都留在副本中。
+vars=copies 以旧节点为键、对应副本为值。p 遍历原链，q 是 p 的副本。原链接若为空，转换后的链接也必须为空。
+invariant=完成第一遍后原链与副本之间一一对应；第二遍处理完的每个副本，其两条引用都已正确映射。
+time=期望 O(n)。沿 next 走两遍，每个节点只需常数次哈希表操作。
+space=O(n)。映射保存 n 对引用，输出本身还需 n 个新对象。
+boundary=允许 random 指向自己、指向尚未遍历到的节点，或多点指向同一目标。空链的副本也为空。
+mistakes=不要用 val 作键，重复值会压掉独立对象。把 q.random 直接赋成 p.random 会使新链指回旧对象。
+pitch=我先只分配副本，再统一翻译引用，连前向引用和环也能处理。两条链没有共享对象，任一边都能在映射下对应。
+template=public Node copyRandomList(Node head) {\n    Map<Node, Node> map = new IdentityHashMap<>();\n    for (Node p = head; p != null; p = p.next) map.put(p, new Node(p.val));\n    for (Node p = head; p != null; p = p.next) {\n        Node q = map.get(p);\n        q.next = map.get(p.next);\n        q.random = map.get(p.random);\n    }\n    return map.get(head);\n}\n\nstatic class Node {\n    int val;\n    Node next, random;\n    Node(int x) { val = x; }\n}\n\nNode create(int[] values, int[] random) {\n    Node[] a = new Node[values.length];\n    for (int i = 0; i < a.length; i++) a[i] = new Node(values[i]);\n    for (int i = 0; i < a.length; i++) {\n        if (i + 1 < a.length) a[i].next = a[i+1];\n        if (random[i] >= 0) a[i].random = a[random[i]];\n    }\n    return a.length == 0 ? null : a[0];\n}\n\nList<List<Integer>> encode(Node head) {\n    Map<Node, Integer> pos = new IdentityHashMap<>();\n    for (Node p = head; p != null; p = p.next) pos.put(p, pos.size());\n    List<List<Integer>> out = new ArrayList<>();\n    for (Node p = head; p != null; p = p.next)\n        out.add(List.of(p.val, pos.getOrDefault(p.random, -1)));\n    return out;\n}
+case=7 13 11 10 1|-1 0 4 2 0 => [[7, -1], [13, 0], [11, 4], [10, 2], [1, 0]]
+case=1|0 => [[1, 0]]
+case=[]|[] => []
+case=5 5|1 0 => [[5, 1], [5, 0]]
+run=int[] a=in.ints(), r=in.ints(); in.check(a.length==r.length&&a.length<=24,"两行需等长，且最多 24 项"); for(int x:r) in.range(x,-1,a.length-1); return s.encode(s.copyRandomList(s.create(a,r)));
+%%
+    public Node copyRandomList(Node head) { // 两遍遍历实现深拷贝
+        Map<Node, Node> copies = new IdentityHashMap<>(); // 键按对象身份比较
+        //> for(Node a=head;a!=null;a=a.next) original.add(a);
+        //> t.network(draw("原链",original,head)).network(draw("副本",cloned,null)).step(START,"先建所有副本，再处理任意方向的 random。上下两行的 @ 编号分别属于独立对象。","节点数",original.size());
+        for (Node p = head; p != null; p = p.next) { // 第一遍只沿 next
+            copies.put(p, new Node(p.val)); // 只复制值，暂不接边
+            //> cloned.add(copies.get(p)); t.network(draw("原链",original,p)).network(draw("副本",cloned,copies.get(p))).step(INSERT,"原链 @"+original.indexOf(p)+" 有了独立副本，值为 "+p.val+"。","p","原链 @"+original.indexOf(p),"映射大小",copies.size());
+        }
+        for (Node p = head; p != null; p = p.next) { // 所有潜在目标都已有副本
+            Node q = copies.get(p); // 取得对应对象
+            //> t.network(draw("原链",original,p)).network(draw("副本",cloned,q)).step(READ,"找到原链 @"+original.indexOf(p)+" 对应的副本。","p","原链 @"+original.indexOf(p),"q","副本 @"+cloned.indexOf(q));
+            q.next = copies.get(p.next); // 后继也必须来自新链
+            //> t.network(draw("副本",cloned,q)).var("q.next",where(q.next)).step(UPDATE_EDGE,"翻译 next，目标是 "+where(q.next)+"。");
+            q.random = copies.get(p.random); // 任意方向的引用同样通过映射转换
+            //> t.network(draw("副本",cloned,q)).var("q.random",where(q.random)).quiz("副本 random 指向哪个下标？空引用填 -1。",cloned.indexOf(q.random),"原链和副本按下标一一对应，空引用仍为空。").step(UPDATE_EDGE,"映射 random 到 "+where(q.random)+"，不会指回旧链。");
+        }
+        //< t.network(draw("原链",original,null)).network(draw("副本",cloned,copies.get(head))).step(RETURN_FUNCTION,"全部边都只连接副本对象，返回新表头。");
+        return copies.get(head); // 原头为空则返回 null
+    }
+
+    static class Node { // 每个节点含普通后继和随机引用
+        int val; // 数据值
+        Node next, random; // 两个引用独立
+        Node(int val) { this.val = val; } // 默认两个引用都为空
+    }
+
+    Node create(int[] values, int[] random) { // 输入适配
+        Node[] a = new Node[values.length]; // 下标和输入一致
+        for (int i = 0; i < a.length; i++) a[i] = new Node(values[i]); // 先建所有原节点
+        for (int i = 0; i < a.length; i++) { // 按下标连接
+            if (i + 1 < a.length) a[i].next = a[i+1]; // 串成顺序链
+            if (random[i] >= 0) a[i].random = a[random[i]]; // −1 表示不连接随机目标
+        }
+        return a.length == 0 ? null : a[0]; // 交回首节点
+    }
+
+    List<List<Integer>> encode(Node head) { // 输出副本的拓扑
+        Map<Node, Integer> pos = new IdentityHashMap<>(); // 只登记返回链的节点
+        for (Node p = head; p != null; p = p.next) pos.put(p, pos.size()); // 按 next 编号
+        List<List<Integer>> rows = new ArrayList<>(); // 一项一对
+        for (Node p = head; p != null; p = p.next) { // 依次提取值和目标
+            rows.add(List.of(p.val, p.random == null ? -1 : pos.get(p.random))); // 非空目标必须在副本中
+        }
+        return rows; // 保留每一项的 random 信息
+    }
+    //> private final List<Node> original = new ArrayList<>(), cloned = new ArrayList<>();
+    //> private String where(Node p) { return p==null?"null":"副本 @"+cloned.indexOf(p); }
+    //> private Network draw(String name, List<Node> items, Node cur) {
+    //>     List<Vertex> vs=new ArrayList<>(); List<Edge> es=new ArrayList<>();
+    //>     for(int i=0;i<items.size();i++) {
+    //>         Node p=items.get(i); vs.add(new Vertex(i,""+p.val,p==cur?ACTIVE:NORMAL));
+    //>         if(p.next!=null) es.add(new Edge(i,items.indexOf(p.next),"next",true,p==cur?ACTIVE:NORMAL));
+    //>         if(p.random!=null) es.add(new Edge(i,items.indexOf(p.random),"random",true,p==cur?ACTIVE:Mark.PATH));
+    //>     }
+    //>     return new Network(name,LIST,vs,es,Map.of());
+    //> }

@@ -1,0 +1,64 @@
+name=查找常用字符 · 逐词求字母频次下界
+topics=哈希表,字符串
+scene=让同一个字母在三个单词中分别出现三次、一次和两次，观察最终应留下几份。
+format=一行输入空格分开的非空单词，至少一个。返回由单字符字符串组成的列表，允许同一项重复。
+pre=如果三个单词中 e 的次数分别为 2、1、3，全部单词共同拥有的 e 只能取一份。对每个字母都取最小频次。
+idea=用第一个单词建立公共频率，再分别统计后续单词的频率，把每个字母的公共次数更新为较小的一项。最后按频率展开输出。
+proof=同一字母可以在所有单词中同时取出的最多份数，就是它在各单词中出现次数的最小值。逐轮取最小，最终各项正好达到这个上限。
+vars=freq 针对当前单词重新计数，common 保留每个字母在所有已读单词中的最少次数，result 按次数输出。
+invariant=同一字母可以在所有单词中同时取出的最多份数，就是它在各单词中出现次数的最小值。
+time=O(L+26n)。L 为总字母数，n 为单词数。
+space=O(1)。额外保留两张固定大小的字母表。
+boundary=单词个数为 1 至 10，每个长度为 1 至 20，字符只使用小写英文字母。结果按字母表顺序输出。
+mistakes=不同字母要独立比较，频次为零时也不能跳过比较。只取集合交集会丢掉各字母的重复次数。
+pitch=一个字母能在所有单词中共同取出的次数由最少的那一个决定。我逐词缩小各字母的可用份数，再按剩余数量展开结果。
+template=public List<String> commonChars(String[] words) {\n    int[] common = new int[26];\n    for (char ch : words[0].toCharArray()) {\n        common[(int) ch - (int) ('a')] += 1;\n    }\n    for (int i = 1; i < words.length; ++i) {\n        int[] freq = new int[26];\n        for (char ch : words[i].toCharArray()) {\n            freq[(int) ch - (int) ('a')] += 1;\n        }\n        for (int j = 0; j < 26; ++j) {\n            common[j] = Math.min(common[j], freq[j]);\n        }\n    }\n    List<String> result = new ArrayList<>();\n    for (int code = 0; code < 26; ++code) {\n        for (int j = 0; j < common[code]; ++j) {\n            result.add(String.valueOf((char) ((int) ('a') + code)));\n        }\n    }\n    return result;\n}
+lc=1002
+slug=find-common-characters
+difficulty=1
+case=bella label roller => [e, l, l]
+case=cool lock cook => [c, o]
+case=abc def => []
+case=banana => [a, a, a, b, n, n]
+case=aaa aa a => [a]
+case=abb ab bba => [a, b]
+run=String[] words = in.words(); in.check(1 <= words.length && words.length <= 10, "请输入 1 至 10 个单词。"); for (String wordIn : words) {     in.check(1 <= wordIn.length() && wordIn.length() <= 20, "单词的长度在 1 至 20 之间。");     for (char chIn : wordIn.toCharArray()) {         in.check('a' <= chIn && chIn <= 'z', "单词只含小写英文字母。");     } } return s.commonChars(words);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> commonChars(String[] words) { // 逐词求字母频次下界。用第一个单词建立公共频率，再分别统计后续单词的频率，把每个字母的公共次数更新为较小的一项。最后按频率展开输出。
+        //< __view.begin("").lane("words", ARRAY, words).show().quiz("开始时 words 的长度是多少？", words.length, "先从输入确认 words 的范围，首个下标为 0。").step(START, "逐词求字母频次下界。用第一个单词建立公共频率，再分别统计后续单词的频率，把每个字母的公共次数更新为较小的一项。最后按频率展开输出。");
+        int[] common = new int[26]; // 为 common 分配 26 个位置，初值均为 0。
+        //> __view.begin("common").lane("words", ARRAY, words).lane("common", ARRAY, common).show().step(UPDATE_VARIABLE, "为 common 分配 26 个位置，初值均为 0。");
+        for (char ch : words[0].toCharArray()) { // 依次读取 words[0] 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("words", ARRAY, words, "0", 0).lane("common", ARRAY, common).scalar("ch", ch).show().step(READ, "依次读取 words[0] 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            common[(int) ch - (int) ('a')] += 1; // 把 common[ch 的编码-“a” 的编码] 的计数加 1。
+            //> __view.begin("common").lane("words", ARRAY, words).lane("common", ARRAY, common).scalar("ch", ch).show().step(WRITE, "把 common[ch 的编码-“a” 的编码] 的计数加 1。");
+        }
+        for (int i = 1; i < words.length; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, words 的长度)。
+        //> __view.begin("").lane("words", ARRAY, words, "i", i).lane("common", ARRAY, common).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, words 的长度)。" + "  " + "i = " + TraceBuilder.print(i));
+            int[] freq = new int[26]; // 为 freq 分配 26 个位置，初值均为 0。
+            //> __view.begin("freq").lane("words", ARRAY, words, "i", i).lane("common", ARRAY, common).scalar("i", i).lane("freq", ARRAY, freq).show().step(UPDATE_VARIABLE, "为 freq 分配 26 个位置，初值均为 0。");
+            for (char ch : words[i].toCharArray()) { // 依次读取 words[i] 中的元素，当前元素记为 ch。
+            //> __view.begin("").lane("words", ARRAY, words, "i", i).lane("common", ARRAY, common).scalar("i", i).lane("freq", ARRAY, freq).scalar("ch", ch).show().step(READ, "依次读取 words[i] 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+                freq[(int) ch - (int) ('a')] += 1; // 把 freq[ch 的编码-“a” 的编码] 的计数加 1。
+                //> __view.begin("freq").lane("words", ARRAY, words, "i", i).lane("common", ARRAY, common).scalar("i", i).lane("freq", ARRAY, freq).scalar("ch", ch).show().step(WRITE, "把 freq[ch 的编码-“a” 的编码] 的计数加 1。");
+            }
+            for (int j = 0; j < 26; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, 26)。
+            //> __view.begin("").lane("words", ARRAY, words, "i", i, "j", j).lane("common", ARRAY, common).scalar("i", i).lane("freq", ARRAY, freq).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, 26)。" + "  " + "j = " + TraceBuilder.print(j));
+                common[j] = Math.min(common[j], freq[j]); // 将 common[j] 与 freq[j] 比较，让 common[j] 保留较小值。
+                //> __view.begin("common").lane("words", ARRAY, words, "i", i, "j", j).lane("common", ARRAY, common, "j", j).scalar("i", i).lane("freq", ARRAY, freq, "j", j).scalar("j", j).show().quiz("这一步 common[j] 会变成多少？", common[j], "将 common[j] 与 freq[j] 比较，让 common[j] 保留较小值。").step(WRITE, "将 common[j] 与 freq[j] 比较，让 common[j] 保留较小值。" + "  " + "common[j] = " + TraceBuilder.print(common[j]));
+            }
+        }
+        List<String> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("words", ARRAY, words).lane("common", ARRAY, common).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (int code = 0; code < 26; ++code) { // code 从 0 开始逐一递增，取值范围是 [0, 26)。
+        //> __view.begin("").lane("words", ARRAY, words).lane("common", ARRAY, common).lane("result", RESULT, result).scalar("code", code).show().step(READ, "code 从 0 开始逐一递增，取值范围是 [0, 26)。" + "  " + "code = " + TraceBuilder.print(code));
+            for (int j = 0; j < common[code]; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, common[code])。
+            //> __view.begin("").lane("words", ARRAY, words, "j", j).lane("common", ARRAY, common, "code", code).lane("result", RESULT, result).scalar("code", code).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, common[code])。" + "  " + "j = " + TraceBuilder.print(j));
+                result.add(String.valueOf((char) ((int) ('a') + code))); // 将编码为 “a” 的编码+code 的字符的文本形式追加到结果 result 的末尾。
+                //> __view.begin("result").lane("words", ARRAY, words, "j", j).lane("common", ARRAY, common).lane("result", RESULT, result).scalar("code", code).scalar("j", j).show().step(WRITE, "将编码为 “a” 的编码+code 的字符的文本形式追加到结果 result 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("words", ARRAY, words).lane("common", ARRAY, common).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

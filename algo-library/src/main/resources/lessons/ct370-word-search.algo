@@ -1,0 +1,96 @@
+name=矩阵中的路径 · 字母频次剪枝与原地回溯
+topics=递归与回溯,图论
+difficulty=2
+lc=129
+slug=ju-zhen-zhong-de-lu-jing-lcof
+scene=先让目标词缺一种字母，再让字母齐全却无法连接，比较两种情况分别在哪一步被排除。
+format=第一行是字符网格，每行之间用空格隔开，例如 ABCE SFCS ADEE，空网格写 []。第二行给目标串。网格最多 5 × 5，目标最多 7 个英文字母。输出能否沿上下左右相邻且不重复的格子拼出目标。
+pre=二维数组边界、图的深度优先遍历、局部访问标记。字母区分大小写。
+idea=先清点字母总量，网格里缺少任何一个所需字符都可以直接失败。再从每个与首字符相同的格子出发。当前字符匹配后先把格子标为占用，再枚举四邻中既未占用又能匹配下一字符的格子。只要一条路径成功就逐层返回。
+proof=任意合法拼写都从某个首字母格开始，每一步只能走向四个相邻且未被本路径使用的格子。DFS 恰好枚举这些合法延伸，因此搜索不到时可以确定不存在。恢复标记保证别的起点也能自由使用同一格。
+vars=r、c 是当前坐标，k 是已匹配到的目标下标，used 只标记本条路径，found 表示是否从此处拼出了剩余后缀。
+invariant=调用 dfs(r,c,k) 时格子尚未占用且等于 word[k]，之前已占用 k 个不重复格子。无论成功还是失败，返回时都把 used 恢复为进入时的状态。
+time=设 R、C 是网格行列数，L 是目标长度。起点最多 R·C 个，第一次有 4 个方向，之后回头路被占用，每步至多 3 个有效延伸，故最坏 O(R·C·3ᴸ + L)。
+space=O(R·C + L)。布尔网格记录占用情况，递归深度不超过目标长度。各层共享同一份网格。
+boundary=约定空串始终可拼出。非空串遇到空网格直接失败。目标长度超过总格数时无解。重复字符特别多时路径数会快速增长，演示会合并无效方向的检查，只在实际进入下一格的边上展开。
+mistakes=不能像普通图遍历一样永久标记。字母可能从另一个方向再次被需要。即使某条路径成功也应恢复标记，避免给调用者留下副作用。
+pitch=我把单词下标作为搜索深度，四邻作为合法转移，布尔数组确保路径简单。返回前还原占用状态，起点依次尝试，一旦匹配完整单词就停止。
+template=public boolean exist(char[][] board, String word) {\n    if (word.isEmpty()) return true;\n    if (board.length == 0) return false;\n    boolean[][] used = new boolean[board.length][board[0].length];\n    for (int r = 0; r < board.length; r++)\n        for (int c = 0; c < board[0].length; c++)\n            if (board[r][c] == word.charAt(0)\n                && dfs(board, word, used, r, c, 0)) return true;\n    return false;\n}\nprivate final int[] dir = {-1, 0, 1, 0, -1};\nprivate boolean dfs(char[][] a, String s, boolean[][] used, int r, int c, int k) {\n    used[r][c] = true;\n    boolean ok = k + 1 == s.length();\n    for (int d = 0; d < 4 && !ok; d++) {\n        int x = r + dir[d], y = c + dir[d+1];\n        if (x < 0 || y < 0 || x >= a.length || y >= a[0].length) continue;\n        if (!used[x][y] && a[x][y] == s.charAt(k+1)) ok = dfs(a,s,used,x,y,k+1);\n    }\n    used[r][c] = false;\n    return ok;\n}
+case=ABCE SFCS ADEE|ABCCED => true
+case=ABCE SFCS ADEE|ABCB => false
+case=ABCE SFCS ADEE|ABFDES => false
+case=AAAAA AAAAA AAAAA AAAAA AAAAA|AAAAAAB => false
+case=AB CE|ABA => false
+case=A|A => true
+case=[]|A => false
+case=A|"" => true
+case=ABCE SFCS ADEE|SEE => true
+run=char[][] g = in.chars(); String word = in.line(); in.check(g.length <= 5 && (g.length == 0 || g[0].length <= 5) && word.matches("[a-zA-Z]{0,7}"), "网格最多 5 × 5，目标请用至多 7 个英文字母"); for (char[] r : g) in.check(new String(r).matches("[a-zA-Z]+"), "网格只接受英文字母"); return s.exist(g, word);
+%%
+    private final int[] dir = {-1, 0, 1, 0, -1}; // 相邻两项组成上、右、下、左四组偏移
+
+    public boolean exist(char[][] board, String word) { // 允许每个格子担任起点
+        //> t.tree().grid("字母",board,-1,-1).row("word",STRING,word).step(START,"寻找 "+word+"，只能沿上下左右移动，同一条路径不能重复用格子。","word",word,"行数",board.length);
+        if (word.isEmpty()) { // 空串无需访问格子
+            //< t.step(RETURN_FUNCTION,"空串可以用空路径拼出。");
+            return true; // 空路径匹配空串
+        }
+        if (board.length == 0 || word.length() > board.length * board[0].length) { // 数量也必须足够
+            //< t.step(RETURN_FUNCTION,"格子总数比单词短，无法在不重复的前提下拼出。");
+            return false; // 网格中可用格子不足
+        }
+        Map<Character, Integer> remaining = new HashMap<>(); // 字母总量是拼词的必要条件
+        for (char[] row : board) { // 先统计网格中的字符
+            for (char ch : row) remaining.merge(ch, 1, Integer::sum); // 每格至多用一次
+        }
+        //< t.step(READ,"先检查字母总量。若某个字符不够，任何路线都不可能成功。","库存",remaining,"word",word);
+        for (int i = 0; i < word.length(); i++) { // 逐一扣除目标需要的字母
+            char ch = word.charAt(i); // 这是字符统计，与实际走法无关
+            int left = remaining.getOrDefault(ch, 0) - 1; // 假设已分配这一格
+            if (left < 0) { // 连数量都不足，不必继续搜索
+                //< t.use("word").focus(i).step(RETURN_FUNCTION,"网格中的 "+ch+" 不够使用，每格只能用一次，因此一定失败。","i",i,"ch",ch,"可用",0);
+                return false; // 任何路径都需要一个不存在的字符
+            }
+            remaining.put(ch, left); // 不改变网格，只减少预检库存
+            //> t.use("word").focus(i).step(UPDATE_VARIABLE,"预留字符 "+ch+" 后还剩 "+left+" 个。数量足够不代表位置一定连通。","i",i,"ch",ch,"left",left);
+        }
+        boolean[][] used = new boolean[board.length][board[0].length]; // 只描述当前搜索路径
+        for (int r = 0; r < board.length; r++) { // 逐行试起点
+            for (int c = 0; c < board[0].length; c++) { // 当前列
+                //< t.grid("字母",board,r,c).use("word").focus(0).step(COMPARE,"检查格子 ("+r+", "+c+") 的 "+board[r][c]+" 是否匹配首字符 "+word.charAt(0)+"。","r",r,"c",c);
+                if (board[r][c] == word.charAt(0) && dfs(board, word, used, r, c, 0)) { // 短路求值
+                    //< t.grid("字母",board,-1,-1).path(solution).use("word").focus().range(0,word.length()).step(RETURN_FUNCTION,"找到了完整路径。标记已恢复，图中保留本次成功的路线。","word",word,"结果",true);
+                    return true; // 任一合法起点成功就能确认存在
+                }
+            }
+        }
+        //< t.grid("字母",board,-1,-1).use("word").focus().step(RETURN_FUNCTION,"所有可行起点都已试过，没有匹配路径。","word",word,"结果",false);
+        return false; // 所有路径都失败才确认不存在
+    }
+
+    private boolean dfs(char[][] a, String s, boolean[][] used, int r, int c, int k) { // 当前格已匹配 s[k]
+        //> t.enter("dfs",r+","+c+"·"+k).grid("字母",a,r,c).path(route()).use("word").focus(k).range(0,k+1).step(ENTER_FUNCTION,"格子 ("+r+", "+c+") 匹配第 "+(k+1)+" 个字母 "+a[r][c]+"。","r",r,"c",c,"k",k);
+        used[r][c] = true; // 当前路径锁住这个格子
+        //> route.add(r*a[0].length+c);
+        //> t.grid("字母",a,r,c).path(route()).var("used[r][c]",true).step(VISIT_NODE,"先标记占用，再看后续字符，防止绕回同一格。");
+        boolean found = k + 1 == s.length(); // 最后一个字符匹配即成功
+        //> if(found) solution = route();
+        //> t.var("found",found).quiz("已经拼完全部字符了吗？（是/否）",found,"已匹配 "+(k+1)+" 个，目标长度是 "+s.length()+"。").step(COMPARE,found?"最后一位已匹配，开始逐层返回。":"下一位需要 "+s.charAt(k+1)+"，按四邻顺序寻找。");
+        for (int d = 0; d < 4 && !found; d++) { // 成功后不再试其他方向
+            int x = r + dir[d], y = c + dir[d + 1]; // 计算邻居坐标
+            if (x < 0 || x >= a.length || y < 0 || y >= a[0].length) continue; // 先判断边界
+            //< t.count(used[x][y] || a[x][y]!=s.charAt(k+1) ? 1 : 0, used[x][y] ? 1 : 2);
+            if (!used[x][y] && a[x][y] == s.charAt(k + 1)) { // 不复用且下一字符匹配
+                //> t.grid("字母",a,x,y,r*a[0].length+c).path(route()).use("word").focus(k+1).step(COMPARE,"邻格 ("+x+", "+y+") 尚未占用，而且匹配下一字符 "+a[x][y]+"，继续深入。","r",r,"c",c,"k",k,"x",x,"y",y,"used[x][y]",used[x][y]);
+                found = dfs(a, s, used, x, y, k + 1); // 递归处理下一位置
+            }
+        }
+        used[r][c] = false; // 成功或失败都要复原占用标记
+        //> route.removeLast();
+        //> t.grid("字母",a,r,c).path(route()).use("word").focus(k).range(0,k).step(BACKTRACK,"释放 ("+r+", "+c+")。"+(found?"已有完整解，继续返回。":"四邻中没有能完成目标的路径，别的分支仍可使用该格。"),"r",r,"c",c,"k",k,"found",found,"used[r][c]",false);
+        //< t.leave(found).step(RETURN_FUNCTION,"该分支返回 "+found+"。");
+        return found; // 把本分支的结果交给上一格
+    }
+    //> private final List<Integer> route = new ArrayList<>();
+    //> private int[] solution = new int[0];
+    //> private int[] route() { return route.stream().mapToInt(Integer::intValue).toArray(); }

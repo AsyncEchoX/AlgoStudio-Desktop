@@ -1,0 +1,60 @@
+name=跳跃游戏 II · 逐点松弛最少跳数
+topics=贪心
+scene=选一个能从多个位置跳到的落点，记录它的最少跳数在哪几轮发生变化。
+format=一行非负整数，每项为最多可跳的步数。起点为下标 0，目标为末尾。原题保证可达，本课扩展为不可达返回 −1，空数组也返回 −1。
+pre=从位置 0 到位置 2 若可直接跳到，所需步数是 1。再从 2 出发更新能到达的位置，每条跳跃边都增加一步。
+idea=按下标正序处理，把到达当前点的最少跳数加一，尝试更新每一个能直接到达的点。
+proof=所有边指向更大的下标。处理一个点时所有前驱都已经更新过它，因此其跳数不会再减小。
+vars=i 是当前出发点，last 限制能到达的最远位置，j 枚举落点，dp 保存各位置已知的最少跳数。
+invariant=所有边指向更大的下标。
+time=O(n²)。每个位置尝试所有可达后继。
+space=O(n)。记录每个位置的跳数。
+boundary=一行输入至多 128 个整数，每项为 0～10⁹。在值为 0 的位置不能再前进。空数组 [] 返回 -1，只有一个元素时返回 0。
+mistakes=把不可达标记设为比可能步数更大的 n，遇到它就跳过。
+pitch=跳跃只能向前，所以处理一个位置时，所有可能的前驱都已处理。我用当前最少跳数加一更新每个可达后继，代价取决于要尝试的跳跃总数。
+template=public int jump(int[] nums) {\n    int n = nums.length;\n    if (n == 0) {\n        return -1;\n    }\n    int[] dp = new int[n];\n    Arrays.fill(dp, n);\n    dp[0] = 0;\n    for (int i = 0; i < n; ++i) {\n        if (dp[i] == n) {\n            continue;\n        }\n        int last = i + Math.min(nums[i], n - 1 - i);\n        for (int j = i + 1; j < last + 1; ++j) {\n            dp[j] = Math.min(dp[j], dp[i] + 1);\n        }\n    }\n    return dp[n - 1] == n ? -1 : dp[n - 1];\n}
+lc=45
+slug=jump-game-ii
+difficulty=2
+case=2 3 1 1 4 => 2
+case=3 2 1 0 4 => -1
+case=0 => 0
+case=1 1 1 => 2
+case=[] => -1
+case=9 0 => 1
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 128, "nums 长度应在 0 到 128 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 1000000000, "nums 每个值应在 0 至 1000000000 之间。"); } return s.jump(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int jump(int[] nums) { // 逐点松弛最少跳数。按下标正序处理，把到达当前点的最少跳数加一，尝试更新每一个能直接到达的点。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "逐点松弛最少跳数。按下标正序处理，把到达当前点的最少跳数加一，尝试更新每一个能直接到达的点。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", n == 0, "若 n 等于 0，则返回 -1。").step(COMPARE, "若 n 等于 0，则返回 -1。" + "  " + "条件 = " + TraceBuilder.print(n == 0));
+        if (n == 0) { // 若 n 等于 0，则返回 -1。
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).show().step(RETURN_FUNCTION, "n 等于 0，直接返回 -1，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(-1));
+            return -1; // n 等于 0，直接返回 -1，不再执行后面的步骤。
+        }
+        int[] dp = new int[n]; // 为 dp 分配 n 个位置，初值均为 0。
+        //> __view.begin("dp").lane("nums", ARRAY, nums).scalar("n", n).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "为 dp 分配 n 个位置，初值均为 0。");
+        Arrays.fill(dp, n); // 统一设置 dp 的起始值。
+        //> __view.begin("dp").lane("nums", ARRAY, nums).scalar("n", n).lane("dp", DP, dp).show().step(WRITE, "统一设置 dp 的起始值。");
+        dp[0] = 0; // 把状态 dp[0] 的值设为 0，作为后续转移的依据。
+        //> __view.begin("dp").lane("nums", ARRAY, nums).scalar("n", n).lane("dp", DP, dp, "0", 0).show().quiz("这一步 dp[0] 会变成多少？", dp[0], "把状态 dp[0] 的值设为 0，作为后续转移的依据。").step(UPDATE_DP, "把状态 dp[0] 的值设为 0，作为后续转移的依据。" + "  " + "dp[0] = " + TraceBuilder.print(dp[0]));
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", dp[i] == n, "若 dp[i] 等于 n，则跳过本轮剩余操作。").step(COMPARE, "若 dp[i] 等于 n，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(dp[i] == n));
+            if (dp[i] == n) { // 若 dp[i] 等于 n，则跳过本轮剩余操作。
+                //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).show().step(PRUNE, "dp[i] 等于 n，从下一轮继续，不处理本轮余下的语句。");
+                continue; // dp[i] 等于 n，从下一轮继续，不处理本轮余下的语句。
+            }
+            int last = i + Math.min(nums[i], n - 1 - i); // 先限制步幅，避免下标越界。
+            //> __view.begin("last").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("last", last).show().quiz("这一步 last 的值是多少？", last, "先限制步幅，避免下标越界。").step(UPDATE_VARIABLE, "先限制步幅，避免下标越界。" + "  " + "last = " + TraceBuilder.print(last));
+            for (int j = i + 1; j < last + 1; ++j) { // j 从 i+1 开始逐一递增，取值范围是 [i+1, last+1)。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("last", last).scalar("j", j).show().step(READ, "j 从 i+1 开始逐一递增，取值范围是 [i+1, last+1)。" + "  " + "j = " + TraceBuilder.print(j));
+                dp[j] = Math.min(dp[j], dp[i] + 1); // 用候选转移 dp[i]+1 更新 dp[j]，只有更小时才改写。
+                //> __view.begin("dp").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("n", n).lane("dp", DP, dp, "j", j, "i", i).scalar("i", i).scalar("last", last).scalar("j", j).show().quiz("这一步 dp[j] 会变成多少？", dp[j], "用候选转移 dp[i]+1 更新 dp[j]，只有更小时才改写。").step(UPDATE_DP, "用候选转移 dp[i]+1 更新 dp[j]，只有更小时才改写。" + "  " + "dp[j] = " + TraceBuilder.print(dp[j]));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("dp", DP, dp, "n - 1", n - 1).show().step(RETURN_FUNCTION, "若 dp[n-1] 等于 n 就返回 -1，否则返回 dp[n-1]。" + "  " + "返回值 = " + TraceBuilder.print(dp[n - 1] == n ? -1 : dp[n - 1]));
+        return dp[n - 1] == n ? -1 : dp[n - 1]; // 若 dp[n-1] 等于 n 就返回 -1，否则返回 dp[n-1]。
+    }

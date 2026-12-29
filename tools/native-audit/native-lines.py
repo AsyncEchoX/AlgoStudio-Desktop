@@ -15,6 +15,8 @@ parser.add_argument("--zip",type=Path,default=here.parents[1]/"dist/AlgoStudio-E
 parser.add_argument("--work",type=Path,default=here.parents[1]/"build")
 parser.add_argument("--index",type=Path,help="Optional index produced by FrameIndex from the same version")
 parser.add_argument("--batch",type=int,default=21)
+parser.add_argument("--debug-timeout",type=int,default=10800,
+                    help="Maximum seconds for JDI or GDB per batch, including large recursive inputs")
 parser.add_argument("--language",choices=["cpp","java","python"],default="cpp")
 parser.add_argument("--only",help="Comma-separated lesson IDs")
 args=parser.parse_args()
@@ -24,6 +26,8 @@ java=app/'runtime/bin/java.exe'
 args.work.mkdir(parents=True,exist_ok=True)
 root=Path(tempfile.mkdtemp(prefix="native-lines-",dir=args.work.resolve()))
 print("Reports",root,flush=True)
+if args.debug_timeout <= 0:
+    raise ValueError("Choose a positive timeout in seconds")
 if not 1 <= args.batch <= 60:
     raise ValueError("Choose a batch size between 1 and 60")
 def alias_for(path):
@@ -58,7 +62,7 @@ else:
     jars=os.pathsep.join(str(f) for f in (app/'app').glob('*.jar'))
     invoke([java,'-m','jdk.compiler/com.sun.tools.javac.Main','-encoding','UTF-8','-cp',jars,'-d',root,here/'FrameIndex.java'],root)
     subset=[args.only] if args.only else []
-    invoke([java,'-Dalgostudio.cpp.home='+str(home),'-Dalgostudio.cpp.runner='+str(home/'algostudio-lessons.exe'),'-cp',str(root)+os.pathsep+jars,'FrameIndex',index,*subset],root,900)
+    invoke([java,'-Xmx768m','-XX:ActiveProcessorCount=3','-Dalgostudio.cpp.home='+str(home),'-Dalgostudio.cpp.runner='+str(home/'algostudio-lessons.exe'),'-cp',str(root)+os.pathsep+jars,'FrameIndex',index,*subset],root,5400)
 frames=defaultdict(list)
 cases=defaultdict(list)
 for line in index.read_text('utf8').splitlines():
@@ -94,7 +98,7 @@ def java_batch(z,d,ids):
         (d/f).write_text('\n'.join(content)+'\n',encoding='utf8')
     invoke([java,'-m','jdk.compiler/com.sun.tools.javac.Main','-g','-encoding','UTF-8',
             '--add-modules','jdk.jdi','-d','.','@sources.txt'],d)
-    invoke([java,'--add-modules=jdk.jdi','-cp','.','JavaLines'],d,540)
+    invoke([java,'--add-modules=jdk.jdi','-cp','.','JavaLines'],d,args.debug_timeout)
     return read_native(d)
 
 def cpp_batch(z,d,ids):
@@ -127,7 +131,7 @@ def cpp_batch(z,d,ids):
             '-finput-charset=UTF-8','-fexec-charset=UTF-8','-O0','-g','-gdwarf-4','-fno-omit-frame-pointer','-fno-inline','-gstatement-frontiers',
             '-fmax-errors=5','main.cpp','-o','audit.exe'],d)
     invoke([home/'bin/gdb.exe','--nx','--quiet','--batch','--data-directory='+str(home/'share/gdb').replace('\\','/'),
-            '-x','lines.gdb','audit.exe'],d,360)
+            '-x','lines.gdb','audit.exe'],d,args.debug_timeout)
     if (d/'answers.txt').read_bytes()!=('\n'.join(answers)+'\n').encode('utf8'):
         raise ValueError("Output mismatch in "+d.name)
     return read_native(d)
@@ -158,12 +162,51 @@ def read_native(d):
         actual[k].append(int(n))
     return actual
 
+def large_alignment(a,b):
+    """Reconstruct one optimal alignment without a len(a) by len(b) matrix.
+
+    An input such as the 9-queen search can visit hundreds of thousands of
+    instructions. Keep one LCS row in a bitset (its adjacent differences are
+    0 or 1) and split the longer trace using Hirschberg's algorithm.
+    """
+    def lengths(steps,observed):
+        masks={}
+        for i,x in enumerate(steps):
+            masks[x]=masks.get(x,0)|(1<<i)
+        bits=0
+        for x in observed:
+            matches=masks.get(x,0)|bits
+            bits=matches & ~(matches - ((bits<<1)|1))
+        raw=bits.to_bytes((len(steps)+7)//8,'little')
+        row=[0]
+        for i in range(len(steps)):
+            row.append(row[-1]+((raw[i//8]>>(i%8))&1))
+        return row
+    def split(start,stop,lo,hi):
+        if start==stop:return []
+        if lo==hi:return list(range(start,stop))
+        if stop-start==1:
+            return [] if a[start] in b[lo:hi] else [start]
+        if hi-lo==1:
+            at=next((k for k in range(start,stop) if a[k]==b[lo]),None)
+            return [k for k in range(start,stop) if k!=at]
+        mid=(lo+hi)//2
+        part=a[start:stop]
+        left=lengths(part,b[lo:mid])
+        right=lengths(part[::-1],reversed(b[mid:hi]))
+        offset=max(range(len(part)+1),key=lambda j:left[j]+right[len(part)-j])
+        del left,right,part
+        return split(start,start+offset,lo,mid)+split(start+offset,stop,mid,hi)
+    return split(0,len(a),0,len(b))
+
 def align(a,b):
     # Exact ordered subsequence is the passing condition. Count exceptions for diagnosis.
     n=len(a);m=len(b); i=0
     for x in b:
         if i<n and x==a[i]:i+=1
     if i==n:return []
+    if n*m > 500_000:
+        return large_alignment(a,b)
     dp=[[0]*(m+1) for _ in range(n+1)]
     for i in range(n-1,-1,-1):
         for j in range(m-1,-1,-1):

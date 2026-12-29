@@ -1,0 +1,60 @@
+name=最大连续1的个数 III · 零计数前缀和与二分
+topics=滑动窗口
+scene=找到零计数连续不变的一段，观察二分为何要取满足条件的最早位置。
+format=第一行输入二进制数组，第二行给出可用次数 k，输出最大连续长度。
+pre=在前缀表中记录零的累计个数。固定右端时，左端向右移动只会让区间里的零减少或保持不变。
+idea=构造非递减的零计数前缀和。固定右端后，寻找前缀计数至少等于当前前缀减 k 的最早左端。
+proof=半开区间中的零数等于两端前缀计数之差。前缀单调，满足预算的左端构成连续后缀，找最小下标即可。
+vars=prefix 保存零的前缀计数，end 固定结束位置，mid 在二分中试探满足零数限制的最早起点。
+invariant=半开区间中的零数等于两端前缀计数之差。
+time=O(n log n)。每个窗口右端二分一次。
+space=O(n)。保存前缀中零的个数。
+boundary=最多 80 个二进制数字，k 在 0 到数组长度之间。允许不使用全部修改次数，也允许空数组。
+mistakes=前缀数组要保留下标 0 对应的空前缀。窗口采用右端不含的表示，所以长度是 end−left。
+pitch=区间内的零数等于两个前缀计数之差。固定右端后，左端计数只需达到一个下限，我在非递减前缀表上找最早满足的位置。
+template=public int longestOnes(int[] nums, int k) {\n    int[] prefix = new int[nums.length + 1];\n    int best = 0;\n    for (int end = 1; end < nums.length + 1; ++end) {\n        prefix[end] = prefix[end - 1] + 1 - nums[end - 1];\n        int left = 0;\n        int right = end;\n        while (left < right) {\n            int mid = (left + right) / 2;\n            if (prefix[mid] < prefix[end] - k) {\n                left = mid + 1;\n            } else {\n                right = mid;\n            }\n        }\n        best = Math.max(best, end - left);\n    }\n    return best;\n}
+lc=1004
+slug=max-consecutive-ones-iii
+difficulty=2
+case=1 1 1 0 0 0 1 1 1 1 0|2 => 6
+case=0 0 0|0 => 0
+case=1 0 1|0 => 1
+case=0 0 1 1 0|1 => 3
+case=[]|0 => 0
+case=1 1 1|3 => 3
+run=int[] nums = in.ints(); int k = in.num(); in.check(0 <= nums.length && nums.length <= 80, "nums 长度应在 0 到 80 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 1, "nums 每个值应在 0 至 1 之间。"); } in.check(0 <= k && k <= nums.length, "可改次数不能超过数组长度。"); return s.longestOnes(nums, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int longestOnes(int[] nums, int k) { // 零计数前缀和与二分。构造非递减的零计数前缀和。固定右端后，寻找前缀计数至少等于当前前缀减 k 的最早左端。
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "零计数前缀和与二分。构造非递减的零计数前缀和。固定右端后，寻找前缀计数至少等于当前前缀减 k 的最早左端。");
+        int[] prefix = new int[nums.length + 1]; // 为 prefix 分配 nums 的长度+1 个位置，初值均为 0。
+        //> __view.begin("prefix").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("prefix", ARRAY, prefix).show().step(UPDATE_VARIABLE, "为 prefix 分配 nums 的长度+1 个位置，初值均为 0。");
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int end = 1; end < nums.length + 1; ++end) { // end 从 1 开始逐一递增，取值范围是 [1, nums 的长度+1)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "end", end).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("best", best).scalar("end", end).show().step(READ, "end 从 1 开始逐一递增，取值范围是 [1, nums 的长度+1)。" + "  " + "end = " + TraceBuilder.print(end));
+            prefix[end] = prefix[end - 1] + 1 - nums[end - 1]; // 计算 prefix[end-1]+1-nums[end-1]，将结果写回 prefix[end]。
+            //> __view.begin("prefix").lane("nums", ARRAY, nums, "end - 1", end - 1, "k", k, "end", end).scalar("k", k).lane("prefix", ARRAY, prefix, "end", end, "end - 1", end - 1).scalar("best", best).scalar("end", end).show().quiz("这一步 prefix[end] 会变成多少？", prefix[end], "计算 prefix[end-1]+1-nums[end-1]，将结果写回 prefix[end]。").step(WRITE, "计算 prefix[end-1]+1-nums[end-1]，将结果写回 prefix[end]。" + "  " + "prefix[end] = " + TraceBuilder.print(prefix[end]));
+            int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+            //> __view.begin("left").lane("nums", ARRAY, nums, "k", k, "end", end, "left", left).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("best", best).scalar("end", end).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+            int right = end; // 将 end 存入 right。
+            //> __view.begin("right").lane("nums", ARRAY, nums, "k", k, "end", end, "left", left, "right", right).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("best", best).scalar("end", end).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "将 end 存入 right。" + "  " + "right = " + TraceBuilder.print(right));
+            while (left < right) { // 只要 left < right，就计算新的中点，进一步缩小查找范围。
+            //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "end", end, "left", left, "right", right).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("best", best).scalar("end", end).scalar("left", left).scalar("right", right).show().step(ENTER_LOOP, "只要 left < right，就计算新的中点，进一步缩小查找范围。");
+                int mid = (left + right) / 2; // 将 left+right 整除 2 得到中点 mid。
+                //> __view.begin("mid").lane("nums", ARRAY, nums, "k", k, "end", end, "left", left, "right", right).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("best", best).scalar("end", end).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 left+right 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 left+right 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+                //< __view.begin("").lane("nums", ARRAY, nums, "k", k, "end", end, "left", left, "right", right).scalar("k", k).lane("prefix", ARRAY, prefix, "mid", mid, "end", end).scalar("best", best).scalar("end", end).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", prefix[mid] < prefix[end] - k, "若 prefix[mid] < prefix[end]-k，则排除中点及其左侧。").step(COMPARE, "若 prefix[mid] < prefix[end]-k，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(prefix[mid] < prefix[end] - k));
+                if (prefix[mid] < prefix[end] - k) { // 若 prefix[mid] < prefix[end]-k，则排除中点及其左侧。
+                    left = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                    //> __view.begin("left").lane("nums", ARRAY, nums, "k", k, "end", end, "left", left, "right", right).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("best", best).scalar("end", end).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "left = " + TraceBuilder.print(left));
+                } else { // 条件不成立，处理另一种情况。
+                    right = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                    //> __view.begin("right").lane("nums", ARRAY, nums, "k", k, "end", end, "left", left, "right", right).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("best", best).scalar("end", end).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "right = " + TraceBuilder.print(right));
+                }
+            }
+            best = Math.max(best, end - left); // 比较候选值 end-left 和之前的 best，只保留更大的值。
+            //> __view.begin("best").lane("nums", ARRAY, nums, "k", k, "end", end, "left", left, "right", right).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("best", best).scalar("end", end).scalar("left", left).scalar("right", right).show().quiz("这一步 best 的值是多少？", best, "比较候选值 end-left 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 end-left 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

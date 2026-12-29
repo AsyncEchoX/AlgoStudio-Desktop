@@ -1,0 +1,74 @@
+name=至少有K个重复字符的最长子串 · 用低频字母分治切段
+topics=滑动窗口
+scene=找出整段中出现次数最少的字符，检查切开后每段为什么还要重新计数。
+format=第一行输入小写字母串，第二行输入 k。输出最长满足条件的连续片段长度。
+pre=如果某字母在整段中都不足 k 次，任何包含它的子段也不足 k 次。可以从这些位置把问题切开。
+idea=统计区间内的全部频次。若一个字符出现不足 k 次，它不可能属于任何合法子串，于是沿这些位置切开，再搜索留下的片段。
+proof=子区间中的字符数不可能超过大区间中的计数。被切掉的字符在任何子区间内都无法达标，最优解一定完整位于某个剩余片段内。
+vars=start 与 end 限定当前区间，freq 找出次数不足的字符，left 记下下一段的起点，best 保留最长合法段。
+invariant=子区间中的字符数不可能超过大区间中的计数。
+time=O(nΣ)。每层去掉至少一种不合格的字母。
+space=O(Σ²)。递归每层各保留一份计数表。
+boundary=输入长度不超过 36，字母为 a 至 z，k 在 1 至 1000 之间。不能跳过子串中间的字符。
+mistakes=递归要重新统计子区间中的频次。若整段都达标，直接返回总长度，不能原样继续递归。
+pitch=一个字母如果在整段中都不够 k 次，在任何子串里也不会达标。我沿这些字母切开，合法答案一定完整落在其中一段里。
+template=public int longestSubstring(String text, int k) {\n    int best = splitRange(text, 0, text.length(), k);\n    return best;\n}\n\nprivate int splitRange(String text, int start, int end, int k) {\n    if (end - start < k) {\n        return 0;\n    }\n    int[] freq = new int[26];\n    for (int i = start; i < end; ++i) {\n        freq[text.charAt(i) - 'a'] += 1;\n    }\n    int left = start;\n    int best = 0;\n    for (int i = start; i < end; ++i) {\n        if (freq[text.charAt(i) - 'a'] < k) {\n            int length = splitRange(text, left, i, k);\n            best = Math.max(best, length);\n            left = i + 1;\n        }\n    }\n    if (left == start) {\n        return end - start;\n    }\n    int tail = splitRange(text, left, end, k);\n    return Math.max(best, tail);\n}
+lc=395
+slug=longest-substring-with-at-least-k-repeating-characters
+difficulty=2
+case=ababbc|2 => 5
+case=aaabb|3 => 3
+case=abcde|2 => 0
+case=a|1 => 1
+case=""|3 => 0
+case=bbaaacbd|3 => 3
+run=String text = in.line(); int k = in.num(); in.check(0 <= text.length() && text.length() <= 36, "text 长度应在 0 到 36 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(1 <= k && k <= 1000, "k 取值为 1 至 1000。"); return s.longestSubstring(text, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int longestSubstring(String text, int k) { // 用低频字母分治切段。统计区间内的全部频次。若一个字符出现不足 k 次，它不可能属于任何合法子串，于是沿这些位置切开，再搜索留下的片段。
+        //< __view.begin("").lane("text", STRING, text, "k", k).scalar("k", k).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "用低频字母分治切段。统计区间内的全部频次。若一个字符出现不足 k 次，它不可能属于任何合法子串，于是沿这些位置切开，再搜索留下的片段。");
+        int best = splitRange(text, 0, text.length(), k); // 调用 splitRange，把本次返回值存到 best，供后面的步骤使用。
+        //> __view.begin("best").lane("text", STRING, text, "k", k).scalar("k", k).scalar("best", best).show().step(UPDATE_VARIABLE, "调用 splitRange，把本次返回值存到 best，供后面的步骤使用。" + "  " + "best = " + TraceBuilder.print(best));
+        //< __view.begin("").lane("text", STRING, text, "k", k).scalar("k", k).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }
+
+    private int splitRange(String text, int start, int end, int k) { // 调用 splitRange，这一层使用独立的参数 text, start, end, k。
+        //< t.tree().enter("splitRange", String.valueOf(start) + ", " + String.valueOf(end) + ", " + String.valueOf(k)); __view.begin("").lane("text", STRING, text, "start", start, "end", end, "k", k).scalar("start", start).scalar("end", end).scalar("k", k).show().step(ENTER_FUNCTION, "处理 splitRange 对应的子问题。"); __view.begin("").lane("text", STRING, text, "start", start, "end", end, "k", k).scalar("start", start).scalar("end", end).scalar("k", k).show().quiz("当前条件成立吗？（是/否）", end - start < k, "若 end-start < k，则返回 0。").step(COMPARE, "若 end-start < k，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(end - start < k));
+        if (end - start < k) { // 若 end-start < k，则返回 0。
+            //< __view.begin("").lane("text", STRING, text, "start", start, "end", end, "k", k).scalar("start", start).scalar("end", end).scalar("k", k).show().leave(0).step(RETURN_FUNCTION, "end-start < k，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // end-start < k，直接返回 0，不再执行后面的步骤。
+        }
+        int[] freq = new int[26]; // 为 freq 分配 26 个位置，初值均为 0。
+        //> __view.begin("freq").lane("text", STRING, text, "start", start, "end", end, "k", k).scalar("start", start).scalar("end", end).scalar("k", k).lane("freq", ARRAY, freq).show().step(UPDATE_VARIABLE, "为 freq 分配 26 个位置，初值均为 0。");
+        for (int i = start; i < end; ++i) { // i 从 start 开始逐一递增，取值范围是 [start, end)。
+        //> __view.begin("").lane("text", STRING, text, "start", start, "end", end, "k", k, "i", i).scalar("start", start).scalar("end", end).scalar("k", k).lane("freq", ARRAY, freq).scalar("i", i).show().step(READ, "i 从 start 开始逐一递增，取值范围是 [start, end)。" + "  " + "i = " + TraceBuilder.print(i));
+            freq[text.charAt(i) - 'a'] += 1; // 把 freq[text[i] 的编码-“a” 的编码] 的计数加 1。
+            //> __view.begin("freq").lane("text", STRING, text, "i", i, "start", start, "end", end, "k", k).scalar("start", start).scalar("end", end).scalar("k", k).lane("freq", ARRAY, freq).scalar("i", i).show().quiz("这一步 freq[text[i] - 'a'] 会变成多少？", freq[text.charAt(i) - 'a'], "把 freq[text[i] 的编码-“a” 的编码] 的计数加 1。").step(WRITE, "把 freq[text[i] 的编码-“a” 的编码] 的计数加 1。" + "  " + "freq[text[i] - 'a'] = " + TraceBuilder.print(freq[text.charAt(i) - 'a']));
+        }
+        int left = start; // 将 start 存入 left。
+        //> __view.begin("left").lane("text", STRING, text, "start", start, "end", end, "k", k, "left", left).scalar("start", start).scalar("end", end).scalar("k", k).lane("freq", ARRAY, freq).scalar("left", left).show().step(MOVE_POINTER, "将 start 存入 left。" + "  " + "left = " + TraceBuilder.print(left));
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("text", STRING, text, "start", start, "end", end, "k", k, "left", left).scalar("start", start).scalar("end", end).scalar("k", k).lane("freq", ARRAY, freq).scalar("left", left).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int i = start; i < end; ++i) { // i 从 start 开始逐一递增，取值范围是 [start, end)。
+        //> __view.begin("").lane("text", STRING, text, "start", start, "end", end, "k", k, "left", left).scalar("start", start).scalar("end", end).scalar("k", k).lane("freq", ARRAY, freq).scalar("left", left).scalar("best", best).scalar("i", i).show().step(READ, "i 从 start 开始逐一递增，取值范围是 [start, end)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("text", STRING, text, "i", i, "start", start, "end", end, "k", k).scalar("start", start).scalar("end", end).scalar("k", k).lane("freq", ARRAY, freq).scalar("left", left).scalar("best", best).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", freq[text.charAt(i) - 'a'] < k, "判断 freq[text[i] 的编码-“a” 的编码] < k 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 freq[text[i] 的编码-“a” 的编码] < k 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(freq[text.charAt(i) - 'a'] < k));
+            if (freq[text.charAt(i) - 'a'] < k) { // 判断 freq[text[i] 的编码-“a” 的编码] < k 是否成立，决定是否进入这个分支。
+                int length = splitRange(text, left, i, k); // 调用 splitRange，把本次返回值存到 length，供后面的步骤使用。
+                //> __view.begin("length").lane("text", STRING, text, "start", start, "end", end, "k", k, "left", left).scalar("start", start).scalar("end", end).scalar("k", k).lane("freq", ARRAY, freq).scalar("left", left).scalar("best", best).scalar("i", i).scalar("length", length).show().step(UPDATE_VARIABLE, "调用 splitRange，把本次返回值存到 length，供后面的步骤使用。" + "  " + "length = " + TraceBuilder.print(length));
+                best = Math.max(best, length); // 比较候选值 length 和之前的 best，只保留更大的值。
+                //> __view.begin("best").lane("text", STRING, text, "start", start, "end", end, "k", k, "left", left).scalar("start", start).scalar("end", end).scalar("k", k).lane("freq", ARRAY, freq).scalar("left", left).scalar("best", best).scalar("i", i).scalar("length", length).show().quiz("这一步 best 的值是多少？", best, "比较候选值 length 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 length 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+                left = i + 1; // 用 i+1 计算新的 left。
+                //> __view.begin("left").lane("text", STRING, text, "start", start, "end", end, "k", k, "left", left).scalar("start", start).scalar("end", end).scalar("k", k).lane("freq", ARRAY, freq).scalar("left", left).scalar("best", best).scalar("i", i).scalar("length", length).show().step(MOVE_POINTER, "用 i+1 计算新的 left。" + "  " + "left = " + TraceBuilder.print(left));
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text, "start", start, "end", end, "k", k, "left", left).scalar("start", start).scalar("end", end).scalar("k", k).lane("freq", ARRAY, freq).scalar("left", left).scalar("best", best).show().quiz("当前条件成立吗？（是/否）", left == start, "若 left 等于 start，则返回 end-start。").step(COMPARE, "若 left 等于 start，则返回 end-start。" + "  " + "条件 = " + TraceBuilder.print(left == start));
+        if (left == start) { // 若 left 等于 start，则返回 end-start。
+            //< __view.begin("").lane("text", STRING, text, "start", start, "end", end, "k", k, "left", left).scalar("start", start).scalar("end", end).scalar("k", k).lane("freq", ARRAY, freq).scalar("left", left).scalar("best", best).show().leave(end - start).step(RETURN_FUNCTION, "计算 end-start，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(end - start));
+            return end - start; // 计算 end-start，将合并后的值返回给调用方。
+        }
+        int tail = splitRange(text, left, end, k); // 调用 splitRange，把本次返回值存到 tail，供后面的步骤使用。
+        //> __view.begin("tail").lane("text", STRING, text, "start", start, "end", end, "k", k, "left", left).scalar("start", start).scalar("end", end).scalar("k", k).lane("freq", ARRAY, freq).scalar("left", left).scalar("best", best).scalar("tail", tail).show().step(UPDATE_VARIABLE, "调用 splitRange，把本次返回值存到 tail，供后面的步骤使用。" + "  " + "tail = " + TraceBuilder.print(tail));
+        //< __view.begin("").lane("text", STRING, text, "start", start, "end", end, "k", k, "left", left).scalar("start", start).scalar("end", end).scalar("k", k).lane("freq", ARRAY, freq).scalar("left", left).scalar("best", best).scalar("tail", tail).show().leave(Math.max(best, tail)).step(RETURN_FUNCTION, "比较两种结果，返回较大值(best, tail)。" + "  " + "返回值 = " + TraceBuilder.print(Math.max(best, tail)));
+        return Math.max(best, tail); // 比较两种结果，返回较大值(best, tail)。
+    }

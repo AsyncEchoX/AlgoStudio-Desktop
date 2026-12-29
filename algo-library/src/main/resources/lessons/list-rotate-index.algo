@@ -1,0 +1,61 @@
+name=旋转链表 · 节点数组直接寻址
+topics=链表
+scene=给节点逐个编号，先计算新头的原下标，再核对哪两个后继需要改写。
+format=第一行链表节点值，第二行非负整数 k。输出旋转后从新头到尾的节点值。
+pre=把节点引用按原有次序放进数组。右移两位时，长度为 5 的链表将从下标 3 对应的节点开始。
+idea=按原始顺序把节点引用放入列表，利用下标直接取得切点的前后节点。
+proof=数组里的第 i 项就是原链第 i 个节点。切开前段并接到原尾后，即完成所需旋转。
+vars=nodes 中保留原节点的排列次序，n 表示长度，pos 定位旋转后的首项，前一项就是新尾。
+invariant=数组里的第 i 项就是原链第 i 个节点。
+time=O(n)。顺序收集节点。
+space=O(n)。保存节点引用。
+boundary=不超过 100 个节点，允许空链。k 在非负 32 位整数范围内，超过长度时允许绕多圈。
+mistakes=保存的是节点引用而非值，切点为零时不要再处理前驱。
+pitch=我把节点按原顺序存起来，确定旋转余数后就能直接取得切点两侧。这样定位很直观，代价是保存了一份节点引用数组。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode rotateRight(ListNode head, int k) {\n    List<ListNode> nodes = new ArrayList<>();\n    ListNode cur = head;\n    while (cur != null) {\n        nodes.add(cur);\n        cur = cur.next;\n    }\n    int n = nodes.size();\n    if (n == 0 || k % n == 0) {\n        return head;\n    }\n    int pos = n - k % n;\n    nodes.get(pos - 1).next = null;\n    nodes.get(n - 1).next = head;\n    return nodes.get(pos);\n}
+lc=61
+slug=rotate-list
+difficulty=2
+case=1 2 3 4 5|2 => [4, 5, 1, 2, 3]
+case=0 1 2|4 => [2, 0, 1]
+case=[]|8 => []
+case=8|7 => [8]
+case=1 2|0 => [1, 2]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } int k = in.num(); in.check(k >= 0, "移动次数应为非负整数。"); var nodeOut = s.rotateRight(head, k); List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode rotateRight(ListNode head, int k) { // 节点数组直接寻址。按原始顺序把节点引用放入列表，利用下标直接取得切点的前后节点。
+        //< __view.begin("").node("head", head).scalar("k", k).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "节点数组直接寻址。按原始顺序把节点引用放入列表，利用下标直接取得切点的前后节点。");
+        List<ListNode> nodes = new ArrayList<>(); // 建立空的 nodes，按加入顺序保存元素。
+        //> __view.begin("nodes").node("head", head).scalar("k", k).lane("nodes", ARRAY, nodes).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_VARIABLE, "建立空的 nodes，按加入顺序保存元素。");
+        ListNode cur = head; // 将 head 存入 cur。
+        //> __view.begin("cur").node("head", head).scalar("k", k).lane("nodes", ARRAY, nodes).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 head 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).scalar("k", k).lane("nodes", ARRAY, nodes).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+            nodes.add(cur); // 把 cur 追加到 nodes 的末尾。
+            //> __view.begin("nodes").node("head", head).scalar("k", k).lane("nodes", ARRAY, nodes).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "把 cur 追加到 nodes 的末尾。");
+            cur = cur.next; // 沿 next 连接移动，让 cur 指向原位置的后继节点。
+            //> __view.begin("cur").node("head", head).scalar("k", k).lane("nodes", ARRAY, nodes).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 cur 指向原位置的后继节点。" + "  " + "cur = " + TraceBuilder.print(cur));
+        }
+        int n = nodes.size(); // 用 n 记录 nodes 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").node("head", head).scalar("k", k).lane("nodes", ARRAY, nodes).node("cur", cur).scalar("n", n).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nodes 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nodes 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        //< __view.begin("").node("head", head).scalar("k", k).lane("nodes", ARRAY, nodes).node("cur", cur).scalar("n", n).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前条件成立吗？（是/否）", n == 0 || k % n == 0, "若 n 等于 0 或 k mod n 等于 0，则返回 head。").step(COMPARE, "若 n 等于 0 或 k mod n 等于 0，则返回 head。" + "  " + "条件 = " + TraceBuilder.print(n == 0 || k % n == 0));
+        if (n == 0 || k % n == 0) { // 若 n 等于 0 或 k mod n 等于 0，则返回 head。
+            //< __view.begin("").node("head", head).scalar("k", k).lane("nodes", ARRAY, nodes).node("cur", cur).scalar("n", n).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "n 等于 0 或 k mod n 等于 0，直接返回 head，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(head));
+            return head; // n 等于 0 或 k mod n 等于 0，直接返回 head，不再执行后面的步骤。
+        }
+        int pos = n - k % n; // 用 n-k mod n 计算新的 pos。
+        //> __view.begin("pos").node("head", head).scalar("k", k).lane("nodes", ARRAY, nodes).node("cur", cur).scalar("n", n).scalar("pos", pos).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "用 n-k mod n 计算新的 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+        nodes.get(pos - 1).next = null; // 断开 nodes[pos-1] 的后继连接。
+        //> __view.begin("nodes").node("head", head).scalar("k", k).lane("nodes", ARRAY, nodes, "pos - 1", pos - 1).node("cur", cur).scalar("n", n).scalar("pos", pos).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "断开 nodes[pos-1] 的后继连接。");
+        nodes.get(n - 1).next = head; // 将 nodes[n-1] 的后继指向 head。
+        //> __view.begin("nodes").node("head", head).scalar("k", k).lane("nodes", ARRAY, nodes, "n - 1", n - 1).node("cur", cur).scalar("n", n).scalar("pos", pos).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 nodes[n-1] 的后继指向 head。");
+        //< __view.begin("").node("head", head).scalar("k", k).lane("nodes", ARRAY, nodes, "pos", pos).node("cur", cur).scalar("n", n).scalar("pos", pos).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "读取 nodes[pos] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(nodes.get(pos)));
+        return nodes.get(pos); // 读取 nodes[pos] 作为这次调用的结果。
+    }

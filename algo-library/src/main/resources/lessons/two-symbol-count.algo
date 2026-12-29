@@ -1,0 +1,61 @@
+name=至多包含两个不同字符的最长子串 · 计数窗口移出第三种字符
+topics=滑动窗口,字符串
+scene=让第三种字符进入窗口，逐次观察左端移走字符，直到某一种的计数真正归零。
+format=一行输入文本，空串写 ""。输出符合条件的最大长度。
+pre=窗口内允许两种字符。第三种出现后，从左逐项移出，直到某个旧字符的计数完全归零。
+idea=窗口向右扩大，每次增加新字符的计数。当种类超过两种时，从左侧逐个移除字符，直到计数表只剩两种，再更新最长长度。
+proof=对固定右端，移出最少字符恢复合法时左边界最靠前，可以得到该右端的最长合法窗口。所有右端中的最大值就是答案。
+vars=freq 保存窗口内每种字符的次数，right 扩展后若出现第三种就从 left 移除 drop，best 记录最长长度。
+invariant=对固定右端，移出最少字符恢复合法时左边界最靠前，可以得到该右端的最长合法窗口。
+time=平均 O(n)，左右边界分别单向移动。
+space=O(1)。至多保留三种字符的频率。
+boundary=长度为 0 至 60 个 UTF-16 代码单元，可以输入中文。按 UTF-16 单元判断字符是否相同，大小写不同。
+mistakes=频次变成零时必须从表中删键，否则窗口无法恢复合法。窗口长度计入左右两个端点。
+pitch=我计算窗口里每个字符的出现次数，多于两种就收缩左端。恢复合法后，当前窗口就是以右端结尾的最长可行候选。
+template=public int lengthOfLongestSubstringTwoDistinct(String text) {\n    Map<Character, Integer> freq = new LinkedHashMap<>();\n    int left = 0;\n    int best = 0;\n    for (int right = 0; right < text.length(); ++right) {\n        char ch = text.charAt(right);\n        freq.put(ch, freq.getOrDefault(ch, 0) + 1);\n        while (freq.size() > 2) {\n            char drop = text.charAt(left);\n            freq.put(drop, freq.get(drop) - 1);\n            if (freq.get(drop) == 0) {\n                freq.remove(drop);\n            }\n            left += 1;\n        }\n        best = Math.max(best, right - left + 1);\n    }\n    return best;\n}
+lc=159
+slug=longest-substring-with-at-most-two-distinct-characters
+difficulty=2
+case=eceba => 3
+case=ccaabbb => 5
+case=aaaa => 4
+case="" => 0
+case=你好你世界 => 3
+case=ababcc => 4
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 60, "text 长度应在 0 到 60 之间。"); return s.lengthOfLongestSubstringTwoDistinct(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int lengthOfLongestSubstringTwoDistinct(String text) { // 计数窗口移出第三种字符。窗口向右扩大，每次增加新字符的计数。当种类超过两种时，从左侧逐个移除字符，直到计数表只剩两种，再更新最长长度。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "计数窗口移出第三种字符。窗口向右扩大，每次增加新字符的计数。当种类超过两种时，从左侧逐个移除字符，直到计数表只剩两种，再更新最长长度。");
+        Map<Character, Integer> freq = new LinkedHashMap<>(); // 建立空表 freq，按键查询和更新对应的统计值。
+        //> __view.begin("freq").lane("text", STRING, text).lane("freq", HASH, freq).show().step(UPDATE_VARIABLE, "建立空表 freq，按键查询和更新对应的统计值。");
+        int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+        //> __view.begin("left").lane("text", STRING, text, "left", left).lane("freq", HASH, freq).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("text", STRING, text, "left", left).lane("freq", HASH, freq).scalar("left", left).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int right = 0; right < text.length(); ++right) { // 让 right 从 0 开始，按顺序访问 text 的每个位置。
+        //> __view.begin("").lane("text", STRING, text, "left", left, "right", right).lane("freq", HASH, freq).scalar("left", left).scalar("best", best).scalar("right", right).show().step(READ, "让 right 从 0 开始，按顺序访问 text 的每个位置。" + "  " + "right = " + TraceBuilder.print(right));
+            char ch = text.charAt(right); // 读取 text[right]，把这个位置的值保存到 ch。
+            //> __view.begin("ch").lane("text", STRING, text, "right", right, "left", left).lane("freq", HASH, freq).scalar("left", left).scalar("best", best).scalar("right", right).scalar("ch", ch).show().step(UPDATE_VARIABLE, "读取 text[right]，把这个位置的值保存到 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            freq.put(ch, freq.getOrDefault(ch, 0) + 1); // 计算 freq 中 ch 的值（没有则取 0）+1，将结果写回 freq[ch]。
+            //> __view.begin("freq").lane("text", STRING, text, "left", left, "right", right).lane("freq", HASH, freq).scalar("left", left).scalar("best", best).scalar("right", right).scalar("ch", ch).show().quiz("这一步 freq[ch] 会变成多少？", freq.get(ch), "计算 freq 中 ch 的值（没有则取 0）+1，将结果写回 freq[ch]。").step(WRITE, "计算 freq 中 ch 的值（没有则取 0）+1，将结果写回 freq[ch]。" + "  " + "freq[ch] = " + TraceBuilder.print(freq.get(ch)));
+            while (freq.size() > 2) { // 只要 freq 的长度 > 2，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("text", STRING, text, "left", left, "right", right).lane("freq", HASH, freq).scalar("left", left).scalar("best", best).scalar("right", right).scalar("ch", ch).show().step(ENTER_LOOP, "只要 freq 的长度 > 2，就继续循环。每轮开始前重新判断。");
+                char drop = text.charAt(left); // 读取 text[left]，把这个位置的值保存到 drop。
+                //> __view.begin("drop").lane("text", STRING, text, "left", left, "right", right).lane("freq", HASH, freq).scalar("left", left).scalar("best", best).scalar("right", right).scalar("ch", ch).scalar("drop", drop).show().step(UPDATE_VARIABLE, "读取 text[left]，把这个位置的值保存到 drop。" + "  " + "drop = " + TraceBuilder.print(drop));
+                freq.put(drop, freq.get(drop) - 1); // 把 freq[drop] 的计数减 1。
+                //> __view.begin("freq").lane("text", STRING, text, "left", left, "right", right).lane("freq", HASH, freq).scalar("left", left).scalar("best", best).scalar("right", right).scalar("ch", ch).scalar("drop", drop).show().quiz("这一步 freq[drop] 会变成多少？", freq.get(drop), "把 freq[drop] 的计数减 1。").step(WRITE, "把 freq[drop] 的计数减 1。" + "  " + "freq[drop] = " + TraceBuilder.print(freq.get(drop)));
+                //< __view.begin("").lane("text", STRING, text, "left", left, "right", right).lane("freq", HASH, freq).scalar("left", left).scalar("best", best).scalar("right", right).scalar("ch", ch).scalar("drop", drop).show().quiz("当前条件成立吗？（是/否）", freq.get(drop) == 0, "若 freq[drop] 等于 0，则移除 freq 的末项。").step(COMPARE, "若 freq[drop] 等于 0，则移除 freq 的末项。" + "  " + "条件 = " + TraceBuilder.print(freq.get(drop) == 0));
+                if (freq.get(drop) == 0) { // 若 freq[drop] 等于 0，则移除 freq 的末项。
+                    freq.remove(drop); // 从 freq 删除本轮处理的项。
+                    //> __view.begin("freq").lane("text", STRING, text, "left", left, "right", right).lane("freq", HASH, freq).scalar("left", left).scalar("best", best).scalar("right", right).scalar("ch", ch).scalar("drop", drop).show().step(DELETE, "从 freq 删除本轮处理的项。");
+                }
+                left += 1; // 将 left 向后移动一位，检查下一个位置。
+                //> __view.begin("left").lane("text", STRING, text, "left", left, "right", right).lane("freq", HASH, freq).scalar("left", left).scalar("best", best).scalar("right", right).scalar("ch", ch).scalar("drop", drop).show().step(MOVE_POINTER, "将 left 向后移动一位，检查下一个位置。" + "  " + "left = " + TraceBuilder.print(left));
+            }
+            best = Math.max(best, right - left + 1); // 用包含左右端点的窗口长度 right−left+1 更新目前的最大值。
+            //> __view.begin("best").lane("text", STRING, text, "left", left, "right", right).lane("freq", HASH, freq).scalar("left", left).scalar("best", best).scalar("right", right).scalar("ch", ch).show().quiz("这一步 best 的值是多少？", best, "用包含左右端点的窗口长度 right−left+1 更新目前的最大值。").step(UPDATE_VARIABLE, "用包含左右端点的窗口长度 right−left+1 更新目前的最大值。" + "  " + "best = " + TraceBuilder.print(best));
+        }
+        //< __view.begin("").lane("text", STRING, text, "left", left).lane("freq", HASH, freq).scalar("left", left).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

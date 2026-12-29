@@ -33,9 +33,29 @@ public final class RankUiAudit {
             scene.getStylesheets().add(RankUiAudit.class.getResource("/studio.css").toExternalForm());
             root.resize(240,710);layout(root);
             var mode=(ComboBox<String>)bar.lookup("#course-mode");
-            mode.setValue("CodeTop 100");bar.refresh();layout(root);
-            var all=rows(bar);check(all.size()==100,"rank count "+all.size());
-            var entries=CodeTop.all();check(entries.size()==100,"mapping");
+            var entries=CodeTop.all();
+            check(entries.size()==500,"mapping");
+            for(int cap:List.of(100,300,500)){
+                var shortcut=(Button)bar.lookup("#browse-ct"+cap);
+                check(shortcut!=null&&shortcut.getAccessibleText().contains("CodeTop "+cap),"missing shortcut "+cap);
+                shortcut.fire();layout(root);
+                check(mode.getValue().equals("CodeTop "+cap)&&rows(bar).size()==cap,"scope "+cap);
+                check(query(bar,"ct"+cap).size()==1&&query(bar,"ct"+(cap+1)).isEmpty(),"boundary "+cap);
+                bar.search.clear();
+                for(int width:List.of(165,190,235,340)){
+                    root.resize(width,710);layout(root);
+                    for(int label:List.of(100,300,500)){
+                        Button btn=(Button)bar.lookup("#browse-ct"+label);
+                        var bb=btn.localToScene(btn.getBoundsInLocal());
+                        check(btn.isVisible()&&bb.getMinX()>=0&&bb.getMaxX()<=width+1,"shortcut edge "+label+" at "+width);
+                        var text=(javafx.scene.text.Text)btn.lookup(".text");
+                        check(text!=null&&text.getText().equals(Integer.toString(label)),"shortcut text "+label+" at "+width);
+                        check(btn.getPseudoClassStates().contains(javafx.css.PseudoClass.getPseudoClass("current"))==(cap==label),"shortcut state "+label);
+                    }
+                }
+            }
+            var all=rows(bar);
+            check(all.size()==500,"rank count "+all.size());
             var values=new TreeMap<Integer,List<Object>>();
             var added=new ArrayList<>();
             var groups=new HashSet<String>();
@@ -63,9 +83,17 @@ public final class RankUiAudit {
                 check(selected.get()!=null&&e.preferred(selected.get().id()),"open rank "+e.rank());
                 var byTitle=query(bar,e.sourceTitle());
                 check(byTitle.contains(row),"source name "+e.rank());
-                check(byTitle.getFirst().equals(row),"source name must be first "+e.rank());
-                for(String title:List.of(e.title(),e.title().replace(" ",""),e.sourceTitle().replace(" ","")))
-                    check(query(bar,title).getFirst().equals(row),"title "+title);
+                for(String title:List.of(e.sourceTitle(),e.title(),e.title().replace(" ",""),e.sourceTitle().replace(" ",""))){
+                    var exact=entries.stream().filter(it->it.matchesTitle(title)).map(it->all.get(it.rank()-1)).toList();
+                    var hits=query(bar,title);
+                    check(hits.size()>=exact.size() && hits.subList(0,exact.size()).equals(exact),"exact titles "+e.rank()+" "+title);
+                }
+                check(query(bar,e.key()).contains(row),"CodeTop key "+e.key());
+                var code=cn.algostudio.library.Problem.of(e.lesson()).code();
+                if (code.startsWith("LCR")||code.startsWith("面试题"))
+                    check(query(bar,code).contains(row),"linked number "+code);
+                if (e.key().matches("[0-9]+"))
+                    check(query(bar,"#"+e.key()).contains(row),"LC number "+e.key());
                 query(bar,"ct"+e.rank());
                 for(int j=0;j<3;j++){
                     root.getStyleClass().removeAll("light","beige");
@@ -90,6 +118,14 @@ public final class RankUiAudit {
                 }
                 if(e.rank()%20==0)System.out.println("Ranks "+e.rank()+" badges "+renders);
             }
+            bar.search.clear();
+            mode.setValue("算法分类");bar.refresh();
+            check(query(bar,"ct").equals(all),"all ranked problems must also be available under algorithm categories");
+            for(var e:entries){
+                var lesson=e.lesson();
+                check(Sidebar.GROUPS.stream().anyMatch(g->!g.equals("结构操作")&&Sidebar.member(lesson,g)),"orphan "+e.rank());
+                check(query(bar,"ct"+e.rank()).equals(List.of(all.get(e.rank()-1))),"unfiltered rank "+e.rank());
+            }
             bar.search.clear();mode.setValue("CodeTop 新增 26");bar.refresh();
             check(added.size()==26&&rows(bar).equals(added),"added mode");
             for(var e:entries)if(e.added()){
@@ -97,26 +133,28 @@ public final class RankUiAudit {
             }
             bar.search.clear();
             mode.setValue("按最优解分类");bar.refresh();List<?> grouped=query(bar,"ct");
-            check(grouped.size()==136&&grouped.containsAll(all)&&groups.size()==36,"category membership");
+            check(grouped.size()==570&&grouped.containsAll(all)&&groups.size()==70,"category membership");
             for(var e:entries){
-                check(query(bar,e.sourceTitle()).get(1).equals(all.get(e.rank()-1)),"category exact "+e.rank());
+                var hits=query(bar,e.sourceTitle());
+                var first=entries.stream().filter(it->it.matchesTitle(e.sourceTitle())).findFirst().orElseThrow();
+                check(hits.get(1).equals(all.get(first.rank()-1)) && hits.contains(all.get(e.rank()-1)),"category exact "+e.rank());
                 var r=query(bar,"ct"+e.rank());
                 check(r.size()==2&&r.get(1).equals(all.get(e.rank()-1)),"category by rank "+e.rank());
                 layout(root);
                 var group=(ListCell<?>)bar.tree.lookupAll(".list-cell").stream().filter(x->x instanceof ListCell<?> c&&c.getIndex()==0&&!c.isEmpty()).findFirst().orElseThrow();
                 check(group.lookupAll(".label").stream().anyMatch(x->e.category().equals(((Label)x).getText())),"category "+e.rank());
             }
-            check(renders==900&&rankSearches==400,"incomplete badge checks");
-            System.out.println("PASS: "+rankSearches+" rank and badge queries; "+renders+" rendered badges; 36 categories; 26 new; min margin "+minMargin);
+            check(renders==4500&&rankSearches==2000,"incomplete badge checks");
+            System.out.println("PASS: "+rankSearches+" rank and badge queries; "+renders+" rendered badges; 70 categories; 26 original additions; min margin "+minMargin);
             Files.writeString(report,tsv.toString());
             bar.search.clear();mode.setValue("按出现次数");bar.refresh();
             var listed=rows(bar);
             var expected=Catalog.all().stream().filter(l->CodeTop.forProblem(l.id()).map(it->it.preferred(l.id())).orElse(true))
                     .sorted(Comparator.comparingInt((Lesson l)->CodeTopFrequency.of(l.id()).order()).thenComparing(Lesson::name)).toList();
-            check(listed.size()==189&&listed.size()==expected.size()&&listed.subList(0,100).equals(all),"all question order");
+            check(listed.size()==540&&listed.size()==expected.size()&&listed.subList(0,500).equals(all),"all question order");
             var extra=new StringBuilder("lesson\tkind\tkey\trank\tfrequency\ttheme\twidth\tbadge_width\tright_margin\tstatus\n");
             int total=0;
-            for(int i=100;i<expected.size();i++){
+            for(int i=500;i<expected.size();i++){
                 var lesson=expected.get(i);
                 var f=CodeTopFrequency.of(lesson.id());
                 var row=listed.get(i);
@@ -155,9 +193,9 @@ public final class RankUiAudit {
                     }
                 }
             }
-            check(total==801,"incomplete additional badge checks");
+            check(total==360,"incomplete additional badge checks");
             Files.writeString(report.resolveSibling("extra-rank-ui.tsv"),extra.toString());
-            System.out.println("PASS: 89 further lessons, "+total+" badges, including related and unavailable counts");
+            System.out.println("PASS: 40 further lessons, "+total+" badges, including related and unavailable counts");
         }
     }
     public static void main(String[] args)throws Exception{
@@ -167,6 +205,6 @@ public final class RankUiAudit {
         System.setProperty("algostudio.home",profile.toString());
         var t=new FutureTask<>(()->{audit(profile,report);return true;});
         Platform.startup(()->{Platform.setImplicitExit(false);Platform.runLater(t);});
-        try{t.get(360,TimeUnit.SECONDS);}finally{Platform.exit();}
+        try{t.get(15,TimeUnit.MINUTES);}finally{Platform.exit();}
     }
 }

@@ -1,0 +1,56 @@
+name=H 指数 · 桶计数与后缀累计
+topics=基础算法,数组与双指针
+scene=把一篇论文的引用数调到远大于总篇数，检查它归入哪个桶以及门槛何时达标。
+format=输入一行各论文引用次数，空数组写 []。输出非负整数 h。
+pre=如果总共只有五篇论文，任意超过五次的引用都可计入最高一档。从高档向下累加，就能查出至少被引多少次的论文数。
+idea=将超过总篇数的引用次数都放入最后一个桶，然后从最大可能的 h 开始向下累计论文数量。第一次满足累计数不小于 h 时就返回 h。
+proof=候选 h 不会大于论文数，所有较大引用次数对每个合法 h 都同样满足门槛。倒序累计得到引用至少 h 次的确切篇数，首个合格值即最大值。
+vars=bucket 汇总各档引用次数，超过论文总数的放到同一档，h 从高往低试探，count 统计达到门槛的论文数。
+invariant=候选 h 不会大于论文数，所有较大引用次数对每个合法 h 都同样满足门槛。
+time=O(n)。一次统计与一次倒序累计。
+space=O(n)。只用 n+1 个计数桶。
+boundary=论文数最多 60，每篇引用数为零至十亿，允许多个论文的引用次数相同。H 指数不可能大于论文总数。
+mistakes=引用可能非常大，不要按最大引用次数分配数组。零篇或全部零引用时返回零。
+pitch=h 指数不会超过论文总数。我把更高引用数统一归入最后一个桶，再从高到低累加，第一次满足论文数要求的门槛就是最大值。
+template=public int hIndex(int[] citations) {\n    int n = citations.length;\n    int[] bucket = new int[n + 1];\n    for (int x : citations) {\n        int index = Math.min(x, n);\n        bucket[index] += 1;\n    }\n    int count = 0;\n    for (int h = n; h > 0; --h) {\n        count += bucket[h];\n        if (count >= h) {\n            return h;\n        }\n    }\n    return 0;\n}
+lc=274
+slug=h-index
+difficulty=2
+case=3 0 6 1 5 => 3
+case=1 3 1 => 1
+case=0 0 0 => 0
+case=10 10 => 2
+case=[] => 0
+case=4 4 4 4 => 4
+case=1000000000 => 1
+run=int[] citations = in.ints(); in.check(0 <= citations.length && citations.length <= 60, "citations 长度应在 0 到 60 之间。"); for (int item : citations) {     in.check(0 <= item && item <= 1000000000, "citations 每个值应在 0 至 1000000000 之间。"); } return s.hIndex(citations);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int hIndex(int[] citations) { // 桶计数与后缀累计。将超过总篇数的引用次数都放入最后一个桶，然后从最大可能的 h 开始向下累计论文数量。第一次满足累计数不小于 h 时就返回 h。
+        //< __view.begin("").lane("citations", ARRAY, citations).show().quiz("开始时 citations 的长度是多少？", citations.length, "先从输入确认 citations 的范围，首个下标为 0。").step(START, "桶计数与后缀累计。将超过总篇数的引用次数都放入最后一个桶，然后从最大可能的 h 开始向下累计论文数量。第一次满足累计数不小于 h 时就返回 h。");
+        int n = citations.length; // 用 n 记录 citations 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("citations", ARRAY, citations).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 citations 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 citations 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] bucket = new int[n + 1]; // 为 bucket 分配 n+1 个位置，初值均为 0。
+        //> __view.begin("bucket").lane("citations", ARRAY, citations).scalar("n", n).lane("bucket", ARRAY, bucket).show().step(UPDATE_VARIABLE, "为 bucket 分配 n+1 个位置，初值均为 0。");
+        for (int x : citations) { // 依次读取 citations 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("citations", ARRAY, citations).scalar("n", n).lane("bucket", ARRAY, bucket).scalar("x", x).show().step(READ, "依次读取 citations 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            int index = Math.min(x, n); // 从 x 和 n 中选较小值，写入 index。
+            //> __view.begin("index").lane("citations", ARRAY, citations).scalar("n", n).lane("bucket", ARRAY, bucket).scalar("x", x).scalar("index", index).show().quiz("这一步 index 的值是多少？", index, "从 x 和 n 中选较小值，写入 index。").step(UPDATE_VARIABLE, "从 x 和 n 中选较小值，写入 index。" + "  " + "index = " + TraceBuilder.print(index));
+            bucket[index] += 1; // 把 bucket[index] 的计数加 1。
+            //> __view.begin("bucket").lane("citations", ARRAY, citations).scalar("n", n).lane("bucket", ARRAY, bucket, "index", index).scalar("x", x).scalar("index", index).show().quiz("这一步 bucket[index] 会变成多少？", bucket[index], "把 bucket[index] 的计数加 1。").step(WRITE, "把 bucket[index] 的计数加 1。" + "  " + "bucket[index] = " + TraceBuilder.print(bucket[index]));
+        }
+        int count = 0; // 将 count 置为 0，从这个基准开始统计。
+        //> __view.begin("count").lane("citations", ARRAY, citations).scalar("n", n).lane("bucket", ARRAY, bucket).scalar("count", count).show().step(UPDATE_VARIABLE, "将 count 置为 0，从这个基准开始统计。" + "  " + "count = " + TraceBuilder.print(count));
+        for (int h = n; h > 0; --h) { // h 从 n 开始递减，处理所有大于 0 的位置。
+        //> __view.begin("").lane("citations", ARRAY, citations).scalar("n", n).lane("bucket", ARRAY, bucket).scalar("count", count).scalar("h", h).show().step(READ, "h 从 n 开始递减，处理所有大于 0 的位置。" + "  " + "h = " + TraceBuilder.print(h));
+            count += bucket[h]; // 把本轮的 bucket[h] 累加到 count，保留之前的贡献。
+            //> __view.begin("count").lane("citations", ARRAY, citations).scalar("n", n).lane("bucket", ARRAY, bucket, "h", h).scalar("count", count).scalar("h", h).show().quiz("这一步 count 的值是多少？", count, "把本轮的 bucket[h] 累加到 count，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 bucket[h] 累加到 count，保留之前的贡献。" + "  " + "count = " + TraceBuilder.print(count));
+            //< __view.begin("").lane("citations", ARRAY, citations).scalar("n", n).lane("bucket", ARRAY, bucket).scalar("count", count).scalar("h", h).show().quiz("当前条件成立吗？（是/否）", count >= h, "若 count ≥ h，则返回 h。").step(COMPARE, "若 count ≥ h，则返回 h。" + "  " + "条件 = " + TraceBuilder.print(count >= h));
+            if (count >= h) { // 若 count ≥ h，则返回 h。
+                //< __view.begin("").lane("citations", ARRAY, citations).scalar("n", n).lane("bucket", ARRAY, bucket).scalar("count", count).scalar("h", h).show().step(RETURN_FUNCTION, "count ≥ h，直接返回 h，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(h));
+                return h; // count ≥ h，直接返回 h，不再执行后面的步骤。
+            }
+        }
+        //< __view.begin("").lane("citations", ARRAY, citations).scalar("n", n).lane("bucket", ARRAY, bucket).scalar("count", count).show().step(RETURN_FUNCTION, "本次调用的结果是 0，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(0));
+        return 0; // 本次调用的结果是 0，将它交给调用方。
+    }

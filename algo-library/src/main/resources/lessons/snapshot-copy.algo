@@ -1,0 +1,67 @@
+name=快照数组 · 整表复制留存快照
+topics=进阶数据结构,基础算法
+scene=连续保存两次快照，在它们之间只改动一个元素，确认先前的快照不会一同变化。
+format=第一行输入数组长度，第二行输入 set 下标 值、snap、get 下标 快照号。按顺序返回 snap 与 get 的结果。
+pre=拍快照时复制所有位置。此后即使当前数组继续修改，已经保存的旧版本也应保持原来的内容。
+idea=维护当前数组。每次 snap 都把整个数组复制一份，按调用次序加入历史列表。查询时用版本号和位置直接访问二维记录。
+proof=新复制的快照与当前数组不共享可修改的存储。之后无论执行多少次 set，已保存的各行都不会再变化。
+vars=current 保存可修改的当前数组，history 逐版保留独立副本，index 和 arg 按操作类型解释下标与参数。
+invariant=新复制的快照与当前数组不共享可修改的存储。
+time=O(n) 保存快照，修改与取值均为 O(1)。
+space=O(n(s+1))，s 为已保存版本数。
+boundary=数组长度 1 至 24，指令及其参数合计至多 84 项，下标从零开始。值为 32 位整数，get 仅可读取已保存的版本。
+mistakes=不能只把同一个数组的引用反复压入历史表。返回的快照号是新增快照加入之前的表长。
+pitch=我每次都复制当前完整数组，查询时用版本和下标直接定位。读操作非常简单，代价是每次保存都会复制所有位置。
+template=public List<Integer> snapshotArray(int length, String[] ops) {\n    int[] current = new int[length];\n    List<int[]> history = new ArrayList<>();\n    List<Integer> result = new ArrayList<>();\n    int p = 0;\n    while (p < ops.length) {\n        if (ops[p].equals("snap")) {\n            result.add(history.size());\n            history.add(current.clone());\n            p += 1;\n        } else {\n            int index = Integer.parseInt(ops[p + 1]);\n            int arg = Integer.parseInt(ops[p + 2]);\n            if (ops[p].equals("set")) {\n                current[index] = arg;\n            } else {\n                result.add(history.get(arg)[index]);\n            }\n            p += 3;\n        }\n    }\n    return result;\n}
+lc=1146
+slug=snapshot-array
+difficulty=2
+case=3|set 0 5 snap set 0 6 get 0 0 => [0, 5]
+case=1|snap snap get 0 1 => [0, 1, 0]
+case=2|set 1 4 set 1 9 snap get 1 0 get 0 0 => [0, 9, 0]
+case=2|set 0 -1 snap set 0 2 snap get 0 0 get 0 1 => [0, 1, -1, 2]
+case=3|[] => []
+case=1|snap set 0 1 snap snap set 0 4 get 0 2 => [0, 1, 2, 1]
+run=int length = in.num(); String[] ops = in.words(); in.check(1 <= length && length <= 24, "length 取值为 1 至 24。"); in.check(ops.length <= 84, "一行最多 84 项指令及参数。"); int pIn = 0; int snapsIn = 0; while (pIn < ops.length) {     String cmdIn = ops[pIn];     if (cmdIn.equals("snap")) {         snapsIn += 1;         pIn += 1;     } else {         in.check((cmdIn.equals("set") || cmdIn.equals("get")) && pIn + 2 < ops.length, "set、get 后都需要两个参数。");         int idxIn = Integer.parseInt(ops[pIn + 1]);         int valIn = Integer.parseInt(ops[pIn + 2]);         in.check(0 <= idxIn && idxIn < length, "下标超出数组范围。");         in.check(cmdIn.equals("set") || 0 <= valIn && valIn < snapsIn, "请查询已经保存的快照。");         pIn += 3;     } } return s.snapshotArray(length, ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> snapshotArray(int length, String[] ops) { // 整表复制留存快照。维护当前数组。每次 snap 都把整个数组复制一份，按调用次序加入历史列表。查询时用版本号和位置直接访问二维记录。
+        //< __view.begin("").scalar("length", length).lane("ops", STACK, ops).show().quiz("输入参数 length 的初值是多少？", length, "从题目的输入中读取 length，后面会用它判断边界。").step(START, "整表复制留存快照。维护当前数组。每次 snap 都把整个数组复制一份，按调用次序加入历史列表。查询时用版本号和位置直接访问二维记录。");
+        int[] current = new int[length]; // 为 current 分配 length 个位置，初值均为 0。
+        //> __view.begin("current").scalar("length", length).lane("ops", STACK, ops).lane("current", ARRAY, current).show().step(UPDATE_VARIABLE, "为 current 分配 length 个位置，初值均为 0。");
+        List<int[]> history = new ArrayList<>(); // 建立空的 history，按加入顺序保存元素。
+        //> __view.begin("history").scalar("length", length).lane("ops", STACK, ops).lane("current", ARRAY, current).lane("history", ARRAY, history).show().step(UPDATE_VARIABLE, "建立空的 history，按加入顺序保存元素。");
+        List<Integer> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").scalar("length", length).lane("ops", STACK, ops).lane("current", ARRAY, current).lane("history", ARRAY, history).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        int p = 0; // 令 p 取值 0。
+        //> __view.begin("p").scalar("length", length).lane("ops", STACK, ops).lane("current", ARRAY, current).lane("history", ARRAY, history).lane("result", RESULT, result).scalar("p", p).show().step(UPDATE_VARIABLE, "令 p 取值 0。" + "  " + "p = " + TraceBuilder.print(p));
+        while (p < ops.length) { // 只要 p < ops 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("length", length).lane("ops", STACK, ops).lane("current", ARRAY, current).lane("history", ARRAY, history).lane("result", RESULT, result).scalar("p", p).show().step(ENTER_LOOP, "只要 p < ops 的长度，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").scalar("length", length).lane("ops", STACK, ops, "p", p).lane("current", ARRAY, current).lane("history", ARRAY, history).lane("result", RESULT, result).scalar("p", p).show().quiz("当前条件成立吗？（是/否）", ops[p].equals("snap"), "若 ops[p] 等于 “snap”，则把 history 的长度加入 result。").step(COMPARE, "若 ops[p] 等于 “snap”，则把 history 的长度加入 result。" + "  " + "条件 = " + TraceBuilder.print(ops[p].equals("snap")));
+            if (ops[p].equals("snap")) { // 若 ops[p] 等于 “snap”，则把 history 的长度加入 result。
+                result.add(history.size()); // 将 history 的长度追加到结果 result 的末尾。
+                //> __view.begin("result").scalar("length", length).lane("ops", STACK, ops).lane("current", ARRAY, current).lane("history", ARRAY, history).lane("result", RESULT, result).scalar("p", p).show().step(WRITE, "将 history 的长度追加到结果 result 的末尾。");
+                history.add(current.clone()); // 把当前项追加到 history 的末尾。
+                //> __view.begin("history").scalar("length", length).lane("ops", STACK, ops).lane("current", ARRAY, current).lane("history", ARRAY, history).lane("result", RESULT, result).scalar("p", p).show().step(WRITE, "把当前项追加到 history 的末尾。");
+                p += 1; // 将 p 增加 1。
+                //> __view.begin("p").scalar("length", length).lane("ops", STACK, ops).lane("current", ARRAY, current).lane("history", ARRAY, history).lane("result", RESULT, result).scalar("p", p).show().quiz("这一步 p 的值是多少？", p, "将 p 增加 1。").step(UPDATE_VARIABLE, "将 p 增加 1。" + "  " + "p = " + TraceBuilder.print(p));
+            } else { // 条件不成立，处理另一种情况。
+                int index = Integer.parseInt(ops[p + 1]); // 将 ops[p+1] 的数值存入 index。
+                //> __view.begin("index").scalar("length", length).lane("ops", STACK, ops, "p + 1", p + 1).lane("current", ARRAY, current).lane("history", ARRAY, history).lane("result", RESULT, result).scalar("p", p).scalar("index", index).show().quiz("这一步 index 的值是多少？", index, "将 ops[p+1] 的数值存入 index。").step(UPDATE_VARIABLE, "将 ops[p+1] 的数值存入 index。" + "  " + "index = " + TraceBuilder.print(index));
+                int arg = Integer.parseInt(ops[p + 2]); // 将 ops[p+2] 的数值存入 arg。
+                //> __view.begin("arg").scalar("length", length).lane("ops", STACK, ops, "p + 2", p + 2).lane("current", ARRAY, current).lane("history", ARRAY, history).lane("result", RESULT, result).scalar("p", p).scalar("index", index).scalar("arg", arg).show().quiz("这一步 arg 的值是多少？", arg, "将 ops[p+2] 的数值存入 arg。").step(UPDATE_VARIABLE, "将 ops[p+2] 的数值存入 arg。" + "  " + "arg = " + TraceBuilder.print(arg));
+                //< __view.begin("").scalar("length", length).lane("ops", STACK, ops, "p", p).lane("current", ARRAY, current).lane("history", ARRAY, history).lane("result", RESULT, result).scalar("p", p).scalar("index", index).scalar("arg", arg).show().quiz("当前条件成立吗？（是/否）", ops[p].equals("set"), "若 ops[p] 等于 “set”，则令 current[index] = arg。").step(COMPARE, "若 ops[p] 等于 “set”，则令 current[index] = arg。" + "  " + "条件 = " + TraceBuilder.print(ops[p].equals("set")));
+                if (ops[p].equals("set")) { // 若 ops[p] 等于 “set”，则令 current[index] = arg。
+                    current[index] = arg; // 将 arg 写入 current[index]，只改动这个位置。
+                    //> __view.begin("current").scalar("length", length).lane("ops", STACK, ops).lane("current", ARRAY, current, "index", index).lane("history", ARRAY, history).lane("result", RESULT, result).scalar("p", p).scalar("index", index).scalar("arg", arg).show().quiz("这一步 current[index] 会变成多少？", current[index], "将 arg 写入 current[index]，只改动这个位置。").step(WRITE, "将 arg 写入 current[index]，只改动这个位置。" + "  " + "current[index] = " + TraceBuilder.print(current[index]));
+                } else { // 条件不成立，处理另一种情况。
+                    result.add(history.get(arg)[index]); // 将 history[arg][index] 追加到结果 result 的末尾。
+                    //> __view.begin("result").scalar("length", length).lane("ops", STACK, ops).lane("current", ARRAY, current).lane("history", ARRAY, history, "arg", arg).lane("result", RESULT, result).scalar("p", p).scalar("index", index).scalar("arg", arg).show().step(WRITE, "将 history[arg][index] 追加到结果 result 的末尾。");
+                }
+                p += 3; // 把 3 加到 p 上。
+                //> __view.begin("p").scalar("length", length).lane("ops", STACK, ops).lane("current", ARRAY, current).lane("history", ARRAY, history).lane("result", RESULT, result).scalar("p", p).scalar("index", index).scalar("arg", arg).show().quiz("这一步 p 的值是多少？", p, "把 3 加到 p 上。").step(UPDATE_VARIABLE, "把 3 加到 p 上。" + "  " + "p = " + TraceBuilder.print(p));
+            }
+        }
+        //< __view.begin("").scalar("length", length).lane("ops", STACK, ops).lane("current", ARRAY, current).lane("history", ARRAY, history).lane("result", RESULT, result).scalar("p", p).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

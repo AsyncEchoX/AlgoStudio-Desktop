@@ -33,10 +33,16 @@ public final class Catalog {
         };
     }
     public static Collection<Lesson> all(){return ALL.values();}
-    public static Optional<Lesson> byNumber(int n) { return all().stream().filter(l->l.leetcode()==n)
-            .filter(l->CodeTop.forProblem(l.id()).map(e->e.originalId().equals(l.id()) || STARS.contains(l.id())).orElse(true))
-            .min(Comparator.comparingInt(l->STARS.contains(l.id())?0:
-                Set.of("range-search","window-max","kth-largest","courses","trie","valid-bst","lower").contains(l.id())?1:10+l.id().length())); }
+    /** A numeric LC ID must not resolve to an LCR or interview problem with the same digits. */
+    public static Optional<Lesson> byNumber(int n) {
+        String number = Integer.toString(n);
+        return all().stream().filter(l -> l.leetcode()==n && Problem.of(l).code().equals(number))
+                .filter(l -> CodeTop.forProblem(l.id()).map(e -> e.originalId().equals(l.id()) || STARS.contains(l.id())).orElse(true))
+                .min(Comparator.comparingInt(l -> CodeTop.forProblem(l.id())
+                        .map(e -> e.key().equals(number) ? (STARS.contains(l.id()) ? 0 : 1) : 1000)
+                        .orElseGet(() -> STARS.contains(l.id()) ? 2 : Set.of("range-search","window-max",
+                                "kth-largest","courses","trie","valid-bst","lower").contains(l.id()) ? 3 : 10+l.id().length())));
+    }
     static String read(String file) {
         try (InputStream stream=Catalog.class.getResourceAsStream("/"+file)) {
             return new String(Objects.requireNonNull(stream,file).readAllBytes(),StandardCharsets.UTF_8)
@@ -54,6 +60,22 @@ public final class Catalog {
         }
         return Collections.unmodifiableMap(map);
     }
+    /** In a one-line template, \n starts a new source line. \\n denotes the Java escape itself. */
+    static String decodeTemplate(String encoded) {
+        var source=new StringBuilder(encoded.length());
+        for(int i=0;i<encoded.length();) {
+            if(encoded.startsWith("\\\\n",i)) {
+                source.append("\\n");
+                i+=3;
+            } else if(encoded.startsWith("\\n",i)) {
+                source.append('\n');
+                i+=2;
+            } else {
+                source.append(encoded.charAt(i++));
+            }
+        }
+        return source.toString();
+    }
     private static Lesson parse(String id, Algorithm algorithm) {
         String[] halves=read("lessons/"+id+".algo").split("\n%%\n",2);
         Map<String,String> meta=new HashMap<>();
@@ -66,7 +88,11 @@ public final class Catalog {
                 int pos=value.indexOf("=>");
                 String expected=value.substring(pos+2).strip();
                 examples.add(new Example(value.substring(0,pos).strip().replace('|','\n'),expected.equals("\"\"")?"":expected));
-            } else meta.put(key,key.equals("run")?value:value.replace("\\n","\n"));
+            } else meta.put(key,switch(key) {
+                case "run" -> value;
+                case "template" -> decodeTemplate(value);
+                default -> value.replace("\\n","\n");
+            });
         }
         Function<String,String> f=k->Objects.requireNonNull(meta.get(k),k);
         StringBuilder code=new StringBuilder("import java.util.*;\nimport java.io.*;\n\nclass Solution {\n");
@@ -87,6 +113,10 @@ public final class Catalog {
             code.append(line).append('\n');
         }
         String solution=code.append('}').toString();
+        // Two node-only interfaces need a root pointer for the animation. The standalone
+        // driver builds the same nodes, without registering a root in the teaching view.
+        String driver=f.apply("run").replaceAll("s\\.__view\\.node\\(\"[^\"]+\",\\s*\\w+\\);\\s*", "");
+        if(driver.contains("__view"))throw new IllegalStateException("演示标记进入导出程序 "+id);
         String acm=solution+"\n\n"+"""
             public class Main {
                 static Object solve(In in, Solution s) throws Exception {
@@ -103,7 +133,7 @@ public final class Catalog {
                 }
             }
 
-            """.formatted(f.apply("run"))+IN;
+            """.formatted(driver)+IN;
         return new Lesson(id,f.apply("name"),f.apply("topics"),Integer.parseInt(f.apply("difficulty")),
             Integer.parseInt(f.apply("lc")),f.apply("slug"),f.apply("scene"),f.apply("format"),f.apply("pre"),f.apply("idea"),
             f.apply("proof"),f.apply("vars"),f.apply("invariant"),f.apply("time"),f.apply("space"),

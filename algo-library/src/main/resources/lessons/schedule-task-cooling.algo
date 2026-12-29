@@ -1,0 +1,86 @@
+name=任务调度器 · 最大剩余量与冷却队列
+topics=栈队列与堆,贪心
+scene=观察一项任务执行后何时从等待队列重新进入堆，并找出处理器必须空等的时段。
+format=第一行输入连续的大写任务字母，第二行为冷却时间 n。返回包含等待时间的最短总时长。
+pre=用一个堆挑出剩余次数最多的可执行任务，另用队列记录冷却中的任务及再次可用的时刻。
+idea=用最大堆选择当前可执行且剩余次数最多的任务。执行后若还有剩余，把它连同下次可用时刻放入冷却队列。没有任务可选时跳到最早结束冷却的时刻。
+proof=相同冷却长度使解禁时间按执行先后有序。给剩余次数最多的可选任务优先安排位置，可以让它后续所需的多个间隔尽早开始，从而达到分隔框架的下界。
+vars=ready 按剩余次数选择可执行任务，cooling 暂存未到期任务，clock 标出当前时间，remain 表示尚需执行的次数。
+invariant=相同冷却长度使解禁时间按执行先后有序。
+time=O(m log(Σ+1))。每项任务入堆出堆一次，空闲时直接跳到解禁时刻。
+space=O(Σ)。每种任务最多同时出现在一处。
+boundary=任务数最多 50，空任务用 "" 表示。只含大写英文字母。冷却时间为 0 至 50，允许重新安排全部任务的次序。
+mistakes=调度下一个任务前应释放所有已结束冷却的项。当前任务已占一个单位，之后还需等待 n 个单位。
+pitch=我把可以立即执行的任务和还在冷却的任务分开。每次优先安排剩余量最大的可用任务，堆空时只能等到下一项解禁。
+template=public int leastInterval(String tasks, int n) {\n    if (tasks.length() == 0) {\n        return 0;\n    }\n    int[] freq = new int[26];\n    for (char task : tasks.toCharArray()) {\n        freq[(int) task - (int) ('A')] += 1;\n    }\n    PriorityQueue<Integer> ready = new PriorityQueue<>(Collections.reverseOrder());\n    for (int count : freq) {\n        if (count > 0) {\n            ready.add(count);\n        }\n    }\n    Deque<int[]> cooling = new ArrayDeque<>();\n    int clock = 0;\n    while (ready.size() > 0 || cooling.size() > 0) {\n        if (ready.size() == 0) {\n            clock = Math.max(clock, cooling.getFirst()[0]);\n        }\n        while (cooling.size() > 0 && cooling.getFirst()[0] <= clock) {\n            int[] item = cooling.getFirst();\n            cooling.removeFirst();\n            ready.add(item[1]);\n        }\n        int remain = ready.peek() - 1;\n        ready.remove();\n        clock += 1;\n        if (remain > 0) {\n            cooling.add(new int[]{clock + n, remain});\n        }\n    }\n    return clock;\n}
+lc=621
+slug=task-scheduler
+difficulty=2
+case=AAABBB|2 => 8
+case=AAABBB|0 => 6
+case=AAAAAABCDEFG|2 => 16
+case=ABC|5 => 3
+case=AAAA|3 => 13
+case=""|2 => 0
+case=AABBCC|2 => 6
+run=String tasks = in.line(); int n = in.num(); in.check(0 <= tasks.length() && tasks.length() <= 50, "tasks 长度应在 0 到 50 之间。"); for (char symbol : tasks.toCharArray()) {     in.check("ABCDEFGHIJKLMNOPQRSTUVWXYZ".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(0 <= n && n <= 50, "n 取值为 0 至 50。"); return s.leastInterval(tasks, n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int leastInterval(String tasks, int n) { // 最大剩余量与冷却队列。用最大堆选择当前可执行且剩余次数最多的任务。执行后若还有剩余，把它连同下次可用时刻放入冷却队列。没有任务可选时跳到最早结束冷却的时刻。
+        //< __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).show().quiz("开始时 tasks 的长度是多少？", tasks.length(), "先从输入确认 tasks 的范围，首个下标为 0。").step(START, "最大剩余量与冷却队列。用最大堆选择当前可执行且剩余次数最多的任务。执行后若还有剩余，把它连同下次可用时刻放入冷却队列。没有任务可选时跳到最早结束冷却的时刻。"); __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", tasks.length() == 0, "若 tasks 为空，则返回 0。").step(COMPARE, "若 tasks 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(tasks.length() == 0));
+        if (tasks.length() == 0) { // 若 tasks 为空，则返回 0。
+            //< __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).show().step(RETURN_FUNCTION, "tasks 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // tasks 为空，直接返回 0，不再执行后面的步骤。
+        }
+        int[] freq = new int[26]; // 为 freq 分配 26 个位置，初值均为 0。
+        //> __view.begin("freq").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).show().step(UPDATE_VARIABLE, "为 freq 分配 26 个位置，初值均为 0。");
+        for (char task : tasks.toCharArray()) { // 依次读取 tasks 中的元素，当前元素记为 task。
+        //> __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).scalar("task", task).show().step(READ, "依次读取 tasks 中的元素，当前元素记为 task。" + "  " + "task = " + TraceBuilder.print(task));
+            freq[(int) task - (int) ('A')] += 1; // 把 freq[task 的编码-“A” 的编码] 的计数加 1。
+            //> __view.begin("freq").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).scalar("task", task).show().step(WRITE, "把 freq[task 的编码-“A” 的编码] 的计数加 1。");
+        }
+        PriorityQueue<Integer> ready = new PriorityQueue<>(Collections.reverseOrder()); // 准备 ready，保存较大的候选值。
+        //> __view.begin("ready").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).show().step(UPDATE_VARIABLE, "准备 ready，保存较大的候选值。");
+        for (int count : freq) { // 依次读取 freq 中的元素，当前元素记为 count。
+        //> __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).scalar("count", count).show().step(READ, "依次读取 freq 中的元素，当前元素记为 count。" + "  " + "count = " + TraceBuilder.print(count));
+            //< __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).scalar("count", count).show().quiz("当前条件成立吗？（是/否）", count > 0, "判断 count > 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 count > 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(count > 0));
+            if (count > 0) { // 判断 count > 0 是否成立，决定是否进入这个分支。
+                ready.add(count); // 把 -count 放进堆 ready，调整位置以保持堆序。
+                //> __view.begin("ready").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).scalar("count", count).show().step(ENQUEUE, "把 -count 放进堆 ready，调整位置以保持堆序。");
+            }
+        }
+        Deque<int[]> cooling = new ArrayDeque<>(); // 准备 cooling，保存待处理的候选项。
+        //> __view.begin("cooling").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).lane("cooling", QUEUE, cooling).show().step(UPDATE_VARIABLE, "准备 cooling，保存待处理的候选项。");
+        int clock = 0; // 令 clock 取值 0。
+        //> __view.begin("clock").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).lane("cooling", QUEUE, cooling).scalar("clock", clock).show().step(UPDATE_VARIABLE, "令 clock 取值 0。" + "  " + "clock = " + TraceBuilder.print(clock));
+        while (ready.size() > 0 || cooling.size() > 0) { // 只要 ready 非空或 cooling 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).lane("cooling", QUEUE, cooling).scalar("clock", clock).show().step(ENTER_LOOP, "只要 ready 非空或 cooling 非空，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).lane("cooling", QUEUE, cooling).scalar("clock", clock).show().quiz("当前条件成立吗？（是/否）", ready.size() == 0, "判断 ready 为空是否成立，决定是否进入这个分支。").step(COMPARE, "判断 ready 为空是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(ready.size() == 0));
+            if (ready.size() == 0) { // 判断 ready 为空是否成立，决定是否进入这个分支。
+                clock = Math.max(clock, cooling.getFirst()[0]); // 将 clock 与 cooling[0][0] 比较，让 clock 保留较大值。
+                //> __view.begin("clock").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).lane("cooling", QUEUE, cooling).scalar("clock", clock).show().quiz("这一步 clock 的值是多少？", clock, "将 clock 与 cooling[0][0] 比较，让 clock 保留较大值。").step(UPDATE_VARIABLE, "将 clock 与 cooling[0][0] 比较，让 clock 保留较大值。" + "  " + "clock = " + TraceBuilder.print(clock));
+            }
+            while (cooling.size() > 0 && cooling.getFirst()[0] <= clock) { // 只要 cooling 非空且 cooling[0][0] ≤ clock，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).lane("cooling", QUEUE, cooling).scalar("clock", clock).show().step(ENTER_LOOP, "只要 cooling 非空且 cooling[0][0] ≤ clock，就继续循环。每轮开始前重新判断。");
+                int[] item = cooling.getFirst(); // 读取 cooling[0]，把这个位置的值保存到 item。
+                //> __view.begin("item").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).lane("cooling", QUEUE, cooling).scalar("clock", clock).lane("item", ARRAY, item).show().step(UPDATE_VARIABLE, "读取 cooling[0]，把这个位置的值保存到 item。");
+                cooling.removeFirst(); // 从 cooling 的队首移除一项，下一项递补为队首。
+                //> __view.begin("cooling").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).lane("cooling", QUEUE, cooling).scalar("clock", clock).lane("item", ARRAY, item).show().step(DEQUEUE, "从 cooling 的队首移除一项，下一项递补为队首。");
+                ready.add(item[1]); // 把 -item[1] 放进堆 ready，调整位置以保持堆序。
+                //> __view.begin("ready").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).lane("cooling", QUEUE, cooling).scalar("clock", clock).lane("item", ARRAY, item, "1", 1).show().step(ENQUEUE, "把 -item[1] 放进堆 ready，调整位置以保持堆序。");
+            }
+            int remain = ready.peek() - 1; // 用 -ready[0]-1 计算新的 remain。
+            //> __view.begin("remain").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).lane("cooling", QUEUE, cooling).scalar("clock", clock).scalar("remain", remain).show().quiz("这一步 remain 的值是多少？", remain, "用 -ready[0]-1 计算新的 remain。").step(UPDATE_VARIABLE, "用 -ready[0]-1 计算新的 remain。" + "  " + "remain = " + TraceBuilder.print(remain));
+            ready.remove(); // 取出 ready 的堆顶，调整其余元素的位置来恢复堆序。
+            //> __view.begin("ready").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).lane("cooling", QUEUE, cooling).scalar("clock", clock).scalar("remain", remain).show().step(POP, "取出 ready 的堆顶，调整其余元素的位置来恢复堆序。");
+            clock += 1; // 将 clock 增加 1。
+            //> __view.begin("clock").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).lane("cooling", QUEUE, cooling).scalar("clock", clock).scalar("remain", remain).show().quiz("这一步 clock 的值是多少？", clock, "将 clock 增加 1。").step(UPDATE_VARIABLE, "将 clock 增加 1。" + "  " + "clock = " + TraceBuilder.print(clock));
+            //< __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).lane("cooling", QUEUE, cooling).scalar("clock", clock).scalar("remain", remain).show().quiz("当前条件成立吗？（是/否）", remain > 0, "判断 remain > 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 remain > 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(remain > 0));
+            if (remain > 0) { // 判断 remain > 0 是否成立，决定是否进入这个分支。
+                cooling.add(new int[]{clock + n, remain}); // 把 [clock+n, remain] 追加到 cooling 的末尾。
+                //> __view.begin("cooling").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).lane("cooling", QUEUE, cooling).scalar("clock", clock).scalar("remain", remain).show().step(WRITE, "把 [clock+n, remain] 追加到 cooling 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).lane("ready", HEAP, ready).lane("cooling", QUEUE, cooling).scalar("clock", clock).show().step(RETURN_FUNCTION, "本次调用的结果是 clock，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(clock));
+        return clock; // 本次调用的结果是 clock，将它交给调用方。
+    }

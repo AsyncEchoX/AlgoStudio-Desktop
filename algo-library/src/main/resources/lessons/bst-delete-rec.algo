@@ -1,0 +1,85 @@
+name=删除二叉搜索树中的节点 · 递归返回新子树根
+topics=二叉树
+scene=分别删除叶子和根节点，观察每一层递归返回的新子树根由谁接收。
+format=第一行按层序输入搜索树，第二行给出待删除的键。按层序输出新树，删除双子节点时选用中序后继。
+pre=递归删除可能换掉子树根。删去只有一个孩子的节点后，父节点应接住返回的那个孩子。
+idea=递归只进入可能包含目标的子树，用返回值修正父节点连接。双子节点以中序后继替代，再从右子树递归删除后继。
+proof=每次调用都返回一棵有序、仅去掉指定键的子树。父节点把返回值接回原来的一侧，其他子树无需修改。
+vars=key 是待删键，root 是当前子树根，nextNode 找到可替换的后继，result 接住删除后的新根。
+invariant=每次调用都返回一棵有序、仅去掉指定键的子树。
+time=O(h)。沿搜索路径及后继路径查找。
+space=O(h)。保存递归栈。
+boundary=最多 63 个层序位置，所有键互异。删除根后根可能改变。输出省去尾部连续的 null。
+mistakes=不要只调用递归而忽略返回值，否则删去某个子树根时，父指针仍指向旧节点。
+pitch=我让删除函数返回处理后的子树根。父节点总是接收这个返回值，删除根和删除内部节点也就能沿用相同规则。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode deleteNode(TreeNode root, int key) {\n    TreeNode result = deleteNodeRec(root, key);\n    return result;\n}\n\nprivate TreeNode deleteNodeRec(TreeNode root, int key) {\n    if (root == null) {\n        return null;\n    }\n    if (key < root.val) {\n        root.left = deleteNodeRec(root.left, key);\n        return root;\n    }\n    if (key > root.val) {\n        root.right = deleteNodeRec(root.right, key);\n        return root;\n    }\n    if (root.left == null) {\n        return root.right;\n    }\n    if (root.right == null) {\n        return root.left;\n    }\n    TreeNode nextNode = root.right;\n    while (nextNode.left != null) {\n        nextNode = nextNode.left;\n    }\n    root.val = nextNode.val;\n    root.right = deleteNodeRec(root.right, nextNode.val);\n    return root;\n}
+lc=450
+slug=delete-node-in-a-bst
+difficulty=2
+case=5 3 6 2 4 null 7|3 => [5, 4, 6, 2, null, null, 7]
+case=5 3 6 2 4 null 7|0 => [5, 3, 6, 2, 4, null, 7]
+case=[]|1 => []
+case=1|1 => []
+case=3 2|3 => [2]
+case=5 2 9 null null 7 10 null 8|5 => [7, 2, 9, null, null, 8, 10]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); int key = in.num(); List<Solution.TreeNode> todo = new ArrayList<>(); Solution.TreeNode scan = root; List<Integer> ordered = new ArrayList<>(); while (scan != null || todo.size() > 0) {     while (scan != null) {         todo.add(scan);         scan = scan.left;     }     scan = todo.getLast();     todo.removeLast();     in.check(ordered.size() == 0 || ordered.getLast() < scan.val, "请输入中序严格递增的二叉搜索树。");     ordered.add(scan.val);     scan = scan.right; } List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.deleteNode(root, key)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode deleteNode(TreeNode root, int key) { // 递归返回新子树根。递归只进入可能包含目标的子树，用返回值修正父节点连接。双子节点以中序后继替代，再从右子树递归删除后继。
+        //< __view.begin("").node("root", root).scalar("key", key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "递归返回新子树根。递归只进入可能包含目标的子树，用返回值修正父节点连接。双子节点以中序后继替代，再从右子树递归删除后继。");
+        TreeNode result = deleteNodeRec(root, key); // 调用 deleteNodeRec，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").node("root", root).scalar("key", key).node("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 deleteNodeRec，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").node("root", root).scalar("key", key).node("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }
+
+    private TreeNode deleteNodeRec(TreeNode root, int key) { // 调用 deleteNodeRec，这一层使用独立的参数 root, key。
+        //< t.enter("deleteNodeRec", String.valueOf(root) + ", " + String.valueOf(key)); __view.begin("").node("root", root).scalar("key", key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 deleteNodeRec 对应的子问题。"); __view.begin("").node("root", root).scalar("key", key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root == null, "若 root 为空，则返回空引用。").step(COMPARE, "若 root 为空，则返回空引用。" + "  " + "条件 = " + TraceBuilder.print(root == null));
+        if (root == null) { // 若 root 为空，则返回空引用。
+            //< __view.begin("").node("root", root).scalar("key", key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(null).step(RETURN_FUNCTION, "root 为空，此处没有可返回的节点。" + "  " + "返回值 = " + TraceBuilder.print(null));
+            return null; // root 为空，此处没有可返回的节点。
+        }
+        //< __view.begin("").node("root", root).scalar("key", key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", key < root.val, "比较 key 和根节点的值。较小的键只可能在左子树中。").step(COMPARE, "比较 key 和根节点的值。较小的键只可能在左子树中。" + "  " + "条件 = " + TraceBuilder.print(key < root.val));
+        if (key < root.val) { // 比较 key 和根节点的值。较小的键只可能在左子树中。
+            root.left = deleteNodeRec(root.left, key); // 在左子树中删除 key，把更新后的子树接回根节点左侧。
+            //> __view.begin("root").node("root", root).scalar("key", key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "在左子树中删除 key，把更新后的子树接回根节点左侧。");
+            //< __view.begin("").node("root", root).scalar("key", key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(root).step(RETURN_FUNCTION, "返回 root 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(root));
+            return root; // 返回 root 所指向的节点。
+        }
+        //< __view.begin("").node("root", root).scalar("key", key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", key > root.val, "比较 key 和根节点的值。较大的键只可能在右子树中。").step(COMPARE, "比较 key 和根节点的值。较大的键只可能在右子树中。" + "  " + "条件 = " + TraceBuilder.print(key > root.val));
+        if (key > root.val) { // 比较 key 和根节点的值。较大的键只可能在右子树中。
+            root.right = deleteNodeRec(root.right, key); // 在右子树中删除 key，把更新后的子树接回根节点右侧。
+            //> __view.begin("root").node("root", root).scalar("key", key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "在右子树中删除 key，把更新后的子树接回根节点右侧。");
+            //< __view.begin("").node("root", root).scalar("key", key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(root).step(RETURN_FUNCTION, "返回 root 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(root));
+            return root; // 返回 root 所指向的节点。
+        }
+        //< __view.begin("").node("root", root).scalar("key", key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root.left == null, "若 root 没有左孩子，直接返回它的右子树。").step(COMPARE, "若 root 没有左孩子，直接返回它的右子树。" + "  " + "条件 = " + TraceBuilder.print(root.left == null));
+        if (root.left == null) { // 若 root 没有左孩子，直接返回它的右子树。
+            //< __view.begin("").node("root", root).scalar("key", key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(root.right).step(RETURN_FUNCTION, "root 没有左子树，用右子树替代它。" + "  " + "返回值 = " + TraceBuilder.print(root.right));
+            return root.right; // root 没有左子树，用右子树替代它。
+        }
+        //< __view.begin("").node("root", root).scalar("key", key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root.right == null, "若 root 没有右孩子，直接返回它的左子树。").step(COMPARE, "若 root 没有右孩子，直接返回它的左子树。" + "  " + "条件 = " + TraceBuilder.print(root.right == null));
+        if (root.right == null) { // 若 root 没有右孩子，直接返回它的左子树。
+            //< __view.begin("").node("root", root).scalar("key", key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(root.left).step(RETURN_FUNCTION, "root 没有右子树，用左子树替代它。" + "  " + "返回值 = " + TraceBuilder.print(root.left));
+            return root.left; // root 没有右子树，用左子树替代它。
+        }
+        TreeNode nextNode = root.right; // 用 nextNode 保存 root 的右孩子引用。
+        //> __view.begin("nextNode").node("root", root).scalar("key", key).node("nextNode", nextNode).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "用 nextNode 保存 root 的右孩子引用。" + "  " + "nextNode = " + TraceBuilder.print(nextNode));
+        while (nextNode.left != null) { // 沿 nextNode 的左孩子继续寻找最小的后继。
+        //> __view.begin("").node("root", root).scalar("key", key).node("nextNode", nextNode).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "沿 nextNode 的左孩子继续寻找最小的后继。");
+            nextNode = nextNode.left; // 沿 left 连接移动，让 nextNode 指向原位置的左孩子。
+            //> __view.begin("nextNode").node("root", root).scalar("key", key).node("nextNode", nextNode).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 left 连接移动，让 nextNode 指向原位置的左孩子。" + "  " + "nextNode = " + TraceBuilder.print(nextNode));
+        }
+        root.val = nextNode.val; // 用后继 nextNode 的值替换 root 的值。
+        //> __view.begin("root").node("root", root).scalar("key", key).node("nextNode", nextNode).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "用后继 nextNode 的值替换 root 的值。");
+        root.right = deleteNodeRec(root.right, nextNode.val); // 后继的值已经补到根节点，递归删除右子树中原来的后继。
+        //> __view.begin("root").node("root", root).scalar("key", key).node("nextNode", nextNode).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "后继的值已经补到根节点，递归删除右子树中原来的后继。");
+        //< __view.begin("").node("root", root).scalar("key", key).node("nextNode", nextNode).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(root).step(RETURN_FUNCTION, "返回 root 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(root));
+        return root; // 返回 root 所指向的节点。
+    }

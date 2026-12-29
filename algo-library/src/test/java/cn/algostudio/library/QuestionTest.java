@@ -30,7 +30,14 @@ class QuestionTest {
                 }
             }
         }
-        assertEquals(5727,cases);
+        assertEquals(19815,cases);
+        assertEquals(2,Catalog.all().stream().filter(l->Question.of(l.id()).companionSql().isPresent()).count());
+        for(var m:CodeTop.atRank(421).orElseThrow().methods()){
+            var q=Question.of(m.id());
+            var sql=q.companionSql().orElseThrow();
+            assertTrue(sql.contains("SELECT") && sql.contains("Examinations"));
+            assertFalse(q.text(m.lesson()).contains(sql));
+        }
         assertEquals(Question.of("unique").title(),Question.of("unique-set").title());
         assertThrows(IllegalArgumentException.class,()->Question.of("unique").text(Catalog.get("daily")));
     }
@@ -59,8 +66,8 @@ class QuestionTest {
                 assertSame(f,CodeTopFrequency.of(item.lessonId()));
             });
         }
-        assertEquals(155,keys.size());
-        assertEquals(Map.of(CodeTopFrequency.Kind.TOP,279,CodeTopFrequency.Kind.DIRECT,56,
+        assertEquals(506,keys.size());
+        assertEquals(Map.of(CodeTopFrequency.Kind.TOP,1108,CodeTopFrequency.Kind.DIRECT,7,
                 CodeTopFrequency.Kind.RELATED,28,CodeTopFrequency.Kind.UNLISTED,5),counts);
         assertEquals("CT 101 · 65 次",CodeTopFrequency.of("daily").badge());
         assertEquals("CT 102 · 64 次",CodeTopFrequency.of("heap-sort").badge());

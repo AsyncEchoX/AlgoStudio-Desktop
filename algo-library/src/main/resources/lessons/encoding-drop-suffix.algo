@@ -1,0 +1,62 @@
+name=单词的压缩编码 · 集合消去所有真后缀
+topics=哈希表,字符串
+scene=在词表中同时放入长词、它的后缀和重复词，逐轮核对集合里还剩哪些词需要独立编码。
+format=输入一行空格隔开的非空单词，空列表写 []。返回含全部结束标记的最小长度。
+pre=把不同单词先放入集合。若一项是其他词的真后缀，它可以共用已有编码，最后只给剩余单词分配空间。
+idea=先把全部不同单词加入集合。枚举每个词所有非空的真后缀，把它们从集合删除。最后只为仍保留的单词累加长度和结束标记。
+proof=能复用另一个词的参考段，当且仅当当前词是那个词的后缀。真后缀关系具有传递性，消去所有可复用的词就只剩必须独立保存的部分。
+vars=keep 初始只包含互不重复的词，suffix 枚举 word 的各个真后缀，total 只统计最终仍需独立写出的词。
+invariant=能复用另一个词的参考段，当且仅当当前词是那个词的后缀。
+time=O(∑Lᵢ²)，包含逐个后缀的复制与哈希。
+space=O(L)。保存去重后的原始单词。
+boundary=至多 14 个单词，每个长 1 至 14，总长不超过 72，均为小写字母。允许重复的词共用同一个起始位置。
+mistakes=切片必须从下标一开始，避免删除原词自身。重复单词只计一次。
+pitch=我先消除完全重复的词，再删除能作为其他词真后缀的项。剩下的词互相无法共用尾部，每个都要单独存一次并加结束符。
+template=public int minimumLengthEncoding(String[] words) {\n    Set<String> keep = new LinkedHashSet<>();\n    for (String word : words) {\n        keep.add(word);\n    }\n    for (String word : words) {\n        for (int i = 1; i < word.length(); ++i) {\n            String suffix = word.substring(i, word.length());\n            keep.remove(suffix);\n        }\n    }\n    int total = 0;\n    for (String word : words) {\n        if (keep.contains(word)) {\n            total += word.length() + 1;\n            keep.remove(word);\n        }\n    }\n    return total;\n}
+lc=820
+slug=short-encoding-of-words
+difficulty=2
+case=time me bell => 10
+case=t => 2
+case=a a a => 2
+case=me time lime e => 10
+case=a ba cba dcba => 5
+case=[] => 0
+case=abc b abc => 6
+run=String[] words = in.words(); in.check(words.length <= 14, "至多 14 个单词。"); int totalIn = 0; for (String wordIn : words) {     totalIn += wordIn.length();     in.check(totalIn <= 72 && (1 <= wordIn.length() && wordIn.length() <= 14), "单词须非空，最长 14 个字母，总长至多 72。");     for (char chIn : wordIn.toCharArray()) {         in.check('a' <= chIn && chIn <= 'z', "只允许小写英文字母。");     } } return s.minimumLengthEncoding(words);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minimumLengthEncoding(String[] words) { // 集合消去所有真后缀。先把全部不同单词加入集合。枚举每个词所有非空的真后缀，把它们从集合删除。最后只为仍保留的单词累加长度和结束标记。
+        //< __view.begin("").lane("words", ARRAY, words).show().quiz("开始时 words 的长度是多少？", words.length, "先从输入确认 words 的范围，首个下标为 0。").step(START, "集合消去所有真后缀。先把全部不同单词加入集合。枚举每个词所有非空的真后缀，把它们从集合删除。最后只为仍保留的单词累加长度和结束标记。");
+        Set<String> keep = new LinkedHashSet<>(); // 准备 keep，保存已出现的不同值。
+        //> __view.begin("keep").lane("words", ARRAY, words).lane("keep", HASH, keep).show().step(UPDATE_VARIABLE, "准备 keep，保存已出现的不同值。");
+        for (String word : words) { // 依次读取 words 中的元素，当前元素记为 word。
+        //> __view.begin("").lane("words", ARRAY, words).lane("keep", HASH, keep).lane("word", STRING, word).show().step(READ, "依次读取 words 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word));
+            keep.add(word); // 把 word 加入集合 keep，重复值只计一次。
+            //> __view.begin("keep").lane("words", ARRAY, words).lane("keep", HASH, keep).lane("word", STRING, word).show().step(INSERT, "把 word 加入集合 keep，重复值只计一次。");
+        }
+        for (String word : words) { // 依次读取 words 中的元素，当前元素记为 word。
+        //> __view.begin("").lane("words", ARRAY, words).lane("keep", HASH, keep).lane("word", STRING, word).show().step(READ, "依次读取 words 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word));
+            for (int i = 1; i < word.length(); ++i) { // i 从 1 开始逐一递增，取值范围是 [1, word 的长度)。
+            //> __view.begin("").lane("words", ARRAY, words, "i", i).lane("keep", HASH, keep).lane("word", STRING, word).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, word 的长度)。" + "  " + "i = " + TraceBuilder.print(i));
+                String suffix = word.substring(i, word.length()); // 截取 word 的区间 [i, 末尾后一位)，右端点不在截取范围内，结果存入 suffix。
+                //> __view.begin("suffix").lane("words", ARRAY, words, "i", i).lane("keep", HASH, keep).lane("word", STRING, word).scalar("i", i).lane("suffix", STRING, suffix).show().step(UPDATE_VARIABLE, "截取 word 的区间 [i, 末尾后一位)，右端点不在截取范围内，结果存入 suffix。" + "  " + "suffix = " + TraceBuilder.print(suffix));
+                keep.remove(suffix); // 从 keep 删除本轮处理的项。
+                //> __view.begin("keep").lane("words", ARRAY, words, "i", i).lane("keep", HASH, keep).lane("word", STRING, word).scalar("i", i).lane("suffix", STRING, suffix).show().step(DELETE, "从 keep 删除本轮处理的项。");
+            }
+        }
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("words", ARRAY, words).lane("keep", HASH, keep).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (String word : words) { // 依次读取 words 中的元素，当前元素记为 word。
+        //> __view.begin("").lane("words", ARRAY, words).lane("keep", HASH, keep).scalar("total", total).lane("word", STRING, word).show().step(READ, "依次读取 words 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word));
+            //< __view.begin("").lane("words", ARRAY, words).lane("keep", HASH, keep).scalar("total", total).lane("word", STRING, word).show().quiz("当前条件成立吗？（是/否）", keep.contains(word), "若 keep 中有 word，则把 word 的长度+1 加到 total。").step(COMPARE, "若 keep 中有 word，则把 word 的长度+1 加到 total。" + "  " + "条件 = " + TraceBuilder.print(keep.contains(word)));
+            if (keep.contains(word)) { // 若 keep 中有 word，则把 word 的长度+1 加到 total。
+                total += word.length() + 1; // 把本轮的 word 的长度+1 累加到 total，保留之前的贡献。
+                //> __view.begin("total").lane("words", ARRAY, words).lane("keep", HASH, keep).scalar("total", total).lane("word", STRING, word).show().quiz("这一步 total 的值是多少？", total, "把本轮的 word 的长度+1 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 word 的长度+1 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                keep.remove(word); // 从 keep 删除本轮处理的项。
+                //> __view.begin("keep").lane("words", ARRAY, words).lane("keep", HASH, keep).scalar("total", total).lane("word", STRING, word).show().step(DELETE, "从 keep 删除本轮处理的项。");
+            }
+        }
+        //< __view.begin("").lane("words", ARRAY, words).lane("keep", HASH, keep).scalar("total", total).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

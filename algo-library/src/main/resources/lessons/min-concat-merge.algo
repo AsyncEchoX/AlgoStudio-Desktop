@@ -1,0 +1,85 @@
+name=把数组排成最小的数 · 拼接比较器与归并排序
+topics=贪心,基础算法
+scene=比较 3 和 30 两种拼法，在一次归并时预测谁应该排在前面。
+format=输入一行非负整数。输出按最优顺序连接后的数字串，不添加空格或逗号。
+pre=数字 3 和 30 拼成 330 或 303，较小的顺序是 30 在前。用拼接先后来比较两个元素，再进行归并。
+idea=两个片段 a、b 的先后由 a+b 与 b+a 的字典序决定。使用这个比较规则稳定归并排序，最后按顺序连接全部片段。
+proof=若相邻两项次序错误，交换只会把拼接串变小。此比较等价于比较两段无限重复串，满足传递性，所以排好序后得到全局最小结果。
+vars=parts 存放各项的字符串，mid 将区间一分为二，i 与 j 比较两种拼接顺序，k 指向 buffer 写入位置。
+invariant=若相邻两项次序错误，交换只会把拼接串变小。
+time=O(d·n log n)。d 为单项最大位数。
+space=O(dn)。数字文本与归并缓冲区。
+boundary=1 到 36 个非负 32 位整数。按字符串整体比较，拼接后的值可能超过任意常用整数类型。
+mistakes=不能只按普通字符串排序，前缀相同的 3 和 30 就会出错。答案保留所有前导零。
+pitch=相邻两个数字块的相对顺序只影响它们拼成的那部分。把能形成更小文本的顺序作为比较规则，就能通过排序消除不合适的相邻对。
+template=public String minNumber(int[] nums) {\n    List<String> parts = new ArrayList<>();\n    List<String> buffer = new ArrayList<>();\n    for (int x : nums) {\n        parts.add(String.valueOf(x));\n        buffer.add("");\n    }\n    mergeSort(parts, buffer, 0, parts.size());\n    return String.join("", parts);\n}\n\nprivate void mergeSort(List<String> parts, List<String> buffer, int low, int high) {\n    if (high - low <= 1) {\n        return;\n    }\n    int mid = (low + high) / 2;\n    mergeSort(parts, buffer, low, mid);\n    mergeSort(parts, buffer, mid, high);\n    int i = low;\n    int j = mid;\n    for (int k = low; k < high; ++k) {\n        if (i < mid && (j == high || (parts.get(i) + parts.get(j)).compareTo(parts.get(j) + parts.get(i)) <= 0)) {\n            buffer.set(k, parts.get(i));\n            i += 1;\n        } else {\n            buffer.set(k, parts.get(j));\n            j += 1;\n        }\n    }\n    for (int k = low; k < high; ++k) {\n        parts.set(k, buffer.get(k));\n    }\n    return;\n}
+lc=164
+slug=ba-shu-zu-pai-cheng-zui-xiao-de-shu-lcof
+difficulty=2
+case=3 30 34 5 9 => 3033459
+case=10 2 => 102
+case=0 0 => 00
+case=0 12 121 => 012112
+case=12 1212 => 121212
+case=5 => 5
+run=int[] nums = in.ints(); in.check(1 <= nums.length && nums.length <= 36, "nums 长度应在 1 到 36 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 2147483647, "nums 每个值应在 0 至 2147483647 之间。"); } return s.minNumber(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String minNumber(int[] nums) { // 拼接比较器与归并排序。两个片段 a、b 的先后由 a+b 与 b+a 的字典序决定。使用这个比较规则稳定归并排序，最后按顺序连接全部片段。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "拼接比较器与归并排序。两个片段 a、b 的先后由 a+b 与 b+a 的字典序决定。使用这个比较规则稳定归并排序，最后按顺序连接全部片段。");
+        List<String> parts = new ArrayList<>(); // 准备空的 parts，依次收集符合要求的结果。
+        //> __view.begin("parts").lane("nums", ARRAY, nums).lane("parts", ARRAY, parts).show().step(UPDATE_VARIABLE, "准备空的 parts，依次收集符合要求的结果。");
+        List<String> buffer = new ArrayList<>(); // 建立空的 buffer，按加入顺序保存元素。
+        //> __view.begin("buffer").lane("nums", ARRAY, nums).lane("parts", ARRAY, parts).lane("buffer", ARRAY, buffer).show().step(UPDATE_VARIABLE, "建立空的 buffer，按加入顺序保存元素。");
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums).lane("parts", ARRAY, parts).lane("buffer", ARRAY, buffer).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            parts.add(String.valueOf(x)); // 把 x 的文本形式追加到 parts 的末尾。
+            //> __view.begin("parts").lane("nums", ARRAY, nums).lane("parts", ARRAY, parts).lane("buffer", ARRAY, buffer).scalar("x", x).show().step(WRITE, "把 x 的文本形式追加到 parts 的末尾。");
+            buffer.add(""); // 把空字符串追加到 buffer 的末尾。
+            //> __view.begin("buffer").lane("nums", ARRAY, nums).lane("parts", ARRAY, parts).lane("buffer", ARRAY, buffer).scalar("x", x).show().step(WRITE, "把空字符串追加到 buffer 的末尾。");
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("parts", ARRAY, parts).lane("buffer", ARRAY, buffer).show().step(VISIT_NODE, "调用 mergeSort 完成这一部分工作，返回后继续执行。");
+        mergeSort(parts, buffer, 0, parts.size()); // 调用 mergeSort 完成这一部分工作，返回后继续执行。
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("parts", ARRAY, parts).lane("buffer", ARRAY, buffer).show().step(RETURN_FUNCTION, "本次调用的结果是 parts 拼接成的字符串，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(String.join("", parts)));
+        return String.join("", parts); // 本次调用的结果是 parts 拼接成的字符串，将它交给调用方。
+    }
+
+    private void mergeSort(List<String> parts, List<String> buffer, int low, int high) { // 调用 mergeSort，这一层使用独立的参数 parts, buffer, low, high。
+        //< t.tree().enter("mergeSort", String.valueOf(low) + ", " + String.valueOf(high)); __view.begin("").lane("parts", ARRAY, parts).lane("buffer", ARRAY, buffer).scalar("low", low).scalar("high", high).show().step(ENTER_FUNCTION, "处理 mergeSort 对应的子问题。"); __view.begin("").lane("parts", ARRAY, parts).lane("buffer", ARRAY, buffer).scalar("low", low).scalar("high", high).show().quiz("当前条件成立吗？（是/否）", high - low <= 1, "若 high-low ≤ 1，则结束这次调用。").step(COMPARE, "若 high-low ≤ 1，则结束这次调用。" + "  " + "条件 = " + TraceBuilder.print(high - low <= 1));
+        if (high - low <= 1) { // 若 high-low ≤ 1，则结束这次调用。
+            //< __view.begin("").lane("parts", ARRAY, parts).lane("buffer", ARRAY, buffer).scalar("low", low).scalar("high", high).show().leave("void").step(RETURN_FUNCTION, "high-low ≤ 1，结束这一分支，回到调用处。");
+            return; // high-low ≤ 1，结束这一分支，回到调用处。
+        }
+        int mid = (low + high) / 2; // 将 low+high 整除 2 得到中点 mid。
+        //> __view.begin("mid").lane("parts", ARRAY, parts, "mid", mid).lane("buffer", ARRAY, buffer).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 low+high 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 low+high 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+        //< __view.begin("").lane("parts", ARRAY, parts, "mid", mid).lane("buffer", ARRAY, buffer).scalar("low", low).scalar("high", high).scalar("mid", mid).show().step(VISIT_NODE, "调用 mergeSort 完成这一部分工作，返回后继续执行。");
+        mergeSort(parts, buffer, low, mid); // 调用 mergeSort 完成这一部分工作，返回后继续执行。
+        //< __view.begin("").lane("parts", ARRAY, parts, "mid", mid).lane("buffer", ARRAY, buffer).scalar("low", low).scalar("high", high).scalar("mid", mid).show().step(VISIT_NODE, "调用 mergeSort 完成这一部分工作，返回后继续执行。");
+        mergeSort(parts, buffer, mid, high); // 调用 mergeSort 完成这一部分工作，返回后继续执行。
+        int i = low; // 将 low 存入 i。
+        //> __view.begin("i").lane("parts", ARRAY, parts, "mid", mid, "i", i).lane("buffer", ARRAY, buffer).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).show().step(MOVE_POINTER, "将 low 存入 i。" + "  " + "i = " + TraceBuilder.print(i));
+        int j = mid; // 将 mid 存入 j。
+        //> __view.begin("j").lane("parts", ARRAY, parts, "mid", mid, "i", i, "j", j).lane("buffer", ARRAY, buffer).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 mid 存入 j。" + "  " + "j = " + TraceBuilder.print(j));
+        for (int k = low; k < high; ++k) { // k 从 low 开始逐一递增，取值范围是 [low, high)。
+        //> __view.begin("").lane("parts", ARRAY, parts, "mid", mid, "i", i, "j", j, "k", k).lane("buffer", ARRAY, buffer).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().step(READ, "k 从 low 开始逐一递增，取值范围是 [low, high)。" + "  " + "k = " + TraceBuilder.print(k));
+            //< __view.begin("").lane("parts", ARRAY, parts, "i", i, "j", j, "mid", mid, "k", k).lane("buffer", ARRAY, buffer).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().quiz("当前条件成立吗？（是/否）", i < mid && (j == high || (parts.get(i) + parts.get(j)).compareTo(parts.get(j) + parts.get(i)) <= 0), "条件成立时，令 buffer[k] = parts[i]。").step(COMPARE, "条件成立时，令 buffer[k] = parts[i]。" + "  " + "条件 = " + TraceBuilder.print(i < mid && (j == high || (parts.get(i) + parts.get(j)).compareTo(parts.get(j) + parts.get(i)) <= 0)));
+            if (i < mid && (j == high || (parts.get(i) + parts.get(j)).compareTo(parts.get(j) + parts.get(i)) <= 0)) { // 条件成立时，令 buffer[k] = parts[i]。
+                buffer.set(k, parts.get(i)); // 读取 parts[i]，把这个位置的值保存到 buffer[k]。
+                //> __view.begin("buffer").lane("parts", ARRAY, parts, "i", i, "mid", mid, "j", j, "k", k).lane("buffer", ARRAY, buffer, "k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().step(WRITE, "读取 parts[i]，把这个位置的值保存到 buffer[k]。" + "  " + "buffer[k] = " + TraceBuilder.print(buffer.get(k)));
+                i += 1; // 将 i 向后移动一位，检查下一个位置。
+                //> __view.begin("i").lane("parts", ARRAY, parts, "mid", mid, "i", i, "j", j, "k", k).lane("buffer", ARRAY, buffer).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            } else { // 条件不成立，处理另一种情况。
+                buffer.set(k, parts.get(j)); // 读取 parts[j]，把这个位置的值保存到 buffer[k]。
+                //> __view.begin("buffer").lane("parts", ARRAY, parts, "j", j, "mid", mid, "i", i, "k", k).lane("buffer", ARRAY, buffer, "k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().step(WRITE, "读取 parts[j]，把这个位置的值保存到 buffer[k]。" + "  " + "buffer[k] = " + TraceBuilder.print(buffer.get(k)));
+                j += 1; // 将 j 向后移动一位，检查下一个位置。
+                //> __view.begin("j").lane("parts", ARRAY, parts, "mid", mid, "i", i, "j", j, "k", k).lane("buffer", ARRAY, buffer).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+        }
+        for (int k = low; k < high; ++k) { // k 从 low 开始逐一递增，取值范围是 [low, high)。
+        //> __view.begin("").lane("parts", ARRAY, parts, "mid", mid, "i", i, "j", j, "k", k).lane("buffer", ARRAY, buffer).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().step(READ, "k 从 low 开始逐一递增，取值范围是 [low, high)。" + "  " + "k = " + TraceBuilder.print(k));
+            parts.set(k, buffer.get(k)); // 读取 buffer[k]，把这个位置的值保存到 parts[k]。
+            //> __view.begin("parts").lane("parts", ARRAY, parts, "k", k, "mid", mid, "i", i, "j", j).lane("buffer", ARRAY, buffer, "k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().step(WRITE, "读取 buffer[k]，把这个位置的值保存到 parts[k]。" + "  " + "parts[k] = " + TraceBuilder.print(parts.get(k)));
+        }
+        //< __view.begin("").lane("parts", ARRAY, parts, "mid", mid, "i", i, "j", j).lane("buffer", ARRAY, buffer).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

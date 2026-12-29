@@ -1,0 +1,58 @@
+name=字典序排数 · 递归先序生成前缀
+topics=进阶数据结构
+scene=取一个两位数上限，比较访问 1 的所有后代与第一次访问 2 的时间顺序。
+format=输入一行正整数 n。返回字典序排列的整数列表。
+pre=把以 1 开头的数看成一棵子树。先记录 1，再依次追加 0 到 9，超过上界时停止向下扩展。
+idea=从 1 到 9 依次选取首位。访问一个合法前缀后，按 0 至 9 的次序继续拼接数字，超过上限就停止本层。
+proof=首位不同的分支按字母顺序分离。固定前缀先于它的所有扩展，每个扩展又按下一位从小到大访问，恰好得到字典序。
+vars=first 指定首位，prefix 是已生成的数字，追加 d 形成 value，未超过 n 才继续向下展开。
+invariant=首位不同的分支按字母顺序分离。
+time=O(n)。每个有效前缀正好输出一次。
+space=O(log₁₀ n)。递归深度等于最大位数。
+boundary=n 在 1 至 160 之间，应恰好输出 n 个整数。首位不允许为 0，后面的位可以取 0 至 9。
+mistakes=不能让 0 作为整个数字的首位。对子节点的值超过上限时，后续更大的数也不可能合法。
+pitch=我先输出合法前缀，再按数字大小依次延长它。所有同前缀的数都会聚在一起，某个孩子超过上限后更大的孩子也都能跳过。
+template=public List<Integer> lexicalOrder(int n) {\n    List<Integer> ans = new ArrayList<>();\n    for (int first = 1; first < Math.min(n, 9) + 1; ++first) {\n        visit(first, n, ans);\n    }\n    return ans;\n}\n\nprivate void visit(int prefix, int n, List<Integer> ans) {\n    ans.add(prefix);\n    for (int d = 0; d < 10; ++d) {\n        int value = prefix * 10 + d;\n        if (value > n) {\n            break;\n        }\n        visit(value, n, ans);\n    }\n    return;\n}
+lc=386
+slug=lexicographical-numbers
+difficulty=2
+case=13 => [1, 10, 11, 12, 13, 2, 3, 4, 5, 6, 7, 8, 9]
+case=1 => [1]
+case=9 => [1, 2, 3, 4, 5, 6, 7, 8, 9]
+case=10 => [1, 10, 2, 3, 4, 5, 6, 7, 8, 9]
+case=27 => [1, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 2, 20, 21, 22, 23, 24, 25, 26, 27, 3, 4, 5, 6, 7, 8, 9]
+run=int n = in.num(); in.check(1 <= n && n <= 160, "n 取值为 1 至 160。"); return s.lexicalOrder(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> lexicalOrder(int n) { // 递归先序生成前缀。从 1 到 9 依次选取首位。访问一个合法前缀后，按 0 至 9 的次序继续拼接数字，超过上限就停止本层。
+        //< __view.begin("").scalar("n", n).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "递归先序生成前缀。从 1 到 9 依次选取首位。访问一个合法前缀后，按 0 至 9 的次序继续拼接数字，超过上限就停止本层。");
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").scalar("n", n).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        for (int first = 1; first < Math.min(n, 9) + 1; ++first) { // first 从 1 开始逐一递增，取值范围是 [1, 较小值(n, 9)+1)。
+        //> __view.begin("").scalar("n", n).lane("ans", RESULT, ans).scalar("first", first).show().step(READ, "first 从 1 开始逐一递增，取值范围是 [1, 较小值(n, 9)+1)。" + "  " + "first = " + TraceBuilder.print(first));
+            //< __view.begin("").scalar("n", n).lane("ans", RESULT, ans).scalar("first", first).show().step(VISIT_NODE, "进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。");
+            visit(first, n, ans); // 进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。
+        }
+        //< __view.begin("").scalar("n", n).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }
+
+    private void visit(int prefix, int n, List<Integer> ans) { // 调用 visit，这一层使用独立的参数 prefix, n, ans。
+        //< t.tree().enter("visit", String.valueOf(prefix) + ", " + String.valueOf(n)); __view.begin("").scalar("prefix", prefix).scalar("n", n).lane("ans", RESULT, ans).show().step(ENTER_FUNCTION, "处理 visit 对应的子问题。");
+        ans.add(prefix); // 将 prefix 追加到结果 ans 的末尾。
+        //> __view.begin("ans").scalar("prefix", prefix).scalar("n", n).lane("ans", RESULT, ans).show().step(WRITE, "将 prefix 追加到结果 ans 的末尾。");
+        for (int d = 0; d < 10; ++d) { // d 从 0 开始逐一递增，取值范围是 [0, 10)。
+        //> __view.begin("").scalar("prefix", prefix).scalar("n", n).lane("ans", RESULT, ans).scalar("d", d).show().step(READ, "d 从 0 开始逐一递增，取值范围是 [0, 10)。" + "  " + "d = " + TraceBuilder.print(d));
+            int value = prefix * 10 + d; // 用 prefix×10+d 计算新的 value。
+            //> __view.begin("value").scalar("prefix", prefix).scalar("n", n).lane("ans", RESULT, ans).scalar("d", d).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "用 prefix×10+d 计算新的 value。").step(UPDATE_VARIABLE, "用 prefix×10+d 计算新的 value。" + "  " + "value = " + TraceBuilder.print(value));
+            //< __view.begin("").scalar("prefix", prefix).scalar("n", n).lane("ans", RESULT, ans).scalar("d", d).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value > n, "若 value > n，则结束当前循环。").step(COMPARE, "若 value > n，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(value > n));
+            if (value > n) { // 若 value > n，则结束当前循环。
+                //< __view.begin("").scalar("prefix", prefix).scalar("n", n).lane("ans", RESULT, ans).scalar("d", d).scalar("value", value).show().step(PRUNE, "value > n，结束最内层循环。");
+                break; // value > n，结束最内层循环。
+            }
+            //< __view.begin("").scalar("prefix", prefix).scalar("n", n).lane("ans", RESULT, ans).scalar("d", d).scalar("value", value).show().step(VISIT_NODE, "进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。");
+            visit(value, n, ans); // 进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。
+        }
+        //< __view.begin("").scalar("prefix", prefix).scalar("n", n).lane("ans", RESULT, ans).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

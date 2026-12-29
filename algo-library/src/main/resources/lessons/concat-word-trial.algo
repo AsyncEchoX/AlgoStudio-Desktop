@@ -1,0 +1,71 @@
+name=串联所有单词的子串 · 逐起点校验词频
+topics=滑动窗口,哈希表
+scene=让单词列表含有两个相同词块，分别检查缺一份和多一份时最先失败的位置。
+format=第一行输入小写文本，第二行是用空格分隔的单词表。输出下标按升序排列，允许重叠。
+pre=固定一个字符下标后，按统一的词长切块。词表里相同单词若出现两次，候选区间也要恰好提供两次。
+idea=对每个长度足够的起点，把目标子串切成等长词块，检查每块是否合法且没有超过所需数量。
+proof=恰好读完全部块且任何词都未超过需求，意味着缺失总量为零，整个子串因此是一种合法拼接。
+vars=i 固定候选起点，pos 按词长定位下一项，count 与 need 核对次数，valid 标记能否正好拼完全部单词。
+invariant=恰好读完全部块且任何词都未超过需求，意味着缺失总量为零，整个子串因此是一种合法拼接。
+time=O(nmL)。每个起点最多比较 m 个长度为 L 的词。
+space=O(mL)。当前起点下的频次。
+boundary=文本长度至多 58，空串写 ""。给出 1 至 8 个单词，每个长 1 至 8，所有单词等长，均只含小写字母。
+mistakes=每次更换起点都必须建立新的计数表，最后一个完整起点也要检查。
+pitch=我只验证能放下全部单词的起点。按固定词长切开后逐块核对种类和次数，块数足够且没有超量就说明恰好组成全部单词。
+template=public List<Integer> findSubstring(String text, String[] words) {\n    int width = words[0].length();\n    Map<String, Integer> need = new LinkedHashMap<>();\n    for (String word : words) {\n        need.put(word, need.getOrDefault(word, 0) + 1);\n    }\n    List<Integer> answer = new ArrayList<>();\n    for (int i = 0; i < text.length() - words.length * width + 1; ++i) {\n        Map<String, Integer> count = new LinkedHashMap<>();\n        boolean valid = true;\n        for (int j = 0; j < words.length; ++j) {\n            int pos = i + j * width;\n            String item = text.substring(pos, pos + width);\n            count.put(item, count.getOrDefault(item, 0) + 1);\n            if (count.get(item) > need.getOrDefault(item, 0)) {\n                valid = false;\n                break;\n            }\n        }\n        if (valid) {\n            answer.add(i);\n        }\n    }\n    return answer;\n}
+lc=30
+slug=substring-with-concatenation-of-all-words
+difficulty=3
+case=barfoothefoobarman|foo bar => [0, 9]
+case=wordgoodgoodgoodbestword|word good best word => []
+case=barfoofoobarthefoobarman|bar foo the => [6, 9, 12]
+case=aaaaaa|aa aa => [0, 1, 2]
+case=a|abc => []
+case=""|ab => []
+run=String text = in.line(); String[] words = in.words(); in.check(0 <= text.length() && text.length() <= 58, "text 长度应在 0 到 58 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(1 <= words.length && words.length <= 8, "请输入 1 至 8 个单词。"); for (String token : words) {     in.check((1 <= token.length() && token.length() <= 8) && token.length() == words[0].length(), "单词非空且长度相等，最多 8 个字母。");     for (char sym : token.toCharArray()) {         in.check('a' <= sym && sym <= 'z', "请使用小写字母。");     } } return s.findSubstring(text, words);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> findSubstring(String text, String[] words) { // 逐起点校验词频。对每个长度足够的起点，把目标子串切成等长词块，检查每块是否合法且没有超过所需数量。
+        //< __view.begin("").lane("text", STRING, text).lane("words", ARRAY, words).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "逐起点校验词频。对每个长度足够的起点，把目标子串切成等长词块，检查每块是否合法且没有超过所需数量。");
+        int width = words[0].length(); // 用 width 记录 words[0] 的长度，后面可直接判断是否越界。
+        //> __view.begin("width").lane("text", STRING, text).lane("words", ARRAY, words, "0", 0).scalar("width", width).show().quiz("这一步 width 的值是多少？", width, "用 width 记录 words[0] 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 width 记录 words[0] 的长度，后面可直接判断是否越界。" + "  " + "width = " + TraceBuilder.print(width));
+        Map<String, Integer> need = new LinkedHashMap<>(); // 建立空映射 need，把键和对应的值成对保存。
+        //> __view.begin("need").lane("text", STRING, text).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).show().step(UPDATE_VARIABLE, "建立空映射 need，把键和对应的值成对保存。");
+        for (String word : words) { // 依次读取 words 中的元素，当前元素记为 word。
+        //> __view.begin("").lane("text", STRING, text).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("word", STRING, word).show().step(READ, "依次读取 words 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word));
+            need.put(word, need.getOrDefault(word, 0) + 1); // 计算 need 中 word 的值（没有则取 0）+1，将结果写回 need[word]。
+            //> __view.begin("need").lane("text", STRING, text).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("word", STRING, word).show().quiz("这一步 need[word] 会变成多少？", need.get(word), "计算 need 中 word 的值（没有则取 0）+1，将结果写回 need[word]。").step(WRITE, "计算 need 中 word 的值（没有则取 0）+1，将结果写回 need[word]。" + "  " + "need[word] = " + TraceBuilder.print(need.get(word)));
+        }
+        List<Integer> answer = new ArrayList<>(); // 准备空的 answer，依次收集符合要求的结果。
+        //> __view.begin("answer").lane("text", STRING, text).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("answer", RESULT, answer).show().step(UPDATE_VARIABLE, "准备空的 answer，依次收集符合要求的结果。");
+        for (int i = 0; i < text.length() - words.length * width + 1; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, text 的长度-words 的长度×width+1)。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("answer", RESULT, answer).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, text 的长度-words 的长度×width+1)。" + "  " + "i = " + TraceBuilder.print(i));
+            Map<String, Integer> count = new LinkedHashMap<>(); // 建立空表 count，按键查询和更新对应的统计值。
+            //> __view.begin("count").lane("text", STRING, text, "i", i).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("answer", RESULT, answer).scalar("i", i).lane("count", HASH, count).show().step(UPDATE_VARIABLE, "建立空表 count，按键查询和更新对应的统计值。");
+            boolean valid = true; // 令 valid 取值真。
+            //> __view.begin("valid").lane("text", STRING, text, "i", i).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("answer", RESULT, answer).scalar("i", i).lane("count", HASH, count).scalar("valid", valid).show().step(UPDATE_VARIABLE, "令 valid 取值真。" + "  " + "valid = " + TraceBuilder.print(valid));
+            for (int j = 0; j < words.length; ++j) { // 让 j 从 0 开始，按顺序访问 words 的每个位置。
+            //> __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("answer", RESULT, answer).scalar("i", i).lane("count", HASH, count).scalar("valid", valid).scalar("j", j).show().step(READ, "让 j 从 0 开始，按顺序访问 words 的每个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                int pos = i + j * width; // 用 i+j×width 计算新的 pos。
+                //> __view.begin("pos").lane("text", STRING, text, "i", i, "j", j, "pos", pos).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("answer", RESULT, answer).scalar("i", i).lane("count", HASH, count).scalar("valid", valid).scalar("j", j).scalar("pos", pos).show().step(MOVE_POINTER, "用 i+j×width 计算新的 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+                String item = text.substring(pos, pos + width); // 截取 text 的区间 [pos, pos+width)，右端点不在截取范围内，结果存入 item。
+                //> __view.begin("item").lane("text", STRING, text, "i", i, "j", j, "pos", pos).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("answer", RESULT, answer).scalar("i", i).lane("count", HASH, count).scalar("valid", valid).scalar("j", j).scalar("pos", pos).lane("item", STRING, item).show().step(UPDATE_VARIABLE, "截取 text 的区间 [pos, pos+width)，右端点不在截取范围内，结果存入 item。" + "  " + "item = " + TraceBuilder.print(item));
+                count.put(item, count.getOrDefault(item, 0) + 1); // 计算 count 中 item 的值（没有则取 0）+1，将结果写回 count[item]。
+                //> __view.begin("count").lane("text", STRING, text, "i", i, "j", j, "pos", pos).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("answer", RESULT, answer).scalar("i", i).lane("count", HASH, count).scalar("valid", valid).scalar("j", j).scalar("pos", pos).lane("item", STRING, item).show().quiz("这一步 count[item] 会变成多少？", count.get(item), "计算 count 中 item 的值（没有则取 0）+1，将结果写回 count[item]。").step(WRITE, "计算 count 中 item 的值（没有则取 0）+1，将结果写回 count[item]。" + "  " + "count[item] = " + TraceBuilder.print(count.get(item)));
+                //< __view.begin("").lane("text", STRING, text, "i", i, "j", j, "pos", pos).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("answer", RESULT, answer).scalar("i", i).lane("count", HASH, count).scalar("valid", valid).scalar("j", j).scalar("pos", pos).lane("item", STRING, item).show().quiz("当前条件成立吗？（是/否）", count.get(item) > need.getOrDefault(item, 0), "若 count[item] > need 中 item 的值（没有则取 0），则把 valid 标记为假。").step(COMPARE, "若 count[item] > need 中 item 的值（没有则取 0），则把 valid 标记为假。" + "  " + "条件 = " + TraceBuilder.print(count.get(item) > need.getOrDefault(item, 0)));
+                if (count.get(item) > need.getOrDefault(item, 0)) { // 若 count[item] > need 中 item 的值（没有则取 0），则把 valid 标记为假。
+                    valid = false; // 令 valid 取值假。
+                    //> __view.begin("valid").lane("text", STRING, text, "i", i, "j", j, "pos", pos).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("answer", RESULT, answer).scalar("i", i).lane("count", HASH, count).scalar("valid", valid).scalar("j", j).scalar("pos", pos).lane("item", STRING, item).show().step(UPDATE_VARIABLE, "令 valid 取值假。" + "  " + "valid = " + TraceBuilder.print(valid));
+                    //< __view.begin("").lane("text", STRING, text, "i", i, "j", j, "pos", pos).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("answer", RESULT, answer).scalar("i", i).lane("count", HASH, count).scalar("valid", valid).scalar("j", j).scalar("pos", pos).lane("item", STRING, item).show().step(PRUNE, "已确定停止位置，结束本层循环。");
+                    break; // 已确定停止位置，结束本层循环。
+                }
+            }
+            //< __view.begin("").lane("text", STRING, text, "i", i).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("answer", RESULT, answer).scalar("i", i).lane("count", HASH, count).scalar("valid", valid).show().quiz("当前条件成立吗？（是/否）", valid, "若 valid 为真，则把 i 加入 answer。").step(COMPARE, "若 valid 为真，则把 i 加入 answer。" + "  " + "条件 = " + TraceBuilder.print(valid));
+            if (valid) { // 若 valid 为真，则把 i 加入 answer。
+                answer.add(i); // 把 i 追加到 answer 的末尾。
+                //> __view.begin("answer").lane("text", STRING, text, "i", i).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("answer", RESULT, answer).scalar("i", i).lane("count", HASH, count).scalar("valid", valid).show().step(WRITE, "把 i 追加到 answer 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("words", ARRAY, words).scalar("width", width).lane("need", HASH, need).lane("answer", RESULT, answer).show().step(RETURN_FUNCTION, "返回已经收集好的 answer。");
+        return answer; // 返回已经收集好的 answer。
+    }

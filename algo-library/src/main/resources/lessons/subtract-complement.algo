@@ -1,0 +1,92 @@
+name=字符串相减 · 十进制补数加法
+topics=字符串
+scene=先将较短的数补齐位宽，写出各位的九补数，观察最高位产生的进位怎样处理。
+format=两行各输入一串数字，允许前导零。输出差值文本，负数以减号开头，零只输出一个 0。
+pre=用固定位数表示两个十进制数。把减数逐位取九的补数再加一，可以把借位问题转换成加法进位。
+idea=把较小数补齐到较大数的位数，每一位取九的补数。从个位开始再加一，做一次加法，忽略超出位宽的最高进位。
+proof=设位宽为 n，较小数的九补数加一恰好等于 10ⁿ 减该数。与较大数相加后丢掉最高进位，剩下的就是差值。
+vars=padded 把较小数补到相同长度，digits 参与补数相加，carry 从低位传向高位，start 跳过前导零。
+invariant=设位宽为 n，较小数的九补数加一恰好等于 10ⁿ 减该数。
+time=O(n)。每位一次加法。
+space=O(n)。对齐后的减数和结果。
+boundary=每串包含 1 至 96 个十进制数字。输入只含非负整数，输出要正确处理负差、相等和连续借位。
+mistakes=补数要在统一位宽下计算，最低位的初始进位必须为一。最后仍要去掉结果前导零。
+pitch=固定宽度下，减去一个数可以换成加上它的九补数再加一。忽略越过位宽的进位就能得到差的绝对值，最后恢复符号。
+template=public String subtractStrings(String a, String b) {\n    int i = 0;\n    while (i + 1 < a.length() && a.charAt(i) == '0') {\n        i += 1;\n    }\n    a = a.substring(i, a.length());\n    int j = 0;\n    while (j + 1 < b.length() && b.charAt(j) == '0') {\n        j += 1;\n    }\n    b = b.substring(j, b.length());\n    if (a.equals(b)) {\n        return "0";\n    }\n    boolean negative = a.length() < b.length() || a.length() == b.length() && a.compareTo(b) < 0;\n    if (negative) {\n        String temp = a;\n        a = b;\n        b = temp;\n    }\n    String sign = negative ? "-" : "";\n    String padded = String.valueOf('0').repeat(a.length() - b.length()) + b;\n    char[] digits = new char[a.length()];\n    int carry = 1;\n    for (int pos = a.length() - 1; pos > -1; --pos) {\n        int value = (a.charAt(pos) - '0') + 9 - (padded.charAt(pos) - '0') + carry;\n        digits[pos] = (char) (48 + value % 10);\n        carry = value / 10;\n    }\n    String text = new String(digits);\n    int start = 0;\n    while (start + 1 < text.length() && text.charAt(start) == '0') {\n        start += 1;\n    }\n    return sign + text.substring(start, text.length());\n}
+lc=415
+slug=add-strings
+difficulty=2
+case=1000|1 => 999
+case=123|456 => -333
+case=000|00 => 0
+case=00012|0007 => 5
+case=1|100000000000000000001 => -100000000000000000000
+case=0|1 => -1
+run=String a = in.line(); String b = in.line(); in.check(1 <= a.length() && a.length() <= 96, "a 长度应在 1 到 96 之间。"); for (char symbol : a.toCharArray()) {     in.check("0123456789".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(1 <= b.length() && b.length() <= 96, "b 长度应在 1 到 96 之间。"); for (char symbol : b.toCharArray()) {     in.check("0123456789".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.subtractStrings(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String subtractStrings(String a, String b) { // 十进制补数加法。把较小数补齐到较大数的位数，每一位取九的补数。从个位开始再加一，做一次加法，忽略超出位宽的最高进位。
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().quiz("开始时 a 的长度是多少？", a.length(), "先从输入确认 a 的范围，首个下标为 0。").step(START, "十进制补数加法。把较小数补齐到较大数的位数，每一位取九的补数。从个位开始再加一，做一次加法，忽略超出位宽的最高进位。");
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").lane("a", STRING, a, "i", i).lane("b", STRING, b).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        while (i + 1 < a.length() && a.charAt(i) == '0') { // 只要 i+1 < a 的长度且 a[i] 等于 “0”，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("a", STRING, a, "i", i).lane("b", STRING, b).scalar("i", i).show().step(ENTER_LOOP, "只要 i+1 < a 的长度且 a[i] 等于 “0”，就继续循环。每轮开始前重新判断。");
+            i += 1; // 将 i 向后移动一位，检查下一个位置。
+            //> __view.begin("i").lane("a", STRING, a, "i", i).lane("b", STRING, b).scalar("i", i).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        }
+        a = a.substring(i, a.length()); // 截取 a 的区间 [i, 末尾后一位)，右端点不在截取范围内，结果存入 a。
+        //> __view.begin("a").lane("a", STRING, a, "i", i).lane("b", STRING, b).scalar("i", i).show().step(UPDATE_VARIABLE, "截取 a 的区间 [i, 末尾后一位)，右端点不在截取范围内，结果存入 a。" + "  " + "a = " + TraceBuilder.print(a));
+        int j = 0; // 令 j 从 0 开始，准备处理第一个位置。
+        //> __view.begin("j").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "令 j 从 0 开始，准备处理第一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        while (j + 1 < b.length() && b.charAt(j) == '0') { // 只要 j+1 < b 的长度且 b[j] 等于 “0”，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b, "j", j).scalar("i", i).scalar("j", j).show().step(ENTER_LOOP, "只要 j+1 < b 的长度且 b[j] 等于 “0”，就继续循环。每轮开始前重新判断。");
+            j += 1; // 将 j 向后移动一位，检查下一个位置。
+            //> __view.begin("j").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        }
+        b = b.substring(j, b.length()); // 截取 b 的区间 [j, 末尾后一位)，右端点不在截取范围内，结果存入 b。
+        //> __view.begin("b").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).show().step(UPDATE_VARIABLE, "截取 b 的区间 [j, 末尾后一位)，右端点不在截取范围内，结果存入 b。" + "  " + "b = " + TraceBuilder.print(b));
+        //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", a.equals(b), "若 a 等于 b，则返回 “0”。").step(COMPARE, "若 a 等于 b，则返回 “0”。" + "  " + "条件 = " + TraceBuilder.print(a.equals(b)));
+        if (a.equals(b)) { // 若 a 等于 b，则返回 “0”。
+            //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).show().step(RETURN_FUNCTION, "a 等于 b，直接返回 “0”，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print("0"));
+            return "0"; // a 等于 b，直接返回 “0”，不再执行后面的步骤。
+        }
+        boolean negative = a.length() < b.length() || a.length() == b.length() && a.compareTo(b) < 0; // 判断 a 的长度 < b 的长度或 （a 的长度等于 b 的长度且 a < b），把真假结果存入 negative。
+        //> __view.begin("negative").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).show().quiz("这一步 negative 成立吗？（是/否）", negative, "判断 a 的长度 < b 的长度或 （a 的长度等于 b 的长度且 a < b），把真假结果存入 negative。").step(UPDATE_VARIABLE, "判断 a 的长度 < b 的长度或 （a 的长度等于 b 的长度且 a < b），把真假结果存入 negative。" + "  " + "negative = " + TraceBuilder.print(negative));
+        //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).show().quiz("当前条件成立吗？（是/否）", negative, "若 negative 为真，则令 temp = a。").step(COMPARE, "若 negative 为真，则令 temp = a。" + "  " + "条件 = " + TraceBuilder.print(negative));
+        if (negative) { // 若 negative 为真，则令 temp = a。
+            String temp = a; // 先把 a 暂存到 temp，防止后面覆盖后无法取回。
+            //> __view.begin("temp").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("temp", STRING, temp).show().step(UPDATE_VARIABLE, "先把 a 暂存到 temp，防止后面覆盖后无法取回。" + "  " + "temp = " + TraceBuilder.print(temp));
+            a = b; // 将 b 存入 a。
+            //> __view.begin("a").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("temp", STRING, temp).show().step(UPDATE_VARIABLE, "将 b 存入 a。" + "  " + "a = " + TraceBuilder.print(a));
+            b = temp; // 将 temp 存入 b。
+            //> __view.begin("b").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("temp", STRING, temp).show().step(UPDATE_VARIABLE, "将 temp 存入 b。" + "  " + "b = " + TraceBuilder.print(b));
+        }
+        String sign = negative ? "-" : ""; // 若 negative 为真，sign 取 “-”，否则取空字符串。
+        //> __view.begin("sign").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).show().step(UPDATE_VARIABLE, "若 negative 为真，sign 取 “-”，否则取空字符串。" + "  " + "sign = " + TraceBuilder.print(sign));
+        String padded = String.valueOf('0').repeat(a.length() - b.length()) + b; // 用 “0”×(a 的长度-b 的长度)+b 计算新的 padded。
+        //> __view.begin("padded").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("padded", STRING, padded).show().step(UPDATE_VARIABLE, "用 “0”×(a 的长度-b 的长度)+b 计算新的 padded。" + "  " + "padded = " + TraceBuilder.print(padded));
+        char[] digits = new char[a.length()]; // 准备 digits，保存后续步骤需要的中间状态。
+        //> __view.begin("digits").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("padded", STRING, padded).lane("digits", ARRAY, digits).show().step(UPDATE_VARIABLE, "准备 digits，保存后续步骤需要的中间状态。");
+        int carry = 1; // 令 carry 取值 1。
+        //> __view.begin("carry").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("padded", STRING, padded).lane("digits", ARRAY, digits).scalar("carry", carry).show().step(UPDATE_VARIABLE, "令 carry 取值 1。" + "  " + "carry = " + TraceBuilder.print(carry));
+        for (int pos = a.length() - 1; pos > -1; --pos) { // 从 a 的长度-1 开始倒序遍历，pos 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("a", STRING, a, "i", i, "j", j, "pos", pos).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("padded", STRING, padded).lane("digits", ARRAY, digits).scalar("carry", carry).scalar("pos", pos).show().step(READ, "从 a 的长度-1 开始倒序遍历，pos 每轮减 1，直到处理完下标 0。" + "  " + "pos = " + TraceBuilder.print(pos));
+            int value = (a.charAt(pos) - '0') + 9 - (padded.charAt(pos) - '0') + carry; // 用 a[pos] 的数值+9-padded[pos] 的数值+carry 计算新的 value。
+            //> __view.begin("value").lane("a", STRING, a, "pos", pos, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("padded", STRING, padded, "pos", pos).lane("digits", ARRAY, digits).scalar("carry", carry).scalar("pos", pos).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "用 a[pos] 的数值+9-padded[pos] 的数值+carry 计算新的 value。").step(UPDATE_VARIABLE, "用 a[pos] 的数值+9-padded[pos] 的数值+carry 计算新的 value。" + "  " + "value = " + TraceBuilder.print(value));
+            digits[pos] = (char) (48 + value % 10); // 将编码为 48+value mod 10 的字符写入 digits[pos]，只改动这个位置。
+            //> __view.begin("digits").lane("a", STRING, a, "i", i, "j", j, "pos", pos).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("padded", STRING, padded).lane("digits", ARRAY, digits, "pos", pos).scalar("carry", carry).scalar("pos", pos).scalar("value", value).show().step(WRITE, "将编码为 48+value mod 10 的字符写入 digits[pos]，只改动这个位置。" + "  " + "digits[pos] = " + TraceBuilder.print(digits[pos]));
+            carry = value / 10; // 将 value 除以 10 的整数商存入 carry。
+            //> __view.begin("carry").lane("a", STRING, a, "i", i, "j", j, "pos", pos).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("padded", STRING, padded).lane("digits", ARRAY, digits).scalar("carry", carry).scalar("pos", pos).scalar("value", value).show().quiz("这一步 carry 的值是多少？", carry, "将 value 除以 10 的整数商存入 carry。").step(UPDATE_VARIABLE, "将 value 除以 10 的整数商存入 carry。" + "  " + "carry = " + TraceBuilder.print(carry));
+        }
+        String text = new String(digits); // 直接拼接 digits 的各段，生成 text。
+        //> __view.begin("text").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("padded", STRING, padded).lane("digits", ARRAY, digits).scalar("carry", carry).lane("text", STRING, text).show().step(UPDATE_VARIABLE, "直接拼接 digits 的各段，生成 text。" + "  " + "text = " + TraceBuilder.print(text));
+        int start = 0; // 把 start 放在起点 0，从最左侧开始处理。
+        //> __view.begin("start").lane("a", STRING, a, "i", i, "j", j, "start", start).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("padded", STRING, padded).lane("digits", ARRAY, digits).scalar("carry", carry).lane("text", STRING, text).scalar("start", start).show().step(MOVE_POINTER, "把 start 放在起点 0，从最左侧开始处理。" + "  " + "start = " + TraceBuilder.print(start));
+        while (start + 1 < text.length() && text.charAt(start) == '0') { // 只要 start+1 < text 的长度且 text[start] 等于 “0”，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("a", STRING, a, "i", i, "j", j, "start", start).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("padded", STRING, padded).lane("digits", ARRAY, digits).scalar("carry", carry).lane("text", STRING, text, "start", start).scalar("start", start).show().step(ENTER_LOOP, "只要 start+1 < text 的长度且 text[start] 等于 “0”，就继续循环。每轮开始前重新判断。");
+            start += 1; // 将 start 向后移动一位，检查下一个位置。
+            //> __view.begin("start").lane("a", STRING, a, "i", i, "j", j, "start", start).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("padded", STRING, padded).lane("digits", ARRAY, digits).scalar("carry", carry).lane("text", STRING, text).scalar("start", start).show().step(MOVE_POINTER, "将 start 向后移动一位，检查下一个位置。" + "  " + "start = " + TraceBuilder.print(start));
+        }
+        //< __view.begin("").lane("a", STRING, a, "i", i, "j", j, "start", start).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("negative", negative).lane("sign", STRING, sign).lane("padded", STRING, padded).lane("digits", ARRAY, digits).scalar("carry", carry).lane("text", STRING, text).scalar("start", start).show().step(RETURN_FUNCTION, "计算 sign+text 的区间 [start, 末尾后一位)，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(sign + text.substring(start, text.length())));
+        return sign + text.substring(start, text.length()); // 计算 sign+text 的区间 [start, 末尾后一位)，将合并后的值返回给调用方。
+    }

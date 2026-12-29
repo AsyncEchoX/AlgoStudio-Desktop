@@ -1,0 +1,32 @@
+class Solution:  # @4 封装本题解法，每次运行都使用新的实例。
+    class ListNode:  # @5
+        def __init__(self, val: int):  # @6
+            self.val = val  # @7
+            self.next = None  # @8
+    def deleteNode(self, node: ListNode | None) -> None:  # @10
+        successor = node.next  # @11
+        replacement = successor.val  # @12
+        node.val = replacement  # @13
+        node.next = successor.next  # @14
+        return  # @15
+# %%
+def solve(data, s):
+    raw=data.ints()
+    targetIn=data.num()
+    data.check(2<=len(raw)<=40,"输入链表长度为 2 至 40。")
+    data.check(len(set(raw))==len(raw),"节点值应互不相同。")
+    head=None
+    node=None
+    for valueIn in reversed(raw):
+        nextIn=Solution.ListNode(valueIn)
+        nextIn.next=head
+        head=nextIn
+        if head.val==targetIn:
+            node=head
+    data.check(node is not None and node.next is not None,"只能删除链表中存在的非尾节点。")
+    s.deleteNode(node)
+    valuesOut=[]
+    while head:
+        valuesOut.append(head.val)
+        head=head.next
+    return valuesOut

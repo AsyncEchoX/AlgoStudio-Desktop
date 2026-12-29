@@ -1,0 +1,147 @@
+"""Offline catalogue checks and next-batch selection. Python 3.11+, standard library."""
+import argparse
+from collections import Counter, defaultdict
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+RES = ROOT / "algo-library/src/main/resources"
+SNAPSHOT = ROOT / "docs/codetop-20261229.tsv"
+HEADER = "rank\tkey\tdifficulty\tfrequency\ttitle\tslug"
+ID = re.compile("[a-z0-9-]+")
+
+
+def require(ok, where):
+    if not ok:
+        raise ValueError(f"Invalid catalogue at {where}")
+
+
+def table(path, width, header=None):
+    lines = path.read_text(encoding="utf-8-sig").splitlines()
+    if header is not None:
+        require(lines and lines[0] == header, path)
+        lines = lines[1:]
+    require(lines, path)
+    for i, line in enumerate(lines, 1 + int(header is not None)):
+        fields = line.split("\t")
+        require(len(fields) == width and all(s.strip() for s in fields), f"{path.name}:{i}")
+        yield fields
+
+
+def snapshot():
+    source = {}
+    keys = set()
+    for rank, key, level, freq, title, slug in table(SNAPSHOT, 6, HEADER):
+        require(rank == str(len(source) + 1) and key not in keys, rank)
+        require(level in {"1", "2", "3"} and int(freq) > 0, rank)
+        require(slug == "-" or re.fullmatch("[a-zA-Z0-9-]+", slug), rank)
+        source[rank] = key, level, freq, title, slug
+        keys.add(key)
+    require(len(source) == 1160, "2026-12-29 snapshot length")
+    return source
+
+
+def index(source):
+    # New ranges use codetop501-550.tsv etc. Only contiguous published ranks count.
+    published = {}
+    parts = [(1, 100, RES / "codetop100.tsv")]
+    for path in RES.glob("codetop*-*.tsv"):
+        if path.name == "codetop-extra.tsv":
+            continue
+        match = re.fullmatch(r"codetop([1-9][0-9]*)-([1-9][0-9]*)\.tsv", path.name)
+        require(match, path.name)
+        parts.append((int(match[1]), int(match[2]), path))
+    for start, end, path in sorted(parts):
+        require(start == len(published) + 1 and start <= end, path.name)
+        for row in table(path, 11):
+            rank, key, level, freq, original, preferred, _, _, added, _, title = row
+            require(rank == str(len(published) + 1) and rank in source, path.name)
+            require((key, level, freq, title) == source[rank][:4], f"snapshot rank {rank}")
+            require(added in ("0", "1"), f"added {rank}")
+            published[rank] = original, preferred
+        require(len(published) == end, path.name)
+    require(len(published) >= 500, "baseline ranks")
+    return published
+
+
+def inventory(source, published):
+    by_rank = defaultdict(list)
+    seen = set()
+    for rank, lesson, name in table(RES / "solutions.tsv", 3):
+        require(rank in published and ID.fullmatch(lesson) and lesson not in seen, lesson)
+        require(name not in {s for _, s in by_rank[rank]}, f"duplicate method {rank}")
+        by_rank[rank].append((lesson, name))
+        seen.add(lesson)
+    for rank, (original, best) in published.items():
+        ids = [k for k, _ in by_rank[rank]]
+        require(len(ids) >= 2 and original in ids and best == ids[0], f"methods {rank}")
+    direct = defaultdict(list)
+    related = defaultdict(list)
+    for lesson, match, key, rank, freq, title in table(RES / "codetop-extra.tsv", 6):
+        require(lesson not in seen and ID.fullmatch(lesson), lesson)
+        seen.add(lesson)
+        if match == "UNLISTED":
+            require((rank, freq, title) == ("-", "-", "-"), lesson)
+            continue
+        require(match in ("DIRECT", "RELATED") and rank in source, lesson)
+        record = source[rank]
+        require((key, freq, title) == (record[0], record[2], record[3]), lesson)
+        if match == "DIRECT":
+            require(rank not in published, f"merge the standalone lesson {lesson}")
+            direct[rank].append(lesson)
+        else:
+            related[rank].append(lesson)
+    return seen, direct, related, by_rank
+
+
+def courses(seen):
+    questions = [row[0] for row in table(RES / "questions.tsv", 4)]
+    require(len(questions) == len(seen) and set(questions) == seen, "question coverage")
+    for folder, ext in [("lessons", "algo"), ("cpp", "cpp"), ("python", "py")]:
+        actual = {f.stem for f in (RES / folder).glob("*." + ext)}
+        if folder == "python":
+            require("io" in actual, "Python input adapter")
+            actual.remove("io")
+        require(actual == seen, f"{folder} {sorted(actual ^ seen)[:5]}")
+    samples = 0
+    for lesson in sorted(seen):
+        data = (RES / f"lessons/{lesson}.algo").read_text(encoding="utf-8-sig")
+        require(data.count("\n%%\n") == 1, lesson)
+        meta, java = data.split("\n%%\n")
+        counts = Counter(s.partition("=")[0] for s in meta.splitlines())
+        require(java.strip() and counts["case"] >= 3 and counts["run"] == 1, lesson)
+        samples += counts["case"]
+        cpp = (RES / f"cpp/{lesson}.cpp").read_text(encoding="utf-8-sig")
+        require(cpp.count("\n%%\n") == 1 and "// @" in cpp, lesson + " C++")
+        py = (RES / f"python/{lesson}.py").read_text(encoding="utf-8-sig")
+        require(py.count("\n# %%\n") == 1 and "# @" in py, lesson + " Python")
+        compile(py, lesson + ".py", "exec", dont_inherit=True)
+    return samples
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--next", type=int, metavar="N", help="Print N pending ranks in TSV format.")
+    args = parser.parse_args()
+    if args.next is not None and args.next < 1:
+        parser.error("N must be positive")
+    source = snapshot()
+    published = index(source)
+    seen, direct, related, groups = inventory(source, published)
+    samples = courses(seen)
+    pending = [r for r in source if r not in published]
+    print(f"PASS: {len(published)}/{len(source)} ranked, {sum(map(len, groups.values()))} methods, "
+          f"{len(seen)} lessons, {samples} cases, {len(pending)} pending. "
+          f"{len(direct)} pending ranks have {sum(map(len, direct.values()))} direct candidates.",
+          file=sys.stderr if args.next else sys.stdout)
+    if args.next:
+        print(HEADER + "\tdirect_candidates\trelated_only")
+        for rank in pending[:args.next]:
+            print(rank, *source[rank], ",".join(direct[rank]) or "-",
+                  ",".join(related[rank]) or "-", sep="\t")
+
+
+if __name__ == "__main__":
+    main()
+

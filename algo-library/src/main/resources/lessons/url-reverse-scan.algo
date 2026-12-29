@@ -1,0 +1,65 @@
+name=翻转URL字符串里的单词 · 从右端识别完整分隔符
+topics=字符串
+scene=在相邻分隔符和末尾分隔符之间找出非空单词，核对每次向左跳过了几个字符。
+format=输入一行文本，输出反转后的文本。空串写 ""。只把连续三个字符 %、2、0 作为一个完整分隔符。
+pre=分隔符由百分号和数字 20 三个字符组成。从右向左寻找完整分隔符，其他形式的百分号片段按原文保留。
+idea=从右向左找完整的 %20。每遇到一处分隔符，把它右边尚未处理的非空片段加入结果，跳过三个字符后继续。最后再补上开头的单词。
+proof=向左扫描时，每个确定边界的单词正是接下来应该输出的单词。片段始终按原来的方向截取，哪怕是多字节字符也不会在单词内部逆序。
+vars=sep 指定要整体识别的分隔符，p 从右端往左扫描，end 保留当前词尾，parts 只收集非空单词。
+invariant=向左扫描时，每个确定边界的单词正是接下来应该输出的单词。
+time=O(n)。每次移动至少一位，比较固定宽度的分隔符。
+space=O(n)。保存输出所需的片段。
+boundary=输入长度至多 80 个 UTF-16 代码单元。只对字面量 %20 分词，不解码其他百分号组合，不对单词本身做改写。
+mistakes=比较前要确保至少还剩三位。遇到连续分隔符时保留非空片段即可，不能把普通数字 2 或 0 当成分隔符。
+pitch=我把百分号、二、零看成一个完整分隔符，从右向左取出非空词段。每段内部照原顺序写出，就能只翻转单词之间的次序。
+template=public String reverseWords(String url) {\n    String sep = "%20";\n    List<String> parts = new ArrayList<>();\n    int end = url.length();\n    int p = end;\n    while (p >= 3) {\n        if (url.substring(p - 3, p).equals(sep)) {\n            if (p < end) {\n                parts.add(url.substring(p, end));\n            }\n            p -= 3;\n            end = p;\n        } else {\n            p -= 1;\n        }\n    }\n    if (end > 0) {\n        parts.add(url.substring(0, end));\n    }\n    return String.join(sep, parts);\n}
+lc=151
+slug=reverse-words-in-a-string
+difficulty=2
+case=hello%20world%20java => java%20world%20hello
+case=%20one%20%20two%20 => two%20one
+case=a%2Fb%20c => c%20a%2Fb
+case=2020%202 => 2%202020
+case=%20%20 => ""
+case="" => ""
+case=学习%20算法 => 算法%20学习
+case=abc%2 => abc%2
+run=String url = in.line(); in.check(0 <= url.length() && url.length() <= 80, "url 长度应在 0 到 80 之间。"); return s.reverseWords(url);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String reverseWords(String url) { // 从右端识别完整分隔符。从右向左找完整的 %20。每遇到一处分隔符，把它右边尚未处理的非空片段加入结果，跳过三个字符后继续。最后再补上开头的单词。
+        //< __view.begin("").lane("url", STRING, url).show().quiz("开始时 url 的长度是多少？", url.length(), "先从输入确认 url 的范围，首个下标为 0。").step(START, "从右端识别完整分隔符。从右向左找完整的 %20。每遇到一处分隔符，把它右边尚未处理的非空片段加入结果，跳过三个字符后继续。最后再补上开头的单词。");
+        String sep = "%20"; // 令 sep 取值 “%20”。
+        //> __view.begin("sep").lane("url", STRING, url).lane("sep", STRING, sep).show().step(UPDATE_VARIABLE, "令 sep 取值 “%20”。" + "  " + "sep = " + TraceBuilder.print(sep));
+        List<String> parts = new ArrayList<>(); // 准备空的 parts，依次收集符合要求的结果。
+        //> __view.begin("parts").lane("url", STRING, url).lane("sep", STRING, sep).lane("parts", ARRAY, parts).show().step(UPDATE_VARIABLE, "准备空的 parts，依次收集符合要求的结果。");
+        int end = url.length(); // 用 end 记录 url 的长度，后面可直接判断是否越界。
+        //> __view.begin("end").lane("url", STRING, url, "end", end).lane("sep", STRING, sep).lane("parts", ARRAY, parts).scalar("end", end).show().step(MOVE_POINTER, "用 end 记录 url 的长度，后面可直接判断是否越界。" + "  " + "end = " + TraceBuilder.print(end));
+        int p = end; // 将 end 存入 p。
+        //> __view.begin("p").lane("url", STRING, url, "end", end).lane("sep", STRING, sep).lane("parts", ARRAY, parts).scalar("end", end).scalar("p", p).show().quiz("这一步 p 的值是多少？", p, "将 end 存入 p。").step(UPDATE_VARIABLE, "将 end 存入 p。" + "  " + "p = " + TraceBuilder.print(p));
+        while (p >= 3) { // 只要 p ≥ 3，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("url", STRING, url, "end", end).lane("sep", STRING, sep).lane("parts", ARRAY, parts).scalar("end", end).scalar("p", p).show().step(ENTER_LOOP, "只要 p ≥ 3，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").lane("url", STRING, url, "end", end).lane("sep", STRING, sep).lane("parts", ARRAY, parts).scalar("end", end).scalar("p", p).show().quiz("当前条件成立吗？（是/否）", url.substring(p - 3, p).equals(sep), "判断 url 的区间 [p-3, p) 等于 sep 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 url 的区间 [p-3, p) 等于 sep 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(url.substring(p - 3, p).equals(sep)));
+            if (url.substring(p - 3, p).equals(sep)) { // 判断 url 的区间 [p-3, p) 等于 sep 是否成立，决定是否进入这个分支。
+                //< __view.begin("").lane("url", STRING, url, "end", end).lane("sep", STRING, sep).lane("parts", ARRAY, parts).scalar("end", end).scalar("p", p).show().quiz("当前条件成立吗？（是/否）", p < end, "判断 p < end 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 p < end 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(p < end));
+                if (p < end) { // 判断 p < end 是否成立，决定是否进入这个分支。
+                    parts.add(url.substring(p, end)); // 把 url 的区间 [p, end) 追加到 parts 的末尾。
+                    //> __view.begin("parts").lane("url", STRING, url, "end", end).lane("sep", STRING, sep).lane("parts", ARRAY, parts).scalar("end", end).scalar("p", p).show().step(WRITE, "把 url 的区间 [p, end) 追加到 parts 的末尾。");
+                }
+                p -= 3; // 从 p 中减去 3。
+                //> __view.begin("p").lane("url", STRING, url, "end", end).lane("sep", STRING, sep).lane("parts", ARRAY, parts).scalar("end", end).scalar("p", p).show().quiz("这一步 p 的值是多少？", p, "从 p 中减去 3。").step(UPDATE_VARIABLE, "从 p 中减去 3。" + "  " + "p = " + TraceBuilder.print(p));
+                end = p; // 将 p 存入 end。
+                //> __view.begin("end").lane("url", STRING, url, "end", end).lane("sep", STRING, sep).lane("parts", ARRAY, parts).scalar("end", end).scalar("p", p).show().step(MOVE_POINTER, "将 p 存入 end。" + "  " + "end = " + TraceBuilder.print(end));
+            } else { // 条件不成立，处理另一种情况。
+                p -= 1; // 将 p 减少 1。
+                //> __view.begin("p").lane("url", STRING, url, "end", end).lane("sep", STRING, sep).lane("parts", ARRAY, parts).scalar("end", end).scalar("p", p).show().quiz("这一步 p 的值是多少？", p, "将 p 减少 1。").step(UPDATE_VARIABLE, "将 p 减少 1。" + "  " + "p = " + TraceBuilder.print(p));
+            }
+        }
+        //< __view.begin("").lane("url", STRING, url, "end", end).lane("sep", STRING, sep).lane("parts", ARRAY, parts).scalar("end", end).scalar("p", p).show().quiz("当前条件成立吗？（是/否）", end > 0, "判断 end > 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 end > 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(end > 0));
+        if (end > 0) { // 判断 end > 0 是否成立，决定是否进入这个分支。
+            parts.add(url.substring(0, end)); // 把 url 的区间 [0, end) 追加到 parts 的末尾。
+            //> __view.begin("parts").lane("url", STRING, url, "end", end).lane("sep", STRING, sep).lane("parts", ARRAY, parts).scalar("end", end).scalar("p", p).show().step(WRITE, "把 url 的区间 [0, end) 追加到 parts 的末尾。");
+        }
+        //< __view.begin("").lane("url", STRING, url, "end", end).lane("sep", STRING, sep).lane("parts", ARRAY, parts).scalar("end", end).scalar("p", p).show().step(RETURN_FUNCTION, "本次调用的结果是 sep 连接的 parts，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(String.join(sep, parts)));
+        return String.join(sep, parts); // 本次调用的结果是 sep 连接的 parts，将它交给调用方。
+    }

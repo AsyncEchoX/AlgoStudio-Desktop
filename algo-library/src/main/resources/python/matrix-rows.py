@@ -3,13 +3,13 @@ class Solution:  # @4 把解法和辅助方法放在同一类中。
         m = len(a)  # @6
         n = 0 if m == 0 else len(a[0])  # @- 没有任何行时列数为 0，先检查行数再读取第一行。
         for r in range(m):  # @7
-            lo, hi = 0, n - 1  # @8
-            while lo <= hi:  # @9
+            lo, hi = 0, n  # @8
+            while lo < hi:  # @9
                 mid = lo + (hi - lo) // 2  # @10
                 if a[r][mid] < target:  # @11
                     lo = mid + 1  # @12
                 elif a[r][mid] > target:  # @13
-                    hi = mid - 1  # @14
+                    hi = mid  # @14
                 else:  # @15
                     return True  # @16
         return False  # @20

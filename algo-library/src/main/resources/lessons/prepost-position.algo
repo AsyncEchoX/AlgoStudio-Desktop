@@ -1,0 +1,68 @@
+name=根据前序和后序遍历构造二叉树 · 后序位置表划分子树
+topics=二叉树,栈队列与堆
+scene=在后序里找到前序第二个值，推算第一棵子树的长度，再观察只有一个孩子时怎样安排。
+format=第一行输入前序遍历，第二行输入后序遍历。按层输出重建的节点，内部空缺写 null。
+pre=前序中根后面的第一个值是首棵子树的根。它在后序中的位置揭示这棵子树包含多少个节点。
+idea=把后序中每个值的位置存入映射。前序根后面的第一个值必是左子树根，利用它在后序的出现位置确定左子树长度。
+proof=左子树的所有节点在后序中形成一个连续前缀并以该子树根结尾。由长度就能同时切开两种遍历，分别递归构造。
+vars=where 提供后序下标，start 与 offset 标明两种序列中的起点，leftSize 把 size 划分给左右子树。
+invariant=左子树的所有节点在后序中形成一个连续前缀并以该子树根结尾。
+time=O(n)。建立位置表后每个节点平均常数定位。
+space=O(n)。后序下标表及调用栈。
+boundary=两行长度相同，至多 30 个互异节点，值的绝对值不超过一百万。空树两行均写 []。两种遍历必须来自同一棵树。
+mistakes=长度为一时没有下一项可读。如果左子树用完剩下的全部节点，右子树长度就是零。
+pitch=前序根后的节点是第一棵非空子树的根，它在后序中的位置确定子树规模。只有一个孩子时方向可能不唯一，选择一种能还原两条序列的结构即可。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode constructFromPrePost(int[] pre, int[] post) {\n    Map<Integer, Integer> where = new LinkedHashMap<>();\n    for (int i = 0; i < post.length; ++i) {\n        where.put(post[i], i);\n    }\n    TreeNode root = build(pre, where, 0, 0, pre.length);\n    return root;\n}\n\nprivate TreeNode build(int[] pre, Map<Integer, Integer> where, int start, int offset, int size) {\n    if (size == 0) {\n        return null;\n    }\n    TreeNode root = new TreeNode(pre[start]);\n    if (size > 1) {\n        int leftSize = where.get(pre[start + 1]) - offset + 1;\n        root.left = build(pre, where, start + 1, offset, leftSize);\n        root.right = build(pre, where, start + 1 + leftSize, offset + leftSize, size - 1 - leftSize);\n    }\n    return root;\n}
+lc=889
+slug=construct-binary-tree-from-preorder-and-postorder-traversal
+difficulty=2
+case=1 2 4 5 3 6 7|4 5 2 6 7 3 1 => [1, 2, 3, 4, 5, 6, 7]
+case=1|1 => [1]
+case=[]|[] => []
+case=1 2 3|3 2 1 => [1, 2, null, 3]
+case=1 2 3|2 3 1 => [1, 2, 3]
+case=2 5 7 4|7 5 4 2 => [2, 5, 4, 7]
+run=int[] pre = in.ints(); int[] post = in.ints(); in.check(0 <= pre.length && pre.length <= 30, "pre 长度应在 0 到 30 之间。"); for (int item : pre) {     in.check(-1000000 <= item && item <= 1000000, "pre 每个值应在 -1000000 至 1000000 之间。"); } in.check(pre.length == post.length, "两个遍历长度必须一样。"); Set<Integer> unique = new LinkedHashSet<>(); int[] counts = new int[pre.length]; List<Integer> parents = new ArrayList<>(); int indexIn = 0; for (int iIn = 0; iIn < pre.length; ++iIn) {     in.check(!unique.contains(pre[iIn]), "节点值必须互异。");     unique.add(pre[iIn]);     if (iIn > 0) {         in.check(parents.size() > 0, "只能有一棵树。");         int parentIn = parents.getLast();         counts[parentIn] += 1;         in.check(counts[parentIn] <= 2, "二叉树节点最多有两个孩子。");     }     parents.add(iIn);     while (parents.size() > 0 && indexIn < post.length && post[indexIn] == pre[parents.getLast()]) {         parents.removeLast();         indexIn += 1;     } } in.check(indexIn == post.length, "无法同时匹配前序和后序。"); List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.constructFromPrePost(pre, post)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode constructFromPrePost(int[] pre, int[] post) { // 后序位置表划分子树。把后序中每个值的位置存入映射。前序根后面的第一个值必是左子树根，利用它在后序的出现位置确定左子树长度。
+        //< __view.begin("").lane("pre", ARRAY, pre).lane("post", ARRAY, post).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("开始时 pre 的长度是多少？", pre.length, "先从输入确认 pre 的范围，首个下标为 0。").step(START, "后序位置表划分子树。把后序中每个值的位置存入映射。前序根后面的第一个值必是左子树根，利用它在后序的出现位置确定左子树长度。");
+        Map<Integer, Integer> where = new LinkedHashMap<>(); // 建立空映射 where，把键和对应的值成对保存。
+        //> __view.begin("where").lane("pre", ARRAY, pre).lane("post", ARRAY, post).lane("where", HASH, where).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空映射 where，把键和对应的值成对保存。");
+        for (int i = 0; i < post.length; ++i) { // 让 i 从 0 开始，按顺序访问 post 的每个位置。
+        //> __view.begin("").lane("pre", ARRAY, pre, "i", i).lane("post", ARRAY, post).lane("where", HASH, where).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "让 i 从 0 开始，按顺序访问 post 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            where.put(post[i], i); // 将 i 写入 where[post[i]]，只改动这个位置。
+            //> __view.begin("where").lane("pre", ARRAY, pre, "i", i).lane("post", ARRAY, post, "i", i).lane("where", HASH, where).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 where[post[i]] 会变成多少？", where.get(post[i]), "将 i 写入 where[post[i]]，只改动这个位置。").step(WRITE, "将 i 写入 where[post[i]]，只改动这个位置。" + "  " + "where[post[i]] = " + TraceBuilder.print(where.get(post[i])));
+        }
+        TreeNode root = build(pre, where, 0, 0, pre.length); // 调用 build 处理子问题，返回后将结果保存到 root。
+        //> __view.begin("root").lane("pre", ARRAY, pre).lane("post", ARRAY, post).lane("where", HASH, where).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 build 处理子问题，返回后将结果保存到 root。" + "  " + "root = " + TraceBuilder.print(root));
+        //< __view.begin("").lane("pre", ARRAY, pre).lane("post", ARRAY, post).lane("where", HASH, where).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回 root 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(root));
+        return root; // 返回 root 所指向的节点。
+    }
+
+    private TreeNode build(int[] pre, Map<Integer, Integer> where, int start, int offset, int size) { // 调用 build，这一层使用独立的参数 pre, where, start, offset, size。
+        //< t.enter("build", String.valueOf(start) + ", " + String.valueOf(offset) + ", " + String.valueOf(size)); __view.begin("").lane("pre", ARRAY, pre, "start", start).lane("where", HASH, where).scalar("start", start).scalar("offset", offset).scalar("size", size).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 build 对应的子问题。"); __view.begin("").lane("pre", ARRAY, pre, "start", start).lane("where", HASH, where).scalar("start", start).scalar("offset", offset).scalar("size", size).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", size == 0, "若 size 等于 0，则返回空引用。").step(COMPARE, "若 size 等于 0，则返回空引用。" + "  " + "条件 = " + TraceBuilder.print(size == 0));
+        if (size == 0) { // 若 size 等于 0，则返回空引用。
+            //< __view.begin("").lane("pre", ARRAY, pre, "start", start).lane("where", HASH, where).scalar("start", start).scalar("offset", offset).scalar("size", size).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(null).step(RETURN_FUNCTION, "size 等于 0，此处没有可返回的节点。" + "  " + "返回值 = " + TraceBuilder.print(null));
+            return null; // size 等于 0，此处没有可返回的节点。
+        }
+        TreeNode root = new TreeNode(pre[start]); // 新建一个节点，用 pre[start] 初始化它的值，由 root 保存引用。
+        //> __view.begin("root").lane("pre", ARRAY, pre, "start", start).lane("where", HASH, where).scalar("start", start).scalar("offset", offset).scalar("size", size).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "新建一个节点，用 pre[start] 初始化它的值，由 root 保存引用。" + "  " + "root = " + TraceBuilder.print(root));
+        //< __view.begin("").lane("pre", ARRAY, pre, "start", start).lane("where", HASH, where).scalar("start", start).scalar("offset", offset).scalar("size", size).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", size > 1, "判断 size > 1 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 size > 1 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(size > 1));
+        if (size > 1) { // 判断 size > 1 是否成立，决定是否进入这个分支。
+            int leftSize = where.get(pre[start + 1]) - offset + 1; // 用 where[pre[start+1]]-offset+1 计算新的 leftSize。
+            //> __view.begin("leftSize").lane("pre", ARRAY, pre, "start + 1", start + 1, "start", start).lane("where", HASH, where).scalar("start", start).scalar("offset", offset).scalar("size", size).node("root", root).scalar("leftSize", leftSize).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 leftSize 的值是多少？", leftSize, "用 where[pre[start+1]]-offset+1 计算新的 leftSize。").step(UPDATE_VARIABLE, "用 where[pre[start+1]]-offset+1 计算新的 leftSize。" + "  " + "leftSize = " + TraceBuilder.print(leftSize));
+            root.left = build(pre, where, start + 1, offset, leftSize); // 将 root 的左孩子指向 build(pre, where, start+1, offset, leftSize)。
+            //> __view.begin("root").lane("pre", ARRAY, pre, "start", start).lane("where", HASH, where).scalar("start", start).scalar("offset", offset).scalar("size", size).node("root", root).scalar("leftSize", leftSize).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "将 root 的左孩子指向 build(pre, where, start+1, offset, leftSize)。");
+            root.right = build(pre, where, start + 1 + leftSize, offset + leftSize, size - 1 - leftSize); // 更新 root 的 right 连接，留意下一次访问的节点。
+            //> __view.begin("root").lane("pre", ARRAY, pre, "start", start).lane("where", HASH, where).scalar("start", start).scalar("offset", offset).scalar("size", size).node("root", root).scalar("leftSize", leftSize).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "更新 root 的 right 连接，留意下一次访问的节点。");
+        }
+        //< __view.begin("").lane("pre", ARRAY, pre, "start", start).lane("where", HASH, where).scalar("start", start).scalar("offset", offset).scalar("size", size).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(root).step(RETURN_FUNCTION, "返回 root 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(root));
+        return root; // 返回 root 所指向的节点。
+    }

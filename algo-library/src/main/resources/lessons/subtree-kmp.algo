@@ -1,0 +1,103 @@
+name=另一个树的子树 · 带空标记的先序序列与 KMP
+topics=二叉树,字符串
+scene=让两棵树的前序值相同却分别只有左孩子和右孩子，找出最先不同的空标记。
+format=第一行输入大树，第二行输入目标树。都按层序排列，缺失位置用 null。输出布尔值。
+pre=先序若只记节点值，单独的左孩子和右孩子可能无法区分。补上空孩子标记后，可以在标记序列中匹配完整结构。
+idea=先序遍历时把每个空孩子也记录成独立标记，再用 KMP 在主树标记流中搜索目标树的标记序列。
+proof=含空标记的先序序列可唯一解析成树，每个节点的完整子树恰好是一段连续标记。前缀表让失配时可以保留已经匹配的最长有效后缀。
+vars=text 和 pattern 分别表示整树和目标树，prefix 记录失配时能保留的前缀长度，j 记录已匹配长度。
+invariant=含空标记的先序序列可唯一解析成树，每个节点的完整子树恰好是一段连续标记。
+time=O(n+m)。每个节点生成常数个标记，匹配线性完成。
+space=O(n+m)。保存两段序列、前缀表与递归栈。
+boundary=每棵树最多 63 个层序位置。目标树非空，值可以重复。多出任意一个后代都会导致对应根的匹配失败。
+mistakes=要按完整标记比较数值，避免把 12 中的 2 当成独立节点。省略空孩子会混淆左右结构。
+pitch=我用独立标记记录节点值和缺失的孩子。一整棵子树在前序中连续且边界明确，因此能转化成一次线性模式匹配。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic boolean isSubtree(TreeNode root, TreeNode target) {\n    List<String> text = new ArrayList<>();\n    List<String> pattern = new ArrayList<>();\n    encode(root, text);\n    encode(target, pattern);\n    int[] prefix = new int[pattern.size()];\n    int j = 0;\n    for (int i = 1; i < pattern.size(); ++i) {\n        while (j > 0 && !pattern.get(j).equals(pattern.get(i))) {\n            j = prefix[j - 1];\n        }\n        if (pattern.get(i).equals(pattern.get(j))) {\n            j += 1;\n        }\n        prefix[i] = j;\n    }\n    j = 0;\n    for (String token : text) {\n        while (j > 0 && !token.equals(pattern.get(j))) {\n            j = prefix[j - 1];\n        }\n        if (token.equals(pattern.get(j))) {\n            j += 1;\n        }\n        if (j == pattern.size()) {\n            return true;\n        }\n    }\n    return false;\n}\n\nprivate void encode(TreeNode node, List<String> out) {\n    if (node == null) {\n        out.add("#");\n        return;\n    }\n    out.add(String.valueOf(node.val));\n    encode(node.left, out);\n    encode(node.right, out);\n    return;\n}
+lc=572
+slug=subtree-of-another-tree
+difficulty=1
+case=3 4 5 1 2|4 1 2 => true
+case=3 4 5 1 2 null null null null 0|4 1 2 => false
+case=12|2 => false
+case=1 1 1|1 => true
+case=1 2 null 3|2 null 3 => false
+case=[]|2 => false
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); String[] targetTokens = in.words(); in.check(targetTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode target = targetTokens.length == 0 || targetTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(targetTokens[0])); Deque<Solution.TreeNode> targetQueue = new ArrayDeque<>(); if (target != null) targetQueue.add(target); int targetIndex = 1; while (targetIndex < targetTokens.length && !targetQueue.isEmpty()) {     var targetParent = targetQueue.remove();     for (int targetSide = 0; targetSide < 2 && targetIndex < targetTokens.length; ++targetSide) {         String targetToken = targetTokens[targetIndex++];         if (targetToken.equals("null")) continue;         var targetChild = new Solution.TreeNode(Integer.parseInt(targetToken));         if (targetSide == 0) targetParent.left = targetChild;         else targetParent.right = targetChild;         targetQueue.add(targetChild);     } } while (targetIndex < targetTokens.length) in.check(targetTokens[targetIndex++].equals("null"), "树中有节点缺少父节点。"); in.check(target != null, "目标树不能为空。"); return s.isSubtree(root, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean isSubtree(TreeNode root, TreeNode target) { // 带空标记的先序序列与 KMP。先序遍历时把每个空孩子也记录成独立标记，再用 KMP 在主树标记流中搜索目标树的标记序列。
+        //< __view.begin("").node("root", root).node("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "带空标记的先序序列与 KMP。先序遍历时把每个空孩子也记录成独立标记，再用 KMP 在主树标记流中搜索目标树的标记序列。");
+        List<String> text = new ArrayList<>(); // 建立空的 text，按加入顺序保存元素。
+        //> __view.begin("text").node("root", root).node("target", target).lane("text", ARRAY, text).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空的 text，按加入顺序保存元素。");
+        List<String> pattern = new ArrayList<>(); // 建立空的 pattern，按加入顺序保存元素。
+        //> __view.begin("pattern").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空的 pattern，按加入顺序保存元素。");
+        //< __view.begin("").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 encode 完成这一部分工作，返回后继续执行。");
+        encode(root, text); // 调用 encode 完成这一部分工作，返回后继续执行。
+        //< __view.begin("").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 encode 完成这一部分工作，返回后继续执行。");
+        encode(target, pattern); // 调用 encode 完成这一部分工作，返回后继续执行。
+        int[] prefix = new int[pattern.size()]; // 为 prefix 分配 pattern 的长度个位置，初值均为 0。
+        //> __view.begin("prefix").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).lane("prefix", ARRAY, prefix).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "为 prefix 分配 pattern 的长度个位置，初值均为 0。");
+        int j = 0; // 令 j 从 0 开始，准备处理第一个位置。
+        //> __view.begin("j").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).lane("prefix", ARRAY, prefix).scalar("j", j).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "令 j 从 0 开始，准备处理第一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        for (int i = 1; i < pattern.size(); ++i) { // i 从 1 开始逐一递增，取值范围是 [1, pattern 的长度)。
+        //> __view.begin("").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).lane("prefix", ARRAY, prefix).scalar("j", j).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, pattern 的长度)。" + "  " + "i = " + TraceBuilder.print(i));
+            while (j > 0 && !pattern.get(j).equals(pattern.get(i))) { // 只要 j > 0 且 pattern[j] 不等于 pattern[i]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern, "j", j, "i", i).lane("prefix", ARRAY, prefix).scalar("j", j).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 j > 0 且 pattern[j] 不等于 pattern[i]，就继续循环。每轮开始前重新判断。");
+                j = prefix[j - 1]; // 读取 prefix[j-1]，把这个位置的值保存到 j。
+                //> __view.begin("j").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).lane("prefix", ARRAY, prefix, "j - 1", j - 1).scalar("j", j).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "读取 prefix[j-1]，把这个位置的值保存到 j。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+            //< __view.begin("").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern, "i", i, "j", j).lane("prefix", ARRAY, prefix).scalar("j", j).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", pattern.get(i).equals(pattern.get(j)), "若 pattern[i] 等于 pattern[j]，则把 1 加到 j。").step(COMPARE, "若 pattern[i] 等于 pattern[j]，则把 1 加到 j。" + "  " + "条件 = " + TraceBuilder.print(pattern.get(i).equals(pattern.get(j))));
+            if (pattern.get(i).equals(pattern.get(j))) { // 若 pattern[i] 等于 pattern[j]，则把 1 加到 j。
+                j += 1; // 将 j 向后移动一位，检查下一个位置。
+                //> __view.begin("j").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).lane("prefix", ARRAY, prefix).scalar("j", j).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+            prefix[i] = j; // 模式前缀与后缀的最长公共长度。
+            //> __view.begin("prefix").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).lane("prefix", ARRAY, prefix, "i", i).scalar("j", j).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 prefix[i] 会变成多少？", prefix[i], "模式前缀与后缀的最长公共长度。").step(WRITE, "模式前缀与后缀的最长公共长度。" + "  " + "prefix[i] = " + TraceBuilder.print(prefix[i]));
+        }
+        j = 0; // 令 j 从 0 开始，准备处理第一个位置。
+        //> __view.begin("j").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).lane("prefix", ARRAY, prefix).scalar("j", j).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "令 j 从 0 开始，准备处理第一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        for (String token : text) { // 依次读取 text 中的元素，当前元素记为 token。
+        //> __view.begin("").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).lane("prefix", ARRAY, prefix).scalar("j", j).lane("token", STRING, token).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "依次读取 text 中的元素，当前元素记为 token。" + "  " + "token = " + TraceBuilder.print(token));
+            while (j > 0 && !token.equals(pattern.get(j))) { // 只要 j > 0 且 token 不等于 pattern[j]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern, "j", j).lane("prefix", ARRAY, prefix).scalar("j", j).lane("token", STRING, token).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 j > 0 且 token 不等于 pattern[j]，就继续循环。每轮开始前重新判断。");
+                j = prefix[j - 1]; // 只回退模式位置，主序列继续向前。
+                //> __view.begin("j").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).lane("prefix", ARRAY, prefix, "j - 1", j - 1).scalar("j", j).lane("token", STRING, token).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "只回退模式位置，主序列继续向前。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+            //< __view.begin("").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern, "j", j).lane("prefix", ARRAY, prefix).scalar("j", j).lane("token", STRING, token).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", token.equals(pattern.get(j)), "若 token 等于 pattern[j]，则把 1 加到 j。").step(COMPARE, "若 token 等于 pattern[j]，则把 1 加到 j。" + "  " + "条件 = " + TraceBuilder.print(token.equals(pattern.get(j))));
+            if (token.equals(pattern.get(j))) { // 若 token 等于 pattern[j]，则把 1 加到 j。
+                j += 1; // 将 j 向后移动一位，检查下一个位置。
+                //> __view.begin("j").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).lane("prefix", ARRAY, prefix).scalar("j", j).lane("token", STRING, token).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+            //< __view.begin("").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).lane("prefix", ARRAY, prefix).scalar("j", j).lane("token", STRING, token).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", j == pattern.size(), "若 j 等于 pattern 的长度，则返回真。").step(COMPARE, "若 j 等于 pattern 的长度，则返回真。" + "  " + "条件 = " + TraceBuilder.print(j == pattern.size()));
+            if (j == pattern.size()) { // 若 j 等于 pattern 的长度，则返回真。
+                //< __view.begin("").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).lane("prefix", ARRAY, prefix).scalar("j", j).lane("token", STRING, token).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "j 等于 pattern 的长度，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                return true; // j 等于 pattern 的长度，直接返回真，不再执行后面的步骤。
+            }
+        }
+        //< __view.begin("").node("root", root).node("target", target).lane("text", ARRAY, text).lane("pattern", ARRAY, pattern).lane("prefix", ARRAY, prefix).scalar("j", j).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }
+
+    private void encode(TreeNode node, List<String> out) { // 调用 encode，这一层使用独立的参数 node, out。
+        //< t.enter("encode", String.valueOf(node)); __view.begin("").node("node", node).lane("out", RESULT, out).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 encode 对应的子问题。"); __view.begin("").node("node", node).lane("out", RESULT, out).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则把 “#” 加入 out。").step(COMPARE, "若 node 为空，则把 “#” 加入 out。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则把 “#” 加入 out。
+            out.add("#"); // 将 “#” 追加到结果 out 的末尾。
+            //> __view.begin("out").node("node", node).lane("out", RESULT, out).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "将 “#” 追加到结果 out 的末尾。");
+            //< __view.begin("").node("node", node).lane("out", RESULT, out).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+            return; // 当前调用已处理完毕，返回上一层继续执行。
+        }
+        out.add(String.valueOf(node.val)); // 把 node 的值转为文本，写入 out。
+        //> __view.begin("out").node("node", node).lane("out", RESULT, out).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "把 node 的值转为文本，写入 out。");
+        //< __view.begin("").node("node", node).lane("out", RESULT, out).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 encode 完成这一部分工作，返回后继续执行。");
+        encode(node.left, out); // 调用 encode 完成这一部分工作，返回后继续执行。
+        //< __view.begin("").node("node", node).lane("out", RESULT, out).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 encode 完成这一部分工作，返回后继续执行。");
+        encode(node.right, out); // 调用 encode 完成这一部分工作，返回后继续执行。
+        //< __view.begin("").node("node", node).lane("out", RESULT, out).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

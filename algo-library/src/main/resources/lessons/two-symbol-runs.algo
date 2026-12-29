@@ -1,0 +1,71 @@
+name=至多包含两个不同字符的最长子串 · 维护末尾同字符段
+topics=滑动窗口,字符串
+scene=在连续相同字符后引入第三种字母，核对上一窗口中哪一段还能完整保留。
+format=一行输入文本，空串写 ""。输出符合条件的最大长度。
+pre=在 aabbb 后面加入 c 时，若要保留 c，左边连续的 b 仍能保留。记住末尾同字符段的起点就能快速换窗。
+idea=记录合法后缀长度以及它末尾连续相同字符的长度。读到第三种字符时，只保留之前的末尾同字符段，再接上这个新字符。
+proof=若出现第三种字符，保留末段以外的任意一个更早字符就会同时包含三种。若未出现第三种，原来最长的合法后缀可以直接扩展一位。
+vars=last 是末尾字符，run 记录连续相同的尾段长度，other 是另一字符，遇到第三种时 size 从尾段重新增长。
+invariant=若出现第三种字符，保留末段以外的任意一个更早字符就会同时包含三种。
+time=O(n)。只向右读取一次。
+space=O(1)。存储上一种和最近一种字符及末段长度。
+boundary=长度为 0 至 60 个 UTF-16 代码单元，可以输入中文。按 UTF-16 单元判断字符是否相同，大小写不同。
+mistakes=字符发生变化时更新最近两种字符的顺序。窗口收缩后别把新加入的字符漏掉。
+pitch=第三种字母出现时，之前的合法后缀只能留下末尾同字符段。我同时维护这个段长和整个合法后缀长度，便能一次完成收缩。
+template=public int lengthOfLongestSubstringTwoDistinct(String text) {\n    if (text.length() == 0) {\n        return 0;\n    }\n    char last = text.charAt(0);\n    char other = last;\n    int run = 0;\n    int size = 0;\n    int best = 0;\n    for (char ch : text.toCharArray()) {\n        if (ch == last || ch == other) {\n            size += 1;\n        } else {\n            size = run + 1;\n        }\n        if (ch == last) {\n            run += 1;\n        } else {\n            other = last;\n            last = ch;\n            run = 1;\n        }\n        best = Math.max(best, size);\n    }\n    return best;\n}
+lc=159
+slug=longest-substring-with-at-most-two-distinct-characters
+difficulty=2
+case=eceba => 3
+case=ccaabbb => 5
+case=aaaa => 4
+case="" => 0
+case=你好你世界 => 3
+case=ababcc => 4
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 60, "text 长度应在 0 到 60 之间。"); return s.lengthOfLongestSubstringTwoDistinct(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int lengthOfLongestSubstringTwoDistinct(String text) { // 维护末尾同字符段。记录合法后缀长度以及它末尾连续相同字符的长度。读到第三种字符时，只保留之前的末尾同字符段，再接上这个新字符。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "维护末尾同字符段。记录合法后缀长度以及它末尾连续相同字符的长度。读到第三种字符时，只保留之前的末尾同字符段，再接上这个新字符。"); __view.begin("").lane("text", STRING, text).show().quiz("当前条件成立吗？（是/否）", text.length() == 0, "若 text 为空，则返回 0。").step(COMPARE, "若 text 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(text.length() == 0));
+        if (text.length() == 0) { // 若 text 为空，则返回 0。
+            //< __view.begin("").lane("text", STRING, text).show().step(RETURN_FUNCTION, "text 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // text 为空，直接返回 0，不再执行后面的步骤。
+        }
+        char last = text.charAt(0); // 读取 text[0]，把这个位置的值保存到 last。
+        //> __view.begin("last").lane("text", STRING, text, "0", 0).scalar("last", last).show().step(UPDATE_VARIABLE, "读取 text[0]，把这个位置的值保存到 last。" + "  " + "last = " + TraceBuilder.print(last));
+        char other = last; // 将 last 存入 other。
+        //> __view.begin("other").lane("text", STRING, text).scalar("last", last).scalar("other", other).show().step(UPDATE_VARIABLE, "将 last 存入 other。" + "  " + "other = " + TraceBuilder.print(other));
+        int run = 0; // 令 run 取值 0。
+        //> __view.begin("run").lane("text", STRING, text).scalar("last", last).scalar("other", other).scalar("run", run).show().step(UPDATE_VARIABLE, "令 run 取值 0。" + "  " + "run = " + TraceBuilder.print(run));
+        int size = 0; // 令 size 取值 0。
+        //> __view.begin("size").lane("text", STRING, text).scalar("last", last).scalar("other", other).scalar("run", run).scalar("size", size).show().step(UPDATE_VARIABLE, "令 size 取值 0。" + "  " + "size = " + TraceBuilder.print(size));
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("text", STRING, text).scalar("last", last).scalar("other", other).scalar("run", run).scalar("size", size).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (char ch : text.toCharArray()) { // 依次读取 text 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("text", STRING, text).scalar("last", last).scalar("other", other).scalar("run", run).scalar("size", size).scalar("best", best).scalar("ch", ch).show().step(READ, "依次读取 text 中的元素，当前元素记为 ch。");
+            //< __view.begin("").lane("text", STRING, text).scalar("last", last).scalar("other", other).scalar("run", run).scalar("size", size).scalar("best", best).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", ch == last || ch == other, "若 ch 等于 last 或 ch 等于 other，则把 1 加到 size。").step(COMPARE, "若 ch 等于 last 或 ch 等于 other，则把 1 加到 size。" + "  " + "条件 = " + TraceBuilder.print(ch == last || ch == other));
+            if (ch == last || ch == other) { // 若 ch 等于 last 或 ch 等于 other，则把 1 加到 size。
+                size += 1; // 将 size 增加 1。
+                //> __view.begin("size").lane("text", STRING, text).scalar("last", last).scalar("other", other).scalar("run", run).scalar("size", size).scalar("best", best).scalar("ch", ch).show().quiz("这一步 size 的值是多少？", size, "将 size 增加 1。").step(UPDATE_VARIABLE, "将 size 增加 1。" + "  " + "size = " + TraceBuilder.print(size));
+            } else { // 条件不成立，处理另一种情况。
+                size = run + 1; // 用 run+1 计算新的 size。
+                //> __view.begin("size").lane("text", STRING, text).scalar("last", last).scalar("other", other).scalar("run", run).scalar("size", size).scalar("best", best).scalar("ch", ch).show().quiz("这一步 size 的值是多少？", size, "用 run+1 计算新的 size。").step(UPDATE_VARIABLE, "用 run+1 计算新的 size。" + "  " + "size = " + TraceBuilder.print(size));
+            }
+            //< __view.begin("").lane("text", STRING, text).scalar("last", last).scalar("other", other).scalar("run", run).scalar("size", size).scalar("best", best).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", ch == last, "若 ch 等于 last，则把 1 加到 run。").step(COMPARE, "若 ch 等于 last，则把 1 加到 run。" + "  " + "条件 = " + TraceBuilder.print(ch == last));
+            if (ch == last) { // 若 ch 等于 last，则把 1 加到 run。
+                run += 1; // 将 run 增加 1。
+                //> __view.begin("run").lane("text", STRING, text).scalar("last", last).scalar("other", other).scalar("run", run).scalar("size", size).scalar("best", best).scalar("ch", ch).show().quiz("这一步 run 的值是多少？", run, "将 run 增加 1。").step(UPDATE_VARIABLE, "将 run 增加 1。" + "  " + "run = " + TraceBuilder.print(run));
+            } else { // 条件不成立，处理另一种情况。
+                other = last; // 将 last 存入 other。
+                //> __view.begin("other").lane("text", STRING, text).scalar("last", last).scalar("other", other).scalar("run", run).scalar("size", size).scalar("best", best).scalar("ch", ch).show().step(UPDATE_VARIABLE, "将 last 存入 other。" + "  " + "other = " + TraceBuilder.print(other));
+                last = ch; // 将 ch 存入 last。
+                //> __view.begin("last").lane("text", STRING, text).scalar("last", last).scalar("other", other).scalar("run", run).scalar("size", size).scalar("best", best).scalar("ch", ch).show().step(UPDATE_VARIABLE, "将 ch 存入 last。" + "  " + "last = " + TraceBuilder.print(last));
+                run = 1; // 令 run 取值 1。
+                //> __view.begin("run").lane("text", STRING, text).scalar("last", last).scalar("other", other).scalar("run", run).scalar("size", size).scalar("best", best).scalar("ch", ch).show().step(UPDATE_VARIABLE, "令 run 取值 1。" + "  " + "run = " + TraceBuilder.print(run));
+            }
+            best = Math.max(best, size); // 比较候选值 size 和之前的 best，只保留更大的值。
+            //> __view.begin("best").lane("text", STRING, text).scalar("last", last).scalar("other", other).scalar("run", run).scalar("size", size).scalar("best", best).scalar("ch", ch).show().quiz("这一步 best 的值是多少？", best, "比较候选值 size 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 size 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+        }
+        //< __view.begin("").lane("text", STRING, text).scalar("last", last).scalar("other", other).scalar("run", run).scalar("size", size).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

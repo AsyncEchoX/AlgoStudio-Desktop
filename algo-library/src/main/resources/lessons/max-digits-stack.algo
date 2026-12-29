@@ -1,0 +1,114 @@
+name=拼接最大数 · 枚举取数个数与单调栈
+topics=栈队列与堆,贪心
+scene=让两列的当前候选以相同数字开头，检查合并时还需继续比较到哪一位。
+format=前两行输入两列数字，空列写 []，第三行输入 k。输出长度恰好为 k 的数组，保留开头的零。
+pre=从第一组取 i 位时，第二组就要取 k−i 位。各自保留相对顺序，合并时遇到相同首位还要比较剩余后缀。
+idea=枚举第一列取几位。每列单独用单调栈删去不利的小数字，构造给定长度的最大子序列。合并时比较两个完整剩余后缀，总是取较大后缀的首位。
+proof=固定两列取数个数后，把任一列替换成字典序更大的等长子序列不会使答案变小。合并时若两首位相等，首个不同位置会决定哪列应更早消耗，完整后缀比较可处理这种平局。
+vars=count 决定从第一组取几位，drop 控制栈里能删几项，first 和 second 合并成 candidate，再与 best 比较。
+invariant=固定两列取数个数后，把任一列替换成字典序更大的等长子序列不会使答案变小。
+time=O((k+1)(m+n+k²))，最坏情况下合并时多次比较相等前缀。
+space=O(m+n)。两个候选子序列和合并结果。
+boundary=每列最多 12 位，两列总长最多 16。数字在 0 至 9 之间，k 在零与总长之间，允许取空序列。
+mistakes=栈里较小的数只有在剩余位数允许时才能弹出。合并时若只看当前一位，连续相同数字会导致错误选择。
+pitch=我枚举每列取多少位，分别构造不改变原顺序的最大子序列。合并时比较完整剩余后缀，首位相同也能让后面的高位尽量大。
+template=public int[] maxNumber(int[] a, int[] b, int k) {\n    int[] best = new int[k];\n    for (int count = Math.max(0, k - b.length); count < Math.min(k, a.length) + 1; ++count) {\n        int[] first = choose(a, count);\n        int[] second = choose(b, k - count);\n        int[] candidate = new int[k];\n        int i = 0;\n        int j = 0;\n        for (int pos = 0; pos < k; ++pos) {\n            boolean take = greater(first, i, second, j);\n            if (take) {\n                candidate[pos] = first[i];\n                i += 1;\n            } else {\n                candidate[pos] = second[j];\n                j += 1;\n            }\n        }\n        boolean improve = greater(candidate, 0, best, 0);\n        if (improve) {\n            best = candidate;\n        }\n    }\n    return best;\n}\n\nprivate int[] choose(int[] nums, int size) {\n    int drop = nums.length - size;\n    List<Integer> stack = new ArrayList<>();\n    for (int digit : nums) {\n        while (drop > 0 && stack.size() > 0 && stack.getLast() < digit) {\n            stack.removeLast();\n            drop -= 1;\n        }\n        stack.add(digit);\n    }\n    int[] out = new int[size];\n    for (int i = 0; i < size; ++i) {\n        out[i] = stack.get(i);\n    }\n    return out;\n}\n\nprivate boolean greater(int[] a, int i, int[] b, int j) {\n    while (i < a.length && j < b.length && a[i] == b[j]) {\n        i += 1;\n        j += 1;\n    }\n    return j == b.length || i < a.length && a[i] > b[j];\n}
+lc=321
+slug=create-maximum-number
+difficulty=3
+case=3 9|8 9|3 => [9, 8, 9]
+case=3 4 6 5|9 1 2 5 8 3|5 => [9, 8, 6, 5, 3]
+case=6 7|6 0 4|5 => [6, 7, 6, 0, 4]
+case=[]|9 1 9|2 => [9, 9]
+case=0 0|0|2 => [0, 0]
+case=6 6 7|6 6 8|6 => [6, 6, 8, 6, 6, 7]
+case=1|2|0 => []
+run=int[] a = in.ints(); int[] b = in.ints(); int k = in.num(); in.check(0 <= a.length && a.length <= 12, "a 长度应在 0 到 12 之间。"); for (int item : a) {     in.check(0 <= item && item <= 9, "a 每个值应在 0 至 9 之间。"); } in.check(0 <= b.length && b.length <= 12, "b 长度应在 0 到 12 之间。"); for (int item : b) {     in.check(0 <= item && item <= 9, "b 每个值应在 0 至 9 之间。"); } in.check(a.length + b.length <= 16 && (0 <= k && k <= a.length + b.length), "两列共至多 16 个数字，k 不能超出总长度。"); return s.maxNumber(a, b, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] maxNumber(int[] a, int[] b, int k) { // 枚举取数个数与单调栈。枚举第一列取几位。每列单独用单调栈删去不利的小数字，构造给定长度的最大子序列。合并时比较两个完整剩余后缀，总是取较大后缀的首位。
+        //< __view.begin("").lane("a", ARRAY, a, "k", k).lane("b", ARRAY, b).scalar("k", k).show().quiz("开始时 a 的长度是多少？", a.length, "先从输入确认 a 的范围，首个下标为 0。").step(START, "枚举取数个数与单调栈。枚举第一列取几位。每列单独用单调栈删去不利的小数字，构造给定长度的最大子序列。合并时比较两个完整剩余后缀，总是取较大后缀的首位。");
+        int[] best = new int[k]; // 为 best 分配 k 个位置，初值均为 0。
+        //> __view.begin("best").lane("a", ARRAY, a, "k", k).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).show().step(UPDATE_VARIABLE, "为 best 分配 k 个位置，初值均为 0。");
+        for (int count = Math.max(0, k - b.length); count < Math.min(k, a.length) + 1; ++count) { // count 从较大值(0, k-b 的长度) 开始逐一递增，取值范围是 [较大值(0, k-b 的长度), 较小值(k, a 的长度)+1)。
+        //> __view.begin("").lane("a", ARRAY, a, "k", k).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).show().step(READ, "count 从较大值(0, k-b 的长度) 开始逐一递增，取值范围是 [较大值(0, k-b 的长度), 较小值(k, a 的长度)+1)。" + "  " + "count = " + TraceBuilder.print(count));
+            int[] first = choose(a, count); // 调用 choose 处理子问题，返回后将结果保存到 first。
+            //> __view.begin("first").lane("a", ARRAY, a, "k", k).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).lane("first", ARRAY, first).show().step(UPDATE_VARIABLE, "调用 choose 处理子问题，返回后将结果保存到 first。");
+            int[] second = choose(b, k - count); // 调用 choose 处理子问题，返回后将结果保存到 second。
+            //> __view.begin("second").lane("a", ARRAY, a, "k", k).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).lane("first", ARRAY, first).lane("second", ARRAY, second).show().step(UPDATE_VARIABLE, "调用 choose 处理子问题，返回后将结果保存到 second。");
+            int[] candidate = new int[k]; // 为 candidate 分配 k 个位置，初值均为 0。
+            //> __view.begin("candidate").lane("a", ARRAY, a, "k", k).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("candidate", ARRAY, candidate).show().step(UPDATE_VARIABLE, "为 candidate 分配 k 个位置，初值均为 0。");
+            int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+            //> __view.begin("i").lane("a", ARRAY, a, "k", k, "i", i).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("candidate", ARRAY, candidate).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            int j = 0; // 令 j 从 0 开始，准备处理第一个位置。
+            //> __view.begin("j").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("candidate", ARRAY, candidate).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "令 j 从 0 开始，准备处理第一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            for (int pos = 0; pos < k; ++pos) { // pos 从 0 开始逐一递增，取值范围是 [0, k)。
+            //> __view.begin("").lane("a", ARRAY, a, "k", k, "i", i, "j", j, "pos", pos).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("candidate", ARRAY, candidate).scalar("i", i).scalar("j", j).scalar("pos", pos).show().step(READ, "pos 从 0 开始逐一递增，取值范围是 [0, k)。" + "  " + "pos = " + TraceBuilder.print(pos));
+                boolean take = greater(first, i, second, j); // 调用 greater，把本次返回值存到 take，供后面的步骤使用。
+                //> __view.begin("take").lane("a", ARRAY, a, "k", k, "i", i, "j", j, "pos", pos).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("candidate", ARRAY, candidate).scalar("i", i).scalar("j", j).scalar("pos", pos).scalar("take", take).show().step(UPDATE_VARIABLE, "调用 greater，把本次返回值存到 take，供后面的步骤使用。" + "  " + "take = " + TraceBuilder.print(take));
+                //< __view.begin("").lane("a", ARRAY, a, "k", k, "i", i, "j", j, "pos", pos).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("candidate", ARRAY, candidate).scalar("i", i).scalar("j", j).scalar("pos", pos).scalar("take", take).show().quiz("当前条件成立吗？（是/否）", take, "判断 take 为真是否成立，决定是否进入这个分支。").step(COMPARE, "判断 take 为真是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(take));
+                if (take) { // 判断 take 为真是否成立，决定是否进入这个分支。
+                    candidate[pos] = first[i]; // 读取 first[i]，把这个位置的值保存到 candidate[pos]。
+                    //> __view.begin("candidate").lane("a", ARRAY, a, "k", k, "i", i, "j", j, "pos", pos).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).lane("first", ARRAY, first, "i", i).lane("second", ARRAY, second).lane("candidate", ARRAY, candidate, "pos", pos).scalar("i", i).scalar("j", j).scalar("pos", pos).scalar("take", take).show().quiz("这一步 candidate[pos] 会变成多少？", candidate[pos], "读取 first[i]，把这个位置的值保存到 candidate[pos]。").step(WRITE, "读取 first[i]，把这个位置的值保存到 candidate[pos]。" + "  " + "candidate[pos] = " + TraceBuilder.print(candidate[pos]));
+                    i += 1; // 将 i 向后移动一位，检查下一个位置。
+                    //> __view.begin("i").lane("a", ARRAY, a, "k", k, "i", i, "j", j, "pos", pos).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("candidate", ARRAY, candidate).scalar("i", i).scalar("j", j).scalar("pos", pos).scalar("take", take).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                } else { // 条件不成立，处理另一种情况。
+                    candidate[pos] = second[j]; // 读取 second[j]，把这个位置的值保存到 candidate[pos]。
+                    //> __view.begin("candidate").lane("a", ARRAY, a, "k", k, "i", i, "j", j, "pos", pos).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).lane("first", ARRAY, first).lane("second", ARRAY, second, "j", j).lane("candidate", ARRAY, candidate, "pos", pos).scalar("i", i).scalar("j", j).scalar("pos", pos).scalar("take", take).show().quiz("这一步 candidate[pos] 会变成多少？", candidate[pos], "读取 second[j]，把这个位置的值保存到 candidate[pos]。").step(WRITE, "读取 second[j]，把这个位置的值保存到 candidate[pos]。" + "  " + "candidate[pos] = " + TraceBuilder.print(candidate[pos]));
+                    j += 1; // 将 j 向后移动一位，检查下一个位置。
+                    //> __view.begin("j").lane("a", ARRAY, a, "k", k, "i", i, "j", j, "pos", pos).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("candidate", ARRAY, candidate).scalar("i", i).scalar("j", j).scalar("pos", pos).scalar("take", take).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                }
+            }
+            boolean improve = greater(candidate, 0, best, 0); // 调用 greater，把本次返回值存到 improve，供后面的步骤使用。
+            //> __view.begin("improve").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("candidate", ARRAY, candidate).scalar("i", i).scalar("j", j).scalar("improve", improve).show().step(UPDATE_VARIABLE, "调用 greater，把本次返回值存到 improve，供后面的步骤使用。" + "  " + "improve = " + TraceBuilder.print(improve));
+            //< __view.begin("").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("candidate", ARRAY, candidate).scalar("i", i).scalar("j", j).scalar("improve", improve).show().quiz("当前条件成立吗？（是/否）", improve, "若 improve 为真，则令 best = candidate。").step(COMPARE, "若 improve 为真，则令 best = candidate。" + "  " + "条件 = " + TraceBuilder.print(improve));
+            if (improve) { // 若 improve 为真，则令 best = candidate。
+                best = candidate; // 用当前候选 candidate 更新 best。
+                //> __view.begin("best").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).scalar("count", count).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("candidate", ARRAY, candidate).scalar("i", i).scalar("j", j).scalar("improve", improve).show().step(UPDATE_VARIABLE, "用当前候选 candidate 更新 best。");
+            }
+        }
+        //< __view.begin("").lane("a", ARRAY, a, "k", k).lane("b", ARRAY, b).scalar("k", k).lane("best", DP, best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。");
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }
+
+    private int[] choose(int[] nums, int size) { // 调用 choose，这一层使用独立的参数 nums, size。
+        //< t.enter("choose", String.valueOf(size)); __view.begin("").lane("nums", ARRAY, nums).scalar("size", size).show().step(ENTER_FUNCTION, "处理 choose 对应的子问题。");
+        int drop = nums.length - size; // 用 nums 的长度-size 计算新的 drop。
+        //> __view.begin("drop").lane("nums", ARRAY, nums).scalar("size", size).scalar("drop", drop).show().quiz("这一步 drop 的值是多少？", drop, "用 nums 的长度-size 计算新的 drop。").step(UPDATE_VARIABLE, "用 nums 的长度-size 计算新的 drop。" + "  " + "drop = " + TraceBuilder.print(drop));
+        List<Integer> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("nums", ARRAY, nums).scalar("size", size).scalar("drop", drop).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        for (int digit : nums) { // 依次读取 nums 中的元素，当前元素记为 digit。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("size", size).scalar("drop", drop).lane("stack", STACK, stack).scalar("digit", digit).show().step(READ, "依次读取 nums 中的元素，当前元素记为 digit。" + "  " + "digit = " + TraceBuilder.print(digit));
+            while (drop > 0 && stack.size() > 0 && stack.getLast() < digit) { // 只要 drop > 0 且 stack 非空且 stack 的末项 < digit，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums).scalar("size", size).scalar("drop", drop).lane("stack", STACK, stack).scalar("digit", digit).show().step(ENTER_LOOP, "只要 drop > 0 且 stack 非空且 stack 的末项 < digit，就继续循环。每轮开始前重新判断。");
+                stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                //> __view.begin("stack").lane("nums", ARRAY, nums).scalar("size", size).scalar("drop", drop).lane("stack", STACK, stack).scalar("digit", digit).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+                drop -= 1; // 将 drop 减少 1。
+                //> __view.begin("drop").lane("nums", ARRAY, nums).scalar("size", size).scalar("drop", drop).lane("stack", STACK, stack).scalar("digit", digit).show().quiz("这一步 drop 的值是多少？", drop, "将 drop 减少 1。").step(UPDATE_VARIABLE, "将 drop 减少 1。" + "  " + "drop = " + TraceBuilder.print(drop));
+            }
+            stack.add(digit); // 把 digit 压到 stack 末端，保留之前的元素。
+            //> __view.begin("stack").lane("nums", ARRAY, nums).scalar("size", size).scalar("drop", drop).lane("stack", STACK, stack).scalar("digit", digit).show().step(PUSH, "把 digit 压到 stack 末端，保留之前的元素。");
+        }
+        int[] out = new int[size]; // 为 out 分配 size 个位置，初值均为 0。
+        //> __view.begin("out").lane("nums", ARRAY, nums).scalar("size", size).scalar("drop", drop).lane("stack", STACK, stack).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "为 out 分配 size 个位置，初值均为 0。");
+        for (int i = 0; i < size; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, size)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("size", size).scalar("drop", drop).lane("stack", STACK, stack).lane("out", RESULT, out).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, size)。" + "  " + "i = " + TraceBuilder.print(i));
+            out[i] = stack.get(i); // 读取 stack[i]，把这个位置的值保存到 out[i]。
+            //> __view.begin("out").lane("nums", ARRAY, nums, "i", i).scalar("size", size).scalar("drop", drop).lane("stack", STACK, stack, "i", i).lane("out", RESULT, out, "i", i).scalar("i", i).show().quiz("这一步 out[i] 会变成多少？", out[i], "读取 stack[i]，把这个位置的值保存到 out[i]。").step(WRITE, "读取 stack[i]，把这个位置的值保存到 out[i]。" + "  " + "out[i] = " + TraceBuilder.print(out[i]));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("size", size).scalar("drop", drop).lane("stack", STACK, stack).lane("out", RESULT, out).show().leave(out).step(RETURN_FUNCTION, "返回已经收集好的 out。");
+        return out; // 返回已经收集好的 out。
+    }
+
+    private boolean greater(int[] a, int i, int[] b, int j) { // 调用 greater，这一层使用独立的参数 a, i, b, j。
+        //< t.enter("greater", String.valueOf(i) + ", " + String.valueOf(j)); __view.begin("").lane("a", ARRAY, a, "i", i, "j", j).scalar("i", i).lane("b", ARRAY, b).scalar("j", j).show().step(ENTER_FUNCTION, "处理 greater 对应的子问题。");
+        while (i < a.length && j < b.length && a[i] == b[j]) { // 只要 i < a 的长度且 j < b 的长度且 a[i] 等于 b[j]，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("a", ARRAY, a, "i", i, "j", j).scalar("i", i).lane("b", ARRAY, b, "j", j).scalar("j", j).show().step(ENTER_LOOP, "只要 i < a 的长度且 j < b 的长度且 a[i] 等于 b[j]，就继续循环。每轮开始前重新判断。");
+            i += 1; // 将 i 向后移动一位，检查下一个位置。
+            //> __view.begin("i").lane("a", ARRAY, a, "i", i, "j", j).scalar("i", i).lane("b", ARRAY, b).scalar("j", j).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            j += 1; // 将 j 向后移动一位，检查下一个位置。
+            //> __view.begin("j").lane("a", ARRAY, a, "i", i, "j", j).scalar("i", i).lane("b", ARRAY, b).scalar("j", j).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        }
+        //< __view.begin("").lane("a", ARRAY, a, "i", i, "j", j).scalar("i", i).lane("b", ARRAY, b, "j", j).scalar("j", j).show().leave(j == b.length || i < a.length && a[i] > b[j]).step(RETURN_FUNCTION, "返回判断结果，j 等于 b 的长度或 （i < a 的长度且 a[i] > b[j]） 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(j == b.length || i < a.length && a[i] > b[j]));
+        return j == b.length || i < a.length && a[i] > b[j]; // 返回判断结果，j 等于 b 的长度或 （i < a 的长度且 a[i] > b[j]） 时为真，否则为假。
+    }

@@ -1,0 +1,56 @@
+name=链表随机节点 · 先存下标表再按签号定位
+topics=数学,链表
+scene=从最后一张签开始倒着查看，找到最近的替换事件，核对它与在线抽样的最终节点。
+format=第一行输入节点值，第二行输入相同长度的抽签序列。第 i 项从 0 到 i−1 中均匀抽取，i 从 1 开始。抽到零时改选当前节点。输出最终的值。
+pre=先把所有节点按下标列出来。依次读抽签记录，每当签号为零就更新选中下标，最后按下标取值。
+idea=先展开链表到数组。为了让两种解法重放同一轮抽签，从后往前找到最后一个零签号，这个下标就是本轮均匀选中的位置，直接查表返回。
+proof=第 i 个位置成为最后一个零的概率是 1/i 乘之后各轮不被选中的概率，连乘消去后恰为 1/n。数组保留每个位置，所以可直接读取抽中的值。
+vars=cur 沿链依次把值收进 values，index 由给定的 draws 确定，演示时可重现同一次抽取。
+invariant=第 i 个位置成为最后一个零的概率是 1/i 乘之后各轮不被选中的概率，连乘消去后恰为 1/n。
+time=O(n) 建表并解析重放记录，给定抽中下标后取值 O(1)。
+space=O(n)。保存可下标访问的值表。
+boundary=链表由 1 至 48 个有符号整数节点组成。每个节点对应一个签号。随机输入会独立生成各项合法签号，手动输入可复现实验。
+mistakes=逆序应从最后一张签开始。第一个签号总是零，因而一定有合法下标。值重复时照常按位置读取。
+pitch=我先把链表展开，沿同一份抽签记录从后往前找最后一次替换。它之后的选择都没有改变结果，因此可以直接定位最终节点。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic int getRandom(ListNode head, int[] draws) {\n    List<Integer> values = new ArrayList<>();\n    ListNode cur = head;\n    while (cur != null) {\n        values.add(cur.val);\n        cur = cur.next;\n    }\n    int index = draws.length - 1;\n    while (draws[index] != 0) {\n        index -= 1;\n    }\n    return values.get(index);\n}
+lc=382
+slug=linked-list-random-node
+difficulty=2
+case=10 20 30 40|0 1 0 3 => 30
+case=123|0 => 123
+case=1 2 3|0 1 2 => 1
+case=1 2 3|0 0 0 => 3
+case=-1 -1 4|0 0 1 => -1
+case=5 8 2 9|0 0 2 3 => 8
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } int[] draws = in.ints(); in.check(1 <= draws.length && draws.length <= 48, "抽签次数应在 1 至 48 之间。"); Solution.ListNode scanIn = head; for (int pIn = 0; pIn < draws.length; ++pIn) {     in.check(scanIn != null && (0 <= draws[pIn] && draws[pIn] <= pIn), "第 i 个签号从 0 到 i−1，且签数应与链表长度一致。");     scanIn = scanIn.next; } in.check(scanIn == null, "请给每个节点一个签号。"); return s.getRandom(head, draws);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int getRandom(ListNode head, int[] draws) { // 先存下标表再按签号定位。先展开链表到数组。为了让两种解法重放同一轮抽签，从后往前找到最后一个零签号，这个下标就是本轮均匀选中的位置，直接查表返回。
+        //< __view.begin("").node("head", head).lane("draws", ARRAY, draws).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "先存下标表再按签号定位。先展开链表到数组。为了让两种解法重放同一轮抽签，从后往前找到最后一个零签号，这个下标就是本轮均匀选中的位置，直接查表返回。");
+        List<Integer> values = new ArrayList<>(); // 建立空的 values，按加入顺序保存元素。
+        //> __view.begin("values").node("head", head).lane("draws", ARRAY, draws).lane("values", ARRAY, values).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_VARIABLE, "建立空的 values，按加入顺序保存元素。");
+        ListNode cur = head; // 将 head 存入 cur。
+        //> __view.begin("cur").node("head", head).lane("draws", ARRAY, draws).lane("values", ARRAY, values).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 head 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).lane("draws", ARRAY, draws).lane("values", ARRAY, values).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+            values.add(cur.val); // 将 cur 的值压入 values。
+            //> __view.begin("values").node("head", head).lane("draws", ARRAY, draws).lane("values", ARRAY, values).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "将 cur 的值压入 values。");
+            cur = cur.next; // 沿 next 连接移动，让 cur 指向原位置的后继节点。
+            //> __view.begin("cur").node("head", head).lane("draws", ARRAY, draws).lane("values", ARRAY, values).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 cur 指向原位置的后继节点。" + "  " + "cur = " + TraceBuilder.print(cur));
+        }
+        int index = draws.length - 1; // 用 draws 的长度-1 计算新的 index。
+        //> __view.begin("index").node("head", head).lane("draws", ARRAY, draws).lane("values", ARRAY, values).node("cur", cur).scalar("index", index).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 index 的值是多少？", index, "用 draws 的长度-1 计算新的 index。").step(UPDATE_VARIABLE, "用 draws 的长度-1 计算新的 index。" + "  " + "index = " + TraceBuilder.print(index));
+        while (draws[index] != 0) { // 只要 draws[index] 不等于 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).lane("draws", ARRAY, draws, "index", index).lane("values", ARRAY, values).node("cur", cur).scalar("index", index).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 draws[index] 不等于 0，就继续循环。每轮开始前重新判断。");
+            index -= 1; // 将 index 向前移动一位，回到上一个位置。
+            //> __view.begin("index").node("head", head).lane("draws", ARRAY, draws).lane("values", ARRAY, values).node("cur", cur).scalar("index", index).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 index 的值是多少？", index, "将 index 向前移动一位，回到上一个位置。").step(UPDATE_VARIABLE, "将 index 向前移动一位，回到上一个位置。" + "  " + "index = " + TraceBuilder.print(index));
+        }
+        //< __view.begin("").node("head", head).lane("draws", ARRAY, draws).lane("values", ARRAY, values, "index", index).node("cur", cur).scalar("index", index).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "读取 values[index] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(values.get(index)));
+        return values.get(index); // 读取 values[index] 作为这次调用的结果。
+    }

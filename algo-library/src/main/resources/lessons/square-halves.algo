@@ -1,0 +1,60 @@
+name=有序数组的平方 · 从正负分界双路归并
+topics=数组与双指针
+scene=标出第一个非负数，分别沿相反方向读两边的平方，看看哪一侧会先耗尽。
+format=输入一行有序整数，输出平方后的非递减数组。
+pre=在第一个非负数处切开数组。负数段倒着取，非负数段正着取，两边产生的平方值分别有序。
+idea=找出第一个非负数。负数部分从右向左看时平方递增，非负部分从左向右看时平方递增，逐步归并两条有序序列。
+proof=在任意一步，两段当前最前端的较小值就是未取元素的最小平方。顺序写入使结果始终有序。
+vars=left 和 right 从正负交界处向两边走，i 顺次把较小的平方写进 ans。
+invariant=在任意一步，两段当前最前端的较小值就是未取元素的最小平方。
+time=O(n)。寻找分界再归并。
+space=O(1)。除输出数组外只维护两侧游标。
+boundary=非递减数组，长度至多 64。每项绝对值不超过 46340，保证平方能放入 32 位整数。
+mistakes=全为负数时右指针一开始就到达末端。全为非负数时左指针起始是 −1，比较前先检查越界。
+pitch=负数部分倒着读、非负部分顺着读，都会产生递增的平方序列。我像归并两个有序数组一样取较小值并向前写。
+template=public int[] sortedSquares(int[] nums) {\n    int n = nums.length;\n    int[] ans = new int[n];\n    int right = 0;\n    while (right < n && nums[right] < 0) {\n        right += 1;\n    }\n    int left = right - 1;\n    for (int i = 0; i < n; ++i) {\n        if (right == n || left >= 0 && -nums[left] <= nums[right]) {\n            ans[i] = nums[left] * nums[left];\n            left -= 1;\n        } else {\n            ans[i] = nums[right] * nums[right];\n            right += 1;\n        }\n    }\n    return ans;\n}
+lc=977
+slug=squares-of-a-sorted-array
+difficulty=1
+case=-4 -1 0 3 10 => [0, 1, 9, 16, 100]
+case=-7 -3 2 3 11 => [4, 9, 9, 49, 121]
+case=[] => []
+case=-4 -3 -2 => [4, 9, 16]
+case=1 1 2 => [1, 1, 4]
+case=0 => [0]
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(-46340 <= item && item <= 46340, "nums 每个值应在 -46340 至 46340 之间。"); } for (int z = 1; z < nums.length; ++z) {     in.check(nums[z - 1] <= nums[z], "输入需要非递减。"); } return s.sortedSquares(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] sortedSquares(int[] nums) { // 从正负分界双路归并。找出第一个非负数。负数部分从右向左看时平方递增，非负部分从左向右看时平方递增，逐步归并两条有序序列。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "从正负分界双路归并。找出第一个非负数。负数部分从右向左看时平方递增，非负部分从左向右看时平方递增，逐步归并两条有序序列。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] ans = new int[n]; // 为 ans 分配 n 个位置，初值均为 0。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).scalar("n", n).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "为 ans 分配 n 个位置，初值均为 0。");
+        int right = 0; // 令 right 取值 0。
+        //> __view.begin("right").lane("nums", ARRAY, nums, "right", right).scalar("n", n).lane("ans", RESULT, ans).scalar("right", right).show().step(MOVE_POINTER, "令 right 取值 0。" + "  " + "right = " + TraceBuilder.print(right));
+        while (right < n && nums[right] < 0) { // 只要 right < n 且 nums[right] < 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("nums", ARRAY, nums, "right", right).scalar("n", n).lane("ans", RESULT, ans).scalar("right", right).show().step(ENTER_LOOP, "只要 right < n 且 nums[right] < 0，就继续循环。每轮开始前重新判断。");
+            right += 1; // 将 right 向后移动一位，检查下一个位置。
+            //> __view.begin("right").lane("nums", ARRAY, nums, "right", right).scalar("n", n).lane("ans", RESULT, ans).scalar("right", right).show().step(MOVE_POINTER, "将 right 向后移动一位，检查下一个位置。" + "  " + "right = " + TraceBuilder.print(right));
+        }
+        int left = right - 1; // 用 right-1 计算新的 left。
+        //> __view.begin("left").lane("nums", ARRAY, nums, "right", right, "left", left).scalar("n", n).lane("ans", RESULT, ans).scalar("right", right).scalar("left", left).show().step(MOVE_POINTER, "用 right-1 计算新的 left。" + "  " + "left = " + TraceBuilder.print(left));
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "right", right, "left", left, "i", i).scalar("n", n).lane("ans", RESULT, ans).scalar("right", right).scalar("left", left).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("nums", ARRAY, nums, "right", right, "left", left, "i", i).scalar("n", n).lane("ans", RESULT, ans).scalar("right", right).scalar("left", left).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", right == n || left >= 0 && -nums[left] <= nums[right], "检查分支条件，成立时进入下方处理。").step(COMPARE, "检查分支条件，成立时进入下方处理。" + "  " + "条件 = " + TraceBuilder.print(right == n || left >= 0 && -nums[left] <= nums[right]));
+            if (right == n || left >= 0 && -nums[left] <= nums[right]) { // 检查分支条件，成立时进入下方处理。
+                ans[i] = nums[left] * nums[left]; // 计算 nums[left]×nums[left]，将结果写回 ans[i]。
+                //> __view.begin("ans").lane("nums", ARRAY, nums, "left", left, "right", right, "i", i).scalar("n", n).lane("ans", RESULT, ans, "i", i).scalar("right", right).scalar("left", left).scalar("i", i).show().quiz("这一步 ans[i] 会变成多少？", ans[i], "计算 nums[left]×nums[left]，将结果写回 ans[i]。").step(WRITE, "计算 nums[left]×nums[left]，将结果写回 ans[i]。" + "  " + "ans[i] = " + TraceBuilder.print(ans[i]));
+                left -= 1; // 将 left 向前移动一位，回到上一个位置。
+                //> __view.begin("left").lane("nums", ARRAY, nums, "right", right, "left", left, "i", i).scalar("n", n).lane("ans", RESULT, ans).scalar("right", right).scalar("left", left).scalar("i", i).show().step(MOVE_POINTER, "将 left 向前移动一位，回到上一个位置。" + "  " + "left = " + TraceBuilder.print(left));
+            } else { // 条件不成立，处理另一种情况。
+                ans[i] = nums[right] * nums[right]; // 计算 nums[right]×nums[right]，将结果写回 ans[i]。
+                //> __view.begin("ans").lane("nums", ARRAY, nums, "right", right, "left", left, "i", i).scalar("n", n).lane("ans", RESULT, ans, "i", i).scalar("right", right).scalar("left", left).scalar("i", i).show().quiz("这一步 ans[i] 会变成多少？", ans[i], "计算 nums[right]×nums[right]，将结果写回 ans[i]。").step(WRITE, "计算 nums[right]×nums[right]，将结果写回 ans[i]。" + "  " + "ans[i] = " + TraceBuilder.print(ans[i]));
+                right += 1; // 将 right 向后移动一位，检查下一个位置。
+                //> __view.begin("right").lane("nums", ARRAY, nums, "right", right, "left", left, "i", i).scalar("n", n).lane("ans", RESULT, ans).scalar("right", right).scalar("left", left).scalar("i", i).show().step(MOVE_POINTER, "将 right 向后移动一位，检查下一个位置。" + "  " + "right = " + TraceBuilder.print(right));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "right", right, "left", left).scalar("n", n).lane("ans", RESULT, ans).scalar("right", right).scalar("left", left).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

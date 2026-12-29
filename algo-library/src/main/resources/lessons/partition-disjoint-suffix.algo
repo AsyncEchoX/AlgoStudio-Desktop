@@ -1,0 +1,55 @@
+name=分割数组 · 后缀最小值与前缀最大值
+topics=贪心,数组与双指针
+scene=对每个切口写下左侧最大值与右侧最小值，找到从左往右第一个合法位置。
+format=输入一行数组，输出最短合法左半部分的长度。可以在相等值之间切开。
+pre=尝试一个切点时，只需比较左段最大值和右段最小值。预先记好每个后缀的最小值，就能逐个试切点。
+idea=从右向左记录从各位置开始的最小值。再从左向右逐个尝试切点，记录左边最大值，遇到左边最大值不大于右侧最小值就返回。
+proof=所有跨切点的元素对都满足大小关系，当且仅当左侧最大值不超过右侧最小值。按左段长度递增枚举，第一次成功就是最短方案。
+vars=suffix 保留从各下标到末尾的最小值，high 逐步更新左侧最大值，i 在首次满足顺序要求时确定分界。
+invariant=所有跨切点的元素对都满足大小关系，当且仅当左侧最大值不超过右侧最小值。
+time=O(n)。逆向与正向分别扫描一次。
+space=O(n)。后缀最小值数组。
+boundary=数组长度 2 至 64，元素为有符号 32 位整数。必须至少有一个切点能使左边最大值不大于右边最小值。
+mistakes=当前位置属于右边时，左侧最大值只应更新到它的前一项。不能在整列后切分，否则右段为空。
+pitch=分割条件只需要看左侧最大值和右侧最小值。我预先保存每个后缀的最小值，再逐步扩大左段，第一次满足条件就得到最短长度。
+template=public int partitionDisjoint(int[] nums) {\n    int n = nums.length;\n    int[] suffix = new int[n];\n    suffix[n - 1] = nums[n - 1];\n    for (int i = n - 2; i > -1; --i) {\n        suffix[i] = Math.min(nums[i], suffix[i + 1]);\n    }\n    int high = nums[0];\n    for (int i = 1; i < n; ++i) {\n        high = Math.max(high, nums[i - 1]);\n        if (high <= suffix[i]) {\n            return i;\n        }\n    }\n    return -1;\n}
+lc=915
+slug=partition-array-into-disjoint-intervals
+difficulty=2
+case=5 0 3 8 6 => 3
+case=1 1 1 0 6 12 => 4
+case=1 1 => 1
+case=1 2 3 4 => 1
+case=2 1 3 2 4 => 2
+case=-2 -3 0 2 => 2
+run=int[] nums = in.ints(); in.check(2 <= nums.length && nums.length <= 64, "nums 长度应在 2 到 64 之间。"); for (int item : nums) {     in.check(-2147483648L <= item && item <= 2147483647, "nums 每个值应在 -2147483648 至 2147483647 之间。"); } int boundIn = nums[0]; int maxIn = nums[0]; int stopIn = 0; for (int iIn = 1; iIn < nums.length; ++iIn) {     maxIn = Math.max(maxIn, nums[iIn]);     if (nums[iIn] < boundIn) {         boundIn = maxIn;         stopIn = iIn;     } } in.check(stopIn < nums.length - 1, "需要能切成两个合法的非空部分。"); return s.partitionDisjoint(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int partitionDisjoint(int[] nums) { // 后缀最小值与前缀最大值。从右向左记录从各位置开始的最小值。再从左向右逐个尝试切点，记录左边最大值，遇到左边最大值不大于右侧最小值就返回。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "后缀最小值与前缀最大值。从右向左记录从各位置开始的最小值。再从左向右逐个尝试切点，记录左边最大值，遇到左边最大值不大于右侧最小值就返回。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] suffix = new int[n]; // 为 suffix 分配 n 个位置，初值均为 0。
+        //> __view.begin("suffix").lane("nums", ARRAY, nums).scalar("n", n).lane("suffix", ARRAY, suffix).show().step(UPDATE_VARIABLE, "为 suffix 分配 n 个位置，初值均为 0。");
+        suffix[n - 1] = nums[n - 1]; // 读取 nums[n-1]，把这个位置的值保存到 suffix[n-1]。
+        //> __view.begin("suffix").lane("nums", ARRAY, nums, "n - 1", n - 1).scalar("n", n).lane("suffix", ARRAY, suffix, "n - 1", n - 1).show().quiz("这一步 suffix[n - 1] 会变成多少？", suffix[n - 1], "读取 nums[n-1]，把这个位置的值保存到 suffix[n-1]。").step(WRITE, "读取 nums[n-1]，把这个位置的值保存到 suffix[n-1]。" + "  " + "suffix[n - 1] = " + TraceBuilder.print(suffix[n - 1]));
+        for (int i = n - 2; i > -1; --i) { // 从 n-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("suffix", ARRAY, suffix).scalar("i", i).show().step(READ, "从 n-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            suffix[i] = Math.min(nums[i], suffix[i + 1]); // 从 nums[i] 和 suffix[i+1] 中选较小值，写入 suffix[i]。
+            //> __view.begin("suffix").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("suffix", ARRAY, suffix, "i", i, "i + 1", i + 1).scalar("i", i).show().quiz("这一步 suffix[i] 会变成多少？", suffix[i], "从 nums[i] 和 suffix[i+1] 中选较小值，写入 suffix[i]。").step(WRITE, "从 nums[i] 和 suffix[i+1] 中选较小值，写入 suffix[i]。" + "  " + "suffix[i] = " + TraceBuilder.print(suffix[i]));
+        }
+        int high = nums[0]; // 读取 nums[0]，把这个位置的值保存到 high。
+        //> __view.begin("high").lane("nums", ARRAY, nums, "0", 0).scalar("n", n).lane("suffix", ARRAY, suffix).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "读取 nums[0]，把这个位置的值保存到 high。").step(UPDATE_VARIABLE, "读取 nums[0]，把这个位置的值保存到 high。" + "  " + "high = " + TraceBuilder.print(high));
+        for (int i = 1; i < n; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, n)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("suffix", ARRAY, suffix).scalar("high", high).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            high = Math.max(high, nums[i - 1]); // 将 high 与 nums[i-1] 比较，让 high 保留较大值。
+            //> __view.begin("high").lane("nums", ARRAY, nums, "i - 1", i - 1, "i", i).scalar("n", n).lane("suffix", ARRAY, suffix).scalar("high", high).scalar("i", i).show().quiz("这一步 high 的值是多少？", high, "将 high 与 nums[i-1] 比较，让 high 保留较大值。").step(UPDATE_VARIABLE, "将 high 与 nums[i-1] 比较，让 high 保留较大值。" + "  " + "high = " + TraceBuilder.print(high));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("suffix", ARRAY, suffix, "i", i).scalar("high", high).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", high <= suffix[i], "若 high ≤ suffix[i]，则返回 i。").step(COMPARE, "若 high ≤ suffix[i]，则返回 i。" + "  " + "条件 = " + TraceBuilder.print(high <= suffix[i]));
+            if (high <= suffix[i]) { // 若 high ≤ suffix[i]，则返回 i。
+                //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("suffix", ARRAY, suffix).scalar("high", high).scalar("i", i).show().step(RETURN_FUNCTION, "high ≤ suffix[i]，直接返回 i，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(i));
+                return i; // high ≤ suffix[i]，直接返回 i，不再执行后面的步骤。
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("suffix", ARRAY, suffix).scalar("high", high).show().step(RETURN_FUNCTION, "这条分支没有找到可用结果，返回 −1。" + "  " + "返回值 = " + TraceBuilder.print(-1));
+        return -1; // 这条分支没有找到可用结果，返回 −1。
+    }

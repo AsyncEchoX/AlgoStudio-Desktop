@@ -1,0 +1,67 @@
+name=最大交换 · 逆向维护最右最大位
+topics=贪心
+scene=让末尾出现两个相同的最大数字，观察逆向扫描保留的是哪一个下标。
+format=输入一个非负整数，输出经过至多一次数位交换后可得到的最大整数。
+pre=从右向左读 1993 时，先遇到的是右边的 9。用它和首位交换能得到 9913，优于使用左边的 9。
+idea=从右向左扫描，保留后缀最大的最右位置。当前位置较小时，记下一对可以交换的下标，后发现的更高位候选覆盖旧选择。
+proof=更高位的一点提升一定胜过低位的所有变化。交换相同的最大数字时，选更靠右的位置能让换下来的小数字影响更低的位。
+vars=right 跟踪右侧可选的最大数字位置，a 与 b 保留最靠左的改进方案，tmp 负责交换。
+invariant=更高位的一点提升一定胜过低位的所有变化。
+time=O(d)。每个数位只扫描一次。
+space=O(d)。数字转为可修改字符数组，除此外仅维护三个下标。
+boundary=输入在 0 到 10⁸ 之间。交换次数最多一次，因此已经最优的数字可以直接保留。
+mistakes=遇到与后缀最大数字相等的字符，不应更新记录，否则可能错过更右的最佳交换位置。
+pitch=我从右向左维护能换来的最好数字。同一个最大值取最右位置，可以让换下去的小数字尽量靠后，再让最高的可改善位优先。
+template=public int maximumSwap(int num) {\n    String text = String.valueOf(num);\n    char[] digits = text.toCharArray();\n    int right = digits.length - 1;\n    int a = -1;\n    int b = -1;\n    for (int i = digits.length - 2; i > -1; --i) {\n        if (digits[i] > digits[right]) {\n            right = i;\n        } else {\n            if (digits[i] < digits[right]) {\n                a = i;\n                b = right;\n            }\n        }\n    }\n    if (a >= 0) {\n        char tmp = digits[a];\n        digits[a] = digits[b];\n        digits[b] = tmp;\n    }\n    return Integer.parseInt(new String(digits));\n}
+lc=670
+slug=maximum-swap
+difficulty=2
+case=2736 => 7236
+case=9973 => 9973
+case=98368 => 98863
+case=1993 => 9913
+case=0 => 0
+case=100000000 => 100000000
+run=int num = in.num(); in.check(0 <= num && num <= 100000000, "num 取值为 0 至 100000000。"); return s.maximumSwap(num);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maximumSwap(int num) { // 逆向维护最右最大位。从右向左扫描，保留后缀最大的最右位置。当前位置较小时，记下一对可以交换的下标，后发现的更高位候选覆盖旧选择。
+        //< __view.begin("").scalar("num", num).show().quiz("输入参数 num 的初值是多少？", num, "从题目的输入中读取 num，后面会用它判断边界。").step(START, "逆向维护最右最大位。从右向左扫描，保留后缀最大的最右位置。当前位置较小时，记下一对可以交换的下标，后发现的更高位候选覆盖旧选择。");
+        String text = String.valueOf(num); // 将 num 的文本形式存入 text。
+        //> __view.begin("text").scalar("num", num).lane("text", STRING, text).show().step(UPDATE_VARIABLE, "将 num 的文本形式存入 text。" + "  " + "text = " + TraceBuilder.print(text));
+        char[] digits = text.toCharArray(); // 依次复制 text 的元素，在 digits 上独立操作。
+        //> __view.begin("digits").scalar("num", num).lane("text", STRING, text).lane("digits", ARRAY, digits).show().step(UPDATE_VARIABLE, "依次复制 text 的元素，在 digits 上独立操作。");
+        int right = digits.length - 1; // 用 digits 的长度-1 计算新的 right。
+        //> __view.begin("right").scalar("num", num).lane("text", STRING, text).lane("digits", ARRAY, digits).scalar("right", right).show().step(MOVE_POINTER, "用 digits 的长度-1 计算新的 right。" + "  " + "right = " + TraceBuilder.print(right));
+        int a = -1; // 令 a 取值 -1。
+        //> __view.begin("a").scalar("num", num).lane("text", STRING, text).lane("digits", ARRAY, digits).scalar("right", right).scalar("a", a).show().quiz("这一步 a 的值是多少？", a, "令 a 取值 -1。").step(UPDATE_VARIABLE, "令 a 取值 -1。" + "  " + "a = " + TraceBuilder.print(a));
+        int b = -1; // 令 b 取值 -1。
+        //> __view.begin("b").scalar("num", num).lane("text", STRING, text).lane("digits", ARRAY, digits).scalar("right", right).scalar("a", a).scalar("b", b).show().quiz("这一步 b 的值是多少？", b, "令 b 取值 -1。").step(UPDATE_VARIABLE, "令 b 取值 -1。" + "  " + "b = " + TraceBuilder.print(b));
+        for (int i = digits.length - 2; i > -1; --i) { // 从 digits 的长度-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").scalar("num", num).lane("text", STRING, text).lane("digits", ARRAY, digits).scalar("right", right).scalar("a", a).scalar("b", b).scalar("i", i).show().step(READ, "从 digits 的长度-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").scalar("num", num).lane("text", STRING, text).lane("digits", ARRAY, digits, "i", i, "right", right).scalar("right", right).scalar("a", a).scalar("b", b).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", digits[i] > digits[right], "若 digits[i] > digits[right]，则令 right = i。").step(COMPARE, "若 digits[i] > digits[right]，则令 right = i。" + "  " + "条件 = " + TraceBuilder.print(digits[i] > digits[right]));
+            if (digits[i] > digits[right]) { // 若 digits[i] > digits[right]，则令 right = i。
+                right = i; // 将 i 存入 right。
+                //> __view.begin("right").scalar("num", num).lane("text", STRING, text).lane("digits", ARRAY, digits).scalar("right", right).scalar("a", a).scalar("b", b).scalar("i", i).show().step(MOVE_POINTER, "将 i 存入 right。" + "  " + "right = " + TraceBuilder.print(right));
+            } else { // 条件不成立，处理另一种情况。
+                //< __view.begin("").scalar("num", num).lane("text", STRING, text).lane("digits", ARRAY, digits, "i", i, "right", right).scalar("right", right).scalar("a", a).scalar("b", b).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", digits[i] < digits[right], "若 digits[i] < digits[right]，则令 a = i。").step(COMPARE, "若 digits[i] < digits[right]，则令 a = i。" + "  " + "条件 = " + TraceBuilder.print(digits[i] < digits[right]));
+                if (digits[i] < digits[right]) { // 若 digits[i] < digits[right]，则令 a = i。
+                    a = i; // 将 i 存入 a。
+                    //> __view.begin("a").scalar("num", num).lane("text", STRING, text).lane("digits", ARRAY, digits).scalar("right", right).scalar("a", a).scalar("b", b).scalar("i", i).show().quiz("这一步 a 的值是多少？", a, "将 i 存入 a。").step(UPDATE_VARIABLE, "将 i 存入 a。" + "  " + "a = " + TraceBuilder.print(a));
+                    b = right; // 将 right 存入 b。
+                    //> __view.begin("b").scalar("num", num).lane("text", STRING, text).lane("digits", ARRAY, digits).scalar("right", right).scalar("a", a).scalar("b", b).scalar("i", i).show().quiz("这一步 b 的值是多少？", b, "将 right 存入 b。").step(UPDATE_VARIABLE, "将 right 存入 b。" + "  " + "b = " + TraceBuilder.print(b));
+                }
+            }
+        }
+        //< __view.begin("").scalar("num", num).lane("text", STRING, text).lane("digits", ARRAY, digits).scalar("right", right).scalar("a", a).scalar("b", b).show().quiz("当前条件成立吗？（是/否）", a >= 0, "若 a ≥ 0，则令 tmp = digits[a]。").step(COMPARE, "若 a ≥ 0，则令 tmp = digits[a]。" + "  " + "条件 = " + TraceBuilder.print(a >= 0));
+        if (a >= 0) { // 若 a ≥ 0，则令 tmp = digits[a]。
+            char tmp = digits[a]; // 在覆盖前先用 tmp 暂存 digits[a] 的原值。
+            //> __view.begin("tmp").scalar("num", num).lane("text", STRING, text).lane("digits", ARRAY, digits, "a", a).scalar("right", right).scalar("a", a).scalar("b", b).scalar("tmp", tmp).show().step(UPDATE_VARIABLE, "在覆盖前先用 tmp 暂存 digits[a] 的原值。" + "  " + "tmp = " + TraceBuilder.print(tmp));
+            digits[a] = digits[b]; // 读取 digits[b]，把这个位置的值保存到 digits[a]。
+            //> __view.begin("digits").scalar("num", num).lane("text", STRING, text).lane("digits", ARRAY, digits, "a", a, "b", b).scalar("right", right).scalar("a", a).scalar("b", b).scalar("tmp", tmp).show().step(WRITE, "读取 digits[b]，把这个位置的值保存到 digits[a]。" + "  " + "digits[a] = " + TraceBuilder.print(digits[a]));
+            digits[b] = tmp; // 将 tmp 写入 digits[b]，只改动这个位置。
+            //> __view.begin("digits").scalar("num", num).lane("text", STRING, text).lane("digits", ARRAY, digits, "b", b).scalar("right", right).scalar("a", a).scalar("b", b).scalar("tmp", tmp).show().step(WRITE, "将 tmp 写入 digits[b]，只改动这个位置。" + "  " + "digits[b] = " + TraceBuilder.print(digits[b]));
+        }
+        //< __view.begin("").scalar("num", num).lane("text", STRING, text).lane("digits", ARRAY, digits).scalar("right", right).scalar("a", a).scalar("b", b).show().step(RETURN_FUNCTION, "本次调用的结果是 digits 拼接成的字符串的数值，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(Integer.parseInt(new String(digits))));
+        return Integer.parseInt(new String(digits)); // 本次调用的结果是 digits 拼接成的字符串的数值，将它交给调用方。
+    }

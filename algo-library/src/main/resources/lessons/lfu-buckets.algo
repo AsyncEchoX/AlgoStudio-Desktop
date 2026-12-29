@@ -1,0 +1,159 @@
+name=LFU缓存 · 频次桶与双向键链
+topics=进阶数据结构,哈希表
+scene=让两个键先后达到同一频次，再加入一个新键，观察哪个桶的哪一端发生淘汰。
+format=首行容量，次行操作矩阵。1 k v 表示写入，0 k 0 表示读取，操作间用英文分号。输出所有读取的结果，未命中记 −1。
+pre=同一访问频率的键按最近使用时间排队。一个键由频率 1 增至 2 时，需要从旧队摘下再接入新队。
+idea=用键标识链表节点，为每个频次登记首尾键。命中时拆下旧节点，接到下一频次的尾部。维护最低非空频次。
+proof=每条链从头到尾按访问时间递增。最低桶的头正是应淘汰的键。命中清空最低桶时该键恰好迁至下一桶，最低频次只需加一。
+vars=freq 是键的使用次数，first 和 last 记录每个频次桶的两端。prev 与 nxt 串起同频键，low 定位需要淘汰的桶。
+invariant=每条链从头到尾按访问时间递增。
+time=O(q)。平均每次查询和更新只做常数次哈希操作。
+space=O(C)。最多 C 个活跃键及非空频次桶。
+boundary=容量为 0 到 12，最多 40 次操作，键值取非负 32 位整数。空操作表用 [] 表示。
+mistakes=新键加入时频次重设为一。覆盖已有值也算访问，不能先淘汰其他键。
+pitch=我让每个频次桶按访问顺序串起键。命中只需把键移到下一桶，淘汰直接拿最低频桶的最旧项，平均每次操作只改常数个位置。
+template=public List<Integer> simulate(int cap, int[][] ops) {\n    Map<Integer, Integer> values = new LinkedHashMap<>();\n    Map<Integer, Integer> freq = new LinkedHashMap<>();\n    Map<Integer, Integer> prev = new LinkedHashMap<>();\n    Map<Integer, Integer> nxt = new LinkedHashMap<>();\n    Map<Integer, Integer> first = new LinkedHashMap<>();\n    Map<Integer, Integer> last = new LinkedHashMap<>();\n    int low = 0;\n    List<Integer> ans = new ArrayList<>();\n    for (int[] op : ops) {\n        int key = op[1];\n        boolean exists = values.containsKey(key);\n        if (op[0] == 0) {\n            ans.add(values.getOrDefault(key, -1));\n            if (!exists) {\n                continue;\n            }\n        }\n        if (cap == 0) {\n            continue;\n        }\n        int target = 1;\n        if (exists) {\n            int old = freq.get(key);\n            unlink(key, old, prev, nxt, first, last);\n            target = old + 1;\n            if (old == low && !first.containsKey(old)) {\n                low = target;\n            }\n        } else {\n            if (values.size() == cap) {\n                int lost = first.get(low);\n                unlink(lost, low, prev, nxt, first, last);\n                values.remove(lost);\n                freq.remove(lost);\n            }\n            low = 1;\n        }\n        if (op[0] == 1) {\n            values.put(key, op[2]);\n        }\n        freq.put(key, target);\n        int tail = last.getOrDefault(target, -1);\n        prev.put(key, tail);\n        nxt.put(key, -1);\n        if (tail == -1) {\n            first.put(target, key);\n        } else {\n            nxt.put(tail, key);\n        }\n        last.put(target, key);\n    }\n    return ans;\n}\n\nprivate void unlink(int key, int level, Map<Integer, Integer> prev, Map<Integer, Integer> nxt, Map<Integer, Integer> first, Map<Integer, Integer> last) {\n    int a = prev.get(key);\n    int b = nxt.get(key);\n    if (a == -1) {\n        first.put(level, b);\n    } else {\n        nxt.put(a, b);\n    }\n    if (b == -1) {\n        last.put(level, a);\n    } else {\n        prev.put(b, a);\n    }\n    if (first.get(level) == -1) {\n        first.remove(level);\n        last.remove(level);\n    }\n    prev.remove(key);\n    nxt.remove(key);\n    return;\n}
+lc=460
+slug=lfu-cache
+difficulty=3
+case=2|1 1 10;1 2 20;0 1 0;1 3 30;0 2 0;0 3 0 => [10, -1, 30]
+case=0|1 1 9;0 1 0 => [-1]
+case=2|1 1 1;1 2 2;1 3 4;0 1 0;0 2 0 => [-1, 2]
+case=1|1 1 2;1 1 5;0 1 0;1 2 7;0 1 0 => [5, -1]
+case=3|[] => []
+run=int cap = in.num(); int[][] ops = in.grid(); in.check(0 <= cap && cap <= 12, "cap 取值为 0 至 12。"); in.check(ops.length <= 40, "最多四十个操作。"); for (int[] op : ops) {     in.check(op.length == 3 && (0 <= op[0] && op[0] <= 1) && op[1] >= 0 && op[2] >= 0 && (op[0] != 0 || op[2] == 0), "每行输入 1 k v 或 0 k 0，键值为非负整数。"); } return s.simulate(cap, ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> simulate(int cap, int[][] ops) { // 频次桶与双向键链。用键标识链表节点，为每个频次登记首尾键。命中时拆下旧节点，接到下一频次的尾部。维护最低非空频次。
+        //< __view.begin("").scalar("cap", cap).grid("ops", ops).show().quiz("输入参数 cap 的初值是多少？", cap, "从题目的输入中读取 cap，后面会用它判断边界。").step(START, "频次桶与双向键链。用键标识链表节点，为每个频次登记首尾键。命中时拆下旧节点，接到下一频次的尾部。维护最低非空频次。");
+        Map<Integer, Integer> values = new LinkedHashMap<>(); // 建立空映射 values，把键和对应的值成对保存。
+        //> __view.begin("values").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).show().step(UPDATE_VARIABLE, "建立空映射 values，把键和对应的值成对保存。");
+        Map<Integer, Integer> freq = new LinkedHashMap<>(); // 建立空表 freq，按键查询和更新对应的统计值。
+        //> __view.begin("freq").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).show().step(UPDATE_VARIABLE, "建立空表 freq，按键查询和更新对应的统计值。");
+        Map<Integer, Integer> prev = new LinkedHashMap<>(); // 建立空映射 prev，把键和对应的值成对保存。
+        //> __view.begin("prev").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).show().step(UPDATE_VARIABLE, "建立空映射 prev，把键和对应的值成对保存。");
+        Map<Integer, Integer> nxt = new LinkedHashMap<>(); // 建立空映射 nxt，把键和对应的值成对保存。
+        //> __view.begin("nxt").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).show().step(UPDATE_VARIABLE, "建立空映射 nxt，把键和对应的值成对保存。");
+        Map<Integer, Integer> first = new LinkedHashMap<>(); // 建立空映射 first，把键和对应的值成对保存。
+        //> __view.begin("first").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).show().step(UPDATE_VARIABLE, "建立空映射 first，把键和对应的值成对保存。");
+        Map<Integer, Integer> last = new LinkedHashMap<>(); // 建立空映射 last，把键和对应的值成对保存。
+        //> __view.begin("last").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).show().step(UPDATE_VARIABLE, "建立空映射 last，把键和对应的值成对保存。");
+        int low = 0; // 把 low 放在起点 0，从最左侧开始处理。
+        //> __view.begin("low").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).show().step(UPDATE_VARIABLE, "把 low 放在起点 0，从最左侧开始处理。" + "  " + "low = " + TraceBuilder.print(low));
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        for (int[] op : ops) { // 依次读取 ops 中的元素，当前元素记为 op。
+        //> __view.begin("").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).show().step(READ, "依次读取 ops 中的元素，当前元素记为 op。");
+            int key = op[1]; // 读取 op[1]，把这个位置的值保存到 key。
+            //> __view.begin("key").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op, "1", 1).scalar("key", key).show().quiz("这一步 key 的值是多少？", key, "读取 op[1]，把这个位置的值保存到 key。").step(UPDATE_VARIABLE, "读取 op[1]，把这个位置的值保存到 key。" + "  " + "key = " + TraceBuilder.print(key));
+            boolean exists = values.containsKey(key); // 判断 values 中有 key，把真假结果存入 exists。
+            //> __view.begin("exists").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).show().quiz("这一步 exists 成立吗？（是/否）", exists, "判断 values 中有 key，把真假结果存入 exists。").step(UPDATE_VARIABLE, "判断 values 中有 key，把真假结果存入 exists。" + "  " + "exists = " + TraceBuilder.print(exists));
+            //< __view.begin("").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op, "0", 0).scalar("key", key).scalar("exists", exists).show().quiz("当前条件成立吗？（是/否）", op[0] == 0, "判断 op[0] 等于 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 op[0] 等于 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(op[0] == 0));
+            if (op[0] == 0) { // 判断 op[0] 等于 0 是否成立，决定是否进入这个分支。
+                ans.add(values.getOrDefault(key, -1)); // 将 values 中 key 的值（没有则取 -1） 追加到结果 ans 的末尾。
+                //> __view.begin("ans").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).show().step(WRITE, "将 values 中 key 的值（没有则取 -1） 追加到结果 ans 的末尾。");
+                //< __view.begin("").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).show().quiz("当前条件成立吗？（是/否）", !exists, "若 exists 为假，则跳过本轮剩余操作。").step(COMPARE, "若 exists 为假，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(!exists));
+                if (!exists) { // 若 exists 为假，则跳过本轮剩余操作。
+                    //< __view.begin("").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).show().step(PRUNE, "exists 为假，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // exists 为假，从下一轮继续，不处理本轮余下的语句。
+                }
+            }
+            //< __view.begin("").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).show().quiz("当前条件成立吗？（是/否）", cap == 0, "若 cap 等于 0，则跳过本轮剩余操作。").step(COMPARE, "若 cap 等于 0，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(cap == 0));
+            if (cap == 0) { // 若 cap 等于 0，则跳过本轮剩余操作。
+                //< __view.begin("").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).show().step(PRUNE, "cap 等于 0，从下一轮继续，不处理本轮余下的语句。");
+                continue; // cap 等于 0，从下一轮继续，不处理本轮余下的语句。
+            }
+            int target = 1; // 令 target 取值 1。
+            //> __view.begin("target").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).show().step(UPDATE_VARIABLE, "令 target 取值 1。" + "  " + "target = " + TraceBuilder.print(target));
+            //< __view.begin("").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).show().quiz("当前条件成立吗？（是/否）", exists, "若 exists 为真，则令 old = freq[key]。").step(COMPARE, "若 exists 为真，则令 old = freq[key]。" + "  " + "条件 = " + TraceBuilder.print(exists));
+            if (exists) { // 若 exists 为真，则令 old = freq[key]。
+                int old = freq.get(key); // 在覆盖前先用 old 暂存 freq[key] 的原值。
+                //> __view.begin("old").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("old", old).show().quiz("这一步 old 的值是多少？", old, "在覆盖前先用 old 暂存 freq[key] 的原值。").step(UPDATE_VARIABLE, "在覆盖前先用 old 暂存 freq[key] 的原值。" + "  " + "old = " + TraceBuilder.print(old));
+                //< __view.begin("").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("old", old).show().step(VISIT_NODE, "调用 unlink 完成这一部分工作，返回后继续执行。");
+                unlink(key, old, prev, nxt, first, last); // 调用 unlink 完成这一部分工作，返回后继续执行。
+                target = old + 1; // 用 old+1 计算新的 target。
+                //> __view.begin("target").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("old", old).show().quiz("这一步 target 的值是多少？", target, "用 old+1 计算新的 target。").step(UPDATE_VARIABLE, "用 old+1 计算新的 target。" + "  " + "target = " + TraceBuilder.print(target));
+                //< __view.begin("").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("old", old).show().quiz("当前条件成立吗？（是/否）", old == low && !first.containsKey(old), "若 old 等于 low 且 first 中没有 old，则令 low = target。").step(COMPARE, "若 old 等于 low 且 first 中没有 old，则令 low = target。" + "  " + "条件 = " + TraceBuilder.print(old == low && !first.containsKey(old)));
+                if (old == low && !first.containsKey(old)) { // 若 old 等于 low 且 first 中没有 old，则令 low = target。
+                    low = target; // 刚好清空最低频次，原键即将加入下一个桶。
+                    //> __view.begin("low").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("old", old).show().quiz("这一步 low 的值是多少？", low, "刚好清空最低频次，原键即将加入下一个桶。").step(UPDATE_VARIABLE, "刚好清空最低频次，原键即将加入下一个桶。" + "  " + "low = " + TraceBuilder.print(low));
+                }
+            } else { // 条件不成立，处理另一种情况。
+                //< __view.begin("").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).show().quiz("当前条件成立吗？（是/否）", values.size() == cap, "若 values 的长度等于 cap，则令 lost = first[low]。").step(COMPARE, "若 values 的长度等于 cap，则令 lost = first[low]。" + "  " + "条件 = " + TraceBuilder.print(values.size() == cap));
+                if (values.size() == cap) { // 若 values 的长度等于 cap，则令 lost = first[low]。
+                    int lost = first.get(low); // 同频时删除队头的最早访问者。
+                    //> __view.begin("lost").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("lost", lost).show().quiz("这一步 lost 的值是多少？", lost, "同频时删除队头的最早访问者。").step(UPDATE_VARIABLE, "同频时删除队头的最早访问者。" + "  " + "lost = " + TraceBuilder.print(lost));
+                    //< __view.begin("").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("lost", lost).show().step(VISIT_NODE, "调用 unlink 完成这一部分工作，返回后继续执行。");
+                    unlink(lost, low, prev, nxt, first, last); // 调用 unlink 完成这一部分工作，返回后继续执行。
+                    values.remove(lost); // 从 values 删除本轮处理的项。
+                    //> __view.begin("values").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("lost", lost).show().step(DELETE, "从 values 删除本轮处理的项。");
+                    freq.remove(lost); // 从 freq 删除本轮处理的项。
+                    //> __view.begin("freq").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("lost", lost).show().step(DELETE, "从 freq 删除本轮处理的项。");
+                }
+                low = 1; // 令 low 取值 1。
+                //> __view.begin("low").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).show().step(UPDATE_VARIABLE, "令 low 取值 1。" + "  " + "low = " + TraceBuilder.print(low));
+            }
+            //< __view.begin("").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op, "0", 0).scalar("key", key).scalar("exists", exists).scalar("target", target).show().quiz("当前条件成立吗？（是/否）", op[0] == 1, "若 op[0] 等于 1，则令 values[key] = op[2]。").step(COMPARE, "若 op[0] 等于 1，则令 values[key] = op[2]。" + "  " + "条件 = " + TraceBuilder.print(op[0] == 1));
+            if (op[0] == 1) { // 若 op[0] 等于 1，则令 values[key] = op[2]。
+                values.put(key, op[2]); // 读取 op[2]，把这个位置的值保存到 values[key]。
+                //> __view.begin("values").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op, "2", 2).scalar("key", key).scalar("exists", exists).scalar("target", target).show().quiz("这一步 values[key] 会变成多少？", values.get(key), "读取 op[2]，把这个位置的值保存到 values[key]。").step(WRITE, "读取 op[2]，把这个位置的值保存到 values[key]。" + "  " + "values[key] = " + TraceBuilder.print(values.get(key)));
+            }
+            freq.put(key, target); // 将 target 写入 freq[key]，只改动这个位置。
+            //> __view.begin("freq").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).show().quiz("这一步 freq[key] 会变成多少？", freq.get(key), "将 target 写入 freq[key]，只改动这个位置。").step(WRITE, "将 target 写入 freq[key]，只改动这个位置。" + "  " + "freq[key] = " + TraceBuilder.print(freq.get(key)));
+            int tail = last.getOrDefault(target, -1); // 查询 last 中的键 target，不存在时用 -1 作为默认值。
+            //> __view.begin("tail").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("tail", tail).show().quiz("这一步 tail 的值是多少？", tail, "查询 last 中的键 target，不存在时用 -1 作为默认值。").step(UPDATE_VARIABLE, "查询 last 中的键 target，不存在时用 -1 作为默认值。" + "  " + "tail = " + TraceBuilder.print(tail));
+            prev.put(key, tail); // 将 tail 写入 prev[key]，只改动这个位置。
+            //> __view.begin("prev").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("tail", tail).show().quiz("这一步 prev[key] 会变成多少？", prev.get(key), "将 tail 写入 prev[key]，只改动这个位置。").step(WRITE, "将 tail 写入 prev[key]，只改动这个位置。" + "  " + "prev[key] = " + TraceBuilder.print(prev.get(key)));
+            nxt.put(key, -1); // 将 -1 写入 nxt[key]，只改动这个位置。
+            //> __view.begin("nxt").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("tail", tail).show().quiz("这一步 nxt[key] 会变成多少？", nxt.get(key), "将 -1 写入 nxt[key]，只改动这个位置。").step(WRITE, "将 -1 写入 nxt[key]，只改动这个位置。" + "  " + "nxt[key] = " + TraceBuilder.print(nxt.get(key)));
+            //< __view.begin("").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("tail", tail).show().quiz("当前条件成立吗？（是/否）", tail == -1, "若 tail 等于 -1，则令 first[target] = key。").step(COMPARE, "若 tail 等于 -1，则令 first[target] = key。" + "  " + "条件 = " + TraceBuilder.print(tail == -1));
+            if (tail == -1) { // 若 tail 等于 -1，则令 first[target] = key。
+                first.put(target, key); // 将 key 写入 first[target]，只改动这个位置。
+                //> __view.begin("first").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("tail", tail).show().quiz("这一步 first[target] 会变成多少？", first.get(target), "将 key 写入 first[target]，只改动这个位置。").step(WRITE, "将 key 写入 first[target]，只改动这个位置。" + "  " + "first[target] = " + TraceBuilder.print(first.get(target)));
+            } else { // 条件不成立，处理另一种情况。
+                nxt.put(tail, key); // 将 key 写入 nxt[tail]，只改动这个位置。
+                //> __view.begin("nxt").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("tail", tail).show().quiz("这一步 nxt[tail] 会变成多少？", nxt.get(tail), "将 key 写入 nxt[tail]，只改动这个位置。").step(WRITE, "将 key 写入 nxt[tail]，只改动这个位置。" + "  " + "nxt[tail] = " + TraceBuilder.print(nxt.get(tail)));
+            }
+            last.put(target, key); // 最新访问的键放到同频链末尾。
+            //> __view.begin("last").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("exists", exists).scalar("target", target).scalar("tail", tail).show().quiz("这一步 last[target] 会变成多少？", last.get(target), "最新访问的键放到同频链末尾。").step(WRITE, "最新访问的键放到同频链末尾。" + "  " + "last[target] = " + TraceBuilder.print(last.get(target)));
+        }
+        //< __view.begin("").scalar("cap", cap).grid("ops", ops).lane("values", HASH, values).lane("freq", HASH, freq).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("low", low).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }
+
+    private void unlink(int key, int level, Map<Integer, Integer> prev, Map<Integer, Integer> nxt, Map<Integer, Integer> first, Map<Integer, Integer> last) { // 调用 unlink，这一层使用独立的参数 key, level, prev, nxt, first, last。
+        //< t.enter("unlink", String.valueOf(key) + ", " + String.valueOf(level)); __view.begin("").scalar("key", key).scalar("level", level).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).show().step(ENTER_FUNCTION, "处理 unlink 对应的子问题。");
+        int a = prev.get(key); // 读取 prev[key]，把这个位置的值保存到 a。
+        //> __view.begin("a").scalar("key", key).scalar("level", level).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("a", a).show().quiz("这一步 a 的值是多少？", a, "读取 prev[key]，把这个位置的值保存到 a。").step(UPDATE_VARIABLE, "读取 prev[key]，把这个位置的值保存到 a。" + "  " + "a = " + TraceBuilder.print(a));
+        int b = nxt.get(key); // 读取 nxt[key]，把这个位置的值保存到 b。
+        //> __view.begin("b").scalar("key", key).scalar("level", level).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("a", a).scalar("b", b).show().quiz("这一步 b 的值是多少？", b, "读取 nxt[key]，把这个位置的值保存到 b。").step(UPDATE_VARIABLE, "读取 nxt[key]，把这个位置的值保存到 b。" + "  " + "b = " + TraceBuilder.print(b));
+        //< __view.begin("").scalar("key", key).scalar("level", level).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("a", a).scalar("b", b).show().quiz("当前条件成立吗？（是/否）", a == -1, "若 a 等于 -1，则令 first[level] = b。").step(COMPARE, "若 a 等于 -1，则令 first[level] = b。" + "  " + "条件 = " + TraceBuilder.print(a == -1));
+        if (a == -1) { // 若 a 等于 -1，则令 first[level] = b。
+            first.put(level, b); // 将 b 写入 first[level]，只改动这个位置。
+            //> __view.begin("first").scalar("key", key).scalar("level", level).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("a", a).scalar("b", b).show().quiz("这一步 first[level] 会变成多少？", first.get(level), "将 b 写入 first[level]，只改动这个位置。").step(WRITE, "将 b 写入 first[level]，只改动这个位置。" + "  " + "first[level] = " + TraceBuilder.print(first.get(level)));
+        } else { // 条件不成立，处理另一种情况。
+            nxt.put(a, b); // 将 b 写入 nxt[a]，只改动这个位置。
+            //> __view.begin("nxt").scalar("key", key).scalar("level", level).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("a", a).scalar("b", b).show().quiz("这一步 nxt[a] 会变成多少？", nxt.get(a), "将 b 写入 nxt[a]，只改动这个位置。").step(WRITE, "将 b 写入 nxt[a]，只改动这个位置。" + "  " + "nxt[a] = " + TraceBuilder.print(nxt.get(a)));
+        }
+        //< __view.begin("").scalar("key", key).scalar("level", level).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("a", a).scalar("b", b).show().quiz("当前条件成立吗？（是/否）", b == -1, "若 b 等于 -1，则令 last[level] = a。").step(COMPARE, "若 b 等于 -1，则令 last[level] = a。" + "  " + "条件 = " + TraceBuilder.print(b == -1));
+        if (b == -1) { // 若 b 等于 -1，则令 last[level] = a。
+            last.put(level, a); // 将 a 写入 last[level]，只改动这个位置。
+            //> __view.begin("last").scalar("key", key).scalar("level", level).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("a", a).scalar("b", b).show().quiz("这一步 last[level] 会变成多少？", last.get(level), "将 a 写入 last[level]，只改动这个位置。").step(WRITE, "将 a 写入 last[level]，只改动这个位置。" + "  " + "last[level] = " + TraceBuilder.print(last.get(level)));
+        } else { // 条件不成立，处理另一种情况。
+            prev.put(b, a); // 将 a 写入 prev[b]，只改动这个位置。
+            //> __view.begin("prev").scalar("key", key).scalar("level", level).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("a", a).scalar("b", b).show().quiz("这一步 prev[b] 会变成多少？", prev.get(b), "将 a 写入 prev[b]，只改动这个位置。").step(WRITE, "将 a 写入 prev[b]，只改动这个位置。" + "  " + "prev[b] = " + TraceBuilder.print(prev.get(b)));
+        }
+        //< __view.begin("").scalar("key", key).scalar("level", level).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("a", a).scalar("b", b).show().quiz("当前条件成立吗？（是/否）", first.get(level) == -1, "若 first[level] 等于 -1，则移除 first 的末项。").step(COMPARE, "若 first[level] 等于 -1，则移除 first 的末项。" + "  " + "条件 = " + TraceBuilder.print(first.get(level) == -1));
+        if (first.get(level) == -1) { // 若 first[level] 等于 -1，则移除 first 的末项。
+            first.remove(level); // 从 first 删除本轮处理的项。
+            //> __view.begin("first").scalar("key", key).scalar("level", level).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("a", a).scalar("b", b).show().step(DELETE, "从 first 删除本轮处理的项。");
+            last.remove(level); // 从 last 删除本轮处理的项。
+            //> __view.begin("last").scalar("key", key).scalar("level", level).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("a", a).scalar("b", b).show().step(DELETE, "从 last 删除本轮处理的项。");
+        }
+        prev.remove(key); // 从 prev 删除本轮处理的项。
+        //> __view.begin("prev").scalar("key", key).scalar("level", level).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("a", a).scalar("b", b).show().step(DELETE, "从 prev 删除本轮处理的项。");
+        nxt.remove(key); // 从 nxt 删除本轮处理的项。
+        //> __view.begin("nxt").scalar("key", key).scalar("level", level).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("a", a).scalar("b", b).show().step(DELETE, "从 nxt 删除本轮处理的项。");
+        //< __view.begin("").scalar("key", key).scalar("level", level).lane("prev", HASH, prev).lane("nxt", HASH, nxt).lane("first", HASH, first).lane("last", HASH, last).scalar("a", a).scalar("b", b).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

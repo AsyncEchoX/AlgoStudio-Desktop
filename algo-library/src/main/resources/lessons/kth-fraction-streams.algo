@@ -1,0 +1,61 @@
+name=第 K 个最小的素数分数 · 固定分母的有序序列归并
+topics=栈队列与堆,数学
+scene=固定几个分母，分别列出每列起初的最小分数，观察一次出堆后要推进哪一列。
+format=第一行输入以 1 开头的递增数组，第二行输入从 1 开始的排名 k。返回 [分子, 分母]。
+pre=固定分母后，分子越大，分数也越大。每个分母提供一条有序序列，把每条序列的当前最小项拿来比较。
+idea=固定分母后，用递增的分子逐个生成有序分数。先把每个分母搭配最小分子的候选放入最小堆，取出一个后只推进同一分母的下一项。
+proof=每个分数恰好属于一条有序序列，最小未取项一定是某条序列的当前首项。分母上界保证相异分数差超过十亿分之一，乘十亿再取整得到的排序键仍严格保序。
+vars=j 选定分母，i 标出当前分子，heap 每次提取各条有序序列中最小的分数，再推进它所属的序列。
+invariant=每个分数恰好属于一条有序序列，最小未取项一定是某条序列的当前首项。
+time=O((n+k) log n)，从堆顶逐个取最小未读分数。
+space=O(n)。堆中每个分母至多留一项。
+boundary=长度为 2 至 14，首项为 1，之后是小于等于 30000 的递增素数。k 在 1 至 n(n−1)/2 之间，排序不使用浮点近似。
+mistakes=入堆的键只供比较，最后要返回原始分子分母。分子走到分母下标时必须停止该序列。
+pitch=同一分母的分数随分子增加而递增。我只在堆中保存每列当前最小候选，每次推进刚刚取出的那一列，第 k 次取出的就是答案。
+template=public int[] kthSmallestPrimeFraction(int[] arr, int k) {\n    PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare);\n    for (int j = 1; j < arr.length; ++j) {\n        int key = 1000000000 / arr[j];\n        heap.add(new int[]{key, 0, j});\n    }\n    for (int step = 0; step < k - 1; ++step) {\n        int[] cur = heap.peek();\n        heap.remove();\n        int i = cur[1] + 1;\n        int j = cur[2];\n        if (i < j) {\n            int key = (int) ((long) arr[i] * 1000000000 / arr[j]);\n            heap.add(new int[]{key, i, j});\n        }\n    }\n    int[] answer = heap.peek();\n    return new int[]{arr[answer[1]], arr[answer[2]]};\n}
+lc=786
+slug=k-th-smallest-prime-fraction
+difficulty=3
+case=1 2 3 5|3 => [2, 5]
+case=1 7|1 => [1, 7]
+case=1 2 3 5 7|10 => [5, 7]
+case=1 3 5 7 11 13|1 => [1, 13]
+case=1 29 31 37 41|7 => [29, 37]
+case=1 2 3 5 7 11 13|14 => [5, 11]
+run=int[] arr = in.ints(); int k = in.num(); in.check(2 <= arr.length && arr.length <= 14, "arr 长度应在 2 到 14 之间。"); for (int item : arr) {     in.check(1 <= item && item <= 30000, "arr 每个值应在 1 至 30000 之间。"); } for (int z = 1; z < arr.length; ++z) {     in.check(arr[z - 1] < arr[z], "输入需要严格递增。"); } in.check(arr[0] == 1, "第一项应为 1。"); for (int zIn = 1; zIn < arr.length; ++zIn) {     int dIn = 2;     while (dIn * dIn <= arr[zIn]) {         in.check(arr[zIn] % dIn != 0, "除首项外必须都是素数。");         dIn += 1;     } } in.check(1 <= k && k <= arr.length * (arr.length - 1) / 2, "k 不得超过可构造的分数个数。"); return s.kthSmallestPrimeFraction(arr, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] kthSmallestPrimeFraction(int[] arr, int k) { // 固定分母的有序序列归并。固定分母后，用递增的分子逐个生成有序分数。先把每个分母搭配最小分子的候选放入最小堆，取出一个后只推进同一分母的下一项。
+        //< __view.begin("").lane("arr", ARRAY, arr, "k", k).scalar("k", k).show().quiz("开始时 arr 的长度是多少？", arr.length, "先从输入确认 arr 的范围，首个下标为 0。").step(START, "固定分母的有序序列归并。固定分母后，用递增的分子逐个生成有序分数。先把每个分母搭配最小分子的候选放入最小堆，取出一个后只推进同一分母的下一项。");
+        PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare); // 准备 heap，保存较小的候选值。
+        //> __view.begin("heap").lane("arr", ARRAY, arr, "k", k).scalar("k", k).lane("heap", HEAP, heap).show().step(UPDATE_VARIABLE, "准备 heap，保存较小的候选值。");
+        for (int j = 1; j < arr.length; ++j) { // j 从 1 开始逐一递增，取值范围是 [1, arr 的长度)。
+        //> __view.begin("").lane("arr", ARRAY, arr, "k", k, "j", j).scalar("k", k).lane("heap", HEAP, heap).scalar("j", j).show().step(READ, "j 从 1 开始逐一递增，取值范围是 [1, arr 的长度)。" + "  " + "j = " + TraceBuilder.print(j));
+            int key = 1000000000 / arr[j]; // 将 1000000000 除以 arr[j] 的整数商存入 key。
+            //> __view.begin("key").lane("arr", ARRAY, arr, "j", j, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("j", j).scalar("key", key).show().quiz("这一步 key 的值是多少？", key, "将 1000000000 除以 arr[j] 的整数商存入 key。").step(UPDATE_VARIABLE, "将 1000000000 除以 arr[j] 的整数商存入 key。" + "  " + "key = " + TraceBuilder.print(key));
+            heap.add(new int[]{key, 0, j}); // 把 [key, 0, j] 放进堆 heap，调整位置以保持堆序。
+            //> __view.begin("heap").lane("arr", ARRAY, arr, "k", k, "j", j).scalar("k", k).lane("heap", HEAP, heap).scalar("j", j).scalar("key", key).show().step(ENQUEUE, "把 [key, 0, j] 放进堆 heap，调整位置以保持堆序。");
+        }
+        for (int step = 0; step < k - 1; ++step) { // step 从 0 开始逐一递增，取值范围是 [0, k-1)。
+        //> __view.begin("").lane("arr", ARRAY, arr, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("step", step).show().step(READ, "step 从 0 开始逐一递增，取值范围是 [0, k-1)。" + "  " + "step = " + TraceBuilder.print(step));
+            int[] cur = heap.peek(); // 读取 heap[0]，把这个位置的值保存到 cur。
+            //> __view.begin("cur").lane("arr", ARRAY, arr, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("step", step).lane("cur", ARRAY, cur).show().step(UPDATE_VARIABLE, "读取 heap[0]，把这个位置的值保存到 cur。");
+            heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+            //> __view.begin("heap").lane("arr", ARRAY, arr, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("step", step).lane("cur", ARRAY, cur).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+            int i = cur[1] + 1; // 用 cur[1]+1 计算新的 i。
+            //> __view.begin("i").lane("arr", ARRAY, arr, "k", k, "i", i).scalar("k", k).lane("heap", HEAP, heap).scalar("step", step).lane("cur", ARRAY, cur, "1", 1).scalar("i", i).show().step(MOVE_POINTER, "用 cur[1]+1 计算新的 i。" + "  " + "i = " + TraceBuilder.print(i));
+            int j = cur[2]; // 读取 cur[2]，把这个位置的值保存到 j。
+            //> __view.begin("j").lane("arr", ARRAY, arr, "k", k, "i", i, "j", j).scalar("k", k).lane("heap", HEAP, heap).scalar("step", step).lane("cur", ARRAY, cur, "2", 2).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "读取 cur[2]，把这个位置的值保存到 j。" + "  " + "j = " + TraceBuilder.print(j));
+            //< __view.begin("").lane("arr", ARRAY, arr, "k", k, "i", i, "j", j).scalar("k", k).lane("heap", HEAP, heap).scalar("step", step).lane("cur", ARRAY, cur).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", i < j, "判断 i < j 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 i < j 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(i < j));
+            if (i < j) { // 判断 i < j 是否成立，决定是否进入这个分支。
+                int key = (int) ((long) arr[i] * 1000000000 / arr[j]); // 将 arr[i]×1000000000 除以 arr[j] 的整数商存入 key。
+                //> __view.begin("key").lane("arr", ARRAY, arr, "j", j, "i", i, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("step", step).lane("cur", ARRAY, cur).scalar("i", i).scalar("j", j).scalar("key", key).show().quiz("这一步 key 的值是多少？", key, "将 arr[i]×1000000000 除以 arr[j] 的整数商存入 key。").step(UPDATE_VARIABLE, "将 arr[i]×1000000000 除以 arr[j] 的整数商存入 key。" + "  " + "key = " + TraceBuilder.print(key));
+                heap.add(new int[]{key, i, j}); // 把 [key, i, j] 放进堆 heap，调整位置以保持堆序。
+                //> __view.begin("heap").lane("arr", ARRAY, arr, "k", k, "i", i, "j", j).scalar("k", k).lane("heap", HEAP, heap).scalar("step", step).lane("cur", ARRAY, cur).scalar("i", i).scalar("j", j).scalar("key", key).show().step(ENQUEUE, "把 [key, i, j] 放进堆 heap，调整位置以保持堆序。");
+            }
+        }
+        int[] answer = heap.peek(); // 读取 heap[0]，把这个位置的值保存到 answer。
+        //> __view.begin("answer").lane("arr", ARRAY, arr, "k", k).scalar("k", k).lane("heap", HEAP, heap).lane("answer", RESULT, answer).show().step(UPDATE_VARIABLE, "读取 heap[0]，把这个位置的值保存到 answer。");
+        //< __view.begin("").lane("arr", ARRAY, arr, "k", k).scalar("k", k).lane("heap", HEAP, heap).lane("answer", RESULT, answer, "1", 1, "2", 2).show().step(RETURN_FUNCTION, "本次调用的结果是 [arr[answer[1]], arr[answer[2]]]，将它交给调用方。");
+        return new int[]{arr[answer[1]], arr[answer[2]]}; // 本次调用的结果是 [arr[answer[1]], arr[answer[2]]]，将它交给调用方。
+    }

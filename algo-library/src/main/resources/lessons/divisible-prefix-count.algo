@@ -1,0 +1,51 @@
+name=和可被 K 整除的子数组 · 前缀同余频次统计
+topics=数组与双指针,哈希表
+scene=用包含负数的数组，找出两个同余的前缀，核对新前缀到来时一次增加了几个区间。
+format=第一行输入整数数组，第二行输入正整数 k。输出所有可整除的连续区间数量。
+pre=若当前前缀的余数以前出现过三次，就有三个以当前位置结尾的合法区间。遇到负数时先把余数归到同一范围。
+idea=从零前缀开始，维护每个余数此前出现的次数。当前前缀的同余前缀数就是以当前位置结尾的新增合法区间数。
+proof=连续区间和等于两个前缀之差。差能整除 k 恰好意味着两个前缀同余，按右端累计不会重复。
+vars=remain 记录当前前缀余数，freq 统计此前各余数的出现次数，count 是本次新增的合法区间数。
+invariant=连续区间和等于两个前缀之差。
+time=平均 O(n)，每个位置更新一个余数。
+space=O(min(n,k)+1)。仅为遇到的余数保存频次。
+boundary=最多 64 个元素，绝对值不超过一百万，1 ≤ k ≤ 1000000。和为零的非空区间也应计数。
+mistakes=负数的余数要规范到 0 至 k−1。应先计入之前的频次，再更新当前前缀，避免把空区间算进去。
+pitch=两个前缀的规范余数相同，差就能被 k 整除。我先累加此前同余前缀数，再登记当前前缀，避免把空区间算进去。
+template=public int subarraysDivByK(int[] nums, int k) {\n    Map<Integer, Integer> freq = new LinkedHashMap<>();\n    freq.put(0, 1);\n    int remain = 0;\n    int total = 0;\n    for (int x : nums) {\n        remain = ((remain + x) % k + k) % k;\n        int count = freq.getOrDefault(remain, 0);\n        total += count;\n        freq.put(remain, count + 1);\n    }\n    return total;\n}
+lc=974
+slug=subarray-sums-divisible-by-k
+difficulty=2
+case=4 5 0 -2 -3 1|5 => 7
+case=5|9 => 0
+case=-1 2 9|2 => 2
+case=0 0 0|3 => 6
+case=[]|7 => 0
+case=1 -1 1|1 => 6
+run=int[] nums = in.ints(); int k = in.num(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(-1000000 <= item && item <= 1000000, "nums 每个值应在 -1000000 至 1000000 之间。"); } in.check(1 <= k && k <= 1000000, "k 取值为 1 至 1000000。"); return s.subarraysDivByK(nums, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int subarraysDivByK(int[] nums, int k) { // 前缀同余频次统计。从零前缀开始，维护每个余数此前出现的次数。当前前缀的同余前缀数就是以当前位置结尾的新增合法区间数。
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "前缀同余频次统计。从零前缀开始，维护每个余数此前出现的次数。当前前缀的同余前缀数就是以当前位置结尾的新增合法区间数。");
+        Map<Integer, Integer> freq = new LinkedHashMap<>(); // 建立空表 freq，按键查询和更新对应的统计值。
+        //> __view.begin("freq").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).show().step(UPDATE_VARIABLE, "建立空表 freq，按键查询和更新对应的统计值。");
+        freq.put(0, 1); // 将 1 写入 freq[0]，只改动这个位置。
+        //> __view.begin("freq").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).show().quiz("这一步 freq[0] 会变成多少？", freq.get(0), "将 1 写入 freq[0]，只改动这个位置。").step(WRITE, "将 1 写入 freq[0]，只改动这个位置。" + "  " + "freq[0] = " + TraceBuilder.print(freq.get(0)));
+        int remain = 0; // 令 remain 取值 0。
+        //> __view.begin("remain").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).scalar("remain", remain).show().step(UPDATE_VARIABLE, "令 remain 取值 0。" + "  " + "remain = " + TraceBuilder.print(remain));
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).scalar("remain", remain).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).scalar("remain", remain).scalar("total", total).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            remain = ((remain + x) % k + k) % k; // 求 (remain+x) mod k+k 除以 k 的余数，存入 remain。
+            //> __view.begin("remain").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).scalar("remain", remain).scalar("total", total).scalar("x", x).show().quiz("这一步 remain 的值是多少？", remain, "求 (remain+x) mod k+k 除以 k 的余数，存入 remain。").step(UPDATE_VARIABLE, "求 (remain+x) mod k+k 除以 k 的余数，存入 remain。" + "  " + "remain = " + TraceBuilder.print(remain));
+            int count = freq.getOrDefault(remain, 0); // 查询 freq 中的键 remain，不存在时用 0 作为默认值。
+            //> __view.begin("count").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).scalar("remain", remain).scalar("total", total).scalar("x", x).scalar("count", count).show().quiz("这一步 count 的值是多少？", count, "查询 freq 中的键 remain，不存在时用 0 作为默认值。").step(UPDATE_VARIABLE, "查询 freq 中的键 remain，不存在时用 0 作为默认值。" + "  " + "count = " + TraceBuilder.print(count));
+            total += count; // 把本轮的 count 累加到 total，保留之前的贡献。
+            //> __view.begin("total").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).scalar("remain", remain).scalar("total", total).scalar("x", x).scalar("count", count).show().quiz("这一步 total 的值是多少？", total, "把本轮的 count 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 count 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+            freq.put(remain, count + 1); // 计算 count+1，将结果写回 freq[remain]。
+            //> __view.begin("freq").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).scalar("remain", remain).scalar("total", total).scalar("x", x).scalar("count", count).show().quiz("这一步 freq[remain] 会变成多少？", freq.get(remain), "计算 count+1，将结果写回 freq[remain]。").step(WRITE, "计算 count+1，将结果写回 freq[remain]。" + "  " + "freq[remain] = " + TraceBuilder.print(freq.get(remain)));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).scalar("remain", remain).scalar("total", total).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

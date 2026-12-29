@@ -1,0 +1,74 @@
+name=打乱数组 · 候选池不放回抽样
+topics=数学
+scene=抽出候选池中间的一项后，先预测哪一项填进空位，再核对下一轮池的有效长度。
+format=第一行输入原数组，第二行给出抽签表 draws，下标 i 的值须在 0 到 i 之间。先输出打乱后的数组，再输出重置结果。
+pre=候选池里抽到一项后，用末项填补空位并缩短池子。每个元素因此只能被抽到一次。
+idea=把可抽取元素放在候选池。抽出的值写入答案末端，池中空位由最后一个候选填补，再缩短池的长度。
+proof=第 i 轮的池中正好有 i+1 个尚未使用的值。每个下标概率相等，删除已选项后剩余候选仍完整且无重复。
+vars=pool 只含尚未抽出的候选，j 选中本轮位置，result 记录抽取顺序，original 保留复原依据。
+invariant=第 i 轮的池中正好有 i+1 个尚未使用的值。
+time=O(n)。每次用末项填补已取走的位置。
+space=O(n)。候选池和原始副本。
+boundary=0 至 40 个不同元素，绝对值不超过 10000。点击随机输入可生成相互独立的均匀抽签，手动固定签值用于回放。
+mistakes=被取出的值应先写到结果，再用末项覆盖它的位置。抽到末项本身时也要缩短候选池。
+pitch=我把未选元素单独存放，等概率取出一项后用末项填空。候选没有顺序要求，因此无需搬动整段元素，也不会重复抽取。
+template=public List<int[]> simulate(int[] nums, int[] draws) {\n    int[] original = nums.clone();\n    int[] shuffled = shuffle(original, draws);\n    int[] restored = reset(original);\n    List<int[]> ans = new ArrayList<>();\n    ans.add(shuffled);\n    ans.add(restored);\n    return ans;\n}\n\nprivate int[] reset(int[] original) {\n    return original.clone();\n}\n\nprivate int[] shuffle(int[] original, int[] draws) {\n    List<Integer> pool = new ArrayList<>();\n    for (int value : original) {\n        pool.add(value);\n    }\n    int[] result = new int[original.length];\n    for (int i = original.length - 1; i > -1; --i) {\n        int j = draws[i];\n        result[i] = pool.get(j);\n        pool.set(j, pool.getLast());\n        pool.removeLast();\n    }\n    return result;\n}
+lc=384
+slug=shuffle-an-array
+difficulty=2
+case=1 2 3|0 1 0 => [[3, 2, 1], [1, 2, 3]]
+case=3 5|0 0 => [[5, 3], [3, 5]]
+case=1|0 => [[1], [1]]
+case=[]|[] => [[], []]
+case=1 2 3 4|0 1 2 3 => [[1, 2, 3, 4], [1, 2, 3, 4]]
+run=int[] nums = in.ints(); int[] draws = in.ints(); in.check(0 <= nums.length && nums.length <= 40, "nums 长度应在 0 到 40 之间。"); for (int item : nums) {     in.check(-10000 <= item && item <= 10000, "nums 每个值应在 -10000 至 10000 之间。"); } in.check(nums.length == draws.length, "每个下标都需要一个签值。"); Set<Integer> unique = new LinkedHashSet<>(); for (int idx = 0; idx < nums.length; ++idx) {     in.check(0 <= draws[idx] && draws[idx] <= idx, "签值必须在零至当前下标之间。");     unique.add(nums[idx]); } in.check(unique.size() == nums.length, "本题的初始值应各不相同。"); return s.simulate(nums, draws).toArray(int[][]::new);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<int[]> simulate(int[] nums, int[] draws) { // 候选池不放回抽样。把可抽取元素放在候选池。抽出的值写入答案末端，池中空位由最后一个候选填补，再缩短池的长度。
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "候选池不放回抽样。把可抽取元素放在候选池。抽出的值写入答案末端，池中空位由最后一个候选填补，再缩短池的长度。");
+        int[] original = nums.clone(); // 准备 original，保存后续步骤需要的中间状态。
+        //> __view.begin("original").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).lane("original", ARRAY, original).show().step(UPDATE_VARIABLE, "准备 original，保存后续步骤需要的中间状态。");
+        int[] shuffled = shuffle(original, draws); // 调用 shuffle，把本次返回值存到 shuffled，供后面的步骤使用。
+        //> __view.begin("shuffled").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).lane("original", ARRAY, original).lane("shuffled", ARRAY, shuffled).show().step(UPDATE_VARIABLE, "调用 shuffle，把本次返回值存到 shuffled，供后面的步骤使用。");
+        int[] restored = reset(original); // 调用 reset，把本次返回值存到 restored，供后面的步骤使用。
+        //> __view.begin("restored").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).lane("original", ARRAY, original).lane("shuffled", ARRAY, shuffled).lane("restored", ARRAY, restored).show().step(UPDATE_VARIABLE, "调用 reset，把本次返回值存到 restored，供后面的步骤使用。");
+        List<int[]> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).lane("original", ARRAY, original).lane("shuffled", ARRAY, shuffled).lane("restored", ARRAY, restored).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        ans.add(shuffled); // 将 shuffled 追加到结果 ans 的末尾。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).lane("original", ARRAY, original).lane("shuffled", ARRAY, shuffled).lane("restored", ARRAY, restored).lane("ans", RESULT, ans).show().step(WRITE, "将 shuffled 追加到结果 ans 的末尾。");
+        ans.add(restored); // 将 restored 追加到结果 ans 的末尾。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).lane("original", ARRAY, original).lane("shuffled", ARRAY, shuffled).lane("restored", ARRAY, restored).lane("ans", RESULT, ans).show().step(WRITE, "将 restored 追加到结果 ans 的末尾。");
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).lane("original", ARRAY, original).lane("shuffled", ARRAY, shuffled).lane("restored", ARRAY, restored).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }
+
+    private int[] reset(int[] original) { // 调用 reset，这一层使用独立的参数 original。
+        //< t.enter("reset", "reset"); __view.begin("").lane("original", ARRAY, original).show().step(ENTER_FUNCTION, "处理 reset 对应的子问题。"); __view.begin("").lane("original", ARRAY, original).show().leave(original.clone()).step(RETURN_FUNCTION, "返回当前分支已经确定的结果。");
+        return original.clone(); // 返回当前分支已经确定的结果。
+    }
+
+    private int[] shuffle(int[] original, int[] draws) { // 调用 shuffle，这一层使用独立的参数 original, draws。
+        //< t.enter("shuffle", "shuffle"); __view.begin("").lane("original", ARRAY, original).lane("draws", ARRAY, draws).show().step(ENTER_FUNCTION, "处理 shuffle 对应的子问题。");
+        List<Integer> pool = new ArrayList<>(); // 建立空的 pool，按加入顺序保存元素。
+        //> __view.begin("pool").lane("original", ARRAY, original).lane("draws", ARRAY, draws).lane("pool", ARRAY, pool).show().step(UPDATE_VARIABLE, "建立空的 pool，按加入顺序保存元素。");
+        for (int value : original) { // 依次读取 original 中的元素，当前元素记为 value。
+        //> __view.begin("").lane("original", ARRAY, original).lane("draws", ARRAY, draws).lane("pool", ARRAY, pool).scalar("value", value).show().step(READ, "依次读取 original 中的元素，当前元素记为 value。" + "  " + "value = " + TraceBuilder.print(value));
+            pool.add(value); // 把 value 追加到 pool 的末尾。
+            //> __view.begin("pool").lane("original", ARRAY, original).lane("draws", ARRAY, draws).lane("pool", ARRAY, pool).scalar("value", value).show().step(WRITE, "把 value 追加到 pool 的末尾。");
+        }
+        int[] result = new int[original.length]; // 为 result 分配 original 的长度个位置，初值均为 0。
+        //> __view.begin("result").lane("original", ARRAY, original).lane("draws", ARRAY, draws).lane("pool", ARRAY, pool).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "为 result 分配 original 的长度个位置，初值均为 0。");
+        for (int i = original.length - 1; i > -1; --i) { // 从 original 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("original", ARRAY, original, "i", i).lane("draws", ARRAY, draws).lane("pool", ARRAY, pool).lane("result", RESULT, result).scalar("i", i).show().step(READ, "从 original 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            int j = draws[i]; // 读取 draws[i]，把这个位置的值保存到 j。
+            //> __view.begin("j").lane("original", ARRAY, original, "i", i, "j", j).lane("draws", ARRAY, draws, "i", i).lane("pool", ARRAY, pool).lane("result", RESULT, result).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "读取 draws[i]，把这个位置的值保存到 j。" + "  " + "j = " + TraceBuilder.print(j));
+            result[i] = pool.get(j); // 读取 pool[j]，把这个位置的值保存到 result[i]。
+            //> __view.begin("result").lane("original", ARRAY, original, "i", i, "j", j).lane("draws", ARRAY, draws).lane("pool", ARRAY, pool, "j", j).lane("result", RESULT, result, "i", i).scalar("i", i).scalar("j", j).show().quiz("这一步 result[i] 会变成多少？", result[i], "读取 pool[j]，把这个位置的值保存到 result[i]。").step(WRITE, "读取 pool[j]，把这个位置的值保存到 result[i]。" + "  " + "result[i] = " + TraceBuilder.print(result[i]));
+            pool.set(j, pool.getLast()); // 读取 pool 的末项，把这个位置的值保存到 pool[j]。
+            //> __view.begin("pool").lane("original", ARRAY, original, "i", i, "j", j).lane("draws", ARRAY, draws).lane("pool", ARRAY, pool, "j", j).lane("result", RESULT, result).scalar("i", i).scalar("j", j).show().quiz("这一步 pool[j] 会变成多少？", pool.get(j), "读取 pool 的末项，把这个位置的值保存到 pool[j]。").step(WRITE, "读取 pool 的末项，把这个位置的值保存到 pool[j]。" + "  " + "pool[j] = " + TraceBuilder.print(pool.get(j)));
+            pool.removeLast(); // 移除 pool 的最后一项，之前的顺序保持不变。
+            //> __view.begin("pool").lane("original", ARRAY, original, "i", i, "j", j).lane("draws", ARRAY, draws).lane("pool", ARRAY, pool).lane("result", RESULT, result).scalar("i", i).scalar("j", j).show().step(POP, "移除 pool 的最后一项，之前的顺序保持不变。");
+        }
+        //< __view.begin("").lane("original", ARRAY, original).lane("draws", ARRAY, draws).lane("pool", ARRAY, pool).lane("result", RESULT, result).show().leave(result).step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

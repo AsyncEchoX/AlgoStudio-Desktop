@@ -1,0 +1,93 @@
+name=最大子矩阵 · 压缩短边与最大子数组
+topics=动态规划
+scene=选一个行列数相差较大的矩阵，观察固定两条边后，最佳连续区间怎样还原为四个坐标。
+format=输入一行矩阵，用分号分行。输出 [上行, 左列, 下行, 右列]，下标从零开始，两个端点都包含在内。
+pre=固定上边和下边后，把每列压成一个和。选矩形左右边就变成找一段连续列，使这一段的和最大。
+idea=固定较短维度的两条边，把之间的数沿另一维累加成一行。每扩展一次边界，就在线性序列上计算非空最大连续和并还原坐标。
+proof=任意矩形都会对应唯一的一对固定边界和一个连续段。当前段累计和小于零时，继续携带它不会比从下一个位置重新开始更优。
+vars=low 和 high 固定短边方向的边界，sums 压缩成一维，start 与 end 记录长边区间，ans 保存四个坐标。
+invariant=任意矩形都会对应唯一的一对固定边界和一个连续段。
+time=O(min(m,n)²·max(m,n))。枚举较短方向的两条边。
+space=O(max(m,n))。保存压缩后的向量。
+boundary=行列分别为 1 至 7，每项为 −1000 到 1000 的整数。不能选空矩形，全为负数时也要选取一个格子。
+mistakes=累计和等于零时保留更早起点，才符合并列规则。全为负数时也不能把空区间记为最优。
+pitch=我在较短的维度枚举边界，把中间区域压成一维，再求非空最大子数组。这样能把需要平方枚举的范围压到较短的一边。
+template=public int[] getMaxMatrix(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    boolean rows = m <= n;\n    int shortSide = Math.min(m, n);\n    int longSide = Math.max(m, n);\n    int best = grid[0][0];\n    int[] ans = new int[]{0, 0, 0, 0};\n    int bestKey = 0;\n    for (int low = 0; low < shortSide; ++low) {\n        int[] sums = new int[longSide];\n        for (int high = low; high < shortSide; ++high) {\n            int total = 0;\n            int start = 0;\n            for (int end = 0; end < longSide; ++end) {\n                sums[end] += rows ? grid[high][end] : grid[end][high];\n                if (total < 0) {\n                    start = end;\n                    total = 0;\n                }\n                total += sums[end];\n                int top = rows ? low : start;\n                int left = rows ? start : low;\n                int bottom = rows ? high : end;\n                int right = rows ? end : high;\n                int key = ((top * n + left) * m + bottom) * n + right;\n                if (total > best || total == best && key < bestKey) {\n                    best = total;\n                    bestKey = key;\n                    ans = new int[]{top, left, bottom, right};\n                }\n            }\n        }\n    }\n    return ans;\n}
+lc=1724
+slug=max-submatrix-lcci
+difficulty=3
+case=1 -2;-3 1 => [0, 0, 0, 0]
+case=-1 0;0 -1 => [0, 1, 0, 1]
+case=-4 -2;-1 -3 => [1, 0, 1, 0]
+case=1 2;3 4 => [0, 0, 1, 1]
+case=2 -1 4;-5 1 2 => [0, 1, 1, 2]
+case=0 => [0, 0, 0, 0]
+run=int[][] grid = in.grid(); in.check(1 <= grid.length && grid.length <= 7, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 7, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(-1000 <= cell && cell <= 1000, "请检查矩阵中的值。");     } } return s.getMaxMatrix(grid);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] getMaxMatrix(int[][] grid) { // 压缩短边与最大子数组。固定较短维度的两条边，把之间的数沿另一维累加成一行。每扩展一次边界，就在线性序列上计算非空最大连续和并还原坐标。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "压缩短边与最大子数组。固定较短维度的两条边，把之间的数沿另一维累加成一行。每扩展一次边界，就在线性序列上计算非空最大连续和并还原坐标。");
+        int m = grid.length; // 记录矩阵的行数 m，用它限制纵向下标。
+        //> __view.begin("m").grid("grid", grid).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "记录矩阵的行数 m，用它限制纵向下标。").step(UPDATE_VARIABLE, "记录矩阵的行数 m，用它限制纵向下标。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = grid[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("grid", grid).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        boolean rows = m <= n; // 判断 m ≤ n，把真假结果存入 rows。
+        //> __view.begin("rows").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).show().quiz("这一步 rows 成立吗？（是/否）", rows, "判断 m ≤ n，把真假结果存入 rows。").step(UPDATE_VARIABLE, "判断 m ≤ n，把真假结果存入 rows。" + "  " + "rows = " + TraceBuilder.print(rows));
+        int shortSide = Math.min(m, n); // 从 m 和 n 中选较小值，写入 shortSide。
+        //> __view.begin("shortSide").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).show().quiz("这一步 shortSide 的值是多少？", shortSide, "从 m 和 n 中选较小值，写入 shortSide。").step(UPDATE_VARIABLE, "从 m 和 n 中选较小值，写入 shortSide。" + "  " + "shortSide = " + TraceBuilder.print(shortSide));
+        int longSide = Math.max(m, n); // 从 m 和 n 中选较大值，写入 longSide。
+        //> __view.begin("longSide").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).show().quiz("这一步 longSide 的值是多少？", longSide, "从 m 和 n 中选较大值，写入 longSide。").step(UPDATE_VARIABLE, "从 m 和 n 中选较大值，写入 longSide。" + "  " + "longSide = " + TraceBuilder.print(longSide));
+        int best = grid[0][0]; // 读取 grid[0][0]，把这个位置的值保存到 best。
+        //> __view.begin("best").grid("grid", grid, 0, 0).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "读取 grid[0][0]，把这个位置的值保存到 best。").step(UPDATE_VARIABLE, "读取 grid[0][0]，把这个位置的值保存到 best。" + "  " + "best = " + TraceBuilder.print(best));
+        int[] ans = new int[]{0, 0, 0, 0}; // 用 [0, 0, 0, 0] 作为 ans 的初始内容。
+        //> __view.begin("ans").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "用 [0, 0, 0, 0] 作为 ans 的初始内容。");
+        int bestKey = 0; // 令 bestKey 取值 0。
+        //> __view.begin("bestKey").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).show().step(UPDATE_VARIABLE, "令 bestKey 取值 0。" + "  " + "bestKey = " + TraceBuilder.print(bestKey));
+        for (int low = 0; low < shortSide; ++low) { // low 从 0 开始逐一递增，取值范围是 [0, shortSide)。
+        //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).show().step(READ, "low 从 0 开始逐一递增，取值范围是 [0, shortSide)。" + "  " + "low = " + TraceBuilder.print(low));
+            int[] sums = new int[longSide]; // 为 sums 分配 longSide 个位置，初值均为 0。
+            //> __view.begin("sums").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).show().step(UPDATE_VARIABLE, "为 sums 分配 longSide 个位置，初值均为 0。");
+            for (int high = low; high < shortSide; ++high) { // high 从 low 开始逐一递增，取值范围是 [low, shortSide)。
+            //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).show().step(READ, "high 从 low 开始逐一递增，取值范围是 [low, shortSide)。" + "  " + "high = " + TraceBuilder.print(high));
+                int total = 0; // 将 total 置为 0，从这个基准开始统计。
+                //> __view.begin("total").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+                int start = 0; // 把 start 放在起点 0，从最左侧开始处理。
+                //> __view.begin("start").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).scalar("total", total).scalar("start", start).show().step(MOVE_POINTER, "把 start 放在起点 0，从最左侧开始处理。" + "  " + "start = " + TraceBuilder.print(start));
+                for (int end = 0; end < longSide; ++end) { // end 从 0 开始逐一递增，取值范围是 [0, longSide)。
+                //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).scalar("total", total).scalar("start", start).scalar("end", end).show().step(READ, "end 从 0 开始逐一递增，取值范围是 [0, longSide)。" + "  " + "end = " + TraceBuilder.print(end));
+                    sums[end] += rows ? grid[high][end] : grid[end][high]; // 把计算结果写入 sums 的对应位置。
+                    //> __view.begin("sums").grid("grid", grid, high, end, end, high).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums, "end", end).scalar("high", high).scalar("total", total).scalar("start", start).scalar("end", end).show().quiz("这一步 sums[end] 会变成多少？", sums[end], "把计算结果写入 sums 的对应位置。").step(WRITE, "把计算结果写入 sums 的对应位置。" + "  " + "sums[end] = " + TraceBuilder.print(sums[end]));
+                    //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).scalar("total", total).scalar("start", start).scalar("end", end).show().quiz("当前条件成立吗？（是/否）", total < 0, "若 total < 0，则令 start = end。").step(COMPARE, "若 total < 0，则令 start = end。" + "  " + "条件 = " + TraceBuilder.print(total < 0));
+                    if (total < 0) { // 若 total < 0，则令 start = end。
+                        start = end; // 将 end 存入 start。
+                        //> __view.begin("start").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).scalar("total", total).scalar("start", start).scalar("end", end).show().step(MOVE_POINTER, "将 end 存入 start。" + "  " + "start = " + TraceBuilder.print(start));
+                        total = 0; // 将 total 置为 0，从这个基准开始统计。
+                        //> __view.begin("total").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).scalar("total", total).scalar("start", start).scalar("end", end).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+                    }
+                    total += sums[end]; // 把本轮的 sums[end] 累加到 total，保留之前的贡献。
+                    //> __view.begin("total").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums, "end", end).scalar("high", high).scalar("total", total).scalar("start", start).scalar("end", end).show().quiz("这一步 total 的值是多少？", total, "把本轮的 sums[end] 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 sums[end] 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                    int top = rows ? low : start; // 若 rows 为真，top 取 low，否则取 start。
+                    //> __view.begin("top").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).scalar("total", total).scalar("start", start).scalar("end", end).scalar("top", top).show().quiz("这一步 top 的值是多少？", top, "若 rows 为真，top 取 low，否则取 start。").step(UPDATE_VARIABLE, "若 rows 为真，top 取 low，否则取 start。" + "  " + "top = " + TraceBuilder.print(top));
+                    int left = rows ? start : low; // 若 rows 为真，left 取 start，否则取 low。
+                    //> __view.begin("left").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).scalar("total", total).scalar("start", start).scalar("end", end).scalar("top", top).scalar("left", left).show().step(MOVE_POINTER, "若 rows 为真，left 取 start，否则取 low。" + "  " + "left = " + TraceBuilder.print(left));
+                    int bottom = rows ? high : end; // 若 rows 为真，bottom 取 high，否则取 end。
+                    //> __view.begin("bottom").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).scalar("total", total).scalar("start", start).scalar("end", end).scalar("top", top).scalar("left", left).scalar("bottom", bottom).show().quiz("这一步 bottom 的值是多少？", bottom, "若 rows 为真，bottom 取 high，否则取 end。").step(UPDATE_VARIABLE, "若 rows 为真，bottom 取 high，否则取 end。" + "  " + "bottom = " + TraceBuilder.print(bottom));
+                    int right = rows ? end : high; // 若 rows 为真，right 取 end，否则取 high。
+                    //> __view.begin("right").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).scalar("total", total).scalar("start", start).scalar("end", end).scalar("top", top).scalar("left", left).scalar("bottom", bottom).scalar("right", right).show().step(MOVE_POINTER, "若 rows 为真，right 取 end，否则取 high。" + "  " + "right = " + TraceBuilder.print(right));
+                    int key = ((top * n + left) * m + bottom) * n + right; // 用 ((top×n+left)×m+bottom)×n+right 计算新的 key。
+                    //> __view.begin("key").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).scalar("total", total).scalar("start", start).scalar("end", end).scalar("top", top).scalar("left", left).scalar("bottom", bottom).scalar("right", right).scalar("key", key).show().quiz("这一步 key 的值是多少？", key, "用 ((top×n+left)×m+bottom)×n+right 计算新的 key。").step(UPDATE_VARIABLE, "用 ((top×n+left)×m+bottom)×n+right 计算新的 key。" + "  " + "key = " + TraceBuilder.print(key));
+                    //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).scalar("total", total).scalar("start", start).scalar("end", end).scalar("top", top).scalar("left", left).scalar("bottom", bottom).scalar("right", right).scalar("key", key).show().quiz("当前条件成立吗？（是/否）", total > best || total == best && key < bestKey, "若 total > best 或 （total 等于 best 且 key < bestKey），则令 best = total。").step(COMPARE, "若 total > best 或 （total 等于 best 且 key < bestKey），则令 best = total。" + "  " + "条件 = " + TraceBuilder.print(total > best || total == best && key < bestKey));
+                    if (total > best || total == best && key < bestKey) { // 若 total > best 或 （total 等于 best 且 key < bestKey），则令 best = total。
+                        best = total; // 用当前候选 total 更新 best。
+                        //> __view.begin("best").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).scalar("total", total).scalar("start", start).scalar("end", end).scalar("top", top).scalar("left", left).scalar("bottom", bottom).scalar("right", right).scalar("key", key).show().quiz("这一步 best 的值是多少？", best, "用当前候选 total 更新 best。").step(UPDATE_VARIABLE, "用当前候选 total 更新 best。" + "  " + "best = " + TraceBuilder.print(best));
+                        bestKey = key; // 将 key 存入 bestKey。
+                        //> __view.begin("bestKey").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).scalar("total", total).scalar("start", start).scalar("end", end).scalar("top", top).scalar("left", left).scalar("bottom", bottom).scalar("right", right).scalar("key", key).show().quiz("这一步 bestKey 的值是多少？", bestKey, "将 key 存入 bestKey。").step(UPDATE_VARIABLE, "将 key 存入 bestKey。" + "  " + "bestKey = " + TraceBuilder.print(bestKey));
+                        ans = new int[]{top, left, bottom, right}; // 用 [top, left, bottom, right] 作为 ans 的初始内容。
+                        //> __view.begin("ans").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).scalar("low", low).lane("sums", ARRAY, sums).scalar("high", high).scalar("total", total).scalar("start", start).scalar("end", end).scalar("top", top).scalar("left", left).scalar("bottom", bottom).scalar("right", right).scalar("key", key).show().step(UPDATE_VARIABLE, "用 [top, left, bottom, right] 作为 ans 的初始内容。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).scalar("rows", rows).scalar("shortSide", shortSide).scalar("longSide", longSide).scalar("best", best).lane("ans", RESULT, ans).scalar("bestKey", bestKey).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

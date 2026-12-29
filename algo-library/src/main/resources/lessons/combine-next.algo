@@ -1,0 +1,63 @@
+name=组合 · 递增下标的字典序后继
+topics=递归与回溯
+scene=让组合的最后一项先达到上限，观察前一项增大时后面的数字怎样重新排列。
+format=第一行整数 n，第二行整数 k，0 ≤ k ≤ n ≤ 8。按字典序输出从 1 到 n 选 k 个不同数的所有组合。
+pre=把一组组合看成严格递增的下标。若 n 为 5，组合 1、4、5 的后继是 2、3、4，前面进位后要重置后缀。
+idea=从最小组合开始，找到最靠右还能增大的位置，把它加一，后面各位依次重置为最小合法值。
+proof=无法增大的后缀已经到达各自上界。尽量右移修改位置并最小化新后缀就能紧邻上一个组合。
+vars=path 存放当前递增组合，pivot 找到最靠右的可增位置，j 从这里向后重建最小合法后缀。
+invariant=无法增大的后缀已经到达各自上界。
+time=O(k·C(n,k)+1)。每个输出至多改动 k 个位置。
+space=O(k)。当前组合。
+boundary=两行分别输入 n、k，满足 0 ≤ k ≤ n ≤ 8。k 为 0 时只存在空组合，返回 [[]]。
+mistakes=第 i 位不能超过 n−k+i+1，k 为零时只包含空组合。
+pitch=我从右侧找一个加一后仍给余下数字留够空间的位置。这个位置加一后，把后缀依次填到最小，就得到字典序紧邻的下一组。
+template=public List<List<Integer>> combine(int n, int k) {\n    List<Integer> path = new ArrayList<>();\n    for (int i = 0; i < k; ++i) {\n        path.add(i + 1);\n    }\n    List<List<Integer>> ans = new ArrayList<>();\n    while (true) {\n        ans.add(new ArrayList<>(path));\n        int pivot = k - 1;\n        while (pivot >= 0 && path.get(pivot) == n - k + pivot + 1) {\n            pivot -= 1;\n        }\n        if (pivot < 0) {\n            break;\n        }\n        path.set(pivot, path.get(pivot) + 1);\n        for (int j = pivot + 1; j < k; ++j) {\n            path.set(j, path.get(j - 1) + 1);\n        }\n    }\n    return ans;\n}
+lc=77
+slug=combinations
+difficulty=2
+case=4|2 => [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]
+case=1|1 => [[1]]
+case=3|0 => [[]]
+case=3|3 => [[1, 2, 3]]
+case=0|0 => [[]]
+run=int n = in.num(); int k = in.num(); in.check(0 <= k && k <= n && n <= 8, "请满足 0 ≤ k ≤ n ≤ 8。"); return s.combine(n, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> combine(int n, int k) { // 递增下标的字典序后继。从最小组合开始，找到最靠右还能增大的位置，把它加一，后面各位依次重置为最小合法值。
+        //< __view.begin("").scalar("n", n).scalar("k", k).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "递增下标的字典序后继。从最小组合开始，找到最靠右还能增大的位置，把它加一，后面各位依次重置为最小合法值。");
+        List<Integer> path = new ArrayList<>(); // 从空路径出发，进入分支时加入选择，回退时再移除。
+        //> __view.begin("path").scalar("n", n).scalar("k", k).lane("path", Kind.PATH, path).show().step(UPDATE_VARIABLE, "从空路径出发，进入分支时加入选择，回退时再移除。");
+        for (int i = 0; i < k; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, k)。
+        //> __view.begin("").scalar("n", n).scalar("k", k).lane("path", Kind.PATH, path).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, k)。" + "  " + "i = " + TraceBuilder.print(i));
+            path.add(i + 1); // 把 i+1 加入当前路径 path，记录这一层的选择。
+            //> __view.begin("path").scalar("n", n).scalar("k", k).lane("path", Kind.PATH, path).scalar("i", i).show().step(WRITE, "把 i+1 加入当前路径 path，记录这一层的选择。");
+        }
+        List<List<Integer>> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").scalar("n", n).scalar("k", k).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        while (true) { // 当循环条件仍然成立时，继续处理当前状态。
+            ans.add(new ArrayList<>(path)); // 把当前项追加到 ans 的末尾。
+            //> __view.begin("ans").scalar("n", n).scalar("k", k).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().step(WRITE, "把当前项追加到 ans 的末尾。");
+            int pivot = k - 1; // 用 k-1 计算新的 pivot。
+            //> __view.begin("pivot").scalar("n", n).scalar("k", k).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("pivot", pivot).show().quiz("这一步 pivot 的值是多少？", pivot, "用 k-1 计算新的 pivot。").step(UPDATE_VARIABLE, "用 k-1 计算新的 pivot。" + "  " + "pivot = " + TraceBuilder.print(pivot));
+            while (pivot >= 0 && path.get(pivot) == n - k + pivot + 1) { // 只要 pivot ≥ 0 且 path[pivot] 等于 n-k+pivot+1，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").scalar("n", n).scalar("k", k).lane("path", Kind.PATH, path, "pivot", pivot).lane("ans", RESULT, ans).scalar("pivot", pivot).show().step(ENTER_LOOP, "只要 pivot ≥ 0 且 path[pivot] 等于 n-k+pivot+1，就继续循环。每轮开始前重新判断。");
+                pivot -= 1; // 将 pivot 减少 1。
+                //> __view.begin("pivot").scalar("n", n).scalar("k", k).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("pivot", pivot).show().quiz("这一步 pivot 的值是多少？", pivot, "将 pivot 减少 1。").step(UPDATE_VARIABLE, "将 pivot 减少 1。" + "  " + "pivot = " + TraceBuilder.print(pivot));
+            }
+            //< __view.begin("").scalar("n", n).scalar("k", k).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("pivot", pivot).show().quiz("当前条件成立吗？（是/否）", pivot < 0, "若 pivot < 0，则结束当前循环。").step(COMPARE, "若 pivot < 0，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(pivot < 0));
+            if (pivot < 0) { // 若 pivot < 0，则结束当前循环。
+                //< __view.begin("").scalar("n", n).scalar("k", k).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("pivot", pivot).show().step(PRUNE, "pivot < 0，结束最内层循环。");
+                break; // pivot < 0，结束最内层循环。
+            }
+            path.set(pivot, path.get(pivot) + 1); // 把最靠右的可增长位加一。
+            //> __view.begin("path").scalar("n", n).scalar("k", k).lane("path", Kind.PATH, path, "pivot", pivot).lane("ans", RESULT, ans).scalar("pivot", pivot).show().quiz("这一步 path[pivot] 会变成多少？", path.get(pivot), "把最靠右的可增长位加一。").step(WRITE, "把最靠右的可增长位加一。" + "  " + "path[pivot] = " + TraceBuilder.print(path.get(pivot)));
+            for (int j = pivot + 1; j < k; ++j) { // j 从 pivot+1 开始逐一递增，取值范围是 [pivot+1, k)。
+            //> __view.begin("").scalar("n", n).scalar("k", k).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("pivot", pivot).scalar("j", j).show().step(READ, "j 从 pivot+1 开始逐一递增，取值范围是 [pivot+1, k)。" + "  " + "j = " + TraceBuilder.print(j));
+                path.set(j, path.get(j - 1) + 1); // 让整个后缀尽量小。
+                //> __view.begin("path").scalar("n", n).scalar("k", k).lane("path", Kind.PATH, path, "j", j, "j - 1", j - 1).lane("ans", RESULT, ans).scalar("pivot", pivot).scalar("j", j).show().quiz("这一步 path[j] 会变成多少？", path.get(j), "让整个后缀尽量小。").step(WRITE, "让整个后缀尽量小。" + "  " + "path[j] = " + TraceBuilder.print(path.get(j)));
+            }
+        }
+        //< __view.begin("").scalar("n", n).scalar("k", k).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

@@ -1,0 +1,121 @@
+name=阿拉伯数字转中文数字 · 四位分节拼接
+topics=数学
+scene=对比跨过整个万节和万节内部缺位的两个数字，检查哪一步需要补一个零。
+format=输入一行十进制整数。输出中文小写数字，使用二，负数前加负，最高位是一十时省去开头的一。
+pre=中文数字以四位分成个、万、亿各节。例如 100010001 分成 1、0001、0001，两处低位节都需要在前面补零。
+idea=从亿、万、个三节依次取出四位数字。在节内按千百十个处理，节间则根据是否跳过整节或新节不足四位来决定是否补零。
+proof=每一节表示原数除以相应的万次幂后最后四位。节内仅当后面还有有效数字时写零，节间也只在确实存在空位时连接一个零。
+vars=scale 划分四位一节的数量级，part 是本节数值，phrase 保存节内读法，gap 提示节间是否需要补零。
+invariant=每一节表示原数除以相应的万次幂后最后四位。
+time=O(d)。每个十进制位处理一次。
+space=O(1)。数字表、单位表和分节数量固定，结果单独计算。
+boundary=输入绝对值不超过 999999999999。仅处理整数，采用零、一、二等日常数字，分节单位最大到亿，不使用大写金额字形。
+mistakes=空节不能单独输出单位。只有整段读法开头的“一十”才简写成“十”，如一万零一十不能省掉第二个一。
+pitch=中文大数每四位组成一节。我先处理节内的千百十个，再按相邻非零节之间的空位决定是否补零，避免节间断读。
+template=public String toChinese(long num) {\n    if (num == 0) {\n        return "零";\n    }\n    long value = Math.abs(num);\n    String[] units = new String[]{"", "万", "亿"};\n    long scale = 100000000L;\n    String ans = "";\n    boolean gap = false;\n    for (int i = 2; i > -1; --i) {\n        int part = (int) (value / scale % 10000);\n        scale /= 10000;\n        if (part == 0) {\n            gap = true;\n            continue;\n        }\n        if (!ans.equals("") && (gap || part < 1000)) {\n            ans += "零";\n        }\n        String phrase = readGroup(part, ans.equals(""));\n        ans += phrase + units[i];\n        gap = false;\n    }\n    return num < 0 ? "负" + ans : ans;\n}\n\nprivate String readGroup(int part, boolean leading) {\n    String[] symbols = new String[]{"零", "一", "二", "三", "四", "五", "六", "七", "八", "九"};\n    String[] unit = new String[]{"", "十", "百", "千"};\n    String out = "";\n    int power = 1000;\n    boolean pending = false;\n    for (int i = 3; i > -1; --i) {\n        int value = part / power % 10;\n        power /= 10;\n        if (value == 0) {\n            pending = !out.equals("");\n            continue;\n        }\n        if (pending) {\n            out += "零";\n        }\n        if (!(leading && out.equals("") && i == 1 && value == 1)) {\n            out += symbols[value];\n        }\n        out += unit[i];\n        pending = false;\n    }\n    return out;\n}
+lc=273
+slug=integer-to-english-words
+difficulty=2
+case=100010001 => 一亿零一万零一
+case=0 => 零
+case=10 => 十
+case=12 => 十二
+case=110 => 一百一十
+case=10010 => 一万零一十
+case=100000001 => 一亿零一
+case=1000000000 => 十亿
+case=-120030 => 负十二万零三十
+case=300400500600 => 三千零四亿零五十万零六百
+case=10001000 => 一千万一千
+case=100000 => 十万
+run=long num = Long.parseLong(in.line()); in.check(-999999999999L <= num && num <= 999999999999L, "num 取值为 -999999999999 至 999999999999。"); return s.toChinese(num);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String toChinese(long num) { // 四位分节拼接。从亿、万、个三节依次取出四位数字。在节内按千百十个处理，节间则根据是否跳过整节或新节不足四位来决定是否补零。
+        //< __view.begin("").scalar("num", num).show().quiz("输入参数 num 的初值是多少？", num, "从题目的输入中读取 num，后面会用它判断边界。").step(START, "四位分节拼接。从亿、万、个三节依次取出四位数字。在节内按千百十个处理，节间则根据是否跳过整节或新节不足四位来决定是否补零。"); __view.begin("").scalar("num", num).show().quiz("当前条件成立吗？（是/否）", num == 0, "若 num 等于 0，则返回 “零”。").step(COMPARE, "若 num 等于 0，则返回 “零”。" + "  " + "条件 = " + TraceBuilder.print(num == 0));
+        if (num == 0) { // 若 num 等于 0，则返回 “零”。
+            //< __view.begin("").scalar("num", num).show().step(RETURN_FUNCTION, "num 等于 0，直接返回 “零”，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print("零"));
+            return "零"; // num 等于 0，直接返回 “零”，不再执行后面的步骤。
+        }
+        long value = Math.abs(num); // 取 num 的绝对值存入 value，忽略正负方向。
+        //> __view.begin("value").scalar("num", num).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "取 num 的绝对值存入 value，忽略正负方向。").step(UPDATE_VARIABLE, "取 num 的绝对值存入 value，忽略正负方向。" + "  " + "value = " + TraceBuilder.print(value));
+        String[] units = new String[]{"", "万", "亿"}; // 用 [空字符串, “万”, “亿”] 作为 units 的初始内容。
+        //> __view.begin("units").scalar("num", num).scalar("value", value).lane("units", ARRAY, units).show().step(UPDATE_VARIABLE, "用 [空字符串, “万”, “亿”] 作为 units 的初始内容。");
+        long scale = 100000000L; // 令 scale 取值 100000000。
+        //> __view.begin("scale").scalar("num", num).scalar("value", value).lane("units", ARRAY, units).scalar("scale", scale).show().step(UPDATE_VARIABLE, "令 scale 取值 100000000。" + "  " + "scale = " + TraceBuilder.print(scale));
+        String ans = ""; // 令 ans 取值空字符串。
+        //> __view.begin("ans").scalar("num", num).scalar("value", value).lane("units", ARRAY, units).scalar("scale", scale).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "令 ans 取值空字符串。" + "  " + "ans = " + TraceBuilder.print(ans));
+        boolean gap = false; // 令 gap 取值假。
+        //> __view.begin("gap").scalar("num", num).scalar("value", value).lane("units", ARRAY, units).scalar("scale", scale).lane("ans", RESULT, ans).scalar("gap", gap).show().step(UPDATE_VARIABLE, "令 gap 取值假。" + "  " + "gap = " + TraceBuilder.print(gap));
+        for (int i = 2; i > -1; --i) { // 从 2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").scalar("num", num).scalar("value", value).lane("units", ARRAY, units).scalar("scale", scale).lane("ans", RESULT, ans).scalar("gap", gap).scalar("i", i).show().step(READ, "从 2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            int part = (int) (value / scale % 10000); // 求 value 整除 scale 除以 10000 的余数，存入 part。
+            //> __view.begin("part").scalar("num", num).scalar("value", value).lane("units", ARRAY, units).scalar("scale", scale).lane("ans", RESULT, ans).scalar("gap", gap).scalar("i", i).scalar("part", part).show().quiz("这一步 part 的值是多少？", part, "求 value 整除 scale 除以 10000 的余数，存入 part。").step(UPDATE_VARIABLE, "求 value 整除 scale 除以 10000 的余数，存入 part。" + "  " + "part = " + TraceBuilder.print(part));
+            scale /= 10000; // 用 scale 除以 10000 的整数商替换原值。
+            //> __view.begin("scale").scalar("num", num).scalar("value", value).lane("units", ARRAY, units).scalar("scale", scale).lane("ans", RESULT, ans).scalar("gap", gap).scalar("i", i).scalar("part", part).show().quiz("这一步 scale 的值是多少？", scale, "用 scale 除以 10000 的整数商替换原值。").step(UPDATE_VARIABLE, "用 scale 除以 10000 的整数商替换原值。" + "  " + "scale = " + TraceBuilder.print(scale));
+            //< __view.begin("").scalar("num", num).scalar("value", value).lane("units", ARRAY, units).scalar("scale", scale).lane("ans", RESULT, ans).scalar("gap", gap).scalar("i", i).scalar("part", part).show().quiz("当前条件成立吗？（是/否）", part == 0, "若 part 等于 0，则把 gap 标记为真。").step(COMPARE, "若 part 等于 0，则把 gap 标记为真。" + "  " + "条件 = " + TraceBuilder.print(part == 0));
+            if (part == 0) { // 若 part 等于 0，则把 gap 标记为真。
+                gap = true; // 令 gap 取值真。
+                //> __view.begin("gap").scalar("num", num).scalar("value", value).lane("units", ARRAY, units).scalar("scale", scale).lane("ans", RESULT, ans).scalar("gap", gap).scalar("i", i).scalar("part", part).show().step(UPDATE_VARIABLE, "令 gap 取值真。" + "  " + "gap = " + TraceBuilder.print(gap));
+                //< __view.begin("").scalar("num", num).scalar("value", value).lane("units", ARRAY, units).scalar("scale", scale).lane("ans", RESULT, ans).scalar("gap", gap).scalar("i", i).scalar("part", part).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").scalar("num", num).scalar("value", value).lane("units", ARRAY, units).scalar("scale", scale).lane("ans", RESULT, ans).scalar("gap", gap).scalar("i", i).scalar("part", part).show().quiz("当前条件成立吗？（是/否）", !ans.equals("") && (gap || part < 1000), "若 ans 不等于空字符串且 （gap 为真或 part < 1000），则把 “零” 加到 ans。").step(COMPARE, "若 ans 不等于空字符串且 （gap 为真或 part < 1000），则把 “零” 加到 ans。" + "  " + "条件 = " + TraceBuilder.print(!ans.equals("") && (gap || part < 1000)));
+            if (!ans.equals("") && (gap || part < 1000)) { // 若 ans 不等于空字符串且 （gap 为真或 part < 1000），则把 “零” 加到 ans。
+                ans += "零"; // 把本轮的 “零” 累加到 ans，保留之前的贡献。
+                //> __view.begin("ans").scalar("num", num).scalar("value", value).lane("units", ARRAY, units).scalar("scale", scale).lane("ans", RESULT, ans).scalar("gap", gap).scalar("i", i).scalar("part", part).show().step(UPDATE_VARIABLE, "把本轮的 “零” 累加到 ans，保留之前的贡献。" + "  " + "ans = " + TraceBuilder.print(ans));
+            }
+            String phrase = readGroup(part, ans.equals("")); // 调用 readGroup，把本次返回值存到 phrase，供后面的步骤使用。
+            //> __view.begin("phrase").scalar("num", num).scalar("value", value).lane("units", ARRAY, units).scalar("scale", scale).lane("ans", RESULT, ans).scalar("gap", gap).scalar("i", i).scalar("part", part).lane("phrase", STRING, phrase).show().step(UPDATE_VARIABLE, "调用 readGroup，把本次返回值存到 phrase，供后面的步骤使用。" + "  " + "phrase = " + TraceBuilder.print(phrase));
+            ans += phrase + units[i]; // 把本轮的 phrase+units[i] 累加到 ans，保留之前的贡献。
+            //> __view.begin("ans").scalar("num", num).scalar("value", value).lane("units", ARRAY, units, "i", i).scalar("scale", scale).lane("ans", RESULT, ans).scalar("gap", gap).scalar("i", i).scalar("part", part).lane("phrase", STRING, phrase).show().step(UPDATE_VARIABLE, "把本轮的 phrase+units[i] 累加到 ans，保留之前的贡献。" + "  " + "ans = " + TraceBuilder.print(ans));
+            gap = false; // 令 gap 取值假。
+            //> __view.begin("gap").scalar("num", num).scalar("value", value).lane("units", ARRAY, units).scalar("scale", scale).lane("ans", RESULT, ans).scalar("gap", gap).scalar("i", i).scalar("part", part).lane("phrase", STRING, phrase).show().step(UPDATE_VARIABLE, "令 gap 取值假。" + "  " + "gap = " + TraceBuilder.print(gap));
+        }
+        //< __view.begin("").scalar("num", num).scalar("value", value).lane("units", ARRAY, units).scalar("scale", scale).lane("ans", RESULT, ans).scalar("gap", gap).show().step(RETURN_FUNCTION, "若 num < 0 就返回 “负”+ans，否则返回 ans。" + "  " + "返回值 = " + TraceBuilder.print(num < 0 ? "负" + ans : ans));
+        return num < 0 ? "负" + ans : ans; // 若 num < 0 就返回 “负”+ans，否则返回 ans。
+    }
+
+    private String readGroup(int part, boolean leading) { // 调用 readGroup，这一层使用独立的参数 part, leading。
+        //< t.enter("readGroup", String.valueOf(part) + ", " + String.valueOf(leading)); __view.begin("").scalar("part", part).scalar("leading", leading).show().step(ENTER_FUNCTION, "处理 readGroup 对应的子问题。");
+        String[] symbols = new String[]{"零", "一", "二", "三", "四", "五", "六", "七", "八", "九"}; // 准备 symbols，保存后续步骤需要的中间状态。
+        //> __view.begin("symbols").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).show().step(UPDATE_VARIABLE, "准备 symbols，保存后续步骤需要的中间状态。");
+        String[] unit = new String[]{"", "十", "百", "千"}; // 用 [空字符串, “十”, “百”, “千”] 作为 unit 的初始内容。
+        //> __view.begin("unit").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit).show().step(UPDATE_VARIABLE, "用 [空字符串, “十”, “百”, “千”] 作为 unit 的初始内容。");
+        String out = ""; // 令 out 取值空字符串。
+        //> __view.begin("out").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "令 out 取值空字符串。" + "  " + "out = " + TraceBuilder.print(out));
+        int power = 1000; // 令 power 取值 1000。
+        //> __view.begin("power").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit).lane("out", RESULT, out).scalar("power", power).show().step(UPDATE_VARIABLE, "令 power 取值 1000。" + "  " + "power = " + TraceBuilder.print(power));
+        boolean pending = false; // 令 pending 取值假。
+        //> __view.begin("pending").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit).lane("out", RESULT, out).scalar("power", power).scalar("pending", pending).show().step(UPDATE_VARIABLE, "令 pending 取值假。" + "  " + "pending = " + TraceBuilder.print(pending));
+        for (int i = 3; i > -1; --i) { // 从 3 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit).lane("out", RESULT, out).scalar("power", power).scalar("pending", pending).scalar("i", i).show().step(READ, "从 3 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            int value = part / power % 10; // 求 part 整除 power 除以 10 的余数，存入 value。
+            //> __view.begin("value").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit).lane("out", RESULT, out).scalar("power", power).scalar("pending", pending).scalar("i", i).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "求 part 整除 power 除以 10 的余数，存入 value。").step(UPDATE_VARIABLE, "求 part 整除 power 除以 10 的余数，存入 value。" + "  " + "value = " + TraceBuilder.print(value));
+            power /= 10; // 用 power 除以 10 的整数商替换原值。
+            //> __view.begin("power").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit).lane("out", RESULT, out).scalar("power", power).scalar("pending", pending).scalar("i", i).scalar("value", value).show().quiz("这一步 power 的值是多少？", power, "用 power 除以 10 的整数商替换原值。").step(UPDATE_VARIABLE, "用 power 除以 10 的整数商替换原值。" + "  " + "power = " + TraceBuilder.print(power));
+            //< __view.begin("").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit).lane("out", RESULT, out).scalar("power", power).scalar("pending", pending).scalar("i", i).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value == 0, "判断 value 等于 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 value 等于 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(value == 0));
+            if (value == 0) { // 判断 value 等于 0 是否成立，决定是否进入这个分支。
+                pending = !out.equals(""); // 判断 out 不等于空字符串，把真假结果存入 pending。
+                //> __view.begin("pending").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit).lane("out", RESULT, out).scalar("power", power).scalar("pending", pending).scalar("i", i).scalar("value", value).show().quiz("这一步 pending 成立吗？（是/否）", pending, "判断 out 不等于空字符串，把真假结果存入 pending。").step(UPDATE_VARIABLE, "判断 out 不等于空字符串，把真假结果存入 pending。" + "  " + "pending = " + TraceBuilder.print(pending));
+                //< __view.begin("").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit).lane("out", RESULT, out).scalar("power", power).scalar("pending", pending).scalar("i", i).scalar("value", value).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit).lane("out", RESULT, out).scalar("power", power).scalar("pending", pending).scalar("i", i).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", pending, "若 pending 为真，则把 “零” 加到 out。").step(COMPARE, "若 pending 为真，则把 “零” 加到 out。" + "  " + "条件 = " + TraceBuilder.print(pending));
+            if (pending) { // 若 pending 为真，则把 “零” 加到 out。
+                out += "零"; // 把 “零” 加到 out 上。
+                //> __view.begin("out").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit).lane("out", RESULT, out).scalar("power", power).scalar("pending", pending).scalar("i", i).scalar("value", value).show().step(UPDATE_VARIABLE, "把 “零” 加到 out 上。" + "  " + "out = " + TraceBuilder.print(out));
+            }
+            //< __view.begin("").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit).lane("out", RESULT, out).scalar("power", power).scalar("pending", pending).scalar("i", i).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", !(leading && out.equals("") && i == 1 && value == 1), "条件成立时，把 symbols[value] 加到 out。").step(COMPARE, "条件成立时，把 symbols[value] 加到 out。" + "  " + "条件 = " + TraceBuilder.print(!(leading && out.equals("") && i == 1 && value == 1)));
+            if (!(leading && out.equals("") && i == 1 && value == 1)) { // 条件成立时，把 symbols[value] 加到 out。
+                out += symbols[value]; // 把 symbols[value] 加到 out 上。
+                //> __view.begin("out").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols, "value", value).lane("unit", ARRAY, unit).lane("out", RESULT, out).scalar("power", power).scalar("pending", pending).scalar("i", i).scalar("value", value).show().step(UPDATE_VARIABLE, "把 symbols[value] 加到 out 上。" + "  " + "out = " + TraceBuilder.print(out));
+            }
+            out += unit[i]; // 把 unit[i] 加到 out 上。
+            //> __view.begin("out").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit, "i", i).lane("out", RESULT, out).scalar("power", power).scalar("pending", pending).scalar("i", i).scalar("value", value).show().step(UPDATE_VARIABLE, "把 unit[i] 加到 out 上。" + "  " + "out = " + TraceBuilder.print(out));
+            pending = false; // 令 pending 取值假。
+            //> __view.begin("pending").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit).lane("out", RESULT, out).scalar("power", power).scalar("pending", pending).scalar("i", i).scalar("value", value).show().step(UPDATE_VARIABLE, "令 pending 取值假。" + "  " + "pending = " + TraceBuilder.print(pending));
+        }
+        //< __view.begin("").scalar("part", part).scalar("leading", leading).lane("symbols", ARRAY, symbols).lane("unit", ARRAY, unit).lane("out", RESULT, out).scalar("power", power).scalar("pending", pending).show().leave(out).step(RETURN_FUNCTION, "返回已经收集好的 out。" + "  " + "返回值 = " + TraceBuilder.print(out));
+        return out; // 返回已经收集好的 out。
+    }

@@ -1,0 +1,54 @@
+name=连续的子数组和 · 同余前缀保留最早下标
+topics=数组与双指针,哈希表
+scene=尝试让相同余数连续出现，再让它隔两项出现，检查最早下标是否被覆盖。
+format=第一行给出数组，第二行给出 k。如果存在合法区间则输出 true。
+pre=两个前缀和除以同一个正整数余数相同，它们的差就能整除。要满足最小长度，保留较早出现的位置更有利。
+idea=记录每个前缀和对 k 取余后第一次出现的位置。若某个余数再次出现，且两位置至少相隔二，就找到了符合条件的连续段。
+proof=两个前缀和同余等价于它们的差是 k 的倍数。对当前右端，最早相同余数下标给出的区间最长，不会漏掉长度至少二的候选。
+vars=remain 是当前前缀除以 k 的余数，first 保留每个余数的最早下标，用 i 检查间隔是否至少为二。
+invariant=两个前缀和同余等价于它们的差是 k 的倍数。
+time=平均 O(n)，每步只做一次前缀与哈希查询。
+space=O(min(n,k)+1)。保存已经出现的不同余数。
+boundary=最多 64 个非负整数，每项不超过一百万。k 为正的有符号 32 位整数。只含一个元素的区间不符合要求。
+mistakes=余数重复但间距为一时不能更新最早位置。空前缀的余数为零，起始位置为 0。
+pitch=两个前缀同余时，中间的和就是除数的倍数。我对每个余数保留最早位置，既能得到最大间距，也能检查至少两项的限制。
+template=public boolean checkSubarraySum(int[] nums, int k) {\n    Map<Integer, Integer> first = new LinkedHashMap<>();\n    first.put(0, 0);\n    int remain = 0;\n    for (int i = 0; i < nums.length; ++i) {\n        remain = (remain + nums[i]) % k;\n        if (first.containsKey(remain)) {\n            if (i + 1 - first.get(remain) >= 2) {\n                return true;\n            }\n        } else {\n            first.put(remain, i + 1);\n        }\n    }\n    return false;\n}
+lc=523
+slug=continuous-subarray-sum
+difficulty=2
+case=23 2 4 6 7|6 => true
+case=23 2 6 4 7|13 => false
+case=0 0|5 => true
+case=6|6 => false
+case=[]|1 => false
+case=1 0 0|7 => true
+run=int[] nums = in.ints(); int k = in.num(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 1000000, "nums 每个值应在 0 至 1000000 之间。"); } in.check(1 <= k && k <= 2147483647, "k 取值为 1 至 2147483647。"); return s.checkSubarraySum(nums, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean checkSubarraySum(int[] nums, int k) { // 同余前缀保留最早下标。记录每个前缀和对 k 取余后第一次出现的位置。若某个余数再次出现，且两位置至少相隔二，就找到了符合条件的连续段。
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "同余前缀保留最早下标。记录每个前缀和对 k 取余后第一次出现的位置。若某个余数再次出现，且两位置至少相隔二，就找到了符合条件的连续段。");
+        Map<Integer, Integer> first = new LinkedHashMap<>(); // 建立空映射 first，把键和对应的值成对保存。
+        //> __view.begin("first").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("first", HASH, first).show().step(UPDATE_VARIABLE, "建立空映射 first，把键和对应的值成对保存。");
+        first.put(0, 0); // 将 0 写入 first[0]，只改动这个位置。
+        //> __view.begin("first").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("first", HASH, first).show().quiz("这一步 first[0] 会变成多少？", first.get(0), "将 0 写入 first[0]，只改动这个位置。").step(WRITE, "将 0 写入 first[0]，只改动这个位置。" + "  " + "first[0] = " + TraceBuilder.print(first.get(0)));
+        int remain = 0; // 令 remain 取值 0。
+        //> __view.begin("remain").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("first", HASH, first).scalar("remain", remain).show().step(UPDATE_VARIABLE, "令 remain 取值 0。" + "  " + "remain = " + TraceBuilder.print(remain));
+        for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).lane("first", HASH, first).scalar("remain", remain).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            remain = (remain + nums[i]) % k; // 求 remain+nums[i] 除以 k 的余数，存入 remain。
+            //> __view.begin("remain").lane("nums", ARRAY, nums, "i", i, "k", k).scalar("k", k).lane("first", HASH, first).scalar("remain", remain).scalar("i", i).show().quiz("这一步 remain 的值是多少？", remain, "求 remain+nums[i] 除以 k 的余数，存入 remain。").step(UPDATE_VARIABLE, "求 remain+nums[i] 除以 k 的余数，存入 remain。" + "  " + "remain = " + TraceBuilder.print(remain));
+            //< __view.begin("").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).lane("first", HASH, first).scalar("remain", remain).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", first.containsKey(remain), "判断 first 中有 remain 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 first 中有 remain 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(first.containsKey(remain)));
+            if (first.containsKey(remain)) { // 判断 first 中有 remain 是否成立，决定是否进入这个分支。
+                //< __view.begin("").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).lane("first", HASH, first).scalar("remain", remain).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", i + 1 - first.get(remain) >= 2, "若 i+1-first[remain] ≥ 2，则返回真。").step(COMPARE, "若 i+1-first[remain] ≥ 2，则返回真。" + "  " + "条件 = " + TraceBuilder.print(i + 1 - first.get(remain) >= 2));
+                if (i + 1 - first.get(remain) >= 2) { // 若 i+1-first[remain] ≥ 2，则返回真。
+                    //< __view.begin("").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).lane("first", HASH, first).scalar("remain", remain).scalar("i", i).show().step(RETURN_FUNCTION, "i+1-first[remain] ≥ 2，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                    return true; // i+1-first[remain] ≥ 2，直接返回真，不再执行后面的步骤。
+                }
+            } else { // 条件不成立，处理另一种情况。
+                first.put(remain, i + 1); // 计算 i+1，将结果写回 first[remain]。
+                //> __view.begin("first").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).lane("first", HASH, first).scalar("remain", remain).scalar("i", i).show().quiz("这一步 first[remain] 会变成多少？", first.get(remain), "计算 i+1，将结果写回 first[remain]。").step(WRITE, "计算 i+1，将结果写回 first[remain]。" + "  " + "first[remain] = " + TraceBuilder.print(first.get(remain)));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("first", HASH, first).scalar("remain", remain).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

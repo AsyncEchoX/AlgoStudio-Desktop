@@ -1,0 +1,64 @@
+name=买卖股票的最佳时机 III · 按分割日拼接两笔利润
+topics=动态规划
+scene=把价格走势分成前后两段，逐日移动分界，记录两段利润之和在哪里最大。
+format=输入一行非负股价，最多 60 天，单价不超过 10⁷。最多完成两次买卖，卖出之后才能再次买入。输出最大利润。
+pre=在第 3 天和第 4 天之间切开价格表，左边只做一笔买卖，右边也只做一笔，两段利润就能相加。
+idea=前缀数组记录每天及以前最多交易一次的利润，反向扫描同时维护后半段最佳交易。
+proof=任意两笔不交叠的交易都能在两次操作之间分割。分别取两侧的最优利润不会使答案变小。
+vars=best 记录各日前缀的一笔交易最优收益。low 跟踪前段低价，high 跟踪后段高价，tail 记录后段收益，ans 比较合计。
+invariant=任意两笔不交叠的交易都能在两次操作之间分割。
+time=O(n)。从左右各遍历一次。
+space=O(n)。保存前缀最优利润。
+boundary=一行按日期顺序输入至多 60 个整数价格，每项为 0～10⁷。可以只交易一次或不交易，空数组 [] 和只有一天时均返回 0。
+mistakes=后半段可以不做交易。允许同一天先卖再买不会产生额外利润。
+pitch=两笔交易必须按时间先后完成。我用一次正向扫描保留前半段的最佳收益，再反向维护后半段的最佳收益，枚举分界就能覆盖全部合法组合。
+template=public int maxProfit(int[] prices) {\n    int n = prices.length;\n    if (n == 0) {\n        return 0;\n    }\n    int[] best = new int[n];\n    int low = prices[0];\n    for (int i = 1; i < n; ++i) {\n        low = Math.min(low, prices[i]);\n        best[i] = Math.max(best[i - 1], prices[i] - low);\n    }\n    int high = prices[n - 1];\n    int tail = 0;\n    int ans = 0;\n    for (int i = n - 1; i > -1; --i) {\n        high = Math.max(high, prices[i]);\n        tail = Math.max(tail, high - prices[i]);\n        ans = Math.max(ans, best[i] + tail);\n    }\n    return ans;\n}
+lc=123
+slug=best-time-to-buy-and-sell-stock-iii
+difficulty=3
+case=3 3 5 0 0 3 1 4 => 6
+case=1 2 3 4 5 => 4
+case=7 6 4 3 1 => 0
+case=1 3 1 3 1 3 => 4
+case=[] => 0
+run=int[] prices = in.ints(); in.check(0 <= prices.length && prices.length <= 60, "prices 长度应在 0 到 60 之间。"); for (int item : prices) {     in.check(0 <= item && item <= 10000000, "prices 每个值应在 0 至 10000000 之间。"); } return s.maxProfit(prices);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxProfit(int[] prices) { // 按分割日拼接两笔利润。前缀数组记录每天及以前最多交易一次的利润，反向扫描同时维护后半段最佳交易。
+        //< __view.begin("").lane("prices", ARRAY, prices).show().quiz("开始时 prices 的长度是多少？", prices.length, "先从输入确认 prices 的范围，首个下标为 0。").step(START, "按分割日拼接两笔利润。前缀数组记录每天及以前最多交易一次的利润，反向扫描同时维护后半段最佳交易。");
+        int n = prices.length; // 用 n 记录 prices 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("prices", ARRAY, prices).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 prices 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 prices 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        //< __view.begin("").lane("prices", ARRAY, prices).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", n == 0, "若 n 等于 0，则返回 0。").step(COMPARE, "若 n 等于 0，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(n == 0));
+        if (n == 0) { // 若 n 等于 0，则返回 0。
+            //< __view.begin("").lane("prices", ARRAY, prices).scalar("n", n).show().step(RETURN_FUNCTION, "n 等于 0，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // n 等于 0，直接返回 0，不再执行后面的步骤。
+        }
+        int[] best = new int[n]; // 为 best 分配 n 个位置，初值均为 0。
+        //> __view.begin("best").lane("prices", ARRAY, prices).scalar("n", n).lane("best", DP, best).show().step(UPDATE_VARIABLE, "为 best 分配 n 个位置，初值均为 0。");
+        int low = prices[0]; // 读取 prices[0]，把这个位置的值保存到 low。
+        //> __view.begin("low").lane("prices", ARRAY, prices, "0", 0).scalar("n", n).lane("best", DP, best).scalar("low", low).show().quiz("这一步 low 的值是多少？", low, "读取 prices[0]，把这个位置的值保存到 low。").step(UPDATE_VARIABLE, "读取 prices[0]，把这个位置的值保存到 low。" + "  " + "low = " + TraceBuilder.print(low));
+        for (int i = 1; i < n; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, n)。
+        //> __view.begin("").lane("prices", ARRAY, prices, "i", i).scalar("n", n).lane("best", DP, best).scalar("low", low).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            low = Math.min(low, prices[i]); // 将 low 与 prices[i] 比较，让 low 保留较小值。
+            //> __view.begin("low").lane("prices", ARRAY, prices, "i", i).scalar("n", n).lane("best", DP, best).scalar("low", low).scalar("i", i).show().quiz("这一步 low 的值是多少？", low, "将 low 与 prices[i] 比较，让 low 保留较小值。").step(UPDATE_VARIABLE, "将 low 与 prices[i] 比较，让 low 保留较小值。" + "  " + "low = " + TraceBuilder.print(low));
+            best[i] = Math.max(best[i - 1], prices[i] - low); // 前半段最好的单次买卖。
+            //> __view.begin("best").lane("prices", ARRAY, prices, "i", i).scalar("n", n).lane("best", DP, best, "i", i, "i - 1", i - 1).scalar("low", low).scalar("i", i).show().quiz("这一步 best[i] 会变成多少？", best[i], "前半段最好的单次买卖。").step(UPDATE_DP, "前半段最好的单次买卖。" + "  " + "best[i] = " + TraceBuilder.print(best[i]));
+        }
+        int high = prices[n - 1]; // 读取 prices[n-1]，把这个位置的值保存到 high。
+        //> __view.begin("high").lane("prices", ARRAY, prices, "n - 1", n - 1).scalar("n", n).lane("best", DP, best).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "读取 prices[n-1]，把这个位置的值保存到 high。").step(UPDATE_VARIABLE, "读取 prices[n-1]，把这个位置的值保存到 high。" + "  " + "high = " + TraceBuilder.print(high));
+        int tail = 0; // 令 tail 取值 0。
+        //> __view.begin("tail").lane("prices", ARRAY, prices).scalar("n", n).lane("best", DP, best).scalar("low", low).scalar("high", high).scalar("tail", tail).show().step(UPDATE_VARIABLE, "令 tail 取值 0。" + "  " + "tail = " + TraceBuilder.print(tail));
+        int ans = 0; // 将 ans 置为 0，从这个基准开始统计。
+        //> __view.begin("ans").lane("prices", ARRAY, prices).scalar("n", n).lane("best", DP, best).scalar("low", low).scalar("high", high).scalar("tail", tail).scalar("ans", ans).show().step(UPDATE_VARIABLE, "将 ans 置为 0，从这个基准开始统计。" + "  " + "ans = " + TraceBuilder.print(ans));
+        for (int i = n - 1; i > -1; --i) { // 从 n-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("prices", ARRAY, prices, "i", i).scalar("n", n).lane("best", DP, best).scalar("low", low).scalar("high", high).scalar("tail", tail).scalar("ans", ans).scalar("i", i).show().step(READ, "从 n-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            high = Math.max(high, prices[i]); // 将 high 与 prices[i] 比较，让 high 保留较大值。
+            //> __view.begin("high").lane("prices", ARRAY, prices, "i", i).scalar("n", n).lane("best", DP, best).scalar("low", low).scalar("high", high).scalar("tail", tail).scalar("ans", ans).scalar("i", i).show().quiz("这一步 high 的值是多少？", high, "将 high 与 prices[i] 比较，让 high 保留较大值。").step(UPDATE_VARIABLE, "将 high 与 prices[i] 比较，让 high 保留较大值。" + "  " + "high = " + TraceBuilder.print(high));
+            tail = Math.max(tail, high - prices[i]); // 将 tail 与 high-prices[i] 比较，让 tail 保留较大值。
+            //> __view.begin("tail").lane("prices", ARRAY, prices, "i", i).scalar("n", n).lane("best", DP, best).scalar("low", low).scalar("high", high).scalar("tail", tail).scalar("ans", ans).scalar("i", i).show().quiz("这一步 tail 的值是多少？", tail, "将 tail 与 high-prices[i] 比较，让 tail 保留较大值。").step(UPDATE_VARIABLE, "将 tail 与 high-prices[i] 比较，让 tail 保留较大值。" + "  " + "tail = " + TraceBuilder.print(tail));
+            ans = Math.max(ans, best[i] + tail); // 同一分界日拼接两段。
+            //> __view.begin("ans").lane("prices", ARRAY, prices, "i", i).scalar("n", n).lane("best", DP, best, "i", i).scalar("low", low).scalar("high", high).scalar("tail", tail).scalar("ans", ans).scalar("i", i).show().quiz("这一步 ans 的值是多少？", ans, "同一分界日拼接两段。").step(UPDATE_VARIABLE, "同一分界日拼接两段。" + "  " + "ans = " + TraceBuilder.print(ans));
+        }
+        //< __view.begin("").lane("prices", ARRAY, prices).scalar("n", n).lane("best", DP, best).scalar("low", low).scalar("high", high).scalar("tail", tail).scalar("ans", ans).show().step(RETURN_FUNCTION, "返回计算完成的 ans。" + "  " + "返回值 = " + TraceBuilder.print(ans));
+        return ans; // 返回计算完成的 ans。
+    }

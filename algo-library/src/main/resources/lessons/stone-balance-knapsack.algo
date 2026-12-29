@@ -1,0 +1,52 @@
+name=最后一块石头的重量 II · 一维容量倒序转移
+topics=动态规划,技巧
+scene=选一块刚好能装入的小石头，观察容量从大到小更新如何避免它被反复选中。
+format=一行输入各块正整数重量，输出最小可能的剩余重量。
+pre=总重越接近平均分，最后差值越小。处理一块新石头时从大容量往回更新，避免同一块石头重复加入。
+idea=以总重的一半向下取整为背包容量，求可以放入的最大子集重量。每块石头倒序尝试所有能容纳它的容量，比较放与不放，答案是总重减去两倍背包内重量。
+proof=任意碰撞结果都对应两组原始重量之差。最少的差可用两组互相抵消实现，因此尽可能填满不超过一半的容量便能使两组差最小。
+vars=cap 从 target 向下更新，weight 代表正在处理的石头，dp 保留每个容量能凑到的最大重量。
+invariant=任意碰撞结果都对应两组原始重量之差。
+time=O(nS)。每块石头最多处理约半个总重量的容量。
+space=O(S)。只保留一层容量表。
+boundary=石头数量为 1 至 20，每块重 1 至 100，总重量最多 400。每块初始石头只能使用一次。
+mistakes=容量要倒序扫描，让读取的较小容量仍是没有放入当前石头的上一层结果。容量上限为零时也应直接返回总重量。
+pitch=我只需要找不超过总重一半的最大可达重量。每块石头按容量倒序放入，保证只用一次，最后用总重减去这组重量的两倍。
+template=public int lastStoneWeightII(int[] stones) {\n    int total = 0;\n    for (int weight : stones) {\n        total += weight;\n    }\n    int target = total / 2;\n    int[] dp = new int[target + 1];\n    for (int weight : stones) {\n        for (int cap = target; cap > weight - 1; --cap) {\n            dp[cap] = Math.max(dp[cap], dp[cap - weight] + weight);\n        }\n    }\n    return total - 2 * dp[target];\n}
+lc=1049
+slug=last-stone-weight-ii
+difficulty=2
+case=2 7 4 1 8 1 => 1
+case=31 26 33 21 40 => 5
+case=1 1 => 0
+case=7 => 7
+case=1 2 3 => 0
+case=30 29 31 60 60 20 => 8
+case=100 100 100 100 => 0
+run=int[] stones = in.ints(); in.check(1 <= stones.length && stones.length <= 20, "stones 长度应在 1 到 20 之间。"); for (int item : stones) {     in.check(1 <= item && item <= 100, "stones 每个值应在 1 至 100 之间。"); } int sumIn = 0; for (int xIn : stones) {     sumIn += xIn; } in.check(sumIn <= 400, "演示的总重量不能超过 400。"); return s.lastStoneWeightII(stones);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int lastStoneWeightII(int[] stones) { // 一维容量倒序转移。以总重的一半向下取整为背包容量，求可以放入的最大子集重量。每块石头倒序尝试所有能容纳它的容量，比较放与不放，答案是总重减去两倍背包内重量。
+        //< __view.begin("").lane("stones", ARRAY, stones).show().quiz("开始时 stones 的长度是多少？", stones.length, "先从输入确认 stones 的范围，首个下标为 0。").step(START, "一维容量倒序转移。以总重的一半向下取整为背包容量，求可以放入的最大子集重量。每块石头倒序尝试所有能容纳它的容量，比较放与不放，答案是总重减去两倍背包内重量。");
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("stones", ARRAY, stones).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int weight : stones) { // 依次读取 stones 中的元素，当前元素记为 weight。
+        //> __view.begin("").lane("stones", ARRAY, stones).scalar("total", total).scalar("weight", weight).show().step(READ, "依次读取 stones 中的元素，当前元素记为 weight。" + "  " + "weight = " + TraceBuilder.print(weight));
+            total += weight; // 把本轮的 weight 累加到 total，保留之前的贡献。
+            //> __view.begin("total").lane("stones", ARRAY, stones).scalar("total", total).scalar("weight", weight).show().quiz("这一步 total 的值是多少？", total, "把本轮的 weight 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 weight 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+        }
+        int target = total / 2; // 将 total 除以 2 的整数商存入 target。
+        //> __view.begin("target").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).show().quiz("这一步 target 的值是多少？", target, "将 total 除以 2 的整数商存入 target。").step(UPDATE_VARIABLE, "将 total 除以 2 的整数商存入 target。" + "  " + "target = " + TraceBuilder.print(target));
+        int[] dp = new int[target + 1]; // 为 dp 分配 target+1 个位置，初值均为 0。
+        //> __view.begin("dp").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "为 dp 分配 target+1 个位置，初值均为 0。");
+        for (int weight : stones) { // 依次读取 stones 中的元素，当前元素记为 weight。
+        //> __view.begin("").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).lane("dp", DP, dp).scalar("weight", weight).show().step(READ, "依次读取 stones 中的元素，当前元素记为 weight。" + "  " + "weight = " + TraceBuilder.print(weight));
+            for (int cap = target; cap > weight - 1; --cap) { // cap 从 target 开始递减，处理所有大于 weight-1 的位置。
+            //> __view.begin("").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).lane("dp", DP, dp).scalar("weight", weight).scalar("cap", cap).show().step(READ, "cap 从 target 开始递减，处理所有大于 weight-1 的位置。" + "  " + "cap = " + TraceBuilder.print(cap));
+                dp[cap] = Math.max(dp[cap], dp[cap - weight] + weight); // 用候选转移 dp[cap-weight]+weight 更新 dp[cap]，只有更大时才改写。
+                //> __view.begin("dp").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).lane("dp", DP, dp, "cap", cap, "cap - weight", cap - weight).scalar("weight", weight).scalar("cap", cap).show().quiz("这一步 dp[cap] 会变成多少？", dp[cap], "用候选转移 dp[cap-weight]+weight 更新 dp[cap]，只有更大时才改写。").step(UPDATE_DP, "用候选转移 dp[cap-weight]+weight 更新 dp[cap]，只有更大时才改写。" + "  " + "dp[cap] = " + TraceBuilder.print(dp[cap]));
+            }
+        }
+        //< __view.begin("").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).lane("dp", DP, dp, "target", target).show().step(RETURN_FUNCTION, "计算 total-2×dp[target]，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(total - 2 * dp[target]));
+        return total - 2 * dp[target]; // 计算 total-2×dp[target]，将合并后的值返回给调用方。
+    }

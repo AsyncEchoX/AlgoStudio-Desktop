@@ -1,0 +1,86 @@
+name=两数相加 II · 双栈倒序取位
+topics=链表
+scene=让两条链长度不同，观察较短的栈弹空以后，剩余数位和进位怎样进入结果。
+format=分两行输入两个链表，每位数字用空格隔开。输出和的各位组成的链表。
+pre=按从头到尾的顺序压入数字，栈顶恰好是个位。两个栈深度不同时，先空的那一侧补零。
+idea=把两条链表的数字分别压入两个栈，每次弹出最低的未处理数位。将计算出的新数字头插到答案链。
+proof=弹出同样次数后两个栈顶对齐在同一个十进制位上。头插低位得到的结果，随后更高位自然排在它的前面。
+vars=leftStack 和 rightStack 让两数从低位相加，total 包含 carry，head 指向头插后得到的高位。
+invariant=弹出同样次数后两个栈顶对齐在同一个十进制位上。
+time=O(m+n)。两链分别进栈出栈一次。
+space=O(m+n)。两个栈保存输入数字。
+boundary=每个输入链表包含 1 至 100 位数字，除零本身外不含前导零。推荐解法保留输入链表不变。
+mistakes=长短不等时只有非空栈参与本次计算。两栈都空了也要检查最后一次进位。
+pitch=求和要从低位开始。我用两个栈倒着读取两条链，再把每次得到的个位插到结果开头，输入链始终保持原状。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode addTwoNumbers(ListNode a, ListNode b) {\n    List<Integer> leftStack = new ArrayList<>();\n    List<Integer> rightStack = new ArrayList<>();\n    while (a != null) {\n        leftStack.add(a.val);\n        a = a.next;\n    }\n    while (b != null) {\n        rightStack.add(b.val);\n        b = b.next;\n    }\n    int carry = 0;\n    ListNode head = null;\n    while (leftStack.size() > 0 || rightStack.size() > 0 || carry > 0) {\n        int total = carry;\n        if (leftStack.size() > 0) {\n            total += leftStack.getLast();\n            leftStack.removeLast();\n        }\n        if (rightStack.size() > 0) {\n            total += rightStack.getLast();\n            rightStack.removeLast();\n        }\n        ListNode node = new ListNode(total % 10);\n        node.next = head;\n        head = node;\n        carry = total / 10;\n    }\n    return head;\n}
+lc=445
+slug=add-two-numbers-ii
+difficulty=2
+case=7 2 4 3|5 6 4 => [7, 8, 0, 7]
+case=2 4 3|5 6 4 => [8, 0, 7]
+case=9 9|1 => [1, 0, 0]
+case=0|0 => [0]
+case=1|9 9 9 => [1, 0, 0, 0]
+run=int[] aValues = in.ints(); in.check(aValues.length <= 100, "链表最多 100 项。"); Solution.ListNode a = null; for (int aIndex = aValues.length - 1; aIndex >= 0; --aIndex) {     var aChild = new Solution.ListNode(aValues[aIndex]);     aChild.next = a;     a = aChild; } int[] bValues = in.ints(); in.check(bValues.length <= 100, "链表最多 100 项。"); Solution.ListNode b = null; for (int bIndex = bValues.length - 1; bIndex >= 0; --bIndex) {     var bChild = new Solution.ListNode(bValues[bIndex]);     bChild.next = b;     b = bChild; } in.check(a != null && (a.val != 0 || a.next == null), "链表非空，除零以外不能有前导零。"); Solution.ListNode checka = a; while (checka != null) {     in.check(0 <= checka.val && checka.val <= 9, "节点值应为十进制数字。");     checka = checka.next; } in.check(b != null && (b.val != 0 || b.next == null), "链表非空，除零以外不能有前导零。"); Solution.ListNode checkb = b; while (checkb != null) {     in.check(0 <= checkb.val && checkb.val <= 9, "节点值应为十进制数字。");     checkb = checkb.next; } var nodeOut = s.addTwoNumbers(a, b); List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode addTwoNumbers(ListNode a, ListNode b) { // 双栈倒序取位。把两条链表的数字分别压入两个栈，每次弹出最低的未处理数位。将计算出的新数字头插到答案链。
+        //< __view.begin("").node("a", a).node("b", b).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "双栈倒序取位。把两条链表的数字分别压入两个栈，每次弹出最低的未处理数位。将计算出的新数字头插到答案链。");
+        List<Integer> leftStack = new ArrayList<>(); // 建立空的 leftStack，按加入顺序保存元素。
+        //> __view.begin("leftStack").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_VARIABLE, "建立空的 leftStack，按加入顺序保存元素。");
+        List<Integer> rightStack = new ArrayList<>(); // 建立空的 rightStack，按加入顺序保存元素。
+        //> __view.begin("rightStack").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_VARIABLE, "建立空的 rightStack，按加入顺序保存元素。");
+        while (a != null) { // 只要 a 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 a 非空，就继续循环。每轮开始前重新判断。");
+            leftStack.add(a.val); // 将 a 的值压入 leftStack，稍后从低位开始相加。
+            //> __view.begin("leftStack").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(PUSH, "将 a 的值压入 leftStack，稍后从低位开始相加。");
+            a = a.next; // 沿 next 连接移动，让 a 指向原位置的后继节点。
+            //> __view.begin("a").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 a 指向原位置的后继节点。" + "  " + "a = " + TraceBuilder.print(a));
+        }
+        while (b != null) { // 只要 b 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 b 非空，就继续循环。每轮开始前重新判断。");
+            rightStack.add(b.val); // 将 b 的值压入 rightStack，稍后从低位开始相加。
+            //> __view.begin("rightStack").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(PUSH, "将 b 的值压入 rightStack，稍后从低位开始相加。");
+            b = b.next; // 沿 next 连接移动，让 b 指向原位置的后继节点。
+            //> __view.begin("b").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 b 指向原位置的后继节点。" + "  " + "b = " + TraceBuilder.print(b));
+        }
+        int carry = 0; // 将 carry 置为 0，从这个基准开始统计。
+        //> __view.begin("carry").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).scalar("carry", carry).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_VARIABLE, "将 carry 置为 0，从这个基准开始统计。" + "  " + "carry = " + TraceBuilder.print(carry));
+        ListNode head = null; // 先让 head 指向空，随后再连接到实际节点。
+        //> __view.begin("head").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).scalar("carry", carry).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "先让 head 指向空，随后再连接到实际节点。" + "  " + "head = " + TraceBuilder.print(head));
+        while (leftStack.size() > 0 || rightStack.size() > 0 || carry > 0) { // 只要 leftStack 非空或 rightStack 非空或 carry > 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).scalar("carry", carry).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 leftStack 非空或 rightStack 非空或 carry > 0，就继续循环。每轮开始前重新判断。");
+            int total = carry; // 将 carry 存入 total。
+            //> __view.begin("total").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).scalar("carry", carry).node("head", head).scalar("total", total).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 total 的值是多少？", total, "将 carry 存入 total。").step(UPDATE_VARIABLE, "将 carry 存入 total。" + "  " + "total = " + TraceBuilder.print(total));
+            //< __view.begin("").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).scalar("carry", carry).node("head", head).scalar("total", total).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前条件成立吗？（是/否）", leftStack.size() > 0, "若 leftStack 非空，则把 leftStack 的末项加到 total。").step(COMPARE, "若 leftStack 非空，则把 leftStack 的末项加到 total。" + "  " + "条件 = " + TraceBuilder.print(leftStack.size() > 0));
+            if (leftStack.size() > 0) { // 若 leftStack 非空，则把 leftStack 的末项加到 total。
+                total += leftStack.getLast(); // 把本轮的 leftStack 的末项累加到 total，保留之前的贡献。
+                //> __view.begin("total").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).scalar("carry", carry).node("head", head).scalar("total", total).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 total 的值是多少？", total, "把本轮的 leftStack 的末项累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 leftStack 的末项累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                leftStack.removeLast(); // 移除 leftStack 的最后一项，之前的顺序保持不变。
+                //> __view.begin("leftStack").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).scalar("carry", carry).node("head", head).scalar("total", total).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(POP, "移除 leftStack 的最后一项，之前的顺序保持不变。");
+            }
+            //< __view.begin("").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).scalar("carry", carry).node("head", head).scalar("total", total).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前条件成立吗？（是/否）", rightStack.size() > 0, "若 rightStack 非空，则把 rightStack 的末项加到 total。").step(COMPARE, "若 rightStack 非空，则把 rightStack 的末项加到 total。" + "  " + "条件 = " + TraceBuilder.print(rightStack.size() > 0));
+            if (rightStack.size() > 0) { // 若 rightStack 非空，则把 rightStack 的末项加到 total。
+                total += rightStack.getLast(); // 把本轮的 rightStack 的末项累加到 total，保留之前的贡献。
+                //> __view.begin("total").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).scalar("carry", carry).node("head", head).scalar("total", total).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 total 的值是多少？", total, "把本轮的 rightStack 的末项累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 rightStack 的末项累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                rightStack.removeLast(); // 移除 rightStack 的最后一项，之前的顺序保持不变。
+                //> __view.begin("rightStack").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).scalar("carry", carry).node("head", head).scalar("total", total).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(POP, "移除 rightStack 的最后一项，之前的顺序保持不变。");
+            }
+            ListNode node = new ListNode(total % 10); // 新建一个节点，用 total mod 10 初始化它的值，由 node 保存引用。
+            //> __view.begin("node").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).scalar("carry", carry).node("head", head).scalar("total", total).node("node", node).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "新建一个节点，用 total mod 10 初始化它的值，由 node 保存引用。" + "  " + "node = " + TraceBuilder.print(node));
+            node.next = head; // 头插使高位最终排在低位之前。
+            //> __view.begin("node").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).scalar("carry", carry).node("head", head).scalar("total", total).node("node", node).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "头插使高位最终排在低位之前。");
+            head = node; // 将 node 存入 head。
+            //> __view.begin("head").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).scalar("carry", carry).node("head", head).scalar("total", total).node("node", node).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 node 存入 head。" + "  " + "head = " + TraceBuilder.print(head));
+            carry = total / 10; // 将 total 除以 10 的整数商存入 carry。
+            //> __view.begin("carry").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).scalar("carry", carry).node("head", head).scalar("total", total).node("node", node).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 carry 的值是多少？", carry, "将 total 除以 10 的整数商存入 carry。").step(UPDATE_VARIABLE, "将 total 除以 10 的整数商存入 carry。" + "  " + "carry = " + TraceBuilder.print(carry));
+        }
+        //< __view.begin("").node("a", a).node("b", b).lane("leftStack", STACK, leftStack).lane("rightStack", STACK, rightStack).scalar("carry", carry).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "返回 head 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(head));
+        return head; // 返回 head 所指向的节点。
+    }

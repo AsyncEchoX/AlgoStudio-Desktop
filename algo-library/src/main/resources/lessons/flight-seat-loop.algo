@@ -1,0 +1,46 @@
+name=航班预订统计 · 逐订单逐航班累加
+topics=数组与双指针
+scene=跟踪一笔跨越多个航班的订单，核对首班和末班是否都增加了同样数量的座位。
+format=第一行每条记录写三个整数，记录间用分号分隔，无记录写 []。第二行给出航班数量 n。按航班编号返回总数。
+pre=订单两端航班编号都包含在内。若两份订单覆盖同一航班，该航班的预订人数需要把两份数量相加。
+idea=先把每个航班的座位数置零，接着逐条处理订单，从它的起始航班走到结束航班，为经过的每项加上同一座位数。
+proof=每条预订对它覆盖的各个航班恰好生效一次。所有预订处理后，结果数组中每项就是该航班收到的全部贡献。
+vars=first 和 last 是本笔订单的起止航班，flight 逐一访问包含两端的区间，result 累加每班的订座数。
+invariant=每条预订对它覆盖的各个航班恰好生效一次。
+time=O(mn)。每条预订最多经过所有航班，另需初始化结果。
+space=O(1)。不计输出，只保存当前范围和数量。
+boundary=1 至 48 个航班，至多 32 条记录。每条的起始、结束编号均合法且前者不大于后者，每条座位数为 1 至一百万。
+mistakes=循环的结束编号也应计入，但写入数组时需把航班号换成从零开始的下标。
+pitch=我按每笔订单覆盖的闭区间逐项加座。结果与题目定义直接对应，适合核对边界，运行代价则取决于所有订单累计覆盖的长度。
+template=public int[] corpFlightBookings(int[][] bookings, int n) {\n    int[] result = new int[n];\n    for (int[] request : bookings) {\n        int first = request[0];\n        int last = request[1];\n        for (int flight = first; flight < last + 1; ++flight) {\n            result[flight - 1] += request[2];\n        }\n    }\n    return result;\n}
+lc=1109
+slug=corporate-flight-bookings
+difficulty=2
+case=1 2 10;2 3 20;2 5 25|5 => [10, 55, 45, 25, 25]
+case=1 2 10;2 2 15|2 => [10, 25]
+case=[]|3 => [0, 0, 0]
+case=1 1 1|1 => [1]
+case=2 4 6;1 4 2|4 => [2, 8, 8, 8]
+case=3 3 2;3 3 6|4 => [0, 0, 8, 0]
+run=int[][] bookings = in.grid(); int n = in.num(); in.check(1 <= n && n <= 48, "n 取值为 1 至 48。"); in.check(bookings.length <= 32, "至多接受 32 条预订。"); for (int[] request : bookings) {     in.check(request.length == 3 && (1 <= request[0] && request[0] <= request[1] && request[1] <= n) && (1 <= request[2] && request[2] <= 1000000), "每项为起点、终点、座位数，编号不能越界，座位数在 1 至一百万之间。"); } return s.corpFlightBookings(bookings, n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] corpFlightBookings(int[][] bookings, int n) { // 逐订单逐航班累加。先把每个航班的座位数置零，接着逐条处理订单，从它的起始航班走到结束航班，为经过的每项加上同一座位数。
+        //< __view.begin("").grid("bookings", bookings).scalar("n", n).show().quiz("开始时 bookings 有多少行？", bookings.length, "先从输入确认 bookings 的范围，首个下标为 0。").step(START, "逐订单逐航班累加。先把每个航班的座位数置零，接着逐条处理订单，从它的起始航班走到结束航班，为经过的每项加上同一座位数。");
+        int[] result = new int[n]; // 为 result 分配 n 个位置，初值均为 0。
+        //> __view.begin("result").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "为 result 分配 n 个位置，初值均为 0。");
+        for (int[] request : bookings) { // 依次读取 bookings 中的元素，当前元素记为 request。
+        //> __view.begin("").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result).lane("request", ARRAY, request).show().step(READ, "依次读取 bookings 中的元素，当前元素记为 request。");
+            int first = request[0]; // 读取 request[0]，把这个位置的值保存到 first。
+            //> __view.begin("first").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result).lane("request", ARRAY, request, "0", 0).scalar("first", first).show().quiz("这一步 first 的值是多少？", first, "读取 request[0]，把这个位置的值保存到 first。").step(UPDATE_VARIABLE, "读取 request[0]，把这个位置的值保存到 first。" + "  " + "first = " + TraceBuilder.print(first));
+            int last = request[1]; // 读取 request[1]，把这个位置的值保存到 last。
+            //> __view.begin("last").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result).lane("request", ARRAY, request, "1", 1).scalar("first", first).scalar("last", last).show().quiz("这一步 last 的值是多少？", last, "读取 request[1]，把这个位置的值保存到 last。").step(UPDATE_VARIABLE, "读取 request[1]，把这个位置的值保存到 last。" + "  " + "last = " + TraceBuilder.print(last));
+            for (int flight = first; flight < last + 1; ++flight) { // flight 从 first 开始逐一递增，取值范围是 [first, last+1)。
+            //> __view.begin("").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result).lane("request", ARRAY, request).scalar("first", first).scalar("last", last).scalar("flight", flight).show().step(READ, "flight 从 first 开始逐一递增，取值范围是 [first, last+1)。" + "  " + "flight = " + TraceBuilder.print(flight));
+                result[flight - 1] += request[2]; // 把 request[2] 加到 result[flight-1] 上。
+                //> __view.begin("result").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result, "flight - 1", flight - 1).lane("request", ARRAY, request, "2", 2).scalar("first", first).scalar("last", last).scalar("flight", flight).show().quiz("这一步 result[flight - 1] 会变成多少？", result[flight - 1], "把 request[2] 加到 result[flight-1] 上。").step(WRITE, "把 request[2] 加到 result[flight-1] 上。" + "  " + "result[flight - 1] = " + TraceBuilder.print(result[flight - 1]));
+            }
+        }
+        //< __view.begin("").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

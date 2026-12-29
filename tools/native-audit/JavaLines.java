@@ -104,6 +104,52 @@ public final class JavaLines {
             out.println(id + "\t" + sample + "\t" + header + "\tmethod_entry");
         }
     }
+    // javac often writes a single line number for an entire enhanced-for
+    // header (iterator construction, hasNext and next). A breakpoint only
+    // at the first index misses every actual return to the header.
+    private static int signedInt(byte[] bytes, int at) {
+        return (bytes[at] << 24) | ((bytes[at+1] & 255) << 16)
+                | ((bytes[at+2] & 255) << 8) | (bytes[at+3] & 255);
+    }
+    private static int advance(byte[] code, int pc) {
+        int op = code[pc] & 255;
+        if (op == 170 || op == 171) {
+            int base = (pc + 4) & ~3;
+            if (op == 170) {
+                int low = signedInt(code, base+4), high = signedInt(code, base+8);
+                return base+12+4*(high-low+1);
+            }
+            return base+8+8*signedInt(code, base+4);
+        }
+        if (op == 196) return pc + ((code[pc+1] & 255) == 132 ? 6 : 4);
+        int width = switch (op) {
+            case 16,18,21,22,23,24,25,54,55,56,57,58,169,188 -> 2;
+            case 17,19,20,132,153,154,155,156,157,158,159,160,161,162,163,164,
+                    165,166,167,168,178,179,180,181,182,183,184,187,189,192,193,198,199 -> 3;
+            case 197 -> 4;
+            case 185,186,200,201 -> 5;
+            default -> 1;
+        };
+        return pc+width;
+    }
+    private static Set<Location> positions(ReferenceType type) throws Exception {
+        var found = new LinkedHashSet<>(type.allLineLocations());
+        if (!type.virtualMachine().canGetBytecodes()) return found;
+        for (var method : type.methods()) {
+            if (method.isNative() || method.isAbstract() || method.isSynthetic()) continue;
+            byte[] code = method.bytecodes();
+            for (int pc=0; pc<code.length; pc=advance(code,pc)) {
+                int op = code[pc] & 255;
+                if (op != 167 && op != 200) continue;
+                int offset = op == 167 ? ((code[pc+1] << 8) | (code[pc+2] & 255)) : signedInt(code,pc+1);
+                if (offset >= 0) continue;
+                Location target = method.locationOfCodeIndex(pc+offset);
+                // Only real, breakable instructions with an actual source line.
+                if (target != null && target.lineNumber() > 0) found.add(target);
+            }
+        }
+        return found;
+    }
     private static void install(ReferenceType type, EventRequestManager requests) throws Exception {
         if (type.name().equals("JavaLines")) {
             var marker = requests.createBreakpointRequest(type.methodsByName("mark").get(0).location());
@@ -113,9 +159,9 @@ public final class JavaLines {
         }
         String id = source(type);
         if (id == null) return;
-        List<Location> positions;
+        Set<Location> positions;
         try {
-            positions = type.allLineLocations();
+            positions = positions(type);
         } catch (AbsentInformationException noLines) {
             // Lambda implementation classes created by the VM may have no source map.
             // Missing lines will still fail the per-case subsequence check.

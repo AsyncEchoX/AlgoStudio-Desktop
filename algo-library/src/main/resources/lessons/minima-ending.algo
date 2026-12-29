@@ -1,0 +1,59 @@
+name=子数组的最小值之和 · 按右端递推最小值贡献
+topics=栈队列与堆
+scene=固定一个右端，按起点是否越过前一个更小值拆成两组，核对每组贡献。
+format=输入一行正整数，输出最小值之和的余数。
+pre=固定右端后，所有以这里结尾的区间可以按最近更小值分组。向左扩到那一格以前，最小值都由当前项决定。
+idea=把所有子数组按照右端点区分。找到前一个更小元素，右侧新增部分的最小值都为当前值，更早起点的贡献沿用该下标的结果。
+proof=若起点不超过前一更小值的位置，则追加右侧这段不会改变旧区间最小值。其余区间全部由当前值决定。
+vars=i 固定右端，prev 指向栈中保留的前一候选，dp 汇总以各位置结尾的子数组最小值，total 再合并。
+invariant=若起点不超过前一更小值的位置，则追加右侧这段不会改变旧区间最小值。
+time=O(n)。单调栈定位前一个更小值。
+space=O(n)。保存栈与每个结尾的贡献。
+boundary=1 至 56 个正整数，元素不超过十亿。中间乘积以宽整数计算，最终对 10⁹+7 取余。
+mistakes=没有更小前驱时，当前项要贡献 i+1 次。每个结尾算好后都要并入总和。
+pitch=我只算以当前下标结束的所有区间。前一个严格更小值之后的起点都以当前项为最小值，更早起点可以继承之前算好的合计。
+template=public int sumSubarrayMins(int[] nums) {\n    List<Integer> stack = new ArrayList<>();\n    long[] dp = new long[nums.length];\n    long total = (long) 0;\n    for (int i = 0; i < nums.length; ++i) {\n        while (stack.size() > 0 && nums[stack.getLast()] >= nums[i]) {\n            stack.removeLast();\n        }\n        int prev = stack.size() > 0 ? stack.getLast() : -1;\n        dp[i] = (long) nums[i] * (i - prev);\n        if (prev >= 0) {\n            dp[i] += dp[prev];\n        }\n        stack.add(i);\n        total = (total + dp[i]) % 1000000007;\n    }\n    return (int) total;\n}
+lc=907
+slug=sum-of-subarray-minimums
+difficulty=2
+case=3 1 2 4 => 17
+case=11 81 94 43 3 => 444
+case=2 2 2 => 12
+case=1 => 1
+case=5 4 3 2 1 => 35
+case=1000000000 1000000000 => 999999986
+run=int[] nums = in.ints(); in.check(1 <= nums.length && nums.length <= 56, "nums 长度应在 1 到 56 之间。"); for (int item : nums) {     in.check(1 <= item && item <= 1000000000, "nums 每个值应在 1 至 1000000000 之间。"); } return s.sumSubarrayMins(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int sumSubarrayMins(int[] nums) { // 按右端递推最小值贡献。把所有子数组按照右端点区分。找到前一个更小元素，右侧新增部分的最小值都为当前值，更早起点的贡献沿用该下标的结果。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "按右端递推最小值贡献。把所有子数组按照右端点区分。找到前一个更小元素，右侧新增部分的最小值都为当前值，更早起点的贡献沿用该下标的结果。");
+        List<Integer> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("nums", ARRAY, nums).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        long[] dp = new long[nums.length]; // 为 dp 分配 nums 的长度个位置，初值均为 0。
+        //> __view.begin("dp").lane("nums", ARRAY, nums).lane("stack", STACK, stack).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "为 dp 分配 nums 的长度个位置，初值均为 0。");
+        long total = (long) 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("nums", ARRAY, nums).lane("stack", STACK, stack).lane("dp", DP, dp).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "将 total 置为 0，从这个基准开始统计。").step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).lane("dp", DP, dp, "i", i).scalar("total", total).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            while (stack.size() > 0 && nums[stack.getLast()] >= nums[i]) { // 只要 stack 非空且 nums[stack 的末项] ≥ nums[i]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).lane("dp", DP, dp, "i", i).scalar("total", total).scalar("i", i).show().step(ENTER_LOOP, "只要 stack 非空且 nums[stack 的末项] ≥ nums[i]，就继续循环。每轮开始前重新判断。");
+                stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                //> __view.begin("stack").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).lane("dp", DP, dp, "i", i).scalar("total", total).scalar("i", i).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+            }
+            int prev = stack.size() > 0 ? stack.getLast() : -1; // 若 stack 非空，prev 取 stack 的末项，否则取 -1。
+            //> __view.begin("prev").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).lane("dp", DP, dp, "i", i).scalar("total", total).scalar("i", i).scalar("prev", prev).show().quiz("这一步 prev 的值是多少？", prev, "若 stack 非空，prev 取 stack 的末项，否则取 -1。").step(UPDATE_VARIABLE, "若 stack 非空，prev 取 stack 的末项，否则取 -1。" + "  " + "prev = " + TraceBuilder.print(prev));
+            dp[i] = (long) nums[i] * (i - prev); // 由 nums[i]×(i-prev) 推得当前状态 dp[i] 的值。
+            //> __view.begin("dp").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).lane("dp", DP, dp, "i", i).scalar("total", total).scalar("i", i).scalar("prev", prev).show().quiz("这一步 dp[i] 会变成多少？", dp[i], "由 nums[i]×(i-prev) 推得当前状态 dp[i] 的值。").step(UPDATE_DP, "由 nums[i]×(i-prev) 推得当前状态 dp[i] 的值。" + "  " + "dp[i] = " + TraceBuilder.print(dp[i]));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).lane("dp", DP, dp, "i", i).scalar("total", total).scalar("i", i).scalar("prev", prev).show().quiz("当前条件成立吗？（是/否）", prev >= 0, "若 prev ≥ 0，则把 dp[prev] 加到 dp[i]。").step(COMPARE, "若 prev ≥ 0，则把 dp[prev] 加到 dp[i]。" + "  " + "条件 = " + TraceBuilder.print(prev >= 0));
+            if (prev >= 0) { // 若 prev ≥ 0，则把 dp[prev] 加到 dp[i]。
+                dp[i] += dp[prev]; // 把来自 dp[prev] 的贡献累加到状态 dp[i]。
+                //> __view.begin("dp").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).lane("dp", DP, dp, "i", i, "prev", prev).scalar("total", total).scalar("i", i).scalar("prev", prev).show().quiz("这一步 dp[i] 会变成多少？", dp[i], "把来自 dp[prev] 的贡献累加到状态 dp[i]。").step(UPDATE_DP, "把来自 dp[prev] 的贡献累加到状态 dp[i]。" + "  " + "dp[i] = " + TraceBuilder.print(dp[i]));
+            }
+            stack.add(i); // 把 i 压到 stack 末端，保留之前的元素。
+            //> __view.begin("stack").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).lane("dp", DP, dp, "i", i).scalar("total", total).scalar("i", i).scalar("prev", prev).show().step(PUSH, "把 i 压到 stack 末端，保留之前的元素。");
+            total = (total + dp[i]) % 1000000007; // 求 total+dp[i] 除以 1000000007 的余数，存入 total。
+            //> __view.begin("total").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).lane("dp", DP, dp, "i", i).scalar("total", total).scalar("i", i).scalar("prev", prev).show().quiz("这一步 total 的值是多少？", total, "求 total+dp[i] 除以 1000000007 的余数，存入 total。").step(UPDATE_VARIABLE, "求 total+dp[i] 除以 1000000007 的余数，存入 total。" + "  " + "total = " + TraceBuilder.print(total));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("stack", STACK, stack).lane("dp", DP, dp).scalar("total", total).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print((int) total));
+        return (int) total; // 返回累积得到的 total。
+    }

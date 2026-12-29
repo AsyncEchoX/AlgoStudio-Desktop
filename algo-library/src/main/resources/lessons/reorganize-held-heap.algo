@@ -1,0 +1,81 @@
+name=重构字符串 · 暂存上一个字符的优先队列
+topics=贪心
+scene=观察刚刚输出的最高频字符在下一轮堆里的位置，核对它什么时候才有资格重新参与选择。
+format=一行输入非空小写字母串，输出重排后的字符串，无解用 "" 表示。
+pre=从候选堆取出高频字符后，等下一项选完再放回剩余副本。这样上一项不会马上出现在自己的旁边。
+idea=按剩余数量从高到低选取字符。刚写完的字符在下一次选择完成之前暂时留在堆外，这样堆顶一定可以写入。
+proof=如果某个可选字母占剩余长度的一半以上，它必须立即使用。优先使用剩得最多的字母始终满足这一条件，而暂存上一字母使它无法连续出现。
+vars=heap 提供剩余次数多的候选，last 暂时扣住上一项，pair 给出这次要写入 out 的字符及其计数信息。
+invariant=如果某个可选字母占剩余长度的一半以上，它必须立即使用。
+time=O(n log(Σ+1))。每个位置最多进行一次出堆和入堆。
+space=O(Σ)。堆中每个字母最多有一项。
+boundary=字符串含 1 至 50 个小写字母。不同解法可能给出不同顺序，只要相邻不同且字符总量不变即可。
+mistakes=在弹出下一项之前不可把上一项放回。堆空时还要检查输出是否已达到目标长度。
+pitch=我优先消耗剩余最多的可用字符，刚用过的那一类暂时不入堆。这样下一次选择必然不同，同时避免把高频字符全留到末尾。
+template=public String reorganizeString(String text) {\n    int n = text.length();\n    int[] counts = new int[26];\n    for (char ch : text.toCharArray()) {\n        counts[(int) ch - (int) ('a')] += 1;\n    }\n    PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare);\n    for (int code = 0; code < 26; ++code) {\n        if (counts[code] > 0) {\n            heap.add(new int[]{-counts[code], code});\n        }\n    }\n    int last = -1;\n    StringBuilder out = new StringBuilder();\n    while (heap.size() > 0) {\n        int[] pair = heap.peek();\n        heap.remove();\n        int code = pair[1];\n        out.append((char) ((int) ('a') + code));\n        counts[code] -= 1;\n        if (last >= 0 && counts[last] > 0) {\n            heap.add(new int[]{-counts[last], last});\n        }\n        last = code;\n    }\n    if (out.length() != n) {\n        return "";\n    }\n    return new String(out);\n}
+lc=767
+slug=reorganize-string
+difficulty=2
+case=aab => aba
+case=aaab => ""
+case=a => a
+case=vvvlo => vlvov
+case=bbaacc => abcabc
+case=abcdef => abcdef
+case=aaaaabbbb => ababababa
+run=String text = in.line(); in.check(1 <= text.length() && text.length() <= 50, "text 长度应在 1 到 50 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.reorganizeString(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String reorganizeString(String text) { // 暂存上一个字符的优先队列。按剩余数量从高到低选取字符。刚写完的字符在下一次选择完成之前暂时留在堆外，这样堆顶一定可以写入。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "暂存上一个字符的优先队列。按剩余数量从高到低选取字符。刚写完的字符在下一次选择完成之前暂时留在堆外，这样堆顶一定可以写入。");
+        int n = text.length(); // 用 n 记录 text 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("text", STRING, text).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 text 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 text 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] counts = new int[26]; // 为 counts 分配 26 个位置，初值均为 0。
+        //> __view.begin("counts").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).show().step(UPDATE_VARIABLE, "为 counts 分配 26 个位置，初值均为 0。");
+        for (char ch : text.toCharArray()) { // 依次读取 text 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).scalar("ch", ch).show().step(READ, "依次读取 text 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            counts[(int) ch - (int) ('a')] += 1; // 把 counts[ch 的编码-“a” 的编码] 的计数加 1。
+            //> __view.begin("counts").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).scalar("ch", ch).show().step(WRITE, "把 counts[ch 的编码-“a” 的编码] 的计数加 1。");
+        }
+        PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare); // 准备 heap，保存较小的候选值。
+        //> __view.begin("heap").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).lane("heap", HEAP, heap).show().step(UPDATE_VARIABLE, "准备 heap，保存较小的候选值。");
+        for (int code = 0; code < 26; ++code) { // code 从 0 开始逐一递增，取值范围是 [0, 26)。
+        //> __view.begin("").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).lane("heap", HEAP, heap).scalar("code", code).show().step(READ, "code 从 0 开始逐一递增，取值范围是 [0, 26)。" + "  " + "code = " + TraceBuilder.print(code));
+            //< __view.begin("").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts, "code", code).lane("heap", HEAP, heap).scalar("code", code).show().quiz("当前条件成立吗？（是/否）", counts[code] > 0, "判断 counts[code] > 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 counts[code] > 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(counts[code] > 0));
+            if (counts[code] > 0) { // 判断 counts[code] > 0 是否成立，决定是否进入这个分支。
+                heap.add(new int[]{-counts[code], code}); // 把 [-counts[code], code] 放进堆 heap，调整位置以保持堆序。
+                //> __view.begin("heap").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts, "code", code).lane("heap", HEAP, heap).scalar("code", code).show().step(ENQUEUE, "把 [-counts[code], code] 放进堆 heap，调整位置以保持堆序。");
+            }
+        }
+        int last = -1; // 先把 last 设为 −1，表示当前还没有可用的结果。
+        //> __view.begin("last").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).lane("heap", HEAP, heap).scalar("last", last).show().quiz("这一步 last 的值是多少？", last, "先把 last 设为 −1，表示当前还没有可用的结果。").step(UPDATE_VARIABLE, "先把 last 设为 −1，表示当前还没有可用的结果。" + "  " + "last = " + TraceBuilder.print(last));
+        StringBuilder out = new StringBuilder(); // 准备空的 out，依次收集符合要求的结果。
+        //> __view.begin("out").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).lane("heap", HEAP, heap).scalar("last", last).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "准备空的 out，依次收集符合要求的结果。");
+        while (heap.size() > 0) { // 只要 heap 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).lane("heap", HEAP, heap).scalar("last", last).lane("out", RESULT, out).show().step(ENTER_LOOP, "只要 heap 非空，就继续循环。每轮开始前重新判断。");
+            int[] pair = heap.peek(); // 读取 heap[0]，把这个位置的值保存到 pair。
+            //> __view.begin("pair").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).lane("heap", HEAP, heap).scalar("last", last).lane("out", RESULT, out).lane("pair", ARRAY, pair).show().step(UPDATE_VARIABLE, "读取 heap[0]，把这个位置的值保存到 pair。");
+            heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+            //> __view.begin("heap").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).lane("heap", HEAP, heap).scalar("last", last).lane("out", RESULT, out).lane("pair", ARRAY, pair).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+            int code = pair[1]; // 读取 pair[1]，把这个位置的值保存到 code。
+            //> __view.begin("code").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).lane("heap", HEAP, heap).scalar("last", last).lane("out", RESULT, out).lane("pair", ARRAY, pair, "1", 1).scalar("code", code).show().quiz("这一步 code 的值是多少？", code, "读取 pair[1]，把这个位置的值保存到 code。").step(UPDATE_VARIABLE, "读取 pair[1]，把这个位置的值保存到 code。" + "  " + "code = " + TraceBuilder.print(code));
+            out.append((char) ((int) ('a') + code)); // 将编码为 “a” 的编码+code 的字符追加到结果 out 的末尾。
+            //> __view.begin("out").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).lane("heap", HEAP, heap).scalar("last", last).lane("out", RESULT, out).lane("pair", ARRAY, pair).scalar("code", code).show().step(WRITE, "将编码为 “a” 的编码+code 的字符追加到结果 out 的末尾。");
+            counts[code] -= 1; // 把 counts[code] 的计数减 1。
+            //> __view.begin("counts").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts, "code", code).lane("heap", HEAP, heap).scalar("last", last).lane("out", RESULT, out).lane("pair", ARRAY, pair).scalar("code", code).show().quiz("这一步 counts[code] 会变成多少？", counts[code], "把 counts[code] 的计数减 1。").step(WRITE, "把 counts[code] 的计数减 1。" + "  " + "counts[code] = " + TraceBuilder.print(counts[code]));
+            //< __view.begin("").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts, "last", last).lane("heap", HEAP, heap).scalar("last", last).lane("out", RESULT, out).lane("pair", ARRAY, pair).scalar("code", code).show().quiz("当前条件成立吗？（是/否）", last >= 0 && counts[last] > 0, "判断 last ≥ 0 且 counts[last] > 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 last ≥ 0 且 counts[last] > 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(last >= 0 && counts[last] > 0));
+            if (last >= 0 && counts[last] > 0) { // 判断 last ≥ 0 且 counts[last] > 0 是否成立，决定是否进入这个分支。
+                heap.add(new int[]{-counts[last], last}); // 把 [-counts[last], last] 放进堆 heap，调整位置以保持堆序。
+                //> __view.begin("heap").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts, "last", last).lane("heap", HEAP, heap).scalar("last", last).lane("out", RESULT, out).lane("pair", ARRAY, pair).scalar("code", code).show().step(ENQUEUE, "把 [-counts[last], last] 放进堆 heap，调整位置以保持堆序。");
+            }
+            last = code; // 将 code 存入 last。
+            //> __view.begin("last").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).lane("heap", HEAP, heap).scalar("last", last).lane("out", RESULT, out).lane("pair", ARRAY, pair).scalar("code", code).show().quiz("这一步 last 的值是多少？", last, "将 code 存入 last。").step(UPDATE_VARIABLE, "将 code 存入 last。" + "  " + "last = " + TraceBuilder.print(last));
+        }
+        //< __view.begin("").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).lane("heap", HEAP, heap).scalar("last", last).lane("out", RESULT, out).show().quiz("当前条件成立吗？（是/否）", out.length() != n, "若 out 的长度不等于 n，则返回空字符串。").step(COMPARE, "若 out 的长度不等于 n，则返回空字符串。" + "  " + "条件 = " + TraceBuilder.print(out.length() != n));
+        if (out.length() != n) { // 若 out 的长度不等于 n，则返回空字符串。
+            //< __view.begin("").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).lane("heap", HEAP, heap).scalar("last", last).lane("out", RESULT, out).show().step(RETURN_FUNCTION, "out 的长度不等于 n，直接返回空字符串，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(""));
+            return ""; // out 的长度不等于 n，直接返回空字符串，不再执行后面的步骤。
+        }
+        //< __view.begin("").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).lane("heap", HEAP, heap).scalar("last", last).lane("out", RESULT, out).show().step(RETURN_FUNCTION, "本次调用的结果是 out 拼接成的字符串，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(new String(out)));
+        return new String(out); // 本次调用的结果是 out 拼接成的字符串，将它交给调用方。
+    }

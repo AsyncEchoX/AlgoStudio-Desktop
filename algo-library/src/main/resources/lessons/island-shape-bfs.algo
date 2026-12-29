@@ -1,0 +1,89 @@
+name=不同岛屿的数量 · 广搜记录相对坐标
+topics=图论,哈希表
+scene=选两座位置不同但轮廓相同的小岛，比较它们相对起点的坐标列表。
+format=一行输入零一矩阵，行间用分号隔开。返回形状去重后的岛屿数。
+pre=两块岛若只相差整体平移，把各自首格当作原点后，它们所有陆地格的相对坐标就会一致。
+idea=从每座岛按行最先遇到的点出发，用广度优先搜索访问整座岛。把每个出队坐标减去起点的坐标，按顺序连接这些相对位置，再对结果去重。
+proof=相同形状平移时坐标差保持不变，固定遍历方向又使出队次序一致。反过来，相对坐标序列相同说明格子集合相同。
+vars=r 与 c 给出岛屿基准点，queue 逐层收集相邻陆地，code 用相对位置表示形状，shapes 去掉平移后的重复项。
+invariant=相同形状平移时坐标差保持不变，固定遍历方向又使出队次序一致。
+time=平均 O(mn)，固定方向逐个访问陆地格。
+space=O(mn)。存储相对坐标签名和当前队列。
+boundary=网格行数和列数都在 1 至 7 之间，按四连通定义岛屿。只判断平移后的重合，形状相同但朝向不同也算不同。
+mistakes=第二维坐标差可能为负，不能取绝对值。为每个数和每对坐标都加上分隔符，防止不同坐标拼成同一条编码。
+pitch=我把每个格子表示成相对于起点的偏移。固定起点选择和邻居顺序后，平移后的同形岛会生成相同记录，放进集合即可去重。
+template=public int numDistinctIslands(int[][] grid) {\n    Set<String> shapes = new LinkedHashSet<>();\n    int[] dirs = new int[]{1, 0, -1, 0, 1};\n    int m = grid.length;\n    int n = grid[0].length;\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            if (grid[r][c] == 0) {\n                continue;\n            }\n            Deque<Integer> queue = new ArrayDeque<>();\n            queue.add(r * n + c);\n            grid[r][c] = 0;\n            StringBuilder code = new StringBuilder();\n            while (queue.size() > 0) {\n                int pos = queue.getFirst();\n                queue.removeFirst();\n                int x = pos / n;\n                int y = pos % n;\n                code.append(String.valueOf(x - r) + "," + String.valueOf(y - c) + ";");\n                for (int d = 0; d < 4; ++d) {\n                    int nr = x + dirs[d];\n                    int nc = y + dirs[d + 1];\n                    if ((0 <= nr && nr < m) && (0 <= nc && nc < n) && grid[nr][nc] == 1) {\n                        grid[nr][nc] = 0;\n                        queue.add(nr * n + nc);\n                    }\n                }\n            }\n            shapes.add(code.toString());\n        }\n    }\n    return shapes.size();\n}
+lc=694
+slug=number-of-distinct-islands
+difficulty=2
+case=1 1 0 0 0;1 1 0 0 0;0 0 0 1 1;0 0 0 1 1 => 1
+case=1 1 0 1;0 0 0 1 => 2
+case=1 0 1;0 1 0 => 1
+case=0 0;0 0 => 0
+case=1 => 1
+case=1 1 0 1 1;1 0 0 0 1 => 2
+case=1 1 1;1 0 1;1 1 1 => 1
+run=int[][] grid = in.grid(); in.check(1 <= grid.length && grid.length <= 7, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 7, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(0 <= cell && cell <= 1, "请检查矩阵中的值。");     } } return s.numDistinctIslands(grid);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numDistinctIslands(int[][] grid) { // 广搜记录相对坐标。从每座岛按行最先遇到的点出发，用广度优先搜索访问整座岛。把每个出队坐标减去起点的坐标，按顺序连接这些相对位置，再对结果去重。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "广搜记录相对坐标。从每座岛按行最先遇到的点出发，用广度优先搜索访问整座岛。把每个出队坐标减去起点的坐标，按顺序连接这些相对位置，再对结果去重。");
+        Set<String> shapes = new LinkedHashSet<>(); // 准备 shapes，保存已出现的不同值。
+        //> __view.begin("shapes").grid("grid", grid).lane("shapes", HASH, shapes).show().step(UPDATE_VARIABLE, "准备 shapes，保存已出现的不同值。");
+        int[] dirs = new int[]{1, 0, -1, 0, 1}; // 准备 dirs，保存后续步骤需要的中间状态。
+        //> __view.begin("dirs").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).show().step(UPDATE_VARIABLE, "准备 dirs，保存后续步骤需要的中间状态。");
+        int m = grid.length; // 记录矩阵的行数 m，用它限制纵向下标。
+        //> __view.begin("m").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "记录矩阵的行数 m，用它限制纵向下标。").step(UPDATE_VARIABLE, "记录矩阵的行数 m，用它限制纵向下标。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = grid[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        for (int r = 0; r < m; ++r) { // r 从 0 开始逐一递增，取值范围是 [0, m)。
+        //> __view.begin("").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).show().step(READ, "r 从 0 开始逐一递增，取值范围是 [0, m)。" + "  " + "r = " + TraceBuilder.print(r));
+            for (int c = 0; c < n; ++c) { // c 从 0 开始逐一递增，取值范围是 [0, n)。
+            //> __view.begin("").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).show().step(READ, "c 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "c = " + TraceBuilder.print(c));
+                //< __view.begin("").grid("grid", grid, r, c).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", grid[r][c] == 0, "若 grid[r][c] 等于 0，则跳过本轮剩余操作。").step(COMPARE, "若 grid[r][c] 等于 0，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(grid[r][c] == 0));
+                if (grid[r][c] == 0) { // 若 grid[r][c] 等于 0，则跳过本轮剩余操作。
+                    //< __view.begin("").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).show().step(PRUNE, "grid[r][c] 等于 0，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // grid[r][c] 等于 0，从下一轮继续，不处理本轮余下的语句。
+                }
+                Deque<Integer> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+                //> __view.begin("queue").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+                queue.add(r * n + c); // 把 r×n+c 放到 queue 队尾，等待后续处理。
+                //> __view.begin("queue").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).show().step(WRITE, "把 r×n+c 放到 queue 队尾，等待后续处理。");
+                grid[r][c] = 0; // 将 0 写入 grid[r][c]，只改动这个位置。
+                //> __view.begin("grid").grid("grid", grid, r, c).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).show().quiz("这一步 grid[r][c] 会变成多少？", grid[r][c], "将 0 写入 grid[r][c]，只改动这个位置。").step(WRITE, "将 0 写入 grid[r][c]，只改动这个位置。" + "  " + "grid[r][c] = " + TraceBuilder.print(grid[r][c]));
+                StringBuilder code = new StringBuilder(); // 建立空的 code，按加入顺序保存元素。
+                //> __view.begin("code").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).lane("code", STRING, code).show().step(UPDATE_VARIABLE, "建立空的 code，按加入顺序保存元素。");
+                while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+                //> __view.begin("").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).lane("code", STRING, code).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+                    int pos = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 pos。
+                    //> __view.begin("pos").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).lane("code", STRING, code).scalar("pos", pos).show().step(MOVE_POINTER, "读取 queue[0]，把这个位置的值保存到 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+                    queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+                    //> __view.begin("queue").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).lane("code", STRING, code).scalar("pos", pos).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+                    int x = pos / n; // 将 pos 除以 n 的整数商存入 x。
+                    //> __view.begin("x").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).lane("code", STRING, code).scalar("pos", pos).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "将 pos 除以 n 的整数商存入 x。").step(UPDATE_VARIABLE, "将 pos 除以 n 的整数商存入 x。" + "  " + "x = " + TraceBuilder.print(x));
+                    int y = pos % n; // 求 pos 除以 n 的余数，存入 y。
+                    //> __view.begin("y").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).lane("code", STRING, code).scalar("pos", pos).scalar("x", x).scalar("y", y).show().quiz("这一步 y 的值是多少？", y, "求 pos 除以 n 的余数，存入 y。").step(UPDATE_VARIABLE, "求 pos 除以 n 的余数，存入 y。" + "  " + "y = " + TraceBuilder.print(y));
+                    code.append(String.valueOf(x - r) + "," + String.valueOf(y - c) + ";"); // 把当前项追加到 code 的末尾。
+                    //> __view.begin("code").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).lane("code", STRING, code).scalar("pos", pos).scalar("x", x).scalar("y", y).show().step(WRITE, "把当前项追加到 code 的末尾。");
+                    for (int d = 0; d < 4; ++d) { // d 从 0 开始逐一递增，取值范围是 [0, 4)。
+                    //> __view.begin("").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).lane("code", STRING, code).scalar("pos", pos).scalar("x", x).scalar("y", y).scalar("d", d).show().step(READ, "d 从 0 开始逐一递增，取值范围是 [0, 4)。" + "  " + "d = " + TraceBuilder.print(d));
+                        int nr = x + dirs[d]; // 用 x+dirs[d] 计算新的 nr。
+                        //> __view.begin("nr").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs, "d", d).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).lane("code", STRING, code).scalar("pos", pos).scalar("x", x).scalar("y", y).scalar("d", d).scalar("nr", nr).show().quiz("这一步 nr 的值是多少？", nr, "用 x+dirs[d] 计算新的 nr。").step(UPDATE_VARIABLE, "用 x+dirs[d] 计算新的 nr。" + "  " + "nr = " + TraceBuilder.print(nr));
+                        int nc = y + dirs[d + 1]; // 用 y+dirs[d+1] 计算新的 nc。
+                        //> __view.begin("nc").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs, "d + 1", d + 1).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).lane("code", STRING, code).scalar("pos", pos).scalar("x", x).scalar("y", y).scalar("d", d).scalar("nr", nr).scalar("nc", nc).show().quiz("这一步 nc 的值是多少？", nc, "用 y+dirs[d+1] 计算新的 nc。").step(UPDATE_VARIABLE, "用 y+dirs[d+1] 计算新的 nc。" + "  " + "nc = " + TraceBuilder.print(nc));
+                        //< __view.begin("").grid("grid", grid, nr, nc).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).lane("code", STRING, code).scalar("pos", pos).scalar("x", x).scalar("y", y).scalar("d", d).scalar("nr", nr).scalar("nc", nc).show().quiz("当前条件成立吗？（是/否）", (0 <= nr && nr < m) && (0 <= nc && nc < n) && grid[nr][nc] == 1, "条件成立时，令 grid[nr][nc] = 0。").step(COMPARE, "条件成立时，令 grid[nr][nc] = 0。" + "  " + "条件 = " + TraceBuilder.print((0 <= nr && nr < m) && (0 <= nc && nc < n) && grid[nr][nc] == 1));
+                        if ((0 <= nr && nr < m) && (0 <= nc && nc < n) && grid[nr][nc] == 1) { // 条件成立时，令 grid[nr][nc] = 0。
+                            grid[nr][nc] = 0; // 将 0 写入 grid[nr][nc]，只改动这个位置。
+                            //> __view.begin("grid").grid("grid", grid, nr, nc).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).lane("code", STRING, code).scalar("pos", pos).scalar("x", x).scalar("y", y).scalar("d", d).scalar("nr", nr).scalar("nc", nc).show().quiz("这一步 grid[nr][nc] 会变成多少？", grid[nr][nc], "将 0 写入 grid[nr][nc]，只改动这个位置。").step(WRITE, "将 0 写入 grid[nr][nc]，只改动这个位置。" + "  " + "grid[nr][nc] = " + TraceBuilder.print(grid[nr][nc]));
+                            queue.add(nr * n + nc); // 把 nr×n+nc 放到 queue 队尾，等待后续处理。
+                            //> __view.begin("queue").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).lane("code", STRING, code).scalar("pos", pos).scalar("x", x).scalar("y", y).scalar("d", d).scalar("nr", nr).scalar("nc", nc).show().step(WRITE, "把 nr×n+nc 放到 queue 队尾，等待后续处理。");
+                        }
+                    }
+                }
+                shapes.add(code.toString()); // 把 code 拼接成的字符串加入集合 shapes，重复值只计一次。
+                //> __view.begin("shapes").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).scalar("r", r).scalar("c", c).lane("queue", QUEUE, queue).lane("code", STRING, code).show().step(INSERT, "把 code 拼接成的字符串加入集合 shapes，重复值只计一次。");
+            }
+        }
+        //< __view.begin("").grid("grid", grid).lane("shapes", HASH, shapes).lane("dirs", ARRAY, dirs).scalar("m", m).scalar("n", n).show().step(RETURN_FUNCTION, "本次调用的结果是 shapes 的长度，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(shapes.size()));
+        return shapes.size(); // 本次调用的结果是 shapes 的长度，将它交给调用方。
+    }

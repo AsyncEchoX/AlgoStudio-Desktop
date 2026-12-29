@@ -1,0 +1,82 @@
+name=有序链表转换二叉搜索树 · 按子树规模模拟中序
+topics=二叉树,链表
+scene=给链表的当前节点做标记，观察左子树建好之前它向前移动了多少步。
+format=输入一行有序链表，输出树的层序序列，空位用 null 表示。偶数长度统一选择靠右的中点作根。
+pre=搜索树的中序访问顺序与链表的升序一致。先按节点数构造左子树，再把当前链表节点用作根。
+idea=先统计链表节点总数。递归构建指定大小的左子树，随后消费链表当前节点作为根，游标前进一位，再构建右子树。
+proof=进入大小为 size 的子问题时，游标指向本区间的第一个值。先消费左边的一半，再消费根，最后消费剩下部分，恰好按中序用尽该区间。
+vars=size 指定本次分配的节点数，leftSize 决定先建多少个左节点，cursor 在中序访问时提供根值。
+invariant=进入大小为 size 的子问题时，游标指向本区间的第一个值。
+time=O(n)。一次求链长，一次顺序读取。
+space=O(log n)。平衡树的递归栈，输出树另计。
+boundary=最多 100 个严格递增的整数，允许空链。两种算法都不拆断原链表，返回节点是新构造的树节点。
+mistakes=递归之间需要共享同一份可前移的游标。若只传递局部指针副本，左子树读过的节点会被重复使用。
+pitch=有序链表的次序正好等于目标树的中序。我先按规模建左边，再依次消费链表节点作根，整个建树过程只需要向前读一遍。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\nstatic class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode sortedListToBST(ListNode head) {\n    int size = 0;\n    ListNode cur = head;\n    while (cur != null) {\n        size += 1;\n        cur = cur.next;\n    }\n    ListNode[] cursor = new ListNode[]{head};\n    TreeNode root = build(cursor, size);\n    return root;\n}\n\nprivate TreeNode build(ListNode[] cursor, int size) {\n    if (size == 0) {\n        return null;\n    }\n    int leftSize = size / 2;\n    TreeNode left = build(cursor, leftSize);\n    ListNode current = cursor[0];\n    TreeNode root = new TreeNode(current.val);\n    root.left = left;\n    cursor[0] = current.next;\n    root.right = build(cursor, size - leftSize - 1);\n    return root;\n}
+lc=109
+slug=convert-sorted-list-to-binary-search-tree
+difficulty=2
+case=-10 -3 0 5 9 => [0, -3, 9, -10, null, 5]
+case=[] => []
+case=1 => [1]
+case=1 2 => [2, 1]
+case=1 2 3 4 5 6 => [4, 2, 6, 1, 3, 5]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } Solution.ListNode curIn = head; while (curIn != null && curIn.next != null) {     in.check(curIn.val < curIn.next.val, "链表值必须严格递增。");     curIn = curIn.next; } List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.sortedListToBST(head)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode sortedListToBST(ListNode head) { // 按子树规模模拟中序。先统计链表节点总数。递归构建指定大小的左子树，随后消费链表当前节点作为根，游标前进一位，再构建右子树。
+        //< __view.begin("").node("head", head).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "按子树规模模拟中序。先统计链表节点总数。递归构建指定大小的左子树，随后消费链表当前节点作为根，游标前进一位，再构建右子树。");
+        int size = 0; // 令 size 取值 0。
+        //> __view.begin("size").node("head", head).scalar("size", size).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "令 size 取值 0。" + "  " + "size = " + TraceBuilder.print(size));
+        ListNode cur = head; // 将 head 存入 cur。
+        //> __view.begin("cur").node("head", head).scalar("size", size).node("cur", cur).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 head 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).scalar("size", size).node("cur", cur).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+            size += 1; // 将 size 增加 1。
+            //> __view.begin("size").node("head", head).scalar("size", size).node("cur", cur).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 size 的值是多少？", size, "将 size 增加 1。").step(UPDATE_VARIABLE, "将 size 增加 1。" + "  " + "size = " + TraceBuilder.print(size));
+            cur = cur.next; // 沿 next 连接移动，让 cur 指向原位置的后继节点。
+            //> __view.begin("cur").node("head", head).scalar("size", size).node("cur", cur).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 next 连接移动，让 cur 指向原位置的后继节点。" + "  " + "cur = " + TraceBuilder.print(cur));
+        }
+        ListNode[] cursor = new ListNode[]{head}; // 用 [head] 作为 cursor 的初始内容。
+        //> __view.begin("cursor").node("head", head).scalar("size", size).node("cur", cur).lane("cursor", ARRAY, cursor).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "用 [head] 作为 cursor 的初始内容。");
+        TreeNode root = build(cursor, size); // 调用 build 处理子问题，返回后将结果保存到 root。
+        //> __view.begin("root").node("head", head).scalar("size", size).node("cur", cur).lane("cursor", ARRAY, cursor).node("root", root).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 build 处理子问题，返回后将结果保存到 root。" + "  " + "root = " + TraceBuilder.print(root));
+        //< __view.begin("").node("head", head).scalar("size", size).node("cur", cur).lane("cursor", ARRAY, cursor).node("root", root).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回 root 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(root));
+        return root; // 返回 root 所指向的节点。
+    }
+
+    private TreeNode build(ListNode[] cursor, int size) { // 调用 build，这一层使用独立的参数 cursor, size。
+        //< t.enter("build", String.valueOf(size)); __view.begin("").lane("cursor", ARRAY, cursor).scalar("size", size).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 build 对应的子问题。"); __view.begin("").lane("cursor", ARRAY, cursor).scalar("size", size).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", size == 0, "若 size 等于 0，则返回空引用。").step(COMPARE, "若 size 等于 0，则返回空引用。" + "  " + "条件 = " + TraceBuilder.print(size == 0));
+        if (size == 0) { // 若 size 等于 0，则返回空引用。
+            //< __view.begin("").lane("cursor", ARRAY, cursor).scalar("size", size).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(null).step(RETURN_FUNCTION, "size 等于 0，此处没有可返回的节点。" + "  " + "返回值 = " + TraceBuilder.print(null));
+            return null; // size 等于 0，此处没有可返回的节点。
+        }
+        int leftSize = size / 2; // 将 size 除以 2 的整数商存入 leftSize。
+        //> __view.begin("leftSize").lane("cursor", ARRAY, cursor).scalar("size", size).scalar("leftSize", leftSize).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 leftSize 的值是多少？", leftSize, "将 size 除以 2 的整数商存入 leftSize。").step(UPDATE_VARIABLE, "将 size 除以 2 的整数商存入 leftSize。" + "  " + "leftSize = " + TraceBuilder.print(leftSize));
+        TreeNode left = build(cursor, leftSize); // 调用 build 处理子问题，返回后将结果保存到 left。
+        //> __view.begin("left").lane("cursor", ARRAY, cursor).scalar("size", size).scalar("leftSize", leftSize).node("left", left).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 build 处理子问题，返回后将结果保存到 left。" + "  " + "left = " + TraceBuilder.print(left));
+        ListNode current = cursor[0]; // 读取 cursor[0]，把这个位置的值保存到 current。
+        //> __view.begin("current").lane("cursor", ARRAY, cursor, "0", 0).scalar("size", size).scalar("leftSize", leftSize).node("left", left).node("current", current).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 cursor[0]，把这个位置的值保存到 current。" + "  " + "current = " + TraceBuilder.print(current));
+        TreeNode root = new TreeNode(current.val); // 此时游标正指向这一段的中位节点。
+        //> __view.begin("root").lane("cursor", ARRAY, cursor).scalar("size", size).scalar("leftSize", leftSize).node("left", left).node("current", current).node("root", root).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "此时游标正指向这一段的中位节点。" + "  " + "root = " + TraceBuilder.print(root));
+        root.left = left; // 将 root 的左孩子指向 left。
+        //> __view.begin("root").lane("cursor", ARRAY, cursor).scalar("size", size).scalar("leftSize", leftSize).node("left", left).node("current", current).node("root", root).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "将 root 的左孩子指向 left。");
+        cursor[0] = current.next; // 用 cursor[0] 保存 current 的后继节点引用。
+        //> __view.begin("cursor").lane("cursor", ARRAY, cursor, "0", 0).scalar("size", size).scalar("leftSize", leftSize).node("left", left).node("current", current).node("root", root).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "用 cursor[0] 保存 current 的后继节点引用。");
+        root.right = build(cursor, size - leftSize - 1); // 将 root 的右孩子指向 build(cursor, size-leftSize-1)。
+        //> __view.begin("root").lane("cursor", ARRAY, cursor).scalar("size", size).scalar("leftSize", leftSize).node("left", left).node("current", current).node("root", root).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "将 root 的右孩子指向 build(cursor, size-leftSize-1)。");
+        //< __view.begin("").lane("cursor", ARRAY, cursor).scalar("size", size).scalar("leftSize", leftSize).node("left", left).node("current", current).node("root", root).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(root).step(RETURN_FUNCTION, "返回 root 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(root));
+        return root; // 返回 root 所指向的节点。
+    }

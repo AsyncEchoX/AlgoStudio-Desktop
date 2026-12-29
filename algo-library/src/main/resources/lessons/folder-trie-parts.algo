@@ -1,0 +1,91 @@
+name=删除子文件夹 · 目录名分层字典树
+topics=进阶数据结构,字符串
+scene=让两个目录的名称开头相同但层级不同，逐层检查路径上是否真的经过已存在的父目录。
+format=一行输入空格分隔的不同路径。每个目录名由小写字母组成，目录级别以斜杠分隔。没有路径时写 []。
+pre=把 /a/b 和 /ab 按斜杠拆成目录名，它们的首层分别是 a 和 ab。用整段目录名建树，可以区分这两种路径。
+idea=用完整的目录名作为树边，把所有路径加入字典树并记录终止节点。按原顺序再走每条路径，若到终点之前已有某个祖先被标记，就跳过该路径。
+proof=不同目录层级对应不同树深，因此只有完整目录前缀才会经过同一节点。提前遇到终点标记恰好表示存在一个严格祖先目录。
+vars=children 按目录段 part 找到下一级，ends 标记完整目录路径，nested 表示途中已经遇到一个上级目录。
+invariant=不同目录层级对应不同树深，因此只有完整目录前缀才会经过同一节点。
+time=平均 O(L)，每条路径按目录逐段处理两次，L 是总字符数。
+space=O(L)。存储所有不同目录前缀。
+boundary=至多 20 条互不相同的非根路径，字符总数不超过 160。每个路径以斜杠开始，不能以斜杠结束，不含空目录名。
+mistakes=先建完树再筛选，保证后出现的父目录也能删除先出现的子目录。检查时不要让路径把自己当作祖先。
+pitch=我用整个目录名作为一条边。查找过程中遇到提前结束的路径就说明有父文件夹，这样能区分名称前缀和真正的目录层级。
+template=public List<String> removeSubfolders(String[] folder) {\n    List<Map<String, Integer>> children = new ArrayList<>();\n    children.add(new LinkedHashMap<>());\n    Set<Integer> ends = new LinkedHashSet<>();\n    for (String path : folder) {\n        String body = path.substring(1, path.length());\n        String[] parts = body.split(java.util.regex.Pattern.quote("/"), -1);\n        int node = 0;\n        for (String part : parts) {\n            if (!children.get(node).containsKey(part)) {\n                children.get(node).put(part, children.size());\n                children.add(new LinkedHashMap<>());\n            }\n            node = children.get(node).get(part);\n        }\n        ends.add(node);\n    }\n    List<String> result = new ArrayList<>();\n    for (String path : folder) {\n        String body = path.substring(1, path.length());\n        String[] parts = body.split(java.util.regex.Pattern.quote("/"), -1);\n        int node = 0;\n        boolean nested = false;\n        for (String part : parts) {\n            if (ends.contains(node)) {\n                nested = true;\n                break;\n            }\n            node = children.get(node).get(part);\n        }\n        if (!nested) {\n            result.add(path);\n        }\n    }\n    return result;\n}
+lc=1233
+slug=remove-sub-folders-from-the-filesystem
+difficulty=2
+case=/a /a/b /c/d /c/d/e /c/f => [/a, /c/d, /c/f]
+case=/a /ab /a/b /ab/c => [/a, /ab]
+case=/a/b/c /b/a /a/b /a => [/b/a, /a]
+case=/x/y /x/z => [/x/y, /x/z]
+case=[] => []
+case=/abc => [/abc]
+run=String[] folder = in.words(); in.check(folder.length <= 20, "至多输入 20 条路径。"); Set<String> seenIn = new LinkedHashSet<>(); int totalIn = 0; for (String pathIn : folder) {     totalIn += pathIn.length();     in.check(totalIn <= 160 && pathIn.length() >= 2 && pathIn.charAt(0) == '/' && pathIn.charAt(pathIn.length() - 1) != '/', "路径须以斜杠开头，以目录名结尾，总长至多 160。");     in.check(!seenIn.contains(pathIn), "请勿输入重复路径。");     seenIn.add(pathIn);     for (int iIn = 1; iIn < pathIn.length(); ++iIn) {         char chIn = pathIn.charAt(iIn);         in.check('a' <= chIn && chIn <= 'z' || chIn == '/' && pathIn.charAt(iIn - 1) != '/', "每级目录须为非空小写字母串。");     } } return s.removeSubfolders(folder);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> removeSubfolders(String[] folder) { // 目录名分层字典树。用完整的目录名作为树边，把所有路径加入字典树并记录终止节点。按原顺序再走每条路径，若到终点之前已有某个祖先被标记，就跳过该路径。
+        //< __view.begin("").lane("folder", ARRAY, folder).show().quiz("开始时 folder 的长度是多少？", folder.length, "先从输入确认 folder 的范围，首个下标为 0。").step(START, "目录名分层字典树。用完整的目录名作为树边，把所有路径加入字典树并记录终止节点。按原顺序再走每条路径，若到终点之前已有某个祖先被标记，就跳过该路径。");
+        List<Map<String, Integer>> children = new ArrayList<>(); // 建立空的 children，按加入顺序保存元素。
+        //> __view.begin("children").lane("folder", ARRAY, folder).lane("children", ARRAY, children).show().step(UPDATE_VARIABLE, "建立空的 children，按加入顺序保存元素。");
+        children.add(new LinkedHashMap<>()); // 把当前项追加到 children 的末尾。
+        //> __view.begin("children").lane("folder", ARRAY, folder).lane("children", ARRAY, children).show().step(WRITE, "把当前项追加到 children 的末尾。");
+        Set<Integer> ends = new LinkedHashSet<>(); // 准备 ends，保存已出现的不同值。
+        //> __view.begin("ends").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).show().step(UPDATE_VARIABLE, "准备 ends，保存已出现的不同值。");
+        for (String path : folder) { // 依次读取 folder 中的元素，当前元素记为 path。
+        //> __view.begin("").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("path", Kind.PATH, path).show().step(READ, "依次读取 folder 中的元素，当前元素记为 path。" + "  " + "path = " + TraceBuilder.print(path));
+            String body = path.substring(1, path.length()); // 截取 path 的区间 [1, 末尾后一位)，右端点不在截取范围内，结果存入 body。
+            //> __view.begin("body").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("path", Kind.PATH, path).lane("body", STRING, body).show().step(UPDATE_VARIABLE, "截取 path 的区间 [1, 末尾后一位)，右端点不在截取范围内，结果存入 body。" + "  " + "body = " + TraceBuilder.print(body));
+            String[] parts = body.split(java.util.regex.Pattern.quote("/"), -1); // 按分隔符切分 body，将得到的各段保存到 parts。
+            //> __view.begin("parts").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).show().step(UPDATE_VARIABLE, "按分隔符切分 body，将得到的各段保存到 parts。");
+            int node = 0; // 令 node 取值 0。
+            //> __view.begin("node").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).show().step(UPDATE_VARIABLE, "令 node 取值 0。" + "  " + "node = " + TraceBuilder.print(node));
+            for (String part : parts) { // 依次读取 parts 中的元素，当前元素记为 part。
+            //> __view.begin("").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).lane("part", STRING, part).show().step(READ, "依次读取 parts 中的元素，当前元素记为 part。" + "  " + "part = " + TraceBuilder.print(part));
+                //< __view.begin("").lane("folder", ARRAY, folder).lane("children", ARRAY, children, "node", node).lane("ends", HASH, ends).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).lane("part", STRING, part).show().quiz("当前条件成立吗？（是/否）", !children.get(node).containsKey(part), "判断 children[node] 中没有 part 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 children[node] 中没有 part 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(!children.get(node).containsKey(part)));
+                if (!children.get(node).containsKey(part)) { // 判断 children[node] 中没有 part 是否成立，决定是否进入这个分支。
+                    children.get(node).put(part, children.size()); // 用 children[node][part] 记录 children 的长度，后面可直接判断是否越界。
+                    //> __view.begin("children").lane("folder", ARRAY, folder).lane("children", ARRAY, children, "node", node).lane("ends", HASH, ends).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).lane("part", STRING, part).show().quiz("这一步 children[node][part] 会变成多少？", children.get(node).get(part), "用 children[node][part] 记录 children 的长度，后面可直接判断是否越界。").step(WRITE, "用 children[node][part] 记录 children 的长度，后面可直接判断是否越界。" + "  " + "children[node][part] = " + TraceBuilder.print(children.get(node).get(part)));
+                    children.add(new LinkedHashMap<>()); // 把当前项追加到 children 的末尾。
+                    //> __view.begin("children").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).lane("part", STRING, part).show().step(WRITE, "把当前项追加到 children 的末尾。");
+                }
+                node = children.get(node).get(part); // 读取 children[node][part]，把这个位置的值保存到 node。
+                //> __view.begin("node").lane("folder", ARRAY, folder).lane("children", ARRAY, children, "node", node).lane("ends", HASH, ends).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).lane("part", STRING, part).show().quiz("这一步 node 的值是多少？", node, "读取 children[node][part]，把这个位置的值保存到 node。").step(UPDATE_VARIABLE, "读取 children[node][part]，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node));
+            }
+            ends.add(node); // 把 node 加入集合 ends，重复值只计一次。
+            //> __view.begin("ends").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).show().step(INSERT, "把 node 加入集合 ends，重复值只计一次。");
+        }
+        List<String> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (String path : folder) { // 依次读取 folder 中的元素，当前元素记为 path。
+        //> __view.begin("").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("result", RESULT, result).lane("path", Kind.PATH, path).show().step(READ, "依次读取 folder 中的元素，当前元素记为 path。" + "  " + "path = " + TraceBuilder.print(path));
+            String body = path.substring(1, path.length()); // 截取 path 的区间 [1, 末尾后一位)，右端点不在截取范围内，结果存入 body。
+            //> __view.begin("body").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("result", RESULT, result).lane("path", Kind.PATH, path).lane("body", STRING, body).show().step(UPDATE_VARIABLE, "截取 path 的区间 [1, 末尾后一位)，右端点不在截取范围内，结果存入 body。" + "  " + "body = " + TraceBuilder.print(body));
+            String[] parts = body.split(java.util.regex.Pattern.quote("/"), -1); // 按分隔符切分 body，将得到的各段保存到 parts。
+            //> __view.begin("parts").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("result", RESULT, result).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).show().step(UPDATE_VARIABLE, "按分隔符切分 body，将得到的各段保存到 parts。");
+            int node = 0; // 令 node 取值 0。
+            //> __view.begin("node").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("result", RESULT, result).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).show().step(UPDATE_VARIABLE, "令 node 取值 0。" + "  " + "node = " + TraceBuilder.print(node));
+            boolean nested = false; // 令 nested 取值假。
+            //> __view.begin("nested").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("result", RESULT, result).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).scalar("nested", nested).show().step(UPDATE_VARIABLE, "令 nested 取值假。" + "  " + "nested = " + TraceBuilder.print(nested));
+            for (String part : parts) { // 依次读取 parts 中的元素，当前元素记为 part。
+            //> __view.begin("").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("result", RESULT, result).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).scalar("nested", nested).lane("part", STRING, part).show().step(READ, "依次读取 parts 中的元素，当前元素记为 part。" + "  " + "part = " + TraceBuilder.print(part));
+                //< __view.begin("").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("result", RESULT, result).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).scalar("nested", nested).lane("part", STRING, part).show().quiz("当前条件成立吗？（是/否）", ends.contains(node), "若 ends 中有 node，则把 nested 标记为真。").step(COMPARE, "若 ends 中有 node，则把 nested 标记为真。" + "  " + "条件 = " + TraceBuilder.print(ends.contains(node)));
+                if (ends.contains(node)) { // 若 ends 中有 node，则把 nested 标记为真。
+                    nested = true; // 令 nested 取值真。
+                    //> __view.begin("nested").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("result", RESULT, result).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).scalar("nested", nested).lane("part", STRING, part).show().step(UPDATE_VARIABLE, "令 nested 取值真。" + "  " + "nested = " + TraceBuilder.print(nested));
+                    //< __view.begin("").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("result", RESULT, result).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).scalar("nested", nested).lane("part", STRING, part).show().step(PRUNE, "已确定停止位置，结束本层循环。");
+                    break; // 已确定停止位置，结束本层循环。
+                }
+                node = children.get(node).get(part); // 读取 children[node][part]，把这个位置的值保存到 node。
+                //> __view.begin("node").lane("folder", ARRAY, folder).lane("children", ARRAY, children, "node", node).lane("ends", HASH, ends).lane("result", RESULT, result).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).scalar("nested", nested).lane("part", STRING, part).show().quiz("这一步 node 的值是多少？", node, "读取 children[node][part]，把这个位置的值保存到 node。").step(UPDATE_VARIABLE, "读取 children[node][part]，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node));
+            }
+            //< __view.begin("").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("result", RESULT, result).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).scalar("nested", nested).show().quiz("当前条件成立吗？（是/否）", !nested, "若 nested 为假，则把 path 加入 result。").step(COMPARE, "若 nested 为假，则把 path 加入 result。" + "  " + "条件 = " + TraceBuilder.print(!nested));
+            if (!nested) { // 若 nested 为假，则把 path 加入 result。
+                result.add(path); // 将 path 追加到结果 result 的末尾。
+                //> __view.begin("result").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("result", RESULT, result).lane("path", Kind.PATH, path).lane("body", STRING, body).lane("parts", ARRAY, parts).scalar("node", node).scalar("nested", nested).show().step(WRITE, "将 path 追加到结果 result 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("folder", ARRAY, folder).lane("children", ARRAY, children).lane("ends", HASH, ends).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

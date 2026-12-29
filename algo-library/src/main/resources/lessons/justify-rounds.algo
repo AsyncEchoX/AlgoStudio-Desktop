@@ -1,0 +1,79 @@
+name=文本左右对齐 · 在间隔间轮流补空格
+topics=字符串,贪心
+scene=对同一组单词调整行宽，观察额外空格每轮发放的顺序，以及末行如何补齐。
+format=第一行输入空格分隔的英文单词，第二行是行宽。输出字符串列表，每项保留行末用来补足宽度的空格。
+pre=先确定这一行能容纳哪些单词，再从左到右轮流给每个间隔增加一个空格，直到行宽刚好补足。
+idea=先给同一行的相邻词留一个空格，再把剩余宽度从左至右逐个发给各间隔。最后一行直接将余量留到末尾。
+proof=一整轮让所有间隔等量增长，最后不足一轮只增加左边部分。它与尽量均分且靠左优先的要求一致。
+vars=start 和 end 标出能放进本行的单词，left 是还缺的宽度，gaps 用来将多余空格轮流分给各间隔。
+invariant=一整轮让所有间隔等量增长，最后不足一轮只增加左边部分。
+time=O(L)。每个单词和每个空格只分配常数次。
+space=O(w)。单行的间隔表和缓冲区。
+boundary=1 至 20 个无空白的可打印 ASCII 单词，行宽为 1 至 36，每个词都能放进一行。所有空格按一个字符计。
+mistakes=不要把单词后的最后位置也放入间隔表。没有间隔时要走左对齐规则。
+pitch=我给每个间隔先留一个空格，剩余宽度按从左到右的顺序循环分配。这样空格数相差至多一，较宽的间隔一定排在前面。
+template=public List<String> fullJustify(String[] words, int width) {\n    List<String> result = new ArrayList<>();\n    int start = 0;\n    while (start < words.length) {\n        int end = start + 1;\n        int left = width - words[start].length();\n        while (end < words.length && left > words[end].length()) {\n            left -= words[end].length() + 1;\n            end += 1;\n        }\n        int[] gaps = new int[end - start - 1];\n        if (gaps.length > 0 && end < words.length) {\n            for (int i = 0; i < left; ++i) {\n                gaps[i % gaps.length] += 1;\n            }\n            left = 0;\n        }\n        StringBuilder line = new StringBuilder();\n        line.append(words[start]);\n        for (int i = 0; i < gaps.length; ++i) {\n            line.append(String.valueOf(' ').repeat(1 + gaps[i]));\n            line.append(words[start + i + 1]);\n        }\n        line.append(String.valueOf(' ').repeat(left));\n        result.add(line.toString());\n        start = end;\n    }\n    return result;\n}
+lc=68
+slug=text-justification
+difficulty=3
+case=a bb ccc d|8 => [a bb ccc, d       ]
+case=This is an example of text justification.|16 => [This    is    an, example  of text, justification.  ]
+case=a b c d e|6 => [a  b c, d e   ]
+case=abc|3 => [abc]
+case=aa b cd efg|4 => [aa b, cd  , efg ]
+case=long a|5 => [long , a    ]
+run=String[] words = in.words(); int width = in.num(); in.check(1 <= words.length && words.length <= 20, "输入 1 至 20 个单词。"); in.check(1 <= width && width <= 36, "width 取值为 1 至 36。"); for (String token : words) {     in.check(1 <= token.length() && token.length() <= width, "每个单词长度应在 1 至行宽之间。");     for (char cIn : token.toCharArray()) {         in.check(33 <= (int) cIn && (int) cIn <= 126, "请使用可打印的非空白英文字符。");     } } return s.fullJustify(words, width);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> fullJustify(String[] words, int width) { // 在间隔间轮流补空格。先给同一行的相邻词留一个空格，再把剩余宽度从左至右逐个发给各间隔。最后一行直接将余量留到末尾。
+        //< __view.begin("").lane("words", ARRAY, words).scalar("width", width).show().quiz("开始时 words 的长度是多少？", words.length, "先从输入确认 words 的范围，首个下标为 0。").step(START, "在间隔间轮流补空格。先给同一行的相邻词留一个空格，再把剩余宽度从左至右逐个发给各间隔。最后一行直接将余量留到末尾。");
+        List<String> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("words", ARRAY, words).scalar("width", width).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        int start = 0; // 把 start 放在起点 0，从最左侧开始处理。
+        //> __view.begin("start").lane("words", ARRAY, words, "start", start).scalar("width", width).lane("result", RESULT, result).scalar("start", start).show().step(MOVE_POINTER, "把 start 放在起点 0，从最左侧开始处理。" + "  " + "start = " + TraceBuilder.print(start));
+        while (start < words.length) { // 只要 start < words 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("words", ARRAY, words, "start", start).scalar("width", width).lane("result", RESULT, result).scalar("start", start).show().step(ENTER_LOOP, "只要 start < words 的长度，就继续循环。每轮开始前重新判断。");
+            int end = start + 1; // 用 start+1 计算新的 end。
+            //> __view.begin("end").lane("words", ARRAY, words, "start", start, "end", end).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).show().step(MOVE_POINTER, "用 start+1 计算新的 end。" + "  " + "end = " + TraceBuilder.print(end));
+            int left = width - words[start].length(); // 用 width-words[start] 的长度计算新的 left。
+            //> __view.begin("left").lane("words", ARRAY, words, "start", start, "end", end, "left", left).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).show().step(MOVE_POINTER, "用 width-words[start] 的长度计算新的 left。" + "  " + "left = " + TraceBuilder.print(left));
+            while (end < words.length && left > words[end].length()) { // 只要 end < words 的长度且 left > words[end] 的长度，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("words", ARRAY, words, "end", end, "start", start, "left", left).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).show().step(ENTER_LOOP, "只要 end < words 的长度且 left > words[end] 的长度，就继续循环。每轮开始前重新判断。");
+                left -= words[end].length() + 1; // 从 left 中减去 words[end] 的长度+1。
+                //> __view.begin("left").lane("words", ARRAY, words, "end", end, "start", start, "left", left).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).show().step(MOVE_POINTER, "从 left 中减去 words[end] 的长度+1。" + "  " + "left = " + TraceBuilder.print(left));
+                end += 1; // 将 end 向后移动一位，检查下一个位置。
+                //> __view.begin("end").lane("words", ARRAY, words, "start", start, "end", end, "left", left).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).show().step(MOVE_POINTER, "将 end 向后移动一位，检查下一个位置。" + "  " + "end = " + TraceBuilder.print(end));
+            }
+            int[] gaps = new int[end - start - 1]; // 为 gaps 分配 end-start-1 个位置，初值均为 0。
+            //> __view.begin("gaps").lane("words", ARRAY, words, "start", start, "end", end, "left", left).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).lane("gaps", ARRAY, gaps).show().step(UPDATE_VARIABLE, "为 gaps 分配 end-start-1 个位置，初值均为 0。");
+            //< __view.begin("").lane("words", ARRAY, words, "start", start, "end", end, "left", left).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).lane("gaps", ARRAY, gaps).show().quiz("当前条件成立吗？（是/否）", gaps.length > 0 && end < words.length, "判断 gaps 非空且 end < words 的长度是否成立，决定是否进入这个分支。").step(COMPARE, "判断 gaps 非空且 end < words 的长度是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(gaps.length > 0 && end < words.length));
+            if (gaps.length > 0 && end < words.length) { // 判断 gaps 非空且 end < words 的长度是否成立，决定是否进入这个分支。
+                for (int i = 0; i < left; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, left)。
+                //> __view.begin("").lane("words", ARRAY, words, "start", start, "end", end, "left", left, "i", i).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).lane("gaps", ARRAY, gaps).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, left)。" + "  " + "i = " + TraceBuilder.print(i));
+                    gaps[i % gaps.length] += 1; // 把 gaps[i mod gaps 的长度] 的计数加 1。
+                    //> __view.begin("gaps").lane("words", ARRAY, words, "start", start, "end", end, "left", left, "i", i).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).lane("gaps", ARRAY, gaps).scalar("i", i).show().step(WRITE, "把 gaps[i mod gaps 的长度] 的计数加 1。");
+                }
+                left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+                //> __view.begin("left").lane("words", ARRAY, words, "start", start, "end", end, "left", left).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).lane("gaps", ARRAY, gaps).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+            }
+            StringBuilder line = new StringBuilder(); // 建立空的 line，按加入顺序保存元素。
+            //> __view.begin("line").lane("words", ARRAY, words, "start", start, "end", end, "left", left).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).lane("gaps", ARRAY, gaps).lane("line", STRING, line).show().step(UPDATE_VARIABLE, "建立空的 line，按加入顺序保存元素。");
+            line.append(words[start]); // 把当前项追加到 line 的末尾。
+            //> __view.begin("line").lane("words", ARRAY, words, "start", start, "end", end, "left", left).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).lane("gaps", ARRAY, gaps).lane("line", STRING, line).show().step(WRITE, "把当前项追加到 line 的末尾。");
+            for (int i = 0; i < gaps.length; ++i) { // 让 i 从 0 开始，按顺序访问 gaps 的每个位置。
+            //> __view.begin("").lane("words", ARRAY, words, "start", start, "end", end, "left", left, "i", i).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).lane("gaps", ARRAY, gaps).lane("line", STRING, line).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 gaps 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                line.append(String.valueOf(' ').repeat(1 + gaps[i])); // 把当前项追加到 line 的末尾。
+                //> __view.begin("line").lane("words", ARRAY, words, "start", start, "end", end, "left", left, "i", i).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).lane("gaps", ARRAY, gaps, "i", i).lane("line", STRING, line).scalar("i", i).show().step(WRITE, "把当前项追加到 line 的末尾。");
+                line.append(words[start + i + 1]); // 把当前项追加到 line 的末尾。
+                //> __view.begin("line").lane("words", ARRAY, words, "start + i + 1", start + i + 1, "start", start, "end", end, "left", left).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).lane("gaps", ARRAY, gaps).lane("line", STRING, line).scalar("i", i).show().step(WRITE, "把当前项追加到 line 的末尾。");
+            }
+            line.append(String.valueOf(' ').repeat(left)); // 把当前项追加到 line 的末尾。
+            //> __view.begin("line").lane("words", ARRAY, words, "start", start, "end", end, "left", left).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).lane("gaps", ARRAY, gaps).lane("line", STRING, line).show().step(WRITE, "把当前项追加到 line 的末尾。");
+            result.add(line.toString()); // 将 line 拼接成的字符串追加到结果 result 的末尾。
+            //> __view.begin("result").lane("words", ARRAY, words, "start", start, "end", end, "left", left).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).lane("gaps", ARRAY, gaps).lane("line", STRING, line).show().step(WRITE, "将 line 拼接成的字符串追加到结果 result 的末尾。");
+            start = end; // 将 end 存入 start。
+            //> __view.begin("start").lane("words", ARRAY, words, "start", start, "end", end, "left", left).scalar("width", width).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("left", left).lane("gaps", ARRAY, gaps).lane("line", STRING, line).show().step(MOVE_POINTER, "将 end 存入 start。" + "  " + "start = " + TraceBuilder.print(start));
+        }
+        //< __view.begin("").lane("words", ARRAY, words, "start", start).scalar("width", width).lane("result", RESULT, result).scalar("start", start).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

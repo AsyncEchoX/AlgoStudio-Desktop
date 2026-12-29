@@ -1,0 +1,63 @@
+name=对链表进行插入排序 · 逐个摘取节点插入有序链
+topics=链表,基础算法
+scene=给两个相等的节点分别命名，逐个摘取插入后核对它们的先后顺序是否改变。
+format=输入一行链表节点值，空链表写 []。输出排序后的节点值序列。
+pre=从原链逐个取下节点，插进另一条有序链。开始改动后继前要先保存剩余原链的头。
+idea=把输入链表看作尚未处理的部分，另设一个空的有序表头。每次从原链表摘下第一个节点，定位有序表中第一个严格更大的元素，将它接到该元素之前。
+proof=每个原节点只被摘取一次并且只插入一次。有序链在插入后仍有序，直到原链为空时正好含有所有节点。
+vars=cur 是本轮摘下的节点，nxt 先保存后续入口，prev 在以 dummy 为起点的有序链里寻找插入位置。
+invariant=每个原节点只被摘取一次并且只插入一次。
+time=O(n²)。每次从有序链表头寻找位置。
+space=O(1)。仅新增一个哨兵节点。
+boundary=节点数为零至 32，值为有符号整数。只移动原节点，不另建结果节点，允许增加常数个哨兵节点。
+mistakes=要在修改待插入节点的 next 之前保存原后继。遇到相等元素时继续走，才能让同值节点保持原顺序。
+pitch=我保存未处理链的后继，再把当前节点插入新有序链。遇到第一个严格更大的值才插在它前面，这样能保留同值节点的相对顺序。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode insertionSortList(ListNode head) {\n    ListNode dummy = new ListNode(0);\n    ListNode cur = head;\n    while (cur != null) {\n        ListNode nxt = cur.next;\n        int value = cur.val;\n        ListNode prev = dummy;\n        while (prev.next != null && prev.next.val <= value) {\n            prev = prev.next;\n        }\n        cur.next = prev.next;\n        prev.next = cur;\n        cur = nxt;\n    }\n    return dummy.next;\n}
+lc=147
+slug=insertion-sort-list
+difficulty=2
+case=4 2 1 3 => [1, 2, 3, 4]
+case=-1 5 3 4 0 => [-1, 0, 3, 4, 5]
+case=[] => []
+case=2 => [2]
+case=1 1 2 2 4 => [1, 1, 2, 2, 4]
+case=4 3 2 1 => [1, 2, 3, 4]
+case=3 1 3 2 3 => [1, 2, 3, 3, 3]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } Solution.ListNode scanIn = head; int sizeIn = 0; while (scanIn != null) {     sizeIn += 1;     scanIn = scanIn.next; } in.check(sizeIn <= 32, "插入排序演示至多 32 个节点。"); var nodeOut = s.insertionSortList(head); List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode insertionSortList(ListNode head) { // 逐个摘取节点插入有序链。把输入链表看作尚未处理的部分，另设一个空的有序表头。每次从原链表摘下第一个节点，定位有序表中第一个严格更大的元素，将它接到该元素之前。
+        //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "逐个摘取节点插入有序链。把输入链表看作尚未处理的部分，另设一个空的有序表头。每次从原链表摘下第一个节点，定位有序表中第一个严格更大的元素，将它接到该元素之前。");
+        ListNode dummy = new ListNode(0); // 新建一个节点，用 0 初始化它的值，由 dummy 保存引用。
+        //> __view.begin("dummy").node("head", head).node("dummy", dummy).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "新建一个节点，用 0 初始化它的值，由 dummy 保存引用。" + "  " + "dummy = " + TraceBuilder.print(dummy));
+        ListNode cur = head; // 将 head 存入 cur。
+        //> __view.begin("cur").node("head", head).node("dummy", dummy).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 head 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).node("dummy", dummy).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+            ListNode nxt = cur.next; // 用 nxt 保存 cur 的后继节点引用。
+            //> __view.begin("nxt").node("head", head).node("dummy", dummy).node("cur", cur).node("nxt", nxt).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "用 nxt 保存 cur 的后继节点引用。" + "  " + "nxt = " + TraceBuilder.print(nxt));
+            int value = cur.val; // 记录本轮待插入的节点值。
+            //> __view.begin("value").node("head", head).node("dummy", dummy).node("cur", cur).node("nxt", nxt).scalar("value", value).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 value 的值是多少？", value, "记录本轮待插入的节点值。").step(UPDATE_VARIABLE, "记录本轮待插入的节点值。" + "  " + "value = " + TraceBuilder.print(value));
+            ListNode prev = dummy; // 将 dummy 存入 prev。
+            //> __view.begin("prev").node("head", head).node("dummy", dummy).node("cur", cur).node("nxt", nxt).scalar("value", value).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 dummy 存入 prev。" + "  " + "prev = " + TraceBuilder.print(prev));
+            while (prev.next != null && prev.next.val <= value) { // 跳过值不大于 value 的节点，保留相等元素原来的先后顺序。
+            //> __view.begin("").node("head", head).node("dummy", dummy).node("cur", cur).node("nxt", nxt).scalar("value", value).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "跳过值不大于 value 的节点，保留相等元素原来的先后顺序。");
+                prev = prev.next; // 沿 next 连接移动，让 prev 指向原位置的后继节点。
+                //> __view.begin("prev").node("head", head).node("dummy", dummy).node("cur", cur).node("nxt", nxt).scalar("value", value).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 prev 指向原位置的后继节点。" + "  " + "prev = " + TraceBuilder.print(prev));
+            }
+            cur.next = prev.next; // 让 cur 先指向 prev 原来的后继，再把 cur 接到 prev 后面。
+            //> __view.begin("cur").node("head", head).node("dummy", dummy).node("cur", cur).node("nxt", nxt).scalar("value", value).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "让 cur 先指向 prev 原来的后继，再把 cur 接到 prev 后面。");
+            prev.next = cur; // 将 prev 的后继指向 cur。
+            //> __view.begin("prev").node("head", head).node("dummy", dummy).node("cur", cur).node("nxt", nxt).scalar("value", value).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 prev 的后继指向 cur。");
+            cur = nxt; // 将 nxt 存入 cur。
+            //> __view.begin("cur").node("head", head).node("dummy", dummy).node("cur", cur).node("nxt", nxt).scalar("value", value).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 nxt 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        }
+        //< __view.begin("").node("head", head).node("dummy", dummy).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "跳过哨兵 dummy，返回它后面的实际首节点。" + "  " + "返回值 = " + TraceBuilder.print(dummy.next));
+        return dummy.next; // 跳过哨兵 dummy，返回它后面的实际首节点。
+    }

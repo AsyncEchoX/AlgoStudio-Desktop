@@ -1,0 +1,47 @@
+name=不同的子序列 · 逆序更新一行前缀计数
+topics=动态规划
+scene=让目标包含两个相同字符，尝试解释顺序更新时同一个源字符为何可能被用了两次。
+format=第一行输入源串，第二行输入目标串，空串用 "" 表示。输出不同下标序列的总数。
+pre=数源串中不同下标的选法时，新字符最多用一次。倒序更新目标前缀，才能读到加入当前字符以前的计数。
+idea=令 dp[j] 为当前源前缀形成目标前 j 位的方案数。读取一个新字符时，从长到短更新目标前缀，匹配才累加取用它的方案。
+proof=一个方案要么不取新字符，要么将它作为目标前缀的最后一个字符。两类方案不相交，取用时其余部分来自上一轮的 dp[j−1]。
+vars=i 逐个读入来源字符，j 倒着枚举目标前缀长度，dp 统计组成各个前缀的方法数。
+invariant=一个方案要么不取新字符，要么将它作为目标前缀的最后一个字符。
+time=O(mn)。每个源字符与目标各位置比较一次。
+space=O(n)。n 为目标串长度。
+boundary=两个字符串各不超过 32 个可打印 ASCII 字符。空目标有一种选择，即一个下标也不取。
+mistakes=从小到大更新可能把一个源字符使用多次。空目标对应 dp[0]=1，应该始终保留。
+pitch=我从长前缀向短前缀更新，确保新增加的方案只用到上一轮的旧计数。这样每个源下标至多参与一次。
+template=public int numDistinct(String source, String target) {\n    int[] dp = new int[target.length() + 1];\n    dp[0] = 1;\n    for (int i = 0; i < source.length(); ++i) {\n        for (int j = Math.min(target.length(), i + 1); j > 0; --j) {\n            if (source.charAt(i) == target.charAt(j - 1)) {\n                dp[j] += dp[j - 1];\n            }\n        }\n    }\n    return dp[target.length()];\n}
+lc=115
+slug=distinct-subsequences
+difficulty=3
+case=rabbbit|rabbit => 3
+case=babgbag|bag => 5
+case=abc|"" => 1
+case=""|a => 0
+case=""|"" => 1
+case=aaaa|aa => 6
+run=String source = in.line(); String target = in.line(); in.check(0 <= source.length() && source.length() <= 32, "source 长度应在 0 到 32 之间。"); for (char symbol : source.toCharArray()) {     in.check(32 <= (int) symbol && (int) symbol <= 126, "请对照题目限定的字符范围输入。"); } in.check(0 <= target.length() && target.length() <= 32, "target 长度应在 0 到 32 之间。"); for (char symbol : target.toCharArray()) {     in.check(32 <= (int) symbol && (int) symbol <= 126, "请对照题目限定的字符范围输入。"); } return s.numDistinct(source, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numDistinct(String source, String target) { // 逆序更新一行前缀计数。令 dp[j] 为当前源前缀形成目标前 j 位的方案数。读取一个新字符时，从长到短更新目标前缀，匹配才累加取用它的方案。
+        //< __view.begin("").lane("source", STRING, source).lane("target", STRING, target).show().quiz("开始时 source 的长度是多少？", source.length(), "先从输入确认 source 的范围，首个下标为 0。").step(START, "逆序更新一行前缀计数。令 dp[j] 为当前源前缀形成目标前 j 位的方案数。读取一个新字符时，从长到短更新目标前缀，匹配才累加取用它的方案。");
+        int[] dp = new int[target.length() + 1]; // 为 dp 分配 target 的长度+1 个位置，初值均为 0。
+        //> __view.begin("dp").lane("source", STRING, source).lane("target", STRING, target).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "为 dp 分配 target 的长度+1 个位置，初值均为 0。");
+        dp[0] = 1; // 把状态 dp[0] 的值设为 1，作为后续转移的依据。
+        //> __view.begin("dp").lane("source", STRING, source).lane("target", STRING, target).lane("dp", DP, dp, "0", 0).show().quiz("这一步 dp[0] 会变成多少？", dp[0], "把状态 dp[0] 的值设为 1，作为后续转移的依据。").step(UPDATE_DP, "把状态 dp[0] 的值设为 1，作为后续转移的依据。" + "  " + "dp[0] = " + TraceBuilder.print(dp[0]));
+        for (int i = 0; i < source.length(); ++i) { // 让 i 从 0 开始，按顺序访问 source 的每个位置。
+        //> __view.begin("").lane("source", STRING, source, "i", i).lane("target", STRING, target).lane("dp", DP, dp, "i", i).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 source 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = Math.min(target.length(), i + 1); j > 0; --j) { // j 从较小值(target 的长度, i+1) 开始递减，处理所有大于 0 的位置。
+            //> __view.begin("").lane("source", STRING, source, "i", i, "j", j).lane("target", STRING, target).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).show().step(READ, "j 从较小值(target 的长度, i+1) 开始递减，处理所有大于 0 的位置。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").lane("source", STRING, source, "i", i, "j", j).lane("target", STRING, target, "j - 1", j - 1).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", source.charAt(i) == target.charAt(j - 1), "若 source[i] 等于 target[j-1]，则把 dp[j-1] 加到 dp[j]。").step(COMPARE, "若 source[i] 等于 target[j-1]，则把 dp[j-1] 加到 dp[j]。" + "  " + "条件 = " + TraceBuilder.print(source.charAt(i) == target.charAt(j - 1)));
+                if (source.charAt(i) == target.charAt(j - 1)) { // 若 source[i] 等于 target[j-1]，则把 dp[j-1] 加到 dp[j]。
+                    dp[j] += dp[j - 1]; // 把来自 dp[j-1] 的贡献累加到状态 dp[j]。
+                    //> __view.begin("dp").lane("source", STRING, source, "i", i, "j", j).lane("target", STRING, target).lane("dp", DP, dp, "j", j, "j - 1", j - 1).scalar("i", i).scalar("j", j).show().quiz("这一步 dp[j] 会变成多少？", dp[j], "把来自 dp[j-1] 的贡献累加到状态 dp[j]。").step(UPDATE_DP, "把来自 dp[j-1] 的贡献累加到状态 dp[j]。" + "  " + "dp[j] = " + TraceBuilder.print(dp[j]));
+                }
+            }
+        }
+        //< __view.begin("").lane("source", STRING, source).lane("target", STRING, target).lane("dp", DP, dp).show().step(RETURN_FUNCTION, "从状态表中读取 dp[target 的长度]，这就是要求的子问题答案。" + "  " + "返回值 = " + TraceBuilder.print(dp[target.length()]));
+        return dp[target.length()]; // 从状态表中读取 dp[target 的长度]，这就是要求的子问题答案。
+    }

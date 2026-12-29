@@ -1,0 +1,80 @@
+name=重构字符串 · 先排最高频字符再隔位填充
+topics=贪心
+scene=让最高频字符刚好占一半以上，试着先把它填入偶数下标，检查剩余位置是否足够。
+format=一行输入非空小写字母串，输出重排后的字符串，无解用 "" 表示。
+pre=长度为 5 时，下标 0、2、4 可以放三个相同字母。先摆放出现最多的字母，能尽早判断是否有足够的间隔。
+idea=找到出现次数最多的字符，先沿偶数下标排列它。再按字符逐组填入剩余偶数位，偶数位满后从下标一继续填奇数位。
+proof=需要 k 个相同字母时至少需要 k−1 个别的字母作间隔。满足此上限时最高频字母可全部放在偶数位。后续横跨奇偶分界的字母组数量严格小于偶数位总数，首尾也不会相邻。
+vars=best 标记最高频的候选，counts 记录每个字符要放几次，pos 在 out 中隔位前进，一类位置用完再换另一类。
+invariant=需要 k 个相同字母时至少需要 k−1 个别的字母作间隔。
+time=O(n+Σ)。计数后每个空位只填一次。
+space=O(Σ)。固定小写字母表，不计输出缓冲区。
+boundary=字符串含 1 至 50 个小写字母。不同解法可能给出不同顺序，只要相邻不同且字符总量不变即可。
+mistakes=超过一半向上取整时立即返回空串。切换到奇数下标时要从 1 开始，并清空已安排的最高频字母。
+pitch=要隔开同一个字符，出现最多的那组决定可行性。我先把它隔位排开，其他字符沿剩余偶数位和奇数位继续填充。
+template=public String reorganizeString(String text) {\n    int n = text.length();\n    int[] counts = new int[26];\n    for (char ch : text.toCharArray()) {\n        counts[(int) ch - (int) ('a')] += 1;\n    }\n    int best = 0;\n    for (int code = 0; code < 26; ++code) {\n        if (counts[code] > counts[best]) {\n            best = code;\n        }\n    }\n    if (counts[best] * 2 > n + 1) {\n        return "";\n    }\n    char[] out = new char[n];\n    int pos = 0;\n    for (int turn = 0; turn < 27; ++turn) {\n        int code = turn == 0 ? best : turn - 1;\n        while (counts[code] > 0) {\n            if (pos >= n) {\n                pos = 1;\n            }\n            out[pos] = (char) ((int) ('a') + code);\n            pos += 2;\n            counts[code] -= 1;\n        }\n    }\n    return new String(out);\n}
+lc=767
+slug=reorganize-string
+difficulty=2
+case=aab => aba
+case=aaab => ""
+case=a => a
+case=vvvlo => vlvov
+case=bbaacc => abacbc
+case=abcdef => adbecf
+case=aaaaabbbb => ababababa
+run=String text = in.line(); in.check(1 <= text.length() && text.length() <= 50, "text 长度应在 1 到 50 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.reorganizeString(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String reorganizeString(String text) { // 先排最高频字符再隔位填充。找到出现次数最多的字符，先沿偶数下标排列它。再按字符逐组填入剩余偶数位，偶数位满后从下标一继续填奇数位。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "先排最高频字符再隔位填充。找到出现次数最多的字符，先沿偶数下标排列它。再按字符逐组填入剩余偶数位，偶数位满后从下标一继续填奇数位。");
+        int n = text.length(); // 用 n 记录 text 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("text", STRING, text).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 text 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 text 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] counts = new int[26]; // 为 counts 分配 26 个位置，初值均为 0。
+        //> __view.begin("counts").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).show().step(UPDATE_VARIABLE, "为 counts 分配 26 个位置，初值均为 0。");
+        for (char ch : text.toCharArray()) { // 依次读取 text 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).scalar("ch", ch).show().step(READ, "依次读取 text 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            counts[(int) ch - (int) ('a')] += 1; // 把 counts[ch 的编码-“a” 的编码] 的计数加 1。
+            //> __view.begin("counts").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).scalar("ch", ch).show().step(WRITE, "把 counts[ch 的编码-“a” 的编码] 的计数加 1。");
+        }
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int code = 0; code < 26; ++code) { // code 从 0 开始逐一递增，取值范围是 [0, 26)。
+        //> __view.begin("").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).scalar("best", best).scalar("code", code).show().step(READ, "code 从 0 开始逐一递增，取值范围是 [0, 26)。" + "  " + "code = " + TraceBuilder.print(code));
+            //< __view.begin("").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts, "code", code, "best", best).scalar("best", best).scalar("code", code).show().quiz("当前条件成立吗？（是/否）", counts[code] > counts[best], "若 counts[code] > counts[best]，则令 best = code。").step(COMPARE, "若 counts[code] > counts[best]，则令 best = code。" + "  " + "条件 = " + TraceBuilder.print(counts[code] > counts[best]));
+            if (counts[code] > counts[best]) { // 若 counts[code] > counts[best]，则令 best = code。
+                best = code; // 用当前候选 code 更新 best。
+                //> __view.begin("best").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).scalar("best", best).scalar("code", code).show().quiz("这一步 best 的值是多少？", best, "用当前候选 code 更新 best。").step(UPDATE_VARIABLE, "用当前候选 code 更新 best。" + "  " + "best = " + TraceBuilder.print(best));
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts, "best", best).scalar("best", best).show().quiz("当前条件成立吗？（是/否）", counts[best] * 2 > n + 1, "若 counts[best]×2 > n+1，则返回空字符串。").step(COMPARE, "若 counts[best]×2 > n+1，则返回空字符串。" + "  " + "条件 = " + TraceBuilder.print(counts[best] * 2 > n + 1));
+        if (counts[best] * 2 > n + 1) { // 若 counts[best]×2 > n+1，则返回空字符串。
+            //< __view.begin("").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).scalar("best", best).show().step(RETURN_FUNCTION, "counts[best]×2 > n+1，直接返回空字符串，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(""));
+            return ""; // counts[best]×2 > n+1，直接返回空字符串，不再执行后面的步骤。
+        }
+        char[] out = new char[n]; // 准备 out，保存后续步骤需要的中间状态。
+        //> __view.begin("out").lane("text", STRING, text).scalar("n", n).lane("counts", ARRAY, counts).scalar("best", best).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "准备 out，保存后续步骤需要的中间状态。");
+        int pos = 0; // 令 pos 从 0 开始，准备处理第一个位置。
+        //> __view.begin("pos").lane("text", STRING, text, "pos", pos).scalar("n", n).lane("counts", ARRAY, counts).scalar("best", best).lane("out", RESULT, out).scalar("pos", pos).show().step(MOVE_POINTER, "令 pos 从 0 开始，准备处理第一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+        for (int turn = 0; turn < 27; ++turn) { // turn 从 0 开始逐一递增，取值范围是 [0, 27)。
+        //> __view.begin("").lane("text", STRING, text, "pos", pos).scalar("n", n).lane("counts", ARRAY, counts).scalar("best", best).lane("out", RESULT, out).scalar("pos", pos).scalar("turn", turn).show().step(READ, "turn 从 0 开始逐一递增，取值范围是 [0, 27)。" + "  " + "turn = " + TraceBuilder.print(turn));
+            int code = turn == 0 ? best : turn - 1; // 若 turn 等于 0，code 取 best，否则取 turn-1。
+            //> __view.begin("code").lane("text", STRING, text, "pos", pos).scalar("n", n).lane("counts", ARRAY, counts).scalar("best", best).lane("out", RESULT, out).scalar("pos", pos).scalar("turn", turn).scalar("code", code).show().quiz("这一步 code 的值是多少？", code, "若 turn 等于 0，code 取 best，否则取 turn-1。").step(UPDATE_VARIABLE, "若 turn 等于 0，code 取 best，否则取 turn-1。" + "  " + "code = " + TraceBuilder.print(code));
+            while (counts[code] > 0) { // 只要 counts[code] > 0，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("text", STRING, text, "pos", pos).scalar("n", n).lane("counts", ARRAY, counts, "code", code).scalar("best", best).lane("out", RESULT, out).scalar("pos", pos).scalar("turn", turn).scalar("code", code).show().step(ENTER_LOOP, "只要 counts[code] > 0，就继续循环。每轮开始前重新判断。");
+                //< __view.begin("").lane("text", STRING, text, "pos", pos).scalar("n", n).lane("counts", ARRAY, counts).scalar("best", best).lane("out", RESULT, out).scalar("pos", pos).scalar("turn", turn).scalar("code", code).show().quiz("当前条件成立吗？（是/否）", pos >= n, "若 pos ≥ n，则令 pos = 1。").step(COMPARE, "若 pos ≥ n，则令 pos = 1。" + "  " + "条件 = " + TraceBuilder.print(pos >= n));
+                if (pos >= n) { // 若 pos ≥ n，则令 pos = 1。
+                    pos = 1; // 令 pos 取值 1。
+                    //> __view.begin("pos").lane("text", STRING, text, "pos", pos).scalar("n", n).lane("counts", ARRAY, counts).scalar("best", best).lane("out", RESULT, out).scalar("pos", pos).scalar("turn", turn).scalar("code", code).show().step(MOVE_POINTER, "令 pos 取值 1。" + "  " + "pos = " + TraceBuilder.print(pos));
+                }
+                out[pos] = (char) ((int) ('a') + code); // 将编码为 “a” 的编码+code 的字符写入 out[pos]，只改动这个位置。
+                //> __view.begin("out").lane("text", STRING, text, "pos", pos).scalar("n", n).lane("counts", ARRAY, counts).scalar("best", best).lane("out", RESULT, out, "pos", pos).scalar("pos", pos).scalar("turn", turn).scalar("code", code).show().step(WRITE, "将编码为 “a” 的编码+code 的字符写入 out[pos]，只改动这个位置。" + "  " + "out[pos] = " + TraceBuilder.print(out[pos]));
+                pos += 2; // 把 2 加到 pos 上。
+                //> __view.begin("pos").lane("text", STRING, text, "pos", pos).scalar("n", n).lane("counts", ARRAY, counts).scalar("best", best).lane("out", RESULT, out).scalar("pos", pos).scalar("turn", turn).scalar("code", code).show().step(MOVE_POINTER, "把 2 加到 pos 上。" + "  " + "pos = " + TraceBuilder.print(pos));
+                counts[code] -= 1; // 把 counts[code] 的计数减 1。
+                //> __view.begin("counts").lane("text", STRING, text, "pos", pos).scalar("n", n).lane("counts", ARRAY, counts, "code", code).scalar("best", best).lane("out", RESULT, out).scalar("pos", pos).scalar("turn", turn).scalar("code", code).show().quiz("这一步 counts[code] 会变成多少？", counts[code], "把 counts[code] 的计数减 1。").step(WRITE, "把 counts[code] 的计数减 1。" + "  " + "counts[code] = " + TraceBuilder.print(counts[code]));
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text, "pos", pos).scalar("n", n).lane("counts", ARRAY, counts).scalar("best", best).lane("out", RESULT, out).scalar("pos", pos).show().step(RETURN_FUNCTION, "本次调用的结果是 out 拼接成的字符串，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(new String(out)));
+        return new String(out); // 本次调用的结果是 out 拼接成的字符串，将它交给调用方。
+    }

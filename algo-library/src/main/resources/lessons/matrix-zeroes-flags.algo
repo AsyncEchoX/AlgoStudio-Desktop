@@ -1,0 +1,64 @@
+name=矩阵置零 · 两组布尔数组记录原零点
+topics=技巧,数组与双指针
+scene=在原矩阵仅放一个零，对比首次记录行列和第二次写零，确认新增的零不会继续传播。
+format=输入矩形整数矩阵，每行用空格分隔数值，行间用英文分号分隔。演示最多 16 行、16 列，空矩阵用 []。把原始零所在的整行和整列置零，输出最终矩阵。
+pre=先记录原来含零的行号和列号。第二轮再统一改写格子，就能避免新写入的零继续触发无关行列。
+idea=第一遍只读取原矩阵，为原来的零所在行和列做标记。第二遍遇到行标记或列标记就写入零。
+proof=任意位置需要清零，恰好等价于这一行或这一列在原矩阵中存在一个零。标记结束后才修改内容，不会让新零污染其他行。
+vars=rows 与 cols 分别记下原矩阵中零出现在哪些行和列，第二次遍历时按 i、j 决定 matrix 中哪些位置清零。
+invariant=任意位置需要清零，恰好等价于这一行或这一列在原矩阵中存在一个零。
+time=O(mn)。两次遍历矩阵。
+space=O(m+n)。分别记录受影响的行和列。
+boundary=一行输入矩阵，行内各数以空格分隔，各行以分号分隔。最多 16 行、16 列，各行等长且非空，元素为 32 位整数。空矩阵写 []，原样返回。
+mistakes=空矩阵没有首行。行标记和列标记用或连接，只要有一项为真就应当写零。
+pitch=我把发现原始零点和实际改写分成两遍。第一遍只记录受影响的行列，第二遍按标记处理，防止新写入的零扩大范围。
+template=public void setZeroes(int[][] matrix) {\n    if (matrix.length == 0) {\n        return;\n    }\n    boolean[] rows = new boolean[matrix.length];\n    boolean[] cols = new boolean[matrix[0].length];\n    for (int i = 0; i < matrix.length; ++i) {\n        for (int j = 0; j < matrix[i].length; ++j) {\n            if (matrix[i][j] == 0) {\n                rows[i] = true;\n                cols[j] = true;\n            }\n        }\n    }\n    for (int i = 0; i < matrix.length; ++i) {\n        for (int j = 0; j < matrix[i].length; ++j) {\n            if (rows[i] || cols[j]) {\n                matrix[i][j] = 0;\n            }\n        }\n    }\n    return;\n}
+lc=73
+slug=set-matrix-zeroes
+difficulty=2
+case=1 1 1;1 0 1;1 1 1 => [[1, 0, 1], [0, 0, 0], [1, 0, 1]]
+case=0 1 2 0;3 4 5 2;1 3 1 5 => [[0, 0, 0, 0], [0, 4, 5, 0], [0, 3, 1, 0]]
+case=3 0 2 => [[0, 0, 0]]
+case=1;0;3 => [[0], [0], [0]]
+case=[] => []
+case=-2147483648 7 => [[-2147483648, 7]]
+run=int[][] matrix = in.grid(); in.check(0 <= matrix.length && matrix.length <= 16, "矩阵行数超出范围。"); for (int[] rowCheck : matrix) {     in.check(1 <= rowCheck.length && rowCheck.length <= 16, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(-2147483648L <= cell && cell <= 2147483647, "请检查矩阵中的值。");     } } s.setZeroes(matrix); return matrix;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public void setZeroes(int[][] matrix) { // 两组布尔数组记录原零点。第一遍只读取原矩阵，为原来的零所在行和列做标记。第二遍遇到行标记或列标记就写入零。
+        //< __view.begin("").grid("matrix", matrix).show().quiz("开始时 matrix 有多少行？", matrix.length, "先从输入确认 matrix 的范围，首个下标为 0。").step(START, "两组布尔数组记录原零点。第一遍只读取原矩阵，为原来的零所在行和列做标记。第二遍遇到行标记或列标记就写入零。"); __view.begin("").grid("matrix", matrix).show().quiz("当前条件成立吗？（是/否）", matrix.length == 0, "矩阵为空就没有可写入的格子，也不能读取第 0 行的长度。").step(COMPARE, "矩阵为空就没有可写入的格子，也不能读取第 0 行的长度。" + "  " + "条件 = " + TraceBuilder.print(matrix.length == 0));
+        if (matrix.length == 0) { // 矩阵为空就没有可写入的格子，也不能读取第 0 行的长度。
+            //< __view.begin("").grid("matrix", matrix).show().step(RETURN_FUNCTION, "空矩阵保持原样，直接结束。");
+            return; // 空矩阵保持原样，直接结束。
+        }
+        boolean[] rows = new boolean[matrix.length]; // 为每一行保留一个标记，记录这一行起初是否有零。
+        //> __view.begin("rows").grid("matrix", matrix).lane("rows", ARRAY, rows).show().step(UPDATE_VARIABLE, "为每一行保留一个标记，记录这一行起初是否有零。");
+        boolean[] cols = new boolean[matrix[0].length]; // 每一列也需要独立标记。此时还不改变矩阵中的任何值。
+        //> __view.begin("cols").grid("matrix", matrix).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).show().step(UPDATE_VARIABLE, "每一列也需要独立标记。此时还不改变矩阵中的任何值。");
+        for (int i = 0; i < matrix.length; ++i) { // 逐行扫描原矩阵，先收集哪些行和列需要清零。
+        //> __view.begin("").grid("matrix", matrix).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).scalar("i", i).show().step(READ, "逐行扫描原矩阵，先收集哪些行和列需要清零。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = 0; j < matrix[i].length; ++j) { // 检查第 i 行的每一个原始值。
+            //> __view.begin("").grid("matrix", matrix).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).scalar("i", i).scalar("j", j).show().step(READ, "检查第 i 行的每一个原始值。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").grid("matrix", matrix, i, j).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", matrix[i][j] == 0, "只有原来就为零的格子才可以触发整行、整列清零。").step(COMPARE, "只有原来就为零的格子才可以触发整行、整列清零。" + "  " + "条件 = " + TraceBuilder.print(matrix[i][j] == 0));
+                if (matrix[i][j] == 0) { // 只有原来就为零的格子才可以触发整行、整列清零。
+                    rows[i] = true; // 记下第 i 行需要清零，暂时保留其余原始数据。
+                    //> __view.begin("rows").grid("matrix", matrix).lane("rows", ARRAY, rows, "i", i).lane("cols", ARRAY, cols).scalar("i", i).scalar("j", j).show().quiz("更新后 rows[i] 成立吗？（是/否）", rows[i], "记下第 i 行需要清零，暂时保留其余原始数据。").step(WRITE, "记下第 i 行需要清零，暂时保留其余原始数据。" + "  " + "rows[i] = " + TraceBuilder.print(rows[i]));
+                    cols[j] = true; // 同一个零也会影响第 j 列，列标记不能漏掉。
+                    //> __view.begin("cols").grid("matrix", matrix).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols, "j", j).scalar("i", i).scalar("j", j).show().quiz("更新后 cols[j] 成立吗？（是/否）", cols[j], "同一个零也会影响第 j 列，列标记不能漏掉。").step(WRITE, "同一个零也会影响第 j 列，列标记不能漏掉。" + "  " + "cols[j] = " + TraceBuilder.print(cols[j]));
+                }
+            }
+        }
+        for (int i = 0; i < matrix.length; ++i) { // 标记已收集完毕，现在可以安全地修改矩阵。
+        //> __view.begin("").grid("matrix", matrix).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).scalar("i", i).show().step(READ, "标记已收集完毕，现在可以安全地修改矩阵。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = 0; j < matrix[i].length; ++j) { // 遍历第 i 行，决定每个位置是否需要改写。
+            //> __view.begin("").grid("matrix", matrix).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).scalar("i", i).scalar("j", j).show().step(READ, "遍历第 i 行，决定每个位置是否需要改写。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").grid("matrix", matrix).lane("rows", ARRAY, rows, "i", i).lane("cols", ARRAY, cols, "j", j).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", rows[i] || cols[j], "行或列中任一标记为真，这个格子就必须变为零。").step(COMPARE, "行或列中任一标记为真，这个格子就必须变为零。" + "  " + "条件 = " + TraceBuilder.print(rows[i] || cols[j]));
+                if (rows[i] || cols[j]) { // 行或列中任一标记为真，这个格子就必须变为零。
+                    matrix[i][j] = 0; // 依据第一轮的标记写零，刚写下的零不会引起连锁清除。
+                    //> __view.begin("matrix").grid("matrix", matrix, i, j).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).scalar("i", i).scalar("j", j).show().quiz("这一步 matrix[i][j] 会变成多少？", matrix[i][j], "依据第一轮的标记写零，刚写下的零不会引起连锁清除。").step(WRITE, "依据第一轮的标记写零，刚写下的零不会引起连锁清除。" + "  " + "matrix[i][j] = " + TraceBuilder.print(matrix[i][j]));
+                }
+            }
+        }
+        //< __view.begin("").grid("matrix", matrix).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).show().step(RETURN_FUNCTION, "原矩阵已按最初的行列标记完成更新。");
+        return; // 原矩阵已按最初的行列标记完成更新。
+    }

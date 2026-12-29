@@ -1,0 +1,49 @@
+name=连续数组 · 枚举起点累加计数差
+topics=数组与双指针,哈希表
+scene=固定一个起点，记录净差每次回到零时的区间长度，看看第一次平衡是否已经最优。
+format=输入一行由 0 和 1 组成的数组。输出一个非负的偶数长度。
+pre=固定一个起点，向右逐项累加一的个数减去零的个数。差值回到零时，这段区间两种数字一样多。
+idea=固定左端，将右端逐格向后移动。按零和一更新当前区间的净差，差为零时就用区间长度更新最大值。
+proof=每个连续区间都有唯一的一对端点，扫描过程中维护的净差恰好等于其一的数量减去零的数量。
+vars=left 固定起点，right 扩大区间，balance 每次回到零都说明两种数字一样多，best 记录最长长度。
+invariant=每个连续区间都有唯一的一对端点，扫描过程中维护的净差恰好等于其一的数量减去零的数量。
+time=O(n²)。每个起点向右扩展。
+space=O(1)。仅记录当前区间的差值。
+boundary=数组长度为 0 到 64，每项只能是 0 或 1。所选各项必须在原数组中连续。
+mistakes=换起点时要清零计数差。区间左右两端都被包含，长度需要加一。
+pitch=我逐个起点向右累计两个值的数量差。每次差值为零都找到一个合法区间，继续扩展可能还会得到更长的一段。
+template=public int findMaxLength(int[] nums) {\n    int best = 0;\n    for (int left = 0; left < nums.length; ++left) {\n        int balance = 0;\n        for (int right = left; right < nums.length; ++right) {\n            balance += nums[right] == 1 ? 1 : -1;\n            if (balance == 0) {\n                best = Math.max(best, right - left + 1);\n            }\n        }\n    }\n    return best;\n}
+lc=525
+slug=contiguous-array
+difficulty=2
+case=0 1 0 1 1 => 4
+case=0 1 => 2
+case=0 1 0 => 2
+case=0 0 0 => 0
+case=[] => 0
+case=1 1 0 0 1 0 => 6
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 1, "nums 每个值应在 0 至 1 之间。"); } return s.findMaxLength(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findMaxLength(int[] nums) { // 枚举起点累加计数差。固定左端，将右端逐格向后移动。按零和一更新当前区间的净差，差为零时就用区间长度更新最大值。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "枚举起点累加计数差。固定左端，将右端逐格向后移动。按零和一更新当前区间的净差，差为零时就用区间长度更新最大值。");
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("nums", ARRAY, nums).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int left = 0; left < nums.length; ++left) { // 让 left 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "left", left).scalar("best", best).scalar("left", left).show().step(READ, "让 left 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "left = " + TraceBuilder.print(left));
+            int balance = 0; // 将 balance 置为 0，从这个基准开始统计。
+            //> __view.begin("balance").lane("nums", ARRAY, nums, "left", left).scalar("best", best).scalar("left", left).scalar("balance", balance).show().step(UPDATE_VARIABLE, "将 balance 置为 0，从这个基准开始统计。" + "  " + "balance = " + TraceBuilder.print(balance));
+            for (int right = left; right < nums.length; ++right) { // right 从 left 开始逐一递增，取值范围是 [left, nums 的长度)。
+            //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("best", best).scalar("left", left).scalar("balance", balance).scalar("right", right).show().step(READ, "right 从 left 开始逐一递增，取值范围是 [left, nums 的长度)。" + "  " + "right = " + TraceBuilder.print(right));
+                balance += nums[right] == 1 ? 1 : -1; // 用当前数据更新 balance，作为下一步的依据。
+                //> __view.begin("balance").lane("nums", ARRAY, nums, "right", right, "left", left).scalar("best", best).scalar("left", left).scalar("balance", balance).scalar("right", right).show().quiz("这一步 balance 的值是多少？", balance, "用当前数据更新 balance，作为下一步的依据。").step(UPDATE_VARIABLE, "用当前数据更新 balance，作为下一步的依据。" + "  " + "balance = " + TraceBuilder.print(balance));
+                //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("best", best).scalar("left", left).scalar("balance", balance).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", balance == 0, "判断 balance 等于 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 balance 等于 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(balance == 0));
+                if (balance == 0) { // 判断 balance 等于 0 是否成立，决定是否进入这个分支。
+                    best = Math.max(best, right - left + 1); // 用包含左右端点的窗口长度 right−left+1 更新目前的最大值。
+                    //> __view.begin("best").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("best", best).scalar("left", left).scalar("balance", balance).scalar("right", right).show().quiz("这一步 best 的值是多少？", best, "用包含左右端点的窗口长度 right−left+1 更新目前的最大值。").step(UPDATE_VARIABLE, "用包含左右端点的窗口长度 right−left+1 更新目前的最大值。" + "  " + "best = " + TraceBuilder.print(best));
+                }
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

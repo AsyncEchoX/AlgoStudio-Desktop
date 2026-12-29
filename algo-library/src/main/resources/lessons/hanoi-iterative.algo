@@ -1,0 +1,73 @@
+name=汉诺塔问题 · 轮流选柱对做唯一合法移动
+topics=递归与回溯
+scene=先用奇数个盘再用偶数个盘，比较首步选择的柱对和最小盘的移动方向。
+format=输入一行 A 柱从底到顶的盘号，数值越大盘越大，B 与 C 为空。输出完成后 C 柱从底到顶的盘号，逐步查看三柱变化。
+pre=选定两根柱子后，只能把较小的顶盘放到较大的上面或移到空柱。盘数奇偶会影响第一步要选的柱对。
+idea=根据圆盘数的奇偶决定第一对柱。之后循环选择三对柱子，每次在这两根柱之间执行唯一合法的一步，直到完成规定步数。
+proof=最小盘每隔一步沿固定方向移动，方向取决于总盘数奇偶。两次最小盘移动之间，其余两柱只有一种合法移动，这恰好复现递归解的顺序。
+vars=moves 是合法序列的总步数，step 选择本轮要检查的两根柱，x 与 y 根据柱顶大小确定移盘方向。
+invariant=最小盘每隔一步沿固定方向移动，方向取决于总盘数奇偶。
+time=O(2ⁿ)。循环恰好执行 2ⁿ−1 次。
+space=O(n)。三根柱保存圆盘，额外控制变量只需常量空间。
+boundary=0 至 7 个圆盘。盘号为 0 至 100 的不同整数，从底到顶严格递减。每次只移动最上面一个盘，不能让大盘压在小盘上。
+mistakes=偶数个盘时第一步要把最小盘从 A 移到 B。选择方向之前要先检查柱是否为空，不能读取空柱顶端。
+pitch=我按盘数的奇偶选定柱对的循环次序。每轮只比较当前两柱的顶部，合法移动方向由盘的大小决定，因此可以用循环完成。
+template=public List<Integer> hanota(int[] disks) {\n    List<List<Integer>> towers = new ArrayList<>();\n    for (int i = 0; i < 3; ++i) {\n        towers.add(new ArrayList<>());\n    }\n    for (int disk : disks) {\n        towers.get(0).add(disk);\n    }\n    int n = disks.length;\n    int first = n % 2 == 1 ? 2 : 1;\n    int second = 3 - first;\n    int moves = (1 << n) - 1;\n    for (int step = 0; step < moves; ++step) {\n        int x = step % 3 != 2 ? 0 : first;\n        int y = step % 3 == 0 ? first : second;\n        if (towers.get(x).size() == 0 || towers.get(y).size() > 0 && towers.get(y).getLast() < towers.get(x).getLast()) {\n            int old = x;\n            x = y;\n            y = old;\n        }\n        int disk = towers.get(x).getLast();\n        towers.get(x).removeLast();\n        towers.get(y).add(disk);\n    }\n    return towers.get(2);\n}
+lc=806
+slug=hanota-lcci
+difficulty=1
+case=2 1 0 => [2, 1, 0]
+case=1 0 => [1, 0]
+case=0 => [0]
+case=[] => []
+case=5 4 2 1 => [5, 4, 2, 1]
+run=int[] disks = in.ints(); in.check(0 <= disks.length && disks.length <= 7, "disks 长度应在 0 到 7 之间。"); for (int item : disks) {     in.check(0 <= item && item <= 100, "disks 每个值应在 0 至 100 之间。"); } for (int jIn = 1; jIn < disks.length; ++jIn) {     in.check(disks[jIn] < disks[jIn - 1], "请从柱底到柱顶按严格递减顺序输入。"); } return s.hanota(disks);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> hanota(int[] disks) { // 轮流选柱对做唯一合法移动。根据圆盘数的奇偶决定第一对柱。之后循环选择三对柱子，每次在这两根柱之间执行唯一合法的一步，直到完成规定步数。
+        //< __view.begin("").lane("disks", ARRAY, disks).show().quiz("开始时 disks 的长度是多少？", disks.length, "先从输入确认 disks 的范围，首个下标为 0。").step(START, "轮流选柱对做唯一合法移动。根据圆盘数的奇偶决定第一对柱。之后循环选择三对柱子，每次在这两根柱之间执行唯一合法的一步，直到完成规定步数。");
+        List<List<Integer>> towers = new ArrayList<>(); // 建立空的 towers，按加入顺序保存元素。
+        //> __view.begin("towers").lane("disks", ARRAY, disks).lane("towers", STACK, towers).show().step(UPDATE_VARIABLE, "建立空的 towers，按加入顺序保存元素。");
+        for (int i = 0; i < 3; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, 3)。
+        //> __view.begin("").lane("disks", ARRAY, disks, "i", i).lane("towers", STACK, towers).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, 3)。" + "  " + "i = " + TraceBuilder.print(i));
+            towers.add(new ArrayList<>()); // 把 [] 追加到 towers 的末尾。
+            //> __view.begin("towers").lane("disks", ARRAY, disks, "i", i).lane("towers", STACK, towers).scalar("i", i).show().step(PUSH, "把 [] 追加到 towers 的末尾。");
+        }
+        for (int disk : disks) { // 依次读取 disks 中的元素，当前元素记为 disk。
+        //> __view.begin("").lane("disks", ARRAY, disks).lane("towers", STACK, towers).scalar("disk", disk).show().step(READ, "依次读取 disks 中的元素，当前元素记为 disk。" + "  " + "disk = " + TraceBuilder.print(disk));
+            towers.get(0).add(disk); // 把 disk 追加到 towers[0] 的末尾。
+            //> __view.begin("towers").lane("disks", ARRAY, disks).lane("towers", STACK, towers, "0", 0).scalar("disk", disk).show().step(PUSH, "把 disk 追加到 towers[0] 的末尾。");
+        }
+        int n = disks.length; // 用 n 记录 disks 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("disks", ARRAY, disks).lane("towers", STACK, towers).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 disks 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 disks 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int first = n % 2 == 1 ? 2 : 1; // 若 n mod 2 等于 1，first 取 2，否则取 1。
+        //> __view.begin("first").lane("disks", ARRAY, disks).lane("towers", STACK, towers).scalar("n", n).scalar("first", first).show().quiz("这一步 first 的值是多少？", first, "若 n mod 2 等于 1，first 取 2，否则取 1。").step(UPDATE_VARIABLE, "若 n mod 2 等于 1，first 取 2，否则取 1。" + "  " + "first = " + TraceBuilder.print(first));
+        int second = 3 - first; // 用 3-first 计算新的 second。
+        //> __view.begin("second").lane("disks", ARRAY, disks).lane("towers", STACK, towers).scalar("n", n).scalar("first", first).scalar("second", second).show().quiz("这一步 second 的值是多少？", second, "用 3-first 计算新的 second。").step(UPDATE_VARIABLE, "用 3-first 计算新的 second。" + "  " + "second = " + TraceBuilder.print(second));
+        int moves = (1 << n) - 1; // 用 (1 左移 n)-1 计算新的 moves。
+        //> __view.begin("moves").lane("disks", ARRAY, disks).lane("towers", STACK, towers).scalar("n", n).scalar("first", first).scalar("second", second).scalar("moves", moves).show().quiz("这一步 moves 的值是多少？", moves, "用 (1 左移 n)-1 计算新的 moves。").step(UPDATE_VARIABLE, "用 (1 左移 n)-1 计算新的 moves。" + "  " + "moves = " + TraceBuilder.print(moves));
+        for (int step = 0; step < moves; ++step) { // step 从 0 开始逐一递增，取值范围是 [0, moves)。
+        //> __view.begin("").lane("disks", ARRAY, disks).lane("towers", STACK, towers).scalar("n", n).scalar("first", first).scalar("second", second).scalar("moves", moves).scalar("step", step).show().step(READ, "step 从 0 开始逐一递增，取值范围是 [0, moves)。" + "  " + "step = " + TraceBuilder.print(step));
+            int x = step % 3 != 2 ? 0 : first; // 若 step mod 3 不等于 2，x 取 0，否则取 first。
+            //> __view.begin("x").lane("disks", ARRAY, disks).lane("towers", STACK, towers).scalar("n", n).scalar("first", first).scalar("second", second).scalar("moves", moves).scalar("step", step).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "若 step mod 3 不等于 2，x 取 0，否则取 first。").step(UPDATE_VARIABLE, "若 step mod 3 不等于 2，x 取 0，否则取 first。" + "  " + "x = " + TraceBuilder.print(x));
+            int y = step % 3 == 0 ? first : second; // 若 step mod 3 等于 0，y 取 first，否则取 second。
+            //> __view.begin("y").lane("disks", ARRAY, disks).lane("towers", STACK, towers).scalar("n", n).scalar("first", first).scalar("second", second).scalar("moves", moves).scalar("step", step).scalar("x", x).scalar("y", y).show().quiz("这一步 y 的值是多少？", y, "若 step mod 3 等于 0，y 取 first，否则取 second。").step(UPDATE_VARIABLE, "若 step mod 3 等于 0，y 取 first，否则取 second。" + "  " + "y = " + TraceBuilder.print(y));
+            //< __view.begin("").lane("disks", ARRAY, disks).lane("towers", STACK, towers, "x", x, "y", y).scalar("n", n).scalar("first", first).scalar("second", second).scalar("moves", moves).scalar("step", step).scalar("x", x).scalar("y", y).show().quiz("当前条件成立吗？（是/否）", towers.get(x).size() == 0 || towers.get(y).size() > 0 && towers.get(y).getLast() < towers.get(x).getLast(), "条件成立时，令 old = x。").step(COMPARE, "条件成立时，令 old = x。" + "  " + "条件 = " + TraceBuilder.print(towers.get(x).size() == 0 || towers.get(y).size() > 0 && towers.get(y).getLast() < towers.get(x).getLast()));
+            if (towers.get(x).size() == 0 || towers.get(y).size() > 0 && towers.get(y).getLast() < towers.get(x).getLast()) { // 条件成立时，令 old = x。
+                int old = x; // 先把 x 暂存到 old，防止后面覆盖后无法取回。
+                //> __view.begin("old").lane("disks", ARRAY, disks).lane("towers", STACK, towers).scalar("n", n).scalar("first", first).scalar("second", second).scalar("moves", moves).scalar("step", step).scalar("x", x).scalar("y", y).scalar("old", old).show().quiz("这一步 old 的值是多少？", old, "先把 x 暂存到 old，防止后面覆盖后无法取回。").step(UPDATE_VARIABLE, "先把 x 暂存到 old，防止后面覆盖后无法取回。" + "  " + "old = " + TraceBuilder.print(old));
+                x = y; // 将 y 存入 x。
+                //> __view.begin("x").lane("disks", ARRAY, disks).lane("towers", STACK, towers).scalar("n", n).scalar("first", first).scalar("second", second).scalar("moves", moves).scalar("step", step).scalar("x", x).scalar("y", y).scalar("old", old).show().quiz("这一步 x 的值是多少？", x, "将 y 存入 x。").step(UPDATE_VARIABLE, "将 y 存入 x。" + "  " + "x = " + TraceBuilder.print(x));
+                y = old; // 将 old 存入 y。
+                //> __view.begin("y").lane("disks", ARRAY, disks).lane("towers", STACK, towers).scalar("n", n).scalar("first", first).scalar("second", second).scalar("moves", moves).scalar("step", step).scalar("x", x).scalar("y", y).scalar("old", old).show().quiz("这一步 y 的值是多少？", y, "将 old 存入 y。").step(UPDATE_VARIABLE, "将 old 存入 y。" + "  " + "y = " + TraceBuilder.print(y));
+            }
+            int disk = towers.get(x).getLast(); // 读取 towers[x] 的末项，把这个位置的值保存到 disk。
+            //> __view.begin("disk").lane("disks", ARRAY, disks).lane("towers", STACK, towers, "x", x).scalar("n", n).scalar("first", first).scalar("second", second).scalar("moves", moves).scalar("step", step).scalar("x", x).scalar("y", y).scalar("disk", disk).show().quiz("这一步 disk 的值是多少？", disk, "读取 towers[x] 的末项，把这个位置的值保存到 disk。").step(UPDATE_VARIABLE, "读取 towers[x] 的末项，把这个位置的值保存到 disk。" + "  " + "disk = " + TraceBuilder.print(disk));
+            towers.get(x).removeLast(); // 移除 towers[x] 的最后一项，之前的顺序保持不变。
+            //> __view.begin("towers").lane("disks", ARRAY, disks).lane("towers", STACK, towers, "x", x).scalar("n", n).scalar("first", first).scalar("second", second).scalar("moves", moves).scalar("step", step).scalar("x", x).scalar("y", y).scalar("disk", disk).show().step(POP, "移除 towers[x] 的最后一项，之前的顺序保持不变。");
+            towers.get(y).add(disk); // 把 disk 追加到 towers[y] 的末尾。
+            //> __view.begin("towers").lane("disks", ARRAY, disks).lane("towers", STACK, towers, "y", y).scalar("n", n).scalar("first", first).scalar("second", second).scalar("moves", moves).scalar("step", step).scalar("x", x).scalar("y", y).scalar("disk", disk).show().step(PUSH, "把 disk 追加到 towers[y] 的末尾。");
+        }
+        //< __view.begin("").lane("disks", ARRAY, disks).lane("towers", STACK, towers, "2", 2).scalar("n", n).scalar("first", first).scalar("second", second).scalar("moves", moves).show().step(RETURN_FUNCTION, "读取 towers[2] 作为这次调用的结果。");
+        return towers.get(2); // 读取 towers[2] 作为这次调用的结果。
+    }

@@ -1,0 +1,66 @@
+name=分割等和子集 · 逐项保留可达状态
+topics=动态规划
+scene=选一个总和为偶数的数组，找到目标和第一次可达的那一层，并检查新数只被用了一次。
+format=输入一行 1～32 个正整数，总和不超过 160。输出能否把所有数分成两个和相同的子集。相同数值的不同下标可以各用一次。
+pre=若总和为 10，只需找出和为 5 的一组。每个数只能用一次，考察一个新数前要记住已有的可达和。
+idea=按物品个数分层。每个和可以从上一层直接继承，也可以消耗新数后从上一层转移。
+proof=只从上一层读数就能保证同一个下标不会被重复选择，所有选与不选的子集都被覆盖。
+vars=goal 是总和的一半，dp 的第 i 行表示使用前 i 项能否凑到各个和，j 是当前尝试的和。
+invariant=只从上一层读数就能保证同一个下标不会被重复选择，所有选与不选的子集都被覆盖。
+time=O(nS)。S 为目标和。
+space=O(nS)。每层保留一个可达表。
+boundary=一行输入 1～32 个正整数，每个数为 1～160，所有数的总和不能超过 160。仅有一个正整数时无法等分。
+mistakes=总和为奇数时立即失败，空子集可以凑出零。
+pitch=总和为偶数时，只要选出一半，余下元素自然构成另一半。我让每一层只从上一层读取状态，避免重复使用当前元素。
+template=public boolean canPartition(int[] nums) {\n    int total = 0;\n    for (int value : nums) {\n        total += value;\n    }\n    if (total % 2 != 0) {\n        return false;\n    }\n    int n = nums.length;\n    int goal = total / 2;\n    boolean[][] dp = new boolean[n + 1][goal + 1];\n    dp[0][0] = true;\n    for (int i = 1; i < n + 1; ++i) {\n        int value = nums[i - 1];\n        for (int j = 0; j < goal + 1; ++j) {\n            dp[i][j] = dp[i - 1][j];\n            if (j >= value) {\n                dp[i][j] = dp[i][j] || dp[i - 1][j - value];\n            }\n        }\n    }\n    return dp[n][goal];\n}
+lc=416
+slug=partition-equal-subset-sum
+difficulty=2
+case=1 5 11 5 => true
+case=1 2 3 5 => false
+case=1 2 5 => false
+case=3 3 => true
+case=6 => false
+run=int[] nums = in.ints(); in.check(1 <= nums.length && nums.length <= 32, "nums 长度应在 1 到 32 之间。"); for (int item : nums) {     in.check(1 <= item && item <= 160, "nums 每个值应在 1 至 160 之间。"); } int cap = 0; for (int value : nums) {     cap += value; } in.check(cap <= 160, "本课总和最多 160。"); return s.canPartition(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canPartition(int[] nums) { // 逐项保留可达状态。按物品个数分层。每个和可以从上一层直接继承，也可以消耗新数后从上一层转移。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "逐项保留可达状态。按物品个数分层。每个和可以从上一层直接继承，也可以消耗新数后从上一层转移。");
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("nums", ARRAY, nums).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int value : nums) { // 依次读取 nums 中的元素，当前元素记为 value。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("total", total).scalar("value", value).show().step(READ, "依次读取 nums 中的元素，当前元素记为 value。" + "  " + "value = " + TraceBuilder.print(value));
+            total += value; // 把本轮的 value 累加到 total，保留之前的贡献。
+            //> __view.begin("total").lane("nums", ARRAY, nums).scalar("total", total).scalar("value", value).show().quiz("这一步 total 的值是多少？", total, "把本轮的 value 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 value 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", total % 2 != 0, "若 total 是奇数，则返回假。").step(COMPARE, "若 total 是奇数，则返回假。" + "  " + "条件 = " + TraceBuilder.print(total % 2 != 0));
+        if (total % 2 != 0) { // 若 total 是奇数，则返回假。
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("total", total).show().step(RETURN_FUNCTION, "total 是奇数，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // total 是奇数，直接返回假，不再执行后面的步骤。
+        }
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("total", total).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int goal = total / 2; // 将 total 除以 2 的整数商存入 goal。
+        //> __view.begin("goal").lane("nums", ARRAY, nums).scalar("total", total).scalar("n", n).scalar("goal", goal).show().quiz("这一步 goal 的值是多少？", goal, "将 total 除以 2 的整数商存入 goal。").step(UPDATE_VARIABLE, "将 total 除以 2 的整数商存入 goal。" + "  " + "goal = " + TraceBuilder.print(goal));
+        boolean[][] dp = new boolean[n + 1][goal + 1]; // 为 dp 建立 n+1 个位置，每个位置单独初始化。
+        //> __view.begin("dp").lane("nums", ARRAY, nums).scalar("total", total).scalar("n", n).scalar("goal", goal).grid("dp", dp).show().step(UPDATE_VARIABLE, "为 dp 建立 n+1 个位置，每个位置单独初始化。");
+        dp[0][0] = true; // 把状态 dp[0][0] 的值设为真，作为后续转移的依据。
+        //> __view.begin("dp").lane("nums", ARRAY, nums).scalar("total", total).scalar("n", n).scalar("goal", goal).grid("dp", dp, 0, 0).show().quiz("更新后 dp[0][0] 成立吗？（是/否）", dp[0][0], "把状态 dp[0][0] 的值设为真，作为后续转移的依据。").step(UPDATE_DP, "把状态 dp[0][0] 的值设为真，作为后续转移的依据。" + "  " + "dp[0][0] = " + TraceBuilder.print(dp[0][0]));
+        for (int i = 1; i < n + 1; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, n+1)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("total", total).scalar("n", n).scalar("goal", goal).grid("dp", dp).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, n+1)。" + "  " + "i = " + TraceBuilder.print(i));
+            int value = nums[i - 1]; // 读取 nums[i-1]，把这个位置的值保存到 value。
+            //> __view.begin("value").lane("nums", ARRAY, nums, "i - 1", i - 1, "i", i).scalar("total", total).scalar("n", n).scalar("goal", goal).grid("dp", dp).scalar("i", i).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "读取 nums[i-1]，把这个位置的值保存到 value。").step(UPDATE_VARIABLE, "读取 nums[i-1]，把这个位置的值保存到 value。" + "  " + "value = " + TraceBuilder.print(value));
+            for (int j = 0; j < goal + 1; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, goal+1)。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("total", total).scalar("n", n).scalar("goal", goal).grid("dp", dp).scalar("i", i).scalar("value", value).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, goal+1)。" + "  " + "j = " + TraceBuilder.print(j));
+                dp[i][j] = dp[i - 1][j]; // 将前一状态 dp[i-1][j] 的结果传递到 dp[i][j]。
+                //> __view.begin("dp").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("total", total).scalar("n", n).scalar("goal", goal).grid("dp", dp, i, j, i - 1, j).scalar("i", i).scalar("value", value).scalar("j", j).show().quiz("更新后 dp[i][j] 成立吗？（是/否）", dp[i][j], "将前一状态 dp[i-1][j] 的结果传递到 dp[i][j]。").step(UPDATE_DP, "将前一状态 dp[i-1][j] 的结果传递到 dp[i][j]。" + "  " + "dp[i][j] = " + TraceBuilder.print(dp[i][j]));
+                //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("total", total).scalar("n", n).scalar("goal", goal).grid("dp", dp).scalar("i", i).scalar("value", value).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", j >= value, "判断 j ≥ value 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 j ≥ value 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(j >= value));
+                if (j >= value) { // 判断 j ≥ value 是否成立，决定是否进入这个分支。
+                    dp[i][j] = dp[i][j] || dp[i - 1][j - value]; // 加入当前项，回到上一层检查剩余目标。
+                    //> __view.begin("dp").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("total", total).scalar("n", n).scalar("goal", goal).grid("dp", dp, i, j, i, j, i - 1, j - value).scalar("i", i).scalar("value", value).scalar("j", j).show().quiz("更新后 dp[i][j] 成立吗？（是/否）", dp[i][j], "加入当前项，回到上一层检查剩余目标。").step(UPDATE_DP, "加入当前项，回到上一层检查剩余目标。" + "  " + "dp[i][j] = " + TraceBuilder.print(dp[i][j]));
+                }
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("total", total).scalar("n", n).scalar("goal", goal).grid("dp", dp, n, goal).show().step(RETURN_FUNCTION, "从状态表中读取 dp[n][goal]，这就是要求的子问题答案。" + "  " + "返回值 = " + TraceBuilder.print(dp[n][goal]));
+        return dp[n][goal]; // 从状态表中读取 dp[n][goal]，这就是要求的子问题答案。
+    }

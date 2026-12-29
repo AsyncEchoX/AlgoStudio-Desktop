@@ -3,13 +3,13 @@ public:
     bool searchMatrix(vector<vector<int>>& a, int target) { // @5
         int m = int(a.size()), n = m == 0 ? 0 : int(a[0].size()); // @6
         for (int r = 0; r < m; r++) { // @7
-            int lo = 0, hi = n - 1; // @8
-            while (lo <= hi) { // @9
+            int lo = 0, hi = n; // @8
+            while (lo < hi) { // @9
                 int mid = lo + (hi - lo) / 2; // @10
                 if (a[r][mid] < target) { // @11
                     lo = mid + 1; // @12
                 } else if (a[r][mid] > target) { // @13
-                    hi = mid - 1; // @14
+                    hi = mid; // @14
                 } else { // @15
                     return true; // @16
                 }

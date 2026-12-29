@@ -1,0 +1,82 @@
+name=UTF-8 编码验证 · 待接收字节计数
+topics=技巧
+scene=分别给出缺少最后一个字节和跟随字节前缀错误的输入，比较失败出现在读入时还是结束时。
+format=一行输入十进制字节值，空序列写 []。检查组的前缀和长度是否正确，返回布尔值。
+pre=三字节序列的开头有三个连续的 1，后面还需要两个以 10 开头的字节。读到输入末尾时应恰好收齐。
+idea=维护当前字符还缺多少个以 10 开头的字节。当缺口为零时根据首字节的高位确定新长度，否则只接受正确的后续字节并把缺口减一。
+proof=计数为零表示已读部分恰好完整。计数大于零表示已有合法首字节，且只需指定数量的后续字节。全程合法且末尾没有缺口，就能完整分组。
+vars=value 是当前字节，needed 表示还需读取的续字节数。读完 bytesIn 时仍有缺口就说明最后一组不完整。
+invariant=计数为零表示已读部分恰好完整。
+time=O(n)。每个字节只被读取一次。
+space=O(1)。只记录当前还缺几个后续字节。
+boundary=输入至多 64 项，每项在 0 到 255 之间。按本题要求只验证字节结构，不检查过长编码、代理项或 Unicode 码点范围。
+mistakes=不能把以 10 开头的字节当作新首字节。最后还要检查缺口是否归零，防止放过截断的多字节组。
+pitch=我用一个计数器说明还需要几个后续字节。读到新字符先确定长度，未收齐时只接受指定的高位模式，末尾必须正好收齐。
+template=public boolean validUtf8(int[] bytesIn) {\n    int needed = 0;\n    for (int value : bytesIn) {\n        if (needed > 0) {\n            if (value >> 6 != 2) {\n                return false;\n            }\n            needed -= 1;\n            continue;\n        }\n        if (value >> 7 == 0) {\n            continue;\n        }\n        if (value >> 5 == 6) {\n            needed = 1;\n            continue;\n        }\n        if (value >> 4 == 14) {\n            needed = 2;\n            continue;\n        }\n        if (value >> 3 == 30) {\n            needed = 3;\n            continue;\n        }\n        return false;\n    }\n    return needed == 0;\n}
+lc=393
+slug=utf-8-validation
+difficulty=2
+case=197 130 1 => true
+case=235 140 4 => false
+case=0 => true
+case=255 => false
+case=128 => false
+case=240 162 138 147 => true
+case=226 130 => false
+case=248 128 128 128 128 => false
+case=192 128 => true
+case=[] => true
+case=127 194 128 224 160 128 => true
+run=int[] bytesIn = in.ints(); in.check(0 <= bytesIn.length && bytesIn.length <= 64, "bytesIn 长度应在 0 到 64 之间。"); for (int item : bytesIn) {     in.check(0 <= item && item <= 255, "bytesIn 每个值应在 0 至 255 之间。"); } return s.validUtf8(bytesIn);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean validUtf8(int[] bytesIn) { // 待接收字节计数。维护当前字符还缺多少个以 10 开头的字节。当缺口为零时根据首字节的高位确定新长度，否则只接受正确的后续字节并把缺口减一。
+        //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).show().quiz("开始时 bytesIn 的长度是多少？", bytesIn.length, "先从输入确认 bytesIn 的范围，首个下标为 0。").step(START, "待接收字节计数。维护当前字符还缺多少个以 10 开头的字节。当缺口为零时根据首字节的高位确定新长度，否则只接受正确的后续字节并把缺口减一。");
+        int needed = 0; // 令 needed 取值 0。
+        //> __view.begin("needed").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).show().step(UPDATE_VARIABLE, "令 needed 取值 0。" + "  " + "needed = " + TraceBuilder.print(needed));
+        for (int value : bytesIn) { // 依次读取 bytesIn 中的元素，当前元素记为 value。
+        //> __view.begin("").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().step(READ, "依次读取 bytesIn 中的元素，当前元素记为 value。" + "  " + "value = " + TraceBuilder.print(value));
+            //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", needed > 0, "判断 needed > 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 needed > 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(needed > 0));
+            if (needed > 0) { // 判断 needed > 0 是否成立，决定是否进入这个分支。
+                //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value >> 6 != 2, "若 value 右移 6 不等于 2，则返回假。").step(COMPARE, "若 value 右移 6 不等于 2，则返回假。" + "  " + "条件 = " + TraceBuilder.print(value >> 6 != 2));
+                if (value >> 6 != 2) { // 若 value 右移 6 不等于 2，则返回假。
+                    //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().step(RETURN_FUNCTION, "value 右移 6 不等于 2，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                    return false; // value 右移 6 不等于 2，直接返回假，不再执行后面的步骤。
+                }
+                needed -= 1; // 将 needed 减少 1。
+                //> __view.begin("needed").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().quiz("这一步 needed 的值是多少？", needed, "将 needed 减少 1。").step(UPDATE_VARIABLE, "将 needed 减少 1。" + "  " + "needed = " + TraceBuilder.print(needed));
+                //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value >> 7 == 0, "若 value 右移 7 等于 0，则跳过本轮剩余操作。").step(COMPARE, "若 value 右移 7 等于 0，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(value >> 7 == 0));
+            if (value >> 7 == 0) { // 若 value 右移 7 等于 0，则跳过本轮剩余操作。
+                //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().step(PRUNE, "value 右移 7 等于 0，从下一轮继续，不处理本轮余下的语句。");
+                continue; // value 右移 7 等于 0，从下一轮继续，不处理本轮余下的语句。
+            }
+            //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value >> 5 == 6, "若 value 右移 5 等于 6，则令 needed = 1。").step(COMPARE, "若 value 右移 5 等于 6，则令 needed = 1。" + "  " + "条件 = " + TraceBuilder.print(value >> 5 == 6));
+            if (value >> 5 == 6) { // 若 value 右移 5 等于 6，则令 needed = 1。
+                needed = 1; // 令 needed 取值 1。
+                //> __view.begin("needed").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().step(UPDATE_VARIABLE, "令 needed 取值 1。" + "  " + "needed = " + TraceBuilder.print(needed));
+                //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value >> 4 == 14, "若 value 右移 4 等于 14，则令 needed = 2。").step(COMPARE, "若 value 右移 4 等于 14，则令 needed = 2。" + "  " + "条件 = " + TraceBuilder.print(value >> 4 == 14));
+            if (value >> 4 == 14) { // 若 value 右移 4 等于 14，则令 needed = 2。
+                needed = 2; // 令 needed 取值 2。
+                //> __view.begin("needed").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().step(UPDATE_VARIABLE, "令 needed 取值 2。" + "  " + "needed = " + TraceBuilder.print(needed));
+                //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value >> 3 == 30, "若 value 右移 3 等于 30，则令 needed = 3。").step(COMPARE, "若 value 右移 3 等于 30，则令 needed = 3。" + "  " + "条件 = " + TraceBuilder.print(value >> 3 == 30));
+            if (value >> 3 == 30) { // 若 value 右移 3 等于 30，则令 needed = 3。
+                needed = 3; // 令 needed 取值 3。
+                //> __view.begin("needed").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().step(UPDATE_VARIABLE, "令 needed 取值 3。" + "  " + "needed = " + TraceBuilder.print(needed));
+                //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).scalar("value", value).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // 本次调用的结果是假，将它交给调用方。
+        }
+        //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).scalar("needed", needed).show().step(RETURN_FUNCTION, "返回判断结果，needed 等于 0 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(needed == 0));
+        return needed == 0; // 返回判断结果，needed 等于 0 时为真，否则为假。
+    }

@@ -1,0 +1,55 @@
+name=可被三整除的最大和 · 按模三余数动态规划
+topics=贪心
+scene=给每个余数标出当前最佳和，加入一个新值后查看哪个余数首次变得可达。
+format=输入一行正整数数组，输出可被 3 整除的最大子集和，不要求元素连续。
+pre=任何部分和按除以 3 的余数都只落在三类中。加入新数时，从旧的余数和新数计算新的余数。
+idea=对每种余数记录前缀可得到的最大和。读到新数时保留旧状态表示跳过，再从每个可达余数尝试加入该数。
+proof=相同余数下较小的和不可能在后续变得更优，给它们加上相同的后缀只会保持原差距。因此每个余数保留最大值即可。
+vars=dp 按除三余数保存最大可达和，r 是旧余数，pos 是加入 x 后的新余数，following 记录下一轮选择。
+invariant=相同余数下较小的和不可能在后续变得更优，给它们加上相同的后缀只会保持原差距。
+time=O(n)。每个数字只更新三个状态。
+space=O(1)。两组长度为三的数组。
+boundary=最多 64 个正整数，每项不超过 10000。可保留全部元素，也可取空集。所有输入均为正数是贪心策略的前提。
+mistakes=未达到的余数不能初始化为零，只有空集的余数 0 初始可达。转移要从旧表读取防止重复使用当前数字。
+pitch=相同余数的两个前缀将来可以接同样的数字，所以只保留更大的和。每轮从旧的三个状态转移，保证一个数不会重复使用。
+template=public int maxSumDivThree(int[] nums) {\n    int[] dp = new int[]{0, -1, -1};\n    for (int x : nums) {\n        int[] following = dp.clone();\n        for (int r = 0; r < 3; ++r) {\n            if (dp[r] < 0) {\n                continue;\n            }\n            int value = dp[r] + x;\n            int pos = value % 3;\n            following[pos] = Math.max(following[pos], value);\n        }\n        dp = following;\n    }\n    return dp[0];\n}
+lc=1262
+slug=greatest-sum-divisible-by-three
+difficulty=2
+case=3 6 5 1 8 => 18
+case=4 => 0
+case=1 2 3 4 4 => 12
+case=2 2 2 2 => 6
+case=3 6 9 => 18
+case=[] => 0
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(1 <= item && item <= 10000, "nums 每个值应在 1 至 10000 之间。"); } return s.maxSumDivThree(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxSumDivThree(int[] nums) { // 按模三余数动态规划。对每种余数记录前缀可得到的最大和。读到新数时保留旧状态表示跳过，再从每个可达余数尝试加入该数。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "按模三余数动态规划。对每种余数记录前缀可得到的最大和。读到新数时保留旧状态表示跳过，再从每个可达余数尝试加入该数。");
+        int[] dp = new int[]{0, -1, -1}; // 用 [0, -1, -1] 作为 dp 的初始内容。
+        //> __view.begin("dp").lane("nums", ARRAY, nums).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "用 [0, -1, -1] 作为 dp 的初始内容。");
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums).lane("dp", DP, dp).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            int[] following = dp.clone(); // 准备 following，保存后续步骤需要的中间状态。
+            //> __view.begin("following").lane("nums", ARRAY, nums).lane("dp", DP, dp).scalar("x", x).lane("following", ARRAY, following).show().step(UPDATE_VARIABLE, "准备 following，保存后续步骤需要的中间状态。");
+            for (int r = 0; r < 3; ++r) { // r 从 0 开始逐一递增，取值范围是 [0, 3)。
+            //> __view.begin("").lane("nums", ARRAY, nums, "r", r).lane("dp", DP, dp).scalar("x", x).lane("following", ARRAY, following).scalar("r", r).show().step(READ, "r 从 0 开始逐一递增，取值范围是 [0, 3)。" + "  " + "r = " + TraceBuilder.print(r));
+                //< __view.begin("").lane("nums", ARRAY, nums, "r", r).lane("dp", DP, dp, "r", r).scalar("x", x).lane("following", ARRAY, following).scalar("r", r).show().quiz("当前条件成立吗？（是/否）", dp[r] < 0, "若 dp[r] < 0，则跳过本轮剩余操作。").step(COMPARE, "若 dp[r] < 0，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(dp[r] < 0));
+                if (dp[r] < 0) { // 若 dp[r] < 0，则跳过本轮剩余操作。
+                    //< __view.begin("").lane("nums", ARRAY, nums, "r", r).lane("dp", DP, dp).scalar("x", x).lane("following", ARRAY, following).scalar("r", r).show().step(PRUNE, "dp[r] < 0，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // dp[r] < 0，从下一轮继续，不处理本轮余下的语句。
+                }
+                int value = dp[r] + x; // 用 dp[r]+x 计算新的 value。
+                //> __view.begin("value").lane("nums", ARRAY, nums, "r", r).lane("dp", DP, dp, "r", r).scalar("x", x).lane("following", ARRAY, following).scalar("r", r).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "用 dp[r]+x 计算新的 value。").step(UPDATE_VARIABLE, "用 dp[r]+x 计算新的 value。" + "  " + "value = " + TraceBuilder.print(value));
+                int pos = value % 3; // 求 value 除以 3 的余数，存入 pos。
+                //> __view.begin("pos").lane("nums", ARRAY, nums, "r", r, "pos", pos).lane("dp", DP, dp).scalar("x", x).lane("following", ARRAY, following).scalar("r", r).scalar("value", value).scalar("pos", pos).show().step(MOVE_POINTER, "求 value 除以 3 的余数，存入 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+                following[pos] = Math.max(following[pos], value); // 将 following[pos] 与 value 比较，让 following[pos] 保留较大值。
+                //> __view.begin("following").lane("nums", ARRAY, nums, "r", r, "pos", pos).lane("dp", DP, dp).scalar("x", x).lane("following", ARRAY, following, "pos", pos).scalar("r", r).scalar("value", value).scalar("pos", pos).show().quiz("这一步 following[pos] 会变成多少？", following[pos], "将 following[pos] 与 value 比较，让 following[pos] 保留较大值。").step(WRITE, "将 following[pos] 与 value 比较，让 following[pos] 保留较大值。" + "  " + "following[pos] = " + TraceBuilder.print(following[pos]));
+            }
+            dp = following; // 将 following 存入 dp。
+            //> __view.begin("dp").lane("nums", ARRAY, nums).lane("dp", DP, dp).scalar("x", x).lane("following", ARRAY, following).show().step(UPDATE_VARIABLE, "将 following 存入 dp。");
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("dp", DP, dp, "0", 0).show().step(RETURN_FUNCTION, "从状态表中读取 dp[0]，这就是要求的子问题答案。" + "  " + "返回值 = " + TraceBuilder.print(dp[0]));
+        return dp[0]; // 从状态表中读取 dp[0]，这就是要求的子问题答案。
+    }

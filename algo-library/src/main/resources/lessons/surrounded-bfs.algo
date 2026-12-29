@@ -1,0 +1,91 @@
+name=被围绕的区域 · 边界多源广度优先搜索
+topics=图论
+scene=画一块只通过狭窄通道连接边界的区域，观察安全标记能否沿通道走到内部。
+format=输入一行由空格分开的各行文本。按行输出处理后的棋盘，空棋盘写 []。
+pre=贴着边界的 O 可以沿四个方向保住同一连通块。把边界上所有起点一起放进队列，再向内部扩散。
+idea=从边缘所有的 O 同时出发，把能抵达的 O 标成临时安全状态。搜索结束后，仍为 O 的格子必然被包围，安全格再恢复成 O。
+proof=一个区域只要和某个边缘格连通就应保留。多源搜索恰好覆盖这些区域的并集，未被访问的区域与所有边缘隔绝。
+vars=queue 从边界安全格出发，idValue 还原当前坐标，r 与 c 试探相邻格，board 标出已连通的区域。
+invariant=一个区域只要和某个边缘格连通就应保留。
+time=O(mn)。每个格子至多进出队一次。
+space=O(mn)。最坏队列包含大量边界连通格。
+boundary=棋盘最多 8 行 8 列，每行宽度一致。只允许上下左右连接，斜对角接触不构成连通。
+mistakes=在入队时立即标记，避免同一格被不同方向反复入队。斜对角位置不能作为相邻格。
+pitch=我从所有边界开口反向找一定不会被围住的格子。凡是能连到边界的都会被访问，最后只翻转其余的开放格。
+template=public List<String> solve(char[][] board) {\n    List<String> ans = new ArrayList<>();\n    if (board.length == 0) {\n        return ans;\n    }\n    int m = board.length;\n    int n = board[0].length;\n    Deque<Integer> queue = new ArrayDeque<>();\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            if ((i == 0 || j == 0 || i == m - 1 || j == n - 1) && board[i][j] == 'O') {\n                board[i][j] = '#';\n                queue.addLast(i * n + j);\n            }\n        }\n    }\n    int[] step = new int[]{-1, 0, 1, 0, -1};\n    while (queue.size() > 0) {\n        int idValue = queue.getFirst();\n        queue.removeFirst();\n        for (int d = 0; d < 4; ++d) {\n            int r = idValue / n + step[d];\n            int c = idValue % n + step[d + 1];\n            if ((0 <= r && r < m) && (0 <= c && c < n) && board[r][c] == 'O') {\n                board[r][c] = '#';\n                queue.addLast(r * n + c);\n            }\n        }\n    }\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            board[i][j] = board[i][j] == '#' ? 'O' : 'X';\n        }\n        ans.add(new String(board[i]));\n    }\n    return ans;\n}
+lc=130
+slug=surrounded-regions
+difficulty=2
+case=XXXX XOOX XXOX XOXX => [XXXX, XXXX, XXXX, XOXX]
+case=X => [X]
+case=OO OO => [OO, OO]
+case=XXX XOX XXX => [XXX, XXX, XXX]
+case=[] => []
+case=OXX XOX XXO => [OXX, XXX, XXO]
+run=char[][] board = in.chars(); in.check(board.length <= 8, "棋盘最多 8 行。"); for (char[] rowIn : board) {     in.check(1 <= rowIn.length && rowIn.length <= 8, "棋盘最多 8 列。");     for (char valueIn : rowIn) {         in.check(valueIn == 'X' || valueIn == 'O', "只能用 X 和 O 表示棋盘。");     } } return s.solve(board);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> solve(char[][] board) { // 边界多源广度优先搜索。从边缘所有的 O 同时出发，把能抵达的 O 标成临时安全状态。搜索结束后，仍为 O 的格子必然被包围，安全格再恢复成 O。
+        //< __view.begin("").grid("board", board).show().quiz("开始时 board 有多少行？", board.length, "先从输入确认 board 的范围，首个下标为 0。").step(START, "边界多源广度优先搜索。从边缘所有的 O 同时出发，把能抵达的 O 标成临时安全状态。搜索结束后，仍为 O 的格子必然被包围，安全格再恢复成 O。");
+        List<String> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").grid("board", board).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        //< __view.begin("").grid("board", board).lane("ans", RESULT, ans).show().quiz("当前条件成立吗？（是/否）", board.length == 0, "若 board 为空，则返回 ans。").step(COMPARE, "若 board 为空，则返回 ans。" + "  " + "条件 = " + TraceBuilder.print(board.length == 0));
+        if (board.length == 0) { // 若 board 为空，则返回 ans。
+            //< __view.begin("").grid("board", board).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "board 为空，直接返回 ans，不再执行后面的步骤。");
+            return ans; // board 为空，直接返回 ans，不再执行后面的步骤。
+        }
+        int m = board.length; // 记录矩阵的行数 m，用它限制纵向下标。
+        //> __view.begin("m").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "记录矩阵的行数 m，用它限制纵向下标。").step(UPDATE_VARIABLE, "记录矩阵的行数 m，用它限制纵向下标。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = board[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        Deque<Integer> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        for (int i = 0; i < m; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, m)。
+        //> __view.begin("").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, m)。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = 0; j < n; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, n)。
+            //> __view.begin("").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).scalar("i", i).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").grid("board", board, i, j).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", (i == 0 || j == 0 || i == m - 1 || j == n - 1) && board[i][j] == 'O', "条件成立时，令 board[i][j] = “#”。").step(COMPARE, "条件成立时，令 board[i][j] = “#”。" + "  " + "条件 = " + TraceBuilder.print((i == 0 || j == 0 || i == m - 1 || j == n - 1) && board[i][j] == 'O'));
+                if ((i == 0 || j == 0 || i == m - 1 || j == n - 1) && board[i][j] == 'O') { // 条件成立时，令 board[i][j] = “#”。
+                    board[i][j] = '#'; // 将 “#” 写入 board[i][j]，只改动这个位置。
+                    //> __view.begin("board").grid("board", board, i, j).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).scalar("i", i).scalar("j", j).show().step(WRITE, "将 “#” 写入 board[i][j]，只改动这个位置。" + "  " + "board[i][j] = " + TraceBuilder.print(board[i][j]));
+                    queue.addLast(i * n + j); // 把 i×n+j 放到 queue 队尾，等待后续处理。
+                    //> __view.begin("queue").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).scalar("i", i).scalar("j", j).show().step(ENQUEUE, "把 i×n+j 放到 queue 队尾，等待后续处理。");
+                }
+            }
+        }
+        int[] step = new int[]{-1, 0, 1, 0, -1}; // 准备 step，保存后续步骤需要的中间状态。
+        //> __view.begin("step").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).lane("step", ARRAY, step).show().step(UPDATE_VARIABLE, "准备 step，保存后续步骤需要的中间状态。");
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).lane("step", ARRAY, step).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+            int idValue = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 idValue。
+            //> __view.begin("idValue").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("idValue", idValue).show().quiz("这一步 idValue 的值是多少？", idValue, "读取 queue[0]，把这个位置的值保存到 idValue。").step(UPDATE_VARIABLE, "读取 queue[0]，把这个位置的值保存到 idValue。" + "  " + "idValue = " + TraceBuilder.print(idValue));
+            queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+            //> __view.begin("queue").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("idValue", idValue).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+            for (int d = 0; d < 4; ++d) { // d 从 0 开始逐一递增，取值范围是 [0, 4)。
+            //> __view.begin("").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("idValue", idValue).scalar("d", d).show().step(READ, "d 从 0 开始逐一递增，取值范围是 [0, 4)。" + "  " + "d = " + TraceBuilder.print(d));
+                int r = idValue / n + step[d]; // 用 idValue 整除 n+step[d] 计算新的 r。
+                //> __view.begin("r").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).lane("step", ARRAY, step, "d", d).scalar("idValue", idValue).scalar("d", d).scalar("r", r).show().quiz("这一步 r 的值是多少？", r, "用 idValue 整除 n+step[d] 计算新的 r。").step(UPDATE_VARIABLE, "用 idValue 整除 n+step[d] 计算新的 r。" + "  " + "r = " + TraceBuilder.print(r));
+                int c = idValue % n + step[d + 1]; // 用 idValue mod n+step[d+1] 计算新的 c。
+                //> __view.begin("c").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).lane("step", ARRAY, step, "d + 1", d + 1).scalar("idValue", idValue).scalar("d", d).scalar("r", r).scalar("c", c).show().quiz("这一步 c 的值是多少？", c, "用 idValue mod n+step[d+1] 计算新的 c。").step(UPDATE_VARIABLE, "用 idValue mod n+step[d+1] 计算新的 c。" + "  " + "c = " + TraceBuilder.print(c));
+                //< __view.begin("").grid("board", board, r, c).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("idValue", idValue).scalar("d", d).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", (0 <= r && r < m) && (0 <= c && c < n) && board[r][c] == 'O', "条件成立时，令 board[r][c] = “#”。").step(COMPARE, "条件成立时，令 board[r][c] = “#”。" + "  " + "条件 = " + TraceBuilder.print((0 <= r && r < m) && (0 <= c && c < n) && board[r][c] == 'O'));
+                if ((0 <= r && r < m) && (0 <= c && c < n) && board[r][c] == 'O') { // 条件成立时，令 board[r][c] = “#”。
+                    board[r][c] = '#'; // 这个格子可由边界到达。
+                    //> __view.begin("board").grid("board", board, r, c).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("idValue", idValue).scalar("d", d).scalar("r", r).scalar("c", c).show().step(WRITE, "这个格子可由边界到达。" + "  " + "board[r][c] = " + TraceBuilder.print(board[r][c]));
+                    queue.addLast(r * n + c); // 把 r×n+c 放到 queue 队尾，等待后续处理。
+                    //> __view.begin("queue").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("idValue", idValue).scalar("d", d).scalar("r", r).scalar("c", c).show().step(ENQUEUE, "把 r×n+c 放到 queue 队尾，等待后续处理。");
+                }
+            }
+        }
+        for (int i = 0; i < m; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, m)。
+        //> __view.begin("").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, m)。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = 0; j < n; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, n)。
+            //> __view.begin("").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("i", i).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "j = " + TraceBuilder.print(j));
+                board[i][j] = board[i][j] == '#' ? 'O' : 'X'; // 若 board[i][j] 等于 “#”，board[i][j] 取 “O”，否则取 “X”。
+                //> __view.begin("board").grid("board", board, i, j, i, j).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("i", i).scalar("j", j).show().step(WRITE, "若 board[i][j] 等于 “#”，board[i][j] 取 “O”，否则取 “X”。" + "  " + "board[i][j] = " + TraceBuilder.print(board[i][j]));
+            }
+            ans.add(new String(board[i])); // 将 board[i] 拼接成的字符串追加到结果 ans 的末尾。
+            //> __view.begin("ans").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).lane("step", ARRAY, step).scalar("i", i).show().step(WRITE, "将 board[i] 拼接成的字符串追加到结果 ans 的末尾。");
+        }
+        //< __view.begin("").grid("board", board).lane("ans", RESULT, ans).scalar("m", m).scalar("n", n).lane("queue", QUEUE, queue).lane("step", ARRAY, step).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

@@ -1,0 +1,75 @@
+name=去除重复字母 · 剩余计数与单调栈
+topics=栈队列与堆,字符串
+scene=找出一个比新字符大却不能出栈的旧字符，检查它在后面还有没有机会出现。
+format=输入一行小写字母，输出字典序最小的不重复子序列。空串用 "" 表示。
+pre=从候选序列里弹出一个字母前，要确认后面还有它的副本。以 bcabc 为例，读到 a 时 b 和 c 都会再出现。
+idea=先统计每个字母还会出现多少次。新字母到来时，依次撤销栈顶中比它大且以后仍能补回的字母，已入栈的字母不重复加入。
+proof=能补回的较大栈顶换到更小字母之后，可以严格减小字典序。若栈顶已是最后一次出现，移除它就不再可行。
+vars=remaining 记录后面还会出现多少次，used 标记已入选的字母，last 是判断能否弹出的栈顶。
+invariant=能补回的较大栈顶换到更小字母之后，可以严格减小字典序。
+time=O(n)。每次压栈对应至多一次弹栈。
+space=O(Σ)。字母表大小为 26。
+boundary=输入最多 60 个小写英文字母。结果必须是原串子序列，不能跳过仅出现一次的字符。
+mistakes=跳过已使用字符之前也要减少剩余计数。弹出字符时必须同步清除使用标记。
+pitch=我只在将来还有副本时才撤销一个较大的末尾字符。这样能优先缩小字典序，同时保留每个必要字母至少一次。
+template=public String removeDuplicateLetters(String text) {\n    int[] remaining = new int[26];\n    boolean[] used = new boolean[26];\n    for (char ch : text.toCharArray()) {\n        remaining[ch - 'a'] += 1;\n    }\n    StringBuilder stack = new StringBuilder();\n    for (char ch : text.toCharArray()) {\n        int idx = ch - 'a';\n        remaining[idx] -= 1;\n        if (used[idx]) {\n            continue;\n        }\n        while (stack.length() > 0) {\n            char last = stack.charAt(stack.length() - 1);\n            boolean stopPopping = last <= ch || remaining[last - 'a'] == 0;\n            if (stopPopping) {\n                break;\n            }\n            stack.deleteCharAt(stack.length() - 1);\n            used[last - 'a'] = false;\n        }\n        stack.append(ch);\n        used[idx] = true;\n    }\n    return stack.toString();\n}
+lc=316
+slug=remove-duplicate-letters
+difficulty=2
+case=cbacdcbc => acdb
+case=bcabc => abc
+case=aa => a
+case=abcd => abcd
+case=bbcaac => bac
+case="" => ""
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 60, "text 长度应在 0 到 60 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.removeDuplicateLetters(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String removeDuplicateLetters(String text) { // 剩余计数与单调栈。先统计每个字母还会出现多少次。新字母到来时，依次撤销栈顶中比它大且以后仍能补回的字母，已入栈的字母不重复加入。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "剩余计数与单调栈。先统计每个字母还会出现多少次。新字母到来时，依次撤销栈顶中比它大且以后仍能补回的字母，已入栈的字母不重复加入。");
+        int[] remaining = new int[26]; // 为 remaining 分配 26 个位置，初值均为 0。
+        //> __view.begin("remaining").lane("text", STRING, text).lane("remaining", ARRAY, remaining).show().step(UPDATE_VARIABLE, "为 remaining 分配 26 个位置，初值均为 0。");
+        boolean[] used = new boolean[26]; // 为 used 分配 26 个位置，初值均为假。
+        //> __view.begin("used").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used).show().step(UPDATE_VARIABLE, "为 used 分配 26 个位置，初值均为假。");
+        for (char ch : text.toCharArray()) { // 依次读取 text 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used).scalar("ch", ch).show().step(READ, "依次读取 text 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            remaining[ch - 'a'] += 1; // 把 remaining[ch 的编码-“a” 的编码] 的计数加 1。
+            //> __view.begin("remaining").lane("text", STRING, text).lane("remaining", ARRAY, remaining, "ch - 'a'", ch - 'a').lane("used", ARRAY, used).scalar("ch", ch).show().quiz("这一步 remaining[ch - 'a'] 会变成多少？", remaining[ch - 'a'], "把 remaining[ch 的编码-“a” 的编码] 的计数加 1。").step(WRITE, "把 remaining[ch 的编码-“a” 的编码] 的计数加 1。" + "  " + "remaining[ch - 'a'] = " + TraceBuilder.print(remaining[ch - 'a']));
+        }
+        StringBuilder stack = new StringBuilder(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        for (char ch : text.toCharArray()) { // 依次读取 text 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used).lane("stack", STACK, stack).scalar("ch", ch).show().step(READ, "依次读取 text 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            int idx = ch - 'a'; // 用 ch 的编码-“a” 的编码计算新的 idx。
+            //> __view.begin("idx").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used).lane("stack", STACK, stack).scalar("ch", ch).scalar("idx", idx).show().step(MOVE_POINTER, "用 ch 的编码-“a” 的编码计算新的 idx。" + "  " + "idx = " + TraceBuilder.print(idx));
+            remaining[idx] -= 1; // 把 remaining[idx] 的计数减 1。
+            //> __view.begin("remaining").lane("text", STRING, text).lane("remaining", ARRAY, remaining, "idx", idx).lane("used", ARRAY, used).lane("stack", STACK, stack).scalar("ch", ch).scalar("idx", idx).show().quiz("这一步 remaining[idx] 会变成多少？", remaining[idx], "把 remaining[idx] 的计数减 1。").step(WRITE, "把 remaining[idx] 的计数减 1。" + "  " + "remaining[idx] = " + TraceBuilder.print(remaining[idx]));
+            //< __view.begin("").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used, "idx", idx).lane("stack", STACK, stack).scalar("ch", ch).scalar("idx", idx).show().quiz("当前条件成立吗？（是/否）", used[idx], "若 used[idx] 为真，则跳过本轮剩余操作。").step(COMPARE, "若 used[idx] 为真，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(used[idx]));
+            if (used[idx]) { // 若 used[idx] 为真，则跳过本轮剩余操作。
+                //< __view.begin("").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used).lane("stack", STACK, stack).scalar("ch", ch).scalar("idx", idx).show().step(PRUNE, "used[idx] 为真，从下一轮继续，不处理本轮余下的语句。");
+                continue; // used[idx] 为真，从下一轮继续，不处理本轮余下的语句。
+            }
+            while (stack.length() > 0) { // 只要 stack 非空，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used).lane("stack", STACK, stack).scalar("ch", ch).scalar("idx", idx).show().step(ENTER_LOOP, "只要 stack 非空，就继续循环。每轮开始前重新判断。");
+                char last = stack.charAt(stack.length() - 1); // 读取 stack[stack 的长度-1]，把这个位置的值保存到 last。
+                //> __view.begin("last").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used).lane("stack", STACK, stack).scalar("ch", ch).scalar("idx", idx).scalar("last", last).show().step(UPDATE_VARIABLE, "读取 stack[stack 的长度-1]，把这个位置的值保存到 last。" + "  " + "last = " + TraceBuilder.print(last));
+                boolean stopPopping = last <= ch || remaining[last - 'a'] == 0; // 栈顶不大于当前字符，或者它已无后续副本，都必须保留。
+                //> __view.begin("stopPopping").lane("text", STRING, text).lane("remaining", ARRAY, remaining, "last - 'a'", last - 'a').lane("used", ARRAY, used).lane("stack", STACK, stack).scalar("ch", ch).scalar("idx", idx).scalar("last", last).scalar("stopPopping", stopPopping).show().quiz("这一步 stopPopping 成立吗？（是/否）", stopPopping, "栈顶不大于当前字符，或者它已无后续副本，都必须保留。").step(UPDATE_VARIABLE, "栈顶不大于当前字符，或者它已无后续副本，都必须保留。" + "  " + "stopPopping = " + TraceBuilder.print(stopPopping));
+                //< __view.begin("").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used).lane("stack", STACK, stack).scalar("ch", ch).scalar("idx", idx).scalar("last", last).scalar("stopPopping", stopPopping).show().quiz("当前条件成立吗？（是/否）", stopPopping, "若 stopPopping 为真，则结束当前循环。").step(COMPARE, "若 stopPopping 为真，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(stopPopping));
+                if (stopPopping) { // 若 stopPopping 为真，则结束当前循环。
+                    //< __view.begin("").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used).lane("stack", STACK, stack).scalar("ch", ch).scalar("idx", idx).scalar("last", last).scalar("stopPopping", stopPopping).show().step(PRUNE, "stopPopping 为真，结束最内层循环。");
+                    break; // stopPopping 为真，结束最内层循环。
+                }
+                stack.deleteCharAt(stack.length() - 1); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                //> __view.begin("stack").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used).lane("stack", STACK, stack).scalar("ch", ch).scalar("idx", idx).scalar("last", last).scalar("stopPopping", stopPopping).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+                used[last - 'a'] = false; // 以后仍可以把它重新选回来。
+                //> __view.begin("used").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used, "last - 'a'", last - 'a').lane("stack", STACK, stack).scalar("ch", ch).scalar("idx", idx).scalar("last", last).scalar("stopPopping", stopPopping).show().quiz("更新后 used[last - 'a'] 成立吗？（是/否）", used[last - 'a'], "以后仍可以把它重新选回来。").step(WRITE, "以后仍可以把它重新选回来。" + "  " + "used[last - 'a'] = " + TraceBuilder.print(used[last - 'a']));
+            }
+            stack.append(ch); // 把 ch 压到 stack 末端，保留之前的元素。
+            //> __view.begin("stack").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used).lane("stack", STACK, stack).scalar("ch", ch).scalar("idx", idx).show().step(PUSH, "把 ch 压到 stack 末端，保留之前的元素。");
+            used[idx] = true; // 将 used[idx] 设为真，标记该位置已被使用。
+            //> __view.begin("used").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used, "idx", idx).lane("stack", STACK, stack).scalar("ch", ch).scalar("idx", idx).show().quiz("更新后 used[idx] 成立吗？（是/否）", used[idx], "将 used[idx] 设为真，标记该位置已被使用。").step(WRITE, "将 used[idx] 设为真，标记该位置已被使用。" + "  " + "used[idx] = " + TraceBuilder.print(used[idx]));
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("remaining", ARRAY, remaining).lane("used", ARRAY, used).lane("stack", STACK, stack).show().step(RETURN_FUNCTION, "本次调用的结果是 stack 拼接成的字符串，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(stack.toString()));
+        return stack.toString(); // 本次调用的结果是 stack 拼接成的字符串，将它交给调用方。
+    }

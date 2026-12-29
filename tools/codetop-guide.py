@@ -35,7 +35,9 @@ def method_line(lesson, name):
 def guide():
     source = (MAIN / "java/cn/algostudio/library/CodeTop.java").read_text("utf-8")
     stamp = re.search(r'public static final String DATE\s*=\s*"([0-9-]+)"', source)[1]
-    questions = list(table("codetop100.tsv"))
+    questions = [row for file in ("codetop100.tsv", "codetop101-300.tsv", "codetop301-500.tsv") for row in table(file)]
+    problems = (MAIN / "java/cn/algostudio/library/Problem.java").read_text("utf-8")
+    codes = dict(re.findall(r'case "([a-z0-9-]+)" -> "(LCR [0-9]+|面试题 [0-9.]+)";', problems))
     articles = {lesson: "https://programmercarl.com" + quote(path, safe="/#")
                 for lesson, kind, title, path in table("tutorials.tsv") if kind == "PROBLEM"}
     methods = defaultdict(list)
@@ -44,7 +46,7 @@ def guide():
     difficulty = Counter()
     for rank, identifier, name in table("solutions.tsv"):
         methods[rank].append((identifier, name))
-    if len(questions) != 100 or len(methods) != 100:
+    if [int(q[0]) for q in questions] != list(range(1, 501)) or len(methods) != 500:
         raise ValueError("Expected a complete CodeTop snapshot")
     for row in questions:
         categories[row[7]].append(row)
@@ -52,17 +54,17 @@ def guide():
     order = sorted(categories, key=lambda name: -len(categories[name]))
     count = sum(map(len, methods.values()))
     out = [
-        "# CodeTop 前 100 · 按最优解分类",
+        "# CodeTop 前 500 · 按最优解分类",
         "",
-        "[按出现次数查看完整排名](../ALGORITHM_COVERAGE.md#codetop-100)　·　[图文指南](../USER_GUIDE.md)　·　[下载桌面版和练习包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/latest)",
+        "[按出现次数查看完整排名](../ALGORITHM_COVERAGE.md#codetop-500)　·　[图文指南](../USER_GUIDE.md)　·　[离线题库和样例](QUESTIONS.md)",
         "",
         f"**{len(categories)} 个分类 · {count} 种解法**　" + "、".join(f"{levels[i]} {difficulty[i]} 题" for i in levels) + "。",
         "",
-        f"题目来自 [CodeTop](https://codetop.cc/) {stamp} 默认总榜。CT 后为名次，“次”对应当天的频度。类别按题量排列，组内保留原排名。标有“新增”的题是这次补齐的 {sum(int(q[8]) for q in questions)} 题。应用题名与榜单有措辞差异时列出原名。",
+        f"题目来自 [CodeTop](https://codetop.cc/) {stamp} 默认总榜。CT 后为名次，“次”对应当天的频度。类别按题量排列，组内保留原排名。“原新增”沿用前 100 的历史分组，共 {sum(int(q[8]) for q in questions)} 题。应用题名与榜单有措辞差异时列出原名。",
         "",
         "每题按收录方法的时间和辅助空间选一个最优解，同阶时标记一个推荐方法。下方列出选择理由及其他思路。Java、C++ 和 Python 链接指向带教学标记的源文件。可独立运行的版本在练习包和应用的导出菜单中。",
         "",
-        "在应用中按 Ctrl+F 搜 `ct20` 可定位到第 20 名，搜 `68次` 可一次找出同频的三道题。选择“按最优解分类”可按以下分组学习。",
+        "在侧栏选择 100、300 或 500，再按 Ctrl+F 搜名次或次数。例如在 500 中输入 `ct421` 会定位到数据库题，输入 `68次` 会列出同频题目。选择“按最优解分类”可按以下分组学习。",
         "",
         "## 分类索引",
         "",
@@ -81,8 +83,13 @@ def guide():
             lesson = (RES / f"lessons/{best}.algo").read_text("utf-8")
             slug = re.search(r"^slug=([a-z0-9-]+)$", lesson, re.M)[1]
             url = f"https://leetcode.cn/problems/{slug}/"
-            code = {"补充题4": "关联练习 912", "剑指 Offer 22": "LCR 140"}.get(key, key)
-            tag = "　·　新增" if new == "1" else ""
+            number = re.search(r"^lc=([0-9]+)$", lesson, re.M)[1]
+            code = codes.get(slug, number)
+            if key.startswith("补充题"):
+                code = f"{key} · 关联练习 {code}"
+            elif key != code:
+                code = f"{key} · {code}"
+            tag = "　·　原新增" if new == "1" else ""
             heading = f"{int(rank):03d} {title}"
             target = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
             links = f"[题目与示例](QUESTIONS.md#{target})"

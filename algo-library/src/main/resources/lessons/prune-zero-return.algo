@@ -1,0 +1,60 @@
+name=二叉树剪枝 · 剪枝后的子树根向上传递
+topics=二叉树
+scene=让一个值为零的父节点在孩子剪掉后变成叶子，判断它自己这一轮能否被保留。
+format=一行输入层序树，空孩子写 null，空树写 []。输出剪枝后仍可达节点的层序结果。
+pre=先处理完左右两棵子树。若返回后两个孩子都为空，当前值又是零，那么以它为根的整支都可以剪掉。
+idea=先递归剪去左右子树中不含一的部分，再检查当前节点。如果它的值为零且两个孩子都已经为空，就向父节点返回空指针，否则返回自身。
+proof=左右孩子处理完后，每棵留下的子树都至少含有一个一。所以当前节点可以删除，当且仅当自身为零且没有任何孩子留下。
+vars=root 是当前待检查的子树，先替换它的左右孩子，再由 result 决定把它接回上一层还是整棵剪掉。
+invariant=左右孩子处理完后，每棵留下的子树都至少含有一个一。
+time=O(n)。每个节点判断一次。
+space=O(h)。递归栈与树高一致。
+boundary=节点值限定为零或一，层序最多 63 个位置，允许空树。若整棵树不含一，返回空树。
+mistakes=不能在看到节点值为零时立刻删除，后代中可能有一。递归的返回值必须接回左右指针。
+pitch=我先处理左右孩子，向上返回的每棵非空子树都含有 1。当前值为零且两边都已清空时，整棵子树才可以一起移除。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode pruneTree(TreeNode root) {\n    TreeNode result = pruneTreeRec(root);\n    return result;\n}\n\nprivate TreeNode pruneTreeRec(TreeNode root) {\n    if (root == null) {\n        return null;\n    }\n    root.left = pruneTreeRec(root.left);\n    root.right = pruneTreeRec(root.right);\n    if (root.val == 0 && root.left == null && root.right == null) {\n        return null;\n    }\n    return root;\n}
+lc=814
+slug=binary-tree-pruning
+difficulty=2
+case=1 null 0 0 1 => [1, null, 0, null, 1]
+case=1 0 1 0 0 0 1 => [1, null, 1, null, 1]
+case=0 0 0 => []
+case=0 => []
+case=1 => [1]
+case=[] => []
+case=0 0 0 0 1 0 0 => [0, 0, null, null, 1]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> todoIn = new ArrayList<>(); if (root != null) {     todoIn.add(root); } while (todoIn.size() > 0) {     Solution.TreeNode nodeIn = todoIn.getLast();     todoIn.removeLast();     in.check(nodeIn.val == 0 || nodeIn.val == 1, "节点值只能是零或一。");     if (nodeIn.left != null) {         todoIn.add(nodeIn.left);     }     if (nodeIn.right != null) {         todoIn.add(nodeIn.right);     } } List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.pruneTree(root)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode pruneTree(TreeNode root) { // 剪枝后的子树根向上传递。先递归剪去左右子树中不含一的部分，再检查当前节点。如果它的值为零且两个孩子都已经为空，就向父节点返回空指针，否则返回自身。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "剪枝后的子树根向上传递。先递归剪去左右子树中不含一的部分，再检查当前节点。如果它的值为零且两个孩子都已经为空，就向父节点返回空指针，否则返回自身。");
+        TreeNode result = pruneTreeRec(root); // 调用 pruneTreeRec，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").node("root", root).node("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 pruneTreeRec，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").node("root", root).node("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }
+
+    private TreeNode pruneTreeRec(TreeNode root) { // 调用 pruneTreeRec，这一层使用独立的参数 root。
+        //< t.enter("pruneTreeRec", String.valueOf(root)); __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 pruneTreeRec 对应的子问题。"); __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root == null, "若 root 为空，则返回空引用。").step(COMPARE, "若 root 为空，则返回空引用。" + "  " + "条件 = " + TraceBuilder.print(root == null));
+        if (root == null) { // 若 root 为空，则返回空引用。
+            //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(null).step(RETURN_FUNCTION, "root 为空，此处没有可返回的节点。" + "  " + "返回值 = " + TraceBuilder.print(null));
+            return null; // root 为空，此处没有可返回的节点。
+        }
+        root.left = pruneTreeRec(root.left); // 剪去左子树中不含 1 的部分，再接回 root 的左侧。
+        //> __view.begin("root").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "剪去左子树中不含 1 的部分，再接回 root 的左侧。");
+        root.right = pruneTreeRec(root.right); // 剪去右子树中不含 1 的部分，再接回 root 的右侧。
+        //> __view.begin("root").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "剪去右子树中不含 1 的部分，再接回 root 的右侧。");
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root.val == 0 && root.left == null && root.right == null, "左右孩子均被剪去且根节点值为 0 时，整棵子树都可以剪去。").step(COMPARE, "左右孩子均被剪去且根节点值为 0 时，整棵子树都可以剪去。" + "  " + "条件 = " + TraceBuilder.print(root.val == 0 && root.left == null && root.right == null));
+        if (root.val == 0 && root.left == null && root.right == null) { // 左右孩子均被剪去且根节点值为 0 时，整棵子树都可以剪去。
+            //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(null).step(RETURN_FUNCTION, "本次调用的结果是空引用，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(null));
+            return null; // 本次调用的结果是空引用，将它交给调用方。
+        }
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(root).step(RETURN_FUNCTION, "返回 root 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(root));
+        return root; // 返回 root 所指向的节点。
+    }

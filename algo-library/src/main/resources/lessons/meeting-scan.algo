@@ -1,0 +1,68 @@
+name=会议室 II · 开始与结束事件双指针扫描
+topics=基础算法
+scene=让一场会议恰好在另一场开始时结束，检查同一时刻两个事件的处理顺序。
+format=每个区间输入两个整数，区间用分号隔开。输出最少房间数。无会议时输入 []。
+pre=一场会议恰好在另一场开始时结束，可以共用一个房间。扫描两个时间序列时先释放同一时刻结束的会议。
+idea=将开始和结束时刻分别排序。按开始时间逐一处理，先归还所有已结束房间，再为新会议分配一个，记录占用峰值。
+proof=同时举行的会议不能共用一间房，这是房间数的下界。只在没有可复用空房时才新增，就能让使用量恰好达到并发峰值。
+vars=starts 与 ends 分别排好开始和结束时间，j 指向待释放的房间，used 记录占用数，peak 保留峰值。
+invariant=同时举行的会议不能共用一间房，这是房间数的下界。
+time=O(n log n)。两组时间排序后线性合并。
+space=O(n)。记录所有开始和结束时刻。
+boundary=最多 48 个左闭右开区间。时间为非负 32 位整数，开始必须早于结束，允许会议完全重合。
+mistakes=相同时间应先处理会议结束再处理开始，释放条件要包含等号。
+pitch=会议能在结束时立即释放房间。我把开始和结束时刻分开排序，每次分配前先归还已结束的房间，历史最大占用量就是所需数量。
+template=public int minMeetingRooms(int[][] intervals) {\n    int n = intervals.length;\n    int[] starts = new int[n];\n    int[] ends = new int[n];\n    for (int i = 0; i < n; ++i) {\n        starts[i] = intervals[i][0];\n        ends[i] = intervals[i][1];\n    }\n    Arrays.sort(starts);\n    Arrays.sort(ends);\n    int used = 0;\n    int peak = 0;\n    int j = 0;\n    for (int start : starts) {\n        while (j < n && ends[j] <= start) {\n            used -= 1;\n            j += 1;\n        }\n        used += 1;\n        peak = Math.max(peak, used);\n    }\n    return peak;\n}
+lc=253
+slug=meeting-rooms-ii
+difficulty=2
+case=0 30;5 10;15 20 => 2
+case=7 10;2 4 => 1
+case=1 2;2 3 => 1
+case=1 3;1 3;1 3 => 3
+case=[] => 0
+run=int[][] intervals = in.grid(); in.check(intervals.length <= 48, "最多 48 场会议。"); for (int[] slot : intervals) {     in.check(slot.length == 2 && (0 <= slot[0] && slot[0] < slot[1]), "每场会议应有一对非负时间且开始早于结束。"); } return s.minMeetingRooms(intervals);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minMeetingRooms(int[][] intervals) { // 开始与结束事件双指针扫描。将开始和结束时刻分别排序。按开始时间逐一处理，先归还所有已结束房间，再为新会议分配一个，记录占用峰值。
+        //< __view.begin("").grid("intervals", intervals).show().quiz("开始时 intervals 有多少行？", intervals.length, "先从输入确认 intervals 的范围，首个下标为 0。").step(START, "开始与结束事件双指针扫描。将开始和结束时刻分别排序。按开始时间逐一处理，先归还所有已结束房间，再为新会议分配一个，记录占用峰值。");
+        int n = intervals.length; // 用 n 记录 intervals 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").grid("intervals", intervals).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 intervals 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 intervals 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] starts = new int[n]; // 为 starts 分配 n 个位置，初值均为 0。
+        //> __view.begin("starts").grid("intervals", intervals).scalar("n", n).lane("starts", ARRAY, starts).show().step(UPDATE_VARIABLE, "为 starts 分配 n 个位置，初值均为 0。");
+        int[] ends = new int[n]; // 为 ends 分配 n 个位置，初值均为 0。
+        //> __view.begin("ends").grid("intervals", intervals).scalar("n", n).lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).show().step(UPDATE_VARIABLE, "为 ends 分配 n 个位置，初值均为 0。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").grid("intervals", intervals).scalar("n", n).lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            starts[i] = intervals[i][0]; // 读取 intervals[i][0]，把这个位置的值保存到 starts[i]。
+            //> __view.begin("starts").grid("intervals", intervals, i, 0).scalar("n", n).lane("starts", ARRAY, starts, "i", i).lane("ends", ARRAY, ends).scalar("i", i).show().quiz("这一步 starts[i] 会变成多少？", starts[i], "读取 intervals[i][0]，把这个位置的值保存到 starts[i]。").step(WRITE, "读取 intervals[i][0]，把这个位置的值保存到 starts[i]。" + "  " + "starts[i] = " + TraceBuilder.print(starts[i]));
+            ends[i] = intervals[i][1]; // 读取 intervals[i][1]，把这个位置的值保存到 ends[i]。
+            //> __view.begin("ends").grid("intervals", intervals, i, 1).scalar("n", n).lane("starts", ARRAY, starts).lane("ends", ARRAY, ends, "i", i).scalar("i", i).show().quiz("这一步 ends[i] 会变成多少？", ends[i], "读取 intervals[i][1]，把这个位置的值保存到 ends[i]。").step(WRITE, "读取 intervals[i][1]，把这个位置的值保存到 ends[i]。" + "  " + "ends[i] = " + TraceBuilder.print(ends[i]));
+        }
+        Arrays.sort(starts); // 将 starts 排序，使后续步骤可以按序处理。
+        //> __view.begin("starts").grid("intervals", intervals).scalar("n", n).lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).show().step(WRITE, "将 starts 排序，使后续步骤可以按序处理。");
+        Arrays.sort(ends); // 将 ends 排序，使后续步骤可以按序处理。
+        //> __view.begin("ends").grid("intervals", intervals).scalar("n", n).lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).show().step(WRITE, "将 ends 排序，使后续步骤可以按序处理。");
+        int used = 0; // 令 used 取值 0。
+        //> __view.begin("used").grid("intervals", intervals).scalar("n", n).lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).scalar("used", used).show().step(UPDATE_VARIABLE, "令 used 取值 0。" + "  " + "used = " + TraceBuilder.print(used));
+        int peak = 0; // 令 peak 取值 0。
+        //> __view.begin("peak").grid("intervals", intervals).scalar("n", n).lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).scalar("used", used).scalar("peak", peak).show().step(UPDATE_VARIABLE, "令 peak 取值 0。" + "  " + "peak = " + TraceBuilder.print(peak));
+        int j = 0; // 令 j 从 0 开始，准备处理第一个位置。
+        //> __view.begin("j").grid("intervals", intervals).scalar("n", n).lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).scalar("used", used).scalar("peak", peak).scalar("j", j).show().step(MOVE_POINTER, "令 j 从 0 开始，准备处理第一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        for (int start : starts) { // 依次读取 starts 中的元素，当前元素记为 start。
+        //> __view.begin("").grid("intervals", intervals).scalar("n", n).lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).scalar("used", used).scalar("peak", peak).scalar("j", j).scalar("start", start).show().step(READ, "依次读取 starts 中的元素，当前元素记为 start。" + "  " + "start = " + TraceBuilder.print(start));
+            while (j < n && ends[j] <= start) { // 只要 j < n 且 ends[j] ≤ start，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").grid("intervals", intervals).scalar("n", n).lane("starts", ARRAY, starts).lane("ends", ARRAY, ends, "j", j).scalar("used", used).scalar("peak", peak).scalar("j", j).scalar("start", start).show().step(ENTER_LOOP, "只要 j < n 且 ends[j] ≤ start，就继续循环。每轮开始前重新判断。");
+                used -= 1; // 将 used 减少 1。
+                //> __view.begin("used").grid("intervals", intervals).scalar("n", n).lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).scalar("used", used).scalar("peak", peak).scalar("j", j).scalar("start", start).show().quiz("这一步 used 的值是多少？", used, "将 used 减少 1。").step(UPDATE_VARIABLE, "将 used 减少 1。" + "  " + "used = " + TraceBuilder.print(used));
+                j += 1; // 将 j 向后移动一位，检查下一个位置。
+                //> __view.begin("j").grid("intervals", intervals).scalar("n", n).lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).scalar("used", used).scalar("peak", peak).scalar("j", j).scalar("start", start).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+            used += 1; // 将 used 增加 1。
+            //> __view.begin("used").grid("intervals", intervals).scalar("n", n).lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).scalar("used", used).scalar("peak", peak).scalar("j", j).scalar("start", start).show().quiz("这一步 used 的值是多少？", used, "将 used 增加 1。").step(UPDATE_VARIABLE, "将 used 增加 1。" + "  " + "used = " + TraceBuilder.print(used));
+            peak = Math.max(peak, used); // 将 peak 与 used 比较，让 peak 保留较大值。
+            //> __view.begin("peak").grid("intervals", intervals).scalar("n", n).lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).scalar("used", used).scalar("peak", peak).scalar("j", j).scalar("start", start).show().quiz("这一步 peak 的值是多少？", peak, "将 peak 与 used 比较，让 peak 保留较大值。").step(UPDATE_VARIABLE, "将 peak 与 used 比较，让 peak 保留较大值。" + "  " + "peak = " + TraceBuilder.print(peak));
+        }
+        //< __view.begin("").grid("intervals", intervals).scalar("n", n).lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).scalar("used", used).scalar("peak", peak).scalar("j", j).show().step(RETURN_FUNCTION, "本次调用的结果是 peak，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(peak));
+        return peak; // 本次调用的结果是 peak，将它交给调用方。
+    }

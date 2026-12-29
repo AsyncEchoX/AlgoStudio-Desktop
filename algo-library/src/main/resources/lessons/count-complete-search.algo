@@ -1,0 +1,81 @@
+name=完全二叉树的节点个数 · 末层二分与位路径定位
+topics=二叉树
+scene=把末层的候选编号写成二进制，去掉最高位后沿余下各位在树上试走。
+format=输入非空节点按层序排列的完全二叉树，尾端缺失的空位置可以省略。空树写 []。输出节点个数。
+pre=把从根到末层的路径写成一串左右选择。用 0 表示左、1 表示右，就能直接走到末层某个候选位置。
+idea=先沿最左路径求高度。完全树的堆式编号从 1 开始连续，在末层编号 [first, 2×first) 内二分第一个不存在的节点，利用编号的各位决定向左或向右。
+proof=二进制堆编号删去最高位后，每一位分别表示一次向左或向右的选择。末层实节点连续靠左，最后一个存在的编号就是总数。
+vars=first 是最底层的首个编号，mid 是待验证的编号，mask 逐位指引 cur 向左或向右走。
+invariant=二进制堆编号删去最高位后，每一位分别表示一次向左或向右的选择。
+time=O(log²(n+1))。每次二分用一条根到末层路径检查存在性。
+space=O(1)。固定个下标和节点指针。
+boundary=层序输入最多 63 个位置，只接受完全二叉树。值可重复。解法复杂度只统计树已构造后的计数过程。
+mistakes=根编号为 1，最高有效位不代表移动。右端点不参与检查。整层已填满时，首个缺失编号就是下一层的起点，别忘记减 1。
+pitch=完全树的节点编号从一开始连续。末层是否存在某个编号具有单调性，我用二分定位最后的实节点，再按编号的二进制位验证路径。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int countNodes(TreeNode root) {\n    if (root == null) {\n        return 0;\n    }\n    int first = 1;\n    TreeNode node = root;\n    while (node.left != null) {\n        first *= 2;\n        node = node.left;\n    }\n    int low = first;\n    int high = first * 2;\n    while (low < high) {\n        int mid = low + (high - low) / 2;\n        int mask = first / 2;\n        TreeNode cur = root;\n        while (mask > 0 && cur != null) {\n            cur = (mid & mask) == 0 ? cur.left : cur.right;\n            mask /= 2;\n        }\n        if (cur == null) {\n            high = mid;\n        } else {\n            low = mid + 1;\n        }\n    }\n    return low - 1;\n}
+lc=222
+slug=count-complete-tree-nodes
+difficulty=2
+case=1 2 3 4 5 6 => 6
+case=[] => 0
+case=1 => 1
+case=5 6 => 2
+case=1 2 3 4 5 6 7 => 7
+case=1 2 3 4 => 4
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); Deque<Solution.TreeNode> pending = new ArrayDeque<>(); if (root != null) {     pending.addLast(root); } boolean gapIn = false; while (pending.size() > 0) {     Solution.TreeNode nodeIn = pending.getFirst();     pending.removeFirst();     for (int sideIn = 0; sideIn < 2; ++sideIn) {         Solution.TreeNode itemIn = sideIn == 0 ? nodeIn.left : nodeIn.right;         if (itemIn == null) {             gapIn = true;         } else {             in.check(!gapIn, "输入必须是完全二叉树，层序不能有空洞。");             pending.addLast(itemIn);         }     } } return s.countNodes(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int countNodes(TreeNode root) { // 末层二分与位路径定位。先沿最左路径求高度。完全树的堆式编号从 1 开始连续，在末层编号 [first, 2×first) 内二分第一个不存在的节点，利用编号的各位决定向左或向右。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "末层二分与位路径定位。先沿最左路径求高度。完全树的堆式编号从 1 开始连续，在末层编号 [first, 2×first) 内二分第一个不存在的节点，利用编号的各位决定向左或向右。"); __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root == null, "若 root 为空，则返回 0。").step(COMPARE, "若 root 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(root == null));
+        if (root == null) { // 若 root 为空，则返回 0。
+            //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "root 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // root 为空，直接返回 0，不再执行后面的步骤。
+        }
+        int first = 1; // 令 first 取值 1。
+        //> __view.begin("first").node("root", root).scalar("first", first).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "令 first 取值 1。" + "  " + "first = " + TraceBuilder.print(first));
+        TreeNode node = root; // 将 root 存入 node。
+        //> __view.begin("node").node("root", root).scalar("first", first).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 root 存入 node。" + "  " + "node = " + TraceBuilder.print(node));
+        while (node.left != null) { // 沿左边界向下走，直到 node 没有左孩子。
+        //> __view.begin("").node("root", root).scalar("first", first).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "沿左边界向下走，直到 node 没有左孩子。");
+            first *= 2; // 将 first 乘以 2，保存新的乘积。
+            //> __view.begin("first").node("root", root).scalar("first", first).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 first 的值是多少？", first, "将 first 乘以 2，保存新的乘积。").step(UPDATE_VARIABLE, "将 first 乘以 2，保存新的乘积。" + "  " + "first = " + TraceBuilder.print(first));
+            node = node.left; // 沿 left 连接移动，让 node 指向原位置的左孩子。
+            //> __view.begin("node").node("root", root).scalar("first", first).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 left 连接移动，让 node 指向原位置的左孩子。" + "  " + "node = " + TraceBuilder.print(node));
+        }
+        int low = first; // 将 first 存入 low。
+        //> __view.begin("low").node("root", root).scalar("first", first).node("node", node).scalar("low", low).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 low 的值是多少？", low, "将 first 存入 low。").step(UPDATE_VARIABLE, "将 first 存入 low。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = first * 2; // 末层最大编号是 2×first−1，右端点再加 1。
+        //> __view.begin("high").node("root", root).scalar("first", first).node("node", node).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 high 的值是多少？", high, "末层最大编号是 2×first−1，右端点再加 1。").step(UPDATE_VARIABLE, "末层最大编号是 2×first−1，右端点再加 1。" + "  " + "high = " + TraceBuilder.print(high));
+        while (low < high) { // 只要 low < high，就计算新的中点，进一步缩小查找范围。
+        //> __view.begin("").node("root", root).scalar("first", first).node("node", node).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 low < high，就计算新的中点，进一步缩小查找范围。");
+            int mid = low + (high - low) / 2; // 左端点加上两端差值的一半，向下取整得到中点 mid。
+            //> __view.begin("mid").node("root", root).scalar("first", first).node("node", node).scalar("low", low).scalar("high", high).scalar("mid", mid).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 mid 的值是多少？", mid, "左端点加上两端差值的一半，向下取整得到中点 mid。").step(UPDATE_VARIABLE, "左端点加上两端差值的一半，向下取整得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+            int mask = first / 2; // 将 first 除以 2 的整数商存入 mask。
+            //> __view.begin("mask").node("root", root).scalar("first", first).node("node", node).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("mask", mask).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 mask 的值是多少？", mask, "将 first 除以 2 的整数商存入 mask。").step(UPDATE_VARIABLE, "将 first 除以 2 的整数商存入 mask。" + "  " + "mask = " + TraceBuilder.print(mask));
+            TreeNode cur = root; // 将 root 存入 cur。
+            //> __view.begin("cur").node("root", root).scalar("first", first).node("node", node).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("mask", mask).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 root 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+            while (mask > 0 && cur != null) { // 只要 mask > 0 且 cur 非空，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").node("root", root).scalar("first", first).node("node", node).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("mask", mask).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 mask > 0 且 cur 非空，就继续循环。每轮开始前重新判断。");
+                cur = (mid & mask) == 0 ? cur.left : cur.right; // 检查 mid 的当前二进制位。位为 0 时走向左孩子，为 1 时走向右孩子。
+                //> __view.begin("cur").node("root", root).scalar("first", first).node("node", node).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("mask", mask).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "检查 mid 的当前二进制位。位为 0 时走向左孩子，为 1 时走向右孩子。" + "  " + "cur = " + TraceBuilder.print(cur));
+                mask /= 2; // 用 mask 除以 2 的整数商替换原值。
+                //> __view.begin("mask").node("root", root).scalar("first", first).node("node", node).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("mask", mask).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 mask 的值是多少？", mask, "用 mask 除以 2 的整数商替换原值。").step(UPDATE_VARIABLE, "用 mask 除以 2 的整数商替换原值。" + "  " + "mask = " + TraceBuilder.print(mask));
+            }
+            //< __view.begin("").node("root", root).scalar("first", first).node("node", node).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("mask", mask).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", cur == null, "若 cur 为空，则把右界移到 mid。").step(COMPARE, "若 cur 为空，则把右界移到 mid。" + "  " + "条件 = " + TraceBuilder.print(cur == null));
+            if (cur == null) { // 若 cur 为空，则把右界移到 mid。
+                high = mid; // 当前编号不存在，不必再检查它右侧的编号。
+                //> __view.begin("high").node("root", root).scalar("first", first).node("node", node).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("mask", mask).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 high 的值是多少？", high, "当前编号不存在，不必再检查它右侧的编号。").step(UPDATE_VARIABLE, "当前编号不存在，不必再检查它右侧的编号。" + "  " + "high = " + TraceBuilder.print(high));
+            } else { // 条件不成立，处理另一种情况。
+                low = mid + 1; // 当前节点存在，首个缺失编号一定更大。
+                //> __view.begin("low").node("root", root).scalar("first", first).node("node", node).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("mask", mask).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 low 的值是多少？", low, "当前节点存在，首个缺失编号一定更大。").step(UPDATE_VARIABLE, "当前节点存在，首个缺失编号一定更大。" + "  " + "low = " + TraceBuilder.print(low));
+            }
+        }
+        //< __view.begin("").node("root", root).scalar("first", first).node("node", node).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "节点从 1 连续编号，最大有效编号就是节点数。" + "  " + "返回值 = " + TraceBuilder.print(low - 1));
+        return low - 1; // 节点从 1 连续编号，最大有效编号就是节点数。
+    }

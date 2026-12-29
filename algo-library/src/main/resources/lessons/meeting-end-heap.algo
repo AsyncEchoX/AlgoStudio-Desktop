@@ -1,0 +1,45 @@
+name=会议室 II · 最小堆追踪房间结束时间
+topics=基础算法
+scene=在一场新会议开始前，比较堆顶时刻和会议开始时刻，决定复用旧房还是增开一间。
+format=每个区间输入两个整数，区间用分号隔开。输出最少房间数。无会议时输入 []。
+pre=堆顶放当前最早可用的房间结束时间。新会议开始前，先检查这间房是否已经空闲。
+idea=按开始时刻排序，堆里维护每间已分配房间最后一场会议的结束时间。最早结束的房间若能使用就直接替换它。
+proof=若最早结束时间也晚于本次开始时间，所有已分配的房间都在忙，新增房间不可避免。否则一次复用就够了。
+vars=meeting 是下一场会议，heap 按结束时间排列房间，堆顶决定能否复用最早空出的房间。
+invariant=若最早结束时间也晚于本次开始时间，所有已分配的房间都在忙，新增房间不可避免。
+time=O(n log n)。排序并维护结束时间堆。
+space=O(n)。每间已分配的房间一项。
+boundary=最多 48 个左闭右开区间。时间为非负 32 位整数，开始必须早于结束，允许会议完全重合。
+mistakes=本写法保存所有已分配房间，空房仍留在堆里。每场会议只需复用一间，因此最多弹出一次。
+pitch=我给每间房只保留最后结束时间。最早结束的房间若还不能复用，其他房间也一定不行，这时才需要增加房间。
+template=public int minMeetingRooms(int[][] intervals) {\n    Arrays.sort(intervals, (x, y) -> Integer.compare(x[0], y[0]));\n    PriorityQueue<Integer> heap = new PriorityQueue<>();\n    for (int[] meeting : intervals) {\n        if (heap.size() > 0 && heap.peek() <= meeting[0]) {\n            heap.remove();\n        }\n        heap.add(meeting[1]);\n    }\n    return heap.size();\n}
+lc=253
+slug=meeting-rooms-ii
+difficulty=2
+case=0 30;5 10;15 20 => 2
+case=7 10;2 4 => 1
+case=1 2;2 3 => 1
+case=1 3;1 3;1 3 => 3
+case=[] => 0
+run=int[][] intervals = in.grid(); in.check(intervals.length <= 48, "最多 48 场会议。"); for (int[] slot : intervals) {     in.check(slot.length == 2 && (0 <= slot[0] && slot[0] < slot[1]), "每场会议应有一对非负时间且开始早于结束。"); } return s.minMeetingRooms(intervals);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minMeetingRooms(int[][] intervals) { // 最小堆追踪房间结束时间。按开始时刻排序，堆里维护每间已分配房间最后一场会议的结束时间。最早结束的房间若能使用就直接替换它。
+        //< __view.begin("").grid("intervals", intervals).show().quiz("开始时 intervals 有多少行？", intervals.length, "先从输入确认 intervals 的范围，首个下标为 0。").step(START, "最小堆追踪房间结束时间。按开始时刻排序，堆里维护每间已分配房间最后一场会议的结束时间。最早结束的房间若能使用就直接替换它。");
+        Arrays.sort(intervals, (x, y) -> Integer.compare(x[0], y[0])); // 将 intervals 排序，使后续步骤可以按序处理。
+        //> __view.begin("intervals").grid("intervals", intervals).show().step(WRITE, "将 intervals 排序，使后续步骤可以按序处理。");
+        PriorityQueue<Integer> heap = new PriorityQueue<>(); // 准备 heap，保存较小的候选值。
+        //> __view.begin("heap").grid("intervals", intervals).lane("heap", HEAP, heap).show().step(UPDATE_VARIABLE, "准备 heap，保存较小的候选值。");
+        for (int[] meeting : intervals) { // 依次读取 intervals 中的元素，当前元素记为 meeting。
+        //> __view.begin("").grid("intervals", intervals).lane("heap", HEAP, heap).lane("meeting", ARRAY, meeting).show().step(READ, "依次读取 intervals 中的元素，当前元素记为 meeting。");
+            //< __view.begin("").grid("intervals", intervals).lane("heap", HEAP, heap).lane("meeting", ARRAY, meeting, "0", 0).show().quiz("当前条件成立吗？（是/否）", heap.size() > 0 && heap.peek() <= meeting[0], "判断 heap 非空且 heap[0] ≤ meeting[0] 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 heap 非空且 heap[0] ≤ meeting[0] 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(heap.size() > 0 && heap.peek() <= meeting[0]));
+            if (heap.size() > 0 && heap.peek() <= meeting[0]) { // 判断 heap 非空且 heap[0] ≤ meeting[0] 是否成立，决定是否进入这个分支。
+                heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+                //> __view.begin("heap").grid("intervals", intervals).lane("heap", HEAP, heap).lane("meeting", ARRAY, meeting).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+            }
+            heap.add(meeting[1]); // 把 meeting[1] 放进堆 heap，调整位置以保持堆序。
+            //> __view.begin("heap").grid("intervals", intervals).lane("heap", HEAP, heap).lane("meeting", ARRAY, meeting, "1", 1).show().step(ENQUEUE, "把 meeting[1] 放进堆 heap，调整位置以保持堆序。");
+        }
+        //< __view.begin("").grid("intervals", intervals).lane("heap", HEAP, heap).show().step(RETURN_FUNCTION, "本次调用的结果是 heap 的长度，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(heap.size()));
+        return heap.size(); // 本次调用的结果是 heap 的长度，将它交给调用方。
+    }

@@ -1,0 +1,66 @@
+name=任务调度器 · 最高频任务分隔框架
+topics=贪心,哈希表
+scene=让两类任务并列最高频，核对最后一轮需要几个位置，其他任务又能填满多少冷却空隙。
+format=第一行输入连续的大写任务字母，第二行为冷却时间 n。返回包含等待时间的最短总时长。
+pre=若 A 要执行三次且冷却时间为二，可以先排成 A、空、空、A、空、空、A。再用其他任务填补空位。
+idea=设最高出现次数为 f，有 c 类任务达到 f。前 f−1 轮每轮至少占 n+1 格，最后一轮至少有 c 个任务。用这个长度与任务总数取较大者。
+proof=出现最多的任务限定了相邻轮的最小间距，末轮还要容纳每类最高频任务的最后一次出现。其余任务按剩余次数优先填进轮间空位，空位不够时可加长各轮而不必额外等待。
+vars=freq 统计每类任务，maximum 是最高次数，kinds 是达到该次数的种类数，span 按冷却间隔计算最短框架。
+invariant=出现最多的任务限定了相邻轮的最小间距，末轮还要容纳每类最高频任务的最后一次出现。
+time=O(m+Σ)。计数并检查固定字母表。
+space=O(Σ)。各任务的次数。
+boundary=任务数最多 50，空任务用 "" 表示。只含大写英文字母。冷却时间为 0 至 50，允许重新安排全部任务的次序。
+mistakes=当多种任务并列最高频时，末轮要算上全部并列种类。任务种类丰富时答案不能小于任务总数。
+pitch=我先围绕最高频任务安排必要间隔，把并列最高频的末次任务也算进去。最后比较这个最短排布长度与任务总数，较大者决定总用时。
+template=public int leastInterval(String tasks, int n) {\n    if (tasks.length() == 0) {\n        return 0;\n    }\n    int[] freq = new int[26];\n    for (char task : tasks.toCharArray()) {\n        freq[(int) task - (int) ('A')] += 1;\n    }\n    int maximum = 0;\n    int kinds = 0;\n    for (int count : freq) {\n        if (count > maximum) {\n            maximum = count;\n            kinds = 1;\n        } else {\n            if (count == maximum) {\n                kinds += 1;\n            }\n        }\n    }\n    int span = (maximum - 1) * (n + 1) + kinds;\n    return Math.max(tasks.length(), span);\n}
+lc=621
+slug=task-scheduler
+difficulty=2
+case=AAABBB|2 => 8
+case=AAABBB|0 => 6
+case=AAAAAABCDEFG|2 => 16
+case=ABC|5 => 3
+case=AAAA|3 => 13
+case=""|2 => 0
+case=AABBCC|2 => 6
+run=String tasks = in.line(); int n = in.num(); in.check(0 <= tasks.length() && tasks.length() <= 50, "tasks 长度应在 0 到 50 之间。"); for (char symbol : tasks.toCharArray()) {     in.check("ABCDEFGHIJKLMNOPQRSTUVWXYZ".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(0 <= n && n <= 50, "n 取值为 0 至 50。"); return s.leastInterval(tasks, n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int leastInterval(String tasks, int n) { // 最高频任务分隔框架。设最高出现次数为 f，有 c 类任务达到 f。前 f−1 轮每轮至少占 n+1 格，最后一轮至少有 c 个任务。用这个长度与任务总数取较大者。
+        //< __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).show().quiz("开始时 tasks 的长度是多少？", tasks.length(), "先从输入确认 tasks 的范围，首个下标为 0。").step(START, "最高频任务分隔框架。设最高出现次数为 f，有 c 类任务达到 f。前 f−1 轮每轮至少占 n+1 格，最后一轮至少有 c 个任务。用这个长度与任务总数取较大者。"); __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", tasks.length() == 0, "若 tasks 为空，则返回 0。").step(COMPARE, "若 tasks 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(tasks.length() == 0));
+        if (tasks.length() == 0) { // 若 tasks 为空，则返回 0。
+            //< __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).show().step(RETURN_FUNCTION, "tasks 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // tasks 为空，直接返回 0，不再执行后面的步骤。
+        }
+        int[] freq = new int[26]; // 为 freq 分配 26 个位置，初值均为 0。
+        //> __view.begin("freq").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).show().step(UPDATE_VARIABLE, "为 freq 分配 26 个位置，初值均为 0。");
+        for (char task : tasks.toCharArray()) { // 依次读取 tasks 中的元素，当前元素记为 task。
+        //> __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).scalar("task", task).show().step(READ, "依次读取 tasks 中的元素，当前元素记为 task。" + "  " + "task = " + TraceBuilder.print(task));
+            freq[(int) task - (int) ('A')] += 1; // 把 freq[task 的编码-“A” 的编码] 的计数加 1。
+            //> __view.begin("freq").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).scalar("task", task).show().step(WRITE, "把 freq[task 的编码-“A” 的编码] 的计数加 1。");
+        }
+        int maximum = 0; // 令 maximum 取值 0。
+        //> __view.begin("maximum").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).scalar("maximum", maximum).show().step(UPDATE_VARIABLE, "令 maximum 取值 0。" + "  " + "maximum = " + TraceBuilder.print(maximum));
+        int kinds = 0; // 令 kinds 取值 0。
+        //> __view.begin("kinds").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).scalar("maximum", maximum).scalar("kinds", kinds).show().step(UPDATE_VARIABLE, "令 kinds 取值 0。" + "  " + "kinds = " + TraceBuilder.print(kinds));
+        for (int count : freq) { // 依次读取 freq 中的元素，当前元素记为 count。
+        //> __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).scalar("maximum", maximum).scalar("kinds", kinds).scalar("count", count).show().step(READ, "依次读取 freq 中的元素，当前元素记为 count。" + "  " + "count = " + TraceBuilder.print(count));
+            //< __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).scalar("maximum", maximum).scalar("kinds", kinds).scalar("count", count).show().quiz("当前条件成立吗？（是/否）", count > maximum, "若 count > maximum，则令 maximum = count。").step(COMPARE, "若 count > maximum，则令 maximum = count。" + "  " + "条件 = " + TraceBuilder.print(count > maximum));
+            if (count > maximum) { // 若 count > maximum，则令 maximum = count。
+                maximum = count; // 用当前候选 count 更新 maximum。
+                //> __view.begin("maximum").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).scalar("maximum", maximum).scalar("kinds", kinds).scalar("count", count).show().quiz("这一步 maximum 的值是多少？", maximum, "用当前候选 count 更新 maximum。").step(UPDATE_VARIABLE, "用当前候选 count 更新 maximum。" + "  " + "maximum = " + TraceBuilder.print(maximum));
+                kinds = 1; // 令 kinds 取值 1。
+                //> __view.begin("kinds").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).scalar("maximum", maximum).scalar("kinds", kinds).scalar("count", count).show().step(UPDATE_VARIABLE, "令 kinds 取值 1。" + "  " + "kinds = " + TraceBuilder.print(kinds));
+            } else { // 条件不成立，处理另一种情况。
+                //< __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).scalar("maximum", maximum).scalar("kinds", kinds).scalar("count", count).show().quiz("当前条件成立吗？（是/否）", count == maximum, "若 count 等于 maximum，则把 1 加到 kinds。").step(COMPARE, "若 count 等于 maximum，则把 1 加到 kinds。" + "  " + "条件 = " + TraceBuilder.print(count == maximum));
+                if (count == maximum) { // 若 count 等于 maximum，则把 1 加到 kinds。
+                    kinds += 1; // 将 kinds 增加 1。
+                    //> __view.begin("kinds").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).scalar("maximum", maximum).scalar("kinds", kinds).scalar("count", count).show().quiz("这一步 kinds 的值是多少？", kinds, "将 kinds 增加 1。").step(UPDATE_VARIABLE, "将 kinds 增加 1。" + "  " + "kinds = " + TraceBuilder.print(kinds));
+                }
+            }
+        }
+        int span = (maximum - 1) * (n + 1) + kinds; // 用 (maximum-1)×(n+1)+kinds 计算新的 span。
+        //> __view.begin("span").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).scalar("maximum", maximum).scalar("kinds", kinds).scalar("span", span).show().quiz("这一步 span 的值是多少？", span, "用 (maximum-1)×(n+1)+kinds 计算新的 span。").step(UPDATE_VARIABLE, "用 (maximum-1)×(n+1)+kinds 计算新的 span。" + "  " + "span = " + TraceBuilder.print(span));
+        //< __view.begin("").lane("tasks", STRING, tasks).scalar("n", n).lane("freq", ARRAY, freq).scalar("maximum", maximum).scalar("kinds", kinds).scalar("span", span).show().step(RETURN_FUNCTION, "比较两种结果，返回较大值(tasks 的长度, span)。" + "  " + "返回值 = " + TraceBuilder.print(Math.max(tasks.length(), span)));
+        return Math.max(tasks.length(), span); // 比较两种结果，返回较大值(tasks 的长度, span)。
+    }

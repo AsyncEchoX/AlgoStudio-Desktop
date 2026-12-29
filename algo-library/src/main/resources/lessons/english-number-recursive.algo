@@ -1,0 +1,91 @@
+name=整数转换英文表示 · 按最大单位递归拆分
+topics=数学
+scene=比较刚超过一千的数和含有十几的数，核对递归分别进入哪个英文读法区间。
+format=输入一行非负整数，输出英文读法，不加逗号、连字符或 and。
+pre=找到不超过当前数的最高级单位。比如 1234 可以先读 1 个千，再按同样规则读剩余的 234。
+idea=用最大的可用单位把数字分为商与余数。先递归读出商，再加入单位，最后处理余数。小于一百的两个读法区间作为递归出口。
+proof=商乘单位加余数的分解唯一。可选单位按从大到小排列，所以商部分在前，余数部分只可能使用更小的单位。
+vars=powers 与 names 对应大单位的数值和名称，unit 选择可用的最大单位，words 按顺序记录拆分结果。
+invariant=商乘单位加余数的分解唯一。
+time=O(d)。每次递归至少确定一位有效数字。
+space=O(d)。递归栈和词表，不计结果。
+boundary=输入是 0 至 2147483647 之间的整数。整段为零时跳过该段和单位，只有输入本身为零才输出 Zero。
+mistakes=递归中的零表示该段没有任何词，整题开头的零则要写作 Zero。不要混淆这两个条件。
+pitch=我先找当前可用的最大英文单位，分别读出它前面的系数和后面的余数。到较小数时直接用词表，零余数不再追加单词。
+template=public String numberToWords(int num) {\n    if (num == 0) {\n        return "Zero";\n    }\n    List<String> words = new ArrayList<>();\n    spell(num, words);\n    return String.join(" ", words);\n}\n\nprivate void spell(int num, List<String> words) {\n    if (num == 0) {\n        return;\n    }\n    if (num < 20) {\n        String[] small = new String[]{"", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"};\n        words.add(small[num]);\n        return;\n    }\n    if (num < 100) {\n        String[] tens = new String[]{"", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"};\n        words.add(tens[num / 10]);\n        spell(num % 10, words);\n        return;\n    }\n    int[] powers = new int[]{1000000000, 1000000, 1000, 100};\n    String[] names = new String[]{"Billion", "Million", "Thousand", "Hundred"};\n    for (int i = 0; i < 4; ++i) {\n        int unit = powers[i];\n        if (num >= unit) {\n            spell(num / unit, words);\n            words.add(names[i]);\n            spell(num % unit, words);\n            return;\n        }\n    }\n    return;\n}
+lc=273
+slug=integer-to-english-words
+difficulty=3
+case=12345 => Twelve Thousand Three Hundred Forty Five
+case=0 => Zero
+case=1000001 => One Million One
+case=10 => Ten
+case=1000010 => One Million Ten
+case=101 => One Hundred One
+case=2147483647 => Two Billion One Hundred Forty Seven Million Four Hundred Eighty Three Thousand Six Hundred Forty Seven
+run=int num = in.num(); in.check(0 <= num && num <= 2147483647, "num 取值为 0 至 2147483647。"); return s.numberToWords(num);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String numberToWords(int num) { // 按最大单位递归拆分。用最大的可用单位把数字分为商与余数。先递归读出商，再加入单位，最后处理余数。小于一百的两个读法区间作为递归出口。
+        //< __view.begin("").scalar("num", num).show().quiz("输入参数 num 的初值是多少？", num, "从题目的输入中读取 num，后面会用它判断边界。").step(START, "按最大单位递归拆分。用最大的可用单位把数字分为商与余数。先递归读出商，再加入单位，最后处理余数。小于一百的两个读法区间作为递归出口。"); __view.begin("").scalar("num", num).show().quiz("当前条件成立吗？（是/否）", num == 0, "若 num 等于 0，则返回 “Zero”。").step(COMPARE, "若 num 等于 0，则返回 “Zero”。" + "  " + "条件 = " + TraceBuilder.print(num == 0));
+        if (num == 0) { // 若 num 等于 0，则返回 “Zero”。
+            //< __view.begin("").scalar("num", num).show().step(RETURN_FUNCTION, "num 等于 0，直接返回 “Zero”，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print("Zero"));
+            return "Zero"; // num 等于 0，直接返回 “Zero”，不再执行后面的步骤。
+        }
+        List<String> words = new ArrayList<>(); // 建立空的 words，按加入顺序保存元素。
+        //> __view.begin("words").scalar("num", num).lane("words", ARRAY, words).show().step(UPDATE_VARIABLE, "建立空的 words，按加入顺序保存元素。");
+        //< __view.begin("").scalar("num", num).lane("words", ARRAY, words).show().step(VISIT_NODE, "调用 spell 完成这一部分工作，返回后继续执行。");
+        spell(num, words); // 调用 spell 完成这一部分工作，返回后继续执行。
+        //< __view.begin("").scalar("num", num).lane("words", ARRAY, words).show().step(RETURN_FUNCTION, "本次调用的结果是 “空格” 连接的 words，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(String.join(" ", words)));
+        return String.join(" ", words); // 本次调用的结果是 “空格” 连接的 words，将它交给调用方。
+    }
+
+    private void spell(int num, List<String> words) { // 调用 spell，这一层使用独立的参数 num, words。
+        //< t.tree().enter("spell", String.valueOf(num)); __view.begin("").scalar("num", num).lane("words", ARRAY, words).show().step(ENTER_FUNCTION, "处理 spell 对应的子问题。"); __view.begin("").scalar("num", num).lane("words", ARRAY, words).show().quiz("当前条件成立吗？（是/否）", num == 0, "若 num 等于 0，则结束这次调用。").step(COMPARE, "若 num 等于 0，则结束这次调用。" + "  " + "条件 = " + TraceBuilder.print(num == 0));
+        if (num == 0) { // 若 num 等于 0，则结束这次调用。
+            //< __view.begin("").scalar("num", num).lane("words", ARRAY, words).show().leave("void").step(RETURN_FUNCTION, "num 等于 0，结束这一分支，回到调用处。");
+            return; // num 等于 0，结束这一分支，回到调用处。
+        }
+        //< __view.begin("").scalar("num", num).lane("words", ARRAY, words).show().quiz("当前条件成立吗？（是/否）", num < 20, "判断 num < 20 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 num < 20 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(num < 20));
+        if (num < 20) { // 判断 num < 20 是否成立，决定是否进入这个分支。
+            String[] small = new String[]{"", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"}; // 准备 small，保存后续步骤需要的中间状态。
+            //> __view.begin("small").scalar("num", num).lane("words", ARRAY, words).lane("small", ARRAY, small).show().step(UPDATE_VARIABLE, "准备 small，保存后续步骤需要的中间状态。");
+            words.add(small[num]); // 把 small[num] 追加到 words 的末尾。
+            //> __view.begin("words").scalar("num", num).lane("words", ARRAY, words).lane("small", ARRAY, small, "num", num).show().step(WRITE, "把 small[num] 追加到 words 的末尾。");
+            //< __view.begin("").scalar("num", num).lane("words", ARRAY, words).lane("small", ARRAY, small).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+            return; // 当前调用已处理完毕，返回上一层继续执行。
+        }
+        //< __view.begin("").scalar("num", num).lane("words", ARRAY, words).show().quiz("当前条件成立吗？（是/否）", num < 100, "判断 num < 100 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 num < 100 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(num < 100));
+        if (num < 100) { // 判断 num < 100 是否成立，决定是否进入这个分支。
+            String[] tens = new String[]{"", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"}; // 准备 tens，保存后续步骤需要的中间状态。
+            //> __view.begin("tens").scalar("num", num).lane("words", ARRAY, words).lane("tens", ARRAY, tens).show().step(UPDATE_VARIABLE, "准备 tens，保存后续步骤需要的中间状态。");
+            words.add(tens[num / 10]); // 把 tens[num 整除 10] 追加到 words 的末尾。
+            //> __view.begin("words").scalar("num", num).lane("words", ARRAY, words).lane("tens", ARRAY, tens).show().step(WRITE, "把 tens[num 整除 10] 追加到 words 的末尾。");
+            //< __view.begin("").scalar("num", num).lane("words", ARRAY, words).lane("tens", ARRAY, tens).show().step(VISIT_NODE, "调用 spell 完成这一部分工作，返回后继续执行。");
+            spell(num % 10, words); // 调用 spell 完成这一部分工作，返回后继续执行。
+            //< __view.begin("").scalar("num", num).lane("words", ARRAY, words).lane("tens", ARRAY, tens).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+            return; // 当前调用已处理完毕，返回上一层继续执行。
+        }
+        int[] powers = new int[]{1000000000, 1000000, 1000, 100}; // 用 [1000000000, 1000000, 1000, 100] 作为 powers 的初始内容。
+        //> __view.begin("powers").scalar("num", num).lane("words", ARRAY, words).lane("powers", ARRAY, powers).show().step(UPDATE_VARIABLE, "用 [1000000000, 1000000, 1000, 100] 作为 powers 的初始内容。");
+        String[] names = new String[]{"Billion", "Million", "Thousand", "Hundred"}; // 用 [“Billion”, “Million”, “Thousand”, “Hundred”] 作为 names 的初始内容。
+        //> __view.begin("names").scalar("num", num).lane("words", ARRAY, words).lane("powers", ARRAY, powers).lane("names", ARRAY, names).show().step(UPDATE_VARIABLE, "用 [“Billion”, “Million”, “Thousand”, “Hundred”] 作为 names 的初始内容。");
+        for (int i = 0; i < 4; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, 4)。
+        //> __view.begin("").scalar("num", num).lane("words", ARRAY, words, "i", i).lane("powers", ARRAY, powers).lane("names", ARRAY, names).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, 4)。" + "  " + "i = " + TraceBuilder.print(i));
+            int unit = powers[i]; // 读取 powers[i]，把这个位置的值保存到 unit。
+            //> __view.begin("unit").scalar("num", num).lane("words", ARRAY, words, "i", i).lane("powers", ARRAY, powers, "i", i).lane("names", ARRAY, names).scalar("i", i).scalar("unit", unit).show().quiz("这一步 unit 的值是多少？", unit, "读取 powers[i]，把这个位置的值保存到 unit。").step(UPDATE_VARIABLE, "读取 powers[i]，把这个位置的值保存到 unit。" + "  " + "unit = " + TraceBuilder.print(unit));
+            //< __view.begin("").scalar("num", num).lane("words", ARRAY, words, "i", i).lane("powers", ARRAY, powers).lane("names", ARRAY, names).scalar("i", i).scalar("unit", unit).show().quiz("当前条件成立吗？（是/否）", num >= unit, "若 num ≥ unit，则调用 spell 继续求解。").step(COMPARE, "若 num ≥ unit，则调用 spell 继续求解。" + "  " + "条件 = " + TraceBuilder.print(num >= unit));
+            if (num >= unit) { // 若 num ≥ unit，则调用 spell 继续求解。
+                //< __view.begin("").scalar("num", num).lane("words", ARRAY, words, "i", i).lane("powers", ARRAY, powers).lane("names", ARRAY, names).scalar("i", i).scalar("unit", unit).show().step(VISIT_NODE, "调用 spell 完成这一部分工作，返回后继续执行。");
+                spell(num / unit, words); // 调用 spell 完成这一部分工作，返回后继续执行。
+                words.add(names[i]); // 把 names[i] 追加到 words 的末尾。
+                //> __view.begin("words").scalar("num", num).lane("words", ARRAY, words, "i", i).lane("powers", ARRAY, powers).lane("names", ARRAY, names, "i", i).scalar("i", i).scalar("unit", unit).show().step(WRITE, "把 names[i] 追加到 words 的末尾。");
+                //< __view.begin("").scalar("num", num).lane("words", ARRAY, words, "i", i).lane("powers", ARRAY, powers).lane("names", ARRAY, names).scalar("i", i).scalar("unit", unit).show().step(VISIT_NODE, "调用 spell 完成这一部分工作，返回后继续执行。");
+                spell(num % unit, words); // 调用 spell 完成这一部分工作，返回后继续执行。
+                //< __view.begin("").scalar("num", num).lane("words", ARRAY, words, "i", i).lane("powers", ARRAY, powers).lane("names", ARRAY, names).scalar("i", i).scalar("unit", unit).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+                return; // 当前调用已处理完毕，返回上一层继续执行。
+            }
+        }
+        //< __view.begin("").scalar("num", num).lane("words", ARRAY, words).lane("powers", ARRAY, powers).lane("names", ARRAY, names).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

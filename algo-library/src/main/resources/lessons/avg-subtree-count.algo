@@ -1,0 +1,99 @@
+name=子树的最大平均值 · 枚举子树并逐层统计
+topics=二叉树
+scene=依次选几个不同深度的节点当根，比较每次实际纳入统计的节点范围。
+format=一行输入层序节点值，空孩子写 null。输出最高平均值，显示六位小数。
+pre=每个节点都可以作为一棵子树的根。选定根后，用队列读完所有后代，把累计值除以实际访问的节点数。
+idea=先遍历所有可能的根节点。对每一个候选根，独立进行一次层序遍历求总和和个数，再比较相应分数。用交叉相乘比较大小，最后才进行一次浮点除法。
+proof=每个候选根的后代恰好由从该根出发的层序遍历覆盖。分母都是正数，两平均值按交叉乘积比较与直接相除完全等价。
+vars=start 枚举子树根，queue 遍历这一棵子树，total 与 size 对应本次统计，bestSum 和 bestCount 记录最好的一组。
+invariant=每个候选根的后代恰好由从该根出发的层序遍历覆盖。
+time=O(n²)。链形树会反复访问后代。
+space=O(n)。保存未处理的根和当前层次队列。
+boundary=层序最多 63 个位置，至少有一个节点，节点值为零至一百万。最终输出保留六位小数，比较时使用完整精度。
+mistakes=外层遍历选择根，内层遍历只统计这棵子树。每次换根都要清零计数，交叉相乘时需要宽整数。
+pitch=我对每棵候选子树独立统计总和和大小，用交叉相乘比较平均值。这样容易核对分数大小，但深层节点可能被多次统计。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic double maximumAverageSubtree(TreeNode root) {\n    List<TreeNode> roots = new ArrayList<>();\n    roots.add(root);\n    int bestSum = 0;\n    int bestCount = 1;\n    while (roots.size() > 0) {\n        TreeNode start = roots.getLast();\n        roots.removeLast();\n        if (start.left != null) {\n            roots.add(start.left);\n        }\n        if (start.right != null) {\n            roots.add(start.right);\n        }\n        Deque<TreeNode> queue = new ArrayDeque<>();\n        queue.add(start);\n        int total = 0;\n        int size = 0;\n        while (queue.size() > 0) {\n            TreeNode node = queue.getFirst();\n            queue.removeFirst();\n            total += node.val;\n            size += 1;\n            if (node.left != null) {\n                queue.add(node.left);\n            }\n            if (node.right != null) {\n                queue.add(node.right);\n            }\n        }\n        if ((long) total * bestCount > (long) bestSum * size) {\n            bestSum = total;\n            bestCount = size;\n        }\n    }\n    return (double) bestSum / bestCount;\n}
+lc=1120
+slug=maximum-average-subtree
+difficulty=2
+case=5 6 1 => 6.000000
+case=1 => 1.000000
+case=0 0 0 => 0.000000
+case=10 1 1 => 4.000000
+case=9 2 2 => 4.333333
+case=0 10 1 1 => 5.500000
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); in.check(root != null, "树不能为空。"); List<Solution.TreeNode> todoIn = new ArrayList<>(); todoIn.add(root); while (todoIn.size() > 0) {     Solution.TreeNode curIn = todoIn.getLast();     todoIn.removeLast();     in.check(0 <= curIn.val && curIn.val <= 1000000, "节点值应在零至一百万之间。");     if (curIn.left != null) {         todoIn.add(curIn.left);     }     if (curIn.right != null) {         todoIn.add(curIn.right);     } } return new java.math.BigDecimal(s.maximumAverageSubtree(root)).setScale(6,java.math.RoundingMode.HALF_EVEN).toPlainString();
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public double maximumAverageSubtree(TreeNode root) { // 枚举子树并逐层统计。先遍历所有可能的根节点。对每一个候选根，独立进行一次层序遍历求总和和个数，再比较相应分数。用交叉相乘比较大小，最后才进行一次浮点除法。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "枚举子树并逐层统计。先遍历所有可能的根节点。对每一个候选根，独立进行一次层序遍历求总和和个数，再比较相应分数。用交叉相乘比较大小，最后才进行一次浮点除法。");
+        List<TreeNode> roots = new ArrayList<>(); // 建立空的 roots，按加入顺序保存元素。
+        //> __view.begin("roots").node("root", root).lane("roots", RESULT, roots).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空的 roots，按加入顺序保存元素。");
+        roots.add(root); // 把 root 追加到 roots 的末尾。
+        //> __view.begin("roots").node("root", root).lane("roots", RESULT, roots).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "把 root 追加到 roots 的末尾。");
+        int bestSum = 0; // 令 bestSum 取值 0。
+        //> __view.begin("bestSum").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "令 bestSum 取值 0。" + "  " + "bestSum = " + TraceBuilder.print(bestSum));
+        int bestCount = 1; // 令 bestCount 取值 1。
+        //> __view.begin("bestCount").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "令 bestCount 取值 1。" + "  " + "bestCount = " + TraceBuilder.print(bestCount));
+        while (roots.size() > 0) { // 只要 roots 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 roots 非空，就继续循环。每轮开始前重新判断。");
+            TreeNode start = roots.getLast(); // 读取 roots 的末项，把这个位置的值保存到 start。
+            //> __view.begin("start").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 roots 的末项，把这个位置的值保存到 start。" + "  " + "start = " + TraceBuilder.print(start));
+            roots.removeLast(); // 移除 roots 的最后一项，之前的顺序保持不变。
+            //> __view.begin("roots").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "移除 roots 的最后一项，之前的顺序保持不变。");
+            //< __view.begin("").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", start.left != null, "若 start 有左孩子，把它加入候选根节点列表 roots。").step(COMPARE, "若 start 有左孩子，把它加入候选根节点列表 roots。" + "  " + "条件 = " + TraceBuilder.print(start.left != null));
+            if (start.left != null) { // 若 start 有左孩子，把它加入候选根节点列表 roots。
+                roots.add(start.left); // 将 start 的左孩子加入待考察的根节点列表 roots。
+                //> __view.begin("roots").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "将 start 的左孩子加入待考察的根节点列表 roots。");
+            }
+            //< __view.begin("").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", start.right != null, "若 start 有右孩子，把它加入候选根节点列表 roots。").step(COMPARE, "若 start 有右孩子，把它加入候选根节点列表 roots。" + "  " + "条件 = " + TraceBuilder.print(start.right != null));
+            if (start.right != null) { // 若 start 有右孩子，把它加入候选根节点列表 roots。
+                roots.add(start.right); // 将 start 的右孩子加入待考察的根节点列表 roots。
+                //> __view.begin("roots").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "将 start 的右孩子加入待考察的根节点列表 roots。");
+            }
+            Deque<TreeNode> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+            //> __view.begin("queue").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+            queue.add(start); // 把 start 放到 queue 队尾，等待后续处理。
+            //> __view.begin("queue").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "把 start 放到 queue 队尾，等待后续处理。");
+            int total = 0; // 将 total 置为 0，从这个基准开始统计。
+            //> __view.begin("total").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).scalar("total", total).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+            int size = 0; // 令 size 取值 0。
+            //> __view.begin("size").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).scalar("total", total).scalar("size", size).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "令 size 取值 0。" + "  " + "size = " + TraceBuilder.print(size));
+            while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).scalar("total", total).scalar("size", size).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+                TreeNode node = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 node。
+                //> __view.begin("node").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).scalar("total", total).scalar("size", size).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 queue[0]，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node));
+                queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+                //> __view.begin("queue").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).scalar("total", total).scalar("size", size).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+                total += node.val; // 把节点 node 的值计入 total。
+                //> __view.begin("total").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).scalar("total", total).scalar("size", size).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 total 的值是多少？", total, "把节点 node 的值计入 total。").step(UPDATE_VARIABLE, "把节点 node 的值计入 total。" + "  " + "total = " + TraceBuilder.print(total));
+                size += 1; // 将 size 增加 1。
+                //> __view.begin("size").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).scalar("total", total).scalar("size", size).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 size 的值是多少？", size, "将 size 增加 1。").step(UPDATE_VARIABLE, "将 size 增加 1。" + "  " + "size = " + TraceBuilder.print(size));
+                //< __view.begin("").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).scalar("total", total).scalar("size", size).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.left != null, "若 node 有左孩子，让它进入队列 queue。").step(COMPARE, "若 node 有左孩子，让它进入队列 queue。" + "  " + "条件 = " + TraceBuilder.print(node.left != null));
+                if (node.left != null) { // 若 node 有左孩子，让它进入队列 queue。
+                    queue.add(node.left); // 让 node 的左孩子进入队尾，等待处理。
+                    //> __view.begin("queue").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).scalar("total", total).scalar("size", size).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "让 node 的左孩子进入队尾，等待处理。");
+                }
+                //< __view.begin("").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).scalar("total", total).scalar("size", size).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.right != null, "若 node 有右孩子，让它进入队列 queue。").step(COMPARE, "若 node 有右孩子，让它进入队列 queue。" + "  " + "条件 = " + TraceBuilder.print(node.right != null));
+                if (node.right != null) { // 若 node 有右孩子，让它进入队列 queue。
+                    queue.add(node.right); // 让 node 的右孩子进入队尾，等待处理。
+                    //> __view.begin("queue").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).scalar("total", total).scalar("size", size).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "让 node 的右孩子进入队尾，等待处理。");
+                }
+            }
+            //< __view.begin("").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).scalar("total", total).scalar("size", size).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", (long) total * bestCount > (long) bestSum * size, "若 total×bestCount > bestSum×size，则令 bestSum = total。").step(COMPARE, "若 total×bestCount > bestSum×size，则令 bestSum = total。" + "  " + "条件 = " + TraceBuilder.print((long) total * bestCount > (long) bestSum * size));
+            if ((long) total * bestCount > (long) bestSum * size) { // 若 total×bestCount > bestSum×size，则令 bestSum = total。
+                bestSum = total; // 将 total 存入 bestSum。
+                //> __view.begin("bestSum").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).scalar("total", total).scalar("size", size).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 bestSum 的值是多少？", bestSum, "将 total 存入 bestSum。").step(UPDATE_VARIABLE, "将 total 存入 bestSum。" + "  " + "bestSum = " + TraceBuilder.print(bestSum));
+                bestCount = size; // 将 size 存入 bestCount。
+                //> __view.begin("bestCount").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).node("start", start).lane("queue", QUEUE, queue).scalar("total", total).scalar("size", size).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 bestCount 的值是多少？", bestCount, "将 size 存入 bestCount。").step(UPDATE_VARIABLE, "将 size 存入 bestCount。" + "  " + "bestCount = " + TraceBuilder.print(bestCount));
+            }
+        }
+        //< __view.begin("").node("root", root).lane("roots", RESULT, roots).scalar("bestSum", bestSum).scalar("bestCount", bestCount).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "计算 bestSum÷bestCount，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print((double) bestSum / bestCount));
+        return (double) bestSum / bestCount; // 计算 bestSum÷bestCount，将合并后的值返回给调用方。
+    }

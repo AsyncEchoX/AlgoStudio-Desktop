@@ -1,0 +1,85 @@
+name=搜索旋转数组 · 优先确认左端的分段二分
+topics=基础算法
+scene=让目标同时出现在旋转分界两侧，观察中点已经命中时为何还要继续检查更小下标。
+format=第一行输入旋转后的数组，第二行给出 target。下标从 0 开始，输出满足条件的最小下标。
+pre=数组可含重复值，命中中点后左边仍可能有同值元素。先确认左端和所在有序段，再决定舍弃哪一部分。
+idea=维护左闭右开区间 [left, right)，每轮先检查左端是否就是目标。若中点命中，暂存下标并继续向左查找。没有命中时，按有序半段和目标范围排除一边。
+proof=当前左端命中时它一定是未排除位置中最早的目标。中点命中后只保留左侧可寻找更早解。当左端和中点相等且都未命中，至少可安全去掉左端。
+vars=left 优先检查是否为首个命中位置，mid 命中时先将它留在 best，再收紧 right 继续排查更早的位置。
+invariant=当前左端命中时它一定是未排除位置中最早的目标。
+time=平均 O(log n)，大量重复元素使最坏时间达到 O(n)。
+space=O(1)。只存左右边界、中点与最早命中的下标。
+boundary=最多 80 个数，绝对值不超过一百万，目标为任意 32 位整数。允许空数组、重复值以及旋转零位，必须返回当前排列的最左命中位置。
+mistakes=若目标同时出现在旋转点两端，普通的命中立即返回中点会错过更小下标。相等且未命中时不能随意去掉一整半。
+pitch=我优先处理最左位置，命中中点也只把它作为候选。遇到重复值无法判断哪边有序时，只排除已经确认无用的位置，以保证返回最早下标。
+template=public int search(int[] nums, int target) {\n    int left = 0;\n    int right = nums.length;\n    int best = -1;\n    while (left < right) {\n        if (nums[left] == target) {\n            return left;\n        }\n        int mid = left + (right - left) / 2;\n        if (nums[mid] == target) {\n            best = mid;\n            right = mid;\n            continue;\n        }\n        if (nums[left] == nums[mid]) {\n            left += 1;\n            continue;\n        }\n        if (nums[left] < nums[mid]) {\n            if (nums[left] < target && target < nums[mid]) {\n                right = mid;\n            } else {\n                left = mid + 1;\n            }\n        } else {\n            if (nums[mid] < target && target <= nums[right - 1]) {\n                left = mid + 1;\n            } else {\n                right = mid;\n            }\n        }\n    }\n    return best;\n}
+lc=1003
+slug=search-rotate-array-lcci
+difficulty=2
+case=5 5 1 2 3 3 3 4|3 => 4
+case=15 16 19 20 25 1 3 4 5 7 10 14|5 => 8
+case=4 5 6 7 0 1 2|3 => -1
+case=[]|1 => -1
+case=1 1 1 3 1|3 => 3
+case=2 2 3 4 2|2 => 0
+case=1|1 => 0
+run=int[] nums = in.ints(); int target = in.num(); in.check(0 <= nums.length && nums.length <= 80, "nums 长度应在 0 到 80 之间。"); for (int item : nums) {     in.check(-1000000 <= item && item <= 1000000, "nums 每个值应在 -1000000 至 1000000 之间。"); } int drops = 0; for (int iIn = 0; iIn < nums.length; ++iIn) {     if (nums[iIn] > nums[(iIn + 1) % nums.length]) {         drops += 1;     } } in.check(drops <= 1, "数组必须由非递减序列循环旋转而成。"); return s.search(nums, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int search(int[] nums, int target) { // 优先确认左端的分段二分。维护左闭右开区间 [left, right)，每轮先检查左端是否就是目标。若中点命中，暂存下标并继续向左查找。没有命中时，按有序半段和目标范围排除一边。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "优先确认左端的分段二分。维护左闭右开区间 [left, right)，每轮先检查左端是否就是目标。若中点命中，暂存下标并继续向左查找。没有命中时，按有序半段和目标范围排除一边。");
+        int left = 0; // 在当前数组中找最小下标，先从下标 0 开始。
+        //> __view.begin("left").lane("nums", ARRAY, nums, "left", left).scalar("target", target).scalar("left", left).show().step(MOVE_POINTER, "在当前数组中找最小下标，先从下标 0 开始。" + "  " + "left = " + TraceBuilder.print(left));
+        int right = nums.length; // 把 right 放到数组末尾的后一位，候选范围是 [left, right)。
+        //> __view.begin("right").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "把 right 放到数组末尾的后一位，候选范围是 [left, right)。" + "  " + "right = " + TraceBuilder.print(right));
+        int best = -1; // 用 −1 表示目前还没有找到目标。
+        //> __view.begin("best").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "用 −1 表示目前还没有找到目标。").step(UPDATE_VARIABLE, "用 −1 表示目前还没有找到目标。" + "  " + "best = " + TraceBuilder.print(best));
+        while (left < right) { // 只要区间里还有元素，就不能断定 best 是最早的位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).show().step(ENTER_LOOP, "只要区间里还有元素，就不能断定 best 是最早的位置。");
+            //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).show().quiz("当前条件成立吗？（是/否）", nums[left] == target, "先检查最左端，避免目标横跨旋转点时漏掉前面的副本。").step(COMPARE, "先检查最左端，避免目标横跨旋转点时漏掉前面的副本。" + "  " + "条件 = " + TraceBuilder.print(nums[left] == target));
+            if (nums[left] == target) { // 先检查最左端，避免目标横跨旋转点时漏掉前面的副本。
+                //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).show().step(RETURN_FUNCTION, "当前位置已经是尚未排除的最小下标，可以立即返回。" + "  " + "返回值 = " + TraceBuilder.print(left));
+                return left; // 当前位置已经是尚未排除的最小下标，可以立即返回。
+            }
+            int mid = left + (right - left) / 2; // 在 [left, right) 里取中点，避免直接相加两个很大的下标。
+            //> __view.begin("mid").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "在 [left, right) 里取中点，避免直接相加两个很大的下标。").step(UPDATE_VARIABLE, "在 [left, right) 里取中点，避免直接相加两个很大的下标。" + "  " + "mid = " + TraceBuilder.print(mid));
+            //< __view.begin("").lane("nums", ARRAY, nums, "mid", mid, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", nums[mid] == target, "命中中点时，左半段仍可能存在更早的相同元素。").step(COMPARE, "命中中点时，左半段仍可能存在更早的相同元素。" + "  " + "条件 = " + TraceBuilder.print(nums[mid] == target));
+            if (nums[mid] == target) { // 命中中点时，左半段仍可能存在更早的相同元素。
+                best = mid; // 保存这次命中的下标，即使左边没有更早的位置也能返回它。
+                //> __view.begin("best").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).scalar("mid", mid).show().quiz("这一步 best 的值是多少？", best, "保存这次命中的下标，即使左边没有更早的位置也能返回它。").step(UPDATE_VARIABLE, "保存这次命中的下标，即使左边没有更早的位置也能返回它。" + "  " + "best = " + TraceBuilder.print(best));
+                right = mid; // 将 mid 排除在下一轮之外，只保留可能更早的下标。
+                //> __view.begin("right").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).scalar("mid", mid).show().step(MOVE_POINTER, "将 mid 排除在下一轮之外，只保留可能更早的下标。" + "  " + "right = " + TraceBuilder.print(right));
+                //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).scalar("mid", mid).show().step(PRUNE, "重新查看缩小后的区间，不再用刚才的中点划分左右两段。");
+                continue; // 重新查看缩小后的区间，不再用刚才的中点划分左右两段。
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "mid", mid, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", nums[left] == nums[mid], "左端与中点相同且都没命中，此时不能仅凭这两个值判断哪边有序。").step(COMPARE, "左端与中点相同且都没命中，此时不能仅凭这两个值判断哪边有序。" + "  " + "条件 = " + TraceBuilder.print(nums[left] == nums[mid]));
+            if (nums[left] == nums[mid]) { // 左端与中点相同且都没命中，此时不能仅凭这两个值判断哪边有序。
+                left += 1; // 只排除已知不是目标的最左元素，保留其他相等元素之间的可能位置。
+                //> __view.begin("left").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).scalar("mid", mid).show().step(MOVE_POINTER, "只排除已知不是目标的最左元素，保留其他相等元素之间的可能位置。" + "  " + "left = " + TraceBuilder.print(left));
+                //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).scalar("mid", mid).show().step(PRUNE, "更新左端后重新计算中点，避免继续使用旧区间。");
+                continue; // 更新左端后重新计算中点，避免继续使用旧区间。
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "mid", mid, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", nums[left] < nums[mid], "若左端小于中点，左侧递增段没有跨过旋转点。").step(COMPARE, "若左端小于中点，左侧递增段没有跨过旋转点。" + "  " + "条件 = " + TraceBuilder.print(nums[left] < nums[mid]));
+            if (nums[left] < nums[mid]) { // 若左端小于中点，左侧递增段没有跨过旋转点。
+                //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "mid", mid, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", nums[left] < target && target < nums[mid], "左端和中点都已检查，目标必须严格介于二者之间才需要留在左段。").step(COMPARE, "左端和中点都已检查，目标必须严格介于二者之间才需要留在左段。" + "  " + "条件 = " + TraceBuilder.print(nums[left] < target && target < nums[mid]));
+                if (nums[left] < target && target < nums[mid]) { // 左端和中点都已检查，目标必须严格介于二者之间才需要留在左段。
+                    right = mid; // 在左侧有序段继续查找，把中点当作右侧的排除边界。
+                    //> __view.begin("right").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).scalar("mid", mid).show().step(MOVE_POINTER, "在左侧有序段继续查找，把中点当作右侧的排除边界。" + "  " + "right = " + TraceBuilder.print(right));
+                } else { // 条件不成立，处理另一种情况。
+                    left = mid + 1; // 目标不在左侧有序段，跳过已经检查的中点。
+                    //> __view.begin("left").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).scalar("mid", mid).show().step(MOVE_POINTER, "目标不在左侧有序段，跳过已经检查的中点。" + "  " + "left = " + TraceBuilder.print(left));
+                }
+            } else { // 条件不成立，处理另一种情况。
+                //< __view.begin("").lane("nums", ARRAY, nums, "mid", mid, "right - 1", right - 1, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", nums[mid] < target && target <= nums[right - 1], "右段有序，最后一个候选是 right−1，目标可以等于它的值。").step(COMPARE, "右段有序，最后一个候选是 right−1，目标可以等于它的值。" + "  " + "条件 = " + TraceBuilder.print(nums[mid] < target && target <= nums[right - 1]));
+                if (nums[mid] < target && target <= nums[right - 1]) { // 右段有序，最后一个候选是 right−1，目标可以等于它的值。
+                    left = mid + 1; // 目标落在有序右段，只需检查 mid 后面的下标。
+                    //> __view.begin("left").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).scalar("mid", mid).show().step(MOVE_POINTER, "目标落在有序右段，只需检查 mid 后面的下标。" + "  " + "left = " + TraceBuilder.print(left));
+                } else { // 条件不成立，处理另一种情况。
+                    right = mid; // 右段无法包含目标，保留左侧 [left, mid)。
+                    //> __view.begin("right").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).scalar("mid", mid).show().step(MOVE_POINTER, "右段无法包含目标，保留左侧 [left, mid)。" + "  " + "right = " + TraceBuilder.print(right));
+                }
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("best", best).show().step(RETURN_FUNCTION, "候选区间已空，返回最早的命中位置。始终没有命中时返回 −1。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 候选区间已空，返回最早的命中位置。始终没有命中时返回 −1。
+    }

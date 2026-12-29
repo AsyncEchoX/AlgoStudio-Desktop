@@ -1,0 +1,130 @@
+name=最长递增子序列的个数 · 离散化与双状态树状数组
+topics=进阶数据结构
+scene=把相同值安排在不同下标，观察树状数组里最长长度相等的两组方案如何合并。
+format=输入一行整数，输出达到全局最大长度的不同下标序列个数。空数组输出 0。
+pre=树状数组的每个区间同时保存最优长度和方案数。合并时长度相同才累加方案数，查询要排除当前值本身。
+idea=对值离散化，按原顺序扫描。查询严格小于当前值的前缀，取其中的最大长度与对应方案数，再将延长后的状态更新到树状数组。
+proof=每个节点存放值域内的最优长度与条数。合并不相交区间时，较长者取代较短者，同长则把条数相加，正好覆盖所有不同末端。
+vars=sortedValues 给出值的次序，p 定位树状数组的区间，lengths 和 counts 分别保存最长长度和对应条数。
+invariant=每个节点存放值域内的最优长度与条数。
+time=O(n log n)。排序以及每个元素的一次查询和更新。
+space=O(n)。有序副本、长度树与方案数树。
+boundary=最多 32 项，绝对值不超过一百万。递增要求严格大于，同值项不能直接相接。
+mistakes=前缀查询必须排除相等值。若找不到前驱，当前数单独成列也有一种方案。
+pitch=我让树状数组同时保存最优长度和对应条数。合并时长者优先，长度相同就把条数相加，查询严格小于当前值的排名才能保持递增。
+template=public int findNumberOfLIS(int[] nums) {\n    int n = nums.length;\n    int[] sortedValues = nums.clone();\n    Arrays.sort(sortedValues);\n    int[] lengths = new int[n + 1];\n    int[] counts = new int[n + 1];\n    int best = 0;\n    int ans = 0;\n    for (int x : nums) {\n        int low = 0;\n        int high = n;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (sortedValues[mid] < x) {\n                low = mid + 1;\n            } else {\n                high = mid;\n            }\n        }\n        int p = low;\n        int length = 0;\n        int ways = 0;\n        while (p > 0) {\n            if (lengths[p] > length) {\n                length = lengths[p];\n                ways = counts[p];\n            } else {\n                if (lengths[p] == length) {\n                    ways += counts[p];\n                }\n            }\n            p -= p & -p;\n        }\n        if (length == 0) {\n            ways = 1;\n        }\n        length += 1;\n        p = low + 1;\n        while (p <= n) {\n            if (lengths[p] < length) {\n                lengths[p] = length;\n                counts[p] = ways;\n            } else {\n                if (lengths[p] == length) {\n                    counts[p] += ways;\n                }\n            }\n            p += p & -p;\n        }\n        if (length > best) {\n            best = length;\n            ans = ways;\n        } else {\n            if (length == best) {\n                ans += ways;\n            }\n        }\n    }\n    return ans;\n}
+lc=673
+slug=number-of-longest-increasing-subsequence
+difficulty=2
+case=1 3 5 4 7 => 2
+case=2 2 2 2 2 => 5
+case=[] => 0
+case=1 2 3 4 => 1
+case=1 2 4 3 5 4 7 2 => 3
+case=1 1 2 2 3 3 => 8
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 32, "nums 长度应在 0 到 32 之间。"); for (int item : nums) {     in.check(-1000000 <= item && item <= 1000000, "nums 每个值应在 -1000000 至 1000000 之间。"); } return s.findNumberOfLIS(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findNumberOfLIS(int[] nums) { // 离散化与双状态树状数组。对值离散化，按原顺序扫描。查询严格小于当前值的前缀，取其中的最大长度与对应方案数，再将延长后的状态更新到树状数组。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "离散化与双状态树状数组。对值离散化，按原顺序扫描。查询严格小于当前值的前缀，取其中的最大长度与对应方案数，再将延长后的状态更新到树状数组。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] sortedValues = nums.clone(); // 准备 sortedValues，保存后续步骤需要的中间状态。
+        //> __view.begin("sortedValues").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).show().step(UPDATE_VARIABLE, "准备 sortedValues，保存后续步骤需要的中间状态。");
+        Arrays.sort(sortedValues); // 将 sortedValues 排序，使后续步骤可以按序处理。
+        //> __view.begin("sortedValues").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).show().step(WRITE, "将 sortedValues 排序，使后续步骤可以按序处理。");
+        int[] lengths = new int[n + 1]; // 为 lengths 分配 n+1 个位置，初值均为 0。
+        //> __view.begin("lengths").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).show().step(UPDATE_VARIABLE, "为 lengths 分配 n+1 个位置，初值均为 0。");
+        int[] counts = new int[n + 1]; // 为 counts 分配 n+1 个位置，初值均为 0。
+        //> __view.begin("counts").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).show().step(UPDATE_VARIABLE, "为 counts 分配 n+1 个位置，初值均为 0。");
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        int ans = 0; // 将 ans 置为 0，从这个基准开始统计。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).show().step(UPDATE_VARIABLE, "将 ans 置为 0，从这个基准开始统计。" + "  " + "ans = " + TraceBuilder.print(ans));
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            int low = 0; // 把 low 放在起点 0，从最左侧开始处理。
+            //> __view.begin("low").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).show().step(UPDATE_VARIABLE, "把 low 放在起点 0，从最左侧开始处理。" + "  " + "low = " + TraceBuilder.print(low));
+            int high = n; // 将 n 存入 high。
+            //> __view.begin("high").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "将 n 存入 high。").step(UPDATE_VARIABLE, "将 n 存入 high。" + "  " + "high = " + TraceBuilder.print(high));
+            while (low < high) { // 只要 low < high，就计算新的中点，进一步缩小查找范围。
+            //> __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).show().step(ENTER_LOOP, "只要 low < high，就计算新的中点，进一步缩小查找范围。");
+                int mid = (low + high) / 2; // 将 low+high 整除 2 得到中点 mid。
+                //> __view.begin("mid").lane("nums", ARRAY, nums, "mid", mid).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 low+high 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 low+high 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+                //< __view.begin("").lane("nums", ARRAY, nums, "mid", mid).scalar("n", n).lane("sortedValues", ARRAY, sortedValues, "mid", mid).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", sortedValues[mid] < x, "若 sortedValues[mid] < x，则排除中点及其左侧。").step(COMPARE, "若 sortedValues[mid] < x，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(sortedValues[mid] < x));
+                if (sortedValues[mid] < x) { // 若 sortedValues[mid] < x，则排除中点及其左侧。
+                    low = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                    //> __view.begin("low").lane("nums", ARRAY, nums, "mid", mid).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 low 的值是多少？", low, "中点不再是候选，从 mid 的下一位继续向右查找。").step(UPDATE_VARIABLE, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "low = " + TraceBuilder.print(low));
+                } else { // 条件不成立，处理另一种情况。
+                    high = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                    //> __view.begin("high").lane("nums", ARRAY, nums, "mid", mid).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 high 的值是多少？", high, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。").step(UPDATE_VARIABLE, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "high = " + TraceBuilder.print(high));
+                }
+            }
+            int p = low; // 将 low 存入 p。
+            //> __view.begin("p").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).show().quiz("这一步 p 的值是多少？", p, "将 low 存入 p。").step(UPDATE_VARIABLE, "将 low 存入 p。" + "  " + "p = " + TraceBuilder.print(p));
+            int length = 0; // 令 length 取值 0。
+            //> __view.begin("length").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).show().step(UPDATE_VARIABLE, "令 length 取值 0。" + "  " + "length = " + TraceBuilder.print(length));
+            int ways = 0; // 将 ways 置为 0，从这个基准开始统计。
+            //> __view.begin("ways").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().step(UPDATE_VARIABLE, "将 ways 置为 0，从这个基准开始统计。" + "  " + "ways = " + TraceBuilder.print(ways));
+            while (p > 0) { // 只要 p > 0，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().step(ENTER_LOOP, "只要 p > 0，就继续循环。每轮开始前重新判断。");
+                //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths, "p", p).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("当前条件成立吗？（是/否）", lengths[p] > length, "若 lengths[p] > length，则令 length = lengths[p]。").step(COMPARE, "若 lengths[p] > length，则令 length = lengths[p]。" + "  " + "条件 = " + TraceBuilder.print(lengths[p] > length));
+                if (lengths[p] > length) { // 若 lengths[p] > length，则令 length = lengths[p]。
+                    length = lengths[p]; // 读取 lengths[p]，把这个位置的值保存到 length。
+                    //> __view.begin("length").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths, "p", p).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("这一步 length 的值是多少？", length, "读取 lengths[p]，把这个位置的值保存到 length。").step(UPDATE_VARIABLE, "读取 lengths[p]，把这个位置的值保存到 length。" + "  " + "length = " + TraceBuilder.print(length));
+                    ways = counts[p]; // 读取 counts[p]，把这个位置的值保存到 ways。
+                    //> __view.begin("ways").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts, "p", p).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("这一步 ways 的值是多少？", ways, "读取 counts[p]，把这个位置的值保存到 ways。").step(UPDATE_VARIABLE, "读取 counts[p]，把这个位置的值保存到 ways。" + "  " + "ways = " + TraceBuilder.print(ways));
+                } else { // 条件不成立，处理另一种情况。
+                    //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths, "p", p).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("当前条件成立吗？（是/否）", lengths[p] == length, "若 lengths[p] 等于 length，则把 counts[p] 加到 ways。").step(COMPARE, "若 lengths[p] 等于 length，则把 counts[p] 加到 ways。" + "  " + "条件 = " + TraceBuilder.print(lengths[p] == length));
+                    if (lengths[p] == length) { // 若 lengths[p] 等于 length，则把 counts[p] 加到 ways。
+                        ways += counts[p]; // 把本轮的 counts[p] 累加到 ways，保留之前的贡献。
+                        //> __view.begin("ways").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts, "p", p).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("这一步 ways 的值是多少？", ways, "把本轮的 counts[p] 累加到 ways，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 counts[p] 累加到 ways，保留之前的贡献。" + "  " + "ways = " + TraceBuilder.print(ways));
+                    }
+                }
+                p -= p & -p; // 从 p 中减去 p & -p。
+                //> __view.begin("p").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("这一步 p 的值是多少？", p, "从 p 中减去 p & -p。").step(UPDATE_VARIABLE, "从 p 中减去 p & -p。" + "  " + "p = " + TraceBuilder.print(p));
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("当前条件成立吗？（是/否）", length == 0, "若 length 等于 0，则令 ways = 1。").step(COMPARE, "若 length 等于 0，则令 ways = 1。" + "  " + "条件 = " + TraceBuilder.print(length == 0));
+            if (length == 0) { // 若 length 等于 0，则令 ways = 1。
+                ways = 1; // 令 ways 取值 1。
+                //> __view.begin("ways").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().step(UPDATE_VARIABLE, "令 ways 取值 1。" + "  " + "ways = " + TraceBuilder.print(ways));
+            }
+            length += 1; // 在所有最佳前驱的末尾接入当前数。
+            //> __view.begin("length").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("这一步 length 的值是多少？", length, "在所有最佳前驱的末尾接入当前数。").step(UPDATE_VARIABLE, "在所有最佳前驱的末尾接入当前数。" + "  " + "length = " + TraceBuilder.print(length));
+            p = low + 1; // 用 low+1 计算新的 p。
+            //> __view.begin("p").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("这一步 p 的值是多少？", p, "用 low+1 计算新的 p。").step(UPDATE_VARIABLE, "用 low+1 计算新的 p。" + "  " + "p = " + TraceBuilder.print(p));
+            while (p <= n) { // 只要 p ≤ n，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().step(ENTER_LOOP, "只要 p ≤ n，就继续循环。每轮开始前重新判断。");
+                //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths, "p", p).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("当前条件成立吗？（是/否）", lengths[p] < length, "若 lengths[p] < length，则令 lengths[p] = length。").step(COMPARE, "若 lengths[p] < length，则令 lengths[p] = length。" + "  " + "条件 = " + TraceBuilder.print(lengths[p] < length));
+                if (lengths[p] < length) { // 若 lengths[p] < length，则令 lengths[p] = length。
+                    lengths[p] = length; // 将 length 写入 lengths[p]，只改动这个位置。
+                    //> __view.begin("lengths").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths, "p", p).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("这一步 lengths[p] 会变成多少？", lengths[p], "将 length 写入 lengths[p]，只改动这个位置。").step(WRITE, "将 length 写入 lengths[p]，只改动这个位置。" + "  " + "lengths[p] = " + TraceBuilder.print(lengths[p]));
+                    counts[p] = ways; // 将 ways 写入 counts[p]，只改动这个位置。
+                    //> __view.begin("counts").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts, "p", p).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("这一步 counts[p] 会变成多少？", counts[p], "将 ways 写入 counts[p]，只改动这个位置。").step(WRITE, "将 ways 写入 counts[p]，只改动这个位置。" + "  " + "counts[p] = " + TraceBuilder.print(counts[p]));
+                } else { // 条件不成立，处理另一种情况。
+                    //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths, "p", p).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("当前条件成立吗？（是/否）", lengths[p] == length, "若 lengths[p] 等于 length，则把 ways 加到 counts[p]。").step(COMPARE, "若 lengths[p] 等于 length，则把 ways 加到 counts[p]。" + "  " + "条件 = " + TraceBuilder.print(lengths[p] == length));
+                    if (lengths[p] == length) { // 若 lengths[p] 等于 length，则把 ways 加到 counts[p]。
+                        counts[p] += ways; // 把 ways 加到 counts[p] 上。
+                        //> __view.begin("counts").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts, "p", p).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("这一步 counts[p] 会变成多少？", counts[p], "把 ways 加到 counts[p] 上。").step(WRITE, "把 ways 加到 counts[p] 上。" + "  " + "counts[p] = " + TraceBuilder.print(counts[p]));
+                    }
+                }
+                p += p & -p; // 把 p & -p 加到 p 上。
+                //> __view.begin("p").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("这一步 p 的值是多少？", p, "把 p & -p 加到 p 上。").step(UPDATE_VARIABLE, "把 p & -p 加到 p 上。" + "  " + "p = " + TraceBuilder.print(p));
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("当前条件成立吗？（是/否）", length > best, "若 length > best，则令 best = length。").step(COMPARE, "若 length > best，则令 best = length。" + "  " + "条件 = " + TraceBuilder.print(length > best));
+            if (length > best) { // 若 length > best，则令 best = length。
+                best = length; // 用当前候选 length 更新 best。
+                //> __view.begin("best").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("这一步 best 的值是多少？", best, "用当前候选 length 更新 best。").step(UPDATE_VARIABLE, "用当前候选 length 更新 best。" + "  " + "best = " + TraceBuilder.print(best));
+                ans = ways; // 用当前候选 ways 更新 ans。
+                //> __view.begin("ans").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("这一步 ans 的值是多少？", ans, "用当前候选 ways 更新 ans。").step(UPDATE_VARIABLE, "用当前候选 ways 更新 ans。" + "  " + "ans = " + TraceBuilder.print(ans));
+            } else { // 条件不成立，处理另一种情况。
+                //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("当前条件成立吗？（是/否）", length == best, "若 length 等于 best，则把 ways 加到 ans。").step(COMPARE, "若 length 等于 best，则把 ways 加到 ans。" + "  " + "条件 = " + TraceBuilder.print(length == best));
+                if (length == best) { // 若 length 等于 best，则把 ways 加到 ans。
+                    ans += ways; // 把本轮的 ways 累加到 ans，保留之前的贡献。
+                    //> __view.begin("ans").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).scalar("x", x).scalar("low", low).scalar("high", high).scalar("p", p).scalar("length", length).scalar("ways", ways).show().quiz("这一步 ans 的值是多少？", ans, "把本轮的 ways 累加到 ans，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 ways 累加到 ans，保留之前的贡献。" + "  " + "ans = " + TraceBuilder.print(ans));
+                }
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("sortedValues", ARRAY, sortedValues).lane("lengths", ARRAY, lengths).lane("counts", ARRAY, counts).scalar("best", best).scalar("ans", ans).show().step(RETURN_FUNCTION, "返回计算完成的 ans。" + "  " + "返回值 = " + TraceBuilder.print(ans));
+        return ans; // 返回计算完成的 ans。
+    }

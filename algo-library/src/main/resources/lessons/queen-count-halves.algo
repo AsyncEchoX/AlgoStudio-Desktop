@@ -1,0 +1,101 @@
+name=N皇后 II · 首行镜像剪枝与位掩码
+topics=技巧,递归与回溯
+scene=在奇数阶棋盘上比较第一行的左半区和正中列，确认哪一部分的计数需要乘二。
+format=输入棋盘边长 n，返回完整布局总数。旋转或镜像后只要落子位置不同就分别计算。
+pre=第一行的落子左右镜像后，完整布局也成对出现。棋盘宽度为奇数时，正中央那一列要单独计算。
+idea=列占用和两条方向的斜线分别用二进制位表示，逐行枚举可放置的位置。第一行只尝试左半边的列，利用左右镜像把这些方案数翻倍。若 n 为奇数再单独计算中间列。
+proof=水平反射把首行左侧和右侧的布局一一对应，且不会引入攻击关系。中间列映射到自身，不能再翻倍。位掩码每层移动一位，正好标出下一行会受到攻击的位置。
+vars=half 限制首行只枚举一侧，bit 选取第一枚皇后的位置，total 合并镜像方案，奇数阶还需处理中央列。
+invariant=水平反射把首行左侧和右侧的布局一一对应，且不会引入攻击关系。
+time=O(n!) 搜索上界，第一行只搜索一半列与可能的中列。
+space=O(n)。保存递归路径和每层位掩码。
+boundary=边长为 1 至 9，每行选一个位置。搜索较大棋盘时可折叠重复分支，最终数量来自完整搜索。
+mistakes=中间列需要单独处理。取反后的候选掩码要限制为 n 位，避免在棋盘之外错误落子。
+pitch=棋盘左右对称，首行落在左半边的每种布局都对应右边的一种。中间列的分支需要单独计算，避免重复翻倍。
+template=public int totalNQueens(int n) {\n    int half = n / 2;\n    List<Integer> path = new ArrayList<>();\n    int total = 0;\n    for (int col = 0; col < half; ++col) {\n        int bit = 1 << col;\n        path.add(col);\n        int count = search(n, bit, bit << 1, bit >> 1, path);\n        path.removeLast();\n        total += 2 * count;\n    }\n    if (n % 2 == 1) {\n        int bit = 1 << half;\n        path.add(half);\n        int middle = search(n, bit, bit << 1, bit >> 1, path);\n        path.removeLast();\n        total += middle;\n    }\n    return total;\n}\n\nprivate int search(int n, int cols, int rising, int falling, List<Integer> path) {\n    int full = (1 << n) - 1;\n    if (cols == full) {\n        return 1;\n    }\n    int free = full & ~((cols | rising) | falling);\n    int total = 0;\n    while (free != 0) {\n        int bit = free & -free;\n        free -= bit;\n        int col = Integer.bitCount(bit - 1);\n        path.add(col);\n        int count = search(n, cols | bit, (rising | bit) << 1, (falling | bit) >> 1, path);\n        path.removeLast();\n        total += count;\n    }\n    return total;\n}
+lc=52
+slug=n-queens-ii
+difficulty=3
+case=4 => 2
+case=1 => 1
+case=2 => 0
+case=3 => 0
+case=5 => 10
+case=6 => 4
+case=7 => 40
+case=8 => 92
+case=9 => 352
+run=int n = in.num(); in.check(1 <= n && n <= 9, "n 取值为 1 至 9。"); return s.totalNQueens(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int totalNQueens(int n) { // 首行镜像剪枝与位掩码。列占用和两条方向的斜线分别用二进制位表示，逐行枚举可放置的位置。第一行只尝试左半边的列，利用左右镜像把这些方案数翻倍。若 n 为奇数再单独计算中间列。
+        //< if (__view.branchEvent()) { __view.begin("").scalar("n", n).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "首行镜像剪枝与位掩码。列占用和两条方向的斜线分别用二进制位表示，逐行枚举可放置的位置。第一行只尝试左半边的列，利用左右镜像把这些方案数翻倍。若 n 为奇数再单独计算中间列。"); }
+        int half = n / 2; // 将 n 除以 2 的整数商存入 half。
+        //> if (__view.branchEvent()) { __view.begin("half").scalar("n", n).scalar("half", half).show().quiz("这一步 half 的值是多少？", half, "将 n 除以 2 的整数商存入 half。").step(UPDATE_VARIABLE, "将 n 除以 2 的整数商存入 half。" + "  " + "half = " + TraceBuilder.print(half)); }
+        List<Integer> path = new ArrayList<>(); // 从空路径出发，进入分支时加入选择，回退时再移除。
+        //> if (__view.branchEvent()) { __view.begin("path").scalar("n", n).scalar("half", half).lane("path", Kind.PATH, path).queens(path, n).show().step(UPDATE_VARIABLE, "从空路径出发，进入分支时加入选择，回退时再移除。"); }
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> if (__view.branchEvent()) { __view.begin("total").scalar("n", n).scalar("half", half).lane("path", Kind.PATH, path).scalar("total", total).queens(path, n).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total)); }
+        for (int col = 0; col < half; ++col) { // col 从 0 开始逐一递增，取值范围是 [0, half)。
+        //> if (__view.branchEvent()) { __view.begin("").scalar("n", n).scalar("half", half).lane("path", Kind.PATH, path).scalar("total", total).scalar("col", col).queens(path, n).show().step(READ, "col 从 0 开始逐一递增，取值范围是 [0, half)。" + "  " + "col = " + TraceBuilder.print(col)); }
+            int bit = 1 << col; // 将 1 左移 col 位，得到只有这一位为 1 的掩码 bit。
+            //> if (__view.branchEvent()) { __view.begin("bit").scalar("n", n).scalar("half", half).lane("path", Kind.PATH, path).scalar("total", total).scalar("col", col).scalar("bit", bit).queens(path, n).show().quiz("这一步 bit 的值是多少？", bit, "将 1 左移 col 位，得到只有这一位为 1 的掩码 bit。").step(UPDATE_VARIABLE, "将 1 左移 col 位，得到只有这一位为 1 的掩码 bit。" + "  " + "bit = " + TraceBuilder.print(bit)); }
+            path.add(col); // 把 col 加入当前路径 path，记录这一层的选择。
+            //> if (__view.branchEvent()) { __view.begin("path").scalar("n", n).scalar("half", half).lane("path", Kind.PATH, path).scalar("total", total).scalar("col", col).scalar("bit", bit).queens(path, n).show().step(WRITE, "把 col 加入当前路径 path，记录这一层的选择。"); }
+            int count = search(n, bit, bit << 1, bit >> 1, path); // 调用 search 处理子问题，返回后将结果保存到 count。
+            //> if (__view.branchEvent()) { __view.begin("count").scalar("n", n).scalar("half", half).lane("path", Kind.PATH, path).scalar("total", total).scalar("col", col).scalar("bit", bit).scalar("count", count).queens(path, n).show().step(UPDATE_VARIABLE, "调用 search 处理子问题，返回后将结果保存到 count。" + "  " + "count = " + TraceBuilder.print(count)); }
+            path.removeLast(); // 撤销路径 path 的最后一次选择，回到进入本层前的状态。
+            //> if (__view.branchEvent()) { __view.begin("path").scalar("n", n).scalar("half", half).lane("path", Kind.PATH, path).scalar("total", total).scalar("col", col).scalar("bit", bit).scalar("count", count).queens(path, n).show().step(POP, "撤销路径 path 的最后一次选择，回到进入本层前的状态。"); }
+            total += 2 * count; // 把本轮的 2×count 累加到 total，保留之前的贡献。
+            //> if (__view.branchEvent()) { __view.begin("total").scalar("n", n).scalar("half", half).lane("path", Kind.PATH, path).scalar("total", total).scalar("col", col).scalar("bit", bit).scalar("count", count).queens(path, n).show().quiz("这一步 total 的值是多少？", total, "把本轮的 2×count 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 2×count 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total)); }
+        }
+        //< if (__view.branchEvent()) { __view.begin("").scalar("n", n).scalar("half", half).lane("path", Kind.PATH, path).scalar("total", total).queens(path, n).show().quiz("当前条件成立吗？（是/否）", n % 2 == 1, "若 n mod 2 等于 1，则令 bit = 1 左移 half。").step(COMPARE, "若 n mod 2 等于 1，则令 bit = 1 左移 half。" + "  " + "条件 = " + TraceBuilder.print(n % 2 == 1)); }
+        if (n % 2 == 1) { // 若 n mod 2 等于 1，则令 bit = 1 左移 half。
+            int bit = 1 << half; // 将 1 左移 half 位，得到只有这一位为 1 的掩码 bit。
+            //> if (__view.branchEvent()) { __view.begin("bit").scalar("n", n).scalar("half", half).lane("path", Kind.PATH, path).scalar("total", total).scalar("bit", bit).queens(path, n).show().quiz("这一步 bit 的值是多少？", bit, "将 1 左移 half 位，得到只有这一位为 1 的掩码 bit。").step(UPDATE_VARIABLE, "将 1 左移 half 位，得到只有这一位为 1 的掩码 bit。" + "  " + "bit = " + TraceBuilder.print(bit)); }
+            path.add(half); // 把 half 加入当前路径 path，记录这一层的选择。
+            //> if (__view.branchEvent()) { __view.begin("path").scalar("n", n).scalar("half", half).lane("path", Kind.PATH, path).scalar("total", total).scalar("bit", bit).queens(path, n).show().step(WRITE, "把 half 加入当前路径 path，记录这一层的选择。"); }
+            int middle = search(n, bit, bit << 1, bit >> 1, path); // 调用 search 处理子问题，返回后将结果保存到 middle。
+            //> if (__view.branchEvent()) { __view.begin("middle").scalar("n", n).scalar("half", half).lane("path", Kind.PATH, path).scalar("total", total).scalar("bit", bit).scalar("middle", middle).queens(path, n).show().step(UPDATE_VARIABLE, "调用 search 处理子问题，返回后将结果保存到 middle。" + "  " + "middle = " + TraceBuilder.print(middle)); }
+            path.removeLast(); // 撤销路径 path 的最后一次选择，回到进入本层前的状态。
+            //> if (__view.branchEvent()) { __view.begin("path").scalar("n", n).scalar("half", half).lane("path", Kind.PATH, path).scalar("total", total).scalar("bit", bit).scalar("middle", middle).queens(path, n).show().step(POP, "撤销路径 path 的最后一次选择，回到进入本层前的状态。"); }
+            total += middle; // 把本轮的 middle 累加到 total，保留之前的贡献。
+            //> if (__view.branchEvent()) { __view.begin("total").scalar("n", n).scalar("half", half).lane("path", Kind.PATH, path).scalar("total", total).scalar("bit", bit).scalar("middle", middle).queens(path, n).show().quiz("这一步 total 的值是多少？", total, "把本轮的 middle 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 middle 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total)); }
+        }
+        //< __view.begin("").scalar("n", n).scalar("half", half).lane("path", Kind.PATH, path).scalar("total", total).queens(path, n).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total) + __view.branchNote());
+        return total; // 返回累积得到的 total。
+    }
+
+    private int search(int n, int cols, int rising, int falling, List<Integer> path) { // 调用 search，这一层使用独立的参数 n, cols, rising, falling, path。
+        //< if (__view.branchStart()) { t.tree().enter("search", String.valueOf(n) + ", " + String.valueOf(cols) + ", " + String.valueOf(rising)); __view.begin("").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).queens(path, n).show().step(ENTER_FUNCTION, "处理 search 对应的子问题。"); }
+        int full = (1 << n) - 1; // 用 (1 左移 n)-1 计算新的 full。
+        //> if (__view.branchEvent()) { __view.begin("full").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).scalar("full", full).queens(path, n).show().quiz("这一步 full 的值是多少？", full, "用 (1 左移 n)-1 计算新的 full。").step(UPDATE_VARIABLE, "用 (1 左移 n)-1 计算新的 full。" + "  " + "full = " + TraceBuilder.print(full)); }
+        //< if (__view.branchEvent()) { __view.begin("").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).scalar("full", full).queens(path, n).show().quiz("当前条件成立吗？（是/否）", cols == full, "若 cols 等于 full，则返回 1。").step(COMPARE, "若 cols 等于 full，则返回 1。" + "  " + "条件 = " + TraceBuilder.print(cols == full)); }
+        if (cols == full) { // 若 cols 等于 full，则返回 1。
+            //< if (__view.branchEnd()) { __view.begin("").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).scalar("full", full).queens(path, n).show().leave(1).step(RETURN_FUNCTION, "cols 等于 full，直接返回 1，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(1) + __view.branchNote()); }
+            return 1; // cols 等于 full，直接返回 1，不再执行后面的步骤。
+        }
+        int free = full & ~((cols | rising) | falling); // 用 full & 按位取反 (cols | rising | falling) 计算新的 free。
+        //> if (__view.branchEvent()) { __view.begin("free").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).scalar("full", full).scalar("free", free).queens(path, n).show().quiz("这一步 free 的值是多少？", free, "用 full & 按位取反 (cols | rising | falling) 计算新的 free。").step(UPDATE_VARIABLE, "用 full & 按位取反 (cols | rising | falling) 计算新的 free。" + "  " + "free = " + TraceBuilder.print(free)); }
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> if (__view.branchEvent()) { __view.begin("total").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).scalar("full", full).scalar("free", free).scalar("total", total).queens(path, n).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total)); }
+        while (free != 0) { // 只要 free 不等于 0，就继续循环。每轮开始前重新判断。
+        //> if (__view.branchEvent()) { __view.begin("").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).scalar("full", full).scalar("free", free).scalar("total", total).queens(path, n).show().step(ENTER_LOOP, "只要 free 不等于 0，就继续循环。每轮开始前重新判断。"); }
+            int bit = free & -free; // 对 free 和它的相反数做按位与，取出最低的一个 1。
+            //> if (__view.branchEvent()) { __view.begin("bit").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).scalar("full", full).scalar("free", free).scalar("total", total).scalar("bit", bit).queens(path, n).show().quiz("这一步 bit 的值是多少？", bit, "对 free 和它的相反数做按位与，取出最低的一个 1。").step(UPDATE_VARIABLE, "对 free 和它的相反数做按位与，取出最低的一个 1。" + "  " + "bit = " + TraceBuilder.print(bit)); }
+            free -= bit; // 从 free 中减去 bit。
+            //> if (__view.branchEvent()) { __view.begin("free").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).scalar("full", full).scalar("free", free).scalar("total", total).scalar("bit", bit).queens(path, n).show().quiz("这一步 free 的值是多少？", free, "从 free 中减去 bit。").step(UPDATE_VARIABLE, "从 free 中减去 bit。" + "  " + "free = " + TraceBuilder.print(free)); }
+            int col = Integer.bitCount(bit - 1); // 确定 col 的初值，供后续步骤使用。
+            //> if (__view.branchEvent()) { __view.begin("col").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).scalar("full", full).scalar("free", free).scalar("total", total).scalar("bit", bit).scalar("col", col).queens(path, n).show().quiz("这一步 col 的值是多少？", col, "确定 col 的初值，供后续步骤使用。").step(UPDATE_VARIABLE, "确定 col 的初值，供后续步骤使用。" + "  " + "col = " + TraceBuilder.print(col)); }
+            path.add(col); // 把 col 加入当前路径 path，记录这一层的选择。
+            //> if (__view.branchEvent()) { __view.begin("path").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).scalar("full", full).scalar("free", free).scalar("total", total).scalar("bit", bit).scalar("col", col).queens(path, n).show().step(WRITE, "把 col 加入当前路径 path，记录这一层的选择。"); }
+            int count = search(n, cols | bit, (rising | bit) << 1, (falling | bit) >> 1, path); // 调用 search 处理子问题，返回后将结果保存到 count。
+            //> if (__view.branchEvent()) { __view.begin("count").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).scalar("full", full).scalar("free", free).scalar("total", total).scalar("bit", bit).scalar("col", col).scalar("count", count).queens(path, n).show().step(UPDATE_VARIABLE, "调用 search 处理子问题，返回后将结果保存到 count。" + "  " + "count = " + TraceBuilder.print(count)); }
+            path.removeLast(); // 撤销路径 path 的最后一次选择，回到进入本层前的状态。
+            //> if (__view.branchEvent()) { __view.begin("path").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).scalar("full", full).scalar("free", free).scalar("total", total).scalar("bit", bit).scalar("col", col).scalar("count", count).queens(path, n).show().step(POP, "撤销路径 path 的最后一次选择，回到进入本层前的状态。"); }
+            total += count; // 把本轮的 count 累加到 total，保留之前的贡献。
+            //> if (__view.branchEvent()) { __view.begin("total").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).scalar("full", full).scalar("free", free).scalar("total", total).scalar("bit", bit).scalar("col", col).scalar("count", count).queens(path, n).show().quiz("这一步 total 的值是多少？", total, "把本轮的 count 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 count 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total)); }
+        }
+        //< if (__view.branchEnd()) { __view.begin("").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).scalar("full", full).scalar("free", free).scalar("total", total).queens(path, n).show().leave(total).step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total) + __view.branchNote()); }
+        return total; // 返回累积得到的 total。
+    }

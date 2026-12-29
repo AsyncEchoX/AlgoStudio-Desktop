@@ -3,7 +3,7 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 plugins { base }
 allprojects {
     group = "cn.algostudio"
-    version = "1.2.0"
+    version = "1.3.0"
     repositories {
         val kit = providers.gradleProperty("algoMaven").orNull
         if (kit == null) mavenCentral() else maven {
@@ -126,7 +126,7 @@ project(":algo-tests") {
         classpath=runtime.minus(modules)
         jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("--module-path",modules.asPath,"--add-modules=javafx.controls") })
         mainClass.set("cn.algostudio.renderer.RendererAudit")
-        maxHeapSize="520m"
+        maxHeapSize="1024m"
         jvmArgs("-XX:ActiveProcessorCount=2","-Dfile.encoding=UTF-8","-Dstdout.encoding=UTF-8","-Dstderr.encoding=UTF-8")
         mustRunAfter(rootProject.subprojects.map { it.tasks.named("test") })
         args(layout.buildDirectory.file("reports/renderer-audit.txt").get().asFile.absolutePath)

@@ -1,0 +1,63 @@
+name=两数相除 · 从最高位试商
+topics=技巧
+scene=将一个不能整除的输入走完，核对每次成功试减时商的哪一位被设为 1。
+format=被除数、除数分两行输入，输出向零取整后的商。
+pre=用 37 除以 5 时，先试 5 的八倍，再试四倍。每次能扣掉一个二的幂次倍数，就在商中设置对应的一位。
+idea=把除数左移不同位数，从最大的权值起试减。某一份能从剩余值中扣除，就把商的对应位设为一。
+proof=试过第 i 位以后剩余量小于除数的 2ⁱ 倍。最后它小于除数，因此得到绝对值的整数商，再按符号向零截断。
+vars=negative 记录结果符号，rest 是还可扣减的量，bit 指定试探的位置，chunk 决定能否在 quotient 设置这一位。
+invariant=试过第 i 位以后剩余量小于除数的 2ⁱ 倍。
+time=O(w)。从高到低检查 w 个商位，这里 w 为 32。
+space=O(1)。使用宽整数保存余量。
+boundary=两项均为 32 位有符号整数，除数不为零。允许用 64 位整数接住最小负数的绝对值。
+mistakes=先转为宽整数再求绝对值。最小负数除以负一时会超出正整数上界。
+pitch=我把除数按二的幂放大，从高位尝试扣除可用的倍数。每个商位只需决定取或不取，最后再单独处理符号和越界。
+template=public int divide(int dividend, int divisor) {\n    boolean negative = (dividend < 0) != (divisor < 0);\n    long rest = Math.abs((long) dividend);\n    long base = Math.abs((long) divisor);\n    long quotient = (long) 0;\n    for (int bit = 31; bit > -1; --bit) {\n        long chunk = base << bit;\n        if (rest >= chunk) {\n            rest -= chunk;\n            quotient += (long) 1 << bit;\n        }\n    }\n    if (negative) {\n        return (int) (-quotient);\n    }\n    if (quotient > 2147483647) {\n        return 2147483647;\n    }\n    return (int) quotient;\n}
+lc=29
+slug=divide-two-integers
+difficulty=2
+case=10|3 => 3
+case=7|-3 => -2
+case=-7|-3 => 2
+case=0|1 => 0
+case=-2147483648|-1 => 2147483647
+case=-2147483648|1 => -2147483648
+case=1|-2147483648 => 0
+run=int dividend = in.num(); int divisor = in.num(); in.check(divisor != 0, "除数不得为零。"); return s.divide(dividend, divisor);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int divide(int dividend, int divisor) { // 从最高位试商。把除数左移不同位数，从最大的权值起试减。某一份能从剩余值中扣除，就把商的对应位设为一。
+        //< __view.begin("").scalar("dividend", dividend).scalar("divisor", divisor).show().quiz("输入参数 dividend 的初值是多少？", dividend, "从题目的输入中读取 dividend，后面会用它判断边界。").step(START, "从最高位试商。把除数左移不同位数，从最大的权值起试减。某一份能从剩余值中扣除，就把商的对应位设为一。");
+        boolean negative = (dividend < 0) != (divisor < 0); // 确定 negative 的初值，供后续步骤使用。
+        //> __view.begin("negative").scalar("dividend", dividend).scalar("divisor", divisor).scalar("negative", negative).show().quiz("这一步 negative 成立吗？（是/否）", negative, "确定 negative 的初值，供后续步骤使用。").step(UPDATE_VARIABLE, "确定 negative 的初值，供后续步骤使用。" + "  " + "negative = " + TraceBuilder.print(negative));
+        long rest = Math.abs((long) dividend); // 取 dividend 的绝对值存入 rest，忽略正负方向。
+        //> __view.begin("rest").scalar("dividend", dividend).scalar("divisor", divisor).scalar("negative", negative).scalar("rest", rest).show().quiz("这一步 rest 的值是多少？", rest, "取 dividend 的绝对值存入 rest，忽略正负方向。").step(UPDATE_VARIABLE, "取 dividend 的绝对值存入 rest，忽略正负方向。" + "  " + "rest = " + TraceBuilder.print(rest));
+        long base = Math.abs((long) divisor); // 取 divisor 的绝对值存入 base，忽略正负方向。
+        //> __view.begin("base").scalar("dividend", dividend).scalar("divisor", divisor).scalar("negative", negative).scalar("rest", rest).scalar("base", base).show().quiz("这一步 base 的值是多少？", base, "取 divisor 的绝对值存入 base，忽略正负方向。").step(UPDATE_VARIABLE, "取 divisor 的绝对值存入 base，忽略正负方向。" + "  " + "base = " + TraceBuilder.print(base));
+        long quotient = (long) 0; // 令 quotient 取值 0。
+        //> __view.begin("quotient").scalar("dividend", dividend).scalar("divisor", divisor).scalar("negative", negative).scalar("rest", rest).scalar("base", base).scalar("quotient", quotient).show().quiz("这一步 quotient 的值是多少？", quotient, "令 quotient 取值 0。").step(UPDATE_VARIABLE, "令 quotient 取值 0。" + "  " + "quotient = " + TraceBuilder.print(quotient));
+        for (int bit = 31; bit > -1; --bit) { // 从 31 开始倒序遍历，bit 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").scalar("dividend", dividend).scalar("divisor", divisor).scalar("negative", negative).scalar("rest", rest).scalar("base", base).scalar("quotient", quotient).scalar("bit", bit).show().step(READ, "从 31 开始倒序遍历，bit 每轮减 1，直到处理完下标 0。" + "  " + "bit = " + TraceBuilder.print(bit));
+            long chunk = base << bit; // 用 base 左移 bit 计算新的 chunk。
+            //> __view.begin("chunk").scalar("dividend", dividend).scalar("divisor", divisor).scalar("negative", negative).scalar("rest", rest).scalar("base", base).scalar("quotient", quotient).scalar("bit", bit).scalar("chunk", chunk).show().quiz("这一步 chunk 的值是多少？", chunk, "用 base 左移 bit 计算新的 chunk。").step(UPDATE_VARIABLE, "用 base 左移 bit 计算新的 chunk。" + "  " + "chunk = " + TraceBuilder.print(chunk));
+            //< __view.begin("").scalar("dividend", dividend).scalar("divisor", divisor).scalar("negative", negative).scalar("rest", rest).scalar("base", base).scalar("quotient", quotient).scalar("bit", bit).scalar("chunk", chunk).show().quiz("当前条件成立吗？（是/否）", rest >= chunk, "若 rest ≥ chunk，则从 rest 中减去 chunk。").step(COMPARE, "若 rest ≥ chunk，则从 rest 中减去 chunk。" + "  " + "条件 = " + TraceBuilder.print(rest >= chunk));
+            if (rest >= chunk) { // 若 rest ≥ chunk，则从 rest 中减去 chunk。
+                rest -= chunk; // 从 rest 中减去 chunk。
+                //> __view.begin("rest").scalar("dividend", dividend).scalar("divisor", divisor).scalar("negative", negative).scalar("rest", rest).scalar("base", base).scalar("quotient", quotient).scalar("bit", bit).scalar("chunk", chunk).show().quiz("这一步 rest 的值是多少？", rest, "从 rest 中减去 chunk。").step(UPDATE_VARIABLE, "从 rest 中减去 chunk。" + "  " + "rest = " + TraceBuilder.print(rest));
+                quotient += (long) 1 << bit; // 同步记下本次扣除的除数份数。
+                //> __view.begin("quotient").scalar("dividend", dividend).scalar("divisor", divisor).scalar("negative", negative).scalar("rest", rest).scalar("base", base).scalar("quotient", quotient).scalar("bit", bit).scalar("chunk", chunk).show().quiz("这一步 quotient 的值是多少？", quotient, "同步记下本次扣除的除数份数。").step(UPDATE_VARIABLE, "同步记下本次扣除的除数份数。" + "  " + "quotient = " + TraceBuilder.print(quotient));
+            }
+        }
+        //< __view.begin("").scalar("dividend", dividend).scalar("divisor", divisor).scalar("negative", negative).scalar("rest", rest).scalar("base", base).scalar("quotient", quotient).show().quiz("当前条件成立吗？（是/否）", negative, "若 negative 为真，则返回 -quotient。").step(COMPARE, "若 negative 为真，则返回 -quotient。" + "  " + "条件 = " + TraceBuilder.print(negative));
+        if (negative) { // 若 negative 为真，则返回 -quotient。
+            //< __view.begin("").scalar("dividend", dividend).scalar("divisor", divisor).scalar("negative", negative).scalar("rest", rest).scalar("base", base).scalar("quotient", quotient).show().step(RETURN_FUNCTION, "negative 为真，直接返回 -quotient，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print((int) (-quotient)));
+            return (int) (-quotient); // negative 为真，直接返回 -quotient，不再执行后面的步骤。
+        }
+        //< __view.begin("").scalar("dividend", dividend).scalar("divisor", divisor).scalar("negative", negative).scalar("rest", rest).scalar("base", base).scalar("quotient", quotient).show().quiz("当前条件成立吗？（是/否）", quotient > 2147483647, "若 quotient > 2147483647，则返回 2147483647。").step(COMPARE, "若 quotient > 2147483647，则返回 2147483647。" + "  " + "条件 = " + TraceBuilder.print(quotient > 2147483647));
+        if (quotient > 2147483647) { // 若 quotient > 2147483647，则返回 2147483647。
+            //< __view.begin("").scalar("dividend", dividend).scalar("divisor", divisor).scalar("negative", negative).scalar("rest", rest).scalar("base", base).scalar("quotient", quotient).show().step(RETURN_FUNCTION, "quotient > 2147483647，直接返回 2147483647，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(2147483647));
+            return 2147483647; // quotient > 2147483647，直接返回 2147483647，不再执行后面的步骤。
+        }
+        //< __view.begin("").scalar("dividend", dividend).scalar("divisor", divisor).scalar("negative", negative).scalar("rest", rest).scalar("base", base).scalar("quotient", quotient).show().step(RETURN_FUNCTION, "本次调用的结果是 quotient，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print((int) quotient));
+        return (int) quotient; // 本次调用的结果是 quotient，将它交给调用方。
+    }

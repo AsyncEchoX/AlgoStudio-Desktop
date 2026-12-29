@@ -1,0 +1,74 @@
+name=左叶子之和 · 层序遍历由父节点识别左叶
+topics=二叉树
+scene=从父节点 3 和 20 分别看向左边，再检查右边的 7 为什么不会改变累加值。
+format=一行输入层序树，缺失孩子写 null，空树写 []。返回所有符合条件的节点值之和。
+pre=从父节点观察它的左孩子。如果这个孩子存在且没有左右子节点，就把它的值计入总和。单独一个根没有父节点。
+idea=队列保存待处理的父节点。弹出时直接查看左孩子，若它没有孩子便累加，否则把它入队继续检查。右孩子只负责扩展自己的后代。
+proof=每个左叶子都是某个唯一父节点的左孩子，检查这个父节点时就能确定它的贡献。根和所有右叶子都不会出现在这个累加位置。
+vars=queue 逐层访问父节点 node，left 指向它的左孩子，确认这个孩子没有儿女时才把值加进 total。
+invariant=每个左叶子都是某个唯一父节点的左孩子，检查这个父节点时就能确定它的贡献。
+time=O(n)。每个非空节点只检查一次。
+space=O(w)。队列长度受树的最大层宽限制。
+boundary=层序表示不超过 63 个位置。节点值是有符号 32 位整数，使用更宽的累加值保存可能超过单个节点范围的和。
+mistakes=左孩子只有在左右指针都为空时才可直接累加。跳过整个右子树会漏掉其中的左叶子。
+pitch=我在处理父节点时直接判断它的左孩子是不是叶子。满足条件就一次计入，其他有可能包含左叶的分支继续入队，无需额外保存来源方向。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic long sumOfLeftLeaves(TreeNode root) {\n    long total = 0L;\n    Deque<TreeNode> queue = new ArrayDeque<>();\n    if (root != null) {\n        queue.add(root);\n    }\n    while (queue.size() > 0) {\n        TreeNode node = queue.getFirst();\n        queue.removeFirst();\n        TreeNode left = node.left;\n        if (left != null) {\n            if (left.left == null && left.right == null) {\n                total += left.val;\n            } else {\n                queue.add(left);\n            }\n        }\n        if (node.right != null) {\n            queue.add(node.right);\n        }\n    }\n    return total;\n}
+lc=404
+slug=sum-of-left-leaves
+difficulty=1
+case=3 9 20 null null 15 7 => 24
+case=1 => 0
+case=[] => 0
+case=2 null 4 => 0
+case=1 -2 3 => -2
+case=1 2 3 4 5 6 7 => 10
+case=2 8 null null 3 => 0
+case=1 2147483647 2 null null 2147483647 => 4294967294
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); return s.sumOfLeftLeaves(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public long sumOfLeftLeaves(TreeNode root) { // 层序遍历由父节点识别左叶。队列保存待处理的父节点。弹出时直接查看左孩子，若它没有孩子便累加，否则把它入队继续检查。右孩子只负责扩展自己的后代。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "层序遍历由父节点识别左叶。队列保存待处理的父节点。弹出时直接查看左孩子，若它没有孩子便累加，否则把它入队继续检查。右孩子只负责扩展自己的后代。");
+        long total = 0L; // 从 0 开始累加，每次只加入已确认的左叶子。
+        //> __view.begin("total").node("root", root).scalar("total", total).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "从 0 开始累加，每次只加入已确认的左叶子。" + "  " + "total = " + TraceBuilder.print(total));
+        Deque<TreeNode> queue = new ArrayDeque<>(); // 准备队列，按层访问可能拥有左叶子的父节点。
+        //> __view.begin("queue").node("root", root).scalar("total", total).lane("queue", QUEUE, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备队列，按层访问可能拥有左叶子的父节点。");
+        //< __view.begin("").node("root", root).scalar("total", total).lane("queue", QUEUE, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root != null, "空树没有可检查的根节点，队列会保持为空。").step(COMPARE, "空树没有可检查的根节点，队列会保持为空。" + "  " + "条件 = " + TraceBuilder.print(root != null));
+        if (root != null) { // 空树没有可检查的根节点，队列会保持为空。
+            queue.add(root); // 从根节点开始检查，根本身不作为任何节点的左孩子。
+            //> __view.begin("queue").node("root", root).scalar("total", total).lane("queue", QUEUE, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "从根节点开始检查，根本身不作为任何节点的左孩子。");
+        }
+        while (queue.size() > 0) { // 队列非空时，还有父节点的孩子尚未检查。
+        //> __view.begin("").node("root", root).scalar("total", total).lane("queue", QUEUE, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "队列非空时，还有父节点的孩子尚未检查。");
+            TreeNode node = queue.getFirst(); // 先保存队首节点的引用，随后检查它的左、右孩子。
+            //> __view.begin("node").node("root", root).scalar("total", total).lane("queue", QUEUE, queue).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "先保存队首节点的引用，随后检查它的左、右孩子。" + "  " + "node = " + TraceBuilder.print(node));
+            queue.removeFirst(); // 将已取出的节点移出队列，避免重复检查。
+            //> __view.begin("queue").node("root", root).scalar("total", total).lane("queue", QUEUE, queue).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "将已取出的节点移出队列，避免重复检查。");
+            TreeNode left = node.left; // 先看左孩子，它才有可能是这位父节点对应的左叶子。
+            //> __view.begin("left").node("root", root).scalar("total", total).lane("queue", QUEUE, queue).node("node", node).node("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "先看左孩子，它才有可能是这位父节点对应的左叶子。" + "  " + "left = " + TraceBuilder.print(left));
+            //< __view.begin("").node("root", root).scalar("total", total).lane("queue", QUEUE, queue).node("node", node).node("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", left != null, "存在左孩子时才能继续检查它有没有孩子。").step(COMPARE, "存在左孩子时才能继续检查它有没有孩子。" + "  " + "条件 = " + TraceBuilder.print(left != null));
+            if (left != null) { // 存在左孩子时才能继续检查它有没有孩子。
+                //< __view.begin("").node("root", root).scalar("total", total).lane("queue", QUEUE, queue).node("node", node).node("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", left.left == null && left.right == null, "没有任何孩子的左孩子正是要找的左叶子。").step(COMPARE, "没有任何孩子的左孩子正是要找的左叶子。" + "  " + "条件 = " + TraceBuilder.print(left.left == null && left.right == null));
+                if (left.left == null && left.right == null) { // 没有任何孩子的左孩子正是要找的左叶子。
+                    total += left.val; // 累加这个左叶子的值。它没有后代，无需入队。
+                    //> __view.begin("total").node("root", root).scalar("total", total).lane("queue", QUEUE, queue).node("node", node).node("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 total 的值是多少？", total, "累加这个左叶子的值。它没有后代，无需入队。").step(UPDATE_VARIABLE, "累加这个左叶子的值。它没有后代，无需入队。" + "  " + "total = " + TraceBuilder.print(total));
+                } else { // 条件不成立，处理另一种情况。
+                    queue.add(left); // 左孩子仍有后代，先将它入队，之后再找它下面的左叶子。
+                    //> __view.begin("queue").node("root", root).scalar("total", total).lane("queue", QUEUE, queue).node("node", node).node("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "左孩子仍有后代，先将它入队，之后再找它下面的左叶子。");
+                }
+            }
+            //< __view.begin("").node("root", root).scalar("total", total).lane("queue", QUEUE, queue).node("node", node).node("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.right != null, "右孩子本身不会被累加，但它可能还有自己的左叶子。").step(COMPARE, "右孩子本身不会被累加，但它可能还有自己的左叶子。" + "  " + "条件 = " + TraceBuilder.print(node.right != null));
+            if (node.right != null) { // 右孩子本身不会被累加，但它可能还有自己的左叶子。
+                queue.add(node.right); // 让右孩子也参与后面的层序检查，避免漏掉整个右子树。
+                //> __view.begin("queue").node("root", root).scalar("total", total).lane("queue", QUEUE, queue).node("node", node).node("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "让右孩子也参与后面的层序检查，避免漏掉整个右子树。");
+            }
+        }
+        //< __view.begin("").node("root", root).scalar("total", total).lane("queue", QUEUE, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "所有父节点都已检查，返回找到的左叶子总和。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 所有父节点都已检查，返回找到的左叶子总和。
+    }

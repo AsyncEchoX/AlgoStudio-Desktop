@@ -1,0 +1,69 @@
+name=排序数组 · 按四位一组的稳定基数排序
+topics=基础算法
+scene=同时放入负数、零和正数，观察较高位的排序怎样保留之前已经排好的低位次序。
+format=输入一行整数，输出升序排列的结果。允许空数组、负数和重复值。
+pre=四个二进制位可以分成十六个桶。先按低位分桶，再按高位分桶，每轮都保留桶内已有的先后顺序。
+idea=把有符号整数平移到非负的 32 位值域。每次用四个二进制位作为一组，从最低组开始按组值做稳定计数排序。
+proof=按更高数位排序时，相等高位内保留已排好的低位次序。八轮后全部 32 位都参与了排序，统一平移不会改变原数的相对大小。
+vars=shift 决定本轮取哪四个二进制位，key 选中桶，counts 转换成写入界限后倒序向 buffer 分配元素。
+invariant=按更高数位排序时，相等高位内保留已排好的低位次序。
+time=O(8(n+16))。32 位整数共做八轮。
+space=O(n+16)。散置缓冲区与十六个计数槽。
+boundary=本题统一演示最多 80 个有符号 32 位整数，允许空数组与重复数。比较排序中优先选择有最坏时间保证且原地操作的堆排序。
+mistakes=数值平移与右移在宽整数中执行，避免符号扩展。使用累计终点散置时应从后向前扫描才能保持稳定。
+pitch=我先把有符号次序映射成非负次序，再从低位开始每四位做一次稳定分配。高位相同时低位次序仍保留，全部轮次后整体有序。
+template=public int[] sortArray(int[] nums) {\n    if (nums.length < 2) {\n        return nums;\n    }\n    int[] buffer = new int[nums.length];\n    for (int shift = 0; shift < 32; shift += 4) {\n        int[] counts = new int[16];\n        for (int x : nums) {\n            int key = (int) ((long) x + 2147483648L >> shift & 15);\n            counts[key] += 1;\n        }\n        for (int i = 1; i < 16; ++i) {\n            counts[i] += counts[i - 1];\n        }\n        for (int i = nums.length - 1; i > -1; --i) {\n            int key = (int) ((long) nums[i] + 2147483648L >> shift & 15);\n            counts[key] -= 1;\n            buffer[counts[key]] = nums[i];\n        }\n        for (int i = 0; i < nums.length; ++i) {\n            nums[i] = buffer[i];\n        }\n    }\n    return nums;\n}
+lc=912
+slug=sort-an-array
+difficulty=2
+case=5 2 3 1 => [1, 2, 3, 5]
+case=5 1 1 2 0 0 => [0, 0, 1, 1, 2, 5]
+case=[] => []
+case=-3 -1 -3 0 6 => [-3, -3, -1, 0, 6]
+case=1 => [1]
+case=4 3 2 1 => [1, 2, 3, 4]
+run=int[] nums = in.ints(); in.check(nums.length <= 80, "演示最多 80 项。"); return s.sortArray(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] sortArray(int[] nums) { // 按四位一组的稳定基数排序。把有符号整数平移到非负的 32 位值域。每次用四个二进制位作为一组，从最低组开始按组值做稳定计数排序。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "按四位一组的稳定基数排序。把有符号整数平移到非负的 32 位值域。每次用四个二进制位作为一组，从最低组开始按组值做稳定计数排序。"); __view.begin("").lane("nums", ARRAY, nums).show().quiz("当前条件成立吗？（是/否）", nums.length < 2, "若 nums 的长度 < 2，则返回 nums。").step(COMPARE, "若 nums 的长度 < 2，则返回 nums。" + "  " + "条件 = " + TraceBuilder.print(nums.length < 2));
+        if (nums.length < 2) { // 若 nums 的长度 < 2，则返回 nums。
+            //< __view.begin("").lane("nums", ARRAY, nums).show().step(RETURN_FUNCTION, "nums 的长度 < 2，直接返回 nums，不再执行后面的步骤。");
+            return nums; // nums 的长度 < 2，直接返回 nums，不再执行后面的步骤。
+        }
+        int[] buffer = new int[nums.length]; // 为 buffer 分配 nums 的长度个位置，初值均为 0。
+        //> __view.begin("buffer").lane("nums", ARRAY, nums).lane("buffer", ARRAY, buffer).show().step(UPDATE_VARIABLE, "为 buffer 分配 nums 的长度个位置，初值均为 0。");
+        for (int shift = 0; shift < 32; shift += 4) { // shift 从 0 出发，每轮按步长 4 移动，终点 32 不计入范围。
+        //> __view.begin("").lane("nums", ARRAY, nums).lane("buffer", ARRAY, buffer).scalar("shift", shift).show().step(READ, "shift 从 0 出发，每轮按步长 4 移动，终点 32 不计入范围。" + "  " + "shift = " + TraceBuilder.print(shift));
+            int[] counts = new int[16]; // 为 counts 分配 16 个位置，初值均为 0。
+            //> __view.begin("counts").lane("nums", ARRAY, nums).lane("buffer", ARRAY, buffer).scalar("shift", shift).lane("counts", ARRAY, counts).show().step(UPDATE_VARIABLE, "为 counts 分配 16 个位置，初值均为 0。");
+            for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+            //> __view.begin("").lane("nums", ARRAY, nums).lane("buffer", ARRAY, buffer).scalar("shift", shift).lane("counts", ARRAY, counts).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+                int key = (int) ((long) x + 2147483648L >> shift & 15); // 用 x+2147483648 右移 shift & 15 计算新的 key。
+                //> __view.begin("key").lane("nums", ARRAY, nums).lane("buffer", ARRAY, buffer).scalar("shift", shift).lane("counts", ARRAY, counts).scalar("x", x).scalar("key", key).show().quiz("这一步 key 的值是多少？", key, "用 x+2147483648 右移 shift & 15 计算新的 key。").step(UPDATE_VARIABLE, "用 x+2147483648 右移 shift & 15 计算新的 key。" + "  " + "key = " + TraceBuilder.print(key));
+                counts[key] += 1; // 把 counts[key] 的计数加 1。
+                //> __view.begin("counts").lane("nums", ARRAY, nums).lane("buffer", ARRAY, buffer).scalar("shift", shift).lane("counts", ARRAY, counts, "key", key).scalar("x", x).scalar("key", key).show().quiz("这一步 counts[key] 会变成多少？", counts[key], "把 counts[key] 的计数加 1。").step(WRITE, "把 counts[key] 的计数加 1。" + "  " + "counts[key] = " + TraceBuilder.print(counts[key]));
+            }
+            for (int i = 1; i < 16; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, 16)。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("buffer", ARRAY, buffer).scalar("shift", shift).lane("counts", ARRAY, counts).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, 16)。" + "  " + "i = " + TraceBuilder.print(i));
+                counts[i] += counts[i - 1]; // 把 counts[i-1] 加到 counts[i] 上。
+                //> __view.begin("counts").lane("nums", ARRAY, nums, "i", i).lane("buffer", ARRAY, buffer).scalar("shift", shift).lane("counts", ARRAY, counts, "i", i, "i - 1", i - 1).scalar("i", i).show().quiz("这一步 counts[i] 会变成多少？", counts[i], "把 counts[i-1] 加到 counts[i] 上。").step(WRITE, "把 counts[i-1] 加到 counts[i] 上。" + "  " + "counts[i] = " + TraceBuilder.print(counts[i]));
+            }
+            for (int i = nums.length - 1; i > -1; --i) { // 从 nums 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("buffer", ARRAY, buffer).scalar("shift", shift).lane("counts", ARRAY, counts).scalar("i", i).show().step(READ, "从 nums 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+                int key = (int) ((long) nums[i] + 2147483648L >> shift & 15); // 用 nums[i]+2147483648 右移 shift & 15 计算新的 key。
+                //> __view.begin("key").lane("nums", ARRAY, nums, "i", i).lane("buffer", ARRAY, buffer).scalar("shift", shift).lane("counts", ARRAY, counts).scalar("i", i).scalar("key", key).show().quiz("这一步 key 的值是多少？", key, "用 nums[i]+2147483648 右移 shift & 15 计算新的 key。").step(UPDATE_VARIABLE, "用 nums[i]+2147483648 右移 shift & 15 计算新的 key。" + "  " + "key = " + TraceBuilder.print(key));
+                counts[key] -= 1; // 把 counts[key] 的计数减 1。
+                //> __view.begin("counts").lane("nums", ARRAY, nums, "i", i).lane("buffer", ARRAY, buffer).scalar("shift", shift).lane("counts", ARRAY, counts, "key", key).scalar("i", i).scalar("key", key).show().quiz("这一步 counts[key] 会变成多少？", counts[key], "把 counts[key] 的计数减 1。").step(WRITE, "把 counts[key] 的计数减 1。" + "  " + "counts[key] = " + TraceBuilder.print(counts[key]));
+                buffer[counts[key]] = nums[i]; // 读取 nums[i]，把这个位置的值保存到 buffer[counts[key]]。
+                //> __view.begin("buffer").lane("nums", ARRAY, nums, "i", i).lane("buffer", ARRAY, buffer).scalar("shift", shift).lane("counts", ARRAY, counts, "key", key).scalar("i", i).scalar("key", key).show().quiz("这一步 buffer[counts[key]] 会变成多少？", buffer[counts[key]], "读取 nums[i]，把这个位置的值保存到 buffer[counts[key]]。").step(WRITE, "读取 nums[i]，把这个位置的值保存到 buffer[counts[key]]。" + "  " + "buffer[counts[key]] = " + TraceBuilder.print(buffer[counts[key]]));
+            }
+            for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("buffer", ARRAY, buffer).scalar("shift", shift).lane("counts", ARRAY, counts).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                nums[i] = buffer[i]; // 读取 buffer[i]，把这个位置的值保存到 nums[i]。
+                //> __view.begin("nums").lane("nums", ARRAY, nums, "i", i).lane("buffer", ARRAY, buffer, "i", i).scalar("shift", shift).lane("counts", ARRAY, counts).scalar("i", i).show().quiz("这一步 nums[i] 会变成多少？", nums[i], "读取 buffer[i]，把这个位置的值保存到 nums[i]。").step(WRITE, "读取 buffer[i]，把这个位置的值保存到 nums[i]。" + "  " + "nums[i] = " + TraceBuilder.print(nums[i]));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("buffer", ARRAY, buffer).show().step(RETURN_FUNCTION, "本次调用的结果是 nums，将它交给调用方。");
+        return nums; // 本次调用的结果是 nums，将它交给调用方。
+    }

@@ -1,0 +1,64 @@
+name=学生们参加各科测试的次数 · 逐组合关联计数
+topics=哈希表,基础算法
+scene=选中一名学生和一个科目，逐条核对哪些记录能让计数增加，再对照关联子查询。
+format=输入四行，依次为学号、对应姓名、科目名，以及若干“学号 科目”考试记录。末行无记录时写 []。每一输出项依次为学号、姓名、科目和次数。阅读页另附可复制的 SQL。
+pre=把一名学生和一个科目固定下来，逐行数同时满足这两个条件的考试记录。即使匹配数为零，也应保留这一行。
+idea=依次选择一名学生和一个科目，扫描考试表，只在学号和科目都匹配时计数。把组合及次数写到结果中，对应 SQL 的关联子查询。
+proof=外层的两次枚举保证每个组合恰好出现一行，内层计数只累加与本组合严格匹配的记录。没有命中的组合按初值输出零。
+vars=student 与 course 枚举每一种学生科目组合，total 从考试记录中逐条计数，row 保存这一行统计。
+invariant=外层的两次枚举保证每个组合恰好出现一行，内层计数只累加与本组合严格匹配的记录。
+time=O(s log s+c log c+sc(e+1))，每个学生与科目的组合都核对考试表。
+space=O(s)。学号到姓名的映射，另有排序空间。
+boundary=1 至 6 名学生，学号是不同的非负整数。科目 1 至 5 个，名称互异。姓名和科目名为 1 至 12 个英文字母。考试记录最多 24 条。排序按字母编码，区分大小写。
+mistakes=每个组合要单独从零开始计数。只比较学号会把不同科目的次数混在一起。
+pitch=我让每个学生和科目组合独立计数，只统计两个条件都匹配的记录。即使没有符合条件的考试，也要输出这个组合及零次结果。
+template=public List<String> studentExams(int[] ids, String[] names, String[] subjects, String[] records) {\n    Map<Integer, String> students = new LinkedHashMap<>();\n    for (int i = 0; i < ids.length; ++i) {\n        students.put(ids[i], names[i]);\n    }\n    Arrays.sort(ids);\n    Arrays.sort(subjects);\n    List<String> result = new ArrayList<>();\n    for (int student : ids) {\n        for (String course : subjects) {\n            int total = 0;\n            for (int i = 0; i < records.length; i += 2) {\n                if (Integer.parseInt(records[i]) == student && records[i + 1].equals(course)) {\n                    total += 1;\n                }\n            }\n            String row = String.valueOf(student) + " " + students.get(student) + " " + course + " " + String.valueOf(total);\n            result.add(row);\n        }\n    }\n    return result;\n}
+lc=1280
+slug=students-and-examinations
+difficulty=1
+case=2 1|Bob Alice|Math English|1 Math 2 English 1 English 1 Math => [1 Alice English 1, 1 Alice Math 2, 2 Bob English 1, 2 Bob Math 0]
+case=9|Ann|Math|[] => [9 Ann Math 0]
+case=1 2|Li Li|Art|2 Art 2 Art => [1 Li Art 0, 2 Li Art 2]
+case=11 3|Amy Zoe|OS DB|11 DB 3 OS 11 DB 11 DB => [3 Zoe DB 0, 3 Zoe OS 1, 11 Amy DB 3, 11 Amy OS 0]
+case=1 2 13 6|Alice Bob John Alex|Math Physics Programming|1 Math 1 Physics 1 Programming 2 Programming 1 Physics 1 Math 13 Math 13 Programming 13 Physics 2 Math 1 Math => [1 Alice Math 3, 1 Alice Physics 2, 1 Alice Programming 1, 2 Bob Math 1, 2 Bob Physics 0, 2 Bob Programming 1, 6 Alex Math 0, 6 Alex Physics 0, 6 Alex Programming 0, 13 John Math 1, 13 John Physics 1, 13 John Programming 1]
+run=int[] ids = in.ints(); String[] names = in.words(); String[] subjects = in.words(); String[] records = in.words(); in.check((1 <= ids.length && ids.length <= 6) && ids.length == names.length, "需有 1 至 6 个学号及相同数量的姓名。"); in.check((1 <= subjects.length && subjects.length <= 5) && records.length <= 48 && records.length % 2 == 0, "科目数为 1 至 5，最多 24 条考试记录，学号与科目成对。"); Set<Integer> rollIn = new LinkedHashSet<>(); Set<String> classesIn = new LinkedHashSet<>(); for (int idIn : ids) {     in.check(idIn >= 0 && !rollIn.contains(idIn), "学号应为非负整数，且不能重复。");     rollIn.add(idIn); } for (String nameIn : names) {     in.check(1 <= nameIn.length() && nameIn.length() <= 12, "姓名请用 1 至 12 个英文字母。");     for (char chIn : nameIn.toCharArray()) {         in.check('A' <= chIn && chIn <= 'Z' || 'a' <= chIn && chIn <= 'z', "姓名只用英文字母。");     } } for (String subjectIn : subjects) {     in.check((1 <= subjectIn.length() && subjectIn.length() <= 12) && !classesIn.contains(subjectIn), "科目名长度为 1 至 12，不能重复。");     classesIn.add(subjectIn);     for (char chIn : subjectIn.toCharArray()) {         in.check('A' <= chIn && chIn <= 'Z' || 'a' <= chIn && chIn <= 'z', "科目只用英文字母。");     } } for (int posIn = 0; posIn < records.length; posIn += 2) {     in.check(rollIn.contains(Integer.parseInt(records[posIn])) && classesIn.contains(records[posIn + 1]), "考试记录需对应已有的学生与科目。"); } return s.studentExams(ids, names, subjects, records);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> studentExams(int[] ids, String[] names, String[] subjects, String[] records) { // 逐组合关联计数。依次选择一名学生和一个科目，扫描考试表，只在学号和科目都匹配时计数。把组合及次数写到结果中，对应 SQL 的关联子查询。
+        //< __view.begin("").lane("ids", ARRAY, ids).lane("names", ARRAY, names).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records).show().quiz("开始时 ids 的长度是多少？", ids.length, "先从输入确认 ids 的范围，首个下标为 0。").step(START, "逐组合关联计数。依次选择一名学生和一个科目，扫描考试表，只在学号和科目都匹配时计数。把组合及次数写到结果中，对应 SQL 的关联子查询。");
+        Map<Integer, String> students = new LinkedHashMap<>(); // 建立空映射 students，把键和对应的值成对保存。
+        //> __view.begin("students").lane("ids", ARRAY, ids).lane("names", ARRAY, names).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records).lane("students", HASH, students).show().step(UPDATE_VARIABLE, "建立空映射 students，把键和对应的值成对保存。");
+        for (int i = 0; i < ids.length; ++i) { // 让 i 从 0 开始，按顺序访问 ids 的每个位置。
+        //> __view.begin("").lane("ids", ARRAY, ids, "i", i).lane("names", ARRAY, names).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records).lane("students", HASH, students).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 ids 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            students.put(ids[i], names[i]); // 读取 names[i]，把这个位置的值保存到 students[ids[i]]。
+            //> __view.begin("students").lane("ids", ARRAY, ids, "i", i).lane("names", ARRAY, names, "i", i).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records).lane("students", HASH, students).scalar("i", i).show().step(WRITE, "读取 names[i]，把这个位置的值保存到 students[ids[i]]。" + "  " + "students[ids[i]] = " + TraceBuilder.print(students.get(ids[i])));
+        }
+        Arrays.sort(ids); // 将 ids 排序，使后续步骤可以按序处理。
+        //> __view.begin("ids").lane("ids", ARRAY, ids).lane("names", ARRAY, names).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records).lane("students", HASH, students).show().step(WRITE, "将 ids 排序，使后续步骤可以按序处理。");
+        Arrays.sort(subjects); // 将 subjects 排序，使后续步骤可以按序处理。
+        //> __view.begin("subjects").lane("ids", ARRAY, ids).lane("names", ARRAY, names).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records).lane("students", HASH, students).show().step(WRITE, "将 subjects 排序，使后续步骤可以按序处理。");
+        List<String> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("ids", ARRAY, ids).lane("names", ARRAY, names).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records).lane("students", HASH, students).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (int student : ids) { // 依次读取 ids 中的元素，当前元素记为 student。
+        //> __view.begin("").lane("ids", ARRAY, ids).lane("names", ARRAY, names).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records).lane("students", HASH, students).lane("result", RESULT, result).scalar("student", student).show().step(READ, "依次读取 ids 中的元素，当前元素记为 student。" + "  " + "student = " + TraceBuilder.print(student));
+            for (String course : subjects) { // 依次读取 subjects 中的元素，当前元素记为 course。
+            //> __view.begin("").lane("ids", ARRAY, ids).lane("names", ARRAY, names).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records).lane("students", HASH, students).lane("result", RESULT, result).scalar("student", student).lane("course", STRING, course).show().step(READ, "依次读取 subjects 中的元素，当前元素记为 course。" + "  " + "course = " + TraceBuilder.print(course));
+                int total = 0; // 将 total 置为 0，从这个基准开始统计。
+                //> __view.begin("total").lane("ids", ARRAY, ids).lane("names", ARRAY, names).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records).lane("students", HASH, students).lane("result", RESULT, result).scalar("student", student).lane("course", STRING, course).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+                for (int i = 0; i < records.length; i += 2) { // i 从 0 出发，每轮按步长 2 移动，终点 records 的长度不计入范围。
+                //> __view.begin("").lane("ids", ARRAY, ids, "i", i).lane("names", ARRAY, names).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records).lane("students", HASH, students).lane("result", RESULT, result).scalar("student", student).lane("course", STRING, course).scalar("total", total).scalar("i", i).show().step(READ, "i 从 0 出发，每轮按步长 2 移动，终点 records 的长度不计入范围。" + "  " + "i = " + TraceBuilder.print(i));
+                    //< __view.begin("").lane("ids", ARRAY, ids, "i", i).lane("names", ARRAY, names).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records, "i + 1", i + 1, "i", i).lane("students", HASH, students).lane("result", RESULT, result).scalar("student", student).lane("course", STRING, course).scalar("total", total).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", Integer.parseInt(records[i]) == student && records[i + 1].equals(course), "若 records[i] 的数值等于 student 且 records[i+1] 等于 course，则把 1 加到 total。").step(COMPARE, "若 records[i] 的数值等于 student 且 records[i+1] 等于 course，则把 1 加到 total。" + "  " + "条件 = " + TraceBuilder.print(Integer.parseInt(records[i]) == student && records[i + 1].equals(course)));
+                    if (Integer.parseInt(records[i]) == student && records[i + 1].equals(course)) { // 若 records[i] 的数值等于 student 且 records[i+1] 等于 course，则把 1 加到 total。
+                        total += 1; // 将 total 增加 1。
+                        //> __view.begin("total").lane("ids", ARRAY, ids, "i", i).lane("names", ARRAY, names).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records).lane("students", HASH, students).lane("result", RESULT, result).scalar("student", student).lane("course", STRING, course).scalar("total", total).scalar("i", i).show().quiz("这一步 total 的值是多少？", total, "将 total 增加 1。").step(UPDATE_VARIABLE, "将 total 增加 1。" + "  " + "total = " + TraceBuilder.print(total));
+                    }
+                }
+                String row = String.valueOf(student) + " " + students.get(student) + " " + course + " " + String.valueOf(total); // 确定 row 的初值，供后续步骤使用。
+                //> __view.begin("row").lane("ids", ARRAY, ids).lane("names", ARRAY, names).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records).lane("students", HASH, students).lane("result", RESULT, result).scalar("student", student).lane("course", STRING, course).scalar("total", total).lane("row", STRING, row).show().step(UPDATE_VARIABLE, "确定 row 的初值，供后续步骤使用。" + "  " + "row = " + TraceBuilder.print(row));
+                result.add(row); // 将 row 追加到结果 result 的末尾。
+                //> __view.begin("result").lane("ids", ARRAY, ids).lane("names", ARRAY, names).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records).lane("students", HASH, students).lane("result", RESULT, result).scalar("student", student).lane("course", STRING, course).scalar("total", total).lane("row", STRING, row).show().step(WRITE, "将 row 追加到结果 result 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("ids", ARRAY, ids).lane("names", ARRAY, names).lane("subjects", ARRAY, subjects).lane("records", ARRAY, records).lane("students", HASH, students).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

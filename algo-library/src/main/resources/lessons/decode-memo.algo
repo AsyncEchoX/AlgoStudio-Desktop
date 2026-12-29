@@ -1,0 +1,68 @@
+name=解码方法 · 按首段长度记忆化搜索
+topics=动态规划
+scene=对一段有多种切分的编码，记录两条不同分支第一次汇合到哪个后缀。
+format=输入一行十进制数字串，输出合法解码的总数。零不能单独解码。
+pre=从开头尝试单个数字和两个数字。遇到以 0 开头的剩余串时没有合法首段，已经算过的后缀可以复用。
+idea=从当前起点尝试取一位或两位，再递归求剩余后缀的解码数。相同起点的结果存入缓存。
+proof=任一合法编码的第一段长度要么是一，要么是二。首位为零的后缀无解，正好读到末端就得到一条完整方案。
+vars=pos 指向待解码后缀的开头，total 累加合法分支，memo 缓存每个起点的解码方案数。
+invariant=任一合法编码的第一段长度要么是一，要么是二。
+time=O(n)。每个起点只展开一次。
+space=O(n)。备忘录与调用栈。
+boundary=数字串长度为 1 到 44，保证结果可用 32 位整数保存。10 与 20 合法，01 和 30 不合法。
+mistakes=不能把没有方案的状态也用零当作未计算标记，缓存初值应与所有合法答案区分。
+pitch=我把待解码后缀的起点当作状态。首段只可能取一位或两位，不同切分留下同一个后缀时可以直接共用计数。
+template=public int numDecodings(String digits) {\n    int[] memo = new int[digits.length()];\n    Arrays.fill(memo, -1);\n    int ways = solveFrom(digits, 0, memo);\n    return ways;\n}\n\nprivate int solveFrom(String digits, int pos, int[] memo) {\n    if (pos == digits.length()) {\n        return 1;\n    }\n    if (digits.charAt(pos) == '0') {\n        return 0;\n    }\n    if (memo[pos] >= 0) {\n        return memo[pos];\n    }\n    int total = solveFrom(digits, pos + 1, memo);\n    if (pos + 1 < digits.length() && (digits.charAt(pos) - '0') * 10 + (digits.charAt(pos + 1) - '0') <= 26) {\n        total += solveFrom(digits, pos + 2, memo);\n    }\n    memo[pos] = total;\n    return total;\n}
+lc=91
+slug=decode-ways
+difficulty=2
+case=226 => 3
+case=12 => 2
+case=06 => 0
+case=10 => 1
+case=100 => 0
+case=2101 => 1
+case=0 => 0
+run=String digits = in.line(); in.check(1 <= digits.length() && digits.length() <= 44, "digits 长度应在 1 到 44 之间。"); for (char symbol : digits.toCharArray()) {     in.check("0123456789".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.numDecodings(digits);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numDecodings(String digits) { // 按首段长度记忆化搜索。从当前起点尝试取一位或两位，再递归求剩余后缀的解码数。相同起点的结果存入缓存。
+        //< __view.begin("").lane("digits", STRING, digits).show().quiz("开始时 digits 的长度是多少？", digits.length(), "先从输入确认 digits 的范围，首个下标为 0。").step(START, "按首段长度记忆化搜索。从当前起点尝试取一位或两位，再递归求剩余后缀的解码数。相同起点的结果存入缓存。");
+        int[] memo = new int[digits.length()]; // 为 memo 分配 digits 的长度个位置，初值均为 0。
+        //> __view.begin("memo").lane("digits", STRING, digits).lane("memo", DP, memo).show().step(UPDATE_VARIABLE, "为 memo 分配 digits 的长度个位置，初值均为 0。");
+        Arrays.fill(memo, -1); // 统一设置 memo 的起始值。
+        //> __view.begin("memo").lane("digits", STRING, digits).lane("memo", DP, memo).show().step(WRITE, "统一设置 memo 的起始值。");
+        int ways = solveFrom(digits, 0, memo); // 调用 solveFrom，把本次返回值存到 ways，供后面的步骤使用。
+        //> __view.begin("ways").lane("digits", STRING, digits).lane("memo", DP, memo).scalar("ways", ways).show().step(UPDATE_VARIABLE, "调用 solveFrom，把本次返回值存到 ways，供后面的步骤使用。" + "  " + "ways = " + TraceBuilder.print(ways));
+        //< __view.begin("").lane("digits", STRING, digits).lane("memo", DP, memo).scalar("ways", ways).show().step(RETURN_FUNCTION, "返回累积得到的 ways。" + "  " + "返回值 = " + TraceBuilder.print(ways));
+        return ways; // 返回累积得到的 ways。
+    }
+
+    private int solveFrom(String digits, int pos, int[] memo) { // 调用 solveFrom，这一层使用独立的参数 digits, pos, memo。
+        //< t.tree().enter("solveFrom", String.valueOf(pos)); __view.begin("").lane("digits", STRING, digits, "pos", pos).scalar("pos", pos).lane("memo", DP, memo).show().step(ENTER_FUNCTION, "处理 solveFrom 对应的子问题。"); __view.begin("").lane("digits", STRING, digits, "pos", pos).scalar("pos", pos).lane("memo", DP, memo).show().quiz("当前条件成立吗？（是/否）", pos == digits.length(), "若 pos 等于 digits 的长度，则返回 1。").step(COMPARE, "若 pos 等于 digits 的长度，则返回 1。" + "  " + "条件 = " + TraceBuilder.print(pos == digits.length()));
+        if (pos == digits.length()) { // 若 pos 等于 digits 的长度，则返回 1。
+            //< __view.begin("").lane("digits", STRING, digits, "pos", pos).scalar("pos", pos).lane("memo", DP, memo).show().leave(1).step(RETURN_FUNCTION, "pos 等于 digits 的长度，直接返回 1，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(1));
+            return 1; // pos 等于 digits 的长度，直接返回 1，不再执行后面的步骤。
+        }
+        //< __view.begin("").lane("digits", STRING, digits, "pos", pos).scalar("pos", pos).lane("memo", DP, memo).show().quiz("当前条件成立吗？（是/否）", digits.charAt(pos) == '0', "若 digits[pos] 等于 “0”，则返回 0。").step(COMPARE, "若 digits[pos] 等于 “0”，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(digits.charAt(pos) == '0'));
+        if (digits.charAt(pos) == '0') { // 若 digits[pos] 等于 “0”，则返回 0。
+            //< __view.begin("").lane("digits", STRING, digits, "pos", pos).scalar("pos", pos).lane("memo", DP, memo).show().leave(0).step(RETURN_FUNCTION, "digits[pos] 等于 “0”，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // digits[pos] 等于 “0”，直接返回 0，不再执行后面的步骤。
+        }
+        //< __view.begin("").lane("digits", STRING, digits, "pos", pos).scalar("pos", pos).lane("memo", DP, memo, "pos", pos).show().quiz("当前条件成立吗？（是/否）", memo[pos] >= 0, "若 memo[pos] ≥ 0，则返回 memo[pos]。").step(COMPARE, "若 memo[pos] ≥ 0，则返回 memo[pos]。" + "  " + "条件 = " + TraceBuilder.print(memo[pos] >= 0));
+        if (memo[pos] >= 0) { // 若 memo[pos] ≥ 0，则返回 memo[pos]。
+            //< __view.begin("").lane("digits", STRING, digits, "pos", pos).scalar("pos", pos).lane("memo", DP, memo, "pos", pos).show().leave(memo[pos]).step(RETURN_FUNCTION, "这个状态已经求过，直接返回 memo[pos]，不再展开递归。" + "  " + "返回值 = " + TraceBuilder.print(memo[pos]));
+            return memo[pos]; // 这个状态已经求过，直接返回 memo[pos]，不再展开递归。
+        }
+        int total = solveFrom(digits, pos + 1, memo); // 调用 solveFrom，把本次返回值存到 total，供后面的步骤使用。
+        //> __view.begin("total").lane("digits", STRING, digits, "pos", pos).scalar("pos", pos).lane("memo", DP, memo).scalar("total", total).show().step(UPDATE_VARIABLE, "调用 solveFrom，把本次返回值存到 total，供后面的步骤使用。" + "  " + "total = " + TraceBuilder.print(total));
+        //< __view.begin("").lane("digits", STRING, digits, "pos + 1", pos + 1, "pos", pos).scalar("pos", pos).lane("memo", DP, memo).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", pos + 1 < digits.length() && (digits.charAt(pos) - '0') * 10 + (digits.charAt(pos + 1) - '0') <= 26, "条件成立时，把 solveFrom(digits, pos+2, memo) 加到 total。").step(COMPARE, "条件成立时，把 solveFrom(digits, pos+2, memo) 加到 total。" + "  " + "条件 = " + TraceBuilder.print(pos + 1 < digits.length() && (digits.charAt(pos) - '0') * 10 + (digits.charAt(pos + 1) - '0') <= 26));
+        if (pos + 1 < digits.length() && (digits.charAt(pos) - '0') * 10 + (digits.charAt(pos + 1) - '0') <= 26) { // 条件成立时，把 solveFrom(digits, pos+2, memo) 加到 total。
+            total += solveFrom(digits, pos + 2, memo); // 把本轮的 solveFrom(digits, pos+2, memo) 累加到 total，保留之前的贡献。
+            //> __view.begin("total").lane("digits", STRING, digits, "pos", pos).scalar("pos", pos).lane("memo", DP, memo).scalar("total", total).show().step(UPDATE_VARIABLE, "把本轮的 solveFrom(digits, pos+2, memo) 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+        }
+        memo[pos] = total; // 把 total 记入 memo[pos]，重复遇到这个状态时可以直接读取。
+        //> __view.begin("memo").lane("digits", STRING, digits, "pos", pos).scalar("pos", pos).lane("memo", DP, memo, "pos", pos).scalar("total", total).show().quiz("这一步 memo[pos] 会变成多少？", memo[pos], "把 total 记入 memo[pos]，重复遇到这个状态时可以直接读取。").step(UPDATE_DP, "把 total 记入 memo[pos]，重复遇到这个状态时可以直接读取。" + "  " + "memo[pos] = " + TraceBuilder.print(memo[pos]));
+        //< __view.begin("").lane("digits", STRING, digits, "pos", pos).scalar("pos", pos).lane("memo", DP, memo).scalar("total", total).show().leave(total).step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

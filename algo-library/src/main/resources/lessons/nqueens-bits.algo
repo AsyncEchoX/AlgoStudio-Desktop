@@ -1,0 +1,74 @@
+name=N皇后 · 位掩码枚举合法列
+topics=递归与回溯
+scene=试放第一行的皇后，再移动到下一行，核对两条对角线的禁用位置为何向相反方向移动。
+format=输入整数 n（1～6）。输出 n × n 棋盘的所有互不攻击方案。Q 表示皇后，点号表示空格。按每行列号从小到大搜索。
+pre=一行中每一位表示一列。已占用列和两条斜线的攻击范围合并后，剩下的位才是下一步候选。
+idea=把列和斜线的冲突压到三个位掩码里，逐次取出最低的可用位试放皇后。
+proof=每深入一行，左右斜线的冲突各移动一列。三种冲突的并集取反后，与棋盘宽度相交就只剩合法的位置。
+vars=cols、rising 和 falling 表示列与两种斜线的禁用位置，free 留下合法列，bit 选中一列交给 path。
+invariant=每深入一行，左右斜线的冲突各移动一列。
+time=O(n!)。每层只枚举可放的列，另计生成答案的开销。
+space=O(n)。递归状态和已选列，输出棋盘另计。
+boundary=输入一行整数 n，1 ≤ n ≤ 6。把每行皇后所在的列号从上到下组成序列，按这些序列的字典序输出。镜像位置不同算作不同摆法，无解时返回 []。
+mistakes=按位取反会产生棋盘外的位，要用宽度掩码截断。
+pitch=我把列冲突和两类斜线冲突压成三组位。每下一行只需平移斜线标记，再逐个取出可用列，跳过已经确定不合法的位置。
+template=public List<List<String>> solveNQueens(int n) {\n    List<List<String>> ans = new ArrayList<>();\n    List<String> path = new ArrayList<>();\n    place(n, 0, 0, 0, path, ans);\n    return ans;\n}\n\nprivate void place(int n, int cols, int rising, int falling, List<String> path, List<List<String>> ans) {\n    if (path.size() == n) {\n        ans.add(new ArrayList<>(path));\n        return;\n    }\n    int full = (1 << n) - 1;\n    int free = full & ~((cols | rising) | falling);\n    while (free != 0) {\n        int bit = free & -free;\n        free -= bit;\n        int col = 0;\n        while (1 << col != bit) {\n            col += 1;\n        }\n        String row = String.valueOf('.').repeat(col) + "Q" + String.valueOf('.').repeat(n - col - 1);\n        path.add(row);\n        place(n, cols | bit, (rising | bit) << 1, (falling | bit) >> 1, path, ans);\n        path.removeLast();\n    }\n    return;\n}
+lc=51
+slug=n-queens
+difficulty=3
+case=4 => [[.Q.., ...Q, Q..., ..Q.], [..Q., Q..., ...Q, .Q..]]
+case=1 => [[Q]]
+case=2 => []
+case=3 => []
+run=int n = in.num(); in.check(1 <= n && n <= 6, "n 取值为 1 至 6。"); return s.solveNQueens(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<String>> solveNQueens(int n) { // 位掩码枚举合法列。把列和斜线的冲突压到三个位掩码里，逐次取出最低的可用位试放皇后。
+        //< if (__view.branchEvent()) { __view.begin("").scalar("n", n).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "位掩码枚举合法列。把列和斜线的冲突压到三个位掩码里，逐次取出最低的可用位试放皇后。"); }
+        List<List<String>> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> if (__view.branchEvent()) { __view.begin("ans").scalar("n", n).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。"); }
+        List<String> path = new ArrayList<>(); // 从空路径出发，进入分支时加入选择，回退时再移除。
+        //> if (__view.branchEvent()) { __view.begin("path").scalar("n", n).lane("ans", RESULT, ans).lane("path", Kind.PATH, path).queens(path, n).show().step(UPDATE_VARIABLE, "从空路径出发，进入分支时加入选择，回退时再移除。"); }
+        //< if (__view.branchEvent()) { __view.begin("").scalar("n", n).lane("ans", RESULT, ans).lane("path", Kind.PATH, path).queens(path, n).show().step(VISIT_NODE, "进入下一层 place，在新的参数下继续搜索，返回后再处理当前层。"); }
+        place(n, 0, 0, 0, path, ans); // 进入下一层 place，在新的参数下继续搜索，返回后再处理当前层。
+        //< __view.begin("").scalar("n", n).lane("ans", RESULT, ans).lane("path", Kind.PATH, path).queens(path, n).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。" + __view.branchNote());
+        return ans; // 返回已经收集好的 ans。
+    }
+
+    private void place(int n, int cols, int rising, int falling, List<String> path, List<List<String>> ans) { // 调用 place，这一层使用独立的参数 n, cols, rising, falling, path, ans。
+        //< if (__view.branchStart()) { t.tree().enter("place", String.valueOf(n) + ", " + String.valueOf(cols) + ", " + String.valueOf(rising)); __view.begin("").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).queens(path, n).show().step(ENTER_FUNCTION, "处理 place 对应的子问题。"); } if (__view.branchEvent()) { __view.begin("").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).queens(path, n).show().quiz("当前条件成立吗？（是/否）", path.size() == n, "判断 path 的长度等于 n 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 path 的长度等于 n 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(path.size() == n)); }
+        if (path.size() == n) { // 判断 path 的长度等于 n 是否成立，决定是否进入这个分支。
+            ans.add(new ArrayList<>(path)); // 记录完整棋盘。
+            //> if (__view.branchEvent()) { __view.begin("ans").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).queens(path, n).show().step(WRITE, "记录完整棋盘。"); }
+            //< if (__view.branchEnd()) { __view.begin("").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).queens(path, n).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。" + __view.branchNote()); }
+            return; // 当前调用已处理完毕，返回上一层继续执行。
+        }
+        int full = (1 << n) - 1; // 用 (1 左移 n)-1 计算新的 full。
+        //> if (__view.branchEvent()) { __view.begin("full").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("full", full).queens(path, n).show().quiz("这一步 full 的值是多少？", full, "用 (1 左移 n)-1 计算新的 full。").step(UPDATE_VARIABLE, "用 (1 左移 n)-1 计算新的 full。" + "  " + "full = " + TraceBuilder.print(full)); }
+        int free = full & ~((cols | rising) | falling); // 用 full & 按位取反 (cols | rising | falling) 计算新的 free。
+        //> if (__view.branchEvent()) { __view.begin("free").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("full", full).scalar("free", free).queens(path, n).show().quiz("这一步 free 的值是多少？", free, "用 full & 按位取反 (cols | rising | falling) 计算新的 free。").step(UPDATE_VARIABLE, "用 full & 按位取反 (cols | rising | falling) 计算新的 free。" + "  " + "free = " + TraceBuilder.print(free)); }
+        while (free != 0) { // 只要 free 不等于 0，就继续循环。每轮开始前重新判断。
+        //> if (__view.branchEvent()) { __view.begin("").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("full", full).scalar("free", free).queens(path, n).show().step(ENTER_LOOP, "只要 free 不等于 0，就继续循环。每轮开始前重新判断。"); }
+            int bit = free & -free; // 最低的可用位，对应最靠左的可用列。
+            //> if (__view.branchEvent()) { __view.begin("bit").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("full", full).scalar("free", free).scalar("bit", bit).queens(path, n).show().quiz("这一步 bit 的值是多少？", bit, "最低的可用位，对应最靠左的可用列。").step(UPDATE_VARIABLE, "最低的可用位，对应最靠左的可用列。" + "  " + "bit = " + TraceBuilder.print(bit)); }
+            free -= bit; // 从 free 中减去 bit。
+            //> if (__view.branchEvent()) { __view.begin("free").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("full", full).scalar("free", free).scalar("bit", bit).queens(path, n).show().quiz("这一步 free 的值是多少？", free, "从 free 中减去 bit。").step(UPDATE_VARIABLE, "从 free 中减去 bit。" + "  " + "free = " + TraceBuilder.print(free)); }
+            int col = 0; // 令 col 取值 0。
+            //> if (__view.branchEvent()) { __view.begin("col").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("full", full).scalar("free", free).scalar("bit", bit).scalar("col", col).queens(path, n).show().step(UPDATE_VARIABLE, "令 col 取值 0。" + "  " + "col = " + TraceBuilder.print(col)); }
+            while (1 << col != bit) { // 只要 1 左移 col 不等于 bit，就继续循环。每轮开始前重新判断。
+            //> if (__view.branchEvent()) { __view.begin("").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("full", full).scalar("free", free).scalar("bit", bit).scalar("col", col).queens(path, n).show().step(ENTER_LOOP, "只要 1 左移 col 不等于 bit，就继续循环。每轮开始前重新判断。"); }
+                col += 1; // 将 col 增加 1。
+                //> if (__view.branchEvent()) { __view.begin("col").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("full", full).scalar("free", free).scalar("bit", bit).scalar("col", col).queens(path, n).show().quiz("这一步 col 的值是多少？", col, "将 col 增加 1。").step(UPDATE_VARIABLE, "将 col 增加 1。" + "  " + "col = " + TraceBuilder.print(col)); }
+            }
+            String row = String.valueOf('.').repeat(col) + "Q" + String.valueOf('.').repeat(n - col - 1); // 用 “.”×col+“Q”+“.”×(n-col-1) 计算新的 row。
+            //> if (__view.branchEvent()) { __view.begin("row").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("full", full).scalar("free", free).scalar("bit", bit).scalar("col", col).lane("row", STRING, row).queens(path, n).show().step(UPDATE_VARIABLE, "用 “.”×col+“Q”+“.”×(n-col-1) 计算新的 row。" + "  " + "row = " + TraceBuilder.print(row)); }
+            path.add(row); // 把 row 加入当前路径 path，记录这一层的选择。
+            //> if (__view.branchEvent()) { __view.begin("path").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("full", full).scalar("free", free).scalar("bit", bit).scalar("col", col).lane("row", STRING, row).queens(path, n).show().step(WRITE, "把 row 加入当前路径 path，记录这一层的选择。"); }
+            //< if (__view.branchEvent()) { __view.begin("").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("full", full).scalar("free", free).scalar("bit", bit).scalar("col", col).lane("row", STRING, row).queens(path, n).show().step(VISIT_NODE, "进入下一层 place，在新的参数下继续搜索，返回后再处理当前层。"); }
+            place(n, cols | bit, (rising | bit) << 1, (falling | bit) >> 1, path, ans); // 进入下一层 place，在新的参数下继续搜索，返回后再处理当前层。
+            path.removeLast(); // 移除当前层的选择，再试下一列。
+            //> if (__view.branchEvent()) { __view.begin("path").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("full", full).scalar("free", free).scalar("bit", bit).scalar("col", col).lane("row", STRING, row).queens(path, n).show().step(POP, "移除当前层的选择，再试下一列。"); }
+        }
+        //< if (__view.branchEnd()) { __view.begin("").scalar("n", n).scalar("cols", cols).scalar("rising", rising).scalar("falling", falling).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("full", full).scalar("free", free).queens(path, n).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。" + __view.branchNote()); }
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

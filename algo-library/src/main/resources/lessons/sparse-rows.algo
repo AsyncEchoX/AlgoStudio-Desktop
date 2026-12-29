@@ -1,0 +1,55 @@
+name=稀疏矩阵的乘法 · 按非零因子叠加整行
+topics=数组与双指针
+scene=固定结果中的一行，依次选择左侧各个因子，比较零因子与非零因子的处理。
+format=第一行输入 A，第二行输入 B。矩阵内部用分号分行，元素之间用空格分隔，返回完整的乘积矩阵。
+pre=矩阵乘积的一行可以看作右矩阵若干行的加权和。左侧系数为零的那一行不会贡献任何值。
+idea=同一输出行可以看成右矩阵各行的线性组合。先读左矩阵中的因子，如果为零就整行跳过，否则用它乘右矩阵的对应行并累加到输出。
+proof=交换求和与遍历输出列的先后次序，不影响每个位置所需的点积。跳过系数为零的整行不会漏掉任何非零贡献。
+vars=i 与 h 对应左矩阵中的 factor，非零时 j 才遍历右矩阵的对应行，将这一整行的贡献加到 result。
+invariant=交换求和与遍历输出列的先后次序，不影响每个位置所需的点积。
+time=O(mk + mn + zn)，z 是左矩阵的非零元素数。
+space=O(1)。除结果矩阵外只需要循环下标与当前因子。
+boundary=A 和 B 各维长度为 1 至 7，元素在 -100 至 100 之间。每个矩阵都要等宽，内侧维度必须相等。
+mistakes=行号不能用错，左矩阵的列号决定右矩阵使用哪一行，输出列数从右矩阵读取。
+pitch=结果的一行是右矩阵多行的线性组合。我用左边这一行里的数作系数，系数为零时整行跳过，无需建立额外索引。
+template=public int[][] multiply(int[][] a, int[][] bmat) {\n    int n = bmat[0].length;\n    int[][] result = new int[a.length][n];\n    for (int i = 0; i < a.length; ++i) {\n        for (int h = 0; h < bmat.length; ++h) {\n            int factor = a[i][h];\n            if (factor == 0) {\n                continue;\n            }\n            for (int j = 0; j < n; ++j) {\n                result[i][j] += factor * bmat[h][j];\n            }\n        }\n    }\n    return result;\n}
+lc=311
+slug=sparse-matrix-multiplication
+difficulty=2
+case=1 0 0;-1 0 2|7 0 0;0 0 0;0 0 3 => [[7, 0, 0], [-7, 0, 6]]
+case=0 0;0 0|1;2 => [[0], [0]]
+case=2|-4 => [[-8]]
+case=1 0;0 1|2 3 4;5 6 7 => [[2, 3, 4], [5, 6, 7]]
+case=1 2 3|3;2;1 => [[10]]
+case=1;2;3|4 5 => [[4, 5], [8, 10], [12, 15]]
+case=1 -1|5;5 => [[0]]
+run=int[][] a = in.grid(); int[][] bmat = in.grid(); in.check(1 <= a.length && a.length <= 7, "矩阵行数超出范围。"); for (int[] rowCheck : a) {     in.check(1 <= rowCheck.length && rowCheck.length <= 7, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(-100 <= cell && cell <= 100, "请检查矩阵中的值。");     } } in.check(1 <= bmat.length && bmat.length <= 7, "矩阵行数超出范围。"); for (int[] rowCheck : bmat) {     in.check(1 <= rowCheck.length && rowCheck.length <= 7, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(-100 <= cell && cell <= 100, "请检查矩阵中的值。");     } } in.check(a[0].length == bmat.length, "A 的列数必须等于 B 的行数。"); return s.multiply(a, bmat);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[][] multiply(int[][] a, int[][] bmat) { // 按非零因子叠加整行。同一输出行可以看成右矩阵各行的线性组合。先读左矩阵中的因子，如果为零就整行跳过，否则用它乘右矩阵的对应行并累加到输出。
+        //< __view.begin("").grid("a", a).grid("bmat", bmat).show().quiz("开始时 a 有多少行？", a.length, "先从输入确认 a 的范围，首个下标为 0。").step(START, "按非零因子叠加整行。同一输出行可以看成右矩阵各行的线性组合。先读左矩阵中的因子，如果为零就整行跳过，否则用它乘右矩阵的对应行并累加到输出。");
+        int n = bmat[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("a", a).grid("bmat", bmat).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        int[][] result = new int[a.length][n]; // 为 result 建立 a 的长度个位置，每个位置单独初始化。
+        //> __view.begin("result").grid("a", a).grid("bmat", bmat).scalar("n", n).grid("result", result).show().step(UPDATE_VARIABLE, "为 result 建立 a 的长度个位置，每个位置单独初始化。");
+        for (int i = 0; i < a.length; ++i) { // 让 i 从 0 开始，按顺序访问 a 的每个位置。
+        //> __view.begin("").grid("a", a).grid("bmat", bmat).scalar("n", n).grid("result", result).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 a 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int h = 0; h < bmat.length; ++h) { // 让 h 从 0 开始，按顺序访问 bmat 的每个位置。
+            //> __view.begin("").grid("a", a).grid("bmat", bmat).scalar("n", n).grid("result", result).scalar("i", i).scalar("h", h).show().step(READ, "让 h 从 0 开始，按顺序访问 bmat 的每个位置。" + "  " + "h = " + TraceBuilder.print(h));
+                int factor = a[i][h]; // 读取 a[i][h]，把这个位置的值保存到 factor。
+                //> __view.begin("factor").grid("a", a, i, h).grid("bmat", bmat).scalar("n", n).grid("result", result).scalar("i", i).scalar("h", h).scalar("factor", factor).show().quiz("这一步 factor 的值是多少？", factor, "读取 a[i][h]，把这个位置的值保存到 factor。").step(UPDATE_VARIABLE, "读取 a[i][h]，把这个位置的值保存到 factor。" + "  " + "factor = " + TraceBuilder.print(factor));
+                //< __view.begin("").grid("a", a).grid("bmat", bmat).scalar("n", n).grid("result", result).scalar("i", i).scalar("h", h).scalar("factor", factor).show().quiz("当前条件成立吗？（是/否）", factor == 0, "若 factor 等于 0，则跳过本轮剩余操作。").step(COMPARE, "若 factor 等于 0，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(factor == 0));
+                if (factor == 0) { // 若 factor 等于 0，则跳过本轮剩余操作。
+                    //< __view.begin("").grid("a", a).grid("bmat", bmat).scalar("n", n).grid("result", result).scalar("i", i).scalar("h", h).scalar("factor", factor).show().step(PRUNE, "factor 等于 0，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // factor 等于 0，从下一轮继续，不处理本轮余下的语句。
+                }
+                for (int j = 0; j < n; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, n)。
+                //> __view.begin("").grid("a", a).grid("bmat", bmat).scalar("n", n).grid("result", result).scalar("i", i).scalar("h", h).scalar("factor", factor).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "j = " + TraceBuilder.print(j));
+                    result[i][j] += factor * bmat[h][j]; // 把 factor×bmat[h][j] 加到 result[i][j] 上。
+                    //> __view.begin("result").grid("a", a).grid("bmat", bmat, h, j).scalar("n", n).grid("result", result, i, j).scalar("i", i).scalar("h", h).scalar("factor", factor).scalar("j", j).show().quiz("这一步 result[i][j] 会变成多少？", result[i][j], "把 factor×bmat[h][j] 加到 result[i][j] 上。").step(WRITE, "把 factor×bmat[h][j] 加到 result[i][j] 上。" + "  " + "result[i][j] = " + TraceBuilder.print(result[i][j]));
+                }
+            }
+        }
+        //< __view.begin("").grid("a", a).grid("bmat", bmat).scalar("n", n).grid("result", result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

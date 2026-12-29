@@ -1,0 +1,72 @@
+name=逆波兰表达式求值 · 操作数栈逐项求值
+topics=栈队列与堆
+scene=使用含减法和除法的表达式，先标明两次弹栈分别拿到哪个操作数。
+format=一行输入用空格分隔的整数与 + - * / 操作符。输出最终的 32 位整数结果。
+pre=读到运算符时，先弹出的是右操作数。用 8、3、减号试算，结果为 5，次序颠倒将改变符号。
+idea=遇到整数直接压栈。遇到操作符先弹出右操作数、再弹出左操作数，按照原次序运算，把结果重新压回。
+proof=每读完一个完整的子表达式，栈顶都保存它的值。操作符正好将栈顶两个子表达式归并成一个更大的表达式。
+vars=token 表示数字或操作符，stack 遇到运算时先弹出右操作数 b，再弹出左操作数 a。
+invariant=每读完一个完整的子表达式，栈顶都保存它的值。
+time=O(n)。每项只进出栈常数次。
+space=O(n)。保存尚未被使用的中间结果。
+boundary=1 到 63 个词元，输入与每个中间结果均在有符号 32 位范围内，除数非零，负数除法向零截断。
+mistakes=减法与除法不能交换左右操作数。负整数要作为一个词元处理，不能把负号单独当作操作符。
+pitch=我让栈里的每一项都代表一个已经求值的子表达式。运算符先取到右边的值，再取左边的值，这个次序对减法和除法尤其重要。
+template=public int evalRPN(String[] tokens) {\n    List<Integer> stack = new ArrayList<>();\n    for (String token : tokens) {\n        if (!token.equals("+") && !token.equals("-") && !token.equals("*") && !token.equals("/")) {\n            stack.add(Integer.parseInt(token));\n            continue;\n        }\n        int b = stack.getLast();\n        stack.removeLast();\n        int a = stack.getLast();\n        stack.removeLast();\n        if (token.equals("+")) {\n            stack.add(a + b);\n        }\n        if (token.equals("-")) {\n            stack.add(a - b);\n        }\n        if (token.equals("*")) {\n            stack.add(a * b);\n        }\n        if (token.equals("/")) {\n            stack.add(a / b);\n        }\n    }\n    return stack.getLast();\n}
+lc=150
+slug=evaluate-reverse-polish-notation
+difficulty=2
+case=2 1 + 3 * => 9
+case=4 13 5 / + => 6
+case=10 6 9 3 + -11 * / * 17 + 5 + => 22
+case=-7 3 / => -2
+case=2 5 - => -3
+case=0 => 0
+run=String[] tokens = in.words(); in.check(1 <= tokens.length && tokens.length <= 63, "表达式应为 1 至 63 个词元。"); List<Long> numsIn = new ArrayList<>(); for (String tokenIn : tokens) {     if (tokenIn.equals("+") || tokenIn.equals("-") || tokenIn.equals("*") || tokenIn.equals("/")) {         in.check(numsIn.size() >= 2, "操作符前缺少操作数。");         long rightIn = numsIn.getLast();         numsIn.removeLast();         long leftIn = numsIn.getLast();         numsIn.removeLast();         long resultIn = leftIn + rightIn;         if (tokenIn.equals("-")) {             resultIn = leftIn - rightIn;         }         if (tokenIn.equals("*")) {             resultIn = leftIn * rightIn;         }         if (tokenIn.equals("/")) {             in.check(rightIn != 0, "除数不能为零。");             resultIn = leftIn / rightIn;         }         in.check(-2147483648L <= resultIn && resultIn <= 2147483647, "中间值超出 32 位整数范围。");         numsIn.add(resultIn);     } else {         long valueIn = Long.parseLong(tokenIn);         in.check(-2147483648L <= valueIn && valueIn <= 2147483647, "操作数超出 32 位整数范围。");         numsIn.add(valueIn);     } } in.check(numsIn.size() == 1, "结束时应恰好剩一个结果。"); return s.evalRPN(tokens);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int evalRPN(String[] tokens) { // 操作数栈逐项求值。遇到整数直接压栈。遇到操作符先弹出右操作数、再弹出左操作数，按照原次序运算，把结果重新压回。
+        //< __view.begin("").lane("tokens", ARRAY, tokens).show().quiz("开始时 tokens 的长度是多少？", tokens.length, "先从输入确认 tokens 的范围，首个下标为 0。").step(START, "操作数栈逐项求值。遇到整数直接压栈。遇到操作符先弹出右操作数、再弹出左操作数，按照原次序运算，把结果重新压回。");
+        List<Integer> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        for (String token : tokens) { // 依次读取 tokens 中的元素，当前元素记为 token。
+        //> __view.begin("").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).show().step(READ, "依次读取 tokens 中的元素，当前元素记为 token。" + "  " + "token = " + TraceBuilder.print(token));
+            //< __view.begin("").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).show().quiz("当前条件成立吗？（是/否）", !token.equals("+") && !token.equals("-") && !token.equals("*") && !token.equals("/"), "条件成立时，把 token 的数值加入 stack。").step(COMPARE, "条件成立时，把 token 的数值加入 stack。" + "  " + "条件 = " + TraceBuilder.print(!token.equals("+") && !token.equals("-") && !token.equals("*") && !token.equals("/")));
+            if (!token.equals("+") && !token.equals("-") && !token.equals("*") && !token.equals("/")) { // 条件成立时，把 token 的数值加入 stack。
+                stack.add(Integer.parseInt(token)); // 把 token 的数值压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).show().step(PUSH, "把 token 的数值压到 stack 末端，保留之前的元素。");
+                //< __view.begin("").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            int b = stack.getLast(); // 读取 stack 的末项，把这个位置的值保存到 b。
+            //> __view.begin("b").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).scalar("b", b).show().quiz("这一步 b 的值是多少？", b, "读取 stack 的末项，把这个位置的值保存到 b。").step(UPDATE_VARIABLE, "读取 stack 的末项，把这个位置的值保存到 b。" + "  " + "b = " + TraceBuilder.print(b));
+            stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+            //> __view.begin("stack").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).scalar("b", b).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+            int a = stack.getLast(); // 读取 stack 的末项，把这个位置的值保存到 a。
+            //> __view.begin("a").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().quiz("这一步 a 的值是多少？", a, "读取 stack 的末项，把这个位置的值保存到 a。").step(UPDATE_VARIABLE, "读取 stack 的末项，把这个位置的值保存到 a。" + "  " + "a = " + TraceBuilder.print(a));
+            stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+            //> __view.begin("stack").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+            //< __view.begin("").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().quiz("当前条件成立吗？（是/否）", token.equals("+"), "若 token 等于 “+”，则把 a+b 加入 stack。").step(COMPARE, "若 token 等于 “+”，则把 a+b 加入 stack。" + "  " + "条件 = " + TraceBuilder.print(token.equals("+")));
+            if (token.equals("+")) { // 若 token 等于 “+”，则把 a+b 加入 stack。
+                stack.add(a + b); // 把 a+b 压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().step(PUSH, "把 a+b 压到 stack 末端，保留之前的元素。");
+            }
+            //< __view.begin("").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().quiz("当前条件成立吗？（是/否）", token.equals("-"), "若 token 等于 “-”，则把 a-b 加入 stack。").step(COMPARE, "若 token 等于 “-”，则把 a-b 加入 stack。" + "  " + "条件 = " + TraceBuilder.print(token.equals("-")));
+            if (token.equals("-")) { // 若 token 等于 “-”，则把 a-b 加入 stack。
+                stack.add(a - b); // 把 a-b 压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().step(PUSH, "把 a-b 压到 stack 末端，保留之前的元素。");
+            }
+            //< __view.begin("").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().quiz("当前条件成立吗？（是/否）", token.equals("*"), "若 token 等于 “*”，则把 a×b 加入 stack。").step(COMPARE, "若 token 等于 “*”，则把 a×b 加入 stack。" + "  " + "条件 = " + TraceBuilder.print(token.equals("*")));
+            if (token.equals("*")) { // 若 token 等于 “*”，则把 a×b 加入 stack。
+                stack.add(a * b); // 把 a×b 压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().step(PUSH, "把 a×b 压到 stack 末端，保留之前的元素。");
+            }
+            //< __view.begin("").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().quiz("当前条件成立吗？（是/否）", token.equals("/"), "若 token 等于 “/”，则把 a÷b 的数值加入 stack。").step(COMPARE, "若 token 等于 “/”，则把 a÷b 的数值加入 stack。" + "  " + "条件 = " + TraceBuilder.print(token.equals("/")));
+            if (token.equals("/")) { // 若 token 等于 “/”，则把 a÷b 的数值加入 stack。
+                stack.add(a / b); // 把 a÷b 的数值压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().step(PUSH, "把 a÷b 的数值压到 stack 末端，保留之前的元素。");
+            }
+        }
+        //< __view.begin("").lane("tokens", ARRAY, tokens).lane("stack", STACK, stack).show().step(RETURN_FUNCTION, "读取 stack 的末项作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(stack.getLast()));
+        return stack.getLast(); // 读取 stack 的末项作为这次调用的结果。
+    }

@@ -1,0 +1,75 @@
+name=字典序的第K小数字 · 十进制前缀树分层计数
+topics=进阶数据结构
+scene=把上限放到某个前缀覆盖区间的中间，分别核对完整层和最后一层各贡献几个数。
+format=第一行是上界 n，第二行是排名 k。输出该位置上的整数。
+pre=数字前缀 12 下有 12、120 至 129，再往下一层是 1200 至 1299。每一层还要与给定上界取交集。
+idea=从最高位开始试下一个数字。同一前缀下，较短层全满，可以用等比数列求和。最深一层只需把前缀覆盖区间裁到 n。
+proof=位权 scale 对应最深层的最大宽度。其上各层共有 (scale−1)/9 项，再加上最深层实际存在的项，就得到整棵前缀子树的大小。
+vars=prefix 是已选前缀，candidate 是试加一位的结果，tail 统计最深层可用项，size 计入其余各层。
+invariant=位权 scale 对应最深层的最大宽度。
+time=O(log₁₀ n)。每一位至多比较十个前缀。
+space=O(1)。直接用十进制位权表示层次。
+boundary=1 ≤ k ≤ n ≤ 10⁹。按文本字典序排名，例如 10 先于 2。中间的区间端点要用宽整数。
+mistakes=首位不能枚举 0，之后必须允许 0。进入选中的子树时先扣除前缀本身，再尝试后继数字。
+pitch=我按十进制前缀确定每一位。较短的层可以一次汇总，只有最深一层要按上限裁剪，数完一组就知道该跳过还是继续向下。
+template=public int findKthNumber(int n, int k) {\n    long scale = 1L;\n    while (scale * 10 <= n) {\n        scale *= 10;\n    }\n    int prefix = 0;\n    while (scale > 0) {\n        int first = prefix == 0 ? 1 : 0;\n        for (int digitValue = first; digitValue < 10; ++digitValue) {\n            int candidate = prefix * 10 + digitValue;\n            long tail = Math.max(0, Math.min(scale, n - candidate * scale + 1));\n            long size = (scale - 1) / 9 + tail;\n            if (k > size) {\n                k -= (int) size;\n            } else {\n                prefix = candidate;\n                k -= 1;\n                break;\n            }\n        }\n        if (k == 0) {\n            return prefix;\n        }\n        scale /= 10;\n    }\n    return prefix;\n}
+lc=440
+slug=k-th-smallest-in-lexicographical-order
+difficulty=3
+case=13|2 => 10
+case=1|1 => 1
+case=100|3 => 100
+case=13|13 => 9
+case=1000000000|10 => 1000000000
+case=89|89 => 9
+case=19|12 => 2
+run=int n = in.num(); int k = in.num(); in.check(1 <= n && n <= 1000000000, "n 取值为 1 至 1000000000。"); in.check(1 <= k && k <= n, "排名必须在 1 至 n 之间。"); return s.findKthNumber(n, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findKthNumber(int n, int k) { // 十进制前缀树分层计数。从最高位开始试下一个数字。同一前缀下，较短层全满，可以用等比数列求和。最深一层只需把前缀覆盖区间裁到 n。
+        //< __view.begin("").scalar("n", n).scalar("k", k).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "十进制前缀树分层计数。从最高位开始试下一个数字。同一前缀下，较短层全满，可以用等比数列求和。最深一层只需把前缀覆盖区间裁到 n。");
+        long scale = 1L; // 令 scale 取值 1。
+        //> __view.begin("scale").scalar("n", n).scalar("k", k).scalar("scale", scale).show().step(UPDATE_VARIABLE, "令 scale 取值 1。" + "  " + "scale = " + TraceBuilder.print(scale));
+        while (scale * 10 <= n) { // 只要 scale×10 ≤ n，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("n", n).scalar("k", k).scalar("scale", scale).show().step(ENTER_LOOP, "只要 scale×10 ≤ n，就继续循环。每轮开始前重新判断。");
+            scale *= 10; // 将 scale 乘以 10，保存新的乘积。
+            //> __view.begin("scale").scalar("n", n).scalar("k", k).scalar("scale", scale).show().quiz("这一步 scale 的值是多少？", scale, "将 scale 乘以 10，保存新的乘积。").step(UPDATE_VARIABLE, "将 scale 乘以 10，保存新的乘积。" + "  " + "scale = " + TraceBuilder.print(scale));
+        }
+        int prefix = 0; // 令 prefix 取值 0。
+        //> __view.begin("prefix").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).show().step(UPDATE_VARIABLE, "令 prefix 取值 0。" + "  " + "prefix = " + TraceBuilder.print(prefix));
+        while (scale > 0) { // 只要 scale > 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).show().step(ENTER_LOOP, "只要 scale > 0，就继续循环。每轮开始前重新判断。");
+            int first = prefix == 0 ? 1 : 0; // 若 prefix 等于 0，first 取 1，否则取 0。
+            //> __view.begin("first").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).scalar("first", first).show().quiz("这一步 first 的值是多少？", first, "若 prefix 等于 0，first 取 1，否则取 0。").step(UPDATE_VARIABLE, "若 prefix 等于 0，first 取 1，否则取 0。" + "  " + "first = " + TraceBuilder.print(first));
+            for (int digitValue = first; digitValue < 10; ++digitValue) { // digitValue 从 first 开始逐一递增，取值范围是 [first, 10)。
+            //> __view.begin("").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).scalar("first", first).scalar("digitValue", digitValue).show().step(READ, "digitValue 从 first 开始逐一递增，取值范围是 [first, 10)。" + "  " + "digitValue = " + TraceBuilder.print(digitValue));
+                int candidate = prefix * 10 + digitValue; // 用 prefix×10+digitValue 计算新的 candidate。
+                //> __view.begin("candidate").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).scalar("first", first).scalar("digitValue", digitValue).scalar("candidate", candidate).show().quiz("这一步 candidate 的值是多少？", candidate, "用 prefix×10+digitValue 计算新的 candidate。").step(UPDATE_VARIABLE, "用 prefix×10+digitValue 计算新的 candidate。" + "  " + "candidate = " + TraceBuilder.print(candidate));
+                long tail = Math.max(0, Math.min(scale, n - candidate * scale + 1)); // 从 0 和较小值(scale, n-candidate×scale+1) 中选较大值，写入 tail。
+                //> __view.begin("tail").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).scalar("first", first).scalar("digitValue", digitValue).scalar("candidate", candidate).scalar("tail", tail).show().quiz("这一步 tail 的值是多少？", tail, "从 0 和较小值(scale, n-candidate×scale+1) 中选较大值，写入 tail。").step(UPDATE_VARIABLE, "从 0 和较小值(scale, n-candidate×scale+1) 中选较大值，写入 tail。" + "  " + "tail = " + TraceBuilder.print(tail));
+                long size = (scale - 1) / 9 + tail; // 整层总数加被 n 截断的末层。
+                //> __view.begin("size").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).scalar("first", first).scalar("digitValue", digitValue).scalar("candidate", candidate).scalar("tail", tail).scalar("size", size).show().quiz("这一步 size 的值是多少？", size, "整层总数加被 n 截断的末层。").step(UPDATE_VARIABLE, "整层总数加被 n 截断的末层。" + "  " + "size = " + TraceBuilder.print(size));
+                //< __view.begin("").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).scalar("first", first).scalar("digitValue", digitValue).scalar("candidate", candidate).scalar("tail", tail).scalar("size", size).show().quiz("当前条件成立吗？（是/否）", k > size, "若 k > size，则从 k 中减去 size。").step(COMPARE, "若 k > size，则从 k 中减去 size。" + "  " + "条件 = " + TraceBuilder.print(k > size));
+                if (k > size) { // 若 k > size，则从 k 中减去 size。
+                    k -= (int) size; // 从 k 中减去 size。
+                    //> __view.begin("k").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).scalar("first", first).scalar("digitValue", digitValue).scalar("candidate", candidate).scalar("tail", tail).scalar("size", size).show().quiz("这一步 k 的值是多少？", k, "从 k 中减去 size。").step(UPDATE_VARIABLE, "从 k 中减去 size。" + "  " + "k = " + TraceBuilder.print(k));
+                } else { // 条件不成立，处理另一种情况。
+                    prefix = candidate; // 将 candidate 存入 prefix。
+                    //> __view.begin("prefix").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).scalar("first", first).scalar("digitValue", digitValue).scalar("candidate", candidate).scalar("tail", tail).scalar("size", size).show().quiz("这一步 prefix 的值是多少？", prefix, "将 candidate 存入 prefix。").step(UPDATE_VARIABLE, "将 candidate 存入 prefix。" + "  " + "prefix = " + TraceBuilder.print(prefix));
+                    k -= 1; // 将 k 向前移动一位，回到上一个位置。
+                    //> __view.begin("k").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).scalar("first", first).scalar("digitValue", digitValue).scalar("candidate", candidate).scalar("tail", tail).scalar("size", size).show().quiz("这一步 k 的值是多少？", k, "将 k 向前移动一位，回到上一个位置。").step(UPDATE_VARIABLE, "将 k 向前移动一位，回到上一个位置。" + "  " + "k = " + TraceBuilder.print(k));
+                    //< __view.begin("").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).scalar("first", first).scalar("digitValue", digitValue).scalar("candidate", candidate).scalar("tail", tail).scalar("size", size).show().step(PRUNE, "k > size，结束最内层循环。");
+                    break; // k > size，结束最内层循环。
+                }
+            }
+            //< __view.begin("").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).scalar("first", first).show().quiz("当前条件成立吗？（是/否）", k == 0, "若 k 等于 0，则返回 prefix。").step(COMPARE, "若 k 等于 0，则返回 prefix。" + "  " + "条件 = " + TraceBuilder.print(k == 0));
+            if (k == 0) { // 若 k 等于 0，则返回 prefix。
+                //< __view.begin("").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).scalar("first", first).show().step(RETURN_FUNCTION, "k 等于 0，直接返回 prefix，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(prefix));
+                return prefix; // k 等于 0，直接返回 prefix，不再执行后面的步骤。
+            }
+            scale /= 10; // 用 scale 除以 10 的整数商替换原值。
+            //> __view.begin("scale").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).scalar("first", first).show().quiz("这一步 scale 的值是多少？", scale, "用 scale 除以 10 的整数商替换原值。").step(UPDATE_VARIABLE, "用 scale 除以 10 的整数商替换原值。" + "  " + "scale = " + TraceBuilder.print(scale));
+        }
+        //< __view.begin("").scalar("n", n).scalar("k", k).scalar("scale", scale).scalar("prefix", prefix).show().step(RETURN_FUNCTION, "本次调用的结果是 prefix，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(prefix));
+        return prefix; // 本次调用的结果是 prefix，将它交给调用方。
+    }

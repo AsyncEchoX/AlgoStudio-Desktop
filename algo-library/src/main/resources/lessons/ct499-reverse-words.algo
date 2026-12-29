@@ -1,0 +1,53 @@
+name=翻转单词顺序 · 从右向左按区间追加
+topics=数组与双指针,字符串
+difficulty=1
+lc=181
+slug=fan-zhuan-dan-ci-shun-xu-lcof
+scene=在「翻转单词顺序」中用从右向左按区间追加处理输入。把一句话的单词顺序反过来，保留每个单词内部的字符顺序。相邻单词之间只留一个空格，首尾都不留空格。
+format=输入一行最多 128 个 UTF-16 编码单元。单词以普通半角空格分隔，允许连续空格。输出重新排列的句子。空串可写两个英文双引号。
+pre=字符串的左闭右开区间。右指针给出单词末尾之后的位置，整体追加单词，不反转内部字符。
+idea=从句尾向前扫描，先越过分隔空格，再向左找到词首。直接把原串中这段区间追加到结果。只有已经写过单词才补一个空格。
+proof=从右向左发现单词的次序恰好是输出次序。截取的区间没有首尾空格，按照输出是否为空决定分隔符，保证没有多余空格。
+vars=i 为已扫描后缀的左界，end 是当前词的右开端，out 为已输出的完整单词。
+invariant=每次到达外层循环开头，右侧已消费的单词按正确结果顺序写入，单词内部内容保持原样。
+time=O(n)。每个字符只被扫描一次并至多追加一次。
+space=O(n) 结果缓冲，除输出构造外只需 O(1) 下标。没有额外的单词数组。
+boundary=只有空格返回空串。单个词无需改变。中文和英文均可按半角空格分隔。
+mistakes=先跳空格再取 end。不能先追加空格再判断是否还有单词，否则会多出尾空格。
+pitch=我从末尾直接找下一个要输出的词，用两个下标圈定边界，按原序整段写入，统一处理多个空格。
+template=public String reverseWords(String s) {\n    int i = s.length();\n    StringBuilder out = new StringBuilder();\n    while (i > 0) {\n        while (i > 0 && s.charAt(i - 1) == ' ') i--;\n        int end = i;\n        while (i > 0 && s.charAt(i - 1) != ' ') i--;\n        if (i < end) {\n            if (!out.isEmpty()) out.append(' ');\n            out.append(s, i, end);\n        }\n    }\n    return out.toString();\n}
+case=the   sky is blue => blue is sky the
+case=a good   example => example good a
+case=hello => hello
+case="" => ""
+case=算法 学习  平台 => 平台 学习 算法
+case=A1  b2 => b2 A1
+run=String x=in.line(); in.check(x.length()<=128,"句子最多 128 个编码单元"); return s.reverseWords(x);
+%%
+    public String reverseWords(String s) { // 从右边寻找下一段单词
+        int i = s.length(); // 从句尾之后开始
+        //> t.row("原句",STRING,s).ptr("i",i).row("写出",RESULT,"").step(START,"从右向左找词，写入时仍然按原来的字符顺序。","i",i);
+        StringBuilder out = new StringBuilder(); // 只准备一个结果缓冲
+        while (i > 0) { // 左侧仍有待分析的字符
+            while (i > 0 && s.charAt(i - 1) == ' ') { // 先略过连续的空格
+                i--; // 跳过一个分隔字符
+                //> t.use("原句").ptr("i",i).focus(i).range(i,i).var("i",i).step(MOVE_POINTER,"这个位置是空格，跳过它。");
+            }
+            int end = i; // 单词的右边界不包含空格
+            //> t.use("原句").ptr("end",end).focus().range(end,end).var("end",end).step(SELECT_RANGE,"右端停在 "+end+"，现在向左找到单词的开头。");
+            while (i > 0 && s.charAt(i - 1) != ' ') { // 遇到空格或句首停止
+                i--; // 左侧边界向前扩一格
+                //> t.use("原句").range(i,end).ptr("i",i,"end",end).var("i",i).step(MOVE_POINTER,"当前单词范围为 ["+i+", "+end+")。");
+            }
+            if (i < end) { // 两端之间确实有单词
+                //< t.quiz("写入新词前需要补空格吗？",!out.isEmpty(),"输出非空时才在两词之间插入一个空格。").step(COMPARE,"圈出单词「"+s.substring(i,end)+"」。");
+                if (!out.isEmpty()) { // 结果首部不留空格
+                    out.append(' '); // 只写一个分隔符
+                    //> t.row("写出",RESULT,out).focus(out.length()-1).step(WRITE,"在两个词之间留一个空格。");
+                }
+                out.append(s, i, end); // 整段追加，避免产生中间单词数组
+                //> t.row("写出",RESULT,out).range(out.length()-(end-i),out.length()).var("out",out.toString()).step(WRITE,"写入这一整段后得到「"+out+"」。");
+            }
+        }
+        return out.toString(); // 所有单词已经按目标顺序写入
+    }

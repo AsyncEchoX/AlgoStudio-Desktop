@@ -1,0 +1,66 @@
+name=二叉树的后序遍历 · 根右左序列反转
+topics=二叉树,递归与回溯
+scene=找到第一次访问右子树的位置，比较整个序列反转前后左右孩子与根的先后次序。
+format=一行层序节点值，空孩子用 null 占位，末尾的 null 可省略。输出按左 → 右 → 根 顺序访问到的值，最多 63 个位置。
+pre=后序要按左、右、根输出。先获取根、右、左的访问序列，再整体反转，子树内部的顺序也会随之反转。
+idea=先把根、右、左的访问顺序保存下来，最后反转得到左、右、根。
+proof=反转整个序列时会同时反转三段的顺序和子树内部次序，递归地还原每个子树的后序。
+vars=stack 保存暂缓处理的节点，node 是本次取出的根，ans 先按根右左收集，再整体反转。
+invariant=反转整个序列时会同时反转三段的顺序和子树内部次序，递归地还原每个子树的后序。
+time=O(n)。遍历和反转各一次。
+space=O(h)。待处理子树保存在栈中。
+boundary=一行按紧凑层序输入最多 63 个位置，非空节点值为 32 位整数。依次给出每个非空节点的左右孩子，缺位写 null，末尾空位可省略。空树写 [] 或 null，返回 []。
+mistakes=先把左孩子压入栈，才能让右孩子先弹出。
+pitch=我先取得根、右、左的顺序，整体倒过来时两棵子树的先后和内部顺序都会同时反转，正好得到后序。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<Integer> postorderTraversal(TreeNode root) {\n    List<Integer> ans = new ArrayList<>();\n    List<TreeNode> stack = new ArrayList<>();\n    if (root != null) {\n        stack.add(root);\n    }\n    while (stack.size() > 0) {\n        TreeNode node = stack.getLast();\n        stack.removeLast();\n        ans.add(node.val);\n        if (node.left != null) {\n            stack.add(node.left);\n        }\n        if (node.right != null) {\n            stack.add(node.right);\n        }\n    }\n    Collections.reverse(ans);\n    return ans;\n}
+lc=145
+slug=binary-tree-postorder-traversal
+difficulty=2
+case=1 2 3 4 5 null 6 => [4, 5, 2, 6, 3, 1]
+case=[] => []
+case=5 => [5]
+case=1 null 2 3 => [3, 2, 1]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); return s.postorderTraversal(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<Integer> postorderTraversal(TreeNode root) { // 根右左序列反转。先把根、右、左的访问顺序保存下来，最后反转得到左、右、根。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "根右左序列反转。先把根、右、左的访问顺序保存下来，最后反转得到左、右、根。");
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").node("root", root).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        List<TreeNode> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").node("root", root).lane("ans", RESULT, ans).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        //< __view.begin("").node("root", root).lane("ans", RESULT, ans).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root != null, "若 root 非空，则把 root 加入 stack。").step(COMPARE, "若 root 非空，则把 root 加入 stack。" + "  " + "条件 = " + TraceBuilder.print(root != null));
+        if (root != null) { // 若 root 非空，则把 root 加入 stack。
+            stack.add(root); // 把 root 压到 stack 末端，保留之前的元素。
+            //> __view.begin("stack").node("root", root).lane("ans", RESULT, ans).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "把 root 压到 stack 末端，保留之前的元素。");
+        }
+        while (stack.size() > 0) { // 只要 stack 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).lane("ans", RESULT, ans).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 stack 非空，就继续循环。每轮开始前重新判断。");
+            TreeNode node = stack.getLast(); // 读取 stack 的末项，把这个位置的值保存到 node。
+            //> __view.begin("node").node("root", root).lane("ans", RESULT, ans).lane("stack", STACK, stack).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 stack 的末项，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node));
+            stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+            //> __view.begin("stack").node("root", root).lane("ans", RESULT, ans).lane("stack", STACK, stack).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+            ans.add(node.val); // 把当前节点 node 的值加入答案 ans。
+            //> __view.begin("ans").node("root", root).lane("ans", RESULT, ans).lane("stack", STACK, stack).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "把当前节点 node 的值加入答案 ans。");
+            //< __view.begin("").node("root", root).lane("ans", RESULT, ans).lane("stack", STACK, stack).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.left != null, "若 node 有左孩子，把它压入 stack。").step(COMPARE, "若 node 有左孩子，把它压入 stack。" + "  " + "条件 = " + TraceBuilder.print(node.left != null));
+            if (node.left != null) { // 若 node 有左孩子，把它压入 stack。
+                stack.add(node.left); // 将 node 的左孩子压入 stack。
+                //> __view.begin("stack").node("root", root).lane("ans", RESULT, ans).lane("stack", STACK, stack).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "将 node 的左孩子压入 stack。");
+            }
+            //< __view.begin("").node("root", root).lane("ans", RESULT, ans).lane("stack", STACK, stack).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.right != null, "若 node 有右孩子，把它压入 stack。").step(COMPARE, "若 node 有右孩子，把它压入 stack。" + "  " + "条件 = " + TraceBuilder.print(node.right != null));
+            if (node.right != null) { // 若 node 有右孩子，把它压入 stack。
+                stack.add(node.right); // 右孩子后进，却会先被处理。
+                //> __view.begin("stack").node("root", root).lane("ans", RESULT, ans).lane("stack", STACK, stack).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "右孩子后进，却会先被处理。");
+            }
+        }
+        Collections.reverse(ans); // 根右左完全反转为左右根。
+        //> __view.begin("ans").node("root", root).lane("ans", RESULT, ans).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "根右左完全反转为左右根。");
+        //< __view.begin("").node("root", root).lane("ans", RESULT, ans).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

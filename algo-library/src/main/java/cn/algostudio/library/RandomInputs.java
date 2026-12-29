@@ -165,6 +165,1197 @@ public final class RandomInputs {
             }
             case "stock-once", "stock-unlimited", "stock-cooldown", "stock-two",
                  "stock-k", "stock-fee" -> prices(id);
+            // CodeTop 101–500. Alternative methods share these generators.
+            case "ip-scan" -> number(0,300)+"."+number(0,255)+"."+number(0,255)+"."+number(0,255);
+            case "tree-codec-pre" -> tree("invert");
+            case "calculator-signs" -> "("+number(0,99)+" - ("+number(0,39)+"+"+number(0,45)+")) + "+number(0,29);
+            case "lfu-buckets" -> {
+                int[][] q=new int[12][3];
+                for(int[] row:q) {
+                    row[0]=pick(0, 1);
+                    row[1]=pick(0, 4);
+                    row[2]=row[0]*pick(1, 20);
+                }
+                yield lines(pick(1, 3), grid(q));
+            }
+            case "tree-substructure" -> lines(tree("invert"),number(-6,15));
+            case "digits-monostack" -> {
+                String x=decimal(9);
+                yield lines(x, pick(0, x.length()));
+            }
+            case "three-closest" -> lines(line(values(pick(3,8),-8,8)),pick(-9,9));
+            case "combo-once" -> lines(line(values(pick(3,8),1,8)),pick(2,16));
+            case "inversions-merge" -> line(values(length(),-4,7));
+            case "list-rotate-ring" -> lines(line(values(length(),0,9)),pick(0,30));
+            case "increasing-grid-path" -> {
+                int[][] a=new int[pick(2, 4)][pick(2, 5)];
+                for(int i=0;i<a.length;i++)a[i]=values(a[i].length, 0, 9);
+                yield grid(a);
+            }
+            case "ct125-two-stack-queue" -> sample("two-stack-queue");
+            case "duplicate-signs" -> {
+                int n=length();
+                int[] a=new int[n];
+                for(int i=0;i<n;i++)a[i]=1+i;
+                a[n-1]=a[0];
+                a[n-2]=a[1];
+                yield line(shuffle(a));
+            }
+            case "diagonal-sums" -> {
+                int[][] a=new int[pick(2, 4)][pick(2, 5)];
+                for(int i=0;i<a.length;i++)a[i]=values(a[i].length, 0, 9);
+                yield grid(a);
+            }
+            case "odd-even-sorted" -> {
+                int n=length();
+                int[] a=sorted((n+1)/2, false), b=sorted(n/2, false), v=new int[n];
+                for(int i=0;i<n;i++)v[i]=i%2==0?a[i/2]:b[b.length-1-i/2];
+                yield line(v);
+            }
+            case "dependency-kahn" -> {
+                int n=pick(3, 8);
+                int[][] edges=new int[pick(2, 9)][2];
+                for(int[] e:edges) {
+                    e[0]=pick(0, n-1);
+                    e[1]=pick(0, n-1);
+                }
+                yield lines(n, grid(edges));
+            }
+            case "offer-ring-morris" -> {
+                int n=length();
+                yield encode(shape(sorted(n, true), 0, n));
+            }
+            case "complete-gap" -> {
+                int n=length();
+                if(random.nextBoolean())yield line(values(n, -9, 9));
+                yield tree("invert");
+            }
+            case "candy-slopes" -> line(values(length(),0,5));
+            case "reverse-integer-check" -> number(-2000000000,2000000000);
+            case "ascii-palindrome" -> {
+                String a=word("ab01C,.", pick(3, 7));
+                yield random.nextBoolean()?a+"!"+reversed(a):a;
+            }
+            case "subtree-kmp" -> {
+                int n=length();
+                Node a=shape(values(n, -2, 3), 0, n);
+                yield lines(encode(a), random.nextBoolean()?encode(a.left):"99");
+            }
+            case "decode-rolling" -> word("00112234567",length());
+            case "pow-binary" -> {
+                double x=pick(-6, 6)/2.0;
+                yield lines(x, x==0?pick(1, 8):pick(-8, 9));
+            }
+            case "lexicographic-level" -> {
+                int n=pick(10, 1024);
+                yield lines(n, pick(1, n));
+            }
+            case "spiral-generate" -> number(1,6);
+            case "sum-forward-carry" -> {
+                int[] a=values(length(), 0, 9), b=values(pick(1, 8), 0, 9);
+                a[0]=pick(1, 9);
+                b[0]=pick(1, 9);
+                yield lines(line(a), line(b));
+            }
+            case "regex-row" -> {
+                StringBuilder a=new StringBuilder();
+                for(int i=0, n=pick(2, 6);i<n;i++) {
+                    a.append(word("abc.", 1));
+                    if(random.nextBoolean())a.append("*");
+                }
+                yield lines(word("abc", pick(2, 7)), a);
+            }
+            case "offer-least-partition" -> {
+                int n=length();
+                yield lines(line(values(n, -6, 10)), pick(0, n));
+            }
+            case "bst-delete-iter" -> {
+                int n=length();
+                int[] a=sorted(n, true);
+                yield lines(encode(shape(a, 0, n)), a[pick(0, n-1)]);
+            }
+            case "bst-kth-reverse" -> tree("kth-bst");
+            case "ct155-max-subarray" -> sample("max-subarray");
+            case "wild-brackets-range" -> word("()**",length());
+            case "fib-mod-doubling" -> number(2,42);
+            case "pal-subsequence-row" -> word("abcde",length());
+            case "frog-mod-doubling" -> number(2,42);
+            case "queue-as-stack-rotate" -> {
+                int a=pick(-9, 9), b=pick(-9, 9);
+                yield "empty push "+a+" push "+b+" top pop push "+pick(1, 8)+" top pop pop empty";
+            }
+            case "triangle-inplace" -> {
+                int[][] a=new int[pick(2, 6)][];
+                for(int i=0;i<a.length;i++)a[i]=values(i+1, -3, 9);
+                yield grid(a);
+            }
+            case "list-odd-even" -> line(values(length(),0,9));
+            case "cycle-return-ways" -> number(2,13);
+            case "ct165-search-matrix-ii" -> sample("search-matrix-ii");
+            case "interleave-row" -> {
+                String x=word("abc", 4), y=word("abc", 4);
+                int k=pick(0, 4);
+                yield lines(x, y, x.substring(0, k)+y+x.substring(k)+(random.nextBoolean()?"":"z"));
+            }
+            case "tree-in-post-stack" -> {
+                int n=length();
+                int[] a=distinct(n, -7, 15);
+                Node root=shape(a, 0, n);
+                StringJoiner out=new StringJoiner(" ");
+                postorder(root, out);
+                yield lines(line(a), out);
+            }
+            case "shuffle-fisher-yates" -> {
+                int n=length();
+                int[] picks=new int[n];
+                for(int i=0;i<n;i++)picks[i]=pick(0, i);
+                yield lines(line(distinct(n, -9, 19)), line(picks));
+            }
+            case "pal-number-half" -> {
+                int x=pick(10, 99);
+                yield random.nextBoolean()?Integer.toString(x)+reversed(Integer.toString(x)):number(-1000, 10000);
+            }
+            case "glob-backtrack" -> lines(word("abc",pick(2,8)),word("abc?**",pick(2,7)));
+            case "bst-count-catalan" -> number(2,12);
+            case "josephus-remap" -> lines(pick(3,13),pick(1,17));
+            case "max-rect-stack" -> {
+                StringJoiner sj=new StringJoiner(" ");
+                int m=pick(2, 5), n=pick(3, 6);
+                for(int i=0;i<m;i++)sj.add(word("011", n));
+                yield sj.toString();
+            }
+            case "make24-groups" -> line(values(4,1,9));
+            case "triangle-count-ends" -> line(values(length(),0,9));
+            case "egg-binomial" -> lines(pick(1,6),pick(3,60));
+            case "odds-partition" -> line(values(length(),-9,9));
+            case "flip-ones-window" -> {
+                int n=length();
+                yield lines(line(values(n, 0, 1)), pick(0, 3));
+            }
+            case "nth-digit-block" -> number(1,2000);
+            case "dedup-letters-stack" -> word("abcde",pick(5,12));
+            case "repeat-atleast-window" -> lines(word("abcd",pick(6,14)),pick(1,4));
+            case "meeting-scan" -> intervals();
+            case "obstacle-paths-row" -> {
+                int[][] a=new int[pick(2, 5)][pick(2, 5)];
+                for(int[] row:a)for(int j=0;j<row.length;j++)row[j]=pick(0, 3)==0?1:0;
+                a[0][0]=a[a.length-1][a[0].length-1]=0;
+                yield grid(a);
+            }
+            case "lis-count-bit" -> line(values(length(),-3,6));
+            case "matrix-kth-value" -> {
+                int n=pick(2, 5);
+                int[][] a=new int[n][n];
+                for(int i=0;i<n;i++)for(int j=0;j<n;j++)a[i][j]=Math.max(i>0?a[i-1][j]:-10, j>0?a[i][j-1]:-10)+pick(0, 5);
+                yield lines(grid(a), pick(1, n*n));
+            }
+            case "words-top-heap" -> {
+                StringJoiner words=new StringJoiner(" ");
+                String[] a={"egg", "cat", "tea", "bat", "book"};
+                for(String w:a)words.add(w);
+                for(int i=0;i<9;i++)words.add(a[pick(0, 4)]);
+                yield lines(words, pick(1, 5));
+            }
+            case "reverse-chars-ends" -> word("abCD3!",length());
+            case "signed-sum-knapsack" -> {
+                int[] a=values(length(), 0, 5);
+                int sum=0;
+                for(int v:a)sum+=random.nextBoolean()?v:-v;
+                yield lines(line(a), sum);
+            }
+            case "ugly-three" -> number(3,24);
+            case "base36-carry" -> lines(word("0123456789abcdefghijklmnopqrstuvwxyz",length()),word("12389wxyz",pick(2,7)));
+            case "ct198-spiral-matrix" -> sample("spiral-matrix");
+            case "ct199-invert" -> sample("invert");
+            case "weighted-prefix" -> {
+                int[] a=values(pick(2, 6), 1, 8);
+                yield lines(line(a), line(values(8, 1, Arrays.stream(a).sum())));
+            }
+            case "duplicate-suffix-automaton" -> {
+                String x=word("abc", pick(3, 6));
+                yield x+word("def", pick(1, 3))+x;
+            }
+            case "roman-greedy" -> number(1,3999);
+            case "pal-count-manacher" -> word("aabc",length());
+            case "unix-path-stack" -> {
+                String[] parts={"a", "b", "code", ".", "..", "...", ""};
+                StringJoiner sj=new StringJoiner("/", "/", "/");
+                for(int i=0, n=length();i<n;i++)sj.add(parts[pick(0, parts.length-1)]);
+                yield sj.toString();
+            }
+            case "max-swap-suffix" -> number(0,9999999);
+            case "ct207-add-lists" -> sample("add-lists");
+            case "arrays-intersection-set" -> lines(line(values(length(),-3,6)),line(values(length(),-3,6)));
+            case "ct209-majority-element" -> sample("majority-element");
+            case "chinese-number-groups" -> {
+                long n=(long)pick(1, 9999)*100000000L+pick(0, 5000)*10000L+pick(0, 9999);
+                yield Long.toString(random.nextBoolean()?n:-n);
+            }
+            case "four-sum-pointers" -> lines(line(values(length(),-5,5)),pick(-4,5));
+            case "break-threes" -> number(2,23);
+            case "min-depth-bfs" -> tree("invert");
+            case "compress-run-place" -> {
+                StringBuilder a=new StringBuilder();
+                for(int i=0, n=pick(2, 5);i<n;i++)a.append(word("abc", 1).repeat(pick(1, 8)));
+                yield a.toString();
+            }
+            case "next-ring-stack" -> line(values(length(),-5,10));
+            case "smallest-k-partition" -> {
+                int n=length();
+                yield lines(line(values(n, -6, 10)), pick(0, n));
+            }
+            case "partition-list-tails" -> lines(line(values(length(),0,9)),pick(2,7));
+            case "straight-range" -> {
+                int[] a=values(5, 1, 13);
+                if(random.nextBoolean()) {
+                    int x=pick(1, 9);
+                    for(int i=0;i<5;i++)a[i]=x+i;
+                }
+                for(int i=0, n=pick(0, 2);i<n;i++)a[i]=0;
+                yield line(shuffle(a));
+            }
+            case "ct220-intersection" -> sample("intersection");
+            case "dedupe-twice" -> line(sorted(length(),false));
+            case "distinct-subseq-row" -> {
+                String a=word("abc", length());
+                yield lines(a, ""+a.charAt(0)+a.charAt(2)+a.charAt(5));
+            }
+            case "first-dup-in-array" -> {
+                int n=length();
+                int[] a=values(n, 0, n-1);
+                a[n-1]=a[0];
+                yield line(a);
+            }
+            case "random-set-dense" -> {
+                int[] x=distinct(4, -9, 20);
+                yield "insert "+x[0]+" insert "+x[1]+" insert "+x[2]+" getRandom "+pick(0, 2)+" remove "+x[1]+" insert "+x[0]+" getRandom "+pick(0, 1)+" remove "+x[3];
+            }
+            case "pizza-fast" -> {
+                StringJoiner sj=new StringJoiner(" ");
+                int n=pick(2, 5), m=pick(2, 5);
+                for(int i=0;i<m;i++)sj.add(word("A..A", n));
+                yield lines(sj, pick(1, 4));
+            }
+            case "repeat-pattern-kmp" -> {
+                String a=word("abc", pick(1, 4));
+                yield a.repeat(pick(2, 4))+(random.nextBoolean()?"":"z");
+            }
+            case "sheet-column" -> number(1,50000);
+            case "adjacent-cancel" -> word("aabbcc",pick(5,16));
+            case "rotated-min-ii" -> {
+                int n=length();
+                int[] a=sorted(n, false), b=new int[n];
+                int offset=pick(0, n-1);
+                for(int i=0;i<n;i++)b[i]=a[(i+offset)%n];
+                yield line(b);
+            }
+            case "sum-div3-remove" -> line(values(length(),1,12));
+            case "at-most-digits" -> {
+                int[] a=distinct(pick(2, 5), 1, 9);
+                Arrays.sort(a);
+                yield lines(line(a), pick(10, 2000));
+            }
+            case "max-submatrix-kadane" -> {
+                int[][] a=new int[pick(2, 5)][pick(2, 6)];
+                for(int i=0;i<a.length;i++)a[i]=values(a[i].length, -7, 7);
+                yield grid(a);
+            }
+            case "two-single-xor" -> {
+                int n=pick(2, 6);
+                int[] a=distinct(n+2, -20, 20), v=Arrays.copyOf(a, 2*n+2);
+                for(int i=0;i<n;i++)v[n+2+i]=a[i];
+                yield line(shuffle(v));
+            }
+            case "hamming-clear" -> number(0,65535);
+            case "rob-tree-pair" -> {
+                int n=length();
+                yield encode(shape(values(n, 0, 10), 0, n));
+            }
+            case "min-concat-merge" -> line(values(length(),0,132));
+            case "zigzag-period" -> lines(word("CODEALGM",pick(7,15)),pick(2,5));
+            case "ct239-path-sum-list" -> sample("path-sum-list");
+            case "sudoku-mrv" -> {
+                int shift=pick(0, 8);
+                int[] a=shuffle(new int[]{1, 2, 3, 4, 5, 6, 7, 8, 9});
+                StringJoiner out=new StringJoiner(" ");
+                for(int r=0;r<9;r++) {
+                    StringBuilder row=new StringBuilder();
+                    for(int c=0;c<9;c++) {
+                        int x=(3*r+r/3+c)%9;
+                        row.append((c+r+shift)%9==0||((r+shift)%3==0&&c==(shift+2)%9)?'.':(char)(48+a[x]));
+                    }
+                    out.add(row);
+                }
+                yield out.toString();
+            }
+            case "permutation-missing" -> {
+                String a=word("abc", 3);
+                yield lines(a, word("abcd", 3)+(random.nextBoolean()?reversed(a):word("abcd", 3))+word("abcd", 3));
+            }
+            case "next-number-pivot" -> number(10,9999999);
+            case "shortest-k-deque" -> lines(line(values(length(),-5,8)),pick(4,15));
+            case "sorted-count-bounds" -> {
+                int[] a=sorted(length(), false);
+                yield lines(line(a), a[pick(0, a.length-1)]);
+            }
+            case "split-max-binary" -> {
+                int n=length();
+                yield lines(line(values(n, 0, 12)), pick(1, n));
+            }
+            case "balanced-prefix-first" -> line(values(length(),0,1));
+            case "ip-byte-shifts" -> {
+                String ip=pick(0, 255)+"."+pick(0, 255)+"."+pick(0, 255)+"."+pick(0, 255);
+                yield lines(ip, random.nextLong(4294967296L));
+            }
+            case "anagram-freq" -> {
+                String a=word("abcd", length());
+                yield lines(a, random.nextBoolean()?reversed(a):word("abcde", a.length()));
+            }
+            case "ring-queue-count" -> {
+                int a=pick(1, 20), b=pick(1, 20);
+                yield lines(pick(1, 3), "isEmpty enQueue "+a+" enQueue "+b+" isFull Front deQueue enQueue "+pick(0, 9)+" Rear isFull");
+            }
+            case "ct251-unique" -> sample("unique");
+            case "remove-brackets-dfs" -> word("(()))ab",pick(5,9));
+            case "bst-ring-morris" -> {
+                int n=length();
+                yield encode(shape(sorted(n, true), 0, n));
+            }
+            case "count-complete-search" -> line(values(pick(3,15),0,20));
+            case "offer-rotated-min" -> {
+                int n=length();
+                int[] a=sorted(n, false), b=new int[n];
+                int offset=pick(0, n-1);
+                for(int i=0;i<n;i++)b[i]=a[(i+offset)%n];
+                yield line(b);
+            }
+            case "root-leaf-paths" -> tree("invert");
+            case "surrounded-bfs" -> {
+                StringJoiner a=new StringJoiner(" ");
+                int n=pick(3, 6), m=pick(3, 6);
+                for(int i=0;i<m;i++)a.add(word("XOX", n));
+                yield a.toString();
+            }
+            case "postorder-check-stack" -> {
+                int n=length();
+                int[] a=sorted(n, true);
+                if(random.nextBoolean())yield line(shuffle(a));
+                StringJoiner out=new StringJoiner(" ");
+                postorder(shape(a, 0, n), out);
+                yield out.toString();
+            }
+            case "tree-distance-parents" -> {
+                int n=length();
+                int[] a=distinct(n, -5, 16);
+                yield lines(encode(shape(a, 0, n)), a[pick(0, n-1)], pick(0, 4));
+            }
+            case "lcis-start" -> line(values(length(),-6,8));
+            case "two-sorted-ends" -> {
+                int n=length();
+                int[] a=sorted(n, true);
+                int start=random.nextBoolean()?0:n-2;
+                yield lines(line(a), a[start]+a[start+1]);
+            }
+            case "same-tree-recursive" -> {
+                String a=tree("invert");
+                yield lines(a, random.nextBoolean()?a:tree("invert"));
+            }
+            case "words-reverse-ends" -> word("abcdef",pick(2,7))+" "+word("abc",pick(1,6))+" "+word("dfg",pick(2,5));
+            case "levels-up-queue" -> tree("invert");
+            case "postfix-stack-eval" -> {
+                int a=pick(-9, 9), b=pick(1, 8), c=pick(2, 6);
+                yield a+" "+b+" + "+c+" * "+pick(1, 7)+" /";
+            }
+            case "bst-lca-split" -> {
+                int n=length();
+                int[] a=sorted(n, true);
+                int[] idx=distinct(2, 0, n-1);
+                yield lines(encode(shape(a, 0, n)), a[idx[0]], a[idx[1]]);
+            }
+            case "square-ends" -> line(sorted(length(),false));
+            case "missing-number-xor" -> {
+                int n=length();
+                yield line(distinct(n, 0, n));
+            }
+            case "additive-string" -> {
+                int a=pick(0, 20), b=pick(0, 30);
+                yield ""+a+b+(a+b)+(a+2*b)+(random.nextBoolean()?"":"7");
+            }
+            case "envelope-lis" -> {
+                int[][] a=new int[length()][2];
+                for(int[] e:a) {
+                    e[0]=pick(1, 8);
+                    e[1]=pick(1, 9);
+                }
+                yield grid(a);
+            }
+            case "digit-one-cycles" -> number(0,6000);
+            case "stack-sequence-inplace" -> {
+                int[] a=distinct(length(), -8, 14);
+                int[] b=a.clone();
+                if(random.nextBoolean())shuffle(b);
+                else {
+                    for(int l=0, r=b.length-1;l<r;l++, r--) {
+                        int x=b[l];
+                        b[l]=b[r];
+                        b[r]=x;
+                    }
+                }
+                yield lines(line(a), line(b));
+            }
+            case "lexical-next" -> number(10,42);
+            case "multiple-prefix-first" -> lines(line(values(length(),0,9)),pick(2,15));
+            case "single-pairs-binary" -> {
+                int[] a=sorted(pick(3, 7), true), b=new int[a.length*2-1];
+                int single=pick(0, a.length-1), j=0;
+                for(int i=0;i<a.length;i++) {
+                    b[j++]=a[i];
+                    if(i!=single)b[j++]=a[i];
+                }
+                yield line(b);
+            }
+            case "hashmap-chain" -> {
+                int k=pick(1, 16);
+                yield grid(new int[][]{{1, k, pick(1, 9)}, {1, k+17, pick(1, 9)}, {0, k, 0}, {1, k, pick(11, 20)}, {0, k, 0}, {2, k, 0}, {0, k, 0}, {0, k+17, 0}});
+            }
+            case "primes-euler" -> number(10,52);
+            case "roman-read-back" -> {
+                String[] a={"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"}, b={"X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC"};
+                yield "M".repeat(pick(0, 3))+b[pick(0, 8)]+a[pick(0, 9)];
+            }
+            case "ct287-zigzag-level" -> sample("zigzag-level");
+            case "middle-fast-slow" -> line(values(length(),0,9));
+            case "brick-boundary-count" -> {
+                StringJoiner wall=new StringJoiner(";");
+                for(int i=0, m=pick(3, 7);i<m;i++) {
+                    int w=8;
+                    StringJoiner row=new StringJoiner(" ");
+                    while(w>0) {
+                        int piece=pick(1, Math.min(w, 4));
+                        row.add(Integer.toString(piece));
+                        w-=piece;
+                    }
+                    wall.add(row.toString());
+                }
+                yield wall.toString();
+            }
+            case "array-order-heap" -> line(values(length(),-10,10));
+            case "divisible-prefix-count" -> lines(line(values(length(),-6,6)),pick(1,8));
+            case "compress-shorter" -> {
+                StringBuilder out=new StringBuilder();
+                for(int i=0, n=pick(2, 6);i<n;i++)out.append(word("aAbBC", 1).repeat(pick(1, 8)));
+                yield out.toString();
+            }
+            case "distinct-window-count" -> lines(word("算法学习abc",length()),pick(1,4));
+            case "near-palindrome-ends" -> {
+                String a=word("abc", pick(2, 6));
+                yield random.nextBoolean()?a+"x"+reversed(a):word("abcd", length());
+            }
+            case "list-to-bst-inorder" -> line(sorted(length(),true));
+            case "tree-merge-dfs" -> lines(tree("invert"),tree("invert"));
+            case "ct298-reverse" -> sample("reverse");
+            case "hanoi-recursive" -> {
+                int n=pick(2, 5);
+                int[] a=new int[n];
+                for(int i=0;i<n;i++)a[i]=n-1-i;
+                yield line(a);
+            }
+            case "rotated-first-search" -> {
+                int n=length();
+                int[] a=sorted(n, false), b=new int[n];
+                int offset=pick(0, n-1);
+                for(int i=0;i<n;i++)b[i]=a[(i+offset)%n];
+                yield lines(line(b), random.nextBoolean()?a[pick(0, n-1)]:30);
+            }
+            case "mountain-sides" -> {
+                int n=length();
+                int[] a=new int[n];
+                int peak=pick(1, n-2);
+                for(int i=0;i<n;i++)a[i]=20-Math.abs(i-peak)*(i<=peak?1:2);
+                yield lines(line(a), random.nextBoolean()?a[pick(0, n-1)]:21);
+            }
+            case "ct302-copy-interleaved" -> sample("random-copy");
+            case "equal-k-mask" -> {
+                int n=pick(4, 8);
+                yield lines(line(values(n, 1, 7)), pick(2, 4));
+            }
+            case "divide-binary" -> lines(pick(-100000,100000),random.nextBoolean()?pick(1,100):pick(-100,-1));
+            case "triple-extrema" -> line(values(length(),-10,10));
+            case "justify-division" -> {
+                int w=pick(5, 11);
+                StringJoiner out=new StringJoiner(" ");
+                for(int i=0, n=length();i<n;i++)out.add(word("abct", pick(1, 5)));
+                yield lines(out, w);
+            }
+            case "fraction-remainders" -> lines(pick(-150,200),pick(1,50));
+            case "asteroid-stack" -> {
+                int[] a=values(length(), 1, 10);
+                for(int i=0;i<a.length;i++)if(random.nextBoolean())a[i]=-a[i];
+                yield line(a);
+            }
+            case "maximum-gap-bins" -> line(values(length(),0,90));
+            case "permutation-rank-bit" -> {
+                int n=pick(2, 8), f=1;
+                for(int i=2;i<=n;i++)f*=i;
+                yield lines(n, pick(1, f));
+            }
+            case "burst-interval" -> line(values(pick(3,7),0,9));
+            case "triplet-tails" -> line(values(length(),-4,7));
+            case "thousands-forward" -> number(0,2000000000);
+            case "trailing-fives" -> number(0,1000000000);
+            case "lock-meet" -> {
+                StringJoiner dead=new StringJoiner(" ");
+                for(int i=0;i<4;i++)dead.add(word("12345678", 4));
+                yield lines(dead, word("0019", 4));
+            }
+            case "province-bfs" -> {
+                int n=pick(3, 7);
+                int[][] a=new int[n][n];
+                for(int i=0;i<n;i++) {
+                    a[i][i]=1;
+                    for(int j=0;j<i;j++)a[i][j]=a[j][i]=pick(0, 2)==0?1:0;
+                }
+                yield grid(a);
+            }
+            case "ct318-stack-sequence-inplace" -> sample("stack-sequence-inplace");
+            case "ct319-build-tree-stack" -> sample("build-tree");
+            case "first-unique-count" -> word("abcd",length());
+            case "balloons-right" -> {
+                int[][] a=new int[length()][2];
+                for(int[] row:a) {
+                    row[0]=pick(-6, 10);
+                    row[1]=row[0]+pick(1, 6);
+                }
+                yield grid(a);
+            }
+            case "ct322-lru" -> sample("lru");
+            case "ladder-mutate" -> {
+                String prefix=word("ab", 2);
+                yield lines(prefix+"aa", prefix+"bb", prefix+"ba "+prefix+"ca "+(random.nextBoolean()?prefix+"bb":prefix+"dc"));
+            }
+            case "unsorted-two-sweeps" -> line(values(length(),0,9));
+            case "recover-bst-morris" -> {
+                int n=length();
+                int[] a=sorted(n, true);
+                int i=pick(0, n-2), j=pick(i+1, n-1), temp=a[i];
+                a[i]=a[j];
+                a[j]=temp;
+                yield encode(shape(a, 0, n));
+            }
+            case "singleton-fsm" -> {
+                int[] x=distinct(pick(2, 6), -30, 30);
+                int[] a=new int[3*x.length-2];
+                for(int i=0;i<a.length;i++)a[i]=x[i/3];
+                yield line(shuffle(a));
+            }
+            case "mountain-length-run" -> line(values(length(),0,10));
+            case "compound-expression-stack" -> {
+                int a=pick(0, 9), b=pick(1, 9), c=pick(1, 7);
+                yield "("+a+"-"+b+")*"+c+"+("+b+"+"+a+")/"+pick(1, 9);
+            }
+            case "rect-intersect" -> {
+                int x=pick(-4, 5), y=pick(-4, 5);
+                yield lines(line(0, 0, 4, 4), line(x, y, x+pick(1, 6), y+pick(1, 6)));
+            }
+            case "winner-rolling" -> line(values(length(),0,30));
+            case "closest-window" -> {
+                int n=length();
+                yield lines(line(sorted(n, false)), pick(1, n), pick(-9, 19));
+            }
+            case "happy-floyd" -> number(1,10000);
+            case "smaller-bit" -> line(values(length(),-6,8));
+            case "insert-palindrome-rolling" -> word("abcd",length());
+            case "rain-grid-heap" -> {
+                int[][] a=new int[pick(3, 6)][pick(3, 6)];
+                for(int i=0;i<a.length;i++)a[i]=values(a[i].length, 0, 9);
+                yield grid(a);
+            }
+            case "subtract-borrow" -> lines(decimal(7),decimal(7));
+            case "letter-orders-next" -> word("abcd",pick(2,5));
+            case "translate-rolling" -> number(0,1000000);
+            case "ct339-nqueens-bits" -> number(1,6);
+            case "column-horner" -> word("ABCDEFGHIJKLMNOPQRSTUVWXYZ",pick(1,5));
+            case "ct341-rotate-image" -> sample("rotate-image");
+            case "connect-level-tail" -> tree("invert");
+            case "skiplist-layers" -> {
+                int a=pick(1, 6), b=pick(7, 12);
+                int[] h={1, 1, 1};
+                for(int i=0;i<3;i++)while(h[i]<6&&random.nextBoolean())h[i]++;
+                yield "add "+a+" "+h[0]+" add "+b+" "+h[1]+" search "+a+" add "+a+" "+h[2]+" erase "+a+" search "+a+" erase "+b+" search "+b;
+            }
+            case "clone-graph-depth" -> {
+                int n=pick(2, 8);
+                StringJoiner edges=new StringJoiner(";");
+                for(int i=2;i<=n;i++)edges.add(line(pick(1, i-1), i));
+                yield lines(n, edges);
+            }
+            case "interval-meet" -> {
+                StringJoiner a=new StringJoiner(";"), b=new StringJoiner(";");
+                for(int i=0;i<4;i++) {
+                    a.add(line(5*i, 5*i+pick(1, 4)));
+                    b.add(line(5*i+pick(0, 2), 5*i+3));
+                }
+                yield lines(a, b);
+            }
+            case "consecutive-series" -> number(3,160);
+            case "evens-inplace" -> line(values(length(),0,18));
+            case "valid-board-mask" -> {
+                char[][] a=new char[9][9];
+                for(char[] row:a)Arrays.fill(row, '.');
+                for(int i=0;i<9;i++)a[i][pick(0, 8)]=(char)(49+pick(0, 8));
+                StringJoiner result=new StringJoiner(" ");
+                for(char[] row:a)result.add(new String(row));
+                yield result.toString();
+            }
+            case "pattern-middle-stack" -> line(values(length(),-8,10));
+            case "minima-contribution" -> line(values(length(),1,20));
+            case "collinear-normal" -> {
+                int n=length();
+                int[][] a=new int[n][2];
+                for(int j=0;j<n;j++) {
+                    a[j][0]=j;
+                    a[j][1]=pick(-3, 3);
+                }
+                yield grid(a);
+            }
+            case "nary-bfs" -> {
+                int[] x=values(length(), -12, 30);
+                StringJoiner out=new StringJoiner(" ");
+                out.add(Integer.toString(x[0]));
+                int i=1;
+                while(i<x.length) {
+                    out.add("null");
+                    int take=pick(1, Math.min(4, x.length-i));
+                    for(int j=0;j<take;j++)out.add(Integer.toString(x[i++]));
+                }
+                yield out.toString();
+            }
+            case "prepost-stack" -> {
+                int n=length();
+                Node tree=shape(distinct(n, -8, 23), 0, n);
+                StringJoiner a=new StringJoiner(" "), b=new StringJoiner(" ");
+                preorder(tree, a);
+                postorder(tree, b);
+                yield lines(a, b);
+            }
+            case "concat-word-shifts" -> {
+                String a=word("ab", 2), b=word("ab", 2);
+                yield lines(word("ab", 3)+a+b+a+word("ab", 2), a+" "+b);
+            }
+            case "break-sentences-dag" -> {
+                String x=word("ab", pick(4, 7));
+                yield lines(x, "a b ab aa ba");
+            }
+            case "submat-count-bands" -> {
+                int[][] a=new int[pick(2, 5)][pick(2, 5)];
+                for(int i=0;i<a.length;i++)a[i]=values(a[i].length, -2, 3);
+                yield lines(grid(a), pick(-3, 6));
+            }
+            case "reorganize-parity" -> word("abc",pick(4,14));
+            case "dice-window-count" -> number(1,7);
+            case "meetings-adjacent" -> intervals();
+            case "banana-speed-search" -> {
+                int n=length();
+                yield lines(line(values(n, 1, 70)), pick(n, n*5));
+            }
+            case "insert-segment-bounds" -> {
+                int[] x=sorted(length()*2, true);
+                int[][] a=new int[x.length/2][2];
+                for(int i=0;i<a.length;i++)a[i]=new int[]{x[i*2], x[i*2+1]};
+                int b=pick(x[0]-3, x[x.length-1]);
+                yield lines(grid(a), line(b, b+pick(0, 9)));
+            }
+            case "subsequence-forward" -> lines(word("abc",pick(2,5)),word("abc",pick(5,11)));
+            case "palindrome-letter-pairs" -> word("AaBbCcd",pick(5,18));
+            case "frequency-bucket" -> word("ABCabc012",pick(6,22));
+            case "ct367-digit-one-cycles" -> sample("digit-one-cycles");
+            case "union-area-intersection" -> {
+                int x=pick(-4, 5), y=pick(-4, 5);
+                yield lines(line(0, 0, 4, 4), line(x, y, x+pick(1, 6), y+pick(1, 6)));
+            }
+            case "binary-add-carry" -> lines("1"+word("01",pick(2,12)),"1"+word("01",pick(1,8)));
+            case "ct370-word-search" -> sample("word-search");
+            case "ct371-break-threes" -> sample("break-threes");
+            case "hex-nibbles" -> number(-999999,999999);
+            case "small-sum-merge" -> line(values(length(),-3,8));
+            case "bst-difference-stack" -> {
+                int n=length();
+                yield encode(shape(sorted(n, true), 0, n));
+            }
+            case "atom-suffix-scale" -> "K"+pick(2,6)+"(ON(SO"+pick(2,5)+")"+pick(2,4)+")"+pick(2,5);
+            case "power-two-low-bit" -> random.nextBoolean() ? Integer.toString(1<<pick(0,28)) : number(-4,93);
+            case "english-number-groups" -> number(0,2000000000);
+            case "max-digits-stack" -> {
+                int m=pick(3, 6), n=pick(3, 6);
+                yield lines(line(values(m, 0, 9)), line(values(n, 0, 9)), pick(2, m+n));
+            }
+            case "random-multi-index" -> {
+                int[] a=distinct(3, -8, 8);
+                yield "insert "+a[0]+" insert "+a[1]+" insert "+a[1]+" insert "+a[2]+" getRandom "+pick(0, 3)+" remove "+a[0]+" remove "+a[1]+" getRandom "+pick(0, 1);
+            }
+            case "parse-chinese-sections" -> {
+                String d="一二三四五六七八九";
+                yield (random.nextBoolean()?"负":"")+d.charAt(pick(0, 8))+"亿零"+d.charAt(pick(0, 8))+"万"+d.charAt(pick(0, 8))+"千零"+d.charAt(pick(0, 8));
+            }
+            case "comments-lines" -> {
+                String v=word("xyz", 2);
+                yield lines(4, "int "+v+";", "a/*"+word("abc", 4), "// ignored",  "*/"+v+";//note");
+            }
+            case "freq-stack-levels" -> {
+                int[] a=distinct(3, -5, 8);
+                yield "push "+a[0]+" push "+a[1]+" push "+a[0]+" push "+a[1]+" pop push "+a[2]+" pop pop";
+            }
+            case "mountain-peak-bisect" -> {
+                int n=length(),  peak=pick(1, n-2);
+                int[] a=new int[n];
+                a[peak]=pick(8, 30);
+                for(int i=peak-1;i>=0;i--)a[i]=a[i+1]-pick(1, 4);
+                for(int i=peak+1;i<n;i++)a[i]=a[i-1]-pick(1, 5);
+                yield line(a);
+            }
+            case "kth-sorted-partition" -> {
+                int m=pick(2, 7), n=pick(2, 8);
+                yield lines(line(sorted(m, false)), line(sorted(n, false)), pick(1, m+n));
+            }
+            case "grid-break-best" -> {
+                int m=pick(3, 5), n=pick(3, 5);
+                int[][] a=new int[m][n];
+                for(int i=0;i<m;i++)a[i]=values(n, 0, 1);
+                a[0][0]=a[m-1][n-1]=0;
+                yield lines(grid(a), pick(0, 2));
+            }
+            case "list-zero-prefix" -> {
+                int[] a=values(length(), -4, 4);
+                a[3]=-a[2];
+                yield line(a);
+            }
+            case "two-symbol-runs" -> word("你好abc",pick(5,17));
+            case "add-bits-lookahead" -> lines(pick(-95,199),pick(-62,108));
+            case "bst-insert-iterative" -> {
+                int n=length();
+                int[] a=sorted(n+1, true);
+                int i=pick(0, n), x=a[i];
+                System.arraycopy(a, i+1, a, i, n-i);
+                yield lines(encode(shape(a, 0, n)), x);
+            }
+            case "replace-window-history" -> lines(word("ABCD",pick(6,16)),pick(0,4));
+            case "pairs-k-merge" -> {
+                int m=pick(2, 7), n=pick(2, 7);
+                yield lines(line(sorted(m, false)), line(sorted(n, false)), pick(1, Math.min(10, m*n)));
+            }
+            case "rabbit-group-capacity" -> line(values(length(),0,4));
+            case "reduce-ends-window" -> {
+                int[] a=values(length(), 1, 10);
+                int x=random.nextBoolean()?a[0]+a[a.length-1]:pick(1, 40);
+                yield lines(line(a), x);
+            }
+            case "three-equal-cuts" -> {
+                int a=pick(-6, 9), b=pick(-4, 5), c=pick(-2, 8);
+                yield line(a, b, c, a+b-c, a+b+pick(0, 1));
+            }
+            case "median-window-lazy" -> {
+                int n=pick(7, 15);
+                yield lines(line(values(n, -5, 6)), pick(1, n));
+            }
+            case "snapshot-history" -> {
+                int n=pick(2, 8), i=pick(0, n-1);
+                yield lines(n, "set "+i+" "+pick(-9, 9)+" snap set "+i+" "+pick(10, 20)+" snap get "+i+" 0 get "+i+" 1 get "+((i+1)%n)+" 1");
+            }
+            case "max-stack-linked-heap" -> {
+                int x=pick(6, 18);
+                yield "push "+x+" push "+pick(-9, 3)+" push "+x+" popMax top peekMax popMax pop";
+            }
+            case "four-pair-count" -> {
+                int n=pick(2, 5);
+                yield lines(line(values(n, -3, 4)), line(values(n, -4, 3)), line(values(n, -2, 6)), line(values(n, -5, 1)));
+            }
+            case "circular-subarray-kadane" -> line(values(length(),-7,9));
+            case "search-insert-bound" -> {
+                int[] a=sorted(length(), true);
+                yield lines(line(a), random.nextBoolean()?a[pick(0, a.length-1)]:pick(a[0]-3, a[a.length-1]+3));
+            }
+            case "cube-root-newton" -> String.format(java.util.Locale.ROOT,"%.3f",pick(-100000,100000)/1000.0);
+            case "palindrome-prepend-kmp" -> word("abc",pick(4,15));
+            case "nary-depth-recursive" -> {
+                int[] x=values(length(), -12, 30);
+                StringJoiner out=new StringJoiner(" ");
+                out.add(Integer.toString(x[0]));
+                int i=1;
+                while(i<x.length) {
+                    out.add("null");
+                    int take=pick(1, Math.min(4, x.length-i));
+                    for(int j=0;j<take;j++)out.add(Integer.toString(x[i++]));
+                }
+                yield out.toString();
+            }
+            case "bst-iterator-lazy" -> {
+                int n=length();
+                yield lines(encode(shape(sorted(n, true), 0, n)), ("hasNext next ").repeat(n)+"hasNext");
+            }
+            case "two-stacks-insertion" -> line(values(length(),-9,9));
+            case "ct406-window-max" -> sample("window-max");
+            case "square-six-distances" -> {
+                int x=pick(-8, 7), y=pick(-4, 6), u=pick(1, 4), v=pick(0, 4);
+                yield grid(new int[][]{{x, y}, {x+u, y+v}, {x-v, y+u}, {x+u-v, y+u+v+pick(0, 1)}});
+            }
+            case "longest-sum-earliest" -> lines(line(values(length(),-5,5)),pick(-6,6));
+            case "ship-days-binary" -> {
+                int n=length();
+                yield lines(line(values(n, 1, 16)), pick(1, n));
+            }
+            case "stone-balance-bits" -> line(values(length(),1,14));
+            case "uncovered-farthest" -> {
+                int n=length();
+                int[] a=distinct(n, -5, 9);
+                int[][] b=new int[n][2];
+                for(int i=0;i<n;i++)b[i]=new int[]{a[i], a[i]+pick(1, 12)};
+                yield grid(b);
+            }
+            case "delete-linked-copy" -> {
+                int[] a=distinct(length(), -15, 20);
+                yield lines(line(a), a[pick(0, a.length-2)]);
+            }
+            case "min-difference-neighbors" -> lines(line(values(length(),-20,10)),line(values(length(),-6,18)));
+            case "arithmetic-seq-last" -> line(values(length(),-6,10));
+            case "print-number-range" -> number(1,3);
+            case "max-xor-prefixes" -> line(values(length(),0,127));
+            case "wood-cut-binary" -> lines(line(values(length(),1,80)),pick(2,16));
+            case "folder-trie-parts" -> {
+                String x=word("abc", 3);
+                yield "/"+x+"/a /def/ghi /"+x+" /"+x+"z /def";
+            }
+            case "kth-end-value-gap" -> {
+                int n=length();
+                yield lines(line(values(n, -9, 9)), pick(1, n));
+            }
+            case "exams-aggregate" -> {
+                int[] ids=distinct(3, 1, 18);
+                yield lines(line(ids), "Amy Bob Lee", "Math English CS", ids[0]+" Math "+ids[1]+" CS "+ids[0]+" Math "+ids[0]+" English "+ids[pick(0, 2)]+" CS");
+            }
+            case "intersection-multi-count" -> lines(line(values(length(),-2,5)),line(values(length(),-3,6)));
+            case "pascal-row-combinations" -> number(0,12);
+            case "min-product-stack" -> line(values(length(),0,12));
+            case "kth-stream-minheap" -> {
+                int n=length();
+                yield lines(pick(1, n+1), line(values(n, -9, 9)), line(values(length(), -10, 15)));
+            }
+            case "ct426-merge-lists" -> sample("merge-lists");
+            case "flight-seat-diff" -> {
+                int n=length();
+                int[][] b=new int[pick(2, 6)][3];
+                for(int[] r:b) {
+                    r[0]=pick(1, n);
+                    r[1]=pick(r[0], n);
+                    r[2]=pick(1, 25);
+                }
+                yield lines(grid(b), n);
+            }
+            case "ct428-stream-median" -> sample("stream-median");
+            case "limited-window-deques" -> lines(line(values(length(),-5,9)),pick(0,7));
+            case "tree-successor-up" -> {
+                int n=length();
+                int[] a=distinct(n, -6, 20);
+                yield lines(encode(shape(a, 0, n)), a[pick(0, n-1)]);
+            }
+            case "exact-k-minus" -> lines(line(values(length(),0,4)),pick(1,4));
+            case "island-shape-dfs" -> {
+                int[][] a=new int[pick(3, 6)][pick(3, 6)];
+                for(int i=0;i<a.length;i++)a[i]=values(a[i].length, 0, 1);
+                yield grid(a);
+            }
+            case "schedule-task-blocks" -> lines(word("ABCDE",pick(6,16)),pick(0,5));
+            case "insertion-list-boundary" -> line(values(length(),-7,7));
+            case "board-dictionary-trie" -> {
+                String a=word("abc", 3), b=word("abc", 3), c=word("abc", 3);
+                yield lines(a+" "+b+" "+c, a+" "+a.substring(0, 2)+" "+a+b.charAt(2)+" z");
+            }
+            case "delete-one-window" -> line(values(length(),0,1));
+            case "gray-code-xor" -> number(1,6);
+            case "split-tree-two-passes" -> {
+                int n=length();
+                yield encode(shape(values(n, 1, 80), 0, n));
+            }
+            case "repeat-ten-bits" -> {
+                String a=word("ACGT", 11);
+                yield a+word("ACGT", 3)+a;
+            }
+            case "parentheses-table" -> {
+                StringBuilder b=new StringBuilder(number(0, 15));
+                for(int i=0, n=pick(2, 4);i<n;i++)b.append(word("+-*", 1)).append(pick(0, 15));
+                yield b.toString();
+            }
+            case "serialization-slots" -> {
+                int a=pick(0, 99), b=pick(-12, 30);
+                yield a+","+b+",#,#"+(random.nextBoolean()?",#":"");
+            }
+            case "fib-seq-roots" -> {
+                int a=pick(1, 5), b=pick(6, 10);
+                yield line(a, b, a+b, a+2*b, 2*a+3*b, 3*a+5*b);
+            }
+            case "random-node-reservoir" -> {
+                int n=length();
+                int[] draw=new int[n];
+                for(int i=0;i<n;i++)draw[i]=pick(0, i);
+                yield lines(line(values(n, -8, 25)), line(draw));
+            }
+            case "advantage-shuffle-ends" -> {
+                int n=length();
+                yield lines(line(values(n, 0, 15)), line(values(n, 0, 15)));
+            }
+            case "repeated-subtree-ids" -> {
+                int x=pick(-5, 5), y=pick(6, 12);
+                yield line(pick(-8, 9), x, x, y, y, y, y);
+            }
+            case "wiggle-turns" -> line(values(length(),-8,9));
+            case "stone-game-parity" -> {
+                int[] a=values(2*pick(1, 5), 1, 20);
+                if(java.util.Arrays.stream(a).sum()%2==0)a[0]++;
+                yield line(a);
+            }
+            case "measure-water-gcd" -> {
+                int a=pick(2, 10), b=pick(2, 12);
+                yield lines(a, b, pick(0, a+b+1));
+            }
+            case "partition-disjoint-greedy" -> {
+                int[] a=values(length(), -3, 8);
+                a[a.length-1]=pick(8, 12);
+                yield line(a);
+            }
+            case "kth-fraction-count" -> {
+                int[] primes={1, 2, 3, 5, 7, 11, 13, 17, 19};
+                int n=pick(4, 9);
+                yield lines(line(java.util.Arrays.copyOf(primes, n)), pick(1, n*(n-1)/2));
+            }
+            case "ct452-stock-once" -> sample("stock-once");
+            case "card-ends-replace" -> {
+                int n=length();
+                yield lines(line(values(n, 1, 19)), pick(1, n));
+            }
+            case "paint-houses-rolling" -> {
+                int[][] a=new int[length()][3];
+                for(int i=0;i<a.length;i++)a[i]=values(3, 1, 22);
+                yield grid(a);
+            }
+            case "avg-subtree-aggregate" -> {
+                int n=length();
+                yield encode(shape(values(n, 0, 35), 0, n));
+            }
+            case "h-index-counts" -> line(values(length(),0,15));
+            case "jobs-finish-dp" -> {
+                int[] a=values(length(), 0, 11), b=a.clone();
+                for(int i=0;i<b.length;i++)b[i]+=pick(1, 6);
+                yield lines(line(a), line(b), line(values(a.length, 1, 35)));
+            }
+            case "binary-path-bfs" -> {
+                int n=pick(3, 6);
+                int[][] a=new int[n][n];
+                for(int i=0;i<n;i++)a[i]=values(n, 0, 1);
+                a[0][0]=a[n-1][n-1]=0;
+                yield grid(a);
+            }
+            case "common-letters-minimum" -> {
+                StringJoiner a=new StringJoiner(" ");
+                for(int i=0, n=pick(2, 5);i<n;i++)a.add(word("abcd", pick(3, 7))+"a");
+                yield a.toString();
+            }
+            case "ugly-strip-primes" -> random.nextBoolean()?Integer.toString((1<<pick(0,10))*pick(1,8)):number(-3,700);
+            case "remove-parentheses-pairs" -> word("aab()()()",pick(6,22));
+            case "closed-island-boundary" -> {
+                int m=pick(4, 7), n=pick(4, 7);
+                int[][] a=new int[m][n];
+                for(int i=0;i<m;i++)for(int j=0;j<n;j++)a[i][j]=i==0||j==0||i+1==m||j+1==n?1:pick(0, 1);
+                yield grid(a);
+            }
+            case "subsets-multi-group" -> line(values(pick(3,7),-1,3));
+            case "triangle-longest-triple" -> line(values(length(),1,24));
+            case "tickets-live-plans" -> {
+                int n=length();
+                int[] days=new int[n];
+                int day=0;
+                for(int i=0;i<n;i++) {
+                    day+=pick(1, 6);
+                    days[i]=day;
+                }
+                yield lines(line(days), line(pick(2, 7), pick(5, 16), pick(12, 35)));
+            }
+            case "list-add-last-non-nine" -> {
+                int[] a=values(length(), 0, 9);
+                a[0]=pick(1, 9);
+                int k=pick(1, a.length);
+                for(int i=k;i<a.length;i++)a[i]=9;
+                yield line(a);
+            }
+            case "monotone-repunits" -> number(0,1000000000);
+            case "perimeter-shared-edges" -> {
+                int[][] a=new int[pick(3, 6)][pick(3, 6)];
+                for(int i=0;i<a.length;i++) {
+                    int n=pick(1, a[i].length);
+                    for(int j=0;j<n;j++)a[i][j]=1;
+                }
+                yield grid(a);
+            }
+            case "same-path-arms" -> {
+                int n=length();
+                yield encode(shape(values(n, 1, 3), 0, n));
+            }
+            case "range-cover-heap" -> {
+                StringJoiner parts=new StringJoiner(";");
+                for(int i=0, n=pick(2, 5);i<n;i++)parts.add(line(sorted(pick(2, 6), false)));
+                yield parts.toString();
+            }
+            case "prune-zero-return" -> {
+                int n=length();
+                yield encode(shape(values(n, 0, 1), 0, n));
+            }
+            case "equations-weighted-union" -> {
+                int a=pick(1, 9), b=pick(1, 9), c=pick(1, 9);
+                yield lines("a b c d b c", line(a, b, c), "a d d a b b u a");
+            }
+            case "queen-count-halves" -> number(1,6);
+            case "square-pair-pointers" -> number(0,480);
+            case "encoding-reverse-trie" -> {
+                String a=word("abc", 4), b=word("abcd", 3);
+                yield a+" "+a.substring(1)+" "+a.substring(3)+" "+b;
+            }
+            case "erase-groups-stack" -> lines(word("abc",pick(8,24)),pick(2,4));
+            case "url-reverse-scan" -> "%20"+word("ab20",pick(2,5))+"%20%20"+word("xy",4)+"%20java";
+            case "mincut-expand" -> word("abc",pick(5,13));
+            case "isomorphic-bijection" -> {
+                String a=word("abc", pick(3, 9));
+                yield lines(a, pick(0, 1)==0?a.replace('a', 'x').replace('b', 'y'):word("xyz", a.length()));
+            }
+            case "unique-char-count" -> word("abcde",pick(4,16));
+            case "minute-bitmap" -> {
+                StringJoiner out=new StringJoiner(" ");
+                for(int j=0;j<6;j++) {
+                    out.add(String.format(Locale.ROOT, "%02d:%02d", pick(0, 23), pick(0, 59)));
+                }
+                yield out.toString();
+            }
+            case "sparse-index" -> {
+                int m=pick(1, 5), k=pick(1, 5), n=pick(1, 5);
+                int[][] a=new int[m][k], b=new int[k][n];
+                for(int[] row:a) {
+                    row[pick(0, k-1)]=pick(-5, 5);
+                }
+                for(int[] row:b) {
+                    row[pick(0, n-1)]=pick(-5, 5);
+                }
+                yield lines(grid(a), grid(b));
+            }
+            case "square-stick-mask" -> {
+                int n=pick(1, 3);
+                int[] a=values(n, 1, 6);
+                int[] b=new int[4*n];
+                for(int j=0;j<b.length;j++) {
+                    b[j]=a[j%n];
+                }
+                if(pick(0, 1)==1) {
+                    b[0]+=4;
+                }
+                shuffle(b);
+                yield line(b);
+            }
+            case "rotate-kmp" -> {
+                String a=word("abc", pick(4, 11));
+                int k=pick(0, a.length()-1);
+                yield lines(a, pick(0, 1)==0?a.substring(k)+a.substring(0, k):word("abc", a.length()));
+            }
+            case "robot-suffix" -> {
+                int m=pick(3, 6), n=pick(3, 6);
+                int[][] a=new int[m][n];
+                for(int i=0;i<m;i++) {
+                    for(int j=0;j<n;j++) {
+                        a[i][j]=pick(0, 3)==0?1:0;
+                    }
+                }
+                a[0][0]=0;
+                a[m-1][n-1]=0;
+                yield grid(a);
+            }
+            case "diagonal-row-heads" -> {
+                StringJoiner a=new StringJoiner(";");
+                int n=pick(3, 7);
+                for(int i=0;i<n;i++) {
+                    a.add(line(values(pick(1, 7), 1, 55)));
+                }
+                yield a.toString();
+            }
+            case "remove-value-write" -> lines(line(values(length(),0,4)),pick(0,4));
+            case "remove-leaf-recursive" -> {
+                int n=length();
+                yield lines(encode(shape(values(n, 1, 3), 0, n)), pick(1, 3));
+            }
+            case "edit-once-scan" -> {
+                String a=word("abc", pick(3, 9));
+                int i=pick(0, a.length()-1);
+                yield lines(a, pick(0, 1)==0?a.substring(0, i)+a.substring(i+1):word("abc", a.length()));
+            }
+            case "sum-range-prefix" -> {
+                int n=length();
+                int[][] qs=new int[pick(3, 6)][2];
+                for(int[] q:qs) {
+                    q[0]=pick(0, n-1);
+                    q[1]=pick(q[0], n-1);
+                }
+                yield lines(line(values(n, -8, 8)), grid(qs));
+            }
+            case "utf8-needed" -> {
+                int n=pick(1, 5);
+                int[] bytes=new int[n*2];
+                for(int i=0;i<n;i++) {
+                    bytes[2*i]=pick(194, 223);
+                    bytes[2*i+1]=pick(128, 191);
+                }
+                if(pick(0, 1)==0) {
+                    bytes[pick(0, 2*n-1)]=255;
+                }
+                yield line(bytes);
+            }
+            case "multiply-recursive-half" -> lines(pick(2,50),pick(3,45));
+            case "bottom-left-reverse" -> tree("invert");
+            case "bipartite-queue" -> {
+                int n=pick(4, 10);
+                boolean[][] edge=new boolean[n][n];
+                boolean even=pick(0, 1)==0;
+                for(int i=0;i<n;i++) {
+                    for(int j=i+1;j<n;j++) {
+                        edge[i][j]=edge[j][i]=(!even||(i+j)%2==1)&&pick(0, 2)==0;
+                    }
+                }
+                StringJoiner rows=new StringJoiner(";");
+                for(boolean[] row:edge) {
+                    StringJoiner tmp=new StringJoiner(" ");
+                    for(int j=0;j<n;j++) {
+                        if(row[j])tmp.add(""+j);
+                    }
+                    rows.add(tmp.length()==0?"[]":tmp.toString());
+                }
+                yield rows.toString();
+            }
+            case "two-windows-rolling" -> {
+                int n=pick(6, 14), k=pick(1, n/2);
+                yield lines(line(values(n, 0, 16)), k, pick(1, n-k));
+            }
+            case "ct496-hamming-clear" -> sample("hamming-clear");
+            case "queue-max-monotone" -> {
+                int x=pick(1, 30);
+                yield "push_back "+x+" push_back "+pick(0, 20)+" max_value push_back "+x+" pop_front max_value pop_front max_value";
+            }
+            case "nary-codec-depth" -> {
+                int[] x=values(length(), -12, 30);
+                StringJoiner out=new StringJoiner(" ");
+                out.add(Integer.toString(x[0]));
+                int i=1;
+                while(i<x.length) {
+                    out.add("null");
+                    int take=pick(1, Math.min(4, x.length-i));
+                    for(int j=0;j<take;j++)out.add(Integer.toString(x[i++]));
+                }
+                yield out.toString();
+            }
+            case "ct499-reverse-words" -> sample("reverse-words");
+            case "left-leaves-flag" -> tree("invert");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }
@@ -517,6 +1708,13 @@ public final class RandomInputs {
 
     private static Node mirror(Node n) {
         return n == null ? null : new Node(n.value, mirror(n.right), mirror(n.left));
+    }
+
+    private static void postorder(Node n, StringJoiner out) {
+        if (n == null) return;
+        postorder(n.left, out);
+        postorder(n.right, out);
+        out.add(String.valueOf(n.value));
     }
 
     private static void preorder(Node n, StringJoiner out) {

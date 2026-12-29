@@ -1,0 +1,65 @@
+name=最长等差数列 · 固定前两项向后贪心匹配
+topics=动态规划,哈希表
+scene=固定前两个位置后写出下一项应该是多少，在多个相等候选里核对实际选择。
+format=输入一行整数，返回最长等差子序列的长度，空数组写 []。
+pre=确定前两项后，公差也就唯一确定。后面每次尽早匹配下一个所需值，就能给余下的项留下更多位置。
+idea=枚举等差序列的第一项与第二项，这时公差已经确定。沿后续下标逐个寻找满足公差的下一项，一旦遇到就立刻选中。
+proof=固定前两项后，后续需要的各项值都唯一确定。总是选取最早满足要求的位置，可以给余下的每个目标保留最多候选下标。
+vars=i 与 j 固定前两项及 diff，p 继续向后找，只有恰好等于 prev 加上公差的数才增加 length。
+invariant=固定前两项后，后续需要的各项值都唯一确定。
+time=O(n³)。每对起始下标至多扫描一遍后缀。
+space=O(1)。只记录目标公差与当前项。
+boundary=输入最多 17 个有符号 32 位整数。长度小于二时返回自身长度。计算公差用 64 位整数，不能提前排序。
+mistakes=匹配后要更新最近一项，不能一直和第二项求差。重复值在公差为零时可以全部计入。
+pitch=最初两项确定了公差。我向右寻找下一项时优先选最早的可行位置，这样不会减少后续选择，再比较所有初始数对的结果。
+template=public int longestArithSeqLength(int[] nums) {\n    int best = Math.min(1, nums.length);\n    for (int i = 0; i < nums.length; ++i) {\n        if (nums.length - i <= best) {\n            break;\n        }\n        for (int j = i + 1; j < nums.length; ++j) {\n            long diff = (long) nums[j] - nums[i];\n            int prev = nums[j];\n            int length = 2;\n            for (int p = j + 1; p < nums.length; ++p) {\n                if ((long) nums[p] - prev == diff) {\n                    length += 1;\n                    prev = nums[p];\n                }\n            }\n            best = Math.max(best, length);\n        }\n    }\n    return best;\n}
+lc=1027
+slug=longest-arithmetic-subsequence
+difficulty=2
+case=9 4 7 2 10 => 3
+case=3 6 9 12 => 4
+case=20 1 15 3 10 5 8 => 4
+case=7 7 7 7 => 4
+case=5 3 1 -1 => 4
+case=1 => 1
+case=[] => 0
+case=-2147483648 0 2147483647 => 2
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 17, "nums 长度应在 0 到 17 之间。"); for (int item : nums) {     in.check(-2147483648L <= item && item <= 2147483647, "nums 每个值应在 -2147483648 至 2147483647 之间。"); } return s.longestArithSeqLength(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int longestArithSeqLength(int[] nums) { // 固定前两项向后贪心匹配。枚举等差序列的第一项与第二项，这时公差已经确定。沿后续下标逐个寻找满足公差的下一项，一旦遇到就立刻选中。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "固定前两项向后贪心匹配。枚举等差序列的第一项与第二项，这时公差已经确定。沿后续下标逐个寻找满足公差的下一项，一旦遇到就立刻选中。");
+        int best = Math.min(1, nums.length); // 从 1 和 nums 的长度中选较小值，写入 best。
+        //> __view.begin("best").lane("nums", ARRAY, nums).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "从 1 和 nums 的长度中选较小值，写入 best。").step(UPDATE_VARIABLE, "从 1 和 nums 的长度中选较小值，写入 best。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("best", best).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("best", best).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", nums.length - i <= best, "若 nums 的长度-i ≤ best，则结束当前循环。").step(COMPARE, "若 nums 的长度-i ≤ best，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(nums.length - i <= best));
+            if (nums.length - i <= best) { // 若 nums 的长度-i ≤ best，则结束当前循环。
+                //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("best", best).scalar("i", i).show().step(PRUNE, "nums 的长度-i ≤ best，结束最内层循环。");
+                break; // nums 的长度-i ≤ best，结束最内层循环。
+            }
+            for (int j = i + 1; j < nums.length; ++j) { // j 从 i+1 开始逐一递增，取值范围是 [i+1, nums 的长度)。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("best", best).scalar("i", i).scalar("j", j).show().step(READ, "j 从 i+1 开始逐一递增，取值范围是 [i+1, nums 的长度)。" + "  " + "j = " + TraceBuilder.print(j));
+                long diff = (long) nums[j] - nums[i]; // 用 nums[j]-nums[i] 计算新的 diff。
+                //> __view.begin("diff").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("best", best).scalar("i", i).scalar("j", j).scalar("diff", diff).show().quiz("这一步 diff 的值是多少？", diff, "用 nums[j]-nums[i] 计算新的 diff。").step(UPDATE_VARIABLE, "用 nums[j]-nums[i] 计算新的 diff。" + "  " + "diff = " + TraceBuilder.print(diff));
+                int prev = nums[j]; // 先把 nums[j] 保存到 prev，避免后面改写时丢失原值。
+                //> __view.begin("prev").lane("nums", ARRAY, nums, "j", j, "i", i).scalar("best", best).scalar("i", i).scalar("j", j).scalar("diff", diff).scalar("prev", prev).show().quiz("这一步 prev 的值是多少？", prev, "先把 nums[j] 保存到 prev，避免后面改写时丢失原值。").step(UPDATE_VARIABLE, "先把 nums[j] 保存到 prev，避免后面改写时丢失原值。" + "  " + "prev = " + TraceBuilder.print(prev));
+                int length = 2; // 令 length 取值 2。
+                //> __view.begin("length").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("best", best).scalar("i", i).scalar("j", j).scalar("diff", diff).scalar("prev", prev).scalar("length", length).show().step(UPDATE_VARIABLE, "令 length 取值 2。" + "  " + "length = " + TraceBuilder.print(length));
+                for (int p = j + 1; p < nums.length; ++p) { // p 从 j+1 开始逐一递增，取值范围是 [j+1, nums 的长度)。
+                //> __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("best", best).scalar("i", i).scalar("j", j).scalar("diff", diff).scalar("prev", prev).scalar("length", length).scalar("p", p).show().step(READ, "p 从 j+1 开始逐一递增，取值范围是 [j+1, nums 的长度)。" + "  " + "p = " + TraceBuilder.print(p));
+                    //< __view.begin("").lane("nums", ARRAY, nums, "p", p, "i", i, "j", j).scalar("best", best).scalar("i", i).scalar("j", j).scalar("diff", diff).scalar("prev", prev).scalar("length", length).scalar("p", p).show().quiz("当前条件成立吗？（是/否）", (long) nums[p] - prev == diff, "若 nums[p]-prev 等于 diff，则把 1 加到 length。").step(COMPARE, "若 nums[p]-prev 等于 diff，则把 1 加到 length。" + "  " + "条件 = " + TraceBuilder.print((long) nums[p] - prev == diff));
+                    if ((long) nums[p] - prev == diff) { // 若 nums[p]-prev 等于 diff，则把 1 加到 length。
+                        length += 1; // 将 length 增加 1。
+                        //> __view.begin("length").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("best", best).scalar("i", i).scalar("j", j).scalar("diff", diff).scalar("prev", prev).scalar("length", length).scalar("p", p).show().quiz("这一步 length 的值是多少？", length, "将 length 增加 1。").step(UPDATE_VARIABLE, "将 length 增加 1。" + "  " + "length = " + TraceBuilder.print(length));
+                        prev = nums[p]; // 先把 nums[p] 保存到 prev，避免后面改写时丢失原值。
+                        //> __view.begin("prev").lane("nums", ARRAY, nums, "p", p, "i", i, "j", j).scalar("best", best).scalar("i", i).scalar("j", j).scalar("diff", diff).scalar("prev", prev).scalar("length", length).scalar("p", p).show().quiz("这一步 prev 的值是多少？", prev, "先把 nums[p] 保存到 prev，避免后面改写时丢失原值。").step(UPDATE_VARIABLE, "先把 nums[p] 保存到 prev，避免后面改写时丢失原值。" + "  " + "prev = " + TraceBuilder.print(prev));
+                    }
+                }
+                best = Math.max(best, length); // 比较候选值 length 和之前的 best，只保留更大的值。
+                //> __view.begin("best").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("best", best).scalar("i", i).scalar("j", j).scalar("diff", diff).scalar("prev", prev).scalar("length", length).show().quiz("这一步 best 的值是多少？", best, "比较候选值 length 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 length 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

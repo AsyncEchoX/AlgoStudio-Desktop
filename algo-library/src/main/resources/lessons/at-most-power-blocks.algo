@@ -1,0 +1,74 @@
+name=最大为 N 的数字组合 · 按长度与首个不同位计数
+topics=动态规划
+scene=先统计全部较短的数字，再给同长度的每个候选标出它首次小于上界的位置。
+format=第一行按升序输入允许的数字，第二行输入上界 n。输出合法正整数的个数。
+pre=先数位数更短的合法数字。位数相同时，首个小于上界的数位一旦确定，后面的位就能独立选择。
+idea=先把所有更短的正整数按长度累加。对于与 n 等长的数，枚举第一次小于上界的位置，后面的每一位都可以自由选择。
+proof=每个不超过 n 的数要么更短，要么在唯一的首个不同位变小，要么恰好等于 n。三类不重复且覆盖全部合法数。
+vars=size 表示可选数字的数量，ways 统计后续位的组合，matched 判断是否仍能沿着上界继续匹配。
+invariant=每个不超过 n 的数要么更短，要么在唯一的首个不同位变小，要么恰好等于 n。
+time=O(d·s)。枚举每个位与候选数字。
+space=O(d)。保存各长度的组合数量。
+boundary=数字集合非空，只能来自 1 到 9，按严格升序输入。上界 1 ≤ n ≤ 10⁹。数字可以重复使用。
+mistakes=若上界某位不在集合里，紧贴上界的路径就此结束。只有一路都可选择时才把 n 计入答案。
+pitch=我按长度和第一个不同的数位划分候选。第一次选得更小之后，后面每位都能独立选择，只有一路相等时还需单独计入上界。
+template=public int atMostNGivenDigitSet(int[] digits, int n) {\n    String text = String.valueOf(n);\n    int size = text.length();\n    int[] ways = new int[size];\n    ways[0] = 1;\n    int total = 0;\n    for (int i = 1; i < size; ++i) {\n        ways[i] = ways[i - 1] * digits.length;\n        total += ways[i];\n    }\n    for (int i = 0; i < size; ++i) {\n        int limit = (text.charAt(i) - '0');\n        boolean matched = false;\n        for (int x : digits) {\n            if (x < limit) {\n                total += ways[size - i - 1];\n            }\n            if (x == limit) {\n                matched = true;\n            }\n        }\n        if (!matched) {\n            return total;\n        }\n    }\n    return total + 1;\n}
+lc=902
+slug=numbers-at-most-n-given-digit-set
+difficulty=3
+case=1 3 5 7|100 => 20
+case=1 4 9|1000000000 => 29523
+case=7|8 => 1
+case=9|8 => 0
+case=1 2|12 => 4
+case=2|222 => 3
+run=int[] digits = in.ints(); int n = in.num(); in.check(1 <= digits.length && digits.length <= 9, "digits 长度应在 1 到 9 之间。"); for (int item : digits) {     in.check(1 <= item && item <= 9, "digits 每个值应在 1 至 9 之间。"); } for (int z = 1; z < digits.length; ++z) {     in.check(digits[z - 1] < digits[z], "输入需要严格递增。"); } in.check(1 <= n && n <= 1000000000, "n 取值为 1 至 1000000000。"); return s.atMostNGivenDigitSet(digits, n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int atMostNGivenDigitSet(int[] digits, int n) { // 按长度与首个不同位计数。先把所有更短的正整数按长度累加。对于与 n 等长的数，枚举第一次小于上界的位置，后面的每一位都可以自由选择。
+        //< __view.begin("").lane("digits", ARRAY, digits).scalar("n", n).show().quiz("开始时 digits 的长度是多少？", digits.length, "先从输入确认 digits 的范围，首个下标为 0。").step(START, "按长度与首个不同位计数。先把所有更短的正整数按长度累加。对于与 n 等长的数，枚举第一次小于上界的位置，后面的每一位都可以自由选择。");
+        String text = String.valueOf(n); // 将 n 的文本形式存入 text。
+        //> __view.begin("text").lane("digits", ARRAY, digits).scalar("n", n).lane("text", STRING, text).show().step(UPDATE_VARIABLE, "将 n 的文本形式存入 text。" + "  " + "text = " + TraceBuilder.print(text));
+        int size = text.length(); // 用 size 记录 text 的长度，后面可直接判断是否越界。
+        //> __view.begin("size").lane("digits", ARRAY, digits).scalar("n", n).lane("text", STRING, text).scalar("size", size).show().quiz("这一步 size 的值是多少？", size, "用 size 记录 text 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 size 记录 text 的长度，后面可直接判断是否越界。" + "  " + "size = " + TraceBuilder.print(size));
+        int[] ways = new int[size]; // 为 ways 分配 size 个位置，初值均为 0。
+        //> __view.begin("ways").lane("digits", ARRAY, digits).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways).show().step(UPDATE_VARIABLE, "为 ways 分配 size 个位置，初值均为 0。");
+        ways[0] = 1; // 将 1 写入 ways[0]，只改动这个位置。
+        //> __view.begin("ways").lane("digits", ARRAY, digits).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways, "0", 0).show().quiz("这一步 ways[0] 会变成多少？", ways[0], "将 1 写入 ways[0]，只改动这个位置。").step(UPDATE_DP, "将 1 写入 ways[0]，只改动这个位置。" + "  " + "ways[0] = " + TraceBuilder.print(ways[0]));
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("digits", ARRAY, digits).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int i = 1; i < size; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, size)。
+        //> __view.begin("").lane("digits", ARRAY, digits, "i", i).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways).scalar("total", total).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, size)。" + "  " + "i = " + TraceBuilder.print(i));
+            ways[i] = ways[i - 1] * digits.length; // 计算 ways[i-1]×digits 的长度，将结果写回 ways[i]。
+            //> __view.begin("ways").lane("digits", ARRAY, digits, "i", i).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways, "i", i, "i - 1", i - 1).scalar("total", total).scalar("i", i).show().quiz("这一步 ways[i] 会变成多少？", ways[i], "计算 ways[i-1]×digits 的长度，将结果写回 ways[i]。").step(UPDATE_DP, "计算 ways[i-1]×digits 的长度，将结果写回 ways[i]。" + "  " + "ways[i] = " + TraceBuilder.print(ways[i]));
+            total += ways[i]; // 把本轮的 ways[i] 累加到 total，保留之前的贡献。
+            //> __view.begin("total").lane("digits", ARRAY, digits, "i", i).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways, "i", i).scalar("total", total).scalar("i", i).show().quiz("这一步 total 的值是多少？", total, "把本轮的 ways[i] 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 ways[i] 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+        }
+        for (int i = 0; i < size; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, size)。
+        //> __view.begin("").lane("digits", ARRAY, digits, "i", i).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways).scalar("total", total).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, size)。" + "  " + "i = " + TraceBuilder.print(i));
+            int limit = (text.charAt(i) - '0'); // 将 text[i] 的数值存入 limit。
+            //> __view.begin("limit").lane("digits", ARRAY, digits, "i", i).scalar("n", n).lane("text", STRING, text, "i", i).scalar("size", size).lane("ways", DP, ways).scalar("total", total).scalar("i", i).scalar("limit", limit).show().quiz("这一步 limit 的值是多少？", limit, "将 text[i] 的数值存入 limit。").step(UPDATE_VARIABLE, "将 text[i] 的数值存入 limit。" + "  " + "limit = " + TraceBuilder.print(limit));
+            boolean matched = false; // 令 matched 取值假。
+            //> __view.begin("matched").lane("digits", ARRAY, digits, "i", i).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways).scalar("total", total).scalar("i", i).scalar("limit", limit).scalar("matched", matched).show().step(UPDATE_VARIABLE, "令 matched 取值假。" + "  " + "matched = " + TraceBuilder.print(matched));
+            for (int x : digits) { // 依次读取 digits 中的元素，当前元素记为 x。
+            //> __view.begin("").lane("digits", ARRAY, digits, "i", i).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways).scalar("total", total).scalar("i", i).scalar("limit", limit).scalar("matched", matched).scalar("x", x).show().step(READ, "依次读取 digits 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+                //< __view.begin("").lane("digits", ARRAY, digits, "i", i).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways).scalar("total", total).scalar("i", i).scalar("limit", limit).scalar("matched", matched).scalar("x", x).show().quiz("当前条件成立吗？（是/否）", x < limit, "若 x < limit，则把 ways[size-i-1] 加到 total。").step(COMPARE, "若 x < limit，则把 ways[size-i-1] 加到 total。" + "  " + "条件 = " + TraceBuilder.print(x < limit));
+                if (x < limit) { // 若 x < limit，则把 ways[size-i-1] 加到 total。
+                    total += ways[size - i - 1]; // 把本轮的 ways[size-i-1] 累加到 total，保留之前的贡献。
+                    //> __view.begin("total").lane("digits", ARRAY, digits, "i", i).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways, "size - i - 1", size - i - 1).scalar("total", total).scalar("i", i).scalar("limit", limit).scalar("matched", matched).scalar("x", x).show().quiz("这一步 total 的值是多少？", total, "把本轮的 ways[size-i-1] 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 ways[size-i-1] 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                }
+                //< __view.begin("").lane("digits", ARRAY, digits, "i", i).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways).scalar("total", total).scalar("i", i).scalar("limit", limit).scalar("matched", matched).scalar("x", x).show().quiz("当前条件成立吗？（是/否）", x == limit, "若 x 等于 limit，则把 matched 标记为真。").step(COMPARE, "若 x 等于 limit，则把 matched 标记为真。" + "  " + "条件 = " + TraceBuilder.print(x == limit));
+                if (x == limit) { // 若 x 等于 limit，则把 matched 标记为真。
+                    matched = true; // 令 matched 取值真。
+                    //> __view.begin("matched").lane("digits", ARRAY, digits, "i", i).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways).scalar("total", total).scalar("i", i).scalar("limit", limit).scalar("matched", matched).scalar("x", x).show().step(UPDATE_VARIABLE, "令 matched 取值真。" + "  " + "matched = " + TraceBuilder.print(matched));
+                }
+            }
+            //< __view.begin("").lane("digits", ARRAY, digits, "i", i).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways).scalar("total", total).scalar("i", i).scalar("limit", limit).scalar("matched", matched).show().quiz("当前条件成立吗？（是/否）", !matched, "若 matched 为假，则返回 total。").step(COMPARE, "若 matched 为假，则返回 total。" + "  " + "条件 = " + TraceBuilder.print(!matched));
+            if (!matched) { // 若 matched 为假，则返回 total。
+                //< __view.begin("").lane("digits", ARRAY, digits, "i", i).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways).scalar("total", total).scalar("i", i).scalar("limit", limit).scalar("matched", matched).show().step(RETURN_FUNCTION, "matched 为假，直接返回 total，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(total));
+                return total; // matched 为假，直接返回 total，不再执行后面的步骤。
+            }
+        }
+        //< __view.begin("").lane("digits", ARRAY, digits).scalar("n", n).lane("text", STRING, text).scalar("size", size).lane("ways", DP, ways).scalar("total", total).show().step(RETURN_FUNCTION, "计算 total+1，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(total + 1));
+        return total + 1; // 计算 total+1，将合并后的值返回给调用方。
+    }

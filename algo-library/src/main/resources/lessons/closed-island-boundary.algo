@@ -1,0 +1,87 @@
+name=统计封闭岛屿的数目 · 先消去边界连通分量
+topics=图论,递归与回溯
+scene=先把贴边的陆地全部标掉，看看哪些位于内部的格子会因为一条通向外部的小路而被移除。
+format=输入一行矩阵，列用空格分开，行用分号分开。输出封闭岛屿数。注意本题用零表示陆地。
+pre=这一题用 0 表示陆地。沿边界所有的 0 向内扩散，能走到边界的岛先排除，余下的连通块才封闭。
+idea=先从四条边出发，把所有与边界相连的陆地通过深搜标作水。随后扫描内部，遇到尚未标记的陆地就记录一座封闭岛，并标记整个连通分量。
+proof=任何不封闭的岛都至少含一个边界点，会被第一轮完整移除。剩余陆地不可能与边界相通，按连通分量计数即可。
+vars=r 和 c 定位边缘或内部格子，boundary 判断是否接触边界，先清掉连通到外面的陆地，再用 count 统计封闭区域。
+invariant=任何不封闭的岛都至少含一个边界点，会被第一轮完整移除。
+time=O(mn)。每个陆地格只访问一次。
+space=O(mn)。递归栈最坏可能遍及全部陆地格。
+boundary=行数和列数都在 1 至 7 之间。只允许上下左右连通，斜角接触不连通。触及边界的整座岛都不能计入。
+mistakes=本题零才是陆地。进入格子后立刻标记，保证同一块陆地不会在递归中被重复处理。
+pitch=我先沿四条边去掉所有能够接触边界的陆地。剩下的每个连通分量都满足封闭要求，每找到一块就完整遍历并只计一次。
+template=public int closedIsland(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[] dirs = new int[]{1, 0, -1, 0, 1};\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            boolean boundary = r == 0 || c == 0 || r == m - 1 || c == n - 1;\n            if (boundary && grid[r][c] == 0) {\n                flood(grid, r, c, dirs);\n            }\n        }\n    }\n    int count = 0;\n    for (int r = 1; r < m - 1; ++r) {\n        for (int c = 1; c < n - 1; ++c) {\n            if (grid[r][c] == 0) {\n                count += 1;\n                flood(grid, r, c, dirs);\n            }\n        }\n    }\n    return count;\n}\n\nprivate void flood(int[][] grid, int r, int c, int[] dirs) {\n    grid[r][c] = 1;\n    for (int d = 0; d < 4; ++d) {\n        int x = r + dirs[d];\n        int y = c + dirs[d + 1];\n        if ((0 <= x && x < grid.length) && (0 <= y && y < grid[0].length) && grid[x][y] == 0) {\n            flood(grid, x, y, dirs);\n        }\n    }\n    return;\n}
+lc=1254
+slug=number-of-closed-islands
+difficulty=2
+case=1 1 1;1 0 1;1 1 1 => 1
+case=0 0 0;0 0 0;0 0 0 => 0
+case=1 1 1 1 1;1 0 1 0 1;1 1 1 1 1 => 2
+case=1 0 1;1 0 1;1 1 1 => 0
+case=0 => 0
+case=1 1 1;1 1 1 => 0
+case=0 1 1;1 0 1;1 1 0 => 1
+run=int[][] grid = in.grid(); in.check(1 <= grid.length && grid.length <= 7, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 7, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(0 <= cell && cell <= 1, "请检查矩阵中的值。");     } } return s.closedIsland(grid);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int closedIsland(int[][] grid) { // 先消去边界连通分量。先从四条边出发，把所有与边界相连的陆地通过深搜标作水。随后扫描内部，遇到尚未标记的陆地就记录一座封闭岛，并标记整个连通分量。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "先消去边界连通分量。先从四条边出发，把所有与边界相连的陆地通过深搜标作水。随后扫描内部，遇到尚未标记的陆地就记录一座封闭岛，并标记整个连通分量。");
+        int m = grid.length; // 记录矩阵的行数 m，用它限制纵向下标。
+        //> __view.begin("m").grid("grid", grid).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "记录矩阵的行数 m，用它限制纵向下标。").step(UPDATE_VARIABLE, "记录矩阵的行数 m，用它限制纵向下标。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = grid[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("grid", grid).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] dirs = new int[]{1, 0, -1, 0, 1}; // 准备 dirs，保存后续步骤需要的中间状态。
+        //> __view.begin("dirs").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).show().step(UPDATE_VARIABLE, "准备 dirs，保存后续步骤需要的中间状态。");
+        for (int r = 0; r < m; ++r) { // r 从 0 开始逐一递增，取值范围是 [0, m)。
+        //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("r", r).show().step(READ, "r 从 0 开始逐一递增，取值范围是 [0, m)。" + "  " + "r = " + TraceBuilder.print(r));
+            for (int c = 0; c < n; ++c) { // c 从 0 开始逐一递增，取值范围是 [0, n)。
+            //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("r", r).scalar("c", c).show().step(READ, "c 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "c = " + TraceBuilder.print(c));
+                boolean boundary = r == 0 || c == 0 || r == m - 1 || c == n - 1; // 判断 r 等于 0 或 c 等于 0 或 r 等于 m-1 或 c 等于 n-1，把真假结果存入 boundary。
+                //> __view.begin("boundary").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("r", r).scalar("c", c).scalar("boundary", boundary).show().quiz("这一步 boundary 成立吗？（是/否）", boundary, "判断 r 等于 0 或 c 等于 0 或 r 等于 m-1 或 c 等于 n-1，把真假结果存入 boundary。").step(UPDATE_VARIABLE, "判断 r 等于 0 或 c 等于 0 或 r 等于 m-1 或 c 等于 n-1，把真假结果存入 boundary。" + "  " + "boundary = " + TraceBuilder.print(boundary));
+                //< __view.begin("").grid("grid", grid, r, c).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("r", r).scalar("c", c).scalar("boundary", boundary).show().quiz("当前条件成立吗？（是/否）", boundary && grid[r][c] == 0, "若 boundary 为真且 grid[r][c] 等于 0，则调用 flood 继续求解。").step(COMPARE, "若 boundary 为真且 grid[r][c] 等于 0，则调用 flood 继续求解。" + "  " + "条件 = " + TraceBuilder.print(boundary && grid[r][c] == 0));
+                if (boundary && grid[r][c] == 0) { // 若 boundary 为真且 grid[r][c] 等于 0，则调用 flood 继续求解。
+                    //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("r", r).scalar("c", c).scalar("boundary", boundary).show().step(VISIT_NODE, "进入下一层 flood，在新的参数下继续搜索，返回后再处理当前层。");
+                    flood(grid, r, c, dirs); // 进入下一层 flood，在新的参数下继续搜索，返回后再处理当前层。
+                }
+            }
+        }
+        int count = 0; // 将 count 置为 0，从这个基准开始统计。
+        //> __view.begin("count").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).show().step(UPDATE_VARIABLE, "将 count 置为 0，从这个基准开始统计。" + "  " + "count = " + TraceBuilder.print(count));
+        for (int r = 1; r < m - 1; ++r) { // r 从 1 开始逐一递增，取值范围是 [1, m-1)。
+        //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).show().step(READ, "r 从 1 开始逐一递增，取值范围是 [1, m-1)。" + "  " + "r = " + TraceBuilder.print(r));
+            for (int c = 1; c < n - 1; ++c) { // c 从 1 开始逐一递增，取值范围是 [1, n-1)。
+            //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).show().step(READ, "c 从 1 开始逐一递增，取值范围是 [1, n-1)。" + "  " + "c = " + TraceBuilder.print(c));
+                //< __view.begin("").grid("grid", grid, r, c).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", grid[r][c] == 0, "若 grid[r][c] 等于 0，则把 1 加到 count。").step(COMPARE, "若 grid[r][c] 等于 0，则把 1 加到 count。" + "  " + "条件 = " + TraceBuilder.print(grid[r][c] == 0));
+                if (grid[r][c] == 0) { // 若 grid[r][c] 等于 0，则把 1 加到 count。
+                    count += 1; // 把 count 的计数加 1。
+                    //> __view.begin("count").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).show().quiz("这一步 count 的值是多少？", count, "把 count 的计数加 1。").step(UPDATE_VARIABLE, "把 count 的计数加 1。" + "  " + "count = " + TraceBuilder.print(count));
+                    //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).scalar("r", r).scalar("c", c).show().step(VISIT_NODE, "进入下一层 flood，在新的参数下继续搜索，返回后再处理当前层。");
+                    flood(grid, r, c, dirs); // 进入下一层 flood，在新的参数下继续搜索，返回后再处理当前层。
+                }
+            }
+        }
+        //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).lane("dirs", ARRAY, dirs).scalar("count", count).show().step(RETURN_FUNCTION, "返回累积得到的 count。" + "  " + "返回值 = " + TraceBuilder.print(count));
+        return count; // 返回累积得到的 count。
+    }
+
+    private void flood(int[][] grid, int r, int c, int[] dirs) { // 调用 flood，这一层使用独立的参数 grid, r, c, dirs。
+        //< t.tree().enter("flood", String.valueOf(r) + ", " + String.valueOf(c)); __view.begin("").grid("grid", grid).scalar("r", r).scalar("c", c).lane("dirs", ARRAY, dirs, "r", r).show().step(ENTER_FUNCTION, "处理 flood 对应的子问题。");
+        grid[r][c] = 1; // 将 1 写入 grid[r][c]，只改动这个位置。
+        //> __view.begin("grid").grid("grid", grid, r, c).scalar("r", r).scalar("c", c).lane("dirs", ARRAY, dirs, "r", r).show().quiz("这一步 grid[r][c] 会变成多少？", grid[r][c], "将 1 写入 grid[r][c]，只改动这个位置。").step(WRITE, "将 1 写入 grid[r][c]，只改动这个位置。" + "  " + "grid[r][c] = " + TraceBuilder.print(grid[r][c]));
+        for (int d = 0; d < 4; ++d) { // d 从 0 开始逐一递增，取值范围是 [0, 4)。
+        //> __view.begin("").grid("grid", grid).scalar("r", r).scalar("c", c).lane("dirs", ARRAY, dirs, "r", r).scalar("d", d).show().step(READ, "d 从 0 开始逐一递增，取值范围是 [0, 4)。" + "  " + "d = " + TraceBuilder.print(d));
+            int x = r + dirs[d]; // 用 r+dirs[d] 计算新的 x。
+            //> __view.begin("x").grid("grid", grid).scalar("r", r).scalar("c", c).lane("dirs", ARRAY, dirs, "d", d, "r", r).scalar("d", d).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "用 r+dirs[d] 计算新的 x。").step(UPDATE_VARIABLE, "用 r+dirs[d] 计算新的 x。" + "  " + "x = " + TraceBuilder.print(x));
+            int y = c + dirs[d + 1]; // 用 c+dirs[d+1] 计算新的 y。
+            //> __view.begin("y").grid("grid", grid).scalar("r", r).scalar("c", c).lane("dirs", ARRAY, dirs, "d + 1", d + 1, "r", r).scalar("d", d).scalar("x", x).scalar("y", y).show().quiz("这一步 y 的值是多少？", y, "用 c+dirs[d+1] 计算新的 y。").step(UPDATE_VARIABLE, "用 c+dirs[d+1] 计算新的 y。" + "  " + "y = " + TraceBuilder.print(y));
+            //< __view.begin("").grid("grid", grid, x, y).scalar("r", r).scalar("c", c).lane("dirs", ARRAY, dirs, "r", r).scalar("d", d).scalar("x", x).scalar("y", y).show().quiz("当前条件成立吗？（是/否）", (0 <= x && x < grid.length) && (0 <= y && y < grid[0].length) && grid[x][y] == 0, "条件成立时，调用 flood 继续求解。").step(COMPARE, "条件成立时，调用 flood 继续求解。" + "  " + "条件 = " + TraceBuilder.print((0 <= x && x < grid.length) && (0 <= y && y < grid[0].length) && grid[x][y] == 0));
+            if ((0 <= x && x < grid.length) && (0 <= y && y < grid[0].length) && grid[x][y] == 0) { // 条件成立时，调用 flood 继续求解。
+                //< __view.begin("").grid("grid", grid).scalar("r", r).scalar("c", c).lane("dirs", ARRAY, dirs, "r", r).scalar("d", d).scalar("x", x).scalar("y", y).show().step(VISIT_NODE, "进入下一层 flood，在新的参数下继续搜索，返回后再处理当前层。");
+                flood(grid, x, y, dirs); // 进入下一层 flood，在新的参数下继续搜索，返回后再处理当前层。
+            }
+        }
+        //< __view.begin("").grid("grid", grid).scalar("r", r).scalar("c", c).lane("dirs", ARRAY, dirs, "r", r).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

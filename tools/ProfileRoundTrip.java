@@ -12,6 +12,7 @@ public final class ProfileRoundTrip {
     static final String NOTES="复习递归的进入与返回，标记左子树先访问。";
     static final String JAVA="class Solution { int solve() { return 123; } }";
     static final String CPP="struct Solution { int solve() { return 456; } };";
+    static final String PYTHON="def solve():\n    return 789\n";
     static final List<String> TABS=List.of("binary","unique","rob","preorder");
     static final Queue<Throwable> errors=new ConcurrentLinkedQueue<>();
     static Path root;
@@ -36,6 +37,13 @@ public final class ProfileRoundTrip {
             db.put("lab","stdin.cpp","56 78");
             db.put("lab","breaks","1");
             db.put("lab","breaks.cpp","1");
+            if(previous.equals("1.2.0")){
+                db.put("prefs","language","CPP");
+                db.put("lab","source.py",PYTHON);
+                db.put("lab","stdin.py","90 12");
+                db.put("lab","breaks.py","2");
+                db.put("breaks","preorder.py","4");
+            }
             int i=0;var keys=new ArrayList<String>();
             for(var l:Catalog.all()){
                 String id=l.id();keys.add(id);
@@ -54,7 +62,7 @@ public final class ProfileRoundTrip {
             Files.writeString(root.resolve("due.txt"),db.get("review","preorder"));
             db.flush();db.backup(root.resolve("legacy-test.json"));
             Files.write(root.resolve("ids.txt"),keys);
-            System.out.println("Synthetic profile created by "+previous+" with "+originalCount+" legacy lessons, 4 tabs, two lab drafts.");
+            System.out.println("Synthetic profile created by "+previous+" with "+originalCount+" legacy lessons, 4 tabs and lab drafts.");
         }
     }
     static void verifyStore(Path file)throws Exception{
@@ -73,6 +81,11 @@ public final class ProfileRoundTrip {
                 check(db.mastery(id)==i%5,"mastery "+id);
                 check(db.flag("fav",id)==(i%3==1||id.equals("preorder")),"favorites "+id);
                 check(db.number("quiz",id,-1)==2*i,"quiz "+id);
+            }
+            if(previous.equals("1.2.0")){
+                check(db.get("prefs","language").equals("CPP")," language name");
+                check(db.get("lab","source.py").equals(PYTHON)&&db.get("lab","stdin.py").equals("90 12"),"Python draft");
+                check(db.get("lab","breaks.py").equals("2")&&db.get("breaks","preorder.py").equals("4"),"Python breaks");
             }
             check(db.get("lab","source").equals(JAVA)&&db.get("lab","source.cpp").equals(CPP),"drafts");
             check(db.get("lab","stdin").equals("12 34")&&db.get("lab","stdin.cpp").equals("56 78"),"draft input");
@@ -103,7 +116,7 @@ public final class ProfileRoundTrip {
         try{
             app.init();
             check(app.store.path().equals(root.resolve("learning.db")),"isolated database");
-            check(Catalog.all().size()==(legacy?originalCount:368),"expected course count");
+            check(Catalog.all().size()==(legacy?originalCount:1148),"expected course count");
             fx(()->{app.create(new Stage(),false);return null;});
             ready(app,"preorder");
             for(String id:List.of("preorder","unique","rob","binary","preorder")){
@@ -135,7 +148,7 @@ public final class ProfileRoundTrip {
         System.setProperty("algostudio.home",root.toString());
         check(Store.directory().equals(root),"private test folder");
         previous=args[2];
-        check(Set.of("1.0.1","1.1.0").contains(previous),"unknown previous image");
+        check(Set.of("1.0.1","1.1.0","1.2.0").contains(previous),"unknown previous image");
         originalCount=previous.equals("1.0.1")?168:368;
         boolean old=args[1].equals("seed");
         if(old)seed();
@@ -151,6 +164,6 @@ public final class ProfileRoundTrip {
             }
             verifyStore(restored);
         }
-        System.out.println("PASS "+(old?previous:"1.2.0")+" restored "+originalCount+" lesson IDs, notes, mastery, favorites, quiz, review, four tabs, step, active code, language, speed, theme, two sets of breakpoints and drafts"+(old?"":". Restored legacy JSON to a new test database"));
+        System.out.println("PASS "+(old?previous:"1.3.0")+" restored "+originalCount+" lesson IDs, notes, mastery, favorites, quiz, review, four tabs, step, active code, language, speed, theme, breakpoints and drafts for "+(previous.equals("1.2.0")?"three":"two")+" languages"+(old?"":". Restored legacy JSON to a new test database"));
     }
 }

@@ -1,0 +1,54 @@
+name=最长等差数列 · 末项下标与公差状态
+topics=动态规划,哈希表
+scene=让多个相同公差的序列落到同一个结尾，检查保留哪条长度对未来最有用。
+format=输入一行整数，返回最长等差子序列的长度，空数组写 []。
+pre=同一个末项可以属于不同公差的等差序列。记录末项下标时还要区分公差，两个不同位置就能构成长度为二的起点。
+idea=为每个结尾下标建立从公差到最长长度的映射。枚举前驱，用当前值与前驱值之差查找已有序列，能延长就加一，否则从两项起步。
+proof=任何长度至少二的等差序列都有确定的最后两项。去掉末项之后，前驱位置与相同公差的最优记录就是可延长的最佳前缀。
+vars=right 和 left 确定最后一对下标，diff 是公差，dp 按结尾位置和公差记录序列长度，best 比较所有结果。
+invariant=任何长度至少二的等差序列都有确定的最后两项。
+time=平均 O(n²)，每一对有序下标只转移一次。
+space=O(n²)。每个结尾最多有 n 种公差。
+boundary=输入最多 17 个有符号 32 位整数。长度小于二时返回自身长度。计算公差用 64 位整数，不能提前排序。
+mistakes=相同末项与公差可能从不同下标转移过来，只保留最长值。差值要在减法之前提升到长整数。
+pitch=我用末项位置和公差描述一条序列。前驱与当前项确定了公差，相同状态只需要保留最长长度，新建一对时长度从二开始。
+template=public int longestArithSeqLength(int[] nums) {\n    List<Map<Long, Integer>> dp = new ArrayList<>();\n    int best = Math.min(1, nums.length);\n    for (int right = 0; right < nums.length; ++right) {\n        dp.add(new LinkedHashMap<>());\n        for (int left = 0; left < right; ++left) {\n            long diff = (long) nums[right] - nums[left];\n            int size = dp.get(left).getOrDefault(diff, 1) + 1;\n            dp.get(right).put(diff, Math.max(dp.get(right).getOrDefault(diff, 0), size));\n            best = Math.max(best, size);\n        }\n    }\n    return best;\n}
+lc=1027
+slug=longest-arithmetic-subsequence
+difficulty=2
+case=9 4 7 2 10 => 3
+case=3 6 9 12 => 4
+case=20 1 15 3 10 5 8 => 4
+case=7 7 7 7 => 4
+case=5 3 1 -1 => 4
+case=1 => 1
+case=[] => 0
+case=-2147483648 0 2147483647 => 2
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 17, "nums 长度应在 0 到 17 之间。"); for (int item : nums) {     in.check(-2147483648L <= item && item <= 2147483647, "nums 每个值应在 -2147483648 至 2147483647 之间。"); } return s.longestArithSeqLength(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int longestArithSeqLength(int[] nums) { // 末项下标与公差状态。为每个结尾下标建立从公差到最长长度的映射。枚举前驱，用当前值与前驱值之差查找已有序列，能延长就加一，否则从两项起步。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "末项下标与公差状态。为每个结尾下标建立从公差到最长长度的映射。枚举前驱，用当前值与前驱值之差查找已有序列，能延长就加一，否则从两项起步。");
+        List<Map<Long, Integer>> dp = new ArrayList<>(); // 建立空的 dp，按加入顺序保存元素。
+        //> __view.begin("dp").lane("nums", ARRAY, nums).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "建立空的 dp，按加入顺序保存元素。");
+        int best = Math.min(1, nums.length); // 从 1 和 nums 的长度中选较小值，写入 best。
+        //> __view.begin("best").lane("nums", ARRAY, nums).lane("dp", DP, dp).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "从 1 和 nums 的长度中选较小值，写入 best。").step(UPDATE_VARIABLE, "从 1 和 nums 的长度中选较小值，写入 best。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int right = 0; right < nums.length; ++right) { // 让 right 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "right", right).lane("dp", DP, dp).scalar("best", best).scalar("right", right).show().step(READ, "让 right 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "right = " + TraceBuilder.print(right));
+            dp.add(new LinkedHashMap<>()); // 把当前项追加到 dp 的末尾。
+            //> __view.begin("dp").lane("nums", ARRAY, nums, "right", right).lane("dp", DP, dp).scalar("best", best).scalar("right", right).show().step(WRITE, "把当前项追加到 dp 的末尾。");
+            for (int left = 0; left < right; ++left) { // left 从 0 开始逐一递增，取值范围是 [0, right)。
+            //> __view.begin("").lane("nums", ARRAY, nums, "right", right, "left", left).lane("dp", DP, dp).scalar("best", best).scalar("right", right).scalar("left", left).show().step(READ, "left 从 0 开始逐一递增，取值范围是 [0, right)。" + "  " + "left = " + TraceBuilder.print(left));
+                long diff = (long) nums[right] - nums[left]; // 用 nums[right]-nums[left] 计算新的 diff。
+                //> __view.begin("diff").lane("nums", ARRAY, nums, "left", left, "right", right).lane("dp", DP, dp).scalar("best", best).scalar("right", right).scalar("left", left).scalar("diff", diff).show().quiz("这一步 diff 的值是多少？", diff, "用 nums[right]-nums[left] 计算新的 diff。").step(UPDATE_VARIABLE, "用 nums[right]-nums[left] 计算新的 diff。" + "  " + "diff = " + TraceBuilder.print(diff));
+                int size = dp.get(left).getOrDefault(diff, 1) + 1; // 用 dp[left] 中 diff 的值（没有则取 1）+1 计算新的 size。
+                //> __view.begin("size").lane("nums", ARRAY, nums, "right", right, "left", left).lane("dp", DP, dp, "left", left).scalar("best", best).scalar("right", right).scalar("left", left).scalar("diff", diff).scalar("size", size).show().quiz("这一步 size 的值是多少？", size, "用 dp[left] 中 diff 的值（没有则取 1）+1 计算新的 size。").step(UPDATE_VARIABLE, "用 dp[left] 中 diff 的值（没有则取 1）+1 计算新的 size。" + "  " + "size = " + TraceBuilder.print(size));
+                dp.get(right).put(diff, Math.max(dp.get(right).getOrDefault(diff, 0), size)); // 从 dp[right] 中 diff 的值（没有则取 0） 和 size 中选较大值，写入 dp[right][diff]。
+                //> __view.begin("dp").lane("nums", ARRAY, nums, "right", right, "left", left).lane("dp", DP, dp, "right", right).scalar("best", best).scalar("right", right).scalar("left", left).scalar("diff", diff).scalar("size", size).show().quiz("这一步 dp[right][diff] 会变成多少？", dp.get(right).get(diff), "从 dp[right] 中 diff 的值（没有则取 0） 和 size 中选较大值，写入 dp[right][diff]。").step(UPDATE_DP, "从 dp[right] 中 diff 的值（没有则取 0） 和 size 中选较大值，写入 dp[right][diff]。" + "  " + "dp[right][diff] = " + TraceBuilder.print(dp.get(right).get(diff)));
+                best = Math.max(best, size); // 比较候选值 size 和之前的 best，只保留更大的值。
+                //> __view.begin("best").lane("nums", ARRAY, nums, "right", right, "left", left).lane("dp", DP, dp).scalar("best", best).scalar("right", right).scalar("left", left).scalar("diff", diff).scalar("size", size).show().quiz("这一步 best 的值是多少？", best, "比较候选值 size 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 size 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("dp", DP, dp).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

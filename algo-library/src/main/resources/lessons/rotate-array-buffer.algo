@@ -1,0 +1,53 @@
+name=轮转数组 · 按新位置拷贝
+topics=数组与双指针
+scene=把位移设成大于数组长度的数，检查最后一项和第一项分别被写到哪一格。
+format=第一行整数数组，第二行非负整数 k。将数组向右轮转 k 个位置，输出原地修改后的结果。
+pre=长度为 5 的数组向右移动 2 位，旧下标 4 会绕回新下标 1。用取余把新下标限制在有效范围。
+idea=根据旧下标和位移算出新下标，在额外数组中暂存，然后逐项写回。
+proof=固定距离的循环平移是下标之间的一一映射，每个元素恰好落到一个目标位置。
+vars=i 标出原位置，dest 将向右移动 k 步的结果折回长度 n 以内，buffer 接住移位后的值。
+invariant=固定距离的循环平移是下标之间的一一映射，每个元素恰好落到一个目标位置。
+time=O(n)。扫描和拷贝各一次。
+space=O(n)。需要同样长的数组。
+boundary=首行输入至多 128 个 32 位整数，第二行输入非负 32 位整数 k，允许 k 大于数组长度。空数组 [] 仍为空，k 为 0 时原样返回。
+mistakes=空数组单独返回，位移要先对长度取余。
+pitch=我通过取余把目标位置绕回数组开头。每个原下标都对应一个不同的新下标，用副本接收全部值后统一写回就不会相互覆盖。
+template=public int[] rotate(int[] nums, int k) {\n    int n = nums.length;\n    if (n == 0) {\n        return nums;\n    }\n    k %= n;\n    int[] buffer = new int[n];\n    for (int i = 0; i < n; ++i) {\n        int dest = (i + k) % n;\n        buffer[dest] = nums[i];\n    }\n    for (int i = 0; i < n; ++i) {\n        nums[i] = buffer[i];\n    }\n    return nums;\n}
+lc=189
+slug=rotate-array
+difficulty=2
+case=1 2 3 4 5 6 7|3 => [5, 6, 7, 1, 2, 3, 4]
+case=[]|4 => []
+case=-1 -2 3|4 => [3, -1, -2]
+case=1 2 3|3 => [1, 2, 3]
+run=int[] nums = in.ints(); int k = in.num(); in.check(k >= 0, "右移步数不能为负。"); return s.rotate(nums, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] rotate(int[] nums, int k) { // 按新位置拷贝。根据旧下标和位移算出新下标，在额外数组中暂存，然后逐项写回。
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "按新位置拷贝。根据旧下标和位移算出新下标，在额外数组中暂存，然后逐项写回。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", n == 0, "若 n 等于 0，则返回 nums。").step(COMPARE, "若 n 等于 0，则返回 nums。" + "  " + "条件 = " + TraceBuilder.print(n == 0));
+        if (n == 0) { // 若 n 等于 0，则返回 nums。
+            //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).show().step(RETURN_FUNCTION, "n 等于 0，直接返回 nums，不再执行后面的步骤。");
+            return nums; // n 等于 0，直接返回 nums，不再执行后面的步骤。
+        }
+        k %= n; // 只保留 k 除以 n 后的余数。
+        //> __view.begin("k").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).show().quiz("这一步 k 的值是多少？", k, "只保留 k 除以 n 后的余数。").step(UPDATE_VARIABLE, "只保留 k 除以 n 后的余数。" + "  " + "k = " + TraceBuilder.print(k));
+        int[] buffer = new int[n]; // 为 buffer 分配 n 个位置，初值均为 0。
+        //> __view.begin("buffer").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).lane("buffer", ARRAY, buffer).show().step(UPDATE_VARIABLE, "为 buffer 分配 n 个位置，初值均为 0。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            int dest = (i + k) % n; // 超过末尾时从零开始计数。
+            //> __view.begin("dest").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("i", i).scalar("dest", dest).show().quiz("这一步 dest 的值是多少？", dest, "超过末尾时从零开始计数。").step(UPDATE_VARIABLE, "超过末尾时从零开始计数。" + "  " + "dest = " + TraceBuilder.print(dest));
+            buffer[dest] = nums[i]; // 读取 nums[i]，把这个位置的值保存到 buffer[dest]。
+            //> __view.begin("buffer").lane("nums", ARRAY, nums, "i", i, "k", k).scalar("k", k).scalar("n", n).lane("buffer", ARRAY, buffer, "dest", dest).scalar("i", i).scalar("dest", dest).show().quiz("这一步 buffer[dest] 会变成多少？", buffer[dest], "读取 nums[i]，把这个位置的值保存到 buffer[dest]。").step(WRITE, "读取 nums[i]，把这个位置的值保存到 buffer[dest]。" + "  " + "buffer[dest] = " + TraceBuilder.print(buffer[dest]));
+        }
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).scalar("n", n).lane("buffer", ARRAY, buffer).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            nums[i] = buffer[i]; // 读取 buffer[i]，把这个位置的值保存到 nums[i]。
+            //> __view.begin("nums").lane("nums", ARRAY, nums, "i", i, "k", k).scalar("k", k).scalar("n", n).lane("buffer", ARRAY, buffer, "i", i).scalar("i", i).show().quiz("这一步 nums[i] 会变成多少？", nums[i], "读取 buffer[i]，把这个位置的值保存到 nums[i]。").step(WRITE, "读取 buffer[i]，把这个位置的值保存到 nums[i]。" + "  " + "nums[i] = " + TraceBuilder.print(nums[i]));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).lane("buffer", ARRAY, buffer).show().step(RETURN_FUNCTION, "本次调用的结果是 nums，将它交给调用方。");
+        return nums; // 本次调用的结果是 nums，将它交给调用方。
+    }

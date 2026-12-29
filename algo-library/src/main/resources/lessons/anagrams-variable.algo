@@ -1,0 +1,63 @@
+name=找到字符串中所有字母异位词 · 计数不足时收缩可行窗口
+topics=滑动窗口
+scene=用一个超出配额的字符打断当前窗口，观察移除旧字符后还能保留哪些候选起点。
+format=第一行输入主串 s，第二行输入非空模式串 p，每串最多 128 个 Java char。输出所有与 p 字符频次相同的连续子串的起点下标。
+pre=模式串 ab 只允许一个 a。扫描到连续两个 a 时，移出左边多余的 a，才能让窗口重新符合字符配额。
+idea=维护字符剩余配额，新字符超额时不断释放左端，直到所有配额非负。可行窗口长到模式长度时就匹配。
+proof=每个字符数都不超过允许值，而总长度等于允许数量之和，就只能逐项相等。
+vars=right 加入 key 后扣减 need，余额为负时 left 归还移出的 old，满足长度后把窗口起点加入 ans。
+invariant=每个字符数都不超过允许值，而总长度等于允许数量之和，就只能逐项相等。
+time=O(m+n)。左右端各自只向右移动。
+space=O(σ)。保存模式串的字母频次和窗口内出现的字符。
+boundary=分两行输入 s 和 p，长度分别为 0～128 和 1～128 个 UTF-16 代码单元。区分大小写，下标从 0 开始，空串可写 ""。主串过短或无匹配时返回 []。
+mistakes=超额时可能要移除不止一个字符。命中后也允许与下一次匹配重叠。
+pitch=我把模式的字母频次当作配额。加入一个字符如果超额，就移动左端释放配额，所有计数都合法且长度刚好时便找到一个起点。
+template=public List<Integer> findAnagrams(String text, String pattern) {\n    Map<Character, Integer> need = new LinkedHashMap<>();\n    for (char ch : pattern.toCharArray()) {\n        need.put(ch, need.getOrDefault(ch, 0) + 1);\n    }\n    List<Integer> ans = new ArrayList<>();\n    int left = 0;\n    for (int right = 0; right < text.length(); ++right) {\n        char key = text.charAt(right);\n        need.put(key, need.getOrDefault(key, 0) - 1);\n        while (need.get(key) < 0) {\n            char old = text.charAt(left);\n            need.put(old, need.get(old) + 1);\n            left += 1;\n        }\n        if (right - left + 1 == pattern.length()) {\n            ans.add(left);\n        }\n    }\n    return ans;\n}
+lc=438
+slug=find-all-anagrams-in-a-string
+difficulty=2
+case=cbaebabacd|abc => [0, 6]
+case=abab|ab => [0, 1, 2]
+case=aaaa|aa => [0, 1, 2]
+case=""|x => []
+case=猫猫狗猫|猫狗 => [1, 2]
+run=String text = in.line(); String pattern = in.line(); in.check(0 <= text.length() && text.length() <= 128, "text 长度应在 0 到 128 之间。"); in.check(1 <= pattern.length() && pattern.length() <= 128, "pattern 长度应在 1 到 128 之间。"); return s.findAnagrams(text, pattern);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> findAnagrams(String text, String pattern) { // 计数不足时收缩可行窗口。维护字符剩余配额，新字符超额时不断释放左端，直到所有配额非负。可行窗口长到模式长度时就匹配。
+        //< __view.begin("").lane("text", STRING, text).lane("pattern", STRING, pattern).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "计数不足时收缩可行窗口。维护字符剩余配额，新字符超额时不断释放左端，直到所有配额非负。可行窗口长到模式长度时就匹配。");
+        Map<Character, Integer> need = new LinkedHashMap<>(); // 建立空映射 need，把键和对应的值成对保存。
+        //> __view.begin("need").lane("text", STRING, text).lane("pattern", STRING, pattern).lane("need", HASH, need).show().step(UPDATE_VARIABLE, "建立空映射 need，把键和对应的值成对保存。");
+        for (char ch : pattern.toCharArray()) { // 依次读取 pattern 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("text", STRING, text).lane("pattern", STRING, pattern).lane("need", HASH, need).scalar("ch", ch).show().step(READ, "依次读取 pattern 中的元素，当前元素记为 ch。");
+            need.put(ch, need.getOrDefault(ch, 0) + 1); // 计算 need 中 ch 的值（没有则取 0）+1，将结果写回 need[ch]。
+            //> __view.begin("need").lane("text", STRING, text).lane("pattern", STRING, pattern).lane("need", HASH, need).scalar("ch", ch).show().quiz("这一步 need[ch] 会变成多少？", need.get(ch), "计算 need 中 ch 的值（没有则取 0）+1，将结果写回 need[ch]。").step(WRITE, "计算 need 中 ch 的值（没有则取 0）+1，将结果写回 need[ch]。" + "  " + "need[ch] = " + TraceBuilder.print(need.get(ch)));
+        }
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("text", STRING, text).lane("pattern", STRING, pattern).lane("need", HASH, need).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+        //> __view.begin("left").lane("text", STRING, text, "left", left).lane("pattern", STRING, pattern).lane("need", HASH, need).lane("ans", RESULT, ans).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+        for (int right = 0; right < text.length(); ++right) { // 让 right 从 0 开始，按顺序访问 text 的每个位置。
+        //> __view.begin("").lane("text", STRING, text, "left", left, "right", right).lane("pattern", STRING, pattern).lane("need", HASH, need).lane("ans", RESULT, ans).scalar("left", left).scalar("right", right).show().step(READ, "让 right 从 0 开始，按顺序访问 text 的每个位置。" + "  " + "right = " + TraceBuilder.print(right));
+            char key = text.charAt(right); // 读取 text[right]，把这个位置的值保存到 key。
+            //> __view.begin("key").lane("text", STRING, text, "right", right, "left", left).lane("pattern", STRING, pattern).lane("need", HASH, need).lane("ans", RESULT, ans).scalar("left", left).scalar("right", right).scalar("key", key).show().step(UPDATE_VARIABLE, "读取 text[right]，把这个位置的值保存到 key。" + "  " + "key = " + TraceBuilder.print(key));
+            need.put(key, need.getOrDefault(key, 0) - 1); // 计算 need 中 key 的值（没有则取 0）-1，将结果写回 need[key]。
+            //> __view.begin("need").lane("text", STRING, text, "left", left, "right", right).lane("pattern", STRING, pattern).lane("need", HASH, need).lane("ans", RESULT, ans).scalar("left", left).scalar("right", right).scalar("key", key).show().quiz("这一步 need[key] 会变成多少？", need.get(key), "计算 need 中 key 的值（没有则取 0）-1，将结果写回 need[key]。").step(WRITE, "计算 need 中 key 的值（没有则取 0）-1，将结果写回 need[key]。" + "  " + "need[key] = " + TraceBuilder.print(need.get(key)));
+            while (need.get(key) < 0) { // 只要 need[key] < 0，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("text", STRING, text, "left", left, "right", right).lane("pattern", STRING, pattern).lane("need", HASH, need).lane("ans", RESULT, ans).scalar("left", left).scalar("right", right).scalar("key", key).show().step(ENTER_LOOP, "只要 need[key] < 0，就继续循环。每轮开始前重新判断。");
+                char old = text.charAt(left); // 在覆盖前先用 old 暂存 text[left] 的原值。
+                //> __view.begin("old").lane("text", STRING, text, "left", left, "right", right).lane("pattern", STRING, pattern).lane("need", HASH, need).lane("ans", RESULT, ans).scalar("left", left).scalar("right", right).scalar("key", key).scalar("old", old).show().step(UPDATE_VARIABLE, "在覆盖前先用 old 暂存 text[left] 的原值。" + "  " + "old = " + TraceBuilder.print(old));
+                need.put(old, need.get(old) + 1); // 把 need[old] 的计数加 1。
+                //> __view.begin("need").lane("text", STRING, text, "left", left, "right", right).lane("pattern", STRING, pattern).lane("need", HASH, need).lane("ans", RESULT, ans).scalar("left", left).scalar("right", right).scalar("key", key).scalar("old", old).show().quiz("这一步 need[old] 会变成多少？", need.get(old), "把 need[old] 的计数加 1。").step(WRITE, "把 need[old] 的计数加 1。" + "  " + "need[old] = " + TraceBuilder.print(need.get(old)));
+                left += 1; // 一直收缩到新字符不再超额。
+                //> __view.begin("left").lane("text", STRING, text, "left", left, "right", right).lane("pattern", STRING, pattern).lane("need", HASH, need).lane("ans", RESULT, ans).scalar("left", left).scalar("right", right).scalar("key", key).scalar("old", old).show().step(MOVE_POINTER, "一直收缩到新字符不再超额。" + "  " + "left = " + TraceBuilder.print(left));
+            }
+            //< __view.begin("").lane("text", STRING, text, "left", left, "right", right).lane("pattern", STRING, pattern).lane("need", HASH, need).lane("ans", RESULT, ans).scalar("left", left).scalar("right", right).scalar("key", key).show().quiz("当前条件成立吗？（是/否）", right - left + 1 == pattern.length(), "若 right-left+1 等于 pattern 的长度，则把 left 加入 ans。").step(COMPARE, "若 right-left+1 等于 pattern 的长度，则把 left 加入 ans。" + "  " + "条件 = " + TraceBuilder.print(right - left + 1 == pattern.length()));
+            if (right - left + 1 == pattern.length()) { // 若 right-left+1 等于 pattern 的长度，则把 left 加入 ans。
+                ans.add(left); // 将 left 追加到结果 ans 的末尾。
+                //> __view.begin("ans").lane("text", STRING, text, "left", left, "right", right).lane("pattern", STRING, pattern).lane("need", HASH, need).lane("ans", RESULT, ans).scalar("left", left).scalar("right", right).scalar("key", key).show().step(WRITE, "将 left 追加到结果 ans 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text, "left", left).lane("pattern", STRING, pattern).lane("need", HASH, need).lane("ans", RESULT, ans).scalar("left", left).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

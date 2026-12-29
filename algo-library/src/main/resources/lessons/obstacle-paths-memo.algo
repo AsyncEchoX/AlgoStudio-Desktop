@@ -1,0 +1,67 @@
+name=不同路径 II · 从终点反推记忆化搜索
+topics=动态规划
+scene=从终点向前追踪一条被障碍挡住的分支，区分返回零和返回一的两种终止条件。
+format=输入一行矩阵，行与行用分号分隔，每行的 0、1 用空格分隔。输出可达路径数。
+pre=从终点反向追问有哪些可达的前驱。碰到障碍或越界就返回零，到达畅通的起点才记一种方案。
+idea=从终点递归询问上方与左方分别有多少条路可以到达。越界和障碍返回零，起点返回一。
+proof=任一可行路径最后一步一定来自两个合法前驱之一。递归中坐标之和严格减小，缓存一次就能复用所有重合子问题。
+vars=i 和 j 定位当前格，up 与 left 代表两条来路，total 合并计数，memo 保存已求出的格子。
+invariant=任一可行路径最后一步一定来自两个合法前驱之一。
+time=O(mn)。每个可通行格最多展开一次。
+space=O(mn)。备忘表与路径栈。
+boundary=矩阵行列均为 1 至 10，每格只能是 0 或 1。若起点或终点被阻挡，路径总数为零。
+mistakes=障碍判断要先于起点判断。零条路径也是有效的计算结果，要与未计算的状态区分。
+pitch=我按进入终点的最后一步把路径分开。障碍和越界没有走法，可通行的起点恰有一种初始走法。缓存后每个可达格最多求解一次。
+template=public int uniquePathsWithObstacles(int[][] grid) {\n    int[][] memo = new int[grid.length][grid[0].length];\n    for (int i = 0; i < grid.length; ++i) {\n        Arrays.fill(memo[i], -1);\n    }\n    int total = ways(grid, grid.length - 1, grid[0].length - 1, memo);\n    return total;\n}\n\nprivate int ways(int[][] grid, int i, int j, int[][] memo) {\n    if (i < 0 || j < 0 || grid[i][j] == 1) {\n        return 0;\n    }\n    if (i == 0 && j == 0) {\n        return 1;\n    }\n    if (memo[i][j] >= 0) {\n        return memo[i][j];\n    }\n    int up = ways(grid, i - 1, j, memo);\n    int left = ways(grid, i, j - 1, memo);\n    memo[i][j] = up + left;\n    return memo[i][j];\n}
+lc=63
+slug=unique-paths-ii
+difficulty=2
+case=0 0 0;0 1 0;0 0 0 => 2
+case=0 1;0 0 => 1
+case=1 => 0
+case=0 => 1
+case=0 0;0 1 => 0
+case=1 0;0 0 => 0
+run=int[][] grid = in.grid(); in.check(1 <= grid.length && grid.length <= 10, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 10, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(0 <= cell && cell <= 1, "请检查矩阵中的值。");     } } return s.uniquePathsWithObstacles(grid);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int uniquePathsWithObstacles(int[][] grid) { // 从终点反推记忆化搜索。从终点递归询问上方与左方分别有多少条路可以到达。越界和障碍返回零，起点返回一。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "从终点反推记忆化搜索。从终点递归询问上方与左方分别有多少条路可以到达。越界和障碍返回零，起点返回一。");
+        int[][] memo = new int[grid.length][grid[0].length]; // 为 memo 建立 grid 的长度个位置，每个位置单独初始化。
+        //> __view.begin("memo").grid("grid", grid).grid("memo", memo).show().step(UPDATE_VARIABLE, "为 memo 建立 grid 的长度个位置，每个位置单独初始化。");
+        for (int i = 0; i < grid.length; ++i) { // 让 i 从 0 开始，按顺序访问 grid 的每个位置。
+        //> __view.begin("").grid("grid", grid).grid("memo", memo).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 grid 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            Arrays.fill(memo[i], -1); // 统一设置 memo 的起始值。
+            //> __view.begin("memo").grid("grid", grid).grid("memo", memo).scalar("i", i).show().step(WRITE, "统一设置 memo 的起始值。");
+        }
+        int total = ways(grid, grid.length - 1, grid[0].length - 1, memo); // 调用 ways，把本次返回值存到 total，供后面的步骤使用。
+        //> __view.begin("total").grid("grid", grid).grid("memo", memo).scalar("total", total).show().step(UPDATE_VARIABLE, "调用 ways，把本次返回值存到 total，供后面的步骤使用。" + "  " + "total = " + TraceBuilder.print(total));
+        //< __view.begin("").grid("grid", grid).grid("memo", memo).scalar("total", total).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }
+
+    private int ways(int[][] grid, int i, int j, int[][] memo) { // 调用 ways，这一层使用独立的参数 grid, i, j, memo。
+        //< t.tree().enter("ways", String.valueOf(i) + ", " + String.valueOf(j)); __view.begin("").grid("grid", grid).scalar("i", i).scalar("j", j).grid("memo", memo).show().step(ENTER_FUNCTION, "处理 ways 对应的子问题。"); __view.begin("").grid("grid", grid, i, j).scalar("i", i).scalar("j", j).grid("memo", memo).show().quiz("当前条件成立吗？（是/否）", i < 0 || j < 0 || grid[i][j] == 1, "若 i < 0 或 j < 0 或 grid[i][j] 等于 1，则返回 0。").step(COMPARE, "若 i < 0 或 j < 0 或 grid[i][j] 等于 1，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(i < 0 || j < 0 || grid[i][j] == 1));
+        if (i < 0 || j < 0 || grid[i][j] == 1) { // 若 i < 0 或 j < 0 或 grid[i][j] 等于 1，则返回 0。
+            //< __view.begin("").grid("grid", grid).scalar("i", i).scalar("j", j).grid("memo", memo).show().leave(0).step(RETURN_FUNCTION, "i < 0 或 j < 0 或 grid[i][j] 等于 1，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // i < 0 或 j < 0 或 grid[i][j] 等于 1，直接返回 0，不再执行后面的步骤。
+        }
+        //< __view.begin("").grid("grid", grid).scalar("i", i).scalar("j", j).grid("memo", memo).show().quiz("当前条件成立吗？（是/否）", i == 0 && j == 0, "若 i 等于 0 且 j 等于 0，则返回 1。").step(COMPARE, "若 i 等于 0 且 j 等于 0，则返回 1。" + "  " + "条件 = " + TraceBuilder.print(i == 0 && j == 0));
+        if (i == 0 && j == 0) { // 若 i 等于 0 且 j 等于 0，则返回 1。
+            //< __view.begin("").grid("grid", grid).scalar("i", i).scalar("j", j).grid("memo", memo).show().leave(1).step(RETURN_FUNCTION, "i 等于 0 且 j 等于 0，直接返回 1，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(1));
+            return 1; // i 等于 0 且 j 等于 0，直接返回 1，不再执行后面的步骤。
+        }
+        //< __view.begin("").grid("grid", grid).scalar("i", i).scalar("j", j).grid("memo", memo, i, j).show().quiz("当前条件成立吗？（是/否）", memo[i][j] >= 0, "若 memo[i][j] ≥ 0，则返回 memo[i][j]。").step(COMPARE, "若 memo[i][j] ≥ 0，则返回 memo[i][j]。" + "  " + "条件 = " + TraceBuilder.print(memo[i][j] >= 0));
+        if (memo[i][j] >= 0) { // 若 memo[i][j] ≥ 0，则返回 memo[i][j]。
+            //< __view.begin("").grid("grid", grid).scalar("i", i).scalar("j", j).grid("memo", memo, i, j).show().leave(memo[i][j]).step(RETURN_FUNCTION, "这个状态已经求过，直接返回 memo[i][j]，不再展开递归。" + "  " + "返回值 = " + TraceBuilder.print(memo[i][j]));
+            return memo[i][j]; // 这个状态已经求过，直接返回 memo[i][j]，不再展开递归。
+        }
+        int up = ways(grid, i - 1, j, memo); // 调用 ways，把本次返回值存到 up，供后面的步骤使用。
+        //> __view.begin("up").grid("grid", grid).scalar("i", i).scalar("j", j).grid("memo", memo).scalar("up", up).show().step(UPDATE_VARIABLE, "调用 ways，把本次返回值存到 up，供后面的步骤使用。" + "  " + "up = " + TraceBuilder.print(up));
+        int left = ways(grid, i, j - 1, memo); // 调用 ways，把本次返回值存到 left，供后面的步骤使用。
+        //> __view.begin("left").grid("grid", grid).scalar("i", i).scalar("j", j).grid("memo", memo).scalar("up", up).scalar("left", left).show().step(MOVE_POINTER, "调用 ways，把本次返回值存到 left，供后面的步骤使用。" + "  " + "left = " + TraceBuilder.print(left));
+        memo[i][j] = up + left; // 计算 up+left，将结果写回 memo[i][j]。
+        //> __view.begin("memo").grid("grid", grid).scalar("i", i).scalar("j", j).grid("memo", memo, i, j).scalar("up", up).scalar("left", left).show().quiz("这一步 memo[i][j] 会变成多少？", memo[i][j], "计算 up+left，将结果写回 memo[i][j]。").step(UPDATE_DP, "计算 up+left，将结果写回 memo[i][j]。" + "  " + "memo[i][j] = " + TraceBuilder.print(memo[i][j]));
+        //< __view.begin("").grid("grid", grid).scalar("i", i).scalar("j", j).grid("memo", memo, i, j).scalar("up", up).scalar("left", left).show().leave(memo[i][j]).step(RETURN_FUNCTION, "这个状态已经求过，直接返回 memo[i][j]，不再展开递归。" + "  " + "返回值 = " + TraceBuilder.print(memo[i][j]));
+        return memo[i][j]; // 这个状态已经求过，直接返回 memo[i][j]，不再展开递归。
+    }

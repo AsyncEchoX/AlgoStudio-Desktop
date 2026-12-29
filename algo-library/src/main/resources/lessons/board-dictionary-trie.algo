@@ -1,0 +1,125 @@
+name=单词搜索 II · 字典树共享前缀与回溯剪枝
+topics=进阶数据结构,递归与回溯,图论
+scene=在词典里加入两个共享前缀的词，观察找到短词以后还需要沿哪些分支继续搜索。
+format=首行用空格隔开网格的各行，每行内部字母连续，第二行用空格隔开单词。按词典输入次序返回所有命中的单词。
+pre=词典中的 eat 和 ear 共用前缀 ea。沿网格试出一个前缀后，如果字典树已经没有对应分支，就可以立即回退。
+idea=预先把词典放入字典树。网格上每走一个格子就沿树边前进，若不存在该前缀就停止。到达终点标记单词，子树中所有词都已命中时删除对应边。
+proof=每条继续搜索的路径都是词典里某个单词的前缀。临时占用格子保证单条路径不重复。只有自身终点已处理且再无子边时才剪去该分支，所以不会漏掉更长单词。
+vars=children 支持逐字检索前缀，ends 指向完成的单词，found 标记命中结果，board 在回溯时恢复已访问格。
+invariant=每条继续搜索的路径都是词典里某个单词的前缀。
+time=O(S+mn·3ᴸ)，S 为词典总长，L 为最长词长，前缀失配时提前终止。
+space=O(S+L)。字典树与深度优先调用栈。
+boundary=网格宽高 1 至 5，至多 8 个不同单词，长度 1 至 7，总长不超过 36，均为小写字母。空词典写 []，只沿四个正方向移动。
+mistakes=发现一个短词后仍要继续搜索共享前缀的长词。退出格子时必须还原字符，避免阻塞其他路径。
+pitch=我把所有单词放进字典树，共用一次网格搜索。前缀不存在就停止，单词结束时记录结果，仍有更长单词的分支要继续保留。
+template=public List<String> findWords(char[][] board, String[] words) {\n    List<Map<Character, Integer>> children = new ArrayList<>();\n    List<Integer> ends = new ArrayList<>();\n    children.add(new LinkedHashMap<>());\n    ends.add(-1);\n    for (int i = 0; i < words.length; ++i) {\n        int node = 0;\n        for (char ch : words[i].toCharArray()) {\n            if (!children.get(node).containsKey(ch)) {\n                children.get(node).put(ch, children.size());\n                children.add(new LinkedHashMap<>());\n                ends.add(-1);\n            }\n            node = children.get(node).get(ch);\n        }\n        ends.set(node, i);\n    }\n    boolean[] found = new boolean[words.length];\n    int[] dirs = new int[]{1, 0, -1, 0, 1};\n    for (int r = 0; r < board.length; ++r) {\n        for (int c = 0; c < board[0].length; ++c) {\n            if (children.get(0).containsKey(board[r][c])) {\n                visit(board, r, c, 0, children, ends, found, dirs);\n            }\n        }\n    }\n    List<String> result = new ArrayList<>();\n    for (int i = 0; i < words.length; ++i) {\n        if (found[i]) {\n            result.add(words[i]);\n        }\n    }\n    return result;\n}\n\nprivate void visit(char[][] board, int r, int c, int parent, List<Map<Character, Integer>> children, List<Integer> ends, boolean[] found, int[] dirs) {\n    char ch = board[r][c];\n    int node = children.get(parent).get(ch);\n    if (ends.get(node) >= 0) {\n        found[ends.get(node)] = true;\n        ends.set(node, -1);\n    }\n    board[r][c] = '*';\n    for (int d = 0; d < 4; ++d) {\n        int x = r + dirs[d];\n        int y = c + dirs[d + 1];\n        if ((0 <= x && x < board.length) && (0 <= y && y < board[0].length) && children.get(node).containsKey(board[x][y])) {\n            visit(board, x, y, node, children, ends, found, dirs);\n        }\n    }\n    board[r][c] = ch;\n    if (children.get(node).size() == 0) {\n        children.get(parent).remove(ch);\n    }\n    return;\n}
+lc=212
+slug=word-search-ii
+difficulty=3
+case=oaan etae ihkr iflv|oath pea eat rain => [oath, eat]
+case=ab cd|abcb => []
+case=aa aa|aa aaa aaaa aaaaa => [aa, aaa, aaaa]
+case=a|a aa => [a]
+case=ab cd|ac ab dc bad => [ac, ab, dc]
+case=abc def|[] => []
+case=abc bca cab|abc ab abcab bca => [abc, ab, abcab, bca]
+run=char[][] board = in.chars(); String[] words = in.words(); in.check((1 <= board.length && board.length <= 5) && (1 <= board[0].length && board[0].length <= 5), "网格宽高均为 1 至 5。"); for (char[] rowIn : board) {     for (char cIn : rowIn) {         in.check('a' <= cIn && cIn <= 'z', "网格仅限小写字母。");     } } in.check(words.length <= 8, "至多给出八个单词。"); Set<String> seenIn = new LinkedHashSet<>(); int totalIn = 0; for (String wordIn : words) {     totalIn += wordIn.length();     in.check((1 <= wordIn.length() && wordIn.length() <= 7) && totalIn <= 36 && !seenIn.contains(wordIn), "单词非空且不重复，每词最多七个字母，总长至多 36。");     seenIn.add(wordIn);     for (char chIn : wordIn.toCharArray()) {         in.check('a' <= chIn && chIn <= 'z', "单词只含小写字母。");     } } return s.findWords(board, words);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> findWords(char[][] board, String[] words) { // 字典树共享前缀与回溯剪枝。预先把词典放入字典树。网格上每走一个格子就沿树边前进，若不存在该前缀就停止。到达终点标记单词，子树中所有词都已命中时删除对应边。
+        //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words).show().quiz("开始时 board 有多少行？", board.length, "先从输入确认 board 的范围，首个下标为 0。").step(START, "字典树共享前缀与回溯剪枝。预先把词典放入字典树。网格上每走一个格子就沿树边前进，若不存在该前缀就停止。到达终点标记单词，子树中所有词都已命中时删除对应边。"); }
+        List<Map<Character, Integer>> children = new ArrayList<>(); // 建立空的 children，按加入顺序保存元素。
+        //> if (__view.branchEvent()) { __view.begin("children").grid("board", board).lane("words", ARRAY, words).lane("children", ARRAY, children).show().step(UPDATE_VARIABLE, "建立空的 children，按加入顺序保存元素。"); }
+        List<Integer> ends = new ArrayList<>(); // 建立空的 ends，按加入顺序保存元素。
+        //> if (__view.branchEvent()) { __view.begin("ends").grid("board", board).lane("words", ARRAY, words).lane("children", ARRAY, children).lane("ends", ARRAY, ends).show().step(UPDATE_VARIABLE, "建立空的 ends，按加入顺序保存元素。"); }
+        children.add(new LinkedHashMap<>()); // 把当前项追加到 children 的末尾。
+        //> if (__view.branchEvent()) { __view.begin("children").grid("board", board).lane("words", ARRAY, words).lane("children", ARRAY, children).lane("ends", ARRAY, ends).show().step(WRITE, "把当前项追加到 children 的末尾。"); }
+        ends.add(-1); // 把 -1 追加到 ends 的末尾。
+        //> if (__view.branchEvent()) { __view.begin("ends").grid("board", board).lane("words", ARRAY, words).lane("children", ARRAY, children).lane("ends", ARRAY, ends).show().step(WRITE, "把 -1 追加到 ends 的末尾。"); }
+        for (int i = 0; i < words.length; ++i) { // 让 i 从 0 开始，按顺序访问 words 的每个位置。
+        //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children).lane("ends", ARRAY, ends).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 words 的每个位置。" + "  " + "i = " + TraceBuilder.print(i)); }
+            int node = 0; // 令 node 取值 0。
+            //> if (__view.branchEvent()) { __view.begin("node").grid("board", board).lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children).lane("ends", ARRAY, ends).scalar("i", i).scalar("node", node).show().step(UPDATE_VARIABLE, "令 node 取值 0。" + "  " + "node = " + TraceBuilder.print(node)); }
+            for (char ch : words[i].toCharArray()) { // 依次读取 words[i] 中的元素，当前元素记为 ch。
+            //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children).lane("ends", ARRAY, ends).scalar("i", i).scalar("node", node).scalar("ch", ch).show().step(READ, "依次读取 words[i] 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch)); }
+                //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children, "node", node).lane("ends", ARRAY, ends).scalar("i", i).scalar("node", node).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", !children.get(node).containsKey(ch), "判断 children[node] 中没有 ch 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 children[node] 中没有 ch 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(!children.get(node).containsKey(ch))); }
+                if (!children.get(node).containsKey(ch)) { // 判断 children[node] 中没有 ch 是否成立，决定是否进入这个分支。
+                    children.get(node).put(ch, children.size()); // 用 children[node][ch] 记录 children 的长度，后面可直接判断是否越界。
+                    //> if (__view.branchEvent()) { __view.begin("children").grid("board", board).lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children, "node", node).lane("ends", ARRAY, ends).scalar("i", i).scalar("node", node).scalar("ch", ch).show().quiz("这一步 children[node][ch] 会变成多少？", children.get(node).get(ch), "用 children[node][ch] 记录 children 的长度，后面可直接判断是否越界。").step(WRITE, "用 children[node][ch] 记录 children 的长度，后面可直接判断是否越界。" + "  " + "children[node][ch] = " + TraceBuilder.print(children.get(node).get(ch))); }
+                    children.add(new LinkedHashMap<>()); // 把当前项追加到 children 的末尾。
+                    //> if (__view.branchEvent()) { __view.begin("children").grid("board", board).lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children).lane("ends", ARRAY, ends).scalar("i", i).scalar("node", node).scalar("ch", ch).show().step(WRITE, "把当前项追加到 children 的末尾。"); }
+                    ends.add(-1); // 把 -1 追加到 ends 的末尾。
+                    //> if (__view.branchEvent()) { __view.begin("ends").grid("board", board).lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children).lane("ends", ARRAY, ends).scalar("i", i).scalar("node", node).scalar("ch", ch).show().step(WRITE, "把 -1 追加到 ends 的末尾。"); }
+                }
+                node = children.get(node).get(ch); // 读取 children[node][ch]，把这个位置的值保存到 node。
+                //> if (__view.branchEvent()) { __view.begin("node").grid("board", board).lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children, "node", node).lane("ends", ARRAY, ends).scalar("i", i).scalar("node", node).scalar("ch", ch).show().quiz("这一步 node 的值是多少？", node, "读取 children[node][ch]，把这个位置的值保存到 node。").step(UPDATE_VARIABLE, "读取 children[node][ch]，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node)); }
+            }
+            ends.set(node, i); // 将 i 写入 ends[node]，只改动这个位置。
+            //> if (__view.branchEvent()) { __view.begin("ends").grid("board", board).lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children).lane("ends", ARRAY, ends, "node", node).scalar("i", i).scalar("node", node).show().quiz("这一步 ends[node] 会变成多少？", ends.get(node), "将 i 写入 ends[node]，只改动这个位置。").step(WRITE, "将 i 写入 ends[node]，只改动这个位置。" + "  " + "ends[node] = " + TraceBuilder.print(ends.get(node))); }
+        }
+        boolean[] found = new boolean[words.length]; // 为 found 分配 words 的长度个位置，初值均为假。
+        //> if (__view.branchEvent()) { __view.begin("found").grid("board", board).lane("words", ARRAY, words).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("found", ARRAY, found).show().step(UPDATE_VARIABLE, "为 found 分配 words 的长度个位置，初值均为假。"); }
+        int[] dirs = new int[]{1, 0, -1, 0, 1}; // 准备 dirs，保存后续步骤需要的中间状态。
+        //> if (__view.branchEvent()) { __view.begin("dirs").grid("board", board).lane("words", ARRAY, words).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).show().step(UPDATE_VARIABLE, "准备 dirs，保存后续步骤需要的中间状态。"); }
+        for (int r = 0; r < board.length; ++r) { // 让 r 从 0 开始，按顺序访问 board 的每个位置。
+        //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words, "r", r).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("r", r).show().step(READ, "让 r 从 0 开始，按顺序访问 board 的每个位置。" + "  " + "r = " + TraceBuilder.print(r)); }
+            for (int c = 0; c < board[0].length; ++c) { // 让 c 从 0 开始，按顺序访问 board[0] 的每个位置。
+            //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words, "r", r).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("r", r).scalar("c", c).show().step(READ, "让 c 从 0 开始，按顺序访问 board[0] 的每个位置。" + "  " + "c = " + TraceBuilder.print(c)); }
+                //< if (__view.branchEvent()) { __view.begin("").grid("board", board, r, c).lane("words", ARRAY, words, "r", r).lane("children", ARRAY, children, "0", 0).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", children.get(0).containsKey(board[r][c]), "若 children[0] 中有 board[r][c]，则调用 visit 继续求解。").step(COMPARE, "若 children[0] 中有 board[r][c]，则调用 visit 继续求解。" + "  " + "条件 = " + TraceBuilder.print(children.get(0).containsKey(board[r][c]))); }
+                if (children.get(0).containsKey(board[r][c])) { // 若 children[0] 中有 board[r][c]，则调用 visit 继续求解。
+                    //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words, "r", r).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("r", r).scalar("c", c).show().step(VISIT_NODE, "进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。"); }
+                    visit(board, r, c, 0, children, ends, found, dirs); // 进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。
+                }
+            }
+        }
+        List<String> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> if (__view.branchEvent()) { __view.begin("result").grid("board", board).lane("words", ARRAY, words).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。"); }
+        for (int i = 0; i < words.length; ++i) { // 让 i 从 0 开始，按顺序访问 words 的每个位置。
+        //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).lane("result", RESULT, result).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 words 的每个位置。" + "  " + "i = " + TraceBuilder.print(i)); }
+            //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("found", ARRAY, found, "i", i).lane("dirs", ARRAY, dirs).lane("result", RESULT, result).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", found[i], "若 found[i] 为真，则把 words[i] 加入 result。").step(COMPARE, "若 found[i] 为真，则把 words[i] 加入 result。" + "  " + "条件 = " + TraceBuilder.print(found[i])); }
+            if (found[i]) { // 若 found[i] 为真，则把 words[i] 加入 result。
+                result.add(words[i]); // 将 words[i] 追加到结果 result 的末尾。
+                //> if (__view.branchEvent()) { __view.begin("result").grid("board", board).lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).lane("result", RESULT, result).scalar("i", i).show().step(WRITE, "将 words[i] 追加到结果 result 的末尾。"); }
+            }
+        }
+        //< __view.begin("").grid("board", board).lane("words", ARRAY, words).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。" + __view.branchNote());
+        return result; // 返回已经收集好的 result。
+    }
+
+    private void visit(char[][] board, int r, int c, int parent, List<Map<Character, Integer>> children, List<Integer> ends, boolean[] found, int[] dirs) { // 处理 visit 对应的子问题。
+        //< if (__view.branchStart()) { t.tree().enter("visit", String.valueOf(r) + ", " + String.valueOf(c) + ", " + String.valueOf(parent)); __view.begin("").grid("board", board).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "r", r).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).show().step(ENTER_FUNCTION, "处理 visit 对应的子问题。"); }
+        char ch = board[r][c]; // 读取 board[r][c]，把这个位置的值保存到 ch。
+        //> if (__view.branchEvent()) { __view.begin("ch").grid("board", board, r, c).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "r", r).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("ch", ch).show().step(UPDATE_VARIABLE, "读取 board[r][c]，把这个位置的值保存到 ch。" + "  " + "ch = " + TraceBuilder.print(ch)); }
+        int node = children.get(parent).get(ch); // 读取 children[parent][ch]，把这个位置的值保存到 node。
+        //> if (__view.branchEvent()) { __view.begin("node").grid("board", board).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "parent", parent, "r", r).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("ch", ch).scalar("node", node).show().quiz("这一步 node 的值是多少？", node, "读取 children[parent][ch]，把这个位置的值保存到 node。").step(UPDATE_VARIABLE, "读取 children[parent][ch]，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node)); }
+        //< if (__view.branchEvent()) { __view.begin("").grid("board", board).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "r", r).lane("ends", ARRAY, ends, "node", node).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("ch", ch).scalar("node", node).show().quiz("当前条件成立吗？（是/否）", ends.get(node) >= 0, "若 ends[node] ≥ 0，则把 found[ends[node]] 标记为真。").step(COMPARE, "若 ends[node] ≥ 0，则把 found[ends[node]] 标记为真。" + "  " + "条件 = " + TraceBuilder.print(ends.get(node) >= 0)); }
+        if (ends.get(node) >= 0) { // 若 ends[node] ≥ 0，则把 found[ends[node]] 标记为真。
+            found[ends.get(node)] = true; // 将真写入 found[ends[node]]，只改动这个位置。
+            //> if (__view.branchEvent()) { __view.begin("found").grid("board", board).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "r", r).lane("ends", ARRAY, ends, "node", node).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("ch", ch).scalar("node", node).show().quiz("更新后 found[ends[node]] 成立吗？（是/否）", found[ends.get(node)], "将真写入 found[ends[node]]，只改动这个位置。").step(WRITE, "将真写入 found[ends[node]]，只改动这个位置。" + "  " + "found[ends[node]] = " + TraceBuilder.print(found[ends.get(node)])); }
+            ends.set(node, -1); // 将 -1 写入 ends[node]，只改动这个位置。
+            //> if (__view.branchEvent()) { __view.begin("ends").grid("board", board).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "r", r).lane("ends", ARRAY, ends, "node", node).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("ch", ch).scalar("node", node).show().quiz("这一步 ends[node] 会变成多少？", ends.get(node), "将 -1 写入 ends[node]，只改动这个位置。").step(WRITE, "将 -1 写入 ends[node]，只改动这个位置。" + "  " + "ends[node] = " + TraceBuilder.print(ends.get(node))); }
+        }
+        board[r][c] = '*'; // 将 “*” 写入 board[r][c]，只改动这个位置。
+        //> if (__view.branchEvent()) { __view.begin("board").grid("board", board, r, c).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "r", r).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("ch", ch).scalar("node", node).show().step(WRITE, "将 “*” 写入 board[r][c]，只改动这个位置。" + "  " + "board[r][c] = " + TraceBuilder.print(board[r][c])); }
+        for (int d = 0; d < 4; ++d) { // d 从 0 开始逐一递增，取值范围是 [0, 4)。
+        //> if (__view.branchEvent()) { __view.begin("").grid("board", board).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "r", r).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("ch", ch).scalar("node", node).scalar("d", d).show().step(READ, "d 从 0 开始逐一递增，取值范围是 [0, 4)。" + "  " + "d = " + TraceBuilder.print(d)); }
+            int x = r + dirs[d]; // 用 r+dirs[d] 计算新的 x。
+            //> if (__view.branchEvent()) { __view.begin("x").grid("board", board).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "r", r).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs, "d", d).scalar("ch", ch).scalar("node", node).scalar("d", d).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "用 r+dirs[d] 计算新的 x。").step(UPDATE_VARIABLE, "用 r+dirs[d] 计算新的 x。" + "  " + "x = " + TraceBuilder.print(x)); }
+            int y = c + dirs[d + 1]; // 用 c+dirs[d+1] 计算新的 y。
+            //> if (__view.branchEvent()) { __view.begin("y").grid("board", board).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "r", r).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs, "d + 1", d + 1).scalar("ch", ch).scalar("node", node).scalar("d", d).scalar("x", x).scalar("y", y).show().quiz("这一步 y 的值是多少？", y, "用 c+dirs[d+1] 计算新的 y。").step(UPDATE_VARIABLE, "用 c+dirs[d+1] 计算新的 y。" + "  " + "y = " + TraceBuilder.print(y)); }
+            //< if (__view.branchEvent()) { __view.begin("").grid("board", board, x, y).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "node", node, "r", r).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("ch", ch).scalar("node", node).scalar("d", d).scalar("x", x).scalar("y", y).show().quiz("当前条件成立吗？（是/否）", (0 <= x && x < board.length) && (0 <= y && y < board[0].length) && children.get(node).containsKey(board[x][y]), "条件成立时，调用 visit 继续求解。").step(COMPARE, "条件成立时，调用 visit 继续求解。" + "  " + "条件 = " + TraceBuilder.print((0 <= x && x < board.length) && (0 <= y && y < board[0].length) && children.get(node).containsKey(board[x][y]))); }
+            if ((0 <= x && x < board.length) && (0 <= y && y < board[0].length) && children.get(node).containsKey(board[x][y])) { // 条件成立时，调用 visit 继续求解。
+                //< if (__view.branchEvent()) { __view.begin("").grid("board", board).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "r", r).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("ch", ch).scalar("node", node).scalar("d", d).scalar("x", x).scalar("y", y).show().step(VISIT_NODE, "进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。"); }
+                visit(board, x, y, node, children, ends, found, dirs); // 进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。
+            }
+        }
+        board[r][c] = ch; // 将 ch 写入 board[r][c]，只改动这个位置。
+        //> if (__view.branchEvent()) { __view.begin("board").grid("board", board, r, c).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "r", r).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("ch", ch).scalar("node", node).show().step(WRITE, "将 ch 写入 board[r][c]，只改动这个位置。" + "  " + "board[r][c] = " + TraceBuilder.print(board[r][c])); }
+        //< if (__view.branchEvent()) { __view.begin("").grid("board", board).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "node", node, "r", r).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("ch", ch).scalar("node", node).show().quiz("当前条件成立吗？（是/否）", children.get(node).size() == 0, "若 children[node] 为空，则移除 children[parent] 的末项。").step(COMPARE, "若 children[node] 为空，则移除 children[parent] 的末项。" + "  " + "条件 = " + TraceBuilder.print(children.get(node).size() == 0)); }
+        if (children.get(node).size() == 0) { // 若 children[node] 为空，则移除 children[parent] 的末项。
+            children.get(parent).remove(ch); // 从 children 删除本轮处理的项。
+            //> if (__view.branchEvent()) { __view.begin("children").grid("board", board).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "parent", parent, "r", r).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("ch", ch).scalar("node", node).show().step(DELETE, "从 children 删除本轮处理的项。"); }
+        }
+        //< if (__view.branchEnd()) { __view.begin("").grid("board", board).scalar("r", r).scalar("c", c).scalar("parent", parent).lane("children", ARRAY, children, "r", r).lane("ends", ARRAY, ends).lane("found", ARRAY, found).lane("dirs", ARRAY, dirs).scalar("ch", ch).scalar("node", node).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。" + __view.branchNote()); }
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

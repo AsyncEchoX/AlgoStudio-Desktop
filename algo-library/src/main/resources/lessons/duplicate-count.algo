@@ -1,0 +1,58 @@
+name=寻找重复数 · 值域计数二分
+topics=技巧,数组与双指针
+scene=选择一个重复次数超过两次的值，观察每轮计数与中点的差如何改变查找范围。
+format=输入一行 n+1 个整数，每个数都在 [1,n]，恰好一个数重复出现，允许该数出现两次以上。输出重复的值。图中节点为下标，边 i → nums[i] 表示下一步。
+pre=若值 1 到 3 一共出现了四次，其中必有重复。二分值域时，每轮只需比较元素个数和可用的取值个数。
+idea=检查不超过中点的数有多少个。如果计数超过中点，就在左半值域继续寻找。
+proof=只有一个值可以重复。当中点小于它时前半段最多有 mid 个数，否则右半段最多装下 n−mid 个数，左边必然超额。
+vars=left 与 right 限定重复值的候选范围，mid 划分值域，count 统计不大于分界值的元素数。
+invariant=只有一个值可以重复。
+time=O(n log n)。每轮计数扫描一遍。
+space=O(1)。不需要修改输入。
+boundary=一行输入 2～128 个整数。每个数至少为 1，至多为数组长度减 1。重复的数可以出现两次以上，其余数至多出现一次。
+mistakes=二分的是值域 1 到 n，不是原数组的下标顺序。
+pitch=我对数值范围二分。若不超过某个值的元素个数比可用数值还多，重复项一定在这部分。这样可以保持原数组不变。
+template=public int findDuplicate(int[] nums) {\n    int left = 1;\n    int right = nums.length - 1;\n    while (left < right) {\n        int mid = (left + right) / 2;\n        int count = 0;\n        for (int num : nums) {\n            if (num <= mid) {\n                count += 1;\n            }\n        }\n        if (count > mid) {\n            right = mid;\n        } else {\n            left = mid + 1;\n        }\n    }\n    return left;\n}
+lc=287
+slug=find-the-duplicate-number
+difficulty=2
+case=1 3 4 2 2 => 2
+case=3 1 3 4 2 => 3
+case=3 3 3 3 3 => 3
+case=1 1 => 1
+case=2 5 1 1 4 3 => 1
+run=int[] nums = in.ints(); in.check(nums.length >= 2, "至少需要两个数。"); return s.findDuplicate(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findDuplicate(int[] nums) { // 值域计数二分。检查不超过中点的数有多少个。如果计数超过中点，就在左半值域继续寻找。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "值域计数二分。检查不超过中点的数有多少个。如果计数超过中点，就在左半值域继续寻找。");
+        int left = 1; // 令 left 取值 1。
+        //> __view.begin("left").lane("nums", ARRAY, nums, "left", left).scalar("left", left).show().step(MOVE_POINTER, "令 left 取值 1。" + "  " + "left = " + TraceBuilder.print(left));
+        int right = nums.length - 1; // 用 nums 的长度-1 计算新的 right。
+        //> __view.begin("right").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "用 nums 的长度-1 计算新的 right。" + "  " + "right = " + TraceBuilder.print(right));
+        while (left < right) { // 只要 left < right，就计算新的中点，进一步缩小查找范围。
+        //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).show().step(ENTER_LOOP, "只要 left < right，就计算新的中点，进一步缩小查找范围。");
+            int mid = (left + right) / 2; // 将 left+right 整除 2 得到中点 mid。
+            //> __view.begin("mid").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 left+right 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 left+right 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+            int count = 0; // 将 count 置为 0，从这个基准开始统计。
+            //> __view.begin("count").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("count", count).show().step(UPDATE_VARIABLE, "将 count 置为 0，从这个基准开始统计。" + "  " + "count = " + TraceBuilder.print(count));
+            for (int num : nums) { // 依次读取 nums 中的元素，当前元素记为 num。
+            //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("count", count).scalar("num", num).show().step(READ, "依次读取 nums 中的元素，当前元素记为 num。" + "  " + "num = " + TraceBuilder.print(num));
+                //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("count", count).scalar("num", num).show().quiz("当前条件成立吗？（是/否）", num <= mid, "若 num ≤ mid，则把 1 加到 count。").step(COMPARE, "若 num ≤ mid，则把 1 加到 count。" + "  " + "条件 = " + TraceBuilder.print(num <= mid));
+                if (num <= mid) { // 若 num ≤ mid，则把 1 加到 count。
+                    count += 1; // 把 count 的计数加 1。
+                    //> __view.begin("count").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("count", count).scalar("num", num).show().quiz("这一步 count 的值是多少？", count, "把 count 的计数加 1。").step(UPDATE_VARIABLE, "把 count 的计数加 1。" + "  " + "count = " + TraceBuilder.print(count));
+                }
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("count", count).show().quiz("当前条件成立吗？（是/否）", count > mid, "前半个值域的数量超出容纳上限。").step(COMPARE, "前半个值域的数量超出容纳上限。" + "  " + "条件 = " + TraceBuilder.print(count > mid));
+            if (count > mid) { // 前半个值域的数量超出容纳上限。
+                right = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                //> __view.begin("right").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("count", count).show().step(MOVE_POINTER, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "right = " + TraceBuilder.print(right));
+            } else { // 条件不成立，处理另一种情况。
+                left = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                //> __view.begin("left").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("count", count).show().step(MOVE_POINTER, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "left = " + TraceBuilder.print(left));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("left", left).scalar("right", right).show().step(RETURN_FUNCTION, "查找范围已经收缩完成，返回最后定位到的 left。" + "  " + "返回值 = " + TraceBuilder.print(left));
+        return left; // 查找范围已经收缩完成，返回最后定位到的 left。
+    }

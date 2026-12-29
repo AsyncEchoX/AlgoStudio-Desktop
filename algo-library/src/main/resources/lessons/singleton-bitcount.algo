@@ -1,0 +1,56 @@
+name=只出现一次的数字 II · 逐位统计对三取余
+topics=技巧
+scene=让只出现一次的数字为负数，检查最高位的计数余数怎样影响最后的符号。
+format=输入一行整数，输出唯一没有重复的值。
+pre=重复三次的数字在每一位上都贡献零次或三次。逐位统计后取余就能还原单次值，符号位也参与计算。
+idea=把每个数看作三十二位补码，逐位数一，再对三取余。最后单独给最高位赋予负权重。
+proof=重复三次的数在任意一位都贡献三的倍数，余数只能来自那个唯一值。按补码权重求和可直接还原负数。
+vars=bit 选中待统计的位，count 对该位的一求和，weight 将余数还原到对应位值并计入 answer。
+invariant=重复三次的数在任意一位都贡献三的倍数，余数只能来自那个唯一值。
+time=O(32n)。每位都扫描一次数组。
+space=O(1)。每次只统计一个二进制位。
+boundary=输入 1 至 64 个 32 位有符号整数，除了唯一值之外的每个数都必须正好出现三次。
+mistakes=最高位在有符号结果中的权重为负，不能按普通正权累加。先用宽整数再转换更安全。
+pitch=我把每个数看作固定宽度的补码。逐位相加再对三取余，就能去掉三次重复项，重建结果时最高位按负权处理。
+template=public int singleNumber(int[] nums) {\n    long answer = (long) 0;\n    for (int bit = 0; bit < 32; ++bit) {\n        int count = 0;\n        for (int x : nums) {\n            count += x >> bit & 1;\n        }\n        if (count % 3 == 1) {\n            long weight = (long) 1 << bit;\n            if (bit == 31) {\n                answer -= weight;\n            } else {\n                answer += weight;\n            }\n        }\n    }\n    return (int) answer;\n}
+lc=137
+slug=single-number-ii
+difficulty=2
+case=2 2 3 2 => 3
+case=0 1 0 1 0 1 99 => 99
+case=-5 => -5
+case=-1 -1 -1 -2147483648 => -2147483648
+case=-7 2 -7 -7 => 2
+run=int[] nums = in.ints(); in.check(1 <= nums.length && nums.length <= 64, "nums 长度应在 1 到 64 之间。"); for (int item : nums) {     in.check(-2147483648L <= item && item <= 2147483647, "nums 每个值应在 -2147483648 至 2147483647 之间。"); } Map<Integer, Integer> counts = new LinkedHashMap<>(); for (int num : nums) {     counts.put(num, counts.getOrDefault(num, 0) + 1); } int one = 0; for (int num : nums) {     in.check(counts.get(num) == 1 || counts.get(num) == 3, "只允许出现一次或三次。");     if (counts.get(num) == 1) {         one += 1;     } } in.check(one == 1, "需要恰好一个数字只出现一次。"); return s.singleNumber(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int singleNumber(int[] nums) { // 逐位统计对三取余。把每个数看作三十二位补码，逐位数一，再对三取余。最后单独给最高位赋予负权重。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "逐位统计对三取余。把每个数看作三十二位补码，逐位数一，再对三取余。最后单独给最高位赋予负权重。");
+        long answer = (long) 0; // 将 answer 置为 0，从这个基准开始统计。
+        //> __view.begin("answer").lane("nums", ARRAY, nums).scalar("answer", answer).show().quiz("这一步 answer 的值是多少？", answer, "将 answer 置为 0，从这个基准开始统计。").step(UPDATE_VARIABLE, "将 answer 置为 0，从这个基准开始统计。" + "  " + "answer = " + TraceBuilder.print(answer));
+        for (int bit = 0; bit < 32; ++bit) { // bit 从 0 开始逐一递增，取值范围是 [0, 32)。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("answer", answer).scalar("bit", bit).show().step(READ, "bit 从 0 开始逐一递增，取值范围是 [0, 32)。" + "  " + "bit = " + TraceBuilder.print(bit));
+            int count = 0; // 将 count 置为 0，从这个基准开始统计。
+            //> __view.begin("count").lane("nums", ARRAY, nums).scalar("answer", answer).scalar("bit", bit).scalar("count", count).show().step(UPDATE_VARIABLE, "将 count 置为 0，从这个基准开始统计。" + "  " + "count = " + TraceBuilder.print(count));
+            for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+            //> __view.begin("").lane("nums", ARRAY, nums).scalar("answer", answer).scalar("bit", bit).scalar("count", count).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+                count += x >> bit & 1; // 把本轮的 x 右移 bit & 1 累加到 count，保留之前的贡献。
+                //> __view.begin("count").lane("nums", ARRAY, nums).scalar("answer", answer).scalar("bit", bit).scalar("count", count).scalar("x", x).show().quiz("这一步 count 的值是多少？", count, "把本轮的 x 右移 bit & 1 累加到 count，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 x 右移 bit & 1 累加到 count，保留之前的贡献。" + "  " + "count = " + TraceBuilder.print(count));
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("answer", answer).scalar("bit", bit).scalar("count", count).show().quiz("当前条件成立吗？（是/否）", count % 3 == 1, "若 count mod 3 等于 1，则令 weight = 1 左移 bit。").step(COMPARE, "若 count mod 3 等于 1，则令 weight = 1 左移 bit。" + "  " + "条件 = " + TraceBuilder.print(count % 3 == 1));
+            if (count % 3 == 1) { // 若 count mod 3 等于 1，则令 weight = 1 左移 bit。
+                long weight = (long) 1 << bit; // 将 1 左移 bit 位，得到只有这一位为 1 的掩码 weight。
+                //> __view.begin("weight").lane("nums", ARRAY, nums).scalar("answer", answer).scalar("bit", bit).scalar("count", count).scalar("weight", weight).show().quiz("这一步 weight 的值是多少？", weight, "将 1 左移 bit 位，得到只有这一位为 1 的掩码 weight。").step(UPDATE_VARIABLE, "将 1 左移 bit 位，得到只有这一位为 1 的掩码 weight。" + "  " + "weight = " + TraceBuilder.print(weight));
+                //< __view.begin("").lane("nums", ARRAY, nums).scalar("answer", answer).scalar("bit", bit).scalar("count", count).scalar("weight", weight).show().quiz("当前条件成立吗？（是/否）", bit == 31, "若 bit 等于 31，则从 answer 中减去 weight。").step(COMPARE, "若 bit 等于 31，则从 answer 中减去 weight。" + "  " + "条件 = " + TraceBuilder.print(bit == 31));
+                if (bit == 31) { // 若 bit 等于 31，则从 answer 中减去 weight。
+                    answer -= weight; // 从 answer 中减去 weight。
+                    //> __view.begin("answer").lane("nums", ARRAY, nums).scalar("answer", answer).scalar("bit", bit).scalar("count", count).scalar("weight", weight).show().quiz("这一步 answer 的值是多少？", answer, "从 answer 中减去 weight。").step(UPDATE_VARIABLE, "从 answer 中减去 weight。" + "  " + "answer = " + TraceBuilder.print(answer));
+                } else { // 条件不成立，处理另一种情况。
+                    answer += weight; // 把本轮的 weight 累加到 answer，保留之前的贡献。
+                    //> __view.begin("answer").lane("nums", ARRAY, nums).scalar("answer", answer).scalar("bit", bit).scalar("count", count).scalar("weight", weight).show().quiz("这一步 answer 的值是多少？", answer, "把本轮的 weight 累加到 answer，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 weight 累加到 answer，保留之前的贡献。" + "  " + "answer = " + TraceBuilder.print(answer));
+                }
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("answer", answer).show().step(RETURN_FUNCTION, "返回计算完成的 answer。" + "  " + "返回值 = " + TraceBuilder.print((int) answer));
+        return (int) answer; // 返回计算完成的 answer。
+    }

@@ -1,0 +1,76 @@
+name=填充每个节点的下一个右侧节点指针 II · 固定层宽的广度遍历
+topics=二叉树
+scene=记录开始处理某层时的队列长度，检查这一层的尾节点为什么不会连向下一层的首节点。
+format=层序输入一棵二叉树，缺位写 null。按层输出各个节点的值，用 # 表示本层结束。程序同时校验 next 指向的节点身份。
+pre=在一轮开始时先记住队列长度。这一层最后一个节点的右侧指针应为空，即使队列里已经存有下一层节点。
+idea=在每层开始时记下队列长度，再依次取出这些节点。用前一个节点的 next 连向刚取出的节点，孩子放到队尾等待下一层。
+proof=由于孩子只进队尾，固定取出的这一段恰好是同一层。层首重置前驱，就不会出现跨层连接。
+vars=size 在每层开始时固定队列宽度，cur 依次出队，prev 只在当前层内记住前一个节点。
+invariant=由于孩子只进队尾，固定取出的这一段恰好是同一层。
+time=O(n)。每个非空节点进入队列一次。
+space=O(w)。队列长度与树的最大宽度同阶。
+boundary=至多输入 63 个层序位置。节点值可以重复，空树写 []。只填充 next，保留原左右孩子和节点值。
+mistakes=不能用变化中的队列总长度作当前层的循环上限，否则正在加入的孩子会被过早连进来。
+pitch=我把一轮开始时的队列长度固定下来，只在这一轮内连接相邻节点，下一轮重新开始记录前驱。缺少左右孩子都不影响同层顺序。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right, next;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode connect(TreeNode root) {\n    Deque<TreeNode> queue = new ArrayDeque<>();\n    if (root != null) {\n        queue.add(root);\n    }\n    while (queue.size() > 0) {\n        int size = queue.size();\n        TreeNode prev = null;\n        for (int i = 0; i < size; ++i) {\n            TreeNode cur = queue.getFirst();\n            queue.removeFirst();\n            if (prev != null) {\n                prev.next = cur;\n            }\n            prev = cur;\n            if (cur.left != null) {\n                queue.add(cur.left);\n            }\n            if (cur.right != null) {\n                queue.add(cur.right);\n            }\n        }\n    }\n    return root;\n}
+lc=117
+slug=populating-next-right-pointers-in-each-node-ii
+difficulty=2
+case=1 2 3 4 5 null 7 => [1, #, 2, 3, #, 4, 5, 7, #]
+case=[] => []
+case=9 => [9, #]
+case=1 null 2 3 => [1, #, 2, #, 3, #]
+case=1 1 1 2 null null 2 => [1, #, 1, 1, #, 2, 2, #]
+case=1 2 3 null 4 5 6 => [1, #, 2, 3, #, 4, 5, 6, #]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); var treeResult=s.connect(root); List<String> result=new ArrayList<>(); Deque<Solution.TreeNode> pendingNodes=new ArrayDeque<>(); if (treeResult!=null) pendingNodes.add(treeResult); while (!pendingNodes.isEmpty()) {     int count=pendingNodes.size();     for (int j=0;j<count;j++) {         var u=pendingNodes.remove();         in.check(u.next==(j+1==count?null:pendingNodes.peek()),"同层指针指向有误。");         result.add(String.valueOf(u.val));         if (u.left!=null) pendingNodes.add(u.left);         if (u.right!=null) pendingNodes.add(u.right);     }     result.add("#"); } return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right, next; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode connect(TreeNode root) { // 固定层宽的广度遍历。在每层开始时记下队列长度，再依次取出这些节点。用前一个节点的 next 连向刚取出的节点，孩子放到队尾等待下一层。
+        //< __view.begin("").node("root", root).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(START, "固定层宽的广度遍历。在每层开始时记下队列长度，再依次取出这些节点。用前一个节点的 next 连向刚取出的节点，孩子放到队尾等待下一层。");
+        Deque<TreeNode> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        //< __view.begin("").node("root", root).lane("queue", QUEUE, queue).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().quiz("当前条件成立吗？（是/否）", root != null, "若 root 非空，则把 root 加入 queue。").step(COMPARE, "若 root 非空，则把 root 加入 queue。" + "  " + "条件 = " + TraceBuilder.print(root != null));
+        if (root != null) { // 若 root 非空，则把 root 加入 queue。
+            queue.add(root); // 把 root 放到 queue 队尾，等待后续处理。
+            //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(WRITE, "把 root 放到 queue 队尾，等待后续处理。");
+        }
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).lane("queue", QUEUE, queue).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+            int size = queue.size(); // 先记下当前队列长度 size，这一轮只处理这批元素。
+            //> __view.begin("size").node("root", root).lane("queue", QUEUE, queue).scalar("size", size).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().quiz("这一步 size 的值是多少？", size, "先记下当前队列长度 size，这一轮只处理这批元素。").step(UPDATE_VARIABLE, "先记下当前队列长度 size，这一轮只处理这批元素。" + "  " + "size = " + TraceBuilder.print(size));
+            TreeNode prev = null; // 先让 prev 指向空，随后再连接到实际节点。
+            //> __view.begin("prev").node("root", root).lane("queue", QUEUE, queue).scalar("size", size).node("prev", prev).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(VISIT_NODE, "先让 prev 指向空，随后再连接到实际节点。");
+            for (int i = 0; i < size; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, size)。
+            //> __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("size", size).node("prev", prev).scalar("i", i).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, size)。" + "  " + "i = " + TraceBuilder.print(i));
+                TreeNode cur = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 cur。
+                //> __view.begin("cur").node("root", root).lane("queue", QUEUE, queue).scalar("size", size).node("prev", prev).scalar("i", i).node("cur", cur).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(VISIT_NODE, "读取 queue[0]，把这个位置的值保存到 cur。");
+                queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+                //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).scalar("size", size).node("prev", prev).scalar("i", i).node("cur", cur).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+                //< __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("size", size).node("prev", prev).scalar("i", i).node("cur", cur).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().quiz("当前条件成立吗？（是/否）", prev != null, "若前一个节点 prev 存在，把 cur 接到它后面。").step(COMPARE, "若前一个节点 prev 存在，把 cur 接到它后面。" + "  " + "条件 = " + TraceBuilder.print(prev != null));
+                if (prev != null) { // 若前一个节点 prev 存在，把 cur 接到它后面。
+                    prev.next = cur; // 将 prev 的后继指向 cur。
+                    //> __view.begin("prev").node("root", root).lane("queue", QUEUE, queue).scalar("size", size).node("prev", prev).scalar("i", i).node("cur", cur).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(UPDATE_EDGE, "将 prev 的后继指向 cur。");
+                }
+                prev = cur; // 将 cur 存入 prev。
+                //> __view.begin("prev").node("root", root).lane("queue", QUEUE, queue).scalar("size", size).node("prev", prev).scalar("i", i).node("cur", cur).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(VISIT_NODE, "将 cur 存入 prev。");
+                //< __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("size", size).node("prev", prev).scalar("i", i).node("cur", cur).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().quiz("当前条件成立吗？（是/否）", cur.left != null, "cur 存在左孩子时，将它加入 queue。").step(COMPARE, "cur 存在左孩子时，将它加入 queue。" + "  " + "条件 = " + TraceBuilder.print(cur.left != null));
+                if (cur.left != null) { // cur 存在左孩子时，将它加入 queue。
+                    queue.add(cur.left); // 让 cur 的左孩子进入队尾，等待处理。
+                    //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).scalar("size", size).node("prev", prev).scalar("i", i).node("cur", cur).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(WRITE, "让 cur 的左孩子进入队尾，等待处理。");
+                }
+                //< __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("size", size).node("prev", prev).scalar("i", i).node("cur", cur).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().quiz("当前条件成立吗？（是/否）", cur.right != null, "cur 存在右孩子时，将它加入 queue。").step(COMPARE, "cur 存在右孩子时，将它加入 queue。" + "  " + "条件 = " + TraceBuilder.print(cur.right != null));
+                if (cur.right != null) { // cur 存在右孩子时，将它加入 queue。
+                    queue.add(cur.right); // 让 cur 的右孩子进入队尾，等待处理。
+                    //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).scalar("size", size).node("prev", prev).scalar("i", i).node("cur", cur).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(WRITE, "让 cur 的右孩子进入队尾，等待处理。");
+                }
+            }
+        }
+        //< __view.begin("").node("root", root).lane("queue", QUEUE, queue).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(RETURN_FUNCTION, "返回 root 所指向的节点。");
+        return root; // 返回 root 所指向的节点。
+    }

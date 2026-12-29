@@ -1,0 +1,70 @@
+name=组合总和 II · 排序后同层跳重
+topics=递归与回溯
+scene=让两个相同候选数都出现在答案里，跟踪同层跳过与下一层选取的区别。
+format=第一行输入候选数组，第二行输入目标和。按字典序输出不重复的组合列表。
+pre=排序后的两个 1 在同一层做起点会产生重复分支。进入下一层后仍能使用第二个 1 凑成 2。
+idea=排序后从前往后选，在同一层只展开同值的第一个候选。选定后下层从下一下标开始。
+proof=跳过同层的相同数字只去掉了相同前缀的重复选择。下一层仍能使用其他副本，所以不会漏掉重复值组成的解。
+vars=path 保存已选项，remain 是与目标还差的和。start 限制下一层能用的起点，i 枚举本层候选。
+invariant=跳过同层的相同数字只去掉了相同前缀的重复选择。
+time=O(n·2ⁿ)。最坏检查所有子集并复制可行答案。
+space=O(n)。当前路径及递归栈。
+boundary=至多 10 个候选值，取值 1 到 100，目标为 0 到 100。目标为零时只有空组合。
+mistakes=跳重条件是 i 大于本层起点，不能一律要求 i 大于零。
+pitch=我在排序后只跳过同一层的重复起点。选中一个数后，下一层仍能用后面的同值元素，这样既不重复输出也不会漏掉需要两份的组合。
+template=public List<List<Integer>> combinationSum2(int[] nums, int target) {\n    Arrays.sort(nums);\n    List<Integer> path = new ArrayList<>();\n    List<List<Integer>> ans = new ArrayList<>();\n    choose(nums, 0, target, path, ans);\n    return ans;\n}\n\nprivate void choose(int[] nums, int start, int remain, List<Integer> path, List<List<Integer>> ans) {\n    if (remain == 0) {\n        ans.add(new ArrayList<>(path));\n        return;\n    }\n    for (int i = start; i < nums.length; ++i) {\n        if (nums[i] > remain) {\n            break;\n        }\n        if (i > start && nums[i] == nums[i - 1]) {\n            continue;\n        }\n        path.add(nums[i]);\n        choose(nums, i + 1, remain - nums[i], path, ans);\n        path.removeLast();\n    }\n    return;\n}
+lc=40
+slug=combination-sum-ii
+difficulty=2
+case=10 1 2 7 6 1 5|8 => [[1, 1, 6], [1, 2, 5], [1, 7], [2, 6]]
+case=2 5 2 1 2|5 => [[1, 2, 2], [5]]
+case=1 1 1|2 => [[1, 1]]
+case=3|5 => []
+case=[]|0 => [[]]
+run=int[] nums = in.ints(); int target = in.num(); in.check(0 <= nums.length && nums.length <= 10, "nums 长度应在 0 到 10 之间。"); for (int item : nums) {     in.check(1 <= item && item <= 100, "nums 每个值应在 1 至 100 之间。"); } in.check(0 <= target && target <= 100, "target 取值为 0 至 100。"); return s.combinationSum2(nums, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> combinationSum2(int[] nums, int target) { // 排序后同层跳重。排序后从前往后选，在同一层只展开同值的第一个候选。选定后下层从下一下标开始。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "排序后同层跳重。排序后从前往后选，在同一层只展开同值的第一个候选。选定后下层从下一下标开始。");
+        Arrays.sort(nums); // 将 nums 排序，使后续步骤可以按序处理。
+        //> __view.begin("nums").lane("nums", ARRAY, nums).scalar("target", target).show().step(WRITE, "将 nums 排序，使后续步骤可以按序处理。");
+        List<Integer> path = new ArrayList<>(); // 从空路径出发，进入分支时加入选择，回退时再移除。
+        //> __view.begin("path").lane("nums", ARRAY, nums).scalar("target", target).lane("path", Kind.PATH, path).show().step(UPDATE_VARIABLE, "从空路径出发，进入分支时加入选择，回退时再移除。");
+        List<List<Integer>> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).scalar("target", target).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().step(VISIT_NODE, "进入下一层 choose，在新的参数下继续搜索，返回后再处理当前层。");
+        choose(nums, 0, target, path, ans); // 进入下一层 choose，在新的参数下继续搜索，返回后再处理当前层。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }
+
+    private void choose(int[] nums, int start, int remain, List<Integer> path, List<List<Integer>> ans) { // 调用 choose，这一层使用独立的参数 nums, start, remain, path, ans。
+        //< t.tree().enter("choose", String.valueOf(start) + ", " + String.valueOf(remain)); __view.begin("").lane("nums", ARRAY, nums, "start", start).scalar("start", start).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().step(ENTER_FUNCTION, "处理 choose 对应的子问题。"); __view.begin("").lane("nums", ARRAY, nums, "start", start).scalar("start", start).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().quiz("当前条件成立吗？（是/否）", remain == 0, "判断 remain 等于 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 remain 等于 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(remain == 0));
+        if (remain == 0) { // 判断 remain 等于 0 是否成立，决定是否进入这个分支。
+            ans.add(new ArrayList<>(path)); // 把当前项追加到 ans 的末尾。
+            //> __view.begin("ans").lane("nums", ARRAY, nums, "start", start).scalar("start", start).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().step(WRITE, "把当前项追加到 ans 的末尾。");
+            //< __view.begin("").lane("nums", ARRAY, nums, "start", start).scalar("start", start).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+            return; // 当前调用已处理完毕，返回上一层继续执行。
+        }
+        for (int i = start; i < nums.length; ++i) { // i 从 start 开始逐一递增，取值范围是 [start, nums 的长度)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "start", start, "i", i).scalar("start", start).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("i", i).show().step(READ, "i 从 start 开始逐一递增，取值范围是 [start, nums 的长度)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "start", start).scalar("start", start).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", nums[i] > remain, "若 nums[i] > remain，则结束当前循环。").step(COMPARE, "若 nums[i] > remain，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(nums[i] > remain));
+            if (nums[i] > remain) { // 若 nums[i] > remain，则结束当前循环。
+                //< __view.begin("").lane("nums", ARRAY, nums, "start", start, "i", i).scalar("start", start).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("i", i).show().step(PRUNE, "nums[i] > remain，结束最内层循环。");
+                break; // nums[i] > remain，结束最内层循环。
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "i - 1", i - 1, "start", start).scalar("start", start).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", i > start && nums[i] == nums[i - 1], "同层不重复开启相同分支。").step(COMPARE, "同层不重复开启相同分支。" + "  " + "条件 = " + TraceBuilder.print(i > start && nums[i] == nums[i - 1]));
+            if (i > start && nums[i] == nums[i - 1]) { // 同层不重复开启相同分支。
+                //< __view.begin("").lane("nums", ARRAY, nums, "start", start, "i", i).scalar("start", start).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("i", i).show().step(PRUNE, "i > start 且 nums[i] 等于 nums[i-1]，从下一轮继续，不处理本轮余下的语句。");
+                continue; // i > start 且 nums[i] 等于 nums[i-1]，从下一轮继续，不处理本轮余下的语句。
+            }
+            path.add(nums[i]); // 把 nums[i] 加入当前路径 path，记录这一层的选择。
+            //> __view.begin("path").lane("nums", ARRAY, nums, "i", i, "start", start).scalar("start", start).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("i", i).show().step(WRITE, "把 nums[i] 加入当前路径 path，记录这一层的选择。");
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "start", start).scalar("start", start).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("i", i).show().step(VISIT_NODE, "进入下一层 choose，在新的参数下继续搜索，返回后再处理当前层。");
+            choose(nums, i + 1, remain - nums[i], path, ans); // 进入下一层 choose，在新的参数下继续搜索，返回后再处理当前层。
+            path.removeLast(); // 撤销路径 path 的最后一次选择，回到进入本层前的状态。
+            //> __view.begin("path").lane("nums", ARRAY, nums, "start", start, "i", i).scalar("start", start).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("i", i).show().step(POP, "撤销路径 path 的最后一次选择，回到进入本层前的状态。");
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "start", start).scalar("start", start).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

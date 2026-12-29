@@ -1,0 +1,70 @@
+name=将 x 减到 0 的最小操作数 · 最长保留区间
+topics=滑动窗口,数组与双指针
+scene=将从两端删除的部分涂掉，核对保留下来的连续区间越长是否就意味着操作越少。
+format=第一行输入各项正整数，第二行输入目标 x。输出最少操作次数。
+pre=移除两端以后，中间保留的一定是连续区间。删除的和等于 x 时，保留部分的和就等于数组总和减 x。
+idea=把从两端删除改为保留一段中间子数组。其和需要等于原数组总和减 x。正数使窗口和随右端加入而增大、随左端移出而减小，用滑动窗口求最长可保留长度。
+proof=任意两端移除方案都唯一确定一个保留区间，反过来也成立。操作数是总长度减去保留长度，所以最少操作和最长合法窗口完全等价。
+vars=target 是两端取走总和 x 后应留下的和，current 累计保留区间，best 记下满足要求的最长长度。
+invariant=任意两端移除方案都唯一确定一个保留区间，反过来也成立。
+time=O(n)。两端指针各向前移动至多 n 次。
+space=O(1)。只保存滑动和与下标。
+boundary=数组包含 1 至 60 个正整数，每项至多一百万，目标在零至十亿之间。允许不移除，也允许把整个数组移除。
+mistakes=目标保留和为零时必须允许空区间。目标为负数直接无解，否则收缩时可能越界。
+pitch=两端删除后剩下的一定是中间连续段。我把问题换成寻找指定和的最长保留段，再用数组长度减去它的长度。
+template=public int minOperations(int[] nums, int x) {\n    int target = 0;\n    for (int value : nums) {\n        target += value;\n    }\n    target -= x;\n    if (target < 0) {\n        return -1;\n    }\n    int left = 0;\n    int current = 0;\n    int best = target == 0 ? 0 : -1;\n    for (int right = 0; right < nums.length; ++right) {\n        current += nums[right];\n        while (current > target) {\n            current -= nums[left];\n            left += 1;\n        }\n        if (current == target) {\n            best = Math.max(best, right - left + 1);\n        }\n    }\n    return best < 0 ? -1 : nums.length - best;\n}
+lc=1658
+slug=minimum-operations-to-reduce-x-to-zero
+difficulty=2
+case=1 1 4 2 3|5 => 2
+case=5 6 7 8 9|4 => -1
+case=3 2 20 1 1 3|10 => 5
+case=1 2 3|6 => 3
+case=1 2 3|0 => 0
+case=1|2 => -1
+case=1 100 1|100 => -1
+run=int[] nums = in.ints(); int x = in.num(); in.check(1 <= nums.length && nums.length <= 60, "nums 长度应在 1 到 60 之间。"); for (int item : nums) {     in.check(1 <= item && item <= 1000000, "nums 每个值应在 1 至 1000000 之间。"); } in.check(0 <= x && x <= 1000000000, "x 取值为 0 至 1000000000。"); return s.minOperations(nums, x);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minOperations(int[] nums, int x) { // 最长保留区间。把从两端删除改为保留一段中间子数组。其和需要等于原数组总和减 x。正数使窗口和随右端加入而增大、随左端移出而减小，用滑动窗口求最长可保留长度。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("x", x).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "最长保留区间。把从两端删除改为保留一段中间子数组。其和需要等于原数组总和减 x。正数使窗口和随右端加入而增大、随左端移出而减小，用滑动窗口求最长可保留长度。");
+        int target = 0; // 令 target 取值 0。
+        //> __view.begin("target").lane("nums", ARRAY, nums).scalar("x", x).scalar("target", target).show().step(UPDATE_VARIABLE, "令 target 取值 0。" + "  " + "target = " + TraceBuilder.print(target));
+        for (int value : nums) { // 依次读取 nums 中的元素，当前元素记为 value。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("x", x).scalar("target", target).scalar("value", value).show().step(READ, "依次读取 nums 中的元素，当前元素记为 value。" + "  " + "value = " + TraceBuilder.print(value));
+            target += value; // 把 value 加到 target 上。
+            //> __view.begin("target").lane("nums", ARRAY, nums).scalar("x", x).scalar("target", target).scalar("value", value).show().quiz("这一步 target 的值是多少？", target, "把 value 加到 target 上。").step(UPDATE_VARIABLE, "把 value 加到 target 上。" + "  " + "target = " + TraceBuilder.print(target));
+        }
+        target -= x; // 从 target 中减去 x。
+        //> __view.begin("target").lane("nums", ARRAY, nums).scalar("x", x).scalar("target", target).show().quiz("这一步 target 的值是多少？", target, "从 target 中减去 x。").step(UPDATE_VARIABLE, "从 target 中减去 x。" + "  " + "target = " + TraceBuilder.print(target));
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("x", x).scalar("target", target).show().quiz("当前条件成立吗？（是/否）", target < 0, "若 target < 0，则返回 -1。").step(COMPARE, "若 target < 0，则返回 -1。" + "  " + "条件 = " + TraceBuilder.print(target < 0));
+        if (target < 0) { // 若 target < 0，则返回 -1。
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("x", x).scalar("target", target).show().step(RETURN_FUNCTION, "target < 0，直接返回 -1，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(-1));
+            return -1; // target < 0，直接返回 -1，不再执行后面的步骤。
+        }
+        int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+        //> __view.begin("left").lane("nums", ARRAY, nums, "left", left).scalar("x", x).scalar("target", target).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+        int current = 0; // 令 current 取值 0。
+        //> __view.begin("current").lane("nums", ARRAY, nums, "left", left).scalar("x", x).scalar("target", target).scalar("left", left).scalar("current", current).show().step(UPDATE_VARIABLE, "令 current 取值 0。" + "  " + "current = " + TraceBuilder.print(current));
+        int best = target == 0 ? 0 : -1; // 若 target 等于 0，best 取 0，否则取 -1。
+        //> __view.begin("best").lane("nums", ARRAY, nums, "left", left).scalar("x", x).scalar("target", target).scalar("left", left).scalar("current", current).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "若 target 等于 0，best 取 0，否则取 -1。").step(UPDATE_VARIABLE, "若 target 等于 0，best 取 0，否则取 -1。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int right = 0; right < nums.length; ++right) { // 让 right 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("x", x).scalar("target", target).scalar("left", left).scalar("current", current).scalar("best", best).scalar("right", right).show().step(READ, "让 right 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "right = " + TraceBuilder.print(right));
+            current += nums[right]; // 把 nums[right] 加到 current 上。
+            //> __view.begin("current").lane("nums", ARRAY, nums, "right", right, "left", left).scalar("x", x).scalar("target", target).scalar("left", left).scalar("current", current).scalar("best", best).scalar("right", right).show().quiz("这一步 current 的值是多少？", current, "把 nums[right] 加到 current 上。").step(UPDATE_VARIABLE, "把 nums[right] 加到 current 上。" + "  " + "current = " + TraceBuilder.print(current));
+            while (current > target) { // 只要 current > target，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("x", x).scalar("target", target).scalar("left", left).scalar("current", current).scalar("best", best).scalar("right", right).show().step(ENTER_LOOP, "只要 current > target，就继续循环。每轮开始前重新判断。");
+                current -= nums[left]; // 从 current 中减去 nums[left]。
+                //> __view.begin("current").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("x", x).scalar("target", target).scalar("left", left).scalar("current", current).scalar("best", best).scalar("right", right).show().quiz("这一步 current 的值是多少？", current, "从 current 中减去 nums[left]。").step(UPDATE_VARIABLE, "从 current 中减去 nums[left]。" + "  " + "current = " + TraceBuilder.print(current));
+                left += 1; // 将 left 向后移动一位，检查下一个位置。
+                //> __view.begin("left").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("x", x).scalar("target", target).scalar("left", left).scalar("current", current).scalar("best", best).scalar("right", right).show().step(MOVE_POINTER, "将 left 向后移动一位，检查下一个位置。" + "  " + "left = " + TraceBuilder.print(left));
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("x", x).scalar("target", target).scalar("left", left).scalar("current", current).scalar("best", best).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", current == target, "判断 current 等于 target 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 current 等于 target 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(current == target));
+            if (current == target) { // 判断 current 等于 target 是否成立，决定是否进入这个分支。
+                best = Math.max(best, right - left + 1); // 用包含左右端点的窗口长度 right−left+1 更新目前的最大值。
+                //> __view.begin("best").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("x", x).scalar("target", target).scalar("left", left).scalar("current", current).scalar("best", best).scalar("right", right).show().quiz("这一步 best 的值是多少？", best, "用包含左右端点的窗口长度 right−left+1 更新目前的最大值。").step(UPDATE_VARIABLE, "用包含左右端点的窗口长度 right−left+1 更新目前的最大值。" + "  " + "best = " + TraceBuilder.print(best));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "left", left).scalar("x", x).scalar("target", target).scalar("left", left).scalar("current", current).scalar("best", best).show().step(RETURN_FUNCTION, "若 best < 0 就返回 -1，否则返回 nums 的长度-best。" + "  " + "返回值 = " + TraceBuilder.print(best < 0 ? -1 : nums.length - best));
+        return best < 0 ? -1 : nums.length - best; // 若 best < 0 就返回 -1，否则返回 nums 的长度-best。
+    }

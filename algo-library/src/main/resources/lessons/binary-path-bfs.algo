@@ -1,0 +1,82 @@
+name=二进制矩阵中的最短路径 · 八邻接广度优先搜索
+topics=图论,栈队列与堆
+scene=在只有斜向通道的小矩阵上，核对从起点到终点经过的格数和移动次数差多少。
+format=一行输入方形网格，行间用分号隔开。路径长度包含起点和终点两格。
+pre=当前格子除了上下左右还能斜走。四条直边和四条斜边代价相同，按层搜索时起点本身就算路径中的第一格。
+idea=从左上角开始按距离扩展，队列记录尚未处理的空格。发现新的空格时立即登记距离并入队。取到右下角时返回其距离。
+proof=所有移动代价一致，先进先出保证格子第一次被发现时已经走了最短的路线。起点距离为一，从而累计的是格子数。
+vars=queue 逐层取出格子，pos 还原为 r 与 c，dr 和 dc 指明八个方向，dist 记录到达新位置的最短长度。
+invariant=所有移动代价一致，先进先出保证格子第一次被发现时已经走了最短的路线。
+time=O(n²)。每格至多入队一次，逐格检查八个方向。
+space=O(n²)。队列和距离表。
+boundary=正方形边长为 1 至 8。八个方向均可移动，只要求目标格为空。起点或终点被挡住时直接无解。
+mistakes=斜向移动也只经过一格。起点和终点都要检查，单格且空时应当返回一。
+pitch=八个方向的每一步成本相同。我用广搜按距离访问可通行格，从起点的一格开始计数，首次到达终点就得到最短路径长度。
+template=public int shortestPathBinaryMatrix(int[][] grid) {\n    int n = grid.length;\n    if (grid[0][0] == 1 || grid[n - 1][n - 1] == 1) {\n        return -1;\n    }\n    int[] dr = new int[]{-1, -1, -1, 0, 0, 1, 1, 1};\n    int[] dc = new int[]{-1, 0, 1, -1, 1, -1, 0, 1};\n    int[][] dist = new int[n][n];\n    dist[0][0] = 1;\n    Deque<Integer> queue = new ArrayDeque<>();\n    queue.add(0);\n    while (queue.size() > 0) {\n        int pos = queue.getFirst();\n        queue.removeFirst();\n        int r = pos / n;\n        int c = pos % n;\n        if (r == n - 1 && c == n - 1) {\n            return dist[r][c];\n        }\n        for (int d = 0; d < 8; ++d) {\n            int x = r + dr[d];\n            int y = c + dc[d];\n            if ((0 <= x && x < n) && (0 <= y && y < n) && grid[x][y] == 0 && dist[x][y] == 0) {\n                dist[x][y] = dist[r][c] + 1;\n                queue.add(x * n + y);\n            }\n        }\n    }\n    return -1;\n}
+lc=1091
+slug=shortest-path-in-binary-matrix
+difficulty=2
+case=0 1;1 0 => 2
+case=0 0 0;1 1 0;1 1 0 => 4
+case=1 0 0;1 1 0;1 1 0 => -1
+case=0 => 1
+case=1 => -1
+case=0 0 1;1 1 1;1 0 0 => -1
+case=0 1;0 1 => -1
+run=int[][] grid = in.grid(); in.check(1 <= grid.length && grid.length <= 8, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 8, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(0 <= cell && cell <= 1, "请检查矩阵中的值。");     } } in.check(grid.length == grid[0].length, "请输入行列数相等的网格。"); return s.shortestPathBinaryMatrix(grid);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int shortestPathBinaryMatrix(int[][] grid) { // 八邻接广度优先搜索。从左上角开始按距离扩展，队列记录尚未处理的空格。发现新的空格时立即登记距离并入队。取到右下角时返回其距离。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "八邻接广度优先搜索。从左上角开始按距离扩展，队列记录尚未处理的空格。发现新的空格时立即登记距离并入队。取到右下角时返回其距离。");
+        int n = grid.length; // 用 n 记录 grid 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").grid("grid", grid).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 grid 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 grid 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        //< __view.begin("").grid("grid", grid, 0, 0, n - 1, n - 1).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", grid[0][0] == 1 || grid[n - 1][n - 1] == 1, "若 grid[0][0] 等于 1 或 grid[n-1][n-1] 等于 1，则返回 -1。").step(COMPARE, "若 grid[0][0] 等于 1 或 grid[n-1][n-1] 等于 1，则返回 -1。" + "  " + "条件 = " + TraceBuilder.print(grid[0][0] == 1 || grid[n - 1][n - 1] == 1));
+        if (grid[0][0] == 1 || grid[n - 1][n - 1] == 1) { // 若 grid[0][0] 等于 1 或 grid[n-1][n-1] 等于 1，则返回 -1。
+            //< __view.begin("").grid("grid", grid).scalar("n", n).show().step(RETURN_FUNCTION, "这条分支没有找到可用结果，返回 −1。" + "  " + "返回值 = " + TraceBuilder.print(-1));
+            return -1; // 这条分支没有找到可用结果，返回 −1。
+        }
+        int[] dr = new int[]{-1, -1, -1, 0, 0, 1, 1, 1}; // 准备 dr，保存后续步骤需要的中间状态。
+        //> __view.begin("dr").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).show().step(UPDATE_VARIABLE, "准备 dr，保存后续步骤需要的中间状态。");
+        int[] dc = new int[]{-1, 0, 1, -1, 1, -1, 0, 1}; // 准备 dc，保存后续步骤需要的中间状态。
+        //> __view.begin("dc").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).show().step(UPDATE_VARIABLE, "准备 dc，保存后续步骤需要的中间状态。");
+        int[][] dist = new int[n][n]; // 为 dist 建立 n 个位置，每个位置单独初始化。
+        //> __view.begin("dist").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist).show().step(UPDATE_VARIABLE, "为 dist 建立 n 个位置，每个位置单独初始化。");
+        dist[0][0] = 1; // 将 1 写入 dist[0][0]，只改动这个位置。
+        //> __view.begin("dist").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist, 0, 0).show().quiz("这一步 dist[0][0] 会变成多少？", dist[0][0], "将 1 写入 dist[0][0]，只改动这个位置。").step(WRITE, "将 1 写入 dist[0][0]，只改动这个位置。" + "  " + "dist[0][0] = " + TraceBuilder.print(dist[0][0]));
+        Deque<Integer> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist).lane("queue", QUEUE, queue).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        queue.add(0); // 把 0 放到 queue 队尾，等待后续处理。
+        //> __view.begin("queue").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist).lane("queue", QUEUE, queue).show().step(WRITE, "把 0 放到 queue 队尾，等待后续处理。");
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist).lane("queue", QUEUE, queue).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+            int pos = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 pos。
+            //> __view.begin("pos").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist).lane("queue", QUEUE, queue).scalar("pos", pos).show().step(MOVE_POINTER, "读取 queue[0]，把这个位置的值保存到 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+            queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+            //> __view.begin("queue").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist).lane("queue", QUEUE, queue).scalar("pos", pos).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+            int r = pos / n; // 将 pos 除以 n 的整数商存入 r。
+            //> __view.begin("r").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("r", r).show().quiz("这一步 r 的值是多少？", r, "将 pos 除以 n 的整数商存入 r。").step(UPDATE_VARIABLE, "将 pos 除以 n 的整数商存入 r。" + "  " + "r = " + TraceBuilder.print(r));
+            int c = pos % n; // 求 pos 除以 n 的余数，存入 c。
+            //> __view.begin("c").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("r", r).scalar("c", c).show().quiz("这一步 c 的值是多少？", c, "求 pos 除以 n 的余数，存入 c。").step(UPDATE_VARIABLE, "求 pos 除以 n 的余数，存入 c。" + "  " + "c = " + TraceBuilder.print(c));
+            //< __view.begin("").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", r == n - 1 && c == n - 1, "若 r 等于 n-1 且 c 等于 n-1，则返回 dist[r][c]。").step(COMPARE, "若 r 等于 n-1 且 c 等于 n-1，则返回 dist[r][c]。" + "  " + "条件 = " + TraceBuilder.print(r == n - 1 && c == n - 1));
+            if (r == n - 1 && c == n - 1) { // 若 r 等于 n-1 且 c 等于 n-1，则返回 dist[r][c]。
+                //< __view.begin("").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist, r, c).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("r", r).scalar("c", c).show().step(RETURN_FUNCTION, "读取 dist[r][c] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(dist[r][c]));
+                return dist[r][c]; // 读取 dist[r][c] 作为这次调用的结果。
+            }
+            for (int d = 0; d < 8; ++d) { // d 从 0 开始逐一递增，取值范围是 [0, 8)。
+            //> __view.begin("").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("r", r).scalar("c", c).scalar("d", d).show().step(READ, "d 从 0 开始逐一递增，取值范围是 [0, 8)。" + "  " + "d = " + TraceBuilder.print(d));
+                int x = r + dr[d]; // 用 r+dr[d] 计算新的 x。
+                //> __view.begin("x").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr, "d", d).lane("dc", ARRAY, dc).grid("dist", dist).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("r", r).scalar("c", c).scalar("d", d).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "用 r+dr[d] 计算新的 x。").step(UPDATE_VARIABLE, "用 r+dr[d] 计算新的 x。" + "  " + "x = " + TraceBuilder.print(x));
+                int y = c + dc[d]; // 用 c+dc[d] 计算新的 y。
+                //> __view.begin("y").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc, "d", d).grid("dist", dist).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("r", r).scalar("c", c).scalar("d", d).scalar("x", x).scalar("y", y).show().quiz("这一步 y 的值是多少？", y, "用 c+dc[d] 计算新的 y。").step(UPDATE_VARIABLE, "用 c+dc[d] 计算新的 y。" + "  " + "y = " + TraceBuilder.print(y));
+                //< __view.begin("").grid("grid", grid, x, y).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist, x, y).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("r", r).scalar("c", c).scalar("d", d).scalar("x", x).scalar("y", y).show().quiz("当前条件成立吗？（是/否）", (0 <= x && x < n) && (0 <= y && y < n) && grid[x][y] == 0 && dist[x][y] == 0, "条件成立时，令 dist[x][y] = dist[r][c]+1。").step(COMPARE, "条件成立时，令 dist[x][y] = dist[r][c]+1。" + "  " + "条件 = " + TraceBuilder.print((0 <= x && x < n) && (0 <= y && y < n) && grid[x][y] == 0 && dist[x][y] == 0));
+                if ((0 <= x && x < n) && (0 <= y && y < n) && grid[x][y] == 0 && dist[x][y] == 0) { // 条件成立时，令 dist[x][y] = dist[r][c]+1。
+                    dist[x][y] = dist[r][c] + 1; // 计算 dist[r][c]+1，将结果写回 dist[x][y]。
+                    //> __view.begin("dist").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist, x, y, r, c).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("r", r).scalar("c", c).scalar("d", d).scalar("x", x).scalar("y", y).show().quiz("这一步 dist[x][y] 会变成多少？", dist[x][y], "计算 dist[r][c]+1，将结果写回 dist[x][y]。").step(WRITE, "计算 dist[r][c]+1，将结果写回 dist[x][y]。" + "  " + "dist[x][y] = " + TraceBuilder.print(dist[x][y]));
+                    queue.add(x * n + y); // 把 x×n+y 放到 queue 队尾，等待后续处理。
+                    //> __view.begin("queue").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist).lane("queue", QUEUE, queue).scalar("pos", pos).scalar("r", r).scalar("c", c).scalar("d", d).scalar("x", x).scalar("y", y).show().step(WRITE, "把 x×n+y 放到 queue 队尾，等待后续处理。");
+                }
+            }
+        }
+        //< __view.begin("").grid("grid", grid).scalar("n", n).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).grid("dist", dist).lane("queue", QUEUE, queue).show().step(RETURN_FUNCTION, "这条分支没有找到可用结果，返回 −1。" + "  " + "返回值 = " + TraceBuilder.print(-1));
+        return -1; // 这条分支没有找到可用结果，返回 −1。
+    }

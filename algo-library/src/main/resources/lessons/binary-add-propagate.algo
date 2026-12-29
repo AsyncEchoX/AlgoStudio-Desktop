@@ -1,0 +1,77 @@
+name=二进制求和 · 从高位记录进位落点
+topics=字符串,技巧
+scene=构造一次从低位向连续多个 1 进位的情况，检查此前记录的零位和后缀怎样改变。
+format=两行各输入一个二进制数，不带 0b 前缀。输出它们相加后的二进制串。
+pre=高位在前时，连续的一串 1 遇到来自右侧的进位会整体变成 0。记录它们前一个能接住进位的位置。
+idea=把两个数在右侧对齐，从高位往低位算每列不含进位的和。记住左边最后一个零位。若当前列为二，把那一位改为一，并把中间连续的一全部清零。
+proof=前面已经写出的高位部分相当于两串已读前缀的精确和。当前列产生的进位会穿过其左侧所有连续的一，最终停在最近的零。每次产生新零后，旧区间不再需要修改。
+vars=p 从高位向后走，zero 记住能接收进位的最近零位，两位和为二时 k 将跨过的连续一改回零。
+invariant=前面已经写出的高位部分相当于两串已读前缀的精确和。
+time=O(m+n)。一次向右扫描，所有回填区间互不重叠。
+space=O(m+n)。固定长度的结果缓冲区。
+boundary=每行有 1 至 64 个二进制位，除单独一个 0 外首位必须为 1。结果可能需要第 65 位，不能直接转成带符号整数再相加。
+mistakes=预留一位初始零作为最高进位。当前列为二时，本位写零并成为新的最近零位。
+pitch=我从高位写结果，并记住左边最近的零。遇到需要进位的一列，就把这个零补成一并清掉之后连续的一，完成对已写部分的修正。
+template=public String addBinary(String a, String b) {\n    int n = Math.max(a.length(), b.length());\n    char[] out = new char[n + 1];\n    out[0] = '0';\n    int zero = 0;\n    for (int p = 1; p < n + 1; ++p) {\n        int i = p - 1 - (n - a.length());\n        int j = p - 1 - (n - b.length());\n        int first = i >= 0 ? (int) (a.charAt(i)) - (int) ('0') : 0;\n        int second = j >= 0 ? (int) (b.charAt(j)) - (int) ('0') : 0;\n        int value = first + second;\n        if (value == 2) {\n            out[zero] = '1';\n            for (int k = zero + 1; k < p; ++k) {\n                out[k] = '0';\n            }\n        }\n        out[p] = (char) ((int) ('0') + value % 2);\n        if (value != 1) {\n            zero = p;\n        }\n    }\n    String answer = new String(out);\n    if (answer.charAt(0) == '0') {\n        return answer.substring(1, answer.length());\n    }\n    return answer;\n}
+lc=67
+slug=add-binary
+difficulty=1
+case=11|1 => 100
+case=1010|1011 => 10101
+case=0|0 => 0
+case=0|1011 => 1011
+case=111111|111 => 1000110
+case=1111111111111111111111111111111111111111111111111111111111111111|1 => 10000000000000000000000000000000000000000000000000000000000000000
+run=String a = in.line(); String b = in.line(); in.check(1 <= a.length() && a.length() <= 64, "a 长度应在 1 到 64 之间。"); for (char symbol : a.toCharArray()) {     in.check("01".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(a.length() == 1 || a.charAt(0) != '0', "请去掉前导零。"); in.check(1 <= b.length() && b.length() <= 64, "b 长度应在 1 到 64 之间。"); for (char symbol : b.toCharArray()) {     in.check("01".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(b.length() == 1 || b.charAt(0) != '0', "请去掉前导零。"); return s.addBinary(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String addBinary(String a, String b) { // 从高位记录进位落点。把两个数在右侧对齐，从高位往低位算每列不含进位的和。记住左边最后一个零位。若当前列为二，把那一位改为一，并把中间连续的一全部清零。
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().quiz("开始时 a 的长度是多少？", a.length(), "先从输入确认 a 的范围，首个下标为 0。").step(START, "从高位记录进位落点。把两个数在右侧对齐，从高位往低位算每列不含进位的和。记住左边最后一个零位。若当前列为二，把那一位改为一，并把中间连续的一全部清零。");
+        int n = Math.max(a.length(), b.length()); // 从 a 的长度和 b 的长度中选较大值，写入 n。
+        //> __view.begin("n").lane("a", STRING, a).lane("b", STRING, b).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从 a 的长度和 b 的长度中选较大值，写入 n。").step(UPDATE_VARIABLE, "从 a 的长度和 b 的长度中选较大值，写入 n。" + "  " + "n = " + TraceBuilder.print(n));
+        char[] out = new char[n + 1]; // 准备 out，保存后续步骤需要的中间状态。
+        //> __view.begin("out").lane("a", STRING, a).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "准备 out，保存后续步骤需要的中间状态。");
+        out[0] = '0'; // 将 “0” 写入 out[0]，只改动这个位置。
+        //> __view.begin("out").lane("a", STRING, a).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out, "0", 0).show().step(WRITE, "将 “0” 写入 out[0]，只改动这个位置。" + "  " + "out[0] = " + TraceBuilder.print(out[0]));
+        int zero = 0; // 令 zero 取值 0。
+        //> __view.begin("zero").lane("a", STRING, a).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out).scalar("zero", zero).show().step(UPDATE_VARIABLE, "令 zero 取值 0。" + "  " + "zero = " + TraceBuilder.print(zero));
+        for (int p = 1; p < n + 1; ++p) { // p 从 1 开始逐一递增，取值范围是 [1, n+1)。
+        //> __view.begin("").lane("a", STRING, a).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out).scalar("zero", zero).scalar("p", p).show().step(READ, "p 从 1 开始逐一递增，取值范围是 [1, n+1)。" + "  " + "p = " + TraceBuilder.print(p));
+            int i = p - 1 - (n - a.length()); // 用 p-1-(n-a 的长度) 计算新的 i。
+            //> __view.begin("i").lane("a", STRING, a, "i", i).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out).scalar("zero", zero).scalar("p", p).scalar("i", i).show().step(MOVE_POINTER, "用 p-1-(n-a 的长度) 计算新的 i。" + "  " + "i = " + TraceBuilder.print(i));
+            int j = p - 1 - (n - b.length()); // 用 p-1-(n-b 的长度) 计算新的 j。
+            //> __view.begin("j").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out).scalar("zero", zero).scalar("p", p).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "用 p-1-(n-b 的长度) 计算新的 j。" + "  " + "j = " + TraceBuilder.print(j));
+            int first = i >= 0 ? (int) (a.charAt(i)) - (int) ('0') : 0; // 若 i ≥ 0，first 取 a[i] 的编码-“0” 的编码，否则取 0。
+            //> __view.begin("first").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out).scalar("zero", zero).scalar("p", p).scalar("i", i).scalar("j", j).scalar("first", first).show().quiz("这一步 first 的值是多少？", first, "若 i ≥ 0，first 取 a[i] 的编码-“0” 的编码，否则取 0。").step(UPDATE_VARIABLE, "若 i ≥ 0，first 取 a[i] 的编码-“0” 的编码，否则取 0。" + "  " + "first = " + TraceBuilder.print(first));
+            int second = j >= 0 ? (int) (b.charAt(j)) - (int) ('0') : 0; // 若 j ≥ 0，second 取 b[j] 的编码-“0” 的编码，否则取 0。
+            //> __view.begin("second").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b, "j", j).scalar("n", n).lane("out", RESULT, out).scalar("zero", zero).scalar("p", p).scalar("i", i).scalar("j", j).scalar("first", first).scalar("second", second).show().quiz("这一步 second 的值是多少？", second, "若 j ≥ 0，second 取 b[j] 的编码-“0” 的编码，否则取 0。").step(UPDATE_VARIABLE, "若 j ≥ 0，second 取 b[j] 的编码-“0” 的编码，否则取 0。" + "  " + "second = " + TraceBuilder.print(second));
+            int value = first + second; // 用 first+second 计算新的 value。
+            //> __view.begin("value").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out).scalar("zero", zero).scalar("p", p).scalar("i", i).scalar("j", j).scalar("first", first).scalar("second", second).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "用 first+second 计算新的 value。").step(UPDATE_VARIABLE, "用 first+second 计算新的 value。" + "  " + "value = " + TraceBuilder.print(value));
+            //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out).scalar("zero", zero).scalar("p", p).scalar("i", i).scalar("j", j).scalar("first", first).scalar("second", second).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value == 2, "若 value 等于 2，则令 out[zero] = “1”。").step(COMPARE, "若 value 等于 2，则令 out[zero] = “1”。" + "  " + "条件 = " + TraceBuilder.print(value == 2));
+            if (value == 2) { // 若 value 等于 2，则令 out[zero] = “1”。
+                out[zero] = '1'; // 将 “1” 写入 out[zero]，只改动这个位置。
+                //> __view.begin("out").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out, "zero", zero).scalar("zero", zero).scalar("p", p).scalar("i", i).scalar("j", j).scalar("first", first).scalar("second", second).scalar("value", value).show().step(WRITE, "将 “1” 写入 out[zero]，只改动这个位置。" + "  " + "out[zero] = " + TraceBuilder.print(out[zero]));
+                for (int k = zero + 1; k < p; ++k) { // k 从 zero+1 开始逐一递增，取值范围是 [zero+1, p)。
+                //> __view.begin("").lane("a", STRING, a, "i", i, "j", j, "k", k).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out).scalar("zero", zero).scalar("p", p).scalar("i", i).scalar("j", j).scalar("first", first).scalar("second", second).scalar("value", value).scalar("k", k).show().step(READ, "k 从 zero+1 开始逐一递增，取值范围是 [zero+1, p)。" + "  " + "k = " + TraceBuilder.print(k));
+                    out[k] = '0'; // 将 “0” 写入 out[k]，只改动这个位置。
+                    //> __view.begin("out").lane("a", STRING, a, "i", i, "j", j, "k", k).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out, "k", k).scalar("zero", zero).scalar("p", p).scalar("i", i).scalar("j", j).scalar("first", first).scalar("second", second).scalar("value", value).scalar("k", k).show().step(WRITE, "将 “0” 写入 out[k]，只改动这个位置。" + "  " + "out[k] = " + TraceBuilder.print(out[k]));
+                }
+            }
+            out[p] = (char) ((int) ('0') + value % 2); // 将编码为 “0” 的编码+value mod 2 的字符写入 out[p]，只改动这个位置。
+            //> __view.begin("out").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out, "p", p).scalar("zero", zero).scalar("p", p).scalar("i", i).scalar("j", j).scalar("first", first).scalar("second", second).scalar("value", value).show().step(WRITE, "将编码为 “0” 的编码+value mod 2 的字符写入 out[p]，只改动这个位置。" + "  " + "out[p] = " + TraceBuilder.print(out[p]));
+            //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out).scalar("zero", zero).scalar("p", p).scalar("i", i).scalar("j", j).scalar("first", first).scalar("second", second).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value != 1, "若 value 不等于 1，则令 zero = p。").step(COMPARE, "若 value 不等于 1，则令 zero = p。" + "  " + "条件 = " + TraceBuilder.print(value != 1));
+            if (value != 1) { // 若 value 不等于 1，则令 zero = p。
+                zero = p; // 将 p 存入 zero。
+                //> __view.begin("zero").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out).scalar("zero", zero).scalar("p", p).scalar("i", i).scalar("j", j).scalar("first", first).scalar("second", second).scalar("value", value).show().quiz("这一步 zero 的值是多少？", zero, "将 p 存入 zero。").step(UPDATE_VARIABLE, "将 p 存入 zero。" + "  " + "zero = " + TraceBuilder.print(zero));
+            }
+        }
+        String answer = new String(out); // 直接拼接 out 的各段，生成 answer。
+        //> __view.begin("answer").lane("a", STRING, a).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out).scalar("zero", zero).lane("answer", RESULT, answer).show().step(UPDATE_VARIABLE, "直接拼接 out 的各段，生成 answer。" + "  " + "answer = " + TraceBuilder.print(answer));
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out).scalar("zero", zero).lane("answer", RESULT, answer, "0", 0).show().quiz("当前条件成立吗？（是/否）", answer.charAt(0) == '0', "若 answer[0] 等于 “0”，则返回 answer 的区间 [1, 末尾后一位)。").step(COMPARE, "若 answer[0] 等于 “0”，则返回 answer 的区间 [1, 末尾后一位)。" + "  " + "条件 = " + TraceBuilder.print(answer.charAt(0) == '0'));
+        if (answer.charAt(0) == '0') { // 若 answer[0] 等于 “0”，则返回 answer 的区间 [1, 末尾后一位)。
+            //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out).scalar("zero", zero).lane("answer", RESULT, answer).show().step(RETURN_FUNCTION, "返回 answer 的区间 [1, 末尾后一位)，包含左端点，不包含右端点。" + "  " + "返回值 = " + TraceBuilder.print(answer.substring(1, answer.length())));
+            return answer.substring(1, answer.length()); // 返回 answer 的区间 [1, 末尾后一位)，包含左端点，不包含右端点。
+        }
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).scalar("n", n).lane("out", RESULT, out).scalar("zero", zero).lane("answer", RESULT, answer).show().step(RETURN_FUNCTION, "返回已经收集好的 answer。" + "  " + "返回值 = " + TraceBuilder.print(answer));
+        return answer; // 返回已经收集好的 answer。
+    }

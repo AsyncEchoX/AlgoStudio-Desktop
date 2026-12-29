@@ -1,0 +1,52 @@
+name=零钱兑换 II · 按面额分层计数
+topics=动态规划
+scene=对同一个金额，比较不使用新面额与至少用一枚新面额分别贡献了多少种组合。
+format=第一行给出至多 10 种互异正整数面额，第二行目标金额 amount（0～60）。同种可无限使用，只按枚数构成计数，顺序不同不算新组合。输出精确凑出目标的方案数。
+pre=想一想只用硬币 1 和 2 凑 3 的方法。1+2 与 2+1 算同一种，按允许使用的面额划分状态可避免重复计数。
+idea=每行只允许用前若干个面额。要么不用新币，要么先取一枚新币再看同一行的剩余金额。
+proof=两个分支分别对应新币使用零次和至少一次，互斥且覆盖当前金额的每种构成。
+vars=dp 的行表示允许使用的币种范围，列表示目标金额。coin 是本行新增面额，value 是正在计算的金额。
+invariant=两个分支分别对应新币使用零次和至少一次，互斥且覆盖当前金额的每种构成。
+time=O(m·(a+1))。m 种硬币，a 为金额。
+space=O((m+1)·(a+1))。每个面额保留一行。
+boundary=首行输入至多 10 个互不相同的 32 位正整数，表示面额，无硬币写 []。第二行输入 0～60 的整数金额。金额为 0 时有一个空组合，正金额无法凑出时返回 0。
+mistakes=拿走一枚新币后仍可继续选当前面额，因此第二个来源在本行。
+pitch=我按币种逐层放宽选择。取一枚新币后仍查本行，允许重复取用。每种组合只按固定的面额顺序构成，避免重复计数。
+template=public int change(int[] coins, int amount) {\n    int n = coins.length;\n    int[][] dp = new int[n + 1][amount + 1];\n    dp[0][0] = 1;\n    for (int i = 1; i < n + 1; ++i) {\n        int coin = coins[i - 1];\n        for (int value = 0; value < amount + 1; ++value) {\n            dp[i][value] = dp[i - 1][value];\n            if (value >= coin) {\n                dp[i][value] += dp[i][value - coin];\n            }\n        }\n    }\n    return dp[n][amount];\n}
+lc=518
+slug=coin-change-ii
+difficulty=2
+case=1 2 5|5 => 4
+case=2|3 => 0
+case=[]|0 => 1
+case=10|10 => 1
+case=1 2|3 => 2
+run=int[] coins = in.ints(); int amount = in.num(); in.check(0 <= coins.length && coins.length <= 10, "coins 长度应在 0 到 10 之间。"); for (int item : coins) {     in.check(1 <= item && item <= 2147483647, "coins 每个值应在 1 至 2147483647 之间。"); } in.check(0 <= amount && amount <= 60, "amount 取值为 0 至 60。"); return s.change(coins, amount);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int change(int[] coins, int amount) { // 按面额分层计数。每行只允许用前若干个面额。要么不用新币，要么先取一枚新币再看同一行的剩余金额。
+        //< __view.begin("").lane("coins", ARRAY, coins).scalar("amount", amount).show().quiz("开始时 coins 的长度是多少？", coins.length, "先从输入确认 coins 的范围，首个下标为 0。").step(START, "按面额分层计数。每行只允许用前若干个面额。要么不用新币，要么先取一枚新币再看同一行的剩余金额。");
+        int n = coins.length; // 用 n 记录 coins 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("coins", ARRAY, coins).scalar("amount", amount).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 coins 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 coins 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[][] dp = new int[n + 1][amount + 1]; // 为 dp 建立 n+1 个位置，每个位置单独初始化。
+        //> __view.begin("dp").lane("coins", ARRAY, coins).scalar("amount", amount).scalar("n", n).grid("dp", dp).show().step(UPDATE_VARIABLE, "为 dp 建立 n+1 个位置，每个位置单独初始化。");
+        dp[0][0] = 1; // 不选任何硬币也恰好凑出零。
+        //> __view.begin("dp").lane("coins", ARRAY, coins).scalar("amount", amount).scalar("n", n).grid("dp", dp, 0, 0).show().quiz("这一步 dp[0][0] 会变成多少？", dp[0][0], "不选任何硬币也恰好凑出零。").step(UPDATE_DP, "不选任何硬币也恰好凑出零。" + "  " + "dp[0][0] = " + TraceBuilder.print(dp[0][0]));
+        for (int i = 1; i < n + 1; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, n+1)。
+        //> __view.begin("").lane("coins", ARRAY, coins, "i", i).scalar("amount", amount).scalar("n", n).grid("dp", dp).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, n+1)。" + "  " + "i = " + TraceBuilder.print(i));
+            int coin = coins[i - 1]; // 读取 coins[i-1]，把这个位置的值保存到 coin。
+            //> __view.begin("coin").lane("coins", ARRAY, coins, "i - 1", i - 1, "i", i).scalar("amount", amount).scalar("n", n).grid("dp", dp).scalar("i", i).scalar("coin", coin).show().quiz("这一步 coin 的值是多少？", coin, "读取 coins[i-1]，把这个位置的值保存到 coin。").step(UPDATE_VARIABLE, "读取 coins[i-1]，把这个位置的值保存到 coin。" + "  " + "coin = " + TraceBuilder.print(coin));
+            for (int value = 0; value < amount + 1; ++value) { // value 从 0 开始逐一递增，取值范围是 [0, amount+1)。
+            //> __view.begin("").lane("coins", ARRAY, coins, "i", i).scalar("amount", amount).scalar("n", n).grid("dp", dp).scalar("i", i).scalar("coin", coin).scalar("value", value).show().step(READ, "value 从 0 开始逐一递增，取值范围是 [0, amount+1)。" + "  " + "value = " + TraceBuilder.print(value));
+                dp[i][value] = dp[i - 1][value]; // 不使用本轮面额。
+                //> __view.begin("dp").lane("coins", ARRAY, coins, "i", i).scalar("amount", amount).scalar("n", n).grid("dp", dp, i, value, i - 1, value).scalar("i", i).scalar("coin", coin).scalar("value", value).show().quiz("这一步 dp[i][value] 会变成多少？", dp[i][value], "不使用本轮面额。").step(UPDATE_DP, "不使用本轮面额。" + "  " + "dp[i][value] = " + TraceBuilder.print(dp[i][value]));
+                //< __view.begin("").lane("coins", ARRAY, coins, "i", i).scalar("amount", amount).scalar("n", n).grid("dp", dp).scalar("i", i).scalar("coin", coin).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value >= coin, "判断 value ≥ coin 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 value ≥ coin 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(value >= coin));
+                if (value >= coin) { // 判断 value ≥ coin 是否成立，决定是否进入这个分支。
+                    dp[i][value] += dp[i][value - coin]; // 使用一枚，剩余部分仍可使用当前币。
+                    //> __view.begin("dp").lane("coins", ARRAY, coins, "i", i).scalar("amount", amount).scalar("n", n).grid("dp", dp, i, value, i, value - coin).scalar("i", i).scalar("coin", coin).scalar("value", value).show().quiz("这一步 dp[i][value] 会变成多少？", dp[i][value], "使用一枚，剩余部分仍可使用当前币。").step(UPDATE_DP, "使用一枚，剩余部分仍可使用当前币。" + "  " + "dp[i][value] = " + TraceBuilder.print(dp[i][value]));
+                }
+            }
+        }
+        //< __view.begin("").lane("coins", ARRAY, coins).scalar("amount", amount).scalar("n", n).grid("dp", dp, n, amount).show().step(RETURN_FUNCTION, "从状态表中读取 dp[n][amount]，这就是要求的子问题答案。" + "  " + "返回值 = " + TraceBuilder.print(dp[n][amount]));
+        return dp[n][amount]; // 从状态表中读取 dp[n][amount]，这就是要求的子问题答案。
+    }

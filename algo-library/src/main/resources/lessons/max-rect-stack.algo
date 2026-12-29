@@ -1,0 +1,70 @@
+name=最大矩形 · 逐行柱状图与单调栈
+topics=栈队列与堆
+scene=找一行同时含零和连续多个 1 的矩阵，观察哪根柱子第一次迫使栈中高柱结算。
+format=一行内每个 01 串代表一行矩阵，多行以空格分开。空矩阵写 []。输出最大面积。
+pre=逐行累积连续的 1。当前行可看成柱状图，栈中保存还没有遇到更矮柱子的下标。
+idea=把当前行作为矩形底边，更新每列向上连续的 1 的高度。把高度看成柱状图，遇到更矮的柱子就结算弹出项的最大面积。
+proof=每个全 1 矩形都有唯一底边。给定底边后，最优宽度可以扩展到最矮柱两侧更低的柱子之间，栈正好维护这些边界。
+vars=height 把本行以上的连续区域变成柱高，stack 维护候选柱，top 出栈后由 left 和 j 确定宽度。
+invariant=每个全 1 矩形都有唯一底边。
+time=O(mn)。每行每列入栈出栈至多一次。
+space=O(n)。记录各列高度与单调栈。
+boundary=至多 10 行、12 列，行宽相同。字符 1 表示可用格子，矩形不能跨过 0，空矩阵面积为零。
+mistakes=每行末尾需要一根高度为零的哨兵清栈。宽度左端从弹栈后的新栈顶再向右一格开始。
+pitch=我把每一行当成候选矩形的底边，连续的 1 转成柱高。较矮的柱子确定右边界，弹栈后又能得到左边界，每行线性处理。
+template=public int maximalRectangle(char[][] grid) {\n    if (grid.length == 0) {\n        return 0;\n    }\n    int n = grid[0].length;\n    int[] height = new int[n + 1];\n    int best = 0;\n    for (int i = 0; i < grid.length; ++i) {\n        List<Integer> stack = new ArrayList<>();\n        for (int j = 0; j < n; ++j) {\n            height[j] = grid[i][j] == '1' ? height[j] + 1 : 0;\n        }\n        for (int j = 0; j < n + 1; ++j) {\n            while (stack.size() > 0 && height[stack.getLast()] > height[j]) {\n                int top = stack.getLast();\n                stack.removeLast();\n                int left = stack.size() == 0 ? 0 : stack.getLast() + 1;\n                int area = height[top] * (j - left);\n                best = Math.max(best, area);\n            }\n            stack.add(j);\n        }\n    }\n    return best;\n}
+lc=85
+slug=maximal-rectangle
+difficulty=3
+case=10100 10111 11111 10010 => 6
+case=0 => 0
+case=1 => 1
+case=[] => 0
+case=11 11 => 4
+case=101 101 101 => 3
+run=char[][] grid = in.chars(); in.check(grid.length <= 10, "最多 10 行。"); for (char[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 12, "每行 1 至 12 列。");     for (char chIn : rowCheck) {         in.check(chIn == '0' || chIn == '1', "矩阵内只能使用 0 或 1。");     } } return s.maximalRectangle(grid);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maximalRectangle(char[][] grid) { // 逐行柱状图与单调栈。把当前行作为矩形底边，更新每列向上连续的 1 的高度。把高度看成柱状图，遇到更矮的柱子就结算弹出项的最大面积。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "逐行柱状图与单调栈。把当前行作为矩形底边，更新每列向上连续的 1 的高度。把高度看成柱状图，遇到更矮的柱子就结算弹出项的最大面积。"); __view.begin("").grid("grid", grid).show().quiz("当前条件成立吗？（是/否）", grid.length == 0, "若 grid 为空，则返回 0。").step(COMPARE, "若 grid 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(grid.length == 0));
+        if (grid.length == 0) { // 若 grid 为空，则返回 0。
+            //< __view.begin("").grid("grid", grid).show().step(RETURN_FUNCTION, "grid 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // grid 为空，直接返回 0，不再执行后面的步骤。
+        }
+        int n = grid[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("grid", grid).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] height = new int[n + 1]; // 为 height 分配 n+1 个位置，初值均为 0。
+        //> __view.begin("height").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).show().step(UPDATE_VARIABLE, "为 height 分配 n+1 个位置，初值均为 0。");
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int i = 0; i < grid.length; ++i) { // 让 i 从 0 开始，按顺序访问 grid 的每个位置。
+        //> __view.begin("").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).scalar("best", best).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 grid 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            List<Integer> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+            //> __view.begin("stack").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).scalar("best", best).scalar("i", i).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+            for (int j = 0; j < n; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, n)。
+            //> __view.begin("").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).scalar("best", best).scalar("i", i).lane("stack", STACK, stack).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "j = " + TraceBuilder.print(j));
+                height[j] = grid[i][j] == '1' ? height[j] + 1 : 0; // 若 grid[i][j] 等于 “1”，height[j] 取 height[j]+1，否则取 0。
+                //> __view.begin("height").grid("grid", grid, i, j).scalar("n", n).lane("height", ARRAY, height, "j", j).scalar("best", best).scalar("i", i).lane("stack", STACK, stack).scalar("j", j).show().quiz("这一步 height[j] 会变成多少？", height[j], "若 grid[i][j] 等于 “1”，height[j] 取 height[j]+1，否则取 0。").step(WRITE, "若 grid[i][j] 等于 “1”，height[j] 取 height[j]+1，否则取 0。" + "  " + "height[j] = " + TraceBuilder.print(height[j]));
+            }
+            for (int j = 0; j < n + 1; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, n+1)。
+            //> __view.begin("").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).scalar("best", best).scalar("i", i).lane("stack", STACK, stack).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, n+1)。" + "  " + "j = " + TraceBuilder.print(j));
+                while (stack.size() > 0 && height[stack.getLast()] > height[j]) { // 只要 stack 非空且 height[stack 的末项] > height[j]，就继续循环。每轮开始前重新判断。
+                //> __view.begin("").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height, "j", j).scalar("best", best).scalar("i", i).lane("stack", STACK, stack).scalar("j", j).show().step(ENTER_LOOP, "只要 stack 非空且 height[stack 的末项] > height[j]，就继续循环。每轮开始前重新判断。");
+                    int top = stack.getLast(); // 读取 stack 的末项，把这个位置的值保存到 top。
+                    //> __view.begin("top").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).scalar("best", best).scalar("i", i).lane("stack", STACK, stack).scalar("j", j).scalar("top", top).show().quiz("这一步 top 的值是多少？", top, "读取 stack 的末项，把这个位置的值保存到 top。").step(UPDATE_VARIABLE, "读取 stack 的末项，把这个位置的值保存到 top。" + "  " + "top = " + TraceBuilder.print(top));
+                    stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                    //> __view.begin("stack").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).scalar("best", best).scalar("i", i).lane("stack", STACK, stack).scalar("j", j).scalar("top", top).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+                    int left = stack.size() == 0 ? 0 : stack.getLast() + 1; // 若 stack 为空，left 取 0，否则取 stack 的末项+1。
+                    //> __view.begin("left").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).scalar("best", best).scalar("i", i).lane("stack", STACK, stack).scalar("j", j).scalar("top", top).scalar("left", left).show().step(MOVE_POINTER, "若 stack 为空，left 取 0，否则取 stack 的末项+1。" + "  " + "left = " + TraceBuilder.print(left));
+                    int area = height[top] * (j - left); // 右边界已经遇到更矮的柱子。
+                    //> __view.begin("area").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height, "top", top).scalar("best", best).scalar("i", i).lane("stack", STACK, stack).scalar("j", j).scalar("top", top).scalar("left", left).scalar("area", area).show().quiz("这一步 area 的值是多少？", area, "右边界已经遇到更矮的柱子。").step(UPDATE_VARIABLE, "右边界已经遇到更矮的柱子。" + "  " + "area = " + TraceBuilder.print(area));
+                    best = Math.max(best, area); // 比较候选值 area 和之前的 best，只保留更大的值。
+                    //> __view.begin("best").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).scalar("best", best).scalar("i", i).lane("stack", STACK, stack).scalar("j", j).scalar("top", top).scalar("left", left).scalar("area", area).show().quiz("这一步 best 的值是多少？", best, "比较候选值 area 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 area 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+                }
+                stack.add(j); // 把 j 压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).scalar("best", best).scalar("i", i).lane("stack", STACK, stack).scalar("j", j).show().step(PUSH, "把 j 压到 stack 末端，保留之前的元素。");
+            }
+        }
+        //< __view.begin("").grid("grid", grid).scalar("n", n).lane("height", ARRAY, height).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

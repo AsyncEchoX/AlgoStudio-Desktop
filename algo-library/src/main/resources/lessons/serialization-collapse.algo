@@ -1,0 +1,62 @@
+name=验证二叉树的前序序列化 · 栈上归约完整子树
+topics=二叉树,栈队列与堆
+scene=从一对空孩子开始，观察一个完整子树缩成一个标记后能否马上触发更高一层归约。
+format=输入一行序列，不含空格。整数或 # 之间以逗号分隔，输出 true 或 false。
+pre=一个节点后面紧跟两棵已经完整的子树时，可以把三者合并成一棵完整子树。空节点本身也算完整。
+idea=依次压入各个标记。若栈顶的三项构成一个非空根和两个完整的空标记，就将它们合并为一个空标记。重复合并到不能继续，最后检查是否只剩一个空标记。
+proof=任意已完成的子树在父亲看来都只占用一个位置，因而可替换为 #。每轮归约对应一个合法节点，最终只剩一个标记时整棵树恰好完成。
+vars=item 逐个进入 stack，n 标记栈的当前大小，notLeaf 检查两个完整子树前方能否找到可归约的父节点。
+invariant=任意已完成的子树在父亲看来都只占用一个位置，因而可替换为 #。
+time=O(n)。每个标记入栈一次，归约会减少栈长。
+space=O(n)。标记表和栈。
+boundary=序列最多 48 项、总长至多 150。节点标记为一至九位整数或 #，允许负数。输入项格式合法，重点判断树结构是否完整。
+mistakes=一次合并可能让外层节点也满足归约条件，需要反复检查。三个连续的空标记自身不能作为根和两个孩子来归约。
+pitch=一棵完整子树在父节点处只占一个位置。我用栈反复把根和已经完成的两棵子树合成单个标记，最终只能留下一个完整结果。
+template=public boolean isValidSerialization(String preorder) {\n    String[] items = preorder.split(java.util.regex.Pattern.quote(","), -1);\n    List<String> stack = new ArrayList<>();\n    for (String item : items) {\n        stack.add(item);\n        while (stack.size() >= 3) {\n            int n = stack.size();\n            boolean notLeaf = stack.get(n - 3).equals("#") || !stack.get(n - 2).equals("#") || !stack.get(n - 1).equals("#");\n            if (notLeaf) {\n                break;\n            }\n            stack.removeLast();\n            stack.removeLast();\n            stack.removeLast();\n            stack.add("#");\n        }\n    }\n    return stack.size() == 1 && stack.get(0).equals("#");\n}
+lc=331
+slug=verify-preorder-serialization-of-a-binary-tree
+difficulty=2
+case=9,3,4,#,#,1,#,#,2,#,6,#,# => true
+case=1,# => false
+case=9,#,#,1 => false
+case=# => true
+case=#,# => false
+case=-12,0,#,#,3,#,# => true
+case=1,2,#,#,# => true
+run=String preorder = in.line(); in.check(1 <= preorder.length() && preorder.length() <= 150, "preorder 长度应在 1 到 150 之间。"); for (char symbol : preorder.toCharArray()) {     in.check("0123456789#,-".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } String[] cellsIn = preorder.split(java.util.regex.Pattern.quote(","), -1); in.check(cellsIn.length <= 48, "至多 48 项。"); for (String cellIn : cellsIn) {     if (!cellIn.equals("#")) {         in.check(cellIn.length() > 0, "逗号之间不能留空。");         int leftIn = cellIn.charAt(0) == '-' ? 1 : 0;         in.check(1 <= cellIn.length() - leftIn && cellIn.length() - leftIn <= 9, "请输入一至九位整数或空标记。");         for (int jIn = leftIn; jIn < cellIn.length(); ++jIn) {             in.check('0' <= cellIn.charAt(jIn) && cellIn.charAt(jIn) <= '9', "每个非空节点必须写为整数。");         }     } } return s.isValidSerialization(preorder);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isValidSerialization(String preorder) { // 栈上归约完整子树。依次压入各个标记。若栈顶的三项构成一个非空根和两个完整的空标记，就将它们合并为一个空标记。重复合并到不能继续，最后检查是否只剩一个空标记。
+        //< __view.begin("").lane("preorder", STRING, preorder).show().quiz("开始时 preorder 的长度是多少？", preorder.length(), "先从输入确认 preorder 的范围，首个下标为 0。").step(START, "栈上归约完整子树。依次压入各个标记。若栈顶的三项构成一个非空根和两个完整的空标记，就将它们合并为一个空标记。重复合并到不能继续，最后检查是否只剩一个空标记。");
+        String[] items = preorder.split(java.util.regex.Pattern.quote(","), -1); // 按分隔符切分 preorder，将得到的各段保存到 items。
+        //> __view.begin("items").lane("preorder", STRING, preorder).lane("items", ARRAY, items).show().step(UPDATE_VARIABLE, "按分隔符切分 preorder，将得到的各段保存到 items。");
+        List<String> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("preorder", STRING, preorder).lane("items", ARRAY, items).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        for (String item : items) { // 依次读取 items 中的元素，当前元素记为 item。
+        //> __view.begin("").lane("preorder", STRING, preorder).lane("items", ARRAY, items).lane("stack", STACK, stack).lane("item", STRING, item).show().step(READ, "依次读取 items 中的元素，当前元素记为 item。" + "  " + "item = " + TraceBuilder.print(item));
+            stack.add(item); // 把 item 压到 stack 末端，保留之前的元素。
+            //> __view.begin("stack").lane("preorder", STRING, preorder).lane("items", ARRAY, items).lane("stack", STACK, stack).lane("item", STRING, item).show().step(PUSH, "把 item 压到 stack 末端，保留之前的元素。");
+            while (stack.size() >= 3) { // 只要 stack 的长度 ≥ 3，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("preorder", STRING, preorder).lane("items", ARRAY, items).lane("stack", STACK, stack).lane("item", STRING, item).show().step(ENTER_LOOP, "只要 stack 的长度 ≥ 3，就继续循环。每轮开始前重新判断。");
+                int n = stack.size(); // 用 n 记录 stack 的长度，后面可直接判断是否越界。
+                //> __view.begin("n").lane("preorder", STRING, preorder).lane("items", ARRAY, items).lane("stack", STACK, stack).lane("item", STRING, item).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 stack 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 stack 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+                boolean notLeaf = stack.get(n - 3).equals("#") || !stack.get(n - 2).equals("#") || !stack.get(n - 1).equals("#"); // 只有一个非空父节点和两个空孩子才能折叠为完成的子树。
+                //> __view.begin("notLeaf").lane("preorder", STRING, preorder).lane("items", ARRAY, items).lane("stack", STACK, stack, "n - 3", n - 3, "n - 2", n - 2, "n - 1", n - 1).lane("item", STRING, item).scalar("n", n).scalar("notLeaf", notLeaf).show().quiz("这一步 notLeaf 成立吗？（是/否）", notLeaf, "只有一个非空父节点和两个空孩子才能折叠为完成的子树。").step(UPDATE_VARIABLE, "只有一个非空父节点和两个空孩子才能折叠为完成的子树。" + "  " + "notLeaf = " + TraceBuilder.print(notLeaf));
+                //< __view.begin("").lane("preorder", STRING, preorder).lane("items", ARRAY, items).lane("stack", STACK, stack).lane("item", STRING, item).scalar("n", n).scalar("notLeaf", notLeaf).show().quiz("当前条件成立吗？（是/否）", notLeaf, "若 notLeaf 为真，则结束当前循环。").step(COMPARE, "若 notLeaf 为真，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(notLeaf));
+                if (notLeaf) { // 若 notLeaf 为真，则结束当前循环。
+                    //< __view.begin("").lane("preorder", STRING, preorder).lane("items", ARRAY, items).lane("stack", STACK, stack).lane("item", STRING, item).scalar("n", n).scalar("notLeaf", notLeaf).show().step(PRUNE, "notLeaf 为真，结束最内层循环。");
+                    break; // notLeaf 为真，结束最内层循环。
+                }
+                stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                //> __view.begin("stack").lane("preorder", STRING, preorder).lane("items", ARRAY, items).lane("stack", STACK, stack).lane("item", STRING, item).scalar("n", n).scalar("notLeaf", notLeaf).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+                stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                //> __view.begin("stack").lane("preorder", STRING, preorder).lane("items", ARRAY, items).lane("stack", STACK, stack).lane("item", STRING, item).scalar("n", n).scalar("notLeaf", notLeaf).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+                stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                //> __view.begin("stack").lane("preorder", STRING, preorder).lane("items", ARRAY, items).lane("stack", STACK, stack).lane("item", STRING, item).scalar("n", n).scalar("notLeaf", notLeaf).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+                stack.add("#"); // 把 “#” 压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").lane("preorder", STRING, preorder).lane("items", ARRAY, items).lane("stack", STACK, stack).lane("item", STRING, item).scalar("n", n).scalar("notLeaf", notLeaf).show().step(PUSH, "把 “#” 压到 stack 末端，保留之前的元素。");
+            }
+        }
+        //< __view.begin("").lane("preorder", STRING, preorder).lane("items", ARRAY, items).lane("stack", STACK, stack, "0", 0).show().step(RETURN_FUNCTION, "返回判断结果，stack 的长度等于 1 且 stack[0] 等于 “#” 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(stack.size() == 1 && stack.get(0).equals("#")));
+        return stack.size() == 1 && stack.get(0).equals("#"); // 返回判断结果，stack 的长度等于 1 且 stack[0] 等于 “#” 时为真，否则为假。
+    }

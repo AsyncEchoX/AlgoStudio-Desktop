@@ -1,0 +1,64 @@
+name=除自身以外数组的乘积 · 分别保存左右乘积
+topics=数组与双指针
+scene=把零放在数组内部，对照它左右两张乘积表，判断哪个输出位置仍可能非零。
+format=输入一行整数，输出每项以外所有数的乘积。演示使用 long，要求相关前缀、后缀和答案都在有符号 64 位范围内，超出时提示调整输入。
+pre=位置 i 以外的元素可分成左段和右段。两段乘积相乘就是答案，空段乘积取 1，也能处理含零数组。
+idea=让两张表的第 i 项分别保存严格在 i 左侧和右侧的乘积，两者相乘就排除了当前位置。
+proof=从空乘积一开始，每次只增加相邻的一项。两张表覆盖的下标没有交集，也不会包含 i。
+vars=left 与 right 分别存放当前位置两侧的累积乘积，ans 把同一位置的两部分相乘，自动排除本项。
+invariant=从空乘积一开始，每次只增加相邻的一项。
+time=O(n)。构造两张表再逐项合并。
+space=O(n)。前后缀各占一行。
+boundary=一行输入至多 128 个 32 位整数，允许 0 和负数。每个位置左侧、右侧的乘积及最终结果均须在有符号 64 位整数范围内。空数组 [] 返回 []，只有一项时其余元素的空积为 1，返回 [1]。
+mistakes=不能使用总乘积除以当前值，有零时会除以零。
+pitch=每个位置的答案可以拆成严格在它左边和右边的两个积。我分别预处理这两部分，全程不做除法，因此零也能直接处理。
+template=public long[] productExceptSelf(int[] nums) {\n    int n = nums.length;\n    long[] left = new long[n];\n    long[] right = new long[n];\n    long[] ans = new long[n];\n    if (n == 0) {\n        return ans;\n    }\n    left[0] = (long) 1;\n    right[n - 1] = (long) 1;\n    for (int i = 1; i < n; ++i) {\n        left[i] = Math.multiplyExact(left[i - 1], nums[i - 1]);\n    }\n    for (int j = n - 2; j > -1; --j) {\n        right[j] = Math.multiplyExact(right[j + 1], nums[j + 1]);\n    }\n    for (int i = 0; i < n; ++i) {\n        ans[i] = Math.multiplyExact(left[i], right[i]);\n    }\n    return ans;\n}
+lc=238
+slug=product-of-array-except-self
+difficulty=2
+case=1 2 3 4 => [24, 12, 8, 6]
+case=-1 1 0 -3 3 => [0, 0, 9, 0, 0]
+case=0 0 3 => [0, 0, 0]
+case=[] => []
+case=7 => [1]
+case=2147483647 2147483647 1 => [2147483647, 2147483647, 4611686014132420609]
+run=int[] nums = in.ints(); return s.productExceptSelf(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public long[] productExceptSelf(int[] nums) { // 分别保存左右乘积。让两张表的第 i 项分别保存严格在 i 左侧和右侧的乘积，两者相乘就排除了当前位置。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "分别保存左右乘积。让两张表的第 i 项分别保存严格在 i 左侧和右侧的乘积，两者相乘就排除了当前位置。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        long[] left = new long[n]; // 为 left 分配 n 个位置，初值均为 0。
+        //> __view.begin("left").lane("nums", ARRAY, nums).scalar("n", n).lane("left", ARRAY, left).show().step(MOVE_POINTER, "为 left 分配 n 个位置，初值均为 0。");
+        long[] right = new long[n]; // 为 right 分配 n 个位置，初值均为 0。
+        //> __view.begin("right").lane("nums", ARRAY, nums).scalar("n", n).lane("left", ARRAY, left).lane("right", ARRAY, right).show().step(MOVE_POINTER, "为 right 分配 n 个位置，初值均为 0。");
+        long[] ans = new long[n]; // 为 ans 分配 n 个位置，初值均为 0。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).scalar("n", n).lane("left", ARRAY, left).lane("right", ARRAY, right).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "为 ans 分配 n 个位置，初值均为 0。");
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("left", ARRAY, left).lane("right", ARRAY, right).lane("ans", RESULT, ans).show().quiz("当前条件成立吗？（是/否）", n == 0, "若 n 等于 0，则返回 ans。").step(COMPARE, "若 n 等于 0，则返回 ans。" + "  " + "条件 = " + TraceBuilder.print(n == 0));
+        if (n == 0) { // 若 n 等于 0，则返回 ans。
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("left", ARRAY, left).lane("right", ARRAY, right).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "n 等于 0，直接返回 ans，不再执行后面的步骤。");
+            return ans; // n 等于 0，直接返回 ans，不再执行后面的步骤。
+        }
+        left[0] = (long) 1; // 将 1 写入 left[0]，只改动这个位置。
+        //> __view.begin("left").lane("nums", ARRAY, nums).scalar("n", n).lane("left", ARRAY, left, "0", 0).lane("right", ARRAY, right).lane("ans", RESULT, ans).show().quiz("这一步 left[0] 会变成多少？", left[0], "将 1 写入 left[0]，只改动这个位置。").step(WRITE, "将 1 写入 left[0]，只改动这个位置。" + "  " + "left[0] = " + TraceBuilder.print(left[0]));
+        right[n - 1] = (long) 1; // 将 1 写入 right[n-1]，只改动这个位置。
+        //> __view.begin("right").lane("nums", ARRAY, nums).scalar("n", n).lane("left", ARRAY, left).lane("right", ARRAY, right, "n - 1", n - 1).lane("ans", RESULT, ans).show().quiz("这一步 right[n - 1] 会变成多少？", right[n - 1], "将 1 写入 right[n-1]，只改动这个位置。").step(WRITE, "将 1 写入 right[n-1]，只改动这个位置。" + "  " + "right[n - 1] = " + TraceBuilder.print(right[n - 1]));
+        for (int i = 1; i < n; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, n)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("left", ARRAY, left).lane("right", ARRAY, right).lane("ans", RESULT, ans).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            left[i] = Math.multiplyExact(left[i - 1], nums[i - 1]); // 计算 left[i-1]×nums[i-1]，将结果写回 left[i]。
+            //> __view.begin("left").lane("nums", ARRAY, nums, "i - 1", i - 1, "i", i).scalar("n", n).lane("left", ARRAY, left, "i", i, "i - 1", i - 1).lane("right", ARRAY, right).lane("ans", RESULT, ans).scalar("i", i).show().quiz("这一步 left[i] 会变成多少？", left[i], "计算 left[i-1]×nums[i-1]，将结果写回 left[i]。").step(WRITE, "计算 left[i-1]×nums[i-1]，将结果写回 left[i]。" + "  " + "left[i] = " + TraceBuilder.print(left[i]));
+        }
+        for (int j = n - 2; j > -1; --j) { // 从 n-2 开始倒序遍历，j 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("nums", ARRAY, nums, "j", j).scalar("n", n).lane("left", ARRAY, left).lane("right", ARRAY, right).lane("ans", RESULT, ans).scalar("j", j).show().step(READ, "从 n-2 开始倒序遍历，j 每轮减 1，直到处理完下标 0。" + "  " + "j = " + TraceBuilder.print(j));
+            right[j] = Math.multiplyExact(right[j + 1], nums[j + 1]); // 计算 right[j+1]×nums[j+1]，将结果写回 right[j]。
+            //> __view.begin("right").lane("nums", ARRAY, nums, "j + 1", j + 1, "j", j).scalar("n", n).lane("left", ARRAY, left).lane("right", ARRAY, right, "j", j, "j + 1", j + 1).lane("ans", RESULT, ans).scalar("j", j).show().quiz("这一步 right[j] 会变成多少？", right[j], "计算 right[j+1]×nums[j+1]，将结果写回 right[j]。").step(WRITE, "计算 right[j+1]×nums[j+1]，将结果写回 right[j]。" + "  " + "right[j] = " + TraceBuilder.print(right[j]));
+        }
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("left", ARRAY, left).lane("right", ARRAY, right).lane("ans", RESULT, ans).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            ans[i] = Math.multiplyExact(left[i], right[i]); // 左右两部分相乘，排除自己。
+            //> __view.begin("ans").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("left", ARRAY, left, "i", i).lane("right", ARRAY, right, "i", i).lane("ans", RESULT, ans, "i", i).scalar("i", i).show().quiz("这一步 ans[i] 会变成多少？", ans[i], "左右两部分相乘，排除自己。").step(WRITE, "左右两部分相乘，排除自己。" + "  " + "ans[i] = " + TraceBuilder.print(ans[i]));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("left", ARRAY, left).lane("right", ARRAY, right).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

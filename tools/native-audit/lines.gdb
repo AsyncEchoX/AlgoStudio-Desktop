@@ -13,6 +13,11 @@ for row in open('expected.tsv', encoding='utf8'):
     name,case,step,op,j,cpp=row.rstrip().split('\t')
     targets[name+'.cpp'].add(int(cpp))
 hits=[]
+# Small progress file for the two long searches. Never used by the alignment check.
+progress=open('progress.tsv','w',encoding='utf8')
+def heartbeat():
+    _,file,line,kind=hits[-1]
+    print(len(hits),file,current,line,kind,sep='\t',file=progress,flush=True)
 locations={}
 functions=set()
 current=0
@@ -28,6 +33,8 @@ class Observe(gdb.Breakpoint):
     def stop(self):
         if self.position in locations:
             hits.append((current,*locations[self.position],'line'))
+            if len(hits)%16384 == 0:
+                heartbeat()
         return self.position in functions
 def anchor(frame):
     if frame:
@@ -72,6 +79,8 @@ while gdb.selected_inferior().pid:
     here=gdb.newest_frame()
     if here.older() is not None and anchor(here.older()):
         ReturnPoint(here)
+if hits: heartbeat()
+progress.close()
 with open('native.tsv','w',encoding='utf8') as out:
     for case,file,line,kind in hits:
         out.write(file[:-4]+'\t'+str(case)+'\t'+str(line)+'\t'+kind+'\n')

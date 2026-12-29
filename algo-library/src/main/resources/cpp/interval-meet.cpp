@@ -1,0 +1,39 @@
+class Solution {
+public:
+    vector<vector<int>> intervalIntersection(vector<vector<int>>& a, vector<vector<int>>& b) { // @5
+        vector<vector<int>> answer = vector<vector<int>>(); // @6
+        int i = 0; // @7
+        int j = 0; // @8
+        while (i < int(a.size()) && j < int(b.size())) { // @9
+            int left = std::max(a[i][0], b[j][0]); // @10
+            int right = std::min(a[i][1], b[j][1]); // @11
+            if (left <= right) { // @12
+                answer.push_back(vector<int>{left, right}); // @13
+            }
+            if (a[i][1] < b[j][1]) { // @15
+                i += 1; // @16
+            } else { // @17
+                j += 1; // @18
+            }
+        }
+        return answer; // @21
+    }
+};
+%%
+auto a = in.grid();
+auto b = in.grid();
+in.check(int(a.size()) <= 20, "每组最多 20 个区间。"s);
+for (int jIn = 0; jIn < int(a.size()); ++jIn) {
+    in.check(int(a[jIn].size()) == 2 && a[jIn][0] <= a[jIn][1], "需要闭区间的左右端点。"s);
+    if (jIn > 0) {
+        in.check(a[jIn - 1][1] < a[jIn][0], "同组区间应升序且互不相交。"s);
+    }
+}
+in.check(int(b.size()) <= 20, "每组最多 20 个区间。"s);
+for (int jIn = 0; jIn < int(b.size()); ++jIn) {
+    in.check(int(b[jIn].size()) == 2 && b[jIn][0] <= b[jIn][1], "需要闭区间的左右端点。"s);
+    if (jIn > 0) {
+        in.check(b[jIn - 1][1] < b[jIn][0], "同组区间应升序且互不相交。"s);
+    }
+}
+return s.intervalIntersection(a, b);

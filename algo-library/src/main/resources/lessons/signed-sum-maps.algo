@@ -1,0 +1,69 @@
+name=目标和 · 按实际可达和做稀疏转移
+topics=动态规划
+scene=让两条不同的符号分配得到相同的中间和，追踪下一轮怎样合并这些计数。
+format=第一行输入非负整数数组，第二行输入目标和。输出得到该和的表达式数。
+pre=当前可达和为 2 时，读到 3 会产生 5 和 −1。不同路径若得到同一新和，需要把路径数相加。
+idea=用哈希表保存当前每个和对应的方案数。读到一个数后，从每个已知和向加上它、减去它的两个新和分发计数。
+proof=每个前缀符号序列可以扩展为两条且仅两条序列。不同来源若得到相同结果，将方案数累加即可。
+vars=sums 只列出实际可达的和，sign 决定给 x 加哪种符号，following 按新和 nxt 汇总方案数。
+invariant=每个前缀符号序列可以扩展为两条且仅两条序列。
+time=平均 O(n·S)，S 为每轮不同可达和的最大数量。
+space=O(S)。保留本轮和下一轮可达表。
+boundary=最多 15 个 0 至 40 的整数，数组和不超过 96，目标绝对值不超过 10000。允许零与重复数字。
+mistakes=不能向正在遍历的表原地写入。加上零与减去零会抵达相同的键，两次计数都必须保留。
+pitch=我只保存确实能达到的和。每读一个数就把旧方案分别送给加法和减法两个结果，落在同一个和上的方案要全部累加。
+template=public int findTargetSumWays(int[] nums, int target) {\n    Map<Integer, Integer> ways = new LinkedHashMap<>();\n    List<Integer> sums = new ArrayList<>();\n    sums.add(0);\n    ways.put(0, 1);\n    for (int x : nums) {\n        Map<Integer, Integer> following = new LinkedHashMap<>();\n        List<Integer> newSums = new ArrayList<>();\n        for (int value : sums) {\n            for (int sign = -1; sign < 2; sign += 2) {\n                int nxt = value + sign * x;\n                if (!following.containsKey(nxt)) {\n                    newSums.add(nxt);\n                    following.put(nxt, 0);\n                }\n                following.put(nxt, following.get(nxt) + ways.get(value));\n            }\n        }\n        sums = newSums;\n        ways = following;\n    }\n    return ways.getOrDefault(target, 0);\n}
+lc=494
+slug=target-sum
+difficulty=2
+case=1 1 1 1 1|3 => 5
+case=1|1 => 1
+case=0 0 1|1 => 4
+case=1 2 3|-2 => 1
+case=1 2|8 => 0
+case=[]|0 => 1
+case=1 1|1 => 0
+run=int[] nums = in.ints(); int target = in.num(); in.check(0 <= nums.length && nums.length <= 15, "nums 长度应在 0 到 15 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 40, "nums 每个值应在 0 至 40 之间。"); } in.check(-10000 <= target && target <= 10000, "target 取值为 -10000 至 10000。"); int sumIn = 0; for (int vIn : nums) {     sumIn += vIn; } in.check(sumIn <= 96, "数组元素之和不能超过 96。"); return s.findTargetSumWays(nums, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findTargetSumWays(int[] nums, int target) { // 按实际可达和做稀疏转移。用哈希表保存当前每个和对应的方案数。读到一个数后，从每个已知和向加上它、减去它的两个新和分发计数。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "按实际可达和做稀疏转移。用哈希表保存当前每个和对应的方案数。读到一个数后，从每个已知和向加上它、减去它的两个新和分发计数。");
+        Map<Integer, Integer> ways = new LinkedHashMap<>(); // 建立空映射 ways，把键和对应的值成对保存。
+        //> __view.begin("ways").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).show().step(UPDATE_VARIABLE, "建立空映射 ways，把键和对应的值成对保存。");
+        List<Integer> sums = new ArrayList<>(); // 建立空的 sums，按加入顺序保存元素。
+        //> __view.begin("sums").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).show().step(UPDATE_VARIABLE, "建立空的 sums，按加入顺序保存元素。");
+        sums.add(0); // 把 0 追加到 sums 的末尾。
+        //> __view.begin("sums").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).show().step(WRITE, "把 0 追加到 sums 的末尾。");
+        ways.put(0, 1); // 将 1 写入 ways[0]，只改动这个位置。
+        //> __view.begin("ways").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).show().quiz("这一步 ways[0] 会变成多少？", ways.get(0), "将 1 写入 ways[0]，只改动这个位置。").step(UPDATE_DP, "将 1 写入 ways[0]，只改动这个位置。" + "  " + "ways[0] = " + TraceBuilder.print(ways.get(0)));
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            Map<Integer, Integer> following = new LinkedHashMap<>(); // 建立空映射 following，把键和对应的值成对保存。
+            //> __view.begin("following").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).scalar("x", x).lane("following", HASH, following).show().step(UPDATE_VARIABLE, "建立空映射 following，把键和对应的值成对保存。");
+            List<Integer> newSums = new ArrayList<>(); // 建立空的 newSums，按加入顺序保存元素。
+            //> __view.begin("newSums").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).scalar("x", x).lane("following", HASH, following).lane("newSums", ARRAY, newSums).show().step(UPDATE_VARIABLE, "建立空的 newSums，按加入顺序保存元素。");
+            for (int value : sums) { // 依次读取 sums 中的元素，当前元素记为 value。
+            //> __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).scalar("x", x).lane("following", HASH, following).lane("newSums", ARRAY, newSums).scalar("value", value).show().step(READ, "依次读取 sums 中的元素，当前元素记为 value。" + "  " + "value = " + TraceBuilder.print(value));
+                for (int sign = -1; sign < 2; sign += 2) { // sign 从 -1 出发，每轮按步长 2 移动，终点 2 不计入范围。
+                //> __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).scalar("x", x).lane("following", HASH, following).lane("newSums", ARRAY, newSums).scalar("value", value).scalar("sign", sign).show().step(READ, "sign 从 -1 出发，每轮按步长 2 移动，终点 2 不计入范围。" + "  " + "sign = " + TraceBuilder.print(sign));
+                    int nxt = value + sign * x; // 用 value+sign×x 计算新的 nxt。
+                    //> __view.begin("nxt").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).scalar("x", x).lane("following", HASH, following).lane("newSums", ARRAY, newSums).scalar("value", value).scalar("sign", sign).scalar("nxt", nxt).show().quiz("这一步 nxt 的值是多少？", nxt, "用 value+sign×x 计算新的 nxt。").step(UPDATE_VARIABLE, "用 value+sign×x 计算新的 nxt。" + "  " + "nxt = " + TraceBuilder.print(nxt));
+                    //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).scalar("x", x).lane("following", HASH, following).lane("newSums", ARRAY, newSums).scalar("value", value).scalar("sign", sign).scalar("nxt", nxt).show().quiz("当前条件成立吗？（是/否）", !following.containsKey(nxt), "若 following 中没有 nxt，则把 nxt 加入 newSums。").step(COMPARE, "若 following 中没有 nxt，则把 nxt 加入 newSums。" + "  " + "条件 = " + TraceBuilder.print(!following.containsKey(nxt)));
+                    if (!following.containsKey(nxt)) { // 若 following 中没有 nxt，则把 nxt 加入 newSums。
+                        newSums.add(nxt); // 把 nxt 追加到 newSums 的末尾。
+                        //> __view.begin("newSums").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).scalar("x", x).lane("following", HASH, following).lane("newSums", ARRAY, newSums).scalar("value", value).scalar("sign", sign).scalar("nxt", nxt).show().step(WRITE, "把 nxt 追加到 newSums 的末尾。");
+                        following.put(nxt, 0); // 将 0 写入 following[nxt]，只改动这个位置。
+                        //> __view.begin("following").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).scalar("x", x).lane("following", HASH, following).lane("newSums", ARRAY, newSums).scalar("value", value).scalar("sign", sign).scalar("nxt", nxt).show().quiz("这一步 following[nxt] 会变成多少？", following.get(nxt), "将 0 写入 following[nxt]，只改动这个位置。").step(WRITE, "将 0 写入 following[nxt]，只改动这个位置。" + "  " + "following[nxt] = " + TraceBuilder.print(following.get(nxt)));
+                    }
+                    following.put(nxt, following.get(nxt) + ways.get(value)); // 把 ways[value] 加到 following[nxt] 上。
+                    //> __view.begin("following").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).scalar("x", x).lane("following", HASH, following).lane("newSums", ARRAY, newSums).scalar("value", value).scalar("sign", sign).scalar("nxt", nxt).show().quiz("这一步 following[nxt] 会变成多少？", following.get(nxt), "把 ways[value] 加到 following[nxt] 上。").step(WRITE, "把 ways[value] 加到 following[nxt] 上。" + "  " + "following[nxt] = " + TraceBuilder.print(following.get(nxt)));
+                }
+            }
+            sums = newSums; // 将 newSums 存入 sums。
+            //> __view.begin("sums").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).scalar("x", x).lane("following", HASH, following).lane("newSums", ARRAY, newSums).show().step(UPDATE_VARIABLE, "将 newSums 存入 sums。");
+            ways = following; // 将 following 存入 ways。
+            //> __view.begin("ways").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).scalar("x", x).lane("following", HASH, following).lane("newSums", ARRAY, newSums).show().step(UPDATE_VARIABLE, "将 following 存入 ways。");
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).lane("ways", DP, ways).lane("sums", ARRAY, sums).show().step(RETURN_FUNCTION, "本次调用的结果是 ways 中 target 的值（没有则取 0），将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(ways.getOrDefault(target, 0)));
+        return ways.getOrDefault(target, 0); // 本次调用的结果是 ways 中 target 的值（没有则取 0），将它交给调用方。
+    }

@@ -1,0 +1,61 @@
+name=计数质数 · 欧拉线性筛
+topics=数学
+scene=给一个有多个质因子的合数做记号，找出它第一次被筛掉时参与相乘的两个数。
+format=输入一行非负整数 n，输出区间 [0,n) 中的质数总数。
+pre=例如 12 的最小质因子是 2，在线性筛里让它由 6×2 标记。限制参与相乘的质数可以避免重复标记。
+idea=按递增顺序扫描整数。未被标记的数加入质数表，再用不超过当前数最小质因子的质数乘它，标记新合数。
+proof=每个合数都可唯一写作最小质因子乘余下部分。遇到第一个整除当前数的质数后停止，就会让每个合数仅由这一种分解产生。
+vars=primes 收集已发现的素数，value 是当前数 i 与 prime 的乘积，composite 标出已筛掉的数。
+invariant=每个合数都可唯一写作最小质因子乘余下部分。
+time=O(n)。每个合数只被其最小质因子筛掉一次。
+space=O(n)。合数标记表与质数表。
+boundary=本课 n 范围为 0 至 256，以便观察完整筛表。区间右端不含 n，最小质数是 2。
+mistakes=标记 i×p 之后再判断是否整除。超过或等于上界的乘积不再访问。
+pitch=我规定每个合数只由自己的最小质因子和对应商生成。枚举质数到当前数的最小质因子就停止，避免重复标记同一个合数。
+template=public int countPrimes(int n) {\n    boolean[] composite = new boolean[n];\n    List<Integer> primes = new ArrayList<>();\n    for (int i = 2; i < n; ++i) {\n        if (!composite[i]) {\n            primes.add(i);\n        }\n        for (int prime : primes) {\n            int value = i * prime;\n            if (value >= n) {\n                break;\n            }\n            composite[value] = true;\n            if (i % prime == 0) {\n                break;\n            }\n        }\n    }\n    return primes.size();\n}
+lc=204
+slug=count-primes
+difficulty=1
+case=10 => 4
+case=0 => 0
+case=1 => 0
+case=2 => 0
+case=3 => 1
+case=100 => 25
+run=int n = in.num(); in.check(0 <= n && n <= 256, "n 取值为 0 至 256。"); return s.countPrimes(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int countPrimes(int n) { // 欧拉线性筛。按递增顺序扫描整数。未被标记的数加入质数表，再用不超过当前数最小质因子的质数乘它，标记新合数。
+        //< __view.begin("").scalar("n", n).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "欧拉线性筛。按递增顺序扫描整数。未被标记的数加入质数表，再用不超过当前数最小质因子的质数乘它，标记新合数。");
+        boolean[] composite = new boolean[n]; // 为 composite 分配 n 个位置，初值均为假。
+        //> __view.begin("composite").scalar("n", n).lane("composite", ARRAY, composite).show().step(UPDATE_VARIABLE, "为 composite 分配 n 个位置，初值均为假。");
+        List<Integer> primes = new ArrayList<>(); // 建立空的 primes，按加入顺序保存元素。
+        //> __view.begin("primes").scalar("n", n).lane("composite", ARRAY, composite).lane("primes", ARRAY, primes).show().step(UPDATE_VARIABLE, "建立空的 primes，按加入顺序保存元素。");
+        for (int i = 2; i < n; ++i) { // i 从 2 开始逐一递增，取值范围是 [2, n)。
+        //> __view.begin("").scalar("n", n).lane("composite", ARRAY, composite).lane("primes", ARRAY, primes).scalar("i", i).show().step(READ, "i 从 2 开始逐一递增，取值范围是 [2, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").scalar("n", n).lane("composite", ARRAY, composite, "i", i).lane("primes", ARRAY, primes).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", !composite[i], "若 composite[i] 为假，则把 i 加入 primes。").step(COMPARE, "若 composite[i] 为假，则把 i 加入 primes。" + "  " + "条件 = " + TraceBuilder.print(!composite[i]));
+            if (!composite[i]) { // 若 composite[i] 为假，则把 i 加入 primes。
+                primes.add(i); // 把 i 追加到 primes 的末尾。
+                //> __view.begin("primes").scalar("n", n).lane("composite", ARRAY, composite).lane("primes", ARRAY, primes).scalar("i", i).show().step(WRITE, "把 i 追加到 primes 的末尾。");
+            }
+            for (int prime : primes) { // 依次读取 primes 中的元素，当前元素记为 prime。
+            //> __view.begin("").scalar("n", n).lane("composite", ARRAY, composite).lane("primes", ARRAY, primes).scalar("i", i).scalar("prime", prime).show().step(READ, "依次读取 primes 中的元素，当前元素记为 prime。" + "  " + "prime = " + TraceBuilder.print(prime));
+                int value = i * prime; // 用 i×prime 计算新的 value。
+                //> __view.begin("value").scalar("n", n).lane("composite", ARRAY, composite).lane("primes", ARRAY, primes).scalar("i", i).scalar("prime", prime).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "用 i×prime 计算新的 value。").step(UPDATE_VARIABLE, "用 i×prime 计算新的 value。" + "  " + "value = " + TraceBuilder.print(value));
+                //< __view.begin("").scalar("n", n).lane("composite", ARRAY, composite).lane("primes", ARRAY, primes).scalar("i", i).scalar("prime", prime).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value >= n, "若 value ≥ n，则结束当前循环。").step(COMPARE, "若 value ≥ n，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(value >= n));
+                if (value >= n) { // 若 value ≥ n，则结束当前循环。
+                    //< __view.begin("").scalar("n", n).lane("composite", ARRAY, composite).lane("primes", ARRAY, primes).scalar("i", i).scalar("prime", prime).scalar("value", value).show().step(PRUNE, "value ≥ n，结束最内层循环。");
+                    break; // value ≥ n，结束最内层循环。
+                }
+                composite[value] = true; // 将真写入 composite[value]，只改动这个位置。
+                //> __view.begin("composite").scalar("n", n).lane("composite", ARRAY, composite, "value", value).lane("primes", ARRAY, primes).scalar("i", i).scalar("prime", prime).scalar("value", value).show().quiz("更新后 composite[value] 成立吗？（是/否）", composite[value], "将真写入 composite[value]，只改动这个位置。").step(WRITE, "将真写入 composite[value]，只改动这个位置。" + "  " + "composite[value] = " + TraceBuilder.print(composite[value]));
+                //< __view.begin("").scalar("n", n).lane("composite", ARRAY, composite).lane("primes", ARRAY, primes).scalar("i", i).scalar("prime", prime).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", i % prime == 0, "若 i mod prime 等于 0，则结束当前循环。").step(COMPARE, "若 i mod prime 等于 0，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(i % prime == 0));
+                if (i % prime == 0) { // 若 i mod prime 等于 0，则结束当前循环。
+                    //< __view.begin("").scalar("n", n).lane("composite", ARRAY, composite).lane("primes", ARRAY, primes).scalar("i", i).scalar("prime", prime).scalar("value", value).show().step(PRUNE, "i mod prime 等于 0，结束最内层循环。");
+                    break; // i mod prime 等于 0，结束最内层循环。
+                }
+            }
+        }
+        //< __view.begin("").scalar("n", n).lane("composite", ARRAY, composite).lane("primes", ARRAY, primes).show().step(RETURN_FUNCTION, "本次调用的结果是 primes 的长度，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(primes.size()));
+        return primes.size(); // 本次调用的结果是 primes 的长度，将它交给调用方。
+    }

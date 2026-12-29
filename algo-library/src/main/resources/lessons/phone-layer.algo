@@ -1,0 +1,58 @@
+name=电话号码的字母组合 · 按键逐层扩展
+topics=递归与回溯
+scene=输入一个有三个字母的按键和一个有四个字母的按键，预测每层会产生几个前缀。
+format=输入最多 3 位由 2～9 组成的数字串，空串写 ""。输出电话按键对应字母的所有组合，按按键上的字母顺序排列。
+pre=数字 2 有三个字母选择，数字 7 有四个。每读一个按键，所有旧前缀都要分别接上新按键的每个字母。
+idea=从只含空串的列表出发，每读一个新按键，就给每个已有前缀依次追加该键上的字母。
+proof=一轮之后，列表恰好覆盖已经读完的各位数字能组合出的全部前缀。
+vars=keys 给出按键映射，letters 是本轮候选字符，layer 收集每个 prefix 接入一个 ch 后的新组合。
+invariant=一轮之后，列表恰好覆盖已经读完的各位数字能组合出的全部前缀。
+time=O(n·4ⁿ)。最多输出 4ⁿ 个长为 n 的字符串。
+space=O(n·4ⁿ)。暂存上一层与当前层组合。
+boundary=一行输入至多 3 位数字，每位只能是 2～9，允许重复按同一个键。空串写 ""，返回 []。
+mistakes=前缀应当放外层循环，保持结果与逐位递归的字母顺序一致。
+pitch=我用长度相同的一批前缀表示当前结果，每次把新按键的每个字母接到每个前缀后面。各层规模相乘，主要成本在生成全部输出。
+template=public List<String> letterCombinations(String digits) {\n    List<String> ans = new ArrayList<>();\n    if (digits.length() == 0) {\n        return ans;\n    }\n    String[] keys = new String[]{"", "", "abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz"};\n    ans.add("");\n    for (char button : digits.toCharArray()) {\n        String letters = keys[(button - '0')];\n        List<String> layer = new ArrayList<>();\n        for (String prefix : ans) {\n            for (char ch : letters.toCharArray()) {\n                layer.add(prefix + ch);\n            }\n        }\n        ans = layer;\n    }\n    return ans;\n}
+lc=17
+slug=letter-combinations-of-a-phone-number
+difficulty=2
+case=23 => [ad, ae, af, bd, be, bf, cd, ce, cf]
+case=7 => [p, q, r, s]
+case="" => []
+case=92 => [wa, wb, wc, xa, xb, xc, ya, yb, yc, za, zb, zc]
+run=String digits = in.line(); in.check(0 <= digits.length() && digits.length() <= 3, "digits 长度应在 0 到 3 之间。"); for (char symbol : digits.toCharArray()) {     in.check("23456789".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.letterCombinations(digits);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> letterCombinations(String digits) { // 按键逐层扩展。从只含空串的列表出发，每读一个新按键，就给每个已有前缀依次追加该键上的字母。
+        //< __view.begin("").lane("digits", STRING, digits).show().quiz("开始时 digits 的长度是多少？", digits.length(), "先从输入确认 digits 的范围，首个下标为 0。").step(START, "按键逐层扩展。从只含空串的列表出发，每读一个新按键，就给每个已有前缀依次追加该键上的字母。");
+        List<String> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("digits", STRING, digits).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        //< __view.begin("").lane("digits", STRING, digits).lane("ans", RESULT, ans).show().quiz("当前条件成立吗？（是/否）", digits.length() == 0, "若 digits 为空，则返回 ans。").step(COMPARE, "若 digits 为空，则返回 ans。" + "  " + "条件 = " + TraceBuilder.print(digits.length() == 0));
+        if (digits.length() == 0) { // 若 digits 为空，则返回 ans。
+            //< __view.begin("").lane("digits", STRING, digits).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "digits 为空，直接返回 ans，不再执行后面的步骤。");
+            return ans; // digits 为空，直接返回 ans，不再执行后面的步骤。
+        }
+        String[] keys = new String[]{"", "", "abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz"}; // 准备 keys，保存后续步骤需要的中间状态。
+        //> __view.begin("keys").lane("digits", STRING, digits).lane("ans", RESULT, ans).lane("keys", ARRAY, keys).show().step(UPDATE_VARIABLE, "准备 keys，保存后续步骤需要的中间状态。");
+        ans.add(""); // 将空字符串追加到结果 ans 的末尾。
+        //> __view.begin("ans").lane("digits", STRING, digits).lane("ans", RESULT, ans).lane("keys", ARRAY, keys).show().step(WRITE, "将空字符串追加到结果 ans 的末尾。");
+        for (char button : digits.toCharArray()) { // 依次读取 digits 中的元素，当前元素记为 button。
+        //> __view.begin("").lane("digits", STRING, digits).lane("ans", RESULT, ans).lane("keys", ARRAY, keys).scalar("button", button).show().step(READ, "依次读取 digits 中的元素，当前元素记为 button。" + "  " + "button = " + TraceBuilder.print(button));
+            String letters = keys[(button - '0')]; // 读取 keys[button 的数值]，把这个位置的值保存到 letters。
+            //> __view.begin("letters").lane("digits", STRING, digits).lane("ans", RESULT, ans).lane("keys", ARRAY, keys).scalar("button", button).lane("letters", STRING, letters).show().step(UPDATE_VARIABLE, "读取 keys[button 的数值]，把这个位置的值保存到 letters。" + "  " + "letters = " + TraceBuilder.print(letters));
+            List<String> layer = new ArrayList<>(); // 建立空的 layer，按加入顺序保存元素。
+            //> __view.begin("layer").lane("digits", STRING, digits).lane("ans", RESULT, ans).lane("keys", ARRAY, keys).scalar("button", button).lane("letters", STRING, letters).lane("layer", ARRAY, layer).show().step(UPDATE_VARIABLE, "建立空的 layer，按加入顺序保存元素。");
+            for (String prefix : ans) { // 依次读取 ans 中的元素，当前元素记为 prefix。
+            //> __view.begin("").lane("digits", STRING, digits).lane("ans", RESULT, ans).lane("keys", ARRAY, keys).scalar("button", button).lane("letters", STRING, letters).lane("layer", ARRAY, layer).lane("prefix", STRING, prefix).show().step(READ, "依次读取 ans 中的元素，当前元素记为 prefix。" + "  " + "prefix = " + TraceBuilder.print(prefix));
+                for (char ch : letters.toCharArray()) { // 依次读取 letters 中的元素，当前元素记为 ch。
+                //> __view.begin("").lane("digits", STRING, digits).lane("ans", RESULT, ans).lane("keys", ARRAY, keys).scalar("button", button).lane("letters", STRING, letters).lane("layer", ARRAY, layer).lane("prefix", STRING, prefix).scalar("ch", ch).show().step(READ, "依次读取 letters 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+                    layer.add(prefix + ch); // 把本位字母接在已有前缀之后。
+                    //> __view.begin("layer").lane("digits", STRING, digits).lane("ans", RESULT, ans).lane("keys", ARRAY, keys).scalar("button", button).lane("letters", STRING, letters).lane("layer", ARRAY, layer).lane("prefix", STRING, prefix).scalar("ch", ch).show().step(WRITE, "把本位字母接在已有前缀之后。");
+                }
+            }
+            ans = layer; // 用当前候选 layer 更新 ans。
+            //> __view.begin("ans").lane("digits", STRING, digits).lane("ans", RESULT, ans).lane("keys", ARRAY, keys).scalar("button", button).lane("letters", STRING, letters).lane("layer", ARRAY, layer).show().step(UPDATE_VARIABLE, "用当前候选 layer 更新 ans。");
+        }
+        //< __view.begin("").lane("digits", STRING, digits).lane("ans", RESULT, ans).lane("keys", ARRAY, keys).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

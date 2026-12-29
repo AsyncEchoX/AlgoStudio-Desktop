@@ -1,0 +1,72 @@
+name=排序数组 · 三路快速排序
+topics=基础算法,递归与回溯
+difficulty=2
+lc=912
+slug=sort-an-array
+scene=在「排序数组」中用三路快速排序处理输入。一批乱序编号允许原地交换。选取基准，把两侧数据分别整理好，观察大量相同编号对划分过程的影响。
+format=一行整数数组，输出升序数组。课堂版使用中间位置的值为基准，演示三路划分。
+pre=数组交换、左闭右开区间、分治递归。先观察所有等于基准的元素如何聚到中间。
+idea=把当前区间分成小于、等于、未检查、大于基准的四段。每次拿未检查段最左边的元素归类，直到未检查段为空，再递归处理左右两边。
+proof=每步都会让未检查区间缩短一格。等于区间至少含基准本身，不需要再排序，故两次递归都严格缩小。两边递归排好后，依靠分区的大小关系可以直接拼起来。
+vars=lo 和 hi 划出待排区间，pivot 是保存下来的基准值。lt 是等值区起点，i 是未检查区起点，gt 是大于区起点。
+invariant=[lo, lt) 小于 pivot，[lt, i) 等于 pivot，[i, gt) 未检查，[gt, hi) 大于 pivot。与右侧交换后 i 必须原地再判断。
+time=平均 O(n log n)，最坏 O(n²)。一次划分用线性时间，较均衡时有约 log₂ n 层，若每层只排定一个元素则累计 n + (n−1) + … + 1 步。
+space=平均 O(log n)，最坏 O(n)。交换只用常数空间，额外开销主要来自递归深度。全相等只做一轮划分。
+boundary=区间长度小于 2 时无需操作。重复元素可一次归入等值区。取基准值后不依赖其原下标。
+mistakes=gt 是不含在内的右边界，先减再交换。右边换回来的元素还没检查，不能让 i 跟着后移。基准要按值保存。
+pitch=我使用三路划分，让小于、等于和大于基准的数各自聚在一段。等值区不再递归，重复值多时尤其合适。退化分区会使最坏时间变为平方级。
+template=int[] sortArray(int[] a) {\n    sort(a, 0, a.length);\n    return a;\n}\n\nvoid sort(int[] a, int lo, int hi) {\n    if (hi - lo < 2) return;\n    int pivot = a[lo + (hi - lo) / 2];\n    int lt = lo, i = lo, gt = hi;\n    while (i < gt) {\n        if (a[i] < pivot) {\n            swap(a, lt, i);\n            lt++;\n            i++;\n        } else if (a[i] > pivot) {\n            gt--;\n            swap(a, i, gt);\n        } else {\n            i++;\n        }\n    }\n    sort(a, lo, lt);\n    sort(a, gt, hi);\n}\n\nvoid swap(int[] a, int i, int j) {\n    int tmp = a[i];\n    a[i] = a[j];\n    a[j] = tmp;\n}
+case=5 2 3 1 => [1, 2, 3, 5]
+case=5 1 1 2 0 0 => [0, 0, 1, 1, 2, 5]
+case=[] => []
+case=-3 -1 -3 0 6 => [-3, -3, -1, 0, 6]
+case=1 => [1]
+case=4 3 2 1 => [1, 2, 3, 4]
+run=int[] a=in.ints(); in.check(a.length<=96,"快速排序演示最多 96 项"); return s.sortArray(a);
+%%
+    public int[] sortArray(int[] a) { // 原数组上执行三路快排
+        //> t.row("a",a).range(0,a.length).step(START,"先排整个数组。每次选区间中点的值做基准，等值部分无需再次递归。","n",a.length);
+        sort(a, 0, a.length); // 待排序区间为 [0, n)
+        //< t.row("a",a).done(java.util.stream.IntStream.range(0,a.length).toArray()).step(RETURN_FUNCTION,"全部区间排序完成。","a",a);
+        return a; // 返回排好序的数组
+    }
+
+    private void sort(int[] a, int lo, int hi) { // 只处理 [lo, hi)
+        //> t.enter("sort","["+lo+", "+hi+")").row("a",a).range(lo,hi).step(ENTER_FUNCTION,"进入区间 ["+lo+", "+hi+")，长度 "+(hi-lo)+"。","lo",lo,"hi",hi);
+        if (hi - lo < 2) { // 空区间和单元素天然有序
+            //< t.leave("有序").step(RETURN_FUNCTION,"不足两个元素，直接返回。");
+            return; // 区间长度小于二，直接退回上一层
+        }
+        int pivot = a[lo + (hi - lo) / 2]; // 保存值，之后交换不会改变基准
+        int lt = lo, i = lo, gt = hi; // 起初全部待检查
+        //> t.ptr("lt",lt,"i",i,"gt",gt).focus(lo+(hi-lo)/2).count(0,1).step(SELECT_RANGE,"基准为 "+pivot+"，未检查范围 ["+i+", "+gt+")。","lo",lo,"hi",hi,"pivot",pivot,"lt",lt,"i",i,"gt",gt);
+        while (i < gt) { // 每轮至少归类一个元素
+            //< t.range(i,gt).ptr("lt",lt,"i",i,"gt",gt).focus(i).count(a[i]<pivot?0:1,a[i]<pivot?1:2).quiz("当前元素与基准相比如何？填 <、= 或 >",a[i]<pivot?"<":a[i]>pivot?">":"=","比较 "+a[i]+" 和 "+pivot+"。").step(COMPARE,a[i]+" 与基准 "+pivot+" 比较后进入"+(a[i]<pivot?"左侧小值区。":a[i]>pivot?"右侧大值区。":"等值区。"),"lt",lt,"i",i,"gt",gt,"pivot",pivot,"a[i]",a[i]);
+            if (a[i] < pivot) { // 小值交换到左端
+                swap(a, lt, i); // 旧 lt 处是等值元素或当前元素本身
+                //> t.row("a",a).range(i,gt).ptr("lt",lt,"i",i,"gt",gt).swap(lt,i).var("a[i]",a[i]).step(SWAP,"把较小值放到下标 "+lt+"，左边的小值区可以扩大。");
+                lt++; // 小值区增长
+                //> t.ptr("lt",lt,"i",i,"gt",gt).var("lt",lt).focus().step(MOVE_POINTER,"小值区扩大一格，lt 来到 "+lt+"。接下来让 i 跨过已分类的元素。");
+                i++; // 换回来的元素不用再检查
+            } else if (a[i] > pivot) { // 大值移到右端
+                gt--; // 先收回一格，确保下标有效
+                //> t.ptr("lt",lt,"i",i,"gt",gt).var("gt",gt).focus(i,gt).step(MOVE_POINTER,"先将 gt 收到 "+gt+"，为当前的大值留出位置。");
+                swap(a, i, gt); // 右边换回的仍是未知元素
+                //> t.row("a",a).range(i,gt).ptr("lt",lt,"i",i,"gt",gt).swap(i,gt).var("gt",gt).var("a[i]",a[i]).step(SWAP,"交换下标 "+i+" 和 "+gt+"。换回来的值还没分类，i 保持不变。");
+            } else { // 与基准值相同
+                i++; // 等值区增长，不需要交换
+            }
+            //> @while (i < gt) {@ t.ptr("lt",lt,"i",i,"gt",gt).range(i,gt).focus().step(MOVE_POINTER,"小于区 ["+lo+", "+lt+")，等值区 ["+lt+", "+i+")，未检查区 ["+i+", "+gt+")。","lt",lt,"i",i,"gt",gt,"pivot",pivot);
+        }
+        //> @while (i < gt) {@ t.range(lt,gt).step(EXIT_LOOP,"等值区 ["+lt+", "+gt+") 已经排好，只需要递归两侧。");
+        sort(a, lo, lt); // 排左边小于基准的区间
+        sort(a, gt, hi); // 排右边大于基准的区间
+        //< t.leave("有序").row("a",a).range(lo,hi).step(RETURN_FUNCTION,"两侧都已排好，区间 ["+lo+", "+hi+") 整体有序。");
+        return; // 本次原地操作结束，调用者直接使用修改后的数组
+    }
+
+    private void swap(int[] a, int i, int j) { // 原地互换
+        int tmp = a[i]; // 暂存被覆盖的数
+        a[i] = a[j]; // 右值放到左边
+        a[j] = tmp; // 恢复暂存值
+    }

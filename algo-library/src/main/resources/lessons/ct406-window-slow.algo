@@ -1,0 +1,42 @@
+name=滑动窗口的最大值 · 逐窗扫描
+topics=滑动窗口
+difficulty=3
+lc=183
+slug=hua-dong-chuang-kou-de-zui-da-zhi-lcof
+scene=在「滑动窗口的最大值」中用逐窗扫描处理输入。每次把长度为 k 的窗口向右移动一格，重新检查其中每个数，按顺序输出各个窗口的峰值。
+format=第一行整数数组，第二行窗口长度 k，范围为 1 至数组长度。依次输出每个完整窗口的最大值。可与单调队列版直接对比。
+pre=嵌套循环、求数组最大值、左闭右开区间。
+idea=固定起点 left，把窗口首元素当作当前最大值，然后逐个读到 left+k−1。输出后起点右移一格，重新扫描。这个版本可用作验证优化算法的独立思路。
+proof=扫描一个窗口时，若新数更大，就用它替换之前的最大值。每次更新后最大值覆盖了已查看的整个前缀。枚举每个合法起点，就不会漏掉任何窗口。
+vars=left 是本次窗口起点，j 是正在比较的下标，best 是当前窗口已读部分的最大值。ans[left] 保存完成扫描后的结果。
+invariant=比较 nums[j] 前，best 是 [left, j) 的最大值。比较结束后区间扩展到 [left, j+1)。
+time=O((n−k+1)k)。共有 n−k+1 个窗口，每个恰好做 k−1 次值比较。k 接近 n 的一半时，多数中间元素会反复参与比较。
+space=O(1)。除输出外，只需要起点、内层下标和一个最大值。输出占 O(n−k+1)。
+boundary=k=1 时内层循环不执行。窗口跨越全数组时只扫描一次。最大值从首元素初始化，可处理全负数。
+mistakes=外层条件必须包含最后一个合法起点。上一窗口的最大值可能已经离开本窗口，每次都要重新初始化。
+pitch=我先逐个窗口重新求最大值，得到清楚可靠的基线。相邻窗口有 k−1 个重复元素，优化的关键是让上一轮仍有效的候选保留下来。
+template=public int[] maxSlidingWindow(int[] nums, int k) {\n    int[] ans = new int[nums.length - k + 1];\n    for (int left = 0; left+k <= nums.length; left++) {\n        int best = nums[left];\n        for (int j = left+1; j < left+k; j++) best = Math.max(best, nums[j]);\n        ans[left] = best;\n    }\n    return ans;\n}
+case=1 3 -1 -3 5 3 6 7|3 => [3, 3, 5, 5, 6, 7]
+case=4 4 4 2|2 => [4, 4, 4]
+case=-5 -2 -9|3 => [-2]
+case=7|1 => [7]
+case=9 8 7 6|2 => [9, 8, 7]
+run=int[] a=in.ints(); in.check(a.length>0,"数组必须非空"); int k=in.range(in.num(),1,a.length); return s.maxSlidingWindow(a,k);
+%%
+    public int[] maxSlidingWindow(int[] nums, int k) { // 直接扫描所有定长窗口
+        int[] ans = new int[nums.length - k + 1]; // 数组下标就是窗口起点
+        //> t.row("nums",nums).row("ans",RESULT,List.of()).step(START,"每个窗口都从头找最大值。这里单独统计窗口内的数值比较。","k",k,"窗口数",ans.length);
+        for (int left = 0; left + k <= nums.length; left++) { // 右端开边界不超过数组长度
+            int best = nums[left]; // 用首元素初始化，以兼容负数
+            //> t.use("nums").range(left,left+k).ptr("left",left).focus(left).step(READ,"新窗口 ["+left+", "+(left+k)+") 先取 "+best+" 为最大值。","left",left,"best",best,"k",k);
+            for (int j = left + 1; j < left + k; j++) { // 依次比较其余 k−1 个数
+                //> t.use("nums").ptr("left",left,"j",j).focus(j).var("j",j).step(READ,"读 nums["+j+"] = "+nums[j]+"。即使上一窗口比较过，这里也要重新扫描。");
+                best = Math.max(best, nums[j]); // 纳入当前位置后更新局部最大值
+                //> t.var("best",best).quiz("比较后 best 是多少？",best,"保留旧记录与 "+nums[j]+" 中较大的一项。").step(COMPARE,"目前 ["+left+", "+(j+1)+") 中最大的数是 "+best+"。");
+            }
+            ans[left] = best; // 一个完整窗口只输出一次
+            //> t.row("ans",RESULT,Arrays.copyOf(ans,left+1)).focus(left).quiz("ans["+left+"] 应该写入多少？",best,"整个窗口已经扫描完，直接保存 best。").step(WRITE,"把 "+best+" 写入第 "+left+" 个结果。","left",left,"best",best,"ans[left]",ans[left]);
+        }
+        //< t.use("nums").ptr().focus().step(RETURN_FUNCTION,"共做了 "+(ans.length*(k-1))+" 次窗口内数值比较。","ans",ans);
+        return ans; // 得到所有定长窗口的答案
+    }

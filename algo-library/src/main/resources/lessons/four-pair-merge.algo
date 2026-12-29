@@ -1,0 +1,91 @@
+name=四数相加 II · 两列配对和排序归并
+topics=哈希表,数组与双指针
+scene=将两边配对结果分别排序，圈出相等的两段，手算它们能配成多少个四元组。
+format=每个数组各占一行，元素用空格分开。输出满足条件的下标组合数。
+pre=把四列分别两两求和，得到两列新数据。排序以后，相反数相遇时要统计两边相同数值的整段长度。
+idea=分别枚举前两列的和与后两列和的相反数，排序后让较小的一侧前进。遇到相等项时统计两段相同数值的长度，两者相乘就是这次贡献。
+proof=两表排序后，小于另一侧当前最小数的项不再有匹配。相同数值分成的两段可以自由组合，乘积会计入所有下标选择。
+vars=first 与 second 保存两组配对和，i 和 j 从相反方向移动，startX 与 startY 标出相等值批次的起点。
+invariant=两表排序后，小于另一侧当前最小数的项不再有匹配。
+time=O(n² log(n+1))。对两组各 n² 个数进行排序。
+space=O(n²)。两列配对和。
+boundary=四行长度必须相同，每行 1 至 8 项，各项绝对值不超过十亿。两两和及其相反数均可由 32 位有符号数表示。
+mistakes=相同时需要同时跨过两边整段重复值。只让各指针前进一步会遗漏交叉配对。
+pitch=我把后一组两数和取相反数，问题变成匹配两份有序列表。相等段之间可以任意配对，贡献等于两段长度的乘积。
+template=public int fourSumCount(int[] a, int[] b, int[] c, int[] d) {\n    List<Integer> first = new ArrayList<>();\n    List<Integer> second = new ArrayList<>();\n    for (int i = 0; i < a.length; ++i) {\n        for (int j = 0; j < b.length; ++j) {\n            first.add(a[i] + b[j]);\n            second.add(-(c[i] + d[j]));\n        }\n    }\n    Collections.sort(first);\n    Collections.sort(second);\n    int x = 0;\n    int y = 0;\n    int result = 0;\n    while (x < first.size() && y < second.size()) {\n        if (first.get(x) < second.get(y)) {\n            x += 1;\n            continue;\n        }\n        if (first.get(x) > second.get(y)) {\n            y += 1;\n            continue;\n        }\n        int key = first.get(x);\n        int startX = x;\n        int startY = y;\n        while (x < first.size() && first.get(x) == key) {\n            x += 1;\n        }\n        while (y < second.size() && second.get(y) == key) {\n            y += 1;\n        }\n        result += (x - startX) * (y - startY);\n    }\n    return result;\n}
+lc=454
+slug=4sum-ii
+difficulty=2
+case=1 2|-2 -1|-1 2|0 2 => 2
+case=0|0|0|0 => 1
+case=0 0|0 0|0 0|0 0 => 16
+case=1 2|3 4|5 6|7 8 => 0
+case=1 -1|-1 1|1 -1|-1 1 => 6
+case=1000000000|-1000000000|-1000000000|1000000000 => 1
+run=int[] a = in.ints(); int[] b = in.ints(); int[] c = in.ints(); int[] d = in.ints(); in.check(1 <= a.length && a.length <= 8, "a 长度应在 1 到 8 之间。"); for (int item : a) {     in.check(-1000000000 <= item && item <= 1000000000, "a 每个值应在 -1000000000 至 1000000000 之间。"); } in.check(1 <= b.length && b.length <= 8, "b 长度应在 1 到 8 之间。"); for (int item : b) {     in.check(-1000000000 <= item && item <= 1000000000, "b 每个值应在 -1000000000 至 1000000000 之间。"); } in.check(1 <= c.length && c.length <= 8, "c 长度应在 1 到 8 之间。"); for (int item : c) {     in.check(-1000000000 <= item && item <= 1000000000, "c 每个值应在 -1000000000 至 1000000000 之间。"); } in.check(1 <= d.length && d.length <= 8, "d 长度应在 1 到 8 之间。"); for (int item : d) {     in.check(-1000000000 <= item && item <= 1000000000, "d 每个值应在 -1000000000 至 1000000000 之间。"); } in.check(a.length == b.length && b.length == c.length && c.length == d.length, "请给四个等长数组。"); return s.fourSumCount(a, b, c, d);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int fourSumCount(int[] a, int[] b, int[] c, int[] d) { // 两列配对和排序归并。分别枚举前两列的和与后两列和的相反数，排序后让较小的一侧前进。遇到相等项时统计两段相同数值的长度，两者相乘就是这次贡献。
+        //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).show().quiz("开始时 a 的长度是多少？", a.length, "先从输入确认 a 的范围，首个下标为 0。").step(START, "两列配对和排序归并。分别枚举前两列的和与后两列和的相反数，排序后让较小的一侧前进。遇到相等项时统计两段相同数值的长度，两者相乘就是这次贡献。");
+        List<Integer> first = new ArrayList<>(); // 建立空的 first，按加入顺序保存元素。
+        //> __view.begin("first").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).show().step(UPDATE_VARIABLE, "建立空的 first，按加入顺序保存元素。");
+        List<Integer> second = new ArrayList<>(); // 建立空的 second，按加入顺序保存元素。
+        //> __view.begin("second").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).show().step(UPDATE_VARIABLE, "建立空的 second，按加入顺序保存元素。");
+        for (int i = 0; i < a.length; ++i) { // 让 i 从 0 开始，按顺序访问 a 的每个位置。
+        //> __view.begin("").lane("a", ARRAY, a, "i", i).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 a 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = 0; j < b.length; ++j) { // 让 j 从 0 开始，按顺序访问 b 的每个位置。
+            //> __view.begin("").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("i", i).scalar("j", j).show().step(READ, "让 j 从 0 开始，按顺序访问 b 的每个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                first.add(a[i] + b[j]); // 把 a[i]+b[j] 追加到 first 的末尾。
+                //> __view.begin("first").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b, "j", j).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("i", i).scalar("j", j).show().step(WRITE, "把 a[i]+b[j] 追加到 first 的末尾。");
+                second.add(-(c[i] + d[j])); // 把 -(c[i]+d[j]) 追加到 second 的末尾。
+                //> __view.begin("second").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("c", ARRAY, c, "i", i).lane("d", ARRAY, d, "j", j).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("i", i).scalar("j", j).show().step(WRITE, "把 -(c[i]+d[j]) 追加到 second 的末尾。");
+            }
+        }
+        Collections.sort(first); // 将 first 排序，使后续步骤可以按序处理。
+        //> __view.begin("first").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).show().step(WRITE, "将 first 排序，使后续步骤可以按序处理。");
+        Collections.sort(second); // 将 second 排序，使后续步骤可以按序处理。
+        //> __view.begin("second").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).show().step(WRITE, "将 second 排序，使后续步骤可以按序处理。");
+        int x = 0; // 令 x 取值 0。
+        //> __view.begin("x").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("x", x).show().step(UPDATE_VARIABLE, "令 x 取值 0。" + "  " + "x = " + TraceBuilder.print(x));
+        int y = 0; // 令 y 取值 0。
+        //> __view.begin("y").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("x", x).scalar("y", y).show().step(UPDATE_VARIABLE, "令 y 取值 0。" + "  " + "y = " + TraceBuilder.print(y));
+        int result = 0; // 将 result 置为 0，从这个基准开始统计。
+        //> __view.begin("result").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("x", x).scalar("y", y).scalar("result", result).show().step(UPDATE_VARIABLE, "将 result 置为 0，从这个基准开始统计。" + "  " + "result = " + TraceBuilder.print(result));
+        while (x < first.size() && y < second.size()) { // 只要 x < first 的长度且 y < second 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("x", x).scalar("y", y).scalar("result", result).show().step(ENTER_LOOP, "只要 x < first 的长度且 y < second 的长度，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first, "x", x).lane("second", ARRAY, second, "y", y).scalar("x", x).scalar("y", y).scalar("result", result).show().quiz("当前条件成立吗？（是/否）", first.get(x) < second.get(y), "若 first[x] < second[y]，则把 1 加到 x。").step(COMPARE, "若 first[x] < second[y]，则把 1 加到 x。" + "  " + "条件 = " + TraceBuilder.print(first.get(x) < second.get(y)));
+            if (first.get(x) < second.get(y)) { // 若 first[x] < second[y]，则把 1 加到 x。
+                x += 1; // 将 x 增加 1。
+                //> __view.begin("x").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("x", x).scalar("y", y).scalar("result", result).show().quiz("这一步 x 的值是多少？", x, "将 x 增加 1。").step(UPDATE_VARIABLE, "将 x 增加 1。" + "  " + "x = " + TraceBuilder.print(x));
+                //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("x", x).scalar("y", y).scalar("result", result).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first, "x", x).lane("second", ARRAY, second, "y", y).scalar("x", x).scalar("y", y).scalar("result", result).show().quiz("当前条件成立吗？（是/否）", first.get(x) > second.get(y), "若 first[x] > second[y]，则把 1 加到 y。").step(COMPARE, "若 first[x] > second[y]，则把 1 加到 y。" + "  " + "条件 = " + TraceBuilder.print(first.get(x) > second.get(y)));
+            if (first.get(x) > second.get(y)) { // 若 first[x] > second[y]，则把 1 加到 y。
+                y += 1; // 将 y 增加 1。
+                //> __view.begin("y").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("x", x).scalar("y", y).scalar("result", result).show().quiz("这一步 y 的值是多少？", y, "将 y 增加 1。").step(UPDATE_VARIABLE, "将 y 增加 1。" + "  " + "y = " + TraceBuilder.print(y));
+                //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("x", x).scalar("y", y).scalar("result", result).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            int key = first.get(x); // 读取 first[x]，把这个位置的值保存到 key。
+            //> __view.begin("key").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first, "x", x).lane("second", ARRAY, second).scalar("x", x).scalar("y", y).scalar("result", result).scalar("key", key).show().quiz("这一步 key 的值是多少？", key, "读取 first[x]，把这个位置的值保存到 key。").step(UPDATE_VARIABLE, "读取 first[x]，把这个位置的值保存到 key。" + "  " + "key = " + TraceBuilder.print(key));
+            int startX = x; // 将 x 存入 startX。
+            //> __view.begin("startX").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("x", x).scalar("y", y).scalar("result", result).scalar("key", key).scalar("startX", startX).show().quiz("这一步 startX 的值是多少？", startX, "将 x 存入 startX。").step(UPDATE_VARIABLE, "将 x 存入 startX。" + "  " + "startX = " + TraceBuilder.print(startX));
+            int startY = y; // 将 y 存入 startY。
+            //> __view.begin("startY").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("x", x).scalar("y", y).scalar("result", result).scalar("key", key).scalar("startX", startX).scalar("startY", startY).show().quiz("这一步 startY 的值是多少？", startY, "将 y 存入 startY。").step(UPDATE_VARIABLE, "将 y 存入 startY。" + "  " + "startY = " + TraceBuilder.print(startY));
+            while (x < first.size() && first.get(x) == key) { // 只要 x < first 的长度且 first[x] 等于 key，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first, "x", x).lane("second", ARRAY, second).scalar("x", x).scalar("y", y).scalar("result", result).scalar("key", key).scalar("startX", startX).scalar("startY", startY).show().step(ENTER_LOOP, "只要 x < first 的长度且 first[x] 等于 key，就继续循环。每轮开始前重新判断。");
+                x += 1; // 将 x 增加 1。
+                //> __view.begin("x").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("x", x).scalar("y", y).scalar("result", result).scalar("key", key).scalar("startX", startX).scalar("startY", startY).show().quiz("这一步 x 的值是多少？", x, "将 x 增加 1。").step(UPDATE_VARIABLE, "将 x 增加 1。" + "  " + "x = " + TraceBuilder.print(x));
+            }
+            while (y < second.size() && second.get(y) == key) { // 只要 y < second 的长度且 second[y] 等于 key，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second, "y", y).scalar("x", x).scalar("y", y).scalar("result", result).scalar("key", key).scalar("startX", startX).scalar("startY", startY).show().step(ENTER_LOOP, "只要 y < second 的长度且 second[y] 等于 key，就继续循环。每轮开始前重新判断。");
+                y += 1; // 将 y 增加 1。
+                //> __view.begin("y").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("x", x).scalar("y", y).scalar("result", result).scalar("key", key).scalar("startX", startX).scalar("startY", startY).show().quiz("这一步 y 的值是多少？", y, "将 y 增加 1。").step(UPDATE_VARIABLE, "将 y 增加 1。" + "  " + "y = " + TraceBuilder.print(y));
+            }
+            result += (x - startX) * (y - startY); // 把本轮的 (x-startX)×(y-startY) 累加到 result，保留之前的贡献。
+            //> __view.begin("result").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("x", x).scalar("y", y).scalar("result", result).scalar("key", key).scalar("startX", startX).scalar("startY", startY).show().quiz("这一步 result 的值是多少？", result, "把本轮的 (x-startX)×(y-startY) 累加到 result，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 (x-startX)×(y-startY) 累加到 result，保留之前的贡献。" + "  " + "result = " + TraceBuilder.print(result));
+        }
+        //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("c", ARRAY, c).lane("d", ARRAY, d).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("x", x).scalar("y", y).scalar("result", result).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }

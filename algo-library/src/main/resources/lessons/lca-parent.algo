@@ -5,7 +5,7 @@ lc=236
 slug=lowest-common-ancestor-of-a-binary-tree
 scene=在一棵组织关系树中，寻找同时覆盖两个目标节点、层级最深的节点。如果其中一个正是另一个的祖先，也要考虑它本身。 本次练习采用父指针表与祖先集合。
 format=第一行为互异节点值的紧凑层序，空孩子用 null，至多 63 个位置。第二、三行分别是实际存在的两个不同目标值。输出最近公共祖先的值。
-pre=先手算第一个样例，标出需要保存的状态。建议对照后序递归汇合，比较两者的访问顺序和额外空间。
+pre=先写出一个目标节点到根的整条路径，包含它自己。若另一个目标恰好在这条路径上，从它自己开始查找就会立即命中。
 idea=广度优先遍历记录每个节点的父节点，收集第一个目标到根的祖先链，再从第二个目标逐级向上查找首次命中的节点。
 proof=一个节点到根的路径唯一。沿第二条祖先链自下往上走，最先出现在第一条链中的节点就具有最大的公共深度。
 vars=parent 保存孩子到父亲的映射，seen 包含第一个目标自身及其全部祖先，q 是第二条链的游标。
@@ -14,7 +14,7 @@ time=期望 O(n)，建立父表一次，上行最多两条根路径。
 space=O(n)，父节点表、队列和祖先集合。
 boundary=分别检查下面两组输入，再尝试改动其中一个值。　3 5 1 6 2 0 8 null null 7 4 / 5 / 4 → 5　1 2 / 1 / 2 → 1
 mistakes=两个目标中一个可能就是另一个的祖先，必须把目标本身加入判断。
-pitch=我采用父指针表与祖先集合。广度优先遍历记录每个节点的父节点，收集第一个目标到根的祖先链，再从第二个目标逐级向上查找首次命中的节点。父表记录每个已发现孩子的唯一父亲，祖先集合只含第一个目标向上的路径。 期望 O(n)，建立父表一次，上行最多两条根路径。
+pitch=我先记录每个节点的父节点，再把第一个目标到根的所有节点放进集合。从第二个目标开始向上，第一次遇到集合里的节点就是最近的公共祖先。
 template=public TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q) {\n    Map<TreeNode,TreeNode> parent = new HashMap<>();\n    Deque<TreeNode> todo = new ArrayDeque<>();\n    todo.addLast(root);\n    while (!todo.isEmpty()) {\n        TreeNode cur = todo.removeFirst();\n        if (cur.left != null) {\n            parent.put(cur.left, cur);\n            todo.addLast(cur.left);\n        }\n        if (cur.right != null) {\n            parent.put(cur.right, cur);\n            todo.addLast(cur.right);\n        }\n    }\n    Set<TreeNode> seen = new LinkedHashSet<>();\n    while (p != null) {\n        seen.add(p);\n        p = parent.get(p);\n    }\n    while (!seen.contains(q)) q = parent.get(q);\n    return q;\n}\n\nstatic class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\n\nTreeNode tree(String[] a) {\n    if (a.length == 0 || a.length == 1 && a[0].equals("null")) return null;\n    if (a[0].equals("null")) throw new IllegalArgumentException("空根不能再有孩子");\n    TreeNode root = new TreeNode(Integer.parseInt(a[0]));\n    Deque<TreeNode> q = new ArrayDeque<>();\n    q.addLast(root);\n    int i = 1;\n    while (i < a.length) {\n        if (q.isEmpty()) throw new IllegalArgumentException("输入中有找不到父节点的孩子");\n        TreeNode p = q.removeFirst();\n        if (!a[i].equals("null")) q.addLast(p.left = new TreeNode(Integer.parseInt(a[i])));\n        i++;\n        if (i < a.length && !a[i].equals("null")) q.addLast(p.right = new TreeNode(Integer.parseInt(a[i])));\n        i++;\n    }\n    return root;\n}\n\n\n\nTreeNode[] targets(TreeNode root, int x, int y) {\n    if (x == y) throw new IllegalArgumentException("请选择两个不同的目标值");\n    Deque<TreeNode> q = new ArrayDeque<>();\n    if (root != null) q.addLast(root);\n    Set<Integer> seen = new HashSet<>();\n    TreeNode[] pair = new TreeNode[2];\n    while (!q.isEmpty()) {\n        TreeNode p = q.removeFirst();\n        if (!seen.add(p.val)) throw new IllegalArgumentException("目标按值指定，请输入互异的节点值");\n        if (p.val == x) pair[0] = p;\n        if (p.val == y) pair[1] = p;\n        if (p.left != null) q.addLast(p.left);\n        if (p.right != null) q.addLast(p.right);\n    }\n    if (pair[0] == null || pair[1] == null) throw new IllegalArgumentException("两个目标必须都在树内");\n    return pair;\n}
 case=3 5 1 6 2 0 8 null null 7 4|5|1 => 3
 case=3 5 1 6 2 0 8 null null 7 4|5|4 => 5

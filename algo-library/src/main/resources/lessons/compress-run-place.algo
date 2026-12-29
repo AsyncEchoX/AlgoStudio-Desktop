@@ -1,0 +1,73 @@
+name=压缩字符串 · 读写指针与高位除数
+topics=字符串
+scene=选一段长度达到两位数的连续字符，观察计数的十位和个位按什么顺序写回。
+format=输入一行非空可打印 ASCII 字符。输出有效长度和压缩后数组的有效前缀。
+pre=连续 12 个 a 压成 a12，需要把次数拆成十位 1 和个位 2。读位置跨过整段后再向前写入。
+idea=先找出一整段连续字符，再写一份字符。若次数大于一，找出它的最高十进制位权，从高位向低位把次数逐字写回。
+proof=长度为 L 的一段压缩后最多仍有 L 格，所以写指针永远不会覆盖下一段尚未读取的字符。高位除数能保证多位次数按原顺序写出。
+vars=start 记下连续段起点，read 跳过同一字符，count 是段长，power 让各位数字从高到低写到 write。
+invariant=长度为 L 的一段压缩后最多仍有 L 格，所以写指针永远不会覆盖下一段尚未读取的字符。
+time=O(n)。读写指针各扫一遍，次数数字总数不超过 n。
+space=O(1)。原数组内写入，不构造次数字符串。
+boundary=输入长度为 1 到 100。原始字符也可以是数字，按相邻字符是否相同分段。写指针之后的内容无须清空。
+mistakes=段长为一时不要写数字 1。先确定段尾再开始写入，防止原地改写破坏分组依据。
+pitch=我先看完整个字符段，再写字符和必要的次数。次数从最高位依次拆出，写回长度不会超过已读长度，因此可以原地完成。
+template=public int compress(char[] letters) {\n    int read = 0;\n    int write = 0;\n    while (read < letters.length) {\n        int start = read;\n        char ch = letters[read];\n        while (read < letters.length && letters[read] == ch) {\n            read += 1;\n        }\n        letters[write] = ch;\n        write += 1;\n        int count = read - start;\n        if (count > 1) {\n            int power = 1;\n            while (power <= count / 10) {\n                power *= 10;\n            }\n            while (power > 0) {\n                letters[write] = (char) ((int) ('0') + count / power % 10);\n                write += 1;\n                power /= 10;\n            }\n        }\n    }\n    return write;\n}
+lc=443
+slug=string-compression
+difficulty=2
+case=aabbccc => [6, a2b2c3]
+case=a => [1, a]
+case=abbbbbbbbbbbb => [4, ab12]
+case=abc => [3, abc]
+case=11122 => [4, 1322]
+case=aaaaaaaaaa => [3, a10]
+run=char[] letters = in.line().toCharArray(); in.check(1 <= letters.length && letters.length <= 100, "letters 长度应在 1 到 100 之间。"); for (char symbol : letters) {     in.check(32 <= (int) symbol && (int) symbol <= 126, "请对照题目限定的字符范围输入。"); } int size = s.compress(letters); return List.of(size,new String(letters,0,size));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int compress(char[] letters) { // 读写指针与高位除数。先找出一整段连续字符，再写一份字符。若次数大于一，找出它的最高十进制位权，从高位向低位把次数逐字写回。
+        //< __view.begin("").lane("letters", ARRAY, letters).show().quiz("开始时 letters 的长度是多少？", letters.length, "先从输入确认 letters 的范围，首个下标为 0。").step(START, "读写指针与高位除数。先找出一整段连续字符，再写一份字符。若次数大于一，找出它的最高十进制位权，从高位向低位把次数逐字写回。");
+        int read = 0; // 令 read 取值 0。
+        //> __view.begin("read").lane("letters", ARRAY, letters, "read", read).scalar("read", read).show().step(MOVE_POINTER, "令 read 取值 0。" + "  " + "read = " + TraceBuilder.print(read));
+        int write = 0; // 令 write 取值 0。
+        //> __view.begin("write").lane("letters", ARRAY, letters, "read", read, "write", write).scalar("read", read).scalar("write", write).show().step(MOVE_POINTER, "令 write 取值 0。" + "  " + "write = " + TraceBuilder.print(write));
+        while (read < letters.length) { // 只要 read < letters 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("letters", ARRAY, letters, "read", read, "write", write).scalar("read", read).scalar("write", write).show().step(ENTER_LOOP, "只要 read < letters 的长度，就继续循环。每轮开始前重新判断。");
+            int start = read; // 将 read 存入 start。
+            //> __view.begin("start").lane("letters", ARRAY, letters, "read", read, "write", write, "start", start).scalar("read", read).scalar("write", write).scalar("start", start).show().step(MOVE_POINTER, "将 read 存入 start。" + "  " + "start = " + TraceBuilder.print(start));
+            char ch = letters[read]; // 读取 letters[read]，把这个位置的值保存到 ch。
+            //> __view.begin("ch").lane("letters", ARRAY, letters, "read", read, "write", write, "start", start).scalar("read", read).scalar("write", write).scalar("start", start).scalar("ch", ch).show().step(UPDATE_VARIABLE, "读取 letters[read]，把这个位置的值保存到 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            while (read < letters.length && letters[read] == ch) { // 只要 read < letters 的长度且 letters[read] 等于 ch，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("letters", ARRAY, letters, "read", read, "write", write, "start", start).scalar("read", read).scalar("write", write).scalar("start", start).scalar("ch", ch).show().step(ENTER_LOOP, "只要 read < letters 的长度且 letters[read] 等于 ch，就继续循环。每轮开始前重新判断。");
+                read += 1; // 将 read 增加 1。
+                //> __view.begin("read").lane("letters", ARRAY, letters, "read", read, "write", write, "start", start).scalar("read", read).scalar("write", write).scalar("start", start).scalar("ch", ch).show().step(MOVE_POINTER, "将 read 增加 1。" + "  " + "read = " + TraceBuilder.print(read));
+            }
+            letters[write] = ch; // 将 ch 写入 letters[write]，只改动这个位置。
+            //> __view.begin("letters").lane("letters", ARRAY, letters, "write", write, "read", read, "start", start).scalar("read", read).scalar("write", write).scalar("start", start).scalar("ch", ch).show().step(WRITE, "将 ch 写入 letters[write]，只改动这个位置。" + "  " + "letters[write] = " + TraceBuilder.print(letters[write]));
+            write += 1; // 将 write 增加 1。
+            //> __view.begin("write").lane("letters", ARRAY, letters, "read", read, "write", write, "start", start).scalar("read", read).scalar("write", write).scalar("start", start).scalar("ch", ch).show().step(MOVE_POINTER, "将 write 增加 1。" + "  " + "write = " + TraceBuilder.print(write));
+            int count = read - start; // 用 read-start 计算新的 count。
+            //> __view.begin("count").lane("letters", ARRAY, letters, "read", read, "write", write, "start", start).scalar("read", read).scalar("write", write).scalar("start", start).scalar("ch", ch).scalar("count", count).show().quiz("这一步 count 的值是多少？", count, "用 read-start 计算新的 count。").step(UPDATE_VARIABLE, "用 read-start 计算新的 count。" + "  " + "count = " + TraceBuilder.print(count));
+            //< __view.begin("").lane("letters", ARRAY, letters, "read", read, "write", write, "start", start).scalar("read", read).scalar("write", write).scalar("start", start).scalar("ch", ch).scalar("count", count).show().quiz("当前条件成立吗？（是/否）", count > 1, "若 count > 1，则令 power = 1。").step(COMPARE, "若 count > 1，则令 power = 1。" + "  " + "条件 = " + TraceBuilder.print(count > 1));
+            if (count > 1) { // 若 count > 1，则令 power = 1。
+                int power = 1; // 把 power 设为乘法单位元 1，后续可以逐项累乘。
+                //> __view.begin("power").lane("letters", ARRAY, letters, "read", read, "write", write, "start", start).scalar("read", read).scalar("write", write).scalar("start", start).scalar("ch", ch).scalar("count", count).scalar("power", power).show().step(UPDATE_VARIABLE, "把 power 设为乘法单位元 1，后续可以逐项累乘。" + "  " + "power = " + TraceBuilder.print(power));
+                while (power <= count / 10) { // 只要 power ≤ count 整除 10，就继续循环。每轮开始前重新判断。
+                //> __view.begin("").lane("letters", ARRAY, letters, "read", read, "write", write, "start", start).scalar("read", read).scalar("write", write).scalar("start", start).scalar("ch", ch).scalar("count", count).scalar("power", power).show().step(ENTER_LOOP, "只要 power ≤ count 整除 10，就继续循环。每轮开始前重新判断。");
+                    power *= 10; // 将 power 乘以 10，保存新的乘积。
+                    //> __view.begin("power").lane("letters", ARRAY, letters, "read", read, "write", write, "start", start).scalar("read", read).scalar("write", write).scalar("start", start).scalar("ch", ch).scalar("count", count).scalar("power", power).show().quiz("这一步 power 的值是多少？", power, "将 power 乘以 10，保存新的乘积。").step(UPDATE_VARIABLE, "将 power 乘以 10，保存新的乘积。" + "  " + "power = " + TraceBuilder.print(power));
+                }
+                while (power > 0) { // 只要 power > 0，就继续循环。每轮开始前重新判断。
+                //> __view.begin("").lane("letters", ARRAY, letters, "read", read, "write", write, "start", start).scalar("read", read).scalar("write", write).scalar("start", start).scalar("ch", ch).scalar("count", count).scalar("power", power).show().step(ENTER_LOOP, "只要 power > 0，就继续循环。每轮开始前重新判断。");
+                    letters[write] = (char) ((int) ('0') + count / power % 10); // 将编码为 “0” 的编码+count 整除 power mod 10 的字符写入 letters[write]，只改动这个位置。
+                    //> __view.begin("letters").lane("letters", ARRAY, letters, "write", write, "read", read, "start", start).scalar("read", read).scalar("write", write).scalar("start", start).scalar("ch", ch).scalar("count", count).scalar("power", power).show().step(WRITE, "将编码为 “0” 的编码+count 整除 power mod 10 的字符写入 letters[write]，只改动这个位置。" + "  " + "letters[write] = " + TraceBuilder.print(letters[write]));
+                    write += 1; // 将 write 增加 1。
+                    //> __view.begin("write").lane("letters", ARRAY, letters, "read", read, "write", write, "start", start).scalar("read", read).scalar("write", write).scalar("start", start).scalar("ch", ch).scalar("count", count).scalar("power", power).show().step(MOVE_POINTER, "将 write 增加 1。" + "  " + "write = " + TraceBuilder.print(write));
+                    power /= 10; // 用 power 除以 10 的整数商替换原值。
+                    //> __view.begin("power").lane("letters", ARRAY, letters, "read", read, "write", write, "start", start).scalar("read", read).scalar("write", write).scalar("start", start).scalar("ch", ch).scalar("count", count).scalar("power", power).show().quiz("这一步 power 的值是多少？", power, "用 power 除以 10 的整数商替换原值。").step(UPDATE_VARIABLE, "用 power 除以 10 的整数商替换原值。" + "  " + "power = " + TraceBuilder.print(power));
+                }
+            }
+        }
+        //< __view.begin("").lane("letters", ARRAY, letters, "read", read, "write", write).scalar("read", read).scalar("write", write).show().step(RETURN_FUNCTION, "本次调用的结果是 write，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(write));
+        return write; // 本次调用的结果是 write，将它交给调用方。
+    }

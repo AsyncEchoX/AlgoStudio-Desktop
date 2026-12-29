@@ -1,0 +1,73 @@
+name=分裂二叉树的最大乘积 · 收集子树和后寻找最均衡切分
+topics=二叉树
+scene=为几条可断开的边列出左右和值之差，核对最小差值对应的乘积是不是最大。
+format=一行输入层序树，缺失孩子用 null。输出最大乘积对 1000000007 的余数。
+pre=总和固定时，两数越接近，乘积越大。所有可切边对应的子树和中，优先考虑接近总和一半的值。
+idea=只做一次后序遍历，把所有非空子树和依次收集。总和已知之后寻找两侧和值最接近的断边，用这个断边计算一次乘积并取余。
+proof=两数之和固定时，四倍乘积等于总和平方减去两数差的平方。最小化两部分差的绝对值就等价于最大化乘积。
+vars=sums 按后序保存子树和，choice 选出最接近 total 一半的非整树候选，product 计算两部分的乘积。
+invariant=两数之和固定时，四倍乘积等于总和平方减去两数差的平方。
+time=O(n)。一次后序收集，一次查找最小差。
+space=O(n)。保存子树和与递归栈。
+boundary=至少两个节点，输入不超过 63 个层序位置。每个值为 1 至 10000。先用 64 位整数比较实际乘积，最后再取余。
+mistakes=比较两倍子树和与总和的差可以避免总和为奇数时的取整偏差。后序序列最后一个值对应根，不能作为断边。
+pitch=两个分量的总和固定，越接近平分，乘积就越大。我先收集子树和，再找最靠近总和一半的合法切分。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int maxProduct(TreeNode root) {\n    List<Long> sums = new ArrayList<>();\n    long total = collectSums(root, sums);\n    long choice = sums.get(0);\n    for (int i = 1; i < sums.size() - 1; ++i) {\n        long value = sums.get(i);\n        if (Math.abs(total - 2 * value) < Math.abs(total - 2 * choice)) {\n            choice = value;\n        }\n    }\n    long product = choice * (total - choice);\n    return (int) (product % 1000000007);\n}\n\nprivate long collectSums(TreeNode node, List<Long> sums) {\n    if (node == null) {\n        return 0L;\n    }\n    long first = collectSums(node.left, sums);\n    long second = collectSums(node.right, sums);\n    long value = first + second + node.val;\n    sums.add(value);\n    return value;\n}
+lc=1339
+slug=maximum-product-of-splitted-binary-tree
+difficulty=2
+case=1 2 3 4 5 6 => 110
+case=1 null 2 3 4 null null 5 6 => 90
+case=1 1 => 1
+case=5 4 null 3 null 2 => 45
+case=10000 10000 10000 10000 10000 10000 10000 => 199999993
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); in.check(root != null && (root.left != null || root.right != null), "至少需要两个节点。"); List<Solution.TreeNode> todoIn = new ArrayList<>(); todoIn.add(root); while (todoIn.size() > 0) {     Solution.TreeNode nodeIn = todoIn.getLast();     todoIn.removeLast();     in.check(1 <= nodeIn.val && nodeIn.val <= 10000, "节点值要在 1 至 10000 之间。");     if (nodeIn.left != null) {         todoIn.add(nodeIn.left);     }     if (nodeIn.right != null) {         todoIn.add(nodeIn.right);     } } return s.maxProduct(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int maxProduct(TreeNode root) { // 收集子树和后寻找最均衡切分。只做一次后序遍历，把所有非空子树和依次收集。总和已知之后寻找两侧和值最接近的断边，用这个断边计算一次乘积并取余。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "收集子树和后寻找最均衡切分。只做一次后序遍历，把所有非空子树和依次收集。总和已知之后寻找两侧和值最接近的断边，用这个断边计算一次乘积并取余。");
+        List<Long> sums = new ArrayList<>(); // 建立空的 sums，按加入顺序保存元素。
+        //> __view.begin("sums").node("root", root).lane("sums", ARRAY, sums).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空的 sums，按加入顺序保存元素。");
+        long total = collectSums(root, sums); // 调用 collectSums，把本次返回值存到 total，供后面的步骤使用。
+        //> __view.begin("total").node("root", root).lane("sums", ARRAY, sums).scalar("total", total).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 collectSums，把本次返回值存到 total，供后面的步骤使用。" + "  " + "total = " + TraceBuilder.print(total));
+        long choice = sums.get(0); // 读取 sums[0]，把这个位置的值保存到 choice。
+        //> __view.begin("choice").node("root", root).lane("sums", ARRAY, sums, "0", 0).scalar("total", total).scalar("choice", choice).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 choice 的值是多少？", choice, "读取 sums[0]，把这个位置的值保存到 choice。").step(UPDATE_VARIABLE, "读取 sums[0]，把这个位置的值保存到 choice。" + "  " + "choice = " + TraceBuilder.print(choice));
+        for (int i = 1; i < sums.size() - 1; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, sums 的长度-1)。
+        //> __view.begin("").node("root", root).lane("sums", ARRAY, sums).scalar("total", total).scalar("choice", choice).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, sums 的长度-1)。" + "  " + "i = " + TraceBuilder.print(i));
+            long value = sums.get(i); // 读取 sums[i]，把这个位置的值保存到 value。
+            //> __view.begin("value").node("root", root).lane("sums", ARRAY, sums, "i", i).scalar("total", total).scalar("choice", choice).scalar("i", i).scalar("value", value).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 value 的值是多少？", value, "读取 sums[i]，把这个位置的值保存到 value。").step(UPDATE_VARIABLE, "读取 sums[i]，把这个位置的值保存到 value。" + "  " + "value = " + TraceBuilder.print(value));
+            //< __view.begin("").node("root", root).lane("sums", ARRAY, sums).scalar("total", total).scalar("choice", choice).scalar("i", i).scalar("value", value).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", Math.abs(total - 2 * value) < Math.abs(total - 2 * choice), "若 total-2×value 的绝对值 < total-2×choice 的绝对值，则令 choice = value。").step(COMPARE, "若 total-2×value 的绝对值 < total-2×choice 的绝对值，则令 choice = value。" + "  " + "条件 = " + TraceBuilder.print(Math.abs(total - 2 * value) < Math.abs(total - 2 * choice)));
+            if (Math.abs(total - 2 * value) < Math.abs(total - 2 * choice)) { // 若 total-2×value 的绝对值 < total-2×choice 的绝对值，则令 choice = value。
+                choice = value; // 将 value 存入 choice。
+                //> __view.begin("choice").node("root", root).lane("sums", ARRAY, sums).scalar("total", total).scalar("choice", choice).scalar("i", i).scalar("value", value).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 choice 的值是多少？", choice, "将 value 存入 choice。").step(UPDATE_VARIABLE, "将 value 存入 choice。" + "  " + "choice = " + TraceBuilder.print(choice));
+            }
+        }
+        long product = choice * (total - choice); // 用 choice×(total-choice) 计算新的 product。
+        //> __view.begin("product").node("root", root).lane("sums", ARRAY, sums).scalar("total", total).scalar("choice", choice).scalar("product", product).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 product 的值是多少？", product, "用 choice×(total-choice) 计算新的 product。").step(UPDATE_VARIABLE, "用 choice×(total-choice) 计算新的 product。" + "  " + "product = " + TraceBuilder.print(product));
+        //< __view.begin("").node("root", root).lane("sums", ARRAY, sums).scalar("total", total).scalar("choice", choice).scalar("product", product).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "计算 product mod 1000000007，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print((int) (product % 1000000007)));
+        return (int) (product % 1000000007); // 计算 product mod 1000000007，将合并后的值返回给调用方。
+    }
+
+    private long collectSums(TreeNode node, List<Long> sums) { // 调用 collectSums，这一层使用独立的参数 node, sums。
+        //< t.enter("collectSums", String.valueOf(node)); __view.begin("").node("node", node).lane("sums", ARRAY, sums).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 collectSums 对应的子问题。"); __view.begin("").node("node", node).lane("sums", ARRAY, sums).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则返回 0。").step(COMPARE, "若 node 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则返回 0。
+            //< __view.begin("").node("node", node).lane("sums", ARRAY, sums).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(0L).step(RETURN_FUNCTION, "node 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0L));
+            return 0L; // node 为空，直接返回 0，不再执行后面的步骤。
+        }
+        long first = collectSums(node.left, sums); // 调用 collectSums，把本次返回值存到 first，供后面的步骤使用。
+        //> __view.begin("first").node("node", node).lane("sums", ARRAY, sums).scalar("first", first).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 collectSums，把本次返回值存到 first，供后面的步骤使用。" + "  " + "first = " + TraceBuilder.print(first));
+        long second = collectSums(node.right, sums); // 调用 collectSums，把本次返回值存到 second，供后面的步骤使用。
+        //> __view.begin("second").node("node", node).lane("sums", ARRAY, sums).scalar("first", first).scalar("second", second).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 collectSums，把本次返回值存到 second，供后面的步骤使用。" + "  " + "second = " + TraceBuilder.print(second));
+        long value = first + second + node.val; // 把两棵子树的和与当前节点值相加，得到整棵子树的和 value。
+        //> __view.begin("value").node("node", node).lane("sums", ARRAY, sums).scalar("first", first).scalar("second", second).scalar("value", value).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 value 的值是多少？", value, "把两棵子树的和与当前节点值相加，得到整棵子树的和 value。").step(UPDATE_VARIABLE, "把两棵子树的和与当前节点值相加，得到整棵子树的和 value。" + "  " + "value = " + TraceBuilder.print(value));
+        sums.add(value); // 把 value 追加到 sums 的末尾。
+        //> __view.begin("sums").node("node", node).lane("sums", ARRAY, sums).scalar("first", first).scalar("second", second).scalar("value", value).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "把 value 追加到 sums 的末尾。");
+        //< __view.begin("").node("node", node).lane("sums", ARRAY, sums).scalar("first", first).scalar("second", second).scalar("value", value).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(value).step(RETURN_FUNCTION, "本次调用的结果是 value，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(value));
+        return value; // 本次调用的结果是 value，将它交给调用方。
+    }

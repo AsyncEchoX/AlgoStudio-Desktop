@@ -1,0 +1,80 @@
+name=查找常用字符 · 逐词排序与双指针交集
+topics=基础算法,字符串
+scene=排序后选两个含有重复字母的词，跟踪同一字母逐次配对后在中间结果中留下了几份。
+format=一行输入空格分开的非空单词，至少一个。返回由单字符字符串组成的列表，允许同一项重复。
+pre=先给每个单词内部的字母排序。用两个指针取出第一对单词的共同字母，再逐词缩小这个交集。
+idea=先把第一个单词排好序，把它作为候选交集。依次同下一条排序后的单词双指针比较，相等就各消耗一个字符并加入新的候选交集。
+proof=两个有序字符序列的较小首项不能再与另一序列匹配。遇到相同的字母就各取一份，恰好保留这个字母在两边较少的出现次数。
+vars=current 是前面单词已得到的交集，i 和 j 同时扫描它与排好序的 other，common 只接收成对匹配的字符。
+invariant=两个有序字符序列的较小首项不能再与另一序列匹配。
+time=O(L log(M+1))，L 为总长度，M 为最大词长。
+space=O(M)。只保留当前交集与一个已排序单词。
+boundary=单词个数为 1 至 10，每个长度为 1 至 20，字符只使用小写英文字母。结果按字母表顺序输出。
+mistakes=相等时两个下标都要前进，只前进一个会多用另一侧的同一个字符。每轮交集为空就能提前结束。
+pitch=我把每个单词排成有序字符流，顺次求多重集合交集。相同字符一对一消耗，所以重复字母的公共次数也会保留。
+template=public List<String> commonChars(String[] words) {\n    String current = words[0].chars().sorted().collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();\n    for (int p = 1; p < words.length; ++p) {\n        String other = words[p].chars().sorted().collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();\n        StringBuilder common = new StringBuilder();\n        int i = 0;\n        int j = 0;\n        while (i < current.length() && j < other.length()) {\n            if (current.charAt(i) == other.charAt(j)) {\n                common.append(current.charAt(i));\n                i += 1;\n                j += 1;\n            } else {\n                if (current.charAt(i) < other.charAt(j)) {\n                    i += 1;\n                } else {\n                    j += 1;\n                }\n            }\n        }\n        current = common.toString();\n        if (current.length() == 0) {\n            break;\n        }\n    }\n    List<String> result = new ArrayList<>();\n    for (char ch : current.toCharArray()) {\n        result.add(String.valueOf(ch));\n    }\n    return result;\n}
+lc=1002
+slug=find-common-characters
+difficulty=1
+case=bella label roller => [e, l, l]
+case=cool lock cook => [c, o]
+case=abc def => []
+case=banana => [a, a, a, b, n, n]
+case=aaa aa a => [a]
+case=abb ab bba => [a, b]
+run=String[] words = in.words(); in.check(1 <= words.length && words.length <= 10, "请输入 1 至 10 个单词。"); for (String wordIn : words) {     in.check(1 <= wordIn.length() && wordIn.length() <= 20, "单词的长度在 1 至 20 之间。");     for (char chIn : wordIn.toCharArray()) {         in.check('a' <= chIn && chIn <= 'z', "单词只含小写英文字母。");     } } return s.commonChars(words);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> commonChars(String[] words) { // 逐词排序与双指针交集。先把第一个单词排好序，把它作为候选交集。依次同下一条排序后的单词双指针比较，相等就各消耗一个字符并加入新的候选交集。
+        //< __view.begin("").lane("words", ARRAY, words).show().quiz("开始时 words 的长度是多少？", words.length, "先从输入确认 words 的范围，首个下标为 0。").step(START, "逐词排序与双指针交集。先把第一个单词排好序，把它作为候选交集。依次同下一条排序后的单词双指针比较，相等就各消耗一个字符并加入新的候选交集。");
+        String current = words[0].chars().sorted().collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString(); // 确定 current 的初值，供后续步骤使用。
+        //> __view.begin("current").lane("words", ARRAY, words, "0", 0).lane("current", STRING, current).show().step(UPDATE_VARIABLE, "确定 current 的初值，供后续步骤使用。" + "  " + "current = " + TraceBuilder.print(current));
+        for (int p = 1; p < words.length; ++p) { // p 从 1 开始逐一递增，取值范围是 [1, words 的长度)。
+        //> __view.begin("").lane("words", ARRAY, words).lane("current", STRING, current).scalar("p", p).show().step(READ, "p 从 1 开始逐一递增，取值范围是 [1, words 的长度)。" + "  " + "p = " + TraceBuilder.print(p));
+            String other = words[p].chars().sorted().collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString(); // 确定 other 的初值，供后续步骤使用。
+            //> __view.begin("other").lane("words", ARRAY, words, "p", p).lane("current", STRING, current).scalar("p", p).lane("other", STRING, other).show().step(UPDATE_VARIABLE, "确定 other 的初值，供后续步骤使用。" + "  " + "other = " + TraceBuilder.print(other));
+            StringBuilder common = new StringBuilder(); // 建立空的 common，按加入顺序保存元素。
+            //> __view.begin("common").lane("words", ARRAY, words).lane("current", STRING, current).scalar("p", p).lane("other", STRING, other).lane("common", STRING, common).show().step(UPDATE_VARIABLE, "建立空的 common，按加入顺序保存元素。");
+            int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+            //> __view.begin("i").lane("words", ARRAY, words, "i", i).lane("current", STRING, current).scalar("p", p).lane("other", STRING, other).lane("common", STRING, common).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            int j = 0; // 令 j 从 0 开始，准备处理第一个位置。
+            //> __view.begin("j").lane("words", ARRAY, words, "i", i, "j", j).lane("current", STRING, current).scalar("p", p).lane("other", STRING, other).lane("common", STRING, common).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "令 j 从 0 开始，准备处理第一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            while (i < current.length() && j < other.length()) { // 只要 i < current 的长度且 j < other 的长度，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("words", ARRAY, words, "i", i, "j", j).lane("current", STRING, current).scalar("p", p).lane("other", STRING, other).lane("common", STRING, common).scalar("i", i).scalar("j", j).show().step(ENTER_LOOP, "只要 i < current 的长度且 j < other 的长度，就继续循环。每轮开始前重新判断。");
+                //< __view.begin("").lane("words", ARRAY, words, "i", i, "j", j).lane("current", STRING, current, "i", i).scalar("p", p).lane("other", STRING, other, "j", j).lane("common", STRING, common).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", current.charAt(i) == other.charAt(j), "若 current[i] 等于 other[j]，则把 current[i] 加入 common。").step(COMPARE, "若 current[i] 等于 other[j]，则把 current[i] 加入 common。" + "  " + "条件 = " + TraceBuilder.print(current.charAt(i) == other.charAt(j)));
+                if (current.charAt(i) == other.charAt(j)) { // 若 current[i] 等于 other[j]，则把 current[i] 加入 common。
+                    common.append(current.charAt(i)); // 把 current[i] 追加到 common 的末尾。
+                    //> __view.begin("common").lane("words", ARRAY, words, "i", i, "j", j).lane("current", STRING, current, "i", i).scalar("p", p).lane("other", STRING, other).lane("common", STRING, common).scalar("i", i).scalar("j", j).show().step(WRITE, "把 current[i] 追加到 common 的末尾。");
+                    i += 1; // 将 i 向后移动一位，检查下一个位置。
+                    //> __view.begin("i").lane("words", ARRAY, words, "i", i, "j", j).lane("current", STRING, current).scalar("p", p).lane("other", STRING, other).lane("common", STRING, common).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                    j += 1; // 将 j 向后移动一位，检查下一个位置。
+                    //> __view.begin("j").lane("words", ARRAY, words, "i", i, "j", j).lane("current", STRING, current).scalar("p", p).lane("other", STRING, other).lane("common", STRING, common).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                } else { // 条件不成立，处理另一种情况。
+                    //< __view.begin("").lane("words", ARRAY, words, "i", i, "j", j).lane("current", STRING, current, "i", i).scalar("p", p).lane("other", STRING, other, "j", j).lane("common", STRING, common).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", current.charAt(i) < other.charAt(j), "若 current[i] < other[j]，则把 1 加到 i。").step(COMPARE, "若 current[i] < other[j]，则把 1 加到 i。" + "  " + "条件 = " + TraceBuilder.print(current.charAt(i) < other.charAt(j)));
+                    if (current.charAt(i) < other.charAt(j)) { // 若 current[i] < other[j]，则把 1 加到 i。
+                        i += 1; // 将 i 向后移动一位，检查下一个位置。
+                        //> __view.begin("i").lane("words", ARRAY, words, "i", i, "j", j).lane("current", STRING, current).scalar("p", p).lane("other", STRING, other).lane("common", STRING, common).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                    } else { // 条件不成立，处理另一种情况。
+                        j += 1; // 将 j 向后移动一位，检查下一个位置。
+                        //> __view.begin("j").lane("words", ARRAY, words, "i", i, "j", j).lane("current", STRING, current).scalar("p", p).lane("other", STRING, other).lane("common", STRING, common).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                    }
+                }
+            }
+            current = common.toString(); // 直接拼接 common 的各段，生成 current。
+            //> __view.begin("current").lane("words", ARRAY, words, "i", i, "j", j).lane("current", STRING, current).scalar("p", p).lane("other", STRING, other).lane("common", STRING, common).scalar("i", i).scalar("j", j).show().step(UPDATE_VARIABLE, "直接拼接 common 的各段，生成 current。" + "  " + "current = " + TraceBuilder.print(current));
+            //< __view.begin("").lane("words", ARRAY, words, "i", i, "j", j).lane("current", STRING, current).scalar("p", p).lane("other", STRING, other).lane("common", STRING, common).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", current.length() == 0, "若 current 为空，则结束当前循环。").step(COMPARE, "若 current 为空，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(current.length() == 0));
+            if (current.length() == 0) { // 若 current 为空，则结束当前循环。
+                //< __view.begin("").lane("words", ARRAY, words, "i", i, "j", j).lane("current", STRING, current).scalar("p", p).lane("other", STRING, other).lane("common", STRING, common).scalar("i", i).scalar("j", j).show().step(PRUNE, "current 为空，结束最内层循环。");
+                break; // current 为空，结束最内层循环。
+            }
+        }
+        List<String> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("words", ARRAY, words).lane("current", STRING, current).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (char ch : current.toCharArray()) { // 依次读取 current 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("words", ARRAY, words).lane("current", STRING, current).lane("result", RESULT, result).scalar("ch", ch).show().step(READ, "依次读取 current 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            result.add(String.valueOf(ch)); // 将 ch 的文本形式追加到结果 result 的末尾。
+            //> __view.begin("result").lane("words", ARRAY, words).lane("current", STRING, current).lane("result", RESULT, result).scalar("ch", ch).show().step(WRITE, "将 ch 的文本形式追加到结果 result 的末尾。");
+        }
+        //< __view.begin("").lane("words", ARRAY, words).lane("current", STRING, current).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

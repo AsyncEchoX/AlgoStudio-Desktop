@@ -1,0 +1,80 @@
+name=组合总和 II · 按相等段枚举使用个数
+topics=递归与回溯
+scene=对一组重复数字，记录从选满到一份都不选时还差多少才能达到目标。
+format=第一行输入候选数组，第二行输入目标和。按字典序输出不重复的组合列表。
+pre=将 1、1、1、2 分成两组。第一组可选零到三个 1，选好数量后再考虑第二组。
+idea=把连续相同数字看成一组。每组从能用的最多份开始尝试，逐次减少一份，最后跳过整组。
+proof=一个组合由每种数字使用几次唯一确定。枚举各组用量的笛卡尔积便能直接去重。
+vars=pos 和 end 圈出同值段，take 与 count 用来控制可取份数和本轮实际取法，remain 随所取总值减少。
+invariant=一个组合由每种数字使用几次唯一确定。
+time=O(n·2ⁿ)。每段只分支到可用数量。
+space=O(n)。递归深度不超过不同数字数。
+boundary=至多 10 个候选值，取值 1 到 100，目标为 0 到 100。目标为零时只有空组合。
+mistakes=每层结束要把自己加入的数字全部弹掉，不能让后面的分支继承。
+pitch=重复数字只有使用次数会影响组合。我按值分组，在库存和剩余目标允许的范围里枚举份数，每种组合都有唯一的一串选择。
+template=public List<List<Integer>> combinationSum2(int[] nums, int target) {\n    Arrays.sort(nums);\n    List<Integer> path = new ArrayList<>();\n    List<List<Integer>> ans = new ArrayList<>();\n    dfs(nums, 0, target, path, ans);\n    return ans;\n}\n\nprivate void dfs(int[] nums, int pos, int remain, List<Integer> path, List<List<Integer>> ans) {\n    if (remain == 0) {\n        ans.add(new ArrayList<>(path));\n        return;\n    }\n    if (pos == nums.length || nums[pos] > remain) {\n        return;\n    }\n    int end = pos + 1;\n    while (end < nums.length && nums[end] == nums[pos]) {\n        end += 1;\n    }\n    int take = Math.min(end - pos, remain / nums[pos]);\n    for (int i = 0; i < take; ++i) {\n        path.add(nums[pos]);\n    }\n    for (int count = take; count > -1; --count) {\n        dfs(nums, end, remain - count * nums[pos], path, ans);\n        if (count > 0) {\n            path.removeLast();\n        }\n    }\n    return;\n}
+lc=40
+slug=combination-sum-ii
+difficulty=2
+case=10 1 2 7 6 1 5|8 => [[1, 1, 6], [1, 2, 5], [1, 7], [2, 6]]
+case=2 5 2 1 2|5 => [[1, 2, 2], [5]]
+case=1 1 1|2 => [[1, 1]]
+case=3|5 => []
+case=[]|0 => [[]]
+run=int[] nums = in.ints(); int target = in.num(); in.check(0 <= nums.length && nums.length <= 10, "nums 长度应在 0 到 10 之间。"); for (int item : nums) {     in.check(1 <= item && item <= 100, "nums 每个值应在 1 至 100 之间。"); } in.check(0 <= target && target <= 100, "target 取值为 0 至 100。"); return s.combinationSum2(nums, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> combinationSum2(int[] nums, int target) { // 按相等段枚举使用个数。把连续相同数字看成一组。每组从能用的最多份开始尝试，逐次减少一份，最后跳过整组。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "按相等段枚举使用个数。把连续相同数字看成一组。每组从能用的最多份开始尝试，逐次减少一份，最后跳过整组。");
+        Arrays.sort(nums); // 将 nums 排序，使后续步骤可以按序处理。
+        //> __view.begin("nums").lane("nums", ARRAY, nums).scalar("target", target).show().step(WRITE, "将 nums 排序，使后续步骤可以按序处理。");
+        List<Integer> path = new ArrayList<>(); // 从空路径出发，进入分支时加入选择，回退时再移除。
+        //> __view.begin("path").lane("nums", ARRAY, nums).scalar("target", target).lane("path", Kind.PATH, path).show().step(UPDATE_VARIABLE, "从空路径出发，进入分支时加入选择，回退时再移除。");
+        List<List<Integer>> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).scalar("target", target).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().step(VISIT_NODE, "进入下一层 dfs，在新的参数下继续搜索，返回后再处理当前层。");
+        dfs(nums, 0, target, path, ans); // 进入下一层 dfs，在新的参数下继续搜索，返回后再处理当前层。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }
+
+    private void dfs(int[] nums, int pos, int remain, List<Integer> path, List<List<Integer>> ans) { // 调用 dfs，这一层使用独立的参数 nums, pos, remain, path, ans。
+        //< t.tree().enter("dfs", String.valueOf(pos) + ", " + String.valueOf(remain)); __view.begin("").lane("nums", ARRAY, nums, "pos", pos).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().step(ENTER_FUNCTION, "处理 dfs 对应的子问题。"); __view.begin("").lane("nums", ARRAY, nums, "pos", pos).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().quiz("当前条件成立吗？（是/否）", remain == 0, "判断 remain 等于 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 remain 等于 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(remain == 0));
+        if (remain == 0) { // 判断 remain 等于 0 是否成立，决定是否进入这个分支。
+            ans.add(new ArrayList<>(path)); // 把当前项追加到 ans 的末尾。
+            //> __view.begin("ans").lane("nums", ARRAY, nums, "pos", pos).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().step(WRITE, "把当前项追加到 ans 的末尾。");
+            //< __view.begin("").lane("nums", ARRAY, nums, "pos", pos).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+            return; // 当前调用已处理完毕，返回上一层继续执行。
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "pos", pos).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().quiz("当前条件成立吗？（是/否）", pos == nums.length || nums[pos] > remain, "若 pos 等于 nums 的长度或 nums[pos] > remain，则结束这次调用。").step(COMPARE, "若 pos 等于 nums 的长度或 nums[pos] > remain，则结束这次调用。" + "  " + "条件 = " + TraceBuilder.print(pos == nums.length || nums[pos] > remain));
+        if (pos == nums.length || nums[pos] > remain) { // 若 pos 等于 nums 的长度或 nums[pos] > remain，则结束这次调用。
+            //< __view.begin("").lane("nums", ARRAY, nums, "pos", pos).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+            return; // 当前调用已处理完毕，返回上一层继续执行。
+        }
+        int end = pos + 1; // 用 pos+1 计算新的 end。
+        //> __view.begin("end").lane("nums", ARRAY, nums, "pos", pos, "end", end).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("end", end).show().step(MOVE_POINTER, "用 pos+1 计算新的 end。" + "  " + "end = " + TraceBuilder.print(end));
+        while (end < nums.length && nums[end] == nums[pos]) { // 只要 end < nums 的长度且 nums[end] 等于 nums[pos]，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("nums", ARRAY, nums, "end", end, "pos", pos).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("end", end).show().step(ENTER_LOOP, "只要 end < nums 的长度且 nums[end] 等于 nums[pos]，就继续循环。每轮开始前重新判断。");
+            end += 1; // 将 end 向后移动一位，检查下一个位置。
+            //> __view.begin("end").lane("nums", ARRAY, nums, "pos", pos, "end", end).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("end", end).show().step(MOVE_POINTER, "将 end 向后移动一位，检查下一个位置。" + "  " + "end = " + TraceBuilder.print(end));
+        }
+        int take = Math.min(end - pos, remain / nums[pos]); // 从 end-pos 和 remain 整除 nums[pos] 中选较小值，写入 take。
+        //> __view.begin("take").lane("nums", ARRAY, nums, "pos", pos, "end", end).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("end", end).scalar("take", take).show().quiz("这一步 take 的值是多少？", take, "从 end-pos 和 remain 整除 nums[pos] 中选较小值，写入 take。").step(UPDATE_VARIABLE, "从 end-pos 和 remain 整除 nums[pos] 中选较小值，写入 take。" + "  " + "take = " + TraceBuilder.print(take));
+        for (int i = 0; i < take; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, take)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "pos", pos, "end", end, "i", i).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("end", end).scalar("take", take).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, take)。" + "  " + "i = " + TraceBuilder.print(i));
+            path.add(nums[pos]); // 把 nums[pos] 加入当前路径 path，记录这一层的选择。
+            //> __view.begin("path").lane("nums", ARRAY, nums, "pos", pos, "end", end, "i", i).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("end", end).scalar("take", take).scalar("i", i).show().step(WRITE, "把 nums[pos] 加入当前路径 path，记录这一层的选择。");
+        }
+        for (int count = take; count > -1; --count) { // 从 take 开始倒序遍历，count 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("nums", ARRAY, nums, "pos", pos, "end", end).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("end", end).scalar("take", take).scalar("count", count).show().step(READ, "从 take 开始倒序遍历，count 每轮减 1，直到处理完下标 0。" + "  " + "count = " + TraceBuilder.print(count));
+            //< __view.begin("").lane("nums", ARRAY, nums, "pos", pos, "end", end).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("end", end).scalar("take", take).scalar("count", count).show().step(VISIT_NODE, "进入下一层 dfs，在新的参数下继续搜索，返回后再处理当前层。");
+            dfs(nums, end, remain - count * nums[pos], path, ans); // 进入下一层 dfs，在新的参数下继续搜索，返回后再处理当前层。
+            //< __view.begin("").lane("nums", ARRAY, nums, "pos", pos, "end", end).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("end", end).scalar("take", take).scalar("count", count).show().quiz("当前条件成立吗？（是/否）", count > 0, "若 count > 0，则移除 path 的末项。").step(COMPARE, "若 count > 0，则移除 path 的末项。" + "  " + "条件 = " + TraceBuilder.print(count > 0));
+            if (count > 0) { // 若 count > 0，则移除 path 的末项。
+                path.removeLast(); // 撤销路径 path 的最后一次选择，回到进入本层前的状态。
+                //> __view.begin("path").lane("nums", ARRAY, nums, "pos", pos, "end", end).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("end", end).scalar("take", take).scalar("count", count).show().step(POP, "撤销路径 path 的最后一次选择，回到进入本层前的状态。");
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "pos", pos, "end", end).scalar("pos", pos).scalar("remain", remain).lane("path", Kind.PATH, path).lane("ans", RESULT, ans).scalar("end", end).scalar("take", take).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

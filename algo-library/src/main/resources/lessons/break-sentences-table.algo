@@ -1,0 +1,68 @@
+name=单词拆分 II · 自底向上拼接后缀句子
+topics=动态规划,递归与回溯
+scene=选一个可以用两种方式切开的后缀，核对前面接同一个词时会新增多少个完整句子。
+format=首行输入原串，第二行是词典，用空格分隔。按首个不同切分位置从早到晚输出句子，无解返回 []。
+pre=把空后缀看成一种已经完成的切分。当前位置若能取出一个词，就可以把它接到余下每个句子前面。
+idea=把最短的空后缀初始化为一个空串。对每个起点枚举词尾，把合法单词分别拼在后续全部句子之前。
+proof=任意句子都能唯一拆成第一个词和其余的句子。由短到长枚举后缀时，右侧依赖已经完整求出。
+vars=i 从后向前选择起点，token 是当前候选词，dp 存放各后缀可拼成的句子，tail 是接在当前词之后的部分。
+invariant=任意句子都能唯一拆成第一个词和其余的句子。
+time=O(n³+S)，S 是所有中间句子和结果的字符总量。
+space=O(S)。各个后缀的句子列表。
+boundary=文本长度从 1 至 10，词典有 1 至 14 个单词，每词长 1 至 12，只含小写字母。词典中的重复单词不能增加答案。
+mistakes=空后缀作为拼接终点要保留一种选择，但不能在结果最后添加多余的空格。
+pitch=我为每个起点缓存全部后缀句子。合法首词可以接在剩余部分的每一种句子前，空后缀保留一个空串才能接上最后一个词。
+template=public List<String> wordBreak(String text, String[] words) {\n    Set<String> bank = new LinkedHashSet<>();\n    for (String word : words) {\n        bank.add(word);\n    }\n    int n = text.length();\n    List<List<String>> dp = new ArrayList<>();\n    for (int i = 0; i < n + 1; ++i) {\n        dp.add(new ArrayList<>());\n    }\n    dp.get(n).add("");\n    for (int i = n - 1; i > -1; --i) {\n        for (int j = i + 1; j < n + 1; ++j) {\n            String token = text.substring(i, j);\n            if (bank.contains(token)) {\n                for (String tail : dp.get(j)) {\n                    String line = tail.length() == 0 ? token : token + " " + tail;\n                    dp.get(i).add(line);\n                }\n            }\n        }\n    }\n    return dp.get(0);\n}
+lc=140
+slug=word-break-ii
+difficulty=3
+case=catsanddog|cat cats and sand dog => [cat sand dog, cats and dog]
+case=aaaa|a aa => [a a a a, a a aa, a aa a, aa a a, aa aa]
+case=a|b => []
+case=a|a => [a]
+case=catsandog|cats dog sand and cat => []
+case=ababa|a b ab ba => [a b a b a, a b a ba, a b ab a, a ba b a, a ba ba, ab a b a, ab a ba, ab ab a]
+run=String text = in.line(); String[] words = in.words(); in.check(1 <= text.length() && text.length() <= 10, "text 长度应在 1 到 10 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(1 <= words.length && words.length <= 14, "请输入 1 至 14 个小写单词。"); for (String wIn : words) {     in.check(1 <= wIn.length() && wIn.length() <= 12, "每个词的长度应在 1 至 12 之间。");     for (char ch : wIn.toCharArray()) {         in.check('a' <= ch && ch <= 'z', "只接受小写英文字母。");     } } return s.wordBreak(text, words);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> wordBreak(String text, String[] words) { // 自底向上拼接后缀句子。把最短的空后缀初始化为一个空串。对每个起点枚举词尾，把合法单词分别拼在后续全部句子之前。
+        //< __view.begin("").lane("text", STRING, text).lane("words", ARRAY, words).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "自底向上拼接后缀句子。把最短的空后缀初始化为一个空串。对每个起点枚举词尾，把合法单词分别拼在后续全部句子之前。");
+        Set<String> bank = new LinkedHashSet<>(); // 准备 bank，保存已出现的不同值。
+        //> __view.begin("bank").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).show().step(UPDATE_VARIABLE, "准备 bank，保存已出现的不同值。");
+        for (String word : words) { // 依次读取 words 中的元素，当前元素记为 word。
+        //> __view.begin("").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("word", STRING, word).show().step(READ, "依次读取 words 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word));
+            bank.add(word); // 把 word 加入集合 bank，重复值只计一次。
+            //> __view.begin("bank").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("word", STRING, word).show().step(INSERT, "把 word 加入集合 bank，重复值只计一次。");
+        }
+        int n = text.length(); // 用 n 记录 text 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 text 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 text 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        List<List<String>> dp = new ArrayList<>(); // 建立空的 dp，按加入顺序保存元素。
+        //> __view.begin("dp").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "建立空的 dp，按加入顺序保存元素。");
+        for (int i = 0; i < n + 1; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n+1)。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n+1)。" + "  " + "i = " + TraceBuilder.print(i));
+            dp.add(new ArrayList<>()); // 把 [] 追加到 dp 的末尾。
+            //> __view.begin("dp").lane("text", STRING, text, "i", i).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).show().step(WRITE, "把 [] 追加到 dp 的末尾。");
+        }
+        dp.get(n).add(""); // 把空字符串追加到 dp[n] 的末尾。
+        //> __view.begin("dp").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("dp", DP, dp, "n", n).show().step(WRITE, "把空字符串追加到 dp[n] 的末尾。");
+        for (int i = n - 1; i > -1; --i) { // 从 n-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).show().step(READ, "从 n-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = i + 1; j < n + 1; ++j) { // j 从 i+1 开始逐一递增，取值范围是 [i+1, n+1)。
+            //> __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).show().step(READ, "j 从 i+1 开始逐一递增，取值范围是 [i+1, n+1)。" + "  " + "j = " + TraceBuilder.print(j));
+                String token = text.substring(i, j); // 截取 text 的区间 [i, j)，右端点不在截取范围内，结果存入 token。
+                //> __view.begin("token").lane("text", STRING, text, "i", i, "j", j).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).lane("token", STRING, token).show().step(UPDATE_VARIABLE, "截取 text 的区间 [i, j)，右端点不在截取范围内，结果存入 token。" + "  " + "token = " + TraceBuilder.print(token));
+                //< __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).lane("token", STRING, token).show().quiz("当前条件成立吗？（是/否）", bank.contains(token), "判断 bank 中有 token 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 bank 中有 token 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(bank.contains(token)));
+                if (bank.contains(token)) { // 判断 bank 中有 token 是否成立，决定是否进入这个分支。
+                    for (String tail : dp.get(j)) { // 依次读取 dp[j] 中的元素，当前元素记为 tail。
+                    //> __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("i", i).scalar("j", j).lane("token", STRING, token).lane("tail", STRING, tail).show().step(READ, "依次读取 dp[j] 中的元素，当前元素记为 tail。" + "  " + "tail = " + TraceBuilder.print(tail));
+                        String line = tail.length() == 0 ? token : token + " " + tail; // 若 tail 为空，line 取 token，否则取 token+“空格”+tail。
+                        //> __view.begin("line").lane("text", STRING, text, "i", i, "j", j).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).lane("token", STRING, token).lane("tail", STRING, tail).lane("line", STRING, line).show().step(UPDATE_VARIABLE, "若 tail 为空，line 取 token，否则取 token+“空格”+tail。" + "  " + "line = " + TraceBuilder.print(line));
+                        dp.get(i).add(line); // 把 line 追加到 dp[i] 的末尾。
+                        //> __view.begin("dp").lane("text", STRING, text, "i", i, "j", j).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).lane("token", STRING, token).lane("tail", STRING, tail).lane("line", STRING, line).show().step(WRITE, "把 line 追加到 dp[i] 的末尾。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("dp", DP, dp, "0", 0).show().step(RETURN_FUNCTION, "从状态表中读取 dp[0]，这就是要求的子问题答案。");
+        return dp.get(0); // 从状态表中读取 dp[0]，这就是要求的子问题答案。
+    }

@@ -1,0 +1,73 @@
+name=规划兼职工作 · 结束时间排序与二分转移
+topics=动态规划,基础算法
+scene=选择一份与前一份工作刚好首尾相接的兼职，核对二分是否把它们判作兼容。
+format=三行依次输入同一批工作的开始时间、结束时间和报酬，各数组按下标一一对应。无工作时三行都写 []。
+pre=一份工作开始时，所有不晚于它开工时刻结束的任务都可以接在前面。结束时间排序后，这些任务形成一个前缀。
+idea=按结束时刻排序，令 dp[i] 表示前 i 份工作的最高报酬。要么跳过当前工作，要么二分找到所有能在这份工作开始前完成的前缀，把前缀最优值加上当前收入。
+proof=最优方案若含当前工作，其余选项只能来自已结束的兼容前缀，该前缀中的最优安排也必与当前兼容。若不含当前项，就沿用上一前缀的最优值。
+vars=jobs 按结束时刻排序，low 和 high 查找本次开始前已结束的任务数，take 比较加入当前任务的收益，dp 保留最优值。
+invariant=最优方案若含当前工作，其余选项只能来自已结束的兼容前缀，该前缀中的最优安排也必与当前兼容。
+time=O(n log(n+1))。排序后每份工作二分一次。
+space=O(n)。工作列表和最优前缀表。
+boundary=最多 30 份工作，时间和报酬在零至一百万之间，每份的结束时刻严格晚于开始时刻。区间右端允许与下一份工作的起点重合。
+mistakes=结束时刻等于开始时刻也兼容，二分要定位首个严格更晚的结束时刻。前缀表中下标零代表不做任何工作。
+pitch=我按结束时刻排序。考虑一份新工作时，比较跳过它的收益和接在最后一个兼容前缀后的收益，用二分定位可复用的最优前缀。
+template=public int jobScheduling(int[] starts, int[] ends, int[] profits) {\n    int n = starts.length;\n    int[][] jobs = new int[n][3];\n    for (int i = 0; i < n; ++i) {\n        jobs[i][0] = starts[i];\n        jobs[i][1] = ends[i];\n        jobs[i][2] = profits[i];\n    }\n    Arrays.sort(jobs, (x, y) -> Integer.compare(x[1], y[1]));\n    int[] dp = new int[n + 1];\n    for (int i = 0; i < n; ++i) {\n        int low = 0;\n        int high = i;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (jobs[mid][1] <= jobs[i][0]) {\n                low = mid + 1;\n            } else {\n                high = mid;\n            }\n        }\n        int take = dp[low] + jobs[i][2];\n        dp[i + 1] = Math.max(dp[i], take);\n    }\n    return dp[n];\n}
+lc=1235
+slug=maximum-profit-in-job-scheduling
+difficulty=3
+case=1 2 3 3|3 4 5 6|50 10 40 70 => 120
+case=1 2 3 4 6|3 5 10 6 9|20 20 100 70 60 => 150
+case=1 1 1|2 3 4|5 6 4 => 6
+case=[]|[]|[] => 0
+case=3 1|4 3|7 6 => 13
+case=2 2 4|4 4 5|20 20 1 => 21
+run=int[] starts = in.ints(); int[] ends = in.ints(); int[] profits = in.ints(); in.check(0 <= starts.length && starts.length <= 30, "starts 长度应在 0 到 30 之间。"); for (int item : starts) {     in.check(0 <= item && item <= 1000000, "starts 每个值应在 0 至 1000000 之间。"); } in.check(0 <= ends.length && ends.length <= 30, "ends 长度应在 0 到 30 之间。"); for (int item : ends) {     in.check(0 <= item && item <= 1000000, "ends 每个值应在 0 至 1000000 之间。"); } in.check(0 <= profits.length && profits.length <= 30, "profits 长度应在 0 到 30 之间。"); for (int item : profits) {     in.check(0 <= item && item <= 1000000, "profits 每个值应在 0 至 1000000 之间。"); } in.check(starts.length == ends.length && ends.length == profits.length, "三行需要等长。"); for (int iIn = 0; iIn < starts.length; ++iIn) {     in.check(starts[iIn] < ends[iIn], "每份工作的结束时刻必须晚于开始时刻。"); } return s.jobScheduling(starts, ends, profits);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int jobScheduling(int[] starts, int[] ends, int[] profits) { // 结束时间排序与二分转移。按结束时刻排序，令 dp[i] 表示前 i 份工作的最高报酬。要么跳过当前工作，要么二分找到所有能在这份工作开始前完成的前缀，把前缀最优值加上当前收入。
+        //< __view.begin("").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).show().quiz("开始时 starts 的长度是多少？", starts.length, "先从输入确认 starts 的范围，首个下标为 0。").step(START, "结束时间排序与二分转移。按结束时刻排序，令 dp[i] 表示前 i 份工作的最高报酬。要么跳过当前工作，要么二分找到所有能在这份工作开始前完成的前缀，把前缀最优值加上当前收入。");
+        int n = starts.length; // 用 n 记录 starts 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 starts 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 starts 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[][] jobs = new int[n][3]; // 为 jobs 建立 n 个位置，每个位置单独初始化。
+        //> __view.begin("jobs").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).show().step(UPDATE_VARIABLE, "为 jobs 建立 n 个位置，每个位置单独初始化。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("starts", ARRAY, starts, "i", i).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            jobs[i][0] = starts[i]; // 读取 starts[i]，把这个位置的值保存到 jobs[i][0]。
+            //> __view.begin("jobs").lane("starts", ARRAY, starts, "i", i).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs, i, 0).scalar("i", i).show().quiz("这一步 jobs[i][0] 会变成多少？", jobs[i][0], "读取 starts[i]，把这个位置的值保存到 jobs[i][0]。").step(WRITE, "读取 starts[i]，把这个位置的值保存到 jobs[i][0]。" + "  " + "jobs[i][0] = " + TraceBuilder.print(jobs[i][0]));
+            jobs[i][1] = ends[i]; // 读取 ends[i]，把这个位置的值保存到 jobs[i][1]。
+            //> __view.begin("jobs").lane("starts", ARRAY, starts, "i", i).lane("ends", ARRAY, ends, "i", i).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs, i, 1).scalar("i", i).show().quiz("这一步 jobs[i][1] 会变成多少？", jobs[i][1], "读取 ends[i]，把这个位置的值保存到 jobs[i][1]。").step(WRITE, "读取 ends[i]，把这个位置的值保存到 jobs[i][1]。" + "  " + "jobs[i][1] = " + TraceBuilder.print(jobs[i][1]));
+            jobs[i][2] = profits[i]; // 读取 profits[i]，把这个位置的值保存到 jobs[i][2]。
+            //> __view.begin("jobs").lane("starts", ARRAY, starts, "i", i).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits, "i", i).scalar("n", n).grid("jobs", jobs, i, 2).scalar("i", i).show().quiz("这一步 jobs[i][2] 会变成多少？", jobs[i][2], "读取 profits[i]，把这个位置的值保存到 jobs[i][2]。").step(WRITE, "读取 profits[i]，把这个位置的值保存到 jobs[i][2]。" + "  " + "jobs[i][2] = " + TraceBuilder.print(jobs[i][2]));
+        }
+        Arrays.sort(jobs, (x, y) -> Integer.compare(x[1], y[1])); // 将 jobs 排序，使后续步骤可以按序处理。
+        //> __view.begin("jobs").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).show().step(WRITE, "将 jobs 排序，使后续步骤可以按序处理。");
+        int[] dp = new int[n + 1]; // 为 dp 分配 n+1 个位置，初值均为 0。
+        //> __view.begin("dp").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "为 dp 分配 n+1 个位置，初值均为 0。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("starts", ARRAY, starts, "i", i).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("dp", DP, dp, "i", i).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            int low = 0; // 把 low 放在起点 0，从最左侧开始处理。
+            //> __view.begin("low").lane("starts", ARRAY, starts, "i", i).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("low", low).show().step(UPDATE_VARIABLE, "把 low 放在起点 0，从最左侧开始处理。" + "  " + "low = " + TraceBuilder.print(low));
+            int high = i; // 将 i 存入 high。
+            //> __view.begin("high").lane("starts", ARRAY, starts, "i", i).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "将 i 存入 high。").step(UPDATE_VARIABLE, "将 i 存入 high。" + "  " + "high = " + TraceBuilder.print(high));
+            while (low < high) { // 只要 low < high，就计算新的中点，进一步缩小查找范围。
+            //> __view.begin("").lane("starts", ARRAY, starts, "i", i).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("low", low).scalar("high", high).show().step(ENTER_LOOP, "只要 low < high，就计算新的中点，进一步缩小查找范围。");
+                int mid = (low + high) / 2; // 将 low+high 整除 2 得到中点 mid。
+                //> __view.begin("mid").lane("starts", ARRAY, starts, "i", i, "mid", mid).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 low+high 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 low+high 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+                //< __view.begin("").lane("starts", ARRAY, starts, "i", i, "mid", mid).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs, mid, 1, i, 0).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", jobs[mid][1] <= jobs[i][0], "若 jobs[mid][1] ≤ jobs[i][0]，则排除中点及其左侧。").step(COMPARE, "若 jobs[mid][1] ≤ jobs[i][0]，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(jobs[mid][1] <= jobs[i][0]));
+                if (jobs[mid][1] <= jobs[i][0]) { // 若 jobs[mid][1] ≤ jobs[i][0]，则排除中点及其左侧。
+                    low = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                    //> __view.begin("low").lane("starts", ARRAY, starts, "i", i, "mid", mid).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 low 的值是多少？", low, "中点不再是候选，从 mid 的下一位继续向右查找。").step(UPDATE_VARIABLE, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "low = " + TraceBuilder.print(low));
+                } else { // 条件不成立，处理另一种情况。
+                    high = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                    //> __view.begin("high").lane("starts", ARRAY, starts, "i", i, "mid", mid).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 high 的值是多少？", high, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。").step(UPDATE_VARIABLE, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "high = " + TraceBuilder.print(high));
+                }
+            }
+            int take = dp[low] + jobs[i][2]; // 用 dp[low]+jobs[i][2] 计算新的 take。
+            //> __view.begin("take").lane("starts", ARRAY, starts, "i", i).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs, i, 2).lane("dp", DP, dp, "low", low).scalar("i", i).scalar("low", low).scalar("high", high).scalar("take", take).show().quiz("这一步 take 的值是多少？", take, "用 dp[low]+jobs[i][2] 计算新的 take。").step(UPDATE_VARIABLE, "用 dp[low]+jobs[i][2] 计算新的 take。" + "  " + "take = " + TraceBuilder.print(take));
+            dp[i + 1] = Math.max(dp[i], take); // 从 dp[i] 和 take 中选较大值，写入 dp[i+1]。
+            //> __view.begin("dp").lane("starts", ARRAY, starts, "i", i).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("dp", DP, dp, "i + 1", i + 1, "i", i).scalar("i", i).scalar("low", low).scalar("high", high).scalar("take", take).show().quiz("这一步 dp[i + 1] 会变成多少？", dp[i + 1], "从 dp[i] 和 take 中选较大值，写入 dp[i+1]。").step(UPDATE_DP, "从 dp[i] 和 take 中选较大值，写入 dp[i+1]。" + "  " + "dp[i + 1] = " + TraceBuilder.print(dp[i + 1]));
+        }
+        //< __view.begin("").lane("starts", ARRAY, starts).lane("ends", ARRAY, ends).lane("profits", ARRAY, profits).scalar("n", n).grid("jobs", jobs).lane("dp", DP, dp, "n", n).show().step(RETURN_FUNCTION, "从状态表中读取 dp[n]，这就是要求的子问题答案。" + "  " + "返回值 = " + TraceBuilder.print(dp[n]));
+        return dp[n]; // 从状态表中读取 dp[n]，这就是要求的子问题答案。
+    }

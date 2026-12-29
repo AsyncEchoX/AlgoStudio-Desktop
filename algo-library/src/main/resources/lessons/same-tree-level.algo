@@ -1,0 +1,85 @@
+name=相同的树 · 双队列逐层核对
+topics=二叉树
+scene=按层列出两棵树中的节点对，观察某一侧缺孩子时为什么不能只比较出队的值。
+format=输入两行层序节点，空位置写 null，空树写 []。输出两树是否完全相同。
+pre=两条队列按同样顺序记录孩子位置。若其中一边缺少左孩子，另一边却有，就可以立刻判定结构不同。
+idea=为两棵树各维护一个队列。每次同步出队，比较根值以及左右孩子的存在性，然后把存在的对应孩子一起入队。
+proof=队列相同位置的两个节点拥有相同的根到节点方向序列，按相同顺序入队可以一直保持这种对齐关系。
+vars=first 与 second 同步出队，u 和 v 是本次要比的根，side 决定接下来比较哪一侧的 x 与 y。
+invariant=队列相同位置的两个节点拥有相同的根到节点方向序列，按相同顺序入队可以一直保持这种对齐关系。
+time=O(n)。对应节点同步进出队。
+space=O(w)。两队列保存当前层附近的节点。
+boundary=每棵树最多 63 个层序位置。允许两棵树都为空，左右孩子不可交换，重复值按所在位置比较。
+mistakes=队列中不放空指针，必须在入队前检查一边为空、另一边非空的情况。
+pitch=我让两个队列保持位置对应，入队前还要确认左右孩子各自是否存在。这样相同的数值序列也不会掩盖树形上的差别。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic boolean isSameTree(TreeNode a, TreeNode b) {\n    if (a == null || b == null) {\n        return a == b;\n    }\n    Deque<TreeNode> first = new ArrayDeque<>();\n    Deque<TreeNode> second = new ArrayDeque<>();\n    first.addLast(a);\n    second.addLast(b);\n    while (first.size() > 0) {\n        TreeNode u = first.getFirst();\n        TreeNode v = second.getFirst();\n        first.removeFirst();\n        second.removeFirst();\n        if (u.val != v.val) {\n            return false;\n        }\n        for (int side = 0; side < 2; ++side) {\n            TreeNode x = side == 0 ? u.left : u.right;\n            TreeNode y = side == 0 ? v.left : v.right;\n            if (x == null || y == null) {\n                if (x != y) {\n                    return false;\n                }\n            } else {\n                first.addLast(x);\n                second.addLast(y);\n            }\n        }\n    }\n    return true;\n}
+lc=100
+slug=same-tree
+difficulty=1
+case=1 2 3|1 2 3 => true
+case=1 2|1 null 2 => false
+case=1 2 1|1 1 2 => false
+case=[]|[] => true
+case=1|[] => false
+run=String[] aTokens = in.words(); in.check(aTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode a = aTokens.length == 0 || aTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(aTokens[0])); Deque<Solution.TreeNode> aQueue = new ArrayDeque<>(); if (a != null) aQueue.add(a); int aIndex = 1; while (aIndex < aTokens.length && !aQueue.isEmpty()) {     var aParent = aQueue.remove();     for (int aSide = 0; aSide < 2 && aIndex < aTokens.length; ++aSide) {         String aToken = aTokens[aIndex++];         if (aToken.equals("null")) continue;         var aChild = new Solution.TreeNode(Integer.parseInt(aToken));         if (aSide == 0) aParent.left = aChild;         else aParent.right = aChild;         aQueue.add(aChild);     } } while (aIndex < aTokens.length) in.check(aTokens[aIndex++].equals("null"), "树中有节点缺少父节点。"); String[] bTokens = in.words(); in.check(bTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode b = bTokens.length == 0 || bTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(bTokens[0])); Deque<Solution.TreeNode> bQueue = new ArrayDeque<>(); if (b != null) bQueue.add(b); int bIndex = 1; while (bIndex < bTokens.length && !bQueue.isEmpty()) {     var bParent = bQueue.remove();     for (int bSide = 0; bSide < 2 && bIndex < bTokens.length; ++bSide) {         String bToken = bTokens[bIndex++];         if (bToken.equals("null")) continue;         var bChild = new Solution.TreeNode(Integer.parseInt(bToken));         if (bSide == 0) bParent.left = bChild;         else bParent.right = bChild;         bQueue.add(bChild);     } } while (bIndex < bTokens.length) in.check(bTokens[bIndex++].equals("null"), "树中有节点缺少父节点。"); return s.isSameTree(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean isSameTree(TreeNode a, TreeNode b) { // 双队列逐层核对。为两棵树各维护一个队列。每次同步出队，比较根值以及左右孩子的存在性，然后把存在的对应孩子一起入队。
+        //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "双队列逐层核对。为两棵树各维护一个队列。每次同步出队，比较根值以及左右孩子的存在性，然后把存在的对应孩子一起入队。"); __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", a == null || b == null, "判断 a 为空或 b 为空是否成立，决定是否进入这个分支。").step(COMPARE, "判断 a 为空或 b 为空是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(a == null || b == null));
+        if (a == null || b == null) { // 判断 a 为空或 b 为空是否成立，决定是否进入这个分支。
+            //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回判断结果，a 等于 b 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(a == b));
+            return a == b; // 返回判断结果，a 等于 b 时为真，否则为假。
+        }
+        Deque<TreeNode> first = new ArrayDeque<>(); // 准备 first，保存待处理的候选项。
+        //> __view.begin("first").node("a", a).node("b", b).lane("first", QUEUE, first).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备 first，保存待处理的候选项。");
+        Deque<TreeNode> second = new ArrayDeque<>(); // 准备 second，保存待处理的候选项。
+        //> __view.begin("second").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备 second，保存待处理的候选项。");
+        first.addLast(a); // 把 a 追加到 first 的末尾。
+        //> __view.begin("first").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把 a 追加到 first 的末尾。");
+        second.addLast(b); // 把 b 追加到 second 的末尾。
+        //> __view.begin("second").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把 b 追加到 second 的末尾。");
+        while (first.size() > 0) { // 只要 first 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 first 非空，就继续循环。每轮开始前重新判断。");
+            TreeNode u = first.getFirst(); // 读取 first[0]，把这个位置的值保存到 u。
+            //> __view.begin("u").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).node("u", u).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 first[0]，把这个位置的值保存到 u。" + "  " + "u = " + TraceBuilder.print(u));
+            TreeNode v = second.getFirst(); // 读取 second[0]，把这个位置的值保存到 v。
+            //> __view.begin("v").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).node("u", u).node("v", v).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 second[0]，把这个位置的值保存到 v。" + "  " + "v = " + TraceBuilder.print(v));
+            first.removeFirst(); // 从 first 的队首移除一项，下一项递补为队首。
+            //> __view.begin("first").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).node("u", u).node("v", v).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "从 first 的队首移除一项，下一项递补为队首。");
+            second.removeFirst(); // 从 second 的队首移除一项，下一项递补为队首。
+            //> __view.begin("second").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).node("u", u).node("v", v).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "从 second 的队首移除一项，下一项递补为队首。");
+            //< __view.begin("").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).node("u", u).node("v", v).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", u.val != v.val, "若 u、v 的值不同，立即返回假。").step(COMPARE, "若 u、v 的值不同，立即返回假。" + "  " + "条件 = " + TraceBuilder.print(u.val != v.val));
+            if (u.val != v.val) { // 若 u、v 的值不同，立即返回假。
+                //< __view.begin("").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).node("u", u).node("v", v).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "u 和 v 的节点值不同，返回假。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                return false; // u 和 v 的节点值不同，返回假。
+            }
+            for (int side = 0; side < 2; ++side) { // side 从 0 开始逐一递增，取值范围是 [0, 2)。
+            //> __view.begin("").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).node("u", u).node("v", v).scalar("side", side).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "side 从 0 开始逐一递增，取值范围是 [0, 2)。" + "  " + "side = " + TraceBuilder.print(side));
+                TreeNode x = side == 0 ? u.left : u.right; // side 为 0 时取 u 的左孩子作为 x，否则取右孩子。
+                //> __view.begin("x").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).node("u", u).node("v", v).scalar("side", side).node("x", x).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "side 为 0 时取 u 的左孩子作为 x，否则取右孩子。" + "  " + "x = " + TraceBuilder.print(x));
+                TreeNode y = side == 0 ? v.left : v.right; // side 为 0 时取 v 的左孩子作为 y，否则取右孩子。
+                //> __view.begin("y").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).node("u", u).node("v", v).scalar("side", side).node("x", x).node("y", y).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "side 为 0 时取 v 的左孩子作为 y，否则取右孩子。" + "  " + "y = " + TraceBuilder.print(y));
+                //< __view.begin("").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).node("u", u).node("v", v).scalar("side", side).node("x", x).node("y", y).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", x == null || y == null, "判断 x 为空或 y 为空是否成立，决定是否进入这个分支。").step(COMPARE, "判断 x 为空或 y 为空是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(x == null || y == null));
+                if (x == null || y == null) { // 判断 x 为空或 y 为空是否成立，决定是否进入这个分支。
+                    //< __view.begin("").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).node("u", u).node("v", v).scalar("side", side).node("x", x).node("y", y).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", x != y, "若 x 不等于 y，则返回假。").step(COMPARE, "若 x 不等于 y，则返回假。" + "  " + "条件 = " + TraceBuilder.print(x != y));
+                    if (x != y) { // 若 x 不等于 y，则返回假。
+                        //< __view.begin("").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).node("u", u).node("v", v).scalar("side", side).node("x", x).node("y", y).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "x 不等于 y，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                        return false; // x 不等于 y，直接返回假，不再执行后面的步骤。
+                    }
+                } else { // 条件不成立，处理另一种情况。
+                    first.addLast(x); // 把 x 追加到 first 的末尾。
+                    //> __view.begin("first").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).node("u", u).node("v", v).scalar("side", side).node("x", x).node("y", y).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把 x 追加到 first 的末尾。");
+                    second.addLast(y); // 把 y 追加到 second 的末尾。
+                    //> __view.begin("second").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).node("u", u).node("v", v).scalar("side", side).node("x", x).node("y", y).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把 y 追加到 second 的末尾。");
+                }
+            }
+        }
+        //< __view.begin("").node("a", a).node("b", b).lane("first", QUEUE, first).lane("second", QUEUE, second).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "本次调用的结果是真，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(true));
+        return true; // 本次调用的结果是真，将它交给调用方。
+    }

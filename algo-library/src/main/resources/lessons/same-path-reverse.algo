@@ -1,0 +1,95 @@
+name=最长同值路径 · 逆序节点表合并分支
+topics=二叉树
+scene=先写下栈中得到的节点顺序，再反向读取，检查计算父节点前两侧结果是否已经就绪。
+format=输入一行二叉树层序值，缺失的孩子写 null，空树写 []。返回相同值路径的最大边数。
+pre=先收集父节点在前的访问顺序，再倒着处理。这样计算一个节点时，它的两个孩子能延伸的同值长度都已知。
+idea=先用栈收集祖先在前的节点序列，再倒序处理，使每个孩子都比父节点先完成。哈希表以节点本身为键，记录能返回给父节点的最长单侧分支。
+proof=逆序保证依赖先于父节点就绪。如果子值与父值不同，该侧路径不能跨边，否则原单侧分支加一。两边合并就得到穿过当前节点的最长同值路径。
+vars=order 保证逆向遍历时孩子先于父节点，arm 保存各节点能向上延伸的单边长度，best 考虑左右两边拼接。
+invariant=逆序保证依赖先于父节点就绪。
+time=平均 O(n)，逐点收集并回填一次。
+space=O(n)。保存节点序列及单侧长度。
+boundary=允许重复值与空树，层序至多 63 个位置。长度按边计，所以单个节点的贡献为零。
+mistakes=表的键使用节点引用，不能用节点值，因为同值节点经常拥有完全不同的可延伸长度。
+pitch=我用倒序处理把孩子安排到父节点之前，用节点身份记住可向上延伸的同值长度。即使多个节点值完全相同，也不会混淆各自的分支。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int longestUnivaluePath(TreeNode root) {\n    if (root == null) {\n        return 0;\n    }\n    List<TreeNode> stack = new ArrayList<>();\n    List<TreeNode> order = new ArrayList<>();\n    stack.add(root);\n    while (stack.size() > 0) {\n        TreeNode node = stack.getLast();\n        stack.removeLast();\n        order.add(node);\n        if (node.left != null) {\n            stack.add(node.left);\n        }\n        if (node.right != null) {\n            stack.add(node.right);\n        }\n    }\n    Map<TreeNode, Integer> arm = new LinkedHashMap<>();\n    int best = 0;\n    for (int i = order.size() - 1; i > -1; --i) {\n        TreeNode node = order.get(i);\n        int left = 0;\n        int right = 0;\n        if (node.left != null && node.left.val == node.val) {\n            left = arm.get(node.left) + 1;\n        }\n        if (node.right != null && node.right.val == node.val) {\n            right = arm.get(node.right) + 1;\n        }\n        best = Math.max(best, left + right);\n        arm.put(node, Math.max(left, right));\n    }\n    return best;\n}
+lc=687
+slug=longest-univalue-path
+difficulty=2
+case=5 4 5 1 1 null 5 => 2
+case=1 4 5 4 4 null 5 => 2
+case=[] => 0
+case=8 => 0
+case=1 1 1 1 1 1 1 => 4
+case=1 2 3 => 0
+case=0 9 null 9 9 9 null null 9 => 4
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); return s.longestUnivaluePath(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int longestUnivaluePath(TreeNode root) { // 逆序节点表合并分支。先用栈收集祖先在前的节点序列，再倒序处理，使每个孩子都比父节点先完成。哈希表以节点本身为键，记录能返回给父节点的最长单侧分支。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "逆序节点表合并分支。先用栈收集祖先在前的节点序列，再倒序处理，使每个孩子都比父节点先完成。哈希表以节点本身为键，记录能返回给父节点的最长单侧分支。"); __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root == null, "若 root 为空，则返回 0。").step(COMPARE, "若 root 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(root == null));
+        if (root == null) { // 若 root 为空，则返回 0。
+            //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "root 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // root 为空，直接返回 0，不再执行后面的步骤。
+        }
+        List<TreeNode> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").node("root", root).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        List<TreeNode> order = new ArrayList<>(); // 准备空的 order，依次收集符合要求的结果。
+        //> __view.begin("order").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备空的 order，依次收集符合要求的结果。");
+        stack.add(root); // 把 root 压到 stack 末端，保留之前的元素。
+        //> __view.begin("stack").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "把 root 压到 stack 末端，保留之前的元素。");
+        while (stack.size() > 0) { // 只要 stack 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 stack 非空，就继续循环。每轮开始前重新判断。");
+            TreeNode node = stack.getLast(); // 读取 stack 的末项，把这个位置的值保存到 node。
+            //> __view.begin("node").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 stack 的末项，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node));
+            stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+            //> __view.begin("stack").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+            order.add(node); // 将 node 追加到结果 order 的末尾。
+            //> __view.begin("order").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "将 node 追加到结果 order 的末尾。");
+            //< __view.begin("").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.left != null, "若 node 有左孩子，把它压入 stack。").step(COMPARE, "若 node 有左孩子，把它压入 stack。" + "  " + "条件 = " + TraceBuilder.print(node.left != null));
+            if (node.left != null) { // 若 node 有左孩子，把它压入 stack。
+                stack.add(node.left); // 将 node 的左孩子压入 stack。
+                //> __view.begin("stack").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "将 node 的左孩子压入 stack。");
+            }
+            //< __view.begin("").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.right != null, "若 node 有右孩子，把它压入 stack。").step(COMPARE, "若 node 有右孩子，把它压入 stack。" + "  " + "条件 = " + TraceBuilder.print(node.right != null));
+            if (node.right != null) { // 若 node 有右孩子，把它压入 stack。
+                stack.add(node.right); // 将 node 的右孩子压入 stack。
+                //> __view.begin("stack").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "将 node 的右孩子压入 stack。");
+            }
+        }
+        Map<TreeNode, Integer> arm = new LinkedHashMap<>(); // 建立空映射 arm，把键和对应的值成对保存。
+        //> __view.begin("arm").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).lane("arm", HASH, arm).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空映射 arm，把键和对应的值成对保存。");
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).lane("arm", HASH, arm).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int i = order.size() - 1; i > -1; --i) { // 从 order 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).lane("arm", HASH, arm).scalar("best", best).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "从 order 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            TreeNode node = order.get(i); // 读取 order[i]，把这个位置的值保存到 node。
+            //> __view.begin("node").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order, "i", i).lane("arm", HASH, arm).scalar("best", best).scalar("i", i).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 order[i]，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node));
+            int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+            //> __view.begin("left").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).lane("arm", HASH, arm).scalar("best", best).scalar("i", i).node("node", node).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+            int right = 0; // 令 right 取值 0。
+            //> __view.begin("right").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).lane("arm", HASH, arm).scalar("best", best).scalar("i", i).node("node", node).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "令 right 取值 0。" + "  " + "right = " + TraceBuilder.print(right));
+            //< __view.begin("").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).lane("arm", HASH, arm).scalar("best", best).scalar("i", i).node("node", node).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.left != null && node.left.val == node.val, "先确认 node 有左孩子，再看它们的值是否相等。相等才可以延长左侧路径。").step(COMPARE, "先确认 node 有左孩子，再看它们的值是否相等。相等才可以延长左侧路径。" + "  " + "条件 = " + TraceBuilder.print(node.left != null && node.left.val == node.val));
+            if (node.left != null && node.left.val == node.val) { // 先确认 node 有左孩子，再看它们的值是否相等。相等才可以延长左侧路径。
+                left = arm.get(node.left) + 1; // 接上左孩子向下的同值路径，经过这条边后长度加一。
+                //> __view.begin("left").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).lane("arm", HASH, arm).scalar("best", best).scalar("i", i).node("node", node).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "接上左孩子向下的同值路径，经过这条边后长度加一。" + "  " + "left = " + TraceBuilder.print(left));
+            }
+            //< __view.begin("").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).lane("arm", HASH, arm).scalar("best", best).scalar("i", i).node("node", node).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.right != null && node.right.val == node.val, "先确认 node 有右孩子，再看它们的值是否相等。相等才可以延长右侧路径。").step(COMPARE, "先确认 node 有右孩子，再看它们的值是否相等。相等才可以延长右侧路径。" + "  " + "条件 = " + TraceBuilder.print(node.right != null && node.right.val == node.val));
+            if (node.right != null && node.right.val == node.val) { // 先确认 node 有右孩子，再看它们的值是否相等。相等才可以延长右侧路径。
+                right = arm.get(node.right) + 1; // 接上右孩子向下的同值路径，经过这条边后长度加一。
+                //> __view.begin("right").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).lane("arm", HASH, arm).scalar("best", best).scalar("i", i).node("node", node).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "接上右孩子向下的同值路径，经过这条边后长度加一。" + "  " + "right = " + TraceBuilder.print(right));
+            }
+            best = Math.max(best, left + right); // 比较候选值 left+right 和之前的 best，只保留更大的值。
+            //> __view.begin("best").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).lane("arm", HASH, arm).scalar("best", best).scalar("i", i).node("node", node).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 best 的值是多少？", best, "比较候选值 left+right 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 left+right 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+            arm.put(node, Math.max(left, right)); // 从 left 和 right 中选较大值，写入 arm[node]。
+            //> __view.begin("arm").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).lane("arm", HASH, arm).scalar("best", best).scalar("i", i).node("node", node).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 arm[node] 会变成多少？", arm.get(node), "从 left 和 right 中选较大值，写入 arm[node]。").step(WRITE, "从 left 和 right 中选较大值，写入 arm[node]。" + "  " + "arm[node] = " + TraceBuilder.print(arm.get(node)));
+        }
+        //< __view.begin("").node("root", root).lane("stack", STACK, stack).lane("order", RESULT, order).lane("arm", HASH, arm).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

@@ -1,0 +1,61 @@
+name=让字符串成为回文串的最少插入次数 · 区间转移压缩为一行
+topics=动态规划,字符串
+scene=选一个首尾字符不同的片段，比较给左端补配和给右端补配两种代价。
+format=输入一行小写字母，若为空则写 ""。输出最少插入字符数。
+pre=若首尾字符相同，可直接查看去掉两端后的答案。压成一行时，当前行覆盖前需留住上行的对角状态。
+idea=两端相等就直接配对，继承内部区间。若不同，插入一个与左端或右端相同的字符，再解决余下较短区间。
+proof=首尾不同的原字符不可能直接互配。最外层必有一端需要与新字符配对，比较两种可能即可得到最少次数。
+vars=i 和 j 是区间两端，inner 是去掉两端后的插入次数，old 在 dp 覆盖前保存下一次要用的状态。
+invariant=首尾不同的原字符不可能直接互配。
+time=O(n²)。枚举每一对端点。
+space=O(n)。保存一行区间答案。
+boundary=0 至 32 个小写字母。原串已是回文时返回零，不能删除或替换现存字符。
+mistakes=覆盖 dp[j] 之前要暂存旧值，下一列两端相等时要用它作为左下方状态。
+pitch=两端相等就沿用中间片段的答案。两端不等时可以补一个字符匹配任一端，所以在两个较短问题中取较小值再加一。
+template=public int minInsertions(String text) {\n    int n = text.length();\n    if (n == 0) {\n        return 0;\n    }\n    int[] dp = new int[n];\n    for (int i = n - 2; i > -1; --i) {\n        int inner = 0;\n        for (int j = i + 1; j < n; ++j) {\n            int old = dp[j];\n            if (text.charAt(i) == text.charAt(j)) {\n                dp[j] = inner;\n            } else {\n                dp[j] = 1 + Math.min(dp[j], dp[j - 1]);\n            }\n            inner = old;\n        }\n    }\n    return dp[n - 1];\n}
+lc=1312
+slug=minimum-insertion-steps-to-make-a-string-palindrome
+difficulty=3
+case=mbadm => 2
+case=zzazz => 0
+case=leetcode => 5
+case=a => 0
+case="" => 0
+case=abcd => 3
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 32, "text 长度应在 0 到 32 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.minInsertions(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minInsertions(String text) { // 区间转移压缩为一行。两端相等就直接配对，继承内部区间。若不同，插入一个与左端或右端相同的字符，再解决余下较短区间。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "区间转移压缩为一行。两端相等就直接配对，继承内部区间。若不同，插入一个与左端或右端相同的字符，再解决余下较短区间。");
+        int n = text.length(); // 用 n 记录 text 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("text", STRING, text).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 text 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 text 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        //< __view.begin("").lane("text", STRING, text).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", n == 0, "若 n 等于 0，则返回 0。").step(COMPARE, "若 n 等于 0，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(n == 0));
+        if (n == 0) { // 若 n 等于 0，则返回 0。
+            //< __view.begin("").lane("text", STRING, text).scalar("n", n).show().step(RETURN_FUNCTION, "n 等于 0，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // n 等于 0，直接返回 0，不再执行后面的步骤。
+        }
+        int[] dp = new int[n]; // 为 dp 分配 n 个位置，初值均为 0。
+        //> __view.begin("dp").lane("text", STRING, text).scalar("n", n).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "为 dp 分配 n 个位置，初值均为 0。");
+        for (int i = n - 2; i > -1; --i) { // 从 n-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("text", STRING, text, "i", i).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).show().step(READ, "从 n-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            int inner = 0; // 令 inner 取值 0。
+            //> __view.begin("inner").lane("text", STRING, text, "i", i).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("inner", inner).show().step(UPDATE_VARIABLE, "令 inner 取值 0。" + "  " + "inner = " + TraceBuilder.print(inner));
+            for (int j = i + 1; j < n; ++j) { // j 从 i+1 开始逐一递增，取值范围是 [i+1, n)。
+            //> __view.begin("").lane("text", STRING, text, "i", i, "j", j).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("inner", inner).scalar("j", j).show().step(READ, "j 从 i+1 开始逐一递增，取值范围是 [i+1, n)。" + "  " + "j = " + TraceBuilder.print(j));
+                int old = dp[j]; // 在覆盖前先用 old 暂存 dp[j] 的原值。
+                //> __view.begin("old").lane("text", STRING, text, "i", i, "j", j).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("i", i).scalar("inner", inner).scalar("j", j).scalar("old", old).show().quiz("这一步 old 的值是多少？", old, "在覆盖前先用 old 暂存 dp[j] 的原值。").step(UPDATE_VARIABLE, "在覆盖前先用 old 暂存 dp[j] 的原值。" + "  " + "old = " + TraceBuilder.print(old));
+                //< __view.begin("").lane("text", STRING, text, "i", i, "j", j).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("inner", inner).scalar("j", j).scalar("old", old).show().quiz("当前条件成立吗？（是/否）", text.charAt(i) == text.charAt(j), "若 text[i] 等于 text[j]，则令 dp[j] = inner。").step(COMPARE, "若 text[i] 等于 text[j]，则令 dp[j] = inner。" + "  " + "条件 = " + TraceBuilder.print(text.charAt(i) == text.charAt(j)));
+                if (text.charAt(i) == text.charAt(j)) { // 若 text[i] 等于 text[j]，则令 dp[j] = inner。
+                    dp[j] = inner; // 将 inner 写入 dp[j]，只改动这个位置。
+                    //> __view.begin("dp").lane("text", STRING, text, "i", i, "j", j).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("i", i).scalar("inner", inner).scalar("j", j).scalar("old", old).show().quiz("这一步 dp[j] 会变成多少？", dp[j], "将 inner 写入 dp[j]，只改动这个位置。").step(UPDATE_DP, "将 inner 写入 dp[j]，只改动这个位置。" + "  " + "dp[j] = " + TraceBuilder.print(dp[j]));
+                } else { // 条件不成立，处理另一种情况。
+                    dp[j] = 1 + Math.min(dp[j], dp[j - 1]); // 由 1+较小值(dp[j], dp[j-1]) 推得当前状态 dp[j] 的值。
+                    //> __view.begin("dp").lane("text", STRING, text, "i", i, "j", j).scalar("n", n).lane("dp", DP, dp, "j", j, "j - 1", j - 1).scalar("i", i).scalar("inner", inner).scalar("j", j).scalar("old", old).show().quiz("这一步 dp[j] 会变成多少？", dp[j], "由 1+较小值(dp[j], dp[j-1]) 推得当前状态 dp[j] 的值。").step(UPDATE_DP, "由 1+较小值(dp[j], dp[j-1]) 推得当前状态 dp[j] 的值。" + "  " + "dp[j] = " + TraceBuilder.print(dp[j]));
+                }
+                inner = old; // 下一轮的内部区间。
+                //> __view.begin("inner").lane("text", STRING, text, "i", i, "j", j).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("inner", inner).scalar("j", j).scalar("old", old).show().quiz("这一步 inner 的值是多少？", inner, "下一轮的内部区间。").step(UPDATE_VARIABLE, "下一轮的内部区间。" + "  " + "inner = " + TraceBuilder.print(inner));
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text).scalar("n", n).lane("dp", DP, dp, "n - 1", n - 1).show().step(RETURN_FUNCTION, "从状态表中读取 dp[n-1]，这就是要求的子问题答案。" + "  " + "返回值 = " + TraceBuilder.print(dp[n - 1]));
+        return dp[n - 1]; // 从状态表中读取 dp[n-1]，这就是要求的子问题答案。
+    }

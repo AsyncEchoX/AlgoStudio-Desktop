@@ -1,0 +1,90 @@
+name=第k个排列 · 阶乘分块与树状数组选位
+topics=进阶数据结构
+scene=选一个序号落在第二个首位分组中的排列，跟踪树状数组怎样找到尚未使用的第几小数字。
+format=第一行是 n，第二行是 k。输出 n 个相邻的数字，不加空格。
+pre=四个数固定首位后还剩六种排列。阶乘决定每块大小，树状数组则用可选标记定位第几个尚未使用的数字。
+idea=相同首位的排列构成连续等长区间。用零基序号除以区间大小求选第几个余下数字，再在树状数组里二进制提升找出该位并删除。
+proof=树状数组维护每个未使用数字权重为一。前缀和刚好超过余数下标的位置就是本轮的所选数字，余下的小组内部仍按字典序编号。
+vars=ways 存放排列块大小，skip 表示要跳过多少个候选，bit 维护未用数字的数量，pos 定位下一位。
+invariant=树状数组维护每个未使用数字权重为一。
+time=O(n log n)。每位进行一次二进制提升和删除。
+space=O(n)。维护树状数组。
+boundary=1 ≤ n ≤ 9，1 ≤ k ≤ n!。数字只有一位，输出无需分隔。字典序按第一个不同位置的数字决定。
+mistakes=先把一基的 k 减一。定位过程中跳过完整树段后要同步减少剩余名额。
+pitch=我用阶乘计算每个前缀覆盖的排列数。商决定该选第几个可用数字，树状数组维护剩余数量，把这个相对名次还原成实际数字。
+template=public String getPermutation(int n, int k) {\n    int[] bit = new int[n + 1];\n    int ways = 1;\n    for (int i = 1; i < n + 1; ++i) {\n        bit[i] = i & -i;\n        ways *= i;\n    }\n    int index = k - 1;\n    StringBuilder answer = new StringBuilder();\n    for (int remain = n; remain > 0; --remain) {\n        ways = ways / remain;\n        int skip = index / ways;\n        index %= ways;\n        int pos = 0;\n        int step = 1;\n        while (step * 2 <= n) {\n            step *= 2;\n        }\n        while (step > 0) {\n            int nxt = pos + step;\n            if (nxt <= n && bit[nxt] <= skip) {\n                skip -= bit[nxt];\n                pos = nxt;\n            }\n            step = step / 2;\n        }\n        int value = pos + 1;\n        answer.append((char) (48 + value));\n        while (value <= n) {\n            bit[value] -= 1;\n            value += value & -value;\n        }\n    }\n    return answer.toString();\n}
+lc=60
+slug=permutation-sequence
+difficulty=3
+case=3|3 => 213
+case=4|9 => 2314
+case=1|1 => 1
+case=3|6 => 321
+case=9|362880 => 987654321
+case=5|1 => 12345
+run=int n = in.num(); int k = in.num(); in.check(1 <= n && n <= 9, "n 取值为 1 至 9。"); int perms = 1; for (int z = 1; z < n + 1; ++z) {     perms *= z; } in.check(1 <= k && k <= perms, "k 必须介于 1 与 n 的阶乘之间。"); return s.getPermutation(n, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String getPermutation(int n, int k) { // 阶乘分块与树状数组选位。相同首位的排列构成连续等长区间。用零基序号除以区间大小求选第几个余下数字，再在树状数组里二进制提升找出该位并删除。
+        //< __view.begin("").scalar("n", n).scalar("k", k).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "阶乘分块与树状数组选位。相同首位的排列构成连续等长区间。用零基序号除以区间大小求选第几个余下数字，再在树状数组里二进制提升找出该位并删除。");
+        int[] bit = new int[n + 1]; // 为 bit 分配 n+1 个位置，初值均为 0。
+        //> __view.begin("bit").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).show().step(UPDATE_VARIABLE, "为 bit 分配 n+1 个位置，初值均为 0。");
+        int ways = 1; // 令 ways 取值 1。
+        //> __view.begin("ways").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).show().step(UPDATE_VARIABLE, "令 ways 取值 1。" + "  " + "ways = " + TraceBuilder.print(ways));
+        for (int i = 1; i < n + 1; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, n+1)。
+        //> __view.begin("").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, n+1)。" + "  " + "i = " + TraceBuilder.print(i));
+            bit[i] = i & -i; // 所有数字初始都可用，每段和就是区间长度。
+            //> __view.begin("bit").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit, "i", i).scalar("ways", ways).scalar("i", i).show().quiz("这一步 bit[i] 会变成多少？", bit[i], "所有数字初始都可用，每段和就是区间长度。").step(WRITE, "所有数字初始都可用，每段和就是区间长度。" + "  " + "bit[i] = " + TraceBuilder.print(bit[i]));
+            ways *= i; // 将 ways 乘以 i，保存新的乘积。
+            //> __view.begin("ways").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("i", i).show().quiz("这一步 ways 的值是多少？", ways, "将 ways 乘以 i，保存新的乘积。").step(UPDATE_VARIABLE, "将 ways 乘以 i，保存新的乘积。" + "  " + "ways = " + TraceBuilder.print(ways));
+        }
+        int index = k - 1; // 用 k-1 计算新的 index。
+        //> __view.begin("index").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).show().quiz("这一步 index 的值是多少？", index, "用 k-1 计算新的 index。").step(UPDATE_VARIABLE, "用 k-1 计算新的 index。" + "  " + "index = " + TraceBuilder.print(index));
+        StringBuilder answer = new StringBuilder(); // 准备空的 answer，依次收集符合要求的结果。
+        //> __view.begin("answer").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).show().step(UPDATE_VARIABLE, "准备空的 answer，依次收集符合要求的结果。");
+        for (int remain = n; remain > 0; --remain) { // remain 从 n 开始递减，处理所有大于 0 的位置。
+        //> __view.begin("").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).show().step(READ, "remain 从 n 开始递减，处理所有大于 0 的位置。" + "  " + "remain = " + TraceBuilder.print(remain));
+            ways = ways / remain; // 将 ways 除以 remain 的整数商存入 ways。
+            //> __view.begin("ways").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).show().quiz("这一步 ways 的值是多少？", ways, "将 ways 除以 remain 的整数商存入 ways。").step(UPDATE_VARIABLE, "将 ways 除以 remain 的整数商存入 ways。" + "  " + "ways = " + TraceBuilder.print(ways));
+            int skip = index / ways; // 将 index 除以 ways 的整数商存入 skip。
+            //> __view.begin("skip").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).show().quiz("这一步 skip 的值是多少？", skip, "将 index 除以 ways 的整数商存入 skip。").step(UPDATE_VARIABLE, "将 index 除以 ways 的整数商存入 skip。" + "  " + "skip = " + TraceBuilder.print(skip));
+            index %= ways; // 只保留 index 除以 ways 后的余数。
+            //> __view.begin("index").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).show().quiz("这一步 index 的值是多少？", index, "只保留 index 除以 ways 后的余数。").step(UPDATE_VARIABLE, "只保留 index 除以 ways 后的余数。" + "  " + "index = " + TraceBuilder.print(index));
+            int pos = 0; // 令 pos 从 0 开始，准备处理第一个位置。
+            //> __view.begin("pos").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).scalar("pos", pos).show().step(MOVE_POINTER, "令 pos 从 0 开始，准备处理第一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+            int step = 1; // 令 step 取值 1。
+            //> __view.begin("step").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).scalar("pos", pos).scalar("step", step).show().step(UPDATE_VARIABLE, "令 step 取值 1。" + "  " + "step = " + TraceBuilder.print(step));
+            while (step * 2 <= n) { // 只要 step×2 ≤ n，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).scalar("pos", pos).scalar("step", step).show().step(ENTER_LOOP, "只要 step×2 ≤ n，就继续循环。每轮开始前重新判断。");
+                step *= 2; // 将 step 乘以 2，保存新的乘积。
+                //> __view.begin("step").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).scalar("pos", pos).scalar("step", step).show().quiz("这一步 step 的值是多少？", step, "将 step 乘以 2，保存新的乘积。").step(UPDATE_VARIABLE, "将 step 乘以 2，保存新的乘积。" + "  " + "step = " + TraceBuilder.print(step));
+            }
+            while (step > 0) { // 只要 step > 0，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).scalar("pos", pos).scalar("step", step).show().step(ENTER_LOOP, "只要 step > 0，就继续循环。每轮开始前重新判断。");
+                int nxt = pos + step; // 用 pos+step 计算新的 nxt。
+                //> __view.begin("nxt").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).scalar("pos", pos).scalar("step", step).scalar("nxt", nxt).show().quiz("这一步 nxt 的值是多少？", nxt, "用 pos+step 计算新的 nxt。").step(UPDATE_VARIABLE, "用 pos+step 计算新的 nxt。" + "  " + "nxt = " + TraceBuilder.print(nxt));
+                //< __view.begin("").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit, "nxt", nxt).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).scalar("pos", pos).scalar("step", step).scalar("nxt", nxt).show().quiz("当前条件成立吗？（是/否）", nxt <= n && bit[nxt] <= skip, "若 nxt ≤ n 且 bit[nxt] ≤ skip，则从 skip 中减去 bit[nxt]。").step(COMPARE, "若 nxt ≤ n 且 bit[nxt] ≤ skip，则从 skip 中减去 bit[nxt]。" + "  " + "条件 = " + TraceBuilder.print(nxt <= n && bit[nxt] <= skip));
+                if (nxt <= n && bit[nxt] <= skip) { // 若 nxt ≤ n 且 bit[nxt] ≤ skip，则从 skip 中减去 bit[nxt]。
+                    skip -= bit[nxt]; // 从 skip 中减去 bit[nxt]。
+                    //> __view.begin("skip").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit, "nxt", nxt).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).scalar("pos", pos).scalar("step", step).scalar("nxt", nxt).show().quiz("这一步 skip 的值是多少？", skip, "从 skip 中减去 bit[nxt]。").step(UPDATE_VARIABLE, "从 skip 中减去 bit[nxt]。" + "  " + "skip = " + TraceBuilder.print(skip));
+                    pos = nxt; // 将 nxt 存入 pos。
+                    //> __view.begin("pos").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).scalar("pos", pos).scalar("step", step).scalar("nxt", nxt).show().step(MOVE_POINTER, "将 nxt 存入 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+                }
+                step = step / 2; // 将 step 除以 2 的整数商存入 step。
+                //> __view.begin("step").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).scalar("pos", pos).scalar("step", step).scalar("nxt", nxt).show().quiz("这一步 step 的值是多少？", step, "将 step 除以 2 的整数商存入 step。").step(UPDATE_VARIABLE, "将 step 除以 2 的整数商存入 step。" + "  " + "step = " + TraceBuilder.print(step));
+            }
+            int value = pos + 1; // 用 pos+1 计算新的 value。
+            //> __view.begin("value").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).scalar("pos", pos).scalar("step", step).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "用 pos+1 计算新的 value。").step(UPDATE_VARIABLE, "用 pos+1 计算新的 value。" + "  " + "value = " + TraceBuilder.print(value));
+            answer.append((char) (48 + value)); // 把编码为 48+value 的字符追加到 answer 的末尾。
+            //> __view.begin("answer").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).scalar("pos", pos).scalar("step", step).scalar("value", value).show().step(WRITE, "把编码为 48+value 的字符追加到 answer 的末尾。");
+            while (value <= n) { // 只要 value ≤ n，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).scalar("pos", pos).scalar("step", step).scalar("value", value).show().step(ENTER_LOOP, "只要 value ≤ n，就继续循环。每轮开始前重新判断。");
+                bit[value] -= 1; // 该数字不再参与下轮选择。
+                //> __view.begin("bit").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit, "value", value).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).scalar("pos", pos).scalar("step", step).scalar("value", value).show().quiz("这一步 bit[value] 会变成多少？", bit[value], "该数字不再参与下轮选择。").step(WRITE, "该数字不再参与下轮选择。" + "  " + "bit[value] = " + TraceBuilder.print(bit[value]));
+                value += value & -value; // 把 value & -value 加到 value 上。
+                //> __view.begin("value").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).scalar("remain", remain).scalar("skip", skip).scalar("pos", pos).scalar("step", step).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "把 value & -value 加到 value 上。").step(UPDATE_VARIABLE, "把 value & -value 加到 value 上。" + "  " + "value = " + TraceBuilder.print(value));
+            }
+        }
+        //< __view.begin("").scalar("n", n).scalar("k", k).lane("bit", ARRAY, bit).scalar("ways", ways).scalar("index", index).lane("answer", RESULT, answer).show().step(RETURN_FUNCTION, "本次调用的结果是 answer 拼接成的字符串，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(answer.toString()));
+        return answer.toString(); // 本次调用的结果是 answer 拼接成的字符串，将它交给调用方。
+    }

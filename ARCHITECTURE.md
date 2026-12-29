@@ -45,13 +45,14 @@
 
 ## 题目和解法
 
-[CodeTop](algo-library/src/main/java/cn/algostudio/library/CodeTop.java) 用一道题对应多条课例的方式建立索引。`codetop100.tsv` 的每行包含排名、题号、难度、频度、原有课例 ID、首选课例 ID、课例题名、分类、新增标志、选择理由和 CodeTop 原题名。`solutions.tsv` 以排名关联每种方法的 ID 和名称。加载时校验排名连续、频度非增、题号唯一、首选顺序、同题链接一致、一个实现只属于一道题等约束。
+[CodeTop](algo-library/src/main/java/cn/algostudio/library/CodeTop.java) 用一道题对应多条课例的方式建立索引。`codetop100.tsv`、`codetop101-300.tsv` 和 `codetop301-500.tsv` 依次拼接，每行包含排名、题号、难度、频度、原有课例 ID、首选课例 ID、课例题名、分类、新增标志、选择理由和 CodeTop 原题名。`solutions.tsv` 以排名关联每种方法的 ID 和名称。加载时校验排名连续、频度非增、题号唯一、首选顺序、同题链接一致、一个实现只属于一道题等约束。
 
-- `forLesson` 只返回一道题的首选课例，用来构建排名、统计和分类。`forProblem` 对同一道题的所有解法都能找到相同的排名和出现次数。共享相似练习链接的其他课例不会获得前 100 名的标记。
-- [CodeTopFrequency](algo-library/src/main/java/cn/algostudio/library/CodeTopFrequency.java) 为所有实现提供出现次数。先继承前 100 名索引，再加载扩展表。直接匹配、关联项、未收录项分开检索。用可选整数表示缺失，校验题号、同排名同频度、总榜顺序及全集覆盖。
-- [Question](algo-library/src/main/java/cn/algostudio/library/Question.java) 按实现 ID 读取题意、演示约束及首例解释，拼接当前语言的输入输出格式和实际样例。题目页与默写页共用 [QuestionPane](algo-desktop/src/main/java/cn/algostudio/desktop/QuestionPane.java)，练习包与线上索引复用同一手册。“复制题目”只取题面字段，无须读取用户草稿。
+- `forLesson` 只返回一道题的首选课例，用来构建排名、统计和分类。`forProblem` 对同一道题的所有解法都能找到相同的排名和出现次数。共享相似练习链接的其他课例不会获得前 500 名的标记。`top100`、`top300`、`top500` 取同一总榜的不同前缀，`atRank` 按 1 起算。
+- [CodeTopFrequency](algo-library/src/main/java/cn/algostudio/library/CodeTopFrequency.java) 为所有实现提供出现次数。先继承前 500 名索引，再加载扩展表。直接匹配、关联项、未收录项分开检索。用可选整数表示缺失，校验题号、同排名同频度、总榜顺序及全集覆盖。
+- [Question](algo-library/src/main/java/cn/algostudio/library/Question.java) 按实现 ID 读取题意、演示约束及首例解释，拼接当前语言的输入输出格式和实际样例。题目页与默写页共用 [QuestionPane](algo-desktop/src/main/java/cn/algostudio/desktop/QuestionPane.java)，练习包与本地索引复用同一手册。“复制题目”只取题面字段，无须读取用户草稿。 两个考试次数课例在阅读页提供独立 SQL 附录，不拼入题干和默写页。
 - [Tutorial](algo-library/src/main/java/cn/algostudio/library/Tutorial.java) 在本地索引中按课例 ID 查找代码随想录文章。优先匹配当前方法，缺省时只允许来自同一道 CodeTop 题的首选课例。目标域名和协议固定，文章路径与页内标题经校验和编码后才交给浏览器。界面不预载网页。
 - [CourseTabs](algo-desktop/src/main/java/cn/algostudio/desktop/CourseTabs.java) 将标签栏与“全部关闭”按钮分开布局，保留 JavaFX 的原生滚动与溢出菜单。清空时保存所有课程，记录标签顺序、当前课例和空白页状态。恢复时重建各课例并选中原课程，避免让关闭的视图继续播放。
+- 侧栏把标签筛选与榜单名次分开。长分类滚出标题时，依据 JavaFX 列表固定行高和滚动位置定位当前分组，复用原有开合动作，收起后保持课例、输入和播放步号。
 - [WatchPane](algo-desktop/src/main/java/cn/algostudio/desktop/WatchPane.java) 的纵向面板按用户的拖动保存高度比例。收起时移除下方控件并跳过列表重绘，保留当前帧和前一帧。恢复后按原选项卡刷新，防止快进后仍显示旧变量。
 - 每种解法都有独立的 `Lesson`、可编辑输入、Java、C++ 与 Python 源码、行号映射和学习记录。既有 ID 继续使用，即使推荐的实现已经改变，也能认出旧进度。题目级别的标签标明推荐方法，当前方法单独显示。
 - 从解法菜单或思路页切换时暂停当前演示，向目标课例提交上次已运行的输入并从第 1 步开始。切换语言使用同一解法、同一语义步骤。前者会产生新算法轨迹，后者保持播放位置。
@@ -68,6 +69,8 @@
 - **统计**　比较、交换、数组访问、调用、深度、状态计算和事件总数均源自埋点。一次交换可代表多次数组访问。倍速、绘制时间和编译耗时均不计入教学操作数。
 
 单条轨迹限制为 24,000 步、128 层、每结构 8,192 单元，累计保留变化预算 1,500,000 项。递归树较大时优先保留活动和近期调用。课程还各自限制输入。录制事件时检查取消标志，避免超量追踪。限制细节见 [已知边界](KNOWN_ISSUES.md)。
+
+`algo-library` 的 `StudyView` 为三语教学动作收集局部变量、指针、棋盘与图。大规模搜索的重复动作可折叠，已显示的调用需配对返回，计算本身持续到最后。桌面模块的同名类负责课例及播放状态。`TeachingSource` 允许同一实现复用语言注解，题名、排名、学习档案和原题链接仍由各自 ID 决定。
 
 ## 自由代码的执行边界
 

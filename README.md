@@ -1,20 +1,29 @@
 # AlgoStudio 算法实验室
 
-**Windows 11 x64　·　Java 21、C++20、Python 3.14　·　中文离线学习　·　v1.2.0**
+**Windows 11 x64　·　Java 21、C++20、Python 3.14　·　中文离线学习　·　v1.3.0 开发版**
 
-**[下载安装程序 EXE](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.2.0/AlgoStudio-Setup-1.2.0-x64.exe)**　|　[免安装版 ZIP](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.2.0/AlgoStudio-Windows-x64.zip)　|　[校验值](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.2.0/SHA256SUMS.txt)　|　[版本记录](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases)
+**[云端接手与续跑](docs/CLOUD_HANDOFF.md)**　·　[构建状态](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml)　·　[测试进度](TEST_REPORT.md)　·　[已发布的安装包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/latest)
+
+当前源码实现了 CodeTop 前 500 题。随仓库提供的[总榜快照](docs/codetop-20261229.tsv)含 1,160 道题，其余 660 题还在待开发列表。1.3.0 尚未发布，安装或升级请先核对发行页版本。开发者可以在 Linux 云端终端直接检查题库和三语言高亮记录，Windows 下可构建桌面程序。
+
+~~~bash
+python3 -X utf8 -B tools/cloud-check.py --next 10
+python3 -X utf8 -B tools/check-reports.py --native-only
+~~~
 
 用真实输入运行动画。遇到不理解的一行，暂停看变量、指针和调用栈，换成另一种语言核对同一步，再用自己的代码验证。课程、编译器、调试器和学习记录都在本机。
 
-**[全部题目与示例](docs/QUESTIONS.md)**　·　[CodeTop 100 排名和次数](ALGORITHM_COVERAGE.md#codetop-100)　·　[按最优解分类](docs/CODETOP.md)　·　[力扣热题 100](ALGORITHM_COVERAGE.md#leetcode-热题-100)　·　[下载三语言练习包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.2.0/AlgoStudio-Exercises.zip)
+**[全部题目与示例](docs/QUESTIONS.md)**　·　[CodeTop 500 排名和次数](ALGORITHM_COVERAGE.md#codetop-500)　·　[按最优解分类](docs/CODETOP.md)　·　[力扣热题 100](ALGORITHM_COVERAGE.md#leetcode-热题-100)　·　[练习包用法](#使用三语言练习包)
 
-![路径总和 II 第 29 步。底部选择 0.75×，左侧找到 5 → 4 → 11 → 2，右侧 Java 第 19 行保存路径。画布上方可打开力扣和代码随想录。](docs/screenshots/article-link.png)
+![0.75 倍速遍历二叉树。同一步切换 Java、C++、Python 后，节点 15 和执行框保持对应](docs/screenshots/codetop-500-playback.png)
 
-上图是 **CodeTop 第 87 名「路径总和 II」**。搜 `ct87`，选 Java，在右下角选 **0.75×**，把时间轴拖到第 29 步。路径和刚好是 22。先看第 19 行如何保存答案，再往后走几步，观察为什么回溯不会改变刚才保存的结果。
+在左侧点 **500**，按 Ctrl+F 搜 `ct500`，回车打开 **「左叶子之和」**。用默认输入 `3 9 20 null null 15 7`，把速度调到 0.75×，在第 15 步暂停。树上选中的 15 是左孩子，`isLeft` 为真。点代码上方的语言菜单，依次查看 Java 第 19 行、C++ 第 25 行和 Python 第 17 行。三处都在检查它是不是叶子。继续播放，9 和 15 计入总和，结果为 24。
+
+[查看静态画面](docs/screenshots/codetop-500.png)　·　[打开原始动图](docs/screenshots/codetop-500-playback.png?raw=true)　·　[核对步号与行号](docs/reports/codetop-500-playback.tsv)
 
 | 题库 | 学习方式 | 桌面环境 |
 |---|---|---|
-| 189 个题目与课程入口，368 个可运行课例，1,909 组样例 | 逐步演示、预测、默写、本地调试、9 组同屏对比、42 天计划 | Windows 11 x64。安装版和便携版自带运行环境，黑色、白色、米色三种主题 |
+| 540 个题目与课程入口，1,148 个可运行课例，6,605 组样例 | 逐步演示、预测、默写、本地调试、9 组同屏对比、42 天计划 | Windows 11 x64。安装版和便携版自带运行环境，黑色、白色、米色三种主题 |
 
 ## 使用目录
 
@@ -30,21 +39,25 @@
 | 随时查阅 | [快捷键](#快捷键) | [常见问题](#常见问题) | [验证结果](#测试和适用范围) |
 | 开发维护 | [源码构建](#从源码构建) | [发布文件复核](#发布文件的复核) | [资料与许可](#维护和参考范围) |
 
-**1.2.0 更新**　全部课例支持 Python。课程、对比和实验室都可选 **0.75×** 慢放，保留 0.5×，共八档。CodeTop 前 100 每题都能对照多种解法。新增可复制的中文题面、出现次数和代码随想录跳转。代码高亮框能上下滑动，支持中途反向、长行折行和跨页跟随。改进了鼠标选取，变量面板可以调高或隐藏，课程标签支持一键关闭与恢复。
+**1.3.0 更新**　CodeTop 前 500 全部纳入算法分类。侧栏增加 100、300、500 三个直达按钮，按最优解可浏览 70 组。500 道题均可切换两种或更多思路，并有 Java、C++、Python 的动画、逐步高亮、可复制题目、样例、力扣链接和榜单出现次数。
+
+![前 300 的最后一题，打开后可选另一种解法](docs/screenshots/codetop-300.png)
 
 ## 安装与更新
 
-1. 在 [v1.2.0 发布页](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.2.0) 的 **Assets** 里选择安装程序或免安装版。普通用户推荐 EXE。GitHub 自动生成的 Source code 压缩包供开发者使用。建议系统盘至少保留 2 GB 空间。
-2. 下载同一版本的 `SHA256SUMS.txt`，按下方方法核对。安装程序未做代码签名，Windows 可能显示未知发布者。若来源或校验值存疑，请停止运行并重新核对。
-3. **安装版**　双击 `AlgoStudio-Setup-1.2.0-x64.exe`，点「安装」或「更新」，完成后点「启动」。安装在当前用户的 `%LOCALAPPDATA%\Programs\AlgoStudio`，在桌面和开始菜单创建快捷方式，不需要管理员权限。
+以下文件名以 1.3.0 构建为例。正式用户请使用[发行页](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/latest)标明的版本及其校验文件。
+
+1. 在同一版本中选择安装程序或免安装版。日常使用建议选 EXE，至少预留 2 GB 供安装与保留旧版程序。
+2. 使用同一版本的 `SHA256SUMS.txt`，按下方方法核对。安装程序未做代码签名，Windows 可能显示未知发布者。若来源或校验值存疑，请停止运行并重新核对。
+3. **安装版**　双击 `AlgoStudio-Setup-1.3.0-x64.exe`，点「安装」或「更新」，完成后点「启动」。安装在当前用户的 `%LOCALAPPDATA%\Programs\AlgoStudio`，在桌面和开始菜单创建快捷方式，不需要管理员权限。
 4. **免安装版**　完整解压 `AlgoStudio-Windows-x64.zip` 至新目录，双击其中的 `AlgoStudio\AlgoStudio.exe` 或 `launch.cmd`。保持目录结构完整。两种发行方式提供相同课程和运行环境。
 
-### 核对下载
+### 核对文件
 
-在下载目录打开 PowerShell，计算所选文件的 SHA-256，与清单中对应文件名左边的 64 个十六进制字符比较。字母大小写可以不同。
+在交付目录打开 PowerShell，计算所选文件的 SHA-256，与清单中对应文件名左边的 64 个十六进制字符比较。字母大小写可以不同。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\AlgoStudio-Setup-1.2.0-x64.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\AlgoStudio-Setup-1.3.0-x64.exe
 Get-Content -LiteralPath .\SHA256SUMS.txt
 ~~~
 
@@ -65,11 +78,11 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 
 | 文件 | 用途 |
 |---|---|
-| [安装程序](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.2.0/AlgoStudio-Setup-1.2.0-x64.exe) | Windows x64 本地安装、更新和卸载 |
-| [免安装版](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.2.0/AlgoStudio-Windows-x64.zip) | 完整解压后运行 AlgoStudio.exe |
-| [独立练习包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.2.0/AlgoStudio-Exercises.zip) | 每课独立的 Java、C++、Python 题解类、ACM 主程序、精简模板、中文说明和输入输出文件 |
-| [SHA256SUMS.txt](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.2.0/SHA256SUMS.txt) | 上述三个发行文件的 SHA-256 校验值 |
-| [对应版本源码](https://github.com/AsyncEchoX/AlgoStudio-Desktop/archive/refs/tags/v1.2.0.zip) | 八模块源码、原创课件、Gradle Wrapper、安装程序源码、测试和文档 |
+| `AlgoStudio-Setup-1.3.0-x64.exe` | Windows x64 本地安装、更新和卸载 |
+| `AlgoStudio-Windows-x64.zip` | 完整解压后运行 AlgoStudio.exe |
+| `AlgoStudio-Exercises.zip` | 每课独立的 Java、C++、Python 题解类、ACM 主程序、精简模板、中文说明和输入输出文件 |
+| `SHA256SUMS.txt` | 上述三个文件的 SHA-256 校验值 |
+| GitHub 源码 | 在所需提交页面选择 Code → Download ZIP，或使用 Git 克隆。包括八模块源码、课件、Gradle Wrapper、安装程序源码、测试和文档 |
 
 [返回使用目录](#使用目录)
 
@@ -95,16 +108,16 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 
 ## 找题和看次数
 
-在左侧下拉框切换“算法分类”“LeetCode 热题 100”“CodeTop 100”“CodeTop 新增 26”“按最优解分类”“按出现次数”。也能只看最近学习、收藏、笔记、到期复习或错题。点搜索框旁的筛选按钮可组合知识点、难度和掌握程度。找不到时先清空筛选。
+左侧可以随时切换 **CodeTop 100、CodeTop 300、CodeTop 500**。三份榜单按同一快照的前 100、前 300、前 500 名排列，题目逐级包含。“算法分类”也收录全部 500 题。下拉框还提供 LeetCode 热题 100、CodeTop 新增 26、按最优解分类、按出现次数、最近学习、收藏、笔记、到期复习和错题。搜索框旁可筛选知识点、难度和掌握程度。
 
-**展开和收起分类**　在“算法分类”或“按最优解分类”里，点一次“数学”等分类标题展开题目，再点一次收起。箭头、文字、数量和整行空白处都能点。每一组独立开合，收起当前题所在的分类也会保留已打开的题目和播放进度。
+**展开和收起分类**　在“算法分类”或“按最优解分类”里，点一次“数学”等分类标题展开题目，再点一次收起。箭头、文字、数量和整行空白处都能点。每一组独立开合，收起当前题所在的分类也会保留已打开的题目和播放进度。 长分组的标题滚出视野后，点击上方“收起”或向上箭头可直接回到这一组标题。键盘聚焦标题时用 Enter、空格或左右方向键。
 
 <details>
 <summary>看看“数学”展开和收起时的侧栏</summary>
 
-| 展开后有 4 道题 | 再点标题收起 |
+| 展开并滚到末尾 | 点击“收起 数学” |
 |---|---|
-| ![展开数学，显示 x 的平方根、爬楼梯、不同路径和用 Rand7 实现 Rand10](docs/sidebar/math-open.png) | ![收起后数学标题保留在列表底部，题数仍为 4](docs/sidebar/math-closed.png) |
+| ![列表右上角可收起数学](docs/sidebar/math-open.png) | ![收起后数学标题仍然可见](docs/sidebar/math-closed.png) |
 
 </details>
 
@@ -116,38 +129,48 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 |---|---|
 | `ct20`、`276次`、`频度 276`、`CT 20 · 276 次` | 反转链表 II。20 为 CodeTop 排名，276 是频度，力扣号为 92 |
 | `最长上升子序列` | 同时识别项目题名“最长递增子序列” |
-| `ct101` 或 `65次` | 每日温度，在“按出现次数”里可找前 100 以外的课程 |
+| `ct101` 或 `65次` | 每日温度，选 300、500 或按出现次数均可找到 |
+| `ct3`、`ct298` | 同名的反转链表。前者对应力扣 206，后者可用 `Offer 24` 或 `LCR 141` 搜索 |
+| `ct300`、`面试题 10.03` | 搜索旋转数组，推荐二分查找 |
+| `ct500` 或 `#404` | 左叶子之和，按深度优先搜索归类 |
 | `关联 153 次` | 顺序查找的关联题。搜 `ct43` 则找到二分查找本题 |
 | `未收录` | 广度优先搜索、深度优先搜索、并查集路径压缩、离散化、双端队列操作 |
 | 点画布上的次数标签 | 进入本课“题目”。悬停可看来源或对应题名 |
 
-[CodeTop](https://codetop.cc/) 的排名、难度和出现次数采用 **2026-12-28 默认总榜** 的离线快照。换语言、练习或换解法都不会增加次数。总榜会更新，其他公司或时间筛选下的数字也可能不同。
+[CodeTop](https://codetop.cc/) 的排名、难度和出现次数采用 **2026-12-29 默认总榜** 的离线快照。换语言、练习或换解法都不会增加次数。总榜会更新，其他公司或时间筛选下的数字也可能不同。
 
-| 2026-12-28 默认总榜快照 | 入口数 | 显示方式 |
+| 2026-12-29 默认总榜快照 | 入口数 | 显示方式 |
 |---|---:|---|
-| 前 100 名 | 100 | 绿色标出最优解，换解法共享名次和次数 |
-| 其他直接匹配的课例 | 56 | 显示名次和频度，如堆排序第 102 名、64 次 |
+| 前 500 名 | 500 | 绿色标出最优解，换解法共享名次和次数 |
+| 其他直接匹配的课例 | 7 | 显示名次和频度，例如使用最小花费爬楼梯第 530 名、4 次 |
 | 关联练习 | 28 | “关联 CT”标的是关联题的次数，悬停可看题名 |
 | 未查到频度 | 5 | “CT 未收录”表示本次总榜没有这项记录，不能据此推断为 0 次 |
 
-按出现次数浏览时，前 100 题的不同解法合并显示。直接匹配的 156 个入口对应 155 个总榜题号，树状数组和线段树都演示第 307 题。按独立实现计，共 335 个课例直接匹配、28 个注明关联题次数、5 个明确标记未收录。
+按出现次数浏览时，前 500 题的不同解法合并显示。直接匹配的 507 个入口对应 506 个总榜题号，树状数组和线段树都演示第 307 题。按独立实现计，1,115 个课例直接匹配、28 个注明关联题次数、5 个明确标记未收录。
 
 [返回使用目录](#使用目录)
 
 ## 按最优解选课
 
-**CodeTop 100** 按排名浏览，**CodeTop 新增 26** 集中列出本次补齐的 7 道简单题和 19 道中等题。左侧的 **按最优解分类** 把题目放在首选方法的类别中，共 [36 个分类](docs/CODETOP.md)。组内保留排名。切到其他解法后，题目归类不变。
+**按最优解分类** 把 500 道题放进 [70 个分类](docs/CODETOP.md)。组内保留名次，切到其他解法后归类不变。**CodeTop 新增 26** 保留原前 100 中早先补齐的 7 道简单题和 19 道中等题。
 
-| 题单难度 | v1.0.1 | v1.2.0 | 题目覆盖率 |
-|---|---:|---:|---:|
-| 简单 | 22 / 29 | 29 / 29 | 100% |
-| 中等 | 42 / 61 | 61 / 61 | 100% |
-| 困难 | 10 / 10 | 10 / 10 | 100% |
-| 合计 | 74 / 100 | 100 / 100 | 100% |
+| 题单 | 简单 | 中等 | 困难 | 解法数 | 内置样例 |
+|---|---:|---:|---:|---:|---:|
+| CodeTop 100 | 29 | 61 | 10 | 279 | 1,450 |
+| CodeTop 300 | 80 | 180 | 40 | 697 | 3,789 |
+| CodeTop 500 | 126 | 295 | 79 | 1,108 | 6,390 |
 
-题单共 **279 种解法**，30 题各两种、61 题各三种、9 题各四种。每种都有 Java 21、C++20、Python 3.14、动画和逐步讲解。每题在所收录的常用思路中，按题目约束先比较时间，再比较辅助空间。同阶时标记一种“最优解”，并据此分类。实际选择还取决于数据规模、是否允许改写输入、最坏情况要求等。
+题单共 **1,108 种解法**，405 题各两种、82 题各三种、13 题各四种。每种都有 Java 21、C++20、Python 3.14、动画和逐步讲解。每题在所收录的常用思路中，按题目约束先比较时间，再比较辅助空间。同阶时标记一种“最优解”，并据此分类。实际选择还取决于数据规模、是否允许改写输入、最坏情况要求等。
 
 在画布上方打开“最优解”或“解法”，也可在“思路”页点击各方法的“演示”。先运行自己的输入再换解法，程序会沿用最近运行的输入与语言，从新算法的第一步开始。不同方法的代码、断点、学习记录独立保存。若递归版容纳的数据更少，请先缩小输入。
+
+### 看懂长动画
+
+- **八皇后**　搜 `ct339`，用 4 阶小棋盘先看“落子、递归、撤销”。在代码旁切语言，再用上一步和下一步观察框如何滑动。想看全部 92 个方案时再输入 8。
+- **判断二分图**　搜 `ct494`，看两个分组如何沿边扩展。切换到不满足条件的三角形输入，比较广度优先、深度优先和并查集的判断依据。
+- **数据库题**　搜 `ct421`，打开“题目”并展开“SQL 参考解法”。动画在三个语言中用数组和记录复现查询逻辑，SQL 可复制到数据库环境执行。换解法后可以对照聚合连接和关联子查询。默写页面和复制出的题目都不含 SQL 答案。
+
+![小棋盘、当前落子与回溯路径](docs/screenshots/codetop-339.png)
 
 ### 同一道链表题的三种写法
 
@@ -194,9 +217,9 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 
 只在有对应讲解时显示此入口。鼠标悬停可预览标题和地址，右键可以复制。页面由默认浏览器打开。应用启动、切换课程和播放动画都无需从网站加载内容。
 
-可从 [189 个入口的索引](docs/QUESTIONS.md) 查看每一项的对应文章。已核对 153 个入口，其中 130 个同题、21 个专题、2 个关联题。按解法计覆盖 299 个课例。CodeTop 前 100 中有 81 道可跳转，力扣热题 100 中有 99 道同题讲解和 1 道关联题。
+[540 个入口的题目索引](docs/QUESTIONS.md) 标注了可用的文章。264 个入口有跳转，其中 188 个同题、23 个专题、53 个关联题。按解法计覆盖 588 个课例，CodeTop 前 500 中有 238 道可跳转。
 
-例如 [路径总和 II](https://programmercarl.com/algo/binary-tree/0112-path-sum.html#_113-%E8%B7%AF%E5%BE%84%E6%80%BB%E5%92%8Cii) 跳到文章里对应的第 113 题。在应用中搜 `ct87` 就能复现首页的示例。
+例如 [路径总和 II](https://programmercarl.com/algo/binary-tree/0112-path-sum.html#_113-%E8%B7%AF%E5%BE%84%E6%80%BB%E5%92%8Cii) 跳到文章里对应的第 113 题。在应用中搜 `ct87` ，选择 Java 后把时间轴拖到第 29 步，可以看到保存答案的语句。
 
 [返回使用目录](#使用目录)
 
@@ -270,7 +293,7 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 |---|---|
 | Solution | 集中看题解函数、核心循环和递归 |
 | ACM | 查看带入口、读写和调用逻辑的完整程序。可导出后独立运行 |
-| 思路 | 对比推荐理由、其他解法、时间与空间、先备知识、不变量、正确性、常见误区和面试表述。动态规划课可看五步推导 |
+| 思路 | 对比推荐理由、其他解法、时间与空间、先备知识、变量与含义、不变量、正确性、常见误区和面试表述。动态规划课可看五步推导 |
 | 逐行讲解 | 按代码行查看说明并跳到执行位置 |
 | 逐行调试 | 把当前语言的 ACM 源码、输入和断点带进代码实验室，观察程序实际执行 |
 
@@ -286,6 +309,8 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 </details>
 
 [返回使用目录](#使用目录)
+
+用 `ct436` 练习读变量。选“窗口内至多一个零”，在 **思路 → 变量与含义** 看 `zeros` 和 `best`，再用 `1 1 0 1` 与 `1 1 1` 分别运行。两次都要删一项，答案分别为 3 和 2。切换到“合并相邻两段连续一”，对比两种解法在哪一步处理了这个约束。[分步操作](USER_GUIDE.md#跟着高亮读变量)
 
 ## 窗口和变量面板
 
@@ -522,7 +547,7 @@ get 11
 课程主要用小规模输入讲清原理。自由代码模式会执行自己的程序，输入与时间限制不同。
 
 - 课程通常允许每行至多 128 个数字，单行至多 4,096 个字符，一次输入至多 65,536 个字符。图、回溯、矩阵与树可能有更小的上限，请以当前“题目”和“输入数据”为准。留意小写字母等限制。使用 UTF-16 下标的课例会将部分字符计为两个编码单元。
-- 单次教学执行至多 24,000 个事件、128 层调用，一个结构至多 8,192 个单元。另有累计变化量限制。递归树超过 180 个调用时保留活动路径和近期节点。大于 128 个顶点时，邻接矩阵视图回退到邻接表。
+- 单次教学执行至多 24,000 个事件、128 层调用，一个结构至多 8,192 个单元。另有累计变化量限制。递归树超过 180 个调用时保留活动路径和近期节点。大于 128 个顶点时，邻接矩阵视图回退到邻接表。 较大的回溯输入可折叠重复搜索，画面说明会标明。转盘锁和单词接龙可能合并同一深度的重复扩展。保留完整计算结果。
 - 实验室主要用于单文件、单线程算法。每次最多查看 32 层栈帧，每层至多 24 个局部变量，数组与集合最多显示前 96 项，引用图至多展开 32 个对象。遇到截取提示，缩小输入或点变量聚焦。
 - 宏、内联、失效指针、无调试信息的库与复杂模板可能无法完整显示。Python 跟踪同一脚本主线程中的用户函数，不进入外部模块和其他线程。独立解释器不加载个人站点包。
 
@@ -644,17 +669,14 @@ get 11
 
 ## 测试和适用范围
 
-| 检查 | 在哪里核对 |
+[测试报告](TEST_REPORT.md)区分了已通过的算法、真实调试记录、渲染测量和待跑的桌面回归。[交接文档](docs/CLOUD_HANDOFF.md)列有命令、检查点和上线条件。
+
+| 要核对的内容 | 记录 |
 |---|---|
-| 课程是否按示例运行 | [全库覆盖清单](ALGORITHM_COVERAGE.md)、[独立练习](docs/reports/exercises.tsv) |
-| 高亮框经过哪些位置 | [三种主题与八档倍速](docs/reports/execution-slides.tsv)、[本机图形加速](docs/reports/execution-slides-d3d.tsv) |
-| 三语言高亮是否按实际执行顺序出现 | [Java](docs/reports/java-lines.tsv)、[C++](docs/reports/native-lines.tsv)、[Python](docs/reports/python-lines.tsv) |
-| 不同速度、长行和跨页 | [八档倍速](docs/reports/continuity.tsv)、[播放中切速](docs/reports/speed-changes.tsv)、[首次显示位置](docs/reports/viewport.tsv)、[三语言切换](docs/reports/language-switches.tsv)、[CodeTop 100 回放](docs/reports/codetop-playback.tsv)、[其他课例回放](docs/reports/other-playback.tsv) |
-| 快速往返、反向、跨页和拖选时复制 | [150% 缩放下的软件渲染](docs/reports/rapid-steps.tsv)和[125% 缩放下的 Direct3D](docs/reports/rapid-steps-d3d.tsv)，共 1,296 次换行、324 次复制 |
-| Solution 和 ACM 互切、对比页左右同步 | [两种代码模式和左右执行框的 360 次核对](docs/reports/listings.tsv) |
-| 播放中切换语言、恢复变量面板 | [自动推进时换语言](docs/reports/live-switches.tsv)、[全部样例的高亮与变量](docs/reports/sample-steps.tsv) |
-| 题目和次数显示 | [前 100 名](docs/reports/rank-ui.tsv)、[其他课程](docs/reports/extra-rank-ui.tsv) |
-| 兼容性、运行边界和复测步骤 | [完整测试报告](TEST_REPORT.md)、[升级记录](docs/reports/profile-upgrade.txt)、[已知问题](KNOWN_ISSUES.md) |
+| 全库示例、解法和边界 | [课例覆盖](ALGORITHM_COVERAGE.md) · [独立参考检查](docs/reports/oracles.tsv) |
+| 高亮顺序 | [Java](docs/reports/java-lines.tsv) · [C++](docs/reports/native-lines.tsv) · [Python](docs/reports/python-lines.tsv) |
+| 画布、回放和侧栏 | [渲染](docs/reports/renderer-audit.txt) · [本次部分回放](docs/reports/handoff/playback.tsv) · [分组](docs/reports/sidebar-groups.tsv) |
+| 其他检查与限制 | [数据版本说明](docs/reports/README.md) · [已知问题](KNOWN_ISSUES.md) |
 
 测量覆盖项目提供的课例和样例。真实观感受电脑负载、字体、显示缩放与显卡影响。长行换行后超出代码区高度时优先显示段首。换语言不要求源码行号相同，需看它是否对应同一教学事件。
 
@@ -666,11 +688,10 @@ get 11
 
 开发环境使用 Windows 11 x64、带 `javac`、`jlink` 和 `jpackage` 的 x64 JDK 21、PowerShell 及支持 zstd 的系统 `tar.exe`。安装程序由 Windows 自带的 .NET Framework x64 `csc.exe` 编译。完整回归需要可用的 Windows 桌面会话。建议预留数 GB 磁盘空间，使用路径较短的独立工作目录。
 
-初次检出仓库，推荐直接运行 `build.cmd`，联网获取锁定的依赖。应用由 [八个 Gradle 模块](ARCHITECTURE.md) 组成。Java、C++ 和 Python 课件在 [algo-library](algo-library)，界面在 [algo-desktop](algo-desktop)，安装与更新源码在 [tools/installer](tools/installer)。
+克隆仓库或解压源码后，推荐直接运行 `build.cmd`，联网获取锁定的依赖。应用由 [八个 Gradle 模块](ARCHITECTURE.md) 组成。Java、C++ 和 Python 课件在 [algo-library](algo-library)，界面在 [algo-desktop](algo-desktop)，安装与更新源码在 [tools/installer](tools/installer)。
 
 ~~~powershell
-git clone https://github.com/AsyncEchoX/AlgoStudio-Desktop.git
-Set-Location AlgoStudio-Desktop
+Set-Location -LiteralPath .\AlgoStudio
 .\build.cmd
 ~~~
 
@@ -719,7 +740,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\verify.ps1
 
 运行 `./tools/continuity.ps1 -SpeedChanges` 可复测三种语言播放时切换 0.5×、0.75×、1× 和 1.5× 的实际间隔、步号和高亮。默认用软件渲染复现检查。追加 `-SystemGraphics` 可用本机的默认图形设置复测。
 
-要逐题复测首个样例，分别运行 `./tools/continuity.ps1 -CodeTop` 和 `./tools/continuity.ps1 -OtherCourses`。前者检查前 100 题的 279 种解法，后者检查其余 89 个课例。两组都以 8 倍速从头播放至结果，在三种语言中检查当前行、讲解与进度，再各跳转 9 次。每条命令结束后会输出对应的报告路径。
+要逐题复测首个样例，分别运行 `./tools/continuity.ps1 -CodeTop` 和 `./tools/continuity.ps1 -OtherCourses`。前者检查前 500 题的 1,108 种解法，后者检查其余 40 个课例。两组都以 8 倍速从头播放至结果，在三种语言中检查当前行、讲解与进度，再各跳转 9 次。每条命令结束后会输出对应的报告路径。
+
+也可以只复测部分题目。运行 `./tools/continuity.ps1 -CodeTop -Ranks "299-301,500" -AuditLanguage PYTHON` 可按题库顺序回放这四道题的每种解法。主题、窗口尺寸和切换解法的操作与完整测试一致。省略 `-AuditLanguage` 会依次运行三种语言。
 
 `./tools/continuity.ps1 -Groups -SystemGraphics` 在三种主题和三种侧栏宽度下检查算法分类、按最优解分类和分组搜索。分别点箭头、标题、数量和空白处，再点同一行收起或展开。另从最后一题滚动位置收起“数学”，检查标题仍可点击。[查看分组检查结果](docs/reports/sidebar-groups.tsv)。
 
@@ -733,35 +756,42 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\verify.ps1
 
 [Windows 构建工作流](.github/workflows/windows.yml) 在仓库中提供。运行应用无需安装系统级 Gradle、C++ 工具链或 Python，也无需启动服务。检查命令、独立练习回归以及结果解释见 [测试报告](TEST_REPORT.md)。
 
-### 发布文件的复核
+### 核对答案和高亮
 
-[Windows x64 构建记录](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml) 可查看每次测试和打包结果。GitHub 托管环境使用 Eclipse Temurin 21。不同 JDK 发行版、构建时间和打包环境可能产生不同的 SHA-256。下载时请使用同一发布页的校验清单。
-
-若已备齐安装程序、免安装版、[练习包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.2.0/AlgoStudio-Exercises.zip) 和校验清单，在源码根目录下用 Python 3.11 或更高版本运行下面的命令。把 `dist` 换成这四个文件所在的目录。
+源码包附有[测试记录](docs/reports)。以下命令在源码根目录运行，需要 Python 3.11 或更高版本。第一条从原始调试记录重建命中顺序，核对三语言每组样例的执行行与教学步骤。第二条在内存中运行第 421 名的两份 SQL。两条命令都不需要打开桌面应用。
 
 ~~~powershell
-python -X utf8 -B tools/installer/audit-release.py dist --version 1.2.0
+python -X utf8 -B tools/check-reports.py --native-only
+python -X utf8 -B tools/verify-exam-queries.py
+~~~
+
+可用[独立参考答案](tools/check-oracles.py)检查练习包里的 Python 解法，例如枚举短字符串、遍历小树、穷举子集，再把结果与解法逐一比较。只对可信的练习包运行这项检查，脚本会执行其中的 Python 代码。把路径换成练习包的实际位置，去掉 `--only 499 500` 可运行[全部参考检查](docs/reports/oracles.tsv)。
+
+~~~powershell
+python -X utf8 -B tools/check-oracles.py --zip .\dist\AlgoStudio-Exercises.zip --only 499 500
+~~~
+
+### 发布文件的复核
+
+当前开发版的测试结果记录在 [测试报告](TEST_REPORT.md)。不同 JDK 发行版、构建时间和打包环境可能产生不同的 SHA-256，复核时使用与程序同目录的清单。
+
+若已备齐安装程序、免安装版、练习包和校验清单，在源码根目录下用 Python 3.11 或更高版本运行下面的命令。把 `dist` 换成这四个文件所在的目录。
+
+~~~powershell
+python -X utf8 -B tools/installer/audit-release.py dist --version 1.3.0
 ~~~
 
 脚本只读取文件，核对三个下载包的摘要、练习源码数量、归档内的敏感文件与常见凭据特征，并比较安装器内嵌的 ZIP 和安装、卸载清单。它不能替代发布者签名。
 
-<details>
-<summary>维护者如何将通过验证的构建加入发布草稿</summary>
-
-1. 先在本地检查待提交文件，排除用户数据、凭据、构建缓存和本机配置。主分支的 Windows 测试和包内检查全部通过后，记下 `AlgoStudio-Windows-x64` 的制品编号和 SHA-256。
-2. 在 GitHub 建立一份以 `AlgoStudio 1.2.0 ` 开头、目标为 `main` 的发布草稿。仓库所有者在 Actions 中打开 Windows x64，选择 Run workflow 和 `main`。输入 `制品编号:64位十六进制摘要`。留空只会构建和测试。
-3. 手动步骤核对仓库、分支、提交、构建结果和制品摘要，再次扫描四份文件，只给匹配的草稿添加附件。遇到同名异内容附件时会停止。通常的推送和拉取请求没有此步骤的写入权限。
-4. 查看运行日志与草稿中四个附件的大小和摘要，确认版本和目标提交后手动发布。公开下载后再用同一清单复核。
-
-</details>
+本地构建和上述复核命令不会将程序或学习记录上传到代码托管平台。
 
 ## 维护和参考范围
 
 - [架构](ARCHITECTURE.md) · [课程开发和源码行映射](LESSON_FORMAT.md) · [路线图](ROADMAP.md) · [进度](PROGRESS.md)
 - [已知问题与排查](KNOWN_ISSUES.md) · [第三方组件与许可](THIRD_PARTY.md) · [逐课覆盖](ALGORITHM_COVERAGE.md)
 - 交互研究参考 [图码](https://totuma.cn/)、[图码 GUI](https://totuma.cn/gui)、[在线 IDE](https://ide.totuma.cn/) 的公开页面。实测了链表创建与插入、回退、继续和断点。二分查找的部分自定义交互要求登录，未进入受限页面。课程、代码、渲染和桌面布局独立编写。没有对受限功能或逐帧一致性作出保证。
-- [题面](algo-library/src/main/resources/questions.tsv) 是独立编写的中文练习，使用本机可运行的样例和约束。[其余 89 个课例](algo-library/src/main/resources/codetop-extra.tsv) 逐项核对默认总榜的 1,160 条记录，区分直接匹配、仅关联和未收录。
-- [CodeTop 题单](algo-library/src/main/resources/codetop100.tsv) 保留原排名和“频度”。[解法表](algo-library/src/main/resources/solutions.tsv) 以题目为单位列出全部收录方法，首项为本项目给出的最优解。快排补充题链接到力扣 912 的关联练习，剑指 Offer 22 链接到 LCR 140。
+- [题面](algo-library/src/main/resources/questions.tsv) 是独立编写的中文练习，使用本机可运行的样例和约束。[其余 40 个课例](algo-library/src/main/resources/codetop-extra.tsv) 逐项核对默认总榜的 1,160 条记录，区分直接匹配、仅关联和未收录。
+- CodeTop 题单分为 [1 至 100](algo-library/src/main/resources/codetop100.tsv)、[101 至 300](algo-library/src/main/resources/codetop101-300.tsv)、[301 至 500](algo-library/src/main/resources/codetop301-500.tsv)， 保留原排名和“频度”。[解法表](algo-library/src/main/resources/solutions.tsv) 以题目为单位列出全部收录方法，首项为本项目给出的最优解。快排补充题链接到力扣 912 的关联练习，剑指 Offer 22 链接到 LCR 140。
 - 另一份题单依据 [力扣热题 100](https://leetcode.cn/studyplan/top-100-liked/) 的核对快照。可在画布工具栏点击题号或右键复制地址。标有“练习”的链接表示相关变式。详情见 [数据文件](algo-library/src/main/resources/hot100.tsv)。
 
 - [代码随想录算法路线](https://programmercarl.com/algo/)和 [Hot 100](https://programmercarl.com/hot100/) 的[课程跳转索引](algo-library/src/main/resources/tutorials.tsv)只记录对应关系与地址。外部文章、视频和插图保留在原站。

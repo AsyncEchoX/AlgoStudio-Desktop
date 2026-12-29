@@ -1,0 +1,66 @@
+name=有效的数独 · 行列宫位掩码
+topics=数组与双指针,技巧
+scene=把同一个数字放在不同的行和列但同一小宫里，找出哪一组标记率先发现冲突。
+format=输入 9 个空格分隔的九字符行，每个位置写数字 1 至 9 或点号。若没有违反规则则输出 true。
+pre=每个数字用一个二进制位表示。同一格要同时检查所在行、列和九宫格的掩码，空格不占用任何位。
+idea=行、列和宫分别用一个九位整数记录已有数字。每读入一个数字，就检查三个掩码的对应位是否已经置一。
+proof=每张掩码恰好表示所负责区域内已扫到的数字集合。新数字若出现在任一区域的集合里就违反规则，否则三处同时登记。
+vars=i 和 j 确定当前格及所属宫 box，bit 代表当前数字，used 合并 rows、cols 和 boxes 检查重复。
+invariant=每张掩码恰好表示所负责区域内已扫到的数字集合。
+time=O(1)。恰好检查固定 81 格。
+space=O(1)。二十七个整数。
+boundary=固定 9 行 9 列。点号是尚未填入的格子，可以重复。检查规则与判断可解性是两个不同任务。
+mistakes=宫的编号为行号整除三后乘三再加列号整除三。点号要直接跳过，不参与位移。
+pitch=一个已填数字同时受行、列、宫三种限制。我为三类区域各维护出现位，一次扫描即可检查冲突，这里只验证已有填数的合法性。
+template=public boolean isValidSudoku(char[][] board) {\n    int[] rows = new int[9];\n    int[] cols = new int[9];\n    int[] boxes = new int[9];\n    for (int i = 0; i < 9; ++i) {\n        for (int j = 0; j < 9; ++j) {\n            if (board[i][j] == '.') {\n                continue;\n            }\n            int bit = 1 << (board[i][j] - '0') - 1;\n            int box = i / 3 * 3 + j / 3;\n            int used = (rows[i] | cols[j]) | boxes[box];\n            if ((used & bit) != 0) {\n                return false;\n            }\n            rows[i] |= bit;\n            cols[j] |= bit;\n            boxes[box] |= bit;\n        }\n    }\n    return true;\n}
+lc=36
+slug=valid-sudoku
+difficulty=2
+case=83..7.... 6..195... .98....6. 8...6...3 4..8.3..1 7...2...6 .6....28. ...419..5 ....8..79 => false
+case=53..7.... 6..195... .98....6. 8...6...3 4..8.3..1 7...2...6 .6....28. ...419..5 ....8..79 => true
+case=......... ......... ......... ......... ......... ......... ......... ......... ......... => true
+case=11....... ......... ......... ......... ......... ......... ......... ......... ......... => false
+case=1........ .1....... ......... ......... ......... ......... ......... ......... ......... => false
+case=1........ ......... ......... 1........ ......... ......... ......... ......... ......... => false
+run=char[][] board = in.chars(); in.check(board.length == 9, "必须输入九行。"); for (char[] row : board) {     in.check(row.length == 9, "每行必须包含九个位置。");     for (char ch : row) {         in.check("123456789.".indexOf(ch) >= 0, "输入只能包含数字一到九和点号。");     } } return s.isValidSudoku(board);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isValidSudoku(char[][] board) { // 行列宫位掩码。行、列和宫分别用一个九位整数记录已有数字。每读入一个数字，就检查三个掩码的对应位是否已经置一。
+        //< __view.begin("").grid("board", board).show().quiz("开始时 board 有多少行？", board.length, "先从输入确认 board 的范围，首个下标为 0。").step(START, "行列宫位掩码。行、列和宫分别用一个九位整数记录已有数字。每读入一个数字，就检查三个掩码的对应位是否已经置一。");
+        int[] rows = new int[9]; // 为 rows 分配 9 个位置，初值均为 0。
+        //> __view.begin("rows").grid("board", board).lane("rows", ARRAY, rows).show().step(UPDATE_VARIABLE, "为 rows 分配 9 个位置，初值均为 0。");
+        int[] cols = new int[9]; // 为 cols 分配 9 个位置，初值均为 0。
+        //> __view.begin("cols").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).show().step(UPDATE_VARIABLE, "为 cols 分配 9 个位置，初值均为 0。");
+        int[] boxes = new int[9]; // 为 boxes 分配 9 个位置，初值均为 0。
+        //> __view.begin("boxes").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).show().step(UPDATE_VARIABLE, "为 boxes 分配 9 个位置，初值均为 0。");
+        for (int i = 0; i < 9; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, 9)。
+        //> __view.begin("").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, 9)。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = 0; j < 9; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, 9)。
+            //> __view.begin("").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).scalar("i", i).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, 9)。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").grid("board", board, i, j).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", board[i][j] == '.', "若 board[i][j] 等于 “.”，则跳过本轮剩余操作。").step(COMPARE, "若 board[i][j] 等于 “.”，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(board[i][j] == '.'));
+                if (board[i][j] == '.') { // 若 board[i][j] 等于 “.”，则跳过本轮剩余操作。
+                    //< __view.begin("").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).scalar("i", i).scalar("j", j).show().step(PRUNE, "board[i][j] 等于 “.”，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // board[i][j] 等于 “.”，从下一轮继续，不处理本轮余下的语句。
+                }
+                int bit = 1 << (board[i][j] - '0') - 1; // 将 1 左移 board[i][j] 的数值-1 位，得到只有这一位为 1 的掩码 bit。
+                //> __view.begin("bit").grid("board", board, i, j).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).scalar("i", i).scalar("j", j).scalar("bit", bit).show().quiz("这一步 bit 的值是多少？", bit, "将 1 左移 board[i][j] 的数值-1 位，得到只有这一位为 1 的掩码 bit。").step(UPDATE_VARIABLE, "将 1 左移 board[i][j] 的数值-1 位，得到只有这一位为 1 的掩码 bit。" + "  " + "bit = " + TraceBuilder.print(bit));
+                int box = i / 3 * 3 + j / 3; // 用 i 整除 3×3+j 整除 3 计算新的 box。
+                //> __view.begin("box").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).scalar("i", i).scalar("j", j).scalar("bit", bit).scalar("box", box).show().quiz("这一步 box 的值是多少？", box, "用 i 整除 3×3+j 整除 3 计算新的 box。").step(UPDATE_VARIABLE, "用 i 整除 3×3+j 整除 3 计算新的 box。" + "  " + "box = " + TraceBuilder.print(box));
+                int used = (rows[i] | cols[j]) | boxes[box]; // 用 rows[i] | cols[j] | boxes[box] 计算新的 used。
+                //> __view.begin("used").grid("board", board).lane("rows", ARRAY, rows, "i", i).lane("cols", ARRAY, cols, "j", j).lane("boxes", ARRAY, boxes, "box", box).scalar("i", i).scalar("j", j).scalar("bit", bit).scalar("box", box).scalar("used", used).show().quiz("这一步 used 的值是多少？", used, "用 rows[i] | cols[j] | boxes[box] 计算新的 used。").step(UPDATE_VARIABLE, "用 rows[i] | cols[j] | boxes[box] 计算新的 used。" + "  " + "used = " + TraceBuilder.print(used));
+                //< __view.begin("").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).scalar("i", i).scalar("j", j).scalar("bit", bit).scalar("box", box).scalar("used", used).show().quiz("当前条件成立吗？（是/否）", (used & bit) != 0, "若 used & bit 不等于 0，则返回假。").step(COMPARE, "若 used & bit 不等于 0，则返回假。" + "  " + "条件 = " + TraceBuilder.print((used & bit) != 0));
+                if ((used & bit) != 0) { // 若 used & bit 不等于 0，则返回假。
+                    //< __view.begin("").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).scalar("i", i).scalar("j", j).scalar("bit", bit).scalar("box", box).scalar("used", used).show().step(RETURN_FUNCTION, "used & bit 不等于 0，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                    return false; // used & bit 不等于 0，直接返回假，不再执行后面的步骤。
+                }
+                rows[i] |= bit; // 用按位或把 bit 的置位合并进 rows[i]。
+                //> __view.begin("rows").grid("board", board).lane("rows", ARRAY, rows, "i", i).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).scalar("i", i).scalar("j", j).scalar("bit", bit).scalar("box", box).scalar("used", used).show().quiz("这一步 rows[i] 会变成多少？", rows[i], "用按位或把 bit 的置位合并进 rows[i]。").step(WRITE, "用按位或把 bit 的置位合并进 rows[i]。" + "  " + "rows[i] = " + TraceBuilder.print(rows[i]));
+                cols[j] |= bit; // 用按位或把 bit 的置位合并进 cols[j]。
+                //> __view.begin("cols").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols, "j", j).lane("boxes", ARRAY, boxes).scalar("i", i).scalar("j", j).scalar("bit", bit).scalar("box", box).scalar("used", used).show().quiz("这一步 cols[j] 会变成多少？", cols[j], "用按位或把 bit 的置位合并进 cols[j]。").step(WRITE, "用按位或把 bit 的置位合并进 cols[j]。" + "  " + "cols[j] = " + TraceBuilder.print(cols[j]));
+                boxes[box] |= bit; // 用按位或把 bit 的置位合并进 boxes[box]。
+                //> __view.begin("boxes").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes, "box", box).scalar("i", i).scalar("j", j).scalar("bit", bit).scalar("box", box).scalar("used", used).show().quiz("这一步 boxes[box] 会变成多少？", boxes[box], "用按位或把 bit 的置位合并进 boxes[box]。").step(WRITE, "用按位或把 bit 的置位合并进 boxes[box]。" + "  " + "boxes[box] = " + TraceBuilder.print(boxes[box]));
+            }
+        }
+        //< __view.begin("").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).show().step(RETURN_FUNCTION, "本次调用的结果是真，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(true));
+        return true; // 本次调用的结果是真，将它交给调用方。
+    }

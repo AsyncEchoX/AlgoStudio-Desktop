@@ -1,0 +1,66 @@
+name=移掉K位数字 · 单调栈贪心删除
+topics=栈队列与堆
+scene=分别尝试严格递增和先增后降的数字串，找出删除额度在哪一步用完。
+format=第一行数字串，第二行删除位数。输出不含多余前导零的最小数字串。
+pre=比较 143 和 134 的大小，最先不同的一位决定结果。读到更小的后继时，栈顶保存着最近可删的前一位。
+idea=当前数字比尾部小时，优先删掉前面更大的高位。若删完所有逆序处后仍有额度，直接从尾部删除。
+proof=同样长度的数字串由第一个不同位决定大小。删除更大的前位使首个差异处更小，后面的数再大也无法反转比较。
+vars=stack 保存暂时保留的数字，k 是剩余删除次数。ch 是来比较的新数字，pos 用来跳过结果开头多余的零。
+invariant=同样长度的数字串由第一个不同位决定大小。
+time=O(n)。每个数字至多进出栈一次。
+space=O(n)。保存暂时保留的数位。
+boundary=数字串含 1 至 64 个十进制数字，0 ≤ k ≤ 长度。空结果统一输出一个字符 0。
+mistakes=删除额度没有用完时，递增串仍需删尾。所有删除结束后再剥离前导零。
+pitch=我优先让高位变小。遇到更小的数字就用剩余额度删去它前面偏大的位，若序列已经单调，删末尾最划算。
+template=public String removeKdigits(String num, int k) {\n    if (k == num.length()) {\n        return "0";\n    }\n    StringBuilder stack = new StringBuilder();\n    for (char ch : num.toCharArray()) {\n        while (k > 0 && stack.length() > 0 && stack.charAt(stack.length() - 1) > ch) {\n            stack.deleteCharAt(stack.length() - 1);\n            k -= 1;\n        }\n        stack.append(ch);\n    }\n    while (k > 0) {\n        stack.deleteCharAt(stack.length() - 1);\n        k -= 1;\n    }\n    int pos = 0;\n    while (pos < stack.length() && stack.charAt(pos) == '0') {\n        pos += 1;\n    }\n    String text = stack.toString();\n    return pos == text.length() ? "0" : text.substring(pos, text.length());\n}
+lc=402
+slug=remove-k-digits
+difficulty=2
+case=1432219|3 => 1219
+case=10200|1 => 200
+case=10|2 => 0
+case=111|1 => 11
+case=12345|2 => 123
+case=0|0 => 0
+run=String num = in.line(); int k = in.num(); in.check(1 <= num.length() && num.length() <= 64, "num 长度应在 1 到 64 之间。"); for (char symbol : num.toCharArray()) {     in.check("0123456789".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(0 <= k && k <= num.length(), "删除数不能超过数字串长度。"); return s.removeKdigits(num, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String removeKdigits(String num, int k) { // 单调栈贪心删除。当前数字比尾部小时，优先删掉前面更大的高位。若删完所有逆序处后仍有额度，直接从尾部删除。
+        //< __view.begin("").lane("num", STRING, num, "k", k).scalar("k", k).show().quiz("开始时 num 的长度是多少？", num.length(), "先从输入确认 num 的范围，首个下标为 0。").step(START, "单调栈贪心删除。当前数字比尾部小时，优先删掉前面更大的高位。若删完所有逆序处后仍有额度，直接从尾部删除。"); __view.begin("").lane("num", STRING, num, "k", k).scalar("k", k).show().quiz("当前条件成立吗？（是/否）", k == num.length(), "所有位都必须删除。").step(COMPARE, "所有位都必须删除。" + "  " + "条件 = " + TraceBuilder.print(k == num.length()));
+        if (k == num.length()) { // 所有位都必须删除。
+            //< __view.begin("").lane("num", STRING, num, "k", k).scalar("k", k).show().step(RETURN_FUNCTION, "k 等于 num 的长度，直接返回 “0”，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print("0"));
+            return "0"; // k 等于 num 的长度，直接返回 “0”，不再执行后面的步骤。
+        }
+        StringBuilder stack = new StringBuilder(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("num", STRING, num, "k", k).scalar("k", k).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        for (char ch : num.toCharArray()) { // 依次读取 num 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("num", STRING, num, "k", k).scalar("k", k).lane("stack", STACK, stack).scalar("ch", ch).show().step(READ, "依次读取 num 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            while (k > 0 && stack.length() > 0 && stack.charAt(stack.length() - 1) > ch) { // 只要 k > 0 且 stack 非空且 stack[stack 的长度-1] > ch，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("num", STRING, num, "k", k).scalar("k", k).lane("stack", STACK, stack).scalar("ch", ch).show().step(ENTER_LOOP, "只要 k > 0 且 stack 非空且 stack[stack 的长度-1] > ch，就继续循环。每轮开始前重新判断。");
+                stack.deleteCharAt(stack.length() - 1); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                //> __view.begin("stack").lane("num", STRING, num, "k", k).scalar("k", k).lane("stack", STACK, stack).scalar("ch", ch).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+                k -= 1; // 较小的数字换到更靠前的位置。
+                //> __view.begin("k").lane("num", STRING, num, "k", k).scalar("k", k).lane("stack", STACK, stack).scalar("ch", ch).show().quiz("这一步 k 的值是多少？", k, "较小的数字换到更靠前的位置。").step(UPDATE_VARIABLE, "较小的数字换到更靠前的位置。" + "  " + "k = " + TraceBuilder.print(k));
+            }
+            stack.append(ch); // 把 ch 压到 stack 末端，保留之前的元素。
+            //> __view.begin("stack").lane("num", STRING, num, "k", k).scalar("k", k).lane("stack", STACK, stack).scalar("ch", ch).show().step(PUSH, "把 ch 压到 stack 末端，保留之前的元素。");
+        }
+        while (k > 0) { // 只要 k > 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("num", STRING, num, "k", k).scalar("k", k).lane("stack", STACK, stack).show().step(ENTER_LOOP, "只要 k > 0，就继续循环。每轮开始前重新判断。");
+            stack.deleteCharAt(stack.length() - 1); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+            //> __view.begin("stack").lane("num", STRING, num, "k", k).scalar("k", k).lane("stack", STACK, stack).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+            k -= 1; // 将 k 向前移动一位，回到上一个位置。
+            //> __view.begin("k").lane("num", STRING, num, "k", k).scalar("k", k).lane("stack", STACK, stack).show().quiz("这一步 k 的值是多少？", k, "将 k 向前移动一位，回到上一个位置。").step(UPDATE_VARIABLE, "将 k 向前移动一位，回到上一个位置。" + "  " + "k = " + TraceBuilder.print(k));
+        }
+        int pos = 0; // 令 pos 从 0 开始，准备处理第一个位置。
+        //> __view.begin("pos").lane("num", STRING, num, "k", k, "pos", pos).scalar("k", k).lane("stack", STACK, stack).scalar("pos", pos).show().step(MOVE_POINTER, "令 pos 从 0 开始，准备处理第一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+        while (pos < stack.length() && stack.charAt(pos) == '0') { // 只要 pos < stack 的长度且 stack[pos] 等于 “0”，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("num", STRING, num, "k", k, "pos", pos).scalar("k", k).lane("stack", STACK, stack, "pos", pos).scalar("pos", pos).show().step(ENTER_LOOP, "只要 pos < stack 的长度且 stack[pos] 等于 “0”，就继续循环。每轮开始前重新判断。");
+            pos += 1; // 将 pos 向后移动一位，检查下一个位置。
+            //> __view.begin("pos").lane("num", STRING, num, "k", k, "pos", pos).scalar("k", k).lane("stack", STACK, stack).scalar("pos", pos).show().step(MOVE_POINTER, "将 pos 向后移动一位，检查下一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+        }
+        String text = stack.toString(); // 直接拼接 stack 的各段，生成 text。
+        //> __view.begin("text").lane("num", STRING, num, "k", k, "pos", pos).scalar("k", k).lane("stack", STACK, stack).scalar("pos", pos).lane("text", STRING, text).show().step(UPDATE_VARIABLE, "直接拼接 stack 的各段，生成 text。" + "  " + "text = " + TraceBuilder.print(text));
+        //< __view.begin("").lane("num", STRING, num, "k", k, "pos", pos).scalar("k", k).lane("stack", STACK, stack).scalar("pos", pos).lane("text", STRING, text).show().step(RETURN_FUNCTION, "若 pos 等于 text 的长度就返回 “0”，否则返回 text 的区间 [pos, 末尾后一位)。" + "  " + "返回值 = " + TraceBuilder.print(pos == text.length() ? "0" : text.substring(pos, text.length())));
+        return pos == text.length() ? "0" : text.substring(pos, text.length()); // 若 pos 等于 text 的长度就返回 “0”，否则返回 text 的区间 [pos, 末尾后一位)。
+    }

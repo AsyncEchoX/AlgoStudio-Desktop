@@ -1,0 +1,58 @@
+name=二叉搜索树中第K小的元素 · 递归收集中序序列
+topics=二叉树
+scene=按左、根、右的顺序把访问值填到纸上，圈出第 k 个值对应的节点。
+format=第一行是严格二叉搜索树的紧凑层序，空孩子用 null，最多 63 个位置。第二行 k 从 1 开始，输出第 k 小的值。
+pre=搜索树的左子树都小于根，右子树都大于根。中序收集完成后，数组下标 k−1 对应第 k 小的值。
+idea=用递归把左子树、根、右子树依次加入有序表，再查第 k 个位置。
+proof=左侧键都比根小，右侧键都比根大，三个有序部分按顺序拼接仍有序。
+vars=node 表示递归访问的节点，order 按从小到大的顺序收集，k 指定要读取的名次。
+invariant=左侧键都比根小，右侧键都比根大，三个有序部分按顺序拼接仍有序。
+time=O(n)。访问所有节点。
+space=O(n)。记录完整序列及递归栈。
+boundary=首行按紧凑层序输入至多 63 个位置，每个非空节点依次对应左右孩子，缺位用 null，末尾空位可省略。节点值为互不相同的 32 位整数。第二行输入 k，范围为 1 到实际节点数。
+mistakes=题目的名次从一开始，列表下标从零开始。
+pitch=我把搜索树的有序关系转成一份递增列表，排名从一开始而列表下标从零开始，所以读第 k 项要减一。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int kthSmallest(TreeNode root, int k) {\n    List<Integer> order = new ArrayList<>();\n    visit(root, order);\n    if (!(k <= order.size())) throw new IllegalArgumentException("k 超出了节点数量。");\n    return order.get(k - 1);\n}\n\nprivate void visit(TreeNode node, List<Integer> order) {\n    if (node == null) {\n        return;\n    }\n    visit(node.left, order);\n    order.add(node.val);\n    visit(node.right, order);\n    return;\n}
+lc=230
+slug=kth-smallest-element-in-a-bst
+difficulty=2
+case=5 3 6 2 4 null null 1|3 => 3
+case=1|1 => 1
+case=0 -2147483648 2147483647|3 => 2147483647
+case=3 1 4 null 2|2 => 2
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); int k = in.num(); in.check(k > 0, "k 从一开始编号。"); return s.kthSmallest(root, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int kthSmallest(TreeNode root, int k) { // 递归收集中序序列。用递归把左子树、根、右子树依次加入有序表，再查第 k 个位置。
+        //< __view.begin("").node("root", root).scalar("k", k).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "递归收集中序序列。用递归把左子树、根、右子树依次加入有序表，再查第 k 个位置。");
+        List<Integer> order = new ArrayList<>(); // 准备空的 order，依次收集符合要求的结果。
+        //> __view.begin("order").node("root", root).scalar("k", k).lane("order", RESULT, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备空的 order，依次收集符合要求的结果。");
+        //< __view.begin("").node("root", root).scalar("k", k).lane("order", RESULT, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。");
+        visit(root, order); // 进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。
+        //< __view.begin("").node("root", root).scalar("k", k).lane("order", RESULT, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "检查输入是否符合本题的取值约定。");
+        if (!(k <= order.size())) throw new IllegalArgumentException("k 超出了节点数量。"); // 检查输入是否符合本题的取值约定。
+        //< __view.begin("").node("root", root).scalar("k", k).lane("order", RESULT, order, "k - 1", k - 1).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "读取 order[k-1] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(order.get(k - 1)));
+        return order.get(k - 1); // 读取 order[k-1] 作为这次调用的结果。
+    }
+
+    private void visit(TreeNode node, List<Integer> order) { // 调用 visit，这一层使用独立的参数 node, order。
+        //< t.enter("visit", String.valueOf(node)); __view.begin("").node("node", node).lane("order", RESULT, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 visit 对应的子问题。"); __view.begin("").node("node", node).lane("order", RESULT, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则结束这次调用。").step(COMPARE, "若 node 为空，则结束这次调用。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则结束这次调用。
+            //< __view.begin("").node("node", node).lane("order", RESULT, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "node 为空，结束这一分支，回到调用处。");
+            return; // node 为空，结束这一分支，回到调用处。
+        }
+        //< __view.begin("").node("node", node).lane("order", RESULT, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入左子树，处理完后回到当前节点。");
+        visit(node.left, order); // 进入左子树，处理完后回到当前节点。
+        order.add(node.val); // 左子树全部较小，先记录它们之后才轮到根。
+        //> __view.begin("order").node("node", node).lane("order", RESULT, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "左子树全部较小，先记录它们之后才轮到根。");
+        //< __view.begin("").node("node", node).lane("order", RESULT, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入右子树，处理完后回到当前节点。");
+        visit(node.right, order); // 进入右子树，处理完后回到当前节点。
+        //< __view.begin("").node("node", node).lane("order", RESULT, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

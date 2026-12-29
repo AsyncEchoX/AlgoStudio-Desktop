@@ -1,0 +1,58 @@
+name=圆环回原点问题 · 按环位置滚动计数
+topics=动态规划
+scene=第一步走完后检查 1 和 9 两个位置，第二步再核对回到 0 的路线数。
+format=输入步数 n，输出满足要求的走法数。走动过程中可以多次经过起点，不能停在原地。
+pre=环上 0 的两个邻居是 1 与 9。恰好走三步到达 0 的次数，来自走两步到达这两个邻居的次数。
+idea=维护走完当前步数时各个位置的方案数。下一步落在某处，前一步只能来自它的两个相邻位置。
+proof=最后一步方向不同的两类路径互不重叠，且包含所有可能来路。从零步只有原点一条路径开始，转移 n 次即得答案。
+vars=step 记录已经走了多少步，dp 保存各位置的方案数，following 从环上 left 和 right 两邻居收集下一轮计数。
+invariant=最后一步方向不同的两类路径互不重叠，且包含所有可能来路。
+time=O(n)。每一步只处理十个位置。
+space=O(1)。两个固定长度为十的数组。
+boundary=步数在 0 至 50 之间，按精确整数计数。走零步也算一种，位置 0 的左邻居为 9，右邻居为 1。
+mistakes=不能把左右步数相等当作唯一可能。更新下一层时要用新数组，防止同一步重复读取已经改写的值。
+pitch=我按步数分层保存十个位置的方案数。到达每个位置的最后一步只可能来自环上的左右邻居，把这两项相加就能完成一轮。
+template=public long returnWays(int n) {\n    long[] dp = new long[10];\n    dp[0] = 1L;\n    if (n % 2 == 1) {\n        return 0L;\n    }\n    for (int step = 0; step < n; ++step) {\n        long[] following = new long[10];\n        for (int i = 0; i < 10; ++i) {\n            int left = (i + 9) % 10;\n            int right = (i + 1) % 10;\n            following[i] = dp[left] + dp[right];\n        }\n        dp = following;\n    }\n    return dp[0];\n}
+lc=1269
+slug=number-of-ways-to-stay-in-the-same-place-after-some-steps
+difficulty=2
+case=10 => 254
+case=0 => 1
+case=1 => 0
+case=2 => 2
+case=4 => 6
+case=6 => 20
+case=12 => 948
+run=int n = in.num(); in.check(0 <= n && n <= 50, "n 取值为 0 至 50。"); return s.returnWays(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public long returnWays(int n) { // 按环位置滚动计数。维护走完当前步数时各个位置的方案数。下一步落在某处，前一步只能来自它的两个相邻位置。
+        //< __view.begin("").scalar("n", n).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "按环位置滚动计数。维护走完当前步数时各个位置的方案数。下一步落在某处，前一步只能来自它的两个相邻位置。");
+        long[] dp = new long[10]; // 为 dp 分配 10 个位置，初值均为 0。
+        //> __view.begin("dp").scalar("n", n).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "为 dp 分配 10 个位置，初值均为 0。");
+        dp[0] = 1L; // 把状态 dp[0] 的值设为 1，作为后续转移的依据。
+        //> __view.begin("dp").scalar("n", n).lane("dp", DP, dp, "0", 0).show().quiz("这一步 dp[0] 会变成多少？", dp[0], "把状态 dp[0] 的值设为 1，作为后续转移的依据。").step(UPDATE_DP, "把状态 dp[0] 的值设为 1，作为后续转移的依据。" + "  " + "dp[0] = " + TraceBuilder.print(dp[0]));
+        //< __view.begin("").scalar("n", n).lane("dp", DP, dp).show().quiz("当前条件成立吗？（是/否）", n % 2 == 1, "若 n mod 2 等于 1，则返回 0。").step(COMPARE, "若 n mod 2 等于 1，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(n % 2 == 1));
+        if (n % 2 == 1) { // 若 n mod 2 等于 1，则返回 0。
+            //< __view.begin("").scalar("n", n).lane("dp", DP, dp).show().step(RETURN_FUNCTION, "n mod 2 等于 1，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0L));
+            return 0L; // n mod 2 等于 1，直接返回 0，不再执行后面的步骤。
+        }
+        for (int step = 0; step < n; ++step) { // step 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").scalar("n", n).lane("dp", DP, dp).scalar("step", step).show().step(READ, "step 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "step = " + TraceBuilder.print(step));
+            long[] following = new long[10]; // 为 following 分配 10 个位置，初值均为 0。
+            //> __view.begin("following").scalar("n", n).lane("dp", DP, dp).scalar("step", step).lane("following", ARRAY, following).show().step(UPDATE_VARIABLE, "为 following 分配 10 个位置，初值均为 0。");
+            for (int i = 0; i < 10; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, 10)。
+            //> __view.begin("").scalar("n", n).lane("dp", DP, dp, "i", i).scalar("step", step).lane("following", ARRAY, following).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, 10)。" + "  " + "i = " + TraceBuilder.print(i));
+                int left = (i + 9) % 10; // 求 i+9 除以 10 的余数，存入 left。
+                //> __view.begin("left").scalar("n", n).lane("dp", DP, dp, "i", i).scalar("step", step).lane("following", ARRAY, following).scalar("i", i).scalar("left", left).show().step(MOVE_POINTER, "求 i+9 除以 10 的余数，存入 left。" + "  " + "left = " + TraceBuilder.print(left));
+                int right = (i + 1) % 10; // 求 i+1 除以 10 的余数，存入 right。
+                //> __view.begin("right").scalar("n", n).lane("dp", DP, dp, "i", i).scalar("step", step).lane("following", ARRAY, following).scalar("i", i).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "求 i+1 除以 10 的余数，存入 right。" + "  " + "right = " + TraceBuilder.print(right));
+                following[i] = dp[left] + dp[right]; // 两个相邻位置向此处各走一步。
+                //> __view.begin("following").scalar("n", n).lane("dp", DP, dp, "left", left, "right", right).scalar("step", step).lane("following", ARRAY, following, "i", i).scalar("i", i).scalar("left", left).scalar("right", right).show().quiz("这一步 following[i] 会变成多少？", following[i], "两个相邻位置向此处各走一步。").step(WRITE, "两个相邻位置向此处各走一步。" + "  " + "following[i] = " + TraceBuilder.print(following[i]));
+            }
+            dp = following; // 将 following 存入 dp。
+            //> __view.begin("dp").scalar("n", n).lane("dp", DP, dp).scalar("step", step).lane("following", ARRAY, following).show().step(UPDATE_VARIABLE, "将 following 存入 dp。");
+        }
+        //< __view.begin("").scalar("n", n).lane("dp", DP, dp, "0", 0).show().step(RETURN_FUNCTION, "从状态表中读取 dp[0]，这就是要求的子问题答案。" + "  " + "返回值 = " + TraceBuilder.print(dp[0]));
+        return dp[0]; // 从状态表中读取 dp[0]，这就是要求的子问题答案。
+    }

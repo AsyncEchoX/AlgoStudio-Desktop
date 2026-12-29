@@ -1,0 +1,100 @@
+name=两个链表的第一个公共节点 · 按长度差对齐
+topics=链表,数组与双指针
+difficulty=1
+lc=171
+slug=liang-ge-lian-biao-de-di-yi-ge-gong-gong-jie-dian-lcof
+scene=在「两个链表的第一个公共节点」中用按长度差对齐处理输入。两条链可能在某个节点后实际共用一段尾链。找到第一个共用对象，即使前缀中有相同值也不能误判。 本次练习采用按长度差对齐。
+format=三行依次为 A 的独有前缀、B 的独有前缀、共用后缀，总节点数至多 40。算法返回交点对象，输出其在 A 中的下标；两链不交输出 −1。
+pre=两条链分别有五个和三个节点。长链先走两步以后，两边到末尾的距离相同，再同步前进就能对齐公共后缀。
+idea=计算两条链的长度差，让较长链先走相应的步数。对齐后同步前进到首个相同节点。
+proof=共同后缀到链尾的距离相同。先对齐剩余长度，两指针就会同时到达交点，若不存在交点则同时到达空位置。
+vars=diff 是 A 链长度减 B 链长度。正数让 A 先走，负数让 B 先走。
+invariant=对齐之后两个读头到链尾的距离相等，前进时这个关系保持不变。
+time=O(m+n)，先计数再对齐。
+space=O(1)，只需长度差和两个当前位置。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　2 3 / 2 3 / [] → -1　[] / [] / 7 → 0
+mistakes=对齐的是剩余长度，不能让较短的链先走。比较时两个空位置相同也代表结束。
+pitch=我采用按长度差对齐。计算两条链的长度差，让较长链先走相应的步数。对齐之后两个读头到链尾的距离相等，前进时这个关系保持不变。 时间复杂度为 O(m+n)，先计数再对齐。
+template=public ListNode getIntersectionNode(ListNode a, ListNode b) {\n    int diff = 0;\n    for (ListNode p = a; p != null; p = p.next) diff++;\n    for (ListNode p = b; p != null; p = p.next) diff--;\n    while (diff > 0) {\n        a = a.next;\n        diff--;\n    }\n    while (diff < 0) {\n        b = b.next;\n        diff++;\n    }\n    while (a != b) {\n        a = a.next;\n        b = b.next;\n    }\n    return a;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int v) { val = v; }\n}\n\nListNode list(int[] values) {\n    ListNode head = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        ListNode node = new ListNode(values[i]);\n        node.next = head;\n        head = node;\n    }\n    return head;\n}\n\n\nListNode prefix(int[] a, ListNode tail) {\n    for (int i = a.length - 1; i >= 0; i--) {\n        ListNode p = new ListNode(a[i]);\n        p.next = tail;\n        tail = p;\n    }\n    return tail;\n}\n\nint position(ListNode p, ListNode target) {\n    if (target == null) return -1;\n    int i = 0;\n    while (p != target) { p = p.next; ++i; }\n    return i;\n}
+case=4 1|5 6 1|8 4 5 => 2
+case=2 3|2 3|[] => -1
+case=[]|[]|7 => 0
+case=[]|5|[] => -1
+case=[]|[]|[] => -1
+run=int[] a=in.ints(), b=in.ints(), c=in.ints(); in.check(a.length+b.length+c.length<=40,"三段合计最多 40 个节点"); Solution.ListNode tail=s.list(c), ha=s.prefix(a,tail), hb=s.prefix(b,tail); return s.position(ha,s.getIntersectionNode(ha,hb));
+%%
+    public ListNode getIntersectionNode(ListNode a, ListNode b) { // 先对齐剩余路程
+        int diff = 0; // 两链长度差
+        //> remember(a,b);draw(a,"A",a,"B",b).step(START,"统计长度差，随后一起走完同样长的尾段。");
+        for (ListNode p = a; p != null; p = p.next) diff++; // 记录 A 链长度
+        for (ListNode p = b; p != null; p = p.next) diff--; // 减去 B 链长度
+        //> t.var("diff",diff).quiz("A 链需要先走几步？",Math.max(0,diff),"仅当 A 更长时先走长度差。").step(COMPARE,"长度差为 "+diff+"。");
+        while (diff > 0) { // A 链较长
+            a = a.next; // 越过不可能相交的前端
+            diff--; // 差距缩小
+            //> draw(a,"a",a,"b",b).var("diff",diff).step(MOVE_POINTER,"A 链先走一步。");
+        }
+        while (diff < 0) { // B 链较长
+            b = b.next; // 缩短 B 的剩余长度
+            diff++; // 负差向零靠近
+            //> draw(b,"a",a,"b",b).var("diff",diff).step(MOVE_POINTER,"B 链先走一步。");
+        }
+        while (a != b) { // 等长后可以同时前进
+            a = a.next; // A 走一步
+            b = b.next; // B 走一步
+            //> draw(a,"a",a,"b",b).step(MOVE_POINTER,"两端同步前进到 "+ref(a)+" 和 "+ref(b)+"。");
+        }
+        //< draw(a,"相遇",a).step(RETURN_FUNCTION,"相同位置为 "+ref(a)+"。");
+        return a; // 不相交时两者都为空
+    }
+
+    static class ListNode { // 节点有值和指向后继的引用
+        int val; // 元素值与节点身份分开，相等的值也可以属于不同节点
+        ListNode next; // 保存后继节点的引用，尾节点的 next 为空
+        ListNode(int v) { val = v; } // 初始后继为 null
+    }
+
+    ListNode list(int[] values) { // 输入适配，从尾到头建立链表
+        ListNode head = null; // 先从空链表开始构造
+        for (int i = values.length - 1; i >= 0; i--) { // 倒序读数组再头插，链表最终顺序与数组相同
+            ListNode node = new ListNode(values[i]); // 为该元素分配独立节点
+            node.next = head; // 让新节点先连上旧表头，保留整条链
+            head = node; // 更新头引用，下一次将在它前面插入
+        }
+        return head; // 返回新建链表的首节点，空表返回 null
+    }
+
+    //> private final ArrayList<ListNode> all = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), removed = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //> for (ListNode h:heads) while(h!=null&&!all.contains(h)) { all.add(h); h=h.next; }
+    //> }
+    //> private String ref(ListNode p) { return p==null?"null":(sentinels.contains(p)?"dummy":p.val+" @"+all.indexOf(p)); }
+    //> private TraceBuilder draw(ListNode active,Object... ptr) {
+    //> var nodes=new ArrayList<Vertex>(); var edges=new ArrayList<Edge>(); var ps=new LinkedHashMap<String,Integer>();
+    //> for (int i=0;i<all.size();i++) {
+    //> ListNode p=all.get(i);
+    //> nodes.add(new Vertex(i,sentinels.contains(p)?"dummy":String.valueOf(p.val),p==active?ACTIVE:removed.contains(p)?MUTED:sentinels.contains(p)?FOCUS:NORMAL));
+    //> if (!removed.contains(p) && p.next!=null) edges.add(new Edge(i,all.indexOf(p.next),"next",true,p==active?ACTIVE:NORMAL));
+    //> }
+    //> for (int i=0;i<ptr.length;i+=2) if(ptr[i+1]!=null) ps.put((String)ptr[i],all.indexOf(ptr[i+1]));
+    //> return t.network(new Network("链表 · next",LIST,nodes,edges,ps));
+    //> }
+    //> private int pos(ListNode p){return p==null?-1:all.indexOf(p);}
+    //> private void init(ListNode head,ListNode dummy){remember(head);if(dummy!=null){all.add(dummy);sentinels.add(dummy);}}
+
+    ListNode prefix(int[] a, ListNode tail) { // 测试用的两条链共享同一个 tail
+        for (int i = a.length - 1; i >= 0; i--) { // 从后向前装配独有前缀
+            ListNode p = new ListNode(a[i]); // 即使数值相同，也创建不同的对象
+            p.next = tail; // 复用后缀的引用
+            tail = p; // 新首节点
+        }
+        return tail; // 空前缀直接复用共用后缀
+    }
+
+    int position(ListNode p, ListNode target) { // 输出适配
+        if (target == null) return -1; // 无交点
+        int i = 0; // 头的下标
+        while (p != target) { p = p.next; ++i; } // 沿 A 数到交点
+        return i; // 不是节点的值
+    }

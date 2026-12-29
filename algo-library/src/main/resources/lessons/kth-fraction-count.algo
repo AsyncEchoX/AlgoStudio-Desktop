@@ -1,0 +1,86 @@
+name=第 K 个最小的素数分数 · 定点二分与双指针计数
+topics=基础算法,数组与双指针
+scene=选一个试探上界，沿不同分母数清符合条件的分子，检查累计数量如何决定下一轮范围。
+format=第一行输入以 1 开头的递增数组，第二行输入从 1 开始的排名 k。返回 [分子, 分母]。
+pre=比较两个正分数时可以交叉相乘。给定一个分数上界，分母越大，可选的分子范围就越宽，可以成批统计个数。
+idea=把零到一划分为十亿个等宽小格。二分包含至少 k 个分数的最小上界，用交叉相乘作比较，并沿分母从小到大单向推进允许的最大分子。最终找出不超过该上界的最大分数。
+proof=不同分数交叉相乘的差至少为一，分母乘积最多九亿，故不同分数的差大于十亿分之一。每个小格至多包含一个分数，第一个计数达到 k 的格子正好锁定目标。
+vars=scale 把比例换成整数刻度，mid 试探上界，count 统计不超过上界的分数，top 与 bottom 还原最终分子和分母。
+invariant=不同分数交叉相乘的差至少为一，分母乘积最多九亿，故不同分数的差大于十亿分之一。
+time=O(n log S)，S 固定为十亿，每轮计数只需线性时间。
+space=O(1)。保存分母游标、分子游标和当前分数。
+boundary=长度为 2 至 14，首项为 1，之后是小于等于 30000 的递增素数。k 在 1 至 n(n−1)/2 之间，排序不使用浮点近似。
+mistakes=分子下标必须严格小于分母下标。阈值比较乘以十亿时应先转成 64 位整数，不能先做整数除法。
+pitch=我把分数排名转成上界计数。固定精度下用整数交叉相乘比较，分母逐渐增大时可用分子的右界不会退回，最后保留实际的分子分母。
+template=public int[] kthSmallestPrimeFraction(int[] arr, int k) {\n    int scale = 1000000000;\n    int low = 0;\n    int high = scale;\n    while (low < high) {\n        int mid = low + (high - low) / 2;\n        int size = 0;\n        int count = 0;\n        for (int j = 1; j < arr.length; ++j) {\n            while (size < j && (long) arr[size] * scale <= (long) mid * arr[j]) {\n                size += 1;\n            }\n            count += size;\n        }\n        if (count >= k) {\n            high = mid;\n        } else {\n            low = mid + 1;\n        }\n    }\n    int size = 0;\n    int top = 0;\n    int bottom = 1;\n    for (int j = 1; j < arr.length; ++j) {\n        while (size < j && (long) arr[size] * scale <= (long) low * arr[j]) {\n            size += 1;\n        }\n        if (size > 0 && arr[size - 1] * bottom > top * arr[j]) {\n            top = arr[size - 1];\n            bottom = arr[j];\n        }\n    }\n    return new int[]{top, bottom};\n}
+lc=786
+slug=k-th-smallest-prime-fraction
+difficulty=3
+case=1 2 3 5|3 => [2, 5]
+case=1 7|1 => [1, 7]
+case=1 2 3 5 7|10 => [5, 7]
+case=1 3 5 7 11 13|1 => [1, 13]
+case=1 29 31 37 41|7 => [29, 37]
+case=1 2 3 5 7 11 13|14 => [5, 11]
+run=int[] arr = in.ints(); int k = in.num(); in.check(2 <= arr.length && arr.length <= 14, "arr 长度应在 2 到 14 之间。"); for (int item : arr) {     in.check(1 <= item && item <= 30000, "arr 每个值应在 1 至 30000 之间。"); } for (int z = 1; z < arr.length; ++z) {     in.check(arr[z - 1] < arr[z], "输入需要严格递增。"); } in.check(arr[0] == 1, "第一项应为 1。"); for (int zIn = 1; zIn < arr.length; ++zIn) {     int dIn = 2;     while (dIn * dIn <= arr[zIn]) {         in.check(arr[zIn] % dIn != 0, "除首项外必须都是素数。");         dIn += 1;     } } in.check(1 <= k && k <= arr.length * (arr.length - 1) / 2, "k 不得超过可构造的分数个数。"); return s.kthSmallestPrimeFraction(arr, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] kthSmallestPrimeFraction(int[] arr, int k) { // 定点二分与双指针计数。把零到一划分为十亿个等宽小格。二分包含至少 k 个分数的最小上界，用交叉相乘作比较，并沿分母从小到大单向推进允许的最大分子。最终找出不超过该上界的最大分数。
+        //< __view.begin("").lane("arr", ARRAY, arr, "k", k).scalar("k", k).show().quiz("开始时 arr 的长度是多少？", arr.length, "先从输入确认 arr 的范围，首个下标为 0。").step(START, "定点二分与双指针计数。把零到一划分为十亿个等宽小格。二分包含至少 k 个分数的最小上界，用交叉相乘作比较，并沿分母从小到大单向推进允许的最大分子。最终找出不超过该上界的最大分数。");
+        int scale = 1000000000; // 令 scale 取值 1000000000。
+        //> __view.begin("scale").lane("arr", ARRAY, arr, "k", k).scalar("k", k).scalar("scale", scale).show().step(UPDATE_VARIABLE, "令 scale 取值 1000000000。" + "  " + "scale = " + TraceBuilder.print(scale));
+        int low = 0; // 把 low 放在起点 0，从最左侧开始处理。
+        //> __view.begin("low").lane("arr", ARRAY, arr, "k", k).scalar("k", k).scalar("scale", scale).scalar("low", low).show().step(UPDATE_VARIABLE, "把 low 放在起点 0，从最左侧开始处理。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = scale; // 将 scale 存入 high。
+        //> __view.begin("high").lane("arr", ARRAY, arr, "k", k).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "将 scale 存入 high。").step(UPDATE_VARIABLE, "将 scale 存入 high。" + "  " + "high = " + TraceBuilder.print(high));
+        while (low < high) { // 只要 low < high，就计算新的中点，进一步缩小查找范围。
+        //> __view.begin("").lane("arr", ARRAY, arr, "k", k).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).show().step(ENTER_LOOP, "只要 low < high，就计算新的中点，进一步缩小查找范围。");
+            int mid = low + (high - low) / 2; // 左端点加上两端差值的一半，向下取整得到中点 mid。
+            //> __view.begin("mid").lane("arr", ARRAY, arr, "k", k, "mid", mid).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "左端点加上两端差值的一半，向下取整得到中点 mid。").step(UPDATE_VARIABLE, "左端点加上两端差值的一半，向下取整得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+            int size = 0; // 令 size 取值 0。
+            //> __view.begin("size").lane("arr", ARRAY, arr, "k", k, "mid", mid).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("size", size).show().step(UPDATE_VARIABLE, "令 size 取值 0。" + "  " + "size = " + TraceBuilder.print(size));
+            int count = 0; // 将 count 置为 0，从这个基准开始统计。
+            //> __view.begin("count").lane("arr", ARRAY, arr, "k", k, "mid", mid).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("size", size).scalar("count", count).show().step(UPDATE_VARIABLE, "将 count 置为 0，从这个基准开始统计。" + "  " + "count = " + TraceBuilder.print(count));
+            for (int j = 1; j < arr.length; ++j) { // j 从 1 开始逐一递增，取值范围是 [1, arr 的长度)。
+            //> __view.begin("").lane("arr", ARRAY, arr, "k", k, "mid", mid, "j", j).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("size", size).scalar("count", count).scalar("j", j).show().step(READ, "j 从 1 开始逐一递增，取值范围是 [1, arr 的长度)。" + "  " + "j = " + TraceBuilder.print(j));
+                while (size < j && (long) arr[size] * scale <= (long) mid * arr[j]) { // 只要 size < j 且 arr[size]×scale ≤ mid×arr[j]，就继续循环。每轮开始前重新判断。
+                //> __view.begin("").lane("arr", ARRAY, arr, "j", j, "size", size, "k", k, "mid", mid).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("size", size).scalar("count", count).scalar("j", j).show().step(ENTER_LOOP, "只要 size < j 且 arr[size]×scale ≤ mid×arr[j]，就继续循环。每轮开始前重新判断。");
+                    size += 1; // 将 size 增加 1。
+                    //> __view.begin("size").lane("arr", ARRAY, arr, "k", k, "mid", mid, "j", j).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("size", size).scalar("count", count).scalar("j", j).show().quiz("这一步 size 的值是多少？", size, "将 size 增加 1。").step(UPDATE_VARIABLE, "将 size 增加 1。" + "  " + "size = " + TraceBuilder.print(size));
+                }
+                count += size; // 把本轮的 size 累加到 count，保留之前的贡献。
+                //> __view.begin("count").lane("arr", ARRAY, arr, "k", k, "mid", mid, "j", j).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("size", size).scalar("count", count).scalar("j", j).show().quiz("这一步 count 的值是多少？", count, "把本轮的 size 累加到 count，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 size 累加到 count，保留之前的贡献。" + "  " + "count = " + TraceBuilder.print(count));
+            }
+            //< __view.begin("").lane("arr", ARRAY, arr, "k", k, "mid", mid).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("size", size).scalar("count", count).show().quiz("当前条件成立吗？（是/否）", count >= k, "若 count ≥ k，则把右界移到 mid。").step(COMPARE, "若 count ≥ k，则把右界移到 mid。" + "  " + "条件 = " + TraceBuilder.print(count >= k));
+            if (count >= k) { // 若 count ≥ k，则把右界移到 mid。
+                high = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                //> __view.begin("high").lane("arr", ARRAY, arr, "k", k, "mid", mid).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("size", size).scalar("count", count).show().quiz("这一步 high 的值是多少？", high, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。").step(UPDATE_VARIABLE, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "high = " + TraceBuilder.print(high));
+            } else { // 条件不成立，处理另一种情况。
+                low = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                //> __view.begin("low").lane("arr", ARRAY, arr, "k", k, "mid", mid).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("size", size).scalar("count", count).show().quiz("这一步 low 的值是多少？", low, "中点不再是候选，从 mid 的下一位继续向右查找。").step(UPDATE_VARIABLE, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "low = " + TraceBuilder.print(low));
+            }
+        }
+        int size = 0; // 令 size 取值 0。
+        //> __view.begin("size").lane("arr", ARRAY, arr, "k", k).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("size", size).show().step(UPDATE_VARIABLE, "令 size 取值 0。" + "  " + "size = " + TraceBuilder.print(size));
+        int top = 0; // 令 top 取值 0。
+        //> __view.begin("top").lane("arr", ARRAY, arr, "k", k).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("size", size).scalar("top", top).show().step(UPDATE_VARIABLE, "令 top 取值 0。" + "  " + "top = " + TraceBuilder.print(top));
+        int bottom = 1; // 令 bottom 取值 1。
+        //> __view.begin("bottom").lane("arr", ARRAY, arr, "k", k).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("size", size).scalar("top", top).scalar("bottom", bottom).show().step(UPDATE_VARIABLE, "令 bottom 取值 1。" + "  " + "bottom = " + TraceBuilder.print(bottom));
+        for (int j = 1; j < arr.length; ++j) { // j 从 1 开始逐一递增，取值范围是 [1, arr 的长度)。
+        //> __view.begin("").lane("arr", ARRAY, arr, "k", k, "j", j).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("size", size).scalar("top", top).scalar("bottom", bottom).scalar("j", j).show().step(READ, "j 从 1 开始逐一递增，取值范围是 [1, arr 的长度)。" + "  " + "j = " + TraceBuilder.print(j));
+            while (size < j && (long) arr[size] * scale <= (long) low * arr[j]) { // 只要 size < j 且 arr[size]×scale ≤ low×arr[j]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("arr", ARRAY, arr, "j", j, "size", size, "k", k).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("size", size).scalar("top", top).scalar("bottom", bottom).scalar("j", j).show().step(ENTER_LOOP, "只要 size < j 且 arr[size]×scale ≤ low×arr[j]，就继续循环。每轮开始前重新判断。");
+                size += 1; // 将 size 增加 1。
+                //> __view.begin("size").lane("arr", ARRAY, arr, "k", k, "j", j).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("size", size).scalar("top", top).scalar("bottom", bottom).scalar("j", j).show().quiz("这一步 size 的值是多少？", size, "将 size 增加 1。").step(UPDATE_VARIABLE, "将 size 增加 1。" + "  " + "size = " + TraceBuilder.print(size));
+            }
+            //< __view.begin("").lane("arr", ARRAY, arr, "size - 1", size - 1, "j", j, "k", k).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("size", size).scalar("top", top).scalar("bottom", bottom).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", size > 0 && arr[size - 1] * bottom > top * arr[j], "若 size > 0 且 arr[size-1]×bottom > top×arr[j]，则令 top = arr[size-1]。").step(COMPARE, "若 size > 0 且 arr[size-1]×bottom > top×arr[j]，则令 top = arr[size-1]。" + "  " + "条件 = " + TraceBuilder.print(size > 0 && arr[size - 1] * bottom > top * arr[j]));
+            if (size > 0 && arr[size - 1] * bottom > top * arr[j]) { // 若 size > 0 且 arr[size-1]×bottom > top×arr[j]，则令 top = arr[size-1]。
+                top = arr[size - 1]; // 读取 arr[size-1]，把这个位置的值保存到 top。
+                //> __view.begin("top").lane("arr", ARRAY, arr, "size - 1", size - 1, "k", k, "j", j).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("size", size).scalar("top", top).scalar("bottom", bottom).scalar("j", j).show().quiz("这一步 top 的值是多少？", top, "读取 arr[size-1]，把这个位置的值保存到 top。").step(UPDATE_VARIABLE, "读取 arr[size-1]，把这个位置的值保存到 top。" + "  " + "top = " + TraceBuilder.print(top));
+                bottom = arr[j]; // 读取 arr[j]，把这个位置的值保存到 bottom。
+                //> __view.begin("bottom").lane("arr", ARRAY, arr, "j", j, "k", k).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("size", size).scalar("top", top).scalar("bottom", bottom).scalar("j", j).show().quiz("这一步 bottom 的值是多少？", bottom, "读取 arr[j]，把这个位置的值保存到 bottom。").step(UPDATE_VARIABLE, "读取 arr[j]，把这个位置的值保存到 bottom。" + "  " + "bottom = " + TraceBuilder.print(bottom));
+            }
+        }
+        //< __view.begin("").lane("arr", ARRAY, arr, "k", k).scalar("k", k).scalar("scale", scale).scalar("low", low).scalar("high", high).scalar("size", size).scalar("top", top).scalar("bottom", bottom).show().step(RETURN_FUNCTION, "本次调用的结果是 [top, bottom]，将它交给调用方。");
+        return new int[]{top, bottom}; // 本次调用的结果是 [top, bottom]，将它交给调用方。
+    }

@@ -1,0 +1,75 @@
+name=二叉搜索树迭代器 · 预先中序展开再用游标读取
+topics=二叉树,栈队列与堆
+scene=观察迭代器初始化时已经收集了哪些值，再对照连续读取时游标的变化。
+format=首行输入层序树，空孩子写 null，空树写 []。第二行列出由空格分隔的 next 与 hasNext 操作。依次输出每次调用的结果。
+pre=先把中序结果完整存入数组，游标指向尚未返回的第一项。询问是否还有下一项时，不应移动游标。
+idea=先完整递归遍历一次，把节点值按中序写入列表。维护下次要读取的下标，next 读值并推进，hasNext 只比较下标与列表长度。
+proof=二叉搜索树中序有序，展开后的序列就是迭代器应当返回的全部结果。每次 next 使已访问元素数恰好增加一。
+vars=values 在读取操作前按中序填好，pos 指向下一个可读位置，cmd 决定只查余量还是读取并前进。
+invariant=二叉搜索树中序有序，展开后的序列就是迭代器应当返回的全部结果。
+time=O(n+q)，先遍历 n 个节点，q 次调用各用常数时间。
+space=O(n)。保存中序序列和递归栈。
+boundary=给定的是中序严格递增的二叉搜索树，层序最多 63 个位置。指令最多 72 次，调用 next 时必须还有元素。
+mistakes=列表下标表示下一项。hasNext 应判断当前位置严格小于表长，不能提前推进。
+pitch=我把中序顺序在初始化时全部生成。之后只要检查游标或读出下一格，每次操作都是常数时间，代价是提前遍历全树并保存结果。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<String> iterate(TreeNode root, String[] ops) {\n    List<Integer> values = new ArrayList<>();\n    inorder(root, values);\n    int pos = 0;\n    List<String> result = new ArrayList<>();\n    for (String cmd : ops) {\n        if (cmd.equals("hasNext")) {\n            result.add(pos < values.size() ? "true" : "false");\n        } else {\n            result.add(String.valueOf(values.get(pos)));\n            pos += 1;\n        }\n    }\n    return result;\n}\n\nprivate void inorder(TreeNode node, List<Integer> values) {\n    if (node == null) {\n        return;\n    }\n    inorder(node.left, values);\n    values.add(node.val);\n    inorder(node.right, values);\n    return;\n}
+lc=173
+slug=binary-search-tree-iterator
+difficulty=2
+case=7 3 15 null null 9 20|next next hasNext next hasNext next hasNext next hasNext => [3, 7, true, 9, true, 15, true, 20, false]
+case=[]|hasNext => [false]
+case=3|hasNext next hasNext => [true, 3, false]
+case=4 2 6 1 3 5 7|next next next hasNext => [1, 2, 3, true]
+case=5 2 null 1|hasNext hasNext next next next hasNext => [true, true, 1, 2, 5, false]
+case=1|[] => []
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); String[] ops = in.words(); List<Solution.TreeNode> todo = new ArrayList<>(); Solution.TreeNode scan = root; List<Integer> ordered = new ArrayList<>(); while (scan != null || todo.size() > 0) {     while (scan != null) {         todo.add(scan);         scan = scan.left;     }     scan = todo.getLast();     todo.removeLast();     in.check(ordered.size() == 0 || ordered.getLast() < scan.val, "请输入中序严格递增的二叉搜索树。");     ordered.add(scan.val);     scan = scan.right; } in.check(ops.length <= 72, "指令数不能超过 72。"); int usedIn = 0; for (String cmdIn : ops) {     in.check(cmdIn.equals("next") || cmdIn.equals("hasNext"), "支持 next 与 hasNext。");     if (cmdIn.equals("next")) {         usedIn += 1;         in.check(usedIn <= ordered.size(), "next 之前应有可用节点。");     } } return s.iterate(root, ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<String> iterate(TreeNode root, String[] ops) { // 预先中序展开再用游标读取。先完整递归遍历一次，把节点值按中序写入列表。维护下次要读取的下标，next 读值并推进，hasNext 只比较下标与列表长度。
+        //< __view.begin("").node("root", root).lane("ops", STACK, ops).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "预先中序展开再用游标读取。先完整递归遍历一次，把节点值按中序写入列表。维护下次要读取的下标，next 读值并推进，hasNext 只比较下标与列表长度。");
+        List<Integer> values = new ArrayList<>(); // 建立空的 values，按加入顺序保存元素。
+        //> __view.begin("values").node("root", root).lane("ops", STACK, ops).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空的 values，按加入顺序保存元素。");
+        //< __view.begin("").node("root", root).lane("ops", STACK, ops).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 inorder 完成这一部分工作，返回后继续执行。");
+        inorder(root, values); // 调用 inorder 完成这一部分工作，返回后继续执行。
+        int pos = 0; // 令 pos 从 0 开始，准备处理第一个位置。
+        //> __view.begin("pos").node("root", root).lane("ops", STACK, ops, "pos", pos).lane("values", ARRAY, values).scalar("pos", pos).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "令 pos 从 0 开始，准备处理第一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+        List<String> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").node("root", root).lane("ops", STACK, ops, "pos", pos).lane("values", ARRAY, values).scalar("pos", pos).lane("result", RESULT, result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (String cmd : ops) { // 依次读取 ops 中的元素，当前元素记为 cmd。
+        //> __view.begin("").node("root", root).lane("ops", STACK, ops, "pos", pos).lane("values", ARRAY, values).scalar("pos", pos).lane("result", RESULT, result).lane("cmd", STRING, cmd).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "依次读取 ops 中的元素，当前元素记为 cmd。" + "  " + "cmd = " + TraceBuilder.print(cmd));
+            //< __view.begin("").node("root", root).lane("ops", STACK, ops, "pos", pos).lane("values", ARRAY, values).scalar("pos", pos).lane("result", RESULT, result).lane("cmd", STRING, cmd).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", cmd.equals("hasNext"), "判断 cmd 等于 “hasNext” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 cmd 等于 “hasNext” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("hasNext")));
+            if (cmd.equals("hasNext")) { // 判断 cmd 等于 “hasNext” 是否成立，决定是否进入这个分支。
+                result.add(pos < values.size() ? "true" : "false"); // 把当前项追加到 result 的末尾。
+                //> __view.begin("result").node("root", root).lane("ops", STACK, ops, "pos", pos).lane("values", ARRAY, values).scalar("pos", pos).lane("result", RESULT, result).lane("cmd", STRING, cmd).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "把当前项追加到 result 的末尾。");
+            } else { // 条件不成立，处理另一种情况。
+                result.add(String.valueOf(values.get(pos))); // 将 values[pos] 的文本形式追加到结果 result 的末尾。
+                //> __view.begin("result").node("root", root).lane("ops", STACK, ops, "pos", pos).lane("values", ARRAY, values, "pos", pos).scalar("pos", pos).lane("result", RESULT, result).lane("cmd", STRING, cmd).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "将 values[pos] 的文本形式追加到结果 result 的末尾。");
+                pos += 1; // 将 pos 向后移动一位，检查下一个位置。
+                //> __view.begin("pos").node("root", root).lane("ops", STACK, ops, "pos", pos).lane("values", ARRAY, values).scalar("pos", pos).lane("result", RESULT, result).lane("cmd", STRING, cmd).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "将 pos 向后移动一位，检查下一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+            }
+        }
+        //< __view.begin("").node("root", root).lane("ops", STACK, ops, "pos", pos).lane("values", ARRAY, values).scalar("pos", pos).lane("result", RESULT, result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }
+
+    private void inorder(TreeNode node, List<Integer> values) { // 调用 inorder，这一层使用独立的参数 node, values。
+        //< t.enter("inorder", String.valueOf(node)); __view.begin("").node("node", node).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 inorder 对应的子问题。"); __view.begin("").node("node", node).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则结束这次调用。").step(COMPARE, "若 node 为空，则结束这次调用。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则结束这次调用。
+            //< __view.begin("").node("node", node).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "node 为空，结束这一分支，回到调用处。");
+            return; // node 为空，结束这一分支，回到调用处。
+        }
+        //< __view.begin("").node("node", node).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 inorder 完成这一部分工作，返回后继续执行。");
+        inorder(node.left, values); // 调用 inorder 完成这一部分工作，返回后继续执行。
+        values.add(node.val); // 将 node 的值压入 values。
+        //> __view.begin("values").node("node", node).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "将 node 的值压入 values。");
+        //< __view.begin("").node("node", node).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 inorder 完成这一部分工作，返回后继续执行。");
+        inorder(node.right, values); // 调用 inorder 完成这一部分工作，返回后继续执行。
+        //< __view.begin("").node("node", node).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

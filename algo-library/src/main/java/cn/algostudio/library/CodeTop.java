@@ -5,7 +5,10 @@ import java.util.*;
 
 /** Ranks and frequencies belong to problems. Each solver has its own source, examples and trace. */
 public final class CodeTop {
-    public static final String DATE = "2026-12-28";
+    public static final String DATE = "2026-12-29";
+    public static final int FIRST = 100;
+    public static final int MIDDLE = 300;
+    public static final int LIMIT = 500;
     public record Method(String id, String name) {
         public Lesson lesson() { return Catalog.get(id); }
     }
@@ -36,7 +39,7 @@ public final class CodeTop {
                     + category + " · 最优解 · " + method() + (preferred(id) ? "" : "\n当前解法 · " + nameOf(id));
         }
         public String keywords() {
-            return "CodeTop " + rank + " " + key + " " + title + " " + sourceTitle + " " + category + " "
+            return "CodeTop " + rank + " " + key + " " + key.replace(" ", "") + " " + title + " " + sourceTitle + " " + category + " "
                     + frequency + "次 " + methods.stream().map(m->m.name()+" "+m.id()).reduce("",(a,b)->a+" "+b)
                     + (originalId.equals("kth-from-end") ? " 剑指Offer22 Offer22 LCR 140 LCR140 训练计划 II" : "");
         }
@@ -44,6 +47,13 @@ public final class CodeTop {
     private record Index(List<Entry> entries, Map<String,Entry> bySolver) {}
     private static final Index INDEX = load();
     public static List<Entry> all() { return INDEX.entries(); }
+    public static List<Entry> top100() { return all().subList(0, FIRST); }
+    public static List<Entry> top300() { return all().subList(0, MIDDLE); }
+    public static List<Entry> top500() { return all(); }
+    /** Rank is 1-based and always refers to the full snapshot, regardless of a sidebar filter. */
+    public static Optional<Entry> atRank(int rank) {
+        return rank < 1 || rank > all().size() ? Optional.empty() : Optional.of(all().get(rank-1));
+    }
     /** A unique representative when counting or ordering problems. */
     public static Optional<Entry> forLesson(String id) { return forProblem(id).filter(e -> e.preferred(id)); }
     /** Includes all implementations, but never a related exercise that just shares a URL. */
@@ -62,7 +72,7 @@ public final class CodeTop {
         var bySolver = new LinkedHashMap<String,Entry>();
         var keys = new HashSet<String>();
         int last = Integer.MAX_VALUE;
-        for(String line : Catalog.read("codetop100.tsv").lines().toList()){
+        for(String line : List.of("codetop100.tsv","codetop101-300.tsv","codetop301-500.tsv").stream().flatMap(name->Catalog.read(name).lines()).toList()){
             if(line.isBlank())continue;
             String[] f = line.split("\\t",-1);
             if(f.length!=11 || !f[8].matches("[01]"))throw new IllegalStateException("CodeTop 课程资料不完整");
@@ -72,8 +82,9 @@ public final class CodeTop {
             var target = Problem.of(e.lesson());
             boolean correct = switch(e.key()){
                 case "补充题4" -> e.originalId().equals("quick") && target.number()==912;
-                case "剑指 Offer 22" -> target.code().equals("LCR 140");
-                default -> Integer.toString(target.number()).equals(e.key());
+                case "补充题5" -> e.originalId().equals("merge") && target.number()==912;
+                case "补充题6" -> e.originalId().equals("heap-sort") && target.number()==912;
+                default -> Problem.matches(e.key(),target);
             };
             if(rank!=all.size()+1 || !keys.add(e.key()) || !correct || e.difficulty()<1 || e.difficulty()>3
                     || e.frequency()<=0 || e.frequency()>last || e.title().isBlank() || e.sourceTitle().isBlank() || e.category().isBlank()
@@ -87,7 +98,7 @@ public final class CodeTop {
             }
             all.add(e);
         }
-        if(all.size()!=100 || methods.size()!=100)throw new IllegalStateException("CodeTop 题单数量有误");
+        if(all.size()!=LIMIT || methods.size()!=LIMIT)throw new IllegalStateException("CodeTop 题单数量有误");
         return new Index(List.copyOf(all),Map.copyOf(bySolver));
     }
 }

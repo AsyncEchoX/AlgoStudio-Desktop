@@ -19,9 +19,13 @@ parser.add_argument("--jdk", type=Path, default=Path(os.environ.get("JAVA_HOME",
 parser.add_argument("--jobs", type=int, default=2)
 parser.add_argument("--all-files", action="store_true",
                     help="Independently compile the Solution and template files too, without injecting an ACM adapter.")
+parser.add_argument("--reuse", type=Path,
+                    help="Use a trusted --all-files checkpoint for matching sources and samples only.")
 parser.add_argument("--work", type=Path, default=ROOT / "build")
 parser.add_argument("--report", type=Path, default=ROOT / "build/reports/exercise-check.tsv")
 args = parser.parse_args()
+if args.reuse and not args.all_files:
+    parser.error("--reuse requires --all-files")
 jdk, cpp = args.jdk.resolve(), args.cpp.resolve()
 if os.name == "nt" and not str(cpp).isascii():
     import _winapi
@@ -101,7 +105,34 @@ start = time.monotonic()
 courses = sorted(p for p in (target / "AlgoStudio-Exercises").iterdir() if p.is_dir())
 if not courses:
     raise ValueError("No lessons found")
+# Only reuse a completed course when all nine programs and all examples match.
+# Never treat notes, the ZIP timestamp or a lesson ID alone as evidence.
 rows, failed = [], []
+if args.reuse:
+    with args.reuse.open(encoding="utf-8-sig", newline="") as f:
+        checkpoint = list(csv.DictReader(f, delimiter="\t"))
+    prior = {item["lesson"]: item for item in checkpoint}
+    if not prior or len(prior) != len(checkpoint):
+        raise ValueError("Expected a nonempty checkpoint with unique lesson IDs")
+    pending = []
+    for folder in courses:
+        record = prior.get(folder.name)
+        if record is None:
+            pending.append(folder)
+            continue
+        files = {p.relative_to(folder).as_posix(): p for d in ("cpp", "java", "python", "cases")
+                 for p in (folder / d).rglob("*") if p.is_file()}
+        digest = hashlib.sha256()
+        for name, path in sorted(files.items()):
+            digest.update(name.encode() + b"\0" + hashlib.sha256(path.read_bytes()).digest())
+        count = sum(name.endswith(".in") for name in files)
+        if (digest.hexdigest() != record["files_sha256"] or count < 3
+                or len(files) != 9 + 2 * count or str(count) != record["cases"]):
+            pending.append(folder)
+        else:
+            rows.append((folder.name, count) + ("PASS",) * 9)
+    print("Reused", len(rows), "unchanged courses from checkpoint. To run:", len(pending), flush=True)
+    courses = pending
 with ThreadPoolExecutor(max_workers=min(6,max(1,args.jobs))) as pool:
     jobs = {pool.submit(check, path):path.name for path in courses}
     for number, job in enumerate(as_completed(jobs), 1):

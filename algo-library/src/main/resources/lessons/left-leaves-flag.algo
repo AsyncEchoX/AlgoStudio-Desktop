@@ -1,0 +1,61 @@
+name=左叶子之和 · 递归传入是否为左孩子
+topics=二叉树
+scene=对默认样例先圈出 9、15 和 7 三个叶子，再沿递归参数判断哪两个会计入结果 24。
+format=一行输入层序树，缺失孩子写 null，空树写 []。返回所有符合条件的节点值之和。
+pre=节点 15 即使比父节点小，也不能单凭大小判断它是不是左孩子。递归进入左分支时记下方向，到叶子位置再决定是否计入。
+idea=从根出发，把当前节点是否通过左边到达作为参数。在叶子处仅当标记为真才返回自身值。内部节点分别得到左右子树的贡献，再相加返回。
+proof=每个非根节点都有唯一的父节点，所以递归参数恰好记录它相对于父节点的位置。叶子条件与左侧标记同时满足时才贡献数值，左右子树中的叶子互不重复。
+vars=isLeft 表明当前 node 是否从父节点左侧到达，遇到叶子后据此决定是否计入结果，left 与 right 汇总两侧贡献。
+invariant=每个非根节点都有唯一的父节点，所以递归参数恰好记录它相对于父节点的位置。
+time=O(n)。每个节点恰好访问一次。
+space=O(h)。递归栈的深度等于树高。
+boundary=层序表示不超过 63 个位置。节点值是有符号 32 位整数，使用更宽的累加值保存可能超过单个节点范围的和。
+mistakes=根没有父节点，初始标记应设为假。进入右子树后仍要继续向下遍历，那里也可能含有左叶子。
+pitch=我在递归时把到达节点的方向带下去，只有到达没有孩子的左分支节点才返回它的值。根没有父节点，单独成树也不会误计。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic long sumOfLeftLeaves(TreeNode root) {\n    long result = visit(root, false);\n    return result;\n}\n\nprivate long visit(TreeNode node, boolean isLeft) {\n    if (node == null) {\n        return 0L;\n    }\n    if (node.left == null && node.right == null) {\n        return isLeft ? node.val : 0L;\n    }\n    long left = visit(node.left, true);\n    long right = visit(node.right, false);\n    return left + right;\n}
+lc=404
+slug=sum-of-left-leaves
+difficulty=1
+case=3 9 20 null null 15 7 => 24
+case=1 => 0
+case=[] => 0
+case=2 null 4 => 0
+case=1 -2 3 => -2
+case=1 2 3 4 5 6 7 => 10
+case=2 8 null null 3 => 0
+case=1 2147483647 2 null null 2147483647 => 4294967294
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); return s.sumOfLeftLeaves(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public long sumOfLeftLeaves(TreeNode root) { // 递归传入是否为左孩子。从根出发，把当前节点是否通过左边到达作为参数。在叶子处仅当标记为真才返回自身值。内部节点分别得到左右子树的贡献，再相加返回。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "递归传入是否为左孩子。从根出发，把当前节点是否通过左边到达作为参数。在叶子处仅当标记为真才返回自身值。内部节点分别得到左右子树的贡献，再相加返回。");
+        long result = visit(root, false); // 根节点没有父节点，传入假，防止只有根节点时把它算成左叶子。
+        //> __view.begin("result").node("root", root).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "根节点没有父节点，传入假，防止只有根节点时把它算成左叶子。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").node("root", root).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "每个符合条件的叶子恰好贡献一次，返回整棵树的和。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 每个符合条件的叶子恰好贡献一次，返回整棵树的和。
+    }
+
+    private long visit(TreeNode node, boolean isLeft) { // isLeft 记录到达当前节点时，走的是父节点的左边还是右边。
+        //< t.enter("visit", String.valueOf(node) + ", " + String.valueOf(isLeft)); __view.begin("").node("node", node).scalar("isLeft", isLeft).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 visit 对应的子问题。"); __view.begin("").node("node", node).scalar("isLeft", isLeft).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "递归可能走到空孩子，先检查引用再读取子节点。").step(COMPARE, "递归可能走到空孩子，先检查引用再读取子节点。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 递归可能走到空孩子，先检查引用再读取子节点。
+            //< __view.begin("").node("node", node).scalar("isLeft", isLeft).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(0L).step(RETURN_FUNCTION, "空树没有左叶子，对总和的贡献为 0。" + "  " + "返回值 = " + TraceBuilder.print(0L));
+            return 0L; // 空树没有左叶子，对总和的贡献为 0。
+        }
+        //< __view.begin("").node("node", node).scalar("isLeft", isLeft).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.left == null && node.right == null, "只有左右孩子都为空才是叶子，内部节点即使位于左侧也不计入。").step(COMPARE, "只有左右孩子都为空才是叶子，内部节点即使位于左侧也不计入。" + "  " + "条件 = " + TraceBuilder.print(node.left == null && node.right == null));
+        if (node.left == null && node.right == null) { // 只有左右孩子都为空才是叶子，内部节点即使位于左侧也不计入。
+            //< __view.begin("").node("node", node).scalar("isLeft", isLeft).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(isLeft ? node.val : 0L).step(RETURN_FUNCTION, "已确认是叶子。只有从父节点左边到达，才把节点值计入总和。" + "  " + "返回值 = " + TraceBuilder.print(isLeft ? node.val : 0L));
+            return isLeft ? node.val : 0L; // 已确认是叶子。只有从父节点左边到达，才把节点值计入总和。
+        }
+        long left = visit(node.left, true); // 进入左子树，把 isLeft 设为真。下一层会继续判断它是不是叶子。
+        //> __view.begin("left").node("node", node).scalar("isLeft", isLeft).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "进入左子树，把 isLeft 设为真。下一层会继续判断它是不是叶子。" + "  " + "left = " + TraceBuilder.print(left));
+        long right = visit(node.right, false); // 右孩子本身不能贡献，但它的子树里仍可能存在左叶子。
+        //> __view.begin("right").node("node", node).scalar("isLeft", isLeft).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "右孩子本身不能贡献，但它的子树里仍可能存在左叶子。" + "  " + "right = " + TraceBuilder.print(right));
+        //< __view.begin("").node("node", node).scalar("isLeft", isLeft).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(left + right).step(RETURN_FUNCTION, "两棵子树没有重叠，把各自的左叶子之和相加。" + "  " + "返回值 = " + TraceBuilder.print(left + right));
+        return left + right; // 两棵子树没有重叠，把各自的左叶子之和相加。
+    }

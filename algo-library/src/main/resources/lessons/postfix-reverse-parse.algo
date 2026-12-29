@@ -1,0 +1,70 @@
+name=逆波兰表达式求值 · 逆向递归解析表达式树
+topics=栈队列与堆
+scene=从表达式最末尾的运算符开始，找出它的右子表达式会消耗哪些词元。
+format=一行输入用空格分隔的整数与 + - * / 操作符。输出最终的 32 位整数结果。
+pre=后缀表达式最后的运算符是表达式树的根。倒着读时先确定右子表达式的值，再去解析左子表达式。
+idea=从最后一个词元逆向读取。整数直接返回，运算符则递归求出右子表达式和左子表达式，再返回两者的运算结果。
+proof=后缀表达式的最后一项是根运算符，右子树的后缀紧靠它之前。共用一个游标可确保多个递归调用各自消费完整且不重叠的片段。
+vars=cursor 从表达式末尾向前移动，token 决定立即返回数值还是先求右子式 b 再求左子式 a。
+invariant=后缀表达式的最后一项是根运算符，右子树的后缀紧靠它之前。
+time=O(n)。每个词元只消费一次。
+space=O(h)。h 为表达式树高度。
+boundary=1 到 63 个词元，输入与每个中间结果均在有符号 32 位范围内，除数非零，负数除法向零截断。
+mistakes=倒序读取时必须先求右操作数。游标需要在所有子调用之间共享，不能每一层都重新从末尾开始。
+pitch=逆波兰式的最后一项决定表达式树的根。倒着读取时先遇到右子树，递归消费完它，再算左子树，就能还原运算顺序。
+template=public int evalRPN(String[] tokens) {\n    int[] cursor = new int[]{tokens.length - 1};\n    int result = readValue(tokens, cursor);\n    return result;\n}\n\nprivate int readValue(String[] tokens, int[] cursor) {\n    String token = tokens[cursor[0]];\n    cursor[0] -= 1;\n    if (!token.equals("+") && !token.equals("-") && !token.equals("*") && !token.equals("/")) {\n        return Integer.parseInt(token);\n    }\n    int b = readValue(tokens, cursor);\n    int a = readValue(tokens, cursor);\n    if (token.equals("+")) {\n        return a + b;\n    }\n    if (token.equals("-")) {\n        return a - b;\n    }\n    if (token.equals("*")) {\n        return a * b;\n    }\n    return a / b;\n}
+lc=150
+slug=evaluate-reverse-polish-notation
+difficulty=2
+case=2 1 + 3 * => 9
+case=4 13 5 / + => 6
+case=10 6 9 3 + -11 * / * 17 + 5 + => 22
+case=-7 3 / => -2
+case=2 5 - => -3
+case=0 => 0
+run=String[] tokens = in.words(); in.check(1 <= tokens.length && tokens.length <= 63, "表达式应为 1 至 63 个词元。"); List<Long> numsIn = new ArrayList<>(); for (String tokenIn : tokens) {     if (tokenIn.equals("+") || tokenIn.equals("-") || tokenIn.equals("*") || tokenIn.equals("/")) {         in.check(numsIn.size() >= 2, "操作符前缺少操作数。");         long rightIn = numsIn.getLast();         numsIn.removeLast();         long leftIn = numsIn.getLast();         numsIn.removeLast();         long resultIn = leftIn + rightIn;         if (tokenIn.equals("-")) {             resultIn = leftIn - rightIn;         }         if (tokenIn.equals("*")) {             resultIn = leftIn * rightIn;         }         if (tokenIn.equals("/")) {             in.check(rightIn != 0, "除数不能为零。");             resultIn = leftIn / rightIn;         }         in.check(-2147483648L <= resultIn && resultIn <= 2147483647, "中间值超出 32 位整数范围。");         numsIn.add(resultIn);     } else {         long valueIn = Long.parseLong(tokenIn);         in.check(-2147483648L <= valueIn && valueIn <= 2147483647, "操作数超出 32 位整数范围。");         numsIn.add(valueIn);     } } in.check(numsIn.size() == 1, "结束时应恰好剩一个结果。"); return s.evalRPN(tokens);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int evalRPN(String[] tokens) { // 逆向递归解析表达式树。从最后一个词元逆向读取。整数直接返回，运算符则递归求出右子表达式和左子表达式，再返回两者的运算结果。
+        //< __view.begin("").lane("tokens", ARRAY, tokens).show().quiz("开始时 tokens 的长度是多少？", tokens.length, "先从输入确认 tokens 的范围，首个下标为 0。").step(START, "逆向递归解析表达式树。从最后一个词元逆向读取。整数直接返回，运算符则递归求出右子表达式和左子表达式，再返回两者的运算结果。");
+        int[] cursor = new int[]{tokens.length - 1}; // 用 [tokens 的长度-1] 作为 cursor 的初始内容。
+        //> __view.begin("cursor").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor).show().step(UPDATE_VARIABLE, "用 [tokens 的长度-1] 作为 cursor 的初始内容。");
+        int result = readValue(tokens, cursor); // 调用 readValue，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor).scalar("result", result).show().step(UPDATE_VARIABLE, "调用 readValue，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor).scalar("result", result).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }
+
+    private int readValue(String[] tokens, int[] cursor) { // 调用 readValue，这一层使用独立的参数 tokens, cursor。
+        //< t.tree().enter("readValue", "readValue"); __view.begin("").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor).show().step(ENTER_FUNCTION, "处理 readValue 对应的子问题。");
+        String token = tokens[cursor[0]]; // 读取 tokens[cursor[0]]，把这个位置的值保存到 token。
+        //> __view.begin("token").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor, "0", 0).lane("token", STRING, token).show().step(UPDATE_VARIABLE, "读取 tokens[cursor[0]]，把这个位置的值保存到 token。" + "  " + "token = " + TraceBuilder.print(token));
+        cursor[0] -= 1; // 把 cursor[0] 的计数减 1。
+        //> __view.begin("cursor").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor, "0", 0).lane("token", STRING, token).show().quiz("这一步 cursor[0] 会变成多少？", cursor[0], "把 cursor[0] 的计数减 1。").step(WRITE, "把 cursor[0] 的计数减 1。" + "  " + "cursor[0] = " + TraceBuilder.print(cursor[0]));
+        //< __view.begin("").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor).lane("token", STRING, token).show().quiz("当前条件成立吗？（是/否）", !token.equals("+") && !token.equals("-") && !token.equals("*") && !token.equals("/"), "条件成立时，返回 token 的数值。").step(COMPARE, "条件成立时，返回 token 的数值。" + "  " + "条件 = " + TraceBuilder.print(!token.equals("+") && !token.equals("-") && !token.equals("*") && !token.equals("/")));
+        if (!token.equals("+") && !token.equals("-") && !token.equals("*") && !token.equals("/")) { // 条件成立时，返回 token 的数值。
+            //< __view.begin("").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor).lane("token", STRING, token).show().leave(Integer.parseInt(token)).step(RETURN_FUNCTION, "本次调用的结果是 token 的数值，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(Integer.parseInt(token)));
+            return Integer.parseInt(token); // 本次调用的结果是 token 的数值，将它交给调用方。
+        }
+        int b = readValue(tokens, cursor); // 调用 readValue，把本次返回值存到 b，供后面的步骤使用。
+        //> __view.begin("b").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor).lane("token", STRING, token).scalar("b", b).show().step(UPDATE_VARIABLE, "调用 readValue，把本次返回值存到 b，供后面的步骤使用。" + "  " + "b = " + TraceBuilder.print(b));
+        int a = readValue(tokens, cursor); // 调用 readValue，把本次返回值存到 a，供后面的步骤使用。
+        //> __view.begin("a").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().step(UPDATE_VARIABLE, "调用 readValue，把本次返回值存到 a，供后面的步骤使用。" + "  " + "a = " + TraceBuilder.print(a));
+        //< __view.begin("").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().quiz("当前条件成立吗？（是/否）", token.equals("+"), "若 token 等于 “+”，则返回 a+b。").step(COMPARE, "若 token 等于 “+”，则返回 a+b。" + "  " + "条件 = " + TraceBuilder.print(token.equals("+")));
+        if (token.equals("+")) { // 若 token 等于 “+”，则返回 a+b。
+            //< __view.begin("").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().leave(a + b).step(RETURN_FUNCTION, "计算 a+b，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(a + b));
+            return a + b; // 计算 a+b，将合并后的值返回给调用方。
+        }
+        //< __view.begin("").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().quiz("当前条件成立吗？（是/否）", token.equals("-"), "若 token 等于 “-”，则返回 a-b。").step(COMPARE, "若 token 等于 “-”，则返回 a-b。" + "  " + "条件 = " + TraceBuilder.print(token.equals("-")));
+        if (token.equals("-")) { // 若 token 等于 “-”，则返回 a-b。
+            //< __view.begin("").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().leave(a - b).step(RETURN_FUNCTION, "计算 a-b，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(a - b));
+            return a - b; // 计算 a-b，将合并后的值返回给调用方。
+        }
+        //< __view.begin("").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().quiz("当前条件成立吗？（是/否）", token.equals("*"), "若 token 等于 “*”，则返回 a×b。").step(COMPARE, "若 token 等于 “*”，则返回 a×b。" + "  " + "条件 = " + TraceBuilder.print(token.equals("*")));
+        if (token.equals("*")) { // 若 token 等于 “*”，则返回 a×b。
+            //< __view.begin("").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().leave(a * b).step(RETURN_FUNCTION, "计算 a×b，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(a * b));
+            return a * b; // 计算 a×b，将合并后的值返回给调用方。
+        }
+        //< __view.begin("").lane("tokens", ARRAY, tokens).lane("cursor", ARRAY, cursor).lane("token", STRING, token).scalar("b", b).scalar("a", a).show().leave(a / b).step(RETURN_FUNCTION, "本次调用的结果是 a÷b 的数值，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(a / b));
+        return a / b; // 本次调用的结果是 a÷b 的数值，将它交给调用方。
+    }

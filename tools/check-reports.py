@@ -1,0 +1,287 @@
+"""Cross-check the offline highlighter evidence using Python 3.11+ and no dependencies.
+
+This replays *records* only. It does not execute the app, lesson sources or the
+debuggers. Use tools/continuity.ps1 and tools/native-audit to make fresh records.
+"""
+import argparse
+import hashlib
+import csv
+import io
+import itertools
+import zipfile
+from collections import Counter
+from pathlib import Path
+
+PROJECT = Path(__file__).resolve().parents[1]
+REPORTS = PROJECT / "docs/reports"
+RESOURCES = PROJECT / "algo-library/src/main/resources"
+LANGUAGES = ("Java", "C++", "Python")
+TRACES = ("java", "cpp", "python")
+LINES = ("java-lines", "native-lines", "python-lines")
+HITS = ("jdi_hits", "gdb_hits", "cpython_hits")
+
+
+def require(condition, context):
+    if not condition:
+        raise ValueError(f"Inconsistent records: {context}")
+
+
+def key(row):
+    return row["lesson"], int(row["sample"])
+
+
+def report(name):
+    with (REPORTS / f"{name}.tsv").open(encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f, delimiter="\t"):
+            require(row.get("status", "PASS") == "PASS", (name, row.get("lesson")))
+            yield row
+
+
+def raw(z, name):
+    with z.open(name + ".tsv") as data, io.TextIOWrapper(data, encoding="utf-8", newline="") as f:
+        yield from csv.DictReader(f, delimiter="\t")
+
+
+def load_steps(z):
+    samples = {}
+    for item, records in itertools.groupby(raw(z, "expected"), key):
+        require(item not in samples, item)
+        rows = list(records)
+        require(rows[0]["op"] == "START" and rows[-1]["op"] == "OUTPUT", item)
+        require(all(i == int(row["step"]) for i, row in enumerate(rows, 1)), item)
+        lines = tuple([int(row[f"{lang}_line"]) for row in rows] for lang in TRACES)
+        require(all(min(stream) > 0 for stream in lines), item)
+        samples[item] = lines
+    require(samples, "empty trace")
+    return samples
+
+
+def execution(z, samples, language):
+    # Several consecutive explanatory events can describe the same source line.
+    # Each new run must match a later real stop, even when revisiting a line.
+    total = [0, 0, 0]
+    observed = set()
+    summary = {key(r): r for r in report(LINES[language])}
+    require(summary.keys() == samples.keys(), LINES[language])
+    for item, records in itertools.groupby(raw(z, TRACES[language]), key):
+        require(item in samples and item not in observed, item)
+        observed.add(item)
+        lines = samples[item][language]
+        groups = [n for n, _ in itertools.groupby(lines)]
+        target = hits = 0
+        for record in records:
+            hits += 1
+            if target < len(groups) and groups[target] == int(record["source_line"]):
+                target += 1
+        require(target == len(groups), (LANGUAGES[language], item, target))
+        row = summary[item]
+        require(not row["exceptions"], item)
+        for name, result in (("events", len(lines)), ("highlighted_lines", len(set(lines))),
+                             ("observed_lines", len(set(lines))), ("line_groups", len(groups)),
+                             ("ordered_matches", target), (HITS[language], hits)):
+            require(int(row[name]) == result, (item, name))
+        total[0] += len(lines)
+        total[1] += target
+        total[2] += hits
+    require(observed == samples.keys(), TRACES[language])
+    print(LANGUAGES[language], len(observed), "cases,", total[0], "steps,", total[1], "ordered groups,", total[2], "hits")
+
+
+def step_view(samples):
+    checked = set()
+    for row in report("sample-steps"):
+        item = key(row)
+        name = row["language"]
+        lines = samples[item][LANGUAGES.index(name)]
+        require((item, name) not in checked, (item, name))
+        require(lines == list(map(int, row["lines"].split(","))), (item, name, "highlight"))
+        require(int(row["steps"]) == len(lines) and int(row["reopened_step"]) == len(lines)//2+1, item)
+        checked.add((item, name))
+    require(len(checked) == len(samples)*3, "sample-steps coverage")
+    print(len(checked), "complete UI samples")
+
+
+def replay(samples, ranked, all_ids):
+    for name, ids in (("codetop-playback", ranked), ("other-playback", all_ids - ranked)):
+        checked = set()
+        events = 0
+        for row in report(name):
+            course, lang = row["lesson"], row["language"]
+            require(course in ids and (course, lang) not in checked, (course, lang))
+            lines = samples[course, 1][LANGUAGES.index(lang)]
+            changes = [abs(x - y) for x, y in itertools.pairwise(lines)]
+            require(int(row["visible_events"]) == len(lines), (course, lang, "steps"))
+            require(int(row["same_line"]) == changes.count(0), (course, lang, "repeated line"))
+            require(int(row["line_jumps_gt3"]) == sum(d > 3 for d in changes), (course, lang, "jumps"))
+            require(int(row["extra_layout_pulses"]) == 0 and int(row["seeks"]) == 9, (course, lang))
+            checked.add((course, lang))
+            events += len(lines)
+        require(len(checked) == len(ids)*3, name)
+        print(name, len(checked), "playbacks,", events, "steps")
+
+
+def switches(samples, all_ids):
+    for name in ("language-switches", "language-switches-d3d"):
+        checked = set()
+        for row in report(name):
+            course = row["lesson"]
+            a, b = row["from"], row["to"]
+            position = int(row["step"]) - 1
+            require(a != b and (course, a, b) not in checked, (course, a, b))
+            for lang, field in ((a, "from_line"), (b, "to_line")):
+                lines = samples[course, 1][LANGUAGES.index(lang)]
+                require(len(lines) == int(row["total"]) and 0 <= position < len(lines), (name, course, position))
+                require(lines[position] == int(row[field]), (name, course, position, field))
+            require(row["visible_first_layout"] == "true", (course, a, b))
+            checked.add((course, a, b))
+        require(len(checked) == len(all_ids)*6, name)
+        print(name, len(checked), "language transitions")
+
+
+def motion(samples):
+    # Studio timings are JavaFX callback intervals, not monitor or video frame rates.
+    langs = set(LANGUAGES)
+    speeds = {.25, .5, .75, 1., 1.5, 2., 4., 8.}
+    themes = {"黑色", "白色", "米色"}
+    for suffix in ("", "-d3d"):
+        replayed = set()
+        for r in report("continuity" + suffix):
+            replayed.add((r["language"], float(r["speed"])))
+            require(int(r["extra_layout_pulses"]) == 0 and int(r["seeks"]) == 9, r)
+        require(replayed == set(itertools.product(langs, speeds)), ("speeds", suffix))
+        retargets = set()
+        for r in report("rapid-steps" + suffix):
+            point = r["language"], r["theme"]
+            require(point not in retargets, point)
+            retargets.add(point)
+            require(all(int(r[k]) > 0 for k in ("moves", "retargeted", "copies", "landings")), point)
+            require(float(r["max_start_offset"]) <= 1, point)
+        require(retargets == set(itertools.product(langs, themes)), ("retarget", suffix))
+        slides = set()
+        for r in report("execution-slides" + suffix):
+            speed = float(r["speed"])
+            key = r["language"], r["theme"], r["kind"], speed
+            require(key not in slides and int(r["intermediate_positions"]) >= 2, key)
+            if speed == .75:
+                require(r["pixel_check"] == "true", key)
+            slides.add(key)
+        actions = set(itertools.product(("adjacent", "reverse"), speeds))
+        actions.update((k, .75) for k in ("wrap", "unwrap", "forward-page", "back-page", "edge-bottom", "edge-top"))
+        require(slides == {(l, t, k, s) for l in langs for t in themes for k, s in actions}, ("slides", suffix))
+        changes = Counter()
+        for r in report("speed-changes" + suffix):
+            lang, i = r["language"], int(r["step"]) - 1
+            changes[lang] += 1
+            require(i == changes[lang] and float(r["speed"]) in speeds, ("rate", lang, i))
+            require(samples[r["lesson"], 1][LANGUAGES.index(lang)][i] == int(r["line"]), ("rate", lang, i))
+        require(changes == {language: 12 for language in langs}, changes)
+    study = Counter()
+    for r in report("study-speed"):
+        k, lang, i = r["lesson"], r["language"], int(r["step"]) - 1
+        lines = samples[k, 1][LANGUAGES.index(lang)]
+        study[k, lang] += 1
+        require(i == study[k, lang] and float(r["speed"]) == .75, (k, lang, i))
+        require([int(r["from_line"]), int(r["line"])] == lines[i-1:i+1], (k, lang, i))
+        if lines[i] != lines[i-1]:
+            require(int(r["intermediate_positions"]) >= 2, (k, lang, i, "slide"))
+    require(len(study) == 36 and len({k for k, _ in study}) == 12, "study coverage")
+    for (k, lang), count in study.items():
+        require(count + 1 == len(samples[k, 1][LANGUAGES.index(lang)]), (k, lang))
+    print("Both graphics modes, all speeds, slides, rapid input and", study.total(), "study transitions")
+
+
+def exercise_files(filename, lessons):
+    """Match the exported teaching files against the exact bytes covered by the local regression."""
+    def sha(data):
+        return hashlib.sha256(data).hexdigest()
+
+    with zipfile.ZipFile(REPORTS / "incremental-audit.zip") as history:
+        sources = list(raw(history, "sources"))
+        delta = {r["file"]: r for r in raw(history, "standalone-delta")}
+        for name in ("java-boundaries", "cpp-boundaries", "python-boundaries", "python-unranked",
+                     "cpp-parity-delta", "python-parity-delta"):
+            checks = list(raw(history, name))
+            require(checks and all(r["status"] == "PASS" for r in checks), name)
+    totals = {}
+    for language, report_name, column in zip(TRACES, LINES, HITS):
+        hits = Counter()
+        for r in report(report_name):
+            hits[r["lesson"]] += int(r[column])
+        totals[language] = hits
+    seen, checked_delta = set(), set()
+    with zipfile.ZipFile(filename) as z:
+        require(len(z.namelist()) == len(set(z.namelist())), "duplicate ZIP paths")
+        expected = {"AlgoStudio-Exercises/README.md"}
+        for r in sources:
+            course, lang = r["lesson"], r["language"]
+            key = course, lang
+            require(key not in seen and r["status"] == "PASS", key)
+            seen.add(key)
+            require(lessons[course] == int(r["samples"]), key)
+            require(totals[lang][course] == int(r["trace_hits"]), key)
+            parent = "AlgoStudio-Exercises/" + course + "/"
+            expected.add(parent + "README.md")
+            require(sha(z.read(parent + "README.md")) == r["handout_sha256"], key)
+            ext, entry = {"java": ("java", "Main"), "cpp": ("cpp", "main"), "python": ("py", "main")}[lang]
+            for part in ("solution", "acm", "template"):
+                base = entry if part == "acm" else "Solution"
+                path = f"{parent}{lang}/{part}/{base}.{ext}"
+                expected.add(path)
+                digest = sha(z.read(path))
+                require(digest == r[part + "_sha256"], path)
+                if part in r["standalone_delta"].split(","):
+                    changed = delta[path]
+                    require(changed["after_sha256"] == digest and changed["before_sha256"] != digest, path)
+                    require(int(changed["samples"]) == (lessons[course] if part == "acm" else 0), path)
+                    require(changed["status"] == "PASS", path)
+                    checked_delta.add(path)
+            cases = hashlib.sha256()
+            for i in range(1, lessons[course] + 1):
+                for ext in ("in", "out"):
+                    path = f"cases/{i:02d}.{ext}"
+                    expected.add(parent + path)
+                    cases.update(path.encode("ascii") + b"\0" + hashlib.sha256(z.read(parent + path)).digest())
+            require(cases.hexdigest() == r["cases_sha256"], key)
+        require(expected == set(z.namelist()), "exercise file list")
+    require(seen == set(itertools.product(lessons, TRACES)) and checked_delta == delta.keys(), "exercise coverage")
+    print(len(seen)*3, "source files,", len(lessons), "handouts, all inputs and outputs,", len(delta), "revised files")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--native-only", action="store_true",
+                       help="Only verify archived JDI, GDB and CPython events against teaching steps.")
+    scope.add_argument("--exercises", type=Path, help="Also match a specific AlgoStudio-Exercises.zip.")
+    args = parser.parse_args()
+    with zipfile.ZipFile(REPORTS / "native-events.zip") as z:
+        samples = load_steps(z)
+        for language in range(len(LANGUAGES)):
+            execution(z, samples, language)
+    if args.native_only:
+        print("PASS: archived debugger stops agree with teaching steps in all three languages.")
+        return
+    lesson_counts = Counter(k for k, _ in samples)
+    standalone = list(report("exercises"))
+    exercises = {r["lesson"]: int(r["cases"]) for r in standalone}
+    require(len(standalone) == len(exercises), "duplicate exercise")
+    for row in standalone:
+        results = [v for k, v in row.items() if k not in ("lesson", "cases")]
+        require(results == ["PASS"]*9, row["lesson"])
+    if args.exercises:
+        exercise_files(args.exercises, exercises)
+    require(lesson_counts == exercises, "exercise cases")
+    require(all((k, i) in samples for k, n in exercises.items() for i in range(1, n+1)), "example order")
+    table = (RESOURCES / "solutions.tsv").read_text(encoding="utf-8").splitlines()
+    ranked = {line.split("\t")[1] for line in table}
+    require(len(table) == len(ranked) and ranked <= exercises.keys(), "method list")
+    step_view(samples)
+    replay(samples, ranked, set(exercises))
+    switches(samples, set(exercises))
+    motion(samples)
+    print("PASS: debugger stops, teaching steps, visible lines, replay and language-switch reports agree.")
+
+
+if __name__ == "__main__":
+    main()
+

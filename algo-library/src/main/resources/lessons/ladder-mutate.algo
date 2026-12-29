@@ -1,0 +1,112 @@
+name=单词接龙 · 替换字符并双向搜索
+topics=图论,字符串
+scene=选择一个有多条中间路径的词典，观察两端搜索第一次通过一个合法单词相接的位置。
+format=起点、终点各一行。第三行以空格分隔词表，空表填 []。输出最短接龙中单词数量。
+pre=两个单词只差一位时相邻。分别从起点和终点改动一个字符，借助词典集合筛出允许进入的下一层。
+idea=用词典集合判断一次单字符改变是否合法。从两端交替选较小的一层逐位尝试字母，若遇到对侧已经访问的词就完成接龙。
+proof=广搜每次只把一端的最短距离增加一。对侧更早的层都已扩展过，第一次连通的位置必给出两侧距离之和再加一条边的最短路。
+vars=bank 限定可用单词，front 和 back 从两端推进，owner 区分访问来源，nxt 是替换一个字母后的候选。
+invariant=广搜每次只把一端的最短距离增加一。
+time=O(26·n·L²)。n 为单词数，L 为词长，含构造和查找字符串的成本。
+space=O(nL)。记录两端待扩展单词和归属。
+boundary=起点和终点不同，所有词长相同，为 1 至 6 个小写字母。词表最多 18 项，终点也必须在表中才有解。
+mistakes=序列长度比边数多一。终点不在词典时不能直接从它倒着搜索。
+pitch=我每次只改变一个字母，并用词典快速判断中间词是否合法。两端都按层推进，优先扩展较小的候选集，能减少不必要的试探。
+template=public int ladderLength(String start, String end, String[] words) {\n    Set<String> bank = new LinkedHashSet<>();\n    for (String word : words) {\n        bank.add(word);\n    }\n    if (!bank.contains(end)) {\n        return 0;\n    }\n    List<String> front = new ArrayList<>();\n    List<String> back = new ArrayList<>();\n    front.add(start);\n    back.add(end);\n    Map<String, Integer> owner = new LinkedHashMap<>();\n    owner.put(start, 0);\n    owner.put(end, 1);\n    int side = 0;\n    int moves = 1;\n    while (front.size() > 0 && back.size() > 0) {\n        if (front.size() > back.size()) {\n            List<String> tmp = front;\n            front = back;\n            back = tmp;\n            side = 1 - side;\n        }\n        List<String> upcoming = new ArrayList<>();\n        for (String src : front) {\n            for (int i = 0; i < src.length(); ++i) {\n                for (int letter = 0; letter < 26; ++letter) {\n                    char ch = (char) (letter + 97);\n                    if (src.charAt(i) == ch) {\n                        continue;\n                    }\n                    String nxt = src.substring(0, i) + String.valueOf(ch) + src.substring(i + 1, src.length());\n                    if (owner.containsKey(nxt) && owner.get(nxt) != side) {\n                        return moves + 1;\n                    }\n                    if (bank.contains(nxt) && !owner.containsKey(nxt)) {\n                        upcoming.add(nxt);\n                        owner.put(nxt, side);\n                    }\n                }\n            }\n        }\n        front = upcoming;\n        moves += 1;\n    }\n    return 0;\n}
+lc=127
+slug=word-ladder
+difficulty=3
+case=hit|cog|hot dot dog lot log cog => 5
+case=hit|cog|hot dot dog => 0
+case=a|c|a b c => 2
+case=ab|bc|bc => 0
+case=ab|ba|aa ba => 3
+case=a|b|[] => 0
+run=String start = in.line(); String end = in.line(); String[] words = in.words(); in.check(1 <= start.length() && start.length() <= 6, "start 长度应在 1 到 6 之间。"); for (char symbol : start.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(1 <= end.length() && end.length() <= 6, "end 长度应在 1 到 6 之间。"); for (char symbol : end.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(start.length() == end.length() && !start.equals(end), "起点终点应等长且不同。"); in.check(words.length <= 18, "最多 18 个候选词。"); for (String wIn : words) {     in.check(wIn.length() == start.length(), "词长必须与起点一致。");     for (char cIn : wIn.toCharArray()) {         in.check('a' <= cIn && cIn <= 'z', "仅支持小写字母。");     } } return s.ladderLength(start, end, words);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int ladderLength(String start, String end, String[] words) { // 替换字符并双向搜索。用词典集合判断一次单字符改变是否合法。从两端交替选较小的一层逐位尝试字母，若遇到对侧已经访问的词就完成接龙。
+        //< __view.begin("").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).show().quiz("开始时 start 的长度是多少？", start.length(), "先从输入确认 start 的范围，首个下标为 0。").step(START, "替换字符并双向搜索。用词典集合判断一次单字符改变是否合法。从两端交替选较小的一层逐位尝试字母，若遇到对侧已经访问的词就完成接龙。");
+        Set<String> bank = new LinkedHashSet<>(); // 准备 bank，保存已出现的不同值。
+        //> __view.begin("bank").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).show().step(UPDATE_VARIABLE, "准备 bank，保存已出现的不同值。");
+        for (String word : words) { // 依次读取 words 中的元素，当前元素记为 word。
+        //> __view.begin("").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("word", STRING, word).show().step(READ, "依次读取 words 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word));
+            bank.add(word); // 把 word 加入集合 bank，重复值只计一次。
+            //> __view.begin("bank").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("word", STRING, word).show().step(INSERT, "把 word 加入集合 bank，重复值只计一次。");
+        }
+        //< __view.begin("").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).show().quiz("当前条件成立吗？（是/否）", !bank.contains(end), "若 bank 中没有 end，则返回 0。").step(COMPARE, "若 bank 中没有 end，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(!bank.contains(end)));
+        if (!bank.contains(end)) { // 若 bank 中没有 end，则返回 0。
+            //< __view.begin("").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).show().step(RETURN_FUNCTION, "bank 中没有 end，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // bank 中没有 end，直接返回 0，不再执行后面的步骤。
+        }
+        List<String> front = new ArrayList<>(); // 建立空的 front，按加入顺序保存元素。
+        //> __view.begin("front").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).show().step(UPDATE_VARIABLE, "建立空的 front，按加入顺序保存元素。");
+        List<String> back = new ArrayList<>(); // 建立空的 back，按加入顺序保存元素。
+        //> __view.begin("back").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).show().step(UPDATE_VARIABLE, "建立空的 back，按加入顺序保存元素。");
+        front.add(start); // 把 start 追加到 front 的末尾。
+        //> __view.begin("front").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).show().step(WRITE, "把 start 追加到 front 的末尾。");
+        back.add(end); // 把 end 追加到 back 的末尾。
+        //> __view.begin("back").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).show().step(WRITE, "把 end 追加到 back 的末尾。");
+        Map<String, Integer> owner = new LinkedHashMap<>(); // 建立空映射 owner，把键和对应的值成对保存。
+        //> __view.begin("owner").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).show().step(UPDATE_VARIABLE, "建立空映射 owner，把键和对应的值成对保存。");
+        owner.put(start, 0); // 将 0 写入 owner[start]，只改动这个位置。
+        //> __view.begin("owner").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).show().quiz("这一步 owner[start] 会变成多少？", owner.get(start), "将 0 写入 owner[start]，只改动这个位置。").step(WRITE, "将 0 写入 owner[start]，只改动这个位置。" + "  " + "owner[start] = " + TraceBuilder.print(owner.get(start)));
+        owner.put(end, 1); // 将 1 写入 owner[end]，只改动这个位置。
+        //> __view.begin("owner").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).show().quiz("这一步 owner[end] 会变成多少？", owner.get(end), "将 1 写入 owner[end]，只改动这个位置。").step(WRITE, "将 1 写入 owner[end]，只改动这个位置。" + "  " + "owner[end] = " + TraceBuilder.print(owner.get(end)));
+        int side = 0; // 令 side 取值 0。
+        //> __view.begin("side").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).show().step(UPDATE_VARIABLE, "令 side 取值 0。" + "  " + "side = " + TraceBuilder.print(side));
+        int moves = 1; // 令 moves 取值 1。
+        //> if (__view.levelDetail(moves)) { __view.begin("moves").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).show().step(UPDATE_VARIABLE, "令 moves 取值 1。" + "  " + "moves = " + TraceBuilder.print(moves) + __view.levelNote()); }
+        while (front.size() > 0 && back.size() > 0) { // 只要 front 非空且 back 非空，就继续循环。每轮开始前重新判断。
+        //> if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).show().step(ENTER_LOOP, "只要 front 非空且 back 非空，就继续循环。每轮开始前重新判断。" + __view.levelNote()); }
+            //< if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).show().quiz("当前条件成立吗？（是/否）", front.size() > back.size(), "若 front 的长度 > back 的长度，则令 tmp = front。").step(COMPARE, "若 front 的长度 > back 的长度，则令 tmp = front。" + "  " + "条件 = " + TraceBuilder.print(front.size() > back.size()) + __view.levelNote()); }
+            if (front.size() > back.size()) { // 若 front 的长度 > back 的长度，则令 tmp = front。
+                List<String> tmp = front; // 先把 front 暂存到 tmp，防止后面覆盖后无法取回。
+                //> if (__view.levelDetail(moves)) { __view.begin("tmp").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("tmp", ARRAY, tmp).show().step(UPDATE_VARIABLE, "先把 front 暂存到 tmp，防止后面覆盖后无法取回。" + __view.levelNote()); }
+                front = back; // 将 back 存入 front。
+                //> if (__view.levelDetail(moves)) { __view.begin("front").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("tmp", ARRAY, tmp).show().step(UPDATE_VARIABLE, "将 back 存入 front。" + __view.levelNote()); }
+                back = tmp; // 将 tmp 存入 back。
+                //> if (__view.levelDetail(moves)) { __view.begin("back").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("tmp", ARRAY, tmp).show().step(UPDATE_VARIABLE, "将 tmp 存入 back。" + __view.levelNote()); }
+                side = 1 - side; // 用 1-side 计算新的 side。
+                //> if (__view.levelDetail(moves)) { __view.begin("side").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("tmp", ARRAY, tmp).show().quiz("这一步 side 的值是多少？", side, "用 1-side 计算新的 side。").step(UPDATE_VARIABLE, "用 1-side 计算新的 side。" + "  " + "side = " + TraceBuilder.print(side) + __view.levelNote()); }
+            }
+            List<String> upcoming = new ArrayList<>(); // 建立空的 upcoming，按加入顺序保存元素。
+            //> if (__view.levelDetail(moves)) { __view.begin("upcoming").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("upcoming", ARRAY, upcoming).show().step(UPDATE_VARIABLE, "建立空的 upcoming，按加入顺序保存元素。" + __view.levelNote()); }
+            for (String src : front) { // 依次读取 front 中的元素，当前元素记为 src。
+            //> if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("upcoming", ARRAY, upcoming).lane("src", STRING, src).show().step(READ, "依次读取 front 中的元素，当前元素记为 src。" + "  " + "src = " + TraceBuilder.print(src) + __view.levelNote()); }
+                for (int i = 0; i < src.length(); ++i) { // 让 i 从 0 开始，按顺序访问 src 的每个位置。
+                //> if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("upcoming", ARRAY, upcoming).lane("src", STRING, src).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 src 的每个位置。" + "  " + "i = " + TraceBuilder.print(i) + __view.levelNote()); }
+                    for (int letter = 0; letter < 26; ++letter) { // letter 从 0 开始逐一递增，取值范围是 [0, 26)。
+                    //> if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("upcoming", ARRAY, upcoming).lane("src", STRING, src).scalar("i", i).scalar("letter", letter).show().step(READ, "letter 从 0 开始逐一递增，取值范围是 [0, 26)。" + "  " + "letter = " + TraceBuilder.print(letter) + __view.levelNote()); }
+                        char ch = (char) (letter + 97); // 将编码为 letter+97 的字符存入 ch。
+                        //> if (__view.levelDetail(moves)) { __view.begin("ch").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("upcoming", ARRAY, upcoming).lane("src", STRING, src).scalar("i", i).scalar("letter", letter).scalar("ch", ch).show().step(UPDATE_VARIABLE, "将编码为 letter+97 的字符存入 ch。" + "  " + "ch = " + TraceBuilder.print(ch) + __view.levelNote()); }
+                        //< if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("upcoming", ARRAY, upcoming).lane("src", STRING, src, "i", i).scalar("i", i).scalar("letter", letter).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", src.charAt(i) == ch, "若 src[i] 等于 ch，则跳过本轮剩余操作。").step(COMPARE, "若 src[i] 等于 ch，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(src.charAt(i) == ch) + __view.levelNote()); }
+                        if (src.charAt(i) == ch) { // 若 src[i] 等于 ch，则跳过本轮剩余操作。
+                            //< if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("upcoming", ARRAY, upcoming).lane("src", STRING, src).scalar("i", i).scalar("letter", letter).scalar("ch", ch).show().step(PRUNE, "src[i] 等于 ch，从下一轮继续，不处理本轮余下的语句。" + __view.levelNote()); }
+                            continue; // src[i] 等于 ch，从下一轮继续，不处理本轮余下的语句。
+                        }
+                        String nxt = src.substring(0, i) + String.valueOf(ch) + src.substring(i + 1, src.length()); // 确定 nxt 的初值，供后续步骤使用。
+                        //> if (__view.levelDetail(moves)) { __view.begin("nxt").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("upcoming", ARRAY, upcoming).lane("src", STRING, src).scalar("i", i).scalar("letter", letter).scalar("ch", ch).lane("nxt", STRING, nxt).show().step(UPDATE_VARIABLE, "确定 nxt 的初值，供后续步骤使用。" + "  " + "nxt = " + TraceBuilder.print(nxt) + __view.levelNote()); }
+                        //< if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("upcoming", ARRAY, upcoming).lane("src", STRING, src).scalar("i", i).scalar("letter", letter).scalar("ch", ch).lane("nxt", STRING, nxt).show().quiz("当前条件成立吗？（是/否）", owner.containsKey(nxt) && owner.get(nxt) != side, "若 owner 中有 nxt 且 owner[nxt] 不等于 side，则返回 moves+1。").step(COMPARE, "若 owner 中有 nxt 且 owner[nxt] 不等于 side，则返回 moves+1。" + "  " + "条件 = " + TraceBuilder.print(owner.containsKey(nxt) && owner.get(nxt) != side) + __view.levelNote()); }
+                        if (owner.containsKey(nxt) && owner.get(nxt) != side) { // 若 owner 中有 nxt 且 owner[nxt] 不等于 side，则返回 moves+1。
+                            //< __view.begin("").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("upcoming", ARRAY, upcoming).lane("src", STRING, src).scalar("i", i).scalar("letter", letter).scalar("ch", ch).lane("nxt", STRING, nxt).show().step(RETURN_FUNCTION, "两个搜索区域已经通过一次变换接通。" + "  " + "返回值 = " + TraceBuilder.print(moves + 1) + __view.levelNote());
+                            return moves + 1; // 两个搜索区域已经通过一次变换接通。
+                        }
+                        //< if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("upcoming", ARRAY, upcoming).lane("src", STRING, src).scalar("i", i).scalar("letter", letter).scalar("ch", ch).lane("nxt", STRING, nxt).show().quiz("当前条件成立吗？（是/否）", bank.contains(nxt) && !owner.containsKey(nxt), "若 bank 中有 nxt 且 owner 中没有 nxt，则把 nxt 加入 upcoming。").step(COMPARE, "若 bank 中有 nxt 且 owner 中没有 nxt，则把 nxt 加入 upcoming。" + "  " + "条件 = " + TraceBuilder.print(bank.contains(nxt) && !owner.containsKey(nxt)) + __view.levelNote()); }
+                        if (bank.contains(nxt) && !owner.containsKey(nxt)) { // 若 bank 中有 nxt 且 owner 中没有 nxt，则把 nxt 加入 upcoming。
+                            upcoming.add(nxt); // 把 nxt 追加到 upcoming 的末尾。
+                            //> if (__view.levelDetail(moves)) { __view.begin("upcoming").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("upcoming", ARRAY, upcoming).lane("src", STRING, src).scalar("i", i).scalar("letter", letter).scalar("ch", ch).lane("nxt", STRING, nxt).show().step(WRITE, "把 nxt 追加到 upcoming 的末尾。" + __view.levelNote()); }
+                            owner.put(nxt, side); // 将 side 写入 owner[nxt]，只改动这个位置。
+                            //> if (__view.levelDetail(moves)) { __view.begin("owner").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("upcoming", ARRAY, upcoming).lane("src", STRING, src).scalar("i", i).scalar("letter", letter).scalar("ch", ch).lane("nxt", STRING, nxt).show().quiz("这一步 owner[nxt] 会变成多少？", owner.get(nxt), "将 side 写入 owner[nxt]，只改动这个位置。").step(WRITE, "将 side 写入 owner[nxt]，只改动这个位置。" + "  " + "owner[nxt] = " + TraceBuilder.print(owner.get(nxt)) + __view.levelNote()); }
+                        }
+                    }
+                }
+            }
+            front = upcoming; // 将 upcoming 存入 front。
+            //> if (__view.levelDetail(moves)) { __view.begin("front").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("upcoming", ARRAY, upcoming).show().step(UPDATE_VARIABLE, "将 upcoming 存入 front。" + __view.levelNote()); }
+            moves += 1; // 将 moves 增加 1。
+            //> if (__view.levelDetail(moves)) { __view.begin("moves").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).lane("upcoming", ARRAY, upcoming).show().quiz("这一步 moves 的值是多少？", moves, "将 moves 增加 1。").step(UPDATE_VARIABLE, "将 moves 增加 1。" + "  " + "moves = " + TraceBuilder.print(moves) + __view.levelNote()); }
+        }
+        //< __view.begin("").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("front", ARRAY, front).lane("back", ARRAY, back).lane("owner", HASH, owner).scalar("side", side).scalar("moves", moves).show().step(RETURN_FUNCTION, "本次调用的结果是 0，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(0) + __view.levelNote());
+        return 0; // 本次调用的结果是 0，将它交给调用方。
+    }

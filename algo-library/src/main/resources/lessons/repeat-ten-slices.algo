@@ -1,0 +1,52 @@
+name=重复的DNA序列 · 定长切片与两层去重
+topics=哈希表,技巧,字符串
+scene=让同一个十字符片段连续出现三次，分别观察第一次、第二次和第三次遇到它的处理。
+format=输入一行仅含四种大写字母的字符串，空串写 ""。输出出现过至少两次的十字符片段。
+pre=长度为十的片段也可以彼此重叠。第一次出现只做登记，第二次才加入结果，以后遇到同一片段无需重复输出。
+idea=顺次截取长度十的所有窗口，一个集合记录已读过的片段，另一个集合记录已经写入结果的片段。当片段已读过但还没有输出时就追加它。
+proof=第一次出现只加入已读集合，第二次出现会同时满足输出条件，之后被已输出集合挡住。因此每个重复片段刚好输出一次。
+vars=token 表示固定长度的片段，seen 记录是否遇到过，emitted 防止重复片段多次进入 result。
+invariant=第一次出现只加入已读集合，第二次出现会同时满足输出条件，之后被已输出集合挡住。
+time=平均 O(10n)，每个起点复制并比较十个字符。
+space=O(10n)，保留出现和已输出的字符串。
+boundary=输入长度 0 至 64，字母限 A、C、G、T。窗口宽度固定为十，出现次数按不同起始下标统计，重叠也计入。
+mistakes=最后一次完整起点是长度减十。即使窗口含有相同内容也只前进一个位置，不能跳过重叠起点。
+pitch=我把已经见过的片段和已经输出的片段分开记录。一个片段第二次出现时才写入结果，之后再出现也不会重复写入。
+template=public List<String> findRepeatedDnaSequences(String text) {\n    Set<String> seen = new LinkedHashSet<>();\n    Set<String> emitted = new LinkedHashSet<>();\n    List<String> result = new ArrayList<>();\n    for (int i = 0; i < text.length() - 9; ++i) {\n        String token = text.substring(i, i + 10);\n        if (seen.contains(token) && !emitted.contains(token)) {\n            result.add(token);\n            emitted.add(token);\n        }\n        seen.add(token);\n    }\n    return result;\n}
+lc=187
+slug=repeated-dna-sequences
+difficulty=2
+case=AAAAACCCCCAAAAACCCCCCAAAAAGGGTTT => [AAAAACCCCC, CCCCCAAAAA]
+case=AAAAAAAAAAAAA => [AAAAAAAAAA]
+case=ACGTACGTAC => []
+case="" => []
+case=ACGTACGTACGTAC => [ACGTACGTAC]
+case=AAAAAGGGGGTTTTTCCCCC => []
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 64, "text 长度应在 0 到 64 之间。"); for (char symbol : text.toCharArray()) {     in.check("ACGT".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.findRepeatedDnaSequences(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> findRepeatedDnaSequences(String text) { // 定长切片与两层去重。顺次截取长度十的所有窗口，一个集合记录已读过的片段，另一个集合记录已经写入结果的片段。当片段已读过但还没有输出时就追加它。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "定长切片与两层去重。顺次截取长度十的所有窗口，一个集合记录已读过的片段，另一个集合记录已经写入结果的片段。当片段已读过但还没有输出时就追加它。");
+        Set<String> seen = new LinkedHashSet<>(); // 准备 seen，保存已出现的不同值。
+        //> __view.begin("seen").lane("text", STRING, text).lane("seen", HASH, seen).show().step(UPDATE_VARIABLE, "准备 seen，保存已出现的不同值。");
+        Set<String> emitted = new LinkedHashSet<>(); // 准备 emitted，保存已出现的不同值。
+        //> __view.begin("emitted").lane("text", STRING, text).lane("seen", HASH, seen).lane("emitted", HASH, emitted).show().step(UPDATE_VARIABLE, "准备 emitted，保存已出现的不同值。");
+        List<String> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("text", STRING, text).lane("seen", HASH, seen).lane("emitted", HASH, emitted).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (int i = 0; i < text.length() - 9; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, text 的长度-9)。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("seen", HASH, seen).lane("emitted", HASH, emitted).lane("result", RESULT, result).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, text 的长度-9)。" + "  " + "i = " + TraceBuilder.print(i));
+            String token = text.substring(i, i + 10); // 截取 text 的区间 [i, i+10)，右端点不在截取范围内，结果存入 token。
+            //> __view.begin("token").lane("text", STRING, text, "i", i).lane("seen", HASH, seen).lane("emitted", HASH, emitted).lane("result", RESULT, result).scalar("i", i).lane("token", STRING, token).show().step(UPDATE_VARIABLE, "截取 text 的区间 [i, i+10)，右端点不在截取范围内，结果存入 token。" + "  " + "token = " + TraceBuilder.print(token));
+            //< __view.begin("").lane("text", STRING, text, "i", i).lane("seen", HASH, seen).lane("emitted", HASH, emitted).lane("result", RESULT, result).scalar("i", i).lane("token", STRING, token).show().quiz("当前条件成立吗？（是/否）", seen.contains(token) && !emitted.contains(token), "若 seen 中有 token 且 emitted 中没有 token，则把 token 加入 result。").step(COMPARE, "若 seen 中有 token 且 emitted 中没有 token，则把 token 加入 result。" + "  " + "条件 = " + TraceBuilder.print(seen.contains(token) && !emitted.contains(token)));
+            if (seen.contains(token) && !emitted.contains(token)) { // 若 seen 中有 token 且 emitted 中没有 token，则把 token 加入 result。
+                result.add(token); // 将 token 追加到结果 result 的末尾。
+                //> __view.begin("result").lane("text", STRING, text, "i", i).lane("seen", HASH, seen).lane("emitted", HASH, emitted).lane("result", RESULT, result).scalar("i", i).lane("token", STRING, token).show().step(WRITE, "将 token 追加到结果 result 的末尾。");
+                emitted.add(token); // 把 token 加入集合 emitted，重复值只计一次。
+                //> __view.begin("emitted").lane("text", STRING, text, "i", i).lane("seen", HASH, seen).lane("emitted", HASH, emitted).lane("result", RESULT, result).scalar("i", i).lane("token", STRING, token).show().step(INSERT, "把 token 加入集合 emitted，重复值只计一次。");
+            }
+            seen.add(token); // 把 token 加入集合 seen，重复值只计一次。
+            //> __view.begin("seen").lane("text", STRING, text, "i", i).lane("seen", HASH, seen).lane("emitted", HASH, emitted).lane("result", RESULT, result).scalar("i", i).lane("token", STRING, token).show().step(INSERT, "把 token 加入集合 seen，重复值只计一次。");
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("seen", HASH, seen).lane("emitted", HASH, emitted).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

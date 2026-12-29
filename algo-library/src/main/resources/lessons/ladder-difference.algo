@@ -1,0 +1,86 @@
+name=单词接龙 · 逐词比较后分层入队
+topics=图论,字符串
+scene=在一层候选中同时放入相差一个和两个字符的词，核对哪些词能进入下一层。
+format=起点、终点各一行。第三行以空格分隔词表，空表填 []。输出最短接龙中单词数量。
+pre=先数两个词有多少个位置不同，恰好一处才可相连。接龙长度按单词数量计算，起点本身算一个。
+idea=从起点开始，检查哪些未用词与当前词恰好相差一个位置。把这些词加入下一层，并在加入前标记已访问。
+proof=一次合法转换等价于两个词恰有一个不同字符。分层队列穷尽全部合法的下一步，第一次遇到终点时词数最少。
+vars=width 固定当前层的词数，cur 是出队的单词，diff 统计与候选 word 的不同位置数，seen 阻止重复扩展。
+invariant=一次合法转换等价于两个词恰有一个不同字符。
+time=O(n²L)。每次出队都检查剩余的候选单词。
+space=O(nL)。队列和已访问集合。
+boundary=起点和终点不同，所有词长相同，为 1 至 6 个小写字母。词表最多 18 项，终点也必须在表中才有解。
+mistakes=两个相同的词没有变化，不算一步。有多个父词都能到达时也只需第一次入队。
+pitch=我直接比较词典中的词，只有恰好一处不同才允许相连。队列按转换次数分层，第一次到达结尾就能确定最短序列。
+template=public int ladderLength(String start, String end, String[] words) {\n    Set<String> seen = new LinkedHashSet<>();\n    Deque<String> queue = new ArrayDeque<>();\n    queue.add(start);\n    seen.add(start);\n    int moves = 1;\n    while (queue.size() > 0) {\n        int width = queue.size();\n        for (int i = 0; i < width; ++i) {\n            String cur = queue.getFirst();\n            queue.removeFirst();\n            for (String word : words) {\n                if (seen.contains(word)) {\n                    continue;\n                }\n                int diff = 0;\n                for (int j = 0; j < cur.length(); ++j) {\n                    if (cur.charAt(j) != word.charAt(j)) {\n                        diff += 1;\n                    }\n                }\n                if (diff == 1) {\n                    if (word.equals(end)) {\n                        return moves + 1;\n                    }\n                    queue.add(word);\n                    seen.add(word);\n                }\n            }\n        }\n        moves += 1;\n    }\n    return 0;\n}
+lc=127
+slug=word-ladder
+difficulty=3
+case=hit|cog|hot dot dog lot log cog => 5
+case=hit|cog|hot dot dog => 0
+case=a|c|a b c => 2
+case=ab|bc|bc => 0
+case=ab|ba|aa ba => 3
+case=a|b|[] => 0
+run=String start = in.line(); String end = in.line(); String[] words = in.words(); in.check(1 <= start.length() && start.length() <= 6, "start 长度应在 1 到 6 之间。"); for (char symbol : start.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(1 <= end.length() && end.length() <= 6, "end 长度应在 1 到 6 之间。"); for (char symbol : end.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(start.length() == end.length() && !start.equals(end), "起点终点应等长且不同。"); in.check(words.length <= 18, "最多 18 个候选词。"); for (String wIn : words) {     in.check(wIn.length() == start.length(), "词长必须与起点一致。");     for (char cIn : wIn.toCharArray()) {         in.check('a' <= cIn && cIn <= 'z', "仅支持小写字母。");     } } return s.ladderLength(start, end, words);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int ladderLength(String start, String end, String[] words) { // 逐词比较后分层入队。从起点开始，检查哪些未用词与当前词恰好相差一个位置。把这些词加入下一层，并在加入前标记已访问。
+        //< __view.begin("").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).show().quiz("开始时 start 的长度是多少？", start.length(), "先从输入确认 start 的范围，首个下标为 0。").step(START, "逐词比较后分层入队。从起点开始，检查哪些未用词与当前词恰好相差一个位置。把这些词加入下一层，并在加入前标记已访问。");
+        Set<String> seen = new LinkedHashSet<>(); // 准备 seen，保存已出现的不同值。
+        //> __view.begin("seen").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).show().step(UPDATE_VARIABLE, "准备 seen，保存已出现的不同值。");
+        Deque<String> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        queue.add(start); // 把 start 放到 queue 队尾，等待后续处理。
+        //> __view.begin("queue").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).show().step(WRITE, "把 start 放到 queue 队尾，等待后续处理。");
+        seen.add(start); // 把 start 加入集合 seen，重复值只计一次。
+        //> __view.begin("seen").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).show().step(INSERT, "把 start 加入集合 seen，重复值只计一次。");
+        int moves = 1; // 令 moves 取值 1。
+        //> if (__view.levelDetail(moves)) { __view.begin("moves").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).show().step(UPDATE_VARIABLE, "令 moves 取值 1。" + "  " + "moves = " + TraceBuilder.print(moves) + __view.levelNote()); }
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。" + __view.levelNote()); }
+            int width = queue.size(); // 先记下当前队列长度 width，这一轮只处理这批元素。
+            //> if (__view.levelDetail(moves)) { __view.begin("width").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).show().quiz("这一步 width 的值是多少？", width, "先记下当前队列长度 width，这一轮只处理这批元素。").step(UPDATE_VARIABLE, "先记下当前队列长度 width，这一轮只处理这批元素。" + "  " + "width = " + TraceBuilder.print(width) + __view.levelNote()); }
+            for (int i = 0; i < width; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, width)。
+            //> if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, width)。" + "  " + "i = " + TraceBuilder.print(i) + __view.levelNote()); }
+                String cur = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 cur。
+                //> if (__view.levelDetail(moves)) { __view.begin("cur").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).scalar("i", i).lane("cur", STRING, cur).show().step(UPDATE_VARIABLE, "读取 queue[0]，把这个位置的值保存到 cur。" + "  " + "cur = " + TraceBuilder.print(cur) + __view.levelNote()); }
+                queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+                //> if (__view.levelDetail(moves)) { __view.begin("queue").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).scalar("i", i).lane("cur", STRING, cur).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。" + __view.levelNote()); }
+                for (String word : words) { // 依次读取 words 中的元素，当前元素记为 word。
+                //> if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).scalar("i", i).lane("cur", STRING, cur).lane("word", STRING, word).show().step(READ, "依次读取 words 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word) + __view.levelNote()); }
+                    //< if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).scalar("i", i).lane("cur", STRING, cur).lane("word", STRING, word).show().quiz("当前条件成立吗？（是/否）", seen.contains(word), "若 seen 中有 word，则跳过本轮剩余操作。").step(COMPARE, "若 seen 中有 word，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(seen.contains(word)) + __view.levelNote()); }
+                    if (seen.contains(word)) { // 若 seen 中有 word，则跳过本轮剩余操作。
+                        //< if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).scalar("i", i).lane("cur", STRING, cur).lane("word", STRING, word).show().step(PRUNE, "seen 中有 word，从下一轮继续，不处理本轮余下的语句。" + __view.levelNote()); }
+                        continue; // seen 中有 word，从下一轮继续，不处理本轮余下的语句。
+                    }
+                    int diff = 0; // 令 diff 取值 0。
+                    //> if (__view.levelDetail(moves)) { __view.begin("diff").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).scalar("i", i).lane("cur", STRING, cur).lane("word", STRING, word).scalar("diff", diff).show().step(UPDATE_VARIABLE, "令 diff 取值 0。" + "  " + "diff = " + TraceBuilder.print(diff) + __view.levelNote()); }
+                    for (int j = 0; j < cur.length(); ++j) { // 让 j 从 0 开始，按顺序访问 cur 的每个位置。
+                    //> if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start, "i", i, "j", j).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).scalar("i", i).lane("cur", STRING, cur).lane("word", STRING, word).scalar("diff", diff).scalar("j", j).show().step(READ, "让 j 从 0 开始，按顺序访问 cur 的每个位置。" + "  " + "j = " + TraceBuilder.print(j) + __view.levelNote()); }
+                        //< if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start, "i", i, "j", j).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).scalar("i", i).lane("cur", STRING, cur, "j", j).lane("word", STRING, word, "j", j).scalar("diff", diff).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", cur.charAt(j) != word.charAt(j), "若 cur[j] 不等于 word[j]，则把 1 加到 diff。").step(COMPARE, "若 cur[j] 不等于 word[j]，则把 1 加到 diff。" + "  " + "条件 = " + TraceBuilder.print(cur.charAt(j) != word.charAt(j)) + __view.levelNote()); }
+                        if (cur.charAt(j) != word.charAt(j)) { // 若 cur[j] 不等于 word[j]，则把 1 加到 diff。
+                            diff += 1; // 将 diff 增加 1。
+                            //> if (__view.levelDetail(moves)) { __view.begin("diff").lane("start", STRING, start, "i", i, "j", j).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).scalar("i", i).lane("cur", STRING, cur).lane("word", STRING, word).scalar("diff", diff).scalar("j", j).show().quiz("这一步 diff 的值是多少？", diff, "将 diff 增加 1。").step(UPDATE_VARIABLE, "将 diff 增加 1。" + "  " + "diff = " + TraceBuilder.print(diff) + __view.levelNote()); }
+                        }
+                    }
+                    //< if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).scalar("i", i).lane("cur", STRING, cur).lane("word", STRING, word).scalar("diff", diff).show().quiz("当前条件成立吗？（是/否）", diff == 1, "判断 diff 等于 1 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 diff 等于 1 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(diff == 1) + __view.levelNote()); }
+                    if (diff == 1) { // 判断 diff 等于 1 是否成立，决定是否进入这个分支。
+                        //< if (__view.levelDetail(moves)) { __view.begin("").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).scalar("i", i).lane("cur", STRING, cur).lane("word", STRING, word).scalar("diff", diff).show().quiz("当前条件成立吗？（是/否）", word.equals(end), "若 word 等于 end，则返回 moves+1。").step(COMPARE, "若 word 等于 end，则返回 moves+1。" + "  " + "条件 = " + TraceBuilder.print(word.equals(end)) + __view.levelNote()); }
+                        if (word.equals(end)) { // 若 word 等于 end，则返回 moves+1。
+                            //< __view.begin("").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).scalar("i", i).lane("cur", STRING, cur).lane("word", STRING, word).scalar("diff", diff).show().step(RETURN_FUNCTION, "计算 moves+1，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(moves + 1) + __view.levelNote());
+                            return moves + 1; // 计算 moves+1，将合并后的值返回给调用方。
+                        }
+                        queue.add(word); // 把 word 放到 queue 队尾，等待后续处理。
+                        //> if (__view.levelDetail(moves)) { __view.begin("queue").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).scalar("i", i).lane("cur", STRING, cur).lane("word", STRING, word).scalar("diff", diff).show().step(WRITE, "把 word 放到 queue 队尾，等待后续处理。" + __view.levelNote()); }
+                        seen.add(word); // 把 word 加入集合 seen，重复值只计一次。
+                        //> if (__view.levelDetail(moves)) { __view.begin("seen").lane("start", STRING, start, "i", i).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).scalar("i", i).lane("cur", STRING, cur).lane("word", STRING, word).scalar("diff", diff).show().step(INSERT, "把 word 加入集合 seen，重复值只计一次。" + __view.levelNote()); }
+                    }
+                }
+            }
+            moves += 1; // 将 moves 增加 1。
+            //> if (__view.levelDetail(moves)) { __view.begin("moves").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).scalar("width", width).show().quiz("这一步 moves 的值是多少？", moves, "将 moves 增加 1。").step(UPDATE_VARIABLE, "将 moves 增加 1。" + "  " + "moves = " + TraceBuilder.print(moves) + __view.levelNote()); }
+        }
+        //< __view.begin("").lane("start", STRING, start).lane("end", STRING, end).lane("words", ARRAY, words).lane("seen", HASH, seen).lane("queue", QUEUE, queue).scalar("moves", moves).show().step(RETURN_FUNCTION, "本次调用的结果是 0，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(0) + __view.levelNote());
+        return 0; // 本次调用的结果是 0，将它交给调用方。
+    }

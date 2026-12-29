@@ -1,0 +1,87 @@
+name=为运算表达式设计优先级 · 递归枚举最外层运算符
+topics=递归与回溯,字符串
+scene=从最外层运算符切开表达式，记录两条递归分支各自消费的范围，检查多位数是否被完整读入。
+format=输入一行无空格的表达式，不含原有括号。按最外层运算符从左到右递归枚举，输出全部结果。
+pre=把表达式中的每个运算符依次当成最外层运算，左右部分继续递归。若一段中只有数字，就直接返回这个数。
+idea=每个运算符都可以作为当前表达式最后一步。沿字符区间递归求出两侧可能值，将两侧所有组合代入当前运算符。区间不含运算符时直接解析整数。
+proof=枚举所有根运算符能覆盖每种括号结构的最外层。再分别枚举左右两侧的括号，乘法原理保证所有组合都会出现且结构不重复。
+vars=i 依次选择最外层操作符，first 和 second 保存两侧所有可能值，a 和 b 逐对计算后加入 result。
+invariant=枚举所有根运算符能覆盖每种括号结构的最外层。
+time=O(4ⁿ·n)，含重复求值与完整结果枚举的宽松上界。
+space=O(n+P)，递归栈与计算中的结果列表，P 为结果总量。
+boundary=1 至 6 个无多余前导零的整数，每个介于 0 和 99 之间。只使用 +、-、*，不含一元负号，结果使用 64 位整数。
+mistakes=避免把减法两侧交换。若区间内没有运算符，应将整个区间作为一个数字，不能只返回首字符。
+pitch=我枚举表达式树的根运算符，递归得到左右子树的所有可能值。区间里没有运算符时，它就只表示一个完整整数。
+template=public List<Long> diffWaysToCompute(String expression) {\n    List<Long> result = divide(expression, 0, expression.length());\n    return result;\n}\n\nprivate List<Long> divide(String text, int left, int right) {\n    List<Long> result = new ArrayList<>();\n    for (int i = left; i < right; ++i) {\n        char op = text.charAt(i);\n        if ('0' <= op && op <= '9') {\n            continue;\n        }\n        List<Long> first = divide(text, left, i);\n        List<Long> second = divide(text, i + 1, right);\n        for (long a : first) {\n            for (long b : second) {\n                long value = applyOp(a, b, op);\n                result.add(value);\n            }\n        }\n    }\n    if (result.size() == 0) {\n        result.add(Long.parseLong(text.substring(left, right)));\n    }\n    return result;\n}\n\nprivate long applyOp(long a, long b, char op) {\n    if (op == '+') {\n        return a + b;\n    }\n    if (op == '-') {\n        return a - b;\n    }\n    return a * b;\n}
+lc=241
+slug=different-ways-to-add-parentheses
+difficulty=2
+case=2-1-1 => [2, 0]
+case=2*3-4*5 => [-34, -10, -14, -10, 10]
+case=10+5 => [15]
+case=42 => [42]
+case=1+1+1 => [3, 3]
+case=0*0+1 => [0, 1]
+case=9-2*12+8-3*2 => [-19, -35, -19, -59, -59, -17, -25, -25, -17, -59, -59, -49, -65, -49, 98, 154, 98, 238, 238, -13, -5, 86, 94, -37, -29, 134, -13, 86, -50, -50, -40, -56, -40, 238, 238, -20, 178, -68, -52, 274, -20, 178]
+run=String expression = in.line(); in.check(1 <= expression.length() && expression.length() <= 17, "expression 长度应在 1 到 17 之间。"); for (char symbol : expression.toCharArray()) {     in.check("0123456789+-*".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } int countIn = 0; int pIn = 0; while (pIn < expression.length()) {     int startIn = pIn;     while (pIn < expression.length() && ('0' <= expression.charAt(pIn) && expression.charAt(pIn) <= '9')) {         pIn += 1;     }     in.check((1 <= pIn - startIn && pIn - startIn <= 2) && (pIn == startIn + 1 || expression.charAt(startIn) != '0'), "请输入 0 至 99 的整数，数字间用一个运算符连接。");     countIn += 1;     if (pIn < expression.length()) {         pIn += 1;         in.check(pIn < expression.length(), "表达式不能以运算符结束。");     } } in.check(countIn <= 6, "至多包含六个数字。"); return s.diffWaysToCompute(expression);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Long> diffWaysToCompute(String expression) { // 递归枚举最外层运算符。每个运算符都可以作为当前表达式最后一步。沿字符区间递归求出两侧可能值，将两侧所有组合代入当前运算符。区间不含运算符时直接解析整数。
+        //< __view.begin("").lane("expression", STRING, expression).show().quiz("开始时 expression 的长度是多少？", expression.length(), "先从输入确认 expression 的范围，首个下标为 0。").step(START, "递归枚举最外层运算符。每个运算符都可以作为当前表达式最后一步。沿字符区间递归求出两侧可能值，将两侧所有组合代入当前运算符。区间不含运算符时直接解析整数。");
+        List<Long> result = divide(expression, 0, expression.length()); // 调用 divide 处理子问题，返回后将结果保存到 result。
+        //> __view.begin("result").lane("expression", STRING, expression).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "调用 divide 处理子问题，返回后将结果保存到 result。");
+        //< __view.begin("").lane("expression", STRING, expression).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }
+
+    private List<Long> divide(String text, int left, int right) { // 调用 divide，这一层使用独立的参数 text, left, right。
+        //< t.tree().enter("divide", String.valueOf(left) + ", " + String.valueOf(right)); __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).show().step(ENTER_FUNCTION, "处理 divide 对应的子问题。");
+        List<Long> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (int i = left; i < right; ++i) { // i 从 left 开始逐一递增，取值范围是 [left, right)。
+        //> __view.begin("").lane("text", STRING, text, "left", left, "right", right, "i", i).scalar("left", left).scalar("right", right).lane("result", RESULT, result).scalar("i", i).show().step(READ, "i 从 left 开始逐一递增，取值范围是 [left, right)。" + "  " + "i = " + TraceBuilder.print(i));
+            char op = text.charAt(i); // 读取 text[i]，把这个位置的值保存到 op。
+            //> __view.begin("op").lane("text", STRING, text, "i", i, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("result", RESULT, result).scalar("i", i).scalar("op", op).show().step(UPDATE_VARIABLE, "读取 text[i]，把这个位置的值保存到 op。" + "  " + "op = " + TraceBuilder.print(op));
+            //< __view.begin("").lane("text", STRING, text, "left", left, "right", right, "i", i).scalar("left", left).scalar("right", right).lane("result", RESULT, result).scalar("i", i).scalar("op", op).show().quiz("当前条件成立吗？（是/否）", '0' <= op && op <= '9', "若 “0” ≤ op 且 op ≤ “9”，则跳过本轮剩余操作。").step(COMPARE, "若 “0” ≤ op 且 op ≤ “9”，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print('0' <= op && op <= '9'));
+            if ('0' <= op && op <= '9') { // 若 “0” ≤ op 且 op ≤ “9”，则跳过本轮剩余操作。
+                //< __view.begin("").lane("text", STRING, text, "left", left, "right", right, "i", i).scalar("left", left).scalar("right", right).lane("result", RESULT, result).scalar("i", i).scalar("op", op).show().step(PRUNE, "“0” ≤ op 且 op ≤ “9”，从下一轮继续，不处理本轮余下的语句。");
+                continue; // “0” ≤ op 且 op ≤ “9”，从下一轮继续，不处理本轮余下的语句。
+            }
+            List<Long> first = divide(text, left, i); // 调用 divide 处理子问题，返回后将结果保存到 first。
+            //> __view.begin("first").lane("text", STRING, text, "left", left, "right", right, "i", i).scalar("left", left).scalar("right", right).lane("result", RESULT, result).scalar("i", i).scalar("op", op).lane("first", ARRAY, first).show().step(UPDATE_VARIABLE, "调用 divide 处理子问题，返回后将结果保存到 first。");
+            List<Long> second = divide(text, i + 1, right); // 调用 divide 处理子问题，返回后将结果保存到 second。
+            //> __view.begin("second").lane("text", STRING, text, "left", left, "right", right, "i", i).scalar("left", left).scalar("right", right).lane("result", RESULT, result).scalar("i", i).scalar("op", op).lane("first", ARRAY, first).lane("second", ARRAY, second).show().step(UPDATE_VARIABLE, "调用 divide 处理子问题，返回后将结果保存到 second。");
+            for (long a : first) { // 依次读取 first 中的元素，当前元素记为 a。
+            //> __view.begin("").lane("text", STRING, text, "left", left, "right", right, "i", i).scalar("left", left).scalar("right", right).lane("result", RESULT, result).scalar("i", i).scalar("op", op).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("a", a).show().step(READ, "依次读取 first 中的元素，当前元素记为 a。" + "  " + "a = " + TraceBuilder.print(a));
+                for (long b : second) { // 依次读取 second 中的元素，当前元素记为 b。
+                //> __view.begin("").lane("text", STRING, text, "left", left, "right", right, "i", i).scalar("left", left).scalar("right", right).lane("result", RESULT, result).scalar("i", i).scalar("op", op).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("a", a).scalar("b", b).show().step(READ, "依次读取 second 中的元素，当前元素记为 b。" + "  " + "b = " + TraceBuilder.print(b));
+                    long value = applyOp(a, b, op); // 调用 applyOp，把本次返回值存到 value，供后面的步骤使用。
+                    //> __view.begin("value").lane("text", STRING, text, "left", left, "right", right, "i", i).scalar("left", left).scalar("right", right).lane("result", RESULT, result).scalar("i", i).scalar("op", op).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("a", a).scalar("b", b).scalar("value", value).show().step(UPDATE_VARIABLE, "调用 applyOp，把本次返回值存到 value，供后面的步骤使用。" + "  " + "value = " + TraceBuilder.print(value));
+                    result.add(value); // 将 value 追加到结果 result 的末尾。
+                    //> __view.begin("result").lane("text", STRING, text, "left", left, "right", right, "i", i).scalar("left", left).scalar("right", right).lane("result", RESULT, result).scalar("i", i).scalar("op", op).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("a", a).scalar("b", b).scalar("value", value).show().step(WRITE, "将 value 追加到结果 result 的末尾。");
+                }
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("result", RESULT, result).show().quiz("当前条件成立吗？（是/否）", result.size() == 0, "判断 result 为空是否成立，决定是否进入这个分支。").step(COMPARE, "判断 result 为空是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(result.size() == 0));
+        if (result.size() == 0) { // 判断 result 为空是否成立，决定是否进入这个分支。
+            result.add(Long.parseLong(text.substring(left, right))); // 将 text 的区间 [left, right) 的数值追加到结果 result 的末尾。
+            //> __view.begin("result").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("result", RESULT, result).show().step(WRITE, "将 text 的区间 [left, right) 的数值追加到结果 result 的末尾。");
+        }
+        //< __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("result", RESULT, result).show().leave(result).step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }
+
+    private long applyOp(long a, long b, char op) { // 调用 applyOp，这一层使用独立的参数 a, b, op。
+        //< t.enter("applyOp", String.valueOf(a) + ", " + String.valueOf(b) + ", " + String.valueOf(op)); __view.begin("").scalar("a", a).scalar("b", b).scalar("op", op).show().step(ENTER_FUNCTION, "处理 applyOp 对应的子问题。"); __view.begin("").scalar("a", a).scalar("b", b).scalar("op", op).show().quiz("当前条件成立吗？（是/否）", op == '+', "若 op 等于 “+”，则返回 a+b。").step(COMPARE, "若 op 等于 “+”，则返回 a+b。" + "  " + "条件 = " + TraceBuilder.print(op == '+'));
+        if (op == '+') { // 若 op 等于 “+”，则返回 a+b。
+            //< __view.begin("").scalar("a", a).scalar("b", b).scalar("op", op).show().leave(a + b).step(RETURN_FUNCTION, "计算 a+b，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(a + b));
+            return a + b; // 计算 a+b，将合并后的值返回给调用方。
+        }
+        //< __view.begin("").scalar("a", a).scalar("b", b).scalar("op", op).show().quiz("当前条件成立吗？（是/否）", op == '-', "若 op 等于 “-”，则返回 a-b。").step(COMPARE, "若 op 等于 “-”，则返回 a-b。" + "  " + "条件 = " + TraceBuilder.print(op == '-'));
+        if (op == '-') { // 若 op 等于 “-”，则返回 a-b。
+            //< __view.begin("").scalar("a", a).scalar("b", b).scalar("op", op).show().leave(a - b).step(RETURN_FUNCTION, "计算 a-b，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(a - b));
+            return a - b; // 计算 a-b，将合并后的值返回给调用方。
+        }
+        //< __view.begin("").scalar("a", a).scalar("b", b).scalar("op", op).show().leave(a * b).step(RETURN_FUNCTION, "计算 a×b，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(a * b));
+        return a * b; // 计算 a×b，将合并后的值返回给调用方。
+    }

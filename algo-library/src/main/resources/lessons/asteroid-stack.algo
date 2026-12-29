@@ -1,0 +1,61 @@
+name=行星碰撞 · 幸存栈逐次抵消
+topics=栈队列与堆
+scene=让一颗向左的大行星连续撞上多颗向右的小行星，观察它何时停止继续碰撞。
+format=输入一行非零整数，输出最终小行星，保持原来的相对次序。
+pre=右移的行星在左、左移的在右时才会相撞。新行星撞掉栈顶后，可能还会与更早的幸存者相遇。
+idea=从左到右处理，栈里是左侧已经稳定的行星。新来的负数只可能和栈顶的正数碰撞，按大小决定继续碰撞、共同消失还是停止。
+proof=左边已经稳定时，唯一新增冲突就在序列末端和新行星之间。移除较小者后重复判断直至边界稳定即可。
+vars=stack 保存此前幸存的行星，x 是新来的行星，top 是可能碰撞的栈顶，alive 决定 x 是否还能继续。
+invariant=左边已经稳定时，唯一新增冲突就在序列末端和新行星之间。
+time=O(n)。每颗行星最多入栈和出栈各一次。
+space=O(n)。栈保存仍然存在的行星。
+boundary=至多 56 个非零整数，每项绝对值不超过 10000。同向以及背向运动的行星不会相撞。
+mistakes=相等时既要弹出栈顶又不能再压入当前行星。负数在左、正数在右时彼此远离。
+pitch=我让栈内始终保存已经稳定的左侧结果。只有栈顶向右而新行星向左时才会相撞，幸存者再与暴露出的下一个栈顶比较。
+template=public List<Integer> asteroidCollision(int[] asteroids) {\n    List<Integer> stack = new ArrayList<>();\n    for (int x : asteroids) {\n        boolean alive = true;\n        while (x < 0 && stack.size() > 0 && stack.getLast() > 0) {\n            int top = stack.getLast();\n            if (top <= -x) {\n                stack.removeLast();\n            }\n            if (top >= -x) {\n                alive = false;\n                break;\n            }\n        }\n        if (alive) {\n            stack.add(x);\n        }\n    }\n    return stack;\n}
+lc=735
+slug=asteroid-collision
+difficulty=2
+case=5 10 -5 => [5, 10]
+case=8 -8 => []
+case=10 2 -5 => [10]
+case=-2 -1 1 2 => [-2, -1, 1, 2]
+case=1 1 1 -8 => [-8]
+case=[] => []
+run=int[] asteroids = in.ints(); in.check(0 <= asteroids.length && asteroids.length <= 56, "asteroids 长度应在 0 到 56 之间。"); for (int item : asteroids) {     in.check(-10000 <= item && item <= 10000, "asteroids 每个值应在 -10000 至 10000 之间。"); } for (int xIn : asteroids) {     in.check(xIn != 0, "小行星不能为零。"); } return s.asteroidCollision(asteroids);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> asteroidCollision(int[] asteroids) { // 幸存栈逐次抵消。从左到右处理，栈里是左侧已经稳定的行星。新来的负数只可能和栈顶的正数碰撞，按大小决定继续碰撞、共同消失还是停止。
+        //< __view.begin("").lane("asteroids", ARRAY, asteroids).show().quiz("开始时 asteroids 的长度是多少？", asteroids.length, "先从输入确认 asteroids 的范围，首个下标为 0。").step(START, "幸存栈逐次抵消。从左到右处理，栈里是左侧已经稳定的行星。新来的负数只可能和栈顶的正数碰撞，按大小决定继续碰撞、共同消失还是停止。");
+        List<Integer> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("asteroids", ARRAY, asteroids).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        for (int x : asteroids) { // 依次读取 asteroids 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("asteroids", ARRAY, asteroids).lane("stack", STACK, stack).scalar("x", x).show().step(READ, "依次读取 asteroids 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            boolean alive = true; // 令 alive 取值真。
+            //> __view.begin("alive").lane("asteroids", ARRAY, asteroids).lane("stack", STACK, stack).scalar("x", x).scalar("alive", alive).show().step(UPDATE_VARIABLE, "令 alive 取值真。" + "  " + "alive = " + TraceBuilder.print(alive));
+            while (x < 0 && stack.size() > 0 && stack.getLast() > 0) { // 只要 x < 0 且 stack 非空且 stack 的末项 > 0，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("asteroids", ARRAY, asteroids).lane("stack", STACK, stack).scalar("x", x).scalar("alive", alive).show().step(ENTER_LOOP, "只要 x < 0 且 stack 非空且 stack 的末项 > 0，就继续循环。每轮开始前重新判断。");
+                int top = stack.getLast(); // 读取 stack 的末项，把这个位置的值保存到 top。
+                //> __view.begin("top").lane("asteroids", ARRAY, asteroids).lane("stack", STACK, stack).scalar("x", x).scalar("alive", alive).scalar("top", top).show().quiz("这一步 top 的值是多少？", top, "读取 stack 的末项，把这个位置的值保存到 top。").step(UPDATE_VARIABLE, "读取 stack 的末项，把这个位置的值保存到 top。" + "  " + "top = " + TraceBuilder.print(top));
+                //< __view.begin("").lane("asteroids", ARRAY, asteroids).lane("stack", STACK, stack).scalar("x", x).scalar("alive", alive).scalar("top", top).show().quiz("当前条件成立吗？（是/否）", top <= -x, "若 top ≤ -x，则移除 stack 的末项。").step(COMPARE, "若 top ≤ -x，则移除 stack 的末项。" + "  " + "条件 = " + TraceBuilder.print(top <= -x));
+                if (top <= -x) { // 若 top ≤ -x，则移除 stack 的末项。
+                    stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                    //> __view.begin("stack").lane("asteroids", ARRAY, asteroids).lane("stack", STACK, stack).scalar("x", x).scalar("alive", alive).scalar("top", top).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+                }
+                //< __view.begin("").lane("asteroids", ARRAY, asteroids).lane("stack", STACK, stack).scalar("x", x).scalar("alive", alive).scalar("top", top).show().quiz("当前条件成立吗？（是/否）", top >= -x, "若 top ≥ -x，则把 alive 标记为假。").step(COMPARE, "若 top ≥ -x，则把 alive 标记为假。" + "  " + "条件 = " + TraceBuilder.print(top >= -x));
+                if (top >= -x) { // 若 top ≥ -x，则把 alive 标记为假。
+                    alive = false; // 令 alive 取值假。
+                    //> __view.begin("alive").lane("asteroids", ARRAY, asteroids).lane("stack", STACK, stack).scalar("x", x).scalar("alive", alive).scalar("top", top).show().step(UPDATE_VARIABLE, "令 alive 取值假。" + "  " + "alive = " + TraceBuilder.print(alive));
+                    //< __view.begin("").lane("asteroids", ARRAY, asteroids).lane("stack", STACK, stack).scalar("x", x).scalar("alive", alive).scalar("top", top).show().step(PRUNE, "已确定停止位置，结束本层循环。");
+                    break; // 已确定停止位置，结束本层循环。
+                }
+            }
+            //< __view.begin("").lane("asteroids", ARRAY, asteroids).lane("stack", STACK, stack).scalar("x", x).scalar("alive", alive).show().quiz("当前条件成立吗？（是/否）", alive, "若 alive 为真，则把 x 加入 stack。").step(COMPARE, "若 alive 为真，则把 x 加入 stack。" + "  " + "条件 = " + TraceBuilder.print(alive));
+            if (alive) { // 若 alive 为真，则把 x 加入 stack。
+                stack.add(x); // 把 x 压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").lane("asteroids", ARRAY, asteroids).lane("stack", STACK, stack).scalar("x", x).scalar("alive", alive).show().step(PUSH, "把 x 压到 stack 末端，保留之前的元素。");
+            }
+        }
+        //< __view.begin("").lane("asteroids", ARRAY, asteroids).lane("stack", STACK, stack).show().step(RETURN_FUNCTION, "本次调用的结果是 stack，将它交给调用方。");
+        return stack; // 本次调用的结果是 stack，将它交给调用方。
+    }

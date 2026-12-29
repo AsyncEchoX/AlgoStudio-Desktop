@@ -1,0 +1,58 @@
+name=第N个数字 · 按位数整段扣除
+topics=数学
+scene=分别定位第 9、10 和 11 位，比较跨入两位数区间时商和余数的含义。
+format=输入一行正整数 n，输出这一位上的单个数字，范围为 0 到 9。
+pre=一位正整数共占 9 位，两位正整数共占 180 位。先扣掉完整的短数字区间，再定位剩余的第几位。
+idea=先跳过所有完整的一位数、两位数等区间。在所在位数段中，将剩余位置转为从零开始，再用商确定具体整数、余数确定位序。
+proof=d 位数共有 9×10ᵈ⁻¹ 个，每个贡献 d 位。找到所在段后，整除 d 恰好是前面完整数字的个数。
+vars=width 和 start 描述同位数区间，offset 是从零起算的剩余偏移，shift 决定从 value 末尾去掉几位。
+invariant=d 位数共有 9×10ᵈ⁻¹ 个，每个贡献 d 位。
+time=O(log n)。每次跳过一个十进制位数段。
+space=O(1)。从目标整数中算术取位。
+boundary=位置 n 在 1 与 2147483647 之间，包括两端。计算整个位数段的容量时使用 64 位整数。
+mistakes=比较整段容量时只有严格大于才应跨段。使用 offset=n−1 避免最后一个数位误落到下个整数。
+pitch=我按数字位数整段扣除字符。落到目标段后先改用零起点，商给出跳过了几个整数，余数告诉我取这个整数里的哪一位。
+template=public int findNthDigit(int n) {\n    long offset = (long) n - 1;\n    int width = 1;\n    long start = 1L;\n    while (offset >= 9 * start * width) {\n        offset -= 9 * start * width;\n        start *= 10;\n        width += 1;\n    }\n    long value = start + offset / width;\n    int shift = width - 1 - (int) (offset % width);\n    for (int i = 0; i < shift; ++i) {\n        value /= 10;\n    }\n    return (int) (value % 10);\n}
+lc=400
+slug=nth-digit
+difficulty=2
+case=11 => 0
+case=3 => 3
+case=9 => 9
+case=10 => 1
+case=189 => 9
+case=190 => 1
+case=191 => 0
+case=2147483647 => 2
+run=int n = in.num(); in.check(n > 0, "位置必须从 1 开始。"); return s.findNthDigit(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findNthDigit(int n) { // 按位数整段扣除。先跳过所有完整的一位数、两位数等区间。在所在位数段中，将剩余位置转为从零开始，再用商确定具体整数、余数确定位序。
+        //< __view.begin("").scalar("n", n).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "按位数整段扣除。先跳过所有完整的一位数、两位数等区间。在所在位数段中，将剩余位置转为从零开始，再用商确定具体整数、余数确定位序。");
+        long offset = (long) n - 1; // 用 n-1 计算新的 offset。
+        //> __view.begin("offset").scalar("n", n).scalar("offset", offset).show().quiz("这一步 offset 的值是多少？", offset, "用 n-1 计算新的 offset。").step(UPDATE_VARIABLE, "用 n-1 计算新的 offset。" + "  " + "offset = " + TraceBuilder.print(offset));
+        int width = 1; // 令 width 取值 1。
+        //> __view.begin("width").scalar("n", n).scalar("offset", offset).scalar("width", width).show().step(UPDATE_VARIABLE, "令 width 取值 1。" + "  " + "width = " + TraceBuilder.print(width));
+        long start = 1L; // 令 start 取值 1。
+        //> __view.begin("start").scalar("n", n).scalar("offset", offset).scalar("width", width).scalar("start", start).show().step(MOVE_POINTER, "令 start 取值 1。" + "  " + "start = " + TraceBuilder.print(start));
+        while (offset >= 9 * start * width) { // 只要 offset ≥ 9×start×width，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("n", n).scalar("offset", offset).scalar("width", width).scalar("start", start).show().step(ENTER_LOOP, "只要 offset ≥ 9×start×width，就继续循环。每轮开始前重新判断。");
+            offset -= 9 * start * width; // 从 offset 中减去 9×start×width。
+            //> __view.begin("offset").scalar("n", n).scalar("offset", offset).scalar("width", width).scalar("start", start).show().quiz("这一步 offset 的值是多少？", offset, "从 offset 中减去 9×start×width。").step(UPDATE_VARIABLE, "从 offset 中减去 9×start×width。" + "  " + "offset = " + TraceBuilder.print(offset));
+            start *= 10; // 将 start 乘以 10，保存新的乘积。
+            //> __view.begin("start").scalar("n", n).scalar("offset", offset).scalar("width", width).scalar("start", start).show().step(MOVE_POINTER, "将 start 乘以 10，保存新的乘积。" + "  " + "start = " + TraceBuilder.print(start));
+            width += 1; // 将 width 增加 1。
+            //> __view.begin("width").scalar("n", n).scalar("offset", offset).scalar("width", width).scalar("start", start).show().quiz("这一步 width 的值是多少？", width, "将 width 增加 1。").step(UPDATE_VARIABLE, "将 width 增加 1。" + "  " + "width = " + TraceBuilder.print(width));
+        }
+        long value = start + offset / width; // 用 start+offset 整除 width 计算新的 value。
+        //> __view.begin("value").scalar("n", n).scalar("offset", offset).scalar("width", width).scalar("start", start).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "用 start+offset 整除 width 计算新的 value。").step(UPDATE_VARIABLE, "用 start+offset 整除 width 计算新的 value。" + "  " + "value = " + TraceBuilder.print(value));
+        int shift = width - 1 - (int) (offset % width); // 用 width-1-offset mod width 计算新的 shift。
+        //> __view.begin("shift").scalar("n", n).scalar("offset", offset).scalar("width", width).scalar("start", start).scalar("value", value).scalar("shift", shift).show().quiz("这一步 shift 的值是多少？", shift, "用 width-1-offset mod width 计算新的 shift。").step(UPDATE_VARIABLE, "用 width-1-offset mod width 计算新的 shift。" + "  " + "shift = " + TraceBuilder.print(shift));
+        for (int i = 0; i < shift; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, shift)。
+        //> __view.begin("").scalar("n", n).scalar("offset", offset).scalar("width", width).scalar("start", start).scalar("value", value).scalar("shift", shift).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, shift)。" + "  " + "i = " + TraceBuilder.print(i));
+            value /= 10; // 用 value 除以 10 的整数商替换原值。
+            //> __view.begin("value").scalar("n", n).scalar("offset", offset).scalar("width", width).scalar("start", start).scalar("value", value).scalar("shift", shift).scalar("i", i).show().quiz("这一步 value 的值是多少？", value, "用 value 除以 10 的整数商替换原值。").step(UPDATE_VARIABLE, "用 value 除以 10 的整数商替换原值。" + "  " + "value = " + TraceBuilder.print(value));
+        }
+        //< __view.begin("").scalar("n", n).scalar("offset", offset).scalar("width", width).scalar("start", start).scalar("value", value).scalar("shift", shift).show().step(RETURN_FUNCTION, "计算 value mod 10，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print((int) (value % 10)));
+        return (int) (value % 10); // 计算 value mod 10，将合并后的值返回给调用方。
+    }

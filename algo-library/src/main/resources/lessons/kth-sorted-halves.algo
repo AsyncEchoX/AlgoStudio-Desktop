@@ -1,0 +1,65 @@
+name=两个有序数组第k小的数 · 按剩余排名折半排除
+topics=基础算法
+scene=当一列剩余长度不足当前排名的一半时，记录实际排除了几项和新的目标排名。
+format=前两行分别输入两个有序数组，空数组写 []，第三行输入从 1 开始的排名 k。输出对应数值。
+pre=寻找第 8 小时，可以先比较两列各自的第 4 项。较小一侧的前四项能整体排除，接着更新剩余排名。
+idea=在两列尚未排除的部分各取至多 k 的一半个元素，比较这两个前缀的末项。从末项较小的一方去掉这段前缀，同时把 k 减去实际排除的长度。
+proof=被排除前缀的末项不大于另一前缀的末项。在允许相等元素按前者优先排列时，它至多排在两个前缀总长减一的位置，因此可以安全排除。
+vars=i 与 j 是两段剩余数组的起点，x 和 y 是本轮各自能试探的长度，排除较小一段后同步缩减 k。
+invariant=被排除前缀的末项不大于另一前缀的末项。
+time=O(log(k+1))。每次排掉近一半或耗尽一列。
+space=O(1)。两侧起点与剩余排名。
+boundary=每列至多 48 个有符号 32 位整数，均非递减，至少一列非空。k 从 1 开始，不能大于两列的元素总数。
+mistakes=截取数量受剩余长度限制。k 等于一时不能再折半，此时直接取两个开头中的较小值。
+pitch=我比较两列前缀的末值，较小一侧的这段可以先排除。每次按真正删去的项数减少排名，某一列耗尽后直接在另一列定位。
+template=public int kthSmallest(int[] a, int[] b, int k) {\n    int i = 0;\n    int j = 0;\n    while (i < a.length && j < b.length) {\n        if (k == 1) {\n            return Math.min(a[i], b[j]);\n        }\n        int x = Math.min(a.length - i, k / 2);\n        int y = Math.min(b.length - j, k / 2);\n        if (a[i + x - 1] <= b[j + y - 1]) {\n            i += x;\n            k -= x;\n        } else {\n            j += y;\n            k -= y;\n        }\n    }\n    if (i == a.length) {\n        return b[j + k - 1];\n    }\n    return a[i + k - 1];\n}
+lc=4
+slug=median-of-two-sorted-arrays
+difficulty=3
+case=1 3 5 8|2 4 6|4 => 4
+case=1 1 2|1 3|3 => 1
+case=[]|-7 0|1 => -7
+case=2 4|[]|2 => 4
+case=-4 0 6|-2 1 5|6 => 6
+case=-2147483648|2147483647|2 => 2147483647
+run=int[] a = in.ints(); int[] b = in.ints(); int k = in.num(); in.check(0 <= a.length && a.length <= 48, "a 长度应在 0 到 48 之间。"); for (int item : a) {     in.check(-2147483648L <= item && item <= 2147483647, "a 每个值应在 -2147483648 至 2147483647 之间。"); } for (int z = 1; z < a.length; ++z) {     in.check(a[z - 1] <= a[z], "输入需要非递减。"); } in.check(0 <= b.length && b.length <= 48, "b 长度应在 0 到 48 之间。"); for (int item : b) {     in.check(-2147483648L <= item && item <= 2147483647, "b 每个值应在 -2147483648 至 2147483647 之间。"); } for (int z = 1; z < b.length; ++z) {     in.check(b[z - 1] <= b[z], "输入需要非递减。"); } in.check(1 <= k && k <= a.length + b.length, "k 需要在 1 至总元素数之间。"); return s.kthSmallest(a, b, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int kthSmallest(int[] a, int[] b, int k) { // 按剩余排名折半排除。在两列尚未排除的部分各取至多 k 的一半个元素，比较这两个前缀的末项。从末项较小的一方去掉这段前缀，同时把 k 减去实际排除的长度。
+        //< __view.begin("").lane("a", ARRAY, a, "k", k).lane("b", ARRAY, b).scalar("k", k).show().quiz("开始时 a 的长度是多少？", a.length, "先从输入确认 a 的范围，首个下标为 0。").step(START, "按剩余排名折半排除。在两列尚未排除的部分各取至多 k 的一半个元素，比较这两个前缀的末项。从末项较小的一方去掉这段前缀，同时把 k 减去实际排除的长度。");
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").lane("a", ARRAY, a, "k", k, "i", i).lane("b", ARRAY, b).scalar("k", k).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        int j = 0; // 令 j 从 0 开始，准备处理第一个位置。
+        //> __view.begin("j").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "令 j 从 0 开始，准备处理第一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        while (i < a.length && j < b.length) { // 只要 i < a 的长度且 j < b 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("i", i).scalar("j", j).show().step(ENTER_LOOP, "只要 i < a 的长度且 j < b 的长度，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", k == 1, "若 k 等于 1，则返回较小值(a[i], b[j])。").step(COMPARE, "若 k 等于 1，则返回较小值(a[i], b[j])。" + "  " + "条件 = " + TraceBuilder.print(k == 1));
+            if (k == 1) { // 若 k 等于 1，则返回较小值(a[i], b[j])。
+                //< __view.begin("").lane("a", ARRAY, a, "i", i, "k", k, "j", j).lane("b", ARRAY, b, "j", j).scalar("k", k).scalar("i", i).scalar("j", j).show().step(RETURN_FUNCTION, "比较两种结果，返回较小值(a[i], b[j])。" + "  " + "返回值 = " + TraceBuilder.print(Math.min(a[i], b[j])));
+                return Math.min(a[i], b[j]); // 比较两种结果，返回较小值(a[i], b[j])。
+            }
+            int x = Math.min(a.length - i, k / 2); // 从 a 的长度-i 和 k 整除 2 中选较小值，写入 x。
+            //> __view.begin("x").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("i", i).scalar("j", j).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "从 a 的长度-i 和 k 整除 2 中选较小值，写入 x。").step(UPDATE_VARIABLE, "从 a 的长度-i 和 k 整除 2 中选较小值，写入 x。" + "  " + "x = " + TraceBuilder.print(x));
+            int y = Math.min(b.length - j, k / 2); // 从 b 的长度-j 和 k 整除 2 中选较小值，写入 y。
+            //> __view.begin("y").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("i", i).scalar("j", j).scalar("x", x).scalar("y", y).show().quiz("这一步 y 的值是多少？", y, "从 b 的长度-j 和 k 整除 2 中选较小值，写入 y。").step(UPDATE_VARIABLE, "从 b 的长度-j 和 k 整除 2 中选较小值，写入 y。" + "  " + "y = " + TraceBuilder.print(y));
+            //< __view.begin("").lane("a", ARRAY, a, "i + x - 1", i + x - 1, "k", k, "i", i, "j", j).lane("b", ARRAY, b, "j + y - 1", j + y - 1).scalar("k", k).scalar("i", i).scalar("j", j).scalar("x", x).scalar("y", y).show().quiz("当前条件成立吗？（是/否）", a[i + x - 1] <= b[j + y - 1], "若 a[i+x-1] ≤ b[j+y-1]，则把 x 加到 i。").step(COMPARE, "若 a[i+x-1] ≤ b[j+y-1]，则把 x 加到 i。" + "  " + "条件 = " + TraceBuilder.print(a[i + x - 1] <= b[j + y - 1]));
+            if (a[i + x - 1] <= b[j + y - 1]) { // 若 a[i+x-1] ≤ b[j+y-1]，则把 x 加到 i。
+                i += x; // 把 x 加到 i 上。
+                //> __view.begin("i").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("i", i).scalar("j", j).scalar("x", x).scalar("y", y).show().step(MOVE_POINTER, "把 x 加到 i 上。" + "  " + "i = " + TraceBuilder.print(i));
+                k -= x; // 从 k 中减去 x。
+                //> __view.begin("k").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("i", i).scalar("j", j).scalar("x", x).scalar("y", y).show().quiz("这一步 k 的值是多少？", k, "从 k 中减去 x。").step(UPDATE_VARIABLE, "从 k 中减去 x。" + "  " + "k = " + TraceBuilder.print(k));
+            } else { // 条件不成立，处理另一种情况。
+                j += y; // 把 y 加到 j 上。
+                //> __view.begin("j").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("i", i).scalar("j", j).scalar("x", x).scalar("y", y).show().step(MOVE_POINTER, "把 y 加到 j 上。" + "  " + "j = " + TraceBuilder.print(j));
+                k -= y; // 从 k 中减去 y。
+                //> __view.begin("k").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("i", i).scalar("j", j).scalar("x", x).scalar("y", y).show().quiz("这一步 k 的值是多少？", k, "从 k 中减去 y。").step(UPDATE_VARIABLE, "从 k 中减去 y。" + "  " + "k = " + TraceBuilder.print(k));
+            }
+        }
+        //< __view.begin("").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", i == a.length, "若 i 等于 a 的长度，则返回 b[j+k-1]。").step(COMPARE, "若 i 等于 a 的长度，则返回 b[j+k-1]。" + "  " + "条件 = " + TraceBuilder.print(i == a.length));
+        if (i == a.length) { // 若 i 等于 a 的长度，则返回 b[j+k-1]。
+            //< __view.begin("").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b, "j + k - 1", j + k - 1).scalar("k", k).scalar("i", i).scalar("j", j).show().step(RETURN_FUNCTION, "读取 b[j+k-1] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(b[j + k - 1]));
+            return b[j + k - 1]; // 读取 b[j+k-1] 作为这次调用的结果。
+        }
+        //< __view.begin("").lane("a", ARRAY, a, "i + k - 1", i + k - 1, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("i", i).scalar("j", j).show().step(RETURN_FUNCTION, "读取 a[i+k-1] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(a[i + k - 1]));
+        return a[i + k - 1]; // 读取 a[i+k-1] 作为这次调用的结果。
+    }

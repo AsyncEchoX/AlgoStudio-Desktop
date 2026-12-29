@@ -1,0 +1,118 @@
+name=序列化和反序列化 N 叉树 · 层序先写个数再写孩子值
+topics=二叉树
+scene=让同层两个父节点拥有不同数量的孩子，观察解码队列怎样为它们分配各自的下一组值。
+format=输入多叉树的层序表示，变量 encoded 展示中间编码。输出解码后规范化的层序序列，逐项校验与原树一致，尾部空组省略。
+pre=先写根值，再按队列顺序处理每个父节点。先读它有几个孩子，才能知道后面多少个值属于这一组。
+idea=先写入根值，再依层序为每个父节点写入孩子总数和各个孩子的值。解码时把尚未装配子节点的父节点排队。
+proof=解码队列与编码队列的父节点顺序一致，每个节点读取的数字个数由当前记录决定。叶节点也有一项零，使后面的记录不会错位。
+vars=queue 保持父节点的层序，pos 定位 tokens 中的下一项，count 决定为当前 node 接上多少个孩子。
+invariant=解码队列与编码队列的父节点顺序一致，每个节点读取的数字个数由当前记录决定。
+time=O(n)。队列顺序读写每个节点。
+space=O(n)。词元和待处理节点队列。
+boundary=层序文本至多 48 项。根节点后按父节点的层序依次列出各组孩子，每组以 null 开头。连续两个 null 表示前一组没有孩子，末尾的空组可省略，空树写 []。
+mistakes=不能跳过没有孩子的父节点。对根的处理和对孩子的处理不同，解码游标从根值后面开始。
+pitch=我按照队列取出父节点的顺序编码每组孩子。解码时先读数量再创建这些孩子，并按原顺序入队，下一层的分组就不会错位。
+template=static class Node {\n    int val;\n    List<Node> children = new ArrayList<>();\n    Node(int val) { this.val = val; }\n}\npublic Node roundTrip(Node root) {\n    String encoded = serialize(root);\n    Node restored = deserialize(encoded);\n    return restored;\n}\n\nprivate String serialize(Node root) {\n    if (root == null) {\n        return "";\n    }\n    List<String> tokens = new ArrayList<>();\n    tokens.add(String.valueOf(root.val));\n    Deque<Node> queue = new ArrayDeque<>();\n    queue.add(root);\n    while (queue.size() > 0) {\n        Node node = queue.getFirst();\n        queue.removeFirst();\n        tokens.add(String.valueOf(node.children.size()));\n        for (Node child : node.children) {\n            tokens.add(String.valueOf(child.val));\n            queue.add(child);\n        }\n    }\n    return String.join(",", tokens);\n}\n\nprivate Node deserialize(String encoded) {\n    if (encoded.length() == 0) {\n        return null;\n    }\n    String[] tokens = encoded.split(java.util.regex.Pattern.quote(","), -1);\n    Node root = new Node(Integer.parseInt(tokens[0]));\n    Deque<Node> queue = new ArrayDeque<>();\n    queue.add(root);\n    int pos = 1;\n    while (queue.size() > 0) {\n        Node node = queue.getFirst();\n        queue.removeFirst();\n        int count = Integer.parseInt(tokens[pos]);\n        pos += 1;\n        for (int i = 0; i < count; ++i) {\n            Node child = new Node(Integer.parseInt(tokens[pos]));\n            pos += 1;\n            node.children.add(child);\n            queue.add(child);\n        }\n    }\n    return root;\n}
+lc=428
+slug=serialize-and-deserialize-n-ary-tree
+difficulty=3
+case=1 null 3 2 4 null 5 6 => [1, null, 3, 2, 4, null, 5, 6]
+case=[] => []
+case=7 => [7]
+case=1 null 2 3 null null 4 => [1, null, 2, 3, null, null, 4]
+case=5 null 5 5 null 5 null 5 => [5, null, 5, 5, null, 5, null, 5]
+case=0 null -1 null 2 null 3 => [0, null, -1, null, 2, null, 3]
+run=String[] tokens=in.words(); in.check(tokens.length<=48,"层序输入至多 48 项。"); List<Solution.Node> originals=new ArrayList<>(); Solution.Node root=tokens.length==0 ? null : new Solution.Node(Integer.parseInt(tokens[0])); if (root!=null) originals.add(root); int p=1; for (int parent=0;p<tokens.length;parent++) {     in.check(parent<originals.size() && tokens[p++].equals("null"),"每组孩子前应有 null 和对应的父节点。");     while(p<tokens.length && !tokens[p].equals("null")) {         var next=new Solution.Node(Integer.parseInt(tokens[p++]));         originals.get(parent).children.add(next);         originals.add(next);     } } var rebuilt=s.roundTrip(root); List<Solution.Node> queueOut=new ArrayList<>(); List<String> result=new ArrayList<>(); if (rebuilt!=null) {queueOut.add(rebuilt);result.add(String.valueOf(rebuilt.val));} for (int idx=0;idx<queueOut.size();idx++){     var copied=queueOut.get(idx);     in.check(idx<originals.size() && copied!=originals.get(idx) && copied.val==originals.get(idx).val &&            copied.children.size()==originals.get(idx).children.size(),"序列化往返后节点有误。");     result.add("null");     for (var child:copied.children) {result.add(String.valueOf(child.val));queueOut.add(child);} } in.check(originals.size()==queueOut.size(),"反序列化丢失节点。"); while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class Node { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        List<Node> children = new ArrayList<>(); // 有序保存孩子或邻接节点，不复制节点对象。
+        Node(int val) { this.val = val; } // 新建节点还没有连接。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public Node roundTrip(Node root) { // 层序先写个数再写孩子值。先写入根值，再依层序为每个父节点写入孩子总数和各个孩子的值。解码时把尚未装配子节点的父节点排队。
+        //< __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(START, "层序先写个数再写孩子值。先写入根值，再依层序为每个父节点写入孩子总数和各个孩子的值。解码时把尚未装配子节点的父节点排队。");
+        String encoded = serialize(root); // 调用 serialize，把本次返回值存到 encoded，供后面的步骤使用。
+        //> __view.begin("encoded").node("root", root).lane("encoded", STRING, encoded).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(UPDATE_VARIABLE, "调用 serialize，把本次返回值存到 encoded，供后面的步骤使用。" + "  " + "encoded = " + TraceBuilder.print(encoded));
+        Node restored = deserialize(encoded); // 调用 deserialize，把本次返回值存到 restored，供后面的步骤使用。
+        //> __view.begin("restored").node("root", root).lane("encoded", STRING, encoded).node("restored", restored).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(VISIT_NODE, "调用 deserialize，把本次返回值存到 restored，供后面的步骤使用。");
+        //< __view.begin("").node("root", root).lane("encoded", STRING, encoded).node("restored", restored).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(RETURN_FUNCTION, "本次调用的结果是 restored，将它交给调用方。");
+        return restored; // 本次调用的结果是 restored，将它交给调用方。
+    }
+
+    private String serialize(Node root) { // 调用 serialize，这一层使用独立的参数 root。
+        //< t.enter("serialize", String.valueOf(root)); __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(ENTER_FUNCTION, "处理 serialize 对应的子问题。"); __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().quiz("当前条件成立吗？（是/否）", root == null, "若 root 为空，则返回空字符串。").step(COMPARE, "若 root 为空，则返回空字符串。" + "  " + "条件 = " + TraceBuilder.print(root == null));
+        if (root == null) { // 若 root 为空，则返回空字符串。
+            //< __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().leave("").step(RETURN_FUNCTION, "root 为空，直接返回空字符串，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(""));
+            return ""; // root 为空，直接返回空字符串，不再执行后面的步骤。
+        }
+        List<String> tokens = new ArrayList<>(); // 建立空的 tokens，按加入顺序保存元素。
+        //> __view.begin("tokens").node("root", root).lane("tokens", ARRAY, tokens).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(UPDATE_VARIABLE, "建立空的 tokens，按加入顺序保存元素。");
+        tokens.add(String.valueOf(root.val)); // 把根节点的值转成文本，写入 tokens。
+        //> __view.begin("tokens").node("root", root).lane("tokens", ARRAY, tokens).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "把根节点的值转成文本，写入 tokens。");
+        Deque<Node> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").node("root", root).lane("tokens", ARRAY, tokens).lane("queue", QUEUE, queue).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        queue.add(root); // 把 root 放到 queue 队尾，等待后续处理。
+        //> __view.begin("queue").node("root", root).lane("tokens", ARRAY, tokens).lane("queue", QUEUE, queue).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "把 root 放到 queue 队尾，等待后续处理。");
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).lane("tokens", ARRAY, tokens).lane("queue", QUEUE, queue).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+            Node node = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 node。
+            //> __view.begin("node").node("root", root).lane("tokens", ARRAY, tokens).lane("queue", QUEUE, queue).node("node", node).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(VISIT_NODE, "读取 queue[0]，把这个位置的值保存到 node。");
+            queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+            //> __view.begin("queue").node("root", root).lane("tokens", ARRAY, tokens).lane("queue", QUEUE, queue).node("node", node).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+            tokens.add(String.valueOf(node.children.size())); // 先把 node 的孩子数量写入 tokens，解码时据此确定要读取几个孩子。
+            //> __view.begin("tokens").node("root", root).lane("tokens", ARRAY, tokens).lane("queue", QUEUE, queue).node("node", node).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "先把 node 的孩子数量写入 tokens，解码时据此确定要读取几个孩子。");
+            for (Node child : node.children) { // 按原顺序遍历 node 的孩子，当前孩子记为 child。
+            //> __view.begin("").node("root", root).lane("tokens", ARRAY, tokens).lane("queue", QUEUE, queue).node("node", node).node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(READ, "按原顺序遍历 node 的孩子，当前孩子记为 child。");
+                tokens.add(String.valueOf(child.val)); // 将 child 的值转成文本，追加到 tokens。
+                //> __view.begin("tokens").node("root", root).lane("tokens", ARRAY, tokens).lane("queue", QUEUE, queue).node("node", node).node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "将 child 的值转成文本，追加到 tokens。");
+                queue.add(child); // 把 child 放到 queue 队尾，等待后续处理。
+                //> __view.begin("queue").node("root", root).lane("tokens", ARRAY, tokens).lane("queue", QUEUE, queue).node("node", node).node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "把 child 放到 queue 队尾，等待后续处理。");
+            }
+        }
+        //< __view.begin("").node("root", root).lane("tokens", ARRAY, tokens).lane("queue", QUEUE, queue).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().leave(String.join(",", tokens)).step(RETURN_FUNCTION, "本次调用的结果是 “,” 连接的 tokens，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(String.join(",", tokens)));
+        return String.join(",", tokens); // 本次调用的结果是 “,” 连接的 tokens，将它交给调用方。
+    }
+
+    private Node deserialize(String encoded) { // 调用 deserialize，这一层使用独立的参数 encoded。
+        //< t.enter("deserialize", "deserialize"); __view.begin("").lane("encoded", STRING, encoded).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(ENTER_FUNCTION, "处理 deserialize 对应的子问题。"); __view.begin("").lane("encoded", STRING, encoded).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().quiz("当前条件成立吗？（是/否）", encoded.length() == 0, "若 encoded 为空，则返回空引用。").step(COMPARE, "若 encoded 为空，则返回空引用。" + "  " + "条件 = " + TraceBuilder.print(encoded.length() == 0));
+        if (encoded.length() == 0) { // 若 encoded 为空，则返回空引用。
+            //< __view.begin("").lane("encoded", STRING, encoded).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().leave(null).step(RETURN_FUNCTION, "encoded 为空，此处没有可返回的节点。");
+            return null; // encoded 为空，此处没有可返回的节点。
+        }
+        String[] tokens = encoded.split(java.util.regex.Pattern.quote(","), -1); // 按分隔符切分 encoded，将得到的各段保存到 tokens。
+        //> __view.begin("tokens").lane("encoded", STRING, encoded).lane("tokens", ARRAY, tokens).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(UPDATE_VARIABLE, "按分隔符切分 encoded，将得到的各段保存到 tokens。");
+        Node root = new Node(Integer.parseInt(tokens[0])); // 新建一个节点，用 tokens[0] 的数值初始化它的值，由 root 保存引用。
+        //> __view.begin("root").lane("encoded", STRING, encoded).lane("tokens", ARRAY, tokens, "0", 0).node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(VISIT_NODE, "新建一个节点，用 tokens[0] 的数值初始化它的值，由 root 保存引用。");
+        Deque<Node> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").lane("encoded", STRING, encoded).lane("tokens", ARRAY, tokens).node("root", root).lane("queue", QUEUE, queue).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        queue.add(root); // 把 root 放到 queue 队尾，等待后续处理。
+        //> __view.begin("queue").lane("encoded", STRING, encoded).lane("tokens", ARRAY, tokens).node("root", root).lane("queue", QUEUE, queue).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "把 root 放到 queue 队尾，等待后续处理。");
+        int pos = 1; // 令 pos 取值 1。
+        //> __view.begin("pos").lane("encoded", STRING, encoded, "pos", pos).lane("tokens", ARRAY, tokens).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(MOVE_POINTER, "令 pos 取值 1。" + "  " + "pos = " + TraceBuilder.print(pos));
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("encoded", STRING, encoded, "pos", pos).lane("tokens", ARRAY, tokens).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+            Node node = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 node。
+            //> __view.begin("node").lane("encoded", STRING, encoded, "pos", pos).lane("tokens", ARRAY, tokens).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(VISIT_NODE, "读取 queue[0]，把这个位置的值保存到 node。");
+            queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+            //> __view.begin("queue").lane("encoded", STRING, encoded, "pos", pos).lane("tokens", ARRAY, tokens).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+            int count = Integer.parseInt(tokens[pos]); // 将 tokens[pos] 的数值存入 count。
+            //> __view.begin("count").lane("encoded", STRING, encoded, "pos", pos).lane("tokens", ARRAY, tokens, "pos", pos).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).scalar("count", count).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().quiz("这一步 count 的值是多少？", count, "将 tokens[pos] 的数值存入 count。").step(UPDATE_VARIABLE, "将 tokens[pos] 的数值存入 count。" + "  " + "count = " + TraceBuilder.print(count));
+            pos += 1; // 将 pos 向后移动一位，检查下一个位置。
+            //> __view.begin("pos").lane("encoded", STRING, encoded, "pos", pos).lane("tokens", ARRAY, tokens).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).scalar("count", count).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(MOVE_POINTER, "将 pos 向后移动一位，检查下一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+            for (int i = 0; i < count; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, count)。
+            //> __view.begin("").lane("encoded", STRING, encoded, "pos", pos, "i", i).lane("tokens", ARRAY, tokens).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).scalar("count", count).scalar("i", i).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, count)。" + "  " + "i = " + TraceBuilder.print(i));
+                Node child = new Node(Integer.parseInt(tokens[pos])); // 新建一个节点，用 tokens[pos] 的数值初始化它的值，由 child 保存引用。
+                //> __view.begin("child").lane("encoded", STRING, encoded, "pos", pos, "i", i).lane("tokens", ARRAY, tokens, "pos", pos).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).scalar("count", count).scalar("i", i).node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(VISIT_NODE, "新建一个节点，用 tokens[pos] 的数值初始化它的值，由 child 保存引用。");
+                pos += 1; // 将 pos 向后移动一位，检查下一个位置。
+                //> __view.begin("pos").lane("encoded", STRING, encoded, "pos", pos, "i", i).lane("tokens", ARRAY, tokens).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).scalar("count", count).scalar("i", i).node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(MOVE_POINTER, "将 pos 向后移动一位，检查下一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+                node.children.add(child); // 把 child 接到 node 的孩子列表末尾，保持原有次序。
+                //> __view.begin("node").lane("encoded", STRING, encoded, "pos", pos, "i", i).lane("tokens", ARRAY, tokens).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).scalar("count", count).scalar("i", i).node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "把 child 接到 node 的孩子列表末尾，保持原有次序。");
+                queue.add(child); // 把 child 放到 queue 队尾，等待后续处理。
+                //> __view.begin("queue").lane("encoded", STRING, encoded, "pos", pos, "i", i).lane("tokens", ARRAY, tokens).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).node("node", node).scalar("count", count).scalar("i", i).node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "把 child 放到 queue 队尾，等待后续处理。");
+            }
+        }
+        //< __view.begin("").lane("encoded", STRING, encoded, "pos", pos).lane("tokens", ARRAY, tokens).node("root", root).lane("queue", QUEUE, queue).scalar("pos", pos).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().leave(root).step(RETURN_FUNCTION, "返回 root 所指向的节点。");
+        return root; // 返回 root 所指向的节点。
+    }

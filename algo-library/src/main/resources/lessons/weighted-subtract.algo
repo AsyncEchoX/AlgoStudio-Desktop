@@ -1,0 +1,50 @@
+name=按权重随机选择 · 沿权重逐段扣减
+topics=基础算法
+scene=用同一组签号分别走一遍逐段扣减和前缀查找，核对落点是否一致。
+format=第一行输入各项正权重，第二行输入一个或多个签号。返回每次抽到的下标，编号从 0 开始。
+pre=按顺序试过一个权重区间后，把它的长度从签号里扣掉。剩余签号就以新区间的起点为参照。
+idea=将签号看成待定位的第几张签。从头依次跳过整段权重，遇到第一段足以覆盖剩余签号的位置就返回。
+proof=每次减去的权重就是已排除的签号数量。剩余签号落在当前权重范围内，说明原签号位于当前下标的区间。
+vars=ticket 为本轮票号，remain 扣除前面候选的权重，首次能容纳余量的下标 i 就是结果。
+invariant=每次减去的权重就是已排除的签号数量。
+time=O(nq)。每个签号至多扫描所有权重。
+space=O(1)。不建立额外查找表。
+boundary=1 至 32 项权重，每项 1 到 100000。支持 0 至 64 个签号，随机输入按总权重均匀抽签，同一组签号可重复回放。
+mistakes=每次抽取都要重新从第一个权重开始。不能修改原数组，否则后面的抽取就不再独立。
+pitch=我依次跳过整段签号，每跳过一段就扣掉对应权重。剩下的张数第一次没有超出当前段时，该段就是答案。
+template=public List<Integer> pickIndex(int[] weights, int[] tickets) {\n    List<Integer> ans = new ArrayList<>();\n    for (int ticket : tickets) {\n        int remain = ticket;\n        for (int i = 0; i < weights.length; ++i) {\n            if (remain <= weights[i]) {\n                ans.add(i);\n                break;\n            }\n            remain -= weights[i];\n        }\n    }\n    return ans;\n}
+lc=528
+slug=random-pick-with-weight
+difficulty=2
+case=1 3|1 2 3 4 => [0, 1, 1, 1]
+case=5|1 5 => [0, 0]
+case=2 1 2|1 2 3 4 5 => [0, 0, 1, 2, 2]
+case=1 1 1|3 2 1 => [2, 1, 0]
+case=3 7|[] => []
+run=int[] weights = in.ints(); int[] tickets = in.ints(); in.check(1 <= weights.length && weights.length <= 32, "weights 长度应在 1 到 32 之间。"); for (int item : weights) {     in.check(1 <= item && item <= 100000, "weights 每个值应在 1 至 100000 之间。"); } int totalIn = 0; for (int wIn : weights) {     totalIn += wIn; } in.check(tickets.length <= 64, "签号最多 64 个。"); for (int ticketIn : tickets) {     in.check(1 <= ticketIn && ticketIn <= totalIn, "签号应在 1 至总权重之间。"); } return s.pickIndex(weights, tickets);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> pickIndex(int[] weights, int[] tickets) { // 沿权重逐段扣减。将签号看成待定位的第几张签。从头依次跳过整段权重，遇到第一段足以覆盖剩余签号的位置就返回。
+        //< __view.begin("").lane("weights", ARRAY, weights).lane("tickets", ARRAY, tickets).show().quiz("开始时 weights 的长度是多少？", weights.length, "先从输入确认 weights 的范围，首个下标为 0。").step(START, "沿权重逐段扣减。将签号看成待定位的第几张签。从头依次跳过整段权重，遇到第一段足以覆盖剩余签号的位置就返回。");
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("weights", ARRAY, weights).lane("tickets", ARRAY, tickets).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        for (int ticket : tickets) { // 依次读取 tickets 中的元素，当前元素记为 ticket。
+        //> __view.begin("").lane("weights", ARRAY, weights).lane("tickets", ARRAY, tickets).lane("ans", RESULT, ans).scalar("ticket", ticket).show().step(READ, "依次读取 tickets 中的元素，当前元素记为 ticket。" + "  " + "ticket = " + TraceBuilder.print(ticket));
+            int remain = ticket; // 将 ticket 存入 remain。
+            //> __view.begin("remain").lane("weights", ARRAY, weights).lane("tickets", ARRAY, tickets).lane("ans", RESULT, ans).scalar("ticket", ticket).scalar("remain", remain).show().quiz("这一步 remain 的值是多少？", remain, "将 ticket 存入 remain。").step(UPDATE_VARIABLE, "将 ticket 存入 remain。" + "  " + "remain = " + TraceBuilder.print(remain));
+            for (int i = 0; i < weights.length; ++i) { // 让 i 从 0 开始，按顺序访问 weights 的每个位置。
+            //> __view.begin("").lane("weights", ARRAY, weights, "i", i).lane("tickets", ARRAY, tickets).lane("ans", RESULT, ans).scalar("ticket", ticket).scalar("remain", remain).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 weights 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                //< __view.begin("").lane("weights", ARRAY, weights, "i", i).lane("tickets", ARRAY, tickets).lane("ans", RESULT, ans).scalar("ticket", ticket).scalar("remain", remain).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", remain <= weights[i], "若 remain ≤ weights[i]，则把 i 加入 ans。").step(COMPARE, "若 remain ≤ weights[i]，则把 i 加入 ans。" + "  " + "条件 = " + TraceBuilder.print(remain <= weights[i]));
+                if (remain <= weights[i]) { // 若 remain ≤ weights[i]，则把 i 加入 ans。
+                    ans.add(i); // 将 i 追加到结果 ans 的末尾。
+                    //> __view.begin("ans").lane("weights", ARRAY, weights, "i", i).lane("tickets", ARRAY, tickets).lane("ans", RESULT, ans).scalar("ticket", ticket).scalar("remain", remain).scalar("i", i).show().step(WRITE, "将 i 追加到结果 ans 的末尾。");
+                    //< __view.begin("").lane("weights", ARRAY, weights, "i", i).lane("tickets", ARRAY, tickets).lane("ans", RESULT, ans).scalar("ticket", ticket).scalar("remain", remain).scalar("i", i).show().step(PRUNE, "已确定停止位置，结束本层循环。");
+                    break; // 已确定停止位置，结束本层循环。
+                }
+                remain -= weights[i]; // 从 remain 中减去 weights[i]。
+                //> __view.begin("remain").lane("weights", ARRAY, weights, "i", i).lane("tickets", ARRAY, tickets).lane("ans", RESULT, ans).scalar("ticket", ticket).scalar("remain", remain).scalar("i", i).show().quiz("这一步 remain 的值是多少？", remain, "从 remain 中减去 weights[i]。").step(UPDATE_VARIABLE, "从 remain 中减去 weights[i]。" + "  " + "remain = " + TraceBuilder.print(remain));
+            }
+        }
+        //< __view.begin("").lane("weights", ARRAY, weights).lane("tickets", ARRAY, tickets).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

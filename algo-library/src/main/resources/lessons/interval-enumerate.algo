@@ -1,0 +1,55 @@
+name=区间列表的交集 · 固定一区间后逐段筛选
+topics=数组与双指针
+scene=固定第一组中的一段，观察第二组哪些区间可以跳过，何时能提前结束这一轮。
+format=每组占一行，区间的左右端点用空格分开，不同区间用分号分隔。空组写 []。
+pre=固定第一组的一段，逐个比较另一组的起止位置。闭区间即使只有端点相同，也要输出这个单点交集。
+idea=对第一组的每个区间，从头扫描第二组，跳过完全靠左的区间，遇到完全靠右时就结束本轮。
+proof=同一列表的区间互不相交，任一交集片段唯一地来自某一对区间。重复遍历各对时不会输出相同片段。
+vars=first 代表固定的区间，second 是逐次检查的另一组区间，left 和 right 决定是否有可加入 result 的重叠部分。
+invariant=同一列表的区间互不相交，任一交集片段唯一地来自某一对区间。
+time=O(mn)。最坏比较各对区间。
+space=O(1)。不计输出空间。
+boundary=每组最多 20 个闭区间。端点均为 32 位整数，同组中上一段的右端严格小于下一段的左端。
+mistakes=两个排除条件都用严格不等式。提前停止依赖第二个列表已经排好顺序。
+pitch=我把第一组每一段作为查询范围。在另一组中跳过完全靠左的段，遇到已经靠右的段就停止，依靠有序性避免无效的后续比较。
+template=public List<int[]> intervalIntersection(int[][] a, int[][] b) {\n    List<int[]> result = new ArrayList<>();\n    for (int[] first : a) {\n        for (int[] second : b) {\n            if (second[1] < first[0]) {\n                continue;\n            }\n            if (second[0] > first[1]) {\n                break;\n            }\n            int left = Math.max(first[0], second[0]);\n            int right = Math.min(first[1], second[1]);\n            result.add(new int[]{left, right});\n        }\n    }\n    return result;\n}
+lc=986
+slug=interval-list-intersections
+difficulty=2
+case=0 2;5 10|1 5;8 12 => [[1, 2], [5, 5], [8, 10]]
+case=[]|1 2 => []
+case=1 1|1 1 => [[1, 1]]
+case=1 3|4 5 => []
+case=0 8|1 2;3 4;5 6 => [[1, 2], [3, 4], [5, 6]]
+run=int[][] a = in.grid(); int[][] b = in.grid(); in.check(a.length <= 20, "每组最多 20 个区间。"); for (int jIn = 0; jIn < a.length; ++jIn) {     in.check(a[jIn].length == 2 && a[jIn][0] <= a[jIn][1], "需要闭区间的左右端点。");     if (jIn > 0) {         in.check(a[jIn - 1][1] < a[jIn][0], "同组区间应升序且互不相交。");     } } in.check(b.length <= 20, "每组最多 20 个区间。"); for (int jIn = 0; jIn < b.length; ++jIn) {     in.check(b[jIn].length == 2 && b[jIn][0] <= b[jIn][1], "需要闭区间的左右端点。");     if (jIn > 0) {         in.check(b[jIn - 1][1] < b[jIn][0], "同组区间应升序且互不相交。");     } } return s.intervalIntersection(a, b).toArray(int[][]::new);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<int[]> intervalIntersection(int[][] a, int[][] b) { // 固定一区间后逐段筛选。对第一组的每个区间，从头扫描第二组，跳过完全靠左的区间，遇到完全靠右时就结束本轮。
+        //< __view.begin("").grid("a", a).grid("b", b).show().quiz("开始时 a 有多少行？", a.length, "先从输入确认 a 的范围，首个下标为 0。").step(START, "固定一区间后逐段筛选。对第一组的每个区间，从头扫描第二组，跳过完全靠左的区间，遇到完全靠右时就结束本轮。");
+        List<int[]> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").grid("a", a).grid("b", b).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (int[] first : a) { // 依次读取 a 中的元素，当前元素记为 first。
+        //> __view.begin("").grid("a", a).grid("b", b).lane("result", RESULT, result).lane("first", ARRAY, first).show().step(READ, "依次读取 a 中的元素，当前元素记为 first。");
+            for (int[] second : b) { // 依次读取 b 中的元素，当前元素记为 second。
+            //> __view.begin("").grid("a", a).grid("b", b).lane("result", RESULT, result).lane("first", ARRAY, first).lane("second", ARRAY, second).show().step(READ, "依次读取 b 中的元素，当前元素记为 second。");
+                //< __view.begin("").grid("a", a).grid("b", b).lane("result", RESULT, result).lane("first", ARRAY, first, "0", 0).lane("second", ARRAY, second, "1", 1).show().quiz("当前条件成立吗？（是/否）", second[1] < first[0], "若 second[1] < first[0]，则跳过本轮剩余操作。").step(COMPARE, "若 second[1] < first[0]，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(second[1] < first[0]));
+                if (second[1] < first[0]) { // 若 second[1] < first[0]，则跳过本轮剩余操作。
+                    //< __view.begin("").grid("a", a).grid("b", b).lane("result", RESULT, result).lane("first", ARRAY, first).lane("second", ARRAY, second).show().step(PRUNE, "second[1] < first[0]，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // second[1] < first[0]，从下一轮继续，不处理本轮余下的语句。
+                }
+                //< __view.begin("").grid("a", a).grid("b", b).lane("result", RESULT, result).lane("first", ARRAY, first, "1", 1).lane("second", ARRAY, second, "0", 0).show().quiz("当前条件成立吗？（是/否）", second[0] > first[1], "若 second[0] > first[1]，则结束当前循环。").step(COMPARE, "若 second[0] > first[1]，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(second[0] > first[1]));
+                if (second[0] > first[1]) { // 若 second[0] > first[1]，则结束当前循环。
+                    //< __view.begin("").grid("a", a).grid("b", b).lane("result", RESULT, result).lane("first", ARRAY, first).lane("second", ARRAY, second).show().step(PRUNE, "second[0] > first[1]，结束最内层循环。");
+                    break; // second[0] > first[1]，结束最内层循环。
+                }
+                int left = Math.max(first[0], second[0]); // 从 first[0] 和 second[0] 中选较大值，写入 left。
+                //> __view.begin("left").grid("a", a).grid("b", b).lane("result", RESULT, result).lane("first", ARRAY, first, "0", 0).lane("second", ARRAY, second, "0", 0).scalar("left", left).show().step(MOVE_POINTER, "从 first[0] 和 second[0] 中选较大值，写入 left。" + "  " + "left = " + TraceBuilder.print(left));
+                int right = Math.min(first[1], second[1]); // 从 first[1] 和 second[1] 中选较小值，写入 right。
+                //> __view.begin("right").grid("a", a).grid("b", b).lane("result", RESULT, result).lane("first", ARRAY, first, "1", 1).lane("second", ARRAY, second, "1", 1).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "从 first[1] 和 second[1] 中选较小值，写入 right。" + "  " + "right = " + TraceBuilder.print(right));
+                result.add(new int[]{left, right}); // 将 [left, right] 追加到结果 result 的末尾。
+                //> __view.begin("result").grid("a", a).grid("b", b).lane("result", RESULT, result).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("left", left).scalar("right", right).show().step(WRITE, "将 [left, right] 追加到结果 result 的末尾。");
+            }
+        }
+        //< __view.begin("").grid("a", a).grid("b", b).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

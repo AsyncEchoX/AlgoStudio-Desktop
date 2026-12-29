@@ -1,0 +1,63 @@
+name=不用加减乘除做加法 · 并行前缀进位
+topics=技巧
+scene=让最低位产生一次连续向高位传播的进位，观察每轮合并后能跨过多少位。
+format=两行各输入一个整数，输出它们在 32 位有符号运算下的和。
+pre=两位同为 1 可以直接产生进位，只有一位为 1 时会传播低位进位。把相邻片段的这两种状态合并，就能扩大处理范围。
+idea=用异或标明可以传播进位的位置，用按位与标明自身就会产生进位的位置。依次合并长度为 1、2、4、8、16 的相邻区块，确定所有位置的进位后再与原始异或结果合并。
+proof=一段位区间向外产生进位，可能由高半段直接产生，也可能由低半段产生并穿透整个高半段。区间传播进位则要求两半都能传播。每轮按这两个条件合并，五轮覆盖 32 位。
+vars=base 是原始的逐位和，prop 和 gen 分别标记传播和产生进位的区间，width 每轮把计算跨度扩大一倍。
+invariant=一段位区间向外产生进位，可能由高半段直接产生，也可能由低半段产生并穿透整个高半段。
+time=O(log w)。每轮把可跨越的进位距离翻倍，w 为位宽。
+space=O(1)。用常数个位掩码。
+boundary=两项都在有符号 32 位整数范围，按低 32 位计算结果。用更宽的非负数保存位模式，避免不同语言对负数移位的差异。
+mistakes=生成进位时使用本轮更新前的传播位。进位对应下一位置，最后异或前需左移一次并遮去溢出部分。
+pitch=我区分一段数位能否自己产生进位，以及能否传递外来的进位。每一轮把相邻段合并，传播距离翻倍，就能并行确定高位的进位。
+template=public int add(int a, int b) {\n    long mask = 4294967295L;\n    long x = (long) a & mask;\n    long y = (long) b & mask;\n    long base = x ^ y;\n    long prop = base;\n    long gen = x & y;\n    int width = 1;\n    while (width < 32) {\n        gen = gen | prop & gen << width;\n        prop = prop & prop << width;\n        width = width << 1;\n    }\n    long result = base ^ gen << 1 & mask;\n    if (result > 2147483647) {\n        return ~(int) (result ^ mask);\n    }\n    return (int) result;\n}
+lc=190
+slug=bu-yong-jia-jian-cheng-chu-zuo-jia-fa-lcof
+difficulty=1
+case=5|7 => 12
+case=-1|1 => 0
+case=0|0 => 0
+case=-10|-6 => -16
+case=2147483647|1 => -2147483648
+case=-2147483648|-1 => 2147483647
+case=-2147483648|-2147483648 => 0
+run=int a = in.num(); int b = in.num(); in.check(-2147483648L <= a && a <= 2147483647, "a 取值为 -2147483648 至 2147483647。"); in.check(-2147483648L <= b && b <= 2147483647, "b 取值为 -2147483648 至 2147483647。"); return s.add(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int add(int a, int b) { // 并行前缀进位。用异或标明可以传播进位的位置，用按位与标明自身就会产生进位的位置。依次合并长度为 1、2、4、8、16 的相邻区块，确定所有位置的进位后再与原始异或结果合并。
+        //< __view.begin("").scalar("a", a).scalar("b", b).show().quiz("输入参数 a 的初值是多少？", a, "从题目的输入中读取 a，后面会用它判断边界。").step(START, "并行前缀进位。用异或标明可以传播进位的位置，用按位与标明自身就会产生进位的位置。依次合并长度为 1、2、4、8、16 的相邻区块，确定所有位置的进位后再与原始异或结果合并。");
+        long mask = 4294967295L; // 令 mask 取值 4294967295。
+        //> __view.begin("mask").scalar("a", a).scalar("b", b).scalar("mask", mask).show().step(UPDATE_VARIABLE, "令 mask 取值 4294967295。" + "  " + "mask = " + TraceBuilder.print(mask));
+        long x = (long) a & mask; // 用 a & mask 计算新的 x。
+        //> __view.begin("x").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "用 a & mask 计算新的 x。").step(UPDATE_VARIABLE, "用 a & mask 计算新的 x。" + "  " + "x = " + TraceBuilder.print(x));
+        long y = (long) b & mask; // 用 b & mask 计算新的 y。
+        //> __view.begin("y").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("x", x).scalar("y", y).show().quiz("这一步 y 的值是多少？", y, "用 b & mask 计算新的 y。").step(UPDATE_VARIABLE, "用 b & mask 计算新的 y。" + "  " + "y = " + TraceBuilder.print(y));
+        long base = x ^ y; // 用 x 异或 y 计算新的 base。
+        //> __view.begin("base").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("x", x).scalar("y", y).scalar("base", base).show().quiz("这一步 base 的值是多少？", base, "用 x 异或 y 计算新的 base。").step(UPDATE_VARIABLE, "用 x 异或 y 计算新的 base。" + "  " + "base = " + TraceBuilder.print(base));
+        long prop = base; // 将 base 存入 prop。
+        //> __view.begin("prop").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("x", x).scalar("y", y).scalar("base", base).scalar("prop", prop).show().quiz("这一步 prop 的值是多少？", prop, "将 base 存入 prop。").step(UPDATE_VARIABLE, "将 base 存入 prop。" + "  " + "prop = " + TraceBuilder.print(prop));
+        long gen = x & y; // 用 x & y 计算新的 gen。
+        //> __view.begin("gen").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("x", x).scalar("y", y).scalar("base", base).scalar("prop", prop).scalar("gen", gen).show().quiz("这一步 gen 的值是多少？", gen, "用 x & y 计算新的 gen。").step(UPDATE_VARIABLE, "用 x & y 计算新的 gen。" + "  " + "gen = " + TraceBuilder.print(gen));
+        int width = 1; // 令 width 取值 1。
+        //> __view.begin("width").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("x", x).scalar("y", y).scalar("base", base).scalar("prop", prop).scalar("gen", gen).scalar("width", width).show().step(UPDATE_VARIABLE, "令 width 取值 1。" + "  " + "width = " + TraceBuilder.print(width));
+        while (width < 32) { // 只要 width < 32，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("x", x).scalar("y", y).scalar("base", base).scalar("prop", prop).scalar("gen", gen).scalar("width", width).show().step(ENTER_LOOP, "只要 width < 32，就继续循环。每轮开始前重新判断。");
+            gen = gen | prop & gen << width; // 用 gen | prop & gen 左移 width 计算新的 gen。
+            //> __view.begin("gen").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("x", x).scalar("y", y).scalar("base", base).scalar("prop", prop).scalar("gen", gen).scalar("width", width).show().quiz("这一步 gen 的值是多少？", gen, "用 gen | prop & gen 左移 width 计算新的 gen。").step(UPDATE_VARIABLE, "用 gen | prop & gen 左移 width 计算新的 gen。" + "  " + "gen = " + TraceBuilder.print(gen));
+            prop = prop & prop << width; // 用 prop & prop 左移 width 计算新的 prop。
+            //> __view.begin("prop").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("x", x).scalar("y", y).scalar("base", base).scalar("prop", prop).scalar("gen", gen).scalar("width", width).show().quiz("这一步 prop 的值是多少？", prop, "用 prop & prop 左移 width 计算新的 prop。").step(UPDATE_VARIABLE, "用 prop & prop 左移 width 计算新的 prop。" + "  " + "prop = " + TraceBuilder.print(prop));
+            width = width << 1; // 用 width 左移 1 计算新的 width。
+            //> __view.begin("width").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("x", x).scalar("y", y).scalar("base", base).scalar("prop", prop).scalar("gen", gen).scalar("width", width).show().quiz("这一步 width 的值是多少？", width, "用 width 左移 1 计算新的 width。").step(UPDATE_VARIABLE, "用 width 左移 1 计算新的 width。" + "  " + "width = " + TraceBuilder.print(width));
+        }
+        long result = base ^ gen << 1 & mask; // 用 base 异或 gen 左移 1 & mask 计算新的 result。
+        //> __view.begin("result").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("x", x).scalar("y", y).scalar("base", base).scalar("prop", prop).scalar("gen", gen).scalar("width", width).scalar("result", result).show().quiz("这一步 result 的值是多少？", result, "用 base 异或 gen 左移 1 & mask 计算新的 result。").step(UPDATE_VARIABLE, "用 base 异或 gen 左移 1 & mask 计算新的 result。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("x", x).scalar("y", y).scalar("base", base).scalar("prop", prop).scalar("gen", gen).scalar("width", width).scalar("result", result).show().quiz("当前条件成立吗？（是/否）", result > 2147483647, "若 result > 2147483647，则返回按位取反 (result 异或 mask)。").step(COMPARE, "若 result > 2147483647，则返回按位取反 (result 异或 mask)。" + "  " + "条件 = " + TraceBuilder.print(result > 2147483647));
+        if (result > 2147483647) { // 若 result > 2147483647，则返回按位取反 (result 异或 mask)。
+            //< __view.begin("").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("x", x).scalar("y", y).scalar("base", base).scalar("prop", prop).scalar("gen", gen).scalar("width", width).scalar("result", result).show().step(RETURN_FUNCTION, "本次调用的结果是按位取反 (result 异或 mask)，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(~(int) (result ^ mask)));
+            return ~(int) (result ^ mask); // 本次调用的结果是按位取反 (result 异或 mask)，将它交给调用方。
+        }
+        //< __view.begin("").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("x", x).scalar("y", y).scalar("base", base).scalar("prop", prop).scalar("gen", gen).scalar("width", width).scalar("result", result).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print((int) result));
+        return (int) result; // 返回计算完成的 result。
+    }

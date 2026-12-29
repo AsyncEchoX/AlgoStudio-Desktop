@@ -1,0 +1,86 @@
+name=山脉数组中查找目标值 · 定位峰顶后分侧二分
+topics=基础算法
+scene=让峰顶两侧都含有目标，观察找到峰顶后为什么要优先进入左边的递增段。
+format=第一行是山脉数组，第二行是目标值。下标从 0 开始。用数组下标读取模拟 MountainArray.get。
+pre=山脉峰顶两边分别严格上升和严格下降。若目标值两边都有，升序段的下标更小，应优先在左侧寻找。
+idea=比较中点与右邻找出峰顶。优先查递增段 [0, peak+1)，失败再查递减段 [peak+1, n)。
+proof=相邻元素的大小关系只在峰顶切换一次，两个半段各自严格单调。先查递增侧即可保证命中时下标最小。
+vars=peak 给出山峰位置，rising 控制分侧后比较方向，first 和 second 保留两侧二分搜索的结果。
+invariant=相邻元素的大小关系只在峰顶切换一次，两个半段各自严格单调。
+time=O(log n)。三次二分查找，读取次数随长度对数增长。
+space=O(1)。只保留搜索区间。
+boundary=3 至 64 个非负整数，元素和目标都不超过十亿，峰顶不能位于端点。交互式题目的读取由本地数组模拟。
+mistakes=递减侧的比较方向要反过来。寻找峰顶时用向下取整的中点，保证右邻仍在区间内。
+pitch=我先用斜率变化定位山顶，再在两个方向相反的有序段里分别二分。先查左边可以保证重复命中时返回较小下标。
+template=public int findInMountainArray(int[] nums, int target) {\n    int left = 0;\n    int right = nums.length - 1;\n    while (left < right) {\n        int mid = (left + right) / 2;\n        if (nums[mid] < nums[mid + 1]) {\n            left = mid + 1;\n        } else {\n            right = mid;\n        }\n    }\n    int peak = left;\n    int first = find(nums, target, 0, peak + 1, true);\n    if (first >= 0) {\n        return first;\n    }\n    int second = find(nums, target, peak + 1, nums.length, false);\n    return second;\n}\n\nprivate int find(int[] nums, int target, int left, int right, boolean rising) {\n    while (left < right) {\n        int mid = (left + right) / 2;\n        int value = nums[mid];\n        if (value == target) {\n            return mid;\n        }\n        if ((value < target) == rising) {\n            left = mid + 1;\n        } else {\n            right = mid;\n        }\n    }\n    return -1;\n}
+lc=1095
+slug=find-in-mountain-array
+difficulty=3
+case=1 2 3 4 5 3 1|3 => 2
+case=0 1 0|1 => 1
+case=2 4 8 7 5|5 => 4
+case=3 5 9 3|0 => -1
+case=0 4 0|0 => 0
+case=1 6 3|1 => 0
+run=int[] nums = in.ints(); int target = in.num(); in.check(3 <= nums.length && nums.length <= 64, "nums 长度应在 3 到 64 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 1000000000, "nums 每个值应在 0 至 1000000000 之间。"); } in.check(0 <= target && target <= 1000000000, "target 取值为 0 至 1000000000。"); int peakCheck = 1; while (peakCheck < nums.length && nums[peakCheck - 1] < nums[peakCheck]) {     peakCheck += 1; } in.check(1 < peakCheck && peakCheck < nums.length, "峰值不能在端点。"); for (int jIn = peakCheck; jIn < nums.length; ++jIn) {     in.check(nums[jIn] < nums[jIn - 1], "越过峰值后必须严格下降。"); } return s.findInMountainArray(nums, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findInMountainArray(int[] nums, int target) { // 定位峰顶后分侧二分。比较中点与右邻找出峰顶。优先查递增段 [0, peak+1)，失败再查递减段 [peak+1, n)。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "定位峰顶后分侧二分。比较中点与右邻找出峰顶。优先查递增段 [0, peak+1)，失败再查递减段 [peak+1, n)。");
+        int left = 0; // 先找山峰，从第一个可能仍在上升的位置开始。
+        //> __view.begin("left").lane("nums", ARRAY, nums, "left", left).scalar("target", target).scalar("left", left).show().step(MOVE_POINTER, "先找山峰，从第一个可能仍在上升的位置开始。" + "  " + "left = " + TraceBuilder.print(left));
+        int right = nums.length - 1; // 最后一个元素没有右邻，比较相邻值时用它的下标作为排除边界。
+        //> __view.begin("right").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "最后一个元素没有右邻，比较相邻值时用它的下标作为排除边界。" + "  " + "right = " + TraceBuilder.print(right));
+        while (left < right) { // 在 [left, right) 中查找第一个不再上升的位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).show().step(ENTER_LOOP, "在 [left, right) 中查找第一个不再上升的位置。");
+            int mid = (left + right) / 2; // 取靠左的中点，确保 mid+1 仍在数组里。
+            //> __view.begin("mid").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "取靠左的中点，确保 mid+1 仍在数组里。").step(UPDATE_VARIABLE, "取靠左的中点，确保 mid+1 仍在数组里。" + "  " + "mid = " + TraceBuilder.print(mid));
+            //< __view.begin("").lane("nums", ARRAY, nums, "mid", mid, "mid + 1", mid + 1, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", nums[mid] < nums[mid + 1], "相邻两项仍在升高，说明峰顶一定在 mid 右侧。").step(COMPARE, "相邻两项仍在升高，说明峰顶一定在 mid 右侧。" + "  " + "条件 = " + TraceBuilder.print(nums[mid] < nums[mid + 1]));
+            if (nums[mid] < nums[mid + 1]) { // 相邻两项仍在升高，说明峰顶一定在 mid 右侧。
+                left = mid + 1; // 跳过已经确定仍在上升的左半段。
+                //> __view.begin("left").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "跳过已经确定仍在上升的左半段。" + "  " + "left = " + TraceBuilder.print(left));
+            } else { // 条件不成立，处理另一种情况。
+                right = mid; // 当前已经在下坡。峰顶可能就是 mid，也可能更靠左。
+                //> __view.begin("right").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "当前已经在下坡。峰顶可能就是 mid，也可能更靠左。" + "  " + "right = " + TraceBuilder.print(right));
+            }
+        }
+        int peak = left; // 左右边界相遇，这个位置就是从上升转为下降的峰顶。
+        //> __view.begin("peak").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("peak", peak).show().quiz("这一步 peak 的值是多少？", peak, "左右边界相遇，这个位置就是从上升转为下降的峰顶。").step(UPDATE_VARIABLE, "左右边界相遇，这个位置就是从上升转为下降的峰顶。" + "  " + "peak = " + TraceBuilder.print(peak));
+        int first = find(nums, target, 0, peak + 1, true); // 先查包含山峰的上坡段 [0, peak+1)，优先找到较小的下标。
+        //> __view.begin("first").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("peak", peak).scalar("first", first).show().step(UPDATE_VARIABLE, "先查包含山峰的上坡段 [0, peak+1)，优先找到较小的下标。" + "  " + "first = " + TraceBuilder.print(first));
+        //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("peak", peak).scalar("first", first).show().quiz("当前条件成立吗？（是/否）", first >= 0, "在上坡段找到目标时，已经不可能有更小的答案。").step(COMPARE, "在上坡段找到目标时，已经不可能有更小的答案。" + "  " + "条件 = " + TraceBuilder.print(first >= 0));
+        if (first >= 0) { // 在上坡段找到目标时，已经不可能有更小的答案。
+            //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("peak", peak).scalar("first", first).show().step(RETURN_FUNCTION, "即使下坡也有目标值，上坡段的下标仍然更小。" + "  " + "返回值 = " + TraceBuilder.print(first));
+            return first; // 即使下坡也有目标值，上坡段的下标仍然更小。
+        }
+        int second = find(nums, target, peak + 1, nums.length, false); // 上坡未命中，改查 [peak+1, n)，避免重复检查峰顶。
+        //> __view.begin("second").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("peak", peak).scalar("first", first).scalar("second", second).show().step(UPDATE_VARIABLE, "上坡未命中，改查 [peak+1, n)，避免重复检查峰顶。" + "  " + "second = " + TraceBuilder.print(second));
+        //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("peak", peak).scalar("first", first).scalar("second", second).show().step(RETURN_FUNCTION, "若下坡也没有找到，第二次查找会返回 −1。" + "  " + "返回值 = " + TraceBuilder.print(second));
+        return second; // 若下坡也没有找到，第二次查找会返回 −1。
+    }
+
+    private int find(int[] nums, int target, int left, int right, boolean rising) { // rising 决定比较方向。上坡右边更大，下坡右边更小。
+        //< t.enter("find", String.valueOf(target) + ", " + String.valueOf(left) + ", " + String.valueOf(right)); __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("rising", rising).show().step(ENTER_FUNCTION, "处理 find 对应的子问题。");
+        while (left < right) { // 只在尚未排除的左闭右开区间里查找。
+        //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("rising", rising).show().step(ENTER_LOOP, "只在尚未排除的左闭右开区间里查找。");
+            int mid = (left + right) / 2; // 计算当前搜索段的中点，接下来只读取一次中点的值。
+            //> __view.begin("mid").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("rising", rising).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "计算当前搜索段的中点，接下来只读取一次中点的值。").step(UPDATE_VARIABLE, "计算当前搜索段的中点，接下来只读取一次中点的值。" + "  " + "mid = " + TraceBuilder.print(mid));
+            int value = nums[mid]; // 暂存中点值，后面判断和选择方向时都使用它。
+            //> __view.begin("value").lane("nums", ARRAY, nums, "mid", mid, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("rising", rising).scalar("mid", mid).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "暂存中点值，后面判断和选择方向时都使用它。").step(UPDATE_VARIABLE, "暂存中点值，后面判断和选择方向时都使用它。" + "  " + "value = " + TraceBuilder.print(value));
+            //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("rising", rising).scalar("mid", mid).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value == target, "这一段严格单调，命中的位置在当前段内唯一。").step(COMPARE, "这一段严格单调，命中的位置在当前段内唯一。" + "  " + "条件 = " + TraceBuilder.print(value == target));
+            if (value == target) { // 这一段严格单调，命中的位置在当前段内唯一。
+                //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("rising", rising).scalar("mid", mid).scalar("value", value).show().leave(mid).step(RETURN_FUNCTION, "返回命中位置在原数组中的下标。" + "  " + "返回值 = " + TraceBuilder.print(mid));
+                return mid; // 返回命中位置在原数组中的下标。
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("rising", rising).scalar("mid", mid).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", (value < target) == rising, "上坡时中点太小、下坡时中点太大，都应往右找。").step(COMPARE, "上坡时中点太小、下坡时中点太大，都应往右找。" + "  " + "条件 = " + TraceBuilder.print((value < target) == rising));
+            if ((value < target) == rising) { // 上坡时中点太小、下坡时中点太大，都应往右找。
+                left = mid + 1; // 排除中点和它左边的部分，向右缩小区间。
+                //> __view.begin("left").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("rising", rising).scalar("mid", mid).scalar("value", value).show().step(MOVE_POINTER, "排除中点和它左边的部分，向右缩小区间。" + "  " + "left = " + TraceBuilder.print(left));
+            } else { // 条件不成立，处理另一种情况。
+                right = mid; // 保留左半段，新的右端点 mid 不再参与比较。
+                //> __view.begin("right").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("left", left).scalar("right", right).scalar("rising", rising).scalar("mid", mid).scalar("value", value).show().step(MOVE_POINTER, "保留左半段，新的右端点 mid 不再参与比较。" + "  " + "right = " + TraceBuilder.print(right));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("target", target).scalar("left", left).scalar("right", right).scalar("rising", rising).show().leave(-1).step(RETURN_FUNCTION, "搜索区间已经为空，这一段里没有目标。" + "  " + "返回值 = " + TraceBuilder.print(-1));
+        return -1; // 搜索区间已经为空，这一段里没有目标。
+    }

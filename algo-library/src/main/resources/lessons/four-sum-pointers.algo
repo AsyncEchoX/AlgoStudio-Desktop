@@ -1,0 +1,92 @@
+name=四数之和 · 固定两项与双指针夹逼
+topics=数组与双指针
+scene=构造一个包含多个相同数的四元组，检查固定位置和移动指针各自在哪里去重。
+format=第一行输入数组，第二行输入目标和。按字典序输出所有不重复四元组。
+pre=升序排列后先固定较小的两项，剩余问题变成在后缀里找一对数。四数相加要为中间和留够位数。
+idea=排序后依次固定前两个数，在剩余后缀两端向中间移动。和过小就增大左项，过大则减小右项，命中后同时跳过重复值。
+proof=排序保证指针移动可以一次排除一批不可能的组合。每个枚举层只选当前值的第一项，仍允许更深层选择同值的其他下标。
+vars=i 和 j 固定前两个数，left 与 right 夹逼剩下两项，total 和 target 的大小关系决定移动方向。
+invariant=排序保证指针移动可以一次排除一批不可能的组合。
+time=O(n³)。前两项共二次枚举，后两项线性扫描。
+space=O(n)。计入排序的临时空间，不含结果。
+boundary=至多 16 个数，数值和目标的绝对值不超过 10⁹。相同值允许选多次，但必须来自不同下标。
+mistakes=四数和可能超出 32 位范围，第一个加数就要提升为宽整数。第二层去重应相对第一层的后继位置判断。
+pitch=我先排序并固定两项，把其余部分化成有序两数之和。每层只跳过同层重复值，既能选两个相同的数，也不会重复输出组合。
+template=public List<int[]> fourSum(int[] nums, int target) {\n    Arrays.sort(nums);\n    int n = nums.length;\n    List<int[]> ans = new ArrayList<>();\n    for (int i = 0; i < n - 3; ++i) {\n        if (i > 0 && nums[i] == nums[i - 1]) {\n            continue;\n        }\n        for (int j = i + 1; j < n - 2; ++j) {\n            if (j > i + 1 && nums[j] == nums[j - 1]) {\n                continue;\n            }\n            int left = j + 1;\n            int right = n - 1;\n            while (left < right) {\n                long total = (long) nums[i] + nums[j] + nums[left] + nums[right];\n                if (total < target) {\n                    left += 1;\n                    continue;\n                }\n                if (total > target) {\n                    right -= 1;\n                    continue;\n                }\n                ans.add(new int[]{nums[i], nums[j], nums[left], nums[right]});\n                int x = nums[left];\n                int y = nums[right];\n                while (left < right && nums[left] == x) {\n                    left += 1;\n                }\n                while (left < right && nums[right] == y) {\n                    right -= 1;\n                }\n            }\n        }\n    }\n    return ans;\n}
+lc=18
+slug=4sum
+difficulty=2
+case=1 0 -1 0 -2 2|0 => [[-2, -1, 1, 2], [-2, 0, 0, 2], [-1, 0, 0, 1]]
+case=2 2 2 2 2|8 => [[2, 2, 2, 2]]
+case=[]|1 => []
+case=0 0 0 0|0 => [[0, 0, 0, 0]]
+case=1000000000 1000000000 1000000000 1000000000|-294967296 => []
+run=int[] nums = in.ints(); int target = in.num(); in.check(0 <= nums.length && nums.length <= 16, "nums 长度应在 0 到 16 之间。"); for (int item : nums) {     in.check(-1000000000 <= item && item <= 1000000000, "nums 每个值应在 -1000000000 至 1000000000 之间。"); } in.check(-1000000000 <= target && target <= 1000000000, "target 取值为 -1000000000 至 1000000000。"); return s.fourSum(nums, target).toArray(int[][]::new);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<int[]> fourSum(int[] nums, int target) { // 固定两项与双指针夹逼。排序后依次固定前两个数，在剩余后缀两端向中间移动。和过小就增大左项，过大则减小右项，命中后同时跳过重复值。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "固定两项与双指针夹逼。排序后依次固定前两个数，在剩余后缀两端向中间移动。和过小就增大左项，过大则减小右项，命中后同时跳过重复值。");
+        Arrays.sort(nums); // 将 nums 排序，使后续步骤可以按序处理。
+        //> __view.begin("nums").lane("nums", ARRAY, nums).scalar("target", target).show().step(WRITE, "将 nums 排序，使后续步骤可以按序处理。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("target", target).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        List<int[]> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        for (int i = 0; i < n - 3; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n-3)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n-3)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "i - 1", i - 1).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", i > 0 && nums[i] == nums[i - 1], "若 i > 0 且 nums[i] 等于 nums[i-1]，则跳过本轮剩余操作。").step(COMPARE, "若 i > 0 且 nums[i] 等于 nums[i-1]，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(i > 0 && nums[i] == nums[i - 1]));
+            if (i > 0 && nums[i] == nums[i - 1]) { // 若 i > 0 且 nums[i] 等于 nums[i-1]，则跳过本轮剩余操作。
+                //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).show().step(PRUNE, "i > 0 且 nums[i] 等于 nums[i-1]，从下一轮继续，不处理本轮余下的语句。");
+                continue; // i > 0 且 nums[i] 等于 nums[i-1]，从下一轮继续，不处理本轮余下的语句。
+            }
+            for (int j = i + 1; j < n - 2; ++j) { // j 从 i+1 开始逐一递增，取值范围是 [i+1, n-2)。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).show().step(READ, "j 从 i+1 开始逐一递增，取值范围是 [i+1, n-2)。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").lane("nums", ARRAY, nums, "j", j, "j - 1", j - 1, "i", i).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", j > i + 1 && nums[j] == nums[j - 1], "若 j > i+1 且 nums[j] 等于 nums[j-1]，则跳过本轮剩余操作。").step(COMPARE, "若 j > i+1 且 nums[j] 等于 nums[j-1]，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(j > i + 1 && nums[j] == nums[j - 1]));
+                if (j > i + 1 && nums[j] == nums[j - 1]) { // 若 j > i+1 且 nums[j] 等于 nums[j-1]，则跳过本轮剩余操作。
+                    //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).show().step(PRUNE, "j > i+1 且 nums[j] 等于 nums[j-1]，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // j > i+1 且 nums[j] 等于 nums[j-1]，从下一轮继续，不处理本轮余下的语句。
+                }
+                int left = j + 1; // 用 j+1 计算新的 left。
+                //> __view.begin("left").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).show().step(MOVE_POINTER, "用 j+1 计算新的 left。" + "  " + "left = " + TraceBuilder.print(left));
+                int right = n - 1; // 用 n-1 计算新的 right。
+                //> __view.begin("right").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "用 n-1 计算新的 right。" + "  " + "right = " + TraceBuilder.print(right));
+                while (left < right) { // 只要 left < right，就继续循环。每轮开始前重新判断。
+                //> __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).show().step(ENTER_LOOP, "只要 left < right，就继续循环。每轮开始前重新判断。");
+                    long total = (long) nums[i] + nums[j] + nums[left] + nums[right]; // 用 nums[i]+nums[j]+nums[left]+nums[right] 计算新的 total。
+                    //> __view.begin("total").lane("nums", ARRAY, nums, "right", right, "left", left, "j", j, "i", i).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "用 nums[i]+nums[j]+nums[left]+nums[right] 计算新的 total。").step(UPDATE_VARIABLE, "用 nums[i]+nums[j]+nums[left]+nums[right] 计算新的 total。" + "  " + "total = " + TraceBuilder.print(total));
+                    //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", total < target, "若 total < target，则把 1 加到 left。").step(COMPARE, "若 total < target，则把 1 加到 left。" + "  " + "条件 = " + TraceBuilder.print(total < target));
+                    if (total < target) { // 若 total < target，则把 1 加到 left。
+                        left += 1; // 将 left 向后移动一位，检查下一个位置。
+                        //> __view.begin("left").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("total", total).show().step(MOVE_POINTER, "将 left 向后移动一位，检查下一个位置。" + "  " + "left = " + TraceBuilder.print(left));
+                        //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("total", total).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                        continue; // 跳过当前候选，转入下一轮检查。
+                    }
+                    //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", total > target, "若 total > target，则从 right 中减去 1。").step(COMPARE, "若 total > target，则从 right 中减去 1。" + "  " + "条件 = " + TraceBuilder.print(total > target));
+                    if (total > target) { // 若 total > target，则从 right 中减去 1。
+                        right -= 1; // 将 right 向前移动一位，回到上一个位置。
+                        //> __view.begin("right").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("total", total).show().step(MOVE_POINTER, "将 right 向前移动一位，回到上一个位置。" + "  " + "right = " + TraceBuilder.print(right));
+                        //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("total", total).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                        continue; // 跳过当前候选，转入下一轮检查。
+                    }
+                    ans.add(new int[]{nums[i], nums[j], nums[left], nums[right]}); // 将 [nums[i], nums[j], nums[left], nums[right]] 追加到结果 ans 的末尾。
+                    //> __view.begin("ans").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("total", total).show().step(WRITE, "将 [nums[i], nums[j], nums[left], nums[right]] 追加到结果 ans 的末尾。");
+                    int x = nums[left]; // 读取 nums[left]，把这个位置的值保存到 x。
+                    //> __view.begin("x").lane("nums", ARRAY, nums, "left", left, "i", i, "j", j, "right", right).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("total", total).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "读取 nums[left]，把这个位置的值保存到 x。").step(UPDATE_VARIABLE, "读取 nums[left]，把这个位置的值保存到 x。" + "  " + "x = " + TraceBuilder.print(x));
+                    int y = nums[right]; // 读取 nums[right]，把这个位置的值保存到 y。
+                    //> __view.begin("y").lane("nums", ARRAY, nums, "right", right, "i", i, "j", j, "left", left).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("total", total).scalar("x", x).scalar("y", y).show().quiz("这一步 y 的值是多少？", y, "读取 nums[right]，把这个位置的值保存到 y。").step(UPDATE_VARIABLE, "读取 nums[right]，把这个位置的值保存到 y。" + "  " + "y = " + TraceBuilder.print(y));
+                    while (left < right && nums[left] == x) { // 只要 left < right 且 nums[left] 等于 x，就继续循环。每轮开始前重新判断。
+                    //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "i", i, "j", j, "right", right).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("total", total).scalar("x", x).scalar("y", y).show().step(ENTER_LOOP, "只要 left < right 且 nums[left] 等于 x，就继续循环。每轮开始前重新判断。");
+                        left += 1; // 将 left 向后移动一位，检查下一个位置。
+                        //> __view.begin("left").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("total", total).scalar("x", x).scalar("y", y).show().step(MOVE_POINTER, "将 left 向后移动一位，检查下一个位置。" + "  " + "left = " + TraceBuilder.print(left));
+                    }
+                    while (left < right && nums[right] == y) { // 只要 left < right 且 nums[right] 等于 y，就继续循环。每轮开始前重新判断。
+                    //> __view.begin("").lane("nums", ARRAY, nums, "right", right, "i", i, "j", j, "left", left).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("total", total).scalar("x", x).scalar("y", y).show().step(ENTER_LOOP, "只要 left < right 且 nums[right] 等于 y，就继续循环。每轮开始前重新判断。");
+                        right -= 1; // 将 right 向前移动一位，回到上一个位置。
+                        //> __view.begin("right").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("total", total).scalar("x", x).scalar("y", y).show().step(MOVE_POINTER, "将 right 向前移动一位，回到上一个位置。" + "  " + "right = " + TraceBuilder.print(right));
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).scalar("n", n).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

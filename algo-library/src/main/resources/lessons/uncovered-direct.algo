@@ -1,0 +1,54 @@
+name=删除被覆盖区间 · 逐段查找覆盖者
+topics=基础算法,贪心
+scene=选一个只有部分重合的区间对和一个完整包含的区间对，分别检查两端条件。
+format=一行写入各段的左右整数端点，段间用分号隔开。输出剩余的区间数。
+pre=若一个区间的起点不晚于另一段、终点不早于另一段，它就覆盖了另一段。比较时记得跳过自身。
+idea=依次把每一段当作候选，再遍历其他段。若有任何一段同时满足起点更早或相等、终点更晚或相等，就排除当前段。
+proof=定义中只需存在一个其他区间覆盖候选。逐段查找时一旦找到就可以结束该候选的比较，只有完全找不到时才应计数。
+vars=i 固定待检查的区间，j 枚举可能包含它的其他区间，covered 为真就无需继续寻找。
+invariant=定义中只需存在一个其他区间覆盖候选。
+time=O(n²)。每个候选最多比较其他所有区间。
+space=O(1)。使用当前下标与布尔标志。
+boundary=至多 36 个互不相同的区间，每个端点为有符号整数，左端严格小于右端。空数组写 []。
+mistakes=一个区间会覆盖它自己，比较时一定要跳过同一下标。部分重叠并不能算作覆盖。
+pitch=我对每个区间寻找另一条能同时盖住左右边界的区间。找到一条就可以淘汰当前项，直接枚举适合核对覆盖的定义。
+template=public int removeCoveredIntervals(int[][] intervals) {\n    int count = 0;\n    for (int i = 0; i < intervals.length; ++i) {\n        boolean covered = false;\n        for (int j = 0; j < intervals.length; ++j) {\n            if (i != j && intervals[j][0] <= intervals[i][0] && intervals[i][1] <= intervals[j][1]) {\n                covered = true;\n                break;\n            }\n        }\n        if (!covered) {\n            count += 1;\n        }\n    }\n    return count;\n}
+lc=1288
+slug=remove-covered-intervals
+difficulty=2
+case=1 4;3 6;2 8 => 2
+case=1 4;2 3 => 1
+case=1 3;1 5;1 8 => 1
+case=2 6;3 6;7 8 => 2
+case=5 6 => 1
+case=[] => 0
+run=int[][] intervals = in.grid(); in.check(intervals.length <= 36, "区间最多 36 个。"); for (int iIn = 0; iIn < intervals.length; ++iIn) {     in.check(intervals[iIn].length == 2 && intervals[iIn][0] < intervals[iIn][1], "每个区间的右端应严格大于左端。");     for (int jIn = 0; jIn < iIn; ++jIn) {         in.check(intervals[iIn][0] != intervals[jIn][0] || intervals[iIn][1] != intervals[jIn][1], "请勿重复输入相同区间。");     } } return s.removeCoveredIntervals(intervals);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int removeCoveredIntervals(int[][] intervals) { // 逐段查找覆盖者。依次把每一段当作候选，再遍历其他段。若有任何一段同时满足起点更早或相等、终点更晚或相等，就排除当前段。
+        //< __view.begin("").grid("intervals", intervals).show().quiz("开始时 intervals 有多少行？", intervals.length, "先从输入确认 intervals 的范围，首个下标为 0。").step(START, "逐段查找覆盖者。依次把每一段当作候选，再遍历其他段。若有任何一段同时满足起点更早或相等、终点更晚或相等，就排除当前段。");
+        int count = 0; // 将 count 置为 0，从这个基准开始统计。
+        //> __view.begin("count").grid("intervals", intervals).scalar("count", count).show().step(UPDATE_VARIABLE, "将 count 置为 0，从这个基准开始统计。" + "  " + "count = " + TraceBuilder.print(count));
+        for (int i = 0; i < intervals.length; ++i) { // 让 i 从 0 开始，按顺序访问 intervals 的每个位置。
+        //> __view.begin("").grid("intervals", intervals).scalar("count", count).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 intervals 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            boolean covered = false; // 令 covered 取值假。
+            //> __view.begin("covered").grid("intervals", intervals).scalar("count", count).scalar("i", i).scalar("covered", covered).show().step(UPDATE_VARIABLE, "令 covered 取值假。" + "  " + "covered = " + TraceBuilder.print(covered));
+            for (int j = 0; j < intervals.length; ++j) { // 让 j 从 0 开始，按顺序访问 intervals 的每个位置。
+            //> __view.begin("").grid("intervals", intervals).scalar("count", count).scalar("i", i).scalar("covered", covered).scalar("j", j).show().step(READ, "让 j 从 0 开始，按顺序访问 intervals 的每个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").grid("intervals", intervals, j, 0, i, 0, i, 1, j, 1).scalar("count", count).scalar("i", i).scalar("covered", covered).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", i != j && intervals[j][0] <= intervals[i][0] && intervals[i][1] <= intervals[j][1], "条件成立时，把 covered 标记为真。").step(COMPARE, "条件成立时，把 covered 标记为真。" + "  " + "条件 = " + TraceBuilder.print(i != j && intervals[j][0] <= intervals[i][0] && intervals[i][1] <= intervals[j][1]));
+                if (i != j && intervals[j][0] <= intervals[i][0] && intervals[i][1] <= intervals[j][1]) { // 条件成立时，把 covered 标记为真。
+                    covered = true; // 令 covered 取值真。
+                    //> __view.begin("covered").grid("intervals", intervals).scalar("count", count).scalar("i", i).scalar("covered", covered).scalar("j", j).show().step(UPDATE_VARIABLE, "令 covered 取值真。" + "  " + "covered = " + TraceBuilder.print(covered));
+                    //< __view.begin("").grid("intervals", intervals).scalar("count", count).scalar("i", i).scalar("covered", covered).scalar("j", j).show().step(PRUNE, "已确定停止位置，结束本层循环。");
+                    break; // 已确定停止位置，结束本层循环。
+                }
+            }
+            //< __view.begin("").grid("intervals", intervals).scalar("count", count).scalar("i", i).scalar("covered", covered).show().quiz("当前条件成立吗？（是/否）", !covered, "若 covered 为假，则把 1 加到 count。").step(COMPARE, "若 covered 为假，则把 1 加到 count。" + "  " + "条件 = " + TraceBuilder.print(!covered));
+            if (!covered) { // 若 covered 为假，则把 1 加到 count。
+                count += 1; // 把 count 的计数加 1。
+                //> __view.begin("count").grid("intervals", intervals).scalar("count", count).scalar("i", i).scalar("covered", covered).show().quiz("这一步 count 的值是多少？", count, "把 count 的计数加 1。").step(UPDATE_VARIABLE, "把 count 的计数加 1。" + "  " + "count = " + TraceBuilder.print(count));
+            }
+        }
+        //< __view.begin("").grid("intervals", intervals).scalar("count", count).show().step(RETURN_FUNCTION, "返回累积得到的 count。" + "  " + "返回值 = " + TraceBuilder.print(count));
+        return count; // 返回累积得到的 count。
+    }

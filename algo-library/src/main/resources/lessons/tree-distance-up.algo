@@ -1,0 +1,105 @@
+name=二叉树中所有距离为 K 的结点 · 递归回传距离并查旁支
+topics=二叉树,图论
+scene=沿目标节点的祖先链往回走，计算到每个祖先后还可以在另一棵子树里走几步。
+format=第一行是层序二叉树，第二行输入目标值，第三行输入 k。节点值不重复，结果统一按数值升序展示。
+pre=若目标与某个祖先相距两条边，要找距离为四的节点，还可以从这个祖先向另一侧走两条边。
+idea=递归定位目标并向父节点返回距离。每到一个祖先，若距离刚好就记录它，否则去未经过的另一侧子树找剩余距离。
+proof=目标到任一节点的唯一路径先向上再向下，最高点唯一。按这个最高点分别搜索目标子树与祖先旁支即可覆盖且不重复。
+vars=distance 表示当前节点与目标的距离，other 指向尚未查过的旁支，remain 限定还要往下走几层。
+invariant=目标到任一节点的唯一路径先向上再向下，最高点唯一。
+time=O(n)。目标路径和各旁支最多检查常数次。
+space=O(h)。不建父指针表，仅保留递归路径。
+boundary=非空树，层序输入最多 63 个位置，目标值必须存在，距离为 0 至 100。结果排序为展示步骤，算法本身不依赖次序。
+mistakes=从祖先转入另一侧时还要再走一条边，所以需从剩余距离里额外减一。找不到目标用 −1 区分。
+pitch=我先找目标并向上返回距离。到达祖先后，只搜索还没走过的旁支，余下距离由总距离扣去已经走过的边数决定。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<Integer> distanceK(TreeNode root, int target, int k) {\n    List<Integer> ans = new ArrayList<>();\n    int depth = locate(root, target, k, ans);\n    return ans;\n}\n\nprivate int locate(TreeNode node, int target, int k, List<Integer> ans) {\n    if (node == null) {\n        return -1;\n    }\n    if (node.val == target) {\n        collect(node, k, ans);\n        return 0;\n    }\n    int distance = locate(node.left, target, k, ans);\n    TreeNode other = node.right;\n    if (distance < 0) {\n        distance = locate(node.right, target, k, ans);\n        other = node.left;\n    }\n    if (distance < 0) {\n        return -1;\n    }\n    distance += 1;\n    if (distance == k) {\n        ans.add(node.val);\n    } else {\n        collect(other, k - distance - 1, ans);\n    }\n    return distance;\n}\n\nprivate void collect(TreeNode node, int remain, List<Integer> ans) {\n    if (node == null || remain < 0) {\n        return;\n    }\n    if (remain == 0) {\n        ans.add(node.val);\n        return;\n    }\n    collect(node.left, remain - 1, ans);\n    collect(node.right, remain - 1, ans);\n    return;\n}
+lc=863
+slug=all-nodes-distance-k-in-binary-tree
+difficulty=2
+case=3 5 1 6 2 0 8 null null 7 4|5|2 => [1, 4, 7]
+case=1|1|0 => [1]
+case=1|1|2 => []
+case=1 2 3 4 5|4|2 => [1, 5]
+case=1 null 2 null 3|3|2 => [1]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); int target = in.num(); int k = in.num(); in.check(0 <= k && k <= 100, "k 取值为 0 至 100。"); in.check(root != null, "目标节点所在的树不能为空。"); Set<Integer> allValues = new LinkedHashSet<>(); List<Solution.TreeNode> todo = new ArrayList<>(); todo.add(root); while (todo.size() > 0) {     Solution.TreeNode nodeIn = todo.getLast();     todo.removeLast();     in.check(!allValues.contains(nodeIn.val), "每个节点的值必须唯一。");     allValues.add(nodeIn.val);     if (nodeIn.left != null) {         todo.add(nodeIn.left);     }     if (nodeIn.right != null) {         todo.add(nodeIn.right);     } } in.check(allValues.contains(target), "目标节点必须在输入树中。"); var values=s.distanceK(root, target, k);Collections.sort(values);return values;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<Integer> distanceK(TreeNode root, int target, int k) { // 递归回传距离并查旁支。递归定位目标并向父节点返回距离。每到一个祖先，若距离刚好就记录它，否则去未经过的另一侧子树找剩余距离。
+        //< __view.begin("").node("root", root).scalar("target", target).scalar("k", k).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "递归回传距离并查旁支。递归定位目标并向父节点返回距离。每到一个祖先，若距离刚好就记录它，否则去未经过的另一侧子树找剩余距离。");
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").node("root", root).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        int depth = locate(root, target, k, ans); // 调用 locate，把本次返回值存到 depth，供后面的步骤使用。
+        //> __view.begin("depth").node("root", root).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans).scalar("depth", depth).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 locate，把本次返回值存到 depth，供后面的步骤使用。" + "  " + "depth = " + TraceBuilder.print(depth));
+        //< __view.begin("").node("root", root).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans).scalar("depth", depth).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }
+
+    private int locate(TreeNode node, int target, int k, List<Integer> ans) { // 调用 locate，这一层使用独立的参数 node, target, k, ans。
+        //< t.enter("locate", String.valueOf(node) + ", " + String.valueOf(target) + ", " + String.valueOf(k)); __view.begin("").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 locate 对应的子问题。"); __view.begin("").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则返回 -1。").step(COMPARE, "若 node 为空，则返回 -1。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则返回 -1。
+            //< __view.begin("").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(-1).step(RETURN_FUNCTION, "node 为空，直接返回 -1，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(-1));
+            return -1; // node 为空，直接返回 -1，不再执行后面的步骤。
+        }
+        //< __view.begin("").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.val == target, "若 node 的值等于 target，从此处调用 collect 收集符合条件的节点。").step(COMPARE, "若 node 的值等于 target，从此处调用 collect 收集符合条件的节点。" + "  " + "条件 = " + TraceBuilder.print(node.val == target));
+        if (node.val == target) { // 若 node 的值等于 target，从此处调用 collect 收集符合条件的节点。
+            //< __view.begin("").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。");
+            collect(node, k, ans); // 进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。
+            //< __view.begin("").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(0).step(RETURN_FUNCTION, "本次调用的结果是 0，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // 本次调用的结果是 0，将它交给调用方。
+        }
+        int distance = locate(node.left, target, k, ans); // 调用 locate，把本次返回值存到 distance，供后面的步骤使用。
+        //> __view.begin("distance").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).scalar("distance", distance).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 locate，把本次返回值存到 distance，供后面的步骤使用。" + "  " + "distance = " + TraceBuilder.print(distance));
+        TreeNode other = node.right; // 用 other 保存 node 的右孩子引用。
+        //> __view.begin("other").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).scalar("distance", distance).node("other", other).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "用 other 保存 node 的右孩子引用。" + "  " + "other = " + TraceBuilder.print(other));
+        //< __view.begin("").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).scalar("distance", distance).node("other", other).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", distance < 0, "判断 distance < 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 distance < 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(distance < 0));
+        if (distance < 0) { // 判断 distance < 0 是否成立，决定是否进入这个分支。
+            distance = locate(node.right, target, k, ans); // 调用 locate，把本次返回值存到 distance，供后面的步骤使用。
+            //> __view.begin("distance").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).scalar("distance", distance).node("other", other).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 locate，把本次返回值存到 distance，供后面的步骤使用。" + "  " + "distance = " + TraceBuilder.print(distance));
+            other = node.left; // 用 other 保存 node 的左孩子引用。
+            //> __view.begin("other").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).scalar("distance", distance).node("other", other).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "用 other 保存 node 的左孩子引用。" + "  " + "other = " + TraceBuilder.print(other));
+        }
+        //< __view.begin("").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).scalar("distance", distance).node("other", other).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", distance < 0, "若 distance < 0，则返回 -1。").step(COMPARE, "若 distance < 0，则返回 -1。" + "  " + "条件 = " + TraceBuilder.print(distance < 0));
+        if (distance < 0) { // 若 distance < 0，则返回 -1。
+            //< __view.begin("").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).scalar("distance", distance).node("other", other).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(-1).step(RETURN_FUNCTION, "distance < 0，直接返回 -1，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(-1));
+            return -1; // distance < 0，直接返回 -1，不再执行后面的步骤。
+        }
+        distance += 1; // 将 distance 增加 1。
+        //> __view.begin("distance").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).scalar("distance", distance).node("other", other).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 distance 的值是多少？", distance, "将 distance 增加 1。").step(UPDATE_VARIABLE, "将 distance 增加 1。" + "  " + "distance = " + TraceBuilder.print(distance));
+        //< __view.begin("").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).scalar("distance", distance).node("other", other).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", distance == k, "当距离恰好为 k，把 node 的值加入答案。").step(COMPARE, "当距离恰好为 k，把 node 的值加入答案。" + "  " + "条件 = " + TraceBuilder.print(distance == k));
+        if (distance == k) { // 当距离恰好为 k，把 node 的值加入答案。
+            ans.add(node.val); // 把当前节点 node 的值加入答案 ans。
+            //> __view.begin("ans").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).scalar("distance", distance).node("other", other).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "把当前节点 node 的值加入答案 ans。");
+        } else { // 条件不成立，处理另一种情况。
+            //< __view.begin("").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).scalar("distance", distance).node("other", other).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。");
+            collect(other, k - distance - 1, ans); // 进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。
+        }
+        //< __view.begin("").node("node", node).scalar("target", target).scalar("k", k).lane("ans", RESULT, ans, "k", k).scalar("distance", distance).node("other", other).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(distance).step(RETURN_FUNCTION, "本次调用的结果是 distance，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(distance));
+        return distance; // 本次调用的结果是 distance，将它交给调用方。
+    }
+
+    private void collect(TreeNode node, int remain, List<Integer> ans) { // 调用 collect，这一层使用独立的参数 node, remain, ans。
+        //< t.enter("collect", String.valueOf(node) + ", " + String.valueOf(remain)); __view.begin("").node("node", node).scalar("remain", remain).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 collect 对应的子问题。"); __view.begin("").node("node", node).scalar("remain", remain).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null || remain < 0, "若 node 为空或 remain < 0，则结束这次调用。").step(COMPARE, "若 node 为空或 remain < 0，则结束这次调用。" + "  " + "条件 = " + TraceBuilder.print(node == null || remain < 0));
+        if (node == null || remain < 0) { // 若 node 为空或 remain < 0，则结束这次调用。
+            //< __view.begin("").node("node", node).scalar("remain", remain).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "node 为空或 remain < 0，结束这一分支，回到调用处。");
+            return; // node 为空或 remain < 0，结束这一分支，回到调用处。
+        }
+        //< __view.begin("").node("node", node).scalar("remain", remain).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", remain == 0, "剩余距离 remain 为 0 时，将 node 的值加入答案。").step(COMPARE, "剩余距离 remain 为 0 时，将 node 的值加入答案。" + "  " + "条件 = " + TraceBuilder.print(remain == 0));
+        if (remain == 0) { // 剩余距离 remain 为 0 时，将 node 的值加入答案。
+            ans.add(node.val); // 把当前节点 node 的值加入答案 ans。
+            //> __view.begin("ans").node("node", node).scalar("remain", remain).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "把当前节点 node 的值加入答案 ans。");
+            //< __view.begin("").node("node", node).scalar("remain", remain).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+            return; // 当前调用已处理完毕，返回上一层继续执行。
+        }
+        //< __view.begin("").node("node", node).scalar("remain", remain).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入左子树，处理完后回到当前节点。");
+        collect(node.left, remain - 1, ans); // 进入左子树，处理完后回到当前节点。
+        //< __view.begin("").node("node", node).scalar("remain", remain).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入右子树，处理完后回到当前节点。");
+        collect(node.right, remain - 1, ans); // 进入右子树，处理完后回到当前节点。
+        //< __view.begin("").node("node", node).scalar("remain", remain).lane("ans", RESULT, ans).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

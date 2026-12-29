@@ -1,0 +1,52 @@
+name=粉刷房子 · 三种颜色滚动递推
+topics=动态规划
+scene=固定最后一座房子的颜色，圈出上一座房子能选的两个颜色及对应费用。
+format=每行费用按红、蓝、绿顺序输入，房子之间用分号分隔。没有房子时写 []。输出最低费用。
+pre=若今天把这间房刷成红色，上一间只能选另外两色。每种结尾颜色只需保留到当前房间的最小累计费用。
+idea=分别记录前缀最后一座房子刷为红、蓝、绿时的最低总费用。下一座选定颜色后，只能从上一轮另外两种颜色的最小费用转移。
+proof=任一合法配色的最后两座必异色，去掉最后一座后，剩余配色可取对应颜色下的最优方案。把全部合法前驱取最小即可得到全局最优。
+vars=red、blue 和 green 分别记录上一间刷成三种颜色的最低总价，nextRed 只从蓝色和绿色的结果出发。
+invariant=任一合法配色的最后两座必异色，去掉最后一座后，剩余配色可取对应颜色下的最优方案。
+time=O(n)。每座房子只需三次最小值比较。
+space=O(1)。只保存上一轮的三种费用。
+boundary=最多 24 座房子，每座恰有三种正整数费用，每项至多十万。只对直接相邻的两座房子限制颜色。
+mistakes=更新三种状态时都要引用上一轮的值。先算好三个新费用，再覆盖旧费用。
+pitch=我按末间房子的三种颜色分别保存最低费用。新房不能沿用相邻颜色，只要比较另外两项并加上本次成本，三个滚动值就够了。
+template=public int minCost(int[][] costs) {\n    int red = 0;\n    int blue = 0;\n    int green = 0;\n    for (int[] row : costs) {\n        int nextRed = row[0] + Math.min(blue, green);\n        int nextBlue = row[1] + Math.min(red, green);\n        int nextGreen = row[2] + Math.min(red, blue);\n        red = nextRed;\n        blue = nextBlue;\n        green = nextGreen;\n    }\n    return Math.min(red, Math.min(blue, green));\n}
+lc=256
+slug=paint-house
+difficulty=1
+case=17 2 17;16 16 5;14 3 19 => 10
+case=7 6 2 => 2
+case=[] => 0
+case=1 1 1;1 1 1 => 2
+case=1 9 9;1 2 5;1 9 9 => 4
+run=int[][] costs = in.grid(); in.check(0 <= costs.length && costs.length <= 24, "矩阵行数超出范围。"); for (int[] rowCheck : costs) {     in.check(1 <= rowCheck.length && rowCheck.length <= 3, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(1 <= cell && cell <= 100000, "请检查矩阵中的值。");     } } in.check(costs.length == 0 || costs[0].length == 3, "每座房子必须给出三种颜色的费用。"); return s.minCost(costs);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minCost(int[][] costs) { // 三种颜色滚动递推。分别记录前缀最后一座房子刷为红、蓝、绿时的最低总费用。下一座选定颜色后，只能从上一轮另外两种颜色的最小费用转移。
+        //< __view.begin("").grid("costs", costs).show().quiz("开始时 costs 有多少行？", costs.length, "先从输入确认 costs 的范围，首个下标为 0。").step(START, "三种颜色滚动递推。分别记录前缀最后一座房子刷为红、蓝、绿时的最低总费用。下一座选定颜色后，只能从上一轮另外两种颜色的最小费用转移。");
+        int red = 0; // 令 red 取值 0。
+        //> __view.begin("red").grid("costs", costs).scalar("red", red).show().step(UPDATE_VARIABLE, "令 red 取值 0。" + "  " + "red = " + TraceBuilder.print(red));
+        int blue = 0; // 令 blue 取值 0。
+        //> __view.begin("blue").grid("costs", costs).scalar("red", red).scalar("blue", blue).show().step(UPDATE_VARIABLE, "令 blue 取值 0。" + "  " + "blue = " + TraceBuilder.print(blue));
+        int green = 0; // 令 green 取值 0。
+        //> __view.begin("green").grid("costs", costs).scalar("red", red).scalar("blue", blue).scalar("green", green).show().step(UPDATE_VARIABLE, "令 green 取值 0。" + "  " + "green = " + TraceBuilder.print(green));
+        for (int[] row : costs) { // 依次读取 costs 中的元素，当前元素记为 row。
+        //> __view.begin("").grid("costs", costs).scalar("red", red).scalar("blue", blue).scalar("green", green).lane("row", ARRAY, row).show().step(READ, "依次读取 costs 中的元素，当前元素记为 row。");
+            int nextRed = row[0] + Math.min(blue, green); // 用 row[0]+较小值(blue, green) 计算新的 nextRed。
+            //> __view.begin("nextRed").grid("costs", costs).scalar("red", red).scalar("blue", blue).scalar("green", green).lane("row", ARRAY, row, "0", 0).scalar("nextRed", nextRed).show().quiz("这一步 nextRed 的值是多少？", nextRed, "用 row[0]+较小值(blue, green) 计算新的 nextRed。").step(UPDATE_VARIABLE, "用 row[0]+较小值(blue, green) 计算新的 nextRed。" + "  " + "nextRed = " + TraceBuilder.print(nextRed));
+            int nextBlue = row[1] + Math.min(red, green); // 用 row[1]+较小值(red, green) 计算新的 nextBlue。
+            //> __view.begin("nextBlue").grid("costs", costs).scalar("red", red).scalar("blue", blue).scalar("green", green).lane("row", ARRAY, row, "1", 1).scalar("nextRed", nextRed).scalar("nextBlue", nextBlue).show().quiz("这一步 nextBlue 的值是多少？", nextBlue, "用 row[1]+较小值(red, green) 计算新的 nextBlue。").step(UPDATE_VARIABLE, "用 row[1]+较小值(red, green) 计算新的 nextBlue。" + "  " + "nextBlue = " + TraceBuilder.print(nextBlue));
+            int nextGreen = row[2] + Math.min(red, blue); // 用 row[2]+较小值(red, blue) 计算新的 nextGreen。
+            //> __view.begin("nextGreen").grid("costs", costs).scalar("red", red).scalar("blue", blue).scalar("green", green).lane("row", ARRAY, row, "2", 2).scalar("nextRed", nextRed).scalar("nextBlue", nextBlue).scalar("nextGreen", nextGreen).show().quiz("这一步 nextGreen 的值是多少？", nextGreen, "用 row[2]+较小值(red, blue) 计算新的 nextGreen。").step(UPDATE_VARIABLE, "用 row[2]+较小值(red, blue) 计算新的 nextGreen。" + "  " + "nextGreen = " + TraceBuilder.print(nextGreen));
+            red = nextRed; // 将 nextRed 存入 red。
+            //> __view.begin("red").grid("costs", costs).scalar("red", red).scalar("blue", blue).scalar("green", green).lane("row", ARRAY, row).scalar("nextRed", nextRed).scalar("nextBlue", nextBlue).scalar("nextGreen", nextGreen).show().quiz("这一步 red 的值是多少？", red, "将 nextRed 存入 red。").step(UPDATE_VARIABLE, "将 nextRed 存入 red。" + "  " + "red = " + TraceBuilder.print(red));
+            blue = nextBlue; // 将 nextBlue 存入 blue。
+            //> __view.begin("blue").grid("costs", costs).scalar("red", red).scalar("blue", blue).scalar("green", green).lane("row", ARRAY, row).scalar("nextRed", nextRed).scalar("nextBlue", nextBlue).scalar("nextGreen", nextGreen).show().quiz("这一步 blue 的值是多少？", blue, "将 nextBlue 存入 blue。").step(UPDATE_VARIABLE, "将 nextBlue 存入 blue。" + "  " + "blue = " + TraceBuilder.print(blue));
+            green = nextGreen; // 将 nextGreen 存入 green。
+            //> __view.begin("green").grid("costs", costs).scalar("red", red).scalar("blue", blue).scalar("green", green).lane("row", ARRAY, row).scalar("nextRed", nextRed).scalar("nextBlue", nextBlue).scalar("nextGreen", nextGreen).show().quiz("这一步 green 的值是多少？", green, "将 nextGreen 存入 green。").step(UPDATE_VARIABLE, "将 nextGreen 存入 green。" + "  " + "green = " + TraceBuilder.print(green));
+        }
+        //< __view.begin("").grid("costs", costs).scalar("red", red).scalar("blue", blue).scalar("green", green).show().step(RETURN_FUNCTION, "比较两种结果，返回较小值(red, 较小值(blue, green))。" + "  " + "返回值 = " + TraceBuilder.print(Math.min(red, Math.min(blue, green))));
+        return Math.min(red, Math.min(blue, green)); // 比较两种结果，返回较小值(red, 较小值(blue, green))。
+    }

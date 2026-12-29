@@ -1,0 +1,48 @@
+name=滑动窗口的最大值 · 分块前后缀最大值
+topics=滑动窗口
+difficulty=3
+lc=183
+slug=hua-dong-chuang-kou-de-zui-da-zhi-lcof
+scene=在「滑动窗口的最大值」中用分块前后缀最大值处理输入。每过一个时刻，报告最近 k 个读数的峰值。读数不断进出窗口，尽可能减少对同一批数据的重复比较。 本次练习采用分块前后缀最大值。
+format=第一行输入整数数组，第二行输入窗口长度 k，满足 1 ≤ k ≤ 数组长度。输出从左往右的各窗口最大值。
+pre=每三项分一块，窗口 [1,3] 横跨两块。左块的后两项和右块的首项正好盖住它，比较这两段各自的最大值即可。
+idea=按窗口长度分块，算出每项在块内向左和向右的最大值。窗口的左端后缀与右端前缀覆盖整个窗口。
+proof=固定长度 k 的窗口至多跨两个大小为 k 的块。跨块时两段拼成窗口，不跨块时整块重复取最大值也不改变结果。
+vars=pre 保存块内前缀最大值，suf 保存块内后缀最大值，i 与 j 为窗口两端。
+invariant=每个固定长度窗口可以用左端所在块的后缀最大值和右端所在块的前缀最大值覆盖。
+time=O(n)，每条扫描只遍历每项一次。
+space=O(n)，保存两张预处理表。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　4 4 4 2 / 2 → [4, 4, 4]　-5 -2 -9 / 3 → [-2]
+mistakes=最后一块可能不足 k，反向扫描起点必须包括数组的最后一项。
+pitch=我采用分块前后缀最大值。按窗口长度分块，算出每项在块内向左和向右的最大值。每个固定长度窗口可以用左端所在块的后缀最大值和右端所在块的前缀最大值覆盖。 时间复杂度为 O(n)，每条扫描只遍历每项一次。
+template=public int[] maxSlidingWindow(int[] a, int k) {\n    int n = a.length;\n    int[] pre = new int[n];\n    int[] suf = new int[n];\n    int[] ans = new int[n-k+1];\n    for (int i = 0; i < n; i++) pre[i] = i % k == 0 ? a[i] : Math.max(pre[i-1], a[i]);\n    for (int i = n - 1; i >= 0; i--) suf[i] = i == n-1 || (i+1) % k == 0 ? a[i] : Math.max(suf[i+1], a[i]);\n    for (int i = 0; i < ans.length; i++) {\n        int j = i + k - 1;\n        ans[i] = Math.max(suf[i], pre[j]);\n    }\n    return ans;\n}
+case=1 3 -1 -3 5 3 6 7|3 => [3, 3, 5, 5, 6, 7]
+case=4 4 4 2|2 => [4, 4, 4]
+case=-5 -2 -9|3 => [-2]
+case=7|1 => [7]
+case=9 8 7 6|2 => [9, 8, 7]
+run=int[] a=in.ints(); in.check(a.length>0,"数组必须非空"); int k=in.range(in.num(),1,a.length); return s.maxSlidingWindow(a,k);
+%%
+    public int[] maxSlidingWindow(int[] a, int k) { // 预处理分块信息
+        int n = a.length; // 数组长度
+        int[] pre = new int[n]; // 块首到当前项
+        int[] suf = new int[n]; // 当前项到块尾
+        int[] ans = new int[n-k+1]; // 窗口答案
+        //> t.row("输入",a).row("前缀",DP,pre).row("后缀",DP,suf).var("k",k).step(START,"每 k 项划分一块，前后各扫一遍。");
+        for (int i = 0; i < n; i++) { // 正向求块内前缀最大值
+            pre[i] = i % k == 0 ? a[i] : Math.max(pre[i-1], a[i]); // 块首重新开始
+            //> t.row("前缀",DP,pre).focus(i).use("输入").range(i-i%k,i+1).focus(i).step(UPDATE_DP,"当前块前缀最大值为 "+pre[i]+"。");
+        }
+        for (int i = n - 1; i >= 0; i--) { // 反向求后缀最大值
+            suf[i] = i == n-1 || (i+1) % k == 0 ? a[i] : Math.max(suf[i+1], a[i]); // 块末或数组末重置
+            //> t.row("后缀",DP,suf).focus(i).use("输入").range(i,Math.min(n,i-i%k+k)).focus(i).step(UPDATE_DP,"当前块后缀最大值为 "+suf[i]+"。");
+        }
+        for (int i = 0; i < ans.length; i++) { // 以窗口起点为答案下标
+            int j = i + k - 1; // 包含的最右一项
+            //> t.use("输入").range(i,j+1).ptr("i",i,"j",j).use("前缀").focus(j).use("后缀").focus(i).quiz("这两段的最大值是多少？",Math.max(suf[i],pre[j]),"后缀从左边界开始，前缀到右边界结束。").step(COMPARE,"比较 "+suf[i]+" 与 "+pre[j]+"。");
+            ans[i] = Math.max(suf[i], pre[j]); // 覆盖整窗
+            //> t.row("结果",RESULT,Arrays.copyOf(ans,i+1)).focus(i).step(WRITE,"写入窗口最大值 "+ans[i]+"。");
+        }
+        //< t.var("窗口数",ans.length).step(RETURN_FUNCTION,"返回分块查询结果。");
+        return ans; // 已处理全部窗口
+    }

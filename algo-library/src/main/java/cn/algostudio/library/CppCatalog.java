@@ -186,18 +186,18 @@ public final class CppCatalog {
     private record Guide(Lesson base){
         String format(){
             String text=numericTypes(base.format());
-            return switch(base.id()){
-                case "anagrams","min-cover","kmp","partition","unique" -> text
+            return switch(TeachingSource.of(base.id())){
+                case "anagrams","min-cover","kmp","partition","unique","anagrams-variable","match-naive","partition-intervals" -> text
                         .replace("按 Java char ","按 UTF-16 编码单元").replace("Java char","UTF-16 编码单元");
                 case "cycle-entry" -> text.replace("入口引用","入口节点指针");
                 case "flatten" -> text.replace("沿 right 引用","沿 right 指针");
                 case "merge-arrays" -> "两行分别输入非递减数组 a 和 b，空数组填 []。ACM 入口先记下两段的长度 m、n，将 a 扩到 m+n 项，再从末尾向前填入合并结果。";
-                case "single-number" -> "一行非空整数。恰好一个数出现一次，其他每个数都出现两次。输出只出现一次的数。图中按本工具链的 32 位 int 从高位到低位展示，负数按补码显示。";
+                case "single-number","single-number-set" -> "一行非空整数。恰好一个数出现一次，其他每个数都出现两次。输出只出现一次的数。图中按本工具链的 32 位 int 从高位到低位展示，负数按补码显示。";
                 default -> text;
             };
         }
         String prerequisite(){
-            return switch(base.id()){
+            return switch(TeachingSource.of(base.id())){
                 case "combine" -> "递归调用栈、vector 的 push_back 与 pop_back、引用传参与值拷贝。";
                 case "cycle" -> "比较节点地址与比较节点值的区别、短路判断、快慢指针。";
                 case "cycle-entry" -> "Floyd 判环、节点指针相等的含义、模运算。";
@@ -222,7 +222,7 @@ public final class CppCatalog {
         }
         String principle(){
             String text=base.principle();
-            return switch(base.id()){
+            return switch(TeachingSource.of(base.id())){
                 case "flatten" -> text.replace("p.right","p->right");
                 case "invert" -> text.replace("一对引用","一对孩子指针");
                 case "reverse" -> "prev 指向反转段的头，cur 指向待处理段的头。先用 next 保存 cur->next，再让 cur->next 指向 prev。最后依次更新 prev 和 cur。";
@@ -234,7 +234,7 @@ public final class CppCatalog {
         }
         String proof(){
             String text=base.proof();
-            return switch(base.id()){
+            return switch(TeachingSource.of(base.id())){
                 case "double-editor" -> text.replace("邻近的引用","相邻节点的指针");
                 case "list-editor" -> text.replace("目标的引用","目标的后继指针");
                 case "random-copy" -> "第一遍把旧链中每个节点的地址映射到一个新节点的地址，并让 nullptr 映射到自身。第二遍将每条边的目标地址翻译成副本地址，所以环、前向边和空边都保留，副本不会指回原链。";
@@ -244,7 +244,8 @@ public final class CppCatalog {
         }
         String variables(){
             String text=numericTypes(base.variables());
-            return switch(base.id()){
+            return switch(TeachingSource.of(base.id())){
+                case "words-top-buckets" -> text+" 提前结束时用 std::move 把 ans 的内容交给返回值，让调试器区分两处返回。普通代码直接写 return ans 也可以。";
                 case "avl","build-tree","red-black","sorted-bst" -> text+" 变量区的左右孩子对应 p->left 与 p->right。";
                 case "bfs","dfs","courses" -> text+" 变量区列出的后继序列对应 C++ 邻接表 g[u]，按建图时的插入顺序遍历。";
                 case "bst" -> "p 指向当前子树的根，key 是目标键，next 指向中序后继。递归返回的新根指针要写回父节点的 p->left 或 p->right。";
@@ -269,7 +270,7 @@ public final class CppCatalog {
         }
         String invariant(){
             String text=base.invariant();
-            return switch(base.id()){
+            return switch(TeachingSource.of(base.id())){
                 case "hash-editor" -> "每个键只出现一次，所在桶与散列值相符。沿链查找时 prev 指向前驱，prev->next.get() == p。连接改变前，p 只借用节点地址，所有权留在链中。";
                 case "intersection" -> text.replace("两个引用","两个指针");
                 case "list-editor" -> text.replace("到 null","到 nullptr");
@@ -281,7 +282,7 @@ public final class CppCatalog {
         }
         String time(){
             String text=base.time();
-            return switch(base.id()){
+            return switch(TeachingSource.of(base.id())){
                 case "fixed-window" -> "O(n)。每个数恰好加入一次，至多移走一次。每轮循环只做常数次加减和比较。";
                 case "group-anagrams" -> "期望 O(L + 26n)。扫描并复制 n 个词共处理 L 个字母。每个词编码 26 项频数，单项位数受输入限制，unordered_map 的插入和查找按平均代价计算。";
                 case "heap-ops" -> "设最多有 h 项。读堆顶和 build 标记都是 O(1)。上浮或下沉最多 O(log(h+1)) 层，vector 末尾追加均摊 O(1)。逐项插入 n 项最多 O(n log(n+1))，drain 取走 r 项最多 O(r log(r+1))，均已计入整批追加开销。";
@@ -300,7 +301,7 @@ public final class CppCatalog {
         }
         String space(){
             String text=numericTypes(base.space());
-            return switch(base.id()){
+            return switch(TeachingSource.of(base.id())){
                 case "avl","bst","red-black" -> text.replace("常数个引用","常数个指针")
                         .replace("若用节点池统一释放，本批累计分配 k 个节点时，池另需 O(k) 空间。",
                                 "本课的 deque 节点池在删除时保留已断开节点，累计构造 k 个节点需 O(k) 存储。");
@@ -327,7 +328,7 @@ public final class CppCatalog {
         }
         String boundary(){
             String text=numericTypes(base.boundary());
-            return switch(base.id()){
+            return switch(TeachingSource.of(base.id())){
                 case "decode-string" -> text+" ACM 入口按 UTF-16 编码单元判断字母。单独调用默认版本时，iswalpha 的分类还受当前区域设置影响。";
                 case "inorder","preorder","postorder" -> text.replace("按引用区分节点","按地址区分节点");
                 case "merge-intervals" -> "空集合返回 []。端点相等也有交集，完全包含时右界不变。比较器直接用 a[0] < b[0]，避免两个极端整数相减溢出。";
@@ -341,7 +342,7 @@ public final class CppCatalog {
         }
         String mistakes(){
             String text=numericTypes(base.mistakes());
-            return switch(base.id()){
+            return switch(TeachingSource.of(base.id())){
                 case "bfs" -> "出队时才标记会让多个父节点把同一顶点重复入队。queue 用 push 入队，先用 front 读取队首，再用 pop 移除。pop 没有返回值。";
                 case "bst" -> text.replace("保留旧引用","保留旧指针");
                 case "combine" -> "用 ans.push_back(path) 复制当前组合。若改用 move(path)，调用者就不能假设路径内容仍在，回溯时也无法按原计划 pop_back。";
@@ -372,7 +373,7 @@ public final class CppCatalog {
             };
         }
         String pitch(){
-            return switch(base.id()){
+            return switch(TeachingSource.of(base.id())){
                 case "cycle","invert" -> base.pitch().replace("引用","指针");
                 case "heap-sort" -> "我把最大值放到堆顶，逐次换到未排序部分的末尾，每次只修复一条路径。最坏时间为 O(n log n)，原地调整只用常数空间。函数按值返回的结果副本另计。";
                 case "random-copy" -> "我先为每个旧节点分配一个副本，再按地址映射连接副本的 next 和 random。即使边指向尚未访问的节点或形成环，目标副本也已存在。";
@@ -387,7 +388,7 @@ public final class CppCatalog {
      * valid even when the corresponding source expression is nullptr.
      */
     static String caption(String id,String text){
-        return switch(id){
+        return switch(TeachingSource.of(id)){
             case "add-lists" -> text.replace("两条数字链后面的哨兵负责接收结果。","dummy 是结果链的哨兵，tail 从它的地址开始向后接入各位。");
             case "avl","bst" -> text.replace("返回替代该位置的引用","返回替代该位置的节点指针");
             case "combine" -> text.replace("若只保存 path 的引用，稍后的删除会把这个答案一起改掉。",

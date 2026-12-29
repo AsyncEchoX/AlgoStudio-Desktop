@@ -1,0 +1,58 @@
+name=子集 II · 只扩展上一轮新增的子集
+topics=递归与回溯,数组与双指针
+scene=连续加入第二个相同值，比较全部已有子集和上一轮新增的子集，指出应当扩展哪一段。
+format=一行输入整数，空数组写 []。输出所有唯一子集，每个子集内部按非递减顺序列出。
+pre=第二次读到 2 时，若从不含 2 的旧子集再扩展就会重复。此时只给上一轮刚加入一个 2 的子集再加一个。
+idea=从只含空集的列表开始，每加入一个值，复制已有子集并追加它。如果它与前一个值相同，就只在上一轮刚生成的子集上追加，避免把旧组合再做一次。
+proof=相同值的第 k 次出现只能用于构造含有恰好 k 份该值的新子集。这些子集的前身恰好是上一轮新增且含 k−1 份的组合。
+vars=size 是本轮开始前已有的子集数，previous 记下上轮新增部分的起点，遇到相同元素时从 start 开始扩展。
+invariant=相同值的第 k 次出现只能用于构造含有恰好 k 份该值的新子集。
+time=O(n log(n+1)+nP)，每份结果只创建一次。
+space=O(n)。排序空间上界，新增的子集直接进入结果列表。
+boundary=数组至多 8 项，值的绝对值不超过一百万。子集可以包含多个相同的值，但不能超出它在原数组中的出现次数。
+mistakes=扩展前要固定结果列表的旧长度，否则本轮刚写出的子集会再次被扩展。值变化时恢复从头扩展。
+pitch=我在每轮记下新结果的起始位置。遇到重复值时，只给上一轮刚加过它的那些子集再加一份，就不会重新产生旧结果。
+template=public List<List<Integer>> subsetsWithDup(int[] nums) {\n    Arrays.sort(nums);\n    List<List<Integer>> result = new ArrayList<>();\n    result.add(new ArrayList<>());\n    int previous = 0;\n    for (int i = 0; i < nums.length; ++i) {\n        int size = result.size();\n        int start = i > 0 && nums[i] == nums[i - 1] ? previous : 0;\n        for (int j = start; j < size; ++j) {\n            List<Integer> subset = new ArrayList<>(result.get(j));\n            subset.add(nums[i]);\n            result.add(subset);\n        }\n        previous = size;\n    }\n    return result;\n}
+lc=90
+slug=subsets-ii
+difficulty=2
+case=1 2 2 => [[], [1], [2], [1, 2], [2, 2], [1, 2, 2]]
+case=0 => [[], [0]]
+case=[] => [[]]
+case=2 2 2 => [[], [2], [2, 2], [2, 2, 2]]
+case=2 1 2 1 => [[], [1], [1, 1], [2], [1, 2], [1, 1, 2], [2, 2], [1, 2, 2], [1, 1, 2, 2]]
+case=3 1 -1 1 2 => [[], [-1], [1], [-1, 1], [1, 1], [-1, 1, 1], [2], [-1, 2], [1, 2], [-1, 1, 2], [1, 1, 2], [-1, 1, 1, 2], [3], [-1, 3], [1, 3], [-1, 1, 3], [1, 1, 3], [-1, 1, 1, 3], [2, 3], [-1, 2, 3], [1, 2, 3], [-1, 1, 2, 3], [1, 1, 2, 3], [-1, 1, 1, 2, 3]]
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 8, "nums 长度应在 0 到 8 之间。"); for (int item : nums) {     in.check(-1000000 <= item && item <= 1000000, "nums 每个值应在 -1000000 至 1000000 之间。"); } return s.subsetsWithDup(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> subsetsWithDup(int[] nums) { // 只扩展上一轮新增的子集。从只含空集的列表开始，每加入一个值，复制已有子集并追加它。如果它与前一个值相同，就只在上一轮刚生成的子集上追加，避免把旧组合再做一次。
+        //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "只扩展上一轮新增的子集。从只含空集的列表开始，每加入一个值，复制已有子集并追加它。如果它与前一个值相同，就只在上一轮刚生成的子集上追加，避免把旧组合再做一次。"); }
+        Arrays.sort(nums); // 将 nums 排序，使后续步骤可以按序处理。
+        //> if (__view.branchEvent()) { __view.begin("nums").lane("nums", ARRAY, nums).show().step(WRITE, "将 nums 排序，使后续步骤可以按序处理。"); }
+        List<List<Integer>> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> if (__view.branchEvent()) { __view.begin("result").lane("nums", ARRAY, nums).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。"); }
+        result.add(new ArrayList<>()); // 将 [] 追加到结果 result 的末尾。
+        //> if (__view.branchEvent()) { __view.begin("result").lane("nums", ARRAY, nums).lane("result", RESULT, result).show().step(WRITE, "将 [] 追加到结果 result 的末尾。"); }
+        int previous = 0; // 令 previous 取值 0。
+        //> if (__view.branchEvent()) { __view.begin("previous").lane("nums", ARRAY, nums).lane("result", RESULT, result).scalar("previous", previous).show().step(UPDATE_VARIABLE, "令 previous 取值 0。" + "  " + "previous = " + TraceBuilder.print(previous)); }
+        for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+        //> if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("result", RESULT, result).scalar("previous", previous).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i)); }
+            int size = result.size(); // 用 size 记录 result 的长度，后面可直接判断是否越界。
+            //> if (__view.branchEvent()) { __view.begin("size").lane("nums", ARRAY, nums, "i", i).lane("result", RESULT, result).scalar("previous", previous).scalar("i", i).scalar("size", size).show().quiz("这一步 size 的值是多少？", size, "用 size 记录 result 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 size 记录 result 的长度，后面可直接判断是否越界。" + "  " + "size = " + TraceBuilder.print(size)); }
+            int start = i > 0 && nums[i] == nums[i - 1] ? previous : 0; // 若 i > 0 且 nums[i] 等于 nums[i-1]，start 取 previous，否则取 0。
+            //> if (__view.branchEvent()) { __view.begin("start").lane("nums", ARRAY, nums, "i", i, "i - 1", i - 1, "start", start).lane("result", RESULT, result).scalar("previous", previous).scalar("i", i).scalar("size", size).scalar("start", start).show().step(MOVE_POINTER, "若 i > 0 且 nums[i] 等于 nums[i-1]，start 取 previous，否则取 0。" + "  " + "start = " + TraceBuilder.print(start)); }
+            for (int j = start; j < size; ++j) { // j 从 start 开始逐一递增，取值范围是 [start, size)。
+            //> if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "i", i, "start", start, "j", j).lane("result", RESULT, result).scalar("previous", previous).scalar("i", i).scalar("size", size).scalar("start", start).scalar("j", j).show().step(READ, "j 从 start 开始逐一递增，取值范围是 [start, size)。" + "  " + "j = " + TraceBuilder.print(j)); }
+                List<Integer> subset = new ArrayList<>(result.get(j)); // 准备 subset，保存后续步骤需要的中间状态。
+                //> if (__view.branchEvent()) { __view.begin("subset").lane("nums", ARRAY, nums, "i", i, "start", start, "j", j).lane("result", RESULT, result, "j", j).scalar("previous", previous).scalar("i", i).scalar("size", size).scalar("start", start).scalar("j", j).lane("subset", ARRAY, subset).show().step(UPDATE_VARIABLE, "准备 subset，保存后续步骤需要的中间状态。"); }
+                subset.add(nums[i]); // 把 nums[i] 追加到 subset 的末尾。
+                //> if (__view.branchEvent()) { __view.begin("subset").lane("nums", ARRAY, nums, "i", i, "start", start, "j", j).lane("result", RESULT, result).scalar("previous", previous).scalar("i", i).scalar("size", size).scalar("start", start).scalar("j", j).lane("subset", ARRAY, subset).show().step(WRITE, "把 nums[i] 追加到 subset 的末尾。"); }
+                result.add(subset); // 将 subset 追加到结果 result 的末尾。
+                //> if (__view.branchEvent()) { __view.begin("result").lane("nums", ARRAY, nums, "i", i, "start", start, "j", j).lane("result", RESULT, result).scalar("previous", previous).scalar("i", i).scalar("size", size).scalar("start", start).scalar("j", j).lane("subset", ARRAY, subset).show().step(WRITE, "将 subset 追加到结果 result 的末尾。"); }
+            }
+            previous = size; // 先把 size 暂存到 previous，防止后面覆盖后无法取回。
+            //> if (__view.branchEvent()) { __view.begin("previous").lane("nums", ARRAY, nums, "i", i, "start", start).lane("result", RESULT, result).scalar("previous", previous).scalar("i", i).scalar("size", size).scalar("start", start).show().quiz("这一步 previous 的值是多少？", previous, "先把 size 暂存到 previous，防止后面覆盖后无法取回。").step(UPDATE_VARIABLE, "先把 size 暂存到 previous，防止后面覆盖后无法取回。" + "  " + "previous = " + TraceBuilder.print(previous)); }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("result", RESULT, result).scalar("previous", previous).show().step(RETURN_FUNCTION, "返回已经收集好的 result。" + __view.branchNote());
+        return result; // 返回已经收集好的 result。
+    }

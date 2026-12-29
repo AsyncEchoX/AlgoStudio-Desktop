@@ -1,0 +1,56 @@
+name=实现 Trie (前缀树) · 完整词与前缀双集合
+topics=进阶数据结构,图论
+scene=插入一个长词后，分别查询它的前缀是不是完整词、是不是已有开头。
+format=一行用空格分隔操作。+abc 插入，?abc 查完整单词，^ab 查前缀。每个单词含 1 到 12 个小写英文字母，操作中的字母合计至多 60 个。输出查询布尔值列表。
+pre=插入 apple 时，app 是合法前缀，但尚未作为完整单词插入。两个集合分别回答这两类查询。
+idea=分别用集合保存完整单词和出现过的每个非空前缀。查询时根据操作选择对应集合。
+proof=每次插入都补齐新单词的所有前缀，集合自动合并重复前缀，因此成员查询等价于存在性判断。
+vars=words 保存完整单词，prefixes 保存已见前缀，cmd 区分操作，ok 记录当前查询结果。
+invariant=每次插入都补齐新单词的所有前缀，集合自动合并重复前缀，因此成员查询等价于存在性判断。
+time=O(L²)。插入长度 L 的单词时需要生成前缀。
+space=O(S)。所有不同前缀的总字符数。
+boundary=所有命令写在一行，用空格分隔。每个命令符后紧跟 1～12 个小写英文字母，全部命令中的字母总数不超过 60。重复插入不改变查询结果。无命令写 []，没有查询时返回 []。
+mistakes=前缀存在不代表完整词存在，两个集合不能混用。
+pitch=我用两张集合区分完整词和前缀。查询逻辑很直接，缺点是插入长单词时生成许多前缀会重复复制字符。
+template=public List<Boolean> runCommands(String[] commands) {\n    Set<String> words = new LinkedHashSet<>();\n    Set<String> prefixes = new LinkedHashSet<>();\n    List<Boolean> ans = new ArrayList<>();\n    for (String cmd : commands) {\n        String word = cmd.substring(1, cmd.length());\n        if (cmd.charAt(0) == '+') {\n            words.add(word);\n            for (int i = 1; i < word.length() + 1; ++i) {\n                prefixes.add(word.substring(0, i));\n            }\n        } else {\n            boolean ok = cmd.charAt(0) == '?' ? words.contains(word) : prefixes.contains(word);\n            ans.add(ok);\n        }\n    }\n    return ans;\n}
+lc=208
+slug=implement-trie-prefix-tree
+difficulty=2
+case=+apple ?apple ?app ^app +app ?app => [true, false, true, true]
+case=?cat ^a => [false, false]
+case=+a +a +ab ^a ?a ?ab ?b => [true, true, true, false]
+case=[] => []
+run=String[] commands = in.words(); int total = 0; for (String op : commands) {     in.check((2 <= op.length() && op.length() <= 13) && "+?^".indexOf(op.charAt(0)) >= 0, "用 +、?、^ 加上单词。");     total += op.length() - 1;     for (int i = 1; i < op.length(); ++i) {         in.check('a' <= op.charAt(i) && op.charAt(i) <= 'z', "只接受小写英文字母。");     } } in.check(total <= 60, "单词字母总数至多 60。"); return s.runCommands(commands);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Boolean> runCommands(String[] commands) { // 完整词与前缀双集合。分别用集合保存完整单词和出现过的每个非空前缀。查询时根据操作选择对应集合。
+        //< __view.begin("").lane("commands", ARRAY, commands).show().quiz("开始时 commands 的长度是多少？", commands.length, "先从输入确认 commands 的范围，首个下标为 0。").step(START, "完整词与前缀双集合。分别用集合保存完整单词和出现过的每个非空前缀。查询时根据操作选择对应集合。");
+        Set<String> words = new LinkedHashSet<>(); // 准备 words，保存已出现的不同值。
+        //> __view.begin("words").lane("commands", ARRAY, commands).lane("words", HASH, words).show().step(UPDATE_VARIABLE, "准备 words，保存已出现的不同值。");
+        Set<String> prefixes = new LinkedHashSet<>(); // 准备 prefixes，保存已出现的不同值。
+        //> __view.begin("prefixes").lane("commands", ARRAY, commands).lane("words", HASH, words).lane("prefixes", HASH, prefixes).show().step(UPDATE_VARIABLE, "准备 prefixes，保存已出现的不同值。");
+        List<Boolean> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("commands", ARRAY, commands).lane("words", HASH, words).lane("prefixes", HASH, prefixes).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        for (String cmd : commands) { // 依次读取 commands 中的元素，当前元素记为 cmd。
+        //> __view.begin("").lane("commands", ARRAY, commands).lane("words", HASH, words).lane("prefixes", HASH, prefixes).lane("ans", RESULT, ans).lane("cmd", STRING, cmd).show().step(READ, "依次读取 commands 中的元素，当前元素记为 cmd。" + "  " + "cmd = " + TraceBuilder.print(cmd));
+            String word = cmd.substring(1, cmd.length()); // 截取 cmd 的区间 [1, 末尾后一位)，右端点不在截取范围内，结果存入 word。
+            //> __view.begin("word").lane("commands", ARRAY, commands).lane("words", HASH, words).lane("prefixes", HASH, prefixes).lane("ans", RESULT, ans).lane("cmd", STRING, cmd).lane("word", STRING, word).show().step(UPDATE_VARIABLE, "截取 cmd 的区间 [1, 末尾后一位)，右端点不在截取范围内，结果存入 word。" + "  " + "word = " + TraceBuilder.print(word));
+            //< __view.begin("").lane("commands", ARRAY, commands).lane("words", HASH, words).lane("prefixes", HASH, prefixes).lane("ans", RESULT, ans).lane("cmd", STRING, cmd, "0", 0).lane("word", STRING, word).show().quiz("当前条件成立吗？（是/否）", cmd.charAt(0) == '+', "若 cmd[0] 等于 “+”，则在 words 中记录 word。").step(COMPARE, "若 cmd[0] 等于 “+”，则在 words 中记录 word。" + "  " + "条件 = " + TraceBuilder.print(cmd.charAt(0) == '+'));
+            if (cmd.charAt(0) == '+') { // 若 cmd[0] 等于 “+”，则在 words 中记录 word。
+                words.add(word); // 把 word 加入集合 words，重复值只计一次。
+                //> __view.begin("words").lane("commands", ARRAY, commands).lane("words", HASH, words).lane("prefixes", HASH, prefixes).lane("ans", RESULT, ans).lane("cmd", STRING, cmd).lane("word", STRING, word).show().step(INSERT, "把 word 加入集合 words，重复值只计一次。");
+                for (int i = 1; i < word.length() + 1; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, word 的长度+1)。
+                //> __view.begin("").lane("commands", ARRAY, commands, "i", i).lane("words", HASH, words).lane("prefixes", HASH, prefixes).lane("ans", RESULT, ans).lane("cmd", STRING, cmd).lane("word", STRING, word).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, word 的长度+1)。" + "  " + "i = " + TraceBuilder.print(i));
+                    prefixes.add(word.substring(0, i)); // 插入每个非空前缀。
+                    //> __view.begin("prefixes").lane("commands", ARRAY, commands, "i", i).lane("words", HASH, words).lane("prefixes", HASH, prefixes).lane("ans", RESULT, ans).lane("cmd", STRING, cmd).lane("word", STRING, word).scalar("i", i).show().step(INSERT, "插入每个非空前缀。");
+                }
+            } else { // 条件不成立，处理另一种情况。
+                boolean ok = cmd.charAt(0) == '?' ? words.contains(word) : prefixes.contains(word); // 确定 ok 的初值，供后续步骤使用。
+                //> __view.begin("ok").lane("commands", ARRAY, commands).lane("words", HASH, words).lane("prefixes", HASH, prefixes).lane("ans", RESULT, ans).lane("cmd", STRING, cmd, "0", 0).lane("word", STRING, word).scalar("ok", ok).show().quiz("这一步 ok 成立吗？（是/否）", ok, "确定 ok 的初值，供后续步骤使用。").step(UPDATE_VARIABLE, "确定 ok 的初值，供后续步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok));
+                ans.add(ok); // 将 ok 追加到结果 ans 的末尾。
+                //> __view.begin("ans").lane("commands", ARRAY, commands).lane("words", HASH, words).lane("prefixes", HASH, prefixes).lane("ans", RESULT, ans).lane("cmd", STRING, cmd).lane("word", STRING, word).scalar("ok", ok).show().step(WRITE, "将 ok 追加到结果 ans 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("commands", ARRAY, commands).lane("words", HASH, words).lane("prefixes", HASH, prefixes).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

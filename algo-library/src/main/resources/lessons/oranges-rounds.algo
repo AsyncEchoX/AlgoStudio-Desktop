@@ -1,0 +1,93 @@
+name=腐烂的橘子 · 时间戳逐轮扫描
+topics=图论,栈队列与堆
+scene=用一排新鲜橘子紧跟一个腐烂橘子，观察同一分钟能否沿着扫描方向连续传染。
+format=输入一行矩阵，行间用分号分隔，如 2 1 1;1 1 0;0 1 1。0 为空格，1 为新鲜，2 为腐烂。最多 8 × 8，空矩阵写 []。输出腐烂全部橘子的最少分钟数，无法完成返回 −1。
+pre=一分钟内新腐烂的橘子要到下一分钟才继续传播。把腐烂时刻记在格子里，可以区分两轮的传播来源。
+idea=用 2 表示初始腐烂，下一分钟写 3，再下一分钟写 4。每轮只允许上一分钟的时间戳向外传播。
+proof=同一轮中新写的格子与本轮触发值不同，必须等下一轮才能传染，所以每分钟传播恰好一格。
+vars=minute 区分不同轮次，dr 和 dc 给出相邻方向，nr 与 nc 定位待检查格，changed 记录本轮是否发生扩散。
+invariant=同一轮中新写的格子与本轮触发值不同，必须等下一轮才能传染，所以每分钟传播恰好一格。
+time=O((mn)²)。每分钟扫描全表。
+space=O(1)。时间戳写在原格子中。
+boundary=一行输入至多 8 行、8 列的网格，行内以空格分隔，各行等长，以分号分隔。空格不能传播腐烂，对角相邻也不会传播。空矩阵 [] 或起初没有新鲜橘子时返回 0。
+mistakes=本轮没有变化时必须停止，随后检查是否仍有新鲜橘子。
+pitch=我给每轮新腐烂的格子写入下一时刻的标记，当前轮只允许上一时刻的格子传播，避免一次扫描把多分钟的变化混在一起。
+template=public int orangesRotting(int[][] grid) {\n    if (grid.length == 0) {\n        return 0;\n    }\n    int rows = grid.length;\n    int cols = grid[0].length;\n    int minute = 0;\n    int[] dr = new int[]{1, -1, 0, 0};\n    int[] dc = new int[]{0, 0, 1, -1};\n    while (true) {\n        boolean changed = false;\n        for (int r = 0; r < rows; ++r) {\n            for (int c = 0; c < cols; ++c) {\n                if (grid[r][c] != 2 + minute) {\n                    continue;\n                }\n                for (int k = 0; k < 4; ++k) {\n                    int nr = r + dr[k];\n                    int nc = c + dc[k];\n                    if ((0 <= nr && nr < rows) && (0 <= nc && nc < cols) && grid[nr][nc] == 1) {\n                        grid[nr][nc] = 3 + minute;\n                        changed = true;\n                    }\n                }\n            }\n        }\n        if (!changed) {\n            break;\n        }\n        minute += 1;\n    }\n    for (int[] row : grid) {\n        for (int value : row) {\n            if (value == 1) {\n                return -1;\n            }\n        }\n    }\n    return minute;\n}
+lc=994
+slug=rotting-oranges
+difficulty=2
+case=2 1 1;1 1 0;0 1 1 => 4
+case=2 1 1;0 1 1;1 0 1 => -1
+case=0 2 => 0
+case=1 => -1
+case=2 1 1 1 2 => 2
+case=[] => 0
+run=int[][] grid = in.grid(); in.check(0 <= grid.length && grid.length <= 8, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 8, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(0 <= cell && cell <= 2, "请检查矩阵中的值。");     } } return s.orangesRotting(grid);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int orangesRotting(int[][] grid) { // 时间戳逐轮扫描。用 2 表示初始腐烂，下一分钟写 3，再下一分钟写 4。每轮只允许上一分钟的时间戳向外传播。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "时间戳逐轮扫描。用 2 表示初始腐烂，下一分钟写 3，再下一分钟写 4。每轮只允许上一分钟的时间戳向外传播。"); __view.begin("").grid("grid", grid).show().quiz("当前条件成立吗？（是/否）", grid.length == 0, "若 grid 为空，则返回 0。").step(COMPARE, "若 grid 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(grid.length == 0));
+        if (grid.length == 0) { // 若 grid 为空，则返回 0。
+            //< __view.begin("").grid("grid", grid).show().step(RETURN_FUNCTION, "grid 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // grid 为空，直接返回 0，不再执行后面的步骤。
+        }
+        int rows = grid.length; // 记录矩阵的行数 rows，用它限制纵向下标。
+        //> __view.begin("rows").grid("grid", grid).scalar("rows", rows).show().quiz("这一步 rows 的值是多少？", rows, "记录矩阵的行数 rows，用它限制纵向下标。").step(UPDATE_VARIABLE, "记录矩阵的行数 rows，用它限制纵向下标。" + "  " + "rows = " + TraceBuilder.print(rows));
+        int cols = grid[0].length; // 从第一行读取列数，存到 cols。
+        //> __view.begin("cols").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).show().quiz("这一步 cols 的值是多少？", cols, "从第一行读取列数，存到 cols。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 cols。" + "  " + "cols = " + TraceBuilder.print(cols));
+        int minute = 0; // 令 minute 取值 0。
+        //> __view.begin("minute").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).show().step(UPDATE_VARIABLE, "令 minute 取值 0。" + "  " + "minute = " + TraceBuilder.print(minute));
+        int[] dr = new int[]{1, -1, 0, 0}; // 用 [1, -1, 0, 0] 作为 dr 的初始内容。
+        //> __view.begin("dr").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).show().step(UPDATE_VARIABLE, "用 [1, -1, 0, 0] 作为 dr 的初始内容。");
+        int[] dc = new int[]{0, 0, 1, -1}; // 用 [0, 0, 1, -1] 作为 dc 的初始内容。
+        //> __view.begin("dc").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).show().step(UPDATE_VARIABLE, "用 [0, 0, 1, -1] 作为 dc 的初始内容。");
+        while (true) { // 当循环条件仍然成立时，继续处理当前状态。
+            boolean changed = false; // 令 changed 取值假。
+            //> __view.begin("changed").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).scalar("changed", changed).show().step(UPDATE_VARIABLE, "令 changed 取值假。" + "  " + "changed = " + TraceBuilder.print(changed));
+            for (int r = 0; r < rows; ++r) { // r 从 0 开始逐一递增，取值范围是 [0, rows)。
+            //> __view.begin("").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).scalar("changed", changed).scalar("r", r).show().step(READ, "r 从 0 开始逐一递增，取值范围是 [0, rows)。" + "  " + "r = " + TraceBuilder.print(r));
+                for (int c = 0; c < cols; ++c) { // c 从 0 开始逐一递增，取值范围是 [0, cols)。
+                //> __view.begin("").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).scalar("changed", changed).scalar("r", r).scalar("c", c).show().step(READ, "c 从 0 开始逐一递增，取值范围是 [0, cols)。" + "  " + "c = " + TraceBuilder.print(c));
+                    //< __view.begin("").grid("grid", grid, r, c).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).scalar("changed", changed).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", grid[r][c] != 2 + minute, "若 grid[r][c] 不等于 2+minute，则跳过本轮剩余操作。").step(COMPARE, "若 grid[r][c] 不等于 2+minute，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(grid[r][c] != 2 + minute));
+                    if (grid[r][c] != 2 + minute) { // 若 grid[r][c] 不等于 2+minute，则跳过本轮剩余操作。
+                        //< __view.begin("").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).scalar("changed", changed).scalar("r", r).scalar("c", c).show().step(PRUNE, "grid[r][c] 不等于 2+minute，从下一轮继续，不处理本轮余下的语句。");
+                        continue; // grid[r][c] 不等于 2+minute，从下一轮继续，不处理本轮余下的语句。
+                    }
+                    for (int k = 0; k < 4; ++k) { // k 从 0 开始逐一递增，取值范围是 [0, 4)。
+                    //> __view.begin("").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).scalar("changed", changed).scalar("r", r).scalar("c", c).scalar("k", k).show().step(READ, "k 从 0 开始逐一递增，取值范围是 [0, 4)。" + "  " + "k = " + TraceBuilder.print(k));
+                        int nr = r + dr[k]; // 用 r+dr[k] 计算新的 nr。
+                        //> __view.begin("nr").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr, "k", k).lane("dc", ARRAY, dc).scalar("changed", changed).scalar("r", r).scalar("c", c).scalar("k", k).scalar("nr", nr).show().quiz("这一步 nr 的值是多少？", nr, "用 r+dr[k] 计算新的 nr。").step(UPDATE_VARIABLE, "用 r+dr[k] 计算新的 nr。" + "  " + "nr = " + TraceBuilder.print(nr));
+                        int nc = c + dc[k]; // 用 c+dc[k] 计算新的 nc。
+                        //> __view.begin("nc").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc, "k", k).scalar("changed", changed).scalar("r", r).scalar("c", c).scalar("k", k).scalar("nr", nr).scalar("nc", nc).show().quiz("这一步 nc 的值是多少？", nc, "用 c+dc[k] 计算新的 nc。").step(UPDATE_VARIABLE, "用 c+dc[k] 计算新的 nc。" + "  " + "nc = " + TraceBuilder.print(nc));
+                        //< __view.begin("").grid("grid", grid, nr, nc).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).scalar("changed", changed).scalar("r", r).scalar("c", c).scalar("k", k).scalar("nr", nr).scalar("nc", nc).show().quiz("当前条件成立吗？（是/否）", (0 <= nr && nr < rows) && (0 <= nc && nc < cols) && grid[nr][nc] == 1, "条件成立时，令 grid[nr][nc] = 3+minute。").step(COMPARE, "条件成立时，令 grid[nr][nc] = 3+minute。" + "  " + "条件 = " + TraceBuilder.print((0 <= nr && nr < rows) && (0 <= nc && nc < cols) && grid[nr][nc] == 1));
+                        if ((0 <= nr && nr < rows) && (0 <= nc && nc < cols) && grid[nr][nc] == 1) { // 条件成立时，令 grid[nr][nc] = 3+minute。
+                            grid[nr][nc] = 3 + minute; // 新腐烂的格子等下一分钟才传播。
+                            //> __view.begin("grid").grid("grid", grid, nr, nc).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).scalar("changed", changed).scalar("r", r).scalar("c", c).scalar("k", k).scalar("nr", nr).scalar("nc", nc).show().quiz("这一步 grid[nr][nc] 会变成多少？", grid[nr][nc], "新腐烂的格子等下一分钟才传播。").step(WRITE, "新腐烂的格子等下一分钟才传播。" + "  " + "grid[nr][nc] = " + TraceBuilder.print(grid[nr][nc]));
+                            changed = true; // 令 changed 取值真。
+                            //> __view.begin("changed").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).scalar("changed", changed).scalar("r", r).scalar("c", c).scalar("k", k).scalar("nr", nr).scalar("nc", nc).show().step(UPDATE_VARIABLE, "令 changed 取值真。" + "  " + "changed = " + TraceBuilder.print(changed));
+                        }
+                    }
+                }
+            }
+            //< __view.begin("").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).scalar("changed", changed).show().quiz("当前条件成立吗？（是/否）", !changed, "若 changed 为假，则结束当前循环。").step(COMPARE, "若 changed 为假，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(!changed));
+            if (!changed) { // 若 changed 为假，则结束当前循环。
+                //< __view.begin("").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).scalar("changed", changed).show().step(PRUNE, "changed 为假，结束最内层循环。");
+                break; // changed 为假，结束最内层循环。
+            }
+            minute += 1; // 将 minute 增加 1。
+            //> __view.begin("minute").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).scalar("changed", changed).show().quiz("这一步 minute 的值是多少？", minute, "将 minute 增加 1。").step(UPDATE_VARIABLE, "将 minute 增加 1。" + "  " + "minute = " + TraceBuilder.print(minute));
+        }
+        for (int[] row : grid) { // 依次读取 grid 中的元素，当前元素记为 row。
+        //> __view.begin("").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).lane("row", ARRAY, row).show().step(READ, "依次读取 grid 中的元素，当前元素记为 row。");
+            for (int value : row) { // 依次读取 row 中的元素，当前元素记为 value。
+            //> __view.begin("").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).lane("row", ARRAY, row).scalar("value", value).show().step(READ, "依次读取 row 中的元素，当前元素记为 value。" + "  " + "value = " + TraceBuilder.print(value));
+                //< __view.begin("").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).lane("row", ARRAY, row).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value == 1, "若 value 等于 1，则返回 -1。").step(COMPARE, "若 value 等于 1，则返回 -1。" + "  " + "条件 = " + TraceBuilder.print(value == 1));
+                if (value == 1) { // 若 value 等于 1，则返回 -1。
+                    //< __view.begin("").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).lane("row", ARRAY, row).scalar("value", value).show().step(RETURN_FUNCTION, "value 等于 1，直接返回 -1，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(-1));
+                    return -1; // value 等于 1，直接返回 -1，不再执行后面的步骤。
+                }
+            }
+        }
+        //< __view.begin("").grid("grid", grid).scalar("rows", rows).scalar("cols", cols).scalar("minute", minute).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).show().step(RETURN_FUNCTION, "本次调用的结果是 minute，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(minute));
+        return minute; // 本次调用的结果是 minute，将它交给调用方。
+    }

@@ -1,0 +1,74 @@
+name=填充每个节点的下一个右侧节点指针 II · 沿已连接层构建下一层
+topics=二叉树
+scene=在有缺口的一层上，找出第一个可用孩子，观察它如何成为下一层链表的头。
+format=层序输入一棵二叉树，缺位写 null。按层输出各个节点的值，用 # 表示本层结束。程序同时校验 next 指向的节点身份。
+pre=若一层已经由右侧指针串好，就可以沿这一层逐个访问父节点，用一个尾指针把实际存在的孩子连成下一层。
+idea=沿本层已经建好的 next 链，从左到右读取每个父节点。遇到非空孩子，接到下一层的尾端。走完后改从下一层的首节点开始。
+proof=本层按从左到右排列，依次访问每个节点的左孩子和右孩子就能得到下一层的正确顺序。不存在的孩子自然被跳过。
+vars=level 标出已连好的一层，cur 顺着这层向右走，head 和 tail 负责把遇到的孩子接成下一层。
+invariant=本层按从左到右排列，依次访问每个节点的左孩子和右孩子就能得到下一层的正确顺序。
+time=O(n)。每个节点作为父和子各被处理一次。
+space=O(1)。只有当前层与下一层的几个指针。
+boundary=至多输入 63 个层序位置。节点值可以重复，空树写 []。只填充 next，保留原左右孩子和节点值。
+mistakes=需要分别记录下一层第一个节点和尾节点。切换层时要重新初始化这两个指针，不能接到上一层的末尾。
+pitch=上一层已经由 next 连成链，我可以沿它访问全部父节点，再按顺序把非空孩子串起来。每次只保留下一层的首尾位置。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right, next;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode connect(TreeNode root) {\n    TreeNode level = root;\n    while (level != null) {\n        TreeNode head = null;\n        TreeNode tail = null;\n        TreeNode cur = level;\n        while (cur != null) {\n            for (int side = 0; side < 2; ++side) {\n                TreeNode child = side == 0 ? cur.left : cur.right;\n                if (child != null) {\n                    if (head == null) {\n                        head = child;\n                    } else {\n                        tail.next = child;\n                    }\n                    tail = child;\n                }\n            }\n            cur = cur.next;\n        }\n        level = head;\n    }\n    return root;\n}
+lc=117
+slug=populating-next-right-pointers-in-each-node-ii
+difficulty=2
+case=1 2 3 4 5 null 7 => [1, #, 2, 3, #, 4, 5, 7, #]
+case=[] => []
+case=9 => [9, #]
+case=1 null 2 3 => [1, #, 2, #, 3, #]
+case=1 1 1 2 null null 2 => [1, #, 1, 1, #, 2, 2, #]
+case=1 2 3 null 4 5 6 => [1, #, 2, 3, #, 4, 5, 6, #]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); var treeResult=s.connect(root); List<String> result=new ArrayList<>(); Deque<Solution.TreeNode> pendingNodes=new ArrayDeque<>(); if (treeResult!=null) pendingNodes.add(treeResult); while (!pendingNodes.isEmpty()) {     int count=pendingNodes.size();     for (int j=0;j<count;j++) {         var u=pendingNodes.remove();         in.check(u.next==(j+1==count?null:pendingNodes.peek()),"同层指针指向有误。");         result.add(String.valueOf(u.val));         if (u.left!=null) pendingNodes.add(u.left);         if (u.right!=null) pendingNodes.add(u.right);     }     result.add("#"); } return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right, next; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode connect(TreeNode root) { // 沿已连接层构建下一层。沿本层已经建好的 next 链，从左到右读取每个父节点。遇到非空孩子，接到下一层的尾端。走完后改从下一层的首节点开始。
+        //< __view.begin("").node("root", root).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(START, "沿已连接层构建下一层。沿本层已经建好的 next 链，从左到右读取每个父节点。遇到非空孩子，接到下一层的尾端。走完后改从下一层的首节点开始。");
+        TreeNode level = root; // 将 root 存入 level。
+        //> __view.begin("level").node("root", root).node("level", level).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(VISIT_NODE, "将 root 存入 level。");
+        while (level != null) { // 只要 level 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).node("level", level).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(ENTER_LOOP, "只要 level 非空，就继续循环。每轮开始前重新判断。");
+            TreeNode head = null; // 先让 head 指向空，随后再连接到实际节点。
+            //> __view.begin("head").node("root", root).node("level", level).node("head", head).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(VISIT_NODE, "先让 head 指向空，随后再连接到实际节点。");
+            TreeNode tail = null; // 先让 tail 指向空，随后再连接到实际节点。
+            //> __view.begin("tail").node("root", root).node("level", level).node("head", head).node("tail", tail).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(VISIT_NODE, "先让 tail 指向空，随后再连接到实际节点。");
+            TreeNode cur = level; // 将 level 存入 cur。
+            //> __view.begin("cur").node("root", root).node("level", level).node("head", head).node("tail", tail).node("cur", cur).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(VISIT_NODE, "将 level 存入 cur。");
+            while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").node("root", root).node("level", level).node("head", head).node("tail", tail).node("cur", cur).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+                for (int side = 0; side < 2; ++side) { // side 从 0 开始逐一递增，取值范围是 [0, 2)。
+                //> __view.begin("").node("root", root).node("level", level).node("head", head).node("tail", tail).node("cur", cur).scalar("side", side).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(READ, "side 从 0 开始逐一递增，取值范围是 [0, 2)。" + "  " + "side = " + TraceBuilder.print(side));
+                    TreeNode child = side == 0 ? cur.left : cur.right; // side 为 0 时选择 cur 的左孩子，否则选择右孩子。
+                    //> __view.begin("child").node("root", root).node("level", level).node("head", head).node("tail", tail).node("cur", cur).scalar("side", side).node("child", child).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(VISIT_NODE, "side 为 0 时选择 cur 的左孩子，否则选择右孩子。");
+                    //< __view.begin("").node("root", root).node("level", level).node("head", head).node("tail", tail).node("cur", cur).scalar("side", side).node("child", child).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().quiz("当前条件成立吗？（是/否）", child != null, "判断 child 非空是否成立，决定是否进入这个分支。").step(COMPARE, "判断 child 非空是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(child != null));
+                    if (child != null) { // 判断 child 非空是否成立，决定是否进入这个分支。
+                        //< __view.begin("").node("root", root).node("level", level).node("head", head).node("tail", tail).node("cur", cur).scalar("side", side).node("child", child).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().quiz("当前条件成立吗？（是/否）", head == null, "若 head 为空，则令 head = child。").step(COMPARE, "若 head 为空，则令 head = child。" + "  " + "条件 = " + TraceBuilder.print(head == null));
+                        if (head == null) { // 若 head 为空，则令 head = child。
+                            head = child; // 将 child 存入 head。
+                            //> __view.begin("head").node("root", root).node("level", level).node("head", head).node("tail", tail).node("cur", cur).scalar("side", side).node("child", child).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(VISIT_NODE, "将 child 存入 head。");
+                        } else { // 条件不成立，处理另一种情况。
+                            tail.next = child; // 将下一个非空孩子接到本层的最右侧。
+                            //> __view.begin("tail").node("root", root).node("level", level).node("head", head).node("tail", tail).node("cur", cur).scalar("side", side).node("child", child).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(UPDATE_EDGE, "将下一个非空孩子接到本层的最右侧。");
+                        }
+                        tail = child; // 将 child 存入 tail。
+                        //> __view.begin("tail").node("root", root).node("level", level).node("head", head).node("tail", tail).node("cur", cur).scalar("side", side).node("child", child).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(VISIT_NODE, "将 child 存入 tail。");
+                    }
+                }
+                cur = cur.next; // 沿 next 连接移动，让 cur 指向原位置的后继节点。
+                //> __view.begin("cur").node("root", root).node("level", level).node("head", head).node("tail", tail).node("cur", cur).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(VISIT_NODE, "沿 next 连接移动，让 cur 指向原位置的后继节点。");
+            }
+            level = head; // 将 head 存入 level。
+            //> __view.begin("level").node("root", root).node("level", level).node("head", head).node("tail", tail).node("cur", cur).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(VISIT_NODE, "将 head 存入 level。");
+        }
+        //< __view.begin("").node("root", root).node("level", level).linkedLevels((TreeNode __n) -> __n.val, q -> q.left, q -> q.right, q -> q.next).show().step(RETURN_FUNCTION, "返回 root 所指向的节点。");
+        return root; // 返回 root 所指向的节点。
+    }

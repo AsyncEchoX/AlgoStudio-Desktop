@@ -1,0 +1,44 @@
+class Solution {
+public:
+    struct ListNode { // @5
+        int val; // @6
+        ListNode* next = nullptr; // @7
+        explicit ListNode(int val) : val(val) {} // @8
+    };
+    deque<ListNode> pool; // 由解法对象管理节点的生命周期，向末尾添加不会使已有指针失效。
+    ListNode* makeListNode(int val) { // 在节点池中构造节点。
+        pool.emplace_back(val); // 就地保存新节点。
+        return &pool.back(); // 返回新节点的稳定地址。
+    }
+    int kthToLast(ListNode* head, int k) { // @10
+        ListNode* fast = head; // @11
+        ListNode* slow = head; // @12
+        for (int step = 0; step < k; ++step) { // @13
+            fast = fast->next; // @14
+        }
+        while (fast != nullptr) { // @16
+            fast = fast->next; // @17
+            slow = slow->next; // @18
+        }
+        int answer = slow->val; // @20
+        return answer; // @21
+    }
+};
+%%
+auto headValues = in.ints();
+in.check(headValues.size() <= 100, "链表最多 100 项。");
+Solution::ListNode* head = nullptr;
+for (int headIndex = int(headValues.size()) - 1; headIndex >= 0; --headIndex) {
+    auto headChild = s.makeListNode(headValues[headIndex]);
+    headChild->next = head;
+    head = headChild;
+}
+auto k = in.num();
+Solution::ListNode* scanIn = head;
+int sizeIn = 0;
+while (scanIn != nullptr) {
+    sizeIn += 1;
+    scanIn = scanIn->next;
+}
+in.check(1 <= k && k <= sizeIn, "k 必须在 1 至链表长度之间。"s);
+return s.kthToLast(head, k);

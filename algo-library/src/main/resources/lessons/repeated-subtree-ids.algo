@@ -1,0 +1,77 @@
+name=寻找重复的子树 · 后序结构编号与出现次数
+topics=二叉树,哈希表
+scene=找到两片值相同的叶子，再检查它们的父节点在什么情况下也能共用一个编号。
+format=输入一行层序树，空孩子写 null。输出按后序中第二次发现的次序列出各重复子树的层序序列，空树用 []。
+pre=用节点值、左子树编号和右子树编号共同表示一棵子树。后序访问能保证给根编号时两个孩子都已经处理完。
+idea=为空子树保留编号零。后序获得左右子树编号后，用根值和两个有序编号组成键，相同的键复用编号。每个编号第二次被遇到时记录当前节点。
+proof=叶子的结构只由自身值决定。若两个孩子编号各自精确标识其结构，包含根值与左右编号的三元组也必然唯一确定当前子树，归纳可知相同编号等价于相同结构。
+vars=left 和 right 是两侧子树编号，key 将它们与当前值组合，ids 给出统一编号，freq 检查是否刚好第二次出现。
+invariant=叶子的结构只由自身值决定。
+time=平均 O(n)，每个节点构造固定字段的键并登记一次。
+space=O(n)。唯一结构编号与计数表，另有递归栈。
+boundary=层序树最多 63 个位置，允许负数及重复值。左、右孩子不能互换，所有空指针都保留在结构比较中。
+mistakes=编号需要区分左右孩子并使用明确分隔符。只在计数刚好达到二时加入列表，免去重复输出。
+pitch=子树由根值、左子树编号和右子树编号唯一确定。我先给孩子编号，再统计当前结构出现几次，只在第二次遇到时记录一次答案。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<TreeNode> findDuplicateSubtrees(TreeNode root) {\n    Map<String, Integer> ids = new LinkedHashMap<>();\n    Map<Integer, Integer> freq = new LinkedHashMap<>();\n    List<TreeNode> result = new ArrayList<>();\n    int rootId = identify(root, ids, freq, result);\n    return result;\n}\n\nprivate int identify(TreeNode node, Map<String, Integer> ids, Map<Integer, Integer> freq, List<TreeNode> result) {\n    if (node == null) {\n        return 0;\n    }\n    int left = identify(node.left, ids, freq, result);\n    int right = identify(node.right, ids, freq, result);\n    String key = String.valueOf(node.val) + "," + String.valueOf(left) + "," + String.valueOf(right);\n    if (!ids.containsKey(key)) {\n        ids.put(key, ids.size() + 1);\n    }\n    int code = ids.get(key);\n    freq.put(code, freq.getOrDefault(code, 0) + 1);\n    if (freq.get(code) == 2) {\n        result.add(node);\n    }\n    return code;\n}
+lc=652
+slug=find-duplicate-subtrees
+difficulty=2
+case=1 2 3 4 null 2 4 null null 4 => [[4], [2, 4]]
+case=2 1 1 => [[1]]
+case=2 2 2 3 null 3 null => [[3], [2, 3]]
+case=[] => []
+case=0 => []
+case=1 2 2 3 null null 3 => [[3]]
+case=5 1 1 null 9 null 9 => [[9], [1, null, 9]]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); var nodesOut=s.findDuplicateSubtrees(root); List<List<String>> valuesOut=new ArrayList<>(); for (var startOut:nodesOut) {     List<Solution.TreeNode> nextOut=new ArrayList<>();     List<String> partOut=new ArrayList<>();     nextOut.add(startOut);     for (int zOut=0;zOut<nextOut.size();zOut++) {         var curOut=nextOut.get(zOut);         if(curOut==null) { partOut.add("null"); continue; }         partOut.add(Integer.toString(curOut.val));         nextOut.add(curOut.left);         nextOut.add(curOut.right);     }     while (!partOut.isEmpty() && partOut.getLast().equals("null")) partOut.removeLast();     valuesOut.add(partOut); } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<TreeNode> findDuplicateSubtrees(TreeNode root) { // 后序结构编号与出现次数。为空子树保留编号零。后序获得左右子树编号后，用根值和两个有序编号组成键，相同的键复用编号。每个编号第二次被遇到时记录当前节点。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "后序结构编号与出现次数。为空子树保留编号零。后序获得左右子树编号后，用根值和两个有序编号组成键，相同的键复用编号。每个编号第二次被遇到时记录当前节点。");
+        Map<String, Integer> ids = new LinkedHashMap<>(); // 建立空映射 ids，把键和对应的值成对保存。
+        //> __view.begin("ids").node("root", root).lane("ids", HASH, ids).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空映射 ids，把键和对应的值成对保存。");
+        Map<Integer, Integer> freq = new LinkedHashMap<>(); // 建立空表 freq，按键查询和更新对应的统计值。
+        //> __view.begin("freq").node("root", root).lane("ids", HASH, ids).lane("freq", HASH, freq).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空表 freq，按键查询和更新对应的统计值。");
+        List<TreeNode> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").node("root", root).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        int rootId = identify(root, ids, freq, result); // 调用 identify，把本次返回值存到 rootId，供后面的步骤使用。
+        //> __view.begin("rootId").node("root", root).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result).scalar("rootId", rootId).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 identify，把本次返回值存到 rootId，供后面的步骤使用。" + "  " + "rootId = " + TraceBuilder.print(rootId));
+        //< __view.begin("").node("root", root).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result).scalar("rootId", rootId).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }
+
+    private int identify(TreeNode node, Map<String, Integer> ids, Map<Integer, Integer> freq, List<TreeNode> result) { // 调用 identify，这一层使用独立的参数 node, ids, freq, result。
+        //< t.enter("identify", String.valueOf(node)); __view.begin("").node("node", node).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 identify 对应的子问题。"); __view.begin("").node("node", node).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则返回 0。").step(COMPARE, "若 node 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则返回 0。
+            //< __view.begin("").node("node", node).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(0).step(RETURN_FUNCTION, "node 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // node 为空，直接返回 0，不再执行后面的步骤。
+        }
+        int left = identify(node.left, ids, freq, result); // 先求出左子树的结果，存入 left，等另一侧返回后再合并。
+        //> __view.begin("left").node("node", node).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result, "left", left).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出左子树的结果，存入 left，等另一侧返回后再合并。" + "  " + "left = " + TraceBuilder.print(left));
+        int right = identify(node.right, ids, freq, result); // 先求出右子树的结果，存入 right，等另一侧返回后再合并。
+        //> __view.begin("right").node("node", node).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result, "left", left, "right", right).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出右子树的结果，存入 right，等另一侧返回后再合并。" + "  " + "right = " + TraceBuilder.print(right));
+        String key = String.valueOf(node.val) + "," + String.valueOf(left) + "," + String.valueOf(right); // 按节点值、左子树编号、右子树编号的次序，用逗号拼出结构键 key。
+        //> __view.begin("key").node("node", node).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("key", STRING, key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "按节点值、左子树编号、右子树编号的次序，用逗号拼出结构键 key。" + "  " + "key = " + TraceBuilder.print(key));
+        //< __view.begin("").node("node", node).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("key", STRING, key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", !ids.containsKey(key), "若 ids 中没有 key，则令 ids[key] = ids 的长度+1。").step(COMPARE, "若 ids 中没有 key，则令 ids[key] = ids 的长度+1。" + "  " + "条件 = " + TraceBuilder.print(!ids.containsKey(key)));
+        if (!ids.containsKey(key)) { // 若 ids 中没有 key，则令 ids[key] = ids 的长度+1。
+            ids.put(key, ids.size() + 1); // 计算 ids 的长度+1，将结果写回 ids[key]。
+            //> __view.begin("ids").node("node", node).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("key", STRING, key).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 ids[key] 会变成多少？", ids.get(key), "计算 ids 的长度+1，将结果写回 ids[key]。").step(WRITE, "计算 ids 的长度+1，将结果写回 ids[key]。" + "  " + "ids[key] = " + TraceBuilder.print(ids.get(key)));
+        }
+        int code = ids.get(key); // 读取 ids[key]，把这个位置的值保存到 code。
+        //> __view.begin("code").node("node", node).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("key", STRING, key).scalar("code", code).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 code 的值是多少？", code, "读取 ids[key]，把这个位置的值保存到 code。").step(UPDATE_VARIABLE, "读取 ids[key]，把这个位置的值保存到 code。" + "  " + "code = " + TraceBuilder.print(code));
+        freq.put(code, freq.getOrDefault(code, 0) + 1); // 计算 freq 中 code 的值（没有则取 0）+1，将结果写回 freq[code]。
+        //> __view.begin("freq").node("node", node).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("key", STRING, key).scalar("code", code).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 freq[code] 会变成多少？", freq.get(code), "计算 freq 中 code 的值（没有则取 0）+1，将结果写回 freq[code]。").step(WRITE, "计算 freq 中 code 的值（没有则取 0）+1，将结果写回 freq[code]。" + "  " + "freq[code] = " + TraceBuilder.print(freq.get(code)));
+        //< __view.begin("").node("node", node).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("key", STRING, key).scalar("code", code).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", freq.get(code) == 2, "若 freq[code] 等于 2，则把 node 加入 result。").step(COMPARE, "若 freq[code] 等于 2，则把 node 加入 result。" + "  " + "条件 = " + TraceBuilder.print(freq.get(code) == 2));
+        if (freq.get(code) == 2) { // 若 freq[code] 等于 2，则把 node 加入 result。
+            result.add(node); // 将 node 追加到结果 result 的末尾。
+            //> __view.begin("result").node("node", node).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("key", STRING, key).scalar("code", code).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "将 node 追加到结果 result 的末尾。");
+        }
+        //< __view.begin("").node("node", node).lane("ids", HASH, ids).lane("freq", HASH, freq).lane("result", RESULT, result, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("key", STRING, key).scalar("code", code).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(code).step(RETURN_FUNCTION, "本次调用的结果是 code，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(code));
+        return code; // 本次调用的结果是 code，将它交给调用方。
+    }

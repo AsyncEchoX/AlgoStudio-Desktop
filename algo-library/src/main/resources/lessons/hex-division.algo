@@ -1,0 +1,56 @@
+name=数字转换为十六进制数 · 转无符号值后反复除十六
+topics=技巧
+scene=对负一先求出相同位模式的非负整数，再核对逐次取余得到的八个字符。
+format=输入一行有符号十进制整数，输出小写的十六进制表示，不带任何前缀。
+pre=负数先按 32 位无符号数理解。反复除以十六得到的余数从最低位开始，10 到 15 分别用 a 到 f 表示。
+idea=对负数加上二的三十二次幂以取得同一位模式的非负数值。反复除以十六，用余数查表写入从低到高的十六进制位，然后反转。
+proof=补码负数与对应的无符号数相差一个完整的 32 位模数。除法每步确定最低一位且商恰好表示剩余高位。
+vars=value 是按无符号解释后的数，idx 取出最低十六进制位，digits 用来选字符，out 保留转换结果。
+invariant=补码负数与对应的无符号数相差一个完整的 32 位模数。
+time=O(1)。最多八次除法。
+space=O(1)。仅使用宽整数与输出缓冲区。
+boundary=范围为 −2147483648 至 2147483647。结果使用数字和 a 至 f，零只写一位 0。
+mistakes=加上模数时需要 64 位整数。输入零时循环不会执行，所以要单独返回。
+pitch=我先把负数解释为三十二位无符号值，再按十六进制反复取余。先得到的是最低位，翻转后就能保留原补码对应的表示。
+template=public String toHex(int num) {\n    if (num == 0) {\n        return "0";\n    }\n    long value = (long) num;\n    if (value < 0) {\n        value += 4294967296L;\n    }\n    String digits = "0123456789abcdef";\n    StringBuilder out = new StringBuilder();\n    while (value > 0) {\n        int idx = (int) (value % 16);\n        out.append(digits.charAt(idx));\n        value = value / 16;\n    }\n    return new StringBuilder(out.toString()).reverse().toString();\n}
+lc=405
+slug=convert-a-number-to-hexadecimal
+difficulty=1
+case=26 => 1a
+case=-1 => ffffffff
+case=0 => 0
+case=-2147483648 => 80000000
+case=2147483647 => 7fffffff
+case=-26 => ffffffe6
+run=int num = in.num(); in.check(-2147483648L <= num && num <= 2147483647, "num 取值为 -2147483648 至 2147483647。"); return s.toHex(num);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String toHex(int num) { // 转无符号值后反复除十六。对负数加上二的三十二次幂以取得同一位模式的非负数值。反复除以十六，用余数查表写入从低到高的十六进制位，然后反转。
+        //< __view.begin("").scalar("num", num).show().quiz("输入参数 num 的初值是多少？", num, "从题目的输入中读取 num，后面会用它判断边界。").step(START, "转无符号值后反复除十六。对负数加上二的三十二次幂以取得同一位模式的非负数值。反复除以十六，用余数查表写入从低到高的十六进制位，然后反转。"); __view.begin("").scalar("num", num).show().quiz("当前条件成立吗？（是/否）", num == 0, "若 num 等于 0，则返回 “0”。").step(COMPARE, "若 num 等于 0，则返回 “0”。" + "  " + "条件 = " + TraceBuilder.print(num == 0));
+        if (num == 0) { // 若 num 等于 0，则返回 “0”。
+            //< __view.begin("").scalar("num", num).show().step(RETURN_FUNCTION, "num 等于 0，直接返回 “0”，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print("0"));
+            return "0"; // num 等于 0，直接返回 “0”，不再执行后面的步骤。
+        }
+        long value = (long) num; // 将 num 存入 value。
+        //> __view.begin("value").scalar("num", num).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "将 num 存入 value。").step(UPDATE_VARIABLE, "将 num 存入 value。" + "  " + "value = " + TraceBuilder.print(value));
+        //< __view.begin("").scalar("num", num).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value < 0, "若 value < 0，则把 4294967296 加到 value。").step(COMPARE, "若 value < 0，则把 4294967296 加到 value。" + "  " + "条件 = " + TraceBuilder.print(value < 0));
+        if (value < 0) { // 若 value < 0，则把 4294967296 加到 value。
+            value += 4294967296L; // 把 4294967296 加到 value 上。
+            //> __view.begin("value").scalar("num", num).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "把 4294967296 加到 value 上。").step(UPDATE_VARIABLE, "把 4294967296 加到 value 上。" + "  " + "value = " + TraceBuilder.print(value));
+        }
+        String digits = "0123456789abcdef"; // 令 digits 取值 “0123456789abcdef”。
+        //> __view.begin("digits").scalar("num", num).scalar("value", value).lane("digits", STRING, digits).show().step(UPDATE_VARIABLE, "令 digits 取值 “0123456789abcdef”。" + "  " + "digits = " + TraceBuilder.print(digits));
+        StringBuilder out = new StringBuilder(); // 准备空的 out，依次收集符合要求的结果。
+        //> __view.begin("out").scalar("num", num).scalar("value", value).lane("digits", STRING, digits).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "准备空的 out，依次收集符合要求的结果。");
+        while (value > 0) { // 只要 value > 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("num", num).scalar("value", value).lane("digits", STRING, digits).lane("out", RESULT, out).show().step(ENTER_LOOP, "只要 value > 0，就继续循环。每轮开始前重新判断。");
+            int idx = (int) (value % 16); // 求 value 除以 16 的余数，存入 idx。
+            //> __view.begin("idx").scalar("num", num).scalar("value", value).lane("digits", STRING, digits).lane("out", RESULT, out).scalar("idx", idx).show().step(MOVE_POINTER, "求 value 除以 16 的余数，存入 idx。" + "  " + "idx = " + TraceBuilder.print(idx));
+            out.append(digits.charAt(idx)); // 将 digits[idx] 追加到结果 out 的末尾。
+            //> __view.begin("out").scalar("num", num).scalar("value", value).lane("digits", STRING, digits, "idx", idx).lane("out", RESULT, out).scalar("idx", idx).show().step(WRITE, "将 digits[idx] 追加到结果 out 的末尾。");
+            value = value / 16; // 将 value 除以 16 的整数商存入 value。
+            //> __view.begin("value").scalar("num", num).scalar("value", value).lane("digits", STRING, digits).lane("out", RESULT, out).scalar("idx", idx).show().quiz("这一步 value 的值是多少？", value, "将 value 除以 16 的整数商存入 value。").step(UPDATE_VARIABLE, "将 value 除以 16 的整数商存入 value。" + "  " + "value = " + TraceBuilder.print(value));
+        }
+        //< __view.begin("").scalar("num", num).scalar("value", value).lane("digits", STRING, digits).lane("out", RESULT, out).show().step(RETURN_FUNCTION, "将 out 拼接成的字符串按相反顺序排列，返回反转结果。" + "  " + "返回值 = " + TraceBuilder.print(new StringBuilder(out.toString()).reverse().toString()));
+        return new StringBuilder(out.toString()).reverse().toString(); // 将 out 拼接成的字符串按相反顺序排列，返回反转结果。
+    }

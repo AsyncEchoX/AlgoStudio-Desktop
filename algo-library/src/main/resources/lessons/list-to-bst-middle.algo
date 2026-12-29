@@ -1,0 +1,72 @@
+name=有序链表转换二叉搜索树 · 快慢指针逐段找中点
+topics=二叉树,链表
+scene=在一段偶数长度的子链上停下，检查慢指针的位置以及左右子区间是否包含中点。
+format=输入一行有序链表，输出树的层序序列，空位用 null 表示。偶数长度统一选择靠右的中点作根。
+pre=给每段链表指定起点和不包含的终点。快指针前进两步，慢指针前进一步，停下的位置就能作子树根。
+idea=用半开区间表示一段链表。在当前区间内让快指针每次走两步、慢指针走一步，慢指针停在中点。以此建立根并分别递归两侧。
+proof=快指针到达右边界或它的前一项时，慢指针已经走了区间长度的一半。两侧规模相差不超过一，且值严格分开。
+vars=first 和 end 界定本次链表区间，fast 每次走两步，slow 停在应作为本轮 root 的中点。
+invariant=快指针到达右边界或它的前一项时，慢指针已经走了区间长度的一半。
+time=O(n log n)。各递归层重新扫描链表区间。
+space=O(log n)。平衡的分治栈。
+boundary=最多 100 个严格递增的整数，允许空链。两种算法都不拆断原链表，返回节点是新构造的树节点。
+mistakes=区间终点可能是一个真实链表节点。快指针要和传入的终点比较，不能只检查是否为空。
+pitch=我在每段用快慢指针找中点，作为平衡树的根。用区间终点限制继续前进，无需切断原链，代价是每一层都要重新找中点。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\nstatic class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode sortedListToBST(ListNode head) {\n    TreeNode root = fromRange(head, null);\n    return root;\n}\n\nprivate TreeNode fromRange(ListNode first, ListNode end) {\n    if (first == end) {\n        return null;\n    }\n    ListNode slow = first;\n    ListNode fast = first;\n    while (fast != end && fast.next != end) {\n        slow = slow.next;\n        fast = fast.next.next;\n    }\n    TreeNode root = new TreeNode(slow.val);\n    root.left = fromRange(first, slow);\n    root.right = fromRange(slow.next, end);\n    return root;\n}
+lc=109
+slug=convert-sorted-list-to-binary-search-tree
+difficulty=2
+case=-10 -3 0 5 9 => [0, -3, 9, -10, null, 5]
+case=[] => []
+case=1 => [1]
+case=1 2 => [2, 1]
+case=1 2 3 4 5 6 => [4, 2, 6, 1, 3, 5]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } Solution.ListNode curIn = head; while (curIn != null && curIn.next != null) {     in.check(curIn.val < curIn.next.val, "链表值必须严格递增。");     curIn = curIn.next; } List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.sortedListToBST(head)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode sortedListToBST(ListNode head) { // 快慢指针逐段找中点。用半开区间表示一段链表。在当前区间内让快指针每次走两步、慢指针走一步，慢指针停在中点。以此建立根并分别递归两侧。
+        //< __view.begin("").node("head", head).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "快慢指针逐段找中点。用半开区间表示一段链表。在当前区间内让快指针每次走两步、慢指针走一步，慢指针停在中点。以此建立根并分别递归两侧。");
+        TreeNode root = fromRange(head, null); // 调用 fromRange，把本次返回值存到 root，供后面的步骤使用。
+        //> __view.begin("root").node("head", head).node("root", root).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 fromRange，把本次返回值存到 root，供后面的步骤使用。" + "  " + "root = " + TraceBuilder.print(root));
+        //< __view.begin("").node("head", head).node("root", root).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回 root 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(root));
+        return root; // 返回 root 所指向的节点。
+    }
+
+    private TreeNode fromRange(ListNode first, ListNode end) { // 调用 fromRange，这一层使用独立的参数 first, end。
+        //< t.enter("fromRange", String.valueOf(first) + ", " + String.valueOf(end)); __view.begin("").node("first", first).node("end", end).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 fromRange 对应的子问题。"); __view.begin("").node("first", first).node("end", end).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", first == end, "若 first 等于 end，则返回空引用。").step(COMPARE, "若 first 等于 end，则返回空引用。" + "  " + "条件 = " + TraceBuilder.print(first == end));
+        if (first == end) { // 若 first 等于 end，则返回空引用。
+            //< __view.begin("").node("first", first).node("end", end).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(null).step(RETURN_FUNCTION, "first 等于 end，此处没有可返回的节点。" + "  " + "返回值 = " + TraceBuilder.print(null));
+            return null; // first 等于 end，此处没有可返回的节点。
+        }
+        ListNode slow = first; // 将 first 存入 slow。
+        //> __view.begin("slow").node("first", first).node("end", end).node("slow", slow).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 first 存入 slow。" + "  " + "slow = " + TraceBuilder.print(slow));
+        ListNode fast = first; // 将 first 存入 fast。
+        //> __view.begin("fast").node("first", first).node("end", end).node("slow", slow).node("fast", fast).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 first 存入 fast。" + "  " + "fast = " + TraceBuilder.print(fast));
+        while (fast != end && fast.next != end) { // fast 和它的后继都在区间内时，快指针才能继续跨两步。
+        //> __view.begin("").node("first", first).node("end", end).node("slow", slow).node("fast", fast).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "fast 和它的后继都在区间内时，快指针才能继续跨两步。");
+            slow = slow.next; // 沿 next 连接移动，让 slow 指向原位置的后继节点。
+            //> __view.begin("slow").node("first", first).node("end", end).node("slow", slow).node("fast", fast).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 next 连接移动，让 slow 指向原位置的后继节点。" + "  " + "slow = " + TraceBuilder.print(slow));
+            fast = fast.next.next; // 快指针 fast 一次跨过两条连接。
+            //> __view.begin("fast").node("first", first).node("end", end).node("slow", slow).node("fast", fast).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "快指针 fast 一次跨过两条连接。" + "  " + "fast = " + TraceBuilder.print(fast));
+        }
+        TreeNode root = new TreeNode(slow.val); // 以慢指针 slow 停留处的值创建当前子树的根节点。
+        //> __view.begin("root").node("first", first).node("end", end).node("slow", slow).node("fast", fast).node("root", root).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "以慢指针 slow 停留处的值创建当前子树的根节点。" + "  " + "root = " + TraceBuilder.print(root));
+        root.left = fromRange(first, slow); // 将 root 的左孩子指向 fromRange(first, slow)。
+        //> __view.begin("root").node("first", first).node("end", end).node("slow", slow).node("fast", fast).node("root", root).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "将 root 的左孩子指向 fromRange(first, slow)。");
+        root.right = fromRange(slow.next, end); // 用 slow 的后继到 end 之前的区间构造右子树。
+        //> __view.begin("root").node("first", first).node("end", end).node("slow", slow).node("fast", fast).node("root", root).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "用 slow 的后继到 end 之前的区间构造右子树。");
+        //< __view.begin("").node("first", first).node("end", end).node("slow", slow).node("fast", fast).node("root", root).links(LIST, ListNode.class, (ListNode __n) -> __n.val, __n -> __n.next, null).links(TREE, TreeNode.class, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(root).step(RETURN_FUNCTION, "返回 root 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(root));
+        return root; // 返回 root 所指向的节点。
+    }

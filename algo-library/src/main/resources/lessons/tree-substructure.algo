@@ -1,0 +1,89 @@
+name=树的子结构 · 递归枚举起点并匹配
+topics=二叉树
+scene=让模式树在某个方向先结束，观察原树在同一方向还有孩子时能否匹配。
+format=输入两行紧凑层序，分别是原树和模式树。null 表示空孩子，[] 表示空树。输出 true 或 false。
+pre=从根值相等的位置开始检查。模式树没有左孩子时，只需核对它要求的其他分支，原树可以有额外节点。
+idea=依次把每个非空节点当作候选根。从候选处同时向下检查两棵树，模式走完就算成功。
+proof=候选根只可能在当前节点或它的一棵子树中。若当前位置的值不同，以它开始的匹配必然失败。
+vars=root 枚举候选起点，pattern 指向待匹配的模式。leftOK 和 rightOK 分别记录同一对节点的左右分支是否匹配。
+invariant=候选根只可能在当前节点或它的一棵子树中。
+time=O(mn)。每个原树节点最多对照整棵模式树。
+space=O(h)。原树高度限制当前调用深度。
+boundary=每棵树最多输入 63 个位置，允许同一数值在树中重复出现。必须按父子方向逐层匹配。
+mistakes=入口的空模式返回假，递归匹配内部的空模式却意味着对应分支已经完成。
+pitch=我把寻找起点和验证结构分开。开始匹配后方向和值都要一致，模式树耗尽就成功，原树还可以保留额外分支。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic boolean isSubStructure(TreeNode root, TreeNode pattern) {\n    boolean result = isSubStructureRec(root, pattern);\n    return result;\n}\n\nprivate boolean isSubStructureRec(TreeNode root, TreeNode pattern) {\n    if (root == null || pattern == null) {\n        return false;\n    }\n    boolean ok = match(root, pattern);\n    if (ok) {\n        return true;\n    }\n    ok = isSubStructureRec(root.left, pattern);\n    if (ok) {\n        return true;\n    }\n    ok = isSubStructureRec(root.right, pattern);\n    return ok;\n}\n\nprivate boolean match(TreeNode node, TreeNode pattern) {\n    if (pattern == null) {\n        return true;\n    }\n    if (node == null || node.val != pattern.val) {\n        return false;\n    }\n    boolean leftOK = match(node.left, pattern.left);\n    if (!leftOK) {\n        return false;\n    }\n    boolean rightOK = match(node.right, pattern.right);\n    return rightOK;\n}
+lc=143
+slug=shu-de-zi-jie-gou-lcof
+difficulty=2
+case=3 4 5 1 2|4 1 => true
+case=1 2 3|3 1 => false
+case=1|[] => false
+case=[]|1 => false
+case=1 1 2 3|1 3 => true
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); String[] patternTokens = in.words(); in.check(patternTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode pattern = patternTokens.length == 0 || patternTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(patternTokens[0])); Deque<Solution.TreeNode> patternQueue = new ArrayDeque<>(); if (pattern != null) patternQueue.add(pattern); int patternIndex = 1; while (patternIndex < patternTokens.length && !patternQueue.isEmpty()) {     var patternParent = patternQueue.remove();     for (int patternSide = 0; patternSide < 2 && patternIndex < patternTokens.length; ++patternSide) {         String patternToken = patternTokens[patternIndex++];         if (patternToken.equals("null")) continue;         var patternChild = new Solution.TreeNode(Integer.parseInt(patternToken));         if (patternSide == 0) patternParent.left = patternChild;         else patternParent.right = patternChild;         patternQueue.add(patternChild);     } } while (patternIndex < patternTokens.length) in.check(patternTokens[patternIndex++].equals("null"), "树中有节点缺少父节点。"); return s.isSubStructure(root, pattern);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean isSubStructure(TreeNode root, TreeNode pattern) { // 递归枚举起点并匹配。依次把每个非空节点当作候选根。从候选处同时向下检查两棵树，模式走完就算成功。
+        //< __view.begin("").node("root", root).node("pattern", pattern).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "递归枚举起点并匹配。依次把每个非空节点当作候选根。从候选处同时向下检查两棵树，模式走完就算成功。");
+        boolean result = isSubStructureRec(root, pattern); // 调用 isSubStructureRec，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").node("root", root).node("pattern", pattern).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 isSubStructureRec，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").node("root", root).node("pattern", pattern).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }
+
+    private boolean isSubStructureRec(TreeNode root, TreeNode pattern) { // 调用 isSubStructureRec，这一层使用独立的参数 root, pattern。
+        //< t.enter("isSubStructureRec", String.valueOf(root) + ", " + String.valueOf(pattern)); __view.begin("").node("root", root).node("pattern", pattern).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 isSubStructureRec 对应的子问题。"); __view.begin("").node("root", root).node("pattern", pattern).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root == null || pattern == null, "若 root 为空或 pattern 为空，则返回假。").step(COMPARE, "若 root 为空或 pattern 为空，则返回假。" + "  " + "条件 = " + TraceBuilder.print(root == null || pattern == null));
+        if (root == null || pattern == null) { // 若 root 为空或 pattern 为空，则返回假。
+            //< __view.begin("").node("root", root).node("pattern", pattern).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(false).step(RETURN_FUNCTION, "root 为空或 pattern 为空，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // root 为空或 pattern 为空，直接返回假，不再执行后面的步骤。
+        }
+        boolean ok = match(root, pattern); // 调用 match，把本次返回值存到 ok，供后面的步骤使用。
+        //> __view.begin("ok").node("root", root).node("pattern", pattern).scalar("ok", ok).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 match，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok));
+        //< __view.begin("").node("root", root).node("pattern", pattern).scalar("ok", ok).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", ok, "若 ok 为真，则返回真。").step(COMPARE, "若 ok 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(ok));
+        if (ok) { // 若 ok 为真，则返回真。
+            //< __view.begin("").node("root", root).node("pattern", pattern).scalar("ok", ok).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(true).step(RETURN_FUNCTION, "ok 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+            return true; // ok 为真，直接返回真，不再执行后面的步骤。
+        }
+        ok = isSubStructureRec(root.left, pattern); // 调用 isSubStructureRec，把本次返回值存到 ok，供后面的步骤使用。
+        //> __view.begin("ok").node("root", root).node("pattern", pattern).scalar("ok", ok).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 isSubStructureRec，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok));
+        //< __view.begin("").node("root", root).node("pattern", pattern).scalar("ok", ok).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", ok, "若 ok 为真，则返回真。").step(COMPARE, "若 ok 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(ok));
+        if (ok) { // 若 ok 为真，则返回真。
+            //< __view.begin("").node("root", root).node("pattern", pattern).scalar("ok", ok).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(true).step(RETURN_FUNCTION, "ok 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+            return true; // ok 为真，直接返回真，不再执行后面的步骤。
+        }
+        ok = isSubStructureRec(root.right, pattern); // 调用 isSubStructureRec，把本次返回值存到 ok，供后面的步骤使用。
+        //> __view.begin("ok").node("root", root).node("pattern", pattern).scalar("ok", ok).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 isSubStructureRec，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok));
+        //< __view.begin("").node("root", root).node("pattern", pattern).scalar("ok", ok).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(ok).step(RETURN_FUNCTION, "本次调用的结果是 ok，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(ok));
+        return ok; // 本次调用的结果是 ok，将它交给调用方。
+    }
+
+    private boolean match(TreeNode node, TreeNode pattern) { // 调用 match，这一层使用独立的参数 node, pattern。
+        //< t.enter("match", String.valueOf(node) + ", " + String.valueOf(pattern)); __view.begin("").node("node", node).node("pattern", pattern).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 match 对应的子问题。"); __view.begin("").node("node", node).node("pattern", pattern).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", pattern == null, "若 pattern 为空，则返回真。").step(COMPARE, "若 pattern 为空，则返回真。" + "  " + "条件 = " + TraceBuilder.print(pattern == null));
+        if (pattern == null) { // 若 pattern 为空，则返回真。
+            //< __view.begin("").node("node", node).node("pattern", pattern).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(true).step(RETURN_FUNCTION, "模式已匹配完，允许原树还有其他孩子。" + "  " + "返回值 = " + TraceBuilder.print(true));
+            return true; // 模式已匹配完，允许原树还有其他孩子。
+        }
+        //< __view.begin("").node("node", node).node("pattern", pattern).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null || node.val != pattern.val, "若 node 为空，或它的值与 pattern 不同，这一处不匹配。").step(COMPARE, "若 node 为空，或它的值与 pattern 不同，这一处不匹配。" + "  " + "条件 = " + TraceBuilder.print(node == null || node.val != pattern.val));
+        if (node == null || node.val != pattern.val) { // 若 node 为空，或它的值与 pattern 不同，这一处不匹配。
+            //< __view.begin("").node("node", node).node("pattern", pattern).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(false).step(RETURN_FUNCTION, "当前节点不存在或节点值和 pattern 不符，这里无法继续匹配。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // 当前节点不存在或节点值和 pattern 不符，这里无法继续匹配。
+        }
+        boolean leftOK = match(node.left, pattern.left); // 调用 match，把本次返回值存到 leftOK，供后面的步骤使用。
+        //> __view.begin("leftOK").node("node", node).node("pattern", pattern).scalar("leftOK", leftOK).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 match，把本次返回值存到 leftOK，供后面的步骤使用。" + "  " + "leftOK = " + TraceBuilder.print(leftOK));
+        //< __view.begin("").node("node", node).node("pattern", pattern).scalar("leftOK", leftOK).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", !leftOK, "若 leftOK 为假，则返回假。").step(COMPARE, "若 leftOK 为假，则返回假。" + "  " + "条件 = " + TraceBuilder.print(!leftOK));
+        if (!leftOK) { // 若 leftOK 为假，则返回假。
+            //< __view.begin("").node("node", node).node("pattern", pattern).scalar("leftOK", leftOK).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(false).step(RETURN_FUNCTION, "leftOK 为假，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // leftOK 为假，直接返回假，不再执行后面的步骤。
+        }
+        boolean rightOK = match(node.right, pattern.right); // 调用 match，把本次返回值存到 rightOK，供后面的步骤使用。
+        //> __view.begin("rightOK").node("node", node).node("pattern", pattern).scalar("leftOK", leftOK).scalar("rightOK", rightOK).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 match，把本次返回值存到 rightOK，供后面的步骤使用。" + "  " + "rightOK = " + TraceBuilder.print(rightOK));
+        //< __view.begin("").node("node", node).node("pattern", pattern).scalar("leftOK", leftOK).scalar("rightOK", rightOK).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(rightOK).step(RETURN_FUNCTION, "本次调用的结果是 rightOK，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(rightOK));
+        return rightOK; // 本次调用的结果是 rightOK，将它交给调用方。
+    }

@@ -1,0 +1,40 @@
+name=数组中出现次数超过一半的数字 · 摩尔投票
+topics=技巧,贪心
+difficulty=1
+lc=158
+slug=shu-zu-zhong-chu-xian-ci-shu-chao-guo-yi-ban-de-shu-zi-lcof
+scene=在「数组中出现次数超过一半的数字」中用摩尔投票处理输入。已知某个候选人的票数严格超过一半。只记录少量状态，找出这个获得绝对多数票的候选人。
+format=输入一行非空整数，其中一个数的出现次数严格超过一半。输出该数。若没有多数元素，演示会提示不满足原题前提。
+pre=计数器、严格多数、成对消去。先想象每次同时拿走两个不同的数字。
+idea=保留一个候选人和它的剩余票数。相同的值给候选加一票，不同的值与候选的一票共同抵消。票数归零后再读到的数成为新候选。
+proof=删除一对不同的元素，最多删去一个多数元素，同时总数减少两个。原来超过半数的值依然超过剩余数量的一半。所以只要严格多数存在，抵消到最后仍有它的票，其他候选无法坚持到最后。
+vars=candidate 是当前未抵消票所属的值，votes 是未抵消票数。votes 为零时旧候选没有约束力。票数不等于候选在原数组中的实际频次。
+invariant=处理过的前缀总能拆成若干对不同元素，以及 votes 个等于 candidate 的未配对元素。只需保留未配对的一部分。
+time=O(n)。依次读取每个值，至多进行一次改选和一次计数调整。若多数不保证存在，需要再扫描一次验证候选。
+space=O(1)。只保留候选、净票数和下标。图上的剩余票堆用于解释，题解无需真实保存每张票。
+boundary=单元素必然为多数。负数和 0 都能成为候选。出现次数刚好为一半不构成多数。教学输入会独立验证原题约束。
+mistakes=票数归零时不要立刻把抵消掉的数字重新计入。摩尔投票保证的是题设存在严格多数时的结果，计数器本身无法证明出现频率。
+pitch=我把不同的元素成对消去。严格多数永远不会被消光。扫描过程中只保留一种未抵消的值与净票数，因此一遍扫描和常数额外空间就够了。
+template=public int majorityElement(int[] nums) {\n    int candidate = 0, votes = 0;\n    for (int x : nums) {\n        if (votes == 0) candidate = x;\n        votes += x == candidate ? 1 : -1;\n    }\n    return candidate;\n}
+case=2 2 1 1 1 2 2 => 2
+case=3 2 3 => 3
+case=0 => 0
+case=-2147483648 10 -2147483648 => -2147483648
+run=int[] a=in.ints(); Map<Integer,Integer> freq=new HashMap<>(); for(int x:a) freq.merge(x,1,Integer::sum); in.check(freq.values().stream().anyMatch(n->n>a.length/2),"输入中必须有一个数字出现次数严格超过一半"); return s.majorityElement(a);
+%%
+    public int majorityElement(int[] nums) { // 题设保证严格多数存在
+        int candidate = 0, votes = 0; // 票数为零时初始候选值无关紧要
+        //> t.row("nums",nums).row("剩余票",STACK,List.of()).step(START,"把不同值成对抵消。剩余票数为零时，下一个读到的数将成为新候选。","votes",votes,"candidate",candidate);
+        for (int i = 0; i < nums.length; i++) { // 只遍历一次
+            int x = nums[i]; // 读取本轮投票
+            //> t.use("nums").ptr("i",i).range(0,i+1).focus(i).step(READ,"读到 "+x+"，当前净票数为 "+votes+"。","i",i,"x",x,"candidate",candidate,"votes",votes);
+            if (votes == 0) { // 旧票恰好全部抵消
+                candidate = x; // 当前元素开启新的一轮计数
+                //> t.var("candidate",candidate).step(UPDATE_VARIABLE,"旧候选没有剩余票，改选 "+candidate+"。");
+            }
+            votes += x == candidate ? 1 : -1; // 同值累积，不同值抵消一对
+            //> t.row("剩余票",STACK,Collections.nCopies(votes,candidate)).var("votes",votes).quiz("这次处理后 votes 是多少？",votes,"当前票 "+x+" 与候选 "+candidate+(x==candidate?" 相同，净票加一。":" 不同，净票减一。")).step(x==candidate?PUSH:POP,(x==candidate?"增加一张候选票。":"不同的票与一张候选票同时抵消。")+"还剩 "+votes+" 票。");
+        }
+        //< t.use("nums").ptr().focus().step(RETURN_FUNCTION,"净票数为 "+votes+"。题设保证多数存在，最后的候选 "+candidate+" 就是答案。","candidate",candidate,"votes",votes);
+        return candidate; // 不保证严格多数时还需要复核出现次数
+    }

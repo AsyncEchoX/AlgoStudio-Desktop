@@ -1,0 +1,73 @@
+name=数据流中的第K大元素 · 前 k 位降序插入
+topics=基础算法,数组与双指针
+scene=把新值分别插入榜首、榜尾和榜外，观察列表在什么时候需要删除最后一项。
+format=第一行输入 k，第二行输入初始数组，第三行输入依次到达的值。空列写 []，每次添加后输出一个值。
+pre=把当前最大的 k 项按降序排成一列。新数若能排进前 k，就把后面的数顺次右移，再取最后一位。
+idea=把全部读过的数据中最大的 k 个数按降序放在顺序表中。每来一个数就二分查找插入位置，超过前 k 位时跳过，否则插入并在必要时截去尾项。
+proof=二分找到首个不大于新数的位置。把新数放在这里仍有序，多出的最后一项恰好是新排名中应淘汰的项。
+vars=best 按降序保留前 k 项，left 与 right 为新值 value 寻找插入位置，result 记录变化后的第 k 大值。
+invariant=二分找到首个不大于新数的位置。
+time=O((m+n)k)，有序表每次移动至多 k 个元素。
+space=O(k)。保留一个有限长度的降序表。
+boundary=初始序列最多 24 项，后续最多 30 项。k 在一到初始长度加一之间，元素为有符号 32 位整数，允许重复。
+mistakes=列表大小不足 k 时仍需插入直到填满。第 k 大位于下标 k−1，初始装入时不输出。
+pitch=我维护一张只有前 k 名的降序表。用二分确定新值的排名，只有能入选的值才需要挪动后面的元素，末项直接给出答案。
+template=public List<Integer> kthLargest(int k, int[] initial, int[] stream) {\n    List<Integer> best = new ArrayList<>();\n    List<Integer> result = new ArrayList<>();\n    for (int i = 0; i < initial.length + stream.length; ++i) {\n        int value = i < initial.length ? initial[i] : stream[i - initial.length];\n        int left = 0;\n        int right = best.size();\n        while (left < right) {\n            int mid = (left + right) / 2;\n            if (best.get(mid) > value) {\n                left = mid + 1;\n            } else {\n                right = mid;\n            }\n        }\n        if (left < k) {\n            best.add(left, value);\n            if (best.size() > k) {\n                best.removeLast();\n            }\n        }\n        if (i >= initial.length) {\n            result.add(best.get(k - 1));\n        }\n    }\n    return result;\n}
+lc=703
+slug=kth-largest-element-in-a-stream
+difficulty=1
+case=3|4 5 8 2|3 5 10 9 4 => [4, 5, 5, 8, 8]
+case=1|[]|-3 -4 1 0 => [-3, -3, 1, 1]
+case=2|5|5 5 -1 => [5, 5, 5]
+case=3|-2 -5|4 7 0 => [-5, -2, 0]
+case=1|3|[] => []
+case=2|1 2 3|4 6 => [3, 4]
+run=int k = in.num(); int[] initial = in.ints(); int[] stream = in.ints(); in.check(0 <= initial.length && initial.length <= 24, "initial 长度应在 0 到 24 之间。"); for (int item : initial) {     in.check(-2147483648L <= item && item <= 2147483647, "initial 每个值应在 -2147483648 至 2147483647 之间。"); } in.check(0 <= stream.length && stream.length <= 30, "stream 长度应在 0 到 30 之间。"); for (int item : stream) {     in.check(-2147483648L <= item && item <= 2147483647, "stream 每个值应在 -2147483648 至 2147483647 之间。"); } in.check(1 <= k && k <= initial.length + 1, "k 至少为 1，第一次新增后要能确定第 k 大。"); return s.kthLargest(k, initial, stream);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> kthLargest(int k, int[] initial, int[] stream) { // 前 k 位降序插入。把全部读过的数据中最大的 k 个数按降序放在顺序表中。每来一个数就二分查找插入位置，超过前 k 位时跳过，否则插入并在必要时截去尾项。
+        //< __view.begin("").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).show().quiz("输入参数 k 的初值是多少？", k, "从题目的输入中读取 k，后面会用它判断边界。").step(START, "前 k 位降序插入。把全部读过的数据中最大的 k 个数按降序放在顺序表中。每来一个数就二分查找插入位置，超过前 k 位时跳过，否则插入并在必要时截去尾项。");
+        List<Integer> best = new ArrayList<>(); // 建立空的 best，按加入顺序保存元素。
+        //> __view.begin("best").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).lane("best", DP, best).show().step(UPDATE_VARIABLE, "建立空的 best，按加入顺序保存元素。");
+        List<Integer> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).lane("best", DP, best).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (int i = 0; i < initial.length + stream.length; ++i) { // 让 i 从 0 开始，按顺序访问 initial 的长度+stream 的每个位置。
+        //> __view.begin("").scalar("k", k).lane("initial", ARRAY, initial, "k", k, "i", i).lane("stream", ARRAY, stream).lane("best", DP, best).lane("result", RESULT, result).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 initial 的长度+stream 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            int value = i < initial.length ? initial[i] : stream[i - initial.length]; // 若 i < initial 的长度，value 取 initial[i]，否则取 stream[i-initial 的长度]。
+            //> __view.begin("value").scalar("k", k).lane("initial", ARRAY, initial, "i", i, "k", k).lane("stream", ARRAY, stream).lane("best", DP, best).lane("result", RESULT, result).scalar("i", i).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "若 i < initial 的长度，value 取 initial[i]，否则取 stream[i-initial 的长度]。").step(UPDATE_VARIABLE, "若 i < initial 的长度，value 取 initial[i]，否则取 stream[i-initial 的长度]。" + "  " + "value = " + TraceBuilder.print(value));
+            int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+            //> __view.begin("left").scalar("k", k).lane("initial", ARRAY, initial, "k", k, "i", i, "left", left).lane("stream", ARRAY, stream).lane("best", DP, best).lane("result", RESULT, result).scalar("i", i).scalar("value", value).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+            int right = best.size(); // 用 right 记录 best 的长度，后面可直接判断是否越界。
+            //> __view.begin("right").scalar("k", k).lane("initial", ARRAY, initial, "k", k, "i", i, "left", left, "right", right).lane("stream", ARRAY, stream).lane("best", DP, best).lane("result", RESULT, result).scalar("i", i).scalar("value", value).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "用 right 记录 best 的长度，后面可直接判断是否越界。" + "  " + "right = " + TraceBuilder.print(right));
+            while (left < right) { // 只要 left < right，就计算新的中点，进一步缩小查找范围。
+            //> __view.begin("").scalar("k", k).lane("initial", ARRAY, initial, "k", k, "i", i, "left", left, "right", right).lane("stream", ARRAY, stream).lane("best", DP, best).lane("result", RESULT, result).scalar("i", i).scalar("value", value).scalar("left", left).scalar("right", right).show().step(ENTER_LOOP, "只要 left < right，就计算新的中点，进一步缩小查找范围。");
+                int mid = (left + right) / 2; // 将 left+right 整除 2 得到中点 mid。
+                //> __view.begin("mid").scalar("k", k).lane("initial", ARRAY, initial, "k", k, "i", i, "left", left, "right", right).lane("stream", ARRAY, stream).lane("best", DP, best).lane("result", RESULT, result).scalar("i", i).scalar("value", value).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 left+right 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 left+right 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+                //< __view.begin("").scalar("k", k).lane("initial", ARRAY, initial, "k", k, "i", i, "left", left, "right", right).lane("stream", ARRAY, stream).lane("best", DP, best, "mid", mid).lane("result", RESULT, result).scalar("i", i).scalar("value", value).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", best.get(mid) > value, "若 best[mid] > value，则排除中点及其左侧。").step(COMPARE, "若 best[mid] > value，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(best.get(mid) > value));
+                if (best.get(mid) > value) { // 若 best[mid] > value，则排除中点及其左侧。
+                    left = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                    //> __view.begin("left").scalar("k", k).lane("initial", ARRAY, initial, "k", k, "i", i, "left", left, "right", right).lane("stream", ARRAY, stream).lane("best", DP, best).lane("result", RESULT, result).scalar("i", i).scalar("value", value).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "left = " + TraceBuilder.print(left));
+                } else { // 条件不成立，处理另一种情况。
+                    right = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                    //> __view.begin("right").scalar("k", k).lane("initial", ARRAY, initial, "k", k, "i", i, "left", left, "right", right).lane("stream", ARRAY, stream).lane("best", DP, best).lane("result", RESULT, result).scalar("i", i).scalar("value", value).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "right = " + TraceBuilder.print(right));
+                }
+            }
+            //< __view.begin("").scalar("k", k).lane("initial", ARRAY, initial, "k", k, "i", i, "left", left, "right", right).lane("stream", ARRAY, stream).lane("best", DP, best).lane("result", RESULT, result).scalar("i", i).scalar("value", value).scalar("left", left).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", left < k, "判断 left < k 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 left < k 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(left < k));
+            if (left < k) { // 判断 left < k 是否成立，决定是否进入这个分支。
+                best.add(left, value); // 将 value 插到 best 的位置 left，后面的项顺次右移。
+                //> __view.begin("best").scalar("k", k).lane("initial", ARRAY, initial, "k", k, "i", i, "left", left, "right", right).lane("stream", ARRAY, stream).lane("best", DP, best).lane("result", RESULT, result).scalar("i", i).scalar("value", value).scalar("left", left).scalar("right", right).show().step(INSERT, "将 value 插到 best 的位置 left，后面的项顺次右移。");
+                //< __view.begin("").scalar("k", k).lane("initial", ARRAY, initial, "k", k, "i", i, "left", left, "right", right).lane("stream", ARRAY, stream).lane("best", DP, best).lane("result", RESULT, result).scalar("i", i).scalar("value", value).scalar("left", left).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", best.size() > k, "若 best 的长度 > k，则移除 best 的末项。").step(COMPARE, "若 best 的长度 > k，则移除 best 的末项。" + "  " + "条件 = " + TraceBuilder.print(best.size() > k));
+                if (best.size() > k) { // 若 best 的长度 > k，则移除 best 的末项。
+                    best.removeLast(); // 移除 best 的最后一项，之前的顺序保持不变。
+                    //> __view.begin("best").scalar("k", k).lane("initial", ARRAY, initial, "k", k, "i", i, "left", left, "right", right).lane("stream", ARRAY, stream).lane("best", DP, best).lane("result", RESULT, result).scalar("i", i).scalar("value", value).scalar("left", left).scalar("right", right).show().step(POP, "移除 best 的最后一项，之前的顺序保持不变。");
+                }
+            }
+            //< __view.begin("").scalar("k", k).lane("initial", ARRAY, initial, "k", k, "i", i, "left", left, "right", right).lane("stream", ARRAY, stream).lane("best", DP, best).lane("result", RESULT, result).scalar("i", i).scalar("value", value).scalar("left", left).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", i >= initial.length, "若 i ≥ initial 的长度，则把 best[k-1] 加入 result。").step(COMPARE, "若 i ≥ initial 的长度，则把 best[k-1] 加入 result。" + "  " + "条件 = " + TraceBuilder.print(i >= initial.length));
+            if (i >= initial.length) { // 若 i ≥ initial 的长度，则把 best[k-1] 加入 result。
+                result.add(best.get(k - 1)); // 将 best[k-1] 追加到结果 result 的末尾。
+                //> __view.begin("result").scalar("k", k).lane("initial", ARRAY, initial, "k", k, "i", i, "left", left, "right", right).lane("stream", ARRAY, stream).lane("best", DP, best, "k - 1", k - 1).lane("result", RESULT, result).scalar("i", i).scalar("value", value).scalar("left", left).scalar("right", right).show().step(WRITE, "将 best[k-1] 追加到结果 result 的末尾。");
+            }
+        }
+        //< __view.begin("").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).lane("best", DP, best).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

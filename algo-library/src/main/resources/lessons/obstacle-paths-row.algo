@@ -1,0 +1,55 @@
+name=不同路径 II · 一维滚动路径计数
+topics=动态规划
+scene=把障碍放在首行，再放进中间一列，观察计数清零后能否由旁边重新进入该列。
+format=输入一行矩阵，行与行用分号分隔，每行的 0、1 用空格分隔。输出可达路径数。
+pre=每一格的路径数来自上方与左方。滚动数组里，同一列保留上方旧值，前一列已更新为左方新值。
+idea=逐行更新到达每个位置的路径数。遇到障碍直接将该列计数清零，其他位置加上左边的路径数。
+proof=更新当前列前，它还保存上方的路径数，左一列已变为本行的路径数。两种最后一步不同，因此可以直接相加。
+vars=i 和 j 标出行列，dp 在同一列从上方旧值更新为当前格的路径数。
+invariant=更新当前列前，它还保存上方的路径数，左一列已变为本行的路径数。
+time=O(mn)。每格转移一次。
+space=O(n)。保存当前行的计数。
+boundary=矩阵行列均为 1 至 10，每格只能是 0 或 1。若起点或终点被阻挡，路径总数为零。
+mistakes=第一列只能继承上方。先把起点初始化为一，再正常处理起点上的障碍，避免漏掉起点被挡的情况。
+pitch=我让每个格子汇总上方和左方的路径。障碍会截断上方的贡献，必须立刻清零，才能避免错误地把旧路径传到下一行。
+template=public int uniquePathsWithObstacles(int[][] grid) {\n    int n = grid[0].length;\n    int[] dp = new int[n];\n    dp[0] = 1;\n    for (int i = 0; i < grid.length; ++i) {\n        for (int j = 0; j < n; ++j) {\n            if (grid[i][j] == 1) {\n                dp[j] = 0;\n            } else {\n                if (j > 0) {\n                    dp[j] += dp[j - 1];\n                }\n            }\n        }\n    }\n    return dp[n - 1];\n}
+lc=63
+slug=unique-paths-ii
+difficulty=2
+case=0 0 0;0 1 0;0 0 0 => 2
+case=0 1;0 0 => 1
+case=1 => 0
+case=0 => 1
+case=0 0;0 1 => 0
+case=1 0;0 0 => 0
+run=int[][] grid = in.grid(); in.check(1 <= grid.length && grid.length <= 10, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 10, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(0 <= cell && cell <= 1, "请检查矩阵中的值。");     } } return s.uniquePathsWithObstacles(grid);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int uniquePathsWithObstacles(int[][] grid) { // 一维滚动路径计数。逐行更新到达每个位置的路径数。遇到障碍直接将该列计数清零，其他位置加上左边的路径数。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "一维滚动路径计数。逐行更新到达每个位置的路径数。遇到障碍直接将该列计数清零，其他位置加上左边的路径数。");
+        int n = grid[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("grid", grid).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] dp = new int[n]; // 为 dp 分配 n 个位置，初值均为 0。
+        //> __view.begin("dp").grid("grid", grid).scalar("n", n).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "为 dp 分配 n 个位置，初值均为 0。");
+        dp[0] = 1; // 把状态 dp[0] 的值设为 1，作为后续转移的依据。
+        //> __view.begin("dp").grid("grid", grid).scalar("n", n).lane("dp", DP, dp, "0", 0).show().quiz("这一步 dp[0] 会变成多少？", dp[0], "把状态 dp[0] 的值设为 1，作为后续转移的依据。").step(UPDATE_DP, "把状态 dp[0] 的值设为 1，作为后续转移的依据。" + "  " + "dp[0] = " + TraceBuilder.print(dp[0]));
+        for (int i = 0; i < grid.length; ++i) { // 让 i 从 0 开始，按顺序访问 grid 的每个位置。
+        //> __view.begin("").grid("grid", grid).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 grid 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = 0; j < n; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, n)。
+            //> __view.begin("").grid("grid", grid).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").grid("grid", grid, i, j).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", grid[i][j] == 1, "若 grid[i][j] 等于 1，则令 dp[j] = 0。").step(COMPARE, "若 grid[i][j] 等于 1，则令 dp[j] = 0。" + "  " + "条件 = " + TraceBuilder.print(grid[i][j] == 1));
+                if (grid[i][j] == 1) { // 若 grid[i][j] 等于 1，则令 dp[j] = 0。
+                    dp[j] = 0; // 这条竖向通路从这里截断。
+                    //> __view.begin("dp").grid("grid", grid).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("i", i).scalar("j", j).show().quiz("这一步 dp[j] 会变成多少？", dp[j], "这条竖向通路从这里截断。").step(UPDATE_DP, "这条竖向通路从这里截断。" + "  " + "dp[j] = " + TraceBuilder.print(dp[j]));
+                } else { // 条件不成立，处理另一种情况。
+                    //< __view.begin("").grid("grid", grid).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", j > 0, "若 j > 0，则把 dp[j-1] 加到 dp[j]。").step(COMPARE, "若 j > 0，则把 dp[j-1] 加到 dp[j]。" + "  " + "条件 = " + TraceBuilder.print(j > 0));
+                    if (j > 0) { // 若 j > 0，则把 dp[j-1] 加到 dp[j]。
+                        dp[j] += dp[j - 1]; // 把来自 dp[j-1] 的贡献累加到状态 dp[j]。
+                        //> __view.begin("dp").grid("grid", grid).scalar("n", n).lane("dp", DP, dp, "j", j, "j - 1", j - 1).scalar("i", i).scalar("j", j).show().quiz("这一步 dp[j] 会变成多少？", dp[j], "把来自 dp[j-1] 的贡献累加到状态 dp[j]。").step(UPDATE_DP, "把来自 dp[j-1] 的贡献累加到状态 dp[j]。" + "  " + "dp[j] = " + TraceBuilder.print(dp[j]));
+                    }
+                }
+            }
+        }
+        //< __view.begin("").grid("grid", grid).scalar("n", n).lane("dp", DP, dp, "n - 1", n - 1).show().step(RETURN_FUNCTION, "从状态表中读取 dp[n-1]，这就是要求的子问题答案。" + "  " + "返回值 = " + TraceBuilder.print(dp[n - 1]));
+        return dp[n - 1]; // 从状态表中读取 dp[n-1]，这就是要求的子问题答案。
+    }

@@ -1,0 +1,108 @@
+name=基本计算器 III · 按括号层递归累计当前项
+topics=栈队列与堆,字符串
+scene=让一个括号表达式参与外层乘法，观察它的返回值如何改变当前尚未结算的项。
+format=输入一行表达式，允许在词元间加入空格。输出计算结果。减号作为二元操作符，负数可写成 (0-x)。
+pre=可以把一对括号看成一个独立算式。递归返回的结果与普通数字一样，能继续参与外层乘除。
+idea=将一层表达式拆为已经确定的加减总和和一个尚可能参与乘除的项。读到括号时递归取出子表达式值，再当作一个数处理。
+proof=每一层的未决项已经包含其前置正负号。乘除只作用于这一项，遇到加减时就能把前一项安全地并入总和。
+vars=cursor 跨括号层跟踪读取位置，total 保留已完成的加减部分，term 先处理连续乘除，op 作用于新值。
+invariant=每一层的未决项已经包含其前置正负号。
+time=O(n)。扫描指针不回退。
+space=O(h)。每个未闭合括号占用一层栈空间。
+boundary=最多 64 个字符，数字字符总数不超过 9，以保证各项运算在整数范围内。仅支持二元运算，除数的值不能为零。
+mistakes=读完右括号要让指针停到下一位，不能由外层再额外跳过一个符号。当前项为负时仍然向零截断。
+pitch=每一层只保留已确定的和与最后一项。乘除先改最后一项，加减才把它计入和，递归得到的括号值也能作为普通数字使用。
+template=public int calculate(String text) {\n    int[] cursor = new int[1];\n    int result = evaluate(text, cursor);\n    return result;\n}\n\nprivate int evaluate(String text, int[] cursor) {\n    int total = 0;\n    int term = 0;\n    char op = '+';\n    while (cursor[0] < text.length()) {\n        char ch = text.charAt(cursor[0]);\n        cursor[0] += 1;\n        if (ch == ' ') {\n            continue;\n        }\n        if (ch == ')') {\n            break;\n        }\n        if ("+-*/".indexOf(ch) >= 0) {\n            op = ch;\n            continue;\n        }\n        int value = 0;\n        if (ch == '(') {\n            value = evaluate(text, cursor);\n        } else {\n            value = (ch - '0');\n            while (cursor[0] < text.length() && (text.charAt(cursor[0]) >= '0' && text.charAt(cursor[0]) <= '9')) {\n                value = value * 10 + (text.charAt(cursor[0]) - '0');\n                cursor[0] += 1;\n            }\n        }\n        if (op == '+' || op == '-') {\n            total += term;\n            term = op == '+' ? value : -value;\n        }\n        if (op == '*') {\n            term *= value;\n        }\n        if (op == '/') {\n            if (!(value != 0)) throw new IllegalArgumentException("除数不能为零。");\n            term = term / value;\n        }\n    }\n    return total + term;\n}
+lc=772
+slug=basic-calculator-iii
+difficulty=3
+case=2*(5+5*2)/3+(6/2+8) => 21
+case=2*(1+2)-5 => 1
+case=(0-7)/3 => -2
+case=10-6/2*3 => 1
+case=42 => 42
+case=(2+6*3+5-(3*4/2+2)*5) => -15
+run=String text = in.line(); in.check(1 <= text.length() && text.length() <= 64, "text 长度应在 1 到 64 之间。"); for (char symbol : text.toCharArray()) {     in.check("0123456789+-*/() ".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } int depthIn = 0; boolean need = true; boolean numberPart = false; int digitsIn = 0; for (char chIn : text.toCharArray()) {     if (chIn == ' ') {         numberPart = false;         continue;     }     if ((chIn >= '0' && chIn <= '9')) {         in.check(need || numberPart, "相邻整数之间需要运算符。");         need = false;         numberPart = true;         digitsIn += 1;         continue;     }     numberPart = false;     if (chIn == '(') {         in.check(need, "左括号之前缺少运算符。");         depthIn += 1;     } else {         if (chIn == ')') {             in.check(!need && depthIn > 0, "括号不匹配或括号内不完整。");             depthIn -= 1;         } else {             in.check(!need, "运算符前需要数字或右括号。");             need = true;         }     } } in.check(digitsIn <= 9 && !need && depthIn == 0, "最多 9 个数字字符，表达式须完整且括号配对。"); return s.calculate(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int calculate(String text) { // 按括号层递归累计当前项。将一层表达式拆为已经确定的加减总和和一个尚可能参与乘除的项。读到括号时递归取出子表达式值，再当作一个数处理。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "按括号层递归累计当前项。将一层表达式拆为已经确定的加减总和和一个尚可能参与乘除的项。读到括号时递归取出子表达式值，再当作一个数处理。");
+        int[] cursor = new int[1]; // 为 cursor 分配 1 个位置，初值均为 0。
+        //> __view.begin("cursor").lane("text", STRING, text).lane("cursor", ARRAY, cursor).show().step(UPDATE_VARIABLE, "为 cursor 分配 1 个位置，初值均为 0。");
+        int result = evaluate(text, cursor); // 调用 evaluate，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("result", result).show().step(UPDATE_VARIABLE, "调用 evaluate，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("result", result).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }
+
+    private int evaluate(String text, int[] cursor) { // 调用 evaluate，这一层使用独立的参数 text, cursor。
+        //< t.tree().enter("evaluate", "evaluate"); __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor).show().step(ENTER_FUNCTION, "处理 evaluate 对应的子问题。");
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        int term = 0; // 令 term 取值 0。
+        //> __view.begin("term").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).show().step(UPDATE_VARIABLE, "令 term 取值 0。" + "  " + "term = " + TraceBuilder.print(term));
+        char op = '+'; // 令 op 取值 “+”。
+        //> __view.begin("op").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).show().step(UPDATE_VARIABLE, "令 op 取值 “+”。" + "  " + "op = " + TraceBuilder.print(op));
+        while (cursor[0] < text.length()) { // 只要 cursor[0] < text 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor, "0", 0).scalar("total", total).scalar("term", term).scalar("op", op).show().step(ENTER_LOOP, "只要 cursor[0] < text 的长度，就继续循环。每轮开始前重新判断。");
+            char ch = text.charAt(cursor[0]); // 读取 text[cursor[0]]，把这个位置的值保存到 ch。
+            //> __view.begin("ch").lane("text", STRING, text).lane("cursor", ARRAY, cursor, "0", 0).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).show().step(UPDATE_VARIABLE, "读取 text[cursor[0]]，把这个位置的值保存到 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            cursor[0] += 1; // 把 cursor[0] 的计数加 1。
+            //> __view.begin("cursor").lane("text", STRING, text).lane("cursor", ARRAY, cursor, "0", 0).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).show().quiz("这一步 cursor[0] 会变成多少？", cursor[0], "把 cursor[0] 的计数加 1。").step(WRITE, "把 cursor[0] 的计数加 1。" + "  " + "cursor[0] = " + TraceBuilder.print(cursor[0]));
+            //< __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", ch == ' ', "若 ch 等于 “空格”，则跳过本轮剩余操作。").step(COMPARE, "若 ch 等于 “空格”，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(ch == ' '));
+            if (ch == ' ') { // 若 ch 等于 “空格”，则跳过本轮剩余操作。
+                //< __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).show().step(PRUNE, "ch 等于 “空格”，从下一轮继续，不处理本轮余下的语句。");
+                continue; // ch 等于 “空格”，从下一轮继续，不处理本轮余下的语句。
+            }
+            //< __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", ch == ')', "若 ch 等于 “)”，则结束当前循环。").step(COMPARE, "若 ch 等于 “)”，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(ch == ')'));
+            if (ch == ')') { // 若 ch 等于 “)”，则结束当前循环。
+                //< __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).show().step(PRUNE, "ch 等于 “)”，结束最内层循环。");
+                break; // ch 等于 “)”，结束最内层循环。
+            }
+            //< __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", "+-*/".indexOf(ch) >= 0, "若 “+-*/” 中有 ch，则令 op = ch。").step(COMPARE, "若 “+-*/” 中有 ch，则令 op = ch。" + "  " + "条件 = " + TraceBuilder.print("+-*/".indexOf(ch) >= 0));
+            if ("+-*/".indexOf(ch) >= 0) { // 若 “+-*/” 中有 ch，则令 op = ch。
+                op = ch; // 将 ch 存入 op。
+                //> __view.begin("op").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).show().step(UPDATE_VARIABLE, "将 ch 存入 op。" + "  " + "op = " + TraceBuilder.print(op));
+                //< __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            int value = 0; // 令 value 取值 0。
+            //> __view.begin("value").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).scalar("value", value).show().step(UPDATE_VARIABLE, "令 value 取值 0。" + "  " + "value = " + TraceBuilder.print(value));
+            //< __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", ch == '(', "判断 ch 等于 “(” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 ch 等于 “(” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(ch == '('));
+            if (ch == '(') { // 判断 ch 等于 “(” 是否成立，决定是否进入这个分支。
+                value = evaluate(text, cursor); // 调用 evaluate，把本次返回值存到 value，供后面的步骤使用。
+                //> __view.begin("value").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).scalar("value", value).show().step(UPDATE_VARIABLE, "调用 evaluate，把本次返回值存到 value，供后面的步骤使用。" + "  " + "value = " + TraceBuilder.print(value));
+            } else { // 条件不成立，处理另一种情况。
+                value = (ch - '0'); // 将 ch 的数值存入 value。
+                //> __view.begin("value").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "将 ch 的数值存入 value。").step(UPDATE_VARIABLE, "将 ch 的数值存入 value。" + "  " + "value = " + TraceBuilder.print(value));
+                while (cursor[0] < text.length() && (text.charAt(cursor[0]) >= '0' && text.charAt(cursor[0]) <= '9')) { // 当循环条件仍然成立时，继续处理当前状态。
+                //> __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor, "0", 0).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).scalar("value", value).show().step(ENTER_LOOP, "当循环条件仍然成立时，继续处理当前状态。");
+                    value = value * 10 + (text.charAt(cursor[0]) - '0'); // 用 value×10+text[cursor[0]] 的数值计算新的 value。
+                    //> __view.begin("value").lane("text", STRING, text).lane("cursor", ARRAY, cursor, "0", 0).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "用 value×10+text[cursor[0]] 的数值计算新的 value。").step(UPDATE_VARIABLE, "用 value×10+text[cursor[0]] 的数值计算新的 value。" + "  " + "value = " + TraceBuilder.print(value));
+                    cursor[0] += 1; // 把 cursor[0] 的计数加 1。
+                    //> __view.begin("cursor").lane("text", STRING, text).lane("cursor", ARRAY, cursor, "0", 0).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).scalar("value", value).show().quiz("这一步 cursor[0] 会变成多少？", cursor[0], "把 cursor[0] 的计数加 1。").step(WRITE, "把 cursor[0] 的计数加 1。" + "  " + "cursor[0] = " + TraceBuilder.print(cursor[0]));
+                }
+            }
+            //< __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", op == '+' || op == '-', "若 op 等于 “+” 或 op 等于 “-”，则把 term 加到 total。").step(COMPARE, "若 op 等于 “+” 或 op 等于 “-”，则把 term 加到 total。" + "  " + "条件 = " + TraceBuilder.print(op == '+' || op == '-'));
+            if (op == '+' || op == '-') { // 若 op 等于 “+” 或 op 等于 “-”，则把 term 加到 total。
+                total += term; // 之前的乘除链已结束。
+                //> __view.begin("total").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).scalar("value", value).show().quiz("这一步 total 的值是多少？", total, "之前的乘除链已结束。").step(UPDATE_VARIABLE, "之前的乘除链已结束。" + "  " + "total = " + TraceBuilder.print(total));
+                term = op == '+' ? value : -value; // 若 op 等于 “+”，term 取 value，否则取 -value。
+                //> __view.begin("term").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).scalar("value", value).show().quiz("这一步 term 的值是多少？", term, "若 op 等于 “+”，term 取 value，否则取 -value。").step(UPDATE_VARIABLE, "若 op 等于 “+”，term 取 value，否则取 -value。" + "  " + "term = " + TraceBuilder.print(term));
+            }
+            //< __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", op == '*', "判断 op 等于 “*” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 op 等于 “*” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(op == '*'));
+            if (op == '*') { // 判断 op 等于 “*” 是否成立，决定是否进入这个分支。
+                term *= value; // 将 term 乘以 value，保存新的乘积。
+                //> __view.begin("term").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).scalar("value", value).show().quiz("这一步 term 的值是多少？", term, "将 term 乘以 value，保存新的乘积。").step(UPDATE_VARIABLE, "将 term 乘以 value，保存新的乘积。" + "  " + "term = " + TraceBuilder.print(term));
+            }
+            //< __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", op == '/', "判断 op 等于 “/” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 op 等于 “/” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(op == '/'));
+            if (op == '/') { // 判断 op 等于 “/” 是否成立，决定是否进入这个分支。
+                //< __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).scalar("value", value).show().step(COMPARE, "检查输入是否符合本题的取值约定。");
+                if (!(value != 0)) throw new IllegalArgumentException("除数不能为零。"); // 检查输入是否符合本题的取值约定。
+                term = term / value; // 将 term÷value 的数值存入 term。
+                //> __view.begin("term").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).scalar("ch", ch).scalar("value", value).show().quiz("这一步 term 的值是多少？", term, "将 term÷value 的数值存入 term。").step(UPDATE_VARIABLE, "将 term÷value 的数值存入 term。" + "  " + "term = " + TraceBuilder.print(term));
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("cursor", ARRAY, cursor).scalar("total", total).scalar("term", term).scalar("op", op).show().leave(total + term).step(RETURN_FUNCTION, "计算 total+term，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(total + term));
+        return total + term; // 计算 total+term，将合并后的值返回给调用方。
+    }

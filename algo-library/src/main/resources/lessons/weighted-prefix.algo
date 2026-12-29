@@ -1,0 +1,66 @@
+name=按权重随机选择 · 前缀权重与二分定位
+topics=基础算法
+scene=选择恰好等于某个累计权重和比它多一的两张签，比较二分定位的结果。
+format=第一行输入各项正权重，第二行输入一个或多个签号。返回每次抽到的下标，编号从 0 开始。
+pre=权重 2、3、1 划成长度分别为 2、3、1 的抽签区间。累计边界是 2、5、6，可用二分寻找所属区间。
+idea=用前缀和把所有签号连续分给各个下标。对每张签找第一个大于等于它的前缀和，所在下标即为选择结果。
+proof=相邻前缀差正好等于当前权重，因而区间里恰有这么多等概率签号。前缀严格递增，二分可以唯一定位区间。
+vars=prefix 保存累计权重，ticket 是本次抽取的票号，left 和 right 寻找首个覆盖该票号的位置。
+invariant=相邻前缀差正好等于当前权重，因而区间里恰有这么多等概率签号。
+time=O(n+q log(n+1))。先建表，每个签号二分一次。
+space=O(n)。前缀和数组。
+boundary=1 至 32 项权重，每项 1 到 100000。支持 0 至 64 个签号，随机输入按总权重均匀抽签，同一组签号可重复回放。
+mistakes=本题的签号从 1 开始，边界相等时要保留当前下标。若改用从 0 开始的签号，比较规则也要相应改变。
+pitch=我把每个下标分到一段连续签号，区间长度等于权重。均匀抽一张签后找第一个覆盖它的累计和，就能按比例选中下标。
+template=public List<Integer> pickIndex(int[] weights, int[] tickets) {\n    int[] prefix = new int[weights.length];\n    int total = 0;\n    for (int i = 0; i < weights.length; ++i) {\n        total += weights[i];\n        prefix[i] = total;\n    }\n    List<Integer> ans = new ArrayList<>();\n    for (int ticket : tickets) {\n        int left = 0;\n        int right = prefix.length - 1;\n        while (left < right) {\n            int mid = (left + right) / 2;\n            if (prefix[mid] < ticket) {\n                left = mid + 1;\n            } else {\n                right = mid;\n            }\n        }\n        ans.add(left);\n    }\n    return ans;\n}
+lc=528
+slug=random-pick-with-weight
+difficulty=2
+case=1 3|1 2 3 4 => [0, 1, 1, 1]
+case=5|1 5 => [0, 0]
+case=2 1 2|1 2 3 4 5 => [0, 0, 1, 2, 2]
+case=1 1 1|3 2 1 => [2, 1, 0]
+case=3 7|[] => []
+run=int[] weights = in.ints(); int[] tickets = in.ints(); in.check(1 <= weights.length && weights.length <= 32, "weights 长度应在 1 到 32 之间。"); for (int item : weights) {     in.check(1 <= item && item <= 100000, "weights 每个值应在 1 至 100000 之间。"); } int totalIn = 0; for (int wIn : weights) {     totalIn += wIn; } in.check(tickets.length <= 64, "签号最多 64 个。"); for (int ticketIn : tickets) {     in.check(1 <= ticketIn && ticketIn <= totalIn, "签号应在 1 至总权重之间。"); } return s.pickIndex(weights, tickets);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> pickIndex(int[] weights, int[] tickets) { // 前缀权重与二分定位。用前缀和把所有签号连续分给各个下标。对每张签找第一个大于等于它的前缀和，所在下标即为选择结果。
+        //< __view.begin("").lane("weights", ARRAY, weights).lane("tickets", ARRAY, tickets).show().quiz("开始时 weights 的长度是多少？", weights.length, "先从输入确认 weights 的范围，首个下标为 0。").step(START, "前缀权重与二分定位。用前缀和把所有签号连续分给各个下标。对每张签找第一个大于等于它的前缀和，所在下标即为选择结果。");
+        int[] prefix = new int[weights.length]; // 为 prefix 分配 weights 的长度个位置，初值均为 0。
+        //> __view.begin("prefix").lane("weights", ARRAY, weights).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix).show().step(UPDATE_VARIABLE, "为 prefix 分配 weights 的长度个位置，初值均为 0。");
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("weights", ARRAY, weights).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int i = 0; i < weights.length; ++i) { // 让 i 从 0 开始，按顺序访问 weights 的每个位置。
+        //> __view.begin("").lane("weights", ARRAY, weights, "i", i).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix).scalar("total", total).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 weights 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            total += weights[i]; // 把本轮的 weights[i] 累加到 total，保留之前的贡献。
+            //> __view.begin("total").lane("weights", ARRAY, weights, "i", i).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix).scalar("total", total).scalar("i", i).show().quiz("这一步 total 的值是多少？", total, "把本轮的 weights[i] 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 weights[i] 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+            prefix[i] = total; // 将 total 写入 prefix[i]，只改动这个位置。
+            //> __view.begin("prefix").lane("weights", ARRAY, weights, "i", i).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix, "i", i).scalar("total", total).scalar("i", i).show().quiz("这一步 prefix[i] 会变成多少？", prefix[i], "将 total 写入 prefix[i]，只改动这个位置。").step(WRITE, "将 total 写入 prefix[i]，只改动这个位置。" + "  " + "prefix[i] = " + TraceBuilder.print(prefix[i]));
+        }
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("weights", ARRAY, weights).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix).scalar("total", total).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        for (int ticket : tickets) { // 依次读取 tickets 中的元素，当前元素记为 ticket。
+        //> __view.begin("").lane("weights", ARRAY, weights).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix).scalar("total", total).lane("ans", RESULT, ans).scalar("ticket", ticket).show().step(READ, "依次读取 tickets 中的元素，当前元素记为 ticket。" + "  " + "ticket = " + TraceBuilder.print(ticket));
+            int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+            //> __view.begin("left").lane("weights", ARRAY, weights, "left", left).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix).scalar("total", total).lane("ans", RESULT, ans).scalar("ticket", ticket).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+            int right = prefix.length - 1; // 用 prefix 的长度-1 计算新的 right。
+            //> __view.begin("right").lane("weights", ARRAY, weights, "left", left, "right", right).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix).scalar("total", total).lane("ans", RESULT, ans).scalar("ticket", ticket).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "用 prefix 的长度-1 计算新的 right。" + "  " + "right = " + TraceBuilder.print(right));
+            while (left < right) { // 只要 left < right，就计算新的中点，进一步缩小查找范围。
+            //> __view.begin("").lane("weights", ARRAY, weights, "left", left, "right", right).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix).scalar("total", total).lane("ans", RESULT, ans).scalar("ticket", ticket).scalar("left", left).scalar("right", right).show().step(ENTER_LOOP, "只要 left < right，就计算新的中点，进一步缩小查找范围。");
+                int mid = (left + right) / 2; // 将 left+right 整除 2 得到中点 mid。
+                //> __view.begin("mid").lane("weights", ARRAY, weights, "left", left, "right", right, "mid", mid).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix).scalar("total", total).lane("ans", RESULT, ans).scalar("ticket", ticket).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 left+right 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 left+right 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+                //< __view.begin("").lane("weights", ARRAY, weights, "left", left, "right", right, "mid", mid).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix, "mid", mid).scalar("total", total).lane("ans", RESULT, ans).scalar("ticket", ticket).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", prefix[mid] < ticket, "若 prefix[mid] < ticket，则排除中点及其左侧。").step(COMPARE, "若 prefix[mid] < ticket，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(prefix[mid] < ticket));
+                if (prefix[mid] < ticket) { // 若 prefix[mid] < ticket，则排除中点及其左侧。
+                    left = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                    //> __view.begin("left").lane("weights", ARRAY, weights, "left", left, "right", right, "mid", mid).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix).scalar("total", total).lane("ans", RESULT, ans).scalar("ticket", ticket).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "left = " + TraceBuilder.print(left));
+                } else { // 条件不成立，处理另一种情况。
+                    right = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                    //> __view.begin("right").lane("weights", ARRAY, weights, "left", left, "right", right, "mid", mid).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix).scalar("total", total).lane("ans", RESULT, ans).scalar("ticket", ticket).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "right = " + TraceBuilder.print(right));
+                }
+            }
+            ans.add(left); // 将 left 追加到结果 ans 的末尾。
+            //> __view.begin("ans").lane("weights", ARRAY, weights, "left", left, "right", right).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix).scalar("total", total).lane("ans", RESULT, ans).scalar("ticket", ticket).scalar("left", left).scalar("right", right).show().step(WRITE, "将 left 追加到结果 ans 的末尾。");
+        }
+        //< __view.begin("").lane("weights", ARRAY, weights).lane("tickets", ARRAY, tickets).lane("prefix", ARRAY, prefix).scalar("total", total).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

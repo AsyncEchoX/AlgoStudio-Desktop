@@ -1,0 +1,69 @@
+name=有序矩阵中第K小的元素 · 值域二分与阶梯计数
+topics=基础算法
+scene=在一次阶梯计数中，标出不需要逐格检查就能整段加入的列区间。
+format=第一行输入矩阵，行间用分号分隔。第二行输入排名 k，输出第 k 小的数。
+pre=若矩阵每行每列都已排序，可从角落成批数出不大于某个值的格子。该计数随候选值增大而不减。
+idea=二分候选值，统计不超过该值的格子数。从左下角开始，若当前值足够小则整列上方都可计入，否则向上移动。
+proof=候选值越大，满足条件的格子数不会减少。第一个让计数达到 k 的整数一定是矩阵中实际出现的第 k 小值。
+vars=low 和 high 确定候选值域，i 和 j 沿矩阵边界移动，count 统计不大于 mid 的项数。
+invariant=候选值越大，满足条件的格子数不会减少。
+time=O(n log(V+1))。V 为最大最小值之差。
+space=O(1)。保留分界下标和计数。
+boundary=1 至 9 阶方阵，数值为 −10⁹ 至 10⁹。每行每列均非递减，排名从 1 到 n²。
+mistakes=重复值也分别计数。即使某次个数正好等于 k，也要继续向左寻找最小可行值。
+pitch=我二分可能的数值，寻找累计数量第一次达到 k 的位置。行列同时有序，让每次计数都能从左下角沿一条阶梯路径完成。
+template=public int kthSmallest(int[][] grid, int k) {\n    int n = grid.length;\n    int low = grid[0][0];\n    int high = grid[n - 1][n - 1];\n    while (low < high) {\n        int mid = low + (high - low) / 2;\n        int i = n - 1;\n        int j = 0;\n        int count = 0;\n        while (i >= 0 && j < n) {\n            if (grid[i][j] <= mid) {\n                count += i + 1;\n                j += 1;\n            } else {\n                i -= 1;\n            }\n        }\n        if (count < k) {\n            low = mid + 1;\n        } else {\n            high = mid;\n        }\n    }\n    return low;\n}
+lc=378
+slug=kth-smallest-element-in-a-sorted-matrix
+difficulty=2
+case=1 5 9;10 11 13;12 13 15|8 => 13
+case=-5|1 => -5
+case=1 1;1 2|3 => 1
+case=1 2;3 4|4 => 4
+case=-3 -2;0 8|2 => -2
+run=int[][] grid = in.grid(); int k = in.num(); in.check(1 <= grid.length && grid.length <= 9, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 9, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(-1000000000 <= cell && cell <= 1000000000, "请检查矩阵中的值。");     } } int sizeIn = grid.length; in.check(1 <= k && k <= sizeIn * sizeIn, "排名超出了格子总数。"); for (int r = 0; r < sizeIn; ++r) {     in.check(grid[r].length == sizeIn, "矩阵必须为方阵。");     for (int c = 0; c < sizeIn; ++c) {         in.check((r == 0 || grid[r - 1][c] <= grid[r][c]) && (c == 0 || grid[r][c - 1] <= grid[r][c]), "矩阵各行各列需非递减。");     } } return s.kthSmallest(grid, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int kthSmallest(int[][] grid, int k) { // 值域二分与阶梯计数。二分候选值，统计不超过该值的格子数。从左下角开始，若当前值足够小则整列上方都可计入，否则向上移动。
+        //< __view.begin("").grid("grid", grid).scalar("k", k).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "值域二分与阶梯计数。二分候选值，统计不超过该值的格子数。从左下角开始，若当前值足够小则整列上方都可计入，否则向上移动。");
+        int n = grid.length; // 用 n 记录 grid 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").grid("grid", grid).scalar("k", k).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 grid 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 grid 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int low = grid[0][0]; // 读取 grid[0][0]，把这个位置的值保存到 low。
+        //> __view.begin("low").grid("grid", grid, 0, 0).scalar("k", k).scalar("n", n).scalar("low", low).show().quiz("这一步 low 的值是多少？", low, "读取 grid[0][0]，把这个位置的值保存到 low。").step(UPDATE_VARIABLE, "读取 grid[0][0]，把这个位置的值保存到 low。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = grid[n - 1][n - 1]; // 读取 grid[n-1][n-1]，把这个位置的值保存到 high。
+        //> __view.begin("high").grid("grid", grid, n - 1, n - 1).scalar("k", k).scalar("n", n).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "读取 grid[n-1][n-1]，把这个位置的值保存到 high。").step(UPDATE_VARIABLE, "读取 grid[n-1][n-1]，把这个位置的值保存到 high。" + "  " + "high = " + TraceBuilder.print(high));
+        while (low < high) { // 只要 low < high，就计算新的中点，进一步缩小查找范围。
+        //> __view.begin("").grid("grid", grid).scalar("k", k).scalar("n", n).scalar("low", low).scalar("high", high).show().step(ENTER_LOOP, "只要 low < high，就计算新的中点，进一步缩小查找范围。");
+            int mid = low + (high - low) / 2; // 左端点加上两端差值的一半，向下取整得到中点 mid。
+            //> __view.begin("mid").grid("grid", grid).scalar("k", k).scalar("n", n).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "左端点加上两端差值的一半，向下取整得到中点 mid。").step(UPDATE_VARIABLE, "左端点加上两端差值的一半，向下取整得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+            int i = n - 1; // 用 n-1 计算新的 i。
+            //> __view.begin("i").grid("grid", grid).scalar("k", k).scalar("n", n).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).show().step(MOVE_POINTER, "用 n-1 计算新的 i。" + "  " + "i = " + TraceBuilder.print(i));
+            int j = 0; // 令 j 从 0 开始，准备处理第一个位置。
+            //> __view.begin("j").grid("grid", grid).scalar("k", k).scalar("n", n).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "令 j 从 0 开始，准备处理第一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            int count = 0; // 将 count 置为 0，从这个基准开始统计。
+            //> __view.begin("count").grid("grid", grid).scalar("k", k).scalar("n", n).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("count", count).show().step(UPDATE_VARIABLE, "将 count 置为 0，从这个基准开始统计。" + "  " + "count = " + TraceBuilder.print(count));
+            while (i >= 0 && j < n) { // 只要 i ≥ 0 且 j < n，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").grid("grid", grid).scalar("k", k).scalar("n", n).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("count", count).show().step(ENTER_LOOP, "只要 i ≥ 0 且 j < n，就继续循环。每轮开始前重新判断。");
+                //< __view.begin("").grid("grid", grid, i, j).scalar("k", k).scalar("n", n).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("count", count).show().quiz("当前条件成立吗？（是/否）", grid[i][j] <= mid, "若 grid[i][j] ≤ mid，则把 i+1 加到 count。").step(COMPARE, "若 grid[i][j] ≤ mid，则把 i+1 加到 count。" + "  " + "条件 = " + TraceBuilder.print(grid[i][j] <= mid));
+                if (grid[i][j] <= mid) { // 若 grid[i][j] ≤ mid，则把 i+1 加到 count。
+                    count += i + 1; // 本列上方全部符合，可整列计数。
+                    //> __view.begin("count").grid("grid", grid).scalar("k", k).scalar("n", n).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("count", count).show().quiz("这一步 count 的值是多少？", count, "本列上方全部符合，可整列计数。").step(UPDATE_VARIABLE, "本列上方全部符合，可整列计数。" + "  " + "count = " + TraceBuilder.print(count));
+                    j += 1; // 将 j 向后移动一位，检查下一个位置。
+                    //> __view.begin("j").grid("grid", grid).scalar("k", k).scalar("n", n).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("count", count).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                } else { // 条件不成立，处理另一种情况。
+                    i -= 1; // 将 i 向前移动一位，回到上一个位置。
+                    //> __view.begin("i").grid("grid", grid).scalar("k", k).scalar("n", n).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("count", count).show().step(MOVE_POINTER, "将 i 向前移动一位，回到上一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                }
+            }
+            //< __view.begin("").grid("grid", grid).scalar("k", k).scalar("n", n).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("count", count).show().quiz("当前条件成立吗？（是/否）", count < k, "若 count < k，则排除中点及其左侧。").step(COMPARE, "若 count < k，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(count < k));
+            if (count < k) { // 若 count < k，则排除中点及其左侧。
+                low = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                //> __view.begin("low").grid("grid", grid).scalar("k", k).scalar("n", n).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("count", count).show().quiz("这一步 low 的值是多少？", low, "中点不再是候选，从 mid 的下一位继续向右查找。").step(UPDATE_VARIABLE, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "low = " + TraceBuilder.print(low));
+            } else { // 条件不成立，处理另一种情况。
+                high = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                //> __view.begin("high").grid("grid", grid).scalar("k", k).scalar("n", n).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("count", count).show().quiz("这一步 high 的值是多少？", high, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。").step(UPDATE_VARIABLE, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "high = " + TraceBuilder.print(high));
+            }
+        }
+        //< __view.begin("").grid("grid", grid).scalar("k", k).scalar("n", n).scalar("low", low).scalar("high", high).show().step(RETURN_FUNCTION, "查找范围已经收缩完成，返回最后定位到的 low。" + "  " + "返回值 = " + TraceBuilder.print(low));
+        return low; // 查找范围已经收缩完成，返回最后定位到的 low。
+    }

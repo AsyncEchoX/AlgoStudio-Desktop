@@ -1,0 +1,49 @@
+name=山脉数组的峰顶索引 · 二分首个下坡位置
+topics=基础算法
+scene=在峰顶左边和右边各取一个中点，观察与右邻的大小关系如何缩小候选范围。
+format=输入一行空格分隔的整数，输出峰顶下标，第一个位置从 0 开始。
+pre=比较中点与右邻居。若右邻更高，就仍在上坡，峰顶一定在右边。若已经下降，中点本身也可能是峰顶。
+idea=利用相邻元素的趋势，在内部下标上找第一个比右邻居大的位置。中点处于上坡时向右缩小，处于下坡时连同中点一起保留左侧。
+proof=在峰顶之前向右一步总是升高，从峰顶开始向右一步总是下降。第一次出现下降的位置就只能是峰顶。
+vars=low 与 high 夹住山峰下标，mid 与右邻比较，已经开始下降时保留中点并向左寻找更早的转折。
+invariant=在峰顶之前向右一步总是升高，从峰顶开始向右一步总是下降。
+time=O(log n)。峰点候选区间每轮减半。
+space=O(1)。保存左右端与中点。
+boundary=数组长度 3 至 64，元素为 32 位有符号整数。必须有上升和下降两部分，顶点唯一，不允许有相邻相等的元素。
+mistakes=下坡时中点本身就可能是峰。右端设为倒数第二个下标，读取下一位置才不会越界。
+pitch=山脉从上升变成下降只有一次。我二分找第一个比右邻居高的位置，处在下降方向时保留中点，因为它可能就是峰顶。
+template=public int peakIndexInMountainArray(int[] nums) {\n    int low = 1;\n    int high = nums.length - 2;\n    while (low < high) {\n        int mid = (low + high) / 2;\n        if (nums[mid] < nums[mid + 1]) {\n            low = mid + 1;\n        } else {\n            high = mid;\n        }\n    }\n    return low;\n}
+lc=852
+slug=peak-index-in-a-mountain-array
+difficulty=1
+case=0 2 1 0 => 1
+case=0 1 0 => 1
+case=1 2 3 4 5 2 => 4
+case=0 10 5 2 => 1
+case=-8 -1 -2 -5 => 1
+case=1 3 7 10 6 0 => 3
+run=int[] nums = in.ints(); in.check(3 <= nums.length && nums.length <= 64, "山脉长度为 3 至 64。"); int peakIn = 1; while (peakIn < nums.length && nums[peakIn] > nums[peakIn - 1]) {     peakIn += 1; } in.check(1 < peakIn && peakIn < nums.length, "峰点必须位于内部。"); while (peakIn < nums.length) {     in.check(nums[peakIn] < nums[peakIn - 1], "峰后需要严格递减，不能出现平台或第二个峰。");     peakIn += 1; } return s.peakIndexInMountainArray(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int peakIndexInMountainArray(int[] nums) { // 二分首个下坡位置。利用相邻元素的趋势，在内部下标上找第一个比右邻居大的位置。中点处于上坡时向右缩小，处于下坡时连同中点一起保留左侧。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "二分首个下坡位置。利用相邻元素的趋势，在内部下标上找第一个比右邻居大的位置。中点处于上坡时向右缩小，处于下坡时连同中点一起保留左侧。");
+        int low = 1; // 令 low 取值 1。
+        //> __view.begin("low").lane("nums", ARRAY, nums).scalar("low", low).show().step(UPDATE_VARIABLE, "令 low 取值 1。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = nums.length - 2; // 用 nums 的长度-2 计算新的 high。
+        //> __view.begin("high").lane("nums", ARRAY, nums).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "用 nums 的长度-2 计算新的 high。").step(UPDATE_VARIABLE, "用 nums 的长度-2 计算新的 high。" + "  " + "high = " + TraceBuilder.print(high));
+        while (low < high) { // 只要 low < high，就计算新的中点，进一步缩小查找范围。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("low", low).scalar("high", high).show().step(ENTER_LOOP, "只要 low < high，就计算新的中点，进一步缩小查找范围。");
+            int mid = (low + high) / 2; // 将 low+high 整除 2 得到中点 mid。
+            //> __view.begin("mid").lane("nums", ARRAY, nums, "mid", mid).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 low+high 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 low+high 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+            //< __view.begin("").lane("nums", ARRAY, nums, "mid", mid, "mid + 1", mid + 1).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", nums[mid] < nums[mid + 1], "若 nums[mid] < nums[mid+1]，则排除中点及其左侧。").step(COMPARE, "若 nums[mid] < nums[mid+1]，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(nums[mid] < nums[mid + 1]));
+            if (nums[mid] < nums[mid + 1]) { // 若 nums[mid] < nums[mid+1]，则排除中点及其左侧。
+                low = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                //> __view.begin("low").lane("nums", ARRAY, nums, "mid", mid).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 low 的值是多少？", low, "中点不再是候选，从 mid 的下一位继续向右查找。").step(UPDATE_VARIABLE, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "low = " + TraceBuilder.print(low));
+            } else { // 条件不成立，处理另一种情况。
+                high = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                //> __view.begin("high").lane("nums", ARRAY, nums, "mid", mid).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 high 的值是多少？", high, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。").step(UPDATE_VARIABLE, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "high = " + TraceBuilder.print(high));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("low", low).scalar("high", high).show().step(RETURN_FUNCTION, "查找范围已经收缩完成，返回最后定位到的 low。" + "  " + "返回值 = " + TraceBuilder.print(low));
+        return low; // 查找范围已经收缩完成，返回最后定位到的 low。
+    }

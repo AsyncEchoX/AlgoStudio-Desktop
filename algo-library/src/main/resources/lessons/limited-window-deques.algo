@@ -1,0 +1,74 @@
+name=绝对差不超过限制的最长连续子数组 · 双单调队列维护窗口极差
+topics=滑动窗口,栈队列与堆
+scene=让最大值和最小值分别从窗口左边滑出，观察两条队列何时暴露出新的极值。
+format=首行给出数组，第二行输入非负限制值。输出最长合法区间的元素数。
+pre=窗口里任意两项的最大绝对差等于最大值减最小值。一条队列保留最大值候选，另一条保留最小值候选。
+idea=窗口中任意两数绝对差的最大值就是最大值减最小值。用一条递减队列和一条递增队列保存候选下标，不合法时不断移出左端，恢复合法后更新最大长度。
+proof=较晚进入且更大的值可以替代较早的较小值成为最大值候选，最小值同理。两个队首恰好是当前极值，左端第一次使极差合法时窗口最长。
+vars=high 和 low 的队首分别提供最大值与最小值，right 加入新项后，left 收缩到极差不超过 limit。
+invariant=较晚进入且更大的值可以替代较早的较小值成为最大值候选，最小值同理。
+time=O(n)。各下标最多进入和离开每个队列一次。
+space=O(n)。两个候选下标队列。
+boundary=非空数组最多 48 项，数值为有符号 32 位整数。限制值至少为零，最大为 2147483647。比较极差时先转成宽整数。
+mistakes=队列保存下标以便判断过期，不能只保存数值。窗口不合法时要连续收缩，极差恰等于限制仍然合法。
+pitch=任意两项的最大绝对差就是窗口的极差。我分别维护最大和最小候选，极差超标才移动左端，每个下标进出两条队列的次数都有上限。
+template=public int longestSubarray(int[] nums, int limit) {\n    Deque<Integer> high = new ArrayDeque<>();\n    Deque<Integer> low = new ArrayDeque<>();\n    int left = 0;\n    int best = 0;\n    for (int right = 0; right < nums.length; ++right) {\n        while (high.size() > 0 && nums[high.getLast()] <= nums[right]) {\n            high.removeLast();\n        }\n        while (low.size() > 0 && nums[low.getLast()] >= nums[right]) {\n            low.removeLast();\n        }\n        high.add(right);\n        low.add(right);\n        while ((long) nums[high.getFirst()] - nums[low.getFirst()] > limit) {\n            if (high.getFirst() == left) {\n                high.removeFirst();\n            }\n            if (low.getFirst() == left) {\n                low.removeFirst();\n            }\n            left += 1;\n        }\n        best = Math.max(best, right - left + 1);\n    }\n    return best;\n}
+lc=1438
+slug=longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit
+difficulty=2
+case=8 2 4 7|4 => 2
+case=10 1 2 4 7 2|5 => 4
+case=4 2 2 2 4 4 2 2|0 => 3
+case=1|0 => 1
+case=-2147483648 2147483647|2147483647 => 1
+case=7 7 7|0 => 3
+run=int[] nums = in.ints(); int limit = in.num(); in.check(1 <= nums.length && nums.length <= 48, "nums 长度应在 1 到 48 之间。"); for (int item : nums) {     in.check(-2147483648L <= item && item <= 2147483647, "nums 每个值应在 -2147483648 至 2147483647 之间。"); } in.check(0 <= limit && limit <= 2147483647, "limit 取值为 0 至 2147483647。"); return s.longestSubarray(nums, limit);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int longestSubarray(int[] nums, int limit) { // 双单调队列维护窗口极差。窗口中任意两数绝对差的最大值就是最大值减最小值。用一条递减队列和一条递增队列保存候选下标，不合法时不断移出左端，恢复合法后更新最大长度。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("limit", limit).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "双单调队列维护窗口极差。窗口中任意两数绝对差的最大值就是最大值减最小值。用一条递减队列和一条递增队列保存候选下标，不合法时不断移出左端，恢复合法后更新最大长度。");
+        Deque<Integer> high = new ArrayDeque<>(); // 准备 high，保存待处理的候选项。
+        //> __view.begin("high").lane("nums", ARRAY, nums).scalar("limit", limit).lane("high", QUEUE, high).show().step(UPDATE_VARIABLE, "准备 high，保存待处理的候选项。");
+        Deque<Integer> low = new ArrayDeque<>(); // 准备 low，保存待处理的候选项。
+        //> __view.begin("low").lane("nums", ARRAY, nums).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).show().step(UPDATE_VARIABLE, "准备 low，保存待处理的候选项。");
+        int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+        //> __view.begin("left").lane("nums", ARRAY, nums, "left", left).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("nums", ARRAY, nums, "left", left).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int right = 0; right < nums.length; ++right) { // 让 right 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(READ, "让 right 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "right = " + TraceBuilder.print(right));
+            while (high.size() > 0 && nums[high.getLast()] <= nums[right]) { // 只要 high 非空且 nums[high 的末项] ≤ nums[right]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums, "right", right, "left", left).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(ENTER_LOOP, "只要 high 非空且 nums[high 的末项] ≤ nums[right]，就继续循环。每轮开始前重新判断。");
+                high.removeLast(); // 移除 high 的最后一项，之前的顺序保持不变。
+                //> __view.begin("high").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(POP, "移除 high 的最后一项，之前的顺序保持不变。");
+            }
+            while (low.size() > 0 && nums[low.getLast()] >= nums[right]) { // 只要 low 非空且 nums[low 的末项] ≥ nums[right]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums, "right", right, "left", left).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(ENTER_LOOP, "只要 low 非空且 nums[low 的末项] ≥ nums[right]，就继续循环。每轮开始前重新判断。");
+                low.removeLast(); // 移除 low 的最后一项，之前的顺序保持不变。
+                //> __view.begin("low").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(POP, "移除 low 的最后一项，之前的顺序保持不变。");
+            }
+            high.add(right); // 把 right 追加到 high 的末尾。
+            //> __view.begin("high").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(WRITE, "把 right 追加到 high 的末尾。");
+            low.add(right); // 把 right 追加到 low 的末尾。
+            //> __view.begin("low").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(WRITE, "把 right 追加到 low 的末尾。");
+            while ((long) nums[high.getFirst()] - nums[low.getFirst()] > limit) { // 只要 nums[high[0]]-nums[low[0]] > limit，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(ENTER_LOOP, "只要 nums[high[0]]-nums[low[0]] > limit，就继续循环。每轮开始前重新判断。");
+                //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", high.getFirst() == left, "判断 high[0] 等于 left 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 high[0] 等于 left 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(high.getFirst() == left));
+                if (high.getFirst() == left) { // 判断 high[0] 等于 left 是否成立，决定是否进入这个分支。
+                    high.removeFirst(); // 从 high 的队首移除一项，下一项递补为队首。
+                    //> __view.begin("high").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(DEQUEUE, "从 high 的队首移除一项，下一项递补为队首。");
+                }
+                //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", low.getFirst() == left, "判断 low[0] 等于 left 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 low[0] 等于 left 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(low.getFirst() == left));
+                if (low.getFirst() == left) { // 判断 low[0] 等于 left 是否成立，决定是否进入这个分支。
+                    low.removeFirst(); // 从 low 的队首移除一项，下一项递补为队首。
+                    //> __view.begin("low").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(DEQUEUE, "从 low 的队首移除一项，下一项递补为队首。");
+                }
+                left += 1; // 将 left 向后移动一位，检查下一个位置。
+                //> __view.begin("left").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(MOVE_POINTER, "将 left 向后移动一位，检查下一个位置。" + "  " + "left = " + TraceBuilder.print(left));
+            }
+            best = Math.max(best, right - left + 1); // 用包含左右端点的窗口长度 right−left+1 更新目前的最大值。
+            //> __view.begin("best").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).scalar("right", right).show().quiz("这一步 best 的值是多少？", best, "用包含左右端点的窗口长度 right−left+1 更新目前的最大值。").step(UPDATE_VARIABLE, "用包含左右端点的窗口长度 right−left+1 更新目前的最大值。" + "  " + "best = " + TraceBuilder.print(best));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "left", left).scalar("limit", limit).lane("high", QUEUE, high).lane("low", QUEUE, low).scalar("left", left).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

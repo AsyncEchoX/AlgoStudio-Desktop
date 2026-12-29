@@ -1,0 +1,84 @@
+name=划分为k个相等的子集 · 大数优先的桶分配回溯
+topics=动态规划
+scene=先把最大的数字放进一个空桶，观察该选择失败后是否还会尝试其他空桶。
+format=第一行输入数组，第二行输入子集数 k。可以分组时输出 true。
+pre=把各组看成容量相同的桶。大的数选择范围更小，先放大数更容易提早发现装不进去的情况。
+idea=排序后从最大的数开始放，维护每组当前的和。如果某个空组放入后不能完成，就跳过其余空组。
+proof=每一步枚举所有不超过目标的容器。空组之间交换名称不会改变可行性。全部放完时每组均不超额且总和正确，只能全都恰好填满。
+vars=pos 指向下一个待放的大数，i 枚举候选桶，buckets 记录各桶已装的和，goal 限制每桶容量。
+invariant=每一步枚举所有不超过目标的容器。
+time=O(kⁿ)。最坏尝试每种入桶方式。
+space=O(n+k)。桶数组和搜索栈。
+boundary=1 至 9 个正整数，每个数不超过一万，1 ≤ k ≤ 数组长度。区分索引，不允许有空组。
+mistakes=必须在回溯时撤销本次加入的数，不能误把此前已有元素的组也当成空组。
+pitch=我优先放较大的数字，让装不下的情况尽早出现。空桶彼此等价，同一个数字在一个空桶里失败后，换个空桶并不会产生新的方案。
+template=public boolean canPartitionKSubsets(int[] nums, int k) {\n    int total = 0;\n    for (int x : nums) {\n        total += x;\n    }\n    if (total % k != 0) {\n        return false;\n    }\n    Arrays.sort(nums);\n    int[] buckets = new int[k];\n    boolean possible = allocate(nums, nums.length - 1, buckets, total / k);\n    return possible;\n}\n\nprivate boolean allocate(int[] nums, int pos, int[] buckets, int goal) {\n    if (pos < 0) {\n        return true;\n    }\n    for (int i = 0; i < buckets.length; ++i) {\n        if (buckets[i] + nums[pos] > goal) {\n            continue;\n        }\n        buckets[i] += nums[pos];\n        boolean ok = allocate(nums, pos - 1, buckets, goal);\n        if (ok) {\n            return true;\n        }\n        buckets[i] -= nums[pos];\n        if (buckets[i] == 0) {\n            break;\n        }\n    }\n    return false;\n}
+lc=698
+slug=partition-to-k-equal-sum-subsets
+difficulty=2
+case=4 3 2 3 5 2 1|4 => true
+case=1 2 3 4|3 => false
+case=1|1 => true
+case=2 2 2 2 3 4 5|4 => false
+case=3 3 3|3 => true
+case=1 1 2 2 3 3|3 => true
+run=int[] nums = in.ints(); int k = in.num(); in.check(1 <= nums.length && nums.length <= 9, "nums 长度应在 1 到 9 之间。"); for (int item : nums) {     in.check(1 <= item && item <= 10000, "nums 每个值应在 1 至 10000 之间。"); } in.check(1 <= k && k <= nums.length, "子集个数应介于 1 与元素总数之间。"); return s.canPartitionKSubsets(nums, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canPartitionKSubsets(int[] nums, int k) { // 大数优先的桶分配回溯。排序后从最大的数开始放，维护每组当前的和。如果某个空组放入后不能完成，就跳过其余空组。
+        //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "大数优先的桶分配回溯。排序后从最大的数开始放，维护每组当前的和。如果某个空组放入后不能完成，就跳过其余空组。"); }
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> if (__view.branchEvent()) { __view.begin("total").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total)); }
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x)); }
+            total += x; // 把本轮的 x 累加到 total，保留之前的贡献。
+            //> if (__view.branchEvent()) { __view.begin("total").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).scalar("x", x).show().quiz("这一步 total 的值是多少？", total, "把本轮的 x 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 x 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total)); }
+        }
+        //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", total % k != 0, "若 total mod k 不等于 0，则返回假。").step(COMPARE, "若 total mod k 不等于 0，则返回假。" + "  " + "条件 = " + TraceBuilder.print(total % k != 0)); }
+        if (total % k != 0) { // 若 total mod k 不等于 0，则返回假。
+            //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).show().step(RETURN_FUNCTION, "total mod k 不等于 0，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote());
+            return false; // total mod k 不等于 0，直接返回假，不再执行后面的步骤。
+        }
+        Arrays.sort(nums); // 将 nums 排序，使后续步骤可以按序处理。
+        //> if (__view.branchEvent()) { __view.begin("nums").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).show().step(WRITE, "将 nums 排序，使后续步骤可以按序处理。"); }
+        int[] buckets = new int[k]; // 为 buckets 分配 k 个位置，初值均为 0。
+        //> if (__view.branchEvent()) { __view.begin("buckets").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).lane("buckets", ARRAY, buckets).show().step(UPDATE_VARIABLE, "为 buckets 分配 k 个位置，初值均为 0。"); }
+        boolean possible = allocate(nums, nums.length - 1, buckets, total / k); // 调用 allocate，把本次返回值存到 possible，供后面的步骤使用。
+        //> if (__view.branchEvent()) { __view.begin("possible").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).lane("buckets", ARRAY, buckets).scalar("possible", possible).show().step(UPDATE_VARIABLE, "调用 allocate，把本次返回值存到 possible，供后面的步骤使用。" + "  " + "possible = " + TraceBuilder.print(possible)); }
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).lane("buckets", ARRAY, buckets).scalar("possible", possible).show().step(RETURN_FUNCTION, "本次调用的结果是 possible，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(possible) + __view.branchNote());
+        return possible; // 本次调用的结果是 possible，将它交给调用方。
+    }
+
+    private boolean allocate(int[] nums, int pos, int[] buckets, int goal) { // 调用 allocate，这一层使用独立的参数 nums, pos, buckets, goal。
+        //< if (__view.branchStart()) { t.tree().enter("allocate", String.valueOf(pos) + ", " + String.valueOf(goal)); __view.begin("").lane("nums", ARRAY, nums, "pos", pos).scalar("pos", pos).lane("buckets", ARRAY, buckets).scalar("goal", goal).show().step(ENTER_FUNCTION, "处理 allocate 对应的子问题。"); } if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "pos", pos).scalar("pos", pos).lane("buckets", ARRAY, buckets).scalar("goal", goal).show().quiz("当前条件成立吗？（是/否）", pos < 0, "若 pos < 0，则返回真。").step(COMPARE, "若 pos < 0，则返回真。" + "  " + "条件 = " + TraceBuilder.print(pos < 0)); }
+        if (pos < 0) { // 若 pos < 0，则返回真。
+            //< if (__view.branchEnd()) { __view.begin("").lane("nums", ARRAY, nums, "pos", pos).scalar("pos", pos).lane("buckets", ARRAY, buckets).scalar("goal", goal).show().leave(true).step(RETURN_FUNCTION, "pos < 0，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true) + __view.branchNote()); }
+            return true; // pos < 0，直接返回真，不再执行后面的步骤。
+        }
+        for (int i = 0; i < buckets.length; ++i) { // 让 i 从 0 开始，按顺序访问 buckets 的每个位置。
+        //> if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "pos", pos, "i", i).scalar("pos", pos).lane("buckets", ARRAY, buckets).scalar("goal", goal).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 buckets 的每个位置。" + "  " + "i = " + TraceBuilder.print(i)); }
+            //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "pos", pos, "i", i).scalar("pos", pos).lane("buckets", ARRAY, buckets, "i", i).scalar("goal", goal).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", buckets[i] + nums[pos] > goal, "若 buckets[i]+nums[pos] > goal，则跳过本轮剩余操作。").step(COMPARE, "若 buckets[i]+nums[pos] > goal，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(buckets[i] + nums[pos] > goal)); }
+            if (buckets[i] + nums[pos] > goal) { // 若 buckets[i]+nums[pos] > goal，则跳过本轮剩余操作。
+                //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "pos", pos, "i", i).scalar("pos", pos).lane("buckets", ARRAY, buckets).scalar("goal", goal).scalar("i", i).show().step(PRUNE, "buckets[i]+nums[pos] > goal，从下一轮继续，不处理本轮余下的语句。"); }
+                continue; // buckets[i]+nums[pos] > goal，从下一轮继续，不处理本轮余下的语句。
+            }
+            buckets[i] += nums[pos]; // 把 nums[pos] 加到 buckets[i] 上。
+            //> if (__view.branchEvent()) { __view.begin("buckets").lane("nums", ARRAY, nums, "pos", pos, "i", i).scalar("pos", pos).lane("buckets", ARRAY, buckets, "i", i).scalar("goal", goal).scalar("i", i).show().quiz("这一步 buckets[i] 会变成多少？", buckets[i], "把 nums[pos] 加到 buckets[i] 上。").step(WRITE, "把 nums[pos] 加到 buckets[i] 上。" + "  " + "buckets[i] = " + TraceBuilder.print(buckets[i])); }
+            boolean ok = allocate(nums, pos - 1, buckets, goal); // 调用 allocate，把本次返回值存到 ok，供后面的步骤使用。
+            //> if (__view.branchEvent()) { __view.begin("ok").lane("nums", ARRAY, nums, "pos", pos, "i", i).scalar("pos", pos).lane("buckets", ARRAY, buckets).scalar("goal", goal).scalar("i", i).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 allocate，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok)); }
+            //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "pos", pos, "i", i).scalar("pos", pos).lane("buckets", ARRAY, buckets).scalar("goal", goal).scalar("i", i).scalar("ok", ok).show().quiz("当前条件成立吗？（是/否）", ok, "若 ok 为真，则返回真。").step(COMPARE, "若 ok 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(ok)); }
+            if (ok) { // 若 ok 为真，则返回真。
+                //< if (__view.branchEnd()) { __view.begin("").lane("nums", ARRAY, nums, "pos", pos, "i", i).scalar("pos", pos).lane("buckets", ARRAY, buckets).scalar("goal", goal).scalar("i", i).scalar("ok", ok).show().leave(true).step(RETURN_FUNCTION, "ok 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true) + __view.branchNote()); }
+                return true; // ok 为真，直接返回真，不再执行后面的步骤。
+            }
+            buckets[i] -= nums[pos]; // 从 buckets[i] 中减去 nums[pos]。
+            //> if (__view.branchEvent()) { __view.begin("buckets").lane("nums", ARRAY, nums, "pos", pos, "i", i).scalar("pos", pos).lane("buckets", ARRAY, buckets, "i", i).scalar("goal", goal).scalar("i", i).scalar("ok", ok).show().quiz("这一步 buckets[i] 会变成多少？", buckets[i], "从 buckets[i] 中减去 nums[pos]。").step(WRITE, "从 buckets[i] 中减去 nums[pos]。" + "  " + "buckets[i] = " + TraceBuilder.print(buckets[i])); }
+            //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "pos", pos, "i", i).scalar("pos", pos).lane("buckets", ARRAY, buckets, "i", i).scalar("goal", goal).scalar("i", i).scalar("ok", ok).show().quiz("当前条件成立吗？（是/否）", buckets[i] == 0, "若 buckets[i] 等于 0，则结束当前循环。").step(COMPARE, "若 buckets[i] 等于 0，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(buckets[i] == 0)); }
+            if (buckets[i] == 0) { // 若 buckets[i] 等于 0，则结束当前循环。
+                //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "pos", pos, "i", i).scalar("pos", pos).lane("buckets", ARRAY, buckets).scalar("goal", goal).scalar("i", i).scalar("ok", ok).show().step(PRUNE, "未用的空桶彼此等价。"); }
+                break; // 未用的空桶彼此等价。
+            }
+        }
+        //< if (__view.branchEnd()) { __view.begin("").lane("nums", ARRAY, nums, "pos", pos).scalar("pos", pos).lane("buckets", ARRAY, buckets).scalar("goal", goal).show().leave(false).step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote()); }
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

@@ -1,0 +1,67 @@
+name=给单链表加一 · 定位最后一个非九节点
+topics=链表
+scene=在连续几位 9 前找到最后一个更小的数字，再试一次所有节点都是 9 的输入。
+format=输入一行从最高位到最低位的数字，空格分隔。返回加一后的数字链表，必要时增加新的最高位。
+pre=例如 1299 加一后得到 1300。右边连续的 9 都变为零，最靠右的非九数字增加一，全为九时要增加头节点。
+idea=在头部增加零哨兵，从左向右记住最后一个值不是九的节点。给这个节点加一，然后把其右边所有节点置零。如果进位落在哨兵上，就直接把它作为新头。
+proof=最后一个非九节点之后全是九。加一使这些位依次变成零并向前进位，直到这个可承接进位的节点。更高位保持原值。
+vars=dummy 预留最高位，last 记下最靠右的非九节点，cur 在它加一之后把后续连续的九写成零。
+invariant=最后一个非九节点之后全是九。
+time=O(n)。顺序寻找进位点并清零后缀。
+space=O(1)。一个哨兵和常量指针。
+boundary=节点数 1 至 48，每个值是零至九之间的数字。除单独的零外不能有前导零，可能需要在头部进一位。
+mistakes=全部为九的链表没有普通的非九节点，必须给哨兵留作进位位置。末位不为九时不应修改之前的节点。
+pitch=加一只会影响尾部连续的 9 和它们之前的一位。我提前保存这个进位落点，用头部的零节点统一处理需要多出一位的情况。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode plusOne(ListNode head) {\n    ListNode dummy = new ListNode(0);\n    dummy.next = head;\n    ListNode last = dummy;\n    ListNode cur = head;\n    while (cur != null) {\n        if (cur.val != 9) {\n            last = cur;\n        }\n        cur = cur.next;\n    }\n    last.val = last.val + 1;\n    cur = last.next;\n    while (cur != null) {\n        cur.val = 0;\n        cur = cur.next;\n    }\n    return dummy.val == 1 ? dummy : head;\n}
+lc=369
+slug=plus-one-linked-list
+difficulty=2
+case=1 2 9 => [1, 3, 0]
+case=9 9 9 => [1, 0, 0, 0]
+case=0 => [1]
+case=1 2 3 => [1, 2, 4]
+case=9 8 9 9 => [9, 9, 0, 0]
+case=9 => [1, 0]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } in.check(head != null && (head.val != 0 || head.next == null), "需要非空链表且无多余前导零。"); Solution.ListNode currentIn = head; int sizeIn = 0; while (currentIn != null) {     sizeIn += 1;     in.check(sizeIn <= 48 && (0 <= currentIn.val && currentIn.val <= 9), "至多 48 个节点，节点值在 0 至 9 之间。");     currentIn = currentIn.next; } var nodeOut = s.plusOne(head); List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode plusOne(ListNode head) { // 定位最后一个非九节点。在头部增加零哨兵，从左向右记住最后一个值不是九的节点。给这个节点加一，然后把其右边所有节点置零。如果进位落在哨兵上，就直接把它作为新头。
+        //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "定位最后一个非九节点。在头部增加零哨兵，从左向右记住最后一个值不是九的节点。给这个节点加一，然后把其右边所有节点置零。如果进位落在哨兵上，就直接把它作为新头。");
+        ListNode dummy = new ListNode(0); // 新建一个节点，用 0 初始化它的值，由 dummy 保存引用。
+        //> __view.begin("dummy").node("head", head).node("dummy", dummy).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "新建一个节点，用 0 初始化它的值，由 dummy 保存引用。" + "  " + "dummy = " + TraceBuilder.print(dummy));
+        dummy.next = head; // 将 dummy 的后继指向 head。
+        //> __view.begin("dummy").node("head", head).node("dummy", dummy).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 dummy 的后继指向 head。");
+        ListNode last = dummy; // 将 dummy 存入 last。
+        //> __view.begin("last").node("head", head).node("dummy", dummy).node("last", last).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 dummy 存入 last。" + "  " + "last = " + TraceBuilder.print(last));
+        ListNode cur = head; // 将 head 存入 cur。
+        //> __view.begin("cur").node("head", head).node("dummy", dummy).node("last", last).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 head 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).node("dummy", dummy).node("last", last).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").node("head", head).node("dummy", dummy).node("last", last).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前条件成立吗？（是/否）", cur.val != 9, "发现不等于 9 的一位时，用 last 记住这个节点。").step(COMPARE, "发现不等于 9 的一位时，用 last 记住这个节点。" + "  " + "条件 = " + TraceBuilder.print(cur.val != 9));
+            if (cur.val != 9) { // 发现不等于 9 的一位时，用 last 记住这个节点。
+                last = cur; // 将 cur 存入 last。
+                //> __view.begin("last").node("head", head).node("dummy", dummy).node("last", last).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 cur 存入 last。" + "  " + "last = " + TraceBuilder.print(last));
+            }
+            cur = cur.next; // 沿 next 连接移动，让 cur 指向原位置的后继节点。
+            //> __view.begin("cur").node("head", head).node("dummy", dummy).node("last", last).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 cur 指向原位置的后继节点。" + "  " + "cur = " + TraceBuilder.print(cur));
+        }
+        last.val = last.val + 1; // 将最后一个非 9 节点 last 的值加一。
+        //> __view.begin("last").node("head", head).node("dummy", dummy).node("last", last).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "将最后一个非 9 节点 last 的值加一。");
+        cur = last.next; // 用 cur 保存 last 的后继节点引用。
+        //> __view.begin("cur").node("head", head).node("dummy", dummy).node("last", last).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "用 cur 保存 last 的后继节点引用。" + "  " + "cur = " + TraceBuilder.print(cur));
+        while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).node("dummy", dummy).node("last", last).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+            cur.val = 0; // 把 0 写入节点 cur 的值域。
+            //> __view.begin("cur").node("head", head).node("dummy", dummy).node("last", last).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "把 0 写入节点 cur 的值域。");
+            cur = cur.next; // 沿 next 连接移动，让 cur 指向原位置的后继节点。
+            //> __view.begin("cur").node("head", head).node("dummy", dummy).node("last", last).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 cur 指向原位置的后继节点。" + "  " + "cur = " + TraceBuilder.print(cur));
+        }
+        //< __view.begin("").node("head", head).node("dummy", dummy).node("last", last).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "若首位产生进位 1，返回 dummy，否则沿用原来的 head。" + "  " + "返回值 = " + TraceBuilder.print(dummy.val == 1 ? dummy : head));
+        return dummy.val == 1 ? dummy : head; // 若首位产生进位 1，返回 dummy，否则沿用原来的 head。
+    }

@@ -1,0 +1,155 @@
+name=解数独 · 候选表传播与单值优先
+topics=递归与回溯
+scene=填入一个唯一候选值，跟踪哪些邻格因此也只剩一个候选，哪些不受影响。
+format=一行输入九个用空格隔开的九字符行，用点号代表空格。输出完整的九行列表，若不存在合法完成方式则输出 []。
+pre=某个格子只剩一个合法数字时，可以先填它。填完后要从同一行、列和宫内其他格子的候选集里删去这个数字。
+idea=给每个格子保存可填数字的集合。优先处理只剩一个数字的格子。每次落子都从同行、同列、同宫的其他候选中删除该数字，再处理下一格。
+proof=候选表始终只排除已经冲突的数字，一个格子若只有一个候选就别无选择。每次试探都复制候选表，返回时父层仍保留原来的选择。
+vars=options 存放各空格的候选，chosen 选出本轮要填的格，following 保存据此排除同区冲突后的候选。
+invariant=候选表始终只排除已经冲突的数字，一个格子若只有一个候选就别无选择。
+time=最坏 O(E·9ᴱ)，每次填入时传播约束。
+space=O(81·E)。每层保留一份候选表。
+boundary=固定 9×9，初始数字不能冲突。标准题只有一个解，多解输入展示首先找到的一解。超过 16000 个细节步骤的重复搜索会折叠，保留返回及最终盘面。
+mistakes=初始空格没有候选时要报告失败。候选表使用副本不会自动复原共享盘面，失败分支仍要擦除所填数字。
+pitch=我为每个空格保留候选集合。落子后只影响同行、同列和同宫，先把能确定的格子逐个传播，剩下的分支再尝试搜索。
+template=public List<String> solveSudoku(char[][] board) {\n    int[] rows = new int[9];\n    int[] cols = new int[9];\n    int[] boxes = new int[9];\n    List<Integer> cells = new ArrayList<>();\n    for (int r = 0; r < 9; ++r) {\n        for (int c = 0; c < 9; ++c) {\n            if (board[r][c] == '.') {\n                cells.add(9 * r + c);\n                continue;\n            }\n            int group = r / 3 * 3 + c / 3;\n            int bit = 1 << (board[r][c] - '0') - 1;\n            rows[r] |= bit;\n            cols[c] |= bit;\n            boxes[group] |= bit;\n        }\n    }\n    int[] options = new int[81];\n    for (int cell : cells) {\n        int r = cell / 9;\n        int c = cell % 9;\n        options[cell] = 511 & ~((rows[r] | cols[c]) | boxes[r / 3 * 3 + c / 3]);\n    }\n    boolean solved = propagate(board, cells, options);\n    List<String> ans = new ArrayList<>();\n    if (solved) {\n        for (char[] row : board) {\n            ans.add(new String(row));\n        }\n    }\n    return ans;\n}\n\nprivate boolean propagate(char[][] board, List<Integer> cells, int[] options) {\n    int chosen = -1;\n    for (int cell : cells) {\n        if (board[cell / 9][cell % 9] != '.') {\n            continue;\n        }\n        if (options[cell] == 0) {\n            return false;\n        }\n        chosen = cell;\n        if ((options[cell] & options[cell] - 1) == 0) {\n            break;\n        }\n    }\n    if (chosen < 0) {\n        return true;\n    }\n    int r = chosen / 9;\n    int c = chosen % 9;\n    int boxStart = r / 3 * 27 + c / 3 * 3;\n    int choices = options[chosen];\n    while (choices > 0) {\n        int bit = choices & -choices;\n        choices -= bit;\n        board[r][c] = (char) (49 + Integer.bitCount(bit - 1));\n        int[] following = options.clone();\n        for (int i = 0; i < 9; ++i) {\n            following[r * 9 + i] &= ~bit;\n            following[i * 9 + c] &= ~bit;\n            following[boxStart + i / 3 * 9 + i % 3] &= ~bit;\n        }\n        boolean solved = propagate(board, cells, following);\n        if (solved) {\n            return true;\n        }\n        board[r][c] = '.';\n    }\n    return false;\n}
+lc=37
+slug=sudoku-solver
+difficulty=3
+case=53.67891. 672.95348 19834.567 859761423 426853791 713924856 961537284 287419635 345286179 => [534678912, 672195348, 198342567, 859761423, 426853791, 713924856, 961537284, 287419635, 345286179]
+case=53..7.... 6..195... .98....6. 8...6...3 4..8.3..1 7...2...6 .6....28. ...419..5 ....8..79 => [534678912, 672195348, 198342567, 859761423, 426853791, 713924856, 961537284, 287419635, 345286179]
+case=.3.6.8.1. 672195348 1.8.4.5.7 859761423 .2.8.3.9. 713924856 9.1.3.2.4 287419635 .4.2.6.7. => [534678912, 672195348, 198342567, 859761423, 426853791, 713924856, 961537284, 287419635, 345286179]
+case=534678912 672195348 198342567 859761423 426853791 713924856 961537284 287419635 345286179 => [534678912, 672195348, 198342567, 859761423, 426853791, 713924856, 961537284, 287419635, 345286179]
+case=531.7.... 6..195... .98....6. 8...6...3 4..8.3..1 7...2...6 .6....28. ...419..5 ....8..79 => []
+run=char[][] board = in.chars(); in.check(board.length == 9 && board[0].length == 9, "需要九个长度为 9 的字符串。"); int[] rowsIn = new int[9]; int[] colsIn = new int[9]; int[] boxesIn = new int[9]; for (int r = 0; r < 9; ++r) {     for (int c = 0; c < 9; ++c) {         char ch = board[r][c];         if (ch == '.') {             continue;         }         in.check('1' <= ch && ch <= '9', "盘面只允许 1 至 9 和点号。");         int groupIn = r / 3 * 3 + c / 3;         int mark = 1 << (ch - '0');         in.check((((rowsIn[r] | colsIn[c]) | boxesIn[groupIn]) & mark) == 0, "初始行、列或宫内已有重复数字。");         rowsIn[r] |= mark;         colsIn[c] |= mark;         boxesIn[groupIn] |= mark;     } } return s.solveSudoku(board);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> solveSudoku(char[][] board) { // 候选表传播与单值优先。给每个格子保存可填数字的集合。优先处理只剩一个数字的格子。每次落子都从同行、同列、同宫的其他候选中删除该数字，再处理下一格。
+        //< if (__view.branchEvent()) { __view.begin("").grid("board", board).show().quiz("开始时 board 有多少行？", board.length, "先从输入确认 board 的范围，首个下标为 0。").step(START, "候选表传播与单值优先。给每个格子保存可填数字的集合。优先处理只剩一个数字的格子。每次落子都从同行、同列、同宫的其他候选中删除该数字，再处理下一格。"); }
+        int[] rows = new int[9]; // 为 rows 分配 9 个位置，初值均为 0。
+        //> if (__view.branchEvent()) { __view.begin("rows").grid("board", board).lane("rows", ARRAY, rows).show().step(UPDATE_VARIABLE, "为 rows 分配 9 个位置，初值均为 0。"); }
+        int[] cols = new int[9]; // 为 cols 分配 9 个位置，初值均为 0。
+        //> if (__view.branchEvent()) { __view.begin("cols").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).show().step(UPDATE_VARIABLE, "为 cols 分配 9 个位置，初值均为 0。"); }
+        int[] boxes = new int[9]; // 为 boxes 分配 9 个位置，初值均为 0。
+        //> if (__view.branchEvent()) { __view.begin("boxes").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).show().step(UPDATE_VARIABLE, "为 boxes 分配 9 个位置，初值均为 0。"); }
+        List<Integer> cells = new ArrayList<>(); // 建立空的 cells，按加入顺序保存元素。
+        //> if (__view.branchEvent()) { __view.begin("cells").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).show().step(UPDATE_VARIABLE, "建立空的 cells，按加入顺序保存元素。"); }
+        for (int r = 0; r < 9; ++r) { // r 从 0 开始逐一递增，取值范围是 [0, 9)。
+        //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).scalar("r", r).show().step(READ, "r 从 0 开始逐一递增，取值范围是 [0, 9)。" + "  " + "r = " + TraceBuilder.print(r)); }
+            for (int c = 0; c < 9; ++c) { // c 从 0 开始逐一递增，取值范围是 [0, 9)。
+            //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).scalar("r", r).scalar("c", c).show().step(READ, "c 从 0 开始逐一递增，取值范围是 [0, 9)。" + "  " + "c = " + TraceBuilder.print(c)); }
+                //< if (__view.branchEvent()) { __view.begin("").grid("board", board, r, c).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", board[r][c] == '.', "若 board[r][c] 等于 “.”，则把 9×r+c 加入 cells。").step(COMPARE, "若 board[r][c] 等于 “.”，则把 9×r+c 加入 cells。" + "  " + "条件 = " + TraceBuilder.print(board[r][c] == '.')); }
+                if (board[r][c] == '.') { // 若 board[r][c] 等于 “.”，则把 9×r+c 加入 cells。
+                    cells.add(9 * r + c); // 把 9×r+c 追加到 cells 的末尾。
+                    //> if (__view.branchEvent()) { __view.begin("cells").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).scalar("r", r).scalar("c", c).show().step(WRITE, "把 9×r+c 追加到 cells 的末尾。"); }
+                    //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).scalar("r", r).scalar("c", c).show().step(PRUNE, "跳过当前候选，转入下一轮检查。"); }
+                    continue; // 跳过当前候选，转入下一轮检查。
+                }
+                int group = r / 3 * 3 + c / 3; // 用 r 整除 3×3+c 整除 3 计算新的 group。
+                //> if (__view.branchEvent()) { __view.begin("group").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).scalar("r", r).scalar("c", c).scalar("group", group).show().quiz("这一步 group 的值是多少？", group, "用 r 整除 3×3+c 整除 3 计算新的 group。").step(UPDATE_VARIABLE, "用 r 整除 3×3+c 整除 3 计算新的 group。" + "  " + "group = " + TraceBuilder.print(group)); }
+                int bit = 1 << (board[r][c] - '0') - 1; // 将 1 左移 board[r][c] 的数值-1 位，得到只有这一位为 1 的掩码 bit。
+                //> if (__view.branchEvent()) { __view.begin("bit").grid("board", board, r, c).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).scalar("r", r).scalar("c", c).scalar("group", group).scalar("bit", bit).show().quiz("这一步 bit 的值是多少？", bit, "将 1 左移 board[r][c] 的数值-1 位，得到只有这一位为 1 的掩码 bit。").step(UPDATE_VARIABLE, "将 1 左移 board[r][c] 的数值-1 位，得到只有这一位为 1 的掩码 bit。" + "  " + "bit = " + TraceBuilder.print(bit)); }
+                rows[r] |= bit; // 用按位或把 bit 的置位合并进 rows[r]。
+                //> if (__view.branchEvent()) { __view.begin("rows").grid("board", board).lane("rows", ARRAY, rows, "r", r).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).scalar("r", r).scalar("c", c).scalar("group", group).scalar("bit", bit).show().quiz("这一步 rows[r] 会变成多少？", rows[r], "用按位或把 bit 的置位合并进 rows[r]。").step(WRITE, "用按位或把 bit 的置位合并进 rows[r]。" + "  " + "rows[r] = " + TraceBuilder.print(rows[r])); }
+                cols[c] |= bit; // 用按位或把 bit 的置位合并进 cols[c]。
+                //> if (__view.branchEvent()) { __view.begin("cols").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols, "c", c).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).scalar("r", r).scalar("c", c).scalar("group", group).scalar("bit", bit).show().quiz("这一步 cols[c] 会变成多少？", cols[c], "用按位或把 bit 的置位合并进 cols[c]。").step(WRITE, "用按位或把 bit 的置位合并进 cols[c]。" + "  " + "cols[c] = " + TraceBuilder.print(cols[c])); }
+                boxes[group] |= bit; // 用按位或把 bit 的置位合并进 boxes[group]。
+                //> if (__view.branchEvent()) { __view.begin("boxes").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes, "group", group).lane("cells", ARRAY, cells).scalar("r", r).scalar("c", c).scalar("group", group).scalar("bit", bit).show().quiz("这一步 boxes[group] 会变成多少？", boxes[group], "用按位或把 bit 的置位合并进 boxes[group]。").step(WRITE, "用按位或把 bit 的置位合并进 boxes[group]。" + "  " + "boxes[group] = " + TraceBuilder.print(boxes[group])); }
+            }
+        }
+        int[] options = new int[81]; // 为 options 分配 81 个位置，初值均为 0。
+        //> if (__view.branchEvent()) { __view.begin("options").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).lane("options", ARRAY, options).show().step(UPDATE_VARIABLE, "为 options 分配 81 个位置，初值均为 0。"); }
+        for (int cell : cells) { // 依次读取 cells 中的元素，当前元素记为 cell。
+        //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("cell", cell).show().step(READ, "依次读取 cells 中的元素，当前元素记为 cell。" + "  " + "cell = " + TraceBuilder.print(cell)); }
+            int r = cell / 9; // 将 cell 除以 9 的整数商存入 r。
+            //> if (__view.branchEvent()) { __view.begin("r").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("cell", cell).scalar("r", r).show().quiz("这一步 r 的值是多少？", r, "将 cell 除以 9 的整数商存入 r。").step(UPDATE_VARIABLE, "将 cell 除以 9 的整数商存入 r。" + "  " + "r = " + TraceBuilder.print(r)); }
+            int c = cell % 9; // 求 cell 除以 9 的余数，存入 c。
+            //> if (__view.branchEvent()) { __view.begin("c").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("cell", cell).scalar("r", r).scalar("c", c).show().quiz("这一步 c 的值是多少？", c, "求 cell 除以 9 的余数，存入 c。").step(UPDATE_VARIABLE, "求 cell 除以 9 的余数，存入 c。" + "  " + "c = " + TraceBuilder.print(c)); }
+            options[cell] = 511 & ~((rows[r] | cols[c]) | boxes[r / 3 * 3 + c / 3]); // 把计算结果写入 options 的对应位置。
+            //> if (__view.branchEvent()) { __view.begin("options").grid("board", board).lane("rows", ARRAY, rows, "r", r).lane("cols", ARRAY, cols, "c", c).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).lane("options", ARRAY, options, "cell", cell).scalar("cell", cell).scalar("r", r).scalar("c", c).show().quiz("这一步 options[cell] 会变成多少？", options[cell], "把计算结果写入 options 的对应位置。").step(WRITE, "把计算结果写入 options 的对应位置。" + "  " + "options[cell] = " + TraceBuilder.print(options[cell])); }
+        }
+        boolean solved = propagate(board, cells, options); // 调用 propagate，把本次返回值存到 solved，供后面的步骤使用。
+        //> if (__view.branchEvent()) { __view.begin("solved").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("solved", solved).show().step(UPDATE_VARIABLE, "调用 propagate，把本次返回值存到 solved，供后面的步骤使用。" + "  " + "solved = " + TraceBuilder.print(solved)); }
+        List<String> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> if (__view.branchEvent()) { __view.begin("ans").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("solved", solved).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。"); }
+        //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("solved", solved).lane("ans", RESULT, ans).show().quiz("当前条件成立吗？（是/否）", solved, "判断 solved 为真是否成立，决定是否进入这个分支。").step(COMPARE, "判断 solved 为真是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(solved)); }
+        if (solved) { // 判断 solved 为真是否成立，决定是否进入这个分支。
+            for (char[] row : board) { // 依次读取 board 中的元素，当前元素记为 row。
+            //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("solved", solved).lane("ans", RESULT, ans).lane("row", ARRAY, row).show().step(READ, "依次读取 board 中的元素，当前元素记为 row。"); }
+                ans.add(new String(row)); // 将 row 拼接成的字符串追加到结果 ans 的末尾。
+                //> if (__view.branchEvent()) { __view.begin("ans").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("solved", solved).lane("ans", RESULT, ans).lane("row", ARRAY, row).show().step(WRITE, "将 row 拼接成的字符串追加到结果 ans 的末尾。"); }
+            }
+        }
+        //< __view.begin("").grid("board", board).lane("rows", ARRAY, rows).lane("cols", ARRAY, cols).lane("boxes", ARRAY, boxes).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("solved", solved).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。" + __view.branchNote());
+        return ans; // 返回已经收集好的 ans。
+    }
+
+    private boolean propagate(char[][] board, List<Integer> cells, int[] options) { // 调用 propagate，这一层使用独立的参数 board, cells, options。
+        //< if (__view.branchStart()) { t.tree().enter("propagate", "propagate"); __view.begin("").grid("board", board).lane("cells", ARRAY, cells).lane("options", ARRAY, options).show().step(ENTER_FUNCTION, "处理 propagate 对应的子问题。"); }
+        int chosen = -1; // 令 chosen 取值 -1。
+        //> if (__view.branchEvent()) { __view.begin("chosen").grid("board", board).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("chosen", chosen).show().quiz("这一步 chosen 的值是多少？", chosen, "令 chosen 取值 -1。").step(UPDATE_VARIABLE, "令 chosen 取值 -1。" + "  " + "chosen = " + TraceBuilder.print(chosen)); }
+        for (int cell : cells) { // 依次读取 cells 中的元素，当前元素记为 cell。
+        //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("cell", cell).show().step(READ, "依次读取 cells 中的元素，当前元素记为 cell。" + "  " + "cell = " + TraceBuilder.print(cell)); }
+            //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("cell", cell).show().quiz("当前条件成立吗？（是/否）", board[cell / 9][cell % 9] != '.', "若 board[cell 整除 9][cell mod 9] 不等于 “.”，则跳过本轮剩余操作。").step(COMPARE, "若 board[cell 整除 9][cell mod 9] 不等于 “.”，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(board[cell / 9][cell % 9] != '.')); }
+            if (board[cell / 9][cell % 9] != '.') { // 若 board[cell 整除 9][cell mod 9] 不等于 “.”，则跳过本轮剩余操作。
+                //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("cell", cell).show().step(PRUNE, "board[cell 整除 9][cell mod 9] 不等于 “.”，从下一轮继续，不处理本轮余下的语句。"); }
+                continue; // board[cell 整除 9][cell mod 9] 不等于 “.”，从下一轮继续，不处理本轮余下的语句。
+            }
+            //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("cells", ARRAY, cells).lane("options", ARRAY, options, "cell", cell).scalar("chosen", chosen).scalar("cell", cell).show().quiz("当前条件成立吗？（是/否）", options[cell] == 0, "若 options[cell] 等于 0，则返回假。").step(COMPARE, "若 options[cell] 等于 0，则返回假。" + "  " + "条件 = " + TraceBuilder.print(options[cell] == 0)); }
+            if (options[cell] == 0) { // 若 options[cell] 等于 0，则返回假。
+                //< if (__view.branchEnd()) { __view.begin("").grid("board", board).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("cell", cell).show().leave(false).step(RETURN_FUNCTION, "options[cell] 等于 0，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote()); }
+                return false; // options[cell] 等于 0，直接返回假，不再执行后面的步骤。
+            }
+            chosen = cell; // 将 cell 存入 chosen。
+            //> if (__view.branchEvent()) { __view.begin("chosen").grid("board", board).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("cell", cell).show().quiz("这一步 chosen 的值是多少？", chosen, "将 cell 存入 chosen。").step(UPDATE_VARIABLE, "将 cell 存入 chosen。" + "  " + "chosen = " + TraceBuilder.print(chosen)); }
+            //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("cells", ARRAY, cells).lane("options", ARRAY, options, "cell", cell).scalar("chosen", chosen).scalar("cell", cell).show().quiz("当前条件成立吗？（是/否）", (options[cell] & options[cell] - 1) == 0, "若 options[cell] & options[cell]-1 等于 0，则结束当前循环。").step(COMPARE, "若 options[cell] & options[cell]-1 等于 0，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print((options[cell] & options[cell] - 1) == 0)); }
+            if ((options[cell] & options[cell] - 1) == 0) { // 若 options[cell] & options[cell]-1 等于 0，则结束当前循环。
+                //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("cell", cell).show().step(PRUNE, "options[cell] & options[cell]-1 等于 0，结束最内层循环。"); }
+                break; // options[cell] & options[cell]-1 等于 0，结束最内层循环。
+            }
+        }
+        //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("chosen", chosen).show().quiz("当前条件成立吗？（是/否）", chosen < 0, "若 chosen < 0，则返回真。").step(COMPARE, "若 chosen < 0，则返回真。" + "  " + "条件 = " + TraceBuilder.print(chosen < 0)); }
+        if (chosen < 0) { // 若 chosen < 0，则返回真。
+            //< if (__view.branchEnd()) { __view.begin("").grid("board", board).lane("cells", ARRAY, cells).lane("options", ARRAY, options).scalar("chosen", chosen).show().leave(true).step(RETURN_FUNCTION, "chosen < 0，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true) + __view.branchNote()); }
+            return true; // chosen < 0，直接返回真，不再执行后面的步骤。
+        }
+        int r = chosen / 9; // 将 chosen 除以 9 的整数商存入 r。
+        //> if (__view.branchEvent()) { __view.begin("r").grid("board", board).lane("cells", ARRAY, cells, "r", r).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).show().quiz("这一步 r 的值是多少？", r, "将 chosen 除以 9 的整数商存入 r。").step(UPDATE_VARIABLE, "将 chosen 除以 9 的整数商存入 r。" + "  " + "r = " + TraceBuilder.print(r)); }
+        int c = chosen % 9; // 求 chosen 除以 9 的余数，存入 c。
+        //> if (__view.branchEvent()) { __view.begin("c").grid("board", board).lane("cells", ARRAY, cells, "r", r).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).show().quiz("这一步 c 的值是多少？", c, "求 chosen 除以 9 的余数，存入 c。").step(UPDATE_VARIABLE, "求 chosen 除以 9 的余数，存入 c。" + "  " + "c = " + TraceBuilder.print(c)); }
+        int boxStart = r / 3 * 27 + c / 3 * 3; // 用 r 整除 3×27+c 整除 3×3 计算新的 boxStart。
+        //> if (__view.branchEvent()) { __view.begin("boxStart").grid("board", board).lane("cells", ARRAY, cells, "r", r).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).show().quiz("这一步 boxStart 的值是多少？", boxStart, "用 r 整除 3×27+c 整除 3×3 计算新的 boxStart。").step(UPDATE_VARIABLE, "用 r 整除 3×27+c 整除 3×3 计算新的 boxStart。" + "  " + "boxStart = " + TraceBuilder.print(boxStart)); }
+        int choices = options[chosen]; // 读取 options[chosen]，把这个位置的值保存到 choices。
+        //> if (__view.branchEvent()) { __view.begin("choices").grid("board", board).lane("cells", ARRAY, cells, "r", r).lane("options", ARRAY, options, "chosen", chosen).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).scalar("choices", choices).show().quiz("这一步 choices 的值是多少？", choices, "读取 options[chosen]，把这个位置的值保存到 choices。").step(UPDATE_VARIABLE, "读取 options[chosen]，把这个位置的值保存到 choices。" + "  " + "choices = " + TraceBuilder.print(choices)); }
+        while (choices > 0) { // 只要 choices > 0，就继续循环。每轮开始前重新判断。
+        //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("cells", ARRAY, cells, "r", r).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).scalar("choices", choices).show().step(ENTER_LOOP, "只要 choices > 0，就继续循环。每轮开始前重新判断。"); }
+            int bit = choices & -choices; // 对 choices 和它的相反数做按位与，取出最低的一个 1。
+            //> if (__view.branchEvent()) { __view.begin("bit").grid("board", board).lane("cells", ARRAY, cells, "r", r).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).scalar("choices", choices).scalar("bit", bit).show().quiz("这一步 bit 的值是多少？", bit, "对 choices 和它的相反数做按位与，取出最低的一个 1。").step(UPDATE_VARIABLE, "对 choices 和它的相反数做按位与，取出最低的一个 1。" + "  " + "bit = " + TraceBuilder.print(bit)); }
+            choices -= bit; // 从 choices 中减去 bit。
+            //> if (__view.branchEvent()) { __view.begin("choices").grid("board", board).lane("cells", ARRAY, cells, "r", r).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).scalar("choices", choices).scalar("bit", bit).show().quiz("这一步 choices 的值是多少？", choices, "从 choices 中减去 bit。").step(UPDATE_VARIABLE, "从 choices 中减去 bit。" + "  " + "choices = " + TraceBuilder.print(choices)); }
+            board[r][c] = (char) (49 + Integer.bitCount(bit - 1)); // 把计算结果写入 board 的对应位置。
+            //> if (__view.branchEvent()) { __view.begin("board").grid("board", board, r, c).lane("cells", ARRAY, cells, "r", r).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).scalar("choices", choices).scalar("bit", bit).show().step(WRITE, "把计算结果写入 board 的对应位置。" + "  " + "board[r][c] = " + TraceBuilder.print(board[r][c])); }
+            int[] following = options.clone(); // 准备 following，保存后续步骤需要的中间状态。
+            //> if (__view.branchEvent()) { __view.begin("following").grid("board", board).lane("cells", ARRAY, cells, "r", r).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).scalar("choices", choices).scalar("bit", bit).lane("following", ARRAY, following).show().step(UPDATE_VARIABLE, "准备 following，保存后续步骤需要的中间状态。"); }
+            for (int i = 0; i < 9; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, 9)。
+            //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("cells", ARRAY, cells, "r", r, "i", i).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).scalar("choices", choices).scalar("bit", bit).lane("following", ARRAY, following).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, 9)。" + "  " + "i = " + TraceBuilder.print(i)); }
+                following[r * 9 + i] &= ~bit; // 按位与让 following[r×9+i] 只保留与按位取反 bit 同时为 1 的位。
+                //> if (__view.branchEvent()) { __view.begin("following").grid("board", board).lane("cells", ARRAY, cells, "r", r, "i", i).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).scalar("choices", choices).scalar("bit", bit).lane("following", ARRAY, following, "r * 9 + i", r * 9 + i).scalar("i", i).show().quiz("这一步 following[r * 9 + i] 会变成多少？", following[r * 9 + i], "按位与让 following[r×9+i] 只保留与按位取反 bit 同时为 1 的位。").step(WRITE, "按位与让 following[r×9+i] 只保留与按位取反 bit 同时为 1 的位。" + "  " + "following[r * 9 + i] = " + TraceBuilder.print(following[r * 9 + i])); }
+                following[i * 9 + c] &= ~bit; // 按位与让 following[i×9+c] 只保留与按位取反 bit 同时为 1 的位。
+                //> if (__view.branchEvent()) { __view.begin("following").grid("board", board).lane("cells", ARRAY, cells, "r", r, "i", i).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).scalar("choices", choices).scalar("bit", bit).lane("following", ARRAY, following, "i * 9 + c", i * 9 + c).scalar("i", i).show().quiz("这一步 following[i * 9 + c] 会变成多少？", following[i * 9 + c], "按位与让 following[i×9+c] 只保留与按位取反 bit 同时为 1 的位。").step(WRITE, "按位与让 following[i×9+c] 只保留与按位取反 bit 同时为 1 的位。" + "  " + "following[i * 9 + c] = " + TraceBuilder.print(following[i * 9 + c])); }
+                following[boxStart + i / 3 * 9 + i % 3] &= ~bit; // 把计算结果写入 following 的对应位置。
+                //> if (__view.branchEvent()) { __view.begin("following").grid("board", board).lane("cells", ARRAY, cells, "r", r, "i", i).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).scalar("choices", choices).scalar("bit", bit).lane("following", ARRAY, following).scalar("i", i).show().step(WRITE, "把计算结果写入 following 的对应位置。"); }
+            }
+            boolean solved = propagate(board, cells, following); // 调用 propagate，把本次返回值存到 solved，供后面的步骤使用。
+            //> if (__view.branchEvent()) { __view.begin("solved").grid("board", board).lane("cells", ARRAY, cells, "r", r).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).scalar("choices", choices).scalar("bit", bit).lane("following", ARRAY, following).scalar("solved", solved).show().step(UPDATE_VARIABLE, "调用 propagate，把本次返回值存到 solved，供后面的步骤使用。" + "  " + "solved = " + TraceBuilder.print(solved)); }
+            //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("cells", ARRAY, cells, "r", r).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).scalar("choices", choices).scalar("bit", bit).lane("following", ARRAY, following).scalar("solved", solved).show().quiz("当前条件成立吗？（是/否）", solved, "若 solved 为真，则返回真。").step(COMPARE, "若 solved 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(solved)); }
+            if (solved) { // 若 solved 为真，则返回真。
+                //< if (__view.branchEnd()) { __view.begin("").grid("board", board).lane("cells", ARRAY, cells, "r", r).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).scalar("choices", choices).scalar("bit", bit).lane("following", ARRAY, following).scalar("solved", solved).show().leave(true).step(RETURN_FUNCTION, "solved 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true) + __view.branchNote()); }
+                return true; // solved 为真，直接返回真，不再执行后面的步骤。
+            }
+            board[r][c] = '.'; // 候选表会自动回到父层，盘面需主动复原。
+            //> if (__view.branchEvent()) { __view.begin("board").grid("board", board, r, c).lane("cells", ARRAY, cells, "r", r).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).scalar("choices", choices).scalar("bit", bit).lane("following", ARRAY, following).scalar("solved", solved).show().step(WRITE, "候选表会自动回到父层，盘面需主动复原。" + "  " + "board[r][c] = " + TraceBuilder.print(board[r][c])); }
+        }
+        //< if (__view.branchEnd()) { __view.begin("").grid("board", board).lane("cells", ARRAY, cells, "r", r).lane("options", ARRAY, options).scalar("chosen", chosen).scalar("r", r).scalar("c", c).scalar("boxStart", boxStart).scalar("choices", choices).show().leave(false).step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote()); }
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

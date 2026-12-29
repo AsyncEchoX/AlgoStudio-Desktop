@@ -1,0 +1,94 @@
+name=中文数字转阿拉伯数字 · 按最大单位递归分块
+topics=数学,字符串
+scene=先圈出整段中的最大单位，把左边作为倍数、右边作为余量，沿递归过程核对结果。
+format=输入一行中文数字，例如一亿零一万零一。输出十进制有符号整数，支持用两表示二。
+pre=从最大的单位开始拆分。例如一亿零三万零五可以分成亿前的一和亿后的三万零五，两边分别求值。
+idea=在当前片段找到最高的位权。左半段递归给出该位权的系数，右半段给出余数。片段只含数字和零时，直接读取最后一位。
+proof=大单位先于小单位切分，正好对应整节与低位余项的关系。向下递归时每段最大单位都下降，最终归结为单个数字或空段。
+vars=left 和 right 限定待转换范围，split 找到优先拆分的大单位位置，factor 是单位倍率，rest 表示低位部分。
+invariant=大单位先于小单位切分，正好对应整节与低位余项的关系。
+time=O(n)。固定五种单位，递归深度受单位种数限制。
+space=O(1)。单位种数决定栈深，使用下标划分输入。
+boundary=输入采用规范的带单位中文整数读法，最长 36 字，节内单位降序，每个大单位最多一次，绝对值不超过 999999999999。
+mistakes=出现“十”且左边没有有效数字时系数为一。空后缀和夹在两个有效位之间的零都不增加数值。
+pitch=我按最大位权把中文数字分成两个更小的片段。左侧结果乘上该位权，再加右侧结果，就能从外到内处理嵌套单位。
+template=public long chineseToNumber(String text) {\n    int start = text.charAt(0) == '负' ? 1 : 0;\n    long number = evaluate(text, start, text.length());\n    return start == 1 ? -number : number;\n}\n\nprivate long evaluate(String text, int left, int right) {\n    while (left < right && text.charAt(left) == '零') {\n        left += 1;\n    }\n    if (left == right) {\n        return 0L;\n    }\n    String units = "十百千万亿";\n    int[] powers = new int[]{10, 100, 1000, 10000, 100000000};\n    int best = -1;\n    int split = left;\n    for (int i = left; i < right; ++i) {\n        int level = units.indexOf(text.charAt(i));\n        if (level > best) {\n            best = level;\n            split = i;\n        }\n    }\n    if (best < 0) {\n        String digits = "零一二三四五六七八九两";\n        int d = digits.indexOf(text.charAt(left));\n        return d == 10 ? 2L : d;\n    }\n    long factor = evaluate(text, left, split);\n    long rest = evaluate(text, split + 1, right);\n    if (split == left) {\n        factor = 1L;\n    }\n    return factor * powers[best] + rest;\n}
+lc=273
+slug=integer-to-english-words
+difficulty=2
+case=一亿零一万零一 => 100010001
+case=十 => 10
+case=十二 => 12
+case=零 => 0
+case=负十二万零三十 => -120030
+case=两千零二十四 => 2024
+case=一千零一十 => 1010
+case=三千零四亿零五十万零六百 => 300400500600
+case=十亿 => 1000000000
+case=九千九百九十九亿九千九百九十九万九千九百九十九 => 999999999999
+run=String text = in.line(); in.check(1 <= text.length() && text.length() <= 36, "text 长度应在 1 到 36 之间。"); String charsIn = "零一二三四五六七八九两十百千万亿"; int[] unitsIn = new int[16]; unitsIn[11] = 10; unitsIn[12] = 100; unitsIn[13] = 1000; unitsIn[14] = 10000; unitsIn[15] = 100000000; int beginIn = text.charAt(0) == '负' ? 1 : 0; in.check(beginIn < text.length(), "负号后需要数字。"); int limitIn = 10000; int bigIn = 1000000000; boolean digitIn = false; boolean usedIn = false; boolean gapIn = false; for (int pIn = beginIn; pIn < text.length(); ++pIn) {     int kIn = charsIn.indexOf(text.charAt(pIn));     in.check(kIn >= 0, "请使用零至九、两、十、百、千、万、亿。");     if (kIn == 0) {         in.check(text.length() == beginIn + 1 || pIn > beginIn && pIn + 1 < text.length() && !gapIn && !digitIn, "零应单独表示零或连接两个有效数位。");         gapIn = true;         continue;     }     if (kIn <= 10) {         in.check(!digitIn, "相邻数字之间应有位权单位。");         digitIn = true;         usedIn = true;     } else {         if (kIn <= 13) {             in.check(unitsIn[kIn] < limitIn && (digitIn || kIn == 11 && !usedIn), "节内单位需要降序，十可省略开头的一。");             limitIn = unitsIn[kIn];             usedIn = true;         } else {             in.check(unitsIn[kIn] < bigIn && usedIn && !gapIn, "节单位需要按亿、万的次序出现，并有非空前缀。");             bigIn = unitsIn[kIn];             limitIn = 10000;             usedIn = false;         }         digitIn = false;     }     gapIn = false; } return s.chineseToNumber(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public long chineseToNumber(String text) { // 按最大单位递归分块。在当前片段找到最高的位权。左半段递归给出该位权的系数，右半段给出余数。片段只含数字和零时，直接读取最后一位。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "按最大单位递归分块。在当前片段找到最高的位权。左半段递归给出该位权的系数，右半段给出余数。片段只含数字和零时，直接读取最后一位。");
+        int start = text.charAt(0) == '负' ? 1 : 0; // 若 text[0] 等于 “负”，start 取 1，否则取 0。
+        //> __view.begin("start").lane("text", STRING, text, "0", 0, "start", start).scalar("start", start).show().step(MOVE_POINTER, "若 text[0] 等于 “负”，start 取 1，否则取 0。" + "  " + "start = " + TraceBuilder.print(start));
+        long number = evaluate(text, start, text.length()); // 调用 evaluate，把本次返回值存到 number，供后面的步骤使用。
+        //> __view.begin("number").lane("text", STRING, text, "start", start).scalar("start", start).scalar("number", number).show().step(UPDATE_VARIABLE, "调用 evaluate，把本次返回值存到 number，供后面的步骤使用。" + "  " + "number = " + TraceBuilder.print(number));
+        //< __view.begin("").lane("text", STRING, text, "start", start).scalar("start", start).scalar("number", number).show().step(RETURN_FUNCTION, "若 start 等于 1 就返回 -number，否则返回 number。" + "  " + "返回值 = " + TraceBuilder.print(start == 1 ? -number : number));
+        return start == 1 ? -number : number; // 若 start 等于 1 就返回 -number，否则返回 number。
+    }
+
+    private long evaluate(String text, int left, int right) { // 调用 evaluate，这一层使用独立的参数 text, left, right。
+        //< t.tree().enter("evaluate", String.valueOf(left) + ", " + String.valueOf(right)); __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).show().step(ENTER_FUNCTION, "处理 evaluate 对应的子问题。");
+        while (left < right && text.charAt(left) == '零') { // 只要 left < right 且 text[left] 等于 “零”，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).show().step(ENTER_LOOP, "只要 left < right 且 text[left] 等于 “零”，就继续循环。每轮开始前重新判断。");
+            left += 1; // 将 left 向后移动一位，检查下一个位置。
+            //> __view.begin("left").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "将 left 向后移动一位，检查下一个位置。" + "  " + "left = " + TraceBuilder.print(left));
+        }
+        //< __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", left == right, "若 left 等于 right，则返回 0。").step(COMPARE, "若 left 等于 right，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(left == right));
+        if (left == right) { // 若 left 等于 right，则返回 0。
+            //< __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).show().leave(0L).step(RETURN_FUNCTION, "left 等于 right，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0L));
+            return 0L; // left 等于 right，直接返回 0，不再执行后面的步骤。
+        }
+        String units = "十百千万亿"; // 令 units 取值 “十百千万亿”。
+        //> __view.begin("units").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("units", STRING, units).show().step(UPDATE_VARIABLE, "令 units 取值 “十百千万亿”。" + "  " + "units = " + TraceBuilder.print(units));
+        int[] powers = new int[]{10, 100, 1000, 10000, 100000000}; // 准备 powers，保存后续步骤需要的中间状态。
+        //> __view.begin("powers").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).show().step(UPDATE_VARIABLE, "准备 powers，保存后续步骤需要的中间状态。");
+        int best = -1; // 先把 best 设为 −1，表示当前还没有可用的结果。
+        //> __view.begin("best").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "先把 best 设为 −1，表示当前还没有可用的结果。").step(UPDATE_VARIABLE, "先把 best 设为 −1，表示当前还没有可用的结果。" + "  " + "best = " + TraceBuilder.print(best));
+        int split = left; // 将 left 存入 split。
+        //> __view.begin("split").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).scalar("best", best).scalar("split", split).show().quiz("这一步 split 的值是多少？", split, "将 left 存入 split。").step(UPDATE_VARIABLE, "将 left 存入 split。" + "  " + "split = " + TraceBuilder.print(split));
+        for (int i = left; i < right; ++i) { // i 从 left 开始逐一递增，取值范围是 [left, right)。
+        //> __view.begin("").lane("text", STRING, text, "left", left, "right", right, "i", i).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).scalar("best", best).scalar("split", split).scalar("i", i).show().step(READ, "i 从 left 开始逐一递增，取值范围是 [left, right)。" + "  " + "i = " + TraceBuilder.print(i));
+            int level = units.indexOf(text.charAt(i)); // 确定 level 的初值，供后续步骤使用。
+            //> __view.begin("level").lane("text", STRING, text, "i", i, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).scalar("best", best).scalar("split", split).scalar("i", i).scalar("level", level).show().quiz("这一步 level 的值是多少？", level, "确定 level 的初值，供后续步骤使用。").step(UPDATE_VARIABLE, "确定 level 的初值，供后续步骤使用。" + "  " + "level = " + TraceBuilder.print(level));
+            //< __view.begin("").lane("text", STRING, text, "left", left, "right", right, "i", i).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).scalar("best", best).scalar("split", split).scalar("i", i).scalar("level", level).show().quiz("当前条件成立吗？（是/否）", level > best, "若 level > best，则令 best = level。").step(COMPARE, "若 level > best，则令 best = level。" + "  " + "条件 = " + TraceBuilder.print(level > best));
+            if (level > best) { // 若 level > best，则令 best = level。
+                best = level; // 用当前候选 level 更新 best。
+                //> __view.begin("best").lane("text", STRING, text, "left", left, "right", right, "i", i).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).scalar("best", best).scalar("split", split).scalar("i", i).scalar("level", level).show().quiz("这一步 best 的值是多少？", best, "用当前候选 level 更新 best。").step(UPDATE_VARIABLE, "用当前候选 level 更新 best。" + "  " + "best = " + TraceBuilder.print(best));
+                split = i; // 将 i 存入 split。
+                //> __view.begin("split").lane("text", STRING, text, "left", left, "right", right, "i", i).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).scalar("best", best).scalar("split", split).scalar("i", i).scalar("level", level).show().quiz("这一步 split 的值是多少？", split, "将 i 存入 split。").step(UPDATE_VARIABLE, "将 i 存入 split。" + "  " + "split = " + TraceBuilder.print(split));
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).scalar("best", best).scalar("split", split).show().quiz("当前条件成立吗？（是/否）", best < 0, "若 best < 0，则令 digits = “零一二三四五六七八九两”。").step(COMPARE, "若 best < 0，则令 digits = “零一二三四五六七八九两”。" + "  " + "条件 = " + TraceBuilder.print(best < 0));
+        if (best < 0) { // 若 best < 0，则令 digits = “零一二三四五六七八九两”。
+            String digits = "零一二三四五六七八九两"; // 令 digits 取值 “零一二三四五六七八九两”。
+            //> __view.begin("digits").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).scalar("best", best).scalar("split", split).lane("digits", STRING, digits).show().step(UPDATE_VARIABLE, "令 digits 取值 “零一二三四五六七八九两”。" + "  " + "digits = " + TraceBuilder.print(digits));
+            int d = digits.indexOf(text.charAt(left)); // 确定 d 的初值，供后续步骤使用。
+            //> __view.begin("d").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).scalar("best", best).scalar("split", split).lane("digits", STRING, digits).scalar("d", d).show().quiz("这一步 d 的值是多少？", d, "确定 d 的初值，供后续步骤使用。").step(UPDATE_VARIABLE, "确定 d 的初值，供后续步骤使用。" + "  " + "d = " + TraceBuilder.print(d));
+            //< __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).scalar("best", best).scalar("split", split).lane("digits", STRING, digits).scalar("d", d).show().leave(d == 10 ? 2L : d).step(RETURN_FUNCTION, "若 d 等于 10 就返回 2，否则返回 d。" + "  " + "返回值 = " + TraceBuilder.print(d == 10 ? 2L : d));
+            return d == 10 ? 2L : d; // 若 d 等于 10 就返回 2，否则返回 d。
+        }
+        long factor = evaluate(text, left, split); // 调用 evaluate，把本次返回值存到 factor，供后面的步骤使用。
+        //> __view.begin("factor").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).scalar("best", best).scalar("split", split).scalar("factor", factor).show().step(UPDATE_VARIABLE, "调用 evaluate，把本次返回值存到 factor，供后面的步骤使用。" + "  " + "factor = " + TraceBuilder.print(factor));
+        long rest = evaluate(text, split + 1, right); // 调用 evaluate，把本次返回值存到 rest，供后面的步骤使用。
+        //> __view.begin("rest").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).scalar("best", best).scalar("split", split).scalar("factor", factor).scalar("rest", rest).show().step(UPDATE_VARIABLE, "调用 evaluate，把本次返回值存到 rest，供后面的步骤使用。" + "  " + "rest = " + TraceBuilder.print(rest));
+        //< __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).scalar("best", best).scalar("split", split).scalar("factor", factor).scalar("rest", rest).show().quiz("当前条件成立吗？（是/否）", split == left, "若 split 等于 left，则令 factor = 1。").step(COMPARE, "若 split 等于 left，则令 factor = 1。" + "  " + "条件 = " + TraceBuilder.print(split == left));
+        if (split == left) { // 若 split 等于 left，则令 factor = 1。
+            factor = 1L; // 把 factor 设为乘法单位元 1，后续可以逐项累乘。
+            //> __view.begin("factor").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers).scalar("best", best).scalar("split", split).scalar("factor", factor).scalar("rest", rest).show().step(UPDATE_VARIABLE, "把 factor 设为乘法单位元 1，后续可以逐项累乘。" + "  " + "factor = " + TraceBuilder.print(factor));
+        }
+        //< __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("units", STRING, units).lane("powers", ARRAY, powers, "best", best).scalar("best", best).scalar("split", split).scalar("factor", factor).scalar("rest", rest).show().leave(factor * powers[best] + rest).step(RETURN_FUNCTION, "计算 factor×powers[best]+rest，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(factor * powers[best] + rest));
+        return factor * powers[best] + rest; // 计算 factor×powers[best]+rest，将合并后的值返回给调用方。
+    }

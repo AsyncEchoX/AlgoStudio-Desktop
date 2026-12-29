@@ -1,0 +1,104 @@
+name=重建二叉树 · 递归线性查根
+topics=二叉树,递归与回溯
+difficulty=2
+lc=124
+slug=zhong-jian-er-cha-shu-lcof
+scene=在「重建二叉树」中用递归线性查根处理输入。已知同一棵树的两份访问记录，第一份先访问根，第二份把根放在左右子树之间。能恢复原来的父子关系吗？ 本次练习采用递归线性查根。
+format=两行依次是同一棵树的前序与中序遍历，节点值互异且最多 31 个。输出紧凑层序，内部空位保留 null。
+pre=前序第一个数就是根。若在中序的第三个位置找到它，前面两个数属于左子树，前序紧随根的两项就应划给左子树。
+idea=递归时取前序区间第一项作根，在中序区间内从左向右查找它。根左侧的项数给出左子树大小，进而划分两个前序区间。
+proof=根值唯一，中序里比根靠左的恰为左子树全部节点。两段长度一旦确定，前序里左右子树的位置也随之确定，递归即可唯一恢复。
+vars=begin 是前序起点，lo、hi 围成左闭右开的中序范围。mid 给出根位置，mid−lo 是左子树大小。
+invariant=两个遍历对应的每一对子区间都描述相同的一组节点，当前前序起点始终提供本层根。
+time=最坏 O(n²)，退化成左链时每一层都要扫描几乎整个剩余区间。
+space=O(h) 递归栈，不计输入合法性检查和结果树。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　[] / [] → []　-1 / -1 → [-1]
+mistakes=中序查找必须限制在本层区间内，右子树的前序起点要跳过根和整个左子树。
+pitch=我采用递归线性查根。递归时取前序区间第一项作根，在中序区间内从左向右查找它。两个遍历对应的每一对子区间都描述相同的一组节点，当前前序起点始终提供本层根。 最坏 O(n²)，退化成左链时每一层都要扫描几乎整个剩余区间。
+template=public TreeNode buildTree(int[] pre, int[] order) {\n    int n = pre.length;\n    TreeNode root = build(pre, order, 0, 0, n);\n    return root;\n}\nprivate TreeNode build(int[] pre, int[] order, int begin, int lo, int hi) {\n    if (lo == hi) return null;\n    int mid = lo;\n    while (mid < hi && order[mid] != pre[begin]) mid++;\n    if (mid == hi) throw new IllegalArgumentException("两行遍历不一致");\n    TreeNode root = new TreeNode(pre[begin]);\n    TreeNode a = build(pre, order, begin + 1, lo, mid);\n    root.left = a;\n    TreeNode b = build(pre, order, begin + 1 + mid - lo, mid + 1, hi);\n    root.right = b;\n    return root;\n}\n\nstatic class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\n\n\nList<Integer> encode(TreeNode root) {\n    List<Integer> values = new ArrayList<>();\n    List<TreeNode> q = new ArrayList<>();\n    q.add(root);\n    for (int i = 0; i < q.size(); i++) {\n        TreeNode p = q.get(i);\n        values.add(p == null ? null : p.val);\n        if (p != null) { q.add(p.left); q.add(p.right); }\n    }\n    while (!values.isEmpty() && values.getLast() == null) values.removeLast();\n    return values;\n}
+case=3 9 20 15 7|9 3 15 20 7 => [3, 9, 20, null, null, 15, 7]
+case=[]|[] => []
+case=-1|-1 => [-1]
+case=1 2 3|1 2 3 => [1, null, 2, null, 3]
+run=int[] pre=in.ints(), order=in.ints(); in.check(pre.length<=31 && pre.length==order.length && Arrays.stream(order).distinct().count()==order.length,"遍历必须等长、节点互异且不超过 31 个"); return s.encode(s.buildTree(pre,order));
+%%
+    public TreeNode buildTree(int[] pre, int[] order) { // 已校验两行等长且中序节点互异
+        int n = pre.length; // 两行描述同一棵树
+        //> t.row("前序",pre).row("中序",order).step(START,"前序给出进入节点的先后，中序确定何时从左转向右。");
+        TreeNode root = build(pre, order, 0, 0, n); // 从两个完整区间开始
+        //< t.network(view(root)).step(RETURN_FUNCTION,"按中序区间依次复原左右子树。");
+        return root; // 返回原树
+    }
+    private TreeNode build(int[] pre, int[] order, int begin, int lo, int hi) { // 用区间代替复制子数组
+        //< t.enter("build",begin+", ["+lo+", "+hi+")").use("中序").range(lo,hi).focus().var("前序起点",begin).step(ENTER_FUNCTION,"本层有 "+(hi-lo)+" 个节点。");
+        if (lo == hi) { // 空区间
+            //< t.leave("null").step(RETURN_FUNCTION,"空区间没有孩子。");
+            return null; // 无需消耗前序
+        }
+        int mid = lo; // 从左端开始线性查找
+        //> t.use("前序").focus(begin).use("中序").focus(lo).quiz("这棵子树的根值？",pre[begin],"前序总是先访问根。").step(READ,"在本段中序查找 "+pre[begin]+"。");
+        while (mid < hi && order[mid] != pre[begin]) { // 尚未找到
+            mid++; // 继续向右
+            //> t.use("中序").focus(mid).var("mid",mid).step(MOVE_POINTER,"试探中序下标 "+mid+"。");
+        }
+        if (mid == hi) { // 当前根不在对应区间
+            throw new IllegalArgumentException("两行遍历不一致"); // 无法重建
+        }
+        TreeNode root = new TreeNode(pre[begin]); // 创建本层根
+        //> ids.add(root);t.network(view(root)).use("中序").focus(mid).var("左侧大小",mid-lo).step(INSERT,"根 "+root.val+" 的左侧有 "+(mid-lo)+" 个节点。");
+        TreeNode a = build(pre, order, begin + 1, lo, mid); // 紧接着的是左子树
+        root.left = a; // 连接左侧
+        //> t.network(view(root,a)).use("中序").range(lo,hi).focus(mid).step(UPDATE_EDGE,"左子树接到 "+root.val+"。");
+        TreeNode b = build(pre, order, begin + 1 + mid - lo, mid + 1, hi); // 跳过整个左侧
+        root.right = b; // 连接右侧
+        //> t.network(view(root,b)).use("中序").range(lo,hi).focus(mid).step(UPDATE_EDGE,"右子树接到 "+root.val+"。");
+        //< t.leave(ref(root)).step(RETURN_FUNCTION,"本层已经组装完毕。");
+        return root; // 返回局部树根
+    }
+
+    static class TreeNode { // 二叉树的基本节点
+        int val; // 当前节点的值
+        TreeNode left, right; // 左右子树根，空位为 null
+        TreeNode(int val) { this.val = val; } // 开始时没有孩子
+    }
+
+    //> private final List<TreeNode> ids = new ArrayList<>();
+    //> private final Set<TreeNode> branch = new HashSet<>(), finished = new HashSet<>();
+    //> private void index(TreeNode root) {
+    //>     if (root == null || ids.contains(root)) return;
+    //>     Deque<TreeNode> q = new ArrayDeque<>(); q.add(root);
+    //>     while (!q.isEmpty()) {
+    //>         TreeNode v = q.remove(); if (ids.contains(v)) continue;
+    //>         ids.add(v); if (v.left != null) q.add(v.left); if (v.right != null) q.add(v.right);
+    //>     }
+    //> }
+    //> private String ref(TreeNode v) { return v==null ? "null" : v.val+" @"+ids.indexOf(v); }
+    //> private void complete(TreeNode v) { if(v!=null) { branch.remove(v); finished.add(v); } }
+    //> private Network view(TreeNode v) { return view(v,null); }
+    //> private Network view(TreeNode v,TreeNode other) {
+    //>     var nodes = new ArrayList<Vertex>(); var edges = new ArrayList<Edge>();
+    //>     for(int i=0;i<ids.size();i++) {
+    //>         TreeNode p=ids.get(i);
+    //>         Mark m=p==v?ACTIVE:p==other?FOCUS:branch.contains(p)?Mark.PATH:finished.contains(p)?DONE:NORMAL;
+    //>         nodes.add(new Vertex(i,String.valueOf(p.val),m));
+    //>         for(int j=0;j<2;++j) {
+    //>             TreeNode c=j==0?p.left:p.right; if(c==null) continue;
+    //>             Mark edge=c==v?ACTIVE:c==other?FOCUS:branch.contains(c)?Mark.PATH:finished.contains(c)?DONE:NORMAL;
+    //>             edges.add(new Edge(i,ids.indexOf(c),j==0?"L":"R",true,edge));
+    //>         }
+    //>     }
+    //>     return new Network("二叉树",TREE,nodes,edges,Map.of());
+    //> }
+
+    List<Integer> encode(TreeNode root) { // 输出紧凑层序，内部空位保留
+        List<Integer> values = new ArrayList<>(); // 输出结果
+        List<TreeNode> q = new ArrayList<>(); // 此处允许保存 null
+        q.add(root); // 从树根开始
+        for (int i = 0; i < q.size(); i++) { // 模拟队列的读取位置
+            TreeNode p = q.get(i); // 取得当前层序项
+            values.add(p == null ? null : p.val); // 缺失孩子显式占位
+            if (p != null) { q.add(p.left); q.add(p.right); } // 空位置不再展开
+        }
+        while (!values.isEmpty() && values.getLast() == null) values.removeLast(); // 省略末尾空位
+        return values; // 空树输出 []
+    }

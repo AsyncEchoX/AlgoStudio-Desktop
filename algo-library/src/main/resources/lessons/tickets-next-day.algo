@@ -1,0 +1,59 @@
+name=最低票价 · 从最后一个出行日向前递推
+topics=动态规划,栈队列与堆
+scene=为同一次出行试算三类车票，分别标出它们无法继续覆盖的第一个出行日。
+format=第一行是出行日期，第二行按日票、周票、三十天票的顺序给出三个价格。没有出行日期时第一行写 []。
+pre=从最后一个出行日往前看。今天买一张周票后，后续费用应从第一个已不在有效期内的出行日开始计算。
+idea=在每个尚未覆盖的最早出行日，分别尝试三类票，找到该票失效后的第一个出行日。用本次票价加上那个日期开始的最低花费，三者取最小。
+proof=一张用于覆盖当前最早出行日的票可以平移到当天购买，既不会丢掉已处理的日期，又不会更早到期。因此只需枚举三种从当天生效的票。
+vars=i 指向待覆盖的出行日，kind 选择票种，until 是有效期终点，j 找到首个未覆盖日期以便读取 dp。
+invariant=一张用于覆盖当前最早出行日的票可以平移到当天购买，既不会丢掉已处理的日期，又不会更早到期。
+time=O(n)。每种票有效期有上限，向后最多看三十天。
+space=O(n)。每个出行日对应一项剩余费用。
+boundary=出行日期为 1 至 365 内互异的递增整数，演示至多 32 个出行日。每种票价都是 1 至十万的整数，可在出行当天购买。
+mistakes=跳过的是所有早于失效日的日期。最后一个日期之后的哨兵费用为零，处理空出行列表时也适用。
+pitch=我从第一个还没覆盖的日期买票。票种确定后就能跳过所有有效期内的出行日，用票价加上后续最少费用来比较三种选择。
+template=public int mincostTickets(int[] days, int[] costs) {\n    int[] durations = new int[]{1, 7, 30};\n    int n = days.length;\n    int[] dp = new int[n + 1];\n    for (int i = n - 1; i > -1; --i) {\n        int best = 1000000000;\n        for (int kind = 0; kind < 3; ++kind) {\n            int until = days[i] + durations[kind];\n            int j = i + 1;\n            while (j < n && days[j] < until) {\n                j += 1;\n            }\n            best = Math.min(best, costs[kind] + dp[j]);\n        }\n        dp[i] = best;\n    }\n    return dp[0];\n}
+lc=983
+slug=minimum-cost-for-tickets
+difficulty=2
+case=1 4 6 7 8 20|2 7 15 => 11
+case=1 2 3 4 5 6 7 8 9 10 30 31|2 7 15 => 17
+case=[]|2 7 15 => 0
+case=1 7 8|4 6 15 => 10
+case=365|2 3 1 => 1
+case=1 30 31 365|7 7 7 => 21
+run=int[] days = in.ints(); int[] costs = in.ints(); in.check(0 <= days.length && days.length <= 32, "days 长度应在 0 到 32 之间。"); for (int item : days) {     in.check(1 <= item && item <= 365, "days 每个值应在 1 至 365 之间。"); } for (int z = 1; z < days.length; ++z) {     in.check(days[z - 1] < days[z], "输入需要严格递增。"); } in.check(3 <= costs.length && costs.length <= 3, "costs 长度应在 3 到 3 之间。"); for (int item : costs) {     in.check(1 <= item && item <= 100000, "costs 每个值应在 1 至 100000 之间。"); } return s.mincostTickets(days, costs);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int mincostTickets(int[] days, int[] costs) { // 从最后一个出行日向前递推。在每个尚未覆盖的最早出行日，分别尝试三类票，找到该票失效后的第一个出行日。用本次票价加上那个日期开始的最低花费，三者取最小。
+        //< __view.begin("").lane("days", ARRAY, days).lane("costs", DP, costs).show().quiz("开始时 days 的长度是多少？", days.length, "先从输入确认 days 的范围，首个下标为 0。").step(START, "从最后一个出行日向前递推。在每个尚未覆盖的最早出行日，分别尝试三类票，找到该票失效后的第一个出行日。用本次票价加上那个日期开始的最低花费，三者取最小。");
+        int[] durations = new int[]{1, 7, 30}; // 用 [1, 7, 30] 作为 durations 的初始内容。
+        //> __view.begin("durations").lane("days", ARRAY, days).lane("costs", DP, costs).lane("durations", ARRAY, durations).show().step(UPDATE_VARIABLE, "用 [1, 7, 30] 作为 durations 的初始内容。");
+        int n = days.length; // 用 n 记录 days 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("days", ARRAY, days).lane("costs", DP, costs).lane("durations", ARRAY, durations).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 days 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 days 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] dp = new int[n + 1]; // 为 dp 分配 n+1 个位置，初值均为 0。
+        //> __view.begin("dp").lane("days", ARRAY, days).lane("costs", DP, costs).lane("durations", ARRAY, durations).scalar("n", n).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "为 dp 分配 n+1 个位置，初值均为 0。");
+        for (int i = n - 1; i > -1; --i) { // 从 n-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("days", ARRAY, days, "i", i).lane("costs", DP, costs).lane("durations", ARRAY, durations).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).show().step(READ, "从 n-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            int best = 1000000000; // 令 best 取值 1000000000。
+            //> __view.begin("best").lane("days", ARRAY, days, "i", i).lane("costs", DP, costs).lane("durations", ARRAY, durations).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("best", best).show().step(UPDATE_VARIABLE, "令 best 取值 1000000000。" + "  " + "best = " + TraceBuilder.print(best));
+            for (int kind = 0; kind < 3; ++kind) { // kind 从 0 开始逐一递增，取值范围是 [0, 3)。
+            //> __view.begin("").lane("days", ARRAY, days, "i", i).lane("costs", DP, costs).lane("durations", ARRAY, durations).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("best", best).scalar("kind", kind).show().step(READ, "kind 从 0 开始逐一递增，取值范围是 [0, 3)。" + "  " + "kind = " + TraceBuilder.print(kind));
+                int until = days[i] + durations[kind]; // 用 days[i]+durations[kind] 计算新的 until。
+                //> __view.begin("until").lane("days", ARRAY, days, "i", i).lane("costs", DP, costs).lane("durations", ARRAY, durations, "kind", kind).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("best", best).scalar("kind", kind).scalar("until", until).show().quiz("这一步 until 的值是多少？", until, "用 days[i]+durations[kind] 计算新的 until。").step(UPDATE_VARIABLE, "用 days[i]+durations[kind] 计算新的 until。" + "  " + "until = " + TraceBuilder.print(until));
+                int j = i + 1; // 用 i+1 计算新的 j。
+                //> __view.begin("j").lane("days", ARRAY, days, "i", i, "j", j).lane("costs", DP, costs).lane("durations", ARRAY, durations).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("best", best).scalar("kind", kind).scalar("until", until).scalar("j", j).show().step(MOVE_POINTER, "用 i+1 计算新的 j。" + "  " + "j = " + TraceBuilder.print(j));
+                while (j < n && days[j] < until) { // 只要 j < n 且 days[j] < until，就继续循环。每轮开始前重新判断。
+                //> __view.begin("").lane("days", ARRAY, days, "j", j, "i", i).lane("costs", DP, costs).lane("durations", ARRAY, durations).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("best", best).scalar("kind", kind).scalar("until", until).scalar("j", j).show().step(ENTER_LOOP, "只要 j < n 且 days[j] < until，就继续循环。每轮开始前重新判断。");
+                    j += 1; // 将 j 向后移动一位，检查下一个位置。
+                    //> __view.begin("j").lane("days", ARRAY, days, "i", i, "j", j).lane("costs", DP, costs).lane("durations", ARRAY, durations).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("best", best).scalar("kind", kind).scalar("until", until).scalar("j", j).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                }
+                best = Math.min(best, costs[kind] + dp[j]); // 比较候选值 costs[kind]+dp[j] 和之前的 best，只保留更小的值。
+                //> __view.begin("best").lane("days", ARRAY, days, "i", i, "j", j).lane("costs", DP, costs, "kind", kind).lane("durations", ARRAY, durations).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("i", i).scalar("best", best).scalar("kind", kind).scalar("until", until).scalar("j", j).show().quiz("这一步 best 的值是多少？", best, "比较候选值 costs[kind]+dp[j] 和之前的 best，只保留更小的值。").step(UPDATE_VARIABLE, "比较候选值 costs[kind]+dp[j] 和之前的 best，只保留更小的值。" + "  " + "best = " + TraceBuilder.print(best));
+            }
+            dp[i] = best; // 将 best 写入 dp[i]，只改动这个位置。
+            //> __view.begin("dp").lane("days", ARRAY, days, "i", i).lane("costs", DP, costs).lane("durations", ARRAY, durations).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("best", best).show().quiz("这一步 dp[i] 会变成多少？", dp[i], "将 best 写入 dp[i]，只改动这个位置。").step(UPDATE_DP, "将 best 写入 dp[i]，只改动这个位置。" + "  " + "dp[i] = " + TraceBuilder.print(dp[i]));
+        }
+        //< __view.begin("").lane("days", ARRAY, days).lane("costs", DP, costs).lane("durations", ARRAY, durations).scalar("n", n).lane("dp", DP, dp, "0", 0).show().step(RETURN_FUNCTION, "从状态表中读取 dp[0]，这就是要求的子问题答案。" + "  " + "返回值 = " + TraceBuilder.print(dp[0]));
+        return dp[0]; // 从状态表中读取 dp[0]，这就是要求的子问题答案。
+    }

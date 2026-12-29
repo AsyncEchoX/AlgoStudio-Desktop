@@ -1,0 +1,67 @@
+name=打乱数组 · Fisher–Yates 逆向洗牌
+topics=数学
+scene=跟踪一次洗牌的可选下标范围，确认已经放到右侧的元素不会再被下一轮抽到。
+format=第一行输入原数组，第二行给出抽签表 draws，下标 i 的值须在 0 到 i 之间。先输出打乱后的数组，再输出重置结果。
+pre=处理第 i 个位置时，只从下标 0 到 i 中等概率抽取。已放到右侧的元素不再参加下一轮。
+idea=在数组副本上从末尾往前确定各位置。处理 i 时从尚未使用的 0 到 i 中等概率选一个下标，与 i 交换。
+proof=指定排列中每个位置按要求抽到元素的条件概率依次为 1/n、1/(n−1) 直到 1。相乘为 1/n!，所有排列机会相同。
+vars=draws 提供可复现的抽取值，i 和 j 是交换位置，original 保留初始数组，shuffled 保存洗牌结果。
+invariant=指定排列中每个位置按要求抽到元素的条件概率依次为 1/n、1/(n−1) 直到 1。
+time=O(n)。交换和复制各一次线性扫描。
+space=O(n)。保存原始副本，洗牌本身只用常量临时空间。
+boundary=0 至 40 个不同元素，绝对值不超过 10000。点击随机输入可生成相互独立的均匀抽签，手动固定签值用于回放。
+mistakes=随机范围必须包含当前位置，不能每一轮都从完整数组取样。重置需要读取未参与交换的原始副本。
+pitch=我依次给尚未确定的位置等概率选择一个剩余元素。每次选完就缩小候选范围，各步概率相乘后每个排列的概率相同。
+template=public List<int[]> simulate(int[] nums, int[] draws) {\n    int[] original = nums.clone();\n    int[] shuffled = shuffle(original, draws);\n    int[] restored = reset(original);\n    List<int[]> ans = new ArrayList<>();\n    ans.add(shuffled);\n    ans.add(restored);\n    return ans;\n}\n\nprivate int[] reset(int[] original) {\n    return original.clone();\n}\n\nprivate int[] shuffle(int[] original, int[] draws) {\n    int[] nums = original.clone();\n    for (int i = nums.length - 1; i > 0; --i) {\n        int j = draws[i];\n        int tmp = nums[i];\n        nums[i] = nums[j];\n        nums[j] = tmp;\n    }\n    return nums;\n}
+lc=384
+slug=shuffle-an-array
+difficulty=2
+case=1 2 3|0 1 0 => [[3, 2, 1], [1, 2, 3]]
+case=3 5|0 0 => [[5, 3], [3, 5]]
+case=1|0 => [[1], [1]]
+case=[]|[] => [[], []]
+case=1 2 3 4|0 1 2 3 => [[1, 2, 3, 4], [1, 2, 3, 4]]
+run=int[] nums = in.ints(); int[] draws = in.ints(); in.check(0 <= nums.length && nums.length <= 40, "nums 长度应在 0 到 40 之间。"); for (int item : nums) {     in.check(-10000 <= item && item <= 10000, "nums 每个值应在 -10000 至 10000 之间。"); } in.check(nums.length == draws.length, "每个下标都需要一个签值。"); Set<Integer> unique = new LinkedHashSet<>(); for (int idx = 0; idx < nums.length; ++idx) {     in.check(0 <= draws[idx] && draws[idx] <= idx, "签值必须在零至当前下标之间。");     unique.add(nums[idx]); } in.check(unique.size() == nums.length, "本题的初始值应各不相同。"); return s.simulate(nums, draws).toArray(int[][]::new);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<int[]> simulate(int[] nums, int[] draws) { // Fisher–Yates 逆向洗牌。在数组副本上从末尾往前确定各位置。处理 i 时从尚未使用的 0 到 i 中等概率选一个下标，与 i 交换。
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "Fisher–Yates 逆向洗牌。在数组副本上从末尾往前确定各位置。处理 i 时从尚未使用的 0 到 i 中等概率选一个下标，与 i 交换。");
+        int[] original = nums.clone(); // 准备 original，保存后续步骤需要的中间状态。
+        //> __view.begin("original").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).lane("original", ARRAY, original).show().step(UPDATE_VARIABLE, "准备 original，保存后续步骤需要的中间状态。");
+        int[] shuffled = shuffle(original, draws); // 调用 shuffle，把本次返回值存到 shuffled，供后面的步骤使用。
+        //> __view.begin("shuffled").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).lane("original", ARRAY, original).lane("shuffled", ARRAY, shuffled).show().step(UPDATE_VARIABLE, "调用 shuffle，把本次返回值存到 shuffled，供后面的步骤使用。");
+        int[] restored = reset(original); // 调用 reset，把本次返回值存到 restored，供后面的步骤使用。
+        //> __view.begin("restored").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).lane("original", ARRAY, original).lane("shuffled", ARRAY, shuffled).lane("restored", ARRAY, restored).show().step(UPDATE_VARIABLE, "调用 reset，把本次返回值存到 restored，供后面的步骤使用。");
+        List<int[]> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).lane("original", ARRAY, original).lane("shuffled", ARRAY, shuffled).lane("restored", ARRAY, restored).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        ans.add(shuffled); // 将 shuffled 追加到结果 ans 的末尾。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).lane("original", ARRAY, original).lane("shuffled", ARRAY, shuffled).lane("restored", ARRAY, restored).lane("ans", RESULT, ans).show().step(WRITE, "将 shuffled 追加到结果 ans 的末尾。");
+        ans.add(restored); // 将 restored 追加到结果 ans 的末尾。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).lane("original", ARRAY, original).lane("shuffled", ARRAY, shuffled).lane("restored", ARRAY, restored).lane("ans", RESULT, ans).show().step(WRITE, "将 restored 追加到结果 ans 的末尾。");
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("draws", ARRAY, draws).lane("original", ARRAY, original).lane("shuffled", ARRAY, shuffled).lane("restored", ARRAY, restored).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }
+
+    private int[] reset(int[] original) { // 调用 reset，这一层使用独立的参数 original。
+        //< t.enter("reset", "reset"); __view.begin("").lane("original", ARRAY, original).show().step(ENTER_FUNCTION, "处理 reset 对应的子问题。"); __view.begin("").lane("original", ARRAY, original).show().leave(original.clone()).step(RETURN_FUNCTION, "返回当前分支已经确定的结果。");
+        return original.clone(); // 返回当前分支已经确定的结果。
+    }
+
+    private int[] shuffle(int[] original, int[] draws) { // 调用 shuffle，这一层使用独立的参数 original, draws。
+        //< t.enter("shuffle", "shuffle"); __view.begin("").lane("original", ARRAY, original).lane("draws", ARRAY, draws).show().step(ENTER_FUNCTION, "处理 shuffle 对应的子问题。");
+        int[] nums = original.clone(); // 准备 nums，保存后续步骤需要的中间状态。
+        //> __view.begin("nums").lane("original", ARRAY, original).lane("draws", ARRAY, draws).lane("nums", ARRAY, nums).show().step(UPDATE_VARIABLE, "准备 nums，保存后续步骤需要的中间状态。");
+        for (int i = nums.length - 1; i > 0; --i) { // i 从 nums 的长度-1 开始递减，处理所有大于 0 的位置。
+        //> __view.begin("").lane("original", ARRAY, original, "i", i).lane("draws", ARRAY, draws).lane("nums", ARRAY, nums).scalar("i", i).show().step(READ, "i 从 nums 的长度-1 开始递减，处理所有大于 0 的位置。" + "  " + "i = " + TraceBuilder.print(i));
+            int j = draws[i]; // 本次均匀随机范围为闭区间 [0,i]。
+            //> __view.begin("j").lane("original", ARRAY, original, "i", i, "j", j).lane("draws", ARRAY, draws, "i", i).lane("nums", ARRAY, nums).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "本次均匀随机范围为闭区间 [0,i]。" + "  " + "j = " + TraceBuilder.print(j));
+            int tmp = nums[i]; // 在覆盖前先用 tmp 暂存 nums[i] 的原值。
+            //> __view.begin("tmp").lane("original", ARRAY, original, "i", i, "j", j).lane("draws", ARRAY, draws).lane("nums", ARRAY, nums, "i", i).scalar("i", i).scalar("j", j).scalar("tmp", tmp).show().quiz("这一步 tmp 的值是多少？", tmp, "在覆盖前先用 tmp 暂存 nums[i] 的原值。").step(UPDATE_VARIABLE, "在覆盖前先用 tmp 暂存 nums[i] 的原值。" + "  " + "tmp = " + TraceBuilder.print(tmp));
+            nums[i] = nums[j]; // 读取 nums[j]，把这个位置的值保存到 nums[i]。
+            //> __view.begin("nums").lane("original", ARRAY, original, "i", i, "j", j).lane("draws", ARRAY, draws).lane("nums", ARRAY, nums, "i", i, "j", j).scalar("i", i).scalar("j", j).scalar("tmp", tmp).show().quiz("这一步 nums[i] 会变成多少？", nums[i], "读取 nums[j]，把这个位置的值保存到 nums[i]。").step(WRITE, "读取 nums[j]，把这个位置的值保存到 nums[i]。" + "  " + "nums[i] = " + TraceBuilder.print(nums[i]));
+            nums[j] = tmp; // 将 tmp 写入 nums[j]，只改动这个位置。
+            //> __view.begin("nums").lane("original", ARRAY, original, "i", i, "j", j).lane("draws", ARRAY, draws).lane("nums", ARRAY, nums, "j", j).scalar("i", i).scalar("j", j).scalar("tmp", tmp).show().quiz("这一步 nums[j] 会变成多少？", nums[j], "将 tmp 写入 nums[j]，只改动这个位置。").step(WRITE, "将 tmp 写入 nums[j]，只改动这个位置。" + "  " + "nums[j] = " + TraceBuilder.print(nums[j]));
+        }
+        //< __view.begin("").lane("original", ARRAY, original).lane("draws", ARRAY, draws).lane("nums", ARRAY, nums).show().leave(nums).step(RETURN_FUNCTION, "本次调用的结果是 nums，将它交给调用方。");
+        return nums; // 本次调用的结果是 nums，将它交给调用方。
+    }

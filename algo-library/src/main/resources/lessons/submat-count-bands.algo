@@ -1,0 +1,69 @@
+name=元素和为目标值的子矩阵数量 · 短边压缩与前缀和计数
+topics=数组与双指针,哈希表
+scene=固定两条短边上的坐标，观察压缩后同一个前缀和出现多次时会贡献几个矩形。
+format=第一行输入矩阵，列用空格、行用分号分隔。第二行输入目标值，输出区域个数。
+pre=固定上下两行，把它们之间的每列数值加起来。目标矩形就对应压缩数组中一段和为目标值的连续区间。
+idea=在较短的维度上固定两个边界，逐步把新行或新列加到一维数组。用前缀和的频率统计和为目标的连续段。
+proof=固定边界后，矩形与压缩数组中的非空连续段一一对应。当前前缀减目标出现多少次，就有多少个合法的起点。
+vars=top 和 bottom 限定压缩的两条边，sums 在另一方向累计元素，freq 查找与当前 prefix 恰好相差 target 的前缀。
+invariant=固定边界后，矩形与压缩数组中的非空连续段一一对应。
+time=平均 O(min(m,n)²·max(m,n))，每个边界对只需一次长边扫描。
+space=O(max(m,n))。压缩数组和频次表。
+boundary=矩阵长宽均为 1 至 7。元素绝对值不超过 1000，目标绝对值不超过十万，可以为负数和零。
+mistakes=查询频次时先查再登记当前前缀，避免目标为零时计入空矩形。每对边界都要重新设定空前缀的频度。
+pitch=我在较短方向枚举区间，另一方向就变成求和为目标的一维连续段。前缀频次可以一次统计多个起点，对负数也适用。
+template=public int numSubmatrixSumTarget(int[][] matrix, int target) {\n    int m = matrix.length;\n    int n = matrix[0].length;\n    int width = Math.max(m, n);\n    int height = Math.min(m, n);\n    int answer = 0;\n    for (int top = 0; top < height; ++top) {\n        int[] sums = new int[width];\n        for (int bottom = top; bottom < height; ++bottom) {\n            Map<Integer, Integer> freq = new LinkedHashMap<>();\n            freq.put(0, 1);\n            int prefix = 0;\n            for (int i = 0; i < width; ++i) {\n                int value = m <= n ? matrix[bottom][i] : matrix[i][bottom];\n                sums[i] += value;\n                prefix += sums[i];\n                answer += freq.getOrDefault(prefix - target, 0);\n                freq.put(prefix, freq.getOrDefault(prefix, 0) + 1);\n            }\n        }\n    }\n    return answer;\n}
+lc=1074
+slug=number-of-submatrices-that-sum-to-target
+difficulty=3
+case=0 1 0;1 1 1;0 1 0|0 => 4
+case=1 -1;-1 1|0 => 5
+case=904|0 => 0
+case=0 0;0 0|0 => 9
+case=1 2 3|3 => 2
+case=1;2;3|3 => 2
+run=int[][] matrix = in.grid(); int target = in.num(); in.check(1 <= matrix.length && matrix.length <= 7, "矩阵行数超出范围。"); for (int[] rowCheck : matrix) {     in.check(1 <= rowCheck.length && rowCheck.length <= 7, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(-1000 <= cell && cell <= 1000, "请检查矩阵中的值。");     } } in.check(-100000 <= target && target <= 100000, "target 取值为 -100000 至 100000。"); return s.numSubmatrixSumTarget(matrix, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numSubmatrixSumTarget(int[][] matrix, int target) { // 短边压缩与前缀和计数。在较短的维度上固定两个边界，逐步把新行或新列加到一维数组。用前缀和的频率统计和为目标的连续段。
+        //< __view.begin("").grid("matrix", matrix).scalar("target", target).show().quiz("开始时 matrix 有多少行？", matrix.length, "先从输入确认 matrix 的范围，首个下标为 0。").step(START, "短边压缩与前缀和计数。在较短的维度上固定两个边界，逐步把新行或新列加到一维数组。用前缀和的频率统计和为目标的连续段。");
+        int m = matrix.length; // 记录矩阵的行数 m，用它限制纵向下标。
+        //> __view.begin("m").grid("matrix", matrix).scalar("target", target).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "记录矩阵的行数 m，用它限制纵向下标。").step(UPDATE_VARIABLE, "记录矩阵的行数 m，用它限制纵向下标。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = matrix[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        int width = Math.max(m, n); // 从 m 和 n 中选较大值，写入 width。
+        //> __view.begin("width").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).show().quiz("这一步 width 的值是多少？", width, "从 m 和 n 中选较大值，写入 width。").step(UPDATE_VARIABLE, "从 m 和 n 中选较大值，写入 width。" + "  " + "width = " + TraceBuilder.print(width));
+        int height = Math.min(m, n); // 从 m 和 n 中选较小值，写入 height。
+        //> __view.begin("height").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).scalar("height", height).show().quiz("这一步 height 的值是多少？", height, "从 m 和 n 中选较小值，写入 height。").step(UPDATE_VARIABLE, "从 m 和 n 中选较小值，写入 height。" + "  " + "height = " + TraceBuilder.print(height));
+        int answer = 0; // 将 answer 置为 0，从这个基准开始统计。
+        //> __view.begin("answer").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).scalar("height", height).scalar("answer", answer).show().step(UPDATE_VARIABLE, "将 answer 置为 0，从这个基准开始统计。" + "  " + "answer = " + TraceBuilder.print(answer));
+        for (int top = 0; top < height; ++top) { // top 从 0 开始逐一递增，取值范围是 [0, height)。
+        //> __view.begin("").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).scalar("height", height).scalar("answer", answer).scalar("top", top).show().step(READ, "top 从 0 开始逐一递增，取值范围是 [0, height)。" + "  " + "top = " + TraceBuilder.print(top));
+            int[] sums = new int[width]; // 为 sums 分配 width 个位置，初值均为 0。
+            //> __view.begin("sums").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).scalar("height", height).scalar("answer", answer).scalar("top", top).lane("sums", ARRAY, sums).show().step(UPDATE_VARIABLE, "为 sums 分配 width 个位置，初值均为 0。");
+            for (int bottom = top; bottom < height; ++bottom) { // bottom 从 top 开始逐一递增，取值范围是 [top, height)。
+            //> __view.begin("").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).scalar("height", height).scalar("answer", answer).scalar("top", top).lane("sums", ARRAY, sums).scalar("bottom", bottom).show().step(READ, "bottom 从 top 开始逐一递增，取值范围是 [top, height)。" + "  " + "bottom = " + TraceBuilder.print(bottom));
+                Map<Integer, Integer> freq = new LinkedHashMap<>(); // 建立空表 freq，按键查询和更新对应的统计值。
+                //> __view.begin("freq").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).scalar("height", height).scalar("answer", answer).scalar("top", top).lane("sums", ARRAY, sums).scalar("bottom", bottom).lane("freq", HASH, freq).show().step(UPDATE_VARIABLE, "建立空表 freq，按键查询和更新对应的统计值。");
+                freq.put(0, 1); // 将 1 写入 freq[0]，只改动这个位置。
+                //> __view.begin("freq").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).scalar("height", height).scalar("answer", answer).scalar("top", top).lane("sums", ARRAY, sums).scalar("bottom", bottom).lane("freq", HASH, freq).show().quiz("这一步 freq[0] 会变成多少？", freq.get(0), "将 1 写入 freq[0]，只改动这个位置。").step(WRITE, "将 1 写入 freq[0]，只改动这个位置。" + "  " + "freq[0] = " + TraceBuilder.print(freq.get(0)));
+                int prefix = 0; // 令 prefix 取值 0。
+                //> __view.begin("prefix").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).scalar("height", height).scalar("answer", answer).scalar("top", top).lane("sums", ARRAY, sums).scalar("bottom", bottom).lane("freq", HASH, freq).scalar("prefix", prefix).show().step(UPDATE_VARIABLE, "令 prefix 取值 0。" + "  " + "prefix = " + TraceBuilder.print(prefix));
+                for (int i = 0; i < width; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, width)。
+                //> __view.begin("").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).scalar("height", height).scalar("answer", answer).scalar("top", top).lane("sums", ARRAY, sums).scalar("bottom", bottom).lane("freq", HASH, freq).scalar("prefix", prefix).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, width)。" + "  " + "i = " + TraceBuilder.print(i));
+                    int value = m <= n ? matrix[bottom][i] : matrix[i][bottom]; // 若 m ≤ n，value 取 matrix[bottom][i]，否则取 matrix[i][bottom]。
+                    //> __view.begin("value").grid("matrix", matrix, bottom, i, i, bottom).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).scalar("height", height).scalar("answer", answer).scalar("top", top).lane("sums", ARRAY, sums).scalar("bottom", bottom).lane("freq", HASH, freq).scalar("prefix", prefix).scalar("i", i).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "若 m ≤ n，value 取 matrix[bottom][i]，否则取 matrix[i][bottom]。").step(UPDATE_VARIABLE, "若 m ≤ n，value 取 matrix[bottom][i]，否则取 matrix[i][bottom]。" + "  " + "value = " + TraceBuilder.print(value));
+                    sums[i] += value; // 把 value 加到 sums[i] 上。
+                    //> __view.begin("sums").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).scalar("height", height).scalar("answer", answer).scalar("top", top).lane("sums", ARRAY, sums, "i", i).scalar("bottom", bottom).lane("freq", HASH, freq).scalar("prefix", prefix).scalar("i", i).scalar("value", value).show().quiz("这一步 sums[i] 会变成多少？", sums[i], "把 value 加到 sums[i] 上。").step(WRITE, "把 value 加到 sums[i] 上。" + "  " + "sums[i] = " + TraceBuilder.print(sums[i]));
+                    prefix += sums[i]; // 把 sums[i] 加到 prefix 上。
+                    //> __view.begin("prefix").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).scalar("height", height).scalar("answer", answer).scalar("top", top).lane("sums", ARRAY, sums, "i", i).scalar("bottom", bottom).lane("freq", HASH, freq).scalar("prefix", prefix).scalar("i", i).scalar("value", value).show().quiz("这一步 prefix 的值是多少？", prefix, "把 sums[i] 加到 prefix 上。").step(UPDATE_VARIABLE, "把 sums[i] 加到 prefix 上。" + "  " + "prefix = " + TraceBuilder.print(prefix));
+                    answer += freq.getOrDefault(prefix - target, 0); // 把本轮的 freq 中 prefix-target 的值（没有则取 0） 累加到 answer，保留之前的贡献。
+                    //> __view.begin("answer").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).scalar("height", height).scalar("answer", answer).scalar("top", top).lane("sums", ARRAY, sums).scalar("bottom", bottom).lane("freq", HASH, freq).scalar("prefix", prefix).scalar("i", i).scalar("value", value).show().quiz("这一步 answer 的值是多少？", answer, "把本轮的 freq 中 prefix-target 的值（没有则取 0） 累加到 answer，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 freq 中 prefix-target 的值（没有则取 0） 累加到 answer，保留之前的贡献。" + "  " + "answer = " + TraceBuilder.print(answer));
+                    freq.put(prefix, freq.getOrDefault(prefix, 0) + 1); // 计算 freq 中 prefix 的值（没有则取 0）+1，将结果写回 freq[prefix]。
+                    //> __view.begin("freq").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).scalar("height", height).scalar("answer", answer).scalar("top", top).lane("sums", ARRAY, sums).scalar("bottom", bottom).lane("freq", HASH, freq).scalar("prefix", prefix).scalar("i", i).scalar("value", value).show().quiz("这一步 freq[prefix] 会变成多少？", freq.get(prefix), "计算 freq 中 prefix 的值（没有则取 0）+1，将结果写回 freq[prefix]。").step(WRITE, "计算 freq 中 prefix 的值（没有则取 0）+1，将结果写回 freq[prefix]。" + "  " + "freq[prefix] = " + TraceBuilder.print(freq.get(prefix)));
+                }
+            }
+        }
+        //< __view.begin("").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).scalar("width", width).scalar("height", height).scalar("answer", answer).show().step(RETURN_FUNCTION, "返回计算完成的 answer。" + "  " + "返回值 = " + TraceBuilder.print(answer));
+        return answer; // 返回计算完成的 answer。
+    }

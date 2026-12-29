@@ -1,0 +1,90 @@
+name=设计哈希映射 · 分桶与独立冲突链
+topics=哈希表,进阶数据结构
+scene=让两个不同键进入同一个桶，更新第一个键后再删除它，检查另一个键是否还能读出。
+format=操作写成三列，分号分隔。1 键 值 表示写入，0 键 0 查询，2 键 0 删除。依次输出所有查询结果。
+pre=若两个键取余后落在同一桶，要沿桶内链表逐个比较完整的键。覆盖已有键时只改它的值。
+idea=根据键对桶数取余，键和值分别放在对应桶的两张同步表里。写入、读取和删除都只需在所属桶内比对真实键。
+proof=相同键一定落在相同桶，不同键可以共用一个桶。桶内始终按键比较并保持键、值下标一致，所以冲突不会覆盖其他条目。
+vars=bucket 由 key 定位，keys 和 values 保存该桶的键值，pos 记录在冲突链里找到的位置。
+invariant=相同键一定落在相同桶，不同键可以共用一个桶。
+time=平均 O(1+α) 一次操作，α 为平均桶长，最坏线性。
+space=O(n+B)。n 为实际条目数，B 为桶数。
+boundary=最多 48 次操作，键和值都在 0 至 1000000。输出只包含查询结果。操作表为空时可输入 []。
+mistakes=删除时要同时删除键表和值表中同一个位置。更新旧键只改值，不能追加第二个同名条目。
+pitch=我先按桶定位候选，再在桶内比较真实键。发生冲突时多个键能同时存在，删除时要同步移动键和值，保持一一对应。
+template=public List<Integer> simulate(int[][] ops) {\n    int capacity = Math.max(17, ops.length);\n    List<List<Integer>> keys = new ArrayList<>();\n    List<List<Integer>> values = new ArrayList<>();\n    for (int i = 0; i < capacity; ++i) {\n        keys.add(new ArrayList<>());\n        values.add(new ArrayList<>());\n    }\n    List<Integer> ans = new ArrayList<>();\n    for (int[] op : ops) {\n        int key = op[1];\n        int bucket = key % capacity;\n        int pos = -1;\n        for (int j = 0; j < keys.get(bucket).size(); ++j) {\n            if (keys.get(bucket).get(j) == key) {\n                pos = j;\n                break;\n            }\n        }\n        if (op[0] == 0) {\n            ans.add(pos < 0 ? -1 : values.get(bucket).get(pos));\n        }\n        if (op[0] == 1) {\n            if (pos < 0) {\n                keys.get(bucket).add(key);\n                values.get(bucket).add(op[2]);\n            } else {\n                values.get(bucket).set(pos, op[2]);\n            }\n        }\n        if (op[0] == 2 && pos >= 0) {\n            keys.get(bucket).remove(pos);\n            values.get(bucket).remove(pos);\n        }\n    }\n    return ans;\n}
+lc=706
+slug=design-hashmap
+difficulty=1
+case=1 1 10;1 18 20;0 1 0;1 1 30;0 1 0;2 1 0;0 1 0;0 18 0 => [10, 30, -1, 20]
+case=[] => []
+case=0 4 0;2 4 0;0 4 0 => [-1, -1]
+case=1 0 0;0 0 0;1 0 7;0 0 0 => [0, 7]
+case=1 1 2;1 12 3;2 1 0;0 12 0;0 1 0 => [3, -1]
+run=int[][] ops = in.grid(); in.check(ops.length <= 48, "操作最多 48 次。"); for (int[] event : ops) {     in.check(event.length == 3 && (0 <= event[0] && event[0] <= 2) && (0 <= event[1] && event[1] <= 1000000) && (0 <= event[2] && event[2] <= 1000000) && (event[0] == 1 || event[2] == 0), "请使用三列的合法操作，键和值均在 0 至一百万之间。"); } return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> simulate(int[][] ops) { // 分桶与独立冲突链。根据键对桶数取余，键和值分别放在对应桶的两张同步表里。写入、读取和删除都只需在所属桶内比对真实键。
+        //< __view.begin("").grid("ops", ops).show().quiz("开始时 ops 有多少行？", ops.length, "先从输入确认 ops 的范围，首个下标为 0。").step(START, "分桶与独立冲突链。根据键对桶数取余，键和值分别放在对应桶的两张同步表里。写入、读取和删除都只需在所属桶内比对真实键。");
+        int capacity = Math.max(17, ops.length); // 从 17 和 ops 的长度中选较大值，写入 capacity。
+        //> __view.begin("capacity").grid("ops", ops).scalar("capacity", capacity).show().quiz("这一步 capacity 的值是多少？", capacity, "从 17 和 ops 的长度中选较大值，写入 capacity。").step(UPDATE_VARIABLE, "从 17 和 ops 的长度中选较大值，写入 capacity。" + "  " + "capacity = " + TraceBuilder.print(capacity));
+        List<List<Integer>> keys = new ArrayList<>(); // 建立空的 keys，按加入顺序保存元素。
+        //> __view.begin("keys").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).show().step(UPDATE_VARIABLE, "建立空的 keys，按加入顺序保存元素。");
+        List<List<Integer>> values = new ArrayList<>(); // 建立空的 values，按加入顺序保存元素。
+        //> __view.begin("values").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).show().step(UPDATE_VARIABLE, "建立空的 values，按加入顺序保存元素。");
+        for (int i = 0; i < capacity; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, capacity)。
+        //> __view.begin("").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, capacity)。" + "  " + "i = " + TraceBuilder.print(i));
+            keys.add(new ArrayList<>()); // 把 [] 追加到 keys 的末尾。
+            //> __view.begin("keys").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).scalar("i", i).show().step(WRITE, "把 [] 追加到 keys 的末尾。");
+            values.add(new ArrayList<>()); // 把 [] 压到 values 末端，保留之前的元素。
+            //> __view.begin("values").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).scalar("i", i).show().step(WRITE, "把 [] 压到 values 末端，保留之前的元素。");
+        }
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        for (int[] op : ops) { // 依次读取 ops 中的元素，当前元素记为 op。
+        //> __view.begin("").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).show().step(READ, "依次读取 ops 中的元素，当前元素记为 op。");
+            int key = op[1]; // 读取 op[1]，把这个位置的值保存到 key。
+            //> __view.begin("key").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op, "1", 1).scalar("key", key).show().quiz("这一步 key 的值是多少？", key, "读取 op[1]，把这个位置的值保存到 key。").step(UPDATE_VARIABLE, "读取 op[1]，把这个位置的值保存到 key。" + "  " + "key = " + TraceBuilder.print(key));
+            int bucket = key % capacity; // 求 key 除以 capacity 的余数，存入 bucket。
+            //> __view.begin("bucket").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("bucket", bucket).show().quiz("这一步 bucket 的值是多少？", bucket, "求 key 除以 capacity 的余数，存入 bucket。").step(UPDATE_VARIABLE, "求 key 除以 capacity 的余数，存入 bucket。" + "  " + "bucket = " + TraceBuilder.print(bucket));
+            int pos = -1; // 先把 pos 设为 −1，表示当前还没有可用的结果。
+            //> __view.begin("pos").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("bucket", bucket).scalar("pos", pos).show().step(MOVE_POINTER, "先把 pos 设为 −1，表示当前还没有可用的结果。" + "  " + "pos = " + TraceBuilder.print(pos));
+            for (int j = 0; j < keys.get(bucket).size(); ++j) { // 让 j 从 0 开始，按顺序访问 keys[bucket] 的每个位置。
+            //> __view.begin("").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys, "bucket", bucket).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("bucket", bucket).scalar("pos", pos).scalar("j", j).show().step(READ, "让 j 从 0 开始，按顺序访问 keys[bucket] 的每个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys, "bucket", bucket).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("bucket", bucket).scalar("pos", pos).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", keys.get(bucket).get(j) == key, "若 keys[bucket][j] 等于 key，则令 pos = j。").step(COMPARE, "若 keys[bucket][j] 等于 key，则令 pos = j。" + "  " + "条件 = " + TraceBuilder.print(keys.get(bucket).get(j) == key));
+                if (keys.get(bucket).get(j) == key) { // 若 keys[bucket][j] 等于 key，则令 pos = j。
+                    pos = j; // 将 j 存入 pos。
+                    //> __view.begin("pos").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("bucket", bucket).scalar("pos", pos).scalar("j", j).show().step(MOVE_POINTER, "将 j 存入 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+                    //< __view.begin("").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("bucket", bucket).scalar("pos", pos).scalar("j", j).show().step(PRUNE, "已确定停止位置，结束本层循环。");
+                    break; // 已确定停止位置，结束本层循环。
+                }
+            }
+            //< __view.begin("").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op, "0", 0).scalar("key", key).scalar("bucket", bucket).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", op[0] == 0, "判断 op[0] 等于 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 op[0] 等于 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(op[0] == 0));
+            if (op[0] == 0) { // 判断 op[0] 等于 0 是否成立，决定是否进入这个分支。
+                ans.add(pos < 0 ? -1 : values.get(bucket).get(pos)); // 把当前项追加到 ans 的末尾。
+                //> __view.begin("ans").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values, "bucket", bucket).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("bucket", bucket).scalar("pos", pos).show().step(WRITE, "把当前项追加到 ans 的末尾。");
+            }
+            //< __view.begin("").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op, "0", 0).scalar("key", key).scalar("bucket", bucket).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", op[0] == 1, "判断 op[0] 等于 1 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 op[0] 等于 1 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(op[0] == 1));
+            if (op[0] == 1) { // 判断 op[0] 等于 1 是否成立，决定是否进入这个分支。
+                //< __view.begin("").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("bucket", bucket).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", pos < 0, "若 pos < 0，则把 key 加入 keys[bucket]。").step(COMPARE, "若 pos < 0，则把 key 加入 keys[bucket]。" + "  " + "条件 = " + TraceBuilder.print(pos < 0));
+                if (pos < 0) { // 若 pos < 0，则把 key 加入 keys[bucket]。
+                    keys.get(bucket).add(key); // 把 key 追加到 keys[bucket] 的末尾。
+                    //> __view.begin("keys").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys, "bucket", bucket).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("bucket", bucket).scalar("pos", pos).show().step(WRITE, "把 key 追加到 keys[bucket] 的末尾。");
+                    values.get(bucket).add(op[2]); // 把 op[2] 追加到 values[bucket] 的末尾。
+                    //> __view.begin("values").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values, "bucket", bucket).lane("ans", RESULT, ans).lane("op", ARRAY, op, "2", 2).scalar("key", key).scalar("bucket", bucket).scalar("pos", pos).show().step(WRITE, "把 op[2] 追加到 values[bucket] 的末尾。");
+                } else { // 条件不成立，处理另一种情况。
+                    values.get(bucket).set(pos, op[2]); // 读取 op[2]，把这个位置的值保存到 values[bucket][pos]。
+                    //> __view.begin("values").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values, "bucket", bucket).lane("ans", RESULT, ans).lane("op", ARRAY, op, "2", 2).scalar("key", key).scalar("bucket", bucket).scalar("pos", pos).show().quiz("这一步 values[bucket][pos] 会变成多少？", values.get(bucket).get(pos), "读取 op[2]，把这个位置的值保存到 values[bucket][pos]。").step(WRITE, "读取 op[2]，把这个位置的值保存到 values[bucket][pos]。" + "  " + "values[bucket][pos] = " + TraceBuilder.print(values.get(bucket).get(pos)));
+                }
+            }
+            //< __view.begin("").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op, "0", 0).scalar("key", key).scalar("bucket", bucket).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", op[0] == 2 && pos >= 0, "若 op[0] 等于 2 且 pos ≥ 0，则移除 keys[bucket] 的末项。").step(COMPARE, "若 op[0] 等于 2 且 pos ≥ 0，则移除 keys[bucket] 的末项。" + "  " + "条件 = " + TraceBuilder.print(op[0] == 2 && pos >= 0));
+            if (op[0] == 2 && pos >= 0) { // 若 op[0] 等于 2 且 pos ≥ 0，则移除 keys[bucket] 的末项。
+                keys.get(bucket).remove(pos); // 从 keys 删除本轮处理的项。
+                //> __view.begin("keys").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys, "bucket", bucket).lane("values", ARRAY, values).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("bucket", bucket).scalar("pos", pos).show().step(DELETE, "从 keys 删除本轮处理的项。");
+                values.get(bucket).remove(pos); // 从 values 删除本轮处理的项。
+                //> __view.begin("values").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values, "bucket", bucket).lane("ans", RESULT, ans).lane("op", ARRAY, op).scalar("key", key).scalar("bucket", bucket).scalar("pos", pos).show().step(DELETE, "从 values 删除本轮处理的项。");
+            }
+        }
+        //< __view.begin("").grid("ops", ops).scalar("capacity", capacity).lane("keys", ARRAY, keys).lane("values", ARRAY, values).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

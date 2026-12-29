@@ -1,0 +1,81 @@
+name=计算数组的小和 · 值域离散化与树状数组
+topics=基础算法,进阶数据结构
+scene=输入中放入负数和重复值，核对查询前缀中保存的是历史数值之和还是元素个数。
+format=一行输入用空格分隔的整数，空数组写 []，输出一个整数。
+pre=按数值排序得到离散下标，树状数组里存已经读过的数值之和。查询比当前排名小的所有项，得到这一项的小和。
+idea=按数值排序取得有序坐标。按原下标扫描，每次查询严格更小坐标的历史数值总和，再把当前数值加入树状数组。
+proof=处理当前项之前，树状数组只含所有先前元素，坐标前缀又限制了数值范围。两个限制共同选中的恰好就是这一项的小和。
+vars=ordered 把值映射到有序位置，tree 累加此前出现的数字之和，total 只计入严格小于 x 的部分。
+invariant=处理当前项之前，树状数组只含所有先前元素，坐标前缀又限制了数值范围。
+time=O(n log n)。排序后每项查询一次、更新一次。
+space=O(n)。副本及树状数组。
+boundary=数组最多 36 项，每项绝对值不超过二十亿。采用严格小于的定义，允许负贡献。总和用 64 位有符号数保存。
+mistakes=所有相等数值要使用同一坐标。树状数组保存的是数值和，使用出现次数会变成另一道题。
+pitch=我按值排名建立树状数组，每次先取严格小于当前值的历史总和，再加入当前数。用原值作增量，负数也能正确参与贡献。
+template=public long smallSum(int[] nums) {\n    int[] ordered = nums.clone();\n    Arrays.sort(ordered);\n    int n = nums.length;\n    long[] tree = new long[n + 1];\n    long total = 0L;\n    for (int x : nums) {\n        int low = 0;\n        int high = n;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (ordered[mid] < x) {\n                low = mid + 1;\n            } else {\n                high = mid;\n            }\n        }\n        int i = low;\n        while (i > 0) {\n            total += tree[i];\n            i -= i & -i;\n        }\n        i = low + 1;\n        while (i <= n) {\n            tree[i] += x;\n            i += i & -i;\n        }\n    }\n    return total;\n}
+lc=315
+slug=count-of-smaller-numbers-after-self
+difficulty=2
+case=1 3 4 2 5 => 16
+case=2 2 2 => 0
+case=5 4 3 2 => 0
+case=1 1 2 => 2
+case=-2 -1 3 => -5
+case=[] => 0
+case=1000000000 1000000000 1000000000 1000000001 => 3000000000
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 36, "nums 长度应在 0 到 36 之间。"); for (int item : nums) {     in.check(-2000000000 <= item && item <= 2000000000, "nums 每个值应在 -2000000000 至 2000000000 之间。"); } return s.smallSum(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public long smallSum(int[] nums) { // 值域离散化与树状数组。按数值排序取得有序坐标。按原下标扫描，每次查询严格更小坐标的历史数值总和，再把当前数值加入树状数组。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "值域离散化与树状数组。按数值排序取得有序坐标。按原下标扫描，每次查询严格更小坐标的历史数值总和，再把当前数值加入树状数组。");
+        int[] ordered = nums.clone(); // 准备 ordered，保存后续步骤需要的中间状态。
+        //> __view.begin("ordered").lane("nums", ARRAY, nums).lane("ordered", ARRAY, ordered).show().step(UPDATE_VARIABLE, "准备 ordered，保存后续步骤需要的中间状态。");
+        Arrays.sort(ordered); // 将 ordered 排序，使后续步骤可以按序处理。
+        //> __view.begin("ordered").lane("nums", ARRAY, nums).lane("ordered", ARRAY, ordered).show().step(WRITE, "将 ordered 排序，使后续步骤可以按序处理。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).lane("ordered", ARRAY, ordered).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        long[] tree = new long[n + 1]; // 为 tree 分配 n+1 个位置，初值均为 0。
+        //> __view.begin("tree").lane("nums", ARRAY, nums).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).show().step(UPDATE_VARIABLE, "为 tree 分配 n+1 个位置，初值均为 0。");
+        long total = 0L; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("nums", ARRAY, nums).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            int low = 0; // 把 low 放在起点 0，从最左侧开始处理。
+            //> __view.begin("low").lane("nums", ARRAY, nums).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).scalar("x", x).scalar("low", low).show().step(UPDATE_VARIABLE, "把 low 放在起点 0，从最左侧开始处理。" + "  " + "low = " + TraceBuilder.print(low));
+            int high = n; // 将 n 存入 high。
+            //> __view.begin("high").lane("nums", ARRAY, nums).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).scalar("x", x).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "将 n 存入 high。").step(UPDATE_VARIABLE, "将 n 存入 high。" + "  " + "high = " + TraceBuilder.print(high));
+            while (low < high) { // 只要 low < high，就计算新的中点，进一步缩小查找范围。
+            //> __view.begin("").lane("nums", ARRAY, nums).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).scalar("x", x).scalar("low", low).scalar("high", high).show().step(ENTER_LOOP, "只要 low < high，就计算新的中点，进一步缩小查找范围。");
+                int mid = (low + high) / 2; // 将 low+high 整除 2 得到中点 mid。
+                //> __view.begin("mid").lane("nums", ARRAY, nums, "mid", mid).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).scalar("x", x).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 low+high 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 low+high 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+                //< __view.begin("").lane("nums", ARRAY, nums, "mid", mid).lane("ordered", ARRAY, ordered, "mid", mid).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).scalar("x", x).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", ordered[mid] < x, "若 ordered[mid] < x，则排除中点及其左侧。").step(COMPARE, "若 ordered[mid] < x，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(ordered[mid] < x));
+                if (ordered[mid] < x) { // 若 ordered[mid] < x，则排除中点及其左侧。
+                    low = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                    //> __view.begin("low").lane("nums", ARRAY, nums, "mid", mid).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).scalar("x", x).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 low 的值是多少？", low, "中点不再是候选，从 mid 的下一位继续向右查找。").step(UPDATE_VARIABLE, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "low = " + TraceBuilder.print(low));
+                } else { // 条件不成立，处理另一种情况。
+                    high = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                    //> __view.begin("high").lane("nums", ARRAY, nums, "mid", mid).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).scalar("x", x).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 high 的值是多少？", high, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。").step(UPDATE_VARIABLE, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "high = " + TraceBuilder.print(high));
+                }
+            }
+            int i = low; // 将 low 存入 i。
+            //> __view.begin("i").lane("nums", ARRAY, nums, "i", i).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).scalar("x", x).scalar("low", low).scalar("high", high).scalar("i", i).show().step(MOVE_POINTER, "将 low 存入 i。" + "  " + "i = " + TraceBuilder.print(i));
+            while (i > 0) { // 只要 i > 0，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).scalar("x", x).scalar("low", low).scalar("high", high).scalar("i", i).show().step(ENTER_LOOP, "只要 i > 0，就继续循环。每轮开始前重新判断。");
+                total += tree[i]; // 把本轮的 tree[i] 累加到 total，保留之前的贡献。
+                //> __view.begin("total").lane("nums", ARRAY, nums, "i", i).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree, "i", i).scalar("total", total).scalar("x", x).scalar("low", low).scalar("high", high).scalar("i", i).show().quiz("这一步 total 的值是多少？", total, "把本轮的 tree[i] 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 tree[i] 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                i -= i & -i; // 从 i 中减去 i & -i。
+                //> __view.begin("i").lane("nums", ARRAY, nums, "i", i).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).scalar("x", x).scalar("low", low).scalar("high", high).scalar("i", i).show().step(MOVE_POINTER, "从 i 中减去 i & -i。" + "  " + "i = " + TraceBuilder.print(i));
+            }
+            i = low + 1; // 用 low+1 计算新的 i。
+            //> __view.begin("i").lane("nums", ARRAY, nums, "i", i).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).scalar("x", x).scalar("low", low).scalar("high", high).scalar("i", i).show().step(MOVE_POINTER, "用 low+1 计算新的 i。" + "  " + "i = " + TraceBuilder.print(i));
+            while (i <= n) { // 只要 i ≤ n，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).scalar("x", x).scalar("low", low).scalar("high", high).scalar("i", i).show().step(ENTER_LOOP, "只要 i ≤ n，就继续循环。每轮开始前重新判断。");
+                tree[i] += x; // 把 x 加到 tree[i] 上。
+                //> __view.begin("tree").lane("nums", ARRAY, nums, "i", i).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree, "i", i).scalar("total", total).scalar("x", x).scalar("low", low).scalar("high", high).scalar("i", i).show().quiz("这一步 tree[i] 会变成多少？", tree[i], "把 x 加到 tree[i] 上。").step(WRITE, "把 x 加到 tree[i] 上。" + "  " + "tree[i] = " + TraceBuilder.print(tree[i]));
+                i += i & -i; // 把 i & -i 加到 i 上。
+                //> __view.begin("i").lane("nums", ARRAY, nums, "i", i).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).scalar("x", x).scalar("low", low).scalar("high", high).scalar("i", i).show().step(MOVE_POINTER, "把 i & -i 加到 i 上。" + "  " + "i = " + TraceBuilder.print(i));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("ordered", ARRAY, ordered).scalar("n", n).lane("tree", ARRAY, tree).scalar("total", total).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

@@ -30,6 +30,6 @@
 
 内容组织参考[图码](https://totuma.cn/)、[图码 GUI](https://totuma.cn/gui) 和[在线 IDE](https://ide.totuma.cn/) 的公开交互。题号、题名、分类和链接依据[力扣热题 100](https://leetcode.cn/studyplan/top-100-liked/)及关联题目页面核对。课程说明、示例、代码、动画布局与界面由本工程独立编写。应用无须登录上述服务，不内嵌其网站或下载其运行脚本。
 
-[代码随想录算法路线](https://programmercarl.com/algo/)与 [Hot100 讲解](https://programmercarl.com/hot100/)由代码随想录提供。随包的[文章索引](https://github.com/AsyncEchoX/AlgoStudio-Desktop/blob/v1.2.0/algo-library/src/main/resources/tutorials.tsv)只保存课程对应关系、类型、短标题及页面路径，核对日期为 2026-12-28。文章、插图、视频与示例代码均留在原站，版权归相应作者。选择链接后由系统浏览器访问原站。
+[代码随想录算法路线](https://programmercarl.com/algo/)与 [Hot100 讲解](https://programmercarl.com/hot100/)由代码随想录提供。随包的文章索引 `tutorials.tsv`只保存课程对应关系、类型、短标题及页面路径，核对日期为 2026-12-28 至 29 日。文章、插图、视频与示例代码均留在原站，版权归相应作者。选择链接后由系统浏览器访问原站。
 
-[CodeTop](https://codetop.cc/) 题单采用 2026-12-28 默认总榜的前 100 项，其他课程按同日总榜的 1,160 条记录核对。只保留课例涉及的匹配信息、关联状态和频度，中文练习题面、限制和首例解释由项目独立撰写。排名、难度、题号和出现次数按该次快照记录，出现次数对应榜单中的“频度”。课例、算法分组、最优解推荐和选择理由由本项目编写。运行时无需连接 CodeTop，也不读取个人面试或刷题记录。源码中的 [题目索引](https://github.com/AsyncEchoX/AlgoStudio-Desktop/blob/v1.2.0/algo-library/src/main/resources/codetop100.tsv) 和 [解法索引](https://github.com/AsyncEchoX/AlgoStudio-Desktop/blob/v1.2.0/algo-library/src/main/resources/solutions.tsv) 可供核对。
+[CodeTop](https://codetop.cc/) 题单采用 2026-12-29 默认总榜的前 500 项，其他课程按同日总榜的 1,160 条记录核对。只保留课例涉及的匹配信息、关联状态和频度，中文练习题面、限制和首例解释由项目独立撰写。排名、难度、题号和出现次数按该次快照记录，出现次数对应榜单中的“频度”。课例、算法分组、最优解推荐和选择理由由本项目编写。运行时无需连接 CodeTop，也不读取个人面试或刷题记录。可在源码的 `algo-library/src/main/resources/` 内核对 `codetop100.tsv`、`codetop101-300.tsv`、`codetop301-500.tsv`、`codetop-extra.tsv` 和 `solutions.tsv`。

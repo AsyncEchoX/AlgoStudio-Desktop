@@ -1,0 +1,53 @@
+name=132模式 · 逆序维护可用的中间值
+topics=栈队列与堆
+scene=从右往左观察一次连续弹栈，找出哪个数充当最高点、哪个数成为已确认的第三项。
+format=输入一行整数，存在符合严格大小关系的三项则输出 true。
+pre=目标是按位置先后找小、大、中三个值。逆序扫描时，若右边已有合适的大值，就可以把它后面的较小值保留为中间值。
+idea=从右到左维护一个递减栈。当前值比栈顶大时，它能当作中间位置的高峰，弹出的值就可以当作第三项。保留最大的第三项候选。
+proof=每个被弹出的数右侧身份已经确定，且左边确有一个更大值。再往左遇到严格更小的数，三个下标和数值条件就同时满足。
+vars=i 从右到左扫描，stack 保存候选值，middle 是已经在右侧找到、且前面有更大项的中间值。
+invariant=每个被弹出的数右侧身份已经确定，且左边确有一个更大值。
+time=O(n)。各元素至多进出栈一次。
+space=O(n)。存储尚未配对的候选。
+boundary=可输入 0 至 48 个 32 位整数。三个位置互不相同，允许数组本身有重复值。
+mistakes=弹栈和最后判定都必须严格比较。初始候选不能比输入中最小可能值大。
+pitch=我先在右侧找一对有下降关系的数，保留其中尽可能大的较低值。左边再遇到一个严格更小的数，就组成了所需模式。
+template=public boolean find132pattern(int[] nums) {\n    List<Integer> stack = new ArrayList<>();\n    long middle = -2147483648L;\n    for (int i = nums.length - 1; i > -1; --i) {\n        if (nums[i] < middle) {\n            return true;\n        }\n        while (stack.size() > 0 && stack.getLast() < nums[i]) {\n            middle = stack.getLast();\n            stack.removeLast();\n        }\n        stack.add(nums[i]);\n    }\n    return false;\n}
+lc=456
+slug=132-pattern
+difficulty=2
+case=3 1 4 2 => true
+case=1 2 3 4 => false
+case=-1 3 2 0 => true
+case=1 2 2 => false
+case=3 5 0 3 4 => true
+case=[] => false
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 48, "nums 长度应在 0 到 48 之间。"); for (int item : nums) {     in.check(-2147483648L <= item && item <= 2147483647, "nums 每个值应在 -2147483648 至 2147483647 之间。"); } return s.find132pattern(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean find132pattern(int[] nums) { // 逆序维护可用的中间值。从右到左维护一个递减栈。当前值比栈顶大时，它能当作中间位置的高峰，弹出的值就可以当作第三项。保留最大的第三项候选。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "逆序维护可用的中间值。从右到左维护一个递减栈。当前值比栈顶大时，它能当作中间位置的高峰，弹出的值就可以当作第三项。保留最大的第三项候选。");
+        List<Integer> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("nums", ARRAY, nums).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        long middle = -2147483648L; // 令 middle 取值 -2147483648。
+        //> __view.begin("middle").lane("nums", ARRAY, nums).lane("stack", STACK, stack).scalar("middle", middle).show().quiz("这一步 middle 的值是多少？", middle, "令 middle 取值 -2147483648。").step(UPDATE_VARIABLE, "令 middle 取值 -2147483648。" + "  " + "middle = " + TraceBuilder.print(middle));
+        for (int i = nums.length - 1; i > -1; --i) { // 从 nums 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).scalar("middle", middle).scalar("i", i).show().step(READ, "从 nums 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).scalar("middle", middle).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", nums[i] < middle, "若 nums[i] < middle，则返回真。").step(COMPARE, "若 nums[i] < middle，则返回真。" + "  " + "条件 = " + TraceBuilder.print(nums[i] < middle));
+            if (nums[i] < middle) { // 若 nums[i] < middle，则返回真。
+                //< __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).scalar("middle", middle).scalar("i", i).show().step(RETURN_FUNCTION, "nums[i] < middle，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                return true; // nums[i] < middle，直接返回真，不再执行后面的步骤。
+            }
+            while (stack.size() > 0 && stack.getLast() < nums[i]) { // 只要 stack 非空且 stack 的末项 < nums[i]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).scalar("middle", middle).scalar("i", i).show().step(ENTER_LOOP, "只要 stack 非空且 stack 的末项 < nums[i]，就继续循环。每轮开始前重新判断。");
+                middle = stack.getLast(); // 这个值已经在左边找到了更大的峰。
+                //> __view.begin("middle").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).scalar("middle", middle).scalar("i", i).show().quiz("这一步 middle 的值是多少？", middle, "这个值已经在左边找到了更大的峰。").step(UPDATE_VARIABLE, "这个值已经在左边找到了更大的峰。" + "  " + "middle = " + TraceBuilder.print(middle));
+                stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                //> __view.begin("stack").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).scalar("middle", middle).scalar("i", i).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+            }
+            stack.add(nums[i]); // 把 nums[i] 压到 stack 末端，保留之前的元素。
+            //> __view.begin("stack").lane("nums", ARRAY, nums, "i", i).lane("stack", STACK, stack).scalar("middle", middle).scalar("i", i).show().step(PUSH, "把 nums[i] 压到 stack 末端，保留之前的元素。");
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("stack", STACK, stack).scalar("middle", middle).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

@@ -1,0 +1,76 @@
+name=单词的压缩编码 · 反向字典树统计叶节点
+topics=进阶数据结构,字符串
+scene=把几个尾部相同、长度不同的词倒着插入，找出哪一个词尾节点仍然是叶子。
+format=输入一行空格隔开的非空单词，空列表写 []。返回含全部结束标记的最小长度。
+pre=若 me 是 time 的后缀，两者都能指向同一段编码。把单词倒过来写，后缀关系就变成了前缀关系。
+idea=从每个单词的最后一个字母向前插入字典树，把词尾所在节点记录下来。只有不存在后续分支的词才需要独立编码，同一叶节点只统计一次。
+proof=原串后缀关系在反向字典树里变成前缀关系。内部词节点能借用某个更长叶词的参考段，而不同叶词互不为后缀，必须各自结束于独立标记。
+vars=children 按逆序字母构建分支，ends 记录各词结束位置，used 防止重复统计同一叶节点的编码长度。
+invariant=原串后缀关系在反向字典树里变成前缀关系。
+time=平均 O(L)，L 为所有单词的总字符数。
+space=O(L)。保存反向路径和词尾位置。
+boundary=至多 14 个单词，每个长 1 至 14，总长不超过 72，均为小写字母。允许重复的词共用同一个起始位置。
+mistakes=相同单词会到达同一节点，不能重复计算其长度。每个保留词还要加一位结束符。
+pitch=反转单词后，后缀关系就成为前缀关系。终点还有后续分支的词可以借用更长词的编码，只为叶子对应的词和结束标记计费。
+template=public int minimumLengthEncoding(String[] words) {\n    List<Map<Character, Integer>> children = new ArrayList<>();\n    children.add(new LinkedHashMap<>());\n    List<Integer> ends = new ArrayList<>();\n    for (String word : words) {\n        int node = 0;\n        for (int i = word.length() - 1; i > -1; --i) {\n            char ch = word.charAt(i);\n            if (!children.get(node).containsKey(ch)) {\n                children.get(node).put(ch, children.size());\n                children.add(new LinkedHashMap<>());\n            }\n            node = children.get(node).get(ch);\n        }\n        ends.add(node);\n    }\n    Set<Integer> used = new LinkedHashSet<>();\n    int total = 0;\n    for (int i = 0; i < words.length; ++i) {\n        int pos = ends.get(i);\n        if (children.get(pos).size() == 0 && !used.contains(pos)) {\n            total += words[i].length() + 1;\n            used.add(pos);\n        }\n    }\n    return total;\n}
+lc=820
+slug=short-encoding-of-words
+difficulty=2
+case=time me bell => 10
+case=t => 2
+case=a a a => 2
+case=me time lime e => 10
+case=a ba cba dcba => 5
+case=[] => 0
+case=abc b abc => 6
+run=String[] words = in.words(); in.check(words.length <= 14, "至多 14 个单词。"); int totalIn = 0; for (String wordIn : words) {     totalIn += wordIn.length();     in.check(totalIn <= 72 && (1 <= wordIn.length() && wordIn.length() <= 14), "单词须非空，最长 14 个字母，总长至多 72。");     for (char chIn : wordIn.toCharArray()) {         in.check('a' <= chIn && chIn <= 'z', "只允许小写英文字母。");     } } return s.minimumLengthEncoding(words);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minimumLengthEncoding(String[] words) { // 反向字典树统计叶节点。从每个单词的最后一个字母向前插入字典树，把词尾所在节点记录下来。只有不存在后续分支的词才需要独立编码，同一叶节点只统计一次。
+        //< __view.begin("").lane("words", ARRAY, words).show().quiz("开始时 words 的长度是多少？", words.length, "先从输入确认 words 的范围，首个下标为 0。").step(START, "反向字典树统计叶节点。从每个单词的最后一个字母向前插入字典树，把词尾所在节点记录下来。只有不存在后续分支的词才需要独立编码，同一叶节点只统计一次。");
+        List<Map<Character, Integer>> children = new ArrayList<>(); // 建立空的 children，按加入顺序保存元素。
+        //> __view.begin("children").lane("words", ARRAY, words).lane("children", ARRAY, children).show().step(UPDATE_VARIABLE, "建立空的 children，按加入顺序保存元素。");
+        children.add(new LinkedHashMap<>()); // 把当前项追加到 children 的末尾。
+        //> __view.begin("children").lane("words", ARRAY, words).lane("children", ARRAY, children).show().step(WRITE, "把当前项追加到 children 的末尾。");
+        List<Integer> ends = new ArrayList<>(); // 建立空的 ends，按加入顺序保存元素。
+        //> __view.begin("ends").lane("words", ARRAY, words).lane("children", ARRAY, children).lane("ends", ARRAY, ends).show().step(UPDATE_VARIABLE, "建立空的 ends，按加入顺序保存元素。");
+        for (String word : words) { // 依次读取 words 中的元素，当前元素记为 word。
+        //> __view.begin("").lane("words", ARRAY, words).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("word", STRING, word).show().step(READ, "依次读取 words 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word));
+            int node = 0; // 令 node 取值 0。
+            //> __view.begin("node").lane("words", ARRAY, words).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("word", STRING, word).scalar("node", node).show().step(UPDATE_VARIABLE, "令 node 取值 0。" + "  " + "node = " + TraceBuilder.print(node));
+            for (int i = word.length() - 1; i > -1; --i) { // 从 word 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+            //> __view.begin("").lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("word", STRING, word).scalar("node", node).scalar("i", i).show().step(READ, "从 word 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+                char ch = word.charAt(i); // 读取 word[i]，把这个位置的值保存到 ch。
+                //> __view.begin("ch").lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("word", STRING, word, "i", i).scalar("node", node).scalar("i", i).scalar("ch", ch).show().step(UPDATE_VARIABLE, "读取 word[i]，把这个位置的值保存到 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+                //< __view.begin("").lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children, "node", node).lane("ends", ARRAY, ends).lane("word", STRING, word).scalar("node", node).scalar("i", i).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", !children.get(node).containsKey(ch), "判断 children[node] 中没有 ch 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 children[node] 中没有 ch 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(!children.get(node).containsKey(ch)));
+                if (!children.get(node).containsKey(ch)) { // 判断 children[node] 中没有 ch 是否成立，决定是否进入这个分支。
+                    children.get(node).put(ch, children.size()); // 用 children[node][ch] 记录 children 的长度，后面可直接判断是否越界。
+                    //> __view.begin("children").lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children, "node", node).lane("ends", ARRAY, ends).lane("word", STRING, word).scalar("node", node).scalar("i", i).scalar("ch", ch).show().quiz("这一步 children[node][ch] 会变成多少？", children.get(node).get(ch), "用 children[node][ch] 记录 children 的长度，后面可直接判断是否越界。").step(WRITE, "用 children[node][ch] 记录 children 的长度，后面可直接判断是否越界。" + "  " + "children[node][ch] = " + TraceBuilder.print(children.get(node).get(ch)));
+                    children.add(new LinkedHashMap<>()); // 把当前项追加到 children 的末尾。
+                    //> __view.begin("children").lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("word", STRING, word).scalar("node", node).scalar("i", i).scalar("ch", ch).show().step(WRITE, "把当前项追加到 children 的末尾。");
+                }
+                node = children.get(node).get(ch); // 读取 children[node][ch]，把这个位置的值保存到 node。
+                //> __view.begin("node").lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children, "node", node).lane("ends", ARRAY, ends).lane("word", STRING, word).scalar("node", node).scalar("i", i).scalar("ch", ch).show().quiz("这一步 node 的值是多少？", node, "读取 children[node][ch]，把这个位置的值保存到 node。").step(UPDATE_VARIABLE, "读取 children[node][ch]，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node));
+            }
+            ends.add(node); // 把 node 追加到 ends 的末尾。
+            //> __view.begin("ends").lane("words", ARRAY, words).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("word", STRING, word).scalar("node", node).show().step(WRITE, "把 node 追加到 ends 的末尾。");
+        }
+        Set<Integer> used = new LinkedHashSet<>(); // 准备 used，保存已出现的不同值。
+        //> __view.begin("used").lane("words", ARRAY, words).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("used", HASH, used).show().step(UPDATE_VARIABLE, "准备 used，保存已出现的不同值。");
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("words", ARRAY, words).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("used", HASH, used).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int i = 0; i < words.length; ++i) { // 让 i 从 0 开始，按顺序访问 words 的每个位置。
+        //> __view.begin("").lane("words", ARRAY, words, "i", i).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("used", HASH, used).scalar("total", total).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 words 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            int pos = ends.get(i); // 读取 ends[i]，把这个位置的值保存到 pos。
+            //> __view.begin("pos").lane("words", ARRAY, words, "i", i, "pos", pos).lane("children", ARRAY, children).lane("ends", ARRAY, ends, "i", i).lane("used", HASH, used).scalar("total", total).scalar("i", i).scalar("pos", pos).show().step(MOVE_POINTER, "读取 ends[i]，把这个位置的值保存到 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+            //< __view.begin("").lane("words", ARRAY, words, "i", i, "pos", pos).lane("children", ARRAY, children, "pos", pos).lane("ends", ARRAY, ends).lane("used", HASH, used).scalar("total", total).scalar("i", i).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", children.get(pos).size() == 0 && !used.contains(pos), "若 children[pos] 为空且 used 中没有 pos，则把 words[i] 的长度+1 加到 total。").step(COMPARE, "若 children[pos] 为空且 used 中没有 pos，则把 words[i] 的长度+1 加到 total。" + "  " + "条件 = " + TraceBuilder.print(children.get(pos).size() == 0 && !used.contains(pos)));
+            if (children.get(pos).size() == 0 && !used.contains(pos)) { // 若 children[pos] 为空且 used 中没有 pos，则把 words[i] 的长度+1 加到 total。
+                total += words[i].length() + 1; // 把本轮的 words[i] 的长度+1 累加到 total，保留之前的贡献。
+                //> __view.begin("total").lane("words", ARRAY, words, "i", i, "pos", pos).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("used", HASH, used).scalar("total", total).scalar("i", i).scalar("pos", pos).show().quiz("这一步 total 的值是多少？", total, "把本轮的 words[i] 的长度+1 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 words[i] 的长度+1 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                used.add(pos); // 把 pos 加入集合 used，重复值只计一次。
+                //> __view.begin("used").lane("words", ARRAY, words, "i", i, "pos", pos).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("used", HASH, used).scalar("total", total).scalar("i", i).scalar("pos", pos).show().step(INSERT, "把 pos 加入集合 used，重复值只计一次。");
+            }
+        }
+        //< __view.begin("").lane("words", ARRAY, words).lane("children", ARRAY, children).lane("ends", ARRAY, ends).lane("used", HASH, used).scalar("total", total).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

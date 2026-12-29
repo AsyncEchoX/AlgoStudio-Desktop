@@ -1,0 +1,88 @@
+name=旋转字符串 · 环形文本上做 KMP 匹配
+topics=字符串
+scene=在目标跨过原串尾部时记录实际读取的下标，观察它如何回到开头继续比较。
+format=分两行输入原串和目标串，空串写 ""。若存在可行的旋转量则返回 true。
+pre=将原串首尾相接两次，每个旋转结果都能在其中找到一个连续片段。长度相等是开始匹配前要检查的条件。
+idea=先对目标串计算前缀函数。把原串视为首尾相接的环，从头连续检查最多两倍长度减一个字符，下标取余即可跨越末尾。匹配失败时利用前缀函数回退。
+proof=长度相等时，每一种旋转都是从环上某一位置开始的连续 n 个字符。扫描范围覆盖全部 n 个可能起点，失配回退保留了所有仍有希望的前缀。
+vars=prefix 记录目标串可退回的重叠长度，p 在环形文本里向前读，matched 记录目前已连续匹配了多少个字符。
+invariant=长度相等时，每一种旋转都是从环上某一位置开始的连续 n 个字符。
+time=O(n)。模式预处理与环形匹配均为线性。
+space=O(n)。存储目标串的前缀函数。
+boundary=两串都由小写字母组成，各自长度至多 60。允许不移动，两个空串也可以相互旋转得到。
+mistakes=要先排除长度不同的情况。空串在取模和读取模式首字符前就应返回成功。
+pitch=长度相同的旋转串一定是环形原串上的连续片段。我用取余模拟拼接后的文本，配合前缀函数查找，无需实际复制第二份原串。
+template=public boolean rotateString(String text, String goal) {\n    int n = text.length();\n    if (n != goal.length()) {\n        return false;\n    }\n    if (n == 0) {\n        return true;\n    }\n    int[] prefix = new int[n];\n    for (int i = 1; i < n; ++i) {\n        int j = prefix[i - 1];\n        while (j > 0 && goal.charAt(i) != goal.charAt(j)) {\n            j = prefix[j - 1];\n        }\n        if (goal.charAt(i) == goal.charAt(j)) {\n            j += 1;\n        }\n        prefix[i] = j;\n    }\n    int matched = 0;\n    for (int p = 0; p < 2 * n - 1; ++p) {\n        char ch = text.charAt(p % n);\n        while (matched > 0 && goal.charAt(matched) != ch) {\n            matched = prefix[matched - 1];\n        }\n        if (goal.charAt(matched) == ch) {\n            matched += 1;\n        }\n        if (matched == n) {\n            return true;\n        }\n    }\n    return false;\n}
+lc=796
+slug=rotate-string
+difficulty=1
+case=abcde|cdeab => true
+case=abcde|abced => false
+case=aaa|aaa => true
+case=a|aa => false
+case=""|"" => true
+case=xy|yx => true
+case=aabaac|aacaab => true
+case=abbab|babba => true
+case=abcd|dcba => false
+run=String text = in.line(); String goal = in.line(); in.check(0 <= text.length() && text.length() <= 60, "text 长度应在 0 到 60 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(0 <= goal.length() && goal.length() <= 60, "goal 长度应在 0 到 60 之间。"); for (char symbol : goal.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.rotateString(text, goal);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean rotateString(String text, String goal) { // 环形文本上做 KMP 匹配。先对目标串计算前缀函数。把原串视为首尾相接的环，从头连续检查最多两倍长度减一个字符，下标取余即可跨越末尾。匹配失败时利用前缀函数回退。
+        //< __view.begin("").lane("text", STRING, text).lane("goal", STRING, goal).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "环形文本上做 KMP 匹配。先对目标串计算前缀函数。把原串视为首尾相接的环，从头连续检查最多两倍长度减一个字符，下标取余即可跨越末尾。匹配失败时利用前缀函数回退。");
+        int n = text.length(); // 用 n 记录 text 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("text", STRING, text).lane("goal", STRING, goal).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 text 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 text 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        //< __view.begin("").lane("text", STRING, text).lane("goal", STRING, goal).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", n != goal.length(), "若 n 不等于 goal 的长度，则返回假。").step(COMPARE, "若 n 不等于 goal 的长度，则返回假。" + "  " + "条件 = " + TraceBuilder.print(n != goal.length()));
+        if (n != goal.length()) { // 若 n 不等于 goal 的长度，则返回假。
+            //< __view.begin("").lane("text", STRING, text).lane("goal", STRING, goal).scalar("n", n).show().step(RETURN_FUNCTION, "n 不等于 goal 的长度，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // n 不等于 goal 的长度，直接返回假，不再执行后面的步骤。
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("goal", STRING, goal).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", n == 0, "若 n 等于 0，则返回真。").step(COMPARE, "若 n 等于 0，则返回真。" + "  " + "条件 = " + TraceBuilder.print(n == 0));
+        if (n == 0) { // 若 n 等于 0，则返回真。
+            //< __view.begin("").lane("text", STRING, text).lane("goal", STRING, goal).scalar("n", n).show().step(RETURN_FUNCTION, "n 等于 0，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+            return true; // n 等于 0，直接返回真，不再执行后面的步骤。
+        }
+        int[] prefix = new int[n]; // 为 prefix 分配 n 个位置，初值均为 0。
+        //> __view.begin("prefix").lane("text", STRING, text).lane("goal", STRING, goal).scalar("n", n).lane("prefix", ARRAY, prefix).show().step(UPDATE_VARIABLE, "为 prefix 分配 n 个位置，初值均为 0。");
+        for (int i = 1; i < n; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, n)。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("goal", STRING, goal).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            int j = prefix[i - 1]; // 读取 prefix[i-1]，把这个位置的值保存到 j。
+            //> __view.begin("j").lane("text", STRING, text, "i", i, "j", j).lane("goal", STRING, goal).scalar("n", n).lane("prefix", ARRAY, prefix, "i - 1", i - 1).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "读取 prefix[i-1]，把这个位置的值保存到 j。" + "  " + "j = " + TraceBuilder.print(j));
+            while (j > 0 && goal.charAt(i) != goal.charAt(j)) { // 只要 j > 0 且 goal[i] 不等于 goal[j]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("goal", STRING, goal, "i", i, "j", j).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("i", i).scalar("j", j).show().step(ENTER_LOOP, "只要 j > 0 且 goal[i] 不等于 goal[j]，就继续循环。每轮开始前重新判断。");
+                j = prefix[j - 1]; // 读取 prefix[j-1]，把这个位置的值保存到 j。
+                //> __view.begin("j").lane("text", STRING, text, "i", i, "j", j).lane("goal", STRING, goal).scalar("n", n).lane("prefix", ARRAY, prefix, "j - 1", j - 1).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "读取 prefix[j-1]，把这个位置的值保存到 j。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+            //< __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("goal", STRING, goal, "i", i, "j", j).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", goal.charAt(i) == goal.charAt(j), "若 goal[i] 等于 goal[j]，则把 1 加到 j。").step(COMPARE, "若 goal[i] 等于 goal[j]，则把 1 加到 j。" + "  " + "条件 = " + TraceBuilder.print(goal.charAt(i) == goal.charAt(j)));
+            if (goal.charAt(i) == goal.charAt(j)) { // 若 goal[i] 等于 goal[j]，则把 1 加到 j。
+                j += 1; // 将 j 向后移动一位，检查下一个位置。
+                //> __view.begin("j").lane("text", STRING, text, "i", i, "j", j).lane("goal", STRING, goal).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+            prefix[i] = j; // 将 j 写入 prefix[i]，只改动这个位置。
+            //> __view.begin("prefix").lane("text", STRING, text, "i", i, "j", j).lane("goal", STRING, goal).scalar("n", n).lane("prefix", ARRAY, prefix, "i", i).scalar("i", i).scalar("j", j).show().quiz("这一步 prefix[i] 会变成多少？", prefix[i], "将 j 写入 prefix[i]，只改动这个位置。").step(WRITE, "将 j 写入 prefix[i]，只改动这个位置。" + "  " + "prefix[i] = " + TraceBuilder.print(prefix[i]));
+        }
+        int matched = 0; // 令 matched 取值 0。
+        //> __view.begin("matched").lane("text", STRING, text).lane("goal", STRING, goal).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("matched", matched).show().step(UPDATE_VARIABLE, "令 matched 取值 0。" + "  " + "matched = " + TraceBuilder.print(matched));
+        for (int p = 0; p < 2 * n - 1; ++p) { // p 从 0 开始逐一递增，取值范围是 [0, 2×n-1)。
+        //> __view.begin("").lane("text", STRING, text).lane("goal", STRING, goal).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("matched", matched).scalar("p", p).show().step(READ, "p 从 0 开始逐一递增，取值范围是 [0, 2×n-1)。" + "  " + "p = " + TraceBuilder.print(p));
+            char ch = text.charAt(p % n); // 读取 text[p mod n]，把这个位置的值保存到 ch。
+            //> __view.begin("ch").lane("text", STRING, text).lane("goal", STRING, goal).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("matched", matched).scalar("p", p).scalar("ch", ch).show().step(UPDATE_VARIABLE, "读取 text[p mod n]，把这个位置的值保存到 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            while (matched > 0 && goal.charAt(matched) != ch) { // 只要 matched > 0 且 goal[matched] 不等于 ch，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("text", STRING, text).lane("goal", STRING, goal, "matched", matched).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("matched", matched).scalar("p", p).scalar("ch", ch).show().step(ENTER_LOOP, "只要 matched > 0 且 goal[matched] 不等于 ch，就继续循环。每轮开始前重新判断。");
+                matched = prefix[matched - 1]; // 读取 prefix[matched-1]，把这个位置的值保存到 matched。
+                //> __view.begin("matched").lane("text", STRING, text).lane("goal", STRING, goal).scalar("n", n).lane("prefix", ARRAY, prefix, "matched - 1", matched - 1).scalar("matched", matched).scalar("p", p).scalar("ch", ch).show().quiz("这一步 matched 的值是多少？", matched, "读取 prefix[matched-1]，把这个位置的值保存到 matched。").step(UPDATE_VARIABLE, "读取 prefix[matched-1]，把这个位置的值保存到 matched。" + "  " + "matched = " + TraceBuilder.print(matched));
+            }
+            //< __view.begin("").lane("text", STRING, text).lane("goal", STRING, goal, "matched", matched).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("matched", matched).scalar("p", p).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", goal.charAt(matched) == ch, "若 goal[matched] 等于 ch，则把 1 加到 matched。").step(COMPARE, "若 goal[matched] 等于 ch，则把 1 加到 matched。" + "  " + "条件 = " + TraceBuilder.print(goal.charAt(matched) == ch));
+            if (goal.charAt(matched) == ch) { // 若 goal[matched] 等于 ch，则把 1 加到 matched。
+                matched += 1; // 将 matched 增加 1。
+                //> __view.begin("matched").lane("text", STRING, text).lane("goal", STRING, goal).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("matched", matched).scalar("p", p).scalar("ch", ch).show().quiz("这一步 matched 的值是多少？", matched, "将 matched 增加 1。").step(UPDATE_VARIABLE, "将 matched 增加 1。" + "  " + "matched = " + TraceBuilder.print(matched));
+            }
+            //< __view.begin("").lane("text", STRING, text).lane("goal", STRING, goal).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("matched", matched).scalar("p", p).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", matched == n, "若 matched 等于 n，则返回真。").step(COMPARE, "若 matched 等于 n，则返回真。" + "  " + "条件 = " + TraceBuilder.print(matched == n));
+            if (matched == n) { // 若 matched 等于 n，则返回真。
+                //< __view.begin("").lane("text", STRING, text).lane("goal", STRING, goal).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("matched", matched).scalar("p", p).scalar("ch", ch).show().step(RETURN_FUNCTION, "matched 等于 n，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                return true; // matched 等于 n，直接返回真，不再执行后面的步骤。
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("goal", STRING, goal).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("matched", matched).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

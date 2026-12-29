@@ -1,6 +1,16 @@
 # 实际运行截图
 
-图片来自 JavaFX 场景快照和打包程序自检。使用独立测试资料，不读取个人进度。图片可单独打开查看原尺寸。下方列出可在应用中重现的演示顺序。视频时间点对应本地录制的演示，公开版本提供截图与逐事件索引。
+图片来自 JavaFX 场景快照和打包程序自检。测试使用独立档案。下方列出可以在应用内重现的查看顺序。
+
+## 使用 CodeTop 300 与 500
+
+- [前 300 的最后一题](codetop-300.png) 通过二分查找定位目标元素第一次出现的位置。
+- [第 301 名](codetop-301.png) 展示山脉数组峰顶两侧的搜索。
+- [第 339 名](codetop-339.png) 用棋盘和递归树展示回溯。
+- [第 494 名](codetop-494.png) 演示图的分组与广度优先遍历。
+- [第 500 名](codetop-500.png) 把 Python 的叶节点判断与树上高亮相对应。
+
+[第 500 名的三语言动图](codetop-500-playback.png) 从第 12 步开始，按 0.75× 遍历右子树。看高亮框从判断叶子的语句向上滑到递归入口，再向下滑回。第 15 步在同一个节点切换两次语言，随后继续用 Python 播放。录制用时约 15.4 秒，[每次切换的时间、语言、步号和行号](../reports/codetop-500-playback.tsv)可与画面核对。
 
 ## 读题与练习
 
@@ -34,7 +44,7 @@
 - [同题解法对照](codetop-methods.png)　搜 `ct1`，演示“集合收缩窗口”，再点“思路”。即使当前演示另一种解法，最优解仍会排在第一位。
 - [Morris 遍历](codetop-morris.png)　搜 `ct63`。第 8 步将前驱临时连回根，继续观察返回后何时拆掉它。
 - [后缀自动机](codetop-automaton.png)　搜 `ct95`。查看数组中当前字符的去向、后缀链接和最长匹配。
-- [完整题单](../../ALGORITHM_COVERAGE.md#codetop-100)　按排名核对频度、分类和三种语言的来源文件。数据为 2026-12-28 离线快照。
+- [完整题单](../../ALGORITHM_COVERAGE.md#codetop-500)　按排名核对频度、分类和三种语言的来源文件。数据为 2026-12-29 离线快照。
 
 ## 同一工作区
 
@@ -60,6 +70,10 @@
 
 [Java 的 JDI 断点](debugger.png) 停在计算中点之前。[C++ 的 GDB 单步](cpp-debugger.png) 已经读出 `mid = 3`。[Python 的脚本跟踪](python-debugger.png) 使用随包的 CPython。三张图都来自便携版启动的实际调试会话。
 
+## 窗口适配
+
+在 1366×768 下对照 [初始页面](start.png)、[算法对比](compare.png)、[代码实验室](lab.png)，再看 [1440×900 的二分查找](binary-desktop.png)。使用相同物理尺寸的画面检查 [125%](small-125.png) 和 [150%](small-150.png) 下哪些区域仍可见。
+
 ## Windows JavaFX 缩放
 
 每个比例在独立进程中设置 Glass 缩放并读取 JavaFX 屏幕返回值。可用区域预留系统栏空间。检查日志见 [125%](../reports/scale-125.txt) 和 [150%](../reports/scale-150.txt)。
@@ -72,7 +86,12 @@
 | 1920×1080 | [组合](scale-125-combine.png) | [组合](scale-150-combine.png) |
 | 2560×1440 | [Dijkstra](scale-125-dijkstra.png) | [Dijkstra](scale-150-dijkstra.png) |
 
-## 视频索引
+| 1366×768 | 125% | 150% |
+|---|---|---|
+| C++ | [二分](scale-125-cpp-binary.png) · [链表](scale-125-cpp-list-editor.png) · [实验室](scale-125-cpp-lab.png) · [默写](scale-125-cpp-practice.png) · [对比](scale-125-cpp-compare.png) | [二分](scale-150-cpp-binary.png) · [链表](scale-150-cpp-list-editor.png) · [实验室](scale-150-cpp-lab.png) · [默写](scale-150-cpp-practice.png) · [对比](scale-150-cpp-compare.png) |
+| Python | [二分](scale-125-python-binary.png) · [链表](scale-125-python-list-editor.png) · [实验室](scale-125-python-lab.png) · [默写](scale-125-python-practice.png) · [对比](scale-125-python-compare.png) | [二分](scale-150-python-binary.png) · [链表](scale-150-python-list-editor.png) · [实验室](scale-150-python-lab.png) · [默写](scale-150-python-practice.png) · [对比](scale-150-python-compare.png) |
+
+## 早期演示视频索引
 
 | 时间 | 场景 | 观察点 |
 |---|---|---|
@@ -83,4 +102,4 @@
 | 00:34.83 | 白色 · 打家劫舍 | 依赖箭头、取舍比较、回溯选中的房屋 |
 | 00:51.47 | 黑色 · 三路快排 | 交换、区间边界与下一次比较 |
 
-[逐事件索引](../reports/video-steps.tsv) 以 30 帧每秒记录视频位置。视频帧从 0 开始，教学步号与源码行号从 1 开始。片段切换时省去了等待窗口布局和切换课程的时间。
+此处保留 1.2.0 视频的[逐事件索引](../reports/video-steps.tsv)，以 30 帧每秒记录视频位置。视频帧从 0 开始，教学步号与源码行号从 1 开始。片段切换时省去了等待窗口布局和切换课程的时间。

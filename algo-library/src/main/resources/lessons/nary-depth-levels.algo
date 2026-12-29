@@ -1,0 +1,66 @@
+name=N叉树的最大深度 · 逐层计数到队列清空
+topics=二叉树
+scene=在只有一条深分支的多叉树上，比较每轮入队数量与队列最终经历的轮数。
+format=输入一行多叉树层序序列，孩子组之间写 null。输出最大深度，以节点数计。
+pre=队列中每处理完一整层，深度加一。最后一层的叶节点都没有孩子，处理完后队列自然清空。
+idea=把根作为第一层，逐轮取出当前层的全部节点并将它们的孩子排在下一层。每完成一轮就增加一次深度。
+proof=队列中只要还存在未访问的下一层，树就至少有这么多层。最后一轮结束时层数恰好等于最长路径的节点数。
+vars=count 锁定队首这一层的节点数，current 取出后加入它的孩子，depth 每处理完一整层才增加。
+invariant=队列中只要还存在未访问的下一层，树就至少有这么多层。
+time=O(n)。每个孩子入队一次。
+space=O(w)。保存相邻两层中待访问的节点。
+boundary=层序文本至多 48 项。根节点后按父节点的层序依次列出各组孩子，每组以 null 开头。连续两个 null 表示前一组没有孩子，末尾的空组可省略，空树写 []。
+mistakes=不要把非空根的初始高度设置为一后又在第一轮重复计数。空树不能将空指针入队。
+pitch=我按层取走队列里已有的节点，孩子统一留到下一轮。最后一个非空层处理完毕时，经历的轮数就是树的最大深度。
+template=static class Node {\n    int val;\n    List<Node> children = new ArrayList<>();\n    Node(int val) { this.val = val; }\n}\npublic int maxDepth(Node root) {\n    Deque<Node> queue = new ArrayDeque<>();\n    if (root != null) {\n        queue.add(root);\n    }\n    int depth = 0;\n    while (queue.size() > 0) {\n        int count = queue.size();\n        for (int i = 0; i < count; ++i) {\n            Node current = queue.getFirst();\n            queue.removeFirst();\n            for (Node child : current.children) {\n                queue.add(child);\n            }\n        }\n        depth += 1;\n    }\n    return depth;\n}
+lc=559
+slug=maximum-depth-of-n-ary-tree
+difficulty=1
+case=1 null 3 2 4 null 5 6 => 3
+case=[] => 0
+case=7 => 1
+case=1 null 2 3 null null 4 => 3
+case=5 null 5 5 null 5 null 5 => 3
+case=0 null -1 null 2 null 3 => 4
+run=String[] tokens=in.words(); in.check(tokens.length<=48,"层序输入至多 48 项。"); List<Solution.Node> originals=new ArrayList<>(); Solution.Node root=tokens.length==0 ? null : new Solution.Node(Integer.parseInt(tokens[0])); if (root!=null) originals.add(root); int p=1; for (int parent=0;p<tokens.length;parent++) {     in.check(parent<originals.size() && tokens[p++].equals("null"),"每组孩子前应有 null 和对应的父节点。");     while(p<tokens.length && !tokens[p].equals("null")) {         var next=new Solution.Node(Integer.parseInt(tokens[p++]));         originals.get(parent).children.add(next);         originals.add(next);     } } return s.maxDepth(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class Node { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        List<Node> children = new ArrayList<>(); // 有序保存孩子或邻接节点，不复制节点对象。
+        Node(int val) { this.val = val; } // 新建节点还没有连接。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int maxDepth(Node root) { // 逐层计数到队列清空。把根作为第一层，逐轮取出当前层的全部节点并将它们的孩子排在下一层。每完成一轮就增加一次深度。
+        //< __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(START, "逐层计数到队列清空。把根作为第一层，逐轮取出当前层的全部节点并将它们的孩子排在下一层。每完成一轮就增加一次深度。");
+        Deque<Node> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        //< __view.begin("").node("root", root).lane("queue", QUEUE, queue).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().quiz("当前条件成立吗？（是/否）", root != null, "若 root 非空，则把 root 加入 queue。").step(COMPARE, "若 root 非空，则把 root 加入 queue。" + "  " + "条件 = " + TraceBuilder.print(root != null));
+        if (root != null) { // 若 root 非空，则把 root 加入 queue。
+            queue.add(root); // 把 root 放到 queue 队尾，等待后续处理。
+            //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "把 root 放到 queue 队尾，等待后续处理。");
+        }
+        int depth = 0; // 令 depth 取值 0。
+        //> __view.begin("depth").node("root", root).lane("queue", QUEUE, queue).scalar("depth", depth).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(UPDATE_VARIABLE, "令 depth 取值 0。" + "  " + "depth = " + TraceBuilder.print(depth));
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("depth", depth).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+            int count = queue.size(); // 用 count 记录 queue 的长度，后面可直接判断是否越界。
+            //> __view.begin("count").node("root", root).lane("queue", QUEUE, queue).scalar("depth", depth).scalar("count", count).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().quiz("这一步 count 的值是多少？", count, "用 count 记录 queue 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 count 记录 queue 的长度，后面可直接判断是否越界。" + "  " + "count = " + TraceBuilder.print(count));
+            for (int i = 0; i < count; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, count)。
+            //> __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("depth", depth).scalar("count", count).scalar("i", i).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, count)。" + "  " + "i = " + TraceBuilder.print(i));
+                Node current = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 current。
+                //> __view.begin("current").node("root", root).lane("queue", QUEUE, queue).scalar("depth", depth).scalar("count", count).scalar("i", i).node("current", current).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(VISIT_NODE, "读取 queue[0]，把这个位置的值保存到 current。");
+                queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+                //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).scalar("depth", depth).scalar("count", count).scalar("i", i).node("current", current).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+                for (Node child : current.children) { // 按原顺序遍历 current 的孩子，当前孩子记为 child。
+                //> __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("depth", depth).scalar("count", count).scalar("i", i).node("current", current).node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(READ, "按原顺序遍历 current 的孩子，当前孩子记为 child。");
+                    queue.add(child); // 把 child 放到 queue 队尾，等待后续处理。
+                    //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).scalar("depth", depth).scalar("count", count).scalar("i", i).node("current", current).node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "把 child 放到 queue 队尾，等待后续处理。");
+                }
+            }
+            depth += 1; // 进入下一层，将 depth 加 1。
+            //> __view.begin("depth").node("root", root).lane("queue", QUEUE, queue).scalar("depth", depth).scalar("count", count).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().quiz("这一步 depth 的值是多少？", depth, "进入下一层，将 depth 加 1。").step(UPDATE_VARIABLE, "进入下一层，将 depth 加 1。" + "  " + "depth = " + TraceBuilder.print(depth));
+        }
+        //< __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("depth", depth).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(RETURN_FUNCTION, "本次调用的结果是 depth，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(depth));
+        return depth; // 本次调用的结果是 depth，将它交给调用方。
+    }

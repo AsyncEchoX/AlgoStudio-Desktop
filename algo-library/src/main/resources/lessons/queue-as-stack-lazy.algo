@@ -1,0 +1,82 @@
+name=用队列实现栈 · 出栈时搬移前缀
+topics=栈队列与堆
+scene=连续查看两次栈顶后再弹出，观察最后一个元素在哪种操作后要重新入队。
+format=一行指令以空格隔开。push x 入栈，pop 弹出，top 读取栈顶，empty 判空。按顺序输出后三类指令的返回值。
+pre=依次加入 1、2、3，准备弹出时先把前两项搬到队尾。最后入队的 3 就轮到了队首。
+idea=压栈直接入队。需要看栈顶时，把最后一个元素之前的前缀旋转到队尾，取出队首。若只是查看，再把它送回尾部。
+proof=队列原本按入栈先后排列。移动前 n−1 个元素后最后入栈者到达队首，移除它不会打乱余下元素的次序。
+vars=count 决定搬移的前缀长度，first 是本次取出的队首，top 是队列中最后留下的栈顶。
+invariant=队列原本按入栈先后排列。
+time=O(p+qn)。p 次压栈为常数每次，q 次读取或弹出最坏各搬移 n 项。
+space=O(n)。一个队列保留原入栈顺序。
+boundary=最多 64 个指令词元，元素是 32 位整数。不会在空栈上执行 pop 或 top。空操作用 [] 表示。
+mistakes=top 不能丢失原有元素。出队后必须放回队尾，才能恢复入栈先后的队列次序。
+pitch=我让压栈保持普通入队的低成本。需要访问栈顶时才轮转前面的元素，查看之后还要放回，弹出则直接移走。
+template=public List<String> simulate(String[] ops) {\n    Deque<Integer> queue = new ArrayDeque<>();\n    List<String> ans = new ArrayList<>();\n    int i = 0;\n    while (i < ops.length) {\n        String cmd = ops[i];\n        i += 1;\n        if (cmd.equals("push")) {\n            queue.addLast(Integer.parseInt(ops[i]));\n            i += 1;\n            continue;\n        }\n        if (cmd.equals("empty")) {\n            ans.add(queue.size() == 0 ? "true" : "false");\n            continue;\n        }\n        int count = queue.size() - 1;\n        for (int j = 0; j < count; ++j) {\n            int first = queue.getFirst();\n            queue.removeFirst();\n            queue.addLast(first);\n        }\n        int top = queue.getFirst();\n        queue.removeFirst();\n        ans.add(String.valueOf(top));\n        if (cmd.equals("top")) {\n            queue.addLast(top);\n        }\n    }\n    return ans;\n}
+lc=225
+slug=implement-stack-using-queues
+difficulty=1
+case=push 1 push 2 top pop empty pop empty => [2, 2, false, 1, true]
+case=[] => []
+case=empty => [true]
+case=push -5 top top pop => [-5, -5, -5]
+case=push 3 push 4 pop push 8 top => [4, 8]
+run=String[] ops = in.words(); in.check(ops.length <= 64, "最多 64 个指令词元。"); int size = 0; int indexIn = 0; while (indexIn < ops.length) {     String cmd = ops[indexIn];     if (cmd.equals("push")) {         indexIn += 1;         in.check(indexIn < ops.length, "push 后需要一个整数。");         int valueIn = Integer.parseInt(ops[indexIn]);         size += 1;     } else {         if (cmd.equals("pop") || cmd.equals("top")) {             in.check(size > 0, "栈为空时不能执行 pop 或 top。");             if (cmd.equals("pop")) {                 size -= 1;             }         } else {             in.check(cmd.equals("empty"), "仅接受 push、top、pop 和 empty。");         }     }     indexIn += 1; } return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> simulate(String[] ops) { // 出栈时搬移前缀。压栈直接入队。需要看栈顶时，把最后一个元素之前的前缀旋转到队尾，取出队首。若只是查看，再把它送回尾部。
+        //< __view.begin("").lane("ops", STACK, ops).show().quiz("开始时 ops 的长度是多少？", ops.length, "先从输入确认 ops 的范围，首个下标为 0。").step(START, "出栈时搬移前缀。压栈直接入队。需要看栈顶时，把最后一个元素之前的前缀旋转到队尾，取出队首。若只是查看，再把它送回尾部。");
+        Deque<Integer> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").lane("ops", STACK, ops).lane("queue", QUEUE, queue).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        List<String> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("ops", STACK, ops).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        while (i < ops.length) { // 只要 i < ops 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).show().step(ENTER_LOOP, "只要 i < ops 的长度，就继续循环。每轮开始前重新判断。");
+            String cmd = ops[i]; // 读取 ops[i]，把这个位置的值保存到 cmd。
+            //> __view.begin("cmd").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(UPDATE_VARIABLE, "读取 ops[i]，把这个位置的值保存到 cmd。" + "  " + "cmd = " + TraceBuilder.print(cmd));
+            i += 1; // 将 i 向后移动一位，检查下一个位置。
+            //> __view.begin("i").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().quiz("当前条件成立吗？（是/否）", cmd.equals("push"), "若 cmd 等于 “push”，则把 ops[i] 的数值加入 queue。").step(COMPARE, "若 cmd 等于 “push”，则把 ops[i] 的数值加入 queue。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("push")));
+            if (cmd.equals("push")) { // 若 cmd 等于 “push”，则把 ops[i] 的数值加入 queue。
+                queue.addLast(Integer.parseInt(ops[i])); // 把 ops[i] 的数值放到 queue 队尾，等待后续处理。
+                //> __view.begin("queue").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(ENQUEUE, "把 ops[i] 的数值放到 queue 队尾，等待后续处理。");
+                i += 1; // 将 i 向后移动一位，检查下一个位置。
+                //> __view.begin("i").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().quiz("当前条件成立吗？（是/否）", cmd.equals("empty"), "判断 cmd 等于 “empty” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 cmd 等于 “empty” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("empty")));
+            if (cmd.equals("empty")) { // 判断 cmd 等于 “empty” 是否成立，决定是否进入这个分支。
+                ans.add(queue.size() == 0 ? "true" : "false"); // 把当前项追加到 ans 的末尾。
+                //> __view.begin("ans").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(WRITE, "把当前项追加到 ans 的末尾。");
+                //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            int count = queue.size() - 1; // 用 queue 的长度-1 计算新的 count。
+            //> __view.begin("count").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("count", count).show().quiz("这一步 count 的值是多少？", count, "用 queue 的长度-1 计算新的 count。").step(UPDATE_VARIABLE, "用 queue 的长度-1 计算新的 count。" + "  " + "count = " + TraceBuilder.print(count));
+            for (int j = 0; j < count; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, count)。
+            //> __view.begin("").lane("ops", STACK, ops, "i", i, "j", j).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("count", count).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, count)。" + "  " + "j = " + TraceBuilder.print(j));
+                int first = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 first。
+                //> __view.begin("first").lane("ops", STACK, ops, "i", i, "j", j).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("count", count).scalar("j", j).scalar("first", first).show().quiz("这一步 first 的值是多少？", first, "读取 queue[0]，把这个位置的值保存到 first。").step(UPDATE_VARIABLE, "读取 queue[0]，把这个位置的值保存到 first。" + "  " + "first = " + TraceBuilder.print(first));
+                queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+                //> __view.begin("queue").lane("ops", STACK, ops, "i", i, "j", j).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("count", count).scalar("j", j).scalar("first", first).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+                queue.addLast(first); // 把 first 放到 queue 队尾，等待后续处理。
+                //> __view.begin("queue").lane("ops", STACK, ops, "i", i, "j", j).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("count", count).scalar("j", j).scalar("first", first).show().step(ENQUEUE, "把 first 放到 queue 队尾，等待后续处理。");
+            }
+            int top = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 top。
+            //> __view.begin("top").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("count", count).scalar("top", top).show().quiz("这一步 top 的值是多少？", top, "读取 queue[0]，把这个位置的值保存到 top。").step(UPDATE_VARIABLE, "读取 queue[0]，把这个位置的值保存到 top。" + "  " + "top = " + TraceBuilder.print(top));
+            queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+            //> __view.begin("queue").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("count", count).scalar("top", top).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+            ans.add(String.valueOf(top)); // 将 top 的文本形式追加到结果 ans 的末尾。
+            //> __view.begin("ans").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("count", count).scalar("top", top).show().step(WRITE, "将 top 的文本形式追加到结果 ans 的末尾。");
+            //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("count", count).scalar("top", top).show().quiz("当前条件成立吗？（是/否）", cmd.equals("top"), "若 cmd 等于 “top”，则把 top 加入 queue。").step(COMPARE, "若 cmd 等于 “top”，则把 top 加入 queue。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("top")));
+            if (cmd.equals("top")) { // 若 cmd 等于 “top”，则把 top 加入 queue。
+                queue.addLast(top); // 把 top 放到 queue 队尾，等待后续处理。
+                //> __view.begin("queue").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("count", count).scalar("top", top).show().step(ENQUEUE, "把 top 放到 queue 队尾，等待后续处理。");
+            }
+        }
+        //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("queue", QUEUE, queue).lane("ans", RESULT, ans).scalar("i", i).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

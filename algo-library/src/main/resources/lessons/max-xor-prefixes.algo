@@ -1,0 +1,71 @@
+name=数组中两个数的最大异或值 · 高位贪心与前缀集合
+topics=技巧,哈希表
+scene=从最高位开始，记录每次尝试把答案的新位设为 1 时能否找到一对匹配的前缀。
+format=输入空格分隔的非负整数，输出可以取得的最大异或值。
+pre=最高的不同位决定异或值的大小。先试着让这一位为 1，再用已经见过的高位前缀检查是否存在对应的配对。
+idea=从最高有效位向右逐次扩展已经确定的最大异或前缀。每轮都先尝试把新位设成一，用前缀集合检查是否存在两数的高位异或恰好为候选。
+proof=更高位的一必然胜过低位的任意组合。若当前前缀为 p，互补前缀只需等于 p 异或候选值；一旦找到，这个更大的前缀就确实能够实现。
+vars=shift 控制本轮保留的高位数，candidate 在 best 上尝试加一位，seen 查找能和 prefix 配成目标的前缀。
+invariant=更高位的一必然胜过低位的任意组合。
+time=平均 O(nw)，w 为有效二进制位数。
+space=O(n)。只保存本轮用到的前缀。
+boundary=输入 1 至 16 个非负整数，最大值 2147483647。算法从有效最高位向最低位做选择，允许重复数字。
+mistakes=同一轮比较必须使用同样宽度的高位前缀。每轮先左移已有答案，失败时保留新位为零。
+pitch=高位的一次提升胜过所有低位的补偿。我先试着把这一位置一，再借异或可逆性从前缀集合查找配对，存在才保留这个选择。
+template=public int findMaximumXOR(int[] nums) {\n    int maximum = 0;\n    for (int x : nums) {\n        maximum = Math.max(maximum, x);\n    }\n    int shift = 30;\n    while (shift > 0 && maximum >> shift == 0) {\n        shift -= 1;\n    }\n    int best = 0;\n    for (int bit = shift; bit > -1; --bit) {\n        best = best << 1;\n        int candidate = best | 1;\n        Set<Integer> seen = new LinkedHashSet<>();\n        for (int value : nums) {\n            int prefix = value >> bit;\n            if (seen.contains(prefix ^ candidate)) {\n                best = candidate;\n                break;\n            }\n            seen.add(prefix);\n        }\n    }\n    return best;\n}
+lc=421
+slug=maximum-xor-of-two-numbers-in-an-array
+difficulty=2
+case=3 10 5 25 2 8 => 28
+case=0 => 0
+case=7 7 7 => 0
+case=0 2147483647 => 2147483647
+case=8 10 2 => 10
+case=14 70 53 83 49 91 36 80 92 51 66 70 => 127
+run=int[] nums = in.ints(); in.check(1 <= nums.length && nums.length <= 16, "nums 长度应在 1 到 16 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 2147483647, "nums 每个值应在 0 至 2147483647 之间。"); } return s.findMaximumXOR(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findMaximumXOR(int[] nums) { // 高位贪心与前缀集合。从最高有效位向右逐次扩展已经确定的最大异或前缀。每轮都先尝试把新位设成一，用前缀集合检查是否存在两数的高位异或恰好为候选。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "高位贪心与前缀集合。从最高有效位向右逐次扩展已经确定的最大异或前缀。每轮都先尝试把新位设成一，用前缀集合检查是否存在两数的高位异或恰好为候选。");
+        int maximum = 0; // 令 maximum 取值 0。
+        //> __view.begin("maximum").lane("nums", ARRAY, nums).scalar("maximum", maximum).show().step(UPDATE_VARIABLE, "令 maximum 取值 0。" + "  " + "maximum = " + TraceBuilder.print(maximum));
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            maximum = Math.max(maximum, x); // 比较候选值 x 和之前的 maximum，只保留更大的值。
+            //> __view.begin("maximum").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("x", x).show().quiz("这一步 maximum 的值是多少？", maximum, "比较候选值 x 和之前的 maximum，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 x 和之前的 maximum，只保留更大的值。" + "  " + "maximum = " + TraceBuilder.print(maximum));
+        }
+        int shift = 30; // 令 shift 取值 30。
+        //> __view.begin("shift").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("shift", shift).show().step(UPDATE_VARIABLE, "令 shift 取值 30。" + "  " + "shift = " + TraceBuilder.print(shift));
+        while (shift > 0 && maximum >> shift == 0) { // 只要 shift > 0 且 maximum 右移 shift 等于 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("shift", shift).show().step(ENTER_LOOP, "只要 shift > 0 且 maximum 右移 shift 等于 0，就继续循环。每轮开始前重新判断。");
+            shift -= 1; // 将 shift 减少 1。
+            //> __view.begin("shift").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("shift", shift).show().quiz("这一步 shift 的值是多少？", shift, "将 shift 减少 1。").step(UPDATE_VARIABLE, "将 shift 减少 1。" + "  " + "shift = " + TraceBuilder.print(shift));
+        }
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("shift", shift).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int bit = shift; bit > -1; --bit) { // 从 shift 开始倒序遍历，bit 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("shift", shift).scalar("best", best).scalar("bit", bit).show().step(READ, "从 shift 开始倒序遍历，bit 每轮减 1，直到处理完下标 0。" + "  " + "bit = " + TraceBuilder.print(bit));
+            best = best << 1; // 用 best 左移 1 计算新的 best。
+            //> __view.begin("best").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("shift", shift).scalar("best", best).scalar("bit", bit).show().quiz("这一步 best 的值是多少？", best, "用 best 左移 1 计算新的 best。").step(UPDATE_VARIABLE, "用 best 左移 1 计算新的 best。" + "  " + "best = " + TraceBuilder.print(best));
+            int candidate = best | 1; // 用 best | 1 计算新的 candidate。
+            //> __view.begin("candidate").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("shift", shift).scalar("best", best).scalar("bit", bit).scalar("candidate", candidate).show().quiz("这一步 candidate 的值是多少？", candidate, "用 best | 1 计算新的 candidate。").step(UPDATE_VARIABLE, "用 best | 1 计算新的 candidate。" + "  " + "candidate = " + TraceBuilder.print(candidate));
+            Set<Integer> seen = new LinkedHashSet<>(); // 准备 seen，保存已出现的不同值。
+            //> __view.begin("seen").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("shift", shift).scalar("best", best).scalar("bit", bit).scalar("candidate", candidate).lane("seen", HASH, seen).show().step(UPDATE_VARIABLE, "准备 seen，保存已出现的不同值。");
+            for (int value : nums) { // 依次读取 nums 中的元素，当前元素记为 value。
+            //> __view.begin("").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("shift", shift).scalar("best", best).scalar("bit", bit).scalar("candidate", candidate).lane("seen", HASH, seen).scalar("value", value).show().step(READ, "依次读取 nums 中的元素，当前元素记为 value。" + "  " + "value = " + TraceBuilder.print(value));
+                int prefix = value >> bit; // 用 value 右移 bit 计算新的 prefix。
+                //> __view.begin("prefix").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("shift", shift).scalar("best", best).scalar("bit", bit).scalar("candidate", candidate).lane("seen", HASH, seen).scalar("value", value).scalar("prefix", prefix).show().quiz("这一步 prefix 的值是多少？", prefix, "用 value 右移 bit 计算新的 prefix。").step(UPDATE_VARIABLE, "用 value 右移 bit 计算新的 prefix。" + "  " + "prefix = " + TraceBuilder.print(prefix));
+                //< __view.begin("").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("shift", shift).scalar("best", best).scalar("bit", bit).scalar("candidate", candidate).lane("seen", HASH, seen).scalar("value", value).scalar("prefix", prefix).show().quiz("当前条件成立吗？（是/否）", seen.contains(prefix ^ candidate), "若 seen 中有 prefix 异或 candidate，则令 best = candidate。").step(COMPARE, "若 seen 中有 prefix 异或 candidate，则令 best = candidate。" + "  " + "条件 = " + TraceBuilder.print(seen.contains(prefix ^ candidate)));
+                if (seen.contains(prefix ^ candidate)) { // 若 seen 中有 prefix 异或 candidate，则令 best = candidate。
+                    best = candidate; // 用当前候选 candidate 更新 best。
+                    //> __view.begin("best").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("shift", shift).scalar("best", best).scalar("bit", bit).scalar("candidate", candidate).lane("seen", HASH, seen).scalar("value", value).scalar("prefix", prefix).show().quiz("这一步 best 的值是多少？", best, "用当前候选 candidate 更新 best。").step(UPDATE_VARIABLE, "用当前候选 candidate 更新 best。" + "  " + "best = " + TraceBuilder.print(best));
+                    //< __view.begin("").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("shift", shift).scalar("best", best).scalar("bit", bit).scalar("candidate", candidate).lane("seen", HASH, seen).scalar("value", value).scalar("prefix", prefix).show().step(PRUNE, "已确定停止位置，结束本层循环。");
+                    break; // 已确定停止位置，结束本层循环。
+                }
+                seen.add(prefix); // 把 prefix 加入集合 seen，重复值只计一次。
+                //> __view.begin("seen").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("shift", shift).scalar("best", best).scalar("bit", bit).scalar("candidate", candidate).lane("seen", HASH, seen).scalar("value", value).scalar("prefix", prefix).show().step(INSERT, "把 prefix 加入集合 seen，重复值只计一次。");
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("maximum", maximum).scalar("shift", shift).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

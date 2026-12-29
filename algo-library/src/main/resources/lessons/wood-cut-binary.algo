@@ -1,0 +1,66 @@
+name=木头切割问题 · 二分最后一个可行段长
+topics=基础算法
+scene=在一个刚好能切出 k 段的长度上再增加一，核对各根木头能提供的段数怎样变化。
+format=第一行输入各根木头的长度，第二行输入所需段数 k。输出最大整数段长。
+pre=一根长度为 10 的木头最多能切出三段长度为 3 的成品。候选长度越大，切出的段数只会减少或不变。
+idea=段长越长，每根木头能提供的段数只会越少。在 [1, 最长木头长度+1) 内二分第一个无法得到 k 段的长度。它的前一个长度就是答案，连 1 都不可行时答案为 0。
+proof=固定长度后每根木头最多能切出的数量就是整除商，各根互不影响。可行长度构成从小到大的连续前缀，因此可以排除不可能的一半。
+vars=mid 是试探的统一段长，pieces 汇总各根木头能切出的完整段数，足够 k 段时继续增大 low。
+invariant=固定长度后每根木头最多能切出的数量就是整除商，各根互不影响。
+time=O(n log(M+1))。M 是最长原木，每轮只需逐根整除。
+space=O(1)。使用边界和累计段数。
+boundary=1 至 24 根木头，长度为 1 至十亿，目标为 1 至 100 段。切割不损耗长度，所有无法用足的余料都可舍弃。
+mistakes=长度从 1 开始，避免除以 0。用首个不可行长度减 1 得到最大可行长度。段数可能很大，用宽整数累加或足够后提前停止。
+pitch=我对每根木头独立做整除，余料不能跨木头拼接。段长越大，总段数越少或不变，因此可以二分找最后一个可行长度。
+template=public int woodCut(int[] wood, int k) {\n    int low = 1;\n    int high = 0;\n    for (int length : wood) {\n        high = Math.max(high, length + 1);\n    }\n    while (low < high) {\n        int mid = low + (high - low) / 2;\n        long pieces = 0L;\n        for (int length : wood) {\n            pieces += length / mid;\n            if (pieces >= k) {\n                break;\n            }\n        }\n        if (pieces >= k) {\n            low = mid + 1;\n        } else {\n            high = mid;\n        }\n    }\n    return low - 1;\n}
+lc=2226
+slug=maximum-candies-allocated-to-k-children
+difficulty=2
+case=232 124 456|7 => 114
+case=5 9 7|3 => 5
+case=1 2 3|7 => 0
+case=9|1 => 9
+case=4 4|4 => 2
+case=1000000000 1000000000 1000000000|3 => 1000000000
+run=int[] wood = in.ints(); int k = in.num(); in.check(1 <= wood.length && wood.length <= 24, "wood 长度应在 1 到 24 之间。"); for (int item : wood) {     in.check(1 <= item && item <= 1000000000, "wood 每个值应在 1 至 1000000000 之间。"); } in.check(1 <= k && k <= 100, "k 取值为 1 至 100。"); return s.woodCut(wood, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int woodCut(int[] wood, int k) { // 二分最后一个可行段长。段长越长，每根木头能提供的段数只会越少。在 [1, 最长木头长度+1) 内二分第一个无法得到 k 段的长度。它的前一个长度就是答案，连 1 都不可行时答案为 0。
+        //< __view.begin("").lane("wood", ARRAY, wood, "k", k).scalar("k", k).show().quiz("开始时 wood 的长度是多少？", wood.length, "先从输入确认 wood 的范围，首个下标为 0。").step(START, "二分最后一个可行段长。段长越长，每根木头能提供的段数只会越少。在 [1, 最长木头长度+1) 内二分第一个无法得到 k 段的长度。它的前一个长度就是答案，连 1 都不可行时答案为 0。");
+        int low = 1; // 木段长度为正，最小从 1 开始。
+        //> __view.begin("low").lane("wood", ARRAY, wood, "k", k).scalar("k", k).scalar("low", low).show().step(UPDATE_VARIABLE, "木段长度为正，最小从 1 开始。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = 0; // 令 high 取值 0。
+        //> __view.begin("high").lane("wood", ARRAY, wood, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).show().step(UPDATE_VARIABLE, "令 high 取值 0。" + "  " + "high = " + TraceBuilder.print(high));
+        for (int length : wood) { // 依次读取 wood 中的元素，当前元素记为 length。
+        //> __view.begin("").lane("wood", ARRAY, wood, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("length", length).show().step(READ, "依次读取 wood 中的元素，当前元素记为 length。" + "  " + "length = " + TraceBuilder.print(length));
+            high = Math.max(high, length + 1); // 最长木头的长度仍要检查，因此右界多留一位。
+            //> __view.begin("high").lane("wood", ARRAY, wood, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("length", length).show().quiz("这一步 high 的值是多少？", high, "最长木头的长度仍要检查，因此右界多留一位。").step(UPDATE_VARIABLE, "最长木头的长度仍要检查，因此右界多留一位。" + "  " + "high = " + TraceBuilder.print(high));
+        }
+        while (low < high) { // 只要 low < high，就计算新的中点，进一步缩小查找范围。
+        //> __view.begin("").lane("wood", ARRAY, wood, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).show().step(ENTER_LOOP, "只要 low < high，就计算新的中点，进一步缩小查找范围。");
+            int mid = low + (high - low) / 2; // 左端点加上两端差值的一半，向下取整得到中点 mid。
+            //> __view.begin("mid").lane("wood", ARRAY, wood, "k", k, "mid", mid).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "左端点加上两端差值的一半，向下取整得到中点 mid。").step(UPDATE_VARIABLE, "左端点加上两端差值的一半，向下取整得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+            long pieces = 0L; // 令 pieces 取值 0。
+            //> __view.begin("pieces").lane("wood", ARRAY, wood, "k", k, "mid", mid).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("pieces", pieces).show().step(UPDATE_VARIABLE, "令 pieces 取值 0。" + "  " + "pieces = " + TraceBuilder.print(pieces));
+            for (int length : wood) { // 依次读取 wood 中的元素，当前元素记为 length。
+            //> __view.begin("").lane("wood", ARRAY, wood, "k", k, "mid", mid).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("pieces", pieces).scalar("length", length).show().step(READ, "依次读取 wood 中的元素，当前元素记为 length。" + "  " + "length = " + TraceBuilder.print(length));
+                pieces += length / mid; // 把 length 整除 mid 加到 pieces 上。
+                //> __view.begin("pieces").lane("wood", ARRAY, wood, "k", k, "mid", mid).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("pieces", pieces).scalar("length", length).show().quiz("这一步 pieces 的值是多少？", pieces, "把 length 整除 mid 加到 pieces 上。").step(UPDATE_VARIABLE, "把 length 整除 mid 加到 pieces 上。" + "  " + "pieces = " + TraceBuilder.print(pieces));
+                //< __view.begin("").lane("wood", ARRAY, wood, "k", k, "mid", mid).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("pieces", pieces).scalar("length", length).show().quiz("当前条件成立吗？（是/否）", pieces >= k, "若 pieces ≥ k，则结束当前循环。").step(COMPARE, "若 pieces ≥ k，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(pieces >= k));
+                if (pieces >= k) { // 若 pieces ≥ k，则结束当前循环。
+                    //< __view.begin("").lane("wood", ARRAY, wood, "k", k, "mid", mid).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("pieces", pieces).scalar("length", length).show().step(PRUNE, "pieces ≥ k，结束最内层循环。");
+                    break; // pieces ≥ k，结束最内层循环。
+                }
+            }
+            //< __view.begin("").lane("wood", ARRAY, wood, "k", k, "mid", mid).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("pieces", pieces).show().quiz("当前条件成立吗？（是/否）", pieces >= k, "若 pieces ≥ k，则排除中点及其左侧。").step(COMPARE, "若 pieces ≥ k，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(pieces >= k));
+            if (pieces >= k) { // 若 pieces ≥ k，则排除中点及其左侧。
+                low = mid + 1; // 已能切出 k 段，接下来只尝试更长的长度。
+                //> __view.begin("low").lane("wood", ARRAY, wood, "k", k, "mid", mid).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("pieces", pieces).show().quiz("这一步 low 的值是多少？", low, "已能切出 k 段，接下来只尝试更长的长度。").step(UPDATE_VARIABLE, "已能切出 k 段，接下来只尝试更长的长度。" + "  " + "low = " + TraceBuilder.print(low));
+            } else { // 条件不成立，处理另一种情况。
+                high = mid; // 连 mid 都不够切，继续检查更短的长度。
+                //> __view.begin("high").lane("wood", ARRAY, wood, "k", k, "mid", mid).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("pieces", pieces).show().quiz("这一步 high 的值是多少？", high, "连 mid 都不够切，继续检查更短的长度。").step(UPDATE_VARIABLE, "连 mid 都不够切，继续检查更短的长度。" + "  " + "high = " + TraceBuilder.print(high));
+            }
+        }
+        //< __view.begin("").lane("wood", ARRAY, wood, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).show().step(RETURN_FUNCTION, "low 是首个不可行长度，减 1 即为最优答案。" + "  " + "返回值 = " + TraceBuilder.print(low - 1));
+        return low - 1; // low 是首个不可行长度，减 1 即为最优答案。
+    }

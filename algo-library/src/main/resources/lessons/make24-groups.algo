@@ -1,0 +1,135 @@
+name=24 点游戏 · 按表达式分组复用两牌结果
+topics=递归与回溯
+scene=挑一副需要括号才能凑出 24 的牌，判断最后一次运算分开了哪两组。
+format=在一行输入四个数字，输出 true 或 false。牌面相同的两张牌仍然各用一次。
+pre=四张牌可以分成两对，也可以分成一张与三张。先列出两张牌通过四则运算能产生的值，供不同分组复用。
+idea=预先列出任意两张牌能生成的值。最后一步只有两种划分，或者两张对两张，或者三张对一张。分别尝试这两类表达式。
+proof=二元表达式根节点的两棵子树必然各含一张以上的牌。四张牌只能分成 2+2 或 1+3，而三张牌又只能分成 2+1。
+vars=mask 选定两张牌，pairs 缓存两牌结果，rest 表示剩余牌，triple 和 last 用于检查三加一的组合。
+invariant=二元表达式根节点的两棵子树必然各含一张以上的牌。
+time=O(1)。固定四张牌，只有六对初始组合与三种对半分组。
+space=O(1)。固定规模的两牌运算表。
+boundary=恰好四张牌，牌面为 1 到 9 的整数。允许负数和分数中间值，不得除零。误差小于 10⁻⁷ 时视作相等。
+mistakes=两边的减法和除法都要考虑。对子以牌的位置区分，不能把相同牌面合并为一张。
+pitch=四张牌组成的表达式在最后一次运算时只会分成两张对两张，或三张对一张。我先保存两张牌的各种结果，让两类划分都能复用。
+template=public boolean judgePoint24(int[] cards) {\n    List<List<Double>> pairs = new ArrayList<>();\n    for (int mask = 0; mask < 16; ++mask) {\n        pairs.add(new ArrayList<>());\n    }\n    for (int i = 0; i < 4; ++i) {\n        for (int j = i + 1; j < 4; ++j) {\n            int mask = 1 << i | 1 << j;\n            pairs.set(mask, combine(cards[i], cards[j]));\n        }\n    }\n    for (int mask = 1; mask < 15; ++mask) {\n        if (pairs.get(mask).size() == 0) {\n            continue;\n        }\n        int rest = 15 ^ mask;\n        for (double x : pairs.get(mask)) {\n            if (mask < rest) {\n                for (double y : pairs.get(rest)) {\n                    boolean ok = hit(x, y);\n                    if (ok) {\n                        return true;\n                    }\n                }\n            }\n            for (int i = 0; i < 4; ++i) {\n                if ((rest & 1 << i) == 0) {\n                    continue;\n                }\n                int last = Integer.bitCount((rest ^ 1 << i) - 1);\n                List<Double> triple = combine(x, cards[i]);\n                for (double value : triple) {\n                    boolean ok = hit(value, cards[last]);\n                    if (ok) {\n                        return true;\n                    }\n                }\n            }\n        }\n    }\n    return false;\n}\n\nprivate List<Double> combine(double a, double b) {\n    List<Double> choices = new ArrayList<>();\n    choices.add(a + b);\n    choices.add(a * b);\n    choices.add(a - b);\n    choices.add(b - a);\n    if (Math.abs(b) > 1e-09) {\n        choices.add(a / b);\n    }\n    if (Math.abs(a) > 1e-09) {\n        choices.add(b / a);\n    }\n    return choices;\n}\n\nprivate boolean hit(double a, double b) {\n    double eps = 1e-07;\n    if (Math.abs(a + b - 24) < eps || Math.abs(a * b - 24) < eps || Math.abs(Math.abs(a - b) - 24) < eps) {\n        return true;\n    }\n    return Math.abs(b) > 1e-09 && Math.abs(a / b - 24) < eps || Math.abs(a) > 1e-09 && Math.abs(b / a - 24) < eps;\n}
+lc=679
+slug=24-game
+difficulty=3
+case=4 1 8 7 => true
+case=1 2 1 2 => false
+case=3 3 8 8 => true
+case=1 1 1 1 => false
+case=6 6 6 6 => true
+run=int[] cards = in.ints(); in.check(4 <= cards.length && cards.length <= 4, "cards 长度应在 4 到 4 之间。"); for (int item : cards) {     in.check(1 <= item && item <= 9, "cards 每个值应在 1 至 9 之间。"); } return s.judgePoint24(cards);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean judgePoint24(int[] cards) { // 按表达式分组复用两牌结果。预先列出任意两张牌能生成的值。最后一步只有两种划分，或者两张对两张，或者三张对一张。分别尝试这两类表达式。
+        //< __view.begin("").lane("cards", ARRAY, cards).show().quiz("开始时 cards 的长度是多少？", cards.length, "先从输入确认 cards 的范围，首个下标为 0。").step(START, "按表达式分组复用两牌结果。预先列出任意两张牌能生成的值。最后一步只有两种划分，或者两张对两张，或者三张对一张。分别尝试这两类表达式。");
+        List<List<Double>> pairs = new ArrayList<>(); // 建立空的 pairs，按加入顺序保存元素。
+        //> __view.begin("pairs").lane("cards", ARRAY, cards).lane("pairs", RESULT, pairs).show().step(UPDATE_VARIABLE, "建立空的 pairs，按加入顺序保存元素。");
+        for (int mask = 0; mask < 16; ++mask) { // mask 从 0 开始逐一递增，取值范围是 [0, 16)。
+        //> __view.begin("").lane("cards", ARRAY, cards).lane("pairs", RESULT, pairs).scalar("mask", mask).show().step(READ, "mask 从 0 开始逐一递增，取值范围是 [0, 16)。" + "  " + "mask = " + TraceBuilder.print(mask));
+            pairs.add(new ArrayList<>()); // 把 [] 追加到 pairs 的末尾。
+            //> __view.begin("pairs").lane("cards", ARRAY, cards).lane("pairs", RESULT, pairs).scalar("mask", mask).show().step(WRITE, "把 [] 追加到 pairs 的末尾。");
+        }
+        for (int i = 0; i < 4; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, 4)。
+        //> __view.begin("").lane("cards", ARRAY, cards, "i", i).lane("pairs", RESULT, pairs).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, 4)。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = i + 1; j < 4; ++j) { // j 从 i+1 开始逐一递增，取值范围是 [i+1, 4)。
+            //> __view.begin("").lane("cards", ARRAY, cards, "i", i, "j", j).lane("pairs", RESULT, pairs).scalar("i", i).scalar("j", j).show().step(READ, "j 从 i+1 开始逐一递增，取值范围是 [i+1, 4)。" + "  " + "j = " + TraceBuilder.print(j));
+                int mask = 1 << i | 1 << j; // 用 1 左移 i | 1 左移 j 计算新的 mask。
+                //> __view.begin("mask").lane("cards", ARRAY, cards, "i", i, "j", j).lane("pairs", RESULT, pairs).scalar("i", i).scalar("j", j).scalar("mask", mask).show().quiz("这一步 mask 的值是多少？", mask, "用 1 左移 i | 1 左移 j 计算新的 mask。").step(UPDATE_VARIABLE, "用 1 左移 i | 1 左移 j 计算新的 mask。" + "  " + "mask = " + TraceBuilder.print(mask));
+                pairs.set(mask, combine(cards[i], cards[j])); // 调用 combine，把本次返回值存到 pairs[mask]，供后面的步骤使用。
+                //> __view.begin("pairs").lane("cards", ARRAY, cards, "i", i, "j", j).lane("pairs", RESULT, pairs, "mask", mask).scalar("i", i).scalar("j", j).scalar("mask", mask).show().step(WRITE, "调用 combine，把本次返回值存到 pairs[mask]，供后面的步骤使用。");
+            }
+        }
+        for (int mask = 1; mask < 15; ++mask) { // mask 从 1 开始逐一递增，取值范围是 [1, 15)。
+        //> __view.begin("").lane("cards", ARRAY, cards).lane("pairs", RESULT, pairs).scalar("mask", mask).show().step(READ, "mask 从 1 开始逐一递增，取值范围是 [1, 15)。" + "  " + "mask = " + TraceBuilder.print(mask));
+            //< __view.begin("").lane("cards", ARRAY, cards).lane("pairs", RESULT, pairs, "mask", mask).scalar("mask", mask).show().quiz("当前条件成立吗？（是/否）", pairs.get(mask).size() == 0, "若 pairs[mask] 为空，则跳过本轮剩余操作。").step(COMPARE, "若 pairs[mask] 为空，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(pairs.get(mask).size() == 0));
+            if (pairs.get(mask).size() == 0) { // 若 pairs[mask] 为空，则跳过本轮剩余操作。
+                //< __view.begin("").lane("cards", ARRAY, cards).lane("pairs", RESULT, pairs).scalar("mask", mask).show().step(PRUNE, "pairs[mask] 为空，从下一轮继续，不处理本轮余下的语句。");
+                continue; // pairs[mask] 为空，从下一轮继续，不处理本轮余下的语句。
+            }
+            int rest = 15 ^ mask; // 剩余两张牌的下标掩码。
+            //> __view.begin("rest").lane("cards", ARRAY, cards).lane("pairs", RESULT, pairs).scalar("mask", mask).scalar("rest", rest).show().quiz("这一步 rest 的值是多少？", rest, "剩余两张牌的下标掩码。").step(UPDATE_VARIABLE, "剩余两张牌的下标掩码。" + "  " + "rest = " + TraceBuilder.print(rest));
+            for (double x : pairs.get(mask)) { // 依次读取 pairs[mask] 中的元素，当前元素记为 x。
+            //> __view.begin("").lane("cards", ARRAY, cards).lane("pairs", RESULT, pairs, "mask", mask).scalar("mask", mask).scalar("rest", rest).scalar("x", x).show().step(READ, "依次读取 pairs[mask] 中的元素，当前元素记为 x。");
+                //< __view.begin("").lane("cards", ARRAY, cards).lane("pairs", RESULT, pairs).scalar("mask", mask).scalar("rest", rest).scalar("x", x).show().quiz("当前条件成立吗？（是/否）", mask < rest, "判断 mask < rest 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 mask < rest 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(mask < rest));
+                if (mask < rest) { // 判断 mask < rest 是否成立，决定是否进入这个分支。
+                    for (double y : pairs.get(rest)) { // 依次读取 pairs[rest] 中的元素，当前元素记为 y。
+                    //> __view.begin("").lane("cards", ARRAY, cards).lane("pairs", RESULT, pairs, "rest", rest).scalar("mask", mask).scalar("rest", rest).scalar("x", x).scalar("y", y).show().step(READ, "依次读取 pairs[rest] 中的元素，当前元素记为 y。");
+                        boolean ok = hit(x, y); // 调用 hit，把本次返回值存到 ok，供后面的步骤使用。
+                        //> __view.begin("ok").lane("cards", ARRAY, cards).lane("pairs", RESULT, pairs).scalar("mask", mask).scalar("rest", rest).scalar("x", x).scalar("y", y).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 hit，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok));
+                        //< __view.begin("").lane("cards", ARRAY, cards).lane("pairs", RESULT, pairs).scalar("mask", mask).scalar("rest", rest).scalar("x", x).scalar("y", y).scalar("ok", ok).show().quiz("当前条件成立吗？（是/否）", ok, "若 ok 为真，则返回真。").step(COMPARE, "若 ok 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(ok));
+                        if (ok) { // 若 ok 为真，则返回真。
+                            //< __view.begin("").lane("cards", ARRAY, cards).lane("pairs", RESULT, pairs).scalar("mask", mask).scalar("rest", rest).scalar("x", x).scalar("y", y).scalar("ok", ok).show().step(RETURN_FUNCTION, "ok 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                            return true; // ok 为真，直接返回真，不再执行后面的步骤。
+                        }
+                    }
+                }
+                for (int i = 0; i < 4; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, 4)。
+                //> __view.begin("").lane("cards", ARRAY, cards, "i", i).lane("pairs", RESULT, pairs).scalar("mask", mask).scalar("rest", rest).scalar("x", x).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, 4)。" + "  " + "i = " + TraceBuilder.print(i));
+                    //< __view.begin("").lane("cards", ARRAY, cards, "i", i).lane("pairs", RESULT, pairs).scalar("mask", mask).scalar("rest", rest).scalar("x", x).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", (rest & 1 << i) == 0, "若 rest & 1 左移 i 等于 0，则跳过本轮剩余操作。").step(COMPARE, "若 rest & 1 左移 i 等于 0，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print((rest & 1 << i) == 0));
+                    if ((rest & 1 << i) == 0) { // 若 rest & 1 左移 i 等于 0，则跳过本轮剩余操作。
+                        //< __view.begin("").lane("cards", ARRAY, cards, "i", i).lane("pairs", RESULT, pairs).scalar("mask", mask).scalar("rest", rest).scalar("x", x).scalar("i", i).show().step(PRUNE, "rest & 1 左移 i 等于 0，从下一轮继续，不处理本轮余下的语句。");
+                        continue; // rest & 1 左移 i 等于 0，从下一轮继续，不处理本轮余下的语句。
+                    }
+                    int last = Integer.bitCount((rest ^ 1 << i) - 1); // 确定 last 的初值，供后续步骤使用。
+                    //> __view.begin("last").lane("cards", ARRAY, cards, "i", i).lane("pairs", RESULT, pairs).scalar("mask", mask).scalar("rest", rest).scalar("x", x).scalar("i", i).scalar("last", last).show().quiz("这一步 last 的值是多少？", last, "确定 last 的初值，供后续步骤使用。").step(UPDATE_VARIABLE, "确定 last 的初值，供后续步骤使用。" + "  " + "last = " + TraceBuilder.print(last));
+                    List<Double> triple = combine(x, cards[i]); // 调用 combine，把本次返回值存到 triple，供后面的步骤使用。
+                    //> __view.begin("triple").lane("cards", ARRAY, cards, "i", i).lane("pairs", RESULT, pairs).scalar("mask", mask).scalar("rest", rest).scalar("x", x).scalar("i", i).scalar("last", last).lane("triple", ARRAY, triple).show().step(UPDATE_VARIABLE, "调用 combine，把本次返回值存到 triple，供后面的步骤使用。");
+                    for (double value : triple) { // 依次读取 triple 中的元素，当前元素记为 value。
+                    //> __view.begin("").lane("cards", ARRAY, cards, "i", i).lane("pairs", RESULT, pairs).scalar("mask", mask).scalar("rest", rest).scalar("x", x).scalar("i", i).scalar("last", last).lane("triple", ARRAY, triple).scalar("value", value).show().step(READ, "依次读取 triple 中的元素，当前元素记为 value。");
+                        boolean ok = hit(value, cards[last]); // 调用 hit，把本次返回值存到 ok，供后面的步骤使用。
+                        //> __view.begin("ok").lane("cards", ARRAY, cards, "last", last, "i", i).lane("pairs", RESULT, pairs).scalar("mask", mask).scalar("rest", rest).scalar("x", x).scalar("i", i).scalar("last", last).lane("triple", ARRAY, triple).scalar("value", value).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 hit，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok));
+                        //< __view.begin("").lane("cards", ARRAY, cards, "i", i).lane("pairs", RESULT, pairs).scalar("mask", mask).scalar("rest", rest).scalar("x", x).scalar("i", i).scalar("last", last).lane("triple", ARRAY, triple).scalar("value", value).scalar("ok", ok).show().quiz("当前条件成立吗？（是/否）", ok, "若 ok 为真，则返回真。").step(COMPARE, "若 ok 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(ok));
+                        if (ok) { // 若 ok 为真，则返回真。
+                            //< __view.begin("").lane("cards", ARRAY, cards, "i", i).lane("pairs", RESULT, pairs).scalar("mask", mask).scalar("rest", rest).scalar("x", x).scalar("i", i).scalar("last", last).lane("triple", ARRAY, triple).scalar("value", value).scalar("ok", ok).show().step(RETURN_FUNCTION, "ok 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                            return true; // ok 为真，直接返回真，不再执行后面的步骤。
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("cards", ARRAY, cards).lane("pairs", RESULT, pairs).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }
+
+    private List<Double> combine(double a, double b) { // 一次列出两个数的全部合法运算结果。
+        //< t.enter("combine", String.valueOf(a) + ", " + String.valueOf(b)); __view.begin("").scalar("a", a).scalar("b", b).show().step(ENTER_FUNCTION, "一次列出两个数的全部合法运算结果。");
+        List<Double> choices = new ArrayList<>(); // 建立空的 choices，按加入顺序保存元素。
+        //> __view.begin("choices").scalar("a", a).scalar("b", b).lane("choices", ARRAY, choices).show().step(UPDATE_VARIABLE, "建立空的 choices，按加入顺序保存元素。");
+        choices.add(a + b); // 把 a+b 追加到 choices 的末尾。
+        //> __view.begin("choices").scalar("a", a).scalar("b", b).lane("choices", ARRAY, choices).show().step(WRITE, "把 a+b 追加到 choices 的末尾。");
+        choices.add(a * b); // 把 a×b 追加到 choices 的末尾。
+        //> __view.begin("choices").scalar("a", a).scalar("b", b).lane("choices", ARRAY, choices).show().step(WRITE, "把 a×b 追加到 choices 的末尾。");
+        choices.add(a - b); // 把 a-b 追加到 choices 的末尾。
+        //> __view.begin("choices").scalar("a", a).scalar("b", b).lane("choices", ARRAY, choices).show().step(WRITE, "把 a-b 追加到 choices 的末尾。");
+        choices.add(b - a); // 把 b-a 追加到 choices 的末尾。
+        //> __view.begin("choices").scalar("a", a).scalar("b", b).lane("choices", ARRAY, choices).show().step(WRITE, "把 b-a 追加到 choices 的末尾。");
+        //< __view.begin("").scalar("a", a).scalar("b", b).lane("choices", ARRAY, choices).show().quiz("当前条件成立吗？（是/否）", Math.abs(b) > 1e-09, "若 b 的绝对值 > 1e-09，则把 a÷b 加入 choices。").step(COMPARE, "若 b 的绝对值 > 1e-09，则把 a÷b 加入 choices。" + "  " + "条件 = " + TraceBuilder.print(Math.abs(b) > 1e-09));
+        if (Math.abs(b) > 1e-09) { // 若 b 的绝对值 > 1e-09，则把 a÷b 加入 choices。
+            choices.add(a / b); // 把 a÷b 追加到 choices 的末尾。
+            //> __view.begin("choices").scalar("a", a).scalar("b", b).lane("choices", ARRAY, choices).show().step(WRITE, "把 a÷b 追加到 choices 的末尾。");
+        }
+        //< __view.begin("").scalar("a", a).scalar("b", b).lane("choices", ARRAY, choices).show().quiz("当前条件成立吗？（是/否）", Math.abs(a) > 1e-09, "若 a 的绝对值 > 1e-09，则把 b÷a 加入 choices。").step(COMPARE, "若 a 的绝对值 > 1e-09，则把 b÷a 加入 choices。" + "  " + "条件 = " + TraceBuilder.print(Math.abs(a) > 1e-09));
+        if (Math.abs(a) > 1e-09) { // 若 a 的绝对值 > 1e-09，则把 b÷a 加入 choices。
+            choices.add(b / a); // 把 b÷a 追加到 choices 的末尾。
+            //> __view.begin("choices").scalar("a", a).scalar("b", b).lane("choices", ARRAY, choices).show().step(WRITE, "把 b÷a 追加到 choices 的末尾。");
+        }
+        //< __view.begin("").scalar("a", a).scalar("b", b).lane("choices", ARRAY, choices).show().leave(choices).step(RETURN_FUNCTION, "本次调用的结果是 choices，将它交给调用方。");
+        return choices; // 本次调用的结果是 choices，将它交给调用方。
+    }
+
+    private boolean hit(double a, double b) { // 最后一次运算只判断能否命中 24。
+        //< t.enter("hit", String.valueOf(a) + ", " + String.valueOf(b)); __view.begin("").scalar("a", a).scalar("b", b).show().step(ENTER_FUNCTION, "最后一次运算只判断能否命中 24。");
+        double eps = 1e-07; // 令 eps 取值 1e-07。
+        //> __view.begin("eps").scalar("a", a).scalar("b", b).scalar("eps", eps).show().step(UPDATE_VARIABLE, "令 eps 取值 1e-07。" + "  " + "eps = " + TraceBuilder.print(eps));
+        //< __view.begin("").scalar("a", a).scalar("b", b).scalar("eps", eps).show().quiz("当前条件成立吗？（是/否）", Math.abs(a + b - 24) < eps || Math.abs(a * b - 24) < eps || Math.abs(Math.abs(a - b) - 24) < eps, "条件成立时，返回真。").step(COMPARE, "条件成立时，返回真。" + "  " + "条件 = " + TraceBuilder.print(Math.abs(a + b - 24) < eps || Math.abs(a * b - 24) < eps || Math.abs(Math.abs(a - b) - 24) < eps));
+        if (Math.abs(a + b - 24) < eps || Math.abs(a * b - 24) < eps || Math.abs(Math.abs(a - b) - 24) < eps) { // 条件成立时，返回真。
+            //< __view.begin("").scalar("a", a).scalar("b", b).scalar("eps", eps).show().leave(true).step(RETURN_FUNCTION, "本次调用的结果是真，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(true));
+            return true; // 本次调用的结果是真，将它交给调用方。
+        }
+        //< __view.begin("").scalar("a", a).scalar("b", b).scalar("eps", eps).show().leave(Math.abs(b) > 1e-09 && Math.abs(a / b - 24) < eps || Math.abs(a) > 1e-09 && Math.abs(b / a - 24) < eps).step(RETURN_FUNCTION, "返回当前分支已经确定的结果。" + "  " + "返回值 = " + TraceBuilder.print(Math.abs(b) > 1e-09 && Math.abs(a / b - 24) < eps || Math.abs(a) > 1e-09 && Math.abs(b / a - 24) < eps));
+        return Math.abs(b) > 1e-09 && Math.abs(a / b - 24) < eps || Math.abs(a) > 1e-09 && Math.abs(b / a - 24) < eps; // 返回当前分支已经确定的结果。
+    }

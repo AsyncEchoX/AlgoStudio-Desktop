@@ -1,0 +1,61 @@
+name=木头切割问题 · 堆归并各根木头的整除商
+topics=栈队列与堆,数学
+scene=把同一根木头分别切成一、二、三段，观察它提供的整除商如何与其他木头的候选一起出堆。
+format=第一行输入各根木头的长度，第二行输入所需段数 k。输出最大整数段长。
+pre=长度为 12 的木头分成一、二、三段时，单段上限分别为 12、6、4。每根木头都能提供一列递减或相等的候选。
+idea=每根长 L 的木头对应一列非增候选，依次为 L 整除 1、2、3 等。把各列的首项加入堆，每次取最大值并补上该列下一项，第 k 次取到的数就是答案。
+proof=一列中至少为 d 的商有且仅有 L 整除 d 个，恰好是这根木头能切出的 d 长段数。所有列第 k 大的商就是可以满足至少 k 段的最大 d。
+vars=heap 提供当前最大的可选段长，index 找到对应木头，count 增加分段数量后计算它的下一个候选。
+invariant=一列中至少为 d 的商有且仅有 L 整除 d 个，恰好是这根木头能切出的 d 长段数。
+time=O((n+k) log(n+1))，适用于 k 较小且木头很长的情况。
+space=O(n)。一根原木在堆中最多保留一个候选。
+boundary=1 至 24 根木头，长度为 1 至十亿，目标为 1 至 100 段。切割不损耗长度，所有无法用足的余料都可舍弃。
+mistakes=相等的商仍代表不同的段数，不能去重。候选商为零时表示该木头再也无法提供正长度的下一段。
+pitch=每根木头按切分份数产生一列递减或相等的长度。能贡献至少 k 段的最大长度，就是这些列合并后的第 k 大候选。
+template=public int woodCut(int[] wood, int k) {\n    PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare);\n    for (int i = 0; i < wood.length; ++i) {\n        heap.add(new int[]{-wood[i], i, 1});\n    }\n    int length = 0;\n    for (int step = 0; step < k; ++step) {\n        int[] item = heap.peek();\n        heap.remove();\n        length = -item[0];\n        if (length == 0) {\n            return 0;\n        }\n        int index = item[1];\n        int count = item[2] + 1;\n        heap.add(new int[]{-(wood[index] / count), index, count});\n    }\n    return length;\n}
+lc=2226
+slug=maximum-candies-allocated-to-k-children
+difficulty=2
+case=232 124 456|7 => 114
+case=5 9 7|3 => 5
+case=1 2 3|7 => 0
+case=9|1 => 9
+case=4 4|4 => 2
+case=1000000000 1000000000 1000000000|3 => 1000000000
+run=int[] wood = in.ints(); int k = in.num(); in.check(1 <= wood.length && wood.length <= 24, "wood 长度应在 1 到 24 之间。"); for (int item : wood) {     in.check(1 <= item && item <= 1000000000, "wood 每个值应在 1 至 1000000000 之间。"); } in.check(1 <= k && k <= 100, "k 取值为 1 至 100。"); return s.woodCut(wood, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int woodCut(int[] wood, int k) { // 堆归并各根木头的整除商。每根长 L 的木头对应一列非增候选，依次为 L 整除 1、2、3 等。把各列的首项加入堆，每次取最大值并补上该列下一项，第 k 次取到的数就是答案。
+        //< __view.begin("").lane("wood", ARRAY, wood, "k", k).scalar("k", k).show().quiz("开始时 wood 的长度是多少？", wood.length, "先从输入确认 wood 的范围，首个下标为 0。").step(START, "堆归并各根木头的整除商。每根长 L 的木头对应一列非增候选，依次为 L 整除 1、2、3 等。把各列的首项加入堆，每次取最大值并补上该列下一项，第 k 次取到的数就是答案。");
+        PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare); // 准备 heap，保存较小的候选值。
+        //> __view.begin("heap").lane("wood", ARRAY, wood, "k", k).scalar("k", k).lane("heap", HEAP, heap).show().step(UPDATE_VARIABLE, "准备 heap，保存较小的候选值。");
+        for (int i = 0; i < wood.length; ++i) { // 让 i 从 0 开始，按顺序访问 wood 的每个位置。
+        //> __view.begin("").lane("wood", ARRAY, wood, "k", k, "i", i).scalar("k", k).lane("heap", HEAP, heap).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 wood 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            heap.add(new int[]{-wood[i], i, 1}); // 把 [-wood[i], i, 1] 放进堆 heap，调整位置以保持堆序。
+            //> __view.begin("heap").lane("wood", ARRAY, wood, "i", i, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("i", i).show().step(ENQUEUE, "把 [-wood[i], i, 1] 放进堆 heap，调整位置以保持堆序。");
+        }
+        int length = 0; // 令 length 取值 0。
+        //> __view.begin("length").lane("wood", ARRAY, wood, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("length", length).show().step(UPDATE_VARIABLE, "令 length 取值 0。" + "  " + "length = " + TraceBuilder.print(length));
+        for (int step = 0; step < k; ++step) { // step 从 0 开始逐一递增，取值范围是 [0, k)。
+        //> __view.begin("").lane("wood", ARRAY, wood, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("length", length).scalar("step", step).show().step(READ, "step 从 0 开始逐一递增，取值范围是 [0, k)。" + "  " + "step = " + TraceBuilder.print(step));
+            int[] item = heap.peek(); // 读取 heap[0]，把这个位置的值保存到 item。
+            //> __view.begin("item").lane("wood", ARRAY, wood, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("length", length).scalar("step", step).lane("item", ARRAY, item).show().step(UPDATE_VARIABLE, "读取 heap[0]，把这个位置的值保存到 item。");
+            heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+            //> __view.begin("heap").lane("wood", ARRAY, wood, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("length", length).scalar("step", step).lane("item", ARRAY, item).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+            length = -item[0]; // 令 length 取值 -item[0]。
+            //> __view.begin("length").lane("wood", ARRAY, wood, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("length", length).scalar("step", step).lane("item", ARRAY, item, "0", 0).show().quiz("这一步 length 的值是多少？", length, "令 length 取值 -item[0]。").step(UPDATE_VARIABLE, "令 length 取值 -item[0]。" + "  " + "length = " + TraceBuilder.print(length));
+            //< __view.begin("").lane("wood", ARRAY, wood, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("length", length).scalar("step", step).lane("item", ARRAY, item).show().quiz("当前条件成立吗？（是/否）", length == 0, "若 length 等于 0，则返回 0。").step(COMPARE, "若 length 等于 0，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(length == 0));
+            if (length == 0) { // 若 length 等于 0，则返回 0。
+                //< __view.begin("").lane("wood", ARRAY, wood, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("length", length).scalar("step", step).lane("item", ARRAY, item).show().step(RETURN_FUNCTION, "length 等于 0，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+                return 0; // length 等于 0，直接返回 0，不再执行后面的步骤。
+            }
+            int index = item[1]; // 读取 item[1]，把这个位置的值保存到 index。
+            //> __view.begin("index").lane("wood", ARRAY, wood, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("length", length).scalar("step", step).lane("item", ARRAY, item, "1", 1).scalar("index", index).show().quiz("这一步 index 的值是多少？", index, "读取 item[1]，把这个位置的值保存到 index。").step(UPDATE_VARIABLE, "读取 item[1]，把这个位置的值保存到 index。" + "  " + "index = " + TraceBuilder.print(index));
+            int count = item[2] + 1; // 用 item[2]+1 计算新的 count。
+            //> __view.begin("count").lane("wood", ARRAY, wood, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("length", length).scalar("step", step).lane("item", ARRAY, item, "2", 2).scalar("index", index).scalar("count", count).show().quiz("这一步 count 的值是多少？", count, "用 item[2]+1 计算新的 count。").step(UPDATE_VARIABLE, "用 item[2]+1 计算新的 count。" + "  " + "count = " + TraceBuilder.print(count));
+            heap.add(new int[]{-(wood[index] / count), index, count}); // 把 [-(wood[index] 整除 count), index, count] 放进堆 heap，调整位置以保持堆序。
+            //> __view.begin("heap").lane("wood", ARRAY, wood, "index", index, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("length", length).scalar("step", step).lane("item", ARRAY, item).scalar("index", index).scalar("count", count).show().step(ENQUEUE, "把 [-(wood[index] 整除 count), index, count] 放进堆 heap，调整位置以保持堆序。");
+        }
+        //< __view.begin("").lane("wood", ARRAY, wood, "k", k).scalar("k", k).lane("heap", HEAP, heap).scalar("length", length).show().step(RETURN_FUNCTION, "本次调用的结果是 length，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(length));
+        return length; // 本次调用的结果是 length，将它交给调用方。
+    }

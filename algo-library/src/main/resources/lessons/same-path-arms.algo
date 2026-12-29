@@ -1,0 +1,63 @@
+name=最长同值路径 · 后序合并同值分支
+topics=二叉树
+scene=让根和两边的孩子同值，比较经过根的完整长度与允许继续交给祖先的长度。
+format=输入一行二叉树层序值，缺失的孩子写 null，空树写 []。返回相同值路径的最大边数。
+pre=一条同值路径可以从左侧经过根再走到右侧。向父节点返回时只能保留一条向下分支，避免路径分叉。
+idea=对每个节点分别算向左、向右还能连续经过多少条同值边。两边之和尝试刷新整条路径的最长值，向父节点返回两边中较长的一边。
+proof=任意路径都有唯一的最高节点。以某节点为最高点时，最优路径由向左右两边各一条最长同值分支构成。继续向父节点延伸则不能在当前点分叉。
+vars=left 和 right 是两侧返回的路径长度，first 与 second 只保留同值延伸部分，best 可以在当前节点把两边接起。
+invariant=任意路径都有唯一的最高节点。
+time=O(n)。每个节点只计算一次可延伸长度。
+space=O(h)。调用栈不超过树高。
+boundary=允许重复值与空树，层序至多 63 个位置。长度按边计，所以单个节点的贡献为零。
+mistakes=左右孩子的值必须先与当前值相等才能延长一条边。全局比较用两边之和，返回上层只能取较长一边。
+pitch=我先算出向下延伸的两条同值分支。经过当前节点的路径可以同时用两边，但父节点只能接其中较长的一条，长度按边数计算。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int longestUnivaluePath(TreeNode root) {\n    int[] best = new int[1];\n    int longest = extend(root, best);\n    return best[0];\n}\n\nprivate int extend(TreeNode node, int[] best) {\n    if (node == null) {\n        return 0;\n    }\n    int left = extend(node.left, best);\n    int right = extend(node.right, best);\n    int first = node.left != null && node.left.val == node.val ? left + 1 : 0;\n    int second = node.right != null && node.right.val == node.val ? right + 1 : 0;\n    best[0] = Math.max(best[0], first + second);\n    return Math.max(first, second);\n}
+lc=687
+slug=longest-univalue-path
+difficulty=2
+case=5 4 5 1 1 null 5 => 2
+case=1 4 5 4 4 null 5 => 2
+case=[] => 0
+case=8 => 0
+case=1 1 1 1 1 1 1 => 4
+case=1 2 3 => 0
+case=0 9 null 9 9 9 null null 9 => 4
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); return s.longestUnivaluePath(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int longestUnivaluePath(TreeNode root) { // 后序合并同值分支。对每个节点分别算向左、向右还能连续经过多少条同值边。两边之和尝试刷新整条路径的最长值，向父节点返回两边中较长的一边。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "后序合并同值分支。对每个节点分别算向左、向右还能连续经过多少条同值边。两边之和尝试刷新整条路径的最长值，向父节点返回两边中较长的一边。");
+        int[] best = new int[1]; // 为 best 分配 1 个位置，初值均为 0。
+        //> __view.begin("best").node("root", root).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "为 best 分配 1 个位置，初值均为 0。");
+        int longest = extend(root, best); // 调用 extend，把本次返回值存到 longest，供后面的步骤使用。
+        //> __view.begin("longest").node("root", root).lane("best", DP, best).scalar("longest", longest).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 extend，把本次返回值存到 longest，供后面的步骤使用。" + "  " + "longest = " + TraceBuilder.print(longest));
+        //< __view.begin("").node("root", root).lane("best", DP, best, "0", 0).scalar("longest", longest).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "读取 best[0] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(best[0]));
+        return best[0]; // 读取 best[0] 作为这次调用的结果。
+    }
+
+    private int extend(TreeNode node, int[] best) { // 调用 extend，这一层使用独立的参数 node, best。
+        //< t.enter("extend", String.valueOf(node)); __view.begin("").node("node", node).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 extend 对应的子问题。"); __view.begin("").node("node", node).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则返回 0。").step(COMPARE, "若 node 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则返回 0。
+            //< __view.begin("").node("node", node).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(0).step(RETURN_FUNCTION, "node 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // node 为空，直接返回 0，不再执行后面的步骤。
+        }
+        int left = extend(node.left, best); // 先求出左子树的结果，存入 left，等另一侧返回后再合并。
+        //> __view.begin("left").node("node", node).lane("best", DP, best, "left", left).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出左子树的结果，存入 left，等另一侧返回后再合并。" + "  " + "left = " + TraceBuilder.print(left));
+        int right = extend(node.right, best); // 先求出右子树的结果，存入 right，等另一侧返回后再合并。
+        //> __view.begin("right").node("node", node).lane("best", DP, best, "left", left, "right", right).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出右子树的结果，存入 right，等另一侧返回后再合并。" + "  " + "right = " + TraceBuilder.print(right));
+        int first = node.left != null && node.left.val == node.val ? left + 1 : 0; // 左孩子和 node 同值时，向左的路径可延长一条边，否则左侧贡献为 0。
+        //> __view.begin("first").node("node", node).lane("best", DP, best, "left", left, "right", right).scalar("left", left).scalar("right", right).scalar("first", first).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 first 的值是多少？", first, "左孩子和 node 同值时，向左的路径可延长一条边，否则左侧贡献为 0。").step(UPDATE_VARIABLE, "左孩子和 node 同值时，向左的路径可延长一条边，否则左侧贡献为 0。" + "  " + "first = " + TraceBuilder.print(first));
+        int second = node.right != null && node.right.val == node.val ? right + 1 : 0; // 右孩子和 node 同值时，向右的路径可延长一条边，否则右侧贡献为 0。
+        //> __view.begin("second").node("node", node).lane("best", DP, best, "left", left, "right", right).scalar("left", left).scalar("right", right).scalar("first", first).scalar("second", second).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 second 的值是多少？", second, "右孩子和 node 同值时，向右的路径可延长一条边，否则右侧贡献为 0。").step(UPDATE_VARIABLE, "右孩子和 node 同值时，向右的路径可延长一条边，否则右侧贡献为 0。" + "  " + "second = " + TraceBuilder.print(second));
+        best[0] = Math.max(best[0], first + second); // 将 best[0] 与 first+second 比较，让 best[0] 保留较大值。
+        //> __view.begin("best").node("node", node).lane("best", DP, best, "0", 0, "left", left, "right", right).scalar("left", left).scalar("right", right).scalar("first", first).scalar("second", second).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 best[0] 会变成多少？", best[0], "将 best[0] 与 first+second 比较，让 best[0] 保留较大值。").step(UPDATE_DP, "将 best[0] 与 first+second 比较，让 best[0] 保留较大值。" + "  " + "best[0] = " + TraceBuilder.print(best[0]));
+        //< __view.begin("").node("node", node).lane("best", DP, best, "left", left, "right", right).scalar("left", left).scalar("right", right).scalar("first", first).scalar("second", second).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(Math.max(first, second)).step(RETURN_FUNCTION, "比较两种结果，返回较大值(first, second)。" + "  " + "返回值 = " + TraceBuilder.print(Math.max(first, second)));
+        return Math.max(first, second); // 比较两种结果，返回较大值(first, second)。
+    }

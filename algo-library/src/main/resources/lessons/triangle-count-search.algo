@@ -1,0 +1,61 @@
+name=有效三角形的个数 · 固定短边后二分首个无效值
+topics=数组与双指针
+scene=固定两条短边，让候选中恰好有一项等于它们的和，观察它落在有效区间的哪侧。
+format=输入一行非负整数，输出合法下标三元组的数量，三个下标的排列不重复计数。
+pre=固定两条较短边后，它们的和是第三边不能达到的上界。可二分查找第一条达到上界的边。
+idea=固定排序数组中前两条边，在它们右侧二分查找第一个大于等于两边之和的位置。它之前的候选都可作为第三条边。
+proof=第三条边长度随索引非递减，严格小于前两条边之和的下标构成连续前缀。减去查找起点就得到有效个数。
+vars=i 和 j 固定两条短边，left 与 right 二分寻找第一条过长的边，count 累加之前的合法位置。
+invariant=第三条边长度随索引非递减，严格小于前两条边之和的下标构成连续前缀。
+time=O(n² log n)。每对短边做一次二分。
+space=O(n)。排序临时空间上界。
+boundary=最多 32 根线段，每个长度为 0 到 100000 的整数。退化的三角形不计入答案。
+mistakes=右边界使用数组长度而非最后一个下标，方便表示全部候选都有效的情况。
+pitch=我把两条短边的和作为第三边的排除界线。二分定位第一个达到这个和的位置，前面尚未选过的项才是合法长边。
+template=public int triangleNumber(int[] nums) {\n    Arrays.sort(nums);\n    int count = 0;\n    for (int i = 0; i < nums.length; ++i) {\n        for (int j = i + 1; j < nums.length; ++j) {\n            int left = j + 1;\n            int right = nums.length;\n            while (left < right) {\n                int mid = (left + right) / 2;\n                if (nums[mid] < nums[i] + nums[j]) {\n                    left = mid + 1;\n                } else {\n                    right = mid;\n                }\n            }\n            count += left - j - 1;\n        }\n    }\n    return count;\n}
+lc=611
+slug=valid-triangle-number
+difficulty=2
+case=2 2 3 4 => 3
+case=4 2 3 4 => 4
+case=1 1 2 => 0
+case=0 1 1 1 => 1
+case=[] => 0
+case=2 2 => 0
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 32, "nums 长度应在 0 到 32 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 100000, "nums 每个值应在 0 至 100000 之间。"); } return s.triangleNumber(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int triangleNumber(int[] nums) { // 固定短边后二分首个无效值。固定排序数组中前两条边，在它们右侧二分查找第一个大于等于两边之和的位置。它之前的候选都可作为第三条边。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "固定短边后二分首个无效值。固定排序数组中前两条边，在它们右侧二分查找第一个大于等于两边之和的位置。它之前的候选都可作为第三条边。");
+        Arrays.sort(nums); // 将 nums 排序，使后续步骤可以按序处理。
+        //> __view.begin("nums").lane("nums", ARRAY, nums).show().step(WRITE, "将 nums 排序，使后续步骤可以按序处理。");
+        int count = 0; // 将 count 置为 0，从这个基准开始统计。
+        //> __view.begin("count").lane("nums", ARRAY, nums).scalar("count", count).show().step(UPDATE_VARIABLE, "将 count 置为 0，从这个基准开始统计。" + "  " + "count = " + TraceBuilder.print(count));
+        for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("count", count).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = i + 1; j < nums.length; ++j) { // j 从 i+1 开始逐一递增，取值范围是 [i+1, nums 的长度)。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).scalar("count", count).scalar("i", i).scalar("j", j).show().step(READ, "j 从 i+1 开始逐一递增，取值范围是 [i+1, nums 的长度)。" + "  " + "j = " + TraceBuilder.print(j));
+                int left = j + 1; // 用 j+1 计算新的 left。
+                //> __view.begin("left").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left).scalar("count", count).scalar("i", i).scalar("j", j).scalar("left", left).show().step(MOVE_POINTER, "用 j+1 计算新的 left。" + "  " + "left = " + TraceBuilder.print(left));
+                int right = nums.length; // 用 right 记录 nums 的长度，后面可直接判断是否越界。
+                //> __view.begin("right").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("count", count).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "用 right 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "right = " + TraceBuilder.print(right));
+                while (left < right) { // 只要 left < right，就计算新的中点，进一步缩小查找范围。
+                //> __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("count", count).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).show().step(ENTER_LOOP, "只要 left < right，就计算新的中点，进一步缩小查找范围。");
+                    int mid = (left + right) / 2; // 将 left+right 整除 2 得到中点 mid。
+                    //> __view.begin("mid").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("count", count).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 left+right 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 left+right 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+                    //< __view.begin("").lane("nums", ARRAY, nums, "mid", mid, "i", i, "j", j, "left", left).scalar("count", count).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", nums[mid] < nums[i] + nums[j], "若 nums[mid] < nums[i]+nums[j]，则排除中点及其左侧。").step(COMPARE, "若 nums[mid] < nums[i]+nums[j]，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(nums[mid] < nums[i] + nums[j]));
+                    if (nums[mid] < nums[i] + nums[j]) { // 若 nums[mid] < nums[i]+nums[j]，则排除中点及其左侧。
+                        left = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                        //> __view.begin("left").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("count", count).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "left = " + TraceBuilder.print(left));
+                    } else { // 条件不成立，处理另一种情况。
+                        right = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                        //> __view.begin("right").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("count", count).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "right = " + TraceBuilder.print(right));
+                    }
+                }
+                count += left - j - 1; // 把本轮的 left-j-1 累加到 count，保留之前的贡献。
+                //> __view.begin("count").lane("nums", ARRAY, nums, "i", i, "j", j, "left", left, "right", right).scalar("count", count).scalar("i", i).scalar("j", j).scalar("left", left).scalar("right", right).show().quiz("这一步 count 的值是多少？", count, "把本轮的 left-j-1 累加到 count，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 left-j-1 累加到 count，保留之前的贡献。" + "  " + "count = " + TraceBuilder.print(count));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("count", count).show().step(RETURN_FUNCTION, "返回累积得到的 count。" + "  " + "返回值 = " + TraceBuilder.print(count));
+        return count; // 返回累积得到的 count。
+    }

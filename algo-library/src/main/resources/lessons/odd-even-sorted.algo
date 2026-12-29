@@ -1,0 +1,91 @@
+name=排序奇升偶降链表 · 分链反转后归并
+topics=链表
+scene=分别写出奇数位与偶数位的值，观察拆链完成后这两条链为何都已升序。
+format=输入一行节点值，首项位于奇数位置。输出排序后的链表，允许重复值和空链。
+pre=按第 1、3、5 个节点与第 2、4、6 个节点拆成两条链。偶数位链反转以后，两条链都按升序排列。
+idea=一次扫描中把奇数位接到第一条链的尾部，把偶数位插到第二条链的头部。最后用双指针合并。
+proof=尾插保留奇数位的非递减次序，头插恰好反转偶数位的非递增次序。归并每次选两链最小项。
+vars=isOdd 记录当前位置属于哪一组，odd 和 even 分别代表两条临时链，following 在断开原连接前保存下一个节点。
+invariant=尾插保留奇数位的非递减次序，头插恰好反转偶数位的非递增次序。
+time=O(n)。拆分和归并各扫一次。
+space=O(1)。仅使用固定数量的指针。
+boundary=最多 100 个节点。第 1、3、5… 项非递减，第 2、4、6… 项非递增。按位置分组，与节点值的奇偶性无关。
+mistakes=改写 next 之前一定要先保存旧后继。第一条链重新接入时要截断原来的连接。
+pitch=奇数位本来递增，我按原顺序保留。偶数位递减，头插就能反转成升序。最后做一次有序归并，整体只需线性时间。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode sortOddEven(ListNode head) {\n    ListNode odd = new ListNode(0);\n    ListNode tail = odd;\n    ListNode even = null;\n    boolean isOdd = true;\n    while (head != null) {\n        ListNode following = head.next;\n        if (isOdd) {\n            tail.next = head;\n            tail = head;\n            tail.next = null;\n        } else {\n            head.next = even;\n            even = head;\n        }\n        isOdd = !isOdd;\n        head = following;\n    }\n    ListNode first = odd.next;\n    tail = odd;\n    while (first != null && even != null) {\n        if (first.val <= even.val) {\n            tail.next = first;\n            first = first.next;\n        } else {\n            tail.next = even;\n            even = even.next;\n        }\n        tail = tail.next;\n    }\n    tail.next = first != null ? first : even;\n    return odd.next;\n}
+lc=148
+slug=sort-list
+difficulty=2
+case=1 8 3 6 5 4 7 2 => [1, 2, 3, 4, 5, 6, 7, 8]
+case=3 5 3 4 6 => [3, 3, 4, 5, 6]
+case=[] => []
+case=5 => [5]
+case=8 1 => [1, 8]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } Solution.ListNode cur = head; boolean odd = true; while (cur != null && cur.next != null && cur.next.next != null) {     in.check(odd ? cur.val <= cur.next.next.val : cur.val >= cur.next.next.val, "请检查奇数位是否递增、偶数位是否递减。");     odd = !odd;     cur = cur.next; } var nodeOut = s.sortOddEven(head); List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode sortOddEven(ListNode head) { // 分链反转后归并。一次扫描中把奇数位接到第一条链的尾部，把偶数位插到第二条链的头部。最后用双指针合并。
+        //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "分链反转后归并。一次扫描中把奇数位接到第一条链的尾部，把偶数位插到第二条链的头部。最后用双指针合并。");
+        ListNode odd = new ListNode(0); // 新建一个节点，用 0 初始化它的值，由 odd 保存引用。
+        //> __view.begin("odd").node("head", head).node("odd", odd).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "新建一个节点，用 0 初始化它的值，由 odd 保存引用。" + "  " + "odd = " + TraceBuilder.print(odd));
+        ListNode tail = odd; // 将 odd 存入 tail。
+        //> __view.begin("tail").node("head", head).node("odd", odd).node("tail", tail).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 odd 存入 tail。" + "  " + "tail = " + TraceBuilder.print(tail));
+        ListNode even = null; // 先让 even 指向空，随后再连接到实际节点。
+        //> __view.begin("even").node("head", head).node("odd", odd).node("tail", tail).node("even", even).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "先让 even 指向空，随后再连接到实际节点。" + "  " + "even = " + TraceBuilder.print(even));
+        boolean isOdd = true; // 令 isOdd 取值真。
+        //> __view.begin("isOdd").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_VARIABLE, "令 isOdd 取值真。" + "  " + "isOdd = " + TraceBuilder.print(isOdd));
+        while (head != null) { // 只要 head 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 head 非空，就继续循环。每轮开始前重新判断。");
+            ListNode following = head.next; // 摘节点前保存原链余段。
+            //> __view.begin("following").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("following", following).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "摘节点前保存原链余段。" + "  " + "following = " + TraceBuilder.print(following));
+            //< __view.begin("").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("following", following).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前条件成立吗？（是/否）", isOdd, "若当前位置是奇数位，将 head 接在本段的 tail 后面。").step(COMPARE, "若当前位置是奇数位，将 head 接在本段的 tail 后面。" + "  " + "条件 = " + TraceBuilder.print(isOdd));
+            if (isOdd) { // 若当前位置是奇数位，将 head 接在本段的 tail 后面。
+                tail.next = head; // 将 tail 的后继指向 head。
+                //> __view.begin("tail").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("following", following).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 tail 的后继指向 head。");
+                tail = head; // 将 head 存入 tail。
+                //> __view.begin("tail").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("following", following).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 head 存入 tail。" + "  " + "tail = " + TraceBuilder.print(tail));
+                tail.next = null; // 断开 tail 的后继连接。
+                //> __view.begin("tail").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("following", following).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "断开 tail 的后继连接。");
+            } else { // 条件不成立，处理另一种情况。
+                head.next = even; // 偶数位逐个头插，顺便完成反转。
+                //> __view.begin("head").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("following", following).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "偶数位逐个头插，顺便完成反转。");
+                even = head; // 将 head 存入 even。
+                //> __view.begin("even").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("following", following).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 head 存入 even。" + "  " + "even = " + TraceBuilder.print(even));
+            }
+            isOdd = !isOdd; // 令 isOdd 取值非 isOdd。
+            //> __view.begin("isOdd").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("following", following).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 isOdd 成立吗？（是/否）", isOdd, "令 isOdd 取值非 isOdd。").step(UPDATE_VARIABLE, "令 isOdd 取值非 isOdd。" + "  " + "isOdd = " + TraceBuilder.print(isOdd));
+            head = following; // 将 following 存入 head。
+            //> __view.begin("head").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("following", following).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 following 存入 head。" + "  " + "head = " + TraceBuilder.print(head));
+        }
+        ListNode first = odd.next; // 用 first 保存 odd 的后继节点引用。
+        //> __view.begin("first").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("first", first).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "用 first 保存 odd 的后继节点引用。" + "  " + "first = " + TraceBuilder.print(first));
+        tail = odd; // 将 odd 存入 tail。
+        //> __view.begin("tail").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("first", first).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 odd 存入 tail。" + "  " + "tail = " + TraceBuilder.print(tail));
+        while (first != null && even != null) { // 只要 first 非空且 even 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("first", first).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 first 非空且 even 非空，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("first", first).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前条件成立吗？（是/否）", first.val <= even.val, "若 first 的值不大于 even 的值，先把 first 接在 tail 后面。").step(COMPARE, "若 first 的值不大于 even 的值，先把 first 接在 tail 后面。" + "  " + "条件 = " + TraceBuilder.print(first.val <= even.val));
+            if (first.val <= even.val) { // 若 first 的值不大于 even 的值，先把 first 接在 tail 后面。
+                tail.next = first; // 将 tail 的后继指向 first。
+                //> __view.begin("tail").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("first", first).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 tail 的后继指向 first。");
+                first = first.next; // 沿 next 连接移动，让 first 指向原位置的后继节点。
+                //> __view.begin("first").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("first", first).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 first 指向原位置的后继节点。" + "  " + "first = " + TraceBuilder.print(first));
+            } else { // 条件不成立，处理另一种情况。
+                tail.next = even; // 将 tail 的后继指向 even。
+                //> __view.begin("tail").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("first", first).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 tail 的后继指向 even。");
+                even = even.next; // 沿 next 连接移动，让 even 指向原位置的后继节点。
+                //> __view.begin("even").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("first", first).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 even 指向原位置的后继节点。" + "  " + "even = " + TraceBuilder.print(even));
+            }
+            tail = tail.next; // 沿 next 连接移动，让 tail 指向原位置的后继节点。
+            //> __view.begin("tail").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("first", first).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 tail 指向原位置的后继节点。" + "  " + "tail = " + TraceBuilder.print(tail));
+        }
+        tail.next = first != null ? first : even; // 把 first 或 even 中剩余的链段接在 tail 后面。
+        //> __view.begin("tail").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("first", first).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "把 first 或 even 中剩余的链段接在 tail 后面。");
+        //< __view.begin("").node("head", head).node("odd", odd).node("tail", tail).node("even", even).scalar("isOdd", isOdd).node("first", first).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "跳过辅助节点 odd，返回合并后链表的实际首节点。" + "  " + "返回值 = " + TraceBuilder.print(odd.next));
+        return odd.next; // 跳过辅助节点 odd，返回合并后链表的实际首节点。
+    }

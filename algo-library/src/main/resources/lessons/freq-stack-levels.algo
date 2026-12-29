@@ -1,0 +1,81 @@
+name=最大频率栈 · 按频率分层的栈
+topics=栈队列与堆,哈希表
+scene=将两个值都压到同一最高频率，再连续弹出两次，检查最高层与较低层怎样衔接。
+format=写一行操作，push 后跟一个数，pop 不带参数。输出所有 pop 的结果，空操作写 []。
+pre=同一数第 3 次出现时，把它放进频率 3 的栈。弹出最高频层的栈顶，就能同时满足最高频和最近出现两个条件。
+idea=记录每个值当前的出现频率。把每次压入事件放到它刚达到的频率层。弹出最高非空层的最后一次事件，更新该值频率并在必要时删掉空层。
+proof=若一个值当前出现 f 次，它在第一到第 f 层各留下一个尚未撤销的事件。最高层只含最大频率的值，层内时间顺序又保证最新者在末尾。
+vars=freq 保存各值的出现次数，levels 按频率分别存入栈，top 记录最高频率，先弹出本层最新的值。
+invariant=若一个值当前出现 f 次，它在第一到第 f 层各留下一个尚未撤销的事件。
+time=平均每次 O(1)，映射与表尾操作均摊常数时间。
+space=O(n)。为每次入栈保留一条记录。
+boundary=指令与参数合计最多 72 项，每个值为有符号 32 位整数。仅允许从非空栈弹出，压入操作不产生输出。
+mistakes=弹出后低一层已有更早的那次压入，不应再补写一个新事件，否则并列时次序会错。
+pitch=我按每次入栈后刚达到的频率分层。最高层的栈顶天然是同频中最近的一次事件，弹出后该值之前的较低频记录仍然有效。
+template=public List<Integer> frequencyStack(String[] ops) {\n    Map<Integer, Integer> freq = new LinkedHashMap<>();\n    List<List<Integer>> levels = new ArrayList<>();\n    levels.add(new ArrayList<>());\n    List<Integer> result = new ArrayList<>();\n    int p = 0;\n    while (p < ops.length) {\n        if (ops[p].equals("push")) {\n            int value = Integer.parseInt(ops[p + 1]);\n            int count = freq.getOrDefault(value, 0) + 1;\n            freq.put(value, count);\n            if (count == levels.size()) {\n                levels.add(new ArrayList<>());\n            }\n            levels.get(count).add(value);\n            p += 2;\n        } else {\n            int top = levels.size() - 1;\n            int value = levels.get(top).getLast();\n            levels.get(top).removeLast();\n            if (levels.get(top).size() == 0) {\n                levels.removeLast();\n            }\n            freq.put(value, freq.get(value) - 1);\n            result.add(value);\n            p += 1;\n        }\n    }\n    return result;\n}
+lc=895
+slug=maximum-frequency-stack
+difficulty=3
+case=push 5 push 7 push 5 push 7 push 4 push 5 pop pop pop pop => [5, 7, 5, 4]
+case=push 1 push 2 pop pop => [2, 1]
+case=push 3 push 3 pop push 1 pop pop => [3, 1, 3]
+case=[] => []
+case=push -2 pop => [-2]
+case=push 1 push 1 push 2 pop push 2 pop => [1, 2]
+run=String[] ops = in.words(); in.check(ops.length <= 72, "最多输入 72 个指令及参数词项。"); int sizeIn = 0; int pIn = 0; while (pIn < ops.length) {     if (ops[pIn].equals("push")) {         in.check(pIn + 1 < ops.length, "push 缺少整数。");         int valIn = Integer.parseInt(ops[pIn + 1]);         sizeIn += 1;         pIn += 2;     } else {         in.check(ops[pIn].equals("pop") && sizeIn > 0, "只可对非空栈执行 pop。");         pIn += 1;         sizeIn -= 1;     } } return s.frequencyStack(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> frequencyStack(String[] ops) { // 按频率分层的栈。记录每个值当前的出现频率。把每次压入事件放到它刚达到的频率层。弹出最高非空层的最后一次事件，更新该值频率并在必要时删掉空层。
+        //< __view.begin("").lane("ops", STACK, ops).show().quiz("开始时 ops 的长度是多少？", ops.length, "先从输入确认 ops 的范围，首个下标为 0。").step(START, "按频率分层的栈。记录每个值当前的出现频率。把每次压入事件放到它刚达到的频率层。弹出最高非空层的最后一次事件，更新该值频率并在必要时删掉空层。");
+        Map<Integer, Integer> freq = new LinkedHashMap<>(); // 建立空表 freq，按键查询和更新对应的统计值。
+        //> __view.begin("freq").lane("ops", STACK, ops).lane("freq", HASH, freq).show().step(UPDATE_VARIABLE, "建立空表 freq，按键查询和更新对应的统计值。");
+        List<List<Integer>> levels = new ArrayList<>(); // 建立空的 levels，按加入顺序保存元素。
+        //> __view.begin("levels").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).show().step(UPDATE_VARIABLE, "建立空的 levels，按加入顺序保存元素。");
+        levels.add(new ArrayList<>()); // 把 [] 追加到 levels 的末尾。
+        //> __view.begin("levels").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).show().step(WRITE, "把 [] 追加到 levels 的末尾。");
+        List<Integer> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        int p = 0; // 令 p 取值 0。
+        //> __view.begin("p").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).scalar("p", p).show().step(UPDATE_VARIABLE, "令 p 取值 0。" + "  " + "p = " + TraceBuilder.print(p));
+        while (p < ops.length) { // 只要 p < ops 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).scalar("p", p).show().step(ENTER_LOOP, "只要 p < ops 的长度，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").lane("ops", STACK, ops, "p", p).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).scalar("p", p).show().quiz("当前条件成立吗？（是/否）", ops[p].equals("push"), "若 ops[p] 等于 “push”，则令 value = ops[p+1] 的数值。").step(COMPARE, "若 ops[p] 等于 “push”，则令 value = ops[p+1] 的数值。" + "  " + "条件 = " + TraceBuilder.print(ops[p].equals("push")));
+            if (ops[p].equals("push")) { // 若 ops[p] 等于 “push”，则令 value = ops[p+1] 的数值。
+                int value = Integer.parseInt(ops[p + 1]); // 将 ops[p+1] 的数值存入 value。
+                //> __view.begin("value").lane("ops", STACK, ops, "p + 1", p + 1).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).scalar("p", p).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "将 ops[p+1] 的数值存入 value。").step(UPDATE_VARIABLE, "将 ops[p+1] 的数值存入 value。" + "  " + "value = " + TraceBuilder.print(value));
+                int count = freq.getOrDefault(value, 0) + 1; // 用 freq 中 value 的值（没有则取 0）+1 计算新的 count。
+                //> __view.begin("count").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).scalar("p", p).scalar("value", value).scalar("count", count).show().quiz("这一步 count 的值是多少？", count, "用 freq 中 value 的值（没有则取 0）+1 计算新的 count。").step(UPDATE_VARIABLE, "用 freq 中 value 的值（没有则取 0）+1 计算新的 count。" + "  " + "count = " + TraceBuilder.print(count));
+                freq.put(value, count); // 将 count 写入 freq[value]，只改动这个位置。
+                //> __view.begin("freq").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).scalar("p", p).scalar("value", value).scalar("count", count).show().quiz("这一步 freq[value] 会变成多少？", freq.get(value), "将 count 写入 freq[value]，只改动这个位置。").step(WRITE, "将 count 写入 freq[value]，只改动这个位置。" + "  " + "freq[value] = " + TraceBuilder.print(freq.get(value)));
+                //< __view.begin("").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).scalar("p", p).scalar("value", value).scalar("count", count).show().quiz("当前条件成立吗？（是/否）", count == levels.size(), "若 count 等于 levels 的长度，则把 [] 加入 levels。").step(COMPARE, "若 count 等于 levels 的长度，则把 [] 加入 levels。" + "  " + "条件 = " + TraceBuilder.print(count == levels.size()));
+                if (count == levels.size()) { // 若 count 等于 levels 的长度，则把 [] 加入 levels。
+                    levels.add(new ArrayList<>()); // 把 [] 追加到 levels 的末尾。
+                    //> __view.begin("levels").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).scalar("p", p).scalar("value", value).scalar("count", count).show().step(WRITE, "把 [] 追加到 levels 的末尾。");
+                }
+                levels.get(count).add(value); // 把 value 追加到 levels[count] 的末尾。
+                //> __view.begin("levels").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels, "count", count).lane("result", RESULT, result).scalar("p", p).scalar("value", value).scalar("count", count).show().step(WRITE, "把 value 追加到 levels[count] 的末尾。");
+                p += 2; // 把 2 加到 p 上。
+                //> __view.begin("p").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).scalar("p", p).scalar("value", value).scalar("count", count).show().quiz("这一步 p 的值是多少？", p, "把 2 加到 p 上。").step(UPDATE_VARIABLE, "把 2 加到 p 上。" + "  " + "p = " + TraceBuilder.print(p));
+            } else { // 条件不成立，处理另一种情况。
+                int top = levels.size() - 1; // 用 levels 的长度-1 计算新的 top。
+                //> __view.begin("top").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).scalar("p", p).scalar("top", top).show().quiz("这一步 top 的值是多少？", top, "用 levels 的长度-1 计算新的 top。").step(UPDATE_VARIABLE, "用 levels 的长度-1 计算新的 top。" + "  " + "top = " + TraceBuilder.print(top));
+                int value = levels.get(top).getLast(); // 读取 levels[top] 的末项，把这个位置的值保存到 value。
+                //> __view.begin("value").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels, "top", top).lane("result", RESULT, result).scalar("p", p).scalar("top", top).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "读取 levels[top] 的末项，把这个位置的值保存到 value。").step(UPDATE_VARIABLE, "读取 levels[top] 的末项，把这个位置的值保存到 value。" + "  " + "value = " + TraceBuilder.print(value));
+                levels.get(top).removeLast(); // 移除 levels[top] 的最后一项，之前的顺序保持不变。
+                //> __view.begin("levels").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels, "top", top).lane("result", RESULT, result).scalar("p", p).scalar("top", top).scalar("value", value).show().step(POP, "移除 levels[top] 的最后一项，之前的顺序保持不变。");
+                //< __view.begin("").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels, "top", top).lane("result", RESULT, result).scalar("p", p).scalar("top", top).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", levels.get(top).size() == 0, "若 levels[top] 为空，则移除 levels 的末项。").step(COMPARE, "若 levels[top] 为空，则移除 levels 的末项。" + "  " + "条件 = " + TraceBuilder.print(levels.get(top).size() == 0));
+                if (levels.get(top).size() == 0) { // 若 levels[top] 为空，则移除 levels 的末项。
+                    levels.removeLast(); // 移除 levels 的最后一项，之前的顺序保持不变。
+                    //> __view.begin("levels").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).scalar("p", p).scalar("top", top).scalar("value", value).show().step(POP, "移除 levels 的最后一项，之前的顺序保持不变。");
+                }
+                freq.put(value, freq.get(value) - 1); // 把 freq[value] 的计数减 1。
+                //> __view.begin("freq").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).scalar("p", p).scalar("top", top).scalar("value", value).show().quiz("这一步 freq[value] 会变成多少？", freq.get(value), "把 freq[value] 的计数减 1。").step(WRITE, "把 freq[value] 的计数减 1。" + "  " + "freq[value] = " + TraceBuilder.print(freq.get(value)));
+                result.add(value); // 将 value 追加到结果 result 的末尾。
+                //> __view.begin("result").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).scalar("p", p).scalar("top", top).scalar("value", value).show().step(WRITE, "将 value 追加到结果 result 的末尾。");
+                p += 1; // 将 p 增加 1。
+                //> __view.begin("p").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).scalar("p", p).scalar("top", top).scalar("value", value).show().quiz("这一步 p 的值是多少？", p, "将 p 增加 1。").step(UPDATE_VARIABLE, "将 p 增加 1。" + "  " + "p = " + TraceBuilder.print(p));
+            }
+        }
+        //< __view.begin("").lane("ops", STACK, ops).lane("freq", HASH, freq).lane("levels", ARRAY, levels).lane("result", RESULT, result).scalar("p", p).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

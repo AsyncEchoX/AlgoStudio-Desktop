@@ -1,0 +1,60 @@
+name=递增的三元子序列 · 固定中项检查左右极值
+topics=贪心
+scene=固定一个中间位置，看它左侧最小值和右侧最大值是否同时满足严格不等式。
+format=输入一行数组，存在这样的三元子序列时输出 true。
+pre=固定三元组的中间位置，只要左侧最小值更小、右侧最大值更大，就能从两侧各选出一个元素。
+idea=先从右往左求每个位置开始的后缀最大值，再向右枚举中项，同时维护它左边的最小值。
+proof=一个中项左边存在更小值且右边存在更大值，当且仅当它能组成合法递增三元组。左右选择相互独立。
+vars=i 固定中间一项，low 表示左边最小值，high 提供右侧最大候选，检查两边是否都能严格延伸。
+invariant=一个中项左边存在更小值且右边存在更大值，当且仅当它能组成合法递增三元组。
+time=O(n)。后缀和前缀各一遍。
+space=O(n)。维护后缀最大值。
+boundary=至多 64 个 32 位整数。只要求下标递增，三项之间允许夹有其他数字。
+mistakes=取最大值时从中项的下一位开始。少于三个元素时没有合法中项。
+pitch=我把问题转为给中项找两个见证。只要左边有更小值且右边有更大值，就能按下标次序构成所需三元组。
+template=public boolean increasingTriplet(int[] nums) {\n    int n = nums.length;\n    if (n < 3) {\n        return false;\n    }\n    int[] high = new int[n];\n    high[n - 1] = nums[n - 1];\n    for (int i = n - 2; i > -1; --i) {\n        high[i] = Math.max(nums[i], high[i + 1]);\n    }\n    int low = nums[0];\n    for (int i = 1; i < n - 1; ++i) {\n        if (low < nums[i] && nums[i] < high[i + 1]) {\n            return true;\n        }\n        low = Math.min(low, nums[i]);\n    }\n    return false;\n}
+lc=334
+slug=increasing-triplet-subsequence
+difficulty=2
+case=2 1 5 0 4 6 => true
+case=5 4 3 2 1 => false
+case=1 1 2 2 => false
+case=1 2 3 => true
+case=[] => false
+case=1 4 0 5 => true
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(-2147483648L <= item && item <= 2147483647, "nums 每个值应在 -2147483648 至 2147483647 之间。"); } return s.increasingTriplet(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean increasingTriplet(int[] nums) { // 固定中项检查左右极值。先从右往左求每个位置开始的后缀最大值，再向右枚举中项，同时维护它左边的最小值。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "固定中项检查左右极值。先从右往左求每个位置开始的后缀最大值，再向右枚举中项，同时维护它左边的最小值。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", n < 3, "若 n < 3，则返回假。").step(COMPARE, "若 n < 3，则返回假。" + "  " + "条件 = " + TraceBuilder.print(n < 3));
+        if (n < 3) { // 若 n < 3，则返回假。
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).show().step(RETURN_FUNCTION, "n < 3，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // n < 3，直接返回假，不再执行后面的步骤。
+        }
+        int[] high = new int[n]; // 为 high 分配 n 个位置，初值均为 0。
+        //> __view.begin("high").lane("nums", ARRAY, nums).scalar("n", n).lane("high", ARRAY, high).show().step(UPDATE_VARIABLE, "为 high 分配 n 个位置，初值均为 0。");
+        high[n - 1] = nums[n - 1]; // 读取 nums[n-1]，把这个位置的值保存到 high[n-1]。
+        //> __view.begin("high").lane("nums", ARRAY, nums, "n - 1", n - 1).scalar("n", n).lane("high", ARRAY, high, "n - 1", n - 1).show().quiz("这一步 high[n - 1] 会变成多少？", high[n - 1], "读取 nums[n-1]，把这个位置的值保存到 high[n-1]。").step(WRITE, "读取 nums[n-1]，把这个位置的值保存到 high[n-1]。" + "  " + "high[n - 1] = " + TraceBuilder.print(high[n - 1]));
+        for (int i = n - 2; i > -1; --i) { // 从 n-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("high", ARRAY, high).scalar("i", i).show().step(READ, "从 n-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            high[i] = Math.max(nums[i], high[i + 1]); // 从 nums[i] 和 high[i+1] 中选较大值，写入 high[i]。
+            //> __view.begin("high").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("high", ARRAY, high, "i", i, "i + 1", i + 1).scalar("i", i).show().quiz("这一步 high[i] 会变成多少？", high[i], "从 nums[i] 和 high[i+1] 中选较大值，写入 high[i]。").step(WRITE, "从 nums[i] 和 high[i+1] 中选较大值，写入 high[i]。" + "  " + "high[i] = " + TraceBuilder.print(high[i]));
+        }
+        int low = nums[0]; // 读取 nums[0]，把这个位置的值保存到 low。
+        //> __view.begin("low").lane("nums", ARRAY, nums, "0", 0).scalar("n", n).lane("high", ARRAY, high).scalar("low", low).show().quiz("这一步 low 的值是多少？", low, "读取 nums[0]，把这个位置的值保存到 low。").step(UPDATE_VARIABLE, "读取 nums[0]，把这个位置的值保存到 low。" + "  " + "low = " + TraceBuilder.print(low));
+        for (int i = 1; i < n - 1; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, n-1)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("high", ARRAY, high).scalar("low", low).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, n-1)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("high", ARRAY, high, "i + 1", i + 1).scalar("low", low).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", low < nums[i] && nums[i] < high[i + 1], "若 low < nums[i] 且 nums[i] < high[i+1]，则返回真。").step(COMPARE, "若 low < nums[i] 且 nums[i] < high[i+1]，则返回真。" + "  " + "条件 = " + TraceBuilder.print(low < nums[i] && nums[i] < high[i + 1]));
+            if (low < nums[i] && nums[i] < high[i + 1]) { // 若 low < nums[i] 且 nums[i] < high[i+1]，则返回真。
+                //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("high", ARRAY, high).scalar("low", low).scalar("i", i).show().step(RETURN_FUNCTION, "low < nums[i] 且 nums[i] < high[i+1]，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                return true; // low < nums[i] 且 nums[i] < high[i+1]，直接返回真，不再执行后面的步骤。
+            }
+            low = Math.min(low, nums[i]); // 将 low 与 nums[i] 比较，让 low 保留较小值。
+            //> __view.begin("low").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("high", ARRAY, high).scalar("low", low).scalar("i", i).show().quiz("这一步 low 的值是多少？", low, "将 low 与 nums[i] 比较，让 low 保留较小值。").step(UPDATE_VARIABLE, "将 low 与 nums[i] 比较，让 low 保留较小值。" + "  " + "low = " + TraceBuilder.print(low));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("high", ARRAY, high).scalar("low", low).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

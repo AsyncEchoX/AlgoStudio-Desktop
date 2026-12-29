@@ -1,0 +1,79 @@
+name=一次编辑 · 首次失配后重新对齐
+topics=数组与双指针,字符串
+scene=分别让两串只差一次替换和一次插入，记录首次失配时两根指针会各自跨过几个字符。
+format=分两行输入文本，空串写 ""。区分大小写，返回是否至多需要一次编辑。
+pre=两个字符串第一次不同后，等长时尝试同时跳过一项，长度差一时只跳过较长串一项。剩余部分应完全一致。
+idea=同步比较两串。首次不同时，若等长就分别跳过一个字符，否则只跳过较长串的一个字符。剩余部分必须完全匹配，再遇到失配就返回失败。
+proof=长度之差决定允许的编辑种类。错位时跳过较长串的一位，或等长时替换当前位，就是对齐当前前缀所需的唯一编辑。之后不能再消耗其他编辑。
+vars=i 和 j 分别指向两串待对齐的位置，changed 记录是否已经用过一次编辑，m 和 n 决定该跳过哪一侧。
+invariant=长度之差决定允许的编辑种类。
+time=O(m + n)。读指针只向前移动。
+space=O(1)。保存双指针和是否已编辑。
+boundary=每行至多 64 个 UTF-16 代码单元。按单个代码单元算一次编辑，相同字符串不需要编辑，交换两个字符不算一次操作。
+mistakes=长度差超过一时直接失败。若一路相等，较长串末尾多出的那一位可以用一次操作处理。
+pitch=长度差决定需要哪种编辑。等长时两边各跳过一个字符，长度不同只跳过长串的一项。剩下部分一旦再次失配就已超出一次编辑。
+template=public boolean oneEditAway(String first, String second) {\n    int m = first.length();\n    int n = second.length();\n    if (Math.abs(m - n) > 1) {\n        return false;\n    }\n    int i = 0;\n    int j = 0;\n    boolean changed = false;\n    while (i < m && j < n) {\n        if (first.charAt(i) == second.charAt(j)) {\n            i += 1;\n            j += 1;\n        } else {\n            if (changed) {\n                return false;\n            }\n            changed = true;\n            if (m >= n) {\n                i += 1;\n            }\n            if (n >= m) {\n                j += 1;\n            }\n        }\n    }\n    return true;\n}
+lc=105
+slug=one-away-lcci
+difficulty=2
+case=pale|ple => true
+case=pales|pal => false
+case=pale|bale => true
+case=pale|bake => false
+case=""|"" => true
+case=""|a => true
+case=ab|ba => false
+case=abc|abdc => true
+case=aa|aa => true
+case=算法|算法题 => true
+run=String first = in.line(); String second = in.line(); in.check(0 <= first.length() && first.length() <= 64, "first 长度应在 0 到 64 之间。"); in.check(0 <= second.length() && second.length() <= 64, "second 长度应在 0 到 64 之间。"); return s.oneEditAway(first, second);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean oneEditAway(String first, String second) { // 首次失配后重新对齐。同步比较两串。首次不同时，若等长就分别跳过一个字符，否则只跳过较长串的一个字符。剩余部分必须完全匹配，再遇到失配就返回失败。
+        //< __view.begin("").lane("first", STRING, first).lane("second", STRING, second).show().quiz("开始时 first 的长度是多少？", first.length(), "先从输入确认 first 的范围，首个下标为 0。").step(START, "首次失配后重新对齐。同步比较两串。首次不同时，若等长就分别跳过一个字符，否则只跳过较长串的一个字符。剩余部分必须完全匹配，再遇到失配就返回失败。");
+        int m = first.length(); // 用 m 记录 first 的长度，后面可直接判断是否越界。
+        //> __view.begin("m").lane("first", STRING, first).lane("second", STRING, second).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "用 m 记录 first 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 m 记录 first 的长度，后面可直接判断是否越界。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = second.length(); // 用 n 记录 second 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("first", STRING, first).lane("second", STRING, second).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 second 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 second 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        //< __view.begin("").lane("first", STRING, first).lane("second", STRING, second).scalar("m", m).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", Math.abs(m - n) > 1, "若 m-n 的绝对值 > 1，则返回假。").step(COMPARE, "若 m-n 的绝对值 > 1，则返回假。" + "  " + "条件 = " + TraceBuilder.print(Math.abs(m - n) > 1));
+        if (Math.abs(m - n) > 1) { // 若 m-n 的绝对值 > 1，则返回假。
+            //< __view.begin("").lane("first", STRING, first).lane("second", STRING, second).scalar("m", m).scalar("n", n).show().step(RETURN_FUNCTION, "m-n 的绝对值 > 1，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // m-n 的绝对值 > 1，直接返回假，不再执行后面的步骤。
+        }
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").lane("first", STRING, first, "i", i).lane("second", STRING, second).scalar("m", m).scalar("n", n).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        int j = 0; // 令 j 从 0 开始，准备处理第一个位置。
+        //> __view.begin("j").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "令 j 从 0 开始，准备处理第一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        boolean changed = false; // 令 changed 取值假。
+        //> __view.begin("changed").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("changed", changed).show().step(UPDATE_VARIABLE, "令 changed 取值假。" + "  " + "changed = " + TraceBuilder.print(changed));
+        while (i < m && j < n) { // 只要 i < m 且 j < n，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("changed", changed).show().step(ENTER_LOOP, "只要 i < m 且 j < n，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second, "j", j).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("changed", changed).show().quiz("当前条件成立吗？（是/否）", first.charAt(i) == second.charAt(j), "若 first[i] 等于 second[j]，则把 1 加到 i。").step(COMPARE, "若 first[i] 等于 second[j]，则把 1 加到 i。" + "  " + "条件 = " + TraceBuilder.print(first.charAt(i) == second.charAt(j)));
+            if (first.charAt(i) == second.charAt(j)) { // 若 first[i] 等于 second[j]，则把 1 加到 i。
+                i += 1; // 将 i 向后移动一位，检查下一个位置。
+                //> __view.begin("i").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("changed", changed).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                j += 1; // 将 j 向后移动一位，检查下一个位置。
+                //> __view.begin("j").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("changed", changed).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            } else { // 条件不成立，处理另一种情况。
+                //< __view.begin("").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("changed", changed).show().quiz("当前条件成立吗？（是/否）", changed, "若 changed 为真，则返回假。").step(COMPARE, "若 changed 为真，则返回假。" + "  " + "条件 = " + TraceBuilder.print(changed));
+                if (changed) { // 若 changed 为真，则返回假。
+                    //< __view.begin("").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("changed", changed).show().step(RETURN_FUNCTION, "changed 为真，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                    return false; // changed 为真，直接返回假，不再执行后面的步骤。
+                }
+                changed = true; // 令 changed 取值真。
+                //> __view.begin("changed").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("changed", changed).show().step(UPDATE_VARIABLE, "令 changed 取值真。" + "  " + "changed = " + TraceBuilder.print(changed));
+                //< __view.begin("").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("changed", changed).show().quiz("当前条件成立吗？（是/否）", m >= n, "若 m ≥ n，则把 1 加到 i。").step(COMPARE, "若 m ≥ n，则把 1 加到 i。" + "  " + "条件 = " + TraceBuilder.print(m >= n));
+                if (m >= n) { // 若 m ≥ n，则把 1 加到 i。
+                    i += 1; // 将 i 向后移动一位，检查下一个位置。
+                    //> __view.begin("i").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("changed", changed).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                }
+                //< __view.begin("").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("changed", changed).show().quiz("当前条件成立吗？（是/否）", n >= m, "若 n ≥ m，则把 1 加到 j。").step(COMPARE, "若 n ≥ m，则把 1 加到 j。" + "  " + "条件 = " + TraceBuilder.print(n >= m));
+                if (n >= m) { // 若 n ≥ m，则把 1 加到 j。
+                    j += 1; // 将 j 向后移动一位，检查下一个位置。
+                    //> __view.begin("j").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("changed", changed).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                }
+            }
+        }
+        //< __view.begin("").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).scalar("m", m).scalar("n", n).scalar("i", i).scalar("j", j).scalar("changed", changed).show().step(RETURN_FUNCTION, "本次调用的结果是真，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(true));
+        return true; // 本次调用的结果是真，将它交给调用方。
+    }

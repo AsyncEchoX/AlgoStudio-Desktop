@@ -1,0 +1,60 @@
+name=合并二叉树 · 递归复用独有子树
+topics=二叉树
+scene=找一个只有第二棵树才有的分支，观察它和两个根同时存在时采用的合并方式。
+format=分两行输入两棵树的层序序列，缺失位置用 null。输出合并后的层序节点值。
+pre=同一位置若两棵树都有节点，就把两个值相加。只有一侧存在节点时，这一整支可以直接接到结果树上。
+idea=同步检查两棵树的对应节点。有一边为空时直接复用另一边，否则把第二棵树的值累加到第一棵，并递归合并同方向孩子。
+proof=每个位置的定义相互独立。两边都有节点时正确计算当前和，再对孩子应用相同规则，就得到完整合并树。
+vars=a 和 b 代表同一位置上的两棵子树，同时存在时合并值并递归，只有一方存在时直接保留到 result。
+invariant=每个位置的定义相互独立。
+time=O(min(m,n)+1)。只在两树都有节点时继续向下。
+space=O(h)。调用栈取决于重合部分的高度。
+boundary=两棵树分别最多 63 个层序位置，节点绝对值不超过一百万。结果复用第一棵树与第二棵树的独有分支。
+mistakes=只有一棵树为空就应直接返回另一棵，不能忽略整段独有子树。本写法会修改并复用原节点。
+pitch=对应位置都有节点就把数值累加到第一棵树，只有一边存在就直接接入已有分支。因此结果会与输入共享部分节点。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode mergeTrees(TreeNode a, TreeNode b) {\n    TreeNode result = mergeTreesRec(a, b);\n    return result;\n}\n\nprivate TreeNode mergeTreesRec(TreeNode a, TreeNode b) {\n    if (a == null) {\n        return b;\n    }\n    if (b == null) {\n        return a;\n    }\n    a.val += b.val;\n    a.left = mergeTreesRec(a.left, b.left);\n    a.right = mergeTreesRec(a.right, b.right);\n    return a;\n}
+lc=617
+slug=merge-two-binary-trees
+difficulty=1
+case=1 3 2 5|2 1 3 null 4 null 7 => [3, 4, 5, 5, 4, null, 7]
+case=1|1 2 => [2, 2]
+case=[]|[] => []
+case=[]|5 3 7 => [5, 3, 7]
+case=-2 null 4|3 1 => [1, 1, 4]
+run=String[] aTokens = in.words(); in.check(aTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode a = aTokens.length == 0 || aTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(aTokens[0])); Deque<Solution.TreeNode> aQueue = new ArrayDeque<>(); if (a != null) aQueue.add(a); int aIndex = 1; while (aIndex < aTokens.length && !aQueue.isEmpty()) {     var aParent = aQueue.remove();     for (int aSide = 0; aSide < 2 && aIndex < aTokens.length; ++aSide) {         String aToken = aTokens[aIndex++];         if (aToken.equals("null")) continue;         var aChild = new Solution.TreeNode(Integer.parseInt(aToken));         if (aSide == 0) aParent.left = aChild;         else aParent.right = aChild;         aQueue.add(aChild);     } } while (aIndex < aTokens.length) in.check(aTokens[aIndex++].equals("null"), "树中有节点缺少父节点。"); String[] bTokens = in.words(); in.check(bTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode b = bTokens.length == 0 || bTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(bTokens[0])); Deque<Solution.TreeNode> bQueue = new ArrayDeque<>(); if (b != null) bQueue.add(b); int bIndex = 1; while (bIndex < bTokens.length && !bQueue.isEmpty()) {     var bParent = bQueue.remove();     for (int bSide = 0; bSide < 2 && bIndex < bTokens.length; ++bSide) {         String bToken = bTokens[bIndex++];         if (bToken.equals("null")) continue;         var bChild = new Solution.TreeNode(Integer.parseInt(bToken));         if (bSide == 0) bParent.left = bChild;         else bParent.right = bChild;         bQueue.add(bChild);     } } while (bIndex < bTokens.length) in.check(bTokens[bIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> allNodes = new ArrayList<>(); if (a != null) {     allNodes.add(a); } if (b != null) {     allNodes.add(b); } while (allNodes.size() > 0) {     Solution.TreeNode nodeIn = allNodes.getLast();     allNodes.removeLast();     in.check(-1000000 <= nodeIn.val && nodeIn.val <= 1000000, "节点值的绝对值不超过一百万。");     if (nodeIn.left != null) {         allNodes.add(nodeIn.left);     }     if (nodeIn.right != null) {         allNodes.add(nodeIn.right);     } } List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.mergeTrees(a, b)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode mergeTrees(TreeNode a, TreeNode b) { // 递归复用独有子树。同步检查两棵树的对应节点。有一边为空时直接复用另一边，否则把第二棵树的值累加到第一棵，并递归合并同方向孩子。
+        //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "递归复用独有子树。同步检查两棵树的对应节点。有一边为空时直接复用另一边，否则把第二棵树的值累加到第一棵，并递归合并同方向孩子。");
+        TreeNode result = mergeTreesRec(a, b); // 调用 mergeTreesRec，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").node("a", a).node("b", b).node("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 mergeTreesRec，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").node("a", a).node("b", b).node("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }
+
+    private TreeNode mergeTreesRec(TreeNode a, TreeNode b) { // 调用 mergeTreesRec，这一层使用独立的参数 a, b。
+        //< t.enter("mergeTreesRec", String.valueOf(a) + ", " + String.valueOf(b)); __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 mergeTreesRec 对应的子问题。"); __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", a == null, "若 a 为空，则返回 b。").step(COMPARE, "若 a 为空，则返回 b。" + "  " + "条件 = " + TraceBuilder.print(a == null));
+        if (a == null) { // 若 a 为空，则返回 b。
+            //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(b).step(RETURN_FUNCTION, "a 为空，直接返回 b，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(b));
+            return b; // a 为空，直接返回 b，不再执行后面的步骤。
+        }
+        //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", b == null, "若 b 为空，则返回 a。").step(COMPARE, "若 b 为空，则返回 a。" + "  " + "条件 = " + TraceBuilder.print(b == null));
+        if (b == null) { // 若 b 为空，则返回 a。
+            //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(a).step(RETURN_FUNCTION, "b 为空，直接返回 a，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(a));
+            return a; // b 为空，直接返回 a，不再执行后面的步骤。
+        }
+        a.val += b.val; // 当前位置两树重合，节点值相加。
+        //> __view.begin("a").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "当前位置两树重合，节点值相加。");
+        a.left = mergeTreesRec(a.left, b.left); // 递归合并 a、b 的左子树，把结果接到 a 的左侧。
+        //> __view.begin("a").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "递归合并 a、b 的左子树，把结果接到 a 的左侧。");
+        a.right = mergeTreesRec(a.right, b.right); // 递归合并 a、b 的右子树，把结果接到 a 的右侧。
+        //> __view.begin("a").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "递归合并 a、b 的右子树，把结果接到 a 的右侧。");
+        //< __view.begin("").node("a", a).node("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(a).step(RETURN_FUNCTION, "本次调用的结果是 a，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(a));
+        return a; // 本次调用的结果是 a，将它交给调用方。
+    }

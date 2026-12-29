@@ -1,0 +1,58 @@
+name=二叉搜索树的第k大节点 · 收集中序有序表
+topics=二叉树
+scene=先列出整棵树的升序序列，再把第 k 大换成从左边开始的下标。
+format=第一行输入二叉搜索树的层序序列，第二行输入 k，输出一个整数。
+pre=先把搜索树的中序结果写成升序数组。若数组长度为 6，第 2 大在从零开始的下标 4。
+idea=递归按左、根、右收集递增的中序序列，再从最后一项向前数 k 个位置。
+proof=在长度为 n 的严格递增序列中，下标 n−k 后面恰好有 k−1 个更大的键，故它的降序排名为 k。
+vars=node 按中序被访问，values 保存升序值，pos 将倒数第 k 个换算到正向下标。
+invariant=在长度为 n 的严格递增序列中，下标 n−k 后面恰好有 k−1 个更大的键，故它的降序排名为 k。
+time=O(n)。获取所有中序值。
+space=O(n)。值表与递归栈。
+boundary=树非空，层序最多 63 个位置，键值互异，k 必须在 1 和节点总数之间。
+mistakes=排名从 1 开始，下标从 0 开始。反向计数应写成 n−k 而非 n−k−1。
+pitch=我利用中序结果有序的性质，把排名转换成数组下标。预先收集整张表花费线性空间，后面重复查排名就很方便。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int kthLargest(TreeNode root, int k) {\n    List<Integer> values = new ArrayList<>();\n    collect(root, values);\n    int pos = values.size() - k;\n    return values.get(pos);\n}\n\nprivate void collect(TreeNode node, List<Integer> values) {\n    if (node == null) {\n        return;\n    }\n    collect(node.left, values);\n    values.add(node.val);\n    collect(node.right, values);\n    return;\n}
+lc=174
+slug=er-cha-sou-suo-shu-de-di-kda-jie-dian-lcof
+difficulty=1
+case=5 3 6 2 4 null null 1|3 => 4
+case=3 1 4 null 2|1 => 4
+case=7|1 => 7
+case=0 -3 3|3 => -3
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); int k = in.num(); List<Solution.TreeNode> todo = new ArrayList<>(); Solution.TreeNode scan = root; List<Integer> ordered = new ArrayList<>(); while (scan != null || todo.size() > 0) {     while (scan != null) {         todo.add(scan);         scan = scan.left;     }     scan = todo.getLast();     todo.removeLast();     in.check(ordered.size() == 0 || ordered.getLast() < scan.val, "请输入中序严格递增的二叉搜索树。");     ordered.add(scan.val);     scan = scan.right; } in.check(1 <= k && k <= ordered.size(), "k 超出节点数量。"); return s.kthLargest(root, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int kthLargest(TreeNode root, int k) { // 收集中序有序表。递归按左、根、右收集递增的中序序列，再从最后一项向前数 k 个位置。
+        //< __view.begin("").node("root", root).scalar("k", k).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "收集中序有序表。递归按左、根、右收集递增的中序序列，再从最后一项向前数 k 个位置。");
+        List<Integer> values = new ArrayList<>(); // 建立空的 values，按加入顺序保存元素。
+        //> __view.begin("values").node("root", root).scalar("k", k).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空的 values，按加入顺序保存元素。");
+        //< __view.begin("").node("root", root).scalar("k", k).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。");
+        collect(root, values); // 进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。
+        int pos = values.size() - k; // 用 values 的长度-k 计算新的 pos。
+        //> __view.begin("pos").node("root", root).scalar("k", k).lane("values", ARRAY, values).scalar("pos", pos).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "用 values 的长度-k 计算新的 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+        //< __view.begin("").node("root", root).scalar("k", k).lane("values", ARRAY, values, "pos", pos).scalar("pos", pos).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "读取 values[pos] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(values.get(pos)));
+        return values.get(pos); // 读取 values[pos] 作为这次调用的结果。
+    }
+
+    private void collect(TreeNode node, List<Integer> values) { // 调用 collect，这一层使用独立的参数 node, values。
+        //< t.enter("collect", String.valueOf(node)); __view.begin("").node("node", node).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 collect 对应的子问题。"); __view.begin("").node("node", node).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则结束这次调用。").step(COMPARE, "若 node 为空，则结束这次调用。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则结束这次调用。
+            //< __view.begin("").node("node", node).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "node 为空，结束这一分支，回到调用处。");
+            return; // node 为空，结束这一分支，回到调用处。
+        }
+        //< __view.begin("").node("node", node).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入左子树，处理完后回到当前节点。");
+        collect(node.left, values); // 进入左子树，处理完后回到当前节点。
+        values.add(node.val); // 将 node 的值压入 values。
+        //> __view.begin("values").node("node", node).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "将 node 的值压入 values。");
+        //< __view.begin("").node("node", node).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入右子树，处理完后回到当前节点。");
+        collect(node.right, values); // 进入右子树，处理完后回到当前节点。
+        //< __view.begin("").node("node", node).lane("values", ARRAY, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

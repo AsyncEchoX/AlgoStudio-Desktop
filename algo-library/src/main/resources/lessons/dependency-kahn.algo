@@ -1,0 +1,79 @@
+name=检测循环依赖 · 入度归零拓扑排序
+topics=图论
+scene=让一个没有依赖的任务与一组互相依赖的任务共存，观察队列耗尽时完成了几项。
+format=第一行是任务数 n，第二行是边 a b，边之间用分号分隔，空边集输入 []。编号从 0 到 n−1。
+pre=若一条边从任务 A 指向 B，B 的入度多一。完成 A 后删掉这条边，B 可能因此成为可执行任务。
+idea=把入度为零的任务全部加入队列。完成一个任务就消去它发出的所有边，比较最后完成的任务数与总数。
+proof=有向无环图的任一非空子图都存在入度为零的点。若队列耗尽仍有任务残留，沿着未消除的前驱反复走一定会回到某个旧点。
+vars=adj 记录从各任务发出的依赖边，degree 是剩余入度，queue 存放可执行项，done 记录已处理数量。
+invariant=有向无环图的任一非空子图都存在入度为零的点。
+time=O(n+m)。每个任务与依赖至多处理一次。
+space=O(n+m)。邻接表、入度与队列。
+boundary=1 到 30 项任务，不超过 64 条边。允许自依赖、重复边、孤立任务和多个互不连通的分量。
+mistakes=自依赖本身就是环。重复边如果保留，入度增加和减少也要逐条对应。
+pitch=我每次取走一个已经没有前置依赖的任务。如果任务还没处理完就没有可选项，剩余依赖中一定存在环。
+template=public boolean hasCycle(int n, int[][] edges) {\n    List<List<Integer>> adj = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        adj.add(new ArrayList<>());\n    }\n    int[] degree = new int[n];\n    for (int[] edge : edges) {\n        adj.get(edge[0]).add(edge[1]);\n        degree[edge[1]] += 1;\n    }\n    Deque<Integer> queue = new ArrayDeque<>();\n    for (int i = 0; i < n; ++i) {\n        if (degree[i] == 0) {\n            queue.addLast(i);\n        }\n    }\n    int done = 0;\n    while (queue.size() > 0) {\n        int u = queue.getFirst();\n        queue.removeFirst();\n        done += 1;\n        for (int v : adj.get(u)) {\n            degree[v] -= 1;\n            if (degree[v] == 0) {\n                queue.addLast(v);\n            }\n        }\n    }\n    return done < n;\n}
+lc=207
+slug=course-schedule
+difficulty=2
+case=4|0 1;1 2;2 0;1 3 => true
+case=4|0 1;0 2;1 3;2 3 => false
+case=1|0 0 => true
+case=3|[] => false
+case=3|0 1;0 1 => false
+case=4|0 1;2 3;3 2 => true
+run=int n = in.num(); int[][] edges = in.grid(); in.check(1 <= n && n <= 30, "n 取值为 1 至 30。"); in.check(edges.length <= 64, "依赖边最多 64 条。"); for (int[] edge : edges) {     in.check(edge.length == 2 && (0 <= edge[0] && edge[0] < n) && (0 <= edge[1] && edge[1] < n), "每条边包含两个有效编号。"); } return s.hasCycle(n, edges);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean hasCycle(int n, int[][] edges) { // 入度归零拓扑排序。把入度为零的任务全部加入队列。完成一个任务就消去它发出的所有边，比较最后完成的任务数与总数。
+        //< __view.begin("").scalar("n", n).grid("edges", edges).graph(n, edges, -1, null).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "入度归零拓扑排序。把入度为零的任务全部加入队列。完成一个任务就消去它发出的所有边，比较最后完成的任务数与总数。");
+        List<List<Integer>> adj = new ArrayList<>(); // 建立空的 adj，按加入顺序保存元素。
+        //> __view.begin("adj").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).graph(n, edges, -1, null).show().step(UPDATE_VARIABLE, "建立空的 adj，按加入顺序保存元素。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).scalar("i", i).graph(n, edges, i, null).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            adj.add(new ArrayList<>()); // 把 [] 追加到 adj 的末尾。
+            //> __view.begin("adj").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).scalar("i", i).graph(n, edges, i, null).show().step(WRITE, "把 [] 追加到 adj 的末尾。");
+        }
+        int[] degree = new int[n]; // 为 degree 分配 n 个位置，初值均为 0。
+        //> __view.begin("degree").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree).graph(n, edges, -1, null).show().step(UPDATE_VARIABLE, "为 degree 分配 n 个位置，初值均为 0。");
+        for (int[] edge : edges) { // 依次读取 edges 中的元素，当前元素记为 edge。
+        //> __view.begin("").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree).lane("edge", ARRAY, edge).graph(n, edges, -1, null).show().step(READ, "依次读取 edges 中的元素，当前元素记为 edge。");
+            adj.get(edge[0]).add(edge[1]); // 把 edge[1] 追加到 adj[edge[0]] 的末尾。
+            //> __view.begin("adj").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree).lane("edge", ARRAY, edge, "1", 1, "0", 0).graph(n, edges, -1, null).show().step(WRITE, "把 edge[1] 追加到 adj[edge[0]] 的末尾。");
+            degree[edge[1]] += 1; // 把 degree[edge[1]] 的计数加 1。
+            //> __view.begin("degree").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree).lane("edge", ARRAY, edge, "1", 1).graph(n, edges, -1, null).show().quiz("这一步 degree[edge[1]] 会变成多少？", degree[edge[1]], "把 degree[edge[1]] 的计数加 1。").step(WRITE, "把 degree[edge[1]] 的计数加 1。" + "  " + "degree[edge[1]] = " + TraceBuilder.print(degree[edge[1]]));
+        }
+        Deque<Integer> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree).lane("queue", QUEUE, queue).graph(n, edges, -1, null).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree).lane("queue", QUEUE, queue).scalar("i", i).graph(n, edges, i, null).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree, "i", i).lane("queue", QUEUE, queue).scalar("i", i).graph(n, edges, i, null).show().quiz("当前条件成立吗？（是/否）", degree[i] == 0, "若 degree[i] 等于 0，则把 i 加入 queue。").step(COMPARE, "若 degree[i] 等于 0，则把 i 加入 queue。" + "  " + "条件 = " + TraceBuilder.print(degree[i] == 0));
+            if (degree[i] == 0) { // 若 degree[i] 等于 0，则把 i 加入 queue。
+                queue.addLast(i); // 把 i 放到 queue 队尾，等待后续处理。
+                //> __view.begin("queue").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree).lane("queue", QUEUE, queue).scalar("i", i).graph(n, edges, i, null).show().step(ENQUEUE, "把 i 放到 queue 队尾，等待后续处理。");
+            }
+        }
+        int done = 0; // 令 done 取值 0。
+        //> __view.begin("done").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree).lane("queue", QUEUE, queue).scalar("done", done).graph(n, edges, -1, null).show().step(UPDATE_VARIABLE, "令 done 取值 0。" + "  " + "done = " + TraceBuilder.print(done));
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree).lane("queue", QUEUE, queue).scalar("done", done).graph(n, edges, -1, null).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+            int u = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 u。
+            //> __view.begin("u").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree).lane("queue", QUEUE, queue).scalar("done", done).scalar("u", u).graph(n, edges, u, null).show().quiz("这一步 u 的值是多少？", u, "读取 queue[0]，把这个位置的值保存到 u。").step(UPDATE_VARIABLE, "读取 queue[0]，把这个位置的值保存到 u。" + "  " + "u = " + TraceBuilder.print(u));
+            queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+            //> __view.begin("queue").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree).lane("queue", QUEUE, queue).scalar("done", done).scalar("u", u).graph(n, edges, u, null).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+            done += 1; // 将 done 增加 1。
+            //> __view.begin("done").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree).lane("queue", QUEUE, queue).scalar("done", done).scalar("u", u).graph(n, edges, u, null).show().quiz("这一步 done 的值是多少？", done, "将 done 增加 1。").step(UPDATE_VARIABLE, "将 done 增加 1。" + "  " + "done = " + TraceBuilder.print(done));
+            for (int v : adj.get(u)) { // 依次读取 adj[u] 中的元素，当前元素记为 v。
+            //> __view.begin("").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj, "u", u).lane("degree", ARRAY, degree).lane("queue", QUEUE, queue).scalar("done", done).scalar("u", u).scalar("v", v).graph(n, edges, v, null).show().step(READ, "依次读取 adj[u] 中的元素，当前元素记为 v。" + "  " + "v = " + TraceBuilder.print(v));
+                degree[v] -= 1; // 完成 u 后解除一条指向 v 的依赖。
+                //> __view.begin("degree").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree, "v", v).lane("queue", QUEUE, queue).scalar("done", done).scalar("u", u).scalar("v", v).graph(n, edges, v, null).show().quiz("这一步 degree[v] 会变成多少？", degree[v], "完成 u 后解除一条指向 v 的依赖。").step(WRITE, "完成 u 后解除一条指向 v 的依赖。" + "  " + "degree[v] = " + TraceBuilder.print(degree[v]));
+                //< __view.begin("").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree, "v", v).lane("queue", QUEUE, queue).scalar("done", done).scalar("u", u).scalar("v", v).graph(n, edges, v, null).show().quiz("当前条件成立吗？（是/否）", degree[v] == 0, "若 degree[v] 等于 0，则把 v 加入 queue。").step(COMPARE, "若 degree[v] 等于 0，则把 v 加入 queue。" + "  " + "条件 = " + TraceBuilder.print(degree[v] == 0));
+                if (degree[v] == 0) { // 若 degree[v] 等于 0，则把 v 加入 queue。
+                    queue.addLast(v); // 把 v 放到 queue 队尾，等待后续处理。
+                    //> __view.begin("queue").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree).lane("queue", QUEUE, queue).scalar("done", done).scalar("u", u).scalar("v", v).graph(n, edges, v, null).show().step(ENQUEUE, "把 v 放到 queue 队尾，等待后续处理。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("degree", ARRAY, degree).lane("queue", QUEUE, queue).scalar("done", done).graph(n, edges, -1, null).show().step(RETURN_FUNCTION, "返回判断结果，done < n 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(done < n));
+        return done < n; // 返回判断结果，done < n 时为真，否则为假。
+    }

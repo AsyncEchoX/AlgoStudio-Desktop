@@ -1,0 +1,50 @@
+name=区域和检索 - 数组不可变 · 一次预处理与常数时间查询
+topics=数组与双指针
+scene=同时查询首元素、末元素和整个数组，检查前缀表额外的零让哪些边界无需单独处理。
+format=第一行给出数组。第二行每两个整数表示一个闭区间，用分号分隔多次查询。没有查询时输入 []。
+pre=在数组开头设置一个零前缀。要求含两端的下标 2 到 4 的和，可以用前五项之和减去前两项之和。
+idea=令前缀表的第 i 项等于原数组前 i 个元素的总和，开头多放一个零。查询闭区间时，用包含右端的前缀和减去左端之前的前缀和。
+proof=右端之后的前缀分成左端之前的一段和请求区间。两项相减正好把无关部分消掉，原数组不变，所以所有查询都能复用同一张表。
+vars=prefix 用 i 顺序存下累计和，query 给出左右端点 left 与 right，两次读取就能算出整段的和。
+invariant=右端之后的前缀分成左端之前的一段和请求区间。
+time=O(n + q)。建表线性，每次查询只做一次相减。
+space=O(n)。保存长度为 n 加一的前缀和表。
+boundary=数组长 1 至 64，元素的绝对值至多一百万。最多 24 次查询。下标从零开始，左端不大于右端，输入不包含修改操作。
+mistakes=闭区间右端必须加一。左端为零时直接减去表头的零，无需访问负下标。
+pitch=数组不会变化，我一次算好所有前缀。查询闭区间时取右端之后的累计值减去左端之前的累计值，每次只读两个位置。
+template=public List<Integer> sumRanges(int[] nums, int[][] queries) {\n    int[] prefix = new int[nums.length + 1];\n    for (int i = 0; i < nums.length; ++i) {\n        prefix[i + 1] = prefix[i] + nums[i];\n    }\n    List<Integer> ans = new ArrayList<>();\n    for (int[] query : queries) {\n        int left = query[0];\n        int right = query[1];\n        ans.add(prefix[right + 1] - prefix[left]);\n    }\n    return ans;\n}
+lc=303
+slug=range-sum-query-immutable
+difficulty=1
+case=-2 0 3 -5 2 -1|0 2;2 5;0 5 => [1, -1, -3]
+case=5|0 0 => [5]
+case=2 -2 2|0 1;1 1;1 2 => [0, -2, 0]
+case=1 2 3 4|0 3;1 3;1 3 => [10, 9, 9]
+case=0 0|1 1 => [0]
+case=1 2|[] => []
+run=int[] nums = in.ints(); int[][] queries = in.grid(); in.check(1 <= nums.length && nums.length <= 64, "nums 长度应在 1 到 64 之间。"); for (int item : nums) {     in.check(-1000000 <= item && item <= 1000000, "nums 每个值应在 -1000000 至 1000000 之间。"); } in.check(queries.length <= 24, "一次最多输入 24 个区间。"); for (int[] query : queries) {     in.check(query.length == 2 && (0 <= query[0] && query[0] <= query[1] && query[1] < nums.length), "每组应为合法的左右下标，且左端不超过右端。"); } return s.sumRanges(nums, queries);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> sumRanges(int[] nums, int[][] queries) { // 一次预处理与常数时间查询。令前缀表的第 i 项等于原数组前 i 个元素的总和，开头多放一个零。查询闭区间时，用包含右端的前缀和减去左端之前的前缀和。
+        //< __view.begin("").lane("nums", ARRAY, nums).grid("queries", queries).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "一次预处理与常数时间查询。令前缀表的第 i 项等于原数组前 i 个元素的总和，开头多放一个零。查询闭区间时，用包含右端的前缀和减去左端之前的前缀和。");
+        int[] prefix = new int[nums.length + 1]; // 为 prefix 分配 nums 的长度+1 个位置，初值均为 0。
+        //> __view.begin("prefix").lane("nums", ARRAY, nums).grid("queries", queries).lane("prefix", ARRAY, prefix).show().step(UPDATE_VARIABLE, "为 prefix 分配 nums 的长度+1 个位置，初值均为 0。");
+        for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).grid("queries", queries).lane("prefix", ARRAY, prefix).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            prefix[i + 1] = prefix[i] + nums[i]; // 计算 prefix[i]+nums[i]，将结果写回 prefix[i+1]。
+            //> __view.begin("prefix").lane("nums", ARRAY, nums, "i", i).grid("queries", queries).lane("prefix", ARRAY, prefix, "i + 1", i + 1, "i", i).scalar("i", i).show().quiz("这一步 prefix[i + 1] 会变成多少？", prefix[i + 1], "计算 prefix[i]+nums[i]，将结果写回 prefix[i+1]。").step(WRITE, "计算 prefix[i]+nums[i]，将结果写回 prefix[i+1]。" + "  " + "prefix[i + 1] = " + TraceBuilder.print(prefix[i + 1]));
+        }
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).grid("queries", queries).lane("prefix", ARRAY, prefix).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        for (int[] query : queries) { // 依次读取 queries 中的元素，当前元素记为 query。
+        //> __view.begin("").lane("nums", ARRAY, nums).grid("queries", queries).lane("prefix", ARRAY, prefix).lane("ans", RESULT, ans).lane("query", ARRAY, query).show().step(READ, "依次读取 queries 中的元素，当前元素记为 query。");
+            int left = query[0]; // 读取 query[0]，把这个位置的值保存到 left。
+            //> __view.begin("left").lane("nums", ARRAY, nums, "left", left).grid("queries", queries).lane("prefix", ARRAY, prefix).lane("ans", RESULT, ans).lane("query", ARRAY, query, "0", 0).scalar("left", left).show().step(MOVE_POINTER, "读取 query[0]，把这个位置的值保存到 left。" + "  " + "left = " + TraceBuilder.print(left));
+            int right = query[1]; // 读取 query[1]，把这个位置的值保存到 right。
+            //> __view.begin("right").lane("nums", ARRAY, nums, "left", left, "right", right).grid("queries", queries).lane("prefix", ARRAY, prefix).lane("ans", RESULT, ans).lane("query", ARRAY, query, "1", 1).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "读取 query[1]，把这个位置的值保存到 right。" + "  " + "right = " + TraceBuilder.print(right));
+            ans.add(prefix[right + 1] - prefix[left]); // 删去左端之前的所有元素。
+            //> __view.begin("ans").lane("nums", ARRAY, nums, "left", left, "right", right).grid("queries", queries).lane("prefix", ARRAY, prefix, "right + 1", right + 1, "left", left).lane("ans", RESULT, ans).lane("query", ARRAY, query).scalar("left", left).scalar("right", right).show().step(WRITE, "删去左端之前的所有元素。");
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).grid("queries", queries).lane("prefix", ARRAY, prefix).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

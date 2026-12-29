@@ -9,7 +9,16 @@ public record Problem(int number,String slug,boolean related) {
         "bellman-ford","bfs","bst","compression","dfs","difference","factorial","fixed-window",
         "floyd","heap-ops","knapsack-01","knapsack-full","kruskal","linear","next-greater","prim",
         "union-find","upper","fenwick","segment-tree","prefix","prefix-grid","trie","min-stack",
-        "dijkstra","lru","stream-median","compress","bubble","selection","insertion","lower","window-slow");
+        "dijkstra","lru","stream-median","compress","bubble","selection","insertion","lower","window-slow",
+        "odd-even-sorted", "odd-even-divide", "dependency-kahn", "dependency-colors",
+        "cycle-return-ways", "cycle-return-combos", "base36-carry", "base36-columns",
+        "chinese-number-groups", "chinese-number-stream", "ip-byte-shifts", "ip-radix-256",
+        "subtract-borrow", "subtract-complement", "small-sum-merge", "small-sum-fenwick",
+        "small-sum-pairs", "parse-chinese-sections", "parse-chinese-divide", "kth-sorted-partition",
+        "kth-sorted-halves", "kth-sorted-cursors", "cube-root-newton", "cube-root-bisect",
+        "two-stacks-insertion", "two-stacks-selection", "wood-cut-binary", "wood-cut-quotients",
+        "min-product-stack", "min-product-expand", "tree-successor-up", "tree-successor-inorder",
+        "url-reverse-scan", "url-reverse-split");
     public Problem{
         if(number<1||!slug.matches("[a-z0-9]+(-[a-z0-9]+)*"))
             throw new IllegalArgumentException("力扣链接格式无效 "+slug);
@@ -29,7 +38,155 @@ public record Problem(int number,String slug,boolean related) {
     }
     public String url(){return "https://leetcode.cn/problems/"+slug+"/";}
     public String code(){
-        return slug.equals("lian-biao-zhong-dao-shu-di-kge-jie-dian-lcof") ? "LCR 140" : Integer.toString(number);
+        return switch(slug) {
+            case "lian-biao-zhong-dao-shu-di-kge-jie-dian-lcof" -> "LCR 140";
+            case "shu-de-zi-jie-gou-lcof" -> "LCR 143";
+            case "shu-zu-zhong-de-ni-xu-dui-lcof" -> "LCR 170";
+            case "yong-liang-ge-zhan-shi-xian-dui-lie-lcof" -> "LCR 125";
+            case "er-cha-sou-suo-shu-yu-shuang-xiang-lian-biao-lcof" -> "LCR 155";
+            case "zui-xiao-de-kge-shu-lcof" -> "LCR 159";
+            case "er-cha-sou-suo-shu-de-di-kda-jie-dian-lcof" -> "LCR 174";
+            case "lian-xu-zi-shu-zu-de-zui-da-he-lcof" -> "LCR 161";
+            case "fei-bo-na-qi-shu-lie-lcof" -> "LCR 126";
+            case "qing-wa-tiao-tai-jie-wen-ti-lcof" -> "LCR 127";
+            case "er-wei-shu-zu-zhong-de-cha-zhao-lcof" -> "LCR 121";
+            case "yuan-quan-zhong-zui-hou-sheng-xia-de-shu-zi-lcof" -> "LCR 187";
+            case "diao-zheng-shu-zu-shun-xu-shi-qi-shu-wei-yu-ou-shu-qian-mian-lcof" -> "LCR 139";
+            case "shun-shi-zhen-da-yin-ju-zhen-lcof" -> "LCR 146";
+            case "er-cha-shu-de-jing-xiang-lcof" -> "LCR 144";
+            case "sum-lists-lcci" -> "面试题 02.05";
+            case "shu-zu-zhong-chu-xian-ci-shu-chao-guo-yi-ban-de-shu-zi-lcof" -> "LCR 158";
+            case "smallest-k-lcci" -> "面试题 17.14";
+            case "bu-ke-pai-zhong-de-shun-zi-lcof" -> "LCR 186";
+            case "liang-ge-lian-biao-de-di-yi-ge-gong-gong-jie-dian-lcof" -> "LCR 171";
+            case "shu-zu-zhong-zhong-fu-de-shu-zi-lcof" -> "LCR 120";
+            case "max-submatrix-lcci" -> "面试题 17.24";
+            case "ba-shu-zu-pai-cheng-zui-xiao-de-shu-lcof" -> "LCR 164";
+            case "er-cha-shu-zhong-he-wei-mou-yi-zhi-de-lu-jing-lcof" -> "LCR 153";
+            case "zai-pai-xu-shu-zu-zhong-cha-zhao-shu-zi-lcof" -> "LCR 172";
+            case "zui-chang-bu-han-zhong-fu-zi-fu-de-zi-zi-fu-chuan-lcof" -> "LCR 167";
+            case "xuan-zhuan-shu-zu-de-zui-xiao-shu-zi-lcof" -> "LCR 128";
+            case "er-cha-sou-suo-shu-de-hou-xu-bian-li-xu-lie-lcof" -> "LCR 152";
+            case "cong-shang-dao-xia-da-yin-er-cha-shu-iii-lcof" -> "LCR 151";
+            case "compress-string-lcci" -> "面试题 01.06";
+            case "fan-zhuan-lian-biao-lcof" -> "LCR 141";
+            case "hanota-lcci" -> "面试题 08.06";
+            case "search-rotate-array-lcci" -> "面试题 10.03";
+            case "fu-za-lian-biao-de-fu-zhi-lcof" -> "LCR 154";
+            case "zhan-de-ya-ru-dan-chu-xu-lie-lcof" -> "LCR 148";
+            case "zhong-jian-er-cha-shu-lcof" -> "LCR 124";
+            case "di-yi-ge-zhi-chu-xian-yi-ci-de-zi-fu-lcof" -> "LCR 169";
+            case "lru-cache-lcci" -> "面试题 16.25";
+            case "zi-fu-chuan-de-pai-lie-lcof" -> "LCR 157";
+            case "ba-shu-zi-fan-yi-cheng-zi-fu-chuan-lcof" -> "LCR 165";
+            case "eight-queens-lcci" -> "面试题 08.12";
+            case "rotate-matrix-lcci" -> "面试题 01.07";
+            case "he-wei-sde-lian-xu-zheng-shu-xu-lie-lcof" -> "LCR 180";
+            case "nge-tou-zi-de-dian-shu-lcof" -> "LCR 185";
+            case "1nzheng-shu-zhong-1chu-xian-de-ci-shu-lcof" -> "LCR 162";
+            case "ju-zhen-zhong-de-lu-jing-lcof" -> "LCR 129";
+            case "jian-sheng-zi-lcof" -> "LCR 131";
+            case "bu-yong-jia-jian-cheng-chu-zuo-jia-fa-lcof" -> "LCR 190";
+            case "hua-dong-chuang-kou-de-zui-da-zhi-lcof" -> "LCR 183";
+            case "smallest-difference-lcci" -> "面试题 16.06";
+            case "da-yin-cong-1dao-zui-da-de-nwei-shu-lcof" -> "LCR 135";
+            case "kth-node-from-end-of-list-lcci" -> "面试题 02.02";
+            case "he-bing-liang-ge-pai-xu-de-lian-biao-lcof" -> "LCR 142";
+            case "shu-ju-liu-zhong-de-zhong-wei-shu-lcof" -> "LCR 160";
+            case "gu-piao-de-zui-da-li-run-lcof" -> "LCR 188";
+            case "robot-in-a-grid-lcci" -> "面试题 08.02";
+            case "one-away-lcci" -> "面试题 01.05";
+            case "recursive-mulitply-lcci" -> "面试题 08.05";
+            case "er-jin-zhi-zhong-1de-ge-shu-lcof" -> "LCR 133";
+            case "dui-lie-de-zui-da-zhi-lcof" -> "LCR 184";
+            case "fan-zhuan-dan-ci-shun-xu-lcof" -> "LCR 181";
+            case "sort-of-stacks-lcci" -> "面试题 03.05";
+            case "successor-lcci" -> "面试题 04.06";
+            default -> Integer.toString(number);
+        };
+    }
+    /** Keep old Offer/LCCI names searchable while linking to the current problem page. */
+    static boolean matches(String key,Problem p) {
+        return switch(key) {
+            case "剑指 Offer 22" -> p.code().equals("LCR 140");
+            case "剑指 Offer 26" -> p.code().equals("LCR 143");
+            case "剑指 Offer 51" -> p.code().equals("LCR 170");
+            case "剑指 Offer 09" -> p.code().equals("LCR 125");
+            case "剑指 Offer 36" -> p.code().equals("LCR 155");
+            case "剑指 Offer 40" -> p.code().equals("LCR 159");
+            case "剑指 Offer 54" -> p.code().equals("LCR 174");
+            case "剑指 Offer 42" -> p.code().equals("LCR 161");
+            case "剑指 Offer 10- I" -> p.code().equals("LCR 126");
+            case "剑指 Offer 10- II" -> p.code().equals("LCR 127");
+            case "剑指 Offer 04" -> p.code().equals("LCR 121");
+            case "剑指 Offer 62" -> p.code().equals("LCR 187");
+            case "剑指 Offer 21" -> p.code().equals("LCR 139");
+            case "剑指 Offer 29" -> p.code().equals("LCR 146");
+            case "剑指 Offer 27" -> p.code().equals("LCR 144");
+            case "面试题 02.05" -> p.code().equals("面试题 02.05");
+            case "剑指 Offer 39" -> p.code().equals("LCR 158");
+            case "面试题 17.14" -> p.code().equals("面试题 17.14");
+            case "剑指 Offer 61" -> p.code().equals("LCR 186");
+            case "剑指 Offer 52" -> p.code().equals("LCR 171");
+            case "剑指 Offer 03" -> p.code().equals("LCR 120");
+            case "面试题 17.24" -> p.code().equals("面试题 17.24");
+            case "剑指 Offer 45" -> p.code().equals("LCR 164");
+            case "剑指 Offer 34" -> p.code().equals("LCR 153");
+            case "剑指 Offer 53 - I" -> p.code().equals("LCR 172");
+            case "剑指 Offer 48" -> p.code().equals("LCR 167");
+            case "剑指 Offer 11" -> p.code().equals("LCR 128");
+            case "剑指 Offer 33" -> p.code().equals("LCR 152");
+            case "剑指 Offer 32 - III" -> p.code().equals("LCR 151");
+            case "面试题 01.06" -> p.code().equals("面试题 01.06");
+            case "剑指 Offer 24" -> p.code().equals("LCR 141");
+            case "面试题 08.06" -> p.code().equals("面试题 08.06");
+            case "面试题 10.03" -> p.code().equals("面试题 10.03");
+            case "剑指 Offer 35" -> p.code().equals("LCR 154");
+            case "剑指 Offer 31" -> p.code().equals("LCR 148");
+            case "剑指 Offer 07" -> p.code().equals("LCR 124");
+            case "剑指 Offer 50" -> p.code().equals("LCR 169");
+            case "面试题 16.25" -> p.code().equals("面试题 16.25");
+            case "剑指 Offer 38" -> p.code().equals("LCR 157");
+            case "剑指 Offer 46" -> p.code().equals("LCR 165");
+            case "面试题 08.12" -> p.code().equals("面试题 08.12");
+            case "面试题 01.07" -> p.code().equals("面试题 01.07");
+            case "剑指 Offer 57 - II" -> p.code().equals("LCR 180");
+            case "剑指 Offer 60" -> p.code().equals("LCR 185");
+            case "剑指 Offer 43" -> p.code().equals("LCR 162");
+            case "剑指 Offer 12" -> p.code().equals("LCR 129");
+            case "剑指 Offer 14- I" -> p.code().equals("LCR 131");
+            case "剑指 Offer 65" -> p.code().equals("LCR 190");
+            case "剑指 Offer 59 - I" -> p.code().equals("LCR 183");
+            case "面试题 16.06" -> p.code().equals("面试题 16.06");
+            case "剑指 Offer 17" -> p.code().equals("LCR 135");
+            case "面试题 02.02" -> p.code().equals("面试题 02.02");
+            case "剑指 Offer 25" -> p.code().equals("LCR 142");
+            case "剑指 Offer 41" -> p.code().equals("LCR 160");
+            case "剑指 Offer 63" -> p.code().equals("LCR 188");
+            case "面试题 08.02" -> p.code().equals("面试题 08.02");
+            case "面试题 01.05" -> p.code().equals("面试题 01.05");
+            case "面试题 08.05" -> p.code().equals("面试题 08.05");
+            case "剑指 Offer 15" -> p.code().equals("LCR 133");
+            case "剑指 Offer 59 - II" -> p.code().equals("LCR 184");
+            case "剑指 Offer 58 - I" -> p.code().equals("LCR 181");
+            case "补充题1" -> p.related() && p.slug().equals("sort-list");
+            case "补充题23" -> p.related() && p.slug().equals("course-schedule");
+            case "补充题2" -> p.related() && p.slug().equals("number-of-ways-to-stay-in-the-same-place-after-some-steps");
+            case "补充题9" -> p.related() && p.slug().equals("add-strings");
+            case "补充题14" -> p.related() && p.slug().equals("integer-to-english-words");
+            case "补充题22" -> p.related() && p.slug().equals("validate-ip-address");
+            case "补充题21" -> p.related() && p.slug().equals("add-strings");
+            case "补充题8" -> p.related() && p.slug().equals("count-of-smaller-numbers-after-self");
+            case "补充题13" -> p.related() && p.slug().equals("integer-to-english-words");
+            case "补充题17" -> p.related() && p.slug().equals("median-of-two-sorted-arrays");
+            case "补充题20" -> p.related() && p.slug().equals("sqrtx");
+            case "补充题24" -> p.related() && p.slug().equals("sort-of-stacks-lcci");
+            case "补充题7" -> p.related() && p.slug().equals("maximum-candies-allocated-to-k-children");
+            case "补充题3" -> p.related() && p.slug().equals("maximum-subarray-min-product");
+            case "补充题12" -> p.related() && p.slug().equals("successor-lcci");
+            case "补充题11" -> p.related() && p.slug().equals("reverse-words-in-a-string");
+            default -> key.equals(p.code());
+        };
     }
     public String label(){return (related?"力扣练习 ":"力扣 ")+code();}
 }

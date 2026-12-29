@@ -1,0 +1,58 @@
+name=打家劫舍 III · 后序返回选与不选两种状态
+topics=二叉树,动态规划
+scene=在一棵隔代金额较高的小树上，比较选根和不选根时孩子的两份状态如何参与计算。
+format=输入一行按层序表示的二叉树，缺失孩子写 null。输出满足约束的最大总额。
+pre=选中当前节点时，两个孩子都必须放弃。若当前节点不选，左右子树可以各自比较选与不选的收益。
+idea=让每个节点返回两个数，分别表示不选它与选择它时整棵子树的最大收益。选择当前节点就只能取孩子的不选状态。
+proof=固定当前节点的选择之后，左右子树互不影响。不选当前节点时每个孩子可独立取更优状态，选中时两个孩子都必须跳过。
+vars=node 是当前房屋，left 与 right 给出两棵子树的结果，skip 和 take 分别对应跳过与选取当前节点。
+invariant=固定当前节点的选择之后，左右子树互不影响。
+time=O(n)。每个节点只做一次两状态合并。
+space=O(h)。递归栈和各层暂存的两个状态。
+boundary=层序最多 63 个位置，金额为 0 到 10000。空树的收益为零。相同金额的房屋仍是不同节点。
+mistakes=不选当前节点不代表必须选它的孩子。孩子自己也可能因为孙子层更划算而选择跳过。
+pitch=我让每棵子树同时回答选根与不选根两种情况。选根时孩子都得放弃，不选时两个孩子可以各自取更优状态，一次后序就能算完。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int rob(TreeNode root) {\n    int[] dp = collect(root);\n    return Math.max(dp[0], dp[1]);\n}\n\nprivate int[] collect(TreeNode node) {\n    if (node == null) {\n        return new int[]{0, 0};\n    }\n    int[] left = collect(node.left);\n    int[] right = collect(node.right);\n    int skip = Math.max(left[0], left[1]) + Math.max(right[0], right[1]);\n    int take = node.val + left[0] + right[0];\n    return new int[]{skip, take};\n}
+lc=337
+slug=house-robber-iii
+difficulty=2
+case=3 2 3 null 3 null 1 => 7
+case=3 4 5 1 3 null 1 => 9
+case=[] => 0
+case=5 => 5
+case=0 2 2 => 4
+case=4 1 null 2 null 3 => 7
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> nodesIn = new ArrayList<>(); if (root != null) {     nodesIn.add(root); } while (nodesIn.size() > 0) {     Solution.TreeNode vIn = nodesIn.getLast();     nodesIn.removeLast();     in.check(0 <= vIn.val && vIn.val <= 10000, "金额应在零到一万之间。");     if (vIn.left != null) {         nodesIn.add(vIn.left);     }     if (vIn.right != null) {         nodesIn.add(vIn.right);     } } return s.rob(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int rob(TreeNode root) { // 后序返回选与不选两种状态。让每个节点返回两个数，分别表示不选它与选择它时整棵子树的最大收益。选择当前节点就只能取孩子的不选状态。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "后序返回选与不选两种状态。让每个节点返回两个数，分别表示不选它与选择它时整棵子树的最大收益。选择当前节点就只能取孩子的不选状态。");
+        int[] dp = collect(root); // 调用 collect 处理子问题，返回后将结果保存到 dp。
+        //> __view.begin("dp").node("root", root).lane("dp", DP, dp).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 collect 处理子问题，返回后将结果保存到 dp。");
+        //< __view.begin("").node("root", root).lane("dp", DP, dp, "0", 0, "1", 1).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "比较两种结果，返回较大值(dp[0], dp[1])。" + "  " + "返回值 = " + TraceBuilder.print(Math.max(dp[0], dp[1])));
+        return Math.max(dp[0], dp[1]); // 比较两种结果，返回较大值(dp[0], dp[1])。
+    }
+
+    private int[] collect(TreeNode node) { // 调用 collect，这一层使用独立的参数 node。
+        //< t.enter("collect", String.valueOf(node)); __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 collect 对应的子问题。"); __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则返回 [0, 0]。").step(COMPARE, "若 node 为空，则返回 [0, 0]。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则返回 [0, 0]。
+            //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(new int[]{0, 0}).step(RETURN_FUNCTION, "node 为空，直接返回 [0, 0]，不再执行后面的步骤。");
+            return new int[]{0, 0}; // node 为空，直接返回 [0, 0]，不再执行后面的步骤。
+        }
+        int[] left = collect(node.left); // 先求出左子树的结果，存入 left，等另一侧返回后再合并。
+        //> __view.begin("left").node("node", node).lane("left", ARRAY, left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出左子树的结果，存入 left，等另一侧返回后再合并。");
+        int[] right = collect(node.right); // 先求出右子树的结果，存入 right，等另一侧返回后再合并。
+        //> __view.begin("right").node("node", node).lane("left", ARRAY, left).lane("right", ARRAY, right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出右子树的结果，存入 right，等另一侧返回后再合并。");
+        int skip = Math.max(left[0], left[1]) + Math.max(right[0], right[1]); // 用较大值(left[0], left[1])+较大值(right[0], right[1]) 计算新的 skip。
+        //> __view.begin("skip").node("node", node).lane("left", ARRAY, left, "0", 0, "1", 1).lane("right", ARRAY, right, "0", 0, "1", 1).scalar("skip", skip).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 skip 的值是多少？", skip, "用较大值(left[0], left[1])+较大值(right[0], right[1]) 计算新的 skip。").step(UPDATE_VARIABLE, "用较大值(left[0], left[1])+较大值(right[0], right[1]) 计算新的 skip。" + "  " + "skip = " + TraceBuilder.print(skip));
+        int take = node.val + left[0] + right[0]; // 选择 node 时两个孩子都不能选。将当前节点值和左右孩子各自不选时的收益相加。
+        //> __view.begin("take").node("node", node).lane("left", ARRAY, left, "0", 0).lane("right", ARRAY, right, "0", 0).scalar("skip", skip).scalar("take", take).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 take 的值是多少？", take, "选择 node 时两个孩子都不能选。将当前节点值和左右孩子各自不选时的收益相加。").step(UPDATE_VARIABLE, "选择 node 时两个孩子都不能选。将当前节点值和左右孩子各自不选时的收益相加。" + "  " + "take = " + TraceBuilder.print(take));
+        //< __view.begin("").node("node", node).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("skip", skip).scalar("take", take).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(new int[]{skip, take}).step(RETURN_FUNCTION, "本次调用的结果是 [skip, take]，将它交给调用方。");
+        return new int[]{skip, take}; // 本次调用的结果是 [skip, take]，将它交给调用方。
+    }

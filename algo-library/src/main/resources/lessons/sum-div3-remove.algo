@@ -1,0 +1,69 @@
+name=可被三整除的最大和 · 按余数维护最小删除代价
+topics=贪心
+scene=在总和除以三余一时，比较移去一个余一数和移去两个余二数分别损失多少。
+format=输入一行正整数数组，输出可被 3 整除的最大子集和，不要求元素连续。
+pre=总和除以 3 余 1 时，可以移除一个余 1 的数，也可以移除两个余 2 的数。比较两种删除代价。
+idea=把全部数字先选上，再删除尽可能少的总值来消除余数。若总和余 1，可以删一个余 1 的数或两个余 2 的数，余 2 时对称。
+proof=最小删除集合不会含有和为 3 的倍数的非空子集，否则去掉那部分会更便宜。它因此只能是一项或两个同余项。
+vars=total 保存全部元素之和，first 和 second 记录各余数下较小的两个数，cost 比较删一项或两项的代价。
+invariant=最小删除集合不会含有和为 3 的倍数的非空子集，否则去掉那部分会更便宜。
+time=O(n)。一次扫描记录总和和最小候选。
+space=O(1)。三类余数各保留两个最小值。
+boundary=最多 64 个正整数，每项不超过 10000。可保留全部元素，也可取空集。所有输入均为正数是贪心策略的前提。
+mistakes=两个最小数需要来自不同下标，数值可以相等。不可用的候选要设成足够大的哨兵并保证相加不会溢出。
+pitch=所有数非负，我先把它们全选，再考虑怎样以最小损失抵消余数。模三只有两种非零余数，每种只需保留最小的两个候选。
+template=public int maxSumDivThree(int[] nums) {\n    int[] first = new int[]{10000000, 10000000, 10000000};\n    int[] second = first.clone();\n    int total = 0;\n    for (int x : nums) {\n        total += x;\n        int r = x % 3;\n        if (x < first[r]) {\n            second[r] = first[r];\n            first[r] = x;\n        } else {\n            if (x < second[r]) {\n                second[r] = x;\n            }\n        }\n    }\n    int remain = total % 3;\n    if (remain == 0) {\n        return total;\n    }\n    int other = 3 - remain;\n    int cost = Math.min(first[remain], first[other] + second[other]);\n    return total - cost;\n}
+lc=1262
+slug=greatest-sum-divisible-by-three
+difficulty=2
+case=3 6 5 1 8 => 18
+case=4 => 0
+case=1 2 3 4 4 => 12
+case=2 2 2 2 => 6
+case=3 6 9 => 18
+case=[] => 0
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(1 <= item && item <= 10000, "nums 每个值应在 1 至 10000 之间。"); } return s.maxSumDivThree(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxSumDivThree(int[] nums) { // 按余数维护最小删除代价。把全部数字先选上，再删除尽可能少的总值来消除余数。若总和余 1，可以删一个余 1 的数或两个余 2 的数，余 2 时对称。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "按余数维护最小删除代价。把全部数字先选上，再删除尽可能少的总值来消除余数。若总和余 1，可以删一个余 1 的数或两个余 2 的数，余 2 时对称。");
+        int[] first = new int[]{10000000, 10000000, 10000000}; // 用 [10000000, 10000000, 10000000] 作为 first 的初始内容。
+        //> __view.begin("first").lane("nums", ARRAY, nums).lane("first", ARRAY, first).show().step(UPDATE_VARIABLE, "用 [10000000, 10000000, 10000000] 作为 first 的初始内容。");
+        int[] second = first.clone(); // 准备 second，保存后续步骤需要的中间状态。
+        //> __view.begin("second").lane("nums", ARRAY, nums).lane("first", ARRAY, first).lane("second", ARRAY, second).show().step(UPDATE_VARIABLE, "准备 second，保存后续步骤需要的中间状态。");
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("nums", ARRAY, nums).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("total", total).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            total += x; // 把本轮的 x 累加到 total，保留之前的贡献。
+            //> __view.begin("total").lane("nums", ARRAY, nums).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("total", total).scalar("x", x).show().quiz("这一步 total 的值是多少？", total, "把本轮的 x 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 x 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+            int r = x % 3; // 求 x 除以 3 的余数，存入 r。
+            //> __view.begin("r").lane("nums", ARRAY, nums, "r", r).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("total", total).scalar("x", x).scalar("r", r).show().quiz("这一步 r 的值是多少？", r, "求 x 除以 3 的余数，存入 r。").step(UPDATE_VARIABLE, "求 x 除以 3 的余数，存入 r。" + "  " + "r = " + TraceBuilder.print(r));
+            //< __view.begin("").lane("nums", ARRAY, nums, "r", r).lane("first", ARRAY, first, "r", r).lane("second", ARRAY, second).scalar("total", total).scalar("x", x).scalar("r", r).show().quiz("当前条件成立吗？（是/否）", x < first[r], "若 x < first[r]，则令 second[r] = first[r]。").step(COMPARE, "若 x < first[r]，则令 second[r] = first[r]。" + "  " + "条件 = " + TraceBuilder.print(x < first[r]));
+            if (x < first[r]) { // 若 x < first[r]，则令 second[r] = first[r]。
+                second[r] = first[r]; // 读取 first[r]，把这个位置的值保存到 second[r]。
+                //> __view.begin("second").lane("nums", ARRAY, nums, "r", r).lane("first", ARRAY, first, "r", r).lane("second", ARRAY, second, "r", r).scalar("total", total).scalar("x", x).scalar("r", r).show().quiz("这一步 second[r] 会变成多少？", second[r], "读取 first[r]，把这个位置的值保存到 second[r]。").step(WRITE, "读取 first[r]，把这个位置的值保存到 second[r]。" + "  " + "second[r] = " + TraceBuilder.print(second[r]));
+                first[r] = x; // 将 x 写入 first[r]，只改动这个位置。
+                //> __view.begin("first").lane("nums", ARRAY, nums, "r", r).lane("first", ARRAY, first, "r", r).lane("second", ARRAY, second).scalar("total", total).scalar("x", x).scalar("r", r).show().quiz("这一步 first[r] 会变成多少？", first[r], "将 x 写入 first[r]，只改动这个位置。").step(WRITE, "将 x 写入 first[r]，只改动这个位置。" + "  " + "first[r] = " + TraceBuilder.print(first[r]));
+            } else { // 条件不成立，处理另一种情况。
+                //< __view.begin("").lane("nums", ARRAY, nums, "r", r).lane("first", ARRAY, first).lane("second", ARRAY, second, "r", r).scalar("total", total).scalar("x", x).scalar("r", r).show().quiz("当前条件成立吗？（是/否）", x < second[r], "若 x < second[r]，则令 second[r] = x。").step(COMPARE, "若 x < second[r]，则令 second[r] = x。" + "  " + "条件 = " + TraceBuilder.print(x < second[r]));
+                if (x < second[r]) { // 若 x < second[r]，则令 second[r] = x。
+                    second[r] = x; // 将 x 写入 second[r]，只改动这个位置。
+                    //> __view.begin("second").lane("nums", ARRAY, nums, "r", r).lane("first", ARRAY, first).lane("second", ARRAY, second, "r", r).scalar("total", total).scalar("x", x).scalar("r", r).show().quiz("这一步 second[r] 会变成多少？", second[r], "将 x 写入 second[r]，只改动这个位置。").step(WRITE, "将 x 写入 second[r]，只改动这个位置。" + "  " + "second[r] = " + TraceBuilder.print(second[r]));
+                }
+            }
+        }
+        int remain = total % 3; // 求 total 除以 3 的余数，存入 remain。
+        //> __view.begin("remain").lane("nums", ARRAY, nums).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("total", total).scalar("remain", remain).show().quiz("这一步 remain 的值是多少？", remain, "求 total 除以 3 的余数，存入 remain。").step(UPDATE_VARIABLE, "求 total 除以 3 的余数，存入 remain。" + "  " + "remain = " + TraceBuilder.print(remain));
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("total", total).scalar("remain", remain).show().quiz("当前条件成立吗？（是/否）", remain == 0, "若 remain 等于 0，则返回 total。").step(COMPARE, "若 remain 等于 0，则返回 total。" + "  " + "条件 = " + TraceBuilder.print(remain == 0));
+        if (remain == 0) { // 若 remain 等于 0，则返回 total。
+            //< __view.begin("").lane("nums", ARRAY, nums).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("total", total).scalar("remain", remain).show().step(RETURN_FUNCTION, "remain 等于 0，直接返回 total，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(total));
+            return total; // remain 等于 0，直接返回 total，不再执行后面的步骤。
+        }
+        int other = 3 - remain; // 用 3-remain 计算新的 other。
+        //> __view.begin("other").lane("nums", ARRAY, nums).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("total", total).scalar("remain", remain).scalar("other", other).show().quiz("这一步 other 的值是多少？", other, "用 3-remain 计算新的 other。").step(UPDATE_VARIABLE, "用 3-remain 计算新的 other。" + "  " + "other = " + TraceBuilder.print(other));
+        int cost = Math.min(first[remain], first[other] + second[other]); // 从 first[remain] 和 first[other]+second[other] 中选较小值，写入 cost。
+        //> __view.begin("cost").lane("nums", ARRAY, nums).lane("first", ARRAY, first, "remain", remain, "other", other).lane("second", ARRAY, second, "other", other).scalar("total", total).scalar("remain", remain).scalar("other", other).scalar("cost", cost).show().quiz("这一步 cost 的值是多少？", cost, "从 first[remain] 和 first[other]+second[other] 中选较小值，写入 cost。").step(UPDATE_VARIABLE, "从 first[remain] 和 first[other]+second[other] 中选较小值，写入 cost。" + "  " + "cost = " + TraceBuilder.print(cost));
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("total", total).scalar("remain", remain).scalar("other", other).scalar("cost", cost).show().step(RETURN_FUNCTION, "计算 total-cost，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(total - cost));
+        return total - cost; // 计算 total-cost，将合并后的值返回给调用方。
+    }

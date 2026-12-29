@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** The same question may have several valid outputs or enumerate them in a different order. */
 class SolutionComparisonTest {
-    private static final Set<Integer> UNORDERED=Set.of(16,35,42,58,70,87);
+    private static final Set<Integer> UNORDERED=Set.of(16,35,42,58,70,87,239);
     @Test void problemToMethodIndexIsOneToMany(){
         var unique=new HashSet<String>();
         for(var entry:CodeTop.all()){
@@ -20,11 +20,11 @@ class SolutionComparisonTest {
                 assertEquals(entry,CodeTop.forProblem(method.id()).orElseThrow());
                 assertEquals(entry.preferred(method.id()),CodeTop.forLesson(method.id()).isPresent());
                 assertEquals(entry.lesson().slug(),method.lesson().slug());
-                assertTrue(CppCatalog.contains(method.id()));
+                assertTrue(CppCatalog.contains(method.id()) && PythonCatalog.contains(method.id()));
                 assertFalse(method.lesson().time().isBlank()||method.lesson().space().isBlank());
             }
         }
-        assertEquals(100,Catalog.all().stream().filter(l->CodeTop.forLesson(l.id()).isPresent()).count());
+        assertEquals(500,Catalog.all().stream().filter(l->CodeTop.forLesson(l.id()).isPresent()).count());
     }
 
     @Test void everyMultiplicationMethodSupportsTheFullDigitLimit()throws Exception {
@@ -104,7 +104,7 @@ class SolutionComparisonTest {
         var inputs=new LinkedHashSet<String>();
         original.examples().forEach(x->inputs.add(x.input()));
         alternate.examples().forEach(x->inputs.add(x.input()));
-        for(int i=0;i<48;i++)inputs.add(RandomInputs.generate(original.id(),random));
+        for(int i=0;i<80;i++)inputs.add(RandomInputs.generate(original.id(),random));
         for(String input:inputs){
             String label=entry.key()+" "+method.id()+" input "+input.replace('\n','|');
             String a=assertDoesNotThrow(()->original.algorithm().run(input).result(),label);
@@ -115,11 +115,115 @@ class SolutionComparisonTest {
                     int k=Integer.parseInt(answer);
                     assertTrue(k>=0&&k<h.length&&(k==0||h[k-1]<h[k])&&(k==h.length-1||h[k+1]<h[k]),label);
                 }
+            }else if(Set.of(161,180,347,359,445,461,487).contains(entry.rank())){
+                for(String result:List.of(a,b))verifyChoice(entry.rank(),input,result,label);
             }else if(UNORDERED.contains(entry.rank())){
                 assertEquals(sortedEntries(a),sortedEntries(b),label);
             }else assertEquals(a,b,label);
         }
     }
+    private static int[] ints(String s) {
+        return java.util.regex.Pattern.compile("-?\\d+").matcher(s).results()
+                .mapToInt(m->Integer.parseInt(m.group())).toArray();
+    }
+    private static int[] ordered(int[] a) {return Arrays.stream(a).sorted().toArray();}
+
+    /** Different answers can be optimal. Validate each answer independently against the problem. */
+    private static void verifyChoice(int rank,String input,String result,String label){
+        String[] lines=input.split("\\R",-1);
+        int[] answer=ints(result);
+        switch(rank){
+            case 161 -> {
+                int n=Integer.parseInt(lines[0]);
+                int[] edges=ints(lines[1]);
+                boolean[][] reaches=new boolean[n][n];
+                for(int i=0;i<edges.length;i+=2) reaches[edges[i+1]][edges[i]]=true;
+                for(int k=0;k<n;k++)for(int i=0;i<n;i++)for(int j=0;j<n;j++)
+                    reaches[i][j]|=reaches[i][k] && reaches[k][j];
+                boolean cycle=IntStream.range(0,n).anyMatch(i->reaches[i][i]);
+                if(cycle) {
+                    assertEquals("[]",result,label);
+                }else{
+                    assertArrayEquals(IntStream.range(0,n).toArray(),ordered(answer),label);
+                    for(int i=0;i<n;i++)for(int j=i+1;j<n;j++)
+                        assertFalse(reaches[answer[j]][answer[i]],label);
+                }
+            }
+            case 180,347 -> {
+                assertArrayEquals(ordered(ints(input)),ordered(answer),label);
+                int first=rank==180 ? 1 : 0;
+                boolean passed=false;
+                for(int x:answer){
+                    if((x&1)!=first)passed=true;
+                    else assertFalse(passed,label);
+                }
+            }
+            case 359 -> {
+                int[] freq=new int[26];
+                for(char c:input.toCharArray()) freq[c-'a']++;
+                if(2*Arrays.stream(freq).max().orElse(0)>input.length()+1) {
+                    assertTrue(result.isEmpty(),label);
+                } else {
+                    assertArrayEquals(input.chars().sorted().toArray(),result.chars().sorted().toArray(),label);
+                    for(int i=1;i<result.length();i++)assertNotEquals(result.charAt(i-1),result.charAt(i),label);
+                }
+            }
+            case 445 -> {
+                int[] a=ints(lines[0]), b=ints(lines[1]);
+                assertArrayEquals(ordered(a),ordered(answer),label);
+                int wins=0, optimum=0;
+                int[] owner=new int[b.length];
+                Arrays.fill(owner,-1);
+                for(int i=0;i<a.length;i++){
+                    if(answer[i]>b[i])wins++;
+                    if(augment(i,a,b,owner,new boolean[b.length]))optimum++;
+                }
+                assertEquals(optimum,wins,label);
+            }
+            case 461 -> {
+                if(input.equals("\"\""))input="";
+                int balance=0,remove=0;
+                for(char c:input.toCharArray()){
+                    if(c=='(')balance++;
+                    if(c==')'){
+                        if(balance==0)remove++;
+                        else balance--;
+                    }
+                }
+                assertEquals(input.length()-remove-balance,result.length(),label);
+                assertEquals(input.replaceAll("[()]",""),result.replaceAll("[()]",""),label);
+                int pos=0;
+                balance=0;
+                for(char c:result.toCharArray()){
+                    pos=input.indexOf(c,pos);
+                    assertTrue(pos>=0,label);
+                    pos++;
+                    if(c=='(')balance++;
+                    if(c==')')balance--;
+                    assertTrue(balance>=0,label);
+                }
+                assertEquals(0,balance,label);
+            }
+            case 487 -> {
+                int val=Integer.parseInt(lines[1]);
+                assertArrayEquals(Arrays.stream(ints(lines[0])).filter(x->x!=val).sorted().toArray(),ordered(answer),label);
+            }
+            default -> fail(label);
+        }
+    }
+    /** A maximum matching in the comparison graph is an independent oracle for the shuffle. */
+    private static boolean augment(int i,int[] a,int[] b,int[] owner,boolean[] visited) {
+        for(int j=0;j<b.length;j++) {
+            if(visited[j] || a[i]<=b[j])continue;
+            visited[j]=true;
+            if(owner[j]<0 || augment(owner[j],a,b,owner,visited)){
+                owner[j]=i;
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Preserve multiplicity and order within a path. Only outer permutations are immaterial. */
     private static List<String> sortedEntries(String list){
         assertTrue(list.startsWith("[")&&list.endsWith("]"));

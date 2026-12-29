@@ -1,0 +1,55 @@
+name=验证二叉树的前序序列化 · 剩余孩子位置计数
+topics=二叉树,栈队列与堆
+scene=检查一个标记已经用光全部可用位置却仍有后续输入的例子，判断最早在哪里发现错误。
+format=输入一行序列，不含空格。整数或 # 之间以逗号分隔，输出 true 或 false。
+pre=开始时只有一个待填的根位置。每个标记都消耗一个位置，非空节点还会新增两个孩子位置。
+idea=从根节点需要一个位置开始。每读入一个标记就消耗一个位置，非空节点还会提供两个新位置。若还有输入而可用位置为零，立即判错，最终必须正好归零。
+proof=未处理的孩子位置恰好是后续可以合法接入的标记数量。扫描中只能在存在空位时接入下一项，全部结束时恰好用完才是一棵完整的树。
+vars=slots 是仍然可以放节点的位置数，i 每读到一个节点就消耗一个位置，非空节点再提供两个孩子位置。
+invariant=未处理的孩子位置恰好是后续可以合法接入的标记数量。
+time=O(n)。按字符扫描，每个标记只处理一次。
+space=O(1)。没有拆分成标记数组。
+boundary=序列最多 48 项、总长至多 150。节点标记为一至九位整数或 #，允许负数。输入项格式合法，重点判断树结构是否完整。
+mistakes=多位数和负整数都是单个标记，只在每项的开头计数一次。位置归零后不能再跟其他节点。
+pitch=我从根所需的一个位置开始计数。每个标记占用一格，非空节点额外给出两个位置，中途不能提前用尽，结束时恰好归零。
+template=public boolean isValidSerialization(String preorder) {\n    int slots = 1;\n    for (int i = 0; i < preorder.length(); ++i) {\n        if (i > 0 && preorder.charAt(i - 1) != ',') {\n            continue;\n        }\n        if (slots == 0) {\n            return false;\n        }\n        slots -= 1;\n        if (preorder.charAt(i) != '#') {\n            slots += 2;\n        }\n    }\n    return slots == 0;\n}
+lc=331
+slug=verify-preorder-serialization-of-a-binary-tree
+difficulty=2
+case=9,3,4,#,#,1,#,#,2,#,6,#,# => true
+case=1,# => false
+case=9,#,#,1 => false
+case=# => true
+case=#,# => false
+case=-12,0,#,#,3,#,# => true
+case=1,2,#,#,# => true
+run=String preorder = in.line(); in.check(1 <= preorder.length() && preorder.length() <= 150, "preorder 长度应在 1 到 150 之间。"); for (char symbol : preorder.toCharArray()) {     in.check("0123456789#,-".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } String[] cellsIn = preorder.split(java.util.regex.Pattern.quote(","), -1); in.check(cellsIn.length <= 48, "至多 48 项。"); for (String cellIn : cellsIn) {     if (!cellIn.equals("#")) {         in.check(cellIn.length() > 0, "逗号之间不能留空。");         int leftIn = cellIn.charAt(0) == '-' ? 1 : 0;         in.check(1 <= cellIn.length() - leftIn && cellIn.length() - leftIn <= 9, "请输入一至九位整数或空标记。");         for (int jIn = leftIn; jIn < cellIn.length(); ++jIn) {             in.check('0' <= cellIn.charAt(jIn) && cellIn.charAt(jIn) <= '9', "每个非空节点必须写为整数。");         }     } } return s.isValidSerialization(preorder);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isValidSerialization(String preorder) { // 剩余孩子位置计数。从根节点需要一个位置开始。每读入一个标记就消耗一个位置，非空节点还会提供两个新位置。若还有输入而可用位置为零，立即判错，最终必须正好归零。
+        //< __view.begin("").lane("preorder", STRING, preorder).show().quiz("开始时 preorder 的长度是多少？", preorder.length(), "先从输入确认 preorder 的范围，首个下标为 0。").step(START, "剩余孩子位置计数。从根节点需要一个位置开始。每读入一个标记就消耗一个位置，非空节点还会提供两个新位置。若还有输入而可用位置为零，立即判错，最终必须正好归零。");
+        int slots = 1; // 令 slots 取值 1。
+        //> __view.begin("slots").lane("preorder", STRING, preorder).scalar("slots", slots).show().step(UPDATE_VARIABLE, "令 slots 取值 1。" + "  " + "slots = " + TraceBuilder.print(slots));
+        for (int i = 0; i < preorder.length(); ++i) { // 让 i 从 0 开始，按顺序访问 preorder 的每个位置。
+        //> __view.begin("").lane("preorder", STRING, preorder, "i", i).scalar("slots", slots).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 preorder 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("preorder", STRING, preorder, "i - 1", i - 1, "i", i).scalar("slots", slots).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", i > 0 && preorder.charAt(i - 1) != ',', "若 i > 0 且 preorder[i-1] 不等于 “,”，则跳过本轮剩余操作。").step(COMPARE, "若 i > 0 且 preorder[i-1] 不等于 “,”，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(i > 0 && preorder.charAt(i - 1) != ','));
+            if (i > 0 && preorder.charAt(i - 1) != ',') { // 若 i > 0 且 preorder[i-1] 不等于 “,”，则跳过本轮剩余操作。
+                //< __view.begin("").lane("preorder", STRING, preorder, "i", i).scalar("slots", slots).scalar("i", i).show().step(PRUNE, "i > 0 且 preorder[i-1] 不等于 “,”，从下一轮继续，不处理本轮余下的语句。");
+                continue; // i > 0 且 preorder[i-1] 不等于 “,”，从下一轮继续，不处理本轮余下的语句。
+            }
+            //< __view.begin("").lane("preorder", STRING, preorder, "i", i).scalar("slots", slots).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", slots == 0, "若 slots 等于 0，则返回假。").step(COMPARE, "若 slots 等于 0，则返回假。" + "  " + "条件 = " + TraceBuilder.print(slots == 0));
+            if (slots == 0) { // 若 slots 等于 0，则返回假。
+                //< __view.begin("").lane("preorder", STRING, preorder, "i", i).scalar("slots", slots).scalar("i", i).show().step(RETURN_FUNCTION, "slots 等于 0，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                return false; // slots 等于 0，直接返回假，不再执行后面的步骤。
+            }
+            slots -= 1; // 将 slots 减少 1。
+            //> __view.begin("slots").lane("preorder", STRING, preorder, "i", i).scalar("slots", slots).scalar("i", i).show().quiz("这一步 slots 的值是多少？", slots, "将 slots 减少 1。").step(UPDATE_VARIABLE, "将 slots 减少 1。" + "  " + "slots = " + TraceBuilder.print(slots));
+            //< __view.begin("").lane("preorder", STRING, preorder, "i", i).scalar("slots", slots).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", preorder.charAt(i) != '#', "若 preorder[i] 不等于 “#”，则把 2 加到 slots。").step(COMPARE, "若 preorder[i] 不等于 “#”，则把 2 加到 slots。" + "  " + "条件 = " + TraceBuilder.print(preorder.charAt(i) != '#'));
+            if (preorder.charAt(i) != '#') { // 若 preorder[i] 不等于 “#”，则把 2 加到 slots。
+                slots += 2; // 把 2 加到 slots 上。
+                //> __view.begin("slots").lane("preorder", STRING, preorder, "i", i).scalar("slots", slots).scalar("i", i).show().quiz("这一步 slots 的值是多少？", slots, "把 2 加到 slots 上。").step(UPDATE_VARIABLE, "把 2 加到 slots 上。" + "  " + "slots = " + TraceBuilder.print(slots));
+            }
+        }
+        //< __view.begin("").lane("preorder", STRING, preorder).scalar("slots", slots).show().step(RETURN_FUNCTION, "返回判断结果，slots 等于 0 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(slots == 0));
+        return slots == 0; // 返回判断结果，slots 等于 0 时为真，否则为假。
+    }

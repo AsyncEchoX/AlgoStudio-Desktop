@@ -1,0 +1,77 @@
+name=水壶问题 · 广度搜索两壶水量
+topics=图论
+scene=从两个空壶开始，跟踪一次倾倒前后的总水量与两个壶各自的余量。
+format=分三行输入 a、b 和目标 target。返回 true 或 false。目标可分布在两壶中。
+pre=一对水量可以表示当前状态。把一壶倒进另一壶时，转移量取原壶已有水量与目标壶剩余容量的较小值。
+idea=把一对当前水量作为状态，每次分别尝试装满、倒空、相互倾倒六种操作。对新水量组合入队，取到目标总水量时成功，全部状态处理完时失败。
+proof=六种转移刚好对应题目允许的全部动作。从双空状态开始遍历就能覆盖所有可达到的水量组合，每种组合之后可做的操作只与当前水量有关。
+vars=x 和 y 记录两壶当前水量，toB 和 toA 给出可倒出的量，code 为每对水量编码，seen 防止重复搜索。
+invariant=六种转移刚好对应题目允许的全部动作。
+time=O((a+1)(b+1))，每个访问到的状态最多枚举六种操作。
+space=O((a+1)(b+1))，记录已经访问的水量组合。
+boundary=为完整展示搜索状态，每个水壶容量为 1 至 24。目标是零至一百的整数。可使用无限水源并可任意倒掉整壶水。
+mistakes=倾倒量取来源壶剩余水量和目标壶可用容量中的较小值。两个壶的状态要一起去重，否则会漏掉不同的转移。
+pitch=我用两壶当前水量共同描述状态。装满、倒空、互倒一共六类操作，逐层尝试并跳过重复状态，就能检查目标是否可达。
+template=public boolean canMeasureWater(int a, int b, int target) {\n    Deque<int[]> queue = new ArrayDeque<>();\n    queue.add(new int[]{0, 0});\n    Set<Integer> seen = new LinkedHashSet<>();\n    seen.add(0);\n    while (queue.size() > 0) {\n        int[] cur = queue.getFirst();\n        queue.removeFirst();\n        int x = cur[0];\n        int y = cur[1];\n        if (x + y == target) {\n            return true;\n        }\n        int toB = Math.min(x, b - y);\n        int toA = Math.min(y, a - x);\n        int[] first = new int[]{0, a, x, x, x - toB, x + toA};\n        int[] second = new int[]{y, y, 0, b, y + toB, y - toA};\n        for (int i = 0; i < 6; ++i) {\n            int code = first[i] * (b + 1) + second[i];\n            if (!seen.contains(code)) {\n                seen.add(code);\n                queue.add(new int[]{first[i], second[i]});\n            }\n        }\n    }\n    return false;\n}
+lc=365
+slug=water-and-jug-problem
+difficulty=2
+case=3|5|4 => true
+case=2|6|5 => false
+case=1|2|3 => true
+case=6|9|0 => true
+case=1|2|5 => false
+case=3|3|1 => false
+case=7|11|15 => true
+run=int a = in.num(); int b = in.num(); int target = in.num(); in.check(1 <= a && a <= 24, "a 取值为 1 至 24。"); in.check(1 <= b && b <= 24, "b 取值为 1 至 24。"); in.check(0 <= target && target <= 100, "target 取值为 0 至 100。"); return s.canMeasureWater(a, b, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canMeasureWater(int a, int b, int target) { // 广度搜索两壶水量。把一对当前水量作为状态，每次分别尝试装满、倒空、相互倾倒六种操作。对新水量组合入队，取到目标总水量时成功，全部状态处理完时失败。
+        //< __view.begin("").scalar("a", a).scalar("b", b).scalar("target", target).show().quiz("输入参数 a 的初值是多少？", a, "从题目的输入中读取 a，后面会用它判断边界。").step(START, "广度搜索两壶水量。把一对当前水量作为状态，每次分别尝试装满、倒空、相互倾倒六种操作。对新水量组合入队，取到目标总水量时成功，全部状态处理完时失败。");
+        Deque<int[]> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        queue.add(new int[]{0, 0}); // 把 [0, 0] 放到 queue 队尾，等待后续处理。
+        //> __view.begin("queue").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).show().step(WRITE, "把 [0, 0] 放到 queue 队尾，等待后续处理。");
+        Set<Integer> seen = new LinkedHashSet<>(); // 准备 seen，保存已出现的不同值。
+        //> __view.begin("seen").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).show().step(UPDATE_VARIABLE, "准备 seen，保存已出现的不同值。");
+        seen.add(0); // 把 0 加入集合 seen，重复值只计一次。
+        //> __view.begin("seen").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).show().step(INSERT, "把 0 加入集合 seen，重复值只计一次。");
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+            int[] cur = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 cur。
+            //> __view.begin("cur").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).lane("cur", ARRAY, cur).show().step(UPDATE_VARIABLE, "读取 queue[0]，把这个位置的值保存到 cur。");
+            queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+            //> __view.begin("queue").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).lane("cur", ARRAY, cur).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+            int x = cur[0]; // 读取 cur[0]，把这个位置的值保存到 x。
+            //> __view.begin("x").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).lane("cur", ARRAY, cur, "0", 0).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "读取 cur[0]，把这个位置的值保存到 x。").step(UPDATE_VARIABLE, "读取 cur[0]，把这个位置的值保存到 x。" + "  " + "x = " + TraceBuilder.print(x));
+            int y = cur[1]; // 读取 cur[1]，把这个位置的值保存到 y。
+            //> __view.begin("y").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).lane("cur", ARRAY, cur, "1", 1).scalar("x", x).scalar("y", y).show().quiz("这一步 y 的值是多少？", y, "读取 cur[1]，把这个位置的值保存到 y。").step(UPDATE_VARIABLE, "读取 cur[1]，把这个位置的值保存到 y。" + "  " + "y = " + TraceBuilder.print(y));
+            //< __view.begin("").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).lane("cur", ARRAY, cur).scalar("x", x).scalar("y", y).show().quiz("当前条件成立吗？（是/否）", x + y == target, "若 x+y 等于 target，则返回真。").step(COMPARE, "若 x+y 等于 target，则返回真。" + "  " + "条件 = " + TraceBuilder.print(x + y == target));
+            if (x + y == target) { // 若 x+y 等于 target，则返回真。
+                //< __view.begin("").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).lane("cur", ARRAY, cur).scalar("x", x).scalar("y", y).show().step(RETURN_FUNCTION, "x+y 等于 target，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                return true; // x+y 等于 target，直接返回真，不再执行后面的步骤。
+            }
+            int toB = Math.min(x, b - y); // 从 x 和 b-y 中选较小值，写入 toB。
+            //> __view.begin("toB").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).lane("cur", ARRAY, cur).scalar("x", x).scalar("y", y).scalar("toB", toB).show().quiz("这一步 toB 的值是多少？", toB, "从 x 和 b-y 中选较小值，写入 toB。").step(UPDATE_VARIABLE, "从 x 和 b-y 中选较小值，写入 toB。" + "  " + "toB = " + TraceBuilder.print(toB));
+            int toA = Math.min(y, a - x); // 从 y 和 a-x 中选较小值，写入 toA。
+            //> __view.begin("toA").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).lane("cur", ARRAY, cur).scalar("x", x).scalar("y", y).scalar("toB", toB).scalar("toA", toA).show().quiz("这一步 toA 的值是多少？", toA, "从 y 和 a-x 中选较小值，写入 toA。").step(UPDATE_VARIABLE, "从 y 和 a-x 中选较小值，写入 toA。" + "  " + "toA = " + TraceBuilder.print(toA));
+            int[] first = new int[]{0, a, x, x, x - toB, x + toA}; // 准备 first，保存后续步骤需要的中间状态。
+            //> __view.begin("first").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).lane("cur", ARRAY, cur).scalar("x", x).scalar("y", y).scalar("toB", toB).scalar("toA", toA).lane("first", ARRAY, first).show().step(UPDATE_VARIABLE, "准备 first，保存后续步骤需要的中间状态。");
+            int[] second = new int[]{y, y, 0, b, y + toB, y - toA}; // 准备 second，保存后续步骤需要的中间状态。
+            //> __view.begin("second").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).lane("cur", ARRAY, cur).scalar("x", x).scalar("y", y).scalar("toB", toB).scalar("toA", toA).lane("first", ARRAY, first).lane("second", ARRAY, second).show().step(UPDATE_VARIABLE, "准备 second，保存后续步骤需要的中间状态。");
+            for (int i = 0; i < 6; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, 6)。
+            //> __view.begin("").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).lane("cur", ARRAY, cur).scalar("x", x).scalar("y", y).scalar("toB", toB).scalar("toA", toA).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, 6)。" + "  " + "i = " + TraceBuilder.print(i));
+                int code = first[i] * (b + 1) + second[i]; // 用 first[i]×(b+1)+second[i] 计算新的 code。
+                //> __view.begin("code").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).lane("cur", ARRAY, cur).scalar("x", x).scalar("y", y).scalar("toB", toB).scalar("toA", toA).lane("first", ARRAY, first, "i", i).lane("second", ARRAY, second, "i", i).scalar("i", i).scalar("code", code).show().quiz("这一步 code 的值是多少？", code, "用 first[i]×(b+1)+second[i] 计算新的 code。").step(UPDATE_VARIABLE, "用 first[i]×(b+1)+second[i] 计算新的 code。" + "  " + "code = " + TraceBuilder.print(code));
+                //< __view.begin("").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).lane("cur", ARRAY, cur).scalar("x", x).scalar("y", y).scalar("toB", toB).scalar("toA", toA).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("i", i).scalar("code", code).show().quiz("当前条件成立吗？（是/否）", !seen.contains(code), "若 seen 中没有 code，则在 seen 中记录 code。").step(COMPARE, "若 seen 中没有 code，则在 seen 中记录 code。" + "  " + "条件 = " + TraceBuilder.print(!seen.contains(code)));
+                if (!seen.contains(code)) { // 若 seen 中没有 code，则在 seen 中记录 code。
+                    seen.add(code); // 把 code 加入集合 seen，重复值只计一次。
+                    //> __view.begin("seen").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).lane("cur", ARRAY, cur).scalar("x", x).scalar("y", y).scalar("toB", toB).scalar("toA", toA).lane("first", ARRAY, first).lane("second", ARRAY, second).scalar("i", i).scalar("code", code).show().step(INSERT, "把 code 加入集合 seen，重复值只计一次。");
+                    queue.add(new int[]{first[i], second[i]}); // 把 [first[i], second[i]] 放到 queue 队尾，等待后续处理。
+                    //> __view.begin("queue").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).lane("cur", ARRAY, cur).scalar("x", x).scalar("y", y).scalar("toB", toB).scalar("toA", toA).lane("first", ARRAY, first, "i", i).lane("second", ARRAY, second, "i", i).scalar("i", i).scalar("code", code).show().step(WRITE, "把 [first[i], second[i]] 放到 queue 队尾，等待后续处理。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("a", a).scalar("b", b).scalar("target", target).lane("queue", QUEUE, queue).lane("seen", HASH, seen).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

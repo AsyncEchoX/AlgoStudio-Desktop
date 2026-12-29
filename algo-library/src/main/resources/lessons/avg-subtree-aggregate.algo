@@ -1,0 +1,64 @@
+name=子树的最大平均值 · 后序合并总和与节点数
+topics=二叉树
+scene=在一棵节点数不均衡的树上，核对父节点怎样从两对子树统计量得到自己的平均值。
+format=一行输入层序节点值，空孩子写 null。输出最高平均值，显示六位小数。
+pre=合并两棵子树时，左右的节点数可能不同。先合并总和与数量再做除法，根节点也要算进来。
+idea=每次递归同时返回当前子树的值之和与节点数。把左右两份信息加上根节点的贡献，计算当前子树平均值并更新全局记录。
+proof=一棵非空子树恰好划分为根、左子树、右子树三个互不重叠的部分。节点数和总值都可以直接相加，所以后序归纳得到的平均值正确。
+vars=left 与 right 提供两侧统计，total 和 size 合并出当前子树的总和及节点数，average 用来更新 best。
+invariant=一棵非空子树恰好划分为根、左子树、右子树三个互不重叠的部分。
+time=O(n)。每个节点只聚合一次左右信息。
+space=O(h)。递归深度等于树高。
+boundary=层序最多 63 个位置，至少有一个节点，节点值为零至一百万。最终输出保留六位小数，比较时使用完整精度。
+mistakes=不能把两棵子树的平均数直接平均，它们可能大小不同。空子树返回两项零，不能参与除法。
+pitch=平均值不能直接在两个孩子的平均值之间取平均。我让每个节点返回总和与节点数，两份分别合并再相除，保留最大的子树平均值。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic double maximumAverageSubtree(TreeNode root) {\n    double[] best = new double[1];\n    int[] summary = collect(root, best);\n    return best[0];\n}\n\nprivate int[] collect(TreeNode node, double[] best) {\n    if (node == null) {\n        return new int[]{0, 0};\n    }\n    int[] left = collect(node.left, best);\n    int[] right = collect(node.right, best);\n    int total = left[0] + right[0] + node.val;\n    int size = left[1] + right[1] + 1;\n    double average = (double) total / size;\n    best[0] = Math.max(best[0], average);\n    return new int[]{total, size};\n}
+lc=1120
+slug=maximum-average-subtree
+difficulty=2
+case=5 6 1 => 6.000000
+case=1 => 1.000000
+case=0 0 0 => 0.000000
+case=10 1 1 => 4.000000
+case=9 2 2 => 4.333333
+case=0 10 1 1 => 5.500000
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); in.check(root != null, "树不能为空。"); List<Solution.TreeNode> todoIn = new ArrayList<>(); todoIn.add(root); while (todoIn.size() > 0) {     Solution.TreeNode curIn = todoIn.getLast();     todoIn.removeLast();     in.check(0 <= curIn.val && curIn.val <= 1000000, "节点值应在零至一百万之间。");     if (curIn.left != null) {         todoIn.add(curIn.left);     }     if (curIn.right != null) {         todoIn.add(curIn.right);     } } return new java.math.BigDecimal(s.maximumAverageSubtree(root)).setScale(6,java.math.RoundingMode.HALF_EVEN).toPlainString();
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public double maximumAverageSubtree(TreeNode root) { // 后序合并总和与节点数。每次递归同时返回当前子树的值之和与节点数。把左右两份信息加上根节点的贡献，计算当前子树平均值并更新全局记录。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "后序合并总和与节点数。每次递归同时返回当前子树的值之和与节点数。把左右两份信息加上根节点的贡献，计算当前子树平均值并更新全局记录。");
+        double[] best = new double[1]; // 为 best 分配 1 个位置，初值均为 0.0。
+        //> __view.begin("best").node("root", root).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "为 best 分配 1 个位置，初值均为 0.0。");
+        int[] summary = collect(root, best); // 调用 collect 处理子问题，返回后将结果保存到 summary。
+        //> __view.begin("summary").node("root", root).lane("best", DP, best).lane("summary", ARRAY, summary).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 collect 处理子问题，返回后将结果保存到 summary。");
+        //< __view.begin("").node("root", root).lane("best", DP, best, "0", 0).lane("summary", ARRAY, summary).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "读取 best[0] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(best[0]));
+        return best[0]; // 读取 best[0] 作为这次调用的结果。
+    }
+
+    private int[] collect(TreeNode node, double[] best) { // 调用 collect，这一层使用独立的参数 node, best。
+        //< t.enter("collect", String.valueOf(node)); __view.begin("").node("node", node).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 collect 对应的子问题。"); __view.begin("").node("node", node).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则返回 [0, 0]。").step(COMPARE, "若 node 为空，则返回 [0, 0]。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则返回 [0, 0]。
+            //< __view.begin("").node("node", node).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(new int[]{0, 0}).step(RETURN_FUNCTION, "node 为空，直接返回 [0, 0]，不再执行后面的步骤。");
+            return new int[]{0, 0}; // node 为空，直接返回 [0, 0]，不再执行后面的步骤。
+        }
+        int[] left = collect(node.left, best); // 先求出左子树的结果，存入 left，等另一侧返回后再合并。
+        //> __view.begin("left").node("node", node).lane("best", DP, best).lane("left", ARRAY, left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出左子树的结果，存入 left，等另一侧返回后再合并。");
+        int[] right = collect(node.right, best); // 先求出右子树的结果，存入 right，等另一侧返回后再合并。
+        //> __view.begin("right").node("node", node).lane("best", DP, best).lane("left", ARRAY, left).lane("right", ARRAY, right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出右子树的结果，存入 right，等另一侧返回后再合并。");
+        int total = left[0] + right[0] + node.val; // 合并左右子树的总和，再加入 node 自身的值，得到 total。
+        //> __view.begin("total").node("node", node).lane("best", DP, best).lane("left", ARRAY, left, "0", 0).lane("right", ARRAY, right, "0", 0).scalar("total", total).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 total 的值是多少？", total, "合并左右子树的总和，再加入 node 自身的值，得到 total。").step(UPDATE_VARIABLE, "合并左右子树的总和，再加入 node 自身的值，得到 total。" + "  " + "total = " + TraceBuilder.print(total));
+        int size = left[1] + right[1] + 1; // 用 left[1]+right[1]+1 计算新的 size。
+        //> __view.begin("size").node("node", node).lane("best", DP, best).lane("left", ARRAY, left, "1", 1).lane("right", ARRAY, right, "1", 1).scalar("total", total).scalar("size", size).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 size 的值是多少？", size, "用 left[1]+right[1]+1 计算新的 size。").step(UPDATE_VARIABLE, "用 left[1]+right[1]+1 计算新的 size。" + "  " + "size = " + TraceBuilder.print(size));
+        double average = (double) total / size; // 用 total÷size 计算新的 average。
+        //> __view.begin("average").node("node", node).lane("best", DP, best).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("total", total).scalar("size", size).scalar("average", average).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "用 total÷size 计算新的 average。" + "  " + "average = " + TraceBuilder.print(average));
+        best[0] = Math.max(best[0], average); // 将 best[0] 与 average 比较，让 best[0] 保留较大值。
+        //> __view.begin("best").node("node", node).lane("best", DP, best, "0", 0).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("total", total).scalar("size", size).scalar("average", average).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_DP, "将 best[0] 与 average 比较，让 best[0] 保留较大值。" + "  " + "best[0] = " + TraceBuilder.print(best[0]));
+        //< __view.begin("").node("node", node).lane("best", DP, best).lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("total", total).scalar("size", size).scalar("average", average).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(new int[]{total, size}).step(RETURN_FUNCTION, "本次调用的结果是 [total, size]，将它交给调用方。");
+        return new int[]{total, size}; // 本次调用的结果是 [total, size]，将它交给调用方。
+    }

@@ -1,10 +1,10 @@
 # AlgoStudio 离线题库
 
-[返回首页](../README.md)　·　[按最优解分类看 100 题](CODETOP.md)　·　[下载练习包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.2.0/AlgoStudio-Exercises.zip)
+[返回首页](../README.md)　·　[按最优解分类看 500 题](CODETOP.md)　·　[练习包使用说明](../USER_GUIDE.md)
 
-这里按题合并 CodeTop 前 100 的多种解法，一共 189 个入口。每项提供独立编写的中文题意、桌面端输入输出、演示范围和第一组样例。点击题名跳到正文，点力扣链接可对照在线要求。
+这里按题合并 CodeTop 前 500 的多种解法，一共 540 个入口。每项提供独立编写的中文题意、桌面端输入输出、演示范围和第一组样例。点击题名跳到正文，点力扣链接可对照在线要求。
 
-排名和次数来自 [CodeTop](https://codetop.cc/) 默认总榜的 2026-12-28 快照。榜单有 1,160 条记录，本页仅列课程涉及的题。直接匹配的 156 个入口对应 155 个榜单题号，树状数组和线段树都演示第 307 题。另有 28 项标注关联题的次数，5 项未查到记录，频度未知。
+排名和次数来自 [CodeTop](https://codetop.cc/) 默认总榜的 2026-12-29 快照。榜单有 1,160 条记录，本页仅列课程涉及的题。直接匹配的 507 个入口对应 506 个榜单题号，树状数组和线段树都演示第 307 题。另有 28 项标注关联题的次数，5 项未查到记录，频度未知。
 
 每道题在桌面端都可复制完整题面、查看其他样例和演示步骤。课例的长度上限、输入编码、答案顺序可能与在线判题或其他解法有差异。
 
@@ -22,7 +22,7 @@
 | [006 三数之和](#006-三数之和) | 第 6 名 · 499 次 | [力扣 15](https://leetcode.cn/problems/3sum/) | [题解](https://programmercarl.com/algo/hash-table/0015-3sum.html) |
 | [007 最大子数组和](#007-最大子数组和) | 第 7 名 · 382 次 | [力扣 53](https://leetcode.cn/problems/maximum-subarray/) | [题解](https://programmercarl.com/algo/greedy/0053-maximum-subarray.html) |
 | [008 最长回文子串](#008-最长回文子串) | 第 8 名 · 367 次 | [力扣 5](https://leetcode.cn/problems/longest-palindromic-substring/) | [题解](https://programmercarl.com/algo/other/0005-longest-palindromic-substring.html) |
-| [009 手撕快速排序](#009-手撕快速排序) | 第 9 名 · 361 次 | [力扣 912](https://leetcode.cn/problems/sort-an-array/) | — |
+| [009 手撕快速排序](#009-手撕快速排序) | 第 9 名 · 361 次 · 补充题4 | [力扣 912](https://leetcode.cn/problems/sort-an-array/) | — |
 | [010 岛屿数量](#010-岛屿数量) | 第 10 名 · 339 次 | [力扣 200](https://leetcode.cn/problems/number-of-islands/) | [题解](https://programmercarl.com/algo/other/0200-number-of-islands-dfs.html) |
 | [011 合并两个有序链表](#011-合并两个有序链表) | 第 11 名 · 337 次 | [力扣 21](https://leetcode.cn/problems/merge-two-sorted-lists/) | [题解](https://programmercarl.com/hot100/0021.merge-two-sorted-lists.html) |
 | [012 二叉树层序遍历](#012-二叉树层序遍历) | 第 12 名 · 334 次 | [力扣 102](https://leetcode.cn/problems/binary-tree-level-order-traversal/) | [题解](https://programmercarl.com/algo/binary-tree/0102-binary-tree-level-order-traversal.html#_102-%E4%BA%8C%E5%8F%89%E6%A0%91%E7%9A%84%E5%B1%82%E5%BA%8F%E9%81%8D%E5%8E%86) |
@@ -90,8 +90,8 @@
 | [074 平衡二叉树](#074-平衡二叉树) | 第 74 名 · 90 次 | [力扣 110](https://leetcode.cn/problems/balanced-binary-tree/) | [题解](https://programmercarl.com/algo/binary-tree/0110-balanced-binary-tree.html) |
 | [075 最大正方形](#075-最大正方形) | 第 75 名 · 89 次 | [力扣 221](https://leetcode.cn/problems/maximal-square/) | — |
 | [076 回文链表](#076-回文链表) | 第 76 名 · 88 次 | [力扣 234](https://leetcode.cn/problems/palindrome-linked-list/) | [题解](https://programmercarl.com/algo/other/0234-palindrome-linked-list.html) |
-| [077 和为 K 的子数组](#077-和为-k-的子数组) | 第 77 名 · 85 次 | [力扣 560](https://leetcode.cn/problems/subarray-sum-equals-k/) | [题解](https://programmercarl.com/hot100/0560.subarray-sum-equals-k.html) |
-| [078 最大数](#078-最大数) | 第 78 名 · 85 次 | [力扣 179](https://leetcode.cn/problems/largest-number/) | — |
+| [077 最大数](#077-最大数) | 第 77 名 · 86 次 | [力扣 179](https://leetcode.cn/problems/largest-number/) | — |
+| [078 和为 K 的子数组](#078-和为-k-的子数组) | 第 78 名 · 85 次 | [力扣 560](https://leetcode.cn/problems/subarray-sum-equals-k/) | [题解](https://programmercarl.com/hot100/0560.subarray-sum-equals-k.html) |
 | [079 最长公共前缀](#079-最长公共前缀) | 第 79 名 · 85 次 | [力扣 14](https://leetcode.cn/problems/longest-common-prefix/) | — |
 | [080 旋转图像](#080-旋转图像) | 第 80 名 · 85 次 | [力扣 48](https://leetcode.cn/problems/rotate-image/) | [题解](https://programmercarl.com/hot100/0048.rotate-image.html) |
 | [081 搜索二维矩阵 II](#081-搜索二维矩阵-ii) | 第 81 名 · 85 次 | [力扣 240](https://leetcode.cn/problems/search-a-2d-matrix-ii/) | [题解](https://programmercarl.com/hot100/0240.search-a-2d-matrix-ii.html) |
@@ -115,94 +115,445 @@
 | [099 翻转二叉树](#099-翻转二叉树) | 第 99 名 · 68 次 | [力扣 226](https://leetcode.cn/problems/invert-binary-tree/) | [题解](https://programmercarl.com/algo/binary-tree/0226-invert-binary-tree.html) |
 | [100 多数元素](#100-多数元素) | 第 100 名 · 68 次 | [力扣 169](https://leetcode.cn/problems/majority-element/) | [题解](https://programmercarl.com/hot100/0169.majority-element.html) |
 | [101 每日温度](#101-每日温度) | 第 101 名 · 65 次 | [力扣 739](https://leetcode.cn/problems/daily-temperatures/) | [题解](https://programmercarl.com/algo/monotonic-stack/0739-daily-temperatures.html) |
-| [102 堆排序](#102-堆排序) | 第 102 名 · 64 次 | [力扣 912](https://leetcode.cn/problems/sort-an-array/) | — |
-| [103 单词搜索](#103-单词搜索) | 第 104 名 · 61 次 | [力扣 79](https://leetcode.cn/problems/word-search/) | [题解](https://programmercarl.com/hot100/0079.word-search.html) |
-| [104 盛最多水的容器](#104-盛最多水的容器) | 第 106 名 · 59 次 | [力扣 11](https://leetcode.cn/problems/container-with-most-water/) | [题解](https://programmercarl.com/hot100/0011.container-with-most-water.html) |
-| [105 寻找旋转排序数组中的最小值](#105-寻找旋转排序数组中的最小值) | 第 107 名 · 59 次 | [力扣 153](https://leetcode.cn/problems/find-minimum-in-rotated-sorted-array/) | [题解](https://programmercarl.com/hot100/0153.find-minimum-in-rotated-sorted-array.html) |
-| [106 随机链表的复制](#106-随机链表的复制) | 第 108 名 · 59 次 | [力扣 138](https://leetcode.cn/problems/copy-list-with-random-pointer/) | [题解](https://programmercarl.com/hot100/0138.copy-list-with-random-pointer.html) |
-| [107 全排列 II](#107-全排列-ii) | 第 110 名 · 58 次 | [力扣 47](https://leetcode.cn/problems/permutations-ii/) | [题解](https://programmercarl.com/algo/backtracking/0047-permutations-ii.html) |
-| [108 跳跃游戏](#108-跳跃游戏) | 第 112 名 · 57 次 | [力扣 55](https://leetcode.cn/problems/jump-game/) | [题解](https://programmercarl.com/algo/greedy/0055-jump-game.html) |
-| [109 买卖股票的最佳时机 III](#109-买卖股票的最佳时机-iii) | 第 114 名 · 56 次 | [力扣 123](https://leetcode.cn/problems/best-time-to-buy-and-sell-stock-iii/) | [题解](https://programmercarl.com/algo/dynamic-programming/0123-best-time-to-buy-and-sell-stock-iii.html) |
-| [110 只出现一次的数字](#110-只出现一次的数字) | 第 119 名 · 53 次 | [力扣 136](https://leetcode.cn/problems/single-number/) | [题解](https://programmercarl.com/hot100/0136.single-number.html) |
-| [111 归并排序](#111-归并排序) | 第 121 名 · 50 次 | [力扣 912](https://leetcode.cn/problems/sort-an-array/) | — |
-| [112 搜索二维矩阵 · 左闭右开二分](#112-搜索二维矩阵--左闭右开二分) | 第 122 名 · 49 次 | [力扣 74](https://leetcode.cn/problems/search-a-2d-matrix/) | [题解](https://programmercarl.com/hot100/0074.search-a-2d-matrix.html) |
-| [113 颜色分类 · 荷兰国旗](#113-颜色分类--荷兰国旗) | 第 124 名 · 49 次 | [力扣 75](https://leetcode.cn/problems/sort-colors/) | [题解](https://programmercarl.com/hot100/0075.sort-colors.html) |
-| [114 零钱兑换 II](#114-零钱兑换-ii) | 第 127 名 · 48 次 | [力扣 518](https://leetcode.cn/problems/coin-change-ii/) | [题解](https://programmercarl.com/algo/dynamic-programming/0518-coin-change-ii.html) |
-| [115 前 K 个高频元素](#115-前-k-个高频元素) | 第 131 名 · 47 次 | [力扣 347](https://leetcode.cn/problems/top-k-frequent-elements/) | [题解](https://programmercarl.com/algo/stack-queue/0347-top-k-frequent-elements.html) |
-| [116 二叉树展开为链表](#116-二叉树展开为链表) | 第 132 名 · 47 次 | [力扣 114](https://leetcode.cn/problems/flatten-binary-tree-to-linked-list/) | [题解](https://programmercarl.com/hot100/0114.flatten-binary-tree-to-linked-list.html) |
-| [117 有序数组去重](#117-有序数组去重) | 第 133 名 · 47 次 | [力扣 26](https://leetcode.cn/problems/remove-duplicates-from-sorted-array/) | — |
-| [118 Trie 前缀树](#118-trie-前缀树) | 第 140 名 · 43 次 | [力扣练习 208](https://leetcode.cn/problems/implement-trie-prefix-tree/) | [题解](https://programmercarl.com/hot100/0208.implement-trie-prefix-tree.html) |
-| [119 打家劫舍 II](#119-打家劫舍-ii) | 第 143 名 · 42 次 | [力扣 213](https://leetcode.cn/problems/house-robber-ii/) | [题解](https://programmercarl.com/algo/dynamic-programming/0213-house-robber-ii.html) |
-| [120 后序遍历](#120-后序遍历) | 第 146 名 · 42 次 | [力扣 145](https://leetcode.cn/problems/binary-tree-postorder-traversal/) | [题解](https://programmercarl.com/algo/binary-tree/recursive-binary-tree-traversal.html) |
-| [121 跳跃游戏 II](#121-跳跃游戏-ii) | 第 147 名 · 40 次 | [力扣 45](https://leetcode.cn/problems/jump-game-ii/) | [题解](https://programmercarl.com/algo/greedy/0045-jump-game-ii.html) |
-| [122 寻找重复数 · 快慢指针](#122-寻找重复数--快慢指针) | 第 151 名 · 39 次 | [力扣 287](https://leetcode.cn/problems/find-the-duplicate-number/) | [题解](https://programmercarl.com/hot100/0287.find-the-duplicate-number.html) |
-| [123 数据流的中位数](#123-数据流的中位数) | 第 154 名 · 38 次 | [力扣练习 295](https://leetcode.cn/problems/find-median-from-data-stream/) | [题解](https://programmercarl.com/hot100/0295.find-median-from-data-stream.html) |
-| [124 拓扑排序](#124-拓扑排序) | 第 161 名 · 35 次 | [力扣 210](https://leetcode.cn/problems/course-schedule-ii/) | [题解](https://programmercarl.com/algo/other/0210-course-schedule-ii.html) |
-| [125 轮转数组](#125-轮转数组) | 第 167 名 · 34 次 | [力扣 189](https://leetcode.cn/problems/rotate-array/) | [题解](https://programmercarl.com/algo/other/0189-rotate-array.html) |
-| [126 二叉搜索树中第 K 小的元素](#126-二叉搜索树中第-k-小的元素) | 第 171 名 · 33 次 | [力扣 230](https://leetcode.cn/problems/kth-smallest-element-in-a-bst/) | [题解](https://programmercarl.com/hot100/0230.kth-smallest-element-in-a-bst.html) |
-| [127 分割等和子集](#127-分割等和子集) | 第 176 名 · 31 次 | [力扣 416](https://leetcode.cn/problems/partition-equal-subset-sum/) | [题解](https://programmercarl.com/algo/dynamic-programming/0416-partition-equal-subset-sum.html) |
-| [128 电话号码的字母组合](#128-电话号码的字母组合) | 第 184 名 · 28 次 | [力扣 17](https://leetcode.cn/problems/letter-combinations-of-a-phone-number/) | [题解](https://programmercarl.com/algo/backtracking/0017-letter-combinations-of-a-phone-number.html) |
-| [129 N 皇后](#129-n-皇后) | 第 190 名 · 27 次 | [力扣 51](https://leetcode.cn/problems/n-queens/) | [题解](https://programmercarl.com/algo/backtracking/0051-n-queens.html) |
-| [130 加油站](#130-加油站) | 第 191 名 · 27 次 | [力扣 134](https://leetcode.cn/problems/gas-station/) | [题解](https://programmercarl.com/algo/greedy/0134-gas-station.html) |
-| [131 柱状图中最大的矩形](#131-柱状图中最大的矩形) | 第 193 名 · 26 次 | [力扣 84](https://leetcode.cn/problems/largest-rectangle-in-histogram/) | [题解](https://programmercarl.com/algo/monotonic-stack/0084-largest-rectangle-in-histogram.html) |
-| [132 完全平方数](#132-完全平方数) | 第 204 名 · 24 次 | [力扣 279](https://leetcode.cn/problems/perfect-squares/) | [题解](https://programmercarl.com/algo/dynamic-programming/0279-perfect-squares.html) |
-| [133 划分字母区间](#133-划分字母区间) | 第 218 名 · 22 次 | [力扣 763](https://leetcode.cn/problems/partition-labels/) | [题解](https://programmercarl.com/algo/greedy/0763-partition-labels.html) |
-| [134 斐波那契数列](#134-斐波那契数列) | 第 226 名 · 21 次 | [力扣 509](https://leetcode.cn/problems/fibonacci-number/) | [题解](https://programmercarl.com/algo/dynamic-programming/0509-fibonacci-number.html) |
-| [135 将有序数组转换为二叉搜索树](#135-将有序数组转换为二叉搜索树) | 第 248 名 · 18 次 | [力扣 108](https://leetcode.cn/problems/convert-sorted-array-to-binary-search-tree/) | [题解](https://programmercarl.com/algo/binary-tree/0108-convert-sorted-array-to-binary-search-tree.html) |
-| [136 字母异位词分组](#136-字母异位词分组) | 第 256 名 · 17 次 | [力扣 49](https://leetcode.cn/problems/group-anagrams/) | [题解](https://programmercarl.com/hot100/0049.group-anagrams.html) |
-| [137 买卖股票的最佳时机 IV](#137-买卖股票的最佳时机-iv) | 第 258 名 · 17 次 | [力扣 188](https://leetcode.cn/problems/best-time-to-buy-and-sell-stock-iv/) | [题解](https://programmercarl.com/algo/dynamic-programming/0188-best-time-to-buy-and-sell-stock-iv.html) |
-| [138 找到字符串中所有字母异位词](#138-找到字符串中所有字母异位词) | 第 266 名 · 16 次 | [力扣 438](https://leetcode.cn/problems/find-all-anagrams-in-a-string/) | [题解](https://programmercarl.com/hot100/0438.find-all-anagrams-in-a-string.html) |
-| [139 组合](#139-组合) | 第 271 名 · 16 次 | [力扣 77](https://leetcode.cn/problems/combinations/) | [题解](https://programmercarl.com/algo/backtracking/0077-combinations.html) |
-| [140 路径总和 III](#140-路径总和-iii) | 第 273 名 · 15 次 | [力扣 437](https://leetcode.cn/problems/path-sum-iii/) | [题解](https://programmercarl.com/hot100/0437.path-sum-iii.html) |
-| [141 腐烂的橘子](#141-腐烂的橘子) | 第 280 名 · 15 次 | [力扣 994](https://leetcode.cn/problems/rotting-oranges/) | [题解](https://programmercarl.com/hot100/0994.rotting-oranges.html) |
-| [142 除了自身以外数组的乘积](#142-除了自身以外数组的乘积) | 第 282 名 · 15 次 | [力扣 238](https://leetcode.cn/problems/product-of-array-except-self/) | [题解](https://programmercarl.com/hot100/0238.product-of-array-except-self.html) |
-| [143 分割回文串](#143-分割回文串) | 第 286 名 · 15 次 | [力扣 131](https://leetcode.cn/problems/palindrome-partitioning/) | [题解](https://programmercarl.com/algo/backtracking/0131-palindrome-partitioning.html) |
-| [144 无重叠区间](#144-无重叠区间) | 第 293 名 · 14 次 | [力扣 435](https://leetcode.cn/problems/non-overlapping-intervals/) | [题解](https://programmercarl.com/algo/greedy/0435-non-overlapping-intervals.html) |
-| [145 KMP 字符串匹配](#145-kmp-字符串匹配) | 第 317 名 · 13 次 | [力扣 28](https://leetcode.cn/problems/find-the-index-of-the-first-occurrence-in-a-string/) | [题解](https://programmercarl.com/algo/string/0028-find-the-index-of-the-first-occurrence-in-a-string.html) |
-| [146 杨辉三角](#146-杨辉三角) | 第 349 名 · 11 次 | [力扣 118](https://leetcode.cn/problems/pascals-triangle/) | [题解](https://programmercarl.com/hot100/0118.pascals-triangle.html) |
-| [147 矩阵置零](#147-矩阵置零) | 第 350 名 · 11 次 | [力扣 73](https://leetcode.cn/problems/set-matrix-zeroes/) | [题解](https://programmercarl.com/hot100/0073.set-matrix-zeroes.html) |
-| [148 买卖股票的最佳时机含手续费](#148-买卖股票的最佳时机含手续费) | 第 412 名 · 7 次 | [力扣 714](https://leetcode.cn/problems/best-time-to-buy-and-sell-stock-with-transaction-fee/) | [题解](https://programmercarl.com/algo/dynamic-programming/0714-best-time-to-buy-and-sell-stock-with-transaction-fee-dynamic-programming.html) |
-| [149 买卖股票的最佳时机含冷冻期](#149-买卖股票的最佳时机含冷冻期) | 第 437 名 · 6 次 | [力扣 309](https://leetcode.cn/problems/best-time-to-buy-and-sell-stock-with-cooldown/) | [题解](https://programmercarl.com/algo/dynamic-programming/0309-best-time-to-buy-and-sell-stock-with-cooldown.html) |
-| [150 分发饼干](#150-分发饼干) | 第 519 名 · 4 次 | [力扣 455](https://leetcode.cn/problems/assign-cookies/) | [题解](https://programmercarl.com/algo/greedy/0455-assign-cookies.html) |
-| [151 使用最小花费爬楼梯](#151-使用最小花费爬楼梯) | 第 530 名 · 4 次 | [力扣 746](https://leetcode.cn/problems/min-cost-climbing-stairs/) | [题解](https://programmercarl.com/algo/dynamic-programming/0746-min-cost-climbing-stairs.html) |
-| [152 下一个更大元素](#152-下一个更大元素) | 第 593 名 · 3 次 | [力扣练习 496](https://leetcode.cn/problems/next-greater-element-i/) | [题解](https://programmercarl.com/algo/monotonic-stack/0496-next-greater-element-i.html) |
-| [153 并查集](#153-并查集) | 第 1100 名 · 1 次 | [力扣练习 547](https://leetcode.cn/problems/number-of-provinces/) | [专题](https://programmercarl.com/algo/graph/union-find-basics.html) |
-| [154 定长滑动窗口 · 子数组最大平均数](#154-定长滑动窗口--子数组最大平均数) | 第 1136 名 · 1 次 | [力扣练习 643](https://leetcode.cn/problems/maximum-average-subarray-i/) | — |
-| [155 树状数组 · 单点赋值与区间和](#155-树状数组--单点赋值与区间和) | 第 1151 名 · 1 次 | [力扣练习 307](https://leetcode.cn/problems/range-sum-query-mutable/) | — |
-| [156 线段树 · 单点赋值与区间和](#156-线段树--单点赋值与区间和) | 第 1151 名 · 1 次 | [力扣练习 307](https://leetcode.cn/problems/range-sum-query-mutable/) | — |
-| [157 顺序查找](#157-顺序查找) | 关联「二分查找」 · 153 次 | [力扣练习 704](https://leetcode.cn/problems/binary-search/) | — |
-| [158 upperBound · 右边界](#158-upperbound--右边界) | 关联「在排序数组中查找元素的第一个和最后一个位置」 · 104 次 | [力扣练习 34](https://leetcode.cn/problems/find-first-and-last-position-of-element-in-sorted-array/) | [关联题](https://programmercarl.com/algo/other/0034-find-first-and-last-position-of-element-in-sorted-array.html) |
-| [159 普通栈操作](#159-普通栈操作) | 关联「用队列实现栈」 · 36 次 | [力扣练习 225](https://leetcode.cn/problems/implement-stack-using-queues/) | [专题](https://programmercarl.com/algo/stack-queue/stack-and-queue-basics.html) |
-| [160 普通队列操作](#160-普通队列操作) | 关联「设计循环队列」 · 18 次 | [力扣练习 622](https://leetcode.cn/problems/design-circular-queue/) | [专题](https://programmercarl.com/algo/stack-queue/stack-and-queue-basics.html) |
-| [161 哈希表与冲突链](#161-哈希表与冲突链) | 关联「设计哈希映射」 · 15 次 | [力扣练习 706](https://leetcode.cn/problems/design-hashmap/) | [专题](https://programmercarl.com/algo/hash-table/hash-table-basics.html#%E6%8B%89%E9%93%BE%E6%B3%95) |
-| [162 冒泡排序](#162-冒泡排序) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
-| [163 大根堆与小根堆](#163-大根堆与小根堆) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
-| [164 插入排序](#164-插入排序) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
-| [165 选择排序](#165-选择排序) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
-| [166 递归求阶乘](#166-递归求阶乘) | 关联「阶乘后的零」 · 13 次 | [力扣练习 172](https://leetcode.cn/problems/factorial-trailing-zeroes/) | — |
-| [167 lowerBound · 左边界](#167-lowerbound--左边界) | 关联「搜索插入位置」 · 8 次 | [力扣练习 35](https://leetcode.cn/problems/search-insert-position/) | [关联题](https://programmercarl.com/algo/other/0035-search-insert-position.html) |
-| [168 差分数组](#168-差分数组) | 关联「航班预订统计」 · 7 次 | [力扣练习 1109](https://leetcode.cn/problems/corporate-flight-bookings/) | — |
-| [169 数组插入与删除](#169-数组插入与删除) | 关联「移除元素」 · 5 次 | [力扣练习 27](https://leetcode.cn/problems/remove-element/) | [专题](https://programmercarl.com/algo/array/array-basics.html) |
-| [170 前缀和](#170-前缀和) | 关联「区域和检索 - 数组不可变」 · 5 次 | [力扣练习 303](https://leetcode.cn/problems/range-sum-query-immutable/) | [专题](https://programmercarl.com/algo/array/kamacoder-0058-range-sum.html) |
-| [171 Dijkstra 最短路径](#171-dijkstra-最短路径) | 关联「网络延迟时间」 · 4 次 | [力扣练习 743](https://leetcode.cn/problems/network-delay-time/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0047-meeting-dijkstra-heap.html) |
-| [172 二叉搜索树 · 插入、查找与删除](#172-二叉搜索树--插入查找与删除) | 关联「二叉搜索树中的搜索」 · 4 次 | [力扣练习 700](https://leetcode.cn/problems/search-in-a-binary-search-tree/) | [专题](https://programmercarl.com/algo/binary-tree/binary-tree-basics.html#%E4%BA%8C%E5%8F%89%E6%90%9C%E7%B4%A2%E6%A0%91) |
-| [173 0-1 背包](#173-0-1-背包) | 关联「一和零」 · 3 次 | [力扣练习 474](https://leetcode.cn/problems/ones-and-zeroes/) | [专题](https://programmercarl.com/algo/dynamic-programming/zero-one-knapsack-basics-part-1.html) |
-| [174 完全背包](#174-完全背包) | 关联「组合总和 Ⅳ」 · 3 次 | [力扣练习 377](https://leetcode.cn/problems/combination-sum-iv/) | [专题](https://programmercarl.com/algo/other/complete-knapsack-one-dimensional.html) |
-| [175 二维前缀和](#175-二维前缀和) | 关联「二维区域和检索 - 矩阵不可变」 · 3 次 | [力扣练习 304](https://leetcode.cn/problems/range-sum-query-2d-immutable/) | — |
-| [176 Bellman-Ford 最短路径](#176-bellman-ford-最短路径) | 关联「K 站中转内最便宜的航班」 · 2 次 | [力扣练习 787](https://leetcode.cn/problems/cheapest-flights-within-k-stops/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0094-city-goods-transportation-i.html) |
-| [177 Floyd 全源最短路径](#177-floyd-全源最短路径) | 关联「阈值距离内邻居最少的城市」 · 2 次 | [力扣练习 1334](https://leetcode.cn/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0097-xiaoming-visits-park.html) |
-| [178 单链表操作](#178-单链表操作) | 关联「设计链表」 · 2 次 | [力扣练习 707](https://leetcode.cn/problems/design-linked-list/) | [专题](https://programmercarl.com/algo/linked-list/linked-list-basics.html#%E9%93%BE%E8%A1%A8%E7%9A%84%E6%93%8D%E4%BD%9C) |
-| [179 双向链表操作](#179-双向链表操作) | 关联「设计链表」 · 2 次 | [力扣练习 707](https://leetcode.cn/problems/design-linked-list/) | [专题](https://programmercarl.com/algo/linked-list/linked-list-basics.html#%E5%8F%8C%E9%93%BE%E8%A1%A8) |
-| [180 循环单链表操作](#180-循环单链表操作) | 关联「设计链表」 · 2 次 | [力扣练习 707](https://leetcode.cn/problems/design-linked-list/) | [专题](https://programmercarl.com/algo/linked-list/linked-list-basics.html#%E5%BE%AA%E7%8E%AF%E9%93%BE%E8%A1%A8) |
-| [181 红黑树基础操作 · 左倾红黑树](#181-红黑树基础操作--左倾红黑树) | 关联「存在重复元素 III」 · 2 次 | [力扣练习 220](https://leetcode.cn/problems/contains-duplicate-iii/) | — |
-| [182 AVL 树 · 高度平衡与旋转](#182-avl-树--高度平衡与旋转) | 关联「将二叉搜索树变平衡」 · 1 次 | [力扣练习 1382](https://leetcode.cn/problems/balance-a-binary-search-tree/) | [专题](https://programmercarl.com/algo/binary-tree/binary-tree-basics.html#%E5%B9%B3%E8%A1%A1%E4%BA%8C%E5%8F%89%E6%90%9C%E7%B4%A2%E6%A0%91) |
-| [183 Kruskal 最小生成树](#183-kruskal-最小生成树) | 关联「连接所有点的最小费用」 · 1 次 | [力扣练习 1584](https://leetcode.cn/problems/min-cost-to-connect-all-points/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0053-treasure-kruskal.html) |
-| [184 Prim 最小生成树](#184-prim-最小生成树) | 关联「连接所有点的最小费用」 · 1 次 | [力扣练习 1584](https://leetcode.cn/problems/min-cost-to-connect-all-points/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0053-treasure-prim.html) |
-| [185 双端队列操作](#185-双端队列操作) | 未收录 | [力扣练习 641](https://leetcode.cn/problems/design-circular-deque/) | — |
-| [186 图的广度优先搜索 BFS](#186-图的广度优先搜索-bfs) | 未收录 | [力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/) | [专题](https://programmercarl.com/algo/graph/breadth-first-search-basics.html) |
-| [187 图的深度优先搜索 DFS](#187-图的深度优先搜索-dfs) | 未收录 | [力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/) | [专题](https://programmercarl.com/algo/graph/depth-first-search-basics.html) |
-| [188 并查集路径压缩](#188-并查集路径压缩) | 未收录 | [力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/) | [专题](https://programmercarl.com/algo/graph/union-find-basics.html#%E8%B7%AF%E5%BE%84%E5%8E%8B%E7%BC%A9) |
-| [189 离散化](#189-离散化) | 未收录 | [力扣练习 1331](https://leetcode.cn/problems/rank-transform-of-an-array/) | — |
+| [102 手撕堆排序](#102-手撕堆排序) | 第 102 名 · 64 次 · 补充题6 | [力扣 912](https://leetcode.cn/problems/sort-an-array/) | — |
+| [103 验证IP地址](#103-验证ip地址) | 第 103 名 · 62 次 | [力扣 468](https://leetcode.cn/problems/validate-ip-address/) | — |
+| [104 单词搜索](#104-单词搜索) | 第 104 名 · 61 次 | [力扣 79](https://leetcode.cn/problems/word-search/) | [题解](https://programmercarl.com/hot100/0079.word-search.html) |
+| [105 二叉树的序列化与反序列化](#105-二叉树的序列化与反序列化) | 第 105 名 · 60 次 | [力扣 297](https://leetcode.cn/problems/serialize-and-deserialize-binary-tree/) | — |
+| [106 盛最多水的容器](#106-盛最多水的容器) | 第 106 名 · 59 次 | [力扣 11](https://leetcode.cn/problems/container-with-most-water/) | [题解](https://programmercarl.com/hot100/0011.container-with-most-water.html) |
+| [107 寻找旋转排序数组中的最小值](#107-寻找旋转排序数组中的最小值) | 第 107 名 · 59 次 | [力扣 153](https://leetcode.cn/problems/find-minimum-in-rotated-sorted-array/) | [题解](https://programmercarl.com/hot100/0153.find-minimum-in-rotated-sorted-array.html) |
+| [108 复制带随机指针的链表](#108-复制带随机指针的链表) | 第 108 名 · 59 次 | [力扣 138](https://leetcode.cn/problems/copy-list-with-random-pointer/) | [题解](https://programmercarl.com/hot100/0138.copy-list-with-random-pointer.html) |
+| [109 基本计算器](#109-基本计算器) | 第 109 名 · 58 次 | [力扣 224](https://leetcode.cn/problems/basic-calculator/) | — |
+| [110 全排列 II](#110-全排列-ii) | 第 110 名 · 58 次 | [力扣 47](https://leetcode.cn/problems/permutations-ii/) | [题解](https://programmercarl.com/algo/backtracking/0047-permutations-ii.html) |
+| [111 LFU缓存](#111-lfu缓存) | 第 111 名 · 58 次 | [力扣 460](https://leetcode.cn/problems/lfu-cache/) | — |
+| [112 跳跃游戏](#112-跳跃游戏) | 第 112 名 · 57 次 | [力扣 55](https://leetcode.cn/problems/jump-game/) | [题解](https://programmercarl.com/algo/greedy/0055-jump-game.html) |
+| [113 树的子结构](#113-树的子结构) | 第 113 名 · 56 次 | [力扣 LCR 143](https://leetcode.cn/problems/shu-de-zi-jie-gou-lcof/) | — |
+| [114 买卖股票的最佳时机 III](#114-买卖股票的最佳时机-iii) | 第 114 名 · 56 次 | [力扣 123](https://leetcode.cn/problems/best-time-to-buy-and-sell-stock-iii/) | [题解](https://programmercarl.com/algo/dynamic-programming/0123-best-time-to-buy-and-sell-stock-iii.html) |
+| [115 移掉K位数字](#115-移掉k位数字) | 第 115 名 · 55 次 | [力扣 402](https://leetcode.cn/problems/remove-k-digits/) | — |
+| [116 最接近的三数之和](#116-最接近的三数之和) | 第 116 名 · 55 次 | [力扣 16](https://leetcode.cn/problems/3sum-closest/) | [关联题](https://programmercarl.com/algo/hash-table/0015-3sum.html) |
+| [117 组合总和 II](#117-组合总和-ii) | 第 117 名 · 55 次 | [力扣 40](https://leetcode.cn/problems/combination-sum-ii/) | [题解](https://programmercarl.com/algo/backtracking/0040-combination-sum-ii.html) |
+| [118 数组中的逆序对](#118-数组中的逆序对) | 第 118 名 · 54 次 | [力扣 LCR 170](https://leetcode.cn/problems/shu-zu-zhong-de-ni-xu-dui-lcof/) | — |
+| [119 只出现一次的数字](#119-只出现一次的数字) | 第 119 名 · 53 次 | [力扣 136](https://leetcode.cn/problems/single-number/) | [题解](https://programmercarl.com/hot100/0136.single-number.html) |
+| [120 旋转链表](#120-旋转链表) | 第 120 名 · 51 次 | [力扣 61](https://leetcode.cn/problems/rotate-list/) | — |
+| [121 手撕归并排序](#121-手撕归并排序) | 第 121 名 · 50 次 · 补充题5 | [力扣 912](https://leetcode.cn/problems/sort-an-array/) | — |
+| [122 搜索二维矩阵](#122-搜索二维矩阵) | 第 122 名 · 49 次 | [力扣 74](https://leetcode.cn/problems/search-a-2d-matrix/) | [题解](https://programmercarl.com/hot100/0074.search-a-2d-matrix.html) |
+| [123 矩阵中的最长递增路径](#123-矩阵中的最长递增路径) | 第 123 名 · 49 次 | [力扣 329](https://leetcode.cn/problems/longest-increasing-path-in-a-matrix/) | — |
+| [124 颜色分类](#124-颜色分类) | 第 124 名 · 49 次 | [力扣 75](https://leetcode.cn/problems/sort-colors/) | [题解](https://programmercarl.com/hot100/0075.sort-colors.html) |
+| [125 用两个栈实现队列](#125-用两个栈实现队列) | 第 125 名 · 48 次 | [力扣 LCR 125](https://leetcode.cn/problems/yong-liang-ge-zhan-shi-xian-dui-lie-lcof/) | [关联题](https://programmercarl.com/algo/stack-queue/0232-implement-queue-using-stacks.html) |
+| [126 数组中重复的数据](#126-数组中重复的数据) | 第 126 名 · 48 次 | [力扣 442](https://leetcode.cn/problems/find-all-duplicates-in-an-array/) | [关联题](https://programmercarl.com/hot100/0041.first-missing-positive.html) |
+| [127 零钱兑换 II](#127-零钱兑换-ii) | 第 127 名 · 48 次 | [力扣 518](https://leetcode.cn/problems/coin-change-ii/) | [题解](https://programmercarl.com/algo/dynamic-programming/0518-coin-change-ii.html) |
+| [128 对角线遍历](#128-对角线遍历) | 第 128 名 · 48 次 | [力扣 498](https://leetcode.cn/problems/diagonal-traverse/) | — |
+| [129 排序奇升偶降链表](#129-排序奇升偶降链表) | 第 129 名 · 47 次 · 补充题1 | [力扣练习 148](https://leetcode.cn/problems/sort-list/) | [关联题](https://programmercarl.com/hot100/0148.sort-list.html) |
+| [130 检测循环依赖](#130-检测循环依赖) | 第 130 名 · 47 次 · 补充题23 | [力扣练习 207](https://leetcode.cn/problems/course-schedule/) | [关联题](https://programmercarl.com/algo/other/0207-course-schedule.html) |
+| [131 前 K 个高频元素](#131-前-k-个高频元素) | 第 131 名 · 47 次 | [力扣 347](https://leetcode.cn/problems/top-k-frequent-elements/) | [题解](https://programmercarl.com/algo/stack-queue/0347-top-k-frequent-elements.html) |
+| [132 二叉树展开为链表](#132-二叉树展开为链表) | 第 132 名 · 47 次 | [力扣 114](https://leetcode.cn/problems/flatten-binary-tree-to-linked-list/) | [题解](https://programmercarl.com/hot100/0114.flatten-binary-tree-to-linked-list.html) |
+| [133 删除排序数组中的重复项](#133-删除排序数组中的重复项) | 第 133 名 · 47 次 | [力扣 26](https://leetcode.cn/problems/remove-duplicates-from-sorted-array/) | — |
+| [134 二叉搜索树与双向链表](#134-二叉搜索树与双向链表) | 第 134 名 · 47 次 | [力扣 LCR 155](https://leetcode.cn/problems/er-cha-sou-suo-shu-yu-shuang-xiang-lian-biao-lcof/) | — |
+| [135 二叉树的完全性检验](#135-二叉树的完全性检验) | 第 135 名 · 47 次 | [力扣 958](https://leetcode.cn/problems/check-completeness-of-a-binary-tree/) | — |
+| [136 分发糖果](#136-分发糖果) | 第 136 名 · 45 次 | [力扣 135](https://leetcode.cn/problems/candy/) | [题解](https://programmercarl.com/algo/greedy/0135-candy.html) |
+| [137 整数反转](#137-整数反转) | 第 137 名 · 45 次 | [力扣 7](https://leetcode.cn/problems/reverse-integer/) | — |
+| [138 验证回文串](#138-验证回文串) | 第 138 名 · 44 次 | [力扣 125](https://leetcode.cn/problems/valid-palindrome/) | — |
+| [139 另一个树的子树](#139-另一个树的子树) | 第 139 名 · 43 次 | [力扣 572](https://leetcode.cn/problems/subtree-of-another-tree/) | [关联题](https://programmercarl.com/algo/binary-tree/0101-symmetric-tree.html) |
+| [140 实现 Trie (前缀树)](#140-实现-trie-前缀树) | 第 140 名 · 43 次 | [力扣练习 208](https://leetcode.cn/problems/implement-trie-prefix-tree/) | [题解](https://programmercarl.com/hot100/0208.implement-trie-prefix-tree.html) |
+| [141 解码方法](#141-解码方法) | 第 141 名 · 43 次 | [力扣 91](https://leetcode.cn/problems/decode-ways/) | — |
+| [142 Pow(x, n)](#142-powx-n) | 第 142 名 · 43 次 | [力扣 50](https://leetcode.cn/problems/powx-n/) | — |
+| [143 打家劫舍 II](#143-打家劫舍-ii) | 第 143 名 · 42 次 | [力扣 213](https://leetcode.cn/problems/house-robber-ii/) | [题解](https://programmercarl.com/algo/dynamic-programming/0213-house-robber-ii.html) |
+| [144 字典序的第K小数字](#144-字典序的第k小数字) | 第 144 名 · 42 次 | [力扣 440](https://leetcode.cn/problems/k-th-smallest-in-lexicographical-order/) | — |
+| [145 螺旋矩阵 II](#145-螺旋矩阵-ii) | 第 145 名 · 42 次 | [力扣 59](https://leetcode.cn/problems/spiral-matrix-ii/) | [题解](https://programmercarl.com/algo/array/0059-spiral-matrix-ii.html) |
+| [146 二叉树的后序遍历](#146-二叉树的后序遍历) | 第 146 名 · 42 次 | [力扣 145](https://leetcode.cn/problems/binary-tree-postorder-traversal/) | [题解](https://programmercarl.com/algo/binary-tree/recursive-binary-tree-traversal.html) |
+| [147 跳跃游戏 II](#147-跳跃游戏-ii) | 第 147 名 · 40 次 | [力扣 45](https://leetcode.cn/problems/jump-game-ii/) | [题解](https://programmercarl.com/algo/greedy/0045-jump-game-ii.html) |
+| [148 两数相加 II](#148-两数相加-ii) | 第 148 名 · 40 次 | [力扣 445](https://leetcode.cn/problems/add-two-numbers-ii/) | [关联题](https://programmercarl.com/hot100/0002.add-two-numbers.html) |
+| [149 正则表达式匹配](#149-正则表达式匹配) | 第 149 名 · 40 次 | [力扣 10](https://leetcode.cn/problems/regular-expression-matching/) | — |
+| [150 最小的k个数](#150-最小的k个数) | 第 150 名 · 40 次 | [力扣 LCR 159](https://leetcode.cn/problems/zui-xiao-de-kge-shu-lcof/) | [关联题](https://programmercarl.com/hot100/0215.kth-largest-element-in-an-array.html) |
+| [151 寻找重复数](#151-寻找重复数) | 第 151 名 · 39 次 | [力扣 287](https://leetcode.cn/problems/find-the-duplicate-number/) | [题解](https://programmercarl.com/hot100/0287.find-the-duplicate-number.html) |
+| [152 删除二叉搜索树中的节点](#152-删除二叉搜索树中的节点) | 第 152 名 · 39 次 | [力扣 450](https://leetcode.cn/problems/delete-node-in-a-bst/) | [题解](https://programmercarl.com/algo/binary-tree/0450-delete-node-in-a-bst.html) |
+| [153 二叉搜索树的第k大节点](#153-二叉搜索树的第k大节点) | 第 153 名 · 39 次 | [力扣 LCR 174](https://leetcode.cn/problems/er-cha-sou-suo-shu-de-di-kda-jie-dian-lcof/) | [关联题](https://programmercarl.com/hot100/0230.kth-smallest-element-in-a-bst.html) |
+| [154 数据流的中位数](#154-数据流的中位数) | 第 154 名 · 38 次 | [力扣练习 295](https://leetcode.cn/problems/find-median-from-data-stream/) | [题解](https://programmercarl.com/hot100/0295.find-median-from-data-stream.html) |
+| [155 连续子数组的最大和](#155-连续子数组的最大和) | 第 155 名 · 38 次 | [力扣 LCR 161](https://leetcode.cn/problems/lian-xu-zi-shu-zu-de-zui-da-he-lcof/) | [关联题](https://programmercarl.com/algo/greedy/0053-maximum-subarray.html) |
+| [156 有效的括号字符串](#156-有效的括号字符串) | 第 156 名 · 37 次 | [力扣 678](https://leetcode.cn/problems/valid-parenthesis-string/) | — |
+| [157 斐波那契数列](#157-斐波那契数列) | 第 157 名 · 37 次 | [力扣 LCR 126](https://leetcode.cn/problems/fei-bo-na-qi-shu-lie-lcof/) | [关联题](https://programmercarl.com/algo/dynamic-programming/0509-fibonacci-number.html) |
+| [158 最长回文子序列](#158-最长回文子序列) | 第 158 名 · 37 次 | [力扣 516](https://leetcode.cn/problems/longest-palindromic-subsequence/) | [题解](https://programmercarl.com/algo/dynamic-programming/0516-longest-palindromic-subsequence.html) |
+| [159 青蛙跳台阶问题](#159-青蛙跳台阶问题) | 第 159 名 · 37 次 | [力扣 LCR 127](https://leetcode.cn/problems/qing-wa-tiao-tai-jie-wen-ti-lcof/) | [关联题](https://programmercarl.com/algo/dynamic-programming/0070-climbing-stairs.html) |
+| [160 用队列实现栈](#160-用队列实现栈) | 第 160 名 · 36 次 | [力扣 225](https://leetcode.cn/problems/implement-stack-using-queues/) | [题解](https://programmercarl.com/algo/stack-queue/0225-implement-stack-using-queues.html) |
+| [161 课程表 II](#161-课程表-ii) | 第 161 名 · 35 次 | [力扣 210](https://leetcode.cn/problems/course-schedule-ii/) | [题解](https://programmercarl.com/algo/other/0210-course-schedule-ii.html) |
+| [162 三角形最小路径和](#162-三角形最小路径和) | 第 162 名 · 35 次 | [力扣 120](https://leetcode.cn/problems/triangle/) | — |
+| [163 奇偶链表](#163-奇偶链表) | 第 163 名 · 35 次 | [力扣 328](https://leetcode.cn/problems/odd-even-linked-list/) | — |
+| [164 圆环回原点问题](#164-圆环回原点问题) | 第 164 名 · 35 次 · 补充题2 | [力扣练习 1269](https://leetcode.cn/problems/number-of-ways-to-stay-in-the-same-place-after-some-steps/) | — |
+| [165 二维数组中的查找](#165-二维数组中的查找) | 第 165 名 · 35 次 | [力扣 LCR 121](https://leetcode.cn/problems/er-wei-shu-zu-zhong-de-cha-zhao-lcof/) | [关联题](https://programmercarl.com/hot100/0240.search-a-2d-matrix-ii.html) |
+| [166 交错字符串](#166-交错字符串) | 第 166 名 · 34 次 | [力扣 97](https://leetcode.cn/problems/interleaving-string/) | — |
+| [167 轮转数组](#167-轮转数组) | 第 167 名 · 34 次 | [力扣 189](https://leetcode.cn/problems/rotate-array/) | [题解](https://programmercarl.com/algo/other/0189-rotate-array.html) |
+| [168 从中序与后序遍历序列构造二叉树](#168-从中序与后序遍历序列构造二叉树) | 第 168 名 · 34 次 | [力扣 106](https://leetcode.cn/problems/construct-binary-tree-from-inorder-and-postorder-traversal/) | [题解](https://programmercarl.com/algo/binary-tree/0106-construct-binary-tree-from-inorder-and-postorder-traversal.html) |
+| [169 打乱数组](#169-打乱数组) | 第 169 名 · 33 次 | [力扣 384](https://leetcode.cn/problems/shuffle-an-array/) | — |
+| [170 回文数](#170-回文数) | 第 170 名 · 33 次 | [力扣 9](https://leetcode.cn/problems/palindrome-number/) | — |
+| [171 二叉搜索树中第K小的元素](#171-二叉搜索树中第k小的元素) | 第 171 名 · 33 次 | [力扣 230](https://leetcode.cn/problems/kth-smallest-element-in-a-bst/) | [题解](https://programmercarl.com/hot100/0230.kth-smallest-element-in-a-bst.html) |
+| [172 通配符匹配](#172-通配符匹配) | 第 172 名 · 32 次 | [力扣 44](https://leetcode.cn/problems/wildcard-matching/) | — |
+| [173 不同的二叉搜索树](#173-不同的二叉搜索树) | 第 173 名 · 32 次 | [力扣 96](https://leetcode.cn/problems/unique-binary-search-trees/) | [题解](https://programmercarl.com/algo/dynamic-programming/0096-unique-binary-search-trees.html) |
+| [174 圆圈中最后剩下的数字](#174-圆圈中最后剩下的数字) | 第 174 名 · 32 次 | [力扣 LCR 187](https://leetcode.cn/problems/yuan-quan-zhong-zui-hou-sheng-xia-de-shu-zi-lcof/) | — |
+| [175 最大矩形](#175-最大矩形) | 第 175 名 · 31 次 | [力扣 85](https://leetcode.cn/problems/maximal-rectangle/) | [关联题](https://programmercarl.com/algo/monotonic-stack/0084-largest-rectangle-in-histogram.html) |
+| [176 分割等和子集](#176-分割等和子集) | 第 176 名 · 31 次 | [力扣 416](https://leetcode.cn/problems/partition-equal-subset-sum/) | [题解](https://programmercarl.com/algo/dynamic-programming/0416-partition-equal-subset-sum.html) |
+| [177 24 点游戏](#177-24-点游戏) | 第 177 名 · 30 次 | [力扣 679](https://leetcode.cn/problems/24-game/) | — |
+| [178 有效三角形的个数](#178-有效三角形的个数) | 第 178 名 · 30 次 | [力扣 611](https://leetcode.cn/problems/valid-triangle-number/) | — |
+| [179 鸡蛋掉落](#179-鸡蛋掉落) | 第 179 名 · 30 次 | [力扣 887](https://leetcode.cn/problems/super-egg-drop/) | — |
+| [180 调整数组顺序使奇数位于偶数前面](#180-调整数组顺序使奇数位于偶数前面) | 第 180 名 · 30 次 | [力扣 LCR 139](https://leetcode.cn/problems/diao-zheng-shu-zu-shun-xu-shi-qi-shu-wei-yu-ou-shu-qian-mian-lcof/) | — |
+| [181 最大连续1的个数 III](#181-最大连续1的个数-iii) | 第 181 名 · 29 次 | [力扣 1004](https://leetcode.cn/problems/max-consecutive-ones-iii/) | [关联题](https://programmercarl.com/algo/array/0209-minimum-size-subarray-sum.html) |
+| [182 第N个数字](#182-第n个数字) | 第 182 名 · 29 次 | [力扣 400](https://leetcode.cn/problems/nth-digit/) | — |
+| [183 去除重复字母](#183-去除重复字母) | 第 183 名 · 28 次 | [力扣 316](https://leetcode.cn/problems/remove-duplicate-letters/) | — |
+| [184 电话号码的字母组合](#184-电话号码的字母组合) | 第 184 名 · 28 次 | [力扣 17](https://leetcode.cn/problems/letter-combinations-of-a-phone-number/) | [题解](https://programmercarl.com/algo/backtracking/0017-letter-combinations-of-a-phone-number.html) |
+| [185 至少有K个重复字符的最长子串](#185-至少有k个重复字符的最长子串) | 第 185 名 · 28 次 | [力扣 395](https://leetcode.cn/problems/longest-substring-with-at-least-k-repeating-characters/) | — |
+| [186 会议室 II](#186-会议室-ii) | 第 186 名 · 28 次 | [力扣 253](https://leetcode.cn/problems/meeting-rooms-ii/) | — |
+| [187 不同路径 II](#187-不同路径-ii) | 第 187 名 · 28 次 | [力扣 63](https://leetcode.cn/problems/unique-paths-ii/) | [题解](https://programmercarl.com/algo/dynamic-programming/0063-unique-paths-ii.html) |
+| [188 最长递增子序列的个数](#188-最长递增子序列的个数) | 第 188 名 · 28 次 | [力扣 673](https://leetcode.cn/problems/number-of-longest-increasing-subsequence/) | [题解](https://programmercarl.com/algo/other/0673-number-of-longest-increasing-subsequence.html) |
+| [189 有序矩阵中第K小的元素](#189-有序矩阵中第k小的元素) | 第 189 名 · 27 次 | [力扣 378](https://leetcode.cn/problems/kth-smallest-element-in-a-sorted-matrix/) | — |
+| [190 N皇后](#190-n皇后) | 第 190 名 · 27 次 | [力扣 51](https://leetcode.cn/problems/n-queens/) | [题解](https://programmercarl.com/algo/backtracking/0051-n-queens.html) |
+| [191 加油站](#191-加油站) | 第 191 名 · 27 次 | [力扣 134](https://leetcode.cn/problems/gas-station/) | [题解](https://programmercarl.com/algo/greedy/0134-gas-station.html) |
+| [192 前K个高频单词](#192-前k个高频单词) | 第 192 名 · 26 次 | [力扣 692](https://leetcode.cn/problems/top-k-frequent-words/) | [关联题](https://programmercarl.com/algo/stack-queue/0347-top-k-frequent-elements.html) |
+| [193 柱状图中最大的矩形](#193-柱状图中最大的矩形) | 第 193 名 · 26 次 | [力扣 84](https://leetcode.cn/problems/largest-rectangle-in-histogram/) | [题解](https://programmercarl.com/algo/monotonic-stack/0084-largest-rectangle-in-histogram.html) |
+| [194 反转字符串](#194-反转字符串) | 第 194 名 · 25 次 | [力扣 344](https://leetcode.cn/problems/reverse-string/) | [题解](https://programmercarl.com/algo/string/0344-reverse-string.html) |
+| [195 目标和](#195-目标和) | 第 195 名 · 25 次 | [力扣 494](https://leetcode.cn/problems/target-sum/) | [题解](https://programmercarl.com/algo/dynamic-programming/0494-target-sum.html) |
+| [196 丑数 II](#196-丑数-ii) | 第 196 名 · 25 次 | [力扣 264](https://leetcode.cn/problems/ugly-number-ii/) | — |
+| [197 36进制加法](#197-36进制加法) | 第 197 名 · 25 次 · 补充题9 | [力扣练习 415](https://leetcode.cn/problems/add-strings/) | — |
+| [198 顺时针打印矩阵](#198-顺时针打印矩阵) | 第 198 名 · 25 次 | [力扣 LCR 146](https://leetcode.cn/problems/shun-shi-zhen-da-yin-ju-zhen-lcof/) | [关联题](https://programmercarl.com/algo/other/0054-spiral-matrix.html) |
+| [199 二叉树的镜像](#199-二叉树的镜像) | 第 199 名 · 25 次 | [力扣 LCR 144](https://leetcode.cn/problems/er-cha-shu-de-jing-xiang-lcof/) | [关联题](https://programmercarl.com/algo/binary-tree/0226-invert-binary-tree.html) |
+| [200 按权重随机选择](#200-按权重随机选择) | 第 200 名 · 24 次 | [力扣 528](https://leetcode.cn/problems/random-pick-with-weight/) | — |
+| [201 最长重复子串](#201-最长重复子串) | 第 201 名 · 24 次 | [力扣 1044](https://leetcode.cn/problems/longest-duplicate-substring/) | — |
+| [202 整数转罗马数字](#202-整数转罗马数字) | 第 202 名 · 24 次 | [力扣 12](https://leetcode.cn/problems/integer-to-roman/) | — |
+| [203 回文子串](#203-回文子串) | 第 203 名 · 24 次 | [力扣 647](https://leetcode.cn/problems/palindromic-substrings/) | [题解](https://programmercarl.com/algo/dynamic-programming/0647-palindromic-substrings.html) |
+| [204 完全平方数](#204-完全平方数) | 第 204 名 · 24 次 | [力扣 279](https://leetcode.cn/problems/perfect-squares/) | [题解](https://programmercarl.com/algo/dynamic-programming/0279-perfect-squares.html) |
+| [205 简化路径](#205-简化路径) | 第 205 名 · 24 次 | [力扣 71](https://leetcode.cn/problems/simplify-path/) | — |
+| [206 最大交换](#206-最大交换) | 第 206 名 · 24 次 | [力扣 670](https://leetcode.cn/problems/maximum-swap/) | — |
+| [207 链表求和](#207-链表求和) | 第 207 名 · 24 次 | [力扣 面试题 02.05](https://leetcode.cn/problems/sum-lists-lcci/) | [关联题](https://programmercarl.com/hot100/0002.add-two-numbers.html) |
+| [208 两个数组的交集](#208-两个数组的交集) | 第 208 名 · 24 次 | [力扣 349](https://leetcode.cn/problems/intersection-of-two-arrays/) | [题解](https://programmercarl.com/algo/hash-table/0349-intersection-of-two-arrays.html) |
+| [209 数组中出现次数超过一半的数字](#209-数组中出现次数超过一半的数字) | 第 209 名 · 24 次 | [力扣 LCR 158](https://leetcode.cn/problems/shu-zu-zhong-chu-xian-ci-shu-chao-guo-yi-ban-de-shu-zi-lcof/) | [关联题](https://programmercarl.com/hot100/0169.majority-element.html) |
+| [210 阿拉伯数字转中文数字](#210-阿拉伯数字转中文数字) | 第 210 名 · 24 次 · 补充题14 | [力扣练习 273](https://leetcode.cn/problems/integer-to-english-words/) | — |
+| [211 四数之和](#211-四数之和) | 第 211 名 · 23 次 | [力扣 18](https://leetcode.cn/problems/4sum/) | [题解](https://programmercarl.com/algo/hash-table/0018-4sum.html) |
+| [212 整数拆分](#212-整数拆分) | 第 212 名 · 23 次 | [力扣 343](https://leetcode.cn/problems/integer-break/) | [题解](https://programmercarl.com/algo/dynamic-programming/0343-integer-break.html) |
+| [213 二叉树的最小深度](#213-二叉树的最小深度) | 第 213 名 · 23 次 | [力扣 111](https://leetcode.cn/problems/minimum-depth-of-binary-tree/) | [题解](https://programmercarl.com/algo/binary-tree/0111-minimum-depth-of-binary-tree.html) |
+| [214 压缩字符串](#214-压缩字符串) | 第 214 名 · 23 次 | [力扣 443](https://leetcode.cn/problems/string-compression/) | — |
+| [215 下一个更大元素 II](#215-下一个更大元素-ii) | 第 215 名 · 22 次 | [力扣 503](https://leetcode.cn/problems/next-greater-element-ii/) | [题解](https://programmercarl.com/algo/monotonic-stack/0503-next-greater-element-ii.html) |
+| [216 最小K个数](#216-最小k个数) | 第 216 名 · 22 次 | [力扣 面试题 17.14](https://leetcode.cn/problems/smallest-k-lcci/) | [关联题](https://programmercarl.com/hot100/0215.kth-largest-element-in-an-array.html) |
+| [217 分隔链表](#217-分隔链表) | 第 217 名 · 22 次 | [力扣 86](https://leetcode.cn/problems/partition-list/) | — |
+| [218 划分字母区间](#218-划分字母区间) | 第 218 名 · 22 次 | [力扣 763](https://leetcode.cn/problems/partition-labels/) | [题解](https://programmercarl.com/algo/greedy/0763-partition-labels.html) |
+| [219 扑克牌中的顺子](#219-扑克牌中的顺子) | 第 219 名 · 22 次 | [力扣 LCR 186](https://leetcode.cn/problems/bu-ke-pai-zhong-de-shun-zi-lcof/) | — |
+| [220 两个链表的第一个公共节点](#220-两个链表的第一个公共节点) | 第 220 名 · 22 次 | [力扣 LCR 171](https://leetcode.cn/problems/liang-ge-lian-biao-de-di-yi-ge-gong-gong-jie-dian-lcof/) | [关联题](https://programmercarl.com/hot100/0160.intersection-of-two-linked-lists.html) |
+| [221 删除排序数组中的重复项 II](#221-删除排序数组中的重复项-ii) | 第 221 名 · 21 次 | [力扣 80](https://leetcode.cn/problems/remove-duplicates-from-sorted-array-ii/) | — |
+| [222 不同的子序列](#222-不同的子序列) | 第 222 名 · 21 次 | [力扣 115](https://leetcode.cn/problems/distinct-subsequences/) | [题解](https://programmercarl.com/algo/dynamic-programming/0115-distinct-subsequences.html) |
+| [223 数组中重复的数字](#223-数组中重复的数字) | 第 223 名 · 21 次 | [力扣 LCR 120](https://leetcode.cn/problems/shu-zu-zhong-zhong-fu-de-shu-zi-lcof/) | [关联题](https://programmercarl.com/hot100/0287.find-the-duplicate-number.html) |
+| [224 常数时间插入、删除和获取随机元素](#224-常数时间插入删除和获取随机元素) | 第 224 名 · 21 次 | [力扣 380](https://leetcode.cn/problems/insert-delete-getrandom-o1/) | — |
+| [225 切披萨的方案数](#225-切披萨的方案数) | 第 225 名 · 21 次 | [力扣 1444](https://leetcode.cn/problems/number-of-ways-of-cutting-a-pizza/) | — |
+| [226 斐波那契数](#226-斐波那契数) | 第 226 名 · 21 次 | [力扣 509](https://leetcode.cn/problems/fibonacci-number/) | [题解](https://programmercarl.com/algo/dynamic-programming/0509-fibonacci-number.html) |
+| [227 重复的子字符串](#227-重复的子字符串) | 第 227 名 · 21 次 | [力扣 459](https://leetcode.cn/problems/repeated-substring-pattern/) | [题解](https://programmercarl.com/algo/string/0459-repeated-substring-pattern.html) |
+| [228 Excel表列名称](#228-excel表列名称) | 第 228 名 · 21 次 | [力扣 168](https://leetcode.cn/problems/excel-sheet-column-title/) | — |
+| [229 删除字符串中的所有相邻重复项](#229-删除字符串中的所有相邻重复项) | 第 229 名 · 21 次 | [力扣 1047](https://leetcode.cn/problems/remove-all-adjacent-duplicates-in-string/) | [题解](https://programmercarl.com/algo/stack-queue/1047-remove-all-adjacent-duplicates-in-string.html) |
+| [230 寻找旋转排序数组中的最小值 II](#230-寻找旋转排序数组中的最小值-ii) | 第 230 名 · 20 次 | [力扣 154](https://leetcode.cn/problems/find-minimum-in-rotated-sorted-array-ii/) | [关联题](https://programmercarl.com/hot100/0153.find-minimum-in-rotated-sorted-array.html) |
+| [231 可被三整除的最大和](#231-可被三整除的最大和) | 第 231 名 · 20 次 | [力扣 1262](https://leetcode.cn/problems/greatest-sum-divisible-by-three/) | — |
+| [232 最大为 N 的数字组合](#232-最大为-n-的数字组合) | 第 232 名 · 20 次 | [力扣 902](https://leetcode.cn/problems/numbers-at-most-n-given-digit-set/) | — |
+| [233 最大子矩阵](#233-最大子矩阵) | 第 233 名 · 20 次 | [力扣 面试题 17.24](https://leetcode.cn/problems/max-submatrix-lcci/) | — |
+| [234 只出现一次的数字 III](#234-只出现一次的数字-iii) | 第 234 名 · 20 次 | [力扣 260](https://leetcode.cn/problems/single-number-iii/) | [关联题](https://programmercarl.com/hot100/0136.single-number.html) |
+| [235 位1的个数](#235-位1的个数) | 第 235 名 · 20 次 | [力扣 191](https://leetcode.cn/problems/number-of-1-bits/) | — |
+| [236 打家劫舍 III](#236-打家劫舍-iii) | 第 236 名 · 20 次 | [力扣 337](https://leetcode.cn/problems/house-robber-iii/) | [题解](https://programmercarl.com/algo/dynamic-programming/0337-house-robber-iii.html) |
+| [237 把数组排成最小的数](#237-把数组排成最小的数) | 第 237 名 · 20 次 | [力扣 LCR 164](https://leetcode.cn/problems/ba-shu-zu-pai-cheng-zui-xiao-de-shu-lcof/) | — |
+| [238 Z 字形变换](#238-z-字形变换) | 第 238 名 · 20 次 | [力扣 6](https://leetcode.cn/problems/zigzag-conversion/) | — |
+| [239 二叉树中和为某一值的路径](#239-二叉树中和为某一值的路径) | 第 239 名 · 20 次 | [力扣 LCR 153](https://leetcode.cn/problems/er-cha-shu-zhong-he-wei-mou-yi-zhi-de-lu-jing-lcof/) | [关联题](https://programmercarl.com/algo/binary-tree/0112-path-sum.html#_113-%E8%B7%AF%E5%BE%84%E6%80%BB%E5%92%8Cii) |
+| [240 解数独](#240-解数独) | 第 240 名 · 20 次 | [力扣 37](https://leetcode.cn/problems/sudoku-solver/) | [题解](https://programmercarl.com/algo/backtracking/0037-sudoku-solver.html) |
+| [241 字符串的排列](#241-字符串的排列) | 第 241 名 · 20 次 | [力扣 567](https://leetcode.cn/problems/permutation-in-string/) | — |
+| [242 下一个更大元素 III](#242-下一个更大元素-iii) | 第 242 名 · 20 次 | [力扣 556](https://leetcode.cn/problems/next-greater-element-iii/) | — |
+| [243 和至少为 K 的最短子数组](#243-和至少为-k-的最短子数组) | 第 243 名 · 19 次 | [力扣 862](https://leetcode.cn/problems/shortest-subarray-with-sum-at-least-k/) | — |
+| [244 在排序数组中查找数字 I](#244-在排序数组中查找数字-i) | 第 244 名 · 19 次 | [力扣 LCR 172](https://leetcode.cn/problems/zai-pai-xu-shu-zu-zhong-cha-zhao-shu-zi-lcof/) | [关联题](https://programmercarl.com/algo/other/0034-find-first-and-last-position-of-element-in-sorted-array.html) |
+| [245 分割数组的最大值](#245-分割数组的最大值) | 第 245 名 · 19 次 | [力扣 410](https://leetcode.cn/problems/split-array-largest-sum/) | — |
+| [246 连续数组](#246-连续数组) | 第 246 名 · 18 次 | [力扣 525](https://leetcode.cn/problems/contiguous-array/) | — |
+| [247 IP地址与整数的转换](#247-ip地址与整数的转换) | 第 247 名 · 18 次 · 补充题22 | [力扣练习 468](https://leetcode.cn/problems/validate-ip-address/) | — |
+| [248 将有序数组转换为二叉搜索树](#248-将有序数组转换为二叉搜索树) | 第 248 名 · 18 次 | [力扣 108](https://leetcode.cn/problems/convert-sorted-array-to-binary-search-tree/) | [题解](https://programmercarl.com/algo/binary-tree/0108-convert-sorted-array-to-binary-search-tree.html) |
+| [249 有效的字母异位词](#249-有效的字母异位词) | 第 249 名 · 18 次 | [力扣 242](https://leetcode.cn/problems/valid-anagram/) | [题解](https://programmercarl.com/algo/hash-table/0242-valid-anagram.html) |
+| [250 设计循环队列](#250-设计循环队列) | 第 250 名 · 18 次 | [力扣 622](https://leetcode.cn/problems/design-circular-queue/) | [专题](https://programmercarl.com/algo/stack-queue/stack-and-queue-basics.html) |
+| [251 最长不含重复字符的子字符串](#251-最长不含重复字符的子字符串) | 第 251 名 · 18 次 | [力扣 LCR 167](https://leetcode.cn/problems/zui-chang-bu-han-zhong-fu-zi-fu-de-zi-zi-fu-chuan-lcof/) | [关联题](https://programmercarl.com/hot100/0003.longest-substring-without-repeating-characters.html) |
+| [252 删除无效的括号](#252-删除无效的括号) | 第 252 名 · 18 次 | [力扣 301](https://leetcode.cn/problems/remove-invalid-parentheses/) | — |
+| [253 将二叉搜索树转化为排序的双向链表](#253-将二叉搜索树转化为排序的双向链表) | 第 253 名 · 18 次 | [力扣 426](https://leetcode.cn/problems/convert-binary-search-tree-to-sorted-doubly-linked-list/) | — |
+| [254 完全二叉树的节点个数](#254-完全二叉树的节点个数) | 第 254 名 · 18 次 | [力扣 222](https://leetcode.cn/problems/count-complete-tree-nodes/) | [题解](https://programmercarl.com/algo/binary-tree/0222-count-complete-tree-nodes.html) |
+| [255 旋转数组的最小数字](#255-旋转数组的最小数字) | 第 255 名 · 18 次 | [力扣 LCR 128](https://leetcode.cn/problems/xuan-zhuan-shu-zu-de-zui-xiao-shu-zi-lcof/) | [关联题](https://programmercarl.com/hot100/0153.find-minimum-in-rotated-sorted-array.html) |
+| [256 字母异位词分组](#256-字母异位词分组) | 第 256 名 · 17 次 | [力扣 49](https://leetcode.cn/problems/group-anagrams/) | [题解](https://programmercarl.com/hot100/0049.group-anagrams.html) |
+| [257 二叉树的所有路径](#257-二叉树的所有路径) | 第 257 名 · 17 次 | [力扣 257](https://leetcode.cn/problems/binary-tree-paths/) | [题解](https://programmercarl.com/algo/binary-tree/0257-binary-tree-paths.html) |
+| [258 买卖股票的最佳时机 IV](#258-买卖股票的最佳时机-iv) | 第 258 名 · 17 次 | [力扣 188](https://leetcode.cn/problems/best-time-to-buy-and-sell-stock-iv/) | [题解](https://programmercarl.com/algo/dynamic-programming/0188-best-time-to-buy-and-sell-stock-iv.html) |
+| [259 被围绕的区域](#259-被围绕的区域) | 第 259 名 · 17 次 | [力扣 130](https://leetcode.cn/problems/surrounded-regions/) | [题解](https://programmercarl.com/algo/other/0130-surrounded-regions.html) |
+| [260 二叉搜索树的后序遍历序列](#260-二叉搜索树的后序遍历序列) | 第 260 名 · 17 次 | [力扣 LCR 152](https://leetcode.cn/problems/er-cha-sou-suo-shu-de-hou-xu-bian-li-xu-lie-lcof/) | — |
+| [261 二叉树中所有距离为 K 的结点](#261-二叉树中所有距离为-k-的结点) | 第 261 名 · 17 次 | [力扣 863](https://leetcode.cn/problems/all-nodes-distance-k-in-binary-tree/) | — |
+| [262 最长连续递增序列](#262-最长连续递增序列) | 第 262 名 · 17 次 | [力扣 674](https://leetcode.cn/problems/longest-continuous-increasing-subsequence/) | [题解](https://programmercarl.com/algo/dynamic-programming/0674-longest-continuous-increasing-subsequence.html) |
+| [263 两数之和 II - 输入有序数组](#263-两数之和-ii---输入有序数组) | 第 263 名 · 17 次 | [力扣 167](https://leetcode.cn/problems/two-sum-ii-input-array-is-sorted/) | [关联题](https://programmercarl.com/algo/hash-table/0001-two-sum.html) |
+| [264 相同的树](#264-相同的树) | 第 264 名 · 17 次 | [力扣 100](https://leetcode.cn/problems/same-tree/) | [题解](https://programmercarl.com/algo/other/0100-same-tree.html) |
+| [265 反转字符串中的单词 III](#265-反转字符串中的单词-iii) | 第 265 名 · 17 次 | [力扣 557](https://leetcode.cn/problems/reverse-words-in-a-string-iii/) | [关联题](https://programmercarl.com/algo/string/0151-reverse-words-in-a-string.html) |
+| [266 找到字符串中所有字母异位词](#266-找到字符串中所有字母异位词) | 第 266 名 · 16 次 | [力扣 438](https://leetcode.cn/problems/find-all-anagrams-in-a-string/) | [题解](https://programmercarl.com/hot100/0438.find-all-anagrams-in-a-string.html) |
+| [267 二叉树的层次遍历 II](#267-二叉树的层次遍历-ii) | 第 267 名 · 16 次 | [力扣 107](https://leetcode.cn/problems/binary-tree-level-order-traversal-ii/) | [题解](https://programmercarl.com/algo/binary-tree/0102-binary-tree-level-order-traversal.html#_107-%E4%BA%8C%E5%8F%89%E6%A0%91%E7%9A%84%E5%B1%82%E6%AC%A1%E9%81%8D%E5%8E%86-ii) |
+| [268 逆波兰表达式求值](#268-逆波兰表达式求值) | 第 268 名 · 16 次 | [力扣 150](https://leetcode.cn/problems/evaluate-reverse-polish-notation/) | [题解](https://programmercarl.com/algo/stack-queue/0150-evaluate-reverse-polish-notation.html) |
+| [269 二叉搜索树的最近公共祖先](#269-二叉搜索树的最近公共祖先) | 第 269 名 · 16 次 | [力扣 235](https://leetcode.cn/problems/lowest-common-ancestor-of-a-binary-search-tree/) | [题解](https://programmercarl.com/algo/binary-tree/0235-lowest-common-ancestor-of-a-binary-search-tree.html) |
+| [270 有序数组的平方](#270-有序数组的平方) | 第 270 名 · 16 次 | [力扣 977](https://leetcode.cn/problems/squares-of-a-sorted-array/) | [题解](https://programmercarl.com/algo/array/0977-squares-of-a-sorted-array.html) |
+| [271 组合](#271-组合) | 第 271 名 · 16 次 | [力扣 77](https://leetcode.cn/problems/combinations/) | [题解](https://programmercarl.com/algo/backtracking/0077-combinations.html) |
+| [272 缺失数字](#272-缺失数字) | 第 272 名 · 16 次 | [力扣 268](https://leetcode.cn/problems/missing-number/) | — |
+| [273 路径总和 III](#273-路径总和-iii) | 第 273 名 · 15 次 | [力扣 437](https://leetcode.cn/problems/path-sum-iii/) | [题解](https://programmercarl.com/hot100/0437.path-sum-iii.html) |
+| [274 累加数](#274-累加数) | 第 274 名 · 15 次 | [力扣 306](https://leetcode.cn/problems/additive-number/) | — |
+| [275 俄罗斯套娃信封问题](#275-俄罗斯套娃信封问题) | 第 275 名 · 15 次 | [力扣 354](https://leetcode.cn/problems/russian-doll-envelopes/) | [关联题](https://programmercarl.com/algo/dynamic-programming/0300-longest-increasing-subsequence.html) |
+| [276 数字 1 的个数](#276-数字-1-的个数) | 第 276 名 · 15 次 | [力扣 233](https://leetcode.cn/problems/number-of-digit-one/) | — |
+| [277 验证栈序列](#277-验证栈序列) | 第 277 名 · 15 次 | [力扣 946](https://leetcode.cn/problems/validate-stack-sequences/) | — |
+| [278 字典序排数](#278-字典序排数) | 第 278 名 · 15 次 | [力扣 386](https://leetcode.cn/problems/lexicographical-numbers/) | — |
+| [279 连续的子数组和](#279-连续的子数组和) | 第 279 名 · 15 次 | [力扣 523](https://leetcode.cn/problems/continuous-subarray-sum/) | [关联题](https://programmercarl.com/hot100/0560.subarray-sum-equals-k.html) |
+| [280 腐烂的橘子](#280-腐烂的橘子) | 第 280 名 · 15 次 | [力扣 994](https://leetcode.cn/problems/rotting-oranges/) | [题解](https://programmercarl.com/hot100/0994.rotting-oranges.html) |
+| [281 有序数组中的单一元素](#281-有序数组中的单一元素) | 第 281 名 · 15 次 | [力扣 540](https://leetcode.cn/problems/single-element-in-a-sorted-array/) | — |
+| [282 除自身以外数组的乘积](#282-除自身以外数组的乘积) | 第 282 名 · 15 次 | [力扣 238](https://leetcode.cn/problems/product-of-array-except-self/) | [题解](https://programmercarl.com/hot100/0238.product-of-array-except-self.html) |
+| [283 设计哈希映射](#283-设计哈希映射) | 第 283 名 · 15 次 | [力扣 706](https://leetcode.cn/problems/design-hashmap/) | [专题](https://programmercarl.com/algo/hash-table/hash-table-basics.html#%E6%8B%89%E9%93%BE%E6%B3%95) |
+| [284 计数质数](#284-计数质数) | 第 284 名 · 15 次 | [力扣 204](https://leetcode.cn/problems/count-primes/) | — |
+| [285 罗马数字转整数](#285-罗马数字转整数) | 第 285 名 · 15 次 | [力扣 13](https://leetcode.cn/problems/roman-to-integer/) | — |
+| [286 分割回文串](#286-分割回文串) | 第 286 名 · 15 次 | [力扣 131](https://leetcode.cn/problems/palindrome-partitioning/) | [题解](https://programmercarl.com/algo/backtracking/0131-palindrome-partitioning.html) |
+| [287 从上到下打印二叉树 III](#287-从上到下打印二叉树-iii) | 第 287 名 · 15 次 | [力扣 LCR 151](https://leetcode.cn/problems/cong-shang-dao-xia-da-yin-er-cha-shu-iii-lcof/) | — |
+| [288 链表的中间结点](#288-链表的中间结点) | 第 288 名 · 15 次 | [力扣 876](https://leetcode.cn/problems/middle-of-the-linked-list/) | — |
+| [289 砖墙](#289-砖墙) | 第 289 名 · 15 次 | [力扣 554](https://leetcode.cn/problems/brick-wall/) | — |
+| [290 排序数组](#290-排序数组) | 第 290 名 · 14 次 | [力扣 912](https://leetcode.cn/problems/sort-an-array/) | — |
+| [291 和可被 K 整除的子数组](#291-和可被-k-整除的子数组) | 第 291 名 · 14 次 | [力扣 974](https://leetcode.cn/problems/subarray-sums-divisible-by-k/) | [关联题](https://programmercarl.com/hot100/0560.subarray-sum-equals-k.html) |
+| [292 字符串压缩](#292-字符串压缩) | 第 292 名 · 14 次 | [力扣 面试题 01.06](https://leetcode.cn/problems/compress-string-lcci/) | — |
+| [293 无重叠区间](#293-无重叠区间) | 第 293 名 · 14 次 | [力扣 435](https://leetcode.cn/problems/non-overlapping-intervals/) | [题解](https://programmercarl.com/algo/greedy/0435-non-overlapping-intervals.html) |
+| [294 至多包含 K 个不同字符的最长子串](#294-至多包含-k-个不同字符的最长子串) | 第 294 名 · 14 次 | [力扣 340](https://leetcode.cn/problems/longest-substring-with-at-most-k-distinct-characters/) | [关联题](https://programmercarl.com/hot100/0003.longest-substring-without-repeating-characters.html) |
+| [295 验证回文字符串 Ⅱ](#295-验证回文字符串-ⅱ) | 第 295 名 · 14 次 | [力扣 680](https://leetcode.cn/problems/valid-palindrome-ii/) | — |
+| [296 有序链表转换二叉搜索树](#296-有序链表转换二叉搜索树) | 第 296 名 · 14 次 | [力扣 109](https://leetcode.cn/problems/convert-sorted-list-to-binary-search-tree/) | [关联题](https://programmercarl.com/algo/binary-tree/0108-convert-sorted-array-to-binary-search-tree.html) |
+| [297 合并二叉树](#297-合并二叉树) | 第 297 名 · 14 次 | [力扣 617](https://leetcode.cn/problems/merge-two-binary-trees/) | [题解](https://programmercarl.com/algo/binary-tree/0617-merge-two-binary-trees.html) |
+| [298 反转链表](#298-反转链表) | 第 298 名 · 14 次 | [力扣 LCR 141](https://leetcode.cn/problems/fan-zhuan-lian-biao-lcof/) | [关联题](https://programmercarl.com/algo/linked-list/0206-reverse-linked-list.html) |
+| [299 汉诺塔问题](#299-汉诺塔问题) | 第 299 名 · 14 次 | [力扣 面试题 08.06](https://leetcode.cn/problems/hanota-lcci/) | — |
+| [300 搜索旋转数组](#300-搜索旋转数组) | 第 300 名 · 14 次 | [力扣 面试题 10.03](https://leetcode.cn/problems/search-rotate-array-lcci/) | [关联题](https://programmercarl.com/hot100/0033.search-in-rotated-sorted-array.html) |
+| [301 山脉数组中查找目标值](#301-山脉数组中查找目标值) | 第 301 名 · 14 次 | [力扣 1095](https://leetcode.cn/problems/find-in-mountain-array/) | — |
+| [302 复杂链表的复制](#302-复杂链表的复制) | 第 302 名 · 14 次 | [力扣 LCR 154](https://leetcode.cn/problems/fu-za-lian-biao-de-fu-zhi-lcof/) | [关联题](https://programmercarl.com/hot100/0138.copy-list-with-random-pointer.html) |
+| [303 划分为k个相等的子集](#303-划分为k个相等的子集) | 第 303 名 · 13 次 | [力扣 698](https://leetcode.cn/problems/partition-to-k-equal-sum-subsets/) | — |
+| [304 两数相除](#304-两数相除) | 第 304 名 · 13 次 | [力扣 29](https://leetcode.cn/problems/divide-two-integers/) | — |
+| [305 三个数的最大乘积](#305-三个数的最大乘积) | 第 305 名 · 13 次 | [力扣 628](https://leetcode.cn/problems/maximum-product-of-three-numbers/) | — |
+| [306 文本左右对齐](#306-文本左右对齐) | 第 306 名 · 13 次 | [力扣 68](https://leetcode.cn/problems/text-justification/) | — |
+| [307 分数到小数](#307-分数到小数) | 第 307 名 · 13 次 | [力扣 166](https://leetcode.cn/problems/fraction-to-recurring-decimal/) | — |
+| [308 行星碰撞](#308-行星碰撞) | 第 308 名 · 13 次 | [力扣 735](https://leetcode.cn/problems/asteroid-collision/) | — |
+| [309 最大间距](#309-最大间距) | 第 309 名 · 13 次 | [力扣 164](https://leetcode.cn/problems/maximum-gap/) | — |
+| [310 第k个排列](#310-第k个排列) | 第 310 名 · 13 次 | [力扣 60](https://leetcode.cn/problems/permutation-sequence/) | — |
+| [311 戳气球](#311-戳气球) | 第 311 名 · 13 次 | [力扣 312](https://leetcode.cn/problems/burst-balloons/) | — |
+| [312 递增的三元子序列](#312-递增的三元子序列) | 第 312 名 · 13 次 | [力扣 334](https://leetcode.cn/problems/increasing-triplet-subsequence/) | — |
+| [313 千位分隔数](#313-千位分隔数) | 第 313 名 · 13 次 | [力扣 1556](https://leetcode.cn/problems/thousand-separator/) | — |
+| [314 阶乘后的零](#314-阶乘后的零) | 第 314 名 · 13 次 | [力扣 172](https://leetcode.cn/problems/factorial-trailing-zeroes/) | — |
+| [315 打开转盘锁](#315-打开转盘锁) | 第 315 名 · 13 次 | [力扣 752](https://leetcode.cn/problems/open-the-lock/) | — |
+| [316 省份数量（原朋友圈）](#316-省份数量原朋友圈) | 第 316 名 · 13 次 | [力扣 547](https://leetcode.cn/problems/number-of-provinces/) | — |
+| [317 找出字符串中第一个匹配项的下标](#317-找出字符串中第一个匹配项的下标) | 第 317 名 · 13 次 | [力扣 28](https://leetcode.cn/problems/find-the-index-of-the-first-occurrence-in-a-string/) | [题解](https://programmercarl.com/algo/string/0028-find-the-index-of-the-first-occurrence-in-a-string.html) |
+| [318 栈的压入、弹出序列](#318-栈的压入弹出序列) | 第 318 名 · 13 次 | [力扣 LCR 148](https://leetcode.cn/problems/zhan-de-ya-ru-dan-chu-xu-lie-lcof/) | — |
+| [319 重建二叉树](#319-重建二叉树) | 第 319 名 · 13 次 | [力扣 LCR 124](https://leetcode.cn/problems/zhong-jian-er-cha-shu-lcof/) | [关联题](https://programmercarl.com/hot100/0105.construct-binary-tree-from-preorder-and-inorder-traversal.html) |
+| [320 第一个只出现一次的字符](#320-第一个只出现一次的字符) | 第 320 名 · 12 次 | [力扣 LCR 169](https://leetcode.cn/problems/di-yi-ge-zhi-chu-xian-yi-ci-de-zi-fu-lcof/) | — |
+| [321 用最少数量的箭引爆气球](#321-用最少数量的箭引爆气球) | 第 321 名 · 12 次 | [力扣 452](https://leetcode.cn/problems/minimum-number-of-arrows-to-burst-balloons/) | [题解](https://programmercarl.com/algo/greedy/0452-minimum-number-of-arrows-to-burst-balloons.html) |
+| [322 LRU缓存](#322-lru缓存) | 第 322 名 · 12 次 | [力扣 面试题 16.25](https://leetcode.cn/problems/lru-cache-lcci/) | [关联题](https://programmercarl.com/hot100/0146.lru-cache.html) |
+| [323 单词接龙](#323-单词接龙) | 第 323 名 · 12 次 | [力扣 127](https://leetcode.cn/problems/word-ladder/) | [题解](https://programmercarl.com/algo/other/0127-word-ladder.html) |
+| [324 最短无序连续子数组](#324-最短无序连续子数组) | 第 324 名 · 12 次 | [力扣 581](https://leetcode.cn/problems/shortest-unsorted-continuous-subarray/) | — |
+| [325 恢复二叉搜索树](#325-恢复二叉搜索树) | 第 325 名 · 12 次 | [力扣 99](https://leetcode.cn/problems/recover-binary-search-tree/) | — |
+| [326 只出现一次的数字 II](#326-只出现一次的数字-ii) | 第 326 名 · 12 次 | [力扣 137](https://leetcode.cn/problems/single-number-ii/) | — |
+| [327 数组中的最长山脉](#327-数组中的最长山脉) | 第 327 名 · 12 次 | [力扣 845](https://leetcode.cn/problems/longest-mountain-in-array/) | — |
+| [328 基本计算器 III](#328-基本计算器-iii) | 第 328 名 · 12 次 | [力扣 772](https://leetcode.cn/problems/basic-calculator-iii/) | — |
+| [329 矩形重叠](#329-矩形重叠) | 第 329 名 · 12 次 | [力扣 836](https://leetcode.cn/problems/rectangle-overlap/) | — |
+| [330 预测赢家](#330-预测赢家) | 第 330 名 · 12 次 | [力扣 486](https://leetcode.cn/problems/predict-the-winner/) | — |
+| [331 找到 K 个最接近的元素](#331-找到-k-个最接近的元素) | 第 331 名 · 12 次 | [力扣 658](https://leetcode.cn/problems/find-k-closest-elements/) | — |
+| [332 快乐数](#332-快乐数) | 第 332 名 · 12 次 | [力扣 202](https://leetcode.cn/problems/happy-number/) | [题解](https://programmercarl.com/algo/hash-table/0202-happy-number.html) |
+| [333 计算右侧小于当前元素的个数](#333-计算右侧小于当前元素的个数) | 第 333 名 · 12 次 | [力扣 315](https://leetcode.cn/problems/count-of-smaller-numbers-after-self/) | — |
+| [334 让字符串成为回文串的最少插入次数](#334-让字符串成为回文串的最少插入次数) | 第 334 名 · 12 次 | [力扣 1312](https://leetcode.cn/problems/minimum-insertion-steps-to-make-a-string-palindrome/) | — |
+| [335 接雨水 II](#335-接雨水-ii) | 第 335 名 · 12 次 | [力扣 407](https://leetcode.cn/problems/trapping-rain-water-ii/) | — |
+| [336 字符串相减](#336-字符串相减) | 第 336 名 · 12 次 · 补充题21 | [力扣练习 415](https://leetcode.cn/problems/add-strings/) | — |
+| [337 字符串的排列](#337-字符串的排列) | 第 337 名 · 12 次 | [力扣 LCR 157](https://leetcode.cn/problems/zi-fu-chuan-de-pai-lie-lcof/) | — |
+| [338 把数字翻译成字符串](#338-把数字翻译成字符串) | 第 338 名 · 12 次 | [力扣 LCR 165](https://leetcode.cn/problems/ba-shu-zi-fan-yi-cheng-zi-fu-chuan-lcof/) | — |
+| [339 八皇后](#339-八皇后) | 第 339 名 · 12 次 | [力扣 面试题 08.12](https://leetcode.cn/problems/eight-queens-lcci/) | — |
+| [340 Excel表列序号](#340-excel表列序号) | 第 340 名 · 12 次 | [力扣 171](https://leetcode.cn/problems/excel-sheet-column-number/) | — |
+| [341 旋转矩阵](#341-旋转矩阵) | 第 341 名 · 11 次 | [力扣 面试题 01.07](https://leetcode.cn/problems/rotate-matrix-lcci/) | [关联题](https://programmercarl.com/hot100/0048.rotate-image.html) |
+| [342 填充每个节点的下一个右侧节点指针 II](#342-填充每个节点的下一个右侧节点指针-ii) | 第 342 名 · 11 次 | [力扣 117](https://leetcode.cn/problems/populating-next-right-pointers-in-each-node-ii/) | [题解](https://programmercarl.com/algo/binary-tree/0102-binary-tree-level-order-traversal.html#_117-%E5%A1%AB%E5%85%85%E6%AF%8F%E4%B8%AA%E8%8A%82%E7%82%B9%E7%9A%84%E4%B8%8B%E4%B8%80%E4%B8%AA%E5%8F%B3%E4%BE%A7%E8%8A%82%E7%82%B9%E6%8C%87%E9%92%88ii) |
+| [343 设计跳表](#343-设计跳表) | 第 343 名 · 11 次 | [力扣 1206](https://leetcode.cn/problems/design-skiplist/) | — |
+| [344 克隆图](#344-克隆图) | 第 344 名 · 11 次 | [力扣 133](https://leetcode.cn/problems/clone-graph/) | — |
+| [345 区间列表的交集](#345-区间列表的交集) | 第 345 名 · 11 次 | [力扣 986](https://leetcode.cn/problems/interval-list-intersections/) | — |
+| [346 和为s的连续正数序列](#346-和为s的连续正数序列) | 第 346 名 · 11 次 | [力扣 LCR 180](https://leetcode.cn/problems/he-wei-sde-lian-xu-zheng-shu-xu-lie-lcof/) | — |
+| [347 按奇偶排序数组](#347-按奇偶排序数组) | 第 347 名 · 11 次 | [力扣 905](https://leetcode.cn/problems/sort-array-by-parity/) | — |
+| [348 有效的数独](#348-有效的数独) | 第 348 名 · 11 次 | [力扣 36](https://leetcode.cn/problems/valid-sudoku/) | — |
+| [349 杨辉三角](#349-杨辉三角) | 第 349 名 · 11 次 | [力扣 118](https://leetcode.cn/problems/pascals-triangle/) | [题解](https://programmercarl.com/hot100/0118.pascals-triangle.html) |
+| [350 矩阵置零](#350-矩阵置零) | 第 350 名 · 11 次 | [力扣 73](https://leetcode.cn/problems/set-matrix-zeroes/) | [题解](https://programmercarl.com/hot100/0073.set-matrix-zeroes.html) |
+| [351 132模式](#351-132模式) | 第 351 名 · 11 次 | [力扣 456](https://leetcode.cn/problems/132-pattern/) | — |
+| [352 子数组的最小值之和](#352-子数组的最小值之和) | 第 352 名 · 11 次 | [力扣 907](https://leetcode.cn/problems/sum-of-subarray-minimums/) | — |
+| [353 直线上最多的点数](#353-直线上最多的点数) | 第 353 名 · 11 次 | [力扣 149](https://leetcode.cn/problems/max-points-on-a-line/) | — |
+| [354 N叉树的层序遍历](#354-n叉树的层序遍历) | 第 354 名 · 11 次 | [力扣 429](https://leetcode.cn/problems/n-ary-tree-level-order-traversal/) | [题解](https://programmercarl.com/algo/binary-tree/0102-binary-tree-level-order-traversal.html#_429-n%E5%8F%89%E6%A0%91%E7%9A%84%E5%B1%82%E5%BA%8F%E9%81%8D%E5%8E%86) |
+| [355 根据前序和后序遍历构造二叉树](#355-根据前序和后序遍历构造二叉树) | 第 355 名 · 10 次 | [力扣 889](https://leetcode.cn/problems/construct-binary-tree-from-preorder-and-postorder-traversal/) | — |
+| [356 串联所有单词的子串](#356-串联所有单词的子串) | 第 356 名 · 10 次 | [力扣 30](https://leetcode.cn/problems/substring-with-concatenation-of-all-words/) | — |
+| [357 单词拆分 II](#357-单词拆分-ii) | 第 357 名 · 10 次 | [力扣 140](https://leetcode.cn/problems/word-break-ii/) | — |
+| [358 元素和为目标值的子矩阵数量](#358-元素和为目标值的子矩阵数量) | 第 358 名 · 10 次 | [力扣 1074](https://leetcode.cn/problems/number-of-submatrices-that-sum-to-target/) | — |
+| [359 重构字符串](#359-重构字符串) | 第 359 名 · 10 次 | [力扣 767](https://leetcode.cn/problems/reorganize-string/) | — |
+| [360 n个骰子的点数](#360-n个骰子的点数) | 第 360 名 · 10 次 | [力扣 LCR 185](https://leetcode.cn/problems/nge-tou-zi-de-dian-shu-lcof/) | — |
+| [361 会议室](#361-会议室) | 第 361 名 · 10 次 | [力扣 252](https://leetcode.cn/problems/meeting-rooms/) | — |
+| [362 爱吃香蕉的珂珂](#362-爱吃香蕉的珂珂) | 第 362 名 · 10 次 | [力扣 875](https://leetcode.cn/problems/koko-eating-bananas/) | — |
+| [363 插入区间](#363-插入区间) | 第 363 名 · 10 次 | [力扣 57](https://leetcode.cn/problems/insert-interval/) | — |
+| [364 判断子序列](#364-判断子序列) | 第 364 名 · 10 次 | [力扣 392](https://leetcode.cn/problems/is-subsequence/) | [题解](https://programmercarl.com/algo/dynamic-programming/0392-is-subsequence.html) |
+| [365 最长回文串](#365-最长回文串) | 第 365 名 · 10 次 | [力扣 409](https://leetcode.cn/problems/longest-palindrome/) | — |
+| [366 根据字符出现频率排序](#366-根据字符出现频率排序) | 第 366 名 · 10 次 | [力扣 451](https://leetcode.cn/problems/sort-characters-by-frequency/) | — |
+| [367 1～n整数中1出现的次数](#367-1n整数中1出现的次数) | 第 367 名 · 10 次 | [力扣 LCR 162](https://leetcode.cn/problems/1nzheng-shu-zhong-1chu-xian-de-ci-shu-lcof/) | — |
+| [368 矩形面积](#368-矩形面积) | 第 368 名 · 10 次 | [力扣 223](https://leetcode.cn/problems/rectangle-area/) | — |
+| [369 二进制求和](#369-二进制求和) | 第 369 名 · 10 次 | [力扣 67](https://leetcode.cn/problems/add-binary/) | — |
+| [370 矩阵中的路径](#370-矩阵中的路径) | 第 370 名 · 10 次 | [力扣 LCR 129](https://leetcode.cn/problems/ju-zhen-zhong-de-lu-jing-lcof/) | [关联题](https://programmercarl.com/hot100/0079.word-search.html) |
+| [371 剪绳子](#371-剪绳子) | 第 371 名 · 10 次 | [力扣 LCR 131](https://leetcode.cn/problems/jian-sheng-zi-lcof/) | [关联题](https://programmercarl.com/algo/dynamic-programming/0343-integer-break.html) |
+| [372 数字转换为十六进制数](#372-数字转换为十六进制数) | 第 372 名 · 10 次 | [力扣 405](https://leetcode.cn/problems/convert-a-number-to-hexadecimal/) | — |
+| [373 计算数组的小和](#373-计算数组的小和) | 第 373 名 · 10 次 · 补充题8 | [力扣练习 315](https://leetcode.cn/problems/count-of-smaller-numbers-after-self/) | — |
+| [374 二叉搜索树的最小绝对差](#374-二叉搜索树的最小绝对差) | 第 374 名 · 9 次 | [力扣 530](https://leetcode.cn/problems/minimum-absolute-difference-in-bst/) | [题解](https://programmercarl.com/algo/binary-tree/0530-minimum-absolute-difference-in-bst.html) |
+| [375 原子的数量](#375-原子的数量) | 第 375 名 · 9 次 | [力扣 726](https://leetcode.cn/problems/number-of-atoms/) | — |
+| [376 2的幂](#376-2的幂) | 第 376 名 · 9 次 | [力扣 231](https://leetcode.cn/problems/power-of-two/) | — |
+| [377 整数转换英文表示](#377-整数转换英文表示) | 第 377 名 · 9 次 | [力扣 273](https://leetcode.cn/problems/integer-to-english-words/) | — |
+| [378 拼接最大数](#378-拼接最大数) | 第 378 名 · 9 次 | [力扣 321](https://leetcode.cn/problems/create-maximum-number/) | — |
+| [379 O(1) 时间插入、删除和获取随机元素 - 允许重复](#379-o1-时间插入删除和获取随机元素---允许重复) | 第 379 名 · 9 次 | [力扣 381](https://leetcode.cn/problems/insert-delete-getrandom-o1-duplicates-allowed/) | — |
+| [380 中文数字转阿拉伯数字](#380-中文数字转阿拉伯数字) | 第 380 名 · 9 次 · 补充题13 | [力扣练习 273](https://leetcode.cn/problems/integer-to-english-words/) | — |
+| [381 删除注释](#381-删除注释) | 第 381 名 · 9 次 | [力扣 722](https://leetcode.cn/problems/remove-comments/) | — |
+| [382 最大频率栈](#382-最大频率栈) | 第 382 名 · 9 次 | [力扣 895](https://leetcode.cn/problems/maximum-frequency-stack/) | — |
+| [383 山脉数组的峰顶索引](#383-山脉数组的峰顶索引) | 第 383 名 · 9 次 | [力扣 852](https://leetcode.cn/problems/peak-index-in-a-mountain-array/) | — |
+| [384 两个有序数组第k小的数](#384-两个有序数组第k小的数) | 第 384 名 · 9 次 · 补充题17 | [力扣练习 4](https://leetcode.cn/problems/median-of-two-sorted-arrays/) | — |
+| [385 网格中的最短路径](#385-网格中的最短路径) | 第 385 名 · 9 次 | [力扣 1293](https://leetcode.cn/problems/shortest-path-in-a-grid-with-obstacles-elimination/) | — |
+| [386 从链表中删去总和值为零的连续节点](#386-从链表中删去总和值为零的连续节点) | 第 386 名 · 9 次 | [力扣 1171](https://leetcode.cn/problems/remove-zero-sum-consecutive-nodes-from-linked-list/) | — |
+| [387 至多包含两个不同字符的最长子串](#387-至多包含两个不同字符的最长子串) | 第 387 名 · 9 次 | [力扣 159](https://leetcode.cn/problems/longest-substring-with-at-most-two-distinct-characters/) | — |
+| [388 不用加减乘除做加法](#388-不用加减乘除做加法) | 第 388 名 · 9 次 | [力扣 LCR 190](https://leetcode.cn/problems/bu-yong-jia-jian-cheng-chu-zuo-jia-fa-lcof/) | — |
+| [389 二叉搜索树中的插入操作](#389-二叉搜索树中的插入操作) | 第 389 名 · 9 次 | [力扣 701](https://leetcode.cn/problems/insert-into-a-binary-search-tree/) | [题解](https://programmercarl.com/algo/binary-tree/0701-insert-into-a-binary-search-tree.html) |
+| [390 替换后的最长重复字符](#390-替换后的最长重复字符) | 第 390 名 · 8 次 | [力扣 424](https://leetcode.cn/problems/longest-repeating-character-replacement/) | — |
+| [391 查找和最小的K对数字](#391-查找和最小的k对数字) | 第 391 名 · 8 次 | [力扣 373](https://leetcode.cn/problems/find-k-pairs-with-smallest-sums/) | — |
+| [392 森林中的兔子](#392-森林中的兔子) | 第 392 名 · 8 次 | [力扣 781](https://leetcode.cn/problems/rabbits-in-forest/) | — |
+| [393 将 x 减到 0 的最小操作数](#393-将-x-减到-0-的最小操作数) | 第 393 名 · 8 次 | [力扣 1658](https://leetcode.cn/problems/minimum-operations-to-reduce-x-to-zero/) | — |
+| [394 将数组分成和相等的三个部分](#394-将数组分成和相等的三个部分) | 第 394 名 · 8 次 | [力扣 1013](https://leetcode.cn/problems/partition-array-into-three-parts-with-equal-sum/) | — |
+| [395 滑动窗口中位数](#395-滑动窗口中位数) | 第 395 名 · 8 次 | [力扣 480](https://leetcode.cn/problems/sliding-window-median/) | — |
+| [396 快照数组](#396-快照数组) | 第 396 名 · 8 次 | [力扣 1146](https://leetcode.cn/problems/snapshot-array/) | — |
+| [397 最大栈](#397-最大栈) | 第 397 名 · 8 次 | [力扣 716](https://leetcode.cn/problems/max-stack/) | — |
+| [398 四数相加 II](#398-四数相加-ii) | 第 398 名 · 8 次 | [力扣 454](https://leetcode.cn/problems/4sum-ii/) | [题解](https://programmercarl.com/algo/hash-table/0454-4sum-ii.html) |
+| [399 环形子数组的最大和](#399-环形子数组的最大和) | 第 399 名 · 8 次 | [力扣 918](https://leetcode.cn/problems/maximum-sum-circular-subarray/) | — |
+| [400 搜索插入位置](#400-搜索插入位置) | 第 400 名 · 8 次 | [力扣 35](https://leetcode.cn/problems/search-insert-position/) | [题解](https://programmercarl.com/algo/other/0035-search-insert-position.html) |
+| [401 立方根](#401-立方根) | 第 401 名 · 8 次 · 补充题20 | [力扣练习 69](https://leetcode.cn/problems/sqrtx/) | — |
+| [402 最短回文串](#402-最短回文串) | 第 402 名 · 8 次 | [力扣 214](https://leetcode.cn/problems/shortest-palindrome/) | — |
+| [403 N叉树的最大深度](#403-n叉树的最大深度) | 第 403 名 · 8 次 | [力扣 559](https://leetcode.cn/problems/maximum-depth-of-n-ary-tree/) | [题解](https://programmercarl.com/algo/binary-tree/0104-maximum-depth-of-binary-tree.html#_559-n%E5%8F%89%E6%A0%91%E7%9A%84%E6%9C%80%E5%A4%A7%E6%B7%B1%E5%BA%A6) |
+| [404 二叉搜索树迭代器](#404-二叉搜索树迭代器) | 第 404 名 · 8 次 | [力扣 173](https://leetcode.cn/problems/binary-search-tree-iterator/) | — |
+| [405 双栈排序](#405-双栈排序) | 第 405 名 · 8 次 · 补充题24 | [力扣练习 面试题 03.05](https://leetcode.cn/problems/sort-of-stacks-lcci/) | — |
+| [406 滑动窗口的最大值](#406-滑动窗口的最大值) | 第 406 名 · 8 次 | [力扣 LCR 183](https://leetcode.cn/problems/hua-dong-chuang-kou-de-zui-da-zhi-lcof/) | [关联题](https://programmercarl.com/algo/stack-queue/0239-sliding-window-maximum.html) |
+| [407 有效的正方形](#407-有效的正方形) | 第 407 名 · 7 次 | [力扣 593](https://leetcode.cn/problems/valid-square/) | — |
+| [408 和等于 k 的最长子数组长度](#408-和等于-k-的最长子数组长度) | 第 408 名 · 7 次 | [力扣 325](https://leetcode.cn/problems/maximum-size-subarray-sum-equals-k/) | — |
+| [409 在 D 天内送达包裹的能力](#409-在-d-天内送达包裹的能力) | 第 409 名 · 7 次 | [力扣 1011](https://leetcode.cn/problems/capacity-to-ship-packages-within-d-days/) | — |
+| [410 最后一块石头的重量 II](#410-最后一块石头的重量-ii) | 第 410 名 · 7 次 | [力扣 1049](https://leetcode.cn/problems/last-stone-weight-ii/) | [题解](https://programmercarl.com/algo/dynamic-programming/1049-last-stone-weight-ii.html) |
+| [411 删除被覆盖区间](#411-删除被覆盖区间) | 第 411 名 · 7 次 | [力扣 1288](https://leetcode.cn/problems/remove-covered-intervals/) | — |
+| [412 买卖股票的最佳时机含手续费](#412-买卖股票的最佳时机含手续费) | 第 412 名 · 7 次 | [力扣 714](https://leetcode.cn/problems/best-time-to-buy-and-sell-stock-with-transaction-fee/) | [题解](https://programmercarl.com/algo/dynamic-programming/0714-best-time-to-buy-and-sell-stock-with-transaction-fee-dynamic-programming.html) |
+| [413 删除链表中的节点](#413-删除链表中的节点) | 第 413 名 · 7 次 | [力扣 237](https://leetcode.cn/problems/delete-node-in-a-linked-list/) | — |
+| [414 最小差](#414-最小差) | 第 414 名 · 7 次 | [力扣 面试题 16.06](https://leetcode.cn/problems/smallest-difference-lcci/) | — |
+| [415 最长等差数列](#415-最长等差数列) | 第 415 名 · 7 次 | [力扣 1027](https://leetcode.cn/problems/longest-arithmetic-subsequence/) | — |
+| [416 打印从1到最大的n位数](#416-打印从1到最大的n位数) | 第 416 名 · 7 次 | [力扣 LCR 135](https://leetcode.cn/problems/da-yin-cong-1dao-zui-da-de-nwei-shu-lcof/) | — |
+| [417 数组中两个数的最大异或值](#417-数组中两个数的最大异或值) | 第 417 名 · 7 次 | [力扣 421](https://leetcode.cn/problems/maximum-xor-of-two-numbers-in-an-array/) | — |
+| [418 木头切割问题](#418-木头切割问题) | 第 418 名 · 7 次 · 补充题7 | [力扣练习 2226](https://leetcode.cn/problems/maximum-candies-allocated-to-k-children/) | — |
+| [419 删除子文件夹](#419-删除子文件夹) | 第 419 名 · 7 次 | [力扣 1233](https://leetcode.cn/problems/remove-sub-folders-from-the-filesystem/) | — |
+| [420 返回倒数第 k 个节点](#420-返回倒数第-k-个节点) | 第 420 名 · 7 次 | [力扣 面试题 02.02](https://leetcode.cn/problems/kth-node-from-end-of-list-lcci/) | — |
+| [421 学生们参加各科测试的次数](#421-学生们参加各科测试的次数) | 第 421 名 · 7 次 | [力扣 1280](https://leetcode.cn/problems/students-and-examinations/) | — |
+| [422 两个数组的交集 II](#422-两个数组的交集-ii) | 第 422 名 · 7 次 | [力扣 350](https://leetcode.cn/problems/intersection-of-two-arrays-ii/) | [关联题](https://programmercarl.com/algo/hash-table/0349-intersection-of-two-arrays.html) |
+| [423 杨辉三角 II](#423-杨辉三角-ii) | 第 423 名 · 7 次 | [力扣 119](https://leetcode.cn/problems/pascals-triangle-ii/) | — |
+| [424 求区间最小数乘区间和的最大值](#424-求区间最小数乘区间和的最大值) | 第 424 名 · 7 次 · 补充题3 | [力扣练习 1856](https://leetcode.cn/problems/maximum-subarray-min-product/) | — |
+| [425 数据流中的第K大元素](#425-数据流中的第k大元素) | 第 425 名 · 7 次 | [力扣 703](https://leetcode.cn/problems/kth-largest-element-in-a-stream/) | — |
+| [426 合并两个排序的链表](#426-合并两个排序的链表) | 第 426 名 · 7 次 | [力扣 LCR 142](https://leetcode.cn/problems/he-bing-liang-ge-pai-xu-de-lian-biao-lcof/) | [关联题](https://programmercarl.com/hot100/0021.merge-two-sorted-lists.html) |
+| [427 航班预订统计](#427-航班预订统计) | 第 427 名 · 7 次 | [力扣 1109](https://leetcode.cn/problems/corporate-flight-bookings/) | — |
+| [428 数据流中的中位数](#428-数据流中的中位数) | 第 428 名 · 7 次 | [力扣 LCR 160](https://leetcode.cn/problems/shu-ju-liu-zhong-de-zhong-wei-shu-lcof/) | [关联题](https://programmercarl.com/hot100/0295.find-median-from-data-stream.html) |
+| [429 绝对差不超过限制的最长连续子数组](#429-绝对差不超过限制的最长连续子数组) | 第 429 名 · 7 次 | [力扣 1438](https://leetcode.cn/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit/) | — |
+| [430 二叉树的下一个节点](#430-二叉树的下一个节点) | 第 430 名 · 7 次 · 补充题12 | [力扣练习 面试题 04.06](https://leetcode.cn/problems/successor-lcci/) | — |
+| [431 K 个不同整数的子数组](#431-k-个不同整数的子数组) | 第 431 名 · 6 次 | [力扣 992](https://leetcode.cn/problems/subarrays-with-k-different-integers/) | — |
+| [432 不同岛屿的数量](#432-不同岛屿的数量) | 第 432 名 · 6 次 | [力扣 694](https://leetcode.cn/problems/number-of-distinct-islands/) | — |
+| [433 任务调度器](#433-任务调度器) | 第 433 名 · 6 次 | [力扣 621](https://leetcode.cn/problems/task-scheduler/) | — |
+| [434 对链表进行插入排序](#434-对链表进行插入排序) | 第 434 名 · 6 次 | [力扣 147](https://leetcode.cn/problems/insertion-sort-list/) | — |
+| [435 单词搜索 II](#435-单词搜索-ii) | 第 435 名 · 6 次 | [力扣 212](https://leetcode.cn/problems/word-search-ii/) | — |
+| [436 删掉一个元素以后全为 1 的最长子数组](#436-删掉一个元素以后全为-1-的最长子数组) | 第 436 名 · 6 次 | [力扣 1493](https://leetcode.cn/problems/longest-subarray-of-1s-after-deleting-one-element/) | — |
+| [437 最佳买卖股票时机含冷冻期](#437-最佳买卖股票时机含冷冻期) | 第 437 名 · 6 次 | [力扣 309](https://leetcode.cn/problems/best-time-to-buy-and-sell-stock-with-cooldown/) | [题解](https://programmercarl.com/algo/dynamic-programming/0309-best-time-to-buy-and-sell-stock-with-cooldown.html) |
+| [438 格雷编码](#438-格雷编码) | 第 438 名 · 6 次 | [力扣 89](https://leetcode.cn/problems/gray-code/) | — |
+| [439 分裂二叉树的最大乘积](#439-分裂二叉树的最大乘积) | 第 439 名 · 6 次 | [力扣 1339](https://leetcode.cn/problems/maximum-product-of-splitted-binary-tree/) | — |
+| [440 重复的DNA序列](#440-重复的dna序列) | 第 440 名 · 6 次 | [力扣 187](https://leetcode.cn/problems/repeated-dna-sequences/) | — |
+| [441 为运算表达式设计优先级](#441-为运算表达式设计优先级) | 第 441 名 · 6 次 | [力扣 241](https://leetcode.cn/problems/different-ways-to-add-parentheses/) | — |
+| [442 验证二叉树的前序序列化](#442-验证二叉树的前序序列化) | 第 442 名 · 6 次 | [力扣 331](https://leetcode.cn/problems/verify-preorder-serialization-of-a-binary-tree/) | — |
+| [443 最长的斐波那契子序列的长度](#443-最长的斐波那契子序列的长度) | 第 443 名 · 6 次 | [力扣 873](https://leetcode.cn/problems/length-of-longest-fibonacci-subsequence/) | — |
+| [444 链表随机节点](#444-链表随机节点) | 第 444 名 · 6 次 | [力扣 382](https://leetcode.cn/problems/linked-list-random-node/) | — |
+| [445 优势洗牌](#445-优势洗牌) | 第 445 名 · 6 次 | [力扣 870](https://leetcode.cn/problems/advantage-shuffle/) | — |
+| [446 寻找重复的子树](#446-寻找重复的子树) | 第 446 名 · 6 次 | [力扣 652](https://leetcode.cn/problems/find-duplicate-subtrees/) | — |
+| [447 摆动序列](#447-摆动序列) | 第 447 名 · 6 次 | [力扣 376](https://leetcode.cn/problems/wiggle-subsequence/) | [题解](https://programmercarl.com/algo/greedy/0376-wiggle-subsequence.html) |
+| [448 石子游戏](#448-石子游戏) | 第 448 名 · 6 次 | [力扣 877](https://leetcode.cn/problems/stone-game/) | — |
+| [449 水壶问题](#449-水壶问题) | 第 449 名 · 6 次 | [力扣 365](https://leetcode.cn/problems/water-and-jug-problem/) | — |
+| [450 分割数组](#450-分割数组) | 第 450 名 · 6 次 | [力扣 915](https://leetcode.cn/problems/partition-array-into-disjoint-intervals/) | — |
+| [451 第 K 个最小的素数分数](#451-第-k-个最小的素数分数) | 第 451 名 · 6 次 | [力扣 786](https://leetcode.cn/problems/k-th-smallest-prime-fraction/) | — |
+| [452 股票的最大利润](#452-股票的最大利润) | 第 452 名 · 6 次 | [力扣 LCR 188](https://leetcode.cn/problems/gu-piao-de-zui-da-li-run-lcof/) | [关联题](https://programmercarl.com/algo/dynamic-programming/0121-best-time-to-buy-and-sell-stock.html) |
+| [453 可获得的最大点数](#453-可获得的最大点数) | 第 453 名 · 5 次 | [力扣 1423](https://leetcode.cn/problems/maximum-points-you-can-obtain-from-cards/) | — |
+| [454 粉刷房子](#454-粉刷房子) | 第 454 名 · 5 次 | [力扣 256](https://leetcode.cn/problems/paint-house/) | — |
+| [455 子树的最大平均值](#455-子树的最大平均值) | 第 455 名 · 5 次 | [力扣 1120](https://leetcode.cn/problems/maximum-average-subtree/) | — |
+| [456 H 指数](#456-h-指数) | 第 456 名 · 5 次 | [力扣 274](https://leetcode.cn/problems/h-index/) | — |
+| [457 规划兼职工作](#457-规划兼职工作) | 第 457 名 · 5 次 | [力扣 1235](https://leetcode.cn/problems/maximum-profit-in-job-scheduling/) | — |
+| [458 二进制矩阵中的最短路径](#458-二进制矩阵中的最短路径) | 第 458 名 · 5 次 | [力扣 1091](https://leetcode.cn/problems/shortest-path-in-binary-matrix/) | — |
+| [459 查找常用字符](#459-查找常用字符) | 第 459 名 · 5 次 | [力扣 1002](https://leetcode.cn/problems/find-common-characters/) | [题解](https://programmercarl.com/algo/other/1002-find-common-characters.html) |
+| [460 丑数](#460-丑数) | 第 460 名 · 5 次 | [力扣 263](https://leetcode.cn/problems/ugly-number/) | — |
+| [461 移除无效的括号](#461-移除无效的括号) | 第 461 名 · 5 次 | [力扣 1249](https://leetcode.cn/problems/minimum-remove-to-make-valid-parentheses/) | — |
+| [462 统计封闭岛屿的数目](#462-统计封闭岛屿的数目) | 第 462 名 · 5 次 | [力扣 1254](https://leetcode.cn/problems/number-of-closed-islands/) | [题解](https://programmercarl.com/algo/other/1254-number-of-closed-islands.html) |
+| [463 子集 II](#463-子集-ii) | 第 463 名 · 5 次 | [力扣 90](https://leetcode.cn/problems/subsets-ii/) | [题解](https://programmercarl.com/algo/backtracking/0090-subsets-ii.html) |
+| [464 三角形的最大周长](#464-三角形的最大周长) | 第 464 名 · 5 次 | [力扣 976](https://leetcode.cn/problems/largest-perimeter-triangle/) | — |
+| [465 最低票价](#465-最低票价) | 第 465 名 · 5 次 | [力扣 983](https://leetcode.cn/problems/minimum-cost-for-tickets/) | — |
+| [466 给单链表加一](#466-给单链表加一) | 第 466 名 · 5 次 | [力扣 369](https://leetcode.cn/problems/plus-one-linked-list/) | — |
+| [467 单调递增的数字](#467-单调递增的数字) | 第 467 名 · 5 次 | [力扣 738](https://leetcode.cn/problems/monotone-increasing-digits/) | [题解](https://programmercarl.com/algo/greedy/0738-monotone-increasing-digits.html) |
+| [468 岛屿的周长](#468-岛屿的周长) | 第 468 名 · 5 次 | [力扣 463](https://leetcode.cn/problems/island-perimeter/) | [题解](https://programmercarl.com/algo/other/0463-island-perimeter.html) |
+| [469 最长同值路径](#469-最长同值路径) | 第 469 名 · 5 次 | [力扣 687](https://leetcode.cn/problems/longest-univalue-path/) | — |
+| [470 最小区间](#470-最小区间) | 第 470 名 · 5 次 | [力扣 632](https://leetcode.cn/problems/smallest-range-covering-elements-from-k-lists/) | — |
+| [471 二叉树剪枝](#471-二叉树剪枝) | 第 471 名 · 5 次 | [力扣 814](https://leetcode.cn/problems/binary-tree-pruning/) | — |
+| [472 除法求值](#472-除法求值) | 第 472 名 · 5 次 | [力扣 399](https://leetcode.cn/problems/evaluate-division/) | — |
+| [473 N皇后 II](#473-n皇后-ii) | 第 473 名 · 5 次 | [力扣 52](https://leetcode.cn/problems/n-queens-ii/) | [题解](https://programmercarl.com/algo/other/0052-n-queens-ii.html) |
+| [474 平方数之和](#474-平方数之和) | 第 474 名 · 5 次 | [力扣 633](https://leetcode.cn/problems/sum-of-square-numbers/) | — |
+| [475 单词的压缩编码](#475-单词的压缩编码) | 第 475 名 · 5 次 | [力扣 820](https://leetcode.cn/problems/short-encoding-of-words/) | — |
+| [476 删除字符串中的所有相邻重复项 II](#476-删除字符串中的所有相邻重复项-ii) | 第 476 名 · 5 次 | [力扣 1209](https://leetcode.cn/problems/remove-all-adjacent-duplicates-in-string-ii/) | — |
+| [477 翻转URL字符串里的单词](#477-翻转url字符串里的单词) | 第 477 名 · 5 次 · 补充题11 | [力扣练习 151](https://leetcode.cn/problems/reverse-words-in-a-string/) | [关联题](https://programmercarl.com/algo/string/0151-reverse-words-in-a-string.html) |
+| [478 分割回文串 II](#478-分割回文串-ii) | 第 478 名 · 5 次 | [力扣 132](https://leetcode.cn/problems/palindrome-partitioning-ii/) | [题解](https://programmercarl.com/algo/other/0132-palindrome-partitioning-ii.html) |
+| [479 同构字符串](#479-同构字符串) | 第 479 名 · 5 次 | [力扣 205](https://leetcode.cn/problems/isomorphic-strings/) | [题解](https://programmercarl.com/algo/other/0205-isomorphic-strings.html) |
+| [480 字符串中的第一个唯一字符](#480-字符串中的第一个唯一字符) | 第 480 名 · 5 次 | [力扣 387](https://leetcode.cn/problems/first-unique-character-in-a-string/) | — |
+| [481 最小时间差](#481-最小时间差) | 第 481 名 · 5 次 | [力扣 539](https://leetcode.cn/problems/minimum-time-difference/) | — |
+| [482 稀疏矩阵的乘法](#482-稀疏矩阵的乘法) | 第 482 名 · 5 次 | [力扣 311](https://leetcode.cn/problems/sparse-matrix-multiplication/) | — |
+| [483 火柴拼正方形](#483-火柴拼正方形) | 第 483 名 · 5 次 | [力扣 473](https://leetcode.cn/problems/matchsticks-to-square/) | — |
+| [484 旋转字符串](#484-旋转字符串) | 第 484 名 · 5 次 | [力扣 796](https://leetcode.cn/problems/rotate-string/) | — |
+| [485 迷路的机器人](#485-迷路的机器人) | 第 485 名 · 5 次 | [力扣 面试题 08.02](https://leetcode.cn/problems/robot-in-a-grid-lcci/) | — |
+| [486 对角线遍历 II](#486-对角线遍历-ii) | 第 486 名 · 5 次 | [力扣 1424](https://leetcode.cn/problems/diagonal-traverse-ii/) | — |
+| [487 移除元素](#487-移除元素) | 第 487 名 · 5 次 | [力扣 27](https://leetcode.cn/problems/remove-element/) | [题解](https://programmercarl.com/algo/array/0027-remove-element.html) |
+| [488 删除给定值的叶子节点](#488-删除给定值的叶子节点) | 第 488 名 · 5 次 | [力扣 1325](https://leetcode.cn/problems/delete-leaves-with-a-given-value/) | — |
+| [489 一次编辑](#489-一次编辑) | 第 489 名 · 5 次 | [力扣 面试题 01.05](https://leetcode.cn/problems/one-away-lcci/) | — |
+| [490 区域和检索 - 数组不可变](#490-区域和检索---数组不可变) | 第 490 名 · 5 次 | [力扣 303](https://leetcode.cn/problems/range-sum-query-immutable/) | — |
+| [491 UTF-8 编码验证](#491-utf-8-编码验证) | 第 491 名 · 5 次 | [力扣 393](https://leetcode.cn/problems/utf-8-validation/) | — |
+| [492 递归乘法](#492-递归乘法) | 第 492 名 · 5 次 | [力扣 面试题 08.05](https://leetcode.cn/problems/recursive-mulitply-lcci/) | — |
+| [493 找树左下角的值](#493-找树左下角的值) | 第 493 名 · 5 次 | [力扣 513](https://leetcode.cn/problems/find-bottom-left-tree-value/) | [题解](https://programmercarl.com/algo/binary-tree/0513-find-bottom-left-tree-value.html) |
+| [494 判断二分图](#494-判断二分图) | 第 494 名 · 5 次 | [力扣 785](https://leetcode.cn/problems/is-graph-bipartite/) | — |
+| [495 两个非重叠子数组的最大和](#495-两个非重叠子数组的最大和) | 第 495 名 · 5 次 | [力扣 1031](https://leetcode.cn/problems/maximum-sum-of-two-non-overlapping-subarrays/) | — |
+| [496 二进制中1的个数](#496-二进制中1的个数) | 第 496 名 · 5 次 | [力扣 LCR 133](https://leetcode.cn/problems/er-jin-zhi-zhong-1de-ge-shu-lcof/) | — |
+| [497 队列的最大值](#497-队列的最大值) | 第 497 名 · 5 次 | [力扣 LCR 184](https://leetcode.cn/problems/dui-lie-de-zui-da-zhi-lcof/) | — |
+| [498 序列化和反序列化 N 叉树](#498-序列化和反序列化-n-叉树) | 第 498 名 · 5 次 | [力扣 428](https://leetcode.cn/problems/serialize-and-deserialize-n-ary-tree/) | — |
+| [499 翻转单词顺序](#499-翻转单词顺序) | 第 499 名 · 5 次 | [力扣 LCR 181](https://leetcode.cn/problems/fan-zhuan-dan-ci-shun-xu-lcof/) | [关联题](https://programmercarl.com/algo/string/0151-reverse-words-in-a-string.html) |
+| [500 左叶子之和](#500-左叶子之和) | 第 500 名 · 5 次 | [力扣 404](https://leetcode.cn/problems/sum-of-left-leaves/) | [题解](https://programmercarl.com/algo/binary-tree/0404-sum-of-left-leaves.html) |
+| [501 分发饼干](#501-分发饼干) | 第 519 名 · 4 次 | [力扣 455](https://leetcode.cn/problems/assign-cookies/) | [题解](https://programmercarl.com/algo/greedy/0455-assign-cookies.html) |
+| [502 使用最小花费爬楼梯](#502-使用最小花费爬楼梯) | 第 530 名 · 4 次 | [力扣 746](https://leetcode.cn/problems/min-cost-climbing-stairs/) | [题解](https://programmercarl.com/algo/dynamic-programming/0746-min-cost-climbing-stairs.html) |
+| [503 下一个更大元素](#503-下一个更大元素) | 第 593 名 · 3 次 | [力扣练习 496](https://leetcode.cn/problems/next-greater-element-i/) | [题解](https://programmercarl.com/algo/monotonic-stack/0496-next-greater-element-i.html) |
+| [504 并查集](#504-并查集) | 第 1100 名 · 1 次 | [力扣练习 547](https://leetcode.cn/problems/number-of-provinces/) | [专题](https://programmercarl.com/algo/graph/union-find-basics.html) |
+| [505 定长滑动窗口 · 子数组最大平均数](#505-定长滑动窗口--子数组最大平均数) | 第 1136 名 · 1 次 | [力扣练习 643](https://leetcode.cn/problems/maximum-average-subarray-i/) | — |
+| [506 树状数组 · 单点赋值与区间和](#506-树状数组--单点赋值与区间和) | 第 1151 名 · 1 次 | [力扣练习 307](https://leetcode.cn/problems/range-sum-query-mutable/) | — |
+| [507 线段树 · 单点赋值与区间和](#507-线段树--单点赋值与区间和) | 第 1151 名 · 1 次 | [力扣练习 307](https://leetcode.cn/problems/range-sum-query-mutable/) | — |
+| [508 顺序查找](#508-顺序查找) | 关联「二分查找」 · 153 次 | [力扣练习 704](https://leetcode.cn/problems/binary-search/) | — |
+| [509 upperBound · 右边界](#509-upperbound--右边界) | 关联「在排序数组中查找元素的第一个和最后一个位置」 · 104 次 | [力扣练习 34](https://leetcode.cn/problems/find-first-and-last-position-of-element-in-sorted-array/) | [关联题](https://programmercarl.com/algo/other/0034-find-first-and-last-position-of-element-in-sorted-array.html) |
+| [510 普通栈操作](#510-普通栈操作) | 关联「用队列实现栈」 · 36 次 | [力扣练习 225](https://leetcode.cn/problems/implement-stack-using-queues/) | [专题](https://programmercarl.com/algo/stack-queue/stack-and-queue-basics.html) |
+| [511 普通队列操作](#511-普通队列操作) | 关联「设计循环队列」 · 18 次 | [力扣练习 622](https://leetcode.cn/problems/design-circular-queue/) | [专题](https://programmercarl.com/algo/stack-queue/stack-and-queue-basics.html) |
+| [512 哈希表与冲突链](#512-哈希表与冲突链) | 关联「设计哈希映射」 · 15 次 | [力扣练习 706](https://leetcode.cn/problems/design-hashmap/) | [专题](https://programmercarl.com/algo/hash-table/hash-table-basics.html#%E6%8B%89%E9%93%BE%E6%B3%95) |
+| [513 冒泡排序](#513-冒泡排序) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
+| [514 大根堆与小根堆](#514-大根堆与小根堆) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
+| [515 插入排序](#515-插入排序) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
+| [516 选择排序](#516-选择排序) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
+| [517 递归求阶乘](#517-递归求阶乘) | 关联「阶乘后的零」 · 13 次 | [力扣练习 172](https://leetcode.cn/problems/factorial-trailing-zeroes/) | — |
+| [518 lowerBound · 左边界](#518-lowerbound--左边界) | 关联「搜索插入位置」 · 8 次 | [力扣练习 35](https://leetcode.cn/problems/search-insert-position/) | [关联题](https://programmercarl.com/algo/other/0035-search-insert-position.html) |
+| [519 差分数组](#519-差分数组) | 关联「航班预订统计」 · 7 次 | [力扣练习 1109](https://leetcode.cn/problems/corporate-flight-bookings/) | — |
+| [520 数组插入与删除](#520-数组插入与删除) | 关联「移除元素」 · 5 次 | [力扣练习 27](https://leetcode.cn/problems/remove-element/) | [专题](https://programmercarl.com/algo/array/array-basics.html) |
+| [521 前缀和](#521-前缀和) | 关联「区域和检索 - 数组不可变」 · 5 次 | [力扣练习 303](https://leetcode.cn/problems/range-sum-query-immutable/) | [专题](https://programmercarl.com/algo/array/kamacoder-0058-range-sum.html) |
+| [522 Dijkstra 最短路径](#522-dijkstra-最短路径) | 关联「网络延迟时间」 · 4 次 | [力扣练习 743](https://leetcode.cn/problems/network-delay-time/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0047-meeting-dijkstra-heap.html) |
+| [523 二叉搜索树 · 插入、查找与删除](#523-二叉搜索树--插入查找与删除) | 关联「二叉搜索树中的搜索」 · 4 次 | [力扣练习 700](https://leetcode.cn/problems/search-in-a-binary-search-tree/) | [专题](https://programmercarl.com/algo/binary-tree/binary-tree-basics.html#%E4%BA%8C%E5%8F%89%E6%90%9C%E7%B4%A2%E6%A0%91) |
+| [524 0-1 背包](#524-0-1-背包) | 关联「一和零」 · 3 次 | [力扣练习 474](https://leetcode.cn/problems/ones-and-zeroes/) | [专题](https://programmercarl.com/algo/dynamic-programming/zero-one-knapsack-basics-part-1.html) |
+| [525 完全背包](#525-完全背包) | 关联「组合总和 Ⅳ」 · 3 次 | [力扣练习 377](https://leetcode.cn/problems/combination-sum-iv/) | [专题](https://programmercarl.com/algo/other/complete-knapsack-one-dimensional.html) |
+| [526 二维前缀和](#526-二维前缀和) | 关联「二维区域和检索 - 矩阵不可变」 · 3 次 | [力扣练习 304](https://leetcode.cn/problems/range-sum-query-2d-immutable/) | — |
+| [527 Bellman-Ford 最短路径](#527-bellman-ford-最短路径) | 关联「K 站中转内最便宜的航班」 · 2 次 | [力扣练习 787](https://leetcode.cn/problems/cheapest-flights-within-k-stops/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0094-city-goods-transportation-i.html) |
+| [528 Floyd 全源最短路径](#528-floyd-全源最短路径) | 关联「阈值距离内邻居最少的城市」 · 2 次 | [力扣练习 1334](https://leetcode.cn/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0097-xiaoming-visits-park.html) |
+| [529 单链表操作](#529-单链表操作) | 关联「设计链表」 · 2 次 | [力扣练习 707](https://leetcode.cn/problems/design-linked-list/) | [专题](https://programmercarl.com/algo/linked-list/linked-list-basics.html#%E9%93%BE%E8%A1%A8%E7%9A%84%E6%93%8D%E4%BD%9C) |
+| [530 双向链表操作](#530-双向链表操作) | 关联「设计链表」 · 2 次 | [力扣练习 707](https://leetcode.cn/problems/design-linked-list/) | [专题](https://programmercarl.com/algo/linked-list/linked-list-basics.html#%E5%8F%8C%E9%93%BE%E8%A1%A8) |
+| [531 循环单链表操作](#531-循环单链表操作) | 关联「设计链表」 · 2 次 | [力扣练习 707](https://leetcode.cn/problems/design-linked-list/) | [专题](https://programmercarl.com/algo/linked-list/linked-list-basics.html#%E5%BE%AA%E7%8E%AF%E9%93%BE%E8%A1%A8) |
+| [532 红黑树基础操作 · 左倾红黑树](#532-红黑树基础操作--左倾红黑树) | 关联「存在重复元素 III」 · 2 次 | [力扣练习 220](https://leetcode.cn/problems/contains-duplicate-iii/) | — |
+| [533 AVL 树 · 高度平衡与旋转](#533-avl-树--高度平衡与旋转) | 关联「将二叉搜索树变平衡」 · 1 次 | [力扣练习 1382](https://leetcode.cn/problems/balance-a-binary-search-tree/) | [专题](https://programmercarl.com/algo/binary-tree/binary-tree-basics.html#%E5%B9%B3%E8%A1%A1%E4%BA%8C%E5%8F%89%E6%90%9C%E7%B4%A2%E6%A0%91) |
+| [534 Kruskal 最小生成树](#534-kruskal-最小生成树) | 关联「连接所有点的最小费用」 · 1 次 | [力扣练习 1584](https://leetcode.cn/problems/min-cost-to-connect-all-points/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0053-treasure-kruskal.html) |
+| [535 Prim 最小生成树](#535-prim-最小生成树) | 关联「连接所有点的最小费用」 · 1 次 | [力扣练习 1584](https://leetcode.cn/problems/min-cost-to-connect-all-points/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0053-treasure-prim.html) |
+| [536 双端队列操作](#536-双端队列操作) | 未收录 | [力扣练习 641](https://leetcode.cn/problems/design-circular-deque/) | — |
+| [537 图的广度优先搜索 BFS](#537-图的广度优先搜索-bfs) | 未收录 | [力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/) | [专题](https://programmercarl.com/algo/graph/breadth-first-search-basics.html) |
+| [538 图的深度优先搜索 DFS](#538-图的深度优先搜索-dfs) | 未收录 | [力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/) | [专题](https://programmercarl.com/algo/graph/depth-first-search-basics.html) |
+| [539 并查集路径压缩](#539-并查集路径压缩) | 未收录 | [力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/) | [专题](https://programmercarl.com/algo/graph/union-find-basics.html#%E8%B7%AF%E5%BE%84%E5%8E%8B%E7%BC%A9) |
+| [540 离散化](#540-离散化) | 未收录 | [力扣练习 1331](https://leetcode.cn/problems/rank-transform-of-an-array/) | — |
 
 ## CodeTop 前 100
 
@@ -469,7 +820,9 @@ babad 中的 bab 和 aba 正读反读都相同，长度均为 3，且没有更�
 
 ### 009 手撕快速排序
 
-**第 9 名 · 361 次**　·　[力扣 912](https://leetcode.cn/problems/sort-an-array/)　·　[返回索引](#题目索引)
+**第 9 名 · 361 次 · 补充题4**　·　[力扣 912](https://leetcode.cn/problems/sort-an-array/)　·　[返回索引](#题目索引)
+
+补充题4。力扣链接用于相关练习，输入和任务可能与本题不同。
 
 给定一个整数数组，将其中的元素按从小到大的顺序重新排列并返回结果。排列后相邻两项中，前一项应小于或等于后一项，每个数的出现次数保持不变。
 
@@ -2665,9 +3018,39 @@ true
 
 链表 1 → 2 → 2 → 1 两端都是 1，中间两个节点都是 2。倒过来读仍为 1、2、2、1，返回 true。
 
-### 077 和为 K 的子数组
+### 077 最大数
 
-**第 77 名 · 85 次**　·　[力扣 560](https://leetcode.cn/problems/subarray-sum-equals-k/)　·　[返回索引](#题目索引)
+**第 77 名 · 86 次**　·　[力扣 179](https://leetcode.cn/problems/largest-number/)　·　[返回索引](#题目索引)
+
+给定一组非负整数，把每个整数的十进制写法看作不可拆分的整体，重新排列并依次拼接，得到尽可能大的十进制数。每一项都必须使用一次。由于结果可能很长，请用字符串返回。
+
+#### 输入与输出
+
+一行 1 至 100 个整数，每项 0 至 1000000000，输出最大值的字符串形式。画布按当前参与排序的数字显示桶计数和落点。
+
+#### 数据范围与约定
+
+一行输入 1～100 个整数，每项在 0～1000000000 之间，允许重复。若所有项都是 0，结果只写一个 0。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 30 34 5 9
+~~~
+
+输出
+
+~~~text
+9534330
+~~~
+
+9 和 5 放在开头可得到最大的前两位。剩余三项都以 3 开头，34 排在最前面能让下一位达到 4。最后两项拼成 330 比 303 大，因此结果为 9534330。
+
+### 078 和为 K 的子数组
+
+**第 78 名 · 85 次**　·　[力扣 560](https://leetcode.cn/problems/subarray-sum-equals-k/)　·　[返回索引](#题目索引)
 
 [代码随想录 · 题解 · 和为 K 的子数组](https://programmercarl.com/hot100/0560.subarray-sum-equals-k.html)
 
@@ -2697,36 +3080,6 @@ true
 ~~~
 
 在 [1, 1, 1] 中，前两个数相加得到 2，后两个数相加也得到 2。两段虽然共享中间的 1，但起点不同，所以一共计 2 次。
-
-### 078 最大数
-
-**第 78 名 · 85 次**　·　[力扣 179](https://leetcode.cn/problems/largest-number/)　·　[返回索引](#题目索引)
-
-给定一组非负整数，把每个整数的十进制写法看作不可拆分的整体，重新排列并依次拼接，得到尽可能大的十进制数。每一项都必须使用一次。由于结果可能很长，请用字符串返回。
-
-#### 输入与输出
-
-一行 1 至 100 个整数，每项 0 至 1000000000，输出最大值的字符串形式。画布按当前参与排序的数字显示桶计数和落点。
-
-#### 数据范围与约定
-
-一行输入 1～100 个整数，每项在 0～1000000000 之间，允许重复。若所有项都是 0，结果只写一个 0。
-
-#### 示例 1
-
-输入
-
-~~~text
-3 30 34 5 9
-~~~
-
-输出
-
-~~~text
-9534330
-~~~
-
-9 和 5 放在开头可得到最大的前两位。剩余三项都以 3 开头，34 排在最前面能让下一位达到 4。最后两项拼成 330 比 303 大，因此结果为 9534330。
 
 ### 079 最长公共前缀
 
@@ -3430,7 +3783,7 @@ true
 
 数组 [2, 2, 1, 1, 1, 2, 2] 共 7 项，2 出现了 4 次，1 只出现了 3 次。只有 2 的次数超过总数的一半，返回 2。
 
-## 更多上榜题
+## CodeTop 第 101 至 300 名
 
 ### 101 每日温度
 
@@ -3464,11 +3817,11 @@ true
 
 第 3 天为 75，直到第 7 天的 76 才更暖，需等 4 天。第 4 天的 71 只需等 2 天。最后两天都等不到更高温，结果为 [1, 1, 4, 2, 1, 1, 0, 0]。
 
-### 102 堆排序
+### 102 手撕堆排序
 
-**第 102 名 · 64 次**　·　[力扣 912](https://leetcode.cn/problems/sort-an-array/)　·　[返回索引](#题目索引)
+**第 102 名 · 64 次 · 补充题6**　·　[力扣 912](https://leetcode.cn/problems/sort-an-array/)　·　[返回索引](#题目索引)
 
-榜单题名为「手撕堆排序」（补充题6）。
+补充题6。力扣链接用于相关练习，输入和任务可能与本题不同。
 
 给定一个整数数组，使用堆排序将其排成非递减顺序。结果中任意两个相邻元素都应满足前者小于或等于后者，每个数出现的次数与输入相同。返回排好序的数组。
 
@@ -3496,7 +3849,37 @@ true
 
 输入中的 1、2、3 都小于 5，7、8 都大于 5。保留两个 5 并按从小到大的顺序排列，得到 [1, 2, 3, 5, 5, 7, 8]。
 
-### 103 单词搜索
+### 103 验证IP地址
+
+**第 103 名 · 62 次**　·　[力扣 468](https://leetcode.cn/problems/validate-ip-address/)　·　[返回索引](#题目索引)
+
+判断给定的地址文本属于 IPv4、IPv6 还是两者都不符合。IPv4 要求四段十进制数，每段在 0 到 255 之间且不能有多余的前导零。IPv6 要求八段一至四位的十六进制数，不接受压缩写法。
+
+#### 输入与输出
+
+输入一行地址，输出 IPv4、IPv6 或 Neither。允许测试空段、混合分隔符和非法字符。
+
+#### 数据范围与约定
+
+输入至多 64 个可打印 ASCII 字符。英文十六进制字母可大写或小写。不省略任何一段。
+
+#### 示例 1
+
+输入
+
+~~~text
+172.16.254.1
+~~~
+
+输出
+
+~~~text
+IPv4
+~~~
+
+四个十进制段分别是 172、16、254、1，均在允许范围内，也没有多余的前导零。
+
+### 104 单词搜索
 
 **第 104 名 · 61 次**　·　[力扣 79](https://leetcode.cn/problems/word-search/)　·　[返回索引](#题目索引)
 
@@ -3529,7 +3912,37 @@ true
 
 从左上角的 A 向右经过 B、C，再向下经过第 2 行的 C 和第 3 行的 E，最后向左到 D。沿途读出 ABCCED，每个格子只用一次，所以返回 true。
 
-### 104 盛最多水的容器
+### 105 二叉树的序列化与反序列化
+
+**第 105 名 · 60 次**　·　[力扣 297](https://leetcode.cn/problems/serialize-and-deserialize-binary-tree/)　·　[返回索引](#题目索引)
+
+把一棵整数二叉树编码成文本，再仅根据这份文本重建一棵新树。重建结果要保留每个节点的值以及左右孩子的位置，允许有相同的节点值。
+
+#### 输入与输出
+
+输入紧凑层序，空孩子写 null，空树用 []。输出重建树的层序，省略末尾连续的 null。编码内容可在画布中查看。
+
+#### 数据范围与约定
+
+层序最多 63 个位置，非空节点使用 32 位整数。内部编码用逗号分隔并以 # 表示一个空指针。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 null null 4 5
+~~~
+
+输出
+
+~~~text
+[1, 2, 3, null, null, 4, 5]
+~~~
+
+节点 2 没有孩子，节点 3 拥有 4 和 5 两个孩子。保存空位才能在读回时把它们接到正确的父节点。
+
+### 106 盛最多水的容器
 
 **第 106 名 · 59 次**　·　[力扣 11](https://leetcode.cn/problems/container-with-most-water/)　·　[返回索引](#题目索引)
 
@@ -3561,7 +3974,7 @@ true
 
 下标 1 和 8 的板高分别为 8 和 7，相距 7，截面积为 7×7 = 49。宽度至多为 6 时面积最多为 6×8 = 48。其他宽度达到 7 的组合都含高度为 1 的首板。
 
-### 105 寻找旋转排序数组中的最小值
+### 107 寻找旋转排序数组中的最小值
 
 **第 107 名 · 59 次**　·　[力扣 153](https://leetcode.cn/problems/find-minimum-in-rotated-sorted-array/)　·　[返回索引](#题目索引)
 
@@ -3593,13 +4006,11 @@ true
 
 [4, 5, 6, 7, 0, 1, 2] 可以由 [0, 1, 2, 4, 5, 6, 7] 将从 4 起的部分移到开头得到。最小的数仍然是 0，位于下标 4。
 
-### 106 随机链表的复制
+### 108 复制带随机指针的链表
 
 **第 108 名 · 59 次**　·　[力扣 138](https://leetcode.cn/problems/copy-list-with-random-pointer/)　·　[返回索引](#题目索引)
 
 [代码随想录 · 题解 · 随机链表的复制](https://programmercarl.com/hot100/0138.copy-list-with-random-pointer.html)
-
-榜单题名为「复制带随机指针的链表」（138）。
 
 给定一条带有 next 和 random 两种指针的链表。next 按给定顺序连接节点，random 可指向表中任意节点或为空。请创建一份深拷贝，保留所有节点值及指针关系，副本中的指针只能指向副本节点或为空。按 next 顺序输出副本各节点的 [值, random 目标下标]。
 
@@ -3628,7 +4039,37 @@ true
 
 副本保留 7、13、11、10、1 的顺序。7 的 random 为空，13 和 1 都指向下标 0 的 7，11 指向下标 4 的 1，10 指向下标 2 的 11。目标下标依次为 [-1, 0, 4, 2, 0]。
 
-### 107 全排列 II
+### 109 基本计算器
+
+**第 109 名 · 58 次**　·　[力扣 224](https://leetcode.cn/problems/basic-calculator/)　·　[返回索引](#题目索引)
+
+计算含加号、减号、圆括号和十进制整数的合法表达式。允许空格和一元负号，不调用语言自带的表达式求值函数。
+
+#### 输入与输出
+
+输入一行算式，输出一个整数。允许括号嵌套，例如 -(2 - 5)。
+
+#### 数据范围与约定
+
+算式长度不超过 100，每个非负数字块不超过七位。可包含一元负号，输入必须符合题目语法。
+
+#### 示例 1
+
+输入
+
+~~~text
+1-(2-3)+4
+~~~
+
+输出
+
+~~~text
+6
+~~~
+
+括号中 2−3 得到 −1，外层的减号作用在整个括号上，因此结果为 1−(−1)+4，即 6。
+
+### 110 全排列 II
 
 **第 110 名 · 58 次**　·　[力扣 47](https://leetcode.cn/problems/permutations-ii/)　·　[返回索引](#题目索引)
 
@@ -3660,7 +4101,38 @@ true
 
 两个 1 无法通过交换产生不同序列。把唯一的 2 放在末位、中间或首位，依次得到 [1, 1, 2]、[1, 2, 1] 和 [2, 1, 1]。
 
-### 108 跳跃游戏
+### 111 LFU缓存
+
+**第 111 名 · 58 次**　·　[力扣 460](https://leetcode.cn/problems/lfu-cache/)　·　[返回索引](#题目索引)
+
+实现固定容量的 LFU 缓存。读取已存在的键或更新它的值都会增加一次使用次数。新键初始次数为一。空间不足时，先淘汰频次最低的键，并列时淘汰其中最久未访问的键。
+
+#### 输入与输出
+
+首行容量，次行操作矩阵。1 k v 表示写入，0 k 0 表示读取，操作间用英文分号。输出所有读取的结果，未命中记 −1。
+
+#### 数据范围与约定
+
+容量为 0 到 12，最多 40 次操作，键值取非负 32 位整数。空操作表用 [] 表示。
+
+#### 示例 1
+
+输入
+
+~~~text
+2
+1 1 10;1 2 20;0 1 0;1 3 30;0 2 0;0 3 0
+~~~
+
+输出
+
+~~~text
+[10, -1, 30]
+~~~
+
+前两个键频次均为一。读取键 1 后它升到两次，写入键 3 时淘汰键 2。因此接下来读不到 2，读 3 得到 30。
+
+### 112 跳跃游戏
 
 **第 112 名 · 57 次**　·　[力扣 55](https://leetcode.cn/problems/jump-game/)　·　[返回索引](#题目索引)
 
@@ -3692,7 +4164,38 @@ true
 
 从下标 0 向右跳 1 格到下标 1，这里的数为 3，恰好能再跳 3 格到下标 4。存在到达末尾的路线，所以返回 true。
 
-### 109 买卖股票的最佳时机 III
+### 113 树的子结构
+
+**第 113 名 · 56 次**　·　[力扣 LCR 143](https://leetcode.cn/problems/shu-de-zi-jie-gou-lcof/)　·　[返回索引](#题目索引)
+
+给定两棵二叉树，判断能否从第一棵树的某个节点开始，按第二棵树的左右孩子关系找到所有对应节点。值必须相同，第一棵树可以有多余分支。约定空树不是任何树的子结构。
+
+#### 输入与输出
+
+输入两行紧凑层序，分别是原树和模式树。null 表示空孩子，[] 表示空树。输出 true 或 false。
+
+#### 数据范围与约定
+
+每棵树最多输入 63 个位置，允许同一数值在树中重复出现。必须按父子方向逐层匹配。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 4 5 1 2
+4 1
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+原树中的节点 4 有左孩子 1，已覆盖模式的全部节点。原树中额外存在的右孩子 2 不影响匹配。
+
+### 114 买卖股票的最佳时机 III
 
 **第 114 名 · 56 次**　·　[力扣 123](https://leetcode.cn/problems/best-time-to-buy-and-sell-stock-iii/)　·　[返回索引](#题目索引)
 
@@ -3724,7 +4227,134 @@ true
 
 第 4 天以 0 买入，第 6 天以 3 卖出，赚 3。第 7 天再以 1 买入，第 8 天以 4 卖出，又赚 3。两笔合计最多赚 6。
 
-### 110 只出现一次的数字
+### 115 移掉K位数字
+
+**第 115 名 · 55 次**　·　[力扣 402](https://leetcode.cn/problems/remove-k-digits/)　·　[返回索引](#题目索引)
+
+从非负十进制整数的字符串中删掉恰好 k 位，保留其他数字的先后顺序。让剩下的数尽可能小，去掉多余前导零。如果没有剩余数字或剩下的全是零，返回 0。
+
+#### 输入与输出
+
+第一行数字串，第二行删除位数。输出不含多余前导零的最小数字串。
+
+#### 数据范围与约定
+
+数字串含 1 至 64 个十进制数字，0 ≤ k ≤ 长度。空结果统一输出一个字符 0。
+
+#### 示例 1
+
+输入
+
+~~~text
+1432219
+3
+~~~
+
+输出
+
+~~~text
+1219
+~~~
+
+从 1432219 中删去 4、3 和一个 2，留下 1219。这比保留较大的高位、只删除末尾三位更小。
+
+### 116 最接近的三数之和
+
+**第 116 名 · 55 次**　·　[力扣 16](https://leetcode.cn/problems/3sum-closest/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 三数之和](https://programmercarl.com/algo/hash-table/0015-3sum.html)
+
+给定整数数组与目标值，从不同下标取三个数，使三数之和与目标的距离最小。输出这个和。距离相同时，本课选择数值较小的和。
+
+#### 输入与输出
+
+第一行输入至少三个整数，第二行给目标值。输出最接近目标的三数之和。
+
+#### 数据范围与约定
+
+3 至 18 项，每项绝对值不超过 10000，目标绝对值不超过 100000。允许重复值，不能重复使用下标。
+
+#### 示例 1
+
+输入
+
+~~~text
+-1 2 1 -4
+1
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+−1、2、1 的和是 2，距离目标 1 只有 1。其余三个组合的距离都更大。
+
+### 117 组合总和 II
+
+**第 117 名 · 55 次**　·　[力扣 40](https://leetcode.cn/problems/combination-sum-ii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 组合总和 II](https://programmercarl.com/algo/backtracking/0040-combination-sum-ii.html)
+
+从一组可能有重复值的正整数中挑选若干项，使它们的和恰好为目标。每个输入位置最多选一次，按数值组成去重，组合内部从小到大排列。
+
+#### 输入与输出
+
+第一行输入候选数组，第二行输入目标和。按字典序输出不重复的组合列表。
+
+#### 数据范围与约定
+
+至多 10 个候选值，取值 1 到 100，目标为 0 到 100。目标为零时只有空组合。
+
+#### 示例 1
+
+输入
+
+~~~text
+10 1 2 7 6 1 5
+8
+~~~
+
+输出
+
+~~~text
+[[1, 1, 6], [1, 2, 5], [1, 7], [2, 6]]
+~~~
+
+目标为 8，可以选择 1、1、6，也能选择 1、2、5 或 1、7 或 2、6。两个不同位置上的 1 可以同时使用。
+
+### 118 数组中的逆序对
+
+**第 118 名 · 54 次**　·　[力扣 LCR 170](https://leetcode.cn/problems/shu-zu-zhong-de-ni-xu-dui-lcof/)　·　[返回索引](#题目索引)
+
+统计数组中满足前一个下标更小、该处数值却严格更大的下标对数。相等的数字不构成逆序对。
+
+#### 输入与输出
+
+输入一行整数，输出所有逆序对的数量。允许空数组和重复值。
+
+#### 数据范围与约定
+
+0 至 64 个整数，绝对值不超过一百万。逆序关系依据原始位置，重复值按不同位置计数。
+
+#### 示例 1
+
+输入
+
+~~~text
+7 5 6 4
+~~~
+
+输出
+
+~~~text
+5
+~~~
+
+7 大于后面的 5、6、4，5 大于 4，6 也大于 4，因此共有五个逆序对。
+
+### 119 只出现一次的数字
 
 **第 119 名 · 53 次**　·　[力扣 136](https://leetcode.cn/problems/single-number/)　·　[返回索引](#题目索引)
 
@@ -3756,11 +4386,42 @@ true
 
 在 [4, 1, 2, 1, 2] 中，1 和 2 各出现两次，只有 4 没有第二次出现，所以返回 4。
 
-### 111 归并排序
+### 120 旋转链表
 
-**第 121 名 · 50 次**　·　[力扣 912](https://leetcode.cn/problems/sort-an-array/)　·　[返回索引](#题目索引)
+**第 120 名 · 51 次**　·　[力扣 61](https://leetcode.cn/problems/rotate-list/)　·　[返回索引](#题目索引)
 
-榜单题名为「手撕归并排序」（补充题5）。
+给定一条单链表，把末尾节点移动到开头，重复执行共 k 次。返回旋转后的链表，要求保留节点之间的相对顺序。
+
+#### 输入与输出
+
+第一行链表节点值，第二行非负整数 k。输出旋转后从新头到尾的节点值。
+
+#### 数据范围与约定
+
+不超过 100 个节点，允许空链。k 在非负 32 位整数范围内，超过长度时允许绕多圈。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5
+2
+~~~
+
+输出
+
+~~~text
+[4, 5, 1, 2, 3]
+~~~
+
+长度为 5，右移两位时末尾的 4、5 来到原头之前，原来的 3 变为新尾。
+
+### 121 手撕归并排序
+
+**第 121 名 · 50 次 · 补充题5**　·　[力扣 912](https://leetcode.cn/problems/sort-an-array/)　·　[返回索引](#题目索引)
+
+补充题5。力扣链接用于相关练习，输入和任务可能与本题不同。
 
 给定一组整数，使用归并排序得到非递减排列。结果应包含全部输入元素，且值相等的元素要保持它们在原序列中的先后关系。返回排好序的数组。
 
@@ -3788,13 +4449,11 @@ true
 
 对 [7, 2, 5, 1, 8, 3, 5] 排序后，小于 5 的三个数依次为 1、2、3，两个 5 按原顺序紧随其后，最后是 7、8，结果为 [1, 2, 3, 5, 5, 7, 8]。
 
-### 112 搜索二维矩阵 · 左闭右开二分
+### 122 搜索二维矩阵
 
 **第 122 名 · 49 次**　·　[力扣 74](https://leetcode.cn/problems/search-a-2d-matrix/)　·　[返回索引](#题目索引)
 
 [代码随想录 · 题解 · 搜索二维矩阵](https://programmercarl.com/hot100/0074.search-a-2d-matrix.html)
-
-榜单题名为「搜索二维矩阵」（74）。
 
 给定一个矩形整数矩阵和一个目标值。每行中的数从左到右按非递减顺序排列，下一行第一个数严格大于上一行最后一个数。判断矩阵中是否存在等于目标值的元素，存在返回 true，否则返回 false。
 
@@ -3823,13 +4482,41 @@ true
 
 第一行是 [1, 3, 5, 7]，其中第 2 个元素与目标 3 相等，所以返回 true。
 
-### 113 颜色分类 · 荷兰国旗
+### 123 矩阵中的最长递增路径
+
+**第 123 名 · 49 次**　·　[力扣 329](https://leetcode.cn/problems/longest-increasing-path-in-a-matrix/)　·　[返回索引](#题目索引)
+
+给定一个整数矩阵。每一步只能在上、下、左、右四个相邻位置中选一个数值更大的格子，不能走出边界。可从任意格出发，求最多能经过多少个格子。
+
+#### 输入与输出
+
+输入一行矩阵，每行用分号隔开，行内数字用空格隔开。输出最大路径长度。
+
+#### 数据范围与约定
+
+矩阵行列均为 1 到 7，格值在 −1000 至 1000 之间。相等的相邻格不能连成一步。
+
+#### 示例 1
+
+输入
+
+~~~text
+9 9 4;6 6 8;2 1 1
+~~~
+
+输出
+
+~~~text
+4
+~~~
+
+从左下角右侧的 1 向左走到 2，再向上经 6 到 9。经过了四格，没有更长的严格递增路径。
+
+### 124 颜色分类
 
 **第 124 名 · 49 次**　·　[力扣 75](https://leetcode.cn/problems/sort-colors/)　·　[返回索引](#题目索引)
 
 [代码随想录 · 题解 · 颜色分类](https://programmercarl.com/hot100/0075.sort-colors.html)
-
-榜单题名为「颜色分类」（75）。
 
 给定一排用整数表示的物品，0、1、2 分别代表红、白、蓝。原地调整它们的位置，让同种颜色的物品排在一起，所有红色在最前，白色居中，蓝色在最后。保持每种颜色的数量不变，输出调整后的数组。
 
@@ -3857,7 +4544,71 @@ true
 
 [2, 0, 2, 1, 1, 0] 中红、白、蓝各有两个。按颜色顺序放好，结果为 [0, 0, 1, 1, 2, 2]。
 
-### 114 零钱兑换 II
+### 125 用两个栈实现队列
+
+**第 125 名 · 48 次**　·　[力扣 LCR 125](https://leetcode.cn/problems/yong-liang-ge-zhan-shi-xian-dui-lie-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 用栈实现队列](https://programmercarl.com/algo/stack-queue/0232-implement-queue-using-stacks.html)
+
+只使用两个栈的标准操作实现一个初始为空的先进先出队列。push x 将整数 x 加入队尾，pop 删除并返回队首，peek 只读取队首，empty 在队列为空时返回 true，否则返回 false。按执行顺序收集并返回除 push 外的所有操作结果。
+
+#### 输入与输出
+
+用空格分隔操作，push 后带一个整数，pop 出队，peek 读队首，empty 判空。最多 64 个词元，[] 表示无操作。输出按顺序收集的查询和出队结果。
+
+#### 数据范围与约定
+
+一行用空格分隔指令和参数，指令名与整数参数各算一项，合计最多 64 项。x 是 32 位有符号整数，只有非空时才能执行 pop 或 peek。无操作写 []，没有产生返回值时输出 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+push 1 push 2 peek push 3 pop peek empty pop pop empty
+~~~
+
+输出
+
+~~~text
+[1, 1, 2, false, 2, 3, true]
+~~~
+
+1 和 2 入队后先读到 1，再加入 3，首次出队的仍是 1。此时队首是 2，队列非空。依次取出 2 和 3 后队列变空，结果为 [1, 1, 2, false, 2, 3, true]。
+
+### 126 数组中重复的数据
+
+**第 126 名 · 48 次**　·　[力扣 442](https://leetcode.cn/problems/find-all-duplicates-in-an-array/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 缺失的第一个正数](https://programmercarl.com/hot100/0041.first-missing-positive.html)
+
+有 n 个整数，取值均在 1 到 n 之间，每个数出现一次、两次或没有出现。请找出所有出现两次的数，按第二次遇见的先后顺序列出。
+
+#### 输入与输出
+
+输入一行数组，输出重复值列表。若不存在重复值，结果为空列表。
+
+#### 数据范围与约定
+
+数组长度不超过 64，每项在 1 至 n 范围内，每个值至多出现两次。允许临时修改输入。
+
+#### 示例 1
+
+输入
+
+~~~text
+4 3 2 7 8 2 3 1
+~~~
+
+输出
+
+~~~text
+[2, 3]
+~~~
+
+读到末尾的第二个 2 和第二个 3 时，它们对应的标记均已生效，所以依次输出 2、3。
+
+### 127 零钱兑换 II
 
 **第 127 名 · 48 次**　·　[力扣 518](https://leetcode.cn/problems/coin-change-ii/)　·　[返回索引](#题目索引)
 
@@ -3890,7 +4641,106 @@ true
 
 用面额 1、2、5 凑出 5，可以用 5、2+2+1、2+1+1+1 或 1+1+1+1+1。调换硬币顺序不会增加组合，因此共 4 种。
 
-### 115 前 K 个高频元素
+### 128 对角线遍历
+
+**第 128 名 · 48 次**　·　[力扣 498](https://leetcode.cn/problems/diagonal-traverse/)　·　[返回索引](#题目索引)
+
+从矩阵左上角出发，按斜线依次访问所有格子。先沿右上方向走一条斜线，再沿左下方向走下一条，如此交替。输出经过的数值。
+
+#### 输入与输出
+
+输入一行矩阵，分号分行，行内用空格分隔。输出斜向遍历所得的一维数组。
+
+#### 数据范围与约定
+
+行数和列数各为 1 到 8，每项为 −1000 至 1000 的整数。矩阵不必是正方形。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3;4 5 6;7 8 9
+~~~
+
+输出
+
+~~~text
+[1, 2, 4, 7, 5, 3, 6, 8, 9]
+~~~
+
+第一条斜线只有 1，第二条向左下经过 2、4，第三条向右上经过 7、5、3，然后是 6、8 和 9。
+
+### 129 排序奇升偶降链表
+
+**第 129 名 · 47 次 · 补充题1**　·　[力扣练习 148](https://leetcode.cn/problems/sort-list/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 排序链表](https://programmercarl.com/hot100/0148.sort-list.html)
+
+补充题1。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+从 1 开始为单链表编号，所有奇数位置的值按非递减排列，偶数位置的值按非递增排列。请重新连接节点，使整条链表按非递减顺序排列。
+
+#### 输入与输出
+
+输入一行节点值，首项位于奇数位置。输出排序后的链表，允许重复值和空链。
+
+#### 数据范围与约定
+
+最多 100 个节点。第 1、3、5… 项非递减，第 2、4、6… 项非递增。按位置分组，与节点值的奇偶性无关。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 8 3 6 5 4 7 2
+~~~
+
+输出
+
+~~~text
+[1, 2, 3, 4, 5, 6, 7, 8]
+~~~
+
+奇数位给出 1、3、5、7，偶数位给出 8、6、4、2。把后者翻转，两条递增链即可合并成 1 到 8。
+
+### 130 检测循环依赖
+
+**第 130 名 · 47 次 · 补充题23**　·　[力扣练习 207](https://leetcode.cn/problems/course-schedule/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 课程表](https://programmercarl.com/algo/other/0207-course-schedule.html)
+
+补充题23。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+若任务 a 必须先完成才能执行 b，就有一条 a 指向 b 的有向边。已知任务数量和全部依赖关系，判断其中有没有循环依赖，存在则返回真。
+
+#### 输入与输出
+
+第一行是任务数 n，第二行是边 a b，边之间用分号分隔，空边集输入 []。编号从 0 到 n−1。
+
+#### 数据范围与约定
+
+1 到 30 项任务，不超过 64 条边。允许自依赖、重复边、孤立任务和多个互不连通的分量。
+
+#### 示例 1
+
+输入
+
+~~~text
+4
+0 1;1 2;2 0;1 3
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+任务 1 依赖 0，2 依赖 1，而 0 又依赖 2。即使任务 3 不参与这个环，也应报告存在循环依赖。
+
+### 131 前 K 个高频元素
 
 **第 131 名 · 47 次**　·　[力扣 347](https://leetcode.cn/problems/top-k-frequent-elements/)　·　[返回索引](#题目索引)
 
@@ -3923,7 +4773,7 @@ true
 
 1 出现 3 次，2 出现 2 次，3 只出现 1 次。要求取前两个高频值，所以依次返回 [1, 2]。
 
-### 116 二叉树展开为链表
+### 132 二叉树展开为链表
 
 **第 132 名 · 47 次**　·　[力扣 114](https://leetcode.cn/problems/flatten-binary-tree-to-linked-list/)　·　[返回索引](#题目索引)
 
@@ -3955,11 +4805,9 @@ true
 
 根为 1，左子树按前序依次是 2、3、4，右子树是 5、6。展开后从 1 沿 right 读到 [1, 2, 3, 4, 5, 6]。
 
-### 117 有序数组去重
+### 133 删除排序数组中的重复项
 
 **第 133 名 · 47 次**　·　[力扣 26](https://leetcode.cn/problems/remove-duplicates-from-sorted-array/)　·　[返回索引](#题目索引)
-
-榜单题名为「删除排序数组中的重复项」（26）。
 
 给定已按非递减顺序排列的整数数组，在原数组中去除重复值，使每个不同的数只保留一次且相对顺序不变。函数返回有效长度 k，前 k 项存放去重结果，后面的内容不限。本课输出去重后前 k 项的值。
 
@@ -3987,13 +4835,196 @@ true
 
 输入中 0 出现两次，1 出现三次，2 和 3 各出现两次，4 出现一次。每个值留下一个，k 为 5，有效部分是 [0, 1, 2, 3, 4]。
 
-### 118 Trie 前缀树
+### 134 二叉搜索树与双向链表
+
+**第 134 名 · 47 次**　·　[力扣 LCR 155](https://leetcode.cn/problems/er-cha-sou-suo-shu-yu-shuang-xiang-lian-biao-lcof/)　·　[返回索引](#题目索引)
+
+把严格二叉搜索树原地改造成按值递增的循环双向链表。用 left 指向前驱、right 指向后继，首尾互连，返回最小值所在的原节点。
+
+#### 输入与输出
+
+输入一行层序节点，空位置写 null。输出从最小节点向右走一圈得到的值，并校验反向连接。
+
+#### 数据范围与约定
+
+层序输入最多 63 个位置，空树写 []。键为不重复的 32 位整数。单节点的前驱和后继都指向自身。
+
+#### 示例 1
+
+输入
+
+~~~text
+4 2 5 1 3
+~~~
+
+输出
+
+~~~text
+[1, 2, 3, 4, 5]
+~~~
+
+中序访问顺序为 1、2、3、4、5。在相邻节点之间建立双向连接后，还需把 5 和 1 首尾相接。
+
+### 135 二叉树的完全性检验
+
+**第 135 名 · 47 次**　·　[力扣 958](https://leetcode.cn/problems/check-completeness-of-a-binary-tree/)　·　[返回索引](#题目索引)
+
+判断给定二叉树是否完全。除最后一层外每一层都应填满，最后一层的节点必须从左向右紧密排列，中间不能有空位。
+
+#### 输入与输出
+
+输入一行按层序排列的节点，缺失节点写 null。输出 true 或 false。
+
+#### 数据范围与约定
+
+层序输入最多 63 个位置。空树视为完全二叉树，尾部连续的空位可以省略。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5 6
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+最后一层在左侧依次排着 4、5、6，只有最右一个位置为空，因此是完全二叉树。
+
+### 136 分发糖果
+
+**第 136 名 · 45 次**　·　[力扣 135](https://leetcode.cn/problems/candy/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 分发糖果](https://programmercarl.com/algo/greedy/0135-candy.html)
+
+孩子们排成一行，每人至少分一颗糖果。若某个孩子的评分高于相邻的孩子，分到的糖果也必须更多。求满足全部相邻限制所需的最少糖果总数。
+
+#### 输入与输出
+
+输入一行整数评分，输出最少的糖果总数。相同评分之间没有大小要求。
+
+#### 数据范围与约定
+
+最多 64 个评分，每项为 0 至 10000 的整数。空队列不需要糖果，连续等分可以各得一颗。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 0 2
+~~~
+
+输出
+
+~~~text
+5
+~~~
+
+给评分 1、0、2 分别分配 2、1、2 颗糖。中间的孩子至少要一颗，左右必须各比他多一颗。
+
+### 137 整数反转
+
+**第 137 名 · 45 次**　·　[力扣 7](https://leetcode.cn/problems/reverse-integer/)　·　[返回索引](#题目索引)
+
+给出一个有符号 32 位整数，在保留正负号的同时反转其十进制数字，去除反转后的前导零。若反转结果超出有符号 32 位整数范围则返回 0。
+
+#### 输入与输出
+
+输入一个十进制整数，输出反转结果或表示溢出的 0。
+
+#### 数据范围与约定
+
+输入范围为 −2147483648 至 2147483647。正负边界不对称，最优解在乘法前完成越界判断。
+
+#### 示例 1
+
+输入
+
+~~~text
+-120
+~~~
+
+输出
+
+~~~text
+-21
+~~~
+
+−120 的个位是 0，反转得到的数字依次为 0、2、1，去除前导零并带回负号，得到 −21。
+
+### 138 验证回文串
+
+**第 138 名 · 44 次**　·　[力扣 125](https://leetcode.cn/problems/valid-palindrome/)　·　[返回索引](#题目索引)
+
+忽略字符串里除英文字母和数字之外的字符，并将字母统一视作小写。判断剩余字符从左读和从右读是否完全相同。
+
+#### 输入与输出
+
+输入一行可打印 ASCII 字符，空串写 ""。若清洗后的字符串是回文则输出 true。
+
+#### 数据范围与约定
+
+输入不超过 100 个可打印 ASCII 字符。数字保留，符号略过，清洗后为空时也属于回文。
+
+#### 示例 1
+
+输入
+
+~~~text
+A man, a plan, a canal: Panama
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+去掉空格、标点并转为小写后得到 amanaplanacanalpanama，两侧字符依次相同。
+
+### 139 另一个树的子树
+
+**第 139 名 · 43 次**　·　[力扣 572](https://leetcode.cn/problems/subtree-of-another-tree/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 对称二叉树](https://programmercarl.com/algo/binary-tree/0101-symmetric-tree.html)
+
+判断非空二叉树 target 能否作为 root 的一棵完整子树。需要找到一个节点，使它及其全部后代与 target 的形状和对应值完全相同。
+
+#### 输入与输出
+
+第一行输入大树，第二行输入目标树。都按层序排列，缺失位置用 null。输出布尔值。
+
+#### 数据范围与约定
+
+每棵树最多 63 个层序位置。目标树非空，值可以重复。多出任意一个后代都会导致对应根的匹配失败。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 4 5 1 2
+4 1 2
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+以值为 4 的节点为根，左右孩子为 1、2，两棵小树下面都没有别的节点，所以可以匹配。
+
+### 140 实现 Trie (前缀树)
 
 **第 140 名 · 43 次**　·　[力扣练习 208](https://leetcode.cn/problems/implement-trie-prefix-tree/)　·　[返回索引](#题目索引)
 
 [代码随想录 · 题解 · Trie 前缀树](https://programmercarl.com/hot100/0208.implement-trie-prefix-tree.html)
-
-榜单题名为「实现 Trie (前缀树)」（208）。
 
 从空词典开始执行命令。+word 把单词 word 加入词典，?word 判断词典中是否已有这个完整单词，^word 判断是否有单词以 word 开头，单词自身也算它的前缀。按查询顺序返回 true 或 false 组成的列表。
 
@@ -4021,7 +5052,68 @@ true
 
 加入 apple 后，完整单词 apple 存在，app 尚未单独加入，但已是 apple 的前缀。再加入 app 后就能查到这个完整单词，依次得到 [true, false, true, true]。
 
-### 119 打家劫舍 II
+### 141 解码方法
+
+**第 141 名 · 43 次**　·　[力扣 91](https://leetcode.cn/problems/decode-ways/)　·　[返回索引](#题目索引)
+
+将 A 到 Z 依次编码为 1 到 26。给出一个非空数字串，求有多少种切分方式可以还原为字母序列。每段都必须是合法且没有前导零的编码。
+
+#### 输入与输出
+
+输入一行十进制数字串，输出合法解码的总数。零不能单独解码。
+
+#### 数据范围与约定
+
+数字串长度为 1 到 44，保证结果可用 32 位整数保存。10 与 20 合法，01 和 30 不合法。
+
+#### 示例 1
+
+输入
+
+~~~text
+226
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+226 可以切成 2、2、6，或者 22、6，或者 2、26，对应 BBF、VF 和 BZ，共有三种。
+
+### 142 Pow(x, n)
+
+**第 142 名 · 43 次**　·　[力扣 50](https://leetcode.cn/problems/powx-n/)　·　[返回索引](#题目索引)
+
+给定实数 x 和有符号整数 n，求 x 的 n 次幂。负指数要求先把底数替换为倒数，零指数返回乘法单位元 1。
+
+#### 输入与输出
+
+第一行输入实数 x，第二行输入整数 n。输出双精度运算得到的幂。
+
+#### 数据范围与约定
+
+底数绝对值在 0.01 到 100 之间时，指数限制为 −100 到 100。±1 接受任意 32 位指数，零只接受正指数。
+
+#### 示例 1
+
+输入
+
+~~~text
+2
+-2
+~~~
+
+输出
+
+~~~text
+0.25
+~~~
+
+2 的 −2 次幂等于 1/2 的平方，两次折半后剩余指数为零，结果为 0.25。
+
+### 143 打家劫舍 II
 
 **第 143 名 · 42 次**　·　[力扣 213](https://leetcode.cn/problems/house-robber-ii/)　·　[返回索引](#题目索引)
 
@@ -4053,13 +5145,74 @@ true
 
 三户金额依次为 2、3、2。两户金额为 2 的房屋首尾相邻，不能同时选。三户中最多只能选一户，所以取最大金额 3。
 
-### 120 后序遍历
+### 144 字典序的第K小数字
+
+**第 144 名 · 42 次**　·　[力扣 440](https://leetcode.cn/problems/k-th-smallest-in-lexicographical-order/)　·　[返回索引](#题目索引)
+
+把 1 到 n 的全部整数按十进制写法的字典序排列，求从 1 开始计数的第 k 个数字。数字不带前导零，前缀本身排在所有扩展之前。
+
+#### 输入与输出
+
+第一行是上界 n，第二行是排名 k。输出该位置上的整数。
+
+#### 数据范围与约定
+
+1 ≤ k ≤ n ≤ 10⁹。按文本字典序排名，例如 10 先于 2。中间的区间端点要用宽整数。
+
+#### 示例 1
+
+输入
+
+~~~text
+13
+2
+~~~
+
+输出
+
+~~~text
+10
+~~~
+
+1 至 13 的排列以 1、10、11、12、13、2 开始，因此第 2 个整数是 10。
+
+### 145 螺旋矩阵 II
+
+**第 145 名 · 42 次**　·　[力扣 59](https://leetcode.cn/problems/spiral-matrix-ii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 螺旋矩阵 II](https://programmercarl.com/algo/array/0059-spiral-matrix-ii.html)
+
+给定正整数 n，构造 n 行 n 列的方阵。从左上角开始先向右走，沿顺时针螺旋路线把 1 到 n² 依次填入每个位置。
+
+#### 输入与输出
+
+输入一行正整数 n，输出按行展示的完整二维方阵。
+
+#### 数据范围与约定
+
+n 为 1 至 10 的正整数。应恰好写入 n² 个数，每个格子只填写一次。
+
+#### 示例 1
+
+输入
+
+~~~text
+3
+~~~
+
+输出
+
+~~~text
+[[1, 2, 3], [8, 9, 4], [7, 6, 5]]
+~~~
+
+先沿最外圈顺时针写入 1 到 8，四条边都向中心缩进，最后把 9 写到中心格。
+
+### 146 二叉树的后序遍历
 
 **第 146 名 · 42 次**　·　[力扣 145](https://leetcode.cn/problems/binary-tree-postorder-traversal/)　·　[返回索引](#题目索引)
 
 [代码随想录 · 题解 · 二叉树的后序遍历](https://programmercarl.com/algo/binary-tree/recursive-binary-tree-traversal.html)
-
-榜单题名为「二叉树的后序遍历」（145）。
 
 给定一棵二叉树，返回它的后序遍历结果。对树中的任意节点，先按同一规则访问它的左子树，再访问右子树，最后记录节点自己的值。每个节点恰好记录一次，值相同的不同节点也要分别保留。
 
@@ -4087,7 +5240,7 @@ true
 
 先访问节点 2 的两个孩子 4、5，再记录 2。右子树先记录 6，后记录 3。最后才轮到根节点 1，结果为 [4, 5, 2, 6, 3, 1]。
 
-### 121 跳跃游戏 II
+### 147 跳跃游戏 II
 
 **第 147 名 · 40 次**　·　[力扣 45](https://leetcode.cn/problems/jump-game-ii/)　·　[返回索引](#题目索引)
 
@@ -4119,13 +5272,108 @@ true
 
 下标 0 最多跳 2 格，无法直接到下标 4。先跳 1 格到下标 1，再跳 3 格即可到达终点，所以最少需要 2 次。
 
-### 122 寻找重复数 · 快慢指针
+### 148 两数相加 II
+
+**第 148 名 · 40 次**　·　[力扣 445](https://leetcode.cn/problems/add-two-numbers-ii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 两数相加](https://programmercarl.com/hot100/0002.add-two-numbers.html)
+
+两个非空链表各表示一个非负整数，最高位在链表开头。每个节点保存一位十进制数字，请将它们相加，返回同样按高位在前排列的结果链表。
+
+#### 输入与输出
+
+分两行输入两个链表，每位数字用空格隔开。输出和的各位组成的链表。
+
+#### 数据范围与约定
+
+每个输入链表包含 1 至 100 位数字，除零本身外不含前导零。推荐解法保留输入链表不变。
+
+#### 示例 1
+
+输入
+
+~~~text
+7 2 4 3
+5 6 4
+~~~
+
+输出
+
+~~~text
+[7, 8, 0, 7]
+~~~
+
+7243 加 564 得 7807，从低位向左计算时 4 加 6 产生一个进位，最终得到 7、8、0、7。
+
+### 149 正则表达式匹配
+
+**第 149 名 · 40 次**　·　[力扣 10](https://leetcode.cn/problems/regular-expression-matching/)　·　[返回索引](#题目索引)
+
+判断模式串能否匹配整个小写字母串。模式中的点号能匹配一个任意字母，星号让紧挨在它前面的字母或点号重复零次或多次。
+
+#### 输入与输出
+
+第一行输入文本，第二行输入模式，空串用 "" 表示。输出是否完全匹配。
+
+#### 数据范围与约定
+
+文本最多 18 个小写字母，模式最多 20 位。星号不能在开头或紧跟另一个星号。匹配必须覆盖整个文本。
+
+#### 示例 1
+
+输入
+
+~~~text
+aab
+c*a*b
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+模式 c*a*b 可以让 c 出现零次，让 a 匹配两次，再由 b 匹配最后一位，恰好消耗全部文本。
+
+### 150 最小的k个数
+
+**第 150 名 · 40 次**　·　[力扣 LCR 159](https://leetcode.cn/problems/zui-xiao-de-kge-shu-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 数组中的第 K 个最大元素](https://programmercarl.com/hot100/0215.kth-largest-element-in-an-array.html)
+
+从一个无序整数数组中取出最小的 k 个元素。重复出现的值分别占一个名额，返回次序不限。本课在输出时统一排序，便于横向比较。
+
+#### 输入与输出
+
+第一行输入整数数组，第二行给出 k。输出 k 个最小值，k 为 0 时返回空数组。
+
+#### 数据范围与约定
+
+数组长度最多 48，值在 −10000 至 10000，0 ≤ k ≤ n。复杂度不含展示时统一排序的开销。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3 5 7 2 4 6 8
+4
+~~~
+
+输出
+
+~~~text
+[1, 2, 3, 4]
+~~~
+
+排序后前三位是 1、2、3，第四位是 4，后面的 5、6、7、8 都无需保留。
+
+### 151 寻找重复数
 
 **第 151 名 · 39 次**　·　[力扣 287](https://leetcode.cn/problems/find-the-duplicate-number/)　·　[返回索引](#题目索引)
 
 [代码随想录 · 题解 · 寻找重复数](https://programmercarl.com/hot100/0287.find-the-duplicate-number.html)
-
-榜单题名为「寻找重复数」（287）。
 
 给定一个长度为 n+1 的整数数组，所有值都在 1 到 n 之间。已知恰好有一种数值出现不止一次，请返回这个重复的数值。
 
@@ -4153,7 +5401,73 @@ true
 
 在 [1, 3, 4, 2, 2] 中，1、3、4 各出现一次，只有 2 出现两次，所以返回 2。
 
-### 123 数据流的中位数
+### 152 删除二叉搜索树中的节点
+
+**第 152 名 · 39 次**　·　[力扣 450](https://leetcode.cn/problems/delete-node-in-a-bst/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 删除二叉搜索树中的节点](https://programmercarl.com/algo/binary-tree/0450-delete-node-in-a-bst.html)
+
+给定一棵键值互异的二叉搜索树和一个键 key，若该键存在就删除对应节点，并保持搜索树的有序性质。返回删除后的根，未找到时保持原树。
+
+#### 输入与输出
+
+第一行按层序输入搜索树，第二行给出待删除的键。按层序输出新树，删除双子节点时选用中序后继。
+
+#### 数据范围与约定
+
+最多 63 个层序位置，所有键互异。删除根后根可能改变。输出省去尾部连续的 null。
+
+#### 示例 1
+
+输入
+
+~~~text
+5 3 6 2 4 null 7
+3
+~~~
+
+输出
+
+~~~text
+[5, 4, 6, 2, null, null, 7]
+~~~
+
+键 3 有两个孩子，右子树最小的键 4 是它的中序后继。把 4 提到原位置，保留左孩子 2。
+
+### 153 二叉搜索树的第k大节点
+
+**第 153 名 · 39 次**　·　[力扣 LCR 174](https://leetcode.cn/problems/er-cha-sou-suo-shu-de-di-kda-jie-dian-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 二叉搜索树中第 K 小的元素](https://programmercarl.com/hot100/0230.kth-smallest-element-in-a-bst.html)
+
+给定一棵键互不相同的二叉搜索树，请返回按键值从大到小排列时第 k 个节点的值，排名从 1 开始。
+
+#### 输入与输出
+
+第一行输入二叉搜索树的层序序列，第二行输入 k，输出一个整数。
+
+#### 数据范围与约定
+
+树非空，层序最多 63 个位置，键值互异，k 必须在 1 和节点总数之间。
+
+#### 示例 1
+
+输入
+
+~~~text
+5 3 6 2 4 null null 1
+3
+~~~
+
+输出
+
+~~~text
+4
+~~~
+
+从右到左的中序次序为 6、5、4、3、2、1，走到第 3 个节点就能确定答案是 4。
+
+### 154 数据流的中位数
 
 **第 154 名 · 38 次**　·　[力扣练习 295](https://leetcode.cn/problems/find-median-from-data-stream/)　·　[返回索引](#题目索引)
 
@@ -4185,13 +5499,201 @@ true
 
 收到 1 时中位数是 1.0，收到 2 时中位数是 (1+2)÷2 = 1.5，收到 3 后中间的数为 2。依次得到 [1.0, 1.5, 2.0]。
 
-### 124 拓扑排序
+### 155 连续子数组的最大和
+
+**第 155 名 · 38 次**　·　[力扣 LCR 161](https://leetcode.cn/problems/lian-xu-zi-shu-zu-de-zui-da-he-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 最大子数组和](https://programmercarl.com/algo/greedy/0053-maximum-subarray.html)
+
+给定一个非空整数数组，选出一段连续且至少包含一个元素的子数组，使其中所有数的和尽可能大。返回这个最大和。
+
+#### 输入与输出
+
+一行 1～80 个整数，单项绝对值不超过 10⁷。输出非空连续子数组的最大和，画布同时标记一种达到最优值的区间。
+
+#### 数据范围与约定
+
+一行输入 1 至 80 个整数，每个数的绝对值不超过 10⁷。可以选单个元素，也可以选整个数组。即使所有数都为负，也必须选取至少一项。
+
+#### 示例 1
+
+输入
+
+~~~text
+-2 1 -3 4 -1 2 1 -5 4
+~~~
+
+输出
+
+~~~text
+6
+~~~
+
+在 [-2, 1, -3, 4, -1, 2, 1, -5, 4] 中，连续的 [4, -1, 2, 1] 之和为 6。向左或向右延长都会减小总和，其他连续段也没有更大的和，因此返回 6。
+
+### 156 有效的括号字符串
+
+**第 156 名 · 37 次**　·　[力扣 678](https://leetcode.cn/problems/valid-parenthesis-string/)　·　[返回索引](#题目索引)
+
+字符串只包含左括号、右括号和星号。每个星号可以单独解释为左括号、右括号或空串。判断能否得到一个所有括号都按顺序配对的合法串。
+
+#### 输入与输出
+
+输入一行由 (、) 和 * 组成的字符串。空串用 "" 表示，输出是否存在合法解释。
+
+#### 数据范围与约定
+
+长度为 0 至 64。星号之间相互独立。任何前缀都不能出现右括号多于左括号的情况。
+
+#### 示例 1
+
+输入
+
+~~~text
+(*))
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+对 (*))，把星号解释为左括号，得到两对正确嵌套的括号，因此可行。
+
+### 157 斐波那契数列
+
+**第 157 名 · 37 次**　·　[力扣 LCR 126](https://leetcode.cn/problems/fei-bo-na-qi-shu-lie-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 斐波那契数列](https://programmercarl.com/algo/dynamic-programming/0509-fibonacci-number.html)
+
+数列第 0 项为 0，第 1 项为 1。此后的每一项都等于前两项之和。求第 n 项对 1000000007 取余的结果。
+
+#### 输入与输出
+
+输入一个非负整数 n。输出对 1000000007 取余后的非负整数。
+
+#### 数据范围与约定
+
+n 在 0 至 100 之间。中间乘法使用宽整数，差值要先规范到非负余数。第 0 项为 0。
+
+#### 示例 1
+
+输入
+
+~~~text
+10
+~~~
+
+输出
+
+~~~text
+55
+~~~
+
+从 0、1 开始不断相加得到 1、2、3、5、8、13、21、34、55，因此第 10 项是 55。
+
+### 158 最长回文子序列
+
+**第 158 名 · 37 次**　·　[力扣 516](https://leetcode.cn/problems/longest-palindromic-subsequence/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 最长回文子序列](https://programmercarl.com/algo/dynamic-programming/0516-longest-palindromic-subsequence.html)
+
+从一个字符串中删掉任意多个字符，保留其余字符的原相对顺序。求能够得到的最长回文子序列长度，选出的字符不要求连续。
+
+#### 输入与输出
+
+输入一行小写字母，空串写 ""。输出最长回文子序列的长度。
+
+#### 数据范围与约定
+
+最多 28 个小写英文字母。空串结果为 0。删去中间字符后，剩余字符不能自行换序。
+
+#### 示例 1
+
+输入
+
+~~~text
+bbbab
+~~~
+
+输出
+
+~~~text
+4
+~~~
+
+从 bbbab 中去掉 a，保留四个 b，就得到长度为 4 的回文。因为原串本身并不回文，所以无法更长。
+
+### 159 青蛙跳台阶问题
+
+**第 159 名 · 37 次**　·　[力扣 LCR 127](https://leetcode.cn/problems/qing-wa-tiao-tai-jie-wen-ti-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 爬楼梯](https://programmercarl.com/algo/dynamic-programming/0070-climbing-stairs.html)
+
+青蛙每次可以向上跳一级或两级，问从第 0 级恰好到达第 n 级有多少种不同的跳法。跳跃顺序不同算不同方案，结果对 1000000007 取余。
+
+#### 输入与输出
+
+输入一个非负整数 n。输出对 1000000007 取余后的非负整数。
+
+#### 数据范围与约定
+
+n 在 0 至 100 之间。中间乘法使用宽整数，差值要先规范到非负余数。零级台阶对应一种空走法。
+
+#### 示例 1
+
+输入
+
+~~~text
+4
+~~~
+
+输出
+
+~~~text
+5
+~~~
+
+四级台阶可以四次跳一级，也能把一次两级放在三个不同位置，或两次跳两级，共五种。
+
+### 160 用队列实现栈
+
+**第 160 名 · 36 次**　·　[力扣 225](https://leetcode.cn/problems/implement-stack-using-queues/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 用队列实现栈](https://programmercarl.com/algo/stack-queue/0225-implement-stack-using-queues.html)
+
+只使用普通队列的入队、出队、查看队首、判空和长度操作实现后进先出的栈。按给出的操作顺序模拟入栈、出栈、取栈顶和判断是否为空。
+
+#### 输入与输出
+
+一行指令以空格隔开。push x 入栈，pop 弹出，top 读取栈顶，empty 判空。按顺序输出后三类指令的返回值。
+
+#### 数据范围与约定
+
+最多 64 个指令词元，元素是 32 位整数。不会在空栈上执行 pop 或 top。空操作用 [] 表示。
+
+#### 示例 1
+
+输入
+
+~~~text
+push 1 push 2 top pop empty pop empty
+~~~
+
+输出
+
+~~~text
+[2, 2, false, 1, true]
+~~~
+
+依次压入 1、2 后，栈顶是 2。弹出 2 后栈仍非空，接着弹出 1，最后的判空返回 true。
+
+### 161 课程表 II
 
 **第 161 名 · 35 次**　·　[力扣 210](https://leetcode.cn/problems/course-schedule-ii/)　·　[返回索引](#题目索引)
 
 [代码随想录 · 题解 · 课程表 II](https://programmercarl.com/algo/other/0210-course-schedule-ii.html)
-
-榜单题名为「课程表 II」（210）。
 
 给定 n 门课和若干先修关系。每对 a b 表示学习课程 a 之前必须先学完课程 b。请给出一种满足所有先修要求、且每门课恰好出现一次的学习顺序。若有循环依赖导致无法完成全部课程，返回 []。
 
@@ -4220,7 +5722,164 @@ true
 
 课程 1、2 都要先学 0，课程 3 要等 1 和 2 都学完。完成 0 后按关系的输入顺序先学 1，再学 2，最后学 3，得到 [0, 1, 2, 3]。
 
-### 125 轮转数组
+### 162 三角形最小路径和
+
+**第 162 名 · 35 次**　·　[力扣 120](https://leetcode.cn/problems/triangle/)　·　[返回索引](#题目索引)
+
+三角形的第一行有一个数，以后每行多一个。从顶端走到底部，每次从下标 j 移到下一行下标 j 或 j+1，求沿途所选数字的最小总和。
+
+#### 输入与输出
+
+用分号分隔各行，行内用空格分隔数字。输出从顶端到任意底边位置的最小路径和。
+
+#### 数据范围与约定
+
+1 至 12 行，每项绝对值不超过 10000，允许负数。第 i 行必须恰好有 i 个数，行号从 1 开始。
+
+#### 示例 1
+
+输入
+
+~~~text
+2;3 4;6 5 7;4 1 8 3
+~~~
+
+输出
+
+~~~text
+11
+~~~
+
+从顶部的 2 走到 3、5 和 1，路径和为 11。底部的 1 同时连接上一行的 6 和 5。
+
+### 163 奇偶链表
+
+**第 163 名 · 35 次**　·　[力扣 328](https://leetcode.cn/problems/odd-even-linked-list/)　·　[返回索引](#题目索引)
+
+将单链表中编号为奇数的节点全部放在编号为偶数的节点之前。第一项的编号是 1，两组内部都要保留输入时的相对次序。
+
+#### 输入与输出
+
+输入一行链表节点值，输出重排后的链表。判断依据是节点下标，节点值可以重复。
+
+#### 数据范围与约定
+
+最多 100 个节点，空链或单节点无需移动。组内顺序必须保持稳定，奇偶依据是从 1 开始的位置。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5
+~~~
+
+输出
+
+~~~text
+[1, 3, 5, 2, 4]
+~~~
+
+原链的第 1、3、5 项形成 1、3、5，第 2、4 项形成 2、4。把这两条子链接起来即可。
+
+### 164 圆环回原点问题
+
+**第 164 名 · 35 次 · 补充题2**　·　[力扣练习 1269](https://leetcode.cn/problems/number-of-ways-to-stay-in-the-same-place-after-some-steps/)　·　[返回索引](#题目索引)
+
+补充题2。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+十个位置按 0 到 9 排成一个首尾相连的圆环。从 0 出发，每步向相邻的左边或右边移动一格。求恰好走完 n 步时回到 0 的不同走法总数。
+
+#### 输入与输出
+
+输入步数 n，输出满足要求的走法数。走动过程中可以多次经过起点，不能停在原地。
+
+#### 数据范围与约定
+
+步数在 0 至 50 之间，按精确整数计数。走零步也算一种，位置 0 的左邻居为 9，右邻居为 1。
+
+#### 示例 1
+
+输入
+
+~~~text
+10
+~~~
+
+输出
+
+~~~text
+254
+~~~
+
+走十步时，向左、向右各五次有 252 种走法。还可以一直向左或一直向右绕完整圈，所以总数为 254。
+
+### 165 二维数组中的查找
+
+**第 165 名 · 35 次**　·　[力扣 LCR 121](https://leetcode.cn/problems/er-wei-shu-zu-zhong-de-cha-zhao-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 搜索二维矩阵 II](https://programmercarl.com/hot100/0240.search-a-2d-matrix-ii.html)
+
+给定一个整数矩阵和目标整数 target。矩阵每一行从左到右、每一列从上到下都按非递减顺序排列。判断是否至少有一个格子的值等于 target，有则返回 true，否则返回 false。
+
+#### 输入与输出
+
+第一行输入矩阵，空格分隔整数，行间用英文分号分隔。各行从左到右、各列从上到下非递减。第二行输入 target，输出是否存在该值。演示最多 16 行、16 列，空矩阵用 []。
+
+#### 数据范围与约定
+
+第一行输入矩阵，列用空格、行用英文分号分隔。各行等长，至多 16 行、16 列，允许重复值。第二行输入目标整数。空矩阵写作 []，返回 false。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 4 7 11;2 5 8 12;3 6 9 16;10 13 14 17
+6
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+按从上到下、从左到右的顺序数，第 3 行为 [3, 6, 9, 16]，其中第 2 列正是目标值 6，所以返回 true。
+
+### 166 交错字符串
+
+**第 166 名 · 34 次**　·　[力扣 97](https://leetcode.cn/problems/interleaving-string/)　·　[返回索引](#题目索引)
+
+给定三个字符串，判断能否把前两个字符串的字符交错放入第三个字符串。每个字符恰用一次，两个来源各自的内部相对顺序都不能改变。
+
+#### 输入与输出
+
+依次输入三个字符串，每行一个，空串写 ""。输出第三个串能否由前两个交错构成。
+
+#### 数据范围与约定
+
+两个来源各最多 20 个可打印 ASCII 字符，目标最多 40 个。若长度之和不符，可以立即判为不可行。
+
+#### 示例 1
+
+输入
+
+~~~text
+aabcc
+dbbca
+aadbbcbcac
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+从 aabcc 与 dbbca 中依次取出 aa、db、bc、bca、c，可得到 aadbbcbcac。每个来源内部的读取顺序未变。
+
+### 167 轮转数组
 
 **第 167 名 · 34 次**　·　[力扣 189](https://leetcode.cn/problems/rotate-array/)　·　[返回索引](#题目索引)
 
@@ -4253,7 +5912,101 @@ true
 
 将 [1, 2, 3, 4, 5, 6, 7] 右移 3 位，末尾的 5、6、7 依次绕回最前面，原来的前四项跟在后面，得到 [5, 6, 7, 1, 2, 3, 4]。
 
-### 126 二叉搜索树中第 K 小的元素
+### 168 从中序与后序遍历序列构造二叉树
+
+**第 168 名 · 34 次**　·　[力扣 106](https://leetcode.cn/problems/construct-binary-tree-from-inorder-and-postorder-traversal/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 从中序与后序遍历序列构造二叉树](https://programmercarl.com/algo/binary-tree/0106-construct-binary-tree-from-inorder-and-postorder-traversal.html)
+
+已知一棵二叉树的中序和后序遍历序列，所有节点的值互不相同。请重建原来的左右子树连接并返回根节点。
+
+#### 输入与输出
+
+第一行输入中序，第二行输入后序，按层序输出重建结果。缺失位置写 null，省略末尾空位。
+
+#### 数据范围与约定
+
+两序列长度相等，不超过 30 项。节点值绝对值不超过一百万，要求不重复，且两次遍历来自同一棵树。
+
+#### 示例 1
+
+输入
+
+~~~text
+9 3 15 20 7
+9 15 7 20 3
+~~~
+
+输出
+
+~~~text
+[3, 9, 20, null, null, 15, 7]
+~~~
+
+后序末项 3 是根。它把中序划分为左侧的 9 和右侧的 15、20、7，再由右侧后序末项 20 确定右子树根。
+
+### 169 打乱数组
+
+**第 169 名 · 33 次**　·　[力扣 384](https://leetcode.cn/problems/shuffle-an-array/)　·　[返回索引](#题目索引)
+
+给定一组互不相同的整数。实现等概率打乱，并能恢复原始顺序。本课将各次均匀抽取的下标作为输入保存，以便在三种语言中复现同一次洗牌和重置。
+
+#### 输入与输出
+
+第一行输入原数组，第二行给出抽签表 draws，下标 i 的值须在 0 到 i 之间。先输出打乱后的数组，再输出重置结果。
+
+#### 数据范围与约定
+
+0 至 40 个不同元素，绝对值不超过 10000。点击随机输入可生成相互独立的均匀抽签，手动固定签值用于回放。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3
+0 1 0
+~~~
+
+输出
+
+~~~text
+[[3, 2, 1], [1, 2, 3]]
+~~~
+
+处理末位时在 0 至 2 中抽到 0，先确定末位为 1。随后在 0 至 1 中抽到 1，于是得到 3、2、1。重置后仍是 1、2、3。
+
+### 170 回文数
+
+**第 170 名 · 33 次**　·　[力扣 9](https://leetcode.cn/problems/palindrome-number/)　·　[返回索引](#题目索引)
+
+判断一个有符号 32 位整数的十进制写法从左向右读，与从右向左读是否完全相同。负号也参与判断，数字本身不带多余的前导零。
+
+#### 输入与输出
+
+输入一行十进制整数，输出 true 或 false。
+
+#### 数据范围与约定
+
+输入为 32 位有符号整数。零是回文数，负数以及末位为零的非零整数都不是回文数。
+
+#### 示例 1
+
+输入
+
+~~~text
+1221
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+将 1221 的低两位逐个取出并反向拼成 12，剩下的高两位也是 12，所以它是回文数。
+
+### 171 二叉搜索树中第K小的元素
 
 **第 171 名 · 33 次**　·　[力扣 230](https://leetcode.cn/problems/kth-smallest-element-in-a-bst/)　·　[返回索引](#题目索引)
 
@@ -4286,7 +6039,133 @@ true
 
 树中六个节点的值从小到大为 1、2、3、4、5、6。k 为 3，排在第 3 位的值就是 3。
 
-### 127 分割等和子集
+### 172 通配符匹配
+
+**第 172 名 · 32 次**　·　[力扣 44](https://leetcode.cn/problems/wildcard-matching/)　·　[返回索引](#题目索引)
+
+给定小写字母串和通配符模式，问能否完整匹配。问号只匹配一个字符，星号可以匹配任意多个字符，也可以匹配空串。
+
+#### 输入与输出
+
+第一行输入文本，第二行输入由小写字母、? 和 * 组成的模式。空串写 ""，输出匹配结果。
+
+#### 数据范围与约定
+
+文本长度最多 32，模式最多 24 位。星号可以独立出现，也允许相邻多个星号。问号不能匹配空串。
+
+#### 示例 1
+
+输入
+
+~~~text
+adceb
+*a*b
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+对 adceb，首个星号取空，字母 a 正好匹配第一位，第二个星号吞掉 dce，最后 b 与 b 对齐。
+
+### 173 不同的二叉搜索树
+
+**第 173 名 · 32 次**　·　[力扣 96](https://leetcode.cn/problems/unique-binary-search-trees/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 不同的二叉搜索树](https://programmercarl.com/algo/dynamic-programming/0096-unique-binary-search-trees.html)
+
+将从 1 到 n 的不同整数各使用一次构造二叉搜索树。两棵树只要左右结构不同就算不同，求所有可能结构的总数。
+
+#### 输入与输出
+
+输入整数 n，输出能构成的不同二叉搜索树数量。空树也作为一种结构。
+
+#### 数据范围与约定
+
+0 ≤ n ≤ 19。每个键必须且只使用一次。中间乘法使用 64 位整数，最终结果在 32 位整数内。
+
+#### 示例 1
+
+输入
+
+~~~text
+3
+~~~
+
+输出
+
+~~~text
+5
+~~~
+
+n 为 3 时，分别以 1、2、3 为根。左右子树的组合数依次为 2、1、2，相加得到 5。
+
+### 174 圆圈中最后剩下的数字
+
+**第 174 名 · 32 次**　·　[力扣 LCR 187](https://leetcode.cn/problems/yuan-quan-zhong-zui-hou-sheng-xia-de-shu-zi-lcof/)　·　[返回索引](#题目索引)
+
+将编号为 0 到 n−1 的人围成一圈，从 0 开始报数。每次数到 m 的人离开，从他的下一个人重新从 1 开始报数。求最后留下的编号。
+
+#### 输入与输出
+
+第一行输入总人数 n，第二行输入正整数 m，输出最初编号。
+
+#### 数据范围与约定
+
+1 至 96 人，m 为 1 到 10000000 的正整数。下标从 0 开始，报数从 1 开始。
+
+#### 示例 1
+
+输入
+
+~~~text
+5
+3
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+5 个人从 0 开始报到 3，依次离开的是 2、0、4、1，最后剩下原来编号为 3 的人。
+
+### 175 最大矩形
+
+**第 175 名 · 31 次**　·　[力扣 85](https://leetcode.cn/problems/maximal-rectangle/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 柱状图中最大的矩形](https://programmercarl.com/algo/monotonic-stack/0084-largest-rectangle-in-histogram.html)
+
+给定只含 0、1 的矩阵，选择连续的若干行与连续的若干列构成一个矩形，要求覆盖区域全是 1。返回能得到的最大面积。
+
+#### 输入与输出
+
+一行内每个 01 串代表一行矩阵，多行以空格分开。空矩阵写 []。输出最大面积。
+
+#### 数据范围与约定
+
+至多 10 行、12 列，行宽相同。字符 1 表示可用格子，矩形不能跨过 0，空矩阵面积为零。
+
+#### 示例 1
+
+输入
+
+~~~text
+10100 10111 11111 10010
+~~~
+
+输出
+
+~~~text
+6
+~~~
+
+中间两行的最后三列均为 1，能组成高为 2、宽为 3 的矩形，面积为 6。这是能覆盖的最大连续全 1 区域。
+
+### 176 分割等和子集
 
 **第 176 名 · 31 次**　·　[力扣 416](https://leetcode.cn/problems/partition-equal-subset-sum/)　·　[返回索引](#题目索引)
 
@@ -4318,7 +6197,221 @@ true
 
 将 11 单独放在一组，把 1 和两个 5 放在另一组。两组的和都是 11，且每个数都使用了一次，所以返回 true。
 
-### 128 电话号码的字母组合
+### 177 24 点游戏
+
+**第 177 名 · 30 次**　·　[力扣 679](https://leetcode.cn/problems/24-game/)　·　[返回索引](#题目索引)
+
+四张牌各写有一个 1 至 9 的数字。每张牌必须恰好使用一次，只能做二元加减乘除和加括号，不能拼接数字。判断是否能得到 24，除法可以产生非整数。
+
+#### 输入与输出
+
+在一行输入四个数字，输出 true 或 false。牌面相同的两张牌仍然各用一次。
+
+#### 数据范围与约定
+
+恰好四张牌，牌面为 1 到 9 的整数。允许负数和分数中间值，不得除零。误差小于 10⁻⁷ 时视作相等。
+
+#### 示例 1
+
+输入
+
+~~~text
+4 1 8 7
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+4、1、8、7 可以先求出 8−4 和 7−1，再把 4 与 6 相乘得到 24。
+
+### 178 有效三角形的个数
+
+**第 178 名 · 30 次**　·　[力扣 611](https://leetcode.cn/problems/valid-triangle-number/)　·　[返回索引](#题目索引)
+
+数组每一项代表一根线段的长度。选出三个不同位置的线段，问有多少组三条边可以组成面积大于零的三角形。相等长度的不同下标分别计数。
+
+#### 输入与输出
+
+输入一行非负整数，输出合法下标三元组的数量，三个下标的排列不重复计数。
+
+#### 数据范围与约定
+
+最多 32 根线段，每个长度为 0 到 100000 的整数。退化的三角形不计入答案。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 2 3 4
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+两根长度为 2 的边各能和 3、4 组成一组，再加上 2、2、3 共三组。2、2、4 只能拼成直线。
+
+### 179 鸡蛋掉落
+
+**第 179 名 · 30 次**　·　[力扣 887](https://leetcode.cn/problems/super-egg-drop/)　·　[返回索引](#题目索引)
+
+有 k 枚性能相同的鸡蛋和 n 层楼。存在楼层 f，使从不超过 f 的楼层丢下鸡蛋都不会碎，更高处则必碎。碎蛋不能复用。求保证确定 f 所需的最少最坏试验次数。
+
+#### 输入与输出
+
+第一行输入鸡蛋数 k，第二行输入楼层数 n。临界层 f 可能为 0 到 n 的任意整数。输出最少次数。
+
+#### 数据范围与约定
+
+1 到 20 枚鸡蛋，楼层数为 0 至 100000。求最坏情况下的保证次数，碎与未碎两种分支都要覆盖。
+
+#### 示例 1
+
+输入
+
+~~~text
+2
+6
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+两枚蛋、六层楼时，三次能覆盖 1+3+2 层。例如先试第 3 层，碎了用剩下一枚试下面两层，否则用两枚处理上面三层。
+
+### 180 调整数组顺序使奇数位于偶数前面
+
+**第 180 名 · 30 次**　·　[力扣 LCR 139](https://leetcode.cn/problems/diao-zheng-shu-zu-shun-xu-shi-qi-shu-wei-yu-ou-shu-qian-mian-lcof/)　·　[返回索引](#题目索引)
+
+给定整数数组，重新排列元素，使每一个奇数都在每一个偶数之前。只要求分组正确，不要求奇数组或偶数组内部一定保留原顺序。
+
+#### 输入与输出
+
+输入一行整数，输出重新分组后的数组。不同解法在每组内部可以给出不同顺序。
+
+#### 数据范围与约定
+
+最多 64 项，绝对值不超过一百万。允许负数、重复值和零。判断奇偶时只观察最低二进制位。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4
+~~~
+
+输出
+
+~~~text
+[1, 3, 2, 4]
+~~~
+
+对 1、2、3、4，把中间的 2 与 3 交换，就得到奇数在前的 1、3、2、4。
+
+### 181 最大连续1的个数 III
+
+**第 181 名 · 29 次**　·　[力扣 1004](https://leetcode.cn/problems/max-consecutive-ones-iii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 长度最小的子数组](https://programmercarl.com/algo/array/0209-minimum-size-subarray-sum.html)
+
+给出只含 0 和 1 的数组，最多可把 k 个零改成一。求完成任意合法修改后，最长连续全一片段可以达到的长度。
+
+#### 输入与输出
+
+第一行输入二进制数组，第二行给出可用次数 k，输出最大连续长度。
+
+#### 数据范围与约定
+
+最多 80 个二进制数字，k 在 0 到数组长度之间。允许不使用全部修改次数，也允许空数组。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 1 1 0 0 0 1 1 1 1 0
+2
+~~~
+
+输出
+
+~~~text
+6
+~~~
+
+把下标 5 到 10 的片段里的两个零都改为一，就能得到长度为 6 的连续段。更长的任何片段都至少有三个零。
+
+### 182 第N个数字
+
+**第 182 名 · 29 次**　·　[力扣 400](https://leetcode.cn/problems/nth-digit/)　·　[返回索引](#题目索引)
+
+从正整数 1 开始按顺序写出所有十进制数字，得到不断延长的序列 123456789101112…。位置从 1 开始计数，求序列中的第 n 位数字。
+
+#### 输入与输出
+
+输入一行正整数 n，输出这一位上的单个数字，范围为 0 到 9。
+
+#### 数据范围与约定
+
+位置 n 在 1 与 2147483647 之间，包括两端。计算整个位数段的容量时使用 64 位整数。
+
+#### 示例 1
+
+输入
+
+~~~text
+11
+~~~
+
+输出
+
+~~~text
+0
+~~~
+
+前 9 位来自 1 到 9，第 10、11 位分别是数字 10 的十位和个位，所以第 11 位是 0。
+
+### 183 去除重复字母
+
+**第 183 名 · 28 次**　·　[力扣 316](https://leetcode.cn/problems/remove-duplicate-letters/)　·　[返回索引](#题目索引)
+
+给定只包含小写英文字母的字符串，删去若干字符，要求每个出现过的字母恰好保留一次，且保留的字符仍按原有顺序排列。求所有结果中字典序最小的一项。
+
+#### 输入与输出
+
+输入一行小写字母，输出字典序最小的不重复子序列。空串用 "" 表示。
+
+#### 数据范围与约定
+
+输入最多 60 个小写英文字母。结果必须是原串子序列，不能跳过仅出现一次的字符。
+
+#### 示例 1
+
+输入
+
+~~~text
+cbacdcbc
+~~~
+
+输出
+
+~~~text
+acdb
+~~~
+
+cbacdcbc 中的 a 必须留下。它之前的 c、b 在后面还能出现，因此可以先选 a，接着保留 c、d、b，得到 acdb。
+
+### 184 电话号码的字母组合
 
 **第 184 名 · 28 次**　·　[力扣 17](https://leetcode.cn/problems/letter-combinations-of-a-phone-number/)　·　[返回索引](#题目索引)
 
@@ -4350,7 +6443,163 @@ true
 
 按键 2 可以选 a、b、c，按键 3 可以选 d、e、f。每个首字母对应三个末字母，因此得到 ad、ae、af、bd、be、bf、cd、ce、cf 共 9 种组合。
 
-### 129 N 皇后
+### 185 至少有K个重复字符的最长子串
+
+**第 185 名 · 28 次**　·　[力扣 395](https://leetcode.cn/problems/longest-substring-with-at-least-k-repeating-characters/)　·　[返回索引](#题目索引)
+
+给定小写字母串以及正整数 k，求最长连续子串的长度，使该子串内每一种实际出现的字母都至少出现 k 次。没有合法非空子串时返回 0。
+
+#### 输入与输出
+
+第一行输入小写字母串，第二行输入 k。输出最长满足条件的连续片段长度。
+
+#### 数据范围与约定
+
+输入长度不超过 36，字母为 a 至 z，k 在 1 至 1000 之间。不能跳过子串中间的字符。
+
+#### 示例 1
+
+输入
+
+~~~text
+ababbc
+2
+~~~
+
+输出
+
+~~~text
+5
+~~~
+
+ababbc 中前五个字母含两个 a 和三个 b，满足 k=2。最后的 c 只有一次，整个字符串不符合条件。
+
+### 186 会议室 II
+
+**第 186 名 · 28 次**　·　[力扣 253](https://leetcode.cn/problems/meeting-rooms-ii/)　·　[返回索引](#题目索引)
+
+给出多场会议的开始与结束时间，每间会议室同一时刻只能举行一场会议。若一场会议结束时另一场恰好开始，可以复用同一房间。求所需会议室的最少数量。
+
+#### 输入与输出
+
+每个区间输入两个整数，区间用分号隔开。输出最少房间数。无会议时输入 []。
+
+#### 数据范围与约定
+
+最多 48 个左闭右开区间。时间为非负 32 位整数，开始必须早于结束，允许会议完全重合。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 30;5 10;15 20
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+0 至 30 的长会议占用一间。5 至 10 和 15 至 20 不重叠，可以共用另一间，所以共需要两间。
+
+### 187 不同路径 II
+
+**第 187 名 · 28 次**　·　[力扣 63](https://leetcode.cn/problems/unique-paths-ii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 不同路径 II](https://programmercarl.com/algo/dynamic-programming/0063-unique-paths-ii.html)
+
+机器人从网格左上角走到右下角，每步只能向右或向下走一格。值为 1 的格子是不可进入的障碍，0 表示可通行。求不同路径的总数。
+
+#### 输入与输出
+
+输入一行矩阵，行与行用分号分隔，每行的 0、1 用空格分隔。输出可达路径数。
+
+#### 数据范围与约定
+
+矩阵行列均为 1 至 10，每格只能是 0 或 1。若起点或终点被阻挡，路径总数为零。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 0 0;0 1 0;0 0 0
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+三行三列网格的中心有障碍，只能沿上边和右边到达终点，或者沿左边和下边到达，共两条。
+
+### 188 最长递增子序列的个数
+
+**第 188 名 · 28 次**　·　[力扣 673](https://leetcode.cn/problems/number-of-longest-increasing-subsequence/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 最长递增子序列的个数](https://programmercarl.com/algo/other/0673-number-of-longest-increasing-subsequence.html)
+
+给定整数序列，求最长严格递增子序列共有多少条。只要所选下标序列不同，即使数值完全相同也按不同方案计数，子序列可以不连续。
+
+#### 输入与输出
+
+输入一行整数，输出达到全局最大长度的不同下标序列个数。空数组输出 0。
+
+#### 数据范围与约定
+
+最多 32 项，绝对值不超过一百万。递增要求严格大于，同值项不能直接相接。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3 5 4 7
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+长度为 4 的递增序列可以选 1、3、5、7，也能选 1、3、4、7。因此最长长度为 4，条数为 2。
+
+### 189 有序矩阵中第K小的元素
+
+**第 189 名 · 27 次**　·　[力扣 378](https://leetcode.cn/problems/kth-smallest-element-in-a-sorted-matrix/)　·　[返回索引](#题目索引)
+
+一个 n×n 矩阵的每一行与每一列都按非递减顺序排列。将所有格子的数值合在一起排序，求第 k 小的元素，重复值按实际格子数计入。
+
+#### 输入与输出
+
+第一行输入矩阵，行间用分号分隔。第二行输入排名 k，输出第 k 小的数。
+
+#### 数据范围与约定
+
+1 至 9 阶方阵，数值为 −10⁹ 至 10⁹。每行每列均非递减，排名从 1 到 n²。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 5 9;10 11 13;12 13 15
+8
+~~~
+
+输出
+
+~~~text
+13
+~~~
+
+矩阵中前八项依次是 1、5、9、10、11、12、13、13。两个 13 占据两个不同名次，所以第八小仍为 13。
+
+### 190 N皇后
 
 **第 190 名 · 27 次**　·　[力扣 51](https://leetcode.cn/problems/n-queens/)　·　[返回索引](#题目索引)
 
@@ -4382,7 +6631,7 @@ true
 
 在 4×4 棋盘上，从上往下把皇后放在第 2、4、1、3 列，四个皇后互不攻击。左右镜像得到第 3、1、4、2 列的摆法。这是全部两种方案。
 
-### 130 加油站
+### 191 加油站
 
 **第 191 名 · 27 次**　·　[力扣 134](https://leetcode.cn/problems/gas-station/)　·　[返回索引](#题目索引)
 
@@ -4415,7 +6664,40 @@ true
 
 从站 3 出发，依次经过站 4、0、1、2 再回到站 3，每段行程结束后的余油为 3、6、4、2、0。站 0、1、2 的油都不够走出第一段，最小可行下标为 3。
 
-### 131 柱状图中最大的矩形
+### 192 前K个高频单词
+
+**第 192 名 · 26 次**　·　[力扣 692](https://leetcode.cn/problems/top-k-frequent-words/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 前 K 个高频元素](https://programmercarl.com/algo/stack-queue/0347-top-k-frequent-elements.html)
+
+给出一列小写英文单词，找出出现频率最高的 k 个不同单词。输出按出现次数从多到少排列，同频时字典序较小的排在前面。
+
+#### 输入与输出
+
+第一行输入空格分隔的单词，第二行给出 k。输出有序单词列表。
+
+#### 数据范围与约定
+
+最多 45 个单词，每词至多 16 个小写字母。0 ≤ k ≤ 不同单词数。空列表的 k 允许为零。
+
+#### 示例 1
+
+输入
+
+~~~text
+i love leetcode i love coding
+2
+~~~
+
+输出
+
+~~~text
+[i, love]
+~~~
+
+i 和 love 都出现两次，其他单词只出现一次。并列时 i 的字典序更小，因此结果按 i、love 排列。
+
+### 193 柱状图中最大的矩形
 
 **第 193 名 · 26 次**　·　[力扣 84](https://leetcode.cn/problems/largest-rectangle-in-histogram/)　·　[返回索引](#题目索引)
 
@@ -4447,7 +6729,322 @@ true
 
 高度为 5 和 6 的两根相邻柱子可以容纳宽 2、高 5 的矩形，面积为 10。宽为 1 时面积至多为 6，宽为 3 或 4 时高度至多为 2，宽为 5 或 6 时高度至多为 1。
 
-### 132 完全平方数
+### 194 反转字符串
+
+**第 194 名 · 25 次**　·　[力扣 344](https://leetcode.cn/problems/reverse-string/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 反转字符串](https://programmercarl.com/algo/string/0344-reverse-string.html)
+
+给定一个可写字符数组，把它的字符顺序完全反转，原来的最后一项成为第一项。要求在输入数组中完成操作，并展示反转得到的字符串。
+
+#### 输入与输出
+
+输入一行可打印 ASCII 字符，输出反转后的整行内容。空串用 "" 输入。
+
+#### 数据范围与约定
+
+最多 80 个可打印 ASCII 字符，区分大小写，内部空格也参与反转。返回展示用文本不计入原地算法的工作空间。
+
+#### 示例 1
+
+输入
+
+~~~text
+hello
+~~~
+
+输出
+
+~~~text
+olleh
+~~~
+
+将 hello 的首尾 h、o 互换，再将 e、l 互换，中间的 l 不移动，最终变为 olleh。
+
+### 195 目标和
+
+**第 195 名 · 25 次**　·　[力扣 494](https://leetcode.cn/problems/target-sum/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 目标和](https://programmercarl.com/algo/dynamic-programming/0494-target-sum.html)
+
+给一组非负整数，每个数前必须独立添加一个加号或减号。统计有多少种符号分配能得到目标和 target。不同下标上的相同数仍分别选择，正负零也算两种选择。
+
+#### 输入与输出
+
+第一行输入非负整数数组，第二行输入目标和。输出得到该和的表达式数。
+
+#### 数据范围与约定
+
+最多 15 个 0 至 40 的整数，数组和不超过 96，目标绝对值不超过 10000。允许零与重复数字。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 1 1 1 1
+3
+~~~
+
+输出
+
+~~~text
+5
+~~~
+
+五个 1 想凑出 3，只需要让其中一个取负号。负号可以放在五个不同位置，所以有五种方案。
+
+### 196 丑数 II
+
+**第 196 名 · 25 次**　·　[力扣 264](https://leetcode.cn/problems/ugly-number-ii/)　·　[返回索引](#题目索引)
+
+丑数是只含质因子 2、3、5 的正整数，1 也计入。把这些数从小到大排列并去重，求从 1 开始计数的第 n 个丑数。
+
+#### 输入与输出
+
+输入排名 n，输出对应的正整数。可以重复使用因子 2、3、5。
+
+#### 数据范围与约定
+
+演示使用 1 至 180 的排名。1 是第一个丑数，相同数字无论有多少种生成方式都只出现一次。
+
+#### 示例 1
+
+输入
+
+~~~text
+10
+~~~
+
+输出
+
+~~~text
+12
+~~~
+
+最初十个丑数是 1、2、3、4、5、6、8、9、10、12。6 可以由两种乘法得到，却只能占一个名次。
+
+### 197 36进制加法
+
+**第 197 名 · 25 次 · 补充题9**　·　[力扣练习 415](https://leetcode.cn/problems/add-strings/)　·　[返回索引](#题目索引)
+
+补充题9。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+两个非负整数按三十六进制写成字符串，数字 0 到 9 表示前十个值，小写 a 到 z 依次表示 10 至 35。直接按位相加，返回没有多余前导零的三十六进制和。
+
+#### 输入与输出
+
+分两行输入数字串。输出小写三十六进制数字串，零统一表示为 0。
+
+#### 数据范围与约定
+
+两个操作数的长度各为 1 至 80，仅使用 0 至 9 和 a 至 z。允许前导零，不能把完整输入转为机器整数。
+
+#### 示例 1
+
+输入
+
+~~~text
+z
+1
+~~~
+
+输出
+
+~~~text
+10
+~~~
+
+z 代表 35，加 1 后满 36 向前进一位，当前位留下 0，因此结果为 10。
+
+### 198 顺时针打印矩阵
+
+**第 198 名 · 25 次**　·　[力扣 LCR 146](https://leetcode.cn/problems/shun-shi-zhen-da-yin-ju-zhen-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 螺旋矩阵](https://programmercarl.com/algo/other/0054-spiral-matrix.html)
+
+给定一个矩形整数矩阵，从左上角出发先向右，按顺时针方向沿外圈读取，再按同样的方向逐圈向内读取。每个位置恰好访问一次，返回按访问顺序排列的元素列表。
+
+#### 输入与输出
+
+输入矩形整数矩阵，数字用空格分隔，行间用英文分号分隔，最多 16 行、16 列。输出从左上角开始按顺时针螺旋顺序访问的数值列表。空矩阵用 []。
+
+#### 数据范围与约定
+
+矩阵最多 16 行、16 列，各行等长，元素为 32 位有符号整数。整张矩阵写在一行，同行数字用空格分隔，不同行用分号隔开。空矩阵写 []，返回 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3;4 5 6;7 8 9
+~~~
+
+输出
+
+~~~text
+[1, 2, 3, 6, 9, 8, 7, 4, 5]
+~~~
+
+这个 3 × 3 矩阵的第一行是 1、2、3，沿右边向下读到 6、9，再向左读到 8、7，向上读到 4。最后读中心的 5，得到 [1, 2, 3, 6, 9, 8, 7, 4, 5]。
+
+### 199 二叉树的镜像
+
+**第 199 名 · 25 次**　·　[力扣 LCR 144](https://leetcode.cn/problems/er-cha-shu-de-jing-xiang-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 翻转二叉树](https://programmercarl.com/algo/binary-tree/0226-invert-binary-tree.html)
+
+给定一棵二叉树，返回它左右翻转后的根节点。翻转要求每个节点的左右孩子互换，只有一个孩子时也要把它移到另一侧。节点值保持不变，整棵树应与原树互为镜像。
+
+#### 输入与输出
+
+一行紧凑层序，null 表示空孩子，末尾空位可省略，最多 63 个位置。输出左右翻转后的紧凑层序。
+
+#### 数据范围与约定
+
+一行按层从左到右输入整数节点值，缺少的孩子写 null，空位不再列孩子，末尾空位可省略。含空位至多 63 项。按同样的层序格式输出。空树 [] 翻转后仍是 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+4 2 7 1 3 6 9
+~~~
+
+输出
+
+~~~text
+[4, 7, 2, 9, 6, 3, 1]
+~~~
+
+根节点 4 的左右孩子变为 7、2。节点 7 的孩子变为 9、6，节点 2 的孩子变为 3、1。因此结果为 [4, 7, 2, 9, 6, 3, 1]。
+
+### 200 按权重随机选择
+
+**第 200 名 · 24 次**　·　[力扣 528](https://leetcode.cn/problems/random-pick-with-weight/)　·　[返回索引](#题目索引)
+
+给定正整数权重数组，随机返回一个下标，其概率等于该下标权重除以总权重。为便于逐步重放，输入中列出从 1 到总权重均匀抽得的一批签号，依次计算对应下标。
+
+#### 输入与输出
+
+第一行输入各项正权重，第二行输入一个或多个签号。返回每次抽到的下标，编号从 0 开始。
+
+#### 数据范围与约定
+
+1 至 32 项权重，每项 1 到 100000。支持 0 至 64 个签号，随机输入按总权重均匀抽签，同一组签号可重复回放。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3
+1 2 3 4
+~~~
+
+输出
+
+~~~text
+[0, 1, 1, 1]
+~~~
+
+权重为 1 和 3，总共四张签。签号 1 分给下标 0，签号 2、3、4 分给下标 1，因此下标 1 的概率为四分之三。
+
+### 201 最长重复子串
+
+**第 201 名 · 24 次**　·　[力扣 1044](https://leetcode.cn/problems/longest-duplicate-substring/)　·　[返回索引](#题目索引)
+
+在给定字符串中找一个至少出现两次的最长连续子串，两次出现的区间允许重叠。没有重复时返回空串。若有多个等长答案，本课选择首次出现位置最靠前的一个。
+
+#### 输入与输出
+
+输入一行小写字母，空串写 ""。输出符合要求的最长重复子串。
+
+#### 数据范围与约定
+
+输入最多 24 个小写字母。至少两次出现要求起点不同，可以重叠。并列时按最早起点决定展示结果。
+
+#### 示例 1
+
+输入
+
+~~~text
+banana
+~~~
+
+输出
+
+~~~text
+ana
+~~~
+
+banana 在下标 1 和 3 都包含 ana，这两个片段共享中间的 a。没有长度超过 3 的子串能重复出现。
+
+### 202 整数转罗马数字
+
+**第 202 名 · 24 次**　·　[力扣 12](https://leetcode.cn/problems/integer-to-roman/)　·　[返回索引](#题目索引)
+
+将 1 至 3999 的整数写成规范罗马数字。I、V、X、L、C、D、M 分别表示 1、5、10、50、100、500、1000，4、9、40、90、400、900 使用减法组合。
+
+#### 输入与输出
+
+输入一行十进制正整数，输出只含大写罗马数字的字符串。
+
+#### 数据范围与约定
+
+整数范围为 1 至 3999，不使用上划线。只允许 IV、IX、XL、XC、CD 和 CM 六种减法组合。
+
+#### 示例 1
+
+输入
+
+~~~text
+1994
+~~~
+
+输出
+
+~~~text
+MCMXCIV
+~~~
+
+1994 可拆为 1000、900、90、4，对应 M、CM、XC、IV，按顺序连接得到 MCMXCIV。
+
+### 203 回文子串
+
+**第 203 名 · 24 次**　·　[力扣 647](https://leetcode.cn/problems/palindromic-substrings/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 回文子串](https://programmercarl.com/algo/dynamic-programming/0647-palindromic-substrings.html)
+
+统计一个字符串中有多少个连续子串正着读与倒着读相同。只要起点或终点不同，就算不同的出现，即使对应文本完全一样。
+
+#### 输入与输出
+
+输入一行小写英文字母，空串写 ""。输出非空回文子串总数。
+
+#### 数据范围与约定
+
+字符串不超过 48 个小写英文字母，计数按不同区间区分，空串不含非空回文子串。
+
+#### 示例 1
+
+输入
+
+~~~text
+aaa
+~~~
+
+输出
+
+~~~text
+6
+~~~
+
+aaa 有三个单字符、两个长度为 2 的 aa 和一个长度为 3 的 aaa，合计六次回文出现。
+
+### 204 完全平方数
 
 **第 204 名 · 24 次**　·　[力扣 279](https://leetcode.cn/problems/perfect-squares/)　·　[返回索引](#题目索引)
 
@@ -4479,7 +7076,420 @@ true
 
 不超过 12 的正完全平方数是 1、4、9。一个或两个这样的数都无法凑出 12，而 4+4+4 = 12，所以最少需要 3 个。
 
-### 133 划分字母区间
+### 205 简化路径
+
+**第 205 名 · 24 次**　·　[力扣 71](https://leetcode.cn/problems/simplify-path/)　·　[返回索引](#题目索引)
+
+将一个 Unix 风格的绝对路径化为规范形式。多个连续斜杠等效于一个，单点表示当前目录，两点表示返回上一级。超过根目录时留在根，其他名称按普通目录处理。
+
+#### 输入与输出
+
+输入以 / 开头的绝对路径。输出规范路径，除根目录外末尾不带斜杠。
+
+#### 数据范围与约定
+
+最多 96 个字符，目录名允许英文字母、数字、空格、点、下划线和短横线。三个点是普通名称，只有两个点表示上一级。
+
+#### 示例 1
+
+输入
+
+~~~text
+/a/./b/../../c/
+~~~
+
+输出
+
+~~~text
+/c
+~~~
+
+依次进入 a，忽略表示当前目录的单点，进入 b，连续两次回到父目录，再进入 c，规范结果为 /c。
+
+### 206 最大交换
+
+**第 206 名 · 24 次**　·　[力扣 670](https://leetcode.cn/problems/maximum-swap/)　·　[返回索引](#题目索引)
+
+给定一个非负十进制整数，可以交换其中任意两个位置的数字至多一次，也可以保持原样。求操作后能得到的最大整数。
+
+#### 输入与输出
+
+输入一个非负整数，输出经过至多一次数位交换后可得到的最大整数。
+
+#### 数据范围与约定
+
+输入在 0 到 10⁸ 之间。交换次数最多一次，因此已经最优的数字可以直接保留。
+
+#### 示例 1
+
+输入
+
+~~~text
+2736
+~~~
+
+输出
+
+~~~text
+7236
+~~~
+
+把 2736 的第一位 2 与第二位 7 交换，得到 7236。首位已经能取到最大的 7，且交换次数已用完。
+
+### 207 链表求和
+
+**第 207 名 · 24 次**　·　[力扣 面试题 02.05](https://leetcode.cn/problems/sum-lists-lcci/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 两数相加](https://programmercarl.com/hot100/0002.add-two-numbers.html)
+
+两条非空单链表各表示一个非负整数。每个节点存一位十进制数字，链头是个位，后面依次是十位、百位等。求这两个整数的和，返回按同样顺序存储结果的链表。
+
+#### 输入与输出
+
+两行是两个非负整数的倒序数字链，低位在前，每项为 0 到 9，合计最多 40 位。除数字 0 外最后一项不能为 0。输出和的倒序数字。
+
+#### 数据范围与约定
+
+每条链表占一行，按链头到链尾输入 0～9 的整数，两条链表合计至多 40 个节点。零用单个 0 表示，其他数的尾节点不能为 0。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 4 3
+5 6 4
+~~~
+
+输出
+
+~~~text
+[7, 0, 8]
+~~~
+
+链表 [2, 4, 3] 和 [5, 6, 4] 分别表示 342 和 465。两数之和为 807，从个位开始写出得到 [7, 0, 8]。
+
+### 208 两个数组的交集
+
+**第 208 名 · 24 次**　·　[力扣 349](https://leetcode.cn/problems/intersection-of-two-arrays/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 两个数组的交集](https://programmercarl.com/algo/hash-table/0349-intersection-of-two-arrays.html)
+
+给出两个整数数组，找出同时在两边出现过的所有不同值。每个公共元素只返回一次，无论它在任一数组中出现了多少次。
+
+#### 输入与输出
+
+输入两行整数数组。结果顺序不限，本课统一以升序展示交集。
+
+#### 数据范围与约定
+
+每组最多 64 个整数，绝对值不超过一百万，允许重复值和空数组。结果排序仅供展示，不计入解法复杂度。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 2 1
+2 2
+~~~
+
+输出
+
+~~~text
+[2]
+~~~
+
+第一个数组的不同数字为 1 和 2，第二个数组的两个位置都是 2，所以交集只保留一个 2。
+
+### 209 数组中出现次数超过一半的数字
+
+**第 209 名 · 24 次**　·　[力扣 LCR 158](https://leetcode.cn/problems/shu-zu-zhong-chu-xian-ci-shu-chao-guo-yi-ban-de-shu-zi-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 多数元素](https://programmercarl.com/hot100/0169.majority-element.html)
+
+给定一个长度为 n 的非空整数数组，已知其中存在一个出现次数严格大于 n/2 的数。这个数称为多数元素，请返回它的值。
+
+#### 输入与输出
+
+输入一行非空整数，其中一个数的出现次数严格超过一半。输出该数。若没有多数元素，演示会提示不满足原题前提。
+
+#### 数据范围与约定
+
+一行输入 1～128 个整数，允许负数和零。输入必须包含多数元素，出现次数恰好等于数组长度一半的数不符合要求。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 2 1 1 1 2 2
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+数组 [2, 2, 1, 1, 1, 2, 2] 共 7 项，2 出现了 4 次，1 只出现了 3 次。只有 2 的次数超过总数的一半，返回 2。
+
+### 210 阿拉伯数字转中文数字
+
+**第 210 名 · 24 次 · 补充题14**　·　[力扣练习 273](https://leetcode.cn/problems/integer-to-english-words/)　·　[返回索引](#题目索引)
+
+补充题14。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+把一个十进制整数转换成日常书写的中文数字。按四位分节，用十、百、千和万、亿表示位权。跨过空缺数位时补一个零，连续的零合并，末尾不读零。
+
+#### 输入与输出
+
+输入一行十进制整数。输出中文小写数字，使用二，负数前加负，最高位是一十时省去开头的一。
+
+#### 数据范围与约定
+
+输入绝对值不超过 999999999999。仅处理整数，采用零、一、二等日常数字，分节单位最大到亿，不使用大写金额字形。
+
+#### 示例 1
+
+输入
+
+~~~text
+100010001
+~~~
+
+输出
+
+~~~text
+一亿零一万零一
+~~~
+
+100010001 按四位分成 1、0001、0001，三节分别代表亿、万和个位。后两节都不足四位，因此读作一亿零一万零一。
+
+### 211 四数之和
+
+**第 211 名 · 23 次**　·　[力扣 18](https://leetcode.cn/problems/4sum/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 四数之和](https://programmercarl.com/algo/hash-table/0018-4sum.html)
+
+从整数数组选出四个互不相同的下标，要求四个数的和恰好等于目标。返回所有按值去重的四元组，每个组内部从小到大排列。
+
+#### 输入与输出
+
+第一行输入数组，第二行输入目标和。按字典序输出所有不重复四元组。
+
+#### 数据范围与约定
+
+至多 16 个数，数值和目标的绝对值不超过 10⁹。相同值允许选多次，但必须来自不同下标。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 0 -1 0 -2 2
+0
+~~~
+
+输出
+
+~~~text
+[[-2, -1, 1, 2], [-2, 0, 0, 2], [-1, 0, 0, 1]]
+~~~
+
+对 1、0、−1、0、−2、2，有三组和为 0 的不同值组合。两个零来自不同位置，可以同时被选中。
+
+### 212 整数拆分
+
+**第 212 名 · 23 次**　·　[力扣 343](https://leetcode.cn/problems/integer-break/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 整数拆分](https://programmercarl.com/algo/dynamic-programming/0343-integer-break.html)
+
+将正整数 n 拆成至少两个正整数之和，求这些整数的乘积能达到的最大值。拆分个数可以自行决定，每个拆分项都必须是整数。
+
+#### 输入与输出
+
+输入一个整数 n，输出最大可能乘积。
+
+#### 数据范围与约定
+
+2 ≤ n ≤ 58，最终乘积可以放入 32 位有符号整数。不能直接保留 n 而完全不拆分。
+
+#### 示例 1
+
+输入
+
+~~~text
+10
+~~~
+
+输出
+
+~~~text
+36
+~~~
+
+10 拆成 3、3、4 可得乘积 36。若拆成 3、3、3、1，最后的 1 没有增益，乘积反而只有 27。
+
+### 213 二叉树的最小深度
+
+**第 213 名 · 23 次**　·　[力扣 111](https://leetcode.cn/problems/minimum-depth-of-binary-tree/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 二叉树的最小深度](https://programmercarl.com/algo/binary-tree/0111-minimum-depth-of-binary-tree.html)
+
+求二叉树根节点到最近叶子节点的路径上共有多少个节点。叶子节点没有左孩子也没有右孩子，只有一个孩子的节点不能作为终点。
+
+#### 输入与输出
+
+输入二叉树的层序序列，缺失节点用 null，空树写 []。输出最小深度。
+
+#### 数据范围与约定
+
+最多 63 个层序位置。空树深度为 0，单个根为 1。路径长度按节点数计。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 9 20 null null 15 7
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+根为 3，左孩子 9 没有任何子节点，因此到它只需经过两个节点，右侧的路径都更深。
+
+### 214 压缩字符串
+
+**第 214 名 · 23 次**　·　[力扣 443](https://leetcode.cn/problems/string-compression/)　·　[返回索引](#题目索引)
+
+把字符数组中每一段连续相同字符压缩成字符本身和十进制重复次数。只出现一次就省去次数，次数中的各个数字分别占一格。把结果写回数组开头，返回有效长度。
+
+#### 输入与输出
+
+输入一行非空可打印 ASCII 字符。输出有效长度和压缩后数组的有效前缀。
+
+#### 数据范围与约定
+
+输入长度为 1 到 100。原始字符也可以是数字，按相邻字符是否相同分段。写指针之后的内容无须清空。
+
+#### 示例 1
+
+输入
+
+~~~text
+aabbccc
+~~~
+
+输出
+
+~~~text
+[6, a2b2c3]
+~~~
+
+aabbccc，连续段为 aa、bb、ccc，压缩前缀为 a2b2c3，有效长度为 6。
+
+### 215 下一个更大元素 II
+
+**第 215 名 · 22 次**　·　[力扣 503](https://leetcode.cn/problems/next-greater-element-ii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 下一个更大元素 II](https://programmercarl.com/algo/monotonic-stack/0503-next-greater-element-ii.html)
+
+把整数数组的尾端与开头相接。从每个位置向右沿环走，找第一个严格大于当前位置值的元素。若绕完一圈仍不存在，填入 −1。
+
+#### 输入与输出
+
+输入一行整数数组，输出按原下标顺序排列的下一个更大值数组。
+
+#### 数据范围与约定
+
+最多 64 个整数，绝对值不超过一百万。相同值不算更大，每个位置最多查看其余 n−1 个位置。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 1
+~~~
+
+输出
+
+~~~text
+[2, -1, 2]
+~~~
+
+第一个 1 右边紧接着 2，最大值 2 没有更大项，末尾的 1 绕回开头后也会遇到 2。
+
+### 216 最小K个数
+
+**第 216 名 · 22 次**　·　[力扣 面试题 17.14](https://leetcode.cn/problems/smallest-k-lcci/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 数组中的第 K 个最大元素](https://programmercarl.com/hot100/0215.kth-largest-element-in-an-array.html)
+
+从一个无序整数数组中取出最小的 k 个元素。重复出现的值分别占一个名额，返回次序不限。本课在输出时统一排序，便于横向比较。
+
+#### 输入与输出
+
+第一行输入整数数组，第二行给出 k。输出 k 个最小值，k 为 0 时返回空数组。
+
+#### 数据范围与约定
+
+数组长度最多 48，值在 −10000 至 10000，0 ≤ k ≤ n。复杂度不含展示时统一排序的开销。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3 5 7 2 4 6 8
+4
+~~~
+
+输出
+
+~~~text
+[1, 2, 3, 4]
+~~~
+
+排序后前三位是 1、2、3，第四位是 4，后面的 5、6、7、8 都无需保留。
+
+### 217 分隔链表
+
+**第 217 名 · 22 次**　·　[力扣 86](https://leetcode.cn/problems/partition-list/)　·　[返回索引](#题目索引)
+
+给定单链表和数值 x，把值严格小于 x 的全部节点移动到其余节点之前。重排要保留每一组内的原始相对次序，等于 x 的节点归到第二组。
+
+#### 输入与输出
+
+输入两行，依次为链表节点值和分界值 x。输出分隔后的链表，空链写 []。
+
+#### 数据范围与约定
+
+最多 100 个节点，x 与节点值均为 32 位整数。两组内部均须保序，任一组都可以为空。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 4 3 2 5 2
+3
+~~~
+
+输出
+
+~~~text
+[1, 2, 2, 4, 3, 5]
+~~~
+
+在原链 1、4、3、2、5、2 中，较小的节点按原顺序为 1、2、2，其他节点为 4、3、5，把两组相接即可。
+
+### 218 划分字母区间
 
 **第 218 名 · 22 次**　·　[力扣 763](https://leetcode.cn/problems/partition-labels/)　·　[返回索引](#题目索引)
 
@@ -4511,13 +7521,231 @@ ababcbacadefegdehijhklij
 
 可分为 ababcbaca、defegde 和 hijhklij 三段。每段中的字符都只在该段出现，继续拆分任一段都会把相同字符分开，得到 [9, 7, 8]。
 
-### 134 斐波那契数列
+### 219 扑克牌中的顺子
+
+**第 219 名 · 22 次**　·　[力扣 LCR 186](https://leetcode.cn/problems/bu-ke-pai-zhong-de-shun-zi-lcof/)　·　[返回索引](#题目索引)
+
+从一副牌中拿到五张，A 记作 1，J、Q、K 记作 11、12、13，大小王都记作 0 且可以替代任意需要的点数。判断五张能否排成点数连续的顺子。
+
+#### 输入与输出
+
+一行输入五个 0 到 13 的数字。输出是否能排成连续的五个不同点数。
+
+#### 数据范围与约定
+
+恰好五个点数，0 最多两个。A 只作为 1，不能接在 K 后面。非零点数重复时无法组成顺子。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 0 1 2 5
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+两个 0 可以分别补成 3、4，让 1、2、5 组成完整的 1 至 5，故可以排成顺子。
+
+### 220 两个链表的第一个公共节点
+
+**第 220 名 · 22 次**　·　[力扣 LCR 171](https://leetcode.cn/problems/liang-ge-lian-biao-de-di-yi-ge-gong-gong-jie-dian-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 相交链表](https://programmercarl.com/hot100/0160.intersection-of-two-linked-lists.html)
+
+给定两条无环单链表 A 和 B，找出从两条链的头部出发后遇到的第一个共用节点。相交要求两条链指向同一个节点，从该节点起共用整个尾段。节点值相同不足以判定相交。请保持两条链的结构不变，无交点时返回空指针。
+
+#### 输入与输出
+
+三行依次为 A 的独有前缀、B 的独有前缀、共用后缀，总节点数至多 40。算法返回交点对象，输出其在 A 中的下标；两链不交输出 −1。
+
+#### 数据范围与约定
+
+分三行输入 A 独有的前段、B 独有的前段和共用尾段，各段为空可写 []。三段合计最多 40 个节点，值为 32 位有符号整数，共用节点只计一次。演示输出交点在 A 中从 0 开始的下标，无交点输出 -1。
+
+#### 示例 1
+
+输入
+
+~~~text
+4 1
+5 6 1
+8 4 5
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+A 独有 [4, 1]，B 独有 [5, 6, 1]，两段末尾的 1 是不同节点。两条链从 [8, 4, 5] 的首节点开始相交，节点 8 在 A 中的下标是 2。
+
+### 221 删除排序数组中的重复项 II
+
+**第 221 名 · 21 次**　·　[力扣 80](https://leetcode.cn/problems/remove-duplicates-from-sorted-array-ii/)　·　[返回索引](#题目索引)
+
+给定非递减整数数组，原地移除过量的重复项，使每个不同值最多出现两次。保留元素仍按原顺序排列，返回有效前缀长度。
+
+#### 输入与输出
+
+一行输入有序数组。方法返回 k，画布与输出展示前 k 个有效元素，后面的格子无须清空。
+
+#### 数据范围与约定
+
+数组有序，最多 64 项，每项绝对值不超过十万。函数返回新长度，课程显示被保留的有效前缀。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 1 1 2 2 3
+~~~
+
+输出
+
+~~~text
+[1, 1, 2, 2, 3]
+~~~
+
+原数组中 1 出现三次，保留前两次即可。2 刚好出现两次，3 出现一次，最终前缀有五项。
+
+### 222 不同的子序列
+
+**第 222 名 · 21 次**　·　[力扣 115](https://leetcode.cn/problems/distinct-subsequences/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 不同的子序列](https://programmercarl.com/algo/dynamic-programming/0115-distinct-subsequences.html)
+
+在源串中按顺序选出若干个下标，使取出的字符恰好组成目标串。只要下标选择不同就分别计数，即使得到的字符串相同。求一共有多少种选择。
+
+#### 输入与输出
+
+第一行输入源串，第二行输入目标串，空串用 "" 表示。输出不同下标序列的总数。
+
+#### 数据范围与约定
+
+两个字符串各不超过 32 个可打印 ASCII 字符。空目标有一种选择，即一个下标也不取。
+
+#### 示例 1
+
+输入
+
+~~~text
+rabbbit
+rabbit
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+从 rabbbit 中选出 rabbit，需要在连续的三个 b 里选两个，其余位置固定，因此共有三种选择。
+
+### 223 数组中重复的数字
+
+**第 223 名 · 21 次**　·　[力扣 LCR 120](https://leetcode.cn/problems/shu-zu-zhong-zhong-fu-de-shu-zi-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 寻找重复数](https://programmercarl.com/hot100/0287.find-the-duplicate-number.html)
+
+长度为 n 的数组包含 0 到 n−1 之间的整数，至少有一个值重复。请找出任意一个重复值。本课按从左向右最先重复出现的值展示答案。
+
+#### 输入与输出
+
+输入一行整数，输出第一个第二次出现的值。原数组会在最优方法结束前还原。
+
+#### 数据范围与约定
+
+2 至 64 项，下标和值都在 0 到 n−1。至少有一个数重复，数值 0 也可以重复。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 3 1 0 2 5 3
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+依次读入 2、3、1、0 后，再遇到 2 时已能确定它重复。虽然 3 后来也出现两次，这里先返回 2。
+
+### 224 常数时间插入、删除和获取随机元素
+
+**第 224 名 · 21 次**　·　[力扣 380](https://leetcode.cn/problems/insert-delete-getrandom-o1/)　·　[返回索引](#题目索引)
+
+设计一个保存不同整数的随机集合。插入新值与删除已存在的值返回真，否则返回假。随机查询应等概率返回当前任一元素。为复现操作，查询附带当次从有效下标中均匀抽到的签号。
+
+#### 输入与输出
+
+输入一行操作，每项由指令和整数构成。insert x 插入，remove x 删除，getRandom i 用本次抽到的下标 i 取值。输出每项结果。
+
+#### 数据范围与约定
+
+最多 40 次操作。元素使用 32 位有符号整数，非空时才允许随机查询。随机输入会为查询生成范围内的均匀签号。
+
+#### 示例 1
+
+输入
+
+~~~text
+insert 1 remove 2 insert 2 getRandom 1 remove 1 insert 2 getRandom 0
+~~~
+
+输出
+
+~~~text
+[true, false, true, 2, true, false, 2]
+~~~
+
+插入 1 后删除不存在的 2 会失败。插入 2 后签号 1 抽到 2，接着删去 1，剩下的 2 会被移动到下标 0。
+
+### 225 切披萨的方案数
+
+**第 225 名 · 21 次**　·　[力扣 1444](https://leetcode.cn/problems/number-of-ways-of-cutting-a-pizza/)　·　[返回索引](#题目索引)
+
+矩形披萨由有苹果的格子 A 和空格子 . 构成，要分给 k 个人。每刀沿格线横切或竖切，送出上方或左边，继续切剩余的右下部分。每份至少有一个苹果，求切法数并对 1000000007 取余。
+
+#### 输入与输出
+
+第一行输入由空格分隔的各行字符，第二行输入份数 k。输出不同切割方案数。
+
+#### 数据范围与约定
+
+行列均为 1 到 7，分成 1 至 7 份。每次都保留右下角所在的部分继续切，切割的先后顺序也计入方案。
+
+#### 示例 1
+
+输入
+
+~~~text
+A.. AAA ...
+3
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+对 A..、AAA、... 分三份，可先横切出第一行，再在下一块竖切两种位置。也能先竖切一列再竖切一次，共三种。
+
+### 226 斐波那契数
 
 **第 226 名 · 21 次**　·　[力扣 509](https://leetcode.cn/problems/fibonacci-number/)　·　[返回索引](#题目索引)
 
 [代码随想录 · 题解 · 斐波那契数列](https://programmercarl.com/algo/dynamic-programming/0509-fibonacci-number.html)
-
-榜单题名为「斐波那契数」（509）。
 
 斐波那契数列从第 0 项开始编号，第 0 项是 0，第 1 项是 1，此后的每一项都等于紧邻它的前两项之和。给定下标 n，返回该项的值 F(n)。
 
@@ -4545,7 +7773,663 @@ ababcbacadefegdehijhklij
 
 从第 0 项到第 6 项依次为 0、1、1、2、3、5、8，所求的 F(6) 为 8。
 
-### 135 将有序数组转换为二叉搜索树
+### 227 重复的子字符串
+
+**第 227 名 · 21 次**　·　[力扣 459](https://leetcode.cn/problems/repeated-substring-pattern/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 重复的子字符串](https://programmercarl.com/algo/string/0459-repeated-substring-pattern.html)
+
+给定非空字符串，判断能否找到一个更短的非空字符串，将它连续重复至少两次，恰好拼出给定字符串。重复过程中不允许插入其他字符。
+
+#### 输入与输出
+
+输入一行小写字母。输出该串是否完全由同一个短串重复构成。
+
+#### 数据范围与约定
+
+1 至 80 个小写字母。重复至少两次，重复单元必须完整覆盖原串，不能只匹配部分前缀。
+
+#### 示例 1
+
+输入
+
+~~~text
+abab
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+abab 可以切成两个完全相同的 ab。它的长度为 4，最短完整重复单元长度为 2，可以重复两次。
+
+### 228 Excel表列名称
+
+**第 228 名 · 21 次**　·　[力扣 168](https://leetcode.cn/problems/excel-sheet-column-title/)　·　[返回索引](#题目索引)
+
+电子表格的列按 A 到 Z、AA 到 AZ、BA 等顺序编号，A 是第 1 列，Z 是第 26 列。给定一个正整数列号，求对应的大写字母列名称。
+
+#### 输入与输出
+
+输入一行正整数列号，输出由 A 到 Z 组成的列名称。
+
+#### 数据范围与约定
+
+列号范围 1 到 2147483647。这套字母编号没有表示零的单独字符，最高位也不能空缺。
+
+#### 示例 1
+
+输入
+
+~~~text
+701
+~~~
+
+输出
+
+~~~text
+ZY
+~~~
+
+第 701 列可以写成 26×26+25。高位的 26 对应 Z，低位的 25 对应 Y，因此名称为 ZY。
+
+### 229 删除字符串中的所有相邻重复项
+
+**第 229 名 · 21 次**　·　[力扣 1047](https://leetcode.cn/problems/remove-all-adjacent-duplicates-in-string/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 删除字符串中的所有相邻重复项](https://programmercarl.com/algo/stack-queue/1047-remove-all-adjacent-duplicates-in-string.html)
+
+每次选取一对相邻且相同的字符，将这一对同时删除，直到不能再删除。原本不相邻的字符可能在删除后相遇，求最终剩下的字符串。
+
+#### 输入与输出
+
+输入一行小写字母，输出所有相邻重复对消除后的字符串。空串用 "" 表示。
+
+#### 数据范围与约定
+
+输入最多 64 个小写字母，每次必须恰好删除两个相邻相同字符，可以连续触发多轮消除。
+
+#### 示例 1
+
+输入
+
+~~~text
+abbaca
+~~~
+
+输出
+
+~~~text
+ca
+~~~
+
+abbaca 先删除 bb 得到 aaca，再删除 aa，得到 ca。此时相邻字符不同，不能继续删除。
+
+### 230 寻找旋转排序数组中的最小值 II
+
+**第 230 名 · 20 次**　·　[力扣 154](https://leetcode.cn/problems/find-minimum-in-rotated-sorted-array-ii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 寻找旋转排序数组中的最小值](https://programmercarl.com/hot100/0153.find-minimum-in-rotated-sorted-array.html)
+
+一个非空非递减数组经过一次循环旋转，也可能保持原样。数组中的值可以重复。请直接在给出的旋转结果中找出最小元素。
+
+#### 输入与输出
+
+输入一行整数，输出最小的值。旋转可以把数组末尾的一段整体搬到开头。
+
+#### 数据范围与约定
+
+1 至 64 项，绝对值不超过一百万。允许相同数值出现在旋转点两侧。全相等时最小值可位于任意下标。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 2 2 0 1
+~~~
+
+输出
+
+~~~text
+0
+~~~
+
+2、2、2、0、1 来自有序数组 0、1、2、2、2。最小元素位于旋转产生的下降处，其值是 0。
+
+### 231 可被三整除的最大和
+
+**第 231 名 · 20 次**　·　[力扣 1262](https://leetcode.cn/problems/greatest-sum-divisible-by-three/)　·　[返回索引](#题目索引)
+
+从正整数数组中选择若干个不同下标的元素，使它们的和能被 3 整除，并让这个和尽可能大。允许一个也不选，此时和为 0。
+
+#### 输入与输出
+
+输入一行正整数数组，输出可被 3 整除的最大子集和，不要求元素连续。
+
+#### 数据范围与约定
+
+最多 64 个正整数，每项不超过 10000。可保留全部元素，也可取空集。所有输入均为正数是贪心策略的前提。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 6 5 1 8
+~~~
+
+输出
+
+~~~text
+18
+~~~
+
+3、6、5、1、8 的和为 23，除以 3 余 2。去掉 5 比去掉 8 更好，保留 3、6、1、8，得到 18。
+
+### 232 最大为 N 的数字组合
+
+**第 232 名 · 20 次**　·　[力扣 902](https://leetcode.cn/problems/numbers-at-most-n-given-digit-set/)　·　[返回索引](#题目索引)
+
+给定一组不同的非零十进制数字，每种可以重复选取任意次。把它们拼成正整数，求其中小于或等于 n 的不同整数数量。
+
+#### 输入与输出
+
+第一行按升序输入允许的数字，第二行输入上界 n。输出合法正整数的个数。
+
+#### 数据范围与约定
+
+数字集合非空，只能来自 1 到 9，按严格升序输入。上界 1 ≤ n ≤ 10⁹。数字可以重复使用。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3 5 7
+100
+~~~
+
+输出
+
+~~~text
+20
+~~~
+
+数字 1、3、5、7 可形成 4 个一位数和 16 个两位数。最小的三位数 111 超过 100，因此答案为 20。
+
+### 233 最大子矩阵
+
+**第 233 名 · 20 次**　·　[力扣 面试题 17.24](https://leetcode.cn/problems/max-submatrix-lcci/)　·　[返回索引](#题目索引)
+
+给出一个可能含负数的整数矩阵。请选取非空的连续行和连续列，使子矩阵内所有数的总和最大。返回左上角与右下角坐标，多个最优解按四个坐标字典序取最小者。
+
+#### 输入与输出
+
+输入一行矩阵，用分号分行。输出 [上行, 左列, 下行, 右列]，下标从零开始，两个端点都包含在内。
+
+#### 数据范围与约定
+
+行列分别为 1 至 7，每项为 −1000 到 1000 的整数。不能选空矩形，全为负数时也要选取一个格子。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 -2;-3 1
+~~~
+
+输出
+
+~~~text
+[0, 0, 0, 0]
+~~~
+
+左上角单独的 1 和右下角单独的 1 都能达到最大和 1，按坐标字典序选择左上角的 [0, 0, 0, 0]。
+
+### 234 只出现一次的数字 III
+
+**第 234 名 · 20 次**　·　[力扣 260](https://leetcode.cn/problems/single-number-iii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 只出现一次的数字](https://programmercarl.com/hot100/0136.single-number.html)
+
+给定一个整数数组，恰好有两个不同的数分别出现一次，其余每个数都恰好出现两次。找出这两个只出现一次的数，返回顺序不限。
+
+#### 输入与输出
+
+输入一行整数，输出两个只出现一次的值。展示结果按从小到大排列。
+
+#### 数据范围与约定
+
+2 至 64 个有符号 32 位整数。两项只出现一次，其余每个值恰好出现两次。允许零和负数。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 1 3 2 5
+~~~
+
+输出
+
+~~~text
+[3, 5]
+~~~
+
+1、2 分别出现两次会在异或中互相抵消，3 与 5 是两个只出现一次的数。它们在某个二进制位上一定不同。
+
+### 235 位1的个数
+
+**第 235 名 · 20 次**　·　[力扣 191](https://leetcode.cn/problems/number-of-1-bits/)　·　[返回索引](#题目索引)
+
+给定一个以十进制输入的非负整数，将它看作 32 位无符号二进制数。请统计其中有多少个二进制位为 1，这个数目也叫汉明重量。
+
+#### 输入与输出
+
+输入一行十进制整数，输出其 32 位二进制表示中的 1 的个数。
+
+#### 数据范围与约定
+
+输入范围 0 至 4294967295。用宽整数承载无符号 32 位输入，前导零对结果没有影响。
+
+#### 示例 1
+
+输入
+
+~~~text
+11
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+11 的二进制末四位为 1011，前面全是零，共有三个 1，所以答案为 3。
+
+### 236 打家劫舍 III
+
+**第 236 名 · 20 次**　·　[力扣 337](https://leetcode.cn/problems/house-robber-iii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 打家劫舍 III](https://programmercarl.com/algo/dynamic-programming/0337-house-robber-iii.html)
+
+每个房屋保存一笔非负金额，房屋之间的连接形成一棵二叉树。若同时选择某个房屋及其直接孩子就会触发警报。求在没有相邻房屋同时被选择的情况下可以获得的最大总额。
+
+#### 输入与输出
+
+输入一行按层序表示的二叉树，缺失孩子写 null。输出满足约束的最大总额。
+
+#### 数据范围与约定
+
+层序最多 63 个位置，金额为 0 到 10000。空树的收益为零。相同金额的房屋仍是不同节点。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 2 3 null 3 null 1
+~~~
+
+输出
+
+~~~text
+7
+~~~
+
+选金额为 3 的根，再选左右子树最下方的 3 和 1，三者之间没有直接父子关系，总额为 7。
+
+### 237 把数组排成最小的数
+
+**第 237 名 · 20 次**　·　[力扣 LCR 164](https://leetcode.cn/problems/ba-shu-zu-pai-cheng-zui-xiao-de-shu-lcof/)　·　[返回索引](#题目索引)
+
+把一组非负整数分别转换为十进制字符串，重新排列后直接首尾相接。求所有排列中字典序最小的拼接结果，答案以字符串形式返回，保留拼接产生的前导零。
+
+#### 输入与输出
+
+输入一行非负整数。输出按最优顺序连接后的数字串，不添加空格或逗号。
+
+#### 数据范围与约定
+
+1 到 36 个非负 32 位整数。按字符串整体比较，拼接后的值可能超过任意常用整数类型。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 30 34 5 9
+~~~
+
+输出
+
+~~~text
+3033459
+~~~
+
+比较 3 与 30 时，303 比 330 小，所以 30 应排在 3 前。最终顺序 30、3、34、5、9 组成 3033459。
+
+### 238 Z 字形变换
+
+**第 238 名 · 20 次**　·　[力扣 6](https://leetcode.cn/problems/zigzag-conversion/)　·　[返回索引](#题目索引)
+
+把字符串按指定行数从上向下、再斜向上反复排列成 Z 字形。到最上行或最下行就改变方向。最后逐行从左到右读取，输出拼接后的字符串。
+
+#### 输入与输出
+
+第一行输入文本，第二行输入行数。输出按行重新读取的字符串。
+
+#### 数据范围与约定
+
+最多 72 个可打印 ASCII 字符，行数 1 至 72。行数为一或不少于字符数时，读取顺序不变。
+
+#### 示例 1
+
+输入
+
+~~~text
+PAYPALISHIRING
+3
+~~~
+
+输出
+
+~~~text
+PAHNAPLSIIGYIR
+~~~
+
+PAYPALISHIRING 使用三行时，每行分别读作 PAHN、APLSIIG、YIR，依次连接得到 PAHNAPLSIIGYIR。
+
+### 239 二叉树中和为某一值的路径
+
+**第 239 名 · 20 次**　·　[力扣 LCR 153](https://leetcode.cn/problems/er-cha-shu-zhong-he-wei-mou-yi-zhi-de-lu-jing-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 路径总和 II](https://programmercarl.com/algo/binary-tree/0112-path-sum.html#_113-%E8%B7%AF%E5%BE%84%E6%80%BB%E5%92%8Cii)
+
+给定一棵二叉树和一个目标和，列出所有从根节点出发、恰好到达叶节点且沿途节点值之和等于目标的路径。叶节点没有孩子。每条路径用从根到叶的节点值列表表示，不同路径即使数值序列相同也要分别保留。
+
+#### 输入与输出
+
+第一行是紧凑层序，最多 63 个位置，空孩子写 null。第二行给出目标和。按先左后右的访问顺序输出路径列表。
+
+#### 数据范围与约定
+
+第一行按层从左到右输入整数节点值，空孩子写 null，空位不再列孩子，含空位至多 63 项。第二行输入整数目标和。先列左子树的路径，再列右子树的路径。空树 [] 或无匹配时返回 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+5 4 8 11 null 13 4 7 2 null null 5 1
+22
+~~~
+
+输出
+
+~~~text
+[[5, 4, 11, 2], [5, 8, 4, 5]]
+~~~
+
+5 + 4 + 11 + 2 和 5 + 8 + 4 + 5 都等于 22，两条路径都在叶节点结束。其余三条路径的和为 27、26 和 18，所以只返回这两条。
+
+### 240 解数独
+
+**第 240 名 · 20 次**　·　[力扣 37](https://leetcode.cn/problems/sudoku-solver/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 解数独](https://programmercarl.com/algo/backtracking/0037-sudoku-solver.html)
+
+补全九行九列的数独盘面。每个空格填入 1 到 9 的一个数字，使每行、每列和每个 3×3 宫内的九个数字各出现一次，已知数字不能修改。
+
+#### 输入与输出
+
+一行输入九个用空格隔开的九字符行，用点号代表空格。输出完整的九行列表，若不存在合法完成方式则输出 []。
+
+#### 数据范围与约定
+
+固定 9×9，初始数字不能冲突。标准题只有一个解，多解输入展示首先找到的一解。超过 16000 个细节步骤的重复搜索会折叠，保留返回及最终盘面。
+
+#### 示例 1
+
+输入
+
+~~~text
+53.67891. 672.95348 19834.567 859761423 426853791 713924856 961537284 287419635 345286179
+~~~
+
+输出
+
+~~~text
+[534678912, 672195348, 198342567, 859761423, 426853791, 713924856, 961537284, 287419635, 345286179]
+~~~
+
+首行只缺 2 和 4。第 3 列已有 2，所以首行第 3 格填 4，第 9 格填 2。再依次填入第 2 行的 1 和第 3 行的 2，即可补全盘面。
+
+### 241 字符串的排列
+
+**第 241 名 · 20 次**　·　[力扣 567](https://leetcode.cn/problems/permutation-in-string/)　·　[返回索引](#题目索引)
+
+给出模式串和文本串。判断文本里是否存在一段连续子串，恰好可以通过重新排列模式串的全部字符得到。字符种类与每个字符的出现次数都必须相同。
+
+#### 输入与输出
+
+第一行输入模式串，第二行输入文本串。找到任意一个合法连续窗口就输出 true。
+
+#### 数据范围与约定
+
+模式长度为 1 至 24，文本长度为 1 至 64，均只含小写字母。子串必须连续，排列允许重复字母。
+
+#### 示例 1
+
+输入
+
+~~~text
+ab
+eidbaooo
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+文本 eidbaooo 中包含 ba。它的字符频次与 ab 完全相同，因此含有模式串的一种排列。
+
+### 242 下一个更大元素 III
+
+**第 242 名 · 20 次**　·　[力扣 556](https://leetcode.cn/problems/next-greater-element-iii/)　·　[返回索引](#题目索引)
+
+重新排列正整数 n 的十进制数字，找出严格大于 n 的最小整数。所有数字及其出现次数都必须保留。若不存在更大的排列或结果超过 32 位有符号整数上限，返回 −1。
+
+#### 输入与输出
+
+输入正整数 n，输出下一个更大的合法整数或 −1。
+
+#### 数据范围与约定
+
+输入为正的 32 位有符号整数。输出不得超过 2147483647。结果要求严格更大，完全相同的排列不算。
+
+#### 示例 1
+
+输入
+
+~~~text
+12443322
+~~~
+
+输出
+
+~~~text
+13222344
+~~~
+
+12443322 从右往左找到第一个可以增大的 2。将这一位改成刚好更大的 3，再把余下数字按升序放好，得到 13222344。
+
+### 243 和至少为 K 的最短子数组
+
+**第 243 名 · 19 次**　·　[力扣 862](https://leetcode.cn/problems/shortest-subarray-with-sum-at-least-k/)　·　[返回索引](#题目索引)
+
+一个整数数组中既可以有正数也可以有负数。找出元素和大于或等于 k 的最短非空连续子数组，返回它的长度。若不存在这样的片段则返回 −1。
+
+#### 输入与输出
+
+第一行输入整数数组，第二行输入正整数 k。输出最短可行长度。
+
+#### 数据范围与约定
+
+数组最多 64 项，绝对值不超过 100000，目标 1 至 10⁹。负数会使普通滑动窗口求和的单调性失效。
+
+#### 示例 1
+
+输入
+
+~~~text
+84 -37 32 40 95
+167
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+在 84、−37、32、40、95 中，最后三项之和为 167，任何一个或两个相邻数字都达不到 167，所以答案是 3。
+
+### 244 在排序数组中查找数字 I
+
+**第 244 名 · 19 次**　·　[力扣 LCR 172](https://leetcode.cn/problems/zai-pai-xu-shu-zu-zhong-cha-zhao-shu-zi-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 查找元素的第一个和最后一个位置](https://programmercarl.com/algo/other/0034-find-first-and-last-position-of-element-in-sorted-array.html)
+
+给定一个已按非递减顺序排列的整数数组和一个目标整数，求该目标在数组中出现的次数。数组中可能存在多个相等元素，也可能没有目标。
+
+#### 输入与输出
+
+第一行输入有序数组，第二行给出目标值，输出非负出现次数。
+
+#### 数据范围与约定
+
+数组为非递减顺序，长度不超过 80，元素和目标都是 32 位整数。目标不存在时返回零。
+
+#### 示例 1
+
+输入
+
+~~~text
+5 7 7 8 8 10
+8
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+5、7、7、8、8、10 中，下标 3 和 4 均为 8。第一处大于等于 8 的位置是 3，第一处大于 8 的位置是 5，相减得 2。
+
+### 245 分割数组的最大值
+
+**第 245 名 · 19 次**　·　[力扣 410](https://leetcode.cn/problems/split-array-largest-sum/)　·　[返回索引](#题目索引)
+
+把非负整数数组切成恰好 k 个连续、非空的子数组，保持原有顺序。每段的代价是段内元素的总和，求所有切法中最大段和能达到的最小值。
+
+#### 输入与输出
+
+第一行输入非负数组，第二行输入段数 k。输出最小的最大段和。
+
+#### 数据范围与约定
+
+1 到 20 个元素，每项在 0 至 10⁶。1 ≤ k ≤ n。非负约束保证贪心判断成立。
+
+#### 示例 1
+
+输入
+
+~~~text
+7 2 5 10 8
+2
+~~~
+
+输出
+
+~~~text
+18
+~~~
+
+分成 7、2、5 和 10、8 两段，段和分别是 14 和 18。最大段和若再降低，就不能只用两段装下所有数字。
+
+### 246 连续数组
+
+**第 246 名 · 18 次**　·　[力扣 525](https://leetcode.cn/problems/contiguous-array/)　·　[返回索引](#题目索引)
+
+在只含 0 和 1 的数组中，找出零和一数量完全相等的最长连续片段，返回其长度。若不存在非空合法片段则返回零。
+
+#### 输入与输出
+
+输入一行由 0 和 1 组成的数组。输出一个非负的偶数长度。
+
+#### 数据范围与约定
+
+数组长度为 0 到 64，每项只能是 0 或 1。所选各项必须在原数组中连续。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 1 0 1 1
+~~~
+
+输出
+
+~~~text
+4
+~~~
+
+前四个数字 0、1、0、1 正好有两个零和两个一，最后再加一个 1 就不平衡了，所以最大长度为 4。
+
+### 247 IP地址与整数的转换
+
+**第 247 名 · 18 次 · 补充题22**　·　[力扣练习 468](https://leetcode.cn/problems/validate-ip-address/)　·　[返回索引](#题目索引)
+
+补充题22。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+将一个点分十进制 IPv4 地址按网络字节序合成无符号 32 位整数，再将给出的另一个无符号整数还原成 IPv4 地址。第一段对应最高八位，最后一段对应最低八位。
+
+#### 输入与输出
+
+第一行输入规范 IPv4，第二行输入无符号十进制整数。按顺序输出地址对应的整数和另一整数对应的地址。
+
+#### 数据范围与约定
+
+地址恰有四段，每段为 0 至 255 且不含多余前导零。整数范围 0 到 4294967295。两行可以彼此独立。
+
+#### 示例 1
+
+输入
+
+~~~text
+10.0.3.193
+167969729
+~~~
+
+输出
+
+~~~text
+[167773121, 10.3.3.193]
+~~~
+
+10.0.3.193 按字节拼接得到 167773121，另一个整数 167969729 从高位到低位拆开得到 10.3.3.193。
+
+### 248 将有序数组转换为二叉搜索树
 
 **第 248 名 · 18 次**　·　[力扣 108](https://leetcode.cn/problems/convert-sorted-array-to-binary-search-tree/)　·　[返回索引](#题目索引)
 
@@ -4577,7 +8461,229 @@ ababcbacadefegdehijhklij
 
 五个数的中位数是 0。左侧两项中取 -3 为左孩子，其左孩子为 -10。右侧两项中取 9 为右孩子，其左孩子为 5。按层读取并保留中间的空位，得到 [0, -3, 9, -10, null, 5]。
 
-### 136 字母异位词分组
+### 249 有效的字母异位词
+
+**第 249 名 · 18 次**　·　[力扣 242](https://leetcode.cn/problems/valid-anagram/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 有效的字母异位词](https://programmercarl.com/algo/hash-table/0242-valid-anagram.html)
+
+给定两个仅由小写英文字母组成的字符串，判断是否能够只调整第一个字符串中字符的排列顺序得到第二个字符串，不能增加或删去字符。
+
+#### 输入与输出
+
+分两行输入两个字符串，空串用 "" 表示。输出两串是否互为字母异位词。
+
+#### 数据范围与约定
+
+两个字符串各最多 64 个小写字母。字符可以重复，要求每种字符的出现次数分别相同。
+
+#### 示例 1
+
+输入
+
+~~~text
+anagram
+nagaram
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+anagram 与 nagaram 长度相同，a 均出现三次，n、g、r、m 各出现一次，所以可以通过重新排列得到。
+
+### 250 设计循环队列
+
+**第 250 名 · 18 次**　·　[力扣 622](https://leetcode.cn/problems/design-circular-queue/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 专题 · 栈与队列](https://programmercarl.com/algo/stack-queue/stack-and-queue-basics.html)
+
+用固定容量的存储模拟先进先出的循环队列。尾部写到数组末端后应能绕回开头，复用已经出队的空间。支持入队、出队、查询首尾以及判断空或满。
+
+#### 输入与输出
+
+首行容量，次行指令以空格分隔。enQueue x 入队，deQueue 出队，Front 和 Rear 取首尾，isEmpty 和 isFull 判断状态。操作结果依次输出。
+
+#### 数据范围与约定
+
+容量 1 至 24，每组至多 64 个指令词元。满队入队和空队出队返回 false，空队取首尾返回 −1。
+
+#### 示例 1
+
+输入
+
+~~~text
+3
+enQueue 1 enQueue 2 enQueue 3 enQueue 4 Rear isFull deQueue enQueue 4 Rear
+~~~
+
+输出
+
+~~~text
+[true, true, true, false, 3, true, true, true, 4]
+~~~
+
+容量为 3 时依次加入 1、2、3 后已满，加入 4 会失败。弹出 1 后可以从数组开头再次放入 4，此时队尾就是 4。
+
+### 251 最长不含重复字符的子字符串
+
+**第 251 名 · 18 次**　·　[力扣 LCR 167](https://leetcode.cn/problems/zui-chang-bu-han-zhong-fu-zi-fu-de-zi-zi-fu-chuan-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 无重复字符的最长子串](https://programmercarl.com/hot100/0003.longest-substring-without-repeating-characters.html)
+
+给定字符串 s，从中截取一段连续的字符，要求片段内任意两个位置上的字符都不同。求满足条件的片段的最大长度。
+
+#### 输入与输出
+
+一行字符串，支持空串 ""，按 Java char 统计长度。输出最长无重复连续子串的长度。
+
+#### 数据范围与约定
+
+输入一行，最多 128 个 UTF-16 代码单元，比较和计数都以代码单元为准。区分大小写，空格也参与比较。空串写 ""，返回 0。
+
+#### 示例 1
+
+输入
+
+~~~text
+abcabcbb
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+在 abcabcbb 中，开头的 abc 含有 3 个不同字符。整串只出现 a、b、c 三种字符，任何长度为 4 的片段都会有重复，所以答案是 3。
+
+### 252 删除无效的括号
+
+**第 252 名 · 18 次**　·　[力扣 301](https://leetcode.cn/problems/remove-invalid-parentheses/)　·　[返回索引](#题目索引)
+
+字符串由小写字母和圆括号组成。只能删除括号，要求所有保留下来的括号合法配对，且删除数最少。请返回所有不同的合法结果，字母必须保留原顺序。
+
+#### 输入与输出
+
+输入一行字符串，空串写 ""。按字典序输出去重后的答案列表。若唯一结果为空串，显示为 [空串]。
+
+#### 数据范围与约定
+
+最多 13 个字符，仅含小写字母及圆括号。删除后的括号必须完整且有序。超出 16000 个细节步骤时折叠重复搜索，保留完整答案。
+
+#### 示例 1
+
+输入
+
+~~~text
+()())()
+~~~
+
+输出
+
+~~~text
+[(())(), ()()()]
+~~~
+
+()())() 中有一个多余的右括号。删去不同位置可以得到 (())() 或 ()()()，两者都只需删除一个括号。
+
+### 253 将二叉搜索树转化为排序的双向链表
+
+**第 253 名 · 18 次**　·　[力扣 426](https://leetcode.cn/problems/convert-binary-search-tree-to-sorted-doubly-linked-list/)　·　[返回索引](#题目索引)
+
+把严格二叉搜索树原地改造成按值递增的循环双向链表。用 left 指向前驱、right 指向后继，首尾互连，返回最小值所在的原节点。
+
+#### 输入与输出
+
+输入一行层序节点，空位置写 null。输出从最小节点向右走一圈得到的值，并校验反向连接。
+
+#### 数据范围与约定
+
+层序输入最多 63 个位置，空树写 []。键为不重复的 32 位整数。单节点的前驱和后继都指向自身。
+
+#### 示例 1
+
+输入
+
+~~~text
+4 2 5 1 3
+~~~
+
+输出
+
+~~~text
+[1, 2, 3, 4, 5]
+~~~
+
+中序访问顺序为 1、2、3、4、5。在相邻节点之间建立双向连接后，还需把 5 和 1 首尾相接。
+
+### 254 完全二叉树的节点个数
+
+**第 254 名 · 18 次**　·　[力扣 222](https://leetcode.cn/problems/count-complete-tree-nodes/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 完全二叉树的节点个数](https://programmercarl.com/algo/binary-tree/0222-count-complete-tree-nodes.html)
+
+给出一棵完全二叉树，除最末层外每层都填满，最末层节点从左向右连续出现。请利用这个结构，计算实际存在的节点总数。
+
+#### 输入与输出
+
+输入非空节点按层序排列的完全二叉树，尾端缺失的空位置可以省略。空树写 []。输出节点个数。
+
+#### 数据范围与约定
+
+层序输入最多 63 个位置，只接受完全二叉树。值可重复。解法复杂度只统计树已构造后的计数过程。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5 6
+~~~
+
+输出
+
+~~~text
+6
+~~~
+
+前三层中前两层满，共有 3 个节点。最后一层从左往右有 3 个节点，因此整棵树共有 6 个节点。
+
+### 255 旋转数组的最小数字
+
+**第 255 名 · 18 次**　·　[力扣 LCR 128](https://leetcode.cn/problems/xuan-zhuan-shu-zu-de-zui-xiao-shu-zi-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 寻找旋转排序数组中的最小值](https://programmercarl.com/hot100/0153.find-minimum-in-rotated-sorted-array.html)
+
+一个非空非递减数组经过一次循环旋转，也可能保持原样。数组中的值可以重复。请直接在给出的旋转结果中找出最小元素。
+
+#### 输入与输出
+
+输入一行整数，输出最小的值。旋转可以把数组末尾的一段整体搬到开头。
+
+#### 数据范围与约定
+
+1 至 64 项，绝对值不超过一百万。允许相同数值出现在旋转点两侧。全相等时最小值可位于任意下标。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 2 2 0 1
+~~~
+
+输出
+
+~~~text
+0
+~~~
+
+2、2、2、0、1 来自有序数组 0、1、2、2、2。最小元素位于旋转产生的下降处，其值是 0。
+
+### 256 字母异位词分组
 
 **第 256 名 · 17 次**　·　[力扣 49](https://leetcode.cn/problems/group-anagrams/)　·　[返回索引](#题目索引)
 
@@ -4609,7 +8715,39 @@ eat tea tan ate nat bat
 
 eat、tea、ate 都恰含 a、e、t 各一次，组成第一组。tan 和 nat 组成第二组。bat 中的 b 使它不能和前两组中的单词互相重排，单独成组。
 
-### 137 买卖股票的最佳时机 IV
+### 257 二叉树的所有路径
+
+**第 257 名 · 17 次**　·　[力扣 257](https://leetcode.cn/problems/binary-tree-paths/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 二叉树的所有路径](https://programmercarl.com/algo/binary-tree/0257-binary-tree-paths.html)
+
+请列出二叉树根节点到每个叶子节点的完整路径。每条路径由沿途节点的整数值组成，用箭头连接。叶子指左右孩子均为空的节点。
+
+#### 输入与输出
+
+按层序输入一行节点，空位写 null。按先左后右的顺序输出路径字符串列表。
+
+#### 数据范围与约定
+
+最多 63 个层序位置。若不同叶子路径的节点值碰巧相同，仍分别输出，不按文本去重。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 null 5
+~~~
+
+输出
+
+~~~text
+[1->2->5, 1->3]
+~~~
+
+根节点 1 的左子树经过 2 到达叶子 5，右子树直接到达叶子 3，因此共有 1->2->5 与 1->3 两条路径。
+
+### 258 买卖股票的最佳时机 IV
 
 **第 258 名 · 17 次**　·　[力扣 188](https://leetcode.cn/problems/best-time-to-buy-and-sell-stock-iv/)　·　[返回索引](#题目索引)
 
@@ -4642,7 +8780,231 @@ eat、tea、ate 都恰含 a、e、t 各一次，组成第一组。tan 和 nat �
 
 最多交易 2 次。第 2 天以 2 买入，第 3 天以 6 卖出，赚 4。第 5 天以 0 买入，第 6 天以 3 卖出，再赚 3。总利润为 7。
 
-### 138 找到字符串中所有字母异位词
+### 259 被围绕的区域
+
+**第 259 名 · 17 次**　·　[力扣 130](https://leetcode.cn/problems/surrounded-regions/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 被围绕的区域](https://programmercarl.com/algo/other/0130-surrounded-regions.html)
+
+给出仅由 X 和 O 组成的矩形棋盘。上下左右相连的 O 属于同一区域，若区域内没有格子位于棋盘边缘，就把该区域所有 O 改成 X。保留其余区域不变。
+
+#### 输入与输出
+
+输入一行由空格分开的各行文本。按行输出处理后的棋盘，空棋盘写 []。
+
+#### 数据范围与约定
+
+棋盘最多 8 行 8 列，每行宽度一致。只允许上下左右连接，斜对角接触不构成连通。
+
+#### 示例 1
+
+输入
+
+~~~text
+XXXX XOOX XXOX XOXX
+~~~
+
+输出
+
+~~~text
+[XXXX, XXXX, XXXX, XOXX]
+~~~
+
+中间连通的三个 O 都无法沿上下左右走到边缘，因而被填成 X。底行那个 O 直接位于边缘，仍应保留。
+
+### 260 二叉搜索树的后序遍历序列
+
+**第 260 名 · 17 次**　·　[力扣 LCR 152](https://leetcode.cn/problems/er-cha-sou-suo-shu-de-hou-xu-bian-li-xu-lie-lcof/)　·　[返回索引](#题目索引)
+
+给出一个没有重复值的整数序列，判断它是否可能是某棵严格二叉搜索树的后序遍历。后序的顺序为左子树、右子树、根，空序列也视为合法。
+
+#### 输入与输出
+
+输入一行互异的整数，输出 true 或 false。无需显式构造树。
+
+#### 数据范围与约定
+
+最多 48 个互不相同的 32 位有符号整数，允许空序列。左子树中所有键小于根，右子树中所有键大于根。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3 2 6 5
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+序列 1、3、2、6、5 中最后的 5 是根，前面分成左侧的 1、3、2 与右侧的 6，两个部分都满足搜索树的后序规则。
+
+### 261 二叉树中所有距离为 K 的结点
+
+**第 261 名 · 17 次**　·　[力扣 863](https://leetcode.cn/problems/all-nodes-distance-k-in-binary-tree/)　·　[返回索引](#题目索引)
+
+已知二叉树中一个目标节点与非负整数 k，找出从目标节点沿父子连线走最短路径、距离恰为 k 条边的所有节点。向上与向下都可以走。
+
+#### 输入与输出
+
+第一行是层序二叉树，第二行输入目标值，第三行输入 k。节点值不重复，结果统一按数值升序展示。
+
+#### 数据范围与约定
+
+非空树，层序输入最多 63 个位置，目标值必须存在，距离为 0 至 100。结果排序为展示步骤，算法本身不依赖次序。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 5 1 6 2 0 8 null null 7 4
+5
+2
+~~~
+
+输出
+
+~~~text
+[1, 4, 7]
+~~~
+
+从节点 5 出发，两步能向下经 2 到达 7 和 4，也能向上经 3 再向下到达 1，升序输出 1、4、7。
+
+### 262 最长连续递增序列
+
+**第 262 名 · 17 次**　·　[力扣 674](https://leetcode.cn/problems/longest-continuous-increasing-subsequence/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 最长连续递增序列](https://programmercarl.com/algo/dynamic-programming/0674-longest-continuous-increasing-subsequence.html)
+
+在整数数组中找一段最长的连续严格递增序列，返回这段序列的长度。相邻位置必须满足后一项大于前一项，不能跳过中间元素。
+
+#### 输入与输出
+
+输入一行整数，输出最大连续上升长度。空数组结果为 0。
+
+#### 数据范围与约定
+
+最多 64 个整数，绝对值不超过一百万。相等元素会中断连续递增，单个元素构成长度一的序列。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3 5 4 7
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+1、3、5 连续递增，到了 4 必须重新开始。4、7 只有两个数，最长长度仍是 3。
+
+### 263 两数之和 II - 输入有序数组
+
+**第 263 名 · 17 次**　·　[力扣 167](https://leetcode.cn/problems/two-sum-ii-input-array-is-sorted/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 两数之和](https://programmercarl.com/algo/hash-table/0001-two-sum.html)
+
+在非递减整数数组中找到两个不同位置，使相应数字之和刚好等于目标值。保证恰好有一对解，返回两个从 1 开始的下标，较小下标在前。
+
+#### 输入与输出
+
+第一行给出有序数组，第二行输入目标和。输出两个一基位置，不能使用同一位置两次。
+
+#### 数据范围与约定
+
+2 到 64 个整数，输入非递减，元素及目标绝对值不超过 10⁹。恰好有一对不同下标满足条件。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 7 11 15
+9
+~~~
+
+输出
+
+~~~text
+[1, 2]
+~~~
+
+2 和 7 的和为 9，它们在数组中分别是第一个与第二个数字。因此返回 [1, 2]。
+
+### 264 相同的树
+
+**第 264 名 · 17 次**　·　[力扣 100](https://leetcode.cn/problems/same-tree/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 相同的树](https://programmercarl.com/algo/other/0100-same-tree.html)
+
+给定两棵二叉树，判断两者是否具有完全相同的左右结构，并且每对相同位置上的节点都保存相同值。
+
+#### 输入与输出
+
+输入两行层序节点，空位置写 null，空树写 []。输出两树是否完全相同。
+
+#### 数据范围与约定
+
+每棵树最多 63 个层序位置。允许两棵树都为空，左右孩子不可交换，重复值按所在位置比较。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3
+1 2 3
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+两棵树的根均为 1，左右孩子也分别为 2 和 3，所有对应子树和空位置都相同。
+
+### 265 反转字符串中的单词 III
+
+**第 265 名 · 17 次**　·　[力扣 557](https://leetcode.cn/problems/reverse-words-in-a-string-iii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 反转字符串中的单词](https://programmercarl.com/algo/string/0151-reverse-words-in-a-string.html)
+
+对英文句子里的每个单词分别反转字符顺序，同时保留单词之间的先后顺序和原来的空格位置。标点与数字如果在单词内部，也一起反转。
+
+#### 输入与输出
+
+输入一行可打印 ASCII 文本，输出把每个非空格片段反转后的整行。
+
+#### 数据范围与约定
+
+最多 80 个可打印 ASCII 字符。按空格分段，内部连续多个空格按原样保留。
+
+#### 示例 1
+
+输入
+
+~~~text
+Let's take LeetCode contest
+~~~
+
+输出
+
+~~~text
+s'teL ekat edoCteeL tsetnoc
+~~~
+
+第一个片段 Let's 反转后为 s'teL，take 变为 ekat。两个单词的位置和中间的空格都不会改变。
+
+### 266 找到字符串中所有字母异位词
 
 **第 266 名 · 16 次**　·　[力扣 438](https://leetcode.cn/problems/find-all-anagrams-in-a-string/)　·　[返回索引](#题目索引)
 
@@ -4675,7 +9037,137 @@ abc
 
 在 cbaebabacd 中，从下标 0 开始的 cba 和从下标 6 开始的 bac 都含有 a、b、c 各一个。其余长度为 3 的片段均不符合条件，所以得到 [0, 6]。
 
-### 139 组合
+### 267 二叉树的层次遍历 II
+
+**第 267 名 · 16 次**　·　[力扣 107](https://leetcode.cn/problems/binary-tree-level-order-traversal-ii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 二叉树的层序遍历 II](https://programmercarl.com/algo/binary-tree/0102-binary-tree-level-order-traversal.html#_107-%E4%BA%8C%E5%8F%89%E6%A0%91%E7%9A%84%E5%B1%82%E6%AC%A1%E9%81%8D%E5%8E%86-ii)
+
+给定一棵二叉树，请从最底层逐层向上返回所有节点的值。每层内部仍保持从左到右的顺序，最末一组才是根节点。
+
+#### 输入与输出
+
+输入树的层序序列，缺失位置用 null。输出由各层节点值组成的嵌套列表。
+
+#### 数据范围与约定
+
+按层序最多输入 63 个位置。空树结果为空列表。层内以左侧节点优先，仅组间顺序颠倒。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 9 20 null null 15 7
+~~~
+
+输出
+
+~~~text
+[[15, 7], [9, 20], [3]]
+~~~
+
+树最下层是 15 和 7，中间层是 9 和 20，最上层是 3。层内次序不变，只翻转层之间的顺序。
+
+### 268 逆波兰表达式求值
+
+**第 268 名 · 16 次**　·　[力扣 150](https://leetcode.cn/problems/evaluate-reverse-polish-notation/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 逆波兰表达式求值](https://programmercarl.com/algo/stack-queue/0150-evaluate-reverse-polish-notation.html)
+
+计算一条合法的逆波兰表达式。整数写在操作符之前，每个操作符取最近的两个结果进行加、减、乘或除。整数除法向零截断，最后应只剩一个结果。
+
+#### 输入与输出
+
+一行输入用空格分隔的整数与 + - * / 操作符。输出最终的 32 位整数结果。
+
+#### 数据范围与约定
+
+1 到 63 个词元，输入与每个中间结果均在有符号 32 位范围内，除数非零，负数除法向零截断。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 1 + 3 *
+~~~
+
+输出
+
+~~~text
+9
+~~~
+
+2 和 1 先相加得到 3，再读入 3 并相乘，整个表达式等价于 (2+1)×3，结果是 9。
+
+### 269 二叉搜索树的最近公共祖先
+
+**第 269 名 · 16 次**　·　[力扣 235](https://leetcode.cn/problems/lowest-common-ancestor-of-a-binary-search-tree/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 二叉搜索树的最近公共祖先](https://programmercarl.com/algo/binary-tree/0235-lowest-common-ancestor-of-a-binary-search-tree.html)
+
+给定一棵严格二叉搜索树和两个确实存在的不同键值，求两个节点的最近公共祖先。一个节点可以是自己的祖先。输出这个祖先的键值。
+
+#### 输入与输出
+
+第一行输入搜索树层序，第二、三行分别输入两个目标键值。输出最近公共祖先的键。
+
+#### 数据范围与约定
+
+严格搜索树，层序不超过 63 个位置。两个目标键不同且均存在于树中，允许其中一方就是所求祖先。
+
+#### 示例 1
+
+输入
+
+~~~text
+6 2 8 0 4 7 9 null null 3 5
+2
+8
+~~~
+
+输出
+
+~~~text
+6
+~~~
+
+2 在根 6 的左侧，8 在右侧，两条搜索路径从根开始分开，因此最近公共祖先是 6。
+
+### 270 有序数组的平方
+
+**第 270 名 · 16 次**　·　[力扣 977](https://leetcode.cn/problems/squares-of-a-sorted-array/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 有序数组的平方](https://programmercarl.com/algo/array/0977-squares-of-a-sorted-array.html)
+
+给定按非递减顺序排列的整数数组，其中可以同时包含负数、零和正数。请把每个数平方，再按非递减顺序输出全部平方值，重复值照常保留。
+
+#### 输入与输出
+
+输入一行有序整数，输出平方后的非递减数组。
+
+#### 数据范围与约定
+
+非递减数组，长度至多 64。每项绝对值不超过 46340，保证平方能放入 32 位整数。
+
+#### 示例 1
+
+输入
+
+~~~text
+-4 -1 0 3 10
+~~~
+
+输出
+
+~~~text
+[0, 1, 9, 16, 100]
+~~~
+
+−4、−1、0、3、10 的平方分别是 16、1、0、9、100，从小到大排列即 0、1、9、16、100。
+
+### 271 组合
 
 **第 271 名 · 16 次**　·　[力扣 77](https://leetcode.cn/problems/combinations/)　·　[返回索引](#题目索引)
 
@@ -4708,7 +9200,37 @@ abc
 
 从 1、2、3、4 中选两个数，以 1 开头有 3 组，以 2 开头有 2 组，以 3 开头只有 [3, 4]，共得到 6 组。
 
-### 140 路径总和 III
+### 272 缺失数字
+
+**第 272 名 · 16 次**　·　[力扣 268](https://leetcode.cn/problems/missing-number/)　·　[返回索引](#题目索引)
+
+一个长度为 n 的数组由区间 0 至 n 中互不相同的 n 个整数构成，因此恰好缺少其中一个值。请找出没有出现在数组里的那个数字。
+
+#### 输入与输出
+
+输入一行互异整数，输出在 0 到 n 之间缺失的唯一数字，n 为数组长度。
+
+#### 数据范围与约定
+
+长度 0 至 80，所有值互不相同且位于 0 至 n 的闭区间，输入顺序没有要求。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 0 1
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+三个位置中的值分别是 3、0、1。完整范围为 0、1、2、3，只有 2 没有出现。
+
+### 273 路径总和 III
 
 **第 273 名 · 15 次**　·　[力扣 437](https://leetcode.cn/problems/path-sum-iii/)　·　[返回索引](#题目索引)
 
@@ -4741,7 +9263,193 @@ abc
 
 和为 8 的向下路径有 5→3、5→2→1 和 -3→11。前两条可以共用节点 5，三条都符合条件，所以答案为 3。
 
-### 141 腐烂的橘子
+### 274 累加数
+
+**第 274 名 · 15 次**　·　[力扣 306](https://leetcode.cn/problems/additive-number/)　·　[返回索引](#题目索引)
+
+判断一个数字串能否切成至少三个非负整数，使从第三个数开始，每个数都等于前两个数之和。单独的零允许出现，多位数不能带前导零。
+
+#### 输入与输出
+
+输入一行十进制数字，输出是否存在完整的累加序列划分。
+
+#### 数据范围与约定
+
+长度 3 至 35，所有字符必须全部使用。首项和第二项可以是零。分支超过 16000 个细节步骤后折叠重复部分，最终答案按完整搜索计算。
+
+#### 示例 1
+
+输入
+
+~~~text
+112358
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+112358 可以依次取出 1、1、2、3、5、8。后面的每个数字都等于紧邻前面两项的和，且刚好用完全部字符。
+
+### 275 俄罗斯套娃信封问题
+
+**第 275 名 · 15 次**　·　[力扣 354](https://leetcode.cn/problems/russian-doll-envelopes/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 最长递增子序列](https://programmercarl.com/algo/dynamic-programming/0300-longest-increasing-subsequence.html)
+
+每个信封有宽和高两个尺寸。只有一个信封的宽、高都严格小于另一个时，才能把它放入后者。信封不能旋转，求最多可以由小到大嵌套多少个。
+
+#### 输入与输出
+
+每个信封输入一对正整数，信封之间以分号隔开。输出最大嵌套层数。
+
+#### 数据范围与约定
+
+最多 40 个信封，每个尺寸为 1 至 1000000。宽度或高度相等都不能互相包含，允许没有信封。
+
+#### 示例 1
+
+输入
+
+~~~text
+5 4;6 4;6 7;2 3
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+2×3 可以放入 5×4，再一起放入 6×7。6×4 虽然够宽，但高度和 5×4 相同，不能多形成一层。
+
+### 276 数字 1 的个数
+
+**第 276 名 · 15 次**　·　[力扣 233](https://leetcode.cn/problems/number-of-digit-one/)　·　[返回索引](#题目索引)
+
+统计从 0 到 n 的每一个十进制整数中，数字 1 合计出现了多少次。若一个数包含多位 1，每一个位置都要分别贡献一次。
+
+#### 输入与输出
+
+输入一行非负整数，输出所有十进制数位上 1 出现的总次数。
+
+#### 数据范围与约定
+
+0 ≤ n ≤ 10⁹，统计十进制数字出现的次数，不能只按含有 1 的整数个数计数。
+
+#### 示例 1
+
+输入
+
+~~~text
+13
+~~~
+
+输出
+
+~~~text
+6
+~~~
+
+不超过 13 的整数中，1、10、12、13 各贡献一次，11 自己贡献两次，因此答案是 6。
+
+### 277 验证栈序列
+
+**第 277 名 · 15 次**　·　[力扣 946](https://leetcode.cn/problems/validate-stack-sequences/)　·　[返回索引](#题目索引)
+
+已知压入栈的顺序和希望得到的弹出顺序，元素各不相同。可以在任意两次压栈之间弹出若干项，判断能否在按顺序压完和弹完全部元素后恰好得到指定序列。
+
+#### 输入与输出
+
+输入两行等长且含相同元素的数组，分别为压栈次序和弹出次序。输出是否可以实现。
+
+#### 数据范围与约定
+
+每个序列最多 64 个 32 位整数。元素互异，两个序列必须是同一组数的排列。空序列可以合法完成。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5
+4 5 3 2 1
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+压入 1、2、3、4 后弹出 4，再压入并弹出 5，此后依次弹出 3、2、1，恰好得到目标顺序。
+
+### 278 字典序排数
+
+**第 278 名 · 15 次**　·　[力扣 386](https://leetcode.cn/problems/lexicographical-numbers/)　·　[返回索引](#题目索引)
+
+将从 1 到 n 的所有十进制正整数按字典序列出。比较时把它们视作没有前导零的字符串，共同前缀本身要排在这个前缀的所有延伸之前。
+
+#### 输入与输出
+
+输入一行正整数 n。返回字典序排列的整数列表。
+
+#### 数据范围与约定
+
+n 在 1 至 160 之间，应恰好输出 n 个整数。首位不允许为 0，后面的位可以取 0 至 9。
+
+#### 示例 1
+
+输入
+
+~~~text
+13
+~~~
+
+输出
+
+~~~text
+[1, 10, 11, 12, 13, 2, 3, 4, 5, 6, 7, 8, 9]
+~~~
+
+13 的范围内，以 1 开头的 1、10、11、12、13 先输出，接着才是 2 到 9。
+
+### 279 连续的子数组和
+
+**第 279 名 · 15 次**　·　[力扣 523](https://leetcode.cn/problems/continuous-subarray-sum/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 和为 K 的子数组](https://programmercarl.com/hot100/0560.subarray-sum-equals-k.html)
+
+给定非负整数数组和一个正整数 k，判断是否存在一段长度至少为二的连续子数组，使它的元素和是 k 的整数倍。和为零也算 k 的倍数。
+
+#### 输入与输出
+
+第一行给出数组，第二行给出 k。如果存在合法区间则输出 true。
+
+#### 数据范围与约定
+
+最多 64 个非负整数，每项不超过一百万。k 为正的有符号 32 位整数。只含一个元素的区间不符合要求。
+
+#### 示例 1
+
+输入
+
+~~~text
+23 2 4 6 7
+6
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+23、2、4、6、7 中的 2 与 4 相邻且和为 6，区间长度为二，满足 k 为 6 的要求。
+
+### 280 腐烂的橘子
 
 **第 280 名 · 15 次**　·　[力扣 994](https://leetcode.cn/problems/rotting-oranges/)　·　[返回索引](#题目索引)
 
@@ -4773,13 +9481,41 @@ abc
 
 左上角的腐烂橘子在第 1 分钟影响右侧和下方，第 2 分钟传到右上角和中心，第 3 分钟传到底行中间，第 4 分钟才传到右下角，所以需要 4 分钟。
 
-### 142 除了自身以外数组的乘积
+### 281 有序数组中的单一元素
+
+**第 281 名 · 15 次**　·　[力扣 540](https://leetcode.cn/problems/single-element-in-a-sorted-array/)　·　[返回索引](#题目索引)
+
+非递减数组中恰有一个数只出现一次，其余每个不同值都恰好出现两次。请利用有序性找出这个单独的值，目标是只查看对数数量的位置。
+
+#### 输入与输出
+
+输入一行非递减数组，输出唯一出现一次的数。
+
+#### 数据范围与约定
+
+数组非空且有序，最多 81 项，恰有一个单次值。输入检查不计入解法运行时间。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 1 2 3 3 4 4 8 8
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+1、1 在下标 0 和 1 配成一对，单个 2 出现后，3、3 等所有后续数字对的起点都变成奇数下标。
+
+### 282 除自身以外数组的乘积
 
 **第 282 名 · 15 次**　·　[力扣 238](https://leetcode.cn/problems/product-of-array-except-self/)　·　[返回索引](#题目索引)
 
 [代码随想录 · 题解 · 除了自身以外数组的乘积](https://programmercarl.com/hot100/0238.product-of-array-except-self.html)
-
-榜单题名为「除自身以外数组的乘积」（238）。
 
 给定一个整数数组，构造一个等长的新数组。新数组第 i 项等于原数组中除下标 i 这一项外所有元素的乘积。即使有多个相等的数，每次也只排除指定位置上的一个。返回新数组。
 
@@ -4807,7 +9543,99 @@ abc
 
 在 [1, 2, 3, 4] 中，排除 1 得 2×3×4 = 24，排除 2 得 1×3×4 = 12。排除 3 和 4 时分别得到 8 和 6，所以结果为 [24, 12, 8, 6]。
 
-### 143 分割回文串
+### 283 设计哈希映射
+
+**第 283 名 · 15 次**　·　[力扣 706](https://leetcode.cn/problems/design-hashmap/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 专题 · 哈希冲突与拉链法](https://programmercarl.com/algo/hash-table/hash-table-basics.html#%E6%8B%89%E9%93%BE%E6%B3%95)
+
+自行设计整数键到整数值的映射，不使用内置哈希表。写入已经存在的键要覆盖旧值，按键查询时不存在就返回 −1，删除不存在的键不产生影响。
+
+#### 输入与输出
+
+操作写成三列，分号分隔。1 键 值 表示写入，0 键 0 查询，2 键 0 删除。依次输出所有查询结果。
+
+#### 数据范围与约定
+
+最多 48 次操作，键和值都在 0 至 1000000。输出只包含查询结果。操作表为空时可输入 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 1 10;1 18 20;0 1 0;1 1 30;0 1 0;2 1 0;0 1 0;0 18 0
+~~~
+
+输出
+
+~~~text
+[10, 30, -1, 20]
+~~~
+
+写入 1→10 和 18→20 后查询键 1 得 10，改写为 30 后再次查询得到 30。删除键 1 不会影响同桶的键 18。
+
+### 284 计数质数
+
+**第 284 名 · 15 次**　·　[力扣 204](https://leetcode.cn/problems/count-primes/)　·　[返回索引](#题目索引)
+
+给定非负整数 n，统计严格小于 n 的质数有多少个。质数是大于一、除了 1 与自身外没有其他正因子的整数。不能把上界本身计入。
+
+#### 输入与输出
+
+输入一行非负整数 n，输出区间 [0,n) 中的质数总数。
+
+#### 数据范围与约定
+
+本课 n 范围为 0 至 256，以便观察完整筛表。区间右端不含 n，最小质数是 2。
+
+#### 示例 1
+
+输入
+
+~~~text
+10
+~~~
+
+输出
+
+~~~text
+4
+~~~
+
+小于 10 的质数有 2、3、5、7，共 4 个。0 与 1 不是质数，4、6、8、9 都有其他因子。
+
+### 285 罗马数字转整数
+
+**第 285 名 · 15 次**　·　[力扣 13](https://leetcode.cn/problems/roman-to-integer/)　·　[返回索引](#题目索引)
+
+将规范罗马数字还原为整数。I、V、X、L、C、D、M 分别代表 1、5、10、50、100、500、1000。较小符号位于较大符号左侧的合法组合按差值计算。
+
+#### 输入与输出
+
+输入一行大写罗马数字，输出对应的十进制整数。
+
+#### 数据范围与约定
+
+输入使用 1 至 3999 的规范罗马数字写法。IV、IX、XL、XC、CD 和 CM 是允许的减法组合。
+
+#### 示例 1
+
+输入
+
+~~~text
+MCMXCIV
+~~~
+
+输出
+
+~~~text
+1994
+~~~
+
+MCMXCIV 中 M 为 1000，CM 为 900，XC 为 90，IV 为 4，总和正好为 1994。
+
+### 286 分割回文串
 
 **第 286 名 · 15 次**　·　[力扣 131](https://leetcode.cn/problems/palindrome-partitioning/)　·　[返回索引](#题目索引)
 
@@ -4839,7 +9667,190 @@ aab
 
 aab 可切成 a、a、b 三个单字符，也可切成 aa 和 b。ab 和 aab 都不对称，不能单独成段，所以只有这两种切法。
 
-### 144 无重叠区间
+### 287 从上到下打印二叉树 III
+
+**第 287 名 · 15 次**　·　[力扣 LCR 151](https://leetcode.cn/problems/cong-shang-dao-xia-da-yin-er-cha-shu-iii-lcof/)　·　[返回索引](#题目索引)
+
+给定一棵二叉树，从根节点所在的第一层起逐层返回节点值，每层独立成组。奇数层从左向右读，偶数层从右向左读。缺失的节点不占输出位置，即使某层只有一个节点，下一层也要换方向。
+
+#### 输入与输出
+
+一行紧凑层序，null 表示空位，最多 63 个位置，[] 表示空树。输出按层分组的锯齿顺序。
+
+#### 数据范围与约定
+
+一行按层输入，先写根，再依次写每个非空节点的左、右孩子。节点值为 32 位有符号整数，缺位写 null，末尾缺位可省略。含 null 在内最多 63 项。空树写 [] 或 null，返回 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 9 20 null null 15 7
+~~~
+
+输出
+
+~~~text
+[[3], [20, 9], [15, 7]]
+~~~
+
+第一层只有 3。第二层的 9 在左、20 在右，反向读为 [20, 9]。第三层只有 20 的两个孩子，按从左到右读为 [15, 7]。结果是 [[3], [20, 9], [15, 7]]。
+
+### 288 链表的中间结点
+
+**第 288 名 · 15 次**　·　[力扣 876](https://leetcode.cn/problems/middle-of-the-linked-list/)　·　[返回索引](#题目索引)
+
+给定一条非空单链表，请返回中间节点。节点数为偶数时有两个中央位置，应当返回更靠后的那一个。为了检查返回位置，输出从该节点开始的整段后缀。
+
+#### 输入与输出
+
+输入一行链表节点值，输出中间节点及其全部后继组成的列表。
+
+#### 数据范围与约定
+
+链表长度为 1 至 100，节点值可以相同，返回的是原链表中的节点引用，不能只返回数值。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5
+~~~
+
+输出
+
+~~~text
+[3, 4, 5]
+~~~
+
+五个节点的中间位置是第 3 个，节点值为 3，因此从它出发读到链尾得到 3、4、5。
+
+### 289 砖墙
+
+**第 289 名 · 15 次**　·　[力扣 554](https://leetcode.cn/problems/brick-wall/)　·　[返回索引](#题目索引)
+
+一堵砖墙的各行总宽相等，每行由若干正宽度的砖从左到右组成。画一条不沿墙外侧的竖线，经过砖缝不算穿砖。求最少需要穿过多少块砖。
+
+#### 输入与输出
+
+每行以空格分隔各砖宽度，行与行之间用分号。允许每行砖数不同。输出最少穿过的砖数。
+
+#### 数据范围与约定
+
+墙高为 1 至 12，每行 1 至 12 块砖，每块宽度为 1 至 1000000 的整数。竖线不能与墙的左右外侧重合。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 2 1;3 1 2;1 3 2;2 4;3 1 2;1 3 1 1
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+墙宽为 6。在距离左边 4 的位置有四行恰好是砖缝，余下两行各穿过一块砖，因此最少是 2。
+
+### 290 排序数组
+
+**第 290 名 · 14 次**　·　[力扣 912](https://leetcode.cn/problems/sort-an-array/)　·　[返回索引](#题目索引)
+
+给定整数数组，请将其中的全部元素按非递减顺序排列。不能遗漏、合并或重复任何元素。比较不同算法如何完成同一排序任务，以及它们的时间和额外空间开销。
+
+#### 输入与输出
+
+一行整数数组，输出从小到大的排列。支持重复值、负数和空数组。
+
+#### 数据范围与约定
+
+本题统一演示最多 80 个有符号 32 位整数，允许空数组与重复数。比较排序中优先选择有最坏时间保证且原地操作的堆排序。
+
+#### 示例 1
+
+输入
+
+~~~text
+5 2 3 1
+~~~
+
+输出
+
+~~~text
+[1, 2, 3, 5]
+~~~
+
+先建最大堆，每轮将堆顶最大项送到未排序区末尾。最终 5、2、3、1 变成 1、2、3、5。
+
+### 291 和可被 K 整除的子数组
+
+**第 291 名 · 14 次**　·　[力扣 974](https://leetcode.cn/problems/subarray-sums-divisible-by-k/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 和为 K 的子数组](https://programmercarl.com/hot100/0560.subarray-sum-equals-k.html)
+
+统计数组里有多少个非空连续子数组，其元素和可以被正整数 k 整除。每对不同的起止下标都分别计数，负数和零同样参与求和。
+
+#### 输入与输出
+
+第一行输入整数数组，第二行输入正整数 k。输出所有可整除的连续区间数量。
+
+#### 数据范围与约定
+
+最多 64 个元素，绝对值不超过一百万，1 ≤ k ≤ 1000000。和为零的非空区间也应计数。
+
+#### 示例 1
+
+输入
+
+~~~text
+4 5 0 -2 -3 1
+5
+~~~
+
+输出
+
+~~~text
+7
+~~~
+
+4、5、0、−2、−3、1 的前缀余数包含四次 4 和两次 0。相同余数组合得到 6+1 共 7 个区间。
+
+### 292 字符串压缩
+
+**第 292 名 · 14 次**　·　[力扣 面试题 01.06](https://leetcode.cn/problems/compress-string-lcci/)　·　[返回索引](#题目索引)
+
+将字符串中每段连续相同的英文字母改写为字母和重复次数，出现一次也要写 1。如果拼接后的压缩串没有严格短于原串，则直接返回原串。
+
+#### 输入与输出
+
+输入一行大小写英文字母，空串写 ""。输出符合长度规则的压缩结果。
+
+#### 数据范围与约定
+
+长度 0 至 100，只含大小写英文字母，大小写不同视为不同字符。长度相等时必须返回原串。
+
+#### 示例 1
+
+输入
+
+~~~text
+aabcccccaaa
+~~~
+
+输出
+
+~~~text
+a2b1c5a3
+~~~
+
+aabcccccaaa 的相邻段依次是 aa、b、ccccc、aaa，变成 a2b1c5a3 后更短，所以返回压缩串。
+
+### 293 无重叠区间
 
 **第 293 名 · 14 次**　·　[力扣 435](https://leetcode.cn/problems/non-overlapping-intervals/)　·　[返回索引](#题目索引)
 
@@ -4871,7 +9882,722 @@ aab 可切成 a、a、b 三个单字符，也可切成 aa 和 b。ab 和 aab 都
 
 区间 [1, 3] 与 [1, 2] 和 [2, 3] 都有重叠。删除 [1, 3] 后，剩下的 [1, 2]、[2, 3]、[3, 4] 仅端点相接，所以最少删除 1 个。
 
-### 145 KMP 字符串匹配
+### 294 至多包含 K 个不同字符的最长子串
+
+**第 294 名 · 14 次**　·　[力扣 340](https://leetcode.cn/problems/longest-substring-with-at-most-k-distinct-characters/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 无重复字符的最长子串](https://programmercarl.com/hot100/0003.longest-substring-without-repeating-characters.html)
+
+给定一段文本和非负整数 k，请找出其中包含的不同字符数不超过 k 的最长连续子串。相同字符可以多次出现，求最大长度而非不同字符数量。
+
+#### 输入与输出
+
+第一行输入文本，第二行输入 k。空串写 ""，输出最长窗口的长度。
+
+#### 数据范围与约定
+
+文本长度最多 48 个 UTF-16 代码单元，可输入中文。三个语言均按 UTF-16 单元计数，k 在 0 至 100。
+
+#### 示例 1
+
+输入
+
+~~~text
+eceba
+2
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+eceba 在 k=2 时可选择 ece，里面只有 e 和 c 两种字母。任何长度四的片段都含三种以上的字符。
+
+### 295 验证回文字符串 Ⅱ
+
+**第 295 名 · 14 次**　·　[力扣 680](https://leetcode.cn/problems/valid-palindrome-ii/)　·　[返回索引](#题目索引)
+
+给定小写字母串，最多允许从任意位置删除一个字符。判断剩余字符串是否有可能成为回文。原字符串已经是回文时可以不删除。
+
+#### 输入与输出
+
+输入一行字符串，空串写 ""。如果删除零个或一个字符后能回文，输出 true。
+
+#### 数据范围与约定
+
+输入至多 60 个小写英文字母，只能删除一个或不删，不能修改字母，也不能交换位置。
+
+#### 示例 1
+
+输入
+
+~~~text
+abca
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+abca 首尾相同，中间的 b 与 c 不同。删掉 b 可得到 aca，删掉 c 也能得到 aba，所以答案为真。
+
+### 296 有序链表转换二叉搜索树
+
+**第 296 名 · 14 次**　·　[力扣 109](https://leetcode.cn/problems/convert-sorted-list-to-binary-search-tree/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 将有序数组转换为二叉搜索树](https://programmercarl.com/algo/binary-tree/0108-convert-sorted-array-to-binary-search-tree.html)
+
+给定按严格递增顺序排列的单链表，构造一棵高度平衡的二叉搜索树。树的中序遍历要和原链表逐项一致，每个节点的左右子树高度差都不超过一。
+
+#### 输入与输出
+
+输入一行有序链表，输出树的层序序列，空位用 null 表示。偶数长度统一选择靠右的中点作根。
+
+#### 数据范围与约定
+
+最多 100 个严格递增的整数，允许空链。两种算法都不拆断原链表，返回节点是新构造的树节点。
+
+#### 示例 1
+
+输入
+
+~~~text
+-10 -3 0 5 9
+~~~
+
+输出
+
+~~~text
+[0, -3, 9, -10, null, 5]
+~~~
+
+−10、−3、0、5、9 的中点为 0，左右各有两个节点。两边继续取靠右中点，得到 −3 和 9 两个子树根。
+
+### 297 合并二叉树
+
+**第 297 名 · 14 次**　·　[力扣 617](https://leetcode.cn/problems/merge-two-binary-trees/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 合并二叉树](https://programmercarl.com/algo/binary-tree/0617-merge-two-binary-trees.html)
+
+给定两棵二叉树，将它们的根对齐并合并。如果一个位置同时有两个节点，新值为两者之和。若只有一棵树在此处有节点，则保留那棵树对应的完整分支。
+
+#### 输入与输出
+
+分两行输入两棵树的层序序列，缺失位置用 null。输出合并后的层序节点值。
+
+#### 数据范围与约定
+
+两棵树分别最多 63 个层序位置，节点绝对值不超过一百万。结果复用第一棵树与第二棵树的独有分支。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3 2 5
+2 1 3 null 4 null 7
+~~~
+
+输出
+
+~~~text
+[3, 4, 5, 5, 4, null, 7]
+~~~
+
+两根 1 和 2 相加得到 3，左侧 3 与 1 相加为 4，右侧 2 与 3 相加为 5。只有一侧存在的 5、4 和 7 保持原值。
+
+### 298 反转链表
+
+**第 298 名 · 14 次**　·　[力扣 LCR 141](https://leetcode.cn/problems/fan-zhuan-lian-biao-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 反转链表](https://programmercarl.com/algo/linked-list/0206-reverse-linked-list.html)
+
+给定一条单链表的头节点，反转整条链表的连接方向并返回新的头节点。所有原节点都要保留，节点上的值不变。反转后原尾节点成为头节点，原头节点成为尾节点。
+
+#### 输入与输出
+
+一行整数，按头到尾的次序构成单链表。输出反转后依次访问到的值。相同的数字可以对应不同节点。
+
+#### 数据范围与约定
+
+按从头到尾的顺序输入一行节点值，最多 48 个节点，节点值为 32 位有符号整数，允许重复。空链表写 []，返回空指针。演示按新链表的顺序显示节点值，空链表显示 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5
+~~~
+
+输出
+
+~~~text
+[5, 4, 3, 2, 1]
+~~~
+
+原链表为 1 → 2 → 3 → 4 → 5。反转后从节点 5 出发，依次经过 4、3、2，到节点 1 结束，显示 [5, 4, 3, 2, 1]。
+
+### 299 汉诺塔问题
+
+**第 299 名 · 14 次**　·　[力扣 面试题 08.06](https://leetcode.cn/problems/hanota-lcci/)　·　[返回索引](#题目索引)
+
+三根柱分别为 A、B、C，开始时所有圆盘在 A 柱，直径从底到顶严格递减。每次只能把一根柱最上面的一个圆盘移到另一根柱，不能把大盘放在小盘上。请以最少步数把所有圆盘移到 C。
+
+#### 输入与输出
+
+输入一行 A 柱从底到顶的盘号，数值越大盘越大，B 与 C 为空。输出完成后 C 柱从底到顶的盘号，逐步查看三柱变化。
+
+#### 数据范围与约定
+
+0 至 7 个圆盘。盘号为 0 至 100 的不同整数，从底到顶严格递减。每次只移动最上面一个盘，不能让大盘压在小盘上。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 1 0
+~~~
+
+输出
+
+~~~text
+[2, 1, 0]
+~~~
+
+三个盘先把上面两个经 C 挪到 B，再把最大盘从 A 放到 C，最后把 B 上两个小盘经 A 挪到 C，共 7 次。
+
+### 300 搜索旋转数组
+
+**第 300 名 · 14 次**　·　[力扣 面试题 10.03](https://leetcode.cn/problems/search-rotate-array-lcci/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 搜索旋转排序数组](https://programmercarl.com/hot100/0033.search-in-rotated-sorted-array.html)
+
+一个非递减数组经过循环旋转得到当前数组，其中可能有重复数字。请查找指定值在当前数组中最靠前的下标，若目标未出现则返回 −1。
+
+#### 输入与输出
+
+第一行输入旋转后的数组，第二行给出 target。下标从 0 开始，输出满足条件的最小下标。
+
+#### 数据范围与约定
+
+最多 80 个数，绝对值不超过一百万，目标为任意 32 位整数。允许空数组、重复值以及旋转零位，必须返回当前排列的最左命中位置。
+
+#### 示例 1
+
+输入
+
+~~~text
+5 5 1 2 3 3 3 4
+3
+~~~
+
+输出
+
+~~~text
+4
+~~~
+
+目标 3 连续出现在下标 4、5、6。下标 4 虽然已经命中，仍需确认下标 0 到 3 没有更早的 3。左侧只有 5、5、1、2，所以返回 4。
+
+## CodeTop 第 301 至 500 名
+
+### 301 山脉数组中查找目标值
+
+**第 301 名 · 14 次**　·　[力扣 1095](https://leetcode.cn/problems/find-in-mountain-array/)　·　[返回索引](#题目索引)
+
+山脉数组先严格上升至唯一峰顶，再严格下降。给定目标值，找出目标值第一次出现的位置。如果两侧都出现目标，必须返回左侧位置；不存在时返回 −1。
+
+#### 输入与输出
+
+第一行是山脉数组，第二行是目标值。下标从 0 开始。用数组下标读取模拟 MountainArray.get。
+
+#### 数据范围与约定
+
+3 至 64 个非负整数，元素和目标都不超过十亿，峰顶不能位于端点。交互式题目的读取由本地数组模拟。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5 3 1
+3
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+数值 3 在上坡的下标 2 和下坡的下标 5 都出现，返回更小的下标 2。
+
+### 302 复杂链表的复制
+
+**第 302 名 · 14 次**　·　[力扣 LCR 154](https://leetcode.cn/problems/fu-za-lian-biao-de-fu-zhi-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 随机链表的复制](https://programmercarl.com/hot100/0138.copy-list-with-random-pointer.html)
+
+给定一条带有 next 和 random 两种指针的链表。next 按给定顺序连接节点，random 可指向表中任意节点或为空。请创建一份深拷贝，保留所有节点值及指针关系，副本中的指针只能指向副本节点或为空。按 next 顺序输出副本各节点的 [值, random 目标下标]。
+
+#### 输入与输出
+
+第一行是节点值，第二行是同长度的 random 目标下标，−1 表示 null。最多 24 个节点，输出副本的 [值, random 下标] 列表。
+
+#### 数据范围与约定
+
+首行输入 n 个 32 位整数节点值，第二行输入 n 个 random 目标下标，0 ≤ n ≤ 24。目标下标范围为 0～n-1，-1 表示空指针，允许自指和多个节点指向同一节点。空链表两行都写 []，结果为 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+7 13 11 10 1
+-1 0 4 2 0
+~~~
+
+输出
+
+~~~text
+[[7, -1], [13, 0], [11, 4], [10, 2], [1, 0]]
+~~~
+
+副本保留 7、13、11、10、1 的顺序。7 的 random 为空，13 和 1 都指向下标 0 的 7，11 指向下标 4 的 1，10 指向下标 2 的 11。目标下标依次为 [-1, 0, 4, 2, 0]。
+
+### 303 划分为k个相等的子集
+
+**第 303 名 · 13 次**　·　[力扣 698](https://leetcode.cn/problems/partition-to-k-equal-sum-subsets/)　·　[返回索引](#题目索引)
+
+将给定的正整数数组拆成恰好 k 个非空子集，每项只能使用一次，每个子集的和必须相同。判断是否存在这样的分法，重复的数对应不同的下标。
+
+#### 输入与输出
+
+第一行输入数组，第二行输入子集数 k。可以分组时输出 true。
+
+#### 数据范围与约定
+
+1 至 9 个正整数，每个数不超过一万，1 ≤ k ≤ 数组长度。区分索引，不允许有空组。
+
+#### 示例 1
+
+输入
+
+~~~text
+4 3 2 3 5 2 1
+4
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+数组总和 20，分成四组后每组要有 5。可以取 [5]、[4,1]、[3,2] 和另一组 [3,2]。
+
+### 304 两数相除
+
+**第 304 名 · 13 次**　·　[力扣 29](https://leetcode.cn/problems/divide-two-integers/)　·　[返回索引](#题目索引)
+
+给出两个有符号整数作为被除数和非零除数。不能使用乘法、除法或取余运算，求向零截断后的整数商。如果结果超过有符号 32 位范围，则截到相应边界。
+
+#### 输入与输出
+
+被除数、除数分两行输入，输出向零取整后的商。
+
+#### 数据范围与约定
+
+两项均为 32 位有符号整数，除数不为零。允许用 64 位整数接住最小负数的绝对值。
+
+#### 示例 1
+
+输入
+
+~~~text
+10
+3
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+10 中能放进三个 3，余下的 1 不足一次。只保留商的整数部分得到 3。
+
+### 305 三个数的最大乘积
+
+**第 305 名 · 13 次**　·　[力扣 628](https://leetcode.cn/problems/maximum-product-of-three-numbers/)　·　[返回索引](#题目索引)
+
+给定至少三个整数，请在不同位置上选三个数相乘，求可能的最大乘积。数值允许重复，也可能都是负数，不能假设最大的三个数一定给出最优答案。
+
+#### 输入与输出
+
+输入一行整数，输出任意三个位置的最大乘积。
+
+#### 数据范围与约定
+
+数组长度为 3 至 64，元素在 −1000 至 1000 之间。三个下标必须互异，允许选择数值相同的元素。
+
+#### 示例 1
+
+输入
+
+~~~text
+-10 -10 5 2
+~~~
+
+输出
+
+~~~text
+500
+~~~
+
+两个负数 −10 和 −10 相乘得到 100，配合最大值 5 可得 500，比只选择最大的三个数更好。
+
+### 306 文本左右对齐
+
+**第 306 名 · 13 次**　·　[力扣 68](https://leetcode.cn/problems/text-justification/)　·　[返回索引](#题目索引)
+
+把单词按原顺序排到多行中，每行宽度恰为指定长度并容纳尽可能多的单词。普通行两端对齐，额外空格尽量均分，余数优先给靠左的间隔。最后一行或只有一个词的行左对齐。
+
+#### 输入与输出
+
+第一行输入空格分隔的英文单词，第二行是行宽。输出字符串列表，每项保留行末用来补足宽度的空格。
+
+#### 数据范围与约定
+
+1 至 20 个无空白的可打印 ASCII 单词，行宽为 1 至 36，每个词都能放进一行。所有空格按一个字符计。
+
+#### 示例 1
+
+输入
+
+~~~text
+a bb ccc d
+8
+~~~
+
+输出
+
+~~~text
+[a bb ccc, d       ]
+~~~
+
+宽度 8 时 a、bb 和 ccc 的六个字母加两个间隔恰好用满一行。最后的 d 单独占行，在右边补七个空格。
+
+### 307 分数到小数
+
+**第 307 名 · 13 次**　·　[力扣 166](https://leetcode.cn/problems/fraction-to-recurring-decimal/)　·　[返回索引](#题目索引)
+
+把一个整数分数写成精确的十进制字符串。有限小数不添加多余的零；如果小数部分无限循环，用圆括号只括住从第一次循环开始的最短重复段。
+
+#### 输入与输出
+
+分子和非零分母各占一行。输出带符号的十进制结果，整数不写小数点。
+
+#### 数据范围与约定
+
+分子可为任意 32 位有符号整数，分母绝对值为 1 至 500。按长除法生成精确小数，不使用浮点近似。
+
+#### 示例 1
+
+输入
+
+~~~text
+1
+6
+~~~
+
+输出
+
+~~~text
+0.1(6)
+~~~
+
+1 除以 6，第一位商为 1，余数为 4。下一位商为 6，余数仍为 4，所以只把 6 括起来。
+
+### 308 行星碰撞
+
+**第 308 名 · 13 次**　·　[力扣 735](https://leetcode.cn/problems/asteroid-collision/)　·　[返回索引](#题目索引)
+
+一排小行星按位置从左往右排列，正数向右运动，负数向左运动，速度大小相同，绝对值表示大小。相撞时较小的一颗消失，一样大则一起消失。求最后留下的序列。
+
+#### 输入与输出
+
+输入一行非零整数，输出最终小行星，保持原来的相对次序。
+
+#### 数据范围与约定
+
+至多 56 个非零整数，每项绝对值不超过 10000。同向以及背向运动的行星不会相撞。
+
+#### 示例 1
+
+输入
+
+~~~text
+5 10 -5
+~~~
+
+输出
+
+~~~text
+[5, 10]
+~~~
+
+前两颗向右，最后一颗向左。−5 先撞上 10，因为更小而消失，5 和 10 不会互撞。
+
+### 309 最大间距
+
+**第 309 名 · 13 次**　·　[力扣 164](https://leetcode.cn/problems/maximum-gap/)　·　[返回索引](#题目索引)
+
+给出一组非负整数。若按非递减顺序排列，求相邻两项之差的最大值，元素少于两个时返回零。尝试用线性时间完成，允许使用额外的桶。
+
+#### 输入与输出
+
+输入一行非负整数，输出排序后的最大相邻差。
+
+#### 数据范围与约定
+
+可输入 0 至 64 个整数，取值为 0 至 10⁹，允许重复。相邻是指排好序以后的相邻位置。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 6 9 1
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+排序后为 [1,3,6,9]，相邻差分别是 2、3 和 3，最大值为 3。
+
+### 310 第k个排列
+
+**第 310 名 · 13 次**　·　[力扣 60](https://leetcode.cn/problems/permutation-sequence/)　·　[返回索引](#题目索引)
+
+把数字 1 至 n 每个恰用一次，所有排列按字典序从小到大编号，编号从 1 开始。给定合法的 k，请直接返回第 k 个排列拼接成的字符串。
+
+#### 输入与输出
+
+第一行是 n，第二行是 k。输出 n 个相邻的数字，不加空格。
+
+#### 数据范围与约定
+
+1 ≤ n ≤ 9，1 ≤ k ≤ n!。数字只有一位，输出无需分隔。字典序按第一个不同位置的数字决定。
+
+#### 示例 1
+
+输入
+
+~~~text
+3
+3
+~~~
+
+输出
+
+~~~text
+213
+~~~
+
+三个元素的排列按首位分成三组，每组有两个。第 3 个是第二组的第一项，得到 213。
+
+### 311 戳气球
+
+**第 311 名 · 13 次**　·　[力扣 312](https://leetcode.cn/problems/burst-balloons/)　·　[返回索引](#题目索引)
+
+每个气球有一个非负数字。戳破一个气球可获得它与左右最近仍在场气球的数字乘积，缺失的邻居按 1 算。戳破后两侧相邻，求戳完所有气球的最多金币。
+
+#### 输入与输出
+
+输入一行气球数字，输出可获得的最大金币总数。
+
+#### 数据范围与约定
+
+0 至 13 个气球，数字范围为 0 至 100。左右边界视为两个不可戳破的数值为 1 的气球。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 1 5 8
+~~~
+
+输出
+
+~~~text
+167
+~~~
+
+对 3、1、5、8 依次戳掉数值 1、5、3、8，收益为 15、120、24 和 8，共 167。
+
+### 312 递增的三元子序列
+
+**第 312 名 · 13 次**　·　[力扣 334](https://leetcode.cn/problems/increasing-triplet-subsequence/)　·　[返回索引](#题目索引)
+
+给定整数数组，判断能否找到三个严格递增的下标 i、j、k，使相应的三个数也严格递增。它们可以不相邻，相等的值不能作为上升的一步。
+
+#### 输入与输出
+
+输入一行数组，存在这样的三元子序列时输出 true。
+
+#### 数据范围与约定
+
+至多 64 个 32 位整数。只要求下标递增，三项之间允许夹有其他数字。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 1 5 0 4 6
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+在 2、1、5、0、4、6 中，可以取下标 1、4、5，对应数值 1、4、6。
+
+### 313 千位分隔数
+
+**第 313 名 · 13 次**　·　[力扣 1556](https://leetcode.cn/problems/thousand-separator/)　·　[返回索引](#题目索引)
+
+把一个非负整数写成便于阅读的十进制文本。从最右边数起，每满三位就在前面加一个英文句点，最左端不能多出句点或多余的零。
+
+#### 输入与输出
+
+输入非负整数，输出用英文句点分组后的字符串。
+
+#### 数据范围与约定
+
+输入范围 0 至 2147483647。输出只使用十进制数字和英文半角句点，不添加空格。
+
+#### 示例 1
+
+输入
+
+~~~text
+1234567
+~~~
+
+输出
+
+~~~text
+1.234.567
+~~~
+
+1234567 从右往左依次分出 567、234、1 三段，按原顺序用句点连接为 1.234.567。
+
+### 314 阶乘后的零
+
+**第 314 名 · 13 次**　·　[力扣 172](https://leetcode.cn/problems/factorial-trailing-zeroes/)　·　[返回索引](#题目索引)
+
+给定非负整数 n，求 n 的阶乘在十进制表示下末尾连续零的个数。数字中间的零不计入答案，避免直接计算很大的阶乘。
+
+#### 输入与输出
+
+输入一个非负整数，输出十进制阶乘的末尾零数。
+
+#### 数据范围与约定
+
+0 ≤ n ≤ 10⁹。约定 0 的阶乘为 1，没有末尾零。只输出零的数量。
+
+#### 示例 1
+
+输入
+
+~~~text
+25
+~~~
+
+输出
+
+~~~text
+6
+~~~
+
+25 以内有五个 5 的倍数，其中 25 还多贡献一个因子 5。因此 25 的阶乘结尾共有六个零。
+
+### 315 打开转盘锁
+
+**第 315 名 · 13 次**　·　[力扣 752](https://leetcode.cn/problems/open-the-lock/)　·　[返回索引](#题目索引)
+
+四个拨轮初始都为 0。一次可以让任一位向前或向后转一格，9 和 0 相邻。给定不能进入的密码集合和目标密码，求最少旋转次数；无路可达时返回 −1。
+
+#### 输入与输出
+
+第一行输入空格分隔的禁用密码，没有则填 []。第二行写目标密码。每个密码恰好有四位数字。
+
+#### 数据范围与约定
+
+密码均为 0000 至 9999，最多 48 个禁用密码，禁用起点和终点都算不可达。回放会标出同一搜索深度内折叠的重复扩展。
+
+#### 示例 1
+
+输入
+
+~~~text
+8888
+0009
+~~~
+
+输出
+
+~~~text
+1
+~~~
+
+目标 0009 从 0000 的末位向后拨一格就能到达。禁用的 8888 不影响这一步。
+
+### 316 省份数量（原朋友圈）
+
+**第 316 名 · 13 次**　·　[力扣 547](https://leetcode.cn/problems/number-of-provinces/)　·　[返回索引](#题目索引)
+
+有若干城市，它们之间的直接连接用一个对称矩阵给出。直接或间接连通的城市属于同一个省份，彼此不可达的城市属于不同省份。求省份个数。
+
+#### 输入与输出
+
+一行输入方阵，列用空格、行用分号隔开。1 表示直接相连，0 表示没有直接连接。输出连通分量数。
+
+#### 数据范围与约定
+
+1 至 12 阶的对称方阵，取值只有 0 和 1，对角线全部为 1。每个孤立的城市也自成一个省份。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 1 0;1 1 0;0 0 1
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+城市 0 与 1 相连，城市 2 只能到达自身。前两个合并成一个省份，第三个独立，共两个。
+
+### 317 找出字符串中第一个匹配项的下标
 
 **第 317 名 · 13 次**　·　[力扣 28](https://leetcode.cn/problems/find-the-index-of-the-first-occurrence-in-a-string/)　·　[返回索引](#题目索引)
 
@@ -4906,7 +10632,964 @@ ababca
 
 主串 abababca 的前六个字符是 ababab，与模式 ababca 不同。下标 1 的字符是 b，也不能作为起点。从下标 2 起的六个字符恰好是 ababca，故返回 2。
 
-### 146 杨辉三角
+### 318 栈的压入、弹出序列
+
+**第 318 名 · 13 次**　·　[力扣 LCR 148](https://leetcode.cn/problems/zhan-de-ya-ru-dan-chu-xu-lie-lcof/)　·　[返回索引](#题目索引)
+
+已知压入栈的顺序和希望得到的弹出顺序，元素各不相同。可以在任意两次压栈之间弹出若干项，判断能否在按顺序压完和弹完全部元素后恰好得到指定序列。
+
+#### 输入与输出
+
+输入两行等长且含相同元素的数组，分别为压栈次序和弹出次序。输出是否可以实现。
+
+#### 数据范围与约定
+
+每个序列最多 64 个 32 位整数。元素互异，两个序列必须是同一组数的排列。空序列可以合法完成。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5
+4 5 3 2 1
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+压入 1、2、3、4 后弹出 4，再压入并弹出 5，此后依次弹出 3、2、1，恰好得到目标顺序。
+
+### 319 重建二叉树
+
+**第 319 名 · 13 次**　·　[力扣 LCR 124](https://leetcode.cn/problems/zhong-jian-er-cha-shu-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 从前序与中序遍历序列构造二叉树](https://programmercarl.com/hot100/0105.construct-binary-tree-from-preorder-and-inorder-traversal.html)
+
+同一棵二叉树的节点值各不相同。已知它的前序遍历和中序遍历，恢复这棵树并返回根节点。前序按根、左子树、右子树的顺序访问，中序按左子树、根、右子树的顺序访问，两种规则在每棵子树中同样适用。
+
+#### 输入与输出
+
+两行依次是同一棵树的前序与中序遍历，节点值互异且最多 31 个。输出紧凑层序，内部空位保留 null。
+
+#### 数据范围与约定
+
+第一行为前序序列，第二行为中序序列。两行等长，包含相同的至多 31 个互异整数，且确实对应同一棵树。两行均为 [] 表示空树。结果按层从左至右列出，缺少的孩子写 null，省略末尾的 null。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 9 20 15 7
+9 3 15 20 7
+~~~
+
+输出
+
+~~~text
+[3, 9, 20, null, null, 15, 7]
+~~~
+
+根节点为 3，左孩子 9 没有孩子，右孩子 20 的左右孩子分别是 15 和 7。按层写成 [3, 9, 20, null, null, 15, 7]，两种遍历都与输入吻合。
+
+### 320 第一个只出现一次的字符
+
+**第 320 名 · 12 次**　·　[力扣 LCR 169](https://leetcode.cn/problems/di-yi-ge-zhi-chu-xian-yi-ci-de-zi-fu-lcof/)　·　[返回索引](#题目索引)
+
+给定一段只含小写英文字母的字符串。按原文出现顺序寻找第一个恰好出现一次的字符。若没有这样的字符，需要返回一个空格。
+
+#### 输入与输出
+
+输入一行字符串，空串写 ""。输出该字符，若返回空格则显示 [空格]。
+
+#### 数据范围与约定
+
+输入最长 64 位，仅允许小写字母。空串和所有字符都重复的情况均返回一个空格。
+
+#### 示例 1
+
+输入
+
+~~~text
+abaccdeff
+~~~
+
+输出
+
+~~~text
+b
+~~~
+
+abaccdeff 中 a、c 和 f 都重复，b、d 和 e 仅出现一次，其中 b 位于最前。
+
+### 321 用最少数量的箭引爆气球
+
+**第 321 名 · 12 次**　·　[力扣 452](https://leetcode.cn/problems/minimum-number-of-arrows-to-burst-balloons/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 用最少数量的箭引爆气球](https://programmercarl.com/algo/greedy/0452-minimum-number-of-arrows-to-burst-balloons.html)
+
+每个气球覆盖数轴上的一个闭区间。一支箭沿固定的横坐标射出，会击破所有覆盖这个坐标的气球。求击破全部气球所需的最少箭数。
+
+#### 输入与输出
+
+每个气球输入两个整数端点，多组用分号分开。没有气球用 []。输出最小箭数。
+
+#### 数据范围与约定
+
+至多 48 个闭区间。每个端点都是 32 位有符号整数，左端点严格小于右端点。从端点射入也能击破气球。
+
+#### 示例 1
+
+输入
+
+~~~text
+10 16;2 8;1 6;7 12
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+在 6 处能同时击破 [1,6] 和 [2,8]，在 11 处击破另外两组。首尾区间不相交，至少需要两支箭。
+
+### 322 LRU缓存
+
+**第 322 名 · 12 次**　·　[力扣 面试题 16.25](https://leetcode.cn/problems/lru-cache-lcci/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · LRU 缓存](https://programmercarl.com/hot100/0146.lru-cache.html)
+
+给定容量和一串按时间排列的操作，模拟一个初始为空的 LRU 缓存。写入时新增键或覆盖旧值，读取时返回对应的值，找不到键则返回 -1。写入和成功读取都算使用该键，读取失败不改变使用次序。缓存已满时若要新增键，先移除上次使用时间最早的键。按顺序返回所有读取结果。
+
+#### 输入与输出
+
+第一行是容量 1 到 12。第二行用分号分隔至多 40 条操作，1 k v 写入，0 k 0 读取。输出所有读取结果，未命中返回 −1。[] 表示没有操作。
+
+#### 数据范围与约定
+
+首行输入容量，范围为 1 至 12 个键。次行用分号分隔至多 40 条操作，1 k v 表示将键 k 的值设为 v，0 k 0 表示读取键 k。键和值均为 32 位有符号整数。无操作写 []，没有读取时返回 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+2
+1 1 1;1 2 2;0 1 0;1 3 3;0 2 0;1 4 4;0 1 0;0 3 0;0 4 0
+~~~
+
+输出
+
+~~~text
+[1, -1, -1, 3, 4]
+~~~
+
+容量为 2。写入键 1、2 后读到键 1 的值 1，因此写入键 3 时淘汰键 2。读取键 2 失败，接着写入键 4 时淘汰键 1。最后依次读键 1、3、4，全部读取结果为 [1, -1, -1, 3, 4]。
+
+### 323 单词接龙
+
+**第 323 名 · 12 次**　·　[力扣 127](https://leetcode.cn/problems/word-ladder/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 单词接龙](https://programmercarl.com/algo/other/0127-word-ladder.html)
+
+给定起点词、终点词和等长单词表。每次恰好修改一个字母，修改后的词必须在表中。寻找从起点到终点的最短序列长度，长度包含首尾两词，不可达时为零。
+
+#### 输入与输出
+
+起点、终点各一行。第三行以空格分隔词表，空表填 []。输出最短接龙中单词数量。
+
+#### 数据范围与约定
+
+起点和终点不同，所有词长相同，为 1 至 6 个小写字母。词表最多 18 项，终点也必须在表中才有解。
+
+#### 示例 1
+
+输入
+
+~~~text
+hit
+cog
+hot dot dog lot log cog
+~~~
+
+输出
+
+~~~text
+5
+~~~
+
+hit 可以变为 hot、dot、dog、cog，连同起点共五个词。词表中没有更短的连接方式。
+
+### 324 最短无序连续子数组
+
+**第 324 名 · 12 次**　·　[力扣 581](https://leetcode.cn/problems/shortest-unsorted-continuous-subarray/)　·　[返回索引](#题目索引)
+
+选出数组中尽可能短的一段连续区间，只对这一段升序排序，就能使整个数组非递减。返回这段区间的长度，若输入本来有序则返回零。
+
+#### 输入与输出
+
+输入一行整数，输出需要排序的最短区间长度。
+
+#### 数据范围与约定
+
+0 至 64 个 32 位整数。允许相等的相邻元素，空数组和单个元素均视为已排序。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 6 4 8 10 9 15
+~~~
+
+输出
+
+~~~text
+5
+~~~
+
+[2,6,4,8,10,9,15] 中把 6 至 9 的五个位置排序后，整个数组有序，最左的 2 和最右的 15 无需移动。
+
+### 325 恢复二叉搜索树
+
+**第 325 名 · 12 次**　·　[力扣 99](https://leetcode.cn/problems/recover-binary-search-tree/)　·　[返回索引](#题目索引)
+
+一棵严格二叉搜索树中有两个不同节点的值被误交换，结构没有变化。请找出这两个节点并原地换回，使中序遍历恢复严格递增，所有左右指针都回到原来的连接。
+
+#### 输入与输出
+
+输入二叉树的层序序列，空位置写 null。输出修复后的层序序列，省略末尾空节点。
+
+#### 数据范围与约定
+
+输入层序至多 63 个位置，至少有两个非空节点。值为互不相同的 32 位整数，并且恰有两个值被交换。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3 null null 2
+~~~
+
+输出
+
+~~~text
+[3, 1, null, null, 2]
+~~~
+
+中序读到 3、2、1，出现两次下降。第一次下降的前一项 3 与最后一次下降的后一项 1 互换即可。
+
+### 326 只出现一次的数字 II
+
+**第 326 名 · 12 次**　·　[力扣 137](https://leetcode.cn/problems/single-number-ii/)　·　[返回索引](#题目索引)
+
+一个整数数组中有且只有一个数字出现一次，其他数字都恰好出现三次。找出只出现一次的数字。需要正确处理零、负数以及有符号整数边界。
+
+#### 输入与输出
+
+输入一行整数，输出唯一没有重复的值。
+
+#### 数据范围与约定
+
+输入 1 至 64 个 32 位有符号整数，除了唯一值之外的每个数都必须正好出现三次。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 2 3 2
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+2 在数组中出现三次，每一位对三取余都抵消，保留下来的只有 3。
+
+### 327 数组中的最长山脉
+
+**第 327 名 · 12 次**　·　[力扣 845](https://leetcode.cn/problems/longest-mountain-in-array/)　·　[返回索引](#题目索引)
+
+数组中一个连续片段若先严格递增再严格递减，且上坡和下坡各至少含一条边，就称它为山脉。请找出最长山脉的元素个数，没有则返回零。
+
+#### 输入与输出
+
+输入一行整数，输出最长山脉的长度。相同高度不能算作上坡或下坡。
+
+#### 数据范围与约定
+
+0 至 64 个非负整数，每项不超过一百万。山脉由连续元素组成，峰顶不能位于片段两端。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 1 4 7 3 2 5
+~~~
+
+输出
+
+~~~text
+5
+~~~
+
+2、1、4、7、3、2、5 的中间片段 1、4、7、3、2 先升后降，长度是 5。
+
+### 328 基本计算器 III
+
+**第 328 名 · 12 次**　·　[力扣 772](https://leetcode.cn/problems/basic-calculator-iii/)　·　[返回索引](#题目索引)
+
+计算一个由非负整数、括号和加减乘除组成的合法表达式。括号优先，乘除优先于加减，同级从左向右计算，整数除法向零截断。不能调用现成的表达式求值函数。
+
+#### 输入与输出
+
+输入一行表达式，允许在词元间加入空格。输出计算结果。减号作为二元操作符，负数可写成 (0-x)。
+
+#### 数据范围与约定
+
+最多 64 个字符，数字字符总数不超过 9，以保证各项运算在整数范围内。仅支持二元运算，除数的值不能为零。
+
+#### 示例 1
+
+输入
+
+~~~text
+2*(5+5*2)/3+(6/2+8)
+~~~
+
+输出
+
+~~~text
+21
+~~~
+
+先计算两组括号得到 15 和 11，再算 2×15÷3 得到 10，最后加 11 得 21。
+
+### 329 矩形重叠
+
+**第 329 名 · 12 次**　·　[力扣 836](https://leetcode.cn/problems/rectangle-overlap/)　·　[返回索引](#题目索引)
+
+两个矩形的边均与坐标轴平行，各自通过左下角和右上角确定。判断它们的相交部分是否具有严格为正的面积。仅在角上相遇或共用一条边都不算重叠。
+
+#### 输入与输出
+
+每个矩形占一行，顺序是左边、下边、右边、上边的坐标。输出 true 或 false。
+
+#### 数据范围与约定
+
+坐标均为绝对值不超过十亿的整数，左右和上下端点均严格递增。矩形本身的面积大于零。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 0 2 2
+1 1 3 3
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+两个矩形在横纵方向的公共区间都是 1 至 2，因此重叠面积为一。
+
+### 330 预测赢家
+
+**第 330 名 · 12 次**　·　[力扣 486](https://leetcode.cn/problems/predict-the-winner/)　·　[返回索引](#题目索引)
+
+两人轮流从数组最左或最右端取走一个数并计入自己的分数。所有数取完后，若先手得分不低于后手则先手获胜。双方都做最有利的选择，判断先手能否获胜。
+
+#### 输入与输出
+
+输入一行非负整数。若先手至少能打平则输出 true。
+
+#### 数据范围与约定
+
+数组有 1 至 20 项，每项是 0 至一千万之间的整数。每轮只能从一端取一个数，平分时先手获胜。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 5 2
+~~~
+
+输出
+
+~~~text
+false
+~~~
+
+先手取 1 或 2，后手都能拿到 5，先手总分最多为 3，小于 5，因此不能获胜。
+
+### 331 找到 K 个最接近的元素
+
+**第 331 名 · 12 次**　·　[力扣 658](https://leetcode.cn/problems/find-k-closest-elements/)　·　[返回索引](#题目索引)
+
+从非递减数组中选出恰好 k 个与目标值距离最小的元素。绝对距离相等时优先取数值更小者。保留重复项，最终按非递减顺序返回所选元素。
+
+#### 输入与输出
+
+第一行输入有序数组，第二行输入 k，第三行是目标值 x。输出 k 个最近的元素。
+
+#### 数据范围与约定
+
+数组包含 1 至 80 项，按非递减顺序排列。元素与 x 的绝对值不超过一百万。1 ≤ k ≤ n。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5
+4
+3
+~~~
+
+输出
+
+~~~text
+[1, 2, 3, 4]
+~~~
+
+以 3 为中心，先选 3，再选 2 和 4。最后 1 与 5 等距离，优先取 1，排序后为 [1,2,3,4]。
+
+### 332 快乐数
+
+**第 332 名 · 12 次**　·　[力扣 202](https://leetcode.cn/problems/happy-number/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 快乐数](https://programmercarl.com/algo/hash-table/0202-happy-number.html)
+
+从一个正整数开始，反复把它替换为各十进制数字的平方和。如果最终能够变成 1，称它为快乐数；若陷入不含 1 的循环，则不是。
+
+#### 输入与输出
+
+输入一个正整数，若为快乐数则输出 true。
+
+#### 数据范围与约定
+
+1 至 2147483647 的正整数。按十进制拆分，数字 0 的平方对总和没有贡献。
+
+#### 示例 1
+
+输入
+
+~~~text
+19
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+19 依次变成 82、68、100 和 1，因此是快乐数。
+
+### 333 计算右侧小于当前元素的个数
+
+**第 333 名 · 12 次**　·　[力扣 315](https://leetcode.cn/problems/count-of-smaller-numbers-after-self/)　·　[返回索引](#题目索引)
+
+对于数组中的每个位置，统计从它的右边直到数组末尾有多少项严格小于该位置的数。按原数组的下标顺序返回全部计数结果，相等的元素不算更小。
+
+#### 输入与输出
+
+输入一行整数，输出每个位置对应的右侧较小项数。
+
+#### 数据范围与约定
+
+至多 48 个整数，每项的绝对值不超过一百万，重复的更小值按位置分别记入。
+
+#### 示例 1
+
+输入
+
+~~~text
+5 2 6 1
+~~~
+
+输出
+
+~~~text
+[2, 1, 1, 0]
+~~~
+
+5 的右侧有 2 和 1 两个更小值，2 与 6 的右边都只有 1 更小，末项后面没有数。
+
+### 334 让字符串成为回文串的最少插入次数
+
+**第 334 名 · 12 次**　·　[力扣 1312](https://leetcode.cn/problems/minimum-insertion-steps-to-make-a-string-palindrome/)　·　[返回索引](#题目索引)
+
+只允许在字符串的任意位置插入一个字符，每次插入代价为一。求把原字符串变成回文串的最少操作次数，原有字符的相对顺序不能改变。
+
+#### 输入与输出
+
+输入一行小写字母，若为空则写 ""。输出最少插入字符数。
+
+#### 数据范围与约定
+
+0 至 32 个小写字母。原串已是回文时返回零，不能删除或替换现存字符。
+
+#### 示例 1
+
+输入
+
+~~~text
+mbadm
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+mbadm 的外侧 m 可以相互对应，把中间的 bad 补成 badab 需要两次，最终得到 mbadabm。
+
+### 335 接雨水 II
+
+**第 335 名 · 12 次**　·　[力扣 407](https://leetcode.cn/problems/trapping-rain-water-ii/)　·　[返回索引](#题目索引)
+
+给定一个矩形高度图，每个格子的底面积为一。雨水可以向上下左右流动，从外边界流走。求下雨后整张图最多能留下多少单位的水。
+
+#### 输入与输出
+
+一行输入矩形，空格分列，分号分行。输出所有位置蓄水量之和。
+
+#### 数据范围与约定
+
+矩形长宽均为 1 至 7，非负高度至多为 20000。水从四个方向流动，不能沿对角直接流走。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 4 3 1 3 2;3 2 1 3 2 4;2 3 3 2 3 1
+~~~
+
+输出
+
+~~~text
+4
+~~~
+
+中间一行内侧的低洼格分别可以存下 1、2 和 1 单位的水，合计 4。
+
+### 336 字符串相减
+
+**第 336 名 · 12 次 · 补充题21**　·　[力扣练习 415](https://leetcode.cn/problems/add-strings/)　·　[返回索引](#题目索引)
+
+补充题21。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+两个非负整数按十进制文本给出，求第一个减去第二个的准确结果。不能把整个文本转换成整数或调用大整数类。允许结果为负，结果不得有多余前导零。
+
+#### 输入与输出
+
+两行各输入一串数字，允许前导零。输出差值文本，负数以减号开头，零只输出一个 0。
+
+#### 数据范围与约定
+
+每串包含 1 至 96 个十进制数字。输入只含非负整数，输出要正确处理负差、相等和连续借位。
+
+#### 示例 1
+
+输入
+
+~~~text
+1000
+1
+~~~
+
+输出
+
+~~~text
+999
+~~~
+
+1000 减 1 时个位需要向左连续借位，三个低位依次得到 9，最高位变成零后去掉，得到 999。
+
+### 337 字符串的排列
+
+**第 337 名 · 12 次**　·　[力扣 LCR 157](https://leetcode.cn/problems/zi-fu-chuan-de-pai-lie-lcof/)　·　[返回索引](#题目索引)
+
+给定一个可能包含重复字符的字符串，将全部字符重新排列，返回所有不同的排列。每种排列必须恰好用完原串中的字符，不能因为相同字符来自不同位置而重复输出。
+
+#### 输入与输出
+
+输入一行小写英文字母。输出去重的排列列表，本课统一按字典序展示。
+
+#### 数据范围与约定
+
+1 至 6 个小写字母。输入有重复字符时，输出列表只能保留一份完全相同的排列。
+
+#### 示例 1
+
+输入
+
+~~~text
+aab
+~~~
+
+输出
+
+~~~text
+[aab, aba, baa]
+~~~
+
+aab 有两个相同的 a。只需选择 b 出现在开头、中间或末尾，因此只有 aab、aba 和 baa 三种。
+
+### 338 把数字翻译成字符串
+
+**第 338 名 · 12 次**　·　[力扣 LCR 165](https://leetcode.cn/problems/ba-shu-zi-fan-yi-cheng-zi-fu-chuan-lcof/)　·　[返回索引](#题目索引)
+
+整数的十进制表示可以按一位或两位切分。数字 0 至 25 分别对应字母 a 至 z，两位数不允许以 0 开头。求同一个整数能产生多少种不同的字母串。
+
+#### 输入与输出
+
+输入一行非负整数，输出合法翻译方案的数量。
+
+#### 数据范围与约定
+
+输入 0 至 2147483647。单独的零是合法字符，不允许将 06 当作两位编码。
+
+#### 示例 1
+
+输入
+
+~~~text
+12258
+~~~
+
+输出
+
+~~~text
+5
+~~~
+
+12258 可切分为 1/2/2/5/8、12/2/5/8、1/22/5/8、1/2/25/8、12/25/8，共五种。
+
+### 339 八皇后
+
+**第 339 名 · 12 次**　·　[力扣 面试题 08.12](https://leetcode.cn/problems/eight-queens-lcci/)　·　[返回索引](#题目索引)
+
+在 n × n 的棋盘上放置 n 个皇后，任意两个不能同排、同列或共用一条斜线。输出所有合法布局，每行以 Q 表示皇后、以点号表示空格。经典八皇后取 n 为 8。
+
+#### 输入与输出
+
+输入一个整数 n。输出所有不冲突的棋盘，每个棋盘从上到下列出各行。
+
+#### 数据范围与约定
+
+输入一行整数 n，可取 1 至 8，按放置列号从小到大搜索。镜像方案分别计数。
+
+#### 示例 1
+
+输入
+
+~~~text
+4
+~~~
+
+输出
+
+~~~text
+[[.Q.., ...Q, Q..., ..Q.], [..Q., Q..., ...Q, .Q..]]
+~~~
+
+棋盘宽 4 时首行的皇后只能在第二列或第三列，分别得到一种合法布局，二者互为镜像。
+
+### 340 Excel表列序号
+
+**第 340 名 · 12 次**　·　[力扣 171](https://leetcode.cn/problems/excel-sheet-column-number/)　·　[返回索引](#题目索引)
+
+电子表格以英文字母表示列。A 对应 1，Z 对应 26，AA 对应 27，后续依此递增。给出非空列名，请计算对应的十进制列序号。
+
+#### 输入与输出
+
+输入一行大写英文字母，输出从一开始的列序号。
+
+#### 数据范围与约定
+
+1 至 7 个大写字母，列名从 A 到 FXSHRXW，对应列号不超过 2147483647。
+
+#### 示例 1
+
+输入
+
+~~~text
+AB
+~~~
+
+输出
+
+~~~text
+28
+~~~
+
+AB 对应一组 26 再加字母 B 的 2，答案是 28。
+
+### 341 旋转矩阵
+
+**第 341 名 · 11 次**　·　[力扣 面试题 01.07](https://leetcode.cn/problems/rotate-matrix-lcci/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 旋转图像](https://programmercarl.com/hot100/0048.rotate-image.html)
+
+给定一幅用 n × n 整数方阵表示的图像，每个格子对应一个像素。将整幅图像绕中心顺时针旋转 90°，把旋转后的像素写回原矩阵，输出更新后的矩阵。
+
+#### 输入与输出
+
+输入 n×n 方阵，使用空格分隔整数，行间用英文分号分隔。n 最多为 16。原地顺时针旋转 90°，输出旋转后的矩阵。空矩阵用 []。
+
+#### 数据范围与约定
+
+一行输入方阵，同行整数用空格分隔，各行用英文分号分隔。行数与列数相等且不超过 16。本课要求原地旋转。空矩阵 [] 和单格矩阵保持不变。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3;4 5 6;7 8 9
+~~~
+
+输出
+
+~~~text
+[[7, 4, 1], [8, 5, 2], [9, 6, 3]]
+~~~
+
+旋转后，原来的左下角 7 到达左上角，左上角 1 到达右上角，中心 5 不动。新矩阵的三行依次为 [7, 4, 1]、[8, 5, 2]、[9, 6, 3]。
+
+### 342 填充每个节点的下一个右侧节点指针 II
+
+**第 342 名 · 11 次**　·　[力扣 117](https://leetcode.cn/problems/populating-next-right-pointers-in-each-node-ii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 填充每个节点的下一个右侧节点指针 II](https://programmercarl.com/algo/binary-tree/0102-binary-tree-level-order-traversal.html#_117-%E5%A1%AB%E5%85%85%E6%AF%8F%E4%B8%AA%E8%8A%82%E7%82%B9%E7%9A%84%E4%B8%8B%E4%B8%80%E4%B8%AA%E5%8F%B3%E4%BE%A7%E8%8A%82%E7%82%B9%E6%8C%87%E9%92%88ii)
+
+给普通二叉树的每个节点补上 next 指针，指向它所在层中紧挨着的右侧节点。每层最右端的节点指向空。初始时所有 next 都为空，不能假定每个父节点都有两个孩子。
+
+#### 输入与输出
+
+层序输入一棵二叉树，缺位写 null。按层输出各个节点的值，用 # 表示本层结束。程序同时校验 next 指向的节点身份。
+
+#### 数据范围与约定
+
+至多输入 63 个层序位置。节点值可以重复，空树写 []。只填充 next，保留原左右孩子和节点值。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5 null 7
+~~~
+
+输出
+
+~~~text
+[1, #, 2, 3, #, 4, 5, 7, #]
+~~~
+
+第二层的 2 和 3 用 next 相连。在下一层，5 的右边虽然有空位，仍应跨过空位连向 7。
+
+### 343 设计跳表
+
+**第 343 名 · 11 次**　·　[力扣 1206](https://leetcode.cn/problems/design-skiplist/)　·　[返回索引](#题目索引)
+
+设计一张允许重复整数的跳表，支持插入、判断是否存在、删除一个相同值。每次删除只移除一份，其他同值节点仍可访问。本课把插入时掷硬币得到的高度写在操作后，便于重新播放相同的索引层。
+
+#### 输入与输出
+
+一行输入操作。add x h 以高度 h 插入 x，search x 查询，erase x 删除一份。按顺序输出所有查询和删除的布尔结果，空操作写 []。
+
+#### 数据范围与约定
+
+最多 32 次操作。键为有符号 32 位整数，节点高度为 1 至 6。随机模式用独立抛硬币的方式逐层提升，任意给定高度不会改变搜索与删除的语义。
+
+#### 示例 1
+
+输入
+
+~~~text
+add 3 2 add 1 1 search 2 search 3 erase 3 erase 3
+~~~
+
+输出
+
+~~~text
+[false, true, true, false]
+~~~
+
+先插入 3 和 1，查询 2 失败，查询 3 成功。成功删除 3 后，第二次删除同一值将失败。
+
+### 344 克隆图
+
+**第 344 名 · 11 次**　·　[力扣 133](https://leetcode.cn/problems/clone-graph/)　·　[返回索引](#题目索引)
+
+给定无向连通图的一个起始节点，构造它的深拷贝。新图要保留各节点的值、邻接关系和邻居顺序，不能共享原图中的节点。原图存在环时也只能为每个节点分配一个副本。
+
+#### 输入与输出
+
+第一行给出节点数 n，编号 1 至 n。第二行是分号分隔的无向边列表，无边写 []。从节点 1 复制，按编号依次输出各副本的邻居编号。
+
+#### 数据范围与约定
+
+0 至 12 个节点，非空图要求连通。不能出现自环或重复边。空图的起点为空，返回空副本。
+
+#### 示例 1
+
+输入
+
+~~~text
+4
+1 2;1 4;2 3;3 4
+~~~
+
+输出
+
+~~~text
+[[2, 4], [1, 3], [2, 4], [1, 3]]
+~~~
+
+四条边构成一个环，节点 1 与 2 和 4 相邻。沿两个方向到达的节点 3 必须是同一个副本。
+
+### 345 区间列表的交集
+
+**第 345 名 · 11 次**　·　[力扣 986](https://leetcode.cn/problems/interval-list-intersections/)　·　[返回索引](#题目索引)
+
+有两个已按左端点递增排列的闭区间列表，同一个列表内的区间互不相交。求两组区间所覆盖范围的全部交集片段，按位置从小到大输出，端点重合也要保留。
+
+#### 输入与输出
+
+每组占一行，区间的左右端点用空格分开，不同区间用分号分隔。空组写 []。
+
+#### 数据范围与约定
+
+每组最多 20 个闭区间。端点均为 32 位整数，同组中上一段的右端严格小于下一段的左端。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 2;5 10
+1 5;8 12
+~~~
+
+输出
+
+~~~text
+[[1, 2], [5, 5], [8, 10]]
+~~~
+
+[0,2] 与 [1,5] 的公共部分为 [1,2]。第二个区间 [5,10] 还会在 5 处相遇，并与 [8,12] 相交得到 [8,10]。
+
+### 346 和为s的连续正数序列
+
+**第 346 名 · 11 次**　·　[力扣 LCR 180](https://leetcode.cn/problems/he-wei-sde-lian-xu-zheng-shu-xu-lie-lcof/)　·　[返回索引](#题目索引)
+
+寻找和为给定正整数的全部连续正整数序列。每个序列至少要包含两项，内部严格按相邻差为一的顺序递增。按照各序列的首项从小到大输出。
+
+#### 输入与输出
+
+输入目标和 target，输出由所有符合要求的整数序列组成的列表。
+
+#### 数据范围与约定
+
+目标和从 1 到 1200。每项均为正整数，不允许零、负数或单个数字组成序列。
+
+#### 示例 1
+
+输入
+
+~~~text
+9
+~~~
+
+输出
+
+~~~text
+[[2, 3, 4], [4, 5]]
+~~~
+
+目标 9 既可以写成 2+3+4，也可以写成 4+5。单独的 9 只有一项，不能算作答案。
+
+### 347 按奇偶排序数组
+
+**第 347 名 · 11 次**　·　[力扣 905](https://leetcode.cn/problems/sort-array-by-parity/)　·　[返回索引](#题目索引)
+
+把整数数组按奇偶性分成前后两部分。所有偶数都要出现在奇数之前，数组中每个原有元素必须保留，组内顺序不作要求。
+
+#### 输入与输出
+
+输入一行非负整数，输出满足条件的排列。不同方法的组内次序可以不同。
+
+#### 数据范围与约定
+
+0 至 64 个非负整数，每项至多一百万。零是偶数，相同的数都要保留原来的出现次数。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 1 2 4
+~~~
+
+输出
+
+~~~text
+[4, 2, 1, 3]
+~~~
+
+在 [3,1,2,4] 中，2 和 4 都要放在 3 和 1 前面，两组内部可以按不同顺序排列。
+
+### 348 有效的数独
+
+**第 348 名 · 11 次**　·　[力扣 36](https://leetcode.cn/problems/valid-sudoku/)　·　[返回索引](#题目索引)
+
+判断一个部分填好的九宫格数独盘面是否有效。在每行、每列及每个 3×3 子宫内，已有的数字 1 到 9 都不能重复。只需要检查当前数字，不要求证明它有完整解。
+
+#### 输入与输出
+
+输入 9 个空格分隔的九字符行，每个位置写数字 1 至 9 或点号。若没有违反规则则输出 true。
+
+#### 数据范围与约定
+
+固定 9 行 9 列。点号是尚未填入的格子，可以重复。检查规则与判断可解性是两个不同任务。
+
+#### 示例 1
+
+输入
+
+~~~text
+83..7.... 6..195... .98....6. 8...6...3 4..8.3..1 7...2...6 .6....28. ...419..5 ....8..79
+~~~
+
+输出
+
+~~~text
+false
+~~~
+
+第 1 行和第 4 行的第 1 格都填了 8，同一列中已有数字重复，因此当前盘面无效。第 2 个示例将左上角换为 5，便可通过检查。
+
+### 349 杨辉三角
 
 **第 349 名 · 11 次**　·　[力扣 118](https://leetcode.cn/problems/pascals-triangle/)　·　[返回索引](#题目索引)
 
@@ -4938,7 +11621,7 @@ ababca
 
 前四行依次是 [1]、[1, 1]、[1, 2, 1] 和 [1, 3, 3, 1]。第 5 行中间三个数为 1+3、3+3、3+1，得到 [1, 4, 6, 4, 1]。合起来正好是所需的五行。
 
-### 147 矩阵置零
+### 350 矩阵置零
 
 **第 350 名 · 11 次**　·　[力扣 73](https://leetcode.cn/problems/set-matrix-zeroes/)　·　[返回索引](#题目索引)
 
@@ -4970,7 +11653,1903 @@ ababca
 
 这个 3×3 矩阵只有中心格原本为 0，因此中间一行和中间一列都变成 0。四个角仍为 1，得到 [[1, 0, 1], [0, 0, 0], [1, 0, 1]]。
 
-### 148 买卖股票的最佳时机含手续费
+### 351 132模式
+
+**第 351 名 · 11 次**　·　[力扣 456](https://leetcode.cn/problems/132-pattern/)　·　[返回索引](#题目索引)
+
+给定一列整数，判断是否存在下标依次递增的三项，使第一项小于第三项且第三项小于第二项。对应数值的相对大小依次为最小、最大、中间，这就是 132 模式。
+
+#### 输入与输出
+
+输入一行整数，存在符合严格大小关系的三项则输出 true。
+
+#### 数据范围与约定
+
+可输入 0 至 48 个 32 位整数。三个位置互不相同，允许数组本身有重复值。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 1 4 2
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+在 [3,1,4,2] 中，按下标顺序取 1、4、2 满足 1 小于 2 且 2 小于 4。
+
+### 352 子数组的最小值之和
+
+**第 352 名 · 11 次**　·　[力扣 907](https://leetcode.cn/problems/sum-of-subarray-minimums/)　·　[返回索引](#题目索引)
+
+把数组所有非空连续子数组分别取最小值，然后求这些最小值的总和。由于答案可能很大，返回对 1000000007 取余的结果，重复元素按出现位置分别参与。
+
+#### 输入与输出
+
+输入一行正整数，输出最小值之和的余数。
+
+#### 数据范围与约定
+
+1 至 56 个正整数，元素不超过十亿。中间乘积以宽整数计算，最终对 10⁹+7 取余。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 1 2 4
+~~~
+
+输出
+
+~~~text
+17
+~~~
+
+[3,1,2,4] 中长度一的子数组贡献 10，长度二贡献 4，长度三贡献 2，整段贡献 1，合计 17。
+
+### 353 直线上最多的点数
+
+**第 353 名 · 11 次**　·　[力扣 149](https://leetcode.cn/problems/max-points-on-a-line/)　·　[返回索引](#题目索引)
+
+二维平面内有一组互不相同的整数坐标点。可以任意选择一条直线，求最多有多少个给定点同时落在这条直线上。要正确处理水平线、竖线和负斜率。
+
+#### 输入与输出
+
+每个点输入 x 和 y 两个整数，点与点之间用分号分隔。输出最大共线点数。
+
+#### 数据范围与约定
+
+1 至 18 个互不重复的点，每个坐标绝对值不超过 10000。直线可以沿任意方向，不要求经过原点。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 1;2 2;3 3
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+(1,1)、(2,2)、(3,3) 均满足 y=x，因此最多有三个点共线。
+
+### 354 N叉树的层序遍历
+
+**第 354 名 · 11 次**　·　[力扣 429](https://leetcode.cn/problems/n-ary-tree-level-order-traversal/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · N叉树的层序遍历](https://programmercarl.com/algo/binary-tree/0102-binary-tree-level-order-traversal.html#_429-n%E5%8F%89%E6%A0%91%E7%9A%84%E5%B1%82%E5%BA%8F%E9%81%8D%E5%8E%86)
+
+一棵有根树的节点可以有任意多个按先后顺序排列的孩子。请按从上到下、同一层从左到右的顺序访问所有节点，将同层的值放到同一个列表中返回。
+
+#### 输入与输出
+
+输入一行多叉树层序文本，使用 null 分隔孩子组。输出每层节点值组成的二维列表。
+
+#### 数据范围与约定
+
+层序文本至多 48 项。根节点后按父节点的层序依次列出各组孩子，每组以 null 开头。连续两个 null 表示前一组没有孩子，末尾的空组可省略，空树写 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 null 3 2 4 null 5 6
+~~~
+
+输出
+
+~~~text
+[[1], [3, 2, 4], [5, 6]]
+~~~
+
+根 1 有三个孩子 3、2、4，下一组 5 和 6 都属于节点 3。三层的结果分别为 [1]、[3,2,4] 和 [5,6]。
+
+### 355 根据前序和后序遍历构造二叉树
+
+**第 355 名 · 10 次**　·　[力扣 889](https://leetcode.cn/problems/construct-binary-tree-from-preorder-and-postorder-traversal/)　·　[返回索引](#题目索引)
+
+已知一棵节点值互不相同的二叉树的前序遍历和后序遍历。请构造一棵同时符合这两组序列的二叉树。结果可能不唯一，本课把唯一的孩子固定放在左边。
+
+#### 输入与输出
+
+第一行输入前序遍历，第二行输入后序遍历。按层输出重建的节点，内部空缺写 null。
+
+#### 数据范围与约定
+
+两行长度相同，至多 30 个互异节点，值的绝对值不超过一百万。空树两行均写 []。两种遍历必须来自同一棵树。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 4 5 3 6 7
+4 5 2 6 7 3 1
+~~~
+
+输出
+
+~~~text
+[1, 2, 3, 4, 5, 6, 7]
+~~~
+
+前序最先读到根 1，再读到 2。后序中 2 结束前有 4 和 5，因此左子树包含三个节点，另一侧同理由 3、6、7 组成。
+
+### 356 串联所有单词的子串
+
+**第 356 名 · 10 次**　·　[力扣 30](https://leetcode.cn/problems/substring-with-concatenation-of-all-words/)　·　[返回索引](#题目索引)
+
+给定一段文字和一组等长的非空单词，寻找能把所有单词各用一次、不留空隙地拼接成的子串。单词可以任意排列，重复单词要使用相同次数。返回所有合法起始下标。
+
+#### 输入与输出
+
+第一行输入小写文本，第二行是用空格分隔的单词表。输出下标按升序排列，允许重叠。
+
+#### 数据范围与约定
+
+文本长度至多 58，空串写 ""。给出 1 至 8 个单词，每个长 1 至 8，所有单词等长，均只含小写字母。
+
+#### 示例 1
+
+输入
+
+~~~text
+barfoothefoobarman
+foo bar
+~~~
+
+输出
+
+~~~text
+[0, 9]
+~~~
+
+barfoothefoobarman 的开头是 bar 加 foo，下标 9 则是 foo 加 bar，因此返回 [0,9]。
+
+### 357 单词拆分 II
+
+**第 357 名 · 10 次**　·　[力扣 140](https://leetcode.cn/problems/word-break-ii/)　·　[返回索引](#题目索引)
+
+给出一个非空字符串和一组非空单词。可以在原串的若干字符之间插入空格，使分割出的每个单词都在词典中，同一单词可以重复使用。返回所有不同的完整句子。
+
+#### 输入与输出
+
+首行输入原串，第二行是词典，用空格分隔。按首个不同切分位置从早到晚输出句子，无解返回 []。
+
+#### 数据范围与约定
+
+文本长度从 1 至 10，词典有 1 至 14 个单词，每词长 1 至 12，只含小写字母。词典中的重复单词不能增加答案。
+
+#### 示例 1
+
+输入
+
+~~~text
+catsanddog
+cat cats and sand dog
+~~~
+
+输出
+
+~~~text
+[cat sand dog, cats and dog]
+~~~
+
+catsanddog 可以先切 cat，再切 sand、dog，也可以先切 cats，再切 and、dog，两个句子都列出。
+
+### 358 元素和为目标值的子矩阵数量
+
+**第 358 名 · 10 次**　·　[力扣 1074](https://leetcode.cn/problems/number-of-submatrices-that-sum-to-target/)　·　[返回索引](#题目索引)
+
+给定一个整数矩阵和目标值，统计所有元素之和恰好等于目标值的非空矩形子矩阵。子矩阵必须由连续行和连续列围成，位置不同的区域单独计数。
+
+#### 输入与输出
+
+第一行输入矩阵，列用空格、行用分号分隔。第二行输入目标值，输出区域个数。
+
+#### 数据范围与约定
+
+矩阵长宽均为 1 至 7。元素绝对值不超过 1000，目标绝对值不超过十万，可以为负数和零。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 1 0;1 1 1;0 1 0
+0
+~~~
+
+输出
+
+~~~text
+4
+~~~
+
+十字形矩阵有四个角上的零。其余单格以及任何更大的矩形都包含正数，因此恰好四块区域的和为零。
+
+### 359 重构字符串
+
+**第 359 名 · 10 次**　·　[力扣 767](https://leetcode.cn/problems/reorganize-string/)　·　[返回索引](#题目索引)
+
+重新排列一串小写字母，使任意两个相邻字符都不同。所有字符都要用完，次数保持不变。若不存在这样的排列，返回空串；否则输出其中任意一种。
+
+#### 输入与输出
+
+一行输入非空小写字母串，输出重排后的字符串，无解用 "" 表示。
+
+#### 数据范围与约定
+
+字符串含 1 至 50 个小写字母。不同解法可能给出不同顺序，只要相邻不同且字符总量不变即可。
+
+#### 示例 1
+
+输入
+
+~~~text
+aab
+~~~
+
+输出
+
+~~~text
+aba
+~~~
+
+aab 的两个 a 必须隔开。先把它们放在下标 0 和 2，再把 b 补入中间，得到 aba。
+
+### 360 n个骰子的点数
+
+**第 360 名 · 10 次**　·　[力扣 LCR 185](https://leetcode.cn/problems/nge-tou-zi-de-dian-shu-lcof/)　·　[返回索引](#题目索引)
+
+同时掷出 n 枚互相独立的公平六面骰子，记录所有朝上点数的总和。请从最小可能和 n 到最大可能和 6n 依次给出每个总和对应的概率。
+
+#### 输入与输出
+
+输入骰子数 n，输出按总和升序排列的概率数组，显示时保留小数点后八位。
+
+#### 数据范围与约定
+
+骰子数为 1 至 11。结果必须恰有 5n+1 项。计算过程中保留完整精度，仅在显示时四舍五入。
+
+#### 示例 1
+
+输入
+
+~~~text
+1
+~~~
+
+输出
+
+~~~text
+[0.16666667, 0.16666667, 0.16666667, 0.16666667, 0.16666667, 0.16666667]
+~~~
+
+一枚骰子共有 6 个等可能结果，点数和从 1 到 6 各有一种，所以每一项都是 1/6。
+
+### 361 会议室
+
+**第 361 名 · 10 次**　·　[力扣 252](https://leetcode.cn/problems/meeting-rooms/)　·　[返回索引](#题目索引)
+
+给定若干场会议的开始和结束时间，判断一个人能否完整参加所有会议。每场会议包含开始时刻，不包含结束时刻。允许一场结束后立刻进入下一场。
+
+#### 输入与输出
+
+一行中每场会议写一对整数，用分号分隔各场。无会议写 []。返回 true 或 false。
+
+#### 数据范围与约定
+
+最多 42 场会议。时间为有符号 32 位整数，结束时刻严格晚于开始时刻。输入顺序任意。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 30;5 10;15 20
+~~~
+
+输出
+
+~~~text
+false
+~~~
+
+第一场从 0 开到 30，第二场在 5 就开始了，因此无法完整参加全部会议。
+
+### 362 爱吃香蕉的珂珂
+
+**第 362 名 · 10 次**　·　[力扣 875](https://leetcode.cn/problems/koko-eating-bananas/)　·　[返回索引](#题目索引)
+
+珂珂要在 h 小时内吃完若干堆香蕉。她选定一个正整数速度，每小时只吃一堆中的至多这么多根。若这堆提前吃完，剩余时间不能转吃其他堆。求足够快的最小速度。
+
+#### 输入与输出
+
+第一行输入各堆根数，第二行输入小时数 h，输出恰能按时完成的最小整数速度。
+
+#### 数据范围与约定
+
+1 至 32 堆，每堆 1 至十亿根。h 至少等于堆数，至多十亿。多堆用时相加时需要防止整数溢出。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 6 7 11
+8
+~~~
+
+输出
+
+~~~text
+4
+~~~
+
+速度 4 时四堆分别用 1、2、2、3 小时，合计 8 小时。速度 3 要用 10 小时，因此最小速度是 4。
+
+### 363 插入区间
+
+**第 363 名 · 10 次**　·　[力扣 57](https://leetcode.cn/problems/insert-interval/)　·　[返回索引](#题目索引)
+
+一组按起点升序排列、互不相交的闭区间中需插入一个新区间。所有相交的部分都要合并，返回仍然有序且没有重叠的区间列表。仅在端点相接也算相交。
+
+#### 输入与输出
+
+首行每个闭区间写成两个整数，区间之间用分号，空列表写 []。第二行输入新区间的两个端点。
+
+#### 数据范围与约定
+
+至多 40 个按起点升序且彼此不相交的闭区间。每段有两个 32 位整数端点，允许长度为零的单点区间。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3;6 9
+2 5
+~~~
+
+输出
+
+~~~text
+[[1, 5], [6, 9]]
+~~~
+
+[2,5] 与 [1,3] 重叠，合起来成为 [1,5]。它与后面的 [6,9] 已无交点，故保留两段。
+
+### 364 判断子序列
+
+**第 364 名 · 10 次**　·　[力扣 392](https://leetcode.cn/problems/is-subsequence/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 判断子序列](https://programmercarl.com/algo/dynamic-programming/0392-is-subsequence.html)
+
+给定两个小写字符串，可以从第二个串中删除任意多个字符，但不能改变其余字符的相对顺序。判断能否通过这样的删除得到第一个串，允许一个字符都不删除。
+
+#### 输入与输出
+
+两行分别输入需要匹配的模式串、供选择的文本串。空行请写 ""，输出 true 或 false。
+
+#### 数据范围与约定
+
+两串分别由至多 48 个小写字母组成，允许重复和空串。匹配位置必须严格递增，但无需连续。
+
+#### 示例 1
+
+输入
+
+~~~text
+abc
+ahbgdc
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+在 ahbgdc 中依次保留下标 0、2、5 的 a、b、c 即可得到 abc，所以返回 true。
+
+### 365 最长回文串
+
+**第 365 名 · 10 次**　·　[力扣 409](https://leetcode.cn/problems/longest-palindrome/)　·　[返回索引](#题目索引)
+
+从给出的英文字母串中任意选择若干字符并重新排列，构造左右读法相同的字符串。每个字符最多用到原来出现的次数，大小写不同。求最长能构成的回文串长度。
+
+#### 输入与输出
+
+输入一行大小写字母，输出最长可构成的回文长度，空串写 ""。
+
+#### 数据范围与约定
+
+输入长度最多 64，仅包含大小写英文字母。只求长度，原串中字符之间的先后顺序不会限制排列。
+
+#### 示例 1
+
+输入
+
+~~~text
+abccccdd
+~~~
+
+输出
+
+~~~text
+7
+~~~
+
+abccccdd 可取四个 c、两个 d 组成三对，再取 a 放在中间，构成长度 7 的回文串。
+
+### 366 根据字符出现频率排序
+
+**第 366 名 · 10 次**　·　[力扣 451](https://leetcode.cn/problems/sort-characters-by-frequency/)　·　[返回索引](#题目索引)
+
+将给定字符串中的字符按出现次数从多到少重新排列，同一字符的所有副本必须挨在一起。频次相同时可自由选择次序，本课固定把字符编码较小的一组放在前面。
+
+#### 输入与输出
+
+输入一行英文字母或数字，返回重排后的字符串。空串用 "" 表示。
+
+#### 数据范围与约定
+
+长度至多 60，允许大小写英文字母及十进制数字。同频按编码升序，数字在大写字母之前，大写又在小写之前。
+
+#### 示例 1
+
+输入
+
+~~~text
+tree
+~~~
+
+输出
+
+~~~text
+eert
+~~~
+
+tree 中 e 出现两次，应排在最前。r 与 t 各出现一次，按约定 r 在前，输出 eert。
+
+### 367 1～n整数中1出现的次数
+
+**第 367 名 · 10 次**　·　[力扣 LCR 162](https://leetcode.cn/problems/1nzheng-shu-zhong-1chu-xian-de-ci-shu-lcof/)　·　[返回索引](#题目索引)
+
+统计从 0 到 n 的每一个十进制整数中，数字 1 合计出现了多少次。若一个数包含多位 1，每一个位置都要分别贡献一次。
+
+#### 输入与输出
+
+输入一行非负整数，输出所有十进制数位上 1 出现的总次数。
+
+#### 数据范围与约定
+
+0 ≤ n ≤ 10⁹，统计十进制数字出现的次数，不能只按含有 1 的整数个数计数。
+
+#### 示例 1
+
+输入
+
+~~~text
+13
+~~~
+
+输出
+
+~~~text
+6
+~~~
+
+不超过 13 的整数中，1、10、12、13 各贡献一次，11 自己贡献两次，因此答案是 6。
+
+### 368 矩形面积
+
+**第 368 名 · 10 次**　·　[力扣 223](https://leetcode.cn/problems/rectangle-area/)　·　[返回索引](#题目索引)
+
+给定两个边与坐标轴平行的矩形，求它们合在一起覆盖的总面积。每个矩形由左下角和右上角给出，两者重叠的部分只计入一次。
+
+#### 输入与输出
+
+每个矩形输入一行，顺序为左、下、右、上四个整数坐标。输出总面积。
+
+#### 数据范围与约定
+
+每个坐标都是绝对值不超过十亿的整数，左端严格小于右端，下端严格小于上端。用 64 位整数计算面积。
+
+#### 示例 1
+
+输入
+
+~~~text
+-3 0 3 4
+0 -1 9 2
+~~~
+
+输出
+
+~~~text
+45
+~~~
+
+两块矩形面积分别为 24 和 27，相交宽为 3、高为 2。总面积为 24 加 27 减 6，得到 45。
+
+### 369 二进制求和
+
+**第 369 名 · 10 次**　·　[力扣 67](https://leetcode.cn/problems/add-binary/)　·　[返回索引](#题目索引)
+
+两个非负整数分别用二进制字符串表示。计算它们的和并用二进制字符串返回。输入和结果均不保留无意义的前导零，零单独表示为字符 0。
+
+#### 输入与输出
+
+两行各输入一个二进制数，不带 0b 前缀。输出它们相加后的二进制串。
+
+#### 数据范围与约定
+
+每行有 1 至 64 个二进制位，除单独一个 0 外首位必须为 1。结果可能需要第 65 位，不能直接转成带符号整数再相加。
+
+#### 示例 1
+
+输入
+
+~~~text
+11
+1
+~~~
+
+输出
+
+~~~text
+100
+~~~
+
+11 表示三，1 表示一。最右两位连续发生进位，得到二进制 100，也就是十进制四。
+
+### 370 矩阵中的路径
+
+**第 370 名 · 10 次**　·　[力扣 LCR 129](https://leetcode.cn/problems/ju-zhen-zhong-de-lu-jing-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 单词搜索](https://programmercarl.com/hot100/0079.word-search.html)
+
+给定一个矩形字母网格和一个目标单词，判断能否从任意格出发，依次读出目标单词的全部字母。每一步只能移到上、下、左、右相邻的一格，同一条路径不能重复使用任何格子。能拼出返回 true，否则返回 false。
+
+#### 输入与输出
+
+第一行是字符网格，每行之间用空格隔开，例如 ABCE SFCS ADEE，空网格写 []。第二行给目标串。网格最多 5 × 5，目标最多 7 个英文字母。输出能否沿上下左右相邻且不重复的格子拼出目标。
+
+#### 数据范围与约定
+
+第一行输入至多 5 行、5 列的网格，每行字母连写，各行等长，以空格隔开。第二行输入长度至多 7 的单词。网格和单词只含英文字母，区分大小写。空网格写 []，只能拼出空串。空串写 ""，始终返回 true。
+
+#### 示例 1
+
+输入
+
+~~~text
+ABCE SFCS ADEE
+ABCCED
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+从左上角的 A 向右经过 B、C，再向下经过第 2 行的 C 和第 3 行的 E，最后向左到 D。沿途读出 ABCCED，每个格子只用一次，所以返回 true。
+
+### 371 剪绳子
+
+**第 371 名 · 10 次**　·　[力扣 LCR 131](https://leetcode.cn/problems/jian-sheng-zi-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 整数拆分](https://programmercarl.com/algo/dynamic-programming/0343-integer-break.html)
+
+一根长为 n 的绳子需要剪成至少两段，每段长度均为正整数。要求所有段长的乘积尽可能大，输出这个最大乘积。
+
+#### 输入与输出
+
+输入一个整数 n，输出最大可能乘积。
+
+#### 数据范围与约定
+
+2 ≤ n ≤ 58，最终乘积可以放入 32 位有符号整数。不能直接保留 n 而完全不拆分。
+
+#### 示例 1
+
+输入
+
+~~~text
+10
+~~~
+
+输出
+
+~~~text
+36
+~~~
+
+10 拆成 3、3、4 可得乘积 36。若拆成 3、3、3、1，最后的 1 没有增益，乘积反而只有 27。
+
+### 372 数字转换为十六进制数
+
+**第 372 名 · 10 次**　·　[力扣 405](https://leetcode.cn/problems/convert-a-number-to-hexadecimal/)　·　[返回索引](#题目索引)
+
+把有符号 32 位整数写成小写十六进制字符串。负数按照 32 位补码解释，非负数省略所有多余的前导零。不能调用现成的进制格式化函数。
+
+#### 输入与输出
+
+输入一行有符号十进制整数，输出小写的十六进制表示，不带任何前缀。
+
+#### 数据范围与约定
+
+范围为 −2147483648 至 2147483647。结果使用数字和 a 至 f，零只写一位 0。
+
+#### 示例 1
+
+输入
+
+~~~text
+26
+~~~
+
+输出
+
+~~~text
+1a
+~~~
+
+26 的二进制低四位是 1010，写作 a。再高一组是 0001，得到 1a。
+
+### 373 计算数组的小和
+
+**第 373 名 · 10 次 · 补充题8**　·　[力扣练习 315](https://leetcode.cn/problems/count-of-smaller-numbers-after-self/)　·　[返回索引](#题目索引)
+
+补充题8。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+对数组中的每一个位置，求其左侧所有严格小于该位置数值的元素之和。把每个位置得到的和再相加，称为这个数组的小和。相同的值彼此不贡献，求整个数组的小和。
+
+#### 输入与输出
+
+一行输入用空格分隔的整数，空数组写 []，输出一个整数。
+
+#### 数据范围与约定
+
+数组最多 36 项，每项绝对值不超过二十亿。采用严格小于的定义，允许负贡献。总和用 64 位有符号数保存。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3 4 2 5
+~~~
+
+输出
+
+~~~text
+16
+~~~
+
+1、3、4、2、5 这五个位置分别收到 0、1、4、1、10 的贡献，合计 16。
+
+### 374 二叉搜索树的最小绝对差
+
+**第 374 名 · 9 次**　·　[力扣 530](https://leetcode.cn/problems/minimum-absolute-difference-in-bst/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 二叉搜索树的最小绝对差](https://programmercarl.com/algo/binary-tree/0530-minimum-absolute-difference-in-bst.html)
+
+给定一棵至少有两个节点的二叉搜索树。任选两个不同的节点，计算它们的值之差的绝对值。请从全部可能的节点对中找到最小的绝对差并返回。
+
+#### 输入与输出
+
+一行输入层序节点值，空孩子写 null，末尾空缺可以省略。输出最小差。
+
+#### 数据范围与约定
+
+至少两个节点，输入为合法二叉搜索树，各值在 32 位有符号整数范围内，中序遍历严格递增。结果用 64 位整数。
+
+#### 示例 1
+
+输入
+
+~~~text
+4 2 6 1 3
+~~~
+
+输出
+
+~~~text
+1
+~~~
+
+中序遍历得到 1、2、3、4、6，相邻差分别为 1、1、1、2，最小为 1。
+
+### 375 原子的数量
+
+**第 375 名 · 9 次**　·　[力扣 726](https://leetcode.cn/problems/number-of-atoms/)　·　[返回索引](#题目索引)
+
+化学式由元素符号、下标数字和可嵌套的圆括号构成。元素首字母大写，后面可跟小写字母。下标表示元素或整个括号组重复的次数，省略时为一。按元素名字典序写出各元素总数，总数为一时不写数字。
+
+#### 输入与输出
+
+一行输入化学式，不使用空格。输出按元素名排序的统计串。
+
+#### 数据范围与约定
+
+化学式长 1 至 48，不含空括号，最多嵌套五层。显式倍数为 2 至 99，无前导零。按元素名区分大小写，计数使用 64 位整数。
+
+#### 示例 1
+
+输入
+
+~~~text
+K4(ON(SO3)2)2
+~~~
+
+输出
+
+~~~text
+K4N2O14S4
+~~~
+
+K4(ON(SO3)2)2 中内层贡献两份 SO3，外层又把 ON 和这两份一起翻倍，最终有 K4、N2、O14、S4。
+
+### 376 2的幂
+
+**第 376 名 · 9 次**　·　[力扣 231](https://leetcode.cn/problems/power-of-two/)　·　[返回索引](#题目索引)
+
+给定一个有符号整型数 n，判断能否找到一个整数指数 k，使得二的 k 次幂恰好等于 n。正整数一是二的零次幂，也应当返回真。
+
+#### 输入与输出
+
+输入一行有符号十进制整数。输出 true 或 false。
+
+#### 数据范围与约定
+
+n 是 32 位有符号整数。非正数不是二的整数次幂，指数为零时对应一。
+
+#### 示例 1
+
+输入
+
+~~~text
+16
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+16 的二进制表示是 10000，恰有一位为一，对应二的四次幂。
+
+### 377 整数转换英文表示
+
+**第 377 名 · 9 次**　·　[力扣 273](https://leetcode.cn/problems/integer-to-english-words/)　·　[返回索引](#题目索引)
+
+把非负整数读成美式英文单词。每一位数字按它所在的十进制位置确定读法，分组单位依次为 Thousand、Million 和 Billion。单词首字母大写，单词间只保留一个空格。
+
+#### 输入与输出
+
+输入一行非负整数，输出英文读法，不加逗号、连字符或 and。
+
+#### 数据范围与约定
+
+输入是 0 至 2147483647 之间的整数。整段为零时跳过该段和单位，只有输入本身为零才输出 Zero。
+
+#### 示例 1
+
+输入
+
+~~~text
+12345
+~~~
+
+输出
+
+~~~text
+Twelve Thousand Three Hundred Forty Five
+~~~
+
+12345 分成 12 个千和余下的 345，分别写成 Twelve Thousand 和 Three Hundred Forty Five。
+
+### 378 拼接最大数
+
+**第 378 名 · 9 次**　·　[力扣 321](https://leetcode.cn/problems/create-maximum-number/)　·　[返回索引](#题目索引)
+
+给出两列由 0 至 9 构成的数字。从两列中共选出 k 个数字并穿插成一个序列。每列中被选数字的相对先后顺序不可改变。求字典序最大的长度为 k 的数字序列。
+
+#### 输入与输出
+
+前两行输入两列数字，空列写 []，第三行输入 k。输出长度恰好为 k 的数组，保留开头的零。
+
+#### 数据范围与约定
+
+每列最多 12 位，两列总长最多 16。数字在 0 至 9 之间，k 在零与总长之间，允许取空序列。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 9
+8 9
+3
+~~~
+
+输出
+
+~~~text
+[9, 8, 9]
+~~~
+
+先从第一列保留 9，再用第二列的 8 和 9 接在后面，得到 989。若要以两个 9 开头，两个数组中都没有剩余的数字可供选择，便凑不够三位。
+
+### 379 O(1) 时间插入、删除和获取随机元素 - 允许重复
+
+**第 379 名 · 9 次**　·　[力扣 381](https://leetcode.cn/problems/insert-delete-getrandom-o1-duplicates-allowed/)　·　[返回索引](#题目索引)
+
+设计允许重复元素的随机集合。插入总能成功，返回之前是否不存在该值。删除只移除一个副本并返回是否成功。随机抽取时每个副本等概率，因此同一个值的概率与它当前的数量成正比。
+
+#### 输入与输出
+
+输入一行指令与整数，insert x、remove x、getRandom i。i 是本次均匀抽到的下标，方便重放。约定删去最近插入的同值副本，末项填补空位。
+
+#### 数据范围与约定
+
+至多 36 项操作，值是 32 位整数。空操作写 []，空集合不能抽样。随机输入会对每次查询生成均匀的有效签号。
+
+#### 示例 1
+
+输入
+
+~~~text
+insert 1 insert 1 insert 2 getRandom 1 remove 1 getRandom 1
+~~~
+
+输出
+
+~~~text
+[true, false, true, 1, true, 2]
+~~~
+
+连续两次插入 1 都会保留，只是第二次返回 false。再插入 2 后，下标 0、1 都对应 1。删除较新的 1 后，末项 2 移到下标 1。
+
+### 380 中文数字转阿拉伯数字
+
+**第 380 名 · 9 次 · 补充题13**　·　[力扣练习 273](https://leetcode.cn/problems/integer-to-english-words/)　·　[返回索引](#题目索引)
+
+补充题13。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+把带有位权的中文小写整数转换成十进制整数。十、百、千表示节内的位权，万和亿作用于它们前面的一整节。零标示中间空位，一十在开头可简写为十，负数以负字开头。
+
+#### 输入与输出
+
+输入一行中文数字，例如一亿零一万零一。输出十进制有符号整数，支持用两表示二。
+
+#### 数据范围与约定
+
+输入采用规范的带单位中文整数读法，最长 36 字，节内单位降序，每个大单位最多一次，绝对值不超过 999999999999。
+
+#### 示例 1
+
+输入
+
+~~~text
+一亿零一万零一
+~~~
+
+输出
+
+~~~text
+100010001
+~~~
+
+一亿零一万零一可分为一亿、一万和一。三个部分相加得到 100010001，两个零只表示缺位。
+
+### 381 删除注释
+
+**第 381 名 · 9 次**　·　[力扣 722](https://leetcode.cn/problems/remove-comments/)　·　[返回索引](#题目索引)
+
+源代码按行给出。双斜线开启到本行结束的注释，斜线加星号开启直到首个星号加斜线的块注释，二者按先出现的标志生效，注释内的其他开始标志忽略。删除全部注释和因此变空的行，保留其他字符与空格。
+
+#### 输入与输出
+
+先写源代码行数，再逐行输入内容，空行写 ""。返回保留下来的行，跨行块注释两侧的内容拼接到同一行。
+
+#### 数据范围与约定
+
+1 至 12 行，总长度不超过 160 个可显示的 ASCII 字符。所有块注释必须闭合，输入不含需要识别引号或转义的字面量。只有空格的行仍需保留。
+
+#### 示例 1
+
+输入
+
+~~~text
+3
+a/*comment
+line
+more*/b
+~~~
+
+输出
+
+~~~text
+[ab]
+~~~
+
+a 后面的块注释跨过第二行，直到第三行才闭合。去掉这段后，第一行的 a 与第三行的 b 直接相接成为 ab。
+
+### 382 最大频率栈
+
+**第 382 名 · 9 次**　·　[力扣 895](https://leetcode.cn/problems/maximum-frequency-stack/)　·　[返回索引](#题目索引)
+
+设计一个频率栈。压入操作可以添加任意整数，弹出时取走当前出现次数最多的值。如果有多个值的次数并列最多，取其中最近一次被压入的值。返回每次弹出的结果。
+
+#### 输入与输出
+
+写一行操作，push 后跟一个数，pop 不带参数。输出所有 pop 的结果，空操作写 []。
+
+#### 数据范围与约定
+
+指令与参数合计最多 72 项，每个值为有符号 32 位整数。仅允许从非空栈弹出，压入操作不产生输出。
+
+#### 示例 1
+
+输入
+
+~~~text
+push 5 push 7 push 5 push 7 push 4 push 5 pop pop pop pop
+~~~
+
+输出
+
+~~~text
+[5, 7, 5, 4]
+~~~
+
+压入 5、7、5、7、4、5 后，5 的频率为三，先弹出它。此时 5 与 7 并列为二，较新的 7 先弹出。
+
+### 383 山脉数组的峰顶索引
+
+**第 383 名 · 9 次**　·　[力扣 852](https://leetcode.cn/problems/peak-index-in-a-mountain-array/)　·　[返回索引](#题目索引)
+
+山脉数组有一个严格位于内部的峰顶。在它之前数字严格递增，在它之后数字严格递减。给出满足条件的数组，求唯一峰顶的下标，尽量做到对数时间。
+
+#### 输入与输出
+
+输入一行空格分隔的整数，输出峰顶下标，第一个位置从 0 开始。
+
+#### 数据范围与约定
+
+数组长度 3 至 64，元素为 32 位有符号整数。必须有上升和下降两部分，顶点唯一，不允许有相邻相等的元素。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 2 1 0
+~~~
+
+输出
+
+~~~text
+1
+~~~
+
+0、2 先上升，2、1、0 再连续下降，最大值 2 位于下标 1。
+
+### 384 两个有序数组第k小的数
+
+**第 384 名 · 9 次 · 补充题17**　·　[力扣练习 4](https://leetcode.cn/problems/median-of-two-sorted-arrays/)　·　[返回索引](#题目索引)
+
+补充题17。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+两个整数数组都已按非递减顺序排列。如果把它们合并排序，重复数也按出现次数保留，问第 k 小的数是多少。希望不必真正写出完整的合并数组。
+
+#### 输入与输出
+
+前两行分别输入两个有序数组，空数组写 []，第三行输入从 1 开始的排名 k。输出对应数值。
+
+#### 数据范围与约定
+
+每列至多 48 个有符号 32 位整数，均非递减，至少一列非空。k 从 1 开始，不能大于两列的元素总数。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3 5 8
+2 4 6
+4
+~~~
+
+输出
+
+~~~text
+4
+~~~
+
+两列交错合并后得到 1、2、3、4、5、6、8，第四小为 4。
+
+### 385 网格中的最短路径
+
+**第 385 名 · 9 次**　·　[力扣 1293](https://leetcode.cn/problems/shortest-path-in-a-grid-with-obstacles-elimination/)　·　[返回索引](#题目索引)
+
+一个由零和一组成的网格中，零是空地，一是障碍物。从左上走到右下，每步只能向相邻的上、下、左、右一格移动。最多可以消除 k 个障碍物，求所需最少步数，不可达时返回 −1。
+
+#### 输入与输出
+
+第一行输入网格，各行以分号隔开，第二行输入可消除的障碍数 k。输出最短距离。
+
+#### 数据范围与约定
+
+网格行列数均为 1 至 6，起点终点均为零。k 从 0 到 36，进入一个障碍格会花掉一次机会。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 0 0;1 1 0;0 0 0;0 1 1;0 0 0
+1
+~~~
+
+输出
+
+~~~text
+6
+~~~
+
+走到第 2 行第 1 列时消除一个障碍，再一直沿最左列向下、向右走到终点，共六步，达到了曼哈顿距离下界。
+
+### 386 从链表中删去总和值为零的连续节点
+
+**第 386 名 · 9 次**　·　[力扣 1171](https://leetcode.cn/problems/remove-zero-sum-consecutive-nodes-from-linked-list/)　·　[返回索引](#题目索引)
+
+给定整数单链表，只要还存在一段连续节点的值之和为零，就可以删除这一整段并重新连接两侧，直到再也无法删除。若有多种结果，本课从最左侧起点优先删去最长的零和段。
+
+#### 输入与输出
+
+输入一行按链表顺序排列的整数，空表写 []。输出处理后仍然可达的节点值序列。
+
+#### 数据范围与约定
+
+最多 40 个节点，值的绝对值至多一百万。删除后保留其余节点原有顺序，允许最终为空表。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 -3 3 1
+~~~
+
+输出
+
+~~~text
+[3, 1]
+~~~
+
+1、2、−3 的和为零，从头删去这三项后只剩 3 和 1。剩余链表不存在零和段。
+
+### 387 至多包含两个不同字符的最长子串
+
+**第 387 名 · 9 次**　·　[力扣 159](https://leetcode.cn/problems/longest-substring-with-at-most-two-distinct-characters/)　·　[返回索引](#题目索引)
+
+给定一个字符串，求仅含至多两种不同字符的最长连续子串的长度。子串必须来自原文的一段连续位置，允许只有一种字符，也允许原串为空。
+
+#### 输入与输出
+
+一行输入文本，空串写 ""。输出符合条件的最大长度。
+
+#### 数据范围与约定
+
+长度为 0 至 60 个 UTF-16 代码单元，可以输入中文。按 UTF-16 单元判断字符是否相同，大小写不同。
+
+#### 示例 1
+
+输入
+
+~~~text
+eceba
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+eceba 中的 ece 只使用 e 和 c，长度为 3。若向右再加入 b，窗口中会出现第三种字符。
+
+### 388 不用加减乘除做加法
+
+**第 388 名 · 9 次**　·　[力扣 LCR 190](https://leetcode.cn/problems/bu-yong-jia-jian-cheng-chu-zuo-jia-fa-lcof/)　·　[返回索引](#题目索引)
+
+给出两个有符号 32 位整数，只通过位运算求出它们的和，计算过程不使用加、减、乘、除运算符。结果按 32 位补码解释，超出范围时保留低 32 位。
+
+#### 输入与输出
+
+两行各输入一个整数，输出它们在 32 位有符号运算下的和。
+
+#### 数据范围与约定
+
+两项都在有符号 32 位整数范围，按低 32 位计算结果。用更宽的非负数保存位模式，避免不同语言对负数移位的差异。
+
+#### 示例 1
+
+输入
+
+~~~text
+5
+7
+~~~
+
+输出
+
+~~~text
+12
+~~~
+
+5 与 7 首轮异或得到 2，同为一的位产生进位 10。继续处理进位，最后得到 12。
+
+### 389 二叉搜索树中的插入操作
+
+**第 389 名 · 9 次**　·　[力扣 701](https://leetcode.cn/problems/insert-into-a-binary-search-tree/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 二叉搜索树中的插入操作](https://programmercarl.com/algo/binary-tree/0701-insert-into-a-binary-search-tree.html)
+
+给定一棵二叉搜索树和一个原树中不存在的整数，将这个值插入树中并返回根。插入后仍须满足每个节点的左子树值更小、右子树值更大。本课沿搜索路径把新值作为叶节点接入。
+
+#### 输入与输出
+
+首行输入层序树，缺失孩子写 null，空树写 []。第二行输入要插入的值，返回新树层序。
+
+#### 数据范围与约定
+
+原树中序必须严格递增，输入至多 63 个层序位置。插入值为有符号整数且与原树中所有节点的值均不同。
+
+#### 示例 1
+
+输入
+
+~~~text
+4 2 7 1 3
+5
+~~~
+
+输出
+
+~~~text
+[4, 2, 7, 1, 3, 5]
+~~~
+
+5 比根 4 大，向右走到 7。5 比 7 小，而其左侧为空，于是新节点 5 挂到 7 左侧。
+
+### 390 替换后的最长重复字符
+
+**第 390 名 · 8 次**　·　[力扣 424](https://leetcode.cn/problems/longest-repeating-character-replacement/)　·　[返回索引](#题目索引)
+
+给定由大写字母组成的字符串，最多可选择 k 个位置，把这些字符分别替换为任意大写字母。求替换之后能够得到的、所有字符都相同的最长连续子串长度。
+
+#### 输入与输出
+
+第一行输入大写字符串，第二行输入允许替换的次数 k。空串写 ""。输出最大长度。
+
+#### 数据范围与约定
+
+长度至多 64，字符仅限大写英文字母。k 最小为零，最大为字符串长度。允许少用替换次数。
+
+#### 示例 1
+
+输入
+
+~~~text
+AABABBA
+1
+~~~
+
+输出
+
+~~~text
+4
+~~~
+
+AABABBA 中前四个字符 AABA 只需把 B 替换成 A 即可变成 AAAA，长度为 4。没有长度五的窗口只需替换一次。
+
+### 391 查找和最小的K对数字
+
+**第 391 名 · 8 次**　·　[力扣 373](https://leetcode.cn/problems/find-k-pairs-with-smallest-sums/)　·　[返回索引](#题目索引)
+
+分别从两个非递减数组中各取一个元素组成数对。求元素和最小的 k 个数对，同值但下标不同的组合可以重复出现。按和升序输出，和相同时按第一列原下标、第二列原下标依次升序。
+
+#### 输入与输出
+
+前两行分别输入两个有序数组，第三行给出 k。返回数对列表，k 不超过可选组合总数。
+
+#### 数据范围与约定
+
+两个数组长度均在 1 至 14，每项绝对值不超过一亿。1 ≤ k ≤ 50 且不能超过元素对的总数。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 7 11
+2 4 6
+3
+~~~
+
+输出
+
+~~~text
+[[1, 2], [1, 4], [1, 6]]
+~~~
+
+第一列的 1 分别配 2、4、6，得到和 3、5、7。下一组最小和已经为 9，所以前三对都使用 1。
+
+### 392 森林中的兔子
+
+**第 392 名 · 8 次**　·　[力扣 781](https://leetcode.cn/problems/rabbits-in-forest/)　·　[返回索引](#题目索引)
+
+森林里有若干颜色不同的兔子。只访问了其中一部分，每只被访问的兔子都如实说出除了自己之外还有几只兔子与自己同色。已知这些整数回答，求森林中兔子总数的最小可能值。
+
+#### 输入与输出
+
+一行输入每只被访兔子的回答，空列表写 []。输出足以解释所有回答的最小兔子数。
+
+#### 数据范围与约定
+
+最多给出 60 个回答，每个回答为零至一百万之间的整数。每只兔子至多被询问一次，可有未被访问的兔子。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 1 2
+~~~
+
+输出
+
+~~~text
+5
+~~~
+
+两只回答 1 的兔子可以正好组成同一颜色的一组。回答 2 的兔子必须另成三只一组，故至少有五只。
+
+### 393 将 x 减到 0 的最小操作数
+
+**第 393 名 · 8 次**　·　[力扣 1658](https://leetcode.cn/problems/minimum-operations-to-reduce-x-to-zero/)　·　[返回索引](#题目索引)
+
+给定一个正整数数组以及非负整数 x。每次只能移除当前数组最左或最右的一个元素，同时从 x 中减去这个值。请返回使 x 恰好变为零的最少移除次数，无法做到时返回 −1。
+
+#### 输入与输出
+
+第一行输入各项正整数，第二行输入目标 x。输出最少操作次数。
+
+#### 数据范围与约定
+
+数组包含 1 至 60 个正整数，每项至多一百万，目标在零至十亿之间。允许不移除，也允许把整个数组移除。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 1 4 2 3
+5
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+从数组右端依次移除 3 和 2，正好减去 5。没有一项可以直接从端点减去 5，所以至少需要两次。
+
+### 394 将数组分成和相等的三个部分
+
+**第 394 名 · 8 次**　·　[力扣 1013](https://leetcode.cn/problems/partition-array-into-three-parts-with-equal-sum/)　·　[返回索引](#题目索引)
+
+请把给定整数数组从两个位置切开，形成三个相邻且非空的连续区间。每个元素都要属于其中一个区间，并且三个区间的元素和相等。判断是否存在满足条件的切法。
+
+#### 输入与输出
+
+输入一行整数，输出 true 或 false。允许负数和零，切分后的每段至少有一个元素。
+
+#### 数据范围与约定
+
+最多 60 个元素，每个元素绝对值不超过一百万。长度不足三时无解，空数组输入 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 2 1 -6 6 -7 9 1 2 0 1
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+0、2、1 的和为 3，接下来 −6、6、−7、9、1 的和也为 3，最后 2、0、1 的和仍为 3，可以切成三段。
+
+### 395 滑动窗口中位数
+
+**第 395 名 · 8 次**　·　[力扣 480](https://leetcode.cn/problems/sliding-window-median/)　·　[返回索引](#题目索引)
+
+长度固定为 k 的窗口在一个整数数组上逐格右移。对每个完整窗口，按非递减顺序取中间值作为中位数。若窗口长度为偶数，中位数为中间两个数的算术平均值。依次输出各窗口中位数。
+
+#### 输入与输出
+
+首行给出数组，第二行给出窗口宽度 k。中位数统一显示一位小数。
+
+#### 数据范围与约定
+
+数组含 1 至 40 个有符号 32 位整数，1 ≤ k ≤ 数组长度。中间两数的加法应先使用宽整数，防止取平均前发生溢出。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3 -1 -3 5 3 6 7
+3
+~~~
+
+输出
+
+~~~text
+[1.0, -1.0, -1.0, 3.0, 5.0, 6.0]
+~~~
+
+第一个窗口含 1、3、−1，排序后中间是 1。右移一格换成 3、−1、−3，中间变为 −1。依此计算六个位置。
+
+### 396 快照数组
+
+**第 396 名 · 8 次**　·　[力扣 1146](https://leetcode.cn/problems/snapshot-array/)　·　[返回索引](#题目索引)
+
+实现一个初始值全为零的快照数组。set 修改指定下标的当前值，snap 保存整个数组的当前状态并返回从零递增的快照号，get 读取指定下标在某次已经保存的快照中的值。之后的修改不能改变旧快照。
+
+#### 输入与输出
+
+第一行输入数组长度，第二行输入 set 下标 值、snap、get 下标 快照号。按顺序返回 snap 与 get 的结果。
+
+#### 数据范围与约定
+
+数组长度 1 至 24，指令及其参数合计至多 84 项，下标从零开始。值为 32 位整数，get 仅可读取已保存的版本。
+
+#### 示例 1
+
+输入
+
+~~~text
+3
+set 0 5 snap set 0 6 get 0 0
+~~~
+
+输出
+
+~~~text
+[0, 5]
+~~~
+
+把 0 号位置改成 5 后保存快照 0。再改成 6 不会影响已经保存的版本，所以查询旧值仍然得到 5。
+
+### 397 最大栈
+
+**第 397 名 · 8 次**　·　[力扣 716](https://leetcode.cn/problems/max-stack/)　·　[返回索引](#题目索引)
+
+设计可查看和删除最大值的栈。除压入、弹出栈顶、查看栈顶外，peekMax 返回最大值，popMax 删除并返回最大值。出现多个同样的最大值时，删除其中离栈顶最近的一个，其他元素顺序不变。
+
+#### 输入与输出
+
+一行输入 push 整数、pop、top、peekMax、popMax。按执行顺序返回除 push 以外各操作的结果。
+
+#### 数据范围与约定
+
+操作和参数合计不超过 72 项，元素取 32 位有符号整数。空操作写 []，查看和删除前栈须非空。
+
+#### 示例 1
+
+输入
+
+~~~text
+push 5 push 1 push 5 top popMax top peekMax pop top
+~~~
+
+输出
+
+~~~text
+[5, 5, 1, 5, 1, 5]
+~~~
+
+从下到上压入 5、1、5，先查看栈顶得到 5。popMax 删除较新的 5，栈顶随即变为 1，而剩余最大值仍是 5。
+
+### 398 四数相加 II
+
+**第 398 名 · 8 次**　·　[力扣 454](https://leetcode.cn/problems/4sum-ii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 四数相加 II](https://programmercarl.com/algo/hash-table/0454-4sum-ii.html)
+
+给定四个等长整数数组，从每个数组中各取一个元素。统计有多少个下标四元组使这四个值的和恰好为零。允许同一数组中不同下标的数值相同，每种下标选法都要计数。
+
+#### 输入与输出
+
+每个数组各占一行，元素用空格分开。输出满足条件的下标组合数。
+
+#### 数据范围与约定
+
+四行长度必须相同，每行 1 至 8 项，各项绝对值不超过十亿。两两和及其相反数均可由 32 位有符号数表示。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2
+-2 -1
+-1 2
+0 2
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+第一组可取 1、−2、−1、2，第二组可取 2、−1、−1、0。其余组合都不能凑成零，因此答案是二。
+
+### 399 环形子数组的最大和
+
+**第 399 名 · 8 次**　·　[力扣 918](https://leetcode.cn/problems/maximum-sum-circular-subarray/)　·　[返回索引](#题目索引)
+
+给出一个首尾相接的环形整数数组。从环上选取一段连续、非空的元素，每个原下标最多选一次。这一段可以跨过数组末尾回到开头。求所有可选段中最大的元素和。
+
+#### 输入与输出
+
+输入一行非空整数数组，返回最大环形子数组和。
+
+#### 数据范围与约定
+
+数组包含 1 至 48 个数，绝对值不超过一百万。子数组不能为空，最多取原数组的全部元素。
+
+#### 示例 1
+
+输入
+
+~~~text
+5 -3 5
+~~~
+
+输出
+
+~~~text
+10
+~~~
+
+末尾的 5 可以接到开头的 5，跳过中间的 −3，得到 10。任何不跨边界的选法最多只有 7。
+
+### 400 搜索插入位置
+
+**第 400 名 · 8 次**　·　[力扣 35](https://leetcode.cn/problems/search-insert-position/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 搜索插入位置](https://programmercarl.com/algo/other/0035-search-insert-position.html)
+
+有一个元素互不相同的升序整数数组和一个目标值。若数组中含有该值，返回它的下标；否则返回按原顺序插入目标值时应使用的下标。要求在可能的情况下用对数次比较。
+
+#### 输入与输出
+
+第一行输入严格递增数组，空数组写 []。第二行输入目标整数，返回从 0 开始的下标。
+
+#### 数据范围与约定
+
+数组至多 64 项，严格递增。目标与元素均是有符号 32 位整数，返回范围为零至数组长度，包含两端。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3 5 6
+2
+~~~
+
+输出
+
+~~~text
+1
+~~~
+
+2 位于 1 和 3 之间，应插在原下标 1，数组将变为 1、2、3、5、6。
+
+### 401 立方根
+
+**第 401 名 · 8 次 · 补充题20**　·　[力扣练习 69](https://leetcode.cn/problems/sqrtx/)　·　[返回索引](#题目索引)
+
+补充题20。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+给出一个实数 x，不调用开立方根的现成函数，求一个实数 y，使 y 的三次方等于 x。输入允许为负或介于零和一之间，最终将结果保留到小数点后六位。
+
+#### 输入与输出
+
+输入一行十进制实数，输出实立方根，统一显示六位小数。
+
+#### 数据范围与约定
+
+输入是绝对值不超过十亿的有限实数。迭代采用双精度数，输出统一保留六位小数，显示为零时省略负号。
+
+#### 示例 1
+
+输入
+
+~~~text
+8
+~~~
+
+输出
+
+~~~text
+2.000000
+~~~
+
+2 的三次方是 8，因此 8 的实立方根为 2，按六位小数写作 2.000000。
+
+### 402 最短回文串
+
+**第 402 名 · 8 次**　·　[力扣 214](https://leetcode.cn/problems/shortest-palindrome/)　·　[返回索引](#题目索引)
+
+给定一个小写字母串，只允许在字符串的开头插入字符，不能改动原有的字符和顺序。返回能够得到的最短回文串。若原串已是回文，则直接返回它。
+
+#### 输入与输出
+
+一行输入小写字符串，空串写 ""。输出在开头补齐后的最短回文。
+
+#### 数据范围与约定
+
+长度至多 52，只含小写英文字母。新增字符只能位于原串之前，结果必须保留完整输入作为后缀。
+
+#### 示例 1
+
+输入
+
+~~~text
+aacecaaa
+~~~
+
+输出
+
+~~~text
+aaacecaaa
+~~~
+
+aacecaaa 的最长回文前缀是 aacecaa，后面只多出一个 a。在开头补上这个 a 就得到 aaacecaaa。
+
+### 403 N叉树的最大深度
+
+**第 403 名 · 8 次**　·　[力扣 559](https://leetcode.cn/problems/maximum-depth-of-n-ary-tree/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · N叉树的最大深度](https://programmercarl.com/algo/binary-tree/0104-maximum-depth-of-binary-tree.html#_559-n%E5%8F%89%E6%A0%91%E7%9A%84%E6%9C%80%E5%A4%A7%E6%B7%B1%E5%BA%A6)
+
+一棵多叉树中，根到某个叶子所经过的节点个数称为这条路径的深度。请计算所有此类路径中最大的深度。空树的最大深度定义为零。
+
+#### 输入与输出
+
+输入一行多叉树层序序列，孩子组之间写 null。输出最大深度，以节点数计。
+
+#### 数据范围与约定
+
+层序文本至多 48 项。根节点后按父节点的层序依次列出各组孩子，每组以 null 开头。连续两个 null 表示前一组没有孩子，末尾的空组可省略，空树写 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 null 3 2 4 null 5 6
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+根 1 经过 3 到 5 或 6 都包含三个节点，没有更长的根到叶路径，答案为 3。
+
+### 404 二叉搜索树迭代器
+
+**第 404 名 · 8 次**　·　[力扣 173](https://leetcode.cn/problems/binary-search-tree-iterator/)　·　[返回索引](#题目索引)
+
+实现二叉搜索树的中序迭代器。迭代开始前位于最小值之前，next 前进一步并返回当前值，hasNext 判断是否还有尚未访问的节点。要求迭代器按严格递增次序返回树中各节点的值。
+
+#### 输入与输出
+
+首行输入层序树，空孩子写 null，空树写 []。第二行列出由空格分隔的 next 与 hasNext 操作。依次输出每次调用的结果。
+
+#### 数据范围与约定
+
+给定的是中序严格递增的二叉搜索树，层序最多 63 个位置。指令最多 72 次，调用 next 时必须还有元素。
+
+#### 示例 1
+
+输入
+
+~~~text
+7 3 15 null null 9 20
+next next hasNext next hasNext next hasNext next hasNext
+~~~
+
+输出
+
+~~~text
+[3, 7, true, 9, true, 15, true, 20, false]
+~~~
+
+根 7 的左孩子是 3，所以前两次 next 先返回 3、7。接着右子树中还有 9、15、20，最后一次检查才会返回 false。
+
+### 405 双栈排序
+
+**第 405 名 · 8 次 · 补充题24**　·　[力扣练习 面试题 03.05](https://leetcode.cn/problems/sort-of-stacks-lcci/)　·　[返回索引](#题目索引)
+
+补充题24。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+给出一个装有整数的栈，只允许借用一个辅助栈和常数个临时变量。请将原栈重新排好，使从栈顶到栈底的值非递减。只能通过查看栈顶、弹栈和压栈移动元素。
+
+#### 输入与输出
+
+输入与输出都按栈顶到栈底的顺序给出，空栈写 []。动画中栈的末尾是栈顶。
+
+#### 数据范围与约定
+
+至多 24 个有符号整数，允许负数和重复值。输入输出只展示栈的逻辑顺序，排序过程只可再借用一个栈。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 1 4 2
+~~~
+
+输出
+
+~~~text
+[1, 2, 3, 4]
+~~~
+
+从栈顶读到 3、1、4、2。借助第二个栈逐步整理后，原栈从顶部可依次弹出 1、2、3、4。
+
+### 406 滑动窗口的最大值
+
+**第 406 名 · 8 次**　·　[力扣 LCR 183](https://leetcode.cn/problems/hua-dong-chuang-kou-de-zui-da-zhi-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 滑动窗口最大值](https://programmercarl.com/algo/stack-queue/0239-sliding-window-maximum.html)
+
+给定一个整数数组和正整数 k。用一个长度固定为 k 的窗口覆盖数组最左侧的 k 个元素，此后每次向右移动一个位置，直到覆盖最右侧的 k 个元素。按窗口出现的先后顺序返回每个窗口中的最大值。
+
+#### 输入与输出
+
+第一行输入整数数组，第二行输入窗口长度 k，满足 1 ≤ k ≤ 数组长度。输出从左往右的各窗口最大值。
+
+#### 数据范围与约定
+
+首行输入 1 至 128 个 32 位有符号整数，次行输入 k，满足 1 ≤ k ≤ 数组长度 n。只统计完整窗口，结果共有 n - k + 1 项。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3 -1 -3 5 3 6 7
+3
+~~~
+
+输出
+
+~~~text
+[3, 3, 5, 5, 6, 7]
+~~~
+
+窗口长度为 3。最初 [1, 3, -1] 和 [3, -1, -3] 的最大值都是 3，随后两个窗口的最大值都是 5，最后两个窗口分别以 6 和 7 为最大值，得到 [3, 3, 5, 5, 6, 7]。
+
+### 407 有效的正方形
+
+**第 407 名 · 7 次**　·　[力扣 593](https://leetcode.cn/problems/valid-square/)　·　[返回索引](#题目索引)
+
+平面中给定四个整数坐标点，输入顺序任意。判断能否把这四个点作为同一个正方形的四个顶点。正方形可以旋转，但边长必须大于零，重合点不能作为不同顶点。
+
+#### 输入与输出
+
+一行给出四组横纵坐标，点之间用分号隔开。输出 true 或 false。
+
+#### 数据范围与约定
+
+恰好四个点，每个坐标绝对值不超过一亿。使用 64 位整数计算平方距离，不需要开方或浮点误差比较。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 0;1 1;1 0;0 1
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+四个点组成单位正方形，四条边的长度平方都是 1，两条对角线的长度平方都是 2，输入次序不影响判断。
+
+### 408 和等于 k 的最长子数组长度
+
+**第 408 名 · 7 次**　·　[力扣 325](https://leetcode.cn/problems/maximum-size-subarray-sum-equals-k/)　·　[返回索引](#题目索引)
+
+给定一个包含正数、负数与零的整数数组和整数 k。找出所有元素和恰好等于 k 的非空连续子数组，返回它们中的最大长度。若不存在这样的子数组就返回零。
+
+#### 输入与输出
+
+第一行输入整数数组，第二行输入目标 k。空数组写 []，输出最长长度。
+
+#### 数据范围与约定
+
+长度至多 48，每项绝对值不超过一百万，目标绝对值至多一亿。区间和不具有单调性，不能假定所有数为正。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 -1 5 -2 3
+3
+~~~
+
+输出
+
+~~~text
+4
+~~~
+
+从下标 0 到 3，四个数 1、−1、5、−2 的和为 3。再加入下一个 3 就不符合，所以最长长度为 4。
+
+### 409 在 D 天内送达包裹的能力
+
+**第 409 名 · 7 次**　·　[力扣 1011](https://leetcode.cn/problems/capacity-to-ship-packages-within-d-days/)　·　[返回索引](#题目索引)
+
+包裹必须按原顺序装船，船每天只能出发一次，每天装入一段连续的包裹且总重量不得超过固定运力。要在给定天数内全部送达，求所需的最小整数运力。
+
+#### 输入与输出
+
+首行依次给出包裹重量，次行输入天数 days。输出最小运力。
+
+#### 数据范围与约定
+
+包裹数 1 至 12，每件重量为 1 至一百万。天数为 1 至包裹数量，允许提前完成，不能重排包裹。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5 6 7 8 9 10
+5
+~~~
+
+输出
+
+~~~text
+15
+~~~
+
+运力 15 时可分成 [1,2,3,4,5]、[6,7]、[8]、[9]、[10] 五天。运力降为 14 时至少需要六天。
+
+### 410 最后一块石头的重量 II
+
+**第 410 名 · 7 次**　·　[力扣 1049](https://leetcode.cn/problems/last-stone-weight-ii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 最后一块石头的重量 II](https://programmercarl.com/algo/dynamic-programming/1049-last-stone-weight-ii.html)
+
+每次任选两块石头相撞。若重量相等就都消失，否则留下一块重量为两者差的石头。不断操作直到最多只剩一块。求所有可能碰撞顺序中最后石头的最小重量，全部消失时记作零。
+
+#### 输入与输出
+
+一行输入各块正整数重量，输出最小可能的剩余重量。
+
+#### 数据范围与约定
+
+石头数量为 1 至 20，每块重 1 至 100，总重量最多 400。每块初始石头只能使用一次。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 7 4 1 8 1
+~~~
+
+输出
+
+~~~text
+1
+~~~
+
+总重量 23，可以把 7 和 4 分在一组，另外 2、1、8、1 共 12 分在另一组。差为一，奇数总重不可能得到零。
+
+### 411 删除被覆盖区间
+
+**第 411 名 · 7 次**　·　[力扣 1288](https://leetcode.cn/problems/remove-covered-intervals/)　·　[返回索引](#题目索引)
+
+给定若干互不相同的左闭右开区间。如果另一个区间的左端不大于它的左端，右端又不小于它的右端，就称这个区间被覆盖。删除所有被其他区间覆盖的区间，求剩余数量。
+
+#### 输入与输出
+
+一行写入各段的左右整数端点，段间用分号隔开。输出剩余的区间数。
+
+#### 数据范围与约定
+
+至多 36 个互不相同的区间，每个端点为有符号整数，左端严格小于右端。空数组写 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 4;3 6;2 8
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+[3,6) 被 [2,8) 包含，而 [1,4) 的起点更早，不被其他区间覆盖。最后留下两段。
+
+### 412 买卖股票的最佳时机含手续费
 
 **第 412 名 · 7 次**　·　[力扣 714](https://leetcode.cn/problems/best-time-to-buy-and-sell-stock-with-transaction-fee/)　·　[返回索引](#题目索引)
 
@@ -5003,13 +13582,760 @@ ababca
 
 以 1 买入、8 卖出，扣费 2 后赚 5。再以 4 买入、9 卖出，扣费 2 后赚 3。两笔净利润合计为 8。
 
-### 149 买卖股票的最佳时机含冷冻期
+### 413 删除链表中的节点
+
+**第 413 名 · 7 次**　·　[力扣 237](https://leetcode.cn/problems/delete-node-in-a-linked-list/)　·　[返回索引](#题目索引)
+
+给定一条值互不相同的单链表，只把需要删除的那个非尾节点交给解法，不能访问头指针或它的前驱。修改节点使原链表少一个元素，待删值不再出现，其他值及次序保持不变。
+
+#### 输入与输出
+
+第一行给出整条链表，第二行为要删除的值。平台负责定位节点并展示修改后的全表，算法只收到该节点。
+
+#### 数据范围与约定
+
+链表长 2 至 40，节点值为互异的有符号整数。目标节点确实存在且不能是尾节点。按删除后的值序列判断结果。
+
+#### 示例 1
+
+输入
+
+~~~text
+4 5 1 9
+5
+~~~
+
+输出
+
+~~~text
+[4, 1, 9]
+~~~
+
+要删 5 时，将其后继的 1 写入这个位置，再让它越过后继连向 9。新序列为 4、1、9。
+
+### 414 最小差
+
+**第 414 名 · 7 次**　·　[力扣 面试题 16.06](https://leetcode.cn/problems/smallest-difference-lcci/)　·　[返回索引](#题目索引)
+
+从两个非空整数数组中分别选出一个元素，计算两个值之差的绝对值。请找出所有跨数组配对中最小的绝对差，返回该差值。原数组可能无序，也可能有相同的值。
+
+#### 输入与输出
+
+两行分别输入两个数组，输出最小非负差值。
+
+#### 数据范围与约定
+
+两个数组各有 1 至 48 个有符号 32 位整数。减法使用 64 位，防止在绝对值运算前发生溢出。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3 15 11 2
+23 127 235 19 8
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+第一列的 11 和第二列的 8 相差 3，其他跨列配对的绝对差都不小于 3。
+
+### 415 最长等差数列
+
+**第 415 名 · 7 次**　·　[力扣 1027](https://leetcode.cn/problems/longest-arithmetic-subsequence/)　·　[返回索引](#题目索引)
+
+给定一个整数数组，在保持原有下标顺序的条件下选取若干项，使相邻选中项的差都相同。等差子序列不必连续，公差可以是零或负数。求能够选出的最大长度。
+
+#### 输入与输出
+
+输入一行整数，返回最长等差子序列的长度，空数组写 []。
+
+#### 数据范围与约定
+
+输入最多 17 个有符号 32 位整数。长度小于二时返回自身长度。计算公差用 64 位整数，不能提前排序。
+
+#### 示例 1
+
+输入
+
+~~~text
+9 4 7 2 10
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+从 9、4、7、2、10 中依次选出 4、7、10，公差为 3，能够取得的最大长度为 3。
+
+### 416 打印从1到最大的n位数
+
+**第 416 名 · 7 次**　·　[力扣 LCR 135](https://leetcode.cn/problems/da-yin-cong-1dao-zui-da-de-nwei-shu-lcof/)　·　[返回索引](#题目索引)
+
+给定正整数 n，按从小到大的顺序列出所有不超过 n 位的正十进制整数。从 1 开始，直到 n 个 9 组成的数为止，输出中没有零或含多余前导零的表示。
+
+#### 输入与输出
+
+输入一行位数 n。返回由 1 至十的 n 次幂减一的所有整数构成的序列。
+
+#### 数据范围与约定
+
+为了完整输出，演示选择 1 至 3 位，最多返回 999 项。动画中的长输出保留开头和正在写入的末尾，中间项数会标明，最终结果完整。
+
+#### 示例 1
+
+输入
+
+~~~text
+1
+~~~
+
+输出
+
+~~~text
+[1, 2, 3, 4, 5, 6, 7, 8, 9]
+~~~
+
+一位正整数从 1 开始，到 9 为止。0 不属于正整数，10 已经是两位数，因此共得到九项。
+
+### 417 数组中两个数的最大异或值
+
+**第 417 名 · 7 次**　·　[力扣 421](https://leetcode.cn/problems/maximum-xor-of-two-numbers-in-an-array/)　·　[返回索引](#题目索引)
+
+给定一组非负整数，从中选择两个元素，使它们按位异或后的结果尽可能大，返回这个最大值。允许选到同一个位置，所以数组中只有一个数时最大值为零。
+
+#### 输入与输出
+
+输入空格分隔的非负整数，输出可以取得的最大异或值。
+
+#### 数据范围与约定
+
+输入 1 至 16 个非负整数，最大值 2147483647。算法从有效最高位向最低位做选择，允许重复数字。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 10 5 25 2 8
+~~~
+
+输出
+
+~~~text
+28
+~~~
+
+25 与 5 的二进制分别是 11001、00101，异或得到 11100，也就是 28，其他数对无法超过它。
+
+### 418 木头切割问题
+
+**第 418 名 · 7 次 · 补充题7**　·　[力扣练习 2226](https://leetcode.cn/problems/maximum-candies-allocated-to-k-children/)　·　[返回索引](#题目索引)
+
+补充题7。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+给出若干根长度为正整数的木头，要求切出至少 k 段长度相同的木料，每段长度必须是正整数。余料可以不用，不同木头不能拼接。求能达到的最大段长，连长度一也达不到时返回零。
+
+#### 输入与输出
+
+第一行输入各根木头的长度，第二行输入所需段数 k。输出最大整数段长。
+
+#### 数据范围与约定
+
+1 至 24 根木头，长度为 1 至十亿，目标为 1 至 100 段。切割不损耗长度，所有无法用足的余料都可舍弃。
+
+#### 示例 1
+
+输入
+
+~~~text
+232 124 456
+7
+~~~
+
+输出
+
+~~~text
+114
+~~~
+
+每段长 114 时可从 232、124、456 中分别切出 2、1、4 段，共七段。改成长 115 就只能切出六段。
+
+### 419 删除子文件夹
+
+**第 419 名 · 7 次**　·　[力扣 1233](https://leetcode.cn/problems/remove-sub-folders-from-the-filesystem/)　·　[返回索引](#题目索引)
+
+给出若干绝对文件夹路径。若某路径是另一条路径的完整目录前缀，后者就是前者的子文件夹。移除所有存在祖先目录的路径，只返回没有祖先出现在列表中的路径。为便于对照，按原输入顺序输出。
+
+#### 输入与输出
+
+一行输入空格分隔的不同路径。每个目录名由小写字母组成，目录级别以斜杠分隔。没有路径时写 []。
+
+#### 数据范围与约定
+
+至多 20 条互不相同的非根路径，字符总数不超过 160。每个路径以斜杠开始，不能以斜杠结束，不含空目录名。
+
+#### 示例 1
+
+输入
+
+~~~text
+/a /a/b /c/d /c/d/e /c/f
+~~~
+
+输出
+
+~~~text
+[/a, /c/d, /c/f]
+~~~
+
+/a/b 位于 /a 之下，应当删去。/c/d/e 也位于 /c/d 之下。/c/f 与 /c/d 同层，所以保留 /a、/c/d 和 /c/f。
+
+### 420 返回倒数第 k 个节点
+
+**第 420 名 · 7 次**　·　[力扣 面试题 02.02](https://leetcode.cn/problems/kth-node-from-end-of-list-lcci/)　·　[返回索引](#题目索引)
+
+给出一条单链表和正整数 k，从尾端往前数，返回倒数第 k 个节点保存的整数值。链表尾节点算倒数第一个。只能沿着 next 连接向前访问，不需要改变原有节点。
+
+#### 输入与输出
+
+第一行按从头到尾的顺序给出节点值，第二行给出 k。返回的是一个整数值。
+
+#### 数据范围与约定
+
+链表非空且至多 100 项，节点值可重复。k 至少为一且不大于链表长度，答案取该节点保存的值。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5
+2
+~~~
+
+输出
+
+~~~text
+4
+~~~
+
+链表末尾是 5，倒数第二个节点存储 4，故答案为 4。
+
+### 421 学生们参加各科测试的次数
+
+**第 421 名 · 7 次**　·　[力扣 1280](https://leetcode.cn/problems/students-and-examinations/)　·　[返回索引](#题目索引)
+
+学生表 Students(student_id, student_name) 与科目表 Subjects(subject_name) 各自有唯一键。考试表 Examinations(student_id, subject_name) 的每行表示一次到考，允许重复。为每名学生列出每个科目及其参加次数，未参加的科目也要输出零。先按学号再按科目名升序排列。
+
+#### 输入与输出
+
+输入四行，依次为学号、对应姓名、科目名，以及若干“学号 科目”考试记录。末行无记录时写 []。每一输出项依次为学号、姓名、科目和次数。阅读页另附可复制的 SQL。
+
+#### 数据范围与约定
+
+1 至 6 名学生，学号是不同的非负整数。科目 1 至 5 个，名称互异。姓名和科目名为 1 至 12 个英文字母。考试记录最多 24 条。排序按字母编码，区分大小写。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 1
+Bob Alice
+Math English
+1 Math 2 English 1 English 1 Math
+~~~
+
+输出
+
+~~~text
+[1 Alice English 1, 1 Alice Math 2, 2 Bob English 1, 2 Bob Math 0]
+~~~
+
+Alice 的 Math 记录出现两次，English 一次；Bob 没有 Math 记录。学号 1 先于 2，English 排在 Math 之前，四个组合都要输出。
+
+### 422 两个数组的交集 II
+
+**第 422 名 · 7 次**　·　[力扣 350](https://leetcode.cn/problems/intersection-of-two-arrays-ii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 两个数组的交集](https://programmercarl.com/algo/hash-table/0349-intersection-of-two-arrays.html)
+
+给出两个整数数组，返回同时出现在两边的元素，允许重复。每个值输出的次数等于它在两个数组中出现次数的较小者。题目允许任意顺序，本课按第二个数组中的匹配顺序返回。
+
+#### 输入与输出
+
+两行分别输入两个整数数组，空数组写 []。输出带重复次数的交集。
+
+#### 数据范围与约定
+
+两个数组各至多 40 个有符号 32 位整数，均可无序。每个下标只能用来配对一次，保留重复项。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 2 1
+2 2
+~~~
+
+输出
+
+~~~text
+[2, 2]
+~~~
+
+第一个数组中的 2 出现了两次，第二个数组也有两个 2，能够逐个配对，所以返回两个 2。
+
+### 423 杨辉三角 II
+
+**第 423 名 · 7 次**　·　[力扣 119](https://leetcode.cn/problems/pascals-triangle-ii/)　·　[返回索引](#题目索引)
+
+杨辉三角的顶行为单个一，两侧边缘均为一，中间的每个数等于上一行相邻两个数之和。输入从零开始的行号，请只返回这一行的全部数字，尽量减少额外存储。
+
+#### 输入与输出
+
+输入行号 rowIndex，顶行为第 0 行。输出该行从左到右的整数数组。
+
+#### 数据范围与约定
+
+行号在 0 至 33 之间。最终每项都能存入 32 位整数，组合数递推中的乘积需要使用 64 位整数。
+
+#### 示例 1
+
+输入
+
+~~~text
+3
+~~~
+
+输出
+
+~~~text
+[1, 3, 3, 1]
+~~~
+
+第 2 行为 1、2、1，把相邻两数相加并在两侧补一得到第 3 行 1、3、3、1。
+
+### 424 求区间最小数乘区间和的最大值
+
+**第 424 名 · 7 次 · 补充题3**　·　[力扣练习 1856](https://leetcode.cn/problems/maximum-subarray-min-product/)　·　[返回索引](#题目索引)
+
+补充题3。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+给定一个非负整数数组，选一个连续非空区间，把区间中的最小元素与区间内所有数之和相乘，称作这段区间的得分。请返回所有区间中能达到的最大得分，结果不取模。
+
+#### 输入与输出
+
+一行输入一组非负整数，输出最大得分的完整十进制数。
+
+#### 数据范围与约定
+
+长度 1 至 48，每项为零至一亿的非负整数。前缀和与乘积使用 64 位整数，保留原值，不按其他题目的规则取模。
+
+#### 示例 1
+
+输入
+
+~~~text
+6 2 1
+~~~
+
+输出
+
+~~~text
+36
+~~~
+
+只选 6 的得分为 6 乘 6，即 36。若再向右扩展，最小值降为 2 或 1，其他区间也无法超过 36。
+
+### 425 数据流中的第K大元素
+
+**第 425 名 · 7 次**　·　[力扣 703](https://leetcode.cn/problems/kth-largest-element-in-a-stream/)　·　[返回索引](#题目索引)
+
+设计一个能持续接收新整数的数据流。给出初始数据和固定的 k，每增加一个数后，都要返回截至当前的全部数据中第 k 大的数。相同数值出现多次时按多个位置计算。
+
+#### 输入与输出
+
+第一行输入 k，第二行输入初始数组，第三行输入依次到达的值。空列写 []，每次添加后输出一个值。
+
+#### 数据范围与约定
+
+初始序列最多 24 项，后续最多 30 项。k 在一到初始长度加一之间，元素为有符号 32 位整数，允许重复。
+
+#### 示例 1
+
+输入
+
+~~~text
+3
+4 5 8 2
+3 5 10 9 4
+~~~
+
+输出
+
+~~~text
+[4, 5, 5, 8, 8]
+~~~
+
+原有 4、5、8、2。加入 3 后前三大是 8、5、4，故返回 4。再加入 5，前三大为 8、5、5，这次返回 5。
+
+### 426 合并两个排序的链表
+
+**第 426 名 · 7 次**　·　[力扣 LCR 142](https://leetcode.cn/problems/he-bing-liang-ge-pai-xu-de-lian-biao-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 合并两个有序链表](https://programmercarl.com/hot100/0021.merge-two-sorted-lists.html)
+
+给定两条互不共享节点的单链表，每条链表的节点值已经按非递减顺序排列。把两条链表的原节点接成一条仍然有序的单链表并返回头节点。数值相同的节点都要保留。
+
+#### 输入与输出
+
+两行分别是两条非降序链表，空链写 []，合计最多 40 个节点。输出拼接后的值序列。
+
+#### 数据范围与约定
+
+分两行按顺序输入各链表的节点值，均为 32 位有符号整数，两条链表合计最多 40 个节点。空链表写 []，两条都为空时结果为 []。演示显示合并后的节点值。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 4
+1 3 4
+~~~
+
+输出
+
+~~~text
+[1, 1, 2, 3, 4, 4]
+~~~
+
+第一条链为 1 → 2 → 4，第二条为 1 → 3 → 4。两条链各有一个 1 和一个 4，中间的 2 排在 3 前面，合并后得到 [1, 1, 2, 3, 4, 4]。
+
+### 427 航班预订统计
+
+**第 427 名 · 7 次**　·　[力扣 1109](https://leetcode.cn/problems/corporate-flight-bookings/)　·　[返回索引](#题目索引)
+
+有 n 个航班，编号从 1 到 n。每条预订记录包含起始编号、结束编号和座位数，表示在起止编号之间的每个航班上都订下这么多座位，包含两个端点。求每个航班被预订的座位总数。
+
+#### 输入与输出
+
+第一行每条记录写三个整数，记录间用分号分隔，无记录写 []。第二行给出航班数量 n。按航班编号返回总数。
+
+#### 数据范围与约定
+
+1 至 48 个航班，至多 32 条记录。每条的起始、结束编号均合法且前者不大于后者，每条座位数为 1 至一百万。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 10;2 3 20;2 5 25
+5
+~~~
+
+输出
+
+~~~text
+[10, 55, 45, 25, 25]
+~~~
+
+航班 2 同时受到三条记录影响，合计 10 加 20 加 25 为 55。航班 3 只受后两条影响，合计 45。
+
+### 428 数据流中的中位数
+
+**第 428 名 · 7 次**　·　[力扣 LCR 160](https://leetcode.cn/problems/shu-ju-liu-zhong-de-zhong-wei-shu-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 数据流的中位数](https://programmercarl.com/hot100/0295.find-median-from-data-stream.html)
+
+给定按到达顺序排列的一串整数。每收到一个新整数，求截至此时所有已收到数的中位数。将这些数由小到大排列，数量为奇数时中位数是正中间的数，为偶数时取中间两数的平均值。按到达顺序返回每次的中位数。
+
+#### 输入与输出
+
+输入一行按到达顺序排列的整数，演示依次插入并在每次插入后查询中位数，输出所有查询结果。MedianFinder 是数据结构本体。空流用 []。
+
+#### 数据范围与约定
+
+一行输入至多 128 个 32 位整数，可以包含负数。重复值每次到达都计入总数，平均数保留小数部分。空数据流写 []，返回 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3
+~~~
+
+输出
+
+~~~text
+[1.0, 1.5, 2.0]
+~~~
+
+收到 1 时中位数是 1.0，收到 2 时中位数是 (1+2)÷2 = 1.5，收到 3 后中间的数为 2。依次得到 [1.0, 1.5, 2.0]。
+
+### 429 绝对差不超过限制的最长连续子数组
+
+**第 429 名 · 7 次**　·　[力扣 1438](https://leetcode.cn/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit/)　·　[返回索引](#题目索引)
+
+给定一个整数数组和非负限制值 limit。在一段非空连续子数组中，任意两个元素的绝对差都不能超过限制。返回满足条件的连续子数组的最大长度。
+
+#### 输入与输出
+
+首行给出数组，第二行输入非负限制值。输出最长合法区间的元素数。
+
+#### 数据范围与约定
+
+非空数组最多 48 项，数值为有符号 32 位整数。限制值至少为零，最大为 2147483647。比较极差时先转成宽整数。
+
+#### 示例 1
+
+输入
+
+~~~text
+8 2 4 7
+4
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+8、2 的差已经超过 4，但 2、4 和 4、7 均可组成长度为 2 的合法区间。长度三的两种取法都不符合限制。
+
+### 430 二叉树的下一个节点
+
+**第 430 名 · 7 次 · 补充题12**　·　[力扣练习 面试题 04.06](https://leetcode.cn/problems/successor-lcci/)　·　[返回索引](#题目索引)
+
+补充题12。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+在一棵普通二叉树中，每个节点除左右孩子外还带有指向父节点的指针。只给出其中一个节点的引用，寻找它在中序遍历中的下一个节点。若已是最后一个节点，返回空。
+
+#### 输入与输出
+
+第一行用层序输入二叉树，空孩子写 null。第二行输入要定位的节点值。平台连接父指针后只传入该节点，输出后继节点值或 null。
+
+#### 数据范围与约定
+
+非空二叉树的层序输入不超过 63 个位置，值互不相同，目标必须存在。不要求二叉搜索树的大小关系，根的父指针为空。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5 6 7
+5
+~~~
+
+输出
+
+~~~text
+1
+~~~
+
+中序遍历依次为 4、2、5、1、6、3、7。节点 5 没有右子树，先向上经过 2，再从 1 的左侧返回，因此后继为 1。
+
+### 431 K 个不同整数的子数组
+
+**第 431 名 · 6 次**　·　[力扣 992](https://leetcode.cn/problems/subarrays-with-k-different-integers/)　·　[返回索引](#题目索引)
+
+给定一个整数数组，统计其中恰好含有 k 种不同整数的连续非空子数组有多少个。相同数值重复出现只算一种，起止下标不同的区间需要分别计数。
+
+#### 输入与输出
+
+第一行输入整数数组，第二行给出正整数 k。输出满足要求的区间数，空数组写 []。
+
+#### 数据范围与约定
+
+至多 48 个有符号整数，1 ≤ k ≤ 64。允许 k 超过输入中的种类总数，此时没有可取的子数组。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 1 2 3
+2
+~~~
+
+输出
+
+~~~text
+7
+~~~
+
+1、2、1、2、3 中，右端下标依次为 0 至 4 时分别有 0、1、2、3、1 个有效起点，共计七段。
+
+### 432 不同岛屿的数量
+
+**第 432 名 · 6 次**　·　[力扣 694](https://leetcode.cn/problems/number-of-distinct-islands/)　·　[返回索引](#题目索引)
+
+在由零和一组成的网格中，一表示陆地，沿上下左右相邻的陆地构成岛屿。若两个岛屿可以仅通过平移后完全重合，视为同一种形状，不允许旋转或镜像。返回不同形状的数量。
+
+#### 输入与输出
+
+一行输入零一矩阵，行间用分号隔开。返回形状去重后的岛屿数。
+
+#### 数据范围与约定
+
+网格行数和列数都在 1 至 7 之间，按四连通定义岛屿。只判断平移后的重合，形状相同但朝向不同也算不同。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 1 0 0 0;1 1 0 0 0;0 0 0 1 1;0 0 0 1 1
+~~~
+
+输出
+
+~~~text
+1
+~~~
+
+左上与右下各有一块两行两列的正方形陆地。它们位置不同但平移后完全相同，因此只计算一种。
+
+### 433 任务调度器
+
+**第 433 名 · 6 次**　·　[力扣 621](https://leetcode.cn/problems/task-scheduler/)　·　[返回索引](#题目索引)
+
+处理器每个单位时间可以执行一个任务或空闲。任务按大写字母区分，任意两个同类任务之间至少要间隔 n 个完整的时间单位，不同任务之间没有限制。给出全部任务与冷却时间，求执行完所需的最短时间。
+
+#### 输入与输出
+
+第一行输入连续的大写任务字母，第二行为冷却时间 n。返回包含等待时间的最短总时长。
+
+#### 数据范围与约定
+
+任务数最多 50，空任务用 "" 表示。只含大写英文字母。冷却时间为 0 至 50，允许重新安排全部任务的次序。
+
+#### 示例 1
+
+输入
+
+~~~text
+AAABBB
+2
+~~~
+
+输出
+
+~~~text
+8
+~~~
+
+A 与 B 各有三个，冷却时间为二。按 A、B、空闲、A、B、空闲、A、B 执行只需八个单位，两个同类任务之间都空出了两个位置。
+
+### 434 对链表进行插入排序
+
+**第 434 名 · 6 次**　·　[力扣 147](https://leetcode.cn/problems/insertion-sort-list/)　·　[返回索引](#题目索引)
+
+用插入排序整理一条单链表。按原次序逐个处理节点，把每个节点插到已经有序的部分中。返回按节点值非递减排列的链表，并让值相等的节点保持原相对顺序。
+
+#### 输入与输出
+
+输入一行链表节点值，空链表写 []。输出排序后的节点值序列。
+
+#### 数据范围与约定
+
+节点数为零至 32，值为有符号整数。只移动原节点，不另建结果节点，允许增加常数个哨兵节点。
+
+#### 示例 1
+
+输入
+
+~~~text
+4 2 1 3
+~~~
+
+输出
+
+~~~text
+[1, 2, 3, 4]
+~~~
+
+先把 2 插到 4 之前，再把 1 插到链表最前面，最后把 3 放在 2 和 4 之间，得到 1、2、3、4。
+
+### 435 单词搜索 II
+
+**第 435 名 · 6 次**　·　[力扣 212](https://leetcode.cn/problems/word-search-ii/)　·　[返回索引](#题目索引)
+
+给定一个小写字母网格与若干不同的单词，找出所有能在网格上拼出的单词。每个单词可以从任意格出发，每步只能走到上下左右的邻格，同一次拼写不能重复使用一个格子。每个单词最多输出一次。
+
+#### 输入与输出
+
+首行用空格隔开网格的各行，每行内部字母连续，第二行用空格隔开单词。按词典输入次序返回所有命中的单词。
+
+#### 数据范围与约定
+
+网格宽高 1 至 5，至多 8 个不同单词，长度 1 至 7，总长不超过 36，均为小写字母。空词典写 []，只沿四个正方向移动。
+
+#### 示例 1
+
+输入
+
+~~~text
+oaan etae ihkr iflv
+oath pea eat rain
+~~~
+
+输出
+
+~~~text
+[oath, eat]
+~~~
+
+从左上角 o 向右再向下可依次读出 o、a、t、h。第二行从最右侧向左读出 e、a、t。pea 与 rain 都无法按规则拼出。
+
+### 436 删掉一个元素以后全为 1 的最长子数组
+
+**第 436 名 · 6 次**　·　[力扣 1493](https://leetcode.cn/problems/longest-subarray-of-1s-after-deleting-one-element/)　·　[返回索引](#题目索引)
+
+给定一个只由零和一构成的数组，必须删掉其中恰好一个元素。其余元素会依原顺序接在一起。删除之后，最长的连续全一子数组有多少项？若没有任何一则返回零。
+
+#### 输入与输出
+
+输入一行零一数组，返回删除一个元素后最多连续的一的数量。
+
+#### 数据范围与约定
+
+数组长度 1 至 64，每个元素是 0 或 1。必须删除一项，原串全为一时也不能保留原长度。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 1 0 1
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+1、1、0、1 中删除唯一的零，左右的三项一连在一起，得到长度为三的连续段。
+
+### 437 最佳买卖股票时机含冷冻期
 
 **第 437 名 · 6 次**　·　[力扣 309](https://leetcode.cn/problems/best-time-to-buy-and-sell-stock-with-cooldown/)　·　[返回索引](#题目索引)
 
 [代码随想录 · 题解 · 买卖股票的最佳时机含冷冻期](https://programmercarl.com/algo/dynamic-programming/0309-best-time-to-buy-and-sell-stock-with-cooldown.html)
-
-榜单题名为「最佳买卖股票时机含冷冻期」（309）。
 
 给定某只股票每天的价格，起初不持股，任意时刻最多持有一股。一次交易是先买入再在之后某天卖出。交易次数不限，但卖出后的下一天为冷冻期，不能买入。求所有已完成交易能获得的最大总利润。
 
@@ -5037,7 +14363,1953 @@ ababca
 
 第 1 天以 1 买入，第 2 天以 2 卖出赚 1。第 3 天休息，第 4 天以 0 买入，第 5 天以 2 卖出再赚 2，总利润为 3。
 
-### 150 分发饼干
+### 438 格雷编码
+
+**第 438 名 · 6 次**　·　[力扣 89](https://leetcode.cn/problems/gray-code/)　·　[返回索引](#题目索引)
+
+给定位数 n，生成长度为二的 n 次幂的循环格雷编码。序列必须从零开始，包含全部 n 位非负整数且不重复。任意相邻两项以及最后一项与第一项之间，都恰好只有一个二进制位不同。
+
+#### 输入与输出
+
+输入正整数 n。输出十进制整数序列。本课使用标准的镜像格雷码顺序。
+
+#### 数据范围与约定
+
+演示位数为 1 至 7，输出 2ⁿ 个不同整数，范围为零到 2ⁿ−1。末项与首项也必须只差一位。
+
+#### 示例 1
+
+输入
+
+~~~text
+2
+~~~
+
+输出
+
+~~~text
+[0, 1, 3, 2]
+~~~
+
+两位编码为 00、01、11、10，对应 0、1、3、2。连续两项各变一位，最后的 10 回到 00 也只改变一位。
+
+### 439 分裂二叉树的最大乘积
+
+**第 439 名 · 6 次**　·　[力扣 1339](https://leetcode.cn/problems/maximum-product-of-splitted-binary-tree/)　·　[返回索引](#题目索引)
+
+给出一棵至少有两个节点的正整数二叉树。删除其中一条父子边后，树分为两个连通部分。求两部分节点值之和的乘积所能达到的最大值，选定最大值以后再对 1000000007 取余。
+
+#### 输入与输出
+
+一行输入层序树，缺失孩子用 null。输出最大乘积对 1000000007 的余数。
+
+#### 数据范围与约定
+
+至少两个节点，输入不超过 63 个层序位置。每个值为 1 至 10000。先用 64 位整数比较实际乘积，最后再取余。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5 6
+~~~
+
+输出
+
+~~~text
+110
+~~~
+
+整树节点和为 21。断开 1 与 2 之间的边，左侧子树和为 11，另一部分和为 10，乘积为 110。
+
+### 440 重复的DNA序列
+
+**第 440 名 · 6 次**　·　[力扣 187](https://leetcode.cn/problems/repeated-dna-sequences/)　·　[返回索引](#题目索引)
+
+给定一条仅由 A、C、G、T 构成的字符串，在其中寻找至少出现两次的、长度恰好为十的连续片段。相邻匹配允许相互重叠。每个符合条件的片段只返回一次，本课按第二次出现的先后次序输出。
+
+#### 输入与输出
+
+输入一行仅含四种大写字母的字符串，空串写 ""。输出出现过至少两次的十字符片段。
+
+#### 数据范围与约定
+
+输入长度 0 至 64，字母限 A、C、G、T。窗口宽度固定为十，出现次数按不同起始下标统计，重叠也计入。
+
+#### 示例 1
+
+输入
+
+~~~text
+AAAAACCCCCAAAAACCCCCCAAAAAGGGTTT
+~~~
+
+输出
+
+~~~text
+[AAAAACCCCC, CCCCCAAAAA]
+~~~
+
+AAAAACCCCC 和 CCCCCAAAAA 都有两次完整出现。前者第二次匹配较早，因此先输出。
+
+### 441 为运算表达式设计优先级
+
+**第 441 名 · 6 次**　·　[力扣 241](https://leetcode.cn/problems/different-ways-to-add-parentheses/)　·　[返回索引](#题目索引)
+
+给出一条由非负整数及加、减、乘三种二元运算符组成的表达式。通过添加括号确定所有可能的运算顺序，返回每种完整括号结构的计算结果。不同结构即便得到相同结果也要全部保留。
+
+#### 输入与输出
+
+输入一行无空格的表达式，不含原有括号。按最外层运算符从左到右递归枚举，输出全部结果。
+
+#### 数据范围与约定
+
+1 至 6 个无多余前导零的整数，每个介于 0 和 99 之间。只使用 +、-、*，不含一元负号，结果使用 64 位整数。
+
+#### 示例 1
+
+输入
+
+~~~text
+2-1-1
+~~~
+
+输出
+
+~~~text
+[2, 0]
+~~~
+
+2−1−1 有两种根运算位置。先算右边得到 2−(1−1) 为 2，先算左边得到 (2−1)−1 为 0。
+
+### 442 验证二叉树的前序序列化
+
+**第 442 名 · 6 次**　·　[力扣 331](https://leetcode.cn/problems/verify-preorder-serialization-of-a-binary-tree/)　·　[返回索引](#题目索引)
+
+用前序遍历序列表示二叉树，非空节点写整数，空孩子写 #，各项用英文逗号分开。判断给出的序列是否恰好能描述一棵完整二叉树，要求不真正构造节点。一个 # 本身是合法空树。
+
+#### 输入与输出
+
+输入一行序列，不含空格。整数或 # 之间以逗号分隔，输出 true 或 false。
+
+#### 数据范围与约定
+
+序列最多 48 项、总长至多 150。节点标记为一至九位整数或 #，允许负数。输入项格式合法，重点判断树结构是否完整。
+
+#### 示例 1
+
+输入
+
+~~~text
+9,3,4,#,#,1,#,#,2,#,6,#,#
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+9 的左右子树从 3 和 2 开始。每个非空节点都能读到左右两个孩子的位置，最后一个 # 恰好填完所有空位，序列合法。
+
+### 443 最长的斐波那契子序列的长度
+
+**第 443 名 · 6 次**　·　[力扣 873](https://leetcode.cn/problems/length-of-longest-fibonacci-subsequence/)　·　[返回索引](#题目索引)
+
+给定一个严格递增的正整数数组。保留原有顺序选出若干项，使第三项开始每项都等于前两项之和。返回这种斐波那契式子序列的最大长度。若无法选出至少三项则返回零。
+
+#### 输入与输出
+
+输入一行严格递增的正整数，空数组写 []。输出最长长度，至少需要三项才算成功。
+
+#### 数据范围与约定
+
+至多 20 个严格递增的正整数，每项最多十亿。所选元素不需连续，但不能打乱原有次序。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5 6 7 8
+~~~
+
+输出
+
+~~~text
+5
+~~~
+
+从 1 到 8 的序列可以选出 1、2、3、5、8，每一项都是前两项之和，因此最长长度为 5。
+
+### 444 链表随机节点
+
+**第 444 名 · 6 次**　·　[力扣 382](https://leetcode.cn/problems/linked-list-random-node/)　·　[返回索引](#题目索引)
+
+给定一条非空单链表，从所有节点中等概率抽取一个并返回它的值。若多个节点保存相同的数，也按不同节点分别计算机会。演示中把每一步的随机选择写入输入，便于倒退、重放和切换语言。
+
+#### 输入与输出
+
+第一行输入节点值，第二行输入相同长度的抽签序列。第 i 项从 0 到 i−1 中均匀抽取，i 从 1 开始。抽到零时改选当前节点。输出最终的值。
+
+#### 数据范围与约定
+
+链表由 1 至 48 个有符号整数节点组成。每个节点对应一个签号。随机输入会独立生成各项合法签号，手动输入可复现实验。
+
+#### 示例 1
+
+输入
+
+~~~text
+10 20 30 40
+0 1 0 3
+~~~
+
+输出
+
+~~~text
+30
+~~~
+
+第一次必选 10，第二次签号为 1 保持不变，第三次抽到零改选 30，第四次没有替换。因此结果是 30。
+
+### 445 优势洗牌
+
+**第 445 名 · 6 次**　·　[力扣 870](https://leetcode.cn/problems/advantage-shuffle/)　·　[返回索引](#题目索引)
+
+给出长度相同的两个数组 a 和 b，允许重新排列 a。某个位置上重新排列后的值严格大于 b 的对应值，就获得一分。返回使总分尽可能高的一种排列。不同的最优排列都有效。
+
+#### 输入与输出
+
+两行分别给出 a 和 b。输出重新排列后的 a，不能改变 b 的次序。
+
+#### 数据范围与约定
+
+两列长度相同，为 1 至 28，数值介于零和十亿之间，可以有重复。只有严格大于才得分，允许输出不同的最优排列。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 7 11 15
+1 10 4 11
+~~~
+
+输出
+
+~~~text
+[2, 11, 7, 15]
+~~~
+
+把第一列排成 2、11、7、15，分别超过第二列的 1、10、4、11，四个位置都得分。
+
+### 446 寻找重复的子树
+
+**第 446 名 · 6 次**　·　[力扣 652](https://leetcode.cn/problems/find-duplicate-subtrees/)　·　[返回索引](#题目索引)
+
+给定一棵可以含重复数值的二叉树，找出所有出现至少两次的子树。同一种子树的所有节点值、左右结构都必须相同。每一种重复子树只返回一个根节点，不因第三次出现而重复返回。
+
+#### 输入与输出
+
+输入一行层序树，空孩子写 null。输出按后序中第二次发现的次序列出各重复子树的层序序列，空树用 []。
+
+#### 数据范围与约定
+
+层序树最多 63 个位置，允许负数及重复值。左、右孩子不能互换，所有空指针都保留在结构比较中。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 null 2 4 null null 4
+~~~
+
+输出
+
+~~~text
+[[4], [2, 4]]
+~~~
+
+叶子 4 有三个副本，带左孩子 4 的节点 2 有两个。因而只返回 [4] 和 [2,4] 两种结构。
+
+### 447 摆动序列
+
+**第 447 名 · 6 次**　·　[力扣 376](https://leetcode.cn/problems/wiggle-subsequence/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 摆动序列](https://programmercarl.com/algo/greedy/0376-wiggle-subsequence.html)
+
+在一个整数数组中选取下标严格递增的若干元素。若相邻项的差依次严格正负交替或者严格负正交替，这就是摆动子序列。相等相邻项不能产生摆动。求可选出的最大长度。
+
+#### 输入与输出
+
+输入一行整数，空数组写 []。返回最长摆动子序列的元素数。
+
+#### 数据范围与约定
+
+数组最多 36 项，每项为有符号 32 位整数。单个元素本身是长度为一的摆动序列，长度二时要求两项不同。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 7 4 9 2 5
+~~~
+
+输出
+
+~~~text
+6
+~~~
+
+1、7、4、9、2、5 相邻变化依次为上、下、上、下、上，整列都可保留，得到六项。
+
+### 448 石子游戏
+
+**第 448 名 · 6 次**　·　[力扣 877](https://leetcode.cn/problems/stone-game/)　·　[返回索引](#题目索引)
+
+一排石子有偶数堆，每堆数量为正，所有石子总数是奇数。两人轮流取走当前最左或最右的一整堆，取完后获得石子较多的人胜。双方都采取最优策略，判断先手能否获胜。
+
+#### 输入与输出
+
+输入一行各堆石子数，输出 true 或 false。先手与后手每轮各自只能取一端的一整堆。
+
+#### 数据范围与约定
+
+堆数为不超过 16 的正偶数，每堆 1 至十万颗，石子总数为奇数，保证没有平局。
+
+#### 示例 1
+
+输入
+
+~~~text
+5 3 4 5
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+原下标为偶数的两堆共有 9 颗，奇数下标共有 8 颗。先手可始终保留拿到原偶数下标的策略，以 9 比 8 获胜。
+
+### 449 水壶问题
+
+**第 449 名 · 6 次**　·　[力扣 365](https://leetcode.cn/problems/water-and-jug-problem/)　·　[返回索引](#题目索引)
+
+有两个容量分别为 a 和 b 的水壶，最初都为空，可以任意装满一壶、倒空一壶，或从一壶向另一壶倒水直到前者空或后者满。判断能否让两个壶中的水量合计恰好为目标值。
+
+#### 输入与输出
+
+分三行输入 a、b 和目标 target。返回 true 或 false。目标可分布在两壶中。
+
+#### 数据范围与约定
+
+为完整展示搜索状态，每个水壶容量为 1 至 24。目标是零至一百的整数。可使用无限水源并可任意倒掉整壶水。
+
+#### 示例 1
+
+输入
+
+~~~text
+3
+5
+4
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+容量为 3 和 5 时，先装满 5 倒入 3，余 2。把 3 倒空，再倒入这 2，重新装满 5 并补满 3，5 中就剩 4，最后倒空 3。
+
+### 450 分割数组
+
+**第 450 名 · 6 次**　·　[力扣 915](https://leetcode.cn/problems/partition-array-into-disjoint-intervals/)　·　[返回索引](#题目索引)
+
+将整数数组切成两个非空连续部分，要求左半部分的每个值都不大于右半部分的每个值。输入保证至少有一种合法切法，求左半部分尽可能短时的长度。
+
+#### 输入与输出
+
+输入一行数组，输出最短合法左半部分的长度。可以在相等值之间切开。
+
+#### 数据范围与约定
+
+数组长度 2 至 64，元素为有符号 32 位整数。必须至少有一个切点能使左边最大值不大于右边最小值。
+
+#### 示例 1
+
+输入
+
+~~~text
+5 0 3 8 6
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+取前 3 项 5、0、3 时左段最大值为 5，后段最小值为 6。更早切开都会把 0 或 3 留在右侧，不能满足条件。
+
+### 451 第 K 个最小的素数分数
+
+**第 451 名 · 6 次**　·　[力扣 786](https://leetcode.cn/problems/k-th-smallest-prime-fraction/)　·　[返回索引](#题目索引)
+
+一个严格递增数组的第一项是 1，其余各项为互异的素数。对所有下标 i 小于 j 的组合构造分数 arr[i]/arr[j]。将这些分数按数值从小到大排列，返回第 k 个分数的分子与分母。
+
+#### 输入与输出
+
+第一行输入以 1 开头的递增数组，第二行输入从 1 开始的排名 k。返回 [分子, 分母]。
+
+#### 数据范围与约定
+
+长度为 2 至 14，首项为 1，之后是小于等于 30000 的递增素数。k 在 1 至 n(n−1)/2 之间，排序不使用浮点近似。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 5
+3
+~~~
+
+输出
+
+~~~text
+[2, 5]
+~~~
+
+全部分数依次为 1/5、1/3、2/5、1/2、3/5、2/3，排在第三位的分数是 2/5。
+
+### 452 股票的最大利润
+
+**第 452 名 · 6 次**　·　[力扣 LCR 188](https://leetcode.cn/problems/gu-piao-de-zui-da-li-run-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 买卖股票的最佳时机](https://programmercarl.com/algo/dynamic-programming/0121-best-time-to-buy-and-sell-stock.html)
+
+给定一只股票按日期先后排列的每日价格。你可以选一天买入一股，再选严格晚于买入日的一天卖出，最多完成一次交易，也可以不交易。利润等于卖价减去买价，求能获得的最大利润。
+
+#### 输入与输出
+
+输入一行按日期排列的非负股价，最多买入并卖出一次，必须先买后卖。输出最大利润，允许不交易。
+
+#### 数据范围与约定
+
+一行按日期顺序输入至多 128 天的价格，每个价格是 0 至 2147483647 之间的整数。空数组写 []。天数不足两天或无法获利时返回 0。
+
+#### 示例 1
+
+输入
+
+~~~text
+7 1 5 3 6 4
+~~~
+
+输出
+
+~~~text
+5
+~~~
+
+价格依次是 [7, 1, 5, 3, 6, 4]。第 2 天以 1 买入，第 5 天以 6 卖出，获利 5。价格 7 出现在买入之前，不能用它作为这笔交易的卖价。
+
+### 453 可获得的最大点数
+
+**第 453 名 · 5 次**　·　[力扣 1423](https://leetcode.cn/problems/maximum-points-you-can-obtain-from-cards/)　·　[返回索引](#题目索引)
+
+一排卡牌各自写有正整数点数。每次只能从当前最左或最右端拿走一张牌，总共必须取 k 张。两端可以交替选择，求拿到的点数总和的最大值。
+
+#### 输入与输出
+
+第一行输入从左到右的牌面点数，第二行输入取牌数 k。输出最大的点数和。
+
+#### 数据范围与约定
+
+卡牌数量 1 至 60，每张的点数是 1 至一百万的整数。k 从零至全部张数，不能跳过端点直接取牌。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 5 6 1
+3
+~~~
+
+输出
+
+~~~text
+12
+~~~
+
+连续从右边拿走 1、6、5，可以得到 12 分。其他分配左端和右端数量的取法都不超过这个值。
+
+### 454 粉刷房子
+
+**第 454 名 · 5 次**　·　[力扣 256](https://leetcode.cn/problems/paint-house/)　·　[返回索引](#题目索引)
+
+一排房子都要粉刷为红、蓝、绿三种颜色之一。每座房子使用每种颜色的费用已给出，紧邻的两座不能使用相同颜色，求全部粉刷完毕的最低总费用。
+
+#### 输入与输出
+
+每行费用按红、蓝、绿顺序输入，房子之间用分号分隔。没有房子时写 []。输出最低费用。
+
+#### 数据范围与约定
+
+最多 24 座房子，每座恰有三种正整数费用，每项至多十万。只对直接相邻的两座房子限制颜色。
+
+#### 示例 1
+
+输入
+
+~~~text
+17 2 17;16 16 5;14 3 19
+~~~
+
+输出
+
+~~~text
+10
+~~~
+
+依次使用蓝、绿、蓝，费用为 2、5、3，相邻颜色均不同，总费用为 10。
+
+### 455 子树的最大平均值
+
+**第 455 名 · 5 次**　·　[力扣 1120](https://leetcode.cn/problems/maximum-average-subtree/)　·　[返回索引](#题目索引)
+
+给出一棵节点值非负的非空二叉树。任选一个节点，把它及其全部后代组成的子树中所有节点的平均值称作该子树的平均值。返回所有非空子树中最大的平均值。
+
+#### 输入与输出
+
+一行输入层序节点值，空孩子写 null。输出最高平均值，显示六位小数。
+
+#### 数据范围与约定
+
+层序最多 63 个位置，至少有一个节点，节点值为零至一百万。最终输出保留六位小数，比较时使用完整精度。
+
+#### 示例 1
+
+输入
+
+~~~text
+5 6 1
+~~~
+
+输出
+
+~~~text
+6.000000
+~~~
+
+整棵树的平均值是 (5+6+1)/3，即 4，单个叶子 6 的平均值为 6，比其余两种选择都高。
+
+### 456 H 指数
+
+**第 456 名 · 5 次**　·　[力扣 274](https://leetcode.cn/problems/h-index/)　·　[返回索引](#题目索引)
+
+一位研究者的每篇论文都有一个非负的引用次数。H 指数是满足以下条件的最大整数 h，即至少有 h 篇论文各自被引用了不少于 h 次。给定无序的引用次数数组，求 H 指数。
+
+#### 输入与输出
+
+输入一行各论文引用次数，空数组写 []。输出非负整数 h。
+
+#### 数据范围与约定
+
+论文数最多 60，每篇引用数为零至十亿，允许多个论文的引用次数相同。H 指数不可能大于论文总数。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 0 6 1 5
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+引用数为 3、6、5 的三篇论文均至少被引用三次，但只有两篇至少被引用四次，所以 H 指数为 3。
+
+### 457 规划兼职工作
+
+**第 457 名 · 5 次**　·　[力扣 1235](https://leetcode.cn/problems/maximum-profit-in-job-scheduling/)　·　[返回索引](#题目索引)
+
+每份兼职都有开始时间、结束时间与报酬。你可以从中选择若干份，但同一时刻只能做一份工作。上一份结束的时刻可以立刻开始下一份，求能获得的最大报酬总和。
+
+#### 输入与输出
+
+三行依次输入同一批工作的开始时间、结束时间和报酬，各数组按下标一一对应。无工作时三行都写 []。
+
+#### 数据范围与约定
+
+最多 30 份工作，时间和报酬在零至一百万之间，每份的结束时刻严格晚于开始时刻。区间右端允许与下一份工作的起点重合。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 3
+3 4 5 6
+50 10 40 70
+~~~
+
+输出
+
+~~~text
+120
+~~~
+
+选择 1 至 3 的工作收入 50，再接上 3 至 6 的工作收入 70，时间不冲突，总报酬为 120。
+
+### 458 二进制矩阵中的最短路径
+
+**第 458 名 · 5 次**　·　[力扣 1091](https://leetcode.cn/problems/shortest-path-in-binary-matrix/)　·　[返回索引](#题目索引)
+
+在一个正方形零一网格中，零是可以进入的空格，一表示不可通过的障碍。从左上走到右下，每步可走到上下左右或斜对角的八个邻居。返回经过格子的最少数量，无法到达时返回 −1。
+
+#### 输入与输出
+
+一行输入方形网格，行间用分号隔开。路径长度包含起点和终点两格。
+
+#### 数据范围与约定
+
+正方形边长为 1 至 8。八个方向均可移动，只要求目标格为空。起点或终点被挡住时直接无解。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 1;1 0
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+左上与右下都是空格，可以直接沿对角线移动。共经过两格，所以最短长度为 2。
+
+### 459 查找常用字符
+
+**第 459 名 · 5 次**　·　[力扣 1002](https://leetcode.cn/problems/find-common-characters/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 查找常用字符](https://programmercarl.com/algo/other/1002-find-common-characters.html)
+
+给出若干个小写英文单词，找出每个单词中都出现的字符。如果某个字符在所有单词里都至少出现若干次，应当返回相应数量的副本。本课按字母顺序排列结果。
+
+#### 输入与输出
+
+一行输入空格分开的非空单词，至少一个。返回由单字符字符串组成的列表，允许同一项重复。
+
+#### 数据范围与约定
+
+单词个数为 1 至 10，每个长度为 1 至 20，字符只使用小写英文字母。结果按字母表顺序输出。
+
+#### 示例 1
+
+输入
+
+~~~text
+bella label roller
+~~~
+
+输出
+
+~~~text
+[e, l, l]
+~~~
+
+bella、label、roller 都包含至少一个 e 和两个 l。其他字母并非每个单词都有，所以输出 e、l、l。
+
+### 460 丑数
+
+**第 460 名 · 5 次**　·　[力扣 263](https://leetcode.cn/problems/ugly-number/)　·　[返回索引](#题目索引)
+
+若一个正整数的全部质因数都属于 2、3、5，就称它为丑数。数字一不含任何质因数，也符合要求。给出一个有符号整数，判断它是不是丑数。
+
+#### 输入与输出
+
+输入一行整数，输出 true 或 false。非正数一律返回 false。
+
+#### 数据范围与约定
+
+输入为有符号 32 位整数。只有正整数可能满足，数字一为真，零与负数为假。
+
+#### 示例 1
+
+输入
+
+~~~text
+6
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+6 可以先整除 2 再整除 3，最后得到 1，没有留下其他因子，因此它满足要求。
+
+### 461 移除无效的括号
+
+**第 461 名 · 5 次**　·　[力扣 1249](https://leetcode.cn/problems/minimum-remove-to-make-valid-parentheses/)　·　[返回索引](#题目索引)
+
+一个字符串包含小写英文字母和两种圆括号。只可以删除括号，所有字母及其先后次序必须保留。请删除尽可能少的括号，使留下的括号能够按顺序正确匹配，返回任意一个最短删除方案得到的字符串。
+
+#### 输入与输出
+
+输入一行小写字母与圆括号，空串写 ""。返回删除后的字符串，若有多种合法最简结果都可接受。
+
+#### 数据范围与约定
+
+字符串长度至多 64，仅含小写英文字母和圆括号。不同解法选择保留的括号位置可能不同，必要删除数必须相同。
+
+#### 示例 1
+
+输入
+
+~~~text
+lee(t(c)o)de)
+~~~
+
+输出
+
+~~~text
+lee(t(c)o)de
+~~~
+
+lee(t(c)o)de) 最末尾的右括号没有可以匹配的左括号，只删这个括号即可得到 lee(t(c)o)de。
+
+### 462 统计封闭岛屿的数目
+
+**第 462 名 · 5 次**　·　[力扣 1254](https://leetcode.cn/problems/number-of-closed-islands/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 统计封闭岛屿的数目](https://programmercarl.com/algo/other/1254-number-of-closed-islands.html)
+
+在一个零一矩阵中，零表示陆地，一表示水域。上下左右相连的陆地构成一座岛。若整座岛没有任何格子触及矩阵边界，则算作封闭岛屿。请统计封闭岛屿的数量。
+
+#### 输入与输出
+
+输入一行矩阵，列用空格分开，行用分号分开。输出封闭岛屿数。注意本题用零表示陆地。
+
+#### 数据范围与约定
+
+行数和列数都在 1 至 7 之间。只允许上下左右连通，斜角接触不连通。触及边界的整座岛都不能计入。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 1 1;1 0 1;1 1 1
+~~~
+
+输出
+
+~~~text
+1
+~~~
+
+中间唯一的陆地格被四周水面包围，整座岛都不在边界，因此有一座封闭岛。
+
+### 463 子集 II
+
+**第 463 名 · 5 次**　·　[力扣 90](https://leetcode.cn/problems/subsets-ii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 子集 II](https://programmercarl.com/algo/backtracking/0090-subsets-ii.html)
+
+给出一个可能包含重复整数的数组。请列出所有不同的子集，包括空集。子集中的值按出现次数选取，每个输入位置最多用一次。即使不同位置选出了相同内容，也只保留一份。
+
+#### 输入与输出
+
+一行输入整数，空数组写 []。输出所有唯一子集，每个子集内部按非递减顺序列出。
+
+#### 数据范围与约定
+
+数组至多 8 项，值的绝对值不超过一百万。子集可以包含多个相同的值，但不能超出它在原数组中的出现次数。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 2
+~~~
+
+输出
+
+~~~text
+[[], [1], [2], [1, 2], [2, 2], [1, 2, 2]]
+~~~
+
+输入含一个 1 和两个 2。1 可取零或一份，2 可取零、一或两份，所以共有二乘三等于六个不同子集。
+
+### 464 三角形的最大周长
+
+**第 464 名 · 5 次**　·　[力扣 976](https://leetcode.cn/problems/largest-perimeter-triangle/)　·　[返回索引](#题目索引)
+
+给定若干根长度为正整数的线段，从中选取三根组成面积大于零的三角形，返回所有可行三角形的最大周长。如果没有任何三个长度可以组成非退化三角形，就返回零。
+
+#### 输入与输出
+
+一行输入所有线段长度，空数组写 []。输出最大周长，每个位置最多选择一次。
+
+#### 数据范围与约定
+
+至多 20 根线段，每根长度从 1 到十亿。周长以 64 位整数计，刚好排成直线的三条边不算合法。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 1 2
+~~~
+
+输出
+
+~~~text
+5
+~~~
+
+取 2、1、2 时两条较短边相加为 3，严格大于 2，因此可以组成周长为 5 的三角形。
+
+### 465 最低票价
+
+**第 465 名 · 5 次**　·　[力扣 983](https://leetcode.cn/problems/minimum-cost-for-tickets/)　·　[返回索引](#题目索引)
+
+已知一年中计划出行的日期，数组中的日期严格递增。可以买到有效期为连续 1 天、7 天、30 天的三种通票，购票当天算第一天。要覆盖所有指定的出行日期，求最低总票价。
+
+#### 输入与输出
+
+第一行是出行日期，第二行按日票、周票、三十天票的顺序给出三个价格。没有出行日期时第一行写 []。
+
+#### 数据范围与约定
+
+出行日期为 1 至 365 内互异的递增整数，演示至多 32 个出行日。每种票价都是 1 至十万的整数，可在出行当天购买。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 4 6 7 8 20
+2 7 15
+~~~
+
+输出
+
+~~~text
+11
+~~~
+
+第 1 天买日票，在第 4 天买周票覆盖第 4 至 10 天，最后在第 20 天再买日票，花费 2 加 7 加 2 为 11。
+
+### 466 给单链表加一
+
+**第 466 名 · 5 次**　·　[力扣 369](https://leetcode.cn/problems/plus-one-linked-list/)　·　[返回索引](#题目索引)
+
+一条非空单链表从头到尾按高位到低位存储一个非负十进制整数，每个节点只有一位。请给这个整数加一，返回表示新结果的链表。不能把整条链表先转换为机器整数。
+
+#### 输入与输出
+
+输入一行从最高位到最低位的数字，空格分隔。返回加一后的数字链表，必要时增加新的最高位。
+
+#### 数据范围与约定
+
+节点数 1 至 48，每个值是零至九之间的数字。除单独的零外不能有前导零，可能需要在头部进一位。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 9
+~~~
+
+输出
+
+~~~text
+[1, 3, 0]
+~~~
+
+1、2、9 表示 129，末位九进一变零，下一位从 2 变成 3，结果表示为 1、3、0。
+
+### 467 单调递增的数字
+
+**第 467 名 · 5 次**　·　[力扣 738](https://leetcode.cn/problems/monotone-increasing-digits/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 单调递增的数字](https://programmercarl.com/algo/greedy/0738-monotone-increasing-digits.html)
+
+给定一个非负整数 n，找出不超过它的最大整数，使这个整数从左到右的十进制各位数字单调不下降。相邻两位可以相等，结果是一个整数，不需要保留前导零。
+
+#### 输入与输出
+
+输入一行非负整数，返回满足条件的最大值。
+
+#### 数据范围与约定
+
+输入从 0 至 1000000000。单调指低位数字必须不小于紧邻的高位数字。允许结果为零。
+
+#### 示例 1
+
+输入
+
+~~~text
+332
+~~~
+
+输出
+
+~~~text
+299
+~~~
+
+332 的第二个 3 大于末位 2，降低第二位后又会造成第一位大于第二位，因此最终首位降为 2，后两位填成 9，得到 299。
+
+### 468 岛屿的周长
+
+**第 468 名 · 5 次**　·　[力扣 463](https://leetcode.cn/problems/island-perimeter/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 岛屿的周长](https://programmercarl.com/algo/other/0463-island-perimeter.html)
+
+一幅方格地图用一表示陆地、零表示水域，每个格子的边长为一。陆地格与水域或地图外部接触的边构成海岸线，两个相邻陆地之间的公共边不计。请计算陆地总周长。
+
+#### 输入与输出
+
+输入零一矩阵，行与行之间用分号。输出陆地和水域或地图外部相邻的单位边总数。
+
+#### 数据范围与约定
+
+网格长宽均为 1 至 8。原题为无内湖的单岛，本课也支持计算多块陆地以及所有与零相邻的边界。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 1 0 0;1 1 1 0;0 1 0 0;1 1 0 0
+~~~
+
+输出
+
+~~~text
+16
+~~~
+
+十字形岛屿共有七个陆地格，有六条相邻陆地的公共边。先算 28 条边，再扣除两倍的六条公共边，剩 16。
+
+### 469 最长同值路径
+
+**第 469 名 · 5 次**　·　[力扣 687](https://leetcode.cn/problems/longest-univalue-path/)　·　[返回索引](#题目索引)
+
+给定一棵二叉树，寻找一条路径，使路径上的节点值全都相同。路径可以从任意节点开始和结束，不一定经过根节点，每条边最多走一次。返回最长路径的边数。
+
+#### 输入与输出
+
+输入一行二叉树层序值，缺失的孩子写 null，空树写 []。返回相同值路径的最大边数。
+
+#### 数据范围与约定
+
+允许重复值与空树，层序至多 63 个位置。长度按边计，所以单个节点的贡献为零。
+
+#### 示例 1
+
+输入
+
+~~~text
+5 4 5 1 1 null 5
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+根 5 的右边连着两个值同样是 5 的节点，三点之间有两条边。左子树虽有两个 1，它们中间的 4 使路径无法连通。
+
+### 470 最小区间
+
+**第 470 名 · 5 次**　·　[力扣 632](https://leetcode.cn/problems/smallest-range-covering-elements-from-k-lists/)　·　[返回索引](#题目索引)
+
+给定若干条非递减整数列表，寻找长度最小的闭区间，使每条列表都至少有一个元素在区间内。长度用右端减左端衡量，若有多个最短区间，选择左端更小的那个。
+
+#### 输入与输出
+
+同一列表内的数用空格隔开，列表之间用分号分隔，长度可以不同。输出 [左端, 右端]。
+
+#### 数据范围与约定
+
+列表数为 1 至 8，每条至少有一个整数，所有列表总长至多 52。各行非递减，数值绝对值至多一亿。
+
+#### 示例 1
+
+输入
+
+~~~text
+4 10 15 24 26;0 9 12 20;5 18 22 30
+~~~
+
+输出
+
+~~~text
+[20, 24]
+~~~
+
+区间 [20,24] 包含第一列的 24、第二列的 20 和第三列的 22。不存在更短且覆盖全部三列的区间。
+
+### 471 二叉树剪枝
+
+**第 471 名 · 5 次**　·　[力扣 814](https://leetcode.cn/problems/binary-tree-pruning/)　·　[返回索引](#题目索引)
+
+给你一棵每个节点值只能是零或一的二叉树。删除所有不含一的子树，再返回剩下的树。子树的范围包括它的根和全部后代，原树中包含任何一个一的祖先都需要保留。
+
+#### 输入与输出
+
+一行输入层序树，空孩子写 null，空树写 []。输出剪枝后仍可达节点的层序结果。
+
+#### 数据范围与约定
+
+节点值限定为零或一，层序最多 63 个位置，允许空树。若整棵树不含一，返回空树。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 null 0 0 1
+~~~
+
+输出
+
+~~~text
+[1, null, 0, null, 1]
+~~~
+
+根节点 1 的右孩子为 0，但它的右侧仍有 1，所以这个 0 要保留。左侧不含 1 的零叶节点会被删除。
+
+### 472 除法求值
+
+**第 472 名 · 5 次**　·　[力扣 399](https://leetcode.cn/problems/evaluate-division/)　·　[返回索引](#题目索引)
+
+已知若干变量之间的除法等式，每个等式给出两个变量名及正数比值。对于一批查询，计算前一个变量除以后一个变量的结果。若某个变量没有出现，或已有关系无法推出这个比值，返回 −1。
+
+#### 输入与输出
+
+共三行。首行按“被除数 除数”依次给出等式中的名字，第二行按顺序给出各比值，第三行给出查询变量对。每个答案保留六位小数。按双精度计算值舍入，恰好居中时末位取偶数。
+
+#### 数据范围与约定
+
+1 至 8 条相互一致的等式，比值在 0.1 至 10 之间，查询至多 10 组。变量名由 1 至 8 个英文字母或数字组成。未知变量与自身相除仍返回 −1。
+
+#### 示例 1
+
+输入
+
+~~~text
+a b b c
+2 3
+a c b a a e a a x x
+~~~
+
+输出
+
+~~~text
+[6.000000, 0.500000, -1.000000, 1.000000, -1.000000]
+~~~
+
+已知 a/b 为 2、b/c 为 3，所以 a/c 为 6，b/a 为 0.5。a/a 等于一，但从未定义的 x 即使与自身相除也返回负一。
+
+### 473 N皇后 II
+
+**第 473 名 · 5 次**　·　[力扣 52](https://leetcode.cn/problems/n-queens-ii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · N皇后 II](https://programmercarl.com/algo/other/0052-n-queens-ii.html)
+
+在 n 行 n 列的棋盘上放置 n 个皇后，任意两枚都不能位于同一行、同一列或同一条斜线。请返回所有不同合法布局的数量，不需要列出每一张棋盘。
+
+#### 输入与输出
+
+输入棋盘边长 n，返回完整布局总数。旋转或镜像后只要落子位置不同就分别计算。
+
+#### 数据范围与约定
+
+边长为 1 至 9，每行选一个位置。搜索较大棋盘时可折叠重复分支，最终数量来自完整搜索。
+
+#### 示例 1
+
+输入
+
+~~~text
+4
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+四行棋盘按从零开始的列号，可以依次选择 [1,3,0,2] 或 [2,0,3,1]，两种布局互为镜像，计数为二。
+
+### 474 平方数之和
+
+**第 474 名 · 5 次**　·　[力扣 633](https://leetcode.cn/problems/sum-of-square-numbers/)　·　[返回索引](#题目索引)
+
+给定非负整数 c，判断是否存在两个整数，使它们的平方和刚好等于 c。两个数可以相等，也允许其中一个或两个为零，只需回答这种表示是否存在。
+
+#### 输入与输出
+
+输入一行整数 c。输出 true 或 false。
+
+#### 数据范围与约定
+
+输入为 0 至 2147483647。比较平方和时使用 64 位整数。很大的输入可以折叠重复比较，最终判定仍按完整循环计算。
+
+#### 示例 1
+
+输入
+
+~~~text
+5
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+5 可以写成 1 的平方加上 2 的平方，所以返回 true。
+
+### 475 单词的压缩编码
+
+**第 475 名 · 5 次**　·　[力扣 820](https://leetcode.cn/problems/short-encoding-of-words/)　·　[返回索引](#题目索引)
+
+把一组小写单词编码到一个由若干段“单词加结束标记 #”拼成的参考串中。每个原单词可从参考串的某个下标开始，连续读到下一个 # 为止。多个词可以共用后缀。求可能的最短参考串长度。
+
+#### 输入与输出
+
+输入一行空格隔开的非空单词，空列表写 []。返回含全部结束标记的最小长度。
+
+#### 数据范围与约定
+
+至多 14 个单词，每个长 1 至 14，总长不超过 72，均为小写字母。允许重复的词共用同一个起始位置。
+
+#### 示例 1
+
+输入
+
+~~~text
+time me bell
+~~~
+
+输出
+
+~~~text
+10
+~~~
+
+time#bell# 的长度为 10。从 time 的第三个字符 m 读到第一个 # 就能得到 me，所以无需再单独写入 me。
+
+### 476 删除字符串中的所有相邻重复项 II
+
+**第 476 名 · 5 次**　·　[力扣 1209](https://leetcode.cn/problems/remove-all-adjacent-duplicates-in-string-ii/)　·　[返回索引](#题目索引)
+
+给定一个小写字符串和整数 k。每当有连续 k 个相同字符时，就可以删除这 k 个字符，让左右剩余部分重新相接。重复执行直到不能继续删除，返回最终的字符串。
+
+#### 输入与输出
+
+第一行输入字符串，第二行输入整数 k。空串写 ""。连续超过 k 个相同字符时每次只删 k 个。
+
+#### 数据范围与约定
+
+文本长度至多 64，仅包含小写字母，2 ≤ k ≤ 100。允许多轮连锁删除，返回不能再消去任何一组的结果。
+
+#### 示例 1
+
+输入
+
+~~~text
+deeedbbcccbdaa
+3
+~~~
+
+输出
+
+~~~text
+aa
+~~~
+
+先去掉 eee 和 ccc，原来的多个 b、d 随后能跨过已删除的部分重新连成三项。所有可删组依次消失后剩 aa。
+
+### 477 翻转URL字符串里的单词
+
+**第 477 名 · 5 次 · 补充题11**　·　[力扣练习 151](https://leetcode.cn/problems/reverse-words-in-a-string/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 反转字符串中的单词](https://programmercarl.com/algo/string/0151-reverse-words-in-a-string.html)
+
+补充题11。力扣链接用于相关练习，输入和任务可能与本题不同。
+
+输入一行以完整字符片段 %20 分隔单词的 URL 文本。把单词次序反转，保留每个单词内部的字符次序和其他编码。首尾以及连续的 %20 不产生空单词，输出单词间只保留一个 %20。
+
+#### 输入与输出
+
+输入一行文本，输出反转后的文本。空串写 ""。只把连续三个字符 %、2、0 作为一个完整分隔符。
+
+#### 数据范围与约定
+
+输入长度至多 80 个 UTF-16 代码单元。只对字面量 %20 分词，不解码其他百分号组合，不对单词本身做改写。
+
+#### 示例 1
+
+输入
+
+~~~text
+hello%20world%20java
+~~~
+
+输出
+
+~~~text
+java%20world%20hello
+~~~
+
+原始三段为 hello、world、java。逆序连接得到 java%20world%20hello，单词本身没有被反向写出。
+
+### 478 分割回文串 II
+
+**第 478 名 · 5 次**　·　[力扣 132](https://leetcode.cn/problems/palindrome-partitioning-ii/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 分割回文串 II](https://programmercarl.com/algo/other/0132-palindrome-partitioning-ii.html)
+
+把一个字符串沿相邻字符之间的缝隙切开，使每段从前往后和从后往前读都一样。求满足要求的最少切割次数。整个字符串本身为回文时不必切割。
+
+#### 输入与输出
+
+输入一行小写字母，返回最少要切几次。用 "" 表示空串，约定其结果为 0。
+
+#### 数据范围与约定
+
+输入仅包含小写英文字母，长度不超过 32。每段必须连续且非空，单个字符本身也是回文。
+
+#### 示例 1
+
+输入
+
+~~~text
+aab
+~~~
+
+输出
+
+~~~text
+1
+~~~
+
+aab 在第二个 a 和 b 之间切一刀，得到 aa 和 b，二者都是回文。原串并非回文，至少需要这一刀。
+
+### 479 同构字符串
+
+**第 479 名 · 5 次**　·　[力扣 205](https://leetcode.cn/problems/isomorphic-strings/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 同构字符串](https://programmercarl.com/algo/other/0205-isomorphic-strings.html)
+
+两个字符串如果能通过固定的一对一字符替换互相转化，就称为同构。相同字符必须映到同一字符，不同字符不能映到同一字符。允许某个字符仍映到自身。判断给定字符串是否同构。
+
+#### 输入与输出
+
+分两行输入文本，空串用 "" 表示。按相同位置配对，不允许重新排列字符。
+
+#### 数据范围与约定
+
+每个字符串不超过 56 个 UTF-16 代码单元。区分大小写，逐个代码单元映射，长度不等时一定不能同构。
+
+#### 示例 1
+
+输入
+
+~~~text
+egg
+add
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+egg 可以按 e 对应 a、g 对应 d 替换为 add。两次出现的 g 对应同一个 d，且没有两个不同字符挤到同一位置。
+
+### 480 字符串中的第一个唯一字符
+
+**第 480 名 · 5 次**　·　[力扣 387](https://leetcode.cn/problems/first-unique-character-in-a-string/)　·　[返回索引](#题目索引)
+
+给定一个由小写英文字母组成的字符串，找出从左向右第一个在整串中只出现一次的字符，返回其从零开始的下标。如果找不到这样的字符，返回负一。
+
+#### 输入与输出
+
+一行字符串，空串写 ""。返回下标，不返回字符本身。
+
+#### 数据范围与约定
+
+最多 64 个小写英文字母，下标从 0 开始。空串和没有唯一字符的字符串都返回 -1。
+
+#### 示例 1
+
+输入
+
+~~~text
+loveleetcode
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+loveleetcode 中 l 和 o 都会再次出现。下标 2 的 v 只出现一次，是从左边遇到的第一个唯一字符。
+
+### 481 最小时间差
+
+**第 481 名 · 5 次**　·　[力扣 539](https://leetcode.cn/problems/minimum-time-difference/)　·　[返回索引](#题目索引)
+
+一天内给出若干个精确到分钟的时刻。任选两个不同的记录，在循环的二十四小时表盘上计算较短方向的分钟差，求所有配对中的最小差。两个记录可以显示相同时刻。
+
+#### 输入与输出
+
+一行输入若干个 HH:mm，时刻间用空格分隔。按 24 小时制记录，返回整数分钟差。
+
+#### 数据范围与约定
+
+输入 2 至 48 个时刻，格式为 00:00 至 23:59，时和分都必须写两位。允许相同记录，此时答案为零。
+
+#### 示例 1
+
+输入
+
+~~~text
+23:59 00:00
+~~~
+
+输出
+
+~~~text
+1
+~~~
+
+23:59 再走一分钟就是次日的 00:00。虽然把它们直接相减得到 1439，跨过午夜的那段间隔只有 1 分钟。
+
+### 482 稀疏矩阵的乘法
+
+**第 482 名 · 5 次**　·　[力扣 311](https://leetcode.cn/problems/sparse-matrix-multiplication/)　·　[返回索引](#题目索引)
+
+两个矩阵 A、B 主要由零组成，且 A 的列数等于 B 的行数。计算它们的矩阵乘积。结果的第 i 行第 j 列，等于 A 的第 i 行和 B 的第 j 列对应项乘积之和。尽量跳过没有贡献的零。
+
+#### 输入与输出
+
+第一行输入 A，第二行输入 B。矩阵内部用分号分行，元素之间用空格分隔，返回完整的乘积矩阵。
+
+#### 数据范围与约定
+
+A 和 B 各维长度为 1 至 7，元素在 -100 至 100 之间。每个矩阵都要等宽，内侧维度必须相等。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 0 0;-1 0 2
+7 0 0;0 0 0;0 0 3
+~~~
+
+输出
+
+~~~text
+[[7, 0, 0], [-7, 0, 6]]
+~~~
+
+第一行只有 1 与 B 的第一行相乘，得到 [7, 0, 0]。第二行把 B 的第一行取负再加上两倍的第三行，得到 [-7, 0, 6]。
+
+### 483 火柴拼正方形
+
+**第 483 名 · 5 次**　·　[力扣 473](https://leetcode.cn/problems/matchsticks-to-square/)　·　[返回索引](#题目索引)
+
+每根火柴都有一个正整数长度，不能折断。能否恰好用完全部火柴拼出一个正方形？每根火柴只能用于一条边，同一条边允许首尾相连地摆放多根火柴。
+
+#### 输入与输出
+
+一行输入所有火柴长度。能分成四组且每组长度之和相等时返回 true，否则返回 false。
+
+#### 数据范围与约定
+
+最多 15 根火柴，每根长度在 1 至 1000000 之间。少于四根时不能成形。总长度必须能被四整除。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 1 2 2 2
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+总长度为 8，每边应长 2。把两根 1 拼为一边，另外三根长度 2 的火柴各自构成一边，所有火柴都恰好用完。
+
+### 484 旋转字符串
+
+**第 484 名 · 5 次**　·　[力扣 796](https://leetcode.cn/problems/rotate-string/)　·　[返回索引](#题目索引)
+
+一次左旋会把字符串的第一个字符挪到末尾，其余字符整体前移。判断能否把第一个字符串经过零次或多次左旋变成第二个字符串。字符的相对环形顺序不能改变。
+
+#### 输入与输出
+
+分两行输入原串和目标串，空串写 ""。若存在可行的旋转量则返回 true。
+
+#### 数据范围与约定
+
+两串都由小写字母组成，各自长度至多 60。允许不移动，两个空串也可以相互旋转得到。
+
+#### 示例 1
+
+输入
+
+~~~text
+abcde
+cdeab
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+把 abcde 的前两个字符依次移到末尾，先得到 bcdea，再得到 cdeab。目标串确实可以由两次左旋得到。
+
+### 485 迷路的机器人
+
+**第 485 名 · 5 次**　·　[力扣 面试题 08.02](https://leetcode.cn/problems/robot-in-a-grid-lcci/)　·　[返回索引](#题目索引)
+
+机器人位于网格左上角。每一步可以向下或向右移动一格，不能进入障碍格。请返回一条从左上角到右下角的可行路径，包含起点与终点。无路可走时返回空列表。
+
+#### 输入与输出
+
+一行输入矩阵，行间用分号分隔，0 表示可通行，1 表示障碍。输出从零开始的 [行, 列] 坐标列表。
+
+#### 数据范围与约定
+
+网格为 1 至 8 行、1 至 8 列。允许起点或终点被堵住。任一路径都可行，演示在两条路都能到达时优先向下。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 0 0;0 1 0;0 0 0
+~~~
+
+输出
+
+~~~text
+[[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]]
+~~~
+
+中心格是障碍。从起点沿最左列向下两步，再沿底行向右两步，全程都没有经过障碍，最终到达右下角。
+
+### 486 对角线遍历 II
+
+**第 486 名 · 5 次**　·　[力扣 1424](https://leetcode.cn/problems/diagonal-traverse-ii/)　·　[返回索引](#题目索引)
+
+给出一组行长可以不同的整数列表。先访问行号加列号最小的元素，再按这个和递增遍历各条对角线。同一条对角线从左下向右上输出，跳过缺失的格子。返回依次读到的整数。
+
+#### 输入与输出
+
+用分号分隔各行，每行由空格分开整数。各行长度不必相同，整张表为空时输入 []。
+
+#### 数据范围与约定
+
+至多 10 行，非空时每行 1 到 10 个整数，绝对值至多 10000。按行列下标从零开始计算对角线编号。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3;4 5 6;7 8 9
+~~~
+
+输出
+
+~~~text
+[1, 4, 2, 7, 5, 3, 8, 6, 9]
+~~~
+
+先读左上角的 1，再读行列和为 1 的 4、2。下一条对角线依次读到 7、5、3，最后输出 8、6 和 9。
+
+### 487 移除元素
+
+**第 487 名 · 5 次**　·　[力扣 27](https://leetcode.cn/problems/remove-element/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 移除元素](https://programmercarl.com/algo/array/0027-remove-element.html)
+
+在整数数组中原地移除所有等于给定值的元素，返回保留的元素个数 k。数组前 k 个位置应恰好放入全部保留值，顺序可以改变。下标从 k 开始的内容不参与答案。
+
+#### 输入与输出
+
+第一行输入数组，空数组写 []。第二行输入待移除的值。函数返回 k，演示展示前 k 项，次序可能随方法而变化。
+
+#### 数据范围与约定
+
+数组长度至多 64，数值与目标的绝对值不超过十万。保留每个非目标元素的全部出现次数，允许空数组。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 2 2 3
+3
+~~~
+
+输出
+
+~~~text
+[2, 2]
+~~~
+
+数组中有两个 3 需要移除，余下两个元素都是 2。因此函数返回 2，有效前缀是 [2, 2]。
+
+### 488 删除给定值的叶子节点
+
+**第 488 名 · 5 次**　·　[力扣 1325](https://leetcode.cn/problems/delete-leaves-with-a-given-value/)　·　[返回索引](#题目索引)
+
+给定二叉树和目标值，删除所有值等于目标的叶子节点。如果某个父节点失去孩子后也变成值等于目标的叶子，就继续删除。重复这一规则，直到树中不再存在要删除的叶子。
+
+#### 输入与输出
+
+第一行输入层序树，空位写 null，空树写 []。第二行输入目标值。返回剩余树的层序结果。
+
+#### 数据范围与约定
+
+层序最多 63 个位置，目标值绝对值不超过一百万。原根节点也可以被删除，此时返回空树。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 2 null 2 4
+2
+~~~
+
+输出
+
+~~~text
+[1, null, 3, null, 4]
+~~~
+
+两个值为 2 的叶子先被删除。根节点左边的 2 随之变成新的目标叶子，也要删掉。右子树的 3 和 4 会保留。
+
+### 489 一次编辑
+
+**第 489 名 · 5 次**　·　[力扣 面试题 01.05](https://leetcode.cn/problems/one-away-lcci/)　·　[返回索引](#题目索引)
+
+允许对字符串做一次插入一个字符、删除一个字符或替换一个字符的操作，也可以完全不修改。给你两个字符串，判断能否在至多一次操作后把前者变成后者。
+
+#### 输入与输出
+
+分两行输入文本，空串写 ""。区分大小写，返回是否至多需要一次编辑。
+
+#### 数据范围与约定
+
+每行至多 64 个 UTF-16 代码单元。按单个代码单元算一次编辑，相同字符串不需要编辑，交换两个字符不算一次操作。
+
+#### 示例 1
+
+输入
+
+~~~text
+pale
+ple
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+从 pale 中删去第二个字符 a 就能得到 ple，只需一次删除，所以可以完成。
+
+### 490 区域和检索 - 数组不可变
+
+**第 490 名 · 5 次**　·　[力扣 303](https://leetcode.cn/problems/range-sum-query-immutable/)　·　[返回索引](#题目索引)
+
+给定一个之后不会改变的整数数组，需要回答一批区间求和查询。每次给出左右下标，求从左端到右端所有元素的和，两个端点都包含在内。按输入顺序返回各次查询的答案。
+
+#### 输入与输出
+
+第一行给出数组。第二行每两个整数表示一个闭区间，用分号分隔多次查询。没有查询时输入 []。
+
+#### 数据范围与约定
+
+数组长 1 至 64，元素的绝对值至多一百万。最多 24 次查询。下标从零开始，左端不大于右端，输入不包含修改操作。
+
+#### 示例 1
+
+输入
+
+~~~text
+-2 0 3 -5 2 -1
+0 2;2 5;0 5
+~~~
+
+输出
+
+~~~text
+[1, -1, -3]
+~~~
+
+区间 [0, 2] 包含 -2、0、3，和为 1。[2, 5] 的四项之和为 -1。最后一次查询遍历整个数组，结果为 -3。
+
+### 491 UTF-8 编码验证
+
+**第 491 名 · 5 次**　·　[力扣 393](https://leetcode.cn/problems/utf-8-validation/)　·　[返回索引](#题目索引)
+
+判断一串字节能否按题设的 UTF-8 位模式恰好切成若干组。单字节组以 0 开头，多字节组首字节依次可以以 110、1110、11110 开头，后面分别接一、二、三个以 10 开头的字节。
+
+#### 输入与输出
+
+一行输入十进制字节值，空序列写 []。检查组的前缀和长度是否正确，返回布尔值。
+
+#### 数据范围与约定
+
+输入至多 64 项，每项在 0 到 255 之间。按本题要求只验证字节结构，不检查过长编码、代理项或 Unicode 码点范围。
+
+#### 示例 1
+
+输入
+
+~~~text
+197 130 1
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+197 的高位是 110，需要一个后续字节。130 的高位为 10，恰好补齐。最后的 1 以 0 开头，可独立成组。
+
+### 492 递归乘法
+
+**第 492 名 · 5 次**　·　[力扣 面试题 08.05](https://leetcode.cn/problems/recursive-mulitply-lcci/)　·　[返回索引](#题目索引)
+
+给定两个非负整数，在不使用乘法运算符的情况下，利用递归、加法和位移计算它们的乘积。请尽量减少实际执行的加法次数，并观察按二进制拆分较小因子时如何缩小问题。
+
+#### 输入与输出
+
+两行分别输入一个整数。返回它们的乘积，演示也支持其中一个因子为零。
+
+#### 数据范围与约定
+
+两个输入均为 0 至 46340 的整数，乘积可以放入有符号 32 位整数。只用加法、比较和位运算实现乘法。
+
+#### 示例 1
+
+输入
+
+~~~text
+7
+8
+~~~
+
+输出
+
+~~~text
+56
+~~~
+
+把 7 分成两份 3 和多出的 1，先求 3 份 8 的和 24，再把它加倍并补一份 8，最终得到 56。
+
+### 493 找树左下角的值
+
+**第 493 名 · 5 次**　·　[力扣 513](https://leetcode.cn/problems/find-bottom-left-tree-value/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 找树左下角的值](https://programmercarl.com/algo/binary-tree/0513-find-bottom-left-tree-value.html)
+
+给定一棵非空二叉树。找出整棵树最深一层中位置最靠左的节点，返回它的值。节点值可以重复，也可能是负数。最左位置由树的结构决定。
+
+#### 输入与输出
+
+一行输入非空层序树，空孩子用 null 占位。返回最深层第一个节点的值。
+
+#### 数据范围与约定
+
+输入至少有一个节点，层序最多 63 个位置。节点按从左到右排列，值的大小不参与位置判断。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 2 3 4 null 5 6 null null 7
+~~~
+
+输出
+
+~~~text
+7
+~~~
+
+左子树中能到达 4，但右子树节点 5 的左孩子 7 更深。最深的一层只有节点 7，因此应返回 7。
+
+### 494 判断二分图
+
+**第 494 名 · 5 次**　·　[力扣 785](https://leetcode.cn/problems/is-graph-bipartite/)　·　[返回索引](#题目索引)
+
+给定无向图的邻接表，判断能否把所有顶点分到两个组中，使每一条边的两个端点都不在同一组。图可以有多个互不连通的部分，孤立顶点也允许分组。
+
+#### 输入与输出
+
+第 i 行列出顶点 i 的所有邻居，各行放在同一行输入，用分号隔开。顶点从 0 编号。孤立点用 [] 占位，单个孤立点写 [[]]，空图写 []。
+
+#### 数据范围与约定
+
+最多 14 个顶点。输入是无自环、无重复边的无向图，邻接关系对称，允许单独的孤立点和多个连通分量。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 3;0 2;1 3;0 2
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+图中四条边构成长度为四的环。把 0、2 分到 A 组，把 1、3 分到 B 组，每条边都会跨越两个组。
+
+### 495 两个非重叠子数组的最大和
+
+**第 495 名 · 5 次**　·　[力扣 1031](https://leetcode.cn/problems/maximum-sum-of-two-non-overlapping-subarrays/)　·　[返回索引](#题目索引)
+
+从非负整数数组中选出两段下标互不重叠的连续子数组，长度分别固定为给定的两个数。两段可以相邻，长度较短的一段也可以在后面。求两段中所有元素之和的最大值。
+
+#### 输入与输出
+
+第一行输入数组，第二、三行分别输入两个窗口的长度。两段都必须完整选出，返回最大总和。
+
+#### 数据范围与约定
+
+数组长 2 至 64，元素在 0 至十万之间。两段长度都是正整数，长度之和不超过数组长度。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 6 5 2 2 5 1 9 4
+1
+2
+~~~
+
+输出
+
+~~~text
+20
+~~~
+
+选长度为一的 [9] 和长度为二的 [6, 5]，它们下标不相交，总和为 20。这里第二个指定长度的窗口排在前面。
+
+### 496 二进制中1的个数
+
+**第 496 名 · 5 次**　·　[力扣 LCR 133](https://leetcode.cn/problems/er-jin-zhi-zhong-1de-ge-shu-lcof/)　·　[返回索引](#题目索引)
+
+给定一个以十进制输入的非负整数，将它看作 32 位无符号二进制数。请统计其中有多少个二进制位为 1，这个数目也叫汉明重量。
+
+#### 输入与输出
+
+输入一行十进制整数，输出其 32 位二进制表示中的 1 的个数。
+
+#### 数据范围与约定
+
+输入范围 0 至 4294967295。用宽整数承载无符号 32 位输入，前导零对结果没有影响。
+
+#### 示例 1
+
+输入
+
+~~~text
+11
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+11 的二进制末四位为 1011，前面全是零，共有三个 1，所以答案为 3。
+
+### 497 队列的最大值
+
+**第 497 名 · 5 次**　·　[力扣 LCR 184](https://leetcode.cn/problems/dui-lie-de-zui-da-zhi-lcof/)　·　[返回索引](#题目索引)
+
+实现一个队列，支持在队尾加入整数、取出并返回队首元素、查询当前最大值。要求这些操作的均摊时间都是常数。若队列为空，取出或查询最大值都返回 -1。
+
+#### 输入与输出
+
+在一行中依次输入 push_back 数值、pop_front、max_value。用空格隔开，只输出取出和查询操作的返回值。
+
+#### 数据范围与约定
+
+操作和参数共不超过 72 个词项，入队值绝对值不超过一百万。允许重复最大值，队列初始为空，空操作序列写 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+push_back 1 push_back 2 max_value pop_front max_value
+~~~
+
+输出
+
+~~~text
+[2, 1, 2]
+~~~
+
+依次加入 1、2 后查询得到 2。弹出的队首是 1，队列仍有 2，所以下一次查询也返回 2。
+
+### 498 序列化和反序列化 N 叉树
+
+**第 498 名 · 5 次**　·　[力扣 428](https://leetcode.cn/problems/serialize-and-deserialize-n-ary-tree/)　·　[返回索引](#题目索引)
+
+为有序多叉树设计一对编码与解码过程。先把整棵树写成文本，再只根据文本创建一棵新树，要求节点值、每个节点的孩子个数与次序都保持一致，允许不同节点取相同的值。
+
+#### 输入与输出
+
+输入多叉树的层序表示，变量 encoded 展示中间编码。输出解码后规范化的层序序列，逐项校验与原树一致，尾部空组省略。
+
+#### 数据范围与约定
+
+层序文本至多 48 项。根节点后按父节点的层序依次列出各组孩子，每组以 null 开头。连续两个 null 表示前一组没有孩子，末尾的空组可省略，空树写 []。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 null 3 2 4 null 5 6
+~~~
+
+输出
+
+~~~text
+[1, null, 3, 2, 4, null, 5, 6]
+~~~
+
+先序编码以 1,3 开头，表示根 1 有三个孩子。先完整读取节点 3 的两个子树，再还原 2 和 4，最终层序与原树相同。
+
+### 499 翻转单词顺序
+
+**第 499 名 · 5 次**　·　[力扣 LCR 181](https://leetcode.cn/problems/fan-zhuan-dan-ci-shun-xu-lcof/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 关联题 · 反转字符串中的单词](https://programmercarl.com/algo/string/0151-reverse-words-in-a-string.html)
+
+给定一行文字，把其中的单词按相反顺序排成新句子。单词是由普通半角空格分隔的一段连续非空格字符。保留每个单词内部的字符顺序，词与词之间只留一个空格，句首和句尾都不留空格。
+
+#### 输入与输出
+
+输入一行最多 128 个 UTF-16 编码单元。单词以普通半角空格分隔，允许连续空格。输出重新排列的句子。空串可写两个英文双引号。
+
+#### 数据范围与约定
+
+输入长度不超过 128 个 UTF-16 编码单元。允许连续空格和首尾空格。空串写作 ""，空串或只含空格的输入都返回空串。
+
+#### 示例 1
+
+输入
+
+~~~text
+the   sky is blue
+~~~
+
+输出
+
+~~~text
+blue is sky the
+~~~
+
+原句中的四个单词依次为 the、sky、is、blue。颠倒词序并把多余的空格去掉，得到 blue is sky the。
+
+### 500 左叶子之和
+
+**第 500 名 · 5 次**　·　[力扣 404](https://leetcode.cn/problems/sum-of-left-leaves/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 左叶子之和](https://programmercarl.com/algo/binary-tree/0404-sum-of-left-leaves.html)
+
+给定一棵二叉树，求所有左叶子节点的值之和。左叶子必须同时满足两个条件，既是父节点的左孩子，又没有任何孩子。空树、单独的根和只包含右叶子的树都返回零。
+
+#### 输入与输出
+
+一行输入层序树，缺失孩子写 null，空树写 []。返回所有符合条件的节点值之和。
+
+#### 数据范围与约定
+
+层序表示不超过 63 个位置。节点值是有符号 32 位整数，使用更宽的累加值保存可能超过单个节点范围的和。
+
+#### 示例 1
+
+输入
+
+~~~text
+3 9 20 null null 15 7
+~~~
+
+输出
+
+~~~text
+24
+~~~
+
+节点 9 是 3 的左孩子，节点 15 是 20 的左孩子，它们都没有孩子。节点 7 位于右边，不能计入。结果为 9 加 15，等于 24。
+
+## 更多上榜题
+
+### 501 分发饼干
 
 **第 519 名 · 4 次**　·　[力扣 455](https://leetcode.cn/problems/assign-cookies/)　·　[返回索引](#题目索引)
 
@@ -5070,7 +16342,7 @@ ababca
 
 把尺寸 2 和 1 的饼干分别给需求为 2 和 1 的孩子，正好能满足两人。没有饼干能满足需求为 3 的孩子，答案为 2。
 
-### 151 使用最小花费爬楼梯
+### 502 使用最小花费爬楼梯
 
 **第 530 名 · 4 次**　·　[力扣 746](https://leetcode.cn/problems/min-cost-climbing-stairs/)　·　[返回索引](#题目索引)
 
@@ -5102,7 +16374,7 @@ ababca
 
 费用为 [10, 15, 20] 时，从第 1 级直接跨两级到楼顶只花 15。从第 0 级出发要先付 10，再付至少 15，花费更高。
 
-### 152 下一个更大元素
+### 503 下一个更大元素
 
 **第 593 名 · 3 次**　·　[力扣练习 496](https://leetcode.cn/problems/next-greater-element-i/)　·　[返回索引](#题目索引)
 
@@ -5137,7 +16409,7 @@ ababca
 
 在 [1, 3, 4, 2] 中，4 右边只有更小的 2，1 右边第一个更大的数是 3，2 已在末尾。按 4、1、2 的查询顺序得到 [-1, 3, -1]。
 
-### 153 并查集
+### 504 并查集
 
 **第 1100 名 · 1 次**　·　[力扣练习 547](https://leetcode.cn/problems/number-of-provinces/)　·　[返回索引](#题目索引)
 
@@ -5172,7 +16444,7 @@ ababca
 
 边 0–1、2–3 和 1–2 已将 0、1、2、3 连在一起，边 0–3 仍在这组内部。4 和 5 相连且与前四点不通，所以共有 2 个分量。
 
-### 154 定长滑动窗口 · 子数组最大平均数
+### 505 定长滑动窗口 · 子数组最大平均数
 
 **第 1136 名 · 1 次**　·　[力扣练习 643](https://leetcode.cn/problems/maximum-average-subarray-i/)　·　[返回索引](#题目索引)
 
@@ -5205,7 +16477,7 @@ ababca
 
 长度为 4 的三个片段的和依次为 2、51、42。其中 [12, -5, -6, 50] 的平均数最大，等于 51÷4 = 12.75。
 
-### 155 树状数组 · 单点赋值与区间和
+### 506 树状数组 · 单点赋值与区间和
 
 **第 1151 名 · 1 次**　·　[力扣练习 307](https://leetcode.cn/problems/range-sum-query-mutable/)　·　[返回索引](#题目索引)
 
@@ -5238,7 +16510,7 @@ ababca
 
 下标 1～4 的初值之和为 3+5+7+9 = 24。把下标 2 从 5 改成 10 后，同一区间的和变为 29，全数组的和为 41，所以返回 [24, 29, 41]。
 
-### 156 线段树 · 单点赋值与区间和
+### 507 线段树 · 单点赋值与区间和
 
 **第 1151 名 · 1 次**　·　[力扣练习 307](https://leetcode.cn/problems/range-sum-query-mutable/)　·　[返回索引](#题目索引)
 
@@ -5273,7 +16545,7 @@ ababca
 
 ## 关联练习
 
-### 157 顺序查找
+### 508 顺序查找
 
 **关联「二分查找」 · 153 次**　·　[力扣练习 704](https://leetcode.cn/problems/binary-search/)　·　[返回索引](#题目索引)
 
@@ -5304,7 +16576,7 @@ ababca
 
 目标 2 出现在下标 1、2、3。下标 0 的值为 1，所以最早命中的是下标 1。
 
-### 158 upperBound · 右边界
+### 509 upperBound · 右边界
 
 **关联「在排序数组中查找元素的第一个和最后一个位置」 · 104 次**　·　[力扣练习 34](https://leetcode.cn/problems/find-first-and-last-position-of-element-in-sorted-array/)　·　[返回索引](#题目索引)
 
@@ -5337,7 +16609,7 @@ ababca
 
 目标为 2。下标 1、2、3 的值都与它相等，下标 4 的值是 4，首次严格大于 2，所以返回下标 4。
 
-### 159 普通栈操作
+### 510 普通栈操作
 
 **关联「用队列实现栈」 · 36 次**　·　[力扣练习 225](https://leetcode.cn/problems/implement-stack-using-queues/)　·　[返回索引](#题目索引)
 
@@ -5373,7 +16645,7 @@ push 1
 
 从栈底到栈顶原为 2、5，压入 8 后 top 读到 8。pop 将它移除，再压入 1 后从底到顶为 [2, 5, 1]。
 
-### 160 普通队列操作
+### 511 普通队列操作
 
 **关联「设计循环队列」 · 18 次**　·　[力扣练习 622](https://leetcode.cn/problems/design-circular-queue/)　·　[返回索引](#题目索引)
 
@@ -5409,7 +16681,7 @@ offer 4
 
 在 [7, 3] 的队尾加入 5 后，peek 读到 7，poll 随后移除 7。把 4 加到队尾，最终队列为 [3, 5, 4]。
 
-### 161 哈希表与冲突链
+### 512 哈希表与冲突链
 
 **关联「设计哈希映射」 · 15 次**　·　[力扣练习 706](https://leetcode.cn/problems/design-hashmap/)　·　[返回索引](#题目索引)
 
@@ -5448,7 +16720,7 @@ get 6
 
 键 6 的值由 60 改为 61，第一次查询读到 61，删除后再查就找不到了。键 11 仍对应 110。加入键 -4 后，按键排序得到 [[-4, 7], [1, 10], [11, 110]]。
 
-### 162 冒泡排序
+### 513 冒泡排序
 
 **关联「排序数组」 · 14 次**　·　[力扣练习 912](https://leetcode.cn/problems/sort-an-array/)　·　[返回索引](#题目索引)
 
@@ -5478,7 +16750,7 @@ get 6
 
 输入中 1 最小，8 最大，两个 5 排好后都应在 3 和 7 之间。七个数的排列为 [1, 2, 3, 5, 5, 7, 8]。
 
-### 163 大根堆与小根堆
+### 514 大根堆与小根堆
 
 **关联「排序数组」 · 14 次**　·　[力扣练习 912](https://leetcode.cn/problems/sort-an-array/)　·　[返回索引](#题目索引)
 
@@ -5511,7 +16783,7 @@ min
 
 这组数选用 min 模式且没有额外命令。先取出最小的 1，随后依次取出剩余元素中的最小值 2、3、5、7、8，得到 [1, 2, 3, 5, 7, 8]。
 
-### 164 插入排序
+### 515 插入排序
 
 **关联「排序数组」 · 14 次**　·　[力扣练习 912](https://leetcode.cn/problems/sort-an-array/)　·　[返回索引](#题目索引)
 
@@ -5541,7 +16813,7 @@ min
 
 七个数中 1 最小、8 最大，两个 5 分别来自原数组的第 3 和第 7 个位置，排序后依次位于第 4 和第 5 个位置，结果为 [1, 2, 3, 5, 5, 7, 8]。
 
-### 165 选择排序
+### 516 选择排序
 
 **关联「排序数组」 · 14 次**　·　[力扣练习 912](https://leetcode.cn/problems/sort-an-array/)　·　[返回索引](#题目索引)
 
@@ -5571,7 +16843,7 @@ min
 
 原数组有七项，最小的三个数依次为 1、2、3，最大的两个数是 7 和 8。两个 5 都应排在中间，得到 [1, 2, 3, 5, 5, 7, 8]。
 
-### 166 递归求阶乘
+### 517 递归求阶乘
 
 **关联「阶乘后的零」 · 13 次**　·　[力扣练习 172](https://leetcode.cn/problems/factorial-trailing-zeroes/)　·　[返回索引](#题目索引)
 
@@ -5601,7 +16873,7 @@ min
 
 n 为 5 时，要相乘的正整数是 1、2、3、4、5，乘积为 1×2×3×4×5 = 120。
 
-### 167 lowerBound · 左边界
+### 518 lowerBound · 左边界
 
 **关联「搜索插入位置」 · 8 次**　·　[力扣练习 35](https://leetcode.cn/problems/search-insert-position/)　·　[返回索引](#题目索引)
 
@@ -5634,7 +16906,7 @@ n 为 5 时，要相乘的正整数是 1、2、3、4、5，乘积为 1×2×3×4�
 
 目标为 2，下标 0 处的 1 小于它，下标 1 处的 2 已满足大于或等于 2。尽管之后还有两个 2，所求左边界仍为 1。
 
-### 168 差分数组
+### 519 差分数组
 
 **关联「航班预订统计」 · 7 次**　·　[力扣练习 1109](https://leetcode.cn/problems/corporate-flight-bookings/)　·　[返回索引](#题目索引)
 
@@ -5665,7 +16937,7 @@ n 为 5 时，要相乘的正整数是 1、2、3、4、5，乘积为 1×2×3×4�
 
 在 [1, 2, 3, 4, 5] 的下标 1～3 各加 3，得到 [1, 5, 6, 7, 5]。再把下标 2～4 各减 1，得到 [1, 5, 5, 6, 4]。
 
-### 169 数组插入与删除
+### 520 数组插入与删除
 
 **关联「移除元素」 · 5 次**　·　[力扣练习 27](https://leetcode.cn/problems/remove-element/)　·　[返回索引](#题目索引)
 
@@ -5701,7 +16973,7 @@ reverse
 
 在 10 与 20 之间插入 42 后，查找 42 得到下标 1。删除下标 2 的 20，剩下 [10, 42, 30]，反转后得到 [30, 42, 10]。
 
-### 170 前缀和
+### 521 前缀和
 
 **关联「区域和检索 - 数组不可变」 · 5 次**　·　[力扣练习 303](https://leetcode.cn/problems/range-sum-query-immutable/)　·　[返回索引](#题目索引)
 
@@ -5734,7 +17006,7 @@ reverse
 
 在 [2, -1, 3, 5, -4] 中，区间 [1, 4) 包含下标 1、2、3，元素和为 -1+3+5 = 7。下标 4 的 -4 不参与求和。
 
-### 171 Dijkstra 最短路径
+### 522 Dijkstra 最短路径
 
 **关联「网络延迟时间」 · 4 次**　·　[力扣练习 743](https://leetcode.cn/problems/network-delay-time/)　·　[返回索引](#题目索引)
 
@@ -5768,7 +17040,7 @@ reverse
 
 从 0 到 2 只需 1，经 2 到 1 共需 3，比直接到 1 的 5 更短。沿 1→3→4 继续走，到 3 和 4 的最短距离分别为 4 和 6，结果为 [0, 3, 1, 4, 6]。
 
-### 172 二叉搜索树 · 插入、查找与删除
+### 523 二叉搜索树 · 插入、查找与删除
 
 **关联「二叉搜索树中的搜索」 · 4 次**　·　[力扣练习 700](https://leetcode.cn/problems/search-in-a-binary-search-tree/)　·　[返回索引](#题目索引)
 
@@ -5800,7 +17072,7 @@ reverse
 
 依次插入 8、3、10、6 后，查询 3 命中。删除 8 后再查 8 未命中，所以查询列表为 [1, 0]，最终键表为 [3, 6, 10]。
 
-### 173 0-1 背包
+### 524 0-1 背包
 
 **关联「一和零」 · 3 次**　·　[力扣练习 474](https://leetcode.cn/problems/ones-and-zeroes/)　·　[返回索引](#题目索引)
 
@@ -5834,7 +17106,7 @@ reverse
 
 容量为 4 时，可选重量为 1 和 3 的两件物品，总价值为 15+20 = 35。单选重量为 4 的物品只能得到 30，所以最大价值为 35。
 
-### 174 完全背包
+### 525 完全背包
 
 **关联「组合总和 Ⅳ」 · 3 次**　·　[力扣练习 377](https://leetcode.cn/problems/combination-sum-iv/)　·　[返回索引](#题目索引)
 
@@ -5868,7 +17140,7 @@ reverse
 
 容量为 4 时，取 4 件重量为 1、价值为 15 的物品共得 60。改取一件重量为 3 的物品最多得 35，单取重量为 4 的物品只能得 30，因此答案为 60。
 
-### 175 二维前缀和
+### 526 二维前缀和
 
 **关联「二维区域和检索 - 矩阵不可变」 · 3 次**　·　[力扣练习 304](https://leetcode.cn/problems/range-sum-query-2d-immutable/)　·　[返回索引](#题目索引)
 
@@ -5899,7 +17171,7 @@ reverse
 
 行范围为 [1, 3)，列范围也是 [1, 3)，选中矩阵右下角的四个数 5、6、8、9，它们的和为 28。
 
-### 176 Bellman-Ford 最短路径
+### 527 Bellman-Ford 最短路径
 
 **关联「K 站中转内最便宜的航班」 · 2 次**　·　[力扣练习 787](https://leetcode.cn/problems/cheapest-flights-within-k-stops/)　·　[返回索引](#题目索引)
 
@@ -5933,7 +17205,7 @@ reverse
 
 从 0 到 1 的费用为 5，再沿权重为 -2 的边到 2 只需 3，比直达的 8 更小。经 2 到 3 共需 4，点 4 不可达，结果为 [0, 5, 3, 4, ∞]。
 
-### 177 Floyd 全源最短路径
+### 528 Floyd 全源最短路径
 
 **关联「阈值距离内邻居最少的城市」 · 2 次**　·　[力扣练习 1334](https://leetcode.cn/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/)　·　[返回索引](#题目索引)
 
@@ -5966,7 +17238,7 @@ reverse
 
 0→1→2 的长度为 5，短于直达的 9。再到 3 共需 6，1 经 2 到 3 只需 3。因此首行为 [0, 3, 5, 6]，次行为 [∞, 0, 2, 3]。所有边都指向更大的编号，所以对角线下方全是 ∞。
 
-### 178 单链表操作
+### 529 单链表操作
 
 **关联「设计链表」 · 2 次**　·　[力扣练习 707](https://leetcode.cn/problems/design-linked-list/)　·　[返回索引](#题目索引)
 
@@ -6002,7 +17274,7 @@ reverse
 
 将 6 插入 3 和 8 之间后，链表为 3→6→8→5，查到 8 位于下标 2。移除这个节点后反转链表，依次读到 [5, 6, 3]。
 
-### 179 双向链表操作
+### 530 双向链表操作
 
 **关联「设计链表」 · 2 次**　·　[力扣练习 707](https://leetcode.cn/problems/design-linked-list/)　·　[返回索引](#题目索引)
 
@@ -6038,7 +17310,7 @@ reverse
 
 在 [3, 8, 5] 的下标 1 插入 6，此时 8 位于下标 2。删掉该节点后剩 [3, 6, 5]，反转后得到 [5, 6, 3]。
 
-### 180 循环单链表操作
+### 531 循环单链表操作
 
 **关联「设计链表」 · 2 次**　·　[力扣练习 707](https://leetcode.cn/problems/design-linked-list/)　·　[返回索引](#题目索引)
 
@@ -6074,7 +17346,7 @@ reverse
 
 在 3 和 8 之间插入 6 后，8 的下标是 2。删去它并反转剩余节点后，从虚拟头节点出发依次经过 5、6、3，再回到虚拟头节点，输出 [5, 6, 3]。
 
-### 181 红黑树基础操作 · 左倾红黑树
+### 532 红黑树基础操作 · 左倾红黑树
 
 **关联「存在重复元素 III」 · 2 次**　·　[力扣练习 220](https://leetcode.cn/problems/contains-duplicate-iii/)　·　[返回索引](#题目索引)
 
@@ -6104,7 +17376,7 @@ reverse
 
 插入 1 到 7 的全部键后，第一次能查到 4。删除 4 再查就找不到了，记录为 [1, 0]。随后又删除 1 和 6，最终键表为 [2, 3, 5, 7]。
 
-### 182 AVL 树 · 高度平衡与旋转
+### 533 AVL 树 · 高度平衡与旋转
 
 **关联「将二叉搜索树变平衡」 · 1 次**　·　[力扣练习 1382](https://leetcode.cn/problems/balance-a-binary-search-tree/)　·　[返回索引](#题目索引)
 
@@ -6136,7 +17408,7 @@ reverse
 
 插入 30、10、20、40、50 后能查到 10。删除 30 后再查它得到 0，因此查询记录为 [1, 0]，剩余键为 [10, 20, 40, 50]。
 
-### 183 Kruskal 最小生成树
+### 534 Kruskal 最小生成树
 
 **关联「连接所有点的最小费用」 · 1 次**　·　[力扣练习 1584](https://leetcode.cn/problems/min-cost-to-connect-all-points/)　·　[返回索引](#题目索引)
 
@@ -6169,7 +17441,7 @@ reverse
 
 选边 1–2、1–3、3–4 和 0–2 即可连通五个顶点且没有环，总权重为 1+2+2+3 = 8。这四条恰好是图中最轻的四条边，因此不存在更低的总权重。
 
-### 184 Prim 最小生成树
+### 535 Prim 最小生成树
 
 **关联「连接所有点的最小费用」 · 1 次**　·　[力扣练习 1584](https://leetcode.cn/problems/min-cost-to-connect-all-points/)　·　[返回索引](#题目索引)
 
@@ -6204,7 +17476,7 @@ reverse
 
 ## 未收录的课程
 
-### 185 双端队列操作
+### 536 双端队列操作
 
 **未收录**　·　[力扣练习 641](https://leetcode.cn/problems/design-circular-deque/)　·　[返回索引](#题目索引)
 
@@ -6240,7 +17512,7 @@ poplast
 
 在 [2, 3] 左端加入 1、右端加入 5 后，两端读到 1 和 5。查看不改变队列，再从两端各移除一个，结果为 [2, 3]。
 
-### 186 图的广度优先搜索 BFS
+### 537 图的广度优先搜索 BFS
 
 **未收录**　·　[力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/)　·　[返回索引](#题目索引)
 
@@ -6274,7 +17546,7 @@ poplast
 
 从 0 先发现 1、2，经 1 发现 3、4，经 2 发现 5。最后一层只有 6，虽然 3 和 5 都与它相连，也只记录一次，得到 [0, 1, 2, 3, 4, 5, 6]。
 
-### 187 图的深度优先搜索 DFS
+### 538 图的深度优先搜索 DFS
 
 **未收录**　·　[力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/)　·　[返回索引](#题目索引)
 
@@ -6308,7 +17580,7 @@ poplast
 
 从 0 先进入 1，再经 3、6、5 到 2。此时 2 的邻居都已访问，回到 1 后还有 4 未访问，所以顺序为 [0, 1, 3, 6, 5, 2, 4]。
 
-### 188 并查集路径压缩
+### 539 并查集路径压缩
 
 **未收录**　·　[力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/)　·　[返回索引](#题目索引)
 
@@ -6341,7 +17613,7 @@ poplast
 
 查询 4 时路径为 4→3→2→1→0，查询 6 时路径为 6→5→1→0，最后再查 4 已直达 0。三次根都是 0，最终 7 个父下标也全为 0。
 
-### 189 离散化
+### 540 离散化
 
 **未收录**　·　[力扣练习 1331](https://leetcode.cn/problems/rank-transform-of-an-array/)　·　[返回索引](#题目索引)
 

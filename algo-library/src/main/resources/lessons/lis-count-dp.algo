@@ -1,0 +1,78 @@
+name=最长递增子序列的个数 · 逐个结尾同时维护长度与条数
+topics=进阶数据结构
+scene=固定一个结尾，找出一次发现更长序列和一次发现同长序列，比较条数更新方式。
+format=输入一行整数，输出达到全局最大长度的不同下标序列个数。空数组输出 0。
+pre=相同长度的递增序列可以有不同的末尾下标。对每个末尾，先确定最长长度，再累加能达到该长度的来源。
+idea=以每个下标为结尾，枚举前面所有更小的元素。有更长的路径就覆盖长度和计数，遇到同样长的路径就累加计数。
+proof=按倒数第二个位置划分，得到的各类下标序列不重叠。只收集最长的类别，再对所有全局最优的末尾汇总。
+vars=i 固定结尾，j 枚举可以接在它前面的项，dp 记录长度，ways 记录达到该长度的方案数。
+invariant=按倒数第二个位置划分，得到的各类下标序列不重叠。
+time=O(n²)。枚举之前的全部位置。
+space=O(n)。长度与方案数各一行。
+boundary=最多 32 项，绝对值不超过一百万。递增要求严格大于，同值项不能直接相接。
+mistakes=发现严格更长的路径时必须重置计数，不能把原先短路径的条数继续加上去。
+pitch=我为每个结尾保存长度和数量。新前驱能接出更长的序列时替换旧计数，只能接出同样长度时累加，最后汇总所有最长结尾。
+template=public int findNumberOfLIS(int[] nums) {\n    int[] dp = new int[nums.length];\n    int[] ways = new int[nums.length];\n    int best = 0;\n    for (int i = 0; i < nums.length; ++i) {\n        dp[i] = 1;\n        ways[i] = 1;\n        for (int j = 0; j < i; ++j) {\n            if (nums[j] >= nums[i]) {\n                continue;\n            }\n            if (dp[j] + 1 > dp[i]) {\n                dp[i] = dp[j] + 1;\n                ways[i] = ways[j];\n            } else {\n                if (dp[j] + 1 == dp[i]) {\n                    ways[i] += ways[j];\n                }\n            }\n        }\n        best = Math.max(best, dp[i]);\n    }\n    int ans = 0;\n    for (int i = 0; i < nums.length; ++i) {\n        if (dp[i] == best) {\n            ans += ways[i];\n        }\n    }\n    return ans;\n}
+lc=673
+slug=number-of-longest-increasing-subsequence
+difficulty=2
+case=1 3 5 4 7 => 2
+case=2 2 2 2 2 => 5
+case=[] => 0
+case=1 2 3 4 => 1
+case=1 2 4 3 5 4 7 2 => 3
+case=1 1 2 2 3 3 => 8
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 32, "nums 长度应在 0 到 32 之间。"); for (int item : nums) {     in.check(-1000000 <= item && item <= 1000000, "nums 每个值应在 -1000000 至 1000000 之间。"); } return s.findNumberOfLIS(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findNumberOfLIS(int[] nums) { // 逐个结尾同时维护长度与条数。以每个下标为结尾，枚举前面所有更小的元素。有更长的路径就覆盖长度和计数，遇到同样长的路径就累加计数。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "逐个结尾同时维护长度与条数。以每个下标为结尾，枚举前面所有更小的元素。有更长的路径就覆盖长度和计数，遇到同样长的路径就累加计数。");
+        int[] dp = new int[nums.length]; // 为 dp 分配 nums 的长度个位置，初值均为 0。
+        //> __view.begin("dp").lane("nums", ARRAY, nums).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "为 dp 分配 nums 的长度个位置，初值均为 0。");
+        int[] ways = new int[nums.length]; // 为 ways 分配 nums 的长度个位置，初值均为 0。
+        //> __view.begin("ways").lane("nums", ARRAY, nums).lane("dp", DP, dp).lane("ways", DP, ways).show().step(UPDATE_VARIABLE, "为 ways 分配 nums 的长度个位置，初值均为 0。");
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("nums", ARRAY, nums).lane("dp", DP, dp).lane("ways", DP, ways).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("dp", DP, dp, "i", i).lane("ways", DP, ways).scalar("best", best).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            dp[i] = 1; // 把状态 dp[i] 的值设为 1，作为后续转移的依据。
+            //> __view.begin("dp").lane("nums", ARRAY, nums, "i", i).lane("dp", DP, dp, "i", i).lane("ways", DP, ways).scalar("best", best).scalar("i", i).show().quiz("这一步 dp[i] 会变成多少？", dp[i], "把状态 dp[i] 的值设为 1，作为后续转移的依据。").step(UPDATE_DP, "把状态 dp[i] 的值设为 1，作为后续转移的依据。" + "  " + "dp[i] = " + TraceBuilder.print(dp[i]));
+            ways[i] = 1; // 将 1 写入 ways[i]，只改动这个位置。
+            //> __view.begin("ways").lane("nums", ARRAY, nums, "i", i).lane("dp", DP, dp, "i", i).lane("ways", DP, ways, "i", i).scalar("best", best).scalar("i", i).show().quiz("这一步 ways[i] 会变成多少？", ways[i], "将 1 写入 ways[i]，只改动这个位置。").step(UPDATE_DP, "将 1 写入 ways[i]，只改动这个位置。" + "  " + "ways[i] = " + TraceBuilder.print(ways[i]));
+            for (int j = 0; j < i; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, i)。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).lane("dp", DP, dp, "i", i).lane("ways", DP, ways).scalar("best", best).scalar("i", i).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, i)。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").lane("nums", ARRAY, nums, "j", j, "i", i).lane("dp", DP, dp, "i", i).lane("ways", DP, ways).scalar("best", best).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", nums[j] >= nums[i], "若 nums[j] ≥ nums[i]，则跳过本轮剩余操作。").step(COMPARE, "若 nums[j] ≥ nums[i]，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(nums[j] >= nums[i]));
+                if (nums[j] >= nums[i]) { // 若 nums[j] ≥ nums[i]，则跳过本轮剩余操作。
+                    //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).lane("dp", DP, dp, "i", i).lane("ways", DP, ways).scalar("best", best).scalar("i", i).scalar("j", j).show().step(PRUNE, "nums[j] ≥ nums[i]，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // nums[j] ≥ nums[i]，从下一轮继续，不处理本轮余下的语句。
+                }
+                //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).lane("dp", DP, dp, "i", i, "j", j).lane("ways", DP, ways).scalar("best", best).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", dp[j] + 1 > dp[i], "若 dp[j]+1 > dp[i]，则令 dp[i] = dp[j]+1。").step(COMPARE, "若 dp[j]+1 > dp[i]，则令 dp[i] = dp[j]+1。" + "  " + "条件 = " + TraceBuilder.print(dp[j] + 1 > dp[i]));
+                if (dp[j] + 1 > dp[i]) { // 若 dp[j]+1 > dp[i]，则令 dp[i] = dp[j]+1。
+                    dp[i] = dp[j] + 1; // 由 dp[j]+1 推得当前状态 dp[i] 的值。
+                    //> __view.begin("dp").lane("nums", ARRAY, nums, "i", i, "j", j).lane("dp", DP, dp, "i", i, "j", j).lane("ways", DP, ways).scalar("best", best).scalar("i", i).scalar("j", j).show().quiz("这一步 dp[i] 会变成多少？", dp[i], "由 dp[j]+1 推得当前状态 dp[i] 的值。").step(UPDATE_DP, "由 dp[j]+1 推得当前状态 dp[i] 的值。" + "  " + "dp[i] = " + TraceBuilder.print(dp[i]));
+                    ways[i] = ways[j]; // 读取 ways[j]，把这个位置的值保存到 ways[i]。
+                    //> __view.begin("ways").lane("nums", ARRAY, nums, "i", i, "j", j).lane("dp", DP, dp, "i", i).lane("ways", DP, ways, "i", i, "j", j).scalar("best", best).scalar("i", i).scalar("j", j).show().quiz("这一步 ways[i] 会变成多少？", ways[i], "读取 ways[j]，把这个位置的值保存到 ways[i]。").step(UPDATE_DP, "读取 ways[j]，把这个位置的值保存到 ways[i]。" + "  " + "ways[i] = " + TraceBuilder.print(ways[i]));
+                } else { // 条件不成立，处理另一种情况。
+                    //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).lane("dp", DP, dp, "i", i, "j", j).lane("ways", DP, ways).scalar("best", best).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", dp[j] + 1 == dp[i], "若 dp[j]+1 等于 dp[i]，则把 ways[j] 加到 ways[i]。").step(COMPARE, "若 dp[j]+1 等于 dp[i]，则把 ways[j] 加到 ways[i]。" + "  " + "条件 = " + TraceBuilder.print(dp[j] + 1 == dp[i]));
+                    if (dp[j] + 1 == dp[i]) { // 若 dp[j]+1 等于 dp[i]，则把 ways[j] 加到 ways[i]。
+                        ways[i] += ways[j]; // 把 ways[j] 加到 ways[i] 上。
+                        //> __view.begin("ways").lane("nums", ARRAY, nums, "i", i, "j", j).lane("dp", DP, dp, "i", i).lane("ways", DP, ways, "i", i, "j", j).scalar("best", best).scalar("i", i).scalar("j", j).show().quiz("这一步 ways[i] 会变成多少？", ways[i], "把 ways[j] 加到 ways[i] 上。").step(UPDATE_DP, "把 ways[j] 加到 ways[i] 上。" + "  " + "ways[i] = " + TraceBuilder.print(ways[i]));
+                    }
+                }
+            }
+            best = Math.max(best, dp[i]); // 比较候选值 dp[i] 和之前的 best，只保留更大的值。
+            //> __view.begin("best").lane("nums", ARRAY, nums, "i", i).lane("dp", DP, dp, "i", i).lane("ways", DP, ways).scalar("best", best).scalar("i", i).show().quiz("这一步 best 的值是多少？", best, "比较候选值 dp[i] 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 dp[i] 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+        }
+        int ans = 0; // 将 ans 置为 0，从这个基准开始统计。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).lane("dp", DP, dp).lane("ways", DP, ways).scalar("best", best).scalar("ans", ans).show().step(UPDATE_VARIABLE, "将 ans 置为 0，从这个基准开始统计。" + "  " + "ans = " + TraceBuilder.print(ans));
+        for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("dp", DP, dp, "i", i).lane("ways", DP, ways).scalar("best", best).scalar("ans", ans).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("dp", DP, dp, "i", i).lane("ways", DP, ways).scalar("best", best).scalar("ans", ans).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", dp[i] == best, "若 dp[i] 等于 best，则把 ways[i] 加到 ans。").step(COMPARE, "若 dp[i] 等于 best，则把 ways[i] 加到 ans。" + "  " + "条件 = " + TraceBuilder.print(dp[i] == best));
+            if (dp[i] == best) { // 若 dp[i] 等于 best，则把 ways[i] 加到 ans。
+                ans += ways[i]; // 把本轮的 ways[i] 累加到 ans，保留之前的贡献。
+                //> __view.begin("ans").lane("nums", ARRAY, nums, "i", i).lane("dp", DP, dp, "i", i).lane("ways", DP, ways, "i", i).scalar("best", best).scalar("ans", ans).scalar("i", i).show().quiz("这一步 ans 的值是多少？", ans, "把本轮的 ways[i] 累加到 ans，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 ways[i] 累加到 ans，保留之前的贡献。" + "  " + "ans = " + TraceBuilder.print(ans));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("dp", DP, dp).lane("ways", DP, ways).scalar("best", best).scalar("ans", ans).show().step(RETURN_FUNCTION, "返回计算完成的 ans。" + "  " + "返回值 = " + TraceBuilder.print(ans));
+        return ans; // 返回计算完成的 ans。
+    }

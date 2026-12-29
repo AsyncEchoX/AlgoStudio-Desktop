@@ -3,7 +3,7 @@ package cn.algostudio.library;
 import java.util.*;
 
 /** A count is attached to a specific question in the unfiltered CodeTop snapshot.
- * The separate Top 100 index remains the authority on multi-solution membership. */
+ * The separate Top 500 index remains the authority on multi-solution membership. */
 public record CodeTopFrequency(Kind kind, String key, OptionalInt rank, OptionalInt frequency, String sourceTitle) {
     public enum Kind { TOP, DIRECT, RELATED, UNLISTED }
     private static final Map<String,CodeTopFrequency> BY_ID = load();
@@ -76,7 +76,7 @@ public record CodeTopFrequency(Kind kind, String key, OptionalInt rank, Optional
             int rank=record.rank().getAsInt();
             var existing=ranked.putIfAbsent(rank,record);
             Integer oldRank=keys.putIfAbsent(key,rank);
-            if(rank<1 || kind==Kind.DIRECT&&rank<=100 || record.frequency().getAsInt()<1
+            if(rank<1 || kind==Kind.DIRECT&&rank<=CodeTop.LIMIT || record.frequency().getAsInt()<1
                     || f[5].isBlank() || f[5].equals("-") || oldRank!=null&&oldRank!=rank
                     || existing!=null&&(!existing.key().equals(key)||!existing.frequency().equals(record.frequency())
                             || !existing.sourceTitle().equals(f[5])))

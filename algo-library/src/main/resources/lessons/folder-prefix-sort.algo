@@ -1,0 +1,60 @@
+name=删除子文件夹 · 字典序排序与边界前缀
+topics=基础算法,字符串
+scene=同时输入一个父目录、一个子目录和一个同前缀的并列目录，比较排序后的保留决定。
+format=一行输入空格分隔的不同路径。每个目录名由小写字母组成，目录级别以斜杠分隔。没有路径时写 []。
+pre=判断子目录时，父路径之后还应紧跟斜杠。例如 /a/b 是 /a 的子目录，/ab 可以独立保留。
+idea=把路径副本按字典序排序。同一个父目录的所有后代紧跟在父目录之后，只需与最近保留的路径加斜杠作前缀比较。再按原顺序输出被保留的路径。
+proof=路径只含斜杠与小写字母，分隔符排在各字母之前。每个以父路径加斜杠开头的连续段都属于该父路径，离开这个段后也不会再次出现其后代。
+vars=ordered 让共同前缀尽量排在一起，parent 代表已保留的父目录，判断 path 时还要核对目录分隔符。
+invariant=路径只含斜杠与小写字母，分隔符排在各字母之前。
+time=O(nL log(n+1))，L 为单条路径最大长度。
+space=O(nL)。保存排序副本与保留路径。
+boundary=至多 20 条互不相同的非根路径，字符总数不超过 160。每个路径以斜杠开始，不能以斜杠结束，不含空目录名。
+mistakes=不能直接比较普通字符串前缀，/a 并不是 /ab 的父文件夹。删去子路径时不要把它设成新的参考路径。
+pitch=排序会把父目录和后代排在一起。我在保留路径后补上斜杠再检查前缀，防止把名称刚好以它开头的同级目录一起删去。
+template=public List<String> removeSubfolders(String[] folder) {\n    String[] ordered = folder.clone();\n    Arrays.sort(ordered);\n    Set<String> keep = new LinkedHashSet<>();\n    String parent = "";\n    for (String path : ordered) {\n        if (parent.equals("") || !path.startsWith(parent + "/")) {\n            keep.add(path);\n            parent = path;\n        }\n    }\n    List<String> result = new ArrayList<>();\n    for (String path : folder) {\n        if (keep.contains(path)) {\n            result.add(path);\n        }\n    }\n    return result;\n}
+lc=1233
+slug=remove-sub-folders-from-the-filesystem
+difficulty=2
+case=/a /a/b /c/d /c/d/e /c/f => [/a, /c/d, /c/f]
+case=/a /ab /a/b /ab/c => [/a, /ab]
+case=/a/b/c /b/a /a/b /a => [/b/a, /a]
+case=/x/y /x/z => [/x/y, /x/z]
+case=[] => []
+case=/abc => [/abc]
+run=String[] folder = in.words(); in.check(folder.length <= 20, "至多输入 20 条路径。"); Set<String> seenIn = new LinkedHashSet<>(); int totalIn = 0; for (String pathIn : folder) {     totalIn += pathIn.length();     in.check(totalIn <= 160 && pathIn.length() >= 2 && pathIn.charAt(0) == '/' && pathIn.charAt(pathIn.length() - 1) != '/', "路径须以斜杠开头，以目录名结尾，总长至多 160。");     in.check(!seenIn.contains(pathIn), "请勿输入重复路径。");     seenIn.add(pathIn);     for (int iIn = 1; iIn < pathIn.length(); ++iIn) {         char chIn = pathIn.charAt(iIn);         in.check('a' <= chIn && chIn <= 'z' || chIn == '/' && pathIn.charAt(iIn - 1) != '/', "每级目录须为非空小写字母串。");     } } return s.removeSubfolders(folder);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> removeSubfolders(String[] folder) { // 字典序排序与边界前缀。把路径副本按字典序排序。同一个父目录的所有后代紧跟在父目录之后，只需与最近保留的路径加斜杠作前缀比较。再按原顺序输出被保留的路径。
+        //< __view.begin("").lane("folder", ARRAY, folder).show().quiz("开始时 folder 的长度是多少？", folder.length, "先从输入确认 folder 的范围，首个下标为 0。").step(START, "字典序排序与边界前缀。把路径副本按字典序排序。同一个父目录的所有后代紧跟在父目录之后，只需与最近保留的路径加斜杠作前缀比较。再按原顺序输出被保留的路径。");
+        String[] ordered = folder.clone(); // 准备 ordered，保存后续步骤需要的中间状态。
+        //> __view.begin("ordered").lane("folder", ARRAY, folder).lane("ordered", ARRAY, ordered).show().step(UPDATE_VARIABLE, "准备 ordered，保存后续步骤需要的中间状态。");
+        Arrays.sort(ordered); // 将 ordered 排序，使后续步骤可以按序处理。
+        //> __view.begin("ordered").lane("folder", ARRAY, folder).lane("ordered", ARRAY, ordered).show().step(WRITE, "将 ordered 排序，使后续步骤可以按序处理。");
+        Set<String> keep = new LinkedHashSet<>(); // 准备 keep，保存已出现的不同值。
+        //> __view.begin("keep").lane("folder", ARRAY, folder).lane("ordered", ARRAY, ordered).lane("keep", HASH, keep).show().step(UPDATE_VARIABLE, "准备 keep，保存已出现的不同值。");
+        String parent = ""; // 令 parent 取值空字符串。
+        //> __view.begin("parent").lane("folder", ARRAY, folder).lane("ordered", ARRAY, ordered).lane("keep", HASH, keep).lane("parent", STRING, parent).show().step(UPDATE_VARIABLE, "令 parent 取值空字符串。" + "  " + "parent = " + TraceBuilder.print(parent));
+        for (String path : ordered) { // 依次读取 ordered 中的元素，当前元素记为 path。
+        //> __view.begin("").lane("folder", ARRAY, folder).lane("ordered", ARRAY, ordered).lane("keep", HASH, keep).lane("parent", STRING, parent).lane("path", Kind.PATH, path).show().step(READ, "依次读取 ordered 中的元素，当前元素记为 path。" + "  " + "path = " + TraceBuilder.print(path));
+            //< __view.begin("").lane("folder", ARRAY, folder).lane("ordered", ARRAY, ordered).lane("keep", HASH, keep).lane("parent", STRING, parent).lane("path", Kind.PATH, path).show().quiz("当前条件成立吗？（是/否）", parent.equals("") || !path.startsWith(parent + "/"), "条件成立时，在 keep 中记录 path。").step(COMPARE, "条件成立时，在 keep 中记录 path。" + "  " + "条件 = " + TraceBuilder.print(parent.equals("") || !path.startsWith(parent + "/")));
+            if (parent.equals("") || !path.startsWith(parent + "/")) { // 条件成立时，在 keep 中记录 path。
+                keep.add(path); // 把 path 加入集合 keep，重复值只计一次。
+                //> __view.begin("keep").lane("folder", ARRAY, folder).lane("ordered", ARRAY, ordered).lane("keep", HASH, keep).lane("parent", STRING, parent).lane("path", Kind.PATH, path).show().step(INSERT, "把 path 加入集合 keep，重复值只计一次。");
+                parent = path; // 将 path 存入 parent。
+                //> __view.begin("parent").lane("folder", ARRAY, folder).lane("ordered", ARRAY, ordered).lane("keep", HASH, keep).lane("parent", STRING, parent).lane("path", Kind.PATH, path).show().step(UPDATE_VARIABLE, "将 path 存入 parent。" + "  " + "parent = " + TraceBuilder.print(parent));
+            }
+        }
+        List<String> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("folder", ARRAY, folder).lane("ordered", ARRAY, ordered).lane("keep", HASH, keep).lane("parent", STRING, parent).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (String path : folder) { // 依次读取 folder 中的元素，当前元素记为 path。
+        //> __view.begin("").lane("folder", ARRAY, folder).lane("ordered", ARRAY, ordered).lane("keep", HASH, keep).lane("parent", STRING, parent).lane("result", RESULT, result).lane("path", Kind.PATH, path).show().step(READ, "依次读取 folder 中的元素，当前元素记为 path。" + "  " + "path = " + TraceBuilder.print(path));
+            //< __view.begin("").lane("folder", ARRAY, folder).lane("ordered", ARRAY, ordered).lane("keep", HASH, keep).lane("parent", STRING, parent).lane("result", RESULT, result).lane("path", Kind.PATH, path).show().quiz("当前条件成立吗？（是/否）", keep.contains(path), "若 keep 中有 path，则把 path 加入 result。").step(COMPARE, "若 keep 中有 path，则把 path 加入 result。" + "  " + "条件 = " + TraceBuilder.print(keep.contains(path)));
+            if (keep.contains(path)) { // 若 keep 中有 path，则把 path 加入 result。
+                result.add(path); // 将 path 追加到结果 result 的末尾。
+                //> __view.begin("result").lane("folder", ARRAY, folder).lane("ordered", ARRAY, ordered).lane("keep", HASH, keep).lane("parent", STRING, parent).lane("result", RESULT, result).lane("path", Kind.PATH, path).show().step(WRITE, "将 path 追加到结果 result 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("folder", ARRAY, folder).lane("ordered", ARRAY, ordered).lane("keep", HASH, keep).lane("parent", STRING, parent).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

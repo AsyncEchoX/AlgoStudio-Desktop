@@ -1,0 +1,49 @@
+name=砖墙 · 前缀位置统计砖缝频次
+topics=哈希表
+scene=将各行的砖缝投影到同一条数轴，排除最左和最右边缘，再选重合次数最多的位置。
+format=每行以空格分隔各砖宽度，行与行之间用分号。允许每行砖数不同。输出最少穿过的砖数。
+pre=宽度依次为 1、2、3 的一行，内部砖缝在累计宽度 1 和 3。总宽度所在的外边缘不能选。
+idea=从左到右累加每行砖宽，每个非末尾的前缀和都是一个内部砖缝的位置。找出出现于最多行的缝隙，用行数减去它的频次。
+proof=每一行里竖线要么经过缝隙，要么恰好穿过一块砖。砖宽为正使同一行中缝隙位置不会重复，因此最多经过的缝隙数就是最大免穿行数。
+vars=pos 是当前行中一条砖缝到左侧的距离，freq 统计不同位置对齐的行数，best 保留最多的那一组。
+invariant=每一行里竖线要么经过缝隙，要么恰好穿过一块砖。
+time=平均 O(B)，B 为砖块总数。
+space=O(B)。不同内部缝隙数量不会超过砖块数。
+boundary=墙高为 1 至 12，每行 1 至 12 块砖，每块宽度为 1 至 1000000 的整数。竖线不能与墙的左右外侧重合。
+mistakes=最后一块砖的右边界是整面墙的外侧，不能计入。没有内部缝隙时答案是墙高。
+pitch=竖线经过某行的内部接缝就能少穿一块砖。我累计每个接缝坐标的出现次数，墙的总行数减去最大次数就是答案。
+template=public int leastBricks(int[][] wall) {\n    Map<Integer, Integer> freq = new LinkedHashMap<>();\n    int best = 0;\n    for (int[] row : wall) {\n        int pos = 0;\n        for (int i = 0; i < row.length - 1; ++i) {\n            pos += row[i];\n            freq.put(pos, freq.getOrDefault(pos, 0) + 1);\n            best = Math.max(best, freq.get(pos));\n        }\n    }\n    return wall.length - best;\n}
+lc=554
+slug=brick-wall
+difficulty=2
+case=1 2 2 1;3 1 2;1 3 2;2 4;3 1 2;1 3 1 1 => 2
+case=1;1;1 => 3
+case=1 1;1 1 => 0
+case=2 2;1 2 1 => 1
+case=2 => 1
+run=String rowText=in.line().strip(); String[] rowsIn=rowText.equals("[]")?new String[0]:rowText.split("[;；]",-1); in.check(rowsIn.length<=64,"行数不能超过 64。"); int[][] wall=new int[rowsIn.length][]; for (int rIn=0;rIn<rowsIn.length;rIn++) {     StringTokenizer nextRow=new StringTokenizer(rowsIn[rIn]," ,，[]\t");     int widthIn=nextRow.countTokens();     in.check(widthIn>0 && widthIn<=64,"每行应有 1 至 64 个整数。");     wall[rIn]=new int[widthIn];     for (int cIn=0;cIn<widthIn;cIn++) wall[rIn][cIn]=Integer.parseInt(nextRow.nextToken()); } in.check(1 <= wall.length && wall.length <= 12, "墙高应在 1 至 12 之间。"); int width = 0; for (int[] rowIn : wall) {     in.check(1 <= rowIn.length && rowIn.length <= 12, "每行 1 至 12 块砖。");     int totalIn = 0;     for (int brickIn : rowIn) {         in.check(1 <= brickIn && brickIn <= 1000000, "每块砖宽度为 1 到一百万。");         totalIn += brickIn;     }     in.check(width == 0 || width == totalIn, "每一行必须等宽。");     width = totalIn; } return s.leastBricks(wall);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int leastBricks(int[][] wall) { // 前缀位置统计砖缝频次。从左到右累加每行砖宽，每个非末尾的前缀和都是一个内部砖缝的位置。找出出现于最多行的缝隙，用行数减去它的频次。
+        //< __view.begin("").grid("wall", wall).show().quiz("开始时 wall 有多少行？", wall.length, "先从输入确认 wall 的范围，首个下标为 0。").step(START, "前缀位置统计砖缝频次。从左到右累加每行砖宽，每个非末尾的前缀和都是一个内部砖缝的位置。找出出现于最多行的缝隙，用行数减去它的频次。");
+        Map<Integer, Integer> freq = new LinkedHashMap<>(); // 建立空表 freq，按键查询和更新对应的统计值。
+        //> __view.begin("freq").grid("wall", wall).lane("freq", HASH, freq).show().step(UPDATE_VARIABLE, "建立空表 freq，按键查询和更新对应的统计值。");
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").grid("wall", wall).lane("freq", HASH, freq).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int[] row : wall) { // 依次读取 wall 中的元素，当前元素记为 row。
+        //> __view.begin("").grid("wall", wall).lane("freq", HASH, freq).scalar("best", best).lane("row", ARRAY, row).show().step(READ, "依次读取 wall 中的元素，当前元素记为 row。");
+            int pos = 0; // 令 pos 从 0 开始，准备处理第一个位置。
+            //> __view.begin("pos").grid("wall", wall).lane("freq", HASH, freq).scalar("best", best).lane("row", ARRAY, row).scalar("pos", pos).show().step(MOVE_POINTER, "令 pos 从 0 开始，准备处理第一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+            for (int i = 0; i < row.length - 1; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, row 的长度-1)。
+            //> __view.begin("").grid("wall", wall).lane("freq", HASH, freq).scalar("best", best).lane("row", ARRAY, row).scalar("pos", pos).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, row 的长度-1)。" + "  " + "i = " + TraceBuilder.print(i));
+                pos += row[i]; // 把 row[i] 加到 pos 上。
+                //> __view.begin("pos").grid("wall", wall).lane("freq", HASH, freq).scalar("best", best).lane("row", ARRAY, row, "i", i).scalar("pos", pos).scalar("i", i).show().step(MOVE_POINTER, "把 row[i] 加到 pos 上。" + "  " + "pos = " + TraceBuilder.print(pos));
+                freq.put(pos, freq.getOrDefault(pos, 0) + 1); // 计算 freq 中 pos 的值（没有则取 0）+1，将结果写回 freq[pos]。
+                //> __view.begin("freq").grid("wall", wall).lane("freq", HASH, freq).scalar("best", best).lane("row", ARRAY, row).scalar("pos", pos).scalar("i", i).show().quiz("这一步 freq[pos] 会变成多少？", freq.get(pos), "计算 freq 中 pos 的值（没有则取 0）+1，将结果写回 freq[pos]。").step(WRITE, "计算 freq 中 pos 的值（没有则取 0）+1，将结果写回 freq[pos]。" + "  " + "freq[pos] = " + TraceBuilder.print(freq.get(pos)));
+                best = Math.max(best, freq.get(pos)); // 比较候选值 freq[pos] 和之前的 best，只保留更大的值。
+                //> __view.begin("best").grid("wall", wall).lane("freq", HASH, freq).scalar("best", best).lane("row", ARRAY, row).scalar("pos", pos).scalar("i", i).show().quiz("这一步 best 的值是多少？", best, "比较候选值 freq[pos] 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 freq[pos] 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+            }
+        }
+        //< __view.begin("").grid("wall", wall).lane("freq", HASH, freq).scalar("best", best).show().step(RETURN_FUNCTION, "计算 wall 的长度-best，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(wall.length - best));
+        return wall.length - best; // 计算 wall 的长度-best，将合并后的值返回给调用方。
+    }

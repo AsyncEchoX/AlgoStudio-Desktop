@@ -1,0 +1,72 @@
+name=分割数组的最大值 · 二分上限与贪心验段
+topics=基础算法
+scene=把允许的最大段和逐步调小，追踪贪心分出的段数在哪一个上限首次超标。
+format=第一行输入非负数组，第二行输入段数 k。输出最小的最大段和。
+pre=每段和的上限越大，需要的段数越少或保持不变。试一个上限时，按顺序装到再加一项就超限为止。
+idea=在最大单项到全数组总和之间二分一个上限。按顺序尽可能装满当前段，装不下下一项才开新段，检查所需段数是否不超过 k。
+proof=非负数使贪心的每段末端都不早于任何其他可行切法，因而所需段数最少。若少于 k，还能拆分已有段而不超过上限。
+vars=limit 是当前尝试的最大段和，current 累加本段，parts 统计在此限制下至少要分出的段数。
+invariant=非负数使贪心的每段末端都不早于任何其他可行切法，因而所需段数最少。
+time=O(n log(S+1))。S 为数组和。
+space=O(1)。固定上限和当前段状态。
+boundary=1 到 20 个元素，每项在 0 至 10⁶。1 ≤ k ≤ n。非负约束保证贪心判断成立。
+mistakes=判断条件是段数不超过 k，不能强制贪心结果刚好等于 k。下界不能小于最大单项。
+pitch=非负数组让每段尽量向右延伸能使用最少的段。上限放宽后需要的段数不会增加，所以我二分寻找第一个可行的上限。
+template=public int splitArray(int[] nums, int k) {\n    int low = 0;\n    int high = 0;\n    for (int x : nums) {\n        low = Math.max(low, x);\n        high += x;\n    }\n    while (low < high) {\n        int limit = low + (high - low) / 2;\n        int parts = 1;\n        int current = 0;\n        for (int x : nums) {\n            if (current + x > limit) {\n                parts += 1;\n                current = 0;\n            }\n            current += x;\n        }\n        if (parts <= k) {\n            high = limit;\n        } else {\n            low = limit + 1;\n        }\n    }\n    return low;\n}
+lc=410
+slug=split-array-largest-sum
+difficulty=3
+case=7 2 5 10 8|2 => 18
+case=1 2 3 4 5|2 => 9
+case=1 4 4|3 => 4
+case=0 0 0|2 => 0
+case=5|1 => 5
+case=2 3 4|1 => 9
+run=int[] nums = in.ints(); int k = in.num(); in.check(1 <= nums.length && nums.length <= 20, "nums 长度应在 1 到 20 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 1000000, "nums 每个值应在 0 至 1000000 之间。"); } in.check(1 <= k && k <= nums.length, "段数要在 1 到数组长度之间。"); return s.splitArray(nums, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int splitArray(int[] nums, int k) { // 二分上限与贪心验段。在最大单项到全数组总和之间二分一个上限。按顺序尽可能装满当前段，装不下下一项才开新段，检查所需段数是否不超过 k。
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "二分上限与贪心验段。在最大单项到全数组总和之间二分一个上限。按顺序尽可能装满当前段，装不下下一项才开新段，检查所需段数是否不超过 k。");
+        int low = 0; // 把 low 放在起点 0，从最左侧开始处理。
+        //> __view.begin("low").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).show().step(UPDATE_VARIABLE, "把 low 放在起点 0，从最左侧开始处理。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = 0; // 令 high 取值 0。
+        //> __view.begin("high").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).show().step(UPDATE_VARIABLE, "令 high 取值 0。" + "  " + "high = " + TraceBuilder.print(high));
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            low = Math.max(low, x); // 将 low 与 x 比较，让 low 保留较大值。
+            //> __view.begin("low").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("x", x).show().quiz("这一步 low 的值是多少？", low, "将 low 与 x 比较，让 low 保留较大值。").step(UPDATE_VARIABLE, "将 low 与 x 比较，让 low 保留较大值。" + "  " + "low = " + TraceBuilder.print(low));
+            high += x; // 把 x 加到 high 上。
+            //> __view.begin("high").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("x", x).show().quiz("这一步 high 的值是多少？", high, "把 x 加到 high 上。").step(UPDATE_VARIABLE, "把 x 加到 high 上。" + "  " + "high = " + TraceBuilder.print(high));
+        }
+        while (low < high) { // 只要 low < high，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).show().step(ENTER_LOOP, "只要 low < high，就继续循环。每轮开始前重新判断。");
+            int limit = low + (high - low) / 2; // 用 low+(high-low) 整除 2 计算新的 limit。
+            //> __view.begin("limit").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("limit", limit).show().quiz("这一步 limit 的值是多少？", limit, "用 low+(high-low) 整除 2 计算新的 limit。").step(UPDATE_VARIABLE, "用 low+(high-low) 整除 2 计算新的 limit。" + "  " + "limit = " + TraceBuilder.print(limit));
+            int parts = 1; // 令 parts 取值 1。
+            //> __view.begin("parts").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("limit", limit).scalar("parts", parts).show().step(UPDATE_VARIABLE, "令 parts 取值 1。" + "  " + "parts = " + TraceBuilder.print(parts));
+            int current = 0; // 令 current 取值 0。
+            //> __view.begin("current").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("limit", limit).scalar("parts", parts).scalar("current", current).show().step(UPDATE_VARIABLE, "令 current 取值 0。" + "  " + "current = " + TraceBuilder.print(current));
+            for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+            //> __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("limit", limit).scalar("parts", parts).scalar("current", current).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+                //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("limit", limit).scalar("parts", parts).scalar("current", current).scalar("x", x).show().quiz("当前条件成立吗？（是/否）", current + x > limit, "若 current+x > limit，则把 1 加到 parts。").step(COMPARE, "若 current+x > limit，则把 1 加到 parts。" + "  " + "条件 = " + TraceBuilder.print(current + x > limit));
+                if (current + x > limit) { // 若 current+x > limit，则把 1 加到 parts。
+                    parts += 1; // 将 parts 增加 1。
+                    //> __view.begin("parts").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("limit", limit).scalar("parts", parts).scalar("current", current).scalar("x", x).show().quiz("这一步 parts 的值是多少？", parts, "将 parts 增加 1。").step(UPDATE_VARIABLE, "将 parts 增加 1。" + "  " + "parts = " + TraceBuilder.print(parts));
+                    current = 0; // 令 current 取值 0。
+                    //> __view.begin("current").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("limit", limit).scalar("parts", parts).scalar("current", current).scalar("x", x).show().step(UPDATE_VARIABLE, "令 current 取值 0。" + "  " + "current = " + TraceBuilder.print(current));
+                }
+                current += x; // 把 x 加到 current 上。
+                //> __view.begin("current").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("limit", limit).scalar("parts", parts).scalar("current", current).scalar("x", x).show().quiz("这一步 current 的值是多少？", current, "把 x 加到 current 上。").step(UPDATE_VARIABLE, "把 x 加到 current 上。" + "  " + "current = " + TraceBuilder.print(current));
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("limit", limit).scalar("parts", parts).scalar("current", current).show().quiz("当前条件成立吗？（是/否）", parts <= k, "若 parts ≤ k，则令 high = limit。").step(COMPARE, "若 parts ≤ k，则令 high = limit。" + "  " + "条件 = " + TraceBuilder.print(parts <= k));
+            if (parts <= k) { // 若 parts ≤ k，则令 high = limit。
+                high = limit; // 将 limit 存入 high。
+                //> __view.begin("high").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("limit", limit).scalar("parts", parts).scalar("current", current).show().quiz("这一步 high 的值是多少？", high, "将 limit 存入 high。").step(UPDATE_VARIABLE, "将 limit 存入 high。" + "  " + "high = " + TraceBuilder.print(high));
+            } else { // 条件不成立，处理另一种情况。
+                low = limit + 1; // 用 limit+1 计算新的 low。
+                //> __view.begin("low").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).scalar("limit", limit).scalar("parts", parts).scalar("current", current).show().quiz("这一步 low 的值是多少？", low, "用 limit+1 计算新的 low。").step(UPDATE_VARIABLE, "用 limit+1 计算新的 low。" + "  " + "low = " + TraceBuilder.print(low));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("low", low).scalar("high", high).show().step(RETURN_FUNCTION, "本次调用的结果是 low，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(low));
+        return low; // 本次调用的结果是 low，将它交给调用方。
+    }

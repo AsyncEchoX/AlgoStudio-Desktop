@@ -1,0 +1,90 @@
+name=课程表 II · 三色深搜与后序
+topics=图论,栈队列与堆
+scene=选一门有两级先修课的课程，观察它第一次被访问和真正出现在结果中的时刻。
+format=第一行是课程数 n（1～16），第二行为先修关系 a b，表示 b 先于 a，分号分隔且至多 48 对，无关系写 []。输出一种合法学习顺序，存在环时返回 []。
+pre=深搜从一个顶点返回时，它能继续访问的后继已经处理完。区分正在搜索和已经结束，才能同时检测环。
+idea=从每门课沿依赖反向走到它的先修课，先修课全部完成后才把当前课写入结果。
+proof=灰色表示当前递归路径，重返灰色节点就发现环。没有环时，每个节点都在它的全部先修课之后进入答案。
+vars=deps 存放课程的先修关系，color 区分访问状态，course 和 pre 是当前检查的一对课程，ans 记录完成顺序。
+invariant=灰色表示当前递归路径，重返灰色节点就发现环。
+time=O(V+E)。每条依赖只访问一次。
+space=O(V+E)。邻接表和递归路径。
+boundary=首行输入课程数 n，1 ≤ n ≤ 16，编号为 0～n-1。第二行输入至多 48 对关系，用分号分隔，无关系写 []。本课优先安排先满足条件的课。初始可选课程按编号升序安排，同一步新满足条件的课程按先修关系的输入顺序排列。
+mistakes=已经完成的黑色节点必须直接跳过，否则会重复加入结果。
+pitch=我从课程反向追溯先修课，返回时才安排当前课程。这样依赖自然排在前面，若途中再次指向正在访问的课程就说明无法排课。
+template=public List<Integer> findOrder(int n, int[][] pairs) {\n    List<List<Integer>> deps = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        deps.add(new ArrayList<>());\n    }\n    for (int[] pair : pairs) {\n        deps.get(pair[0]).add(pair[1]);\n    }\n    int[] color = new int[n];\n    List<Integer> ans = new ArrayList<>();\n    for (int start = 0; start < n; ++start) {\n        boolean ok = visit(start, deps, color, ans);\n        if (!ok) {\n            ans.clear();\n            return ans;\n        }\n    }\n    return ans;\n}\n\nprivate boolean visit(int course, List<List<Integer>> deps, int[] color, List<Integer> ans) {\n    if (color[course] == 1) {\n        return false;\n    }\n    if (color[course] == 2) {\n        return true;\n    }\n    color[course] = 1;\n    for (int pre : deps.get(course)) {\n        boolean ok = visit(pre, deps, color, ans);\n        if (!ok) {\n            return false;\n        }\n    }\n    color[course] = 2;\n    ans.add(course);\n    return true;\n}
+lc=210
+slug=course-schedule-ii
+difficulty=2
+case=4|1 0;2 0;3 1;3 2 => [0, 1, 2, 3]
+case=3|1 0;2 1;1 2 => []
+case=3|[] => [0, 1, 2]
+case=4|2 0;2 1;3 2;2 0 => [0, 1, 2, 3]
+case=1|0 0 => []
+run=int n = in.num(); int[][] pairs = in.grid(); in.check(1 <= n && n <= 16, "n 取值为 1 至 16。"); in.check(pairs.length <= 48, "依赖关系不能超过 48 对。"); for (int[] pair : pairs) {     in.check(pair.length == 2 && (0 <= pair[0] && pair[0] < n) && (0 <= pair[1] && pair[1] < n), "依赖应为合法的课程编号对。"); } return s.findOrder(n, pairs);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> findOrder(int n, int[][] pairs) { // 三色深搜与后序。从每门课沿依赖反向走到它的先修课，先修课全部完成后才把当前课写入结果。
+        //< __view.begin("").scalar("n", n).grid("pairs", pairs).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "三色深搜与后序。从每门课沿依赖反向走到它的先修课，先修课全部完成后才把当前课写入结果。");
+        List<List<Integer>> deps = new ArrayList<>(); // 建立空的 deps，按加入顺序保存元素。
+        //> __view.begin("deps").scalar("n", n).grid("pairs", pairs).lane("deps", ARRAY, deps).show().step(UPDATE_VARIABLE, "建立空的 deps，按加入顺序保存元素。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").scalar("n", n).grid("pairs", pairs).lane("deps", ARRAY, deps).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            deps.add(new ArrayList<>()); // 把 [] 追加到 deps 的末尾。
+            //> __view.begin("deps").scalar("n", n).grid("pairs", pairs).lane("deps", ARRAY, deps).scalar("i", i).show().step(WRITE, "把 [] 追加到 deps 的末尾。");
+        }
+        for (int[] pair : pairs) { // 依次读取 pairs 中的元素，当前元素记为 pair。
+        //> __view.begin("").scalar("n", n).grid("pairs", pairs).lane("deps", ARRAY, deps).lane("pair", ARRAY, pair).show().step(READ, "依次读取 pairs 中的元素，当前元素记为 pair。");
+            deps.get(pair[0]).add(pair[1]); // 从课程指向它的先修课。
+            //> __view.begin("deps").scalar("n", n).grid("pairs", pairs).lane("deps", ARRAY, deps).lane("pair", ARRAY, pair, "1", 1, "0", 0).show().step(WRITE, "从课程指向它的先修课。");
+        }
+        int[] color = new int[n]; // 为 color 分配 n 个位置，初值均为 0。
+        //> __view.begin("color").scalar("n", n).grid("pairs", pairs).lane("deps", ARRAY, deps).lane("color", ARRAY, color).show().step(UPDATE_VARIABLE, "为 color 分配 n 个位置，初值均为 0。");
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").scalar("n", n).grid("pairs", pairs).lane("deps", ARRAY, deps).lane("color", ARRAY, color).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        for (int start = 0; start < n; ++start) { // start 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").scalar("n", n).grid("pairs", pairs).lane("deps", ARRAY, deps).lane("color", ARRAY, color).lane("ans", RESULT, ans).scalar("start", start).show().step(READ, "start 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "start = " + TraceBuilder.print(start));
+            boolean ok = visit(start, deps, color, ans); // 调用 visit 处理子问题，返回后将结果保存到 ok。
+            //> __view.begin("ok").scalar("n", n).grid("pairs", pairs).lane("deps", ARRAY, deps).lane("color", ARRAY, color).lane("ans", RESULT, ans).scalar("start", start).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 visit 处理子问题，返回后将结果保存到 ok。" + "  " + "ok = " + TraceBuilder.print(ok));
+            //< __view.begin("").scalar("n", n).grid("pairs", pairs).lane("deps", ARRAY, deps).lane("color", ARRAY, color).lane("ans", RESULT, ans).scalar("start", start).scalar("ok", ok).show().quiz("当前条件成立吗？（是/否）", !ok, "判断 ok 为假是否成立，决定是否进入这个分支。").step(COMPARE, "判断 ok 为假是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(!ok));
+            if (!ok) { // 判断 ok 为假是否成立，决定是否进入这个分支。
+                ans.clear(); // 清空 ans，下一轮重新收集内容。
+                //> __view.begin("ans").scalar("n", n).grid("pairs", pairs).lane("deps", ARRAY, deps).lane("color", ARRAY, color).lane("ans", RESULT, ans).scalar("start", start).scalar("ok", ok).show().step(VISIT_NODE, "清空 ans，下一轮重新收集内容。");
+                //< __view.begin("").scalar("n", n).grid("pairs", pairs).lane("deps", ARRAY, deps).lane("color", ARRAY, color).lane("ans", RESULT, ans).scalar("start", start).scalar("ok", ok).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+                return ans; // 返回已经收集好的 ans。
+            }
+        }
+        //< __view.begin("").scalar("n", n).grid("pairs", pairs).lane("deps", ARRAY, deps).lane("color", ARRAY, color).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }
+
+    private boolean visit(int course, List<List<Integer>> deps, int[] color, List<Integer> ans) { // 调用 visit，这一层使用独立的参数 course, deps, color, ans。
+        //< t.tree().enter("visit", String.valueOf(course)); __view.begin("").scalar("course", course).lane("deps", ARRAY, deps).lane("color", ARRAY, color).lane("ans", RESULT, ans).show().step(ENTER_FUNCTION, "处理 visit 对应的子问题。"); __view.begin("").scalar("course", course).lane("deps", ARRAY, deps).lane("color", ARRAY, color, "course", course).lane("ans", RESULT, ans).show().quiz("当前条件成立吗？（是/否）", color[course] == 1, "若 color[course] 等于 1，则返回假。").step(COMPARE, "若 color[course] 等于 1，则返回假。" + "  " + "条件 = " + TraceBuilder.print(color[course] == 1));
+        if (color[course] == 1) { // 若 color[course] 等于 1，则返回假。
+            //< __view.begin("").scalar("course", course).lane("deps", ARRAY, deps).lane("color", ARRAY, color).lane("ans", RESULT, ans).show().leave(false).step(RETURN_FUNCTION, "一条依赖边回到了当前调用路径。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // 一条依赖边回到了当前调用路径。
+        }
+        //< __view.begin("").scalar("course", course).lane("deps", ARRAY, deps).lane("color", ARRAY, color, "course", course).lane("ans", RESULT, ans).show().quiz("当前条件成立吗？（是/否）", color[course] == 2, "若 color[course] 等于 2，则返回真。").step(COMPARE, "若 color[course] 等于 2，则返回真。" + "  " + "条件 = " + TraceBuilder.print(color[course] == 2));
+        if (color[course] == 2) { // 若 color[course] 等于 2，则返回真。
+            //< __view.begin("").scalar("course", course).lane("deps", ARRAY, deps).lane("color", ARRAY, color).lane("ans", RESULT, ans).show().leave(true).step(RETURN_FUNCTION, "color[course] 等于 2，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+            return true; // color[course] 等于 2，直接返回真，不再执行后面的步骤。
+        }
+        color[course] = 1; // 将 1 写入 color[course]，只改动这个位置。
+        //> __view.begin("color").scalar("course", course).lane("deps", ARRAY, deps).lane("color", ARRAY, color, "course", course).lane("ans", RESULT, ans).show().quiz("这一步 color[course] 会变成多少？", color[course], "将 1 写入 color[course]，只改动这个位置。").step(WRITE, "将 1 写入 color[course]，只改动这个位置。" + "  " + "color[course] = " + TraceBuilder.print(color[course]));
+        for (int pre : deps.get(course)) { // 依次读取 deps[course] 中的元素，当前元素记为 pre。
+        //> __view.begin("").scalar("course", course).lane("deps", ARRAY, deps, "course", course).lane("color", ARRAY, color).lane("ans", RESULT, ans).scalar("pre", pre).show().step(READ, "依次读取 deps[course] 中的元素，当前元素记为 pre。" + "  " + "pre = " + TraceBuilder.print(pre));
+            boolean ok = visit(pre, deps, color, ans); // 调用 visit 处理子问题，返回后将结果保存到 ok。
+            //> __view.begin("ok").scalar("course", course).lane("deps", ARRAY, deps).lane("color", ARRAY, color).lane("ans", RESULT, ans).scalar("pre", pre).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 visit 处理子问题，返回后将结果保存到 ok。" + "  " + "ok = " + TraceBuilder.print(ok));
+            //< __view.begin("").scalar("course", course).lane("deps", ARRAY, deps).lane("color", ARRAY, color).lane("ans", RESULT, ans).scalar("pre", pre).scalar("ok", ok).show().quiz("当前条件成立吗？（是/否）", !ok, "若 ok 为假，则返回假。").step(COMPARE, "若 ok 为假，则返回假。" + "  " + "条件 = " + TraceBuilder.print(!ok));
+            if (!ok) { // 若 ok 为假，则返回假。
+                //< __view.begin("").scalar("course", course).lane("deps", ARRAY, deps).lane("color", ARRAY, color).lane("ans", RESULT, ans).scalar("pre", pre).scalar("ok", ok).show().leave(false).step(RETURN_FUNCTION, "ok 为假，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                return false; // ok 为假，直接返回假，不再执行后面的步骤。
+            }
+        }
+        color[course] = 2; // 将 2 写入 color[course]，只改动这个位置。
+        //> __view.begin("color").scalar("course", course).lane("deps", ARRAY, deps).lane("color", ARRAY, color, "course", course).lane("ans", RESULT, ans).show().quiz("这一步 color[course] 会变成多少？", color[course], "将 2 写入 color[course]，只改动这个位置。").step(WRITE, "将 2 写入 color[course]，只改动这个位置。" + "  " + "color[course] = " + TraceBuilder.print(color[course]));
+        ans.add(course); // 将 course 追加到结果 ans 的末尾。
+        //> __view.begin("ans").scalar("course", course).lane("deps", ARRAY, deps).lane("color", ARRAY, color).lane("ans", RESULT, ans).show().step(WRITE, "将 course 追加到结果 ans 的末尾。");
+        //< __view.begin("").scalar("course", course).lane("deps", ARRAY, deps).lane("color", ARRAY, color).lane("ans", RESULT, ans).show().leave(true).step(RETURN_FUNCTION, "本次调用的结果是真，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(true));
+        return true; // 本次调用的结果是真，将它交给调用方。
+    }

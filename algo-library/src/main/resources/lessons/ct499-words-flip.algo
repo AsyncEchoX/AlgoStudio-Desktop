@@ -1,0 +1,64 @@
+name=翻转单词顺序 · 整体反转再逐词还原
+topics=字符串,数组与双指针
+difficulty=1
+lc=181
+slug=fan-zhuan-dan-ci-shun-xu-lcof
+scene=在「翻转单词顺序」中用整体反转再逐词还原处理输入。把一句话的单词顺序反过来，保留每个单词内部的字符顺序。相邻单词之间只留一个空格，首尾都不留空格。 本次练习采用整体反转再逐词还原。
+format=输入一行最多 128 个 UTF-16 编码单元。单词以普通半角空格分隔，允许连续空格。输出重新排列的句子。空串可写两个英文双引号。
+pre=把 ab cd 的每个字符倒过来得到 dc ba。此时单词次序已经颠倒，再分别翻转每个词就得到 cd ab。
+idea=先翻转所有字符使单词的整体次序颠倒。逐个定位单词，单独翻转还原词内顺序，同时向前压缩空格。
+proof=整体翻转使每个词内部也被翻转一次，第二次翻转正好恢复词内次序。写指针始终不超过读取位置，因此压缩不会覆盖未读的字符。
+vars=i 向前寻找下一个词，l 是词首，w 指向下一处写入位置。a 是可以修改的字符缓冲区。
+invariant=紧凑前缀保存已经还原的单词，写指针不会越过读指针进入下一段未读区域。
+time=O(n)，每个字符至多参与两次翻转和一次搬移。
+space=字符缓冲占 O(n)，在已有可写缓冲上额外只需要 O(1) 空间。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　a good   example → example good a　hello → hello
+mistakes=不要在寻找词尾时跳过最后一个字符。压缩后只取已写入的前缀，尾部内容已经失效。
+pitch=我采用整体反转再逐词还原。先翻转所有字符使单词的整体次序颠倒。紧凑前缀保存已经还原的单词，写指针不会越过读指针进入下一段未读区域。 时间复杂度为 O(n)，每个字符至多参与两次翻转和一次搬移。
+template=public String reverseWords(String s) {\n    char[] a = s.toCharArray();\n    int i = 0, w = 0;\n    flip(a, 0, a.length - 1);\n    while (i < a.length) {\n        if (a[i] == ' ') {\n            i++;\n            continue;\n        }\n        int l = i;\n        while (i < a.length && a[i] != ' ') i++;\n        flip(a, l, i - 1);\n        if (w > 0) a[w++] = ' ';\n        while (l < i) a[w++] = a[l++];\n    }\n    return new String(a, 0, w);\n}\nprivate void flip(char[] a, int l, int r) {\n    while (l < r) {\n        char tmp = a[l];\n        a[l] = a[r];\n        a[r] = tmp;\n        l++;\n        r--;\n    }\n}
+case=the   sky is blue => blue is sky the
+case=a good   example => example good a
+case=hello => hello
+case="" => ""
+case=算法 学习  平台 => 平台 学习 算法
+case=A1  b2 => b2 A1
+run=String x=in.line(); in.check(x.length()<=128,"句子最多 128 个编码单元"); return s.reverseWords(x);
+%%
+    public String reverseWords(String s) { // 先整体翻转，再逐词翻转
+        char[] a = s.toCharArray(); // 使用可修改的字符缓冲
+        int i = 0, w = 0; // 分别负责读和写
+        //> t.row("字符",a).step(START,"先翻转整句，让最后一个单词出现在最前面。");
+        flip(a, 0, a.length - 1); // 反转后单词内也暂时倒序
+        while (i < a.length) { // 逐词恢复
+            if (a[i] == ' ') { // 所有多余空格都跳过
+                i++; // 只推进读取位置
+                //> t.use("字符").ptr("i",i,"w",w).step(MOVE_POINTER,"跳过一个空格。");
+                continue; // 寻找下一个词
+            }
+            int l = i; // 记录词首
+            while (i < a.length && a[i] != ' ') { // 先找词尾
+                i++; // 扫描非空格区间
+            }
+            //< t.use("字符").range(l,i).quiz("需要翻转多少个编码单元？",i-l,"从词首到第一个分隔符之前。").step(SELECT_RANGE,"恢复区间 ["+l+", "+i+") 的词序。");
+            flip(a, l, i - 1); // 还原词内顺序
+            if (w > 0) { // 不是第一个词
+                a[w++] = ' '; // 恰好保留一个分隔空格
+            }
+            while (l < i) { // 将单词搬到紧凑前缀
+                a[w++] = a[l++]; // 目标位置不会超过当前读取位置
+                //> t.row("字符",a).range(0,w).focus(w-1).ptr("w",w).step(WRITE,"输出前缀长度变为 "+w+"。");
+            }
+        }
+        //< t.use("字符").range(0,w).focus().step(RETURN_FUNCTION,"保留写指针之前的字符。");
+        return new String(a, 0, w); // 去掉无效尾部
+    }
+    private void flip(char[] a, int l, int r) { // 原地翻转闭区间
+        while (l < r) { // 两端相向走到中心
+            char tmp = a[l]; // 暂存左端
+            a[l] = a[r]; // 右端移到左侧
+            a[r] = tmp; // 左端落到右侧
+            //> t.row("字符",a).swap(l,r).step(SWAP,"交换位置 "+l+" 与 "+r+"。");
+            l++; // 收缩左侧
+            r--; // 收缩右侧
+        }
+    }

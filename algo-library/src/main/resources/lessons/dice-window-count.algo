@@ -1,0 +1,71 @@
+name=n个骰子的点数 · 六项滑动和递推
+topics=动态规划
+scene=计算两枚骰子时，观察六项窗口越过边缘和走到中间时分别包含几个有效位置。
+format=输入骰子数 n，输出按总和升序排列的概率数组，显示时保留小数点后八位。
+pre=新骰子要凑到点数和 8，前面骰子的总和只可能为 2 到 7。目标增加一时，这段求和区间也向右移动一格。
+idea=把每个点数减一，改为统计总偏移 0 到 5n。加入新骰子时，一个偏移量的方案数等于上一层以该下标为终点的连续六项之和，用滑动和维护。
+proof=每条路径的最后一枚骰子偏移在 0 至 5 之间，对应六个互不相交的来源。窗口右移只多出最右端并失去第七项，最后除以等可能结果总数即可。
+vars=count 是已投骰子数，offset 相对最小点数定位，window 聚合上一轮至多六项，nxt 保存新计数。
+invariant=每条路径的最后一枚骰子偏移在 0 至 5 之间，对应六个互不相交的来源。
+time=O(n²)。每个偏移点常数时间更新。
+space=O(n)。滚动保留相邻两层。
+boundary=骰子数为 1 至 11。结果必须恰有 5n+1 项。计算过程中保留完整精度，仅在显示时四舍五入。
+mistakes=初始空组合有一种。窗口进入上一层末尾之外时停止加入，但仍需移出旧项，不可直接截短输出。
+pitch=加一枚骰子时，每个总点数都对应上一层连续六种可能。我用滑动和复用相邻总点数的大部分贡献，最后把偏移量换回实际点数。
+template=public double[] dicesProbability(int n) {\n    double[] ways = new double[1];\n    ways[0] = 1.0;\n    double total = 1.0;\n    for (int count = 1; count < n + 1; ++count) {\n        int length = 5 * count + 1;\n        double[] nxt = new double[length];\n        double window = 0.0;\n        for (int offset = 0; offset < nxt.length; ++offset) {\n            if (offset < ways.length) {\n                window += ways[offset];\n            }\n            if (offset >= 6) {\n                window -= ways[offset - 6];\n            }\n            nxt[offset] = window;\n        }\n        ways = nxt;\n        total *= 6.0;\n    }\n    for (int i = 0; i < ways.length; ++i) {\n        ways[i] = ways[i] / total;\n    }\n    return ways;\n}
+lc=185
+slug=nge-tou-zi-de-dian-shu-lcof
+difficulty=2
+case=1 => [0.16666667, 0.16666667, 0.16666667, 0.16666667, 0.16666667, 0.16666667]
+case=2 => [0.02777778, 0.05555556, 0.08333333, 0.11111111, 0.13888889, 0.16666667, 0.13888889, 0.11111111, 0.08333333, 0.05555556, 0.02777778]
+case=3 => [0.00462963, 0.01388889, 0.02777778, 0.04629630, 0.06944444, 0.09722222, 0.11574074, 0.12500000, 0.12500000, 0.11574074, 0.09722222, 0.06944444, 0.04629630, 0.02777778, 0.01388889, 0.00462963]
+case=4 => [0.00077160, 0.00308642, 0.00771605, 0.01543210, 0.02700617, 0.04320988, 0.06172840, 0.08024691, 0.09645062, 0.10802469, 0.11265432, 0.10802469, 0.09645062, 0.08024691, 0.06172840, 0.04320988, 0.02700617, 0.01543210, 0.00771605, 0.00308642, 0.00077160]
+case=6 => [0.00002143, 0.00012860, 0.00045010, 0.00120027, 0.00270062, 0.00540123, 0.00977366, 0.01620370, 0.02488426, 0.03570816, 0.04816101, 0.06121399, 0.07353824, 0.08371914, 0.09047068, 0.09284979, 0.09047068, 0.08371914, 0.07353824, 0.06121399, 0.04816101, 0.03570816, 0.02488426, 0.01620370, 0.00977366, 0.00540123, 0.00270062, 0.00120027, 0.00045010, 0.00012860, 0.00002143]
+case=11 => [0.00000000, 0.00000003, 0.00000018, 0.00000079, 0.00000276, 0.00000828, 0.00002204, 0.00005327, 0.00011861, 0.00024596, 0.00047890, 0.00088116, 0.00153974, 0.00256546, 0.00408920, 0.00625234, 0.00919102, 0.01301437, 0.01777930, 0.02346521, 0.02995338, 0.03701630, 0.04432111, 0.05144967, 0.05793451, 0.06330709, 0.06715182, 0.06915748, 0.06915748, 0.06715182, 0.06330709, 0.05793451, 0.05144967, 0.04432111, 0.03701630, 0.02995338, 0.02346521, 0.01777930, 0.01301437, 0.00919102, 0.00625234, 0.00408920, 0.00256546, 0.00153974, 0.00088116, 0.00047890, 0.00024596, 0.00011861, 0.00005327, 0.00002204, 0.00000828, 0.00000276, 0.00000079, 0.00000018, 0.00000003, 0.00000000]
+run=int n = in.num(); in.check(1 <= n && n <= 11, "n 取值为 1 至 11。"); var prob=s.dicesProbability(n); List<String> valuesOut=new ArrayList<>(); for (double xOut:prob) valuesOut.add(String.format(Locale.ROOT,"%.8f",xOut)); return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public double[] dicesProbability(int n) { // 六项滑动和递推。把每个点数减一，改为统计总偏移 0 到 5n。加入新骰子时，一个偏移量的方案数等于上一层以该下标为终点的连续六项之和，用滑动和维护。
+        //< __view.begin("").scalar("n", n).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "六项滑动和递推。把每个点数减一，改为统计总偏移 0 到 5n。加入新骰子时，一个偏移量的方案数等于上一层以该下标为终点的连续六项之和，用滑动和维护。");
+        double[] ways = new double[1]; // 为 ways 分配 1 个位置，初值均为 0.0。
+        //> __view.begin("ways").scalar("n", n).lane("ways", DP, ways).show().step(UPDATE_VARIABLE, "为 ways 分配 1 个位置，初值均为 0.0。");
+        ways[0] = 1.0; // 将 1.0 写入 ways[0]，只改动这个位置。
+        //> __view.begin("ways").scalar("n", n).lane("ways", DP, ways, "0", 0).show().step(UPDATE_DP, "将 1.0 写入 ways[0]，只改动这个位置。" + "  " + "ways[0] = " + TraceBuilder.print(ways[0]));
+        double total = 1.0; // 令 total 取值 1.0。
+        //> __view.begin("total").scalar("n", n).lane("ways", DP, ways).scalar("total", total).show().step(UPDATE_VARIABLE, "令 total 取值 1.0。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int count = 1; count < n + 1; ++count) { // count 从 1 开始逐一递增，取值范围是 [1, n+1)。
+        //> __view.begin("").scalar("n", n).lane("ways", DP, ways).scalar("total", total).scalar("count", count).show().step(READ, "count 从 1 开始逐一递增，取值范围是 [1, n+1)。" + "  " + "count = " + TraceBuilder.print(count));
+            int length = 5 * count + 1; // 偏移从零至五倍骰子数，两端均可取到。
+            //> __view.begin("length").scalar("n", n).lane("ways", DP, ways).scalar("total", total).scalar("count", count).scalar("length", length).show().quiz("这一步 length 的值是多少？", length, "偏移从零至五倍骰子数，两端均可取到。").step(UPDATE_VARIABLE, "偏移从零至五倍骰子数，两端均可取到。" + "  " + "length = " + TraceBuilder.print(length));
+            double[] nxt = new double[length]; // 为 nxt 分配 length 个位置，初值均为 0.0。
+            //> __view.begin("nxt").scalar("n", n).lane("ways", DP, ways).scalar("total", total).scalar("count", count).scalar("length", length).lane("nxt", ARRAY, nxt).show().step(UPDATE_VARIABLE, "为 nxt 分配 length 个位置，初值均为 0.0。");
+            double window = 0.0; // 令 window 取值 0.0。
+            //> __view.begin("window").scalar("n", n).lane("ways", DP, ways).scalar("total", total).scalar("count", count).scalar("length", length).lane("nxt", ARRAY, nxt).scalar("window", window).show().step(UPDATE_VARIABLE, "令 window 取值 0.0。" + "  " + "window = " + TraceBuilder.print(window));
+            for (int offset = 0; offset < nxt.length; ++offset) { // 让 offset 从 0 开始，按顺序访问 nxt 的每个位置。
+            //> __view.begin("").scalar("n", n).lane("ways", DP, ways).scalar("total", total).scalar("count", count).scalar("length", length).lane("nxt", ARRAY, nxt).scalar("window", window).scalar("offset", offset).show().step(READ, "让 offset 从 0 开始，按顺序访问 nxt 的每个位置。" + "  " + "offset = " + TraceBuilder.print(offset));
+                //< __view.begin("").scalar("n", n).lane("ways", DP, ways).scalar("total", total).scalar("count", count).scalar("length", length).lane("nxt", ARRAY, nxt).scalar("window", window).scalar("offset", offset).show().quiz("当前条件成立吗？（是/否）", offset < ways.length, "若 offset < ways 的长度，则把 ways[offset] 加到 window。").step(COMPARE, "若 offset < ways 的长度，则把 ways[offset] 加到 window。" + "  " + "条件 = " + TraceBuilder.print(offset < ways.length));
+                if (offset < ways.length) { // 若 offset < ways 的长度，则把 ways[offset] 加到 window。
+                    window += ways[offset]; // 把 ways[offset] 加到 window 上。
+                    //> __view.begin("window").scalar("n", n).lane("ways", DP, ways, "offset", offset).scalar("total", total).scalar("count", count).scalar("length", length).lane("nxt", ARRAY, nxt).scalar("window", window).scalar("offset", offset).show().step(UPDATE_VARIABLE, "把 ways[offset] 加到 window 上。" + "  " + "window = " + TraceBuilder.print(window));
+                }
+                //< __view.begin("").scalar("n", n).lane("ways", DP, ways).scalar("total", total).scalar("count", count).scalar("length", length).lane("nxt", ARRAY, nxt).scalar("window", window).scalar("offset", offset).show().quiz("当前条件成立吗？（是/否）", offset >= 6, "判断 offset ≥ 6 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 offset ≥ 6 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(offset >= 6));
+                if (offset >= 6) { // 判断 offset ≥ 6 是否成立，决定是否进入这个分支。
+                    window -= ways[offset - 6]; // 从 window 中减去 ways[offset-6]。
+                    //> __view.begin("window").scalar("n", n).lane("ways", DP, ways, "offset - 6", offset - 6).scalar("total", total).scalar("count", count).scalar("length", length).lane("nxt", ARRAY, nxt).scalar("window", window).scalar("offset", offset).show().step(UPDATE_VARIABLE, "从 window 中减去 ways[offset-6]。" + "  " + "window = " + TraceBuilder.print(window));
+                }
+                nxt[offset] = window; // 将 window 写入 nxt[offset]，只改动这个位置。
+                //> __view.begin("nxt").scalar("n", n).lane("ways", DP, ways).scalar("total", total).scalar("count", count).scalar("length", length).lane("nxt", ARRAY, nxt, "offset", offset).scalar("window", window).scalar("offset", offset).show().step(WRITE, "将 window 写入 nxt[offset]，只改动这个位置。" + "  " + "nxt[offset] = " + TraceBuilder.print(nxt[offset]));
+            }
+            ways = nxt; // 将 nxt 存入 ways。
+            //> __view.begin("ways").scalar("n", n).lane("ways", DP, ways).scalar("total", total).scalar("count", count).scalar("length", length).lane("nxt", ARRAY, nxt).scalar("window", window).show().step(UPDATE_VARIABLE, "将 nxt 存入 ways。");
+            total *= 6.0; // 将 total 乘以 6.0，保存新的乘积。
+            //> __view.begin("total").scalar("n", n).lane("ways", DP, ways).scalar("total", total).scalar("count", count).scalar("length", length).lane("nxt", ARRAY, nxt).scalar("window", window).show().step(UPDATE_VARIABLE, "将 total 乘以 6.0，保存新的乘积。" + "  " + "total = " + TraceBuilder.print(total));
+        }
+        for (int i = 0; i < ways.length; ++i) { // 让 i 从 0 开始，按顺序访问 ways 的每个位置。
+        //> __view.begin("").scalar("n", n).lane("ways", DP, ways).scalar("total", total).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 ways 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            ways[i] = ways[i] / total; // 计算 ways[i]÷total，将结果写回 ways[i]。
+            //> __view.begin("ways").scalar("n", n).lane("ways", DP, ways, "i", i).scalar("total", total).scalar("i", i).show().step(UPDATE_DP, "计算 ways[i]÷total，将结果写回 ways[i]。" + "  " + "ways[i] = " + TraceBuilder.print(ways[i]));
+        }
+        //< __view.begin("").scalar("n", n).lane("ways", DP, ways).scalar("total", total).show().step(RETURN_FUNCTION, "返回累积得到的 ways。");
+        return ways; // 返回累积得到的 ways。
+    }

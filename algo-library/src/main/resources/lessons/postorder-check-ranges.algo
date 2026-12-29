@@ -1,0 +1,70 @@
+name=二叉搜索树的后序遍历序列 · 递归按根划分左右段
+topics=栈队列与堆,二叉树
+scene=用末项把序列切成左右两段，再试着把一个比根小的数移到右段，观察在哪里失败。
+format=输入一行互异的整数，输出 true 或 false。无需显式构造树。
+pre=后序的最后一项是根。在根之前，左子树的一整段都比根小，紧随其后的右子树一整段都比根大。
+idea=取区间末尾作为根，先找出连续小于根的前段，再确认后段都大于根。两段都递归合法才是可能的后序。
+proof=搜索树的左、右子树在后序序列中分别占一整段。所有键互异时，根值唯一确定两段边界，递归检查即可判定。
+vars=root 取自当前区间的末项，mid 找到左右子树的分界，i 检查右段是否都满足与根的大小关系。
+invariant=搜索树的左、右子树在后序序列中分别占一整段。
+time=最坏 O(n²)，退化序列中每层扫描剩余区间。
+space=O(n)。递归栈最坏与序列长度一致。
+boundary=最多 48 个互不相同的 32 位有符号整数，允许空序列。左子树中所有键小于根，右子树中所有键大于根。
+mistakes=递归右段时必须排除区间末尾的根。某一侧可以为空，空段也应当合法。
+pitch=我用末项确定根，左子树的值必须连续出现在前面，右段全部更大。两段各自也要符合后序规则，才能拼成合法的树。
+template=public boolean verifyPostorder(int[] order) {\n    boolean ok = validRange(order, 0, order.length);\n    return ok;\n}\n\nprivate boolean validRange(int[] order, int left, int right) {\n    if (right - left <= 1) {\n        return true;\n    }\n    int root = order[right - 1];\n    int mid = left;\n    while (mid < right - 1 && order[mid] < root) {\n        mid += 1;\n    }\n    for (int i = mid; i < right - 1; ++i) {\n        if (order[i] < root) {\n            return false;\n        }\n    }\n    boolean ok = validRange(order, left, mid);\n    if (!ok) {\n        return false;\n    }\n    ok = validRange(order, mid, right - 1);\n    return ok;\n}
+lc=152
+slug=er-cha-sou-suo-shu-de-hou-xu-bian-li-xu-lie-lcof
+difficulty=2
+case=1 3 2 6 5 => true
+case=1 6 3 2 5 => false
+case=[] => true
+case=5 => true
+case=3 2 1 => true
+case=2147483647 -2147483648 => true
+run=int[] order = in.ints(); in.check(order.length <= 48, "最多输入 48 项。"); Set<Integer> distinctIn = new LinkedHashSet<>(); for (int xIn : order) {     distinctIn.add(xIn); } in.check(distinctIn.size() == order.length, "序列中的值不能重复。"); return s.verifyPostorder(order);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean verifyPostorder(int[] order) { // 递归按根划分左右段。取区间末尾作为根，先找出连续小于根的前段，再确认后段都大于根。两段都递归合法才是可能的后序。
+        //< __view.begin("").lane("order", RESULT, order).show().quiz("开始时 order 的长度是多少？", order.length, "先从输入确认 order 的范围，首个下标为 0。").step(START, "递归按根划分左右段。取区间末尾作为根，先找出连续小于根的前段，再确认后段都大于根。两段都递归合法才是可能的后序。");
+        boolean ok = validRange(order, 0, order.length); // 调用 validRange，把本次返回值存到 ok，供后面的步骤使用。
+        //> __view.begin("ok").lane("order", RESULT, order).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 validRange，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok));
+        //< __view.begin("").lane("order", RESULT, order).scalar("ok", ok).show().step(RETURN_FUNCTION, "本次调用的结果是 ok，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(ok));
+        return ok; // 本次调用的结果是 ok，将它交给调用方。
+    }
+
+    private boolean validRange(int[] order, int left, int right) { // 调用 validRange，这一层使用独立的参数 order, left, right。
+        //< t.tree().enter("validRange", String.valueOf(left) + ", " + String.valueOf(right)); __view.begin("").lane("order", RESULT, order, "left", left, "right", right).scalar("left", left).scalar("right", right).show().step(ENTER_FUNCTION, "处理 validRange 对应的子问题。"); __view.begin("").lane("order", RESULT, order, "left", left, "right", right).scalar("left", left).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", right - left <= 1, "若 right-left ≤ 1，则返回真。").step(COMPARE, "若 right-left ≤ 1，则返回真。" + "  " + "条件 = " + TraceBuilder.print(right - left <= 1));
+        if (right - left <= 1) { // 若 right-left ≤ 1，则返回真。
+            //< __view.begin("").lane("order", RESULT, order, "left", left, "right", right).scalar("left", left).scalar("right", right).show().leave(true).step(RETURN_FUNCTION, "right-left ≤ 1，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+            return true; // right-left ≤ 1，直接返回真，不再执行后面的步骤。
+        }
+        int root = order[right - 1]; // 读取 order[right-1]，把这个位置的值保存到 root。
+        //> __view.begin("root").lane("order", RESULT, order, "right - 1", right - 1, "left", left, "right", right).scalar("left", left).scalar("right", right).scalar("root", root).show().quiz("这一步 root 的值是多少？", root, "读取 order[right-1]，把这个位置的值保存到 root。").step(UPDATE_VARIABLE, "读取 order[right-1]，把这个位置的值保存到 root。" + "  " + "root = " + TraceBuilder.print(root));
+        int mid = left; // 将 left 存入 mid。
+        //> __view.begin("mid").lane("order", RESULT, order, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("root", root).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 left 存入 mid。").step(UPDATE_VARIABLE, "将 left 存入 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+        while (mid < right - 1 && order[mid] < root) { // 只要 mid < right-1 且 order[mid] < root，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("order", RESULT, order, "mid", mid, "left", left, "right", right).scalar("left", left).scalar("right", right).scalar("root", root).scalar("mid", mid).show().step(ENTER_LOOP, "只要 mid < right-1 且 order[mid] < root，就继续循环。每轮开始前重新判断。");
+            mid += 1; // 将 mid 增加 1。
+            //> __view.begin("mid").lane("order", RESULT, order, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("root", root).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 mid 增加 1。").step(UPDATE_VARIABLE, "将 mid 增加 1。" + "  " + "mid = " + TraceBuilder.print(mid));
+        }
+        for (int i = mid; i < right - 1; ++i) { // i 从 mid 开始逐一递增，取值范围是 [mid, right-1)。
+        //> __view.begin("").lane("order", RESULT, order, "left", left, "right", right, "mid", mid, "i", i).scalar("left", left).scalar("right", right).scalar("root", root).scalar("mid", mid).scalar("i", i).show().step(READ, "i 从 mid 开始逐一递增，取值范围是 [mid, right-1)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("order", RESULT, order, "i", i, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("root", root).scalar("mid", mid).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", order[i] < root, "若 order[i] < root，则返回假。").step(COMPARE, "若 order[i] < root，则返回假。" + "  " + "条件 = " + TraceBuilder.print(order[i] < root));
+            if (order[i] < root) { // 若 order[i] < root，则返回假。
+                //< __view.begin("").lane("order", RESULT, order, "left", left, "right", right, "mid", mid, "i", i).scalar("left", left).scalar("right", right).scalar("root", root).scalar("mid", mid).scalar("i", i).show().leave(false).step(RETURN_FUNCTION, "order[i] < root，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                return false; // order[i] < root，直接返回假，不再执行后面的步骤。
+            }
+        }
+        boolean ok = validRange(order, left, mid); // 调用 validRange，把本次返回值存到 ok，供后面的步骤使用。
+        //> __view.begin("ok").lane("order", RESULT, order, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("root", root).scalar("mid", mid).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 validRange，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok));
+        //< __view.begin("").lane("order", RESULT, order, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("root", root).scalar("mid", mid).scalar("ok", ok).show().quiz("当前条件成立吗？（是/否）", !ok, "若 ok 为假，则返回假。").step(COMPARE, "若 ok 为假，则返回假。" + "  " + "条件 = " + TraceBuilder.print(!ok));
+        if (!ok) { // 若 ok 为假，则返回假。
+            //< __view.begin("").lane("order", RESULT, order, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("root", root).scalar("mid", mid).scalar("ok", ok).show().leave(false).step(RETURN_FUNCTION, "ok 为假，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // ok 为假，直接返回假，不再执行后面的步骤。
+        }
+        ok = validRange(order, mid, right - 1); // 调用 validRange，把本次返回值存到 ok，供后面的步骤使用。
+        //> __view.begin("ok").lane("order", RESULT, order, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("root", root).scalar("mid", mid).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 validRange，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok));
+        //< __view.begin("").lane("order", RESULT, order, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("right", right).scalar("root", root).scalar("mid", mid).scalar("ok", ok).show().leave(ok).step(RETURN_FUNCTION, "本次调用的结果是 ok，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(ok));
+        return ok; // 本次调用的结果是 ok，将它交给调用方。
+    }

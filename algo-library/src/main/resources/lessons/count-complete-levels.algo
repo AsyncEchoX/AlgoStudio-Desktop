@@ -1,0 +1,76 @@
+name=完全二叉树的节点个数 · 比较左右子树的左链高度
+topics=二叉树
+scene=比较左右子树的左链高度，标出哪一棵已经填满，可以不再逐个访问。
+format=输入非空节点按层序排列的完全二叉树，尾端缺失的空位置可以省略。空树写 []。输出节点个数。
+pre=完全树中最后一层从左向右填满。比较两边的最左路径高度，就能判断哪一侧已经是满二叉树。
+idea=比较左右子树从根一路向左的高度。高度相等说明左子树填满，否则是右子树填满。直接加上满子树和当前根，转向另一侧。
+proof=完全树的最后一层从左到右填充，所以至少一侧是满树。高度为 h 的满树加上当前根共 2ʰ 个节点。
+vars=a 和 b 记录两侧子树沿最左分支的高度，total 直接计入可以确定的满树部分，cur 继续查另一侧。
+invariant=完全树的最后一层从左到右填充，所以至少一侧是满树。
+time=O(log²(n+1))。每层计算左右高度，随后只处理一侧。
+space=O(1)。沿完全树的一条路径迭代。
+boundary=层序输入最多 63 个位置，只接受完全二叉树。值可重复。解法复杂度只统计树已构造后的计数过程。
+mistakes=这里高度按节点数量计，空树高度为零。较高的左侧不一定是满树，这时应先结算较短的右侧。
+pitch=完全树只有最后一层可能缺节点。左右高度决定哪边必满，我用高度直接求出那侧数量和当前根，只继续处理另一边。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int countNodes(TreeNode root) {\n    int total = 0;\n    TreeNode cur = root;\n    while (cur != null) {\n        int a = leftHeight(cur.left);\n        int b = leftHeight(cur.right);\n        if (a == b) {\n            total += 1 << a;\n            cur = cur.right;\n        } else {\n            total += 1 << b;\n            cur = cur.left;\n        }\n    }\n    return total;\n}\n\nprivate int leftHeight(TreeNode node) {\n    int height = 0;\n    while (node != null) {\n        height += 1;\n        node = node.left;\n    }\n    return height;\n}
+lc=222
+slug=count-complete-tree-nodes
+difficulty=2
+case=1 2 3 4 5 6 => 6
+case=[] => 0
+case=1 => 1
+case=5 6 => 2
+case=1 2 3 4 5 6 7 => 7
+case=1 2 3 4 => 4
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); Deque<Solution.TreeNode> pending = new ArrayDeque<>(); if (root != null) {     pending.addLast(root); } boolean gapIn = false; while (pending.size() > 0) {     Solution.TreeNode nodeIn = pending.getFirst();     pending.removeFirst();     for (int sideIn = 0; sideIn < 2; ++sideIn) {         Solution.TreeNode itemIn = sideIn == 0 ? nodeIn.left : nodeIn.right;         if (itemIn == null) {             gapIn = true;         } else {             in.check(!gapIn, "输入必须是完全二叉树，层序不能有空洞。");             pending.addLast(itemIn);         }     } } return s.countNodes(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int countNodes(TreeNode root) { // 比较左右子树的左链高度。比较左右子树从根一路向左的高度。高度相等说明左子树填满，否则是右子树填满。直接加上满子树和当前根，转向另一侧。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "比较左右子树的左链高度。比较左右子树从根一路向左的高度。高度相等说明左子树填满，否则是右子树填满。直接加上满子树和当前根，转向另一侧。");
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").node("root", root).scalar("total", total).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        TreeNode cur = root; // 将 root 存入 cur。
+        //> __view.begin("cur").node("root", root).scalar("total", total).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 root 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).scalar("total", total).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+            int a = leftHeight(cur.left); // 先求出左子树的结果，存入 a，等另一侧返回后再合并。
+            //> __view.begin("a").node("root", root).scalar("total", total).node("cur", cur).scalar("a", a).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "先求出左子树的结果，存入 a，等另一侧返回后再合并。" + "  " + "a = " + TraceBuilder.print(a));
+            int b = leftHeight(cur.right); // 先求出右子树的结果，存入 b，等另一侧返回后再合并。
+            //> __view.begin("b").node("root", root).scalar("total", total).node("cur", cur).scalar("a", a).scalar("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "先求出右子树的结果，存入 b，等另一侧返回后再合并。" + "  " + "b = " + TraceBuilder.print(b));
+            //< __view.begin("").node("root", root).scalar("total", total).node("cur", cur).scalar("a", a).scalar("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", a == b, "若 a 等于 b，则把 1 左移 a 加到 total。").step(COMPARE, "若 a 等于 b，则把 1 左移 a 加到 total。" + "  " + "条件 = " + TraceBuilder.print(a == b));
+            if (a == b) { // 若 a 等于 b，则把 1 左移 a 加到 total。
+                total += 1 << a; // 把本轮的 1 左移 a 累加到 total，保留之前的贡献。
+                //> __view.begin("total").node("root", root).scalar("total", total).node("cur", cur).scalar("a", a).scalar("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 total 的值是多少？", total, "把本轮的 1 左移 a 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 1 左移 a 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                cur = cur.right; // 沿 right 连接移动，让 cur 指向原位置的右孩子。
+                //> __view.begin("cur").node("root", root).scalar("total", total).node("cur", cur).scalar("a", a).scalar("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 right 连接移动，让 cur 指向原位置的右孩子。" + "  " + "cur = " + TraceBuilder.print(cur));
+            } else { // 条件不成立，处理另一种情况。
+                total += 1 << b; // 把本轮的 1 左移 b 累加到 total，保留之前的贡献。
+                //> __view.begin("total").node("root", root).scalar("total", total).node("cur", cur).scalar("a", a).scalar("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 total 的值是多少？", total, "把本轮的 1 左移 b 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 1 左移 b 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                cur = cur.left; // 沿 left 连接移动，让 cur 指向原位置的左孩子。
+                //> __view.begin("cur").node("root", root).scalar("total", total).node("cur", cur).scalar("a", a).scalar("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 left 连接移动，让 cur 指向原位置的左孩子。" + "  " + "cur = " + TraceBuilder.print(cur));
+            }
+        }
+        //< __view.begin("").node("root", root).scalar("total", total).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }
+
+    private int leftHeight(TreeNode node) { // 调用 leftHeight，这一层使用独立的参数 node。
+        //< t.enter("leftHeight", String.valueOf(node)); __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 leftHeight 对应的子问题。");
+        int height = 0; // 令 height 取值 0。
+        //> __view.begin("height").node("node", node).scalar("height", height).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "令 height 取值 0。" + "  " + "height = " + TraceBuilder.print(height));
+        while (node != null) { // 只要 node 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("node", node).scalar("height", height).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 node 非空，就继续循环。每轮开始前重新判断。");
+            height += 1; // 将 height 增加 1。
+            //> __view.begin("height").node("node", node).scalar("height", height).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 height 的值是多少？", height, "将 height 增加 1。").step(UPDATE_VARIABLE, "将 height 增加 1。" + "  " + "height = " + TraceBuilder.print(height));
+            node = node.left; // 沿 left 连接移动，让 node 指向原位置的左孩子。
+            //> __view.begin("node").node("node", node).scalar("height", height).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 left 连接移动，让 node 指向原位置的左孩子。" + "  " + "node = " + TraceBuilder.print(node));
+        }
+        //< __view.begin("").node("node", node).scalar("height", height).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(height).step(RETURN_FUNCTION, "本次调用的结果是 height，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(height));
+        return height; // 本次调用的结果是 height，将它交给调用方。
+    }

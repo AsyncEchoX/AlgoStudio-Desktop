@@ -72,6 +72,31 @@ class CppTeachingAuditTest {
         assertTrue(CppCatalog.get("queue-editor").format().contains("offer"),"offer is a valid input command");
     }
 
+    @Test void notesFollowTheActualCppPointerNames() {
+        // A new lesson may use a different variable name from the original linked lists.
+        // Derive the pointer spellings from the listing. Sentinels may use object syntax.
+        var field = Pattern.compile("(?<![A-Za-z0-9_])([A-Za-z_][A-Za-z0-9_]*)->"
+                + "(left|right|next|prev|val|random|neighbors|children|parent)(?![A-Za-z0-9_])");
+        int checked = 0;
+        for (var item : Catalog.all()) {
+            var lesson = CppCatalog.get(item.id());
+            String source = lesson.solution();
+            var accesses = field.matcher(source);
+            var pointerOnly = new HashSet<String>();
+            while (accesses.find()) {
+                String dotted = accesses.group(1) + "." + accesses.group(2);
+                if (!source.contains(dotted)) pointerOnly.add(dotted);
+            }
+            for (String name : pointerOnly) {
+                checked++;
+                var wrong = Pattern.compile("(?<![A-Za-z0-9_])" + Pattern.quote(name) + "(?![A-Za-z0-9_])");
+                lesson.notes().forEach((line, note) ->
+                        assertFalse(wrong.matcher(note).find(), () -> item.id()+" L"+line+"  "+note));
+            }
+        }
+        assertTrue(checked > 0);
+    }
+
     @Test void costsIncludeTheActualStorageAndComparisons(){
         for(String id:List.of("bubble","insertion","selection","quick","merge","heap-sort")){
             Lesson lesson=CppCatalog.get(id);

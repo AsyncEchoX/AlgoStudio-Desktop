@@ -1,0 +1,61 @@
+name=和可被 K 整除的子数组 · 排序后按余数组合计数
+topics=数组与双指针,哈希表
+scene=将所有前缀余数排好序，任选一个相同段，手算其中能组成多少对前缀。
+format=第一行输入整数数组，第二行输入正整数 k。输出所有可整除的连续区间数量。
+pre=相同余数的任意两个前缀都对应一个可整除区间。排序后若一组有四个前缀，就能选出六对。
+idea=先生成含空前缀在内的所有标准余数。排序后把每个连续相等段看成一组，从组内选择两个前缀作为左右端。
+proof=同一余数出现 c 次时，任意两个不同位置按先后顺序能形成一个可整除区间，恰好贡献 c(c−1)/2 种。
+vars=prefix 收集前缀余数，start 和 end 定位排序后的同余区间，count 给出组大小，用它计算配对数。
+invariant=同一余数出现 c 次时，任意两个不同位置按先后顺序能形成一个可整除区间，恰好贡献 c(c−1)/2 种。
+time=O(n log n)。排序全部前缀余数。
+space=O(n)。记录每个前缀的余数。
+boundary=最多 64 个元素，绝对值不超过一百万，1 ≤ k ≤ 1000000。和为零的非空区间也应计数。
+mistakes=加入空前缀才能统计从数组开头开始的区间。计数时不能把同一个前缀与自身配对。
+pitch=我把同余前缀聚成一组。组内任取两个不同位置都唯一对应一个合法子数组，因此按每组大小计算两两组合数即可。
+template=public int subarraysDivByK(int[] nums, int k) {\n    int[] prefix = new int[nums.length + 1];\n    for (int i = 0; i < nums.length; ++i) {\n        prefix[i + 1] = ((prefix[i] + nums[i]) % k + k) % k;\n    }\n    Arrays.sort(prefix);\n    int start = 0;\n    int total = 0;\n    while (start < prefix.length) {\n        int end = start + 1;\n        while (end < prefix.length && prefix[end] == prefix[start]) {\n            end += 1;\n        }\n        int count = end - start;\n        total += count * (count - 1) / 2;\n        start = end;\n    }\n    return total;\n}
+lc=974
+slug=subarray-sums-divisible-by-k
+difficulty=2
+case=4 5 0 -2 -3 1|5 => 7
+case=5|9 => 0
+case=-1 2 9|2 => 2
+case=0 0 0|3 => 6
+case=[]|7 => 0
+case=1 -1 1|1 => 6
+run=int[] nums = in.ints(); int k = in.num(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(-1000000 <= item && item <= 1000000, "nums 每个值应在 -1000000 至 1000000 之间。"); } in.check(1 <= k && k <= 1000000, "k 取值为 1 至 1000000。"); return s.subarraysDivByK(nums, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int subarraysDivByK(int[] nums, int k) { // 排序后按余数组合计数。先生成含空前缀在内的所有标准余数。排序后把每个连续相等段看成一组，从组内选择两个前缀作为左右端。
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "排序后按余数组合计数。先生成含空前缀在内的所有标准余数。排序后把每个连续相等段看成一组，从组内选择两个前缀作为左右端。");
+        int[] prefix = new int[nums.length + 1]; // 为 prefix 分配 nums 的长度+1 个位置，初值均为 0。
+        //> __view.begin("prefix").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("prefix", ARRAY, prefix).show().step(UPDATE_VARIABLE, "为 prefix 分配 nums 的长度+1 个位置，初值均为 0。");
+        for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            prefix[i + 1] = ((prefix[i] + nums[i]) % k + k) % k; // 求 (prefix[i]+nums[i]) mod k+k 除以 k 的余数，存入 prefix[i+1]。
+            //> __view.begin("prefix").lane("nums", ARRAY, nums, "i", i, "k", k).scalar("k", k).lane("prefix", ARRAY, prefix, "i + 1", i + 1, "i", i).scalar("i", i).show().quiz("这一步 prefix[i + 1] 会变成多少？", prefix[i + 1], "求 (prefix[i]+nums[i]) mod k+k 除以 k 的余数，存入 prefix[i+1]。").step(WRITE, "求 (prefix[i]+nums[i]) mod k+k 除以 k 的余数，存入 prefix[i+1]。" + "  " + "prefix[i + 1] = " + TraceBuilder.print(prefix[i + 1]));
+        }
+        Arrays.sort(prefix); // 将 prefix 排序，使后续步骤可以按序处理。
+        //> __view.begin("prefix").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("prefix", ARRAY, prefix).show().step(WRITE, "将 prefix 排序，使后续步骤可以按序处理。");
+        int start = 0; // 把 start 放在起点 0，从最左侧开始处理。
+        //> __view.begin("start").lane("nums", ARRAY, nums, "k", k, "start", start).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("start", start).show().step(MOVE_POINTER, "把 start 放在起点 0，从最左侧开始处理。" + "  " + "start = " + TraceBuilder.print(start));
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("nums", ARRAY, nums, "k", k, "start", start).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("start", start).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        while (start < prefix.length) { // 只要 start < prefix 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "start", start).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("start", start).scalar("total", total).show().step(ENTER_LOOP, "只要 start < prefix 的长度，就继续循环。每轮开始前重新判断。");
+            int end = start + 1; // 用 start+1 计算新的 end。
+            //> __view.begin("end").lane("nums", ARRAY, nums, "k", k, "start", start, "end", end).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("start", start).scalar("total", total).scalar("end", end).show().step(MOVE_POINTER, "用 start+1 计算新的 end。" + "  " + "end = " + TraceBuilder.print(end));
+            while (end < prefix.length && prefix[end] == prefix[start]) { // 只要 end < prefix 的长度且 prefix[end] 等于 prefix[start]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "start", start, "end", end).scalar("k", k).lane("prefix", ARRAY, prefix, "end", end, "start", start).scalar("start", start).scalar("total", total).scalar("end", end).show().step(ENTER_LOOP, "只要 end < prefix 的长度且 prefix[end] 等于 prefix[start]，就继续循环。每轮开始前重新判断。");
+                end += 1; // 将 end 向后移动一位，检查下一个位置。
+                //> __view.begin("end").lane("nums", ARRAY, nums, "k", k, "start", start, "end", end).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("start", start).scalar("total", total).scalar("end", end).show().step(MOVE_POINTER, "将 end 向后移动一位，检查下一个位置。" + "  " + "end = " + TraceBuilder.print(end));
+            }
+            int count = end - start; // 用 end-start 计算新的 count。
+            //> __view.begin("count").lane("nums", ARRAY, nums, "k", k, "start", start, "end", end).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("start", start).scalar("total", total).scalar("end", end).scalar("count", count).show().quiz("这一步 count 的值是多少？", count, "用 end-start 计算新的 count。").step(UPDATE_VARIABLE, "用 end-start 计算新的 count。" + "  " + "count = " + TraceBuilder.print(count));
+            total += count * (count - 1) / 2; // 把本轮的 count×(count-1) 整除 2 累加到 total，保留之前的贡献。
+            //> __view.begin("total").lane("nums", ARRAY, nums, "k", k, "start", start, "end", end).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("start", start).scalar("total", total).scalar("end", end).scalar("count", count).show().quiz("这一步 total 的值是多少？", total, "把本轮的 count×(count-1) 整除 2 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 count×(count-1) 整除 2 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+            start = end; // 将 end 存入 start。
+            //> __view.begin("start").lane("nums", ARRAY, nums, "k", k, "start", start, "end", end).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("start", start).scalar("total", total).scalar("end", end).scalar("count", count).show().step(MOVE_POINTER, "将 end 存入 start。" + "  " + "start = " + TraceBuilder.print(start));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k, "start", start).scalar("k", k).lane("prefix", ARRAY, prefix).scalar("start", start).scalar("total", total).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

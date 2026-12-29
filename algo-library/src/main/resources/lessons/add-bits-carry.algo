@@ -1,0 +1,53 @@
+name=不用加减乘除做加法 · 异或求和与逐轮进位
+topics=技巧
+scene=用连续多个低位为 1 的数与一相加，观察待处理的进位逐轮向哪个方向移动。
+format=两行各输入一个整数，输出它们在 32 位有符号运算下的和。
+pre=同一位上的异或给出忽略进位时的和，按位与再左移得到需要补上的进位。重复两步直到进位为零。
+idea=异或得到忽略进位的各位和，同时为一的那些位通过按位与找出并左移一位，成为下一轮待加入的进位。重复到进位为零。
+proof=对每个二进制位，异或给出本位结果，按位与给出要送到高位的进位。保留低 32 位时两部分的和始终等于目标位模式。
+vars=result 先保存不计进位的和，carry 是未合并的进位，nextCarry 留住下一轮还要继续处理的部分。
+invariant=对每个二进制位，异或给出本位结果，按位与给出要送到高位的进位。
+time=O(w)。每次未处理的进位至少向高位移动一位。
+space=O(1)。只保留无进位和与进位掩码。
+boundary=两项都在有符号 32 位整数范围，按低 32 位计算结果。用更宽的非负数保存位模式，避免不同语言对负数移位的差异。
+mistakes=进位和异或必须从同一轮旧值取得。Python 的整数位宽不限，需要显式保留低 32 位，负结果按补码还原。
+pitch=异或给出忽略进位的结果，同时为一的位左移后给出进位。我重复合并这两部分，直到没有待加的进位。
+template=public int add(int a, int b) {\n    long mask = 4294967295L;\n    long result = (long) a & mask;\n    long carry = (long) b & mask;\n    while (carry != 0) {\n        long nextCarry = (result & carry) << 1 & mask;\n        result = result ^ carry;\n        carry = nextCarry;\n    }\n    if (result > 2147483647) {\n        return ~(int) (result ^ mask);\n    }\n    return (int) result;\n}
+lc=190
+slug=bu-yong-jia-jian-cheng-chu-zuo-jia-fa-lcof
+difficulty=1
+case=5|7 => 12
+case=-1|1 => 0
+case=0|0 => 0
+case=-10|-6 => -16
+case=2147483647|1 => -2147483648
+case=-2147483648|-1 => 2147483647
+case=-2147483648|-2147483648 => 0
+run=int a = in.num(); int b = in.num(); in.check(-2147483648L <= a && a <= 2147483647, "a 取值为 -2147483648 至 2147483647。"); in.check(-2147483648L <= b && b <= 2147483647, "b 取值为 -2147483648 至 2147483647。"); return s.add(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int add(int a, int b) { // 异或求和与逐轮进位。异或得到忽略进位的各位和，同时为一的那些位通过按位与找出并左移一位，成为下一轮待加入的进位。重复到进位为零。
+        //< __view.begin("").scalar("a", a).scalar("b", b).show().quiz("输入参数 a 的初值是多少？", a, "从题目的输入中读取 a，后面会用它判断边界。").step(START, "异或求和与逐轮进位。异或得到忽略进位的各位和，同时为一的那些位通过按位与找出并左移一位，成为下一轮待加入的进位。重复到进位为零。");
+        long mask = 4294967295L; // 令 mask 取值 4294967295。
+        //> __view.begin("mask").scalar("a", a).scalar("b", b).scalar("mask", mask).show().step(UPDATE_VARIABLE, "令 mask 取值 4294967295。" + "  " + "mask = " + TraceBuilder.print(mask));
+        long result = (long) a & mask; // 用 a & mask 计算新的 result。
+        //> __view.begin("result").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("result", result).show().quiz("这一步 result 的值是多少？", result, "用 a & mask 计算新的 result。").step(UPDATE_VARIABLE, "用 a & mask 计算新的 result。" + "  " + "result = " + TraceBuilder.print(result));
+        long carry = (long) b & mask; // 用 b & mask 计算新的 carry。
+        //> __view.begin("carry").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("result", result).scalar("carry", carry).show().quiz("这一步 carry 的值是多少？", carry, "用 b & mask 计算新的 carry。").step(UPDATE_VARIABLE, "用 b & mask 计算新的 carry。" + "  " + "carry = " + TraceBuilder.print(carry));
+        while (carry != 0) { // 只要 carry 不等于 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("result", result).scalar("carry", carry).show().step(ENTER_LOOP, "只要 carry 不等于 0，就继续循环。每轮开始前重新判断。");
+            long nextCarry = (result & carry) << 1 & mask; // 用 (result & carry) 左移 1 & mask 计算新的 nextCarry。
+            //> __view.begin("nextCarry").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("result", result).scalar("carry", carry).scalar("nextCarry", nextCarry).show().quiz("这一步 nextCarry 的值是多少？", nextCarry, "用 (result & carry) 左移 1 & mask 计算新的 nextCarry。").step(UPDATE_VARIABLE, "用 (result & carry) 左移 1 & mask 计算新的 nextCarry。" + "  " + "nextCarry = " + TraceBuilder.print(nextCarry));
+            result = result ^ carry; // 用 result 异或 carry 计算新的 result。
+            //> __view.begin("result").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("result", result).scalar("carry", carry).scalar("nextCarry", nextCarry).show().quiz("这一步 result 的值是多少？", result, "用 result 异或 carry 计算新的 result。").step(UPDATE_VARIABLE, "用 result 异或 carry 计算新的 result。" + "  " + "result = " + TraceBuilder.print(result));
+            carry = nextCarry; // 将 nextCarry 存入 carry。
+            //> __view.begin("carry").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("result", result).scalar("carry", carry).scalar("nextCarry", nextCarry).show().quiz("这一步 carry 的值是多少？", carry, "将 nextCarry 存入 carry。").step(UPDATE_VARIABLE, "将 nextCarry 存入 carry。" + "  " + "carry = " + TraceBuilder.print(carry));
+        }
+        //< __view.begin("").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("result", result).scalar("carry", carry).show().quiz("当前条件成立吗？（是/否）", result > 2147483647, "若 result > 2147483647，则返回按位取反 (result 异或 mask)。").step(COMPARE, "若 result > 2147483647，则返回按位取反 (result 异或 mask)。" + "  " + "条件 = " + TraceBuilder.print(result > 2147483647));
+        if (result > 2147483647) { // 若 result > 2147483647，则返回按位取反 (result 异或 mask)。
+            //< __view.begin("").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("result", result).scalar("carry", carry).show().step(RETURN_FUNCTION, "本次调用的结果是按位取反 (result 异或 mask)，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(~(int) (result ^ mask)));
+            return ~(int) (result ^ mask); // 本次调用的结果是按位取反 (result 异或 mask)，将它交给调用方。
+        }
+        //< __view.begin("").scalar("a", a).scalar("b", b).scalar("mask", mask).scalar("result", result).scalar("carry", carry).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print((int) result));
+        return (int) result; // 返回计算完成的 result。
+    }

@@ -5,7 +5,7 @@ lc=98
 slug=validate-binary-search-tree
 scene=检查一棵树能否作为严格有序的查找索引。每个节点的约束会传到整棵子树，重复键也不允许出现。 本次练习采用迭代中序判递增。
 format=一行紧凑层序，null 表示空孩子，末尾空位可省略，最多 63 个位置。输出是否满足严格二叉搜索树次序。
-pre=先手算第一个样例，标出需要保存的状态。建议对照传递严格上下界，比较两者的访问顺序和额外空间。
+pre=先写出一棵树的中序序列。左子树内有比根还大的值时，即使直接孩子符合大小关系，序列中也会出现一次下降。
 idea=一路向左压栈，走到空位置时弹出最近尚未处理的根，把当前值与前一次中序访问值比较，随后进入右子树。
 proof=栈顶是左侧已经访问完毕而根尚未处理的最近节点，因此弹出顺序是完整中序。中序序列严格递增等价于对每棵子树的两侧都满足严格大小要求。
 vars=cur 是待进入的子树，st 保存返回时需要恢复的祖先。prev 保存刚访问过的节点。
@@ -14,7 +14,7 @@ time=O(n)，每个节点最多压栈和弹栈各一次。
 space=O(h)，h 是树高，栈只保存活动路径。
 boundary=分别检查下面两组输入，再尝试改动其中一个值。　2 1 3 → true　1 1 → false
 mistakes=相等也违反严格递增，首项不能用有符号整数最小值作哨兵。
-pitch=我采用迭代中序判递增。一路向左压栈，走到空位置时弹出最近尚未处理的根，把当前值与前一次中序访问值比较，随后进入右子树。弹栈时正好遇到中序下一个节点，上一项引用始终指向最近访问的实际节点。 时间复杂度为 O(n)，每个节点最多压栈和弹栈各一次。
+pitch=中序输出必须严格递增。我用显式栈依次读取节点，只保留上一次访问的值，遇到相等或下降就能发现违反全局有序性的位置。
 template=public boolean isValidBST(TreeNode root) {\n    TreeNode prev = null;\n    Deque<TreeNode> st = new ArrayDeque<>();\n    TreeNode cur = root;\n    while (cur != null || !st.isEmpty()) {\n        while (cur != null) {\n            st.addLast(cur);\n            cur = cur.left;\n        }\n        cur = st.removeLast();\n        if (prev != null && prev.val >= cur.val) return false;\n        prev = cur;\n        cur = cur.right;\n    }\n    return true;\n}\n\nstatic class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\n\nTreeNode tree(String[] a) {\n    if (a.length == 0 || a.length == 1 && a[0].equals("null")) return null;\n    if (a[0].equals("null")) throw new IllegalArgumentException("空根不能再有孩子");\n    TreeNode root = new TreeNode(Integer.parseInt(a[0]));\n    Deque<TreeNode> q = new ArrayDeque<>();\n    q.addLast(root);\n    int i = 1;\n    while (i < a.length) {\n        if (q.isEmpty()) throw new IllegalArgumentException("输入中有找不到父节点的孩子");\n        TreeNode p = q.removeFirst();\n        if (!a[i].equals("null")) q.addLast(p.left = new TreeNode(Integer.parseInt(a[i])));\n        i++;\n        if (i < a.length && !a[i].equals("null")) q.addLast(p.right = new TreeNode(Integer.parseInt(a[i])));\n        i++;\n    }\n    return root;\n}
 case=5 1 7 null null 4 8 => false
 case=2 1 3 => true

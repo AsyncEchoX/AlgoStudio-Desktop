@@ -1,0 +1,63 @@
+name=二进制求和 · 从最低位逐列进位
+topics=字符串,技巧
+scene=让两个二进制数最低几位都为 1，跟踪连续进位直到两个输入都读完。
+format=两行各输入一个二进制数，不带 0b 前缀。输出它们相加后的二进制串。
+pre=二进制中 1 加 1 等于 10。当前位置写 0，向左边一位进 1，最高位算完后还要检查是否仍有进位。
+idea=用两根指针从末尾取位，把可用的两位与进位相加，写出除以二的余数，把商作为新进位。低位先写入，最后反转。
+proof=每个位置的列和必然等于当前输出位加两倍的下一进位。按此等式从低到高替换，不会改变整体数值。
+vars=i 与 j 从最低位逐列取数，total 合入上轮的 carry，低位写进 out，高位留作下一轮进位。
+invariant=每个位置的列和必然等于当前输出位加两倍的下一进位。
+time=O(m+n)。顺次访问两个串再反转输出。
+space=O(1)。不计存放答案的字符缓冲区。
+boundary=每行有 1 至 64 个二进制位，除单独一个 0 外首位必须为 1。结果可能需要第 65 位，不能直接转成带符号整数再相加。
+mistakes=两个串不一定等长，耗尽的一侧按零处理。最高位处理完也可能还需要增加一位。
+pitch=每一列的两位与进位相加，最低一位写入答案，高一位留下参与下一列。两个数读完后也要检查是否还有进位。
+template=public String addBinary(String a, String b) {\n    int i = a.length() - 1;\n    int j = b.length() - 1;\n    int carry = 0;\n    StringBuilder out = new StringBuilder();\n    while (i >= 0 || j >= 0 || carry != 0) {\n        int total = carry;\n        if (i >= 0) {\n            total += (int) (a.charAt(i)) - (int) ('0');\n            i -= 1;\n        }\n        if (j >= 0) {\n            total += (int) (b.charAt(j)) - (int) ('0');\n            j -= 1;\n        }\n        out.append((char) ((int) ('0') + total % 2));\n        carry = total / 2;\n    }\n    return new StringBuilder(out.toString()).reverse().toString();\n}
+lc=67
+slug=add-binary
+difficulty=1
+case=11|1 => 100
+case=1010|1011 => 10101
+case=0|0 => 0
+case=0|1011 => 1011
+case=111111|111 => 1000110
+case=1111111111111111111111111111111111111111111111111111111111111111|1 => 10000000000000000000000000000000000000000000000000000000000000000
+run=String a = in.line(); String b = in.line(); in.check(1 <= a.length() && a.length() <= 64, "a 长度应在 1 到 64 之间。"); for (char symbol : a.toCharArray()) {     in.check("01".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(a.length() == 1 || a.charAt(0) != '0', "请去掉前导零。"); in.check(1 <= b.length() && b.length() <= 64, "b 长度应在 1 到 64 之间。"); for (char symbol : b.toCharArray()) {     in.check("01".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(b.length() == 1 || b.charAt(0) != '0', "请去掉前导零。"); return s.addBinary(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String addBinary(String a, String b) { // 从最低位逐列进位。用两根指针从末尾取位，把可用的两位与进位相加，写出除以二的余数，把商作为新进位。低位先写入，最后反转。
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().quiz("开始时 a 的长度是多少？", a.length(), "先从输入确认 a 的范围，首个下标为 0。").step(START, "从最低位逐列进位。用两根指针从末尾取位，把可用的两位与进位相加，写出除以二的余数，把商作为新进位。低位先写入，最后反转。");
+        int i = a.length() - 1; // 用 a 的长度-1 计算新的 i。
+        //> __view.begin("i").lane("a", STRING, a, "i", i).lane("b", STRING, b).scalar("i", i).show().step(MOVE_POINTER, "用 a 的长度-1 计算新的 i。" + "  " + "i = " + TraceBuilder.print(i));
+        int j = b.length() - 1; // 用 b 的长度-1 计算新的 j。
+        //> __view.begin("j").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "用 b 的长度-1 计算新的 j。" + "  " + "j = " + TraceBuilder.print(j));
+        int carry = 0; // 将 carry 置为 0，从这个基准开始统计。
+        //> __view.begin("carry").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).show().step(UPDATE_VARIABLE, "将 carry 置为 0，从这个基准开始统计。" + "  " + "carry = " + TraceBuilder.print(carry));
+        StringBuilder out = new StringBuilder(); // 准备空的 out，依次收集符合要求的结果。
+        //> __view.begin("out").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "准备空的 out，依次收集符合要求的结果。");
+        while (i >= 0 || j >= 0 || carry != 0) { // 只要 i ≥ 0 或 j ≥ 0 或 carry 不等于 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("out", RESULT, out).show().step(ENTER_LOOP, "只要 i ≥ 0 或 j ≥ 0 或 carry 不等于 0，就继续循环。每轮开始前重新判断。");
+            int total = carry; // 将 carry 存入 total。
+            //> __view.begin("total").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("out", RESULT, out).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "将 carry 存入 total。").step(UPDATE_VARIABLE, "将 carry 存入 total。" + "  " + "total = " + TraceBuilder.print(total));
+            //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("out", RESULT, out).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", i >= 0, "判断 i ≥ 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 i ≥ 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(i >= 0));
+            if (i >= 0) { // 判断 i ≥ 0 是否成立，决定是否进入这个分支。
+                total += (int) (a.charAt(i)) - (int) ('0'); // 把本轮的 a[i] 的编码-“0” 的编码累加到 total，保留之前的贡献。
+                //> __view.begin("total").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("out", RESULT, out).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "把本轮的 a[i] 的编码-“0” 的编码累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 a[i] 的编码-“0” 的编码累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                i -= 1; // 将 i 向前移动一位，回到上一个位置。
+                //> __view.begin("i").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("out", RESULT, out).scalar("total", total).show().step(MOVE_POINTER, "将 i 向前移动一位，回到上一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            }
+            //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("out", RESULT, out).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", j >= 0, "判断 j ≥ 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 j ≥ 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(j >= 0));
+            if (j >= 0) { // 判断 j ≥ 0 是否成立，决定是否进入这个分支。
+                total += (int) (b.charAt(j)) - (int) ('0'); // 把本轮的 b[j] 的编码-“0” 的编码累加到 total，保留之前的贡献。
+                //> __view.begin("total").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b, "j", j).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("out", RESULT, out).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "把本轮的 b[j] 的编码-“0” 的编码累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 b[j] 的编码-“0” 的编码累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                j -= 1; // 将 j 向前移动一位，回到上一个位置。
+                //> __view.begin("j").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("out", RESULT, out).scalar("total", total).show().step(MOVE_POINTER, "将 j 向前移动一位，回到上一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+            out.append((char) ((int) ('0') + total % 2)); // 将编码为 “0” 的编码+total mod 2 的字符追加到结果 out 的末尾。
+            //> __view.begin("out").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("out", RESULT, out).scalar("total", total).show().step(WRITE, "将编码为 “0” 的编码+total mod 2 的字符追加到结果 out 的末尾。");
+            carry = total / 2; // 将 total 除以 2 的整数商存入 carry。
+            //> __view.begin("carry").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("out", RESULT, out).scalar("total", total).show().quiz("这一步 carry 的值是多少？", carry, "将 total 除以 2 的整数商存入 carry。").step(UPDATE_VARIABLE, "将 total 除以 2 的整数商存入 carry。" + "  " + "carry = " + TraceBuilder.print(carry));
+        }
+        //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("out", RESULT, out).show().step(RETURN_FUNCTION, "将 out 拼接成的字符串按相反顺序排列，返回反转结果。" + "  " + "返回值 = " + TraceBuilder.print(new StringBuilder(out.toString()).reverse().toString()));
+        return new StringBuilder(out.toString()).reverse().toString(); // 将 out 拼接成的字符串按相反顺序排列，返回反转结果。
+    }

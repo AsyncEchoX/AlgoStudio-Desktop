@@ -1,0 +1,59 @@
+name=字符串中的第一个唯一字符 · 候选下标队列
+topics=栈队列与堆,字符串
+scene=让最早几个候选陆续变成重复字符，观察队首怎样连续清除已经失效的下标。
+format=一行字符串，空串写 ""。返回下标，不返回字符本身。
+pre=首次出现的字符按下标进入候选队列。一个候选后来再次出现时，等它到达队首就可以丢弃。
+idea=按输入顺序把首次出现的下标排入队列。每读入一个字符就更新频次，并从队头连续移除已知重复项。最后的队头就是答案。
+proof=队列按首次出现的先后顺序排列。一旦字符重复，此后都不会变成唯一字符，因此可以永久移除失效队头。队头仍有效时，其后的候选下标必然更大。
+vars=counts 统计字符次数，pending 保存仍可能成为答案的下标，队首字符一旦重复就从候选中移出。
+invariant=队列按首次出现的先后顺序排列。
+time=O(n)。每个候选只进入和离开队列一次。
+space=O(1)。只允许每种字母的首次出现入队。
+boundary=最多 64 个小写英文字母，下标从 0 开始。空串和没有唯一字符的字符串都返回 -1。
+mistakes=重复字符不用再入队。清理时要循环移除失效队头，防止挡在后面的其他重复字符成为错误答案。
+pitch=我把首次出现的位置按先后排队，只在队首失去唯一性时移走。每个位置最多进出一次，随时都能找到最早的有效候选。
+template=public int firstUniqChar(String text) {\n    int[] counts = new int[26];\n    Deque<Integer> pending = new ArrayDeque<>();\n    for (int i = 0; i < text.length(); ++i) {\n        int code = (int) (text.charAt(i)) - (int) ('a');\n        counts[code] += 1;\n        if (counts[code] == 1) {\n            pending.add(i);\n        }\n        while (pending.size() > 0 && counts[(int) (text.charAt(pending.getFirst())) - (int) ('a')] > 1) {\n            pending.removeFirst();\n        }\n    }\n    if (pending.size() == 0) {\n        return -1;\n    }\n    return pending.getFirst();\n}
+lc=387
+slug=first-unique-character-in-a-string
+difficulty=1
+case=loveleetcode => 2
+case=leetcode => 0
+case=aabb => -1
+case=z => 0
+case="" => -1
+case=aabbc => 4
+case=abababa => -1
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 64, "text 长度应在 0 到 64 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.firstUniqChar(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int firstUniqChar(String text) { // 候选下标队列。按输入顺序把首次出现的下标排入队列。每读入一个字符就更新频次，并从队头连续移除已知重复项。最后的队头就是答案。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "候选下标队列。按输入顺序把首次出现的下标排入队列。每读入一个字符就更新频次，并从队头连续移除已知重复项。最后的队头就是答案。");
+        int[] counts = new int[26]; // 为 counts 分配 26 个位置，初值均为 0。
+        //> __view.begin("counts").lane("text", STRING, text).lane("counts", ARRAY, counts).show().step(UPDATE_VARIABLE, "为 counts 分配 26 个位置，初值均为 0。");
+        Deque<Integer> pending = new ArrayDeque<>(); // 准备 pending，保存待处理的候选项。
+        //> __view.begin("pending").lane("text", STRING, text).lane("counts", ARRAY, counts).lane("pending", STACK, pending).show().step(UPDATE_VARIABLE, "准备 pending，保存待处理的候选项。");
+        for (int i = 0; i < text.length(); ++i) { // 让 i 从 0 开始，按顺序访问 text 的每个位置。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("counts", ARRAY, counts).lane("pending", STACK, pending).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 text 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            int code = (int) (text.charAt(i)) - (int) ('a'); // 用 text[i] 的编码-“a” 的编码计算新的 code。
+            //> __view.begin("code").lane("text", STRING, text, "i", i).lane("counts", ARRAY, counts).lane("pending", STACK, pending).scalar("i", i).scalar("code", code).show().quiz("这一步 code 的值是多少？", code, "用 text[i] 的编码-“a” 的编码计算新的 code。").step(UPDATE_VARIABLE, "用 text[i] 的编码-“a” 的编码计算新的 code。" + "  " + "code = " + TraceBuilder.print(code));
+            counts[code] += 1; // 把 counts[code] 的计数加 1。
+            //> __view.begin("counts").lane("text", STRING, text, "i", i).lane("counts", ARRAY, counts, "code", code).lane("pending", STACK, pending).scalar("i", i).scalar("code", code).show().quiz("这一步 counts[code] 会变成多少？", counts[code], "把 counts[code] 的计数加 1。").step(WRITE, "把 counts[code] 的计数加 1。" + "  " + "counts[code] = " + TraceBuilder.print(counts[code]));
+            //< __view.begin("").lane("text", STRING, text, "i", i).lane("counts", ARRAY, counts, "code", code).lane("pending", STACK, pending).scalar("i", i).scalar("code", code).show().quiz("当前条件成立吗？（是/否）", counts[code] == 1, "若 counts[code] 等于 1，则把 i 加入 pending。").step(COMPARE, "若 counts[code] 等于 1，则把 i 加入 pending。" + "  " + "条件 = " + TraceBuilder.print(counts[code] == 1));
+            if (counts[code] == 1) { // 若 counts[code] 等于 1，则把 i 加入 pending。
+                pending.add(i); // 把 i 追加到 pending 的末尾。
+                //> __view.begin("pending").lane("text", STRING, text, "i", i).lane("counts", ARRAY, counts).lane("pending", STACK, pending).scalar("i", i).scalar("code", code).show().step(PUSH, "把 i 追加到 pending 的末尾。");
+            }
+            while (pending.size() > 0 && counts[(int) (text.charAt(pending.getFirst())) - (int) ('a')] > 1) { // 当循环条件仍然成立时，继续处理当前状态。
+            //> __view.begin("").lane("text", STRING, text, "i", i).lane("counts", ARRAY, counts).lane("pending", STACK, pending).scalar("i", i).scalar("code", code).show().step(ENTER_LOOP, "当循环条件仍然成立时，继续处理当前状态。");
+                pending.removeFirst(); // 从 pending 的队首移除一项，下一项递补为队首。
+                //> __view.begin("pending").lane("text", STRING, text, "i", i).lane("counts", ARRAY, counts).lane("pending", STACK, pending).scalar("i", i).scalar("code", code).show().step(DEQUEUE, "从 pending 的队首移除一项，下一项递补为队首。");
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("counts", ARRAY, counts).lane("pending", STACK, pending).show().quiz("当前条件成立吗？（是/否）", pending.size() == 0, "若 pending 为空，则返回 -1。").step(COMPARE, "若 pending 为空，则返回 -1。" + "  " + "条件 = " + TraceBuilder.print(pending.size() == 0));
+        if (pending.size() == 0) { // 若 pending 为空，则返回 -1。
+            //< __view.begin("").lane("text", STRING, text).lane("counts", ARRAY, counts).lane("pending", STACK, pending).show().step(RETURN_FUNCTION, "pending 为空，直接返回 -1，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(-1));
+            return -1; // pending 为空，直接返回 -1，不再执行后面的步骤。
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("counts", ARRAY, counts).lane("pending", STACK, pending).show().step(RETURN_FUNCTION, "读取 pending[0] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(pending.getFirst()));
+        return pending.getFirst(); // 读取 pending[0] 作为这次调用的结果。
+    }

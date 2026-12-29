@@ -120,6 +120,14 @@ Copy-Item -LiteralPath 'algo-debugger\DEBUGGER.md' -Destination $app
 foreach($d in @('USER_GUIDE.md','KNOWN_ISSUES.md','THIRD_PARTY.md')) {
     if(Test-Path -LiteralPath $d){Copy-Item -LiteralPath $d -Destination $app}
 }
+# Keep the local guide usable with networking disabled. Include only the images it references.
+$guideImages=Join-Path $app 'docs\screenshots'
+[void][IO.Directory]::CreateDirectory($guideImages)
+foreach ($name in @('python-question.png','codetop-339.png','codetop-500.png')) {
+    $picture=if($SkipTests) {Join-Path $root "docs\screenshots\$name"} else {Join-Path $root "build\screens\$name"}
+    if (!(Test-Path -LiteralPath $picture -PathType Leaf)) { throw "Missing guide image: $name" }
+    Copy-Item -LiteralPath $picture -Destination $guideImages
+}
 Copy-Item -LiteralPath 'algo-desktop\src\main\resources\fonts\OFL.txt' -Destination "$app\JetBrainsMono-OFL.txt"
 Copy-Item -LiteralPath "$PSScriptRoot\portable.cmd" -Destination "$app\launch.cmd"
 if(Test-Path -LiteralPath "$root\licenses"){Copy-Item -LiteralPath "$root\licenses" -Destination $app -Recurse}

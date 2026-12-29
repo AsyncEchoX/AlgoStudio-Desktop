@@ -1,0 +1,62 @@
+name=三角形最小路径和 · 从顶向下滚动前缀和
+topics=动态规划
+scene=在一行更新到一半时暂停，指出哪些格子仍保留上一行的累计费用。
+format=用分号分隔各行，行内用空格分隔数字。输出从顶端到任意底边位置的最小路径和。
+pre=从顶端向下看，内部格子有两个来源，最左和最右只有一个来源。更新一行时要保留上一行的值。
+idea=从顶点开始求到每个格子的最小花费。自右向左更新滚动数组，最后在底行全部位置中选择最小值。
+proof=每个内部位置有两个父节点，边界只有一个。倒序更新保证两位父节点数据仍来自上一行。
+vars=dp 保存到达各列的最小路径和，i 与 j 定位新格子，best 最终在所有终点中取最小值。
+invariant=每个内部位置有两个父节点，边界只有一个。
+time=O(n²)。逐行更新路径最短和。
+space=O(n)。只保留一行状态，不改输入。
+boundary=1 至 12 行，每项绝对值不超过 10000，允许负数。第 i 行必须恰好有 i 个数，行号从 1 开始。
+mistakes=路径可以落在任意底边位置，最后需要取整行最小值。两条侧边不能引用不存在的父节点。
+pitch=我从顶点向下计算各个落点的最优费用。每一行倒着更新，才能在覆盖前读到上一行的两个来源，最后从所有底边落点选最小值。
+template=public int minimumTotal(int[][] triangle) {\n    int n = triangle.length;\n    int[] dp = new int[n];\n    dp[0] = triangle[0][0];\n    for (int i = 1; i < n; ++i) {\n        for (int j = i; j > -1; --j) {\n            if (j == i) {\n                dp[j] = dp[j - 1];\n            } else {\n                if (j > 0) {\n                    dp[j] = Math.min(dp[j], dp[j - 1]);\n                }\n            }\n            dp[j] += triangle[i][j];\n        }\n    }\n    int best = dp[0];\n    for (int value : dp) {\n        best = Math.min(best, value);\n    }\n    return best;\n}
+lc=120
+slug=triangle
+difficulty=2
+case=2;3 4;6 5 7;4 1 8 3 => 11
+case=-10 => -10
+case=1;2 3 => 3
+case=-1;2 3;1 -1 -3 => -1
+run=String rowText=in.line().strip(); String[] rowsIn=rowText.equals("[]")?new String[0]:rowText.split("[;；]",-1); in.check(rowsIn.length<=64,"行数不能超过 64。"); int[][] triangle=new int[rowsIn.length][]; for (int rIn=0;rIn<rowsIn.length;rIn++) {     StringTokenizer nextRow=new StringTokenizer(rowsIn[rIn]," ,，[]\t");     int widthIn=nextRow.countTokens();     in.check(widthIn>0 && widthIn<=64,"每行应有 1 至 64 个整数。");     triangle[rIn]=new int[widthIn];     for (int cIn=0;cIn<widthIn;cIn++) triangle[rIn][cIn]=Integer.parseInt(nextRow.nextToken()); } in.check(1 <= triangle.length && triangle.length <= 12, "三角形需要 1 至 12 行。"); for (int r = 0; r < triangle.length; ++r) {     in.check(triangle[r].length == r + 1, "第 i 行必须有 i 项。");     for (int valueIn : triangle[r]) {         in.check(-10000 <= valueIn && valueIn <= 10000, "数字绝对值不能超过 10000。");     } } return s.minimumTotal(triangle);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minimumTotal(int[][] triangle) { // 从顶向下滚动前缀和。从顶点开始求到每个格子的最小花费。自右向左更新滚动数组，最后在底行全部位置中选择最小值。
+        //< __view.begin("").grid("triangle", triangle).show().quiz("开始时 triangle 有多少行？", triangle.length, "先从输入确认 triangle 的范围，首个下标为 0。").step(START, "从顶向下滚动前缀和。从顶点开始求到每个格子的最小花费。自右向左更新滚动数组，最后在底行全部位置中选择最小值。");
+        int n = triangle.length; // 用 n 记录 triangle 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").grid("triangle", triangle).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 triangle 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 triangle 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] dp = new int[n]; // 为 dp 分配 n 个位置，初值均为 0。
+        //> __view.begin("dp").grid("triangle", triangle).scalar("n", n).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "为 dp 分配 n 个位置，初值均为 0。");
+        dp[0] = triangle[0][0]; // 读取 triangle[0][0]，把这个位置的值保存到 dp[0]。
+        //> __view.begin("dp").grid("triangle", triangle, 0, 0).scalar("n", n).lane("dp", DP, dp, "0", 0).show().quiz("这一步 dp[0] 会变成多少？", dp[0], "读取 triangle[0][0]，把这个位置的值保存到 dp[0]。").step(UPDATE_DP, "读取 triangle[0][0]，把这个位置的值保存到 dp[0]。" + "  " + "dp[0] = " + TraceBuilder.print(dp[0]));
+        for (int i = 1; i < n; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, n)。
+        //> __view.begin("").grid("triangle", triangle).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = i; j > -1; --j) { // 从 i 开始倒序遍历，j 每轮减 1，直到处理完下标 0。
+            //> __view.begin("").grid("triangle", triangle).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).show().step(READ, "从 i 开始倒序遍历，j 每轮减 1，直到处理完下标 0。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").grid("triangle", triangle).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", j == i, "若 j 等于 i，则令 dp[j] = dp[j-1]。").step(COMPARE, "若 j 等于 i，则令 dp[j] = dp[j-1]。" + "  " + "条件 = " + TraceBuilder.print(j == i));
+                if (j == i) { // 若 j 等于 i，则令 dp[j] = dp[j-1]。
+                    dp[j] = dp[j - 1]; // 将前一状态 dp[j-1] 的结果传递到 dp[j]。
+                    //> __view.begin("dp").grid("triangle", triangle).scalar("n", n).lane("dp", DP, dp, "j", j, "j - 1", j - 1).scalar("i", i).scalar("j", j).show().quiz("这一步 dp[j] 会变成多少？", dp[j], "将前一状态 dp[j-1] 的结果传递到 dp[j]。").step(UPDATE_DP, "将前一状态 dp[j-1] 的结果传递到 dp[j]。" + "  " + "dp[j] = " + TraceBuilder.print(dp[j]));
+                } else { // 条件不成立，处理另一种情况。
+                    //< __view.begin("").grid("triangle", triangle).scalar("n", n).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", j > 0, "判断 j > 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 j > 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(j > 0));
+                    if (j > 0) { // 判断 j > 0 是否成立，决定是否进入这个分支。
+                        dp[j] = Math.min(dp[j], dp[j - 1]); // 用候选转移 dp[j-1] 更新 dp[j]，只有更小时才改写。
+                        //> __view.begin("dp").grid("triangle", triangle).scalar("n", n).lane("dp", DP, dp, "j", j, "j - 1", j - 1).scalar("i", i).scalar("j", j).show().quiz("这一步 dp[j] 会变成多少？", dp[j], "用候选转移 dp[j-1] 更新 dp[j]，只有更小时才改写。").step(UPDATE_DP, "用候选转移 dp[j-1] 更新 dp[j]，只有更小时才改写。" + "  " + "dp[j] = " + TraceBuilder.print(dp[j]));
+                    }
+                }
+                dp[j] += triangle[i][j]; // 把来自 triangle[i][j] 的贡献累加到状态 dp[j]。
+                //> __view.begin("dp").grid("triangle", triangle, i, j).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("i", i).scalar("j", j).show().quiz("这一步 dp[j] 会变成多少？", dp[j], "把来自 triangle[i][j] 的贡献累加到状态 dp[j]。").step(UPDATE_DP, "把来自 triangle[i][j] 的贡献累加到状态 dp[j]。" + "  " + "dp[j] = " + TraceBuilder.print(dp[j]));
+            }
+        }
+        int best = dp[0]; // 读取 dp[0]，把这个位置的值保存到 best。
+        //> __view.begin("best").grid("triangle", triangle).scalar("n", n).lane("dp", DP, dp, "0", 0).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "读取 dp[0]，把这个位置的值保存到 best。").step(UPDATE_VARIABLE, "读取 dp[0]，把这个位置的值保存到 best。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int value : dp) { // 依次读取 dp 中的元素，当前元素记为 value。
+        //> __view.begin("").grid("triangle", triangle).scalar("n", n).lane("dp", DP, dp).scalar("best", best).scalar("value", value).show().step(READ, "依次读取 dp 中的元素，当前元素记为 value。" + "  " + "value = " + TraceBuilder.print(value));
+            best = Math.min(best, value); // 比较候选值 value 和之前的 best，只保留更小的值。
+            //> __view.begin("best").grid("triangle", triangle).scalar("n", n).lane("dp", DP, dp).scalar("best", best).scalar("value", value).show().quiz("这一步 best 的值是多少？", best, "比较候选值 value 和之前的 best，只保留更小的值。").step(UPDATE_VARIABLE, "比较候选值 value 和之前的 best，只保留更小的值。" + "  " + "best = " + TraceBuilder.print(best));
+        }
+        //< __view.begin("").grid("triangle", triangle).scalar("n", n).lane("dp", DP, dp).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

@@ -51,6 +51,15 @@ final class QuestionPane {
             HBox.setHgrow(name,Priority.ALWAYS);
             v.getChildren().add(row(6,read,name));
         });
+        if (!practice) q.companionSql().ifPresent(sql->{
+            var duplicate=id(btn("复制 SQL",()->copy.accept(sql),"soft","small"),"copy-sql");
+            var panel=id(new TitledPane("SQL 参考解法",new VBox(7,
+                para("与当前动画的思路对应。可复制到数据库中运行。","muted","small"),
+                id(para(sql,"snippet"),"reference-sql"),duplicate)),"reference-sql-panel");
+            panel.setExpanded(false);
+            panel.setAnimated(false);
+            v.getChildren().add(panel);
+        });
         if(practice){
             var hint=new TitledPane("需要提示时展开",para(l.invariant(),"prose"));
             hint.setExpanded(false);hint.setAnimated(false);

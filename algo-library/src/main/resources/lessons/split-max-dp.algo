@@ -1,0 +1,63 @@
+name=分割数组的最大值 · 枚举最后一段起点
+topics=基础算法
+scene=固定最后一个分段的右端，移动最后一刀，比较前面最难的一段和末段谁决定了代价。
+format=第一行输入非负数组，第二行输入段数 k。输出最小的最大段和。
+pre=固定最后一段的起点后，前面各段的最优上限与最后一段的和取较大值，就是这一切法的代价。
+idea=先计算前缀和。对每个前缀和段数，枚举最后一刀，把前面部分的最优最大段和与最后一段的和取较大，再选最小候选。
+proof=任意合法划分都有唯一最后一刀。固定这刀后，前段代价越小越好，用其最优值替代不会让整体代价升高。
+vars=part 表示分段数，end 是前缀终点，pos 枚举最后一段的分界，cost 合并前段最优值与末段和。
+invariant=任意合法划分都有唯一最后一刀。
+time=O(kn²)。每种段数和右端点都尝试切分位置。
+space=O(kn)。前缀和与分段状态表。
+boundary=1 到 20 个元素，每项在 0 至 10⁶。1 ≤ k ≤ n。非负约束保证贪心判断成立。
+mistakes=最后一段和前面各段都必须非空。不可达状态要记为足够大的值，不能默认为零。
+pitch=我按最后一刀划分问题。前面已经求出最优最大段和，末段可以用前缀和直接计算，先比较两者的较大值，再对切点取最小。
+template=public int splitArray(int[] nums, int k) {\n    int n = nums.length;\n    int[] prefix = new int[n + 1];\n    for (int i = 0; i < n; ++i) {\n        prefix[i + 1] = prefix[i] + nums[i];\n    }\n    int[][] dp = new int[k + 1][n + 1];\n    for (int i = 0; i < k + 1; ++i) {\n        Arrays.fill(dp[i], prefix[n] + 1);\n    }\n    dp[0][0] = 0;\n    for (int part = 1; part < k + 1; ++part) {\n        for (int end = part; end < n + 1; ++end) {\n            for (int pos = part - 1; pos < end; ++pos) {\n                int cost = Math.max(dp[part - 1][pos], prefix[end] - prefix[pos]);\n                dp[part][end] = Math.min(dp[part][end], cost);\n            }\n        }\n    }\n    return dp[k][n];\n}
+lc=410
+slug=split-array-largest-sum
+difficulty=3
+case=7 2 5 10 8|2 => 18
+case=1 2 3 4 5|2 => 9
+case=1 4 4|3 => 4
+case=0 0 0|2 => 0
+case=5|1 => 5
+case=2 3 4|1 => 9
+run=int[] nums = in.ints(); int k = in.num(); in.check(1 <= nums.length && nums.length <= 20, "nums 长度应在 1 到 20 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 1000000, "nums 每个值应在 0 至 1000000 之间。"); } in.check(1 <= k && k <= nums.length, "段数要在 1 到数组长度之间。"); return s.splitArray(nums, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int splitArray(int[] nums, int k) { // 枚举最后一段起点。先计算前缀和。对每个前缀和段数，枚举最后一刀，把前面部分的最优最大段和与最后一段的和取较大，再选最小候选。
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "枚举最后一段起点。先计算前缀和。对每个前缀和段数，枚举最后一刀，把前面部分的最优最大段和与最后一段的和取较大，再选最小候选。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] prefix = new int[n + 1]; // 为 prefix 分配 n+1 个位置，初值均为 0。
+        //> __view.begin("prefix").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).show().step(UPDATE_VARIABLE, "为 prefix 分配 n+1 个位置，初值均为 0。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            prefix[i + 1] = prefix[i] + nums[i]; // 计算 prefix[i]+nums[i]，将结果写回 prefix[i+1]。
+            //> __view.begin("prefix").lane("nums", ARRAY, nums, "i", i, "k", k).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix, "i + 1", i + 1, "i", i).scalar("i", i).show().quiz("这一步 prefix[i + 1] 会变成多少？", prefix[i + 1], "计算 prefix[i]+nums[i]，将结果写回 prefix[i+1]。").step(WRITE, "计算 prefix[i]+nums[i]，将结果写回 prefix[i+1]。" + "  " + "prefix[i + 1] = " + TraceBuilder.print(prefix[i + 1]));
+        }
+        int[][] dp = new int[k + 1][n + 1]; // 为 dp 建立 k+1 个位置，每个位置单独初始化。
+        //> __view.begin("dp").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).grid("dp", dp).show().step(UPDATE_VARIABLE, "为 dp 建立 k+1 个位置，每个位置单独初始化。");
+        for (int i = 0; i < k + 1; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, k+1)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).grid("dp", dp).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, k+1)。" + "  " + "i = " + TraceBuilder.print(i));
+            Arrays.fill(dp[i], prefix[n] + 1); // 统一设置 dp 的起始值。
+            //> __view.begin("dp").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix, "n", n).grid("dp", dp).scalar("i", i).show().step(WRITE, "统一设置 dp 的起始值。");
+        }
+        dp[0][0] = 0; // 把状态 dp[0][0] 的值设为 0，作为后续转移的依据。
+        //> __view.begin("dp").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).grid("dp", dp, 0, 0).show().quiz("这一步 dp[0][0] 会变成多少？", dp[0][0], "把状态 dp[0][0] 的值设为 0，作为后续转移的依据。").step(UPDATE_DP, "把状态 dp[0][0] 的值设为 0，作为后续转移的依据。" + "  " + "dp[0][0] = " + TraceBuilder.print(dp[0][0]));
+        for (int part = 1; part < k + 1; ++part) { // part 从 1 开始逐一递增，取值范围是 [1, k+1)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).grid("dp", dp).scalar("part", part).show().step(READ, "part 从 1 开始逐一递增，取值范围是 [1, k+1)。" + "  " + "part = " + TraceBuilder.print(part));
+            for (int end = part; end < n + 1; ++end) { // end 从 part 开始逐一递增，取值范围是 [part, n+1)。
+            //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "end", end).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).grid("dp", dp).scalar("part", part).scalar("end", end).show().step(READ, "end 从 part 开始逐一递增，取值范围是 [part, n+1)。" + "  " + "end = " + TraceBuilder.print(end));
+                for (int pos = part - 1; pos < end; ++pos) { // pos 从 part-1 开始逐一递增，取值范围是 [part-1, end)。
+                //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "end", end, "pos", pos).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).grid("dp", dp).scalar("part", part).scalar("end", end).scalar("pos", pos).show().step(READ, "pos 从 part-1 开始逐一递增，取值范围是 [part-1, end)。" + "  " + "pos = " + TraceBuilder.print(pos));
+                    int cost = Math.max(dp[part - 1][pos], prefix[end] - prefix[pos]); // 从 dp[part-1][pos] 和 prefix[end]-prefix[pos] 中选较大值，写入 cost。
+                    //> __view.begin("cost").lane("nums", ARRAY, nums, "k", k, "end", end, "pos", pos).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix, "end", end, "pos", pos).grid("dp", dp, part - 1, pos).scalar("part", part).scalar("end", end).scalar("pos", pos).scalar("cost", cost).show().quiz("这一步 cost 的值是多少？", cost, "从 dp[part-1][pos] 和 prefix[end]-prefix[pos] 中选较大值，写入 cost。").step(UPDATE_VARIABLE, "从 dp[part-1][pos] 和 prefix[end]-prefix[pos] 中选较大值，写入 cost。" + "  " + "cost = " + TraceBuilder.print(cost));
+                    dp[part][end] = Math.min(dp[part][end], cost); // 用候选转移 cost 更新 dp[part][end]，只有更小时才改写。
+                    //> __view.begin("dp").lane("nums", ARRAY, nums, "k", k, "end", end, "pos", pos).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).grid("dp", dp, part, end, part, end).scalar("part", part).scalar("end", end).scalar("pos", pos).scalar("cost", cost).show().quiz("这一步 dp[part][end] 会变成多少？", dp[part][end], "用候选转移 cost 更新 dp[part][end]，只有更小时才改写。").step(UPDATE_DP, "用候选转移 cost 更新 dp[part][end]，只有更小时才改写。" + "  " + "dp[part][end] = " + TraceBuilder.print(dp[part][end]));
+                }
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("n", n).lane("prefix", ARRAY, prefix).grid("dp", dp, k, n).show().step(RETURN_FUNCTION, "从状态表中读取 dp[k][n]，这就是要求的子问题答案。" + "  " + "返回值 = " + TraceBuilder.print(dp[k][n]));
+        return dp[k][n]; // 从状态表中读取 dp[k][n]，这就是要求的子问题答案。
+    }

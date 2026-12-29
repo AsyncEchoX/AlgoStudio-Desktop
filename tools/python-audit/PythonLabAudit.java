@@ -74,7 +74,7 @@ public final class PythonLabAudit {
             Path output = dir.resolve("sample.out");
             Path lines = dir.resolve("lines.txt");
             require(Files.size(output) <= JvmRun.MAX_OUTPUT && Files.readString(output).equals(expected), "PROBE_OUTPUT");
-            require(Files.size(lines) > 0 && Files.size(lines) <= 2048000, "PROBE_LENGTH");
+            require(Files.size(lines) > 0 && Files.size(lines) <= 8L * 1024 * 1024, "PROBE_LENGTH");
             return Arrays.stream(Files.readString(lines).split(" ")).mapToInt(Integer::parseInt).toArray();
         } finally {
             ChildProcesses.erase(dir);

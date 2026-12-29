@@ -1,0 +1,75 @@
+name=UTF-8 编码验证 · 数前导一并整组核对
+topics=技巧
+scene=在首字节上圈出连续的高位 1，计算这一组还需几个字节，再核对它们的开头两位。
+format=一行输入十进制字节值，空序列写 []。检查组的前缀和长度是否正确，返回布尔值。
+pre=先看首字节开头连续的 1 有几个，再把整组剩下的字节逐个核对。题目只要求检查字节结构。
+idea=读到一组的开头时，从最高位开始计算连续的一的数量。没有前导一时跳过一个字节，有二至四个时先检查剩余长度，随后逐个核对组内其余字节的前两位。
+proof=合法的多字节首部恰好由与组长相同数量的一再接一个零组成。检查完相应数量的后续字节，下一位置就只能是新组开头。
+vars=i 标出每组首字节，mask 自高位检查连续的一，ones 为整组长度提供依据，j 准备核对后续各字节。
+invariant=合法的多字节首部恰好由与组长相同数量的一再接一个零组成。
+time=O(n)。每个首字节最多验八位，后续字节逐个核对。
+space=O(1)。只保存组起点、掩码和组长。
+boundary=输入至多 64 项，每项在 0 到 255 之间。按本题要求只验证字节结构，不检查过长编码、代理项或 Unicode 码点范围。
+mistakes=一个前导一表示后续字节，不能作为首部。高位全是一时要判为无效，不能无限移位或读出数组。
+pitch=我先根据连续前导一的个数判断组长，再整体确认剩余空间和各跟随字节。这里按题目的字节结构规则判断。
+template=public boolean validUtf8(int[] bytesIn) {\n    int i = 0;\n    while (i < bytesIn.length) {\n        int mask = 128;\n        int ones = 0;\n        while (mask > 0 && (bytesIn[i] & mask) != 0) {\n            ones += 1;\n            mask = mask >> 1;\n        }\n        if (ones == 0) {\n            i += 1;\n            continue;\n        }\n        if (ones == 1 || ones > 4 || i + ones > bytesIn.length) {\n            return false;\n        }\n        for (int j = i + 1; j < i + ones; ++j) {\n            if ((bytesIn[j] & 192) != 128) {\n                return false;\n            }\n        }\n        i += ones;\n    }\n    return true;\n}
+lc=393
+slug=utf-8-validation
+difficulty=2
+case=197 130 1 => true
+case=235 140 4 => false
+case=0 => true
+case=255 => false
+case=128 => false
+case=240 162 138 147 => true
+case=226 130 => false
+case=248 128 128 128 128 => false
+case=192 128 => true
+case=[] => true
+case=127 194 128 224 160 128 => true
+run=int[] bytesIn = in.ints(); in.check(0 <= bytesIn.length && bytesIn.length <= 64, "bytesIn 长度应在 0 到 64 之间。"); for (int item : bytesIn) {     in.check(0 <= item && item <= 255, "bytesIn 每个值应在 0 至 255 之间。"); } return s.validUtf8(bytesIn);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean validUtf8(int[] bytesIn) { // 数前导一并整组核对。读到一组的开头时，从最高位开始计算连续的一的数量。没有前导一时跳过一个字节，有二至四个时先检查剩余长度，随后逐个核对组内其余字节的前两位。
+        //< __view.begin("").lane("bytesIn", ARRAY, bytesIn).show().quiz("开始时 bytesIn 的长度是多少？", bytesIn.length, "先从输入确认 bytesIn 的范围，首个下标为 0。").step(START, "数前导一并整组核对。读到一组的开头时，从最高位开始计算连续的一的数量。没有前导一时跳过一个字节，有二至四个时先检查剩余长度，随后逐个核对组内其余字节的前两位。");
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").lane("bytesIn", ARRAY, bytesIn, "i", i).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        while (i < bytesIn.length) { // 只要 i < bytesIn 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("bytesIn", ARRAY, bytesIn, "i", i).scalar("i", i).show().step(ENTER_LOOP, "只要 i < bytesIn 的长度，就继续循环。每轮开始前重新判断。");
+            int mask = 128; // 令 mask 取值 128。
+            //> __view.begin("mask").lane("bytesIn", ARRAY, bytesIn, "i", i).scalar("i", i).scalar("mask", mask).show().step(UPDATE_VARIABLE, "令 mask 取值 128。" + "  " + "mask = " + TraceBuilder.print(mask));
+            int ones = 0; // 令 ones 取值 0。
+            //> __view.begin("ones").lane("bytesIn", ARRAY, bytesIn, "i", i).scalar("i", i).scalar("mask", mask).scalar("ones", ones).show().step(UPDATE_VARIABLE, "令 ones 取值 0。" + "  " + "ones = " + TraceBuilder.print(ones));
+            while (mask > 0 && (bytesIn[i] & mask) != 0) { // 只要 mask > 0 且 bytesIn[i] & mask 不等于 0，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("bytesIn", ARRAY, bytesIn, "i", i).scalar("i", i).scalar("mask", mask).scalar("ones", ones).show().step(ENTER_LOOP, "只要 mask > 0 且 bytesIn[i] & mask 不等于 0，就继续循环。每轮开始前重新判断。");
+                ones += 1; // 将 ones 增加 1。
+                //> __view.begin("ones").lane("bytesIn", ARRAY, bytesIn, "i", i).scalar("i", i).scalar("mask", mask).scalar("ones", ones).show().quiz("这一步 ones 的值是多少？", ones, "将 ones 增加 1。").step(UPDATE_VARIABLE, "将 ones 增加 1。" + "  " + "ones = " + TraceBuilder.print(ones));
+                mask = mask >> 1; // 用 mask 右移 1 计算新的 mask。
+                //> __view.begin("mask").lane("bytesIn", ARRAY, bytesIn, "i", i).scalar("i", i).scalar("mask", mask).scalar("ones", ones).show().quiz("这一步 mask 的值是多少？", mask, "用 mask 右移 1 计算新的 mask。").step(UPDATE_VARIABLE, "用 mask 右移 1 计算新的 mask。" + "  " + "mask = " + TraceBuilder.print(mask));
+            }
+            //< __view.begin("").lane("bytesIn", ARRAY, bytesIn, "i", i).scalar("i", i).scalar("mask", mask).scalar("ones", ones).show().quiz("当前条件成立吗？（是/否）", ones == 0, "若 ones 等于 0，则把 1 加到 i。").step(COMPARE, "若 ones 等于 0，则把 1 加到 i。" + "  " + "条件 = " + TraceBuilder.print(ones == 0));
+            if (ones == 0) { // 若 ones 等于 0，则把 1 加到 i。
+                i += 1; // 将 i 向后移动一位，检查下一个位置。
+                //> __view.begin("i").lane("bytesIn", ARRAY, bytesIn, "i", i).scalar("i", i).scalar("mask", mask).scalar("ones", ones).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                //< __view.begin("").lane("bytesIn", ARRAY, bytesIn, "i", i).scalar("i", i).scalar("mask", mask).scalar("ones", ones).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").lane("bytesIn", ARRAY, bytesIn, "i", i).scalar("i", i).scalar("mask", mask).scalar("ones", ones).show().quiz("当前条件成立吗？（是/否）", ones == 1 || ones > 4 || i + ones > bytesIn.length, "若 ones 等于 1 或 ones > 4 或 i+ones > bytesIn 的长度，则返回假。").step(COMPARE, "若 ones 等于 1 或 ones > 4 或 i+ones > bytesIn 的长度，则返回假。" + "  " + "条件 = " + TraceBuilder.print(ones == 1 || ones > 4 || i + ones > bytesIn.length));
+            if (ones == 1 || ones > 4 || i + ones > bytesIn.length) { // 若 ones 等于 1 或 ones > 4 或 i+ones > bytesIn 的长度，则返回假。
+                //< __view.begin("").lane("bytesIn", ARRAY, bytesIn, "i", i).scalar("i", i).scalar("mask", mask).scalar("ones", ones).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                return false; // 本次调用的结果是假，将它交给调用方。
+            }
+            for (int j = i + 1; j < i + ones; ++j) { // j 从 i+1 开始逐一递增，取值范围是 [i+1, i+ones)。
+            //> __view.begin("").lane("bytesIn", ARRAY, bytesIn, "i", i, "j", j).scalar("i", i).scalar("mask", mask).scalar("ones", ones).scalar("j", j).show().step(READ, "j 从 i+1 开始逐一递增，取值范围是 [i+1, i+ones)。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").lane("bytesIn", ARRAY, bytesIn, "j", j, "i", i).scalar("i", i).scalar("mask", mask).scalar("ones", ones).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", (bytesIn[j] & 192) != 128, "若 bytesIn[j] & 192 不等于 128，则返回假。").step(COMPARE, "若 bytesIn[j] & 192 不等于 128，则返回假。" + "  " + "条件 = " + TraceBuilder.print((bytesIn[j] & 192) != 128));
+                if ((bytesIn[j] & 192) != 128) { // 若 bytesIn[j] & 192 不等于 128，则返回假。
+                    //< __view.begin("").lane("bytesIn", ARRAY, bytesIn, "i", i, "j", j).scalar("i", i).scalar("mask", mask).scalar("ones", ones).scalar("j", j).show().step(RETURN_FUNCTION, "bytesIn[j] & 192 不等于 128，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                    return false; // bytesIn[j] & 192 不等于 128，直接返回假，不再执行后面的步骤。
+                }
+            }
+            i += ones; // 把 ones 加到 i 上。
+            //> __view.begin("i").lane("bytesIn", ARRAY, bytesIn, "i", i).scalar("i", i).scalar("mask", mask).scalar("ones", ones).show().step(MOVE_POINTER, "把 ones 加到 i 上。" + "  " + "i = " + TraceBuilder.print(i));
+        }
+        //< __view.begin("").lane("bytesIn", ARRAY, bytesIn, "i", i).scalar("i", i).show().step(RETURN_FUNCTION, "本次调用的结果是真，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(true));
+        return true; // 本次调用的结果是真，将它交给调用方。
+    }

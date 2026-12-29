@@ -1,0 +1,79 @@
+name=第N个数字 · 二分覆盖该位的整数
+topics=数学
+scene=找到累计长度第一次不小于目标的整数，检查多出来的长度怎样指向目标数位。
+format=输入一行正整数 n，输出这一位上的单个数字，范围为 0 到 9。
+pre=把从 1 写到某个整数时使用的总位数作为判断条件。这个总数递增，能定位第一个覆盖目标位的整数。
+idea=二分查找最小的正整数 x，使从 1 写到 x 的累计长度至少为 n。根据总长度比 n 多出的位数，从右侧截取目标数字。
+proof=每多写一个正整数，累计长度都严格增加。第一个达到阈值的整数一定包含所求位置，末尾超出的位数就是要删除的位数。
+vars=left 和 right 限定整数所在范围，total 累计到 mid 为止的位数，place 用来定位目标数字。
+invariant=每多写一个正整数，累计长度都严格增加。
+time=O(log² n)。每次二分都按位数统计长度。
+space=O(1)。只需要几个宽整数。
+boundary=位置 n 在 1 与 2147483647 之间，包括两端。计算整个位数段的容量时使用 64 位整数。
+mistakes=不能只看当前整数位数乘 x，较小的数字位数不足。按每一位的首次出现位置累加可避免重复计算。
+pitch=从 1 连续写到某个整数的总长度严格递增。我可以二分找到包含目标的最小整数，再按超出的字符数从右边数回去。
+template=public int findNthDigit(int n) {\n    int left = 1;\n    int right = n;\n    while (left < right) {\n        int mid = left + (right - left) / 2;\n        long total = digitsThrough(mid);\n        if (total < n) {\n            left = mid + 1;\n        } else {\n            right = mid;\n        }\n    }\n    long total = digitsThrough(left);\n    while (total > n) {\n        left /= 10;\n        total -= 1;\n    }\n    return left % 10;\n}\n\nprivate long digitsThrough(int value) {\n    long place = 1L;\n    long total = 0L;\n    while (place <= value) {\n        total += value - place + 1;\n        place *= 10;\n    }\n    return total;\n}
+lc=400
+slug=nth-digit
+difficulty=2
+case=11 => 0
+case=3 => 3
+case=9 => 9
+case=10 => 1
+case=189 => 9
+case=190 => 1
+case=191 => 0
+case=2147483647 => 2
+run=int n = in.num(); in.check(n > 0, "位置必须从 1 开始。"); return s.findNthDigit(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findNthDigit(int n) { // 二分覆盖该位的整数。二分查找最小的正整数 x，使从 1 写到 x 的累计长度至少为 n。根据总长度比 n 多出的位数，从右侧截取目标数字。
+        //< __view.begin("").scalar("n", n).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "二分覆盖该位的整数。二分查找最小的正整数 x，使从 1 写到 x 的累计长度至少为 n。根据总长度比 n 多出的位数，从右侧截取目标数字。");
+        int left = 1; // 令 left 取值 1。
+        //> __view.begin("left").scalar("n", n).scalar("left", left).show().step(MOVE_POINTER, "令 left 取值 1。" + "  " + "left = " + TraceBuilder.print(left));
+        int right = n; // 将 n 存入 right。
+        //> __view.begin("right").scalar("n", n).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "将 n 存入 right。" + "  " + "right = " + TraceBuilder.print(right));
+        while (left < right) { // 只要 left < right，就计算新的中点，进一步缩小查找范围。
+        //> __view.begin("").scalar("n", n).scalar("left", left).scalar("right", right).show().step(ENTER_LOOP, "只要 left < right，就计算新的中点，进一步缩小查找范围。");
+            int mid = left + (right - left) / 2; // 左端点加上两端差值的一半，向下取整得到中点 mid。
+            //> __view.begin("mid").scalar("n", n).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "左端点加上两端差值的一半，向下取整得到中点 mid。").step(UPDATE_VARIABLE, "左端点加上两端差值的一半，向下取整得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+            long total = digitsThrough(mid); // 调用 digitsThrough，把本次返回值存到 total，供后面的步骤使用。
+            //> __view.begin("total").scalar("n", n).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("total", total).show().step(UPDATE_VARIABLE, "调用 digitsThrough，把本次返回值存到 total，供后面的步骤使用。" + "  " + "total = " + TraceBuilder.print(total));
+            //< __view.begin("").scalar("n", n).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", total < n, "若 total < n，则排除中点及其左侧。").step(COMPARE, "若 total < n，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(total < n));
+            if (total < n) { // 若 total < n，则排除中点及其左侧。
+                left = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                //> __view.begin("left").scalar("n", n).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("total", total).show().step(MOVE_POINTER, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "left = " + TraceBuilder.print(left));
+            } else { // 条件不成立，处理另一种情况。
+                right = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                //> __view.begin("right").scalar("n", n).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("total", total).show().step(MOVE_POINTER, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "right = " + TraceBuilder.print(right));
+            }
+        }
+        long total = digitsThrough(left); // 调用 digitsThrough，把本次返回值存到 total，供后面的步骤使用。
+        //> __view.begin("total").scalar("n", n).scalar("left", left).scalar("right", right).scalar("total", total).show().step(UPDATE_VARIABLE, "调用 digitsThrough，把本次返回值存到 total，供后面的步骤使用。" + "  " + "total = " + TraceBuilder.print(total));
+        while (total > n) { // 只要 total > n，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("n", n).scalar("left", left).scalar("right", right).scalar("total", total).show().step(ENTER_LOOP, "只要 total > n，就继续循环。每轮开始前重新判断。");
+            left /= 10; // 用 left 除以 10 的整数商替换原值。
+            //> __view.begin("left").scalar("n", n).scalar("left", left).scalar("right", right).scalar("total", total).show().step(MOVE_POINTER, "用 left 除以 10 的整数商替换原值。" + "  " + "left = " + TraceBuilder.print(left));
+            total -= 1; // 将 total 减少 1。
+            //> __view.begin("total").scalar("n", n).scalar("left", left).scalar("right", right).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "将 total 减少 1。").step(UPDATE_VARIABLE, "将 total 减少 1。" + "  " + "total = " + TraceBuilder.print(total));
+        }
+        //< __view.begin("").scalar("n", n).scalar("left", left).scalar("right", right).scalar("total", total).show().step(RETURN_FUNCTION, "计算 left mod 10，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(left % 10));
+        return left % 10; // 计算 left mod 10，将合并后的值返回给调用方。
+    }
+
+    private long digitsThrough(int value) { // 调用 digitsThrough，这一层使用独立的参数 value。
+        //< t.enter("digitsThrough", String.valueOf(value)); __view.begin("").scalar("value", value).show().step(ENTER_FUNCTION, "处理 digitsThrough 对应的子问题。");
+        long place = 1L; // 令 place 取值 1。
+        //> __view.begin("place").scalar("value", value).scalar("place", place).show().step(UPDATE_VARIABLE, "令 place 取值 1。" + "  " + "place = " + TraceBuilder.print(place));
+        long total = 0L; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").scalar("value", value).scalar("place", place).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        while (place <= value) { // 只要 place ≤ value，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("value", value).scalar("place", place).scalar("total", total).show().step(ENTER_LOOP, "只要 place ≤ value，就继续循环。每轮开始前重新判断。");
+            total += value - place + 1; // 大于等于 place 的数都贡献这一位。
+            //> __view.begin("total").scalar("value", value).scalar("place", place).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "大于等于 place 的数都贡献这一位。").step(UPDATE_VARIABLE, "大于等于 place 的数都贡献这一位。" + "  " + "total = " + TraceBuilder.print(total));
+            place *= 10; // 将 place 乘以 10，保存新的乘积。
+            //> __view.begin("place").scalar("value", value).scalar("place", place).scalar("total", total).show().quiz("这一步 place 的值是多少？", place, "将 place 乘以 10，保存新的乘积。").step(UPDATE_VARIABLE, "将 place 乘以 10，保存新的乘积。" + "  " + "place = " + TraceBuilder.print(place));
+        }
+        //< __view.begin("").scalar("value", value).scalar("place", place).scalar("total", total).show().leave(total).step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

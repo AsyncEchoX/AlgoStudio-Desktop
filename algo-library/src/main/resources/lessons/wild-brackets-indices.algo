@@ -1,0 +1,79 @@
+name=有效的括号字符串 · 双栈保存括号和星号位置
+topics=贪心
+scene=分别把星号放在一个多余左括号的前方和后方，比较最终配对结果。
+format=输入一行由 (、) 和 * 组成的字符串。空串用 "" 表示，输出是否存在合法解释。
+pre=一个星号要充当右括号，位置必须晚于待匹配的左括号。因此栈里需要保存原下标。
+idea=遇到右括号优先使用真实左括号，否则再使用之前的星号。扫描结束后，让剩余左括号与其右边的星号配对。
+proof=真实左括号只能向右等待配对，星号还有其他用途。优先用左括号不会减少后续的选择。最后从右往左配对能验证位置限制。
+vars=openings 和 stars 分别保留未使用的左括号与星号下标，i 用来判定配对的先后顺序。
+invariant=真实左括号只能向右等待配对，星号还有其他用途。
+time=O(n)。每个下标至多入栈出栈一次。
+space=O(n)。两组下标。
+boundary=长度为 0 至 64。星号之间相互独立。任何前缀都不能出现右括号多于左括号的情况。
+mistakes=剩余星号数量足够也不一定可行。星号如果位于左括号之前，不能充当它需要的右括号。
+pitch=我用下标保存真实左括号和星号。先优先消耗真实左括号，把灵活的星号留到最后，再检查它们是否位于待配对左括号的右侧。
+template=public boolean checkValidString(String text) {\n    List<Integer> openings = new ArrayList<>();\n    List<Integer> stars = new ArrayList<>();\n    for (int i = 0; i < text.length(); ++i) {\n        if (text.charAt(i) == '(') {\n            openings.add(i);\n            continue;\n        }\n        if (text.charAt(i) == '*') {\n            stars.add(i);\n            continue;\n        }\n        if (openings.size() > 0) {\n            openings.removeLast();\n        } else {\n            if (stars.size() == 0) {\n                return false;\n            }\n            stars.removeLast();\n        }\n    }\n    while (openings.size() > 0) {\n        if (stars.size() == 0 || openings.getLast() > stars.getLast()) {\n            return false;\n        }\n        stars.removeLast();\n        openings.removeLast();\n    }\n    return true;\n}
+lc=678
+slug=valid-parenthesis-string
+difficulty=2
+case=(*)) => true
+case=(*) => true
+case=)* => false
+case=**( => false
+case="" => true
+case=((*) => true
+case=(((*) => false
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 64, "text 长度应在 0 到 64 之间。"); for (char symbol : text.toCharArray()) {     in.check("()*".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.checkValidString(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean checkValidString(String text) { // 双栈保存括号和星号位置。遇到右括号优先使用真实左括号，否则再使用之前的星号。扫描结束后，让剩余左括号与其右边的星号配对。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "双栈保存括号和星号位置。遇到右括号优先使用真实左括号，否则再使用之前的星号。扫描结束后，让剩余左括号与其右边的星号配对。");
+        List<Integer> openings = new ArrayList<>(); // 建立空的 openings，按加入顺序保存元素。
+        //> __view.begin("openings").lane("text", STRING, text).lane("openings", STACK, openings).show().step(UPDATE_VARIABLE, "建立空的 openings，按加入顺序保存元素。");
+        List<Integer> stars = new ArrayList<>(); // 建立空的 stars，按加入顺序保存元素。
+        //> __view.begin("stars").lane("text", STRING, text).lane("openings", STACK, openings).lane("stars", ARRAY, stars).show().step(UPDATE_VARIABLE, "建立空的 stars，按加入顺序保存元素。");
+        for (int i = 0; i < text.length(); ++i) { // 让 i 从 0 开始，按顺序访问 text 的每个位置。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("openings", STACK, openings).lane("stars", ARRAY, stars).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 text 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("text", STRING, text, "i", i).lane("openings", STACK, openings).lane("stars", ARRAY, stars).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", text.charAt(i) == '(', "若 text[i] 等于 “(”，则把 i 加入 openings。").step(COMPARE, "若 text[i] 等于 “(”，则把 i 加入 openings。" + "  " + "条件 = " + TraceBuilder.print(text.charAt(i) == '('));
+            if (text.charAt(i) == '(') { // 若 text[i] 等于 “(”，则把 i 加入 openings。
+                openings.add(i); // 把 i 追加到 openings 的末尾。
+                //> __view.begin("openings").lane("text", STRING, text, "i", i).lane("openings", STACK, openings).lane("stars", ARRAY, stars).scalar("i", i).show().step(PUSH, "把 i 追加到 openings 的末尾。");
+                //< __view.begin("").lane("text", STRING, text, "i", i).lane("openings", STACK, openings).lane("stars", ARRAY, stars).scalar("i", i).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").lane("text", STRING, text, "i", i).lane("openings", STACK, openings).lane("stars", ARRAY, stars).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", text.charAt(i) == '*', "若 text[i] 等于 “*”，则把 i 加入 stars。").step(COMPARE, "若 text[i] 等于 “*”，则把 i 加入 stars。" + "  " + "条件 = " + TraceBuilder.print(text.charAt(i) == '*'));
+            if (text.charAt(i) == '*') { // 若 text[i] 等于 “*”，则把 i 加入 stars。
+                stars.add(i); // 把 i 追加到 stars 的末尾。
+                //> __view.begin("stars").lane("text", STRING, text, "i", i).lane("openings", STACK, openings).lane("stars", ARRAY, stars).scalar("i", i).show().step(WRITE, "把 i 追加到 stars 的末尾。");
+                //< __view.begin("").lane("text", STRING, text, "i", i).lane("openings", STACK, openings).lane("stars", ARRAY, stars).scalar("i", i).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").lane("text", STRING, text, "i", i).lane("openings", STACK, openings).lane("stars", ARRAY, stars).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", openings.size() > 0, "若 openings 非空，则移除 openings 的末项。").step(COMPARE, "若 openings 非空，则移除 openings 的末项。" + "  " + "条件 = " + TraceBuilder.print(openings.size() > 0));
+            if (openings.size() > 0) { // 若 openings 非空，则移除 openings 的末项。
+                openings.removeLast(); // 移除 openings 的最后一项，之前的顺序保持不变。
+                //> __view.begin("openings").lane("text", STRING, text, "i", i).lane("openings", STACK, openings).lane("stars", ARRAY, stars).scalar("i", i).show().step(POP, "移除 openings 的最后一项，之前的顺序保持不变。");
+            } else { // 条件不成立，处理另一种情况。
+                //< __view.begin("").lane("text", STRING, text, "i", i).lane("openings", STACK, openings).lane("stars", ARRAY, stars).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", stars.size() == 0, "若 stars 为空，则返回假。").step(COMPARE, "若 stars 为空，则返回假。" + "  " + "条件 = " + TraceBuilder.print(stars.size() == 0));
+                if (stars.size() == 0) { // 若 stars 为空，则返回假。
+                    //< __view.begin("").lane("text", STRING, text, "i", i).lane("openings", STACK, openings).lane("stars", ARRAY, stars).scalar("i", i).show().step(RETURN_FUNCTION, "stars 为空，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                    return false; // stars 为空，直接返回假，不再执行后面的步骤。
+                }
+                stars.removeLast(); // 移除 stars 的最后一项，之前的顺序保持不变。
+                //> __view.begin("stars").lane("text", STRING, text, "i", i).lane("openings", STACK, openings).lane("stars", ARRAY, stars).scalar("i", i).show().step(POP, "移除 stars 的最后一项，之前的顺序保持不变。");
+            }
+        }
+        while (openings.size() > 0) { // 只要 openings 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("text", STRING, text).lane("openings", STACK, openings).lane("stars", ARRAY, stars).show().step(ENTER_LOOP, "只要 openings 非空，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").lane("text", STRING, text).lane("openings", STACK, openings).lane("stars", ARRAY, stars).show().quiz("当前条件成立吗？（是/否）", stars.size() == 0 || openings.getLast() > stars.getLast(), "若 stars 为空或 openings 的末项 > stars 的末项，则返回假。").step(COMPARE, "若 stars 为空或 openings 的末项 > stars 的末项，则返回假。" + "  " + "条件 = " + TraceBuilder.print(stars.size() == 0 || openings.getLast() > stars.getLast()));
+            if (stars.size() == 0 || openings.getLast() > stars.getLast()) { // 若 stars 为空或 openings 的末项 > stars 的末项，则返回假。
+                //< __view.begin("").lane("text", STRING, text).lane("openings", STACK, openings).lane("stars", ARRAY, stars).show().step(RETURN_FUNCTION, "stars 为空或 openings 的末项 > stars 的末项，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                return false; // stars 为空或 openings 的末项 > stars 的末项，直接返回假，不再执行后面的步骤。
+            }
+            stars.removeLast(); // 移除 stars 的最后一项，之前的顺序保持不变。
+            //> __view.begin("stars").lane("text", STRING, text).lane("openings", STACK, openings).lane("stars", ARRAY, stars).show().step(POP, "移除 stars 的最后一项，之前的顺序保持不变。");
+            openings.removeLast(); // 移除 openings 的最后一项，之前的顺序保持不变。
+            //> __view.begin("openings").lane("text", STRING, text).lane("openings", STACK, openings).lane("stars", ARRAY, stars).show().step(POP, "移除 openings 的最后一项，之前的顺序保持不变。");
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("openings", STACK, openings).lane("stars", ARRAY, stars).show().step(RETURN_FUNCTION, "本次调用的结果是真，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(true));
+        return true; // 本次调用的结果是真，将它交给调用方。
+    }

@@ -1,0 +1,55 @@
+name=航班预订统计 · 差分记录区间增减
+topics=数组与双指针
+scene=让两笔预订在同一航班重合，标出各自开始加座和停止加座的位置，检查末班边界。
+format=第一行每条记录写三个整数，记录间用分号分隔，无记录写 []。第二行给出航班数量 n。按航班编号返回总数。
+pre=一份从第 2 班到第 4 班增加 10 个座位的订单，可以在第 2 班记加十、第 5 班记减十。累加后还原每班数量。
+idea=将每段预订记为两个变化点。首个航班的零基位置增加座位数，最后一个航班之后的位置减去相同数量，再对变化量逐项累加。
+proof=区间内部的前缀和包含起点的增加，却还没包含区间外的抵消量，因此恰好增加预订数。多个区间的变化可以独立相加。
+vars=request 提供区间和新增座位数，left 标出增加的起点，stop 在影响结束后抵消增量，result 最后做前缀累加。
+invariant=区间内部的前缀和包含起点的增加，却还没包含区间外的抵消量，因此恰好增加预订数。
+time=O(m+n)。逐项登记 m 条记录，再扫描 n 个航班。
+space=O(1)。直接复用结果数组保存差分。
+boundary=1 至 48 个航班，至多 32 条记录。每条的起始、结束编号均合法且前者不大于后者，每条座位数为 1 至一百万。
+mistakes=编号从一开始，因此起点索引要减一，抵消位置恰好等于结束编号。当预订持续到最后一个航班时无需写抵消。
+pitch=一笔连续预订只在起点和终点之后改变新增座位数。我先记录这两处变化，最后用前缀累加还原每个航班的座位总数。
+template=public int[] corpFlightBookings(int[][] bookings, int n) {\n    int[] result = new int[n];\n    for (int[] request : bookings) {\n        int left = request[0] - 1;\n        int stop = request[1];\n        int seats = request[2];\n        result[left] += seats;\n        if (stop < n) {\n            result[stop] -= seats;\n        }\n    }\n    for (int i = 1; i < n; ++i) {\n        result[i] += result[i - 1];\n    }\n    return result;\n}
+lc=1109
+slug=corporate-flight-bookings
+difficulty=2
+case=1 2 10;2 3 20;2 5 25|5 => [10, 55, 45, 25, 25]
+case=1 2 10;2 2 15|2 => [10, 25]
+case=[]|3 => [0, 0, 0]
+case=1 1 1|1 => [1]
+case=2 4 6;1 4 2|4 => [2, 8, 8, 8]
+case=3 3 2;3 3 6|4 => [0, 0, 8, 0]
+run=int[][] bookings = in.grid(); int n = in.num(); in.check(1 <= n && n <= 48, "n 取值为 1 至 48。"); in.check(bookings.length <= 32, "至多接受 32 条预订。"); for (int[] request : bookings) {     in.check(request.length == 3 && (1 <= request[0] && request[0] <= request[1] && request[1] <= n) && (1 <= request[2] && request[2] <= 1000000), "每项为起点、终点、座位数，编号不能越界，座位数在 1 至一百万之间。"); } return s.corpFlightBookings(bookings, n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] corpFlightBookings(int[][] bookings, int n) { // 差分记录区间增减。将每段预订记为两个变化点。首个航班的零基位置增加座位数，最后一个航班之后的位置减去相同数量，再对变化量逐项累加。
+        //< __view.begin("").grid("bookings", bookings).scalar("n", n).show().quiz("开始时 bookings 有多少行？", bookings.length, "先从输入确认 bookings 的范围，首个下标为 0。").step(START, "差分记录区间增减。将每段预订记为两个变化点。首个航班的零基位置增加座位数，最后一个航班之后的位置减去相同数量，再对变化量逐项累加。");
+        int[] result = new int[n]; // 为 result 分配 n 个位置，初值均为 0。
+        //> __view.begin("result").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "为 result 分配 n 个位置，初值均为 0。");
+        for (int[] request : bookings) { // 依次读取 bookings 中的元素，当前元素记为 request。
+        //> __view.begin("").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result).lane("request", ARRAY, request).show().step(READ, "依次读取 bookings 中的元素，当前元素记为 request。");
+            int left = request[0] - 1; // 用 request[0]-1 计算新的 left。
+            //> __view.begin("left").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result).lane("request", ARRAY, request, "0", 0).scalar("left", left).show().step(MOVE_POINTER, "用 request[0]-1 计算新的 left。" + "  " + "left = " + TraceBuilder.print(left));
+            int stop = request[1]; // 读取 request[1]，把这个位置的值保存到 stop。
+            //> __view.begin("stop").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result).lane("request", ARRAY, request, "1", 1).scalar("left", left).scalar("stop", stop).show().quiz("这一步 stop 的值是多少？", stop, "读取 request[1]，把这个位置的值保存到 stop。").step(UPDATE_VARIABLE, "读取 request[1]，把这个位置的值保存到 stop。" + "  " + "stop = " + TraceBuilder.print(stop));
+            int seats = request[2]; // 读取 request[2]，把这个位置的值保存到 seats。
+            //> __view.begin("seats").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result).lane("request", ARRAY, request, "2", 2).scalar("left", left).scalar("stop", stop).scalar("seats", seats).show().quiz("这一步 seats 的值是多少？", seats, "读取 request[2]，把这个位置的值保存到 seats。").step(UPDATE_VARIABLE, "读取 request[2]，把这个位置的值保存到 seats。" + "  " + "seats = " + TraceBuilder.print(seats));
+            result[left] += seats; // 把 seats 加到 result[left] 上。
+            //> __view.begin("result").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result, "left", left).lane("request", ARRAY, request).scalar("left", left).scalar("stop", stop).scalar("seats", seats).show().quiz("这一步 result[left] 会变成多少？", result[left], "把 seats 加到 result[left] 上。").step(WRITE, "把 seats 加到 result[left] 上。" + "  " + "result[left] = " + TraceBuilder.print(result[left]));
+            //< __view.begin("").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result).lane("request", ARRAY, request).scalar("left", left).scalar("stop", stop).scalar("seats", seats).show().quiz("当前条件成立吗？（是/否）", stop < n, "若 stop < n，则从 result[stop] 中减去 seats。").step(COMPARE, "若 stop < n，则从 result[stop] 中减去 seats。" + "  " + "条件 = " + TraceBuilder.print(stop < n));
+            if (stop < n) { // 若 stop < n，则从 result[stop] 中减去 seats。
+                result[stop] -= seats; // 从 result[stop] 中减去 seats。
+                //> __view.begin("result").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result, "stop", stop).lane("request", ARRAY, request).scalar("left", left).scalar("stop", stop).scalar("seats", seats).show().quiz("这一步 result[stop] 会变成多少？", result[stop], "从 result[stop] 中减去 seats。").step(WRITE, "从 result[stop] 中减去 seats。" + "  " + "result[stop] = " + TraceBuilder.print(result[stop]));
+            }
+        }
+        for (int i = 1; i < n; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, n)。
+        //> __view.begin("").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            result[i] += result[i - 1]; // 把 result[i-1] 加到 result[i] 上。
+            //> __view.begin("result").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result, "i", i, "i - 1", i - 1).scalar("i", i).show().quiz("这一步 result[i] 会变成多少？", result[i], "把 result[i-1] 加到 result[i] 上。").step(WRITE, "把 result[i-1] 加到 result[i] 上。" + "  " + "result[i] = " + TraceBuilder.print(result[i]));
+        }
+        //< __view.begin("").grid("bookings", bookings).scalar("n", n).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

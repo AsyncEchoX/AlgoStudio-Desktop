@@ -1,0 +1,51 @@
+name=验证栈序列 · 复用已读前缀模拟栈
+topics=栈队列与堆
+scene=给出一组连续弹出多个数的目标顺序，观察输入数组的已读区怎样临时充当栈。
+format=输入两行等长且含相同元素的数组，分别为压栈次序和弹出次序。输出是否可以实现。
+pre=读过的入栈数组前缀可以暂存尚未弹出的数字。用一个长度指示栈顶，新压入的数字只覆盖已读区。
+idea=让 pushed 的前 size 项充当临时栈。每读一个数就覆盖到栈尾，然后只要栈顶符合下一待弹值，就持续缩短栈长。
+proof=元素互异，目标下一项一旦出现在栈顶就可以立即弹出。额外压入的元素只会挡住它。栈长永不会大于已读数量，所以写回不会损坏未来输入。
+vars=i 从 pushed 读出 value，size 表示复用的前缀中还有几个栈元素，j 指向下一个弹出目标。
+invariant=元素互异，目标下一项一旦出现在栈顶就可以立即弹出。
+time=O(n)。每项各进出一次。
+space=O(1)。使用原输入数组的已读部分。
+boundary=每个序列最多 64 个 32 位整数。元素互异，两个序列必须是同一组数的排列。空序列可以合法完成。
+mistakes=用原数组模拟会修改已经读过的位置。应先取出当前值再写入，避免先移动下标。
+pitch=我用已读前缀作栈，栈顶和下一个目标相等就立即弹出。栈的有效长度始终不超过已读长度，尚未读到的数据不会被覆盖。
+template=public boolean validateStackSequences(int[] pushed, int[] popped) {\n    int size = 0;\n    int j = 0;\n    for (int i = 0; i < pushed.length; ++i) {\n        int value = pushed[i];\n        pushed[size] = value;\n        size += 1;\n        while (size > 0 && pushed[size - 1] == popped[j]) {\n            size -= 1;\n            j += 1;\n        }\n    }\n    return size == 0;\n}
+lc=946
+slug=validate-stack-sequences
+difficulty=2
+case=1 2 3 4 5|4 5 3 2 1 => true
+case=1 2 3 4 5|4 3 5 1 2 => false
+case=[]|[] => true
+case=1|1 => true
+case=2 1 3|3 2 1 => false
+run=int[] pushed = in.ints(); int[] popped = in.ints(); in.check(pushed.length == popped.length && pushed.length <= 64, "两行要等长且最多 64 项。"); Set<Integer> items = new LinkedHashSet<>(); for (int xIn : pushed) {     items.add(xIn); } in.check(items.size() == pushed.length, "压入的数字不能重复。"); for (int yIn : popped) {     in.check(items.contains(yIn), "弹出序列必须是压入序列的排列。");     items.remove(yIn); } return s.validateStackSequences(pushed, popped);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean validateStackSequences(int[] pushed, int[] popped) { // 复用已读前缀模拟栈。让 pushed 的前 size 项充当临时栈。每读一个数就覆盖到栈尾，然后只要栈顶符合下一待弹值，就持续缩短栈长。
+        //< __view.begin("").lane("pushed", ARRAY, pushed).lane("popped", ARRAY, popped).show().quiz("开始时 pushed 的长度是多少？", pushed.length, "先从输入确认 pushed 的范围，首个下标为 0。").step(START, "复用已读前缀模拟栈。让 pushed 的前 size 项充当临时栈。每读一个数就覆盖到栈尾，然后只要栈顶符合下一待弹值，就持续缩短栈长。");
+        int size = 0; // 令 size 取值 0。
+        //> __view.begin("size").lane("pushed", ARRAY, pushed).lane("popped", ARRAY, popped).scalar("size", size).show().step(UPDATE_VARIABLE, "令 size 取值 0。" + "  " + "size = " + TraceBuilder.print(size));
+        int j = 0; // 令 j 从 0 开始，准备处理第一个位置。
+        //> __view.begin("j").lane("pushed", ARRAY, pushed, "j", j).lane("popped", ARRAY, popped).scalar("size", size).scalar("j", j).show().step(MOVE_POINTER, "令 j 从 0 开始，准备处理第一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        for (int i = 0; i < pushed.length; ++i) { // 让 i 从 0 开始，按顺序访问 pushed 的每个位置。
+        //> __view.begin("").lane("pushed", ARRAY, pushed, "j", j, "i", i).lane("popped", ARRAY, popped).scalar("size", size).scalar("j", j).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 pushed 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            int value = pushed[i]; // 读取 pushed[i]，把这个位置的值保存到 value。
+            //> __view.begin("value").lane("pushed", ARRAY, pushed, "i", i, "j", j).lane("popped", ARRAY, popped).scalar("size", size).scalar("j", j).scalar("i", i).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "读取 pushed[i]，把这个位置的值保存到 value。").step(UPDATE_VARIABLE, "读取 pushed[i]，把这个位置的值保存到 value。" + "  " + "value = " + TraceBuilder.print(value));
+            pushed[size] = value; // 将 value 写入 pushed[size]，只改动这个位置。
+            //> __view.begin("pushed").lane("pushed", ARRAY, pushed, "size", size, "j", j, "i", i).lane("popped", ARRAY, popped).scalar("size", size).scalar("j", j).scalar("i", i).scalar("value", value).show().quiz("这一步 pushed[size] 会变成多少？", pushed[size], "将 value 写入 pushed[size]，只改动这个位置。").step(WRITE, "将 value 写入 pushed[size]，只改动这个位置。" + "  " + "pushed[size] = " + TraceBuilder.print(pushed[size]));
+            size += 1; // 将 size 增加 1。
+            //> __view.begin("size").lane("pushed", ARRAY, pushed, "j", j, "i", i).lane("popped", ARRAY, popped).scalar("size", size).scalar("j", j).scalar("i", i).scalar("value", value).show().quiz("这一步 size 的值是多少？", size, "将 size 增加 1。").step(UPDATE_VARIABLE, "将 size 增加 1。" + "  " + "size = " + TraceBuilder.print(size));
+            while (size > 0 && pushed[size - 1] == popped[j]) { // 只要 size > 0 且 pushed[size-1] 等于 popped[j]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("pushed", ARRAY, pushed, "size - 1", size - 1, "j", j, "i", i).lane("popped", ARRAY, popped, "j", j).scalar("size", size).scalar("j", j).scalar("i", i).scalar("value", value).show().step(ENTER_LOOP, "只要 size > 0 且 pushed[size-1] 等于 popped[j]，就继续循环。每轮开始前重新判断。");
+                size -= 1; // 将 size 减少 1。
+                //> __view.begin("size").lane("pushed", ARRAY, pushed, "j", j, "i", i).lane("popped", ARRAY, popped).scalar("size", size).scalar("j", j).scalar("i", i).scalar("value", value).show().quiz("这一步 size 的值是多少？", size, "将 size 减少 1。").step(UPDATE_VARIABLE, "将 size 减少 1。" + "  " + "size = " + TraceBuilder.print(size));
+                j += 1; // 将 j 向后移动一位，检查下一个位置。
+                //> __view.begin("j").lane("pushed", ARRAY, pushed, "j", j, "i", i).lane("popped", ARRAY, popped).scalar("size", size).scalar("j", j).scalar("i", i).scalar("value", value).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+        }
+        //< __view.begin("").lane("pushed", ARRAY, pushed, "j", j).lane("popped", ARRAY, popped).scalar("size", size).scalar("j", j).show().step(RETURN_FUNCTION, "返回判断结果，size 等于 0 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(size == 0));
+        return size == 0; // 返回判断结果，size 等于 0 时为真，否则为假。
+    }

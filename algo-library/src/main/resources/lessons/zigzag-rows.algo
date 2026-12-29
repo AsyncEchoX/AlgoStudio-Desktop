@@ -1,0 +1,71 @@
+name=Z 字形变换 · 逐行缓冲与方向切换
+topics=字符串
+scene=为前三行各画一条轨道，记录字符先后落入的行，确认什么位置需要反向。
+format=第一行输入文本，第二行输入行数。输出按行重新读取的字符串。
+pre=给每一行准备一个字符缓冲区。写到最下面一行后转向上，写到最上面后转向下，只有一行时直接读取。
+idea=维护当前行与移动方向。把每个字符追加到当前行，触达顶部时向下、触达底部时向上，最后连接各行缓冲区。
+proof=按原序扫描等价于沿 Z 字路径逐格填入，同一行内被访问的位置始终从左到右，因此追加顺序就是最终读取顺序。
+vars=rows 各自收集一行的内容，row 标明 ch 写入哪一行，direction 在到达上下边界时反向。
+invariant=按原序扫描等价于沿 Z 字路径逐格填入，同一行内被访问的位置始终从左到右，因此追加顺序就是最终读取顺序。
+time=O(n)。逐个字符分配行再连接。
+space=O(n)。所有行缓冲区合计保存全部输入。
+boundary=最多 72 个可打印 ASCII 字符，行数 1 至 72。行数为一或不少于字符数时，读取顺序不变。
+mistakes=方向要在写入边界行后切换。只有一行时直接返回，避免把行号移到范围之外。
+pitch=我按输入次序把字符分送到对应行，触到顶行或底行就改变方向。每行内部次序天然保持，最后依次拼接即可。
+template=public String convert(String text, int numRows) {\n    if (numRows == 1 || numRows >= text.length()) {\n        return text;\n    }\n    List<StringBuilder> rows = new ArrayList<>();\n    for (int i = 0; i < numRows; ++i) {\n        rows.add(new StringBuilder());\n    }\n    int row = 0;\n    int direction = 1;\n    for (char ch : text.toCharArray()) {\n        rows.get(row).append(ch);\n        if (row == 0) {\n            direction = 1;\n        }\n        if (row == numRows - 1) {\n            direction = -1;\n        }\n        row += direction;\n    }\n    List<String> parts = new ArrayList<>();\n    for (StringBuilder item : rows) {\n        parts.add(item.toString());\n    }\n    return String.join("", parts);\n}
+lc=6
+slug=zigzag-conversion
+difficulty=2
+case=PAYPALISHIRING|3 => PAHNAPLSIIGYIR
+case=PAYPALISHIRING|4 => PINALSIGYAHRPI
+case=A|1 => A
+case=ABCD|2 => ACBD
+case=AB|4 => AB
+case=""|3 => ""
+run=String text = in.line(); int numRows = in.num(); in.check(0 <= text.length() && text.length() <= 72, "text 长度应在 0 到 72 之间。"); for (char symbol : text.toCharArray()) {     in.check(32 <= (int) symbol && (int) symbol <= 126, "请对照题目限定的字符范围输入。"); } in.check(1 <= numRows && numRows <= 72, "numRows 取值为 1 至 72。"); return s.convert(text, numRows);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String convert(String text, int numRows) { // 逐行缓冲与方向切换。维护当前行与移动方向。把每个字符追加到当前行，触达顶部时向下、触达底部时向上，最后连接各行缓冲区。
+        //< __view.begin("").lane("text", STRING, text).scalar("numRows", numRows).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "逐行缓冲与方向切换。维护当前行与移动方向。把每个字符追加到当前行，触达顶部时向下、触达底部时向上，最后连接各行缓冲区。"); __view.begin("").lane("text", STRING, text).scalar("numRows", numRows).show().quiz("当前条件成立吗？（是/否）", numRows == 1 || numRows >= text.length(), "若 numRows 等于 1 或 numRows ≥ text 的长度，则返回 text。").step(COMPARE, "若 numRows 等于 1 或 numRows ≥ text 的长度，则返回 text。" + "  " + "条件 = " + TraceBuilder.print(numRows == 1 || numRows >= text.length()));
+        if (numRows == 1 || numRows >= text.length()) { // 若 numRows 等于 1 或 numRows ≥ text 的长度，则返回 text。
+            //< __view.begin("").lane("text", STRING, text).scalar("numRows", numRows).show().step(RETURN_FUNCTION, "numRows 等于 1 或 numRows ≥ text 的长度，直接返回 text，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(text));
+            return text; // numRows 等于 1 或 numRows ≥ text 的长度，直接返回 text，不再执行后面的步骤。
+        }
+        List<StringBuilder> rows = new ArrayList<>(); // 建立空的 rows，按加入顺序保存元素。
+        //> __view.begin("rows").lane("text", STRING, text).scalar("numRows", numRows).lane("rows", ARRAY, rows).show().step(UPDATE_VARIABLE, "建立空的 rows，按加入顺序保存元素。");
+        for (int i = 0; i < numRows; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, numRows)。
+        //> __view.begin("").lane("text", STRING, text, "i", i).scalar("numRows", numRows).lane("rows", ARRAY, rows).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, numRows)。" + "  " + "i = " + TraceBuilder.print(i));
+            rows.add(new StringBuilder()); // 把 [] 追加到 rows 的末尾。
+            //> __view.begin("rows").lane("text", STRING, text, "i", i).scalar("numRows", numRows).lane("rows", ARRAY, rows).scalar("i", i).show().step(WRITE, "把 [] 追加到 rows 的末尾。");
+        }
+        int row = 0; // 令 row 取值 0。
+        //> __view.begin("row").lane("text", STRING, text).scalar("numRows", numRows).lane("rows", ARRAY, rows).scalar("row", row).show().step(UPDATE_VARIABLE, "令 row 取值 0。" + "  " + "row = " + TraceBuilder.print(row));
+        int direction = 1; // 令 direction 取值 1。
+        //> __view.begin("direction").lane("text", STRING, text).scalar("numRows", numRows).lane("rows", ARRAY, rows).scalar("row", row).scalar("direction", direction).show().step(UPDATE_VARIABLE, "令 direction 取值 1。" + "  " + "direction = " + TraceBuilder.print(direction));
+        for (char ch : text.toCharArray()) { // 依次读取 text 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("text", STRING, text).scalar("numRows", numRows).lane("rows", ARRAY, rows).scalar("row", row).scalar("direction", direction).scalar("ch", ch).show().step(READ, "依次读取 text 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            rows.get(row).append(ch); // 把 ch 追加到 rows[row] 的末尾。
+            //> __view.begin("rows").lane("text", STRING, text).scalar("numRows", numRows).lane("rows", ARRAY, rows, "row", row).scalar("row", row).scalar("direction", direction).scalar("ch", ch).show().step(WRITE, "把 ch 追加到 rows[row] 的末尾。");
+            //< __view.begin("").lane("text", STRING, text).scalar("numRows", numRows).lane("rows", ARRAY, rows).scalar("row", row).scalar("direction", direction).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", row == 0, "若 row 等于 0，则令 direction = 1。").step(COMPARE, "若 row 等于 0，则令 direction = 1。" + "  " + "条件 = " + TraceBuilder.print(row == 0));
+            if (row == 0) { // 若 row 等于 0，则令 direction = 1。
+                direction = 1; // 令 direction 取值 1。
+                //> __view.begin("direction").lane("text", STRING, text).scalar("numRows", numRows).lane("rows", ARRAY, rows).scalar("row", row).scalar("direction", direction).scalar("ch", ch).show().step(UPDATE_VARIABLE, "令 direction 取值 1。" + "  " + "direction = " + TraceBuilder.print(direction));
+            }
+            //< __view.begin("").lane("text", STRING, text).scalar("numRows", numRows).lane("rows", ARRAY, rows).scalar("row", row).scalar("direction", direction).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", row == numRows - 1, "若 row 等于 numRows-1，则令 direction = -1。").step(COMPARE, "若 row 等于 numRows-1，则令 direction = -1。" + "  " + "条件 = " + TraceBuilder.print(row == numRows - 1));
+            if (row == numRows - 1) { // 若 row 等于 numRows-1，则令 direction = -1。
+                direction = -1; // 令 direction 取值 -1。
+                //> __view.begin("direction").lane("text", STRING, text).scalar("numRows", numRows).lane("rows", ARRAY, rows).scalar("row", row).scalar("direction", direction).scalar("ch", ch).show().quiz("这一步 direction 的值是多少？", direction, "令 direction 取值 -1。").step(UPDATE_VARIABLE, "令 direction 取值 -1。" + "  " + "direction = " + TraceBuilder.print(direction));
+            }
+            row += direction; // 把 direction 加到 row 上。
+            //> __view.begin("row").lane("text", STRING, text).scalar("numRows", numRows).lane("rows", ARRAY, rows).scalar("row", row).scalar("direction", direction).scalar("ch", ch).show().quiz("这一步 row 的值是多少？", row, "把 direction 加到 row 上。").step(UPDATE_VARIABLE, "把 direction 加到 row 上。" + "  " + "row = " + TraceBuilder.print(row));
+        }
+        List<String> parts = new ArrayList<>(); // 准备空的 parts，依次收集符合要求的结果。
+        //> __view.begin("parts").lane("text", STRING, text).scalar("numRows", numRows).lane("rows", ARRAY, rows).scalar("row", row).scalar("direction", direction).lane("parts", ARRAY, parts).show().step(UPDATE_VARIABLE, "准备空的 parts，依次收集符合要求的结果。");
+        for (StringBuilder item : rows) { // 依次读取 rows 中的元素，当前元素记为 item。
+        //> __view.begin("").lane("text", STRING, text).scalar("numRows", numRows).lane("rows", ARRAY, rows).scalar("row", row).scalar("direction", direction).lane("parts", ARRAY, parts).lane("item", STRING, item).show().step(READ, "依次读取 rows 中的元素，当前元素记为 item。");
+            parts.add(item.toString()); // 把 item 拼接成的字符串追加到 parts 的末尾。
+            //> __view.begin("parts").lane("text", STRING, text).scalar("numRows", numRows).lane("rows", ARRAY, rows).scalar("row", row).scalar("direction", direction).lane("parts", ARRAY, parts).lane("item", STRING, item).show().step(WRITE, "把 item 拼接成的字符串追加到 parts 的末尾。");
+        }
+        //< __view.begin("").lane("text", STRING, text).scalar("numRows", numRows).lane("rows", ARRAY, rows).scalar("row", row).scalar("direction", direction).lane("parts", ARRAY, parts).show().step(RETURN_FUNCTION, "本次调用的结果是 parts 拼接成的字符串，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(String.join("", parts)));
+        return String.join("", parts); // 本次调用的结果是 parts 拼接成的字符串，将它交给调用方。
+    }

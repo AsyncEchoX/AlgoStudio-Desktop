@@ -1,0 +1,111 @@
+name=切披萨的方案数 · 苹果后缀和与记忆化搜索
+topics=动态规划
+scene=选择一条切线，分别算出切走和留下的苹果数，观察还要分几份才会停止。
+format=第一行输入由空格分隔的各行字符，第二行输入份数 k。输出不同切割方案数。
+pre=用二维后缀和记录从每格到右下角的苹果数。两块后缀相减，就能判断本次切走的部分是否有苹果。
+idea=先用二维后缀和统计任意右下区域的苹果数。递归枚举横切线或竖切线，只有交出去的部分含苹果时才继续分配。
+proof=每个状态由剩余矩形左上角和还需的份数唯一确定。第一次切割的位置与方向不同，得到的切割序列也不同，可直接累加。
+vars=apples 记录各后缀矩形内的苹果数，parts 表示还要切成几份，memo 缓存起点与份数相同的答案。
+invariant=每个状态由剩余矩形左上角和还需的份数唯一确定。
+time=O(kmn(m+n))。每个状态逐个尝试所有切口。
+space=O(kmn)。每种剩余份数保存一张状态表。
+boundary=行列均为 1 到 7，分成 1 至 7 份。每次都保留右下角所在的部分继续切，切割的先后顺序也计入方案。
+mistakes=横切送出的苹果数量是原区域与下方区域的差，竖切则与右方区域作差。只剩一份时仍须检查是否含苹果。
+pitch=我用右下区域的苹果数之差判断交出的那块是否合法。剩余披萨仍由一个左上角描述，再加剩余份数就可以缓存整个子问题。
+template=public int ways(char[][] pizza, int k) {\n    int m = pizza.length;\n    int n = pizza[0].length;\n    int[][] apples = new int[m + 1][n + 1];\n    for (int i = m - 1; i > -1; --i) {\n        for (int j = n - 1; j > -1; --j) {\n            apples[i][j] = apples[i + 1][j] + apples[i][j + 1] - apples[i + 1][j + 1];\n            if (pizza[i][j] == 'A') {\n                apples[i][j] += 1;\n            }\n        }\n    }\n    int[][] memo = new int[(k + 1) * m][n];\n    for (int r = 0; r < memo.length; ++r) {\n        Arrays.fill(memo[r], -1);\n    }\n    int total = cutWays(apples, 0, 0, k, memo);\n    return total;\n}\n\nprivate int cutWays(int[][] apples, int i, int j, int parts, int[][] memo) {\n    if (apples[i][j] < parts) {\n        return 0;\n    }\n    if (parts == 1) {\n        return 1;\n    }\n    int m = apples.length - 1;\n    int n = apples[0].length - 1;\n    int indexRow = parts * m + i;\n    if (memo[indexRow][j] >= 0) {\n        return memo[indexRow][j];\n    }\n    int total = 0;\n    for (int r = i + 1; r < m; ++r) {\n        if (apples[i][j] > apples[r][j]) {\n            int waysBelow = cutWays(apples, r, j, parts - 1, memo);\n            total = (total + waysBelow) % 1000000007;\n        }\n    }\n    for (int c = j + 1; c < n; ++c) {\n        if (apples[i][j] > apples[i][c]) {\n            int waysRight = cutWays(apples, i, c, parts - 1, memo);\n            total = (total + waysRight) % 1000000007;\n        }\n    }\n    memo[indexRow][j] = total;\n    return total;\n}
+lc=1444
+slug=number-of-ways-of-cutting-a-pizza
+difficulty=3
+case=A.. AAA ...|3 => 3
+case=A.. AA. ...|3 => 1
+case=A.. A.. ...|1 => 1
+case=... ...|1 => 0
+case=AA AA|2 => 2
+case=A|2 => 0
+case=A.A .A. A.A|3 => 10
+run=char[][] pizza = in.chars(); int k = in.num(); in.check(1 <= k && k <= 7, "k 取值为 1 至 7。"); in.check(1 <= pizza.length && pizza.length <= 7, "行数应为 1 至 7。"); for (char[] rowIn : pizza) {     in.check(1 <= rowIn.length && rowIn.length <= 7, "每行最多 7 格。");     for (char chIn : rowIn) {         in.check(chIn == 'A' || chIn == '.', "每格只允许 A 或点号。");     } } return s.ways(pizza, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int ways(char[][] pizza, int k) { // 苹果后缀和与记忆化搜索。先用二维后缀和统计任意右下区域的苹果数。递归枚举横切线或竖切线，只有交出去的部分含苹果时才继续分配。
+        //< __view.begin("").grid("pizza", pizza).scalar("k", k).show().quiz("开始时 pizza 有多少行？", pizza.length, "先从输入确认 pizza 的范围，首个下标为 0。").step(START, "苹果后缀和与记忆化搜索。先用二维后缀和统计任意右下区域的苹果数。递归枚举横切线或竖切线，只有交出去的部分含苹果时才继续分配。");
+        int m = pizza.length; // 用 m 记录 pizza 的长度，后面可直接判断是否越界。
+        //> __view.begin("m").grid("pizza", pizza).scalar("k", k).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "用 m 记录 pizza 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 m 记录 pizza 的长度，后面可直接判断是否越界。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = pizza[0].length; // 用 n 记录 pizza[0] 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 pizza[0] 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 pizza[0] 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[][] apples = new int[m + 1][n + 1]; // 为 apples 建立 m+1 个位置，每个位置单独初始化。
+        //> __view.begin("apples").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).grid("apples", apples).show().step(UPDATE_VARIABLE, "为 apples 建立 m+1 个位置，每个位置单独初始化。");
+        for (int i = m - 1; i > -1; --i) { // 从 m-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).grid("apples", apples).scalar("i", i).show().step(READ, "从 m-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = n - 1; j > -1; --j) { // 从 n-1 开始倒序遍历，j 每轮减 1，直到处理完下标 0。
+            //> __view.begin("").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).grid("apples", apples).scalar("i", i).scalar("j", j).show().step(READ, "从 n-1 开始倒序遍历，j 每轮减 1，直到处理完下标 0。" + "  " + "j = " + TraceBuilder.print(j));
+                apples[i][j] = apples[i + 1][j] + apples[i][j + 1] - apples[i + 1][j + 1]; // 计算 apples[i+1][j]+apples[i][j+1]-apples[i+1][j+1]，将结果写回 apples[i][j]。
+                //> __view.begin("apples").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).grid("apples", apples, i, j, i + 1, j + 1, i + 1, j, i, j + 1).scalar("i", i).scalar("j", j).show().quiz("这一步 apples[i][j] 会变成多少？", apples[i][j], "计算 apples[i+1][j]+apples[i][j+1]-apples[i+1][j+1]，将结果写回 apples[i][j]。").step(WRITE, "计算 apples[i+1][j]+apples[i][j+1]-apples[i+1][j+1]，将结果写回 apples[i][j]。" + "  " + "apples[i][j] = " + TraceBuilder.print(apples[i][j]));
+                //< __view.begin("").grid("pizza", pizza, i, j).scalar("k", k).scalar("m", m).scalar("n", n).grid("apples", apples).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", pizza[i][j] == 'A', "若 pizza[i][j] 等于 “A”，则把 1 加到 apples[i][j]。").step(COMPARE, "若 pizza[i][j] 等于 “A”，则把 1 加到 apples[i][j]。" + "  " + "条件 = " + TraceBuilder.print(pizza[i][j] == 'A'));
+                if (pizza[i][j] == 'A') { // 若 pizza[i][j] 等于 “A”，则把 1 加到 apples[i][j]。
+                    apples[i][j] += 1; // 把 apples[i][j] 的计数加 1。
+                    //> __view.begin("apples").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).grid("apples", apples, i, j).scalar("i", i).scalar("j", j).show().quiz("这一步 apples[i][j] 会变成多少？", apples[i][j], "把 apples[i][j] 的计数加 1。").step(WRITE, "把 apples[i][j] 的计数加 1。" + "  " + "apples[i][j] = " + TraceBuilder.print(apples[i][j]));
+                }
+            }
+        }
+        int[][] memo = new int[(k + 1) * m][n]; // 为 memo 建立 (k+1)×m 个位置，每个位置单独初始化。
+        //> __view.begin("memo").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).grid("apples", apples).grid("memo", memo).show().step(UPDATE_VARIABLE, "为 memo 建立 (k+1)×m 个位置，每个位置单独初始化。");
+        for (int r = 0; r < memo.length; ++r) { // 让 r 从 0 开始，按顺序访问 memo 的每个位置。
+        //> __view.begin("").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).grid("apples", apples).grid("memo", memo).scalar("r", r).show().step(READ, "让 r 从 0 开始，按顺序访问 memo 的每个位置。" + "  " + "r = " + TraceBuilder.print(r));
+            Arrays.fill(memo[r], -1); // 统一设置 memo 的起始值。
+            //> __view.begin("memo").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).grid("apples", apples).grid("memo", memo).scalar("r", r).show().step(WRITE, "统一设置 memo 的起始值。");
+        }
+        int total = cutWays(apples, 0, 0, k, memo); // 调用 cutWays，把本次返回值存到 total，供后面的步骤使用。
+        //> __view.begin("total").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).grid("apples", apples).grid("memo", memo).scalar("total", total).show().step(UPDATE_VARIABLE, "调用 cutWays，把本次返回值存到 total，供后面的步骤使用。" + "  " + "total = " + TraceBuilder.print(total));
+        //< __view.begin("").grid("pizza", pizza).scalar("k", k).scalar("m", m).scalar("n", n).grid("apples", apples).grid("memo", memo).scalar("total", total).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }
+
+    private int cutWays(int[][] apples, int i, int j, int parts, int[][] memo) { // 调用 cutWays，这一层使用独立的参数 apples, i, j, parts, memo。
+        //< t.tree().enter("cutWays", String.valueOf(i) + ", " + String.valueOf(j) + ", " + String.valueOf(parts)); __view.begin("").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).show().step(ENTER_FUNCTION, "处理 cutWays 对应的子问题。"); __view.begin("").grid("apples", apples, i, j).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).show().quiz("当前条件成立吗？（是/否）", apples[i][j] < parts, "若 apples[i][j] < parts，则返回 0。").step(COMPARE, "若 apples[i][j] < parts，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(apples[i][j] < parts));
+        if (apples[i][j] < parts) { // 若 apples[i][j] < parts，则返回 0。
+            //< __view.begin("").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).show().leave(0).step(RETURN_FUNCTION, "apples[i][j] < parts，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // apples[i][j] < parts，直接返回 0，不再执行后面的步骤。
+        }
+        //< __view.begin("").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).show().quiz("当前条件成立吗？（是/否）", parts == 1, "若 parts 等于 1，则返回 1。").step(COMPARE, "若 parts 等于 1，则返回 1。" + "  " + "条件 = " + TraceBuilder.print(parts == 1));
+        if (parts == 1) { // 若 parts 等于 1，则返回 1。
+            //< __view.begin("").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).show().leave(1).step(RETURN_FUNCTION, "parts 等于 1，直接返回 1，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(1));
+            return 1; // parts 等于 1，直接返回 1，不再执行后面的步骤。
+        }
+        int m = apples.length - 1; // 用 apples 的长度-1 计算新的 m。
+        //> __view.begin("m").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "用 apples 的长度-1 计算新的 m。").step(UPDATE_VARIABLE, "用 apples 的长度-1 计算新的 m。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = apples[0].length - 1; // 用 apples[0] 的长度-1 计算新的 n。
+        //> __view.begin("n").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 apples[0] 的长度-1 计算新的 n。").step(UPDATE_VARIABLE, "用 apples[0] 的长度-1 计算新的 n。" + "  " + "n = " + TraceBuilder.print(n));
+        int indexRow = parts * m + i; // 用 parts×m+i 计算新的 indexRow。
+        //> __view.begin("indexRow").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).scalar("m", m).scalar("n", n).scalar("indexRow", indexRow).show().quiz("这一步 indexRow 的值是多少？", indexRow, "用 parts×m+i 计算新的 indexRow。").step(UPDATE_VARIABLE, "用 parts×m+i 计算新的 indexRow。" + "  " + "indexRow = " + TraceBuilder.print(indexRow));
+        //< __view.begin("").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo, indexRow, j).scalar("m", m).scalar("n", n).scalar("indexRow", indexRow).show().quiz("当前条件成立吗？（是/否）", memo[indexRow][j] >= 0, "若 memo[indexRow][j] ≥ 0，则返回 memo[indexRow][j]。").step(COMPARE, "若 memo[indexRow][j] ≥ 0，则返回 memo[indexRow][j]。" + "  " + "条件 = " + TraceBuilder.print(memo[indexRow][j] >= 0));
+        if (memo[indexRow][j] >= 0) { // 若 memo[indexRow][j] ≥ 0，则返回 memo[indexRow][j]。
+            //< __view.begin("").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo, indexRow, j).scalar("m", m).scalar("n", n).scalar("indexRow", indexRow).show().leave(memo[indexRow][j]).step(RETURN_FUNCTION, "这个状态已经求过，直接返回 memo[indexRow][j]，不再展开递归。" + "  " + "返回值 = " + TraceBuilder.print(memo[indexRow][j]));
+            return memo[indexRow][j]; // 这个状态已经求过，直接返回 memo[indexRow][j]，不再展开递归。
+        }
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).scalar("m", m).scalar("n", n).scalar("indexRow", indexRow).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int r = i + 1; r < m; ++r) { // r 从 i+1 开始逐一递增，取值范围是 [i+1, m)。
+        //> __view.begin("").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).scalar("m", m).scalar("n", n).scalar("indexRow", indexRow).scalar("total", total).scalar("r", r).show().step(READ, "r 从 i+1 开始逐一递增，取值范围是 [i+1, m)。" + "  " + "r = " + TraceBuilder.print(r));
+            //< __view.begin("").grid("apples", apples, i, j, r, j).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).scalar("m", m).scalar("n", n).scalar("indexRow", indexRow).scalar("total", total).scalar("r", r).show().quiz("当前条件成立吗？（是/否）", apples[i][j] > apples[r][j], "判断 apples[i][j] > apples[r][j] 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 apples[i][j] > apples[r][j] 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(apples[i][j] > apples[r][j]));
+            if (apples[i][j] > apples[r][j]) { // 判断 apples[i][j] > apples[r][j] 是否成立，决定是否进入这个分支。
+                int waysBelow = cutWays(apples, r, j, parts - 1, memo); // 调用 cutWays，把本次返回值存到 waysBelow，供后面的步骤使用。
+                //> __view.begin("waysBelow").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).scalar("m", m).scalar("n", n).scalar("indexRow", indexRow).scalar("total", total).scalar("r", r).scalar("waysBelow", waysBelow).show().step(UPDATE_VARIABLE, "调用 cutWays，把本次返回值存到 waysBelow，供后面的步骤使用。" + "  " + "waysBelow = " + TraceBuilder.print(waysBelow));
+                total = (total + waysBelow) % 1000000007; // 求 total+waysBelow 除以 1000000007 的余数，存入 total。
+                //> __view.begin("total").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).scalar("m", m).scalar("n", n).scalar("indexRow", indexRow).scalar("total", total).scalar("r", r).scalar("waysBelow", waysBelow).show().quiz("这一步 total 的值是多少？", total, "求 total+waysBelow 除以 1000000007 的余数，存入 total。").step(UPDATE_VARIABLE, "求 total+waysBelow 除以 1000000007 的余数，存入 total。" + "  " + "total = " + TraceBuilder.print(total));
+            }
+        }
+        for (int c = j + 1; c < n; ++c) { // c 从 j+1 开始逐一递增，取值范围是 [j+1, n)。
+        //> __view.begin("").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).scalar("m", m).scalar("n", n).scalar("indexRow", indexRow).scalar("total", total).scalar("c", c).show().step(READ, "c 从 j+1 开始逐一递增，取值范围是 [j+1, n)。" + "  " + "c = " + TraceBuilder.print(c));
+            //< __view.begin("").grid("apples", apples, i, j, i, c).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).scalar("m", m).scalar("n", n).scalar("indexRow", indexRow).scalar("total", total).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", apples[i][j] > apples[i][c], "判断 apples[i][j] > apples[i][c] 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 apples[i][j] > apples[i][c] 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(apples[i][j] > apples[i][c]));
+            if (apples[i][j] > apples[i][c]) { // 判断 apples[i][j] > apples[i][c] 是否成立，决定是否进入这个分支。
+                int waysRight = cutWays(apples, i, c, parts - 1, memo); // 调用 cutWays，把本次返回值存到 waysRight，供后面的步骤使用。
+                //> __view.begin("waysRight").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).scalar("m", m).scalar("n", n).scalar("indexRow", indexRow).scalar("total", total).scalar("c", c).scalar("waysRight", waysRight).show().step(UPDATE_VARIABLE, "调用 cutWays，把本次返回值存到 waysRight，供后面的步骤使用。" + "  " + "waysRight = " + TraceBuilder.print(waysRight));
+                total = (total + waysRight) % 1000000007; // 求 total+waysRight 除以 1000000007 的余数，存入 total。
+                //> __view.begin("total").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).scalar("m", m).scalar("n", n).scalar("indexRow", indexRow).scalar("total", total).scalar("c", c).scalar("waysRight", waysRight).show().quiz("这一步 total 的值是多少？", total, "求 total+waysRight 除以 1000000007 的余数，存入 total。").step(UPDATE_VARIABLE, "求 total+waysRight 除以 1000000007 的余数，存入 total。" + "  " + "total = " + TraceBuilder.print(total));
+            }
+        }
+        memo[indexRow][j] = total; // 把 total 记入 memo[indexRow][j]，重复遇到这个状态时可以直接读取。
+        //> __view.begin("memo").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo, indexRow, j).scalar("m", m).scalar("n", n).scalar("indexRow", indexRow).scalar("total", total).show().quiz("这一步 memo[indexRow][j] 会变成多少？", memo[indexRow][j], "把 total 记入 memo[indexRow][j]，重复遇到这个状态时可以直接读取。").step(UPDATE_DP, "把 total 记入 memo[indexRow][j]，重复遇到这个状态时可以直接读取。" + "  " + "memo[indexRow][j] = " + TraceBuilder.print(memo[indexRow][j]));
+        //< __view.begin("").grid("apples", apples).scalar("i", i).scalar("j", j).scalar("parts", parts).grid("memo", memo).scalar("m", m).scalar("n", n).scalar("indexRow", indexRow).scalar("total", total).show().leave(total).step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

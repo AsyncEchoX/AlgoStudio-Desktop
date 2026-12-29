@@ -1,0 +1,55 @@
+name=重复的子字符串 · 前缀函数求最小周期
+topics=字符串
+scene=比较能整段重复的文本与末尾缺一个字符的文本，检查最小周期能不能整除长度。
+format=输入一行小写字母。输出该串是否完全由同一个短串重复构成。
+pre=在 ababab 中，最长相等真前缀与后缀都是 abab。总长度减去这个长度得到候选周期 2。
+idea=构建每个前缀的最长相等真前后缀长度。用总长减去最后的前缀函数值得到最小周期，再检查是否小于总长且能整除。
+proof=把一个长度为 p 的周期向后对齐，重叠部分恰好构成长度 n−p 的相等前后缀。最长的相等部分对应最短周期。
+vars=prefix 保存各前缀的最长相等真前后缀长度，j 记录当前匹配长度，period 是据此得到的候选周期。
+invariant=把一个长度为 p 的周期向后对齐，重叠部分恰好构成长度 n−p 的相等前后缀。
+time=O(n)。指针前进与回退总量线性。
+space=O(n)。前缀函数表。
+boundary=1 至 80 个小写字母。重复至少两次，重复单元必须完整覆盖原串，不能只匹配部分前缀。
+mistakes=有相同前后缀还不够，例如 ababa 有周期 2 却不能被长度 2 整除。
+pitch=最长相等真前后缀给出最小的重复位移。位移必须比总长短，而且能整除总长，才能把整串铺成至少两份相同单元。
+template=public boolean repeatedSubstringPattern(String text) {\n    int n = text.length();\n    int[] prefix = new int[n];\n    int j = 0;\n    for (int i = 1; i < n; ++i) {\n        while (j > 0 && text.charAt(i) != text.charAt(j)) {\n            j = prefix[j - 1];\n        }\n        if (text.charAt(i) == text.charAt(j)) {\n            j += 1;\n        }\n        prefix[i] = j;\n    }\n    int period = n - prefix[n - 1];\n    return period < n && n % period == 0;\n}
+lc=459
+slug=repeated-substring-pattern
+difficulty=1
+case=abab => true
+case=aba => false
+case=abcabcabcabc => true
+case=a => false
+case=aaaa => true
+case=ababa => false
+run=String text = in.line(); in.check(1 <= text.length() && text.length() <= 80, "text 长度应在 1 到 80 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.repeatedSubstringPattern(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean repeatedSubstringPattern(String text) { // 前缀函数求最小周期。构建每个前缀的最长相等真前后缀长度。用总长减去最后的前缀函数值得到最小周期，再检查是否小于总长且能整除。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "前缀函数求最小周期。构建每个前缀的最长相等真前后缀长度。用总长减去最后的前缀函数值得到最小周期，再检查是否小于总长且能整除。");
+        int n = text.length(); // 用 n 记录 text 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("text", STRING, text).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 text 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 text 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] prefix = new int[n]; // 为 prefix 分配 n 个位置，初值均为 0。
+        //> __view.begin("prefix").lane("text", STRING, text).scalar("n", n).lane("prefix", ARRAY, prefix).show().step(UPDATE_VARIABLE, "为 prefix 分配 n 个位置，初值均为 0。");
+        int j = 0; // 令 j 从 0 开始，准备处理第一个位置。
+        //> __view.begin("j").lane("text", STRING, text, "j", j).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("j", j).show().step(MOVE_POINTER, "令 j 从 0 开始，准备处理第一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        for (int i = 1; i < n; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, n)。
+        //> __view.begin("").lane("text", STRING, text, "j", j, "i", i).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("j", j).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            while (j > 0 && text.charAt(i) != text.charAt(j)) { // 只要 j > 0 且 text[i] 不等于 text[j]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("text", STRING, text, "i", i, "j", j).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("j", j).scalar("i", i).show().step(ENTER_LOOP, "只要 j > 0 且 text[i] 不等于 text[j]，就继续循环。每轮开始前重新判断。");
+                j = prefix[j - 1]; // 读取 prefix[j-1]，把这个位置的值保存到 j。
+                //> __view.begin("j").lane("text", STRING, text, "j", j, "i", i).scalar("n", n).lane("prefix", ARRAY, prefix, "j - 1", j - 1).scalar("j", j).scalar("i", i).show().step(MOVE_POINTER, "读取 prefix[j-1]，把这个位置的值保存到 j。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+            //< __view.begin("").lane("text", STRING, text, "i", i, "j", j).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("j", j).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", text.charAt(i) == text.charAt(j), "若 text[i] 等于 text[j]，则把 1 加到 j。").step(COMPARE, "若 text[i] 等于 text[j]，则把 1 加到 j。" + "  " + "条件 = " + TraceBuilder.print(text.charAt(i) == text.charAt(j)));
+            if (text.charAt(i) == text.charAt(j)) { // 若 text[i] 等于 text[j]，则把 1 加到 j。
+                j += 1; // 将 j 向后移动一位，检查下一个位置。
+                //> __view.begin("j").lane("text", STRING, text, "j", j, "i", i).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("j", j).scalar("i", i).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+            prefix[i] = j; // 将 j 写入 prefix[i]，只改动这个位置。
+            //> __view.begin("prefix").lane("text", STRING, text, "j", j, "i", i).scalar("n", n).lane("prefix", ARRAY, prefix, "i", i).scalar("j", j).scalar("i", i).show().quiz("这一步 prefix[i] 会变成多少？", prefix[i], "将 j 写入 prefix[i]，只改动这个位置。").step(WRITE, "将 j 写入 prefix[i]，只改动这个位置。" + "  " + "prefix[i] = " + TraceBuilder.print(prefix[i]));
+        }
+        int period = n - prefix[n - 1]; // 用 n-prefix[n-1] 计算新的 period。
+        //> __view.begin("period").lane("text", STRING, text, "j", j).scalar("n", n).lane("prefix", ARRAY, prefix, "n - 1", n - 1).scalar("j", j).scalar("period", period).show().quiz("这一步 period 的值是多少？", period, "用 n-prefix[n-1] 计算新的 period。").step(UPDATE_VARIABLE, "用 n-prefix[n-1] 计算新的 period。" + "  " + "period = " + TraceBuilder.print(period));
+        //< __view.begin("").lane("text", STRING, text, "j", j).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("j", j).scalar("period", period).show().step(RETURN_FUNCTION, "返回判断结果，period < n 且 n mod period 等于 0 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(period < n && n % period == 0));
+        return period < n && n % period == 0; // 返回判断结果，period < n 且 n mod period 等于 0 时为真，否则为假。
+    }

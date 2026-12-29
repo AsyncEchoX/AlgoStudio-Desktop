@@ -1,0 +1,110 @@
+name=查找和最小的K对数字 · 二分第 k 小的和再筛选
+topics=栈队列与堆
+scene=让多个数对并列占据第 k 名，分别数清严格小于门槛的数对和还需补入的同分数对。
+format=前两行分别输入两个有序数组，第三行给出 k。返回数对列表，k 不超过可选组合总数。
+pre=先给数对和设定上限，统计不超过它的组合数。找到第 k 小的和以后，再按原下标处理同和的数对。
+idea=二分找出使不大于它的数对达到 k 个的最小阈值。先保留所有严格小于阈值的数对，再按原下标补足恰等于阈值的数对，按和与下标输出。
+proof=和不超过某一数值的组合数单调不减。对每个阈值，第二列中可取的右端会随第一列增大而左移。因此双指针可线性计数，并准确定位第 k 小的和。
+vars=mid 试探数对和的阈值，count 统计不超过它的组合，heap 收下更小的项后补入足够的同值数对。
+invariant=和不超过某一数值的组合数单调不减。
+time=O((m+n) log(V+1)+k log(k+1))，V 是候选和的跨度。
+space=O(k)。只保存最终需要输出的组合。
+boundary=两个数组长度均在 1 至 14，每项绝对值不超过一亿。1 ≤ k ≤ 50 且不能超过元素对的总数。
+mistakes=阈值处可能有很多并列组合，不能把等于阈值的数对全部加入。按下标挑选到 k 项就停止。
+pitch=我二分能覆盖至少 k 对的最小和。比它更小的全要保留，再用恰好等于它的数对补足名额，避免把所有并列项都输出。
+template=public List<int[]> kSmallestPairs(int[] a, int[] b, int k) {\n    int low = a[0] + b[0];\n    int high = a[a.length - 1] + b[b.length - 1];\n    while (low < high) {\n        int mid = low + (high - low) / 2;\n        int count = 0;\n        int j = b.length - 1;\n        for (int value : a) {\n            while (j >= 0 && value + b[j] > mid) {\n                j -= 1;\n            }\n            count += j + 1;\n        }\n        if (count >= k) {\n            high = mid;\n        } else {\n            low = mid + 1;\n        }\n    }\n    PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare);\n    for (int i = 0; i < a.length; ++i) {\n        for (int j = 0; j < b.length; ++j) {\n            int total = a[i] + b[j];\n            if (total >= low) {\n                break;\n            }\n            heap.add(new int[]{total, i, j});\n        }\n    }\n    int start = b.length;\n    for (int i = 0; i < a.length; ++i) {\n        while (start > 0 && a[i] + b[start - 1] >= low) {\n            start -= 1;\n        }\n        int j = start;\n        while (j < b.length && heap.size() < k && a[i] + b[j] == low) {\n            heap.add(new int[]{low, i, j});\n            j += 1;\n        }\n    }\n    List<int[]> result = new ArrayList<>();\n    while (heap.size() > 0) {\n        int[] item = heap.peek();\n        heap.remove();\n        result.add(new int[]{a[item[1]], b[item[2]]});\n    }\n    return result;\n}
+lc=373
+slug=find-k-pairs-with-smallest-sums
+difficulty=2
+case=1 7 11|2 4 6|3 => [[1, 2], [1, 4], [1, 6]]
+case=1 1 2|1 2 3|2 => [[1, 1], [1, 1]]
+case=1 2 3|1 2|4 => [[1, 1], [1, 2], [2, 1], [2, 2]]
+case=-5 -3|-7 0 1|3 => [[-5, -7], [-3, -7], [-5, 0]]
+case=1|2|1 => [[1, 2]]
+case=1 2 2 3|-1|3 => [[1, -1], [2, -1], [2, -1]]
+run=int[] a = in.ints(); int[] b = in.ints(); int k = in.num(); in.check(1 <= a.length && a.length <= 14, "a 长度应在 1 到 14 之间。"); for (int item : a) {     in.check(-100000000 <= item && item <= 100000000, "a 每个值应在 -100000000 至 100000000 之间。"); } for (int z = 1; z < a.length; ++z) {     in.check(a[z - 1] <= a[z], "输入需要非递减。"); } in.check(1 <= b.length && b.length <= 14, "b 长度应在 1 到 14 之间。"); for (int item : b) {     in.check(-100000000 <= item && item <= 100000000, "b 每个值应在 -100000000 至 100000000 之间。"); } for (int z = 1; z < b.length; ++z) {     in.check(b[z - 1] <= b[z], "输入需要非递减。"); } in.check((1 <= k && k <= a.length * b.length) && k <= 50, "k 应在 1 至 50 之间且不超过组合总数。"); return s.kSmallestPairs(a, b, k).toArray(int[][]::new);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<int[]> kSmallestPairs(int[] a, int[] b, int k) { // 二分第 k 小的和再筛选。二分找出使不大于它的数对达到 k 个的最小阈值。先保留所有严格小于阈值的数对，再按原下标补足恰等于阈值的数对，按和与下标输出。
+        //< __view.begin("").lane("a", ARRAY, a, "k", k).lane("b", ARRAY, b).scalar("k", k).show().quiz("开始时 a 的长度是多少？", a.length, "先从输入确认 a 的范围，首个下标为 0。").step(START, "二分第 k 小的和再筛选。二分找出使不大于它的数对达到 k 个的最小阈值。先保留所有严格小于阈值的数对，再按原下标补足恰等于阈值的数对，按和与下标输出。");
+        int low = a[0] + b[0]; // 用 a[0]+b[0] 计算新的 low。
+        //> __view.begin("low").lane("a", ARRAY, a, "0", 0, "k", k).lane("b", ARRAY, b, "0", 0).scalar("k", k).scalar("low", low).show().quiz("这一步 low 的值是多少？", low, "用 a[0]+b[0] 计算新的 low。").step(UPDATE_VARIABLE, "用 a[0]+b[0] 计算新的 low。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = a[a.length - 1] + b[b.length - 1]; // 用 a[a 的长度-1]+b[b 的长度-1] 计算新的 high。
+        //> __view.begin("high").lane("a", ARRAY, a, "k", k).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "用 a[a 的长度-1]+b[b 的长度-1] 计算新的 high。").step(UPDATE_VARIABLE, "用 a[a 的长度-1]+b[b 的长度-1] 计算新的 high。" + "  " + "high = " + TraceBuilder.print(high));
+        while (low < high) { // 只要 low < high，就计算新的中点，进一步缩小查找范围。
+        //> __view.begin("").lane("a", ARRAY, a, "k", k).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).show().step(ENTER_LOOP, "只要 low < high，就计算新的中点，进一步缩小查找范围。");
+            int mid = low + (high - low) / 2; // 左端点加上两端差值的一半，向下取整得到中点 mid。
+            //> __view.begin("mid").lane("a", ARRAY, a, "k", k, "mid", mid).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "左端点加上两端差值的一半，向下取整得到中点 mid。").step(UPDATE_VARIABLE, "左端点加上两端差值的一半，向下取整得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+            int count = 0; // 将 count 置为 0，从这个基准开始统计。
+            //> __view.begin("count").lane("a", ARRAY, a, "k", k, "mid", mid).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("count", count).show().step(UPDATE_VARIABLE, "将 count 置为 0，从这个基准开始统计。" + "  " + "count = " + TraceBuilder.print(count));
+            int j = b.length - 1; // 用 b 的长度-1 计算新的 j。
+            //> __view.begin("j").lane("a", ARRAY, a, "k", k, "mid", mid, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("count", count).scalar("j", j).show().step(MOVE_POINTER, "用 b 的长度-1 计算新的 j。" + "  " + "j = " + TraceBuilder.print(j));
+            for (int value : a) { // 依次读取 a 中的元素，当前元素记为 value。
+            //> __view.begin("").lane("a", ARRAY, a, "k", k, "mid", mid, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("count", count).scalar("j", j).scalar("value", value).show().step(READ, "依次读取 a 中的元素，当前元素记为 value。" + "  " + "value = " + TraceBuilder.print(value));
+                while (j >= 0 && value + b[j] > mid) { // 只要 j ≥ 0 且 value+b[j] > mid，就继续循环。每轮开始前重新判断。
+                //> __view.begin("").lane("a", ARRAY, a, "k", k, "mid", mid, "j", j).lane("b", ARRAY, b, "j", j).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("count", count).scalar("j", j).scalar("value", value).show().step(ENTER_LOOP, "只要 j ≥ 0 且 value+b[j] > mid，就继续循环。每轮开始前重新判断。");
+                    j -= 1; // 将 j 向前移动一位，回到上一个位置。
+                    //> __view.begin("j").lane("a", ARRAY, a, "k", k, "mid", mid, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("count", count).scalar("j", j).scalar("value", value).show().step(MOVE_POINTER, "将 j 向前移动一位，回到上一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                }
+                count += j + 1; // 把本轮的 j+1 累加到 count，保留之前的贡献。
+                //> __view.begin("count").lane("a", ARRAY, a, "k", k, "mid", mid, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("count", count).scalar("j", j).scalar("value", value).show().quiz("这一步 count 的值是多少？", count, "把本轮的 j+1 累加到 count，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 j+1 累加到 count，保留之前的贡献。" + "  " + "count = " + TraceBuilder.print(count));
+            }
+            //< __view.begin("").lane("a", ARRAY, a, "k", k, "mid", mid, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("count", count).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", count >= k, "若 count ≥ k，则把右界移到 mid。").step(COMPARE, "若 count ≥ k，则把右界移到 mid。" + "  " + "条件 = " + TraceBuilder.print(count >= k));
+            if (count >= k) { // 若 count ≥ k，则把右界移到 mid。
+                high = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                //> __view.begin("high").lane("a", ARRAY, a, "k", k, "mid", mid, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("count", count).scalar("j", j).show().quiz("这一步 high 的值是多少？", high, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。").step(UPDATE_VARIABLE, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "high = " + TraceBuilder.print(high));
+            } else { // 条件不成立，处理另一种情况。
+                low = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                //> __view.begin("low").lane("a", ARRAY, a, "k", k, "mid", mid, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("count", count).scalar("j", j).show().quiz("这一步 low 的值是多少？", low, "中点不再是候选，从 mid 的下一位继续向右查找。").step(UPDATE_VARIABLE, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "low = " + TraceBuilder.print(low));
+            }
+        }
+        PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare); // 准备 heap，保存较小的候选值。
+        //> __view.begin("heap").lane("a", ARRAY, a, "k", k).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).show().step(UPDATE_VARIABLE, "准备 heap，保存较小的候选值。");
+        for (int i = 0; i < a.length; ++i) { // 让 i 从 0 开始，按顺序访问 a 的每个位置。
+        //> __view.begin("").lane("a", ARRAY, a, "k", k, "i", i).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 a 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = 0; j < b.length; ++j) { // 让 j 从 0 开始，按顺序访问 b 的每个位置。
+            //> __view.begin("").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("i", i).scalar("j", j).show().step(READ, "让 j 从 0 开始，按顺序访问 b 的每个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                int total = a[i] + b[j]; // 用 a[i]+b[j] 计算新的 total。
+                //> __view.begin("total").lane("a", ARRAY, a, "i", i, "k", k, "j", j).lane("b", ARRAY, b, "j", j).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("i", i).scalar("j", j).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "用 a[i]+b[j] 计算新的 total。").step(UPDATE_VARIABLE, "用 a[i]+b[j] 计算新的 total。" + "  " + "total = " + TraceBuilder.print(total));
+                //< __view.begin("").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("i", i).scalar("j", j).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", total >= low, "若 total ≥ low，则结束当前循环。").step(COMPARE, "若 total ≥ low，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(total >= low));
+                if (total >= low) { // 若 total ≥ low，则结束当前循环。
+                    //< __view.begin("").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("i", i).scalar("j", j).scalar("total", total).show().step(PRUNE, "total ≥ low，结束最内层循环。");
+                    break; // total ≥ low，结束最内层循环。
+                }
+                heap.add(new int[]{total, i, j}); // 把 [total, i, j] 放进堆 heap，调整位置以保持堆序。
+                //> __view.begin("heap").lane("a", ARRAY, a, "k", k, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("i", i).scalar("j", j).scalar("total", total).show().step(ENQUEUE, "把 [total, i, j] 放进堆 heap，调整位置以保持堆序。");
+            }
+        }
+        int start = b.length; // 用 start 记录 b 的长度，后面可直接判断是否越界。
+        //> __view.begin("start").lane("a", ARRAY, a, "k", k, "start", start).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("start", start).show().step(MOVE_POINTER, "用 start 记录 b 的长度，后面可直接判断是否越界。" + "  " + "start = " + TraceBuilder.print(start));
+        for (int i = 0; i < a.length; ++i) { // 让 i 从 0 开始，按顺序访问 a 的每个位置。
+        //> __view.begin("").lane("a", ARRAY, a, "k", k, "start", start, "i", i).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("start", start).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 a 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            while (start > 0 && a[i] + b[start - 1] >= low) { // 只要 start > 0 且 a[i]+b[start-1] ≥ low，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("a", ARRAY, a, "i", i, "k", k, "start", start).lane("b", ARRAY, b, "start - 1", start - 1).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("start", start).scalar("i", i).show().step(ENTER_LOOP, "只要 start > 0 且 a[i]+b[start-1] ≥ low，就继续循环。每轮开始前重新判断。");
+                start -= 1; // 将 start 向前移动一位，回到上一个位置。
+                //> __view.begin("start").lane("a", ARRAY, a, "k", k, "start", start, "i", i).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("start", start).scalar("i", i).show().step(MOVE_POINTER, "将 start 向前移动一位，回到上一个位置。" + "  " + "start = " + TraceBuilder.print(start));
+            }
+            int j = start; // 将 start 存入 j。
+            //> __view.begin("j").lane("a", ARRAY, a, "k", k, "start", start, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("start", start).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 start 存入 j。" + "  " + "j = " + TraceBuilder.print(j));
+            while (j < b.length && heap.size() < k && a[i] + b[j] == low) { // 只要 j < b 的长度且 heap 的长度 < k 且 a[i]+b[j] 等于 low，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("a", ARRAY, a, "i", i, "k", k, "start", start, "j", j).lane("b", ARRAY, b, "j", j).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("start", start).scalar("i", i).scalar("j", j).show().step(ENTER_LOOP, "只要 j < b 的长度且 heap 的长度 < k 且 a[i]+b[j] 等于 low，就继续循环。每轮开始前重新判断。");
+                heap.add(new int[]{low, i, j}); // 把 [low, i, j] 放进堆 heap，调整位置以保持堆序。
+                //> __view.begin("heap").lane("a", ARRAY, a, "k", k, "start", start, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("start", start).scalar("i", i).scalar("j", j).show().step(ENQUEUE, "把 [low, i, j] 放进堆 heap，调整位置以保持堆序。");
+                j += 1; // 将 j 向后移动一位，检查下一个位置。
+                //> __view.begin("j").lane("a", ARRAY, a, "k", k, "start", start, "i", i, "j", j).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("start", start).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+        }
+        List<int[]> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("a", ARRAY, a, "k", k, "start", start).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("start", start).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        while (heap.size() > 0) { // 只要 heap 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("a", ARRAY, a, "k", k, "start", start).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("start", start).lane("result", RESULT, result).show().step(ENTER_LOOP, "只要 heap 非空，就继续循环。每轮开始前重新判断。");
+            int[] item = heap.peek(); // 读取 heap[0]，把这个位置的值保存到 item。
+            //> __view.begin("item").lane("a", ARRAY, a, "k", k, "start", start).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("start", start).lane("result", RESULT, result).lane("item", ARRAY, item).show().step(UPDATE_VARIABLE, "读取 heap[0]，把这个位置的值保存到 item。");
+            heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+            //> __view.begin("heap").lane("a", ARRAY, a, "k", k, "start", start).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("start", start).lane("result", RESULT, result).lane("item", ARRAY, item).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+            result.add(new int[]{a[item[1]], b[item[2]]}); // 将 [a[item[1]], b[item[2]]] 追加到结果 result 的末尾。
+            //> __view.begin("result").lane("a", ARRAY, a, "k", k, "start", start).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("start", start).lane("result", RESULT, result).lane("item", ARRAY, item, "1", 1, "2", 2).show().step(WRITE, "将 [a[item[1]], b[item[2]]] 追加到结果 result 的末尾。");
+        }
+        //< __view.begin("").lane("a", ARRAY, a, "k", k, "start", start).lane("b", ARRAY, b).scalar("k", k).scalar("low", low).scalar("high", high).lane("heap", HEAP, heap).scalar("start", start).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

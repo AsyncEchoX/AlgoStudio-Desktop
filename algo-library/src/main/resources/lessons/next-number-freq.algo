@@ -1,0 +1,73 @@
+name=下一个更大元素 III · 倒序频次表重建后缀
+topics=技巧
+scene=从个位开始记录各数字可用次数，找到第一个能被替换的位置，再重建最小后缀。
+format=输入正整数 n，输出下一个更大的合法整数或 −1。
+pre=从个位向高位统计已见数字。遇到能增大的数位，选用刚好比它大的可用数字，再依次数出最小后缀。
+idea=从低位往高位积累数字出现次数。每一位都尝试用右侧能提供的最小更大值来替换，成功后按计数表从小到大输出剩余数字。
+proof=第一次能替换的位置保留了最长的原始前缀。后方数字的多重集合已经确定，按升序重建即为这一前缀下的最小结果。
+vars=counts 记录已经扫过的后缀数字，current 是待提高的位，x 尝试替换它，value 从固定前缀重建。
+invariant=第一次能替换的位置保留了最长的原始前缀。
+time=O(10d)。每个位置查看至多十种数字。
+space=O(d)。数字文本与十个频次槽。
+boundary=输入为正的 32 位有符号整数。输出不得超过 2147483647。结果要求严格更大，完全相同的排列不算。
+mistakes=换上更大的数字后要扣除一次使用次数，并把被替换下来的旧数字也放入剩余集合。
+pitch=我让十个计数器表示右侧可供重排的数字。首次能提升时取最小的更大值，原数位放回计数表，剩下的数字按升序排出。
+template=public int nextGreaterElement(int n) {\n    String text = String.valueOf(n);\n    int[] counts = new int[10];\n    for (int i = text.length() - 1; i > -1; --i) {\n        int current = (text.charAt(i) - '0');\n        counts[current] += 1;\n        for (int x = current + 1; x < 10; ++x) {\n            if (counts[x] == 0) {\n                continue;\n            }\n            counts[x] -= 1;\n            String prefix = text.substring(0, i) + String.valueOf(x);\n            long value = Long.parseLong(prefix);\n            for (int y = 0; y < 10; ++y) {\n                for (int j = 0; j < counts[y]; ++j) {\n                    value = value * 10 + y;\n                }\n            }\n            if (value > 2147483647) {\n                return -1;\n            }\n            return (int) value;\n        }\n    }\n    return -1;\n}
+lc=556
+slug=next-greater-element-iii
+difficulty=2
+case=12443322 => 13222344
+case=12 => 21
+case=21 => -1
+case=230241 => 230412
+case=7 => -1
+case=1999999999 => -1
+case=2147483476 => 2147483647
+run=int n = in.num(); in.check(n > 0, "请输入正整数。"); return s.nextGreaterElement(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int nextGreaterElement(int n) { // 倒序频次表重建后缀。从低位往高位积累数字出现次数。每一位都尝试用右侧能提供的最小更大值来替换，成功后按计数表从小到大输出剩余数字。
+        //< __view.begin("").scalar("n", n).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "倒序频次表重建后缀。从低位往高位积累数字出现次数。每一位都尝试用右侧能提供的最小更大值来替换，成功后按计数表从小到大输出剩余数字。");
+        String text = String.valueOf(n); // 将 n 的文本形式存入 text。
+        //> __view.begin("text").scalar("n", n).lane("text", STRING, text).show().step(UPDATE_VARIABLE, "将 n 的文本形式存入 text。" + "  " + "text = " + TraceBuilder.print(text));
+        int[] counts = new int[10]; // 为 counts 分配 10 个位置，初值均为 0。
+        //> __view.begin("counts").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts).show().step(UPDATE_VARIABLE, "为 counts 分配 10 个位置，初值均为 0。");
+        for (int i = text.length() - 1; i > -1; --i) { // 从 text 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts).scalar("i", i).show().step(READ, "从 text 的长度-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            int current = (text.charAt(i) - '0'); // 将 text[i] 的数值存入 current。
+            //> __view.begin("current").scalar("n", n).lane("text", STRING, text, "i", i).lane("counts", ARRAY, counts).scalar("i", i).scalar("current", current).show().quiz("这一步 current 的值是多少？", current, "将 text[i] 的数值存入 current。").step(UPDATE_VARIABLE, "将 text[i] 的数值存入 current。" + "  " + "current = " + TraceBuilder.print(current));
+            counts[current] += 1; // 把 counts[current] 的计数加 1。
+            //> __view.begin("counts").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts, "current", current).scalar("i", i).scalar("current", current).show().quiz("这一步 counts[current] 会变成多少？", counts[current], "把 counts[current] 的计数加 1。").step(WRITE, "把 counts[current] 的计数加 1。" + "  " + "counts[current] = " + TraceBuilder.print(counts[current]));
+            for (int x = current + 1; x < 10; ++x) { // x 从 current+1 开始逐一递增，取值范围是 [current+1, 10)。
+            //> __view.begin("").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts).scalar("i", i).scalar("current", current).scalar("x", x).show().step(READ, "x 从 current+1 开始逐一递增，取值范围是 [current+1, 10)。" + "  " + "x = " + TraceBuilder.print(x));
+                //< __view.begin("").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts, "x", x).scalar("i", i).scalar("current", current).scalar("x", x).show().quiz("当前条件成立吗？（是/否）", counts[x] == 0, "若 counts[x] 等于 0，则跳过本轮剩余操作。").step(COMPARE, "若 counts[x] 等于 0，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(counts[x] == 0));
+                if (counts[x] == 0) { // 若 counts[x] 等于 0，则跳过本轮剩余操作。
+                    //< __view.begin("").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts).scalar("i", i).scalar("current", current).scalar("x", x).show().step(PRUNE, "counts[x] 等于 0，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // counts[x] 等于 0，从下一轮继续，不处理本轮余下的语句。
+                }
+                counts[x] -= 1; // 把 counts[x] 的计数减 1。
+                //> __view.begin("counts").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts, "x", x).scalar("i", i).scalar("current", current).scalar("x", x).show().quiz("这一步 counts[x] 会变成多少？", counts[x], "把 counts[x] 的计数减 1。").step(WRITE, "把 counts[x] 的计数减 1。" + "  " + "counts[x] = " + TraceBuilder.print(counts[x]));
+                String prefix = text.substring(0, i) + String.valueOf(x); // 用 text 的区间 [0, i)+x 的文本形式计算新的 prefix。
+                //> __view.begin("prefix").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts).scalar("i", i).scalar("current", current).scalar("x", x).lane("prefix", STRING, prefix).show().step(UPDATE_VARIABLE, "用 text 的区间 [0, i)+x 的文本形式计算新的 prefix。" + "  " + "prefix = " + TraceBuilder.print(prefix));
+                long value = Long.parseLong(prefix); // 将 prefix 的数值存入 value。
+                //> __view.begin("value").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts).scalar("i", i).scalar("current", current).scalar("x", x).lane("prefix", STRING, prefix).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "将 prefix 的数值存入 value。").step(UPDATE_VARIABLE, "将 prefix 的数值存入 value。" + "  " + "value = " + TraceBuilder.print(value));
+                for (int y = 0; y < 10; ++y) { // y 从 0 开始逐一递增，取值范围是 [0, 10)。
+                //> __view.begin("").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts).scalar("i", i).scalar("current", current).scalar("x", x).lane("prefix", STRING, prefix).scalar("value", value).scalar("y", y).show().step(READ, "y 从 0 开始逐一递增，取值范围是 [0, 10)。" + "  " + "y = " + TraceBuilder.print(y));
+                    for (int j = 0; j < counts[y]; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, counts[y])。
+                    //> __view.begin("").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts, "y", y).scalar("i", i).scalar("current", current).scalar("x", x).lane("prefix", STRING, prefix).scalar("value", value).scalar("y", y).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, counts[y])。" + "  " + "j = " + TraceBuilder.print(j));
+                        value = value * 10 + y; // 用 value×10+y 计算新的 value。
+                        //> __view.begin("value").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts).scalar("i", i).scalar("current", current).scalar("x", x).lane("prefix", STRING, prefix).scalar("value", value).scalar("y", y).scalar("j", j).show().quiz("这一步 value 的值是多少？", value, "用 value×10+y 计算新的 value。").step(UPDATE_VARIABLE, "用 value×10+y 计算新的 value。" + "  " + "value = " + TraceBuilder.print(value));
+                    }
+                }
+                //< __view.begin("").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts).scalar("i", i).scalar("current", current).scalar("x", x).lane("prefix", STRING, prefix).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value > 2147483647, "若 value > 2147483647，则返回 -1。").step(COMPARE, "若 value > 2147483647，则返回 -1。" + "  " + "条件 = " + TraceBuilder.print(value > 2147483647));
+                if (value > 2147483647) { // 若 value > 2147483647，则返回 -1。
+                    //< __view.begin("").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts).scalar("i", i).scalar("current", current).scalar("x", x).lane("prefix", STRING, prefix).scalar("value", value).show().step(RETURN_FUNCTION, "value > 2147483647，直接返回 -1，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(-1));
+                    return -1; // value > 2147483647，直接返回 -1，不再执行后面的步骤。
+                }
+                //< __view.begin("").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts).scalar("i", i).scalar("current", current).scalar("x", x).lane("prefix", STRING, prefix).scalar("value", value).show().step(RETURN_FUNCTION, "本次调用的结果是 value，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print((int) value));
+                return (int) value; // 本次调用的结果是 value，将它交给调用方。
+            }
+        }
+        //< __view.begin("").scalar("n", n).lane("text", STRING, text).lane("counts", ARRAY, counts).show().step(RETURN_FUNCTION, "这条分支没有找到可用结果，返回 −1。" + "  " + "返回值 = " + TraceBuilder.print(-1));
+        return -1; // 这条分支没有找到可用结果，返回 −1。
+    }

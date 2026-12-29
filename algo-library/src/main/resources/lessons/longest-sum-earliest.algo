@@ -1,0 +1,57 @@
+name=和等于 k 的最长子数组长度 · 记录每个前缀和的最早位置
+topics=数组与双指针,哈希表
+scene=让一个前缀和出现多次，比较为同一右端选择首次和末次出现位置时的区间长度。
+format=第一行输入整数数组，第二行输入目标 k。空数组写 []，输出最长长度。
+pre=当前位置的前缀和为 9，目标为 4，需要找先前等于 5 的前缀和。选最早出现的 5 可以得到最长区间。
+idea=使用前缀长度作为位置。若当前前缀和减去 k 曾出现过，当前长度减去它最早出现时的长度就是以当前位置结束的最长候选。每个和只在第一次出现时登记。
+proof=两前缀相减正好得到它们之间的区间和。同一右端需要尽量小的左端，因此相同前缀和只有最早出现的位置有价值。
+vars=prefix 是当前前缀和，need 是应在左边找的前缀值，earliest 保留最早下标，让 best 得到最长长度。
+invariant=两前缀相减正好得到它们之间的区间和。
+time=平均 O(n)，逐项查找和登记前缀。
+space=O(n)。最多 n+1 个不同前缀和。
+boundary=长度至多 48，每项绝对值不超过一百万，目标绝对值至多一亿。区间和不具有单调性，不能假定所有数为正。
+mistakes=要初始化长度为零的空前缀。记录已有和时不能覆盖旧位置，重复前缀正是构成长区间的关键。
+pitch=我存下每个前缀和最早出现的长度。当前前缀减去 k 就是左边需要的和，取最早的位置能把当前区间延到最长。
+template=public int maxSubArrayLen(int[] nums, int k) {\n    Map<Integer, Integer> earliest = new LinkedHashMap<>();\n    earliest.put(0, 0);\n    int prefix = 0;\n    int best = 0;\n    for (int i = 0; i < nums.length; ++i) {\n        prefix += nums[i];\n        int need = prefix - k;\n        if (earliest.containsKey(need)) {\n            best = Math.max(best, i + 1 - earliest.get(need));\n        }\n        if (!earliest.containsKey(prefix)) {\n            earliest.put(prefix, i + 1);\n        }\n    }\n    return best;\n}
+lc=325
+slug=maximum-size-subarray-sum-equals-k
+difficulty=2
+case=1 -1 5 -2 3|3 => 4
+case=-2 -1 2 1|1 => 2
+case=0 0 0|0 => 3
+case=1 2 3|9 => 0
+case=[]|0 => 0
+case=1 -1 1 -1 1|1 => 5
+run=int[] nums = in.ints(); int k = in.num(); in.check(0 <= nums.length && nums.length <= 48, "nums 长度应在 0 到 48 之间。"); for (int item : nums) {     in.check(-1000000 <= item && item <= 1000000, "nums 每个值应在 -1000000 至 1000000 之间。"); } in.check(-100000000 <= k && k <= 100000000, "k 取值为 -100000000 至 100000000。"); return s.maxSubArrayLen(nums, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxSubArrayLen(int[] nums, int k) { // 记录每个前缀和的最早位置。使用前缀长度作为位置。若当前前缀和减去 k 曾出现过，当前长度减去它最早出现时的长度就是以当前位置结束的最长候选。每个和只在第一次出现时登记。
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "记录每个前缀和的最早位置。使用前缀长度作为位置。若当前前缀和减去 k 曾出现过，当前长度减去它最早出现时的长度就是以当前位置结束的最长候选。每个和只在第一次出现时登记。");
+        Map<Integer, Integer> earliest = new LinkedHashMap<>(); // 建立空映射 earliest，把键和对应的值成对保存。
+        //> __view.begin("earliest").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("earliest", HASH, earliest).show().step(UPDATE_VARIABLE, "建立空映射 earliest，把键和对应的值成对保存。");
+        earliest.put(0, 0); // 将 0 写入 earliest[0]，只改动这个位置。
+        //> __view.begin("earliest").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("earliest", HASH, earliest).show().quiz("这一步 earliest[0] 会变成多少？", earliest.get(0), "将 0 写入 earliest[0]，只改动这个位置。").step(WRITE, "将 0 写入 earliest[0]，只改动这个位置。" + "  " + "earliest[0] = " + TraceBuilder.print(earliest.get(0)));
+        int prefix = 0; // 令 prefix 取值 0。
+        //> __view.begin("prefix").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("earliest", HASH, earliest).scalar("prefix", prefix).show().step(UPDATE_VARIABLE, "令 prefix 取值 0。" + "  " + "prefix = " + TraceBuilder.print(prefix));
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("earliest", HASH, earliest).scalar("prefix", prefix).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).lane("earliest", HASH, earliest).scalar("prefix", prefix).scalar("best", best).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            prefix += nums[i]; // 把 nums[i] 加到 prefix 上。
+            //> __view.begin("prefix").lane("nums", ARRAY, nums, "i", i, "k", k).scalar("k", k).lane("earliest", HASH, earliest).scalar("prefix", prefix).scalar("best", best).scalar("i", i).show().quiz("这一步 prefix 的值是多少？", prefix, "把 nums[i] 加到 prefix 上。").step(UPDATE_VARIABLE, "把 nums[i] 加到 prefix 上。" + "  " + "prefix = " + TraceBuilder.print(prefix));
+            int need = prefix - k; // 用 prefix-k 计算新的 need。
+            //> __view.begin("need").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).lane("earliest", HASH, earliest).scalar("prefix", prefix).scalar("best", best).scalar("i", i).scalar("need", need).show().quiz("这一步 need 的值是多少？", need, "用 prefix-k 计算新的 need。").step(UPDATE_VARIABLE, "用 prefix-k 计算新的 need。" + "  " + "need = " + TraceBuilder.print(need));
+            //< __view.begin("").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).lane("earliest", HASH, earliest).scalar("prefix", prefix).scalar("best", best).scalar("i", i).scalar("need", need).show().quiz("当前条件成立吗？（是/否）", earliest.containsKey(need), "判断 earliest 中有 need 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 earliest 中有 need 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(earliest.containsKey(need)));
+            if (earliest.containsKey(need)) { // 判断 earliest 中有 need 是否成立，决定是否进入这个分支。
+                best = Math.max(best, i + 1 - earliest.get(need)); // 比较候选值 i+1-earliest[need] 和之前的 best，只保留更大的值。
+                //> __view.begin("best").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).lane("earliest", HASH, earliest).scalar("prefix", prefix).scalar("best", best).scalar("i", i).scalar("need", need).show().quiz("这一步 best 的值是多少？", best, "比较候选值 i+1-earliest[need] 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 i+1-earliest[need] 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).lane("earliest", HASH, earliest).scalar("prefix", prefix).scalar("best", best).scalar("i", i).scalar("need", need).show().quiz("当前条件成立吗？（是/否）", !earliest.containsKey(prefix), "若 earliest 中没有 prefix，则令 earliest[prefix] = i+1。").step(COMPARE, "若 earliest 中没有 prefix，则令 earliest[prefix] = i+1。" + "  " + "条件 = " + TraceBuilder.print(!earliest.containsKey(prefix)));
+            if (!earliest.containsKey(prefix)) { // 若 earliest 中没有 prefix，则令 earliest[prefix] = i+1。
+                earliest.put(prefix, i + 1); // 计算 i+1，将结果写回 earliest[prefix]。
+                //> __view.begin("earliest").lane("nums", ARRAY, nums, "k", k, "i", i).scalar("k", k).lane("earliest", HASH, earliest).scalar("prefix", prefix).scalar("best", best).scalar("i", i).scalar("need", need).show().quiz("这一步 earliest[prefix] 会变成多少？", earliest.get(prefix), "计算 i+1，将结果写回 earliest[prefix]。").step(WRITE, "计算 i+1，将结果写回 earliest[prefix]。" + "  " + "earliest[prefix] = " + TraceBuilder.print(earliest.get(prefix)));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("earliest", HASH, earliest).scalar("prefix", prefix).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

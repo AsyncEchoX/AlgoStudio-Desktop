@@ -1,0 +1,58 @@
+name=两数之和 II - 输入有序数组 · 逐项固定后二分补数
+topics=数组与双指针
+scene=让目标等于某个值的两倍，观察补数的查找范围能否排除当前下标。
+format=第一行给出有序数组，第二行输入目标和。输出两个一基位置，不能使用同一位置两次。
+pre=固定第一个数后，第二个数等于目标减去它。只在其右边的有序区间搜索能保证两个下标不同。
+idea=枚举第一个数，目标减去它就是需要的第二个数。只在左闭右开区间 [i+1, n) 做二分查找，找到匹配即返回。
+proof=每对不同下标唯一确定一个较小下标。枚举到这个较小下标时，右侧区间必然包含正确的补数。
+vars=i 固定已选数字，need 是所需补数，left 和 right 使二分只在它后面的范围内尝试。
+invariant=每对不同下标唯一确定一个较小下标。
+time=O(n log n)。每个起点搜索右侧有序后缀。
+space=O(1)。仅维护查找区间。
+boundary=2 到 64 个整数，输入非递减，元素及目标绝对值不超过 10⁹。恰好有一对不同下标满足条件。
+mistakes=二分的左界从 i+1 开始。若从当前下标搜索，可能把值恰为目标一半的元素与它自身配对。
+pitch=我固定第一项，把差值作为需要查找的数。只在后面的有序部分二分，既不会重复使用自己，也不会把同一对下标交换后再找。
+template=public int[] twoSum(int[] nums, int target) {\n    for (int i = 0; i < nums.length - 1; ++i) {\n        int need = target - nums[i];\n        int left = i + 1;\n        int right = nums.length;\n        while (left < right) {\n            int mid = (left + right) / 2;\n            if (nums[mid] == need) {\n                return new int[]{i + 1, mid + 1};\n            }\n            if (nums[mid] < need) {\n                left = mid + 1;\n            } else {\n                right = mid;\n            }\n        }\n    }\n    return new int[]{};\n}
+lc=167
+slug=two-sum-ii-input-array-is-sorted
+difficulty=1
+case=2 7 11 15|9 => [1, 2]
+case=2 3 4|6 => [1, 3]
+case=-1 0|-1 => [1, 2]
+case=1 2 2 9|4 => [2, 3]
+case=-5 -1 4 10|9 => [2, 4]
+run=int[] nums = in.ints(); int target = in.num(); in.check(2 <= nums.length && nums.length <= 64, "nums 长度应在 2 到 64 之间。"); for (int item : nums) {     in.check(-1000000000 <= item && item <= 1000000000, "nums 每个值应在 -1000000000 至 1000000000 之间。"); } for (int z = 1; z < nums.length; ++z) {     in.check(nums[z - 1] <= nums[z], "输入需要非递减。"); } in.check(-1000000000 <= target && target <= 1000000000, "target 取值为 -1000000000 至 1000000000。"); int found = 0; for (int iIn = 0; iIn < nums.length; ++iIn) {     for (int jIn = iIn + 1; jIn < nums.length; ++jIn) {         if (nums[iIn] + nums[jIn] == target) {             found += 1;         }     } } in.check(found == 1, "需要恰好一对满足目标和的下标。"); return s.twoSum(nums, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] twoSum(int[] nums, int target) { // 逐项固定后二分补数。枚举第一个数，目标减去它就是需要的第二个数。只在左闭右开区间 [i+1, n) 做二分查找，找到匹配即返回。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "逐项固定后二分补数。枚举第一个数，目标减去它就是需要的第二个数。只在左闭右开区间 [i+1, n) 做二分查找，找到匹配即返回。");
+        for (int i = 0; i < nums.length - 1; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, nums 的长度-1)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("target", target).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, nums 的长度-1)。" + "  " + "i = " + TraceBuilder.print(i));
+            int need = target - nums[i]; // 用 target-nums[i] 计算新的 need。
+            //> __view.begin("need").lane("nums", ARRAY, nums, "i", i).scalar("target", target).scalar("i", i).scalar("need", need).show().quiz("这一步 need 的值是多少？", need, "用 target-nums[i] 计算新的 need。").step(UPDATE_VARIABLE, "用 target-nums[i] 计算新的 need。" + "  " + "need = " + TraceBuilder.print(need));
+            int left = i + 1; // 用 i+1 计算新的 left。
+            //> __view.begin("left").lane("nums", ARRAY, nums, "i", i, "left", left).scalar("target", target).scalar("i", i).scalar("need", need).scalar("left", left).show().step(MOVE_POINTER, "用 i+1 计算新的 left。" + "  " + "left = " + TraceBuilder.print(left));
+            int right = nums.length; // 补数只在左闭右开区间 [i+1, n) 中查找。
+            //> __view.begin("right").lane("nums", ARRAY, nums, "i", i, "left", left, "right", right).scalar("target", target).scalar("i", i).scalar("need", need).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "补数只在左闭右开区间 [i+1, n) 中查找。" + "  " + "right = " + TraceBuilder.print(right));
+            while (left < right) { // 只要 left < right，就计算新的中点，进一步缩小查找范围。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i, "left", left, "right", right).scalar("target", target).scalar("i", i).scalar("need", need).scalar("left", left).scalar("right", right).show().step(ENTER_LOOP, "只要 left < right，就计算新的中点，进一步缩小查找范围。");
+                int mid = (left + right) / 2; // 将 left+right 整除 2 得到中点 mid。
+                //> __view.begin("mid").lane("nums", ARRAY, nums, "i", i, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("i", i).scalar("need", need).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 left+right 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 left+right 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+                //< __view.begin("").lane("nums", ARRAY, nums, "mid", mid, "i", i, "left", left, "right", right).scalar("target", target).scalar("i", i).scalar("need", need).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", nums[mid] == need, "若 nums[mid] 等于 need，则返回 [i+1, mid+1]。").step(COMPARE, "若 nums[mid] 等于 need，则返回 [i+1, mid+1]。" + "  " + "条件 = " + TraceBuilder.print(nums[mid] == need));
+                if (nums[mid] == need) { // 若 nums[mid] 等于 need，则返回 [i+1, mid+1]。
+                    //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("i", i).scalar("need", need).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(RETURN_FUNCTION, "nums[mid] 等于 need，直接返回 [i+1, mid+1]，不再执行后面的步骤。");
+                    return new int[]{i + 1, mid + 1}; // nums[mid] 等于 need，直接返回 [i+1, mid+1]，不再执行后面的步骤。
+                }
+                //< __view.begin("").lane("nums", ARRAY, nums, "mid", mid, "i", i, "left", left, "right", right).scalar("target", target).scalar("i", i).scalar("need", need).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", nums[mid] < need, "若 nums[mid] < need，则排除中点及其左侧。").step(COMPARE, "若 nums[mid] < need，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(nums[mid] < need));
+                if (nums[mid] < need) { // 若 nums[mid] < need，则排除中点及其左侧。
+                    left = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                    //> __view.begin("left").lane("nums", ARRAY, nums, "i", i, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("i", i).scalar("need", need).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "left = " + TraceBuilder.print(left));
+                } else { // 条件不成立，处理另一种情况。
+                    right = mid; // 右端不包含 mid，所以令 right 等于 mid。
+                    //> __view.begin("right").lane("nums", ARRAY, nums, "i", i, "left", left, "right", right, "mid", mid).scalar("target", target).scalar("i", i).scalar("need", need).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "右端不包含 mid，所以令 right 等于 mid。" + "  " + "right = " + TraceBuilder.print(right));
+                }
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).show().step(RETURN_FUNCTION, "这里没有要返回的元素，结果为空列表。");
+        return new int[]{}; // 这里没有要返回的元素，结果为空列表。
+    }

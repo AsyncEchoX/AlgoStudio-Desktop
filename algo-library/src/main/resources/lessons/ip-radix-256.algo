@@ -1,0 +1,53 @@
+name=IP地址与整数的转换 · 按二百五十六进制转换
+topics=技巧
+scene=对一个中间含零的地址做往返转换，检查每次除以 256 得到的是哪一段。
+format=第一行输入规范 IPv4，第二行输入无符号十进制整数。按顺序输出地址对应的整数和另一整数对应的地址。
+pre=把四段地址看作四位的二百五十六进制数。依次乘 256 再加下一段，逆向则连续取余和整除。
+idea=把点分地址看成四位的 256 进制数，乘以 256 再加当前段。反向转换时依次取余，商继续用于更高位。
+proof=每个字节正好有 256 种取值，位权从右侧开始分别为 1、256、256²、256³。取余得到最低字节，整除后其余位权同时下降一级。
+vars=parts 逐段送入 value 做乘加，number 按二百五十六进制拆出各段，ans 保存两种方向的转换结果。
+invariant=每个字节正好有 256 种取值，位权从右侧开始分别为 1、256、256²、256³。
+time=O(1)。固定读取四段。
+space=O(1)。四个字节的临时位置。
+boundary=地址恰有四段，每段为 0 至 255 且不含多余前导零。整数范围 0 到 4294967295。两行可以彼此独立。
+mistakes=从低位取出的段要从后向前写。即便商已经为零，也要补足四个段。
+pitch=我把地址当作四位的二百五十六进制数。正向乘基数再加下一段，反向连续取余得到从低到高的各段，零段也要保留。
+template=public List<String> convertIP(String address, long number) {\n    String[] parts = address.split(java.util.regex.Pattern.quote("."), -1);\n    long value = 0L;\n    for (int i = 0; i < 4; ++i) {\n        value = value * 256 + Integer.parseInt(parts[i]);\n    }\n    for (int i = 3; i > -1; --i) {\n        parts[i] = String.valueOf(number % 256);\n        number /= 256;\n    }\n    List<String> ans = new ArrayList<>();\n    ans.add(String.valueOf(value));\n    ans.add(String.join(".", parts));\n    return ans;\n}
+lc=468
+slug=validate-ip-address
+difficulty=2
+case=10.0.3.193|167969729 => [167773121, 10.3.3.193]
+case=192.168.1.1|3232235777 => [3232235777, 192.168.1.1]
+case=0.0.0.0|4294967295 => [0, 255.255.255.255]
+case=255.255.255.255|0 => [4294967295, 0.0.0.0]
+case=127.0.0.1|1 => [2130706433, 0.0.0.1]
+run=String address = in.line(); long number = Long.parseLong(in.line()); in.check(7 <= address.length() && address.length() <= 15, "address 长度应在 7 到 15 之间。"); for (char symbol : address.toCharArray()) {     in.check("0123456789.".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(0 <= number && number <= 4294967295L, "number 取值为 0 至 4294967295。"); String[] piecesIn = address.split(java.util.regex.Pattern.quote("."), -1); in.check(piecesIn.length == 4, "IPv4 应当有四段。"); for (String partIn : piecesIn) {     in.check((1 <= partIn.length() && partIn.length() <= 3) && (partIn.length() == 1 || partIn.charAt(0) != '0') && Integer.parseInt(partIn) <= 255, "每段应在 0 到 255 之间，不允许前导零。"); } return s.convertIP(address, number);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> convertIP(String address, long number) { // 按二百五十六进制转换。把点分地址看成四位的 256 进制数，乘以 256 再加当前段。反向转换时依次取余，商继续用于更高位。
+        //< __view.begin("").lane("address", STRING, address).scalar("number", number).show().quiz("开始时 address 的长度是多少？", address.length(), "先从输入确认 address 的范围，首个下标为 0。").step(START, "按二百五十六进制转换。把点分地址看成四位的 256 进制数，乘以 256 再加当前段。反向转换时依次取余，商继续用于更高位。");
+        String[] parts = address.split(java.util.regex.Pattern.quote("."), -1); // 按分隔符切分 address，将得到的各段保存到 parts。
+        //> __view.begin("parts").lane("address", STRING, address).scalar("number", number).lane("parts", ARRAY, parts).show().step(UPDATE_VARIABLE, "按分隔符切分 address，将得到的各段保存到 parts。");
+        long value = 0L; // 令 value 取值 0。
+        //> __view.begin("value").lane("address", STRING, address).scalar("number", number).lane("parts", ARRAY, parts).scalar("value", value).show().step(UPDATE_VARIABLE, "令 value 取值 0。" + "  " + "value = " + TraceBuilder.print(value));
+        for (int i = 0; i < 4; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, 4)。
+        //> __view.begin("").lane("address", STRING, address, "i", i).scalar("number", number).lane("parts", ARRAY, parts).scalar("value", value).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, 4)。" + "  " + "i = " + TraceBuilder.print(i));
+            value = value * 256 + Integer.parseInt(parts[i]); // 用 value×256+parts[i] 的数值计算新的 value。
+            //> __view.begin("value").lane("address", STRING, address, "i", i).scalar("number", number).lane("parts", ARRAY, parts, "i", i).scalar("value", value).scalar("i", i).show().quiz("这一步 value 的值是多少？", value, "用 value×256+parts[i] 的数值计算新的 value。").step(UPDATE_VARIABLE, "用 value×256+parts[i] 的数值计算新的 value。" + "  " + "value = " + TraceBuilder.print(value));
+        }
+        for (int i = 3; i > -1; --i) { // 从 3 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("address", STRING, address, "i", i).scalar("number", number).lane("parts", ARRAY, parts).scalar("value", value).scalar("i", i).show().step(READ, "从 3 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            parts[i] = String.valueOf(number % 256); // 将 number mod 256 的文本形式写入 parts[i]，只改动这个位置。
+            //> __view.begin("parts").lane("address", STRING, address, "i", i).scalar("number", number).lane("parts", ARRAY, parts, "i", i).scalar("value", value).scalar("i", i).show().step(WRITE, "将 number mod 256 的文本形式写入 parts[i]，只改动这个位置。" + "  " + "parts[i] = " + TraceBuilder.print(parts[i]));
+            number /= 256; // 用 number 除以 256 的整数商替换原值。
+            //> __view.begin("number").lane("address", STRING, address, "i", i).scalar("number", number).lane("parts", ARRAY, parts).scalar("value", value).scalar("i", i).show().quiz("这一步 number 的值是多少？", number, "用 number 除以 256 的整数商替换原值。").step(UPDATE_VARIABLE, "用 number 除以 256 的整数商替换原值。" + "  " + "number = " + TraceBuilder.print(number));
+        }
+        List<String> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("address", STRING, address).scalar("number", number).lane("parts", ARRAY, parts).scalar("value", value).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        ans.add(String.valueOf(value)); // 将 value 的文本形式追加到结果 ans 的末尾。
+        //> __view.begin("ans").lane("address", STRING, address).scalar("number", number).lane("parts", ARRAY, parts).scalar("value", value).lane("ans", RESULT, ans).show().step(WRITE, "将 value 的文本形式追加到结果 ans 的末尾。");
+        ans.add(String.join(".", parts)); // 将 “.” 连接的 parts 追加到结果 ans 的末尾。
+        //> __view.begin("ans").lane("address", STRING, address).scalar("number", number).lane("parts", ARRAY, parts).scalar("value", value).lane("ans", RESULT, ans).show().step(WRITE, "将 “.” 连接的 parts 追加到结果 ans 的末尾。");
+        //< __view.begin("").lane("address", STRING, address).scalar("number", number).lane("parts", ARRAY, parts).scalar("value", value).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

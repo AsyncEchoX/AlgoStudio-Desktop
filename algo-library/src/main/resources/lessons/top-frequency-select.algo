@@ -1,0 +1,64 @@
+name=前 K 个高频元素 · 逐轮选出当前最高频
+topics=栈队列与堆,数组与双指针
+scene=给几个数字安排相同频次，观察每轮选走一个键后剩余候选的顺序。
+format=第一行输入整数数组，第二行输入 k，范围 0 至不同数的数量。按频率从高到低输出 k 个值。同频时保留首次出现顺序。k 为 0 时输出 []。
+pre=先列出每个不同数的频次和首次出现位置。每轮挑出频次最高的一项，平局由首次出现的先后决定。
+idea=统计频次并保留首次遇到各数的顺序。每次挑出计数最大的尚未输出项。
+proof=扫描时只在严格更大时替换，得到的并列冠军一定是第一次出现靠前的那个。
+vars=freq 记录次数，order 保留不同数字的首次出现顺序。winner 是本轮挑出的候选，ans 保存已选值。
+invariant=扫描时只在严格更大时替换，得到的并列冠军一定是第一次出现靠前的那个。
+time=O(n+ku)。统计 n 项后做 k 轮扫描，u 为不同值数。
+space=O(u)。记录不同值及频度。
+boundary=首行输入至多 128 个 32 位整数。第二行输入 k，范围为 0 到数组中不同数值的个数。空数组 [] 只能搭配 k = 0，k = 0 时返回 []。
+mistakes=并列时沿用先出现的候选，选定后必须清零防止重复选取。
+pitch=我先把重复值合并成频次，再选出当前最高的一项并排除它。只取很少几项时写法直接，取的项数多时重复扫描会比较贵。
+template=public List<Integer> topKFrequent(int[] nums, int k) {\n    Map<Integer, Integer> freq = new LinkedHashMap<>();\n    List<Integer> order = new ArrayList<>();\n    for (int num : nums) {\n        if (!freq.containsKey(num)) {\n            order.add(num);\n        }\n        freq.put(num, freq.getOrDefault(num, 0) + 1);\n    }\n    List<Integer> ans = new ArrayList<>();\n    for (int step = 0; step < k; ++step) {\n        int winner = order.get(0);\n        for (int num : order) {\n            if (freq.get(num) > freq.get(winner)) {\n                winner = num;\n            }\n        }\n        ans.add(winner);\n        freq.put(winner, 0);\n    }\n    return ans;\n}
+lc=347
+slug=top-k-frequent-elements
+difficulty=2
+case=1 1 1 2 2 3|2 => [1, 2]
+case=4 2 4 2 6|1 => [4]
+case=-1 -1 7 5 5 5|3 => [5, -1, 7]
+case=8|1 => [8]
+case=[]|0 => []
+run=int[] nums = in.ints(); int k = in.num(); Set<Integer> seen = new LinkedHashSet<>(); for (int value : nums) {     seen.add(value); } in.check(0 <= k && k <= seen.size(), "k 超过不同值个数。"); return s.topKFrequent(nums, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> topKFrequent(int[] nums, int k) { // 逐轮选出当前最高频。统计频次并保留首次遇到各数的顺序。每次挑出计数最大的尚未输出项。
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "逐轮选出当前最高频。统计频次并保留首次遇到各数的顺序。每次挑出计数最大的尚未输出项。");
+        Map<Integer, Integer> freq = new LinkedHashMap<>(); // 建立空表 freq，按键查询和更新对应的统计值。
+        //> __view.begin("freq").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).show().step(UPDATE_VARIABLE, "建立空表 freq，按键查询和更新对应的统计值。");
+        List<Integer> order = new ArrayList<>(); // 准备空的 order，依次收集符合要求的结果。
+        //> __view.begin("order").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("order", RESULT, order).show().step(UPDATE_VARIABLE, "准备空的 order，依次收集符合要求的结果。");
+        for (int num : nums) { // 依次读取 nums 中的元素，当前元素记为 num。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("order", RESULT, order).scalar("num", num).show().step(READ, "依次读取 nums 中的元素，当前元素记为 num。" + "  " + "num = " + TraceBuilder.print(num));
+            //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("order", RESULT, order).scalar("num", num).show().quiz("当前条件成立吗？（是/否）", !freq.containsKey(num), "若 freq 中没有 num，则把 num 加入 order。").step(COMPARE, "若 freq 中没有 num，则把 num 加入 order。" + "  " + "条件 = " + TraceBuilder.print(!freq.containsKey(num)));
+            if (!freq.containsKey(num)) { // 若 freq 中没有 num，则把 num 加入 order。
+                order.add(num); // 将 num 追加到结果 order 的末尾。
+                //> __view.begin("order").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("order", RESULT, order).scalar("num", num).show().step(WRITE, "将 num 追加到结果 order 的末尾。");
+            }
+            freq.put(num, freq.getOrDefault(num, 0) + 1); // 计算 freq 中 num 的值（没有则取 0）+1，将结果写回 freq[num]。
+            //> __view.begin("freq").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("order", RESULT, order).scalar("num", num).show().quiz("这一步 freq[num] 会变成多少？", freq.get(num), "计算 freq 中 num 的值（没有则取 0）+1，将结果写回 freq[num]。").step(WRITE, "计算 freq 中 num 的值（没有则取 0）+1，将结果写回 freq[num]。" + "  " + "freq[num] = " + TraceBuilder.print(freq.get(num)));
+        }
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("order", RESULT, order).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        for (int step = 0; step < k; ++step) { // step 从 0 开始逐一递增，取值范围是 [0, k)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("order", RESULT, order).lane("ans", RESULT, ans).scalar("step", step).show().step(READ, "step 从 0 开始逐一递增，取值范围是 [0, k)。" + "  " + "step = " + TraceBuilder.print(step));
+            int winner = order.get(0); // 读取 order[0]，把这个位置的值保存到 winner。
+            //> __view.begin("winner").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("order", RESULT, order, "0", 0).lane("ans", RESULT, ans).scalar("step", step).scalar("winner", winner).show().quiz("这一步 winner 的值是多少？", winner, "读取 order[0]，把这个位置的值保存到 winner。").step(UPDATE_VARIABLE, "读取 order[0]，把这个位置的值保存到 winner。" + "  " + "winner = " + TraceBuilder.print(winner));
+            for (int num : order) { // 依次读取 order 中的元素，当前元素记为 num。
+            //> __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("order", RESULT, order).lane("ans", RESULT, ans).scalar("step", step).scalar("winner", winner).scalar("num", num).show().step(READ, "依次读取 order 中的元素，当前元素记为 num。" + "  " + "num = " + TraceBuilder.print(num));
+                //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("order", RESULT, order).lane("ans", RESULT, ans).scalar("step", step).scalar("winner", winner).scalar("num", num).show().quiz("当前条件成立吗？（是/否）", freq.get(num) > freq.get(winner), "只有更高的频次能替换旧候选。").step(COMPARE, "只有更高的频次能替换旧候选。" + "  " + "条件 = " + TraceBuilder.print(freq.get(num) > freq.get(winner)));
+                if (freq.get(num) > freq.get(winner)) { // 只有更高的频次能替换旧候选。
+                    winner = num; // 将 num 存入 winner。
+                    //> __view.begin("winner").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("order", RESULT, order).lane("ans", RESULT, ans).scalar("step", step).scalar("winner", winner).scalar("num", num).show().quiz("这一步 winner 的值是多少？", winner, "将 num 存入 winner。").step(UPDATE_VARIABLE, "将 num 存入 winner。" + "  " + "winner = " + TraceBuilder.print(winner));
+                }
+            }
+            ans.add(winner); // 将 winner 追加到结果 ans 的末尾。
+            //> __view.begin("ans").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("order", RESULT, order).lane("ans", RESULT, ans).scalar("step", step).scalar("winner", winner).show().step(WRITE, "将 winner 追加到结果 ans 的末尾。");
+            freq.put(winner, 0); // 排除已选元素。
+            //> __view.begin("freq").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("order", RESULT, order).lane("ans", RESULT, ans).scalar("step", step).scalar("winner", winner).show().quiz("这一步 freq[winner] 会变成多少？", freq.get(winner), "排除已选元素。").step(WRITE, "排除已选元素。" + "  " + "freq[winner] = " + TraceBuilder.print(freq.get(winner)));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("order", RESULT, order).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

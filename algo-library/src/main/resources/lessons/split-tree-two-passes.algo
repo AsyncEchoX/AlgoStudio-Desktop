@@ -1,0 +1,78 @@
+name=分裂二叉树的最大乘积 · 两次后序遍历求断边乘积
+topics=二叉树
+scene=选择一条非根节点通向父节点的边，分别写出子树和、其余节点和以及它们的乘积。
+format=一行输入层序树，缺失孩子用 null。输出最大乘积对 1000000007 的余数。
+pre=切开一条父子边后，一侧恰好是孩子的整棵子树。已知全树和与该子树和，就能求出两侧的真实乘积。
+idea=先递归求整棵树的总和，再后序计算每个节点的子树和。切断它与父节点的边，另一侧就是总和减该子树和，用两侧乘积更新最大值。
+proof=每一条可切的边都唯一对应一个非根节点，且切开后恰好分出其整棵子树。逐个计算这些乘积便覆盖全部断边位置。
+vars=total 是整树的和，left 与 right 反映孩子的贡献，part 表示断开一条边得到的子树和，best 保留最大乘积。
+invariant=每一条可切的边都唯一对应一个非根节点，且切开后恰好分出其整棵子树。
+time=O(n)。两次遍历各访问所有节点一次。
+space=O(h)。不保存所有子树和，递归深度为树高。
+boundary=至少两个节点，输入不超过 63 个层序位置。每个值为 1 至 10000。先用 64 位整数比较实际乘积，最后再取余。
+mistakes=不要提前对乘积取余，否则比较顺序会改变。根没有父边，应跳过整棵树所对应的候选。
+pitch=先求整棵树的总和，第二次后序时得到任一子树和就能算出另一个分量的和。我比较完整乘积，最后再按题意取模。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int maxProduct(TreeNode root) {\n    long total = treeSum(root);\n    long[] best = new long[1];\n    long whole = measure(root, total, best);\n    return (int) (best[0] % 1000000007);\n}\n\nprivate long treeSum(TreeNode node) {\n    if (node == null) {\n        return 0L;\n    }\n    long left = treeSum(node.left);\n    long right = treeSum(node.right);\n    return left + right + node.val;\n}\n\nprivate long measure(TreeNode node, long total, long[] best) {\n    if (node == null) {\n        return 0L;\n    }\n    long left = measure(node.left, total, best);\n    long right = measure(node.right, total, best);\n    long part = left + right + node.val;\n    if (part < total) {\n        best[0] = Math.max(best[0], part * (total - part));\n    }\n    return part;\n}
+lc=1339
+slug=maximum-product-of-splitted-binary-tree
+difficulty=2
+case=1 2 3 4 5 6 => 110
+case=1 null 2 3 4 null null 5 6 => 90
+case=1 1 => 1
+case=5 4 null 3 null 2 => 45
+case=10000 10000 10000 10000 10000 10000 10000 => 199999993
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); in.check(root != null && (root.left != null || root.right != null), "至少需要两个节点。"); List<Solution.TreeNode> todoIn = new ArrayList<>(); todoIn.add(root); while (todoIn.size() > 0) {     Solution.TreeNode nodeIn = todoIn.getLast();     todoIn.removeLast();     in.check(1 <= nodeIn.val && nodeIn.val <= 10000, "节点值要在 1 至 10000 之间。");     if (nodeIn.left != null) {         todoIn.add(nodeIn.left);     }     if (nodeIn.right != null) {         todoIn.add(nodeIn.right);     } } return s.maxProduct(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int maxProduct(TreeNode root) { // 两次后序遍历求断边乘积。先递归求整棵树的总和，再后序计算每个节点的子树和。切断它与父节点的边，另一侧就是总和减该子树和，用两侧乘积更新最大值。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "两次后序遍历求断边乘积。先递归求整棵树的总和，再后序计算每个节点的子树和。切断它与父节点的边，另一侧就是总和减该子树和，用两侧乘积更新最大值。");
+        long total = treeSum(root); // 调用 treeSum，把本次返回值存到 total，供后面的步骤使用。
+        //> __view.begin("total").node("root", root).scalar("total", total).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 treeSum，把本次返回值存到 total，供后面的步骤使用。" + "  " + "total = " + TraceBuilder.print(total));
+        long[] best = new long[1]; // 为 best 分配 1 个位置，初值均为 0。
+        //> __view.begin("best").node("root", root).scalar("total", total).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "为 best 分配 1 个位置，初值均为 0。");
+        long whole = measure(root, total, best); // 逐层累计时同步写入最大断边乘积。
+        //> __view.begin("whole").node("root", root).scalar("total", total).lane("best", DP, best).scalar("whole", whole).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "逐层累计时同步写入最大断边乘积。" + "  " + "whole = " + TraceBuilder.print(whole));
+        //< __view.begin("").node("root", root).scalar("total", total).lane("best", DP, best, "0", 0).scalar("whole", whole).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "计算 best[0] mod 1000000007，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print((int) (best[0] % 1000000007)));
+        return (int) (best[0] % 1000000007); // 计算 best[0] mod 1000000007，将合并后的值返回给调用方。
+    }
+
+    private long treeSum(TreeNode node) { // 调用 treeSum，这一层使用独立的参数 node。
+        //< t.enter("treeSum", String.valueOf(node)); __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 treeSum 对应的子问题。"); __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则返回 0。").step(COMPARE, "若 node 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则返回 0。
+            //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(0L).step(RETURN_FUNCTION, "node 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0L));
+            return 0L; // node 为空，直接返回 0，不再执行后面的步骤。
+        }
+        long left = treeSum(node.left); // 先求出左子树的结果，存入 left，等另一侧返回后再合并。
+        //> __view.begin("left").node("node", node).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出左子树的结果，存入 left，等另一侧返回后再合并。" + "  " + "left = " + TraceBuilder.print(left));
+        long right = treeSum(node.right); // 先求出右子树的结果，存入 right，等另一侧返回后再合并。
+        //> __view.begin("right").node("node", node).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出右子树的结果，存入 right，等另一侧返回后再合并。" + "  " + "right = " + TraceBuilder.print(right));
+        //< __view.begin("").node("node", node).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(left + right + node.val).step(RETURN_FUNCTION, "将左右子树之和与 node 的值相加，返回当前子树的总和。" + "  " + "返回值 = " + TraceBuilder.print(left + right + node.val));
+        return left + right + node.val; // 将左右子树之和与 node 的值相加，返回当前子树的总和。
+    }
+
+    private long measure(TreeNode node, long total, long[] best) { // 调用 measure，这一层使用独立的参数 node, total, best。
+        //< t.enter("measure", String.valueOf(node) + ", " + String.valueOf(total)); __view.begin("").node("node", node).scalar("total", total).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 measure 对应的子问题。"); __view.begin("").node("node", node).scalar("total", total).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则返回 0。").step(COMPARE, "若 node 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则返回 0。
+            //< __view.begin("").node("node", node).scalar("total", total).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(0L).step(RETURN_FUNCTION, "node 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0L));
+            return 0L; // node 为空，直接返回 0，不再执行后面的步骤。
+        }
+        long left = measure(node.left, total, best); // 先求出左子树的结果，存入 left，等另一侧返回后再合并。
+        //> __view.begin("left").node("node", node).scalar("total", total).lane("best", DP, best).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出左子树的结果，存入 left，等另一侧返回后再合并。" + "  " + "left = " + TraceBuilder.print(left));
+        long right = measure(node.right, total, best); // 先求出右子树的结果，存入 right，等另一侧返回后再合并。
+        //> __view.begin("right").node("node", node).scalar("total", total).lane("best", DP, best).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出右子树的结果，存入 right，等另一侧返回后再合并。" + "  " + "right = " + TraceBuilder.print(right));
+        long part = left + right + node.val; // 把左子树和、右子树和及当前节点值相加，得到 part。
+        //> __view.begin("part").node("node", node).scalar("total", total).lane("best", DP, best).scalar("left", left).scalar("right", right).scalar("part", part).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 part 的值是多少？", part, "把左子树和、右子树和及当前节点值相加，得到 part。").step(UPDATE_VARIABLE, "把左子树和、右子树和及当前节点值相加，得到 part。" + "  " + "part = " + TraceBuilder.print(part));
+        //< __view.begin("").node("node", node).scalar("total", total).lane("best", DP, best).scalar("left", left).scalar("right", right).scalar("part", part).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", part < total, "判断 part < total 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 part < total 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(part < total));
+        if (part < total) { // 判断 part < total 是否成立，决定是否进入这个分支。
+            best[0] = Math.max(best[0], part * (total - part)); // 将 best[0] 与 part×(total-part) 比较，让 best[0] 保留较大值。
+            //> __view.begin("best").node("node", node).scalar("total", total).lane("best", DP, best, "0", 0).scalar("left", left).scalar("right", right).scalar("part", part).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 best[0] 会变成多少？", best[0], "将 best[0] 与 part×(total-part) 比较，让 best[0] 保留较大值。").step(UPDATE_DP, "将 best[0] 与 part×(total-part) 比较，让 best[0] 保留较大值。" + "  " + "best[0] = " + TraceBuilder.print(best[0]));
+        }
+        //< __view.begin("").node("node", node).scalar("total", total).lane("best", DP, best).scalar("left", left).scalar("right", right).scalar("part", part).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(part).step(RETURN_FUNCTION, "本次调用的结果是 part，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(part));
+        return part; // 本次调用的结果是 part，将它交给调用方。
+    }

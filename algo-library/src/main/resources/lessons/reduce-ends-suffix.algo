@@ -1,0 +1,67 @@
+name=将 x 减到 0 的最小操作数 · 枚举前缀与后缀和配对
+topics=滑动窗口,数组与双指针
+scene=固定拿走的后缀长度，计算还需从前缀拿到的和，再检查两边是否重叠。
+format=第一行输入各项正整数，第二行输入目标 x。输出最少操作次数。
+pre=从左移除的部分是前缀，从右移除的部分是后缀。两段之和要正好为 x，长度也不能让它们彼此重叠。
+idea=先记录每个前缀和需要取几项，再从右往左逐个增加后缀长度，查找两端元素和为 x 的组合，取不重叠组合中最小的总长度。
+proof=每个可行方案都能拆成一个前缀与不相交的一个后缀。正整数保证相同的前缀和不会对应多种长度，查表可以得到唯一配对。
+vars=prefix 记录从左端取值能得到的和，suffix 枚举从右端取走的和，need 指出还得从左边补多少。
+invariant=每个可行方案都能拆成一个前缀与不相交的一个后缀。
+time=平均 O(n)，哈希映射记录前缀长度。
+space=O(n)。存储可选择的前缀和。
+boundary=数组包含 1 至 60 个正整数，每项至多一百万，目标在零至十亿之间。允许不移除，也允许把整个数组移除。
+mistakes=零长度前缀和后缀都要枚举。两个长度之和不能超过原长度，否则中间元素会被重复取走。
+pitch=我预先把每个前缀和对应到取走的项数。枚举后缀时查询互补的前缀，排除重叠后比较两边长度之和。
+template=public int minOperations(int[] nums, int x) {\n    Map<Integer, Integer> prefix = new LinkedHashMap<>();\n    prefix.put(0, 0);\n    int n = nums.length;\n    int total = 0;\n    for (int i = 0; i < n; ++i) {\n        total += nums[i];\n        prefix.put(total, i + 1);\n    }\n    int best = n + 1;\n    int suffix = 0;\n    for (int count = 0; count < n + 1; ++count) {\n        if (count > 0) {\n            suffix += nums[n - count];\n        }\n        int need = x - suffix;\n        if (prefix.containsKey(need) && prefix.get(need) + count <= n) {\n            best = Math.min(best, prefix.get(need) + count);\n        }\n    }\n    return best > n ? -1 : best;\n}
+lc=1658
+slug=minimum-operations-to-reduce-x-to-zero
+difficulty=2
+case=1 1 4 2 3|5 => 2
+case=5 6 7 8 9|4 => -1
+case=3 2 20 1 1 3|10 => 5
+case=1 2 3|6 => 3
+case=1 2 3|0 => 0
+case=1|2 => -1
+case=1 100 1|100 => -1
+run=int[] nums = in.ints(); int x = in.num(); in.check(1 <= nums.length && nums.length <= 60, "nums 长度应在 1 到 60 之间。"); for (int item : nums) {     in.check(1 <= item && item <= 1000000, "nums 每个值应在 1 至 1000000 之间。"); } in.check(0 <= x && x <= 1000000000, "x 取值为 0 至 1000000000。"); return s.minOperations(nums, x);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minOperations(int[] nums, int x) { // 枚举前缀与后缀和配对。先记录每个前缀和需要取几项，再从右往左逐个增加后缀长度，查找两端元素和为 x 的组合，取不重叠组合中最小的总长度。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("x", x).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "枚举前缀与后缀和配对。先记录每个前缀和需要取几项，再从右往左逐个增加后缀长度，查找两端元素和为 x 的组合，取不重叠组合中最小的总长度。");
+        Map<Integer, Integer> prefix = new LinkedHashMap<>(); // 建立空映射 prefix，把键和对应的值成对保存。
+        //> __view.begin("prefix").lane("nums", ARRAY, nums).scalar("x", x).lane("prefix", HASH, prefix).show().step(UPDATE_VARIABLE, "建立空映射 prefix，把键和对应的值成对保存。");
+        prefix.put(0, 0); // 将 0 写入 prefix[0]，只改动这个位置。
+        //> __view.begin("prefix").lane("nums", ARRAY, nums).scalar("x", x).lane("prefix", HASH, prefix).show().quiz("这一步 prefix[0] 会变成多少？", prefix.get(0), "将 0 写入 prefix[0]，只改动这个位置。").step(WRITE, "将 0 写入 prefix[0]，只改动这个位置。" + "  " + "prefix[0] = " + TraceBuilder.print(prefix.get(0)));
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("x", x).lane("prefix", HASH, prefix).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("nums", ARRAY, nums).scalar("x", x).lane("prefix", HASH, prefix).scalar("n", n).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("x", x).lane("prefix", HASH, prefix).scalar("n", n).scalar("total", total).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            total += nums[i]; // 把本轮的 nums[i] 累加到 total，保留之前的贡献。
+            //> __view.begin("total").lane("nums", ARRAY, nums, "i", i).scalar("x", x).lane("prefix", HASH, prefix).scalar("n", n).scalar("total", total).scalar("i", i).show().quiz("这一步 total 的值是多少？", total, "把本轮的 nums[i] 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 nums[i] 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+            prefix.put(total, i + 1); // 计算 i+1，将结果写回 prefix[total]。
+            //> __view.begin("prefix").lane("nums", ARRAY, nums, "i", i).scalar("x", x).lane("prefix", HASH, prefix).scalar("n", n).scalar("total", total).scalar("i", i).show().quiz("这一步 prefix[total] 会变成多少？", prefix.get(total), "计算 i+1，将结果写回 prefix[total]。").step(WRITE, "计算 i+1，将结果写回 prefix[total]。" + "  " + "prefix[total] = " + TraceBuilder.print(prefix.get(total)));
+        }
+        int best = n + 1; // 用 n+1 计算新的 best。
+        //> __view.begin("best").lane("nums", ARRAY, nums).scalar("x", x).lane("prefix", HASH, prefix).scalar("n", n).scalar("total", total).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "用 n+1 计算新的 best。").step(UPDATE_VARIABLE, "用 n+1 计算新的 best。" + "  " + "best = " + TraceBuilder.print(best));
+        int suffix = 0; // 令 suffix 取值 0。
+        //> __view.begin("suffix").lane("nums", ARRAY, nums).scalar("x", x).lane("prefix", HASH, prefix).scalar("n", n).scalar("total", total).scalar("best", best).scalar("suffix", suffix).show().step(UPDATE_VARIABLE, "令 suffix 取值 0。" + "  " + "suffix = " + TraceBuilder.print(suffix));
+        for (int count = 0; count < n + 1; ++count) { // count 从 0 开始逐一递增，取值范围是 [0, n+1)。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("x", x).lane("prefix", HASH, prefix).scalar("n", n).scalar("total", total).scalar("best", best).scalar("suffix", suffix).scalar("count", count).show().step(READ, "count 从 0 开始逐一递增，取值范围是 [0, n+1)。" + "  " + "count = " + TraceBuilder.print(count));
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("x", x).lane("prefix", HASH, prefix).scalar("n", n).scalar("total", total).scalar("best", best).scalar("suffix", suffix).scalar("count", count).show().quiz("当前条件成立吗？（是/否）", count > 0, "若 count > 0，则把 nums[n-count] 加到 suffix。").step(COMPARE, "若 count > 0，则把 nums[n-count] 加到 suffix。" + "  " + "条件 = " + TraceBuilder.print(count > 0));
+            if (count > 0) { // 若 count > 0，则把 nums[n-count] 加到 suffix。
+                suffix += nums[n - count]; // 把 nums[n-count] 加到 suffix 上。
+                //> __view.begin("suffix").lane("nums", ARRAY, nums, "n - count", n - count).scalar("x", x).lane("prefix", HASH, prefix).scalar("n", n).scalar("total", total).scalar("best", best).scalar("suffix", suffix).scalar("count", count).show().quiz("这一步 suffix 的值是多少？", suffix, "把 nums[n-count] 加到 suffix 上。").step(UPDATE_VARIABLE, "把 nums[n-count] 加到 suffix 上。" + "  " + "suffix = " + TraceBuilder.print(suffix));
+            }
+            int need = x - suffix; // 用 x-suffix 计算新的 need。
+            //> __view.begin("need").lane("nums", ARRAY, nums).scalar("x", x).lane("prefix", HASH, prefix).scalar("n", n).scalar("total", total).scalar("best", best).scalar("suffix", suffix).scalar("count", count).scalar("need", need).show().quiz("这一步 need 的值是多少？", need, "用 x-suffix 计算新的 need。").step(UPDATE_VARIABLE, "用 x-suffix 计算新的 need。" + "  " + "need = " + TraceBuilder.print(need));
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("x", x).lane("prefix", HASH, prefix).scalar("n", n).scalar("total", total).scalar("best", best).scalar("suffix", suffix).scalar("count", count).scalar("need", need).show().quiz("当前条件成立吗？（是/否）", prefix.containsKey(need) && prefix.get(need) + count <= n, "判断 prefix 中有 need 且 prefix[need]+count ≤ n 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 prefix 中有 need 且 prefix[need]+count ≤ n 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(prefix.containsKey(need) && prefix.get(need) + count <= n));
+            if (prefix.containsKey(need) && prefix.get(need) + count <= n) { // 判断 prefix 中有 need 且 prefix[need]+count ≤ n 是否成立，决定是否进入这个分支。
+                best = Math.min(best, prefix.get(need) + count); // 比较候选值 prefix[need]+count 和之前的 best，只保留更小的值。
+                //> __view.begin("best").lane("nums", ARRAY, nums).scalar("x", x).lane("prefix", HASH, prefix).scalar("n", n).scalar("total", total).scalar("best", best).scalar("suffix", suffix).scalar("count", count).scalar("need", need).show().quiz("这一步 best 的值是多少？", best, "比较候选值 prefix[need]+count 和之前的 best，只保留更小的值。").step(UPDATE_VARIABLE, "比较候选值 prefix[need]+count 和之前的 best，只保留更小的值。" + "  " + "best = " + TraceBuilder.print(best));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("x", x).lane("prefix", HASH, prefix).scalar("n", n).scalar("total", total).scalar("best", best).scalar("suffix", suffix).show().step(RETURN_FUNCTION, "若 best > n 就返回 -1，否则返回 best。" + "  " + "返回值 = " + TraceBuilder.print(best > n ? -1 : best));
+        return best > n ? -1 : best; // 若 best > n 就返回 -1，否则返回 best。
+    }

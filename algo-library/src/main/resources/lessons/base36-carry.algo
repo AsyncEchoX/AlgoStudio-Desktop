@@ -1,0 +1,72 @@
+name=36进制加法 · 从低位向高位逐位进位
+topics=字符串
+scene=用最高位字符加一，核对余数写成哪个字符、进位又落到哪一列。
+format=分两行输入数字串。输出小写三十六进制数字串，零统一表示为 0。
+pre=字母 a 表示 10，z 表示 35。个位 z 加 1 等于 36，因此本位写 0 并向高位进 1。
+idea=用字符表的下标获得数位。由低位相加，除以 36 的商传到下一位，余数映射回字符。最后翻转并去除多余的前导零。
+proof=算完最低的 k 位后，已有结果对应和除以 36ᵏ 的余数，剩余进位是向更高位传递的商。
+vars=i 和 j 指向待加数位，alphabet 对应三十六个字符，total 加入 carry 后把余数写入 digits。
+invariant=算完最低的 k 位后，已有结果对应和除以 36ᵏ 的余数，剩余进位是向更高位传递的商。
+time=O(m+n)。每个输入位读一次，字符表长度固定。
+space=O(max(m,n))。保存逆序结果。
+boundary=两个操作数的长度各为 1 至 80，仅使用 0 至 9 和 a 至 z。允许前导零，不能把完整输入转为机器整数。
+mistakes=读完两个串仍可能有进位。剥离高位零时必须为数值零保留至少一位。
+pitch=我把数字和字母统一映射到 0 至 35。每列相加后用除以 36 的商进位，用余数还原字符，最后检查是否还有最高位进位。
+template=public String add36(String a, String b) {\n    String alphabet = "0123456789abcdefghijklmnopqrstuvwxyz";\n    int i = a.length() - 1;\n    int j = b.length() - 1;\n    int carry = 0;\n    StringBuilder digits = new StringBuilder();\n    while (i >= 0 || j >= 0 || carry > 0) {\n        int total = carry;\n        if (i >= 0) {\n            total += alphabet.indexOf(a.charAt(i));\n            i -= 1;\n        }\n        if (j >= 0) {\n            total += alphabet.indexOf(b.charAt(j));\n            j -= 1;\n        }\n        digits.append(alphabet.charAt(total % 36));\n        carry = total / 36;\n    }\n    while (digits.length() > 1 && digits.charAt(digits.length() - 1) == '0') {\n        digits.deleteCharAt(digits.length() - 1);\n    }\n    String backward = digits.toString();\n    return new StringBuilder(backward).reverse().toString();\n}
+lc=415
+slug=add-strings
+difficulty=2
+case=z|1 => 10
+case=1b|2x => 48
+case=zz|zz => 1zy
+case=000|0 => 0
+case=0001|000a => b
+case=abc|123 => bdf
+run=String a = in.line(); String b = in.line(); in.check(1 <= a.length() && a.length() <= 80, "a 长度应在 1 到 80 之间。"); for (char symbol : a.toCharArray()) {     in.check("0123456789abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(1 <= b.length() && b.length() <= 80, "b 长度应在 1 到 80 之间。"); for (char symbol : b.toCharArray()) {     in.check("0123456789abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.add36(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String add36(String a, String b) { // 从低位向高位逐位进位。用字符表的下标获得数位。由低位相加，除以 36 的商传到下一位，余数映射回字符。最后翻转并去除多余的前导零。
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().quiz("开始时 a 的长度是多少？", a.length(), "先从输入确认 a 的范围，首个下标为 0。").step(START, "从低位向高位逐位进位。用字符表的下标获得数位。由低位相加，除以 36 的商传到下一位，余数映射回字符。最后翻转并去除多余的前导零。");
+        String alphabet = "0123456789abcdefghijklmnopqrstuvwxyz"; // 令 alphabet 取值 “0123456789abcdefghijklmnopqrstuvwxyz”。
+        //> __view.begin("alphabet").lane("a", STRING, a).lane("b", STRING, b).lane("alphabet", STRING, alphabet).show().step(UPDATE_VARIABLE, "令 alphabet 取值 “0123456789abcdefghijklmnopqrstuvwxyz”。" + "  " + "alphabet = " + TraceBuilder.print(alphabet));
+        int i = a.length() - 1; // 用 a 的长度-1 计算新的 i。
+        //> __view.begin("i").lane("a", STRING, a, "i", i).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).show().step(MOVE_POINTER, "用 a 的长度-1 计算新的 i。" + "  " + "i = " + TraceBuilder.print(i));
+        int j = b.length() - 1; // 用 b 的长度-1 计算新的 j。
+        //> __view.begin("j").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "用 b 的长度-1 计算新的 j。" + "  " + "j = " + TraceBuilder.print(j));
+        int carry = 0; // 将 carry 置为 0，从这个基准开始统计。
+        //> __view.begin("carry").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).show().step(UPDATE_VARIABLE, "将 carry 置为 0，从这个基准开始统计。" + "  " + "carry = " + TraceBuilder.print(carry));
+        StringBuilder digits = new StringBuilder(); // 建立空的 digits，按加入顺序保存元素。
+        //> __view.begin("digits").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).show().step(UPDATE_VARIABLE, "建立空的 digits，按加入顺序保存元素。");
+        while (i >= 0 || j >= 0 || carry > 0) { // 只要 i ≥ 0 或 j ≥ 0 或 carry > 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).show().step(ENTER_LOOP, "只要 i ≥ 0 或 j ≥ 0 或 carry > 0，就继续循环。每轮开始前重新判断。");
+            int total = carry; // 将 carry 存入 total。
+            //> __view.begin("total").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "将 carry 存入 total。").step(UPDATE_VARIABLE, "将 carry 存入 total。" + "  " + "total = " + TraceBuilder.print(total));
+            //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", i >= 0, "判断 i ≥ 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 i ≥ 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(i >= 0));
+            if (i >= 0) { // 判断 i ≥ 0 是否成立，决定是否进入这个分支。
+                total += alphabet.indexOf(a.charAt(i)); // 用当前数据更新 total，作为下一步的依据。
+                //> __view.begin("total").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "用当前数据更新 total，作为下一步的依据。").step(UPDATE_VARIABLE, "用当前数据更新 total，作为下一步的依据。" + "  " + "total = " + TraceBuilder.print(total));
+                i -= 1; // 将 i 向前移动一位，回到上一个位置。
+                //> __view.begin("i").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().step(MOVE_POINTER, "将 i 向前移动一位，回到上一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            }
+            //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", j >= 0, "判断 j ≥ 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 j ≥ 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(j >= 0));
+            if (j >= 0) { // 判断 j ≥ 0 是否成立，决定是否进入这个分支。
+                total += alphabet.indexOf(b.charAt(j)); // 用当前数据更新 total，作为下一步的依据。
+                //> __view.begin("total").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b, "j", j).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "用当前数据更新 total，作为下一步的依据。").step(UPDATE_VARIABLE, "用当前数据更新 total，作为下一步的依据。" + "  " + "total = " + TraceBuilder.print(total));
+                j -= 1; // 将 j 向前移动一位，回到上一个位置。
+                //> __view.begin("j").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().step(MOVE_POINTER, "将 j 向前移动一位，回到上一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+            digits.append(alphabet.charAt(total % 36)); // 把 alphabet[total mod 36] 追加到 digits 的末尾。
+            //> __view.begin("digits").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().step(WRITE, "把 alphabet[total mod 36] 追加到 digits 的末尾。");
+            carry = total / 36; // 将 total 除以 36 的整数商存入 carry。
+            //> __view.begin("carry").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().quiz("这一步 carry 的值是多少？", carry, "将 total 除以 36 的整数商存入 carry。").step(UPDATE_VARIABLE, "将 total 除以 36 的整数商存入 carry。" + "  " + "carry = " + TraceBuilder.print(carry));
+        }
+        while (digits.length() > 1 && digits.charAt(digits.length() - 1) == '0') { // 只要 digits 的长度 > 1 且 digits[digits 的长度-1] 等于 “0”，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).show().step(ENTER_LOOP, "只要 digits 的长度 > 1 且 digits[digits 的长度-1] 等于 “0”，就继续循环。每轮开始前重新判断。");
+            digits.deleteCharAt(digits.length() - 1); // 移除 digits 的最后一项，之前的顺序保持不变。
+            //> __view.begin("digits").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).show().step(POP, "移除 digits 的最后一项，之前的顺序保持不变。");
+        }
+        String backward = digits.toString(); // 直接拼接 digits 的各段，生成 backward。
+        //> __view.begin("backward").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).lane("backward", STRING, backward).show().step(UPDATE_VARIABLE, "直接拼接 digits 的各段，生成 backward。" + "  " + "backward = " + TraceBuilder.print(backward));
+        //< __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).lane("backward", STRING, backward).show().step(RETURN_FUNCTION, "将 backward 按相反顺序排列，返回反转结果。" + "  " + "返回值 = " + TraceBuilder.print(new StringBuilder(backward).reverse().toString()));
+        return new StringBuilder(backward).reverse().toString(); // 将 backward 按相反顺序排列，返回反转结果。
+    }

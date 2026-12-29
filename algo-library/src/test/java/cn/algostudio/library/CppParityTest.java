@@ -58,6 +58,7 @@ class CppParityTest {
             "每门课都要有独立于内置样例的边界测试");
         Path file = Files.createDirectories(buildDirectory().resolve("reports/cpp-parity")).resolve("results.tsv");
         var totals = new int[Kind.values().length];
+        var errors = new LinkedHashMap<String,String>();
         try (var report = Files.newBufferedWriter(file, UTF_8);
              var compiler = Executors.newSingleThreadExecutor()) {
             report.write("lesson\tseed\trandom\tsample\tboundary\tunicode\tempty\treject\ttemplate\tstatus\n");
@@ -92,8 +93,10 @@ class CppParityTest {
                     }
                     throw failure;
                 }
-                verify(lessons, checks, dir, report, totals);
+                verify(lessons, checks, dir, report, totals, errors);
             }
+            Files.write(file.resolveSibling("mismatches.txt"), errors.values(), UTF_8);
+            assertTrue(errors.isEmpty(), () -> String.join("\n", errors.values()));
             int examples = courses.stream().mapToInt(l -> l.examples().size()).sum();
             assertEquals(courses.size() * RANDOM_CASES, totals[Kind.RANDOM.ordinal()]);
             assertEquals(examples, totals[Kind.SAMPLE.ordinal()]);
@@ -163,18 +166,21 @@ class CppParityTest {
     }
 
     private static void verify(List<Lesson> lessons, List<Check> checks, Path dir,
-                               BufferedWriter report, int[] totals) throws IOException {
+                               BufferedWriter report, int[] totals, Map<String,String> errors) throws IOException {
+        var failed = new HashSet<String>();
         int[][] counts = new int[lessons.size()][totals.length];
         try (var answers = Files.newBufferedReader(dir.resolve("output.txt"), UTF_8)) {
             for (Check c : checks) {
                 String line = answers.readLine();
                 assertTrue(line != null && !line.isEmpty(), c::location);
                 String text = new String(HEX.parseHex(line.substring(1)), UTF_8);
-                if (c.kind == Kind.REJECT) {
-                    assertEquals('-', line.charAt(0), () -> c.location() + " C++ 应拒绝该输入，实际得到 " + text);
-                } else {
-                    assertEquals('+', line.charAt(0), () -> c.location() + " C++ 异常 " + text);
-                    assertEquals(c.expected, text, c::location);
+                boolean ok = c.kind == Kind.REJECT ? line.charAt(0) == '-'
+                        : line.charAt(0) == '+' && c.expected.equals(text);
+                if (!ok) {
+                    failed.add(c.id);
+                    String want = c.kind == Kind.REJECT ? "应拒绝" : c.expected;
+                    errors.putIfAbsent(c.id + " " + c.kind, c.location() + " 预期 " + want
+                            + " 实际 " + (line.charAt(0) == '+' ? "" : "异常 ") + text);
                 }
                 counts[c.entry / 2][c.kind.ordinal()]++;
                 totals[c.kind.ordinal()]++;
@@ -183,7 +189,7 @@ class CppParityTest {
         }
         for (int i = 0; i < lessons.size(); i++) {
             String id = lessons.get(i).id();
-            report.write(id + "\t" + seed(id) + columns(counts[i]) + "\tPASS\n");
+            report.write(id + "\t" + seed(id) + columns(counts[i]) + (failed.contains(id) ? "\tFAIL\n" : "\tPASS\n"));
         }
         report.flush();
     }

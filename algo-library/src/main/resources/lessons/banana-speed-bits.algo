@@ -1,0 +1,72 @@
+name=爱吃香蕉的珂珂 · 按位构造最大不可行速度
+topics=基础算法
+scene=从最高位开始试填速度，标记哪些试填仍然超时，哪些必须撤回。
+format=第一行输入各堆根数，第二行输入小时数 h，输出恰能按时完成的最小整数速度。
+pre=把速度写成二进制，从高位到低位尝试增大仍然不够快的速度。最大不可行速度后面紧接着最小可行速度。
+idea=从不超过最大堆大小的最高二进制位开始，依次尝试把该位设为一。只有仍然超时才保留这个位，最终把最大的超时速度加一。
+proof=超时速度形成从零开始的前缀，其中零仅为哨兵。高位固定后，若试探速度可行，再增加低位也只会更快，因此这一位必须留零。
+vars=bit 逐位试增速度，slow 是已知仍然太慢的候选，trial 是待验证速度，remaining 记录剩余时间。
+invariant=超时速度形成从零开始的前缀，其中零仅为哨兵。
+time=O(n log(M+1))。每次试探确定一个二进制位。
+space=O(1)。构造的速度和每轮用时。
+boundary=1 至 32 堆，每堆 1 至十亿根。h 至少等于堆数，至多十亿。多堆用时相加时需要防止整数溢出。
+mistakes=零不用于实际除法。每轮只尝试一个尚未决定的位，最终返回不可行速度的后一个整数。
+pitch=我先构造最大的超时速度。能加入一个二进制位又仍然超时就保留它，所有位都决定后再加一，恰好跨过可行边界。
+template=public int minEatingSpeed(int[] piles, int h) {\n    int maximum = 0;\n    for (int size : piles) {\n        maximum = Math.max(maximum, size);\n    }\n    int bit = 1;\n    while (bit <= maximum / 2) {\n        bit *= 2;\n    }\n    int slow = 0;\n    while (bit > 0) {\n        int trial = slow + bit;\n        int remaining = h;\n        for (int size : piles) {\n            remaining -= (size - 1) / trial + 1;\n            if (remaining < 0) {\n                break;\n            }\n        }\n        if (remaining < 0) {\n            slow = trial;\n        }\n        bit = bit / 2;\n    }\n    return slow + 1;\n}
+lc=875
+slug=koko-eating-bananas
+difficulty=2
+case=3 6 7 11|8 => 4
+case=30 11 23 4 20|5 => 30
+case=30 11 23 4 20|6 => 23
+case=1|100 => 1
+case=1000000000|3 => 333333334
+case=5 5 5 5|8 => 3
+run=int[] piles = in.ints(); int h = in.num(); in.check(1 <= piles.length && piles.length <= 32, "piles 长度应在 1 到 32 之间。"); for (int item : piles) {     in.check(1 <= item && item <= 1000000000, "piles 每个值应在 1 至 1000000000 之间。"); } in.check(1 <= h && h <= 1000000000, "h 取值为 1 至 1000000000。"); in.check(piles.length <= h, "每堆至少要花一小时。"); return s.minEatingSpeed(piles, h);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minEatingSpeed(int[] piles, int h) { // 按位构造最大不可行速度。从不超过最大堆大小的最高二进制位开始，依次尝试把该位设为一。只有仍然超时才保留这个位，最终把最大的超时速度加一。
+        //< __view.begin("").lane("piles", ARRAY, piles).scalar("h", h).show().quiz("开始时 piles 的长度是多少？", piles.length, "先从输入确认 piles 的范围，首个下标为 0。").step(START, "按位构造最大不可行速度。从不超过最大堆大小的最高二进制位开始，依次尝试把该位设为一。只有仍然超时才保留这个位，最终把最大的超时速度加一。");
+        int maximum = 0; // 令 maximum 取值 0。
+        //> __view.begin("maximum").lane("piles", ARRAY, piles).scalar("h", h).scalar("maximum", maximum).show().step(UPDATE_VARIABLE, "令 maximum 取值 0。" + "  " + "maximum = " + TraceBuilder.print(maximum));
+        for (int size : piles) { // 依次读取 piles 中的元素，当前元素记为 size。
+        //> __view.begin("").lane("piles", ARRAY, piles).scalar("h", h).scalar("maximum", maximum).scalar("size", size).show().step(READ, "依次读取 piles 中的元素，当前元素记为 size。" + "  " + "size = " + TraceBuilder.print(size));
+            maximum = Math.max(maximum, size); // 比较候选值 size 和之前的 maximum，只保留更大的值。
+            //> __view.begin("maximum").lane("piles", ARRAY, piles).scalar("h", h).scalar("maximum", maximum).scalar("size", size).show().quiz("这一步 maximum 的值是多少？", maximum, "比较候选值 size 和之前的 maximum，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 size 和之前的 maximum，只保留更大的值。" + "  " + "maximum = " + TraceBuilder.print(maximum));
+        }
+        int bit = 1; // 令 bit 取值 1。
+        //> __view.begin("bit").lane("piles", ARRAY, piles).scalar("h", h).scalar("maximum", maximum).scalar("bit", bit).show().step(UPDATE_VARIABLE, "令 bit 取值 1。" + "  " + "bit = " + TraceBuilder.print(bit));
+        while (bit <= maximum / 2) { // 只要 bit ≤ maximum 整除 2，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("piles", ARRAY, piles).scalar("h", h).scalar("maximum", maximum).scalar("bit", bit).show().step(ENTER_LOOP, "只要 bit ≤ maximum 整除 2，就继续循环。每轮开始前重新判断。");
+            bit *= 2; // 将 bit 乘以 2，保存新的乘积。
+            //> __view.begin("bit").lane("piles", ARRAY, piles).scalar("h", h).scalar("maximum", maximum).scalar("bit", bit).show().quiz("这一步 bit 的值是多少？", bit, "将 bit 乘以 2，保存新的乘积。").step(UPDATE_VARIABLE, "将 bit 乘以 2，保存新的乘积。" + "  " + "bit = " + TraceBuilder.print(bit));
+        }
+        int slow = 0; // 令 slow 取值 0。
+        //> __view.begin("slow").lane("piles", ARRAY, piles, "slow", slow).scalar("h", h).scalar("maximum", maximum).scalar("bit", bit).scalar("slow", slow).show().step(MOVE_POINTER, "令 slow 取值 0。" + "  " + "slow = " + TraceBuilder.print(slow));
+        while (bit > 0) { // 只要 bit > 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("piles", ARRAY, piles, "slow", slow).scalar("h", h).scalar("maximum", maximum).scalar("bit", bit).scalar("slow", slow).show().step(ENTER_LOOP, "只要 bit > 0，就继续循环。每轮开始前重新判断。");
+            int trial = slow + bit; // 用 slow+bit 计算新的 trial。
+            //> __view.begin("trial").lane("piles", ARRAY, piles, "slow", slow).scalar("h", h).scalar("maximum", maximum).scalar("bit", bit).scalar("slow", slow).scalar("trial", trial).show().quiz("这一步 trial 的值是多少？", trial, "用 slow+bit 计算新的 trial。").step(UPDATE_VARIABLE, "用 slow+bit 计算新的 trial。" + "  " + "trial = " + TraceBuilder.print(trial));
+            int remaining = h; // 将 h 存入 remaining。
+            //> __view.begin("remaining").lane("piles", ARRAY, piles, "slow", slow).scalar("h", h).scalar("maximum", maximum).scalar("bit", bit).scalar("slow", slow).scalar("trial", trial).scalar("remaining", remaining).show().quiz("这一步 remaining 的值是多少？", remaining, "将 h 存入 remaining。").step(UPDATE_VARIABLE, "将 h 存入 remaining。" + "  " + "remaining = " + TraceBuilder.print(remaining));
+            for (int size : piles) { // 依次读取 piles 中的元素，当前元素记为 size。
+            //> __view.begin("").lane("piles", ARRAY, piles, "slow", slow).scalar("h", h).scalar("maximum", maximum).scalar("bit", bit).scalar("slow", slow).scalar("trial", trial).scalar("remaining", remaining).scalar("size", size).show().step(READ, "依次读取 piles 中的元素，当前元素记为 size。" + "  " + "size = " + TraceBuilder.print(size));
+                remaining -= (size - 1) / trial + 1; // 从 remaining 中减去 (size-1) 整除 trial+1。
+                //> __view.begin("remaining").lane("piles", ARRAY, piles, "slow", slow).scalar("h", h).scalar("maximum", maximum).scalar("bit", bit).scalar("slow", slow).scalar("trial", trial).scalar("remaining", remaining).scalar("size", size).show().quiz("这一步 remaining 的值是多少？", remaining, "从 remaining 中减去 (size-1) 整除 trial+1。").step(UPDATE_VARIABLE, "从 remaining 中减去 (size-1) 整除 trial+1。" + "  " + "remaining = " + TraceBuilder.print(remaining));
+                //< __view.begin("").lane("piles", ARRAY, piles, "slow", slow).scalar("h", h).scalar("maximum", maximum).scalar("bit", bit).scalar("slow", slow).scalar("trial", trial).scalar("remaining", remaining).scalar("size", size).show().quiz("当前条件成立吗？（是/否）", remaining < 0, "若 remaining < 0，则结束当前循环。").step(COMPARE, "若 remaining < 0，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(remaining < 0));
+                if (remaining < 0) { // 若 remaining < 0，则结束当前循环。
+                    //< __view.begin("").lane("piles", ARRAY, piles, "slow", slow).scalar("h", h).scalar("maximum", maximum).scalar("bit", bit).scalar("slow", slow).scalar("trial", trial).scalar("remaining", remaining).scalar("size", size).show().step(PRUNE, "remaining < 0，结束最内层循环。");
+                    break; // remaining < 0，结束最内层循环。
+                }
+            }
+            //< __view.begin("").lane("piles", ARRAY, piles, "slow", slow).scalar("h", h).scalar("maximum", maximum).scalar("bit", bit).scalar("slow", slow).scalar("trial", trial).scalar("remaining", remaining).show().quiz("当前条件成立吗？（是/否）", remaining < 0, "若 remaining < 0，则令 slow = trial。").step(COMPARE, "若 remaining < 0，则令 slow = trial。" + "  " + "条件 = " + TraceBuilder.print(remaining < 0));
+            if (remaining < 0) { // 若 remaining < 0，则令 slow = trial。
+                slow = trial; // 将 trial 存入 slow。
+                //> __view.begin("slow").lane("piles", ARRAY, piles, "slow", slow).scalar("h", h).scalar("maximum", maximum).scalar("bit", bit).scalar("slow", slow).scalar("trial", trial).scalar("remaining", remaining).show().step(MOVE_POINTER, "将 trial 存入 slow。" + "  " + "slow = " + TraceBuilder.print(slow));
+            }
+            bit = bit / 2; // 将 bit 除以 2 的整数商存入 bit。
+            //> __view.begin("bit").lane("piles", ARRAY, piles, "slow", slow).scalar("h", h).scalar("maximum", maximum).scalar("bit", bit).scalar("slow", slow).scalar("trial", trial).scalar("remaining", remaining).show().quiz("这一步 bit 的值是多少？", bit, "将 bit 除以 2 的整数商存入 bit。").step(UPDATE_VARIABLE, "将 bit 除以 2 的整数商存入 bit。" + "  " + "bit = " + TraceBuilder.print(bit));
+        }
+        //< __view.begin("").lane("piles", ARRAY, piles, "slow", slow).scalar("h", h).scalar("maximum", maximum).scalar("bit", bit).scalar("slow", slow).show().step(RETURN_FUNCTION, "计算 slow+1，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(slow + 1));
+        return slow + 1; // 计算 slow+1，将合并后的值返回给调用方。
+    }

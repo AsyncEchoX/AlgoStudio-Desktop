@@ -1,0 +1,60 @@
+name=排序数组 · 原地堆排序
+topics=基础算法,栈队列与堆
+difficulty=2
+lc=912
+slug=sort-an-array
+scene=在「排序数组」中用原地堆排序处理输入。数据只允许在原数组中重新排列。每次确定一个最大值，把它放到尚未排好部分的末尾，最后得到升序结果。
+format=一行整数数组，输出从小到大的排列。支持重复值、负数和空数组。
+pre=完全二叉树、父子下标换算、最大堆的父节点不小于任一孩子。
+idea=先从最后一个非叶节点向前下沉，建立大根堆。每次取堆顶最大值与当前堆尾交换，缩小堆范围，再对换上来的值做下沉。
+proof=每个节点都不小于孩子时，沿根到任意点的路径值不会增加，堆顶因此最大。交换后只有根到叶的一条路径可能违规，每步与较大的孩子换位就能把问题缩到下一层。
+vars=size 是有效堆大小，i 是待修复的父节点，child 是更大孩子，end 是即将固定的排序位置。
+invariant=建堆阶段，处理 i 时它的孩子子树已经是堆。取出阶段，a[0, end + 1) 是大根堆，后缀按升序排好且不小于堆中元素。
+time=O(n log n)。从底向上建堆时不同高度的成本加权和为 O(n)。取出 n−1 次，每次下沉不超过树高 O(log n)。
+space=O(1)。用原数组保存堆，下沉采用循环，不额外保存递归栈。
+boundary=下标从 0 开始，左孩子为 2i+1。最后一个父节点可能只有左孩子。空数组和单元素无需建堆。
+mistakes=每次取出堆顶后务必缩小 size，不能让已经就位的后缀再次参与下沉。先比较两个孩子，再决定是否和父节点交换。
+pitch=我把最大元素集中到堆顶，逐次放入数组末尾。每次只修复一条路径，最坏时间稳定在 n log n，并且只用常数额外空间。
+template=int[] sortArray(int[] a) {\n    for (int i = a.length / 2 - 1; i >= 0; i--) down(a, i, a.length);\n    for (int end = a.length - 1; end > 0; end--) {\n        swap(a, 0, end);\n        down(a, 0, end);\n    }\n    return a;\n}\n\nvoid down(int[] a, int i, int size) {\n    while (2 * i + 1 < size) {\n        int child = 2 * i + 1;\n        if (child + 1 < size && a[child + 1] > a[child]) child++;\n        if (a[i] >= a[child]) break;\n        swap(a, i, child);\n        i = child;\n    }\n}\n\nvoid swap(int[] a, int i, int j) {\n    int v = a[i];\n    a[i] = a[j];\n    a[j] = v;\n}
+case=5 2 3 1 => [1, 2, 3, 5]
+case=5 1 1 2 0 0 => [0, 0, 1, 1, 2, 5]
+case=[] => []
+case=-3 -1 -3 0 6 => [-3, -3, -1, 0, 6]
+case=1 => [1]
+case=4 3 2 1 => [1, 2, 3, 4]
+run=int[] a=in.ints(); in.check(a.length<=80,"演示最多 80 项"); return s.sortArray(a);
+%%
+    public int[] sortArray(int[] a) { // 原地堆排序
+        //> t.row("堆",HEAP,a).step(START,"上方数组与树使用相同下标。先从最后一个非叶节点开始建立大根堆。","n",a.length);
+        for (int i = a.length / 2 - 1; i >= 0; i--) { // 从最后一个父节点向根修复
+            //< t.use("堆").ptr("i",i).focus(i).step(ENTER_LOOP,"修复下标 "+i+" 对应的子树，它的孩子已经成堆。","i",i,"size",a.length);
+            down(a, i, a.length); // 以 i 为顶点下沉
+        }
+        for (int end = a.length - 1; end > 0; end--) { // 每轮固定尾部一项
+            //< t.use("堆").focus(0,end).quiz("下标 "+end+" 最后应写入多少？",a[0],"大根堆顶是当前最大值。").step(SELECT_RANGE,"当前堆顶 "+a[0]+" 是最大值，把它送往 "+end+"。","end",end,"堆顶",a[0]);
+            swap(a, 0, end); // 取出堆顶
+            //> t.row("堆",HEAP,Arrays.copyOf(a,end+1)).swap(0,end).step(SWAP,"堆顶与末尾交换，最大值就位。");
+            //> t.row("堆",HEAP,Arrays.copyOf(a,end)).row("有序后缀",RESULT,Arrays.copyOfRange(a,end,a.length)).focus(0).use("堆").step(DELETE,"堆缩小到 "+end+" 项，后缀不再参与计算。","size",end,"最大值",a[end]);
+            down(a, 0, end); // 修复新的根
+        }
+        //< t.remove("堆").remove("有序后缀").row("a",a).done(java.util.stream.IntStream.range(0,a.length).toArray()).step(RETURN_FUNCTION,"剩余的堆只可能有一项，整体有序。","a",a);
+        return a; // 原地排好
+    }
+
+    private void down(int[] a, int i, int size) { // 修复到孩子的关系
+        while (2 * i + 1 < size) { // 至少有一个孩子
+            int child = 2 * i + 1; // 从左孩子开始
+            if (child + 1 < size && a[child + 1] > a[child]) child++; // 找更大的孩子
+            //> t.use("堆").ptr("i",i,"child",child).focus(i,child).count(2*i+2<size?1:0,2*i+2<size?4:2).step(COMPARE,"较大的孩子为 "+a[child]+"，父节点为 "+a[i]+"。","i",i,"child",child,"size",size);
+            if (a[i] >= a[child]) break; // 父节点已是这一层最大
+            swap(a, i, child); // 大值上升，原父节点下沉
+            //> t.row("堆",HEAP,Arrays.copyOf(a,size)).ptr("i",i,"child",child).swap(i,child).step(SWAP,"下沉到下标 "+child+"，继续修复可能被破坏的子树。");
+            i = child; // 只需沿被替换的分支下降
+        }
+    }
+
+    private void swap(int[] a, int i, int j) { // 交换两个节点的值
+        int v = a[i]; // 用一个临时变量保留原位置 i 的值
+        a[i] = a[j]; // 把下标 j 的值放入 i
+        a[j] = v; // 将暂存值写回 j，完成互换
+    }

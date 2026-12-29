@@ -1,0 +1,120 @@
+name=原子的数量 · 正向分词与区间放大
+topics=栈队列与堆,哈希表
+scene=在每次遇到右括号前标记这一组开始的下标，核对倍数影响了哪些原子。
+format=一行输入化学式，不使用空格。输出按元素名排序的统计串。
+pre=元素名称由大写字母开头，可能跟着小写字母。右括号后的倍数作用于与它配对的整段元素。
+idea=先从左向右读元素，把符号和数量逐个放进两列。遇到左括号时记住当前列长，匹配的右括号出现后将从该位置起的全部数量乘上倍数，最后按名字合并。
+proof=闭合括号时，对应左括号之后读到的所有元素恰好属于这一组。嵌套会从内到外逐层乘上自己的倍数，最终每次出现都得到正确贡献。
+vars=symbols 和 amounts 对齐元素名与数量，stack 记录括号内的起点，遇到 closing 后按 number 放大这一段。
+invariant=闭合括号时，对应左括号之后读到的所有元素恰好属于这一组。
+time=O(nd+k log k)，d 是括号深度，k 是元素种类数。
+space=O(n)。保存出现的符号、数量和左括号下标。
+boundary=化学式长 1 至 48，不含空括号，最多嵌套五层。显式倍数为 2 至 99，无前导零。按元素名区分大小写，计数使用 64 位整数。
+mistakes=栈保存的是元素列表的长度，不能直接用化学式的字符下标。没有显式倍数时采用一。
+pitch=我先按输入顺序记下每个元素和数量。左括号保存这一组的起点，右括号到来时只放大组内记录，最后再按元素合并。
+template=public String countOfAtoms(String formula) {\n    List<String> symbols = new ArrayList<>();\n    List<Long> amounts = new ArrayList<>();\n    List<Integer> stack = new ArrayList<>();\n    int i = 0;\n    while (i < formula.length()) {\n        if (formula.charAt(i) == '(') {\n            stack.add(symbols.size());\n            i += 1;\n            continue;\n        }\n        int start = i;\n        boolean closing = formula.charAt(i) == ')';\n        i += 1;\n        while (i < formula.length() && ('a' <= formula.charAt(i) && formula.charAt(i) <= 'z')) {\n            i += 1;\n        }\n        int end = i;\n        while (i < formula.length() && ('0' <= formula.charAt(i) && formula.charAt(i) <= '9')) {\n            i += 1;\n        }\n        int number = i > end ? Integer.parseInt(formula.substring(end, i)) : 1;\n        if (closing) {\n            int pos = stack.getLast();\n            stack.removeLast();\n            for (int j = pos; j < amounts.size(); ++j) {\n                amounts.set(j, amounts.get(j) * number);\n            }\n        } else {\n            symbols.add(formula.substring(start, end));\n            amounts.add((long) number);\n        }\n    }\n    Map<String, Long> counts = new LinkedHashMap<>();\n    List<String> names = new ArrayList<>();\n    for (int j = 0; j < symbols.size(); ++j) {\n        String name = symbols.get(j);\n        if (!counts.containsKey(name)) {\n            names.add(name);\n        }\n        counts.put(name, counts.getOrDefault(name, (long) 0) + amounts.get(j));\n    }\n    Collections.sort(names);\n    StringBuilder out = new StringBuilder();\n    for (String name : names) {\n        out.append(name);\n        if (counts.get(name) > 1) {\n            out.append(String.valueOf(counts.get(name)));\n        }\n    }\n    return out.toString();\n}
+lc=726
+slug=number-of-atoms
+difficulty=3
+case=K4(ON(SO3)2)2 => K4N2O14S4
+case=H2O => H2O
+case=Mg(OH)2 => H2MgO2
+case=NaCl => ClNa
+case=((H)2O)12 => H24O12
+case=(HeHe)99H2 => H2He198
+case=((H2)) => H2
+run=String formula = in.line(); in.check(1 <= formula.length() && formula.length() <= 48, "formula 长度应在 1 到 48 之间。"); for (char symbol : formula.toCharArray()) {     in.check(32 <= (int) symbol && (int) symbol <= 126, "请对照题目限定的字符范围输入。"); } int idxIn = 0; int depthIn = 0; while (idxIn < formula.length()) {     if (formula.charAt(idxIn) == '(') {         depthIn += 1;         idxIn += 1;         in.check(depthIn <= 5 && idxIn < formula.length() && formula.charAt(idxIn) != ')', "括号须非空且嵌套不超过五层。");         continue;     }     if (formula.charAt(idxIn) == ')') {         depthIn -= 1;         in.check(depthIn >= 0, "请检查左右括号是否匹配。");         idxIn += 1;     } else {         in.check('A' <= formula.charAt(idxIn) && formula.charAt(idxIn) <= 'Z', "元素符号要以大写字母开头。");         idxIn += 1;         while (idxIn < formula.length() && ('a' <= formula.charAt(idxIn) && formula.charAt(idxIn) <= 'z')) {             idxIn += 1;         }     }     int startIn = idxIn;     while (idxIn < formula.length() && ('0' <= formula.charAt(idxIn) && formula.charAt(idxIn) <= '9')) {         idxIn += 1;     }     if (idxIn > startIn) {         in.check(idxIn - startIn <= 2 && formula.charAt(startIn) != '0' && Integer.parseInt(formula.substring(startIn, idxIn)) >= 2, "显式倍数应为 2 至 99。");     } } in.check(depthIn == 0, "请补齐右括号。"); return s.countOfAtoms(formula);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String countOfAtoms(String formula) { // 正向分词与区间放大。先从左向右读元素，把符号和数量逐个放进两列。遇到左括号时记住当前列长，匹配的右括号出现后将从该位置起的全部数量乘上倍数，最后按名字合并。
+        //< __view.begin("").lane("formula", STRING, formula).show().quiz("开始时 formula 的长度是多少？", formula.length(), "先从输入确认 formula 的范围，首个下标为 0。").step(START, "正向分词与区间放大。先从左向右读元素，把符号和数量逐个放进两列。遇到左括号时记住当前列长，匹配的右括号出现后将从该位置起的全部数量乘上倍数，最后按名字合并。");
+        List<String> symbols = new ArrayList<>(); // 建立空的 symbols，按加入顺序保存元素。
+        //> __view.begin("symbols").lane("formula", STRING, formula).lane("symbols", ARRAY, symbols).show().step(UPDATE_VARIABLE, "建立空的 symbols，按加入顺序保存元素。");
+        List<Long> amounts = new ArrayList<>(); // 建立空的 amounts，按加入顺序保存元素。
+        //> __view.begin("amounts").lane("formula", STRING, formula).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).show().step(UPDATE_VARIABLE, "建立空的 amounts，按加入顺序保存元素。");
+        List<Integer> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("formula", STRING, formula).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").lane("formula", STRING, formula, "i", i).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        while (i < formula.length()) { // 只要 i < formula 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("formula", STRING, formula, "i", i).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).show().step(ENTER_LOOP, "只要 i < formula 的长度，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").lane("formula", STRING, formula, "i", i).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", formula.charAt(i) == '(', "若 formula[i] 等于 “(”，则把 symbols 的长度加入 stack。").step(COMPARE, "若 formula[i] 等于 “(”，则把 symbols 的长度加入 stack。" + "  " + "条件 = " + TraceBuilder.print(formula.charAt(i) == '('));
+            if (formula.charAt(i) == '(') { // 若 formula[i] 等于 “(”，则把 symbols 的长度加入 stack。
+                stack.add(symbols.size()); // 把 symbols 的长度压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").lane("formula", STRING, formula, "i", i).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).show().step(PUSH, "把 symbols 的长度压到 stack 末端，保留之前的元素。");
+                i += 1; // 将 i 向后移动一位，检查下一个位置。
+                //> __view.begin("i").lane("formula", STRING, formula, "i", i).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                //< __view.begin("").lane("formula", STRING, formula, "i", i).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            int start = i; // 将 i 存入 start。
+            //> __view.begin("start").lane("formula", STRING, formula, "i", i, "start", start).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).show().step(MOVE_POINTER, "将 i 存入 start。" + "  " + "start = " + TraceBuilder.print(start));
+            boolean closing = formula.charAt(i) == ')'; // 判断 formula[i] 等于 “)”，把真假结果存入 closing。
+            //> __view.begin("closing").lane("formula", STRING, formula, "i", i, "start", start).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).scalar("closing", closing).show().quiz("这一步 closing 成立吗？（是/否）", closing, "判断 formula[i] 等于 “)”，把真假结果存入 closing。").step(UPDATE_VARIABLE, "判断 formula[i] 等于 “)”，把真假结果存入 closing。" + "  " + "closing = " + TraceBuilder.print(closing));
+            i += 1; // 将 i 向后移动一位，检查下一个位置。
+            //> __view.begin("i").lane("formula", STRING, formula, "i", i, "start", start).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).scalar("closing", closing).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            while (i < formula.length() && ('a' <= formula.charAt(i) && formula.charAt(i) <= 'z')) { // 当循环条件仍然成立时，继续处理当前状态。
+            //> __view.begin("").lane("formula", STRING, formula, "i", i, "start", start).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).scalar("closing", closing).show().step(ENTER_LOOP, "当循环条件仍然成立时，继续处理当前状态。");
+                i += 1; // 将 i 向后移动一位，检查下一个位置。
+                //> __view.begin("i").lane("formula", STRING, formula, "i", i, "start", start).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).scalar("closing", closing).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            }
+            int end = i; // 将 i 存入 end。
+            //> __view.begin("end").lane("formula", STRING, formula, "i", i, "start", start, "end", end).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).scalar("closing", closing).scalar("end", end).show().step(MOVE_POINTER, "将 i 存入 end。" + "  " + "end = " + TraceBuilder.print(end));
+            while (i < formula.length() && ('0' <= formula.charAt(i) && formula.charAt(i) <= '9')) { // 当循环条件仍然成立时，继续处理当前状态。
+            //> __view.begin("").lane("formula", STRING, formula, "i", i, "start", start, "end", end).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).scalar("closing", closing).scalar("end", end).show().step(ENTER_LOOP, "当循环条件仍然成立时，继续处理当前状态。");
+                i += 1; // 将 i 向后移动一位，检查下一个位置。
+                //> __view.begin("i").lane("formula", STRING, formula, "i", i, "start", start, "end", end).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).scalar("closing", closing).scalar("end", end).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            }
+            int number = i > end ? Integer.parseInt(formula.substring(end, i)) : 1; // 若 i > end，number 取 formula 的区间 [end, i) 的数值，否则取 1。
+            //> __view.begin("number").lane("formula", STRING, formula, "i", i, "start", start, "end", end).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).scalar("closing", closing).scalar("end", end).scalar("number", number).show().quiz("这一步 number 的值是多少？", number, "若 i > end，number 取 formula 的区间 [end, i) 的数值，否则取 1。").step(UPDATE_VARIABLE, "若 i > end，number 取 formula 的区间 [end, i) 的数值，否则取 1。" + "  " + "number = " + TraceBuilder.print(number));
+            //< __view.begin("").lane("formula", STRING, formula, "i", i, "start", start, "end", end).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).scalar("closing", closing).scalar("end", end).scalar("number", number).show().quiz("当前条件成立吗？（是/否）", closing, "若 closing 为真，则令 pos = stack 的末项。").step(COMPARE, "若 closing 为真，则令 pos = stack 的末项。" + "  " + "条件 = " + TraceBuilder.print(closing));
+            if (closing) { // 若 closing 为真，则令 pos = stack 的末项。
+                int pos = stack.getLast(); // 读取 stack 的末项，把这个位置的值保存到 pos。
+                //> __view.begin("pos").lane("formula", STRING, formula, "i", i, "start", start, "end", end, "pos", pos).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).scalar("closing", closing).scalar("end", end).scalar("number", number).scalar("pos", pos).show().step(MOVE_POINTER, "读取 stack 的末项，把这个位置的值保存到 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+                stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                //> __view.begin("stack").lane("formula", STRING, formula, "i", i, "start", start, "end", end, "pos", pos).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).scalar("closing", closing).scalar("end", end).scalar("number", number).scalar("pos", pos).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+                for (int j = pos; j < amounts.size(); ++j) { // j 从 pos 开始逐一递增，取值范围是 [pos, amounts 的长度)。
+                //> __view.begin("").lane("formula", STRING, formula, "i", i, "start", start, "end", end, "pos", pos).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).scalar("closing", closing).scalar("end", end).scalar("number", number).scalar("pos", pos).scalar("j", j).show().step(READ, "j 从 pos 开始逐一递增，取值范围是 [pos, amounts 的长度)。" + "  " + "j = " + TraceBuilder.print(j));
+                    amounts.set(j, amounts.get(j) * number); // 将 amounts[j] 乘以 number，保存新的乘积。
+                    //> __view.begin("amounts").lane("formula", STRING, formula, "i", i, "start", start, "end", end, "pos", pos).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts, "j", j).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).scalar("closing", closing).scalar("end", end).scalar("number", number).scalar("pos", pos).scalar("j", j).show().quiz("这一步 amounts[j] 会变成多少？", amounts.get(j), "将 amounts[j] 乘以 number，保存新的乘积。").step(WRITE, "将 amounts[j] 乘以 number，保存新的乘积。" + "  " + "amounts[j] = " + TraceBuilder.print(amounts.get(j)));
+                }
+            } else { // 条件不成立，处理另一种情况。
+                symbols.add(formula.substring(start, end)); // 把 formula 的区间 [start, end) 追加到 symbols 的末尾。
+                //> __view.begin("symbols").lane("formula", STRING, formula, "i", i, "start", start, "end", end).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).scalar("closing", closing).scalar("end", end).scalar("number", number).show().step(WRITE, "把 formula 的区间 [start, end) 追加到 symbols 的末尾。");
+                amounts.add((long) number); // 把 number 追加到 amounts 的末尾。
+                //> __view.begin("amounts").lane("formula", STRING, formula, "i", i, "start", start, "end", end).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).scalar("start", start).scalar("closing", closing).scalar("end", end).scalar("number", number).show().step(WRITE, "把 number 追加到 amounts 的末尾。");
+            }
+        }
+        Map<String, Long> counts = new LinkedHashMap<>(); // 建立空表 counts，按键查询和更新对应的统计值。
+        //> __view.begin("counts").lane("formula", STRING, formula, "i", i).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).lane("counts", HASH, counts).show().step(UPDATE_VARIABLE, "建立空表 counts，按键查询和更新对应的统计值。");
+        List<String> names = new ArrayList<>(); // 建立空的 names，按加入顺序保存元素。
+        //> __view.begin("names").lane("formula", STRING, formula, "i", i).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).lane("counts", HASH, counts).lane("names", ARRAY, names).show().step(UPDATE_VARIABLE, "建立空的 names，按加入顺序保存元素。");
+        for (int j = 0; j < symbols.size(); ++j) { // 让 j 从 0 开始，按顺序访问 symbols 的每个位置。
+        //> __view.begin("").lane("formula", STRING, formula, "i", i, "j", j).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).lane("counts", HASH, counts).lane("names", ARRAY, names).scalar("j", j).show().step(READ, "让 j 从 0 开始，按顺序访问 symbols 的每个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            String name = symbols.get(j); // 读取 symbols[j]，把这个位置的值保存到 name。
+            //> __view.begin("name").lane("formula", STRING, formula, "i", i, "j", j).lane("symbols", ARRAY, symbols, "j", j).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).lane("counts", HASH, counts).lane("names", ARRAY, names).scalar("j", j).lane("name", STRING, name).show().step(UPDATE_VARIABLE, "读取 symbols[j]，把这个位置的值保存到 name。" + "  " + "name = " + TraceBuilder.print(name));
+            //< __view.begin("").lane("formula", STRING, formula, "i", i, "j", j).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).lane("counts", HASH, counts).lane("names", ARRAY, names).scalar("j", j).lane("name", STRING, name).show().quiz("当前条件成立吗？（是/否）", !counts.containsKey(name), "若 counts 中没有 name，则把 name 加入 names。").step(COMPARE, "若 counts 中没有 name，则把 name 加入 names。" + "  " + "条件 = " + TraceBuilder.print(!counts.containsKey(name)));
+            if (!counts.containsKey(name)) { // 若 counts 中没有 name，则把 name 加入 names。
+                names.add(name); // 把 name 追加到 names 的末尾。
+                //> __view.begin("names").lane("formula", STRING, formula, "i", i, "j", j).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).lane("counts", HASH, counts).lane("names", ARRAY, names).scalar("j", j).lane("name", STRING, name).show().step(WRITE, "把 name 追加到 names 的末尾。");
+            }
+            counts.put(name, counts.getOrDefault(name, (long) 0) + amounts.get(j)); // 计算 counts 中 name 的值（没有则取 0）+amounts[j]，将结果写回 counts[name]。
+            //> __view.begin("counts").lane("formula", STRING, formula, "i", i, "j", j).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts, "j", j).lane("stack", STACK, stack).scalar("i", i).lane("counts", HASH, counts).lane("names", ARRAY, names).scalar("j", j).lane("name", STRING, name).show().quiz("这一步 counts[name] 会变成多少？", counts.get(name), "计算 counts 中 name 的值（没有则取 0）+amounts[j]，将结果写回 counts[name]。").step(WRITE, "计算 counts 中 name 的值（没有则取 0）+amounts[j]，将结果写回 counts[name]。" + "  " + "counts[name] = " + TraceBuilder.print(counts.get(name)));
+        }
+        Collections.sort(names); // 将 names 排序，使后续步骤可以按序处理。
+        //> __view.begin("names").lane("formula", STRING, formula, "i", i).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).lane("counts", HASH, counts).lane("names", ARRAY, names).show().step(WRITE, "将 names 排序，使后续步骤可以按序处理。");
+        StringBuilder out = new StringBuilder(); // 准备空的 out，依次收集符合要求的结果。
+        //> __view.begin("out").lane("formula", STRING, formula, "i", i).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).lane("counts", HASH, counts).lane("names", ARRAY, names).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "准备空的 out，依次收集符合要求的结果。");
+        for (String name : names) { // 依次读取 names 中的元素，当前元素记为 name。
+        //> __view.begin("").lane("formula", STRING, formula, "i", i).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).lane("counts", HASH, counts).lane("names", ARRAY, names).lane("out", RESULT, out).lane("name", STRING, name).show().step(READ, "依次读取 names 中的元素，当前元素记为 name。" + "  " + "name = " + TraceBuilder.print(name));
+            out.append(name); // 把当前项追加到 out 的末尾。
+            //> __view.begin("out").lane("formula", STRING, formula, "i", i).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).lane("counts", HASH, counts).lane("names", ARRAY, names).lane("out", RESULT, out).lane("name", STRING, name).show().step(WRITE, "把当前项追加到 out 的末尾。");
+            //< __view.begin("").lane("formula", STRING, formula, "i", i).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).lane("counts", HASH, counts).lane("names", ARRAY, names).lane("out", RESULT, out).lane("name", STRING, name).show().quiz("当前条件成立吗？（是/否）", counts.get(name) > 1, "判断 counts[name] > 1 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 counts[name] > 1 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(counts.get(name) > 1));
+            if (counts.get(name) > 1) { // 判断 counts[name] > 1 是否成立，决定是否进入这个分支。
+                out.append(String.valueOf(counts.get(name))); // 把当前项追加到 out 的末尾。
+                //> __view.begin("out").lane("formula", STRING, formula, "i", i).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).lane("counts", HASH, counts).lane("names", ARRAY, names).lane("out", RESULT, out).lane("name", STRING, name).show().step(WRITE, "把当前项追加到 out 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("formula", STRING, formula, "i", i).lane("symbols", ARRAY, symbols).lane("amounts", ARRAY, amounts).lane("stack", STACK, stack).scalar("i", i).lane("counts", HASH, counts).lane("names", ARRAY, names).lane("out", RESULT, out).show().step(RETURN_FUNCTION, "本次调用的结果是 out 拼接成的字符串，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(out.toString()));
+        return out.toString(); // 本次调用的结果是 out 拼接成的字符串，将它交给调用方。
+    }

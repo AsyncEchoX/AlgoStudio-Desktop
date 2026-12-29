@@ -1,0 +1,86 @@
+name=接雨水 II · 从上界反复降低水面
+topics=栈队列与堆,图论
+scene=观察远离出口的一个格子在几轮扫描中逐渐降到稳定水位，检查它是否会低于地面。
+format=一行输入矩形，空格分列，分号分行。输出所有位置蓄水量之和。
+pre=先给内部格子一个偏高的水位估计。若邻格已经能以更低水位通向边界，就可以下调当前水位，反复传播到稳定。
+idea=边界水面固定为地面高度，内部先按最高可能水位处理。反复从四邻最低的水面降低当前上界，但不能低于地面。
+proof=每次更新都表示借助相邻格的一条出路。传播到稳定时，所有到边界路径中沿途最高地形的最小值都已被考虑。
+vars=level 从水位上界开始下降，limit 结合周围格子约束当前高度，changed 决定是否还需再扫一遍。
+invariant=每次更新都表示借助相邻格的一条出路。
+time=O((mn)²)。最多传播一条简单排水路径的长度。
+space=O(mn)。保存每格的当前水面上界。
+boundary=矩形长宽均为 1 至 7，非负高度至多为 20000。水从四个方向流动，不能沿对角直接流走。
+mistakes=边界不会存水，不应和内部一起更新。水位低于地面时必须用地面高度托住。
+pitch=我先给内部格子一个足够高的水面上界。每个较低邻居都可能提供泄水通道，反复下调直到没有格子能再下降。
+template=public int trapRainWater(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[][] level = new int[m][n];\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            level[i][j] = grid[i][j];\n            if (i > 0 && i < m - 1 && j > 0 && j < n - 1) {\n                level[i][j] = 20000;\n            }\n        }\n    }\n    boolean changed = true;\n    while (changed) {\n        changed = false;\n        for (int i = 1; i < m - 1; ++i) {\n            for (int j = 1; j < n - 1; ++j) {\n                int a = Math.min(level[i - 1][j], level[i + 1][j]);\n                int b = Math.min(level[i][j - 1], level[i][j + 1]);\n                int limit = Math.max(grid[i][j], Math.min(a, b));\n                if (limit < level[i][j]) {\n                    level[i][j] = limit;\n                    changed = true;\n                }\n            }\n        }\n    }\n    int water = 0;\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            water += level[i][j] - grid[i][j];\n        }\n    }\n    return water;\n}
+lc=407
+slug=trapping-rain-water-ii
+difficulty=3
+case=1 4 3 1 3 2;3 2 1 3 2 4;2 3 3 2 3 1 => 4
+case=3 3 3;3 0 3;3 3 3 => 3
+case=1 => 0
+case=2 2;2 2 => 0
+case=5 1 5;5 0 5;5 5 5 => 1
+run=int[][] grid = in.grid(); in.check(1 <= grid.length && grid.length <= 7, "矩阵行数超出范围。"); for (int[] rowCheck : grid) {     in.check(1 <= rowCheck.length && rowCheck.length <= 7, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(0 <= cell && cell <= 20000, "请检查矩阵中的值。");     } } return s.trapRainWater(grid);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int trapRainWater(int[][] grid) { // 从上界反复降低水面。边界水面固定为地面高度，内部先按最高可能水位处理。反复从四邻最低的水面降低当前上界，但不能低于地面。
+        //< __view.begin("").grid("grid", grid).show().quiz("开始时 grid 有多少行？", grid.length, "先从输入确认 grid 的范围，首个下标为 0。").step(START, "从上界反复降低水面。边界水面固定为地面高度，内部先按最高可能水位处理。反复从四邻最低的水面降低当前上界，但不能低于地面。");
+        int m = grid.length; // 记录矩阵的行数 m，用它限制纵向下标。
+        //> __view.begin("m").grid("grid", grid).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "记录矩阵的行数 m，用它限制纵向下标。").step(UPDATE_VARIABLE, "记录矩阵的行数 m，用它限制纵向下标。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = grid[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("grid", grid).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        int[][] level = new int[m][n]; // 为 level 建立 m 个位置，每个位置单独初始化。
+        //> __view.begin("level").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level).show().step(UPDATE_VARIABLE, "为 level 建立 m 个位置，每个位置单独初始化。");
+        for (int i = 0; i < m; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, m)。
+        //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, m)。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = 0; j < n; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, n)。
+            //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level).scalar("i", i).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "j = " + TraceBuilder.print(j));
+                level[i][j] = grid[i][j]; // 读取 grid[i][j]，把这个位置的值保存到 level[i][j]。
+                //> __view.begin("level").grid("grid", grid, i, j).scalar("m", m).scalar("n", n).grid("level", level, i, j).scalar("i", i).scalar("j", j).show().quiz("这一步 level[i][j] 会变成多少？", level[i][j], "读取 grid[i][j]，把这个位置的值保存到 level[i][j]。").step(WRITE, "读取 grid[i][j]，把这个位置的值保存到 level[i][j]。" + "  " + "level[i][j] = " + TraceBuilder.print(level[i][j]));
+                //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", i > 0 && i < m - 1 && j > 0 && j < n - 1, "若 i > 0 且 i < m-1 且 j > 0 且 j < n-1，则令 level[i][j] = 20000。").step(COMPARE, "若 i > 0 且 i < m-1 且 j > 0 且 j < n-1，则令 level[i][j] = 20000。" + "  " + "条件 = " + TraceBuilder.print(i > 0 && i < m - 1 && j > 0 && j < n - 1));
+                if (i > 0 && i < m - 1 && j > 0 && j < n - 1) { // 若 i > 0 且 i < m-1 且 j > 0 且 j < n-1，则令 level[i][j] = 20000。
+                    level[i][j] = 20000; // 将 20000 写入 level[i][j]，只改动这个位置。
+                    //> __view.begin("level").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level, i, j).scalar("i", i).scalar("j", j).show().quiz("这一步 level[i][j] 会变成多少？", level[i][j], "将 20000 写入 level[i][j]，只改动这个位置。").step(WRITE, "将 20000 写入 level[i][j]，只改动这个位置。" + "  " + "level[i][j] = " + TraceBuilder.print(level[i][j]));
+                }
+            }
+        }
+        boolean changed = true; // 令 changed 取值真。
+        //> __view.begin("changed").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level).scalar("changed", changed).show().step(UPDATE_VARIABLE, "令 changed 取值真。" + "  " + "changed = " + TraceBuilder.print(changed));
+        while (changed) { // 只要 changed 为真，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level).scalar("changed", changed).show().step(ENTER_LOOP, "只要 changed 为真，就继续循环。每轮开始前重新判断。");
+            changed = false; // 令 changed 取值假。
+            //> __view.begin("changed").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level).scalar("changed", changed).show().step(UPDATE_VARIABLE, "令 changed 取值假。" + "  " + "changed = " + TraceBuilder.print(changed));
+            for (int i = 1; i < m - 1; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, m-1)。
+            //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level).scalar("changed", changed).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, m-1)。" + "  " + "i = " + TraceBuilder.print(i));
+                for (int j = 1; j < n - 1; ++j) { // j 从 1 开始逐一递增，取值范围是 [1, n-1)。
+                //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level).scalar("changed", changed).scalar("i", i).scalar("j", j).show().step(READ, "j 从 1 开始逐一递增，取值范围是 [1, n-1)。" + "  " + "j = " + TraceBuilder.print(j));
+                    int a = Math.min(level[i - 1][j], level[i + 1][j]); // 从 level[i-1][j] 和 level[i+1][j] 中选较小值，写入 a。
+                    //> __view.begin("a").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level, i - 1, j, i + 1, j).scalar("changed", changed).scalar("i", i).scalar("j", j).scalar("a", a).show().quiz("这一步 a 的值是多少？", a, "从 level[i-1][j] 和 level[i+1][j] 中选较小值，写入 a。").step(UPDATE_VARIABLE, "从 level[i-1][j] 和 level[i+1][j] 中选较小值，写入 a。" + "  " + "a = " + TraceBuilder.print(a));
+                    int b = Math.min(level[i][j - 1], level[i][j + 1]); // 从 level[i][j-1] 和 level[i][j+1] 中选较小值，写入 b。
+                    //> __view.begin("b").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level, i, j - 1, i, j + 1).scalar("changed", changed).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).show().quiz("这一步 b 的值是多少？", b, "从 level[i][j-1] 和 level[i][j+1] 中选较小值，写入 b。").step(UPDATE_VARIABLE, "从 level[i][j-1] 和 level[i][j+1] 中选较小值，写入 b。" + "  " + "b = " + TraceBuilder.print(b));
+                    int limit = Math.max(grid[i][j], Math.min(a, b)); // 从 grid[i][j] 和较小值(a, b) 中选较大值，写入 limit。
+                    //> __view.begin("limit").grid("grid", grid, i, j).scalar("m", m).scalar("n", n).grid("level", level).scalar("changed", changed).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).scalar("limit", limit).show().quiz("这一步 limit 的值是多少？", limit, "从 grid[i][j] 和较小值(a, b) 中选较大值，写入 limit。").step(UPDATE_VARIABLE, "从 grid[i][j] 和较小值(a, b) 中选较大值，写入 limit。" + "  " + "limit = " + TraceBuilder.print(limit));
+                    //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level, i, j).scalar("changed", changed).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).scalar("limit", limit).show().quiz("当前条件成立吗？（是/否）", limit < level[i][j], "若 limit < level[i][j]，则令 level[i][j] = limit。").step(COMPARE, "若 limit < level[i][j]，则令 level[i][j] = limit。" + "  " + "条件 = " + TraceBuilder.print(limit < level[i][j]));
+                    if (limit < level[i][j]) { // 若 limit < level[i][j]，则令 level[i][j] = limit。
+                        level[i][j] = limit; // 将 limit 写入 level[i][j]，只改动这个位置。
+                        //> __view.begin("level").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level, i, j).scalar("changed", changed).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).scalar("limit", limit).show().quiz("这一步 level[i][j] 会变成多少？", level[i][j], "将 limit 写入 level[i][j]，只改动这个位置。").step(WRITE, "将 limit 写入 level[i][j]，只改动这个位置。" + "  " + "level[i][j] = " + TraceBuilder.print(level[i][j]));
+                        changed = true; // 令 changed 取值真。
+                        //> __view.begin("changed").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level).scalar("changed", changed).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).scalar("limit", limit).show().step(UPDATE_VARIABLE, "令 changed 取值真。" + "  " + "changed = " + TraceBuilder.print(changed));
+                    }
+                }
+            }
+        }
+        int water = 0; // 令 water 取值 0。
+        //> __view.begin("water").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level).scalar("changed", changed).scalar("water", water).show().step(UPDATE_VARIABLE, "令 water 取值 0。" + "  " + "water = " + TraceBuilder.print(water));
+        for (int i = 0; i < m; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, m)。
+        //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level).scalar("changed", changed).scalar("water", water).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, m)。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = 0; j < n; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, n)。
+            //> __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level).scalar("changed", changed).scalar("water", water).scalar("i", i).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "j = " + TraceBuilder.print(j));
+                water += level[i][j] - grid[i][j]; // 把 level[i][j]-grid[i][j] 加到 water 上。
+                //> __view.begin("water").grid("grid", grid, i, j).scalar("m", m).scalar("n", n).grid("level", level, i, j).scalar("changed", changed).scalar("water", water).scalar("i", i).scalar("j", j).show().quiz("这一步 water 的值是多少？", water, "把 level[i][j]-grid[i][j] 加到 water 上。").step(UPDATE_VARIABLE, "把 level[i][j]-grid[i][j] 加到 water 上。" + "  " + "water = " + TraceBuilder.print(water));
+            }
+        }
+        //< __view.begin("").grid("grid", grid).scalar("m", m).scalar("n", n).grid("level", level).scalar("changed", changed).scalar("water", water).show().step(RETURN_FUNCTION, "本次调用的结果是 water，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(water));
+        return water; // 本次调用的结果是 water，将它交给调用方。
+    }

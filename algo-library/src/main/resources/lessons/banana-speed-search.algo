@@ -1,0 +1,61 @@
+name=爱吃香蕉的珂珂 · 二分第一个可行速度
+topics=基础算法
+scene=给两堆香蕉都留下不足一小时的余量，比较逐堆向上取整和合并后取整的差别。
+format=第一行输入各堆根数，第二行输入小时数 h，输出恰能按时完成的最小整数速度。
+pre=每小时能吃 3 根时，一堆 7 根需要三小时。速度增加只会使总耗时减少或不变，可以寻找首个满足期限的速度。
+idea=速度越大所需的时间越少或不变。在 1 到最大堆大小之间二分，对每堆分别向上取整，再把总用时与 h 比较。
+proof=初始右端保证每堆一小时。可行速度对应一个连续后缀，每次把可行中点留在右边界，不可行时排除中点及其左侧。
+vars=low 与 high 约束每小时速度，mid 是本轮尝试值，hours 将每堆所需时间分别向上取整后累加。
+invariant=初始右端保证每堆一小时。
+time=O(n log(M+1))。M 为最多的一堆根数。
+space=O(1)。仅保存区间与总用时。
+boundary=1 至 32 堆，每堆 1 至十亿根。h 至少等于堆数，至多十亿。多堆用时相加时需要防止整数溢出。
+mistakes=每小时只能选一堆，不能把所有香蕉的总数一次除以速度。累计小时数使用宽整数。
+pitch=每小时只能处理一堆，所以每堆用时都要独立向上取整。速度越快总用时不会越多，我用二分找到最小达标速度。
+template=public int minEatingSpeed(int[] piles, int h) {\n    int low = 1;\n    int high = 1;\n    for (int size : piles) {\n        high = Math.max(high, size);\n    }\n    while (low < high) {\n        int mid = low + (high - low) / 2;\n        long hours = 0L;\n        for (int size : piles) {\n            hours += (size - 1) / mid + 1;\n        }\n        if (hours <= h) {\n            high = mid;\n        } else {\n            low = mid + 1;\n        }\n    }\n    return low;\n}
+lc=875
+slug=koko-eating-bananas
+difficulty=2
+case=3 6 7 11|8 => 4
+case=30 11 23 4 20|5 => 30
+case=30 11 23 4 20|6 => 23
+case=1|100 => 1
+case=1000000000|3 => 333333334
+case=5 5 5 5|8 => 3
+run=int[] piles = in.ints(); int h = in.num(); in.check(1 <= piles.length && piles.length <= 32, "piles 长度应在 1 到 32 之间。"); for (int item : piles) {     in.check(1 <= item && item <= 1000000000, "piles 每个值应在 1 至 1000000000 之间。"); } in.check(1 <= h && h <= 1000000000, "h 取值为 1 至 1000000000。"); in.check(piles.length <= h, "每堆至少要花一小时。"); return s.minEatingSpeed(piles, h);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minEatingSpeed(int[] piles, int h) { // 二分第一个可行速度。速度越大所需的时间越少或不变。在 1 到最大堆大小之间二分，对每堆分别向上取整，再把总用时与 h 比较。
+        //< __view.begin("").lane("piles", ARRAY, piles).scalar("h", h).show().quiz("开始时 piles 的长度是多少？", piles.length, "先从输入确认 piles 的范围，首个下标为 0。").step(START, "二分第一个可行速度。速度越大所需的时间越少或不变。在 1 到最大堆大小之间二分，对每堆分别向上取整，再把总用时与 h 比较。");
+        int low = 1; // 令 low 取值 1。
+        //> __view.begin("low").lane("piles", ARRAY, piles).scalar("h", h).scalar("low", low).show().step(UPDATE_VARIABLE, "令 low 取值 1。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = 1; // 令 high 取值 1。
+        //> __view.begin("high").lane("piles", ARRAY, piles).scalar("h", h).scalar("low", low).scalar("high", high).show().step(UPDATE_VARIABLE, "令 high 取值 1。" + "  " + "high = " + TraceBuilder.print(high));
+        for (int size : piles) { // 依次读取 piles 中的元素，当前元素记为 size。
+        //> __view.begin("").lane("piles", ARRAY, piles).scalar("h", h).scalar("low", low).scalar("high", high).scalar("size", size).show().step(READ, "依次读取 piles 中的元素，当前元素记为 size。" + "  " + "size = " + TraceBuilder.print(size));
+            high = Math.max(high, size); // 将 high 与 size 比较，让 high 保留较大值。
+            //> __view.begin("high").lane("piles", ARRAY, piles).scalar("h", h).scalar("low", low).scalar("high", high).scalar("size", size).show().quiz("这一步 high 的值是多少？", high, "将 high 与 size 比较，让 high 保留较大值。").step(UPDATE_VARIABLE, "将 high 与 size 比较，让 high 保留较大值。" + "  " + "high = " + TraceBuilder.print(high));
+        }
+        while (low < high) { // 只要 low < high，就计算新的中点，进一步缩小查找范围。
+        //> __view.begin("").lane("piles", ARRAY, piles).scalar("h", h).scalar("low", low).scalar("high", high).show().step(ENTER_LOOP, "只要 low < high，就计算新的中点，进一步缩小查找范围。");
+            int mid = low + (high - low) / 2; // 左端点加上两端差值的一半，向下取整得到中点 mid。
+            //> __view.begin("mid").lane("piles", ARRAY, piles, "mid", mid).scalar("h", h).scalar("low", low).scalar("high", high).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "左端点加上两端差值的一半，向下取整得到中点 mid。").step(UPDATE_VARIABLE, "左端点加上两端差值的一半，向下取整得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+            long hours = 0L; // 令 hours 取值 0。
+            //> __view.begin("hours").lane("piles", ARRAY, piles, "mid", mid).scalar("h", h).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("hours", hours).show().step(UPDATE_VARIABLE, "令 hours 取值 0。" + "  " + "hours = " + TraceBuilder.print(hours));
+            for (int size : piles) { // 依次读取 piles 中的元素，当前元素记为 size。
+            //> __view.begin("").lane("piles", ARRAY, piles, "mid", mid).scalar("h", h).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("hours", hours).scalar("size", size).show().step(READ, "依次读取 piles 中的元素，当前元素记为 size。" + "  " + "size = " + TraceBuilder.print(size));
+                hours += (size - 1) / mid + 1; // 把 (size-1) 整除 mid+1 加到 hours 上。
+                //> __view.begin("hours").lane("piles", ARRAY, piles, "mid", mid).scalar("h", h).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("hours", hours).scalar("size", size).show().quiz("这一步 hours 的值是多少？", hours, "把 (size-1) 整除 mid+1 加到 hours 上。").step(UPDATE_VARIABLE, "把 (size-1) 整除 mid+1 加到 hours 上。" + "  " + "hours = " + TraceBuilder.print(hours));
+            }
+            //< __view.begin("").lane("piles", ARRAY, piles, "mid", mid).scalar("h", h).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("hours", hours).show().quiz("当前条件成立吗？（是/否）", hours <= h, "若 hours ≤ h，则把右界移到 mid。").step(COMPARE, "若 hours ≤ h，则把右界移到 mid。" + "  " + "条件 = " + TraceBuilder.print(hours <= h));
+            if (hours <= h) { // 若 hours ≤ h，则把右界移到 mid。
+                high = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                //> __view.begin("high").lane("piles", ARRAY, piles, "mid", mid).scalar("h", h).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("hours", hours).show().quiz("这一步 high 的值是多少？", high, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。").step(UPDATE_VARIABLE, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "high = " + TraceBuilder.print(high));
+            } else { // 条件不成立，处理另一种情况。
+                low = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                //> __view.begin("low").lane("piles", ARRAY, piles, "mid", mid).scalar("h", h).scalar("low", low).scalar("high", high).scalar("mid", mid).scalar("hours", hours).show().quiz("这一步 low 的值是多少？", low, "中点不再是候选，从 mid 的下一位继续向右查找。").step(UPDATE_VARIABLE, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "low = " + TraceBuilder.print(low));
+            }
+        }
+        //< __view.begin("").lane("piles", ARRAY, piles).scalar("h", h).scalar("low", low).scalar("high", high).show().step(RETURN_FUNCTION, "查找范围已经收缩完成，返回最后定位到的 low。" + "  " + "返回值 = " + TraceBuilder.print(low));
+        return low; // 查找范围已经收缩完成，返回最后定位到的 low。
+    }

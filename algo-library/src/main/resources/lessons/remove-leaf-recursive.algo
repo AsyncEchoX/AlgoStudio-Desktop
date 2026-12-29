@@ -1,0 +1,61 @@
+name=删除给定值的叶子节点 · 后序递归归并剪枝结果
+topics=二叉树
+scene=让一棵子树从叶到根都取目标值，观察叶子消失后上一层为什么也能在同一次遍历中删除。
+format=第一行输入层序树，空位写 null，空树写 []。第二行输入目标值。返回剩余树的层序结果。
+pre=删除一层叶子后，它们的父节点也可能变成目标叶子。先处理孩子，再重新判断当前节点是否还有孩子。
+idea=先递归删除两棵子树中的目标叶子，并接回处理后的子树根。接着观察当前节点的新状态，若它已是目标叶子就返回空，否则保留该节点。
+proof=归来时两个孩子都已经达到不会再删除的状态。此后当前节点变成目标叶子的充要条件是两个孩子都消失且自身值等于目标，因此一趟后序就能完成连锁删除。
+vars=root 先接回左右孩子的剪枝结果，再判断自己是否变成值为 target 的叶子，result 将新根传回父层。
+invariant=归来时两个孩子都已经达到不会再删除的状态。
+time=O(n)。每个节点恰好判断一次。
+space=O(h)。递归深度为树高。
+boundary=层序最多 63 个位置，目标值绝对值不超过一百万。原根节点也可以被删除，此时返回空树。
+mistakes=必须把递归返回的结果接回父节点，不能只在局部把指针变量设为空。判断是否为叶子要在处理完孩子以后。
+pitch=我先剪掉孩子再判断当前根。判断时它是否为叶子已经反映最新状态，所以连续产生的新目标叶子可以在一次回程里全部处理。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode removeLeafNodes(TreeNode root, int target) {\n    TreeNode result = removeLeafNodesRec(root, target);\n    return result;\n}\n\nprivate TreeNode removeLeafNodesRec(TreeNode root, int target) {\n    if (root == null) {\n        return null;\n    }\n    root.left = removeLeafNodesRec(root.left, target);\n    root.right = removeLeafNodesRec(root.right, target);\n    if (root.val == target && root.left == null && root.right == null) {\n        return null;\n    }\n    return root;\n}
+lc=1325
+slug=delete-leaves-with-a-given-value
+difficulty=2
+case=1 2 3 2 null 2 4|2 => [1, null, 3, null, 4]
+case=1 3 3 3 2|3 => [1, 3, null, null, 2]
+case=2 2 2|2 => []
+case=2 2 1|2 => [2, null, 1]
+case=[]|8 => []
+case=8|8 => []
+case=1 2 null 2 null 2|2 => [1]
+case=1 3 3|8 => [1, 3, 3]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); int target = in.num(); in.check(-1000000 <= target && target <= 1000000, "target 取值为 -1000000 至 1000000。"); List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.removeLeafNodes(root, target)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode removeLeafNodes(TreeNode root, int target) { // 后序递归归并剪枝结果。先递归删除两棵子树中的目标叶子，并接回处理后的子树根。接着观察当前节点的新状态，若它已是目标叶子就返回空，否则保留该节点。
+        //< __view.begin("").node("root", root).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "后序递归归并剪枝结果。先递归删除两棵子树中的目标叶子，并接回处理后的子树根。接着观察当前节点的新状态，若它已是目标叶子就返回空，否则保留该节点。");
+        TreeNode result = removeLeafNodesRec(root, target); // 调用 removeLeafNodesRec，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").node("root", root).scalar("target", target).node("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "调用 removeLeafNodesRec，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").node("root", root).scalar("target", target).node("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }
+
+    private TreeNode removeLeafNodesRec(TreeNode root, int target) { // 调用 removeLeafNodesRec，这一层使用独立的参数 root, target。
+        //< t.enter("removeLeafNodesRec", String.valueOf(root) + ", " + String.valueOf(target)); __view.begin("").node("root", root).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 removeLeafNodesRec 对应的子问题。"); __view.begin("").node("root", root).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root == null, "若 root 为空，则返回空引用。").step(COMPARE, "若 root 为空，则返回空引用。" + "  " + "条件 = " + TraceBuilder.print(root == null));
+        if (root == null) { // 若 root 为空，则返回空引用。
+            //< __view.begin("").node("root", root).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(null).step(RETURN_FUNCTION, "root 为空，此处没有可返回的节点。" + "  " + "返回值 = " + TraceBuilder.print(null));
+            return null; // root 为空，此处没有可返回的节点。
+        }
+        root.left = removeLeafNodesRec(root.left, target); // 在左子树中递归删除目标叶子，再接回 root 的左侧。
+        //> __view.begin("root").node("root", root).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "在左子树中递归删除目标叶子，再接回 root 的左侧。");
+        root.right = removeLeafNodesRec(root.right, target); // 在右子树中递归删除目标叶子，再接回 root 的右侧。
+        //> __view.begin("root").node("root", root).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "在右子树中递归删除目标叶子，再接回 root 的右侧。");
+        //< __view.begin("").node("root", root).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root.val == target && root.left == null && root.right == null, "如果 root 已经是叶子且值等于 target，就把它删去。").step(COMPARE, "如果 root 已经是叶子且值等于 target，就把它删去。" + "  " + "条件 = " + TraceBuilder.print(root.val == target && root.left == null && root.right == null));
+        if (root.val == target && root.left == null && root.right == null) { // 如果 root 已经是叶子且值等于 target，就把它删去。
+            //< __view.begin("").node("root", root).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(null).step(RETURN_FUNCTION, "本次调用的结果是空引用，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(null));
+            return null; // 本次调用的结果是空引用，将它交给调用方。
+        }
+        //< __view.begin("").node("root", root).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(root).step(RETURN_FUNCTION, "返回 root 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(root));
+        return root; // 返回 root 所指向的节点。
+    }

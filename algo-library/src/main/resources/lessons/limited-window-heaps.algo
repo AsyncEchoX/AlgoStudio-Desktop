@@ -1,0 +1,64 @@
+name=绝对差不超过限制的最长连续子数组 · 双堆与过期下标清理
+topics=滑动窗口,栈队列与堆
+scene=在窗口缩小时跟踪两个堆里的过期下标，检查它们位于堆顶与堆内时分别怎样处理。
+format=首行给出数组，第二行输入非负限制值。输出最长合法区间的元素数。
+pre=分别用堆查找当前最大和最小值。元素移出窗口后可能仍在堆内，使用堆顶以前先检查它的原下标。
+idea=分别用最小堆维护最小值，按位取反后的最小堆维护最大值。若极差过大就右移左端，并从两个堆顶清理所有失效下标。
+proof=每次重新比较极值前，堆顶都已经清理到窗口以内。埋在内部的旧元素只会在升到顶端时才有影响，因此延迟删除不改变窗口合法性。
+vars=high 与 low 分别提供两个极值，left 越过某个下标时先清理失效的堆顶，best 保存合法长度。
+invariant=每次重新比较极值前，堆顶都已经清理到窗口以内。
+time=O(n log n)。每个下标进入和弹出两个堆至多一次。
+space=O(n)。未清理的过期项也保留在堆中。
+boundary=非空数组最多 48 项，数值为有符号 32 位整数。限制值至少为零，最大为 2147483647。比较极差时先转成宽整数。
+mistakes=每次缩短窗口后都要清理两个堆。按位取反可以反向排序，避免 32 位最小整数取负时溢出。
+pitch=我用两个堆提供窗口极值，旧元素不必立刻从内部移除。只要读取极值前清掉过期堆顶，就能正确判断当前范围是否合法。
+template=public int longestSubarray(int[] nums, int limit) {\n    PriorityQueue<int[]> high = new PriorityQueue<>(Arrays::compare);\n    PriorityQueue<int[]> low = new PriorityQueue<>(Arrays::compare);\n    int left = 0;\n    int best = 0;\n    for (int right = 0; right < nums.length; ++right) {\n        high.add(new int[]{~nums[right], right});\n        low.add(new int[]{nums[right], right});\n        while ((long) (~high.peek()[0]) - low.peek()[0] > limit) {\n            left += 1;\n            while (high.peek()[1] < left) {\n                high.remove();\n            }\n            while (low.peek()[1] < left) {\n                low.remove();\n            }\n        }\n        best = Math.max(best, right - left + 1);\n    }\n    return best;\n}
+lc=1438
+slug=longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit
+difficulty=2
+case=8 2 4 7|4 => 2
+case=10 1 2 4 7 2|5 => 4
+case=4 2 2 2 4 4 2 2|0 => 3
+case=1|0 => 1
+case=-2147483648 2147483647|2147483647 => 1
+case=7 7 7|0 => 3
+run=int[] nums = in.ints(); int limit = in.num(); in.check(1 <= nums.length && nums.length <= 48, "nums 长度应在 1 到 48 之间。"); for (int item : nums) {     in.check(-2147483648L <= item && item <= 2147483647, "nums 每个值应在 -2147483648 至 2147483647 之间。"); } in.check(0 <= limit && limit <= 2147483647, "limit 取值为 0 至 2147483647。"); return s.longestSubarray(nums, limit);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int longestSubarray(int[] nums, int limit) { // 双堆与过期下标清理。分别用最小堆维护最小值，按位取反后的最小堆维护最大值。若极差过大就右移左端，并从两个堆顶清理所有失效下标。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("limit", limit).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "双堆与过期下标清理。分别用最小堆维护最小值，按位取反后的最小堆维护最大值。若极差过大就右移左端，并从两个堆顶清理所有失效下标。");
+        PriorityQueue<int[]> high = new PriorityQueue<>(Arrays::compare); // 准备 high，保存较小的候选值。
+        //> __view.begin("high").lane("nums", ARRAY, nums).scalar("limit", limit).lane("high", HEAP, high).show().step(UPDATE_VARIABLE, "准备 high，保存较小的候选值。");
+        PriorityQueue<int[]> low = new PriorityQueue<>(Arrays::compare); // 准备 low，保存较小的候选值。
+        //> __view.begin("low").lane("nums", ARRAY, nums).scalar("limit", limit).lane("high", HEAP, high).lane("low", HEAP, low).show().step(UPDATE_VARIABLE, "准备 low，保存较小的候选值。");
+        int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+        //> __view.begin("left").lane("nums", ARRAY, nums, "left", left).scalar("limit", limit).lane("high", HEAP, high).lane("low", HEAP, low).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("nums", ARRAY, nums, "left", left).scalar("limit", limit).lane("high", HEAP, high).lane("low", HEAP, low).scalar("left", left).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int right = 0; right < nums.length; ++right) { // 让 right 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", HEAP, high).lane("low", HEAP, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(READ, "让 right 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "right = " + TraceBuilder.print(right));
+            high.add(new int[]{~nums[right], right}); // 把 [按位取反 nums[right], right] 放进堆 high，调整位置以保持堆序。
+            //> __view.begin("high").lane("nums", ARRAY, nums, "right", right, "left", left).scalar("limit", limit).lane("high", HEAP, high).lane("low", HEAP, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(ENQUEUE, "把 [按位取反 nums[right], right] 放进堆 high，调整位置以保持堆序。");
+            low.add(new int[]{nums[right], right}); // 把 [nums[right], right] 放进堆 low，调整位置以保持堆序。
+            //> __view.begin("low").lane("nums", ARRAY, nums, "right", right, "left", left).scalar("limit", limit).lane("high", HEAP, high).lane("low", HEAP, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(ENQUEUE, "把 [nums[right], right] 放进堆 low，调整位置以保持堆序。");
+            while ((long) (~high.peek()[0]) - low.peek()[0] > limit) { // 只要按位取反 high[0][0]-low[0][0] > limit，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", HEAP, high).lane("low", HEAP, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(ENTER_LOOP, "只要按位取反 high[0][0]-low[0][0] > limit，就继续循环。每轮开始前重新判断。");
+                left += 1; // 将 left 向后移动一位，检查下一个位置。
+                //> __view.begin("left").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", HEAP, high).lane("low", HEAP, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(MOVE_POINTER, "将 left 向后移动一位，检查下一个位置。" + "  " + "left = " + TraceBuilder.print(left));
+                while (high.peek()[1] < left) { // 只要 high[0][1] < left，就继续循环。每轮开始前重新判断。
+                //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", HEAP, high).lane("low", HEAP, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(ENTER_LOOP, "只要 high[0][1] < left，就继续循环。每轮开始前重新判断。");
+                    high.remove(); // 取出 high 的堆顶，调整其余元素的位置来恢复堆序。
+                    //> __view.begin("high").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", HEAP, high).lane("low", HEAP, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(POP, "取出 high 的堆顶，调整其余元素的位置来恢复堆序。");
+                }
+                while (low.peek()[1] < left) { // 只要 low[0][1] < left，就继续循环。每轮开始前重新判断。
+                //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", HEAP, high).lane("low", HEAP, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(ENTER_LOOP, "只要 low[0][1] < left，就继续循环。每轮开始前重新判断。");
+                    low.remove(); // 取出 low 的堆顶，调整其余元素的位置来恢复堆序。
+                    //> __view.begin("low").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", HEAP, high).lane("low", HEAP, low).scalar("left", left).scalar("best", best).scalar("right", right).show().step(POP, "取出 low 的堆顶，调整其余元素的位置来恢复堆序。");
+                }
+            }
+            best = Math.max(best, right - left + 1); // 用包含左右端点的窗口长度 right−left+1 更新目前的最大值。
+            //> __view.begin("best").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("limit", limit).lane("high", HEAP, high).lane("low", HEAP, low).scalar("left", left).scalar("best", best).scalar("right", right).show().quiz("这一步 best 的值是多少？", best, "用包含左右端点的窗口长度 right−left+1 更新目前的最大值。").step(UPDATE_VARIABLE, "用包含左右端点的窗口长度 right−left+1 更新目前的最大值。" + "  " + "best = " + TraceBuilder.print(best));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "left", left).scalar("limit", limit).lane("high", HEAP, high).lane("low", HEAP, low).scalar("left", left).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

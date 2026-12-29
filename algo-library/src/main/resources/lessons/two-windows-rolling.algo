@@ -1,0 +1,74 @@
+name=两个非重叠子数组的最大和 · 双窗口滚动维护前段最优
+topics=滑动窗口
+scene=每移动一次右侧窗口，找出刚刚变得不再重叠的左侧窗口，记录它是否刷新了最佳前段。
+format=第一行输入数组，第二、三行分别输入两个窗口的长度。两段都必须完整选出，返回最大总和。
+pre=固定后段的起点时，前段必须在它之前结束。向右滑动后段，就能顺便把刚刚变得可选的前段纳入最大值比较。
+idea=先固定第一段在左、第二段在右。右窗口向右滑一格时，左侧多出一个合法的前窗口，把它加入历史最大值，再与当前右窗口求和。最后交换长度重算。
+proof=对任意固定的后窗口起点，历史最大值恰好覆盖所有在它之前结束的指定长度窗口。两种长度顺序都枚举后，最优方案的先后顺序和后窗口位置必被考察。
+vars=leftSum 和 rightSum 分别滚动两个窗口，bestLeft 保留右窗起点前的最佳左窗，ab 与 ba 对比两种先后顺序。
+invariant=对任意固定的后窗口起点，历史最大值恰好覆盖所有在它之前结束的指定长度窗口。
+time=O(n)。两种排列各自单向扫描一次。
+space=O(1)。只保存两个滚动和与前段历史最大值。
+boundary=数组长 2 至 64，元素在 0 至十万之间。两段长度都是正整数，长度之和不超过数组长度。
+mistakes=前段窗口的最后一项必须严格位于后段起点之前。每轮先更新前段最大和，再配对后段，允许两段紧挨。
+pitch=我先固定两种长度的左右顺序，后段每向右走一步就把新合法的前段计入最大值。交换长度再做一次，两个方向都得到覆盖。
+template=public int maxSumTwoNoOverlap(int[] nums, int firstLen, int secondLen) {\n    int ab = ordered(nums, firstLen, secondLen);\n    int ba = ordered(nums, secondLen, firstLen);\n    return Math.max(ab, ba);\n}\n\nprivate int ordered(int[] nums, int leftLen, int rightLen) {\n    int leftSum = 0;\n    int rightSum = 0;\n    for (int j = 0; j < leftLen; ++j) {\n        leftSum += nums[j];\n    }\n    for (int j = leftLen; j < leftLen + rightLen; ++j) {\n        rightSum += nums[j];\n    }\n    int bestLeft = leftSum;\n    int best = leftSum + rightSum;\n    for (int end = leftLen + rightLen; end < nums.length; ++end) {\n        int split = end - rightLen;\n        leftSum += nums[split] - nums[split - leftLen];\n        bestLeft = Math.max(bestLeft, leftSum);\n        rightSum += nums[end] - nums[split];\n        best = Math.max(best, bestLeft + rightSum);\n    }\n    return best;\n}
+lc=1031
+slug=maximum-sum-of-two-non-overlapping-subarrays
+difficulty=2
+case=0 6 5 2 2 5 1 9 4|1|2 => 20
+case=3 8 1 3 2 1 8 9 0|3|2 => 29
+case=2 1 5 6 0 9 5 0 3 8|4|3 => 31
+case=0 0|1|1 => 0
+case=9 8 7|1|2 => 24
+case=1 3 1 2 5|2|2 => 11
+case=2 1 0 9 8 1|2|1 => 19
+run=int[] nums = in.ints(); int firstLen = in.num(); int secondLen = in.num(); in.check(2 <= nums.length && nums.length <= 64, "nums 长度应在 2 到 64 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 100000, "nums 每个值应在 0 至 100000 之间。"); } in.check(firstLen > 0 && secondLen > 0 && firstLen <= nums.length && secondLen <= nums.length - firstLen, "两段必须非空且能同时放入数组。"); return s.maxSumTwoNoOverlap(nums, firstLen, secondLen);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxSumTwoNoOverlap(int[] nums, int firstLen, int secondLen) { // 双窗口滚动维护前段最优。先固定第一段在左、第二段在右。右窗口向右滑一格时，左侧多出一个合法的前窗口，把它加入历史最大值，再与当前右窗口求和。最后交换长度重算。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("firstLen", firstLen).scalar("secondLen", secondLen).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "双窗口滚动维护前段最优。先固定第一段在左、第二段在右。右窗口向右滑一格时，左侧多出一个合法的前窗口，把它加入历史最大值，再与当前右窗口求和。最后交换长度重算。");
+        int ab = ordered(nums, firstLen, secondLen); // 调用 ordered，把本次返回值存到 ab，供后面的步骤使用。
+        //> __view.begin("ab").lane("nums", ARRAY, nums).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("ab", ab).show().step(UPDATE_VARIABLE, "调用 ordered，把本次返回值存到 ab，供后面的步骤使用。" + "  " + "ab = " + TraceBuilder.print(ab));
+        int ba = ordered(nums, secondLen, firstLen); // 调用 ordered，把本次返回值存到 ba，供后面的步骤使用。
+        //> __view.begin("ba").lane("nums", ARRAY, nums).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("ab", ab).scalar("ba", ba).show().step(UPDATE_VARIABLE, "调用 ordered，把本次返回值存到 ba，供后面的步骤使用。" + "  " + "ba = " + TraceBuilder.print(ba));
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("ab", ab).scalar("ba", ba).show().step(RETURN_FUNCTION, "比较两种结果，返回较大值(ab, ba)。" + "  " + "返回值 = " + TraceBuilder.print(Math.max(ab, ba)));
+        return Math.max(ab, ba); // 比较两种结果，返回较大值(ab, ba)。
+    }
+
+    private int ordered(int[] nums, int leftLen, int rightLen) { // 调用 ordered，这一层使用独立的参数 nums, leftLen, rightLen。
+        //< t.enter("ordered", String.valueOf(leftLen) + ", " + String.valueOf(rightLen)); __view.begin("").lane("nums", ARRAY, nums).scalar("leftLen", leftLen).scalar("rightLen", rightLen).show().step(ENTER_FUNCTION, "处理 ordered 对应的子问题。");
+        int leftSum = 0; // 令 leftSum 取值 0。
+        //> __view.begin("leftSum").lane("nums", ARRAY, nums).scalar("leftLen", leftLen).scalar("rightLen", rightLen).scalar("leftSum", leftSum).show().step(UPDATE_VARIABLE, "令 leftSum 取值 0。" + "  " + "leftSum = " + TraceBuilder.print(leftSum));
+        int rightSum = 0; // 令 rightSum 取值 0。
+        //> __view.begin("rightSum").lane("nums", ARRAY, nums).scalar("leftLen", leftLen).scalar("rightLen", rightLen).scalar("leftSum", leftSum).scalar("rightSum", rightSum).show().step(UPDATE_VARIABLE, "令 rightSum 取值 0。" + "  " + "rightSum = " + TraceBuilder.print(rightSum));
+        for (int j = 0; j < leftLen; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, leftLen)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "j", j).scalar("leftLen", leftLen).scalar("rightLen", rightLen).scalar("leftSum", leftSum).scalar("rightSum", rightSum).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, leftLen)。" + "  " + "j = " + TraceBuilder.print(j));
+            leftSum += nums[j]; // 把 nums[j] 加到 leftSum 上。
+            //> __view.begin("leftSum").lane("nums", ARRAY, nums, "j", j).scalar("leftLen", leftLen).scalar("rightLen", rightLen).scalar("leftSum", leftSum).scalar("rightSum", rightSum).scalar("j", j).show().quiz("这一步 leftSum 的值是多少？", leftSum, "把 nums[j] 加到 leftSum 上。").step(UPDATE_VARIABLE, "把 nums[j] 加到 leftSum 上。" + "  " + "leftSum = " + TraceBuilder.print(leftSum));
+        }
+        for (int j = leftLen; j < leftLen + rightLen; ++j) { // j 从 leftLen 开始逐一递增，取值范围是 [leftLen, leftLen+rightLen)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "j", j).scalar("leftLen", leftLen).scalar("rightLen", rightLen).scalar("leftSum", leftSum).scalar("rightSum", rightSum).scalar("j", j).show().step(READ, "j 从 leftLen 开始逐一递增，取值范围是 [leftLen, leftLen+rightLen)。" + "  " + "j = " + TraceBuilder.print(j));
+            rightSum += nums[j]; // 把 nums[j] 加到 rightSum 上。
+            //> __view.begin("rightSum").lane("nums", ARRAY, nums, "j", j).scalar("leftLen", leftLen).scalar("rightLen", rightLen).scalar("leftSum", leftSum).scalar("rightSum", rightSum).scalar("j", j).show().quiz("这一步 rightSum 的值是多少？", rightSum, "把 nums[j] 加到 rightSum 上。").step(UPDATE_VARIABLE, "把 nums[j] 加到 rightSum 上。" + "  " + "rightSum = " + TraceBuilder.print(rightSum));
+        }
+        int bestLeft = leftSum; // 将 leftSum 存入 bestLeft。
+        //> __view.begin("bestLeft").lane("nums", ARRAY, nums).scalar("leftLen", leftLen).scalar("rightLen", rightLen).scalar("leftSum", leftSum).scalar("rightSum", rightSum).scalar("bestLeft", bestLeft).show().quiz("这一步 bestLeft 的值是多少？", bestLeft, "将 leftSum 存入 bestLeft。").step(UPDATE_VARIABLE, "将 leftSum 存入 bestLeft。" + "  " + "bestLeft = " + TraceBuilder.print(bestLeft));
+        int best = leftSum + rightSum; // 用 leftSum+rightSum 计算新的 best。
+        //> __view.begin("best").lane("nums", ARRAY, nums).scalar("leftLen", leftLen).scalar("rightLen", rightLen).scalar("leftSum", leftSum).scalar("rightSum", rightSum).scalar("bestLeft", bestLeft).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "用 leftSum+rightSum 计算新的 best。").step(UPDATE_VARIABLE, "用 leftSum+rightSum 计算新的 best。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int end = leftLen + rightLen; end < nums.length; ++end) { // end 从 leftLen+rightLen 开始逐一递增，取值范围是 [leftLen+rightLen, nums 的长度)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "end", end).scalar("leftLen", leftLen).scalar("rightLen", rightLen).scalar("leftSum", leftSum).scalar("rightSum", rightSum).scalar("bestLeft", bestLeft).scalar("best", best).scalar("end", end).show().step(READ, "end 从 leftLen+rightLen 开始逐一递增，取值范围是 [leftLen+rightLen, nums 的长度)。" + "  " + "end = " + TraceBuilder.print(end));
+            int split = end - rightLen; // 用 end-rightLen 计算新的 split。
+            //> __view.begin("split").lane("nums", ARRAY, nums, "end", end).scalar("leftLen", leftLen).scalar("rightLen", rightLen).scalar("leftSum", leftSum).scalar("rightSum", rightSum).scalar("bestLeft", bestLeft).scalar("best", best).scalar("end", end).scalar("split", split).show().quiz("这一步 split 的值是多少？", split, "用 end-rightLen 计算新的 split。").step(UPDATE_VARIABLE, "用 end-rightLen 计算新的 split。" + "  " + "split = " + TraceBuilder.print(split));
+            leftSum += nums[split] - nums[split - leftLen]; // 把 nums[split]-nums[split-leftLen] 加到 leftSum 上。
+            //> __view.begin("leftSum").lane("nums", ARRAY, nums, "split", split, "split - leftLen", split - leftLen, "end", end).scalar("leftLen", leftLen).scalar("rightLen", rightLen).scalar("leftSum", leftSum).scalar("rightSum", rightSum).scalar("bestLeft", bestLeft).scalar("best", best).scalar("end", end).scalar("split", split).show().quiz("这一步 leftSum 的值是多少？", leftSum, "把 nums[split]-nums[split-leftLen] 加到 leftSum 上。").step(UPDATE_VARIABLE, "把 nums[split]-nums[split-leftLen] 加到 leftSum 上。" + "  " + "leftSum = " + TraceBuilder.print(leftSum));
+            bestLeft = Math.max(bestLeft, leftSum); // 将 bestLeft 与 leftSum 比较，让 bestLeft 保留较大值。
+            //> __view.begin("bestLeft").lane("nums", ARRAY, nums, "end", end).scalar("leftLen", leftLen).scalar("rightLen", rightLen).scalar("leftSum", leftSum).scalar("rightSum", rightSum).scalar("bestLeft", bestLeft).scalar("best", best).scalar("end", end).scalar("split", split).show().quiz("这一步 bestLeft 的值是多少？", bestLeft, "将 bestLeft 与 leftSum 比较，让 bestLeft 保留较大值。").step(UPDATE_VARIABLE, "将 bestLeft 与 leftSum 比较，让 bestLeft 保留较大值。" + "  " + "bestLeft = " + TraceBuilder.print(bestLeft));
+            rightSum += nums[end] - nums[split]; // 把 nums[end]-nums[split] 加到 rightSum 上。
+            //> __view.begin("rightSum").lane("nums", ARRAY, nums, "end", end, "split", split).scalar("leftLen", leftLen).scalar("rightLen", rightLen).scalar("leftSum", leftSum).scalar("rightSum", rightSum).scalar("bestLeft", bestLeft).scalar("best", best).scalar("end", end).scalar("split", split).show().quiz("这一步 rightSum 的值是多少？", rightSum, "把 nums[end]-nums[split] 加到 rightSum 上。").step(UPDATE_VARIABLE, "把 nums[end]-nums[split] 加到 rightSum 上。" + "  " + "rightSum = " + TraceBuilder.print(rightSum));
+            best = Math.max(best, bestLeft + rightSum); // 比较候选值 bestLeft+rightSum 和之前的 best，只保留更大的值。
+            //> __view.begin("best").lane("nums", ARRAY, nums, "end", end).scalar("leftLen", leftLen).scalar("rightLen", rightLen).scalar("leftSum", leftSum).scalar("rightSum", rightSum).scalar("bestLeft", bestLeft).scalar("best", best).scalar("end", end).scalar("split", split).show().quiz("这一步 best 的值是多少？", best, "比较候选值 bestLeft+rightSum 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 bestLeft+rightSum 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("leftLen", leftLen).scalar("rightLen", rightLen).scalar("leftSum", leftSum).scalar("rightSum", rightSum).scalar("bestLeft", bestLeft).scalar("best", best).show().leave(best).step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

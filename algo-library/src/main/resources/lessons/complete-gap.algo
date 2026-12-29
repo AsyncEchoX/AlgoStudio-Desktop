@@ -1,0 +1,73 @@
+name=二叉树的完全性检验 · 层序扫描空位
+topics=二叉树
+scene=构造一个缺左孩子却有右孩子的节点，看看层序扫描最早在哪个位置能否决它。
+format=输入一行按层序排列的节点，缺失节点写 null。输出 true 或 false。
+pre=按层从左到右观察孩子位置。第一次看见空位后，再看见非空节点就意味着中间留下了缺口。
+idea=按层序从左到右查看每个孩子。发现第一个空位就切换到只允许空位的阶段，之后遇到实节点立即否决。
+proof=完全二叉树的层序槽位必为一段连续实节点和一段空位。反过来，实节点前没有任何空位就满足逐层靠左的定义。
+vars=gap 表示是否已经遇到过空位置。node 是当前父节点，side 区分左右方向，child 是这一侧待核验的孩子。
+invariant=完全二叉树的层序槽位必为一段连续实节点和一段空位。
+time=O(n)。每个节点检查两个孩子。
+space=O(w)。队列暂存相邻两层，w 为最大宽度。
+boundary=层序输入最多 63 个位置。空树视为完全二叉树，尾部连续的空位可以省略。
+mistakes=检查顺序是先左后右。某个节点缺左却有右时，应在检查它的右孩子时直接失败。
+pitch=完全二叉树在层序中必须先连续出现所有实节点，随后才是空位。因此第一个空位出现后再遇到实节点就可以判错。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic boolean isCompleteTree(TreeNode root) {\n    if (root == null) {\n        return true;\n    }\n    Deque<TreeNode> queue = new ArrayDeque<>();\n    queue.addLast(root);\n    boolean gap = false;\n    while (queue.size() > 0) {\n        TreeNode node = queue.getFirst();\n        queue.removeFirst();\n        for (int side = 0; side < 2; ++side) {\n            TreeNode child = side == 0 ? node.left : node.right;\n            if (child == null) {\n                gap = true;\n            } else {\n                if (gap) {\n                    return false;\n                }\n                queue.addLast(child);\n            }\n        }\n    }\n    return true;\n}
+lc=958
+slug=check-completeness-of-a-binary-tree
+difficulty=2
+case=1 2 3 4 5 6 => true
+case=1 2 3 4 5 null 7 => false
+case=1 null 2 => false
+case=[] => true
+case=3 => true
+case=1 2 3 null 4 => false
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); return s.isCompleteTree(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean isCompleteTree(TreeNode root) { // 层序扫描空位。按层序从左到右查看每个孩子。发现第一个空位就切换到只允许空位的阶段，之后遇到实节点立即否决。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "层序扫描空位。按层序从左到右查看每个孩子。发现第一个空位就切换到只允许空位的阶段，之后遇到实节点立即否决。"); __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root == null, "若 root 为空，则返回真。").step(COMPARE, "若 root 为空，则返回真。" + "  " + "条件 = " + TraceBuilder.print(root == null));
+        if (root == null) { // 若 root 为空，则返回真。
+            //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "root 为空，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+            return true; // root 为空，直接返回真，不再执行后面的步骤。
+        }
+        Deque<TreeNode> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        queue.addLast(root); // 把 root 放到 queue 队尾，等待后续处理。
+        //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把 root 放到 queue 队尾，等待后续处理。");
+        boolean gap = false; // 令 gap 取值假。
+        //> __view.begin("gap").node("root", root).lane("queue", QUEUE, queue).scalar("gap", gap).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "令 gap 取值假。" + "  " + "gap = " + TraceBuilder.print(gap));
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("gap", gap).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+            TreeNode node = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 node。
+            //> __view.begin("node").node("root", root).lane("queue", QUEUE, queue).scalar("gap", gap).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 queue[0]，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node));
+            queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+            //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).scalar("gap", gap).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+            for (int side = 0; side < 2; ++side) { // side 从 0 开始逐一递增，取值范围是 [0, 2)。
+            //> __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("gap", gap).node("node", node).scalar("side", side).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "side 从 0 开始逐一递增，取值范围是 [0, 2)。" + "  " + "side = " + TraceBuilder.print(side));
+                TreeNode child = side == 0 ? node.left : node.right; // side 为 0 时选择 node 的左孩子，否则选择右孩子。
+                //> __view.begin("child").node("root", root).lane("queue", QUEUE, queue).scalar("gap", gap).node("node", node).scalar("side", side).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "side 为 0 时选择 node 的左孩子，否则选择右孩子。" + "  " + "child = " + TraceBuilder.print(child));
+                //< __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("gap", gap).node("node", node).scalar("side", side).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", child == null, "若 child 为空，则把 gap 标记为真。").step(COMPARE, "若 child 为空，则把 gap 标记为真。" + "  " + "条件 = " + TraceBuilder.print(child == null));
+                if (child == null) { // 若 child 为空，则把 gap 标记为真。
+                    gap = true; // 之后不允许再出现实节点。
+                    //> __view.begin("gap").node("root", root).lane("queue", QUEUE, queue).scalar("gap", gap).node("node", node).scalar("side", side).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "之后不允许再出现实节点。" + "  " + "gap = " + TraceBuilder.print(gap));
+                } else { // 条件不成立，处理另一种情况。
+                    //< __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("gap", gap).node("node", node).scalar("side", side).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", gap, "若 gap 为真，则返回假。").step(COMPARE, "若 gap 为真，则返回假。" + "  " + "条件 = " + TraceBuilder.print(gap));
+                    if (gap) { // 若 gap 为真，则返回假。
+                        //< __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("gap", gap).node("node", node).scalar("side", side).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "gap 为真，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                        return false; // gap 为真，直接返回假，不再执行后面的步骤。
+                    }
+                    queue.addLast(child); // 把 child 放到 queue 队尾，等待后续处理。
+                    //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).scalar("gap", gap).node("node", node).scalar("side", side).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把 child 放到 queue 队尾，等待后续处理。");
+                }
+            }
+        }
+        //< __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("gap", gap).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "本次调用的结果是真，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(true));
+        return true; // 本次调用的结果是真，将它交给调用方。
+    }

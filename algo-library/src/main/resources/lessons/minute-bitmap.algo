@@ -1,0 +1,85 @@
+name=最小时间差 · 半小时分桶和位图
+topics=数组与双指针,技巧
+scene=输入零点前后各一个时刻，检查最后一桶与第一桶之间的跨日间隔是否也参与比较。
+format=一行输入若干个 HH:mm，时刻间用空格分隔。按 24 小时制记录，返回整数分钟差。
+pre=半小时里有三十个分钟位置。用三十个位记录哪些分钟已经出现，同一位被重复写到表示存在两个相同的时间。
+idea=将一天分成四十八个半小时桶，桶中用三十个二进制位标记具体分钟。同一位再次出现立刻返回零。按顺序读取已标记的分钟，最后补上跨午夜的间隔。
+proof=最小圆周间隔的两端之间不可能再有其他记录，否则还会存在更短间隔。按时间顺序处理相邻记录和首尾相接的一对即可。
+vars=slot 定位半小时区间，bit 标出具体分钟，prev 与 first 分别用来比较相邻时刻和跨午夜的间隔。
+invariant=最小圆周间隔的两端之间不可能再有其他记录，否则还会存在更短间隔。
+time=O(n + 1440)。读入后只扫描一天的分钟位置。
+space=O(1)。使用 48 个整数标记一天内的分钟。
+boundary=输入 2 至 48 个时刻，格式为 00:00 至 23:59，时和分都必须写两位。允许相同记录，此时答案为零。
+mistakes=桶号和桶内位置要分别用整除、取余计算。循环时间的最后一个间隔要把最早时刻加上一整天再计算。
+pitch=一天只有一千四百四十个分钟位置。我把每半小时放进一个位图，重复时刻立刻返回零，遍历后还要接上跨过午夜的间隔。
+template=public int findMinDifference(String[] times) {\n    int[] buckets = new int[48];\n    for (String clock : times) {\n        int minute = Integer.parseInt(clock.substring(0, 2)) * 60 + Integer.parseInt(clock.substring(3, clock.length()));\n        int slot = minute / 30;\n        int bit = 1 << minute % 30;\n        if ((buckets[slot] & bit) != 0) {\n            return 0;\n        }\n        buckets[slot] |= bit;\n    }\n    int first = 1440;\n    int prev = -1;\n    int best = 1440;\n    for (int block = 0; block < 48; ++block) {\n        if (buckets[block] == 0) {\n            continue;\n        }\n        for (int pos = 0; pos < 30; ++pos) {\n            if ((buckets[block] & 1 << pos) == 0) {\n                continue;\n            }\n            int now = block * 30 + pos;\n            if (prev >= 0) {\n                best = Math.min(best, now - prev);\n            }\n            first = Math.min(first, now);\n            prev = now;\n        }\n    }\n    return Math.min(best, first + 1440 - prev);\n}
+lc=539
+slug=minimum-time-difference
+difficulty=2
+case=23:59 00:00 => 1
+case=00:00 23:59 00:00 => 0
+case=12:30 12:35 11:00 => 5
+case=00:00 12:00 => 720
+case=02:10 21:50 => 260
+case=07:15 07:00 07:29 => 14
+case=00:29 00:30 => 1
+case=13:10 13:10 => 0
+run=String[] times = in.words(); in.check(2 <= times.length && times.length <= 48, "请输入 2 至 48 条记录。"); for (String timestamp : times) {     in.check(timestamp.length() == 5 && timestamp.charAt(2) == ':', "时刻格式应为 HH:mm。");     in.check((timestamp.charAt(0) >= '0' && timestamp.charAt(0) <= '9') && (timestamp.charAt(1) >= '0' && timestamp.charAt(1) <= '9') && (timestamp.charAt(3) >= '0' && timestamp.charAt(3) <= '9') && (timestamp.charAt(4) >= '0' && timestamp.charAt(4) <= '9'), "请用数字表示时和分。");     in.check(Integer.parseInt(timestamp.substring(0, 2)) <= 23 && Integer.parseInt(timestamp.substring(3, timestamp.length())) <= 59, "请检查时和分的范围。"); } return s.findMinDifference(times);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findMinDifference(String[] times) { // 半小时分桶和位图。将一天分成四十八个半小时桶，桶中用三十个二进制位标记具体分钟。同一位再次出现立刻返回零。按顺序读取已标记的分钟，最后补上跨午夜的间隔。
+        //< __view.begin("").lane("times", ARRAY, times).show().quiz("开始时 times 的长度是多少？", times.length, "先从输入确认 times 的范围，首个下标为 0。").step(START, "半小时分桶和位图。将一天分成四十八个半小时桶，桶中用三十个二进制位标记具体分钟。同一位再次出现立刻返回零。按顺序读取已标记的分钟，最后补上跨午夜的间隔。");
+        int[] buckets = new int[48]; // 为 buckets 分配 48 个位置，初值均为 0。
+        //> __view.begin("buckets").lane("times", ARRAY, times).lane("buckets", ARRAY, buckets).show().step(UPDATE_VARIABLE, "为 buckets 分配 48 个位置，初值均为 0。");
+        for (String clock : times) { // 依次读取 times 中的元素，当前元素记为 clock。
+        //> __view.begin("").lane("times", ARRAY, times).lane("buckets", ARRAY, buckets).lane("clock", STRING, clock).show().step(READ, "依次读取 times 中的元素，当前元素记为 clock。" + "  " + "clock = " + TraceBuilder.print(clock));
+            int minute = Integer.parseInt(clock.substring(0, 2)) * 60 + Integer.parseInt(clock.substring(3, clock.length())); // 确定 minute 的初值，供后续步骤使用。
+            //> __view.begin("minute").lane("times", ARRAY, times).lane("buckets", ARRAY, buckets).lane("clock", STRING, clock).scalar("minute", minute).show().quiz("这一步 minute 的值是多少？", minute, "确定 minute 的初值，供后续步骤使用。").step(UPDATE_VARIABLE, "确定 minute 的初值，供后续步骤使用。" + "  " + "minute = " + TraceBuilder.print(minute));
+            int slot = minute / 30; // 将 minute 除以 30 的整数商存入 slot。
+            //> __view.begin("slot").lane("times", ARRAY, times).lane("buckets", ARRAY, buckets).lane("clock", STRING, clock).scalar("minute", minute).scalar("slot", slot).show().quiz("这一步 slot 的值是多少？", slot, "将 minute 除以 30 的整数商存入 slot。").step(UPDATE_VARIABLE, "将 minute 除以 30 的整数商存入 slot。" + "  " + "slot = " + TraceBuilder.print(slot));
+            int bit = 1 << minute % 30; // 将 1 左移 minute mod 30 位，得到只有这一位为 1 的掩码 bit。
+            //> __view.begin("bit").lane("times", ARRAY, times).lane("buckets", ARRAY, buckets).lane("clock", STRING, clock).scalar("minute", minute).scalar("slot", slot).scalar("bit", bit).show().quiz("这一步 bit 的值是多少？", bit, "将 1 左移 minute mod 30 位，得到只有这一位为 1 的掩码 bit。").step(UPDATE_VARIABLE, "将 1 左移 minute mod 30 位，得到只有这一位为 1 的掩码 bit。" + "  " + "bit = " + TraceBuilder.print(bit));
+            //< __view.begin("").lane("times", ARRAY, times).lane("buckets", ARRAY, buckets, "slot", slot).lane("clock", STRING, clock).scalar("minute", minute).scalar("slot", slot).scalar("bit", bit).show().quiz("当前条件成立吗？（是/否）", (buckets[slot] & bit) != 0, "若 buckets[slot] & bit 不等于 0，则返回 0。").step(COMPARE, "若 buckets[slot] & bit 不等于 0，则返回 0。" + "  " + "条件 = " + TraceBuilder.print((buckets[slot] & bit) != 0));
+            if ((buckets[slot] & bit) != 0) { // 若 buckets[slot] & bit 不等于 0，则返回 0。
+                //< __view.begin("").lane("times", ARRAY, times).lane("buckets", ARRAY, buckets).lane("clock", STRING, clock).scalar("minute", minute).scalar("slot", slot).scalar("bit", bit).show().step(RETURN_FUNCTION, "buckets[slot] & bit 不等于 0，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+                return 0; // buckets[slot] & bit 不等于 0，直接返回 0，不再执行后面的步骤。
+            }
+            buckets[slot] |= bit; // 用按位或把 bit 的置位合并进 buckets[slot]。
+            //> __view.begin("buckets").lane("times", ARRAY, times).lane("buckets", ARRAY, buckets, "slot", slot).lane("clock", STRING, clock).scalar("minute", minute).scalar("slot", slot).scalar("bit", bit).show().quiz("这一步 buckets[slot] 会变成多少？", buckets[slot], "用按位或把 bit 的置位合并进 buckets[slot]。").step(WRITE, "用按位或把 bit 的置位合并进 buckets[slot]。" + "  " + "buckets[slot] = " + TraceBuilder.print(buckets[slot]));
+        }
+        int first = 1440; // 令 first 取值 1440。
+        //> __view.begin("first").lane("times", ARRAY, times).lane("buckets", ARRAY, buckets).scalar("first", first).show().step(UPDATE_VARIABLE, "令 first 取值 1440。" + "  " + "first = " + TraceBuilder.print(first));
+        int prev = -1; // 先把 prev 设为 −1，表示当前还没有可用的结果。
+        //> __view.begin("prev").lane("times", ARRAY, times).lane("buckets", ARRAY, buckets).scalar("first", first).scalar("prev", prev).show().quiz("这一步 prev 的值是多少？", prev, "先把 prev 设为 −1，表示当前还没有可用的结果。").step(UPDATE_VARIABLE, "先把 prev 设为 −1，表示当前还没有可用的结果。" + "  " + "prev = " + TraceBuilder.print(prev));
+        int best = 1440; // 令 best 取值 1440。
+        //> __view.begin("best").lane("times", ARRAY, times).lane("buckets", ARRAY, buckets).scalar("first", first).scalar("prev", prev).scalar("best", best).show().step(UPDATE_VARIABLE, "令 best 取值 1440。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int block = 0; block < 48; ++block) { // block 从 0 开始逐一递增，取值范围是 [0, 48)。
+        //> __view.begin("").lane("times", ARRAY, times).lane("buckets", ARRAY, buckets).scalar("first", first).scalar("prev", prev).scalar("best", best).scalar("block", block).show().step(READ, "block 从 0 开始逐一递增，取值范围是 [0, 48)。" + "  " + "block = " + TraceBuilder.print(block));
+            //< __view.begin("").lane("times", ARRAY, times).lane("buckets", ARRAY, buckets, "block", block).scalar("first", first).scalar("prev", prev).scalar("best", best).scalar("block", block).show().quiz("当前条件成立吗？（是/否）", buckets[block] == 0, "若 buckets[block] 等于 0，则跳过本轮剩余操作。").step(COMPARE, "若 buckets[block] 等于 0，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(buckets[block] == 0));
+            if (buckets[block] == 0) { // 若 buckets[block] 等于 0，则跳过本轮剩余操作。
+                //< __view.begin("").lane("times", ARRAY, times).lane("buckets", ARRAY, buckets).scalar("first", first).scalar("prev", prev).scalar("best", best).scalar("block", block).show().step(PRUNE, "buckets[block] 等于 0，从下一轮继续，不处理本轮余下的语句。");
+                continue; // buckets[block] 等于 0，从下一轮继续，不处理本轮余下的语句。
+            }
+            for (int pos = 0; pos < 30; ++pos) { // pos 从 0 开始逐一递增，取值范围是 [0, 30)。
+            //> __view.begin("").lane("times", ARRAY, times, "pos", pos).lane("buckets", ARRAY, buckets).scalar("first", first).scalar("prev", prev).scalar("best", best).scalar("block", block).scalar("pos", pos).show().step(READ, "pos 从 0 开始逐一递增，取值范围是 [0, 30)。" + "  " + "pos = " + TraceBuilder.print(pos));
+                //< __view.begin("").lane("times", ARRAY, times, "pos", pos).lane("buckets", ARRAY, buckets, "block", block).scalar("first", first).scalar("prev", prev).scalar("best", best).scalar("block", block).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", (buckets[block] & 1 << pos) == 0, "若 buckets[block] & 1 左移 pos 等于 0，则跳过本轮剩余操作。").step(COMPARE, "若 buckets[block] & 1 左移 pos 等于 0，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print((buckets[block] & 1 << pos) == 0));
+                if ((buckets[block] & 1 << pos) == 0) { // 若 buckets[block] & 1 左移 pos 等于 0，则跳过本轮剩余操作。
+                    //< __view.begin("").lane("times", ARRAY, times, "pos", pos).lane("buckets", ARRAY, buckets).scalar("first", first).scalar("prev", prev).scalar("best", best).scalar("block", block).scalar("pos", pos).show().step(PRUNE, "buckets[block] & 1 左移 pos 等于 0，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // buckets[block] & 1 左移 pos 等于 0，从下一轮继续，不处理本轮余下的语句。
+                }
+                int now = block * 30 + pos; // 用 block×30+pos 计算新的 now。
+                //> __view.begin("now").lane("times", ARRAY, times, "pos", pos).lane("buckets", ARRAY, buckets).scalar("first", first).scalar("prev", prev).scalar("best", best).scalar("block", block).scalar("pos", pos).scalar("now", now).show().quiz("这一步 now 的值是多少？", now, "用 block×30+pos 计算新的 now。").step(UPDATE_VARIABLE, "用 block×30+pos 计算新的 now。" + "  " + "now = " + TraceBuilder.print(now));
+                //< __view.begin("").lane("times", ARRAY, times, "pos", pos).lane("buckets", ARRAY, buckets).scalar("first", first).scalar("prev", prev).scalar("best", best).scalar("block", block).scalar("pos", pos).scalar("now", now).show().quiz("当前条件成立吗？（是/否）", prev >= 0, "判断 prev ≥ 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 prev ≥ 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(prev >= 0));
+                if (prev >= 0) { // 判断 prev ≥ 0 是否成立，决定是否进入这个分支。
+                    best = Math.min(best, now - prev); // 比较候选值 now-prev 和之前的 best，只保留更小的值。
+                    //> __view.begin("best").lane("times", ARRAY, times, "pos", pos).lane("buckets", ARRAY, buckets).scalar("first", first).scalar("prev", prev).scalar("best", best).scalar("block", block).scalar("pos", pos).scalar("now", now).show().quiz("这一步 best 的值是多少？", best, "比较候选值 now-prev 和之前的 best，只保留更小的值。").step(UPDATE_VARIABLE, "比较候选值 now-prev 和之前的 best，只保留更小的值。" + "  " + "best = " + TraceBuilder.print(best));
+                }
+                first = Math.min(first, now); // 将 first 与 now 比较，让 first 保留较小值。
+                //> __view.begin("first").lane("times", ARRAY, times, "pos", pos).lane("buckets", ARRAY, buckets).scalar("first", first).scalar("prev", prev).scalar("best", best).scalar("block", block).scalar("pos", pos).scalar("now", now).show().quiz("这一步 first 的值是多少？", first, "将 first 与 now 比较，让 first 保留较小值。").step(UPDATE_VARIABLE, "将 first 与 now 比较，让 first 保留较小值。" + "  " + "first = " + TraceBuilder.print(first));
+                prev = now; // 将 now 存入 prev。
+                //> __view.begin("prev").lane("times", ARRAY, times, "pos", pos).lane("buckets", ARRAY, buckets).scalar("first", first).scalar("prev", prev).scalar("best", best).scalar("block", block).scalar("pos", pos).scalar("now", now).show().quiz("这一步 prev 的值是多少？", prev, "将 now 存入 prev。").step(UPDATE_VARIABLE, "将 now 存入 prev。" + "  " + "prev = " + TraceBuilder.print(prev));
+            }
+        }
+        //< __view.begin("").lane("times", ARRAY, times).lane("buckets", ARRAY, buckets).scalar("first", first).scalar("prev", prev).scalar("best", best).show().step(RETURN_FUNCTION, "比较两种结果，返回较小值(best, first+1440-prev)。" + "  " + "返回值 = " + TraceBuilder.print(Math.min(best, first + 1440 - prev)));
+        return Math.min(best, first + 1440 - prev); // 比较两种结果，返回较小值(best, first+1440-prev)。
+    }

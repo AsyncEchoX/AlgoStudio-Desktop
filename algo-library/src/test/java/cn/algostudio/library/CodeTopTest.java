@@ -11,14 +11,63 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Deliberately uses independent references (e.g. DP for the suffix automaton, BFS for in-place DFS). */
 class CodeTopTest {
     private static final String KEYS =
-            "3,146,206,215,25,15,53,5,补充题4,200,21,102,33,88,1,46,20,121,300,92,"+
-            "103,236,23,54,143,141,56,415,72,42,1143,160,19,82,93,124,4,142,165,239,"+
-            "199,22,704,32,69,148,94,232,31,43,322,70,76,8,2,105,41,78,151,34,"+
-            "394,剑指 Offer 22,129,155,128,101,695,470,64,39,152,104,122,110,221,234,560,179,14,48,"+
-            "240,662,98,144,543,162,113,62,198,209,24,139,112,207,718,227,83,283,226,169";
+            "3,146,206,215,25,15,53,5,补充题4,200,21,102,33,88,1,"+
+            "46,20,121,300,92,103,236,23,54,143,141,56,415,72,42,"+
+            "1143,160,19,82,93,124,4,142,165,239,199,22,704,32,69,"+
+            "148,94,232,31,43,322,70,76,8,2,105,41,78,151,34,"+
+            "394,剑指 Offer 22,129,155,128,101,695,470,64,39,152,104,122,110,221,"+
+            "234,179,560,14,48,240,662,98,144,543,162,113,62,198,209,"+
+            "24,139,112,207,718,227,83,283,226,169,739,补充题6,468,79,297,"+
+            "11,153,138,224,47,460,55,剑指 Offer 26,123,402,16,40,剑指 Offer 51,136,61,"+
+            "补充题5,74,329,75,剑指 Offer 09,442,518,498,补充题1,补充题23,347,114,26,剑指 Offer 36,958,"+
+            "135,7,125,572,208,91,50,213,440,59,145,45,445,10,剑指 Offer 40,"+
+            "287,450,剑指 Offer 54,295,剑指 Offer 42,678,剑指 Offer 10- I,516,剑指 Offer 10- II,225,210,120,328,补充题2,剑指 Offer 04,"+
+            "97,189,106,384,9,230,44,96,剑指 Offer 62,85,416,679,611,887,剑指 Offer 21,"+
+            "1004,400,316,17,395,253,63,673,378,51,134,692,84,344,494,"+
+            "264,补充题9,剑指 Offer 29,剑指 Offer 27,528,1044,12,647,279,71,670,面试题 02.05,349,剑指 Offer 39,补充题14,"+
+            "18,343,111,443,503,面试题 17.14,86,763,剑指 Offer 61,剑指 Offer 52,80,115,剑指 Offer 03,380,1444,"+
+            "509,459,168,1047,154,1262,902,面试题 17.24,260,191,337,剑指 Offer 45,6,剑指 Offer 34,37,"+
+            "567,556,862,剑指 Offer 53 - I,410,525,补充题22,108,242,622,剑指 Offer 48,301,426,222,剑指 Offer 11,"+
+            "49,257,188,130,剑指 Offer 33,863,674,167,100,557,438,107,150,235,977,"+
+            "77,268,437,306,354,233,946,386,523,994,540,238,706,204,13,"+
+            "131,剑指 Offer 32 - III,876,554,912,974,面试题 01.06,435,340,680,109,617,剑指 Offer 24,面试题 08.06,面试题 10.03,"+
+            "1095,剑指 Offer 35,698,29,628,68,166,735,164,60,312,334,1556,172,752,"+
+            "547,28,剑指 Offer 31,剑指 Offer 07,剑指 Offer 50,452,面试题 16.25,127,581,99,137,845,772,836,486,"+
+            "658,202,315,1312,407,补充题21,剑指 Offer 38,剑指 Offer 46,面试题 08.12,171,面试题 01.07,117,1206,133,986,"+
+            "剑指 Offer 57 - II,905,36,118,73,456,907,149,429,889,30,140,1074,767,剑指 Offer 60,"+
+            "252,875,57,392,409,451,剑指 Offer 43,223,67,剑指 Offer 12,剑指 Offer 14- I,405,补充题8,530,726,"+
+            "231,273,321,381,补充题13,722,895,852,补充题17,1293,1171,159,剑指 Offer 65,701,424,"+
+            "373,781,1658,1013,480,1146,716,454,918,35,补充题20,214,559,173,补充题24,"+
+            "剑指 Offer 59 - I,593,325,1011,1049,1288,714,237,面试题 16.06,1027,剑指 Offer 17,421,补充题7,1233,面试题 02.02,"+
+            "1280,350,119,补充题3,703,剑指 Offer 25,1109,剑指 Offer 41,1438,补充题12,992,694,621,147,212,"+
+            "1493,309,89,1339,187,241,331,873,382,870,652,376,877,365,915,"+
+            "786,剑指 Offer 63,1423,256,1120,274,1235,1091,1002,263,1249,1254,90,976,983,"+
+            "369,738,463,687,632,814,399,52,633,820,1209,补充题11,132,205,387,"+
+            "539,311,473,796,面试题 08.02,1424,27,1325,面试题 01.05,303,393,面试题 08.05,513,785,1031,"+
+            "剑指 Offer 15,剑指 Offer 59 - II,428,剑指 Offer 58 - I,404";
 
     @Test void snapshotAndPreferredAlgorithms() {
-        int[] expectedFrequency={1235,973,766,610,543,499,382,367,361,339,337,334,325,308,308,307,303,284,278,276,273,273,266,263,260,259,251,246,210,203,203,203,191,188,188,187,175,173,167,162,161,154,153,151,150,149,144,143,137,136,136,136,136,135,133,118,116,108,107,104,103,103,100,99,98,98,97,97,97,96,92,92,91,90,89,88,85,85,85,85,85,84,84,84,83,80,78,78,77,74,73,72,72,71,71,70,69,68,68,68};
+        int[] expectedFrequency={
+                1235,973,766,610,543,499,382,367,361,339,337,334,325,308,308,307,303,284,278,276,273,273,266,263,260,
+                259,251,246,210,203,203,203,191,188,188,187,175,173,167,162,161,154,153,151,150,149,144,143,137,136,
+                136,136,136,135,133,118,116,108,107,104,103,103,100,99,98,98,97,97,97,96,92,92,91,90,89,
+                88,86,85,85,85,85,84,84,84,83,80,78,78,77,74,73,72,72,71,71,70,69,68,68,68,
+                65,64,62,61,60,59,59,59,58,58,58,57,56,56,55,55,55,54,53,51,50,49,49,49,48,
+                48,48,48,47,47,47,47,47,47,47,45,45,44,43,43,43,43,42,42,42,42,40,40,40,40,
+                39,39,39,38,38,37,37,37,37,36,35,35,35,35,35,34,34,34,33,33,33,32,32,32,31,
+                31,30,30,30,30,29,29,28,28,28,28,28,28,27,27,27,26,26,25,25,25,25,25,25,24,
+                24,24,24,24,24,24,24,24,24,24,23,23,23,23,22,22,22,22,22,22,21,21,21,21,21,
+                21,21,21,21,20,20,20,20,20,20,20,20,20,20,20,20,20,19,19,19,18,18,18,18,18,
+                18,18,18,18,18,17,17,17,17,17,17,17,17,17,17,16,16,16,16,16,16,16,15,15,15,
+                15,15,15,15,15,15,15,15,15,15,15,15,15,15,14,14,14,14,14,14,14,14,14,14,14,
+                14,14,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,12,12,12,12,12,12,
+                12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,11,11,11,11,11,11,11,11,11,11,
+                11,11,11,11,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,9,9,
+                9,9,9,9,9,9,9,9,9,9,9,9,9,9,8,8,8,8,8,8,8,8,8,8,8,
+                8,8,8,8,8,8,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+                7,7,7,7,7,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,
+                6,6,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,
+                5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5};
         assertArrayEquals(expectedFrequency,CodeTop.all().stream().mapToInt(CodeTop.Entry::frequency).toArray());
         assertEquals(Arrays.asList(KEYS.split(",")),CodeTop.all().stream().map(CodeTop.Entry::key).toList());
         var seen=new HashSet<String>();
@@ -43,14 +92,33 @@ class CodeTopTest {
             total[e.difficulty()-1]++;
             if(e.added())added[e.difficulty()-1]++;
         }
-        assertArrayEquals(new int[]{29,61,10},total);
-        assertEquals(279,CodeTop.all().stream().mapToInt(e->e.methods().size()).sum());
+        assertArrayEquals(new int[]{126,295,79},total);
+        assertEquals(500,CodeTop.LIMIT);
+        assertEquals(CodeTop.all(),CodeTop.top500());
+        assertEquals(100,CodeTop.top100().size());
+        assertEquals(300,CodeTop.top300().size());
+        assertEquals(70,CodeTop.all().stream().map(CodeTop.Entry::category).distinct().count());
+        assertTrue(CodeTop.atRank(0).isEmpty()&&CodeTop.atRank(501).isEmpty());
+        for (var e:CodeTop.all()) {
+            assertSame(e,CodeTop.atRank(e.rank()).orElseThrow());
+            if (e.rank()<=100) assertSame(e,CodeTop.top100().get(e.rank()-1));
+            if (e.rank()<=300) assertSame(e,CodeTop.top300().get(e.rank()-1));
+            if (e.key().chars().allMatch(Character::isDigit)) {
+                var real=Catalog.byNumber(Integer.parseInt(e.key())).orElseThrow();
+                assertEquals(e,CodeTop.forProblem(real.id()).orElseThrow(),e.key());
+            }
+        }
+        assertArrayEquals(new int[]{29,61,10},levels(CodeTop.top100()));
+        assertArrayEquals(new int[]{80,180,40},levels(CodeTop.top300()));
+        assertEquals(279,CodeTop.top100().stream().mapToInt(e->e.methods().size()).sum());
+        assertEquals(697,CodeTop.top300().stream().mapToInt(e->e.methods().size()).sum());
+        assertEquals(1108,CodeTop.all().stream().mapToInt(e->e.methods().size()).sum());
         assertEquals("最长上升子序列", CodeTop.all().get(18).sourceTitle());
         assertTrue(CodeTop.all().get(18).matchesTitle("最长递增子序列"));
         assertTrue(CodeTop.all().get(1).matchesTitle("lru　缓存机制"));
         assertTrue(CodeTop.all().get(22).matchesTitle("合并 K 个排序链表"));
-        assertEquals(19562,CodeTop.all().stream().mapToInt(CodeTop.Entry::frequency).sum());
-        assertEquals(100,CodeTop.all().stream().map(CodeTop.Entry::rationale).distinct().count());
+        assertEquals(27140,CodeTop.all().stream().mapToInt(CodeTop.Entry::frequency).sum());
+        assertEquals(500,CodeTop.all().stream().map(CodeTop.Entry::rationale).distinct().count());
         assertArrayEquals(new int[]{7,19,0},added);
         assertEquals("LCR 140",Problem.of(CodeTop.all().get(61).lesson()).code());
         assertEquals("lian-biao-zhong-dao-shu-di-kge-jie-dian-lcof",CodeTop.all().get(61).lesson().slug());
@@ -62,8 +130,60 @@ class CodeTopTest {
             assertEquals(e.lesson().slug(),Catalog.get(id).slug());
             assertTrue(CodeTop.forLesson(id).isEmpty());
         }
-        for(String id:List.of("linear","upper","bubble","selection","daily"))
+        assertEquals(101,CodeTop.forProblem("daily").orElseThrow().rank());
+        assertEquals("LCR 184",Problem.of(CodeTop.atRank(497).orElseThrow().lesson()).code());
+        assertEquals("面试题 08.05",Problem.of(CodeTop.atRank(492).orElseThrow().lesson()).code());
+        assertEquals("面试题 04.06",Problem.of(CodeTop.atRank(430).orElseThrow().lesson()).code());
+        assertEquals("面试题 03.05",Problem.of(CodeTop.atRank(405).orElseThrow().lesson()).code());
+        for(String id:List.of("linear","upper","bubble","selection","lower"))
             assertTrue(CodeTop.forProblem(id).isEmpty(),"Unrelated task "+id);
+    }
+
+    private static int[] levels(List<CodeTop.Entry> items) {
+        int[] counts=new int[3];
+        for (var e:items) counts[e.difficulty()-1]++;
+        return counts;
+    }
+
+    @Test void methodSpecificPreparation() {
+        for(var item:CodeTop.top500()) {
+            var notes = new HashSet<String>();
+            for(var method:item.methods()) {
+                String id=method.id();
+                for(Language language:Language.values()) {
+                    var lesson=Catalog.get(id,language);
+                    var text=lesson.prerequisite();
+                    assertFalse(lesson.scenario().contains(lesson.principle()), id+" "+language+" scenario");
+                    assertFalse(lesson.variables().contains(lesson.principle()), id+" "+language+" variables");
+                    assertFalse(lesson.pitch().contains(lesson.principle()), id+" "+language+" pitch");
+                    assertFalse(text.startsWith("先手算第一个样例") || text.contains("中常用的数据表示。"), id);
+                    assertFalse(text.isBlank(), id);
+                }
+                assertTrue(notes.add(Catalog.get(id).prerequisite()), id);
+            }
+        }
+    }
+
+    @Test void sharedImplementationsKeepSeparateProblemsAndIdenticalCode() {
+        int linked=0;
+        for(var lesson:Catalog.all()) {
+            String ref=TeachingSource.of(lesson.id());
+            if(ref.equals(lesson.id()))continue;
+            linked++;
+            var a=CodeTop.forProblem(lesson.id()).orElseThrow();
+            var b=CodeTop.forProblem(ref).orElseThrow();
+            assertNotEquals(a.rank(),b.rank());
+            assertNotEquals(a.key(),b.key());
+            for(Language language:Language.values()) {
+                var first=Catalog.get(lesson.id(),language);
+                var second=Catalog.get(ref,language);
+                assertEquals(second.solution(),first.solution(),lesson.id());
+                assertEquals(second.template(),first.template(),lesson.id());
+                assertEquals(second.variables(),first.variables(),lesson.id());
+                assertEquals(second.format(),first.format(),lesson.id());
+            }
+        }
+        assertEquals(72,linked);
     }
 
     @TestFactory Stream<DynamicTest> independentReferences(){

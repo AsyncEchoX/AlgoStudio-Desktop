@@ -1,0 +1,88 @@
+name=单词拆分 II · 后缀可行性与切分路径
+topics=动态规划,递归与回溯
+scene=找到一个在词典里却无法接到句尾的单词，观察它对应的切分边为何被略过。
+format=首行输入原串，第二行是词典，用空格分隔。按首个不同切分位置从早到晚输出句子，无解返回 []。
+pre=切出一个合法单词后，剩余后缀仍需能组成句子。先标出可拆分的后缀，可以避开延伸到死路的切法。
+idea=从右到左计算每个位置可以走向哪些能完成的后缀，把可行切分点记成有向无环图。随后只沿可到达末尾的路径输出句子。
+proof=若当前词在字典内且剩余后缀能被完整切分，当前这条边就能出现在解中。每条到达末尾的路径恰好是一种合法句子。
+vars=bank 保存词典，edges 列出能接到有效后缀的切分位置，path 收集沿途单词，sentence 记录一次完整拼接。
+invariant=若当前词在字典内且剩余后缀能被完整切分，当前这条边就能出现在解中。
+time=O(n³+nP)，含切片、哈希与写出 P 个答案的成本。
+space=O(n²)。记录可行切分边，不计结果。
+boundary=文本长度从 1 至 10，词典有 1 至 14 个单词，每词长 1 至 12，只含小写字母。词典中的重复单词不能增加答案。
+mistakes=末尾表示空的剩余部分，虽然没有出边也要当作可行。回溯返回时要弹出刚才加入的词。
+pitch=我先倒推哪些位置可以完整到达末尾，只保留能完成的切分边。随后从起点沿这些边枚举，遍历的每条完整路径都对应一个句子。
+template=public List<String> wordBreak(String text, String[] words) {\n    Set<String> bank = new LinkedHashSet<>();\n    for (String word : words) {\n        bank.add(word);\n    }\n    int n = text.length();\n    List<List<Integer>> edges = new ArrayList<>();\n    for (int i = 0; i < n + 1; ++i) {\n        edges.add(new ArrayList<>());\n    }\n    for (int i = n - 1; i > -1; --i) {\n        for (int j = i + 1; j < n + 1; ++j) {\n            if ((j == n || edges.get(j).size() > 0) && bank.contains(text.substring(i, j))) {\n                edges.get(i).add(j);\n            }\n        }\n    }\n    List<String> path = new ArrayList<>();\n    List<String> result = new ArrayList<>();\n    collect(text, edges, 0, path, result);\n    return result;\n}\n\nprivate void collect(String text, List<List<Integer>> edges, int pos, List<String> path, List<String> result) {\n    if (pos == text.length()) {\n        String sentence = String.join(" ", path);\n        result.add(sentence);\n        return;\n    }\n    for (int end : edges.get(pos)) {\n        path.add(text.substring(pos, end));\n        collect(text, edges, end, path, result);\n        path.removeLast();\n    }\n    return;\n}
+lc=140
+slug=word-break-ii
+difficulty=3
+case=catsanddog|cat cats and sand dog => [cat sand dog, cats and dog]
+case=aaaa|a aa => [a a a a, a a aa, a aa a, aa a a, aa aa]
+case=a|b => []
+case=a|a => [a]
+case=catsandog|cats dog sand and cat => []
+case=ababa|a b ab ba => [a b a b a, a b a ba, a b ab a, a ba b a, a ba ba, ab a b a, ab a ba, ab ab a]
+run=String text = in.line(); String[] words = in.words(); in.check(1 <= text.length() && text.length() <= 10, "text 长度应在 1 到 10 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(1 <= words.length && words.length <= 14, "请输入 1 至 14 个小写单词。"); for (String wIn : words) {     in.check(1 <= wIn.length() && wIn.length() <= 12, "每个词的长度应在 1 至 12 之间。");     for (char ch : wIn.toCharArray()) {         in.check('a' <= ch && ch <= 'z', "只接受小写英文字母。");     } } return s.wordBreak(text, words);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> wordBreak(String text, String[] words) { // 后缀可行性与切分路径。从右到左计算每个位置可以走向哪些能完成的后缀，把可行切分点记成有向无环图。随后只沿可到达末尾的路径输出句子。
+        //< __view.begin("").lane("text", STRING, text).lane("words", ARRAY, words).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "后缀可行性与切分路径。从右到左计算每个位置可以走向哪些能完成的后缀，把可行切分点记成有向无环图。随后只沿可到达末尾的路径输出句子。");
+        Set<String> bank = new LinkedHashSet<>(); // 准备 bank，保存已出现的不同值。
+        //> __view.begin("bank").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).show().step(UPDATE_VARIABLE, "准备 bank，保存已出现的不同值。");
+        for (String word : words) { // 依次读取 words 中的元素，当前元素记为 word。
+        //> __view.begin("").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("word", STRING, word).show().step(READ, "依次读取 words 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word));
+            bank.add(word); // 把 word 加入集合 bank，重复值只计一次。
+            //> __view.begin("bank").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).lane("word", STRING, word).show().step(INSERT, "把 word 加入集合 bank，重复值只计一次。");
+        }
+        int n = text.length(); // 用 n 记录 text 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 text 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 text 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        List<List<Integer>> edges = new ArrayList<>(); // 建立空的 edges，按加入顺序保存元素。
+        //> __view.begin("edges").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("edges", ARRAY, edges).show().step(UPDATE_VARIABLE, "建立空的 edges，按加入顺序保存元素。");
+        for (int i = 0; i < n + 1; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n+1)。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("edges", ARRAY, edges).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n+1)。" + "  " + "i = " + TraceBuilder.print(i));
+            edges.add(new ArrayList<>()); // 把 [] 追加到 edges 的末尾。
+            //> __view.begin("edges").lane("text", STRING, text, "i", i).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("edges", ARRAY, edges).scalar("i", i).show().step(WRITE, "把 [] 追加到 edges 的末尾。");
+        }
+        for (int i = n - 1; i > -1; --i) { // 从 n-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("edges", ARRAY, edges).scalar("i", i).show().step(READ, "从 n-1 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = i + 1; j < n + 1; ++j) { // j 从 i+1 开始逐一递增，取值范围是 [i+1, n+1)。
+            //> __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("edges", ARRAY, edges).scalar("i", i).scalar("j", j).show().step(READ, "j 从 i+1 开始逐一递增，取值范围是 [i+1, n+1)。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").lane("text", STRING, text, "i", i, "j", j).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("edges", ARRAY, edges, "j", j).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", (j == n || edges.get(j).size() > 0) && bank.contains(text.substring(i, j)), "若 （j 等于 n 或 edges[j] 非空） 且 bank 中有 text 的区间 [i, j)，则把 j 加入 edges[i]。").step(COMPARE, "若 （j 等于 n 或 edges[j] 非空） 且 bank 中有 text 的区间 [i, j)，则把 j 加入 edges[i]。" + "  " + "条件 = " + TraceBuilder.print((j == n || edges.get(j).size() > 0) && bank.contains(text.substring(i, j))));
+                if ((j == n || edges.get(j).size() > 0) && bank.contains(text.substring(i, j))) { // 若 （j 等于 n 或 edges[j] 非空） 且 bank 中有 text 的区间 [i, j)，则把 j 加入 edges[i]。
+                    edges.get(i).add(j); // 把 j 追加到 edges[i] 的末尾。
+                    //> __view.begin("edges").lane("text", STRING, text, "i", i, "j", j).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("edges", ARRAY, edges, "i", i).scalar("i", i).scalar("j", j).show().step(WRITE, "把 j 追加到 edges[i] 的末尾。");
+                }
+            }
+        }
+        List<String> path = new ArrayList<>(); // 从空路径出发，进入分支时加入选择，回退时再移除。
+        //> __view.begin("path").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("edges", ARRAY, edges).lane("path", Kind.PATH, path).show().step(UPDATE_VARIABLE, "从空路径出发，进入分支时加入选择，回退时再移除。");
+        List<String> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("edges", ARRAY, edges).lane("path", Kind.PATH, path).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        //< __view.begin("").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("edges", ARRAY, edges).lane("path", Kind.PATH, path).lane("result", RESULT, result).show().step(VISIT_NODE, "进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。");
+        collect(text, edges, 0, path, result); // 进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。
+        //< __view.begin("").lane("text", STRING, text).lane("words", ARRAY, words).lane("bank", HASH, bank).scalar("n", n).lane("edges", ARRAY, edges).lane("path", Kind.PATH, path).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }
+
+    private void collect(String text, List<List<Integer>> edges, int pos, List<String> path, List<String> result) { // 调用 collect，这一层使用独立的参数 text, edges, pos, path, result。
+        //< t.tree().enter("collect", String.valueOf(pos)); __view.begin("").lane("text", STRING, text, "pos", pos).lane("edges", ARRAY, edges).scalar("pos", pos).lane("path", Kind.PATH, path).lane("result", RESULT, result).show().step(ENTER_FUNCTION, "处理 collect 对应的子问题。"); __view.begin("").lane("text", STRING, text, "pos", pos).lane("edges", ARRAY, edges).scalar("pos", pos).lane("path", Kind.PATH, path).lane("result", RESULT, result).show().quiz("当前条件成立吗？（是/否）", pos == text.length(), "若 pos 等于 text 的长度，则令 sentence = “空格” 连接的 path。").step(COMPARE, "若 pos 等于 text 的长度，则令 sentence = “空格” 连接的 path。" + "  " + "条件 = " + TraceBuilder.print(pos == text.length()));
+        if (pos == text.length()) { // 若 pos 等于 text 的长度，则令 sentence = “空格” 连接的 path。
+            String sentence = String.join(" ", path); // 用 “空格” 连接 path 中的各段，生成 sentence。
+            //> __view.begin("sentence").lane("text", STRING, text, "pos", pos).lane("edges", ARRAY, edges).scalar("pos", pos).lane("path", Kind.PATH, path).lane("result", RESULT, result).lane("sentence", STRING, sentence).show().step(UPDATE_VARIABLE, "用 “空格” 连接 path 中的各段，生成 sentence。" + "  " + "sentence = " + TraceBuilder.print(sentence));
+            result.add(sentence); // 将 sentence 追加到结果 result 的末尾。
+            //> __view.begin("result").lane("text", STRING, text, "pos", pos).lane("edges", ARRAY, edges).scalar("pos", pos).lane("path", Kind.PATH, path).lane("result", RESULT, result).lane("sentence", STRING, sentence).show().step(WRITE, "将 sentence 追加到结果 result 的末尾。");
+            //< __view.begin("").lane("text", STRING, text, "pos", pos).lane("edges", ARRAY, edges).scalar("pos", pos).lane("path", Kind.PATH, path).lane("result", RESULT, result).lane("sentence", STRING, sentence).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+            return; // 当前调用已处理完毕，返回上一层继续执行。
+        }
+        for (int end : edges.get(pos)) { // 依次读取 edges[pos] 中的元素，当前元素记为 end。
+        //> __view.begin("").lane("text", STRING, text, "pos", pos, "end", end).lane("edges", ARRAY, edges, "pos", pos).scalar("pos", pos).lane("path", Kind.PATH, path).lane("result", RESULT, result).scalar("end", end).show().step(READ, "依次读取 edges[pos] 中的元素，当前元素记为 end。" + "  " + "end = " + TraceBuilder.print(end));
+            path.add(text.substring(pos, end)); // 把 text 的区间 [pos, end) 加入当前路径 path，记录这一层的选择。
+            //> __view.begin("path").lane("text", STRING, text, "pos", pos, "end", end).lane("edges", ARRAY, edges).scalar("pos", pos).lane("path", Kind.PATH, path).lane("result", RESULT, result).scalar("end", end).show().step(WRITE, "把 text 的区间 [pos, end) 加入当前路径 path，记录这一层的选择。");
+            //< __view.begin("").lane("text", STRING, text, "pos", pos, "end", end).lane("edges", ARRAY, edges).scalar("pos", pos).lane("path", Kind.PATH, path).lane("result", RESULT, result).scalar("end", end).show().step(VISIT_NODE, "进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。");
+            collect(text, edges, end, path, result); // 进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。
+            path.removeLast(); // 撤销路径 path 的最后一次选择，回到进入本层前的状态。
+            //> __view.begin("path").lane("text", STRING, text, "pos", pos, "end", end).lane("edges", ARRAY, edges).scalar("pos", pos).lane("path", Kind.PATH, path).lane("result", RESULT, result).scalar("end", end).show().step(POP, "撤销路径 path 的最后一次选择，回到进入本层前的状态。");
+        }
+        //< __view.begin("").lane("text", STRING, text, "pos", pos).lane("edges", ARRAY, edges).scalar("pos", pos).lane("path", Kind.PATH, path).lane("result", RESULT, result).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

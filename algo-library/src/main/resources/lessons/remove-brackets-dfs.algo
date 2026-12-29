@@ -1,0 +1,117 @@
+name=删除无效的括号 · 统计最少删除数后回溯
+topics=递归与回溯
+scene=在搜索第一步前先圈出必须删除的左右括号，观察每次保留右括号时已有几个左括号可用。
+format=输入一行字符串，空串写 ""。按字典序输出去重后的答案列表。若唯一结果为空串，显示为 [空串]。
+pre=扫描括号时，右括号出现却没有可配对的左括号，就必须删掉它。扫完后余下的左括号也要删去。
+idea=先扫描得到必须删去的左右括号数量。搜索时仅在该方向仍有删除额度时分支，保留右括号之前还须有可匹配的左括号。
+proof=前缀中无法配对的右括号一定要删，最后剩下的左括号也必须删。用完恰好这些额度并让余额归零，就覆盖全部最少删除方案。
+vars=left 与 right 表示两类括号还需删除多少个，balance 约束保留的前缀，path 暂存候选，seen 去重。
+invariant=前缀中无法配对的右括号一定要删，最后剩下的左括号也必须删。
+time=O(n·2ⁿ)。最坏枚举括号去留，输出排序另计。
+space=O(n²)。递归中保留不同长度前缀，去重集合与结果另计。
+boundary=最多 13 个字符，仅含小写字母及圆括号。删除后的括号必须完整且有序。超出 16000 个细节步骤时折叠重复搜索，保留完整答案。
+mistakes=只允许删括号。不同下标选择可能得到同一文本，放入答案之前需要去重。
+pitch=我先算出两个方向分别要删多少个，再只在这个额度内回溯。任何前缀都不能出现未配对的右括号，最后还要用完全部额度。
+template=public List<String> removeInvalidParentheses(String text) {\n    int left = 0;\n    int right = 0;\n    for (char ch : text.toCharArray()) {\n        if (ch == '(') {\n            left += 1;\n        }\n        if (ch == ')') {\n            if (left > 0) {\n                left -= 1;\n            } else {\n                right += 1;\n            }\n        }\n    }\n    List<String> ans = new ArrayList<>();\n    Set<String> seen = new LinkedHashSet<>();\n    build(text, 0, left, right, 0, "", seen, ans);\n    Collections.sort(ans);\n    return ans;\n}\n\nprivate void build(String text, int pos, int left, int right, int balance, String path, Set<String> seen, List<String> ans) {\n    if (text.length() - pos < left + right + balance) {\n        return;\n    }\n    if (pos == text.length()) {\n        if (left == 0 && right == 0 && balance == 0 && !seen.contains(path)) {\n            seen.add(path);\n            ans.add(path);\n        }\n        return;\n    }\n    char ch = text.charAt(pos);\n    if (ch == '(') {\n        if (left > 0) {\n            build(text, pos + 1, left - 1, right, balance, path, seen, ans);\n        }\n        build(text, pos + 1, left, right, balance + 1, path + ch, seen, ans);\n        return;\n    }\n    if (ch == ')') {\n        if (right > 0) {\n            build(text, pos + 1, left, right - 1, balance, path, seen, ans);\n        }\n        if (balance > 0) {\n            build(text, pos + 1, left, right, balance - 1, path + ch, seen, ans);\n        }\n        return;\n    }\n    build(text, pos + 1, left, right, balance, path + ch, seen, ans);\n    return;\n}
+lc=301
+slug=remove-invalid-parentheses
+difficulty=3
+case=()())() => [(())(), ()()()]
+case=(a)())() => [(a())(), (a)()()]
+case=)( => [空串]
+case=abc => [abc]
+case="" => [空串]
+case=(((a => [a]
+case=())()) => [(()), ()()]
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 13, "text 长度应在 0 到 13 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz()".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } var values=s.removeInvalidParentheses(text); return values.size()==1 && values.get(0).isEmpty()?List.of("空串"):values;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> removeInvalidParentheses(String text) { // 统计最少删除数后回溯。先扫描得到必须删去的左右括号数量。搜索时仅在该方向仍有删除额度时分支，保留右括号之前还须有可匹配的左括号。
+        //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "统计最少删除数后回溯。先扫描得到必须删去的左右括号数量。搜索时仅在该方向仍有删除额度时分支，保留右括号之前还须有可匹配的左括号。"); }
+        int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+        //> if (__view.branchEvent()) { __view.begin("left").lane("text", STRING, text, "left", left).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left)); }
+        int right = 0; // 令 right 取值 0。
+        //> if (__view.branchEvent()) { __view.begin("right").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "令 right 取值 0。" + "  " + "right = " + TraceBuilder.print(right)); }
+        for (char ch : text.toCharArray()) { // 依次读取 text 中的元素，当前元素记为 ch。
+        //> if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).scalar("ch", ch).show().step(READ, "依次读取 text 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch)); }
+            //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", ch == '(', "若 ch 等于 “(”，则把 1 加到 left。").step(COMPARE, "若 ch 等于 “(”，则把 1 加到 left。" + "  " + "条件 = " + TraceBuilder.print(ch == '(')); }
+            if (ch == '(') { // 若 ch 等于 “(”，则把 1 加到 left。
+                left += 1; // 将 left 向后移动一位，检查下一个位置。
+                //> if (__view.branchEvent()) { __view.begin("left").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).scalar("ch", ch).show().step(MOVE_POINTER, "将 left 向后移动一位，检查下一个位置。" + "  " + "left = " + TraceBuilder.print(left)); }
+            }
+            //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", ch == ')', "判断 ch 等于 “)” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 ch 等于 “)” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(ch == ')')); }
+            if (ch == ')') { // 判断 ch 等于 “)” 是否成立，决定是否进入这个分支。
+                //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", left > 0, "若 left > 0，则从 left 中减去 1。").step(COMPARE, "若 left > 0，则从 left 中减去 1。" + "  " + "条件 = " + TraceBuilder.print(left > 0)); }
+                if (left > 0) { // 若 left > 0，则从 left 中减去 1。
+                    left -= 1; // 将 left 向前移动一位，回到上一个位置。
+                    //> if (__view.branchEvent()) { __view.begin("left").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).scalar("ch", ch).show().step(MOVE_POINTER, "将 left 向前移动一位，回到上一个位置。" + "  " + "left = " + TraceBuilder.print(left)); }
+                } else { // 条件不成立，处理另一种情况。
+                    right += 1; // 将 right 向后移动一位，检查下一个位置。
+                    //> if (__view.branchEvent()) { __view.begin("right").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).scalar("ch", ch).show().step(MOVE_POINTER, "将 right 向后移动一位，检查下一个位置。" + "  " + "right = " + TraceBuilder.print(right)); }
+                }
+            }
+        }
+        List<String> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> if (__view.branchEvent()) { __view.begin("ans").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。"); }
+        Set<String> seen = new LinkedHashSet<>(); // 准备 seen，保存已出现的不同值。
+        //> if (__view.branchEvent()) { __view.begin("seen").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("ans", RESULT, ans).lane("seen", HASH, seen).show().step(UPDATE_VARIABLE, "准备 seen，保存已出现的不同值。"); }
+        //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("ans", RESULT, ans).lane("seen", HASH, seen).show().step(VISIT_NODE, "调用 build 完成这一部分工作，返回后继续执行。"); }
+        build(text, 0, left, right, 0, "", seen, ans); // 调用 build 完成这一部分工作，返回后继续执行。
+        Collections.sort(ans); // 将 ans 排序，使后续步骤可以按序处理。
+        //> if (__view.branchEvent()) { __view.begin("ans").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("ans", RESULT, ans).lane("seen", HASH, seen).show().step(WRITE, "将 ans 排序，使后续步骤可以按序处理。"); }
+        //< __view.begin("").lane("text", STRING, text, "left", left, "right", right).scalar("left", left).scalar("right", right).lane("ans", RESULT, ans).lane("seen", HASH, seen).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。" + __view.branchNote());
+        return ans; // 返回已经收集好的 ans。
+    }
+
+    private void build(String text, int pos, int left, int right, int balance, String path, Set<String> seen, List<String> ans) { // 处理 build 对应的子问题。
+        //< if (__view.branchStart()) { t.tree().enter("build", String.valueOf(pos) + ", " + String.valueOf(left) + ", " + String.valueOf(right)); __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).show().step(ENTER_FUNCTION, "处理 build 对应的子问题。"); } if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).show().quiz("当前条件成立吗？（是/否）", text.length() - pos < left + right + balance, "若 text 的长度-pos < left+right+balance，则结束这次调用。").step(COMPARE, "若 text 的长度-pos < left+right+balance，则结束这次调用。" + "  " + "条件 = " + TraceBuilder.print(text.length() - pos < left + right + balance)); }
+        if (text.length() - pos < left + right + balance) { // 若 text 的长度-pos < left+right+balance，则结束这次调用。
+            //< if (__view.branchEnd()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。" + __view.branchNote()); }
+            return; // 当前调用已处理完毕，返回上一层继续执行。
+        }
+        //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).show().quiz("当前条件成立吗？（是/否）", pos == text.length(), "判断 pos 等于 text 的长度是否成立，决定是否进入这个分支。").step(COMPARE, "判断 pos 等于 text 的长度是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(pos == text.length())); }
+        if (pos == text.length()) { // 判断 pos 等于 text 的长度是否成立，决定是否进入这个分支。
+            //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).show().quiz("当前条件成立吗？（是/否）", left == 0 && right == 0 && balance == 0 && !seen.contains(path), "条件成立时，在 seen 中记录 path。").step(COMPARE, "条件成立时，在 seen 中记录 path。" + "  " + "条件 = " + TraceBuilder.print(left == 0 && right == 0 && balance == 0 && !seen.contains(path))); }
+            if (left == 0 && right == 0 && balance == 0 && !seen.contains(path)) { // 条件成立时，在 seen 中记录 path。
+                seen.add(path); // 把 path 加入集合 seen，重复值只计一次。
+                //> if (__view.branchEvent()) { __view.begin("seen").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).show().step(INSERT, "把 path 加入集合 seen，重复值只计一次。"); }
+                ans.add(path); // 将 path 追加到结果 ans 的末尾。
+                //> if (__view.branchEvent()) { __view.begin("ans").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).show().step(WRITE, "将 path 追加到结果 ans 的末尾。"); }
+            }
+            //< if (__view.branchEnd()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。" + __view.branchNote()); }
+            return; // 当前调用已处理完毕，返回上一层继续执行。
+        }
+        char ch = text.charAt(pos); // 读取 text[pos]，把这个位置的值保存到 ch。
+        //> if (__view.branchEvent()) { __view.begin("ch").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).scalar("ch", ch).show().step(UPDATE_VARIABLE, "读取 text[pos]，把这个位置的值保存到 ch。" + "  " + "ch = " + TraceBuilder.print(ch)); }
+        //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", ch == '(', "判断 ch 等于 “(” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 ch 等于 “(” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(ch == '(')); }
+        if (ch == '(') { // 判断 ch 等于 “(” 是否成立，决定是否进入这个分支。
+            //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", left > 0, "若 left > 0，则调用 build 继续求解。").step(COMPARE, "若 left > 0，则调用 build 继续求解。" + "  " + "条件 = " + TraceBuilder.print(left > 0)); }
+            if (left > 0) { // 若 left > 0，则调用 build 继续求解。
+                //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).scalar("ch", ch).show().step(VISIT_NODE, "调用 build 完成这一部分工作，返回后继续执行。"); }
+                build(text, pos + 1, left - 1, right, balance, path, seen, ans); // 调用 build 完成这一部分工作，返回后继续执行。
+            }
+            //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).scalar("ch", ch).show().step(VISIT_NODE, "调用 build 完成这一部分工作，返回后继续执行。"); }
+            build(text, pos + 1, left, right, balance + 1, path + ch, seen, ans); // 调用 build 完成这一部分工作，返回后继续执行。
+            //< if (__view.branchEnd()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).scalar("ch", ch).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。" + __view.branchNote()); }
+            return; // 当前调用已处理完毕，返回上一层继续执行。
+        }
+        //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", ch == ')', "判断 ch 等于 “)” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 ch 等于 “)” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(ch == ')')); }
+        if (ch == ')') { // 判断 ch 等于 “)” 是否成立，决定是否进入这个分支。
+            //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", right > 0, "若 right > 0，则调用 build 继续求解。").step(COMPARE, "若 right > 0，则调用 build 继续求解。" + "  " + "条件 = " + TraceBuilder.print(right > 0)); }
+            if (right > 0) { // 若 right > 0，则调用 build 继续求解。
+                //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).scalar("ch", ch).show().step(VISIT_NODE, "调用 build 完成这一部分工作，返回后继续执行。"); }
+                build(text, pos + 1, left, right - 1, balance, path, seen, ans); // 调用 build 完成这一部分工作，返回后继续执行。
+            }
+            //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", balance > 0, "若 balance > 0，则调用 build 继续求解。").step(COMPARE, "若 balance > 0，则调用 build 继续求解。" + "  " + "条件 = " + TraceBuilder.print(balance > 0)); }
+            if (balance > 0) { // 若 balance > 0，则调用 build 继续求解。
+                //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).scalar("ch", ch).show().step(VISIT_NODE, "调用 build 完成这一部分工作，返回后继续执行。"); }
+                build(text, pos + 1, left, right, balance - 1, path + ch, seen, ans); // 调用 build 完成这一部分工作，返回后继续执行。
+            }
+            //< if (__view.branchEnd()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).scalar("ch", ch).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。" + __view.branchNote()); }
+            return; // 当前调用已处理完毕，返回上一层继续执行。
+        }
+        //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).scalar("ch", ch).show().step(VISIT_NODE, "调用 build 完成这一部分工作，返回后继续执行。"); }
+        build(text, pos + 1, left, right, balance, path + ch, seen, ans); // 调用 build 完成这一部分工作，返回后继续执行。
+        //< if (__view.branchEnd()) { __view.begin("").lane("text", STRING, text, "pos", pos, "left", left, "right", right).scalar("pos", pos).scalar("left", left).scalar("right", right).scalar("balance", balance).lane("path", Kind.PATH, path).lane("seen", HASH, seen).lane("ans", RESULT, ans).scalar("ch", ch).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。" + __view.branchNote()); }
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

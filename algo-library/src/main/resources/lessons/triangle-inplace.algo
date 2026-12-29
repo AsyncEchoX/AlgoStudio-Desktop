@@ -1,0 +1,45 @@
+name=三角形最小路径和 · 原地自底向上归约
+topics=动态规划
+scene=从底行任选两个相邻数，计算它们共同的父格要写入的新值，再核对顶点结果。
+format=用分号分隔各行，行内用空格分隔数字。输出从顶端到任意底边位置的最小路径和。
+pre=每个格子都能走到下一行同列或右邻列。先知道底部两种后续代价，就能更新上一行的最小代价。
+idea=把底边各数看成从它们出发的最短路径和。逐行向上，把当前格改为它自身与下面两个相邻状态较小值之和。
+proof=从每个格子到下一行只有两个合法选择。两个孩子已保存最优后缀和时，只需选择较小者，逐层归纳到顶点。
+vars=i 选中要归约的行，j 定位本行元素。triangle 在原位置写回从这里走到底边的最小和。
+invariant=从每个格子到下一行只有两个合法选择。
+time=O(n²)。n 为行数，每个非底边节点计算一次。
+space=O(1)。直接复用原三角形。
+boundary=1 至 12 行，每项绝对值不超过 10000，允许负数。第 i 行必须恰好有 i 个数，行号从 1 开始。
+mistakes=原地写回会改变输入。必须先完成下一行，再使用那一行的结果，不能从上到下直接套用同一公式。
+pitch=我让每个格子保存从这里到底部的最小开销。下层已经算好时只需挑两个相邻后继中的较小者，直接复用三角形自身的空间。
+template=public int minimumTotal(int[][] triangle) {\n    int n = triangle.length;\n    if (n == 1) {\n        return triangle[0][0];\n    }\n    for (int i = n - 2; i > -1; --i) {\n        for (int j = 0; j < i + 1; ++j) {\n            triangle[i][j] += Math.min(triangle[i + 1][j], triangle[i + 1][j + 1]);\n        }\n    }\n    return triangle[0][0];\n}
+lc=120
+slug=triangle
+difficulty=2
+case=2;3 4;6 5 7;4 1 8 3 => 11
+case=-10 => -10
+case=1;2 3 => 3
+case=-1;2 3;1 -1 -3 => -1
+run=String rowText=in.line().strip(); String[] rowsIn=rowText.equals("[]")?new String[0]:rowText.split("[;；]",-1); in.check(rowsIn.length<=64,"行数不能超过 64。"); int[][] triangle=new int[rowsIn.length][]; for (int rIn=0;rIn<rowsIn.length;rIn++) {     StringTokenizer nextRow=new StringTokenizer(rowsIn[rIn]," ,，[]\t");     int widthIn=nextRow.countTokens();     in.check(widthIn>0 && widthIn<=64,"每行应有 1 至 64 个整数。");     triangle[rIn]=new int[widthIn];     for (int cIn=0;cIn<widthIn;cIn++) triangle[rIn][cIn]=Integer.parseInt(nextRow.nextToken()); } in.check(1 <= triangle.length && triangle.length <= 12, "三角形需要 1 至 12 行。"); for (int r = 0; r < triangle.length; ++r) {     in.check(triangle[r].length == r + 1, "第 i 行必须有 i 项。");     for (int valueIn : triangle[r]) {         in.check(-10000 <= valueIn && valueIn <= 10000, "数字绝对值不能超过 10000。");     } } return s.minimumTotal(triangle);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minimumTotal(int[][] triangle) { // 原地自底向上归约。把底边各数看成从它们出发的最短路径和。逐行向上，把当前格改为它自身与下面两个相邻状态较小值之和。
+        //< __view.begin("").grid("triangle", triangle).show().quiz("开始时 triangle 有多少行？", triangle.length, "先从输入确认 triangle 的范围，首个下标为 0。").step(START, "原地自底向上归约。把底边各数看成从它们出发的最短路径和。逐行向上，把当前格改为它自身与下面两个相邻状态较小值之和。");
+        int n = triangle.length; // 用 n 记录 triangle 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").grid("triangle", triangle).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 triangle 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 triangle 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        //< __view.begin("").grid("triangle", triangle).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", n == 1, "若 n 等于 1，则返回 triangle[0][0]。").step(COMPARE, "若 n 等于 1，则返回 triangle[0][0]。" + "  " + "条件 = " + TraceBuilder.print(n == 1));
+        if (n == 1) { // 若 n 等于 1，则返回 triangle[0][0]。
+            //< __view.begin("").grid("triangle", triangle, 0, 0).scalar("n", n).show().step(RETURN_FUNCTION, "读取 triangle[0][0] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(triangle[0][0]));
+            return triangle[0][0]; // 读取 triangle[0][0] 作为这次调用的结果。
+        }
+        for (int i = n - 2; i > -1; --i) { // 从 n-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").grid("triangle", triangle).scalar("n", n).scalar("i", i).show().step(READ, "从 n-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = 0; j < i + 1; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, i+1)。
+            //> __view.begin("").grid("triangle", triangle).scalar("n", n).scalar("i", i).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, i+1)。" + "  " + "j = " + TraceBuilder.print(j));
+                triangle[i][j] += Math.min(triangle[i + 1][j], triangle[i + 1][j + 1]); // 接上更短的后缀。
+                //> __view.begin("triangle").grid("triangle", triangle, i, j, i + 1, j, i + 1, j + 1).scalar("n", n).scalar("i", i).scalar("j", j).show().quiz("这一步 triangle[i][j] 会变成多少？", triangle[i][j], "接上更短的后缀。").step(WRITE, "接上更短的后缀。" + "  " + "triangle[i][j] = " + TraceBuilder.print(triangle[i][j]));
+            }
+        }
+        //< __view.begin("").grid("triangle", triangle, 0, 0).scalar("n", n).show().step(RETURN_FUNCTION, "读取 triangle[0][0] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(triangle[0][0]));
+        return triangle[0][0]; // 读取 triangle[0][0] 作为这次调用的结果。
+    }

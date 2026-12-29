@@ -1,0 +1,70 @@
+name=字符串的排列 · 固定窗口维护缺失总数
+topics=滑动窗口
+scene=用含重复字母的模式测试，观察一个已经足够的字母再次进入时缺失总数是否变化。
+format=第一行输入模式串，第二行输入文本串。找到任意一个合法连续窗口就输出 true。
+pre=模式串 aab 需要两个 a 和一个 b。固定长度窗口每进出一个字符，就要更新仍缺少的字符总数。
+idea=用差额数组记录还需要多少个各类字母，用 missing 记录尚缺的总个数。窗口只保留与模式等长的最近字符。
+proof=加入一个尚缺的字母会使总缺口减一，移走必要字母时缺口加一。等长窗口若缺口为零，所有计数都恰好匹配。
+vars=need 记录各字符还差多少个，missing 汇总缺口，add 与 drop 分别对应窗口新进入和离开的字符。
+invariant=加入一个尚缺的字母会使总缺口减一，移走必要字母时缺口加一。
+time=O(m+n)。每步增删各一个字符。
+space=O(Σ)。字母计数表固定为 26 项。
+boundary=模式长度为 1 至 24，文本长度为 1 至 64，均只含小写字母。子串必须连续，排列允许重复字母。
+mistakes=多余字符允许让差额变负。判断新字符是否有用要看减少之前的差额，移出时要看增加之后的差额。
+pitch=排列要求相同长度和相同频次。我固定窗口长度，只在补足一份真正的缺口或移走一份必要字符时调整缺失数，归零即匹配。
+template=public boolean checkInclusion(String pattern, String text) {\n    int[] need = new int[26];\n    int missing = pattern.length();\n    for (char ch : pattern.toCharArray()) {\n        need[ch - 'a'] += 1;\n    }\n    for (int i = 0; i < text.length(); ++i) {\n        int add = text.charAt(i) - 'a';\n        if (need[add] > 0) {\n            missing -= 1;\n        }\n        need[add] -= 1;\n        if (i >= pattern.length()) {\n            int drop = text.charAt(i - pattern.length()) - 'a';\n            need[drop] += 1;\n            if (need[drop] > 0) {\n                missing += 1;\n            }\n        }\n        if (missing == 0) {\n            return true;\n        }\n    }\n    return false;\n}
+lc=567
+slug=permutation-in-string
+difficulty=2
+case=ab|eidbaooo => true
+case=ab|eidboaoo => false
+case=aab|abac => true
+case=abc|ab => false
+case=a|a => true
+case=aa|ba => false
+run=String pattern = in.line(); String text = in.line(); in.check(1 <= pattern.length() && pattern.length() <= 24, "pattern 长度应在 1 到 24 之间。"); for (char symbol : pattern.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(1 <= text.length() && text.length() <= 64, "text 长度应在 1 到 64 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.checkInclusion(pattern, text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean checkInclusion(String pattern, String text) { // 固定窗口维护缺失总数。用差额数组记录还需要多少个各类字母，用 missing 记录尚缺的总个数。窗口只保留与模式等长的最近字符。
+        //< __view.begin("").lane("pattern", STRING, pattern).lane("text", STRING, text).show().quiz("开始时 pattern 的长度是多少？", pattern.length(), "先从输入确认 pattern 的范围，首个下标为 0。").step(START, "固定窗口维护缺失总数。用差额数组记录还需要多少个各类字母，用 missing 记录尚缺的总个数。窗口只保留与模式等长的最近字符。");
+        int[] need = new int[26]; // 为 need 分配 26 个位置，初值均为 0。
+        //> __view.begin("need").lane("pattern", STRING, pattern).lane("text", STRING, text).lane("need", ARRAY, need).show().step(UPDATE_VARIABLE, "为 need 分配 26 个位置，初值均为 0。");
+        int missing = pattern.length(); // 用 missing 记录 pattern 的长度，后面可直接判断是否越界。
+        //> __view.begin("missing").lane("pattern", STRING, pattern).lane("text", STRING, text).lane("need", ARRAY, need).scalar("missing", missing).show().quiz("这一步 missing 的值是多少？", missing, "用 missing 记录 pattern 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 missing 记录 pattern 的长度，后面可直接判断是否越界。" + "  " + "missing = " + TraceBuilder.print(missing));
+        for (char ch : pattern.toCharArray()) { // 依次读取 pattern 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("pattern", STRING, pattern).lane("text", STRING, text).lane("need", ARRAY, need).scalar("missing", missing).scalar("ch", ch).show().step(READ, "依次读取 pattern 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            need[ch - 'a'] += 1; // 把 need[ch 的编码-“a” 的编码] 的计数加 1。
+            //> __view.begin("need").lane("pattern", STRING, pattern).lane("text", STRING, text).lane("need", ARRAY, need, "ch - 'a'", ch - 'a').scalar("missing", missing).scalar("ch", ch).show().quiz("这一步 need[ch - 'a'] 会变成多少？", need[ch - 'a'], "把 need[ch 的编码-“a” 的编码] 的计数加 1。").step(WRITE, "把 need[ch 的编码-“a” 的编码] 的计数加 1。" + "  " + "need[ch - 'a'] = " + TraceBuilder.print(need[ch - 'a']));
+        }
+        for (int i = 0; i < text.length(); ++i) { // 让 i 从 0 开始，按顺序访问 text 的每个位置。
+        //> __view.begin("").lane("pattern", STRING, pattern, "i", i).lane("text", STRING, text).lane("need", ARRAY, need).scalar("missing", missing).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 text 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            int add = text.charAt(i) - 'a'; // 用 text[i] 的编码-“a” 的编码计算新的 add。
+            //> __view.begin("add").lane("pattern", STRING, pattern, "i", i).lane("text", STRING, text, "i", i).lane("need", ARRAY, need).scalar("missing", missing).scalar("i", i).scalar("add", add).show().quiz("这一步 add 的值是多少？", add, "用 text[i] 的编码-“a” 的编码计算新的 add。").step(UPDATE_VARIABLE, "用 text[i] 的编码-“a” 的编码计算新的 add。" + "  " + "add = " + TraceBuilder.print(add));
+            //< __view.begin("").lane("pattern", STRING, pattern, "i", i).lane("text", STRING, text).lane("need", ARRAY, need, "add", add).scalar("missing", missing).scalar("i", i).scalar("add", add).show().quiz("当前条件成立吗？（是/否）", need[add] > 0, "若 need[add] > 0，则从 missing 中减去 1。").step(COMPARE, "若 need[add] > 0，则从 missing 中减去 1。" + "  " + "条件 = " + TraceBuilder.print(need[add] > 0));
+            if (need[add] > 0) { // 若 need[add] > 0，则从 missing 中减去 1。
+                missing -= 1; // 将 missing 减少 1。
+                //> __view.begin("missing").lane("pattern", STRING, pattern, "i", i).lane("text", STRING, text).lane("need", ARRAY, need).scalar("missing", missing).scalar("i", i).scalar("add", add).show().quiz("这一步 missing 的值是多少？", missing, "将 missing 减少 1。").step(UPDATE_VARIABLE, "将 missing 减少 1。" + "  " + "missing = " + TraceBuilder.print(missing));
+            }
+            need[add] -= 1; // 把 need[add] 的计数减 1。
+            //> __view.begin("need").lane("pattern", STRING, pattern, "i", i).lane("text", STRING, text).lane("need", ARRAY, need, "add", add).scalar("missing", missing).scalar("i", i).scalar("add", add).show().quiz("这一步 need[add] 会变成多少？", need[add], "把 need[add] 的计数减 1。").step(WRITE, "把 need[add] 的计数减 1。" + "  " + "need[add] = " + TraceBuilder.print(need[add]));
+            //< __view.begin("").lane("pattern", STRING, pattern, "i", i).lane("text", STRING, text).lane("need", ARRAY, need).scalar("missing", missing).scalar("i", i).scalar("add", add).show().quiz("当前条件成立吗？（是/否）", i >= pattern.length(), "判断 i ≥ pattern 的长度是否成立，决定是否进入这个分支。").step(COMPARE, "判断 i ≥ pattern 的长度是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(i >= pattern.length()));
+            if (i >= pattern.length()) { // 判断 i ≥ pattern 的长度是否成立，决定是否进入这个分支。
+                int drop = text.charAt(i - pattern.length()) - 'a'; // 用 text[i-pattern 的长度] 的编码-“a” 的编码计算新的 drop。
+                //> __view.begin("drop").lane("pattern", STRING, pattern, "i", i).lane("text", STRING, text).lane("need", ARRAY, need).scalar("missing", missing).scalar("i", i).scalar("add", add).scalar("drop", drop).show().quiz("这一步 drop 的值是多少？", drop, "用 text[i-pattern 的长度] 的编码-“a” 的编码计算新的 drop。").step(UPDATE_VARIABLE, "用 text[i-pattern 的长度] 的编码-“a” 的编码计算新的 drop。" + "  " + "drop = " + TraceBuilder.print(drop));
+                need[drop] += 1; // 把 need[drop] 的计数加 1。
+                //> __view.begin("need").lane("pattern", STRING, pattern, "i", i).lane("text", STRING, text).lane("need", ARRAY, need, "drop", drop).scalar("missing", missing).scalar("i", i).scalar("add", add).scalar("drop", drop).show().quiz("这一步 need[drop] 会变成多少？", need[drop], "把 need[drop] 的计数加 1。").step(WRITE, "把 need[drop] 的计数加 1。" + "  " + "need[drop] = " + TraceBuilder.print(need[drop]));
+                //< __view.begin("").lane("pattern", STRING, pattern, "i", i).lane("text", STRING, text).lane("need", ARRAY, need, "drop", drop).scalar("missing", missing).scalar("i", i).scalar("add", add).scalar("drop", drop).show().quiz("当前条件成立吗？（是/否）", need[drop] > 0, "若 need[drop] > 0，则把 1 加到 missing。").step(COMPARE, "若 need[drop] > 0，则把 1 加到 missing。" + "  " + "条件 = " + TraceBuilder.print(need[drop] > 0));
+                if (need[drop] > 0) { // 若 need[drop] > 0，则把 1 加到 missing。
+                    missing += 1; // 将 missing 增加 1。
+                    //> __view.begin("missing").lane("pattern", STRING, pattern, "i", i).lane("text", STRING, text).lane("need", ARRAY, need).scalar("missing", missing).scalar("i", i).scalar("add", add).scalar("drop", drop).show().quiz("这一步 missing 的值是多少？", missing, "将 missing 增加 1。").step(UPDATE_VARIABLE, "将 missing 增加 1。" + "  " + "missing = " + TraceBuilder.print(missing));
+                }
+            }
+            //< __view.begin("").lane("pattern", STRING, pattern, "i", i).lane("text", STRING, text).lane("need", ARRAY, need).scalar("missing", missing).scalar("i", i).scalar("add", add).show().quiz("当前条件成立吗？（是/否）", missing == 0, "若 missing 等于 0，则返回真。").step(COMPARE, "若 missing 等于 0，则返回真。" + "  " + "条件 = " + TraceBuilder.print(missing == 0));
+            if (missing == 0) { // 若 missing 等于 0，则返回真。
+                //< __view.begin("").lane("pattern", STRING, pattern, "i", i).lane("text", STRING, text).lane("need", ARRAY, need).scalar("missing", missing).scalar("i", i).scalar("add", add).show().step(RETURN_FUNCTION, "missing 等于 0，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                return true; // missing 等于 0，直接返回真，不再执行后面的步骤。
+            }
+        }
+        //< __view.begin("").lane("pattern", STRING, pattern).lane("text", STRING, text).lane("need", ARRAY, need).scalar("missing", missing).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

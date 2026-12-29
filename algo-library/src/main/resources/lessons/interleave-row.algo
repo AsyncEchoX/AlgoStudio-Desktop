@@ -1,0 +1,74 @@
+name=交错字符串 · 较短一侧做滚动数组
+topics=动态规划
+scene=让两个来源的下一个字符都匹配目标，观察当前格能从上方和左方得到哪些状态。
+format=依次输入三个字符串，每行一个，空串写 ""。输出第三个串能否由前两个交错构成。
+pre=若分别取了两串的前 i 和前 j 个字符，目标串恰好用掉 i+j 个字符。较短的那一维可以用来存一行状态。
+idea=先把短串安排为列。用一行可达性表示两个前缀能否凑出目标前缀，向右更新时分别尝试从两个来源取最后一个字符。
+proof=到达状态 (i,j) 的最后一步只能来自 (i−1,j) 或 (i,j−1)。它们分别是覆盖前的当前格和已经更新的左格。
+vars=dp 按较短的串分配空间，up 和 left 分别表示从两个来源接入 ch 是否可行。
+invariant=到达状态 (i,j) 的最后一步只能来自 (i−1,j) 或 (i,j−1)。
+time=O((m+1)(n+1))。枚举两侧前缀长度。
+space=O(min(m,n)+1)。只保留较短串的一行。
+boundary=两个来源各最多 20 个可打印 ASCII 字符，目标最多 40 个。若长度之和不符，可以立即判为不可行。
+mistakes=索引 i+j−1 才对应本次新增字符。不可把两个来源中暂时可用的相同字符按固定优先级贪心拿走。
+pitch=我用两个前缀长度确定目标已经匹配的长度。末字符可以来自任一侧，任一前驱可达就能继续。我用短串作列来压缩存储。
+template=public boolean isInterleave(String a, String b, String target) {\n    if (a.length() + b.length() != target.length()) {\n        return false;\n    }\n    if (a.length() < b.length()) {\n        boolean result = fillRow(b, a, target);\n        return result;\n    }\n    boolean result = fillRow(a, b, target);\n    return result;\n}\n\nprivate boolean fillRow(String first, String second, String target) {\n    boolean[] dp = new boolean[second.length() + 1];\n    dp[0] = true;\n    for (int i = 0; i < first.length() + 1; ++i) {\n        for (int j = 0; j < second.length() + 1; ++j) {\n            if (i == 0 && j == 0) {\n                continue;\n            }\n            char ch = target.charAt(i + j - 1);\n            boolean up = i > 0 && dp[j] && first.charAt(i - 1) == ch;\n            boolean left = j > 0 && dp[j - 1] && second.charAt(j - 1) == ch;\n            dp[j] = up || left;\n        }\n    }\n    return dp[second.length()];\n}
+lc=97
+slug=interleaving-string
+difficulty=2
+case=aabcc|dbbca|aadbbcbcac => true
+case=aabcc|dbbca|aadbbbaccc => false
+case=""|""|"" => true
+case=a|""|a => true
+case=ab|cd|abc => false
+case=ab|cd|acbd => true
+run=String a = in.line(); String b = in.line(); String target = in.line(); in.check(0 <= a.length() && a.length() <= 20, "a 长度应在 0 到 20 之间。"); for (char symbol : a.toCharArray()) {     in.check(32 <= (int) symbol && (int) symbol <= 126, "请对照题目限定的字符范围输入。"); } in.check(0 <= b.length() && b.length() <= 20, "b 长度应在 0 到 20 之间。"); for (char symbol : b.toCharArray()) {     in.check(32 <= (int) symbol && (int) symbol <= 126, "请对照题目限定的字符范围输入。"); } in.check(0 <= target.length() && target.length() <= 40, "target 长度应在 0 到 40 之间。"); for (char symbol : target.toCharArray()) {     in.check(32 <= (int) symbol && (int) symbol <= 126, "请对照题目限定的字符范围输入。"); } return s.isInterleave(a, b, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isInterleave(String a, String b, String target) { // 较短一侧做滚动数组。先把短串安排为列。用一行可达性表示两个前缀能否凑出目标前缀，向右更新时分别尝试从两个来源取最后一个字符。
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).lane("target", STRING, target).show().quiz("开始时 a 的长度是多少？", a.length(), "先从输入确认 a 的范围，首个下标为 0。").step(START, "较短一侧做滚动数组。先把短串安排为列。用一行可达性表示两个前缀能否凑出目标前缀，向右更新时分别尝试从两个来源取最后一个字符。"); __view.begin("").lane("a", STRING, a).lane("b", STRING, b).lane("target", STRING, target).show().quiz("当前条件成立吗？（是/否）", a.length() + b.length() != target.length(), "若 a 的长度+b 的长度不等于 target 的长度，则返回假。").step(COMPARE, "若 a 的长度+b 的长度不等于 target 的长度，则返回假。" + "  " + "条件 = " + TraceBuilder.print(a.length() + b.length() != target.length()));
+        if (a.length() + b.length() != target.length()) { // 若 a 的长度+b 的长度不等于 target 的长度，则返回假。
+            //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).lane("target", STRING, target).show().step(RETURN_FUNCTION, "a 的长度+b 的长度不等于 target 的长度，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // a 的长度+b 的长度不等于 target 的长度，直接返回假，不再执行后面的步骤。
+        }
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).lane("target", STRING, target).show().quiz("当前条件成立吗？（是/否）", a.length() < b.length(), "判断 a 的长度 < b 的长度是否成立，决定是否进入这个分支。").step(COMPARE, "判断 a 的长度 < b 的长度是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(a.length() < b.length()));
+        if (a.length() < b.length()) { // 判断 a 的长度 < b 的长度是否成立，决定是否进入这个分支。
+            boolean result = fillRow(b, a, target); // 调用 fillRow，把本次返回值存到 result，供后面的步骤使用。
+            //> __view.begin("result").lane("a", STRING, a).lane("b", STRING, b).lane("target", STRING, target).scalar("result", result).show().step(UPDATE_VARIABLE, "调用 fillRow，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+            //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).lane("target", STRING, target).scalar("result", result).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+            return result; // 返回计算完成的 result。
+        }
+        boolean result = fillRow(a, b, target); // 调用 fillRow，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").lane("a", STRING, a).lane("b", STRING, b).lane("target", STRING, target).scalar("result", result).show().step(UPDATE_VARIABLE, "调用 fillRow，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).lane("target", STRING, target).scalar("result", result).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }
+
+    private boolean fillRow(String first, String second, String target) { // 调用 fillRow，这一层使用独立的参数 first, second, target。
+        //< t.enter("fillRow", "fillRow"); __view.begin("").lane("first", STRING, first).lane("second", STRING, second).lane("target", STRING, target).show().step(ENTER_FUNCTION, "处理 fillRow 对应的子问题。");
+        boolean[] dp = new boolean[second.length() + 1]; // 为 dp 分配 second 的长度+1 个位置，初值均为假。
+        //> __view.begin("dp").lane("first", STRING, first).lane("second", STRING, second).lane("target", STRING, target).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "为 dp 分配 second 的长度+1 个位置，初值均为假。");
+        dp[0] = true; // 把状态 dp[0] 的值设为真，作为后续转移的依据。
+        //> __view.begin("dp").lane("first", STRING, first).lane("second", STRING, second).lane("target", STRING, target).lane("dp", DP, dp, "0", 0).show().quiz("更新后 dp[0] 成立吗？（是/否）", dp[0], "把状态 dp[0] 的值设为真，作为后续转移的依据。").step(UPDATE_DP, "把状态 dp[0] 的值设为真，作为后续转移的依据。" + "  " + "dp[0] = " + TraceBuilder.print(dp[0]));
+        for (int i = 0; i < first.length() + 1; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, first 的长度+1)。
+        //> __view.begin("").lane("first", STRING, first, "i", i).lane("second", STRING, second).lane("target", STRING, target).lane("dp", DP, dp, "i", i).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, first 的长度+1)。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = 0; j < second.length() + 1; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, second 的长度+1)。
+            //> __view.begin("").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).lane("target", STRING, target).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, second 的长度+1)。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).lane("target", STRING, target).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", i == 0 && j == 0, "若 i 等于 0 且 j 等于 0，则跳过本轮剩余操作。").step(COMPARE, "若 i 等于 0 且 j 等于 0，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(i == 0 && j == 0));
+                if (i == 0 && j == 0) { // 若 i 等于 0 且 j 等于 0，则跳过本轮剩余操作。
+                    //< __view.begin("").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).lane("target", STRING, target).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).show().step(PRUNE, "i 等于 0 且 j 等于 0，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // i 等于 0 且 j 等于 0，从下一轮继续，不处理本轮余下的语句。
+                }
+                char ch = target.charAt(i + j - 1); // 读取 target[i+j-1]，把这个位置的值保存到 ch。
+                //> __view.begin("ch").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).lane("target", STRING, target, "i + j - 1", i + j - 1).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).scalar("ch", ch).show().step(UPDATE_VARIABLE, "读取 target[i+j-1]，把这个位置的值保存到 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+                boolean up = i > 0 && dp[j] && first.charAt(i - 1) == ch; // 判断 i > 0 且 dp[j] 为真且 first[i-1] 等于 ch，把真假结果存入 up。
+                //> __view.begin("up").lane("first", STRING, first, "i - 1", i - 1, "i", i, "j", j).lane("second", STRING, second).lane("target", STRING, target).lane("dp", DP, dp, "j", j).scalar("i", i).scalar("j", j).scalar("ch", ch).scalar("up", up).show().quiz("这一步 up 成立吗？（是/否）", up, "判断 i > 0 且 dp[j] 为真且 first[i-1] 等于 ch，把真假结果存入 up。").step(UPDATE_VARIABLE, "判断 i > 0 且 dp[j] 为真且 first[i-1] 等于 ch，把真假结果存入 up。" + "  " + "up = " + TraceBuilder.print(up));
+                boolean left = j > 0 && dp[j - 1] && second.charAt(j - 1) == ch; // 判断 j > 0 且 dp[j-1] 为真且 second[j-1] 等于 ch，把真假结果存入 left。
+                //> __view.begin("left").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second, "j - 1", j - 1).lane("target", STRING, target).lane("dp", DP, dp, "j - 1", j - 1).scalar("i", i).scalar("j", j).scalar("ch", ch).scalar("up", up).scalar("left", left).show().step(MOVE_POINTER, "判断 j > 0 且 dp[j-1] 为真且 second[j-1] 等于 ch，把真假结果存入 left。" + "  " + "left = " + TraceBuilder.print(left));
+                dp[j] = up || left; // 判断 up 为真或 left 为真，把真假结果存入 dp[j]。
+                //> __view.begin("dp").lane("first", STRING, first, "i", i, "j", j).lane("second", STRING, second).lane("target", STRING, target).lane("dp", DP, dp, "j", j).scalar("i", i).scalar("j", j).scalar("ch", ch).scalar("up", up).scalar("left", left).show().quiz("更新后 dp[j] 成立吗？（是/否）", dp[j], "判断 up 为真或 left 为真，把真假结果存入 dp[j]。").step(UPDATE_DP, "判断 up 为真或 left 为真，把真假结果存入 dp[j]。" + "  " + "dp[j] = " + TraceBuilder.print(dp[j]));
+            }
+        }
+        //< __view.begin("").lane("first", STRING, first).lane("second", STRING, second).lane("target", STRING, target).lane("dp", DP, dp).show().leave(dp[second.length()]).step(RETURN_FUNCTION, "从状态表中读取 dp[second 的长度]，这就是要求的子问题答案。" + "  " + "返回值 = " + TraceBuilder.print(dp[second.length()]));
+        return dp[second.length()]; // 从状态表中读取 dp[second 的长度]，这就是要求的子问题答案。
+    }

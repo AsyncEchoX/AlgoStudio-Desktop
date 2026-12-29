@@ -1,0 +1,72 @@
+name=有效的数独 · 逐组独立检查二十七个区域
+topics=数组与双指针,技巧
+scene=分别构造仅同行重复、仅同列重复和仅同宫重复的例子，查看对应的检查轮次。
+format=输入 9 个空格分隔的九字符行，每个位置写数字 1 至 9 或点号。若没有违反规则则输出 true。
+pre=九行、九列和九个小宫共二十七组。分别核对每组内已填数字是否重复，空位可以暂时保留。
+idea=按行、列、宫三种方式重复枚举盘面。每次只关注一组九个位置，建立新的布尔表检查是否有重复数字。
+proof=每一个约束区域都被独立检查一次。所有区域都不重复与数独盘面有效完全等价。
+vars=region 选定要核对的行、列或宫，k 映射到其中的 r 与 c，seen 每换一个区域就重新记录出现过的数。
+invariant=每一个约束区域都被独立检查一次。
+time=O(1)。固定检查二十七组九个位置。
+space=O(1)。每组重用九个数字的状态。
+boundary=固定 9 行 9 列。点号是尚未填入的格子，可以重复。检查规则与判断可解性是两个不同任务。
+mistakes=切换区域时一定要清空已见集合。宫内第 k 个单元需要分别加上 k 除以三的商和余数。
+pitch=我把盘面拆成二十七个独立区域，统一检查每组九格中是否存在重复的已填数字。换一组就清空标记，避免跨组误判。
+template=public boolean isValidSudoku(char[][] board) {\n    for (int region = 0; region < 27; ++region) {\n        boolean[] seen = new boolean[10];\n        for (int k = 0; k < 9; ++k) {\n            int r = region;\n            int c = k;\n            if (9 <= region && region < 18) {\n                r = k;\n                c = region - 9;\n            }\n            if (region >= 18) {\n                r = (region - 18) / 3 * 3 + k / 3;\n                c = (region - 18) % 3 * 3 + k % 3;\n            }\n            if (board[r][c] == '.') {\n                continue;\n            }\n            int value = (board[r][c] - '0');\n            if (seen[value]) {\n                return false;\n            }\n            seen[value] = true;\n        }\n    }\n    return true;\n}
+lc=36
+slug=valid-sudoku
+difficulty=2
+case=83..7.... 6..195... .98....6. 8...6...3 4..8.3..1 7...2...6 .6....28. ...419..5 ....8..79 => false
+case=53..7.... 6..195... .98....6. 8...6...3 4..8.3..1 7...2...6 .6....28. ...419..5 ....8..79 => true
+case=......... ......... ......... ......... ......... ......... ......... ......... ......... => true
+case=11....... ......... ......... ......... ......... ......... ......... ......... ......... => false
+case=1........ .1....... ......... ......... ......... ......... ......... ......... ......... => false
+case=1........ ......... ......... 1........ ......... ......... ......... ......... ......... => false
+run=char[][] board = in.chars(); in.check(board.length == 9, "必须输入九行。"); for (char[] row : board) {     in.check(row.length == 9, "每行必须包含九个位置。");     for (char ch : row) {         in.check("123456789.".indexOf(ch) >= 0, "输入只能包含数字一到九和点号。");     } } return s.isValidSudoku(board);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isValidSudoku(char[][] board) { // 逐组独立检查二十七个区域。按行、列、宫三种方式重复枚举盘面。每次只关注一组九个位置，建立新的布尔表检查是否有重复数字。
+        //< __view.begin("").grid("board", board).show().quiz("开始时 board 有多少行？", board.length, "先从输入确认 board 的范围，首个下标为 0。").step(START, "逐组独立检查二十七个区域。按行、列、宫三种方式重复枚举盘面。每次只关注一组九个位置，建立新的布尔表检查是否有重复数字。");
+        for (int region = 0; region < 27; ++region) { // region 从 0 开始逐一递增，取值范围是 [0, 27)。
+        //> __view.begin("").grid("board", board).scalar("region", region).show().step(READ, "region 从 0 开始逐一递增，取值范围是 [0, 27)。" + "  " + "region = " + TraceBuilder.print(region));
+            boolean[] seen = new boolean[10]; // 为 seen 分配 10 个位置，初值均为假。
+            //> __view.begin("seen").grid("board", board).scalar("region", region).lane("seen", ARRAY, seen).show().step(UPDATE_VARIABLE, "为 seen 分配 10 个位置，初值均为假。");
+            for (int k = 0; k < 9; ++k) { // k 从 0 开始逐一递增，取值范围是 [0, 9)。
+            //> __view.begin("").grid("board", board).scalar("region", region).lane("seen", ARRAY, seen).scalar("k", k).show().step(READ, "k 从 0 开始逐一递增，取值范围是 [0, 9)。" + "  " + "k = " + TraceBuilder.print(k));
+                int r = region; // 将 region 存入 r。
+                //> __view.begin("r").grid("board", board).scalar("region", region).lane("seen", ARRAY, seen).scalar("k", k).scalar("r", r).show().quiz("这一步 r 的值是多少？", r, "将 region 存入 r。").step(UPDATE_VARIABLE, "将 region 存入 r。" + "  " + "r = " + TraceBuilder.print(r));
+                int c = k; // 将 k 存入 c。
+                //> __view.begin("c").grid("board", board).scalar("region", region).lane("seen", ARRAY, seen).scalar("k", k).scalar("r", r).scalar("c", c).show().quiz("这一步 c 的值是多少？", c, "将 k 存入 c。").step(UPDATE_VARIABLE, "将 k 存入 c。" + "  " + "c = " + TraceBuilder.print(c));
+                //< __view.begin("").grid("board", board).scalar("region", region).lane("seen", ARRAY, seen).scalar("k", k).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", 9 <= region && region < 18, "若 9 ≤ region 且 region < 18，则令 r = k。").step(COMPARE, "若 9 ≤ region 且 region < 18，则令 r = k。" + "  " + "条件 = " + TraceBuilder.print(9 <= region && region < 18));
+                if (9 <= region && region < 18) { // 若 9 ≤ region 且 region < 18，则令 r = k。
+                    r = k; // 将 k 存入 r。
+                    //> __view.begin("r").grid("board", board).scalar("region", region).lane("seen", ARRAY, seen).scalar("k", k).scalar("r", r).scalar("c", c).show().quiz("这一步 r 的值是多少？", r, "将 k 存入 r。").step(UPDATE_VARIABLE, "将 k 存入 r。" + "  " + "r = " + TraceBuilder.print(r));
+                    c = region - 9; // 用 region-9 计算新的 c。
+                    //> __view.begin("c").grid("board", board).scalar("region", region).lane("seen", ARRAY, seen).scalar("k", k).scalar("r", r).scalar("c", c).show().quiz("这一步 c 的值是多少？", c, "用 region-9 计算新的 c。").step(UPDATE_VARIABLE, "用 region-9 计算新的 c。" + "  " + "c = " + TraceBuilder.print(c));
+                }
+                //< __view.begin("").grid("board", board).scalar("region", region).lane("seen", ARRAY, seen).scalar("k", k).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", region >= 18, "判断 region ≥ 18 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 region ≥ 18 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(region >= 18));
+                if (region >= 18) { // 判断 region ≥ 18 是否成立，决定是否进入这个分支。
+                    r = (region - 18) / 3 * 3 + k / 3; // 用 (region-18) 整除 3×3+k 整除 3 计算新的 r。
+                    //> __view.begin("r").grid("board", board).scalar("region", region).lane("seen", ARRAY, seen).scalar("k", k).scalar("r", r).scalar("c", c).show().quiz("这一步 r 的值是多少？", r, "用 (region-18) 整除 3×3+k 整除 3 计算新的 r。").step(UPDATE_VARIABLE, "用 (region-18) 整除 3×3+k 整除 3 计算新的 r。" + "  " + "r = " + TraceBuilder.print(r));
+                    c = (region - 18) % 3 * 3 + k % 3; // 用 (region-18) mod 3×3+k mod 3 计算新的 c。
+                    //> __view.begin("c").grid("board", board).scalar("region", region).lane("seen", ARRAY, seen).scalar("k", k).scalar("r", r).scalar("c", c).show().quiz("这一步 c 的值是多少？", c, "用 (region-18) mod 3×3+k mod 3 计算新的 c。").step(UPDATE_VARIABLE, "用 (region-18) mod 3×3+k mod 3 计算新的 c。" + "  " + "c = " + TraceBuilder.print(c));
+                }
+                //< __view.begin("").grid("board", board, r, c).scalar("region", region).lane("seen", ARRAY, seen).scalar("k", k).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", board[r][c] == '.', "若 board[r][c] 等于 “.”，则跳过本轮剩余操作。").step(COMPARE, "若 board[r][c] 等于 “.”，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(board[r][c] == '.'));
+                if (board[r][c] == '.') { // 若 board[r][c] 等于 “.”，则跳过本轮剩余操作。
+                    //< __view.begin("").grid("board", board).scalar("region", region).lane("seen", ARRAY, seen).scalar("k", k).scalar("r", r).scalar("c", c).show().step(PRUNE, "board[r][c] 等于 “.”，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // board[r][c] 等于 “.”，从下一轮继续，不处理本轮余下的语句。
+                }
+                int value = (board[r][c] - '0'); // 将 board[r][c] 的数值存入 value。
+                //> __view.begin("value").grid("board", board, r, c).scalar("region", region).lane("seen", ARRAY, seen).scalar("k", k).scalar("r", r).scalar("c", c).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "将 board[r][c] 的数值存入 value。").step(UPDATE_VARIABLE, "将 board[r][c] 的数值存入 value。" + "  " + "value = " + TraceBuilder.print(value));
+                //< __view.begin("").grid("board", board).scalar("region", region).lane("seen", ARRAY, seen, "value", value).scalar("k", k).scalar("r", r).scalar("c", c).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", seen[value], "若 seen[value] 为真，则返回假。").step(COMPARE, "若 seen[value] 为真，则返回假。" + "  " + "条件 = " + TraceBuilder.print(seen[value]));
+                if (seen[value]) { // 若 seen[value] 为真，则返回假。
+                    //< __view.begin("").grid("board", board).scalar("region", region).lane("seen", ARRAY, seen).scalar("k", k).scalar("r", r).scalar("c", c).scalar("value", value).show().step(RETURN_FUNCTION, "seen[value] 为真，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                    return false; // seen[value] 为真，直接返回假，不再执行后面的步骤。
+                }
+                seen[value] = true; // 将 seen[value] 设为真，标记该位置已被使用。
+                //> __view.begin("seen").grid("board", board).scalar("region", region).lane("seen", ARRAY, seen, "value", value).scalar("k", k).scalar("r", r).scalar("c", c).scalar("value", value).show().quiz("更新后 seen[value] 成立吗？（是/否）", seen[value], "将 seen[value] 设为真，标记该位置已被使用。").step(WRITE, "将 seen[value] 设为真，标记该位置已被使用。" + "  " + "seen[value] = " + TraceBuilder.print(seen[value]));
+            }
+        }
+        //< __view.begin("").grid("board", board).show().step(RETURN_FUNCTION, "本次调用的结果是真，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(true));
+        return true; // 本次调用的结果是真，将它交给调用方。
+    }

@@ -1,0 +1,96 @@
+name=验证IP地址 · 分隔符驱动的单次扫描
+topics=字符串
+scene=分别在地址末尾追加一个分隔符，观察最后一段在何时被判无效。
+format=输入一行地址，输出 IPv4、IPv6 或 Neither。允许测试空段、混合分隔符和非法字符。
+pre=试着边读 192.0.2.1 边给每段计位。点号结束一段，读到字符串末尾也要完成一次检查。
+idea=遇到点就按十进制处理，否则尝试十六进制。逐个字符更新当前段的位数与数值，段尾统一检查。
+proof=每次越过分隔符时，左侧所有段均已合法且计数准确。把文本末尾当作最后一个段尾，就能识别尾部空段。
+vars=ipv4 决定分隔符 sep 和进制。groups 数已处理的段，size 与 value 分别表示当前段的位数和数值。
+invariant=每次越过分隔符时，左侧所有段均已合法且计数准确。
+time=O(n)。访问每个字符一次。
+space=O(1)。只记本段状态。
+boundary=输入至多 64 个可打印 ASCII 字符。英文十六进制字母可大写或小写。不省略任何一段。
+mistakes=IPv4 只允许单个零。不能随着新数字读入而忘记本段开头曾经是零。
+pitch=我把每段的位数、取值和起始字符保留下来，到分隔符或串尾统一核验。这样既能发现前导零，也不会遗漏空尾段。
+template=public String validIPAddress(String ip) {\n    boolean ipv4 = ip.indexOf('.') >= 0;\n    char sep = ipv4 ? '.' : ':';\n    int groups = 0;\n    int size = 0;\n    int value = 0;\n    for (int i = 0; i < ip.length() + 1; ++i) {\n        if (i == ip.length() || ip.charAt(i) == sep) {\n            if (size == 0) {\n                return "Neither";\n            }\n            groups += 1;\n            size = 0;\n            value = 0;\n        } else {\n            char ch = ip.charAt(i);\n            if (ipv4) {\n                if (!(ch >= '0' && ch <= '9') || size >= 3 || size > 0 && value == 0) {\n                    return "Neither";\n                }\n                value = value * 10 + (ch - '0');\n                if (value > 255) {\n                    return "Neither";\n                }\n            } else {\n                if (size >= 4 || "0123456789abcdefABCDEF".indexOf(ch) < 0) {\n                    return "Neither";\n                }\n            }\n            size += 1;\n        }\n    }\n    if (ipv4 && groups == 4) {\n        return "IPv4";\n    }\n    if (!ipv4 && groups == 8) {\n        return "IPv6";\n    }\n    return "Neither";\n}
+lc=468
+slug=validate-ip-address
+difficulty=2
+case=172.16.254.1 => IPv4
+case=2001:0db8:85a3:0:0:8A2E:0370:7334 => IPv6
+case=1.0.01.2 => Neither
+case=256.1.1.1 => Neither
+case=1::3:4:5:6:7:8 => Neither
+case=1.1.1.1. => Neither
+case="" => Neither
+run=String ip = in.line(); in.check(0 <= ip.length() && ip.length() <= 64, "ip 长度应在 0 到 64 之间。"); for (char symbol : ip.toCharArray()) {     in.check(32 <= (int) symbol && (int) symbol <= 126, "请对照题目限定的字符范围输入。"); } return s.validIPAddress(ip);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String validIPAddress(String ip) { // 分隔符驱动的单次扫描。遇到点就按十进制处理，否则尝试十六进制。逐个字符更新当前段的位数与数值，段尾统一检查。
+        //< __view.begin("").lane("ip", STRING, ip).show().quiz("开始时 ip 的长度是多少？", ip.length(), "先从输入确认 ip 的范围，首个下标为 0。").step(START, "分隔符驱动的单次扫描。遇到点就按十进制处理，否则尝试十六进制。逐个字符更新当前段的位数与数值，段尾统一检查。");
+        boolean ipv4 = ip.indexOf('.') >= 0; // 确定 ipv4 的初值，供后续步骤使用。
+        //> __view.begin("ipv4").lane("ip", STRING, ip).scalar("ipv4", ipv4).show().quiz("这一步 ipv4 成立吗？（是/否）", ipv4, "确定 ipv4 的初值，供后续步骤使用。").step(UPDATE_VARIABLE, "确定 ipv4 的初值，供后续步骤使用。" + "  " + "ipv4 = " + TraceBuilder.print(ipv4));
+        char sep = ipv4 ? '.' : ':'; // 若 ipv4 为真，sep 取 “.”，否则取 “:”。
+        //> __view.begin("sep").lane("ip", STRING, ip).scalar("ipv4", ipv4).scalar("sep", sep).show().step(UPDATE_VARIABLE, "若 ipv4 为真，sep 取 “.”，否则取 “:”。" + "  " + "sep = " + TraceBuilder.print(sep));
+        int groups = 0; // 令 groups 取值 0。
+        //> __view.begin("groups").lane("ip", STRING, ip).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).show().step(UPDATE_VARIABLE, "令 groups 取值 0。" + "  " + "groups = " + TraceBuilder.print(groups));
+        int size = 0; // 令 size 取值 0。
+        //> __view.begin("size").lane("ip", STRING, ip).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).show().step(UPDATE_VARIABLE, "令 size 取值 0。" + "  " + "size = " + TraceBuilder.print(size));
+        int value = 0; // 令 value 取值 0。
+        //> __view.begin("value").lane("ip", STRING, ip).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).show().step(UPDATE_VARIABLE, "令 value 取值 0。" + "  " + "value = " + TraceBuilder.print(value));
+        for (int i = 0; i < ip.length() + 1; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, ip 的长度+1)。
+        //> __view.begin("").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, ip 的长度+1)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", i == ip.length() || ip.charAt(i) == sep, "统一在段尾结算，保留空段的错误。").step(COMPARE, "统一在段尾结算，保留空段的错误。" + "  " + "条件 = " + TraceBuilder.print(i == ip.length() || ip.charAt(i) == sep));
+            if (i == ip.length() || ip.charAt(i) == sep) { // 统一在段尾结算，保留空段的错误。
+                //< __view.begin("").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", size == 0, "若 size 等于 0，则返回 “Neither”。").step(COMPARE, "若 size 等于 0，则返回 “Neither”。" + "  " + "条件 = " + TraceBuilder.print(size == 0));
+                if (size == 0) { // 若 size 等于 0，则返回 “Neither”。
+                    //< __view.begin("").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).show().step(RETURN_FUNCTION, "size 等于 0，直接返回 “Neither”，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print("Neither"));
+                    return "Neither"; // size 等于 0，直接返回 “Neither”，不再执行后面的步骤。
+                }
+                groups += 1; // 将 groups 增加 1。
+                //> __view.begin("groups").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).show().quiz("这一步 groups 的值是多少？", groups, "将 groups 增加 1。").step(UPDATE_VARIABLE, "将 groups 增加 1。" + "  " + "groups = " + TraceBuilder.print(groups));
+                size = 0; // 令 size 取值 0。
+                //> __view.begin("size").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).show().step(UPDATE_VARIABLE, "令 size 取值 0。" + "  " + "size = " + TraceBuilder.print(size));
+                value = 0; // 令 value 取值 0。
+                //> __view.begin("value").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).show().step(UPDATE_VARIABLE, "令 value 取值 0。" + "  " + "value = " + TraceBuilder.print(value));
+            } else { // 条件不成立，处理另一种情况。
+                char ch = ip.charAt(i); // 读取 ip[i]，把这个位置的值保存到 ch。
+                //> __view.begin("ch").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).scalar("ch", ch).show().step(UPDATE_VARIABLE, "读取 ip[i]，把这个位置的值保存到 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+                //< __view.begin("").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", ipv4, "判断 ipv4 为真是否成立，决定是否进入这个分支。").step(COMPARE, "判断 ipv4 为真是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(ipv4));
+                if (ipv4) { // 判断 ipv4 为真是否成立，决定是否进入这个分支。
+                    //< __view.begin("").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", !(ch >= '0' && ch <= '9') || size >= 3 || size > 0 && value == 0, "条件成立时，返回 “Neither”。").step(COMPARE, "条件成立时，返回 “Neither”。" + "  " + "条件 = " + TraceBuilder.print(!(ch >= '0' && ch <= '9') || size >= 3 || size > 0 && value == 0));
+                    if (!(ch >= '0' && ch <= '9') || size >= 3 || size > 0 && value == 0) { // 条件成立时，返回 “Neither”。
+                        //< __view.begin("").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).scalar("ch", ch).show().step(RETURN_FUNCTION, "本次调用的结果是 “Neither”，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print("Neither"));
+                        return "Neither"; // 本次调用的结果是 “Neither”，将它交给调用方。
+                    }
+                    value = value * 10 + (ch - '0'); // 用 value×10+ch 的数值计算新的 value。
+                    //> __view.begin("value").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).scalar("ch", ch).show().quiz("这一步 value 的值是多少？", value, "用 value×10+ch 的数值计算新的 value。").step(UPDATE_VARIABLE, "用 value×10+ch 的数值计算新的 value。" + "  " + "value = " + TraceBuilder.print(value));
+                    //< __view.begin("").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", value > 255, "若 value > 255，则返回 “Neither”。").step(COMPARE, "若 value > 255，则返回 “Neither”。" + "  " + "条件 = " + TraceBuilder.print(value > 255));
+                    if (value > 255) { // 若 value > 255，则返回 “Neither”。
+                        //< __view.begin("").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).scalar("ch", ch).show().step(RETURN_FUNCTION, "value > 255，直接返回 “Neither”，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print("Neither"));
+                        return "Neither"; // value > 255，直接返回 “Neither”，不再执行后面的步骤。
+                    }
+                } else { // 条件不成立，处理另一种情况。
+                    //< __view.begin("").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", size >= 4 || "0123456789abcdefABCDEF".indexOf(ch) < 0, "若 size ≥ 4 或 “0123456789abcdefABCDEF” 中没有 ch，则返回 “Neither”。").step(COMPARE, "若 size ≥ 4 或 “0123456789abcdefABCDEF” 中没有 ch，则返回 “Neither”。" + "  " + "条件 = " + TraceBuilder.print(size >= 4 || "0123456789abcdefABCDEF".indexOf(ch) < 0));
+                    if (size >= 4 || "0123456789abcdefABCDEF".indexOf(ch) < 0) { // 若 size ≥ 4 或 “0123456789abcdefABCDEF” 中没有 ch，则返回 “Neither”。
+                        //< __view.begin("").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).scalar("ch", ch).show().step(RETURN_FUNCTION, "本次调用的结果是 “Neither”，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print("Neither"));
+                        return "Neither"; // 本次调用的结果是 “Neither”，将它交给调用方。
+                    }
+                }
+                size += 1; // 将 size 增加 1。
+                //> __view.begin("size").lane("ip", STRING, ip, "i", i).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).scalar("i", i).scalar("ch", ch).show().quiz("这一步 size 的值是多少？", size, "将 size 增加 1。").step(UPDATE_VARIABLE, "将 size 增加 1。" + "  " + "size = " + TraceBuilder.print(size));
+            }
+        }
+        //< __view.begin("").lane("ip", STRING, ip).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", ipv4 && groups == 4, "若 ipv4 为真且 groups 等于 4，则返回 “IPv4”。").step(COMPARE, "若 ipv4 为真且 groups 等于 4，则返回 “IPv4”。" + "  " + "条件 = " + TraceBuilder.print(ipv4 && groups == 4));
+        if (ipv4 && groups == 4) { // 若 ipv4 为真且 groups 等于 4，则返回 “IPv4”。
+            //< __view.begin("").lane("ip", STRING, ip).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).show().step(RETURN_FUNCTION, "ipv4 为真且 groups 等于 4，直接返回 “IPv4”，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print("IPv4"));
+            return "IPv4"; // ipv4 为真且 groups 等于 4，直接返回 “IPv4”，不再执行后面的步骤。
+        }
+        //< __view.begin("").lane("ip", STRING, ip).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", !ipv4 && groups == 8, "若 ipv4 为假且 groups 等于 8，则返回 “IPv6”。").step(COMPARE, "若 ipv4 为假且 groups 等于 8，则返回 “IPv6”。" + "  " + "条件 = " + TraceBuilder.print(!ipv4 && groups == 8));
+        if (!ipv4 && groups == 8) { // 若 ipv4 为假且 groups 等于 8，则返回 “IPv6”。
+            //< __view.begin("").lane("ip", STRING, ip).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).show().step(RETURN_FUNCTION, "ipv4 为假且 groups 等于 8，直接返回 “IPv6”，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print("IPv6"));
+            return "IPv6"; // ipv4 为假且 groups 等于 8，直接返回 “IPv6”，不再执行后面的步骤。
+        }
+        //< __view.begin("").lane("ip", STRING, ip).scalar("ipv4", ipv4).scalar("sep", sep).scalar("groups", groups).scalar("size", size).scalar("value", value).show().step(RETURN_FUNCTION, "本次调用的结果是 “Neither”，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print("Neither"));
+        return "Neither"; // 本次调用的结果是 “Neither”，将它交给调用方。
+    }

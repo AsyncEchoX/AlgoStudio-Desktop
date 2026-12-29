@@ -1,0 +1,94 @@
+name=阿拉伯数字转中文数字 · 按数位扫描延迟补零
+topics=数学
+scene=让多个零连续出现并延伸到数字末尾，跟踪待补的零何时写出、何时取消。
+format=输入一行十进制整数。输出中文小写数字，使用二，负数前加负，最高位是一十时省去开头的一。
+pre=读到连续的零时先记录有空缺。遇到后续非零数字才补读一个零，末尾的零自然可以省掉。
+idea=从左到右查看原数字的十进制文本，根据剩余位数决定节内单位。把补零请求延迟到下一个非零位，遇到节边界时统一决定是否写万或亿。
+proof=已完成的节不会再次修改。节内末尾的零在写节单位时消去，一整个空节才向下一节保留补零请求。
+vars=pos 表示数位，digitValue 是该位数字，small 和 large 提供位与节的单位，zero 延迟写出中间零。
+invariant=已完成的节不会再次修改。
+time=O(d)。单次读过全部数位。
+space=O(d)。十进制文本和构造结果。
+boundary=输入绝对值不超过 999999999999。仅处理整数，采用零、一、二等日常数字，分节单位最大到亿，不使用大写金额字形。
+mistakes=没有出现过非零数位的节不能加万或亿。零标记应在有效数字输出后清空，避免出现连续两个零。
+pitch=我把零延迟到下一位有效数字出现时才输出。连续缺位只记一次，结尾没有后续数字就不会多读一个零。
+template=public String toChinese(long num) {\n    if (num == 0) {\n        return "零";\n    }\n    String text = String.valueOf(Math.abs(num));\n    String[] symbols = new String[]{"零", "一", "二", "三", "四", "五", "六", "七", "八", "九"};\n    String[] small = new String[]{"", "十", "百", "千"};\n    String[] large = new String[]{"", "万", "亿"};\n    String ans = "";\n    boolean active = false;\n    boolean zero = false;\n    for (int i = 0; i < text.length(); ++i) {\n        int pos = text.length() - i - 1;\n        int digitValue = (text.charAt(i) - '0');\n        if (digitValue == 0) {\n            zero = true;\n        } else {\n            if (zero) {\n                ans += "零";\n            }\n            if (!(i == 0 && digitValue == 1 && pos % 4 == 1)) {\n                ans += symbols[digitValue];\n            }\n            ans += small[pos % 4];\n            active = true;\n            zero = false;\n        }\n        if (pos % 4 == 0 && active) {\n            ans += large[pos / 4];\n            active = false;\n            zero = false;\n        }\n    }\n    return num < 0 ? "负" + ans : ans;\n}
+lc=273
+slug=integer-to-english-words
+difficulty=2
+case=100010001 => 一亿零一万零一
+case=0 => 零
+case=10 => 十
+case=12 => 十二
+case=110 => 一百一十
+case=10010 => 一万零一十
+case=100000001 => 一亿零一
+case=1000000000 => 十亿
+case=-120030 => 负十二万零三十
+case=300400500600 => 三千零四亿零五十万零六百
+case=10001000 => 一千万一千
+case=100000 => 十万
+run=long num = Long.parseLong(in.line()); in.check(-999999999999L <= num && num <= 999999999999L, "num 取值为 -999999999999 至 999999999999。"); return s.toChinese(num);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String toChinese(long num) { // 按数位扫描延迟补零。从左到右查看原数字的十进制文本，根据剩余位数决定节内单位。把补零请求延迟到下一个非零位，遇到节边界时统一决定是否写万或亿。
+        //< __view.begin("").scalar("num", num).show().quiz("输入参数 num 的初值是多少？", num, "从题目的输入中读取 num，后面会用它判断边界。").step(START, "按数位扫描延迟补零。从左到右查看原数字的十进制文本，根据剩余位数决定节内单位。把补零请求延迟到下一个非零位，遇到节边界时统一决定是否写万或亿。"); __view.begin("").scalar("num", num).show().quiz("当前条件成立吗？（是/否）", num == 0, "若 num 等于 0，则返回 “零”。").step(COMPARE, "若 num 等于 0，则返回 “零”。" + "  " + "条件 = " + TraceBuilder.print(num == 0));
+        if (num == 0) { // 若 num 等于 0，则返回 “零”。
+            //< __view.begin("").scalar("num", num).show().step(RETURN_FUNCTION, "num 等于 0，直接返回 “零”，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print("零"));
+            return "零"; // num 等于 0，直接返回 “零”，不再执行后面的步骤。
+        }
+        String text = String.valueOf(Math.abs(num)); // 将 num 的绝对值的文本形式存入 text。
+        //> __view.begin("text").scalar("num", num).lane("text", STRING, text).show().step(UPDATE_VARIABLE, "将 num 的绝对值的文本形式存入 text。" + "  " + "text = " + TraceBuilder.print(text));
+        String[] symbols = new String[]{"零", "一", "二", "三", "四", "五", "六", "七", "八", "九"}; // 准备 symbols，保存后续步骤需要的中间状态。
+        //> __view.begin("symbols").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).show().step(UPDATE_VARIABLE, "准备 symbols，保存后续步骤需要的中间状态。");
+        String[] small = new String[]{"", "十", "百", "千"}; // 用 [空字符串, “十”, “百”, “千”] 作为 small 的初始内容。
+        //> __view.begin("small").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).show().step(UPDATE_VARIABLE, "用 [空字符串, “十”, “百”, “千”] 作为 small 的初始内容。");
+        String[] large = new String[]{"", "万", "亿"}; // 用 [空字符串, “万”, “亿”] 作为 large 的初始内容。
+        //> __view.begin("large").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).show().step(UPDATE_VARIABLE, "用 [空字符串, “万”, “亿”] 作为 large 的初始内容。");
+        String ans = ""; // 令 ans 取值空字符串。
+        //> __view.begin("ans").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "令 ans 取值空字符串。" + "  " + "ans = " + TraceBuilder.print(ans));
+        boolean active = false; // 令 active 取值假。
+        //> __view.begin("active").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).show().step(UPDATE_VARIABLE, "令 active 取值假。" + "  " + "active = " + TraceBuilder.print(active));
+        boolean zero = false; // 令 zero 取值假。
+        //> __view.begin("zero").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).show().step(UPDATE_VARIABLE, "令 zero 取值假。" + "  " + "zero = " + TraceBuilder.print(zero));
+        for (int i = 0; i < text.length(); ++i) { // 让 i 从 0 开始，按顺序访问 text 的每个位置。
+        //> __view.begin("").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 text 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            int pos = text.length() - i - 1; // 用 text 的长度-i-1 计算新的 pos。
+            //> __view.begin("pos").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).scalar("pos", pos).show().step(MOVE_POINTER, "用 text 的长度-i-1 计算新的 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+            int digitValue = (text.charAt(i) - '0'); // 将 text[i] 的数值存入 digitValue。
+            //> __view.begin("digitValue").scalar("num", num).lane("text", STRING, text, "i", i).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).scalar("pos", pos).scalar("digitValue", digitValue).show().quiz("这一步 digitValue 的值是多少？", digitValue, "将 text[i] 的数值存入 digitValue。").step(UPDATE_VARIABLE, "将 text[i] 的数值存入 digitValue。" + "  " + "digitValue = " + TraceBuilder.print(digitValue));
+            //< __view.begin("").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).scalar("pos", pos).scalar("digitValue", digitValue).show().quiz("当前条件成立吗？（是/否）", digitValue == 0, "若 digitValue 等于 0，则把 zero 标记为真。").step(COMPARE, "若 digitValue 等于 0，则把 zero 标记为真。" + "  " + "条件 = " + TraceBuilder.print(digitValue == 0));
+            if (digitValue == 0) { // 若 digitValue 等于 0，则把 zero 标记为真。
+                zero = true; // 令 zero 取值真。
+                //> __view.begin("zero").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).scalar("pos", pos).scalar("digitValue", digitValue).show().step(UPDATE_VARIABLE, "令 zero 取值真。" + "  " + "zero = " + TraceBuilder.print(zero));
+            } else { // 条件不成立，处理另一种情况。
+                //< __view.begin("").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).scalar("pos", pos).scalar("digitValue", digitValue).show().quiz("当前条件成立吗？（是/否）", zero, "若 zero 为真，则把 “零” 加到 ans。").step(COMPARE, "若 zero 为真，则把 “零” 加到 ans。" + "  " + "条件 = " + TraceBuilder.print(zero));
+                if (zero) { // 若 zero 为真，则把 “零” 加到 ans。
+                    ans += "零"; // 把本轮的 “零” 累加到 ans，保留之前的贡献。
+                    //> __view.begin("ans").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).scalar("pos", pos).scalar("digitValue", digitValue).show().step(UPDATE_VARIABLE, "把本轮的 “零” 累加到 ans，保留之前的贡献。" + "  " + "ans = " + TraceBuilder.print(ans));
+                }
+                //< __view.begin("").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).scalar("pos", pos).scalar("digitValue", digitValue).show().quiz("当前条件成立吗？（是/否）", !(i == 0 && digitValue == 1 && pos % 4 == 1), "条件成立时，把 symbols[digitValue] 加到 ans。").step(COMPARE, "条件成立时，把 symbols[digitValue] 加到 ans。" + "  " + "条件 = " + TraceBuilder.print(!(i == 0 && digitValue == 1 && pos % 4 == 1)));
+                if (!(i == 0 && digitValue == 1 && pos % 4 == 1)) { // 条件成立时，把 symbols[digitValue] 加到 ans。
+                    ans += symbols[digitValue]; // 把本轮的 symbols[digitValue] 累加到 ans，保留之前的贡献。
+                    //> __view.begin("ans").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols, "digitValue", digitValue).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).scalar("pos", pos).scalar("digitValue", digitValue).show().step(UPDATE_VARIABLE, "把本轮的 symbols[digitValue] 累加到 ans，保留之前的贡献。" + "  " + "ans = " + TraceBuilder.print(ans));
+                }
+                ans += small[pos % 4]; // 把本轮的 small[pos mod 4] 累加到 ans，保留之前的贡献。
+                //> __view.begin("ans").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).scalar("pos", pos).scalar("digitValue", digitValue).show().step(UPDATE_VARIABLE, "把本轮的 small[pos mod 4] 累加到 ans，保留之前的贡献。" + "  " + "ans = " + TraceBuilder.print(ans));
+                active = true; // 令 active 取值真。
+                //> __view.begin("active").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).scalar("pos", pos).scalar("digitValue", digitValue).show().step(UPDATE_VARIABLE, "令 active 取值真。" + "  " + "active = " + TraceBuilder.print(active));
+                zero = false; // 令 zero 取值假。
+                //> __view.begin("zero").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).scalar("pos", pos).scalar("digitValue", digitValue).show().step(UPDATE_VARIABLE, "令 zero 取值假。" + "  " + "zero = " + TraceBuilder.print(zero));
+            }
+            //< __view.begin("").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).scalar("pos", pos).scalar("digitValue", digitValue).show().quiz("当前条件成立吗？（是/否）", pos % 4 == 0 && active, "若 pos mod 4 等于 0 且 active 为真，则把 large[pos 整除 4] 加到 ans。").step(COMPARE, "若 pos mod 4 等于 0 且 active 为真，则把 large[pos 整除 4] 加到 ans。" + "  " + "条件 = " + TraceBuilder.print(pos % 4 == 0 && active));
+            if (pos % 4 == 0 && active) { // 若 pos mod 4 等于 0 且 active 为真，则把 large[pos 整除 4] 加到 ans。
+                ans += large[pos / 4]; // 整节确有有效数字才写节单位。
+                //> __view.begin("ans").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).scalar("pos", pos).scalar("digitValue", digitValue).show().step(UPDATE_VARIABLE, "整节确有有效数字才写节单位。" + "  " + "ans = " + TraceBuilder.print(ans));
+                active = false; // 令 active 取值假。
+                //> __view.begin("active").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).scalar("pos", pos).scalar("digitValue", digitValue).show().step(UPDATE_VARIABLE, "令 active 取值假。" + "  " + "active = " + TraceBuilder.print(active));
+                zero = false; // 令 zero 取值假。
+                //> __view.begin("zero").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).scalar("i", i).scalar("pos", pos).scalar("digitValue", digitValue).show().step(UPDATE_VARIABLE, "令 zero 取值假。" + "  " + "zero = " + TraceBuilder.print(zero));
+            }
+        }
+        //< __view.begin("").scalar("num", num).lane("text", STRING, text).lane("symbols", ARRAY, symbols).lane("small", ARRAY, small).lane("large", ARRAY, large).lane("ans", RESULT, ans).scalar("active", active).scalar("zero", zero).show().step(RETURN_FUNCTION, "若 num < 0 就返回 “负”+ans，否则返回 ans。" + "  " + "返回值 = " + TraceBuilder.print(num < 0 ? "负" + ans : ans));
+        return num < 0 ? "负" + ans : ans; // 若 num < 0 就返回 “负”+ans，否则返回 ans。
+    }

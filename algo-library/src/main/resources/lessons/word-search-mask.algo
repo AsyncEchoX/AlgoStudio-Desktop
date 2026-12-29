@@ -1,0 +1,110 @@
+name=单词搜索 · 位掩码记录已访问格
+topics=递归与回溯,图论
+scene=找一条必须回到旧格才能拼完的路径，观察哪一位阻止了这次移动。
+format=第一行是字符网格，每行之间用空格隔开，例如 ABCE SFCS ADEE，空网格写 []。第二行给目标串。网格最多 5 × 5，目标最多 7 个英文字母。输出能否沿上下左右相邻且不重复的格子拼出目标。
+pre=让每个格子对应一位。三列网格中的第 1 行第 2 列从零编号，对应第 5 位，沿路径按位记录访问情况。
+idea=把格子压成一位，路径上的格子在掩码中置一。向下一层传递新掩码，不修改字符表。
+proof=每次递归只会加入一个此前没走过且字符匹配的格子。四个方向覆盖所有合法的下一步。
+vars=freq 与 need 先核对字母数量，pos 是待匹配位置，mask 标记本条路径已用过的格子，bit 指向当前格。
+invariant=每次递归只会加入一个此前没走过且字符匹配的格子。
+time=O(mn·3ᴸ)。每步不能立刻折返。
+space=O(L)。递归深度等于匹配长度，网格最多 25 格。
+boundary=第一行输入至多 5 行、5 列的网格，每行字母连写，各行等长，以空格隔开。第二行输入长度至多 7 的单词。网格和单词只含英文字母，区分大小写。空网格写 []，只能拼出空串。空串写 ""，始终返回 true。
+mistakes=位号由行乘列数再加列得到，不能用行数当作跨度。
+pitch=我用一个二进制位表示一个格子，子分支接收自己的访问标记。返回上一层时原标记自然保留，字符表也始终可读。
+template=public boolean exist(char[][] board, String word) {\n    if (word.length() == 0) {\n        return true;\n    }\n    Map<Character, Integer> freq = new LinkedHashMap<>();\n    for (char[] cells : board) {\n        for (char symbol : cells) {\n            freq.put(symbol, freq.getOrDefault(symbol, 0) + 1);\n        }\n    }\n    for (char need : word.toCharArray()) {\n        if (freq.getOrDefault(need, 0) == 0) {\n            return false;\n        }\n        freq.put(need, freq.get(need) - 1);\n    }\n    for (int row = 0; row < board.length; ++row) {\n        for (int col = 0; col < board[row].length; ++col) {\n            boolean found = visit(board, word, row, col, 0, 0);\n            if (found) {\n                return true;\n            }\n        }\n    }\n    return false;\n}\n\nprivate boolean visit(char[][] board, String word, int r, int c, int pos, int mask) {\n    if (r < 0 || r >= board.length || c < 0 || c >= board[0].length) {\n        return false;\n    }\n    int bit = 1 << r * board[0].length + c;\n    if ((mask & bit) != 0 || board[r][c] != word.charAt(pos)) {\n        return false;\n    }\n    if (pos + 1 == word.length()) {\n        return true;\n    }\n    mask |= bit;\n    int[] dr = new int[]{1, -1, 0, 0};\n    int[] dc = new int[]{0, 0, 1, -1};\n    for (int k = 0; k < 4; ++k) {\n        boolean found = visit(board, word, r + dr[k], c + dc[k], pos + 1, mask);\n        if (found) {\n            return true;\n        }\n    }\n    return false;\n}
+lc=79
+slug=word-search
+difficulty=2
+case=ABCE SFCS ADEE|ABCCED => true
+case=ABCE SFCS ADEE|ABCB => false
+case=ABCE SFCS ADEE|ABFDES => false
+case=AAAAA AAAAA AAAAA AAAAA AAAAA|AAAAAAB => false
+case=AB CE|ABA => false
+case=A|A => true
+case=[]|A => false
+case=A|"" => true
+case=ABCE SFCS ADEE|SEE => true
+run=char[][] board = in.chars(); String word = in.line(); for (char[] line : board) {     for (char letter : line) {         in.check(65 <= (int) letter && (int) letter <= 90 || 97 <= (int) letter && (int) letter <= 122, "格子中应为英文字母。");     } } in.check(board.length <= 5 && (board.length == 0 || board[0].length <= 5), "网格最多 5 行 5 列。"); in.check(0 <= word.length() && word.length() <= 7, "word 长度应在 0 到 7 之间。"); for (char symbol : word.toCharArray()) {     in.check(32 <= (int) symbol && (int) symbol <= 126, "请对照题目限定的字符范围输入。"); } return s.exist(board, word);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean exist(char[][] board, String word) { // 位掩码记录已访问格。把格子压成一位，路径上的格子在掩码中置一。向下一层传递新掩码，不修改字符表。
+        //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("word", STRING, word).show().quiz("开始时 board 有多少行？", board.length, "先从输入确认 board 的范围，首个下标为 0。").step(START, "位掩码记录已访问格。把格子压成一位，路径上的格子在掩码中置一。向下一层传递新掩码，不修改字符表。"); } if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("word", STRING, word).show().quiz("当前条件成立吗？（是/否）", word.length() == 0, "若 word 为空，则返回真。").step(COMPARE, "若 word 为空，则返回真。" + "  " + "条件 = " + TraceBuilder.print(word.length() == 0)); }
+        if (word.length() == 0) { // 若 word 为空，则返回真。
+            //< __view.begin("").grid("board", board).lane("word", STRING, word).show().step(RETURN_FUNCTION, "word 为空，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true) + __view.branchNote());
+            return true; // word 为空，直接返回真，不再执行后面的步骤。
+        }
+        Map<Character, Integer> freq = new LinkedHashMap<>(); // 建立空表 freq，按键查询和更新对应的统计值。
+        //> if (__view.branchEvent()) { __view.begin("freq").grid("board", board).lane("word", STRING, word).lane("freq", HASH, freq).show().step(UPDATE_VARIABLE, "建立空表 freq，按键查询和更新对应的统计值。"); }
+        for (char[] cells : board) { // 依次读取 board 中的元素，当前元素记为 cells。
+        //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("word", STRING, word).lane("freq", HASH, freq).lane("cells", ARRAY, cells).show().step(READ, "依次读取 board 中的元素，当前元素记为 cells。"); }
+            for (char symbol : cells) { // 依次读取 cells 中的元素，当前元素记为 symbol。
+            //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("word", STRING, word).lane("freq", HASH, freq).lane("cells", ARRAY, cells).scalar("symbol", symbol).show().step(READ, "依次读取 cells 中的元素，当前元素记为 symbol。" + "  " + "symbol = " + TraceBuilder.print(symbol)); }
+                freq.put(symbol, freq.getOrDefault(symbol, 0) + 1); // 计算 freq 中 symbol 的值（没有则取 0）+1，将结果写回 freq[symbol]。
+                //> if (__view.branchEvent()) { __view.begin("freq").grid("board", board).lane("word", STRING, word).lane("freq", HASH, freq).lane("cells", ARRAY, cells).scalar("symbol", symbol).show().quiz("这一步 freq[symbol] 会变成多少？", freq.get(symbol), "计算 freq 中 symbol 的值（没有则取 0）+1，将结果写回 freq[symbol]。").step(WRITE, "计算 freq 中 symbol 的值（没有则取 0）+1，将结果写回 freq[symbol]。" + "  " + "freq[symbol] = " + TraceBuilder.print(freq.get(symbol))); }
+            }
+        }
+        for (char need : word.toCharArray()) { // 依次读取 word 中的元素，当前元素记为 need。
+        //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("word", STRING, word).lane("freq", HASH, freq).scalar("need", need).show().step(READ, "依次读取 word 中的元素，当前元素记为 need。" + "  " + "need = " + TraceBuilder.print(need)); }
+            //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("word", STRING, word).lane("freq", HASH, freq).scalar("need", need).show().quiz("当前条件成立吗？（是/否）", freq.getOrDefault(need, 0) == 0, "可用字符不足，不必枚举路径。").step(COMPARE, "可用字符不足，不必枚举路径。" + "  " + "条件 = " + TraceBuilder.print(freq.getOrDefault(need, 0) == 0)); }
+            if (freq.getOrDefault(need, 0) == 0) { // 可用字符不足，不必枚举路径。
+                //< __view.begin("").grid("board", board).lane("word", STRING, word).lane("freq", HASH, freq).scalar("need", need).show().step(RETURN_FUNCTION, "freq 中 need 的值（没有则取 0） 等于 0，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote());
+                return false; // freq 中 need 的值（没有则取 0） 等于 0，直接返回假，不再执行后面的步骤。
+            }
+            freq.put(need, freq.get(need) - 1); // 把 freq[need] 的计数减 1。
+            //> if (__view.branchEvent()) { __view.begin("freq").grid("board", board).lane("word", STRING, word).lane("freq", HASH, freq).scalar("need", need).show().quiz("这一步 freq[need] 会变成多少？", freq.get(need), "把 freq[need] 的计数减 1。").step(WRITE, "把 freq[need] 的计数减 1。" + "  " + "freq[need] = " + TraceBuilder.print(freq.get(need))); }
+        }
+        for (int row = 0; row < board.length; ++row) { // 让 row 从 0 开始，按顺序访问 board 的每个位置。
+        //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("word", STRING, word).lane("freq", HASH, freq).scalar("row", row).show().step(READ, "让 row 从 0 开始，按顺序访问 board 的每个位置。" + "  " + "row = " + TraceBuilder.print(row)); }
+            for (int col = 0; col < board[row].length; ++col) { // 让 col 从 0 开始，按顺序访问 board[row] 的每个位置。
+            //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("word", STRING, word).lane("freq", HASH, freq).scalar("row", row).scalar("col", col).show().step(READ, "让 col 从 0 开始，按顺序访问 board[row] 的每个位置。" + "  " + "col = " + TraceBuilder.print(col)); }
+                boolean found = visit(board, word, row, col, 0, 0); // 每个格子都能作为路径起点。
+                //> if (__view.branchEvent()) { __view.begin("found").grid("board", board).lane("word", STRING, word).lane("freq", HASH, freq).scalar("row", row).scalar("col", col).scalar("found", found).show().step(UPDATE_VARIABLE, "每个格子都能作为路径起点。" + "  " + "found = " + TraceBuilder.print(found)); }
+                //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("word", STRING, word).lane("freq", HASH, freq).scalar("row", row).scalar("col", col).scalar("found", found).show().quiz("当前条件成立吗？（是/否）", found, "若 found 为真，则返回真。").step(COMPARE, "若 found 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(found)); }
+                if (found) { // 若 found 为真，则返回真。
+                    //< __view.begin("").grid("board", board).lane("word", STRING, word).lane("freq", HASH, freq).scalar("row", row).scalar("col", col).scalar("found", found).show().step(RETURN_FUNCTION, "found 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true) + __view.branchNote());
+                    return true; // found 为真，直接返回真，不再执行后面的步骤。
+                }
+            }
+        }
+        //< __view.begin("").grid("board", board).lane("word", STRING, word).lane("freq", HASH, freq).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote());
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }
+
+    private boolean visit(char[][] board, String word, int r, int c, int pos, int mask) { // 调用 visit，这一层使用独立的参数 board, word, r, c, pos, mask。
+        //< if (__view.branchStart()) { t.tree().enter("visit", String.valueOf(r) + ", " + String.valueOf(c) + ", " + String.valueOf(pos)); __view.begin("").grid("board", board).lane("word", STRING, word, "r", r, "pos", pos).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).show().step(ENTER_FUNCTION, "处理 visit 对应的子问题。"); } if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("word", STRING, word, "r", r, "pos", pos).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).show().quiz("当前条件成立吗？（是/否）", r < 0 || r >= board.length || c < 0 || c >= board[0].length, "若 r < 0 或 r ≥ board 的长度或 c < 0 或 c ≥ board[0] 的长度，则返回假。").step(COMPARE, "若 r < 0 或 r ≥ board 的长度或 c < 0 或 c ≥ board[0] 的长度，则返回假。" + "  " + "条件 = " + TraceBuilder.print(r < 0 || r >= board.length || c < 0 || c >= board[0].length)); }
+        if (r < 0 || r >= board.length || c < 0 || c >= board[0].length) { // 若 r < 0 或 r ≥ board 的长度或 c < 0 或 c ≥ board[0] 的长度，则返回假。
+            //< if (__view.branchEnd()) { __view.begin("").grid("board", board).lane("word", STRING, word, "r", r, "pos", pos).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).show().leave(false).step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote()); }
+            return false; // 本次调用的结果是假，将它交给调用方。
+        }
+        int bit = 1 << r * board[0].length + c; // 每个位置绑定唯一一位。
+        //> if (__view.branchEvent()) { __view.begin("bit").grid("board", board).lane("word", STRING, word, "r", r, "pos", pos).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).scalar("bit", bit).show().quiz("这一步 bit 的值是多少？", bit, "每个位置绑定唯一一位。").step(UPDATE_VARIABLE, "每个位置绑定唯一一位。" + "  " + "bit = " + TraceBuilder.print(bit)); }
+        //< if (__view.branchEvent()) { __view.begin("").grid("board", board, r, c).lane("word", STRING, word, "pos", pos, "r", r).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).scalar("bit", bit).show().quiz("当前条件成立吗？（是/否）", (mask & bit) != 0 || board[r][c] != word.charAt(pos), "不走重复格，也不接受错字。").step(COMPARE, "不走重复格，也不接受错字。" + "  " + "条件 = " + TraceBuilder.print((mask & bit) != 0 || board[r][c] != word.charAt(pos))); }
+        if ((mask & bit) != 0 || board[r][c] != word.charAt(pos)) { // 不走重复格，也不接受错字。
+            //< if (__view.branchEnd()) { __view.begin("").grid("board", board).lane("word", STRING, word, "r", r, "pos", pos).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).scalar("bit", bit).show().leave(false).step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote()); }
+            return false; // 本次调用的结果是假，将它交给调用方。
+        }
+        //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("word", STRING, word, "r", r, "pos", pos).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).scalar("bit", bit).show().quiz("当前条件成立吗？（是/否）", pos + 1 == word.length(), "若 pos+1 等于 word 的长度，则返回真。").step(COMPARE, "若 pos+1 等于 word 的长度，则返回真。" + "  " + "条件 = " + TraceBuilder.print(pos + 1 == word.length())); }
+        if (pos + 1 == word.length()) { // 若 pos+1 等于 word 的长度，则返回真。
+            //< if (__view.branchEnd()) { __view.begin("").grid("board", board).lane("word", STRING, word, "r", r, "pos", pos).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).scalar("bit", bit).show().leave(true).step(RETURN_FUNCTION, "pos+1 等于 word 的长度，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true) + __view.branchNote()); }
+            return true; // pos+1 等于 word 的长度，直接返回真，不再执行后面的步骤。
+        }
+        mask |= bit; // 用按位或把 bit 的置位合并进 mask。
+        //> if (__view.branchEvent()) { __view.begin("mask").grid("board", board).lane("word", STRING, word, "r", r, "pos", pos).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).scalar("bit", bit).show().quiz("这一步 mask 的值是多少？", mask, "用按位或把 bit 的置位合并进 mask。").step(UPDATE_VARIABLE, "用按位或把 bit 的置位合并进 mask。" + "  " + "mask = " + TraceBuilder.print(mask)); }
+        int[] dr = new int[]{1, -1, 0, 0}; // 用 [1, -1, 0, 0] 作为 dr 的初始内容。
+        //> if (__view.branchEvent()) { __view.begin("dr").grid("board", board).lane("word", STRING, word, "r", r, "pos", pos).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).scalar("bit", bit).lane("dr", ARRAY, dr).show().step(UPDATE_VARIABLE, "用 [1, -1, 0, 0] 作为 dr 的初始内容。"); }
+        int[] dc = new int[]{0, 0, 1, -1}; // 用 [0, 0, 1, -1] 作为 dc 的初始内容。
+        //> if (__view.branchEvent()) { __view.begin("dc").grid("board", board).lane("word", STRING, word, "r", r, "pos", pos).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).scalar("bit", bit).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).show().step(UPDATE_VARIABLE, "用 [0, 0, 1, -1] 作为 dc 的初始内容。"); }
+        for (int k = 0; k < 4; ++k) { // k 从 0 开始逐一递增，取值范围是 [0, 4)。
+        //> if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("word", STRING, word, "r", r, "pos", pos, "k", k).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).scalar("bit", bit).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).scalar("k", k).show().step(READ, "k 从 0 开始逐一递增，取值范围是 [0, 4)。" + "  " + "k = " + TraceBuilder.print(k)); }
+            boolean found = visit(board, word, r + dr[k], c + dc[k], pos + 1, mask); // 调用 visit 处理子问题，返回后将结果保存到 found。
+            //> if (__view.branchEvent()) { __view.begin("found").grid("board", board).lane("word", STRING, word, "r", r, "pos", pos, "k", k).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).scalar("bit", bit).lane("dr", ARRAY, dr, "k", k).lane("dc", ARRAY, dc, "k", k).scalar("k", k).scalar("found", found).show().step(UPDATE_VARIABLE, "调用 visit 处理子问题，返回后将结果保存到 found。" + "  " + "found = " + TraceBuilder.print(found)); }
+            //< if (__view.branchEvent()) { __view.begin("").grid("board", board).lane("word", STRING, word, "r", r, "pos", pos, "k", k).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).scalar("bit", bit).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).scalar("k", k).scalar("found", found).show().quiz("当前条件成立吗？（是/否）", found, "若 found 为真，则返回真。").step(COMPARE, "若 found 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(found)); }
+            if (found) { // 若 found 为真，则返回真。
+                //< if (__view.branchEnd()) { __view.begin("").grid("board", board).lane("word", STRING, word, "r", r, "pos", pos, "k", k).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).scalar("bit", bit).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).scalar("k", k).scalar("found", found).show().leave(true).step(RETURN_FUNCTION, "found 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true) + __view.branchNote()); }
+                return true; // found 为真，直接返回真，不再执行后面的步骤。
+            }
+        }
+        //< if (__view.branchEnd()) { __view.begin("").grid("board", board).lane("word", STRING, word, "r", r, "pos", pos).scalar("r", r).scalar("c", c).scalar("pos", pos).scalar("mask", mask).scalar("bit", bit).lane("dr", ARRAY, dr).lane("dc", ARRAY, dc).show().leave(false).step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote()); }
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

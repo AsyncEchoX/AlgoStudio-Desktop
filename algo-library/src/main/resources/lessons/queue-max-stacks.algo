@@ -1,0 +1,106 @@
+name=队列的最大值 · 两个附带最大值的栈
+topics=栈队列与堆
+scene=让输入栈和输出栈都保留一些数字，比较两个栈顶附带的最大值，再检查一次倒栈。
+format=在一行中依次输入 push_back 数值、pop_front、max_value。用空格隔开，只输出取出和查询操作的返回值。
+pre=每个栈顶都能额外记录当前整栈的最大值。把一个栈倒入另一个栈能反转先后顺序，两栈最大值合起来就是队列最大值。
+idea=用输入栈接收新元素，输出栈按相反的方向保存较早的元素。栈内每个值旁都记录从栈底到这里的最大值。出队时仅在输出栈为空后倒入输入栈。查询时比较两个栈的最大值。
+proof=倒栈一次后最早进入的元素在输出栈顶。每一项的附加值随自己一起弹出，因此两边栈顶的附加值始终分别等于两个栈内的最大值。
+vars=inStack 接收入队项，outStack 提供出队项，bestIn 与 bestOut 同时记录各自可用的最大值，best 合并两侧。
+invariant=倒栈一次后最早进入的元素在输出栈顶。
+time=均摊 O(1) 每项进栈、转移和出栈各至多一次。
+space=O(n)。两个栈的每一项额外保存当时的最大值。
+boundary=操作和参数共不超过 72 个词项，入队值绝对值不超过一百万。允许重复最大值，队列初始为空，空操作序列写 []。
+mistakes=倒栈时必须按新的入栈次序重算最大值。查询时若只有一个栈非空，直接取该栈最大值，不能和固定的零比较。
+pitch=我让栈中每项带着截至这一层的最大值。两个栈共同保存整个队列，查询时比较两栈的最大值，出队只在输出栈为空时才搬运。
+template=public List<Integer> maxQueue(String[] ops) {\n    List<int[]> inStack = new ArrayList<>();\n    List<int[]> outStack = new ArrayList<>();\n    List<Integer> ans = new ArrayList<>();\n    int i = 0;\n    while (i < ops.length) {\n        String cmd = ops[i];\n        i += 1;\n        if (cmd.equals("push_back")) {\n            int x = Integer.parseInt(ops[i]);\n            i += 1;\n            int bestIn = inStack.size() == 0 ? x : Math.max(x, inStack.getLast()[1]);\n            inStack.add(new int[]{x, bestIn});\n            continue;\n        }\n        if (inStack.size() == 0 && outStack.size() == 0) {\n            ans.add(-1);\n            continue;\n        }\n        if (cmd.equals("pop_front")) {\n            if (outStack.size() == 0) {\n                while (inStack.size() > 0) {\n                    int value = inStack.getLast()[0];\n                    inStack.removeLast();\n                    int bestOut = outStack.size() == 0 ? value : Math.max(value, outStack.getLast()[1]);\n                    outStack.add(new int[]{value, bestOut});\n                }\n            }\n            ans.add(outStack.getLast()[0]);\n            outStack.removeLast();\n            continue;\n        }\n        if (outStack.size() == 0) {\n            ans.add(inStack.getLast()[1]);\n        } else {\n            int best = outStack.getLast()[1];\n            if (inStack.size() > 0) {\n                best = Math.max(best, inStack.getLast()[1]);\n            }\n            ans.add(best);\n        }\n    }\n    return ans;\n}
+lc=184
+slug=dui-lie-de-zui-da-zhi-lcof
+difficulty=2
+case=push_back 1 push_back 2 max_value pop_front max_value => [2, 1, 2]
+case=pop_front max_value => [-1, -1]
+case=push_back 3 push_back 3 pop_front max_value pop_front max_value => [3, 3, 3, -1]
+case=push_back 9 push_back 1 push_back 4 max_value pop_front max_value pop_front max_value => [9, 9, 4, 1, 4]
+case=[] => []
+case=push_back 7 pop_front push_back 6 max_value => [7, 6]
+case=push_back -4 push_back -8 max_value pop_front max_value => [-4, -4, -8]
+run=String[] ops = in.words(); in.check(ops.length <= 72, "指令和参数合计至多 72 项。"); int posIn = 0; while (posIn < ops.length) {     String codeIn = ops[posIn];     if (codeIn.equals("push_back")) {         in.check(posIn + 1 < ops.length, "push_back 后面需要一个整数。");         int addedIn = Integer.parseInt(ops[posIn + 1]);         in.check(-1000000 <= addedIn && addedIn <= 1000000, "入队值的绝对值不能超过一百万。");         posIn += 2;     } else {         in.check(codeIn.equals("pop_front") || codeIn.equals("max_value"), "请检查队列操作名称。");         posIn += 1;     } } return s.maxQueue(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> maxQueue(String[] ops) { // 两个附带最大值的栈。用输入栈接收新元素，输出栈按相反的方向保存较早的元素。栈内每个值旁都记录从栈底到这里的最大值。出队时仅在输出栈为空后倒入输入栈。查询时比较两个栈的最大值。
+        //< __view.begin("").lane("ops", STACK, ops).show().quiz("开始时 ops 的长度是多少？", ops.length, "先从输入确认 ops 的范围，首个下标为 0。").step(START, "两个附带最大值的栈。用输入栈接收新元素，输出栈按相反的方向保存较早的元素。栈内每个值旁都记录从栈底到这里的最大值。出队时仅在输出栈为空后倒入输入栈。查询时比较两个栈的最大值。");
+        List<int[]> inStack = new ArrayList<>(); // 建立空的 inStack，按加入顺序保存元素。
+        //> __view.begin("inStack").lane("ops", STACK, ops).lane("inStack", STACK, inStack).show().step(UPDATE_VARIABLE, "建立空的 inStack，按加入顺序保存元素。");
+        List<int[]> outStack = new ArrayList<>(); // 建立空的 outStack，按加入顺序保存元素。
+        //> __view.begin("outStack").lane("ops", STACK, ops).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).show().step(UPDATE_VARIABLE, "建立空的 outStack，按加入顺序保存元素。");
+        List<Integer> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("ops", STACK, ops).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        while (i < ops.length) { // 只要 i < ops 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).show().step(ENTER_LOOP, "只要 i < ops 的长度，就继续循环。每轮开始前重新判断。");
+            String cmd = ops[i]; // 读取 ops[i]，把这个位置的值保存到 cmd。
+            //> __view.begin("cmd").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(UPDATE_VARIABLE, "读取 ops[i]，把这个位置的值保存到 cmd。" + "  " + "cmd = " + TraceBuilder.print(cmd));
+            i += 1; // 将 i 向后移动一位，检查下一个位置。
+            //> __view.begin("i").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().quiz("当前条件成立吗？（是/否）", cmd.equals("push_back"), "若 cmd 等于 “push_back”，则令 x = ops[i] 的数值。").step(COMPARE, "若 cmd 等于 “push_back”，则令 x = ops[i] 的数值。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("push_back")));
+            if (cmd.equals("push_back")) { // 若 cmd 等于 “push_back”，则令 x = ops[i] 的数值。
+                int x = Integer.parseInt(ops[i]); // 将 ops[i] 的数值存入 x。
+                //> __view.begin("x").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "将 ops[i] 的数值存入 x。").step(UPDATE_VARIABLE, "将 ops[i] 的数值存入 x。" + "  " + "x = " + TraceBuilder.print(x));
+                i += 1; // 将 i 向后移动一位，检查下一个位置。
+                //> __view.begin("i").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("x", x).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                int bestIn = inStack.size() == 0 ? x : Math.max(x, inStack.getLast()[1]); // 若 inStack 为空，bestIn 取 x，否则取较大值(x, inStack 的末项[1])。
+                //> __view.begin("bestIn").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("x", x).scalar("bestIn", bestIn).show().quiz("这一步 bestIn 的值是多少？", bestIn, "若 inStack 为空，bestIn 取 x，否则取较大值(x, inStack 的末项[1])。").step(UPDATE_VARIABLE, "若 inStack 为空，bestIn 取 x，否则取较大值(x, inStack 的末项[1])。" + "  " + "bestIn = " + TraceBuilder.print(bestIn));
+                inStack.add(new int[]{x, bestIn}); // 把 [x, bestIn] 追加到 inStack 的末尾。
+                //> __view.begin("inStack").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("x", x).scalar("bestIn", bestIn).show().step(PUSH, "把 [x, bestIn] 追加到 inStack 的末尾。");
+                //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("x", x).scalar("bestIn", bestIn).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().quiz("当前条件成立吗？（是/否）", inStack.size() == 0 && outStack.size() == 0, "若 inStack 为空且 outStack 为空，则把 -1 加入 ans。").step(COMPARE, "若 inStack 为空且 outStack 为空，则把 -1 加入 ans。" + "  " + "条件 = " + TraceBuilder.print(inStack.size() == 0 && outStack.size() == 0));
+            if (inStack.size() == 0 && outStack.size() == 0) { // 若 inStack 为空且 outStack 为空，则把 -1 加入 ans。
+                ans.add(-1); // 将 -1 追加到结果 ans 的末尾。
+                //> __view.begin("ans").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(WRITE, "将 -1 追加到结果 ans 的末尾。");
+                //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().quiz("当前条件成立吗？（是/否）", cmd.equals("pop_front"), "判断 cmd 等于 “pop_front” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 cmd 等于 “pop_front” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("pop_front")));
+            if (cmd.equals("pop_front")) { // 判断 cmd 等于 “pop_front” 是否成立，决定是否进入这个分支。
+                //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().quiz("当前条件成立吗？（是/否）", outStack.size() == 0, "判断 outStack 为空是否成立，决定是否进入这个分支。").step(COMPARE, "判断 outStack 为空是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(outStack.size() == 0));
+                if (outStack.size() == 0) { // 判断 outStack 为空是否成立，决定是否进入这个分支。
+                    while (inStack.size() > 0) { // 只要 inStack 非空，就继续循环。每轮开始前重新判断。
+                    //> __view.begin("").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(ENTER_LOOP, "只要 inStack 非空，就继续循环。每轮开始前重新判断。");
+                        int value = inStack.getLast()[0]; // 读取 inStack 的末项[0]，把这个位置的值保存到 value。
+                        //> __view.begin("value").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "读取 inStack 的末项[0]，把这个位置的值保存到 value。").step(UPDATE_VARIABLE, "读取 inStack 的末项[0]，把这个位置的值保存到 value。" + "  " + "value = " + TraceBuilder.print(value));
+                        inStack.removeLast(); // 移除 inStack 的最后一项，之前的顺序保持不变。
+                        //> __view.begin("inStack").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("value", value).show().step(POP, "移除 inStack 的最后一项，之前的顺序保持不变。");
+                        int bestOut = outStack.size() == 0 ? value : Math.max(value, outStack.getLast()[1]); // 若 outStack 为空，bestOut 取 value，否则取较大值(value, outStack 的末项[1])。
+                        //> __view.begin("bestOut").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("value", value).scalar("bestOut", bestOut).show().quiz("这一步 bestOut 的值是多少？", bestOut, "若 outStack 为空，bestOut 取 value，否则取较大值(value, outStack 的末项[1])。").step(UPDATE_VARIABLE, "若 outStack 为空，bestOut 取 value，否则取较大值(value, outStack 的末项[1])。" + "  " + "bestOut = " + TraceBuilder.print(bestOut));
+                        outStack.add(new int[]{value, bestOut}); // 把 [value, bestOut] 追加到 outStack 的末尾。
+                        //> __view.begin("outStack").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("value", value).scalar("bestOut", bestOut).show().step(PUSH, "把 [value, bestOut] 追加到 outStack 的末尾。");
+                    }
+                }
+                ans.add(outStack.getLast()[0]); // 将 outStack 的末项[0] 追加到结果 ans 的末尾。
+                //> __view.begin("ans").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(WRITE, "将 outStack 的末项[0] 追加到结果 ans 的末尾。");
+                outStack.removeLast(); // 移除 outStack 的最后一项，之前的顺序保持不变。
+                //> __view.begin("outStack").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(POP, "移除 outStack 的最后一项，之前的顺序保持不变。");
+                //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().quiz("当前条件成立吗？（是/否）", outStack.size() == 0, "若 outStack 为空，则把 inStack 的末项[1] 加入 ans。").step(COMPARE, "若 outStack 为空，则把 inStack 的末项[1] 加入 ans。" + "  " + "条件 = " + TraceBuilder.print(outStack.size() == 0));
+            if (outStack.size() == 0) { // 若 outStack 为空，则把 inStack 的末项[1] 加入 ans。
+                ans.add(inStack.getLast()[1]); // 将 inStack 的末项[1] 追加到结果 ans 的末尾。
+                //> __view.begin("ans").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).show().step(WRITE, "将 inStack 的末项[1] 追加到结果 ans 的末尾。");
+            } else { // 条件不成立，处理另一种情况。
+                int best = outStack.getLast()[1]; // 读取 outStack 的末项[1]，把这个位置的值保存到 best。
+                //> __view.begin("best").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "读取 outStack 的末项[1]，把这个位置的值保存到 best。").step(UPDATE_VARIABLE, "读取 outStack 的末项[1]，把这个位置的值保存到 best。" + "  " + "best = " + TraceBuilder.print(best));
+                //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("best", best).show().quiz("当前条件成立吗？（是/否）", inStack.size() > 0, "判断 inStack 非空是否成立，决定是否进入这个分支。").step(COMPARE, "判断 inStack 非空是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(inStack.size() > 0));
+                if (inStack.size() > 0) { // 判断 inStack 非空是否成立，决定是否进入这个分支。
+                    best = Math.max(best, inStack.getLast()[1]); // 比较候选值 inStack 的末项[1] 和之前的 best，只保留更大的值。
+                    //> __view.begin("best").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "比较候选值 inStack 的末项[1] 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 inStack 的末项[1] 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+                }
+                ans.add(best); // 将 best 追加到结果 ans 的末尾。
+                //> __view.begin("ans").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).lane("cmd", STRING, cmd).scalar("best", best).show().step(WRITE, "将 best 追加到结果 ans 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("inStack", STACK, inStack).lane("outStack", STACK, outStack).lane("ans", RESULT, ans).scalar("i", i).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

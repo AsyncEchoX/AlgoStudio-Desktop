@@ -1,0 +1,61 @@
+name=砖墙 · 汇总缝隙排序分组
+topics=哈希表
+scene=对比几行不同宽度的砖，观察排序后最长的一组相同缝隙来自多少行。
+format=每行以空格分隔各砖宽度，行与行之间用分号。允许每行砖数不同。输出最少穿过的砖数。
+pre=把每行的内部砖缝位置记在一起再排序。相同位置越多，从这里垂直划线穿过的砖块就越少。
+idea=收集各行全部内部边界坐标，按数值排序。相等的坐标会聚在一起，最长相等段长度即为能避开的行数。
+proof=不同内部边界坐标对应不同竖线。相同坐标只可能来自不同行，连续相等项的长度就是这条线经过的砖缝总数。
+vars=positions 收集每行的内部缝隙位置，start 记住排序后同一位置的段首，best 统计最多重合行数。
+invariant=不同内部边界坐标对应不同竖线。
+time=O(B log B)。将所有内部边界排序。
+space=O(B)。收集每个内部边界位置。
+boundary=墙高为 1 至 12，每行 1 至 12 块砖，每块宽度为 1 至 1000000 的整数。竖线不能与墙的左右外侧重合。
+mistakes=所有行都只有一块砖时，坐标表为空，应让免穿行数从零开始。
+pitch=每行砖宽都为正，所以同一坐标在一行最多出现一次。我把内部边界集中排序，相同坐标的最长连续段就是能同时避开的行数。
+template=public int leastBricks(int[][] wall) {\n    List<Integer> positions = new ArrayList<>();\n    for (int[] row : wall) {\n        int width = 0;\n        for (int i = 0; i < row.length - 1; ++i) {\n            width += row[i];\n            positions.add(width);\n        }\n    }\n    Collections.sort(positions);\n    int best = 0;\n    int start = 0;\n    for (int i = 0; i < positions.size(); ++i) {\n        if (i > 0 && (int) positions.get(i) != positions.get(i - 1)) {\n            start = i;\n        }\n        best = Math.max(best, i - start + 1);\n    }\n    return wall.length - best;\n}
+lc=554
+slug=brick-wall
+difficulty=2
+case=1 2 2 1;3 1 2;1 3 2;2 4;3 1 2;1 3 1 1 => 2
+case=1;1;1 => 3
+case=1 1;1 1 => 0
+case=2 2;1 2 1 => 1
+case=2 => 1
+run=String rowText=in.line().strip(); String[] rowsIn=rowText.equals("[]")?new String[0]:rowText.split("[;；]",-1); in.check(rowsIn.length<=64,"行数不能超过 64。"); int[][] wall=new int[rowsIn.length][]; for (int rIn=0;rIn<rowsIn.length;rIn++) {     StringTokenizer nextRow=new StringTokenizer(rowsIn[rIn]," ,，[]\t");     int widthIn=nextRow.countTokens();     in.check(widthIn>0 && widthIn<=64,"每行应有 1 至 64 个整数。");     wall[rIn]=new int[widthIn];     for (int cIn=0;cIn<widthIn;cIn++) wall[rIn][cIn]=Integer.parseInt(nextRow.nextToken()); } in.check(1 <= wall.length && wall.length <= 12, "墙高应在 1 至 12 之间。"); int width = 0; for (int[] rowIn : wall) {     in.check(1 <= rowIn.length && rowIn.length <= 12, "每行 1 至 12 块砖。");     int totalIn = 0;     for (int brickIn : rowIn) {         in.check(1 <= brickIn && brickIn <= 1000000, "每块砖宽度为 1 到一百万。");         totalIn += brickIn;     }     in.check(width == 0 || width == totalIn, "每一行必须等宽。");     width = totalIn; } return s.leastBricks(wall);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int leastBricks(int[][] wall) { // 汇总缝隙排序分组。收集各行全部内部边界坐标，按数值排序。相等的坐标会聚在一起，最长相等段长度即为能避开的行数。
+        //< __view.begin("").grid("wall", wall).show().quiz("开始时 wall 有多少行？", wall.length, "先从输入确认 wall 的范围，首个下标为 0。").step(START, "汇总缝隙排序分组。收集各行全部内部边界坐标，按数值排序。相等的坐标会聚在一起，最长相等段长度即为能避开的行数。");
+        List<Integer> positions = new ArrayList<>(); // 建立空的 positions，按加入顺序保存元素。
+        //> __view.begin("positions").grid("wall", wall).lane("positions", ARRAY, positions).show().step(UPDATE_VARIABLE, "建立空的 positions，按加入顺序保存元素。");
+        for (int[] row : wall) { // 依次读取 wall 中的元素，当前元素记为 row。
+        //> __view.begin("").grid("wall", wall).lane("positions", ARRAY, positions).lane("row", ARRAY, row).show().step(READ, "依次读取 wall 中的元素，当前元素记为 row。");
+            int width = 0; // 令 width 取值 0。
+            //> __view.begin("width").grid("wall", wall).lane("positions", ARRAY, positions).lane("row", ARRAY, row).scalar("width", width).show().step(UPDATE_VARIABLE, "令 width 取值 0。" + "  " + "width = " + TraceBuilder.print(width));
+            for (int i = 0; i < row.length - 1; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, row 的长度-1)。
+            //> __view.begin("").grid("wall", wall).lane("positions", ARRAY, positions).lane("row", ARRAY, row).scalar("width", width).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, row 的长度-1)。" + "  " + "i = " + TraceBuilder.print(i));
+                width += row[i]; // 把 row[i] 加到 width 上。
+                //> __view.begin("width").grid("wall", wall).lane("positions", ARRAY, positions).lane("row", ARRAY, row, "i", i).scalar("width", width).scalar("i", i).show().quiz("这一步 width 的值是多少？", width, "把 row[i] 加到 width 上。").step(UPDATE_VARIABLE, "把 row[i] 加到 width 上。" + "  " + "width = " + TraceBuilder.print(width));
+                positions.add(width); // 把 width 追加到 positions 的末尾。
+                //> __view.begin("positions").grid("wall", wall).lane("positions", ARRAY, positions).lane("row", ARRAY, row).scalar("width", width).scalar("i", i).show().step(WRITE, "把 width 追加到 positions 的末尾。");
+            }
+        }
+        Collections.sort(positions); // 将 positions 排序，使后续步骤可以按序处理。
+        //> __view.begin("positions").grid("wall", wall).lane("positions", ARRAY, positions).show().step(WRITE, "将 positions 排序，使后续步骤可以按序处理。");
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").grid("wall", wall).lane("positions", ARRAY, positions).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        int start = 0; // 把 start 放在起点 0，从最左侧开始处理。
+        //> __view.begin("start").grid("wall", wall).lane("positions", ARRAY, positions).scalar("best", best).scalar("start", start).show().step(MOVE_POINTER, "把 start 放在起点 0，从最左侧开始处理。" + "  " + "start = " + TraceBuilder.print(start));
+        for (int i = 0; i < positions.size(); ++i) { // 让 i 从 0 开始，按顺序访问 positions 的每个位置。
+        //> __view.begin("").grid("wall", wall).lane("positions", ARRAY, positions).scalar("best", best).scalar("start", start).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 positions 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").grid("wall", wall).lane("positions", ARRAY, positions, "i", i, "i - 1", i - 1).scalar("best", best).scalar("start", start).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", i > 0 && (int) positions.get(i) != positions.get(i - 1), "若 i > 0 且 positions[i] 不等于 positions[i-1]，则令 start = i。").step(COMPARE, "若 i > 0 且 positions[i] 不等于 positions[i-1]，则令 start = i。" + "  " + "条件 = " + TraceBuilder.print(i > 0 && (int) positions.get(i) != positions.get(i - 1)));
+            if (i > 0 && (int) positions.get(i) != positions.get(i - 1)) { // 若 i > 0 且 positions[i] 不等于 positions[i-1]，则令 start = i。
+                start = i; // 将 i 存入 start。
+                //> __view.begin("start").grid("wall", wall).lane("positions", ARRAY, positions).scalar("best", best).scalar("start", start).scalar("i", i).show().step(MOVE_POINTER, "将 i 存入 start。" + "  " + "start = " + TraceBuilder.print(start));
+            }
+            best = Math.max(best, i - start + 1); // 比较候选值 i-start+1 和之前的 best，只保留更大的值。
+            //> __view.begin("best").grid("wall", wall).lane("positions", ARRAY, positions).scalar("best", best).scalar("start", start).scalar("i", i).show().quiz("这一步 best 的值是多少？", best, "比较候选值 i-start+1 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 i-start+1 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+        }
+        //< __view.begin("").grid("wall", wall).lane("positions", ARRAY, positions).scalar("best", best).scalar("start", start).show().step(RETURN_FUNCTION, "计算 wall 的长度-best，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(wall.length - best));
+        return wall.length - best; // 计算 wall 的长度-best，将合并后的值返回给调用方。
+    }

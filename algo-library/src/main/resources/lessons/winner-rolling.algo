@@ -1,0 +1,45 @@
+name=预测赢家 · 净胜分区间滚动
+topics=动态规划
+scene=在一个只剩两项的区间中，分别计算拿左端和拿右端后的分差，再跟踪它向长区间传递。
+format=输入一行非负整数。若先手至少能打平则输出 true。
+pre=轮到当前玩家拿走一端后，剩余区间会换成对手先手。用当前所得减去对手在子区间的净胜分，就能统一视角。
+idea=把状态定义为当前玩家相对对手能确保的净胜分。取完左端或右端，角色互换，所以减去子区间的净胜分。用一维表保留两种转移所需的数据。
+proof=在从右向左枚举左边界时，更新前 dp[j] 属于去掉左端的区间，而本轮 dp[j−1] 刚刚得到去掉右端的区间。取两种方案较大值实现双方最优。
+vars=i 和 j 限定剩余区间，takeLeft 与 takeRight 各自扣除对方下一轮的最佳净胜分，dp 保存较大结果。
+invariant=在从右向左枚举左边界时，更新前 dp[j] 属于去掉左端的区间，而本轮 dp[j−1] 刚刚得到去掉右端的区间。
+time=O(n²)。填写所有连续区间。
+space=O(n)。一维净胜分表。
+boundary=数组有 1 至 20 项，每项是 0 至一千万之间的整数。每轮只能从一端取一个数，平分时先手获胜。
+mistakes=右边界必须递增，这样左邻保存的才是本轮结果。零也算先手获胜。
+pitch=我让状态始终站在当前行动者的角度。拿走一端后轮到对手，剩余区间的优势必须减去。只保留相邻区间就可以滚动计算。
+template=public boolean predictTheWinner(int[] nums) {\n    int[] dp = nums.clone();\n    for (int i = nums.length - 2; i > -1; --i) {\n        for (int j = i + 1; j < nums.length; ++j) {\n            int takeLeft = nums[i] - dp[j];\n            int takeRight = nums[j] - dp[j - 1];\n            dp[j] = Math.max(takeLeft, takeRight);\n        }\n    }\n    return dp[nums.length - 1] >= 0;\n}
+lc=486
+slug=predict-the-winner
+difficulty=2
+case=1 5 2 => false
+case=1 5 233 7 => true
+case=0 => true
+case=1 1 => true
+case=1 7 2 5 2 => false
+run=int[] nums = in.ints(); in.check(1 <= nums.length && nums.length <= 20, "nums 长度应在 1 到 20 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 10000000, "nums 每个值应在 0 至 10000000 之间。"); } return s.predictTheWinner(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean predictTheWinner(int[] nums) { // 净胜分区间滚动。把状态定义为当前玩家相对对手能确保的净胜分。取完左端或右端，角色互换，所以减去子区间的净胜分。用一维表保留两种转移所需的数据。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "净胜分区间滚动。把状态定义为当前玩家相对对手能确保的净胜分。取完左端或右端，角色互换，所以减去子区间的净胜分。用一维表保留两种转移所需的数据。");
+        int[] dp = nums.clone(); // 准备 dp，保存后续步骤需要的中间状态。
+        //> __view.begin("dp").lane("nums", ARRAY, nums).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "准备 dp，保存后续步骤需要的中间状态。");
+        for (int i = nums.length - 2; i > -1; --i) { // 从 nums 的长度-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("dp", DP, dp, "i", i).scalar("i", i).show().step(READ, "从 nums 的长度-2 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = i + 1; j < nums.length; ++j) { // j 从 i+1 开始逐一递增，取值范围是 [i+1, nums 的长度)。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).lane("dp", DP, dp, "i", i).scalar("i", i).scalar("j", j).show().step(READ, "j 从 i+1 开始逐一递增，取值范围是 [i+1, nums 的长度)。" + "  " + "j = " + TraceBuilder.print(j));
+                int takeLeft = nums[i] - dp[j]; // 用 nums[i]-dp[j] 计算新的 takeLeft。
+                //> __view.begin("takeLeft").lane("nums", ARRAY, nums, "i", i, "j", j).lane("dp", DP, dp, "j", j).scalar("i", i).scalar("j", j).scalar("takeLeft", takeLeft).show().quiz("这一步 takeLeft 的值是多少？", takeLeft, "用 nums[i]-dp[j] 计算新的 takeLeft。").step(UPDATE_VARIABLE, "用 nums[i]-dp[j] 计算新的 takeLeft。" + "  " + "takeLeft = " + TraceBuilder.print(takeLeft));
+                int takeRight = nums[j] - dp[j - 1]; // 用 nums[j]-dp[j-1] 计算新的 takeRight。
+                //> __view.begin("takeRight").lane("nums", ARRAY, nums, "j", j, "i", i).lane("dp", DP, dp, "j - 1", j - 1).scalar("i", i).scalar("j", j).scalar("takeLeft", takeLeft).scalar("takeRight", takeRight).show().quiz("这一步 takeRight 的值是多少？", takeRight, "用 nums[j]-dp[j-1] 计算新的 takeRight。").step(UPDATE_VARIABLE, "用 nums[j]-dp[j-1] 计算新的 takeRight。" + "  " + "takeRight = " + TraceBuilder.print(takeRight));
+                dp[j] = Math.max(takeLeft, takeRight); // 在两种选择中保留更大的净胜分。
+                //> __view.begin("dp").lane("nums", ARRAY, nums, "i", i, "j", j).lane("dp", DP, dp, "j", j).scalar("i", i).scalar("j", j).scalar("takeLeft", takeLeft).scalar("takeRight", takeRight).show().quiz("这一步 dp[j] 会变成多少？", dp[j], "在两种选择中保留更大的净胜分。").step(UPDATE_DP, "在两种选择中保留更大的净胜分。" + "  " + "dp[j] = " + TraceBuilder.print(dp[j]));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("dp", DP, dp).show().step(RETURN_FUNCTION, "返回判断结果，dp[nums 的长度-1] ≥ 0 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(dp[nums.length - 1] >= 0));
+        return dp[nums.length - 1] >= 0; // 返回判断结果，dp[nums 的长度-1] ≥ 0 时为真，否则为假。
+    }

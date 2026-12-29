@@ -1,0 +1,72 @@
+name=判断二分图 · 递归传递邻居的目标颜色
+topics=图论,递归与回溯
+scene=在一个三角形和一个四边形上沿边递归传播颜色，核对返回旧顶点时的期望颜色。
+format=第 i 行列出顶点 i 的所有邻居，各行放在同一行输入，用分号隔开。顶点从 0 编号。孤立点用 [] 占位，单个孤立点写 [[]]，空图写 []。
+pre=递归进入一个邻居时带上期望颜色。若它已经着色，直接检查现有颜色能否满足这条边的约束。
+idea=从未染色的点开始，递归时带上该点必须使用的组号。已经染色就核对要求，相符则返回。首次染色后对所有邻居递归要求另一种颜色。
+proof=沿着任意路径相邻两点的颜色必须交替。再次到达某个点时，若出现互相矛盾的要求则无解，否则已有颜色始终能满足新边约束。
+vars=u 是正在检查的顶点，need 指定期望颜色，遍历邻居 v 时传入相反颜色，ok 汇总当前分量的检查结果。
+invariant=沿着任意路径相邻两点的颜色必须交替。
+time=O(V + E)。首访才向邻居展开。
+space=O(V)。含颜色表和最坏线性深度的递归栈。
+boundary=最多 14 个顶点。输入是无自环、无重复边的无向图，邻接关系对称，允许单独的孤立点和多个连通分量。
+mistakes=在递归进入邻居之前就要为当前点着色，否则无向边会导致两端来回递归。
+pitch=每次递归都带着当前顶点必须使用的颜色。顶点若已有颜色就直接核对，若尚未着色就让邻居使用另一种颜色，能同时处理环和多条路径。
+template=public boolean isBipartite(int[][] graph) {\n    int[] color = new int[graph.length];\n    for (int start = 0; start < graph.length; ++start) {\n        if (color[start] == 0) {\n            boolean ok = paint(graph, start, 1, color);\n            if (!ok) {\n                return false;\n            }\n        }\n    }\n    return true;\n}\n\nprivate boolean paint(int[][] graph, int u, int need, int[] color) {\n    if (color[u] != 0) {\n        return color[u] == need;\n    }\n    color[u] = need;\n    for (int v : graph[u]) {\n        boolean ok = paint(graph, v, 3 - need, color);\n        if (!ok) {\n            return false;\n        }\n    }\n    return true;\n}
+lc=785
+slug=is-graph-bipartite
+difficulty=2
+case=1 3;0 2;1 3;0 2 => true
+case=1 2 3;0 2;0 1 3;0 2 => false
+case=1;0;[] => true
+case=[];2 3;1 3;1 2 => false
+case=[];[];[] => true
+case=[[]] => true
+case=[] => true
+case=1;0;3;2 => true
+case=1 2;0 2;0 1 => false
+run=String rowText=in.line().strip(); String[] rowsIn=rowText.equals("[]")?new String[0]:rowText.split("[;；]",-1); in.check(rowsIn.length<=64,"行数不能超过 64。"); int[][] graph=new int[rowsIn.length][]; for (int rIn=0;rIn<rowsIn.length;rIn++) {     StringTokenizer nextRow=new StringTokenizer(rowsIn[rIn]," ,，[]\t");     int widthIn=nextRow.countTokens();     in.check(widthIn<=64,"每行最多 64 个整数。");     graph[rIn]=new int[widthIn];     for (int cIn=0;cIn<widthIn;cIn++) graph[rIn][cIn]=Integer.parseInt(nextRow.nextToken()); } in.check(graph.length <= 14, "最多 14 个顶点。"); boolean[][] edgesIn = new boolean[graph.length][graph.length]; for (int iIn = 0; iIn < graph.length; ++iIn) {     for (int vIn : graph[iIn]) {         in.check((0 <= vIn && vIn < graph.length) && vIn != iIn, "请检查邻居编号，不允许自环。");         in.check(!edgesIn[iIn][vIn], "邻居不能重复。");         edgesIn[iIn][vIn] = true;     } } for (int iIn = 0; iIn < graph.length; ++iIn) {     for (int vIn : graph[iIn]) {         in.check(edgesIn[vIn][iIn], "每条无向边都应出现在两端的邻接表中。");     } } return s.isBipartite(graph);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isBipartite(int[][] graph) { // 递归传递邻居的目标颜色。从未染色的点开始，递归时带上该点必须使用的组号。已经染色就核对要求，相符则返回。首次染色后对所有邻居递归要求另一种颜色。
+        //< __view.begin("").grid("graph", graph).bipartite(graph, -1, null).show().quiz("开始时 graph 有多少行？", graph.length, "先从输入确认 graph 的范围，首个下标为 0。").step(START, "递归传递邻居的目标颜色。从未染色的点开始，递归时带上该点必须使用的组号。已经染色就核对要求，相符则返回。首次染色后对所有邻居递归要求另一种颜色。");
+        int[] color = new int[graph.length]; // 为 color 分配 graph 的长度个位置，初值均为 0。
+        //> __view.begin("color").grid("graph", graph).lane("color", ARRAY, color).bipartite(graph, -1, color).show().step(UPDATE_VARIABLE, "为 color 分配 graph 的长度个位置，初值均为 0。");
+        for (int start = 0; start < graph.length; ++start) { // 让 start 从 0 开始，按顺序访问 graph 的每个位置。
+        //> __view.begin("").grid("graph", graph).lane("color", ARRAY, color).scalar("start", start).bipartite(graph, start, color).show().step(READ, "让 start 从 0 开始，按顺序访问 graph 的每个位置。" + "  " + "start = " + TraceBuilder.print(start));
+            //< __view.begin("").grid("graph", graph).lane("color", ARRAY, color, "start", start).scalar("start", start).bipartite(graph, start, color).show().quiz("当前条件成立吗？（是/否）", color[start] == 0, "判断 color[start] 等于 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 color[start] 等于 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(color[start] == 0));
+            if (color[start] == 0) { // 判断 color[start] 等于 0 是否成立，决定是否进入这个分支。
+                boolean ok = paint(graph, start, 1, color); // 调用 paint，把本次返回值存到 ok，供后面的步骤使用。
+                //> __view.begin("ok").grid("graph", graph).lane("color", ARRAY, color).scalar("start", start).scalar("ok", ok).bipartite(graph, start, color).show().step(UPDATE_VARIABLE, "调用 paint，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok));
+                //< __view.begin("").grid("graph", graph).lane("color", ARRAY, color).scalar("start", start).scalar("ok", ok).bipartite(graph, start, color).show().quiz("当前条件成立吗？（是/否）", !ok, "若 ok 为假，则返回假。").step(COMPARE, "若 ok 为假，则返回假。" + "  " + "条件 = " + TraceBuilder.print(!ok));
+                if (!ok) { // 若 ok 为假，则返回假。
+                    //< __view.begin("").grid("graph", graph).lane("color", ARRAY, color).scalar("start", start).scalar("ok", ok).bipartite(graph, start, color).show().step(RETURN_FUNCTION, "ok 为假，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                    return false; // ok 为假，直接返回假，不再执行后面的步骤。
+                }
+            }
+        }
+        //< __view.begin("").grid("graph", graph).lane("color", ARRAY, color).bipartite(graph, -1, color).show().step(RETURN_FUNCTION, "本次调用的结果是真，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(true));
+        return true; // 本次调用的结果是真，将它交给调用方。
+    }
+
+    private boolean paint(int[][] graph, int u, int need, int[] color) { // 调用 paint，这一层使用独立的参数 graph, u, need, color。
+        //< t.tree().enter("paint", String.valueOf(u) + ", " + String.valueOf(need)); __view.begin("").grid("graph", graph).scalar("u", u).scalar("need", need).lane("color", ARRAY, color).bipartite(graph, u, color).show().step(ENTER_FUNCTION, "处理 paint 对应的子问题。"); __view.begin("").grid("graph", graph).scalar("u", u).scalar("need", need).lane("color", ARRAY, color, "u", u).bipartite(graph, u, color).show().quiz("当前条件成立吗？（是/否）", color[u] != 0, "判断 color[u] 不等于 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 color[u] 不等于 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(color[u] != 0));
+        if (color[u] != 0) { // 判断 color[u] 不等于 0 是否成立，决定是否进入这个分支。
+            //< __view.begin("").grid("graph", graph).scalar("u", u).scalar("need", need).lane("color", ARRAY, color, "u", u).bipartite(graph, u, color).show().leave(color[u] == need).step(RETURN_FUNCTION, "返回判断结果，color[u] 等于 need 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(color[u] == need));
+            return color[u] == need; // 返回判断结果，color[u] 等于 need 时为真，否则为假。
+        }
+        color[u] = need; // 将 need 写入 color[u]，只改动这个位置。
+        //> __view.begin("color").grid("graph", graph).scalar("u", u).scalar("need", need).lane("color", ARRAY, color, "u", u).bipartite(graph, u, color).show().quiz("这一步 color[u] 会变成多少？", color[u], "将 need 写入 color[u]，只改动这个位置。").step(WRITE, "将 need 写入 color[u]，只改动这个位置。" + "  " + "color[u] = " + TraceBuilder.print(color[u]));
+        for (int v : graph[u]) { // 依次读取 graph[u] 中的元素，当前元素记为 v。
+        //> __view.begin("").grid("graph", graph).scalar("u", u).scalar("need", need).lane("color", ARRAY, color).scalar("v", v).bipartite(graph, v, color).show().step(READ, "依次读取 graph[u] 中的元素，当前元素记为 v。" + "  " + "v = " + TraceBuilder.print(v));
+            boolean ok = paint(graph, v, 3 - need, color); // 调用 paint，把本次返回值存到 ok，供后面的步骤使用。
+            //> __view.begin("ok").grid("graph", graph).scalar("u", u).scalar("need", need).lane("color", ARRAY, color).scalar("v", v).scalar("ok", ok).bipartite(graph, v, color).show().step(UPDATE_VARIABLE, "调用 paint，把本次返回值存到 ok，供后面的步骤使用。" + "  " + "ok = " + TraceBuilder.print(ok));
+            //< __view.begin("").grid("graph", graph).scalar("u", u).scalar("need", need).lane("color", ARRAY, color).scalar("v", v).scalar("ok", ok).bipartite(graph, v, color).show().quiz("当前条件成立吗？（是/否）", !ok, "若 ok 为假，则返回假。").step(COMPARE, "若 ok 为假，则返回假。" + "  " + "条件 = " + TraceBuilder.print(!ok));
+            if (!ok) { // 若 ok 为假，则返回假。
+                //< __view.begin("").grid("graph", graph).scalar("u", u).scalar("need", need).lane("color", ARRAY, color).scalar("v", v).scalar("ok", ok).bipartite(graph, v, color).show().leave(false).step(RETURN_FUNCTION, "ok 为假，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                return false; // ok 为假，直接返回假，不再执行后面的步骤。
+            }
+        }
+        //< __view.begin("").grid("graph", graph).scalar("u", u).scalar("need", need).lane("color", ARRAY, color).bipartite(graph, u, color).show().leave(true).step(RETURN_FUNCTION, "本次调用的结果是真，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(true));
+        return true; // 本次调用的结果是真，将它交给调用方。
+    }

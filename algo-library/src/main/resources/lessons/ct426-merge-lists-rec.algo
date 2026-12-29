@@ -1,0 +1,87 @@
+name=合并两个排序的链表 · 递归归并
+topics=链表,递归与回溯
+difficulty=1
+lc=142
+slug=he-bing-liang-ge-pai-xu-de-lian-biao-lcof
+scene=在「合并两个排序的链表」中用递归归并处理输入。两条链都已按键升序排列。调整节点之间的链接，把它们合成一条有序链，包括其中一条为空的情况。 本次练习采用递归归并。
+format=两行分别是两条非降序链表，空链写 []，合计最多 40 个节点。输出拼接后的值序列。
+pre=两条链以 1 和 2 开头时，先选 1。下一次比较应使用 1 的后继和原来的 2，任一链为空就能直接接上另一条。
+idea=比较两个头，把较小节点取作当前结果头。它的后继由剩下两段递归归并得到。
+proof=每一步选出的头都不大于两条余链中的所有值。递归返回的余链有序，将它接在这个头之后仍然有序。
+vars=a、b 是两段剩余链的首节点，first 保存本轮选中的较小头。
+invariant=当前选出的较小头不会大于递归余链中的任何节点，余链始终有序。
+time=O(m+n)，每次递归至少消耗一个节点。
+space=最坏 O(m+n) 调用栈，复用原节点。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　[] / [] → []　[] / -3 5 → [-3, 5]
+mistakes=不需要继续递归地复制只剩一侧的链，直接返回整段即可。
+pitch=我采用递归归并。比较两个头，把较小节点取作当前结果头。当前选出的较小头不会大于递归余链中的任何节点，余链始终有序。 时间复杂度为 O(m+n)，每次递归至少消耗一个节点。
+template=public ListNode mergeTwoLists(ListNode a, ListNode b) {\n    if (a == null || b == null) return a == null ? b : a;\n    ListNode first;\n    if (a.val <= b.val) {\n        first = a;\n        a = a.next;\n    } else {\n        first = b;\n        b = b.next;\n    }\n    ListNode rest = mergeTwoLists(a, b);\n    first.next = rest;\n    return first;\n}\n\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int v) { val = v; }\n}\n\nListNode list(int[] values) {\n    ListNode head = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        ListNode node = new ListNode(values[i]);\n        node.next = head;\n        head = node;\n    }\n    return head;\n}\n\nList<Integer> values(ListNode head) {\n    List<Integer> ans = new ArrayList<>();\n    for (; head != null; head = head.next) ans.add(head.val);\n    return ans;\n}
+case=1 2 4|1 3 4 => [1, 1, 2, 3, 4, 4]
+case=[]|[] => []
+case=[]|-3 5 => [-3, 5]
+case=-2147483648|2147483647 => [-2147483648, 2147483647]
+run=int[] a=in.ints(), b=in.ints(); in.check(a.length+b.length<=40,"两条链合计最多 40 个节点"); for (int[] row : List.of(a,b)) for(int i=1;i<row.length;i++) in.check(row[i]>=row[i-1],"每条输入链都需升序"); return s.values(s.mergeTwoLists(s.list(a),s.list(b)));
+%%
+    public ListNode mergeTwoLists(ListNode a, ListNode b) { // 递归决定每一个后继
+        //> if(all.isEmpty()){remember(a,b);draw(a,"a",a,"b",b).step(START,"每次拿走两个头中较小的一个，相同值先拿左链。");}
+        //< t.enter("merge",ref(a)+","+ref(b));draw(a,"a",a,"b",b).quiz("有一条链已耗尽吗？",a==null||b==null,"空链与另一条有序链合并不需要比较。").step(ENTER_FUNCTION,"比较 "+ref(a)+" 和 "+ref(b)+"。");
+        if (a == null || b == null) { // 至少有一个空头
+            //< t.leave(ref(a==null?b:a)).step(RETURN_FUNCTION,"剩余有序段可以整体接入。");
+            return a == null ? b : a; // 如果都空则返回空
+        }
+        ListNode first; // 记下较小节点，供回程使用
+        if (a.val <= b.val) { // 同值优先左链
+            first = a; // 取走左头
+            a = a.next; // 左链前进一步
+            //> draw(first,"a",a,"b",b,"选",first).step(MOVE_POINTER,"选中左头，继续归并剩余部分。");
+        } else { // 右头更小
+            first = b; // 取走右头
+            b = b.next; // 右链前进一步
+            //> draw(first,"a",a,"b",b,"选",first).step(MOVE_POINTER,"选中右头，继续归并剩余部分。");
+        }
+        ListNode rest = mergeTwoLists(a, b); // 归并后面的所有节点
+        first.next = rest; // 回程接好本层后继
+        //> draw(first,"first",first,"rest",rest).step(UPDATE_EDGE,"把 "+ref(first)+" 接到已排好序的段之前。");
+        //< t.leave(ref(first)).step(RETURN_FUNCTION,"传回这一段的首节点。");
+        return first; // 新头就是本层取走的节点
+    }
+
+    static class ListNode { // 节点有值和指向后继的引用
+        int val; // 元素值与节点身份分开，相等的值也可以属于不同节点
+        ListNode next; // 保存后继节点的引用，尾节点的 next 为空
+        ListNode(int v) { val = v; } // 初始后继为 null
+    }
+
+    ListNode list(int[] values) { // 输入适配，从尾到头建立链表
+        ListNode head = null; // 先从空链表开始构造
+        for (int i = values.length - 1; i >= 0; i--) { // 倒序读数组再头插，链表最终顺序与数组相同
+            ListNode node = new ListNode(values[i]); // 为该元素分配独立节点
+            node.next = head; // 让新节点先连上旧表头，保留整条链
+            head = node; // 更新头引用，下一次将在它前面插入
+        }
+        return head; // 返回新建链表的首节点，空表返回 null
+    }
+
+    List<Integer> values(ListNode head) { // 输出适配，按 next 顺序读取节点
+        List<Integer> ans = new ArrayList<>(); // 收集沿 next 可达的节点值
+        for (; head != null; head = head.next) ans.add(head.val); // 顺着 next 依次收集，走到 null 结束
+        return ans; // 按新链顺序返回可达的值
+    }
+    //> private final ArrayList<ListNode> all = new ArrayList<>();
+    //> private final Set<ListNode> sentinels = new HashSet<>(), removed = new HashSet<>();
+    //> private void remember(ListNode... heads) {
+    //> for (ListNode h:heads) while(h!=null&&!all.contains(h)) { all.add(h); h=h.next; }
+    //> }
+    //> private String ref(ListNode p) { return p==null?"null":(sentinels.contains(p)?"dummy":p.val+" @"+all.indexOf(p)); }
+    //> private TraceBuilder draw(ListNode active,Object... ptr) {
+    //> var nodes=new ArrayList<Vertex>(); var edges=new ArrayList<Edge>(); var ps=new LinkedHashMap<String,Integer>();
+    //> for (int i=0;i<all.size();i++) {
+    //> ListNode p=all.get(i);
+    //> nodes.add(new Vertex(i,sentinels.contains(p)?"dummy":String.valueOf(p.val),p==active?ACTIVE:removed.contains(p)?MUTED:sentinels.contains(p)?FOCUS:NORMAL));
+    //> if (!removed.contains(p) && p.next!=null) edges.add(new Edge(i,all.indexOf(p.next),"next",true,p==active?ACTIVE:NORMAL));
+    //> }
+    //> for (int i=0;i<ptr.length;i+=2) if(ptr[i+1]!=null) ps.put((String)ptr[i],all.indexOf(ptr[i+1]));
+    //> return t.network(new Network("链表 · next",LIST,nodes,edges,ps));
+    //> }
+    //> private int pos(ListNode p){return p==null?-1:all.indexOf(p);}
+    //> private void init(ListNode head,ListNode dummy){remember(head);if(dummy!=null){all.add(dummy);sentinels.add(dummy);}}

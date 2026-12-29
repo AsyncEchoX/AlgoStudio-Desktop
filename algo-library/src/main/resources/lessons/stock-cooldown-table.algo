@@ -1,0 +1,53 @@
+name=最佳买卖股票时机含冷冻期 · 按相隔两天的空仓值转移
+topics=动态规划
+scene=找到一次卖出，检查紧接着的下一天和再下一天各能从哪一列历史状态买入。
+format=一行每日非负价格，至多 60 天，每项不超过 10⁷。不限交易次数，卖出后的下一天不能买入。输出最大已实现利润。
+pre=昨天刚卖出，今天仍在冷冻期。计算今天能否买入时，需要查看前天结束时没有持股的收益。
+idea=用两列记录每天结束时空仓和持股的最大收益。当天若买入，只能接在前两天结束时空仓的策略之后。
+proof=前两天结束时空仓，至少留出昨天一整天不交易，因此今天总能买入。当天卖出则只能从昨天仍持股的策略转移。
+vars=cash 与 hold 分别记录不持股和持股的最佳收益，available 跳过冷冻日，指向本轮可以买入时的可用余额。
+invariant=前两天结束时空仓，至少留出昨天一整天不交易，因此今天总能买入。
+time=O(n)。每天计算两种日末余额。
+space=O(n)。保留完整空仓与持仓表。
+boundary=一行按日期输入至多 60 个整数价格，每项为 0～10⁷。允许不交易。没有交易日时写 []，只有一天或完全无法获利时也返回 0。
+mistakes=只有买入需要隔日读取。最初一日持股余额是负的买入价格，不能以零初始化。
+pitch=我在一天结束时分别记录持股和空仓的最佳收益。再次买入时只能使用前两天结束时已经空仓的收益，这样冷冻期就自然包含在转移里。
+template=public int maxProfit(int[] prices) {\n    int n = prices.length;\n    if (n == 0) {\n        return 0;\n    }\n    int[] cash = new int[n];\n    int[] hold = new int[n];\n    hold[0] = -prices[0];\n    for (int i = 1; i < n; ++i) {\n        int available = i >= 2 ? cash[i - 2] : 0;\n        cash[i] = Math.max(cash[i - 1], hold[i - 1] + prices[i]);\n        hold[i] = Math.max(hold[i - 1], available - prices[i]);\n    }\n    return cash[n - 1];\n}
+lc=309
+slug=best-time-to-buy-and-sell-stock-with-cooldown
+difficulty=2
+case=1 2 3 0 2 => 3
+case=1 => 0
+case=1 2 1 2 => 1
+case=[] => 0
+case=6 1 6 => 5
+run=int[] prices = in.ints(); in.check(0 <= prices.length && prices.length <= 60, "prices 长度应在 0 到 60 之间。"); for (int item : prices) {     in.check(0 <= item && item <= 10000000, "prices 每个值应在 0 至 10000000 之间。"); } return s.maxProfit(prices);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxProfit(int[] prices) { // 按相隔两天的空仓值转移。用两列记录每天结束时空仓和持股的最大收益。当天若买入，只能接在前两天结束时空仓的策略之后。
+        //< __view.begin("").lane("prices", ARRAY, prices).show().quiz("开始时 prices 的长度是多少？", prices.length, "先从输入确认 prices 的范围，首个下标为 0。").step(START, "按相隔两天的空仓值转移。用两列记录每天结束时空仓和持股的最大收益。当天若买入，只能接在前两天结束时空仓的策略之后。");
+        int n = prices.length; // 用 n 记录 prices 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("prices", ARRAY, prices).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 prices 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 prices 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        //< __view.begin("").lane("prices", ARRAY, prices).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", n == 0, "若 n 等于 0，则返回 0。").step(COMPARE, "若 n 等于 0，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(n == 0));
+        if (n == 0) { // 若 n 等于 0，则返回 0。
+            //< __view.begin("").lane("prices", ARRAY, prices).scalar("n", n).show().step(RETURN_FUNCTION, "n 等于 0，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // n 等于 0，直接返回 0，不再执行后面的步骤。
+        }
+        int[] cash = new int[n]; // 为 cash 分配 n 个位置，初值均为 0。
+        //> __view.begin("cash").lane("prices", ARRAY, prices).scalar("n", n).lane("cash", ARRAY, cash).show().step(UPDATE_VARIABLE, "为 cash 分配 n 个位置，初值均为 0。");
+        int[] hold = new int[n]; // 为 hold 分配 n 个位置，初值均为 0。
+        //> __view.begin("hold").lane("prices", ARRAY, prices).scalar("n", n).lane("cash", ARRAY, cash).lane("hold", ARRAY, hold).show().step(UPDATE_VARIABLE, "为 hold 分配 n 个位置，初值均为 0。");
+        hold[0] = -prices[0]; // 将 -prices[0] 写入 hold[0]，只改动这个位置。
+        //> __view.begin("hold").lane("prices", ARRAY, prices, "0", 0).scalar("n", n).lane("cash", ARRAY, cash).lane("hold", ARRAY, hold, "0", 0).show().quiz("这一步 hold[0] 会变成多少？", hold[0], "将 -prices[0] 写入 hold[0]，只改动这个位置。").step(WRITE, "将 -prices[0] 写入 hold[0]，只改动这个位置。" + "  " + "hold[0] = " + TraceBuilder.print(hold[0]));
+        for (int i = 1; i < n; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, n)。
+        //> __view.begin("").lane("prices", ARRAY, prices, "i", i).scalar("n", n).lane("cash", ARRAY, cash).lane("hold", ARRAY, hold).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            int available = i >= 2 ? cash[i - 2] : 0; // 若 i ≥ 2，available 取 cash[i-2]，否则取 0。
+            //> __view.begin("available").lane("prices", ARRAY, prices, "i", i).scalar("n", n).lane("cash", ARRAY, cash, "i - 2", i - 2).lane("hold", ARRAY, hold).scalar("i", i).scalar("available", available).show().quiz("这一步 available 的值是多少？", available, "若 i ≥ 2，available 取 cash[i-2]，否则取 0。").step(UPDATE_VARIABLE, "若 i ≥ 2，available 取 cash[i-2]，否则取 0。" + "  " + "available = " + TraceBuilder.print(available));
+            cash[i] = Math.max(cash[i - 1], hold[i - 1] + prices[i]); // 从 cash[i-1] 和 hold[i-1]+prices[i] 中选较大值，写入 cash[i]。
+            //> __view.begin("cash").lane("prices", ARRAY, prices, "i", i).scalar("n", n).lane("cash", ARRAY, cash, "i", i, "i - 1", i - 1).lane("hold", ARRAY, hold, "i - 1", i - 1).scalar("i", i).scalar("available", available).show().quiz("这一步 cash[i] 会变成多少？", cash[i], "从 cash[i-1] 和 hold[i-1]+prices[i] 中选较大值，写入 cash[i]。").step(WRITE, "从 cash[i-1] 和 hold[i-1]+prices[i] 中选较大值，写入 cash[i]。" + "  " + "cash[i] = " + TraceBuilder.print(cash[i]));
+            hold[i] = Math.max(hold[i - 1], available - prices[i]); // 买入前特意空出一天。
+            //> __view.begin("hold").lane("prices", ARRAY, prices, "i", i).scalar("n", n).lane("cash", ARRAY, cash).lane("hold", ARRAY, hold, "i", i, "i - 1", i - 1).scalar("i", i).scalar("available", available).show().quiz("这一步 hold[i] 会变成多少？", hold[i], "买入前特意空出一天。").step(WRITE, "买入前特意空出一天。" + "  " + "hold[i] = " + TraceBuilder.print(hold[i]));
+        }
+        //< __view.begin("").lane("prices", ARRAY, prices).scalar("n", n).lane("cash", ARRAY, cash, "n - 1", n - 1).lane("hold", ARRAY, hold).show().step(RETURN_FUNCTION, "读取 cash[n-1] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(cash[n - 1]));
+        return cash[n - 1]; // 读取 cash[n-1] 作为这次调用的结果。
+    }

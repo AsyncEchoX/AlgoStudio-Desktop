@@ -1,0 +1,68 @@
+name=分隔链表 · 两个哨兵与双尾指针
+topics=链表
+scene=调整阈值使一侧分组恰好为空，观察两个哨兵怎样统一处理最后的拼接。
+format=输入两行，依次为链表节点值和分界值 x。输出分隔后的链表，空链写 []。
+pre=小于分界值和其余节点分别排队，每条链保留一个尾指针。串接两队时要让最后一个节点断开旧后继。
+idea=为小于 x 和大于等于 x 的节点各建一条临时链，按读取顺序追加到对应尾部。最后将较小链的末尾接到另一条链头。
+proof=每个节点恰好进入一组，尾插保留原相对顺序。拼接点以外的连接都满足各自分组与顺序要求。
+vars=small 与 large 是两组的哨兵，low 和 high 分别维护组尾，nxt 在拆开节点前留住后续链。
+invariant=每个节点恰好进入一组，尾插保留原相对顺序。
+time=O(n)。扫描一次原链并连接两段。
+space=O(1)。两个哨兵和固定个指针。
+boundary=最多 100 个节点，x 与节点值均为 32 位整数。两组内部均须保序，任一组都可以为空。
+mistakes=摘下当前节点时要断开原来的 next，否则第二段尾部可能仍连向第一段而形成环。
+pitch=我把小于阈值和其余节点分别尾插到两条链里。尾插保留输入次序，最后拼接并断开旧连接，就能防止尾部形成环。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode partition(ListNode head, int x) {\n    ListNode small = new ListNode(0);\n    ListNode large = new ListNode(0);\n    ListNode low = small;\n    ListNode high = large;\n    while (head != null) {\n        ListNode nxt = head.next;\n        head.next = null;\n        if (head.val < x) {\n            low.next = head;\n            low = head;\n        } else {\n            high.next = head;\n            high = head;\n        }\n        head = nxt;\n    }\n    low.next = large.next;\n    return small.next;\n}
+lc=86
+slug=partition-list
+difficulty=2
+case=1 4 3 2 5 2|3 => [1, 2, 2, 4, 3, 5]
+case=2 1|2 => [1, 2]
+case=[]|0 => []
+case=1 1 2|9 => [1, 1, 2]
+case=3 2 1|0 => [3, 2, 1]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } int x = in.num(); var nodeOut = s.partition(head, x); List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode partition(ListNode head, int x) { // 两个哨兵与双尾指针。为小于 x 和大于等于 x 的节点各建一条临时链，按读取顺序追加到对应尾部。最后将较小链的末尾接到另一条链头。
+        //< __view.begin("").node("head", head).scalar("x", x).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "两个哨兵与双尾指针。为小于 x 和大于等于 x 的节点各建一条临时链，按读取顺序追加到对应尾部。最后将较小链的末尾接到另一条链头。");
+        ListNode small = new ListNode(0); // 新建一个节点，用 0 初始化它的值，由 small 保存引用。
+        //> __view.begin("small").node("head", head).scalar("x", x).node("small", small).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "新建一个节点，用 0 初始化它的值，由 small 保存引用。" + "  " + "small = " + TraceBuilder.print(small));
+        ListNode large = new ListNode(0); // 新建一个节点，用 0 初始化它的值，由 large 保存引用。
+        //> __view.begin("large").node("head", head).scalar("x", x).node("small", small).node("large", large).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "新建一个节点，用 0 初始化它的值，由 large 保存引用。" + "  " + "large = " + TraceBuilder.print(large));
+        ListNode low = small; // 将 small 存入 low。
+        //> __view.begin("low").node("head", head).scalar("x", x).node("small", small).node("large", large).node("low", low).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 small 存入 low。" + "  " + "low = " + TraceBuilder.print(low));
+        ListNode high = large; // 将 large 存入 high。
+        //> __view.begin("high").node("head", head).scalar("x", x).node("small", small).node("large", large).node("low", low).node("high", high).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 large 存入 high。" + "  " + "high = " + TraceBuilder.print(high));
+        while (head != null) { // 只要 head 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).scalar("x", x).node("small", small).node("large", large).node("low", low).node("high", high).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 head 非空，就继续循环。每轮开始前重新判断。");
+            ListNode nxt = head.next; // 用 nxt 保存 head 的后继节点引用。
+            //> __view.begin("nxt").node("head", head).scalar("x", x).node("small", small).node("large", large).node("low", low).node("high", high).node("nxt", nxt).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "用 nxt 保存 head 的后继节点引用。" + "  " + "nxt = " + TraceBuilder.print(nxt));
+            head.next = null; // 断开 head 的后继连接。
+            //> __view.begin("head").node("head", head).scalar("x", x).node("small", small).node("large", large).node("low", low).node("high", high).node("nxt", nxt).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "断开 head 的后继连接。");
+            //< __view.begin("").node("head", head).scalar("x", x).node("small", small).node("large", large).node("low", low).node("high", high).node("nxt", nxt).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前条件成立吗？（是/否）", head.val < x, "若 head 的值小于 x，就把它接在较小值链的尾部 low 后面。").step(COMPARE, "若 head 的值小于 x，就把它接在较小值链的尾部 low 后面。" + "  " + "条件 = " + TraceBuilder.print(head.val < x));
+            if (head.val < x) { // 若 head 的值小于 x，就把它接在较小值链的尾部 low 后面。
+                low.next = head; // 将 low 的后继指向 head。
+                //> __view.begin("low").node("head", head).scalar("x", x).node("small", small).node("large", large).node("low", low).node("high", high).node("nxt", nxt).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 low 的后继指向 head。");
+                low = head; // 将 head 存入 low。
+                //> __view.begin("low").node("head", head).scalar("x", x).node("small", small).node("large", large).node("low", low).node("high", high).node("nxt", nxt).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 head 存入 low。" + "  " + "low = " + TraceBuilder.print(low));
+            } else { // 条件不成立，处理另一种情况。
+                high.next = head; // 将 high 的后继指向 head。
+                //> __view.begin("high").node("head", head).scalar("x", x).node("small", small).node("large", large).node("low", low).node("high", high).node("nxt", nxt).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 high 的后继指向 head。");
+                high = head; // 将 head 存入 high。
+                //> __view.begin("high").node("head", head).scalar("x", x).node("small", small).node("large", large).node("low", low).node("high", high).node("nxt", nxt).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 head 存入 high。" + "  " + "high = " + TraceBuilder.print(high));
+            }
+            head = nxt; // 将 nxt 存入 head。
+            //> __view.begin("head").node("head", head).scalar("x", x).node("small", small).node("large", large).node("low", low).node("high", high).node("nxt", nxt).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 nxt 存入 head。" + "  " + "head = " + TraceBuilder.print(head));
+        }
+        low.next = large.next; // 让较小值链的尾节点 low 接上较大值链的首个实际节点。
+        //> __view.begin("low").node("head", head).scalar("x", x).node("small", small).node("large", large).node("low", low).node("high", high).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "让较小值链的尾节点 low 接上较大值链的首个实际节点。");
+        //< __view.begin("").node("head", head).scalar("x", x).node("small", small).node("large", large).node("low", low).node("high", high).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "跳过哨兵 small，返回分隔后的链表首节点。" + "  " + "返回值 = " + TraceBuilder.print(small.next));
+        return small.next; // 跳过哨兵 small，返回分隔后的链表首节点。
+    }

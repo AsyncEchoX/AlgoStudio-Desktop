@@ -1,0 +1,108 @@
+name=数组中两个数的最大异或值 · 二进制字典树逐位择路
+topics=进阶数据结构,技巧
+scene=为当前数逐位选择字典树的分支，检查什么时候只能走与当前位相同的边。
+format=输入空格分隔的非负整数，输出可以取得的最大异或值。
+pre=二进制字典树的每一层代表一位。查询时优先沿与当前位不同的分支向下走，让较高位先获得 1。
+idea=把已经读过的整数按二进制高位到低位存成字典树，分别用两张表记录零边与一边。查询时优先沿与当前位相反的方向走，随后再插入当前数。
+proof=树上的一个前缀对应一个真实存在的候选集合。先选相反位能让当前异或位为一，低位的收益无法抵消这一位的优势。沿同一分支继续即可找到最优配对。
+vars=zero 和 one 保存两种分支，bit 从高向低读取，opposite 是希望走的相反方向，result 累积本次异或值。
+invariant=树上的一个前缀对应一个真实存在的候选集合。
+time=平均 O(nw)，每个数分别查找、插入一条路径。
+space=O(nw)。最坏每个数创建 w 个新节点。
+boundary=输入 1 至 16 个非负整数，最大值 2147483647。算法从有效最高位向最低位做选择，允许重复数字。
+mistakes=要始终跟随上一步选择的树节点，不能分别在不同数字中任选各位。首个数字只插入，之后才有已存在的路径可查。
+pitch=我把前面的数存进二进制字典树。从高位开始优先走相反位，因为它会给异或结果贡献一个 1，缺少这条边时再走同位。
+template=public int findMaximumXOR(int[] nums) {\n    Map<Integer, Integer> zero = new LinkedHashMap<>();\n    Map<Integer, Integer> one = new LinkedHashMap<>();\n    int count = 1;\n    int best = 0;\n    int highest = 0;\n    for (int value : nums) {\n        while (highest < 30 && value >> highest + 1 != 0) {\n            highest += 1;\n        }\n    }\n    for (int value : nums) {\n        int node = 0;\n        int result = 0;\n        if (count > 1) {\n            for (int bit = highest; bit > -1; --bit) {\n                int digit = value >> bit & 1;\n                int opposite = digit == 0 ? one.getOrDefault(node, -1) : zero.getOrDefault(node, -1);\n                if (opposite >= 0) {\n                    node = opposite;\n                    result = result | 1 << bit;\n                } else {\n                    node = digit == 0 ? zero.get(node) : one.get(node);\n                }\n            }\n            best = Math.max(best, result);\n        }\n        node = 0;\n        for (int bit = highest; bit > -1; --bit) {\n            int digit = value >> bit & 1;\n            if (digit == 0) {\n                if (!zero.containsKey(node)) {\n                    zero.put(node, count);\n                    count += 1;\n                }\n                node = zero.get(node);\n            } else {\n                if (!one.containsKey(node)) {\n                    one.put(node, count);\n                    count += 1;\n                }\n                node = one.get(node);\n            }\n        }\n    }\n    return best;\n}
+lc=421
+slug=maximum-xor-of-two-numbers-in-an-array
+difficulty=2
+case=3 10 5 25 2 8 => 28
+case=0 => 0
+case=7 7 7 => 0
+case=0 2147483647 => 2147483647
+case=8 10 2 => 10
+case=14 70 53 83 49 91 36 80 92 51 66 70 => 127
+run=int[] nums = in.ints(); in.check(1 <= nums.length && nums.length <= 16, "nums 长度应在 1 到 16 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 2147483647, "nums 每个值应在 0 至 2147483647 之间。"); } return s.findMaximumXOR(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findMaximumXOR(int[] nums) { // 二进制字典树逐位择路。把已经读过的整数按二进制高位到低位存成字典树，分别用两张表记录零边与一边。查询时优先沿与当前位相反的方向走，随后再插入当前数。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "二进制字典树逐位择路。把已经读过的整数按二进制高位到低位存成字典树，分别用两张表记录零边与一边。查询时优先沿与当前位相反的方向走，随后再插入当前数。");
+        Map<Integer, Integer> zero = new LinkedHashMap<>(); // 建立空映射 zero，把键和对应的值成对保存。
+        //> __view.begin("zero").lane("nums", ARRAY, nums).lane("zero", HASH, zero).show().step(UPDATE_VARIABLE, "建立空映射 zero，把键和对应的值成对保存。");
+        Map<Integer, Integer> one = new LinkedHashMap<>(); // 建立空映射 one，把键和对应的值成对保存。
+        //> __view.begin("one").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).show().step(UPDATE_VARIABLE, "建立空映射 one，把键和对应的值成对保存。");
+        int count = 1; // 令 count 取值 1。
+        //> __view.begin("count").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).show().step(UPDATE_VARIABLE, "令 count 取值 1。" + "  " + "count = " + TraceBuilder.print(count));
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        int highest = 0; // 令 highest 取值 0。
+        //> __view.begin("highest").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).show().step(UPDATE_VARIABLE, "令 highest 取值 0。" + "  " + "highest = " + TraceBuilder.print(highest));
+        for (int value : nums) { // 依次读取 nums 中的元素，当前元素记为 value。
+        //> __view.begin("").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).show().step(READ, "依次读取 nums 中的元素，当前元素记为 value。" + "  " + "value = " + TraceBuilder.print(value));
+            while (highest < 30 && value >> highest + 1 != 0) { // 只要 highest < 30 且 value 右移 highest+1 不等于 0，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).show().step(ENTER_LOOP, "只要 highest < 30 且 value 右移 highest+1 不等于 0，就继续循环。每轮开始前重新判断。");
+                highest += 1; // 将 highest 增加 1。
+                //> __view.begin("highest").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).show().quiz("这一步 highest 的值是多少？", highest, "将 highest 增加 1。").step(UPDATE_VARIABLE, "将 highest 增加 1。" + "  " + "highest = " + TraceBuilder.print(highest));
+            }
+        }
+        for (int value : nums) { // 依次读取 nums 中的元素，当前元素记为 value。
+        //> __view.begin("").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).show().step(READ, "依次读取 nums 中的元素，当前元素记为 value。" + "  " + "value = " + TraceBuilder.print(value));
+            int node = 0; // 令 node 取值 0。
+            //> __view.begin("node").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).show().step(UPDATE_VARIABLE, "令 node 取值 0。" + "  " + "node = " + TraceBuilder.print(node));
+            int result = 0; // 将 result 置为 0，从这个基准开始统计。
+            //> __view.begin("result").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).show().step(UPDATE_VARIABLE, "将 result 置为 0，从这个基准开始统计。" + "  " + "result = " + TraceBuilder.print(result));
+            //< __view.begin("").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).show().quiz("当前条件成立吗？（是/否）", count > 1, "判断 count > 1 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 count > 1 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(count > 1));
+            if (count > 1) { // 判断 count > 1 是否成立，决定是否进入这个分支。
+                for (int bit = highest; bit > -1; --bit) { // 从 highest 开始倒序遍历，bit 每轮减 1，直到处理完下标 0。
+                //> __view.begin("").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).show().step(READ, "从 highest 开始倒序遍历，bit 每轮减 1，直到处理完下标 0。" + "  " + "bit = " + TraceBuilder.print(bit));
+                    int digit = value >> bit & 1; // 用 value 右移 bit & 1 计算新的 digit。
+                    //> __view.begin("digit").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).show().quiz("这一步 digit 的值是多少？", digit, "用 value 右移 bit & 1 计算新的 digit。").step(UPDATE_VARIABLE, "用 value 右移 bit & 1 计算新的 digit。" + "  " + "digit = " + TraceBuilder.print(digit));
+                    int opposite = digit == 0 ? one.getOrDefault(node, -1) : zero.getOrDefault(node, -1); // 确定 opposite 的初值，供后续步骤使用。
+                    //> __view.begin("opposite").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).scalar("opposite", opposite).show().quiz("这一步 opposite 的值是多少？", opposite, "确定 opposite 的初值，供后续步骤使用。").step(UPDATE_VARIABLE, "确定 opposite 的初值，供后续步骤使用。" + "  " + "opposite = " + TraceBuilder.print(opposite));
+                    //< __view.begin("").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).scalar("opposite", opposite).show().quiz("当前条件成立吗？（是/否）", opposite >= 0, "若 opposite ≥ 0，则令 node = opposite。").step(COMPARE, "若 opposite ≥ 0，则令 node = opposite。" + "  " + "条件 = " + TraceBuilder.print(opposite >= 0));
+                    if (opposite >= 0) { // 若 opposite ≥ 0，则令 node = opposite。
+                        node = opposite; // 将 opposite 存入 node。
+                        //> __view.begin("node").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).scalar("opposite", opposite).show().quiz("这一步 node 的值是多少？", node, "将 opposite 存入 node。").step(UPDATE_VARIABLE, "将 opposite 存入 node。" + "  " + "node = " + TraceBuilder.print(node));
+                        result = result | 1 << bit; // 用 result | 1 左移 bit 计算新的 result。
+                        //> __view.begin("result").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).scalar("opposite", opposite).show().quiz("这一步 result 的值是多少？", result, "用 result | 1 左移 bit 计算新的 result。").step(UPDATE_VARIABLE, "用 result | 1 左移 bit 计算新的 result。" + "  " + "result = " + TraceBuilder.print(result));
+                    } else { // 条件不成立，处理另一种情况。
+                        node = digit == 0 ? zero.get(node) : one.get(node); // 若 digit 等于 0，node 取 zero[node]，否则取 one[node]。
+                        //> __view.begin("node").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).scalar("opposite", opposite).show().quiz("这一步 node 的值是多少？", node, "若 digit 等于 0，node 取 zero[node]，否则取 one[node]。").step(UPDATE_VARIABLE, "若 digit 等于 0，node 取 zero[node]，否则取 one[node]。" + "  " + "node = " + TraceBuilder.print(node));
+                    }
+                }
+                best = Math.max(best, result); // 比较候选值 result 和之前的 best，只保留更大的值。
+                //> __view.begin("best").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).show().quiz("这一步 best 的值是多少？", best, "比较候选值 result 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 result 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+            }
+            node = 0; // 令 node 取值 0。
+            //> __view.begin("node").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).show().step(UPDATE_VARIABLE, "令 node 取值 0。" + "  " + "node = " + TraceBuilder.print(node));
+            for (int bit = highest; bit > -1; --bit) { // 从 highest 开始倒序遍历，bit 每轮减 1，直到处理完下标 0。
+            //> __view.begin("").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).show().step(READ, "从 highest 开始倒序遍历，bit 每轮减 1，直到处理完下标 0。" + "  " + "bit = " + TraceBuilder.print(bit));
+                int digit = value >> bit & 1; // 用 value 右移 bit & 1 计算新的 digit。
+                //> __view.begin("digit").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).show().quiz("这一步 digit 的值是多少？", digit, "用 value 右移 bit & 1 计算新的 digit。").step(UPDATE_VARIABLE, "用 value 右移 bit & 1 计算新的 digit。" + "  " + "digit = " + TraceBuilder.print(digit));
+                //< __view.begin("").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).show().quiz("当前条件成立吗？（是/否）", digit == 0, "判断 digit 等于 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 digit 等于 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(digit == 0));
+                if (digit == 0) { // 判断 digit 等于 0 是否成立，决定是否进入这个分支。
+                    //< __view.begin("").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).show().quiz("当前条件成立吗？（是/否）", !zero.containsKey(node), "若 zero 中没有 node，则令 zero[node] = count。").step(COMPARE, "若 zero 中没有 node，则令 zero[node] = count。" + "  " + "条件 = " + TraceBuilder.print(!zero.containsKey(node)));
+                    if (!zero.containsKey(node)) { // 若 zero 中没有 node，则令 zero[node] = count。
+                        zero.put(node, count); // 将 count 写入 zero[node]，只改动这个位置。
+                        //> __view.begin("zero").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).show().quiz("这一步 zero[node] 会变成多少？", zero.get(node), "将 count 写入 zero[node]，只改动这个位置。").step(WRITE, "将 count 写入 zero[node]，只改动这个位置。" + "  " + "zero[node] = " + TraceBuilder.print(zero.get(node)));
+                        count += 1; // 把 count 的计数加 1。
+                        //> __view.begin("count").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).show().quiz("这一步 count 的值是多少？", count, "把 count 的计数加 1。").step(UPDATE_VARIABLE, "把 count 的计数加 1。" + "  " + "count = " + TraceBuilder.print(count));
+                    }
+                    node = zero.get(node); // 读取 zero[node]，把这个位置的值保存到 node。
+                    //> __view.begin("node").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).show().quiz("这一步 node 的值是多少？", node, "读取 zero[node]，把这个位置的值保存到 node。").step(UPDATE_VARIABLE, "读取 zero[node]，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node));
+                } else { // 条件不成立，处理另一种情况。
+                    //< __view.begin("").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).show().quiz("当前条件成立吗？（是/否）", !one.containsKey(node), "若 one 中没有 node，则令 one[node] = count。").step(COMPARE, "若 one 中没有 node，则令 one[node] = count。" + "  " + "条件 = " + TraceBuilder.print(!one.containsKey(node)));
+                    if (!one.containsKey(node)) { // 若 one 中没有 node，则令 one[node] = count。
+                        one.put(node, count); // 将 count 写入 one[node]，只改动这个位置。
+                        //> __view.begin("one").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).show().quiz("这一步 one[node] 会变成多少？", one.get(node), "将 count 写入 one[node]，只改动这个位置。").step(WRITE, "将 count 写入 one[node]，只改动这个位置。" + "  " + "one[node] = " + TraceBuilder.print(one.get(node)));
+                        count += 1; // 把 count 的计数加 1。
+                        //> __view.begin("count").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).show().quiz("这一步 count 的值是多少？", count, "把 count 的计数加 1。").step(UPDATE_VARIABLE, "把 count 的计数加 1。" + "  " + "count = " + TraceBuilder.print(count));
+                    }
+                    node = one.get(node); // 读取 one[node]，把这个位置的值保存到 node。
+                    //> __view.begin("node").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).scalar("value", value).scalar("node", node).scalar("result", result).scalar("bit", bit).scalar("digit", digit).show().quiz("这一步 node 的值是多少？", node, "读取 one[node]，把这个位置的值保存到 node。").step(UPDATE_VARIABLE, "读取 one[node]，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node));
+                }
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("zero", HASH, zero).lane("one", HASH, one).scalar("count", count).scalar("best", best).scalar("highest", highest).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

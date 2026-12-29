@@ -1,0 +1,58 @@
+name=数据流中的第K大元素 · 大小为 k 的最小堆
+topics=栈队列与堆
+scene=连续送入一个小于堆顶和一个大于堆顶的值，检查这两次更新对第 k 大有何影响。
+format=第一行输入 k，第二行输入初始数组，第三行输入依次到达的值。空列写 []，每次添加后输出一个值。
+pre=保留最大的 k 项时，第 k 大就是这组里的最小值。新值进入小根堆后，若多出一项就移走堆顶。
+idea=把初始项和新到达的项都送入同一个最小堆。每加入一个新值，若堆中已有超过 k 个元素就移除最小者。新数据处理完后堆顶就是当前第 k 大。
+proof=每轮最多只新增一项。之前已经不在前 k 大的元素不可能因为新数到达而变得更靠前，淘汰当前候选中的最小者就足够。
+vars=heap 只保留已见数字中最大的 k 项，value 从初始数组或新数据流加入，result 逐轮记录堆顶。
+invariant=每轮最多只新增一项。
+time=O((m+n) log(k+1))，每个新值至多触发一次入堆、一次出堆。
+space=O(k)。只保留前 k 大值。
+boundary=初始序列最多 24 项，后续最多 30 项。k 在一到初始长度加一之间，元素为有符号 32 位整数，允许重复。
+mistakes=这里维护的是最小堆，大值被保留。相同值的多个副本都要占据各自的位置。
+pitch=我用最小堆保留数据流中最大的 k 项。超过容量就移除最小值，因此收满之后堆顶就是这 k 项里排名最后的那一个。
+template=public List<Integer> kthLargest(int k, int[] initial, int[] stream) {\n    PriorityQueue<Integer> heap = new PriorityQueue<>();\n    for (int value : initial) {\n        heap.add(value);\n        if (heap.size() > k) {\n            heap.remove();\n        }\n    }\n    List<Integer> result = new ArrayList<>();\n    for (int value : stream) {\n        heap.add(value);\n        if (heap.size() > k) {\n            heap.remove();\n        }\n        result.add(heap.peek());\n    }\n    return result;\n}
+lc=703
+slug=kth-largest-element-in-a-stream
+difficulty=1
+case=3|4 5 8 2|3 5 10 9 4 => [4, 5, 5, 8, 8]
+case=1|[]|-3 -4 1 0 => [-3, -3, 1, 1]
+case=2|5|5 5 -1 => [5, 5, 5]
+case=3|-2 -5|4 7 0 => [-5, -2, 0]
+case=1|3|[] => []
+case=2|1 2 3|4 6 => [3, 4]
+run=int k = in.num(); int[] initial = in.ints(); int[] stream = in.ints(); in.check(0 <= initial.length && initial.length <= 24, "initial 长度应在 0 到 24 之间。"); for (int item : initial) {     in.check(-2147483648L <= item && item <= 2147483647, "initial 每个值应在 -2147483648 至 2147483647 之间。"); } in.check(0 <= stream.length && stream.length <= 30, "stream 长度应在 0 到 30 之间。"); for (int item : stream) {     in.check(-2147483648L <= item && item <= 2147483647, "stream 每个值应在 -2147483648 至 2147483647 之间。"); } in.check(1 <= k && k <= initial.length + 1, "k 至少为 1，第一次新增后要能确定第 k 大。"); return s.kthLargest(k, initial, stream);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> kthLargest(int k, int[] initial, int[] stream) { // 大小为 k 的最小堆。把初始项和新到达的项都送入同一个最小堆。每加入一个新值，若堆中已有超过 k 个元素就移除最小者。新数据处理完后堆顶就是当前第 k 大。
+        //< __view.begin("").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).show().quiz("输入参数 k 的初值是多少？", k, "从题目的输入中读取 k，后面会用它判断边界。").step(START, "大小为 k 的最小堆。把初始项和新到达的项都送入同一个最小堆。每加入一个新值，若堆中已有超过 k 个元素就移除最小者。新数据处理完后堆顶就是当前第 k 大。");
+        PriorityQueue<Integer> heap = new PriorityQueue<>(); // 准备 heap，保存较小的候选值。
+        //> __view.begin("heap").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).lane("heap", HEAP, heap).show().step(UPDATE_VARIABLE, "准备 heap，保存较小的候选值。");
+        for (int value : initial) { // 依次读取 initial 中的元素，当前元素记为 value。
+        //> __view.begin("").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).lane("heap", HEAP, heap).scalar("value", value).show().step(READ, "依次读取 initial 中的元素，当前元素记为 value。" + "  " + "value = " + TraceBuilder.print(value));
+            heap.add(value); // 把 value 放进堆 heap，调整位置以保持堆序。
+            //> __view.begin("heap").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).lane("heap", HEAP, heap).scalar("value", value).show().step(ENQUEUE, "把 value 放进堆 heap，调整位置以保持堆序。");
+            //< __view.begin("").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).lane("heap", HEAP, heap).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", heap.size() > k, "判断 heap 的长度 > k 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 heap 的长度 > k 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(heap.size() > k));
+            if (heap.size() > k) { // 判断 heap 的长度 > k 是否成立，决定是否进入这个分支。
+                heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+                //> __view.begin("heap").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).lane("heap", HEAP, heap).scalar("value", value).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+            }
+        }
+        List<Integer> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).lane("heap", HEAP, heap).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (int value : stream) { // 依次读取 stream 中的元素，当前元素记为 value。
+        //> __view.begin("").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("value", value).show().step(READ, "依次读取 stream 中的元素，当前元素记为 value。" + "  " + "value = " + TraceBuilder.print(value));
+            heap.add(value); // 把 value 放进堆 heap，调整位置以保持堆序。
+            //> __view.begin("heap").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("value", value).show().step(ENQUEUE, "把 value 放进堆 heap，调整位置以保持堆序。");
+            //< __view.begin("").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", heap.size() > k, "判断 heap 的长度 > k 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 heap 的长度 > k 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(heap.size() > k));
+            if (heap.size() > k) { // 判断 heap 的长度 > k 是否成立，决定是否进入这个分支。
+                heap.remove(); // 取出 heap 的堆顶，调整其余元素的位置来恢复堆序。
+                //> __view.begin("heap").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("value", value).show().step(POP, "取出 heap 的堆顶，调整其余元素的位置来恢复堆序。");
+            }
+            result.add(heap.peek()); // 将 heap[0] 追加到结果 result 的末尾。
+            //> __view.begin("result").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).lane("heap", HEAP, heap).lane("result", RESULT, result).scalar("value", value).show().step(WRITE, "将 heap[0] 追加到结果 result 的末尾。");
+        }
+        //< __view.begin("").scalar("k", k).lane("initial", ARRAY, initial, "k", k).lane("stream", ARRAY, stream).lane("heap", HEAP, heap).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

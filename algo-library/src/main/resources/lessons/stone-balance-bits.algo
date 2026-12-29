@@ -1,0 +1,78 @@
+name=最后一块石头的重量 II · 按位并行的零一背包
+topics=动态规划,技巧
+scene=在加入一块新石头前后比较两个可达重量集合，找出最靠近总重一半的可达位置。
+format=一行输入各块正整数重量，输出最小可能的剩余重量。
+pre=两块石头相撞留下重量差，可把最终结果理解成两组重量之差。用一个位表示某个总重量是否能被选出。
+idea=把相撞理解为把石头分成总重尽量相近的两组。用一位表示某个子集重量是否能达到，每加入一块石头，把位集左移其重量并与原位集合并。分块存储可跨越单个整数的宽度。
+proof=每次作差都等价于给原重量分配相反符号，最终重量不小于最小分组差。对最优分组不断让异组石头碰撞、剩余归到较重一侧，直到一侧为空，同侧剩余再相撞只会更小，故下界可以实现。
+vars=target 是总重量的一半取整，bits 按位表示可达重量，whole 和 shift 把一次移动分解为跨块与块内的偏移。
+invariant=每次作差都等价于给原重量分配相反符号，最终重量不小于最小分组差。
+time=O(n⌈S/30⌉+S)，S 为总重量，每个分块同时转移三十个容量。
+space=O(⌈S/30⌉) 个位集分块。
+boundary=石头数量为 1 至 20，每块重 1 至 100，总重量最多 400。每块初始石头只能使用一次。
+mistakes=原地更新须从高块往低块，防止同一件被使用两次。每块只存低三十位，还要接收前一块跨界移来的高位。
+pitch=我把石头分成两组使重量差尽量小。位集合左移一块石头的重量就表示选中它，把新旧状态合并，所有可达重量便一起更新。
+template=public int lastStoneWeightII(int[] stones) {\n    int total = 0;\n    for (int weight : stones) {\n        total += weight;\n    }\n    int target = total / 2;\n    int blocks = target / 30 + 1;\n    long[] bits = new long[blocks];\n    bits[0] = 1L;\n    int mask = 1073741823;\n    for (int weight : stones) {\n        int whole = weight / 30;\n        int shift = weight % 30;\n        for (int pos = blocks - 1; pos > whole - 1; --pos) {\n            int src = pos - whole;\n            long moved = bits[src] << shift & mask;\n            if (shift > 0 && src > 0) {\n                moved = moved | bits[src - 1] >> 30 - shift;\n            }\n            bits[pos] = bits[pos] | moved;\n        }\n    }\n    int best = target;\n    while ((bits[best / 30] >> best % 30 & 1) == 0) {\n        best -= 1;\n    }\n    return total - 2 * best;\n}
+lc=1049
+slug=last-stone-weight-ii
+difficulty=2
+case=2 7 4 1 8 1 => 1
+case=31 26 33 21 40 => 5
+case=1 1 => 0
+case=7 => 7
+case=1 2 3 => 0
+case=30 29 31 60 60 20 => 8
+case=100 100 100 100 => 0
+run=int[] stones = in.ints(); in.check(1 <= stones.length && stones.length <= 20, "stones 长度应在 1 到 20 之间。"); for (int item : stones) {     in.check(1 <= item && item <= 100, "stones 每个值应在 1 至 100 之间。"); } int sumIn = 0; for (int xIn : stones) {     sumIn += xIn; } in.check(sumIn <= 400, "演示的总重量不能超过 400。"); return s.lastStoneWeightII(stones);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int lastStoneWeightII(int[] stones) { // 按位并行的零一背包。把相撞理解为把石头分成总重尽量相近的两组。用一位表示某个子集重量是否能达到，每加入一块石头，把位集左移其重量并与原位集合并。分块存储可跨越单个整数的宽度。
+        //< __view.begin("").lane("stones", ARRAY, stones).show().quiz("开始时 stones 的长度是多少？", stones.length, "先从输入确认 stones 的范围，首个下标为 0。").step(START, "按位并行的零一背包。把相撞理解为把石头分成总重尽量相近的两组。用一位表示某个子集重量是否能达到，每加入一块石头，把位集左移其重量并与原位集合并。分块存储可跨越单个整数的宽度。");
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("stones", ARRAY, stones).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int weight : stones) { // 依次读取 stones 中的元素，当前元素记为 weight。
+        //> __view.begin("").lane("stones", ARRAY, stones).scalar("total", total).scalar("weight", weight).show().step(READ, "依次读取 stones 中的元素，当前元素记为 weight。" + "  " + "weight = " + TraceBuilder.print(weight));
+            total += weight; // 把本轮的 weight 累加到 total，保留之前的贡献。
+            //> __view.begin("total").lane("stones", ARRAY, stones).scalar("total", total).scalar("weight", weight).show().quiz("这一步 total 的值是多少？", total, "把本轮的 weight 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 weight 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+        }
+        int target = total / 2; // 将 total 除以 2 的整数商存入 target。
+        //> __view.begin("target").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).show().quiz("这一步 target 的值是多少？", target, "将 total 除以 2 的整数商存入 target。").step(UPDATE_VARIABLE, "将 total 除以 2 的整数商存入 target。" + "  " + "target = " + TraceBuilder.print(target));
+        int blocks = target / 30 + 1; // 用 target 整除 30+1 计算新的 blocks。
+        //> __view.begin("blocks").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).scalar("blocks", blocks).show().quiz("这一步 blocks 的值是多少？", blocks, "用 target 整除 30+1 计算新的 blocks。").step(UPDATE_VARIABLE, "用 target 整除 30+1 计算新的 blocks。" + "  " + "blocks = " + TraceBuilder.print(blocks));
+        long[] bits = new long[blocks]; // 为 bits 分配 blocks 个位置，初值均为 0。
+        //> __view.begin("bits").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits).show().step(UPDATE_VARIABLE, "为 bits 分配 blocks 个位置，初值均为 0。");
+        bits[0] = 1L; // 将 1 写入 bits[0]，只改动这个位置。
+        //> __view.begin("bits").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits, "0", 0).show().quiz("这一步 bits[0] 会变成多少？", bits[0], "将 1 写入 bits[0]，只改动这个位置。").step(WRITE, "将 1 写入 bits[0]，只改动这个位置。" + "  " + "bits[0] = " + TraceBuilder.print(bits[0]));
+        int mask = 1073741823; // 令 mask 取值 1073741823。
+        //> __view.begin("mask").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits).scalar("mask", mask).show().step(UPDATE_VARIABLE, "令 mask 取值 1073741823。" + "  " + "mask = " + TraceBuilder.print(mask));
+        for (int weight : stones) { // 依次读取 stones 中的元素，当前元素记为 weight。
+        //> __view.begin("").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits).scalar("mask", mask).scalar("weight", weight).show().step(READ, "依次读取 stones 中的元素，当前元素记为 weight。" + "  " + "weight = " + TraceBuilder.print(weight));
+            int whole = weight / 30; // 将 weight 除以 30 的整数商存入 whole。
+            //> __view.begin("whole").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits).scalar("mask", mask).scalar("weight", weight).scalar("whole", whole).show().quiz("这一步 whole 的值是多少？", whole, "将 weight 除以 30 的整数商存入 whole。").step(UPDATE_VARIABLE, "将 weight 除以 30 的整数商存入 whole。" + "  " + "whole = " + TraceBuilder.print(whole));
+            int shift = weight % 30; // 求 weight 除以 30 的余数，存入 shift。
+            //> __view.begin("shift").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits).scalar("mask", mask).scalar("weight", weight).scalar("whole", whole).scalar("shift", shift).show().quiz("这一步 shift 的值是多少？", shift, "求 weight 除以 30 的余数，存入 shift。").step(UPDATE_VARIABLE, "求 weight 除以 30 的余数，存入 shift。" + "  " + "shift = " + TraceBuilder.print(shift));
+            for (int pos = blocks - 1; pos > whole - 1; --pos) { // pos 从 blocks-1 开始递减，处理所有大于 whole-1 的位置。
+            //> __view.begin("").lane("stones", ARRAY, stones, "pos", pos).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits).scalar("mask", mask).scalar("weight", weight).scalar("whole", whole).scalar("shift", shift).scalar("pos", pos).show().step(READ, "pos 从 blocks-1 开始递减，处理所有大于 whole-1 的位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+                int src = pos - whole; // 用 pos-whole 计算新的 src。
+                //> __view.begin("src").lane("stones", ARRAY, stones, "pos", pos).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits).scalar("mask", mask).scalar("weight", weight).scalar("whole", whole).scalar("shift", shift).scalar("pos", pos).scalar("src", src).show().quiz("这一步 src 的值是多少？", src, "用 pos-whole 计算新的 src。").step(UPDATE_VARIABLE, "用 pos-whole 计算新的 src。" + "  " + "src = " + TraceBuilder.print(src));
+                long moved = bits[src] << shift & mask; // 用 bits[src] 左移 shift & mask 计算新的 moved。
+                //> __view.begin("moved").lane("stones", ARRAY, stones, "pos", pos).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits, "src", src).scalar("mask", mask).scalar("weight", weight).scalar("whole", whole).scalar("shift", shift).scalar("pos", pos).scalar("src", src).scalar("moved", moved).show().quiz("这一步 moved 的值是多少？", moved, "用 bits[src] 左移 shift & mask 计算新的 moved。").step(UPDATE_VARIABLE, "用 bits[src] 左移 shift & mask 计算新的 moved。" + "  " + "moved = " + TraceBuilder.print(moved));
+                //< __view.begin("").lane("stones", ARRAY, stones, "pos", pos).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits).scalar("mask", mask).scalar("weight", weight).scalar("whole", whole).scalar("shift", shift).scalar("pos", pos).scalar("src", src).scalar("moved", moved).show().quiz("当前条件成立吗？（是/否）", shift > 0 && src > 0, "判断 shift > 0 且 src > 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 shift > 0 且 src > 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(shift > 0 && src > 0));
+                if (shift > 0 && src > 0) { // 判断 shift > 0 且 src > 0 是否成立，决定是否进入这个分支。
+                    moved = moved | bits[src - 1] >> 30 - shift; // 用 moved | bits[src-1] 右移 30-shift 计算新的 moved。
+                    //> __view.begin("moved").lane("stones", ARRAY, stones, "pos", pos).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits, "src - 1", src - 1).scalar("mask", mask).scalar("weight", weight).scalar("whole", whole).scalar("shift", shift).scalar("pos", pos).scalar("src", src).scalar("moved", moved).show().quiz("这一步 moved 的值是多少？", moved, "用 moved | bits[src-1] 右移 30-shift 计算新的 moved。").step(UPDATE_VARIABLE, "用 moved | bits[src-1] 右移 30-shift 计算新的 moved。" + "  " + "moved = " + TraceBuilder.print(moved));
+                }
+                bits[pos] = bits[pos] | moved; // 计算 bits[pos] | moved，将结果写回 bits[pos]。
+                //> __view.begin("bits").lane("stones", ARRAY, stones, "pos", pos).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits, "pos", pos).scalar("mask", mask).scalar("weight", weight).scalar("whole", whole).scalar("shift", shift).scalar("pos", pos).scalar("src", src).scalar("moved", moved).show().quiz("这一步 bits[pos] 会变成多少？", bits[pos], "计算 bits[pos] | moved，将结果写回 bits[pos]。").step(WRITE, "计算 bits[pos] | moved，将结果写回 bits[pos]。" + "  " + "bits[pos] = " + TraceBuilder.print(bits[pos]));
+            }
+        }
+        int best = target; // 用当前候选 target 更新 best。
+        //> __view.begin("best").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits).scalar("mask", mask).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "用当前候选 target 更新 best。").step(UPDATE_VARIABLE, "用当前候选 target 更新 best。" + "  " + "best = " + TraceBuilder.print(best));
+        while ((bits[best / 30] >> best % 30 & 1) == 0) { // 只要 bits[best 整除 30] 右移 best mod 30 & 1 等于 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits).scalar("mask", mask).scalar("best", best).show().step(ENTER_LOOP, "只要 bits[best 整除 30] 右移 best mod 30 & 1 等于 0，就继续循环。每轮开始前重新判断。");
+            best -= 1; // 将 best 减少 1。
+            //> __view.begin("best").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits).scalar("mask", mask).scalar("best", best).show().quiz("这一步 best 的值是多少？", best, "将 best 减少 1。").step(UPDATE_VARIABLE, "将 best 减少 1。" + "  " + "best = " + TraceBuilder.print(best));
+        }
+        //< __view.begin("").lane("stones", ARRAY, stones).scalar("total", total).scalar("target", target).scalar("blocks", blocks).lane("bits", ARRAY, bits).scalar("mask", mask).scalar("best", best).show().step(RETURN_FUNCTION, "计算 total-2×best，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(total - 2 * best));
+        return total - 2 * best; // 计算 total-2×best，将合并后的值返回给调用方。
+    }

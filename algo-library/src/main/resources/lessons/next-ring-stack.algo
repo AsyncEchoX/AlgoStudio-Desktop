@@ -1,0 +1,58 @@
+name=下一个更大元素 II · 两遍扫描待解决下标
+topics=栈队列与堆
+scene=找到一个必须绕回开头才有答案的位置，检查第二轮扫描会不会再把它压栈。
+format=输入一行整数数组，输出按原下标顺序排列的下一个更大值数组。
+pre=第二遍扫描能为末尾元素找到位于开头的更大值。栈里保留原下标，才能把新答案写回正确位置。
+idea=把环视作重复两次的数组。第一遍把等待答案的下标入栈，两遍都用当前值解决所有更小的栈顶，第二遍只出栈。
+proof=栈中保存的下标此前均未遇到更大的值。当前值第一次超过它们时就是最近解。第二轮结束时所有可能的绕回位置都已检查。
+vars=step 允许绕回开头，i 是对应的实际下标，stack 暂存还没遇到更大值的位置，pos 是本轮已解决的位置。
+invariant=栈中保存的下标此前均未遇到更大的值。
+time=O(n)。每个原下标只入栈出栈一次。
+space=O(n)。单调栈保存尚未找到答案的下标。
+boundary=最多 64 个整数，绝对值不超过一百万。相同值不算更大，每个位置最多查看其余 n−1 个位置。
+mistakes=等于当前值时不能出栈。第二轮不要重复加入下标，以免重复覆盖第一次找到的答案。
+pitch=我用栈保存仍在等更大值的下标。第一圈登记所有问题，第二圈只负责补齐跨越末尾的答案，每个下标最多进出一次。
+template=public int[] nextGreaterElements(int[] nums) {\n    int n = nums.length;\n    int[] ans = new int[n];\n    Arrays.fill(ans, -1);\n    List<Integer> stack = new ArrayList<>();\n    for (int step = 0; step < 2 * n; ++step) {\n        int i = step % n;\n        while (stack.size() > 0 && nums[stack.getLast()] < nums[i]) {\n            int pos = stack.getLast();\n            stack.removeLast();\n            ans[pos] = nums[i];\n        }\n        if (step < n) {\n            stack.add(i);\n        }\n    }\n    return ans;\n}
+lc=503
+slug=next-greater-element-ii
+difficulty=2
+case=1 2 1 => [2, -1, 2]
+case=1 2 3 4 3 => [2, 3, 4, -1, 4]
+case=2 2 => [-1, -1]
+case=[] => []
+case=-3 -2 -4 => [-2, -1, -3]
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(-1000000 <= item && item <= 1000000, "nums 每个值应在 -1000000 至 1000000 之间。"); } return s.nextGreaterElements(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] nextGreaterElements(int[] nums) { // 两遍扫描待解决下标。把环视作重复两次的数组。第一遍把等待答案的下标入栈，两遍都用当前值解决所有更小的栈顶，第二遍只出栈。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "两遍扫描待解决下标。把环视作重复两次的数组。第一遍把等待答案的下标入栈，两遍都用当前值解决所有更小的栈顶，第二遍只出栈。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] ans = new int[n]; // 为 ans 分配 n 个位置，初值均为 0。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).scalar("n", n).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "为 ans 分配 n 个位置，初值均为 0。");
+        Arrays.fill(ans, -1); // 统一设置 ans 的起始值。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).scalar("n", n).lane("ans", RESULT, ans).show().step(WRITE, "统一设置 ans 的起始值。");
+        List<Integer> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("nums", ARRAY, nums).scalar("n", n).lane("ans", RESULT, ans).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        for (int step = 0; step < 2 * n; ++step) { // step 从 0 开始逐一递增，取值范围是 [0, 2×n)。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("ans", RESULT, ans).lane("stack", STACK, stack).scalar("step", step).show().step(READ, "step 从 0 开始逐一递增，取值范围是 [0, 2×n)。" + "  " + "step = " + TraceBuilder.print(step));
+            int i = step % n; // 求 step 除以 n 的余数，存入 i。
+            //> __view.begin("i").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("ans", RESULT, ans).lane("stack", STACK, stack).scalar("step", step).scalar("i", i).show().step(MOVE_POINTER, "求 step 除以 n 的余数，存入 i。" + "  " + "i = " + TraceBuilder.print(i));
+            while (stack.size() > 0 && nums[stack.getLast()] < nums[i]) { // 只要 stack 非空且 nums[stack 的末项] < nums[i]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("ans", RESULT, ans).lane("stack", STACK, stack).scalar("step", step).scalar("i", i).show().step(ENTER_LOOP, "只要 stack 非空且 nums[stack 的末项] < nums[i]，就继续循环。每轮开始前重新判断。");
+                int pos = stack.getLast(); // 读取 stack 的末项，把这个位置的值保存到 pos。
+                //> __view.begin("pos").lane("nums", ARRAY, nums, "i", i, "pos", pos).scalar("n", n).lane("ans", RESULT, ans).lane("stack", STACK, stack).scalar("step", step).scalar("i", i).scalar("pos", pos).show().step(MOVE_POINTER, "读取 stack 的末项，把这个位置的值保存到 pos。" + "  " + "pos = " + TraceBuilder.print(pos));
+                stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                //> __view.begin("stack").lane("nums", ARRAY, nums, "i", i, "pos", pos).scalar("n", n).lane("ans", RESULT, ans).lane("stack", STACK, stack).scalar("step", step).scalar("i", i).scalar("pos", pos).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+                ans[pos] = nums[i]; // 读取 nums[i]，把这个位置的值保存到 ans[pos]。
+                //> __view.begin("ans").lane("nums", ARRAY, nums, "i", i, "pos", pos).scalar("n", n).lane("ans", RESULT, ans, "pos", pos).lane("stack", STACK, stack).scalar("step", step).scalar("i", i).scalar("pos", pos).show().quiz("这一步 ans[pos] 会变成多少？", ans[pos], "读取 nums[i]，把这个位置的值保存到 ans[pos]。").step(WRITE, "读取 nums[i]，把这个位置的值保存到 ans[pos]。" + "  " + "ans[pos] = " + TraceBuilder.print(ans[pos]));
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("ans", RESULT, ans).lane("stack", STACK, stack).scalar("step", step).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", step < n, "若 step < n，则把 i 加入 stack。").step(COMPARE, "若 step < n，则把 i 加入 stack。" + "  " + "条件 = " + TraceBuilder.print(step < n));
+            if (step < n) { // 若 step < n，则把 i 加入 stack。
+                stack.add(i); // 把 i 压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("ans", RESULT, ans).lane("stack", STACK, stack).scalar("step", step).scalar("i", i).show().step(PUSH, "把 i 压到 stack 末端，保留之前的元素。");
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("ans", RESULT, ans).lane("stack", STACK, stack).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

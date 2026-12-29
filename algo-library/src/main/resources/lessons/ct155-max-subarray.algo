@@ -1,0 +1,50 @@
+name=连续子数组的最大和 · 维护以当前元素结尾的最大和
+topics=动态规划
+difficulty=1
+lc=161
+slug=lian-xu-zi-shu-zu-de-zui-da-he-lcof
+scene=在「连续子数组的最大和」中用维护以当前元素结尾的最大和处理输入。收支记录按天排列，收入为正、支出为负。挑出连续的一段时间，让这段时间内的净收益最大。
+format=一行 1～80 个整数，单项绝对值不超过 10⁷。输出非空连续子数组的最大和，画布同时标记一种达到最优值的区间。
+pre=连续子数组、局部最优与全局最优、负数比较。
+idea=必须以当前元素结尾的最优子数组，只有两种来源。它可以只包含当前值，也可以在上一位置的最优结尾后追加当前值。上一段是负数时直接重新开始更有利。
+proof=若一段以 i 结尾且长度大于 1，去掉末项后必以 i − 1 结尾。若这段前缀不是同一终点的最大和，就能替换成更好的前缀而保持连续性。因此只需保存上一位置最大的结尾和。
+vars=end 是必须在当前下标结尾的最佳和，best 是已见过的全局最佳和。start 是当前结尾段的起点，left、right 记录最佳段的左闭右开边界。
+invariant=处理完 i 后，end 等于以 i 为终点的所有非空连续段中的最大和，best 等于 [0,i+1) 内所有非空段的最大和。
+time=O(n)。每个位置仅做一次是否重启的判断和一次全局比较，直接复用上一位置的值。
+space=O(1)。只需常数个求和变量与区间端点，无需保存所有结尾和。
+boundary=全负时答案是其中最大的那个数，不能把空段的 0 当作结果。单项数组的最优段就是整段。若并列则保留最先发现的最大值。
+mistakes=end 和 best 的定义不同。若只返回最终 end，就强行要求答案包含最后一个元素。不能在负数都出现时直接丢弃所有值。
+pitch=我先把自由终点固定为 i，便只需考虑重启与延长。用一个滚动变量表示结尾最优和，再把所有终点的结果取最大，单次扫描即可。
+template=public int maxSubArray(int[] nums) {\n    int end = nums[0], best = nums[0];\n    for (int i = 1; i < nums.length; i++) {\n        end = Math.max(nums[i], end + nums[i]);\n        best = Math.max(best, end);\n    }\n    return best;\n}
+case=-2 1 -3 4 -1 2 1 -5 4 => 6
+case=-8 -3 -6 => -3
+case=5 => 5
+case=0 -1 0 => 0
+case=5 4 -1 7 8 => 23
+run=int[] a = in.ints(); in.check(a.length >= 1 && a.length <= 80, "请输入 1～80 个整数，子数组必须非空"); for (int v : a) in.range(v, -10000000, 10000000); return s.maxSubArray(a);
+%%
+    public int maxSubArray(int[] nums) { // 输入至少有一个元素
+        int end = nums[0], best = nums[0]; // 防止全负数组被空段替代
+        int start = 0, left = 0, right = 1; // 用左闭右开端点保存最佳区间
+        //> t.row("nums",nums).range(0,1).focus(0).row("结尾和",DP,List.of(end)).step(START,"要求非空，所以先选第一项。上方区间记录当前全局最优，下方是各终点的最佳结尾和。","end",end,"best",best,"left",left,"right",right);
+        //> history.add(end);
+        for (int i = 1; i < nums.length; i++) { // 逐个固定终点
+            //< t.use("nums").focus(i).ptr("i",i).step(COMPARE,"旧结尾和是 "+end+"，"+(end<0?"延长会拖累当前值，应重启。":"延长不会更差。"),"i",i,"end",end,"best",best,"start",start);
+            if (end < 0) { // 负前缀不如丢掉
+                start = i; // 此时从当前元素重新开始
+                //> t.var("start",start).step(MOVE_POINTER,"新段的起点移到下标 "+i+"，不再受负前缀拖累。");
+            }
+            end = Math.max(nums[i], end + nums[i]); // 比较单独起步与延长前缀
+            //> history.add(end);
+            //> t.row("结尾和",DP,history).focus(i).deps(i-1).var("start",start).var("end",end).quiz("以位置 "+i+" 结尾的最大和是多少？",end,"上一段为负时从当前元素重启，否则延长。").step(UPDATE_DP,"区间 ["+start+", "+(i+1)+") 的和为 "+end+"。");
+            if (end > best) { // 对比所有可能终点
+                best = end; // 遇到更好的结果
+                left = start; // 记住该段的开始
+                right = i + 1; // 右端后一格
+                //> t.use("nums").range(left,right).step(SELECT_RANGE,"更新全局最佳段为 ["+left+", "+right+")，和是 "+best+"。","i",i,"end",end,"best",best,"left",left,"right",right);
+            }
+        }
+        //< t.use("nums").focus().ptr().range(left,right).step(RETURN_FUNCTION,"最优段 ["+left+", "+right+") 的和为 "+best+"，它不必延伸到数组末尾。","best",best,"left",left,"right",right);
+        return best; // 从所有终点中取最大和，允许答案提前结束
+    }
+    //> private final List<Integer> history = new ArrayList<>();

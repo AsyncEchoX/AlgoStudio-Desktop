@@ -1,0 +1,55 @@
+name=删除字符串中的所有相邻重复项 II · 写指针回退与连续长度
+topics=栈队列与堆,字符串
+scene=记录写入位置一次后退 k 格时哪些计数仍然有效，再观察下一字符怎样延续旧前缀。
+format=第一行输入字符串，第二行输入整数 k。空串写 ""。连续超过 k 个相同字符时每次只删 k 个。
+pre=在输出缓冲区中记录每个位置结尾的连续长度。达到 k 时让写位置退回 k 格，就能继续沿用前面的记录。
+idea=将处理后的前缀写入一块字符数组，维护每个写入位置结尾的相同字符连续长度。达到 k 时让写指针一次后退 k 项，后续字符可直接覆盖这些位置。
+proof=写指针之前始终是当前消除结果，回退后前方的字符和长度记录都仍然有效。下一次追加只依赖前一个有效位置，已删区域无需逐一清空。
+vars=buffer 暂存消除后的前缀，size 代表有效长度，count 保存各位置结尾的连续次数，凑满 k 时退回写入位置。
+invariant=写指针之前始终是当前消除结果，回退后前方的字符和长度记录都仍然有效。
+time=O(n)。一趟读取，删除时直接缩短写入长度。
+space=O(n)。写入数组以及各位置末尾连续长度。
+boundary=文本长度至多 64，仅包含小写字母，2 ≤ k ≤ 100。允许多轮连锁删除，返回不能再消去任何一组的结果。
+mistakes=每次都要重新写入当前位置的连续长度，不可沿用回退前的过期记录。只返回写指针之前的有效内容。
+pitch=我在每个写入位置保留连续相同字符的长度。删除一组时只把写指针退回，前一格的长度仍能使用，无需移动整个后缀。
+template=public String removeDuplicates(String text, int k) {\n    char[] buffer = text.toCharArray();\n    int[] count = new int[text.length()];\n    int size = 0;\n    for (char ch : text.toCharArray()) {\n        buffer[size] = ch;\n        count[size] = size > 0 && buffer[size - 1] == ch ? count[size - 1] + 1 : 1;\n        size += 1;\n        if (count[size - 1] == k) {\n            size -= k;\n        }\n    }\n    char[] valid = Arrays.copyOfRange(buffer, 0, size);\n    return new String(valid);\n}
+lc=1209
+slug=remove-all-adjacent-duplicates-in-string-ii
+difficulty=2
+case=deeedbbcccbdaa|3 => aa
+case=pbbcggttciiippooaais|2 => ps
+case=abcd|2 => abcd
+case=aaaaa|2 => a
+case=abba|2 => ""
+case=""|3 => ""
+case=azxxzy|2 => ay
+run=String text = in.line(); int k = in.num(); in.check(0 <= text.length() && text.length() <= 64, "text 长度应在 0 到 64 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(2 <= k && k <= 100, "k 取值为 2 至 100。"); return s.removeDuplicates(text, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String removeDuplicates(String text, int k) { // 写指针回退与连续长度。将处理后的前缀写入一块字符数组，维护每个写入位置结尾的相同字符连续长度。达到 k 时让写指针一次后退 k 项，后续字符可直接覆盖这些位置。
+        //< __view.begin("").lane("text", STRING, text, "k", k).scalar("k", k).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "写指针回退与连续长度。将处理后的前缀写入一块字符数组，维护每个写入位置结尾的相同字符连续长度。达到 k 时让写指针一次后退 k 项，后续字符可直接覆盖这些位置。");
+        char[] buffer = text.toCharArray(); // 依次复制 text 的元素，在 buffer 上独立操作。
+        //> __view.begin("buffer").lane("text", STRING, text, "k", k).scalar("k", k).lane("buffer", ARRAY, buffer).show().step(UPDATE_VARIABLE, "依次复制 text 的元素，在 buffer 上独立操作。");
+        int[] count = new int[text.length()]; // 为 count 分配 text 的长度个位置，初值均为 0。
+        //> __view.begin("count").lane("text", STRING, text, "k", k).scalar("k", k).lane("buffer", ARRAY, buffer).lane("count", ARRAY, count).show().step(UPDATE_VARIABLE, "为 count 分配 text 的长度个位置，初值均为 0。");
+        int size = 0; // 令 size 取值 0。
+        //> __view.begin("size").lane("text", STRING, text, "k", k).scalar("k", k).lane("buffer", ARRAY, buffer).lane("count", ARRAY, count).scalar("size", size).show().step(UPDATE_VARIABLE, "令 size 取值 0。" + "  " + "size = " + TraceBuilder.print(size));
+        for (char ch : text.toCharArray()) { // 依次读取 text 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("text", STRING, text, "k", k).scalar("k", k).lane("buffer", ARRAY, buffer).lane("count", ARRAY, count).scalar("size", size).scalar("ch", ch).show().step(READ, "依次读取 text 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            buffer[size] = ch; // 将 ch 写入 buffer[size]，只改动这个位置。
+            //> __view.begin("buffer").lane("text", STRING, text, "k", k).scalar("k", k).lane("buffer", ARRAY, buffer, "size", size).lane("count", ARRAY, count).scalar("size", size).scalar("ch", ch).show().step(WRITE, "将 ch 写入 buffer[size]，只改动这个位置。" + "  " + "buffer[size] = " + TraceBuilder.print(buffer[size]));
+            count[size] = size > 0 && buffer[size - 1] == ch ? count[size - 1] + 1 : 1; // 若 size > 0 且 buffer[size-1] 等于 ch，count[size] 取 count[size-1]+1，否则取 1。
+            //> __view.begin("count").lane("text", STRING, text, "k", k).scalar("k", k).lane("buffer", ARRAY, buffer, "size - 1", size - 1).lane("count", ARRAY, count, "size", size, "size - 1", size - 1).scalar("size", size).scalar("ch", ch).show().quiz("这一步 count[size] 会变成多少？", count[size], "若 size > 0 且 buffer[size-1] 等于 ch，count[size] 取 count[size-1]+1，否则取 1。").step(WRITE, "若 size > 0 且 buffer[size-1] 等于 ch，count[size] 取 count[size-1]+1，否则取 1。" + "  " + "count[size] = " + TraceBuilder.print(count[size]));
+            size += 1; // 将 size 增加 1。
+            //> __view.begin("size").lane("text", STRING, text, "k", k).scalar("k", k).lane("buffer", ARRAY, buffer).lane("count", ARRAY, count).scalar("size", size).scalar("ch", ch).show().quiz("这一步 size 的值是多少？", size, "将 size 增加 1。").step(UPDATE_VARIABLE, "将 size 增加 1。" + "  " + "size = " + TraceBuilder.print(size));
+            //< __view.begin("").lane("text", STRING, text, "k", k).scalar("k", k).lane("buffer", ARRAY, buffer).lane("count", ARRAY, count, "size - 1", size - 1).scalar("size", size).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", count[size - 1] == k, "若 count[size-1] 等于 k，则从 size 中减去 k。").step(COMPARE, "若 count[size-1] 等于 k，则从 size 中减去 k。" + "  " + "条件 = " + TraceBuilder.print(count[size - 1] == k));
+            if (count[size - 1] == k) { // 若 count[size-1] 等于 k，则从 size 中减去 k。
+                size -= k; // 从 size 中减去 k。
+                //> __view.begin("size").lane("text", STRING, text, "k", k).scalar("k", k).lane("buffer", ARRAY, buffer).lane("count", ARRAY, count).scalar("size", size).scalar("ch", ch).show().quiz("这一步 size 的值是多少？", size, "从 size 中减去 k。").step(UPDATE_VARIABLE, "从 size 中减去 k。" + "  " + "size = " + TraceBuilder.print(size));
+            }
+        }
+        char[] valid = Arrays.copyOfRange(buffer, 0, size); // 截取 buffer 的区间 [0, size)，右端点不在截取范围内，结果存入 valid。
+        //> __view.begin("valid").lane("text", STRING, text, "k", k).scalar("k", k).lane("buffer", ARRAY, buffer).lane("count", ARRAY, count).scalar("size", size).lane("valid", ARRAY, valid).show().step(UPDATE_VARIABLE, "截取 buffer 的区间 [0, size)，右端点不在截取范围内，结果存入 valid。");
+        //< __view.begin("").lane("text", STRING, text, "k", k).scalar("k", k).lane("buffer", ARRAY, buffer).lane("count", ARRAY, count).scalar("size", size).lane("valid", ARRAY, valid).show().step(RETURN_FUNCTION, "本次调用的结果是 valid 拼接成的字符串，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(new String(valid)));
+        return new String(valid); // 本次调用的结果是 valid 拼接成的字符串，将它交给调用方。
+    }

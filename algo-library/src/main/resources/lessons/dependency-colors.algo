@@ -1,0 +1,87 @@
+name=检测循环依赖 · 三色深度优先搜索
+topics=图论
+scene=对比一条回到当前祖先的边和一条指向已完成节点的边，判断哪条证明了有环。
+format=第一行是任务数 n，第二行是边 a b，边之间用分号分隔，空边集输入 []。编号从 0 到 n−1。
+pre=给每个任务标记未访问、访问中或已完成。沿依赖边再次遇到访问中的任务，说明回到了当前递归路径。
+idea=把未访问、搜索中和全部检查完的任务分别标成 0、1、2。在当前搜索链上遇到状态 1 就找到了环。
+proof=搜索中的点构成从起点到当前任务的有向路径。若有边返回路径上的祖先，该边与这段路径共同构成环。
+vars=color 区分未访问、访问中和已完成。u 是当前任务，v 是下一依赖节点，found 表示是否发现回到访问中节点的边。
+invariant=搜索中的点构成从起点到当前任务的有向路径。
+time=O(n+m)。每个点只展开一次。
+space=O(n+m)。邻接表及递归链。
+boundary=1 到 30 项任务，不超过 64 条边。允许自依赖、重复边、孤立任务和多个互不连通的分量。
+mistakes=抵达已完成的点可能只是两条路径汇合，不能把所有访问过的点都判成环。
+pitch=我区分正在递归访问和已经彻底检查过的节点。只有指回当前调用路径的边才能闭合一圈，指向已完成的节点可以安全跳过。
+template=public boolean hasCycle(int n, int[][] edges) {\n    List<List<Integer>> adj = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        adj.add(new ArrayList<>());\n    }\n    for (int[] edge : edges) {\n        adj.get(edge[0]).add(edge[1]);\n    }\n    int[] color = new int[n];\n    for (int i = 0; i < n; ++i) {\n        if (color[i] == 0) {\n            boolean found = visit(i, adj, color);\n            if (found) {\n                return true;\n            }\n        }\n    }\n    return false;\n}\n\nprivate boolean visit(int u, List<List<Integer>> adj, int[] color) {\n    color[u] = 1;\n    for (int v : adj.get(u)) {\n        if (color[v] == 1) {\n            return true;\n        }\n        if (color[v] == 0) {\n            boolean found = visit(v, adj, color);\n            if (found) {\n                return true;\n            }\n        }\n    }\n    color[u] = 2;\n    return false;\n}
+lc=207
+slug=course-schedule
+difficulty=2
+case=4|0 1;1 2;2 0;1 3 => true
+case=4|0 1;0 2;1 3;2 3 => false
+case=1|0 0 => true
+case=3|[] => false
+case=3|0 1;0 1 => false
+case=4|0 1;2 3;3 2 => true
+run=int n = in.num(); int[][] edges = in.grid(); in.check(1 <= n && n <= 30, "n 取值为 1 至 30。"); in.check(edges.length <= 64, "依赖边最多 64 条。"); for (int[] edge : edges) {     in.check(edge.length == 2 && (0 <= edge[0] && edge[0] < n) && (0 <= edge[1] && edge[1] < n), "每条边包含两个有效编号。"); } return s.hasCycle(n, edges);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean hasCycle(int n, int[][] edges) { // 三色深度优先搜索。把未访问、搜索中和全部检查完的任务分别标成 0、1、2。在当前搜索链上遇到状态 1 就找到了环。
+        //< __view.begin("").scalar("n", n).grid("edges", edges).graph(n, edges, -1, null).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "三色深度优先搜索。把未访问、搜索中和全部检查完的任务分别标成 0、1、2。在当前搜索链上遇到状态 1 就找到了环。");
+        List<List<Integer>> adj = new ArrayList<>(); // 建立空的 adj，按加入顺序保存元素。
+        //> __view.begin("adj").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).graph(n, edges, -1, null).show().step(UPDATE_VARIABLE, "建立空的 adj，按加入顺序保存元素。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).scalar("i", i).graph(n, edges, i, null).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            adj.add(new ArrayList<>()); // 把 [] 追加到 adj 的末尾。
+            //> __view.begin("adj").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).scalar("i", i).graph(n, edges, i, null).show().step(WRITE, "把 [] 追加到 adj 的末尾。");
+        }
+        for (int[] edge : edges) { // 依次读取 edges 中的元素，当前元素记为 edge。
+        //> __view.begin("").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("edge", ARRAY, edge).graph(n, edges, -1, null).show().step(READ, "依次读取 edges 中的元素，当前元素记为 edge。");
+            adj.get(edge[0]).add(edge[1]); // 把 edge[1] 追加到 adj[edge[0]] 的末尾。
+            //> __view.begin("adj").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("edge", ARRAY, edge, "1", 1, "0", 0).graph(n, edges, -1, null).show().step(WRITE, "把 edge[1] 追加到 adj[edge[0]] 的末尾。");
+        }
+        int[] color = new int[n]; // 为 color 分配 n 个位置，初值均为 0。
+        //> __view.begin("color").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("color", ARRAY, color).graph(n, edges, -1, color).show().step(UPDATE_VARIABLE, "为 color 分配 n 个位置，初值均为 0。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("color", ARRAY, color).scalar("i", i).graph(n, edges, i, color).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("color", ARRAY, color, "i", i).scalar("i", i).graph(n, edges, i, color).show().quiz("当前条件成立吗？（是/否）", color[i] == 0, "判断 color[i] 等于 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 color[i] 等于 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(color[i] == 0));
+            if (color[i] == 0) { // 判断 color[i] 等于 0 是否成立，决定是否进入这个分支。
+                boolean found = visit(i, adj, color); // 调用 visit 处理子问题，返回后将结果保存到 found。
+                //> __view.begin("found").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("color", ARRAY, color).scalar("i", i).scalar("found", found).graph(n, edges, i, color).show().step(UPDATE_VARIABLE, "调用 visit 处理子问题，返回后将结果保存到 found。" + "  " + "found = " + TraceBuilder.print(found));
+                //< __view.begin("").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("color", ARRAY, color).scalar("i", i).scalar("found", found).graph(n, edges, i, color).show().quiz("当前条件成立吗？（是/否）", found, "若 found 为真，则返回真。").step(COMPARE, "若 found 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(found));
+                if (found) { // 若 found 为真，则返回真。
+                    //< __view.begin("").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("color", ARRAY, color).scalar("i", i).scalar("found", found).graph(n, edges, i, color).show().step(RETURN_FUNCTION, "found 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                    return true; // found 为真，直接返回真，不再执行后面的步骤。
+                }
+            }
+        }
+        //< __view.begin("").scalar("n", n).grid("edges", edges).lane("adj", ARRAY, adj).lane("color", ARRAY, color).graph(n, edges, -1, color).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }
+
+    private boolean visit(int u, List<List<Integer>> adj, int[] color) { // 调用 visit，这一层使用独立的参数 u, adj, color。
+        //< t.tree().enter("visit", String.valueOf(u)); __view.begin("").scalar("u", u).lane("adj", ARRAY, adj).lane("color", ARRAY, color).graph(adj, u, color).show().step(ENTER_FUNCTION, "处理 visit 对应的子问题。");
+        color[u] = 1; // 当前搜索链包含 u。
+        //> __view.begin("color").scalar("u", u).lane("adj", ARRAY, adj).lane("color", ARRAY, color, "u", u).graph(adj, u, color).show().quiz("这一步 color[u] 会变成多少？", color[u], "当前搜索链包含 u。").step(WRITE, "当前搜索链包含 u。" + "  " + "color[u] = " + TraceBuilder.print(color[u]));
+        for (int v : adj.get(u)) { // 依次读取 adj[u] 中的元素，当前元素记为 v。
+        //> __view.begin("").scalar("u", u).lane("adj", ARRAY, adj, "u", u).lane("color", ARRAY, color).scalar("v", v).graph(adj, v, color).show().step(READ, "依次读取 adj[u] 中的元素，当前元素记为 v。" + "  " + "v = " + TraceBuilder.print(v));
+            //< __view.begin("").scalar("u", u).lane("adj", ARRAY, adj).lane("color", ARRAY, color, "v", v).scalar("v", v).graph(adj, v, color).show().quiz("当前条件成立吗？（是/否）", color[v] == 1, "若 color[v] 等于 1，则返回真。").step(COMPARE, "若 color[v] 等于 1，则返回真。" + "  " + "条件 = " + TraceBuilder.print(color[v] == 1));
+            if (color[v] == 1) { // 若 color[v] 等于 1，则返回真。
+                //< __view.begin("").scalar("u", u).lane("adj", ARRAY, adj).lane("color", ARRAY, color).scalar("v", v).graph(adj, v, color).show().leave(true).step(RETURN_FUNCTION, "color[v] 等于 1，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                return true; // color[v] 等于 1，直接返回真，不再执行后面的步骤。
+            }
+            //< __view.begin("").scalar("u", u).lane("adj", ARRAY, adj).lane("color", ARRAY, color, "v", v).scalar("v", v).graph(adj, v, color).show().quiz("当前条件成立吗？（是/否）", color[v] == 0, "判断 color[v] 等于 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 color[v] 等于 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(color[v] == 0));
+            if (color[v] == 0) { // 判断 color[v] 等于 0 是否成立，决定是否进入这个分支。
+                boolean found = visit(v, adj, color); // 调用 visit 处理子问题，返回后将结果保存到 found。
+                //> __view.begin("found").scalar("u", u).lane("adj", ARRAY, adj).lane("color", ARRAY, color).scalar("v", v).scalar("found", found).graph(adj, v, color).show().step(UPDATE_VARIABLE, "调用 visit 处理子问题，返回后将结果保存到 found。" + "  " + "found = " + TraceBuilder.print(found));
+                //< __view.begin("").scalar("u", u).lane("adj", ARRAY, adj).lane("color", ARRAY, color).scalar("v", v).scalar("found", found).graph(adj, v, color).show().quiz("当前条件成立吗？（是/否）", found, "若 found 为真，则返回真。").step(COMPARE, "若 found 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(found));
+                if (found) { // 若 found 为真，则返回真。
+                    //< __view.begin("").scalar("u", u).lane("adj", ARRAY, adj).lane("color", ARRAY, color).scalar("v", v).scalar("found", found).graph(adj, v, color).show().leave(true).step(RETURN_FUNCTION, "found 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                    return true; // found 为真，直接返回真，不再执行后面的步骤。
+                }
+            }
+        }
+        color[u] = 2; // 所有后继都已排除环。
+        //> __view.begin("color").scalar("u", u).lane("adj", ARRAY, adj).lane("color", ARRAY, color, "u", u).graph(adj, u, color).show().quiz("这一步 color[u] 会变成多少？", color[u], "所有后继都已排除环。").step(WRITE, "所有后继都已排除环。" + "  " + "color[u] = " + TraceBuilder.print(color[u]));
+        //< __view.begin("").scalar("u", u).lane("adj", ARRAY, adj).lane("color", ARRAY, color).graph(adj, u, color).show().leave(false).step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

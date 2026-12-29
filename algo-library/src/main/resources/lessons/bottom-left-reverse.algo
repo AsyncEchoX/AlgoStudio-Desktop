@@ -1,0 +1,63 @@
+name=找树左下角的值 · 每层从右向左出队
+topics=二叉树
+scene=让树的最深一层同时有多个节点，按出队顺序记录它们，确认最后剩下的是哪一个。
+format=一行输入非空层序树，空孩子用 null 占位。返回最深层第一个节点的值。
+pre=每层先访问右孩子再访问左孩子，最后出队的节点恰好在最深层最左边。比较的是位置，节点值大小不影响选择。
+idea=从根开始做广度优先遍历，每个节点先将右孩子入队，再将左孩子入队。不断更新最近出队的值，队列清空时这个值就是最深层最左侧的值。
+proof=队列保证深度单调不减。同层的父节点从右往左处理，各自的孩子也按右、左入队，因此下一层仍然从右到左。全树最后一次出队恰好命中目标。
+vars=queue 每层先排右孩子再排左孩子，result 不断替换成当前 node 的值，最后一次正好取到底层最左端。
+invariant=队列保证深度单调不减。
+time=O(n)。每个节点只进出队列一次。
+space=O(w)。最多保留常数倍的最大层宽。
+boundary=输入至少有一个节点，层序最多 63 个位置。节点按从左到右排列，值的大小不参与位置判断。
+mistakes=读取顺序必须和入队顺序配合。若仍按左孩子优先入队，最后访问的会是最深层最右边的节点。
+pitch=我把通常的左右入队次序调换成先右后左。这样每一层最后访问的都是最左节点，整个队列最后一次出队就给出目标。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int findBottomLeftValue(TreeNode root) {\n    Deque<TreeNode> queue = new ArrayDeque<>();\n    queue.add(root);\n    int result = root.val;\n    while (queue.size() > 0) {\n        TreeNode node = queue.getFirst();\n        queue.removeFirst();\n        result = node.val;\n        if (node.right != null) {\n            queue.add(node.right);\n        }\n        if (node.left != null) {\n            queue.add(node.left);\n        }\n    }\n    return result;\n}
+lc=513
+slug=find-bottom-left-tree-value
+difficulty=2
+case=1 2 3 4 null 5 6 null null 7 => 7
+case=2 1 3 => 1
+case=-5 => -5
+case=1 null 2 null 3 => 3
+case=1 8 -2 6 4 0 -7 => 6
+case=2 2 2 2 => 2
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); in.check(root != null, "请提供非空二叉树。"); return s.findBottomLeftValue(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int findBottomLeftValue(TreeNode root) { // 每层从右向左出队。从根开始做广度优先遍历，每个节点先将右孩子入队，再将左孩子入队。不断更新最近出队的值，队列清空时这个值就是最深层最左侧的值。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "每层从右向左出队。从根开始做广度优先遍历，每个节点先将右孩子入队，再将左孩子入队。不断更新最近出队的值，队列清空时这个值就是最深层最左侧的值。");
+        Deque<TreeNode> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        queue.add(root); // 把 root 放到 queue 队尾，等待后续处理。
+        //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "把 root 放到 queue 队尾，等待后续处理。");
+        int result = root.val; // 读出节点 root 保存的值，存入 result。
+        //> __view.begin("result").node("root", root).lane("queue", QUEUE, queue).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 result 的值是多少？", result, "读出节点 root 保存的值，存入 result。").step(UPDATE_VARIABLE, "读出节点 root 保存的值，存入 result。" + "  " + "result = " + TraceBuilder.print(result));
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+            TreeNode node = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 node。
+            //> __view.begin("node").node("root", root).lane("queue", QUEUE, queue).scalar("result", result).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 queue[0]，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node));
+            queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+            //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).scalar("result", result).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+            result = node.val; // 读出节点 node 保存的值，存入 result。
+            //> __view.begin("result").node("root", root).lane("queue", QUEUE, queue).scalar("result", result).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 result 的值是多少？", result, "读出节点 node 保存的值，存入 result。").step(UPDATE_VARIABLE, "读出节点 node 保存的值，存入 result。" + "  " + "result = " + TraceBuilder.print(result));
+            //< __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("result", result).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.right != null, "若 node 有右孩子，让它进入队列 queue。").step(COMPARE, "若 node 有右孩子，让它进入队列 queue。" + "  " + "条件 = " + TraceBuilder.print(node.right != null));
+            if (node.right != null) { // 若 node 有右孩子，让它进入队列 queue。
+                queue.add(node.right); // 让 node 的右孩子进入队尾，等待处理。
+                //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).scalar("result", result).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "让 node 的右孩子进入队尾，等待处理。");
+            }
+            //< __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("result", result).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.left != null, "若 node 有左孩子，让它进入队列 queue。").step(COMPARE, "若 node 有左孩子，让它进入队列 queue。" + "  " + "条件 = " + TraceBuilder.print(node.left != null));
+            if (node.left != null) { // 若 node 有左孩子，让它进入队列 queue。
+                queue.add(node.left); // 让 node 的左孩子进入队尾，等待处理。
+                //> __view.begin("queue").node("root", root).lane("queue", QUEUE, queue).scalar("result", result).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "让 node 的左孩子进入队尾，等待处理。");
+            }
+        }
+        //< __view.begin("").node("root", root).lane("queue", QUEUE, queue).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }

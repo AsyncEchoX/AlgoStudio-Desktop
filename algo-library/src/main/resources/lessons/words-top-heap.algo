@@ -1,0 +1,158 @@
+name=前K个高频单词 · 限长堆淘汰末位单词
+topics=栈队列与堆,哈希表
+scene=让多个词的频次相同，在堆超过容量的一步预测哪个词会被淘汰。
+format=第一行输入空格分隔的单词，第二行给出 k。输出有序单词列表。
+pre=相同次数时，字典序更小的单词应排在前面。限长堆需要把当前排名最靠后的一项放在容易淘汰的位置。
+idea=先统计词频。让堆顶始终是候选中最差的词，也就是频次最低或同频时字典序最大的词。保留前 k 个，逆序取出。
+proof=处理完任一前缀后，堆中包含前缀内最好的至多 k 个候选。若新词优于最差项就替换，向下调整后这一性质仍成立。
+vars=freq 统计词频，heap 把最容易淘汰的词放在堆顶，parent 与 child 在调整中确定交换方向。
+invariant=处理完任一前缀后，堆中包含前缀内最好的至多 k 个候选。
+time=O(n+u log(k+1))。n 为词数，u 为不同词数，词长有界。
+space=O(u+k)。统计表和候选堆。
+boundary=最多 45 个单词，每词至多 16 个小写字母。0 ≤ k ≤ 不同单词数。空列表的 k 允许为零。
+mistakes=同频时字典序越大，越应该被淘汰。弹出顺序从最差到最好，最后要反转答案。
+pitch=我让排名最差的候选站在堆顶。同频时字典序更大的词优先淘汰，最后把弹出顺序倒过来就是要求的排名。
+template=public List<String> topKFrequent(String[] words, int k) {\n    Map<String, Integer> freq = new LinkedHashMap<>();\n    List<String> uniqueWords = new ArrayList<>();\n    for (String word : words) {\n        if (!freq.containsKey(word)) {\n            uniqueWords.add(word);\n            freq.put(word, 0);\n        }\n        freq.put(word, freq.get(word) + 1);\n    }\n    List<String> heap = new ArrayList<>();\n    List<String> ans = new ArrayList<>();\n    if (k == 0) {\n        return ans;\n    }\n    for (String word : uniqueWords) {\n        if (heap.size() < k) {\n            heap.add(word);\n            int i = heap.size() - 1;\n            while (i > 0) {\n                int parent = (i - 1) / 2;\n                boolean rise = worse(heap.get(i), heap.get(parent), freq);\n                if (!rise) {\n                    break;\n                }\n                String tmp = heap.get(i);\n                heap.set(i, heap.get(parent));\n                heap.set(parent, tmp);\n                i = parent;\n            }\n        } else {\n            boolean replace = worse(heap.get(0), word, freq);\n            if (replace) {\n                heap.set(0, word);\n                sink(heap, freq);\n            }\n        }\n    }\n    while (heap.size() > 0) {\n        ans.add(heap.get(0));\n        heap.set(0, heap.getLast());\n        heap.removeLast();\n        sink(heap, freq);\n    }\n    Collections.reverse(ans);\n    return ans;\n}\n\nprivate boolean worse(String a, String b, Map<String, Integer> freq) {\n    if ((int) freq.get(a) == freq.get(b)) {\n        return a.compareTo(b) > 0;\n    }\n    return freq.get(a) < freq.get(b);\n}\n\nprivate void sink(List<String> heap, Map<String, Integer> freq) {\n    int i = 0;\n    while (2 * i + 1 < heap.size()) {\n        int child = 2 * i + 1;\n        if (child + 1 < heap.size()) {\n            boolean useRight = worse(heap.get(child + 1), heap.get(child), freq);\n            if (useRight) {\n                child += 1;\n            }\n        }\n        boolean moveUp = worse(heap.get(child), heap.get(i), freq);\n        if (!moveUp) {\n            break;\n        }\n        String tmp = heap.get(i);\n        heap.set(i, heap.get(child));\n        heap.set(child, tmp);\n        i = child;\n    }\n    return;\n}
+lc=692
+slug=top-k-frequent-words
+difficulty=2
+case=i love leetcode i love coding|2 => [i, love]
+case=the day is sunny the the the sunny is is|4 => [the, is, sunny, day]
+case=a b c|1 => [a]
+case=x x x|1 => [x]
+case=z b a b a z|2 => [a, b]
+case=[]|0 => []
+run=String[] words = in.words(); int k = in.num(); in.check(words.length <= 45, "最多输入 45 个单词。"); Set<String> unique = new LinkedHashSet<>(); for (String wordIn : words) {     in.check(1 <= wordIn.length() && wordIn.length() <= 16, "单词最长为 16 个字母。");     for (char chIn : wordIn.toCharArray()) {         in.check('a' <= chIn && chIn <= 'z', "仅输入小写英文字母。");     }     unique.add(wordIn); } in.check(0 <= k && k <= unique.size(), "k 应在 0 到不同单词数量之间。"); return s.topKFrequent(words, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> topKFrequent(String[] words, int k) { // 限长堆淘汰末位单词。先统计词频。让堆顶始终是候选中最差的词，也就是频次最低或同频时字典序最大的词。保留前 k 个，逆序取出。
+        //< __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).show().quiz("开始时 words 的长度是多少？", words.length, "先从输入确认 words 的范围，首个下标为 0。").step(START, "限长堆淘汰末位单词。先统计词频。让堆顶始终是候选中最差的词，也就是频次最低或同频时字典序最大的词。保留前 k 个，逆序取出。");
+        Map<String, Integer> freq = new LinkedHashMap<>(); // 建立空表 freq，按键查询和更新对应的统计值。
+        //> __view.begin("freq").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).show().step(UPDATE_VARIABLE, "建立空表 freq，按键查询和更新对应的统计值。");
+        List<String> uniqueWords = new ArrayList<>(); // 建立空的 uniqueWords，按加入顺序保存元素。
+        //> __view.begin("uniqueWords").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).show().step(UPDATE_VARIABLE, "建立空的 uniqueWords，按加入顺序保存元素。");
+        for (String word : words) { // 依次读取 words 中的元素，当前元素记为 word。
+        //> __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("word", STRING, word).show().step(READ, "依次读取 words 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word));
+            //< __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("word", STRING, word).show().quiz("当前条件成立吗？（是/否）", !freq.containsKey(word), "若 freq 中没有 word，则把 word 加入 uniqueWords。").step(COMPARE, "若 freq 中没有 word，则把 word 加入 uniqueWords。" + "  " + "条件 = " + TraceBuilder.print(!freq.containsKey(word)));
+            if (!freq.containsKey(word)) { // 若 freq 中没有 word，则把 word 加入 uniqueWords。
+                uniqueWords.add(word); // 把 word 追加到 uniqueWords 的末尾。
+                //> __view.begin("uniqueWords").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("word", STRING, word).show().step(WRITE, "把 word 追加到 uniqueWords 的末尾。");
+                freq.put(word, 0); // 将 0 写入 freq[word]，只改动这个位置。
+                //> __view.begin("freq").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("word", STRING, word).show().quiz("这一步 freq[word] 会变成多少？", freq.get(word), "将 0 写入 freq[word]，只改动这个位置。").step(WRITE, "将 0 写入 freq[word]，只改动这个位置。" + "  " + "freq[word] = " + TraceBuilder.print(freq.get(word)));
+            }
+            freq.put(word, freq.get(word) + 1); // 把 freq[word] 的计数加 1。
+            //> __view.begin("freq").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("word", STRING, word).show().quiz("这一步 freq[word] 会变成多少？", freq.get(word), "把 freq[word] 的计数加 1。").step(WRITE, "把 freq[word] 的计数加 1。" + "  " + "freq[word] = " + TraceBuilder.print(freq.get(word)));
+        }
+        List<String> heap = new ArrayList<>(); // 建立空堆 heap，之后每次都能从堆顶取出优先级最高的一项。
+        //> __view.begin("heap").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).show().step(UPDATE_VARIABLE, "建立空堆 heap，之后每次都能从堆顶取出优先级最高的一项。");
+        List<String> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        //< __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).show().quiz("当前条件成立吗？（是/否）", k == 0, "若 k 等于 0，则返回 ans。").step(COMPARE, "若 k 等于 0，则返回 ans。" + "  " + "条件 = " + TraceBuilder.print(k == 0));
+        if (k == 0) { // 若 k 等于 0，则返回 ans。
+            //< __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "k 等于 0，直接返回 ans，不再执行后面的步骤。");
+            return ans; // k 等于 0，直接返回 ans，不再执行后面的步骤。
+        }
+        for (String word : uniqueWords) { // 依次读取 uniqueWords 中的元素，当前元素记为 word。
+        //> __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).lane("word", STRING, word).show().step(READ, "依次读取 uniqueWords 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word));
+            //< __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).lane("word", STRING, word).show().quiz("当前条件成立吗？（是/否）", heap.size() < k, "若 heap 的长度 < k，则把 word 加入 heap。").step(COMPARE, "若 heap 的长度 < k，则把 word 加入 heap。" + "  " + "条件 = " + TraceBuilder.print(heap.size() < k));
+            if (heap.size() < k) { // 若 heap 的长度 < k，则把 word 加入 heap。
+                heap.add(word); // 把 word 追加到 heap 的末尾。
+                //> __view.begin("heap").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).lane("word", STRING, word).show().step(WRITE, "把 word 追加到 heap 的末尾。");
+                int i = heap.size() - 1; // 用 heap 的长度-1 计算新的 i。
+                //> __view.begin("i").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("i", i).show().step(MOVE_POINTER, "用 heap 的长度-1 计算新的 i。" + "  " + "i = " + TraceBuilder.print(i));
+                while (i > 0) { // 只要 i > 0，就继续循环。每轮开始前重新判断。
+                //> __view.begin("").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("i", i).show().step(ENTER_LOOP, "只要 i > 0，就继续循环。每轮开始前重新判断。");
+                    int parent = (i - 1) / 2; // 将 i-1 除以 2 的整数商存入 parent。
+                    //> __view.begin("parent").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("i", i).scalar("parent", parent).show().quiz("这一步 parent 的值是多少？", parent, "将 i-1 除以 2 的整数商存入 parent。").step(UPDATE_VARIABLE, "将 i-1 除以 2 的整数商存入 parent。" + "  " + "parent = " + TraceBuilder.print(parent));
+                    boolean rise = worse(heap.get(i), heap.get(parent), freq); // 调用 worse，把本次返回值存到 rise，供后面的步骤使用。
+                    //> __view.begin("rise").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap, "i", i, "parent", parent).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("i", i).scalar("parent", parent).scalar("rise", rise).show().step(UPDATE_VARIABLE, "调用 worse，把本次返回值存到 rise，供后面的步骤使用。" + "  " + "rise = " + TraceBuilder.print(rise));
+                    //< __view.begin("").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("i", i).scalar("parent", parent).scalar("rise", rise).show().quiz("当前条件成立吗？（是/否）", !rise, "若 rise 为假，则结束当前循环。").step(COMPARE, "若 rise 为假，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(!rise));
+                    if (!rise) { // 若 rise 为假，则结束当前循环。
+                        //< __view.begin("").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("i", i).scalar("parent", parent).scalar("rise", rise).show().step(PRUNE, "rise 为假，结束最内层循环。");
+                        break; // rise 为假，结束最内层循环。
+                    }
+                    String tmp = heap.get(i); // 在覆盖前先用 tmp 暂存 heap[i] 的原值。
+                    //> __view.begin("tmp").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap, "i", i).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("i", i).scalar("parent", parent).scalar("rise", rise).lane("tmp", STRING, tmp).show().step(UPDATE_VARIABLE, "在覆盖前先用 tmp 暂存 heap[i] 的原值。" + "  " + "tmp = " + TraceBuilder.print(tmp));
+                    heap.set(i, heap.get(parent)); // 读取 heap[parent]，把这个位置的值保存到 heap[i]。
+                    //> __view.begin("heap").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap, "i", i, "parent", parent).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("i", i).scalar("parent", parent).scalar("rise", rise).lane("tmp", STRING, tmp).show().step(WRITE, "读取 heap[parent]，把这个位置的值保存到 heap[i]。" + "  " + "heap[i] = " + TraceBuilder.print(heap.get(i)));
+                    heap.set(parent, tmp); // 将 tmp 写入 heap[parent]，只改动这个位置。
+                    //> __view.begin("heap").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap, "parent", parent).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("i", i).scalar("parent", parent).scalar("rise", rise).lane("tmp", STRING, tmp).show().step(WRITE, "将 tmp 写入 heap[parent]，只改动这个位置。" + "  " + "heap[parent] = " + TraceBuilder.print(heap.get(parent)));
+                    i = parent; // 将 parent 存入 i。
+                    //> __view.begin("i").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("i", i).scalar("parent", parent).scalar("rise", rise).lane("tmp", STRING, tmp).show().step(MOVE_POINTER, "将 parent 存入 i。" + "  " + "i = " + TraceBuilder.print(i));
+                }
+            } else { // 条件不成立，处理另一种情况。
+                boolean replace = worse(heap.get(0), word, freq); // 调用 worse，把本次返回值存到 replace，供后面的步骤使用。
+                //> __view.begin("replace").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap, "0", 0).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("replace", replace).show().step(UPDATE_VARIABLE, "调用 worse，把本次返回值存到 replace，供后面的步骤使用。" + "  " + "replace = " + TraceBuilder.print(replace));
+                //< __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("replace", replace).show().quiz("当前条件成立吗？（是/否）", replace, "若 replace 为真，则令 heap[0] = word。").step(COMPARE, "若 replace 为真，则令 heap[0] = word。" + "  " + "条件 = " + TraceBuilder.print(replace));
+                if (replace) { // 若 replace 为真，则令 heap[0] = word。
+                    heap.set(0, word); // 将 word 写入 heap[0]，只改动这个位置。
+                    //> __view.begin("heap").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap, "0", 0).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("replace", replace).show().step(WRITE, "将 word 写入 heap[0]，只改动这个位置。" + "  " + "heap[0] = " + TraceBuilder.print(heap.get(0)));
+                    //< __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("replace", replace).show().step(VISIT_NODE, "调用 sink 完成这一部分工作，返回后继续执行。");
+                    sink(heap, freq); // 调用 sink 完成这一部分工作，返回后继续执行。
+                }
+            }
+        }
+        while (heap.size() > 0) { // 只要 heap 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).show().step(ENTER_LOOP, "只要 heap 非空，就继续循环。每轮开始前重新判断。");
+            ans.add(heap.get(0)); // 将 heap[0] 追加到结果 ans 的末尾。
+            //> __view.begin("ans").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap, "0", 0).lane("ans", RESULT, ans).show().step(WRITE, "将 heap[0] 追加到结果 ans 的末尾。");
+            heap.set(0, heap.getLast()); // 读取 heap 的末项，把这个位置的值保存到 heap[0]。
+            //> __view.begin("heap").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap, "0", 0).lane("ans", RESULT, ans).show().step(WRITE, "读取 heap 的末项，把这个位置的值保存到 heap[0]。" + "  " + "heap[0] = " + TraceBuilder.print(heap.get(0)));
+            heap.removeLast(); // 取出 heap 的堆顶，重新调整其余元素的顺序。
+            //> __view.begin("heap").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).show().step(POP, "取出 heap 的堆顶，重新调整其余元素的顺序。");
+            //< __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).show().step(VISIT_NODE, "调用 sink 完成这一部分工作，返回后继续执行。");
+            sink(heap, freq); // 调用 sink 完成这一部分工作，返回后继续执行。
+        }
+        Collections.reverse(ans); // 反转 ans 的元素顺序，把末端转到开头。
+        //> __view.begin("ans").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).show().step(WRITE, "反转 ans 的元素顺序，把末端转到开头。");
+        //< __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("heap", ARRAY, heap).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }
+
+    private boolean worse(String a, String b, Map<String, Integer> freq) { // 调用 worse，这一层使用独立的参数 a, b, freq。
+        //< t.enter("worse", "worse"); __view.begin("").lane("a", STRING, a).lane("b", STRING, b).lane("freq", HASH, freq).show().step(ENTER_FUNCTION, "处理 worse 对应的子问题。"); __view.begin("").lane("a", STRING, a).lane("b", STRING, b).lane("freq", HASH, freq).show().quiz("当前条件成立吗？（是/否）", (int) freq.get(a) == freq.get(b), "判断 freq[a] 等于 freq[b] 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 freq[a] 等于 freq[b] 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print((int) freq.get(a) == freq.get(b)));
+        if ((int) freq.get(a) == freq.get(b)) { // 判断 freq[a] 等于 freq[b] 是否成立，决定是否进入这个分支。
+            //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).lane("freq", HASH, freq).show().leave(a.compareTo(b) > 0).step(RETURN_FUNCTION, "返回判断结果，a > b 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(a.compareTo(b) > 0));
+            return a.compareTo(b) > 0; // 返回判断结果，a > b 时为真，否则为假。
+        }
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).lane("freq", HASH, freq).show().leave(freq.get(a) < freq.get(b)).step(RETURN_FUNCTION, "返回判断结果，freq[a] < freq[b] 时为真，否则为假。" + "  " + "返回值 = " + TraceBuilder.print(freq.get(a) < freq.get(b)));
+        return freq.get(a) < freq.get(b); // 返回判断结果，freq[a] < freq[b] 时为真，否则为假。
+    }
+
+    private void sink(List<String> heap, Map<String, Integer> freq) { // 调用 sink，这一层使用独立的参数 heap, freq。
+        //< t.enter("sink", "sink"); __view.begin("").lane("heap", ARRAY, heap).lane("freq", HASH, freq).show().step(ENTER_FUNCTION, "处理 sink 对应的子问题。");
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").lane("heap", ARRAY, heap, "i", i).lane("freq", HASH, freq).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        while (2 * i + 1 < heap.size()) { // 只要 2×i+1 < heap 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("heap", ARRAY, heap, "i", i).lane("freq", HASH, freq).scalar("i", i).show().step(ENTER_LOOP, "只要 2×i+1 < heap 的长度，就继续循环。每轮开始前重新判断。");
+            int child = 2 * i + 1; // 用 2×i+1 计算新的 child。
+            //> __view.begin("child").lane("heap", ARRAY, heap, "i", i).lane("freq", HASH, freq).scalar("i", i).scalar("child", child).show().quiz("这一步 child 的值是多少？", child, "用 2×i+1 计算新的 child。").step(UPDATE_VARIABLE, "用 2×i+1 计算新的 child。" + "  " + "child = " + TraceBuilder.print(child));
+            //< __view.begin("").lane("heap", ARRAY, heap, "i", i).lane("freq", HASH, freq).scalar("i", i).scalar("child", child).show().quiz("当前条件成立吗？（是/否）", child + 1 < heap.size(), "判断 child+1 < heap 的长度是否成立，决定是否进入这个分支。").step(COMPARE, "判断 child+1 < heap 的长度是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(child + 1 < heap.size()));
+            if (child + 1 < heap.size()) { // 判断 child+1 < heap 的长度是否成立，决定是否进入这个分支。
+                boolean useRight = worse(heap.get(child + 1), heap.get(child), freq); // 调用 worse，把本次返回值存到 useRight，供后面的步骤使用。
+                //> __view.begin("useRight").lane("heap", ARRAY, heap, "child + 1", child + 1, "child", child, "i", i).lane("freq", HASH, freq).scalar("i", i).scalar("child", child).scalar("useRight", useRight).show().step(UPDATE_VARIABLE, "调用 worse，把本次返回值存到 useRight，供后面的步骤使用。" + "  " + "useRight = " + TraceBuilder.print(useRight));
+                //< __view.begin("").lane("heap", ARRAY, heap, "i", i).lane("freq", HASH, freq).scalar("i", i).scalar("child", child).scalar("useRight", useRight).show().quiz("当前条件成立吗？（是/否）", useRight, "若 useRight 为真，则把 1 加到 child。").step(COMPARE, "若 useRight 为真，则把 1 加到 child。" + "  " + "条件 = " + TraceBuilder.print(useRight));
+                if (useRight) { // 若 useRight 为真，则把 1 加到 child。
+                    child += 1; // 将 child 增加 1。
+                    //> __view.begin("child").lane("heap", ARRAY, heap, "i", i).lane("freq", HASH, freq).scalar("i", i).scalar("child", child).scalar("useRight", useRight).show().quiz("这一步 child 的值是多少？", child, "将 child 增加 1。").step(UPDATE_VARIABLE, "将 child 增加 1。" + "  " + "child = " + TraceBuilder.print(child));
+                }
+            }
+            boolean moveUp = worse(heap.get(child), heap.get(i), freq); // 调用 worse，把本次返回值存到 moveUp，供后面的步骤使用。
+            //> __view.begin("moveUp").lane("heap", ARRAY, heap, "child", child, "i", i).lane("freq", HASH, freq).scalar("i", i).scalar("child", child).scalar("moveUp", moveUp).show().step(UPDATE_VARIABLE, "调用 worse，把本次返回值存到 moveUp，供后面的步骤使用。" + "  " + "moveUp = " + TraceBuilder.print(moveUp));
+            //< __view.begin("").lane("heap", ARRAY, heap, "i", i).lane("freq", HASH, freq).scalar("i", i).scalar("child", child).scalar("moveUp", moveUp).show().quiz("当前条件成立吗？（是/否）", !moveUp, "若 moveUp 为假，则结束当前循环。").step(COMPARE, "若 moveUp 为假，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(!moveUp));
+            if (!moveUp) { // 若 moveUp 为假，则结束当前循环。
+                //< __view.begin("").lane("heap", ARRAY, heap, "i", i).lane("freq", HASH, freq).scalar("i", i).scalar("child", child).scalar("moveUp", moveUp).show().step(PRUNE, "moveUp 为假，结束最内层循环。");
+                break; // moveUp 为假，结束最内层循环。
+            }
+            String tmp = heap.get(i); // 在覆盖前先用 tmp 暂存 heap[i] 的原值。
+            //> __view.begin("tmp").lane("heap", ARRAY, heap, "i", i).lane("freq", HASH, freq).scalar("i", i).scalar("child", child).scalar("moveUp", moveUp).lane("tmp", STRING, tmp).show().step(UPDATE_VARIABLE, "在覆盖前先用 tmp 暂存 heap[i] 的原值。" + "  " + "tmp = " + TraceBuilder.print(tmp));
+            heap.set(i, heap.get(child)); // 读取 heap[child]，把这个位置的值保存到 heap[i]。
+            //> __view.begin("heap").lane("heap", ARRAY, heap, "i", i, "child", child).lane("freq", HASH, freq).scalar("i", i).scalar("child", child).scalar("moveUp", moveUp).lane("tmp", STRING, tmp).show().step(WRITE, "读取 heap[child]，把这个位置的值保存到 heap[i]。" + "  " + "heap[i] = " + TraceBuilder.print(heap.get(i)));
+            heap.set(child, tmp); // 将 tmp 写入 heap[child]，只改动这个位置。
+            //> __view.begin("heap").lane("heap", ARRAY, heap, "child", child, "i", i).lane("freq", HASH, freq).scalar("i", i).scalar("child", child).scalar("moveUp", moveUp).lane("tmp", STRING, tmp).show().step(WRITE, "将 tmp 写入 heap[child]，只改动这个位置。" + "  " + "heap[child] = " + TraceBuilder.print(heap.get(child)));
+            i = child; // 将 child 存入 i。
+            //> __view.begin("i").lane("heap", ARRAY, heap, "i", i).lane("freq", HASH, freq).scalar("i", i).scalar("child", child).scalar("moveUp", moveUp).lane("tmp", STRING, tmp).show().step(MOVE_POINTER, "将 child 存入 i。" + "  " + "i = " + TraceBuilder.print(i));
+        }
+        //< __view.begin("").lane("heap", ARRAY, heap, "i", i).lane("freq", HASH, freq).scalar("i", i).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

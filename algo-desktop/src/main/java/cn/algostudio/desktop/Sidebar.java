@@ -20,9 +20,9 @@ import static cn.algostudio.desktop.Fx.*;
 
 final class Sidebar extends BorderPane {
     static final List<String> GROUPS=List.of("结构操作","基础算法","数组与双指针","滑动窗口","链表","栈队列与堆","二叉树","递归与回溯","贪心","动态规划","图论","进阶数据结构","技巧","字符串","哈希表","数学");
-    private static final String TOP="CodeTop 100", ADDED="CodeTop 新增 26", BY_METHOD="按最优解分类";
+    private static final String TOP="CodeTop 100", MIDDLE_TOP="CodeTop 300", ALL_TOP="CodeTop 500", ADDED="CodeTop 新增 26", BY_METHOD="按最优解分类";
     private static final String BY_COUNT="按出现次数";
-    private static final List<String> MODES=List.of("算法分类","LeetCode 热题 100",TOP,ADDED,BY_METHOD,BY_COUNT,"最近学习","我的收藏","我的笔记","到期复习","错题记录");
+    private static final List<String> MODES=List.of("算法分类","LeetCode 热题 100",TOP,MIDDLE_TOP,ALL_TOP,ADDED,BY_METHOD,BY_COUNT,"最近学习","我的收藏","我的笔记","到期复习","错题记录");
     private static final List<String> DIFF=List.of("全部难度","简单","中等","困难");
     private record Entry(String name,String detail,Lesson lesson,List<Entry> children,boolean open) {
         Entry(String name,String detail,Lesson lesson){this(name,detail,lesson,List.of(),false);}
@@ -32,7 +32,16 @@ final class Sidebar extends BorderPane {
     }
     private static final PseudoClass GROUP=PseudoClass.getPseudoClass("group");
     final TextField search=new TextField();
-    final ListView<Entry> tree=new ListView<>();
+    final ListView<Entry> tree=new ListView<>() {
+        @Override protected void layoutChildren(){
+            super.layoutChildren();
+            updateFoldButton();
+        }
+    };
+    private final Button fold=id(btn("",this::foldCurrentGroup,"fold-at-scroll"),"fold-current-group");
+    private int foldIndex=-1;
+    private javafx.scene.control.skin.VirtualFlow<?> observed;
+    private final javafx.beans.value.ChangeListener<Number> onScroll=(observable,before,after)->updateFoldButton();
     private final Label counts=label("","dim");
     private final Set<String> expanded=new HashSet<>(List.of("精选案例"));
     private final Set<String> methodGroups=new HashSet<>(List.of("滑动窗口"));
@@ -48,7 +57,7 @@ final class Sidebar extends BorderPane {
         this.store=store;this.select=select;
         style(this,"sidebar");setMinWidth(165);setPrefWidth(235);setMaxWidth(340);
         id(tree,"course-list");
-        search.setPromptText("算法、题号或 ct20");search.setMinWidth(25);id(search,"search");
+        search.setPromptText("算法、题号或 ct300");search.setMinWidth(25);id(search,"search");
         HBox.setHgrow(search,Priority.ALWAYS);
         HBox field=style(row(2,glyph("search"),search),"search-area");hint(search,"Ctrl+F · Enter 打开首个结果\n输入 ct101 或 65次 查榜单。还可搜 关联、关联 5次、未收录。");
         search.textProperty().addListener((o,a,b)->{foldedMatches.clear();refresh();});
@@ -64,9 +73,21 @@ final class Sidebar extends BorderPane {
         for(var c:List.of(topic,difficulty,level))c.setMaxWidth(Double.MAX_VALUE);
         filters=new VBox(5,topic,difficulty,level,btn("清空筛选",this::clearFilters,"flat","small"));
         show(filters,false);
-        var actions=row(3,icon("clock","最近学习",()->mode("最近学习")),icon("star","我的收藏",()->mode("我的收藏")),
-                icon("note","我的笔记",()->mode("我的笔记")),icon("calendar","复习计划",plans),spacer(),counts);
-        var top=style(new VBox(9,field,row(4,modes,view),filters,actions),"sidebar-top");
+        var up=glyph("down");
+        up.setRotate(180);
+        fold.setGraphic(up);fold.setGraphicTextGap(3);
+        fold.setMinWidth(0);
+        fold.setFocusTraversable(true);
+        fold.maxWidthProperty().bind(widthProperty().subtract(140));
+        show(fold,false);
+        var actions=style(row(3,icon("clock","最近学习",()->mode("最近学习")),icon("star","我的收藏",()->mode("我的收藏")),
+                icon("note","我的笔记",()->mode("我的笔记")),icon("calendar","复习计划",plans),spacer(),counts,fold),"course-shortcuts");
+        Label heading=label("CodeTop","rank-title");
+        heading.setMinWidth(Region.USE_PREF_SIZE);
+        heading.textProperty().bind(javafx.beans.binding.Bindings.when(widthProperty().lessThan(190)).then("CT").otherwise("CodeTop"));
+        var rankedLinks=row(4,heading,rankShortcut(TOP,"ct100"),rankShortcut(MIDDLE_TOP,"ct300"),
+                rankShortcut(ALL_TOP,"ct500"));
+        var top=style(new VBox(7,field,row(4,modes,view),rankedLinks,filters,actions),"sidebar-top");
         setTop(top);
         tree.setPlaceholder(para("没有匹配的课程\n试试其他关键词或筛选条件","muted"));
         tree.setMinHeight(50);tree.setFixedCellSize(44);
@@ -175,6 +196,62 @@ final class Sidebar extends BorderPane {
         });
         setCenter(tree);refresh();
     }
+    /** Let long sections collapse even when their header has scrolled off screen. */
+    private void updateFoldButton(){
+        if(modes==null)return;
+        if(observed==null || observed.getParent()==null){
+            if(observed!=null)observed.positionProperty().removeListener(onScroll);
+            if(!(tree.lookup(".virtual-flow") instanceof javafx.scene.control.skin.VirtualFlow<?> flow))return;
+            observed=flow;
+            observed.positionProperty().addListener(onScroll);
+        }
+        Entry at=null;
+        int header=-1;
+        var rows=tree.getItems();
+        // Position is updated before JavaFX recycles its cells, including on a thumb drag.
+        double line=tree.getFixedCellSize();
+        double span=Math.max(0,rows.size()*line-observed.getHeight());
+        int i=(int)Math.floor((span*observed.getPosition()+.5)/line);
+        if(i>0 && !rows.isEmpty() && rows.getFirst().lesson()==null && ("算法分类".equals(modes.getValue()) || BY_METHOD.equals(modes.getValue()))){
+            if(i<rows.size() && rows.get(i).lesson()!=null){
+                while(i>=0 && rows.get(i).lesson()!=null)i--;
+                if(i>=0 && rows.get(i).open()){header=i;at=rows.get(i);}
+            }
+        }
+        foldIndex=header;
+        if(fold.isVisible()!=(at!=null)){
+            show(fold,at!=null);
+            show(counts,at==null);
+        }
+        if(at!=null){
+            String action="收起 "+at.name();
+            String text=getWidth()<193 ? "" : getWidth()<235 ? "收起" : action;
+            if(!text.equals(fold.getText()))fold.setText(text);
+            if(!action.equals(fold.getAccessibleText()))fold.setAccessibleText(action);
+            String description=action+" · "+at.detail()+" 项，当前列表共 "+counts.getText();
+            if(fold.getTooltip()==null||!description.equals(fold.getTooltip().getText()))hint(fold,description);
+        }
+    }
+    private void foldCurrentGroup(){
+        updateFoldButton();
+        int index=foldIndex;
+        if(index<0 || index>=tree.getItems().size())return;
+        tree.requestFocus();
+        toggleGroup(index);
+        tree.scrollTo(index);
+        tree.getFocusModel().focus(index);
+    }
+    private Button rankShortcut(String name,String key) {
+        Button b=btn(name.substring("CodeTop ".length()),()->mode(name),"rank-shortcut");
+        id(b,"browse-"+key);
+        b.setAccessibleText(name+" · 按名次浏览");
+        hint(b,name+" · 按名次浏览，同一题的不同解法可在题目里切换。");
+        b.setMinWidth(0); b.setPrefWidth(0); b.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(b,Priority.ALWAYS);
+        var active=PseudoClass.getPseudoClass("current");
+        modes.valueProperty().addListener((o,old,selected)->b.pseudoClassStateChanged(active,name.equals(selected)));
+        return b;
+    }
     private static int sizeClass(double w){return w<183?0:w<205?1:w<233?2:3;}
     private void toggleFilters(){show(filters,!filters.isVisible());}
     private void clearFilters(){
@@ -234,7 +311,10 @@ final class Sidebar extends BorderPane {
             default -> false;
         };
     }
-    private void mode(String mode){modes.getSelectionModel().select(mode);refresh();}
+    private void mode(String mode){
+        if (!mode.equals(modes.getValue())) modes.getSelectionModel().select(mode);
+        else refresh();
+    }
     void focusSearch(){search.requestFocus();search.selectAll();}
     void active(String id){current=id;highlight();}
     private void highlight(){
@@ -258,10 +338,10 @@ final class Sidebar extends BorderPane {
             Arrays.asList(l.topics().split(",")).contains(group);
     }
     private boolean ranked() {
-        return TOP.equals(modes.getValue())||ADDED.equals(modes.getValue())||BY_METHOD.equals(modes.getValue());
+        return ALL_TOP.equals(modes.getValue())||MIDDLE_TOP.equals(modes.getValue())||TOP.equals(modes.getValue())||ADDED.equals(modes.getValue())||BY_METHOD.equals(modes.getValue());
     }
     private int levelOf(Lesson l) {
-        return ranked()?CodeTop.forLesson(l.id()).map(CodeTop.Entry::difficulty).orElse(l.difficulty()):l.difficulty();
+        return CodeTop.forProblem(l.id()).map(CodeTop.Entry::difficulty).orElse(l.difficulty());
     }
     private boolean matchesFilters(Lesson l){
         if(difficulty.getSelectionModel().getSelectedIndex()>0&&difficulty.getSelectionModel().getSelectedIndex()!=levelOf(l))return false;
@@ -302,24 +382,38 @@ final class Sidebar extends BorderPane {
                         ||f.heading().replace(" ","").equalsIgnoreCase(compact);
             };
         }
-        return l->{
-            var problem=Problem.of(l);
-            var entry=CodeTop.forProblem(l.id());
-            if(entry.isPresent()&&entry.get().matchesTitle(compact))return true;
-            if(entry.isEmpty()){
-                var f=CodeTopFrequency.of(l.id());
-                if(f.direct()&&(f.sourceTitle().replace(" ","").toLowerCase(Locale.ROOT).contains(compact)
-                        ||f.key().equals(compact)))return true;
-            }
-            String tokens=entry.filter(e->e.preferred(l.id())).map(it->it.keywords()+" ").orElse("")
-                    +l.id()+l.name()+l.topics()+" "+l.scenario()+" "+(member(l,"结构操作")?"结构操作":"")
-                    +" #"+problem.code()+" "+problem.slug()+" "
-                    +l.solution().lines().filter(s->s.contains("public ")).findFirst().orElse("");
-            return tokens.toLowerCase(Locale.ROOT).contains(q);
-        };
+        if(compact.matches("(?:#|lc|力扣)[0-9]+")){
+            String number=compact.replaceAll("[^0-9]","");
+            return l->Problem.of(l).code().equals(number) && CodeTop.forProblem(l.id())
+                    .map(entry->entry.key().equals(number) || entry.key().startsWith("补充题") && !Problem.of(l).related())
+                    .orElse(true);
+        }
+        if(compact.matches("(剑指)?offer[0-9]+(?:-?i{1,3})?|面试题[0-9]+\\.[0-9]+|补充题[0-9]+|lcr[0-9]+")){
+            String key=compact.replace("剑指","").replace("-","");
+            return l->CodeTop.forProblem(l.id()).map(e->normalize(e.key()).replace("剑指","").replace("-","").equals(key)
+                    ||normalize(Problem.of(l).code()).equals(key)).orElse(false);
+        }
+        return l->keywords.computeIfAbsent(l.id(), ignored->indexText(l)).contains(compact);
+    }
+    private final Map<String,String> keywords=new HashMap<>();
+    private static String normalize(String text){
+        return text.toLowerCase(Locale.ROOT).replace(" ","").replace("　","");
+    }
+    private static String indexText(Lesson l){
+        var entry=CodeTop.forProblem(l.id());
+        var problem=Problem.of(l);
+        var count=CodeTopFrequency.of(l.id());
+        return normalize(String.join("\n",
+                entry.map(e->e.preferred(l.id())?e.keywords():e.title()+" "+e.sourceTitle()).orElse(""),
+                count.direct()?count.sourceTitle()+" "+count.key():"",
+                l.id(),l.name(),l.topics(),l.scenario(),member(l,"结构操作")?"结构操作":"",
+                "#"+problem.code(),problem.slug(),l.solution().lines().filter(line->line.contains("public ")).findFirst().orElse("")));
     }
     private String code(Lesson l) {
         Problem p=Problem.of(l);
+        var entry=CodeTop.forProblem(l.id());
+        if(entry.isPresent()&&entry.get().key().startsWith("补充题"))return entry.get().key();
+        if(p.code().startsWith("面试题"))return p.code().substring(3).strip();
         return p.code().startsWith("LCR")?p.code():(p.related()?"↗":"#")+p.code();
     }
     private Entry entry(Lesson l){
@@ -327,20 +421,36 @@ final class Sidebar extends BorderPane {
         return new Entry(title,code(l),l);
     }
     /** Exact titles take precedence over topic matches. Other results retain their rank within each group. */
-    private void addRankedRows(List<Entry> rows,List<Lesson> items,String mode,String query){
+    private static boolean includedIn(String mode,CodeTop.Entry item) {
+        if(TOP.equals(mode))return item.rank()<=CodeTop.FIRST;
+        if(MIDDLE_TOP.equals(mode))return item.rank()<=CodeTop.MIDDLE;
+        if(ADDED.equals(mode))return item.added();
+        return true;
+    }
+    private void addRankedRows(List<Entry> rows,Set<String> ids,String mode,String query){
         boolean grouped=BY_METHOD.equals(mode);
         Map<String,List<Entry>> categories=new LinkedHashMap<>();
         String firstCategory=null;
-        for(var item:CodeTop.all()){
-            if(ADDED.equals(mode)&&!item.added())continue;
+        // Stable partition: keep every exact title ahead of keyword hits and retain rank order on ties.
+        var candidates=CodeTop.all();
+        if(!query.isBlank()){
+            var exact=new ArrayList<CodeTop.Entry>();
+            var rest=new ArrayList<CodeTop.Entry>();
+            for(var item:candidates){
+                if(!ids.contains(item.lessonId()))continue;
+                (item.matchesTitle(query)?exact:rest).add(item);
+            }
+            exact.addAll(rest);
+            candidates=exact;
+        }
+        for(var item:candidates){
+            if(!includedIn(mode,item))continue;
             Lesson lesson=item.lesson();
-            if(!items.contains(lesson))continue;
+            if(!ids.contains(lesson.id()))continue;
             List<Entry> target=grouped?categories.computeIfAbsent(item.category(),key->new ArrayList<>()):rows;
             Entry row=new Entry(item.title(),code(lesson),lesson);
-            if(!query.isBlank()&&item.matchesTitle(query)){
-                target.addFirst(row);
-                firstCategory=item.category();
-            }else target.add(row);
+            if(firstCategory==null&&!query.isBlank()&&item.matchesTitle(query))firstCategory=item.category();
+            target.add(row);
         }
         if(!grouped)return;
         String exact=firstCategory;
@@ -353,7 +463,9 @@ final class Sidebar extends BorderPane {
         changing=true;
         String mode=modes.getValue();
         String q=search.getText().strip().toLowerCase(Locale.ROOT);
-        List<Lesson> items=Catalog.all().stream().filter(this::matchesFilters).filter(searchFilter(q)).filter(l->switch(mode) {
+        var candidates=ranked()?CodeTop.all().stream().filter(e->includedIn(mode,e)).map(CodeTop.Entry::lesson)
+                :Catalog.all().stream();
+        List<Lesson> items=candidates.filter(this::matchesFilters).filter(searchFilter(q)).filter(l->switch(mode) {
             case "算法分类",BY_COUNT -> CodeTop.forProblem(l.id()).map(it->it.preferred(l.id())).orElse(true);
             case "最近学习" -> store.number("recent",l.id(),0)>0;
             case "我的收藏" -> store.flag("fav",l.id());
@@ -364,7 +476,7 @@ final class Sidebar extends BorderPane {
         }).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
         List<Entry> rows=new ArrayList<>();
         if(ranked()){
-            addRankedRows(rows,items,mode,q);
+            addRankedRows(rows,items.stream().map(Lesson::id).collect(java.util.stream.Collectors.toSet()),mode,q);
         } else if("LeetCode 热题 100".equals(mode)) {
             for(var item:Catalog.hot())Catalog.byNumber(item.number())
                     .map(l->CodeTop.forProblem(l.id()).map(CodeTop.Entry::lesson).orElse(l)).filter(items::contains)
@@ -375,7 +487,7 @@ final class Sidebar extends BorderPane {
             for(String group:groups){
                 var list=group.equals("精选案例")?Catalog.STARS.stream().map(id->CodeTop.forProblem(id).map(CodeTop.Entry::lesson).orElseGet(()->Catalog.get(id))).filter(items::contains).toList():
                         items.stream().filter(l->member(l,group))
-                                .sorted(Comparator.comparingInt(Lesson::difficulty).thenComparing(Lesson::name)).toList();
+                                .sorted(Comparator.comparingInt(this::levelOf).thenComparing(Lesson::name)).toList();
                 if(list.isEmpty())continue;
                 addGroup(rows,group,list.stream().map(this::entry).toList());
             }
@@ -390,14 +502,14 @@ final class Sidebar extends BorderPane {
                     .thenComparing(Lesson::name));
             items.stream().map(this::entry).forEach(rows::add);
         }
-        long count=ranked()?CodeTop.all().stream().filter(e->!ADDED.equals(mode)||e.added())
-                .filter(e->items.contains(e.lesson())).count():"LeetCode 热题 100".equals(mode)?rows.size():items.size();
+        long count="LeetCode 热题 100".equals(mode)?rows.size():items.size();
         boolean grouped="算法分类".equals(mode)||BY_COUNT.equals(mode);
         counts.setText(count+(ranked()||"LeetCode 热题 100".equals(mode)?" 题":grouped?" 项":" 课"));
         hint(counts,grouped?"同一道 CodeTop 题在这里合并成一项。打开题目后可切换解法。":"当前列表中符合条件的条目数。");
-        if(ranked())hint(modes,"CodeTop 总榜 · 频度为出现次数 · "+CodeTop.DATE+" 快照\n键入 ct20 定位第 20 名，输入 276次 按出现次数筛选。");
-        else hint(modes,"CodeTop 总榜 · "+CodeTop.DATE+" 快照\n按出现次数先列直接匹配的题目，再列关联题和未收录课程。绿色标出前 100 名的最优解。");
-        search.setPromptText(ranked()?"题号 / ct20 / 次数":"算法、题号或 ct20");
+        if(ranked())hint(modes,"CodeTop 总榜 · "+CodeTop.DATE+" 快照\n输入 ct20 定位第 20 名，#92 查询力扣题号，276次 按次数筛选。");
+        else hint(modes,"CodeTop 总榜 · "+CodeTop.DATE+" 快照\n按出现次数先列直接匹配的题目，再列关联题和未收录课程。绿色标出前 500 名的最优解。");
+        search.setPromptText(ALL_TOP.equals(mode)||BY_METHOD.equals(mode)?"题名 / ct500 / 次数":
+                MIDDLE_TOP.equals(mode)?"题名 / ct300 / 次数":ranked()?"题名 / ct20 / 次数":"算法、题号或 ct500");
         tree.getItems().setAll(rows);tree.refresh();
         highlight();changing=false;
     }

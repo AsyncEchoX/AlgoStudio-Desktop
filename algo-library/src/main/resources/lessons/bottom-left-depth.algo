@@ -1,0 +1,63 @@
+name=找树左下角的值 · 左优先深搜记录首次新深度
+topics=二叉树,递归与回溯
+scene=让最深节点位于根的右子树，检查左侧分支已经留下的答案何时会被更新。
+format=一行输入非空层序树，空孩子用 null 占位。返回最深层第一个节点的值。
+pre=深搜优先走左子树。第一次到达一个比先前更深的层次时，遇到的节点就是该层最靠左的一个。
+idea=使用深度优先搜索，每次先进入左子树，再进入右子树。当访问深度严格超过历史记录时，保存这一层遇到的第一个节点值。
+proof=在固定深度上，左子树中的节点必在右子树节点之前被访问。只在发现更深层时更新，就保留该层最靠左的节点，最终保留的是最深一层的记录。
+vars=depth 标出当前深度，优先访问左孩子使每一层首次见到的 node 最靠左，best 只在进入更深层时更新。
+invariant=在固定深度上，左子树中的节点必在右子树节点之前被访问。
+time=O(n)。每个节点访问一次。
+space=O(h)。递归栈与树高一致。
+boundary=输入至少有一个节点，层序最多 63 个位置。节点按从左到右排列，值的大小不参与位置判断。
+mistakes=同一层后续到达的节点不能覆盖先前结果，所以比较条件必须是严格大于。
+pitch=我优先深入左侧，只在第一次到达更深层时记录节点。同一层后来遇到的节点更靠右，不能把已有答案覆盖。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int findBottomLeftValue(TreeNode root) {\n    int[] best = new int[]{-1, root.val};\n    visit(root, 0, best);\n    return best[1];\n}\n\nprivate void visit(TreeNode node, int depth, int[] best) {\n    if (node == null) {\n        return;\n    }\n    if (depth > best[0]) {\n        best[0] = depth;\n        best[1] = node.val;\n    }\n    visit(node.left, depth + 1, best);\n    visit(node.right, depth + 1, best);\n    return;\n}
+lc=513
+slug=find-bottom-left-tree-value
+difficulty=2
+case=1 2 3 4 null 5 6 null null 7 => 7
+case=2 1 3 => 1
+case=-5 => -5
+case=1 null 2 null 3 => 3
+case=1 8 -2 6 4 0 -7 => 6
+case=2 2 2 2 => 2
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); in.check(root != null, "请提供非空二叉树。"); return s.findBottomLeftValue(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int findBottomLeftValue(TreeNode root) { // 左优先深搜记录首次新深度。使用深度优先搜索，每次先进入左子树，再进入右子树。当访问深度严格超过历史记录时，保存这一层遇到的第一个节点值。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "左优先深搜记录首次新深度。使用深度优先搜索，每次先进入左子树，再进入右子树。当访问深度严格超过历史记录时，保存这一层遇到的第一个节点值。");
+        int[] best = new int[]{-1, root.val}; // 先把最佳深度设为 −1，用根节点的值作为初始答案。
+        //> __view.begin("best").node("root", root).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "先把最佳深度设为 −1，用根节点的值作为初始答案。");
+        //< __view.begin("").node("root", root).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。");
+        visit(root, 0, best); // 进入下一层 visit，在新的参数下继续搜索，返回后再处理当前层。
+        //< __view.begin("").node("root", root).lane("best", DP, best, "1", 1).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "读取 best[1] 作为这次调用的结果。" + "  " + "返回值 = " + TraceBuilder.print(best[1]));
+        return best[1]; // 读取 best[1] 作为这次调用的结果。
+    }
+
+    private void visit(TreeNode node, int depth, int[] best) { // 调用 visit，这一层使用独立的参数 node, depth, best。
+        //< t.enter("visit", String.valueOf(node) + ", " + String.valueOf(depth)); __view.begin("").node("node", node).scalar("depth", depth).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 visit 对应的子问题。"); __view.begin("").node("node", node).scalar("depth", depth).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则结束这次调用。").step(COMPARE, "若 node 为空，则结束这次调用。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则结束这次调用。
+            //< __view.begin("").node("node", node).scalar("depth", depth).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "node 为空，结束这一分支，回到调用处。");
+            return; // node 为空，结束这一分支，回到调用处。
+        }
+        //< __view.begin("").node("node", node).scalar("depth", depth).lane("best", DP, best, "0", 0).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", depth > best[0], "若 depth > best[0]，则令 best[0] = depth。").step(COMPARE, "若 depth > best[0]，则令 best[0] = depth。" + "  " + "条件 = " + TraceBuilder.print(depth > best[0]));
+        if (depth > best[0]) { // 若 depth > best[0]，则令 best[0] = depth。
+            best[0] = depth; // 将 depth 写入 best[0]，只改动这个位置。
+            //> __view.begin("best").node("node", node).scalar("depth", depth).lane("best", DP, best, "0", 0).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 best[0] 会变成多少？", best[0], "将 depth 写入 best[0]，只改动这个位置。").step(UPDATE_DP, "将 depth 写入 best[0]，只改动这个位置。" + "  " + "best[0] = " + TraceBuilder.print(best[0]));
+            best[1] = node.val; // 读出节点 node 保存的值，存入 best[1]。
+            //> __view.begin("best").node("node", node).scalar("depth", depth).lane("best", DP, best, "1", 1).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 best[1] 会变成多少？", best[1], "读出节点 node 保存的值，存入 best[1]。").step(UPDATE_DP, "读出节点 node 保存的值，存入 best[1]。" + "  " + "best[1] = " + TraceBuilder.print(best[1]));
+        }
+        //< __view.begin("").node("node", node).scalar("depth", depth).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入左子树，处理完后回到当前节点。");
+        visit(node.left, depth + 1, best); // 进入左子树，处理完后回到当前节点。
+        //< __view.begin("").node("node", node).scalar("depth", depth).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "进入右子树，处理完后回到当前节点。");
+        visit(node.right, depth + 1, best); // 进入右子树，处理完后回到当前节点。
+        //< __view.begin("").node("node", node).scalar("depth", depth).lane("best", DP, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

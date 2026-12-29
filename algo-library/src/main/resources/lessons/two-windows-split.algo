@@ -1,0 +1,74 @@
+name=两个非重叠子数组的最大和 · 前缀和与分割点两侧最优
+topics=数组与双指针,动态规划
+scene=在数组中间划出一条切线，核对切线左右各自最好的固定长度窗口，随后交换两段长度。
+format=第一行输入数组，第二、三行分别输入两个窗口的长度。两段都必须完整选出，返回最大总和。
+pre=在两段之间选一个切点。左边和右边各求一个规定长度的最优区间，再交换两种长度的位置试一次。
+idea=先建前缀和表，用来常数时间取出任意固定窗口的和。固定第一种长度，在每个位置预存从这里或更右侧开始的最优窗口。再枚举第二种窗口，将它分别配上左侧和右侧的最优选择。
+proof=两段不重叠时第一种窗口必定整个在第二种窗口的左边或右边。扫描时左侧最大值覆盖前者，预存的后缀最大值覆盖后者，两种情况都不会遗漏。
+vars=start 和 end 定下长度为 secondLen 的区间，current 是这段的和，bestLeft 和 bestRight 分别提供两侧不重叠的最佳搭配。
+invariant=两段不重叠时第一种窗口必定整个在第二种窗口的左边或右边。
+time=O(n)。建表、逆推后缀和扫描分割点均为线性。
+space=O(n)。保存前缀和以及指定长度窗口的后缀最优表。
+boundary=数组长 2 至 64，元素在 0 至十万之间。两段长度都是正整数，长度之和不超过数组长度。
+mistakes=后缀表的起点应该在当前窗口结尾之后。左侧尚无合法完整窗口时不得提前拿零值配对。
+pitch=两段不重叠就一定存在一条分界线。我用前缀和快速取得窗口总值，再把分界两侧的最佳选择相加，无需枚举所有窗口对。
+template=public int maxSumTwoNoOverlap(int[] nums, int firstLen, int secondLen) {\n    int n = nums.length;\n    int[] prefix = new int[n + 1];\n    for (int i = 0; i < n; ++i) {\n        prefix[i + 1] = prefix[i] + nums[i];\n    }\n    int[] bestRight = new int[n + 1];\n    for (int i = n - firstLen; i > -1; --i) {\n        int window = prefix[i + firstLen] - prefix[i];\n        bestRight[i] = Math.max(bestRight[i + 1], window);\n    }\n    int bestLeft = 0;\n    int ans = 0;\n    for (int start = 0; start < n - secondLen + 1; ++start) {\n        int end = start + secondLen;\n        int current = prefix[end] - prefix[start];\n        if (start >= firstLen) {\n            bestLeft = Math.max(bestLeft, prefix[start] - prefix[start - firstLen]);\n            ans = Math.max(ans, current + bestLeft);\n        }\n        if (end + firstLen <= n) {\n            ans = Math.max(ans, current + bestRight[end]);\n        }\n    }\n    return ans;\n}
+lc=1031
+slug=maximum-sum-of-two-non-overlapping-subarrays
+difficulty=2
+case=0 6 5 2 2 5 1 9 4|1|2 => 20
+case=3 8 1 3 2 1 8 9 0|3|2 => 29
+case=2 1 5 6 0 9 5 0 3 8|4|3 => 31
+case=0 0|1|1 => 0
+case=9 8 7|1|2 => 24
+case=1 3 1 2 5|2|2 => 11
+case=2 1 0 9 8 1|2|1 => 19
+run=int[] nums = in.ints(); int firstLen = in.num(); int secondLen = in.num(); in.check(2 <= nums.length && nums.length <= 64, "nums 长度应在 2 到 64 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 100000, "nums 每个值应在 0 至 100000 之间。"); } in.check(firstLen > 0 && secondLen > 0 && firstLen <= nums.length && secondLen <= nums.length - firstLen, "两段必须非空且能同时放入数组。"); return s.maxSumTwoNoOverlap(nums, firstLen, secondLen);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxSumTwoNoOverlap(int[] nums, int firstLen, int secondLen) { // 前缀和与分割点两侧最优。先建前缀和表，用来常数时间取出任意固定窗口的和。固定第一种长度，在每个位置预存从这里或更右侧开始的最优窗口。再枚举第二种窗口，将它分别配上左侧和右侧的最优选择。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("firstLen", firstLen).scalar("secondLen", secondLen).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "前缀和与分割点两侧最优。先建前缀和表，用来常数时间取出任意固定窗口的和。固定第一种长度，在每个位置预存从这里或更右侧开始的最优窗口。再枚举第二种窗口，将它分别配上左侧和右侧的最优选择。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] prefix = new int[n + 1]; // 为 prefix 分配 n+1 个位置，初值均为 0。
+        //> __view.begin("prefix").lane("nums", ARRAY, nums).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix).show().step(UPDATE_VARIABLE, "为 prefix 分配 n+1 个位置，初值均为 0。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            prefix[i + 1] = prefix[i] + nums[i]; // 计算 prefix[i]+nums[i]，将结果写回 prefix[i+1]。
+            //> __view.begin("prefix").lane("nums", ARRAY, nums, "i", i).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix, "i + 1", i + 1, "i", i).scalar("i", i).show().quiz("这一步 prefix[i + 1] 会变成多少？", prefix[i + 1], "计算 prefix[i]+nums[i]，将结果写回 prefix[i+1]。").step(WRITE, "计算 prefix[i]+nums[i]，将结果写回 prefix[i+1]。" + "  " + "prefix[i + 1] = " + TraceBuilder.print(prefix[i + 1]));
+        }
+        int[] bestRight = new int[n + 1]; // 为 bestRight 分配 n+1 个位置，初值均为 0。
+        //> __view.begin("bestRight").lane("nums", ARRAY, nums).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix).lane("bestRight", DP, bestRight).show().step(UPDATE_VARIABLE, "为 bestRight 分配 n+1 个位置，初值均为 0。");
+        for (int i = n - firstLen; i > -1; --i) { // 从 n-firstLen 开始倒序遍历，i 每轮减 1，直到处理完下标 0。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix).lane("bestRight", DP, bestRight).scalar("i", i).show().step(READ, "从 n-firstLen 开始倒序遍历，i 每轮减 1，直到处理完下标 0。" + "  " + "i = " + TraceBuilder.print(i));
+            int window = prefix[i + firstLen] - prefix[i]; // 用 prefix[i+firstLen]-prefix[i] 计算新的 window。
+            //> __view.begin("window").lane("nums", ARRAY, nums, "i", i).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix, "i + firstLen", i + firstLen, "i", i).lane("bestRight", DP, bestRight).scalar("i", i).scalar("window", window).show().quiz("这一步 window 的值是多少？", window, "用 prefix[i+firstLen]-prefix[i] 计算新的 window。").step(UPDATE_VARIABLE, "用 prefix[i+firstLen]-prefix[i] 计算新的 window。" + "  " + "window = " + TraceBuilder.print(window));
+            bestRight[i] = Math.max(bestRight[i + 1], window); // 从 bestRight[i+1] 和 window 中选较大值，写入 bestRight[i]。
+            //> __view.begin("bestRight").lane("nums", ARRAY, nums, "i", i).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix).lane("bestRight", DP, bestRight, "i", i, "i + 1", i + 1).scalar("i", i).scalar("window", window).show().quiz("这一步 bestRight[i] 会变成多少？", bestRight[i], "从 bestRight[i+1] 和 window 中选较大值，写入 bestRight[i]。").step(UPDATE_DP, "从 bestRight[i+1] 和 window 中选较大值，写入 bestRight[i]。" + "  " + "bestRight[i] = " + TraceBuilder.print(bestRight[i]));
+        }
+        int bestLeft = 0; // 令 bestLeft 取值 0。
+        //> __view.begin("bestLeft").lane("nums", ARRAY, nums).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix).lane("bestRight", DP, bestRight).scalar("bestLeft", bestLeft).show().step(UPDATE_VARIABLE, "令 bestLeft 取值 0。" + "  " + "bestLeft = " + TraceBuilder.print(bestLeft));
+        int ans = 0; // 将 ans 置为 0，从这个基准开始统计。
+        //> __view.begin("ans").lane("nums", ARRAY, nums).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix).lane("bestRight", DP, bestRight).scalar("bestLeft", bestLeft).scalar("ans", ans).show().step(UPDATE_VARIABLE, "将 ans 置为 0，从这个基准开始统计。" + "  " + "ans = " + TraceBuilder.print(ans));
+        for (int start = 0; start < n - secondLen + 1; ++start) { // start 从 0 开始逐一递增，取值范围是 [0, n-secondLen+1)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "start", start).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix).lane("bestRight", DP, bestRight).scalar("bestLeft", bestLeft).scalar("ans", ans).scalar("start", start).show().step(READ, "start 从 0 开始逐一递增，取值范围是 [0, n-secondLen+1)。" + "  " + "start = " + TraceBuilder.print(start));
+            int end = start + secondLen; // 用 start+secondLen 计算新的 end。
+            //> __view.begin("end").lane("nums", ARRAY, nums, "start", start, "end", end).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix).lane("bestRight", DP, bestRight).scalar("bestLeft", bestLeft).scalar("ans", ans).scalar("start", start).scalar("end", end).show().step(MOVE_POINTER, "用 start+secondLen 计算新的 end。" + "  " + "end = " + TraceBuilder.print(end));
+            int current = prefix[end] - prefix[start]; // 用 prefix[end]-prefix[start] 计算新的 current。
+            //> __view.begin("current").lane("nums", ARRAY, nums, "start", start, "end", end).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix, "end", end, "start", start).lane("bestRight", DP, bestRight).scalar("bestLeft", bestLeft).scalar("ans", ans).scalar("start", start).scalar("end", end).scalar("current", current).show().quiz("这一步 current 的值是多少？", current, "用 prefix[end]-prefix[start] 计算新的 current。").step(UPDATE_VARIABLE, "用 prefix[end]-prefix[start] 计算新的 current。" + "  " + "current = " + TraceBuilder.print(current));
+            //< __view.begin("").lane("nums", ARRAY, nums, "start", start, "end", end).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix).lane("bestRight", DP, bestRight).scalar("bestLeft", bestLeft).scalar("ans", ans).scalar("start", start).scalar("end", end).scalar("current", current).show().quiz("当前条件成立吗？（是/否）", start >= firstLen, "判断 start ≥ firstLen 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 start ≥ firstLen 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(start >= firstLen));
+            if (start >= firstLen) { // 判断 start ≥ firstLen 是否成立，决定是否进入这个分支。
+                bestLeft = Math.max(bestLeft, prefix[start] - prefix[start - firstLen]); // 将 bestLeft 与 prefix[start]-prefix[start-firstLen] 比较，让 bestLeft 保留较大值。
+                //> __view.begin("bestLeft").lane("nums", ARRAY, nums, "start", start, "end", end).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix, "start", start, "start - firstLen", start - firstLen).lane("bestRight", DP, bestRight).scalar("bestLeft", bestLeft).scalar("ans", ans).scalar("start", start).scalar("end", end).scalar("current", current).show().quiz("这一步 bestLeft 的值是多少？", bestLeft, "将 bestLeft 与 prefix[start]-prefix[start-firstLen] 比较，让 bestLeft 保留较大值。").step(UPDATE_VARIABLE, "将 bestLeft 与 prefix[start]-prefix[start-firstLen] 比较，让 bestLeft 保留较大值。" + "  " + "bestLeft = " + TraceBuilder.print(bestLeft));
+                ans = Math.max(ans, current + bestLeft); // 比较候选值 current+bestLeft 和之前的 ans，只保留更大的值。
+                //> __view.begin("ans").lane("nums", ARRAY, nums, "start", start, "end", end).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix).lane("bestRight", DP, bestRight).scalar("bestLeft", bestLeft).scalar("ans", ans).scalar("start", start).scalar("end", end).scalar("current", current).show().quiz("这一步 ans 的值是多少？", ans, "比较候选值 current+bestLeft 和之前的 ans，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 current+bestLeft 和之前的 ans，只保留更大的值。" + "  " + "ans = " + TraceBuilder.print(ans));
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums, "start", start, "end", end).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix).lane("bestRight", DP, bestRight).scalar("bestLeft", bestLeft).scalar("ans", ans).scalar("start", start).scalar("end", end).scalar("current", current).show().quiz("当前条件成立吗？（是/否）", end + firstLen <= n, "判断 end+firstLen ≤ n 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 end+firstLen ≤ n 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(end + firstLen <= n));
+            if (end + firstLen <= n) { // 判断 end+firstLen ≤ n 是否成立，决定是否进入这个分支。
+                ans = Math.max(ans, current + bestRight[end]); // 比较候选值 current+bestRight[end] 和之前的 ans，只保留更大的值。
+                //> __view.begin("ans").lane("nums", ARRAY, nums, "start", start, "end", end).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix).lane("bestRight", DP, bestRight, "end", end).scalar("bestLeft", bestLeft).scalar("ans", ans).scalar("start", start).scalar("end", end).scalar("current", current).show().quiz("这一步 ans 的值是多少？", ans, "比较候选值 current+bestRight[end] 和之前的 ans，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 current+bestRight[end] 和之前的 ans，只保留更大的值。" + "  " + "ans = " + TraceBuilder.print(ans));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("firstLen", firstLen).scalar("secondLen", secondLen).scalar("n", n).lane("prefix", ARRAY, prefix).lane("bestRight", DP, bestRight).scalar("bestLeft", bestLeft).scalar("ans", ans).show().step(RETURN_FUNCTION, "返回计算完成的 ans。" + "  " + "返回值 = " + TraceBuilder.print(ans));
+        return ans; // 返回计算完成的 ans。
+    }

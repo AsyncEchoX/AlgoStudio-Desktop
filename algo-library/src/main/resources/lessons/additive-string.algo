@@ -1,0 +1,123 @@
+name=累加数 · 枚举前两项与竖式加法
+topics=递归与回溯
+scene=圈定前两项以后，尝试预测下一项会占几位，并在出现连续进位时核对切分点。
+format=输入一行十进制数字，输出是否存在完整的累加序列划分。
+pre=前两个数确定以后，第三项就只能是它们的和。数字太长时，可以从末位开始逐位相加并处理进位。
+idea=只枚举最初的两个切分点。它们确定后，下一项是唯一的十进制和，用竖式加法得到文本，逐项核对剩余字符串。
+proof=初始两项决定后续全部值，若下一段与计算出的和不相等就不可能继续。枚举全部合法的前两段即可覆盖所有序列。
+vars=i 与 j 划分前两项，a 和 b 以文本保存，carry 逐位进位，pos 检查计算结果与后续数字是否一致。
+invariant=初始两项决定后续全部值，若下一段与计算出的和不相等就不可能继续。
+time=O(n³)。最多二次枚举，每组顺序验证整个后缀。
+space=O(n)。保存当前相邻两项和十进制加法结果。
+boundary=长度 3 至 35，所有字符必须全部使用。首项和第二项可以是零。分支超过 16000 个细节步骤后折叠重复部分，最终答案按完整搜索计算。
+mistakes=前两项不能为空，且要给第三项留出足够长度。不要把多位数字当成固定宽度整数，字符串相加能保留全部精度。
+pitch=首两项决定了后面的全部数值。我只枚举前两个边界，再用字符串竖式相加逐段验证，这样长整数也不必先转换成机器整数。
+template=public boolean isAdditiveNumber(String text) {\n    int n = text.length();\n    for (int i = 1; i < n; ++i) {\n        if (i > 1 && text.charAt(0) == '0') {\n            break;\n        }\n        for (int j = i + 1; j < n; ++j) {\n            if (n - j < Math.max(i, j - i)) {\n                break;\n            }\n            if (j > i + 1 && text.charAt(i) == '0') {\n                break;\n            }\n            String a = text.substring(0, i);\n            String b = text.substring(i, j);\n            int pos = j;\n            while (pos < n) {\n                String total = addText(a, b);\n                if (pos + total.length() > n || !text.substring(pos, pos + total.length()).equals(total)) {\n                    break;\n                }\n                pos += total.length();\n                a = b;\n                b = total;\n            }\n            if (pos == n) {\n                return true;\n            }\n        }\n    }\n    return false;\n}\n\nprivate String addText(String a, String b) {\n    int i = a.length() - 1;\n    int j = b.length() - 1;\n    int carry = 0;\n    StringBuilder digits = new StringBuilder();\n    while (i >= 0 || j >= 0 || carry > 0) {\n        int total = carry;\n        if (i >= 0) {\n            total += (a.charAt(i) - '0');\n            i -= 1;\n        }\n        if (j >= 0) {\n            total += (b.charAt(j) - '0');\n            j -= 1;\n        }\n        digits.append((char) (48 + total % 10));\n        carry = total / 10;\n    }\n    String backward = digits.toString();\n    return new StringBuilder(backward).reverse().toString();\n}
+lc=306
+slug=additive-number
+difficulty=2
+case=112358 => true
+case=199100199 => true
+case=1023 => false
+case=000 => true
+case=101 => true
+case=1203 => false
+case=1234 => false
+case=10000000000000000110000000000000001 => true
+run=String text = in.line(); in.check(3 <= text.length() && text.length() <= 35, "text 长度应在 3 到 35 之间。"); for (char symbol : text.toCharArray()) {     in.check("0123456789".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.isAdditiveNumber(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isAdditiveNumber(String text) { // 枚举前两项与竖式加法。只枚举最初的两个切分点。它们确定后，下一项是唯一的十进制和，用竖式加法得到文本，逐项核对剩余字符串。
+        //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "枚举前两项与竖式加法。只枚举最初的两个切分点。它们确定后，下一项是唯一的十进制和，用竖式加法得到文本，逐项核对剩余字符串。"); }
+        int n = text.length(); // 用 n 记录 text 的长度，后面可直接判断是否越界。
+        //> if (__view.branchEvent()) { __view.begin("n").lane("text", STRING, text).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 text 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 text 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n)); }
+        for (int i = 1; i < n; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, n)。
+        //> if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i).scalar("n", n).scalar("i", i).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, n)。" + "  " + "i = " + TraceBuilder.print(i)); }
+            //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "0", 0, "i", i).scalar("n", n).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", i > 1 && text.charAt(0) == '0', "若 i > 1 且 text[0] 等于 “0”，则结束当前循环。").step(COMPARE, "若 i > 1 且 text[0] 等于 “0”，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(i > 1 && text.charAt(0) == '0')); }
+            if (i > 1 && text.charAt(0) == '0') { // 若 i > 1 且 text[0] 等于 “0”，则结束当前循环。
+                //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i).scalar("n", n).scalar("i", i).show().step(PRUNE, "i > 1 且 text[0] 等于 “0”，结束最内层循环。"); }
+                break; // i > 1 且 text[0] 等于 “0”，结束最内层循环。
+            }
+            for (int j = i + 1; j < n; ++j) { // j 从 i+1 开始逐一递增，取值范围是 [i+1, n)。
+            //> if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i, "j", j).scalar("n", n).scalar("i", i).scalar("j", j).show().step(READ, "j 从 i+1 开始逐一递增，取值范围是 [i+1, n)。" + "  " + "j = " + TraceBuilder.print(j)); }
+                //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i, "j", j).scalar("n", n).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", n - j < Math.max(i, j - i), "若 n-j < 较大值(i, j-i)，则结束当前循环。").step(COMPARE, "若 n-j < 较大值(i, j-i)，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(n - j < Math.max(i, j - i))); }
+                if (n - j < Math.max(i, j - i)) { // 若 n-j < 较大值(i, j-i)，则结束当前循环。
+                    //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i, "j", j).scalar("n", n).scalar("i", i).scalar("j", j).show().step(PRUNE, "n-j < 较大值(i, j-i)，结束最内层循环。"); }
+                    break; // n-j < 较大值(i, j-i)，结束最内层循环。
+                }
+                //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i, "j", j).scalar("n", n).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", j > i + 1 && text.charAt(i) == '0', "若 j > i+1 且 text[i] 等于 “0”，则结束当前循环。").step(COMPARE, "若 j > i+1 且 text[i] 等于 “0”，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(j > i + 1 && text.charAt(i) == '0')); }
+                if (j > i + 1 && text.charAt(i) == '0') { // 若 j > i+1 且 text[i] 等于 “0”，则结束当前循环。
+                    //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i, "j", j).scalar("n", n).scalar("i", i).scalar("j", j).show().step(PRUNE, "j > i+1 且 text[i] 等于 “0”，结束最内层循环。"); }
+                    break; // j > i+1 且 text[i] 等于 “0”，结束最内层循环。
+                }
+                String a = text.substring(0, i); // 截取 text 的区间 [0, i)，右端点不在截取范围内，结果存入 a。
+                //> if (__view.branchEvent()) { __view.begin("a").lane("text", STRING, text, "i", i, "j", j).scalar("n", n).scalar("i", i).scalar("j", j).lane("a", STRING, a).show().step(UPDATE_VARIABLE, "截取 text 的区间 [0, i)，右端点不在截取范围内，结果存入 a。" + "  " + "a = " + TraceBuilder.print(a)); }
+                String b = text.substring(i, j); // 截取 text 的区间 [i, j)，右端点不在截取范围内，结果存入 b。
+                //> if (__view.branchEvent()) { __view.begin("b").lane("text", STRING, text, "i", i, "j", j).scalar("n", n).scalar("i", i).scalar("j", j).lane("a", STRING, a).lane("b", STRING, b).show().step(UPDATE_VARIABLE, "截取 text 的区间 [i, j)，右端点不在截取范围内，结果存入 b。" + "  " + "b = " + TraceBuilder.print(b)); }
+                int pos = j; // 将 j 存入 pos。
+                //> if (__view.branchEvent()) { __view.begin("pos").lane("text", STRING, text, "i", i, "j", j, "pos", pos).scalar("n", n).scalar("i", i).scalar("j", j).lane("a", STRING, a).lane("b", STRING, b).scalar("pos", pos).show().step(MOVE_POINTER, "将 j 存入 pos。" + "  " + "pos = " + TraceBuilder.print(pos)); }
+                while (pos < n) { // 只要 pos < n，就继续循环。每轮开始前重新判断。
+                //> if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i, "j", j, "pos", pos).scalar("n", n).scalar("i", i).scalar("j", j).lane("a", STRING, a).lane("b", STRING, b).scalar("pos", pos).show().step(ENTER_LOOP, "只要 pos < n，就继续循环。每轮开始前重新判断。"); }
+                    String total = addText(a, b); // 调用 addText，把本次返回值存到 total，供后面的步骤使用。
+                    //> if (__view.branchEvent()) { __view.begin("total").lane("text", STRING, text, "i", i, "j", j, "pos", pos).scalar("n", n).scalar("i", i).scalar("j", j).lane("a", STRING, a).lane("b", STRING, b).scalar("pos", pos).lane("total", STRING, total).show().step(UPDATE_VARIABLE, "调用 addText，把本次返回值存到 total，供后面的步骤使用。" + "  " + "total = " + TraceBuilder.print(total)); }
+                    //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i, "j", j, "pos", pos).scalar("n", n).scalar("i", i).scalar("j", j).lane("a", STRING, a).lane("b", STRING, b).scalar("pos", pos).lane("total", STRING, total).show().quiz("当前条件成立吗？（是/否）", pos + total.length() > n || !text.substring(pos, pos + total.length()).equals(total), "条件成立时，结束当前循环。").step(COMPARE, "条件成立时，结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(pos + total.length() > n || !text.substring(pos, pos + total.length()).equals(total))); }
+                    if (pos + total.length() > n || !text.substring(pos, pos + total.length()).equals(total)) { // 条件成立时，结束当前循环。
+                        //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i, "j", j, "pos", pos).scalar("n", n).scalar("i", i).scalar("j", j).lane("a", STRING, a).lane("b", STRING, b).scalar("pos", pos).lane("total", STRING, total).show().step(PRUNE, "已确定停止位置，结束本层循环。"); }
+                        break; // 已确定停止位置，结束本层循环。
+                    }
+                    pos += total.length(); // 把 total 的长度加到 pos 上。
+                    //> if (__view.branchEvent()) { __view.begin("pos").lane("text", STRING, text, "i", i, "j", j, "pos", pos).scalar("n", n).scalar("i", i).scalar("j", j).lane("a", STRING, a).lane("b", STRING, b).scalar("pos", pos).lane("total", STRING, total).show().step(MOVE_POINTER, "把 total 的长度加到 pos 上。" + "  " + "pos = " + TraceBuilder.print(pos)); }
+                    a = b; // 将 b 存入 a。
+                    //> if (__view.branchEvent()) { __view.begin("a").lane("text", STRING, text, "i", i, "j", j, "pos", pos).scalar("n", n).scalar("i", i).scalar("j", j).lane("a", STRING, a).lane("b", STRING, b).scalar("pos", pos).lane("total", STRING, total).show().step(UPDATE_VARIABLE, "将 b 存入 a。" + "  " + "a = " + TraceBuilder.print(a)); }
+                    b = total; // 将 total 存入 b。
+                    //> if (__view.branchEvent()) { __view.begin("b").lane("text", STRING, text, "i", i, "j", j, "pos", pos).scalar("n", n).scalar("i", i).scalar("j", j).lane("a", STRING, a).lane("b", STRING, b).scalar("pos", pos).lane("total", STRING, total).show().step(UPDATE_VARIABLE, "将 total 存入 b。" + "  " + "b = " + TraceBuilder.print(b)); }
+                }
+                //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i, "j", j, "pos", pos).scalar("n", n).scalar("i", i).scalar("j", j).lane("a", STRING, a).lane("b", STRING, b).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", pos == n, "若 pos 等于 n，则返回真。").step(COMPARE, "若 pos 等于 n，则返回真。" + "  " + "条件 = " + TraceBuilder.print(pos == n)); }
+                if (pos == n) { // 若 pos 等于 n，则返回真。
+                    //< __view.begin("").lane("text", STRING, text, "i", i, "j", j, "pos", pos).scalar("n", n).scalar("i", i).scalar("j", j).lane("a", STRING, a).lane("b", STRING, b).scalar("pos", pos).show().step(RETURN_FUNCTION, "pos 等于 n，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true) + __view.branchNote());
+                    return true; // pos 等于 n，直接返回真，不再执行后面的步骤。
+                }
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text).scalar("n", n).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote());
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }
+
+    private String addText(String a, String b) { // 调用 addText，这一层使用独立的参数 a, b。
+        //< if (__view.branchStart()) { t.enter("addText", "addText"); __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().step(ENTER_FUNCTION, "处理 addText 对应的子问题。"); }
+        int i = a.length() - 1; // 用 a 的长度-1 计算新的 i。
+        //> if (__view.branchEvent()) { __view.begin("i").lane("a", STRING, a, "i", i).lane("b", STRING, b).scalar("i", i).show().step(MOVE_POINTER, "用 a 的长度-1 计算新的 i。" + "  " + "i = " + TraceBuilder.print(i)); }
+        int j = b.length() - 1; // 用 b 的长度-1 计算新的 j。
+        //> if (__view.branchEvent()) { __view.begin("j").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "用 b 的长度-1 计算新的 j。" + "  " + "j = " + TraceBuilder.print(j)); }
+        int carry = 0; // 将 carry 置为 0，从这个基准开始统计。
+        //> if (__view.branchEvent()) { __view.begin("carry").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).show().step(UPDATE_VARIABLE, "将 carry 置为 0，从这个基准开始统计。" + "  " + "carry = " + TraceBuilder.print(carry)); }
+        StringBuilder digits = new StringBuilder(); // 建立空的 digits，按加入顺序保存元素。
+        //> if (__view.branchEvent()) { __view.begin("digits").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).show().step(UPDATE_VARIABLE, "建立空的 digits，按加入顺序保存元素。"); }
+        while (i >= 0 || j >= 0 || carry > 0) { // 只要 i ≥ 0 或 j ≥ 0 或 carry > 0，就继续循环。每轮开始前重新判断。
+        //> if (__view.branchEvent()) { __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).show().step(ENTER_LOOP, "只要 i ≥ 0 或 j ≥ 0 或 carry > 0，就继续循环。每轮开始前重新判断。"); }
+            int total = carry; // 将 carry 存入 total。
+            //> if (__view.branchEvent()) { __view.begin("total").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "将 carry 存入 total。").step(UPDATE_VARIABLE, "将 carry 存入 total。" + "  " + "total = " + TraceBuilder.print(total)); }
+            //< if (__view.branchEvent()) { __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", i >= 0, "若 i ≥ 0，则把 a[i] 的数值加到 total。").step(COMPARE, "若 i ≥ 0，则把 a[i] 的数值加到 total。" + "  " + "条件 = " + TraceBuilder.print(i >= 0)); }
+            if (i >= 0) { // 若 i ≥ 0，则把 a[i] 的数值加到 total。
+                total += (a.charAt(i) - '0'); // 把本轮的 a[i] 的数值累加到 total，保留之前的贡献。
+                //> if (__view.branchEvent()) { __view.begin("total").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "把本轮的 a[i] 的数值累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 a[i] 的数值累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total)); }
+                i -= 1; // 将 i 向前移动一位，回到上一个位置。
+                //> if (__view.branchEvent()) { __view.begin("i").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().step(MOVE_POINTER, "将 i 向前移动一位，回到上一个位置。" + "  " + "i = " + TraceBuilder.print(i)); }
+            }
+            //< if (__view.branchEvent()) { __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", j >= 0, "若 j ≥ 0，则把 b[j] 的数值加到 total。").step(COMPARE, "若 j ≥ 0，则把 b[j] 的数值加到 total。" + "  " + "条件 = " + TraceBuilder.print(j >= 0)); }
+            if (j >= 0) { // 若 j ≥ 0，则把 b[j] 的数值加到 total。
+                total += (b.charAt(j) - '0'); // 把本轮的 b[j] 的数值累加到 total，保留之前的贡献。
+                //> if (__view.branchEvent()) { __view.begin("total").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b, "j", j).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "把本轮的 b[j] 的数值累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 b[j] 的数值累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total)); }
+                j -= 1; // 将 j 向前移动一位，回到上一个位置。
+                //> if (__view.branchEvent()) { __view.begin("j").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().step(MOVE_POINTER, "将 j 向前移动一位，回到上一个位置。" + "  " + "j = " + TraceBuilder.print(j)); }
+            }
+            digits.append((char) (48 + total % 10)); // 把编码为 48+total mod 10 的字符追加到 digits 的末尾。
+            //> if (__view.branchEvent()) { __view.begin("digits").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().step(WRITE, "把编码为 48+total mod 10 的字符追加到 digits 的末尾。"); }
+            carry = total / 10; // 将 total 除以 10 的整数商存入 carry。
+            //> if (__view.branchEvent()) { __view.begin("carry").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).scalar("total", total).show().quiz("这一步 carry 的值是多少？", carry, "将 total 除以 10 的整数商存入 carry。").step(UPDATE_VARIABLE, "将 total 除以 10 的整数商存入 carry。" + "  " + "carry = " + TraceBuilder.print(carry)); }
+        }
+        String backward = digits.toString(); // 直接拼接 digits 的各段，生成 backward。
+        //> if (__view.branchEvent()) { __view.begin("backward").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).lane("backward", STRING, backward).show().step(UPDATE_VARIABLE, "直接拼接 digits 的各段，生成 backward。" + "  " + "backward = " + TraceBuilder.print(backward)); }
+        //< if (__view.branchEnd()) { __view.begin("").lane("a", STRING, a, "i", i, "j", j).lane("b", STRING, b).scalar("i", i).scalar("j", j).scalar("carry", carry).lane("digits", STRING, digits).lane("backward", STRING, backward).show().leave(new StringBuilder(backward).reverse().toString()).step(RETURN_FUNCTION, "将 backward 按相反顺序排列，返回反转结果。" + "  " + "返回值 = " + TraceBuilder.print(new StringBuilder(backward).reverse().toString()) + __view.branchNote()); }
+        return new StringBuilder(backward).reverse().toString(); // 将 backward 按相反顺序排列，返回反转结果。
+    }

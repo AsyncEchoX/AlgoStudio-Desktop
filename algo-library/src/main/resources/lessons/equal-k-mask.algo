@@ -1,0 +1,88 @@
+name=划分为k个相等的子集 · 子集掩码记忆化搜索
+topics=动态规划
+scene=找两种使用顺序不同但已选下标相同的分支，核对它们当前组还缺多少。
+format=第一行输入数组，第二行输入子集数 k。可以分组时输出 true。
+pre=用一个二进制位表示每个下标是否已经选过。已选元素之和除以目标组和的余数，就是当前组已装入的量。
+idea=每次选取一个尚未使用的数填进当前组。凑满后从零开始下一组，用二进制掩码缓存已经试过且无解的状态。
+proof=已用下标集合唯一确定已选数之和，除以组目标的余数就是当前还没凑满的一组之和。忽略入组顺序不会改变后续的可行性。
+vars=mask 标出已选元素，used 是当前组的累加值，after 在凑满 goal 后回到零，failed 保存无解的选择组合。
+invariant=已用下标集合唯一确定已选数之和，除以组目标的余数就是当前还没凑满的一组之和。
+time=O(n·2ⁿ)。每种已选集合最多展开一次。
+space=O(2ⁿ)。记录已证实无法完成的集合。
+boundary=1 至 9 个正整数，每个数不超过一万，1 ≤ k ≤ 数组长度。区分索引，不允许有空组。
+mistakes=只有尝试完当前集合的所有合法转移，才能把它标记为失败。先检查总和是否可以整除组数。
+pitch=每组目标和固定，已选数字的和就决定当前组装到了哪里。我用掩码记录用过哪些下标，同一掩码失败过就不用换个顺序再试。
+template=public boolean canPartitionKSubsets(int[] nums, int k) {\n    int total = 0;\n    for (int x : nums) {\n        total += x;\n    }\n    if (total % k != 0) {\n        return false;\n    }\n    int goal = total / k;\n    boolean[] failed = new boolean[1 << nums.length];\n    boolean success = fillGroup(nums, goal, 0, 0, failed);\n    return success;\n}\n\nprivate boolean fillGroup(int[] nums, int goal, int mask, int used, boolean[] failed) {\n    if (mask == failed.length - 1) {\n        return true;\n    }\n    if (failed[mask]) {\n        return false;\n    }\n    for (int i = 0; i < nums.length; ++i) {\n        int bit = 1 << i;\n        boolean unavailable = (mask & bit) != 0 || used + nums[i] > goal;\n        if (unavailable) {\n            continue;\n        }\n        int after = (used + nums[i]) % goal;\n        boolean ok = fillGroup(nums, goal, mask | bit, after, failed);\n        if (ok) {\n            return true;\n        }\n    }\n    failed[mask] = true;\n    return false;\n}
+lc=698
+slug=partition-to-k-equal-sum-subsets
+difficulty=2
+case=4 3 2 3 5 2 1|4 => true
+case=1 2 3 4|3 => false
+case=1|1 => true
+case=2 2 2 2 3 4 5|4 => false
+case=3 3 3|3 => true
+case=1 1 2 2 3 3|3 => true
+run=int[] nums = in.ints(); int k = in.num(); in.check(1 <= nums.length && nums.length <= 9, "nums 长度应在 1 到 9 之间。"); for (int item : nums) {     in.check(1 <= item && item <= 10000, "nums 每个值应在 1 至 10000 之间。"); } in.check(1 <= k && k <= nums.length, "子集个数应介于 1 与元素总数之间。"); return s.canPartitionKSubsets(nums, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canPartitionKSubsets(int[] nums, int k) { // 子集掩码记忆化搜索。每次选取一个尚未使用的数填进当前组。凑满后从零开始下一组，用二进制掩码缓存已经试过且无解的状态。
+        //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "子集掩码记忆化搜索。每次选取一个尚未使用的数填进当前组。凑满后从零开始下一组，用二进制掩码缓存已经试过且无解的状态。"); }
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> if (__view.branchEvent()) { __view.begin("total").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total)); }
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x)); }
+            total += x; // 把本轮的 x 累加到 total，保留之前的贡献。
+            //> if (__view.branchEvent()) { __view.begin("total").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).scalar("x", x).show().quiz("这一步 total 的值是多少？", total, "把本轮的 x 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 x 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total)); }
+        }
+        //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", total % k != 0, "若 total mod k 不等于 0，则返回假。").step(COMPARE, "若 total mod k 不等于 0，则返回假。" + "  " + "条件 = " + TraceBuilder.print(total % k != 0)); }
+        if (total % k != 0) { // 若 total mod k 不等于 0，则返回假。
+            //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).show().step(RETURN_FUNCTION, "total mod k 不等于 0，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote());
+            return false; // total mod k 不等于 0，直接返回假，不再执行后面的步骤。
+        }
+        int goal = total / k; // 将 total 除以 k 的整数商存入 goal。
+        //> if (__view.branchEvent()) { __view.begin("goal").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).scalar("goal", goal).show().quiz("这一步 goal 的值是多少？", goal, "将 total 除以 k 的整数商存入 goal。").step(UPDATE_VARIABLE, "将 total 除以 k 的整数商存入 goal。" + "  " + "goal = " + TraceBuilder.print(goal)); }
+        boolean[] failed = new boolean[1 << nums.length]; // 为 failed 分配 1 左移 nums 的长度个位置，初值均为假。
+        //> if (__view.branchEvent()) { __view.begin("failed").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).scalar("goal", goal).lane("failed", ARRAY, failed).show().step(UPDATE_VARIABLE, "为 failed 分配 1 左移 nums 的长度个位置，初值均为假。"); }
+        boolean success = fillGroup(nums, goal, 0, 0, failed); // 调用 fillGroup 处理子问题，返回后将结果保存到 success。
+        //> if (__view.branchEvent()) { __view.begin("success").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).scalar("goal", goal).lane("failed", ARRAY, failed).scalar("success", success).show().step(UPDATE_VARIABLE, "调用 fillGroup 处理子问题，返回后将结果保存到 success。" + "  " + "success = " + TraceBuilder.print(success)); }
+        //< __view.begin("").lane("nums", ARRAY, nums, "k", k).scalar("k", k).scalar("total", total).scalar("goal", goal).lane("failed", ARRAY, failed).scalar("success", success).show().step(RETURN_FUNCTION, "本次调用的结果是 success，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(success) + __view.branchNote());
+        return success; // 本次调用的结果是 success，将它交给调用方。
+    }
+
+    private boolean fillGroup(int[] nums, int goal, int mask, int used, boolean[] failed) { // 调用 fillGroup，这一层使用独立的参数 nums, goal, mask, used, failed。
+        //< if (__view.branchStart()) { t.tree().enter("fillGroup", String.valueOf(goal) + ", " + String.valueOf(mask) + ", " + String.valueOf(used)); __view.begin("").lane("nums", ARRAY, nums).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed).show().step(ENTER_FUNCTION, "处理 fillGroup 对应的子问题。"); } if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed).show().quiz("当前条件成立吗？（是/否）", mask == failed.length - 1, "若 mask 等于 failed 的长度-1，则返回真。").step(COMPARE, "若 mask 等于 failed 的长度-1，则返回真。" + "  " + "条件 = " + TraceBuilder.print(mask == failed.length - 1)); }
+        if (mask == failed.length - 1) { // 若 mask 等于 failed 的长度-1，则返回真。
+            //< if (__view.branchEnd()) { __view.begin("").lane("nums", ARRAY, nums).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed).show().leave(true).step(RETURN_FUNCTION, "mask 等于 failed 的长度-1，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true) + __view.branchNote()); }
+            return true; // mask 等于 failed 的长度-1，直接返回真，不再执行后面的步骤。
+        }
+        //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed, "mask", mask).show().quiz("当前条件成立吗？（是/否）", failed[mask], "若 failed[mask] 为真，则返回假。").step(COMPARE, "若 failed[mask] 为真，则返回假。" + "  " + "条件 = " + TraceBuilder.print(failed[mask])); }
+        if (failed[mask]) { // 若 failed[mask] 为真，则返回假。
+            //< if (__view.branchEnd()) { __view.begin("").lane("nums", ARRAY, nums).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed).show().leave(false).step(RETURN_FUNCTION, "failed[mask] 为真，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote()); }
+            return false; // failed[mask] 为真，直接返回假，不再执行后面的步骤。
+        }
+        for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+        //> if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i)); }
+            int bit = 1 << i; // 将 1 左移 i 位，得到只有这一位为 1 的掩码 bit。
+            //> if (__view.branchEvent()) { __view.begin("bit").lane("nums", ARRAY, nums, "i", i).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed).scalar("i", i).scalar("bit", bit).show().quiz("这一步 bit 的值是多少？", bit, "将 1 左移 i 位，得到只有这一位为 1 的掩码 bit。").step(UPDATE_VARIABLE, "将 1 左移 i 位，得到只有这一位为 1 的掩码 bit。" + "  " + "bit = " + TraceBuilder.print(bit)); }
+            boolean unavailable = (mask & bit) != 0 || used + nums[i] > goal; // 当前数已被使用，或放入后会使本组的和超出目标。
+            //> if (__view.branchEvent()) { __view.begin("unavailable").lane("nums", ARRAY, nums, "i", i).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed).scalar("i", i).scalar("bit", bit).scalar("unavailable", unavailable).show().quiz("这一步 unavailable 成立吗？（是/否）", unavailable, "当前数已被使用，或放入后会使本组的和超出目标。").step(UPDATE_VARIABLE, "当前数已被使用，或放入后会使本组的和超出目标。" + "  " + "unavailable = " + TraceBuilder.print(unavailable)); }
+            //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed).scalar("i", i).scalar("bit", bit).scalar("unavailable", unavailable).show().quiz("当前条件成立吗？（是/否）", unavailable, "若 unavailable 为真，则跳过本轮剩余操作。").step(COMPARE, "若 unavailable 为真，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(unavailable)); }
+            if (unavailable) { // 若 unavailable 为真，则跳过本轮剩余操作。
+                //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed).scalar("i", i).scalar("bit", bit).scalar("unavailable", unavailable).show().step(PRUNE, "unavailable 为真，从下一轮继续，不处理本轮余下的语句。"); }
+                continue; // unavailable 为真，从下一轮继续，不处理本轮余下的语句。
+            }
+            int after = (used + nums[i]) % goal; // 恰好凑满一组后，从零继续装下一组。
+            //> if (__view.branchEvent()) { __view.begin("after").lane("nums", ARRAY, nums, "i", i).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed).scalar("i", i).scalar("bit", bit).scalar("unavailable", unavailable).scalar("after", after).show().quiz("这一步 after 的值是多少？", after, "恰好凑满一组后，从零继续装下一组。").step(UPDATE_VARIABLE, "恰好凑满一组后，从零继续装下一组。" + "  " + "after = " + TraceBuilder.print(after)); }
+            boolean ok = fillGroup(nums, goal, mask | bit, after, failed); // 调用 fillGroup 处理子问题，返回后将结果保存到 ok。
+            //> if (__view.branchEvent()) { __view.begin("ok").lane("nums", ARRAY, nums, "i", i).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed).scalar("i", i).scalar("bit", bit).scalar("unavailable", unavailable).scalar("after", after).scalar("ok", ok).show().step(UPDATE_VARIABLE, "调用 fillGroup 处理子问题，返回后将结果保存到 ok。" + "  " + "ok = " + TraceBuilder.print(ok)); }
+            //< if (__view.branchEvent()) { __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed).scalar("i", i).scalar("bit", bit).scalar("unavailable", unavailable).scalar("after", after).scalar("ok", ok).show().quiz("当前条件成立吗？（是/否）", ok, "若 ok 为真，则返回真。").step(COMPARE, "若 ok 为真，则返回真。" + "  " + "条件 = " + TraceBuilder.print(ok)); }
+            if (ok) { // 若 ok 为真，则返回真。
+                //< if (__view.branchEnd()) { __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed).scalar("i", i).scalar("bit", bit).scalar("unavailable", unavailable).scalar("after", after).scalar("ok", ok).show().leave(true).step(RETURN_FUNCTION, "ok 为真，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true) + __view.branchNote()); }
+                return true; // ok 为真，直接返回真，不再执行后面的步骤。
+            }
+        }
+        failed[mask] = true; // 将真写入 failed[mask]，只改动这个位置。
+        //> if (__view.branchEvent()) { __view.begin("failed").lane("nums", ARRAY, nums).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed, "mask", mask).show().quiz("更新后 failed[mask] 成立吗？（是/否）", failed[mask], "将真写入 failed[mask]，只改动这个位置。").step(WRITE, "将真写入 failed[mask]，只改动这个位置。" + "  " + "failed[mask] = " + TraceBuilder.print(failed[mask])); }
+        //< if (__view.branchEnd()) { __view.begin("").lane("nums", ARRAY, nums).scalar("goal", goal).scalar("mask", mask).scalar("used", used).lane("failed", ARRAY, failed).show().leave(false).step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false) + __view.branchNote()); }
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

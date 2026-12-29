@@ -1,0 +1,65 @@
+name=顺时针打印矩阵 · 四边界收缩
+topics=数组与双指针,基础算法
+difficulty=1
+lc=146
+slug=shun-shi-zhen-da-yin-ju-zhen-lcof
+scene=在「顺时针打印矩阵」中用四边界收缩处理输入。从矩阵左上角出发，先向右，沿顺时针方向一圈圈向中心读取。每个位置只应访问一次。
+format=输入矩形整数矩阵，数字用空格分隔，行间用英文分号分隔，最多 16 行、16 列。输出从左上角开始按顺时针螺旋顺序访问的数值列表。空矩阵用 []。
+pre=二维数组、四个方向的循环、左闭右开的行列范围。先用 2×3 矩阵标出四个角分别由哪一条边访问。
+idea=用四条边界围住还没有读取的矩形。按上、右、下、左的顺序读取边，每读完一条就把相应边界向内缩一格。剩余一行或一列时，提前判断是否结束。
+proof=每条边只读取当前未访问矩形中的元素。读完立即移除这条边，下一条边便不会重复访问共同的角。外圈走完后，剩余矩形与原问题结构相同，可继续剥去下一圈。
+vars=[top,bottom) 是未读行的范围，[left,right) 是未读列的范围。i 是行下标，j 是列下标，ans 保留已经确定的螺旋访问顺序。
+invariant=每次准备走一条新边时，四个边界内部恰好是尚未访问的元素。每个已经离开这个矩形的位置都恰好被读取一次。
+time=O(mn)。虽然有多个方向的循环，每个单元都只会离开待处理区域一次，共读取 mn 项。
+space=O(1)。除长度为 mn 的答案列表外，遍历只用四个边界和两个循环下标。画面中的轨迹来自教学记录。
+boundary=单行只走上边，单列在上边后走完右边。先走两条边后若区域已经为空，应立即停止。奇数阶中心只访问一次。
+mistakes=右边是 right−1，下面是 bottom−1。若边走完却没有及时收缩，角上的数会重复。反方向循环也要包含当前左端或上端。
+pitch=我把螺旋遍历变成四个方向的直线扫描。每走完一条边就把它从未读矩形中删去，这样角不会重复，也不需要 visited 数组。
+template=public List<Integer> spiralOrder(int[][] a) {\n    List<Integer> ans = new ArrayList<>();\n    if (a.length == 0) return ans;\n    int top = 0, bottom = a.length, left = 0, right = a[0].length;\n    while (top < bottom && left < right) {\n        for (int j = left; j < right; j++) ans.add(a[top][j]);\n        top++;\n        for (int i = top; i < bottom; i++) ans.add(a[i][right-1]);\n        right--;\n        if (top >= bottom || left >= right) break;\n        for (int j = right-1; j >= left; j--) ans.add(a[bottom-1][j]);\n        bottom--;\n        for (int i = bottom-1; i >= top; i--) ans.add(a[i][left]);\n        left++;\n    }\n    return ans;\n}
+case=1 2 3;4 5 6;7 8 9 => [1, 2, 3, 6, 9, 8, 7, 4, 5]
+case=1 2 3 4;5 6 7 8;9 10 11 12 => [1, 2, 3, 4, 8, 12, 11, 10, 9, 5, 6, 7]
+case=7;8;9 => [7, 8, 9]
+case=1 2 3 => [1, 2, 3]
+case=[] => []
+run=int[][] a=in.grid(); in.check(a.length<=16 && (a.length==0||a[0].length<=16),"矩阵最多 16 行、16 列"); return s.spiralOrder(a);
+%%
+    //> private final List<Integer> trail=new ArrayList<>();
+    //> private TraceBuilder record(TraceBuilder sink,int[][] matrix,List<Integer> ans,int r,int c,int top,int bottom,int left,int right,String direction){
+    //> trail.add(r*matrix[0].length+c); sink.grid("matrix",matrix,r,c).path(trail.stream().mapToInt(Integer::intValue).toArray()).row("访问序列",RESULT,ans).focus(ans.size()-1);
+    //> return sink.quiz("沿"+direction+"下一个读到的值是多少？",matrix[r][c],"下一格是第 "+r+" 行、第 "+c+" 列。").vars("行",r,"列",c,"top",top,"bottom",bottom,"left",left,"right",right,"已读数量",ans.size());
+    //> }
+    public List<Integer> spiralOrder(int[][] matrix) { // 逐圈读取矩形
+        List<Integer> ans = new ArrayList<>(); // 只存访问顺序，不另存访问标记
+        int top = 0, bottom = matrix.length; // 首行和行的右开边界
+        int left = 0, right = bottom == 0 ? 0 : matrix[0].length; // 为空时列数也设为 0
+        //> t.grid("matrix",matrix,-1,-1).row("访问序列",RESULT,ans).step(START,"从上边向右出发。每读完一条边就将它移出待处理区域。","top",top,"bottom",bottom,"left",left,"right",right);
+        while (top < bottom && left < right) { // 剩余区域同时有行和列
+            for (int j = left; j < right; j++) { // 上边从左到右
+                ans.add(matrix[top][j]); // 包含左上角和右上角
+                //> record(t.use("访问序列"),matrix,ans,top,j,top,bottom,left,right,"上边向右").step(READ,"沿上边向右，把 ("+top+", "+j+") 的 "+ans.getLast()+" 追加到序列。");
+            }
+            top++; // 本轮上边今后不再读取
+            //> t.var("top",top).step(MOVE_POINTER,"上边读完，把 top 收到 "+top+"，右边从下一行开始。");
+            for (int i = top; i < bottom; i++) { // 右边从上往下
+                ans.add(matrix[i][right - 1]); // 右开边界减一才是真实列
+                //> record(t.use("访问序列"),matrix,ans,i,right-1,top,bottom,left,right,"右边向下").step(READ,"沿右边向下，把 ("+i+", "+(right-1)+") 的 "+ans.getLast()+" 追加到序列。");
+            }
+            right--; // 已经走过本轮右边
+            //> t.var("right",right).step(MOVE_POINTER,"收缩右边界到 "+right+"，重新检查剩余矩形。");
+            if (top >= bottom || left >= right) break; // 防止单行或单列被反向重读
+            for (int j = right - 1; j >= left; j--) { // 底边从右到左
+                ans.add(matrix[bottom - 1][j]); // 已去掉右列，不重复右下角
+                //> record(t.use("访问序列"),matrix,ans,bottom-1,j,top,bottom,left,right,"下边向左").step(READ,"沿下边向左，把 ("+(bottom-1)+", "+j+") 的 "+ans.getLast()+" 追加到序列。");
+            }
+            bottom--; // 已经走完底边
+            //> t.var("bottom",bottom).step(MOVE_POINTER,"底边读完，把 bottom 收到 "+bottom+"。");
+            for (int i = bottom - 1; i >= top; i--) { // 左边从下往上
+                ans.add(matrix[i][left]); // 两个左角都已被横向扫描处理
+                //> record(t.use("访问序列"),matrix,ans,i,left,top,bottom,left,right,"左边向上").step(READ,"沿左边向上，把 ("+i+", "+left+") 的 "+ans.getLast()+" 追加到序列。");
+            }
+            left++; // 完成一圈，进入更小的矩形
+            //> t.var("left",left).step(MOVE_POINTER,"左边读完，left 移到 "+left+"，下一圈仍从上边开始。");
+        }
+        //< t.step(RETURN_FUNCTION,"共读取 "+ans.size()+" 个位置，每格只访问一次。","访问总数",ans.size());
+        return ans; // 顺时针螺旋序列
+    }

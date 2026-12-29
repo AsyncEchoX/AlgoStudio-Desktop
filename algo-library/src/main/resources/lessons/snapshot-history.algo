@@ -1,0 +1,106 @@
+name=快照数组 · 各下标的版本记录与二分
+topics=进阶数据结构,基础算法
+scene=在同一次快照之前反复改一个下标，再跨几个没有修改的版本查询它。
+format=第一行输入数组长度，第二行输入 set 下标 值、snap、get 下标 快照号。按顺序返回 snap 与 get 的结果。
+pre=对每个下标只记录真正写过的版本。若从版本 2 到版本 5 都没改值，查询版本 4 可以沿用版本 2 的记录。
+idea=在每个下标单独记录有变化的版本号和新值。同一版本再次修改就覆盖末项。保存快照只增加版本号，查询时二分找到不超过目标版本的最后一条记录。
+proof=变更未发生的版本会沿用之前的值。每个位置的记录按版本严格递增，所以最后一个不晚于目标版本的修改恰好就是该快照中的值。
+vars=versions 和 values 按下标配对记录版本与数值，version 是当前编号，查找时用 left 和 right 定位截至该快照的最后一次写入。
+invariant=变更未发生的版本会沿用之前的值。
+time=均摊 O(1) 修改及快照，查询为 O(log(u+1))，u 为该下标的修改记录数。
+space=O(n+U)。n 个位置及 U 条不同版本的修改。
+boundary=数组长度 1 至 24，指令及其参数合计至多 84 项，下标从零开始。值为 32 位整数，get 仅可读取已保存的版本。
+mistakes=同一快照保存前的反复写入不能产生多个相同版本号。尚未发生过修改的位置应返回初始值零。
+pitch=我只记录每个位置真正写入的版本，同一版本多次写入只保留最后一次。查询时取不晚于目标版本的最后一条记录。
+template=public List<Integer> snapshotArray(int length, String[] ops) {\n    List<List<Integer>> versions = new ArrayList<>();\n    List<List<Integer>> values = new ArrayList<>();\n    for (int i = 0; i < length; ++i) {\n        versions.add(new ArrayList<>());\n        values.add(new ArrayList<>());\n    }\n    int version = 0;\n    int p = 0;\n    List<Integer> result = new ArrayList<>();\n    while (p < ops.length) {\n        if (ops[p].equals("snap")) {\n            result.add(version);\n            version += 1;\n            p += 1;\n            continue;\n        }\n        int index = Integer.parseInt(ops[p + 1]);\n        int arg = Integer.parseInt(ops[p + 2]);\n        int size = versions.get(index).size();\n        if (ops[p].equals("set")) {\n            if (size > 0 && versions.get(index).get(size - 1) == version) {\n                values.get(index).set(size - 1, arg);\n            } else {\n                versions.get(index).add(version);\n                values.get(index).add(arg);\n            }\n        } else {\n            int left = 0;\n            int right = size;\n            while (left < right) {\n                int mid = (left + right) / 2;\n                if (versions.get(index).get(mid) <= arg) {\n                    left = mid + 1;\n                } else {\n                    right = mid;\n                }\n            }\n            int value = left == 0 ? 0 : values.get(index).get(left - 1);\n            result.add(value);\n        }\n        p += 3;\n    }\n    return result;\n}
+lc=1146
+slug=snapshot-array
+difficulty=2
+case=3|set 0 5 snap set 0 6 get 0 0 => [0, 5]
+case=1|snap snap get 0 1 => [0, 1, 0]
+case=2|set 1 4 set 1 9 snap get 1 0 get 0 0 => [0, 9, 0]
+case=2|set 0 -1 snap set 0 2 snap get 0 0 get 0 1 => [0, 1, -1, 2]
+case=3|[] => []
+case=1|snap set 0 1 snap snap set 0 4 get 0 2 => [0, 1, 2, 1]
+run=int length = in.num(); String[] ops = in.words(); in.check(1 <= length && length <= 24, "length 取值为 1 至 24。"); in.check(ops.length <= 84, "一行最多 84 项指令及参数。"); int pIn = 0; int snapsIn = 0; while (pIn < ops.length) {     String cmdIn = ops[pIn];     if (cmdIn.equals("snap")) {         snapsIn += 1;         pIn += 1;     } else {         in.check((cmdIn.equals("set") || cmdIn.equals("get")) && pIn + 2 < ops.length, "set、get 后都需要两个参数。");         int idxIn = Integer.parseInt(ops[pIn + 1]);         int valIn = Integer.parseInt(ops[pIn + 2]);         in.check(0 <= idxIn && idxIn < length, "下标超出数组范围。");         in.check(cmdIn.equals("set") || 0 <= valIn && valIn < snapsIn, "请查询已经保存的快照。");         pIn += 3;     } } return s.snapshotArray(length, ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> snapshotArray(int length, String[] ops) { // 各下标的版本记录与二分。在每个下标单独记录有变化的版本号和新值。同一版本再次修改就覆盖末项。保存快照只增加版本号，查询时二分找到不超过目标版本的最后一条记录。
+        //< __view.begin("").scalar("length", length).lane("ops", STACK, ops).show().quiz("输入参数 length 的初值是多少？", length, "从题目的输入中读取 length，后面会用它判断边界。").step(START, "各下标的版本记录与二分。在每个下标单独记录有变化的版本号和新值。同一版本再次修改就覆盖末项。保存快照只增加版本号，查询时二分找到不超过目标版本的最后一条记录。");
+        List<List<Integer>> versions = new ArrayList<>(); // 建立空的 versions，按加入顺序保存元素。
+        //> __view.begin("versions").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions).show().step(UPDATE_VARIABLE, "建立空的 versions，按加入顺序保存元素。");
+        List<List<Integer>> values = new ArrayList<>(); // 建立空的 values，按加入顺序保存元素。
+        //> __view.begin("values").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions).lane("values", ARRAY, values).show().step(UPDATE_VARIABLE, "建立空的 values，按加入顺序保存元素。");
+        for (int i = 0; i < length; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, length)。
+        //> __view.begin("").scalar("length", length).lane("ops", STACK, ops, "i", i).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, length)。" + "  " + "i = " + TraceBuilder.print(i));
+            versions.add(new ArrayList<>()); // 把 [] 追加到 versions 的末尾。
+            //> __view.begin("versions").scalar("length", length).lane("ops", STACK, ops, "i", i).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("i", i).show().step(WRITE, "把 [] 追加到 versions 的末尾。");
+            values.add(new ArrayList<>()); // 把 [] 压到 values 末端，保留之前的元素。
+            //> __view.begin("values").scalar("length", length).lane("ops", STACK, ops, "i", i).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("i", i).show().step(WRITE, "把 [] 压到 values 末端，保留之前的元素。");
+        }
+        int version = 0; // 令 version 取值 0。
+        //> __view.begin("version").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).show().step(UPDATE_VARIABLE, "令 version 取值 0。" + "  " + "version = " + TraceBuilder.print(version));
+        int p = 0; // 令 p 取值 0。
+        //> __view.begin("p").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).show().step(UPDATE_VARIABLE, "令 p 取值 0。" + "  " + "p = " + TraceBuilder.print(p));
+        List<Integer> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        while (p < ops.length) { // 只要 p < ops 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).show().step(ENTER_LOOP, "只要 p < ops 的长度，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").scalar("length", length).lane("ops", STACK, ops, "p", p).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).show().quiz("当前条件成立吗？（是/否）", ops[p].equals("snap"), "若 ops[p] 等于 “snap”，则把 version 加入 result。").step(COMPARE, "若 ops[p] 等于 “snap”，则把 version 加入 result。" + "  " + "条件 = " + TraceBuilder.print(ops[p].equals("snap")));
+            if (ops[p].equals("snap")) { // 若 ops[p] 等于 “snap”，则把 version 加入 result。
+                result.add(version); // 将 version 追加到结果 result 的末尾。
+                //> __view.begin("result").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).show().step(WRITE, "将 version 追加到结果 result 的末尾。");
+                version += 1; // 将 version 增加 1。
+                //> __view.begin("version").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).show().quiz("这一步 version 的值是多少？", version, "将 version 增加 1。").step(UPDATE_VARIABLE, "将 version 增加 1。" + "  " + "version = " + TraceBuilder.print(version));
+                p += 1; // 将 p 增加 1。
+                //> __view.begin("p").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).show().quiz("这一步 p 的值是多少？", p, "将 p 增加 1。").step(UPDATE_VARIABLE, "将 p 增加 1。" + "  " + "p = " + TraceBuilder.print(p));
+                //< __view.begin("").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            int index = Integer.parseInt(ops[p + 1]); // 将 ops[p+1] 的数值存入 index。
+            //> __view.begin("index").scalar("length", length).lane("ops", STACK, ops, "p + 1", p + 1).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).show().quiz("这一步 index 的值是多少？", index, "将 ops[p+1] 的数值存入 index。").step(UPDATE_VARIABLE, "将 ops[p+1] 的数值存入 index。" + "  " + "index = " + TraceBuilder.print(index));
+            int arg = Integer.parseInt(ops[p + 2]); // 将 ops[p+2] 的数值存入 arg。
+            //> __view.begin("arg").scalar("length", length).lane("ops", STACK, ops, "p + 2", p + 2).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).show().quiz("这一步 arg 的值是多少？", arg, "将 ops[p+2] 的数值存入 arg。").step(UPDATE_VARIABLE, "将 ops[p+2] 的数值存入 arg。" + "  " + "arg = " + TraceBuilder.print(arg));
+            int size = versions.get(index).size(); // 用 size 记录 versions[index] 的长度，后面可直接判断是否越界。
+            //> __view.begin("size").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions, "index", index).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).show().quiz("这一步 size 的值是多少？", size, "用 size 记录 versions[index] 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 size 记录 versions[index] 的长度，后面可直接判断是否越界。" + "  " + "size = " + TraceBuilder.print(size));
+            //< __view.begin("").scalar("length", length).lane("ops", STACK, ops, "p", p).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).show().quiz("当前条件成立吗？（是/否）", ops[p].equals("set"), "判断 ops[p] 等于 “set” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 ops[p] 等于 “set” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(ops[p].equals("set")));
+            if (ops[p].equals("set")) { // 判断 ops[p] 等于 “set” 是否成立，决定是否进入这个分支。
+                //< __view.begin("").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions, "index", index).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).show().quiz("当前条件成立吗？（是/否）", size > 0 && versions.get(index).get(size - 1) == version, "判断 size > 0 且 versions[index][size-1] 等于 version 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 size > 0 且 versions[index][size-1] 等于 version 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(size > 0 && versions.get(index).get(size - 1) == version));
+                if (size > 0 && versions.get(index).get(size - 1) == version) { // 判断 size > 0 且 versions[index][size-1] 等于 version 是否成立，决定是否进入这个分支。
+                    values.get(index).set(size - 1, arg); // 将 arg 写入 values[index][size-1]，只改动这个位置。
+                    //> __view.begin("values").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions).lane("values", ARRAY, values, "index", index).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).show().quiz("这一步 values[index][size - 1] 会变成多少？", values.get(index).get(size - 1), "将 arg 写入 values[index][size-1]，只改动这个位置。").step(WRITE, "将 arg 写入 values[index][size-1]，只改动这个位置。" + "  " + "values[index][size - 1] = " + TraceBuilder.print(values.get(index).get(size - 1)));
+                } else { // 条件不成立，处理另一种情况。
+                    versions.get(index).add(version); // 把 version 追加到 versions[index] 的末尾。
+                    //> __view.begin("versions").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions, "index", index).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).show().step(WRITE, "把 version 追加到 versions[index] 的末尾。");
+                    values.get(index).add(arg); // 把 arg 追加到 values[index] 的末尾。
+                    //> __view.begin("values").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions).lane("values", ARRAY, values, "index", index).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).show().step(WRITE, "把 arg 追加到 values[index] 的末尾。");
+                }
+            } else { // 条件不成立，处理另一种情况。
+                int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+                //> __view.begin("left").scalar("length", length).lane("ops", STACK, ops, "left", left).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+                int right = size; // 将 size 存入 right。
+                //> __view.begin("right").scalar("length", length).lane("ops", STACK, ops, "left", left, "right", right).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).scalar("left", left).scalar("right", right).show().step(MOVE_POINTER, "将 size 存入 right。" + "  " + "right = " + TraceBuilder.print(right));
+                while (left < right) { // 只要 left < right，就计算新的中点，进一步缩小查找范围。
+                //> __view.begin("").scalar("length", length).lane("ops", STACK, ops, "left", left, "right", right).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).scalar("left", left).scalar("right", right).show().step(ENTER_LOOP, "只要 left < right，就计算新的中点，进一步缩小查找范围。");
+                    int mid = (left + right) / 2; // 将 left+right 整除 2 得到中点 mid。
+                    //> __view.begin("mid").scalar("length", length).lane("ops", STACK, ops, "left", left, "right", right, "mid", mid).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 left+right 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 left+right 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+                    //< __view.begin("").scalar("length", length).lane("ops", STACK, ops, "left", left, "right", right, "mid", mid).lane("versions", ARRAY, versions, "index", index).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", versions.get(index).get(mid) <= arg, "若 versions[index][mid] ≤ arg，则排除中点及其左侧。").step(COMPARE, "若 versions[index][mid] ≤ arg，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(versions.get(index).get(mid) <= arg));
+                    if (versions.get(index).get(mid) <= arg) { // 若 versions[index][mid] ≤ arg，则排除中点及其左侧。
+                        left = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                        //> __view.begin("left").scalar("length", length).lane("ops", STACK, ops, "left", left, "right", right, "mid", mid).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "left = " + TraceBuilder.print(left));
+                    } else { // 条件不成立，处理另一种情况。
+                        right = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                        //> __view.begin("right").scalar("length", length).lane("ops", STACK, ops, "left", left, "right", right, "mid", mid).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "right = " + TraceBuilder.print(right));
+                    }
+                }
+                int value = left == 0 ? 0 : values.get(index).get(left - 1); // 若 left 等于 0，value 取 0，否则取 values[index][left-1]。
+                //> __view.begin("value").scalar("length", length).lane("ops", STACK, ops, "left", left, "right", right).lane("versions", ARRAY, versions).lane("values", ARRAY, values, "index", index).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).scalar("left", left).scalar("right", right).scalar("value", value).show().quiz("这一步 value 的值是多少？", value, "若 left 等于 0，value 取 0，否则取 values[index][left-1]。").step(UPDATE_VARIABLE, "若 left 等于 0，value 取 0，否则取 values[index][left-1]。" + "  " + "value = " + TraceBuilder.print(value));
+                result.add(value); // 将 value 追加到结果 result 的末尾。
+                //> __view.begin("result").scalar("length", length).lane("ops", STACK, ops, "left", left, "right", right).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).scalar("left", left).scalar("right", right).scalar("value", value).show().step(WRITE, "将 value 追加到结果 result 的末尾。");
+            }
+            p += 3; // 把 3 加到 p 上。
+            //> __view.begin("p").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).scalar("index", index).scalar("arg", arg).scalar("size", size).show().quiz("这一步 p 的值是多少？", p, "把 3 加到 p 上。").step(UPDATE_VARIABLE, "把 3 加到 p 上。" + "  " + "p = " + TraceBuilder.print(p));
+        }
+        //< __view.begin("").scalar("length", length).lane("ops", STACK, ops).lane("versions", ARRAY, versions).lane("values", ARRAY, values).scalar("version", version).scalar("p", p).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

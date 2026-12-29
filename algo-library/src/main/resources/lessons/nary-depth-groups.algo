@@ -1,0 +1,64 @@
+name=N叉树的层序遍历 · 深搜按层号收集
+topics=二叉树
+scene=从第一个分支的深处返回到第二个分支，观察层号怎样把节点送到已有的结果行。
+format=输入一行多叉树层序文本，使用 null 分隔孩子组。输出每层节点值组成的二维列表。
+pre=从根向下每走一条边深度增加一。按孩子原有次序深搜，把同一深度的节点追加到同一个列表。
+idea=从根开始前序访问，递归向下时将层号加一。第一次进入某层时建立新行，随后把每个节点的值追加到对应行。
+proof=按同一父节点的孩子顺序先后访问子树，左侧子树在任意固定深度的节点都会比右侧子树先写入。
+vars=depth 指定当前节点应进入 result 的哪一层，按顺序访问每个 child 并把深度增加一层。
+invariant=按同一父节点的孩子顺序先后访问子树，左侧子树在任意固定深度的节点都会比右侧子树先写入。
+time=O(n)。访问全部节点一次。
+space=O(h)。使用树高对应的递归栈。
+boundary=层序文本至多 48 项。根节点后按父节点的层序依次列出各组孩子，每组以 null 开头。连续两个 null 表示前一组没有孩子，末尾的空组可省略，空树写 []。
+mistakes=不能为每个节点创建一整行。只有访问到新的深度时才扩展外层列表。
+pitch=我按孩子给定顺序深搜，用深度选择输出行。同一层里左侧子树先写入，因此分组后顺序和广度遍历一致。
+template=static class Node {\n    int val;\n    List<Node> children = new ArrayList<>();\n    Node(int val) { this.val = val; }\n}\npublic List<List<Integer>> levelOrder(Node root) {\n    List<List<Integer>> result = new ArrayList<>();\n    collect(root, 0, result);\n    return result;\n}\n\nprivate void collect(Node node, int depth, List<List<Integer>> result) {\n    if (node == null) {\n        return;\n    }\n    if (result.size() == depth) {\n        result.add(new ArrayList<>());\n    }\n    result.get(depth).add(node.val);\n    for (Node child : node.children) {\n        collect(child, depth + 1, result);\n    }\n    return;\n}
+lc=429
+slug=n-ary-tree-level-order-traversal
+difficulty=2
+case=1 null 3 2 4 null 5 6 => [[1], [3, 2, 4], [5, 6]]
+case=[] => []
+case=7 => [[7]]
+case=1 null 2 3 null null 4 => [[1], [2, 3], [4]]
+case=5 null 5 5 null 5 null 5 => [[5], [5, 5], [5, 5]]
+case=0 null -1 null 2 null 3 => [[0], [-1], [2], [3]]
+run=String[] tokens=in.words(); in.check(tokens.length<=48,"层序输入至多 48 项。"); List<Solution.Node> originals=new ArrayList<>(); Solution.Node root=tokens.length==0 ? null : new Solution.Node(Integer.parseInt(tokens[0])); if (root!=null) originals.add(root); int p=1; for (int parent=0;p<tokens.length;parent++) {     in.check(parent<originals.size() && tokens[p++].equals("null"),"每组孩子前应有 null 和对应的父节点。");     while(p<tokens.length && !tokens[p].equals("null")) {         var next=new Solution.Node(Integer.parseInt(tokens[p++]));         originals.get(parent).children.add(next);         originals.add(next);     } } return s.levelOrder(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class Node { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        List<Node> children = new ArrayList<>(); // 有序保存孩子或邻接节点，不复制节点对象。
+        Node(int val) { this.val = val; } // 新建节点还没有连接。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<List<Integer>> levelOrder(Node root) { // 深搜按层号收集。从根开始前序访问，递归向下时将层号加一。第一次进入某层时建立新行，随后把每个节点的值追加到对应行。
+        //< __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(START, "深搜按层号收集。从根开始前序访问，递归向下时将层号加一。第一次进入某层时建立新行，随后把每个节点的值追加到对应行。");
+        List<List<Integer>> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").node("root", root).lane("result", RESULT, result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        //< __view.begin("").node("root", root).lane("result", RESULT, result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(VISIT_NODE, "进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。");
+        collect(root, 0, result); // 进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。
+        //< __view.begin("").node("root", root).lane("result", RESULT, result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }
+
+    private void collect(Node node, int depth, List<List<Integer>> result) { // 调用 collect，这一层使用独立的参数 node, depth, result。
+        //< t.enter("collect", String.valueOf(node) + ", " + String.valueOf(depth)); __view.begin("").node("node", node).scalar("depth", depth).lane("result", RESULT, result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(ENTER_FUNCTION, "处理 collect 对应的子问题。"); __view.begin("").node("node", node).scalar("depth", depth).lane("result", RESULT, result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则结束这次调用。").step(COMPARE, "若 node 为空，则结束这次调用。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则结束这次调用。
+            //< __view.begin("").node("node", node).scalar("depth", depth).lane("result", RESULT, result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().leave("void").step(RETURN_FUNCTION, "node 为空，结束这一分支，回到调用处。");
+            return; // node 为空，结束这一分支，回到调用处。
+        }
+        //< __view.begin("").node("node", node).scalar("depth", depth).lane("result", RESULT, result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().quiz("当前条件成立吗？（是/否）", result.size() == depth, "若 result 的长度等于 depth，则把 [] 加入 result。").step(COMPARE, "若 result 的长度等于 depth，则把 [] 加入 result。" + "  " + "条件 = " + TraceBuilder.print(result.size() == depth));
+        if (result.size() == depth) { // 若 result 的长度等于 depth，则把 [] 加入 result。
+            result.add(new ArrayList<>()); // 将 [] 追加到结果 result 的末尾。
+            //> __view.begin("result").node("node", node).scalar("depth", depth).lane("result", RESULT, result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "将 [] 追加到结果 result 的末尾。");
+        }
+        result.get(depth).add(node.val); // 将 node 的值存入 result 中深度为 depth 的那一层。
+        //> __view.begin("result").node("node", node).scalar("depth", depth).lane("result", RESULT, result, "depth", depth).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "将 node 的值存入 result 中深度为 depth 的那一层。");
+        for (Node child : node.children) { // 按原顺序遍历 node 的孩子，当前孩子记为 child。
+        //> __view.begin("").node("node", node).scalar("depth", depth).lane("result", RESULT, result).node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(READ, "按原顺序遍历 node 的孩子，当前孩子记为 child。");
+            //< __view.begin("").node("node", node).scalar("depth", depth).lane("result", RESULT, result).node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(VISIT_NODE, "进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。");
+            collect(child, depth + 1, result); // 进入下一层 collect，在新的参数下继续搜索，返回后再处理当前层。
+        }
+        //< __view.begin("").node("node", node).scalar("depth", depth).lane("result", RESULT, result).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

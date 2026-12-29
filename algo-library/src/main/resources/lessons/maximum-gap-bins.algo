@@ -1,0 +1,91 @@
+name=最大间距 · 桶内保留极值
+topics=基础算法
+scene=选一组数值分布很不均匀的输入，核对跨过空桶的间距需要比较哪两个极值。
+format=输入一行非负整数，输出排序后的最大相邻差。
+pre=把整个数值范围切成等宽小桶，跨桶间距只取决于前一非空桶的最大值与后一非空桶的最小值。
+idea=按最大值与最小值的差推导平均间隔，向上取整作为桶宽。每桶只记最小和最大值，最后比较相邻非空桶。
+proof=最大差至少是平均间隔的上取整。同一桶内两个整数之差严格小于桶宽，因此只需考虑前一个非空桶的最大值与当前最小值。
+vars=width 决定桶宽，slot 定位元素所属的桶，bottom 和 top 保存桶内极值，last 留住前一个非空桶的最大值。
+invariant=最大差至少是平均间隔的上取整。
+time=O(n)。桶的数量不超过 n。
+space=O(n)。两组桶极值。
+boundary=可输入 0 至 64 个整数，取值为 0 至 10⁹，允许重复。相邻是指排好序以后的相邻位置。
+mistakes=所有数相同时桶宽会变成零，需要提前返回。遇到空桶不能清掉前一个非空桶的最大值。
+pitch=我从整个取值跨度推导最大间距的下界，用它设置桶宽。桶内的差不够大，只需比较相邻非空桶的前一个最大值和后一个最小值。
+template=public int maximumGap(int[] nums) {\n    int n = nums.length;\n    if (n < 2) {\n        return 0;\n    }\n    int low = nums[0];\n    int high = nums[0];\n    for (int x : nums) {\n        low = Math.min(low, x);\n        high = Math.max(high, x);\n    }\n    if (low == high) {\n        return 0;\n    }\n    int width = (high - low + n - 2) / (n - 1);\n    int[] bottom = new int[n];\n    int[] top = new int[n];\n    Arrays.fill(top, -1);\n    for (int x : nums) {\n        int slot = (x - low) / width;\n        if (top[slot] < 0) {\n            bottom[slot] = x;\n        }\n        bottom[slot] = Math.min(bottom[slot], x);\n        top[slot] = Math.max(top[slot], x);\n    }\n    int last = low;\n    int gap = 0;\n    for (int i = 0; i < n; ++i) {\n        if (top[i] >= 0) {\n            gap = Math.max(gap, bottom[i] - last);\n            last = top[i];\n        }\n    }\n    return gap;\n}
+lc=164
+slug=maximum-gap
+difficulty=3
+case=3 6 9 1 => 3
+case=10 => 0
+case=[] => 0
+case=4 4 4 => 0
+case=0 1000000000 1 => 999999999
+case=2 2 3 3 9 => 6
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 64, "nums 长度应在 0 到 64 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 1000000000, "nums 每个值应在 0 至 1000000000 之间。"); } return s.maximumGap(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maximumGap(int[] nums) { // 桶内保留极值。按最大值与最小值的差推导平均间隔，向上取整作为桶宽。每桶只记最小和最大值，最后比较相邻非空桶。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "桶内保留极值。按最大值与最小值的差推导平均间隔，向上取整作为桶宽。每桶只记最小和最大值，最后比较相邻非空桶。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("当前条件成立吗？（是/否）", n < 2, "若 n < 2，则返回 0。").step(COMPARE, "若 n < 2，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(n < 2));
+        if (n < 2) { // 若 n < 2，则返回 0。
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).show().step(RETURN_FUNCTION, "n < 2，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // n < 2，直接返回 0，不再执行后面的步骤。
+        }
+        int low = nums[0]; // 读取 nums[0]，把这个位置的值保存到 low。
+        //> __view.begin("low").lane("nums", ARRAY, nums, "0", 0).scalar("n", n).scalar("low", low).show().quiz("这一步 low 的值是多少？", low, "读取 nums[0]，把这个位置的值保存到 low。").step(UPDATE_VARIABLE, "读取 nums[0]，把这个位置的值保存到 low。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = nums[0]; // 读取 nums[0]，把这个位置的值保存到 high。
+        //> __view.begin("high").lane("nums", ARRAY, nums, "0", 0).scalar("n", n).scalar("low", low).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "读取 nums[0]，把这个位置的值保存到 high。").step(UPDATE_VARIABLE, "读取 nums[0]，把这个位置的值保存到 high。" + "  " + "high = " + TraceBuilder.print(high));
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            low = Math.min(low, x); // 将 low 与 x 比较，让 low 保留较小值。
+            //> __view.begin("low").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("x", x).show().quiz("这一步 low 的值是多少？", low, "将 low 与 x 比较，让 low 保留较小值。").step(UPDATE_VARIABLE, "将 low 与 x 比较，让 low 保留较小值。" + "  " + "low = " + TraceBuilder.print(low));
+            high = Math.max(high, x); // 将 high 与 x 比较，让 high 保留较大值。
+            //> __view.begin("high").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("x", x).show().quiz("这一步 high 的值是多少？", high, "将 high 与 x 比较，让 high 保留较大值。").step(UPDATE_VARIABLE, "将 high 与 x 比较，让 high 保留较大值。" + "  " + "high = " + TraceBuilder.print(high));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).show().quiz("当前条件成立吗？（是/否）", low == high, "若 low 等于 high，则返回 0。").step(COMPARE, "若 low 等于 high，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(low == high));
+        if (low == high) { // 若 low 等于 high，则返回 0。
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).show().step(RETURN_FUNCTION, "low 等于 high，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // low 等于 high，直接返回 0，不再执行后面的步骤。
+        }
+        int width = (high - low + n - 2) / (n - 1); // 平均间隔向上取整。
+        //> __view.begin("width").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).show().quiz("这一步 width 的值是多少？", width, "平均间隔向上取整。").step(UPDATE_VARIABLE, "平均间隔向上取整。" + "  " + "width = " + TraceBuilder.print(width));
+        int[] bottom = new int[n]; // 为 bottom 分配 n 个位置，初值均为 0。
+        //> __view.begin("bottom").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom).show().step(UPDATE_VARIABLE, "为 bottom 分配 n 个位置，初值均为 0。");
+        int[] top = new int[n]; // 为 top 分配 n 个位置，初值均为 0。
+        //> __view.begin("top").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom).lane("top", ARRAY, top).show().step(UPDATE_VARIABLE, "为 top 分配 n 个位置，初值均为 0。");
+        Arrays.fill(top, -1); // 统一设置 top 的起始值。
+        //> __view.begin("top").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom).lane("top", ARRAY, top).show().step(WRITE, "统一设置 top 的起始值。");
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom).lane("top", ARRAY, top).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            int slot = (x - low) / width; // 将 x-low 除以 width 的整数商存入 slot。
+            //> __view.begin("slot").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom).lane("top", ARRAY, top).scalar("x", x).scalar("slot", slot).show().quiz("这一步 slot 的值是多少？", slot, "将 x-low 除以 width 的整数商存入 slot。").step(UPDATE_VARIABLE, "将 x-low 除以 width 的整数商存入 slot。" + "  " + "slot = " + TraceBuilder.print(slot));
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom).lane("top", ARRAY, top, "slot", slot).scalar("x", x).scalar("slot", slot).show().quiz("当前条件成立吗？（是/否）", top[slot] < 0, "若 top[slot] < 0，则令 bottom[slot] = x。").step(COMPARE, "若 top[slot] < 0，则令 bottom[slot] = x。" + "  " + "条件 = " + TraceBuilder.print(top[slot] < 0));
+            if (top[slot] < 0) { // 若 top[slot] < 0，则令 bottom[slot] = x。
+                bottom[slot] = x; // 将 x 写入 bottom[slot]，只改动这个位置。
+                //> __view.begin("bottom").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom, "slot", slot).lane("top", ARRAY, top).scalar("x", x).scalar("slot", slot).show().quiz("这一步 bottom[slot] 会变成多少？", bottom[slot], "将 x 写入 bottom[slot]，只改动这个位置。").step(WRITE, "将 x 写入 bottom[slot]，只改动这个位置。" + "  " + "bottom[slot] = " + TraceBuilder.print(bottom[slot]));
+            }
+            bottom[slot] = Math.min(bottom[slot], x); // 将 bottom[slot] 与 x 比较，让 bottom[slot] 保留较小值。
+            //> __view.begin("bottom").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom, "slot", slot).lane("top", ARRAY, top).scalar("x", x).scalar("slot", slot).show().quiz("这一步 bottom[slot] 会变成多少？", bottom[slot], "将 bottom[slot] 与 x 比较，让 bottom[slot] 保留较小值。").step(WRITE, "将 bottom[slot] 与 x 比较，让 bottom[slot] 保留较小值。" + "  " + "bottom[slot] = " + TraceBuilder.print(bottom[slot]));
+            top[slot] = Math.max(top[slot], x); // 将 top[slot] 与 x 比较，让 top[slot] 保留较大值。
+            //> __view.begin("top").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom).lane("top", ARRAY, top, "slot", slot).scalar("x", x).scalar("slot", slot).show().quiz("这一步 top[slot] 会变成多少？", top[slot], "将 top[slot] 与 x 比较，让 top[slot] 保留较大值。").step(WRITE, "将 top[slot] 与 x 比较，让 top[slot] 保留较大值。" + "  " + "top[slot] = " + TraceBuilder.print(top[slot]));
+        }
+        int last = low; // 将 low 存入 last。
+        //> __view.begin("last").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom).lane("top", ARRAY, top).scalar("last", last).show().quiz("这一步 last 的值是多少？", last, "将 low 存入 last。").step(UPDATE_VARIABLE, "将 low 存入 last。" + "  " + "last = " + TraceBuilder.print(last));
+        int gap = 0; // 令 gap 取值 0。
+        //> __view.begin("gap").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom).lane("top", ARRAY, top).scalar("last", last).scalar("gap", gap).show().step(UPDATE_VARIABLE, "令 gap 取值 0。" + "  " + "gap = " + TraceBuilder.print(gap));
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom).lane("top", ARRAY, top).scalar("last", last).scalar("gap", gap).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom).lane("top", ARRAY, top, "i", i).scalar("last", last).scalar("gap", gap).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", top[i] >= 0, "判断 top[i] ≥ 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 top[i] ≥ 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(top[i] >= 0));
+            if (top[i] >= 0) { // 判断 top[i] ≥ 0 是否成立，决定是否进入这个分支。
+                gap = Math.max(gap, bottom[i] - last); // 将 gap 与 bottom[i]-last 比较，让 gap 保留较大值。
+                //> __view.begin("gap").lane("nums", ARRAY, nums, "i", i).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom, "i", i).lane("top", ARRAY, top).scalar("last", last).scalar("gap", gap).scalar("i", i).show().quiz("这一步 gap 的值是多少？", gap, "将 gap 与 bottom[i]-last 比较，让 gap 保留较大值。").step(UPDATE_VARIABLE, "将 gap 与 bottom[i]-last 比较，让 gap 保留较大值。" + "  " + "gap = " + TraceBuilder.print(gap));
+                last = top[i]; // 读取 top[i]，把这个位置的值保存到 last。
+                //> __view.begin("last").lane("nums", ARRAY, nums, "i", i).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom).lane("top", ARRAY, top, "i", i).scalar("last", last).scalar("gap", gap).scalar("i", i).show().quiz("这一步 last 的值是多少？", last, "读取 top[i]，把这个位置的值保存到 last。").step(UPDATE_VARIABLE, "读取 top[i]，把这个位置的值保存到 last。" + "  " + "last = " + TraceBuilder.print(last));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).scalar("low", low).scalar("high", high).scalar("width", width).lane("bottom", ARRAY, bottom).lane("top", ARRAY, top).scalar("last", last).scalar("gap", gap).show().step(RETURN_FUNCTION, "本次调用的结果是 gap，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(gap));
+        return gap; // 本次调用的结果是 gap，将它交给调用方。
+    }

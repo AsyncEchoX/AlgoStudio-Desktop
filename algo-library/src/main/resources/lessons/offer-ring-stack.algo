@@ -1,0 +1,82 @@
+name=二叉搜索树与双向链表 · 栈式中序串接
+topics=二叉树
+scene=记下中序取出的头两个节点，再检查最小值和最大值之间的两条连接何时建立。
+format=输入一行层序节点，空位置写 null。输出从最小节点向右走一圈得到的值，并校验反向连接。
+pre=搜索树的中序序列递增。每次弹出栈顶节点时，刚刚访问过的节点就是它在双向链表中的前驱。
+idea=用栈按中序输出节点。每取一个节点，就把它与上一个访问的节点双向连接，最后补上首尾两条边。
+proof=中序序列严格递增。每次弹出节点时，之前的节点恰为它的直接前驱，已连接部分始终是一段递增链。
+vars=stack 保存尚未出列的祖先，cur 是遍历位置，prev 是已连接的最后一项，head 在封环时提供链头。
+invariant=中序序列严格递增。
+time=O(n)。每个节点进栈和出栈各一次。
+space=O(h)。栈只保留尚未完成的祖先。
+boundary=层序输入最多 63 个位置，空树写 []。键为不重复的 32 位整数。单节点的前驱和后继都指向自身。
+mistakes=第一个弹出的节点才是链表头。空树要提前返回，避免给空指针补边。
+pitch=搜索树的中序就是目标顺序。我保留首节点和上一次输出的节点，每输出一个就完成一对双向连接，末尾再封环。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode treeToDoublyList(TreeNode root) {\n    if (root == null) {\n        return null;\n    }\n    List<TreeNode> stack = new ArrayList<>();\n    TreeNode cur = root;\n    TreeNode head = null;\n    TreeNode prev = null;\n    while (cur != null || stack.size() > 0) {\n        while (cur != null) {\n            stack.add(cur);\n            cur = cur.left;\n        }\n        cur = stack.getLast();\n        stack.removeLast();\n        if (prev == null) {\n            head = cur;\n        } else {\n            prev.right = cur;\n            cur.left = prev;\n        }\n        prev = cur;\n        cur = cur.right;\n    }\n    head.left = prev;\n    prev.right = head;\n    return head;\n}
+lc=155
+slug=er-cha-sou-suo-shu-yu-shuang-xiang-lian-biao-lcof
+difficulty=2
+case=4 2 5 1 3 => [1, 2, 3, 4, 5]
+case=2 1 3 => [1, 2, 3]
+case=[] => []
+case=7 => [7]
+case=1 null 2 null 3 => [1, 2, 3]
+case=0 -3 8 null -1 => [-3, -1, 0, 8]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> todo = new ArrayList<>(); Solution.TreeNode scan = root; List<Integer> ordered = new ArrayList<>(); while (scan != null || todo.size() > 0) {     while (scan != null) {         todo.add(scan);         scan = scan.left;     }     scan = todo.getLast();     todo.removeLast();     in.check(ordered.size() == 0 || ordered.getLast() < scan.val, "请输入中序严格递增的二叉搜索树。");     ordered.add(scan.val);     scan = scan.right; } var firstNode = s.treeToDoublyList(root); var nodeOut = firstNode; List<Integer> valuesOut = new ArrayList<>(); if (firstNode != null) do {     in.check(nodeOut.right!=null && nodeOut.right.left==nodeOut && valuesOut.size()<ordered.size(),"双向连接不完整。");     valuesOut.add(nodeOut.val);     nodeOut=nodeOut.right; } while (nodeOut!=firstNode); in.check(ordered.equals(valuesOut),"循环链表没有按中序覆盖全部节点。"); return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode treeToDoublyList(TreeNode root) { // 栈式中序串接。用栈按中序输出节点。每取一个节点，就把它与上一个访问的节点双向连接，最后补上首尾两条边。
+        //< __view.begin("").node("root", root).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "栈式中序串接。用栈按中序输出节点。每取一个节点，就把它与上一个访问的节点双向连接，最后补上首尾两条边。"); __view.begin("").node("root", root).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root == null, "若 root 为空，则返回空引用。").step(COMPARE, "若 root 为空，则返回空引用。" + "  " + "条件 = " + TraceBuilder.print(root == null));
+        if (root == null) { // 若 root 为空，则返回空引用。
+            //< __view.begin("").node("root", root).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "root 为空，此处没有可返回的节点。" + "  " + "返回值 = " + TraceBuilder.print(null));
+            return null; // root 为空，此处没有可返回的节点。
+        }
+        List<TreeNode> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").node("root", root).lane("stack", STACK, stack).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        TreeNode cur = root; // 将 root 存入 cur。
+        //> __view.begin("cur").node("root", root).lane("stack", STACK, stack).node("cur", cur).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 root 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        TreeNode head = null; // 先让 head 指向空，随后再连接到实际节点。
+        //> __view.begin("head").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "先让 head 指向空，随后再连接到实际节点。" + "  " + "head = " + TraceBuilder.print(head));
+        TreeNode prev = null; // 先让 prev 指向空，随后再连接到实际节点。
+        //> __view.begin("prev").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "先让 prev 指向空，随后再连接到实际节点。" + "  " + "prev = " + TraceBuilder.print(prev));
+        while (cur != null || stack.size() > 0) { // 只要 cur 非空或 stack 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 cur 非空或 stack 非空，就继续循环。每轮开始前重新判断。");
+            while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+                stack.add(cur); // 把 cur 压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "把 cur 压到 stack 末端，保留之前的元素。");
+                cur = cur.left; // 沿 left 连接移动，让 cur 指向原位置的左孩子。
+                //> __view.begin("cur").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 left 连接移动，让 cur 指向原位置的左孩子。" + "  " + "cur = " + TraceBuilder.print(cur));
+            }
+            cur = stack.getLast(); // 读取 stack 的末项，把这个位置的值保存到 cur。
+            //> __view.begin("cur").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 stack 的末项，把这个位置的值保存到 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+            stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+            //> __view.begin("stack").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+            //< __view.begin("").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", prev == null, "若 prev 为空，则令 head = cur。").step(COMPARE, "若 prev 为空，则令 head = cur。" + "  " + "条件 = " + TraceBuilder.print(prev == null));
+            if (prev == null) { // 若 prev 为空，则令 head = cur。
+                head = cur; // 将 cur 存入 head。
+                //> __view.begin("head").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 cur 存入 head。" + "  " + "head = " + TraceBuilder.print(head));
+            } else { // 条件不成立，处理另一种情况。
+                prev.right = cur; // 将 prev 的右孩子指向 cur。
+                //> __view.begin("prev").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "将 prev 的右孩子指向 cur。");
+                cur.left = prev; // 将 cur 的左孩子指向 prev。
+                //> __view.begin("cur").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "将 cur 的左孩子指向 prev。");
+            }
+            prev = cur; // 将 cur 存入 prev。
+            //> __view.begin("prev").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 cur 存入 prev。" + "  " + "prev = " + TraceBuilder.print(prev));
+            cur = cur.right; // 沿 right 连接移动，让 cur 指向原位置的右孩子。
+            //> __view.begin("cur").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 right 连接移动，让 cur 指向原位置的右孩子。" + "  " + "cur = " + TraceBuilder.print(cur));
+        }
+        head.left = prev; // 将 head 的左孩子指向 prev。
+        //> __view.begin("head").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "将 head 的左孩子指向 prev。");
+        prev.right = head; // 将 prev 的右孩子指向 head。
+        //> __view.begin("prev").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "将 prev 的右孩子指向 head。");
+        //< __view.begin("").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("head", head).node("prev", prev).circular(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回 head 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(head));
+        return head; // 返回 head 所指向的节点。
+    }

@@ -1,0 +1,108 @@
+name=删除无效的括号 · 按删除数逐层扩展
+topics=递归与回溯
+scene=找一组最少删一次却有多个答案的输入，观察发现第一个合法串后还要检查哪些候选。
+format=输入一行字符串，空串写 ""。按字典序输出去重后的答案列表。若唯一结果为空串，显示为 [空串]。
+pre=从原串出发，每层多删一个括号。第一次出现合法结果的那一层，要把同层其他合法结果一起收集。
+idea=第一层只看原串，下一层删除一个括号得到候选。每一层先检查全部字符串，一旦找到合法结果就返回这一层所有合法文本。
+proof=同层各候选的删除次数完全相同。首次出现合法结果的层就是所需的最小删除数，后续各层不可能更好。
+vars=level 保存删除次数相同的候选，balance 检查括号配对，following 收集再删一处得到的不同字符串。
+invariant=同层各候选的删除次数完全相同。
+time=O(n²·2ⁿ)。最坏枚举每层文本并生成子串，输出排序另计。
+space=O(n·2ⁿ)。分层保存去重后的候选。
+boundary=最多 13 个字符，仅含小写字母及圆括号。删除后的括号必须完整且有序。超出 16000 个细节步骤时折叠重复搜索，保留完整答案。
+mistakes=不能只返回第一个找到的合法串。连续相同括号删除任意一个都相同，可以跳过同段的重复删除。
+pitch=我用删除次数给候选分层。首次找到合法串时已经保证删除最少，但仍要收齐同层所有合法结果，之后再停止扩展。
+template=public List<String> removeInvalidParentheses(String text) {\n    List<String> level = new ArrayList<>();\n    level.add(text);\n    List<String> ans = new ArrayList<>();\n    while (level.size() > 0) {\n        for (String word : level) {\n            int balance = 0;\n            for (char ch : word.toCharArray()) {\n                if (ch == '(') {\n                    balance += 1;\n                }\n                if (ch == ')') {\n                    balance -= 1;\n                }\n                if (balance < 0) {\n                    break;\n                }\n            }\n            if (balance == 0) {\n                ans.add(word);\n            }\n        }\n        if (ans.size() > 0) {\n            Collections.sort(ans);\n            return ans;\n        }\n        List<String> following = new ArrayList<>();\n        Set<String> seen = new LinkedHashSet<>();\n        for (String word : level) {\n            for (int i = 0; i < word.length(); ++i) {\n                if (word.charAt(i) != '(' && word.charAt(i) != ')') {\n                    continue;\n                }\n                if (i > 0 && word.charAt(i) == word.charAt(i - 1)) {\n                    continue;\n                }\n                String child = word.substring(0, i) + word.substring(i + 1, word.length());\n                if (!seen.contains(child)) {\n                    seen.add(child);\n                    following.add(child);\n                }\n            }\n        }\n        level = following;\n    }\n    return ans;\n}
+lc=301
+slug=remove-invalid-parentheses
+difficulty=3
+case=()())() => [(())(), ()()()]
+case=(a)())() => [(a())(), (a)()()]
+case=)( => [空串]
+case=abc => [abc]
+case="" => [空串]
+case=(((a => [a]
+case=())()) => [(()), ()()]
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 13, "text 长度应在 0 到 13 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz()".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } var values=s.removeInvalidParentheses(text); return values.size()==1 && values.get(0).isEmpty()?List.of("空串"):values;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> removeInvalidParentheses(String text) { // 按删除数逐层扩展。第一层只看原串，下一层删除一个括号得到候选。每一层先检查全部字符串，一旦找到合法结果就返回这一层所有合法文本。
+        //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "按删除数逐层扩展。第一层只看原串，下一层删除一个括号得到候选。每一层先检查全部字符串，一旦找到合法结果就返回这一层所有合法文本。"); }
+        List<String> level = new ArrayList<>(); // 建立空的 level，按加入顺序保存元素。
+        //> if (__view.branchEvent()) { __view.begin("level").lane("text", STRING, text).lane("level", ARRAY, level).show().step(UPDATE_VARIABLE, "建立空的 level，按加入顺序保存元素。"); }
+        level.add(text); // 把 text 追加到 level 的末尾。
+        //> if (__view.branchEvent()) { __view.begin("level").lane("text", STRING, text).lane("level", ARRAY, level).show().step(WRITE, "把 text 追加到 level 的末尾。"); }
+        List<String> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> if (__view.branchEvent()) { __view.begin("ans").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。"); }
+        while (level.size() > 0) { // 只要 level 非空，就继续循环。每轮开始前重新判断。
+        //> if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).show().step(ENTER_LOOP, "只要 level 非空，就继续循环。每轮开始前重新判断。"); }
+            for (String word : level) { // 依次读取 level 中的元素，当前元素记为 word。
+            //> if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("word", STRING, word).show().step(READ, "依次读取 level 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word)); }
+                int balance = 0; // 将 balance 置为 0，从这个基准开始统计。
+                //> if (__view.branchEvent()) { __view.begin("balance").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("balance", balance).show().step(UPDATE_VARIABLE, "将 balance 置为 0，从这个基准开始统计。" + "  " + "balance = " + TraceBuilder.print(balance)); }
+                for (char ch : word.toCharArray()) { // 依次读取 word 中的元素，当前元素记为 ch。
+                //> if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("balance", balance).scalar("ch", ch).show().step(READ, "依次读取 word 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch)); }
+                    //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("balance", balance).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", ch == '(', "若 ch 等于 “(”，则把 1 加到 balance。").step(COMPARE, "若 ch 等于 “(”，则把 1 加到 balance。" + "  " + "条件 = " + TraceBuilder.print(ch == '(')); }
+                    if (ch == '(') { // 若 ch 等于 “(”，则把 1 加到 balance。
+                        balance += 1; // 将 balance 增加 1。
+                        //> if (__view.branchEvent()) { __view.begin("balance").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("balance", balance).scalar("ch", ch).show().quiz("这一步 balance 的值是多少？", balance, "将 balance 增加 1。").step(UPDATE_VARIABLE, "将 balance 增加 1。" + "  " + "balance = " + TraceBuilder.print(balance)); }
+                    }
+                    //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("balance", balance).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", ch == ')', "若 ch 等于 “)”，则从 balance 中减去 1。").step(COMPARE, "若 ch 等于 “)”，则从 balance 中减去 1。" + "  " + "条件 = " + TraceBuilder.print(ch == ')')); }
+                    if (ch == ')') { // 若 ch 等于 “)”，则从 balance 中减去 1。
+                        balance -= 1; // 将 balance 减少 1。
+                        //> if (__view.branchEvent()) { __view.begin("balance").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("balance", balance).scalar("ch", ch).show().quiz("这一步 balance 的值是多少？", balance, "将 balance 减少 1。").step(UPDATE_VARIABLE, "将 balance 减少 1。" + "  " + "balance = " + TraceBuilder.print(balance)); }
+                    }
+                    //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("balance", balance).scalar("ch", ch).show().quiz("当前条件成立吗？（是/否）", balance < 0, "若 balance < 0，则结束当前循环。").step(COMPARE, "若 balance < 0，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(balance < 0)); }
+                    if (balance < 0) { // 若 balance < 0，则结束当前循环。
+                        //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("balance", balance).scalar("ch", ch).show().step(PRUNE, "balance < 0，结束最内层循环。"); }
+                        break; // balance < 0，结束最内层循环。
+                    }
+                }
+                //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("balance", balance).show().quiz("当前条件成立吗？（是/否）", balance == 0, "若 balance 等于 0，则把 word 加入 ans。").step(COMPARE, "若 balance 等于 0，则把 word 加入 ans。" + "  " + "条件 = " + TraceBuilder.print(balance == 0)); }
+                if (balance == 0) { // 若 balance 等于 0，则把 word 加入 ans。
+                    ans.add(word); // 将 word 追加到结果 ans 的末尾。
+                    //> if (__view.branchEvent()) { __view.begin("ans").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("word", STRING, word).scalar("balance", balance).show().step(WRITE, "将 word 追加到结果 ans 的末尾。"); }
+                }
+            }
+            //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).show().quiz("当前条件成立吗？（是/否）", ans.size() > 0, "判断 ans 非空是否成立，决定是否进入这个分支。").step(COMPARE, "判断 ans 非空是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(ans.size() > 0)); }
+            if (ans.size() > 0) { // 判断 ans 非空是否成立，决定是否进入这个分支。
+                Collections.sort(ans); // 将 ans 排序，使后续步骤可以按序处理。
+                //> if (__view.branchEvent()) { __view.begin("ans").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).show().step(WRITE, "将 ans 排序，使后续步骤可以按序处理。"); }
+                //< __view.begin("").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。" + __view.branchNote());
+                return ans; // 返回已经收集好的 ans。
+            }
+            List<String> following = new ArrayList<>(); // 建立空的 following，按加入顺序保存元素。
+            //> if (__view.branchEvent()) { __view.begin("following").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("following", ARRAY, following).show().step(UPDATE_VARIABLE, "建立空的 following，按加入顺序保存元素。"); }
+            Set<String> seen = new LinkedHashSet<>(); // 准备 seen，保存已出现的不同值。
+            //> if (__view.branchEvent()) { __view.begin("seen").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("following", ARRAY, following).lane("seen", HASH, seen).show().step(UPDATE_VARIABLE, "准备 seen，保存已出现的不同值。"); }
+            for (String word : level) { // 依次读取 level 中的元素，当前元素记为 word。
+            //> if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("following", ARRAY, following).lane("seen", HASH, seen).lane("word", STRING, word).show().step(READ, "依次读取 level 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word)); }
+                for (int i = 0; i < word.length(); ++i) { // 让 i 从 0 开始，按顺序访问 word 的每个位置。
+                //> if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("following", ARRAY, following).lane("seen", HASH, seen).lane("word", STRING, word).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 word 的每个位置。" + "  " + "i = " + TraceBuilder.print(i)); }
+                    //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("following", ARRAY, following).lane("seen", HASH, seen).lane("word", STRING, word, "i", i).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", word.charAt(i) != '(' && word.charAt(i) != ')', "若 word[i] 不等于 “(” 且 word[i] 不等于 “)”，则跳过本轮剩余操作。").step(COMPARE, "若 word[i] 不等于 “(” 且 word[i] 不等于 “)”，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(word.charAt(i) != '(' && word.charAt(i) != ')')); }
+                    if (word.charAt(i) != '(' && word.charAt(i) != ')') { // 若 word[i] 不等于 “(” 且 word[i] 不等于 “)”，则跳过本轮剩余操作。
+                        //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("following", ARRAY, following).lane("seen", HASH, seen).lane("word", STRING, word).scalar("i", i).show().step(PRUNE, "word[i] 不等于 “(” 且 word[i] 不等于 “)”，从下一轮继续，不处理本轮余下的语句。"); }
+                        continue; // word[i] 不等于 “(” 且 word[i] 不等于 “)”，从下一轮继续，不处理本轮余下的语句。
+                    }
+                    //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("following", ARRAY, following).lane("seen", HASH, seen).lane("word", STRING, word, "i", i, "i - 1", i - 1).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", i > 0 && word.charAt(i) == word.charAt(i - 1), "若 i > 0 且 word[i] 等于 word[i-1]，则跳过本轮剩余操作。").step(COMPARE, "若 i > 0 且 word[i] 等于 word[i-1]，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(i > 0 && word.charAt(i) == word.charAt(i - 1))); }
+                    if (i > 0 && word.charAt(i) == word.charAt(i - 1)) { // 若 i > 0 且 word[i] 等于 word[i-1]，则跳过本轮剩余操作。
+                        //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("following", ARRAY, following).lane("seen", HASH, seen).lane("word", STRING, word).scalar("i", i).show().step(PRUNE, "i > 0 且 word[i] 等于 word[i-1]，从下一轮继续，不处理本轮余下的语句。"); }
+                        continue; // i > 0 且 word[i] 等于 word[i-1]，从下一轮继续，不处理本轮余下的语句。
+                    }
+                    String child = word.substring(0, i) + word.substring(i + 1, word.length()); // 确定 child 的初值，供后续步骤使用。
+                    //> if (__view.branchEvent()) { __view.begin("child").lane("text", STRING, text, "i", i).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("following", ARRAY, following).lane("seen", HASH, seen).lane("word", STRING, word).scalar("i", i).lane("child", STRING, child).show().step(UPDATE_VARIABLE, "确定 child 的初值，供后续步骤使用。" + "  " + "child = " + TraceBuilder.print(child)); }
+                    //< if (__view.branchEvent()) { __view.begin("").lane("text", STRING, text, "i", i).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("following", ARRAY, following).lane("seen", HASH, seen).lane("word", STRING, word).scalar("i", i).lane("child", STRING, child).show().quiz("当前条件成立吗？（是/否）", !seen.contains(child), "若 seen 中没有 child，则在 seen 中记录 child。").step(COMPARE, "若 seen 中没有 child，则在 seen 中记录 child。" + "  " + "条件 = " + TraceBuilder.print(!seen.contains(child))); }
+                    if (!seen.contains(child)) { // 若 seen 中没有 child，则在 seen 中记录 child。
+                        seen.add(child); // 把 child 加入集合 seen，重复值只计一次。
+                        //> if (__view.branchEvent()) { __view.begin("seen").lane("text", STRING, text, "i", i).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("following", ARRAY, following).lane("seen", HASH, seen).lane("word", STRING, word).scalar("i", i).lane("child", STRING, child).show().step(INSERT, "把 child 加入集合 seen，重复值只计一次。"); }
+                        following.add(child); // 把 child 追加到 following 的末尾。
+                        //> if (__view.branchEvent()) { __view.begin("following").lane("text", STRING, text, "i", i).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("following", ARRAY, following).lane("seen", HASH, seen).lane("word", STRING, word).scalar("i", i).lane("child", STRING, child).show().step(WRITE, "把 child 追加到 following 的末尾。"); }
+                    }
+                }
+            }
+            level = following; // 将 following 存入 level。
+            //> if (__view.branchEvent()) { __view.begin("level").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).lane("following", ARRAY, following).lane("seen", HASH, seen).show().step(UPDATE_VARIABLE, "将 following 存入 level。"); }
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("level", ARRAY, level).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "若候选层耗尽，返回空列表。" + __view.branchNote());
+        return ans; // 若候选层耗尽，返回空列表。
+    }

@@ -1,0 +1,77 @@
+name=前K个高频单词 · 词频分桶与桶内字典序
+topics=栈队列与堆,哈希表
+scene=把第 k 名安排在一个包含多个词的频次桶里，检查桶内的顺序如何决定最后一席。
+format=第一行输入空格分隔的单词，第二行给出 k。输出有序单词列表。
+pre=把出现三次的单词放进第 3 号桶。先读高频桶，同一桶内再按单词的字典序读取。
+idea=将每个不同的单词放入对应出现次数的桶里。按频次从大到小查看各桶，在需要的桶里按单词字典序排序。
+proof=高频桶必定位于低频桶之前，同一桶内按字母顺序输出又满足并列条件。截取前 k 项即是最终排名。
+vars=freq 给出每个词的出现次数，buckets 收纳相同频率的词，i 从高频向低频选取，ans 保留前 k 项。
+invariant=高频桶必定位于低频桶之前，同一桶内按字母顺序输出又满足并列条件。
+time=O(n+u log u)。仅对频次相同的单词排序。
+space=O(n+u)。为所有可能的词频准备桶。
+boundary=最多 45 个单词，每词至多 16 个小写字母。0 ≤ k ≤ 不同单词数。空列表的 k 允许为零。
+mistakes=每个不同单词只放入一次，不能按原数组再次把同一个词写入多次。
+pitch=我先按词频把单词分组，从高频向低频取词。不同桶之间顺序已经确定，只需要给实际用到的桶处理字典序。
+template=public List<String> topKFrequent(String[] words, int k) {\n    Map<String, Integer> freq = new LinkedHashMap<>();\n    List<String> uniqueWords = new ArrayList<>();\n    for (String word : words) {\n        if (!freq.containsKey(word)) {\n            uniqueWords.add(word);\n            freq.put(word, 0);\n        }\n        freq.put(word, freq.get(word) + 1);\n    }\n    List<List<String>> buckets = new ArrayList<>();\n    for (int i = 0; i < words.length + 1; ++i) {\n        buckets.add(new ArrayList<>());\n    }\n    for (String word : uniqueWords) {\n        buckets.get(freq.get(word)).add(word);\n    }\n    List<String> ans = new ArrayList<>();\n    for (int i = words.length; i > 0; --i) {\n        Collections.sort(buckets.get(i));\n        for (String word : buckets.get(i)) {\n            if (ans.size() == k) {\n                return ans;\n            }\n            ans.add(word);\n        }\n    }\n    return ans;\n}
+lc=692
+slug=top-k-frequent-words
+difficulty=2
+case=i love leetcode i love coding|2 => [i, love]
+case=the day is sunny the the the sunny is is|4 => [the, is, sunny, day]
+case=a b c|1 => [a]
+case=x x x|1 => [x]
+case=z b a b a z|2 => [a, b]
+case=[]|0 => []
+run=String[] words = in.words(); int k = in.num(); in.check(words.length <= 45, "最多输入 45 个单词。"); Set<String> unique = new LinkedHashSet<>(); for (String wordIn : words) {     in.check(1 <= wordIn.length() && wordIn.length() <= 16, "单词最长为 16 个字母。");     for (char chIn : wordIn.toCharArray()) {         in.check('a' <= chIn && chIn <= 'z', "仅输入小写英文字母。");     }     unique.add(wordIn); } in.check(0 <= k && k <= unique.size(), "k 应在 0 到不同单词数量之间。"); return s.topKFrequent(words, k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> topKFrequent(String[] words, int k) { // 词频分桶与桶内字典序。将每个不同的单词放入对应出现次数的桶里。按频次从大到小查看各桶，在需要的桶里按单词字典序排序。
+        //< __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).show().quiz("开始时 words 的长度是多少？", words.length, "先从输入确认 words 的范围，首个下标为 0。").step(START, "词频分桶与桶内字典序。将每个不同的单词放入对应出现次数的桶里。按频次从大到小查看各桶，在需要的桶里按单词字典序排序。");
+        Map<String, Integer> freq = new LinkedHashMap<>(); // 建立空表 freq，按键查询和更新对应的统计值。
+        //> __view.begin("freq").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).show().step(UPDATE_VARIABLE, "建立空表 freq，按键查询和更新对应的统计值。");
+        List<String> uniqueWords = new ArrayList<>(); // 建立空的 uniqueWords，按加入顺序保存元素。
+        //> __view.begin("uniqueWords").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).show().step(UPDATE_VARIABLE, "建立空的 uniqueWords，按加入顺序保存元素。");
+        for (String word : words) { // 依次读取 words 中的元素，当前元素记为 word。
+        //> __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("word", STRING, word).show().step(READ, "依次读取 words 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word));
+            //< __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("word", STRING, word).show().quiz("当前条件成立吗？（是/否）", !freq.containsKey(word), "若 freq 中没有 word，则把 word 加入 uniqueWords。").step(COMPARE, "若 freq 中没有 word，则把 word 加入 uniqueWords。" + "  " + "条件 = " + TraceBuilder.print(!freq.containsKey(word)));
+            if (!freq.containsKey(word)) { // 若 freq 中没有 word，则把 word 加入 uniqueWords。
+                uniqueWords.add(word); // 把 word 追加到 uniqueWords 的末尾。
+                //> __view.begin("uniqueWords").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("word", STRING, word).show().step(WRITE, "把 word 追加到 uniqueWords 的末尾。");
+                freq.put(word, 0); // 将 0 写入 freq[word]，只改动这个位置。
+                //> __view.begin("freq").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("word", STRING, word).show().quiz("这一步 freq[word] 会变成多少？", freq.get(word), "将 0 写入 freq[word]，只改动这个位置。").step(WRITE, "将 0 写入 freq[word]，只改动这个位置。" + "  " + "freq[word] = " + TraceBuilder.print(freq.get(word)));
+            }
+            freq.put(word, freq.get(word) + 1); // 把 freq[word] 的计数加 1。
+            //> __view.begin("freq").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("word", STRING, word).show().quiz("这一步 freq[word] 会变成多少？", freq.get(word), "把 freq[word] 的计数加 1。").step(WRITE, "把 freq[word] 的计数加 1。" + "  " + "freq[word] = " + TraceBuilder.print(freq.get(word)));
+        }
+        List<List<String>> buckets = new ArrayList<>(); // 建立空的 buckets，按加入顺序保存元素。
+        //> __view.begin("buckets").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("buckets", ARRAY, buckets).show().step(UPDATE_VARIABLE, "建立空的 buckets，按加入顺序保存元素。");
+        for (int i = 0; i < words.length + 1; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, words 的长度+1)。
+        //> __view.begin("").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("buckets", ARRAY, buckets).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, words 的长度+1)。" + "  " + "i = " + TraceBuilder.print(i));
+            buckets.add(new ArrayList<>()); // 把 [] 追加到 buckets 的末尾。
+            //> __view.begin("buckets").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("buckets", ARRAY, buckets).scalar("i", i).show().step(WRITE, "把 [] 追加到 buckets 的末尾。");
+        }
+        for (String word : uniqueWords) { // 依次读取 uniqueWords 中的元素，当前元素记为 word。
+        //> __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("buckets", ARRAY, buckets).lane("word", STRING, word).show().step(READ, "依次读取 uniqueWords 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word));
+            buckets.get(freq.get(word)).add(word); // 把 word 追加到 buckets[freq[word]] 的末尾。
+            //> __view.begin("buckets").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("buckets", ARRAY, buckets).lane("word", STRING, word).show().step(WRITE, "把 word 追加到 buckets[freq[word]] 的末尾。");
+        }
+        List<String> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("buckets", ARRAY, buckets).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        for (int i = words.length; i > 0; --i) { // i 从 words 的长度开始递减，处理所有大于 0 的位置。
+        //> __view.begin("").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("buckets", ARRAY, buckets).lane("ans", RESULT, ans).scalar("i", i).show().step(READ, "i 从 words 的长度开始递减，处理所有大于 0 的位置。" + "  " + "i = " + TraceBuilder.print(i));
+            Collections.sort(buckets.get(i)); // 将 buckets[i] 排序，使后续步骤可以按序处理。
+            //> __view.begin("buckets").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("buckets", ARRAY, buckets, "i", i).lane("ans", RESULT, ans).scalar("i", i).show().step(WRITE, "将 buckets[i] 排序，使后续步骤可以按序处理。");
+            for (String word : buckets.get(i)) { // 依次读取 buckets[i] 中的元素，当前元素记为 word。
+            //> __view.begin("").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("buckets", ARRAY, buckets, "i", i).lane("ans", RESULT, ans).scalar("i", i).lane("word", STRING, word).show().step(READ, "依次读取 buckets[i] 中的元素，当前元素记为 word。" + "  " + "word = " + TraceBuilder.print(word));
+                //< __view.begin("").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("buckets", ARRAY, buckets).lane("ans", RESULT, ans).scalar("i", i).lane("word", STRING, word).show().quiz("当前条件成立吗？（是/否）", ans.size() == k, "若 ans 的长度等于 k，则返回 ans。").step(COMPARE, "若 ans 的长度等于 k，则返回 ans。" + "  " + "条件 = " + TraceBuilder.print(ans.size() == k));
+                if (ans.size() == k) { // 若 ans 的长度等于 k，则返回 ans。
+                    //< __view.begin("").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("buckets", ARRAY, buckets).lane("ans", RESULT, ans).scalar("i", i).lane("word", STRING, word).show().step(RETURN_FUNCTION, "ans 的长度等于 k，直接返回 ans，不再执行后面的步骤。");
+                    return ans; // ans 的长度等于 k，直接返回 ans，不再执行后面的步骤。
+                }
+                ans.add(word); // 将 word 追加到结果 ans 的末尾。
+                //> __view.begin("ans").lane("words", ARRAY, words, "k", k, "i", i).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("buckets", ARRAY, buckets).lane("ans", RESULT, ans).scalar("i", i).lane("word", STRING, word).show().step(WRITE, "将 word 追加到结果 ans 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("words", ARRAY, words, "k", k).scalar("k", k).lane("freq", HASH, freq).lane("uniqueWords", ARRAY, uniqueWords).lane("buckets", ARRAY, buckets).lane("ans", RESULT, ans).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

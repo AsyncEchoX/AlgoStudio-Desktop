@@ -1,0 +1,61 @@
+name=目标和 · 较小符号组的零一背包
+topics=动态规划
+scene=让输入里出现两个零，检查它们各自加入后同一目标和的方案数怎样改变。
+format=第一行输入非负整数数组，第二行输入目标和。输出得到该和的表达式数。
+pre=若所有数之和为 10，目标为 4，负号组的和应为 3。选每个下标时只有取和不取两种可能。
+idea=对称地把目标视作非负数。被标为负号的数总和应为 (总和−目标)/2，因此问题转成按下标选出指定和的子集计数。
+proof=若正负两组和分别为 P、N，则 P+N 为总和，P−N 为目标。解出的负组和必须为非负整数，且每个这样的子集唯一对应一组符号。
+vars=diff 是总和减去目标绝对值，capacity 是和较小那组的目标，j 倒序更新 dp 避免重复取同一项。
+invariant=若正负两组和分别为 P、N，则 P+N 为总和，P−N 为目标。
+time=O(n(C+1))。C 为 (总和−目标绝对值)/2。
+space=O(C+1)。滚动保留一种容量维度。
+boundary=最多 15 个 0 至 40 的整数，数组和不超过 96，目标绝对值不超过 10000。允许零与重复数字。
+mistakes=要倒序更新容量，防止重复使用一个下标。遇到零时每个状态会加上自己，恰好表示两种符号。
+pitch=我把正负两组的和联立起来，只统计较小那组能怎么选。每个下标都独立做一次选择，零虽然不改变总和，也有两种符号。
+template=public int findTargetSumWays(int[] nums, int target) {\n    int total = 0;\n    for (int x : nums) {\n        total += x;\n    }\n    int diff = total - Math.abs(target);\n    if (diff < 0 || diff % 2 != 0) {\n        return 0;\n    }\n    int capacity = diff / 2;\n    int[] dp = new int[capacity + 1];\n    dp[0] = 1;\n    for (int x : nums) {\n        for (int j = capacity; j > x - 1; --j) {\n            dp[j] += dp[j - x];\n        }\n    }\n    return dp[capacity];\n}
+lc=494
+slug=target-sum
+difficulty=2
+case=1 1 1 1 1|3 => 5
+case=1|1 => 1
+case=0 0 1|1 => 4
+case=1 2 3|-2 => 1
+case=1 2|8 => 0
+case=[]|0 => 1
+case=1 1|1 => 0
+run=int[] nums = in.ints(); int target = in.num(); in.check(0 <= nums.length && nums.length <= 15, "nums 长度应在 0 到 15 之间。"); for (int item : nums) {     in.check(0 <= item && item <= 40, "nums 每个值应在 0 至 40 之间。"); } in.check(-10000 <= target && target <= 10000, "target 取值为 -10000 至 10000。"); int sumIn = 0; for (int vIn : nums) {     sumIn += vIn; } in.check(sumIn <= 96, "数组元素之和不能超过 96。"); return s.findTargetSumWays(nums, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findTargetSumWays(int[] nums, int target) { // 较小符号组的零一背包。对称地把目标视作非负数。被标为负号的数总和应为 (总和−目标)/2，因此问题转成按下标选出指定和的子集计数。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "较小符号组的零一背包。对称地把目标视作非负数。被标为负号的数总和应为 (总和−目标)/2，因此问题转成按下标选出指定和的子集计数。");
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("nums", ARRAY, nums).scalar("target", target).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).scalar("total", total).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            total += x; // 把本轮的 x 累加到 total，保留之前的贡献。
+            //> __view.begin("total").lane("nums", ARRAY, nums).scalar("target", target).scalar("total", total).scalar("x", x).show().quiz("这一步 total 的值是多少？", total, "把本轮的 x 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 x 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+        }
+        int diff = total - Math.abs(target); // 用 total-target 的绝对值计算新的 diff。
+        //> __view.begin("diff").lane("nums", ARRAY, nums).scalar("target", target).scalar("total", total).scalar("diff", diff).show().quiz("这一步 diff 的值是多少？", diff, "用 total-target 的绝对值计算新的 diff。").step(UPDATE_VARIABLE, "用 total-target 的绝对值计算新的 diff。" + "  " + "diff = " + TraceBuilder.print(diff));
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).scalar("total", total).scalar("diff", diff).show().quiz("当前条件成立吗？（是/否）", diff < 0 || diff % 2 != 0, "若 diff < 0 或 diff 是奇数，则返回 0。").step(COMPARE, "若 diff < 0 或 diff 是奇数，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(diff < 0 || diff % 2 != 0));
+        if (diff < 0 || diff % 2 != 0) { // 若 diff < 0 或 diff 是奇数，则返回 0。
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).scalar("total", total).scalar("diff", diff).show().step(RETURN_FUNCTION, "diff < 0 或 diff 是奇数，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // diff < 0 或 diff 是奇数，直接返回 0，不再执行后面的步骤。
+        }
+        int capacity = diff / 2; // 将 diff 除以 2 的整数商存入 capacity。
+        //> __view.begin("capacity").lane("nums", ARRAY, nums).scalar("target", target).scalar("total", total).scalar("diff", diff).scalar("capacity", capacity).show().quiz("这一步 capacity 的值是多少？", capacity, "将 diff 除以 2 的整数商存入 capacity。").step(UPDATE_VARIABLE, "将 diff 除以 2 的整数商存入 capacity。" + "  " + "capacity = " + TraceBuilder.print(capacity));
+        int[] dp = new int[capacity + 1]; // 为 dp 分配 capacity+1 个位置，初值均为 0。
+        //> __view.begin("dp").lane("nums", ARRAY, nums).scalar("target", target).scalar("total", total).scalar("diff", diff).scalar("capacity", capacity).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "为 dp 分配 capacity+1 个位置，初值均为 0。");
+        dp[0] = 1; // 把状态 dp[0] 的值设为 1，作为后续转移的依据。
+        //> __view.begin("dp").lane("nums", ARRAY, nums).scalar("target", target).scalar("total", total).scalar("diff", diff).scalar("capacity", capacity).lane("dp", DP, dp, "0", 0).show().quiz("这一步 dp[0] 会变成多少？", dp[0], "把状态 dp[0] 的值设为 1，作为后续转移的依据。").step(UPDATE_DP, "把状态 dp[0] 的值设为 1，作为后续转移的依据。" + "  " + "dp[0] = " + TraceBuilder.print(dp[0]));
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).scalar("total", total).scalar("diff", diff).scalar("capacity", capacity).lane("dp", DP, dp).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            for (int j = capacity; j > x - 1; --j) { // j 从 capacity 开始递减，处理所有大于 x-1 的位置。
+            //> __view.begin("").lane("nums", ARRAY, nums, "j", j).scalar("target", target).scalar("total", total).scalar("diff", diff).scalar("capacity", capacity).lane("dp", DP, dp, "j", j).scalar("x", x).scalar("j", j).show().step(READ, "j 从 capacity 开始递减，处理所有大于 x-1 的位置。" + "  " + "j = " + TraceBuilder.print(j));
+                dp[j] += dp[j - x]; // 把来自 dp[j-x] 的贡献累加到状态 dp[j]。
+                //> __view.begin("dp").lane("nums", ARRAY, nums, "j", j).scalar("target", target).scalar("total", total).scalar("diff", diff).scalar("capacity", capacity).lane("dp", DP, dp, "j", j, "j - x", j - x).scalar("x", x).scalar("j", j).show().quiz("这一步 dp[j] 会变成多少？", dp[j], "把来自 dp[j-x] 的贡献累加到状态 dp[j]。").step(UPDATE_DP, "把来自 dp[j-x] 的贡献累加到状态 dp[j]。" + "  " + "dp[j] = " + TraceBuilder.print(dp[j]));
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("target", target).scalar("total", total).scalar("diff", diff).scalar("capacity", capacity).lane("dp", DP, dp, "capacity", capacity).show().step(RETURN_FUNCTION, "从状态表中读取 dp[capacity]，这就是要求的子问题答案。" + "  " + "返回值 = " + TraceBuilder.print(dp[capacity]));
+        return dp[capacity]; // 从状态表中读取 dp[capacity]，这就是要求的子问题答案。
+    }

@@ -1,0 +1,70 @@
+name=N叉树的层序遍历 · 队列按层取出
+topics=二叉树
+scene=让同一层的父节点分别有零个和多个孩子，核对下一行的数量和排列次序。
+format=输入一行多叉树层序文本，使用 null 分隔孩子组。输出每层节点值组成的二维列表。
+pre=一层开始时队列中正好存着本层节点。一个节点有几个孩子就按顺序加入几个，新孩子留到下一轮访问。
+idea=将根加入队列，每轮固定当前队列长度，把这一层的节点取出并按给定顺序把每个节点的孩子追加到队尾。
+proof=前一层按照从左到右的顺序出队时，各孩子组追加的先后顺序正好等于下一层的遍历顺序。
+vars=count 固定本层节点数，node 逐个出队并把值放入 row，child 入队后等待下一层处理。
+invariant=前一层按照从左到右的顺序出队时，各孩子组追加的先后顺序正好等于下一层的遍历顺序。
+time=O(n)。每个节点恰好入队出队一次。
+space=O(w)。队列大小与最大层宽同阶。
+boundary=层序文本至多 48 项。根节点后按父节点的层序依次列出各组孩子，每组以 null 开头。连续两个 null 表示前一组没有孩子，末尾的空组可省略，空树写 []。
+mistakes=必须在处理当前层之前保存宽度。孩子列表可以为空，也可能有两个以上元素。
+pitch=我在每轮开始时固定当前层的节点数，再依次把所有孩子按原顺序入队。这样就算每个节点分支数不同，也不会混淆层次。
+template=static class Node {\n    int val;\n    List<Node> children = new ArrayList<>();\n    Node(int val) { this.val = val; }\n}\npublic List<List<Integer>> levelOrder(Node root) {\n    List<List<Integer>> answer = new ArrayList<>();\n    Deque<Node> queue = new ArrayDeque<>();\n    if (root != null) {\n        queue.add(root);\n    }\n    while (queue.size() > 0) {\n        int count = queue.size();\n        List<Integer> row = new ArrayList<>();\n        for (int i = 0; i < count; ++i) {\n            Node node = queue.getFirst();\n            queue.removeFirst();\n            row.add(node.val);\n            for (Node child : node.children) {\n                queue.add(child);\n            }\n        }\n        answer.add(row);\n    }\n    return answer;\n}
+lc=429
+slug=n-ary-tree-level-order-traversal
+difficulty=2
+case=1 null 3 2 4 null 5 6 => [[1], [3, 2, 4], [5, 6]]
+case=[] => []
+case=7 => [[7]]
+case=1 null 2 3 null null 4 => [[1], [2, 3], [4]]
+case=5 null 5 5 null 5 null 5 => [[5], [5, 5], [5, 5]]
+case=0 null -1 null 2 null 3 => [[0], [-1], [2], [3]]
+run=String[] tokens=in.words(); in.check(tokens.length<=48,"层序输入至多 48 项。"); List<Solution.Node> originals=new ArrayList<>(); Solution.Node root=tokens.length==0 ? null : new Solution.Node(Integer.parseInt(tokens[0])); if (root!=null) originals.add(root); int p=1; for (int parent=0;p<tokens.length;parent++) {     in.check(parent<originals.size() && tokens[p++].equals("null"),"每组孩子前应有 null 和对应的父节点。");     while(p<tokens.length && !tokens[p].equals("null")) {         var next=new Solution.Node(Integer.parseInt(tokens[p++]));         originals.get(parent).children.add(next);         originals.add(next);     } } return s.levelOrder(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class Node { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        List<Node> children = new ArrayList<>(); // 有序保存孩子或邻接节点，不复制节点对象。
+        Node(int val) { this.val = val; } // 新建节点还没有连接。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<List<Integer>> levelOrder(Node root) { // 队列按层取出。将根加入队列，每轮固定当前队列长度，把这一层的节点取出并按给定顺序把每个节点的孩子追加到队尾。
+        //< __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(START, "队列按层取出。将根加入队列，每轮固定当前队列长度，把这一层的节点取出并按给定顺序把每个节点的孩子追加到队尾。");
+        List<List<Integer>> answer = new ArrayList<>(); // 准备空的 answer，依次收集符合要求的结果。
+        //> __view.begin("answer").node("root", root).lane("answer", RESULT, answer).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(UPDATE_VARIABLE, "准备空的 answer，依次收集符合要求的结果。");
+        Deque<Node> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").node("root", root).lane("answer", RESULT, answer).lane("queue", QUEUE, queue).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        //< __view.begin("").node("root", root).lane("answer", RESULT, answer).lane("queue", QUEUE, queue).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().quiz("当前条件成立吗？（是/否）", root != null, "若 root 非空，则把 root 加入 queue。").step(COMPARE, "若 root 非空，则把 root 加入 queue。" + "  " + "条件 = " + TraceBuilder.print(root != null));
+        if (root != null) { // 若 root 非空，则把 root 加入 queue。
+            queue.add(root); // 把 root 放到 queue 队尾，等待后续处理。
+            //> __view.begin("queue").node("root", root).lane("answer", RESULT, answer).lane("queue", QUEUE, queue).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "把 root 放到 queue 队尾，等待后续处理。");
+        }
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).lane("answer", RESULT, answer).lane("queue", QUEUE, queue).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+            int count = queue.size(); // 用 count 记录 queue 的长度，后面可直接判断是否越界。
+            //> __view.begin("count").node("root", root).lane("answer", RESULT, answer).lane("queue", QUEUE, queue).scalar("count", count).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().quiz("这一步 count 的值是多少？", count, "用 count 记录 queue 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 count 记录 queue 的长度，后面可直接判断是否越界。" + "  " + "count = " + TraceBuilder.print(count));
+            List<Integer> row = new ArrayList<>(); // 建立空的 row，按加入顺序保存元素。
+            //> __view.begin("row").node("root", root).lane("answer", RESULT, answer).lane("queue", QUEUE, queue).scalar("count", count).lane("row", ARRAY, row).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(UPDATE_VARIABLE, "建立空的 row，按加入顺序保存元素。");
+            for (int i = 0; i < count; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, count)。
+            //> __view.begin("").node("root", root).lane("answer", RESULT, answer).lane("queue", QUEUE, queue).scalar("count", count).lane("row", ARRAY, row).scalar("i", i).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, count)。" + "  " + "i = " + TraceBuilder.print(i));
+                Node node = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 node。
+                //> __view.begin("node").node("root", root).lane("answer", RESULT, answer).lane("queue", QUEUE, queue).scalar("count", count).lane("row", ARRAY, row).scalar("i", i).node("node", node).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(VISIT_NODE, "读取 queue[0]，把这个位置的值保存到 node。");
+                queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+                //> __view.begin("queue").node("root", root).lane("answer", RESULT, answer).lane("queue", QUEUE, queue).scalar("count", count).lane("row", ARRAY, row).scalar("i", i).node("node", node).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+                row.add(node.val); // 将 node 的值加入当前行 row。
+                //> __view.begin("row").node("root", root).lane("answer", RESULT, answer).lane("queue", QUEUE, queue).scalar("count", count).lane("row", ARRAY, row).scalar("i", i).node("node", node).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "将 node 的值加入当前行 row。");
+                for (Node child : node.children) { // 按原顺序遍历 node 的孩子，当前孩子记为 child。
+                //> __view.begin("").node("root", root).lane("answer", RESULT, answer).lane("queue", QUEUE, queue).scalar("count", count).lane("row", ARRAY, row).scalar("i", i).node("node", node).node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(READ, "按原顺序遍历 node 的孩子，当前孩子记为 child。");
+                    queue.add(child); // 把 child 放到 queue 队尾，等待后续处理。
+                    //> __view.begin("queue").node("root", root).lane("answer", RESULT, answer).lane("queue", QUEUE, queue).scalar("count", count).lane("row", ARRAY, row).scalar("i", i).node("node", node).node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "把 child 放到 queue 队尾，等待后续处理。");
+                }
+            }
+            answer.add(row); // 把 row 追加到 answer 的末尾。
+            //> __view.begin("answer").node("root", root).lane("answer", RESULT, answer).lane("queue", QUEUE, queue).scalar("count", count).lane("row", ARRAY, row).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "把 row 追加到 answer 的末尾。");
+        }
+        //< __view.begin("").node("root", root).lane("answer", RESULT, answer).lane("queue", QUEUE, queue).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(RETURN_FUNCTION, "返回已经收集好的 answer。");
+        return answer; // 返回已经收集好的 answer。
+    }

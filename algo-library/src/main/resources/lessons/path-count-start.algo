@@ -1,0 +1,73 @@
+name=路径总和 III · 枚举起点向下搜索
+topics=二叉树
+scene=选择一条从树的中间开始、在内部节点结束的路径，找出它是在哪轮被计入的。
+format=第一行紧凑层序，null 表示空孩子，最多 63 个位置。第二行输入目标和。输出沿父到子方向、可从任意节点起止且和为目标的非空路径条数。
+pre=路径可以从任意节点开始，但只能向下。先固定一个起点，沿每条分支减去当前值，再更换起点。
+idea=每个节点都独立做一次出发点，向下枚举所有终点。把命中当前起点的路径数与左右子树的答案相加。
+proof=每条合法路径只有一个起点。同一起点的每个后代也只有一条向下路线，因此不会重复计数。
+vars=node 代表当前向下路径的节点，remain 是离目标还差的值，hits 统计沿当前分支命中的条数。
+invariant=每条合法路径只有一个起点。
+time=O(n²)。退化成链时从每个起点走到末尾。
+space=O(h)。递归深度受树高限制。
+boundary=首行按紧凑层序输入至多 63 个位置，为每个非空节点依次指定左右孩子，缺位写 null，末尾的空位可省略。第二行输入目标和。节点值与目标均为 32 位整数。空树 [] 或 null 返回 0。
+mistakes=部分和等于目标后仍要继续向下寻找，后续节点可能合计为零。
+pitch=合法路径可以从任一节点出发。我固定起点后向下检查所有终点，命中也继续搜索，因为零或负数可能让更长的路径再次达到目标。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int pathSum(TreeNode root, int target) {\n    int result = pathSumRec(root, target);\n    return result;\n}\n\nprivate int pathSumRec(TreeNode root, int target) {\n    if (root == null) {\n        return 0;\n    }\n    int result = count(root, (long) target);\n    result += pathSumRec(root.left, target);\n    result += pathSumRec(root.right, target);\n    return result;\n}\n\nprivate int count(TreeNode node, long remain) {\n    if (node == null) {\n        return 0;\n    }\n    remain -= node.val;\n    int hits = remain == 0 ? 1 : 0;\n    hits += count(node.left, remain);\n    hits += count(node.right, remain);\n    return hits;\n}
+lc=437
+slug=path-sum-iii
+difficulty=2
+case=10 5 -3 3 2 null 11 3 -2 null 1|8 => 3
+case=0 0 0|0 => 5
+case=[]|0 => 0
+case=1 -1 -1|0 => 2
+case=2147483647 1|-2147483648 => 0
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); int target = in.num(); return s.pathSum(root, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int pathSum(TreeNode root, int target) { // 枚举起点向下搜索。每个节点都独立做一次出发点，向下枚举所有终点。把命中当前起点的路径数与左右子树的答案相加。
+        //< __view.begin("").node("root", root).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "枚举起点向下搜索。每个节点都独立做一次出发点，向下枚举所有终点。把命中当前起点的路径数与左右子树的答案相加。");
+        int result = pathSumRec(root, target); // 调用 pathSumRec，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").node("root", root).scalar("target", target).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 pathSumRec，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").node("root", root).scalar("target", target).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }
+
+    private int pathSumRec(TreeNode root, int target) { // 调用 pathSumRec，这一层使用独立的参数 root, target。
+        //< t.enter("pathSumRec", String.valueOf(root) + ", " + String.valueOf(target)); __view.begin("").node("root", root).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 pathSumRec 对应的子问题。"); __view.begin("").node("root", root).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root == null, "若 root 为空，则返回 0。").step(COMPARE, "若 root 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(root == null));
+        if (root == null) { // 若 root 为空，则返回 0。
+            //< __view.begin("").node("root", root).scalar("target", target).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(0).step(RETURN_FUNCTION, "root 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // root 为空，直接返回 0，不再执行后面的步骤。
+        }
+        int result = count(root, (long) target); // 调用 count，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").node("root", root).scalar("target", target).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 count，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        result += pathSumRec(root.left, target); // 统计起点在左子树内且和为 target 的路径数，计入 result。
+        //> __view.begin("result").node("root", root).scalar("target", target).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "统计起点在左子树内且和为 target 的路径数，计入 result。" + "  " + "result = " + TraceBuilder.print(result));
+        result += pathSumRec(root.right, target); // 统计起点在右子树内且和为 target 的路径数，计入 result。
+        //> __view.begin("result").node("root", root).scalar("target", target).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "统计起点在右子树内且和为 target 的路径数，计入 result。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").node("root", root).scalar("target", target).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(result).step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }
+
+    private int count(TreeNode node, long remain) { // 调用 count，这一层使用独立的参数 node, remain。
+        //< t.enter("count", String.valueOf(node) + ", " + String.valueOf(remain)); __view.begin("").node("node", node).scalar("remain", remain).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 count 对应的子问题。"); __view.begin("").node("node", node).scalar("remain", remain).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则返回 0。").step(COMPARE, "若 node 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则返回 0。
+            //< __view.begin("").node("node", node).scalar("remain", remain).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(0).step(RETURN_FUNCTION, "node 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // node 为空，直接返回 0，不再执行后面的步骤。
+        }
+        remain -= node.val; // 从剩余目标 remain 中扣除 node 的值。
+        //> __view.begin("remain").node("node", node).scalar("remain", remain).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 remain 的值是多少？", remain, "从剩余目标 remain 中扣除 node 的值。").step(UPDATE_VARIABLE, "从剩余目标 remain 中扣除 node 的值。" + "  " + "remain = " + TraceBuilder.print(remain));
+        int hits = remain == 0 ? 1 : 0; // 以当前节点为终点的这一条是否命中。
+        //> __view.begin("hits").node("node", node).scalar("remain", remain).scalar("hits", hits).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 hits 的值是多少？", hits, "以当前节点为终点的这一条是否命中。").step(UPDATE_VARIABLE, "以当前节点为终点的这一条是否命中。" + "  " + "hits = " + TraceBuilder.print(hits));
+        hits += count(node.left, remain); // 用剩余目标 remain 在左子树中继续查找，把匹配路径数加到 hits。
+        //> __view.begin("hits").node("node", node).scalar("remain", remain).scalar("hits", hits).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "用剩余目标 remain 在左子树中继续查找，把匹配路径数加到 hits。" + "  " + "hits = " + TraceBuilder.print(hits));
+        hits += count(node.right, remain); // 用剩余目标 remain 在右子树中继续查找，把匹配路径数加到 hits。
+        //> __view.begin("hits").node("node", node).scalar("remain", remain).scalar("hits", hits).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "用剩余目标 remain 在右子树中继续查找，把匹配路径数加到 hits。" + "  " + "hits = " + TraceBuilder.print(hits));
+        //< __view.begin("").node("node", node).scalar("remain", remain).scalar("hits", hits).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(hits).step(RETURN_FUNCTION, "本次调用的结果是 hits，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(hits));
+        return hits; // 本次调用的结果是 hits，将它交给调用方。
+    }

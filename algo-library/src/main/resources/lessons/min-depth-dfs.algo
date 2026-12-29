@@ -1,0 +1,58 @@
+name=二叉树的最小深度 · 递归排除空分支
+topics=二叉树
+scene=让根只有一个孩子，比较把空侧当成零与只沿非空分支计算得到的结果。
+format=输入二叉树的层序序列，缺失节点用 null，空树写 []。输出最小深度。
+pre=若根只有一个孩子，空的那一侧无法通往叶子。递归比较深度前，先确认两侧是否都能走。
+idea=递归求左右子树到各自最近叶子的深度。有一侧为空时只能选另一侧，否则选择两边较小者再加上根节点。
+proof=从一个非叶子节点走到叶子必须经过真实孩子。空分支不能构成候选路径，两个孩子都存在时才可比较最小值。
+vars=root 表示当前子树，left 和 right 保存两侧深度，result 只从实际能到达叶子的路径中选择。
+invariant=从一个非叶子节点走到叶子必须经过真实孩子。
+time=O(n)。各节点递归一次。
+space=O(h)。调用栈深度为树高。
+boundary=最多 63 个层序位置。空树深度为 0，单个根为 1。路径长度按节点数计。
+mistakes=不能无条件使用左右深度最小值加一，否则一条只有右孩子的长链会被误判为深度 1。
+pitch=最小深度要求路径真正结束在叶子。缺一侧时只能沿另一侧往下走，只有两边都存在时才可以直接比较深度。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int minDepth(TreeNode root) {\n    int result = minDepthRec(root);\n    return result;\n}\n\nprivate int minDepthRec(TreeNode root) {\n    if (root == null) {\n        return 0;\n    }\n    int left = minDepthRec(root.left);\n    int right = minDepthRec(root.right);\n    if (left == 0 || right == 0) {\n        return left + right + 1;\n    }\n    return Math.min(left, right) + 1;\n}
+lc=111
+slug=minimum-depth-of-binary-tree
+difficulty=1
+case=3 9 20 null null 15 7 => 2
+case=2 null 3 null 4 null 5 null 6 => 5
+case=[] => 0
+case=1 => 1
+case=1 2 => 2
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); return s.minDepth(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int minDepth(TreeNode root) { // 递归排除空分支。递归求左右子树到各自最近叶子的深度。有一侧为空时只能选另一侧，否则选择两边较小者再加上根节点。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "递归排除空分支。递归求左右子树到各自最近叶子的深度。有一侧为空时只能选另一侧，否则选择两边较小者再加上根节点。");
+        int result = minDepthRec(root); // 调用 minDepthRec，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").node("root", root).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 minDepthRec，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").node("root", root).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }
+
+    private int minDepthRec(TreeNode root) { // 调用 minDepthRec，这一层使用独立的参数 root。
+        //< t.enter("minDepthRec", String.valueOf(root)); __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 minDepthRec 对应的子问题。"); __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", root == null, "若 root 为空，则返回 0。").step(COMPARE, "若 root 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(root == null));
+        if (root == null) { // 若 root 为空，则返回 0。
+            //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(0).step(RETURN_FUNCTION, "root 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // root 为空，直接返回 0，不再执行后面的步骤。
+        }
+        int left = minDepthRec(root.left); // 先求出左子树的结果，存入 left，等另一侧返回后再合并。
+        //> __view.begin("left").node("root", root).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出左子树的结果，存入 left，等另一侧返回后再合并。" + "  " + "left = " + TraceBuilder.print(left));
+        int right = minDepthRec(root.right); // 先求出右子树的结果，存入 right，等另一侧返回后再合并。
+        //> __view.begin("right").node("root", root).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出右子树的结果，存入 right，等另一侧返回后再合并。" + "  " + "right = " + TraceBuilder.print(right));
+        //< __view.begin("").node("root", root).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", left == 0 || right == 0, "若 left 等于 0 或 right 等于 0，则返回 left+right+1。").step(COMPARE, "若 left 等于 0 或 right 等于 0，则返回 left+right+1。" + "  " + "条件 = " + TraceBuilder.print(left == 0 || right == 0));
+        if (left == 0 || right == 0) { // 若 left 等于 0 或 right 等于 0，则返回 left+right+1。
+            //< __view.begin("").node("root", root).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(left + right + 1).step(RETURN_FUNCTION, "将左右两侧的结果相加，再计入当前位置，返回合并后的值。" + "  " + "返回值 = " + TraceBuilder.print(left + right + 1));
+            return left + right + 1; // 将左右两侧的结果相加，再计入当前位置，返回合并后的值。
+        }
+        //< __view.begin("").node("root", root).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(Math.min(left, right) + 1).step(RETURN_FUNCTION, "计算较小值(left, right)+1，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print(Math.min(left, right) + 1));
+        return Math.min(left, right) + 1; // 计算较小值(left, right)+1，将合并后的值返回给调用方。
+    }

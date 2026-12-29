@@ -1,0 +1,91 @@
+name=插入区间 · 二分定位受影响的区间
+topics=数组与双指针,基础算法
+scene=插入一段横跨多个旧区间的新区间，找出两次二分各自落在原列表的哪个位置。
+format=首行每个闭区间写成两个整数，区间之间用分号，空列表写 []。第二行输入新区间的两个端点。
+pre=原区间互不相交且已排序，左右端点各自递增。分别查出第一个可能相交的位置和第一个完全在右侧的位置。
+idea=先在右端点中寻找第一个不小于新起点的位置，再在左端点中寻找第一个严格大于新终点的位置。两位置之间的所有旧段合并为一段。
+proof=有序互斥保证两列端点都严格递增。左侧被排除的段终点在新区间之前，右侧被排除的段起点在新区间之后，所以只需读取中间首尾两段。
+vars=extra 是待插入的新区间，left 与 right 确定受影响的位置，start 和 end 合并后与两端原区间一起写入 result。
+invariant=有序互斥保证两列端点都严格递增。
+time=O(log n+k)。k 为输出段数，空输入直接处理。
+space=O(1)。不计输出只用两个二分边界。
+boundary=至多 40 个按起点升序且彼此不相交的闭区间。每段有两个 32 位整数端点，允许长度为零的单点区间。
+mistakes=当两个位置重合时新区间与旧段完全分离，不能再读中段的首尾值。
+pitch=已有区间有序且互不相交，因此左右端点都单调。分别二分第一个可能碰到的旧区间和第一个完全在右侧的旧区间，中间范围一起合并。
+template=public List<int[]> insert(int[][] intervals, int[] extra) {\n    int left = 0;\n    int high = intervals.length;\n    while (left < high) {\n        int mid = (left + high) / 2;\n        if (intervals[mid][1] < extra[0]) {\n            left = mid + 1;\n        } else {\n            high = mid;\n        }\n    }\n    int right = left;\n    high = intervals.length;\n    while (right < high) {\n        int mid = (right + high) / 2;\n        if (intervals[mid][0] <= extra[1]) {\n            right = mid + 1;\n        } else {\n            high = mid;\n        }\n    }\n    List<int[]> result = new ArrayList<>();\n    for (int i = 0; i < left; ++i) {\n        result.add(intervals[i]);\n    }\n    int start = extra[0];\n    int end = extra[1];\n    if (left < right) {\n        start = Math.min(start, intervals[left][0]);\n        end = Math.max(end, intervals[right - 1][1]);\n    }\n    result.add(new int[]{start, end});\n    for (int i = right; i < intervals.length; ++i) {\n        result.add(intervals[i]);\n    }\n    return result;\n}
+lc=57
+slug=insert-interval
+difficulty=3
+case=1 3;6 9|2 5 => [[1, 5], [6, 9]]
+case=1 2;3 5;6 7;8 10;12 16|4 8 => [[1, 2], [3, 10], [12, 16]]
+case=[]|3 3 => [[3, 3]]
+case=3 7|2 8 => [[2, 8]]
+case=3 7|1 2 => [[1, 2], [3, 7]]
+case=3 7|9 10 => [[3, 7], [9, 10]]
+run=int[][] intervals = in.grid(); int[] extra = in.ints(); in.check(intervals.length <= 40 && extra.length == 2 && extra[0] <= extra[1], "最多 40 段。新区间需要两个有序端点。"); for (int z = 0; z < intervals.length; ++z) {     in.check(intervals[z].length == 2 && intervals[z][0] <= intervals[z][1], "每一行应是一个合法闭区间。");     in.check(z == 0 || intervals[z - 1][1] < intervals[z][0], "原区间必须有序且互不相交。"); } return s.insert(intervals, extra).toArray(int[][]::new);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<int[]> insert(int[][] intervals, int[] extra) { // 二分定位受影响的区间。先在右端点中寻找第一个不小于新起点的位置，再在左端点中寻找第一个严格大于新终点的位置。两位置之间的所有旧段合并为一段。
+        //< __view.begin("").grid("intervals", intervals).lane("extra", ARRAY, extra).show().quiz("开始时 intervals 有多少行？", intervals.length, "先从输入确认 intervals 的范围，首个下标为 0。").step(START, "二分定位受影响的区间。先在右端点中寻找第一个不小于新起点的位置，再在左端点中寻找第一个严格大于新终点的位置。两位置之间的所有旧段合并为一段。");
+        int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+        //> __view.begin("left").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+        int high = intervals.length; // 用 high 记录 intervals 的长度，后面可直接判断是否越界。
+        //> __view.begin("high").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left).scalar("left", left).scalar("high", high).show().quiz("这一步 high 的值是多少？", high, "用 high 记录 intervals 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 high 记录 intervals 的长度，后面可直接判断是否越界。" + "  " + "high = " + TraceBuilder.print(high));
+        while (left < high) { // 只要 left < high，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left).scalar("left", left).scalar("high", high).show().step(ENTER_LOOP, "只要 left < high，就继续循环。每轮开始前重新判断。");
+            int mid = (left + high) / 2; // 将 left+high 整除 2 得到中点 mid。
+            //> __view.begin("mid").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "mid", mid).scalar("left", left).scalar("high", high).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 left+high 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 left+high 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+            //< __view.begin("").grid("intervals", intervals, mid, 1).lane("extra", ARRAY, extra, "0", 0, "left", left, "mid", mid).scalar("left", left).scalar("high", high).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", intervals[mid][1] < extra[0], "若 intervals[mid][1] < extra[0]，则排除中点及其左侧。").step(COMPARE, "若 intervals[mid][1] < extra[0]，则排除中点及其左侧。" + "  " + "条件 = " + TraceBuilder.print(intervals[mid][1] < extra[0]));
+            if (intervals[mid][1] < extra[0]) { // 若 intervals[mid][1] < extra[0]，则排除中点及其左侧。
+                left = mid + 1; // 中点不再是候选，从 mid 的下一位继续向右查找。
+                //> __view.begin("left").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "mid", mid).scalar("left", left).scalar("high", high).scalar("mid", mid).show().step(MOVE_POINTER, "中点不再是候选，从 mid 的下一位继续向右查找。" + "  " + "left = " + TraceBuilder.print(left));
+            } else { // 条件不成立，处理另一种情况。
+                high = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                //> __view.begin("high").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "mid", mid).scalar("left", left).scalar("high", high).scalar("mid", mid).show().quiz("这一步 high 的值是多少？", high, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。").step(UPDATE_VARIABLE, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "high = " + TraceBuilder.print(high));
+            }
+        }
+        int right = left; // 将 left 存入 right。
+        //> __view.begin("right").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "right", right).scalar("left", left).scalar("high", high).scalar("right", right).show().step(MOVE_POINTER, "将 left 存入 right。" + "  " + "right = " + TraceBuilder.print(right));
+        high = intervals.length; // 用 high 记录 intervals 的长度，后面可直接判断是否越界。
+        //> __view.begin("high").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "right", right).scalar("left", left).scalar("high", high).scalar("right", right).show().quiz("这一步 high 的值是多少？", high, "用 high 记录 intervals 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 high 记录 intervals 的长度，后面可直接判断是否越界。" + "  " + "high = " + TraceBuilder.print(high));
+        while (right < high) { // 只要 right < high，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "right", right).scalar("left", left).scalar("high", high).scalar("right", right).show().step(ENTER_LOOP, "只要 right < high，就继续循环。每轮开始前重新判断。");
+            int mid = (right + high) / 2; // 将 right+high 整除 2 得到中点 mid。
+            //> __view.begin("mid").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("high", high).scalar("right", right).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 right+high 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 right+high 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+            //< __view.begin("").grid("intervals", intervals, mid, 0).lane("extra", ARRAY, extra, "1", 1, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("high", high).scalar("right", right).scalar("mid", mid).show().quiz("当前条件成立吗？（是/否）", intervals[mid][0] <= extra[1], "若 intervals[mid][0] ≤ extra[1]，则令 right = mid+1。").step(COMPARE, "若 intervals[mid][0] ≤ extra[1]，则令 right = mid+1。" + "  " + "条件 = " + TraceBuilder.print(intervals[mid][0] <= extra[1]));
+            if (intervals[mid][0] <= extra[1]) { // 若 intervals[mid][0] ≤ extra[1]，则令 right = mid+1。
+                right = mid + 1; // 用 mid+1 计算新的 right。
+                //> __view.begin("right").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("high", high).scalar("right", right).scalar("mid", mid).show().step(MOVE_POINTER, "用 mid+1 计算新的 right。" + "  " + "right = " + TraceBuilder.print(right));
+            } else { // 条件不成立，处理另一种情况。
+                high = mid; // 将右界缩到中点 mid，下一轮只在缩小后的范围中查找。
+                //> __view.begin("high").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "right", right, "mid", mid).scalar("left", left).scalar("high", high).scalar("right", right).scalar("mid", mid).show().quiz("这一步 high 的值是多少？", high, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。").step(UPDATE_VARIABLE, "将右界缩到中点 mid，下一轮只在缩小后的范围中查找。" + "  " + "high = " + TraceBuilder.print(high));
+            }
+        }
+        List<int[]> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "right", right).scalar("left", left).scalar("high", high).scalar("right", right).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (int i = 0; i < left; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, left)。
+        //> __view.begin("").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "right", right, "i", i).scalar("left", left).scalar("high", high).scalar("right", right).lane("result", RESULT, result).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, left)。" + "  " + "i = " + TraceBuilder.print(i));
+            result.add(intervals[i]); // 将 intervals[i] 追加到结果 result 的末尾。
+            //> __view.begin("result").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "right", right, "i", i).scalar("left", left).scalar("high", high).scalar("right", right).lane("result", RESULT, result).scalar("i", i).show().step(WRITE, "将 intervals[i] 追加到结果 result 的末尾。");
+        }
+        int start = extra[0]; // 读取 extra[0]，把这个位置的值保存到 start。
+        //> __view.begin("start").grid("intervals", intervals).lane("extra", ARRAY, extra, "0", 0, "left", left, "right", right, "start", start).scalar("left", left).scalar("high", high).scalar("right", right).lane("result", RESULT, result).scalar("start", start).show().step(MOVE_POINTER, "读取 extra[0]，把这个位置的值保存到 start。" + "  " + "start = " + TraceBuilder.print(start));
+        int end = extra[1]; // 读取 extra[1]，把这个位置的值保存到 end。
+        //> __view.begin("end").grid("intervals", intervals).lane("extra", ARRAY, extra, "1", 1, "left", left, "right", right, "start", start).scalar("left", left).scalar("high", high).scalar("right", right).lane("result", RESULT, result).scalar("start", start).scalar("end", end).show().step(MOVE_POINTER, "读取 extra[1]，把这个位置的值保存到 end。" + "  " + "end = " + TraceBuilder.print(end));
+        //< __view.begin("").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "right", right, "start", start, "end", end).scalar("left", left).scalar("high", high).scalar("right", right).lane("result", RESULT, result).scalar("start", start).scalar("end", end).show().quiz("当前条件成立吗？（是/否）", left < right, "判断 left < right 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 left < right 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(left < right));
+        if (left < right) { // 判断 left < right 是否成立，决定是否进入这个分支。
+            start = Math.min(start, intervals[left][0]); // 将 start 与 intervals[left][0] 比较，让 start 保留较小值。
+            //> __view.begin("start").grid("intervals", intervals, left, 0).lane("extra", ARRAY, extra, "left", left, "right", right, "start", start, "end", end).scalar("left", left).scalar("high", high).scalar("right", right).lane("result", RESULT, result).scalar("start", start).scalar("end", end).show().step(MOVE_POINTER, "将 start 与 intervals[left][0] 比较，让 start 保留较小值。" + "  " + "start = " + TraceBuilder.print(start));
+            end = Math.max(end, intervals[right - 1][1]); // 将 end 与 intervals[right-1][1] 比较，让 end 保留较大值。
+            //> __view.begin("end").grid("intervals", intervals, right - 1, 1).lane("extra", ARRAY, extra, "left", left, "right", right, "start", start, "end", end).scalar("left", left).scalar("high", high).scalar("right", right).lane("result", RESULT, result).scalar("start", start).scalar("end", end).show().step(MOVE_POINTER, "将 end 与 intervals[right-1][1] 比较，让 end 保留较大值。" + "  " + "end = " + TraceBuilder.print(end));
+        }
+        result.add(new int[]{start, end}); // 将 [start, end] 追加到结果 result 的末尾。
+        //> __view.begin("result").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "right", right, "start", start, "end", end).scalar("left", left).scalar("high", high).scalar("right", right).lane("result", RESULT, result).scalar("start", start).scalar("end", end).show().step(WRITE, "将 [start, end] 追加到结果 result 的末尾。");
+        for (int i = right; i < intervals.length; ++i) { // i 从 right 开始逐一递增，取值范围是 [right, intervals 的长度)。
+        //> __view.begin("").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "right", right, "start", start, "end", end).scalar("left", left).scalar("high", high).scalar("right", right).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("i", i).show().step(READ, "i 从 right 开始逐一递增，取值范围是 [right, intervals 的长度)。" + "  " + "i = " + TraceBuilder.print(i));
+            result.add(intervals[i]); // 将 intervals[i] 追加到结果 result 的末尾。
+            //> __view.begin("result").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "right", right, "start", start, "end", end).scalar("left", left).scalar("high", high).scalar("right", right).lane("result", RESULT, result).scalar("start", start).scalar("end", end).scalar("i", i).show().step(WRITE, "将 intervals[i] 追加到结果 result 的末尾。");
+        }
+        //< __view.begin("").grid("intervals", intervals).lane("extra", ARRAY, extra, "left", left, "right", right, "start", start, "end", end).scalar("left", left).scalar("high", high).scalar("right", right).lane("result", RESULT, result).scalar("start", start).scalar("end", end).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

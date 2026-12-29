@@ -1,0 +1,53 @@
+name=俄罗斯套娃信封问题 · 双维比较动态规划
+topics=贪心,基础算法
+scene=固定一个外层信封，逐项排除宽度或高度恰好相等的前驱，核对最佳嵌套长度。
+format=每个信封输入一对正整数，信封之间以分号隔开。输出最大嵌套层数。
+pre=把一个信封放进另一个信封前，宽和高都必须严格变大。对每个最外层候选，查看之前能放进去的最长链。
+idea=按宽度升序排序，用 dp[i] 记录以第 i 个信封为最外层的最大嵌套数。枚举之前宽和高都严格较小的候选内层。
+proof=可作为内层的信封宽度必然更小，已经在前面算出答案。按紧邻内层是哪一个分类，就能得到当前信封的所有最优选择。
+vars=i 固定最外层信封，j 检查之前宽高都更小的候选，dp 记录嵌套层数，best 保存全局最大值。
+invariant=可作为内层的信封宽度必然更小，已经在前面算出答案。
+time=O(n²)。排序后枚举每个信封的所有前驱。
+space=O(n)。每个信封保存最长内层链。
+boundary=最多 40 个信封，每个尺寸为 1 至 1000000。宽度或高度相等都不能互相包含，允许没有信封。
+mistakes=虽然已经按宽排序，仍要比较宽度是否严格更小，不能把等宽信封纳入转移。
+pitch=我枚举最后套上的信封。只有两个维度都严格更小的状态才能接过来，在它们的最优长度上加一就得到当前答案。
+template=public int maxEnvelopes(int[][] envelopes) {\n    Arrays.sort(envelopes, (x, y) -> Integer.compare(x[0], y[0]));\n    int[] dp = new int[envelopes.length];\n    int best = 0;\n    for (int i = 0; i < envelopes.length; ++i) {\n        dp[i] = 1;\n        for (int j = 0; j < i; ++j) {\n            if (envelopes[j][0] < envelopes[i][0] && envelopes[j][1] < envelopes[i][1]) {\n                dp[i] = Math.max(dp[i], dp[j] + 1);\n            }\n        }\n        best = Math.max(best, dp[i]);\n    }\n    return best;\n}
+lc=354
+slug=russian-doll-envelopes
+difficulty=3
+case=5 4;6 4;6 7;2 3 => 3
+case=1 1;1 1;1 1 => 1
+case=2 3;2 4;2 5 => 1
+case=1 3;2 2;3 4 => 2
+case=[] => 0
+case=3 2;4 5;5 6;6 7 => 4
+run=int[][] envelopes = in.grid(); in.check(envelopes.length <= 40, "最多 40 个信封。"); for (int[] entryIn : envelopes) {     in.check(entryIn.length == 2 && (1 <= entryIn[0] && entryIn[0] <= 1000000) && (1 <= entryIn[1] && entryIn[1] <= 1000000), "每个信封需要正整数宽度和高度，各不超过一百万。"); } return s.maxEnvelopes(envelopes);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxEnvelopes(int[][] envelopes) { // 双维比较动态规划。按宽度升序排序，用 dp[i] 记录以第 i 个信封为最外层的最大嵌套数。枚举之前宽和高都严格较小的候选内层。
+        //< __view.begin("").grid("envelopes", envelopes).show().quiz("开始时 envelopes 有多少行？", envelopes.length, "先从输入确认 envelopes 的范围，首个下标为 0。").step(START, "双维比较动态规划。按宽度升序排序，用 dp[i] 记录以第 i 个信封为最外层的最大嵌套数。枚举之前宽和高都严格较小的候选内层。");
+        Arrays.sort(envelopes, (x, y) -> Integer.compare(x[0], y[0])); // 将 envelopes 排序，使后续步骤可以按序处理。
+        //> __view.begin("envelopes").grid("envelopes", envelopes).show().step(WRITE, "将 envelopes 排序，使后续步骤可以按序处理。");
+        int[] dp = new int[envelopes.length]; // 为 dp 分配 envelopes 的长度个位置，初值均为 0。
+        //> __view.begin("dp").grid("envelopes", envelopes).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "为 dp 分配 envelopes 的长度个位置，初值均为 0。");
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").grid("envelopes", envelopes).lane("dp", DP, dp).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int i = 0; i < envelopes.length; ++i) { // 让 i 从 0 开始，按顺序访问 envelopes 的每个位置。
+        //> __view.begin("").grid("envelopes", envelopes).lane("dp", DP, dp, "i", i).scalar("best", best).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 envelopes 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            dp[i] = 1; // 把状态 dp[i] 的值设为 1，作为后续转移的依据。
+            //> __view.begin("dp").grid("envelopes", envelopes).lane("dp", DP, dp, "i", i).scalar("best", best).scalar("i", i).show().quiz("这一步 dp[i] 会变成多少？", dp[i], "把状态 dp[i] 的值设为 1，作为后续转移的依据。").step(UPDATE_DP, "把状态 dp[i] 的值设为 1，作为后续转移的依据。" + "  " + "dp[i] = " + TraceBuilder.print(dp[i]));
+            for (int j = 0; j < i; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, i)。
+            //> __view.begin("").grid("envelopes", envelopes).lane("dp", DP, dp, "i", i).scalar("best", best).scalar("i", i).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, i)。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").grid("envelopes", envelopes, j, 0, i, 0, j, 1, i, 1).lane("dp", DP, dp, "i", i).scalar("best", best).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", envelopes[j][0] < envelopes[i][0] && envelopes[j][1] < envelopes[i][1], "检查分支条件，成立时进入下方处理。").step(COMPARE, "检查分支条件，成立时进入下方处理。" + "  " + "条件 = " + TraceBuilder.print(envelopes[j][0] < envelopes[i][0] && envelopes[j][1] < envelopes[i][1]));
+                if (envelopes[j][0] < envelopes[i][0] && envelopes[j][1] < envelopes[i][1]) { // 检查分支条件，成立时进入下方处理。
+                    dp[i] = Math.max(dp[i], dp[j] + 1); // 用候选转移 dp[j]+1 更新 dp[i]，只有更大时才改写。
+                    //> __view.begin("dp").grid("envelopes", envelopes).lane("dp", DP, dp, "i", i, "j", j).scalar("best", best).scalar("i", i).scalar("j", j).show().quiz("这一步 dp[i] 会变成多少？", dp[i], "用候选转移 dp[j]+1 更新 dp[i]，只有更大时才改写。").step(UPDATE_DP, "用候选转移 dp[j]+1 更新 dp[i]，只有更大时才改写。" + "  " + "dp[i] = " + TraceBuilder.print(dp[i]));
+                }
+            }
+            best = Math.max(best, dp[i]); // 比较候选值 dp[i] 和之前的 best，只保留更大的值。
+            //> __view.begin("best").grid("envelopes", envelopes).lane("dp", DP, dp, "i", i).scalar("best", best).scalar("i", i).show().quiz("这一步 best 的值是多少？", best, "比较候选值 dp[i] 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 dp[i] 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+        }
+        //< __view.begin("").grid("envelopes", envelopes).lane("dp", DP, dp).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

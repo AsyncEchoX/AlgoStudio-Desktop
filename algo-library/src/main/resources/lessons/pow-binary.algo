@@ -1,0 +1,59 @@
+name=Pow(x, n) · 迭代二进制快速幂
+topics=数学
+scene=将指数设为 13，跟踪哪三个二进制位对应的幂实际参与了最终乘积。
+format=第一行输入实数 x，第二行输入整数 n。输出双精度运算得到的幂。
+pre=指数 13 的二进制为 1101，所求幂可以由 8 次幂、4 次幂与 1 次幂相乘得到。每次平方让指数翻倍。
+idea=将指数拆成二进制。当前最低位是 1 时把对应的幂乘进答案，随后将底数平方并把指数折半。
+proof=已累积的答案乘以当前底数的剩余次幂始终等于原目标。奇数时先取走一个因子，余下就能整齐地折半。
+vars=power 是未处理的指数，x 随折半逐次平方，ans 累积已经选中的乘数。
+invariant=已累积的答案乘以当前底数的剩余次幂始终等于原目标。
+time=O(log(|n|+1))。每轮丢弃一位指数。
+space=O(1)。保存剩余指数、当前倍方和累积乘积。
+boundary=底数绝对值在 0.01 到 100 之间时，指数限制为 −100 到 100。±1 接受任意 32 位指数，零只接受正指数。
+mistakes=指数先转换为宽整数再取反，否则最小的 32 位负数无法安全转正。
+pitch=我把指数分解成若干二的幂，逐位决定是否把当前因子乘进答案。每处理一位就平方因子，负指数先转为倒数问题。
+template=public double myPow(double x, int n) {\n    long power = (long) n;\n    if (power < 0) {\n        x = 1.0 / x;\n        power = -power;\n    }\n    double ans = 1.0;\n    while (power > 0) {\n        if ((power & 1) == 1) {\n            ans *= x;\n        }\n        power /= 2;\n        if (power > 0) {\n            x *= x;\n        }\n    }\n    return ans;\n}
+lc=50
+slug=powx-n
+difficulty=2
+case=2|-2 => 0.25
+case=2|10 => 1024.0
+case=2.1|3 => 9.261000000000001
+case=-2|3 => -8.0
+case=0|7 => 0.0
+case=-1|-2147483648 => 1.0
+case=0.5|0 => 1.0
+run=double x = Double.parseDouble(in.line()); int n = in.num(); in.check((-100.0 <= x && x <= 100.0) && (x != 0.0 || n > 0), "底数范围为 −100 至 100，零底数要求正指数。"); in.check(Math.abs(x) == 1.0 || x == 0.0 || Math.abs(x) >= 0.01 && (-100 <= n && n <= 100), "普通底数的绝对值至少 0.01，指数在 −100 到 100 之间。"); return s.myPow(x, n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public double myPow(double x, int n) { // 迭代二进制快速幂。将指数拆成二进制。当前最低位是 1 时把对应的幂乘进答案，随后将底数平方并把指数折半。
+        //< __view.begin("").scalar("x", x).scalar("n", n).show().quiz("输入参数 x 的初值是多少？", x, "从题目的输入中读取 x，后面会用它判断边界。").step(START, "迭代二进制快速幂。将指数拆成二进制。当前最低位是 1 时把对应的幂乘进答案，随后将底数平方并把指数折半。");
+        long power = (long) n; // 将 n 存入 power。
+        //> __view.begin("power").scalar("x", x).scalar("n", n).scalar("power", power).show().quiz("这一步 power 的值是多少？", power, "将 n 存入 power。").step(UPDATE_VARIABLE, "将 n 存入 power。" + "  " + "power = " + TraceBuilder.print(power));
+        //< __view.begin("").scalar("x", x).scalar("n", n).scalar("power", power).show().quiz("当前条件成立吗？（是/否）", power < 0, "若 power < 0，则令 x = 1.0÷x。").step(COMPARE, "若 power < 0，则令 x = 1.0÷x。" + "  " + "条件 = " + TraceBuilder.print(power < 0));
+        if (power < 0) { // 若 power < 0，则令 x = 1.0÷x。
+            x = 1.0 / x; // 用 1.0÷x 计算新的 x。
+            //> __view.begin("x").scalar("x", x).scalar("n", n).scalar("power", power).show().step(UPDATE_VARIABLE, "用 1.0÷x 计算新的 x。" + "  " + "x = " + TraceBuilder.print(x));
+            power = -power; // 令 power 取值 -power。
+            //> __view.begin("power").scalar("x", x).scalar("n", n).scalar("power", power).show().quiz("这一步 power 的值是多少？", power, "令 power 取值 -power。").step(UPDATE_VARIABLE, "令 power 取值 -power。" + "  " + "power = " + TraceBuilder.print(power));
+        }
+        double ans = 1.0; // 令 ans 取值 1.0。
+        //> __view.begin("ans").scalar("x", x).scalar("n", n).scalar("power", power).scalar("ans", ans).show().step(UPDATE_VARIABLE, "令 ans 取值 1.0。" + "  " + "ans = " + TraceBuilder.print(ans));
+        while (power > 0) { // 只要 power > 0，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("x", x).scalar("n", n).scalar("power", power).scalar("ans", ans).show().step(ENTER_LOOP, "只要 power > 0，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").scalar("x", x).scalar("n", n).scalar("power", power).scalar("ans", ans).show().quiz("当前条件成立吗？（是/否）", (power & 1) == 1, "判断 power & 1 等于 1 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 power & 1 等于 1 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print((power & 1) == 1));
+            if ((power & 1) == 1) { // 判断 power & 1 等于 1 是否成立，决定是否进入这个分支。
+                ans *= x; // 这一个二进制位需要贡献当前幂。
+                //> __view.begin("ans").scalar("x", x).scalar("n", n).scalar("power", power).scalar("ans", ans).show().step(UPDATE_VARIABLE, "这一个二进制位需要贡献当前幂。" + "  " + "ans = " + TraceBuilder.print(ans));
+            }
+            power /= 2; // 用 power 除以 2 的整数商替换原值。
+            //> __view.begin("power").scalar("x", x).scalar("n", n).scalar("power", power).scalar("ans", ans).show().quiz("这一步 power 的值是多少？", power, "用 power 除以 2 的整数商替换原值。").step(UPDATE_VARIABLE, "用 power 除以 2 的整数商替换原值。" + "  " + "power = " + TraceBuilder.print(power));
+            //< __view.begin("").scalar("x", x).scalar("n", n).scalar("power", power).scalar("ans", ans).show().quiz("当前条件成立吗？（是/否）", power > 0, "判断 power > 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 power > 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(power > 0));
+            if (power > 0) { // 判断 power > 0 是否成立，决定是否进入这个分支。
+                x *= x; // 将 x 乘以 x，保存新的乘积。
+                //> __view.begin("x").scalar("x", x).scalar("n", n).scalar("power", power).scalar("ans", ans).show().step(UPDATE_VARIABLE, "将 x 乘以 x，保存新的乘积。" + "  " + "x = " + TraceBuilder.print(x));
+            }
+        }
+        //< __view.begin("").scalar("x", x).scalar("n", n).scalar("power", power).scalar("ans", ans).show().step(RETURN_FUNCTION, "返回计算完成的 ans。" + "  " + "返回值 = " + TraceBuilder.print(ans));
+        return ans; // 返回计算完成的 ans。
+    }

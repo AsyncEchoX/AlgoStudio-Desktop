@@ -1,0 +1,64 @@
+name=同构字符串 · 维护相互对应的两张映射表
+topics=哈希表,字符串
+scene=让两个不同的源字符试图指向同一个目标字符，观察是哪一张映射表首先发现冲突。
+format=分两行输入文本，空串用 "" 表示。按相同位置配对，不允许重新排列字符。
+pre=同一个源字符每次都要映射到同一个目标字符，两个不同源字符也不能共用目标。正反两张映射表分别检查这两个条件。
+idea=从左到右读取两个字符串的对应字符，分别维护正向和反向映射。已有映射若与当前字符对冲突，马上返回失败。否则同时登记这对字符。
+proof=正向映射确保同一字符始终替换为相同字符，反向映射确保两个不同字符不会共用一个目标。两者一直成立就构成所需的一一对应。
+vars=a 与 bch 是相同下标处的一对字符，forward 和 backward 分别要求正向与反向都只能对应同一个字符。
+invariant=正向映射确保同一字符始终替换为相同字符，反向映射确保两个不同字符不会共用一个目标。
+time=平均 O(n)，每个位置检查双向映射。
+space=O(k)。记录两串中出现过的不同字符。
+boundary=每个字符串不超过 56 个 UTF-16 代码单元。区分大小写，逐个代码单元映射，长度不等时一定不能同构。
+mistakes=只检查正向映射会误判 ab 和 aa。先比较长度，避免访问较短字符串的末尾之外。
+pitch=我同时维护正向和反向绑定。正向确保一个字符只有一种替换，反向防止不同字符挤到同一个目标上，两边都成立才是一一对应。
+template=public boolean isIsomorphic(String first, String second) {\n    if (first.length() != second.length()) {\n        return false;\n    }\n    Map<Character, Character> forward = new LinkedHashMap<>();\n    Map<Character, Character> backward = new LinkedHashMap<>();\n    for (int i = 0; i < first.length(); ++i) {\n        char a = first.charAt(i);\n        char bch = second.charAt(i);\n        if (forward.containsKey(a) && forward.get(a) != bch) {\n            return false;\n        }\n        if (backward.containsKey(bch) && backward.get(bch) != a) {\n            return false;\n        }\n        forward.put(a, bch);\n        backward.put(bch, a);\n    }\n    return true;\n}
+lc=205
+slug=isomorphic-strings
+difficulty=1
+case=egg|add => true
+case=foo|bar => false
+case=paper|title => true
+case=ab|aa => false
+case=abc|abc => true
+case=""|"" => true
+case=a|ab => false
+case=人人学|天天读 => true
+case=abbc|accc => false
+run=String first = in.line(); String second = in.line(); in.check(0 <= first.length() && first.length() <= 56, "first 长度应在 0 到 56 之间。"); in.check(0 <= second.length() && second.length() <= 56, "second 长度应在 0 到 56 之间。"); return s.isIsomorphic(first, second);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isIsomorphic(String first, String second) { // 维护相互对应的两张映射表。从左到右读取两个字符串的对应字符，分别维护正向和反向映射。已有映射若与当前字符对冲突，马上返回失败。否则同时登记这对字符。
+        //< __view.begin("").lane("first", STRING, first).lane("second", STRING, second).show().quiz("开始时 first 的长度是多少？", first.length(), "先从输入确认 first 的范围，首个下标为 0。").step(START, "维护相互对应的两张映射表。从左到右读取两个字符串的对应字符，分别维护正向和反向映射。已有映射若与当前字符对冲突，马上返回失败。否则同时登记这对字符。"); __view.begin("").lane("first", STRING, first).lane("second", STRING, second).show().quiz("当前条件成立吗？（是/否）", first.length() != second.length(), "若 first 的长度不等于 second 的长度，则返回假。").step(COMPARE, "若 first 的长度不等于 second 的长度，则返回假。" + "  " + "条件 = " + TraceBuilder.print(first.length() != second.length()));
+        if (first.length() != second.length()) { // 若 first 的长度不等于 second 的长度，则返回假。
+            //< __view.begin("").lane("first", STRING, first).lane("second", STRING, second).show().step(RETURN_FUNCTION, "first 的长度不等于 second 的长度，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+            return false; // first 的长度不等于 second 的长度，直接返回假，不再执行后面的步骤。
+        }
+        Map<Character, Character> forward = new LinkedHashMap<>(); // 建立空映射 forward，把键和对应的值成对保存。
+        //> __view.begin("forward").lane("first", STRING, first).lane("second", STRING, second).lane("forward", HASH, forward).show().step(UPDATE_VARIABLE, "建立空映射 forward，把键和对应的值成对保存。");
+        Map<Character, Character> backward = new LinkedHashMap<>(); // 建立空映射 backward，把键和对应的值成对保存。
+        //> __view.begin("backward").lane("first", STRING, first).lane("second", STRING, second).lane("forward", HASH, forward).lane("backward", HASH, backward).show().step(UPDATE_VARIABLE, "建立空映射 backward，把键和对应的值成对保存。");
+        for (int i = 0; i < first.length(); ++i) { // 让 i 从 0 开始，按顺序访问 first 的每个位置。
+        //> __view.begin("").lane("first", STRING, first, "i", i).lane("second", STRING, second).lane("forward", HASH, forward).lane("backward", HASH, backward).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 first 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            char a = first.charAt(i); // 读取 first[i]，把这个位置的值保存到 a。
+            //> __view.begin("a").lane("first", STRING, first, "i", i).lane("second", STRING, second).lane("forward", HASH, forward).lane("backward", HASH, backward).scalar("i", i).scalar("a", a).show().step(UPDATE_VARIABLE, "读取 first[i]，把这个位置的值保存到 a。" + "  " + "a = " + TraceBuilder.print(a));
+            char bch = second.charAt(i); // 读取 second[i]，把这个位置的值保存到 bch。
+            //> __view.begin("bch").lane("first", STRING, first, "i", i).lane("second", STRING, second, "i", i).lane("forward", HASH, forward).lane("backward", HASH, backward).scalar("i", i).scalar("a", a).scalar("bch", bch).show().step(UPDATE_VARIABLE, "读取 second[i]，把这个位置的值保存到 bch。" + "  " + "bch = " + TraceBuilder.print(bch));
+            //< __view.begin("").lane("first", STRING, first, "i", i).lane("second", STRING, second).lane("forward", HASH, forward).lane("backward", HASH, backward).scalar("i", i).scalar("a", a).scalar("bch", bch).show().quiz("当前条件成立吗？（是/否）", forward.containsKey(a) && forward.get(a) != bch, "若 forward 中有 a 且 forward[a] 不等于 bch，则返回假。").step(COMPARE, "若 forward 中有 a 且 forward[a] 不等于 bch，则返回假。" + "  " + "条件 = " + TraceBuilder.print(forward.containsKey(a) && forward.get(a) != bch));
+            if (forward.containsKey(a) && forward.get(a) != bch) { // 若 forward 中有 a 且 forward[a] 不等于 bch，则返回假。
+                //< __view.begin("").lane("first", STRING, first, "i", i).lane("second", STRING, second).lane("forward", HASH, forward).lane("backward", HASH, backward).scalar("i", i).scalar("a", a).scalar("bch", bch).show().step(RETURN_FUNCTION, "forward 中有 a 且 forward[a] 不等于 bch，直接返回假，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                return false; // forward 中有 a 且 forward[a] 不等于 bch，直接返回假，不再执行后面的步骤。
+            }
+            //< __view.begin("").lane("first", STRING, first, "i", i).lane("second", STRING, second).lane("forward", HASH, forward).lane("backward", HASH, backward).scalar("i", i).scalar("a", a).scalar("bch", bch).show().quiz("当前条件成立吗？（是/否）", backward.containsKey(bch) && backward.get(bch) != a, "若 backward 中有 bch 且 backward[bch] 不等于 a，则返回假。").step(COMPARE, "若 backward 中有 bch 且 backward[bch] 不等于 a，则返回假。" + "  " + "条件 = " + TraceBuilder.print(backward.containsKey(bch) && backward.get(bch) != a));
+            if (backward.containsKey(bch) && backward.get(bch) != a) { // 若 backward 中有 bch 且 backward[bch] 不等于 a，则返回假。
+                //< __view.begin("").lane("first", STRING, first, "i", i).lane("second", STRING, second).lane("forward", HASH, forward).lane("backward", HASH, backward).scalar("i", i).scalar("a", a).scalar("bch", bch).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+                return false; // 本次调用的结果是假，将它交给调用方。
+            }
+            forward.put(a, bch); // 将 bch 写入 forward[a]，只改动这个位置。
+            //> __view.begin("forward").lane("first", STRING, first, "i", i).lane("second", STRING, second).lane("forward", HASH, forward).lane("backward", HASH, backward).scalar("i", i).scalar("a", a).scalar("bch", bch).show().step(WRITE, "将 bch 写入 forward[a]，只改动这个位置。");
+            backward.put(bch, a); // 将 a 写入 backward[bch]，只改动这个位置。
+            //> __view.begin("backward").lane("first", STRING, first, "i", i).lane("second", STRING, second).lane("forward", HASH, forward).lane("backward", HASH, backward).scalar("i", i).scalar("a", a).scalar("bch", bch).show().step(WRITE, "将 a 写入 backward[bch]，只改动这个位置。");
+        }
+        //< __view.begin("").lane("first", STRING, first).lane("second", STRING, second).lane("forward", HASH, forward).lane("backward", HASH, backward).show().step(RETURN_FUNCTION, "本次调用的结果是真，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(true));
+        return true; // 本次调用的结果是真，将它交给调用方。
+    }

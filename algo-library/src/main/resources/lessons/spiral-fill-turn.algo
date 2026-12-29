@@ -1,0 +1,63 @@
+name=螺旋矩阵 II · 方向向量模拟转弯
+topics=数组与双指针
+scene=从方阵的第一次转向开始，区分因越过外边界和因遇到已写数字而转弯的两种情况。
+format=输入一行正整数 n，输出按行展示的完整二维方阵。
+pre=把右、下、左、上记成四个坐标增量。下一格出界或已经填过时，方向按顺时针转九十度。
+idea=从向右开始运动，遇到边界或已经写入的格子时顺时针转向。矩阵中的零可以直接表示未访问。
+proof=填数从 1 开始，因此零标志永远不会和已填数字混淆。沿未填区域的边缘行走会逐圈向内。
+vars=i 与 j 定位当前格，direction 从 steps 选出前进方向，r 和 c 先试探下一格是否可走。
+invariant=填数从 1 开始，因此零标志永远不会和已填数字混淆。
+time=O(n²)。每填一个格只查看相邻位置。
+space=O(1)。一个固定的方向表。
+boundary=n 为 1 至 10 的正整数。应恰好写入 n² 个数，每个格子只填写一次。
+mistakes=先检查坐标范围再读取格子。最后一个数字写完就停止，不需要再寻找下一格。
+pitch=我让坐标沿当前方向前进。由于写入值都从 1 开始，零正好可以表示尚未访问，无需额外的访问矩阵。
+template=public int[][] generateMatrix(int n) {\n    int[][] grid = new int[n][n];\n    int[] steps = new int[]{0, 1, 0, -1, 0};\n    int direction = 0;\n    int i = 0;\n    int j = 0;\n    for (int value = 1; value < n * n + 1; ++value) {\n        grid[i][j] = value;\n        if (value == n * n) {\n            break;\n        }\n        int r = i + steps[direction];\n        int c = j + steps[direction + 1];\n        if (r < 0 || r >= n || c < 0 || c >= n || grid[r][c] != 0) {\n            direction = (direction + 1) % 4;\n        }\n        i += steps[direction];\n        j += steps[direction + 1];\n    }\n    return grid;\n}
+lc=59
+slug=spiral-matrix-ii
+difficulty=2
+case=3 => [[1, 2, 3], [8, 9, 4], [7, 6, 5]]
+case=1 => [[1]]
+case=2 => [[1, 2], [4, 3]]
+case=4 => [[1, 2, 3, 4], [12, 13, 14, 5], [11, 16, 15, 6], [10, 9, 8, 7]]
+run=int n = in.num(); in.check(1 <= n && n <= 10, "n 取值为 1 至 10。"); return s.generateMatrix(n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[][] generateMatrix(int n) { // 方向向量模拟转弯。从向右开始运动，遇到边界或已经写入的格子时顺时针转向。矩阵中的零可以直接表示未访问。
+        //< __view.begin("").scalar("n", n).show().quiz("输入参数 n 的初值是多少？", n, "从题目的输入中读取 n，后面会用它判断边界。").step(START, "方向向量模拟转弯。从向右开始运动，遇到边界或已经写入的格子时顺时针转向。矩阵中的零可以直接表示未访问。");
+        int[][] grid = new int[n][n]; // 为 grid 建立 n 个位置，每个位置单独初始化。
+        //> __view.begin("grid").scalar("n", n).grid("grid", grid).show().step(UPDATE_VARIABLE, "为 grid 建立 n 个位置，每个位置单独初始化。");
+        int[] steps = new int[]{0, 1, 0, -1, 0}; // 准备 steps，保存后续步骤需要的中间状态。
+        //> __view.begin("steps").scalar("n", n).grid("grid", grid).lane("steps", ARRAY, steps).show().step(UPDATE_VARIABLE, "准备 steps，保存后续步骤需要的中间状态。");
+        int direction = 0; // 令 direction 取值 0。
+        //> __view.begin("direction").scalar("n", n).grid("grid", grid).lane("steps", ARRAY, steps).scalar("direction", direction).show().step(UPDATE_VARIABLE, "令 direction 取值 0。" + "  " + "direction = " + TraceBuilder.print(direction));
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").scalar("n", n).grid("grid", grid).lane("steps", ARRAY, steps).scalar("direction", direction).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        int j = 0; // 令 j 从 0 开始，准备处理第一个位置。
+        //> __view.begin("j").scalar("n", n).grid("grid", grid).lane("steps", ARRAY, steps).scalar("direction", direction).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "令 j 从 0 开始，准备处理第一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        for (int value = 1; value < n * n + 1; ++value) { // value 从 1 开始逐一递增，取值范围是 [1, n×n+1)。
+        //> __view.begin("").scalar("n", n).grid("grid", grid).lane("steps", ARRAY, steps).scalar("direction", direction).scalar("i", i).scalar("j", j).scalar("value", value).show().step(READ, "value 从 1 开始逐一递增，取值范围是 [1, n×n+1)。" + "  " + "value = " + TraceBuilder.print(value));
+            grid[i][j] = value; // 将 value 写入 grid[i][j]，只改动这个位置。
+            //> __view.begin("grid").scalar("n", n).grid("grid", grid, i, j).lane("steps", ARRAY, steps).scalar("direction", direction).scalar("i", i).scalar("j", j).scalar("value", value).show().quiz("这一步 grid[i][j] 会变成多少？", grid[i][j], "将 value 写入 grid[i][j]，只改动这个位置。").step(WRITE, "将 value 写入 grid[i][j]，只改动这个位置。" + "  " + "grid[i][j] = " + TraceBuilder.print(grid[i][j]));
+            //< __view.begin("").scalar("n", n).grid("grid", grid).lane("steps", ARRAY, steps).scalar("direction", direction).scalar("i", i).scalar("j", j).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", value == n * n, "若 value 等于 n×n，则结束当前循环。").step(COMPARE, "若 value 等于 n×n，则结束当前循环。" + "  " + "条件 = " + TraceBuilder.print(value == n * n));
+            if (value == n * n) { // 若 value 等于 n×n，则结束当前循环。
+                //< __view.begin("").scalar("n", n).grid("grid", grid).lane("steps", ARRAY, steps).scalar("direction", direction).scalar("i", i).scalar("j", j).scalar("value", value).show().step(PRUNE, "value 等于 n×n，结束最内层循环。");
+                break; // value 等于 n×n，结束最内层循环。
+            }
+            int r = i + steps[direction]; // 用 i+steps[direction] 计算新的 r。
+            //> __view.begin("r").scalar("n", n).grid("grid", grid).lane("steps", ARRAY, steps, "direction", direction).scalar("direction", direction).scalar("i", i).scalar("j", j).scalar("value", value).scalar("r", r).show().quiz("这一步 r 的值是多少？", r, "用 i+steps[direction] 计算新的 r。").step(UPDATE_VARIABLE, "用 i+steps[direction] 计算新的 r。" + "  " + "r = " + TraceBuilder.print(r));
+            int c = j + steps[direction + 1]; // 用 j+steps[direction+1] 计算新的 c。
+            //> __view.begin("c").scalar("n", n).grid("grid", grid).lane("steps", ARRAY, steps, "direction + 1", direction + 1).scalar("direction", direction).scalar("i", i).scalar("j", j).scalar("value", value).scalar("r", r).scalar("c", c).show().quiz("这一步 c 的值是多少？", c, "用 j+steps[direction+1] 计算新的 c。").step(UPDATE_VARIABLE, "用 j+steps[direction+1] 计算新的 c。" + "  " + "c = " + TraceBuilder.print(c));
+            //< __view.begin("").scalar("n", n).grid("grid", grid, r, c).lane("steps", ARRAY, steps).scalar("direction", direction).scalar("i", i).scalar("j", j).scalar("value", value).scalar("r", r).scalar("c", c).show().quiz("当前条件成立吗？（是/否）", r < 0 || r >= n || c < 0 || c >= n || grid[r][c] != 0, "检查分支条件，成立时进入下方处理。").step(COMPARE, "检查分支条件，成立时进入下方处理。" + "  " + "条件 = " + TraceBuilder.print(r < 0 || r >= n || c < 0 || c >= n || grid[r][c] != 0));
+            if (r < 0 || r >= n || c < 0 || c >= n || grid[r][c] != 0) { // 检查分支条件，成立时进入下方处理。
+                direction = (direction + 1) % 4; // 求 direction+1 除以 4 的余数，存入 direction。
+                //> __view.begin("direction").scalar("n", n).grid("grid", grid).lane("steps", ARRAY, steps).scalar("direction", direction).scalar("i", i).scalar("j", j).scalar("value", value).scalar("r", r).scalar("c", c).show().quiz("这一步 direction 的值是多少？", direction, "求 direction+1 除以 4 的余数，存入 direction。").step(UPDATE_VARIABLE, "求 direction+1 除以 4 的余数，存入 direction。" + "  " + "direction = " + TraceBuilder.print(direction));
+            }
+            i += steps[direction]; // 把 steps[direction] 加到 i 上。
+            //> __view.begin("i").scalar("n", n).grid("grid", grid).lane("steps", ARRAY, steps, "direction", direction).scalar("direction", direction).scalar("i", i).scalar("j", j).scalar("value", value).scalar("r", r).scalar("c", c).show().step(MOVE_POINTER, "把 steps[direction] 加到 i 上。" + "  " + "i = " + TraceBuilder.print(i));
+            j += steps[direction + 1]; // 把 steps[direction+1] 加到 j 上。
+            //> __view.begin("j").scalar("n", n).grid("grid", grid).lane("steps", ARRAY, steps, "direction + 1", direction + 1).scalar("direction", direction).scalar("i", i).scalar("j", j).scalar("value", value).scalar("r", r).scalar("c", c).show().step(MOVE_POINTER, "把 steps[direction+1] 加到 j 上。" + "  " + "j = " + TraceBuilder.print(j));
+        }
+        //< __view.begin("").scalar("n", n).grid("grid", grid).lane("steps", ARRAY, steps).scalar("direction", direction).scalar("i", i).scalar("j", j).show().step(RETURN_FUNCTION, "本次调用的结果是 grid，将它交给调用方。");
+        return grid; // 本次调用的结果是 grid，将它交给调用方。
+    }

@@ -1,0 +1,74 @@
+name=最长的斐波那契子序列的长度 · 只从无法继续向前的数对出发
+topics=哈希表,数组与双指针
+scene=固定一对相邻候选值，先尝试向前补一项，再判断是否需要从这对数重新向后搜索。
+format=输入一行严格递增的正整数，空数组写 []。输出最长长度，至少需要三项才算成功。
+pre=对一对已选数 a 和 b，若更早的位置存在 b−a，就可能把它们接到更长序列的后面。先识别真正的起点。
+idea=用集合保存原值。枚举起始两项，若它们之前还存在一个更小的合法前项就跳过。否则反复用当前两项之和向右延伸，统计整条链的长度。
+proof=所有元素严格递增且互异，每个有序数对至多有一个前驱和一个后继。数对构成互不交叉的链，只从链头延伸就恰好访问全部可能的相邻对。
+vars=values 支持快速查找，a 与 b 是当前尾部两项，nextValue 取它们的和，length 记录这条序列延伸了多远。
+invariant=所有元素严格递增且互异，每个有序数对至多有一个前驱和一个后继。
+time=平均 O(n²)，每对连续项只在自己的最大链中延伸一次。
+space=O(n)。保存输入中的数值集合。
+boundary=至多 20 个严格递增的正整数，每项最多十亿。所选元素不需连续，但不能打乱原有次序。
+mistakes=差值存在还不够，它必须严格小于起始两项中的较小者。若两数相差恰为第一项，不能重复使用这一项。
+pitch=严格递增的输入让一个数对的后继唯一。若还能接上更小的前驱，真正的最长链一定可以从更早位置出发，我只展开不能再向前延长的数对。
+template=public int lenLongestFibSubseq(int[] nums) {\n    Set<Integer> values = new LinkedHashSet<>();\n    for (int x : nums) {\n        values.add(x);\n    }\n    int best = 0;\n    for (int i = 0; i < nums.length; ++i) {\n        for (int j = i + 1; j < nums.length; ++j) {\n            int a = nums[i];\n            int b = nums[j];\n            if (b - a < a && values.contains(b - a)) {\n                continue;\n            }\n            int length = 2;\n            while (values.contains(a + b)) {\n                int nextValue = a + b;\n                a = b;\n                b = nextValue;\n                length += 1;\n            }\n            if (length > 2) {\n                best = Math.max(best, length);\n            }\n        }\n    }\n    return best;\n}
+lc=873
+slug=length-of-longest-fibonacci-subsequence
+difficulty=2
+case=1 2 3 4 5 6 7 8 => 5
+case=1 3 7 11 12 14 18 => 3
+case=1 4 10 25 => 0
+case=1 2 => 0
+case=[] => 0
+case=2 3 5 8 13 21 34 => 7
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 20, "nums 长度应在 0 到 20 之间。"); for (int item : nums) {     in.check(1 <= item && item <= 1000000000, "nums 每个值应在 1 至 1000000000 之间。"); } for (int z = 1; z < nums.length; ++z) {     in.check(nums[z - 1] < nums[z], "输入需要严格递增。"); } return s.lenLongestFibSubseq(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int lenLongestFibSubseq(int[] nums) { // 只从无法继续向前的数对出发。用集合保存原值。枚举起始两项，若它们之前还存在一个更小的合法前项就跳过。否则反复用当前两项之和向右延伸，统计整条链的长度。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "只从无法继续向前的数对出发。用集合保存原值。枚举起始两项，若它们之前还存在一个更小的合法前项就跳过。否则反复用当前两项之和向右延伸，统计整条链的长度。");
+        Set<Integer> values = new LinkedHashSet<>(); // 准备 values，保存已出现的不同值。
+        //> __view.begin("values").lane("nums", ARRAY, nums).lane("values", HASH, values).show().step(UPDATE_VARIABLE, "准备 values，保存已出现的不同值。");
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums).lane("values", HASH, values).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            values.add(x); // 把 x 加入集合 values，重复值只计一次。
+            //> __view.begin("values").lane("nums", ARRAY, nums).lane("values", HASH, values).scalar("x", x).show().step(INSERT, "把 x 加入集合 values，重复值只计一次。");
+        }
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("nums", ARRAY, nums).lane("values", HASH, values).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int i = 0; i < nums.length; ++i) { // 让 i 从 0 开始，按顺序访问 nums 的每个位置。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).lane("values", HASH, values).scalar("best", best).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 nums 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = i + 1; j < nums.length; ++j) { // j 从 i+1 开始逐一递增，取值范围是 [i+1, nums 的长度)。
+            //> __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).lane("values", HASH, values).scalar("best", best).scalar("i", i).scalar("j", j).show().step(READ, "j 从 i+1 开始逐一递增，取值范围是 [i+1, nums 的长度)。" + "  " + "j = " + TraceBuilder.print(j));
+                int a = nums[i]; // 读取 nums[i]，把这个位置的值保存到 a。
+                //> __view.begin("a").lane("nums", ARRAY, nums, "i", i, "j", j).lane("values", HASH, values).scalar("best", best).scalar("i", i).scalar("j", j).scalar("a", a).show().quiz("这一步 a 的值是多少？", a, "读取 nums[i]，把这个位置的值保存到 a。").step(UPDATE_VARIABLE, "读取 nums[i]，把这个位置的值保存到 a。" + "  " + "a = " + TraceBuilder.print(a));
+                int b = nums[j]; // 读取 nums[j]，把这个位置的值保存到 b。
+                //> __view.begin("b").lane("nums", ARRAY, nums, "j", j, "i", i).lane("values", HASH, values).scalar("best", best).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).show().quiz("这一步 b 的值是多少？", b, "读取 nums[j]，把这个位置的值保存到 b。").step(UPDATE_VARIABLE, "读取 nums[j]，把这个位置的值保存到 b。" + "  " + "b = " + TraceBuilder.print(b));
+                //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).lane("values", HASH, values).scalar("best", best).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).show().quiz("当前条件成立吗？（是/否）", b - a < a && values.contains(b - a), "若 b-a < a 且 values 中有 b-a，则跳过本轮剩余操作。").step(COMPARE, "若 b-a < a 且 values 中有 b-a，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(b - a < a && values.contains(b - a)));
+                if (b - a < a && values.contains(b - a)) { // 若 b-a < a 且 values 中有 b-a，则跳过本轮剩余操作。
+                    //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).lane("values", HASH, values).scalar("best", best).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).show().step(PRUNE, "b-a < a 且 values 中有 b-a，从下一轮继续，不处理本轮余下的语句。");
+                    continue; // b-a < a 且 values 中有 b-a，从下一轮继续，不处理本轮余下的语句。
+                }
+                int length = 2; // 令 length 取值 2。
+                //> __view.begin("length").lane("nums", ARRAY, nums, "i", i, "j", j).lane("values", HASH, values).scalar("best", best).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).scalar("length", length).show().step(UPDATE_VARIABLE, "令 length 取值 2。" + "  " + "length = " + TraceBuilder.print(length));
+                while (values.contains(a + b)) { // 只要 values 中有 a+b，就继续循环。每轮开始前重新判断。
+                //> __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).lane("values", HASH, values).scalar("best", best).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).scalar("length", length).show().step(ENTER_LOOP, "只要 values 中有 a+b，就继续循环。每轮开始前重新判断。");
+                    int nextValue = a + b; // 用 a+b 计算新的 nextValue。
+                    //> __view.begin("nextValue").lane("nums", ARRAY, nums, "i", i, "j", j).lane("values", HASH, values).scalar("best", best).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).scalar("length", length).scalar("nextValue", nextValue).show().quiz("这一步 nextValue 的值是多少？", nextValue, "用 a+b 计算新的 nextValue。").step(UPDATE_VARIABLE, "用 a+b 计算新的 nextValue。" + "  " + "nextValue = " + TraceBuilder.print(nextValue));
+                    a = b; // 将 b 存入 a。
+                    //> __view.begin("a").lane("nums", ARRAY, nums, "i", i, "j", j).lane("values", HASH, values).scalar("best", best).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).scalar("length", length).scalar("nextValue", nextValue).show().quiz("这一步 a 的值是多少？", a, "将 b 存入 a。").step(UPDATE_VARIABLE, "将 b 存入 a。" + "  " + "a = " + TraceBuilder.print(a));
+                    b = nextValue; // 将 nextValue 存入 b。
+                    //> __view.begin("b").lane("nums", ARRAY, nums, "i", i, "j", j).lane("values", HASH, values).scalar("best", best).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).scalar("length", length).scalar("nextValue", nextValue).show().quiz("这一步 b 的值是多少？", b, "将 nextValue 存入 b。").step(UPDATE_VARIABLE, "将 nextValue 存入 b。" + "  " + "b = " + TraceBuilder.print(b));
+                    length += 1; // 将 length 增加 1。
+                    //> __view.begin("length").lane("nums", ARRAY, nums, "i", i, "j", j).lane("values", HASH, values).scalar("best", best).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).scalar("length", length).scalar("nextValue", nextValue).show().quiz("这一步 length 的值是多少？", length, "将 length 增加 1。").step(UPDATE_VARIABLE, "将 length 增加 1。" + "  " + "length = " + TraceBuilder.print(length));
+                }
+                //< __view.begin("").lane("nums", ARRAY, nums, "i", i, "j", j).lane("values", HASH, values).scalar("best", best).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).scalar("length", length).show().quiz("当前条件成立吗？（是/否）", length > 2, "若 length > 2，则令 best = 较大值(best, length)。").step(COMPARE, "若 length > 2，则令 best = 较大值(best, length)。" + "  " + "条件 = " + TraceBuilder.print(length > 2));
+                if (length > 2) { // 若 length > 2，则令 best = 较大值(best, length)。
+                    best = Math.max(best, length); // 比较候选值 length 和之前的 best，只保留更大的值。
+                    //> __view.begin("best").lane("nums", ARRAY, nums, "i", i, "j", j).lane("values", HASH, values).scalar("best", best).scalar("i", i).scalar("j", j).scalar("a", a).scalar("b", b).scalar("length", length).show().quiz("这一步 best 的值是多少？", best, "比较候选值 length 和之前的 best，只保留更大的值。").step(UPDATE_VARIABLE, "比较候选值 length 和之前的 best，只保留更大的值。" + "  " + "best = " + TraceBuilder.print(best));
+                }
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).lane("values", HASH, values).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

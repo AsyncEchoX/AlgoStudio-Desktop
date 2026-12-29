@@ -1,0 +1,60 @@
+name=字符串的排列 · 遇到超额字符收缩窗口
+topics=滑动窗口
+scene=让新来的字母超过模式配额，记录左端一直移动到哪一项后才能恢复有效。
+format=第一行输入模式串，第二行输入文本串。找到任意一个合法连续窗口就输出 true。
+pre=若窗口里 a 的数量超过模式串允许的数量，必须从左端移走一些字符。恢复合法后再比较窗口长度。
+idea=保持窗口内每种字母出现次数都不超过模式的需求量。若新加入的字符超额，就从左侧移走字符直到恢复有效。
+proof=加入新字符之前窗口合法，因此至多只有这一个字母超额。所有频次都不超标且总长度相等时，频次必然逐个相等。
+vars=remain 表示各字符剩余额度，right 引入 current，出现超额时移动 left 归还被移出窗口的字符。
+invariant=加入新字符之前窗口合法，因此至多只有这一个字母超额。
+time=O(m+n)。每个字符最多进入和退出窗口一次。
+space=O(Σ)。固定字母计数表。
+boundary=模式长度为 1 至 24，文本长度为 1 至 64，均只含小写字母。子串必须连续，排列允许重复字母。
+mistakes=不能遇到重复字符就无条件清空窗口。只需要移到多出来的那一个字符恰好离开为止。
+pitch=我保证窗口中每种字母都不超过所需份数。只要窗口长度已经达到模式长度，每种字母就必然都刚好够用。
+template=public boolean checkInclusion(String pattern, String text) {\n    int[] remain = new int[26];\n    for (char ch : pattern.toCharArray()) {\n        remain[ch - 'a'] += 1;\n    }\n    int left = 0;\n    for (int right = 0; right < text.length(); ++right) {\n        int current = text.charAt(right) - 'a';\n        remain[current] -= 1;\n        while (remain[current] < 0) {\n            remain[text.charAt(left) - 'a'] += 1;\n            left += 1;\n        }\n        if (right - left + 1 == pattern.length()) {\n            return true;\n        }\n    }\n    return false;\n}
+lc=567
+slug=permutation-in-string
+difficulty=2
+case=ab|eidbaooo => true
+case=ab|eidboaoo => false
+case=aab|abac => true
+case=abc|ab => false
+case=a|a => true
+case=aa|ba => false
+run=String pattern = in.line(); String text = in.line(); in.check(1 <= pattern.length() && pattern.length() <= 24, "pattern 长度应在 1 到 24 之间。"); for (char symbol : pattern.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(1 <= text.length() && text.length() <= 64, "text 长度应在 1 到 64 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.checkInclusion(pattern, text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean checkInclusion(String pattern, String text) { // 遇到超额字符收缩窗口。保持窗口内每种字母出现次数都不超过模式的需求量。若新加入的字符超额，就从左侧移走字符直到恢复有效。
+        //< __view.begin("").lane("pattern", STRING, pattern).lane("text", STRING, text).show().quiz("开始时 pattern 的长度是多少？", pattern.length(), "先从输入确认 pattern 的范围，首个下标为 0。").step(START, "遇到超额字符收缩窗口。保持窗口内每种字母出现次数都不超过模式的需求量。若新加入的字符超额，就从左侧移走字符直到恢复有效。");
+        int[] remain = new int[26]; // 为 remain 分配 26 个位置，初值均为 0。
+        //> __view.begin("remain").lane("pattern", STRING, pattern).lane("text", STRING, text).lane("remain", ARRAY, remain).show().step(UPDATE_VARIABLE, "为 remain 分配 26 个位置，初值均为 0。");
+        for (char ch : pattern.toCharArray()) { // 依次读取 pattern 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("pattern", STRING, pattern).lane("text", STRING, text).lane("remain", ARRAY, remain).scalar("ch", ch).show().step(READ, "依次读取 pattern 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            remain[ch - 'a'] += 1; // 把 remain[ch 的编码-“a” 的编码] 的计数加 1。
+            //> __view.begin("remain").lane("pattern", STRING, pattern).lane("text", STRING, text).lane("remain", ARRAY, remain, "ch - 'a'", ch - 'a').scalar("ch", ch).show().quiz("这一步 remain[ch - 'a'] 会变成多少？", remain[ch - 'a'], "把 remain[ch 的编码-“a” 的编码] 的计数加 1。").step(WRITE, "把 remain[ch 的编码-“a” 的编码] 的计数加 1。" + "  " + "remain[ch - 'a'] = " + TraceBuilder.print(remain[ch - 'a']));
+        }
+        int left = 0; // 把 left 放在起点 0，从最左侧开始处理。
+        //> __view.begin("left").lane("pattern", STRING, pattern, "left", left).lane("text", STRING, text).lane("remain", ARRAY, remain).scalar("left", left).show().step(MOVE_POINTER, "把 left 放在起点 0，从最左侧开始处理。" + "  " + "left = " + TraceBuilder.print(left));
+        for (int right = 0; right < text.length(); ++right) { // 让 right 从 0 开始，按顺序访问 text 的每个位置。
+        //> __view.begin("").lane("pattern", STRING, pattern, "left", left, "right", right).lane("text", STRING, text).lane("remain", ARRAY, remain).scalar("left", left).scalar("right", right).show().step(READ, "让 right 从 0 开始，按顺序访问 text 的每个位置。" + "  " + "right = " + TraceBuilder.print(right));
+            int current = text.charAt(right) - 'a'; // 用 text[right] 的编码-“a” 的编码计算新的 current。
+            //> __view.begin("current").lane("pattern", STRING, pattern, "left", left, "right", right).lane("text", STRING, text, "right", right).lane("remain", ARRAY, remain).scalar("left", left).scalar("right", right).scalar("current", current).show().quiz("这一步 current 的值是多少？", current, "用 text[right] 的编码-“a” 的编码计算新的 current。").step(UPDATE_VARIABLE, "用 text[right] 的编码-“a” 的编码计算新的 current。" + "  " + "current = " + TraceBuilder.print(current));
+            remain[current] -= 1; // 把 remain[current] 的计数减 1。
+            //> __view.begin("remain").lane("pattern", STRING, pattern, "left", left, "right", right).lane("text", STRING, text).lane("remain", ARRAY, remain, "current", current).scalar("left", left).scalar("right", right).scalar("current", current).show().quiz("这一步 remain[current] 会变成多少？", remain[current], "把 remain[current] 的计数减 1。").step(WRITE, "把 remain[current] 的计数减 1。" + "  " + "remain[current] = " + TraceBuilder.print(remain[current]));
+            while (remain[current] < 0) { // 只要 remain[current] < 0，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("pattern", STRING, pattern, "left", left, "right", right).lane("text", STRING, text).lane("remain", ARRAY, remain, "current", current).scalar("left", left).scalar("right", right).scalar("current", current).show().step(ENTER_LOOP, "只要 remain[current] < 0，就继续循环。每轮开始前重新判断。");
+                remain[text.charAt(left) - 'a'] += 1; // 把 remain[text[left] 的编码-“a” 的编码] 的计数加 1。
+                //> __view.begin("remain").lane("pattern", STRING, pattern, "left", left, "right", right).lane("text", STRING, text, "left", left).lane("remain", ARRAY, remain).scalar("left", left).scalar("right", right).scalar("current", current).show().quiz("这一步 remain[text[left] - 'a'] 会变成多少？", remain[text.charAt(left) - 'a'], "把 remain[text[left] 的编码-“a” 的编码] 的计数加 1。").step(WRITE, "把 remain[text[left] 的编码-“a” 的编码] 的计数加 1。" + "  " + "remain[text[left] - 'a'] = " + TraceBuilder.print(remain[text.charAt(left) - 'a']));
+                left += 1; // 将 left 向后移动一位，检查下一个位置。
+                //> __view.begin("left").lane("pattern", STRING, pattern, "left", left, "right", right).lane("text", STRING, text).lane("remain", ARRAY, remain).scalar("left", left).scalar("right", right).scalar("current", current).show().step(MOVE_POINTER, "将 left 向后移动一位，检查下一个位置。" + "  " + "left = " + TraceBuilder.print(left));
+            }
+            //< __view.begin("").lane("pattern", STRING, pattern, "left", left, "right", right).lane("text", STRING, text).lane("remain", ARRAY, remain).scalar("left", left).scalar("right", right).scalar("current", current).show().quiz("当前条件成立吗？（是/否）", right - left + 1 == pattern.length(), "若 right-left+1 等于 pattern 的长度，则返回真。").step(COMPARE, "若 right-left+1 等于 pattern 的长度，则返回真。" + "  " + "条件 = " + TraceBuilder.print(right - left + 1 == pattern.length()));
+            if (right - left + 1 == pattern.length()) { // 若 right-left+1 等于 pattern 的长度，则返回真。
+                //< __view.begin("").lane("pattern", STRING, pattern, "left", left, "right", right).lane("text", STRING, text).lane("remain", ARRAY, remain).scalar("left", left).scalar("right", right).scalar("current", current).show().step(RETURN_FUNCTION, "right-left+1 等于 pattern 的长度，直接返回真，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(true));
+                return true; // right-left+1 等于 pattern 的长度，直接返回真，不再执行后面的步骤。
+            }
+        }
+        //< __view.begin("").lane("pattern", STRING, pattern, "left", left).lane("text", STRING, text).lane("remain", ARRAY, remain).scalar("left", left).show().step(RETURN_FUNCTION, "本次调用的结果是假，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(false));
+        return false; // 本次调用的结果是假，将它交给调用方。
+    }

@@ -1,0 +1,57 @@
+name=最低票价 · 两条有效期队列滚动更新
+topics=动态规划,栈队列与堆
+scene=在周票到期日的前后分别安排出行，观察哪些旧购票方案还能参与当前最低票价的比较。
+format=第一行是出行日期，第二行按日票、周票、三十天票的顺序给出三个价格。没有出行日期时第一行写 []。
+pre=第一天买的七日票能覆盖第 1 天到第 7 天。走到新出行日时，先把已经过期的票价方案从队首移走。
+idea=按出行日期顺序计算最低费用。每到一天就清除所有已过期的周票和月票方案，用此前最低费用加票价登记今天购票的候选，再与今天买日票的费用比较。
+proof=覆盖更多出行日的最低费用不会下降，所以同类票方案按加入次序费用非递减。过期项移除后，每类队首就是该类可用方案的最低费用。
+vars=weeks 和 months 分别排好周票与月票的失效日和累计开销，day 推进时先移走过期项，再计算 best。
+invariant=覆盖更多出行日的最低费用不会下降，所以同类票方案按加入次序费用非递减。
+time=O(n)。每天至多新增或移除常数个选项，每项只出队一次。
+space=O(1)。有效期固定，至多保留最近 7 和 30 天的候选。
+boundary=出行日期为 1 至 365 内互异的递增整数，演示至多 32 个出行日。每种票价都是 1 至十万的整数，可在出行当天购买。
+mistakes=有效期包含买票当天，开始日加七等于今天时周票已经失效。新候选应以处理今天之前的费用为基础。
+pitch=我按出行日更新最低费用，把仍在有效期的长票方案保留在队列里。每次去掉过期项后，只需对比队首方案和购买日票的费用。
+template=public int mincostTickets(int[] days, int[] costs) {\n    Deque<int[]> weeks = new ArrayDeque<>();\n    Deque<int[]> months = new ArrayDeque<>();\n    int best = 0;\n    for (int day : days) {\n        while (weeks.size() > 0 && weeks.getFirst()[0] <= day) {\n            weeks.removeFirst();\n        }\n        while (months.size() > 0 && months.getFirst()[0] <= day) {\n            months.removeFirst();\n        }\n        weeks.add(new int[]{day + 7, best + costs[1]});\n        months.add(new int[]{day + 30, best + costs[2]});\n        best = Math.min(best + costs[0], Math.min(weeks.getFirst()[1], months.getFirst()[1]));\n    }\n    return best;\n}
+lc=983
+slug=minimum-cost-for-tickets
+difficulty=2
+case=1 4 6 7 8 20|2 7 15 => 11
+case=1 2 3 4 5 6 7 8 9 10 30 31|2 7 15 => 17
+case=[]|2 7 15 => 0
+case=1 7 8|4 6 15 => 10
+case=365|2 3 1 => 1
+case=1 30 31 365|7 7 7 => 21
+run=int[] days = in.ints(); int[] costs = in.ints(); in.check(0 <= days.length && days.length <= 32, "days 长度应在 0 到 32 之间。"); for (int item : days) {     in.check(1 <= item && item <= 365, "days 每个值应在 1 至 365 之间。"); } for (int z = 1; z < days.length; ++z) {     in.check(days[z - 1] < days[z], "输入需要严格递增。"); } in.check(3 <= costs.length && costs.length <= 3, "costs 长度应在 3 到 3 之间。"); for (int item : costs) {     in.check(1 <= item && item <= 100000, "costs 每个值应在 1 至 100000 之间。"); } return s.mincostTickets(days, costs);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int mincostTickets(int[] days, int[] costs) { // 两条有效期队列滚动更新。按出行日期顺序计算最低费用。每到一天就清除所有已过期的周票和月票方案，用此前最低费用加票价登记今天购票的候选，再与今天买日票的费用比较。
+        //< __view.begin("").lane("days", ARRAY, days).lane("costs", DP, costs).show().quiz("开始时 days 的长度是多少？", days.length, "先从输入确认 days 的范围，首个下标为 0。").step(START, "两条有效期队列滚动更新。按出行日期顺序计算最低费用。每到一天就清除所有已过期的周票和月票方案，用此前最低费用加票价登记今天购票的候选，再与今天买日票的费用比较。");
+        Deque<int[]> weeks = new ArrayDeque<>(); // 准备 weeks，保存待处理的候选项。
+        //> __view.begin("weeks").lane("days", ARRAY, days).lane("costs", DP, costs).lane("weeks", QUEUE, weeks).show().step(UPDATE_VARIABLE, "准备 weeks，保存待处理的候选项。");
+        Deque<int[]> months = new ArrayDeque<>(); // 准备 months，保存待处理的候选项。
+        //> __view.begin("months").lane("days", ARRAY, days).lane("costs", DP, costs).lane("weeks", QUEUE, weeks).lane("months", QUEUE, months).show().step(UPDATE_VARIABLE, "准备 months，保存待处理的候选项。");
+        int best = 0; // 将 best 置为 0，从这个基准开始统计。
+        //> __view.begin("best").lane("days", ARRAY, days).lane("costs", DP, costs).lane("weeks", QUEUE, weeks).lane("months", QUEUE, months).scalar("best", best).show().step(UPDATE_VARIABLE, "将 best 置为 0，从这个基准开始统计。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int day : days) { // 依次读取 days 中的元素，当前元素记为 day。
+        //> __view.begin("").lane("days", ARRAY, days).lane("costs", DP, costs).lane("weeks", QUEUE, weeks).lane("months", QUEUE, months).scalar("best", best).scalar("day", day).show().step(READ, "依次读取 days 中的元素，当前元素记为 day。" + "  " + "day = " + TraceBuilder.print(day));
+            while (weeks.size() > 0 && weeks.getFirst()[0] <= day) { // 只要 weeks 非空且 weeks[0][0] ≤ day，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("days", ARRAY, days).lane("costs", DP, costs).lane("weeks", QUEUE, weeks).lane("months", QUEUE, months).scalar("best", best).scalar("day", day).show().step(ENTER_LOOP, "只要 weeks 非空且 weeks[0][0] ≤ day，就继续循环。每轮开始前重新判断。");
+                weeks.removeFirst(); // 从 weeks 的队首移除一项，下一项递补为队首。
+                //> __view.begin("weeks").lane("days", ARRAY, days).lane("costs", DP, costs).lane("weeks", QUEUE, weeks).lane("months", QUEUE, months).scalar("best", best).scalar("day", day).show().step(DEQUEUE, "从 weeks 的队首移除一项，下一项递补为队首。");
+            }
+            while (months.size() > 0 && months.getFirst()[0] <= day) { // 只要 months 非空且 months[0][0] ≤ day，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("days", ARRAY, days).lane("costs", DP, costs).lane("weeks", QUEUE, weeks).lane("months", QUEUE, months).scalar("best", best).scalar("day", day).show().step(ENTER_LOOP, "只要 months 非空且 months[0][0] ≤ day，就继续循环。每轮开始前重新判断。");
+                months.removeFirst(); // 从 months 的队首移除一项，下一项递补为队首。
+                //> __view.begin("months").lane("days", ARRAY, days).lane("costs", DP, costs).lane("weeks", QUEUE, weeks).lane("months", QUEUE, months).scalar("best", best).scalar("day", day).show().step(DEQUEUE, "从 months 的队首移除一项，下一项递补为队首。");
+            }
+            weeks.add(new int[]{day + 7, best + costs[1]}); // 把 [day+7, best+costs[1]] 追加到 weeks 的末尾。
+            //> __view.begin("weeks").lane("days", ARRAY, days).lane("costs", DP, costs, "1", 1).lane("weeks", QUEUE, weeks).lane("months", QUEUE, months).scalar("best", best).scalar("day", day).show().step(WRITE, "把 [day+7, best+costs[1]] 追加到 weeks 的末尾。");
+            months.add(new int[]{day + 30, best + costs[2]}); // 把 [day+30, best+costs[2]] 追加到 months 的末尾。
+            //> __view.begin("months").lane("days", ARRAY, days).lane("costs", DP, costs, "2", 2).lane("weeks", QUEUE, weeks).lane("months", QUEUE, months).scalar("best", best).scalar("day", day).show().step(WRITE, "把 [day+30, best+costs[2]] 追加到 months 的末尾。");
+            best = Math.min(best + costs[0], Math.min(weeks.getFirst()[1], months.getFirst()[1])); // 从 best+costs[0] 和较小值(weeks[0][1], months[0][1]) 中选较小值，写入 best。
+            //> __view.begin("best").lane("days", ARRAY, days).lane("costs", DP, costs, "0", 0).lane("weeks", QUEUE, weeks).lane("months", QUEUE, months).scalar("best", best).scalar("day", day).show().quiz("这一步 best 的值是多少？", best, "从 best+costs[0] 和较小值(weeks[0][1], months[0][1]) 中选较小值，写入 best。").step(UPDATE_VARIABLE, "从 best+costs[0] 和较小值(weeks[0][1], months[0][1]) 中选较小值，写入 best。" + "  " + "best = " + TraceBuilder.print(best));
+        }
+        //< __view.begin("").lane("days", ARRAY, days).lane("costs", DP, costs).lane("weeks", QUEUE, weeks).lane("months", QUEUE, months).scalar("best", best).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

@@ -1,0 +1,65 @@
+name=36进制加法 · 先对齐累加再统一进位
+topics=字符串
+scene=选两个长度不同的数，先核对右对齐后的各列总和，再看多留的最高位何时启用。
+format=分两行输入数字串。输出小写三十六进制数字串，零统一表示为 0。
+pre=把两串的个位对齐，先逐列累加数值。再从右向左用除以 36 的商传递进位，余数决定本位字符。
+idea=使用一个比最长输入多一格的数组，把两个数分别右对齐后按列累加。随后从尾部向前把每格归一到 0 至 35。
+proof=同一数组位置的数位权重相同，因此可以先相加。把该格的商移到高一格、把余数留在本格，整个数值保持不变。
+vars=digits 先存各列未经进位的和，k 标出处理的数位，alphabet 帮助把结果重新拼到 out。
+invariant=同一数组位置的数位权重相同，因此可以先相加。
+time=O(m+n)。先对齐再从右到左归一化。
+space=O(max(m,n))。使用宽一位的数位数组。
+boundary=两个操作数的长度各为 1 至 80，仅使用 0 至 9 和 a 至 z。允许前导零，不能把完整输入转为机器整数。
+mistakes=数组最前面要预留一格给最高进位。从左向右处理会漏掉低位后来产生的进位。
+pitch=我把数位对齐与进位分成两次处理。先累计相同位权的值，再从右到左统一进位，多留一格就能容纳最后的进位。
+template=public String add36(String a, String b) {\n    String alphabet = "0123456789abcdefghijklmnopqrstuvwxyz";\n    int n = Math.max(a.length(), b.length());\n    int[] digits = new int[n + 1];\n    for (int i = 0; i < a.length(); ++i) {\n        digits[n - i] += alphabet.indexOf(a.charAt(a.length() - 1 - i));\n    }\n    for (int j = 0; j < b.length(); ++j) {\n        digits[n - j] += alphabet.indexOf(b.charAt(b.length() - 1 - j));\n    }\n    for (int k = n; k > 0; --k) {\n        digits[k - 1] += digits[k] / 36;\n        digits[k] %= 36;\n    }\n    StringBuilder out = new StringBuilder();\n    for (int i = 0; i < n + 1; ++i) {\n        if (digits[i] != 0 || out.length() > 0 || i == n) {\n            out.append(alphabet.charAt(digits[i]));\n        }\n    }\n    return out.toString();\n}
+lc=415
+slug=add-strings
+difficulty=2
+case=z|1 => 10
+case=1b|2x => 48
+case=zz|zz => 1zy
+case=000|0 => 0
+case=0001|000a => b
+case=abc|123 => bdf
+run=String a = in.line(); String b = in.line(); in.check(1 <= a.length() && a.length() <= 80, "a 长度应在 1 到 80 之间。"); for (char symbol : a.toCharArray()) {     in.check("0123456789abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(1 <= b.length() && b.length() <= 80, "b 长度应在 1 到 80 之间。"); for (char symbol : b.toCharArray()) {     in.check("0123456789abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.add36(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String add36(String a, String b) { // 先对齐累加再统一进位。使用一个比最长输入多一格的数组，把两个数分别右对齐后按列累加。随后从尾部向前把每格归一到 0 至 35。
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().quiz("开始时 a 的长度是多少？", a.length(), "先从输入确认 a 的范围，首个下标为 0。").step(START, "先对齐累加再统一进位。使用一个比最长输入多一格的数组，把两个数分别右对齐后按列累加。随后从尾部向前把每格归一到 0 至 35。");
+        String alphabet = "0123456789abcdefghijklmnopqrstuvwxyz"; // 令 alphabet 取值 “0123456789abcdefghijklmnopqrstuvwxyz”。
+        //> __view.begin("alphabet").lane("a", STRING, a).lane("b", STRING, b).lane("alphabet", STRING, alphabet).show().step(UPDATE_VARIABLE, "令 alphabet 取值 “0123456789abcdefghijklmnopqrstuvwxyz”。" + "  " + "alphabet = " + TraceBuilder.print(alphabet));
+        int n = Math.max(a.length(), b.length()); // 从 a 的长度和 b 的长度中选较大值，写入 n。
+        //> __view.begin("n").lane("a", STRING, a).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从 a 的长度和 b 的长度中选较大值，写入 n。").step(UPDATE_VARIABLE, "从 a 的长度和 b 的长度中选较大值，写入 n。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] digits = new int[n + 1]; // 为 digits 分配 n+1 个位置，初值均为 0。
+        //> __view.begin("digits").lane("a", STRING, a).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("n", n).lane("digits", ARRAY, digits).show().step(UPDATE_VARIABLE, "为 digits 分配 n+1 个位置，初值均为 0。");
+        for (int i = 0; i < a.length(); ++i) { // 让 i 从 0 开始，按顺序访问 a 的每个位置。
+        //> __view.begin("").lane("a", STRING, a, "i", i).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("n", n).lane("digits", ARRAY, digits).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 a 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            digits[n - i] += alphabet.indexOf(a.charAt(a.length() - 1 - i)); // 把计算结果写入 digits 的对应位置。
+            //> __view.begin("digits").lane("a", STRING, a, "i", i).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("n", n).lane("digits", ARRAY, digits, "n - i", n - i).scalar("i", i).show().quiz("这一步 digits[n - i] 会变成多少？", digits[n - i], "把计算结果写入 digits 的对应位置。").step(WRITE, "把计算结果写入 digits 的对应位置。" + "  " + "digits[n - i] = " + TraceBuilder.print(digits[n - i]));
+        }
+        for (int j = 0; j < b.length(); ++j) { // 让 j 从 0 开始，按顺序访问 b 的每个位置。
+        //> __view.begin("").lane("a", STRING, a, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("n", n).lane("digits", ARRAY, digits).scalar("j", j).show().step(READ, "让 j 从 0 开始，按顺序访问 b 的每个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            digits[n - j] += alphabet.indexOf(b.charAt(b.length() - 1 - j)); // 把计算结果写入 digits 的对应位置。
+            //> __view.begin("digits").lane("a", STRING, a, "j", j).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("n", n).lane("digits", ARRAY, digits, "n - j", n - j).scalar("j", j).show().quiz("这一步 digits[n - j] 会变成多少？", digits[n - j], "把计算结果写入 digits 的对应位置。").step(WRITE, "把计算结果写入 digits 的对应位置。" + "  " + "digits[n - j] = " + TraceBuilder.print(digits[n - j]));
+        }
+        for (int k = n; k > 0; --k) { // k 从 n 开始递减，处理所有大于 0 的位置。
+        //> __view.begin("").lane("a", STRING, a, "k", k).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("n", n).lane("digits", ARRAY, digits).scalar("k", k).show().step(READ, "k 从 n 开始递减，处理所有大于 0 的位置。" + "  " + "k = " + TraceBuilder.print(k));
+            digits[k - 1] += digits[k] / 36; // 把 digits[k] 整除 36 加到 digits[k-1] 上。
+            //> __view.begin("digits").lane("a", STRING, a, "k", k).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("n", n).lane("digits", ARRAY, digits, "k - 1", k - 1, "k", k).scalar("k", k).show().quiz("这一步 digits[k - 1] 会变成多少？", digits[k - 1], "把 digits[k] 整除 36 加到 digits[k-1] 上。").step(WRITE, "把 digits[k] 整除 36 加到 digits[k-1] 上。" + "  " + "digits[k - 1] = " + TraceBuilder.print(digits[k - 1]));
+            digits[k] %= 36; // 只保留 digits[k] 除以 36 后的余数。
+            //> __view.begin("digits").lane("a", STRING, a, "k", k).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("n", n).lane("digits", ARRAY, digits, "k", k).scalar("k", k).show().quiz("这一步 digits[k] 会变成多少？", digits[k], "只保留 digits[k] 除以 36 后的余数。").step(WRITE, "只保留 digits[k] 除以 36 后的余数。" + "  " + "digits[k] = " + TraceBuilder.print(digits[k]));
+        }
+        StringBuilder out = new StringBuilder(); // 准备空的 out，依次收集符合要求的结果。
+        //> __view.begin("out").lane("a", STRING, a).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("n", n).lane("digits", ARRAY, digits).lane("out", RESULT, out).show().step(UPDATE_VARIABLE, "准备空的 out，依次收集符合要求的结果。");
+        for (int i = 0; i < n + 1; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n+1)。
+        //> __view.begin("").lane("a", STRING, a, "i", i).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("n", n).lane("digits", ARRAY, digits).lane("out", RESULT, out).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n+1)。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("a", STRING, a, "i", i).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("n", n).lane("digits", ARRAY, digits, "i", i).lane("out", RESULT, out).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", digits[i] != 0 || out.length() > 0 || i == n, "判断 digits[i] 不等于 0 或 out 非空或 i 等于 n 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 digits[i] 不等于 0 或 out 非空或 i 等于 n 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(digits[i] != 0 || out.length() > 0 || i == n));
+            if (digits[i] != 0 || out.length() > 0 || i == n) { // 判断 digits[i] 不等于 0 或 out 非空或 i 等于 n 是否成立，决定是否进入这个分支。
+                out.append(alphabet.charAt(digits[i])); // 将 alphabet[digits[i]] 追加到结果 out 的末尾。
+                //> __view.begin("out").lane("a", STRING, a, "i", i).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("n", n).lane("digits", ARRAY, digits, "i", i).lane("out", RESULT, out).scalar("i", i).show().step(WRITE, "将 alphabet[digits[i]] 追加到结果 out 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).lane("alphabet", STRING, alphabet).scalar("n", n).lane("digits", ARRAY, digits).lane("out", RESULT, out).show().step(RETURN_FUNCTION, "本次调用的结果是 out 拼接成的字符串，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(out.toString()));
+        return out.toString(); // 本次调用的结果是 out 拼接成的字符串，将它交给调用方。
+    }

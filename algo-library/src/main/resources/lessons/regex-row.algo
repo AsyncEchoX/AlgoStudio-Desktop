@@ -1,0 +1,76 @@
+name=正则表达式匹配 · 一维前缀动态规划
+topics=动态规划
+scene=选一个能匹配空串的模式，先观察空文本对应的初始行，再追踪星号所在列的更新。
+format=第一行输入文本，第二行输入模式，空串用 "" 表示。输出是否完全匹配。
+pre=星号与它前面的元素一起使用。模式 a* 可以表示零个 a，也能消费一个 a 后继续保留同一模式。
+idea=空文本先匹配能全部省去的重复段。逐个读入文本字符时，普通模式取左上角，星号可以跳过整个单元，也可以再匹配一个字符。
+proof=更新第 j 列前，旧 dp[j] 表示少一个文本字符的状态，新 dp[j−2] 已表示跳过重复单元的状态。这两条正好覆盖星号的零次与正次匹配。
+vars=j 指向模式前缀的末端，old 与 diagonal 保留覆盖前的上方和左上方状态，matchOne 判断当前字符能否匹配。
+invariant=更新第 j 列前，旧 dp[j] 表示少一个文本字符的状态，新 dp[j−2] 已表示跳过重复单元的状态。
+time=O(mn)。每个文本与模式位置组合计算一次。
+space=O(n)。保存一行模式前缀的匹配状态。
+boundary=文本最多 18 个小写字母，模式最多 20 位。星号不能在开头或紧跟另一个星号。匹配必须覆盖整个文本。
+mistakes=更新覆盖旧值前要保存它给下一列作左上角。遇到星号时比较的是星号前面的字符。
+pitch=我用前缀是否匹配做状态。星号可以删掉前一个单元，也可以再消费一个匹配的字符，滚动更新时要保留这两种来源。
+template=public boolean isMatch(String text, String pattern) {\n    int n = pattern.length();\n    boolean[] dp = new boolean[n + 1];\n    dp[0] = true;\n    for (int j = 2; j < n + 1; ++j) {\n        if (pattern.charAt(j - 1) == '*') {\n            dp[j] = dp[j - 2];\n        }\n    }\n    for (char ch : text.toCharArray()) {\n        boolean diagonal = dp[0];\n        dp[0] = false;\n        for (int j = 1; j < n + 1; ++j) {\n            boolean old = dp[j];\n            char token = pattern.charAt(j - 1);\n            if (token == '*') {\n                char unit = pattern.charAt(j - 2);\n                boolean matchOne = unit == '.' || unit == ch;\n                dp[j] = dp[j - 2] || matchOne && old;\n            } else {\n                dp[j] = diagonal && (token == '.' || token == ch);\n            }\n            diagonal = old;\n        }\n    }\n    return dp[n];\n}
+lc=10
+slug=regular-expression-matching
+difficulty=3
+case=aab|c*a*b => true
+case=aa|a => false
+case=aa|a* => true
+case=ab|.* => true
+case=mississippi|mis*is*p*. => false
+case=""|a*b* => true
+case=""|"" => true
+case=ab|.*c => false
+run=String text = in.line(); String pattern = in.line(); in.check(0 <= text.length() && text.length() <= 18, "text 长度应在 0 到 18 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(0 <= pattern.length() && pattern.length() <= 20, "pattern 长度应在 0 到 20 之间。"); for (char symbol : pattern.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz.*".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } for (int p = 0; p < pattern.length(); ++p) {     in.check(pattern.charAt(p) != '*' || p > 0 && pattern.charAt(p - 1) != '*', "星号必须紧跟一个字母或点号。"); } return s.isMatch(text, pattern);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isMatch(String text, String pattern) { // 一维前缀动态规划。空文本先匹配能全部省去的重复段。逐个读入文本字符时，普通模式取左上角，星号可以跳过整个单元，也可以再匹配一个字符。
+        //< __view.begin("").lane("text", STRING, text).lane("pattern", STRING, pattern).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "一维前缀动态规划。空文本先匹配能全部省去的重复段。逐个读入文本字符时，普通模式取左上角，星号可以跳过整个单元，也可以再匹配一个字符。");
+        int n = pattern.length(); // 用 n 记录 pattern 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("text", STRING, text).lane("pattern", STRING, pattern).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 pattern 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 pattern 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        boolean[] dp = new boolean[n + 1]; // 为 dp 分配 n+1 个位置，初值均为假。
+        //> __view.begin("dp").lane("text", STRING, text).lane("pattern", STRING, pattern).scalar("n", n).lane("dp", DP, dp).show().step(UPDATE_VARIABLE, "为 dp 分配 n+1 个位置，初值均为假。");
+        dp[0] = true; // 把状态 dp[0] 的值设为真，作为后续转移的依据。
+        //> __view.begin("dp").lane("text", STRING, text).lane("pattern", STRING, pattern).scalar("n", n).lane("dp", DP, dp, "0", 0).show().quiz("更新后 dp[0] 成立吗？（是/否）", dp[0], "把状态 dp[0] 的值设为真，作为后续转移的依据。").step(UPDATE_DP, "把状态 dp[0] 的值设为真，作为后续转移的依据。" + "  " + "dp[0] = " + TraceBuilder.print(dp[0]));
+        for (int j = 2; j < n + 1; ++j) { // j 从 2 开始逐一递增，取值范围是 [2, n+1)。
+        //> __view.begin("").lane("text", STRING, text, "j", j).lane("pattern", STRING, pattern).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("j", j).show().step(READ, "j 从 2 开始逐一递增，取值范围是 [2, n+1)。" + "  " + "j = " + TraceBuilder.print(j));
+            //< __view.begin("").lane("text", STRING, text, "j", j).lane("pattern", STRING, pattern, "j - 1", j - 1).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", pattern.charAt(j - 1) == '*', "若 pattern[j-1] 等于 “*”，则令 dp[j] = dp[j-2]。").step(COMPARE, "若 pattern[j-1] 等于 “*”，则令 dp[j] = dp[j-2]。" + "  " + "条件 = " + TraceBuilder.print(pattern.charAt(j - 1) == '*'));
+            if (pattern.charAt(j - 1) == '*') { // 若 pattern[j-1] 等于 “*”，则令 dp[j] = dp[j-2]。
+                dp[j] = dp[j - 2]; // 将前一状态 dp[j-2] 的结果传递到 dp[j]。
+                //> __view.begin("dp").lane("text", STRING, text, "j", j).lane("pattern", STRING, pattern).scalar("n", n).lane("dp", DP, dp, "j", j, "j - 2", j - 2).scalar("j", j).show().quiz("更新后 dp[j] 成立吗？（是/否）", dp[j], "将前一状态 dp[j-2] 的结果传递到 dp[j]。").step(UPDATE_DP, "将前一状态 dp[j-2] 的结果传递到 dp[j]。" + "  " + "dp[j] = " + TraceBuilder.print(dp[j]));
+            }
+        }
+        for (char ch : text.toCharArray()) { // 依次读取 text 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("text", STRING, text).lane("pattern", STRING, pattern).scalar("n", n).lane("dp", DP, dp).scalar("ch", ch).show().step(READ, "依次读取 text 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            boolean diagonal = dp[0]; // 读取 dp[0]，把这个位置的值保存到 diagonal。
+            //> __view.begin("diagonal").lane("text", STRING, text).lane("pattern", STRING, pattern).scalar("n", n).lane("dp", DP, dp, "0", 0).scalar("ch", ch).scalar("diagonal", diagonal).show().quiz("这一步 diagonal 成立吗？（是/否）", diagonal, "读取 dp[0]，把这个位置的值保存到 diagonal。").step(UPDATE_VARIABLE, "读取 dp[0]，把这个位置的值保存到 diagonal。" + "  " + "diagonal = " + TraceBuilder.print(diagonal));
+            dp[0] = false; // 把状态 dp[0] 的值设为假，作为后续转移的依据。
+            //> __view.begin("dp").lane("text", STRING, text).lane("pattern", STRING, pattern).scalar("n", n).lane("dp", DP, dp, "0", 0).scalar("ch", ch).scalar("diagonal", diagonal).show().quiz("更新后 dp[0] 成立吗？（是/否）", dp[0], "把状态 dp[0] 的值设为假，作为后续转移的依据。").step(UPDATE_DP, "把状态 dp[0] 的值设为假，作为后续转移的依据。" + "  " + "dp[0] = " + TraceBuilder.print(dp[0]));
+            for (int j = 1; j < n + 1; ++j) { // j 从 1 开始逐一递增，取值范围是 [1, n+1)。
+            //> __view.begin("").lane("text", STRING, text, "j", j).lane("pattern", STRING, pattern).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("ch", ch).scalar("diagonal", diagonal).scalar("j", j).show().step(READ, "j 从 1 开始逐一递增，取值范围是 [1, n+1)。" + "  " + "j = " + TraceBuilder.print(j));
+                boolean old = dp[j]; // 在覆盖前先用 old 暂存 dp[j] 的原值。
+                //> __view.begin("old").lane("text", STRING, text, "j", j).lane("pattern", STRING, pattern).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("ch", ch).scalar("diagonal", diagonal).scalar("j", j).scalar("old", old).show().quiz("这一步 old 成立吗？（是/否）", old, "在覆盖前先用 old 暂存 dp[j] 的原值。").step(UPDATE_VARIABLE, "在覆盖前先用 old 暂存 dp[j] 的原值。" + "  " + "old = " + TraceBuilder.print(old));
+                char token = pattern.charAt(j - 1); // 读取 pattern[j-1]，把这个位置的值保存到 token。
+                //> __view.begin("token").lane("text", STRING, text, "j", j).lane("pattern", STRING, pattern, "j - 1", j - 1).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("ch", ch).scalar("diagonal", diagonal).scalar("j", j).scalar("old", old).scalar("token", token).show().step(UPDATE_VARIABLE, "读取 pattern[j-1]，把这个位置的值保存到 token。" + "  " + "token = " + TraceBuilder.print(token));
+                //< __view.begin("").lane("text", STRING, text, "j", j).lane("pattern", STRING, pattern).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("ch", ch).scalar("diagonal", diagonal).scalar("j", j).scalar("old", old).scalar("token", token).show().quiz("当前条件成立吗？（是/否）", token == '*', "若 token 等于 “*”，则令 unit = pattern[j-2]。").step(COMPARE, "若 token 等于 “*”，则令 unit = pattern[j-2]。" + "  " + "条件 = " + TraceBuilder.print(token == '*'));
+                if (token == '*') { // 若 token 等于 “*”，则令 unit = pattern[j-2]。
+                    char unit = pattern.charAt(j - 2); // 读取 pattern[j-2]，把这个位置的值保存到 unit。
+                    //> __view.begin("unit").lane("text", STRING, text, "j", j).lane("pattern", STRING, pattern, "j - 2", j - 2).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("ch", ch).scalar("diagonal", diagonal).scalar("j", j).scalar("old", old).scalar("token", token).scalar("unit", unit).show().step(UPDATE_VARIABLE, "读取 pattern[j-2]，把这个位置的值保存到 unit。" + "  " + "unit = " + TraceBuilder.print(unit));
+                    boolean matchOne = unit == '.' || unit == ch; // 判断 unit 等于 “.” 或 unit 等于 ch，把真假结果存入 matchOne。
+                    //> __view.begin("matchOne").lane("text", STRING, text, "j", j).lane("pattern", STRING, pattern).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("ch", ch).scalar("diagonal", diagonal).scalar("j", j).scalar("old", old).scalar("token", token).scalar("unit", unit).scalar("matchOne", matchOne).show().quiz("这一步 matchOne 成立吗？（是/否）", matchOne, "判断 unit 等于 “.” 或 unit 等于 ch，把真假结果存入 matchOne。").step(UPDATE_VARIABLE, "判断 unit 等于 “.” 或 unit 等于 ch，把真假结果存入 matchOne。" + "  " + "matchOne = " + TraceBuilder.print(matchOne));
+                    dp[j] = dp[j - 2] || matchOne && old; // 零次跳过，或继续重复。
+                    //> __view.begin("dp").lane("text", STRING, text, "j", j).lane("pattern", STRING, pattern).scalar("n", n).lane("dp", DP, dp, "j", j, "j - 2", j - 2).scalar("ch", ch).scalar("diagonal", diagonal).scalar("j", j).scalar("old", old).scalar("token", token).scalar("unit", unit).scalar("matchOne", matchOne).show().quiz("更新后 dp[j] 成立吗？（是/否）", dp[j], "零次跳过，或继续重复。").step(UPDATE_DP, "零次跳过，或继续重复。" + "  " + "dp[j] = " + TraceBuilder.print(dp[j]));
+                } else { // 条件不成立，处理另一种情况。
+                    dp[j] = diagonal && (token == '.' || token == ch); // 判断 diagonal 为真且 （token 等于 “.” 或 token 等于 ch），把真假结果存入 dp[j]。
+                    //> __view.begin("dp").lane("text", STRING, text, "j", j).lane("pattern", STRING, pattern).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("ch", ch).scalar("diagonal", diagonal).scalar("j", j).scalar("old", old).scalar("token", token).show().quiz("更新后 dp[j] 成立吗？（是/否）", dp[j], "判断 diagonal 为真且 （token 等于 “.” 或 token 等于 ch），把真假结果存入 dp[j]。").step(UPDATE_DP, "判断 diagonal 为真且 （token 等于 “.” 或 token 等于 ch），把真假结果存入 dp[j]。" + "  " + "dp[j] = " + TraceBuilder.print(dp[j]));
+                }
+                diagonal = old; // 将 old 存入 diagonal。
+                //> __view.begin("diagonal").lane("text", STRING, text, "j", j).lane("pattern", STRING, pattern).scalar("n", n).lane("dp", DP, dp, "j", j).scalar("ch", ch).scalar("diagonal", diagonal).scalar("j", j).scalar("old", old).scalar("token", token).show().quiz("这一步 diagonal 成立吗？（是/否）", diagonal, "将 old 存入 diagonal。").step(UPDATE_VARIABLE, "将 old 存入 diagonal。" + "  " + "diagonal = " + TraceBuilder.print(diagonal));
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text).lane("pattern", STRING, pattern).scalar("n", n).lane("dp", DP, dp, "n", n).show().step(RETURN_FUNCTION, "从状态表中读取 dp[n]，这就是要求的子问题答案。" + "  " + "返回值 = " + TraceBuilder.print(dp[n]));
+        return dp[n]; // 从状态表中读取 dp[n]，这就是要求的子问题答案。
+    }

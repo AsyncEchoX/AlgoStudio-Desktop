@@ -195,11 +195,22 @@ public final class ContinuityAudit {
         var lesson = Catalog.get(id);
         String input = lesson.examples().getFirst().input();
         var ranked = CodeTop.forProblem(id);
+        if (allSteps && ranked.isPresent() && !ranked.get().preferred(id)) {
+            var group=ranked.get();
+            if (!fx(() -> app.current()!=null && CodeTop.forProblem(app.current().lesson.id())
+                    .map(e -> e.rank()==group.rank()).orElse(false))) {
+                fx(() -> {app.openWithInput(group.lessonId(),group.lesson().examples().getFirst().input());return null;});
+                ready(group.lessonId(),lang);
+                // A resumed run may start on an alternate before the preferred tab has had a pulse.
+                fx(() -> {layout();return null;});
+            }
+        }
         fx(() -> {
             app.setTheme(theme);
             if (allSteps && ranked.isPresent() && !ranked.get().preferred(id)) {
                 StudyView from = app.current();
                 var menu = (MenuButton)from.lookup("#method-select");
+                require(menu != null, id + " method selector not mounted");
                 var option = menu.getItems().stream().filter(m -> ("solve-"+id).equals(m.getId()))
                         .findFirst().orElseThrow();
                 require(!option.isDisable(), id+" switch disabled");
@@ -623,13 +634,18 @@ public final class ContinuityAudit {
         return changes;
     }
 
+    private static List<Language> replayLanguages() {
+        String language=System.getProperty("algostudio.audit.language","");
+        return language.isBlank() ? List.of(Language.values()) : List.of(Language.valueOf(language));
+    }
+
     private static void auditSamples(Path target) throws Exception {
         // This check is for step data. Real-time interpolation is measured separately.
         fx(() -> {app.reduced=true; return null;});
         int n=0;
         try (var writer=Files.newBufferedWriter(target)) {
             writer.write("language\tlesson\tsample\tsteps\tvariables\tchanges\tempty_frames\treopened_step\tlines\tstatus\n");
-            for (Language lang:Language.values()) {
+            for (Language lang:replayLanguages()) {
                 if (lang!=Language.JAVA) {
                     fx(() -> {app.current().watch.language.getItems().get(lang.ordinal()).fire(); return null;});
                     ready(null,lang);
@@ -655,36 +671,49 @@ public final class ContinuityAudit {
                             return null;
                         });
                         ready(id,lang);
-                        String line=fx(() -> {
-                            StudyView view=app.current();
-                            String point=lang.label()+" "+id+" sample "+sample;
+                        var view=fx(app::current);
+                        String point=lang.label()+" "+id+" sample "+sample;
+                        int size=fx(()->{
                             require(view.input.equals(example.input()) && view.player.index()==0,point+" initial input");
-                            var trace=view.player.trace();
-                            require(trace.result().equals(example.expected()),point+" result");
-                            int size=trace.size(), middle=size/2;
-                            var area=(CodeArea)view.watch.editor.lookup(".code-area");
+                            require(view.player.trace().result().equals(example.expected()),point+" result");
                             view.watch.inspector.getSelectionModel().selectFirst();
-                            int variables=0, changes=0, empty=0;
-                            var lines=new java.util.StringJoiner(",");
-                            for (int at=0; at<size; at++) {
-                                if (at==middle) view.watch.toggleInspector();
-                                view.seek(at);
-                                if (at==middle) view.watch.toggleInspector();
-                                require(view.player.index()==at,point+" seek "+at);
-                                validateState(view,area);
-                                Frame active=view.player.frame();
-                                lines.add(Integer.toString(view.watch.editor.highlightedLine()));
-                                if (active.vars().isEmpty()) empty++;
-                                variables+=active.vars().size();
-                                changes+=inspectVariables(view,point+" step "+(at+1));
-                            }
+                            return view.player.trace().size();
+                        });
+                        int middle=size/2;
+                        var area=fx(()->(CodeArea)view.watch.editor.lookup(".code-area"));
+                        var lines=new java.util.StringJoiner(",");
+                        class Stats { int variables,changes,empty; }
+                        var stats=new Stats();
+                        // Return to the event loop during long searches. Inspect every frame, even
+                        // when a single sample spans thousands of state changes and variable tables.
+                        for(int offset=0;offset<size;offset+=128) {
+                            int lo=offset,hi=Math.min(size,lo+128);
+                            fx(()->{
+                                require(view==app.current()&&!view.loading,point+" current view");
+                                for(int at=lo;at<hi;at++){
+                                    if(at==middle)view.watch.toggleInspector();
+                                    view.seek(at);
+                                    if(at==middle)view.watch.toggleInspector();
+                                    require(view.player.index()==at,point+" seek "+at);
+                                    validateState(view,area);
+                                    Frame active=view.player.frame();
+                                    lines.add(Integer.toString(view.watch.editor.highlightedLine()));
+                                    if(active.vars().isEmpty())stats.empty++;
+                                    stats.variables+=active.vars().size();
+                                    stats.changes+=inspectVariables(view,point+" step "+(at+1));
+                                }
+                                return null;
+                            });
+                        }
+                        fx(()->{
                             require(view.player.frame().op()==Op.OUTPUT,point+" final frame");
                             view.seek(middle);
                             validateState(view,area);
                             inspectVariables(view,point+" reverse");
-                            return String.format(Locale.ROOT,"%s\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%s\tPASS",
-                                    lang.label(),id,sample,size,variables,changes,empty,middle+1,lines);
+                            return null;
                         });
+                        String line=String.format(Locale.ROOT,"%s\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%s\tPASS",
+                                lang.label(),id,sample,size,stats.variables,stats.changes,stats.empty,middle+1,lines);
                         require(errors.isEmpty(),errors.toString());
                         writer.write(line+"\n");
                         if (++n%50==0) System.out.printf("%d samples checked. %s %s%n",n,lang.label(),id);
@@ -853,12 +882,35 @@ public final class ContinuityAudit {
                     ids = Catalog.all().stream().map(lesson -> lesson.id())
                             .filter(id -> CodeTop.forProblem(id).isEmpty()).toList();
                 } else ids = List.of(TOPICS);
-                for (Language lang:Language.values()) {
+                // Keep the full-list slot so targeted repeats use the identical size, theme
+                // and sequence of method-menu choices as the complete replay.
+                String selection = System.getProperty("algostudio.audit.ranks", "");
+                var selected = new java.util.HashSet<Integer>();
+                if (!selection.isEmpty()) {
+                    require(ranked, "rank filter needs --codetop");
+                    for (String value : selection.split(",", -1)) {
+                        int rank = Integer.parseInt(value);
+                        require(rank >= 1 && rank <= CodeTop.all().size() && selected.add(rank), "invalid rank "+value);
+                    }
+                }
+                String include = System.getProperty("algostudio.audit.ids", "");
+                var scope = new java.util.HashSet<String>();
+                if (!include.isEmpty()) {
+                    require(ranked && selected.isEmpty(), "select ranks or lesson IDs");
+                    for (String value : Files.readAllLines(Path.of(include))) {
+                        require(ids.contains(value) && scope.add(value), "unknown or duplicate lesson " + value);
+                    }
+                    require(!scope.isEmpty(), "empty lesson list");
+                }
+                for (Language lang:replayLanguages()) {
                     if (lang != Language.JAVA) {
                         fx(() -> {app.current().watch.language.getItems().get(lang.ordinal()).fire();return null;});
                         ready(null,lang);
                     }
                     for (int slot=0;slot<ids.size();slot++) {
+                        if (!selected.isEmpty() &&
+                            !selected.contains(CodeTop.forProblem(ids.get(slot)).orElseThrow().rank())) continue;
+                        if (!scope.isEmpty() && !scope.contains(ids.get(slot))) continue;
                         String row = check(lang,slot,ids.get(slot),fullPlayback);
                         writer.write(row+"\n");writer.flush();System.out.println(row);
                         require(errors.isEmpty(),errors.toString());

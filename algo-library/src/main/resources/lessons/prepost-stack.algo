@@ -1,0 +1,74 @@
+name=根据前序和后序遍历构造二叉树 · 前序建点与后序退栈
+topics=二叉树,栈队列与堆
+scene=对照两条遍历序列，标记一个新节点接入之后可以连续结束的子树。
+format=第一行输入前序遍历，第二行输入后序遍历。按层输出重建的节点，内部空缺写 null。
+pre=前序给出创建节点的次序，后序给出离开子树的次序。栈顶值等于下一项后序值时，当前子树已完成。
+idea=按前序创建节点，栈顶代表尚未完成的最近祖先。每接入一个节点后，根据后序开头连续弹出已经处理完的子树。
+proof=前序在第一次遇到节点时记录它，后序在离开节点时才记录它。由此可把两种顺序视作进入栈和离开栈的时间，栈顶恰好是新节点的父亲。
+vars=i 沿前序创建 child，pos 在后序中识别已完成的子树，stack 顶部的 parent 接收下一个孩子。
+invariant=前序在第一次遇到节点时记录它，后序在离开节点时才记录它。
+time=O(n)。每个节点只入栈出栈各一次。
+space=O(h)。保存尚未完成的祖先。
+boundary=两行长度相同，至多 30 个互异节点，值的绝对值不超过一百万。空树两行均写 []。两种遍历必须来自同一棵树。
+mistakes=一个新叶子可能让多个祖先一起完成，退栈必须使用循环。仅有一个孩子时约定先接到左边。
+pitch=我按前序创建节点，根据后序确认哪些子树已经完成。弹出完成的节点后，栈顶就是下一个待接孩子的祖先。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode constructFromPrePost(int[] pre, int[] post) {\n    if (pre.length == 0) {\n        return null;\n    }\n    TreeNode root = new TreeNode(pre[0]);\n    List<TreeNode> stack = new ArrayList<>();\n    stack.add(root);\n    int pos = 0;\n    for (int i = 1; i < pre.length; ++i) {\n        TreeNode parent = stack.getLast();\n        TreeNode child = new TreeNode(pre[i]);\n        if (parent.left == null) {\n            parent.left = child;\n        } else {\n            parent.right = child;\n        }\n        stack.add(child);\n        while (stack.size() > 0 && stack.getLast().val == post[pos]) {\n            stack.removeLast();\n            pos += 1;\n        }\n    }\n    return root;\n}
+lc=889
+slug=construct-binary-tree-from-preorder-and-postorder-traversal
+difficulty=2
+case=1 2 4 5 3 6 7|4 5 2 6 7 3 1 => [1, 2, 3, 4, 5, 6, 7]
+case=1|1 => [1]
+case=[]|[] => []
+case=1 2 3|3 2 1 => [1, 2, null, 3]
+case=1 2 3|2 3 1 => [1, 2, 3]
+case=2 5 7 4|7 5 4 2 => [2, 5, 4, 7]
+run=int[] pre = in.ints(); int[] post = in.ints(); in.check(0 <= pre.length && pre.length <= 30, "pre 长度应在 0 到 30 之间。"); for (int item : pre) {     in.check(-1000000 <= item && item <= 1000000, "pre 每个值应在 -1000000 至 1000000 之间。"); } in.check(pre.length == post.length, "两个遍历长度必须一样。"); Set<Integer> unique = new LinkedHashSet<>(); int[] counts = new int[pre.length]; List<Integer> parents = new ArrayList<>(); int indexIn = 0; for (int iIn = 0; iIn < pre.length; ++iIn) {     in.check(!unique.contains(pre[iIn]), "节点值必须互异。");     unique.add(pre[iIn]);     if (iIn > 0) {         in.check(parents.size() > 0, "只能有一棵树。");         int parentIn = parents.getLast();         counts[parentIn] += 1;         in.check(counts[parentIn] <= 2, "二叉树节点最多有两个孩子。");     }     parents.add(iIn);     while (parents.size() > 0 && indexIn < post.length && post[indexIn] == pre[parents.getLast()]) {         parents.removeLast();         indexIn += 1;     } } in.check(indexIn == post.length, "无法同时匹配前序和后序。"); List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.constructFromPrePost(pre, post)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode constructFromPrePost(int[] pre, int[] post) { // 前序建点与后序退栈。按前序创建节点，栈顶代表尚未完成的最近祖先。每接入一个节点后，根据后序开头连续弹出已经处理完的子树。
+        //< __view.begin("").lane("pre", ARRAY, pre).lane("post", ARRAY, post).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("开始时 pre 的长度是多少？", pre.length, "先从输入确认 pre 的范围，首个下标为 0。").step(START, "前序建点与后序退栈。按前序创建节点，栈顶代表尚未完成的最近祖先。每接入一个节点后，根据后序开头连续弹出已经处理完的子树。"); __view.begin("").lane("pre", ARRAY, pre).lane("post", ARRAY, post).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", pre.length == 0, "若 pre 为空，则返回空引用。").step(COMPARE, "若 pre 为空，则返回空引用。" + "  " + "条件 = " + TraceBuilder.print(pre.length == 0));
+        if (pre.length == 0) { // 若 pre 为空，则返回空引用。
+            //< __view.begin("").lane("pre", ARRAY, pre).lane("post", ARRAY, post).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "pre 为空，此处没有可返回的节点。" + "  " + "返回值 = " + TraceBuilder.print(null));
+            return null; // pre 为空，此处没有可返回的节点。
+        }
+        TreeNode root = new TreeNode(pre[0]); // 新建一个节点，用 pre[0] 初始化它的值，由 root 保存引用。
+        //> __view.begin("root").lane("pre", ARRAY, pre, "0", 0).lane("post", ARRAY, post).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "新建一个节点，用 pre[0] 初始化它的值，由 root 保存引用。" + "  " + "root = " + TraceBuilder.print(root));
+        List<TreeNode> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("pre", ARRAY, pre).lane("post", ARRAY, post).node("root", root).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        stack.add(root); // 把 root 压到 stack 末端，保留之前的元素。
+        //> __view.begin("stack").lane("pre", ARRAY, pre).lane("post", ARRAY, post).node("root", root).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "把 root 压到 stack 末端，保留之前的元素。");
+        int pos = 0; // 令 pos 从 0 开始，准备处理第一个位置。
+        //> __view.begin("pos").lane("pre", ARRAY, pre, "pos", pos).lane("post", ARRAY, post).node("root", root).lane("stack", STACK, stack).scalar("pos", pos).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "令 pos 从 0 开始，准备处理第一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+        for (int i = 1; i < pre.length; ++i) { // i 从 1 开始逐一递增，取值范围是 [1, pre 的长度)。
+        //> __view.begin("").lane("pre", ARRAY, pre, "pos", pos, "i", i).lane("post", ARRAY, post).node("root", root).lane("stack", STACK, stack).scalar("pos", pos).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "i 从 1 开始逐一递增，取值范围是 [1, pre 的长度)。" + "  " + "i = " + TraceBuilder.print(i));
+            TreeNode parent = stack.getLast(); // 读取 stack 的末项，把这个位置的值保存到 parent。
+            //> __view.begin("parent").lane("pre", ARRAY, pre, "pos", pos, "i", i).lane("post", ARRAY, post).node("root", root).lane("stack", STACK, stack).scalar("pos", pos).scalar("i", i).node("parent", parent).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 stack 的末项，把这个位置的值保存到 parent。" + "  " + "parent = " + TraceBuilder.print(parent));
+            TreeNode child = new TreeNode(pre[i]); // 新建一个节点，用 pre[i] 初始化它的值，由 child 保存引用。
+            //> __view.begin("child").lane("pre", ARRAY, pre, "i", i, "pos", pos).lane("post", ARRAY, post).node("root", root).lane("stack", STACK, stack).scalar("pos", pos).scalar("i", i).node("parent", parent).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "新建一个节点，用 pre[i] 初始化它的值，由 child 保存引用。" + "  " + "child = " + TraceBuilder.print(child));
+            //< __view.begin("").lane("pre", ARRAY, pre, "pos", pos, "i", i).lane("post", ARRAY, post).node("root", root).lane("stack", STACK, stack).scalar("pos", pos).scalar("i", i).node("parent", parent).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", parent.left == null, "若 parent 左侧还有空位，就把 child 接到左侧。").step(COMPARE, "若 parent 左侧还有空位，就把 child 接到左侧。" + "  " + "条件 = " + TraceBuilder.print(parent.left == null));
+            if (parent.left == null) { // 若 parent 左侧还有空位，就把 child 接到左侧。
+                parent.left = child; // 将 parent 的左孩子指向 child。
+                //> __view.begin("parent").lane("pre", ARRAY, pre, "pos", pos, "i", i).lane("post", ARRAY, post).node("root", root).lane("stack", STACK, stack).scalar("pos", pos).scalar("i", i).node("parent", parent).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "将 parent 的左孩子指向 child。");
+            } else { // 条件不成立，处理另一种情况。
+                parent.right = child; // 将 parent 的右孩子指向 child。
+                //> __view.begin("parent").lane("pre", ARRAY, pre, "pos", pos, "i", i).lane("post", ARRAY, post).node("root", root).lane("stack", STACK, stack).scalar("pos", pos).scalar("i", i).node("parent", parent).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "将 parent 的右孩子指向 child。");
+            }
+            stack.add(child); // 把 child 压到 stack 末端，保留之前的元素。
+            //> __view.begin("stack").lane("pre", ARRAY, pre, "pos", pos, "i", i).lane("post", ARRAY, post).node("root", root).lane("stack", STACK, stack).scalar("pos", pos).scalar("i", i).node("parent", parent).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "把 child 压到 stack 末端，保留之前的元素。");
+            while (stack.size() > 0 && stack.getLast().val == post[pos]) { // 只要 stack 非空且 stack 的末项.val 等于 post[pos]，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").lane("pre", ARRAY, pre, "pos", pos, "i", i).lane("post", ARRAY, post, "pos", pos).node("root", root).lane("stack", STACK, stack).scalar("pos", pos).scalar("i", i).node("parent", parent).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 stack 非空且 stack 的末项.val 等于 post[pos]，就继续循环。每轮开始前重新判断。");
+                stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                //> __view.begin("stack").lane("pre", ARRAY, pre, "pos", pos, "i", i).lane("post", ARRAY, post).node("root", root).lane("stack", STACK, stack).scalar("pos", pos).scalar("i", i).node("parent", parent).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+                pos += 1; // 将 pos 向后移动一位，检查下一个位置。
+                //> __view.begin("pos").lane("pre", ARRAY, pre, "pos", pos, "i", i).lane("post", ARRAY, post).node("root", root).lane("stack", STACK, stack).scalar("pos", pos).scalar("i", i).node("parent", parent).node("child", child).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "将 pos 向后移动一位，检查下一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+            }
+        }
+        //< __view.begin("").lane("pre", ARRAY, pre, "pos", pos).lane("post", ARRAY, post).node("root", root).lane("stack", STACK, stack).scalar("pos", pos).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回 root 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(root));
+        return root; // 返回 root 所指向的节点。
+    }

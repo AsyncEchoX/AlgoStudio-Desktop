@@ -1,0 +1,72 @@
+name=在 D 天内送达包裹的能力 · 二分运力与按序贪心
+topics=基础算法,贪心
+scene=把试探运力调低一级，记录哪一个包裹最先被推迟到次日，核对总天数是否超限。
+format=首行依次给出包裹重量，次行输入天数 days。输出最小运力。
+pre=包裹必须按原顺序装船，运力至少容纳最重的一件。提高运力不会多占运输天数，可以据此二分最小可行值。
+idea=最低运力至少等于最重包裹，最高不超过所有重量之和。二分试探运力，每天装入能装下的最长连续前缀，统计所需天数。
+proof=固定运力下，贪心在每天结束时都不会比其他装法完成得少，因此给出最少天数。运力增大不会让最少天数增加，可二分首个可行值。
+vars=capacity 是试探的单日运力，load 记录当天已装重量，used 表示按原顺序装完所需天数。
+invariant=固定运力下，贪心在每天结束时都不会比其他装法完成得少，因此给出最少天数。
+time=O(n log(S+1))。S 为总重量，每个运力扫描一次包裹。
+space=O(1)。仅需边界、当天负载与已用天数。
+boundary=包裹数 1 至 12，每件重量为 1 至一百万。天数为 1 至包裹数量，允许提前完成，不能重排包裹。
+mistakes=当前包裹装不下时应开启新的一天并把它装进去，不能把它丢弃。当日恰好装满仍是合法装载。
+pitch=包裹不能换序，固定运力后每天尽量多装能用最少天数。运力越大越容易完成，所以可以二分最小可行值。
+template=public int shipWithinDays(int[] weights, int days) {\n    int low = 0;\n    int high = 0;\n    for (int w : weights) {\n        low = Math.max(low, w);\n        high += w;\n    }\n    while (low < high) {\n        int capacity = low + (high - low) / 2;\n        int used = 1;\n        int load = 0;\n        for (int w : weights) {\n            if (load + w > capacity) {\n                used += 1;\n                load = 0;\n            }\n            load += w;\n        }\n        if (used <= days) {\n            high = capacity;\n        } else {\n            low = capacity + 1;\n        }\n    }\n    return low;\n}
+lc=1011
+slug=capacity-to-ship-packages-within-d-days
+difficulty=2
+case=1 2 3 4 5 6 7 8 9 10|5 => 15
+case=3 2 2 4 1 4|3 => 6
+case=1 2 3 1 1|4 => 3
+case=7|1 => 7
+case=5 8 4|1 => 17
+case=9 2 1|3 => 9
+run=int[] weights = in.ints(); int days = in.num(); in.check(1 <= weights.length && weights.length <= 12, "weights 长度应在 1 到 12 之间。"); for (int item : weights) {     in.check(1 <= item && item <= 1000000, "weights 每个值应在 1 至 1000000 之间。"); } in.check(1 <= days && days <= weights.length, "天数应在 1 与包裹数量之间。"); return s.shipWithinDays(weights, days);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int shipWithinDays(int[] weights, int days) { // 二分运力与按序贪心。最低运力至少等于最重包裹，最高不超过所有重量之和。二分试探运力，每天装入能装下的最长连续前缀，统计所需天数。
+        //< __view.begin("").lane("weights", ARRAY, weights).scalar("days", days).show().quiz("开始时 weights 的长度是多少？", weights.length, "先从输入确认 weights 的范围，首个下标为 0。").step(START, "二分运力与按序贪心。最低运力至少等于最重包裹，最高不超过所有重量之和。二分试探运力，每天装入能装下的最长连续前缀，统计所需天数。");
+        int low = 0; // 把 low 放在起点 0，从最左侧开始处理。
+        //> __view.begin("low").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).show().step(UPDATE_VARIABLE, "把 low 放在起点 0，从最左侧开始处理。" + "  " + "low = " + TraceBuilder.print(low));
+        int high = 0; // 令 high 取值 0。
+        //> __view.begin("high").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).show().step(UPDATE_VARIABLE, "令 high 取值 0。" + "  " + "high = " + TraceBuilder.print(high));
+        for (int w : weights) { // 依次读取 weights 中的元素，当前元素记为 w。
+        //> __view.begin("").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).scalar("w", w).show().step(READ, "依次读取 weights 中的元素，当前元素记为 w。" + "  " + "w = " + TraceBuilder.print(w));
+            low = Math.max(low, w); // 将 low 与 w 比较，让 low 保留较大值。
+            //> __view.begin("low").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).scalar("w", w).show().quiz("这一步 low 的值是多少？", low, "将 low 与 w 比较，让 low 保留较大值。").step(UPDATE_VARIABLE, "将 low 与 w 比较，让 low 保留较大值。" + "  " + "low = " + TraceBuilder.print(low));
+            high += w; // 把 w 加到 high 上。
+            //> __view.begin("high").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).scalar("w", w).show().quiz("这一步 high 的值是多少？", high, "把 w 加到 high 上。").step(UPDATE_VARIABLE, "把 w 加到 high 上。" + "  " + "high = " + TraceBuilder.print(high));
+        }
+        while (low < high) { // 只要 low < high，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).show().step(ENTER_LOOP, "只要 low < high，就继续循环。每轮开始前重新判断。");
+            int capacity = low + (high - low) / 2; // 用 low+(high-low) 整除 2 计算新的 capacity。
+            //> __view.begin("capacity").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).scalar("capacity", capacity).show().quiz("这一步 capacity 的值是多少？", capacity, "用 low+(high-low) 整除 2 计算新的 capacity。").step(UPDATE_VARIABLE, "用 low+(high-low) 整除 2 计算新的 capacity。" + "  " + "capacity = " + TraceBuilder.print(capacity));
+            int used = 1; // 令 used 取值 1。
+            //> __view.begin("used").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).scalar("capacity", capacity).scalar("used", used).show().step(UPDATE_VARIABLE, "令 used 取值 1。" + "  " + "used = " + TraceBuilder.print(used));
+            int load = 0; // 令 load 取值 0。
+            //> __view.begin("load").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).scalar("capacity", capacity).scalar("used", used).scalar("load", load).show().step(UPDATE_VARIABLE, "令 load 取值 0。" + "  " + "load = " + TraceBuilder.print(load));
+            for (int w : weights) { // 依次读取 weights 中的元素，当前元素记为 w。
+            //> __view.begin("").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).scalar("capacity", capacity).scalar("used", used).scalar("load", load).scalar("w", w).show().step(READ, "依次读取 weights 中的元素，当前元素记为 w。" + "  " + "w = " + TraceBuilder.print(w));
+                //< __view.begin("").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).scalar("capacity", capacity).scalar("used", used).scalar("load", load).scalar("w", w).show().quiz("当前条件成立吗？（是/否）", load + w > capacity, "若 load+w > capacity，则把 1 加到 used。").step(COMPARE, "若 load+w > capacity，则把 1 加到 used。" + "  " + "条件 = " + TraceBuilder.print(load + w > capacity));
+                if (load + w > capacity) { // 若 load+w > capacity，则把 1 加到 used。
+                    used += 1; // 将 used 增加 1。
+                    //> __view.begin("used").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).scalar("capacity", capacity).scalar("used", used).scalar("load", load).scalar("w", w).show().quiz("这一步 used 的值是多少？", used, "将 used 增加 1。").step(UPDATE_VARIABLE, "将 used 增加 1。" + "  " + "used = " + TraceBuilder.print(used));
+                    load = 0; // 令 load 取值 0。
+                    //> __view.begin("load").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).scalar("capacity", capacity).scalar("used", used).scalar("load", load).scalar("w", w).show().step(UPDATE_VARIABLE, "令 load 取值 0。" + "  " + "load = " + TraceBuilder.print(load));
+                }
+                load += w; // 把 w 加到 load 上。
+                //> __view.begin("load").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).scalar("capacity", capacity).scalar("used", used).scalar("load", load).scalar("w", w).show().quiz("这一步 load 的值是多少？", load, "把 w 加到 load 上。").step(UPDATE_VARIABLE, "把 w 加到 load 上。" + "  " + "load = " + TraceBuilder.print(load));
+            }
+            //< __view.begin("").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).scalar("capacity", capacity).scalar("used", used).scalar("load", load).show().quiz("当前条件成立吗？（是/否）", used <= days, "若 used ≤ days，则令 high = capacity。").step(COMPARE, "若 used ≤ days，则令 high = capacity。" + "  " + "条件 = " + TraceBuilder.print(used <= days));
+            if (used <= days) { // 若 used ≤ days，则令 high = capacity。
+                high = capacity; // 将 capacity 存入 high。
+                //> __view.begin("high").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).scalar("capacity", capacity).scalar("used", used).scalar("load", load).show().quiz("这一步 high 的值是多少？", high, "将 capacity 存入 high。").step(UPDATE_VARIABLE, "将 capacity 存入 high。" + "  " + "high = " + TraceBuilder.print(high));
+            } else { // 条件不成立，处理另一种情况。
+                low = capacity + 1; // 用 capacity+1 计算新的 low。
+                //> __view.begin("low").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).scalar("capacity", capacity).scalar("used", used).scalar("load", load).show().quiz("这一步 low 的值是多少？", low, "用 capacity+1 计算新的 low。").step(UPDATE_VARIABLE, "用 capacity+1 计算新的 low。" + "  " + "low = " + TraceBuilder.print(low));
+            }
+        }
+        //< __view.begin("").lane("weights", ARRAY, weights).scalar("days", days).scalar("low", low).scalar("high", high).show().step(RETURN_FUNCTION, "本次调用的结果是 low，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(low));
+        return low; // 本次调用的结果是 low，将它交给调用方。
+    }

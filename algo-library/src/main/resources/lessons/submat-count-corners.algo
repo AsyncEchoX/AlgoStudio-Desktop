@@ -1,0 +1,67 @@
+name=元素和为目标值的子矩阵数量 · 二维前缀和枚举边界
+topics=数组与双指针,哈希表
+scene=选一个不贴边的子矩阵，用四个累计值算出它的和，再检查相同总和的其他位置。
+format=第一行输入矩阵，列用空格、行用分号分隔。第二行输入目标值，输出区域个数。
+pre=用二维前缀和预先记录左上角到每个位置的总和。枚举两行两列作边界时，四个前缀值就能算出矩形和。
+idea=先算以左上为原点的二维前缀和。逐一枚举矩形的上、下、左、右四条边，用四项容斥得到区域和并比较。
+proof=任意矩形由两对边界唯一确定。从右下方前缀减去顶部和左侧后，左上角被减两次，要加回一次。
+vars=prefix 用来快速计算矩形和，top、bottom、left 与 right 枚举四条边，total 命中 target 时计入 answer。
+invariant=任意矩形由两对边界唯一确定。
+time=O(m²n²)。枚举所有非空矩形。
+space=O(mn)。保存二维前缀表。
+boundary=矩阵长宽均为 1 至 7。元素绝对值不超过 1000，目标绝对值不超过十万，可以为负数和零。
+mistakes=前缀表比原矩阵多一行和一列，右边和下边使用开区间坐标。
+pitch=我用二维前缀和消除每次重新求区域和的开销。每组边界唯一对应一个子矩阵，所以只需对命中的边界组合逐次计数。
+template=public int numSubmatrixSumTarget(int[][] matrix, int target) {\n    int m = matrix.length;\n    int n = matrix[0].length;\n    int[][] prefix = new int[m + 1][n + 1];\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            prefix[i + 1][j + 1] = matrix[i][j] + prefix[i][j + 1] + prefix[i + 1][j] - prefix[i][j];\n        }\n    }\n    int answer = 0;\n    for (int top = 0; top < m; ++top) {\n        for (int bottom = top + 1; bottom < m + 1; ++bottom) {\n            for (int left = 0; left < n; ++left) {\n                for (int right = left + 1; right < n + 1; ++right) {\n                    int total = prefix[bottom][right] - prefix[top][right] - prefix[bottom][left] + prefix[top][left];\n                    if (total == target) {\n                        answer += 1;\n                    }\n                }\n            }\n        }\n    }\n    return answer;\n}
+lc=1074
+slug=number-of-submatrices-that-sum-to-target
+difficulty=3
+case=0 1 0;1 1 1;0 1 0|0 => 4
+case=1 -1;-1 1|0 => 5
+case=904|0 => 0
+case=0 0;0 0|0 => 9
+case=1 2 3|3 => 2
+case=1;2;3|3 => 2
+run=int[][] matrix = in.grid(); int target = in.num(); in.check(1 <= matrix.length && matrix.length <= 7, "矩阵行数超出范围。"); for (int[] rowCheck : matrix) {     in.check(1 <= rowCheck.length && rowCheck.length <= 7, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(-1000 <= cell && cell <= 1000, "请检查矩阵中的值。");     } } in.check(-100000 <= target && target <= 100000, "target 取值为 -100000 至 100000。"); return s.numSubmatrixSumTarget(matrix, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numSubmatrixSumTarget(int[][] matrix, int target) { // 二维前缀和枚举边界。先算以左上为原点的二维前缀和。逐一枚举矩形的上、下、左、右四条边，用四项容斥得到区域和并比较。
+        //< __view.begin("").grid("matrix", matrix).scalar("target", target).show().quiz("开始时 matrix 有多少行？", matrix.length, "先从输入确认 matrix 的范围，首个下标为 0。").step(START, "二维前缀和枚举边界。先算以左上为原点的二维前缀和。逐一枚举矩形的上、下、左、右四条边，用四项容斥得到区域和并比较。");
+        int m = matrix.length; // 记录矩阵的行数 m，用它限制纵向下标。
+        //> __view.begin("m").grid("matrix", matrix).scalar("target", target).scalar("m", m).show().quiz("这一步 m 的值是多少？", m, "记录矩阵的行数 m，用它限制纵向下标。").step(UPDATE_VARIABLE, "记录矩阵的行数 m，用它限制纵向下标。" + "  " + "m = " + TraceBuilder.print(m));
+        int n = matrix[0].length; // 从第一行读取列数，存到 n。
+        //> __view.begin("n").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "从第一行读取列数，存到 n。").step(UPDATE_VARIABLE, "从第一行读取列数，存到 n。" + "  " + "n = " + TraceBuilder.print(n));
+        int[][] prefix = new int[m + 1][n + 1]; // 为 prefix 建立 m+1 个位置，每个位置单独初始化。
+        //> __view.begin("prefix").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).grid("prefix", prefix).show().step(UPDATE_VARIABLE, "为 prefix 建立 m+1 个位置，每个位置单独初始化。");
+        for (int i = 0; i < m; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, m)。
+        //> __view.begin("").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).grid("prefix", prefix).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, m)。" + "  " + "i = " + TraceBuilder.print(i));
+            for (int j = 0; j < n; ++j) { // j 从 0 开始逐一递增，取值范围是 [0, n)。
+            //> __view.begin("").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).grid("prefix", prefix).scalar("i", i).scalar("j", j).show().step(READ, "j 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "j = " + TraceBuilder.print(j));
+                prefix[i + 1][j + 1] = matrix[i][j] + prefix[i][j + 1] + prefix[i + 1][j] - prefix[i][j]; // 把计算结果写入 prefix 的对应位置。
+                //> __view.begin("prefix").grid("matrix", matrix, i, j).scalar("target", target).scalar("m", m).scalar("n", n).grid("prefix", prefix, i + 1, j + 1, i, j, i + 1, j, i, j + 1).scalar("i", i).scalar("j", j).show().quiz("这一步 prefix[i + 1][j + 1] 会变成多少？", prefix[i + 1][j + 1], "把计算结果写入 prefix 的对应位置。").step(WRITE, "把计算结果写入 prefix 的对应位置。" + "  " + "prefix[i + 1][j + 1] = " + TraceBuilder.print(prefix[i + 1][j + 1]));
+            }
+        }
+        int answer = 0; // 将 answer 置为 0，从这个基准开始统计。
+        //> __view.begin("answer").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).grid("prefix", prefix).scalar("answer", answer).show().step(UPDATE_VARIABLE, "将 answer 置为 0，从这个基准开始统计。" + "  " + "answer = " + TraceBuilder.print(answer));
+        for (int top = 0; top < m; ++top) { // top 从 0 开始逐一递增，取值范围是 [0, m)。
+        //> __view.begin("").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).grid("prefix", prefix).scalar("answer", answer).scalar("top", top).show().step(READ, "top 从 0 开始逐一递增，取值范围是 [0, m)。" + "  " + "top = " + TraceBuilder.print(top));
+            for (int bottom = top + 1; bottom < m + 1; ++bottom) { // bottom 从 top+1 开始逐一递增，取值范围是 [top+1, m+1)。
+            //> __view.begin("").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).grid("prefix", prefix).scalar("answer", answer).scalar("top", top).scalar("bottom", bottom).show().step(READ, "bottom 从 top+1 开始逐一递增，取值范围是 [top+1, m+1)。" + "  " + "bottom = " + TraceBuilder.print(bottom));
+                for (int left = 0; left < n; ++left) { // left 从 0 开始逐一递增，取值范围是 [0, n)。
+                //> __view.begin("").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).grid("prefix", prefix).scalar("answer", answer).scalar("top", top).scalar("bottom", bottom).scalar("left", left).show().step(READ, "left 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "left = " + TraceBuilder.print(left));
+                    for (int right = left + 1; right < n + 1; ++right) { // right 从 left+1 开始逐一递增，取值范围是 [left+1, n+1)。
+                    //> __view.begin("").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).grid("prefix", prefix).scalar("answer", answer).scalar("top", top).scalar("bottom", bottom).scalar("left", left).scalar("right", right).show().step(READ, "right 从 left+1 开始逐一递增，取值范围是 [left+1, n+1)。" + "  " + "right = " + TraceBuilder.print(right));
+                        int total = prefix[bottom][right] - prefix[top][right] - prefix[bottom][left] + prefix[top][left]; // 确定 total 的初值，供后续步骤使用。
+                        //> __view.begin("total").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).grid("prefix", prefix, top, left, bottom, left, bottom, right, top, right).scalar("answer", answer).scalar("top", top).scalar("bottom", bottom).scalar("left", left).scalar("right", right).scalar("total", total).show().quiz("这一步 total 的值是多少？", total, "确定 total 的初值，供后续步骤使用。").step(UPDATE_VARIABLE, "确定 total 的初值，供后续步骤使用。" + "  " + "total = " + TraceBuilder.print(total));
+                        //< __view.begin("").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).grid("prefix", prefix).scalar("answer", answer).scalar("top", top).scalar("bottom", bottom).scalar("left", left).scalar("right", right).scalar("total", total).show().quiz("当前条件成立吗？（是/否）", total == target, "若 total 等于 target，则把 1 加到 answer。").step(COMPARE, "若 total 等于 target，则把 1 加到 answer。" + "  " + "条件 = " + TraceBuilder.print(total == target));
+                        if (total == target) { // 若 total 等于 target，则把 1 加到 answer。
+                            answer += 1; // 将 answer 增加 1。
+                            //> __view.begin("answer").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).grid("prefix", prefix).scalar("answer", answer).scalar("top", top).scalar("bottom", bottom).scalar("left", left).scalar("right", right).scalar("total", total).show().quiz("这一步 answer 的值是多少？", answer, "将 answer 增加 1。").step(UPDATE_VARIABLE, "将 answer 增加 1。" + "  " + "answer = " + TraceBuilder.print(answer));
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").grid("matrix", matrix).scalar("target", target).scalar("m", m).scalar("n", n).grid("prefix", prefix).scalar("answer", answer).show().step(RETURN_FUNCTION, "返回计算完成的 answer。" + "  " + "返回值 = " + TraceBuilder.print(answer));
+        return answer; // 返回计算完成的 answer。
+    }

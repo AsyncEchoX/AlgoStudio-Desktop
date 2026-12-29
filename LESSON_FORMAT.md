@@ -2,13 +2,13 @@
 
 用仓库里的二分查找作为可运行范例。先对照 [binary.algo](algo-library/src/main/resources/lessons/binary.algo)、[binary.cpp](algo-library/src/main/resources/cpp/binary.cpp)、[binary.py](algo-library/src/main/resources/python/binary.py) 与 [导出逻辑](algo-library/src/main/java/cn/algostudio/library/Catalog.java)。在界面里打开“二分查找”，输入默认数据，第 7 步读到 `mid = 1`，在 Java 第 8 行、C++ 第 9 行、Python 第 5 行。改动源代码后，先检查事件还能否指向正确的表达式。
 
-## 一个 ID，两份程序
+## 同一个 ID 对应三种语言
 
-`algo-library/src/main/resources/` 下的 `lessons/<id>.algo` 和 `cpp/<id>.cpp` 使用同一 ID，限小写字母、数字、连字符，UTF-8。一个算法可以出现在多个专题。新算法通常可以直接使用已有结构和操作。不要改缓存里生成的 `L_*.java` 和 `lessons.cpp`。
+`algo-library/src/main/resources/` 下的 `lessons/<id>.algo`、`cpp/<id>.cpp` 和 `python/<id>.py` 使用同一 ID，限小写字母、数字、连字符，UTF-8。一个算法可以出现在多个专题。新算法通常可以直接使用已有结构和操作。不要改缓存里生成的 `L_*.java` 和 `lessons.cpp`。
 
 ### 1. 定义问题和契约
 
-`.algo` 在单独一行的 `%%` 前为元数据，每行在第一个等号处拆开。多个 `case` 按文件顺序保留，首个案例是默认输入。其余键各一次。普通文本中的 `\n` 表示换行。
+`.algo` 在单独一行的 `%%` 前为元数据，每行在第一个等号处拆开。多个 `case` 按文件顺序保留，首个案例是默认输入。其余键各一次。普通文本中的 `\n` 表示换行。Java 的 `template` 字段若要在生成的源码中保留字符或字符串内的 `\n`，在课件内写为 `\\n`。例如 `comments-flat.algo` 中的行分隔符就用这种形式。`run` 字段保留原始 Java 片段。
 
 | 字段 | 如何填写 |
 |---|---|
@@ -34,6 +34,8 @@ case=1 3 7|2 => -1
 ~~~
 
 Java [In](algo-library/src/main/resources/In.java.txt)、C++ [io.hpp](algo-library/src/main/resources/cpp/io.hpp) 与 Python [io.py](algo-library/src/main/resources/python/io.py) 处理输入。`ints()` 读一行整数，`num()` 读单个整数，`line()` 读一行字符串，`words()` 分词，`grid()` 读分号分行的整数矩阵，`chars()` 读字符矩阵。必要时用 `check`、`range` 和课内检查约束总量、取值和组合数。输出用 Java 深层数组的文本格式，C++ 和 Python 对应使用 `render`。检查三端同样处理溢出、无解、重复值和越界。Java ACM 入口使用 BufferedReader、StringTokenizer 和 PrintWriter。
+
+“思路”与独立练习包共享这组字段。以 [删除一项的窗口解法](algo-library/src/main/resources/lessons/delete-one-window.algo) 为例，`pre` 解释为什么全为一的输入仍要删除一项，`vars` 指明 `zeros`、`left`、`right` 和 `best` 的含义，`pitch` 用口语说明怎样调整窗口。写 `scene` 时给出能动手验证的练习。请在三份代码中检查变量名。不同语言的名字或存储方法有差别时，在相应的语言说明中单独解释。
 
 ### 2. 编写 Java 主体并记录事件
 
@@ -115,14 +117,14 @@ def solve(data, s):
 以 [反转链表 II](algo-library/src/main/resources/lessons/reverse-between.algo) 为例，区间头插、逐边反转、辅助栈各自有不同的课例 ID。它们共享题目链接、计数与排名，演示独立运行各自的算法。
 
 1. 为新方法编写对应的 `.algo`、`.cpp`、`.py`，匹配原题的输入输出约定。保留旧 ID，使既有记录可继续打开。每种方法都要说明关键变量、不变量、复杂度、边界和常见错误。若枚举版本承受不了大输入，在格式和校验中写明上限。
-2. [题目表](algo-library/src/main/resources/codetop100.tsv) 与 [解法表](algo-library/src/main/resources/solutions.tsv) 使用 UTF-8、制表符分隔、无表头。前者每行依次为名次、CodeTop 题号、难度 1 至 3、出现次数、原课例 ID、首选 ID、题名、首选方法分类、新增标志 0 或 1、推荐理由、榜单原题名。题目改名时保留快照原名供搜索。后者每行是名次、课例 ID、方法名。每题第一项必须与首选 ID 一致。频度只存一次。
+2. 题目表按名次分为 [1 至 100](algo-library/src/main/resources/codetop100.tsv)、[101 至 300](algo-library/src/main/resources/codetop101-300.tsv)、[301 至 500](algo-library/src/main/resources/codetop301-500.tsv)， 与 [解法表](algo-library/src/main/resources/solutions.tsv) 使用 UTF-8、制表符分隔、无表头。前者每行依次为名次、CodeTop 题号、难度 1 至 3、出现次数、原课例 ID、首选 ID、题名、首选方法分类、新增标志 0 或 1、推荐理由、榜单原题名。题目改名时保留快照原名供搜索。后者每行是名次、课例 ID、方法名。每题第一项必须与首选 ID 一致。频度只存一次。
 3. 核对 [题单契约](algo-library/src/test/java/cn/algostudio/library/CodeTopTest.java) 和 [跨解法回归](algo-library/src/test/java/cn/algostudio/library/SolutionComparisonTest.java)。可合法乱序的结果只对无序层归一化，保留重复数和路径内部的次序。峰值按邻接关系判断，随机抽样按接受域计数。先检查切换解法能复用已运行输入，再检查切语言仍落在同一教学步。
 4. 若要更新榜单，同时更新 `CodeTop.DATE`、题目表和按名次关联的解法，复核同频排序、旧题号别名、相关练习链接、覆盖率和题目数。重建覆盖清单和练习包。用 `python -X utf8 -B tools/codetop-guide.py` 生成[按最优解分类的题单](docs/CODETOP.md)，加 `--check` 可只核对、不写文件。随解法总数调整打包自检、发行审计和连续播放的数量校验，执行 `tools/continuity.ps1 -CodeTop`。
 
 ## 题面与总榜频度
 
 - [题面表](algo-library/src/main/resources/questions.tsv) 采用 UTF-8，无表头，每个课例一行，按制表符分为 ID、中文题意、演示约束和第一组示例解释。不要把输入输出另抄一遍。它们取自当前课件的 `format` 和 `case`。同题解法可以共享题意，但要逐项核对输入上限、合法的答案顺序和首例内容。
-- [扩展频度表](algo-library/src/main/resources/codetop-extra.tsv) 只列不在前 100 解法表中的课例。依次为 ID、关系、CodeTop 题号、名次、出现次数、榜单题名。`DIRECT` 表示相同任务，`RELATED` 表示所列频度属于关联练习。`UNLISTED` 保留检索题号，末三列填 `-`。不要将缺失记录记成 0。同一题的多个解法可以共用榜单记录。
+- [扩展频度表](algo-library/src/main/resources/codetop-extra.tsv) 只列不在前 500 解法表中的课例。依次为 ID、关系、CodeTop 题号、名次、出现次数、榜单题名。`DIRECT` 表示相同任务，`RELATED` 表示所列频度属于关联练习。`UNLISTED` 保留检索题号，末三列填 `-`。不要将缺失记录记成 0。同一题的多个解法可以共用榜单记录。
 - 核对补充题 4、5、6 时分别查手撕快排、归并和堆排序。并查集的边列表对应 323，关联练习 547 改用邻接矩阵。更新日期前检查所有引用的题号、名次与频度，包含同名旧题和链接变化。
 - [代码随想录文章索引](algo-library/src/main/resources/tutorials.tsv) 每行依次是课例 ID、类型（`PROBLEM` 同题、`TOPIC` 知识点、`RELATED` 关联题）、短标题和相对官网的文章路径。共享讲解只需在首选解上登记，各解法可以单独覆盖。录入前先打开文章，核对实际题意和页内标题。只收录 `https://programmercarl.com` 的 `/algo/` 和 `/hot100/` 文章，路径不带查询参数，中文页内标题原样存放。更新 [TutorialTest](algo-library/src/test/java/cn/algostudio/library/TutorialTest.java) 及发行文件校验的覆盖数。
 - 完成 `:algo-library:courseRelease` 后运行 `python -X utf8 -B tools/question-guide.py`，从练习包重建[题目索引](docs/QUESTIONS.md)。加 `--check` 可以只检查。运行 [QuestionTest](algo-library/src/test/java/cn/algostudio/library/QuestionTest.java) 和 `tools/continuity.ps1 -RankSearch` 检查题面与标签。

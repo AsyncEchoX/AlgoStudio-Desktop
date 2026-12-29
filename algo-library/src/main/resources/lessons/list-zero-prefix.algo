@@ -1,0 +1,73 @@
+name=从链表中删去总和值为零的连续节点 · 前缀和定位最远节点
+topics=链表,哈希表
+scene=让同一个前缀和出现三次，检查第二遍接回链表时选择了最近还是最远的节点。
+format=输入一行按链表顺序排列的整数，空表写 []。输出处理后仍然可达的节点值序列。
+pre=两处前缀和相等，表示中间节点之和为零。记下相同前缀和最后一次出现的节点，就能一次跳过整段。
+idea=先在头部放一个零值哨兵，记录各前缀和最后一次出现的节点。第二次遍历时让当前节点直接指向同前缀和最后一次出现位置的后继。
+proof=两个前缀和相等就说明它们中间的节点和为零。跳过这段后，余下位置的前缀和不变，原来的最远位置映射仍然适用。
+vars=dummy 提供从链头前开始的零前缀，last 记录每个 prefix 最后出现的节点，cur 直接跳过到 end 的零和段。
+invariant=两个前缀和相等就说明它们中间的节点和为零。
+time=平均 O(n)，链表扫描两趟。
+space=O(n)。保存每个前缀和最后一次出现的位置。
+boundary=最多 40 个节点，值的绝对值至多一百万。删除后保留其余节点原有顺序，允许最终为空表。
+mistakes=前缀和零也需要有初始位置，才能删除从第一个节点开始的区间。第二次遍历必须沿修改后的连接向前走。
+pitch=两个节点处的前缀和相同，就能删掉它们之间的整段。我先记每个和最后出现的位置，再沿保留下来的链向前走，零值哨兵也能处理删头。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode removeZeroSumSublists(ListNode head) {\n    ListNode dummy = new ListNode(0);\n    dummy.next = head;\n    Map<Integer, ListNode> last = new LinkedHashMap<>();\n    int prefix = 0;\n    ListNode cur = dummy;\n    while (cur != null) {\n        prefix += cur.val;\n        last.put(prefix, cur);\n        cur = cur.next;\n    }\n    prefix = 0;\n    cur = dummy;\n    while (cur != null) {\n        prefix += cur.val;\n        ListNode end = last.get(prefix);\n        cur.next = end.next;\n        cur = cur.next;\n    }\n    return dummy.next;\n}
+lc=1171
+slug=remove-zero-sum-consecutive-nodes-from-linked-list
+difficulty=2
+case=1 2 -3 3 1 => [3, 1]
+case=1 2 3 -3 4 => [1, 2, 4]
+case=1 2 3 -3 -2 => [1]
+case=0 0 0 => []
+case=[] => []
+case=2 -2 3 -3 5 => [5]
+case=1 -1 1 -1 2 => [2]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } Solution.ListNode scanIn = head; int sizeIn = 0; while (scanIn != null) {     sizeIn += 1;     in.check(sizeIn <= 40 && (-1000000 <= scanIn.val && scanIn.val <= 1000000), "链表至多 40 个节点，数值绝对值不超过一百万。");     scanIn = scanIn.next; } var nodeOut = s.removeZeroSumSublists(head); List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode removeZeroSumSublists(ListNode head) { // 前缀和定位最远节点。先在头部放一个零值哨兵，记录各前缀和最后一次出现的节点。第二次遍历时让当前节点直接指向同前缀和最后一次出现位置的后继。
+        //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "前缀和定位最远节点。先在头部放一个零值哨兵，记录各前缀和最后一次出现的节点。第二次遍历时让当前节点直接指向同前缀和最后一次出现位置的后继。");
+        ListNode dummy = new ListNode(0); // 新建一个节点，用 0 初始化它的值，由 dummy 保存引用。
+        //> __view.begin("dummy").node("head", head).node("dummy", dummy).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "新建一个节点，用 0 初始化它的值，由 dummy 保存引用。" + "  " + "dummy = " + TraceBuilder.print(dummy));
+        dummy.next = head; // 将 dummy 的后继指向 head。
+        //> __view.begin("dummy").node("head", head).node("dummy", dummy).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 dummy 的后继指向 head。");
+        Map<Integer, ListNode> last = new LinkedHashMap<>(); // 建立空映射 last，把键和对应的值成对保存。
+        //> __view.begin("last").node("head", head).node("dummy", dummy).lane("last", HASH, last).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_VARIABLE, "建立空映射 last，把键和对应的值成对保存。");
+        int prefix = 0; // 令 prefix 取值 0。
+        //> __view.begin("prefix").node("head", head).node("dummy", dummy).lane("last", HASH, last).scalar("prefix", prefix).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_VARIABLE, "令 prefix 取值 0。" + "  " + "prefix = " + TraceBuilder.print(prefix));
+        ListNode cur = dummy; // 将 dummy 存入 cur。
+        //> __view.begin("cur").node("head", head).node("dummy", dummy).lane("last", HASH, last).scalar("prefix", prefix).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 dummy 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).node("dummy", dummy).lane("last", HASH, last).scalar("prefix", prefix).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+            prefix += cur.val; // 把 cur 的值累加到前缀和 prefix。
+            //> __view.begin("prefix").node("head", head).node("dummy", dummy).lane("last", HASH, last).scalar("prefix", prefix).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 prefix 的值是多少？", prefix, "把 cur 的值累加到前缀和 prefix。").step(UPDATE_VARIABLE, "把 cur 的值累加到前缀和 prefix。" + "  " + "prefix = " + TraceBuilder.print(prefix));
+            last.put(prefix, cur); // 将 cur 写入 last[prefix]，只改动这个位置。
+            //> __view.begin("last").node("head", head).node("dummy", dummy).lane("last", HASH, last).scalar("prefix", prefix).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "将 cur 写入 last[prefix]，只改动这个位置。");
+            cur = cur.next; // 沿 next 连接移动，让 cur 指向原位置的后继节点。
+            //> __view.begin("cur").node("head", head).node("dummy", dummy).lane("last", HASH, last).scalar("prefix", prefix).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 cur 指向原位置的后继节点。" + "  " + "cur = " + TraceBuilder.print(cur));
+        }
+        prefix = 0; // 令 prefix 取值 0。
+        //> __view.begin("prefix").node("head", head).node("dummy", dummy).lane("last", HASH, last).scalar("prefix", prefix).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_VARIABLE, "令 prefix 取值 0。" + "  " + "prefix = " + TraceBuilder.print(prefix));
+        cur = dummy; // 将 dummy 存入 cur。
+        //> __view.begin("cur").node("head", head).node("dummy", dummy).lane("last", HASH, last).scalar("prefix", prefix).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 dummy 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("head", head).node("dummy", dummy).lane("last", HASH, last).scalar("prefix", prefix).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+            prefix += cur.val; // 把 cur 的值累加到前缀和 prefix。
+            //> __view.begin("prefix").node("head", head).node("dummy", dummy).lane("last", HASH, last).scalar("prefix", prefix).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("这一步 prefix 的值是多少？", prefix, "把 cur 的值累加到前缀和 prefix。").step(UPDATE_VARIABLE, "把 cur 的值累加到前缀和 prefix。" + "  " + "prefix = " + TraceBuilder.print(prefix));
+            ListNode end = last.get(prefix); // 读取 last[prefix]，把这个位置的值保存到 end。
+            //> __view.begin("end").node("head", head).node("dummy", dummy).lane("last", HASH, last).scalar("prefix", prefix).node("cur", cur).node("end", end).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "读取 last[prefix]，把这个位置的值保存到 end。" + "  " + "end = " + TraceBuilder.print(end));
+            cur.next = end.next; // 跳过和为零的一段，让 cur 直接接到 end 之后。
+            //> __view.begin("cur").node("head", head).node("dummy", dummy).lane("last", HASH, last).scalar("prefix", prefix).node("cur", cur).node("end", end).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "跳过和为零的一段，让 cur 直接接到 end 之后。");
+            cur = cur.next; // 沿 next 连接移动，让 cur 指向原位置的后继节点。
+            //> __view.begin("cur").node("head", head).node("dummy", dummy).lane("last", HASH, last).scalar("prefix", prefix).node("cur", cur).node("end", end).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 cur 指向原位置的后继节点。" + "  " + "cur = " + TraceBuilder.print(cur));
+        }
+        //< __view.begin("").node("head", head).node("dummy", dummy).lane("last", HASH, last).scalar("prefix", prefix).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "跳过哨兵 dummy，返回它后面的实际首节点。" + "  " + "返回值 = " + TraceBuilder.print(dummy.next));
+        return dummy.next; // 跳过哨兵 dummy，返回它后面的实际首节点。
+    }

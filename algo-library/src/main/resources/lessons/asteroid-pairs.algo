@@ -1,0 +1,66 @@
+name=行星碰撞 · 反复消除相邻碰撞
+topics=栈队列与堆
+scene=找一对大小相等、方向相反的行星，观察它们同时消失后哪两个位置成为新邻居。
+format=输入一行非零整数，输出最终小行星，保持原来的相对次序。
+pre=一次碰撞消掉较小的行星或同时消掉两个同样大的行星。移除后原本隔开的两项可能成为下一对碰撞者。
+idea=维护可变列表，每轮只比较相邻元素。有碰撞就删掉失败的一方，回退一格检查新的邻居。
+proof=遇到正数后接负数时，这对行星一定先于它们与外侧行星发生接触。一次消除后只有相接处可能新增冲突。
+vars=current 保留这一轮剩下的行星，i 选择相邻的 a 和 b，碰撞后退回去检查是否形成新的相邻冲突。
+invariant=遇到正数后接负数时，这对行星一定先于它们与外侧行星发生接触。
+time=O(n²)。每次删除都可能移动后续元素。
+space=O(n)。存放可变序列。
+boundary=至多 56 个非零整数，每项绝对值不超过 10000。同向以及背向运动的行星不会相撞。
+mistakes=删除列表元素后下标会改变。两颗一起消失时要先删靠右的一颗。
+pitch=我直接修改当前序列，消除会相撞的相邻项。删除后退回一格，就能重新检查新形成的相邻关系，代价是删除时可能要移动许多元素。
+template=public List<Integer> asteroidCollision(int[] asteroids) {\n    List<Integer> current = new ArrayList<>();\n    for (int x : asteroids) {\n        current.add(x);\n    }\n    int i = 0;\n    while (i + 1 < current.size()) {\n        int a = current.get(i);\n        int b = current.get(i + 1);\n        if (a > 0 && b < 0) {\n            if (a >= -b) {\n                current.remove(i + 1);\n            }\n            if (a <= -b) {\n                current.remove(i);\n            }\n            i = Math.max(0, i - 1);\n        } else {\n            i += 1;\n        }\n    }\n    return current;\n}
+lc=735
+slug=asteroid-collision
+difficulty=2
+case=5 10 -5 => [5, 10]
+case=8 -8 => []
+case=10 2 -5 => [10]
+case=-2 -1 1 2 => [-2, -1, 1, 2]
+case=1 1 1 -8 => [-8]
+case=[] => []
+run=int[] asteroids = in.ints(); in.check(0 <= asteroids.length && asteroids.length <= 56, "asteroids 长度应在 0 到 56 之间。"); for (int item : asteroids) {     in.check(-10000 <= item && item <= 10000, "asteroids 每个值应在 -10000 至 10000 之间。"); } for (int xIn : asteroids) {     in.check(xIn != 0, "小行星不能为零。"); } return s.asteroidCollision(asteroids);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> asteroidCollision(int[] asteroids) { // 反复消除相邻碰撞。维护可变列表，每轮只比较相邻元素。有碰撞就删掉失败的一方，回退一格检查新的邻居。
+        //< __view.begin("").lane("asteroids", ARRAY, asteroids).show().quiz("开始时 asteroids 的长度是多少？", asteroids.length, "先从输入确认 asteroids 的范围，首个下标为 0。").step(START, "反复消除相邻碰撞。维护可变列表，每轮只比较相邻元素。有碰撞就删掉失败的一方，回退一格检查新的邻居。");
+        List<Integer> current = new ArrayList<>(); // 建立空的 current，按加入顺序保存元素。
+        //> __view.begin("current").lane("asteroids", ARRAY, asteroids).lane("current", ARRAY, current).show().step(UPDATE_VARIABLE, "建立空的 current，按加入顺序保存元素。");
+        for (int x : asteroids) { // 依次读取 asteroids 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("asteroids", ARRAY, asteroids).lane("current", ARRAY, current).scalar("x", x).show().step(READ, "依次读取 asteroids 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            current.add(x); // 把 x 追加到 current 的末尾。
+            //> __view.begin("current").lane("asteroids", ARRAY, asteroids).lane("current", ARRAY, current).scalar("x", x).show().step(WRITE, "把 x 追加到 current 的末尾。");
+        }
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").lane("asteroids", ARRAY, asteroids, "i", i).lane("current", ARRAY, current).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        while (i + 1 < current.size()) { // 只要 i+1 < current 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("asteroids", ARRAY, asteroids, "i", i).lane("current", ARRAY, current).scalar("i", i).show().step(ENTER_LOOP, "只要 i+1 < current 的长度，就继续循环。每轮开始前重新判断。");
+            int a = current.get(i); // 读取 current[i]，把这个位置的值保存到 a。
+            //> __view.begin("a").lane("asteroids", ARRAY, asteroids, "i", i).lane("current", ARRAY, current, "i", i).scalar("i", i).scalar("a", a).show().quiz("这一步 a 的值是多少？", a, "读取 current[i]，把这个位置的值保存到 a。").step(UPDATE_VARIABLE, "读取 current[i]，把这个位置的值保存到 a。" + "  " + "a = " + TraceBuilder.print(a));
+            int b = current.get(i + 1); // 读取 current[i+1]，把这个位置的值保存到 b。
+            //> __view.begin("b").lane("asteroids", ARRAY, asteroids, "i", i).lane("current", ARRAY, current, "i + 1", i + 1).scalar("i", i).scalar("a", a).scalar("b", b).show().quiz("这一步 b 的值是多少？", b, "读取 current[i+1]，把这个位置的值保存到 b。").step(UPDATE_VARIABLE, "读取 current[i+1]，把这个位置的值保存到 b。" + "  " + "b = " + TraceBuilder.print(b));
+            //< __view.begin("").lane("asteroids", ARRAY, asteroids, "i", i).lane("current", ARRAY, current).scalar("i", i).scalar("a", a).scalar("b", b).show().quiz("当前条件成立吗？（是/否）", a > 0 && b < 0, "判断 a > 0 且 b < 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 a > 0 且 b < 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(a > 0 && b < 0));
+            if (a > 0 && b < 0) { // 判断 a > 0 且 b < 0 是否成立，决定是否进入这个分支。
+                //< __view.begin("").lane("asteroids", ARRAY, asteroids, "i", i).lane("current", ARRAY, current).scalar("i", i).scalar("a", a).scalar("b", b).show().quiz("当前条件成立吗？（是/否）", a >= -b, "若 a ≥ -b，则移除 current 的末项。").step(COMPARE, "若 a ≥ -b，则移除 current 的末项。" + "  " + "条件 = " + TraceBuilder.print(a >= -b));
+                if (a >= -b) { // 若 a ≥ -b，则移除 current 的末项。
+                    current.remove(i + 1); // 从 current 删除本轮处理的项。
+                    //> __view.begin("current").lane("asteroids", ARRAY, asteroids, "i", i).lane("current", ARRAY, current).scalar("i", i).scalar("a", a).scalar("b", b).show().step(DELETE, "从 current 删除本轮处理的项。");
+                }
+                //< __view.begin("").lane("asteroids", ARRAY, asteroids, "i", i).lane("current", ARRAY, current).scalar("i", i).scalar("a", a).scalar("b", b).show().quiz("当前条件成立吗？（是/否）", a <= -b, "若 a ≤ -b，则移除 current 的末项。").step(COMPARE, "若 a ≤ -b，则移除 current 的末项。" + "  " + "条件 = " + TraceBuilder.print(a <= -b));
+                if (a <= -b) { // 若 a ≤ -b，则移除 current 的末项。
+                    current.remove(i); // 从 current 删除本轮处理的项。
+                    //> __view.begin("current").lane("asteroids", ARRAY, asteroids, "i", i).lane("current", ARRAY, current).scalar("i", i).scalar("a", a).scalar("b", b).show().step(DELETE, "从 current 删除本轮处理的项。");
+                }
+                i = Math.max(0, i - 1); // 从 0 和 i-1 中选较大值，写入 i。
+                //> __view.begin("i").lane("asteroids", ARRAY, asteroids, "i", i).lane("current", ARRAY, current).scalar("i", i).scalar("a", a).scalar("b", b).show().step(MOVE_POINTER, "从 0 和 i-1 中选较大值，写入 i。" + "  " + "i = " + TraceBuilder.print(i));
+            } else { // 条件不成立，处理另一种情况。
+                i += 1; // 将 i 向后移动一位，检查下一个位置。
+                //> __view.begin("i").lane("asteroids", ARRAY, asteroids, "i", i).lane("current", ARRAY, current).scalar("i", i).scalar("a", a).scalar("b", b).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            }
+        }
+        //< __view.begin("").lane("asteroids", ARRAY, asteroids, "i", i).lane("current", ARRAY, current).scalar("i", i).show().step(RETURN_FUNCTION, "本次调用的结果是 current，将它交给调用方。");
+        return current; // 本次调用的结果是 current，将它交给调用方。
+    }

@@ -1,0 +1,85 @@
+name=回文子串 · Manacher 半径累加
+topics=字符串
+scene=任选一个同时包住多个回文的中心，核对它的最大半径对应多少个原串回文区间。
+format=输入一行小写英文字母，空串写 ""。输出非空回文子串总数。
+pre=把奇偶长度的回文统一放在插入分隔符的序列中。已经知道右边界时，镜像位置的半径能帮你确定一段无需重比的范围。
+idea=在相邻字符之间加入分隔符，统一奇偶回文中心。利用当前最右回文的镜像位置初始化半径，再向外扩展，把每个中心覆盖的原串回文数加到总数。
+proof=镜像半径在已知右边界以内必然可复用，更远部分需重新比较。半径每增加两个位置就多包含一个原串回文，中心贡献为 (半径+1) 整除 2。
+vars=padded 把奇偶中心统一起来，center 和 right 描述已知最右回文，mirror 帮助初始化 radius。
+invariant=镜像半径在已知右边界以内必然可复用，更远部分需重新比较。
+time=O(n)。利用已知回文的镜像半径，右边界只向右推进。
+space=O(n)。分隔串和每个位置的回文半径。
+boundary=字符串不超过 48 个小写英文字母，计数按不同区间区分，空串不含非空回文子串。
+mistakes=镜像半径不能超过已知回文的右边界。分隔符必须与输入字母不同，还要保留两端的分隔符。
+pitch=同一中心的较短回文都包含在最大回文里。我用镜像半径减少重复比较，再按中心把有效半径换成区间数，避免逐一枚举。
+template=public int countSubstrings(String text) {\n    StringBuilder builder = new StringBuilder();\n    builder.append('#');\n    for (char ch : text.toCharArray()) {\n        builder.append(ch);\n        builder.append('#');\n    }\n    String padded = builder.toString();\n    int[] radius = new int[padded.length()];\n    int center = 0;\n    int right = 0;\n    int total = 0;\n    for (int i = 0; i < padded.length(); ++i) {\n        if (i < right) {\n            int mirror = 2 * center - i;\n            radius[i] = Math.min(right - i, radius[mirror]);\n        }\n        int left = i - radius[i] - 1;\n        int end = i + radius[i] + 1;\n        while (left >= 0 && end < padded.length() && padded.charAt(left) == padded.charAt(end)) {\n            radius[i] += 1;\n            left -= 1;\n            end += 1;\n        }\n        if (i + radius[i] > right) {\n            center = i;\n            right = i + radius[i];\n        }\n        total += (radius[i] + 1) / 2;\n    }\n    return total;\n}
+lc=647
+slug=palindromic-substrings
+difficulty=2
+case=aaa => 6
+case=abc => 3
+case=abba => 6
+case="" => 0
+case=ababa => 9
+case=a => 1
+run=String text = in.line(); in.check(0 <= text.length() && text.length() <= 48, "text 长度应在 0 到 48 之间。"); for (char symbol : text.toCharArray()) {     in.check("abcdefghijklmnopqrstuvwxyz".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } return s.countSubstrings(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int countSubstrings(String text) { // Manacher 半径累加。在相邻字符之间加入分隔符，统一奇偶回文中心。利用当前最右回文的镜像位置初始化半径，再向外扩展，把每个中心覆盖的原串回文数加到总数。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "Manacher 半径累加。在相邻字符之间加入分隔符，统一奇偶回文中心。利用当前最右回文的镜像位置初始化半径，再向外扩展，把每个中心覆盖的原串回文数加到总数。");
+        StringBuilder builder = new StringBuilder(); // 建立空的 builder，按加入顺序保存元素。
+        //> __view.begin("builder").lane("text", STRING, text).lane("builder", STRING, builder).show().step(UPDATE_VARIABLE, "建立空的 builder，按加入顺序保存元素。");
+        builder.append('#'); // 把 “#” 追加到 builder 的末尾。
+        //> __view.begin("builder").lane("text", STRING, text).lane("builder", STRING, builder).show().step(WRITE, "把 “#” 追加到 builder 的末尾。");
+        for (char ch : text.toCharArray()) { // 依次读取 text 中的元素，当前元素记为 ch。
+        //> __view.begin("").lane("text", STRING, text).lane("builder", STRING, builder).scalar("ch", ch).show().step(READ, "依次读取 text 中的元素，当前元素记为 ch。" + "  " + "ch = " + TraceBuilder.print(ch));
+            builder.append(ch); // 把 ch 追加到 builder 的末尾。
+            //> __view.begin("builder").lane("text", STRING, text).lane("builder", STRING, builder).scalar("ch", ch).show().step(WRITE, "把 ch 追加到 builder 的末尾。");
+            builder.append('#'); // 把 “#” 追加到 builder 的末尾。
+            //> __view.begin("builder").lane("text", STRING, text).lane("builder", STRING, builder).scalar("ch", ch).show().step(WRITE, "把 “#” 追加到 builder 的末尾。");
+        }
+        String padded = builder.toString(); // 直接拼接 builder 的各段，生成 padded。
+        //> __view.begin("padded").lane("text", STRING, text).lane("builder", STRING, builder).lane("padded", STRING, padded).show().step(UPDATE_VARIABLE, "直接拼接 builder 的各段，生成 padded。" + "  " + "padded = " + TraceBuilder.print(padded));
+        int[] radius = new int[padded.length()]; // 为 radius 分配 padded 的长度个位置，初值均为 0。
+        //> __view.begin("radius").lane("text", STRING, text).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius).show().step(UPDATE_VARIABLE, "为 radius 分配 padded 的长度个位置，初值均为 0。");
+        int center = 0; // 令 center 取值 0。
+        //> __view.begin("center").lane("text", STRING, text).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius).scalar("center", center).show().step(UPDATE_VARIABLE, "令 center 取值 0。" + "  " + "center = " + TraceBuilder.print(center));
+        int right = 0; // 令 right 取值 0。
+        //> __view.begin("right").lane("text", STRING, text, "right", right).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius).scalar("center", center).scalar("right", right).show().step(MOVE_POINTER, "令 right 取值 0。" + "  " + "right = " + TraceBuilder.print(right));
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("text", STRING, text, "right", right).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius).scalar("center", center).scalar("right", right).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        for (int i = 0; i < padded.length(); ++i) { // 让 i 从 0 开始，按顺序访问 padded 的每个位置。
+        //> __view.begin("").lane("text", STRING, text, "right", right, "i", i).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius).scalar("center", center).scalar("right", right).scalar("total", total).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 padded 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            //< __view.begin("").lane("text", STRING, text, "right", right, "i", i).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius).scalar("center", center).scalar("right", right).scalar("total", total).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", i < right, "若 i < right，则令 mirror = 2×center-i。").step(COMPARE, "若 i < right，则令 mirror = 2×center-i。" + "  " + "条件 = " + TraceBuilder.print(i < right));
+            if (i < right) { // 若 i < right，则令 mirror = 2×center-i。
+                int mirror = 2 * center - i; // 用 2×center-i 计算新的 mirror。
+                //> __view.begin("mirror").lane("text", STRING, text, "right", right, "i", i).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius).scalar("center", center).scalar("right", right).scalar("total", total).scalar("i", i).scalar("mirror", mirror).show().quiz("这一步 mirror 的值是多少？", mirror, "用 2×center-i 计算新的 mirror。").step(UPDATE_VARIABLE, "用 2×center-i 计算新的 mirror。" + "  " + "mirror = " + TraceBuilder.print(mirror));
+                radius[i] = Math.min(right - i, radius[mirror]); // 从 right-i 和 radius[mirror] 中选较小值，写入 radius[i]。
+                //> __view.begin("radius").lane("text", STRING, text, "right", right, "i", i).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius, "i", i, "mirror", mirror).scalar("center", center).scalar("right", right).scalar("total", total).scalar("i", i).scalar("mirror", mirror).show().quiz("这一步 radius[i] 会变成多少？", radius[i], "从 right-i 和 radius[mirror] 中选较小值，写入 radius[i]。").step(WRITE, "从 right-i 和 radius[mirror] 中选较小值，写入 radius[i]。" + "  " + "radius[i] = " + TraceBuilder.print(radius[i]));
+            }
+            int left = i - radius[i] - 1; // 用 i-radius[i]-1 计算新的 left。
+            //> __view.begin("left").lane("text", STRING, text, "right", right, "i", i, "left", left).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius, "i", i).scalar("center", center).scalar("right", right).scalar("total", total).scalar("i", i).scalar("left", left).show().step(MOVE_POINTER, "用 i-radius[i]-1 计算新的 left。" + "  " + "left = " + TraceBuilder.print(left));
+            int end = i + radius[i] + 1; // 用 i+radius[i]+1 计算新的 end。
+            //> __view.begin("end").lane("text", STRING, text, "right", right, "i", i, "left", left, "end", end).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius, "i", i).scalar("center", center).scalar("right", right).scalar("total", total).scalar("i", i).scalar("left", left).scalar("end", end).show().step(MOVE_POINTER, "用 i+radius[i]+1 计算新的 end。" + "  " + "end = " + TraceBuilder.print(end));
+            while (left >= 0 && end < padded.length() && padded.charAt(left) == padded.charAt(end)) { // 当循环条件仍然成立时，继续处理当前状态。
+            //> __view.begin("").lane("text", STRING, text, "right", right, "i", i, "left", left, "end", end).lane("builder", STRING, builder).lane("padded", STRING, padded, "left", left, "end", end).lane("radius", ARRAY, radius).scalar("center", center).scalar("right", right).scalar("total", total).scalar("i", i).scalar("left", left).scalar("end", end).show().step(ENTER_LOOP, "当循环条件仍然成立时，继续处理当前状态。");
+                radius[i] += 1; // 把 radius[i] 的计数加 1。
+                //> __view.begin("radius").lane("text", STRING, text, "right", right, "i", i, "left", left, "end", end).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius, "i", i).scalar("center", center).scalar("right", right).scalar("total", total).scalar("i", i).scalar("left", left).scalar("end", end).show().quiz("这一步 radius[i] 会变成多少？", radius[i], "把 radius[i] 的计数加 1。").step(WRITE, "把 radius[i] 的计数加 1。" + "  " + "radius[i] = " + TraceBuilder.print(radius[i]));
+                left -= 1; // 将 left 向前移动一位，回到上一个位置。
+                //> __view.begin("left").lane("text", STRING, text, "right", right, "i", i, "left", left, "end", end).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius).scalar("center", center).scalar("right", right).scalar("total", total).scalar("i", i).scalar("left", left).scalar("end", end).show().step(MOVE_POINTER, "将 left 向前移动一位，回到上一个位置。" + "  " + "left = " + TraceBuilder.print(left));
+                end += 1; // 将 end 向后移动一位，检查下一个位置。
+                //> __view.begin("end").lane("text", STRING, text, "right", right, "i", i, "left", left, "end", end).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius).scalar("center", center).scalar("right", right).scalar("total", total).scalar("i", i).scalar("left", left).scalar("end", end).show().step(MOVE_POINTER, "将 end 向后移动一位，检查下一个位置。" + "  " + "end = " + TraceBuilder.print(end));
+            }
+            //< __view.begin("").lane("text", STRING, text, "right", right, "i", i, "left", left, "end", end).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius, "i", i).scalar("center", center).scalar("right", right).scalar("total", total).scalar("i", i).scalar("left", left).scalar("end", end).show().quiz("当前条件成立吗？（是/否）", i + radius[i] > right, "若 i+radius[i] > right，则令 center = i。").step(COMPARE, "若 i+radius[i] > right，则令 center = i。" + "  " + "条件 = " + TraceBuilder.print(i + radius[i] > right));
+            if (i + radius[i] > right) { // 若 i+radius[i] > right，则令 center = i。
+                center = i; // 将 i 存入 center。
+                //> __view.begin("center").lane("text", STRING, text, "right", right, "i", i, "left", left, "end", end).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius).scalar("center", center).scalar("right", right).scalar("total", total).scalar("i", i).scalar("left", left).scalar("end", end).show().quiz("这一步 center 的值是多少？", center, "将 i 存入 center。").step(UPDATE_VARIABLE, "将 i 存入 center。" + "  " + "center = " + TraceBuilder.print(center));
+                right = i + radius[i]; // 用 i+radius[i] 计算新的 right。
+                //> __view.begin("right").lane("text", STRING, text, "right", right, "i", i, "left", left, "end", end).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius, "i", i).scalar("center", center).scalar("right", right).scalar("total", total).scalar("i", i).scalar("left", left).scalar("end", end).show().step(MOVE_POINTER, "用 i+radius[i] 计算新的 right。" + "  " + "right = " + TraceBuilder.print(right));
+            }
+            total += (radius[i] + 1) / 2; // 把本轮的 (radius[i]+1) 整除 2 累加到 total，保留之前的贡献。
+            //> __view.begin("total").lane("text", STRING, text, "right", right, "i", i, "left", left, "end", end).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius, "i", i).scalar("center", center).scalar("right", right).scalar("total", total).scalar("i", i).scalar("left", left).scalar("end", end).show().quiz("这一步 total 的值是多少？", total, "把本轮的 (radius[i]+1) 整除 2 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 (radius[i]+1) 整除 2 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+        }
+        //< __view.begin("").lane("text", STRING, text, "right", right).lane("builder", STRING, builder).lane("padded", STRING, padded).lane("radius", ARRAY, radius).scalar("center", center).scalar("right", right).scalar("total", total).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

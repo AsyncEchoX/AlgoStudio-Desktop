@@ -1,0 +1,64 @@
+name=粉刷房子 · 按前一颜色记忆化搜索
+topics=动态规划,递归与回溯
+scene=让两条不同的配色路线到达同一座房子和同一前色，观察哪一次可以直接复用结果。
+format=每行费用按红、蓝、绿顺序输入，房子之间用分号分隔。没有房子时写 []。输出最低费用。
+pre=处理第 i 间房时，前面只需告诉它上一间的颜色。相同位置和相同前色会留下完全相同的选择范围。
+idea=从第一座往后选择颜色，参数记录上一座用过的颜色，起始使用专门的无颜色编号。对相同房号和前一颜色只计算一遍剩余总费用。
+proof=后续选择仅取决于当前位置和不能再用的上一颜色。同一状态无论通过什么前缀到达，都需要同样的最优剩余费用，因此缓存可以复用。
+vars=index 指向当前房子，prev 标明上一间颜色，color 枚举本次可选颜色，memo 复用相同起点与前色的最低费用。
+invariant=后续选择仅取决于当前位置和不能再用的上一颜色。
+time=O(n)。最多四种前驱颜色状态，每种检查三色。
+space=O(n)。保存每座房子的状态及调用栈。
+boundary=最多 24 座房子，每座恰有三种正整数费用，每项至多十万。只对直接相邻的两座房子限制颜色。
+mistakes=最后一座以后费用为零。前驱颜色不存在时要允许三种选择，缓存下标需多留一列。
+pitch=我递归决定下一座房子的颜色。此前只有上一座的颜色影响合法选择，所以用当前位置和前色作缓存键即可。
+template=public int minCost(int[][] costs) {\n    int[][] memo = new int[costs.length][4];\n    int answer = paint(costs, 0, 3, memo);\n    return answer;\n}\n\nprivate int paint(int[][] costs, int index, int prev, int[][] memo) {\n    if (index == costs.length) {\n        return 0;\n    }\n    if (memo[index][prev] > 0) {\n        return memo[index][prev];\n    }\n    int best = 1000000000;\n    for (int color = 0; color < 3; ++color) {\n        if (color != prev) {\n            int rest = paint(costs, index + 1, color, memo);\n            best = Math.min(best, costs[index][color] + rest);\n        }\n    }\n    memo[index][prev] = best;\n    return best;\n}
+lc=256
+slug=paint-house
+difficulty=1
+case=17 2 17;16 16 5;14 3 19 => 10
+case=7 6 2 => 2
+case=[] => 0
+case=1 1 1;1 1 1 => 2
+case=1 9 9;1 2 5;1 9 9 => 4
+run=int[][] costs = in.grid(); in.check(0 <= costs.length && costs.length <= 24, "矩阵行数超出范围。"); for (int[] rowCheck : costs) {     in.check(1 <= rowCheck.length && rowCheck.length <= 3, "矩阵列数超出范围。");     for (int cell : rowCheck) {         in.check(1 <= cell && cell <= 100000, "请检查矩阵中的值。");     } } in.check(costs.length == 0 || costs[0].length == 3, "每座房子必须给出三种颜色的费用。"); return s.minCost(costs);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minCost(int[][] costs) { // 按前一颜色记忆化搜索。从第一座往后选择颜色，参数记录上一座用过的颜色，起始使用专门的无颜色编号。对相同房号和前一颜色只计算一遍剩余总费用。
+        //< __view.begin("").grid("costs", costs).show().quiz("开始时 costs 有多少行？", costs.length, "先从输入确认 costs 的范围，首个下标为 0。").step(START, "按前一颜色记忆化搜索。从第一座往后选择颜色，参数记录上一座用过的颜色，起始使用专门的无颜色编号。对相同房号和前一颜色只计算一遍剩余总费用。");
+        int[][] memo = new int[costs.length][4]; // 为 memo 建立 costs 的长度个位置，每个位置单独初始化。
+        //> __view.begin("memo").grid("costs", costs).grid("memo", memo).show().step(UPDATE_VARIABLE, "为 memo 建立 costs 的长度个位置，每个位置单独初始化。");
+        int answer = paint(costs, 0, 3, memo); // 调用 paint，把本次返回值存到 answer，供后面的步骤使用。
+        //> __view.begin("answer").grid("costs", costs).grid("memo", memo).scalar("answer", answer).show().step(UPDATE_VARIABLE, "调用 paint，把本次返回值存到 answer，供后面的步骤使用。" + "  " + "answer = " + TraceBuilder.print(answer));
+        //< __view.begin("").grid("costs", costs).grid("memo", memo).scalar("answer", answer).show().step(RETURN_FUNCTION, "返回计算完成的 answer。" + "  " + "返回值 = " + TraceBuilder.print(answer));
+        return answer; // 返回计算完成的 answer。
+    }
+
+    private int paint(int[][] costs, int index, int prev, int[][] memo) { // 调用 paint，这一层使用独立的参数 costs, index, prev, memo。
+        //< t.tree().enter("paint", String.valueOf(index) + ", " + String.valueOf(prev)); __view.begin("").grid("costs", costs).scalar("index", index).scalar("prev", prev).grid("memo", memo).show().step(ENTER_FUNCTION, "处理 paint 对应的子问题。"); __view.begin("").grid("costs", costs).scalar("index", index).scalar("prev", prev).grid("memo", memo).show().quiz("当前条件成立吗？（是/否）", index == costs.length, "若 index 等于 costs 的长度，则返回 0。").step(COMPARE, "若 index 等于 costs 的长度，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(index == costs.length));
+        if (index == costs.length) { // 若 index 等于 costs 的长度，则返回 0。
+            //< __view.begin("").grid("costs", costs).scalar("index", index).scalar("prev", prev).grid("memo", memo).show().leave(0).step(RETURN_FUNCTION, "index 等于 costs 的长度，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // index 等于 costs 的长度，直接返回 0，不再执行后面的步骤。
+        }
+        //< __view.begin("").grid("costs", costs).scalar("index", index).scalar("prev", prev).grid("memo", memo, index, prev).show().quiz("当前条件成立吗？（是/否）", memo[index][prev] > 0, "若 memo[index][prev] > 0，则返回 memo[index][prev]。").step(COMPARE, "若 memo[index][prev] > 0，则返回 memo[index][prev]。" + "  " + "条件 = " + TraceBuilder.print(memo[index][prev] > 0));
+        if (memo[index][prev] > 0) { // 若 memo[index][prev] > 0，则返回 memo[index][prev]。
+            //< __view.begin("").grid("costs", costs).scalar("index", index).scalar("prev", prev).grid("memo", memo, index, prev).show().leave(memo[index][prev]).step(RETURN_FUNCTION, "这个状态已经求过，直接返回 memo[index][prev]，不再展开递归。" + "  " + "返回值 = " + TraceBuilder.print(memo[index][prev]));
+            return memo[index][prev]; // 这个状态已经求过，直接返回 memo[index][prev]，不再展开递归。
+        }
+        int best = 1000000000; // 令 best 取值 1000000000。
+        //> __view.begin("best").grid("costs", costs).scalar("index", index).scalar("prev", prev).grid("memo", memo).scalar("best", best).show().step(UPDATE_VARIABLE, "令 best 取值 1000000000。" + "  " + "best = " + TraceBuilder.print(best));
+        for (int color = 0; color < 3; ++color) { // color 从 0 开始逐一递增，取值范围是 [0, 3)。
+        //> __view.begin("").grid("costs", costs).scalar("index", index).scalar("prev", prev).grid("memo", memo).scalar("best", best).scalar("color", color).show().step(READ, "color 从 0 开始逐一递增，取值范围是 [0, 3)。" + "  " + "color = " + TraceBuilder.print(color));
+            //< __view.begin("").grid("costs", costs).scalar("index", index).scalar("prev", prev).grid("memo", memo).scalar("best", best).scalar("color", color).show().quiz("当前条件成立吗？（是/否）", color != prev, "判断 color 不等于 prev 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 color 不等于 prev 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(color != prev));
+            if (color != prev) { // 判断 color 不等于 prev 是否成立，决定是否进入这个分支。
+                int rest = paint(costs, index + 1, color, memo); // 调用 paint，把本次返回值存到 rest，供后面的步骤使用。
+                //> __view.begin("rest").grid("costs", costs).scalar("index", index).scalar("prev", prev).grid("memo", memo).scalar("best", best).scalar("color", color).scalar("rest", rest).show().step(UPDATE_VARIABLE, "调用 paint，把本次返回值存到 rest，供后面的步骤使用。" + "  " + "rest = " + TraceBuilder.print(rest));
+                best = Math.min(best, costs[index][color] + rest); // 比较候选值 costs[index][color]+rest 和之前的 best，只保留更小的值。
+                //> __view.begin("best").grid("costs", costs, index, color).scalar("index", index).scalar("prev", prev).grid("memo", memo).scalar("best", best).scalar("color", color).scalar("rest", rest).show().quiz("这一步 best 的值是多少？", best, "比较候选值 costs[index][color]+rest 和之前的 best，只保留更小的值。").step(UPDATE_VARIABLE, "比较候选值 costs[index][color]+rest 和之前的 best，只保留更小的值。" + "  " + "best = " + TraceBuilder.print(best));
+            }
+        }
+        memo[index][prev] = best; // 把 best 记入 memo[index][prev]，重复遇到这个状态时可以直接读取。
+        //> __view.begin("memo").grid("costs", costs).scalar("index", index).scalar("prev", prev).grid("memo", memo, index, prev).scalar("best", best).show().quiz("这一步 memo[index][prev] 会变成多少？", memo[index][prev], "把 best 记入 memo[index][prev]，重复遇到这个状态时可以直接读取。").step(UPDATE_DP, "把 best 记入 memo[index][prev]，重复遇到这个状态时可以直接读取。" + "  " + "memo[index][prev] = " + TraceBuilder.print(memo[index][prev]));
+        //< __view.begin("").grid("costs", costs).scalar("index", index).scalar("prev", prev).grid("memo", memo).scalar("best", best).show().leave(best).step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

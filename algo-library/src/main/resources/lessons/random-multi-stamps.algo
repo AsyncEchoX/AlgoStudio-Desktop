@@ -1,0 +1,85 @@
+name=O(1) 时间插入、删除和获取随机元素 - 允许重复 · 时间戳扫描与末项补位
+topics=哈希表,进阶数据结构
+scene=让三个相同副本穿插在不同值之间，观察末项补位后如何认出最近插入的那一份。
+format=输入一行指令与整数，insert x、remove x、getRandom i。i 是本次均匀抽到的下标，方便重放。约定删去最近插入的同值副本，末项填补空位。
+pre=给每次成功插入的副本一个独立时间编号。要删去某个值时，先找出编号最大的同值副本，再用末项填补空位。
+idea=用两列分别存储值和插入时刻。插入或删除前扫描所有同值副本，选择时间最大者作为最近副本。删除后让末项的值与时间一起补位。
+proof=每次插入赋予严格递增的时间。搬迁不改变原始时间，因此扫描到的最大时间总是按约定应当删除的副本。
+vars=values 保存当前元素，stamps 记录插入先后，latest 在所有值为 x 的副本中标出最近加入的一项。
+invariant=每次插入赋予严格递增的时间。
+time=最坏 O(n) 每次插入或删除，查询 O(1)。
+space=O(n)。每个副本保存值和插入时间。
+boundary=至多 36 项操作，值是 32 位整数。空操作写 []，空集合不能抽样。随机输入会对每次查询生成均匀的有效签号。
+mistakes=末尾补位会打乱物理顺序，最后一个同值下标未必是最后插入的同值副本。
+pitch=数组中的位置会因补位而改变，所以我另外保留插入时间。扫描同值项时取最新的一份，删除时让值和时间一起移动。
+template=public List<String> simulate(String[] ops) {\n    List<Integer> values = new ArrayList<>();\n    List<Integer> stamps = new ArrayList<>();\n    List<String> result = new ArrayList<>();\n    for (int p = 0; p < ops.length; p += 2) {\n        String cmd = ops[p];\n        int x = Integer.parseInt(ops[p + 1]);\n        if (cmd.equals("getRandom")) {\n            result.add(String.valueOf(values.get(x)));\n            continue;\n        }\n        int latest = -1;\n        for (int i = 0; i < values.size(); ++i) {\n            if (values.get(i) == x && (latest < 0 || stamps.get(i) > stamps.get(latest))) {\n                latest = i;\n            }\n        }\n        if (cmd.equals("insert")) {\n            values.add(x);\n            stamps.add(p);\n            result.add(latest < 0 ? "true" : "false");\n        } else {\n            if (latest >= 0) {\n                values.set(latest, values.getLast());\n                stamps.set(latest, stamps.getLast());\n                values.removeLast();\n                stamps.removeLast();\n            }\n            result.add(latest >= 0 ? "true" : "false");\n        }\n    }\n    return result;\n}
+lc=381
+slug=insert-delete-getrandom-o1-duplicates-allowed
+difficulty=3
+case=insert 1 insert 1 insert 2 getRandom 1 remove 1 getRandom 1 => [true, false, true, 1, true, 2]
+case=remove 1 insert 1 remove 1 remove 1 => [false, true, true, false]
+case=[] => []
+case=insert 2 insert 2 remove 2 getRandom 0 remove 2 insert 2 => [true, false, true, 2, true, true]
+case=insert 0 insert 2 insert 1 insert 2 remove 0 remove 2 getRandom 0 getRandom 1 => [true, true, true, false, true, true, 1, 2]
+case=insert -2 insert 0 insert -2 remove 0 remove -2 getRandom 0 => [true, true, false, true, true, -2]
+run=String[] ops = in.words(); in.check(ops.length % 2 == 0 && ops.length <= 72, "每次请给指令和一个整数，至多 36 次。"); Map<Integer, Integer> freqIn = new LinkedHashMap<>(); int sizeIn = 0; for (int pIn = 0; pIn < ops.length; pIn += 2) {     String cmdIn = ops[pIn];     int valIn = Integer.parseInt(ops[pIn + 1]);     if (cmdIn.equals("insert")) {         freqIn.put(valIn, freqIn.getOrDefault(valIn, 0) + 1);         sizeIn += 1;     } else {         if (cmdIn.equals("remove")) {             if (freqIn.getOrDefault(valIn, 0) > 0) {                 freqIn.put(valIn, freqIn.get(valIn) - 1);                 sizeIn -= 1;             }         } else {             in.check(cmdIn.equals("getRandom") && (0 <= valIn && valIn < sizeIn), "查询时请给出当前有效的抽样下标。");         }     } } return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> simulate(String[] ops) { // 时间戳扫描与末项补位。用两列分别存储值和插入时刻。插入或删除前扫描所有同值副本，选择时间最大者作为最近副本。删除后让末项的值与时间一起补位。
+        //< __view.begin("").lane("ops", STACK, ops).show().quiz("开始时 ops 的长度是多少？", ops.length, "先从输入确认 ops 的范围，首个下标为 0。").step(START, "时间戳扫描与末项补位。用两列分别存储值和插入时刻。插入或删除前扫描所有同值副本，选择时间最大者作为最近副本。删除后让末项的值与时间一起补位。");
+        List<Integer> values = new ArrayList<>(); // 建立空的 values，按加入顺序保存元素。
+        //> __view.begin("values").lane("ops", STACK, ops).lane("values", ARRAY, values).show().step(UPDATE_VARIABLE, "建立空的 values，按加入顺序保存元素。");
+        List<Integer> stamps = new ArrayList<>(); // 建立空的 stamps，按加入顺序保存元素。
+        //> __view.begin("stamps").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).show().step(UPDATE_VARIABLE, "建立空的 stamps，按加入顺序保存元素。");
+        List<String> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (int p = 0; p < ops.length; p += 2) { // p 从 0 出发，每轮按步长 2 移动，终点 ops 的长度不计入范围。
+        //> __view.begin("").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).show().step(READ, "p 从 0 出发，每轮按步长 2 移动，终点 ops 的长度不计入范围。" + "  " + "p = " + TraceBuilder.print(p));
+            String cmd = ops[p]; // 读取 ops[p]，把这个位置的值保存到 cmd。
+            //> __view.begin("cmd").lane("ops", STACK, ops, "p", p).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).show().step(UPDATE_VARIABLE, "读取 ops[p]，把这个位置的值保存到 cmd。" + "  " + "cmd = " + TraceBuilder.print(cmd));
+            int x = Integer.parseInt(ops[p + 1]); // 将 ops[p+1] 的数值存入 x。
+            //> __view.begin("x").lane("ops", STACK, ops, "p + 1", p + 1).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "将 ops[p+1] 的数值存入 x。").step(UPDATE_VARIABLE, "将 ops[p+1] 的数值存入 x。" + "  " + "x = " + TraceBuilder.print(x));
+            //< __view.begin("").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).show().quiz("当前条件成立吗？（是/否）", cmd.equals("getRandom"), "判断 cmd 等于 “getRandom” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 cmd 等于 “getRandom” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("getRandom")));
+            if (cmd.equals("getRandom")) { // 判断 cmd 等于 “getRandom” 是否成立，决定是否进入这个分支。
+                result.add(String.valueOf(values.get(x))); // 将 values[x] 的文本形式追加到结果 result 的末尾。
+                //> __view.begin("result").lane("ops", STACK, ops).lane("values", ARRAY, values, "x", x).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).show().step(WRITE, "将 values[x] 的文本形式追加到结果 result 的末尾。");
+                //< __view.begin("").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            int latest = -1; // 令 latest 取值 -1。
+            //> __view.begin("latest").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("latest", latest).show().quiz("这一步 latest 的值是多少？", latest, "令 latest 取值 -1。").step(UPDATE_VARIABLE, "令 latest 取值 -1。" + "  " + "latest = " + TraceBuilder.print(latest));
+            for (int i = 0; i < values.size(); ++i) { // 让 i 从 0 开始，按顺序访问 values 的每个位置。
+            //> __view.begin("").lane("ops", STACK, ops, "i", i).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("latest", latest).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 values 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                //< __view.begin("").lane("ops", STACK, ops, "i", i).lane("values", ARRAY, values, "i", i).lane("stamps", ARRAY, stamps, "i", i, "latest", latest).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("latest", latest).scalar("i", i).show().quiz("当前条件成立吗？（是/否）", values.get(i) == x && (latest < 0 || stamps.get(i) > stamps.get(latest)), "条件成立时，令 latest = i。").step(COMPARE, "条件成立时，令 latest = i。" + "  " + "条件 = " + TraceBuilder.print(values.get(i) == x && (latest < 0 || stamps.get(i) > stamps.get(latest))));
+                if (values.get(i) == x && (latest < 0 || stamps.get(i) > stamps.get(latest))) { // 条件成立时，令 latest = i。
+                    latest = i; // 将 i 存入 latest。
+                    //> __view.begin("latest").lane("ops", STACK, ops, "i", i).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("latest", latest).scalar("i", i).show().quiz("这一步 latest 的值是多少？", latest, "将 i 存入 latest。").step(UPDATE_VARIABLE, "将 i 存入 latest。" + "  " + "latest = " + TraceBuilder.print(latest));
+                }
+            }
+            //< __view.begin("").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("latest", latest).show().quiz("当前条件成立吗？（是/否）", cmd.equals("insert"), "若 cmd 等于 “insert”，则把 x 加入 values。").step(COMPARE, "若 cmd 等于 “insert”，则把 x 加入 values。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("insert")));
+            if (cmd.equals("insert")) { // 若 cmd 等于 “insert”，则把 x 加入 values。
+                values.add(x); // 把 x 压到 values 末端，保留之前的元素。
+                //> __view.begin("values").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("latest", latest).show().step(WRITE, "把 x 压到 values 末端，保留之前的元素。");
+                stamps.add(p); // 把 p 追加到 stamps 的末尾。
+                //> __view.begin("stamps").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("latest", latest).show().step(WRITE, "把 p 追加到 stamps 的末尾。");
+                result.add(latest < 0 ? "true" : "false"); // 把当前项追加到 result 的末尾。
+                //> __view.begin("result").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("latest", latest).show().step(WRITE, "把当前项追加到 result 的末尾。");
+            } else { // 条件不成立，处理另一种情况。
+                //< __view.begin("").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("latest", latest).show().quiz("当前条件成立吗？（是/否）", latest >= 0, "判断 latest ≥ 0 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 latest ≥ 0 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(latest >= 0));
+                if (latest >= 0) { // 判断 latest ≥ 0 是否成立，决定是否进入这个分支。
+                    values.set(latest, values.getLast()); // 读取 values 的末项，把这个位置的值保存到 values[latest]。
+                    //> __view.begin("values").lane("ops", STACK, ops).lane("values", ARRAY, values, "latest", latest).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("latest", latest).show().quiz("这一步 values[latest] 会变成多少？", values.get(latest), "读取 values 的末项，把这个位置的值保存到 values[latest]。").step(WRITE, "读取 values 的末项，把这个位置的值保存到 values[latest]。" + "  " + "values[latest] = " + TraceBuilder.print(values.get(latest)));
+                    stamps.set(latest, stamps.getLast()); // 读取 stamps 的末项，把这个位置的值保存到 stamps[latest]。
+                    //> __view.begin("stamps").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps, "latest", latest).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("latest", latest).show().quiz("这一步 stamps[latest] 会变成多少？", stamps.get(latest), "读取 stamps 的末项，把这个位置的值保存到 stamps[latest]。").step(WRITE, "读取 stamps 的末项，把这个位置的值保存到 stamps[latest]。" + "  " + "stamps[latest] = " + TraceBuilder.print(stamps.get(latest)));
+                    values.removeLast(); // 移除 values 的最后一项，之前的顺序保持不变。
+                    //> __view.begin("values").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("latest", latest).show().step(POP, "移除 values 的最后一项，之前的顺序保持不变。");
+                    stamps.removeLast(); // 移除 stamps 的最后一项，之前的顺序保持不变。
+                    //> __view.begin("stamps").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("latest", latest).show().step(POP, "移除 stamps 的最后一项，之前的顺序保持不变。");
+                }
+                result.add(latest >= 0 ? "true" : "false"); // 把当前项追加到 result 的末尾。
+                //> __view.begin("result").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).scalar("p", p).lane("cmd", STRING, cmd).scalar("x", x).scalar("latest", latest).show().step(WRITE, "把当前项追加到 result 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("ops", STACK, ops).lane("values", ARRAY, values).lane("stamps", ARRAY, stamps).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }

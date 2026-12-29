@@ -5,7 +5,7 @@ lc=110
 slug=balanced-binary-tree
 scene=一棵树的根看起来左右等高，深处却可能向一侧倾斜。检查每个节点，判断是否所有左右子树的高度差都至多为一。 本次练习采用显式后序高度表。
 format=一行紧凑层序，空位写 null，最多 63 个位置。[] 表示空树。输出 true 或 false。
-pre=先手算第一个样例，标出需要保存的状态。建议对照后序求高与失衡短路，比较两者的访问顺序和额外空间。
+pre=空树的高度取 0，叶子的高度就是 1。先把两个孩子各自的高度算好，才能判断父节点处是否平衡并更新它的高度。
 idea=用栈模拟后序遍历，只有两个非空孩子的高度都已记录时才弹出父节点，同时比较两侧高度是否相差至多一。
 proof=栈顶若还有未处理的孩子就先深入。弹出时孩子高度都已正确求得，因此可直接合并出本层高度。所有节点都满足局部高度条件等价于整棵树平衡。
 vars=st 保存尚未结算的祖先，h 以节点身份为键保存高度。left 与 right 是已完成的左右子树高度。
@@ -14,7 +14,7 @@ time=期望 O(n)，每个节点压栈和弹栈各一次，至多检查两个孩�
 space=O(n)，高度表保存每一个已完成节点的高度。
 boundary=分别检查下面两组输入，再尝试改动其中一个值。　3 9 20 null null 15 7 → true　[] → true
 mistakes=相同值的节点可能有不同高度，表的键必须使用节点身份。空孩子的高度按零处理。
-pitch=我采用显式后序高度表。用栈模拟后序遍历，只有两个非空孩子的高度都已记录时才弹出父节点，同时比较两侧高度是否相差至多一。只有两个非空子树都已进入高度表，当前节点才可以弹出并检查高度差。 期望 O(n)，每个节点压栈和弹栈各一次，至多检查两个孩子。
+pitch=我用栈让每个节点在孩子之后被检查。左右高度都得到后就能判断当前处是否平衡，再把较大高度加一交给上一层。
 template=public boolean isBalanced(TreeNode root) {\n    boolean ok = true;\n    Deque<TreeNode> st = new ArrayDeque<>();\n    Map<TreeNode, Integer> h = new HashMap<>();\n    if (root != null) st.addLast(root);\n    while (!st.isEmpty()) {\n        TreeNode p = st.getLast();\n        if (p.left != null && !h.containsKey(p.left)) {\n            st.addLast(p.left);\n            continue;\n        }\n        if (p.right != null && !h.containsKey(p.right)) {\n            st.addLast(p.right);\n            continue;\n        }\n        st.removeLast();\n        int left = h.getOrDefault(p.left, 0);\n        int right = h.getOrDefault(p.right, 0);\n        if (Math.abs(left - right) > 1) ok = false;\n        int value = 1 + Math.max(left, right);\n        h.put(p, value);\n    }\n    return ok;\n}\n\nstatic class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\n\nTreeNode tree(String[] a) {\n    if (a.length == 0 || a.length == 1 && a[0].equals("null")) return null;\n    if (a[0].equals("null")) throw new IllegalArgumentException("空根不能再有孩子");\n    TreeNode root = new TreeNode(Integer.parseInt(a[0]));\n    Deque<TreeNode> q = new ArrayDeque<>();\n    q.addLast(root);\n    int i = 1;\n    while (i < a.length) {\n        if (q.isEmpty()) throw new IllegalArgumentException("输入中有找不到父节点的孩子");\n        TreeNode p = q.removeFirst();\n        if (!a[i].equals("null")) q.addLast(p.left = new TreeNode(Integer.parseInt(a[i])));\n        i++;\n        if (i < a.length && !a[i].equals("null")) q.addLast(p.right = new TreeNode(Integer.parseInt(a[i])));\n        i++;\n    }\n    return root;\n}
 case=1 2 2 3 3 null null 4 4 => false
 case=3 9 20 null null 15 7 => true

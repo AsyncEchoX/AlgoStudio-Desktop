@@ -1,0 +1,57 @@
+name=二叉搜索树的最小绝对差 · 递归传递祖先上下界
+topics=二叉树
+scene=沿一条先向左再向右的路径，分别记录此时最近的较小祖先和较大祖先。
+format=一行输入层序节点值，空孩子写 null，末尾空缺可以省略。输出最小差。
+pre=走入左子树时，当前根给后代提供更紧的上界。走入右子树时则收紧下界，最近的边界可能给出最小差值。
+idea=把路径中最近的较小祖先和较大祖先作为边界向下传。每个节点检查与这两个边界的差，再递归比较左右子树返回的最小值。
+proof=中序相邻的两点中必有一个是另一个的祖先，否则它们的最近公共祖先会在两者之间。访问较深一点时，另一点正是其最近边界之一。
+vars=node 是当前根，low 与 high 表示祖先给出的值域界限，best 比较当前值与界限或子树中的最短距离。
+invariant=中序相邻的两点中必有一个是另一个的祖先，否则它们的最近公共祖先会在两者之间。
+time=O(n)。每个非空节点计算两侧候选差。
+space=O(h)。递归路径长度。
+boundary=至少两个节点，输入为合法二叉搜索树，各值在 32 位有符号整数范围内，中序遍历严格递增。结果用 64 位整数。
+mistakes=空子树不能贡献零。缺失的边界用超出全部合法差值的宽整数表示，防止边界与极值重合。
+pitch=我把搜索树给出的取值上下界随递归向下传。节点只需和夹住它的祖先比较，再结合子树返回的最小值，就能覆盖有序相邻对。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic long getMinimumDifference(TreeNode root) {\n    long best = visit(root, -8589934592L, 8589934592L);\n    return best;\n}\n\nprivate long visit(TreeNode node, long low, long high) {\n    if (node == null) {\n        return 4294967296L;\n    }\n    long value = (long) node.val;\n    long best = Math.min(value - low, high - value);\n    long left = visit(node.left, low, value);\n    long right = visit(node.right, value, high);\n    return Math.min(best, Math.min(left, right));\n}
+lc=530
+slug=minimum-absolute-difference-in-bst
+difficulty=1
+case=4 2 6 1 3 => 1
+case=1 0 48 null null 12 49 => 1
+case=10 3 17 => 7
+case=5 2 null null 4 => 1
+case=-2147483648 null 2147483647 => 4294967295
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> todo = new ArrayList<>(); Solution.TreeNode scan = root; List<Integer> ordered = new ArrayList<>(); while (scan != null || todo.size() > 0) {     while (scan != null) {         todo.add(scan);         scan = scan.left;     }     scan = todo.getLast();     todo.removeLast();     in.check(ordered.size() == 0 || ordered.getLast() < scan.val, "请输入中序严格递增的二叉搜索树。");     ordered.add(scan.val);     scan = scan.right; } in.check(ordered.size() >= 2, "至少输入两个节点。"); return s.getMinimumDifference(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public long getMinimumDifference(TreeNode root) { // 递归传递祖先上下界。把路径中最近的较小祖先和较大祖先作为边界向下传。每个节点检查与这两个边界的差，再递归比较左右子树返回的最小值。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "递归传递祖先上下界。把路径中最近的较小祖先和较大祖先作为边界向下传。每个节点检查与这两个边界的差，再递归比较左右子树返回的最小值。");
+        long best = visit(root, -8589934592L, 8589934592L); // 调用 visit 处理子问题，返回后将结果保存到 best。
+        //> __view.begin("best").node("root", root).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 visit 处理子问题，返回后将结果保存到 best。" + "  " + "best = " + TraceBuilder.print(best));
+        //< __view.begin("").node("root", root).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }
+
+    private long visit(TreeNode node, long low, long high) { // 调用 visit，这一层使用独立的参数 node, low, high。
+        //< t.enter("visit", String.valueOf(node) + ", " + String.valueOf(low) + ", " + String.valueOf(high)); __view.begin("").node("node", node).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 visit 对应的子问题。"); __view.begin("").node("node", node).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则返回 4294967296。").step(COMPARE, "若 node 为空，则返回 4294967296。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则返回 4294967296。
+            //< __view.begin("").node("node", node).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(4294967296L).step(RETURN_FUNCTION, "node 为空，直接返回 4294967296，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(4294967296L));
+            return 4294967296L; // node 为空，直接返回 4294967296，不再执行后面的步骤。
+        }
+        long value = (long) node.val; // 读出节点 node 保存的值，存入 value。
+        //> __view.begin("value").node("node", node).scalar("low", low).scalar("high", high).scalar("value", value).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 value 的值是多少？", value, "读出节点 node 保存的值，存入 value。").step(UPDATE_VARIABLE, "读出节点 node 保存的值，存入 value。" + "  " + "value = " + TraceBuilder.print(value));
+        long best = Math.min(value - low, high - value); // 从 value-low 和 high-value 中选较小值，写入 best。
+        //> __view.begin("best").node("node", node).scalar("low", low).scalar("high", high).scalar("value", value).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 best 的值是多少？", best, "从 value-low 和 high-value 中选较小值，写入 best。").step(UPDATE_VARIABLE, "从 value-low 和 high-value 中选较小值，写入 best。" + "  " + "best = " + TraceBuilder.print(best));
+        long left = visit(node.left, low, value); // 先求出左子树的结果，存入 left，等另一侧返回后再合并。
+        //> __view.begin("left").node("node", node).scalar("low", low).scalar("high", high).scalar("value", value).scalar("best", best).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出左子树的结果，存入 left，等另一侧返回后再合并。" + "  " + "left = " + TraceBuilder.print(left));
+        long right = visit(node.right, value, high); // 先求出右子树的结果，存入 right，等另一侧返回后再合并。
+        //> __view.begin("right").node("node", node).scalar("low", low).scalar("high", high).scalar("value", value).scalar("best", best).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先求出右子树的结果，存入 right，等另一侧返回后再合并。" + "  " + "right = " + TraceBuilder.print(right));
+        //< __view.begin("").node("node", node).scalar("low", low).scalar("high", high).scalar("value", value).scalar("best", best).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(Math.min(best, Math.min(left, right))).step(RETURN_FUNCTION, "比较两种结果，返回较小值(best, 较小值(left, right))。" + "  " + "返回值 = " + TraceBuilder.print(Math.min(best, Math.min(left, right))));
+        return Math.min(best, Math.min(left, right)); // 比较两种结果，返回较小值(best, 较小值(left, right))。
+    }

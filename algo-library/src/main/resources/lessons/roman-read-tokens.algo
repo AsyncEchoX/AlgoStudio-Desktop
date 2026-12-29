@@ -1,0 +1,62 @@
+name=罗马数字转整数 · 优先识别减法单元
+topics=字符串
+scene=找一段连续出现两个减法组合的罗马数字，记录读指针每次向前走一位还是两位。
+format=输入一行大写罗马数字，输出对应的十进制整数。
+pre=先把 IV、IX、XL 等合法减法组合看成整体。识别到两字符组合后，读取位置也要多前进一格。
+idea=显式列出所有合法面值。当前位置优先尝试取两个字符，若无法组成减法单元才读取单个符号。
+proof=六个合法减法单元都必须整体解释，其余每个单字符直接贡献相应面值。输入规范时这种切分没有歧义。
+vars=table 把符号组合映射到数值，i 逐个登记单元，pos 指向尚未解析的部分，total 汇总转换结果。
+invariant=六个合法减法单元都必须整体解释，其余每个单字符直接贡献相应面值。
+time=O(n)。每次消费一到两个字符，固定字典查询。
+space=O(1)。固定大小的面值字典。
+boundary=输入使用 1 至 3999 的规范罗马数字写法。IV、IX、XL、XC、CD 和 CM 是允许的减法组合。
+mistakes=尾部不足两个字符时不要越界。成功读取双字符后需要同时推进两个位置。
+pitch=我把六种减法组合当作独立单元，先检查双字符匹配。没有组合时才消费一个字符，避免把本该整体解释的一对拆开。
+template=public int romanToInt(String text) {\n    int[] values = new int[]{1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};\n    String[] forms = new String[]{"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};\n    Map<String, Integer> table = new LinkedHashMap<>();\n    for (int i = 0; i < forms.length; ++i) {\n        table.put(forms[i], values[i]);\n    }\n    int total = 0;\n    int pos = 0;\n    while (pos < text.length()) {\n        if (pos + 1 < text.length() && table.containsKey(text.substring(pos, pos + 2))) {\n            total += table.get(text.substring(pos, pos + 2));\n            pos += 2;\n        } else {\n            total += table.get(text.substring(pos, pos + 1));\n            pos += 1;\n        }\n    }\n    return total;\n}
+lc=13
+slug=roman-to-integer
+difficulty=1
+case=MCMXCIV => 1994
+case=III => 3
+case=LVIII => 58
+case=IV => 4
+case=IX => 9
+case=MMMCMXCIX => 3999
+run=String text = in.line(); in.check(1 <= text.length() && text.length() <= 15, "text 长度应在 1 到 15 之间。"); for (char symbol : text.toCharArray()) {     in.check("IVXLCDM".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } int[] values = new int[]{1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1}; String[] forms = new String[]{"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"}; String restIn = text; int sumIn = 0; for (int iIn = 0; iIn < values.length; ++iIn) {     while (restIn.startsWith(forms[iIn])) {         sumIn += values[iIn];         restIn = restIn.substring(forms[iIn].length(), restIn.length());     } } in.check((1 <= sumIn && sumIn <= 3999) && restIn.length() == 0, "罗马数字格式不正确。"); String[] ones = new String[]{"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"}; String[] tens = new String[]{"", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC"}; String[] hundreds = new String[]{"", "C", "CC", "CCC", "CD", "D", "DC", "DCC", "DCCC", "CM"}; String[] thousands = new String[]{"", "M", "MM", "MMM"}; in.check((thousands[sumIn / 1000] + hundreds[sumIn / 100 % 10] + tens[sumIn / 10 % 10] + ones[sumIn % 10]).equals(text), "应使用规范罗马数字。"); return s.romanToInt(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int romanToInt(String text) { // 优先识别减法单元。显式列出所有合法面值。当前位置优先尝试取两个字符，若无法组成减法单元才读取单个符号。
+        //< __view.begin("").lane("text", STRING, text).show().quiz("开始时 text 的长度是多少？", text.length(), "先从输入确认 text 的范围，首个下标为 0。").step(START, "优先识别减法单元。显式列出所有合法面值。当前位置优先尝试取两个字符，若无法组成减法单元才读取单个符号。");
+        int[] values = new int[]{1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1}; // 准备 values，保存后续步骤需要的中间状态。
+        //> __view.begin("values").lane("text", STRING, text).lane("values", ARRAY, values).show().step(UPDATE_VARIABLE, "准备 values，保存后续步骤需要的中间状态。");
+        String[] forms = new String[]{"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"}; // 准备 forms，保存后续步骤需要的中间状态。
+        //> __view.begin("forms").lane("text", STRING, text).lane("values", ARRAY, values).lane("forms", ARRAY, forms).show().step(UPDATE_VARIABLE, "准备 forms，保存后续步骤需要的中间状态。");
+        Map<String, Integer> table = new LinkedHashMap<>(); // 建立空映射 table，把键和对应的值成对保存。
+        //> __view.begin("table").lane("text", STRING, text).lane("values", ARRAY, values).lane("forms", ARRAY, forms).lane("table", HASH, table).show().step(UPDATE_VARIABLE, "建立空映射 table，把键和对应的值成对保存。");
+        for (int i = 0; i < forms.length; ++i) { // 让 i 从 0 开始，按顺序访问 forms 的每个位置。
+        //> __view.begin("").lane("text", STRING, text, "i", i).lane("values", ARRAY, values).lane("forms", ARRAY, forms).lane("table", HASH, table).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 forms 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            table.put(forms[i], values[i]); // 读取 values[i]，把这个位置的值保存到 table[forms[i]]。
+            //> __view.begin("table").lane("text", STRING, text, "i", i).lane("values", ARRAY, values, "i", i).lane("forms", ARRAY, forms, "i", i).lane("table", HASH, table).scalar("i", i).show().quiz("这一步 table[forms[i]] 会变成多少？", table.get(forms[i]), "读取 values[i]，把这个位置的值保存到 table[forms[i]]。").step(WRITE, "读取 values[i]，把这个位置的值保存到 table[forms[i]]。" + "  " + "table[forms[i]] = " + TraceBuilder.print(table.get(forms[i])));
+        }
+        int total = 0; // 将 total 置为 0，从这个基准开始统计。
+        //> __view.begin("total").lane("text", STRING, text).lane("values", ARRAY, values).lane("forms", ARRAY, forms).lane("table", HASH, table).scalar("total", total).show().step(UPDATE_VARIABLE, "将 total 置为 0，从这个基准开始统计。" + "  " + "total = " + TraceBuilder.print(total));
+        int pos = 0; // 令 pos 从 0 开始，准备处理第一个位置。
+        //> __view.begin("pos").lane("text", STRING, text, "pos", pos).lane("values", ARRAY, values).lane("forms", ARRAY, forms).lane("table", HASH, table).scalar("total", total).scalar("pos", pos).show().step(MOVE_POINTER, "令 pos 从 0 开始，准备处理第一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+        while (pos < text.length()) { // 只要 pos < text 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("text", STRING, text, "pos", pos).lane("values", ARRAY, values).lane("forms", ARRAY, forms).lane("table", HASH, table).scalar("total", total).scalar("pos", pos).show().step(ENTER_LOOP, "只要 pos < text 的长度，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").lane("text", STRING, text, "pos", pos).lane("values", ARRAY, values).lane("forms", ARRAY, forms).lane("table", HASH, table).scalar("total", total).scalar("pos", pos).show().quiz("当前条件成立吗？（是/否）", pos + 1 < text.length() && table.containsKey(text.substring(pos, pos + 2)), "条件成立时，把 table[text 的区间 [pos, pos+2)] 加到 total。").step(COMPARE, "条件成立时，把 table[text 的区间 [pos, pos+2)] 加到 total。" + "  " + "条件 = " + TraceBuilder.print(pos + 1 < text.length() && table.containsKey(text.substring(pos, pos + 2))));
+            if (pos + 1 < text.length() && table.containsKey(text.substring(pos, pos + 2))) { // 条件成立时，把 table[text 的区间 [pos, pos+2)] 加到 total。
+                total += table.get(text.substring(pos, pos + 2)); // 把本轮的 table[text 的区间 [pos, pos+2)] 累加到 total，保留之前的贡献。
+                //> __view.begin("total").lane("text", STRING, text, "pos", pos).lane("values", ARRAY, values).lane("forms", ARRAY, forms).lane("table", HASH, table).scalar("total", total).scalar("pos", pos).show().quiz("这一步 total 的值是多少？", total, "把本轮的 table[text 的区间 [pos, pos+2)] 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 table[text 的区间 [pos, pos+2)] 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                pos += 2; // 把 2 加到 pos 上。
+                //> __view.begin("pos").lane("text", STRING, text, "pos", pos).lane("values", ARRAY, values).lane("forms", ARRAY, forms).lane("table", HASH, table).scalar("total", total).scalar("pos", pos).show().step(MOVE_POINTER, "把 2 加到 pos 上。" + "  " + "pos = " + TraceBuilder.print(pos));
+            } else { // 条件不成立，处理另一种情况。
+                total += table.get(text.substring(pos, pos + 1)); // 把本轮的 table[text 的区间 [pos, pos+1)] 累加到 total，保留之前的贡献。
+                //> __view.begin("total").lane("text", STRING, text, "pos", pos).lane("values", ARRAY, values).lane("forms", ARRAY, forms).lane("table", HASH, table).scalar("total", total).scalar("pos", pos).show().quiz("这一步 total 的值是多少？", total, "把本轮的 table[text 的区间 [pos, pos+1)] 累加到 total，保留之前的贡献。").step(UPDATE_VARIABLE, "把本轮的 table[text 的区间 [pos, pos+1)] 累加到 total，保留之前的贡献。" + "  " + "total = " + TraceBuilder.print(total));
+                pos += 1; // 将 pos 向后移动一位，检查下一个位置。
+                //> __view.begin("pos").lane("text", STRING, text, "pos", pos).lane("values", ARRAY, values).lane("forms", ARRAY, forms).lane("table", HASH, table).scalar("total", total).scalar("pos", pos).show().step(MOVE_POINTER, "将 pos 向后移动一位，检查下一个位置。" + "  " + "pos = " + TraceBuilder.print(pos));
+            }
+        }
+        //< __view.begin("").lane("text", STRING, text, "pos", pos).lane("values", ARRAY, values).lane("forms", ARRAY, forms).lane("table", HASH, table).scalar("total", total).scalar("pos", pos).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }

@@ -1,0 +1,79 @@
+name=打家劫舍 III · 跨到孙节点的记忆化搜索
+topics=二叉树,动态规划
+scene=让同一个孙节点分别从选祖父和不选父亲的路径被访问，观察哪一次直接使用缓存。
+format=输入一行按层序表示的二叉树，缺失孩子写 null。输出满足约束的最大总额。
+pre=选中根时可以跨过孩子去考虑孙节点。不同决策会重复访问同一子树，适合按节点记下最优值。
+idea=选择当前房屋时直接递归到四个孙节点，不选时递归到两个孩子。用节点身份缓存每棵子树的最优收益。
+proof=选择与不选择当前节点的情况覆盖全部合法方案。若选中它，直接孩子不能再选，以孙子为根的各部分就可独立决策。
+vars=memo 记住每棵子树的最优收益，take 从孙节点继续算，skip 从孩子继续算，result 选择较大值。
+invariant=选择与不选择当前节点的情况覆盖全部合法方案。
+time=平均 O(n)，每个节点只求一次最优值。
+space=O(n)。保存以节点身份为键的缓存与递归栈。
+boundary=层序最多 63 个位置，金额为 0 到 10000。空树的收益为零。相同金额的房屋仍是不同节点。
+mistakes=哈希表的键应是节点本身。同样的金额可能对应完全不同的后代结构，不能按金额缓存。
+pitch=我把选中当前房屋后的下一层选择直接放到孙节点。不选就从孩子出发，两种路径会重叠，用节点身份缓存能省掉重复计算。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int rob(TreeNode root) {\n    Map<TreeNode, Integer> memo = new LinkedHashMap<>();\n    int result = best(root, memo);\n    return result;\n}\n\nprivate int best(TreeNode node, Map<TreeNode, Integer> memo) {\n    if (node == null) {\n        return 0;\n    }\n    if (memo.containsKey(node)) {\n        return memo.get(node);\n    }\n    int take = node.val;\n    if (node.left != null) {\n        take += best(node.left.left, memo);\n        take += best(node.left.right, memo);\n    }\n    if (node.right != null) {\n        take += best(node.right.left, memo);\n        take += best(node.right.right, memo);\n    }\n    int skip = best(node.left, memo);\n    skip += best(node.right, memo);\n    memo.put(node, Math.max(skip, take));\n    return memo.get(node);\n}
+lc=337
+slug=house-robber-iii
+difficulty=2
+case=3 2 3 null 3 null 1 => 7
+case=3 4 5 1 3 null 1 => 9
+case=[] => 0
+case=5 => 5
+case=0 2 2 => 4
+case=4 1 null 2 null 3 => 7
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> nodesIn = new ArrayList<>(); if (root != null) {     nodesIn.add(root); } while (nodesIn.size() > 0) {     Solution.TreeNode vIn = nodesIn.getLast();     nodesIn.removeLast();     in.check(0 <= vIn.val && vIn.val <= 10000, "金额应在零到一万之间。");     if (vIn.left != null) {         nodesIn.add(vIn.left);     }     if (vIn.right != null) {         nodesIn.add(vIn.right);     } } return s.rob(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int rob(TreeNode root) { // 跨到孙节点的记忆化搜索。选择当前房屋时直接递归到四个孙节点，不选时递归到两个孩子。用节点身份缓存每棵子树的最优收益。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "跨到孙节点的记忆化搜索。选择当前房屋时直接递归到四个孙节点，不选时递归到两个孩子。用节点身份缓存每棵子树的最优收益。");
+        Map<TreeNode, Integer> memo = new LinkedHashMap<>(); // 准备记忆表 memo，以后遇到相同状态就可以直接复用答案。
+        //> __view.begin("memo").node("root", root).lane("memo", DP, memo).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备记忆表 memo，以后遇到相同状态就可以直接复用答案。");
+        int result = best(root, memo); // 调用 best，把本次返回值存到 result，供后面的步骤使用。
+        //> __view.begin("result").node("root", root).lane("memo", DP, memo).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 best，把本次返回值存到 result，供后面的步骤使用。" + "  " + "result = " + TraceBuilder.print(result));
+        //< __view.begin("").node("root", root).lane("memo", DP, memo).scalar("result", result).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回计算完成的 result。" + "  " + "返回值 = " + TraceBuilder.print(result));
+        return result; // 返回计算完成的 result。
+    }
+
+    private int best(TreeNode node, Map<TreeNode, Integer> memo) { // 调用 best，这一层使用独立的参数 node, memo。
+        //< t.enter("best", String.valueOf(node)); __view.begin("").node("node", node).lane("memo", DP, memo).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "处理 best 对应的子问题。"); __view.begin("").node("node", node).lane("memo", DP, memo).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node == null, "若 node 为空，则返回 0。").step(COMPARE, "若 node 为空，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(node == null));
+        if (node == null) { // 若 node 为空，则返回 0。
+            //< __view.begin("").node("node", node).lane("memo", DP, memo).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(0).step(RETURN_FUNCTION, "node 为空，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // node 为空，直接返回 0，不再执行后面的步骤。
+        }
+        //< __view.begin("").node("node", node).lane("memo", DP, memo).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", memo.containsKey(node), "若 memo 中有 node，则返回 memo[node]。").step(COMPARE, "若 memo 中有 node，则返回 memo[node]。" + "  " + "条件 = " + TraceBuilder.print(memo.containsKey(node)));
+        if (memo.containsKey(node)) { // 若 memo 中有 node，则返回 memo[node]。
+            //< __view.begin("").node("node", node).lane("memo", DP, memo).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(memo.get(node)).step(RETURN_FUNCTION, "这个状态已经求过，直接返回 memo[node]，不再展开递归。" + "  " + "返回值 = " + TraceBuilder.print(memo.get(node)));
+            return memo.get(node); // 这个状态已经求过，直接返回 memo[node]，不再展开递归。
+        }
+        int take = node.val; // 读出节点 node 保存的值，存入 take。
+        //> __view.begin("take").node("node", node).lane("memo", DP, memo).scalar("take", take).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 take 的值是多少？", take, "读出节点 node 保存的值，存入 take。").step(UPDATE_VARIABLE, "读出节点 node 保存的值，存入 take。" + "  " + "take = " + TraceBuilder.print(take));
+        //< __view.begin("").node("node", node).lane("memo", DP, memo).scalar("take", take).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.left != null, "检查 node 是否有左孩子。").step(COMPARE, "检查 node 是否有左孩子。" + "  " + "条件 = " + TraceBuilder.print(node.left != null));
+        if (node.left != null) { // 检查 node 是否有左孩子。
+            take += best(node.left.left, memo); // 选择 node 后要跳过它的左孩子，将左孩子的左子树最优值计入 take。
+            //> __view.begin("take").node("node", node).lane("memo", DP, memo).scalar("take", take).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "选择 node 后要跳过它的左孩子，将左孩子的左子树最优值计入 take。" + "  " + "take = " + TraceBuilder.print(take));
+            take += best(node.left.right, memo); // 将左孩子的右子树最优值也计入 take。
+            //> __view.begin("take").node("node", node).lane("memo", DP, memo).scalar("take", take).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "将左孩子的右子树最优值也计入 take。" + "  " + "take = " + TraceBuilder.print(take));
+        }
+        //< __view.begin("").node("node", node).lane("memo", DP, memo).scalar("take", take).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", node.right != null, "检查 node 是否有右孩子。").step(COMPARE, "检查 node 是否有右孩子。" + "  " + "条件 = " + TraceBuilder.print(node.right != null));
+        if (node.right != null) { // 检查 node 是否有右孩子。
+            take += best(node.right.left, memo); // 选择 node 后要跳过它的右孩子，将右孩子的左子树最优值计入 take。
+            //> __view.begin("take").node("node", node).lane("memo", DP, memo).scalar("take", take).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "选择 node 后要跳过它的右孩子，将右孩子的左子树最优值计入 take。" + "  " + "take = " + TraceBuilder.print(take));
+            take += best(node.right.right, memo); // 将右孩子的右子树最优值也计入 take。
+            //> __view.begin("take").node("node", node).lane("memo", DP, memo).scalar("take", take).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "将右孩子的右子树最优值也计入 take。" + "  " + "take = " + TraceBuilder.print(take));
+        }
+        int skip = best(node.left, memo); // 调用 best，把本次返回值存到 skip，供后面的步骤使用。
+        //> __view.begin("skip").node("node", node).lane("memo", DP, memo).scalar("take", take).scalar("skip", skip).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "调用 best，把本次返回值存到 skip，供后面的步骤使用。" + "  " + "skip = " + TraceBuilder.print(skip));
+        skip += best(node.right, memo); // 不选择 node 时，右孩子可以自由选择，把右子树的最优值计入 skip。
+        //> __view.begin("skip").node("node", node).lane("memo", DP, memo).scalar("take", take).scalar("skip", skip).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "不选择 node 时，右孩子可以自由选择，把右子树的最优值计入 skip。" + "  " + "skip = " + TraceBuilder.print(skip));
+        memo.put(node, Math.max(skip, take)); // 从 skip 和 take 中选较大值，写入 memo[node]。
+        //> __view.begin("memo").node("node", node).lane("memo", DP, memo).scalar("take", take).scalar("skip", skip).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 memo[node] 会变成多少？", memo.get(node), "从 skip 和 take 中选较大值，写入 memo[node]。").step(UPDATE_DP, "从 skip 和 take 中选较大值，写入 memo[node]。" + "  " + "memo[node] = " + TraceBuilder.print(memo.get(node)));
+        //< __view.begin("").node("node", node).lane("memo", DP, memo).scalar("take", take).scalar("skip", skip).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(memo.get(node)).step(RETURN_FUNCTION, "这个状态已经求过，直接返回 memo[node]，不再展开递归。" + "  " + "返回值 = " + TraceBuilder.print(memo.get(node)));
+        return memo.get(node); // 这个状态已经求过，直接返回 memo[node]，不再展开递归。
+    }

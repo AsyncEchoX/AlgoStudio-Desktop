@@ -1,0 +1,89 @@
+name=计算右侧小于当前元素的个数 · 归并下标统计跨段逆序
+topics=进阶数据结构
+scene=在一次左右段归并中，选一个即将写出的左侧元素，数清右侧已有多少项提前通过。
+format=输入一行整数，输出每个位置对应的右侧较小项数。
+pre=在归并两段时，已经从右段移走的较小项能为左段元素贡献计数。保留原下标才能把数量写回原位置。
+idea=归并时保留原位置。某个左半项即将输出时，右半段已经移走的所有元素都比它小，将此数计入它原来的位置。
+proof=每对符合条件的下标只在首次分处左右半段的归并层被统计。相等时先取左半，已移走的右半项就都满足严格小于。
+vars=order 按下标归并，buffer 暂存排好序的下标，右半段中先移走的较小元素计入左半段相应位置的 answer。
+invariant=每对符合条件的下标只在首次分处左右半段的归并层被统计。
+time=O(n log n)。各层线性归并。
+space=O(n)。辅助下标、临时数组和递归栈。
+boundary=至多 48 个整数，每项的绝对值不超过一百万，重复的更小值按位置分别记入。
+mistakes=排序的是下标，要用原数组的值做比较。换层后不能把当前排序位置当成原始位置。
+pitch=我归并的是原下标。左侧元素出列前，已经出列的右侧元素都比它小，用这批数量更新原位置，能在排序过程中完成逐项计数。
+template=public int[] countSmaller(int[] nums) {\n    int n = nums.length;\n    int[] order = new int[n];\n    for (int i = 0; i < n; ++i) {\n        order[i] = i;\n    }\n    int[] buffer = new int[n];\n    int[] answer = new int[n];\n    combine(nums, order, buffer, answer, 0, n);\n    return answer;\n}\n\nprivate void combine(int[] nums, int[] order, int[] buffer, int[] answer, int left, int right) {\n    if (right - left <= 1) {\n        return;\n    }\n    int mid = (left + right) / 2;\n    combine(nums, order, buffer, answer, left, mid);\n    combine(nums, order, buffer, answer, mid, right);\n    int i = left;\n    int j = mid;\n    for (int k = left; k < right; ++k) {\n        if (i < mid && (j >= right || nums[order[i]] <= nums[order[j]])) {\n            answer[order[i]] += j - mid;\n            buffer[k] = order[i];\n            i += 1;\n        } else {\n            buffer[k] = order[j];\n            j += 1;\n        }\n    }\n    for (int k = left; k < right; ++k) {\n        order[k] = buffer[k];\n    }\n    return;\n}
+lc=315
+slug=count-of-smaller-numbers-after-self
+difficulty=3
+case=5 2 6 1 => [2, 1, 1, 0]
+case=-1 -1 => [0, 0]
+case=3 2 1 => [2, 1, 0]
+case=2 2 1 => [1, 1, 0]
+case=[] => []
+case=0 2 -1 2 => [1, 1, 0, 0]
+run=int[] nums = in.ints(); in.check(0 <= nums.length && nums.length <= 48, "nums 长度应在 0 到 48 之间。"); for (int item : nums) {     in.check(-1000000 <= item && item <= 1000000, "nums 每个值应在 -1000000 至 1000000 之间。"); } return s.countSmaller(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] countSmaller(int[] nums) { // 归并下标统计跨段逆序。归并时保留原位置。某个左半项即将输出时，右半段已经移走的所有元素都比它小，将此数计入它原来的位置。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "归并下标统计跨段逆序。归并时保留原位置。某个左半项即将输出时，右半段已经移走的所有元素都比它小，将此数计入它原来的位置。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("n", n).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        int[] order = new int[n]; // 为 order 分配 n 个位置，初值均为 0。
+        //> __view.begin("order").lane("nums", ARRAY, nums).scalar("n", n).lane("order", RESULT, order).show().step(UPDATE_VARIABLE, "为 order 分配 n 个位置，初值均为 0。");
+        for (int i = 0; i < n; ++i) { // i 从 0 开始逐一递增，取值范围是 [0, n)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("order", RESULT, order).scalar("i", i).show().step(READ, "i 从 0 开始逐一递增，取值范围是 [0, n)。" + "  " + "i = " + TraceBuilder.print(i));
+            order[i] = i; // 将 i 写入 order[i]，只改动这个位置。
+            //> __view.begin("order").lane("nums", ARRAY, nums, "i", i).scalar("n", n).lane("order", RESULT, order, "i", i).scalar("i", i).show().quiz("这一步 order[i] 会变成多少？", order[i], "将 i 写入 order[i]，只改动这个位置。").step(WRITE, "将 i 写入 order[i]，只改动这个位置。" + "  " + "order[i] = " + TraceBuilder.print(order[i]));
+        }
+        int[] buffer = new int[n]; // 为 buffer 分配 n 个位置，初值均为 0。
+        //> __view.begin("buffer").lane("nums", ARRAY, nums).scalar("n", n).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).show().step(UPDATE_VARIABLE, "为 buffer 分配 n 个位置，初值均为 0。");
+        int[] answer = new int[n]; // 为 answer 分配 n 个位置，初值均为 0。
+        //> __view.begin("answer").lane("nums", ARRAY, nums).scalar("n", n).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).show().step(UPDATE_VARIABLE, "为 answer 分配 n 个位置，初值均为 0。");
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).show().step(VISIT_NODE, "调用 combine 完成这一部分工作，返回后继续执行。");
+        combine(nums, order, buffer, answer, 0, n); // 调用 combine 完成这一部分工作，返回后继续执行。
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).show().step(RETURN_FUNCTION, "返回已经收集好的 answer。");
+        return answer; // 返回已经收集好的 answer。
+    }
+
+    private void combine(int[] nums, int[] order, int[] buffer, int[] answer, int left, int right) { // 处理 combine 对应的子问题。
+        //< t.tree().enter("combine", String.valueOf(left) + ", " + String.valueOf(right)); __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).show().step(ENTER_FUNCTION, "处理 combine 对应的子问题。"); __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).show().quiz("当前条件成立吗？（是/否）", right - left <= 1, "若 right-left ≤ 1，则结束这次调用。").step(COMPARE, "若 right-left ≤ 1，则结束这次调用。" + "  " + "条件 = " + TraceBuilder.print(right - left <= 1));
+        if (right - left <= 1) { // 若 right-left ≤ 1，则结束这次调用。
+            //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).show().leave("void").step(RETURN_FUNCTION, "right-left ≤ 1，结束这一分支，回到调用处。");
+            return; // right-left ≤ 1，结束这一分支，回到调用处。
+        }
+        int mid = (left + right) / 2; // 将 left+right 整除 2 得到中点 mid。
+        //> __view.begin("mid").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).scalar("mid", mid).show().quiz("这一步 mid 的值是多少？", mid, "将 left+right 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 left+right 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+        //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(VISIT_NODE, "调用 combine 完成这一部分工作，返回后继续执行。");
+        combine(nums, order, buffer, answer, left, mid); // 调用 combine 完成这一部分工作，返回后继续执行。
+        //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).scalar("mid", mid).show().step(VISIT_NODE, "调用 combine 完成这一部分工作，返回后继续执行。");
+        combine(nums, order, buffer, answer, mid, right); // 调用 combine 完成这一部分工作，返回后继续执行。
+        int i = left; // 将 left 存入 i。
+        //> __view.begin("i").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("i", i).show().step(MOVE_POINTER, "将 left 存入 i。" + "  " + "i = " + TraceBuilder.print(i));
+        int j = mid; // 将 mid 存入 j。
+        //> __view.begin("j").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 mid 存入 j。" + "  " + "j = " + TraceBuilder.print(j));
+        for (int k = left; k < right; ++k) { // k 从 left 开始逐一递增，取值范围是 [left, right)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().step(READ, "k 从 left 开始逐一递增，取值范围是 [left, right)。" + "  " + "k = " + TraceBuilder.print(k));
+            //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("order", RESULT, order, "i", i, "j", j).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().quiz("当前条件成立吗？（是/否）", i < mid && (j >= right || nums[order[i]] <= nums[order[j]]), "条件成立时，把 j-mid 加到 answer[order[i]]。").step(COMPARE, "条件成立时，把 j-mid 加到 answer[order[i]]。" + "  " + "条件 = " + TraceBuilder.print(i < mid && (j >= right || nums[order[i]] <= nums[order[j]])));
+            if (i < mid && (j >= right || nums[order[i]] <= nums[order[j]])) { // 条件成立时，把 j-mid 加到 answer[order[i]]。
+                answer[order[i]] += j - mid; // 把 j-mid 加到 answer[order[i]] 上。
+                //> __view.begin("answer").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("order", RESULT, order, "i", i).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().quiz("这一步 answer[order[i]] 会变成多少？", answer[order[i]], "把 j-mid 加到 answer[order[i]] 上。").step(WRITE, "把 j-mid 加到 answer[order[i]] 上。" + "  " + "answer[order[i]] = " + TraceBuilder.print(answer[order[i]]));
+                buffer[k] = order[i]; // 读取 order[i]，把这个位置的值保存到 buffer[k]。
+                //> __view.begin("buffer").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("order", RESULT, order, "i", i).lane("buffer", ARRAY, buffer, "k", k).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().quiz("这一步 buffer[k] 会变成多少？", buffer[k], "读取 order[i]，把这个位置的值保存到 buffer[k]。").step(WRITE, "读取 order[i]，把这个位置的值保存到 buffer[k]。" + "  " + "buffer[k] = " + TraceBuilder.print(buffer[k]));
+                i += 1; // 将 i 向后移动一位，检查下一个位置。
+                //> __view.begin("i").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            } else { // 条件不成立，处理另一种情况。
+                buffer[k] = order[j]; // 读取 order[j]，把这个位置的值保存到 buffer[k]。
+                //> __view.begin("buffer").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("order", RESULT, order, "j", j).lane("buffer", ARRAY, buffer, "k", k).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().quiz("这一步 buffer[k] 会变成多少？", buffer[k], "读取 order[j]，把这个位置的值保存到 buffer[k]。").step(WRITE, "读取 order[j]，把这个位置的值保存到 buffer[k]。" + "  " + "buffer[k] = " + TraceBuilder.print(buffer[k]));
+                j += 1; // 将 j 向后移动一位，检查下一个位置。
+                //> __view.begin("j").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+            }
+        }
+        for (int k = left; k < right; ++k) { // k 从 left 开始逐一递增，取值范围是 [left, right)。
+        //> __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().step(READ, "k 从 left 开始逐一递增，取值范围是 [left, right)。" + "  " + "k = " + TraceBuilder.print(k));
+            order[k] = buffer[k]; // 读取 buffer[k]，把这个位置的值保存到 order[k]。
+            //> __view.begin("order").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("order", RESULT, order, "k", k).lane("buffer", ARRAY, buffer, "k", k).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("i", i).scalar("j", j).scalar("k", k).show().quiz("这一步 order[k] 会变成多少？", order[k], "读取 buffer[k]，把这个位置的值保存到 order[k]。").step(WRITE, "读取 buffer[k]，把这个位置的值保存到 order[k]。" + "  " + "order[k] = " + TraceBuilder.print(order[k]));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid, "i", i).lane("order", RESULT, order).lane("buffer", ARRAY, buffer).lane("answer", RESULT, answer).scalar("left", left).scalar("right", right).scalar("mid", mid).scalar("i", i).scalar("j", j).show().leave("void").step(RETURN_FUNCTION, "当前调用已处理完毕，返回上一层继续执行。");
+        return; // 当前调用已处理完毕，返回上一层继续执行。
+    }

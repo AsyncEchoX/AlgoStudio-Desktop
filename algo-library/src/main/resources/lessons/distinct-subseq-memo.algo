@@ -1,0 +1,70 @@
+name=不同的子序列 · 按两个后缀的起点搜索
+topics=动态规划
+scene=在两个当前字符相等时暂停，分别追踪选择和跳过这两条分支的方案数。
+format=第一行输入源串，第二行输入目标串，空串用 "" 表示。输出不同下标序列的总数。
+pre=源串和目标串的首字符相同时，可以选它，也可以跳过它。目标串已经用完代表找到一种完整选法。
+idea=从两个字符串的开头出发。跳过当前源字符总是允许的，字符相同时还可以同时推进两个指针。记住相同下标组合的方案数。
+proof=所有合法下标选择按是否使用当前源位置划分，不会重复。目标耗尽时已完成一种选择，源剩余长度不足就再也不可能完成。
+vars=i 与 j 是两个后缀的起点，total 汇总跳过或使用当前字符的方案，memo 复用相同起点的计数。
+invariant=所有合法下标选择按是否使用当前源位置划分，不会重复。
+time=O((m+1)(n+1))。缓存每对下标。
+space=O((m+1)(n+1))。备忘录与递归栈。
+boundary=两个字符串各不超过 32 个可打印 ASCII 字符。空目标有一种选择，即一个下标也不取。
+mistakes=应先判断目标是否读完。若用 0 同时表示未计算与无解，就无法有效复用大量失败状态。
+pitch=每个源位置都可以跳过，匹配时还多了选中它的可能。两类选择对应不同的下标序列，缓存后缀结果后相加即可。
+template=public int numDistinct(String source, String target) {\n    int[][] memo = new int[source.length() + 1][target.length() + 1];\n    for (int i = 0; i < memo.length; ++i) {\n        Arrays.fill(memo[i], -1);\n    }\n    int total = countWays(source, target, 0, 0, memo);\n    return total;\n}\n\nprivate int countWays(String source, String target, int i, int j, int[][] memo) {\n    if (j == target.length()) {\n        return 1;\n    }\n    if (source.length() - i < target.length() - j) {\n        return 0;\n    }\n    if (memo[i][j] >= 0) {\n        return memo[i][j];\n    }\n    int count = countWays(source, target, i + 1, j, memo);\n    if (source.charAt(i) == target.charAt(j)) {\n        count += countWays(source, target, i + 1, j + 1, memo);\n    }\n    memo[i][j] = count;\n    return count;\n}
+lc=115
+slug=distinct-subsequences
+difficulty=3
+case=rabbbit|rabbit => 3
+case=babgbag|bag => 5
+case=abc|"" => 1
+case=""|a => 0
+case=""|"" => 1
+case=aaaa|aa => 6
+run=String source = in.line(); String target = in.line(); in.check(0 <= source.length() && source.length() <= 32, "source 长度应在 0 到 32 之间。"); for (char symbol : source.toCharArray()) {     in.check(32 <= (int) symbol && (int) symbol <= 126, "请对照题目限定的字符范围输入。"); } in.check(0 <= target.length() && target.length() <= 32, "target 长度应在 0 到 32 之间。"); for (char symbol : target.toCharArray()) {     in.check(32 <= (int) symbol && (int) symbol <= 126, "请对照题目限定的字符范围输入。"); } return s.numDistinct(source, target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numDistinct(String source, String target) { // 按两个后缀的起点搜索。从两个字符串的开头出发。跳过当前源字符总是允许的，字符相同时还可以同时推进两个指针。记住相同下标组合的方案数。
+        //< __view.begin("").lane("source", STRING, source).lane("target", STRING, target).show().quiz("开始时 source 的长度是多少？", source.length(), "先从输入确认 source 的范围，首个下标为 0。").step(START, "按两个后缀的起点搜索。从两个字符串的开头出发。跳过当前源字符总是允许的，字符相同时还可以同时推进两个指针。记住相同下标组合的方案数。");
+        int[][] memo = new int[source.length() + 1][target.length() + 1]; // 为 memo 建立 source 的长度+1 个位置，每个位置单独初始化。
+        //> __view.begin("memo").lane("source", STRING, source).lane("target", STRING, target).grid("memo", memo).show().step(UPDATE_VARIABLE, "为 memo 建立 source 的长度+1 个位置，每个位置单独初始化。");
+        for (int i = 0; i < memo.length; ++i) { // 让 i 从 0 开始，按顺序访问 memo 的每个位置。
+        //> __view.begin("").lane("source", STRING, source, "i", i).lane("target", STRING, target).grid("memo", memo).scalar("i", i).show().step(READ, "让 i 从 0 开始，按顺序访问 memo 的每个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            Arrays.fill(memo[i], -1); // 统一设置 memo 的起始值。
+            //> __view.begin("memo").lane("source", STRING, source, "i", i).lane("target", STRING, target).grid("memo", memo).scalar("i", i).show().step(WRITE, "统一设置 memo 的起始值。");
+        }
+        int total = countWays(source, target, 0, 0, memo); // 调用 countWays，把本次返回值存到 total，供后面的步骤使用。
+        //> __view.begin("total").lane("source", STRING, source).lane("target", STRING, target).grid("memo", memo).scalar("total", total).show().step(UPDATE_VARIABLE, "调用 countWays，把本次返回值存到 total，供后面的步骤使用。" + "  " + "total = " + TraceBuilder.print(total));
+        //< __view.begin("").lane("source", STRING, source).lane("target", STRING, target).grid("memo", memo).scalar("total", total).show().step(RETURN_FUNCTION, "返回累积得到的 total。" + "  " + "返回值 = " + TraceBuilder.print(total));
+        return total; // 返回累积得到的 total。
+    }
+
+    private int countWays(String source, String target, int i, int j, int[][] memo) { // 调用 countWays，这一层使用独立的参数 source, target, i, j, memo。
+        //< t.tree().enter("countWays", String.valueOf(i) + ", " + String.valueOf(j)); __view.begin("").lane("source", STRING, source, "i", i, "j", j).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("memo", memo).show().step(ENTER_FUNCTION, "处理 countWays 对应的子问题。"); __view.begin("").lane("source", STRING, source, "i", i, "j", j).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("memo", memo).show().quiz("当前条件成立吗？（是/否）", j == target.length(), "若 j 等于 target 的长度，则返回 1。").step(COMPARE, "若 j 等于 target 的长度，则返回 1。" + "  " + "条件 = " + TraceBuilder.print(j == target.length()));
+        if (j == target.length()) { // 若 j 等于 target 的长度，则返回 1。
+            //< __view.begin("").lane("source", STRING, source, "i", i, "j", j).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("memo", memo).show().leave(1).step(RETURN_FUNCTION, "j 等于 target 的长度，直接返回 1，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(1));
+            return 1; // j 等于 target 的长度，直接返回 1，不再执行后面的步骤。
+        }
+        //< __view.begin("").lane("source", STRING, source, "i", i, "j", j).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("memo", memo).show().quiz("当前条件成立吗？（是/否）", source.length() - i < target.length() - j, "若 source 的长度-i < target 的长度-j，则返回 0。").step(COMPARE, "若 source 的长度-i < target 的长度-j，则返回 0。" + "  " + "条件 = " + TraceBuilder.print(source.length() - i < target.length() - j));
+        if (source.length() - i < target.length() - j) { // 若 source 的长度-i < target 的长度-j，则返回 0。
+            //< __view.begin("").lane("source", STRING, source, "i", i, "j", j).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("memo", memo).show().leave(0).step(RETURN_FUNCTION, "source 的长度-i < target 的长度-j，直接返回 0，不再执行后面的步骤。" + "  " + "返回值 = " + TraceBuilder.print(0));
+            return 0; // source 的长度-i < target 的长度-j，直接返回 0，不再执行后面的步骤。
+        }
+        //< __view.begin("").lane("source", STRING, source, "i", i, "j", j).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("memo", memo, i, j).show().quiz("当前条件成立吗？（是/否）", memo[i][j] >= 0, "若 memo[i][j] ≥ 0，则返回 memo[i][j]。").step(COMPARE, "若 memo[i][j] ≥ 0，则返回 memo[i][j]。" + "  " + "条件 = " + TraceBuilder.print(memo[i][j] >= 0));
+        if (memo[i][j] >= 0) { // 若 memo[i][j] ≥ 0，则返回 memo[i][j]。
+            //< __view.begin("").lane("source", STRING, source, "i", i, "j", j).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("memo", memo, i, j).show().leave(memo[i][j]).step(RETURN_FUNCTION, "这个状态已经求过，直接返回 memo[i][j]，不再展开递归。" + "  " + "返回值 = " + TraceBuilder.print(memo[i][j]));
+            return memo[i][j]; // 这个状态已经求过，直接返回 memo[i][j]，不再展开递归。
+        }
+        int count = countWays(source, target, i + 1, j, memo); // 调用 countWays，把本次返回值存到 count，供后面的步骤使用。
+        //> __view.begin("count").lane("source", STRING, source, "i", i, "j", j).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("memo", memo).scalar("count", count).show().step(UPDATE_VARIABLE, "调用 countWays，把本次返回值存到 count，供后面的步骤使用。" + "  " + "count = " + TraceBuilder.print(count));
+        //< __view.begin("").lane("source", STRING, source, "i", i, "j", j).lane("target", STRING, target, "j", j).scalar("i", i).scalar("j", j).grid("memo", memo).scalar("count", count).show().quiz("当前条件成立吗？（是/否）", source.charAt(i) == target.charAt(j), "判断 source[i] 等于 target[j] 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 source[i] 等于 target[j] 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(source.charAt(i) == target.charAt(j)));
+        if (source.charAt(i) == target.charAt(j)) { // 判断 source[i] 等于 target[j] 是否成立，决定是否进入这个分支。
+            count += countWays(source, target, i + 1, j + 1, memo); // 把本轮的 countWays(source, target, i+1, j+1, memo) 累加到 count，保留之前的贡献。
+            //> __view.begin("count").lane("source", STRING, source, "i", i, "j", j).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("memo", memo).scalar("count", count).show().step(UPDATE_VARIABLE, "把本轮的 countWays(source, target, i+1, j+1, memo) 累加到 count，保留之前的贡献。" + "  " + "count = " + TraceBuilder.print(count));
+        }
+        memo[i][j] = count; // 把 count 记入 memo[i][j]，重复遇到这个状态时可以直接读取。
+        //> __view.begin("memo").lane("source", STRING, source, "i", i, "j", j).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("memo", memo, i, j).scalar("count", count).show().quiz("这一步 memo[i][j] 会变成多少？", memo[i][j], "把 count 记入 memo[i][j]，重复遇到这个状态时可以直接读取。").step(UPDATE_DP, "把 count 记入 memo[i][j]，重复遇到这个状态时可以直接读取。" + "  " + "memo[i][j] = " + TraceBuilder.print(memo[i][j]));
+        //< __view.begin("").lane("source", STRING, source, "i", i, "j", j).lane("target", STRING, target).scalar("i", i).scalar("j", j).grid("memo", memo).scalar("count", count).show().leave(count).step(RETURN_FUNCTION, "返回累积得到的 count。" + "  " + "返回值 = " + TraceBuilder.print(count));
+        return count; // 返回累积得到的 count。
+    }

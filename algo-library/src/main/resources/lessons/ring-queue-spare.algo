@@ -1,0 +1,100 @@
+name=设计循环队列 · 头尾双指针预留一格
+topics=栈队列与堆
+scene=跟踪只剩最后一个空槽时头尾指针的相对位置，比较队满和队空两种状态。
+format=首行容量，次行指令以空格分隔。enQueue x 入队，deQueue 出队，Front 和 Rear 取首尾，isEmpty 和 isFull 判断状态。操作结果依次输出。
+pre=为容量 3 的队列分配四个位置。头尾重合表示空，尾指针再走一步就会碰到头指针时表示满。
+idea=额外预留一个永不用于存储的槽位。head 指向当前队头，tail 指向下一次写入位置，利用两者关系直接区分空和满。
+proof=头尾相等时没有有效元素。若尾指针再走一步就追上头指针，环上恰好剩一个预留格，实际容量已经用完。
+vars=length 包含多预留的一格，head 与 tail 重合表示空，尾指针再走一步会撞到头指针时表示满。
+invariant=头尾相等时没有有效元素。
+time=O(1)。每种队列操作常数时间。
+space=O(k)。实际申请 k+1 个槽位。
+boundary=容量 1 至 24，每组至多 64 个指令词元。满队入队和空队出队返回 false，空队取首尾返回 −1。
+mistakes=尾指针指向下一处空位，读取最后一项应先退一格。下标可能为零，取余前要加上环长度。
+pitch=我多申请一个槽位，让头尾重合只表示空队。若尾指针再前进一步就碰到队头，说明已经满了，无需单独的计数器。
+template=public List<String> simulate(int cap, String[] ops) {\n    int length = cap + 1;\n    int[] buffer = new int[length];\n    int head = 0;\n    int tail = 0;\n    List<String> ans = new ArrayList<>();\n    int p = 0;\n    while (p < ops.length) {\n        String cmd = ops[p];\n        p += 1;\n        boolean emptyNow = head == tail;\n        boolean fullNow = (tail + 1) % length == head;\n        if (cmd.equals("enQueue")) {\n            int x = Integer.parseInt(ops[p]);\n            p += 1;\n            if (!fullNow) {\n                buffer[tail] = x;\n                tail = (tail + 1) % length;\n            }\n            ans.add(fullNow ? "false" : "true");\n        }\n        if (cmd.equals("deQueue")) {\n            if (!emptyNow) {\n                head = (head + 1) % length;\n            }\n            ans.add(emptyNow ? "false" : "true");\n        }\n        if (cmd.equals("Front")) {\n            ans.add(emptyNow ? "-1" : String.valueOf(buffer[head]));\n        }\n        if (cmd.equals("Rear")) {\n            ans.add(emptyNow ? "-1" : String.valueOf(buffer[(tail + length - 1) % length]));\n        }\n        if (cmd.equals("isEmpty")) {\n            ans.add(emptyNow ? "true" : "false");\n        }\n        if (cmd.equals("isFull")) {\n            ans.add(fullNow ? "true" : "false");\n        }\n    }\n    return ans;\n}
+lc=622
+slug=design-circular-queue
+difficulty=2
+case=3|enQueue 1 enQueue 2 enQueue 3 enQueue 4 Rear isFull deQueue enQueue 4 Rear => [true, true, true, false, 3, true, true, true, 4]
+case=1|Front Rear deQueue isEmpty => [-1, -1, false, true]
+case=1|enQueue 0 isFull deQueue isFull enQueue 2 Front => [true, true, true, false, true, 2]
+case=2|[] => []
+case=2|enQueue 5 enQueue 8 deQueue enQueue 1 Front Rear => [true, true, true, true, 8, 1]
+run=int cap = in.num(); String[] ops = in.words(); in.check(1 <= cap && cap <= 24, "cap 取值为 1 至 24。"); in.check(ops.length <= 64, "指令词元最多 64 个。"); int pIn = 0; while (pIn < ops.length) {     String cmdIn = ops[pIn];     pIn += 1;     if (cmdIn.equals("enQueue")) {         in.check(pIn < ops.length, "enQueue 后需要非负整数。");         int argIn = Integer.parseInt(ops[pIn]);         in.check(argIn >= 0, "元素应为非负整数。");         pIn += 1;     } else {         in.check(cmdIn.equals("Front") || cmdIn.equals("Rear") || cmdIn.equals("deQueue") || cmdIn.equals("isEmpty") || cmdIn.equals("isFull"), "请使用题面中的操作名称。");     } } return s.simulate(cap, ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> simulate(int cap, String[] ops) { // 头尾双指针预留一格。额外预留一个永不用于存储的槽位。head 指向当前队头，tail 指向下一次写入位置，利用两者关系直接区分空和满。
+        //< __view.begin("").scalar("cap", cap).lane("ops", STACK, ops).show().quiz("输入参数 cap 的初值是多少？", cap, "从题目的输入中读取 cap，后面会用它判断边界。").step(START, "头尾双指针预留一格。额外预留一个永不用于存储的槽位。head 指向当前队头，tail 指向下一次写入位置，利用两者关系直接区分空和满。");
+        int length = cap + 1; // 用 cap+1 计算新的 length。
+        //> __view.begin("length").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).show().quiz("这一步 length 的值是多少？", length, "用 cap+1 计算新的 length。").step(UPDATE_VARIABLE, "用 cap+1 计算新的 length。" + "  " + "length = " + TraceBuilder.print(length));
+        int[] buffer = new int[length]; // 为 buffer 分配 length 个位置，初值均为 0。
+        //> __view.begin("buffer").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).show().step(UPDATE_VARIABLE, "为 buffer 分配 length 个位置，初值均为 0。");
+        int head = 0; // 令 head 取值 0。
+        //> __view.begin("head").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).show().step(UPDATE_VARIABLE, "令 head 取值 0。" + "  " + "head = " + TraceBuilder.print(head));
+        int tail = 0; // 令 tail 取值 0。
+        //> __view.begin("tail").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).show().step(UPDATE_VARIABLE, "令 tail 取值 0。" + "  " + "tail = " + TraceBuilder.print(tail));
+        List<String> ans = new ArrayList<>(); // 准备空的 ans，依次收集符合要求的结果。
+        //> __view.begin("ans").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).show().step(UPDATE_VARIABLE, "准备空的 ans，依次收集符合要求的结果。");
+        int p = 0; // 令 p 取值 0。
+        //> __view.begin("p").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).show().step(UPDATE_VARIABLE, "令 p 取值 0。" + "  " + "p = " + TraceBuilder.print(p));
+        while (p < ops.length) { // 只要 p < ops 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).show().step(ENTER_LOOP, "只要 p < ops 的长度，就继续循环。每轮开始前重新判断。");
+            String cmd = ops[p]; // 读取 ops[p]，把这个位置的值保存到 cmd。
+            //> __view.begin("cmd").scalar("cap", cap).lane("ops", STACK, ops, "p", p).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).show().step(UPDATE_VARIABLE, "读取 ops[p]，把这个位置的值保存到 cmd。" + "  " + "cmd = " + TraceBuilder.print(cmd));
+            p += 1; // 将 p 增加 1。
+            //> __view.begin("p").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).show().quiz("这一步 p 的值是多少？", p, "将 p 增加 1。").step(UPDATE_VARIABLE, "将 p 增加 1。" + "  " + "p = " + TraceBuilder.print(p));
+            boolean emptyNow = head == tail; // 判断 head 等于 tail，把真假结果存入 emptyNow。
+            //> __view.begin("emptyNow").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).show().quiz("这一步 emptyNow 成立吗？（是/否）", emptyNow, "判断 head 等于 tail，把真假结果存入 emptyNow。").step(UPDATE_VARIABLE, "判断 head 等于 tail，把真假结果存入 emptyNow。" + "  " + "emptyNow = " + TraceBuilder.print(emptyNow));
+            boolean fullNow = (tail + 1) % length == head; // 判断 (tail+1) mod length 等于 head，把真假结果存入 fullNow。
+            //> __view.begin("fullNow").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).show().quiz("这一步 fullNow 成立吗？（是/否）", fullNow, "判断 (tail+1) mod length 等于 head，把真假结果存入 fullNow。").step(UPDATE_VARIABLE, "判断 (tail+1) mod length 等于 head，把真假结果存入 fullNow。" + "  " + "fullNow = " + TraceBuilder.print(fullNow));
+            //< __view.begin("").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).show().quiz("当前条件成立吗？（是/否）", cmd.equals("enQueue"), "若 cmd 等于 “enQueue”，则令 x = ops[p] 的数值。").step(COMPARE, "若 cmd 等于 “enQueue”，则令 x = ops[p] 的数值。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("enQueue")));
+            if (cmd.equals("enQueue")) { // 若 cmd 等于 “enQueue”，则令 x = ops[p] 的数值。
+                int x = Integer.parseInt(ops[p]); // 将 ops[p] 的数值存入 x。
+                //> __view.begin("x").scalar("cap", cap).lane("ops", STACK, ops, "p", p).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).scalar("x", x).show().quiz("这一步 x 的值是多少？", x, "将 ops[p] 的数值存入 x。").step(UPDATE_VARIABLE, "将 ops[p] 的数值存入 x。" + "  " + "x = " + TraceBuilder.print(x));
+                p += 1; // 将 p 增加 1。
+                //> __view.begin("p").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).scalar("x", x).show().quiz("这一步 p 的值是多少？", p, "将 p 增加 1。").step(UPDATE_VARIABLE, "将 p 增加 1。" + "  " + "p = " + TraceBuilder.print(p));
+                //< __view.begin("").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).scalar("x", x).show().quiz("当前条件成立吗？（是/否）", !fullNow, "若 fullNow 为假，则令 buffer[tail] = x。").step(COMPARE, "若 fullNow 为假，则令 buffer[tail] = x。" + "  " + "条件 = " + TraceBuilder.print(!fullNow));
+                if (!fullNow) { // 若 fullNow 为假，则令 buffer[tail] = x。
+                    buffer[tail] = x; // 将 x 写入 buffer[tail]，只改动这个位置。
+                    //> __view.begin("buffer").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer, "tail", tail).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).scalar("x", x).show().quiz("这一步 buffer[tail] 会变成多少？", buffer[tail], "将 x 写入 buffer[tail]，只改动这个位置。").step(WRITE, "将 x 写入 buffer[tail]，只改动这个位置。" + "  " + "buffer[tail] = " + TraceBuilder.print(buffer[tail]));
+                    tail = (tail + 1) % length; // 求 tail+1 除以 length 的余数，存入 tail。
+                    //> __view.begin("tail").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).scalar("x", x).show().quiz("这一步 tail 的值是多少？", tail, "求 tail+1 除以 length 的余数，存入 tail。").step(UPDATE_VARIABLE, "求 tail+1 除以 length 的余数，存入 tail。" + "  " + "tail = " + TraceBuilder.print(tail));
+                }
+                ans.add(fullNow ? "false" : "true"); // 把当前项追加到 ans 的末尾。
+                //> __view.begin("ans").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).scalar("x", x).show().step(WRITE, "把当前项追加到 ans 的末尾。");
+            }
+            //< __view.begin("").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).show().quiz("当前条件成立吗？（是/否）", cmd.equals("deQueue"), "判断 cmd 等于 “deQueue” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 cmd 等于 “deQueue” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("deQueue")));
+            if (cmd.equals("deQueue")) { // 判断 cmd 等于 “deQueue” 是否成立，决定是否进入这个分支。
+                //< __view.begin("").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).show().quiz("当前条件成立吗？（是/否）", !emptyNow, "判断 emptyNow 为假是否成立，决定是否进入这个分支。").step(COMPARE, "判断 emptyNow 为假是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(!emptyNow));
+                if (!emptyNow) { // 判断 emptyNow 为假是否成立，决定是否进入这个分支。
+                    head = (head + 1) % length; // 求 head+1 除以 length 的余数，存入 head。
+                    //> __view.begin("head").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).show().quiz("这一步 head 的值是多少？", head, "求 head+1 除以 length 的余数，存入 head。").step(UPDATE_VARIABLE, "求 head+1 除以 length 的余数，存入 head。" + "  " + "head = " + TraceBuilder.print(head));
+                }
+                ans.add(emptyNow ? "false" : "true"); // 把当前项追加到 ans 的末尾。
+                //> __view.begin("ans").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).show().step(WRITE, "把当前项追加到 ans 的末尾。");
+            }
+            //< __view.begin("").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).show().quiz("当前条件成立吗？（是/否）", cmd.equals("Front"), "判断 cmd 等于 “Front” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 cmd 等于 “Front” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("Front")));
+            if (cmd.equals("Front")) { // 判断 cmd 等于 “Front” 是否成立，决定是否进入这个分支。
+                ans.add(emptyNow ? "-1" : String.valueOf(buffer[head])); // 把当前项追加到 ans 的末尾。
+                //> __view.begin("ans").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer, "head", head).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).show().step(WRITE, "把当前项追加到 ans 的末尾。");
+            }
+            //< __view.begin("").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).show().quiz("当前条件成立吗？（是/否）", cmd.equals("Rear"), "判断 cmd 等于 “Rear” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 cmd 等于 “Rear” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("Rear")));
+            if (cmd.equals("Rear")) { // 判断 cmd 等于 “Rear” 是否成立，决定是否进入这个分支。
+                ans.add(emptyNow ? "-1" : String.valueOf(buffer[(tail + length - 1) % length])); // 把当前项追加到 ans 的末尾。
+                //> __view.begin("ans").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).show().step(WRITE, "把当前项追加到 ans 的末尾。");
+            }
+            //< __view.begin("").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).show().quiz("当前条件成立吗？（是/否）", cmd.equals("isEmpty"), "判断 cmd 等于 “isEmpty” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 cmd 等于 “isEmpty” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("isEmpty")));
+            if (cmd.equals("isEmpty")) { // 判断 cmd 等于 “isEmpty” 是否成立，决定是否进入这个分支。
+                ans.add(emptyNow ? "true" : "false"); // 把当前项追加到 ans 的末尾。
+                //> __view.begin("ans").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).show().step(WRITE, "把当前项追加到 ans 的末尾。");
+            }
+            //< __view.begin("").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).show().quiz("当前条件成立吗？（是/否）", cmd.equals("isFull"), "判断 cmd 等于 “isFull” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 cmd 等于 “isFull” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(cmd.equals("isFull")));
+            if (cmd.equals("isFull")) { // 判断 cmd 等于 “isFull” 是否成立，决定是否进入这个分支。
+                ans.add(fullNow ? "true" : "false"); // 把当前项追加到 ans 的末尾。
+                //> __view.begin("ans").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).lane("cmd", STRING, cmd).scalar("emptyNow", emptyNow).scalar("fullNow", fullNow).show().step(WRITE, "把当前项追加到 ans 的末尾。");
+            }
+        }
+        //< __view.begin("").scalar("cap", cap).lane("ops", STACK, ops).scalar("length", length).lane("buffer", ARRAY, buffer).scalar("head", head).scalar("tail", tail).lane("ans", RESULT, ans).scalar("p", p).show().step(RETURN_FUNCTION, "返回已经收集好的 ans。");
+        return ans; // 返回已经收集好的 ans。
+    }

@@ -1,227 +1,32 @@
-# AlgoStudio 1.2.0 测试报告
+# AlgoStudio 1.3.0 开发版测试记录
 
-2026-12-28 · Windows 11 x64 · JDK 21 · JavaFX 21.0.8 · C++20 · CPython 3.14
+**2026-12-29 交接，发布验收尚未完成。** 此次提交保留源码、测试工具和已核实的结果。请从[云端交接](docs/CLOUD_HANDOFF.md)继续，暂缓升级用户电脑、打标签和发布安装包。正式版 1.2.0 的报告可以在[基线提交](https://github.com/AsyncEchoX/AlgoStudio-Desktop/blob/b4c146a13c4b740d3f59aae455aba932cd6f7a6a/TEST_REPORT.md)查看。
 
-**6,614 项 JUnit 测试全部通过，跳过 0 项。** 另对实际应用做了全库连续播放、三语言切换、可见区域、断点顺序、安装升级与离线构建检查。下表区分了算法、样例和播放轮次。
+## 已核实的范围
 
-| 检查 | 范围 | 结果 |
+| 项目 | 结果 | 检查依据 |
 |---|---|---|
-| CodeTop 100 | 简单 29、中等 61、困难 10。按最优解归入 36 类 | 100 题、279 种收录解法，三种语言均有源码和动画 |
-| 课程结果 | 368 个课例，每种语言 1,909 组样例 | 5,727 次输出比对通过 |
-| 实际源码位置 | 每种语言 38,724 个教学事件，按连续同一行分组 | 三种语言各 32,104 组全部按顺序命中 |
-| 执行框实际滑动 | 三种语言、三种主题、八档播放速度、两种渲染方式 | 396 次移动通过，其中 144 次在途中检查像素 |
-| 当前行是否立即可见 | 9,258 次定向定位与 42,291 次全库布局 | 51,549 次全部通过 |
-| 切换语言 | 每课 6 个有向组合，含快速切回 | 2,208 次检查首布局可见，触发 2,840 次菜单切换 |
-| 全库真实时钟回放 | 368 个课例 × 3 种语言，各用第一组样例 | 1,104 轮，36,771 步首次布局即显示当前行，9,936 次跳转通过 |
-| 其中 CodeTop 100 | 279 种方法 × 3 种语言，各用第一组样例 | 837 轮，25,350 个步骤全部可见，7,533 次跳转通过 |
-| 单文件 Python 实验室 | 1,909 次参考执行、1,909 次默写评测、1,909 次逐行调试 | 111,749 次实际暂停与独立跟踪事件同序 |
+| 课程目录 | CodeTop 前 500 题有 1,108 种解法，另有 40 个课例。三语言共用 6,605 组输入 | [总榜数据](docs/codetop-20261229.tsv) · [题库检查](tools/cloud-check.py) |
+| JUnit | 一次完整构建运行 50 个套件、21,128 项测试，跳过、失败和错误均为 0。后续单独检查了新增的解法讲义差异断言以及受影响的讲义测试 | [构建汇总](docs/reports/tests.tsv) · [CodeTopTest](algo-library/src/test/java/cn/algostudio/library/CodeTopTest.java) |
+| 算法参考值 | Python 独立参考程序对 974,679 组输入执行 2,092,427 次比较，覆盖 500 个名次的 1,108 种解法 | [逐题汇总](docs/reports/oracles.tsv) · [检查入口](tools/check-oracles.py) |
+| 跨语言一致性 | C++、Python 各核对 128,576 组固定种子随机输入、6,605 组样例、6,605 组模板和 3,970 组补充输入。末轮修改后单独复测 C++ 43 个、Python 36 个课例的相关范围 | [C++](docs/reports/cpp-parity.tsv) · [Python](docs/reports/python-parity.tsv) |
+| 原生执行顺序 | 三种语言各 6,605 个样例。每种语言 574,970 步，连续同一行合并为 542,676 组，均能在真实执行记录中按顺序找到 | [原始事件](docs/reports/native-events.zip) · [JDI](docs/reports/java-lines.tsv) · [GDB](docs/reports/native-lines.tsv) · [CPython](docs/reports/python-lines.tsv) |
+| 绘制 | 三种画布尺寸和主题合计 1,724,910 帧、7,092,381 次绘制、75,222 次快照 | [渲染报告](docs/reports/renderer-audit.txt) |
+| 侧栏与演示 | 27 组折叠及展开检查。第 500 题保留 0.75× 三语言切换演示和行号 | [分组](docs/reports/sidebar-groups.tsv) · [示例](docs/screenshots/codetop-500-playback.png) · [行号](docs/reports/codetop-500-playback.tsv) |
+| 讲义与 SQL | 已核对 1,148 份讲义、2,566 个解法跳转和 588 个代码随想录跳转。第 421 名的两份查询在 SQLite 中通过 10 个例子 | [题目说明](docs/QUESTIONS.md) · [查询检查](tools/verify-exam-queries.py) |
 
-## 高亮流转与动画
+本表合并基线和按修改范围复测的结果。末轮有讲义与程序变化，尚未对最终打包版本完成整轮回归。按顺序命中源码行只能证明教学事件与执行对应。连续播放、滚屏、折行和停稳耗时还要在真实图形会话下检验。JavaFX 脉冲间隔不能直接当作显示器帧率。
 
-### 逐帧检查执行框
+## 中断点和剩余工作
 
-[头插法动图](docs/screenshots/execution-slide.png) 展示一段独立的 C++ 编辑器示例。用 0.75× 的时间间隔从第 5 行向下滑到第 6、7 行，接着回到循环条件。记录的 53 帧都只有一条连续的高亮色带。
+| 范围 | 已留存 | 后续 |
+|---|---|---|
+| CodeTop 8× 真机回放 | Java 313 条，C++ 988 条，合计 1,301 条、73,000 个可见事件。第 192、252 名改动的 C++ 解法已重放 | Java 795 条，C++ 120 条，Python 1,108 条。另有 40 个非榜单课例需三语言回放 |
+| 独立练习 | 单工作进程按目录顺序运行。只采用最后一个显示零错误的完整检查点，584 个课例、3,338 组输入。后续有变化的 83 份文件单独检查通过，其中 37 份落在该前缀内 | 新包逐课核对源文件和样例的摘要。若均吻合，继续其余 564 个课例；不吻合的课例自动重测 |
+| Python 调试实验室 | 6,605 条旧输入记录。hashmap-chain 第 2 例首次判题未完成，单课 5 例重试通过，保留两次记录 | 36 个课例修改了源程序，至少 224 条样例须在最终构建复查 |
+| 最终验收 | 当前课件和工具已交接 | 补齐逐样例界面、切语言、速度、拖选、搜索、视口和升级测试。校验最终安装包后再允许本机升级 |
 
-[检查程序](tools/SlideAudit.java) 分别使用[软件渲染](docs/reports/execution-slides.tsv)与[本机 Direct3D](docs/reports/execution-slides-d3d.tsv)。每种方式都在三语言、三主题下对八档速度做相邻行前进和反向测试，再以 0.75× 进入和离开折行，向下和向上跨页，并触发上下边缘自动滚动。按 JavaFX 真实脉冲确认框的位置有中间值、滑动方向正确、折行高度同步、停稳后交还段落。0.75× 的每次移动另在中途对照左右两侧的实际像素，检查重复背景。其余档位仅测布局和脉冲，记录中的 pixel_check 对应是否另取像素。
-
-| 速度 | 相邻行移动次数 | 每次不同中间位置数 | 脉冲实测时长中位数 ms |
-|---|---:|---:|---:|
-| 0.25× | 36 | 15 至 16 | 238.8 |
-| 0.5× | 36 | 13 至 14 | 207.4 |
-| 0.75× | 36 | 11 至 13 | 190.3 |
-| 1× | 36 | 11 至 12 | 176.7 |
-| 1.5× | 36 | 9 至 11 | 160.3 |
-| 2× | 36 | 10 至 11 | 157.9 |
-| 4× | 36 | 8 至 9 | 128.3 |
-| 8× | 36 | 5 至 6 | 80.2 |
-
-时长从首次观测到过渡的脉冲算到落稳的脉冲。全库连续播放另对 30,453 次发生行号变更的步骤检查移动层是否启动。每到新步骤先切换当前行、变量和操作名。框滑过一行不会额外执行该行。快速反向、关闭动效、报错、水平滚动、折行重排、选取复制和首行定位由编辑器测试覆盖。
-
-### 对照实际程序
-
-[二分查找动图](docs/screenshots/three-languages.png) 用独立练习档案直接记录 0.75× 下的桌面场景，共 12,454 毫秒。第 7 步暂停，依次切到 C++、Python，再继续播放。抽取[切换与推进的 7 个画面](docs/reports/three-languages.tsv)，对照保存的场景快照逐像素一致，步号和源码位置与独立程序的记录一致。
-
-[检查工具](tools/native-audit/README.md) 向教学模型和导出的独立程序传入相同数据。Java 通过 JDI 断点、方法进入和返回观察实际执行。C++ 使用带 DWARF 行表的独立构建和 GDB。Python 记录 CPython 调用、行、字节码和返回时的源码位置，包括返回时调用者仍在计算的表达式。
-
-| 语言和记录 | 全库采集位置 | 全库按序命中 | CodeTop 采集位置 | CodeTop 按序命中 |
-|---|---:|---:|---:|---:|
-| [Java · JDI](docs/reports/java-lines.tsv) | 43,681 | 32,104 / 32,104 | 30,849 | 22,673 / 22,673 |
-| [C++ · GDB](docs/reports/native-lines.tsv) | 53,872 | 32,104 / 32,104 | 38,757 | 22,673 / 22,673 |
-| [Python · CPython](docs/reports/python-lines.tsv) | 122,564 | 32,104 / 32,104 | 92,904 | 22,673 / 22,673 |
-
-[逐步位置和执行记录 ZIP](docs/reports/native-events.zip) 含教学索引和三份实测序列。连续几步指向同一行时只需命中一次。跳到其他行再返回时必须再次命中。调试器可经过教学模型没有单列的行。三种采集机制的停顿粒度不同，采集位置数不能用于比较语言速度。这个检查覆盖全部内置示例，未逐项验证任意自定义输入的所有中间值。
-
-[0.75× 连续慢放](docs/reports/study-speed.tsv) 在本机 Direct3D 下逐一播放 12 个标杆课例的首个样例，三种语言各跑一轮。共 1,725 个步骤。去掉 36 次开场定位，1,689 次推进中有 1,554 次改变行号，135 次留在同一行。每次推进的原行号和目标行号都与独立执行记录相符。记录中的 interval_ms 是两步的间隔，settle_ms 从播放器换步记到检查器观察到执行框停稳。它包含界面布局、定时器触发和取样等待时间。
-
-换行时，步间隔中位数为 1,408.0 毫秒，停稳时间中位数为 243.2 毫秒。1,554 次换行可观测到中间位置，位置数的中位数为 12。中间位置通过界面坐标和框的高度测量。另复查 C++ 打家劫舍第 28 步从第 25 行到第 29 行。自动翻页后若两个行框完全重合，在空间允许时调整目标行位置，给换行留出最多一行的滑动距离。不同显示器、系统负载和录屏工具都会影响取样结果。
-
-[快速换向和拖选](tools/RapidStepAudit.java) 在[150% 缩放、软件渲染](docs/reports/rapid-steps.tsv)和[125% 缩放、Direct3D](docs/reports/rapid-steps-d3d.tsv)下各检查 9 种语言与主题组合。每三次界面刷新改变一次目标，使用 0.5×、0.75×、1× 和 8× 的步长，在相邻行、折行和跨页之间往返。共 1,296 次换行，其中 1,224 次在上一段滑动结束前改变目标。切换瞬间对比执行框顶部位置和高度，最大偏移 0 个逻辑像素。滑动时按下鼠标，在第一次拖动前再次换行，然后跨行选取代码。324 次复制内容均与选区一致，源码和断点保持原状。
-
-[两种源码模式与对比页](docs/reports/listings.tsv) 在本机 Direct3D 下执行 360 次检查。三种语言各选二分查找的 6 个位置，往返切换 Solution 与 ACM。在对比页打开「同步代码」，核对左右两侧的冒泡排序和快速排序，从第 1 步走到第 25 步再退回。共检查 286 次行号变化、36 次代码模式切换和 6 次对比页单侧换语言的交接位置。
-
-### 折行、窄窗口与切换语言
-
-- [首布局检查](tools/viewport-audit/README.md) 在同一组 9,258 次变更中对比 1.1.0 与 1.2.0。课例、步号、字号、折行设置、代码行和实测窗口大小逐条一致。旧版有 56 次目标行没有进入视口、36 次露出过少，另有 1,375 次可以显示得更完整。新版三项均为 0。
-- [首布局汇总](docs/reports/viewport.tsv) 与[逐次记录 ZIP](docs/reports/viewport-events.zip) 还包括三种语言各 14,097 次定位。新版合计 44,260 次整段可见，7,289 次代码折行后的高度超过面板，这些行都从段首开始显示。测试同时检查执行位置、行号槽和高亮样式。
-- [切换明细](docs/reports/language-switches.tsv) 覆盖 Java → C++ → Python → Java → Python → C++ → Java。316 个位置在同一轮事件中快速切换三次。首次布局先核对目标代码行，异步加载完成后再核对步骤、操作、速度、行号及画布对象。不同语言不必使用相同行号。
-- [播放时切速](docs/reports/speed-changes.tsv) 复现首页的「路径总和 II」，在三种语言的第 1 至 13 步间切换 0.5×、0.75×、1×、1.5×。36 次推进中没有跳步、停播和错行。0.5× 和 0.75× 的间隔中位数分别为 2,111.8 和 1,408.1 毫秒。按相邻两次观察到步号变化的界面脉冲计时。判定区间为设定值提前至多 80 毫秒、延后少于 450 毫秒。实验室逐行调试另有执行和采集开销。
-- [八档速度回归](docs/reports/continuity.tsv) 覆盖 0.25、0.5、0.75、1、1.5、2、4、8 倍速。24 轮合计 11,905 个 JavaFX 脉冲，检查 282 个可见步骤、216 次跳转。全部在步骤的第一次布局中定位到当前行。
-
-### 本机默认图形设置
-
-对同一打包程序取消固定的软件渲染设置，让 JavaFX 选择本机默认路径。日志确认启用了 Direct3D。[八档播放](docs/reports/continuity-d3d.tsv) 的 24 轮共 11,888 个脉冲，282 个步骤首次布局即能看到活动行，216 次时间轴跳转通过。[中途变速](docs/reports/speed-changes-d3d.tsv) 的 36 次推进与[语言切换](docs/reports/language-switches-d3d.tsv) 的 2,208 个检查点均与软件渲染下的预期步骤、行号一致。
-
-这些检查通过 JavaFX 场景布局和脉冲时间验证同步性，没有测量显示器实际呈现的帧率。需要在自己的机器上复测时，给下方任一 continuity.ps1 命令附加 `-SystemGraphics`。不同机器所选图形管线可能不同。
-
-### 播放中切换语言
-
-[边播放边切换](docs/reports/live-switches.tsv) 在 12 个标杆算法中分别按 Java → C++ → Python → Java → Python → C++ → Java 切换。每次先等待播放器自动推进一步，再点语言菜单。检查刚切换时的源码、行号和高亮，确认画布沿用、输入和进度一致，等运行结果校验结束后继续按原速度走到下一步。八档速度各 9 次，共 72 次切换。每次都核对原语言、切换后和再下一步的高亮位置，共 216 处，与独立的行号记录相符。其中 69 次切换需要改变行号。另有 2 次在新语言中连续两步都应高亮同一行。
-
-### 每组样例的高亮与变量
-
-[逐步检查](docs/reports/sample-steps.tsv) 使用三种语言的全部 5,727 组输入。直接调用应用的时间轴定位，检查步号、活动行、说明以及变量面板中的名称、值、颜色和变化标记。每组在中点收起面板、改变步骤、重新展开，到终点再退回中点。对照对象始终为该教学步骤的前一步，向后跳转也遵循这一规则。
-
-- 顺序定位 116,172 步，读取 396,138 行变量值，其中 56,160 行应标记变化。另有 5,739 步尚无变量，检查只显示提示文字。5,727 次返回中点时再次核对。
-- 分语言将界面记录的每个高亮行号与首节的执行顺序记录逐一比对。每种语言 38,724 个教学事件，连续相同行合并后均按序命中 32,104 组。此项关闭补间，检查内容是否正确。下面的连续播放测试另用真实时钟。
-
-### CodeTop 100 连续播放
-
-[完整回放记录](docs/reports/codetop-playback.tsv) 对每种方法的首个样例从头播放至结果。启用动画和长行换行，8 倍速，轮换三种主题与四种逻辑尺寸。逐步检查步号连续、活动行唯一、执行框与行号、讲解、动作类型、进度条和计数。每轮再前后跳转 9 次，包含首尾和相邻步骤。全部 25,350 步在首次布局中达到可见标准，额外等待脉冲数为 0。
-
-| 语言 | 轮次 | 步骤 | 折行步骤 | 跨 3 行以上 | 连续同一行 | 跳转 | 间隔中位数 ms | P95 中位数 ms |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Java | 279 | 8,450 | 2,905 | 2,410 | 1,341 | 2,511 | 16.0 | 18.4 |
-| C++ | 279 | 8,450 | 3,313 | 2,408 | 1,341 | 2,511 | 15.9 | 25.0 |
-| Python | 279 | 8,450 | 2,198 | 2,252 | 1,341 | 2,511 | 15.9 | 24.0 |
-
-计时取自离屏 JavaFX 软件渲染场景。最后两列分别是各轮间隔中位数、各轮第 95 百分位的中位数，不含课例加载和跳转等待。211,216 个间隔中 650 个超过 50 毫秒（0.308%），最慢一次 173.6 毫秒。脉冲间隔反映本次机器上的调度，显卡、桌面缩放和后台任务会影响实际观感。没有跳过教学步骤的播放仍可能遇到短暂停顿。
-
-### 其余课程与全库合计
-
-[其余 89 个课例](docs/reports/other-playback.tsv) 使用相同的步号、布局与跳转检查，涵盖数据结构操作台、排序和其他题目。三种语言共 267 轮，11,421 步在首次布局中显示当前行，2,403 次跳转通过。逐轮把步骤数与相应语言的实际执行记录对照，合并两份回放表后，每种语言恰好覆盖 368 个课例，各有 12,257 步。
-
-全库 1,104 轮的脉冲间隔中位数再取中位数为 16.0 毫秒。两组回放有部分时间并行，在 306,960 次间隔中，1,202 次超过 50 毫秒（0.392%），最长 226.4 毫秒。两组均未发现漏步和首次布局未显示高亮的情况。这一统计只覆盖每个课例的首组输入。上文按执行顺序对照的三语言检查覆盖每种语言的全部 1,909 组内置样例。
-
-### 较长刷新间隔的复测
-
-[成对记录](docs/reports/repeated-playback.tsv) 从前 100 和其余课程两组中分别选取 Java、C++、Python 各 3 个课例。每组先取单次间隔最长的一项，再从剩余项中取超过 50 毫秒占比最高的一项，最后从剩余项中取第 95 百分位数最大的一项。共选出 18 项（`selected`）。保留同题的其他解法（`same_problem`），让切换解法的操作与全库测试一致。
-
-在同一台电脑上暂停其他构建和测试任务，使用同一安装镜像、软件渲染、原来的主题和窗口尺寸，以 8× 播放首个样例。检查器只在遍历时跳过无关课例，使用原位置序号和相同的步骤判定。下表仅统计选出的 18 项。两轮都通过 727 步和 162 次跳转。
-
-| 检查时段 | 记录间隔 | 超过 50 毫秒 | 占比 | 各轮中位数的中位数 | 最长间隔 |
-|---|---:|---:|---:|---:|---:|
-| 前一轮全库回放 | 5,345 | 196 | 3.667% | 16.0 ms | 226.4 ms |
-| 单独复测 | 5,690 | 51 | 0.896% | 16.0 ms | 152.4 ms |
-
-这里按前一轮的较大间隔挑选课例，复测结果只能说明这批场景的观测值。不能由此推断后台负载是长间隔的唯一原因，也不能把这组数字当成全库平均值。
-
-### 快速排序中途变速
-
-以下测试从 4 倍切至 8 倍，再退回一步。每次脉冲都核对代码行，抽查动画是否实际经过中间状态。
-
-| 语言 | 脉冲 | 推进 | 含中间画面的步骤 | 中位数 ms | P95 ms | 最大 ms |
-|---|---:|---:|---:|---:|---:|---:|
-| [Java](docs/reports/pulses.txt) | 230 | 21 | 19 | 16.01 | 16.71 | 20.80 |
-| [C++](docs/reports/cpp-pulses.txt) | 230 | 21 | 19 | 16.01 | 16.65 | 19.54 |
-| [Python](docs/reports/python-pulses.txt) | 232 | 21 | 19 | 16.03 | 16.72 | 20.76 |
-
-## 鼠标复制、三语言编辑与真实调试
-
-- [整页拖选](docs/screenshots/python-copy.png) 在三种语言的二分查找课中选取说明的一部分，核对选区、当前步骤和高亮行。下一步替换讲解时清除旧选区。另测正反向拖选、折行中文、全选、Ctrl+C、右键复制及打开菜单后内容变化。测试用内存记录接收复制的文本，不改写真实剪贴板。
-- [代码区](algo-debugger/src/test/java/cn/algostudio/debugger/JavaEditorTest.java) 在按住左键时改变高亮目标，松开后跨行选区不丢失。复制选中代码、复制全部和全选不会修改断点或文本。[画布](algo-renderer/src/test/java/cn/algostudio/renderer/VisualBoardTest.java) 检查节点、单元格、边和整幅数据，复制结果取打开菜单时的状态。
-- [Python 实验室](tools/python-audit/README.md) 逐组用三个新进程对照脚本执行、评测和断点。按课例、样例、源码和输入输出摘要核对[逐例记录](docs/reports/python-lab.tsv)。111,749 个参考行事件与实际暂停位置一致，得到 101,830 份非空画布。8 个样例出现超深调用或超宽数组的截短显示，涉及 climb-memo、fibonacci、repeated-subarray。其输出与执行过程仍完整。调试范围为主脚本的主线程。
-- 实验室子进程有资源上限，仍能访问当前用户有权访问的文件与网络。只运行可信源码。真实调试的暂停位置和课程事件的语义区别见[实验室说明](algo-debugger/DEBUGGER.md)。
-
-## 构建与课程检查
-
-[JUnit 汇总](docs/reports/tests.tsv) 只含测试名和计数。快照、独立回放和下面的样例次数未另计入 JUnit 项数。
-
-| 模块 | 套件 | 测试 | 主要范围 |
-|---|---:|---:|---|
-| algo-library | 35 | 6,099 | 中文输入、独立参考解、跨解法对照、三种语言的代码与模板、预测、历史、逐行说明 |
-| algo-debugger | 10 | 77 | 编译、脚本执行、资源限制、JDI、GDB、Python 跟踪、对象图、拖选复制、语法着色、滑动与横向滚动 |
-| algo-renderer | 1 | 21 | 节点身份、边界、缩放、焦点、右键复制画布数据及补间动画 |
-| algo-storage | 1 | 5 | 保存重开、复习、备份恢复和异常输入 |
-| algo-tests | 2 | 412 | 播放器及桌面集成，含 39 项界面测试 |
-
-- [C++ 对照](docs/reports/cpp-parity.tsv) 和 [Python 对照](docs/reports/python-parity.tsv) 分别覆盖 41,216 组随机输入、1,909 组内置样例、769 组边界、214 组 Unicode、343 组空值、315 组应拒绝输入及 1,909 组模板样例。两份记录逐项核对。
-- [练习包独立检查](docs/reports/exercises.tsv) 将每课的 Java、C++ 和 Python 分别作为 ACM 程序、题解和模板检查，共 3,312 份文件。各语言 ACM 程序均单独运行 1,909 个样例，输出与随包文件一致。练习包内共 7,499 个文件。三种语言共享题目输入，最终打包前后逐一核对了 7,130 个程序和输入输出文件，内容没有变化。
-- 本地练习包 SHA-256 为 `4564895ecb817d069e2037e868d31f952275cffee8a1b3494b5d4f09e1c3e371`。下载后以该发布页的 SHA256SUMS.txt 为准。运行时和安装器受构建环境影响。
-
-
-## 12 个标杆的默认输入
-
-每种语言都要对齐活动行、解释和教学事件。表中的前序遍历采用递归，打家劫舍采用逐项动态规划。从 CodeTop 进入时可在解法菜单中切换到相应方法。下表为每种语言第一组输入的步数，点击课名可打开真实界面截图。
-
-| 课程 | 步数 | 默认输出 |
-|---|---:|---|
-| [二分查找](docs/screenshots/binary.png) | 16 | 1，重复值的第一个下标 |
-| [快速排序](docs/screenshots/quick-desktop.png) | 95 | [1, 2, 3, 5, 5, 7, 8] |
-| [反转链表](docs/screenshots/reverse-desktop.png) | 29 | [5, 4, 3, 2, 1] |
-| [最长无重复子串](docs/screenshots/unique-desktop.png) | 43 | 3 |
-| [跳跃游戏](docs/screenshots/jump-desktop.png) | 7 | true |
-| [跳跃游戏 II](docs/screenshots/jump2-desktop.png) | 22 | 2 |
-| [划分字母区间](docs/screenshots/partition-desktop.png) | 82 | [9, 7, 8] |
-| [二叉树前序](docs/screenshots/preorder-desktop.png) | 47 | [1, 2, 4, 5, 3, 6] |
-| [组合](docs/screenshots/combine-desktop.png) | 97 | 从 [1, 2] 到 [3, 4] 共 6 组 |
-| [打家劫舍](docs/screenshots/rob-desktop.png) | 29 | 12 |
-| [每日温度](docs/screenshots/daily-desktop.png) | 45 | [1, 1, 4, 2, 1, 1, 0, 0] |
-| [Dijkstra](docs/screenshots/dijkstra-desktop.png) | 63 | [0, 3, 1, 4, 6] |
-
-## 题面、次数与窗口操作
-
-- [题目索引](docs/QUESTIONS.md) 与桌面内的 368 份课例说明、练习包由相同内容生成。检查题意、限制、输入格式、首例解释、所有输入和输出、频度标签与复制文字。新题面保留了默写模式原有的练习场景。查找场景、直接进入默写和回到演示均通过。
-- 以 2026-12-28 默认总榜的 1,160 条记录逐项核对。100 个排名、279 种解法使用对应题目的频度。其余 89 个课例有 56 项直接匹配、28 项明确标注关联题、5 项无总榜数据。三种主题与三档侧栏宽度的 [900 次前 100 名检查](docs/reports/rank-ui.tsv) 和 [801 次补充检查](docs/reports/extra-rank-ui.tsv) 均通过，共 1,701 次。检查项目包含同频顺序、推荐解法、按名次和次数搜索，以及标签右缘是否被裁切。
-- [代码随想录链接](algo-library/src/main/resources/tutorials.tsv) 涉及 148 个不同的文章页面，检查页面标题、类型和指定章节。按主入口计，130 个同题、21 个专题、2 个关联题。按解法计，299 个课例可跳转。核对 [Hot 100 与 CodeTop](algo-library/src/test/java/cn/algostudio/library/TutorialTest.java) 的可用入口、跳转目标的域名、路径与页内标题编码。打包后逐课检查桌面索引与练习包里的 URL 一致。测试界面时不自动打开外部浏览器。
-- [侧栏分类](algo-tests/src/test/java/cn/algostudio/desktop/StudioUiTest.java) 在“数学”整行的文字、图标、计数和空白处分别连续点击，验证第二击能收起子项、当前题和步号保留。另测右键与拖动、键盘上下文、按最优解分类搜索后收起、清空搜索恢复状态。[整行点击复测](docs/reports/sidebar-groups.tsv) 覆盖 17 个算法分组及 36 个最优解分组，在三种主题、三种宽度和分组搜索场景共 6,408 次点击。另外在“数学”下拉到底部再收起和重开，三次操作均未误选题目。
-- [课程界面用例](algo-tests/src/test/java/cn/algostudio/desktop/StudioUiTest.java) 包括拖动变量栏、双击收起、键盘展开和隐藏后单步。验证关闭区域的左上角和右下角均可点击，窄窗口时“全部关闭”不遮挡标签，在打开 10 个课例后清空并恢复。另以临时数据库检查重启后恢复课程顺序、原选中课例及步号。
-
-## 画面与缩放
-
-- [画布回归](docs/reports/renderer-audit.txt) 用三种尺寸分别检查图结构、柱图及邻接表、邻接矩阵，每种尺寸都执行全部 1,909 组样例。共 116,172 帧，244,947 次布局，465,837 次绘制，208,236 次焦点检查和 9,366 份抽样快照。绘制次数包含中断、回退、过渡和最终状态。
-- [125%](docs/reports/scale-125.txt) 和 [150%](docs/reports/scale-150.txt) 使用不同逻辑窗口尺寸，核对实际 JavaFX 缩放与代码、画布可见范围。[界面截图](docs/screenshots/README.md) 来自应用场景和成品自检，使用独立测试数据。
-
-## 安装与离线验证
-
-- [成品自检](docs/reports/installed-image-check.txt) 启动 Windows x64 程序，清除检查进程的外部 JDK、类路径和编译器设置。检查三种语言的课例、模板、编译、运行与调试，另测编辑、SQLite 存储及 JSON 备份。Java 代理计数为 0，允许本机回环调试。该计数器仅观察 Java 代理请求。
-- [独立离线构建](docs/reports/offline-build-check.txt) 用锁定版本的离线依赖和独立的中文含空格路径重建并运行成品检查。七个应用模块与本地完整构建逐字节一致。GitHub 的运行时由独立构建提供，最终分发文件请按该次发布的摘要核验。
-- [升级检查](docs/reports/profile-upgrade.txt) 分别从 1.0.1 和 1.1.0 迁移合成的旧档案，检查学习进度、编辑内容及旧版 JSON 恢复。[安装器回归](tools/installer/test.ps1) 使用隔离目录测试校验失败、目录冲突、回滚、升级、旧程序保留、应用登记、快捷方式及卸载后保留用户文件。
-- [发布检查](tools/installer/audit-release.py) 核对安装程序、便携 ZIP、练习包和校验清单，比较 26,156 个便携文件、内嵌 ZIP 和安装卸载清单，并查找不应发布的文件和常见凭据。安装程序未做代码签名。独立运行程序及调试器会执行可信的本地代码，请先审查来源。
-
-## 如何复查
-
-从工程根目录使用 Windows PowerShell 运行。完整打包需要 JDK 21，首次构建依赖与离线重建方式见[构建说明](README.md)。额外检查可按需单独运行。其中 Python 辅助脚本使用 Python 3.11 或更高版本。
-
-~~~powershell
-.\build.cmd
-.\tools\verify.ps1
-.\tools\continuity.ps1
-.\tools\continuity.ps1 -SpeedChanges
-.\tools\continuity.ps1 -SystemGraphics
-.\tools\continuity.ps1 -SpeedChanges -SystemGraphics
-.\tools\continuity.ps1 -LanguageSwitches -SystemGraphics
-.\tools\continuity.ps1 -CodeTop
-.\tools\continuity.ps1 -OtherCourses
-.\tools\continuity.ps1 -LiveSwitches -SystemGraphics
-.\tools\continuity.ps1 -SampleSteps
-.\tools\continuity.ps1 -LanguageSwitches
-.\tools\continuity.ps1 -RankSearch
-.\tools\continuity.ps1 -Slides
-.\tools\continuity.ps1 -Slides -SystemGraphics
-.\tools\continuity.ps1 -Groups -SystemGraphics
-.\tools\continuity.ps1 -StudySpeed -SystemGraphics
-.\tools\continuity.ps1 -RapidSteps
-.\tools\continuity.ps1 -RapidSteps -SystemGraphics
-.\tools\continuity.ps1 -Listings -SystemGraphics
-.\tools\viewport-audit\audit.ps1 -Mode All
-.\tools\python-audit\run.ps1 -Mode All
-python -X utf8 -B tools/check-exercises.py --all-files
-python -X utf8 -B tools/native-audit/native-lines.py --language java --batch 42
-python -X utf8 -B tools/native-audit/native-lines.py --language cpp
-python -X utf8 -B tools/native-audit/native-lines.py --language python --batch 42
-python -X utf8 -B tools/codetop-guide.py --check
-python -X utf8 -B tools/question-guide.py --check
-python -X utf8 -B tools/installer/audit-release.py dist --version 1.2.0
-~~~
-
-样例通过只能说明所测条件下的行为。课程动画对应教学步骤，逐行调试显示语言运行时的实际执行。更多限制见[已知边界](KNOWN_ISSUES.md)。
+- [回放数据](docs/reports/handoff/playback.tsv)按每种语言和课例去重。Java 只复用与最终播放逻辑、代码和默认样例相符的记录。[Java 剩余](docs/reports/handoff/java-pending.txt)与[C++ 剩余](docs/reports/handoff/cpp-pending.txt)可以直接传给续跑脚本。
+- [练习检查点](docs/reports/handoff/exercise-checkpoint.tsv)逐课保存相对路径及文件内容的组合 SHA-256。[变动文件](docs/reports/handoff/changed-exercises.tsv)记录修改前后摘要。检查点由单线程日志、已编译文件与增量复测结果重建，原程序在结束前不会写出全量报告。正式发版需要用新构建核实。
+- [Python 增量基线](docs/reports/handoff/python-lab.tsv)保留源码和输入摘要，[重试记录](docs/reports/handoff/python-retry.tsv)保留原失败事件。只复用程序、输入、解释器与调试器行为一致的结果。
+- [复核步骤](docs/CLOUD_HANDOFF.md#恢复-windows-验收)列出了各条指令。完整结果汇合前只使用 `tools/check-reports.py --native-only`，不要将上版记录拼成新版本的全量结果。

@@ -1,0 +1,57 @@
+name=简化路径 · 目录分段与栈
+topics=栈队列与堆,字符串
+scene=在路径中加入重复斜杠、单点和连续的上级目录，核对根目录是否始终保留。
+format=输入以 / 开头的绝对路径。输出规范路径，除根目录外末尾不带斜杠。
+pre=路径中的单点表示当前目录，双点返回父目录。沿 /a/b/../c 行走时，栈里的 b 会被弹出。
+idea=按斜杠拆分路径，空段和单点直接跳过，遇到两点就弹出最近目录，普通名称压栈。最后以根斜杠为前缀连接。
+proof=栈内目录按从根到当前路径的顺序排列，处理一个新路径段时只会影响最末一层。逐段处理结束后，栈正是规范路径。
+vars=parts 分开路径中的目录名，part 是本次读取的段，stack 在遇到上级标记时撤销最近保留的目录。
+invariant=栈内目录按从根到当前路径的顺序排列，处理一个新路径段时只会影响最末一层。
+time=O(n)。依次处理每个目录段，最后连接一次。
+space=O(n)。暂存路径段和有效目录栈。
+boundary=最多 96 个字符，目录名允许英文字母、数字、空格、点、下划线和短横线。三个点是普通名称，只有两个点表示上一级。
+mistakes=根目录不能继续向上弹出。名称为三个点或夹杂点号的普通段不能当成返回指令。
+pitch=我把每个真实目录当作一层栈。单点不移动，双点只在栈中还有目录时回退，最后连接保留下来的层级即可。
+template=public String simplifyPath(String path) {\n    String[] parts = path.split(java.util.regex.Pattern.quote("/"), -1);\n    List<String> stack = new ArrayList<>();\n    for (String part : parts) {\n        boolean ignored = part.equals("") || part.equals(".");\n        if (ignored) {\n            continue;\n        }\n        if (part.equals("..")) {\n            if (stack.size() > 0) {\n                stack.removeLast();\n            }\n        } else {\n            stack.add(part);\n        }\n    }\n    return "/" + String.join("/", stack);\n}
+lc=71
+slug=simplify-path
+difficulty=2
+case=/a/./b/../../c/ => /c
+case=/home/ => /home
+case=/../ => /
+case=/home//foo/ => /home/foo
+case=/.../a/../b/c/../d/./ => /.../b/d
+case=/ => /
+run=String path = in.line(); in.check(1 <= path.length() && path.length() <= 96, "path 长度应在 1 到 96 之间。"); for (char symbol : path.toCharArray()) {     in.check("/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._- ".indexOf(symbol) >= 0, "请对照题目限定的字符范围输入。"); } in.check(path.charAt(0) == '/', "请输入以斜杠开头的绝对路径。"); return s.simplifyPath(path);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String simplifyPath(String path) { // 目录分段与栈。按斜杠拆分路径，空段和单点直接跳过，遇到两点就弹出最近目录，普通名称压栈。最后以根斜杠为前缀连接。
+        //< __view.begin("").lane("path", Kind.PATH, path).show().quiz("开始时 path 的长度是多少？", path.length(), "先从输入确认 path 的范围，首个下标为 0。").step(START, "目录分段与栈。按斜杠拆分路径，空段和单点直接跳过，遇到两点就弹出最近目录，普通名称压栈。最后以根斜杠为前缀连接。");
+        String[] parts = path.split(java.util.regex.Pattern.quote("/"), -1); // 按分隔符切分 path，将得到的各段保存到 parts。
+        //> __view.begin("parts").lane("path", Kind.PATH, path).lane("parts", ARRAY, parts).show().step(UPDATE_VARIABLE, "按分隔符切分 path，将得到的各段保存到 parts。");
+        List<String> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").lane("path", Kind.PATH, path).lane("parts", ARRAY, parts).lane("stack", STACK, stack).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        for (String part : parts) { // 依次读取 parts 中的元素，当前元素记为 part。
+        //> __view.begin("").lane("path", Kind.PATH, path).lane("parts", ARRAY, parts).lane("stack", STACK, stack).lane("part", STRING, part).show().step(READ, "依次读取 parts 中的元素，当前元素记为 part。" + "  " + "part = " + TraceBuilder.print(part));
+            boolean ignored = part.equals("") || part.equals("."); // 重复分隔符产生的空段和单点都不改变所在目录。
+            //> __view.begin("ignored").lane("path", Kind.PATH, path).lane("parts", ARRAY, parts).lane("stack", STACK, stack).lane("part", STRING, part).scalar("ignored", ignored).show().quiz("这一步 ignored 成立吗？（是/否）", ignored, "重复分隔符产生的空段和单点都不改变所在目录。").step(UPDATE_VARIABLE, "重复分隔符产生的空段和单点都不改变所在目录。" + "  " + "ignored = " + TraceBuilder.print(ignored));
+            //< __view.begin("").lane("path", Kind.PATH, path).lane("parts", ARRAY, parts).lane("stack", STACK, stack).lane("part", STRING, part).scalar("ignored", ignored).show().quiz("当前条件成立吗？（是/否）", ignored, "若 ignored 为真，则跳过本轮剩余操作。").step(COMPARE, "若 ignored 为真，则跳过本轮剩余操作。" + "  " + "条件 = " + TraceBuilder.print(ignored));
+            if (ignored) { // 若 ignored 为真，则跳过本轮剩余操作。
+                //< __view.begin("").lane("path", Kind.PATH, path).lane("parts", ARRAY, parts).lane("stack", STACK, stack).lane("part", STRING, part).scalar("ignored", ignored).show().step(PRUNE, "ignored 为真，从下一轮继续，不处理本轮余下的语句。");
+                continue; // ignored 为真，从下一轮继续，不处理本轮余下的语句。
+            }
+            //< __view.begin("").lane("path", Kind.PATH, path).lane("parts", ARRAY, parts).lane("stack", STACK, stack).lane("part", STRING, part).scalar("ignored", ignored).show().quiz("当前条件成立吗？（是/否）", part.equals(".."), "判断 part 等于 “..” 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 part 等于 “..” 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(part.equals("..")));
+            if (part.equals("..")) { // 判断 part 等于 “..” 是否成立，决定是否进入这个分支。
+                //< __view.begin("").lane("path", Kind.PATH, path).lane("parts", ARRAY, parts).lane("stack", STACK, stack).lane("part", STRING, part).scalar("ignored", ignored).show().quiz("当前条件成立吗？（是/否）", stack.size() > 0, "若 stack 非空，则移除 stack 的末项。").step(COMPARE, "若 stack 非空，则移除 stack 的末项。" + "  " + "条件 = " + TraceBuilder.print(stack.size() > 0));
+                if (stack.size() > 0) { // 若 stack 非空，则移除 stack 的末项。
+                    stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+                    //> __view.begin("stack").lane("path", Kind.PATH, path).lane("parts", ARRAY, parts).lane("stack", STACK, stack).lane("part", STRING, part).scalar("ignored", ignored).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+                }
+            } else { // 条件不成立，处理另一种情况。
+                stack.add(part); // 把 part 压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").lane("path", Kind.PATH, path).lane("parts", ARRAY, parts).lane("stack", STACK, stack).lane("part", STRING, part).scalar("ignored", ignored).show().step(PUSH, "把 part 压到 stack 末端，保留之前的元素。");
+            }
+        }
+        //< __view.begin("").lane("path", Kind.PATH, path).lane("parts", ARRAY, parts).lane("stack", STACK, stack).show().step(RETURN_FUNCTION, "计算 “/”+“/” 连接的 stack，将合并后的值返回给调用方。" + "  " + "返回值 = " + TraceBuilder.print("/" + String.join("/", stack)));
+        return "/" + String.join("/", stack); // 计算 “/”+“/” 连接的 stack，将合并后的值返回给调用方。
+    }

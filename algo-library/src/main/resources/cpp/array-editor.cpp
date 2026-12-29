@@ -49,4 +49,7 @@ public:
 %%
 auto init = in.initial();
 auto ops = in.operations();
+for (const auto& op : ops) {
+    for (size_t i = 1; i < op.size(); ++i) in.integer(op[i]);
+}
 return s.edit(init,ops);

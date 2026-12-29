@@ -9,7 +9,7 @@ if (!$AppDir) { $AppDir = Join-Path $project 'dist\AlgoStudio' }
 $old = (Resolve-Path -LiteralPath $PreviousDir).Path
 $new = (Resolve-Path -LiteralPath $AppDir).Path
 $previous=(Get-Item -LiteralPath "$old\AlgoStudio.exe").VersionInfo.ProductVersion
-if ($previous -notin @('1.0.1','1.1.0')) { throw 'Expected 1.0.1 or 1.1.0 in PreviousDir.' }
+if ($previous -notin @('1.0.1','1.1.0','1.2.0')) { throw 'Expected 1.0.1, 1.1.0 or 1.2.0 in PreviousDir.' }
 if ($old -eq $new) { throw 'Specify two different, trusted application images.' }
 $check = Join-Path $project ('build\upgrade-' + [Guid]::NewGuid().ToString('N'))
 if (Test-Path -LiteralPath $check) { throw 'Refusing to reuse a previous profile.' }
@@ -23,7 +23,7 @@ try {
     $env:LOCALAPPDATA = $synthetic
     foreach ($action in @('seed', 'verify')) {
         $app = if ($action -eq 'seed') { $old } else { $new }
-        $version = if ($action -eq 'seed') { $previous } else { '1.2.0' }
+        $version = if ($action -eq 'seed') { $previous } else { '1.3.0' }
         if ((Get-Item -LiteralPath "$app\AlgoStudio.exe").VersionInfo.ProductVersion -ne $version) {
             throw "Expected AlgoStudio $version"
         }

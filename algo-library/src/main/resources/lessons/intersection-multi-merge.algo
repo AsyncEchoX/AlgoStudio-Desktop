@@ -1,0 +1,83 @@
+name=两个数组的交集 II · 排序双指针与顺序还原
+topics=数组与双指针,基础算法
+scene=比较排序匹配阶段的次序与最终输出次序，找出哪些重复项由两边共同决定。
+format=两行分别输入两个整数数组，空数组写 []。输出带重复次数的交集。
+pre=排序后相同值聚在一起，能分别核对两边的出现次数。若要求沿用第二组的顺序，还要保留原来的位置。
+idea=把两个数组各复制后排序，从左端比较，较小的元素直接略过，相等时记下一次匹配并同时前进。最后按第二列原始次序还原结果。
+proof=有序时较小首项不可能再与另一列后续匹配，相等首项可以安全消耗一对。记录的每次匹配消耗两列中各一个位置，重复数也不会多算。
+vars=first 和 second 是用于比较的有序序列，i 和 j 配对后用 matches 保存次数，最后按要求依次加入 result。
+invariant=有序时较小首项不可能再与另一列后续匹配，相等首项可以安全消耗一对。
+time=O(m log(m+1)+n log(n+1))，排序后两侧单向扫描。
+space=O(m+n)。排序副本和交集频次。
+boundary=两个数组各至多 40 个有符号 32 位整数，均可无序。每个下标只能用来配对一次，保留重复项。
+mistakes=相等时两个指针都要前进。若要保持原来的展示顺序，应保留第二列副本，不能用排好序的列还原。
+pitch=排序以后我让相同值一对一配对，较小的一侧先前进。算好每个值的交集份数后，再按第二列原始次序重建结果。
+template=public List<Integer> intersect(int[] a, int[] b) {\n    int[] first = a.clone();\n    int[] second = b.clone();\n    Arrays.sort(first);\n    Arrays.sort(second);\n    Map<Integer, Integer> matches = new LinkedHashMap<>();\n    int i = 0;\n    int j = 0;\n    while (i < first.length && j < second.length) {\n        if (first[i] < second[j]) {\n            i += 1;\n            continue;\n        }\n        if (first[i] > second[j]) {\n            j += 1;\n            continue;\n        }\n        int key = first[i];\n        matches.put(key, matches.getOrDefault(key, 0) + 1);\n        i += 1;\n        j += 1;\n    }\n    List<Integer> result = new ArrayList<>();\n    for (int value : b) {\n        if (matches.getOrDefault(value, 0) > 0) {\n            result.add(value);\n            matches.put(value, matches.get(value) - 1);\n        }\n    }\n    return result;\n}
+lc=350
+slug=intersection-of-two-arrays-ii
+difficulty=1
+case=1 2 2 1|2 2 => [2, 2]
+case=4 9 5|9 4 9 8 4 => [9, 4]
+case=[]|1 => []
+case=4 5|[] => []
+case=1 1 2 3|2 1 2 1 1 => [2, 1, 1]
+case=-1 0 -1|-1 -1 0 => [-1, -1, 0]
+run=int[] a = in.ints(); int[] b = in.ints(); in.check(0 <= a.length && a.length <= 40, "a 长度应在 0 到 40 之间。"); for (int item : a) {     in.check(-2147483648L <= item && item <= 2147483647, "a 每个值应在 -2147483648 至 2147483647 之间。"); } in.check(0 <= b.length && b.length <= 40, "b 长度应在 0 到 40 之间。"); for (int item : b) {     in.check(-2147483648L <= item && item <= 2147483647, "b 每个值应在 -2147483648 至 2147483647 之间。"); } return s.intersect(a, b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> intersect(int[] a, int[] b) { // 排序双指针与顺序还原。把两个数组各复制后排序，从左端比较，较小的元素直接略过，相等时记下一次匹配并同时前进。最后按第二列原始次序还原结果。
+        //< __view.begin("").lane("a", ARRAY, a).lane("b", ARRAY, b).show().quiz("开始时 a 的长度是多少？", a.length, "先从输入确认 a 的范围，首个下标为 0。").step(START, "排序双指针与顺序还原。把两个数组各复制后排序，从左端比较，较小的元素直接略过，相等时记下一次匹配并同时前进。最后按第二列原始次序还原结果。");
+        int[] first = a.clone(); // 准备 first，保存后续步骤需要的中间状态。
+        //> __view.begin("first").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("first", ARRAY, first).show().step(UPDATE_VARIABLE, "准备 first，保存后续步骤需要的中间状态。");
+        int[] second = b.clone(); // 准备 second，保存后续步骤需要的中间状态。
+        //> __view.begin("second").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).show().step(UPDATE_VARIABLE, "准备 second，保存后续步骤需要的中间状态。");
+        Arrays.sort(first); // 将 first 排序，使后续步骤可以按序处理。
+        //> __view.begin("first").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).show().step(WRITE, "将 first 排序，使后续步骤可以按序处理。");
+        Arrays.sort(second); // 将 second 排序，使后续步骤可以按序处理。
+        //> __view.begin("second").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).show().step(WRITE, "将 second 排序，使后续步骤可以按序处理。");
+        Map<Integer, Integer> matches = new LinkedHashMap<>(); // 建立空映射 matches，把键和对应的值成对保存。
+        //> __view.begin("matches").lane("a", ARRAY, a).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).show().step(UPDATE_VARIABLE, "建立空映射 matches，把键和对应的值成对保存。");
+        int i = 0; // 令 i 从 0 开始，准备处理第一个位置。
+        //> __view.begin("i").lane("a", ARRAY, a, "i", i).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).show().step(MOVE_POINTER, "令 i 从 0 开始，准备处理第一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+        int j = 0; // 令 j 从 0 开始，准备处理第一个位置。
+        //> __view.begin("j").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "令 j 从 0 开始，准备处理第一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        while (i < first.length && j < second.length) { // 只要 i < first 的长度且 j < second 的长度，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).show().step(ENTER_LOOP, "只要 i < first 的长度且 j < second 的长度，就继续循环。每轮开始前重新判断。");
+            //< __view.begin("").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first, "i", i).lane("second", ARRAY, second, "j", j).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", first[i] < second[j], "若 first[i] < second[j]，则把 1 加到 i。").step(COMPARE, "若 first[i] < second[j]，则把 1 加到 i。" + "  " + "条件 = " + TraceBuilder.print(first[i] < second[j]));
+            if (first[i] < second[j]) { // 若 first[i] < second[j]，则把 1 加到 i。
+                i += 1; // 将 i 向后移动一位，检查下一个位置。
+                //> __view.begin("i").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+                //< __view.begin("").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            //< __view.begin("").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first, "i", i).lane("second", ARRAY, second, "j", j).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).show().quiz("当前条件成立吗？（是/否）", first[i] > second[j], "若 first[i] > second[j]，则把 1 加到 j。").step(COMPARE, "若 first[i] > second[j]，则把 1 加到 j。" + "  " + "条件 = " + TraceBuilder.print(first[i] > second[j]));
+            if (first[i] > second[j]) { // 若 first[i] > second[j]，则把 1 加到 j。
+                j += 1; // 将 j 向后移动一位，检查下一个位置。
+                //> __view.begin("j").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+                //< __view.begin("").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).show().step(PRUNE, "跳过当前候选，转入下一轮检查。");
+                continue; // 跳过当前候选，转入下一轮检查。
+            }
+            int key = first[i]; // 读取 first[i]，把这个位置的值保存到 key。
+            //> __view.begin("key").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first, "i", i).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).scalar("key", key).show().quiz("这一步 key 的值是多少？", key, "读取 first[i]，把这个位置的值保存到 key。").step(UPDATE_VARIABLE, "读取 first[i]，把这个位置的值保存到 key。" + "  " + "key = " + TraceBuilder.print(key));
+            matches.put(key, matches.getOrDefault(key, 0) + 1); // 计算 matches 中 key 的值（没有则取 0）+1，将结果写回 matches[key]。
+            //> __view.begin("matches").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).scalar("key", key).show().quiz("这一步 matches[key] 会变成多少？", matches.get(key), "计算 matches 中 key 的值（没有则取 0）+1，将结果写回 matches[key]。").step(WRITE, "计算 matches 中 key 的值（没有则取 0）+1，将结果写回 matches[key]。" + "  " + "matches[key] = " + TraceBuilder.print(matches.get(key)));
+            i += 1; // 将 i 向后移动一位，检查下一个位置。
+            //> __view.begin("i").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).scalar("key", key).show().step(MOVE_POINTER, "将 i 向后移动一位，检查下一个位置。" + "  " + "i = " + TraceBuilder.print(i));
+            j += 1; // 将 j 向后移动一位，检查下一个位置。
+            //> __view.begin("j").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).scalar("key", key).show().step(MOVE_POINTER, "将 j 向后移动一位，检查下一个位置。" + "  " + "j = " + TraceBuilder.print(j));
+        }
+        List<Integer> result = new ArrayList<>(); // 准备空的 result，依次收集符合要求的结果。
+        //> __view.begin("result").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).lane("result", RESULT, result).show().step(UPDATE_VARIABLE, "准备空的 result，依次收集符合要求的结果。");
+        for (int value : b) { // 依次读取 b 中的元素，当前元素记为 value。
+        //> __view.begin("").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).lane("result", RESULT, result).scalar("value", value).show().step(READ, "依次读取 b 中的元素，当前元素记为 value。" + "  " + "value = " + TraceBuilder.print(value));
+            //< __view.begin("").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).lane("result", RESULT, result).scalar("value", value).show().quiz("当前条件成立吗？（是/否）", matches.getOrDefault(value, 0) > 0, "若 matches 中 value 的值（没有则取 0） > 0，则把 value 加入 result。").step(COMPARE, "若 matches 中 value 的值（没有则取 0） > 0，则把 value 加入 result。" + "  " + "条件 = " + TraceBuilder.print(matches.getOrDefault(value, 0) > 0));
+            if (matches.getOrDefault(value, 0) > 0) { // 若 matches 中 value 的值（没有则取 0） > 0，则把 value 加入 result。
+                result.add(value); // 将 value 追加到结果 result 的末尾。
+                //> __view.begin("result").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).lane("result", RESULT, result).scalar("value", value).show().step(WRITE, "将 value 追加到结果 result 的末尾。");
+                matches.put(value, matches.get(value) - 1); // 把 matches[value] 的计数减 1。
+                //> __view.begin("matches").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).lane("result", RESULT, result).scalar("value", value).show().quiz("这一步 matches[value] 会变成多少？", matches.get(value), "把 matches[value] 的计数减 1。").step(WRITE, "把 matches[value] 的计数减 1。" + "  " + "matches[value] = " + TraceBuilder.print(matches.get(value)));
+            }
+        }
+        //< __view.begin("").lane("a", ARRAY, a, "i", i, "j", j).lane("b", ARRAY, b).lane("first", ARRAY, first).lane("second", ARRAY, second).lane("matches", RESULT, matches).scalar("i", i).scalar("j", j).lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回已经收集好的 result。");
+        return result; // 返回已经收集好的 result。
+    }
