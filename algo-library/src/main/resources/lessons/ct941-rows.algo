@@ -1,0 +1,46 @@
+name=删列造序 · 按行标记失序列
+topics=字符串
+format=一行输入空格分隔的等长字符串，每个词代表一行。输出最少删除列数。
+boundary=课堂含 1 至 16 行，每行 1 至 24 个小写字母，相邻行的同列字母允许相同。
+template=public int minDeletionSize(String[] a) {\n    int rows = a.length;\n    int cols = a[0].length();\n    int ans = 0;\n    boolean[] bad = new boolean[cols];\n    for (int r=1;r<rows;r++) {\n        for (int c=0;c<cols;c++) {\n            if (!bad[c] && a[r-1].charAt(c)>a[r].charAt(c)) {\n                bad[c] = true;\n                ans++;\n            }\n        }\n    }\n    return ans;\n}
+lc=944
+difficulty=1
+slug=delete-columns-to-make-sorted
+scene=逐行读入矩阵，每到新的一行就把产生下降的位置添加到待删名单。
+pre=一列只要曾经失序，就无法通过后面的行恢复有序。
+idea=按行扫描相邻行对，用布尔标记记录每列是否出现过下降，只在首次标记时累加。
+proof=每一对相邻行都恰好检查一次。下降的列会被标记，所有已标记列都确实存在下降。首次标记计数把重复事件合并成一列。
+vars=bad 标记已发现失序的列，r 是新读行，c 为列号，ans 统计已标记数量。
+invariant=处理完某行后，标记为真的恰为当前行前缀范围内至少一次下降的列。
+time=O(RC)，依次检查 R−1 对相邻行的 C 个字符。
+space=O(C)，每列只需要一个是否已失序的标志。
+mistakes=必须跳过已计数的列，否则连续多行下降会重复计入。
+pitch=我按输入行的顺序处理，记录哪些列已经出过问题，每个标志首次置位才算一次。
+case=cbf dag ech => 1
+case=a b => 0
+case=zyx wvu tsr => 3
+case=aa aa => 0
+run=String[] a=in.words(); in.check(a.length>=1 && a.length<=16,"需要 1 至 16 个字符串。"); for(String w:a) in.check(w.length()==a[0].length() && w.matches("[a-z]{1,24}"),"每个字符串等长且为 1 至 24 个小写字母。"); return s.minDeletionSize(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minDeletionSize(String[] a) { // 统计无法按列保持非递减的位置。
+        //< __view.begin("").lane("a", ARRAY, a).show().step(START, "确定矩阵行数。");
+        int rows = a.length; // 确定矩阵行数。
+        int cols = a[0].length(); // 每个字符串长度对应列数。
+        //> __view.begin("").scalar("rows", rows).scalar("cols", cols).show().step(WRITE, "每个字符串长度对应列数。");
+        int ans = 0; // 尚未发现任何坏列。
+        boolean[] bad = new boolean[cols]; // 所有列初始都能保留。
+        for (int r=1;r<rows;r++) { // 把每个新行与前一行比较。
+            for (int c=0;c<cols;c++) { // 逐字符检查相同列。
+                //< __view.begin("").scalar("r", r).scalar("c", c).lane("a", ARRAY, a, "r", r).lane("bad", ARRAY, bad, "c", c).show().quiz("此时已累计多少个坏列？", ans, "只寻找尚未登记的下降。").step(COMPARE, "只寻找尚未登记的下降。");
+                if (!bad[c] && a[r-1].charAt(c)>a[r].charAt(c)) { // 只寻找尚未登记的下降。
+                    bad[c] = true; // 记住本列已经失序。
+                    //> __view.begin("").lane("bad", ARRAY, bad, "c", c).scalar("c", c).show().step(WRITE, "记住本列已经失序。");
+                    ans++; // 第一次标记时累加一。
+                    //> __view.begin("").scalar("ans", ans).lane("bad", ARRAY, bad).show().step(UPDATE_VARIABLE, "第一次标记时累加一。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("ans", ans).show().step(RETURN_FUNCTION, "返回必须删除的列数。");
+        return ans; // 返回必须删除的列数。
+    }

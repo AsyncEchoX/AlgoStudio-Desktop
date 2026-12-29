@@ -1,0 +1,105 @@
+name=打砖块 · 逐次重算稳定区域
+topics=图论,数组与双指针
+format=第一行砖墙矩阵，第二行敲击矩阵，每次给出行号与列号。行内空格分隔，行间以分号分隔，无敲击写 []。输出每次掉落数。
+lc=803
+slug=bricks-falling-when-hit
+difficulty=3
+boundary=演示矩阵行列各为 1 至 5，允许 0 至 12 次敲击，坐标从零起，可重复。只有本次敲击新失去稳定性的砖块才计入，原本未连接顶行的砖块不计。
+scene=先为原墙标出稳定砖，敲完一块后再从顶行重新寻找仍有支撑的砖。
+pre=移除任意砖都不可能让新的砖连上顶行，因此每次只需跟踪仍稳定的部分。
+idea=建立当前砖墙的顶行可达标记，删去不稳定部分并统计规模。每次敲击后重做同样搜索，用旧规模减直接击中数和剩余规模。
+proof=若敲击落在空位，稳定集合不变。若敲掉一块稳定砖，原集合恰分为被敲掉的砖、仍有支撑的砖和其余失去支撑的砖。三者互斥，故按数量相减正确。
+vars=before 是敲击前稳定数，removed 表示本次直接击中的砖数，after 是重新搜索后的稳定数。
+invariant=每次清理后墙上剩下的砖都能连接顶行，下一次敲击只会命中真实存在的砖。
+time=O((H + 1)mn)。初始和每次敲击后均进行一次完整网格搜索。
+space=O(mn + H)。每轮重建稳定标记和队列，另需 H 个输出值。
+mistakes=先排除初始不稳定的部分，避免把它们错算成第一次敲击的损失。
+pitch=我每次从顶行重新搜索，计算稳定总量的减少，再减掉直接被敲掉的那块。
+template=public int[] hitBricks(int[][] grid, int[][] hits) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[] delta = {-1, 0, 1, 0, -1};\n    int h = hits.length;\n    int[] ans = new int[h];\n    int before = 0;\n    for (int i = -1; i < h; ++i) {\n        int removed = 0;\n        if (i >= 0) {\n            int x = hits[i][0];\n            int y = hits[i][1];\n            removed = grid[x][y];\n            grid[x][y] = 0;\n        }\n        int[][] stable = new int[m][n];\n        Deque<Integer> q = new ArrayDeque<>();\n        for (int j = 0; j < n; ++j) {\n            if (grid[0][j] == 1) {\n                stable[0][j] = 1;\n                q.addLast(j);\n            }\n        }\n        int after = 0;\n        while (!q.isEmpty()) {\n            int id = q.removeFirst();\n            after += 1;\n            int r = id / n;\n            int c = id % n;\n            for (int d = 0; d < 4; ++d) {\n                int u = r + delta[d];\n                int v = c + delta[d + 1];\n                if (u >= 0 && u < m && v >= 0 && v < n && grid[u][v] == 1 && stable[u][v] == 0) {\n                    stable[u][v] = 1;\n                    q.addLast(u * n + v);\n                }\n            }\n        }\n        if (i >= 0) {\n            ans[i] = before - removed - after;\n        }\n        before = after;\n        grid = stable;\n    }\n    return ans;\n}
+case=1 0 0 0;1 1 1 0|1 0 => [2]
+case=1;1;1|0 0;1 0;0 0 => [2, 0, 0]
+case=1 1;1 1|0 0;0 1 => [0, 2]
+case=0 0;1 1|1 0 => [0]
+case=1|[] => []
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=5,"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,1);  int[][] h=in.grid(); in.check(h.length>=0 && h.length<=12 && (h.length==0 || h[0].length==2),"数据尺寸无效。"); for(int[] row:h) for(int x:row) in.range(x,0,4);  in.check(a[0].length <= 5,"砖墙列数过大。"); for(int[] p:h)in.check(p[0]<a.length && p[1]<a[0].length,"敲击位置越界。"); return s.hitBricks(a,h);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] hitBricks(int[][] grid, int[][] hits) { // 建立当前砖墙的顶行可达标记，删去不稳定部分并统计规模。每次敲击后重做同样搜索，用旧规模减直接击中数和剩余规模。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "先为原墙标出稳定砖，敲完一块后再从顶行重新寻找仍有支撑的砖。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        int h = hits.length; // 读取敲击总数。
+        //> __view.begin("").scalar("h",h).show().step(UPDATE_VARIABLE, "读取敲击总数。");
+        int[] ans = new int[h]; // 为各次敲击预留独立结果。
+        //> __view.begin("").lane("ans",RESULT,ans).show().step(UPDATE_VARIABLE, "为各次敲击预留独立结果。");
+        int before = 0; // 先以原图建立稳定基准。
+        //> __view.begin("").scalar("before",before).show().step(UPDATE_VARIABLE, "先以原图建立稳定基准。");
+        for (int i = -1; i < h; ++i) { // 编号负一代表尚未敲击的初始轮。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "编号负一代表尚未敲击的初始轮。");
+            int removed = 0; // 默认没有直接敲中砖。
+            //> __view.begin("").scalar("removed",removed).show().step(UPDATE_VARIABLE, "默认没有直接敲中砖。");
+            //< __view.begin("").scalar("i",i).show().step(COMPARE, "正常轮次先执行敲击。");
+            if (i >= 0) { // 正常轮次先执行敲击。
+                int x = hits[i][0]; // 读取敲击行。
+                //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "读取敲击行。");
+                int y = hits[i][1]; // 读取敲击列。
+                //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "读取敲击列。");
+                removed = grid[x][y]; // 记录此处是否仍有砖。
+                //> __view.begin("").scalar("removed",removed).show().step(UPDATE_VARIABLE, "记录此处是否仍有砖。");
+                grid[x][y] = 0; // 将敲击位置改为空位。
+                //> __view.begin("").grid("grid",grid,x,y).show().step(WRITE, "将敲击位置改为空位。");
+            }
+            int[][] stable = new int[m][n]; // 为本轮重新建立稳定标记。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "为本轮重新建立稳定标记。");
+            Deque<Integer> q = new ArrayDeque<>(); // 从所有顶行砖开始扩展。
+            //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "从所有顶行砖开始扩展。");
+            for (int j = 0; j < n; ++j) { // 检查顶行各列。
+            //> __view.begin("").scalar("j",j).show().step(ENTER_LOOP, "检查顶行各列。");
+                //< __view.begin("").scalar("j",j).show().step(COMPARE, "顶行存在的砖一定稳定。");
+                if (grid[0][j] == 1) { // 顶行存在的砖一定稳定。
+                    stable[0][j] = 1; // 将该位置标记为稳定。
+                    //> __view.begin("").grid("stable",stable).show().step(WRITE, "将该位置标记为稳定。");
+                    q.addLast(j); // 加入顶行砖的扁平编号。
+                    //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "加入顶行砖的扁平编号。");
+                }
+            }
+            int after = 0; // 统计这一轮搜索发现的稳定砖。
+            //> __view.begin("").scalar("after",after).show().step(UPDATE_VARIABLE, "统计这一轮搜索发现的稳定砖。");
+            while (!q.isEmpty()) { // 继续处理待扩展的队首。
+            //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+                int id = q.removeFirst(); // 读取尚未扩展的稳定砖。
+                //> __view.begin("").scalar("id",id).show().step(DEQUEUE, "读取尚未扩展的稳定砖。");
+                after += 1; // 每个出队位置恰好计一次。
+                //> __view.begin("").scalar("after",after).show().step(UPDATE_VARIABLE, "每个出队位置恰好计一次。");
+                int r = id / n; // 解出行号。
+                //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "解出行号。");
+                int c = id % n; // 解出列号。
+                //> __view.begin("").scalar("c",c).show().step(UPDATE_VARIABLE, "解出列号。");
+                for (int d = 0; d < 4; ++d) { // 检查四邻砖块。
+                    int u = r + delta[d]; // 求邻居行。
+                    int v = c + delta[d + 1]; // 求邻居列。
+                    if (u >= 0 && u < m && v >= 0 && v < n && grid[u][v] == 1 && stable[u][v] == 0) { // 只接入实际存在且尚未登记的相邻砖。
+                        stable[u][v] = 1; // 标记为可连接顶行。
+                        //> __view.begin("").grid("stable",stable,u,v).show().step(WRITE, "标记为可连接顶行。");
+                        q.addLast(u * n + v); // 等待继续检查新接入的砖。
+                        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "等待继续检查新接入的砖。");
+                    }
+                }
+            }
+            //< __view.begin("").scalar("i",i).show().step(COMPARE, "只有实际敲击才写答案。");
+            if (i >= 0) { // 只有实际敲击才写答案。
+                ans[i] = before - removed - after; // 从稳定数减少量扣除直接命中。
+                //> __view.begin("").lane("ans",RESULT,ans,"i",i).scalar("before",before).scalar("removed",removed).scalar("after",after).show().step(WRITE, "从稳定数减少量扣除直接命中。");
+            }
+            before = after; // 新稳定规模作为下一轮基准。
+            //> __view.begin("").scalar("before",before).show().step(UPDATE_VARIABLE, "新稳定规模作为下一轮基准。");
+            grid = stable; // 仅留下仍有支撑的砖。
+            //> __view.begin("").grid("grid",grid).show().step(UPDATE_VARIABLE, "仅留下仍有支撑的砖。");
+        }
+        //< __view.begin("").lane("ans",RESULT,ans).show().step(RETURN_FUNCTION, "按原敲击顺序返回各次掉落数量。");
+        return ans; // 按原敲击顺序返回各次掉落数量。
+    }

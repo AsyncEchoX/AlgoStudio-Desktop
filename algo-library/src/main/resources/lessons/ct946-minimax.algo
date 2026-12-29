@@ -1,0 +1,75 @@
+name=水位上升的泳池中游泳 · 最小化路径最高点
+topics=图论,基础算法
+format=一行输入高度矩阵，行内用空格分隔，行间用分号分隔。输出最早可到达时刻。
+lc=778
+slug=swim-in-rising-water
+difficulty=3
+boundary=演示边长为 1 至 5，所有高度恰好为零到格数减一的一个排列。起点本身也要等到被水淹没才能出发。
+scene=把每条路线上的最高格当成该路线的代价，比较绕远路能否更早抵达。
+pre=路径继续延长只可能维持或提高当前最高点，绝不会降低已经需要的水位。
+idea=记录到各格已知最低所需水位，每轮选取尚未确定且代价最小的格子，再用其代价与邻格高度的较大值改进邻格。
+proof=若所选格还有更低代价路线，沿该路线找到首个未确定的格子，它必被已确定前驱以更小代价更新，违背当前最小性。故逐次确定的代价都最优。
+vars=cost 保存各格目前找到的最低水位，done 标记已确定的格子，id 为本轮选中的格子编号。
+invariant=已确定格子拥有真正最小的水位要求，未确定格子的有限代价均对应一条真实路线。
+time=O(n⁴)。格数为 n²，每轮线性选择当前最小代价，至多 n² 轮。
+space=O(n²)。每格保存代价与是否已确定的标记。
+mistakes=初始代价必须是起点高度。移动本身不消耗时间，扩展要取最大值而非加一。
+pitch=我把最高点作为路径代价，每轮确定当前要求最低的位置，再用最大值转移更新邻格。
+template=public int swimInWater(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[] delta = {-1, 0, 1, 0, -1};\n    int size = m * n;\n    int[] cost = new int[size];\n    Arrays.fill(cost, size);\n    cost[0] = grid[0][0];\n    int[] done = new int[size];\n    for (int turn = 0; turn < size; ++turn) {\n        int id = -1;\n        for (int i = 0; i < size; ++i) {\n            if (done[i] == 0 && (id < 0 || cost[i] < cost[id])) {\n                id = i;\n            }\n        }\n        done[id] = 1;\n        int r = id / n;\n        int c = id % n;\n        for (int d = 0; d < 4; ++d) {\n            int u = r + delta[d];\n            int v = c + delta[d + 1];\n            if (u >= 0 && u < m && v >= 0 && v < n) {\n                int next = u * n + v;\n                int alt = Math.max(cost[id], grid[u][v]);\n                cost[next] = Math.min(cost[next], alt);\n            }\n        }\n    }\n    return cost[size - 1];\n}
+case=0 2;1 3 => 3
+case=0 => 0
+case=3 2;0 1 => 3
+case=0 8 6;1 2 5;7 3 4 => 4
+case=0 1 2 3 4;24 23 22 21 5;12 13 14 15 16;11 17 18 19 20;10 9 8 7 6 => 16
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=5,"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,24);  in.check(a.length == a[0].length,"矩阵必须为方阵。"); Set<Integer> seen=new HashSet<>();for(int[] p:a)for(int x:p)in.check(x<a.length*a.length && seen.add(x),"高度必须组成排列。"); return s.swimInWater(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int swimInWater(int[][] grid) { // 记录到各格已知最低所需水位，每轮选取尚未确定且代价最小的格子，再用其代价与邻格高度的较大值改进邻格。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "把每条路线上的最高格当成该路线的代价，比较绕远路能否更早抵达。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        int size = m * n; // 按行编号后的顶点总数。
+        //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "按行编号后的顶点总数。");
+        int[] cost = new int[size]; // 为每个格子记录所需水位。
+        //> __view.begin("").lane("cost",DP,cost).show().step(UPDATE_VARIABLE, "为每个格子记录所需水位。");
+        Arrays.fill(cost, size); // 用超过所有高度的值代表未到达。
+        //> __view.begin("").lane("cost",DP,cost).show().step(UPDATE_VARIABLE, "用超过所有高度的值代表未到达。");
+        cost[0] = grid[0][0]; // 出发前起点也必须被水覆盖。
+        //> __view.begin("").lane("cost",DP,cost).show().step(WRITE, "出发前起点也必须被水覆盖。");
+        int[] done = new int[size]; // 尚无格子确定最优值。
+        //> __view.begin("").lane("done",ARRAY,done).show().step(UPDATE_VARIABLE, "尚无格子确定最优值。");
+        for (int turn = 0; turn < size; ++turn) { // 每轮确定一个格子的最低水位。
+        //> __view.begin("").scalar("turn",turn).show().step(ENTER_LOOP, "每轮确定一个格子的最低水位。");
+            int id = -1; // 尚未选出本轮目标。
+            //> __view.begin("").scalar("id",id).show().step(UPDATE_VARIABLE, "尚未选出本轮目标。");
+            for (int i = 0; i < size; ++i) { // 线性寻找最小候选。
+                if (done[i] == 0 && (id < 0 || cost[i] < cost[id])) { // 是否比当前候选更优？
+                    id = i; // 保留水位要求更低的点。
+                    //> __view.begin("").scalar("id",id).show().step(UPDATE_VARIABLE, "保留水位要求更低的点。");
+                }
+            }
+            done[id] = 1; // 确定此点的最优值。
+            //> __view.begin("").lane("done",ARRAY,done,"id",id).lane("cost",DP,cost,"id",id).show().step(WRITE, "确定此点的最优值。");
+            int r = id / n; // 还原行号。
+            //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "还原行号。");
+            int c = id % n; // 还原列号。
+            //> __view.begin("").scalar("c",c).show().step(UPDATE_VARIABLE, "还原列号。");
+            for (int d = 0; d < 4; ++d) { // 检查四个相邻方向。
+                int u = r + delta[d]; // 计算邻居行号。
+                int v = c + delta[d + 1]; // 计算邻居列号。
+                if (u >= 0 && u < m && v >= 0 && v < n) { // 只在网格内移动。
+                    int next = u * n + v; // 转换为邻居编号。
+                    int alt = Math.max(cost[id], grid[u][v]); // 路径最高点决定所需水位。
+                    //> __view.begin("").scalar("alt",alt).grid("grid",grid,u,v).show().step(UPDATE_VARIABLE, "路径最高点决定所需水位。");
+                    cost[next] = Math.min(cost[next], alt); // 在当前候选中取水位较低者。
+                    //> __view.begin("").lane("cost",DP,cost,"next",next).show().step(WRITE, "在当前候选中取水位较低者。");
+                }
+            }
+        }
+        //< __view.begin("").lane("cost",DP,cost).show().step(RETURN_FUNCTION, "读出右下角最早到达时间。");
+        return cost[size - 1]; // 读出右下角最早到达时间。
+    }

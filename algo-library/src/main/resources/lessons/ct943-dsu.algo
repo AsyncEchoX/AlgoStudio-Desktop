@@ -1,0 +1,90 @@
+name=交换字符串中的元素 · 并查集与字母频次
+topics=进阶数据结构
+format=首行字符串，第二行每组两个从零起算的下标，组之间用分号分隔，无交换写 []。输出最小字符串。
+boundary=串长 1 至 20，至多 32 对有效下标。允许重复边、自环和孤立位置。
+template=public String smallestStringWithSwaps(String s,List<List<Integer>> pairs) {\n    int n = s.length();\n    char[] out = s.toCharArray();\n    int[] parent = new int[n];\n    Arrays.fill(parent,-1);\n    for (List<Integer> e:pairs) {\n        int a = visit(parent,e.get(0));\n        int b = visit(parent,e.get(1));\n        if (a!=b) {\n            if (parent[a]>parent[b]) {\n                int tmp = a;\n                a = b;\n                b = tmp;\n            }\n            parent[a] += parent[b];\n            parent[b] = a;\n        }\n    }\n    int[][] freq = new int[n][26];\n    for (int i=0;i<n;i++) {\n        int r = visit(parent,i);\n        freq[r][s.charAt(i)-'a']++;\n    }\n    for (int i=0;i<n;i++) {\n        int r = visit(parent,i);\n        int k = 0;\n        while (freq[r][k]==0) {\n            k++;\n        }\n        out[i] = (char)('a'+k);\n        freq[r][k]--;\n    }\n    return new String(out);\n}\nprivate int visit(int[] parent,int x) {\n    int start = x;\n    while (parent[x]>=0) {\n        int p = parent[x];\n        if (parent[p]>=0) {\n            parent[x] = parent[p];\n        }\n        x = parent[x];\n    }\n    return x;\n}
+lc=1202
+difficulty=2
+slug=smallest-string-with-swaps
+scene=交换对 0、3 和 1、2 初始形成两个独立集合，加入 0、2 后便能在四个位置之间重排。
+pre=沿一条路径正向交换再沿原路退回首个端点之前的中间位置，就能只交换两个端点。
+idea=按规模合并下标集合并压缩路径，以根编号统计每种字母。由左到右填位，每次挑该分量尚存的最小字母。
+proof=路径上的交换可生成分量内任意置换，分量外无法传入字符。最早未定位置若不用组内最小字符，可以通过一次组内互换得到更小结果。
+vars=parent 的负数保存根的负规模，其余是父编号。freq 记录每组字母余量，r 为当前组，out 为结果。
+invariant=已填前缀达到可行的最小字典序，每组余量恰为组内尚未填写的字符。
+time=O((n+m)α(n)+26n)，n 为串长，m 为交换对数，α 是反阿克曼函数。
+space=O(26n)，每个位置预留二十六个频次与一个并查集记录。
+mistakes=必须等全部边合并完再统计字母，否则同一组的频次可能残留在旧根位置。
+pitch=先找出能自由交换的范围，再按原下标依次消耗每组最小的剩余字母。
+case=dcab|0 3;1 2 => bacd
+case=dcab|0 3;1 2;0 2 => abcd
+case=cba|0 1;1 2 => abc
+case=ba|[] => ba
+run=String a=in.line(); in.check(a.matches("[a-z]{1,20}"),"请输入长度为 1 至 20 的小写字母串。"); int[][] raw=in.grid(); in.check(raw.length<=32,"至多 32 对交换。"); List<List<Integer>> pairs=new ArrayList<>(); for(int[] e:raw){ in.check(e.length==2,"每对两个下标。"); for(int v:e) in.range(v,0,a.length()-1); pairs.add(List.of(e[0],e[1])); } return s.smallestStringWithSwaps(a,pairs);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String smallestStringWithSwaps(String s,List<List<Integer>> pairs) { // 在可交换位置中生成字典序最小的字符串。
+        //< __view.begin("").lane("s", STRING, s).lane("pairs", ARRAY, pairs).show().step(START, "每个字符位置都是一个顶点。");
+        int n = s.length(); // 每个字符位置都是一个顶点。
+        char[] out = s.toCharArray(); // 输出按原下标填写。
+        int[] parent = new int[n]; // 每个位置独立登记。
+        Arrays.fill(parent,-1); // 每个集合初始规模为一。
+        //> __view.begin("").lane("parent", ARRAY, parent).show().step(WRITE, "每个集合初始规模为一。");
+        for (List<Integer> e:pairs) { // 每条交换边合并两个集合。
+            int a = visit(parent,e.get(0)); // 定位第一端的根。
+            //> __view.begin("").lane("e", ARRAY, e).scalar("a", a).show().step(READ, "定位第一端的根。");
+            int b = visit(parent,e.get(1)); // 定位第二端的根。
+            //> __view.begin("").lane("e", ARRAY, e).scalar("a", a).scalar("b", b).show().quiz("第二个端点当前属于哪个根？", b, "定位第二端的根。").step(READ, "定位第二端的根。");
+            //< __view.begin("").scalar("a", a).scalar("b", b).lane("parent", ARRAY, parent).show().step(COMPARE, "根不同才需合并。");
+            if (a!=b) { // 根不同才需合并。
+                if (parent[a]>parent[b]) { // 负值越大表示规模越小。
+                    int tmp = a; // 暂存较小的根。
+                    a = b; // 较大的组作为新根。
+                    b = tmp; // 小组合并到大组。
+                }
+                parent[a] += parent[b]; // 累计负规模。
+                //> __view.begin("").scalar("a", a).scalar("b", b).lane("parent", ARRAY, parent, "a", a).show().step(WRITE, "累计负规模。");
+                parent[b] = a; // 较小根指向较大根。
+                //> __view.begin("").scalar("a", a).scalar("b", b).lane("parent", ARRAY, parent, "b", b).show().step(UPDATE_EDGE, "较小根指向较大根。");
+            }
+        }
+        int[][] freq = new int[n][26]; // 为每个根登记字母。
+        for (int i=0;i<n;i++) { // 统计每个原始字符。
+            int r = visit(parent,i); // 查找最终分量。
+            //> __view.begin("").scalar("i", i).scalar("r", r).lane("parent", ARRAY, parent).show().step(READ, "查找最终分量。");
+            freq[r][s.charAt(i)-'a']++; // 登记这个字符可用一次。
+            //> __view.begin("").scalar("r", r).scalar("i", i).grid("freq", freq, r, 0).show().step(WRITE, "登记这个字符可用一次。");
+        }
+        for (int i=0;i<n;i++) { // 从左向右决定字符。
+            int r = visit(parent,i); // 读取当前分组。
+            //> __view.begin("").scalar("i", i).scalar("r", r).show().step(READ, "读取当前分组。");
+            int k = 0; // 从最小字母开始寻找。
+            while (freq[r][k]==0) { // 跳过已经用完的字母。
+                k++; // 向更大的字母前进。
+                //> __view.begin("").scalar("k", k).scalar("r", r).show().step(MOVE_POINTER, "向更大的字母前进。");
+            }
+            out[i] = (char)('a'+k); // 写入可选的最小字符。
+            //> __view.begin("").scalar("i", i).scalar("k", k).lane("out", RESULT, out, "i", i).show().step(WRITE, "写入可选的最小字符。");
+            freq[r][k]--; // 消耗该字母一份。
+            //> __view.begin("").scalar("r", r).scalar("k", k).grid("freq", freq, r, 0).show().step(UPDATE_VARIABLE, "消耗该字母一份。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回各个分量分别排好的字符串。");
+        return new String(out); // 返回各个分量分别排好的字符串。
+    }
+    private int visit(int[] parent,int x) { // 定位根并沿途缩短路径。
+        //< t.enter("visit", ""); __view.begin("").scalar("x", x).lane("parent", ARRAY, parent, "x", x).show().step(ENTER_FUNCTION, "记录查找起点。");
+        int start = x; // 记录查找起点。
+        //< __view.begin("").scalar("x", x).scalar("start", start).lane("parent", ARRAY, parent, "x", x).show().step(COMPARE, "非负记录表示仍有父节点。");
+        while (parent[x]>=0) { // 非负记录表示仍有父节点。
+            int p = parent[x]; // 获取直接父节点。
+            //> __view.begin("").scalar("p", p).scalar("x", x).show().step(READ, "获取直接父节点。");
+            if (parent[p]>=0) { // 如果还有祖父就越过一层。
+                parent[x] = parent[p]; // 压缩当前路径。
+                //> __view.begin("").scalar("x", x).lane("parent", ARRAY, parent, "x", x).show().step(UPDATE_EDGE, "压缩当前路径。");
+            }
+            x = parent[x]; // 向集合根移动。
+            //> __view.begin("").scalar("x", x).show().step(MOVE_POINTER, "向集合根移动。");
+        }
+        //< __view.begin("").scalar("x", x).show().leave(x).step(RETURN_FUNCTION, "负值位置就是代表元。");
+        return x; // 负值位置就是代表元。
+    }

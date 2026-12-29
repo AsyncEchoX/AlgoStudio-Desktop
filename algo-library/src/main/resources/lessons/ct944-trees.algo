@@ -1,0 +1,107 @@
+name=找到最小生成树里的关键边和伪关键边 · 枚举最优树取交并集
+topics=图论,进阶数据结构
+format=第一行输入点数，第二行输入以分号分隔的边，每条依次为空格分开的两个端点和权重。输出 [关键边列表, 伪关键边列表]。
+lc=1489
+slug=find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree
+difficulty=3
+boundary=演示图有 2 至 6 个点，点号从零开始，1 至 9 条边，权重为正三十二位整数。图必须连通，允许等权平行边，不允许自环。总权重使用宽整数计算。
+scene=列出所有可能的生成树，把同样轻的树叠在一起，看看哪些边总是出现，哪些边偶尔出现。
+pre=包含顶点数减一条边的无环子图必然是生成树。
+idea=以边号作为二进制位枚举候选集合，筛出边数合适且无环的树。刷新最小权重时重置交集与并集，相同权重时继续合并。
+proof=所有生成树都对应唯一集合，枚举不漏不重。最优集合的交集恰是所有树必有的边，并集去掉交集后恰是出现过却可缺少的边。
+vars=mask 表示候选边集合，cost 是树权重，common 是最优树交集，either 是并集。
+invariant=每处理一个候选后，交集和并集都只针对已检查过的最小权重生成树。
+time=O(2ᴱEV) 上界。枚举每个边掩码，每次最多检查 E 条边并沿父链查询至多 V 步。
+space=O(V + E)。单次检查用 V 个父指针，集合用固定宽度掩码，输出最多 E 个下标。
+mistakes=找到更小代价必须同时重置交集和并集，否则先前的非最优树会污染分类。
+pitch=我在小图上枚举全部生成树，维护最优树的交集和并集，再按边号区分必选与可选。
+template=public List<List<Integer>> findCriticalAndPseudoCriticalEdges(int n, int[][] edges) {\n    int m = edges.length;\n    List<Integer> critical = new ArrayList<>();\n    List<Integer> optional = new ArrayList<>();\n    long inf = 100000000000L;\n    long best = inf;\n    int common = 0;\n    int either = 0;\n    for (int mask = 0; mask < 1 << m; ++mask) {\n        if (Integer.bitCount(mask) == n - 1) {\n            int[] parent = new int[n];\n            for (int i = 0; i < n; ++i) {\n                parent[i] = i;\n            }\n            int used = 0;\n            long cost = 0;\n            for (int id = 0; id < m; ++id) {\n                if ((mask & (1 << id)) != 0) {\n                    int u = edges[id][0];\n                    while (parent[u] != u) {\n                        u = parent[u];\n                    }\n                    int v = edges[id][1];\n                    while (parent[v] != v) {\n                        v = parent[v];\n                    }\n                    if (u != v) {\n                        parent[u] = v;\n                        used += 1;\n                        cost += edges[id][2];\n                    }\n                }\n            }\n            if (used == n - 1) {\n                if (cost < best) {\n                    best = cost;\n                    common = mask;\n                    either = mask;\n                }\n                if (cost == best) {\n                    common &= mask;\n                    either |= mask;\n                }\n            }\n        }\n    }\n    for (int i = 0; i < m; ++i) {\n        if ((common & (1 << i)) != 0) {\n            critical.add(i);\n        }\n        else {\n            if ((either & (1 << i)) != 0) {\n                optional.add(i);\n            }\n        }\n    }\n    return List.of(critical, optional);\n}
+case=5|0 1 1;1 2 1;2 3 2;0 3 2;0 4 3;3 4 3;1 4 6 => [[0, 1], [2, 3, 4, 5]]
+case=4|0 1 1;1 2 1;2 3 1;0 3 1 => [[], [0, 1, 2, 3]]
+case=2|0 1 3;1 0 3;0 1 4 => [[], [0, 1]]
+case=3|1 2 2;0 1 1 => [[0, 1], []]
+case=3|0 1 1;1 2 1;0 2 2 => [[0, 1], []]
+run=int n=in.range(in.num(),2,6); int[][] a=in.grid(); in.check(a.length>=1 && a.length<=9 && (a.length==0 || a[0].length==3),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,2147483647);  boolean[] seen=new boolean[n];seen[0]=true; for(int[] p:a)in.check(p[0]<n && p[1]<n && p[0]!=p[1] && p[2]>0,"无效的边。"); for(int i=0;i<n;i++)for(int[] p:a)seen[p[0]]=seen[p[1]]=seen[p[0]]||seen[p[1]];  for(boolean x:seen)in.check(x,"图不连通。"); return s.findCriticalAndPseudoCriticalEdges(n,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> findCriticalAndPseudoCriticalEdges(int n, int[][] edges) { // 以边号作为二进制位枚举候选集合，筛出边数合适且无环的树。刷新最小权重时重置交集与并集，相同权重时继续合并。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "列出所有可能的生成树，把同样轻的树叠在一起，看看哪些边总是出现，哪些边偶尔出现。");
+        int m = edges.length; // 读取独立编号的边数。
+        //> __view.begin("").scalar("m",m).scalar("n",n).show().quiz("m 的初值是多少？", m, "读取独立编号的边数。").step(UPDATE_VARIABLE, "读取独立编号的边数。");
+        List<Integer> critical = new ArrayList<>(); // 保存所有最优树共有的边。
+        //> __view.begin("").lane("critical",RESULT,critical).show().step(UPDATE_VARIABLE, "保存所有最优树共有的边。");
+        List<Integer> optional = new ArrayList<>(); // 保存可选的最优边。
+        //> __view.begin("").lane("optional",RESULT,optional).show().step(UPDATE_VARIABLE, "保存可选的最优边。");
+        long inf = 100000000000L; // 选用超过所有树权重的哨兵。
+        //> __view.begin("").scalar("inf",inf).show().step(UPDATE_VARIABLE, "选用超过所有树权重的哨兵。");
+        long best = inf; // 尚未发现任何生成树。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "尚未发现任何生成树。");
+        int common = 0; // 初始化最优交集。
+        //> __view.begin("").scalar("common",common).show().step(UPDATE_VARIABLE, "初始化最优交集。");
+        int either = 0; // 初始化最优并集。
+        //> __view.begin("").scalar("either",either).show().step(UPDATE_VARIABLE, "初始化最优并集。");
+        for (int mask = 0; mask < 1 << m; ++mask) { // 依次检查边集合。
+            if (Integer.bitCount(mask) == n - 1) { // 只保留边数符合树要求的候选。
+                int[] parent = new int[n]; // 新的实验从单点连通块开始。
+                for (int i = 0; i < n; ++i) { // 各点暂时互不相连。
+                    parent[i] = i; // 每个点以自己为根。
+                }
+                int used = 0; // 记录成功连接的边数。
+                long cost = 0; // 用宽整数累计树权重。
+                for (int id = 0; id < m; ++id) { // 检查当前集合每一位。
+                    if ((mask & (1 << id)) != 0) { // 只处理入选边。
+                        int u = edges[id][0]; // 从端点开始寻找根。
+                        while (parent[u] != u) { // 沿父链向上移动。
+                            u = parent[u]; // 更新所在连通块。
+                        }
+                        int v = edges[id][1]; // 从端点开始寻找根。
+                        while (parent[v] != v) { // 沿父链向上移动。
+                            v = parent[v]; // 更新所在连通块。
+                        }
+                        if (u != v) { // 只有不同连通块之间的边可以使用。
+                            parent[u] = v; // 合并两端连通块。
+                            used += 1; // 已选无环边数增加一。
+                            cost += edges[id][2]; // 累加新边的权重。
+                            //> __view.begin("").scalar("id",id).scalar("cost",cost).scalar("used",used).show().step(UPDATE_VARIABLE, "累加新边的权重。");
+                        }
+                    }
+                }
+                //< __view.begin("").scalar("used",used).scalar("mask",mask).show().step(COMPARE, "所选边都能加入，已构成树。");
+                if (used == n - 1) { // 所选边都能加入，已构成树。
+                    //< __view.begin("").scalar("cost",cost).scalar("best",best).show().step(COMPARE, "是否出现更轻的树？");
+                    if (cost < best) { // 是否出现更轻的树？
+                        best = cost; // 刷新最优代价。
+                        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "刷新最优代价。");
+                        common = mask; // 首棵新最优树决定初始交集。
+                        //> __view.begin("").scalar("common",common).show().step(UPDATE_VARIABLE, "首棵新最优树决定初始交集。");
+                        either = mask; // 同时重设并集。
+                        //> __view.begin("").scalar("either",either).show().step(UPDATE_VARIABLE, "同时重设并集。");
+                    }
+                    //< __view.begin("").scalar("cost",cost).scalar("best",best).show().step(COMPARE, "仅合并同样最优的树。");
+                    if (cost == best) { // 仅合并同样最优的树。
+                        common &= mask; // 保留每棵树都出现的边。
+                        //> __view.begin("").scalar("common",common).scalar("mask",mask).show().step(UPDATE_VARIABLE, "保留每棵树都出现的边。");
+                        either |= mask; // 收集至少一次出现的边。
+                        //> __view.begin("").scalar("either",either).scalar("mask",mask).show().step(UPDATE_VARIABLE, "收集至少一次出现的边。");
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < m; ++i) { // 按输入边编号分类。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "按输入边编号分类。");
+            //< __view.begin("").scalar("common",common).scalar("i",i).show().step(COMPARE, "是否在所有最优树中出现？");
+            if ((common & (1 << i)) != 0) { // 是否在所有最优树中出现？
+                critical.add(i); // 这是不可替代的关键边。
+                //> __view.begin("").lane("critical",RESULT,critical).show().step(UPDATE_VARIABLE, "这是不可替代的关键边。");
+            }
+            else { // 非必选边还需核对它能否出现在最优树中。
+                //< __view.begin("").scalar("i",i).show().step(COMPARE, "是否能在某棵最小生成树中出现？");
+                if ((either & (1 << i)) != 0) { // 是否能在某棵最小生成树中出现？
+                    optional.add(i); // 收录至少出现一次的非必选边。
+                    //> __view.begin("").lane("optional",RESULT,optional).show().step(UPDATE_VARIABLE, "收录至少出现一次的非必选边。");
+                }
+            }
+        }
+        //< __view.begin("").lane("critical",RESULT,critical).lane("optional",RESULT,optional).show().step(RETURN_FUNCTION, "先关键边再伪关键边。");
+        return List.of(critical, optional); // 先关键边再伪关键边。
+    }

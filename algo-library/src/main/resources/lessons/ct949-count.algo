@@ -1,0 +1,62 @@
+name=两数之和 III - 数据结构设计 · 频次表查找补数
+topics=哈希表
+format=一行按顺序输入 0 x 表示添加、1 t 表示查询，各操作用分号分隔，空操作写 []。仅输出查询的布尔结果。
+boundary=课堂至多 24 条指令，添加值在 −100000 至 100000，目标为有符号 32 位整数。
+template=public List<Boolean> simulate(int[][] ops) {\n    List<Boolean> out = new ArrayList<>();\n    Map<Long,Integer> count = new HashMap<>();\n    List<Integer> keys = new ArrayList<>();\n    for (int[] op:ops) {\n        int v = op[1];\n        if (op[0]==0) {\n            if (!count.containsKey((long)v)) {\n                keys.add(v);\n            }\n            count.merge((long)v,1,Integer::sum);\n        } else {\n            boolean ok = false;\n            for (int x:keys) {\n                long need = (long)v-x;\n                int copies = count.getOrDefault(need,0);\n                if (copies>(x==need?1:0)) {\n                    ok = true;\n                    break;\n                }\n            }\n            out.add(ok);\n        }\n    }\n    return out;\n}
+lc=170
+difficulty=1
+slug=two-sum-iii-data-structure-design
+scene=只添加过一个 3 时询问 6，再添加一个 3 后重复询问，观察相同加数的数量约束。
+pre=知道一个加数后，另一个数必为目标和减去这个数。
+idea=添加时维护频次与不同值的列表。查询枚举各个候选，若其补数存在，且与当前数相同的情况下还多一份，就找到合法数对。
+proof=所有已加入的不同数都会被考察，合法数对不会被漏掉。补数不同时位置自然不同，补数相同时需要频次至少为二，所以成功判断不会复用下标。
+vars=count 保存每个值的次数，keys 为不同值的首次出现顺序，need 是目标 v 对候选 x 的补数。
+invariant=操作完成后，表中准确反映到当前时刻的插入次数，查询不会改变它。
+time=平均每次添加 O(1)，查询 O(d)，d 为当前不同值数量。
+space=O(d)，每个不同数字只保留一项和它的频次。
+mistakes=目标接近整数边界时要用宽整数求补数，同一个值不能只凭存在就使用两次。
+pitch=我把添加做成一次计数更新，查询时再枚举首项，并用频次防止重复使用同一次插入。
+case=0 1;0 3;0 5;1 4;1 7;0 3;1 6 => [true, false, true]
+case=1 0;0 0;1 0;0 0;1 0 => [false, false, true]
+case=0 -4;0 3;1 -1 => [true]
+case=[] => []
+run=int[][] ops=in.grid(); in.check(ops.length<=24,"课堂至多 24 条指令。"); for(int[] op:ops){ in.check(op.length==2 && (op[0]==0 || op[0]==1),"操作用 0 添加或 1 查询。"); if(op[0]==0) in.range(op[1],-100000,100000); } return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Boolean> simulate(int[][] ops) { // 执行按时间交错的添加与两数和查询。
+        //< __view.begin("").grid("ops", ops).show().step(START, "仅保留查询结果。");
+        List<Boolean> out = new ArrayList<>(); // 仅保留查询结果。
+        Map<Long,Integer> count = new HashMap<>(); // 以宽整数为键，补数不会溢出。
+        List<Integer> keys = new ArrayList<>(); // 只枚举曾出现的不同值。
+        for (int[] op:ops) { // 按时间顺序处理当前请求。
+            int v = op[1]; // 获取要添加的数或目标和。
+            //> __view.begin("").lane("op", ARRAY, op).scalar("v", v).show().quiz("指令携带的数值是多少？", v, "获取要添加的数或目标和。").step(READ, "获取要添加的数或目标和。");
+            //< __view.begin("").lane("op", ARRAY, op).scalar("v", v).show().step(COMPARE, "零号为添加。");
+            if (op[0]==0) { // 零号为添加。
+                if (!count.containsKey((long)v)) { // 只在首次添加时登记候选。
+                    keys.add(v); // 保留首次出现顺序。
+                    //> __view.begin("").scalar("v", v).lane("keys", ARRAY, keys).show().step(INSERT, "保留首次出现顺序。");
+                }
+                count.merge((long)v,1,Integer::sum); // 登记一次新的插入。
+                //> __view.begin("").scalar("v", v).lane("count", HASH, count).show().step(WRITE, "登记一次新的插入。");
+            } else { // 查询两个不同位置的和。
+                boolean ok = false; // 尚未找到匹配。
+                for (int x:keys) { // 枚举一个加数。
+                    long need = (long)v-x; // 用宽整数求补数。
+                    //> __view.begin("").scalar("x", x).scalar("v", v).scalar("need", need).show().step(READ, "用宽整数求补数。");
+                    int copies = count.getOrDefault(need,0); // 补数共出现多少次。
+                    //> __view.begin("").scalar("need", need).scalar("copies", copies).lane("count", HASH, count).show().step(READ, "补数共出现多少次。");
+                    //< __view.begin("").scalar("copies", copies).scalar("x", x).scalar("need", need).show().step(COMPARE, "若加数相同要扣掉已用的一份。");
+                    if (copies>(x==need?1:0)) { // 若加数相同要扣掉已用的一份。
+                        ok = true; // 找到了两个独立位置。
+                        //> __view.begin("").scalar("x", x).scalar("need", need).scalar("ok", ok).show().step(WRITE, "找到了两个独立位置。");
+                        break; // 一对即可确认。
+                    }
+                }
+                out.add(ok); // 登记当前查询的结果。
+                //> __view.begin("").lane("out", RESULT, out).scalar("ok", ok).show().step(WRITE, "登记当前查询的结果。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "保留全部查询的先后顺序。");
+        return out; // 保留全部查询的先后顺序。
+    }

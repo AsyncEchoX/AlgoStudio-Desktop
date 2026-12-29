@@ -1,0 +1,130 @@
+name=找到最小生成树里的关键边和伪关键边 · 禁用与强制选边
+topics=图论,进阶数据结构
+format=第一行输入点数，第二行输入以分号分隔的边，每条依次为空格分开的两个端点和权重。输出 [关键边列表, 伪关键边列表]。
+lc=1489
+slug=find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree
+difficulty=3
+boundary=演示图有 2 至 6 个点，点号从零开始，1 至 9 条边，权重为正三十二位整数。图必须连通，允许等权平行边，不允许自环。总权重使用宽整数计算。
+scene=对同一条边做两次实验，先禁止使用它，再要求生成树必须包含它，比较最小总权重如何变化。
+pre=按权重依次加入连接不同连通块的边可以得到最小生成树，强制某边等价于预先合并它的两端。
+idea=先按权重排序边编号。依次计算无约束、禁用一条边、强制一条边时的最低代价，禁用后无法保持最优的归为关键，其余强制后仍最优的归为伪关键。
+proof=无约束时由割性质得到最优基准。禁边相当于在删边图执行相同贪心，强制边相当于先收缩其端点后求最优补全。前者判定是否每棵最优树都包含，后者判定是否至少一棵包含。
+vars=order 是按权重排列的原边号，trial 区分实验，avoid 和 force 保存删边与强制后的代价，base 是基准权重。
+invariant=每次实验中的已选边无环，连通分组准确反映所选边，代价是这些边的权重和。
+time=O(E log E + E²V) 保守上界。排序一次，随后进行两倍边数加一次实验，朴素查根至多 V 步。
+space=O(E + V)。保存排序编号、两组代价和单轮父指针，返回列表至多 E 项。
+mistakes=禁边导致无法连通也意味着关键，不能用残缺森林的较小代价参与比较。相同端点的平行边按编号区分。
+pitch=我先算基准最小生成树，再逐边测试禁止和强制两个条件，用最优代价是否变化完成分类。
+template=public List<List<Integer>> findCriticalAndPseudoCriticalEdges(int n, int[][] edges) {\n    int m = edges.length;\n    List<Integer> critical = new ArrayList<>();\n    List<Integer> optional = new ArrayList<>();\n    long inf = 100000000000L;\n    Integer[] order = new Integer[m];\n    for (int i = 0; i < m; ++i) {\n        order[i] = i;\n    }\n    Arrays.sort(order, Comparator.comparingInt(i -> edges[i][2]));\n    long base = 0;\n    long[] avoid = new long[m];\n    long[] force = new long[m];\n    for (int trial = 0; trial < 2 * m + 1; ++trial) {\n        int ban = trial <= m ? trial - 1 : -1;\n        int fix = trial > m ? trial - m - 1 : -1;\n        int[] parent = new int[n];\n        for (int i = 0; i < n; ++i) {\n            parent[i] = i;\n        }\n        int used = 0;\n        long cost = 0;\n        if (fix >= 0) {\n            parent[edges[fix][0]] = edges[fix][1];\n            used = 1;\n            cost = edges[fix][2];\n        }\n        for (int id : order) {\n            if (id != ban && id != fix) {\n                int u = edges[id][0];\n                while (parent[u] != u) {\n                    u = parent[u];\n                }\n                int v = edges[id][1];\n                while (parent[v] != v) {\n                    v = parent[v];\n                }\n                if (u != v) {\n                    parent[u] = v;\n                    used += 1;\n                    cost += edges[id][2];\n                }\n            }\n        }\n        if (used != n - 1) {\n            cost = inf;\n        }\n        if (trial == 0) {\n            base = cost;\n        }\n        else {\n            if (ban >= 0) {\n                avoid[ban] = cost;\n            }\n            else {\n                force[fix] = cost;\n            }\n        }\n    }\n    for (int i = 0; i < m; ++i) {\n        if (avoid[i] > base) {\n            critical.add(i);\n        }\n        else {\n            if (force[i] == base) {\n                optional.add(i);\n            }\n        }\n    }\n    return List.of(critical, optional);\n}
+case=5|0 1 1;1 2 1;2 3 2;0 3 2;0 4 3;3 4 3;1 4 6 => [[0, 1], [2, 3, 4, 5]]
+case=4|0 1 1;1 2 1;2 3 1;0 3 1 => [[], [0, 1, 2, 3]]
+case=2|0 1 3;1 0 3;0 1 4 => [[], [0, 1]]
+case=3|1 2 2;0 1 1 => [[0, 1], []]
+case=3|0 1 1;1 2 1;0 2 2 => [[0, 1], []]
+run=int n=in.range(in.num(),2,6); int[][] a=in.grid(); in.check(a.length>=1 && a.length<=9 && (a.length==0 || a[0].length==3),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,2147483647);  boolean[] seen=new boolean[n];seen[0]=true; for(int[] p:a)in.check(p[0]<n && p[1]<n && p[0]!=p[1] && p[2]>0,"无效的边。"); for(int i=0;i<n;i++)for(int[] p:a)seen[p[0]]=seen[p[1]]=seen[p[0]]||seen[p[1]];  for(boolean x:seen)in.check(x,"图不连通。"); return s.findCriticalAndPseudoCriticalEdges(n,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> findCriticalAndPseudoCriticalEdges(int n, int[][] edges) { // 先按权重排序边编号。依次计算无约束、禁用一条边、强制一条边时的最低代价，禁用后无法保持最优的归为关键，其余强制后仍最优的归为伪关键。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "对同一条边做两次实验，先禁止使用它，再要求生成树必须包含它，比较最小总权重如何变化。");
+        int m = edges.length; // 读取独立编号的边数。
+        //> __view.begin("").scalar("m",m).scalar("n",n).show().quiz("m 的初值是多少？", m, "读取独立编号的边数。").step(UPDATE_VARIABLE, "读取独立编号的边数。");
+        List<Integer> critical = new ArrayList<>(); // 保存所有最优树共有的边。
+        //> __view.begin("").lane("critical",RESULT,critical).show().step(UPDATE_VARIABLE, "保存所有最优树共有的边。");
+        List<Integer> optional = new ArrayList<>(); // 保存可选的最优边。
+        //> __view.begin("").lane("optional",RESULT,optional).show().step(UPDATE_VARIABLE, "保存可选的最优边。");
+        long inf = 100000000000L; // 选用超过所有树权重的哨兵。
+        //> __view.begin("").scalar("inf",inf).show().step(UPDATE_VARIABLE, "选用超过所有树权重的哨兵。");
+        Integer[] order = new Integer[m]; // 保留所有边的原编号。
+        //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "保留所有边的原编号。");
+        for (int i = 0; i < m; ++i) { // 按输入顺序初始化。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "按输入顺序初始化。");
+            order[i] = i; // 每条平行边也独立编号。
+            //> __view.begin("").lane("order",ARRAY,order,"i",i).show().step(WRITE, "每条平行边也独立编号。");
+        }
+        Arrays.sort(order, Comparator.comparingInt(i -> edges[i][2])); // 只按权重稳定排序边号。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "只按权重稳定排序边号。");
+        long base = 0; // 记录无约束时的最低代价。
+        //> __view.begin("").scalar("base",base).show().step(UPDATE_VARIABLE, "记录无约束时的最低代价。");
+        long[] avoid = new long[m]; // 保存各禁边实验结果。
+        //> __view.begin("").lane("avoid",ARRAY,avoid).show().step(UPDATE_VARIABLE, "保存各禁边实验结果。");
+        long[] force = new long[m]; // 保存各强制选边的实验结果。
+        //> __view.begin("").lane("force",ARRAY,force).show().step(UPDATE_VARIABLE, "保存各强制选边的实验结果。");
+        for (int trial = 0; trial < 2 * m + 1; ++trial) { // 首轮不限制，其后先逐边禁用再逐边强制。
+        //> __view.begin("").scalar("trial",trial).show().step(ENTER_LOOP, "首轮不限制，其后先逐边禁用再逐边强制。");
+            int ban = trial <= m ? trial - 1 : -1; // 负一表示没有禁用边。
+            //> __view.begin("").scalar("ban",ban).show().step(UPDATE_VARIABLE, "负一表示没有禁用边。");
+            int fix = trial > m ? trial - m - 1 : -1; // 负一表示没有强制边。
+            //> __view.begin("").scalar("fix",fix).show().step(UPDATE_VARIABLE, "负一表示没有强制边。");
+            int[] parent = new int[n]; // 新的实验从单点连通块开始。
+            for (int i = 0; i < n; ++i) { // 各点暂时互不相连。
+                parent[i] = i; // 每个点以自己为根。
+            }
+            int used = 0; // 记录成功连接的边数。
+            long cost = 0; // 用宽整数累计树权重。
+            //< __view.begin("").scalar("fix",fix).show().step(COMPARE, "本轮是否必须使用某条边？");
+            if (fix >= 0) { // 本轮是否必须使用某条边？
+                parent[edges[fix][0]] = edges[fix][1]; // 预先合并强制边的端点。
+                //> __view.begin("").lane("parent",ARRAY,parent).show().step(WRITE, "预先合并强制边的端点。");
+                used = 1; // 计入强制选边。
+                //> __view.begin("").scalar("used",used).show().step(UPDATE_VARIABLE, "计入强制选边。");
+                cost = edges[fix][2]; // 初始代价是强制边的权重。
+                //> __view.begin("").scalar("cost",cost).show().step(UPDATE_VARIABLE, "初始代价是强制边的权重。");
+            }
+            for (int id : order) { // 按权重顺序尝试剩余边。
+                if (id != ban && id != fix) { // 排除禁用边或已经选过的强制边。
+                    int u = edges[id][0]; // 从端点开始寻找根。
+                    while (parent[u] != u) { // 沿父链向上移动。
+                        u = parent[u]; // 更新所在连通块。
+                    }
+                    int v = edges[id][1]; // 从端点开始寻找根。
+                    while (parent[v] != v) { // 沿父链向上移动。
+                        v = parent[v]; // 更新所在连通块。
+                    }
+                    if (u != v) { // 只有不同连通块之间的边可以使用。
+                        parent[u] = v; // 合并两端连通块。
+                        used += 1; // 已选无环边数增加一。
+                        cost += edges[id][2]; // 累加新边的权重。
+                        //> __view.begin("").scalar("id",id).scalar("cost",cost).scalar("used",used).show().step(UPDATE_VARIABLE, "累加新边的权重。");
+                    }
+                }
+            }
+            //< __view.begin("").scalar("used",used).scalar("n",n).show().step(COMPARE, "检验结果是否连通。");
+            if (used != n - 1) { // 检验结果是否连通。
+                cost = inf; // 无法连通时标记为不可行。
+                //> __view.begin("").scalar("cost",cost).show().step(UPDATE_VARIABLE, "无法连通时标记为不可行。");
+            }
+            //< __view.begin("").scalar("trial",trial).show().step(COMPARE, "首轮记录最优基准。");
+            if (trial == 0) { // 首轮记录最优基准。
+                base = cost; // 保存无约束树权重。
+                //> __view.begin("").scalar("base",base).show().step(UPDATE_VARIABLE, "保存无约束树权重。");
+            }
+            else { // 其余各轮针对特定边。
+                //< __view.begin("").scalar("ban",ban).show().step(COMPARE, "是否在测试禁用一条边？");
+                if (ban >= 0) { // 是否在测试禁用一条边？
+                    avoid[ban] = cost; // 保存删边代价。
+                    //> __view.begin("").lane("avoid",ARRAY,avoid,"ban",ban).show().step(WRITE, "保存删边代价。");
+                }
+                else { // 本轮强制使用指定边。
+                    force[fix] = cost; // 保存强制选边代价。
+                    //> __view.begin("").lane("force",ARRAY,force,"fix",fix).show().step(WRITE, "保存强制选边代价。");
+                }
+            }
+        }
+        for (int i = 0; i < m; ++i) { // 按输入编号顺序判断。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "按输入编号顺序判断。");
+            //< __view.begin("").lane("avoid",ARRAY,avoid,"i",i).scalar("base",base).show().step(COMPARE, "禁用后是否失去原最优解？");
+            if (avoid[i] > base) { // 禁用后是否失去原最优解？
+                critical.add(i); // 这是不可替代的关键边。
+                //> __view.begin("").lane("critical",RESULT,critical).show().step(UPDATE_VARIABLE, "这是不可替代的关键边。");
+            }
+            else { // 非必选边还需核对它能否出现在最优树中。
+                //< __view.begin("").scalar("i",i).show().step(COMPARE, "是否能在某棵最小生成树中出现？");
+                if (force[i] == base) { // 是否能在某棵最小生成树中出现？
+                    optional.add(i); // 收录至少出现一次的非必选边。
+                    //> __view.begin("").lane("optional",RESULT,optional).show().step(UPDATE_VARIABLE, "收录至少出现一次的非必选边。");
+                }
+            }
+        }
+        //< __view.begin("").lane("critical",RESULT,critical).lane("optional",RESULT,optional).show().step(RETURN_FUNCTION, "先关键边再伪关键边。");
+        return List.of(critical, optional); // 先关键边再伪关键边。
+    }

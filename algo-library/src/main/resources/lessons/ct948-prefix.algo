@@ -1,0 +1,46 @@
+name=所有奇数长度子数组的和 · 按下标奇偶汇总前缀和
+topics=数学,基础算法
+lc=1588
+slug=sum-of-all-odd-length-subarrays
+difficulty=1
+format=输入一行正整数数组，输出全部奇数长度连续子数组的总和。
+scene=当右端点位于第四项之后时，列出能形成奇数长度片段的所有左端点，观察它们的前缀长度奇偶性。
+pre=连续区间和是两个前缀和之差，长度也是两个前缀长度之差。差为奇数要求两者奇偶性不同。
+idea=按长度奇偶分别保存已读前缀的个数和前缀和值之和。对当前右端点，选择相反奇偶的所有前缀，把当前前缀和乘其数量再减去这些旧前缀和。
+proof=每个合法片段都有唯一的右端点和相反奇偶性的左前缀长度。把以该端点结束的所有差值之和展开，就得到当前值乘个数减历史总和，不会重漏。
+vars=prefix 是当前前缀和，count 和 sums 按长度奇偶保存个数与前缀总量，other 是合法左端点类别。
+invariant=处理长度为 end 的前缀前，统计表已包含全部更短前缀，累计答案覆盖所有更早结束的奇数长度片段。
+time=O(n)，每个右端点只进行一次成批加减与两次统计更新。
+space=O(1)，只维护两类前缀的数量和总量。
+boundary=空前缀的长度为零，应计入偶数组，让从首项开始的合法片段也能统计到。
+mistakes=分组依据是前缀长度的奇偶性，前缀和本身的数值奇偶性与片段长度没有关系。
+pitch=我按终点汇总所有合法区间。奇数长度意味着两端前缀长度奇偶相反，维护两类前缀的个数和总量就能常数时间累加。
+template=public int sumOddLengthSubarrays(int[] arr) {\n    int n = arr.length;\n    int total = 0;\n    int[] count = new int[2];\n    int[] sums = new int[2];\n    count[0] = 1;\n    int prefix = 0;\n    for (int end = 1; end <= n; ++end) {\n        prefix += arr[end - 1];\n        int side = end % 2;\n        int other = 1 - side;\n        total += prefix * count[other] - sums[other];\n        ++count[side];\n        sums[side] += prefix;\n    }\n    return total;\n}
+case=1 4 2 5 3 => 58
+case=1 2 => 3
+case=10 11 12 => 66
+case=7 => 7
+run=int[] a=in.ints(); in.range(a.length,1,100); for(int z:a) in.range(z,1,1000); return s.sumOddLengthSubarrays(a);
+%%
+    public int sumOddLengthSubarrays(int[] arr) { // 按下标奇偶汇总前缀和。
+        int n = arr.length; // 记录输入长度。
+        //> t.row("数组",arr).var("n",n).step(START,"记录输入长度。");
+        int total = 0; // 所有片段的累计和。
+        int[] count = new int[2]; // 两类前缀的数量。
+        int[] sums = new int[2]; // 两类前缀值的合计。
+        count[0] = 1; // 计入长度为零的空前缀。
+        int prefix = 0; // 从空前缀开始累加。
+        for (int end = 1; end <= n; ++end) { // 按右开端点枚举。
+            prefix += arr[end - 1]; // 加入最新元素。
+            int side = end % 2; // 按前缀长度分类。
+            int other = 1 - side; // 取相反奇偶的历史前缀。
+            //> t.use("数组").focus(end-1).row("两组个数",count).focus(other).quiz("有几个合法左端点？",count[other],"左前缀与右前缀长度的奇偶性必须不同。").step(READ,"取相反奇偶的历史前缀。");
+            total += prefix * count[other] - sums[other]; // 成批求出右端点固定的区间和。
+            //> t.var("当前前缀和",prefix).var("total",total).step(UPDATE_VARIABLE,"成批求出右端点固定的区间和。");
+            ++count[side]; // 当前前缀加入对应组。
+            sums[side] += prefix; // 更新本组前缀总量。
+            //> t.row("两组总量",sums).focus(side).step(WRITE,"更新本组前缀总量。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

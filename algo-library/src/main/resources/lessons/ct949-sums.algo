@@ -1,0 +1,53 @@
+name=两数之和 III - 数据结构设计 · 预存所有可达和
+topics=哈希表
+format=一行按顺序输入 0 x 表示添加、1 t 表示查询，各操作用分号分隔，空操作写 []。仅输出查询的布尔结果。
+boundary=课堂至多 24 条指令，添加值在 −100000 至 100000，目标为有符号 32 位整数。
+template=public List<Boolean> simulate(int[][] ops) {\n    List<Boolean> out = new ArrayList<>();\n    List<Integer> values = new ArrayList<>();\n    Set<Integer> sums = new HashSet<>();\n    for (int[] op:ops) {\n        int v = op[1];\n        if (op[0]==0) {\n            for (int x:values) {\n                int sum = x+v;\n                sums.add(sum);\n            }\n            values.add(v);\n        } else {\n            boolean ok = sums.contains(v);\n            out.add(ok);\n        }\n    }\n    return out;\n}
+lc=170
+difficulty=1
+slug=two-sum-iii-data-structure-design
+scene=新增一个数时，只会新增包含这个数的配对。把它们预先写下来，之后重复查询直接查表。
+pre=数对由两个不同的插入时刻决定，每一对都有较晚到来的那个数。
+idea=维护已插入序列和可达和集合。新值与所有旧位置逐个求和后再入序列，查询检查目标是否在集合中。
+proof=旧数对的和始终保留。任何新数对必然由新值与某个旧位置组成，恰好全部加入。先求和后插入杜绝了自身配对。
+vars=values 保存全部已经添加的数，sums 保存不同位置可产生的所有和，ok 表示查询命中。
+invariant=每条指令结束时和集合既没有遗漏真实配对，也没有收录任何不可达目标。
+time=已有 n 个元素时添加平均 O(n)，查询平均 O(1)。
+space=最坏 O(n²)，不同位置对可能产生不同的和。
+mistakes=如果先把新值加入旧序列再配对，会错误地允许新值与自己相加。
+pitch=我把配对工作放在添加阶段，查询只看和集合中有没有这个目标。
+case=0 1;0 3;0 5;1 4;1 7;0 3;1 6 => [true, false, true]
+case=1 0;0 0;1 0;0 0;1 0 => [false, false, true]
+case=0 -4;0 3;1 -1 => [true]
+case=[] => []
+run=int[][] ops=in.grid(); in.check(ops.length<=24,"课堂至多 24 条指令。"); for(int[] op:ops){ in.check(op.length==2 && (op[0]==0 || op[0]==1),"操作用 0 添加或 1 查询。"); if(op[0]==0) in.range(op[1],-100000,100000); } return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Boolean> simulate(int[][] ops) { // 执行按时间交错的添加与两数和查询。
+        //< __view.begin("").grid("ops", ops).show().step(START, "仅保留查询结果。");
+        List<Boolean> out = new ArrayList<>(); // 仅保留查询结果。
+        List<Integer> values = new ArrayList<>(); // 保存已有的所有插入位置。
+        Set<Integer> sums = new HashSet<>(); // 记录已经可达的全部和。
+        for (int[] op:ops) { // 按时间顺序处理当前请求。
+            int v = op[1]; // 获取要添加的数或目标和。
+            //> __view.begin("").lane("op", ARRAY, op).scalar("v", v).show().quiz("指令携带的数值是多少？", v, "获取要添加的数或目标和。").step(READ, "获取要添加的数或目标和。");
+            //< __view.begin("").lane("op", ARRAY, op).scalar("v", v).show().step(COMPARE, "零号为添加。");
+            if (op[0]==0) { // 零号为添加。
+                for (int x:values) { // 只使用此前已插入的数。
+                    int sum = x+v; // 构成一对新的不同位置。
+                    //> __view.begin("").scalar("sum", sum).scalar("x", x).scalar("v", v).show().step(WRITE, "构成一对新的不同位置。");
+                    sums.add(sum); // 保留可达结果，自动去重。
+                    //> __view.begin("").lane("sums", HASH, sums).scalar("sum", sum).show().step(INSERT, "保留可达结果，自动去重。");
+                }
+                values.add(v); // 更新完配对再添加新位置。
+                //> __view.begin("").lane("values", ARRAY, values).scalar("v", v).show().step(WRITE, "更新完配对再添加新位置。");
+            } else { // 查询事先建立的集合。
+                boolean ok = sums.contains(v); // 直接判断目标是否已可达。
+                //> __view.begin("").scalar("v", v).lane("sums", HASH, sums).scalar("ok", ok).show().step(READ, "直接判断目标是否已可达。");
+                out.add(ok); // 登记当前查询的结果。
+                //> __view.begin("").lane("out", RESULT, out).scalar("ok", ok).show().step(WRITE, "登记当前查询的结果。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "保留全部查询的先后顺序。");
+        return out; // 保留全部查询的先后顺序。
+    }

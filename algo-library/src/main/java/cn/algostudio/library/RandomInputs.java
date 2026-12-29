@@ -2588,6 +2588,47 @@ public final class RandomInputs {
             case "ct933-round" -> lines(pick(1,80),pick(1,7));
             case "ct936-interval" -> "1 2 3 null "+pick(4,9);
             case "ct940-minimum" -> line(values(length(),-8,8));
+            case "ct947-expire" -> {
+                int n=length();
+                yield lines(line(values(n,0,1)),pick(1,n));
+            }
+            case "ct948-contrib" -> line(values(length(),1,12));
+            case "ct942-reverse" -> {
+                int n=pick(2,5);
+                int[][] a=new int[n][n],hits=new int[pick(1,6)][2];
+                for(int i=0;i<n;i++)for(int j=0;j<n;j++)a[i][j]=pick(0,3)==0?0:1;
+                for(int i=0;i<hits.length;i++)hits[i]=values(2,0,n-1);
+                yield lines(grid(a),grid(hits));
+            }
+            case "ct944-kruskal" -> {
+                int n=pick(3,6);
+                int[][] e=new int[pick(n,9)][3];
+                for(int i=1;i<n;i++)e[i-1]=new int[]{i,pick(0,i-1),pick(1,5)};
+                for(int i=n-1;i<e.length;i++){
+                    int x=pick(0,n-1);
+                    e[i]=new int[]{x,(x+pick(1,n-1))%n,pick(1,5)};
+                }
+                yield lines(n,grid(e));
+            }
+            case "ct945-union" -> {
+                int n=pick(4,8);
+                var edges=new StringJoiner(";");
+                edges.add("0 1");
+                for(int i=2;i<n;i++)for(int j=0;j<i;j++)if(pick(0,2)==0)edges.add(i+" "+j);
+                yield lines(n,edges.toString());
+            }
+            case "ct946-minimax" -> {
+                int n=pick(2,5);
+                int[] a=IntStream.range(0,n*n).toArray();
+                shuffle(a);
+                int[][] h=new int[n][];
+                for(int i=0;i<n;i++)h[i]=Arrays.copyOfRange(a,i*n,i*n+n);
+                yield grid(h);
+            }
+            case "ct941-vertical" -> word("abc",4)+" "+word("abc",4)+" "+word("abc",4);
+            case "ct943-dsu" -> lines(word("abcd",6),"0 4;1 5;2 4;0 "+pick(0,5));
+            case "ct949-count" -> "0 1;0 "+pick(2,6)+";1 5;0 1;1 2;1 "+pick(2,10);
+            case "ct950-prefix" -> lines(line(values(6,1,16)),"0 4;1 3;2 2;1 5");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

@@ -1,0 +1,78 @@
+name=交换字符串中的元素 · 遍历分量后分别排序
+topics=进阶数据结构
+format=首行字符串，第二行每组两个从零起算的下标，组之间用分号分隔，无交换写 []。输出最小字符串。
+boundary=串长 1 至 20，至多 32 对有效下标。允许重复边、自环和孤立位置。
+template=public String smallestStringWithSwaps(String s,List<List<Integer>> pairs) {\n    int n = s.length();\n    char[] out = s.toCharArray();\n    List<List<Integer>> adj = new ArrayList<>();\n    for (int i=0;i<n;i++) {\n        adj.add(new ArrayList<>());\n    }\n    for (List<Integer> e:pairs) {\n        int u = e.get(0), v = e.get(1);\n        adj.get(u).add(v);\n        adj.get(v).add(u);\n    }\n    boolean[] seen = new boolean[n];\n    for (int start=0;start<n;start++) {\n        if (!seen[start]) {\n            List<Integer> ids = new ArrayList<>();\n            List<Character> letters = new ArrayList<>();\n            Deque<Integer> stack = new ArrayDeque<>();\n            seen[start] = true;\n            stack.push(start);\n            while (!stack.isEmpty()) {\n                int u = stack.pop();\n                ids.add(u);\n                letters.add(s.charAt(u));\n                for (int v:adj.get(u)) {\n                    if (!seen[v]) {\n                        seen[v] = true;\n                        stack.push(v);\n                    }\n                }\n            }\n            Collections.sort(ids);\n            Collections.sort(letters);\n            for (int k=0;k<ids.size();k++) {\n                out[ids.get(k)] = letters.get(k);\n            }\n        }\n    }\n    return new String(out);\n}
+lc=1202
+difficulty=2
+slug=smallest-string-with-swaps
+scene=把允许交换的位置用无向边相连。走遍一个分量后，分别把收集到的位置和字符排好序。
+pre=能通过多次合法交换到达的位置，就是交换图中相互连通的节点。
+idea=对每个未访问的起点用栈搜索，收集分量内的下标和字母，分别升序排列，再一一配对写回。
+proof=沿着连通路径可以交换任意两个端点而复原中间字符。若同一组的较早下标有更大字符，交换两者能改进字典序。因此最小排列恰为两个有序序列依次配对。
+vars=adj 为无向邻接表，seen 避免重复入栈，ids 与 letters 分别保存分量的下标和字母。
+invariant=每个位置只入栈一次，处理完的分量已按原始坐标得到最小排列。
+time=O(m+n log(n+1))，建图和遍历共线性时间，各分量分别排序。
+space=O(n+m)，用于邻接表、遍历栈及分量暂存。
+mistakes=搜索访问顺序不一定是下标顺序，字符排序之后还必须把位置也排序。
+pitch=我先用图遍历划清交换范围，再把同一组的小字符分配给小下标。
+case=dcab|0 3;1 2 => bacd
+case=dcab|0 3;1 2;0 2 => abcd
+case=cba|0 1;1 2 => abc
+case=ba|[] => ba
+run=String a=in.line(); in.check(a.matches("[a-z]{1,20}"),"请输入长度为 1 至 20 的小写字母串。"); int[][] raw=in.grid(); in.check(raw.length<=32,"至多 32 对交换。"); List<List<Integer>> pairs=new ArrayList<>(); for(int[] e:raw){ in.check(e.length==2,"每对两个下标。"); for(int v:e) in.range(v,0,a.length()-1); pairs.add(List.of(e[0],e[1])); } return s.smallestStringWithSwaps(a,pairs);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String smallestStringWithSwaps(String s,List<List<Integer>> pairs) { // 在可交换位置中生成字典序最小的字符串。
+        //< __view.begin("").lane("s", STRING, s).lane("pairs", ARRAY, pairs).show().step(START, "每个字符位置都是一个顶点。");
+        int n = s.length(); // 每个字符位置都是一个顶点。
+        char[] out = s.toCharArray(); // 输出按原下标填写。
+        List<List<Integer>> adj = new ArrayList<>(); // 创建邻接表。
+        for (int i=0;i<n;i++) { // 给孤立点也保留一项。
+            adj.add(new ArrayList<>()); // 初始没有交换边。
+        }
+        for (List<Integer> e:pairs) { // 交换可以双向使用。
+            int u = e.get(0), v = e.get(1); // 读出两个端点。
+            //> __view.begin("").scalar("u", u).scalar("v", v).lane("e", ARRAY, e).show().step(READ, "读出两个端点。");
+            adj.get(u).add(v); // 登记正向边。
+            adj.get(v).add(u); // 登记反向边。
+            //> __view.begin("").lane("adj", ARRAY, adj).scalar("u", u).scalar("v", v).show().step(UPDATE_EDGE, "登记反向边。");
+        }
+        boolean[] seen = new boolean[n]; // 记录已发现的位置。
+        for (int start=0;start<n;start++) { // 枚举分量起点。
+            //< __view.begin("").scalar("start", start).lane("seen", ARRAY, seen, "start", start).show().step(COMPARE, "只对未访问的位置搜索。");
+            if (!seen[start]) { // 只对未访问的位置搜索。
+                List<Integer> ids = new ArrayList<>(); // 收集当前组下标。
+                List<Character> letters = new ArrayList<>(); // 收集当前组字符。
+                Deque<Integer> stack = new ArrayDeque<>(); // 准备深度优先遍历。
+                seen[start] = true; // 标记第一个位置。
+                stack.push(start); // 起点入栈。
+                //> __view.begin("").scalar("start", start).lane("stack", STACK, stack).show().step(PUSH, "起点入栈。");
+                while (!stack.isEmpty()) { // 扩展本组所有可达位置。
+                    int u = stack.pop(); // 取出下一个顶点。
+                    //> __view.begin("").lane("stack", STACK, stack).scalar("u", u).show().quiz("当前弹出的下标是多少？", u, "取出下一个顶点。").step(POP, "取出下一个顶点。");
+                    ids.add(u); // 保留顶点编号。
+                    //> __view.begin("").scalar("u", u).lane("ids", ARRAY, ids).show().step(WRITE, "保留顶点编号。");
+                    letters.add(s.charAt(u)); // 保留对应原字符。
+                    //> __view.begin("").scalar("u", u).lane("letters", ARRAY, letters).show().step(WRITE, "保留对应原字符。");
+                    for (int v:adj.get(u)) { // 检查所有相邻位置。
+                        if (!seen[v]) { // 该位置还未入栈。
+                            seen[v] = true; // 避免之后重复访问。
+                            stack.push(v); // 加入同一分量。
+                            //> __view.begin("").lane("stack", STACK, stack).lane("seen", ARRAY, seen, "v", v).show().step(PUSH, "加入同一分量。");
+                        }
+                    }
+                }
+                Collections.sort(ids); // 从小下标开始分配。
+                //> __view.begin("").lane("ids", ARRAY, ids).show().step(WRITE, "从小下标开始分配。");
+                Collections.sort(letters); // 将字母按字典序排列。
+                //> __view.begin("").lane("letters", ARRAY, letters).show().step(WRITE, "将字母按字典序排列。");
+                for (int k=0;k<ids.size();k++) { // 位置与字母一一配对。
+                    out[ids.get(k)] = letters.get(k); // 按下标写回对应字符。
+                    //> __view.begin("").scalar("k", k).lane("out", RESULT, out).lane("ids", ARRAY, ids, "k", k).show().step(WRITE, "按下标写回对应字符。");
+                }
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回各个分量分别排好的字符串。");
+        return new String(out); // 返回各个分量分别排好的字符串。
+    }

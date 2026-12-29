@@ -1,0 +1,49 @@
+name=K 连续位的最小翻转次数 · 从左向右贪心与到期标记
+topics=贪心,数组与双指针
+lc=995
+slug=minimum-number-of-k-consecutive-bit-flips
+difficulty=3
+format=首行输入空格分隔的零一数组，次行输入翻转窗口长度，输出最少次数或负一。
+scene=在下标四和五开始的两个翻转区间有重叠，试着用一个奇偶标记判断重叠位置实际上是否改变。
+pre=同一位翻转偶数次等于不变，奇数次等于取反。相同起点重复两次可以抵消，最优方案不会保留这种重复。
+idea=从左往右处理当前位置，先去掉本位开始失效的窗口。若实际值为零，就从此位开始一次翻转并登记未来失效处。若右端不足 k 个位置则无解。
+proof=翻转的次序不影响最终数组，最优方案每个窗口最多选一次。此前的起点已经固定，之后更晚开始的窗口无法覆盖当前位置，所以当前起点是否翻转由实际值唯一决定。每步强制选择即为最优。
+vars=expire 标记窗口右开边界，flip 表示仍在生效的翻转次数奇偶性，value 是当前实际位，total 为选择次数。
+invariant=进入下一下标前，当前及更早位置都已变成一，所有未来失效点都已准确登记。
+time=O(n)，每个位置只处理一次到期事件和一次翻转判断。
+space=O(n)，为每个可能的到期边界保留一个标记。
+boundary=窗口长为一时每个零都单独翻转。最后一个窗口可以恰好结束在数组末尾。
+mistakes=要在读取实际位之前去掉到期窗口，标记位置应是起点加 k，不是最后覆盖的位置。
+pitch=我按下标逐位确认。从它右边开始就来不及改变它，所以实际为零时必须现在翻。用到期标记维持翻转奇偶，就不用逐个改窗口内部。
+template=public int minKBitFlips(int[] nums, int k) {\n    int n = nums.length;\n    int[] expire = new int[n + 1];\n    int flip = 0;\n    int total = 0;\n    for (int i = 0; i < n; ++i) {\n        flip ^= expire[i];\n        int value = nums[i] ^ flip;\n        if (value == 0) {\n            if (i + k > n) {\n                return -1;\n            }\n            flip ^= 1;\n            expire[i + k] = 1;\n            ++total;\n        }\n    }\n    return total;\n}
+case=0 0 0 1 0 1 1 0|3 => 3
+case=0 1 0|1 => 2
+case=1 1 0|2 => -1
+case=1 1 1|3 => 0
+run=int[] a=in.ints(); in.range(a.length,1,12); for(int z:a) in.range(z,0,1); int b=in.range(in.num(),1,12); in.check(b<=a.length,"窗口宽度不能超过数组长度。"); return s.minKBitFlips(a, b);
+%%
+    public int minKBitFlips(int[] nums, int k) { // 从左向右贪心与到期标记。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] expire = new int[n + 1]; // 记录何时解除每次翻转。
+        int flip = 0; // 初始没有生效的窗口。
+        int total = 0; // 还没有选择任何窗口。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            flip ^= expire[i]; // 先去掉在本位已经失效的影响。
+            int value = nums[i] ^ flip; // 得到当前位的真实值。
+            //> t.use("数组").focus(i).var("生效奇偶",flip).quiz("这一位必须新开翻转吗？",value==0,"实际为零时更晚的起点都无法再校正它。").step(READ,"得到当前位的真实值。");
+            if (value == 0) { // 当前位置还需要翻转。
+                if (i + k > n) { // 右侧剩余长度不足。
+                    //< t.var("失败位置",i).step(RETURN_FUNCTION,"没有合法起点可以覆盖此零。");
+                    return -1; // 没有合法起点可以覆盖此零。
+                }
+                flip ^= 1; // 让新窗口立即生效。
+                expire[i + k] = 1; // 从右开端点起取消这次影响。
+                //> t.use("数组").range(i,i+k).row("失效边界",expire).focus(i+k).step(WRITE,"从右开端点起取消这次影响。");
+                ++total; // 记录这次强制操作。
+                //> t.var("total",total).var("生效奇偶",flip).step(UPDATE_VARIABLE,"记录这次强制操作。");
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

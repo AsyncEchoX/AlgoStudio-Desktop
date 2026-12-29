@@ -1,0 +1,82 @@
+name=连通网络的操作次数 · 广搜统计独立网络
+topics=图论,进阶数据结构
+format=第一行输入计算机数量，第二行输入网线矩阵，各行用分号隔开，每条网线写两个端点号，无网线写 []。输出最少操作次数。
+lc=1319
+slug=number-of-operations-to-make-network-connected
+difficulty=2
+boundary=演示 1 至 12 台计算机，最多 32 条连接。不允许自环，同一对计算机最多有一条网线。可以存在孤立计算机，也允许没有网线。
+scene=挑一台尚未归组的计算机，沿全部网线找到它所在的完整网络，再从下一台未访问设备开始。
+pre=无向图中，从同一起点可以到达的所有设备构成一个连通块。
+idea=用邻接矩阵做广搜，每发现一个新起点就增加一块。每个新发现的非起点需要一根树边，从网线总数扣除这些树边，剩余即为可移动网线。
+proof=广搜沿每块的生成树访问全部点，移除非树边不会拆散任何块。连接 c 块至少要新增 c 减一条跨块边。剩余线数够时可把各块接向第一块，否则全图总线数也不足。
+vars=seen 是访问标记，groups 为网络数，spare 从总线数中扣除已用的树边，q 保存待访问节点。
+invariant=每完成一块的搜索，该块所有节点都已标记，扣除的边恰好构成维持其内部连通的生成树。
+time=O(n² + E)。建立矩阵后，每个顶点出队时都扫描 n 个可能邻居。
+space=O(n²)。邻接矩阵占主导，队列与标记各最多 n 项。
+mistakes=孤立节点也单独算一个块，但不需要扣除任何内部网线。
+pitch=我通过广搜同时统计网络数和维持内部连通所需的边数，再判断剩余线能否连接全部网络。
+template=public int makeConnected(int n, int[][] connections) {\n    int m = connections.length;\n    int[][] adj = new int[n][n];\n    for (int[] p : connections) {\n        adj[p[0]][p[1]] = 1;\n        adj[p[1]][p[0]] = 1;\n    }\n    int[] seen = new int[n];\n    int spare = m;\n    int groups = 0;\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int start = 0; start < n; ++start) {\n        if (seen[start] == 0) {\n            groups += 1;\n            seen[start] = 1;\n            q.addLast(start);\n            while (!q.isEmpty()) {\n                int u = q.removeFirst();\n                for (int v = 0; v < n; ++v) {\n                    if (adj[u][v] == 1 && seen[v] == 0) {\n                        seen[v] = 1;\n                        spare -= 1;\n                        q.addLast(v);\n                    }\n                }\n            }\n        }\n    }\n    if (spare < groups - 1) {\n        return -1;\n    }\n    return groups - 1;\n}
+case=4|0 1;0 2;1 2 => 1
+case=6|0 1;0 2;0 3;1 2;1 3 => 2
+case=6|0 1;0 2;0 3;1 2 => -1
+case=4|0 1;1 2;2 3 => 0
+case=1|[] => 0
+run=int n=in.range(in.num(),1,12); int[][] a=in.grid(); in.check(a.length>=0 && a.length<=32 && (a.length==0 || a[0].length==2),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,n-1);  Set<Integer> seen=new HashSet<>(); for(int[] p:a){int x=Math.min(p[0],p[1]),y=Math.max(p[0],p[1]);in.check(x<y&&seen.add(x*n+y),"不能有自环或重复连接。");}    return s.makeConnected(n,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int makeConnected(int n, int[][] connections) { // 用邻接矩阵做广搜，每发现一个新起点就增加一块。每个新发现的非起点需要一根树边，从网线总数扣除这些树边，剩余即为可移动网线。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "挑一台尚未归组的计算机，沿全部网线找到它所在的完整网络，再从下一台未访问设备开始。");
+        int m = connections.length; // 清点现有网线。
+        //> __view.begin("").scalar("n",n).scalar("m",m).show().quiz("m 的初值是多少？", m, "清点现有网线。").step(UPDATE_VARIABLE, "清点现有网线。");
+        int[][] adj = new int[n][n]; // 保存无向网线连接。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "保存无向网线连接。");
+        for (int[] p : connections) { // 读取连接端点。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "读取连接端点。");
+            adj[p[0]][p[1]] = 1; // 标记正向通信。
+            //> __view.begin("").lane("p",ARRAY,p).show().step(WRITE, "标记正向通信。");
+            adj[p[1]][p[0]] = 1; // 标记反向通信。
+            //> __view.begin("").lane("p",ARRAY,p).show().step(WRITE, "标记反向通信。");
+        }
+        int[] seen = new int[n]; // 记录发现过的电脑。
+        //> __view.begin("").lane("seen",ARRAY,seen).show().step(UPDATE_VARIABLE, "记录发现过的电脑。");
+        int spare = m; // 初始尚未预留任何树边。
+        //> __view.begin("").scalar("spare",spare).show().step(UPDATE_VARIABLE, "初始尚未预留任何树边。");
+        int groups = 0; // 统计独立网络。
+        //> __view.begin("").scalar("groups",groups).show().step(UPDATE_VARIABLE, "统计独立网络。");
+        Deque<Integer> q = new ArrayDeque<>(); // 待处理电脑队列。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "待处理电脑队列。");
+        for (int start = 0; start < n; ++start) { // 逐一检查每台电脑的归属。
+        //> __view.begin("").scalar("start",start).show().step(ENTER_LOOP, "逐一检查每台电脑的归属。");
+            //< __view.begin("").scalar("start",start).show().step(COMPARE, "发现一个新的独立网络。");
+            if (seen[start] == 0) { // 发现一个新的独立网络。
+                groups += 1; // 独立网络数增加一。
+                //> __view.begin("").scalar("groups",groups).show().step(UPDATE_VARIABLE, "独立网络数增加一。");
+                seen[start] = 1; // 标记起始电脑。
+                //> __view.begin("").lane("seen",ARRAY,seen,"start",start).show().step(WRITE, "标记起始电脑。");
+                q.addLast(start); // 从当前电脑开始搜索。
+                //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "从当前电脑开始搜索。");
+                while (!q.isEmpty()) { // 继续处理待扩展的队首。
+                //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+                    int u = q.removeFirst(); // 取出下一台电脑。
+                    //> __view.begin("").scalar("u",u).show().step(DEQUEUE, "取出下一台电脑。");
+                    for (int v = 0; v < n; ++v) { // 检查它的所有潜在邻居。
+                        if (adj[u][v] == 1 && seen[v] == 0) { // 通过网线发现一台新电脑。
+                            seen[v] = 1; // 记录归属。
+                            //> __view.begin("").lane("seen",ARRAY,seen,"v",v).show().step(WRITE, "记录归属。");
+                            spare -= 1; // 保留这条用于连通新电脑的树边。
+                            //> __view.begin("").scalar("spare",spare).show().step(UPDATE_VARIABLE, "保留这条用于连通新电脑的树边。");
+                            q.addLast(v); // 继续搜索相连设备。
+                            //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "继续搜索相连设备。");
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("spare",spare).scalar("groups",groups).show().step(COMPARE, "余下网线是否不够连接所有独立网络？");
+        if (spare < groups - 1) { // 余下网线是否不够连接所有独立网络？
+            //< __view.begin("").scalar("spare",spare).show().step(RETURN_FUNCTION, "可移动网线不足。");
+            return -1; // 可移动网线不足。
+        }
+        //< __view.begin("").scalar("groups",groups).show().step(RETURN_FUNCTION, "每次把一个新网络接入主网络。");
+        return groups - 1; // 每次把一个新网络接入主网络。
+    }

@@ -1,0 +1,57 @@
+name=K 连续位的最小翻转次数 · 二进制布局最短路
+topics=图论,技巧
+lc=995
+slug=minimum-number-of-k-consecutive-bit-flips
+difficulty=3
+format=首行输入空格分隔的零一数组，次行输入翻转窗口长度，输出最少次数或负一。
+scene=把零、一、零打包为整数，画出翻动一位后的全部布局，看看第一次出现全一状态时已经翻过几次。
+pre=每种零一布局是图中的一个顶点，翻转一次相当于和一段连续置位的掩码做异或，所有边的代价都是一。
+idea=以初始位集为起点做广度优先搜索，枚举每个合法翻转窗口。对未见状态登记距离并入队，首次到达全一状态就返回对应距离。
+proof=每条图路径都能还原为一串真实翻转，任意翻转方案也对应图中路径。队列按已用次数非递减弹出，第一次弹出目标必为最短路径，搜索耗尽则无解。
+vars=start 是初始位集，goal 为全一位集，window 是长度 k 的连续一，dist 记录最少步数，queue 保存候选布局。
+invariant=已入队布局的距离都是从初始状态到达它的最短翻转次数，未见状态的距离为负一。
+time=O((n−k+1)·2^n)，每个布局最多扩展一次，每次尝试所有合法窗口。
+space=O(2^n)，队列和距离表均受布局总数限制，演示最多十二位。
+boundary=初始全一时直接得到零步。反复异或同一窗口会回到旧状态，入队前需去重。
+mistakes=位集最低位对应原数组零号位置，移动掩码时不能把合法的最后一个起点排除。
+pitch=我把每一种数组布局编码成一个数，异或连续 k 个一就是一次合法翻转。按层搜索所有可能布局，第一次找到全一就是答案。
+template=public int minKBitFlips(int[] nums, int k) {\n    int n = nums.length;\n    int start = 0;\n    for (int i = 0; i < n; ++i) {\n        start |= nums[i] << i;\n    }\n    int goal = (1 << n) - 1;\n    int window = (1 << k) - 1;\n    int[] dist = new int[goal + 1];\n    Arrays.fill(dist, -1);\n    dist[start] = 0;\n    Deque<Integer> queue = new ArrayDeque<>();\n    queue.addLast(start);\n    while (!queue.isEmpty()) {\n        int state = queue.removeFirst();\n        if (state == goal) {\n            return dist[state];\n        }\n        for (int i = 0; i <= n - k; ++i) {\n            int next = state ^ (window << i);\n            if (dist[next] < 0) {\n                dist[next] = dist[state] + 1;\n                queue.addLast(next);\n            }\n        }\n    }\n    return -1;\n}
+case=0 0 0 1 0 1 1 0|3 => 3
+case=0 1 0|1 => 2
+case=1 1 0|2 => -1
+case=1 1 1|3 => 0
+run=int[] a=in.ints(); in.range(a.length,1,12); for(int z:a) in.range(z,0,1); int b=in.range(in.num(),1,12); in.check(b<=a.length,"窗口宽度不能超过数组长度。"); return s.minKBitFlips(a, b);
+%%
+    public int minKBitFlips(int[] nums, int k) { // 二进制布局最短路。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int start = 0; // 把初始数组压入低 n 位。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            start |= nums[i] << i; // 每个下标对应一个二进制位。
+        }
+        int goal = (1 << n) - 1; // 低 n 位全一即目标。
+        int window = (1 << k) - 1; // 准备连续 k 个一。
+        int[] dist = new int[goal + 1]; // 按布局编码直接索引。
+        Arrays.fill(dist, -1); // 未访问布局距离为负一。
+        dist[start] = 0; // 初始布局无需翻转。
+        Deque<Integer> queue = new ArrayDeque<>(); // 按步数依次展开。
+        queue.addLast(start); // 起点入队。
+        while (!queue.isEmpty()) { // 还有可达布局需要检查。
+            int state = queue.removeFirst(); // 取出最早进入队列的状态。
+            //> t.var("位集",state).var("全一位集",goal).var("步数",dist[state]).quiz("当前布局已经全部变为一了吗？",state==goal,"位集应与低 n 位全一的目标相等。").step(READ,"取出最早进入队列的状态。");
+            if (state == goal) { // 首次遇到目标。
+                //< t.var("最少步数",dist[state]).step(RETURN_FUNCTION,"返回最短距离。");
+                return dist[state]; // 返回最短距离。
+            }
+            for (int i = 0; i <= n - k; ++i) { // 逐个检查窗口起点。
+                int next = state ^ (window << i); // 将掩码移动到起点后异或。
+                if (dist[next] < 0) { // 首次发现新布局。
+                    dist[next] = dist[state] + 1; // 多一次翻转即得到该状态。
+                    queue.addLast(next); // 加入后续层。
+                    //> t.range(i,i+k).var("新位集",next).var("新距离",dist[next]).step(WRITE,"加入后续层。");
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"所有可达状态中均无全一布局。");
+        return -1; // 所有可达状态中均无全一布局。
+    }
