@@ -167,6 +167,7 @@ jobs:
        contains(github.event.head_commit.message, '[recheck-gaps]') ||
        contains(github.event.head_commit.message, '[lab-all]') ||
        contains(github.event.head_commit.message, '[play-all]') ||
+       contains(github.event.head_commit.message, '[installer]') ||
        contains(github.event.head_commit.message, '[desktop]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -229,6 +230,47 @@ jobs:
             build/trace-*/native-lines-*/results.tsv
             build/trace-*/native-lines-*/expected.tsv
             build/trace-*/native-lines-*/batch-*/native.tsv
+
+  # When only setup changes, compare a clean rebuild to the exact image used
+  # for the desktop audits. Neither archive is extracted or used to build the other.
+  compare-portable:
+    needs: package
+    if: >-
+      github.event_name == 'push' && github.actor == github.repository_owner &&
+      github.repository == 'AsyncEchoX/AlgoStudio-Desktop' &&
+      github.ref == 'refs/heads/codex/codetop-expansion' &&
+      contains(github.event.head_commit.message, '[compare-images]')
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/installer
+            docs/reports/windows/1160/package.tsv
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: AlgoStudio-Windows-x64
+          run-id: '52572310802'
+          github-token: ${{ github.token }}
+          path: previous
+      - uses: actions/download-artifact@v4
+        with:
+          name: AlgoStudio-Windows-x64
+          path: rebuilt
+      - name: Compare application, compilers, runtime and lessons
+        run: python3 -B tools/installer/compare-portable.py previous rebuilt evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portable-comparison
+          if-no-files-found: error
+          path: evidence/*.tsv
 
   # Reuse the checked application which originally ran the historical repeat.
   # A historical test has no installer or release permissions. Its outputs stay separate.

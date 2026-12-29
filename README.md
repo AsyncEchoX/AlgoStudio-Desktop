@@ -2,7 +2,7 @@
 
 **Windows 11 x64　·　Java 21、C++20、Python 3.14　·　中文离线学习　·　v1.3.0 开发版**
 
-**[下载全榜开发构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802/artifacts/18170618730)**　·　[下载校验](#核对文件)　·　[云端接手与续跑](docs/CLOUD_HANDOFF.md)　·　[构建状态](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml)　·　[测试进度](TEST_REPORT.md)　·　[已发布的安装包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/latest)
+**[安装检查进度](docs/reports/windows/README.md#安装检查)**　·　[云端接手与续跑](docs/CLOUD_HANDOFF.md)　·　[构建状态](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml)　·　[测试进度](TEST_REPORT.md)　·　[已发布的安装包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/latest)
 
 [2026-12-29 CodeTop 总榜](docs/codetop-20261229.tsv)的 1,160 道题均可运行，含 2,437 种解法，按首选解法分为 107 组。1.3.0 尚未发布，安装或升级请先核对发行页版本。开发者可以在 Linux 云端终端直接检查题库和三语言高亮记录，Windows 下可构建桌面程序。
 
@@ -63,7 +63,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\AlgoStudio-Setup-1.3.0-x64.exe
 Get-Content -LiteralPath .\SHA256SUMS.txt
 ~~~
 
-如果使用 [1,160 题的 Windows 开发构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802/artifacts/18170618730)，GitHub 的下载文件与包内便携版可能同名。先将外层压缩包另存为 `AlgoStudio-Download.zip`，核对[本次构建的文件清单](docs/reports/windows/1160/package.tsv)。末行 `artifact-18170618730.zip` 表示 GitHub 的外层文件，其余四行是解压后会得到的文件。下载时请登录可读取仓库的 GitHub 账号。GitHub 记录的到期时间为 2027 年 3 月 29 日 17:13 UTC，之后可按[构建说明](#从源码构建)生成程序。验收状态见[本次运行](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802)和[测试报告](TEST_REPORT.md)。
+**请暂勿运行 52572310802 的安装程序。** 在 Windows 云端创建中文快捷方式时，旧脚本接口返回参数错误。新实现已经通过[隔离小包检查](docs/reports/windows/README.md#安装检查)。下面的清单和只读校验工具仍指向原构建，仅用于核对文件来源，待完整安装验收通过后再更换。
 
 在可信的本项目源码根目录打开 PowerShell，可以用[只读脚本](tools/verify-download.ps1)一次核对两层。把命令中的路径换成实际下载位置。它不解压文件，不联网，也不启动安装程序。只想核对一个内层文件时，传入保留原名的文件。
 

@@ -128,7 +128,9 @@
 
 ## 安装检查
 
-[全榜构建的首次安装测试](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802/job/162712749161)在小型测试包的完整性核对后收到退出码 1，未到实际安装包的安装步骤。原测试没有记录具体操作和错误消息。后续测试为全新安装、卸载、同名目录保护、回滚、升级和保留修改的文件分别记录步骤，所有原断言均保留。
+[全榜构建的首次安装测试](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802/job/162712749161)在小型测试包的全新安装阶段退出。[核对原包与错误信息](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52588710266/job/162724265090)时，安装程序、便携版、练习包和摘要清单与打包作业的记录逐一相符。测试程序仍返回参数范围错误。[带行号的独立复现](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52599778139/job/162762361745)指向 `Product.Shortcut` 给脚本宿主的快捷方式对象设置参数的调用。此时尚未运行整包安装测试。请勿安装原构建。
+
+更换为原生 `IShellLinkW` 接口后，安装成功。[旧脚本接口读回中文目标或工作目录仍不匹配](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600159604/job/162763676999)。改由 Windows 资源管理器的 `Shell.Application` 独立读取，逐项核对中文文件名、启动目标、工作目录和空参数。[八个场景](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600324792/job/162764248195)全部通过，包括已写桌面快捷方式、写开始菜单失败时的回滚，以及安装和卸载时保留同名异目标链接。完整安装测试另用干净源码生成新包。
 
 ## 已排除的失败构建
 

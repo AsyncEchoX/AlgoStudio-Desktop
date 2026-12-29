@@ -35,16 +35,6 @@ function Invoke-Fixture([string]$Phase,[string]$Executable,[int]$Expected) {
 foreach($n in @('Product.cs','ShortcutFile.cs','Uninstall.cs','Setup.cs','installer.manifest','build.ps1')){
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $n) -Destination $tools
 }
-# Keep diagnostics confined to the synthetic binaries. Include the failing operation
-# and its line number in the fixture log without exposing paths in shipped binaries.
-foreach ($n in 'Setup.cs','Uninstall.cs') {
-    $file=Join-Path $tools $n
-    $code=[IO.File]::ReadAllText($file)
-    Write-Fixture $file ($code.Replace('Console.Error.WriteLine(ex.Message);','Console.Error.WriteLine(ex);'))
-}
-$file=Join-Path $tools 'build.ps1'
-$code=[IO.File]::ReadAllText($file)
-Write-Fixture $file ($code.Replace("'/optimize+'","'/optimize+','/debug:pdbonly'"))
 Copy-Item -LiteralPath (Join-Path $root 'tools\AlgoStudio.ico') -Destination (Join-Path $work 'tools')
 Assert-Condition (!(Test-Path -LiteralPath "HKCU:\$regBase")) 'Unexpected existing test key.'
 $testScope=@"
@@ -72,7 +62,8 @@ Assert-Condition (Test-Path -LiteralPath "$dest\Uninstall.exe") 'Fresh install f
 $actualLinks=@(Get-ChildItem -Path "$work\desktop\*.lnk","$work\menu\*.lnk")
 Assert-Condition ($actualLinks.Count -eq 2) 'Missing fixture links.'
 foreach ($file in $actualLinks) {
-    Assert-Condition ($file.Name -ceq 'AlgoStudio 算法实验室.lnk') 'Incorrect localized filename.'
+    $title=-join [char[]](0x7B97,0x6CD5,0x5B9E,0x9A8C,0x5BA4)
+    Assert-Condition ($file.Name -ceq "AlgoStudio $title.lnk") 'Incorrect localized filename.'
     & "$PSScriptRoot\check-link.ps1" -Path $file.FullName -ExpectedProgram "$dest\AlgoStudio.exe" -ExpectedDirectory $dest
 }
 # Deliberately use a different writer for the unrelated ASCII fixture.

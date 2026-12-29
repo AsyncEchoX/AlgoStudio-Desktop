@@ -30,6 +30,8 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 - `[desktop]` 适用于最终候选构建。它核对全部样例的可见步骤、两套图形设置下的切换和变速、实时切换、代码列表、学习速度、视口、名次、分组、其他课程和隔离升级。独立的安装检查仅允许在一次性的 GitHub 托管 Windows 机器运行，检测到已有程序、注册项、快捷方式或档案时拒绝安装。它先用小型测试包验证目录冲突和故障回滚，再用本次安装包检查版本、快捷方式、内置环境及卸载后测试档案的完整性。实际渲染管线以系统图形作业的 Prism 日志为准。
 - `[desktop]` 还会复测[修正栈动作的 5 个课例](../tools/native-audit/teaching.txt)。对应的 `handoff-teaching` 包内有三语言回放、长间隔复播和真实调试记录。按[指定课例复核](../tools/native-audit/README.md#指定课例的动作复测)检查，与增量名次区间分开统计。
 - `[reader]` 在正常完成 Windows 构建后附加[离线互动课件](../tools/offline-reader/README.md)。它使用本次编译的课件及本次练习包，按样例比对三语言行号、源文件与输入输出，在 Node.js 中复核图解，再独立上传 `AlgoStudio-Reader`。它与安装包、便携版及正式发布入口分开。浏览器测试从源码手动运行。
+- `[installer-fixture]` 放在标题最前并紧跟空格，仅在所有者推送到 `codex/codetop-expansion` 时单独用测试档案验证安装器源码。测试包使用随机目录和模拟注册项，不能作为正式安装证据。
+- `[installer]` 让新构建单独运行隔离安装作业。只修改安装程序时可另加 `[compare-images]`，在上述开发分支独立[比对便携版](../tools/installer/compare-portable.py)。先验证旧包的四个文件及新包的摘要，再核对练习包和两版应用每一个文件。每项差异均保留原始摘要，区分指南、JAR 条目一致、可执行文件编译时间及校验字段差异。无法解释的差异需查明，并按实际变化复测。旧文件不会用于生成新包。
 - `[installer-check]` 放在提交标题最前并紧跟空格，限仓库所有者推送到 `codex/codetop-expansion`。用于重新诊断[运行 52572310802](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802)的安装检查。使用该次运行的原始产物和[对应的文件清单](reports/windows/1160/package.tsv)，在一次性的 GitHub 托管 Windows 环境中核对四个文件，再运行同一套隔离测试。此入口不生成新的安装程序，不能用来验证后来修改的安装程序。原产物到期后应从相应源码干净构建并检查新文件。
 - `[reports]` 在已有整套验收记录时使用。在干净的 Windows 构建上用新导出的练习包运行 `tools/check-reports.py --exercises`，再用 `tools/verify-download.ps1` 核对练习包的字节数和 SHA-256。它读取已归档的界面、调试、升级和安装结果，不会重新启动这些长任务。课件、程序或工具链发生变化时应先更新相关验收记录，再作归档核对。
 - `package-evidence` 仅在四个文件全部通过审查后生成。内含安装程序、便携版、练习包的 `SHA256SUMS.txt` 和练习包逐文件清单 `exercise-files.tsv`，可逐项比较源文件、讲义、输入、预期输出的路径、字节数和 SHA-256。清单本身不代表课程已运行。

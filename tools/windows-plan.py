@@ -41,6 +41,8 @@ def plan(subject, limit):
         modes.extend(DESKTOP)
     elif handoff:
         modes.extend(("extra", "rank", "upgrade"))
+    if "[installer]" in subject and "installer" not in modes:
+        modes.append("installer")
     if "[play-all]" in subject:
         if limit < 8:
             raise ValueError("Eight replay groups need at least eight ranks")
