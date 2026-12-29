@@ -7,3 +7,14 @@
 - 这次更新了 `tests.tsv`、`oracles.tsv`、两份 `*-parity.tsv`、`renderer-audit.txt`、`sidebar-groups.tsv` 和演示对应表。覆盖范围和增量复测见上方测试记录。
 - [handoff](handoff) 保存部分回放、待跑解法、独立练习检查点和 Python 调试基线，供继续验证。不得据此宣称已完成安装验收。
 - 其他旧回放、切换、视口、安装、独立练习等文件尚未完成整套替换，包括根目录的 `codetop-playback.tsv`、`exercises.tsv`、`python-lab.tsv`、`installed-image-check.txt`。它们不能证明 1.3.0 通过。
+
+## 核验完整练习包
+
+先确认独立练习、三语言边界、完整回放、切换和 Python 实验室的数据已合并到本目录。核对对应 Windows 构建中 `package-evidence` 的 SHA-256，再解出 `exercise-files.tsv`。在仓库根目录运行以下命令，分别指定未改动的 1.2.0 练习包、与 Windows 文件清单完全相符的当前练习包、清单和一个尚不存在的输出文件。
+
+~~~bash
+python -B tools/archive-incremental.py previous/AlgoStudio-Exercises.zip dist/AlgoStudio-Exercises.zip dist/exercise-files.tsv docs/reports/incremental-audit.zip
+python -B tools/check-reports.py --exercises dist/AlgoStudio-Exercises.zip
+~~~
+
+生成工具读取逐课测试结果，按真实停靠位置统计命中次数，汇总旧程序变动、边界测试和新增解法。两套语言对照均先执行 Java 再核对另一种语言的输出，三份边界表使用同一批已验证的输入。Python 实验室按源码和输入输出的摘要复核。只有记录齐全时才创建新文件，已有归档需单独保留。复核本身不会运行或修改应用。

@@ -227,6 +227,52 @@ def motion(samples):
     print("Both graphics modes, all speeds, slides, rapid input and", study.total(), "study transitions")
 
 
+def trace_totals():
+    """Keep handoff results separate and accumulate each verified expansion batch once."""
+    totals = {}
+    for language, report_name, column in zip(TRACES, LINES, HITS, strict=True):
+        hits = Counter()
+        seen = set()
+
+        def add(records):
+            for r in records:
+                item = key(r)
+                require(item not in seen and int(r[column]) > 0, (language, item))
+                seen.add(item)
+                hits[item[0]] += int(r[column])
+
+        add(report(report_name))
+        for path in sorted((REPORTS / "expansion").glob("*.zip")):
+            with zipfile.ZipFile(path) as z:
+                add(raw(z, language + "-summary"))
+        totals[language] = hits
+    return totals
+
+
+def python_lab(lessons, archive=None):
+    """Reject stale and duplicate debug runs even when totals still match."""
+    expected = {(lesson, i) for lesson, n in lessons.items() for i in range(1, n + 1)}
+    sources = {}
+    for r in report("python-lab"):
+        lesson, i = r["lesson"], int(r["example"])
+        item = lesson, i
+        require(item in expected, ("Python lab", item))
+        expected.remove(item)
+        require(int(r["stops"]) == int(r["events"]) > 0 and int(r["lines"]) > 0
+                and int(r["boards"]) > 0, ("Python lab events", item))
+        if archive is not None:
+            prefix = f"AlgoStudio-Exercises/{lesson}/"
+            if lesson not in sources:
+                sources[lesson] = hashlib.sha256(archive.read(prefix + "python/acm/main.py")).hexdigest()
+            require(sources[lesson] == r["source_sha256"], ("Python lab source", item))
+            fields = [archive.read(f"{prefix}cases/{i:02d}.{ext}").replace(b"\r\n", b"\n").removesuffix(b"\n")
+                      for ext in ("in", "out")]
+            digest = hashlib.sha256(b"\0".join(fields)).hexdigest()
+            require(digest == r["example_sha256"], ("Python lab input/output", item))
+    require(not expected, ("missing Python lab records", sorted(expected)[:5]))
+    print(sum(lessons.values()), "Python lab samples")
+
+
 def exercise_files(filename, lessons):
     """Match the exported teaching files against the exact bytes covered by the local regression."""
     def sha(data):
@@ -239,12 +285,7 @@ def exercise_files(filename, lessons):
                      "cpp-parity-delta", "python-parity-delta"):
             checks = list(raw(history, name))
             require(checks and all(r["status"] == "PASS" for r in checks), name)
-    totals = {}
-    for language, report_name, column in zip(TRACES, LINES, HITS):
-        hits = Counter()
-        for r in report(report_name):
-            hits[r["lesson"]] += int(r[column])
-        totals[language] = hits
+    totals = trace_totals()
     seen, checked_delta = set(), set()
     with zipfile.ZipFile(filename) as z:
         require(len(z.namelist()) == len(set(z.namelist())), "duplicate ZIP paths")
@@ -280,6 +321,7 @@ def exercise_files(filename, lessons):
                     cases.update(path.encode("ascii") + b"\0" + hashlib.sha256(z.read(parent + path)).digest())
             require(cases.hexdigest() == r["cases_sha256"], key)
         require(expected == set(z.namelist()), "exercise file list")
+        python_lab(lessons, z)
     require(seen == set(itertools.product(lessons, TRACES)) and checked_delta == delta.keys(), "exercise coverage")
     print(len(seen)*3, "source files,", len(lessons), "handouts, all inputs and outputs,", len(delta), "revised files")
 
@@ -304,6 +346,8 @@ def main():
         require(results == ["PASS"]*9, row["lesson"])
     if args.exercises:
         exercise_files(args.exercises, exercises)
+    else:
+        python_lab(exercises)
     require(lesson_counts == exercises, "exercise cases")
     require(all((k, i) in samples for k, n in exercises.items() for i in range(1, n+1)), "example order")
     table = (RESOURCES / "solutions.tsv").read_text(encoding="utf-8").splitlines()
