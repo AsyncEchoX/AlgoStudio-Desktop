@@ -1,0 +1,58 @@
+name=吃掉 N 个橘子的最少天数 · 按天数分层搜索剩余量
+topics=图论,栈队列与堆
+lc=1553
+slug=minimum-number-of-days-to-eat-n-oranges
+difficulty=3
+format=输入一行橘子总数 n，输出吃完所需的最少天数。
+scene=从六个橘子出发，列出一天后可能剩下的五、三、二个，继续列出两天后不同的剩余数量。
+pre=每种合法吃法都耗费一天，把剩余量当作节点就得到单位边权的最短路问题。
+idea=按天数用队列逐层展开。每个剩余量都可减一，能整除二或三时再添加对应的商，只在第一次发现时入队。
+proof=队列第 d 层的节点首次出现于 d 天后。相同剩余量的后续选择完全一致，更晚到达不会更优。所有合法动作都被尝试，首次弹出零时已用天数最少。
+vars=queue 保存等待探索的数量，seen 标记已发现的数量，count 固定本层大小，days 为已经过去的天数。
+invariant=每轮只扩展本层开始时队列中的节点，新增节点都属于多用一天的下一层。
+time=O(S) 期望时间，S 为实际发现的不同剩余量，每个量只展开一次且至多三条边。
+space=O(S)，队列与去重表各至多存放 S 个数量。
+boundary=一个橘子只能减一。多个操作可能产生相同剩余数量，必须在入队时去重。
+mistakes=同一层可能有许多状态，天数必须在整层处理完后递增，不能每弹一个节点就加一天。
+pitch=我把每天三种合法操作当成最短路的边，按天数分层搜索剩余数量。第一次遇到零就是答案，重复的剩余量只探索一次。
+template=public int minDays(int n) {\n    int days = 0;\n    Deque<Integer> queue = new ArrayDeque<>();\n    Set<Integer> seen = new HashSet<>();\n    queue.addLast(n);\n    seen.add(n);\n    while (!queue.isEmpty()) {\n        int count = queue.size();\n        for (int i = 0; i < count; ++i) {\n            int x = queue.removeFirst();\n            if (x == 0) {\n                return days;\n            }\n            for (int d = 1; d <= 3; ++d) {\n                if (x % d == 0) {\n                    int next = d == 1 ? x - 1 : x / d;\n                    if (!seen.contains(next)) {\n                        seen.add(next);\n                        queue.addLast(next);\n                    }\n                }\n            }\n        }\n        ++days;\n    }\n    return -1;\n}
+case=10 => 4
+case=6 => 3
+case=1 => 1
+case=56 => 6
+case=2000000000 => 32
+run=int a=in.range(in.num(),1,2000000000); return s.minDays(a);
+%%
+    public int minDays(int n) { // 按天数分层搜索剩余量。
+        int days = 0; // 从初始数量出发。
+        //> t.row("橘子",new int[]{n}).step(START,"从初始数量出发。");
+        Deque<Integer> queue = new ArrayDeque<>(); // 按天数分层处理。
+        Set<Integer> seen = new HashSet<>(); // 记录已发现的数量。
+        queue.addLast(n); // 初始状态入队。
+        seen.add(n); // 登记零天的状态。
+        while (!queue.isEmpty()) { // 探索下一层候选。
+            int count = queue.size(); // 固定本层待处理的数量。
+            //> t.var("天数",days).var("本层状态数",count).quiz("本层已经能全部吃完吗？",queue.contains(0),"若本层包含零，当前天数已经足够。").step(READ,"固定本层待处理的数量。");
+            for (int i = 0; i < count; ++i) { // 刚加入的节点留到下一天。
+                int x = queue.removeFirst(); // 取出一个剩余量。
+                if (x == 0) { // 首次取到空状态。
+                    //< t.var("天数",days).step(RETURN_FUNCTION,"返回最少天数。");
+                    return days; // 返回最少天数。
+                }
+                for (int d = 1; d <= 3; ++d) { // 依次尝试逐个吃、分两份和分三份。
+                    if (x % d == 0) { // 只有整除时才能执行。
+                        int next = d == 1 ? x - 1 : x / d; // 计算一天后的数量。
+                        if (!seen.contains(next)) { // 首次到达才保留。
+                            seen.add(next); // 立即登记以免重复入队。
+                            queue.addLast(next); // 加入下一层。
+                            //> t.row("本次剩余量变化",new int[]{x,next}).var("操作编号",d).step(WRITE,"加入下一层。");
+                        }
+                    }
+                }
+            }
+            ++days; // 本层完整处理后再推进一天。
+            //> t.var("天数",days).step(UPDATE_VARIABLE,"本层完整处理后再推进一天。");
+        }
+        //< t.step(RETURN_FUNCTION,"逐个吃总能到达零。");
+        return -1; // 逐个吃总能到达零。
+    }

@@ -1,0 +1,62 @@
+name=用 Read4 读取 N 个字符 · 逐块限长复制
+topics=数组与双指针
+format=首行文件内容，空文件留空行。第二行请求数量 n。输出实际数量、井号与已写入的字符串。
+boundary=课堂文件含 0 至 60 个英文字母或数字，请求数量为 0 至 64。到文件末尾后 read4 返回零。
+template=public int read(char[] buf,int n) {\n    char[] tmp = new char[4];\n    int written = 0;\n    while (written<n) {\n        int got = read4(tmp);\n        int take = Math.min(got,n-written);\n        for (int i=0;i<take;i++) {\n            buf[written+i] = tmp[i];\n        }\n        written += take;\n        if (got<4) {\n            break;\n        }\n    }\n    return written;\n}\nString source = "";\nint offset = 0;\nprivate int read4(char[] tmp) {\n    int k = 0;\n    while (k<4 && offset<source.length()) {\n        tmp[k] = source.charAt(offset);\n        k++;\n        offset++;\n    }\n    return k;\n}
+lc=157
+difficulty=1
+slug=read-n-characters-given-read4
+scene=实际文件有七个字符但只要求六个，观察第二块中最后那个字符为什么不能写入目标区。
+pre=一次读取的实际长度可能小于四，目标缓冲区也可能只剩少量空位。
+idea=只要还未读满就调用接口，用本块有效长度和剩余需求的较小者作为复制量。遇到短块时文件已经耗尽，可以结束。
+proof=每一块都从前一块之后开始。取两者较小值保证没有读取块中无效区域或写过目标容量。若有未复制的有效字符，必是需求已满且不会再次调用 read。
+vars=tmp 保存临时块，got 表示有效长度，take 表示安全复制量，written 是累计写入数。
+invariant=每轮结束时已写入部分等于文件同长度的前缀，且写入量从未超过请求数。
+time=O(min(n,m)+1)，m 为文件长度，每个写入字符只复制一次。
+space=O(1)，只需额外四字符的临时缓冲区，不计题目提供的文件与目标区。
+mistakes=不能每次固定复制四项，最后一块可能不满，目标剩余空间也可能更少。
+pitch=一次只处理一块，先看读到了多少、还需要多少，取较小者写入。
+case=abcdefg|6 => 6#abcdef
+case=Ab3|8 => 3#Ab3
+case=abcd|4 => 4#abcd
+case=abc|0 => 0#
+case=""|5 => 0#
+run=s.source=in.line(); in.check(s.source.matches("[a-zA-Z0-9]{0,60}"),"文件至多 60 个英文字母或数字。"); int n=in.range(in.num(),0,64); char[] buf=new char[n]; int k=s.read(buf,n); in.check(k>=0 && k<=n,"读入数量无效。"); return k+"#"+new String(buf,0,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int read(char[] buf,int n) { // 只借助四字符接口填充目标缓冲区。
+        //< __view.begin("").scalar("n", n).show().step(START, "临时区必须能接住完整的一块。");
+        char[] tmp = new char[4]; // 临时区必须能接住完整的一块。
+        int written = 0; // 开始时未写入任何字符。
+        //> __view.begin("").scalar("n", n).scalar("written", written).show().step(WRITE, "开始时未写入任何字符。");
+        //< __view.begin("").scalar("written", written).scalar("n", n).show().step(COMPARE, "只在仍有容量时申请一块。");
+        while (written<n) { // 只在仍有容量时申请一块。
+            int got = read4(tmp); // 调用系统接口取得有效字符。
+            //> __view.begin("").lane("tmp", ARRAY, tmp).scalar("got", got).scalar("written", written).show().quiz("本次实际读取几个字符？", got, "调用系统接口取得有效字符。").step(READ, "调用系统接口取得有效字符。");
+            int take = Math.min(got,n-written); // 排除无效部分和超出请求的部分。
+            //> __view.begin("").scalar("take", take).scalar("got", got).scalar("written", written).scalar("n", n).show().step(WRITE, "排除无效部分和超出请求的部分。");
+            for (int i=0;i<take;i++) { // 仅在有效前缀内复制。
+                buf[written+i] = tmp[i]; // 按原顺序写入下一格。
+                //> __view.begin("").scalar("i", i).scalar("written", written).lane("tmp", ARRAY, tmp, "i", i).lane("buf", RESULT, buf).show().step(WRITE, "按原顺序写入下一格。");
+            }
+            written += take; // 整块复制完成后更新总数。
+            //> __view.begin("").scalar("written", written).scalar("n", n).show().step(UPDATE_VARIABLE, "整块复制完成后更新总数。");
+            //< __view.begin("").scalar("got", got).show().step(COMPARE, "短块表明已到文件末尾。");
+            if (got<4) { // 短块表明已到文件末尾。
+                break; // 无需再次读入。
+            }
+        }
+        //< __view.begin("").scalar("written", written).scalar("n", n).lane("buf", RESULT, buf).show().step(RETURN_FUNCTION, "返回实际写入的数量。");
+        return written; // 返回实际写入的数量。
+    }
+    String source = ""; // 模拟接口持有的文件，只允许接口内部直接访问。
+    int offset = 0; // 模拟系统保存文件读取位置。
+    private int read4(char[] tmp) { // 模拟题目已提供的四字符读取接口。
+        int k = 0; // 记录本次成功读取数。
+        while (k<4 && offset<source.length()) { // 每次至多读取四项且不能越过文件末端。
+            tmp[k] = source.charAt(offset); // 接口向临时缓冲区写入一项。
+            k++; // 增加本次返回量。
+            offset++; // 文件位置前移一格。
+        }
+        return k; // 只承诺临时区的前 k 项有效。
+    }

@@ -1,0 +1,63 @@
+name=数组中的字符串匹配 · 枚举起点逐字验证
+topics=字符串,基础算法
+lc=1408
+slug=string-matching-in-an-array
+difficulty=1
+format=输入一行以空格分隔的不同小写单词，输出能在其他单词中连续出现的单词列表，按原输入次序排列。
+scene=把 as 依次对齐 mass 的前三个起点，逐字比较，找出哪一个起点可以完整匹配。
+pre=连续子串只需一个起点和固定长度就能确定。起点之后必须留有足够多的字符。
+idea=按原次序取出候选，逐个比较其他单词。从每个合法起点向后核对字符，只要有一次整个词都匹配就记录候选。
+proof=每次成功都会得到另一个单词中连续且内容相同的一段。反过来，任一合法出现的起点必在零到文本长度减模式长度的范围内，逐点检查不遗漏。
+vars=i 与 j 分别为待查词和文本编号，start 是对齐起点，p 记录已核对相等的长度，found 防止重复记录。
+invariant=进入一个新的起点时，之前所有检查过的对齐位置都未完成匹配。进入下一候选前，当前词至多记录一次。
+time=O(n²L²)，每对词最多检查 L 个起点，每次至多比较 L 个字符。
+space=O(1)，直接按下标访问输入，额外返回至多 n 个单词引用或副本。
+boundary=只有一个词时没有其他文本可以匹配。起点等于长度差时，匹配位置恰好贴住文本尾部。
+mistakes=不能只检查字符是否依次出现，中间有跳过位置的子序列并不一定是连续子串。
+pitch=我按输入顺序给每个词找一个包含它的其他单词，枚举对齐起点逐字验证，一旦匹配成功就停止查找，避免重复输出。
+template=public List<String> stringMatching(String[] words) {\n    int n = words.length;\n    List<String> answer = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        String pattern = words[i];\n        int m = pattern.length();\n        boolean found = false;\n        for (int j = 0; j < n; ++j) {\n            if (i != j) {\n                String text = words[j];\n                int limit = text.length() - m;\n                for (int start = 0; start <= limit; ++start) {\n                    int p = 0;\n                    while (p < m && pattern.charAt(p) == text.charAt(start + p)) {\n                        ++p;\n                    }\n                    if (p == m) {\n                        found = true;\n                        break;\n                    }\n                }\n            }\n            if (found) {\n                break;\n            }\n        }\n        if (found) {\n            answer.add(pattern);\n        }\n    }\n    return answer;\n}
+case=mass as hero superhero => [as, hero]
+case=leetcode et code => [et, code]
+case=blue green bu => []
+case=a aa aaa => [a, aa]
+case=only => []
+run=String[] a=in.words(); in.range(a.length,1,24); for(String w:a) in.check(w.matches("[a-z]{1,30}"),"请检查单词字符与长度。"); in.check(new HashSet<>(Arrays.asList(a)).size()==a.length,"单词必须互不相同。"); return s.stringMatching(a);
+%%
+    public List<String> stringMatching(String[] words) { // 枚举起点逐字验证。
+        int n = words.length; // 记录候选单词个数。
+        //> t.row("单词表",words).step(START,"记录候选单词个数。");
+        List<String> answer = new ArrayList<>(); // 按输入顺序收集匹配成功的词。
+        for (int i = 0; i < n; ++i) { // 轮流将每个词当作候选。
+            String pattern = words[i]; // 保存待查词。
+            int m = pattern.length(); // 记录需要连续匹配的长度。
+            //> t.use("单词表").focus(i).row("待查词",pattern).step(READ,"记录需要连续匹配的长度。");
+            boolean found = false; // 每个候选只需命中一次。
+            for (int j = 0; j < n; ++j) { // 检查其他词。
+                //< t.use("单词表").focus(j).var("候选编号",i).quiz("允许用这个词作另一段文本吗？",i!=j,"两个词的下标必须不同。").step(COMPARE,"排除与自己匹配。");
+                if (i != j) { // 排除与自己匹配。
+                    String text = words[j]; // 指定搜索文本。
+                    int limit = text.length() - m; // 最后一个可容纳完整模式的起点。
+                    for (int start = 0; start <= limit; ++start) { // 依次试探对齐位置。
+                        int p = 0; // 从待查词首字符开始。
+                        while (p < m && pattern.charAt(p) == text.charAt(start + p)) { // 两侧字符同步前进。
+                            ++p; // 已匹配长度增加一。
+                        }
+                        //< t.row("文本",text).range(start,start+m).var("起点",start).var("相同长度",p).step(COMPARE,"核对是否完整匹配。");
+                        if (p == m) { // 核对是否完整匹配。
+                            found = true; // 记录本次成功。
+                            break; // 停止试探其余起点。
+                        }
+                    }
+                }
+                if (found) { // 当前词已经满足条件。
+                    break; // 无需再找更多文本。
+                }
+            }
+            if (found) { // 只记录成功的候选。
+                answer.add(pattern); // 按原顺序加入一次。
+                //> t.row("匹配结果",answer.toArray()).step(WRITE,"按原顺序加入一次。");
+            }
+        }
+        //< t.var("命中数",answer.size()).step(RETURN_FUNCTION,"返回所有满足条件的词。");
+        return answer; // 返回所有满足条件的词。
+    }

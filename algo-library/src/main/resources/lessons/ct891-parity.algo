@@ -1,0 +1,66 @@
+name=重新格式化字符串 · 按奇偶位置分配
+topics=字符串
+format=输入一行字符串。课件按各类原顺序输出，数量相同时字母在前，无解输出空串。
+boundary=长度为 1 至 40，允许重复字符，不能漏掉任何字符。只有一个字符时也算满足条件。
+template=public String reformat(String s) {\n    int n = s.length();\n    int letters = 0;\n    for (char c:s.toCharArray()) {\n        if (c>='a') {\n            letters++;\n        }\n    }\n    int digits = n-letters;\n    if (Math.abs(letters-digits)>1) {\n        return "";\n    }\n    int a = letters>=digits ? 0 : 1;\n    int b = 1-a;\n    char[] out = new char[n];\n    for (char c:s.toCharArray()) {\n        if (c>='a') {\n            out[a] = c;\n            a += 2;\n        } else {\n            out[b] = c;\n            b += 2;\n        }\n    }\n    return new String(out);\n}
+lc=1417
+difficulty=1
+slug=reformat-the-string
+scene=先只标记偶数格和奇数格，观察总长度为奇数时哪组格子会多出一个。
+pre=交替排列必须让相同类型占用同一种奇偶下标。
+idea=统计字母与数字的数量，差超过一就返回空。较多者从零开始写，另一类从一开始写，每次写完前进两格。
+proof=两类格子数量分别是长度的一半向上和向下取整。差不超过一时将较多者放到偶数格，双方都恰好填满，相邻位置必为不同类型。
+vars=letters 和 digits 是两类数量，a 与 b 是各自下一次写入下标，out 为待填结果。
+invariant=两支写指针各自保持固定奇偶性，已经写过的位置不会再被覆盖。
+time=O(n)，一次计数一次分配。
+space=O(n)，使用可写字符缓冲区构造字符串。
+mistakes=数量相等时需固定一种起始类型，两支写指针不能指向同一类格子。
+pitch=先看两类数目能否配平，再沿两个交错的下标序列分配字符。
+case=a0b1c2 => a0b1c2
+case=leetcode => ""
+case=12a => 1a2
+case=b1a2c => b1a2c
+case=0 => 0
+run=String a=in.line(); in.check(a.matches("[a-z0-9]{1,40}"),"请输入长度为 1 至 40 的小写字母数字串。"); return s.reformat(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String reformat(String s) { // 让字母与数字交替出现。
+        //< __view.begin("").lane("s", STRING, s).show().step(START, "记录需要安排的位置总数。");
+        int n = s.length(); // 记录需要安排的位置总数。
+        int letters = 0; // 准备统计字母。
+        for (char c:s.toCharArray()) { // 检查每个字符。
+            //< __view.begin("").scalar("c", c).scalar("letters", letters).show().step(COMPARE, "输入限定为小写字母与数字。");
+            if (c>='a') { // 输入限定为小写字母与数字。
+                letters++; // 计入一个字母。
+                //> __view.begin("").scalar("letters", letters).scalar("c", c).show().step(UPDATE_VARIABLE, "计入一个字母。");
+            }
+        }
+        int digits = n-letters; // 其他项均为数字。
+        //> __view.begin("").scalar("letters", letters).scalar("digits", digits).scalar("n", n).show().quiz("字符串中有几个数字？", digits, "其他项均为数字。").step(WRITE, "其他项均为数字。");
+        //< __view.begin("").scalar("letters", letters).scalar("digits", digits).show().step(COMPARE, "较少一类无法隔开全部较多项时无解。");
+        if (Math.abs(letters-digits)>1) { // 较少一类无法隔开全部较多项时无解。
+            //< __view.begin("").scalar("letters", letters).scalar("digits", digits).show().step(RETURN_FUNCTION, "两类数目之差超过一。");
+            return ""; // 两类数目之差超过一。
+        }
+        int a = letters>=digits ? 0 : 1; // 选择字母的起点。
+        //> __view.begin("").scalar("a", a).scalar("letters", letters).scalar("digits", digits).show().step(WRITE, "选择字母的起点。");
+        int b = 1-a; // 数字占用另一类下标。
+        //> __view.begin("").scalar("a", a).scalar("b", b).show().step(WRITE, "数字占用另一类下标。");
+        char[] out = new char[n]; // 为每个字符预留位置。
+        for (char c:s.toCharArray()) { // 按原顺序分配到两类位置。
+            //< __view.begin("").scalar("c", c).scalar("a", a).scalar("b", b).show().step(COMPARE, "区分字母与数字。");
+            if (c>='a') { // 区分字母与数字。
+                out[a] = c; // 填入字母。
+                //> __view.begin("").scalar("a", a).scalar("c", c).lane("out", RESULT, out, "a", a).show().step(WRITE, "填入字母。");
+                a += 2; // 跨过一个数字位置。
+                //> __view.begin("").scalar("a", a).scalar("b", b).show().step(MOVE_POINTER, "跨过一个数字位置。");
+            } else { // 当前字符为数字。
+                out[b] = c; // 填入数字。
+                //> __view.begin("").scalar("b", b).scalar("c", c).lane("out", RESULT, out, "b", b).show().step(WRITE, "填入数字。");
+                b += 2; // 跨过一个字母位置。
+                //> __view.begin("").scalar("a", a).scalar("b", b).show().step(MOVE_POINTER, "跨过一个字母位置。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "合并为完整字符串。");
+        return new String(out); // 合并为完整字符串。
+    }

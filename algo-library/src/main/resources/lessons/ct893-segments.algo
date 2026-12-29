@@ -1,0 +1,69 @@
+name=路径交叉 · 逐段包围盒检查
+topics=数学,数组与双指针
+format=一行输入各段依次行走的正整数距离，空格分隔。输出 true 或 false。
+lc=335
+slug=self-crossing
+difficulty=3
+boundary=演示包含 1 至 32 段距离，每项为正三十二位整数。距离和累计坐标使用宽整数，避免多段相加溢出。
+scene=把每一步画成水平或竖直闭线段，与所有不相邻的旧线段逐一核对。
+pre=水平线段或竖直线段就是自身的轴对齐包围盒，两个坐标方向都相交即可认定两线段相交。
+idea=记录路径经过的顶点。每走一段就扫描不相邻的旧段，分别检查横向和纵向闭区间是否重合。
+proof=轴对齐线段恰为两个坐标闭区间的笛卡尔积，至少一维退化为单点。因此两方向都有公共坐标等价于存在公共点。所有非相邻段对都按较晚边出现的时间被检查一次。
+vars=x 和 y 保存各顶点坐标，i 指当前段，j 指非相邻旧段，hitX 和 hitY 分别表示两维投影重合。
+invariant=开始处理新段时，更早的所有非相邻线段对都已排除相交。
+time=O(n²)。第 i 条边最多与此前 i 条边逐一比较。
+space=O(n)。存放起点及各段终点的两组坐标。
+mistakes=必须忽略紧邻的前一条边，否则每个正常拐弯都会误判为交叉。
+pitch=我保存所有拐点，利用水平竖直线段等于自身包围盒的性质，直接比较两个方向的区间。
+template=public boolean isSelfCrossing(int[] distance) {\n    int n = distance.length;\n    int[] dx = {0,-1,0,1};\n    long[] x = new long[n + 1];\n    int[] dy = {1,0,-1,0};\n    long[] y = new long[n + 1];\n    for (int i = 0; i < n; ++i) {\n        x[i + 1] = x[i] + dx[i % 4] * distance[i];\n        y[i + 1] = y[i] + dy[i % 4] * distance[i];\n        for (int j = 0; j < i - 1; ++j) {\n            long mini = Math.min(x[i], x[i + 1]);\n            long maxi = Math.max(x[i], x[i + 1]);\n            long minj = Math.min(x[j], x[j + 1]);\n            long maxj = Math.max(x[j], x[j + 1]);\n            boolean hitX = Math.max(mini, minj) <= Math.min(maxi, maxj);\n            long miniY = Math.min(y[i], y[i + 1]);\n            long maxiY = Math.max(y[i], y[i + 1]);\n            long minjY = Math.min(y[j], y[j + 1]);\n            long maxjY = Math.max(y[j], y[j + 1]);\n            boolean hitY = Math.max(miniY, minjY) <= Math.min(maxiY, maxjY);\n            if (hitX && hitY) {\n                return true;\n            }\n        }\n    }\n    return false;\n}
+case=2 1 1 2 => true
+case=1 2 3 4 => false
+case=1 1 1 1 => true
+case=1 1 2 1 1 => true
+case=1 2 3 3 2 2 => true
+case=1 => false
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=32,"数据尺寸无效。"); for(int x:a) in.range(x,1,2147483647); return s.isSelfCrossing(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isSelfCrossing(int[] distance) { // 记录路径经过的顶点。每走一段就扫描不相邻的旧段，分别检查横向和纵向闭区间是否重合。
+        //< __view.begin("").lane("distance",ARRAY,distance).show().quiz("输入数组长度是多少？", distance.length, "按输入顺序逐个计数。").step(START, "把每一步画成水平或竖直闭线段，与所有不相邻的旧线段逐一核对。");
+        int n = distance.length; // 读取元素个数。
+        //> __view.begin("").lane("distance",ARRAY,distance).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] dx = {0,-1,0,1}; // 记录北西南东四个方向的坐标增量。
+        //> __view.begin("").lane("dx",ARRAY,dx).show().step(UPDATE_VARIABLE, "记录北西南东四个方向的坐标增量。");
+        long[] x = new long[n + 1]; // 保存原点与每次移动到达的坐标。
+        //> __view.begin("").lane("x",ARRAY,x).show().step(UPDATE_VARIABLE, "保存原点与每次移动到达的坐标。");
+        int[] dy = {1,0,-1,0}; // 记录北西南东四个方向的坐标增量。
+        //> __view.begin("").lane("dy",ARRAY,dy).show().step(UPDATE_VARIABLE, "记录北西南东四个方向的坐标增量。");
+        long[] y = new long[n + 1]; // 保存原点与每次移动到达的坐标。
+        //> __view.begin("").lane("y",ARRAY,y).show().step(UPDATE_VARIABLE, "保存原点与每次移动到达的坐标。");
+        for (int i = 0; i < n; ++i) { // 按规则走出下一条线段。
+        //> __view.begin("").lane("distance",ARRAY,distance,"i",i).show().step(ENTER_LOOP, "按规则走出下一条线段。");
+            x[i + 1] = x[i] + dx[i % 4] * distance[i]; // 更新横坐标。
+            //> __view.begin("").lane("x",ARRAY,x).show().step(WRITE, "更新横坐标。");
+            y[i + 1] = y[i] + dy[i % 4] * distance[i]; // 更新纵坐标。
+            //> __view.begin("").lane("y",ARRAY,y).show().step(WRITE, "更新纵坐标。");
+            for (int j = 0; j < i - 1; ++j) { // 跳过与当前段紧邻的上一条边。
+            //> __view.begin("").scalar("i",i).scalar("j",j).show().step(ENTER_LOOP, "跳过与当前段紧邻的上一条边。");
+                long mini = Math.min(x[i], x[i + 1]); // 确定这条线段的坐标边界。
+                long maxi = Math.max(x[i], x[i + 1]); // 确定这条线段的坐标边界。
+                long minj = Math.min(x[j], x[j + 1]); // 确定这条线段的坐标边界。
+                long maxj = Math.max(x[j], x[j + 1]); // 确定这条线段的坐标边界。
+                boolean hitX = Math.max(mini, minj) <= Math.min(maxi, maxj); // 检验该坐标方向上的两个闭区间是否重合。
+                //> __view.begin("").scalar("hitX",hitX).show().step(UPDATE_VARIABLE, "检验该坐标方向上的两个闭区间是否重合。");
+                long miniY = Math.min(y[i], y[i + 1]); // 确定这条线段的坐标边界。
+                long maxiY = Math.max(y[i], y[i + 1]); // 确定这条线段的坐标边界。
+                long minjY = Math.min(y[j], y[j + 1]); // 确定这条线段的坐标边界。
+                long maxjY = Math.max(y[j], y[j + 1]); // 确定这条线段的坐标边界。
+                boolean hitY = Math.max(miniY, minjY) <= Math.min(maxiY, maxjY); // 检验该坐标方向上的两个闭区间是否重合。
+                //> __view.begin("").scalar("hitY",hitY).show().step(UPDATE_VARIABLE, "检验该坐标方向上的两个闭区间是否重合。");
+                //< __view.begin("").scalar("hitX",hitX).scalar("hitY",hitY).show().step(COMPARE, "两个坐标方向是否都重合？");
+                if (hitX && hitY) { // 两个坐标方向是否都重合？
+                    //< __view.begin("").scalar("i",i).scalar("j",j).show().step(RETURN_FUNCTION, "发现共享的点或线段。");
+                    return true; // 发现共享的点或线段。
+                }
+            }
+        }
+        //< __view.begin("").scalar("n",n).show().step(RETURN_FUNCTION, "所有新边都没有与旧路径相交。");
+        return false; // 所有新边都没有与旧路径相交。
+    }

@@ -2469,6 +2469,24 @@ public final class RandomInputs {
             case "ct887-switch" -> lines("3 5 1 6 2 0 8","5 "+pick(0,3));
             case "ct888-merge" -> lines("3 5 1 6 2 0 8","5 6 "+pick(0,3));
             case "ct889-post" -> "1 2 "+pick(1,8)+" null 3 4 null 5";
+            case "ct895-remainder" -> number(3,500);
+            case "ct897-tails" -> line(1,pick(2,8),pick(2,8),9,pick(3,7),pick(2,6),1);
+            case "ct898-kmp" -> lines("a "+word("abc",3)+" "+word("ab",5)+"a "+word("bc",9));
+            case "ct899-pair" -> lines(pick(6,160),pick(1,9));
+            case "ct892-masks" -> {
+                int n=pick(3,9);
+                var p=new TreeSet<Integer>();
+                for(int i=pick(2,11);i>0;i--)p.add(pick(0,10*n-1));
+                int[][] seats=new int[p.size()][2];
+                int i=0;
+                for(int x:p)seats[i++]=new int[]{x/10+1,x%10+1};
+                yield lines(n,grid(seats));
+            }
+            case "ct893-local" -> line(values(pick(4,10),1,7));
+            case "ct894-index" -> lines("https://a.io/"+word("abcd",4)+" http://b.test/path https://x.test/"+word("ab",3),line(values(4,0,2)));
+            case "ct896-length" -> lines(pick(1600,2400),pick(1,12));
+            case "ct891-parity" -> word("abc012",pick(1,10));
+            case "ct900-block" -> lines(word("aBZ012",pick(3,14)),pick(1,15));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

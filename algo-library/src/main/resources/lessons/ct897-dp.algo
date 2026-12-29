@@ -1,0 +1,61 @@
+name=得到山形数组的最少删除次数 · 双向枚举前驱与后继
+topics=动态规划,数组与双指针
+lc=1671
+slug=minimum-number-of-removals-to-make-mountain-array
+difficulty=3
+format=输入一行正整数数组，输出使保留序列成为严格山形所需的最少删除次数。
+scene=假设某个五是上坡的末项，逐个查看前面比它小的数，哪一个能把最长的一段上坡交给它？
+pre=严格递增子序列的倒数第二项一定在末项左边且数值更小。严格递减段也可以从右向左按同一规则计算。
+idea=每个位置先作为长度一的序列。正向枚举更小前驱求上坡，反向枚举更小后继求下坡，最后逐个尝试内部峰顶。
+proof=固定端点时，枚举了合法序列所有可能的相邻保留项。将其最优长度加一后取最大便得到准确结果。固定峰顶后，两边可以独立取最优，且只有峰顶被计算两次。
+vars=up[i] 是结束于 i 的递增长度，down[i] 是始于 i 的递减长度，keep 记录已验证的最长山形长度。
+invariant=正向每轮完成时对应前缀的上坡值都已确定，反向每轮完成时对应后缀的下坡值都已确定。
+time=O(n²)，每个方向枚举一次所有有序下标对。
+space=O(n)，两张长度表分别保存两侧的最优结果。
+boundary=单独一个元素初始长度为一。峰顶左右长度都要至少二，才能形成至少三项的山形。
+mistakes=题目允许删除中间元素，不能只检查紧邻位置，必须遍历所有可能的前驱和后继。
+pitch=我把删除最少转换为保留最长。正反两遍枚举所有可接的位置算出上坡和下坡，再用同一个峰顶把两侧拼接。
+template=public int minimumMountainRemovals(int[] nums) {\n    int n = nums.length;\n    int[] up = new int[n];\n    int[] down = new int[n];\n    for (int i = 0; i < n; ++i) {\n        up[i] = 1;\n        for (int j = 0; j < i; ++j) {\n            if (nums[j] < nums[i]) {\n                up[i] = Math.max(up[i], up[j] + 1);\n            }\n        }\n        int length = up[i];\n    }\n    for (int i = n - 1; i >= 0; --i) {\n        down[i] = 1;\n        for (int j = i + 1; j < n; ++j) {\n            if (nums[j] < nums[i]) {\n                down[i] = Math.max(down[i], down[j] + 1);\n            }\n        }\n        int length = down[i];\n    }\n    int keep = 0;\n    for (int i = 1; i < n - 1; ++i) {\n        if (up[i] > 1 && down[i] > 1) {\n            int length = up[i] + down[i] - 1;\n            keep = Math.max(keep, length);\n        }\n    }\n    return n - keep;\n}
+case=2 1 1 5 6 2 3 1 => 3
+case=1 3 1 => 0
+case=1 2 2 1 => 1
+case=1 2 3 4 3 2 1 => 0
+run=int[] a=in.ints(); in.range(a.length,3,48); for(int z:a) in.range(z,1,1000000000); boolean ok=false; int low=a[0]; for(int i=1;i<a.length-1;i++){if(low<a[i]) for(int j=i+1;j<a.length;j++) if(a[j]<a[i]) ok=true; low=Math.min(low,a[i]);} in.check(ok,"必须能选出山形子序列。"); return s.minimumMountainRemovals(a);
+%%
+    public int minimumMountainRemovals(int[] nums) { // 双向枚举前驱与后继。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] up = new int[n]; // 记录以当前位置为末尾的最长上坡长度。
+        int[] down = new int[n]; // 记录以当前位置为开头的最长下坡长度。
+        for (int i = 0; i < n; ++i) { // 先从左向右求上坡。
+            up[i] = 1; // 当前位置可以单独开始。
+            for (int j = 0; j < i; ++j) { // 枚举所有更早的下标。
+                //< t.use("数组").focus(j,i).quiz("能把当前项接到这个前驱之后吗？",nums[j]<nums[i],"前驱值必须严格小于当前项。").step(COMPARE,"检查能否严格上升。");
+                if (nums[j] < nums[i]) { // 检查能否严格上升。
+                    up[i] = Math.max(up[i], up[j] + 1); // 延长前驱对应的最优上坡。
+                }
+            }
+            int length = up[i]; // 该位置的前驱已全部检查。
+            //> t.row("上坡长度",up).focus(i).var("上坡长度",length).step(UPDATE_DP,"该位置的前驱已全部检查。");
+        }
+        for (int i = n - 1; i >= 0; --i) { // 反向求从当前项开始的下坡。
+            down[i] = 1; // 可以仅保留当前项。
+            for (int j = i + 1; j < n; ++j) { // 检查每个更靠右的下标。
+                if (nums[j] < nums[i]) { // 后继必须严格更小。
+                    down[i] = Math.max(down[i], down[j] + 1); // 选用更长的下降路径。
+                }
+            }
+            int length = down[i]; // 该位置的后继全部考虑完毕。
+            //> t.row("下坡长度",down).focus(i).var("下坡长度",length).step(UPDATE_DP,"该位置的后继全部考虑完毕。");
+        }
+        int keep = 0; // 保留尽可能多的原始项。
+        for (int i = 1; i < n - 1; ++i) { // 峰顶必须位于内部。
+            if (up[i] > 1 && down[i] > 1) { // 两边都需要实际的斜坡。
+                int length = up[i] + down[i] - 1; // 峰顶只计一次。
+                keep = Math.max(keep, length); // 记录最长山形子序列。
+                //> t.use("数组").focus(i).var("上坡",up[i]).var("下坡",down[i]).var("最多保留",keep).step(UPDATE_VARIABLE,"记录最长山形子序列。");
+            }
+        }
+        //< t.var("最少删除",n-keep).step(RETURN_FUNCTION,"总长度扣除保留长度。");
+        return n - keep; // 总长度扣除保留长度。
+    }

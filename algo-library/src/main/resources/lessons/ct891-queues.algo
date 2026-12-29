@@ -1,0 +1,67 @@
+name=重新格式化字符串 · 双队列交替取出
+topics=字符串
+format=输入一行字符串。课件按各类原顺序输出，数量相同时字母在前，无解输出空串。
+boundary=长度为 1 至 40，允许重复字符，不能漏掉任何字符。只有一个字符时也算满足条件。
+template=public String reformat(String s) {\n    int n = s.length();\n    Deque<Character> alpha = new ArrayDeque<>();\n    Deque<Character> nums = new ArrayDeque<>();\n    for (char c:s.toCharArray()) {\n        if (c>='a') {\n            alpha.add(c);\n        } else {\n            nums.add(c);\n        }\n    }\n    int letters = alpha.size();\n    int digits = nums.size();\n    if (Math.abs(letters-digits)>1) {\n        return "";\n    }\n    boolean first = letters>=digits;\n    StringBuilder out = new StringBuilder();\n    for (int i=0;i<n;i++) {\n        if (first) {\n            out.append(alpha.remove());\n        } else {\n            out.append(nums.remove());\n        }\n        first = !first;\n    }\n    return out.toString();\n}
+lc=1417
+difficulty=1
+slug=reformat-the-string
+scene=让字母与数字分别排成两队，每次从不同队伍的最前面取一项。
+pre=先进先出能够保留同类字符原有的相对次序。
+idea=把字母数字分别入队，检查两队长度是否可交替排完。较长队先出，同长则字母先出，此后每次切换队伍。
+proof=交替排列每两项消耗两类各一项。队长差不超过一且较长者先出时，所有完整轮次均可完成，可能剩的一项也恰在先出队伍中。
+vars=alpha 与 nums 分别为字母和数字队列，first 表示是否该取字母，out 为已组成的前缀。
+invariant=已写出的前缀严格交替，队中剩余的字符与前缀合计包含原串的全部字符。
+time=O(n)，每个字符入队和出队各一次。
+space=O(n)，两队合计最多保存 n 个字符。
+mistakes=不能默认从字母开始。数字多一个时必须让数字先出。
+pitch=将字符分类排队，先检验长度，再由较长的一队起步轮流输出。
+case=a0b1c2 => a0b1c2
+case=leetcode => ""
+case=12a => 1a2
+case=b1a2c => b1a2c
+case=0 => 0
+run=String a=in.line(); in.check(a.matches("[a-z0-9]{1,40}"),"请输入长度为 1 至 40 的小写字母数字串。"); return s.reformat(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String reformat(String s) { // 让字母与数字交替出现。
+        //< __view.begin("").lane("s", STRING, s).show().step(START, "记录需要安排的位置总数。");
+        int n = s.length(); // 记录需要安排的位置总数。
+        Deque<Character> alpha = new ArrayDeque<>(); // 登记所有字母。
+        Deque<Character> nums = new ArrayDeque<>(); // 登记所有数字。
+        for (char c:s.toCharArray()) { // 依次分组。
+            if (c>='a') { // 按输入字符范围识别字母。
+                alpha.add(c); // 加入字母队。
+                //> __view.begin("").lane("alpha", QUEUE, alpha).scalar("c", c).show().step(ENQUEUE, "加入字母队。");
+            } else { // 其余都是数字。
+                nums.add(c); // 加入数字队。
+                //> __view.begin("").lane("nums", QUEUE, nums).scalar("c", c).show().step(ENQUEUE, "加入数字队。");
+            }
+        }
+        int letters = alpha.size(); // 记录字母数。
+        //> __view.begin("").scalar("letters", letters).lane("alpha", QUEUE, alpha).show().quiz("字母队有几项？", letters, "记录字母数。").step(READ, "记录字母数。");
+        int digits = nums.size(); // 记录数字数。
+        //> __view.begin("").scalar("digits", digits).lane("nums", QUEUE, nums).show().step(READ, "记录数字数。");
+        //< __view.begin("").scalar("letters", letters).scalar("digits", digits).show().step(COMPARE, "较少一类无法隔开全部较多项时无解。");
+        if (Math.abs(letters-digits)>1) { // 较少一类无法隔开全部较多项时无解。
+            //< __view.begin("").scalar("letters", letters).scalar("digits", digits).show().step(RETURN_FUNCTION, "两类数目之差超过一。");
+            return ""; // 两类数目之差超过一。
+        }
+        boolean first = letters>=digits; // 确定当前是否轮到字母。
+        //> __view.begin("").scalar("first", first).show().step(WRITE, "确定当前是否轮到字母。");
+        StringBuilder out = new StringBuilder(); // 按出队顺序构造输出。
+        for (int i=0;i<n;i++) { // 每轮追加一个字符。
+            //< __view.begin("").scalar("first", first).lane("alpha", QUEUE, alpha).lane("nums", QUEUE, nums).show().step(COMPARE, "选择当前队伍。");
+            if (first) { // 选择当前队伍。
+                out.append(alpha.remove()); // 取出最早未使用的字母。
+                //> __view.begin("").lane("alpha", QUEUE, alpha).lane("out", STRING, out).show().step(DEQUEUE, "取出最早未使用的字母。");
+            } else { // 轮到数字。
+                out.append(nums.remove()); // 取出最早未使用的数字。
+                //> __view.begin("").lane("nums", QUEUE, nums).lane("out", STRING, out).show().step(DEQUEUE, "取出最早未使用的数字。");
+            }
+            first = !first; // 下次轮到另一类。
+            //> __view.begin("").scalar("first", first).show().step(WRITE, "下次轮到另一类。");
+        }
+        //< __view.begin("").lane("out", STRING, out).show().step(RETURN_FUNCTION, "所有字符都已被使用。");
+        return out.toString(); // 所有字符都已被使用。
+    }

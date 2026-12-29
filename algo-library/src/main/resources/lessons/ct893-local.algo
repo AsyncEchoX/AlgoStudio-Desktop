@@ -1,0 +1,70 @@
+name=路径交叉 · 三类局部交叉
+topics=数学,数组与双指针
+format=一行输入各段依次行走的正整数距离，空格分隔。输出 true 或 false。
+lc=335
+slug=self-crossing
+difficulty=3
+boundary=演示包含 1 至 32 段距离，每项为正三十二位整数。距离和累计坐标使用宽整数，避免多段相加溢出。
+scene=观察不断左转的螺旋线，当某次行走不再向外扩张时，最近几条边可能怎样碰到一起。
+pre=任意相隔两段的线段平行，连续三段一定构成开口的折线，首次交叉至少需要四段。
+idea=依次检查新边与往前三段的垂直接触、与往前四段的共线重叠、与往前五段的内卷交叉。把投影重叠写成距离不等式。
+proof=未相交时，连续转向使更早的边界被最近一圈隔开。向外扩张时新边离旧边更远，收缩后若继续收缩则不会碰到更外圈。由外转内的过渡处可能触及前四或前五条边，稳定内卷时先碰到前三条边。三种局部条件分别检查相应投影，等号包含触边。
+vars=i 是新边编号，a 至 f 按时间从近到远保存新边及前五条边长度。
+invariant=每次进入下一轮时，已处理的折线仍然没有交叉，故只需考虑首次接触的三种形态。
+time=O(n)。每段距离至多参与常数个局部判断。
+space=O(1)。只读取最近六条边的长度。
+mistakes=端点相碰也算交叉，使用严格不等号会漏掉闭合矩形及共线重叠。
+pitch=我利用每步左转的限制，把首次交叉归为最近三、四、五条边对应的三种情况，再逐段判断。
+template=public boolean isSelfCrossing(int[] distance) {\n    int n = distance.length;\n    for (int i = 3; i < n; ++i) {\n        long a = distance[i - 0];\n        long b = distance[i - 1];\n        long c = distance[i - 2];\n        long d = distance[i - 3];\n        if (a >= c && b <= d) {\n            return true;\n        }\n        if (i >= 4) {\n            long e = distance[i - 4];\n            if (b == d && a + e >= c) {\n                return true;\n            }\n            if (i >= 5) {\n                long f = distance[i - 5];\n                if (c >= e && a + e >= c && b <= d && b + f >= d) {\n                    return true;\n                }\n            }\n        }\n    }\n    return false;\n}
+case=2 1 1 2 => true
+case=1 2 3 4 => false
+case=1 1 1 1 => true
+case=1 1 2 1 1 => true
+case=1 2 3 3 2 2 => true
+case=1 => false
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=32,"数据尺寸无效。"); for(int x:a) in.range(x,1,2147483647); return s.isSelfCrossing(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isSelfCrossing(int[] distance) { // 依次检查新边与往前三段的垂直接触、与往前四段的共线重叠、与往前五段的内卷交叉。把投影重叠写成距离不等式。
+        //< __view.begin("").lane("distance",ARRAY,distance).show().quiz("输入数组长度是多少？", distance.length, "按输入顺序逐个计数。").step(START, "观察不断左转的螺旋线，当某次行走不再向外扩张时，最近几条边可能怎样碰到一起。");
+        int n = distance.length; // 读取元素个数。
+        //> __view.begin("").lane("distance",ARRAY,distance).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        for (int i = 3; i < n; ++i) { // 从可能首次发生交叉的第四段开始。
+        //> __view.begin("").lane("distance",ARRAY,distance,"i",i).show().step(ENTER_LOOP, "从可能首次发生交叉的第四段开始。");
+            long a = distance[i - 0]; // 读取局部边长并加宽以便求和。
+            //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "读取局部边长并加宽以便求和。");
+            long b = distance[i - 1]; // 读取局部边长并加宽以便求和。
+            //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "读取局部边长并加宽以便求和。");
+            long c = distance[i - 2]; // 读取局部边长并加宽以便求和。
+            //> __view.begin("").scalar("c",c).show().step(UPDATE_VARIABLE, "读取局部边长并加宽以便求和。");
+            long d = distance[i - 3]; // 读取局部边长并加宽以便求和。
+            //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "读取局部边长并加宽以便求和。");
+            //< __view.begin("").scalar("a",a).scalar("b",b).scalar("c",c).scalar("d",d).show().step(COMPARE, "本段是否碰到往前三段的垂直边？");
+            if (a >= c && b <= d) { // 本段是否碰到往前三段的垂直边？
+                //< __view.begin("").scalar("i",i).show().step(RETURN_FUNCTION, "两个方向的投影均已相交。");
+                return true; // 两个方向的投影均已相交。
+            }
+            //< __view.begin("").scalar("i",i).show().step(COMPARE, "至少五段时可以出现共线重叠。");
+            if (i >= 4) { // 至少五段时可以出现共线重叠。
+                long e = distance[i - 4]; // 读取局部边长并加宽以便求和。
+                //> __view.begin("").scalar("e",e).show().step(UPDATE_VARIABLE, "读取局部边长并加宽以便求和。");
+                //< __view.begin("").scalar("a",a).scalar("b",b).scalar("c",c).scalar("d",d).scalar("e",e).show().step(COMPARE, "检查往前四段的共线接触。");
+                if (b == d && a + e >= c) { // 检查往前四段的共线接触。
+                    //< __view.begin("").scalar("i",i).show().step(RETURN_FUNCTION, "两条共线线段相接或重叠。");
+                    return true; // 两条共线线段相接或重叠。
+                }
+                //< __view.begin("").scalar("i",i).show().step(COMPARE, "至少六段时检查由外转内的情形。");
+                if (i >= 5) { // 至少六段时检查由外转内的情形。
+                    long f = distance[i - 5]; // 读取局部边长并加宽以便求和。
+                    //> __view.begin("").scalar("f",f).show().step(UPDATE_VARIABLE, "读取局部边长并加宽以便求和。");
+                    //< __view.begin("").scalar("a",a).scalar("b",b).scalar("c",c).scalar("d",d).scalar("e",e).scalar("f",f).show().step(COMPARE, "新线段与往前五段的投影是否同时重合？");
+                    if (c >= e && a + e >= c && b <= d && b + f >= d) { // 新线段与往前五段的投影是否同时重合？
+                        //< __view.begin("").scalar("i",i).show().step(RETURN_FUNCTION, "新边内卷并接触到外侧边。");
+                        return true; // 新边内卷并接触到外侧边。
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("n",n).show().step(RETURN_FUNCTION, "所有新边都没有与旧路径相交。");
+        return false; // 所有新边都没有与旧路径相交。
+    }

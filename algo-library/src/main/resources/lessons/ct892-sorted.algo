@@ -1,0 +1,83 @@
+name=安排电影院座位 · 排序后按排扫描
+topics=哈希表,贪心
+format=第一行输入排数，第二行输入预订矩阵。每个座位写排号与座号，多项用分号隔开，无预订写 []。输出最多家庭组数。
+lc=1386
+slug=cinema-seat-allocation
+difficulty=2
+boundary=排数为 1 至 1000000000，座位编号为 1 至 10。演示最多 32 条预订，座位不重复。每排可以选二至五、四至七或六至九这三个座位区间。
+scene=先假定每排都能坐两组，再把预订按排号排好，逐排扣除丢失的容量。
+pre=没有预订的排无需单独分析，同一排的所有预订共同决定最多能坐几组。
+idea=按排号排序后逐组扫描，遇到座位就划掉覆盖它的候选区域。两侧都空闲时不扣减，只有一组可放时扣一，否则扣二。
+proof=预订恰好会淘汰包含它的所有候选，同一排的记录处理完后标志精确表示剩余选择。两侧全空时可容两组，其他情况至多一组，故从初始容量扣去的损失准确。
+vars=i 指向下一条记录，row 是当前排号，left、mid、right 是未被破坏的区域，ans 是剩余容量。
+invariant=进入新排时，已处理的排按真实容量计数，其余排仍按每排两组计数。
+time=O(R log R)。排序 R 条预订后只需线性扫描一遍。
+space=O(R) 上界。排序可能需要辅助空间，分组扫描只用常数状态。
+mistakes=同一排多处预订可能破坏同一组座位，要合并影响后再统一扣减。
+pitch=我从总容量开始，排序后把同一排的预订一起处理，根据还可用的四人区间扣除损失。
+template=public int maxNumberOfFamilies(int n, int[][] seats) {\n    int m = seats.length;\n    Arrays.sort(seats, Comparator.comparingInt(p -> p[0]));\n    int ans = 2 * n;\n    int i = 0;\n    while (i < m) {\n        int row = seats[i][0];\n        boolean left = true;\n        boolean mid = true;\n        boolean right = true;\n        while (i < m && seats[i][0] == row) {\n            int x = seats[i][1];\n            if (x >= 2 && x <= 5) {\n                left = false;\n            }\n            if (x >= 4 && x <= 7) {\n                mid = false;\n            }\n            if (x >= 6 && x <= 9) {\n                right = false;\n            }\n            i += 1;\n        }\n        if (left == false || right == false) {\n            ans -= 1;\n            if (left == false && mid == false && right == false) {\n                ans -= 1;\n            }\n        }\n    }\n    return ans;\n}
+case=3|1 2;1 3;1 8;2 6;3 1;3 10 => 4
+case=2|2 1;1 8;2 6 => 2
+case=1|[] => 2
+case=1|1 5;1 6 => 0
+case=1000000000|[] => 2000000000
+case=5|5 1;2 5;1 6;2 6;1 8;5 10 => 7
+run=int n=in.range(in.num(),1,1000000000); int[][] a=in.grid(); in.check(a.length>=0 && a.length<=32 && (a.length==0 || a[0].length==2),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,1,1000000000);  Set<String> seen=new HashSet<>(); for(int[] p:a)in.check(p[0]<=n && p[1]<=10 && seen.add(p[0]+" "+p[1]),"座位无效或重复。");   return s.maxNumberOfFamilies(n,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxNumberOfFamilies(int n, int[][] seats) { // 按排号排序后逐组扫描，遇到座位就划掉覆盖它的候选区域。两侧都空闲时不扣减，只有一组可放时扣一，否则扣二。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "先假定每排都能坐两组，再把预订按排号排好，逐排扣除丢失的容量。");
+        int m = seats.length; // 读取预订总数。
+        //> __view.begin("").scalar("m",m).scalar("n",n).show().quiz("m 的初值是多少？", m, "读取预订总数。").step(UPDATE_VARIABLE, "读取预订总数。");
+        Arrays.sort(seats, Comparator.comparingInt(p -> p[0])); // 将相同排号的预订放在一起。
+        //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "将相同排号的预订放在一起。");
+        int ans = 2 * n; // 先假设所有排都可用。
+        //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "先假设所有排都可用。");
+        int i = 0; // 从首条预订开始。
+        //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "从首条预订开始。");
+        while (i < m) { // 扫描下一排预订。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "扫描下一排预订。");
+            int row = seats[i][0]; // 确定本组排号。
+            //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "确定本组排号。");
+            boolean left = true; // 左侧候选初始可用。
+            //> __view.begin("").scalar("left",left).show().step(UPDATE_VARIABLE, "左侧候选初始可用。");
+            boolean mid = true; // 中间候选初始可用。
+            //> __view.begin("").scalar("mid",mid).show().step(UPDATE_VARIABLE, "中间候选初始可用。");
+            boolean right = true; // 右侧候选初始可用。
+            //> __view.begin("").scalar("right",right).show().step(UPDATE_VARIABLE, "右侧候选初始可用。");
+            while (i < m && seats[i][0] == row) { // 依次处理同一排预订。
+            //> __view.begin("").scalar("i",i).scalar("row",row).show().step(ENTER_LOOP, "依次处理同一排预订。");
+                int x = seats[i][1]; // 读取预订座号。
+                //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "读取预订座号。");
+                //< __view.begin("").scalar("x",x).show().step(COMPARE, "检查是否占用这个四座区间。");
+                if (x >= 2 && x <= 5) { // 检查是否占用这个四座区间。
+                    left = false; // 排除受影响的区间。
+                    //> __view.begin("").scalar("left",left).show().step(UPDATE_VARIABLE, "排除受影响的区间。");
+                }
+                //< __view.begin("").scalar("x",x).show().step(COMPARE, "检查是否占用这个四座区间。");
+                if (x >= 4 && x <= 7) { // 检查是否占用这个四座区间。
+                    mid = false; // 排除受影响的区间。
+                    //> __view.begin("").scalar("mid",mid).show().step(UPDATE_VARIABLE, "排除受影响的区间。");
+                }
+                //< __view.begin("").scalar("x",x).show().step(COMPARE, "检查是否占用这个四座区间。");
+                if (x >= 6 && x <= 9) { // 检查是否占用这个四座区间。
+                    right = false; // 排除受影响的区间。
+                    //> __view.begin("").scalar("right",right).show().step(UPDATE_VARIABLE, "排除受影响的区间。");
+                }
+                i += 1; // 前进到下一预订。
+                //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "前进到下一预订。");
+            }
+            //< __view.begin("").scalar("left",left).scalar("right",right).show().step(COMPARE, "若两侧有一侧不可用就无法放两组。");
+            if (left == false || right == false) { // 若两侧有一侧不可用就无法放两组。
+                ans -= 1; // 至少损失一组容量。
+                //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "至少损失一组容量。");
+                //< __view.begin("").scalar("left",left).scalar("mid",mid).scalar("right",right).show().step(COMPARE, "三个区域是否都被占用？");
+                if (left == false && mid == false && right == false) { // 三个区域是否都被占用？
+                    ans -= 1; // 再扣去另一组容量。
+                    //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "再扣去另一组容量。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("ans",ans).show().step(RETURN_FUNCTION, "各排剩余容量之和就是答案。");
+        return ans; // 各排剩余容量之和就是答案。
+    }

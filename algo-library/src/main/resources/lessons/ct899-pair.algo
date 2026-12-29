@@ -1,0 +1,55 @@
+name=n 的第 k 个因子 · 平方根内成对扫描
+topics=数学,技巧
+lc=1492
+slug=the-kth-factor-of-n
+difficulty=2
+format=第一行输入整数 n，第二行输入因子名次 k，输出第 k 个正因子，数量不足时输出负一。
+scene=列出三十六的因子对，观察其中一、二、三、四、六的配对数是按什么次序出现的。
+pre=若 d 可以整除 n，商也是一个因子。d 递增时对应的商递减，两者在平方根附近交叉。
+idea=先从一到平方根按升序处理所有小因子，逐个扣减名次。若还未命中，就反向检查小因子并取对应的商，忽略平方根与自己配对的重复项。
+proof=每个因子都能与商组成一对，其中至少一个不超过平方根。第一遍恰好覆盖小因子，第二遍对相同范围倒序取商恰好覆盖严格较大的因子，两段相接形成全部有序因子。
+vars=d 是当前尝试的小因子，k 表示还需经过多少个有效因子才命中，other 是较大配对因子。
+invariant=每次扣减 k 时都恰好遇到下一个升序因子，完整平方根在两轮中只会计入一次。
+time=O(√n)，正向和反向各检查至多整数平方根个候选。
+space=O(1)，通过反向重新检查省去保存因子列表的空间。
+boundary=一的唯一因子是自身。完全平方数在第二遍中必须排除相等因子，素数只形成一对。
+mistakes=升序扫描小因子时若立即输出它们的商，商将按降序出现，破坏整体名次。
+pitch=我把因子配成乘积为 n 的两项。先正序取小的，再倒着扫描小因子并取它们的商，这样整个顺序递增且只需要常数空间。
+template=public int kthFactor(int n, int k) {\n    int d = 1;\n    while (d * d <= n) {\n        if (n % d == 0) {\n            --k;\n            if (k == 0) {\n                return d;\n            }\n        }\n        ++d;\n    }\n    --d;\n    while (d >= 1) {\n        if (n % d == 0 && d * d != n) {\n            int other = n / d;\n            --k;\n            if (k == 0) {\n                return other;\n            }\n        }\n        --d;\n    }\n    return -1;\n}
+case=12|3 => 3
+case=7|2 => 7
+case=4|3 => 4
+case=1|1 => 1
+case=8|5 => -1
+run=int a=in.range(in.num(),1,1000); int b=in.range(in.num(),1,1000); return s.kthFactor(a, b);
+%%
+    public int kthFactor(int n, int k) { // 平方根内成对扫描。
+        int d = 1; // 从最小正整数开始。
+        //> t.row("原数与名次",new int[]{n,k}).step(START,"从最小正整数开始。");
+        while (d * d <= n) { // 扫描不超过平方根的整数。
+            //< t.var("d",d).var("剩余名次",k).quiz("当前整数能整除原数吗？",n%d==0,"余数为零表示找到了正因子。").step(COMPARE,"判定当前候选是否为因子。");
+            if (n % d == 0) { // 判定当前候选是否为因子。
+                --k; // 按顺序计入小因子。
+                if (k == 0) { // 在前半部分命中。
+                    //< t.var("答案",d).step(RETURN_FUNCTION,"当前小因子就是答案。");
+                    return d; // 当前小因子就是答案。
+                }
+            }
+            ++d; // 尝试下一个小整数。
+        }
+        --d; // 回到平方根以内的最后一项。
+        while (d >= 1) { // 反向查找对应的大因子。
+            if (n % d == 0 && d * d != n) { // 只取与小因子不同的配对项。
+                int other = n / d; // 商按升序出现。
+                --k; // 计入一个新因子。
+                //> t.var("小因子",d).var("大因子",other).var("剩余名次",k).step(UPDATE_VARIABLE,"计入一个新因子。");
+                if (k == 0) { // 在大因子部分命中。
+                    //< t.var("答案",other).step(RETURN_FUNCTION,"返回配对得到的商。");
+                    return other; // 返回配对得到的商。
+                }
+            }
+            --d; // 向较小的分母推进。
+        }
+        //< t.step(RETURN_FUNCTION,"全部因子都已检查，数量不足。");
+        return -1; // 全部因子都已检查，数量不足。
+    }

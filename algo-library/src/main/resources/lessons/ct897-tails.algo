@@ -1,0 +1,67 @@
+name=得到山形数组的最少删除次数 · 双向二分维护最小末项
+topics=动态规划,基础算法
+lc=1671
+slug=minimum-number-of-removals-to-make-mountain-array
+difficulty=3
+format=输入一行正整数数组，输出使保留序列成为严格山形所需的最少删除次数。
+scene=以六为峰顶，分别从左向右和从右向左寻找能接到六的最长严格递增序列。
+pre=同样长度的递增序列中，末项越小越容易接上更大的数。按长度保存最小末项会得到严格递增的表。
+idea=正反各扫一遍，用二分找第一个不小于当前值的末项并替换。插入下标加一就是以当前位置结束的严格递增长度。合并左右结果并扣除重复峰顶。
+proof=替换位置之前的末项都更小，当前值可以延长其中最长的一条。替换位置及之后没有更小的末项，所以无法再延长。逆序递增对应正序下降，两侧互不干扰，只需共用同一峰顶。
+vars=tails 是各长度最小末项，size 是有效表长，lo 为替换位置，up 和 down 存两个方向的逐点长度。
+invariant=每次插入后，长度表仍然有序且保留每个可达长度的最小末项。记录的长度必须以当前下标为端点。
+time=O(n log n)，两次扫描各做 n 次二分，最后一次扫描比较峰顶。
+space=O(n)，保存方向长度表与二分用的末项数组。
+boundary=相等值只替换原长度，不能延长。某侧长度为一的点没有真实斜坡，不允许作为峰顶。
+mistakes=不能把整张末项表的长度当成当前点能达到的长度，应使用二分找到的位置加一。
+pitch=我先在两个方向分别求以每个位置为终点的最长严格递增长度，用二分维护各长度最小尾值。再枚举峰顶，留下两边合起来最长的一条山形。
+template=public int minimumMountainRemovals(int[] nums) {\n    int n = nums.length;\n    int[] up = new int[n];\n    int[] down = new int[n];\n    for (int side = 0; side < 2; ++side) {\n        int[] tails = new int[n];\n        int size = 0;\n        for (int p = 0; p < n; ++p) {\n            int i = side == 0 ? p : n - 1 - p;\n            int lo = 0;\n            int hi = size;\n            while (lo < hi) {\n                int mid = (lo + hi) / 2;\n                if (tails[mid] < nums[i]) {\n                    lo = mid + 1;\n                } else {\n                    hi = mid;\n                }\n            }\n            tails[lo] = nums[i];\n            size = Math.max(size, lo + 1);\n            if (side == 0) {\n                up[i] = lo + 1;\n            } else {\n                down[i] = lo + 1;\n            }\n        }\n    }\n    int keep = 0;\n    for (int i = 1; i < n - 1; ++i) {\n        if (up[i] > 1 && down[i] > 1) {\n            int length = up[i] + down[i] - 1;\n            keep = Math.max(keep, length);\n        }\n    }\n    return n - keep;\n}
+case=2 1 1 5 6 2 3 1 => 3
+case=1 3 1 => 0
+case=1 2 2 1 => 1
+case=1 2 3 4 3 2 1 => 0
+run=int[] a=in.ints(); in.range(a.length,3,48); for(int z:a) in.range(z,1,1000000000); boolean ok=false; int low=a[0]; for(int i=1;i<a.length-1;i++){if(low<a[i]) for(int j=i+1;j<a.length;j++) if(a[j]<a[i]) ok=true; low=Math.min(low,a[i]);} in.check(ok,"必须能选出山形子序列。"); return s.minimumMountainRemovals(a);
+%%
+    public int minimumMountainRemovals(int[] nums) { // 双向二分维护最小末项。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] up = new int[n]; // 记录以当前位置为末尾的最长上坡长度。
+        int[] down = new int[n]; // 记录以当前位置为开头的最长下坡长度。
+        for (int side = 0; side < 2; ++side) { // 正向计算上坡，反向计算下坡。
+            int[] tails = new int[n]; // 各长度只存最小末项。
+            int size = 0; // 初始没有有效长度。
+            for (int p = 0; p < n; ++p) { // 扫描本方向的每一项。
+                int i = side == 0 ? p : n - 1 - p; // 还原原数组下标。
+                int lo = 0; // 候选替换位置的左界。
+                int hi = size; // 允许追加到有效表末尾。
+                while (lo < hi) { // 寻找首个不小于当前值的位置。
+                    int mid = (lo + hi) / 2; // 检查中间末项。
+                    if (tails[mid] < nums[i]) { // 当前值能接在这类序列后面。
+                        lo = mid + 1; // 尝试更长序列。
+                    } else { // 相等时也不能延长。
+                        hi = mid; // 寻找更早的替换位置。
+                    }
+                }
+                tails[lo] = nums[i]; // 写入该长度的新最小末项。
+                //> t.use("数组").focus(i).row("最小末项",tails).focus(lo).var("方向",side).quiz("以当前数结尾的长度是多少？",lo+1,"末项表从零编号，下标加一才是序列长度。").step(WRITE,"写入该长度的新最小末项。");
+                size = Math.max(size, lo + 1); // 更新有效表长。
+                if (side == 0) { // 正向结果。
+                    up[i] = lo + 1; // 登记上坡长度。
+                    //> t.row("上坡长度",up).focus(i).step(UPDATE_DP,"登记上坡长度。");
+                } else { // 逆向结果。
+                    down[i] = lo + 1; // 登记下坡长度。
+                    //> t.row("下坡长度",down).focus(i).step(UPDATE_DP,"登记下坡长度。");
+                }
+            }
+        }
+        int keep = 0; // 保留尽可能多的原始项。
+        for (int i = 1; i < n - 1; ++i) { // 峰顶必须位于内部。
+            if (up[i] > 1 && down[i] > 1) { // 两边都需要实际的斜坡。
+                int length = up[i] + down[i] - 1; // 峰顶只计一次。
+                keep = Math.max(keep, length); // 记录最长山形子序列。
+                //> t.use("数组").focus(i).var("上坡",up[i]).var("下坡",down[i]).var("最多保留",keep).step(UPDATE_VARIABLE,"记录最长山形子序列。");
+            }
+        }
+        //< t.var("最少删除",n-keep).step(RETURN_FUNCTION,"总长度扣除保留长度。");
+        return n - keep; // 总长度扣除保留长度。
+    }

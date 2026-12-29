@@ -1,0 +1,80 @@
+name=TinyURL 的加密与解密 · 散列编号与线性探测
+topics=哈希表,字符串
+format=第一行是空格分隔的完整网址，第二行是要解码的短链接对应的输入编号序列，无请求写 []。输出按请求顺序还原的网址列表。
+lc=535
+slug=encode-and-decode-tinyurl
+difficulty=2
+boundary=演示 1 至 24 个以 http 或 https 开头的原网址，每个长度至多 80，允许重复。解码请求 0 至 32 次，编号从零开始，可重复。仅在本地操作字符串，不访问任何网络。短码用于索引，不提供保密性。
+scene=给不同网址尝试分配同一个编号，观察碰撞时怎样保留旧链接的含义。
+pre=短码映射必须保证已经分配的编号不能被另一个网址覆盖。
+idea=逐字符计算一个表内起始位置。若已有不同网址就向后探测，遇到空槽或相同网址时停止并产生短码。解码直接读取短码中的槽号。
+proof=探测每次前进一步并循环回绕，表容量大于输入项数，必能找到空位或相同网址。只在这两种情况下写入，所有旧短码因而保持不变，按槽号解码总能返回对应原文。
+vars=table 是固定大小的槽表，slot 是当前位置，codes 保存每次编码结果，requests 记录解码顺序。
+invariant=每个非空槽始终只对应一个原文，不同原文不会覆盖彼此。
+time=O(S + N²L + QL) 保守上界。N 个网址的总长为 S，比较一次最多 L 个字符，碰撞时最多探测 N 个已用槽，另有 Q 次解码。
+space=O(S + QL + 53)。固定槽表和原文记录需按输入保存，结果按请求数量增长。
+mistakes=散列值可能相同，不能直接以新值覆盖已经使用的短码。必须探测另一个空槽。
+pitch=我先用网址内容选一个候选编号，遇到不同原文占用时顺序寻找下一个槽，解码只依赖最终编号。
+template=public List<String> restore(String[] urls, int[] requests) {\n    int n = urls.length;\n    String[] table = new String[53];\n    String[] codes = new String[n];\n    for (int i = 0; i < n; ++i) {\n        codes[i] = encode(urls[i], table);\n    }\n    List<String> out = new ArrayList<>();\n    for (int i : requests) {\n        String restored = decode(codes[i], table);\n        out.add(restored);\n    }\n    return out;\n}\npublic String encode(String url, String[] table) {\n    int slot = 0;\n    int width = url.length();\n    for (int j = 0; j < width; ++j) {\n        slot = (slot * 31 + url.charAt(j)) % 53;\n    }\n    while (table[slot] != null && !table[slot].equals(url)) {\n        slot = (slot + 1) % 53;\n    }\n    table[slot] = url;\n    String prefix = "http:" + "/" + "/t/";\n    return prefix + slot;\n}\npublic String decode(String code, String[] table) {\n    int start = code.lastIndexOf('/') + 1;\n    int slot = Integer.parseInt(code.substring(start));\n    return table[slot];\n}
+case=https://a.io/x http://b.io https://a.io/x|2 0 2 => [https://a.io/x, https://a.io/x, https://a.io/x]
+case=http://x|0 => [http://x]
+case=http://x/A http://x/B|1 0 => [http://x/B, http://x/A]
+case=http://x/a http://x/b|[] => []
+case=http://a/z http://b/y http://a/z|1 2 0 => [http://b/y, http://a/z, http://a/z]
+run=String[] u=in.words();int[] r=in.ints(); in.check(u.length >= 1 && u.length <= 24 && r.length <= 32,"网址或请求数量无效。"); for(String x:u)in.check(x.length()<=80 && x.matches("https?:[/][/][A-Za-z0-9]+([.-][A-Za-z0-9]+)*(/[A-Za-z0-9_./?=&-]*)?"),"网址格式无效。"); for(int x:r)in.range(x,0,u.length-1); return s.restore(u,r);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> restore(String[] urls, int[] requests) { // 逐字符计算一个表内起始位置。若已有不同网址就向后探测，遇到空槽或相同网址时停止并产生短码。解码直接读取短码中的槽号。
+        //< __view.begin("").lane("urls",ARRAY,urls).show().quiz("输入数组长度是多少？", urls.length, "按输入顺序逐个计数。").step(START, "给不同网址尝试分配同一个编号，观察碰撞时怎样保留旧链接的含义。");
+        int n = urls.length; // 读取元素个数。
+        //> __view.begin("").lane("urls",ARRAY,urls).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        String[] table = new String[53]; // 使用大于最大网址数量的空槽表。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "使用大于最大网址数量的空槽表。");
+        String[] codes = new String[n]; // 每次编码都保存实际生成的短链接。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "每次编码都保存实际生成的短链接。");
+        for (int i = 0; i < n; ++i) { // 先完成全部编码。
+        //> __view.begin("").lane("urls",ARRAY,urls,"i",i).show().step(ENTER_LOOP, "先完成全部编码。");
+            codes[i] = encode(urls[i], table); // 保存该次调用生成的短链接。
+            //> __view.begin("").lane("codes",ARRAY,codes,"i",i).show().step(UPDATE_VARIABLE, "保存该次调用生成的短链接。");
+        }
+        List<String> out = new ArrayList<>(); // 准备按请求记录解码结果。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备按请求记录解码结果。");
+        for (int i : requests) { // 读取要解码的短链接编号。
+        //> __view.begin("").lane("codes",ARRAY,codes,"i",i).show().step(ENTER_LOOP, "读取要解码的短链接编号。");
+            String restored = decode(codes[i], table); // 只凭短链接及会话表恢复原文。
+            //> __view.begin("").scalar("restored",restored).show().step(UPDATE_VARIABLE, "只凭短链接及会话表恢复原文。");
+            out.add(restored); // 将解码结果按请求顺序追加。
+            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "将解码结果按请求顺序追加。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回此次会话全部还原结果。");
+        return out; // 返回此次会话全部还原结果。
+    }
+    public String encode(String url, String[] table) { // 将原网址映射为本会话的短链接。
+        int slot = 0; // 计算原文对应的初始槽号。
+        //> __view.begin("").scalar("slot",slot).show().step(UPDATE_VARIABLE, "计算原文对应的初始槽号。");
+        int width = url.length(); // 读取网址总长度。
+        //> __view.begin("").scalar("width",width).show().step(UPDATE_VARIABLE, "读取网址总长度。");
+        for (int j = 0; j < width; ++j) { // 将每个字符计入散列值。
+            slot = (slot * 31 + url.charAt(j)) % 53; // 乘以固定基数并取模限制范围。
+            //> __view.begin("").scalar("slot",slot).scalar("j",j).show().step(UPDATE_VARIABLE, "乘以固定基数并取模限制范围。");
+        }
+        while (table[slot] != null && !table[slot].equals(url)) { // 若该槽属于其他网址就继续查找。
+        //> __view.begin("").scalar("slot",slot).show().step(ENTER_LOOP, "若该槽属于其他网址就继续查找。");
+            slot = (slot + 1) % 53; // 向后探测并在末尾回绕。
+            //> __view.begin("").scalar("slot",slot).show().step(UPDATE_VARIABLE, "向后探测并在末尾回绕。");
+        }
+        table[slot] = url; // 存入空槽或复用相同网址。
+        //> __view.begin("").scalar("slot",slot).scalar("url",url).show().step(WRITE, "存入空槽或复用相同网址。");
+        String prefix = "http:" + "/" + "/t/"; // 构造离线演示所用的固定前缀。
+        //> __view.begin("").scalar("prefix",prefix).show().step(UPDATE_VARIABLE, "构造离线演示所用的固定前缀。");
+        //< __view.begin("").scalar("slot",slot).show().step(RETURN_FUNCTION, "把最终编号转为短码。");
+        return prefix + slot; // 把最终编号转为短码。
+    }
+    public String decode(String code, String[] table) { // 解码本会话此前生成的短链接。
+        int start = code.lastIndexOf('/') + 1; // 越过短链接的最后一道斜线。
+        //> __view.begin("").scalar("start",start).scalar("code",code).show().step(UPDATE_VARIABLE, "越过短链接的最后一道斜线。");
+        int slot = Integer.parseInt(code.substring(start)); // 从末尾十进制文本还原编号。
+        //> __view.begin("").scalar("slot",slot).show().step(UPDATE_VARIABLE, "从末尾十进制文本还原编号。");
+        //< __view.begin("").scalar("slot",slot).show().step(RETURN_FUNCTION, "按编号取回原网址。");
+        return table[slot]; // 按编号取回原网址。
+    }

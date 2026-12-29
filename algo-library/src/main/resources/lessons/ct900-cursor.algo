@@ -1,0 +1,67 @@
+name=用 Read4 读取 N 个字符 · 按需补充字符缓冲区
+topics=数组与双指针
+format=首行文件内容，空文件留空行。第二行请求数量 n。输出实际数量、井号与已写入的字符串。
+boundary=课堂文件含 0 至 60 个英文字母或数字，请求数量为 0 至 64。到文件末尾后 read4 返回零。
+template=public int read(char[] buf,int n) {\n    char[] tmp = new char[4];\n    int written = 0;\n    int pos = 0;\n    int limit = 0;\n    while (written<n) {\n        if (pos==limit) {\n            limit = read4(tmp);\n            pos = 0;\n            if (limit==0) {\n                break;\n            }\n        }\n        buf[written] = tmp[pos];\n        pos++;\n        written++;\n    }\n    return written;\n}\nString source = "";\nint offset = 0;\nprivate int read4(char[] tmp) {\n    int k = 0;\n    while (k<4 && offset<source.length()) {\n        tmp[k] = source.charAt(offset);\n        k++;\n        offset++;\n    }\n    return k;\n}
+lc=157
+difficulty=1
+slug=read-n-characters-given-read4
+scene=把 read 看成每次索要一个字符。临时区还有剩余时先消费它，直到空了才请求下一批。
+pre=使用一对下标标记缓冲区内未消费的半开区间。
+idea=每轮准备写一个字符。当临时区耗尽时调用 read4 并重置游标，零项表示结束。否则写出游标处的字符并推进两端位置。
+proof=补充只发生在临时区完全用完时，因此不会跳过仍需的字符。每轮只复制有效区间最前一项，直到满足请求或空读，写出的恰是所需前缀。
+vars=pos 为块内的下一读位，limit 是本块有效开界，written 是目标的下一写位。
+invariant=每次准备复制时，临时区从 pos 到 limit 的字符正是已写前缀之后尚未消费的内容。
+time=O(min(n,m)+1)，m 为文件长度，只有临时区耗尽才会调用接口。
+space=O(1)，保存一个固定的四字符缓冲区与三个计数器。
+mistakes=补充后要把 pos 归零，且必须依据新返回的长度限制访问，不能复用上次残留字符。
+pitch=用两个下标表示未读区间，逐字消费，区间空了才让接口补货。
+case=abcdefg|6 => 6#abcdef
+case=Ab3|8 => 3#Ab3
+case=abcd|4 => 4#abcd
+case=abc|0 => 0#
+case=""|5 => 0#
+run=s.source=in.line(); in.check(s.source.matches("[a-zA-Z0-9]{0,60}"),"文件至多 60 个英文字母或数字。"); int n=in.range(in.num(),0,64); char[] buf=new char[n]; int k=s.read(buf,n); in.check(k>=0 && k<=n,"读入数量无效。"); return k+"#"+new String(buf,0,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int read(char[] buf,int n) { // 只借助四字符接口填充目标缓冲区。
+        //< __view.begin("").scalar("n", n).show().step(START, "临时区必须能接住完整的一块。");
+        char[] tmp = new char[4]; // 临时区必须能接住完整的一块。
+        int written = 0; // 开始时未写入任何字符。
+        //> __view.begin("").scalar("n", n).scalar("written", written).show().step(WRITE, "开始时未写入任何字符。");
+        int pos = 0; // 初始从临时区开头读取。
+        int limit = 0; // 初始没有任何有效项。
+        //< __view.begin("").scalar("written", written).scalar("n", n).show().step(COMPARE, "直到请求的字符数得到满足。");
+        while (written<n) { // 直到请求的字符数得到满足。
+            //< __view.begin("").scalar("pos", pos).scalar("limit", limit).show().step(COMPARE, "仅在当前块耗尽时申请补充。");
+            if (pos==limit) { // 仅在当前块耗尽时申请补充。
+                limit = read4(tmp); // 用本次实际读取量更新开界。
+                //> __view.begin("").scalar("limit", limit).lane("tmp", ARRAY, tmp).show().quiz("新块有几个有效字符？", limit, "用本次实际读取量更新开界。").step(READ, "用本次实际读取量更新开界。");
+                pos = 0; // 从新块第一个字符开始。
+                //> __view.begin("").scalar("pos", pos).scalar("limit", limit).show().step(MOVE_POINTER, "从新块第一个字符开始。");
+                //< __view.begin("").scalar("limit", limit).show().step(COMPARE, "没有新数据则文件已用尽。");
+                if (limit==0) { // 没有新数据则文件已用尽。
+                    break; // 不再访问临时区。
+                }
+            }
+            buf[written] = tmp[pos]; // 复制一个已确认有效的字符。
+            //> __view.begin("").scalar("written", written).scalar("pos", pos).lane("buf", RESULT, buf, "written", written).lane("tmp", ARRAY, tmp, "pos", pos).show().step(WRITE, "复制一个已确认有效的字符。");
+            pos++; // 当前块少一个未读字符。
+            //> __view.begin("").scalar("pos", pos).scalar("limit", limit).show().step(MOVE_POINTER, "当前块少一个未读字符。");
+            written++; // 推进目标写入位置。
+            //> __view.begin("").scalar("written", written).scalar("n", n).show().step(MOVE_POINTER, "推进目标写入位置。");
+        }
+        //< __view.begin("").scalar("written", written).scalar("n", n).lane("buf", RESULT, buf).show().step(RETURN_FUNCTION, "返回实际写入的数量。");
+        return written; // 返回实际写入的数量。
+    }
+    String source = ""; // 模拟接口持有的文件，只允许接口内部直接访问。
+    int offset = 0; // 模拟系统保存文件读取位置。
+    private int read4(char[] tmp) { // 模拟题目已提供的四字符读取接口。
+        int k = 0; // 记录本次成功读取数。
+        while (k<4 && offset<source.length()) { // 每次至多读取四项且不能越过文件末端。
+            tmp[k] = source.charAt(offset); // 接口向临时缓冲区写入一项。
+            k++; // 增加本次返回量。
+            offset++; // 文件位置前移一格。
+        }
+        return k; // 只承诺临时区的前 k 项有效。
+    }

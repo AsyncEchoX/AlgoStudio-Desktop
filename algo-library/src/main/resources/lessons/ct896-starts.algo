@@ -1,0 +1,57 @@
+name=一月有多少天 · 相邻月首日序差
+topics=数学
+format=分两行输入年份和月份，输出当月天数。
+lc=1118
+slug=number-of-days-in-a-month
+difficulty=1
+boundary=年份为 1583 至 9999，月份为 1 至 12，使用公历规则。十二月之后进入下一年一月，月份编号始终从一开始。
+scene=把日期映射到从三月开始的连续日序，计算下月第一天与本月第一天的距离。
+pre=把一月和二月移到前一年的末尾，闰日就落在一个完整计年周期的最后。
+idea=对当前月和下一月的月首分别计算累计日序。用三月起算的月份编号和每五个月一百五十三天的规律计算月内偏移，最后取两次日序之差。
+proof=从三月起，整年贡献为平年天数乘年数再加完整闰日数。月份偏移公式依次产生零、三十一、六十一等累计天数，闰日只在跨过二月底时计入。两个连续月首的差恰是当月天数。
+vars=y 是三月起算的计年编号，m 是对应月偏移，starts 保存本月和下月第一天的累计日序。
+invariant=每次计算出的月首日序共用同一基准，日期跨度等于两个日序相减。
+time=O(1)。只计算两个日期，计算每个日期都是固定次数整数运算。
+space=O(1)。只存两个日期序号和临时变量。
+mistakes=计算下个月为一月时先调整年份，再把一二月归入上一个三月周期。
+pitch=我把两个月首各自换算成整数天序，用相邻月首相减求月长，跨年与闰日都由日序公式处理。
+template=public int numberOfDays(int year, int month) {\n    int idx = month - 1;\n    int[] starts = new int[2];\n    for (int i = 0; i < 2; ++i) {\n        int y = year + (idx + i) / 12;\n        int m = (idx + i) % 12 + 1;\n        if (m < 3) {\n            y -= 1;\n            m += 12;\n        }\n        m -= 3;\n        int years = y * 365 + y / 4 - y / 100 + y / 400;\n        int offset = (153 * m + 2) / 5;\n        starts[i] = years + offset;\n    }\n    return starts[1] - starts[0];\n}
+case=2000|2 => 29
+case=1900|2 => 28
+case=2024|2 => 29
+case=2019|4 => 30
+case=9999|12 => 31
+run=int year=in.range(in.num(),1583,9999); int month=in.range(in.num(),1,12); return s.numberOfDays(year,month);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numberOfDays(int year, int month) { // 对当前月和下一月的月首分别计算累计日序。用三月起算的月份编号和每五个月一百五十三天的规律计算月内偏移，最后取两次日序之差。
+        //< __view.begin("").scalar("month",month).show().quiz("输入的 month 是多少？", month, "读取对应的一行输入。").step(START, "把日期映射到从三月开始的连续日序，计算下月第一天与本月第一天的距离。");
+        int idx = month - 1; // 将月份改为从零起的下标。
+        //> __view.begin("").scalar("month",month).scalar("idx",idx).scalar("year",year).show().quiz("idx 的初值是多少？", idx, "将月份改为从零起的下标。").step(UPDATE_VARIABLE, "将月份改为从零起的下标。");
+        int[] starts = new int[2]; // 记录相邻两个月的首日日序。
+        //> __view.begin("").lane("starts",ARRAY,starts).show().step(UPDATE_VARIABLE, "记录相邻两个月的首日日序。");
+        for (int i = 0; i < 2; ++i) { // 先算本月，再算下月。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "先算本月，再算下月。");
+            int y = year + (idx + i) / 12; // 下月跨年时让年份加一。
+            //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "下月跨年时让年份加一。");
+            int m = (idx + i) % 12 + 1; // 还原一至十二月编号。
+            //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "还原一至十二月编号。");
+            //< __view.begin("").scalar("m",m).show().step(COMPARE, "一月二月归在前一个三月周期。");
+            if (m < 3) { // 一月二月归在前一个三月周期。
+                y -= 1; // 退回上一个计年编号。
+                //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "退回上一个计年编号。");
+                m += 12; // 把两个月放在周期末尾。
+                //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "把两个月放在周期末尾。");
+            }
+            m -= 3; // 三月编号换成零。
+            //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "三月编号换成零。");
+            int years = y * 365 + y / 4 - y / 100 + y / 400; // 计算已过全年及全部闰日。
+            //> __view.begin("").scalar("y",y).scalar("years",years).show().step(UPDATE_VARIABLE, "计算已过全年及全部闰日。");
+            int offset = (153 * m + 2) / 5; // 利用三月起连续大小月的累计规律。
+            //> __view.begin("").scalar("m",m).scalar("offset",offset).show().step(UPDATE_VARIABLE, "利用三月起连续大小月的累计规律。");
+            starts[i] = years + offset; // 合并得到月首日序。
+            //> __view.begin("").lane("starts",ARRAY,starts,"i",i).show().step(WRITE, "合并得到月首日序。");
+        }
+        //< __view.begin("").lane("starts",ARRAY,starts).show().step(RETURN_FUNCTION, "两个相邻月首相差的天数即月长。");
+        return starts[1] - starts[0]; // 两个相邻月首相差的天数即月长。
+    }

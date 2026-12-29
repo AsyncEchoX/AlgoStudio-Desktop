@@ -1,0 +1,77 @@
+name=数组中的字符串匹配 · 前缀函数与逐词匹配
+topics=字符串,基础算法
+lc=1408
+slug=string-matching-in-an-array
+difficulty=1
+format=输入一行以空格分隔的不同小写单词，输出能在其他单词中连续出现的单词列表，按原输入次序排列。
+scene=用 aba 在 ababa 中查找，若前两个字符已匹配而第三个字符失配，看看已有匹配中还有哪段前缀可以保留。
+pre=前缀函数记录每段前缀的最长真前后缀长度。匹配失败时沿此前缀链缩短，文本字符只需顺序读取。
+idea=逐词建立自身的前缀表，跳过长度不足以容纳它的其他词。在每个较长文本内从零匹配长度开始，失败时按表回退，匹配完整即停止。
+proof=失配后仍可能成功的较短前缀必须是已匹配部分的后缀，沿前缀表依次回退覆盖全部候选。每个词和其他词互异，相同长度不可能包含，故只查较长文本就足够。
+vars=pattern 是当前候选，pi 为前缀函数，q 是已匹配的字符数，found 表示成功命中。
+invariant=处理文本前缀后，尚未命中时 q 为该文本前缀末尾能匹配的最长模式前缀长度。
+time=O(n²L)，n 为词数，L 为最大词长。每个候选建表一次，扫描其余各词的时间与各自长度成正比。
+space=O(L)，每个待查词使用一张前缀表，另有至多 n 项的返回列表。
+boundary=单字符候选前缀表只有一个零。切换到另一个文本必须把已匹配长度清零。
+mistakes=不能直接拼接不同文本后匹配，否则跨单词边界的字符可能造成误判。
+pitch=我为每个候选先建一张前缀表，之后在所有更长的单词中复用。失配时只回退模式长度，找到完整匹配就收下这个词。
+template=public List<String> stringMatching(String[] words) {\n    int n = words.length;\n    List<String> answer = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        String pattern = words[i];\n        int m = pattern.length();\n        boolean found = false;\n        int[] pi = new int[m];\n        for (int p = 1; p < m; ++p) {\n            int q = pi[p - 1];\n            while (q > 0 && pattern.charAt(p) != pattern.charAt(q)) {\n                q = pi[q - 1];\n            }\n            if (pattern.charAt(p) == pattern.charAt(q)) {\n                ++q;\n            }\n            pi[p] = q;\n        }\n        for (int j = 0; j < n; ++j) {\n            String text = words[j];\n            if (text.length() > m) {\n                int q = 0;\n                for (int p = 0; p < text.length(); ++p) {\n                    while (q > 0 && text.charAt(p) != pattern.charAt(q)) {\n                        q = pi[q - 1];\n                    }\n                    if (text.charAt(p) == pattern.charAt(q)) {\n                        ++q;\n                    }\n                    if (q == m) {\n                        found = true;\n                        break;\n                    }\n                }\n            }\n            if (found) {\n                break;\n            }\n        }\n        if (found) {\n            answer.add(pattern);\n        }\n    }\n    return answer;\n}
+case=mass as hero superhero => [as, hero]
+case=leetcode et code => [et, code]
+case=blue green bu => []
+case=a aa aaa => [a, aa]
+case=only => []
+run=String[] a=in.words(); in.range(a.length,1,24); for(String w:a) in.check(w.matches("[a-z]{1,30}"),"请检查单词字符与长度。"); in.check(new HashSet<>(Arrays.asList(a)).size()==a.length,"单词必须互不相同。"); return s.stringMatching(a);
+%%
+    public List<String> stringMatching(String[] words) { // 前缀函数与逐词匹配。
+        int n = words.length; // 记录候选单词个数。
+        //> t.row("单词表",words).step(START,"记录候选单词个数。");
+        List<String> answer = new ArrayList<>(); // 按输入顺序收集匹配成功的词。
+        for (int i = 0; i < n; ++i) { // 轮流将每个词当作候选。
+            String pattern = words[i]; // 保存待查词。
+            int m = pattern.length(); // 记录需要连续匹配的长度。
+            //> t.use("单词表").focus(i).row("待查词",pattern).step(READ,"记录需要连续匹配的长度。");
+            boolean found = false; // 每个候选只需命中一次。
+            int[] pi = new int[m]; // 首字符的最长真前后缀为零。
+            for (int p = 1; p < m; ++p) { // 逐位构造前缀表。
+                int q = pi[p - 1]; // 从前一项的最长相等前后缀继续。
+                while (q > 0 && pattern.charAt(p) != pattern.charAt(q)) { // 失配时尝试更短边界。
+                    q = pi[q - 1]; // 沿前缀表回退。
+                }
+                if (pattern.charAt(p) == pattern.charAt(q)) { // 还能延长相等部分。
+                    ++q; // 计入当前字符。
+                }
+                pi[p] = q; // 记录当前位置的最长真前后缀。
+                //> t.row("前缀表",pi).focus(p).var("前后缀长",q).step(WRITE,"记录当前位置的最长真前后缀。");
+            }
+            for (int j = 0; j < n; ++j) { // 逐个检查可能的文本。
+                String text = words[j]; // 读取本次待搜索的词。
+                //< t.use("单词表").focus(j).quiz("这一项需要进行全文匹配吗？",text.length()>m,"各词互异，只有更长的词才可能包含当前词。").step(COMPARE,"只在严格更长的词中搜索。");
+                if (text.length() > m) { // 只在严格更长的词中搜索。
+                    int q = 0; // 每个文本独立开始匹配。
+                    for (int p = 0; p < text.length(); ++p) { // 顺序读取文本。
+                        while (q > 0 && text.charAt(p) != pattern.charAt(q)) { // 当前位失配但仍有可用前缀。
+                            q = pi[q - 1]; // 保留已匹配部分中最长可用后缀。
+                        }
+                        if (text.charAt(p) == pattern.charAt(q)) { // 对应字符相同。
+                            ++q; // 延伸匹配。
+                            //> t.row("文本",text).range(p+1-q,p+1).var("已匹配长度",q).step(UPDATE_VARIABLE,"延伸匹配。");
+                        }
+                        if (q == m) { // 全部字符连续匹配成功。
+                            found = true; // 标记此候选符合要求。
+                            break; // 结束当前文本的匹配。
+                        }
+                    }
+                }
+                if (found) { // 已经找到至少一处出现。
+                    break; // 无需再次搜索同一候选。
+                }
+            }
+            if (found) { // 只记录成功的候选。
+                answer.add(pattern); // 按原顺序加入一次。
+                //> t.row("匹配结果",answer.toArray()).step(WRITE,"按原顺序加入一次。");
+            }
+        }
+        //< t.var("命中数",answer.size()).step(RETURN_FUNCTION,"返回所有满足条件的词。");
+        return answer; // 返回所有满足条件的词。
+    }

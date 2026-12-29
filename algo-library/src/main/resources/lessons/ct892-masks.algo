@@ -1,0 +1,77 @@
+name=安排电影院座位 · 稀疏排号位掩码
+topics=哈希表,贪心
+format=第一行输入排数，第二行输入预订矩阵。每个座位写排号与座号，多项用分号隔开，无预订写 []。输出最多家庭组数。
+lc=1386
+slug=cinema-seat-allocation
+difficulty=2
+boundary=排数为 1 至 1000000000，座位编号为 1 至 10。演示最多 32 条预订，座位不重复。每排可以选二至五、四至七或六至九这三个座位区间。
+scene=给一排里的十个座位分别分配一个二进制位，查看哪些四座区域仍然完整。
+pre=每排只存在三种合法的四人座位区间，左右两组可以共存，中间组与两边都有重叠。
+idea=按排号记录已预订座位的位掩码。另用列表记住各排首次出现的顺序，避免依赖散列表的遍历顺序。未出现的排直接计两组，其他排分别用三个掩码判断左右和中间是否可坐。
+proof=同一排最多坐两组，且只有左右两组能同时成立。若两边不能同时安排，只要三个候选中任一可用就能坐一组，否则为零。不同排互不影响，逐排相加即可。
+vars=order 按每个排号在输入里首次出现的顺序记录有预订的排，blocked 记录排号对应的占用位，mask 表示当前排，left、mid、right 分别表示三个区域是否可用。
+invariant=扫描完预订后，每排掩码中的每个置位都对应一张实际被占用的座位。
+time=期望 O(R)。R 条预订各做一次哈希更新，再扫描有记录的排。
+space=O(R)。只为出现过的排保存排号与位掩码。
+mistakes=一号和十号不属于任何可用四连座，不能因为这两处有预订就减掉一组。
+pitch=我给有预订的排建位掩码，先判断能否安排两组，再看三种选择是否至少一种可行。
+template=public int maxNumberOfFamilies(int n, int[][] seats) {\n    int m = seats.length;\n    Map<Integer, Integer> blocked = new HashMap<>();\n    List<Integer> order = new ArrayList<>();\n    for (int[] p : seats) {\n        int row = p[0];\n        int bit = 1 << (p[1] - 1);\n        if (!blocked.containsKey(row)) {\n            order.add(row);\n        }\n        blocked.put(row, blocked.getOrDefault(row, 0) | bit);\n    }\n    int ans = 2 * (n - blocked.size());\n    for (int row : order) {\n        int mask = blocked.get(row);\n        boolean left = (mask & 30) == 0;\n        boolean mid = (mask & 120) == 0;\n        boolean right = (mask & 480) == 0;\n        if (left && right) {\n            ans += 2;\n        }\n        else {\n            if (left || mid || right) {\n                ans += 1;\n            }\n        }\n    }\n    return ans;\n}
+case=3|1 2;1 3;1 8;2 6;3 1;3 10 => 4
+case=2|2 1;1 8;2 6 => 2
+case=1|[] => 2
+case=1|1 5;1 6 => 0
+case=1000000000|[] => 2000000000
+case=5|5 1;2 5;1 6;2 6;1 8;5 10 => 7
+run=int n=in.range(in.num(),1,1000000000); int[][] a=in.grid(); in.check(a.length>=0 && a.length<=32 && (a.length==0 || a[0].length==2),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,1,1000000000);  Set<String> seen=new HashSet<>(); for(int[] p:a)in.check(p[0]<=n && p[1]<=10 && seen.add(p[0]+" "+p[1]),"座位无效或重复。");   return s.maxNumberOfFamilies(n,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxNumberOfFamilies(int n, int[][] seats) { // 按排号记录已预订座位的位掩码。未出现的排直接计两组，其他排分别用三个掩码判断左右和中间是否可坐。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "给一排里的十个座位分别分配一个二进制位，查看哪些四座区域仍然完整。");
+        int m = seats.length; // 读取预订总数。
+        //> __view.begin("").scalar("m",m).scalar("n",n).show().quiz("m 的初值是多少？", m, "读取预订总数。").step(UPDATE_VARIABLE, "读取预订总数。");
+        Map<Integer, Integer> blocked = new HashMap<>(); // 仅为有预订的排建立记录。
+        //> __view.begin("").lane("blocked",HASH,blocked).show().step(UPDATE_VARIABLE, "仅为有预订的排建立记录。");
+        List<Integer> order = new ArrayList<>(); // 按首次预订顺序保存排号。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "按首次预订顺序保存排号。");
+        for (int[] p : seats) { // 逐条登记座位。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "逐条登记座位。");
+            int row = p[0]; // 确定排号。
+            //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "确定排号。");
+            int bit = 1 << (p[1] - 1); // 一号座位从最低位开始。
+            //> __view.begin("").scalar("bit",bit).show().step(UPDATE_VARIABLE, "一号座位从最低位开始。");
+            //< __view.begin("").scalar("row",row).lane("order",ARRAY,order).lane("blocked",HASH,blocked).show().step(COMPARE, "本排是第一次出现吗？");
+            if (!blocked.containsKey(row)) { // 每排只登记一次。
+                order.add(row); // 同一排的其他预订只改变掩码。
+                //> __view.begin("").lane("order",ARRAY,order).scalar("row",row).show().step(WRITE, "把首次出现的排号追加到列表。");
+            }
+            blocked.put(row, blocked.getOrDefault(row, 0) | bit); // 合并本排占用标记。
+            //> __view.begin("").lane("blocked",HASH,blocked).show().step(UPDATE_VARIABLE, "合并本排占用标记。");
+        }
+        int ans = 2 * (n - blocked.size()); // 未出现的排每排坐两组。
+        //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "未出现的排每排坐两组。");
+        for (int row : order) { // 依预订记录首次出现的顺序检查各排。
+            //> __view.begin("").lane("order",ARRAY,order).scalar("row",row).show().step(ENTER_LOOP, "读取下一排的编号。");
+            int mask = blocked.get(row); // 取出这一排最终的占用标记。
+            //> __view.begin("").lane("blocked",HASH,blocked).scalar("row",row).scalar("mask",mask).show().step(READ, "按排号取出合并后的掩码。");
+            boolean left = (mask & 30) == 0; // 二到五号位是否空闲？
+            //> __view.begin("").scalar("left",left).scalar("mask",mask).show().step(UPDATE_VARIABLE, "二到五号位是否空闲？");
+            boolean mid = (mask & 120) == 0; // 四到七号位是否空闲？
+            //> __view.begin("").scalar("mid",mid).scalar("mask",mask).show().step(UPDATE_VARIABLE, "四到七号位是否空闲？");
+            boolean right = (mask & 480) == 0; // 六到九号位是否空闲？
+            //> __view.begin("").scalar("right",right).scalar("mask",mask).show().step(UPDATE_VARIABLE, "六到九号位是否空闲？");
+            //< __view.begin("").scalar("left",left).scalar("right",right).show().step(COMPARE, "左右两组可以同时安排吗？");
+            if (left && right) { // 左右两组可以同时安排吗？
+                ans += 2; // 同时安排两组。
+                //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "同时安排两组。");
+            }
+            else { // 否则最多容纳一组。
+                //< __view.begin("").scalar("left",left).scalar("mid",mid).scalar("right",right).show().step(COMPARE, "是否至少有一种方案？");
+                if (left || mid || right) { // 是否至少有一种方案？
+                    ans += 1; // 安排一组家庭。
+                    //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "安排一组家庭。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("ans",ans).show().step(RETURN_FUNCTION, "各排剩余容量之和就是答案。");
+        return ans; // 各排剩余容量之和就是答案。
+    }

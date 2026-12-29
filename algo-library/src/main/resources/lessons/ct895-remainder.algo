@@ -1,0 +1,55 @@
+name=吃掉 N 个橘子的最少天数 · 余数决策与稀疏状态表
+topics=动态规划,哈希表
+lc=1553
+slug=minimum-number-of-days-to-eat-n-oranges
+difficulty=3
+format=输入一行橘子总数 n，输出吃完所需的最少天数。
+scene=从十个橘子出发，分别计算最快到达可除二和可除三数量的代价，再比较后续还剩多少橘子。
+pre=设最早的批量操作让数量变成原来的几分之一。为了尽早整除，只需先吃掉当前数除以该分母的余数。
+idea=收集从初值反复整除二或三可达的数，反向沿依赖关系算出每个数的最少天数。每次比较吃掉余数再用一天执行批量操作的两种代价。
+proof=若在首次除以 d 之前多吃了 d 个，可提前除以 d 再吃一个，用时更少且剩余相同。数量至少二时全部逐个吃不会优于先尽快除二。故两类最早除法足以覆盖最优决策。所有子问题更小，升序即可求得答案。
+vars=values 按从小到大保存可能的剩余量，dp 是最短天数表，two 和 three 分别对应首次使用二或三作为分母的代价。
+invariant=处理数量 x 前，整除二和三得到的更小数量都已有正确答案，当前决策只需比较两条路径。
+time=O(log²(n+1)·log(log(n+2)+1))，不同商来自二和三的幂次组合，数量至多对数平方，插入有序集合还需对数时间。
+space=O(log²(n+1))，保存不同商和对应最优天数。
+boundary=没有橘子无需天数，一个橘子必须吃一天。两个橘子时除三分支不能执行，应忽略。
+mistakes=除三表示吃掉三分之二，剩下的是原来的三分之一。吃余数与批量吃需要分开计天。
+pitch=我先决定第一次用除二还是除三。提前多吃整组不划算，所以只需先吃余数。之后只在反复整除能到的数量上做动态规划。
+template=public int minDays(int n) {\n    int days = 0;\n    Set<Integer> values = new TreeSet<>();\n    int a = n;\n    while (a > 1) {\n        int b = a;\n        while (b > 1) {\n            values.add(b);\n            b /= 3;\n        }\n        a /= 2;\n    }\n    Map<Integer, Integer> dp = new HashMap<>();\n    dp.put(0, 0);\n    dp.put(1, 1);\n    for (int x : values) {\n        int two = x % 2 + 1 + dp.get(x / 2);\n        int three = x;\n        if (x >= 3) {\n            three = x % 3 + 1 + dp.get(x / 3);\n        }\n        days = Math.min(two, three);\n        dp.put(x, days);\n    }\n    return dp.get(n);\n}
+case=10 => 4
+case=6 => 3
+case=1 => 1
+case=56 => 6
+case=2000000000 => 32
+run=int a=in.range(in.num(),1,2000000000); return s.minDays(a);
+%%
+    public int minDays(int n) { // 余数决策与稀疏状态表。
+        int days = 0; // 从初始数量出发。
+        //> t.row("橘子",new int[]{n}).step(START,"从初始数量出发。");
+        Set<Integer> values = new TreeSet<>(); // 有序收集所有需要求解的数量。
+        int a = n; // 外层枚举整除二的次数。
+        while (a > 1) { // 零和一直接给出答案。
+            int b = a; // 从当前二次幂商开始。
+            while (b > 1) { // 内层枚举整除三的次数。
+                values.add(b); // 相同数量只计算一次。
+                b /= 3; // 尝试再整除三。
+            }
+            a /= 2; // 增加一次整除二。
+        }
+        Map<Integer, Integer> dp = new HashMap<>(); // 存放最少天数。
+        dp.put(0, 0); // 没有橘子直接结束。
+        dp.put(1, 1); // 一个橘子只需一天。
+        for (int x : values) { // 从较小子问题向上求解。
+            int two = x % 2 + 1 + dp.get(x / 2); // 先补到偶数，再用一天吃掉一半。
+            //> t.var("数量",x).quiz("除二之前最少先吃几个？",x%2,"需要先吃掉除以二的余数。").step(READ,"先补到偶数，再用一天吃掉一半。");
+            int three = x; // 默认逐个吃完，避免非法除三。
+            if (x >= 3) { // 至少三个才考虑分成三份。
+                three = x % 3 + 1 + dp.get(x / 3); // 用一天吃掉整除后三份中的两份。
+            }
+            days = Math.min(two, three); // 选择用时更少的方案。
+            dp.put(x, days); // 记住当前数量的最少天数。
+            //> t.row("两种代价",new int[]{two,three}).var("最少天数",days).step(UPDATE_DP,"记住当前数量的最少天数。");
+        }
+        //< t.var("最少天数",dp.get(n)).step(RETURN_FUNCTION,"读取原始数量的最优结果。");
+        return dp.get(n); // 读取原始数量的最优结果。
+    }
