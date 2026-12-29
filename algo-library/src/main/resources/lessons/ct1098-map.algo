@@ -1,0 +1,70 @@
+name=设计文件系统 · 完整路径索引
+topics=哈希表
+format=一行输入空格分隔的操作，/a/b=3 表示创建，/a/b 表示读取。输出每次结果，创建成功记 1，失败记 0。
+boundary=最多 24 项，每项至多 60 个字符。绝对路径的每段是非空小写英文串，不能单独操作根。值为 1 至 8 位无前导零的正整数。
+template=public List<Integer> simulate(String[] ops) {\n    FileSystem fs=new FileSystem();\n    List<Integer> out=new ArrayList<>();\n    for (String op:ops) {\n        int eq=op.indexOf('=');\n        if (eq<0) {\n            out.add(fs.get(op));\n        } else {\n            String path=op.substring(0,eq);\n            int value=Integer.parseInt(op.substring(eq+1));\n            out.add(fs.createPath(path,value)?1:0);\n        }\n    }\n    return out;\n}\nclass FileSystem {\n    private Map<String,Integer> values=new LinkedHashMap<>();\n    public boolean createPath(String path,int value) {\n        int cut=path.lastIndexOf('/');\n        String parent=path.substring(0,cut);\n        if (values.containsKey(path) || (cut>0 && !values.containsKey(parent))) {\n            return false;\n        }\n        values.put(path,value);\n        return true;\n    }\n    public int get(String path) {\n        return values.getOrDefault(path,-1);\n    }\n}
+lc=1166
+difficulty=2
+slug=design-file-system
+scene=创建 /a/b 时只要检查 /a 是否已经存在。名为 /ab 的路径不能充当它的父路径。
+pre=最后一个斜线之前的字符串就是直接父路径，顶层对应空前缀。
+idea=把完整路径和值存入映射。遇到同名路径或缺少父路径时拒绝，否则新增记录。
+proof=初始只有隐含根，每次写入只新增一个拥有合法父路径的节点，先前层级保持不变。完整路径唯一，读取只需查表。
+vars=values 存完整路径的值，cut 是末尾斜线位置，parent 是父路径。
+invariant=表中每条非顶层路径的所有祖先都已存在，失败操作不改变原表。
+time=长度为 L 的路径平均 O(L)，截取父路径和计算字符串哈希均需读取字符。
+space=占用 O(S)，S 是所有成功创建路径的总长度。
+mistakes=检查的是最后一个完整路径段的父亲，不能以任意已有字符串前缀代替。
+pitch=保存完整路径作为键。新增时核对父亲和重名两条条件，读取直接查表。
+case=/a/b=2 /a=1 /a/b=2 /a/b=3 /a/b => [0, 1, 1, 0, 2]
+case=/a /a=3 /a => [-1, 1, 3]
+case=/a=1 /ab/c=2 /ab => [1, 0, -1]
+case=[] => []
+run=String[] ops=in.words(); in.check(ops.length<=24,"至多 24 项操作。"); for(String op:ops){ in.check(op.length()<=60 && op.matches("(/[a-z]+)+(=[1-9][0-9]{0,7})?"),"请使用小写路径和正整数。"); } return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> simulate(String[] ops) { // 只操作内存中的路径表。
+        //< __view.begin("").lane("ops", ARRAY, ops).show().step(START, "创建一个空系统。");
+        FileSystem fs=new FileSystem(); // 创建一个空系统。
+        List<Integer> out=new ArrayList<>(); // 按操作记录返回值。
+        for (String op:ops) { // 读取一条路径操作。
+            int eq=op.indexOf('='); // 查找赋值分隔符。
+            //> __view.begin("").lane("op", STRING, op).scalar("eq", eq).show().step(READ, "查找赋值分隔符。");
+            //< __view.begin("").scalar("eq", eq).show().step(COMPARE, "没有等号时只读取。");
+            if (eq<0) { // 没有等号时只读取。
+                out.add(fs.get(op)); // 保存查询结果。
+                //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "保存查询结果。");
+            } else { // 需要尝试创建新路径。
+                String path=op.substring(0,eq); // 截取完整路径。
+                //> __view.begin("").lane("path", STRING, path).show().step(READ, "截取完整路径。");
+                int value=Integer.parseInt(op.substring(eq+1)); // 提取待写入的值。
+                //> __view.begin("").scalar("value", value).show().quiz("本次尝试写入什么值？", value, "提取待写入的值。").step(WRITE, "提取待写入的值。");
+                out.add(fs.createPath(path,value)?1:0); // 创建状态转成整数。
+                //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "创建状态转成整数。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回操作序列的所有结果。");
+        return out; // 返回操作序列的所有结果。
+    }
+    class FileSystem { // 仅在对象内保存路径状态。
+        private Map<String,Integer> values=new LinkedHashMap<>(); // 按完整路径登记数值。
+        public boolean createPath(String path,int value) { // 按条件创建。
+            int cut=path.lastIndexOf('/'); // 找到父子分界。
+            //> __view.begin("").lane("path", STRING, path, "cut", cut).scalar("cut", cut).show().step(WRITE, "找到父子分界。");
+            String parent=path.substring(0,cut); // 截取直接父路径。
+            //> __view.begin("").lane("parent", STRING, parent).lane("path", STRING, path).show().step(READ, "截取直接父路径。");
+            //< __view.begin("").lane("values", HASH, values).lane("parent", STRING, parent).show().step(COMPARE, "检查重名或缺少父亲。");
+            if (values.containsKey(path) || (cut>0 && !values.containsKey(parent))) { // 检查重名或缺少父亲。
+                //< __view.begin("").lane("values", HASH, values).show().step(RETURN_FUNCTION, "拒绝操作，不改原表。");
+                return false; // 拒绝操作，不改原表。
+            }
+            values.put(path,value); // 登记新路径。
+            //> __view.begin("").lane("values", HASH, values).scalar("value", value).show().step(INSERT, "登记新路径。");
+            //< __view.begin("").lane("values", HASH, values).show().step(RETURN_FUNCTION, "创建完成。");
+            return true; // 创建完成。
+        }
+        public int get(String path) { // 查询完整路径。
+            //< __view.begin("").lane("path", STRING, path).lane("values", HASH, values).show().step(RETURN_FUNCTION, "未命中时返回负一。");
+            return values.getOrDefault(path,-1); // 未命中时返回负一。
+        }
+    }

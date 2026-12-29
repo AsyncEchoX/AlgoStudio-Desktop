@@ -1,0 +1,98 @@
+name=设计文件系统 · 有序路径表二分定位
+topics=哈希表
+format=一行输入空格分隔的操作，/a/b=3 表示创建，/a/b 表示读取。输出每次结果，创建成功记 1，失败记 0。
+boundary=最多 24 项，每项至多 60 个字符。绝对路径的每段是非空小写英文串，不能单独操作根。值为 1 至 8 位无前导零的正整数。
+template=public List<Integer> simulate(String[] ops) {\n    FileSystem fs=new FileSystem();\n    List<Integer> out=new ArrayList<>();\n    for (String op:ops) {\n        int eq=op.indexOf('=');\n        if (eq<0) {\n            out.add(fs.get(op));\n        } else {\n            String path=op.substring(0,eq);\n            int value=Integer.parseInt(op.substring(eq+1));\n            out.add(fs.createPath(path,value)?1:0);\n        }\n    }\n    return out;\n}\nclass FileSystem {\n    private List<String> keys=new ArrayList<>();\n    private List<Integer> vals=new ArrayList<>();\n    private int lower(String path) {\n        int lo=0;\n        int hi=keys.size();\n        while (lo<hi) {\n            int mid=(lo+hi)/2;\n            if (keys.get(mid).compareTo(path)<0) {\n                lo=mid+1;\n            } else {\n                hi=mid;\n            }\n        }\n        return lo;\n    }\n    public boolean createPath(String path,int value) {\n        String parent=path.substring(0,path.lastIndexOf('/'));\n        if (!parent.isEmpty() && get(parent)<0) {\n            return false;\n        }\n        int i=lower(path);\n        if (i<keys.size() && keys.get(i).equals(path)) {\n            return false;\n        }\n        keys.add(i,path);\n        vals.add(i,value);\n        return true;\n    }\n    public int get(String path) {\n        int i=lower(path);\n        return i<keys.size() && keys.get(i).equals(path)?vals.get(i):-1;\n    }\n}
+lc=1166
+difficulty=2
+slug=design-file-system
+scene=把路径按字典序排列，同一目录下的相近路径就能通过下界查找定位。
+pre=二分下界返回第一个不小于目标的下标，既能检查存在性也能作为插入位置。
+idea=使用平行数组保存排好序的路径和值。先二分确认父亲存在，再找新路径的下界，同步插入两表。
+proof=下界左边全小于目标，右边均不小于目标。因此目标存在时只能在下界位置首次出现。两个数组同步插入后顺序与键值对应关系均保持。
+vars=keys 是有序路径表，vals 保存对应值，i 为插入或查询位置，parent 是直接父路径。
+invariant=每次操作后 keys 严格有序，同一下标处的 vals 是该路径首次创建时写入的值。
+time=有 m 条路径时查询 O(L log(m+1))，L 为最长路径。插入还需移动 O(m) 项。
+space=O(S)，存储所有已创建路径及对应数值，S 是这些路径的总长度。
+mistakes=下界可能等于数组长度，必须先判边界再读取。两个数组插入位置必须相同。
+pitch=有序表把查询和插入统一成找下界，用顺序移动换取紧凑存储。
+case=/a/b=2 /a=1 /a/b=2 /a/b=3 /a/b => [0, 1, 1, 0, 2]
+case=/a /a=3 /a => [-1, 1, 3]
+case=/a=1 /ab/c=2 /ab => [1, 0, -1]
+case=[] => []
+run=String[] ops=in.words(); in.check(ops.length<=24,"至多 24 项操作。"); for(String op:ops){ in.check(op.length()<=60 && op.matches("(/[a-z]+)+(=[1-9][0-9]{0,7})?"),"请使用小写路径和正整数。"); } return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> simulate(String[] ops) { // 只操作内存中的路径表。
+        //< __view.begin("").lane("ops", ARRAY, ops).show().step(START, "创建一个空系统。");
+        FileSystem fs=new FileSystem(); // 创建一个空系统。
+        List<Integer> out=new ArrayList<>(); // 按操作记录返回值。
+        for (String op:ops) { // 读取一条路径操作。
+            int eq=op.indexOf('='); // 查找赋值分隔符。
+            //> __view.begin("").lane("op", STRING, op).scalar("eq", eq).show().step(READ, "查找赋值分隔符。");
+            //< __view.begin("").scalar("eq", eq).show().step(COMPARE, "没有等号时只读取。");
+            if (eq<0) { // 没有等号时只读取。
+                out.add(fs.get(op)); // 保存查询结果。
+                //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "保存查询结果。");
+            } else { // 需要尝试创建新路径。
+                String path=op.substring(0,eq); // 截取完整路径。
+                //> __view.begin("").lane("path", STRING, path).show().step(READ, "截取完整路径。");
+                int value=Integer.parseInt(op.substring(eq+1)); // 提取待写入的值。
+                //> __view.begin("").scalar("value", value).show().quiz("本次尝试写入什么值？", value, "提取待写入的值。").step(WRITE, "提取待写入的值。");
+                out.add(fs.createPath(path,value)?1:0); // 创建状态转成整数。
+                //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "创建状态转成整数。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回操作序列的所有结果。");
+        return out; // 返回操作序列的所有结果。
+    }
+    class FileSystem { // 仅在对象内保存路径状态。
+        private List<String> keys=new ArrayList<>(); // 路径严格有序。
+        private List<Integer> vals=new ArrayList<>(); // 按同一下标记录值。
+        private int lower(String path) { // 二分寻找下界。
+            int lo=0; // 候选区间左端。
+            int hi=keys.size(); // 右端允许插到末尾。
+            //> __view.begin("").scalar("lo", lo).scalar("hi", hi).lane("keys", ARRAY, keys).show().step(WRITE, "右端允许插到末尾。");
+            //< __view.begin("").scalar("lo", lo).scalar("hi", hi).show().step(COMPARE, "区间尚未收缩为一点。");
+            while (lo<hi) { // 区间尚未收缩为一点。
+                int mid=(lo+hi)/2; // 检查中间路径。
+                //> __view.begin("").lane("keys", ARRAY, keys, "mid", mid).lane("path", STRING, path).show().step(READ, "检查中间路径。");
+                if (keys.get(mid).compareTo(path)<0) { // 中间路径严格偏小。
+                    lo=mid+1; // 排除左半。
+                    //> __view.begin("").scalar("lo", lo).scalar("hi", hi).show().step(MOVE_POINTER, "排除左半。");
+                } else { // 中间位置仍可能是下界。
+                    hi=mid; // 缩小右端。
+                    //> __view.begin("").scalar("lo", lo).scalar("hi", hi).show().step(MOVE_POINTER, "缩小右端。");
+                }
+            }
+            //< __view.begin("").scalar("lo", lo).show().step(RETURN_FUNCTION, "返回下界。");
+            return lo; // 返回下界。
+        }
+        public boolean createPath(String path,int value) { // 尝试向有序表中插入。
+            String parent=path.substring(0,path.lastIndexOf('/')); // 分离直接父路径。
+            //> __view.begin("").lane("parent", STRING, parent).show().step(READ, "分离直接父路径。");
+            //< __view.begin("").lane("parent", STRING, parent).lane("keys", ARRAY, keys).show().step(COMPARE, "非顶层必须先有父路径。");
+            if (!parent.isEmpty() && get(parent)<0) { // 非顶层必须先有父路径。
+                //< __view.begin("").lane("keys", ARRAY, keys).show().step(RETURN_FUNCTION, "无法跨级创建。");
+                return false; // 无法跨级创建。
+            }
+            int i=lower(path); // 定位新路径的下界。
+            //> __view.begin("").scalar("i", i).show().step(READ, "定位新路径的下界。");
+            if (i<keys.size() && keys.get(i).equals(path)) { // 检查已有路径。
+                //< __view.begin("").scalar("i", i).show().step(RETURN_FUNCTION, "拒绝重复插入。");
+                return false; // 拒绝重复插入。
+            }
+            keys.add(i,path); // 按顺序插入键。
+            //> __view.begin("").lane("keys", ARRAY, keys, "i", i).show().step(INSERT, "按顺序插入键。");
+            vals.add(i,value); // 同步插入数值。
+            //> __view.begin("").lane("vals", ARRAY, vals, "i", i).show().step(INSERT, "同步插入数值。");
+            //< __view.begin("").lane("keys", ARRAY, keys).show().step(RETURN_FUNCTION, "新键已加入。");
+            return true; // 新键已加入。
+        }
+        public int get(String path) { // 按下界判断命中。
+            int i=lower(path); // 定位可能相等的位置。
+            //> __view.begin("").scalar("i", i).lane("keys", ARRAY, keys).show().step(READ, "定位可能相等的位置。");
+            //< __view.begin("").scalar("i", i).lane("vals", ARRAY, vals).show().step(RETURN_FUNCTION, "核实键相同才取值。");
+            return i<keys.size() && keys.get(i).equals(path)?vals.get(i):-1; // 核实键相同才取值。
+        }
+    }

@@ -1,0 +1,73 @@
+name=无向图中连通分量的数目 · 逐分量广度优先搜索
+topics=图论,进阶数据结构
+format=第一行输入顶点数 n，第二行输入无向边矩阵，每条边写两个顶点编号，边之间用分号分隔，无边写 []。输出连通分量总数。
+lc=323
+slug=number-of-connected-components-in-an-undirected-graph
+difficulty=2
+boundary=顶点数为 1 至 16，边数至多 48，端点均为零基有效编号。允许自环和重复边，它们不改变已经存在的连通关系。没有边时每个顶点各自是一个分量。
+scene=选一个还没有访问过的点，从它出发能一次找齐整个连通分量吗？
+pre=一条无向边可以双向经过。队列逐层扩展，访问标记阻止重复入队。
+idea=为每条边登记两个方向。扫描所有顶点，每遇到未访问顶点，就把分量数加一并从它启动广度优先搜索，标记全部可达点。
+proof=搜索沿真实边扩展，不会越出当前分量。任何同分量顶点都在一条路径上，按路径长度归纳必被发现。后续扫描不会重复启动该分量，孤立点也会计一次。
+vars=adj 是双向邻接表，seen 是发现标记，q 是待扩展队列，groups 是已经启动的分量数。
+invariant=完成一次搜索时，已标记集合恰好是若干完整的连通分量。
+time=O(n + E)。每个点入队一次，每条边在邻接表中登记两次。
+space=O(n + E)。保存邻接表、队列和发现标记。
+mistakes=必须遍历所有顶点以覆盖不连通的区域。自环和重复边依靠入队前标记来避免重复处理。
+pitch=我从每个尚未访问的点开始扩展整片可达区域，搜索启动了几次就有几个分量。
+template=public int countComponents(int n, int[][] edges) {\n    int groups = 0;\n    List<List<Integer>> adj = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        adj.add(new ArrayList<>());\n    }\n    for (int[] e : edges) {\n        adj.get(e[0]).add(e[1]);\n        adj.get(e[1]).add(e[0]);\n    }\n    int[] seen = new int[n];\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int s = 0; s < n; ++s) {\n        if (seen[s] == 0) {\n            groups += 1;\n            seen[s] = 1;\n            q.addLast(s);\n            while (!q.isEmpty()) {\n                int u = q.removeFirst();\n                for (int v : adj.get(u)) {\n                    if (seen[v] == 0) {\n                        seen[v] = 1;\n                        q.addLast(v);\n                    }\n                }\n            }\n        }\n    }\n    return groups;\n}
+case=6|0 1;2 3;1 2;0 3;4 5 => 2
+case=4|[] => 4
+case=1|0 0 => 1
+case=3|0 1;1 2;2 0;0 1 => 1
+run=int n=in.range(in.num(),1,16); int[][] e=in.grid(); in.check(e.length>=0 && e.length<=48 && (e.length==0 || e[0].length==2),"数据尺寸无效。"); for(int[] row:e) for(int x:row) in.range(x,0,n-1);  return s.countComponents(n,e);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int countComponents(int n, int[][] edges) { // 为每条边登记两个方向。扫描所有顶点，每遇到未访问顶点，就把分量数加一并从它启动广度优先搜索，标记全部可达点。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "选一个还没有访问过的点，从它出发能一次找齐整个连通分量吗？");
+        int groups = 0; // 开始时还没有发起过搜索。
+        //> __view.begin("").scalar("n",n).scalar("groups",groups).show().quiz("groups 的初值是多少？", groups, "开始时还没有发起过搜索。").step(UPDATE_VARIABLE, "开始时还没有发起过搜索。");
+        List<List<Integer>> adj = new ArrayList<>(); // 准备无向邻接表。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "准备无向邻接表。");
+        for (int i = 0; i < n; ++i) { // 为每个顶点建立一行。
+            adj.add(new ArrayList<>()); // 允许顶点没有任何邻居。
+        }
+        for (int[] e : edges) { // 一条无向边登记两个方向。
+        //> __view.begin("").lane("e",ARRAY,e).show().step(ENTER_LOOP, "一条无向边登记两个方向。");
+            adj.get(e[0]).add(e[1]); // 登记正向邻居。
+            adj.get(e[1]).add(e[0]); // 登记反向邻居。
+        }
+        int[] seen = new int[n]; // 初始所有顶点都未发现。
+        //> __view.begin("").lane("seen",ARRAY,seen).show().step(UPDATE_VARIABLE, "初始所有顶点都未发现。");
+        Deque<Integer> q = new ArrayDeque<>(); // 队列负责扩展一个完整分量。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "队列负责扩展一个完整分量。");
+        for (int s = 0; s < n; ++s) { // 逐个检查所有顶点。
+        //> __view.begin("").scalar("s",s).show().step(ENTER_LOOP, "逐个检查所有顶点。");
+            //< __view.begin("").lane("seen",ARRAY,seen,"s",s).show().step(COMPARE, "当前点是否属于新的分量？");
+            if (seen[s] == 0) { // 当前点是否属于新的分量？
+                groups += 1; // 启动一次新分量的搜索。
+                //> __view.begin("").scalar("groups",groups).show().step(UPDATE_VARIABLE, "启动一次新分量的搜索。");
+                seen[s] = 1; // 起点首先标记。
+                //> __view.begin("").lane("seen",ARRAY,seen,"s",s).show().step(WRITE, "起点首先标记。");
+                q.addLast(s); // 把起点加入待扩展队列。
+                //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "把起点加入待扩展队列。");
+                while (!q.isEmpty()) { // 继续处理待扩展的队首。
+                //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+                    int u = q.removeFirst(); // 取出一个已发现的顶点。
+                    //> __view.begin("").lane("q",QUEUE,q).scalar("u",u).show().step(DEQUEUE, "取出一个已发现的顶点。");
+                    for (int v : adj.get(u)) { // 沿每条邻接边检查。
+                    //> __view.begin("").scalar("u",u).scalar("v",v).show().step(ENTER_LOOP, "沿每条邻接边检查。");
+                        //< __view.begin("").lane("seen",ARRAY,seen,"v",v).show().step(COMPARE, "邻居是否尚未发现？");
+                        if (seen[v] == 0) { // 邻居是否尚未发现？
+                            seen[v] = 1; // 先标记以跳过重边和自环。
+                            //> __view.begin("").lane("seen",ARRAY,seen,"v",v).show().step(WRITE, "先标记以跳过重边和自环。");
+                            q.addLast(v); // 安排邻居继续扩展。
+                            //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "安排邻居继续扩展。");
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("groups",groups).show().step(RETURN_FUNCTION, "返回独立搜索的总次数。");
+        return groups; // 返回独立搜索的总次数。
+    }

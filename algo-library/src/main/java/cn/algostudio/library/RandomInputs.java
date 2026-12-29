@@ -3063,6 +3063,28 @@ public final class RandomInputs {
             }
             case "ct1083-mirror" -> Integer.toString(pick(1,128));
             case "ct1084-delta" -> lines(line(values(5,1900,1980)),line(values(5,1980,2000)));
+            case "ct1092-cross" -> grid(new int[][]{{0,0},{1,1},{2,pick(1,3)}});
+            case "ct1094-swap" -> {
+                int[] a=IntStream.rangeClosed(1,length()).toArray();
+                shuffle(a);
+                yield line(a);
+            }
+            case "ct1097-stack" -> pick(0,1)==0 ? word("abc",6) : "a"+"abc".repeat(pick(1,3))+"bc";
+            case "ct1091-heap" -> {
+                int[][] a=new int[length()][3];for(int[] row:a){row[0]=pick(0,14);row[1]=row[0]+pick(1,7);row[2]=pick(1,10);}
+                yield grid(a);
+            }
+            case "ct1093-index" -> {
+                int[][] a={values(4,-8,8),values(4,-8,8),values(4,-8,8)};
+                yield lines(grid(a),4,3);
+            }
+            case "ct1095-delete-linked-copy" -> {
+                int[] list=distinct(pick(3,14),-27,27);
+                yield lines(line(list),list[pick(1,list.length-2)]);
+            }
+            case "ct1096-bound" -> lines("4 2 6 1 3 5 7",pick(1,7));
+            case "ct1098-map" -> "/a="+pick(1,9)+" /a/b=2 /a /a/b /c";
+            case "ct1099-prefix" -> lines("a ab c","abc "+word("abc",5));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

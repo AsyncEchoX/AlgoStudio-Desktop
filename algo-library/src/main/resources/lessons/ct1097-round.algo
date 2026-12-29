@@ -1,0 +1,42 @@
+name=检查替换后的词是否有效 · 逐轮删除完整片段
+topics=字符串,基础算法
+lc=1003
+slug=check-if-word-is-valid-after-substitutions
+difficulty=2
+format=输入一行仅由 a、b、c 组成的非空字符串，可以从空串反复插入 abc 构造则输出 true，否则输出 false。
+scene=一次划去 aabcbc 中可见的 abc，观察合拢后新形成的连续片段。
+pre=理解最后一次插入的三个字符一定仍然相邻，反向操作等价于删除一处完整片段。
+idea=每轮从头找第一个 abc 并将其移除，拼接左右部分后继续查找，直到空串或再也找不到。
+proof=若字符串可以构造就存在反向删除序列。任何当前可见的 abc 与其他可见片段不重叠，在它被删前其他删除不可能部分破坏它，故可以把它的删除提前。空串则反向给出构造步骤。
+vars=text 表示当前未删除的文本，i 是本轮最左可删除片段的起点。
+invariant=每轮都只执行一次合法逆操作，文本长度恰好减少三，可构造性保持一致。
+time=O(n²)，每轮查找和拼接至多遍历当前串，最多 n 除以三轮。
+space=O(n)，拼接时保存剩余文本和临时子串。
+boundary=非空但找不到 abc 时立即失败，最后一段消失后无需再找。
+mistakes=删除后左右两侧可能产生新片段，不能只在原字符串里统计出现次数。
+pitch=我每次从剩余文本中删去一段完整的 abc。由于不同可见片段不会重叠，选择最左一段不会破坏有效的删除序列。
+template=public boolean isValid(String s) {\n    int n = s.length();\n    String text = s;\n    while (text.length() > 0) {\n        int i = text.indexOf("abc");\n        if (i < 0) {\n            return false;\n        }\n        text = text.substring(0, i) + text.substring(i + 3);\n    }\n    return true;\n}
+case=aabcbc => true
+case=abcabcababcc => true
+case=abccba => false
+case=abc => true
+case=ab => false
+run=String a=in.line(); in.check(a.matches("[abc]{1,120}"),"请检查字符串长度和允许的字符。"); return s.isValid(a);
+%%
+    public boolean isValid(String s) { // 逐轮删除完整片段。
+        int n = s.length(); // 读取字符串长度。
+        //> t.row("原串",s).var("n",n).step(START,"读取字符串长度。");
+        String text = s; // 保留当前待处理文本。
+        while (text.length() > 0) { // 仅非空时需要继续删除。
+            int i = text.indexOf("abc"); // 查找最靠左的连续片段。
+            //< t.quiz("本轮还能删掉一段 abc 吗？",i>=0,"出现位置非负即存在可删除的完整片段。").step(COMPARE,"当前串中没有可消去的片段。");
+            if (i < 0) { // 当前串中没有可消去的片段。
+                //< t.step(RETURN_FUNCTION,"非空串无法继续逆推。");
+                return false; // 非空串无法继续逆推。
+            }
+            text = text.substring(0, i) + text.substring(i + 3); // 删除三项，再把左右两段接起来。
+            //> t.var("删除起点",i).var("剩余文本",text).step(UPDATE_VARIABLE,"删除三项，再把左右两段接起来。");
+        }
+        //< t.step(RETURN_FUNCTION,"所有字符都已消去。");
+        return true; // 所有字符都已消去。
+    }

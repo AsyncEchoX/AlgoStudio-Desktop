@@ -1,0 +1,44 @@
+name=自然数数组的排序 · 沿置换环携值写入
+topics=数组与双指针,技巧
+lc=912
+slug=sort-an-array
+difficulty=2
+format=输入一行由一至 n 各出现一次组成的排列，输出在原数组中按升序排好后的序列。
+scene=让三先离开首格，手中改拿第三格的四，沿着目标下标追踪到何时回到首格。
+pre=理解排列的下标映射由若干互不相交的环组成，能够暂存被覆盖的旧值。
+idea=遇到未归位起点时拿起其值，逐次写入目标格并带走旧值，直到最后一次写入起点，一个环就全部归位。
+proof=每个位置恰有一条入边和一条出边。从未处理位置沿原映射走必然首次回到起点，在覆盖前保存下一值可确保所有原始值恰好各写一次。
+vars=start 是当前环起点，carry 为待送入目标的值，old 暂存被覆盖的原元素，pos 是刚刚写入的下标。
+invariant=处理环的过程中，已写位置全部正确，未写元素仍在原位置或由 carry 保存，回到起点时环闭合。
+time=O(n)，每个非平凡环只遍历一次，每个错位元素只写入一次。
+space=O(1)，用已归位状态判断是否访问过，无须额外标记数组。
+boundary=已在目标位置的单点环直接跳过，多个不相连的环由外层分别启动。
+mistakes=写入前先保存旧值，否则会切断去往下一个目标位置的线索。
+pitch=我把错位关系当作置换环，沿环带着被覆盖的值继续走，闭合一次就能用每个位置一次写入完成整环。
+template=public void sortNatural(int[] nums) {\n    int n = nums.length;\n    for (int start = 0; start < n; ++start) {\n        if (nums[start] != start + 1) {\n            int carry = nums[start];\n            int pos = -1;\n            while (pos != start) {\n                pos = carry - 1;\n                int old = nums[pos];\n                nums[pos] = carry;\n                carry = old;\n            }\n        }\n    }\n    return;\n}
+case=3 1 4 2 => [1, 2, 3, 4]
+case=1 => [1]
+case=4 3 2 1 => [1, 2, 3, 4]
+case=1 2 3 => [1, 2, 3]
+run=int[] a=in.ints(); in.range(a.length,1,100); for(int z:a) in.range(z,1,100); in.check(Arrays.stream(a).distinct().count()==a.length,"元素不能重复。"); for(int x:a) in.range(x,1,a.length); s.sortNatural(a); return a;
+%%
+    public void sortNatural(int[] nums) { // 沿置换环携值写入。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        for (int start = 0; start < n; ++start) { // 寻找未处理的置换环。
+            //< t.quiz("需要从这个位置开启置换环吗？",nums[start]!=start+1,"已经归位的元素无需再次移动。").step(COMPARE,"只处理非平凡环。");
+            if (nums[start] != start + 1) { // 只处理非平凡环。
+                int carry = nums[start]; // 带走起点的原值。
+                int pos = -1; // 尚未向环中写入。
+                while (pos != start) { // 直至回到起点。
+                    pos = carry - 1; // 定位手中数值的目标格。
+                    int old = nums[pos]; // 覆盖前取出原值。
+                    nums[pos] = carry; // 手中数值一次写到最终位置。
+                    //> t.row("数组",nums).focus(pos).var("起点",start).var("取出",old).step(WRITE,"手中数值一次写到最终位置。");
+                    carry = old; // 带着被替换的值继续。
+                }
+            }
+        }
+        //< t.row("数组",nums).step(RETURN_FUNCTION,"数组已经原地排好。");
+        return; // 数组已经原地排好。
+    }

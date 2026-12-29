@@ -1,6 +1,6 @@
 class Solution {
 public:
-    int components(int n, const vector<vector<int>>& edges) { // @5
+    int countComponents(int n, const vector<vector<int>>& edges) { // @5
         vector<int> parent(n), size(n); // @6
         for (int i = 0; i < n; ++i) { // @7
             parent[i] = i; // @8
@@ -37,4 +37,4 @@ for (const auto& e : edges) {
     in.range(e[0], 0, n-1);
     in.range(e[1], 0, n-1);
 }
-return s.components(n, edges);
+return s.countComponents(n, edges);

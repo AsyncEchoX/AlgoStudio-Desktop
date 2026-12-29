@@ -61,8 +61,6 @@ public record CodeTopFrequency(Kind kind, String key, OptionalInt rank, Optional
             String expected=switch(id) {
                 case "heap-sort" -> "补充题6";
                 case "merge" -> "补充题5";
-                // Edge-list components match 323. The matrix variant 547 is a separate practice link.
-                case "union-find" -> "323";
                 default -> problem.code();
             };
             boolean absent=kind==Kind.UNLISTED;

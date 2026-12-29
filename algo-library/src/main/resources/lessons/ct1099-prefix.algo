@@ -1,0 +1,47 @@
+name=单词替换 · 枚举前缀查集合
+topics=字符串
+format=第一行输入词根数组，空列表写 []。第二行原样输入句子。输出每个词按规则替换后的句子。
+boundary=最多 24 个词根，每个由 1 至 20 个小写字母组成。非空句子至多 80 个字符，只在词间保留单个普通空格。
+template=public String replaceWords(List<String> roots,String sentence) {\n    String[] words=sentence.split(" ");\n    Set<String> dict=new LinkedHashSet<>(roots);\n    for (int i=0;i<words.length;i++) {\n        String word=words[i];\n        for (int size=1;size<=word.length();size++) {\n            String part=word.substring(0,size);\n            if (dict.contains(part)) {\n                words[i]=part;\n                break;\n            }\n        }\n    }\n    return String.join(" ",words);\n}
+lc=648
+difficulty=2
+slug=replace-words
+scene=同一个词可能有不同长度的前缀。先试一个字母，再逐步延长，遇到词根就能结束。
+pre=字符串前缀从下标零开始，长度不超过原词。
+idea=把词根放进集合。按长度递增截取当前词的非空前缀并查询集合，找到第一个就替换。
+proof=任何可用词根都等于被替换词的某个前缀，枚举覆盖所有可能。按长度排序检查保证首次命中最短，若无命中原词不变。
+vars=dict 为词根集合，words 记录句中各词，size 为前缀长度，part 是本次前缀。
+invariant=检查长度 size 时，所有更短的前缀都已确认不是词根。
+time=词根总字符数 D，各词长度为 Lᵢ，复制和散列前缀平均共需 O(D+ΣLᵢ²) 时间。
+space=O(D+S)，保存词根集合和长度为 S 的句子分词结果，临时前缀至多一个单词长。
+mistakes=命中后必须立刻停止，继续查找可能把最短词根替换为更长的词根。
+pitch=单词只可能被自身前缀替换，从短到长试到集合中的第一个词根即可。
+case=cat bat rat|the cattle was rattled by the battery => the cat was rat by the bat
+case=abcd abc a|abcdef zoo => a zoo
+case=a|ba aa => ba a
+case=[]|hello world => hello world
+run=String[] roots=in.words(); String sentence=in.line(); in.check(roots.length<=24 && sentence.length()<=80 && sentence.matches("[a-z]+( [a-z]+)*"),"检查词数、句长和单词间空格。"); for(String r:roots) in.check(r.matches("[a-z]{1,20}"),"词根由一至二十个小写字母组成。"); return s.replaceWords(Arrays.asList(roots),sentence);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String replaceWords(List<String> roots,String sentence) { // 把每个单词替换为最短词根。
+        //< __view.begin("").lane("sentence", STRING, sentence).lane("roots", ARRAY, roots).show().step(START, "按单个空格拆分句子。");
+        String[] words=sentence.split(" "); // 按单个空格拆分句子。
+        Set<String> dict=new LinkedHashSet<>(roots); // 建立词根集合。
+        //> __view.begin("").lane("dict", HASH, dict).show().step(WRITE, "建立词根集合。");
+        for (int i=0;i<words.length;i++) { // 保持句中顺序。
+            String word=words[i]; // 读取当前单词。
+            //> __view.begin("").lane("words", ARRAY, words, "i", i).lane("word", STRING, word).show().quiz("当前单词的下标是多少？", i, "读取当前单词。").step(READ, "读取当前单词。");
+            for (int size=1;size<=word.length();size++) { // 从最短的非空前缀开始。
+                String part=word.substring(0,size); // 截取当前前缀。
+                //> __view.begin("").lane("part", STRING, part).lane("word", STRING, word).show().step(READ, "截取当前前缀。");
+                //< __view.begin("").lane("dict", HASH, dict).lane("part", STRING, part).show().step(COMPARE, "确认是否为词根。");
+                if (dict.contains(part)) { // 确认是否为词根。
+                    words[i]=part; // 写入第一个匹配的前缀。
+                    //> __view.begin("").lane("words", ARRAY, words, "i", i).show().step(WRITE, "写入第一个匹配的前缀。");
+                    break; // 无需再查更长的前缀。
+                }
+            }
+        }
+        //< __view.begin("").lane("words", ARRAY, words).show().step(RETURN_FUNCTION, "重新组成句子。");
+        return String.join(" ",words); // 重新组成句子。
+    }

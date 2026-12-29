@@ -1,0 +1,58 @@
+name=后继者 · 中序遍历跟踪前项
+topics=二叉树
+format=第一行输入紧凑层序，缺位写 null。第二行输入目标值，入口会定位原节点。输出后继值，不存在时输出 null。
+boundary=课堂层序最多 63 个位置，键为互异的 32 位整数，中序严格递增。目标必须存在，允许其没有右孩子。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode inorderSuccessor(TreeNode root,TreeNode p) {\n    Deque<TreeNode> st=new ArrayDeque<>();\n    TreeNode prev=null;\n    while (root!=null || !st.isEmpty()) {\n        while (root!=null) {\n            st.push(root);\n            root=root.left;\n        }\n        root=st.pop();\n        if (prev==p) {\n            return root;\n        }\n        prev=root;\n        root=root.right;\n    }\n    return null;\n}
+lc=406
+difficulty=2
+slug=successor-lcci
+scene=把整棵树按中序依次读取，刚读过四时，紧接着取到的五就是所求节点。
+pre=栈保存尚未访问的祖先，按左、根、右的次序访问原节点。
+idea=维护上一个访问到的节点。每次弹出下一节点时先检查前项是否为 p，是则立即返回当前节点。
+proof=中序遍历严格按定义输出各节点，前项引用总是上次访问的那个节点。因此命中时当前项恰好紧跟 p，若遍历结束仍未命中，p 必为末项。
+vars=st 暂存祖先，prev 指向刚刚访问过的节点，root 是当前游标。
+invariant=每次弹出待访问节点时，prev 就是该节点在中序序列中的直接前驱。
+time=最坏 O(n)，目标位于末尾时需要访问整棵树。
+space=O(h)，保存祖先栈和一个前项引用。
+mistakes=检查前项后再更新 prev，提前覆盖就无法判断当前项是否紧随目标。
+pitch=显式中序遍历只记前一项，当前一项就是目标时，立刻返回当前原节点。
+case=5 3 6 2 4 null null 1|4 => 5
+case=2 1 3|2 => 3
+case=3|3 => null
+case=5 2 7 1 4 6 8|5 => 6
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> rootTodo = new ArrayList<>(); Solution.TreeNode rootScan = root; List<Solution.TreeNode> orig=new ArrayList<>(); List<Integer> rootOrdered = new ArrayList<>(); while (rootScan != null || rootTodo.size() > 0) {     while (rootScan != null) {         rootTodo.add(rootScan);         rootScan = rootScan.left;     }     rootScan = rootTodo.getLast();     rootTodo.removeLast();     in.check(rootOrdered.size() == 0 || rootOrdered.getLast() < rootScan.val, "请输入中序严格递增的二叉搜索树。");     rootOrdered.add(rootScan.val); orig.add(rootScan);     rootScan = rootScan.right; } int target=in.num(); int at=rootOrdered.indexOf(target); in.check(at>=0,"目标节点必须存在。"); var result=s.inorderSuccessor(root,orig.get(at)); in.check(result==null || orig.contains(result),"返回值必须是树中的节点。"); return result==null?"null":String.valueOf(result.val);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode inorderSuccessor(TreeNode root,TreeNode p) { // 寻找指定节点的中序后继。
+        //< __view.begin("").node("root", root).node("p", p).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "准备中序栈。");
+        Deque<TreeNode> st=new ArrayDeque<>(); // 准备中序栈。
+        TreeNode prev=null; // 尚未访问真实节点。
+        //< __view.begin("").node("root", root).lane("st", STACK, st).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "是否还有未读节点。");
+        while (root!=null || !st.isEmpty()) { // 是否还有未读节点。
+            while (root!=null) { // 先向左下方展开。
+                st.push(root); // 保留当前候选。
+                //> __view.begin("").node("root", root).lane("st", STACK, st).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前栈内有几个节点？", st.size(), "保留当前候选。").step(PUSH, "保留当前候选。");
+                root=root.left; // 先访问左侧。
+                //> __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "先访问左侧。");
+            }
+            root=st.pop(); // 取出中序下一项。
+            //> __view.begin("").node("root", root).node("prev", prev).lane("st", STACK, st).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "取出中序下一项。");
+            //< __view.begin("").node("prev", prev).node("p", p).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "比较原节点身份。");
+            if (prev==p) { // 比较原节点身份。
+                //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "当前项恰好紧随目标。");
+                return root; // 当前项恰好紧随目标。
+            }
+            prev=root; // 保存前项供下次判断。
+            //> __view.begin("").node("prev", prev).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "保存前项供下次判断。");
+            root=root.right; // 继续遍历右侧。
+            //> __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "继续遍历右侧。");
+        }
+        //< __view.begin("").node("p", p).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "目标没有后继。");
+        return null; // 目标没有后继。
+    }

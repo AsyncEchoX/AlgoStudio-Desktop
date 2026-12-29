@@ -135,6 +135,8 @@ final class TeachingSource {
             case "ct1015-min-stack-pairs" -> "min-stack-pairs";
             case "ct1032-sorted-bst" -> "sorted-bst";
             case "ct1032-bst-range-queue" -> "bst-range-queue";
+            case "ct1095-delete-linked-copy" -> "delete-linked-copy";
+            case "ct1095-delete-linked-shift" -> "delete-linked-shift";
             default -> id;
         };
     }

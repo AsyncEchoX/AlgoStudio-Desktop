@@ -1,0 +1,60 @@
+name=重塑矩阵 · 队列暂存行优先序
+topics=数组与双指针,栈队列与堆
+format=第一行输入矩阵，矩阵各行用分号隔开。第二行输入目标行数，第三行输入目标列数。输出重塑后的矩阵。
+lc=566
+slug=reshape-the-matrix
+difficulty=1
+boundary=原矩阵的行列数及目标行列数均为 1 至 8，元素为有符号三十二位整数。无需改变形状和无法改变形状时，结果都与原矩阵相同。
+scene=先把所有元素按原序排队，再按目标形状挨个取出来，能否避免换算下标？
+pre=队列先进先出，可以保存原始的访问顺序。
+idea=校验格子总数后，按原矩阵行序把全部元素入队。逐行填写新矩阵，每个位置都弹出队首。
+proof=队首总是尚未填入的原序第一项。两边元素总数相同，最后一次弹出恰好填满所有目标位置，没有遗漏或重复。
+vars=q 暂存按原行序读取的元素，out 是目标矩阵，i 与 j 是各阶段的行列坐标。
+invariant=填写过程中，输出的行优先前缀与队中余下元素连接后恰好等于原行优先序列。
+time=O(mn)。所有元素各入队、出队一次。
+space=O(mn)。队列峰值与矩阵大小相同，此外还有返回矩阵。
+mistakes=不能用后进先出的结构。填表按新行列界限，读表按原行列界限。
+pitch=我用先进先出的队列分开读和写，把元素按原序送到新矩阵。
+template=public int[][] matrixReshape(int[][] a, int r, int c) {\n    int m = a.length;\n    int n = a[0].length;\n    if (m * n != r * c) {\n        return a;\n    }\n    int[][] out = new int[r][c];\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            q.addLast(a[i][j]);\n        }\n    }\n    for (int i = 0; i < r; ++i) {\n        for (int j = 0; j < c; ++j) {\n            out[i][j] = q.removeFirst();\n        }\n    }\n    return out;\n}
+case=1 2;3 4|1|4 => [[1, 2, 3, 4]]
+case=1 2;3 4|2|4 => [[1, 2], [3, 4]]
+case=-3|1|1 => [[-3]]
+case=1 2 3|3|1 => [[1], [2], [3]]
+case=1 2 3;4 5 6|3|2 => [[1, 2], [3, 4], [5, 6]]
+run=int[][] a=in.grid(); in.check(a.length >= 1 && a.length <= 8 && a[0].length <= 8,"矩阵尺寸无效。"); int r=in.range(in.num(),1,8),c=in.range(in.num(),1,8); return s.matrixReshape(a,r,c);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[][] matrixReshape(int[][] a, int r, int c) { // 校验格子总数后，按原矩阵行序把全部元素入队。逐行填写新矩阵，每个位置都弹出队首。
+        //< __view.begin("").grid("a",a).show().quiz("网格有几行？", a.length, "每个分号分开上下两行。").step(START, "先把所有元素按原序排队，再按目标形状挨个取出来，能否避免换算下标？");
+        int m = a.length; // 读取网格行数。
+        //> __view.begin("").grid("a",a).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = a[0].length; // 读取每行列数。
+        //> __view.begin("").grid("a",a).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        //< __view.begin("").scalar("m",m).scalar("n",n).scalar("r",r).scalar("c",c).show().step(COMPARE, "新旧格数不同吗？");
+        if (m * n != r * c) { // 新旧格数不同吗？
+            //< __view.begin("").grid("a",a).show().step(RETURN_FUNCTION, "无法重塑，原样返回。");
+            return a; // 无法重塑，原样返回。
+        }
+        int[][] out = new int[r][c]; // 准备填充目标矩阵。
+        //> __view.begin("").grid("out",out).show().step(UPDATE_VARIABLE, "准备填充目标矩阵。");
+        Deque<Integer> q = new ArrayDeque<>(); // 准备保存全部元素。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "准备保存全部元素。");
+        for (int i = 0; i < m; ++i) { // 按原行数读取。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "按原行数读取。");
+            for (int j = 0; j < n; ++j) { // 按原列数读取。
+            //> __view.begin("").scalar("j",j).show().step(ENTER_LOOP, "按原列数读取。");
+                q.addLast(a[i][j]); // 按行将元素依次入队。
+                //> __view.begin("").lane("q",QUEUE,q).grid("a",a,i,j).show().step(ENQUEUE, "按行将元素依次入队。");
+            }
+        }
+        for (int i = 0; i < r; ++i) { // 依次填写新矩阵的每一行。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "依次填写新矩阵的每一行。");
+            for (int j = 0; j < c; ++j) { // 从左到右填写所有列。
+            //> __view.begin("").scalar("j",j).show().step(ENTER_LOOP, "从左到右填写所有列。");
+                out[i][j] = q.removeFirst(); // 队首就是下一个待填元素。
+                //> __view.begin("").lane("q",QUEUE,q).grid("out",out,i,j).show().step(UPDATE_VARIABLE, "队首就是下一个待填元素。");
+            }
+        }
+        //< __view.begin("").grid("out",out).show().step(RETURN_FUNCTION, "返回重塑后的矩阵。");
+        return out; // 返回重塑后的矩阵。
+    }

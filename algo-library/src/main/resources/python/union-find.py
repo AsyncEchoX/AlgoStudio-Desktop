@@ -1,5 +1,5 @@
 class Solution:  # @4 把解法和辅助方法放在同一类中。
-    def components(self, n: int, edges: list[list[int]]) -> int:  # @5
+    def countComponents(self, n: int, edges: list[list[int]]) -> int:  # @5
         parent, size = [0] * n, [0] * n  # @6
         for i in range(n):  # @7
             parent[i] = i  # @8
@@ -31,4 +31,4 @@ def solve(data, s):
         data.check(len(r) == 2, '每条边需要 2 个数')
         data.range(r[0], 0, n - 1)
         data.range(r[1], 0, n - 1)
-    return s.components(n, e)
+    return s.countComponents(n, e)

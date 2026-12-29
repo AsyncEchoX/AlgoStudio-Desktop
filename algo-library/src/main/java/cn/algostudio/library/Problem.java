@@ -6,12 +6,13 @@ import java.util.Set;
 /** Link to the problem statement. A related exercise never assigns a course to the Hot 100. */
 public record Problem(int number,String slug,boolean related) {
     private static final Set<String> RELATED=Set.of(
+        "ct1094-swap","ct1094-cycle",
         "ct664-swap","ct664-front",
         "ct656-borrow","ct656-complement",
         "ct561-sides","ct561-area",
         "bellman-ford","bfs","bst","compression","dfs","difference","factorial","fixed-window",
         "floyd","heap-ops","knapsack-01","knapsack-full","kruskal","linear","prim",
-        "union-find","upper","fenwick","segment-tree","prefix","prefix-grid","trie","min-stack",
+        "upper","fenwick","segment-tree","prefix","prefix-grid","trie","min-stack",
         "dijkstra","lru","stream-median","compress","bubble","selection","insertion","lower","window-slow",
         "odd-even-sorted", "odd-even-divide", "dependency-kahn", "dependency-colors",
         "cycle-return-ways", "cycle-return-combos", "base36-carry", "base36-columns",
@@ -173,6 +174,7 @@ public record Problem(int number,String slug,boolean related) {
             case "t9-lcci" -> "面试题 16.20";
             case "bao-han-minhan-shu-de-zhan-lcof" -> "LCR 147";
             case "living-people-lcci" -> "面试题 16.10";
+            case "delete-middle-node-lcci" -> "面试题 02.03";
             default -> Integer.toString(number);
         };
     }
@@ -288,6 +290,7 @@ public record Problem(int number,String slug,boolean related) {
             case "剑指 Offer 56 - I" -> p.code().equals("LCR 177");
             case "剑指 Offer 58 - II" -> p.code().equals("LCR 182");
             case "剑指 Offer 30" -> p.code().equals("LCR 147");
+            case "补充题15" -> p.related() && p.slug().equals("sort-an-array");
             default -> key.equals(p.code());
         };
     }

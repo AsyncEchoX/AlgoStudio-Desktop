@@ -1,0 +1,60 @@
+name=缀点成线 · 规范化整数方向
+topics=数学,技巧
+lc=1232
+slug=check-if-it-is-a-straight-line
+difficulty=1
+format=输入一行坐标矩阵，点之间用分号分隔，每点两个坐标用空格分隔。共线输出 true，否则输出 false。
+scene=比较方向二、四和负三、负六，把它们都约成同一个最简整数方向。
+pre=了解用最大公因数约分，以及向量同时变号仍表示相同直线方向。
+idea=每个点相对基点做差，用最大公因数约为互质分量，统一让首个非零分量为正，依次与首个方向比较。
+proof=整数向量除去公共倍数并统一符号后，每种无向直线方向只有一个标准表示。所有方向相同恰好说明各点与基点在一条线上。
+vars=a 和 b 保存约分后的位移，u 和 v 用辗转相除求公因数，dx 和 dy 为标准方向。
+invariant=所有已检查位移的标准方向都与第一条位移相同，约分过程不改变它们代表的直线。
+time=O(n log(C+1))，每个点对坐标差上界 C 做一次辗转相除。
+space=O(1)，仅需要方向与余数变量。
+boundary=竖直方向统一为零和一，基点不参与约分，输入互异保证公因数不为零。
+mistakes=不能只约分而忽略正负，处于基点两侧的向量可能恰好反向。
+pitch=我把整数方向先约成最简形式再统一符号，这样即使各点在基点两侧也可以直接比较标准化后的两个分量。
+template=public boolean checkStraightLine(int[][] coordinates) {\n    int n = coordinates.length;\n    int x = coordinates[0][0];\n    int y = coordinates[0][1];\n    int dx = 0;\n    int dy = 0;\n    for (int i = 1; i < n; ++i) {\n        int a = coordinates[i][0] - x;\n        int b = coordinates[i][1] - y;\n        int u = Math.abs(a);\n        int v = Math.abs(b);\n        while (v != 0) {\n            int r = u % v;\n            u = v;\n            v = r;\n        }\n        if (a < 0 || (a == 0 && b < 0)) {\n            u = -u;\n        }\n        a /= u;\n        b /= u;\n        if (i == 1) {\n            dx = a;\n            dy = b;\n        }\n        if (dx != a || dy != b) {\n            return false;\n        }\n    }\n    return true;\n}
+case=1 2;2 3;3 4;4 5 => true
+case=1 1;2 2;3 4 => false
+case=0 1;0 2;0 -3 => true
+case=1 0;0 0 => true
+run=int[][] a=in.grid(); in.range(a.length,1,40); in.range(a[0].length,2,2); for(int[] row:a) for(int v:row) in.range(v,-10000,10000);  in.check(a.length>=2 && Arrays.stream(a).map(Arrays::toString).distinct().count()==a.length,"至少需要两个互不重复的点。"); return s.checkStraightLine(a);
+%%
+    public boolean checkStraightLine(int[][] coordinates) { // 规范化整数方向。
+        int n = coordinates.length; // 记录坐标点数量。
+        //> t.grid("坐标",coordinates,0,0).step(START,"记录坐标点数量。");
+        int x = coordinates[0][0]; // 固定基点横坐标。
+        int y = coordinates[0][1]; // 固定基点纵坐标。
+        int dx = 0; // 预留标准横向分量。
+        int dy = 0; // 预留标准纵向分量。
+        for (int i = 1; i < n; ++i) { // 将每个非基点的位移规范化。
+            int a = coordinates[i][0] - x; // 取横向差。
+            int b = coordinates[i][1] - y; // 取纵向差。
+            int u = Math.abs(a); // 用非负量求最大公因数。
+            int v = Math.abs(b); // 另一分量也取绝对值。
+            while (v != 0) { // 辗转相除。
+                int r = u % v; // 保留余数。
+                u = v; // 除数成为新被除数。
+                v = r; // 余数成为新除数。
+            }
+            //< t.quiz("这个方向需要同时变号吗？",a<0||a==0&&b<0,"要求第一个非零分量为正。").step(COMPARE,"统一方向的正负号。");
+            if (a < 0 || (a == 0 && b < 0)) { // 统一方向的正负号。
+                u = -u; // 改用负公因数实现反向。
+            }
+            a /= u; // 约分横向位移。
+            b /= u; // 约分纵向位移。
+            //> t.var("标准横向",a).var("标准纵向",b).step(UPDATE_VARIABLE,"约分纵向位移。");
+            if (i == 1) { // 用首个方向作为基准。
+                dx = a; // 记下横向分量。
+                dy = b; // 记下纵向分量。
+            }
+            if (dx != a || dy != b) { // 比较约分后方向。
+                //< t.step(RETURN_FUNCTION,"出现不同直线方向。");
+                return false; // 出现不同直线方向。
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"所有点方向一致。");
+        return true; // 所有点方向一致。
+    }

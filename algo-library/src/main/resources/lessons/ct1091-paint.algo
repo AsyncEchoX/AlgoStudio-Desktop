@@ -1,0 +1,76 @@
+name=天际线问题 · 离散坐标区间覆盖
+topics=栈队列与堆,数组与双指针
+format=一行输入建筑矩阵，每栋写左端、右端、高度，建筑间用分号分隔。输出按横坐标排列的关键点坐标列表。
+lc=218
+slug=the-skyline-problem
+difficulty=3
+boundary=演示 1 至 18 栋建筑，横坐标为非负三十二位整数，左端严格小于右端，高度为正三十二位整数。允许乱序、重叠或共享端点。同一横坐标只保留一次最终高度，连续等高线段合并。
+scene=把横坐标轴按楼的端点切成小段，每一段的最高高度如何得到？
+pre=相邻不同端点之间没有建筑开始或结束，整个小段由相同建筑集合覆盖。
+idea=收集各楼两端坐标并排序。为每个坐标保存右侧高度，逐栋楼在自己覆盖的半开区间内取最大值。最后扫描高度表，仅输出变化点。
+proof=每栋楼对小段的影响等价于把这一段高度与楼高取最大值。处理完全部建筑后，每个端点的右侧高度都准确。重复坐标得到相同高度，去掉重复变化后轮廓唯一。
+vars=xs 存储有序端点，height 是各端点右侧最高值，prev 是上个关键点高度。
+invariant=处理过的楼对各个端点的所有影响都已取最大值写入高度数组。
+time=O(n²)。先排序两倍建筑数的端点，每栋楼再检查所有端点。
+space=O(n)。只存端点及高度，不为巨大的实际坐标范围开数组。
+mistakes=右边界不能作为该楼覆盖的位置，否则会延误下降点。相邻等高位置不能重复输出。
+pitch=我用端点压缩横轴，在各楼覆盖的离散位置记录最大高度，最后只输出高度发生变化的坐标。
+template=public List<List<Integer>> getSkyline(int[][] buildings) {\n    int n = buildings.length;\n    int m = 2 * n;\n    int[] xs = new int[m];\n    for (int i = 0; i < n; ++i) {\n        xs[2 * i] = buildings[i][0];\n        xs[2 * i + 1] = buildings[i][1];\n    }\n    Arrays.sort(xs);\n    int[] height = new int[m];\n    for (int[] b : buildings) {\n        for (int i = 0; i < m; ++i) {\n            if (b[0] <= xs[i] && xs[i] < b[1]) {\n                height[i] = Math.max(height[i], b[2]);\n            }\n        }\n    }\n    List<List<Integer>> out = new ArrayList<>();\n    int prev = 0;\n    for (int i = 0; i < m; ++i) {\n        int x = xs[i];\n        int h = height[i];\n        if (h != prev) {\n            out.add(List.of(x,h));\n            prev = h;\n        }\n    }\n    return out;\n}
+case=2 9 10;3 7 15;5 12 12 => [[2, 10], [3, 15], [7, 12], [12, 0]]
+case=0 2 3;2 5 3 => [[0, 3], [5, 0]]
+case=1 3 3;5 8 1 => [[1, 3], [3, 0], [5, 1], [8, 0]]
+case=0 3 5;0 2 9;2 4 7 => [[0, 9], [2, 7], [4, 0]]
+case=8 9 1 => [[8, 1], [9, 0]]
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=18 && (a.length==0 || a[0].length==3),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,2147483647);  for(int[] p:a)in.check(p[0]<p[1]&&p[2]>0,"建筑宽高必须为正。"); return s.getSkyline(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> getSkyline(int[][] buildings) { // 收集各楼两端坐标并排序。为每个坐标保存右侧高度，逐栋楼在自己覆盖的半开区间内取最大值。最后扫描高度表，仅输出变化点。
+        //< __view.begin("").grid("buildings",buildings).show().quiz("每条记录有几个字段？", buildings[0].length, "用第一条记录的列数判断。").step(START, "把横坐标轴按楼的端点切成小段，每一段的最高高度如何得到？");
+        int n = buildings.length; // 读取记录总数。
+        //> __view.begin("").grid("buildings",buildings).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int m = 2 * n; // 每栋楼贡献两个端点。
+        //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "每栋楼贡献两个端点。");
+        int[] xs = new int[m]; // 保存潜在的关键坐标。
+        //> __view.begin("").lane("xs",ARRAY,xs).show().step(UPDATE_VARIABLE, "保存潜在的关键坐标。");
+        for (int i = 0; i < n; ++i) { // 收集每栋建筑的左右边界。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "收集每栋建筑的左右边界。");
+            xs[2 * i] = buildings[i][0]; // 登记左端。
+            //> __view.begin("").lane("xs",ARRAY,xs).show().step(WRITE, "登记左端。");
+            xs[2 * i + 1] = buildings[i][1]; // 登记右端。
+            //> __view.begin("").lane("xs",ARRAY,xs).show().step(WRITE, "登记右端。");
+        }
+        Arrays.sort(xs); // 从左向右排列所有端点。
+        //> __view.begin("").lane("xs",ARRAY,xs).show().step(UPDATE_VARIABLE, "从左向右排列所有端点。");
+        int[] height = new int[m]; // 初始每个端点的右侧都是地面。
+        //> __view.begin("").lane("height",ARRAY,height).show().step(UPDATE_VARIABLE, "初始每个端点的右侧都是地面。");
+        for (int[] b : buildings) { // 取出建筑的覆盖范围。
+        //> __view.begin("").lane("b",ARRAY,b).show().step(ENTER_LOOP, "取出建筑的覆盖范围。");
+            for (int i = 0; i < m; ++i) { // 检查全部离散坐标。
+                //< __view.begin("").lane("xs",ARRAY,xs,"i",i).show().step(COMPARE, "该楼是否覆盖此处？");
+                if (b[0] <= xs[i] && xs[i] < b[1]) { // 该楼是否覆盖此处？
+                    height[i] = Math.max(height[i], b[2]); // 保留此处最高的楼。
+                    //> __view.begin("").lane("height",ARRAY,height,"i",i).show().step(WRITE, "保留此处最高的楼。");
+                }
+            }
+        }
+        List<List<Integer>> out = new ArrayList<>(); // 收集关键点坐标。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "收集关键点坐标。");
+        int prev = 0; // 最左侧从地面开始。
+        //> __view.begin("").scalar("prev",prev).show().step(UPDATE_VARIABLE, "最左侧从地面开始。");
+        for (int i = 0; i < m; ++i) { // 按横坐标扫描。
+        //> __view.begin("").lane("xs",ARRAY,xs,"i",i).show().step(ENTER_LOOP, "按横坐标扫描。");
+            int x = xs[i]; // 取得当前横坐标。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "取得当前横坐标。");
+            int h = height[i]; // 读取该处右边的轮廓高度。
+            //> __view.begin("").lane("height",ARRAY,height,"i",i).show().step(UPDATE_VARIABLE, "读取该处右边的轮廓高度。");
+            //< __view.begin("").scalar("prev",prev).scalar("h",h).show().step(COMPARE, "高度发生变化了吗？");
+            if (h != prev) { // 高度发生变化了吗？
+                out.add(List.of(x,h)); // 输出这个变化点。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "输出这个变化点。");
+                prev = h; // 相邻等高段不再重复记录。
+                //> __view.begin("").scalar("prev",prev).show().step(UPDATE_VARIABLE, "相邻等高段不再重复记录。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回从左至右的轮廓。");
+        return out; // 返回从左至右的轮廓。
+    }

@@ -1,0 +1,45 @@
+name=单词替换 · 按词根长度排序匹配
+topics=字符串
+format=第一行输入词根数组，空列表写 []。第二行原样输入句子。输出每个词按规则替换后的句子。
+boundary=最多 24 个词根，每个由 1 至 20 个小写字母组成。非空句子至多 80 个字符，只在词间保留单个普通空格。
+template=public String replaceWords(List<String> roots,String sentence) {\n    String[] words=sentence.split(" ");\n    roots.sort(Comparator.comparingInt(String::length));\n    for (int i=0;i<words.length;i++) {\n        String word=words[i];\n        for (String root:roots) {\n            if (word.startsWith(root)) {\n                words[i]=root;\n                break;\n            }\n        }\n    }\n    return String.join(" ",words);\n}
+lc=648
+difficulty=2
+slug=replace-words
+scene=字典中 abcd 排在 a 前面时，原顺序匹配会选错。先让较短的词根排在前面。
+pre=前缀匹配要求从首字符开始，词根的长度是决定优先级的唯一标准。
+idea=先按长度稳定排序所有词根，再对每个单词按序测试是否以该词根开头，首次成功即替换。
+proof=所有短于首个命中词根的字典项都已失败。同一长度的前缀最多只有一种内容，因此同长词根的顺序不影响最终结果。
+vars=roots 按长度排列词根，word 是当前单词，root 是待尝试的词根，i 表示句中位置。
+invariant=每次检验新词根之前，此前所有词根都不是当前单词的前缀。
+time=设 m 个词根共 D 个字符，句子有 k 个词。排序需 O(m log m) 次长度比较，逐词检查最多 O(kD)。
+space=存放分词与结果需要 O(S) 个字符，稳定排序还可能需要 O(m) 个临时位置。
+mistakes=只检查字符串开头。排序会改变词根列表的顺序，需要保留原顺序时先复制列表。
+pitch=先让最短词根优先，再逐个词做前缀测试，命中就直接使用该词根。
+case=cat bat rat|the cattle was rattled by the battery => the cat was rat by the bat
+case=abcd abc a|abcdef zoo => a zoo
+case=a|ba aa => ba a
+case=[]|hello world => hello world
+run=String[] roots=in.words(); String sentence=in.line(); in.check(roots.length<=24 && sentence.length()<=80 && sentence.matches("[a-z]+( [a-z]+)*"),"检查词数、句长和单词间空格。"); for(String r:roots) in.check(r.matches("[a-z]{1,20}"),"词根由一至二十个小写字母组成。"); return s.replaceWords(Arrays.asList(roots),sentence);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String replaceWords(List<String> roots,String sentence) { // 把每个单词替换为最短词根。
+        //< __view.begin("").lane("sentence", STRING, sentence).lane("roots", ARRAY, roots).show().step(START, "按单个空格拆分句子。");
+        String[] words=sentence.split(" "); // 按单个空格拆分句子。
+        roots.sort(Comparator.comparingInt(String::length)); // 按长度从小到大稳定排序。
+        //> __view.begin("").lane("roots", ARRAY, roots).show().step(WRITE, "按长度从小到大稳定排序。");
+        for (int i=0;i<words.length;i++) { // 保持句中顺序。
+            String word=words[i]; // 读取当前单词。
+            //> __view.begin("").lane("words", ARRAY, words, "i", i).lane("word", STRING, word).show().quiz("当前单词的下标是多少？", i, "读取当前单词。").step(READ, "读取当前单词。");
+            for (String root:roots) { // 按优先级试词根。
+                //< __view.begin("").lane("word", STRING, word).lane("root", STRING, root).show().step(COMPARE, "只接受位于开头的词根。");
+                if (word.startsWith(root)) { // 只接受位于开头的词根。
+                    words[i]=root; // 替换当前词。
+                    //> __view.begin("").lane("words", ARRAY, words, "i", i).show().step(WRITE, "替换当前词。");
+                    break; // 已经找到最短匹配。
+                }
+            }
+        }
+        //< __view.begin("").lane("words", ARRAY, words).show().step(RETURN_FUNCTION, "重新组成句子。");
+        return String.join(" ",words); // 重新组成句子。
+    }
