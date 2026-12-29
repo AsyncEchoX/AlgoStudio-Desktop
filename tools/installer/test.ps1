@@ -21,9 +21,14 @@ function Write-Fixture([string]$File,[string]$Text) {
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($File))
     [IO.File]::WriteAllText($File,$Text,$utf8)
 }
-function Invoke-Fixture([string]$Executable,[int]$Expected) {
-    $p=Start-Process -FilePath $Executable -WorkingDirectory $work -ArgumentList '--quiet' -WindowStyle Hidden -Wait -PassThru
-    Assert-Condition ($p.ExitCode -eq $Expected) "Unexpected setup exit code $($p.ExitCode), expected $Expected."
+function Invoke-Fixture([string]$Phase,[string]$Executable,[int]$Expected) {
+    Write-Host "Checking installer fixture $Phase."
+    $stderr=Join-Path $work "$Phase.stderr"
+    $p=Start-Process -FilePath $Executable -WorkingDirectory $work -ArgumentList '--quiet' -WindowStyle Hidden -Wait -PassThru -RedirectStandardError $stderr
+    if ($p.ExitCode -ne $Expected) {
+        $reason=([IO.File]::ReadAllText($stderr)).Trim().Replace($work,'<fixture>')
+        throw "Installer fixture $Phase returned $($p.ExitCode), expected $Expected. $reason"
+    }
 }
 [void][IO.Directory]::CreateDirectory($tools)
 foreach($n in @('Product.cs','Uninstall.cs','Setup.cs','installer.manifest','build.ps1')){
@@ -50,9 +55,9 @@ foreach($n in @('AlgoStudio.exe','runtime\bin\java.exe','app\algo-desktop-1.3.0.
 Assert-Condition ($LASTEXITCODE -eq 0) 'Could not create QA zip.'
 & (Join-Path $tools 'build.ps1') -Zip $zip -Version '1.3.0'
 foreach($n in @('desktop','menu')){[void][IO.Directory]::CreateDirectory((Join-Path $work $n))}
-Invoke-Fixture $exe 0
+Invoke-Fixture fresh-install $exe 0
 Assert-Condition (Test-Path -LiteralPath "$dest\Uninstall.exe") 'Fresh install failed.'
-Invoke-Fixture "$dest\Uninstall.exe" 0
+Invoke-Fixture fresh-uninstall "$dest\Uninstall.exe" 0
 Assert-Condition (!(Test-Path -LiteralPath $dest)) 'Fresh uninstall left original files behind.'
 Assert-Condition (!(Test-Path -LiteralPath $reg)) 'Fresh uninstall left registration behind.'
 foreach($n in @('desktop','menu')){
@@ -61,16 +66,16 @@ foreach($n in @('desktop','menu')){
     [IO.Directory]::Delete($source,$false)
 }
 Write-Fixture "$dest\user-file.txt" 'preserve me'
-Invoke-Fixture $exe 1
+Invoke-Fixture protect-unrelated $exe 1
 Assert-Condition ([IO.File]::ReadAllText("$dest\user-file.txt") -eq 'preserve me') 'Unrelated folder changed.'
 Write-Fixture "$dest\AlgoStudio.exe" 'previous'
 Write-Fixture "$dest\app\AlgoStudio.cfg" 'app.mainclass=cn.algostudio.desktop.Launcher'
 # Missing shortcut directories force a failure after the new tree has been moved.
-Invoke-Fixture $exe 1
+Invoke-Fixture verify-rollback $exe 1
 Assert-Condition ([IO.File]::ReadAllText("$dest\AlgoStudio.exe") -eq 'previous') 'Upgrade rollback failed.'
 Assert-Condition (!(Test-Path -LiteralPath $reg)) 'Test key should not exist.'
 foreach($n in @('desktop','menu')){[void][IO.Directory]::CreateDirectory((Join-Path $work $n))}
-Invoke-Fixture $exe 0
+Invoke-Fixture upgrade $exe 0
 Assert-Condition ((Get-ItemProperty -LiteralPath $reg).DisplayVersion -eq '1.3.0') 'No version in registry.'
 $backup=@(Get-ChildItem -LiteralPath $programs -Directory -Filter 'AlgoStudio.previous-*')
 Assert-Condition ($backup.Count -eq 1) 'Missing previous installation.'
@@ -79,7 +84,7 @@ Assert-Condition ([IO.File]::ReadAllText("$dest\AlgoStudio.exe") -eq 'fixture') 
 Assert-Condition ((Get-ChildItem -Path "$work\desktop\*.lnk","$work\menu\*.lnk"|Measure-Object).Count -eq 2) 'Missing shortcut.'
 Write-Fixture "$dest\guide.txt" 'modified'
 Write-Fixture "$dest\custom.txt" 'unknown'
-Invoke-Fixture "$dest\Uninstall.exe" 0
+Invoke-Fixture preserve-changes "$dest\Uninstall.exe" 0
 Assert-Condition (!(Test-Path -LiteralPath $reg)) 'Registry entry not removed.'
 Assert-Condition (!(Test-Path -LiteralPath "$dest\AlgoStudio.exe")) 'Uninstall failed.'
 Assert-Condition ((Get-ChildItem -Path "$work\desktop\*.lnk","$work\menu\*.lnk"|Measure-Object).Count -eq 0) 'Shortcuts not removed.'

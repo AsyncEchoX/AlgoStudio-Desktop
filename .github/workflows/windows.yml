@@ -57,7 +57,8 @@ jobs:
       !(github.event_name == 'push' && github.actor == github.repository_owner &&
         github.repository == 'AsyncEchoX/AlgoStudio-Desktop' &&
         github.ref == 'refs/heads/codex/codetop-expansion' &&
-        startsWith(github.event.head_commit.message, '[replay-history] '))
+        (startsWith(github.event.head_commit.message, '[replay-history] ') ||
+         startsWith(github.event.head_commit.message, '[installer-check] ')))
     runs-on: windows-2025
     timeout-minutes: 330
     steps:
@@ -265,6 +266,50 @@ jobs:
           path: |
             build/earlier.tsv
             build/continuity-*/*.tsv
+
+  # Rerun the isolated installer checks against the immutable full-catalogue package.
+  # Only the tests are taken from this checkout. Never build or publish a replacement here.
+  installer-check:
+    if: >-
+      github.event_name == 'push' && github.actor == github.repository_owner &&
+      github.repository == 'AsyncEchoX/AlgoStudio-Desktop' &&
+      github.ref == 'refs/heads/codex/codetop-expansion' &&
+      startsWith(github.event.head_commit.message, '[installer-check] ')
+    runs-on: windows-2025
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: AlgoStudio-Windows-x64
+          run-id: '52572310802'
+          github-token: ${{ github.token }}
+          path: dist
+      - name: Verify the four original downloads before starting isolated tests
+        shell: pwsh
+        run: |
+          $records = Import-Csv ./docs/reports/windows/1160/package.tsv -Delimiter ([char]9)
+          foreach ($row in $records) {
+            if ($row.run -ne '52572310802' -or $row.commit -ne 'b8ac4f643e5aef063ba5f61cb7a3b7380ee8bfdc') {
+              throw 'The selected installer does not match the reference build.'
+            }
+          }
+          foreach ($name in 'AlgoStudio-Setup-1.3.0-x64.exe','AlgoStudio-Windows-x64.zip','AlgoStudio-Exercises.zip','SHA256SUMS.txt') {
+            & ./tools/verify-download.ps1 -Path (Join-Path dist $name)
+          }
+          & ./tools/resume-handoff.ps1 -Mode installer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: handoff-installer
+          if-no-files-found: error
+          path: |
+            build/installer-check/installer-check.tsv
+            build/installer-check/installed-image-check.txt
 
   # Manual only. This command cannot create a tag or publish a release.
   draft-attachments:
