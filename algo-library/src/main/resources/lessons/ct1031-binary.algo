@@ -1,0 +1,56 @@
+name=猜数字大小 · 闭区间折半
+topics=基础算法
+format=第一行输入上界 n，第二行输入供本地裁判使用的秘密数。输出猜中的整数。
+lc=374
+slug=guess-number-higher-or-lower
+difficulty=1
+boundary=n 为 1 至 2147483647 的整数。本地裁判单独读取秘密数，保证秘密数在范围内。算法只获得 n 和猜测回调，裁判检查猜测是否合法并累计调用次数。
+scene=秘密数隐藏在回调后面，观察一次中点反馈能删去多少候选。
+pre=有序整数域中，猜大时更大的数也都不可能命中。
+idea=维护从一到 n 的闭区间，每次询问中点。偏小则将左界移过中点，偏大则将右界移过中点，命中立即返回。
+proof=两侧排除都保留真实答案，未命中时剩余候选数至多减半。起始候选不超过二的三十一次方减一，三十一次以内必能命中。
+vars=lo 和 hi 是候选边界，g 是本次提交值，reply 是裁判反馈。
+invariant=每次发问前，真实秘密数都在当前闭区间中。
+time=O(log(n + 1))。每次询问后候选至少减半。
+space=O(1)。只保存两端、猜测和反馈，返回一个整数。
+mistakes=猜大时反馈是负一。用左端点加一半差值计算中点，避免两端相加溢出。
+pitch=我维护包含答案的闭区间，每次问中点，从裁判返回值确定应该排除哪一半。
+template=public int guessNumber(int n, java.util.function.IntUnaryOperator guess) {\n    int lo = 1;\n    int hi = n;\n    while (lo <= hi) {\n        int g = lo + (hi - lo) / 2;\n        int reply = guess.applyAsInt(g);\n        if (reply == 0) {\n            return g;\n        }\n        if (reply > 0) {\n            lo = g + 1;\n        }\n        else {\n            hi = g - 1;\n        }\n    }\n    return -1;\n}
+case=10|6 => 6
+case=1|1 => 1
+case=2|1 => 1
+case=100|100 => 100
+case=2147483647|2147483647 => 2147483647
+run=int n=in.range(in.num(),1,2147483647),pick=in.range(in.num(),1,n);int[] calls={0};   return s.guessNumber(n,g->{in.check(1<=g && g<=n && ++calls[0]<=31,"猜测越界或次数过多。");return Integer.compare(pick,g);});
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int guessNumber(int n, java.util.function.IntUnaryOperator guess) { // 维护从一到 n 的闭区间，每次询问中点。偏小则将左界移过中点，偏大则将右界移过中点，命中立即返回。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "秘密数隐藏在回调后面，观察一次中点反馈能删去多少候选。");
+        int lo = 1; // 最小候选为一。
+        //> __view.begin("").scalar("n",n).scalar("lo",lo).show().quiz("lo 的初值是多少？", lo, "最小候选为一。").step(UPDATE_VARIABLE, "最小候选为一。");
+        int hi = n; // 最大候选就是输入上界。
+        //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "最大候选就是输入上界。");
+        while (lo <= hi) { // 只在非空区间内询问。
+        //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(ENTER_LOOP, "只在非空区间内询问。");
+            int g = lo + (hi - lo) / 2; // 取不会溢出的中点。
+            //> __view.begin("").scalar("lo",lo).scalar("hi",hi).scalar("g",g).show().step(UPDATE_VARIABLE, "取不会溢出的中点。");
+            int reply = guess.applyAsInt(g); // 向本地裁判询问一次。
+            //> __view.begin("").scalar("g",g).scalar("reply",reply).show().step(UPDATE_VARIABLE, "向本地裁判询问一次。");
+            //< __view.begin("").scalar("g",g).scalar("reply",reply).show().step(COMPARE, "是否命中？");
+            if (reply == 0) { // 是否命中？
+                //< __view.begin("").scalar("g",g).show().step(RETURN_FUNCTION, "已由裁判确认秘密数。");
+                return g; // 已由裁判确认秘密数。
+            }
+            //< __view.begin("").scalar("reply",reply).scalar("g",g).show().step(COMPARE, "本次猜测偏小吗？");
+            if (reply > 0) { // 本次猜测偏小吗？
+                lo = g + 1; // 排除中点及所有更小值。
+                //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "排除中点及所有更小值。");
+            }
+            else { // 猜大时答案一定在左边。
+                hi = g - 1; // 排除中点及所有更大值。
+                //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "排除中点及所有更大值。");
+            }
+        }
+        //< __view.begin("").scalar("n",n).show().step(RETURN_FUNCTION, "合法裁判下不会到达，失败返回负一。");
+        return -1; // 合法裁判下不会到达，失败返回负一。
+    }

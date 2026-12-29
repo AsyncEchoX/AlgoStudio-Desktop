@@ -1,0 +1,59 @@
+name=通知所有员工所需的时间 · 沿下属表传递到达时间
+topics=二叉树
+format=第一行输入每人的直属经理编号，总负责人写 -1。次行输入每人的通知分钟数。输出全员收到消息需要的分钟数。
+boundary=1 到 40 人，管理关系是一棵树。每个耗时在 0 到 1000 分钟间，叶子员工的耗时必须为零。
+template=public int numOfMinutes(int n,int head,int[] manager,int[] delay) {\n    List<List<Integer>> team=new ArrayList<>();\n    for (int i=0;i<n;i++) {\n        team.add(new ArrayList<>());\n    }\n    for (int i=0;i<n;i++) {\n        if (manager[i]!=-1) {\n            team.get(manager[i]).add(i);\n        }\n    }\n    int[] time=new int[n];\n    int last=0;\n    Deque<Integer> q=new ArrayDeque<>();\n    q.add(head);\n    while (!q.isEmpty()) {\n        int u=q.remove();\n        for (int v:team.get(u)) {\n            time[v]=time[u]+delay[u];\n            last=Math.max(last,time[v]);\n            q.add(v);\n        }\n    }\n    return last;\n}
+lc=1376
+difficulty=2
+slug=time-needed-to-inform-all-employees
+scene=两个部门同时开会，先结束的部门不用等候另一个部门才能通知下属。
+pre=每名员工只有一个经理，收到消息的时间由这条唯一的管理链决定。
+idea=先反转经理关系得到下属表。负责人以时刻零入队，每次把当前员工的到达时刻加上其耗时赋给直属下属，并更新最大值。
+proof=根在零时刻收到消息。经理收到时刻已确定时，所有直属下属同时在其通知耗时之后收到消息。按层归纳每个到达时刻都准确，最大值对应全员到齐。
+vars=team 存下属编号，time 表示到达时刻，q 是等待通知下属的人，last 记录最晚时刻。
+invariant=员工进入队列时到达时刻已确定，此后不会有另一位经理修改它。
+time=O(n)，遍历员工建表后，每条上下级关系再沿队列访问一次。
+space=O(n)，下属表合计 n−1 条边，到达时间表和队列各至多 n 项。
+mistakes=下属收到通知的时刻要加经理的耗时，不能把同一层所有经理的耗时相加。
+pitch=把上级表反向展开，沿树逐层传递时刻，所有到达时刻的最大值就是答案。
+case=-1 0 0 1 2|2 3 1 0 0 => 5
+case=-1|0 => 0
+case=2 2 -1 2|0 0 1 0 => 1
+case=1 2 -1|0 0 0 => 0
+run=int[] manager=in.ints(); int[] delay=in.ints(); int n=manager.length; in.check(n>0 && n<=40 && delay.length==n,"请给出等长的两行，员工数为 1 至 40。"); int head=-1; boolean[] boss=new boolean[n]; for(int i=0;i<n;i++){ int m=in.range(manager[i],-1,n-1); in.range(delay[i],0,1000); if(m==-1){ in.check(head==-1,"总负责人必须唯一。"); head=i; }else boss[m]=true; } for(int i=0;i<n;i++){in.check(boss[i] || delay[i]==0,"无下属的员工通知时间必须为零。"); int p=i; for(int z=0;z<n && p!=-1;z++) p=manager[p]; in.check(p==-1,"汇报关系不能成环。");} return s.numOfMinutes(n,head,manager,delay);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numOfMinutes(int n,int head,int[] manager,int[] delay) { // 计算最后一人收到通知的时刻。
+        //< __view.begin("").lane("manager", ARRAY, manager).lane("delay", ARRAY, delay).scalar("head", head).show().step(START, "准备存放每人的直属下属。");
+        List<List<Integer>> team=new ArrayList<>(); // 准备存放每人的直属下属。
+        for (int i=0;i<n;i++) { // 初始化下属表。
+            team.add(new ArrayList<>()); // 为每人分配独立列表。
+        }
+        for (int i=0;i<n;i++) { // 转置管理关系。
+            //< __view.begin("").lane("manager", ARRAY, manager, "i", i).show().step(COMPARE, "总负责人没有上级。");
+            if (manager[i]!=-1) { // 总负责人没有上级。
+                team.get(manager[i]).add(i); // 把本人登记到上级的列表。
+                //> __view.begin("").lane("manager", ARRAY, manager, "i", i).scalar("i", i).show().step(INSERT, "把本人登记到上级的列表。");
+            }
+        }
+        int[] time=new int[n]; // 负责人零时刻收到消息。
+        int last=0; // 最晚时刻从零起算。
+        Deque<Integer> q=new ArrayDeque<>(); // 准备分层通知。
+        q.add(head); // 从总负责人开始。
+        //> __view.begin("").lane("q", QUEUE, q).scalar("head", head).show().quiz("首位收到消息的是哪个编号？", head, "从总负责人开始。").step(ENQUEUE, "从总负责人开始。");
+        //< __view.begin("").lane("q", QUEUE, q).lane("time", ARRAY, time).show().step(COMPARE, "仍有待处理的员工。");
+        while (!q.isEmpty()) { // 仍有待处理的员工。
+            int u=q.remove(); // 当前员工处理通知。
+            //> __view.begin("").scalar("u", u).lane("q", QUEUE, q).show().step(DEQUEUE, "当前员工处理通知。");
+            for (int v:team.get(u)) { // 逐一写入同时收到消息的下属。
+                time[v]=time[u]+delay[u]; // 上级收到的时刻加上该上级耗时。
+                //> __view.begin("").lane("time", ARRAY, time, "v", v).lane("delay", ARRAY, delay, "u", u).show().step(WRITE, "上级收到的时刻加上该上级耗时。");
+                last=Math.max(last,time[v]); // 保留全局最晚时刻。
+                //> __view.begin("").scalar("last", last).lane("time", ARRAY, time, "v", v).show().step(UPDATE_VARIABLE, "保留全局最晚时刻。");
+                q.add(v); // 把下属加入队列。
+                //> __view.begin("").lane("q", QUEUE, q).scalar("v", v).show().step(ENQUEUE, "把下属加入队列。");
+            }
+        }
+        //< __view.begin("").lane("time", ARRAY, time).scalar("last", last).show().step(RETURN_FUNCTION, "此时所有员工都已收到消息。");
+        return last; // 此时所有员工都已收到消息。
+    }

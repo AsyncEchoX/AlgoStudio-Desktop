@@ -1,0 +1,53 @@
+name=通知所有员工所需的时间 · 逆向追溯与记忆化
+topics=二叉树
+format=第一行输入每人的直属经理编号，总负责人写 -1。次行输入每人的通知分钟数。输出全员收到消息需要的分钟数。
+boundary=1 到 40 人，管理关系是一棵树。每个耗时在 0 到 1000 分钟间，叶子员工的耗时必须为零。
+template=public int numOfMinutes(int n,int head,int[] manager,int[] delay) {\n    int[] time=new int[n];\n    Arrays.fill(time,-1);\n    time[head]=0;\n    int last=0;\n    for (int i=0;i<n;i++) {\n        int at=visit(i,manager,delay,time);\n        last=Math.max(last,at);\n    }\n    return last;\n}\nprivate int visit(int u,int[] manager,int[] delay,int[] time) {\n    if (time[u]<0) {\n        int boss=manager[u];\n        time[u]=visit(boss,manager,delay,time)+delay[boss];\n    }\n    return time[u];\n}
+lc=1376
+difficulty=2
+slug=time-needed-to-inform-all-employees
+scene=不同员工向上追溯时会遇到同一位经理。这位经理收到消息的时刻只需计算一次。
+pre=沿唯一直属经理关系上行，最终一定到达总负责人。
+idea=把负责人的时刻设为零。依次询问每位员工何时收到消息，若未知就递归求上级时刻，再加上上级耗时并记住。
+proof=根的缓存正确。任意员工只有一个上级，已知上级时刻即可唯一确定本人的时刻。归纳得所有缓存值准确，取其最大值就是所求。
+vars=time 为缓存，负一表示未知。u 是当前员工，boss 是其经理，last 是目前最迟的收信时刻。
+invariant=凡是缓存中非负的值都是真实到达时刻，递归每结束一次就能确定一个员工的时刻。
+time=O(n)，每个员工至多展开一次，之后再问只需读取缓存。
+space=O(n)，缓存占线性空间，最长上级链也可能有 n 人。
+mistakes=零分钟是合法答案，用零标记未知会让零耗时路径被反复计算。
+pitch=顺着已有经理表向上问，算出的到达时刻全部缓存，不用反建下属表。
+case=-1 0 0 1 2|2 3 1 0 0 => 5
+case=-1|0 => 0
+case=2 2 -1 2|0 0 1 0 => 1
+case=1 2 -1|0 0 0 => 0
+run=int[] manager=in.ints(); int[] delay=in.ints(); int n=manager.length; in.check(n>0 && n<=40 && delay.length==n,"请给出等长的两行，员工数为 1 至 40。"); int head=-1; boolean[] boss=new boolean[n]; for(int i=0;i<n;i++){ int m=in.range(manager[i],-1,n-1); in.range(delay[i],0,1000); if(m==-1){ in.check(head==-1,"总负责人必须唯一。"); head=i; }else boss[m]=true; } for(int i=0;i<n;i++){in.check(boss[i] || delay[i]==0,"无下属的员工通知时间必须为零。"); int p=i; for(int z=0;z<n && p!=-1;z++) p=manager[p]; in.check(p==-1,"汇报关系不能成环。");} return s.numOfMinutes(n,head,manager,delay);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numOfMinutes(int n,int head,int[] manager,int[] delay) { // 计算最后一人收到通知的时刻。
+        //< __view.begin("").lane("manager", ARRAY, manager).lane("delay", ARRAY, delay).scalar("head", head).show().step(START, "分配员工时刻表。");
+        int[] time=new int[n]; // 分配员工时刻表。
+        Arrays.fill(time,-1); // 未知时刻统一用负一表示。
+        //> __view.begin("").lane("time", ARRAY, time).show().step(WRITE, "未知时刻统一用负一表示。");
+        time[head]=0; // 负责人无需等待。
+        //> __view.begin("").lane("time", ARRAY, time, "head", head).scalar("head", head).show().quiz("负责人何时收到消息？", time[head], "负责人无需等待。").step(WRITE, "负责人无需等待。");
+        int last=0; // 记录最迟时刻。
+        for (int i=0;i<n;i++) { // 依次查询所有人。
+            int at=visit(i,manager,delay,time); // 沿经理链求到达时刻。
+            //> __view.begin("").lane("time", ARRAY, time, "i", i).scalar("at", at).show().step(READ, "沿经理链求到达时刻。");
+            last=Math.max(last,at); // 保留最迟到达者的时刻。
+            //> __view.begin("").scalar("last", last).scalar("at", at).show().step(UPDATE_VARIABLE, "保留最迟到达者的时刻。");
+        }
+        //< __view.begin("").lane("time", ARRAY, time).scalar("last", last).show().step(RETURN_FUNCTION, "返回所需总分钟数。");
+        return last; // 返回所需总分钟数。
+    }
+    private int visit(int u,int[] manager,int[] delay,int[] time) { // 查询一名员工的收信时刻。
+        //< t.enter("visit", ""); __view.begin("").lane("time", ARRAY, time, "u", u).scalar("u", u).show().step(ENTER_FUNCTION, "已有答案时直接复用。");
+        if (time[u]<0) { // 已有答案时直接复用。
+            int boss=manager[u]; // 读取直属经理。
+            //> __view.begin("").lane("manager", ARRAY, manager, "u", u).scalar("boss", boss).show().step(READ, "读取直属经理。");
+            time[u]=visit(boss,manager,delay,time)+delay[boss]; // 上级收到消息后花费自己的通知时间。
+            //> __view.begin("").lane("time", ARRAY, time, "u", u).lane("delay", ARRAY, delay, "boss", boss).show().step(UPDATE_DP, "上级收到消息后花费自己的通知时间。");
+        }
+        //< __view.begin("").lane("time", ARRAY, time, "u", u).show().leave(time[u]).step(RETURN_FUNCTION, "返回已经确认的到达时刻。");
+        return time[u]; // 返回已经确认的到达时刻。
+    }

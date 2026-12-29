@@ -133,6 +133,8 @@ final class TeachingSource {
             case "ct1015-min-stack-delta" -> "min-stack-delta";
             case "ct1015-min-stack" -> "min-stack";
             case "ct1015-min-stack-pairs" -> "min-stack-pairs";
+            case "ct1032-sorted-bst" -> "sorted-bst";
+            case "ct1032-bst-range-queue" -> "bst-range-queue";
             default -> id;
         };
     }

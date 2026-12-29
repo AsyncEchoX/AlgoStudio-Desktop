@@ -2880,6 +2880,34 @@ public final class RandomInputs {
             case "ct1023-sizes" -> lines("1 2 3 4 5 6 7",pick(1,7));
             case "ct1028-ceil" -> lines(line(values(length(),1,8)),pick(1,8));
             case "ct1030-set" -> lines("-1 -1 -1 null -1 -1",line(values(length(),0,8)));
+            case "ct1036-prefix" -> lines(line(values(5,-4,4)),line(values(4,-5,5)));
+            case "ct1039-prefix" -> {
+                int[] a=values(length(),1,12);
+                Arrays.sort(a);
+                yield line(a);
+            }
+            case "ct1040-prefix" -> {
+                int[] a=IntStream.range(0,length()).toArray();
+                int j=pick(1,a.length-1);
+                a[0]=j; a[j]=0;
+                yield line(a);
+            }
+            case "ct1031-binary" -> {int n=pick(10,1000);yield lines(n,pick(1,n));}
+            case "ct1033-ends" -> word("abCD3!-#_6",length());
+            case "ct1037-minimax" -> {
+                String[] ws=new String[length()];
+                for(int i=0;i<ws.length;i++)ws[i]=(char)('a'+i)+word("abcd",5);
+                yield lines(String.join(" ",ws),ws[pick(0,ws.length-1)],pick(10,30));
+            }
+            case "ct1038-cursor" -> {
+                String[] opts={"abc","abc","abc(1)","b","b(2)","b"};
+                var result=new StringJoiner(" ");
+                for(int i=0;i<9;i++) result.add(opts[pick(0,opts.length-1)]);
+                yield result.toString();
+            }
+            case "ct1032-sorted-bst" -> sample("sorted-bst");
+            case "ct1034-queue" -> lines("-1 0 0 1 2",line(pick(0,9),pick(0,9),pick(0,9),0,0));
+            case "ct1035-root" -> Integer.toString(pick(1,100000));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

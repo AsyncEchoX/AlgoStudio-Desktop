@@ -1,0 +1,52 @@
+name=两个子序列的最大点积 · 配对坐标链与树状数组
+topics=动态规划,进阶数据结构
+lc=1458
+slug=max-dot-product-of-two-subsequences
+difficulty=3
+format=分两行输入两个整数数组，输出从中各取等长非空子序列能得到的最大点积。
+scene=把每个可能的配对写成坐标，只有两个坐标都严格增大的配对才可以前后相接。
+pre=理解树状数组如何维护前缀最大值，知道同一行中的两点不能同时选择。
+idea=按第一下标递增、第二下标递减遍历配对点，用树状数组查询列号严格更小的最优可接收益，更新当前列并保留非空答案。
+proof=逆序处理同一行时已写入的列都更大，不会被当前前缀查询读到。因此查询只含严格位于左上方的链，追加当前点恰好得到所有合法末项选择。
+vars=tree 维护各列的非负可接收益，score 是必须使用当前对的链权值，best 单独记录非空链最大值。
+invariant=每次查询只考虑两下标均更小的历史配对，零表示从当前点开启新链。
+time=O(mn log(n+1))，每个配对做一次前缀查询和单点更新。
+space=O(n)，按第二个数组的长度保存树状数组。
+boundary=负点积不会写入初始为零的树中，但仍然参与非空最大值比较。
+mistakes=同一行若从左向右立即写入，后续查询将重复使用第一数组的同一元素。
+pitch=我把配对抽象成严格递增的二维坐标链，倒序扫列消除同一行污染，用前缀最大值支持链的接续。
+template=public int maxDotProduct(int[] nums1, int[] nums2) {\n    int m = nums1.length;\n    int n = nums2.length;\n    int[] tree = new int[n + 1];\n    int best = -100000000;\n    for (int i = 0; i < m; ++i) {\n        for (int j = n; j >= 1; --j) {\n            int prior = 0;\n            int x = j - 1;\n            while (x > 0) {\n                prior = Math.max(prior, tree[x]);\n                x -= x & -x;\n            }\n            int score = prior + nums1[i] * nums2[j - 1];\n            best = Math.max(best, score);\n            x = j;\n            while (x <= n) {\n                tree[x] = Math.max(tree[x], score);\n                x += x & -x;\n            }\n        }\n    }\n    return best;\n}
+case=2 1 -2 5|3 0 -6 => 18
+case=3 -2|2 -6 7 => 21
+case=-1 -1|1 1 => -1
+case=0|2 => 0
+run=int[] a=in.ints(); in.range(a.length,1,40); for(int z:a) in.range(z,-1000,1000); int[] b=in.ints(); in.range(b.length,1,40); for(int z:b) in.range(z,-1000,1000); return s.maxDotProduct(a, b);
+%%
+    public int maxDotProduct(int[] nums1, int[] nums2) { // 配对坐标链与树状数组。
+        int m = nums1.length; // 确定第一行的长度。
+        //> t.row("第一行",nums1).row("第二行",nums2).step(START,"确定第一行的长度。");
+        int n = nums2.length; // 确定第二行的长度。
+        int[] tree = new int[n + 1]; // 树中零表示可从头开始。
+        int best = -100000000; // 单独记录实际选择过配对的结果。
+        for (int i = 0; i < m; ++i) { // 第一下标递增。
+            for (int j = n; j >= 1; --j) { // 第二下标使用一基编号并倒序。
+                int prior = 0; // 可以不接任何前驱。
+                int x = j - 1; // 查询严格小于当前列的前缀。
+                while (x > 0) { // 合并若干互不重叠区间。
+                    prior = Math.max(prior, tree[x]); // 提取区间最大收益。
+                    x -= x & -x; // 跳到前一段。
+                }
+                int score = prior + nums1[i] * nums2[j - 1]; // 强制匹配当前对。
+                //> t.row("前缀树状数组",tree).focus(j).var("接续收益",prior).var("当前点积",score).step(UPDATE_VARIABLE,"强制匹配当前对。");
+                //< t.quiz("这个非空链能刷新点积吗？",score>best,"全局纪录必须来自实际选中的点。").step(COMPARE,"即使为负也比较全局结果。");
+                best = Math.max(best, score); // 即使为负也比较全局结果。
+                x = j; // 从当前列开始向上维护。
+                while (x <= n) { // 更新所有覆盖该列的区间。
+                    tree[x] = Math.max(tree[x], score); // 保存可延续的最大收益。
+                    x += x & -x; // 跳到上层区间。
+                }
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

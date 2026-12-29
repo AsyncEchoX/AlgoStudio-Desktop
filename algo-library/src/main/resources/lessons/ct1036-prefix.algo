@@ -1,0 +1,47 @@
+name=两个子序列的最大点积 · 非空前缀配对递推
+topics=动态规划
+lc=1458
+slug=max-dot-product-of-two-subsequences
+difficulty=3
+format=分两行输入两个整数数组，输出从中各取等长非空子序列能得到的最大点积。
+scene=用负一与一各选一次检查空前缀初始化，看看零能不能成为最终答案。
+pre=会以两个前缀长度建立状态，能区分没有配对与点积恰为零。
+idea=边界设为负无穷。当前位置配对时可加上左上角的正贡献，否则从此重新开始，再比较不使用任一末项的结果。
+proof=若两个末项都选则它们必互相配对，去掉后只能来自更短的两个前缀。若至少一个没选就对应上方或左方状态，因此覆盖了全部非空方案。
+vars=dp[i][j] 表示两个长度为 i 和 j 的前缀能得到的最大非空点积，pair 为末项配对时的费用和。
+invariant=每一格计算后必有实际配对支撑，零只用来允许舍弃旧前缀，不能单独当作答案。
+time=O(mn)，每个前缀组合比较三种结果。
+space=O(mn)，保存含空前缀边界的表。
+boundary=所有乘积为负时应选最接近零的一对，不能返回空选的零。
+mistakes=若边界初始化为零，跳过两侧末项的路径可能把空选择传播到答案。
+pitch=我以两个前缀做动态规划，配对时允许从头开始，跳过时只继承非空结果，保证全负输入也至少取一对。
+template=public int maxDotProduct(int[] nums1, int[] nums2) {\n    int m = nums1.length;\n    int n = nums2.length;\n    int[][] dp = new int[m + 1][n + 1];\n    for (int i = 0; i <= m; ++i) {\n        dp[i][0] = -100000000;\n    }\n    for (int j = 1; j <= n; ++j) {\n        dp[0][j] = -100000000;\n    }\n    for (int i = 1; i <= m; ++i) {\n        for (int j = 1; j <= n; ++j) {\n            int product = nums1[i - 1] * nums2[j - 1];\n            int pair = product + Math.max(0, dp[i - 1][j - 1]);\n            dp[i][j] = Math.max(pair, Math.max(dp[i - 1][j], dp[i][j - 1]));\n        }\n    }\n    return dp[m][n];\n}
+case=2 1 -2 5|3 0 -6 => 18
+case=3 -2|2 -6 7 => 21
+case=-1 -1|1 1 => -1
+case=0|2 => 0
+run=int[] a=in.ints(); in.range(a.length,1,40); for(int z:a) in.range(z,-1000,1000); int[] b=in.ints(); in.range(b.length,1,40); for(int z:b) in.range(z,-1000,1000); return s.maxDotProduct(a, b);
+%%
+    public int maxDotProduct(int[] nums1, int[] nums2) { // 非空前缀配对递推。
+        int m = nums1.length; // 确定第一行的长度。
+        //> t.row("第一行",nums1).row("第二行",nums2).step(START,"确定第一行的长度。");
+        int n = nums2.length; // 确定第二行的长度。
+        int[][] dp = new int[m + 1][n + 1]; // 按两个前缀长度建表。
+        for (int i = 0; i <= m; ++i) { // 第二个数组为空时无法配对。
+            dp[i][0] = -100000000; // 设为低于合法结果的值。
+        }
+        for (int j = 1; j <= n; ++j) { // 第一个数组为空时也无法配对。
+            dp[0][j] = -100000000; // 禁用空选择。
+        }
+        for (int i = 1; i <= m; ++i) { // 逐步扩大第一前缀。
+            for (int j = 1; j <= n; ++j) { // 逐步扩大第二前缀。
+                int product = nums1[i - 1] * nums2[j - 1]; // 计算这一对的贡献。
+                //< t.quiz("接上旧前缀能严格增大点积吗？",dp[i-1][j-1]>0,"左上方非空方案为正才会改善当前单对。").step(COMPARE,"只接续有正收益的旧前缀。");
+                int pair = product + Math.max(0, dp[i - 1][j - 1]); // 只接续有正收益的旧前缀。
+                dp[i][j] = Math.max(pair, Math.max(dp[i - 1][j], dp[i][j - 1])); // 比较配对和跳过的结果。
+                //> t.row("当前行",dp[i]).focus(j).var("第一前缀",i).var("当前乘积",product).step(UPDATE_DP,"比较配对和跳过的结果。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"读取两个完整前缀的结果。");
+        return dp[m][n]; // 读取两个完整前缀的结果。
+    }

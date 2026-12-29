@@ -1,0 +1,41 @@
+name=有序数组中差绝对值之和 · 相邻取值差的增量
+topics=数学,数组与双指针
+lc=1685
+slug=sum-of-absolute-differences-in-a-sorted-array
+difficulty=2
+format=一行输入非递减的正整数数组，输出各位置到全部元素的绝对差之和组成的数组。
+scene=把中心从二移到三，分别观察左侧一个数与右侧两个数的距离如何改变。
+pre=理解数轴上的中心右移时，左方点距离增加，右方点距离减少。
+idea=先直接计算第一项距离和。跨过相邻差值时，之前 i 个元素的距离都增加该差，余下元素都减少该差。
+proof=相邻位置间没有其他元素，所以一次移动只存在两类变化，净增量为两侧元素个数之差乘以相邻值差。
+vars=gap 是当前相邻值差，delta 是全体距离的净变化，ans 保存已经计算的距离和。
+invariant=从第二项起，每次移动前前一项已经包含所有元素的距离，增量只修正中心变化带来的差异。
+time=O(n)，一次确定首项，再依次累加增量。
+space=O(1) 额外空间，结果占 O(n)。
+boundary=相同取值之间位移为零，偶数个元素的中间两项距离和相同。
+mistakes=移动到第 i 项时右侧计数应包含新中心，原中心应计在左侧。
+pitch=我把答案看成数轴上的总距离，中心移到下一个位置时按两侧数量差更新，因此不用保存前缀和。
+template=public int[] getSumAbsoluteDifferences(int[] nums) {\n    int n = nums.length;\n    int[] ans = new int[n];\n    for (int i = 1; i < n; ++i) {\n        ans[0] += nums[i] - nums[0];\n    }\n    for (int i = 1; i < n; ++i) {\n        int gap = nums[i] - nums[i - 1];\n        int delta = (2 * i - n) * gap;\n        ans[i] = ans[i - 1] + delta;\n    }\n    return ans;\n}
+case=2 3 5 => [4, 3, 5]
+case=1 4 6 8 10 => [24, 15, 13, 15, 21]
+case=7 => [0]
+case=1 1 => [0, 0]
+run=int[] a=in.ints(); in.range(a.length,1,100); for(int z:a) in.range(z,1,10000); for(int i=1;i<a.length;++i) in.check(a[i]>=a[i-1],"数组应非递减。"); return s.getSumAbsoluteDifferences(a);
+%%
+    public int[] getSumAbsoluteDifferences(int[] nums) { // 相邻取值差的增量。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] ans = new int[n]; // 按下标存放各位置的距离和。
+        for (int i = 1; i < n; ++i) { // 固定最左值作为中心。
+            ans[0] += nums[i] - nums[0]; // 计算初始距离和。
+        }
+        for (int i = 1; i < n; ++i) { // 把中心移到相邻位置。
+            int gap = nums[i] - nums[i - 1]; // 计算右移距离。
+            int delta = (2 * i - n) * gap; // 左边增加，右边减少。
+            //> t.row("数组",nums).focus(i).var("位移",gap).var("净变化",delta).step(UPDATE_VARIABLE,"左边增加，右边减少。");
+            //< t.quiz("距离总和会减少吗？",delta<0,"只有净增量为负时距离总和才减小。").step(COMPARE,"在旧距离和上加净变化。");
+            ans[i] = ans[i - 1] + delta; // 在旧距离和上加净变化。
+        }
+        //< t.step(RETURN_FUNCTION,"返回结果。");
+        return ans; // 返回结果。
+    }

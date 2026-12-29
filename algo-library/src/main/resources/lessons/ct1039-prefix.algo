@@ -1,0 +1,45 @@
+name=有序数组中差绝对值之和 · 左右两侧元素总和
+topics=数组与双指针,数学
+lc=1685
+slug=sum-of-absolute-differences-in-a-sorted-array
+difficulty=2
+format=一行输入非递减的正整数数组，输出各位置到全部元素的绝对差之和组成的数组。
+scene=固定三作为中心，把二与五分别放到两侧，去掉两边距离公式中的绝对值。
+pre=知道有序数组左侧数不大于当前数，右侧数不小于当前数，会计算前缀和。
+idea=先把全部数值计入右侧总和。处理当前位置时移出自身，用左右数量与各自的和计算距离，最后移入左侧。
+proof=左边每项贡献当前值减去它，右边每项贡献它减去当前值。分别展开即可只用数量和总和得到全部距离。
+vars=left 和 right 是两侧数值之和，a 和 b 是它们各自贡献的距离和。
+invariant=计算第 i 项时两侧总和都不含当前值，每个其余元素恰位于其中一侧。
+time=O(n)，一次求总和，一次计算答案。
+space=O(1) 额外空间，返回数组占 O(n)。
+boundary=端点的一侧为空，重复数值贡献零，不必提前去重。
+mistakes=计算右侧和前要先移走自身，左右元素个数分别是 i 和 n 减 i 减一。
+pitch=我按当前位置把绝对值分两侧展开，滚动维护两边的和，每个位置用固定次数的算术运算就能得到答案。
+template=public int[] getSumAbsoluteDifferences(int[] nums) {\n    int n = nums.length;\n    int[] ans = new int[n];\n    int left = 0;\n    int right = 0;\n    for (int i = 0; i < n; ++i) {\n        right += nums[i];\n    }\n    for (int i = 0; i < n; ++i) {\n        right -= nums[i];\n        int a = nums[i] * i - left;\n        int b = right - nums[i] * (n - i - 1);\n        ans[i] = a + b;\n        left += nums[i];\n    }\n    return ans;\n}
+case=2 3 5 => [4, 3, 5]
+case=1 4 6 8 10 => [24, 15, 13, 15, 21]
+case=7 => [0]
+case=1 1 => [0, 0]
+run=int[] a=in.ints(); in.range(a.length,1,100); for(int z:a) in.range(z,1,10000); for(int i=1;i<a.length;++i) in.check(a[i]>=a[i-1],"数组应非递减。"); return s.getSumAbsoluteDifferences(a);
+%%
+    public int[] getSumAbsoluteDifferences(int[] nums) { // 左右两侧元素总和。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] ans = new int[n]; // 按下标存放各位置的距离和。
+        int left = 0; // 开始时左侧为空。
+        int right = 0; // 先准备总和。
+        for (int i = 0; i < n; ++i) { // 将全部元素纳入右侧。
+            right += nums[i]; // 累计数组总和。
+        }
+        for (int i = 0; i < n; ++i) { // 依次计算各个中心。
+            right -= nums[i]; // 从右侧移出自身。
+            int a = nums[i] * i - left; // 左侧每项都不大于中心。
+            int b = right - nums[i] * (n - i - 1); // 右侧每项都不小于中心。
+            //< t.quiz("这一项右侧距离更大吗？",b>a,"比较两侧去掉绝对值后得到的距离和。").step(COMPARE,"合并两侧距离。");
+            ans[i] = a + b; // 合并两侧距离。
+            left += nums[i]; // 当前项成为下一个位置的左邻。
+            //> t.row("距离和",ans).focus(i).var("左侧贡献",a).var("右侧贡献",b).step(WRITE,"当前项成为下一个位置的左邻。");
+        }
+        //< t.step(RETURN_FUNCTION,"返回结果。");
+        return ans; // 返回结果。
+    }

@@ -1,0 +1,85 @@
+name=保证文件名唯一 · 扫描已分配的后缀
+topics=哈希表,字符串
+format=一行输入用空格分隔的文件夹名称，输出按创建顺序排列的名称列表。
+lc=1487
+slug=making-file-names-unique
+difficulty=2
+boundary=演示 1 至 32 个请求，原名由 1 至 20 个小写字母、数字或圆括号构成。带括号的名称也按完整原名处理，因此可能生成多层括号后缀。
+scene=重新核对过去的分配记录，找出当前基础名尚未用过的最小编号。
+pre=若已有 i 个名称，则编号一至 i 加一至少有一个未被占用。
+idea=扫描已分配名称，记录原名是否出现，并对形如原名加规范括号后缀的名字标记对应编号。原名被占用时，取最小未标记编号。
+proof=对任意可能被选中的后缀，只有前缀和括号精确一致且数字规范的同名记录才能阻止使用。最多 i 个记录，首个未标记编号必然存在。
+vars=taken 标记有无同名，used 按后缀编号记录占用情况，prefix 是原名加左括号，k 为最小空位。
+invariant=每轮扫描后，used 已精确记录可能影响本轮选择的所有规范正后缀。
+time=O(n²L)。每次请求重扫全部既有名称，每个长度至多 L。
+space=O(nL)。输出保存实际名字，临时编号表最多有 n 加一项。
+mistakes=前导零、零和嵌套括号都不是规范正后缀。不能把其他前缀相近的名称也计入。
+pitch=我每轮扫描已分配名，标记当前基础名用过的规范后缀，取最小未标记的正编号。
+template=public List<String> getFolderNames(String[] names) {\n    int n = names.length;\n    List<String> out = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        String base = names[i];\n        String chosen = base;\n        boolean taken = false;\n        int[] used = new int[i + 2];\n        String prefix = base + "(";\n        for (String old : out) {\n            if (old.equals(base)) {\n                taken = true;\n            }\n            if (old.startsWith(prefix) && old.endsWith(")")) {\n                String digits = old.substring(prefix.length(), old.length() - 1);\n                if (digits.matches("[1-9][0-9]?")) {\n                    int value = Integer.parseInt(digits);\n                    if (value <= i + 1) {\n                        used[value] = 1;\n                    }\n                }\n            }\n        }\n        if (taken) {\n            int k = 1;\n            while (used[k] == 1) {\n                k += 1;\n            }\n            chosen = base + "(" + k + ")";\n        }\n        out.add(chosen);\n    }\n    return out;\n}
+case=a a(1) a a(1) => [a, a(1), a(2), a(1)(1)]
+case=x x x => [x, x(1), x(2)]
+case=n(2) n n n => [n(2), n, n(1), n(3)]
+case=x => [x]
+case=a(0) a a => [a(0), a, a(1)]
+run=String[] a=in.words(); in.check(a.length >= 1 && a.length <= 32,"名称数量无效。"); for(String t:a)in.check(t.matches("[a-z0-9()]{1,20}"),"名称格式无效。"); return s.getFolderNames(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> getFolderNames(String[] names) { // 扫描已分配名称，记录原名是否出现，并对形如原名加规范括号后缀的名字标记对应编号。原名被占用时，取最小未标记编号。
+        //< __view.begin("").lane("names",ARRAY,names).show().quiz("输入数组长度是多少？", names.length, "按输入顺序逐个计数。").step(START, "重新核对过去的分配记录，找出当前基础名尚未用过的最小编号。");
+        int n = names.length; // 读取元素个数。
+        //> __view.begin("").lane("names",ARRAY,names).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        List<String> out = new ArrayList<>(); // 逐项收集返回记录。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "逐项收集返回记录。");
+        for (int i = 0; i < n; ++i) { // 按输入顺序分配名称。
+        //> __view.begin("").lane("names",ARRAY,names,"i",i).show().step(ENTER_LOOP, "按输入顺序分配名称。");
+            String base = names[i]; // 取出完整请求名。
+            //> __view.begin("").scalar("base",base).show().step(UPDATE_VARIABLE, "取出完整请求名。");
+            String chosen = base; // 未重名就保留原名。
+            //> __view.begin("").scalar("chosen",chosen).show().step(UPDATE_VARIABLE, "未重名就保留原名。");
+            boolean taken = false; // 默认基础名尚未分配。
+            //> __view.begin("").scalar("taken",taken).show().step(UPDATE_VARIABLE, "默认基础名尚未分配。");
+            int[] used = new int[i + 2]; // 记录后缀一到已有数量加一。
+            //> __view.begin("").lane("used",ARRAY,used).show().step(UPDATE_VARIABLE, "记录后缀一到已有数量加一。");
+            String prefix = base + "("; // 限定相同名称前缀。
+            //> __view.begin("").scalar("prefix",prefix).show().step(UPDATE_VARIABLE, "限定相同名称前缀。");
+            for (String old : out) { // 核对既有分配记录。
+            //> __view.begin("").scalar("old",old).show().step(ENTER_LOOP, "核对既有分配记录。");
+                //< __view.begin("").scalar("base",base).scalar("old",old).show().step(COMPARE, "完整原名是否重复？");
+                if (old.equals(base)) { // 完整原名是否重复？
+                    taken = true; // 需要选择后缀。
+                    //> __view.begin("").scalar("taken",taken).show().step(UPDATE_VARIABLE, "需要选择后缀。");
+                }
+                //< __view.begin("").scalar("old",old).scalar("prefix",prefix).show().step(COMPARE, "核对前缀和末尾右括号。");
+                if (old.startsWith(prefix) && old.endsWith(")")) { // 核对前缀和末尾右括号。
+                    String digits = old.substring(prefix.length(), old.length() - 1); // 提取潜在的后缀编号。
+                    //> __view.begin("").scalar("digits",digits).show().step(UPDATE_VARIABLE, "提取潜在的后缀编号。");
+                    //< __view.begin("").scalar("digits",digits).show().step(COMPARE, "只需考虑两位以内的规范正数。");
+                    if (digits.matches("[1-9][0-9]?")) { // 只需考虑两位以内的规范正数。
+                        int value = Integer.parseInt(digits); // 读取不会溢出的编号。
+                        //> __view.begin("").scalar("value",value).show().step(UPDATE_VARIABLE, "读取不会溢出的编号。");
+                        //< __view.begin("").scalar("value",value).show().step(COMPARE, "这个编号可能用到吗？");
+                        if (value <= i + 1) { // 这个编号可能用到吗？
+                            used[value] = 1; // 标记已占用的编号。
+                            //> __view.begin("").lane("used",ARRAY,used,"value",value).show().step(WRITE, "标记已占用的编号。");
+                        }
+                    }
+                }
+            }
+            //< __view.begin("").scalar("taken",taken).show().step(COMPARE, "原始名称被占用了吗？");
+            if (taken) { // 原始名称被占用了吗？
+                int k = 1; // 从最小正编号开始。
+                //> __view.begin("").scalar("k",k).show().step(UPDATE_VARIABLE, "从最小正编号开始。");
+                while (used[k] == 1) { // 该编号是否已经使用？
+                //> __view.begin("").lane("used",ARRAY,used,"k",k).show().step(ENTER_LOOP, "该编号是否已经使用？");
+                    k += 1; // 继续查看下一个编号。
+                    //> __view.begin("").scalar("k",k).show().step(UPDATE_VARIABLE, "继续查看下一个编号。");
+                }
+                chosen = base + "(" + k + ")"; // 使用最小空闲编号构造名称。
+                //> __view.begin("").scalar("k",k).scalar("chosen",chosen).show().step(UPDATE_VARIABLE, "使用最小空闲编号构造名称。");
+            }
+            out.add(chosen); // 登记本次实际创建的文件夹。
+            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "登记本次实际创建的文件夹。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "按创建顺序返回所有名称。");
+        return out; // 按创建顺序返回所有名称。
+    }

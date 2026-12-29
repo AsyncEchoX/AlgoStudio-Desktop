@@ -1,0 +1,106 @@
+name=猜猜这个单词 · 最小化最大反馈组
+topics=贪心,字符串
+format=第一行是用空格分隔的候选词，第二行是裁判保管的秘密词，第三行是猜测次数上限。输出被裁判确认的秘密词。
+lc=843
+slug=guess-the-word
+difficulty=3
+boundary=演示使用 1 至 10 个六位小写英文单词，允许 10 至 30 次猜测。秘密词由本地裁判保管且属于词表。算法仅通过回调获得匹配数。演示中词数不超过预算，因此每次排除至少一个错误词即可保证成功。
+scene=同一轮有几个候选可问，哪一个能让最难区分的那组也尽量小？
+pre=试探词固定时，秘密词与它同位相等的个数只可能为零到六。
+idea=预计算两两匹配数。对每个剩余词按可能反馈分桶，选择最大桶最小者。同分取原顺序首个，向裁判提交后仅保留符合反馈的词。
+proof=真词始终符合真实反馈。每个未命中词与自身的匹配数是六，与真实反馈不同，故至少排除自身。词数不超过预算，必能在限次内命中。最小化最大桶用于控制当轮剩余量。
+vars=same 存两两同位匹配数，live 表示仍可能是答案的词，bucket 按反馈分组，best 为当前选择。
+invariant=每次询问前，仍保留的词恰是与全部既往回答一致的候选。
+time=O(n³)。长度固定，每轮为至多 n 个试探词分别考察 n 个候选，执行至多 n 轮。
+space=O(n²)。主要是两两匹配矩阵，另有标记和固定七项分桶。
+mistakes=只统计同一位置相同的字母，不能按字母交集计数。只剩一个候选也要提交验证。
+pitch=我按可能的反馈给候选分组，选择最坏分组最小的那个试探，再严格按裁判返回值筛选。
+template=public String findSecretWord(String[] words, int limit, java.util.function.ToIntFunction<String> guess) {\n    int n = words.length;\n    int[] live = new int[n];\n    for (int i = 0; i < n; ++i) {\n        live[i] = 1;\n    }\n    int[][] same = new int[n][n];\n    for (int i = 0; i < n; ++i) {\n        for (int j = 0; j < n; ++j) {\n            for (int k = 0; k < 6; ++k) {\n                if (words[i].charAt(k) == words[j].charAt(k)) {\n                    same[i][j] += 1;\n                }\n            }\n        }\n    }\n    for (int turn = 0; turn < limit; ++turn) {\n        int best = -1;\n        int bound = n + 1;\n        for (int i = 0; i < n; ++i) {\n            if (live[i] == 1) {\n                int score = 0;\n                int[] bucket = new int[7];\n                for (int j = 0; j < n; ++j) {\n                    if (live[j] == 1) {\n                        int hits = same[i][j];\n                        bucket[hits] += 1;\n                        score = Math.max(score, bucket[hits]);\n                    }\n                }\n                if (score < bound) {\n                    best = i;\n                    bound = score;\n                }\n            }\n        }\n        int reply = guess.applyAsInt(words[best]);\n        if (reply == 6) {\n            return words[best];\n        }\n        for (int j = 0; j < n; ++j) {\n            if (live[j] == 1) {\n                int matches = same[best][j];\n                if (matches != reply) {\n                    live[j] = 0;\n                }\n            }\n        }\n    }\n    return "";\n}
+case=acckzz ccbazz eiowzz abcczz|acckzz|10 => acckzz
+case=abcdef|abcdef|10 => abcdef
+case=aaaaaa bbbbbb cccccc|cccccc|10 => cccccc
+case=abcdef abcdfe abcdea|abcdef|10 => abcdef
+case=aaaaab aaaabb aaabbb aabbbb abbbbb|aaabbb|20 => aaabbb
+run=String[] words=in.words();String secret=in.line();int limit=in.range(in.num(),10,30);int[] calls={0}; Set<String> valid=new HashSet<>(Arrays.asList(words));in.check(words.length<=10&&valid.size()==words.length&&valid.contains(secret),"词表或秘密词无效。");  for(String w:words)in.check(w.matches("[a-z]{6}"),"需要六位小写单词。"); return s.findSecretWord(words,limit,w->{in.check(valid.contains(w)&&++calls[0]<=limit,"猜测无效或超限。");int hits=0;for(int k=0;k<6;k++)if(w.charAt(k)==secret.charAt(k))hits++;return hits;});
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String findSecretWord(String[] words, int limit, java.util.function.ToIntFunction<String> guess) { // 预计算两两匹配数。对每个剩余词按可能反馈分桶，选择最大桶最小者。同分取原顺序首个，向裁判提交后仅保留符合反馈的词。
+        //< __view.begin("").lane("words",ARRAY,words).show().quiz("输入数组长度是多少？", words.length, "按输入顺序逐个计数。").step(START, "同一轮有几个候选可问，哪一个能让最难区分的那组也尽量小？");
+        int n = words.length; // 读取元素个数。
+        //> __view.begin("").lane("words",ARRAY,words).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] live = new int[n]; // 为各候选分配保留标记。
+        //> __view.begin("").lane("live",ARRAY,live).show().step(UPDATE_VARIABLE, "为各候选分配保留标记。");
+        for (int i = 0; i < n; ++i) { // 初始所有词均可成为秘密词。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "初始所有词均可成为秘密词。");
+            live[i] = 1; // 允许询问该候选。
+            //> __view.begin("").lane("live",ARRAY,live,"i",i).show().step(WRITE, "允许询问该候选。");
+        }
+        int[][] same = new int[n][n]; // 预备同位匹配矩阵。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "预备同位匹配矩阵。");
+        for (int i = 0; i < n; ++i) { // 选择一个候选作为试探词。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "选择一个候选作为试探词。");
+            for (int j = 0; j < n; ++j) { // 枚举可能的秘密词。
+            //> __view.begin("").scalar("j",j).show().step(ENTER_LOOP, "枚举可能的秘密词。");
+                for (int k = 0; k < 6; ++k) { // 对齐六个位置。
+                    if (words[i].charAt(k) == words[j].charAt(k)) { // 这两个位置字符相同吗？
+                        same[i][j] += 1; // 增加一处同位匹配。
+                    }
+                }
+            }
+        }
+        for (int turn = 0; turn < limit; ++turn) { // 每轮只调用一次裁判。
+        //> __view.begin("").scalar("turn",turn).scalar("limit",limit).lane("live",ARRAY,live).show().step(ENTER_LOOP, "每轮只调用一次裁判。");
+            int best = -1; // 当前还未选定试探词。
+            //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "当前还未选定试探词。");
+            int bound = n + 1; // 初始化比较标准。
+            //> __view.begin("").scalar("bound",bound).show().step(UPDATE_VARIABLE, "初始化比较标准。");
+            for (int i = 0; i < n; ++i) { // 为每个可行试探词评分。
+            //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "为每个可行试探词评分。");
+                //< __view.begin("").lane("live",ARRAY,live,"i",i).show().step(COMPARE, "这个词还符合所有反馈吗？");
+                if (live[i] == 1) { // 这个词还符合所有反馈吗？
+                    int score = 0; // 从零开始计算当前评分。
+                    //> __view.begin("").scalar("score",score).show().step(UPDATE_VARIABLE, "从零开始计算当前评分。");
+                    int[] bucket = new int[7]; // 可能有零到六处匹配。
+                    //> __view.begin("").lane("bucket",ARRAY,bucket).show().step(UPDATE_VARIABLE, "可能有零到六处匹配。");
+                    for (int j = 0; j < n; ++j) { // 为每个可能的秘密词分组。
+                        if (live[j] == 1) { // 排除不再可能的词。
+                            int hits = same[i][j]; // 取出预测匹配数。
+                            bucket[hits] += 1; // 归入对应的匹配组。
+                            //> __view.begin("").lane("bucket",ARRAY,bucket,"hits",hits).show().step(WRITE, "归入对应的匹配组。");
+                            score = Math.max(score, bucket[hits]); // 更新最大组人数。
+                            //> __view.begin("").scalar("score",score).show().step(UPDATE_VARIABLE, "更新最大组人数。");
+                        }
+                    }
+                    //< __view.begin("").scalar("score",score).scalar("bound",bound).show().step(COMPARE, "最坏剩余规模是否更小？");
+                    if (score < bound) { // 最坏剩余规模是否更小？
+                        best = i; // 记录这个试探词，同分保留先到者。
+                        //> __view.begin("").lane("words",ARRAY,words,"best",best).show().step(UPDATE_VARIABLE, "记录这个试探词，同分保留先到者。");
+                        bound = score; // 更新当前最佳分值。
+                        //> __view.begin("").scalar("bound",bound).show().step(UPDATE_VARIABLE, "更新当前最佳分值。");
+                    }
+                }
+            }
+            int reply = guess.applyAsInt(words[best]); // 由本地裁判返回真实匹配数。
+            //> __view.begin("").lane("words",ARRAY,words,"best",best).scalar("reply",reply).show().step(UPDATE_VARIABLE, "由本地裁判返回真实匹配数。");
+            //< __view.begin("").scalar("reply",reply).show().step(COMPARE, "六个位置都命中了吗？");
+            if (reply == 6) { // 六个位置都命中了吗？
+                //< __view.begin("").lane("words",ARRAY,words,"best",best).show().step(RETURN_FUNCTION, "裁判已确认秘密词。");
+                return words[best]; // 裁判已确认秘密词。
+            }
+            for (int j = 0; j < n; ++j) { // 逐个核对剩余候选。
+            //> __view.begin("").scalar("j",j).show().step(ENTER_LOOP, "逐个核对剩余候选。");
+                //< __view.begin("").lane("live",ARRAY,live,"j",j).show().step(COMPARE, "只检查尚未被淘汰的词。");
+                if (live[j] == 1) { // 只检查尚未被淘汰的词。
+                    int matches = same[best][j]; // 查表得到预期匹配数。
+                    //> __view.begin("").grid("same",same,best,j).scalar("matches",matches).show().step(UPDATE_VARIABLE, "查表得到预期匹配数。");
+                    //< __view.begin("").scalar("matches",matches).scalar("reply",reply).show().step(COMPARE, "预期反馈与真实反馈冲突吗？");
+                    if (matches != reply) { // 预期反馈与真实反馈冲突吗？
+                        live[j] = 0; // 这样的词不可能是秘密词。
+                        //> __view.begin("").lane("live",ARRAY,live,"j",j).show().step(WRITE, "这样的词不可能是秘密词。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("limit",limit).show().step(RETURN_FUNCTION, "若预算耗尽则返回空串，合法演示不会触发。");
+        return ""; // 若预算耗尽则返回空串，合法演示不会触发。
+    }

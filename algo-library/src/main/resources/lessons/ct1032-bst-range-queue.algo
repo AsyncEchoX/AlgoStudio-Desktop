@@ -1,0 +1,97 @@
+name=最小高度树 · 队列逐层分配中点
+topics=二叉树
+scene=先确定根，再按队列逐层给左右区间安排中位数。每下一层，剩余区间的最大长度至少减半。
+format=一行严格递增整数，最多 31 个。每次取左闭右开区间的中点，偶数长度选择靠右的中位数。输出紧凑层序，缺位用 null。
+pre=一个队列项可以同时记录待建子树的数组区间与父节点。取区间中点作根后，把两个剩余区间交给下一层。
+idea=每个队列项同时记录节点和对应的半开区间。取出一项后，分别计算两个子区间的中点并建立孩子。
+proof=中点两侧的键分别更小和更大，故满足搜索树要求。h 层至多放 2 的 h 次方减一个节点。每次平分后较大的区间也只有原长度整除二，n 个键的最长分支层数就是 n 的二进制位数，恰好达到最少层数。
+vars=queue 保留节点与它负责的区间，lo 和 hi 划定范围，mid 指定中点，node 承接左右子树。
+invariant=区间内只包含属于当前子树的键。
+time=O(n)。每个节点建立一次。
+space=O(n)。队列保存同层待处理区间。
+boundary=一行输入至多 31 个互不相同且严格递增的 32 位整数。为统一输出，每棵子树的根取这棵子树所有键的中间值，键数为偶数时取中间两个数中较大的一个。空数组 [] 对应空树，返回 []。
+mistakes=右子区间从中点后一项开始，空区间不入队。
+pitch=我把每个待扩展节点连同它负责的有序区间入队。中点两侧自然分成大小接近的区间，逐层处理就能同时满足有序和平衡。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode sortedArrayToBST(int[] nums) {\n    int n = nums.length;\n    if (n == 0) {\n        return null;\n    }\n    TreeNode root = new TreeNode(nums[n / 2]);\n    Deque<TreeNode> queue = new ArrayDeque<>();\n    Deque<Integer> lo = new ArrayDeque<>();\n    Deque<Integer> hi = new ArrayDeque<>();\n    queue.addLast(root);\n    lo.addLast(0);\n    hi.addLast(n);\n    while (queue.size() > 0) {\n        TreeNode node = queue.getFirst();\n        queue.removeFirst();\n        int left = lo.getFirst();\n        lo.removeFirst();\n        int right = hi.getFirst();\n        hi.removeFirst();\n        int mid = (left + right) / 2;\n        if (left < mid) {\n            node.left = new TreeNode(nums[(left + mid) / 2]);\n            queue.addLast(node.left);\n            lo.addLast(left);\n            hi.addLast(mid);\n        }\n        if (mid + 1 < right) {\n            node.right = new TreeNode(nums[(mid + 1 + right) / 2]);\n            queue.addLast(node.right);\n            lo.addLast(mid + 1);\n            hi.addLast(right);\n        }\n    }\n    return root;\n}
+lc=402
+slug=minimum-height-tree-lcci
+difficulty=1
+case=-10 -3 0 5 9 => [0, -3, 9, -10, null, 5]
+case=[] => []
+case=9 => [9]
+case=1 2 => [2, 1]
+case=-2147483648 0 2147483647 => [0, -2147483648, 2147483647]
+run=int[] nums = in.ints(); for (int z = 1; z < nums.length; ++z) {     in.check(nums[z - 1] < nums[z], "输入需要严格递增。"); } in.check(nums.length <= 31, "最多 31 个数。"); List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.sortedArrayToBST(nums)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode sortedArrayToBST(int[] nums) { // 队列逐层分配中点。每个队列项同时记录节点和对应的半开区间。取出一项后，分别计算两个子区间的中点并建立孩子。
+        //< __view.begin("").lane("nums", ARRAY, nums).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "队列逐层分配中点。每个队列项同时记录节点和对应的半开区间。取出一项后，分别计算两个子区间的中点并建立孩子。");
+        int n = nums.length; // 用 n 记录 nums 的长度，后面可直接判断是否越界。
+        //> __view.begin("n").lane("nums", ARRAY, nums).scalar("n", n).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 n 的值是多少？", n, "用 n 记录 nums 的长度，后面可直接判断是否越界。").step(UPDATE_VARIABLE, "用 n 记录 nums 的长度，后面可直接判断是否越界。" + "  " + "n = " + TraceBuilder.print(n));
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", n == 0, "若 n 等于 0，则返回空引用。").step(COMPARE, "若 n 等于 0，则返回空引用。" + "  " + "条件 = " + TraceBuilder.print(n == 0));
+        if (n == 0) { // 若 n 等于 0，则返回空引用。
+            //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "n 等于 0，此处没有可返回的节点。" + "  " + "返回值 = " + TraceBuilder.print(null));
+            return null; // n 等于 0，此处没有可返回的节点。
+        }
+        TreeNode root = new TreeNode(nums[n / 2]); // 新建一个节点，用 nums[n 整除 2] 初始化它的值，由 root 保存引用。
+        //> __view.begin("root").lane("nums", ARRAY, nums).scalar("n", n).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "新建一个节点，用 nums[n 整除 2] 初始化它的值，由 root 保存引用。" + "  " + "root = " + TraceBuilder.print(root));
+        Deque<TreeNode> queue = new ArrayDeque<>(); // 准备 queue，保存待处理的候选项。
+        //> __view.begin("queue").lane("nums", ARRAY, nums).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "准备 queue，保存待处理的候选项。");
+        Deque<Integer> lo = new ArrayDeque<>(); // 准备 lo，保存待处理的候选项。
+        //> __view.begin("lo").lane("nums", ARRAY, nums).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "准备 lo，保存待处理的候选项。");
+        Deque<Integer> hi = new ArrayDeque<>(); // 准备 hi，保存待处理的候选项。
+        //> __view.begin("hi").lane("nums", ARRAY, nums).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "准备 hi，保存待处理的候选项。");
+        queue.addLast(root); // 把 root 放到 queue 队尾，等待后续处理。
+        //> __view.begin("queue").lane("nums", ARRAY, nums).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把 root 放到 queue 队尾，等待后续处理。");
+        lo.addLast(0); // 把 0 追加到 lo 的末尾。
+        //> __view.begin("lo").lane("nums", ARRAY, nums).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把 0 追加到 lo 的末尾。");
+        hi.addLast(n); // 把 n 追加到 hi 的末尾。
+        //> __view.begin("hi").lane("nums", ARRAY, nums).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把 n 追加到 hi 的末尾。");
+        while (queue.size() > 0) { // 只要 queue 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 queue 非空，就继续循环。每轮开始前重新判断。");
+            TreeNode node = queue.getFirst(); // 读取 queue[0]，把这个位置的值保存到 node。
+            //> __view.begin("node").lane("nums", ARRAY, nums).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 queue[0]，把这个位置的值保存到 node。" + "  " + "node = " + TraceBuilder.print(node));
+            queue.removeFirst(); // 从 queue 的队首移除一项，下一项递补为队首。
+            //> __view.begin("queue").lane("nums", ARRAY, nums).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "从 queue 的队首移除一项，下一项递补为队首。");
+            int left = lo.getFirst(); // 读取 lo[0]，把这个位置的值保存到 left。
+            //> __view.begin("left").lane("nums", ARRAY, nums, "left", left).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "读取 lo[0]，把这个位置的值保存到 left。" + "  " + "left = " + TraceBuilder.print(left));
+            lo.removeFirst(); // 从 lo 的队首移除一项，下一项递补为队首。
+            //> __view.begin("lo").lane("nums", ARRAY, nums, "left", left).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "从 lo 的队首移除一项，下一项递补为队首。");
+            int right = hi.getFirst(); // 读取 hi[0]，把这个位置的值保存到 right。
+            //> __view.begin("right").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "读取 hi[0]，把这个位置的值保存到 right。" + "  " + "right = " + TraceBuilder.print(right));
+            hi.removeFirst(); // 从 hi 的队首移除一项，下一项递补为队首。
+            //> __view.begin("hi").lane("nums", ARRAY, nums, "left", left, "right", right).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "从 hi 的队首移除一项，下一项递补为队首。");
+            int mid = (left + right) / 2; // 将 left+right 整除 2 得到中点 mid。
+            //> __view.begin("mid").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).scalar("left", left).scalar("right", right).scalar("mid", mid).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 mid 的值是多少？", mid, "将 left+right 整除 2 得到中点 mid。").step(UPDATE_VARIABLE, "将 left+right 整除 2 得到中点 mid。" + "  " + "mid = " + TraceBuilder.print(mid));
+            //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).scalar("left", left).scalar("right", right).scalar("mid", mid).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", left < mid, "判断 left < mid 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 left < mid 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(left < mid));
+            if (left < mid) { // 判断 left < mid 是否成立，决定是否进入这个分支。
+                node.left = new TreeNode(nums[(left + mid) / 2]); // 取左侧区间的中点值创建左孩子，接到 node 上。
+                //> __view.begin("node").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).scalar("left", left).scalar("right", right).scalar("mid", mid).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "取左侧区间的中点值创建左孩子，接到 node 上。");
+                queue.addLast(node.left); // 让 node 的左孩子进入队尾，等待处理。
+                //> __view.begin("queue").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).scalar("left", left).scalar("right", right).scalar("mid", mid).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "让 node 的左孩子进入队尾，等待处理。");
+                lo.addLast(left); // 把 left 追加到 lo 的末尾。
+                //> __view.begin("lo").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).scalar("left", left).scalar("right", right).scalar("mid", mid).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把 left 追加到 lo 的末尾。");
+                hi.addLast(mid); // 把 mid 追加到 hi 的末尾。
+                //> __view.begin("hi").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).scalar("left", left).scalar("right", right).scalar("mid", mid).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把 mid 追加到 hi 的末尾。");
+            }
+            //< __view.begin("").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).scalar("left", left).scalar("right", right).scalar("mid", mid).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", mid + 1 < right, "判断 mid+1 < right 是否成立，决定是否进入这个分支。").step(COMPARE, "判断 mid+1 < right 是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(mid + 1 < right));
+            if (mid + 1 < right) { // 判断 mid+1 < right 是否成立，决定是否进入这个分支。
+                node.right = new TreeNode(nums[(mid + 1 + right) / 2]); // 取右侧区间的中点值创建右孩子，接到 node 上。
+                //> __view.begin("node").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).scalar("left", left).scalar("right", right).scalar("mid", mid).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "取右侧区间的中点值创建右孩子，接到 node 上。");
+                queue.addLast(node.right); // 让 node 的右孩子进入队尾，等待处理。
+                //> __view.begin("queue").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).scalar("left", left).scalar("right", right).scalar("mid", mid).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "让 node 的右孩子进入队尾，等待处理。");
+                lo.addLast(mid + 1); // 把 mid+1 追加到 lo 的末尾。
+                //> __view.begin("lo").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).scalar("left", left).scalar("right", right).scalar("mid", mid).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把 mid+1 追加到 lo 的末尾。");
+                hi.addLast(right); // 把 right 追加到 hi 的末尾。
+                //> __view.begin("hi").lane("nums", ARRAY, nums, "left", left, "right", right, "mid", mid).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).node("node", node).scalar("left", left).scalar("right", right).scalar("mid", mid).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把 right 追加到 hi 的末尾。");
+            }
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("n", n).node("root", root).lane("queue", QUEUE, queue).lane("lo", QUEUE, lo).lane("hi", QUEUE, hi).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回 root 所指向的节点。" + "  " + "返回值 = " + TraceBuilder.print(root));
+        return root; // 返回 root 所指向的节点。
+    }

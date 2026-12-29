@@ -1,0 +1,40 @@
+name=全局倒置与局部倒置 · 排查非相邻逆序
+topics=数组与双指针,技巧
+lc=775
+slug=global-and-local-inversions
+difficulty=2
+format=一行输入从零开始的排列，两类倒置数相等则输出 true，否则输出 false。
+scene=检查一、二、零的最后一项，找出哪一个更早的数与它构成非相邻逆序。
+pre=理解局部逆序是全局逆序的子集，两个计数相同就要求差集为空。
+idea=把每个位置当作右端，保留至少隔一项的所有左端中的最大值，若它大于右端就直接失败。
+proof=任何多出来的逆序都有下标差至少二。固定右端后，存在这样的左端当且仅当可选前缀的最大值更大。
+vars=j 枚举右端，high 记录从下标零到 j 减二的最大值。
+invariant=检查位置 j 时紧邻左项尚未进入前缀，所有更早的非相邻逆序也都已经排查。
+time=O(n)，每个右端只新增一个左端候选。
+space=O(1)，只需前缀最大值。
+boundary=不足三个数时不可能存在非相邻逆序，直接通过。
+mistakes=若把 j 减一位置也纳入前缀，会把本来允许的局部倒置判为失败。
+pitch=我不必真的数逆序，只要找出一对不相邻的逆序即可否定，用间隔一项的前缀最大值就能线性检查。
+template=public boolean isIdealPermutation(int[] nums) {\n    int n = nums.length;\n    int high = nums[0];\n    for (int j = 2; j < n; ++j) {\n        high = Math.max(high, nums[j - 2]);\n        if (high > nums[j]) {\n            return false;\n        }\n    }\n    return true;\n}
+case=1 0 2 => true
+case=1 2 0 => false
+case=0 => true
+case=1 0 3 2 => true
+run=int[] a=in.ints(); in.range(a.length,1,100); for(int z:a) in.range(z,0,99); in.check(Arrays.stream(a).distinct().count()==a.length,"元素不能重复。"); for(int x:a) in.range(x,0,a.length-1); return s.isIdealPermutation(a);
+%%
+    public boolean isIdealPermutation(int[] nums) { // 排查非相邻逆序。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int high = nums[0]; // 从首个可用左端开始。
+        for (int j = 2; j < n; ++j) { // 下标差至少为二。
+            high = Math.max(high, nums[j - 2]); // 纳入新合法左端。
+            //> t.row("排列",nums).focus(j).var("远端最大值",high).step(UPDATE_VARIABLE,"纳入新合法左端。");
+            //< t.quiz("已经找到额外的全局逆序吗？",high>nums[j],"远端最大值大于右端即可构成非局部倒置。").step(COMPARE,"判断是否有非相邻倒置。");
+            if (high > nums[j]) { // 判断是否有非相邻倒置。
+                //< t.step(RETURN_FUNCTION,"全局倒置更多。");
+                return false; // 全局倒置更多。
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"所有位置都通过检查。");
+        return true; // 所有位置都通过检查。
+    }

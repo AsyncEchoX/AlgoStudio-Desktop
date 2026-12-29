@@ -168,6 +168,7 @@ public record Problem(int number,String slug,boolean related) {
             case "route-between-nodes-lcci" -> "面试题 04.01";
             case "min-stack-lcci" -> "面试题 03.02";
             case "string-to-url-lcci" -> "面试题 01.03";
+            case "minimum-height-tree-lcci" -> "面试题 04.02";
             default -> Integer.toString(number);
         };
     }
