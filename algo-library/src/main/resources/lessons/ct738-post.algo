@@ -1,0 +1,63 @@
+name=二叉搜索子树的最大键值和 · 后序合并极值与总和
+topics=二叉树,动态规划
+format=一行输入紧凑层序，空位写 null，空树写 []。输出最大和。
+boundary=层序至多 63 项，节点值在 −40000 至 40000 之间。搜索树中键严格递增，不能相等。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int maxSumBST(TreeNode root) {\n    int[] best = {0};\n    visit(root,best);\n    return best[0];\n}\nprivate int[] visit(TreeNode node,int[] best) {\n    if (node == null) {\n        return new int[]{Integer.MAX_VALUE,Integer.MIN_VALUE,0};\n    }\n    int[] left = visit(node.left,best);\n    int[] right = visit(node.right,best);\n    int x = node.val;\n    if (left[1] >= x || right[0] <= x) {\n        return new int[]{Integer.MIN_VALUE,Integer.MAX_VALUE,0};\n    }\n    int sum = left[2]+right[2]+x;\n    best[0] = Math.max(best[0],sum);\n    return new int[]{Math.min(x,left[0]),Math.max(x,right[1]),sum};\n}
+lc=1373
+difficulty=3
+slug=maximum-sum-bst-in-binary-tree
+scene=比较父节点和左子树的最大键，观察为何只与直接孩子比较会遗漏更深处的违规节点。
+pre=合法搜索树的左侧所有值严格小于根，右侧全部严格大于根。
+idea=后序返回最小值、最大值与和。用特殊极值表示空树或无效树，合并成功就尝试更新最优值。
+proof=左最大值小于根且根小于右最小值时，所有跨根大小关系成立。无效子树的反向哨兵必使比较失败，所以只有完整搜索子树被计入。
+vars=left 和 right 按最小值、最大值、总和排列，best 保存各个合法子树的最大和。
+invariant=递归返回信息只描述当前完整子树，best 同时保留其内部更优的合法结果。
+time=O(n)。每个节点合并一次。
+space=O(h)。同时存在的递归帧数与树高 h 成正比。
+mistakes=空树与无效子树需要相反的极值，前者允许父层通过，后者必须阻止父层通过。
+pitch=我把整棵子树压缩成极值与总和，父节点就能用常数次判断决定能否合并。
+case=1 4 3 2 4 2 5 null null null null null null 4 6 => 20
+case=-4 -2 -5 => 0
+case=2 1 3 => 6
+case=[] => 0
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), -40000, 40000); return s.maxSumBST(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int maxSumBST(TreeNode root) { // 寻找最大和的搜索子树。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "空树也是合法候选。");
+        int[] best = {0}; // 空树也是合法候选。
+        visit(root,best); // 汇总所有子树。
+        //> __view.begin("").lane("best", ARRAY, best).show().step(READ, "汇总所有子树。");
+        //< __view.begin("").lane("best", ARRAY, best).show().step(RETURN_FUNCTION, "返回最大和。");
+        return best[0]; // 返回最大和。
+    }
+    private int[] visit(TreeNode node,int[] best) { // 计算极值与键值和。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空树不限制父节点。");
+        if (node == null) { // 空树不限制父节点。
+            //< __view.begin("").lane("best", ARRAY, best).show().leave("空").step(RETURN_FUNCTION, "空树最小值极大，最大值极小。");
+            return new int[]{Integer.MAX_VALUE,Integer.MIN_VALUE,0}; // 空树最小值极大，最大值极小。
+        }
+        int[] left = visit(node.left,best); // 汇总左侧。
+        //> __view.begin("").lane("left", ARRAY, left).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "汇总左侧。");
+        int[] right = visit(node.right,best); // 汇总右侧。
+        //> __view.begin("").lane("right", ARRAY, right).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "汇总右侧。");
+        int x = node.val; // 读取分界值。
+        //> __view.begin("").scalar("x", x).lane("left", ARRAY, left).lane("right", ARRAY, right).show().quiz("分界值是多少？", x, "读取分界值。").step(READ, "读取分界值。");
+        //< __view.begin("").lane("left", ARRAY, left).lane("right", ARRAY, right).scalar("x", x).show().step(COMPARE, "严格顺序不满足。");
+        if (left[1] >= x || right[0] <= x) { // 严格顺序不满足。
+            //< __view.begin("").scalar("x", x).show().leave("无效").step(RETURN_FUNCTION, "以极值阻止上层误用。");
+            return new int[]{Integer.MIN_VALUE,Integer.MAX_VALUE,0}; // 以极值阻止上层误用。
+        }
+        int sum = left[2]+right[2]+x; // 计算合法子树的和。
+        //> __view.begin("").scalar("sum", sum).scalar("x", x).show().step(WRITE, "计算合法子树的和。");
+        best[0] = Math.max(best[0],sum); // 更新全局最优。
+        //> __view.begin("").lane("best", ARRAY, best).scalar("sum", sum).show().step(WRITE, "更新全局最优。");
+        //< __view.begin("").scalar("sum", sum).show().leave(sum).step(RETURN_FUNCTION, "向父层报告新范围。");
+        return new int[]{Math.min(x,left[0]),Math.max(x,right[1]),sum}; // 向父层报告新范围。
+    }

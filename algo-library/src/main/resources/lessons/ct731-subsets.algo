@@ -1,0 +1,75 @@
+name=矩形面积 II · 子集容斥
+topics=数学,基础算法
+format=输入一行矩形表，每条按左下角横纵坐标、右上角横纵坐标给出，空格分列、分号分行。输出面积取余结果。
+lc=850
+slug=rectangle-area-ii
+difficulty=3
+boundary=输入 1 至 8 个矩形，坐标为 0 至 1000000000 的整数。每个矩形左下角坐标严格小于右上角的相应坐标。矩形可以完全重合或只接触边界。
+scene=把同一块区域同时放在三张矩形内，核对单块加、两块减、三块再加后它被计算了几次。
+pre=多个轴对齐矩形的交集仍是矩形或空集。容斥原理按所选矩形个数的奇偶交替加减交集面积。
+idea=枚举非空矩形子集，取左下角分量最大值和右上角分量最小值。交集面积若为正，奇数子集加入，偶数子集扣除。
+proof=对某个被 t 个矩形覆盖的位置，大小为 j 的子集计入次数为从 t 选 j 的组合数。交替求和由二项式定理得一，未覆盖的位置贡献零，故每个覆盖区域只计一次。
+vars=mask 表示矩形子集，count 是所选数量，x1、y1、x2、y2 界定当前交集，area 是非负模余数。
+invariant=遍历完每个子集后，area 等于此前所有子集的带符号交集面积和取模结果。
+time=O(n · 2^n)。每个非空子集都要检查全部 n 个矩形，只适合较小的矩形数量。
+space=O(1)。子集由一个整数编码，交集只需四个边界值。
+mistakes=宽高必须分别为正才能计算面积，两个负长度相乘也会得到正数。做减法前先处理模数避免负余数。
+pitch=我把所有非空子集的交集都求出来，奇数个矩形的交集加上，偶数个的减去，重复区域就只算一次。
+template=public int rectangleArea(int[][] rects) {\n    int n = rects.length;\n    int mod = 1000000007;\n    long area = 0;\n    int limit = 1 << n;\n    for (int mask = 1; mask < limit; ++mask) {\n        int x1 = 0;\n        int y1 = 0;\n        int x2 = 1000000000;\n        int y2 = 1000000000;\n        int count = 0;\n        for (int i = 0; i < n; ++i) {\n            if ((mask & (1 << i)) != 0) {\n                count += 1;\n                x1 = Math.max(x1, rects[i][0]);\n                y1 = Math.max(y1, rects[i][1]);\n                x2 = Math.min(x2, rects[i][2]);\n                y2 = Math.min(y2, rects[i][3]);\n            }\n        }\n        if (x1 < x2 && y1 < y2) {\n            long term = (long) (x2 - x1) * (y2 - y1) % mod;\n            area = (area + (count % 2 == 1 ? term : mod - term)) % mod;\n        }\n    }\n    return (int) area;\n}
+case=0 0 2 2;1 0 3 1;1 0 2 3 => 6
+case=0 0 1000000000 1000000000 => 49
+case=0 0 1 1;0 0 1 1 => 1
+case=0 0 2 3;2 0 3 1 => 7
+case=1 1 6 6;2 2 5 5 => 25
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=8 && (a.length==0 || a[0].length==4),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,1000000000);  for(int[] r:a) in.check(r[0]<r[2] && r[1]<r[3],"矩形无效。"); return s.rectangleArea(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int rectangleArea(int[][] rects) { // 枚举非空矩形子集，取左下角分量最大值和右上角分量最小值。交集面积若为正，奇数子集加入，偶数子集扣除。
+        //< __view.begin("").grid("rects",rects).show().quiz("每条记录有几个字段？", rects[0].length, "用第一条记录的列数判断。").step(START, "把同一块区域同时放在三张矩形内，核对单块加、两块减、三块再加后它被计算了几次。");
+        int n = rects.length; // 读取记录总数。
+        //> __view.begin("").grid("rects",rects).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int mod = 1000000007; // 确定最终取余的模数。
+        //> __view.begin("").scalar("mod",mod).show().step(UPDATE_VARIABLE, "确定最终取余的模数。");
+        long area = 0; // 宽整数保存面积运算。
+        //> __view.begin("").scalar("area",area).show().step(UPDATE_VARIABLE, "宽整数保存面积运算。");
+        int limit = 1 << n; // 所有子集数为二的 n 次方。
+        //> __view.begin("").scalar("limit",limit).show().step(UPDATE_VARIABLE, "所有子集数为二的 n 次方。");
+        for (int mask = 1; mask < limit; ++mask) { // 从首个非空集合开始。
+        //> __view.begin("").scalar("mask",mask).show().step(ENTER_LOOP, "从首个非空集合开始。");
+            int x1 = 0; // 先取覆盖全部坐标的边界。
+            //> __view.begin("").scalar("x1",x1).show().step(UPDATE_VARIABLE, "先取覆盖全部坐标的边界。");
+            int y1 = 0; // 先取覆盖全部坐标的边界。
+            //> __view.begin("").scalar("y1",y1).show().step(UPDATE_VARIABLE, "先取覆盖全部坐标的边界。");
+            int x2 = 1000000000; // 先取覆盖全部坐标的边界。
+            //> __view.begin("").scalar("x2",x2).show().step(UPDATE_VARIABLE, "先取覆盖全部坐标的边界。");
+            int y2 = 1000000000; // 先取覆盖全部坐标的边界。
+            //> __view.begin("").scalar("y2",y2).show().step(UPDATE_VARIABLE, "先取覆盖全部坐标的边界。");
+            int count = 0; // 重置选入数量。
+            //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "重置选入数量。");
+            for (int i = 0; i < n; ++i) { // 逐一检查子集位。
+            //> __view.begin("").scalar("mask",mask).scalar("i",i).show().step(ENTER_LOOP, "逐一检查子集位。");
+                //< __view.begin("").scalar("mask",mask).scalar("i",i).show().step(COMPARE, "当前矩形是否被选中？");
+                if ((mask & (1 << i)) != 0) { // 当前矩形是否被选中？
+                    count += 1; // 登记一块选中矩形。
+                    //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "登记一块选中矩形。");
+                    x1 = Math.max(x1, rects[i][0]); // 收紧对应的交集边界。
+                    //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).show().step(UPDATE_VARIABLE, "收紧对应的交集边界。");
+                    y1 = Math.max(y1, rects[i][1]); // 收紧对应的交集边界。
+                    //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).show().step(UPDATE_VARIABLE, "收紧对应的交集边界。");
+                    x2 = Math.min(x2, rects[i][2]); // 收紧对应的交集边界。
+                    //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).show().step(UPDATE_VARIABLE, "收紧对应的交集边界。");
+                    y2 = Math.min(y2, rects[i][3]); // 收紧对应的交集边界。
+                    //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).show().step(UPDATE_VARIABLE, "收紧对应的交集边界。");
+                }
+            }
+            //< __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).show().step(COMPARE, "交集是否有正面积？");
+            if (x1 < x2 && y1 < y2) { // 交集是否有正面积？
+                long term = (long) (x2 - x1) * (y2 - y1) % mod; // 宽整数求交集面积并取余。
+                //> __view.begin("").scalar("term",term).show().step(UPDATE_VARIABLE, "宽整数求交集面积并取余。");
+                area = (area + (count % 2 == 1 ? term : mod - term)) % mod; // 奇数个加，偶数个减，始终保留非负余数。
+                //> __view.begin("").scalar("area",area).scalar("term",term).scalar("count",count).show().step(UPDATE_VARIABLE, "奇数个加，偶数个减，始终保留非负余数。");
+            }
+        }
+        //< __view.begin("").scalar("area",area).show().step(RETURN_FUNCTION, "结果取余后可安全转为整数。");
+        return (int) area; // 结果取余后可安全转为整数。
+    }

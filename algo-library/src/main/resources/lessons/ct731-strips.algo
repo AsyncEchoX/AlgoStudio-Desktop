@@ -1,0 +1,74 @@
+name=矩形面积 II · 竖向分条合并
+topics=数学,基础算法
+format=输入一行矩形表，每条按左下角横纵坐标、右上角横纵坐标给出，空格分列、分号分行。输出面积取余结果。
+lc=850
+slug=rectangle-area-ii
+difficulty=3
+boundary=输入 1 至 8 个矩形，坐标为 0 至 1000000000 的整数。每个矩形左下角坐标严格小于右上角的相应坐标。矩形可以完全重合或只接触边界。
+scene=让几块矩形在中间部分重叠，沿所有竖边切开后，观察每条带中的覆盖长度如何计算。
+pre=相邻竖边之间没有矩形开始或结束，因此条带内只需要求一维覆盖区间的并长。
+idea=收集并排序所有横坐标，按下边界排序矩形。每条带内按顺序加入覆盖它的纵区间，只累计尚未覆盖的长度，最后乘条带宽度。
+proof=每个正宽条带的覆盖区间恒定。按下端点递增处理时，旧区间若能遮盖新段的一部分，遮盖到的最远端就是当前最高上界。扣除重合后得到真实并长，所有条带内部不相交，面积可以相加。
+vars=xs 记录所有条带分界，top 是已处理区间最高上界，height 是条带覆盖长度，area 累计取余面积。
+invariant=每条带扫描到某个矩形时，height 已经精确统计之前选中区间的并长，不含重复面积。
+time=O(n²)。两次初始排序后最多检查两倍 n 条带，每条带线性扫描所有矩形。
+space=O(n)。横坐标数组含两倍 n 项，排序辅助空间至多线性。
+mistakes=遇到间隔时应从新段的下端开始计算，不能把空档也加进去。面积乘法要先扩宽再计算。
+pitch=我先沿所有竖边切分，横向覆盖不再变化。纵向把重叠区间合成并长，乘宽后逐条相加。
+template=public int rectangleArea(int[][] rects) {\n    int n = rects.length;\n    int mod = 1000000007;\n    long area = 0;\n    int[] xs = new int[2 * n];\n    for (int i = 0; i < n; ++i) {\n        xs[2 * i] = rects[i][0];\n        xs[2 * i + 1] = rects[i][2];\n    }\n    Arrays.sort(xs);\n    Arrays.sort(rects,Comparator.comparingInt(r -> r[1]));\n    for (int i = 1; i < 2 * n; ++i) {\n        int width = xs[i] - xs[i - 1];\n        if (width > 0) {\n            int top = 0;\n            int height = 0;\n            for (int[] r : rects) {\n                if (r[0] <= xs[i - 1] && r[2] >= xs[i]) {\n                    height += Math.max(0, r[3] - Math.max(top, r[1]));\n                    top = Math.max(top, r[3]);\n                }\n            }\n            area = (area + (long) width * height) % mod;\n        }\n    }\n    return (int) area;\n}
+case=0 0 2 2;1 0 3 1;1 0 2 3 => 6
+case=0 0 1000000000 1000000000 => 49
+case=0 0 1 1;0 0 1 1 => 1
+case=0 0 2 3;2 0 3 1 => 7
+case=1 1 6 6;2 2 5 5 => 25
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=8 && (a.length==0 || a[0].length==4),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,1000000000);  for(int[] r:a) in.check(r[0]<r[2] && r[1]<r[3],"矩形无效。"); return s.rectangleArea(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int rectangleArea(int[][] rects) { // 收集并排序所有横坐标，按下边界排序矩形。每条带内按顺序加入覆盖它的纵区间，只累计尚未覆盖的长度，最后乘条带宽度。
+        //< __view.begin("").grid("rects",rects).show().quiz("每条记录有几个字段？", rects[0].length, "用第一条记录的列数判断。").step(START, "让几块矩形在中间部分重叠，沿所有竖边切开后，观察每条带中的覆盖长度如何计算。");
+        int n = rects.length; // 读取记录总数。
+        //> __view.begin("").grid("rects",rects).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int mod = 1000000007; // 确定最终取余的模数。
+        //> __view.begin("").scalar("mod",mod).show().step(UPDATE_VARIABLE, "确定最终取余的模数。");
+        long area = 0; // 宽整数保存面积运算。
+        //> __view.begin("").scalar("area",area).show().step(UPDATE_VARIABLE, "宽整数保存面积运算。");
+        int[] xs = new int[2 * n]; // 每个矩形产生两个横向分界。
+        //> __view.begin("").lane("xs",ARRAY,xs).show().step(UPDATE_VARIABLE, "每个矩形产生两个横向分界。");
+        for (int i = 0; i < n; ++i) { // 依次取左右边界。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "依次取左右边界。");
+            xs[2 * i] = rects[i][0]; // 收集左边界。
+            //> __view.begin("").lane("xs",ARRAY,xs).show().step(WRITE, "收集左边界。");
+            xs[2 * i + 1] = rects[i][2]; // 收集右边界。
+            //> __view.begin("").lane("xs",ARRAY,xs).show().step(WRITE, "收集右边界。");
+        }
+        Arrays.sort(xs); // 按从左向右的次序排列竖边。
+        //> __view.begin("").lane("xs",ARRAY,xs).show().step(UPDATE_VARIABLE, "按从左向右的次序排列竖边。");
+        Arrays.sort(rects,Comparator.comparingInt(r -> r[1])); // 所有条带共用一次纵向排序。
+        //> __view.begin("").grid("rects",rects).show().step(UPDATE_VARIABLE, "所有条带共用一次纵向排序。");
+        for (int i = 1; i < 2 * n; ++i) { // 查看相邻竖边之间的条带。
+        //> __view.begin("").lane("xs",ARRAY,xs,"i",i).show().step(ENTER_LOOP, "查看相邻竖边之间的条带。");
+            int width = xs[i] - xs[i - 1]; // 计算非负条带宽度。
+            //> __view.begin("").scalar("width",width).scalar("i",i).show().step(UPDATE_VARIABLE, "计算非负条带宽度。");
+            //< __view.begin("").scalar("width",width).show().step(COMPARE, "重合竖边之间没有面积。");
+            if (width > 0) { // 重合竖边之间没有面积。
+                int top = 0; // 坐标非负，初始上界为零。
+                //> __view.begin("").scalar("top",top).show().step(UPDATE_VARIABLE, "坐标非负，初始上界为零。");
+                int height = 0; // 本条带尚无覆盖长度。
+                //> __view.begin("").scalar("height",height).show().step(UPDATE_VARIABLE, "本条带尚无覆盖长度。");
+                for (int[] r : rects) { // 按下边界顺序加入矩形。
+                //> __view.begin("").lane("r",ARRAY,r).show().step(ENTER_LOOP, "按下边界顺序加入矩形。");
+                    //< __view.begin("").lane("xs",ARRAY,xs,"i",i).lane("r",ARRAY,r).show().step(COMPARE, "只选横跨整个条带的矩形。");
+                    if (r[0] <= xs[i - 1] && r[2] >= xs[i]) { // 只选横跨整个条带的矩形。
+                        height += Math.max(0, r[3] - Math.max(top, r[1])); // 只计超出既有覆盖的长度。
+                        //> __view.begin("").scalar("height",height).scalar("top",top).lane("r",ARRAY,r).show().step(UPDATE_VARIABLE, "只计超出既有覆盖的长度。");
+                        top = Math.max(top, r[3]); // 记录已达到的最高上界。
+                        //> __view.begin("").scalar("top",top).show().step(UPDATE_VARIABLE, "记录已达到的最高上界。");
+                    }
+                }
+                area = (area + (long) width * height) % mod; // 用宽整数累计条带面积并取余。
+                //> __view.begin("").scalar("width",width).scalar("height",height).scalar("area",area).show().step(UPDATE_VARIABLE, "用宽整数累计条带面积并取余。");
+            }
+        }
+        //< __view.begin("").scalar("area",area).show().step(RETURN_FUNCTION, "结果取余后可安全转为整数。");
+        return (int) area; // 结果取余后可安全转为整数。
+    }

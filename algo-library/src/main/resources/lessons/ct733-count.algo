@@ -1,0 +1,46 @@
+name=有多少小于当前数字的数字 · 累计较小数值的频数
+topics=基础算法,数组与双指针
+lc=1365
+slug=how-many-numbers-are-smaller-than-the-current-number
+difficulty=1
+format=输入一行整数数组，按原下标顺序输出严格小于每个元素的项数。
+scene=在一、二、二、三中分别累加一的频数和两个二的频数，检查查询二时能不能把它自己也算进累计值。
+pre=把每个值的出现次数写到比它大一的下标，累计到下标 x 时恰好覆盖原值小于 x 的全部项。
+idea=建立带一位偏移的频数表，从左到右做前缀累加，再按每个原值直接读取对应位置。
+proof=原值 v 的贡献记录在 v+1，只有查询下标 x 至少为 v+1 时才会纳入累计，因此恰好等价于 v 严格小于 x。
+vars=less 在累加前按偏移记录频次，累加后按原值索引更小元素的个数。ans 负责还原输入顺序。
+invariant=完成下标 x 的累加后，less[x] 精确计数所有取值在零到 x−1 的元素。
+time=O(n+U)，U 为固定值域大小，遍历输入两次再扫描一遍频数表。
+space=O(U)，额外保存偏移频数表，另有 O(n) 的输出。
+boundary=最小值零对应下标零，其前缀计数始终为零。最大值一百的频次写到一百零一。
+mistakes=表格要多留一个位置，否则记录最大值时会越界。不要让重复值彼此贡献。
+pitch=我把频数往右移一格再累加，于是查当前数字时刚好只数到比它小的元素，最后沿原数组查表输出。
+template=public int[] smallerNumbersThanCurrent(int[] nums) {\n    int n = nums.length;\n    int[] ans = new int[n];\n    int[] less = new int[102];\n    for (int i = 0; i < n; ++i) {\n        int p = nums[i] + 1;\n        ++less[p];\n    }\n    for (int x = 1; x <= 101; ++x) {\n        less[x] += less[x - 1];\n    }\n    for (int i = 0; i < n; ++i) {\n        ans[i] = less[nums[i]];\n    }\n    return ans;\n}
+case=8 1 2 2 3 => [4, 0, 1, 1, 3]
+case=6 5 4 8 => [2, 1, 0, 3]
+case=7 7 7 7 => [0, 0, 0, 0]
+case=0 100 => [0, 1]
+run=int[] a=in.ints(); in.range(a.length,2,64); for(int z:a) in.range(z,0,100); return s.smallerNumbersThanCurrent(a);
+%%
+    public int[] smallerNumbersThanCurrent(int[] nums) { // 累计较小数值的频数。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] ans = new int[n]; // 预留与输入等长的答案。
+        int[] less = new int[102]; // 给最大值的偏移频次保留一格。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            int p = nums[i] + 1; // 把频数记录在右边一格。
+            //> t.use("数组").focus(i).quiz("这一项应该登记在哪个下标？",p,"把数值加一后再计数。").step(READ,"把频数记录在右边一格。");
+            ++less[p]; // 累加出现频数。
+            //> t.row("累计表",less).focus(p).step(WRITE,"累加出现频数。");
+        }
+        for (int x = 1; x <= 101; ++x) { // 依次加入左侧累计值。
+            less[x] += less[x - 1]; // 生成严格小于当前下标的计数。
+            //> t.row("累计表",less).focus(x).deps(x-1).step(WRITE,"生成严格小于当前下标的计数。");
+        }
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            ans[i] = less[nums[i]]; // 用原数字读取结果。
+            //> t.use("累计表").focus(nums[i]).row("答案",ans).focus(i).step(WRITE,"用原数字读取结果。");
+        }
+        //< t.row("答案",ans).step(RETURN_FUNCTION,"按输入下标输出计数。");
+        return ans; // 按输入下标输出计数。
+    }

@@ -1,0 +1,46 @@
+name=股票价格跨度 · 递减栈找最近高价
+topics=栈队列与堆
+format=一行依次输入每天股价，输出按时间顺序的跨度列表。
+boundary=演示 1 至 40 天，价格为 1 至 100000 的整数，相同价格可以计入连续区间。
+template=public int[] spans(int[] prices) {\n    int n = prices.length;\n    int[] out = new int[n];\n    Deque<Integer> stack = new ArrayDeque<>();\n    for (int i = 0; i < n; i++) {\n        while (!stack.isEmpty() && prices[stack.peek()] <= prices[i]) {\n            stack.pop();\n        }\n        int prev = stack.isEmpty() ? -1 : stack.peek();\n        out[i] = i-prev;\n        stack.push(i);\n    }\n    return out;\n}
+lc=901
+difficulty=2
+slug=online-stock-span
+scene=依次读到 70 和 75，观察哪些历史日期不再可能成为阻挡。
+pre=跨度起点紧跟在最近一个价格更高的交易日之后。
+idea=保留价格递减的日期栈。弹出价格不超过今天的日期，再用当前日期减剩余栈顶下标，空栈取负一。
+proof=被弹出的日子较早且价格不高于今天。若它能挡住未来某天，今天也能且更近，所以可以永久删除。
+vars=stack 保存历史候选下标，prev 为最近更高价格日，i 为今天，out 记录跨度。
+invariant=每次压栈后，下标递增而对应价格严格递减。
+time=O(n)。每个日期只入栈一次且最多出栈一次，每天均摊常数时间。
+space=O(n)。严格降价时所有下标都会留在栈中。
+mistakes=相等价格需要弹出，否则会截断本该连续的区间。
+pitch=我用递减栈保留可能挡住未来的价格，每天从最近更高价的位置计算跨度。
+case=100 80 60 70 60 75 85 => [1, 1, 1, 2, 1, 4, 6]
+case=7 7 7 => [1, 2, 3]
+case=3 2 1 => [1, 1, 1]
+case=5 => [1]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=40,"数量应为 1 至 40 项。"); for(int x:a) in.range(x,1,100000); return s.spans(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] spans(int[] prices) { // 按到达顺序计算每日跨度。
+        //< __view.begin("").lane("prices", ARRAY, prices).show().step(START, "预留每天的结果位置。");
+        int n = prices.length; // 预留每天的结果位置。
+        int[] out = new int[n]; // 未处理的跨度为零。
+        Deque<Integer> stack = new ArrayDeque<>(); // 保存候选日期。
+        for (int i = 0; i < n; i++) { // 今天只能使用当前和以前的价格。
+            //< __view.begin("").lane("stack", STACK, stack).lane("prices", ARRAY, prices, "i", i).show().step(COMPARE, "不高于今天的日期可以移除。");
+            while (!stack.isEmpty() && prices[stack.peek()] <= prices[i]) { // 不高于今天的日期可以移除。
+                stack.pop(); // 删除被覆盖的日期。
+                //> __view.begin("").scalar("i", i).lane("stack", STACK, stack).show().step(POP, "删除被覆盖的日期。");
+            }
+            int prev = stack.isEmpty() ? -1 : stack.peek(); // 空栈用负一作左边界。
+            //> __view.begin("").scalar("prev", prev).scalar("i", i).show().step(READ, "空栈用负一作左边界。");
+            out[i] = i-prev; // 边界之后直到今天都可计入。
+            //> __view.begin("").lane("out", RESULT, out, "i", i).scalar("prev", prev).show().quiz("今天跨度是多少？", out[i], "边界之后直到今天都可计入。").step(WRITE, "边界之后直到今天都可计入。");
+            stack.push(i); // 今天成为新候选。
+            //> __view.begin("").lane("stack", STACK, stack).scalar("i", i).show().step(PUSH, "今天成为新候选。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "汇总每次接收后的答案。");
+        return out; // 汇总每次接收后的答案。
+    }

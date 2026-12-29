@@ -1,0 +1,50 @@
+name=构造 K 个回文字符串 · 翻转奇偶位并消除中心
+topics=技巧,字符串
+lc=1400
+slug=construct-k-palindrome-strings
+difficulty=2
+format=第一行输入小写字母串，第二行输入正整数 k，能恰好组成 k 个非空回文时输出 true，否则输出 false。
+scene=反复读入同一个字母，观察对应二进制位从零变一再回到零。最终哪些位必须单独分配一个中心？
+pre=每读到一个字母，它的出现次数奇偶性翻转。用二十六个位就能同时记录所有字母能否两两配对。
+idea=用异或翻转字母对应的位。随后每个回文名额消掉最低一个置位，若所有置位都能消去且字符数足够，就返回可行。
+proof=最终置位与不能全部配对的字母一一对应，每份回文只能收下一种未配对字母。配对部分可放在中心两边或独立成回文。不断拆出两端相同的字符对，长度二时拆成单字，能逐一增加份数直至全为单字。
+vars=mask 是尚未配对或尚未安排的字母集合，c 为当前字母编号，remain 为剩余回文名额。
+invariant=扫描阶段每个置位恰对应已读前缀中出现奇数次的字母。分配阶段每用掉一个名额就清除一个置位。
+time=O(n+26)，每个字母翻转一次位，最后至多消去二十六个置位。
+space=O(1)，一个整数能容纳全部二十六种字母的奇偶状态。
+boundary=若所有字母已配对，掩码为零，无须消除任何位。名额太多仍然不能分出足够非空字符串。
+mistakes=用按位或会把出现过的字母永远保留，必须用异或才会在第二次出现时抵消。
+pitch=我只关心每种字母能否配成对，用一个整数记录奇偶。每个回文能消化一个未配对字母，最后检查有没有剩余置位。
+template=public boolean canConstruct(String s, int k) {\n    int n = s.length();\n    if (k > n) {\n        return false;\n    }\n    int mask = 0;\n    for (int i = 0; i < n; ++i) {\n        int c = s.charAt(i) - 'a';\n        mask ^= 1 << c;\n    }\n    int remain = k;\n    while (remain > 0 && mask != 0) {\n        mask &= mask - 1;\n        --remain;\n    }\n    return mask == 0;\n}
+case=annabelle|2 => true
+case=leetcode|3 => false
+case=true|4 => true
+case=ab|1 => false
+case=abba|3 => true
+case=aa|3 => false
+run=String a=in.line(); in.check(a.matches("[a-z]{1,64}"),"请检查字符串长度和允许的字符。"); int b=in.range(in.num(),1,80); return s.canConstruct(a, b);
+%%
+    public boolean canConstruct(String s, int k) { // 翻转奇偶位并消除中心。
+        int n = s.length(); // 读取字符总数和回文目标数。
+        //> t.row("字符串",s).var("n",n).var("k",k).step(START,"读取字符总数和回文目标数。");
+        //< t.quiz("字符数能给每份至少分一个吗？",k<=n,"每个非空回文至少需要一个字符。").step(COMPARE,"检查是否足够保证每份非空。");
+        if (k > n) { // 检查是否足够保证每份非空。
+            //< t.step(RETURN_FUNCTION,"字符总数不够。");
+            return false; // 字符总数不够。
+        }
+        int mask = 0; // 所有字母初始出现零次。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            int c = s.charAt(i) - 'a'; // 定位对应的二进制位。
+            mask ^= 1 << c; // 翻转该字母出现次数的奇偶性。
+            //> t.use("字符串").focus(i).var("奇数位",Integer.toBinaryString(mask)).step(WRITE,"翻转该字母出现次数的奇偶性。");
+        }
+        int remain = k; // 每个回文至多容纳一种未配对字母。
+        while (remain > 0 && mask != 0) { // 同时还有名额与未分配字母。
+            mask &= mask - 1; // 清除最低一个置位。
+            //> t.var("奇数位",Integer.toBinaryString(mask)).step(WRITE,"清除最低一个置位。");
+            --remain; // 消耗一个中心名额。
+            //> t.var("remain",remain).step(UPDATE_VARIABLE,"消耗一个中心名额。");
+        }
+        //< t.var("mask",mask).step(RETURN_FUNCTION,"所有未配对字符都得到安排时可行。");
+        return mask == 0; // 所有未配对字符都得到安排时可行。
+    }

@@ -1,0 +1,46 @@
+name=统计「优美子数组」 · 前缀奇数个数的频率
+topics=数组与双指针
+lc=1248
+slug=count-number-of-nice-subarrays
+difficulty=2
+format=第一行输入正整数数组，第二行输入 k，输出恰好有 k 个奇数的非空子数组数。
+scene=在开头连着三个偶数的数组上写出前缀奇数个数，核对为什么读到首个奇数时有四种起点。
+pre=子数组的奇数数量是两个前缀奇数数量之差。空前缀也有一次计数零的记录。
+idea=依次累计读过的奇数总量。若其至少为 k，就用当前数量减 k 查询此前有多少个对应前缀，再登记当前前缀。
+proof=每一个较早前缀下标唯一对应一个起点。前后奇数数目之差等于 k 是合法区间的充要条件，频数表保留了所有重复前缀下标。
+vars=odd 为已读奇数数量，freq 以数量为下标统计各前缀出现次数，total 记录累计区间数。
+invariant=每次查询前，freq 包含当前项之前的所有前缀以及空前缀，尚未登记本次新前缀。
+time=O(n)，每个下标只做一次统计和至多一次查询。
+space=O(n)，前缀奇数个数从零到 n，频数表预留 n+1 格。
+boundary=若全为偶数，奇数个数永远不够。区间从零开始时要依靠空前缀完成匹配。
+mistakes=多个偶数会形成相同计数的不同前缀，去重会漏掉起点。
+pitch=我把问题看作前缀奇数个数相差 k 的配对。扫描到某个终点时查少 k 的前缀有几个，便知道它贡献多少个区间。
+template=public int numberOfSubarrays(int[] nums, int k) {\n    int n = nums.length;\n    int[] freq = new int[n + 1];\n    freq[0] = 1;\n    int odd = 0;\n    int total = 0;\n    for (int i = 0; i < n; ++i) {\n        odd += nums[i] % 2;\n        if (odd >= k) {\n            total += freq[odd - k];\n        }\n        ++freq[odd];\n    }\n    return total;\n}
+case=1 1 2 1 1|3 => 2
+case=2 4 6|1 => 0
+case=2 2 2 1 2 2 1 2 2 2|2 => 16
+case=1|1 => 1
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,1,1000000); int b=in.range(in.num(),1,64); in.range(b,1,a.length); return s.numberOfSubarrays(a, b);
+%%
+    public int numberOfSubarrays(int[] nums, int k) { // 前缀奇数个数的频率。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] freq = new int[n + 1]; // 不同奇数数量分别计数。
+        freq[0] = 1; // 空前缀出现一次。
+        //> t.row("前缀频数",freq).focus(0).step(WRITE,"空前缀出现一次。");
+        int odd = 0; // 当前还没遇到奇数。
+        int total = 0; // 准备累计答案。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            odd += nums[i] % 2; // 奇数贡献一，偶数贡献零。
+            //> t.use("数组").focus(i).var("odd",odd).var("k",k).step(READ,"奇数贡献一，偶数贡献零。");
+            //< t.quiz("需要的较早前缀计数是否非负？",odd>=k,"要找的计数是当前奇数数目减 k。").step(COMPARE,"已有足够多的奇数。");
+            if (odd >= k) { // 已有足够多的奇数。
+                total += freq[odd - k]; // 累计本轮全部合法起点。
+                //> t.use("前缀频数").focus(odd-k).var("total",total).step(UPDATE_VARIABLE,"累计本轮全部合法起点。");
+            }
+            ++freq[odd]; // 登记新前缀。
+            //> t.row("前缀频数",freq).focus(odd).step(WRITE,"登记新前缀。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

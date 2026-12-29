@@ -2068,6 +2068,30 @@ public final class RandomInputs {
             case "ct725-bound" -> { int x=pick(10,80); yield line(x,x-5,x-7,x-2,x+2,x+6); }
             case "ct727-cycle-entry" -> sample("cycle-entry");
             case "ct729-lists" -> lines("a b c "+word("abc",3)+" b a","a b c","b c a");
+            case "ct732-last" -> lines(line(values(length(),0,9)),pick(1,4),pick(5,8));
+            case "ct733-count" -> line(values(length(),0,9));
+            case "ct734-count" -> lines(line(values(length(),1,9)),pick(1,4));
+            case "ct740-pairs" -> lines(word("abcdef",length()),pick(1,7));
+            case "ct731-strips" -> {
+                int[][] a=new int[pick(2,5)][4];
+                for(int[] r:a) {
+                    r[0]=pick(0,6);
+                    r[1]=pick(0,6);
+                    r[2]=pick(r[0]+1,10);
+                    r[3]=pick(r[1]+1,10);
+                }
+                yield grid(a);
+            }
+            case "ct735-coast" -> {
+                int m=pick(3,6), n=pick(3,6);
+                int[][] a=new int[m][];
+                for(int i=0;i<m;i++) a[i]=values(n,0,1);
+                yield grid(a);
+            }
+            case "ct739-group" -> lines("3 1 2", "Sales IT HR", "Jim Mary Sam Pam Kim Bob", line(values(6,1,5)),line(values(6,1,3)));
+            case "ct736-stack" -> line(values(length(),1,20));
+            case "ct737-depth" -> sample("nary-codec-depth");
+            case "ct738-post" -> tree("invert");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

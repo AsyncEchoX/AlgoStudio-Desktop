@@ -1,0 +1,52 @@
+name=统计「优美子数组」 · 相邻奇数间的起止选择
+topics=数组与双指针,数学
+lc=1248
+slug=count-number-of-nice-subarrays
+difficulty=2
+format=第一行输入正整数数组，第二行输入 k，输出恰好有 k 个奇数的非空子数组数。
+scene=在两个奇数前后分别留几项偶数，固定这两个奇数必须出现，数一数区间两端有多少种独立选择。
+pre=连续区间所包含的奇数，在所有奇数的位置表中也必定是连续的一段。
+idea=记录每个奇数的位置并补上左右虚拟边界。枚举连续 k 个奇数，起点可在前一个奇数之后到首个选定奇数，终点可在末个选定奇数到下一个奇数之前。
+proof=这两个端点区间保证保留选中的 k 个奇数并且不会引入其他奇数。任意合法区间都唯一决定其首个奇数，因此各组方案可独立相乘再累加。
+vars=pos 是含两端哨兵的奇数位置表，count 表示实际奇数数量，left、right 分别是两端可选位置数。
+invariant=枚举第 i 个奇数作为首个选中项时，以更早奇数开始的所有合法区间已经完整计入。
+time=O(n)，收集位置和枚举奇数块各为一次线性扫描。
+space=O(n)，存储奇数下标，另加两处边界。
+boundary=不足 k 个奇数时不产生任何候选。哨兵负一和 n 让首尾的偶数也能被选择。
+mistakes=两个端点范围包含所选奇数本身。用相邻位置差即可得到数量，无需再减一。
+pitch=我固定连续 k 个奇数，再分别看两端有多少偶数可以取舍。起点和终点互不影响，两个数量相乘就是这一组的贡献。
+template=public int numberOfSubarrays(int[] nums, int k) {\n    int n = nums.length;\n    int[] pos = new int[n + 2];\n    pos[0] = -1;\n    int count = 0;\n    for (int i = 0; i < n; ++i) {\n        if (nums[i] % 2 == 1) {\n            ++count;\n            pos[count] = i;\n        }\n    }\n    pos[count + 1] = n;\n    int total = 0;\n    for (int i = 1; i <= count - k + 1; ++i) {\n        int left = pos[i] - pos[i - 1];\n        int right = pos[i + k] - pos[i + k - 1];\n        total += left * right;\n    }\n    return total;\n}
+case=1 1 2 1 1|3 => 2
+case=2 4 6|1 => 0
+case=2 2 2 1 2 2 1 2 2 2|2 => 16
+case=1|1 => 1
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,1,1000000); int b=in.range(in.num(),1,64); in.range(b,1,a.length); return s.numberOfSubarrays(a, b);
+%%
+    public int numberOfSubarrays(int[] nums, int k) { // 相邻奇数间的起止选择。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] pos = new int[n + 2]; // 为所有奇数及两个边界预留位置。
+        pos[0] = -1; // 首个奇数左侧的虚拟位置。
+        int count = 0; // 记录真实奇数数量。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            //< t.use("数组").focus(i).quiz("当前下标要加入位置表吗？",nums[i]%2==1,"位置表只记录奇数。").step(COMPARE,"识别奇数下标。");
+            if (nums[i] % 2 == 1) { // 识别奇数下标。
+                ++count; // 下一个奇数从下标一开始记录。
+                pos[count] = i; // 写入当前原数组位置。
+                //> t.row("奇数位置",Arrays.copyOf(pos,count+1)).focus(count).step(WRITE,"写入当前原数组位置。");
+            }
+        }
+        pos[count + 1] = n; // 末尾之外作为右边界。
+        //> t.row("奇数位置",Arrays.copyOf(pos,count+2)).step(WRITE,"末尾之外作为右边界。");
+        int total = 0; // 累计不同奇数块的贡献。
+        for (int i = 1; i <= count - k + 1; ++i) { // 选择首个奇数。
+            int left = pos[i] - pos[i - 1]; // 计算可选起点数。
+            //> t.use("奇数位置").range(i,i+k).var("left",left).step(READ,"计算可选起点数。");
+            int right = pos[i + k] - pos[i + k - 1]; // 计算可选终点数。
+            //> t.var("right",right).step(READ,"计算可选终点数。");
+            total += left * right; // 两端选择相互独立。
+            //> t.var("total",total).step(UPDATE_VARIABLE,"两端选择相互独立。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

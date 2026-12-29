@@ -1,0 +1,48 @@
+name=区间子数组个数 · 两个最大值上限计数相减
+topics=数组与双指针
+lc=795
+slug=number-of-subarrays-with-bounded-maximum
+difficulty=2
+format=第一行输入数组，第二行输入下界 left，第三行输入上界 right，输出最大值在区间内的子数组数。
+scene=分别列出最大值不超过三的区间、最大值严格小于二的区间，比较两张清单相减后的结果。
+pre=对只设定最大值上限的条件，连续满足的后缀长度恰好等于以该位置为终点的合法区间数。
+idea=一遍扫描同步维护不超过上界的连续长度以及严格小于下界的连续长度，每轮把二者之差加入结果。
+proof=最大值严格低于下界的区间一定也不高于上界。全部不超过上界的区间去掉这些过小区间，恰好留下所求闭区间内的最大值。
+vars=upper 表示所有项都不超过上界的最长后缀长度，lower 表示所有项都小于下界的最长后缀长度。
+invariant=处理一个元素后，两条长度分别是对应条件下的全部可选起点数，后者总不超过前者。
+time=O(n)，两种后缀长度在同一趟扫描内维护。
+space=O(1)，仅保留两条当前长度与累计计数。
+boundary=当下界为零时没有比它更小的项，第二条长度始终为零。
+mistakes=若用小于等于下界的长度进行扣除，最大值恰好等于下界的区间将被误删。
+pitch=我先数出所有最大值不太大的区间，再扣掉最大值太小的。两种数量都用连续后缀长度就能逐个右端算出。
+template=public int numSubarrayBoundedMax(int[] nums, int left, int right) {\n    int n = nums.length;\n    int total = 0;\n    int upper = 0;\n    int lower = 0;\n    for (int i = 0; i < n; ++i) {\n        if (nums[i] <= right) {\n            ++upper;\n        } else {\n            upper = 0;\n        }\n        if (nums[i] < left) {\n            ++lower;\n        } else {\n            lower = 0;\n        }\n        total += upper - lower;\n    }\n    return total;\n}
+case=2 1 4 3|2|3 => 3
+case=2 9 2 5 6|2|8 => 7
+case=1 1|1|1 => 3
+case=0|1|1 => 0
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,0,1000000000); int b=in.range(in.num(),0,1000000000); int c=in.range(in.num(),0,1000000000); in.check(b<=c,"下界不能超过上界。"); return s.numSubarrayBoundedMax(a, b, c);
+%%
+    public int numSubarrayBoundedMax(int[] nums, int left, int right) { // 两个最大值上限计数相减。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int total = 0; // 按右端点累计合法区间数量。
+        int upper = 0; // 尚无不超过上界的非空后缀。
+        int lower = 0; // 尚无全都低于下界的非空后缀。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            //< t.use("数组").focus(i).quiz("当前值是否不超过上界？",nums[i]<=right,"等于上界也能继续延长。").step(COMPARE,"检查是否能延长宽松条件的后缀。");
+            if (nums[i] <= right) { // 检查是否能延长宽松条件的后缀。
+                ++upper; // 增加一个允许的起点。
+            } else { // 出现超限元素。
+                upper = 0; // 之前的后缀全部失效。
+            }
+            if (nums[i] < left) { // 当前元素严格小于下界。
+                ++lower; // 新增一个需要排除的起点。
+            } else { // 当前项已经达到下界。
+                lower = 0; // 没有全都小于下界的非空后缀。
+            }
+            total += upper - lower; // 累加两种后缀长度之差。
+            //> t.var("upper",upper).var("lower",lower).var("total",total).step(UPDATE_VARIABLE,"累加两种后缀长度之差。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

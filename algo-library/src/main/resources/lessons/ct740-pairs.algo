@@ -1,0 +1,48 @@
+name=构造 K 个回文字符串 · 计算必须保留的中心数
+topics=贪心,字符串
+lc=1400
+slug=construct-k-palindrome-strings
+difficulty=2
+format=第一行输入小写字母串，第二行输入正整数 k，能恰好组成 k 个非空回文时输出 true，否则输出 false。
+scene=将 abba 拆成一个、两个、三个和四个回文，观察成对字母如何在不丢失字符的前提下分成更多份。
+pre=回文的非中心字符必须成对出现，每个回文至多允许一种字符出现奇数次。
+idea=统计每个字母频率，先排除 k 超过字符数的情况，再检查奇数频率种类数是否不超过 k。
+proof=每种奇数字母至少占据一个中心。先用这些中心和其他成对字符搭成尽可能少的回文，全为偶数时能合成一个。若需增加一份，可将长度二的回文拆成两份，或把更长回文的首尾取出独立成对。如此可逐步达到字符总数。
+vars=freq 记录各个字母的频数，odd 是必须分配给不同中心的字母种类数，k 表示最终份数。
+invariant=每检查一种字母后，odd 等于已检查种类中无法完全配对的数量。
+time=O(n+26)，读取字符串后逐个检查二十六种频数。
+space=O(1)，只使用固定大小的英文字母频数表。
+boundary=全偶数时仍需至少一个回文。k 等于字符总数时每个字符单独一份即可。
+mistakes=要求恰好 k 个回文并不要求每份都有奇数中心，偶数长度也能成立。
+pitch=我先给每种奇数字母预留一个中心。只要所需中心不超过份数、总字符也够分，其他成对字符可以按需要拆出更多回文。
+template=public boolean canConstruct(String s, int k) {\n    int n = s.length();\n    if (k > n) {\n        return false;\n    }\n    int[] freq = new int[26];\n    for (int i = 0; i < n; ++i) {\n        int c = s.charAt(i) - 'a';\n        ++freq[c];\n    }\n    int odd = 0;\n    for (int c = 0; c < 26; ++c) {\n        odd += freq[c] % 2;\n    }\n    return odd <= k;\n}
+case=annabelle|2 => true
+case=leetcode|3 => false
+case=true|4 => true
+case=ab|1 => false
+case=abba|3 => true
+case=aa|3 => false
+run=String a=in.line(); in.check(a.matches("[a-z]{1,64}"),"请检查字符串长度和允许的字符。"); int b=in.range(in.num(),1,80); return s.canConstruct(a, b);
+%%
+    public boolean canConstruct(String s, int k) { // 计算必须保留的中心数。
+        int n = s.length(); // 读取字符总数和回文目标数。
+        //> t.row("字符串",s).var("n",n).var("k",k).step(START,"读取字符总数和回文目标数。");
+        //< t.quiz("字符数能给每份至少分一个吗？",k<=n,"每个非空回文至少需要一个字符。").step(COMPARE,"检查是否足够保证每份非空。");
+        if (k > n) { // 检查是否足够保证每份非空。
+            //< t.step(RETURN_FUNCTION,"字符总数不够。");
+            return false; // 字符总数不够。
+        }
+        int[] freq = new int[26]; // 按字母编号统计频数。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            int c = s.charAt(i) - 'a'; // 确定字母编号。
+            ++freq[c]; // 记录一次出现。
+            //> t.use("字符串").focus(i).row("字母频数",freq).focus(c).step(WRITE,"记录一次出现。");
+        }
+        int odd = 0; // 准备统计需要单独中心的种类。
+        for (int c = 0; c < 26; ++c) { // 逐个检查字母。
+            odd += freq[c] % 2; // 每个奇数频率需要一个独立中心。
+            //> t.use("字母频数").focus(c).var("odd",odd).step(UPDATE_VARIABLE,"每个奇数频率需要一个独立中心。");
+        }
+        //< t.var("odd",odd).step(RETURN_FUNCTION,"中心需求不能超过回文总数。");
+        return odd <= k; // 中心需求不能超过回文总数。
+    }

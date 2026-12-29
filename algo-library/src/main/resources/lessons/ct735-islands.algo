@@ -1,0 +1,96 @@
+name=飞地的数量 · 逐岛栈式遍历
+topics=图论
+format=一行输入零一矩阵，行间分号分隔，行内空格分隔。输出飞地格数。
+lc=1020
+slug=number-of-enclaves
+difficulty=2
+boundary=宽和高各为 1 至 6，所有格子只有零或一。对角相邻不能通行，只有一行或一列时所有陆格都在边界。允许在输入上标记。
+scene=分别量出每块相连陆地的大小，并记录它是否有任何一格碰到边界。
+pre=同一陆地连通块内的格子互相可达，因此它们是否能离开地图的答案一致。
+idea=逐格扫描，每发现一块新陆地就用栈遍历整块，累计面积并检查是否碰到边界。只有从未碰到边界才把面积计入答案。
+proof=栈仅沿陆格扩展，且每个发现点立即标记，故恰好统计连通块一次。块内任意一点能通过边界离开当且仅当块内存在边界点，据此累加不会遗漏或重复。
+vars=stack 保存当前连通块的待访问格，size 统计块内格数，edge 记录是否碰边，total 是已确定的飞地格数。
+invariant=每轮栈处理完毕，所属连通块已经被完整访问，是否计入由整个块的边界标志决定。
+time=O(mn)。扫描全部格子，每个陆地只入栈一次并检查四个方向。
+space=O(mn)。极端情况下整个网格都可能属于同一块，显式栈使用线性空间。
+mistakes=找到边界也要继续访问完这一块，否则剩余格可能被单独当成飞地。
+pitch=我按岛逐个检查，把岛的面积和是否触边一起算出，只有完全在内部的岛才贡献它的全部格数。
+template=public int numEnclaves(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[] delta = {-1, 0, 1, 0, -1};\n    int total = 0;\n    Deque<Integer> stack = new ArrayDeque<>();\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            if (grid[i][j] == 1) {\n                int size = 0;\n                boolean edge = false;\n                grid[i][j] = 0;\n                stack.addLast(i * n + j);\n                while (!stack.isEmpty()) {\n                    int id = stack.removeLast();\n                    size += 1;\n                    int r = id / n;\n                    int c = id % n;\n                    if (r == 0 || c == 0 || r == m - 1 || c == n - 1) {\n                        edge = true;\n                    }\n                    for (int d = 0; d < 4; ++d) {\n                        int u = r + delta[d];\n                        int v = c + delta[d + 1];\n                        if (u >= 0 && u < m && v >= 0 && v < n) {\n                            if (grid[u][v] == 1) {\n                                grid[u][v] = 0;\n                                stack.addLast(u * n + v);\n                            }\n                        }\n                    }\n                }\n                if (edge == false) {\n                    total += size;\n                }\n            }\n        }\n    }\n    return total;\n}
+case=0 0 0 0;1 0 1 0;0 1 1 0;0 0 0 0 => 3
+case=1 => 0
+case=0 0 0;0 1 0;0 0 0 => 1
+case=1 0 0;0 1 0;0 0 0 => 1
+case=0 1 0;0 1 0;0 0 0 => 0
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 6 && a[0].length <= 6, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1);  return s.numEnclaves(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numEnclaves(int[][] grid) { // 逐格扫描，每发现一块新陆地就用栈遍历整块，累计面积并检查是否碰到边界。只有从未碰到边界才把面积计入答案。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "分别量出每块相连陆地的大小，并记录它是否有任何一格碰到边界。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        int total = 0; // 初始化计数。
+        //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "初始化计数。");
+        Deque<Integer> stack = new ArrayDeque<>(); // 保存待扩展的陆格编号。
+        //> __view.begin("").lane("stack",STACK,stack).show().step(UPDATE_VARIABLE, "保存待扩展的陆格编号。");
+        for (int i = 0; i < m; ++i) { // 从上到下扫描。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "从上到下扫描。");
+            for (int j = 0; j < n; ++j) { // 依次读取这一行。
+            //> __view.begin("").grid("grid",grid,i,j).show().step(ENTER_LOOP, "依次读取这一行。");
+                //< __view.begin("").grid("grid",grid,i,j).show().step(COMPARE, "只处理未登记的陆格。");
+                if (grid[i][j] == 1) { // 只处理未登记的陆格。
+                    int size = 0; // 开始统计新的连通块。
+                    //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "开始统计新的连通块。");
+                    boolean edge = false; // 尚未发现边界格。
+                    //> __view.begin("").scalar("edge",edge).show().step(UPDATE_VARIABLE, "尚未发现边界格。");
+                    grid[i][j] = 0; // 立即标记，防止重复登记。
+                    //> __view.begin("").grid("grid",grid,i,j).show().step(WRITE, "立即标记，防止重复登记。");
+                    stack.addLast(i * n + j); // 加入起始格子。
+                    //> __view.begin("").lane("stack",STACK,stack).show().step(ENQUEUE, "加入起始格子。");
+                    while (!stack.isEmpty()) { // 继续完成当前整块陆地。
+                    //> __view.begin("").lane("stack",STACK,stack).show().step(ENTER_LOOP, "继续完成当前整块陆地。");
+                        int id = stack.removeLast(); // 取最近加入的格子。
+                        //> __view.begin("").lane("stack",STACK,stack).scalar("id",id).show().step(UPDATE_VARIABLE, "取最近加入的格子。");
+                        size += 1; // 计入当前连通块面积。
+                        //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "计入当前连通块面积。");
+                        int r = id / n; // 还原行号。
+                        //> __view.begin("").scalar("r",r).scalar("id",id).show().step(UPDATE_VARIABLE, "还原行号。");
+                        int c = id % n; // 还原列号。
+                        //> __view.begin("").scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "还原列号。");
+                        //< __view.begin("").scalar("r",r).scalar("c",c).show().step(COMPARE, "当前格是否贴边？");
+                        if (r == 0 || c == 0 || r == m - 1 || c == n - 1) { // 当前格是否贴边？
+                            edge = true; // 整块陆地都可从此离开。
+                            //> __view.begin("").scalar("edge",edge).show().step(UPDATE_VARIABLE, "整块陆地都可从此离开。");
+                        }
+                        for (int d = 0; d < 4; ++d) { // 尝试下一方向。
+                        //> __view.begin("").grid("grid",grid,r,c).scalar("d",d).show().step(ENTER_LOOP, "尝试下一方向。");
+                            int u = r + delta[d]; // 计算相邻行号。
+                            //> __view.begin("").grid("grid",grid,r,c).scalar("d",d).scalar("u",u).show().step(UPDATE_VARIABLE, "计算相邻行号。");
+                            int v = c + delta[d + 1]; // 计算相邻列号。
+                            //> __view.begin("").grid("grid",grid,r,c).scalar("d",d).scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "计算相邻列号。");
+                            //< __view.begin("").grid("grid",grid,r,c).scalar("u",u).scalar("v",v).show().step(COMPARE, "只处理网格内的邻居。");
+                            if (u >= 0 && u < m && v >= 0 && v < n) { // 只处理网格内的邻居。
+                                //< __view.begin("").grid("grid",grid,u,v).show().step(COMPARE, "相邻位置是否为未访问陆格？");
+                                if (grid[u][v] == 1) { // 相邻位置是否为未访问陆格？
+                                    grid[u][v] = 0; // 登记为已发现。
+                                    //> __view.begin("").grid("grid",grid,u,v).show().step(WRITE, "登记为已发现。");
+                                    stack.addLast(u * n + v); // 留待后续扩展。
+                                    //> __view.begin("").lane("stack",STACK,stack).show().step(ENQUEUE, "留待后续扩展。");
+                                }
+                            }
+                        }
+                    }
+                    //< __view.begin("").scalar("size",size).scalar("edge",edge).show().step(COMPARE, "确认整块均未触边。");
+                    if (edge == false) { // 确认整块均未触边。
+                        total += size; // 把整块面积计入飞地。
+                        //> __view.begin("").scalar("size",size).scalar("total",total).show().step(UPDATE_VARIABLE, "把整块面积计入飞地。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("total",total).show().step(RETURN_FUNCTION, "返回无法离开的陆格数量。");
+        return total; // 返回无法离开的陆格数量。
+    }

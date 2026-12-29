@@ -1,0 +1,87 @@
+name=飞地的数量 · 边界多源广搜
+topics=图论
+format=一行输入零一矩阵，行间分号分隔，行内空格分隔。输出飞地格数。
+lc=1020
+slug=number-of-enclaves
+difficulty=2
+boundary=宽和高各为 1 至 6，所有格子只有零或一。对角相邻不能通行，只有一行或一列时所有陆格都在边界。允许在输入上标记。
+scene=同时从地图四周的陆格出发，观察能走到的格子正好也是能走出去的格子。
+pre=四方向移动可逆。从某格走到边界与从边界反向走到它等价。
+idea=先计数所有陆格，再把边界陆格改为零并入队。每弹出一格就从总数中扣除，同时把未发现的陆地邻居改零入队。
+proof=队列起点都能直接离开地图，每次扩展也只会找到能经已有路线离开的格子。任何能出去的格子都能从一条反向路线被发现，且入队立即改零保证只扣一次。
+vars=q 存可达边界的格子编号，total 从全部陆格数开始逐次减少，grid 中的零也表示已登记。
+invariant=出队 k 次后，total 等于原始陆格数减 k，队中均为尚待扣除的可离开格子。
+time=O(mn)。扫描一次地图，每个可离开的陆格至多入队一次。
+space=O(mn)。原图直接修改，队列至多保存网格内所有陆格。
+mistakes=四个角不要重复入队，按单次扫描判定边界即可。结果要统计剩余格数。
+pitch=我把所有能直接出去的位置作为起点向内搜，从总陆格数中扣除这些可达格子，剩下的就是飞地。
+template=public int numEnclaves(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[] delta = {-1, 0, 1, 0, -1};\n    int total = 0;\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            if (grid[i][j] == 1) {\n                total += 1;\n                if (i == 0 || j == 0 || i == m - 1 || j == n - 1) {\n                    grid[i][j] = 0;\n                    q.addLast(i * n + j);\n                }\n            }\n        }\n    }\n    while (!q.isEmpty()) {\n        int id = q.removeFirst();\n        total -= 1;\n        int r = id / n;\n        int c = id % n;\n        for (int d = 0; d < 4; ++d) {\n            int u = r + delta[d];\n            int v = c + delta[d + 1];\n            if (u >= 0 && u < m && v >= 0 && v < n) {\n                if (grid[u][v] == 1) {\n                    grid[u][v] = 0;\n                    q.addLast(u * n + v);\n                }\n            }\n        }\n    }\n    return total;\n}
+case=0 0 0 0;1 0 1 0;0 1 1 0;0 0 0 0 => 3
+case=1 => 0
+case=0 0 0;0 1 0;0 0 0 => 1
+case=1 0 0;0 1 0;0 0 0 => 1
+case=0 1 0;0 1 0;0 0 0 => 0
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 6 && a[0].length <= 6, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1);  return s.numEnclaves(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numEnclaves(int[][] grid) { // 先计数所有陆格，再把边界陆格改为零并入队。每弹出一格就从总数中扣除，同时把未发现的陆地邻居改零入队。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "同时从地图四周的陆格出发，观察能走到的格子正好也是能走出去的格子。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        int total = 0; // 初始化计数。
+        //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "初始化计数。");
+        Deque<Integer> q = new ArrayDeque<>(); // 保存待扩展的陆格编号。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "保存待扩展的陆格编号。");
+        for (int i = 0; i < m; ++i) { // 从上到下扫描。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "从上到下扫描。");
+            for (int j = 0; j < n; ++j) { // 依次读取这一行。
+            //> __view.begin("").grid("grid",grid,i,j).show().step(ENTER_LOOP, "依次读取这一行。");
+                //< __view.begin("").grid("grid",grid,i,j).show().step(COMPARE, "只处理未登记的陆格。");
+                if (grid[i][j] == 1) { // 只处理未登记的陆格。
+                    total += 1; // 先记入全部陆地。
+                    //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "先记入全部陆地。");
+                    //< __view.begin("").scalar("i",i).scalar("j",j).show().step(COMPARE, "能否一步走出地图？");
+                    if (i == 0 || j == 0 || i == m - 1 || j == n - 1) { // 能否一步走出地图？
+                        grid[i][j] = 0; // 立即标记，防止重复登记。
+                        //> __view.begin("").grid("grid",grid,i,j).show().step(WRITE, "立即标记，防止重复登记。");
+                        q.addLast(i * n + j); // 加入起始格子。
+                        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "加入起始格子。");
+                    }
+                }
+            }
+        }
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int id = q.removeFirst(); // 取出一个能走出地图的格子。
+            //> __view.begin("").lane("q",QUEUE,q).scalar("id",id).show().step(DEQUEUE, "取出一个能走出地图的格子。");
+            total -= 1; // 从总数中扣掉该格。
+            //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "从总数中扣掉该格。");
+            int r = id / n; // 还原行号。
+            //> __view.begin("").scalar("r",r).scalar("id",id).show().step(UPDATE_VARIABLE, "还原行号。");
+            int c = id % n; // 还原列号。
+            //> __view.begin("").scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "还原列号。");
+            for (int d = 0; d < 4; ++d) { // 尝试下一方向。
+            //> __view.begin("").grid("grid",grid,r,c).scalar("d",d).show().step(ENTER_LOOP, "尝试下一方向。");
+                int u = r + delta[d]; // 计算相邻行号。
+                //> __view.begin("").grid("grid",grid,r,c).scalar("d",d).scalar("u",u).show().step(UPDATE_VARIABLE, "计算相邻行号。");
+                int v = c + delta[d + 1]; // 计算相邻列号。
+                //> __view.begin("").grid("grid",grid,r,c).scalar("d",d).scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "计算相邻列号。");
+                //< __view.begin("").grid("grid",grid,r,c).scalar("u",u).scalar("v",v).show().step(COMPARE, "只处理网格内的邻居。");
+                if (u >= 0 && u < m && v >= 0 && v < n) { // 只处理网格内的邻居。
+                    //< __view.begin("").grid("grid",grid,u,v).show().step(COMPARE, "相邻位置是否为未访问陆格？");
+                    if (grid[u][v] == 1) { // 相邻位置是否为未访问陆格？
+                        grid[u][v] = 0; // 登记为已发现。
+                        //> __view.begin("").grid("grid",grid,u,v).show().step(WRITE, "登记为已发现。");
+                        q.addLast(u * n + v); // 留待后续扩展。
+                        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "留待后续扩展。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("total",total).show().step(RETURN_FUNCTION, "返回无法离开的陆格数量。");
+        return total; // 返回无法离开的陆格数量。
+    }

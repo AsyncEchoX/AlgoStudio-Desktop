@@ -48,7 +48,28 @@ def triangles(db, query, data):
     return "[" + ", ".join(values[row] for row in triples) + "]"
 
 
+def values(text):
+    return [] if text == "[]" else text.split()
+
+
+def department_employees(db, data):
+    db.executescript("""
+        CREATE TABLE Department(id INTEGER PRIMARY KEY, name TEXT);
+        CREATE TABLE Employee(id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, departmentId INTEGER);
+    """)
+    ids, names, staff, wages, assignments = map(values, data.split("|"))
+    db.executemany("INSERT INTO Department VALUES(?,?)", zip(map(int, ids), names, strict=True))
+    employees = zip(staff, map(int, wages), map(int, assignments), strict=True)
+    db.executemany("INSERT INTO Employee VALUES(?,?,?,?)", ((i, *e) for i, e in enumerate(employees, 1)))
+
+
+def highest(db, query, data):
+    department_employees(db, data)
+    return records(rows(db.execute(query), "Department", "Employee", "Salary"))
+
+
 FIXTURES = {
     421: exams,
     715: triangles,
+    739: highest,
 }

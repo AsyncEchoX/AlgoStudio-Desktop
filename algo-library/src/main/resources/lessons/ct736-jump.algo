@@ -1,0 +1,43 @@
+name=股票价格跨度 · 按历史跨度整段跳过
+topics=栈队列与堆
+format=一行依次输入每天股价，输出按时间顺序的跨度列表。
+boundary=演示 1 至 40 天，价格为 1 至 100000 的整数，相同价格可以计入连续区间。
+template=public int[] spans(int[] prices) {\n    int n = prices.length;\n    int[] out = new int[n];\n    for (int i = 0; i < n; i++) {\n        int j = i-1;\n        while (j>=0 && prices[j]<=prices[i]) {\n            j -= out[j];\n        }\n        out[i] = i-j;\n    }\n    return out;\n}
+lc=901
+difficulty=2
+slug=online-stock-span
+scene=观察 75 遇到 70 时，为什么可以一起跳过 70 已经覆盖的前一天。
+pre=已知某日跨度后，其覆盖范围内的价格都不会超过该日。
+idea=从昨天开始向前比较，只要其价格不高于今天，就直接跳过该日跨度，直至更高价或数组开头。
+proof=若某日能纳入，它覆盖的历史区间也全部能纳入。每次跳到该段之前首个位置，不会遗漏最近的高价阻挡。
+vars=j 表示待比较的历史位置，out[j] 是可直接跳过的连续段长度，i 表示当前日期。
+invariant=每次跳跃后，j 之后到今天的所有价格都不超过今天。
+time=O(n)。跳过某个端点后，未来回查会从更晚的覆盖段直接跨过它，各端点至多被跳过一次。
+space=O(1)。除保存每天的输出外只需两个下标。
+mistakes=更新 j 时减去历史跨度，不能减今天尚未确定的长度。
+pitch=我把以前算出的跨度当作跳跃距离，不再开栈，仍然只访问今天及已经到达的数据。
+case=100 80 60 70 60 75 85 => [1, 1, 1, 2, 1, 4, 6]
+case=7 7 7 => [1, 2, 3]
+case=3 2 1 => [1, 1, 1]
+case=5 => [1]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=40,"数量应为 1 至 40 项。"); for(int x:a) in.range(x,1,100000); return s.spans(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] spans(int[] prices) { // 按到达顺序计算每日跨度。
+        //< __view.begin("").lane("prices", ARRAY, prices).show().step(START, "预留每天的结果位置。");
+        int n = prices.length; // 预留每天的结果位置。
+        int[] out = new int[n]; // 未处理的跨度为零。
+        for (int i = 0; i < n; i++) { // 今天只能使用当前和以前的价格。
+            int j = i-1; // 先检查昨天。
+            //> __view.begin("").lane("prices", ARRAY, prices, "i", i).scalar("i", i).scalar("j", j).show().step(WRITE, "先检查昨天。");
+            //< __view.begin("").lane("prices", ARRAY, prices, "j", j).scalar("j", j).scalar("i", i).show().step(COMPARE, "这个日期的整段都可纳入。");
+            while (j>=0 && prices[j]<=prices[i]) { // 这个日期的整段都可纳入。
+                j -= out[j]; // 跳到该段之前。
+                //> __view.begin("").scalar("j", j).lane("out", ARRAY, out).show().step(MOVE_POINTER, "跳到该段之前。");
+            }
+            out[i] = i-j; // 计算当前连续长度。
+            //> __view.begin("").lane("out", RESULT, out, "i", i).scalar("j", j).show().quiz("当前跨度是多少？", out[i], "计算当前连续长度。").step(WRITE, "计算当前连续长度。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "汇总每次接收后的答案。");
+        return out; // 汇总每次接收后的答案。
+    }

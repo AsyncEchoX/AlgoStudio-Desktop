@@ -1,0 +1,52 @@
+name=N叉树的前序遍历 · 逆序压入所有孩子
+topics=二叉树
+format=一行输入层序，根之后按父节点顺序给出每组孩子，组首写 null，末尾空组可省略。输出先序列表。
+boundary=层序最多 48 项。连续两个 null 表示前一组没有孩子，空树写 []，允许相同节点值。
+template=static class Node {\n    int val;\n    List<Node> children = new ArrayList<>();\n    Node(int val) { this.val = val; }\n}\npublic List<Integer> preorder(Node root) {\n    List<Integer> out = new ArrayList<>();\n    Deque<Node> stack = new ArrayDeque<>();\n    if (root != null) {\n        stack.push(root);\n    }\n    while (!stack.isEmpty()) {\n        Node node = stack.pop();\n        out.add(node.val);\n        for (int i=node.children.size()-1; i>=0; i--) {\n            stack.push(node.children.get(i));\n        }\n    }\n    return out;\n}
+lc=589
+difficulty=1
+slug=n-ary-tree-preorder-traversal
+scene=把根的三个孩子倒着压栈，再看最先弹出的孩子如何优先展开自己的后代。
+pre=栈顶的节点先访问，因此越早要访问的孩子越晚压栈。
+idea=弹出节点并收集值，按从右到左的顺序将它的孩子压入栈顶，直至栈空。
+proof=最左孩子位于栈顶。展开后它的后代又覆盖在其余兄弟之上，所以整棵左侧子树先处理完，再到下一个兄弟。
+vars=stack 是待访问根栈，node 是刚弹出的节点，i 是正在压入的孩子下标。
+invariant=从栈顶到底排列的待访问子树恰好覆盖尚未输出的先序后缀。
+time=O(n)。每个节点入栈和出栈各一次。
+space=O(n)。根有大量孩子时可能一起留在栈内。
+mistakes=正序压栈会先访问最右边的孩子，必须反向遍历孩子列表。
+pitch=我用栈记录接下来需要展开的子树，把孩子倒序压栈，弹出时就符合先序要求。
+case=1 null 3 2 4 null 5 6 => [1, 3, 5, 6, 2, 4]
+case=[] => []
+case=5 => [5]
+case=1 null 2 3 null null 4 => [1, 2, 3, 4]
+run=String[] tokens=in.words(); in.check(tokens.length<=48,"层序输入至多 48 项。"); List<Solution.Node> originals=new ArrayList<>(); Solution.Node root=tokens.length==0 ? null : new Solution.Node(Integer.parseInt(tokens[0])); if (root!=null) originals.add(root); int p=1; for (int parent=0;p<tokens.length;parent++) {     in.check(parent<originals.size() && tokens[p++].equals("null"),"每组孩子前应有 null 和对应的父节点。");     while(p<tokens.length && !tokens[p].equals("null")) {         var next=new Solution.Node(Integer.parseInt(tokens[p++]));         originals.get(parent).children.add(next);         originals.add(next);     } } return s.preorder(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class Node { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        List<Node> children = new ArrayList<>(); // 有序保存孩子或邻接节点，不复制节点对象。
+        Node(int val) { this.val = val; } // 新建节点还没有连接。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<Integer> preorder(Node root) { // 先根再按序遍历孩子。
+        //< __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(START, "从空结果开始。");
+        List<Integer> out = new ArrayList<>(); // 从空结果开始。
+        Deque<Node> stack = new ArrayDeque<>(); // 准备待访问栈。
+        if (root != null) { // 非空时才加入根。
+            stack.push(root); // 登记根节点。
+            //> __view.begin("").lane("stack", STACK, stack).node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(PUSH, "登记根节点。");
+        }
+        while (!stack.isEmpty()) { // 处理剩余子树。
+            Node node = stack.pop(); // 弹出下一个根。
+            //> __view.begin("").node("node", node).lane("stack", STACK, stack).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().quiz("本次根值是多少？", node.val, "弹出下一个根。").step(POP, "弹出下一个根。");
+            out.add(node.val); // 访问根。
+            //> __view.begin("").lane("out", RESULT, out).node("node", node).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "访问根。");
+            for (int i=node.children.size()-1; i>=0; i--) { // 从右向左压入。
+                stack.push(node.children.get(i)); // 让更靠左的孩子优先弹出。
+                //> __view.begin("").lane("stack", STACK, stack).scalar("i", i).show().step(PUSH, "让更靠左的孩子优先弹出。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回先序序列。");
+        return out; // 返回先序序列。
+    }

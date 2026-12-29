@@ -1,0 +1,80 @@
+name=部门工资最高的员工 · 分组维护并列名单
+topics=哈希表
+format=五行分别输入部门编号、部门名、员工姓名、工资、员工所属部门编号。每行用空格分隔，空列表写 []。输出列表，每项依次为部门名、姓名、工资，用空格分隔。
+lc=184
+slug=department-highest-salary
+difficulty=2
+boundary=部门数为 1 至 8，编号为 1 至 100 的互异整数。员工数为 0 至 20，按录入顺序隐含员工编号，工资为非负三十二位有符号整数。部门名和姓名各为 1 至 16 个英文字母。结果按部门编号、同部门员工的录入顺序排列。
+scene=先登记两名并列员工，再加入一名更高工资的同事，观察此前名单何时应该清空。
+pre=每个部门独立维护本部门最高工资与达到这一工资的所有录入下标，部门名称不作为分组键。
+idea=按员工录入顺序扫描。遇到新高就清空旧名单并更新最高值，相等就把当前员工加入名单，最后按部门编号递增输出。
+proof=对每个部门，工资更高会使旧名单全部失效，相等只增加一个并列项，更低不会改变结果。按输入前缀归纳，名单一直准确且顺序稳定。无员工的部门名单始终为空。
+vars=names 按部门编号索引名称，best 保存最高工资，ids 只存各部门当前并列员工下标，out 为格式化结果。
+invariant=每处理一条员工记录，各部门名单都恰好包含该部门已处理员工中工资最高的所有人。
+time=O(D + N + U)。D 个部门和 N 条记录各扫描一次，遍历 U 个可能编号，清空名单累计最多删除 N 个下标。
+space=O(U + N)。按部门编号分配表，所有名单和输出总共至多线性员工数量。
+mistakes=新高时要先清空旧名单，然后把当前员工也加入。不能以姓名去重。
+pitch=我给每个部门维护最高工资和并列名单，超过就重建，相等就追加，最后按编号读取。
+template=public List<String> departmentHighestSalary(int[] departments, String[] labels, String[] people, int[] pay, int[] team) {\n    int n = people.length;\n    int d = departments.length;\n    String[] names = new String[101];\n    for (int i = 0; i < d; ++i) {\n        names[departments[i]] = labels[i];\n    }\n    List<String> out = new ArrayList<>();\n    int[] best = new int[101];\n    List<List<Integer>> ids = new ArrayList<>();\n    for (int i = 0; i < 101; ++i) {\n        ids.add(new ArrayList<>());\n    }\n    for (int i = 0; i < n; ++i) {\n        int u = team[i];\n        if (pay[i] > best[u]) {\n            best[u] = pay[i];\n            ids.get(u).clear();\n        }\n        if (pay[i] == best[u]) {\n            ids.get(u).add(i);\n        }\n    }\n    for (int u = 1; u < 101; ++u) {\n        for (int i : ids.get(u)) {\n            String row = names[u] + " " + people[i] + " " + pay[i];\n            out.add(row);\n        }\n    }\n    return out;\n}
+case=2 1|Sales IT|Joe Jim Henry Sam Max|70000 90000 80000 60000 90000|1 1 2 2 1 => [IT Jim 90000, IT Max 90000, Sales Henry 80000]
+case=1|A|[]|[]|[] => []
+case=9 1|B A|Lee Lee|5 5|9 9 => [B Lee 5, B Lee 5]
+case=2|HR|Jo Bob Jo|1 2 3|2 2 2 => [HR Jo 3]
+case=1|IT|A B|0 0|1 1 => [IT A 0, IT B 0]
+run=int[] d=in.ints(); String[] names=in.words(), people=in.words(); int[] pay=in.ints(), team=in.ints(); in.check(d.length>0 && d.length<=8 && d.length==names.length && Arrays.stream(d).distinct().count()==d.length,"部门信息无效。"); in.check(people.length<=20 && people.length==pay.length && team.length==pay.length,"员工信息长度不一致。"); for(int x:d) in.range(x,1,100); for(String[] a:new String[][]{names,people}) for(String x:a) in.check(x.matches("[a-zA-Z]{1,16}"),"名称无效。"); for(int x:pay) in.check(x>=0,"工资不能为负。"); for(int x:team) in.check(Arrays.stream(d).anyMatch(y->y==x),"员工所属部门不存在。"); return s.departmentHighestSalary(d,names,people,pay,team);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> departmentHighestSalary(int[] departments, String[] labels, String[] people, int[] pay, int[] team) { // 按员工录入顺序扫描。遇到新高就清空旧名单并更新最高值，相等就把当前员工加入名单，最后按部门编号递增输出。
+        //< __view.begin("").lane("departments",ARRAY,departments).show().quiz("有几个部门？",departments.length,"按部门编号总数统计。").step(START, "先登记两名并列员工，再加入一名更高工资的同事，观察此前名单何时应该清空。");
+        int n = people.length; // 读取元素个数。
+        //> __view.begin("").lane("people",ARRAY,people).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int d = departments.length; // 确认部门数量。
+        //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "确认部门数量。");
+        String[] names = new String[101]; // 部门编号直接映射到名称。
+        //> __view.begin("").lane("departments",ARRAY,departments).lane("labels",ARRAY,labels).show().step(UPDATE_VARIABLE, "部门编号直接映射到名称。");
+        for (int i = 0; i < d; ++i) { // 读取每个部门。
+        //> __view.begin("").lane("departments",ARRAY,departments,"i",i).show().step(ENTER_LOOP, "读取每个部门。");
+            names[departments[i]] = labels[i]; // 把名称放到对应部门编号。
+            //> __view.begin("").lane("labels",ARRAY,labels,"i",i).show().step(WRITE, "把名称放到对应部门编号。");
+        }
+        List<String> out = new ArrayList<>(); // 准备收集最高薪员工记录。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备收集最高薪员工记录。");
+        int[] best = new int[101]; // 工资非负，零可用作初始下界。
+        //> __view.begin("").lane("best",ARRAY,best).show().step(UPDATE_VARIABLE, "工资非负，零可用作初始下界。");
+        List<List<Integer>> ids = new ArrayList<>(); // 为每个部门建立独立名单。
+        //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "为每个部门建立独立名单。");
+        for (int i = 0; i < 101; ++i) { // 分配编号对应的空名单。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "分配编号对应的空名单。");
+            ids.add(new ArrayList<>()); // 新名单初始无人。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "新名单初始无人。");
+        }
+        for (int i = 0; i < n; ++i) { // 依次处理员工。
+        //> __view.begin("").lane("people",ARRAY,people,"i",i).show().step(ENTER_LOOP, "依次处理员工。");
+            int u = team[i]; // 确认当前部门编号。
+            //> __view.begin("").scalar("u",u).scalar("i",i).show().step(UPDATE_VARIABLE, "确认当前部门编号。");
+            //< __view.begin("").lane("pay",ARRAY,pay,"i",i).lane("best",ARRAY,best,"u",u).show().step(COMPARE, "工资是否刷新本组最高值？");
+            if (pay[i] > best[u]) { // 工资是否刷新本组最高值？
+                best[u] = pay[i]; // 更新部门最高工资。
+                //> __view.begin("").lane("best",ARRAY,best,"u",u).show().step(WRITE, "更新部门最高工资。");
+                ids.get(u).clear(); // 旧的并列记录全部失效。
+                //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "旧的并列记录全部失效。");
+            }
+            //< __view.begin("").lane("pay",ARRAY,pay,"i",i).lane("best",ARRAY,best,"u",u).show().step(COMPARE, "是否达到最新部门最高工资？");
+            if (pay[i] == best[u]) { // 是否达到最新部门最高工资？
+                ids.get(u).add(i); // 按原顺序收录该员工。
+                //> __view.begin("").scalar("u",u).scalar("i",i).lane("当前名单",ARRAY,ids.get(u)).show().step(UPDATE_VARIABLE, "按原顺序收录该员工。");
+            }
+        }
+        for (int u = 1; u < 101; ++u) { // 按升序处理部门编号。
+        //> __view.begin("").scalar("u",u).show().step(ENTER_LOOP, "按升序处理部门编号。");
+            for (int i : ids.get(u)) { // 枚举并列最高薪的员工。
+            //> __view.begin("").scalar("u",u).scalar("i",i).show().step(ENTER_LOOP, "枚举并列最高薪的员工。");
+                String row = names[u] + " " + people[i] + " " + pay[i]; // 依次拼接部门名、员工姓名和工资。
+                //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "依次拼接部门名、员工姓名和工资。");
+                out.add(row); // 保留每一条入选记录。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "保留每一条入选记录。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "按部门编号与员工录入顺序返回。");
+        return out; // 按部门编号与员工录入顺序返回。
+    }

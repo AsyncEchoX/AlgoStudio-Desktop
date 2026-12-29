@@ -1,0 +1,46 @@
+name=区间子数组个数 · 用两个最近位置限定起点
+topics=数组与双指针
+lc=795
+slug=number-of-subarrays-with-bounded-maximum
+difficulty=2
+format=第一行输入数组，第二行输入下界 left，第三行输入上界 right，输出最大值在区间内的子数组数。
+scene=扫描二、一、四、三，遇到四后划掉之前所有起点，观察随后读入三时能恢复哪些合法区间。
+pre=合法区间里的每一项都不能超过上界，同时至少一项必须达到下界。各自最后一次出现的位置决定起点范围。
+idea=记录最后一个大于上界的位置与最后一个不小于下界的位置。用后者减前者得到当前右端的合法起点数。
+proof=起点严格晚于最后一个过大值可排除所有越界元素，不晚于最后一个达到下界的位置才能包含足够大的值。过大值也会同时更新第二个位置，因此两者差值总是非负。
+vars=bad 是最后越过上界的下标，hit 是最后达到下界的下标，total 累计所有右端点的贡献。
+invariant=读完位置 i 后，合法起点正好为大于 bad 且不超过 hit 的所有下标。
+time=O(n)，扫描一次，每项进行两次边界比较。
+space=O(1)，只维护两个下标和一个总数。
+boundary=遇到过大值两个位置都更新，贡献为零。小于下界的元素可加入已有合法区间。
+mistakes=第二个位置必须包含高于上界的项，否则它可能落在 bad 之前，产生负贡献。
+pitch=我把最大值限制拆成排除过大的元素和保留一个够大的元素，这样每个终点的起点范围就由两个最近位置确定。
+template=public int numSubarrayBoundedMax(int[] nums, int left, int right) {\n    int n = nums.length;\n    int total = 0;\n    int bad = -1;\n    int hit = -1;\n    for (int i = 0; i < n; ++i) {\n        if (nums[i] > right) {\n            bad = i;\n        }\n        if (nums[i] >= left) {\n            hit = i;\n        }\n        total += hit - bad;\n    }\n    return total;\n}
+case=2 1 4 3|2|3 => 3
+case=2 9 2 5 6|2|8 => 7
+case=1 1|1|1 => 3
+case=0|1|1 => 0
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,0,1000000000); int b=in.range(in.num(),0,1000000000); int c=in.range(in.num(),0,1000000000); in.check(b<=c,"下界不能超过上界。"); return s.numSubarrayBoundedMax(a, b, c);
+%%
+    public int numSubarrayBoundedMax(int[] nums, int left, int right) { // 用两个最近位置限定起点。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int total = 0; // 按右端点累计合法区间数量。
+        int bad = -1; // 初始没有过大的值。
+        int hit = -1; // 初始没有达到下界的值。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            //< t.use("数组").focus(i).var("right",right).quiz("需要排除经过此处的区间吗？",nums[i]>right,"超过上界的元素会使整段最大值越界。").step(COMPARE,"检查当前元素是否阻断所有跨越它的区间。");
+            if (nums[i] > right) { // 检查当前元素是否阻断所有跨越它的区间。
+                bad = i; // 合法起点必须在此之后。
+                //> t.var("bad",bad).step(MOVE_POINTER,"合法起点必须在此之后。");
+            }
+            if (nums[i] >= left) { // 该元素达到下界。
+                hit = i; // 更新最近满足下界的位置。
+                //> t.var("hit",hit).step(MOVE_POINTER,"更新最近满足下界的位置。");
+            }
+            total += hit - bad; // 计算可用起点数。
+            //> t.use("数组").range(bad+1,hit+1).var("total",total).step(UPDATE_VARIABLE,"计算可用起点数。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

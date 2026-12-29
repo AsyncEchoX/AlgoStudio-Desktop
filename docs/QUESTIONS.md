@@ -1,10 +1,10 @@
 # AlgoStudio 离线题库
 
-[返回首页](../README.md)　·　[按最优解分类看 730 题](CODETOP.md)　·　[练习包使用说明](../USER_GUIDE.md)
+[返回首页](../README.md)　·　[按最优解分类看 740 题](CODETOP.md)　·　[练习包使用说明](../USER_GUIDE.md)
 
-这里按题合并 CodeTop 前 730 的多种解法，一共 767 个入口。每项提供独立编写的中文题意、桌面端输入输出、演示范围和第一组样例。点击题名跳到正文，点力扣链接可对照在线要求。
+这里按题合并 CodeTop 前 740 的多种解法，一共 777 个入口。每项提供独立编写的中文题意、桌面端输入输出、演示范围和第一组样例。点击题名跳到正文，点力扣链接可对照在线要求。
 
-排名和次数来自 [CodeTop](https://codetop.cc/) 默认总榜的 2026-12-29 快照。榜单有 1,160 条记录，本页仅列课程涉及的题。直接匹配的 734 个入口对应 733 个榜单题号。另有 28 项标注关联题的次数，5 项未查到记录，频度未知。
+排名和次数来自 [CodeTop](https://codetop.cc/) 默认总榜的 2026-12-29 快照。榜单有 1,160 条记录，本页仅列课程涉及的题。直接匹配的 744 个入口对应 743 个榜单题号。另有 28 项标注关联题的次数，5 项未查到记录，频度未知。
 
 每道题在桌面端都可复制完整题面、查看其他样例和演示步骤。课例的长度上限、输入编码、答案顺序可能与在线判题或其他解法有差异。
 
@@ -744,43 +744,53 @@
 | [728 避免洪水泛滥](#728-避免洪水泛滥) | 第 728 名 · 2 次 | [力扣 1488](https://leetcode.cn/problems/avoid-flood-in-the-city/) | — |
 | [729 最短单词距离 II](#729-最短单词距离-ii) | 第 729 名 · 2 次 | [力扣 244](https://leetcode.cn/problems/shortest-word-distance-ii/) | — |
 | [730 设计 Excel 求和公式](#730-设计-excel-求和公式) | 第 730 名 · 2 次 | [力扣 631](https://leetcode.cn/problems/design-excel-sum-formula/) | — |
-| [731 并查集](#731-并查集) | 第 1100 名 · 1 次 | [力扣练习 547](https://leetcode.cn/problems/number-of-provinces/) | [专题](https://programmercarl.com/algo/graph/union-find-basics.html) |
-| [732 定长滑动窗口 · 子数组最大平均数](#732-定长滑动窗口--子数组最大平均数) | 第 1136 名 · 1 次 | [力扣练习 643](https://leetcode.cn/problems/maximum-average-subarray-i/) | — |
-| [733 树状数组 · 单点赋值与区间和](#733-树状数组--单点赋值与区间和) | 第 1151 名 · 1 次 | [力扣练习 307](https://leetcode.cn/problems/range-sum-query-mutable/) | — |
-| [734 线段树 · 单点赋值与区间和](#734-线段树--单点赋值与区间和) | 第 1151 名 · 1 次 | [力扣练习 307](https://leetcode.cn/problems/range-sum-query-mutable/) | — |
-| [735 顺序查找](#735-顺序查找) | 关联「二分查找」 · 153 次 | [力扣练习 704](https://leetcode.cn/problems/binary-search/) | — |
-| [736 upperBound · 右边界](#736-upperbound--右边界) | 关联「在排序数组中查找元素的第一个和最后一个位置」 · 104 次 | [力扣练习 34](https://leetcode.cn/problems/find-first-and-last-position-of-element-in-sorted-array/) | [关联题](https://programmercarl.com/algo/other/0034-find-first-and-last-position-of-element-in-sorted-array.html) |
-| [737 普通栈操作](#737-普通栈操作) | 关联「用队列实现栈」 · 36 次 | [力扣练习 225](https://leetcode.cn/problems/implement-stack-using-queues/) | [专题](https://programmercarl.com/algo/stack-queue/stack-and-queue-basics.html) |
-| [738 普通队列操作](#738-普通队列操作) | 关联「设计循环队列」 · 18 次 | [力扣练习 622](https://leetcode.cn/problems/design-circular-queue/) | [专题](https://programmercarl.com/algo/stack-queue/stack-and-queue-basics.html) |
-| [739 哈希表与冲突链](#739-哈希表与冲突链) | 关联「设计哈希映射」 · 15 次 | [力扣练习 706](https://leetcode.cn/problems/design-hashmap/) | [专题](https://programmercarl.com/algo/hash-table/hash-table-basics.html#%E6%8B%89%E9%93%BE%E6%B3%95) |
-| [740 冒泡排序](#740-冒泡排序) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
-| [741 大根堆与小根堆](#741-大根堆与小根堆) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
-| [742 插入排序](#742-插入排序) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
-| [743 选择排序](#743-选择排序) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
-| [744 递归求阶乘](#744-递归求阶乘) | 关联「阶乘后的零」 · 13 次 | [力扣练习 172](https://leetcode.cn/problems/factorial-trailing-zeroes/) | — |
-| [745 lowerBound · 左边界](#745-lowerbound--左边界) | 关联「搜索插入位置」 · 8 次 | [力扣练习 35](https://leetcode.cn/problems/search-insert-position/) | [关联题](https://programmercarl.com/algo/other/0035-search-insert-position.html) |
-| [746 差分数组](#746-差分数组) | 关联「航班预订统计」 · 7 次 | [力扣练习 1109](https://leetcode.cn/problems/corporate-flight-bookings/) | — |
-| [747 数组插入与删除](#747-数组插入与删除) | 关联「移除元素」 · 5 次 | [力扣练习 27](https://leetcode.cn/problems/remove-element/) | [专题](https://programmercarl.com/algo/array/array-basics.html) |
-| [748 前缀和](#748-前缀和) | 关联「区域和检索 - 数组不可变」 · 5 次 | [力扣练习 303](https://leetcode.cn/problems/range-sum-query-immutable/) | [专题](https://programmercarl.com/algo/array/kamacoder-0058-range-sum.html) |
-| [749 Dijkstra 最短路径](#749-dijkstra-最短路径) | 关联「网络延迟时间」 · 4 次 | [力扣练习 743](https://leetcode.cn/problems/network-delay-time/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0047-meeting-dijkstra-heap.html) |
-| [750 二叉搜索树 · 插入、查找与删除](#750-二叉搜索树--插入查找与删除) | 关联「二叉搜索树中的搜索」 · 4 次 | [力扣练习 700](https://leetcode.cn/problems/search-in-a-binary-search-tree/) | [专题](https://programmercarl.com/algo/binary-tree/binary-tree-basics.html#%E4%BA%8C%E5%8F%89%E6%90%9C%E7%B4%A2%E6%A0%91) |
-| [751 0-1 背包](#751-0-1-背包) | 关联「一和零」 · 3 次 | [力扣练习 474](https://leetcode.cn/problems/ones-and-zeroes/) | [专题](https://programmercarl.com/algo/dynamic-programming/zero-one-knapsack-basics-part-1.html) |
-| [752 完全背包](#752-完全背包) | 关联「组合总和 Ⅳ」 · 3 次 | [力扣练习 377](https://leetcode.cn/problems/combination-sum-iv/) | [专题](https://programmercarl.com/algo/other/complete-knapsack-one-dimensional.html) |
-| [753 二维前缀和](#753-二维前缀和) | 关联「二维区域和检索 - 矩阵不可变」 · 3 次 | [力扣练习 304](https://leetcode.cn/problems/range-sum-query-2d-immutable/) | — |
-| [754 Bellman-Ford 最短路径](#754-bellman-ford-最短路径) | 关联「K 站中转内最便宜的航班」 · 2 次 | [力扣练习 787](https://leetcode.cn/problems/cheapest-flights-within-k-stops/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0094-city-goods-transportation-i.html) |
-| [755 Floyd 全源最短路径](#755-floyd-全源最短路径) | 关联「阈值距离内邻居最少的城市」 · 2 次 | [力扣练习 1334](https://leetcode.cn/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0097-xiaoming-visits-park.html) |
-| [756 单链表操作](#756-单链表操作) | 关联「设计链表」 · 2 次 | [力扣练习 707](https://leetcode.cn/problems/design-linked-list/) | [专题](https://programmercarl.com/algo/linked-list/linked-list-basics.html#%E9%93%BE%E8%A1%A8%E7%9A%84%E6%93%8D%E4%BD%9C) |
-| [757 双向链表操作](#757-双向链表操作) | 关联「设计链表」 · 2 次 | [力扣练习 707](https://leetcode.cn/problems/design-linked-list/) | [专题](https://programmercarl.com/algo/linked-list/linked-list-basics.html#%E5%8F%8C%E9%93%BE%E8%A1%A8) |
-| [758 循环单链表操作](#758-循环单链表操作) | 关联「设计链表」 · 2 次 | [力扣练习 707](https://leetcode.cn/problems/design-linked-list/) | [专题](https://programmercarl.com/algo/linked-list/linked-list-basics.html#%E5%BE%AA%E7%8E%AF%E9%93%BE%E8%A1%A8) |
-| [759 红黑树基础操作 · 左倾红黑树](#759-红黑树基础操作--左倾红黑树) | 关联「存在重复元素 III」 · 2 次 | [力扣练习 220](https://leetcode.cn/problems/contains-duplicate-iii/) | — |
-| [760 AVL 树 · 高度平衡与旋转](#760-avl-树--高度平衡与旋转) | 关联「将二叉搜索树变平衡」 · 1 次 | [力扣练习 1382](https://leetcode.cn/problems/balance-a-binary-search-tree/) | [专题](https://programmercarl.com/algo/binary-tree/binary-tree-basics.html#%E5%B9%B3%E8%A1%A1%E4%BA%8C%E5%8F%89%E6%90%9C%E7%B4%A2%E6%A0%91) |
-| [761 Kruskal 最小生成树](#761-kruskal-最小生成树) | 关联「连接所有点的最小费用」 · 1 次 | [力扣练习 1584](https://leetcode.cn/problems/min-cost-to-connect-all-points/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0053-treasure-kruskal.html) |
-| [762 Prim 最小生成树](#762-prim-最小生成树) | 关联「连接所有点的最小费用」 · 1 次 | [力扣练习 1584](https://leetcode.cn/problems/min-cost-to-connect-all-points/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0053-treasure-prim.html) |
-| [763 双端队列操作](#763-双端队列操作) | 未收录 | [力扣练习 641](https://leetcode.cn/problems/design-circular-deque/) | — |
-| [764 图的广度优先搜索 BFS](#764-图的广度优先搜索-bfs) | 未收录 | [力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/) | [专题](https://programmercarl.com/algo/graph/breadth-first-search-basics.html) |
-| [765 图的深度优先搜索 DFS](#765-图的深度优先搜索-dfs) | 未收录 | [力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/) | [专题](https://programmercarl.com/algo/graph/depth-first-search-basics.html) |
-| [766 并查集路径压缩](#766-并查集路径压缩) | 未收录 | [力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/) | [专题](https://programmercarl.com/algo/graph/union-find-basics.html#%E8%B7%AF%E5%BE%84%E5%8E%8B%E7%BC%A9) |
-| [767 离散化](#767-离散化) | 未收录 | [力扣练习 1331](https://leetcode.cn/problems/rank-transform-of-an-array/) | — |
+| [731 矩形面积 II](#731-矩形面积-ii) | 第 731 名 · 2 次 | [力扣 850](https://leetcode.cn/problems/rectangle-area-ii/) | — |
+| [732 区间子数组个数](#732-区间子数组个数) | 第 732 名 · 2 次 | [力扣 795](https://leetcode.cn/problems/number-of-subarrays-with-bounded-maximum/) | — |
+| [733 有多少小于当前数字的数字](#733-有多少小于当前数字的数字) | 第 733 名 · 2 次 | [力扣 1365](https://leetcode.cn/problems/how-many-numbers-are-smaller-than-the-current-number/) | [题解](https://programmercarl.com/algo/other/1365-how-many-numbers-are-smaller-than-the-current-number.html) |
+| [734 统计「优美子数组」](#734-统计优美子数组) | 第 734 名 · 2 次 | [力扣 1248](https://leetcode.cn/problems/count-number-of-nice-subarrays/) | — |
+| [735 飞地的数量](#735-飞地的数量) | 第 735 名 · 2 次 | [力扣 1020](https://leetcode.cn/problems/number-of-enclaves/) | [题解](https://programmercarl.com/algo/other/1020-number-of-enclaves.html) |
+| [736 股票价格跨度](#736-股票价格跨度) | 第 736 名 · 2 次 | [力扣 901](https://leetcode.cn/problems/online-stock-span/) | — |
+| [737 N叉树的前序遍历](#737-n叉树的前序遍历) | 第 737 名 · 2 次 | [力扣 589](https://leetcode.cn/problems/n-ary-tree-preorder-traversal/) | — |
+| [738 二叉搜索子树的最大键值和](#738-二叉搜索子树的最大键值和) | 第 738 名 · 2 次 | [力扣 1373](https://leetcode.cn/problems/maximum-sum-bst-in-binary-tree/) | — |
+| [739 部门工资最高的员工](#739-部门工资最高的员工) | 第 739 名 · 2 次 | [力扣 184](https://leetcode.cn/problems/department-highest-salary/) | — |
+| [740 构造 K 个回文字符串](#740-构造-k-个回文字符串) | 第 740 名 · 2 次 | [力扣 1400](https://leetcode.cn/problems/construct-k-palindrome-strings/) | — |
+| [741 并查集](#741-并查集) | 第 1100 名 · 1 次 | [力扣练习 547](https://leetcode.cn/problems/number-of-provinces/) | [专题](https://programmercarl.com/algo/graph/union-find-basics.html) |
+| [742 定长滑动窗口 · 子数组最大平均数](#742-定长滑动窗口--子数组最大平均数) | 第 1136 名 · 1 次 | [力扣练习 643](https://leetcode.cn/problems/maximum-average-subarray-i/) | — |
+| [743 树状数组 · 单点赋值与区间和](#743-树状数组--单点赋值与区间和) | 第 1151 名 · 1 次 | [力扣练习 307](https://leetcode.cn/problems/range-sum-query-mutable/) | — |
+| [744 线段树 · 单点赋值与区间和](#744-线段树--单点赋值与区间和) | 第 1151 名 · 1 次 | [力扣练习 307](https://leetcode.cn/problems/range-sum-query-mutable/) | — |
+| [745 顺序查找](#745-顺序查找) | 关联「二分查找」 · 153 次 | [力扣练习 704](https://leetcode.cn/problems/binary-search/) | — |
+| [746 upperBound · 右边界](#746-upperbound--右边界) | 关联「在排序数组中查找元素的第一个和最后一个位置」 · 104 次 | [力扣练习 34](https://leetcode.cn/problems/find-first-and-last-position-of-element-in-sorted-array/) | [关联题](https://programmercarl.com/algo/other/0034-find-first-and-last-position-of-element-in-sorted-array.html) |
+| [747 普通栈操作](#747-普通栈操作) | 关联「用队列实现栈」 · 36 次 | [力扣练习 225](https://leetcode.cn/problems/implement-stack-using-queues/) | [专题](https://programmercarl.com/algo/stack-queue/stack-and-queue-basics.html) |
+| [748 普通队列操作](#748-普通队列操作) | 关联「设计循环队列」 · 18 次 | [力扣练习 622](https://leetcode.cn/problems/design-circular-queue/) | [专题](https://programmercarl.com/algo/stack-queue/stack-and-queue-basics.html) |
+| [749 哈希表与冲突链](#749-哈希表与冲突链) | 关联「设计哈希映射」 · 15 次 | [力扣练习 706](https://leetcode.cn/problems/design-hashmap/) | [专题](https://programmercarl.com/algo/hash-table/hash-table-basics.html#%E6%8B%89%E9%93%BE%E6%B3%95) |
+| [750 冒泡排序](#750-冒泡排序) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
+| [751 大根堆与小根堆](#751-大根堆与小根堆) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
+| [752 插入排序](#752-插入排序) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
+| [753 选择排序](#753-选择排序) | 关联「排序数组」 · 14 次 | [力扣练习 912](https://leetcode.cn/problems/sort-an-array/) | — |
+| [754 递归求阶乘](#754-递归求阶乘) | 关联「阶乘后的零」 · 13 次 | [力扣练习 172](https://leetcode.cn/problems/factorial-trailing-zeroes/) | — |
+| [755 lowerBound · 左边界](#755-lowerbound--左边界) | 关联「搜索插入位置」 · 8 次 | [力扣练习 35](https://leetcode.cn/problems/search-insert-position/) | [关联题](https://programmercarl.com/algo/other/0035-search-insert-position.html) |
+| [756 差分数组](#756-差分数组) | 关联「航班预订统计」 · 7 次 | [力扣练习 1109](https://leetcode.cn/problems/corporate-flight-bookings/) | — |
+| [757 数组插入与删除](#757-数组插入与删除) | 关联「移除元素」 · 5 次 | [力扣练习 27](https://leetcode.cn/problems/remove-element/) | [专题](https://programmercarl.com/algo/array/array-basics.html) |
+| [758 前缀和](#758-前缀和) | 关联「区域和检索 - 数组不可变」 · 5 次 | [力扣练习 303](https://leetcode.cn/problems/range-sum-query-immutable/) | [专题](https://programmercarl.com/algo/array/kamacoder-0058-range-sum.html) |
+| [759 Dijkstra 最短路径](#759-dijkstra-最短路径) | 关联「网络延迟时间」 · 4 次 | [力扣练习 743](https://leetcode.cn/problems/network-delay-time/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0047-meeting-dijkstra-heap.html) |
+| [760 二叉搜索树 · 插入、查找与删除](#760-二叉搜索树--插入查找与删除) | 关联「二叉搜索树中的搜索」 · 4 次 | [力扣练习 700](https://leetcode.cn/problems/search-in-a-binary-search-tree/) | [专题](https://programmercarl.com/algo/binary-tree/binary-tree-basics.html#%E4%BA%8C%E5%8F%89%E6%90%9C%E7%B4%A2%E6%A0%91) |
+| [761 0-1 背包](#761-0-1-背包) | 关联「一和零」 · 3 次 | [力扣练习 474](https://leetcode.cn/problems/ones-and-zeroes/) | [专题](https://programmercarl.com/algo/dynamic-programming/zero-one-knapsack-basics-part-1.html) |
+| [762 完全背包](#762-完全背包) | 关联「组合总和 Ⅳ」 · 3 次 | [力扣练习 377](https://leetcode.cn/problems/combination-sum-iv/) | [专题](https://programmercarl.com/algo/other/complete-knapsack-one-dimensional.html) |
+| [763 二维前缀和](#763-二维前缀和) | 关联「二维区域和检索 - 矩阵不可变」 · 3 次 | [力扣练习 304](https://leetcode.cn/problems/range-sum-query-2d-immutable/) | — |
+| [764 Bellman-Ford 最短路径](#764-bellman-ford-最短路径) | 关联「K 站中转内最便宜的航班」 · 2 次 | [力扣练习 787](https://leetcode.cn/problems/cheapest-flights-within-k-stops/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0094-city-goods-transportation-i.html) |
+| [765 Floyd 全源最短路径](#765-floyd-全源最短路径) | 关联「阈值距离内邻居最少的城市」 · 2 次 | [力扣练习 1334](https://leetcode.cn/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0097-xiaoming-visits-park.html) |
+| [766 单链表操作](#766-单链表操作) | 关联「设计链表」 · 2 次 | [力扣练习 707](https://leetcode.cn/problems/design-linked-list/) | [专题](https://programmercarl.com/algo/linked-list/linked-list-basics.html#%E9%93%BE%E8%A1%A8%E7%9A%84%E6%93%8D%E4%BD%9C) |
+| [767 双向链表操作](#767-双向链表操作) | 关联「设计链表」 · 2 次 | [力扣练习 707](https://leetcode.cn/problems/design-linked-list/) | [专题](https://programmercarl.com/algo/linked-list/linked-list-basics.html#%E5%8F%8C%E9%93%BE%E8%A1%A8) |
+| [768 循环单链表操作](#768-循环单链表操作) | 关联「设计链表」 · 2 次 | [力扣练习 707](https://leetcode.cn/problems/design-linked-list/) | [专题](https://programmercarl.com/algo/linked-list/linked-list-basics.html#%E5%BE%AA%E7%8E%AF%E9%93%BE%E8%A1%A8) |
+| [769 红黑树基础操作 · 左倾红黑树](#769-红黑树基础操作--左倾红黑树) | 关联「存在重复元素 III」 · 2 次 | [力扣练习 220](https://leetcode.cn/problems/contains-duplicate-iii/) | — |
+| [770 AVL 树 · 高度平衡与旋转](#770-avl-树--高度平衡与旋转) | 关联「将二叉搜索树变平衡」 · 1 次 | [力扣练习 1382](https://leetcode.cn/problems/balance-a-binary-search-tree/) | [专题](https://programmercarl.com/algo/binary-tree/binary-tree-basics.html#%E5%B9%B3%E8%A1%A1%E4%BA%8C%E5%8F%89%E6%90%9C%E7%B4%A2%E6%A0%91) |
+| [771 Kruskal 最小生成树](#771-kruskal-最小生成树) | 关联「连接所有点的最小费用」 · 1 次 | [力扣练习 1584](https://leetcode.cn/problems/min-cost-to-connect-all-points/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0053-treasure-kruskal.html) |
+| [772 Prim 最小生成树](#772-prim-最小生成树) | 关联「连接所有点的最小费用」 · 1 次 | [力扣练习 1584](https://leetcode.cn/problems/min-cost-to-connect-all-points/) | [专题](https://programmercarl.com/algo/graph/kamacoder-0053-treasure-prim.html) |
+| [773 双端队列操作](#773-双端队列操作) | 未收录 | [力扣练习 641](https://leetcode.cn/problems/design-circular-deque/) | — |
+| [774 图的广度优先搜索 BFS](#774-图的广度优先搜索-bfs) | 未收录 | [力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/) | [专题](https://programmercarl.com/algo/graph/breadth-first-search-basics.html) |
+| [775 图的深度优先搜索 DFS](#775-图的深度优先搜索-dfs) | 未收录 | [力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/) | [专题](https://programmercarl.com/algo/graph/depth-first-search-basics.html) |
+| [776 并查集路径压缩](#776-并查集路径压缩) | 未收录 | [力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/) | [专题](https://programmercarl.com/algo/graph/union-find-basics.html#%E8%B7%AF%E5%BE%84%E5%8E%8B%E7%BC%A9) |
+| [777 离散化](#777-离散化) | 未收录 | [力扣练习 1331](https://leetcode.cn/problems/rank-transform-of-an-array/) | — |
 
 ## CodeTop 前 100
 
@@ -23663,9 +23673,321 @@ get B2
 
 初始给 A1 写入 2，B2 的公式中 A1 被单独引用一次，又出现在 A1:B1 中，所以返回 4。将 A1 改成 5 后再次查询 B2 得到 10。
 
+### 731 矩形面积 II
+
+**第 731 名 · 2 次**　·　[力扣 850](https://leetcode.cn/problems/rectangle-area-ii/)　·　[返回索引](#题目索引)
+
+平面上有若干边平行于坐标轴的矩形，求至少被一个矩形覆盖的总面积。重叠部分只能计算一次，最后返回总面积对 1000000007 取余的结果。
+
+#### 输入与输出
+
+输入一行矩形表，每条按左下角横纵坐标、右上角横纵坐标给出，空格分列、分号分行。输出面积取余结果。
+
+#### 数据范围与约定
+
+输入 1 至 8 个矩形，坐标为 0 至 1000000000 的整数。每个矩形左下角坐标严格小于右上角的相应坐标。矩形可以完全重合或只接触边界。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 0 2 2;1 0 3 1;1 0 2 3
+~~~
+
+输出
+
+~~~text
+6
+~~~
+
+第一个矩形覆盖四个单位，第二个贡献右下方一个新单位，第三个再贡献上方一个新单位。重叠处只算一次，总面积为六。
+
+### 732 区间子数组个数
+
+**第 732 名 · 2 次**　·　[力扣 795](https://leetcode.cn/problems/number-of-subarrays-with-bounded-maximum/)　·　[返回索引](#题目索引)
+
+给定非负整数数组以及两个边界 left、right，统计最大元素处于闭区间 [left,right] 的非空连续子数组数量。不同位置的相同子数组分别计数。
+
+#### 输入与输出
+
+第一行输入数组，第二行输入下界 left，第三行输入上界 right，输出最大值在区间内的子数组数。
+
+#### 数据范围与约定
+
+第一行输入 1 至 64 个整数。第二、三行分别为下界与上界。所有数字均在 0 至 1000000000 之间，要求下界不大于上界。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 1 4 3
+2
+3
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+在 [2,1,4,3] 中要求最大值在二到三之间。只有 [2]、[2,1] 和 [3] 符合条件，共三段。
+
+### 733 有多少小于当前数字的数字
+
+**第 733 名 · 2 次**　·　[力扣 1365](https://leetcode.cn/problems/how-many-numbers-are-smaller-than-the-current-number/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 有多少小于当前数字的数字](https://programmercarl.com/algo/other/1365-how-many-numbers-are-smaller-than-the-current-number.html)
+
+给定一个非负整数数组，对每一项分别计算数组中有多少个元素严格小于它，按输入顺序输出这些数量。数值相等不算更小，不同位置的相同小值要分别计入。
+
+#### 输入与输出
+
+输入一行整数数组，按原下标顺序输出严格小于每个元素的项数。
+
+#### 数据范围与约定
+
+输入 2 至 64 个整数，每项在 0 至 100 之间。输出数组与输入等长，结果的第 i 项对应原数组第 i 个数。
+
+#### 示例 1
+
+输入
+
+~~~text
+8 1 2 2 3
+~~~
+
+输出
+
+~~~text
+[4, 0, 1, 1, 3]
+~~~
+
+在 [8,1,2,2,3] 中，八比其他四项都大，一没有更小项。两个二都只比一大，三比一和两个二大。
+
+### 734 统计「优美子数组」
+
+**第 734 名 · 2 次**　·　[力扣 1248](https://leetcode.cn/problems/count-number-of-nice-subarrays/)　·　[返回索引](#题目索引)
+
+若一个非空连续子数组中恰好有 k 个奇数，就称它为优美子数组。给定正整数数组和 k，求所有优美子数组的个数。不同起点或终点的区间分别计算。
+
+#### 输入与输出
+
+第一行输入正整数数组，第二行输入 k，输出恰好有 k 个奇数的非空子数组数。
+
+#### 数据范围与约定
+
+第一行输入 1 至 64 个正整数，每项至多 1000000。第二行输入 1 至数组长度间的整数 k。偶数可以在区间内任意位置出现。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 1 2 1 1
+3
+~~~
+
+输出
+
+~~~text
+2
+~~~
+
+数组 [1,1,2,1,1] 中恰好含三个奇数的区间有两个，分别是从下标零到三和从一到四。
+
+### 735 飞地的数量
+
+**第 735 名 · 2 次**　·　[力扣 1020](https://leetcode.cn/problems/number-of-enclaves/)　·　[返回索引](#题目索引)
+
+[代码随想录 · 题解 · 飞地的数量](https://programmercarl.com/algo/other/1020-number-of-enclaves.html)
+
+在零一矩阵中，1 是陆地，0 是水。每步只能在上下左右相邻的陆格之间移动，也可以从边界陆格走出矩阵。统计无法走出矩阵的陆地格子总数。
+
+#### 输入与输出
+
+一行输入零一矩阵，行间分号分隔，行内空格分隔。输出飞地格数。
+
+#### 数据范围与约定
+
+宽和高各为 1 至 6，所有格子只有零或一。对角相邻不能通行，只有一行或一列时所有陆格都在边界。允许在输入上标记。
+
+#### 示例 1
+
+输入
+
+~~~text
+0 0 0 0;1 0 1 0;0 1 1 0;0 0 0 0
+~~~
+
+输出
+
+~~~text
+3
+~~~
+
+左边界的陆格可以直接走出，中央三个相连陆格都不能走到任何边界。答案是三个格子，不是一个连通块。
+
+### 736 股票价格跨度
+
+**第 736 名 · 2 次**　·　[力扣 901](https://leetcode.cn/problems/online-stock-span/)　·　[返回索引](#题目索引)
+
+逐日接收股票价格。每次接收后立即计算截至今天、从今天向前连续且价格都不超过今天的最大天数，包括今天自己。依次返回所有跨度。
+
+#### 输入与输出
+
+一行依次输入每天股价，输出按时间顺序的跨度列表。
+
+#### 数据范围与约定
+
+演示 1 至 40 天，价格为 1 至 100000 的整数，相同价格可以计入连续区间。
+
+#### 示例 1
+
+输入
+
+~~~text
+100 80 60 70 60 75 85
+~~~
+
+输出
+
+~~~text
+[1, 1, 1, 2, 1, 4, 6]
+~~~
+
+最后一天价格 85，往前 75、60、70、60、80 都可纳入，再向前是 100，因此跨度为六。
+
+### 737 N叉树的前序遍历
+
+**第 737 名 · 2 次**　·　[力扣 589](https://leetcode.cn/problems/n-ary-tree-preorder-traversal/)　·　[返回索引](#题目索引)
+
+给出一棵有序 N 叉树，请返回所有节点值的先序遍历序列。先访问当前节点，再从左至右完整遍历它的各棵孩子子树。
+
+#### 输入与输出
+
+一行输入层序，根之后按父节点顺序给出每组孩子，组首写 null，末尾空组可省略。输出先序列表。
+
+#### 数据范围与约定
+
+层序最多 48 项。连续两个 null 表示前一组没有孩子，空树写 []，允许相同节点值。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 null 3 2 4 null 5 6
+~~~
+
+输出
+
+~~~text
+[1, 3, 5, 6, 2, 4]
+~~~
+
+先访问根 1，再访问第一个孩子 3 及其子树 5、6，最后访问其余两个孩子 2、4。
+
+### 738 二叉搜索子树的最大键值和
+
+**第 738 名 · 2 次**　·　[力扣 1373](https://leetcode.cn/problems/maximum-sum-bst-in-binary-tree/)　·　[返回索引](#题目索引)
+
+给定二叉树，选取某个节点及其全部后代，要求这棵子树是严格二叉搜索树。求可选子树键值总和的最大值，也允许空树，空树和为零。
+
+#### 输入与输出
+
+一行输入紧凑层序，空位写 null，空树写 []。输出最大和。
+
+#### 数据范围与约定
+
+层序至多 63 项，节点值在 −40000 至 40000 之间。搜索树中键严格递增，不能相等。
+
+#### 示例 1
+
+输入
+
+~~~text
+1 4 3 2 4 2 5 null null null null null null 4 6
+~~~
+
+输出
+
+~~~text
+20
+~~~
+
+根的左侧含重复键，整树不合要求。根为 3 的右子树可取 2、3、4、5、6，和为二十。
+
+### 739 部门工资最高的员工
+
+**第 739 名 · 2 次**　·　[力扣 184](https://leetcode.cn/problems/department-highest-salary/)　·　[返回索引](#题目索引)
+
+给出部门表和员工表，每位员工属于一个已登记部门。列出每个部门中工资最高的所有员工，工资相同且并列最高的记录全部保留。没有员工的部门不产生结果。
+
+#### 输入与输出
+
+五行分别输入部门编号、部门名、员工姓名、工资、员工所属部门编号。每行用空格分隔，空列表写 []。输出列表，每项依次为部门名、姓名、工资，用空格分隔。
+
+#### 数据范围与约定
+
+部门数为 1 至 8，编号为 1 至 100 的互异整数。员工数为 0 至 20，按录入顺序隐含员工编号，工资为非负三十二位有符号整数。部门名和姓名各为 1 至 16 个英文字母。结果按部门编号、同部门员工的录入顺序排列。
+
+#### 示例 1
+
+输入
+
+~~~text
+2 1
+Sales IT
+Joe Jim Henry Sam Max
+70000 90000 80000 60000 90000
+1 1 2 2 1
+~~~
+
+输出
+
+~~~text
+[IT Jim 90000, IT Max 90000, Sales Henry 80000]
+~~~
+
+IT 部门的 Jim 和 Max 都拿 90000，并列第一，因此两人都要输出。Sales 部门只有 Henry 的 80000 最高，低薪员工被排除。
+
+### 740 构造 K 个回文字符串
+
+**第 740 名 · 2 次**　·　[力扣 1400](https://leetcode.cn/problems/construct-k-palindrome-strings/)　·　[返回索引](#题目索引)
+
+给定小写英文字符串和正整数 k，可以重新排列所有字符，并要求每个字符恰好使用一次。判断能否将它们组成恰好 k 个非空回文字符串，允许不同回文的长度不同。
+
+#### 输入与输出
+
+第一行输入小写字母串，第二行输入正整数 k，能恰好组成 k 个非空回文时输出 true，否则输出 false。
+
+#### 数据范围与约定
+
+第一行输入 1 至 64 个小写英文字母，第二行输入 1 至 80 的 k。单字符也算回文。可以改变字符相对顺序，但不能添加或丢弃字符。
+
+#### 示例 1
+
+输入
+
+~~~text
+annabelle
+2
+~~~
+
+输出
+
+~~~text
+true
+~~~
+
+annabelle 可以拆成 anna 和 elble。前者从两端向内都是 a、n，后者以 b 为中心，两边分别是 e、l，因此能组成两个回文。
+
 ## 更多上榜题
 
-### 731 并查集
+### 741 并查集
 
 **第 1100 名 · 1 次**　·　[力扣练习 547](https://leetcode.cn/problems/number-of-provinces/)　·　[返回索引](#题目索引)
 
@@ -23700,7 +24022,7 @@ get B2
 
 边 0–1、2–3 和 1–2 已将 0、1、2、3 连在一起，边 0–3 仍在这组内部。4 和 5 相连且与前四点不通，所以共有 2 个分量。
 
-### 732 定长滑动窗口 · 子数组最大平均数
+### 742 定长滑动窗口 · 子数组最大平均数
 
 **第 1136 名 · 1 次**　·　[力扣练习 643](https://leetcode.cn/problems/maximum-average-subarray-i/)　·　[返回索引](#题目索引)
 
@@ -23733,7 +24055,7 @@ get B2
 
 长度为 4 的三个片段的和依次为 2、51、42。其中 [12, -5, -6, 50] 的平均数最大，等于 51÷4 = 12.75。
 
-### 733 树状数组 · 单点赋值与区间和
+### 743 树状数组 · 单点赋值与区间和
 
 **第 1151 名 · 1 次**　·　[力扣练习 307](https://leetcode.cn/problems/range-sum-query-mutable/)　·　[返回索引](#题目索引)
 
@@ -23766,7 +24088,7 @@ get B2
 
 下标 1～4 的初值之和为 3+5+7+9 = 24。把下标 2 从 5 改成 10 后，同一区间的和变为 29，全数组的和为 41，所以返回 [24, 29, 41]。
 
-### 734 线段树 · 单点赋值与区间和
+### 744 线段树 · 单点赋值与区间和
 
 **第 1151 名 · 1 次**　·　[力扣练习 307](https://leetcode.cn/problems/range-sum-query-mutable/)　·　[返回索引](#题目索引)
 
@@ -23801,7 +24123,7 @@ get B2
 
 ## 关联练习
 
-### 735 顺序查找
+### 745 顺序查找
 
 **关联「二分查找」 · 153 次**　·　[力扣练习 704](https://leetcode.cn/problems/binary-search/)　·　[返回索引](#题目索引)
 
@@ -23832,7 +24154,7 @@ get B2
 
 目标 2 出现在下标 1、2、3。下标 0 的值为 1，所以最早命中的是下标 1。
 
-### 736 upperBound · 右边界
+### 746 upperBound · 右边界
 
 **关联「在排序数组中查找元素的第一个和最后一个位置」 · 104 次**　·　[力扣练习 34](https://leetcode.cn/problems/find-first-and-last-position-of-element-in-sorted-array/)　·　[返回索引](#题目索引)
 
@@ -23865,7 +24187,7 @@ get B2
 
 目标为 2。下标 1、2、3 的值都与它相等，下标 4 的值是 4，首次严格大于 2，所以返回下标 4。
 
-### 737 普通栈操作
+### 747 普通栈操作
 
 **关联「用队列实现栈」 · 36 次**　·　[力扣练习 225](https://leetcode.cn/problems/implement-stack-using-queues/)　·　[返回索引](#题目索引)
 
@@ -23901,7 +24223,7 @@ push 1
 
 从栈底到栈顶原为 2、5，压入 8 后 top 读到 8。pop 将它移除，再压入 1 后从底到顶为 [2, 5, 1]。
 
-### 738 普通队列操作
+### 748 普通队列操作
 
 **关联「设计循环队列」 · 18 次**　·　[力扣练习 622](https://leetcode.cn/problems/design-circular-queue/)　·　[返回索引](#题目索引)
 
@@ -23937,7 +24259,7 @@ offer 4
 
 在 [7, 3] 的队尾加入 5 后，peek 读到 7，poll 随后移除 7。把 4 加到队尾，最终队列为 [3, 5, 4]。
 
-### 739 哈希表与冲突链
+### 749 哈希表与冲突链
 
 **关联「设计哈希映射」 · 15 次**　·　[力扣练习 706](https://leetcode.cn/problems/design-hashmap/)　·　[返回索引](#题目索引)
 
@@ -23976,7 +24298,7 @@ get 6
 
 键 6 的值由 60 改为 61，第一次查询读到 61，删除后再查就找不到了。键 11 仍对应 110。加入键 -4 后，按键排序得到 [[-4, 7], [1, 10], [11, 110]]。
 
-### 740 冒泡排序
+### 750 冒泡排序
 
 **关联「排序数组」 · 14 次**　·　[力扣练习 912](https://leetcode.cn/problems/sort-an-array/)　·　[返回索引](#题目索引)
 
@@ -24006,7 +24328,7 @@ get 6
 
 输入中 1 最小，8 最大，两个 5 排好后都应在 3 和 7 之间。七个数的排列为 [1, 2, 3, 5, 5, 7, 8]。
 
-### 741 大根堆与小根堆
+### 751 大根堆与小根堆
 
 **关联「排序数组」 · 14 次**　·　[力扣练习 912](https://leetcode.cn/problems/sort-an-array/)　·　[返回索引](#题目索引)
 
@@ -24039,7 +24361,7 @@ min
 
 这组数选用 min 模式且没有额外命令。先取出最小的 1，随后依次取出剩余元素中的最小值 2、3、5、7、8，得到 [1, 2, 3, 5, 7, 8]。
 
-### 742 插入排序
+### 752 插入排序
 
 **关联「排序数组」 · 14 次**　·　[力扣练习 912](https://leetcode.cn/problems/sort-an-array/)　·　[返回索引](#题目索引)
 
@@ -24069,7 +24391,7 @@ min
 
 七个数中 1 最小、8 最大，两个 5 分别来自原数组的第 3 和第 7 个位置，排序后依次位于第 4 和第 5 个位置，结果为 [1, 2, 3, 5, 5, 7, 8]。
 
-### 743 选择排序
+### 753 选择排序
 
 **关联「排序数组」 · 14 次**　·　[力扣练习 912](https://leetcode.cn/problems/sort-an-array/)　·　[返回索引](#题目索引)
 
@@ -24099,7 +24421,7 @@ min
 
 原数组有七项，最小的三个数依次为 1、2、3，最大的两个数是 7 和 8。两个 5 都应排在中间，得到 [1, 2, 3, 5, 5, 7, 8]。
 
-### 744 递归求阶乘
+### 754 递归求阶乘
 
 **关联「阶乘后的零」 · 13 次**　·　[力扣练习 172](https://leetcode.cn/problems/factorial-trailing-zeroes/)　·　[返回索引](#题目索引)
 
@@ -24129,7 +24451,7 @@ min
 
 n 为 5 时，要相乘的正整数是 1、2、3、4、5，乘积为 1×2×3×4×5 = 120。
 
-### 745 lowerBound · 左边界
+### 755 lowerBound · 左边界
 
 **关联「搜索插入位置」 · 8 次**　·　[力扣练习 35](https://leetcode.cn/problems/search-insert-position/)　·　[返回索引](#题目索引)
 
@@ -24162,7 +24484,7 @@ n 为 5 时，要相乘的正整数是 1、2、3、4、5，乘积为 1×2×3×4�
 
 目标为 2，下标 0 处的 1 小于它，下标 1 处的 2 已满足大于或等于 2。尽管之后还有两个 2，所求左边界仍为 1。
 
-### 746 差分数组
+### 756 差分数组
 
 **关联「航班预订统计」 · 7 次**　·　[力扣练习 1109](https://leetcode.cn/problems/corporate-flight-bookings/)　·　[返回索引](#题目索引)
 
@@ -24193,7 +24515,7 @@ n 为 5 时，要相乘的正整数是 1、2、3、4、5，乘积为 1×2×3×4�
 
 在 [1, 2, 3, 4, 5] 的下标 1～3 各加 3，得到 [1, 5, 6, 7, 5]。再把下标 2～4 各减 1，得到 [1, 5, 5, 6, 4]。
 
-### 747 数组插入与删除
+### 757 数组插入与删除
 
 **关联「移除元素」 · 5 次**　·　[力扣练习 27](https://leetcode.cn/problems/remove-element/)　·　[返回索引](#题目索引)
 
@@ -24229,7 +24551,7 @@ reverse
 
 在 10 与 20 之间插入 42 后，查找 42 得到下标 1。删除下标 2 的 20，剩下 [10, 42, 30]，反转后得到 [30, 42, 10]。
 
-### 748 前缀和
+### 758 前缀和
 
 **关联「区域和检索 - 数组不可变」 · 5 次**　·　[力扣练习 303](https://leetcode.cn/problems/range-sum-query-immutable/)　·　[返回索引](#题目索引)
 
@@ -24262,7 +24584,7 @@ reverse
 
 在 [2, -1, 3, 5, -4] 中，区间 [1, 4) 包含下标 1、2、3，元素和为 -1+3+5 = 7。下标 4 的 -4 不参与求和。
 
-### 749 Dijkstra 最短路径
+### 759 Dijkstra 最短路径
 
 **关联「网络延迟时间」 · 4 次**　·　[力扣练习 743](https://leetcode.cn/problems/network-delay-time/)　·　[返回索引](#题目索引)
 
@@ -24296,7 +24618,7 @@ reverse
 
 从 0 到 2 只需 1，经 2 到 1 共需 3，比直接到 1 的 5 更短。沿 1→3→4 继续走，到 3 和 4 的最短距离分别为 4 和 6，结果为 [0, 3, 1, 4, 6]。
 
-### 750 二叉搜索树 · 插入、查找与删除
+### 760 二叉搜索树 · 插入、查找与删除
 
 **关联「二叉搜索树中的搜索」 · 4 次**　·　[力扣练习 700](https://leetcode.cn/problems/search-in-a-binary-search-tree/)　·　[返回索引](#题目索引)
 
@@ -24328,7 +24650,7 @@ reverse
 
 依次插入 8、3、10、6 后，查询 3 命中。删除 8 后再查 8 未命中，所以查询列表为 [1, 0]，最终键表为 [3, 6, 10]。
 
-### 751 0-1 背包
+### 761 0-1 背包
 
 **关联「一和零」 · 3 次**　·　[力扣练习 474](https://leetcode.cn/problems/ones-and-zeroes/)　·　[返回索引](#题目索引)
 
@@ -24362,7 +24684,7 @@ reverse
 
 容量为 4 时，可选重量为 1 和 3 的两件物品，总价值为 15+20 = 35。单选重量为 4 的物品只能得到 30，所以最大价值为 35。
 
-### 752 完全背包
+### 762 完全背包
 
 **关联「组合总和 Ⅳ」 · 3 次**　·　[力扣练习 377](https://leetcode.cn/problems/combination-sum-iv/)　·　[返回索引](#题目索引)
 
@@ -24396,7 +24718,7 @@ reverse
 
 容量为 4 时，取 4 件重量为 1、价值为 15 的物品共得 60。改取一件重量为 3 的物品最多得 35，单取重量为 4 的物品只能得 30，因此答案为 60。
 
-### 753 二维前缀和
+### 763 二维前缀和
 
 **关联「二维区域和检索 - 矩阵不可变」 · 3 次**　·　[力扣练习 304](https://leetcode.cn/problems/range-sum-query-2d-immutable/)　·　[返回索引](#题目索引)
 
@@ -24427,7 +24749,7 @@ reverse
 
 行范围为 [1, 3)，列范围也是 [1, 3)，选中矩阵右下角的四个数 5、6、8、9，它们的和为 28。
 
-### 754 Bellman-Ford 最短路径
+### 764 Bellman-Ford 最短路径
 
 **关联「K 站中转内最便宜的航班」 · 2 次**　·　[力扣练习 787](https://leetcode.cn/problems/cheapest-flights-within-k-stops/)　·　[返回索引](#题目索引)
 
@@ -24461,7 +24783,7 @@ reverse
 
 从 0 到 1 的费用为 5，再沿权重为 -2 的边到 2 只需 3，比直达的 8 更小。经 2 到 3 共需 4，点 4 不可达，结果为 [0, 5, 3, 4, ∞]。
 
-### 755 Floyd 全源最短路径
+### 765 Floyd 全源最短路径
 
 **关联「阈值距离内邻居最少的城市」 · 2 次**　·　[力扣练习 1334](https://leetcode.cn/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/)　·　[返回索引](#题目索引)
 
@@ -24494,7 +24816,7 @@ reverse
 
 0→1→2 的长度为 5，短于直达的 9。再到 3 共需 6，1 经 2 到 3 只需 3。因此首行为 [0, 3, 5, 6]，次行为 [∞, 0, 2, 3]。所有边都指向更大的编号，所以对角线下方全是 ∞。
 
-### 756 单链表操作
+### 766 单链表操作
 
 **关联「设计链表」 · 2 次**　·　[力扣练习 707](https://leetcode.cn/problems/design-linked-list/)　·　[返回索引](#题目索引)
 
@@ -24530,7 +24852,7 @@ reverse
 
 将 6 插入 3 和 8 之间后，链表为 3→6→8→5，查到 8 位于下标 2。移除这个节点后反转链表，依次读到 [5, 6, 3]。
 
-### 757 双向链表操作
+### 767 双向链表操作
 
 **关联「设计链表」 · 2 次**　·　[力扣练习 707](https://leetcode.cn/problems/design-linked-list/)　·　[返回索引](#题目索引)
 
@@ -24566,7 +24888,7 @@ reverse
 
 在 [3, 8, 5] 的下标 1 插入 6，此时 8 位于下标 2。删掉该节点后剩 [3, 6, 5]，反转后得到 [5, 6, 3]。
 
-### 758 循环单链表操作
+### 768 循环单链表操作
 
 **关联「设计链表」 · 2 次**　·　[力扣练习 707](https://leetcode.cn/problems/design-linked-list/)　·　[返回索引](#题目索引)
 
@@ -24602,7 +24924,7 @@ reverse
 
 在 3 和 8 之间插入 6 后，8 的下标是 2。删去它并反转剩余节点后，从虚拟头节点出发依次经过 5、6、3，再回到虚拟头节点，输出 [5, 6, 3]。
 
-### 759 红黑树基础操作 · 左倾红黑树
+### 769 红黑树基础操作 · 左倾红黑树
 
 **关联「存在重复元素 III」 · 2 次**　·　[力扣练习 220](https://leetcode.cn/problems/contains-duplicate-iii/)　·　[返回索引](#题目索引)
 
@@ -24632,7 +24954,7 @@ reverse
 
 插入 1 到 7 的全部键后，第一次能查到 4。删除 4 再查就找不到了，记录为 [1, 0]。随后又删除 1 和 6，最终键表为 [2, 3, 5, 7]。
 
-### 760 AVL 树 · 高度平衡与旋转
+### 770 AVL 树 · 高度平衡与旋转
 
 **关联「将二叉搜索树变平衡」 · 1 次**　·　[力扣练习 1382](https://leetcode.cn/problems/balance-a-binary-search-tree/)　·　[返回索引](#题目索引)
 
@@ -24664,7 +24986,7 @@ reverse
 
 插入 30、10、20、40、50 后能查到 10。删除 30 后再查它得到 0，因此查询记录为 [1, 0]，剩余键为 [10, 20, 40, 50]。
 
-### 761 Kruskal 最小生成树
+### 771 Kruskal 最小生成树
 
 **关联「连接所有点的最小费用」 · 1 次**　·　[力扣练习 1584](https://leetcode.cn/problems/min-cost-to-connect-all-points/)　·　[返回索引](#题目索引)
 
@@ -24697,7 +25019,7 @@ reverse
 
 选边 1–2、1–3、3–4 和 0–2 即可连通五个顶点且没有环，总权重为 1+2+2+3 = 8。这四条恰好是图中最轻的四条边，因此不存在更低的总权重。
 
-### 762 Prim 最小生成树
+### 772 Prim 最小生成树
 
 **关联「连接所有点的最小费用」 · 1 次**　·　[力扣练习 1584](https://leetcode.cn/problems/min-cost-to-connect-all-points/)　·　[返回索引](#题目索引)
 
@@ -24732,7 +25054,7 @@ reverse
 
 ## 未收录的课程
 
-### 763 双端队列操作
+### 773 双端队列操作
 
 **未收录**　·　[力扣练习 641](https://leetcode.cn/problems/design-circular-deque/)　·　[返回索引](#题目索引)
 
@@ -24768,7 +25090,7 @@ poplast
 
 在 [2, 3] 左端加入 1、右端加入 5 后，两端读到 1 和 5。查看不改变队列，再从两端各移除一个，结果为 [2, 3]。
 
-### 764 图的广度优先搜索 BFS
+### 774 图的广度优先搜索 BFS
 
 **未收录**　·　[力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/)　·　[返回索引](#题目索引)
 
@@ -24802,7 +25124,7 @@ poplast
 
 从 0 先发现 1、2，经 1 发现 3、4，经 2 发现 5。最后一层只有 6，虽然 3 和 5 都与它相连，也只记录一次，得到 [0, 1, 2, 3, 4, 5, 6]。
 
-### 765 图的深度优先搜索 DFS
+### 775 图的深度优先搜索 DFS
 
 **未收录**　·　[力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/)　·　[返回索引](#题目索引)
 
@@ -24836,7 +25158,7 @@ poplast
 
 从 0 先进入 1，再经 3、6、5 到 2。此时 2 的邻居都已访问，回到 1 后还有 4 未访问，所以顺序为 [0, 1, 3, 6, 5, 2, 4]。
 
-### 766 并查集路径压缩
+### 776 并查集路径压缩
 
 **未收录**　·　[力扣练习 1971](https://leetcode.cn/problems/find-if-path-exists-in-graph/)　·　[返回索引](#题目索引)
 
@@ -24869,7 +25191,7 @@ poplast
 
 查询 4 时路径为 4→3→2→1→0，查询 6 时路径为 6→5→1→0，最后再查 4 已直达 0。三次根都是 0，最终 7 个父下标也全为 0。
 
-### 767 离散化
+### 777 离散化
 
 **未收录**　·　[力扣练习 1331](https://leetcode.cn/problems/rank-transform-of-an-array/)　·　[返回索引](#题目索引)
 

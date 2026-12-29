@@ -1,0 +1,50 @@
+name=有多少小于当前数字的数字 · 排序副本定位第一次出现
+topics=基础算法,数组与双指针
+lc=1365
+slug=how-many-numbers-are-smaller-than-the-current-number
+difficulty=1
+format=输入一行整数数组，按原下标顺序输出严格小于每个元素的项数。
+scene=将八、一、二、二、三排序后标出第一个二的位置，想想为什么第二个二也应该使用这个下标。
+pre=在有序数组中，小于某数的所有元素构成一段前缀，其长度等于第一个不小于该数的位置。
+idea=排序输入副本。对每个原下标，二分查找对应数字第一次出现的位置，直接把这个下标写入答案。
+proof=排序不改变任意两个数的大小关系或频次，首次出现前的数字严格更小，之后均不小于它，因此下标正好是所需数量。
+vars=a 为有序副本，lo、hi 表示首次出现的查找边界，ans 保持输入顺序。
+invariant=二分过程中 lo 前都严格更小，hi 起都已确认不小于目标。相遇时更小前缀长度恰好为 lo。
+time=O(n log n)，先排序一次，再为每个原始位置执行一次二分。
+space=O(n)，额外存储排序副本，输出数组也有 n 项。
+boundary=全相等时所有下界都为零。不同位置的相同数字应找到相同的首次出现位置。
+mistakes=二分遇到相等项后不能直接返回任一命中位置，还需要继续寻找左侧边界。
+pitch=我在有序副本里找每个值的下界。下界之前恰好全都严格更小，所以下标本身就是答案。
+template=public int[] smallerNumbersThanCurrent(int[] nums) {\n    int n = nums.length;\n    int[] ans = new int[n];\n    int[] a = nums.clone();\n    Arrays.sort(a);\n    for (int i = 0; i < n; ++i) {\n        int lo = 0;\n        int hi = n;\n        while (lo < hi) {\n            int mid = (lo + hi) / 2;\n            if (a[mid] < nums[i]) {\n                lo = mid + 1;\n            } else {\n                hi = mid;\n            }\n        }\n        ans[i] = lo;\n    }\n    return ans;\n}
+case=8 1 2 2 3 => [4, 0, 1, 1, 3]
+case=6 5 4 8 => [2, 1, 0, 3]
+case=7 7 7 7 => [0, 0, 0, 0]
+case=0 100 => [0, 1]
+run=int[] a=in.ints(); in.range(a.length,2,64); for(int z:a) in.range(z,0,100); return s.smallerNumbersThanCurrent(a);
+%%
+    public int[] smallerNumbersThanCurrent(int[] nums) { // 排序副本定位第一次出现。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] ans = new int[n]; // 预留与输入等长的答案。
+        int[] a = nums.clone(); // 复制数组，保留输入次序。
+        Arrays.sort(a); // 按数值从小到大排列。
+        //> t.row("有序数组",a).step(WRITE,"按数值从小到大排列。");
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            int lo = 0; // 最早可能在第一项。
+            int hi = n; // 右边界不包含在搜索区间中。
+            while (lo < hi) { // 二分严格更小的前缀长度。
+                int mid = (lo + hi) / 2; // 选择未定区间的中点。
+                //> t.use("数组").focus(i).use("有序数组").range(lo,hi).focus(mid).step(READ,"选择未定区间的中点。");
+                //< t.quiz("中点需要计入较小元素吗？",a[mid]<nums[i],"只有严格更小才计入。").step(COMPARE,"中点属于更小的前缀。");
+                if (a[mid] < nums[i]) { // 中点属于更小的前缀。
+                    lo = mid + 1; // 纳入中点及其左边的元素。
+                } else { // 中点不应计入。
+                    hi = mid; // 向左查找更早的边界。
+                }
+            }
+            ans[i] = lo; // 前缀长度写回原位置。
+            //> t.row("答案",ans).focus(i).step(WRITE,"前缀长度写回原位置。");
+        }
+        //< t.row("答案",ans).step(RETURN_FUNCTION,"按输入下标输出计数。");
+        return ans; // 按输入下标输出计数。
+    }
