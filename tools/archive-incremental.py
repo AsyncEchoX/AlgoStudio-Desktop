@@ -15,7 +15,6 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 TOOLS = Path(__file__).resolve().parent
 evidence = runpy.run_path(str(TOOLS / "check-reports.py"))
 REPORTS = evidence["REPORTS"]
-RES = evidence["RESOURCES"]
 require = evidence["require"]
 PREVIOUS = "4564895ecb817d069e2037e868d31f952275cffee8a1b3494b5d4f09e1c3e371"
 PREFIX = "AlgoStudio-Exercises/"
@@ -82,47 +81,7 @@ def fingerprints(previous, archive, lessons):
 
 
 def comparisons(lessons):
-    fixtures = {}
-    source = RES.parents[1] / "test/resources/cn/algostudio/library/cpp-parity.tsv"
-    for line in source.read_text("utf8").splitlines():
-        if line and not line.startswith("#"):
-            lesson, kind, _ = line.split("\t")
-            fixtures.setdefault(lesson, Counter())[kind.lower()] += 1
-    require(fixtures.keys() == lessons.keys(), "boundary inputs")
-    compared = {}
-    for language in ("cpp", "python"):
-        rows = list(evidence["report"](language + "-parity"))
-        total = rows.pop()
-        require(total["lesson"] == "TOTAL", language)
-        by_id = {r["lesson"]: r for r in rows}
-        require(len(rows) == len(by_id) and by_id.keys() == lessons.keys(), (language, "coverage"))
-        for group in ("boundary", "unicode", "empty", "reject", "sample", "template", "random"):
-            require(sum(int(r[group]) for r in rows) == int(total[group]), (language, group))
-        for lesson, r in by_id.items():
-            require(int(r["sample"]) == int(r["template"]) == lessons[lesson], (language, lesson))
-            require(int(r["random"]) == 112, (language, lesson, "random"))
-            for group in ("boundary", "unicode", "empty", "reject"):
-                require(int(r[group]) == fixtures[lesson][group], (language, lesson, group))
-        compared[language] = by_id
-    require(compared["cpp"] == compared["python"], "parity input sets")
-    # Both real compiler suites first execute Java, including the rejecting fixtures.
-    reports = {}
-    for language in SOURCES:
-        selected = compared["python" if language == "python" else "cpp"]
-        reports[language + "-boundaries"] = table(
-            {name: selected[lesson][name] for name in ("lesson", "boundary", "unicode", "empty", "reject", "status")}
-            for lesson in sorted(lessons))
-    added = set()
-    ranked = set()
-    for row in (RES / "solutions.tsv").read_text("utf8").splitlines():
-        rank, lesson, _ = row.split("\t")
-        ranked.add(lesson)
-        if int(rank) > 500:
-            added.add(lesson)
-    for language, inputs in compared.items():
-        reports[language + "-parity-delta"] = table(inputs[k] for k in sorted(added))
-    reports["python-unranked"] = table(compared["python"][k] for k in sorted(lessons.keys() - ranked))
-    return reports
+    return {name: table(rows) for name, rows in evidence["comparison_records"](lessons).items()}
 
 
 def main():

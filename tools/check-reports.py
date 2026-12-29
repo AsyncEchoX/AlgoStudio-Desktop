@@ -415,6 +415,72 @@ def python_lab(lessons, archive=None):
     print(sum(lessons.values()), "Python lab samples")
 
 
+def comparison_records(lessons):
+    """Derive the expected per-language archive rows from fixtures and both parity runs."""
+    fixtures = {}
+    source = RESOURCES.parents[1] / "test/resources/cn/algostudio/library/cpp-parity.tsv"
+    for line in source.read_text("utf8").splitlines():
+        if line and not line.startswith("#"):
+            lesson, kind, _ = line.split("\t")
+            fixtures.setdefault(lesson, Counter())[kind.lower()] += 1
+    require(fixtures.keys() == lessons.keys(), "boundary inputs")
+    compared = {}
+    for language in ("cpp", "python"):
+        rows = list(report(language + "-parity"))
+        total = rows.pop()
+        require(total["lesson"] == "TOTAL" and total["status"] == "PASS", language)
+        by_id = {r["lesson"]: r for r in rows}
+        require(len(rows) == len(by_id) and by_id.keys() == lessons.keys(), (language, "coverage"))
+        for group in ("boundary", "unicode", "empty", "reject", "sample", "template", "random"):
+            require(sum(int(r[group]) for r in rows) == int(total[group]), (language, group))
+        for lesson, r in by_id.items():
+            require(r["status"] == "PASS", (language, lesson))
+            require(int(r["sample"]) == int(r["template"]) == lessons[lesson], (language, lesson))
+            require(int(r["random"]) == 112, (language, lesson, "random"))
+            for group in ("boundary", "unicode", "empty", "reject"):
+                require(int(r[group]) == fixtures[lesson][group], (language, lesson, group))
+        compared[language] = by_id
+    require(compared["cpp"] == compared["python"], "parity input sets")
+    # Both real compiler suites first execute Java, including the rejecting fixtures.
+    reports = {}
+    for language in TRACES:
+        selected = compared["python" if language == "python" else "cpp"]
+        reports[language + "-boundaries"] = list(
+            {name: selected[lesson][name] for name in ("lesson", "boundary", "unicode", "empty", "reject", "status")}
+            for lesson in sorted(lessons))
+    added = set()
+    ranked = set()
+    methods = Counter()
+    for row in (RESOURCES / "solutions.tsv").read_text("utf8").splitlines():
+        rank, lesson, _ = row.split("\t")
+        ranked.add(lesson)
+        methods[int(rank)] += 1
+        if int(rank) > 500:
+            added.add(lesson)
+    # A missing, duplicated or mislabelled rank can otherwise hide in the totals.
+    references = list(report("oracles"))
+    require([int(row["rank"]) for row in references] == sorted(methods), "oracle ranks")
+    for row in references:
+        rank = int(row["rank"])
+        require(row["status"] == "PASS" and int(row["solutions"]) == methods[rank]
+                and int(row["inputs"]) > 0 and int(row["inputs"]) * methods[rank] == int(row["executions"]),
+                ("independent comparisons", rank))
+    for language, inputs in compared.items():
+        reports[language + "-parity-delta"] = [inputs[k] for k in sorted(added)]
+    reports["python-unranked"] = [compared["python"][k] for k in sorted(lessons.keys() - ranked)]
+    return reports
+
+
+def windows_manifest(archive):
+    """Include the top-level README, file sizes and paths in the Windows comparison."""
+    audit = runpy.run_path(str(PROJECT / "tools/installer/audit-release.py"))
+    manifest = audit["exercise_manifest"](archive).encode("utf-8")
+    limit = audit["COUNTS"]["ranks"]
+    row, = report(f"windows/{limit}/exercise-manifest")
+    require(row["status"] == "PASS" and int(row["files"]) == len(archive.namelist())
+            and hashlib.sha256(manifest).hexdigest() == row["manifest_sha256_lf"], "Windows exercise manifest")
+
+
 def exercise_files(filename, lessons):
     """Match the exported teaching files against the exact bytes covered by the local regression."""
     def sha(data):
@@ -422,15 +488,22 @@ def exercise_files(filename, lessons):
 
     with zipfile.ZipFile(REPORTS / "incremental-audit.zip") as history:
         sources = list(raw(history, "sources"))
-        delta = {r["file"]: r for r in raw(history, "standalone-delta")}
-        for name in ("java-boundaries", "cpp-boundaries", "python-boundaries", "python-unranked",
-                     "cpp-parity-delta", "python-parity-delta"):
-            checks = list(raw(history, name))
-            require(checks and all(r["status"] == "PASS" for r in checks), name)
+        records = list(raw(history, "standalone-delta"))
+        delta = {r["file"]: r for r in records}
+        changes = list(report("upgrade/v120-source-changes"))
+        require(len(records) == len(changes) == len(delta)
+                and sorted((r["file"], r["before_sha256"], r["after_sha256"]) for r in records)
+                == sorted((r["file"], r["before_sha256"], r["after_sha256"]) for r in changes),
+                "source changes since 1.2.0")
+        expected = comparison_records(lessons)
+        names = [name + ".tsv" for name in [*expected, "sources", "standalone-delta"]]
+        require(sorted(history.namelist()) == sorted(names), "incremental archive entries")
+        for name, rows in expected.items():
+            require(list(raw(history, name)) == rows, (name, "stale or incomplete comparison"))
     totals = trace_totals()
     seen, checked_delta = set(), set()
     with zipfile.ZipFile(filename) as z:
-        require(len(z.namelist()) == len(set(z.namelist())), "duplicate ZIP paths")
+        windows_manifest(z)
         expected = {"AlgoStudio-Exercises/README.md"}
         for r in sources:
             course, lang = r["lesson"], r["language"]
@@ -489,6 +562,7 @@ def main():
     if args.exercises:
         exercise_files(args.exercises, exercises)
     else:
+        comparison_records(exercises)
         python_lab(exercises)
     require(lesson_counts == exercises, "exercise cases")
     require(all((k, i) in samples for k, n in exercises.items() for i in range(1, n+1)), "example order")
