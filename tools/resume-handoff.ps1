@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('exercises','python-lab','java','cpp','python','extra','upgrade','native','rank',
+    [Parameter(Mandatory)][ValidateSet('exercises','python-lab','java','cpp','python','extra','upgrade','installer','native','rank',
         'samples-java','samples-cpp','samples-python','switches','system-switches','controls','system-controls',
         'lab-1','lab-2','lab-3','lab-4','lab-5','lab-6',
         'viewport','study','live','listings','prior-gaps','recheck-java','recheck-cpp','recheck-python')][string]$Mode,
@@ -125,6 +125,9 @@ switch ($Mode) {
             python -X utf8 -B -u tools/native-audit/native-lines.py --language $lang --only ($added -join ',') --work $work
             if ($LASTEXITCODE -ne 0) { throw "Failed debugger audit for $lang." }
         }
+    }
+    'installer' {
+        & "$PSScriptRoot/installer/hosted-check.ps1" -SetupDigest $sha['AlgoStudio-Setup-1.3.0-x64.exe']
     }
     'upgrade' {
         # Pin the public 1.2.0 portable ZIP to its published SHA256SUMS.txt.

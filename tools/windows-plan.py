@@ -6,7 +6,7 @@ import re
 
 
 DELTA = ("exercises", "python-lab", "java", "cpp", "python", "native")
-DESKTOP = ("extra", "rank", "upgrade", "samples-java", "samples-cpp", "samples-python",
+DESKTOP = ("extra", "rank", "upgrade", "installer", "samples-java", "samples-cpp", "samples-python",
            "switches", "system-switches", "controls", "system-controls", "live", "study", "listings", "viewport")
 
 
