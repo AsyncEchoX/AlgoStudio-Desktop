@@ -23,7 +23,7 @@ public final class PracticeAnswers {
         String input=example.input();
         try {
             return switch(rank) {
-                case 16,35,42,58,70,87,239,487 -> sortedEntries(actual).equals(sortedEntries(expected));
+                case 16,35,42,58,70,87,208,234,239,422,487,698,838,898 -> sortedEntries(actual).equals(sortedEntries(expected));
                 case 37,542,726,795,807,998 -> decimal(actual).compareTo(decimal(expected))==0;
                 case 142,642 -> close(expected,actual,decimal(expected).abs().movePointLeft(12));
                 case 606,956,992 -> close(expected,actual,MILLIONTH);
@@ -35,6 +35,12 @@ public final class PracticeAnswers {
                 case 359 -> rearranged(input,actual);
                 case 445 -> winningPairs(input,vector(expected),vector(actual));
                 case 461 -> parentheses(input,expected,actual);
+                case 485 -> robot(input,entries(actual));
+                case 540 -> alienAlphabet(input,actual);
+                case 562 -> wiggle(numbers(input),vector(actual));
+                case 689 -> fairSwap(input,vector(actual));
+                case 818 -> targetPair(input,vector(actual));
+                case 891 -> alternating(input,actual);
                 case 693 -> differences(numbers(input),vector(actual));
                 case 783 -> extrema(input,entries(actual));
                 case 823 -> ladder(input,entries(actual));
@@ -291,5 +297,66 @@ public final class PracticeAnswers {
             previous=v;
         }
         return true;
+    }
+
+    private static boolean robot(String input,List<String> steps) {
+        int[][] cells=Arrays.stream(input.strip().split(";")).map(PracticeAnswers::numbers).toArray(int[][]::new);
+        int rows=cells.length, cols=cells[0].length;
+        if (steps.size()!=rows+cols-1) return false;
+        int r=0,c=0;
+        for (int i=0;i<steps.size();i++) {
+            int[] point=vector(steps.get(i));
+            if (point.length!=2) return false;
+            int y=point[0], x=point[1];
+            if (y<r || x<c || y>=rows || x>=cols || y+x!=i || cells[y][x]!=0) return false;
+            r=y; c=x;
+        }
+        return true;
+    }
+
+    private static boolean alienAlphabet(String input,String order) {
+        String[] words=input.strip().split("\\s+");
+        int[] letters=String.join("",words).chars().distinct().toArray();
+        if (!sameValues(letters,order.chars().toArray())) return false;
+        for (int i=1;i<words.length;i++) {
+            String a=words[i-1], b=words[i];
+            int k=0;
+            while (k<a.length() && k<b.length() && a.charAt(k)==b.charAt(k)) k++;
+            if (k==a.length()) continue;
+            if (k==b.length() || order.indexOf(a.charAt(k))>order.indexOf(b.charAt(k))) return false;
+        }
+        return true;
+    }
+
+    private static boolean wiggle(int[] input,int[] output) {
+        for (int i=1;i<output.length;i++)
+            if ((i&1)==1 ? output[i]<output[i-1] : output[i]>output[i-1]) return false;
+        return sameValues(input,output);
+    }
+
+    private static boolean fairSwap(String input,int[] pair) {
+        if (pair.length!=2) return false;
+        String[] lines=input.split("\\R");
+        int[] a=numbers(lines[0]), b=numbers(lines[1]);
+        return Arrays.stream(a).anyMatch(x -> x==pair[0]) && Arrays.stream(b).anyMatch(x -> x==pair[1])
+                && Arrays.stream(a).sum()-Arrays.stream(b).sum()==2*(pair[0]-pair[1]);
+    }
+
+    private static boolean targetPair(String input,int[] pair) {
+        if (pair.length!=2) return false;
+        String[] lines=input.split("\\R");
+        if ((long)pair[0]+pair[1]!=Integer.parseInt(lines[1])) return false;
+        int[] data=numbers(lines[0]);
+        int first=Arrays.binarySearch(data,pair[0]);
+        if (first<0) return false;
+        if (pair[0]!=pair[1]) return Arrays.binarySearch(data,pair[1])>=0;
+        return (first>0 && data[first-1]==pair[0]) || (first+1<data.length && data[first+1]==pair[0]);
+    }
+
+    private static boolean alternating(String input,String output) {
+        if (input.length()!=output.length()) return false;
+        for (int i=1;i<output.length();i++)
+            if (Character.isDigit(output.charAt(i-1))==Character.isDigit(output.charAt(i))) return false;
+        return sameValues(input.chars().toArray(),output.chars().toArray());
     }
 }
