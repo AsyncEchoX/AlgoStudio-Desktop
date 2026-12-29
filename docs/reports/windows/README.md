@@ -7,12 +7,14 @@
 | 课程范围 | 源码 | 运行记录 | Windows 测试 | 全库画布 | 文件审查 |
 |---|---|---|---:|---:|---|
 | 1–520 | [6ce0de4](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/6ce0de4e95837e634d171d93988f2d1da28f884c) | [52514009188](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52514009188) | [21,884 项](520/tests.tsv) | [1,766,964 帧](520/renderer-audit.txt) | [通过](520/package.tsv) |
+| 1–650 | [eb10dae](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/eb10daeb4bb87051ee5da02367d9e59fd39f7f95) | [52520507342](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52520507342) | [26,188 项](650/tests.tsv) | [2,135,412 帧](650/renderer-audit.txt) | [通过](650/package.tsv) |
 
 ## 证据范围
 
 - `tests.tsv` 逐套件汇总 Windows 上的 Gradle 测试。测试数、跳过数和失败数与各模块首页逐项核对。通过的构建没有失败或错误。Linux 无界面检查单独运行，未加进 Windows 的测试数。
 - `renderer-audit.txt` 按窗口尺寸、画布和主题汇总。它统计逻辑帧和快照，不能用于推断显示器帧率或显卡驱动。
 - `package.tsv` 记录 Windows 审查日志中的文件大小及 SHA-256，末行对应 GitHub 保存的整个产物。打包作业核对安装程序内嵌 ZIP、安装和卸载清单、便携版运行时、逐课讲义及练习包结构，并检查敏感文件。在独立作业中解压前重算同一产物内的三个 SHA-256。
+- 650 题起各版的 `exercise-manifest.tsv` 登记逐文件核对结果。以 Windows 的清单对照同版本的 Linux 导出，检查每份讲义、三种语言的提交版、模板、独立程序和全部样例输入输出。清单按 LF 统一换行，内容摘要对应各文件的原始字节。
 - `artifacts.tsv` 仅登记已取回且核实摘要的报告压缩包，便于按运行编号和提交复查。各目录不包含应用二进制、个人数据库、凭据和原始运行日志。
 
 ## 真实调试与实验室
