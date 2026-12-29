@@ -47,6 +47,9 @@ public final class PracticeAnswers {
                 case 849 -> team(input,vector(expected).length,vector(actual));
                 case 876 -> encoded(input,expected,actual);
                 case 937 -> divisible(numbers(input),vector(expected).length,vector(actual));
+                case 1082 -> userGroups(numbers(input),entries(actual));
+                case 1088 -> sortedEntries(actual).equals(sortedEntries(expected));
+                case 1090 -> ticketMapping(input,vector(actual));
                 default -> false;
             };
         } catch (IllegalArgumentException invalidAnswer) {
@@ -358,5 +361,39 @@ public final class PracticeAnswers {
         for (int i=1;i<output.length();i++)
             if (Character.isDigit(output.charAt(i-1))==Character.isDigit(output.charAt(i))) return false;
         return sameValues(input.chars().toArray(),output.chars().toArray());
+    }
+
+    private static boolean userGroups(int[] sizes,List<String> groups) {
+        boolean[] assigned=new boolean[sizes.length];
+        int count=0;
+        for (String group:groups) {
+            int[] members=vector(group);
+            if (members.length==0) return false;
+            for (int id:members) {
+                if (id<0 || id>=sizes.length || assigned[id] || sizes[id]!=members.length) return false;
+                assigned[id]=true;
+                count++;
+            }
+        }
+        return count==sizes.length;
+    }
+
+    /** A fixed ticket has one value. Distinct tickets must have distinct permitted values. */
+    private static boolean ticketMapping(String input,int[] decoded) {
+        String[] fields=input.split("\\R");
+        int limit=Integer.parseInt(fields[0]);
+        var excluded=new HashSet<Integer>();
+        for (int v:numbers(fields[1])) excluded.add(v);
+        int[] tickets=numbers(fields[2]);
+        if (tickets.length!=decoded.length) return false;
+        var mapping=new HashMap<Integer,Integer>();
+        var values=new HashSet<Integer>();
+        for (int i=0;i<tickets.length;i++) {
+            int value=decoded[i];
+            if (value<0 || value>=limit || excluded.contains(value)) return false;
+            Integer prior=mapping.putIfAbsent(tickets[i],value);
+            if (prior==null ? !values.add(value) : prior!=value) return false;
+        }
+        return true;
     }
 }

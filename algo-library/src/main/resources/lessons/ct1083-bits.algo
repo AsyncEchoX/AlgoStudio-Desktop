@@ -1,0 +1,52 @@
+name=二叉树寻路 · 普通编号的二进制前缀
+topics=二叉树
+format=一行输入标签 label。输出从根开始到目标结束的标签列表。
+boundary=标签为 1 至十亿的整数，根自身对应单项路径。层号从一算起，偶数层的标签从右向左增加。
+template=public List<Integer> pathInZigZagTree(int label) {\n    List<Integer> path=new ArrayList<>();\n    int base=1;\n    int depth=1;\n    while (base<=label/2) {\n        base*=2;\n        depth++;\n    }\n    int normal=depth%2==0 ? 3*base-1-label : label;\n    for (int level=1;level<=depth;level++) {\n        int code=normal>>(depth-level);\n        int start=1<<(level-1);\n        int real=level%2==0 ? 3*start-1-code : code;\n        path.add(real);\n    }\n    return path;\n}
+lc=1104
+difficulty=2
+slug=path-in-zigzag-labelled-binary-tree
+scene=目标十四在第四层从左数第二个，普通编号九写成二进制 1001。依次读取它的前缀就能得到每一层的位置。
+pre=按从左到右的普通编号，进入左孩子追加零，进入右孩子追加一。
+idea=将目标还原为普通编号，再从高位到低位依次取出前缀。每个前缀就是一层的普通编号，仅在偶数层输出其镜像。
+proof=普通编号右移一次得到父编号，所以保留前 d 位恰好是第 d 层祖先。偶数层按层内端点对称转换即可恢复真实标签。
+vars=normal 是目标的普通编号，level 为输出层，code 为当前二进制前缀，start 是这一层起点。
+invariant=第 level 次迭代前，路径中已有全部更高层的正确标签，按根到目标排列。
+time=O(log label)，每层一次移位和一次奇偶判断。
+space=除输出路径外 O(1)，仅保存普通编号与层边界。
+mistakes=目标本身若在偶数层，取前缀前就要先镜像一次。
+pitch=先去掉交替编号的影响，用普通编号的二进制前缀确定每个祖先，再按层还原标签。
+case=14 => [1, 3, 4, 14]
+case=26 => [1, 2, 6, 10, 26]
+case=1 => [1]
+case=2 => [1, 2]
+run=return s.pathInZigZagTree(in.range(in.num(),1,1000000000));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> pathInZigZagTree(int label) { // 计算交替编号树的根路径。
+        //< __view.begin("").scalar("label", label).show().step(START, "只记录所求路径。");
+        List<Integer> path=new ArrayList<>(); // 只记录所求路径。
+        int base=1; // 第一层起始编号是一。
+        int depth=1; // 根位于第一层。
+        //< __view.begin("").scalar("base", base).scalar("label", label).show().step(COMPARE, "下一层最小编号是否仍不超过目标。");
+        while (base<=label/2) { // 下一层最小编号是否仍不超过目标。
+            base*=2; // 每层的起始编号翻倍。
+            //> __view.begin("").scalar("base", base).scalar("label", label).show().step(UPDATE_VARIABLE, "每层的起始编号翻倍。");
+            depth++; // 进入下一层。
+            //> __view.begin("").scalar("base", base).scalar("depth", depth).show().step(UPDATE_VARIABLE, "进入下一层。");
+        }
+        int normal=depth%2==0 ? 3*base-1-label : label; // 偶数层先恢复为左到右编号。
+        //> __view.begin("").scalar("normal", normal).scalar("label", label).scalar("base", base).scalar("depth", depth).show().quiz("目标的普通编号是多少？", normal, "偶数层先恢复为左到右编号。").step(WRITE, "偶数层先恢复为左到右编号。");
+        for (int level=1;level<=depth;level++) { // 从根到目标逐层生成。
+            int code=normal>>(depth-level); // 右移去掉更深层的路径位。
+            //> __view.begin("").scalar("normal", normal).scalar("code", code).scalar("level", level).show().step(WRITE, "右移去掉更深层的路径位。");
+            int start=1<<(level-1); // 确定当前层最小编号。
+            //> __view.begin("").scalar("level", level).scalar("start", start).show().step(WRITE, "确定当前层最小编号。");
+            int real=level%2==0 ? 3*start-1-code : code; // 偶数层镜像，奇数层保持。
+            //> __view.begin("").scalar("real", real).scalar("code", code).scalar("start", start).show().step(WRITE, "偶数层镜像，奇数层保持。");
+            path.add(real); // 顺序记录标签。
+            //> __view.begin("").lane("path", RESULT, path).show().step(INSERT, "顺序记录标签。");
+        }
+        //< __view.begin("").lane("path", RESULT, path).show().step(RETURN_FUNCTION, "路径已经按要求排序。");
+        return path; // 路径已经按要求排序。
+    }

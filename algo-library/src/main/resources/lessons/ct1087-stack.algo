@@ -1,0 +1,55 @@
+name=统计全 1 子矩形 · 柱高单调栈合并左端
+topics=栈队列与堆,动态规划
+lc=1504
+slug=count-submatrices-with-all-ones
+difficulty=2
+format=输入一行零一矩阵，用分号分隔各行，行内数字用空格分隔，输出全一子矩形的个数。
+scene=固定第三行的第二列为右下角，比较只取当前列和向左再取一列时允许的最高高度。
+pre=理解直方图上一段区间的最矮柱决定矩形高度上限，能用栈合并相同的上限。
+idea=逐行更新连续一的柱高。每到新列，把高度不小于当前柱的栈顶组都压到当前高度，合并它们代表的左端个数。
+proof=固定下边和右边后，每个左端能形成的矩形数就是区间最小柱高。追加新柱只会下调较高组，按组更新最小值总和即可统计全部左端。
+vars=height 是柱高，level 和 count 保存各组最小高度与左端数，sum 是以本格为右下角的矩形数。
+invariant=每列处理完栈中高度严格递增，每组高度乘左端数的总和恰等于 sum。
+time=O(mn)，每行每列至多入栈和出栈各一次。
+space=O(n)，保存一行柱高和两个栈数组。
+boundary=遇零时所有左端高度都降为零，下一列仍可以从自身重新开始。
+mistakes=合并组时必须从旧总和中减去被弹出的整组贡献，不能只减去一次高度。
+pitch=我把所有固定右下角的矩形按左端分组，单调栈维护区间最小高度的总和，一次扫描就统计了所有宽度。
+template=public int numSubmat(int[][] mat) {\n    int m = mat.length;\n    int n = mat[0].length;\n    int total = 0;\n    int[] height = new int[n];\n    int[] level = new int[n];\n    int[] count = new int[n];\n    for (int i = 0; i < m; ++i) {\n        int top = 0;\n        int sum = 0;\n        for (int j = 0; j < n; ++j) {\n            height[j] = (height[j] + 1) * mat[i][j];\n            int width = 1;\n            while (top > 0 && level[top - 1] >= height[j]) {\n                --top;\n                sum -= level[top] * count[top];\n                width += count[top];\n            }\n            level[top] = height[j];\n            count[top] = width;\n            ++top;\n            sum += height[j] * width;\n            total += sum;\n        }\n    }\n    return total;\n}
+case=1 0 1;1 1 0;1 1 0 => 13
+case=1 1;1 1 => 9
+case=0 => 0
+case=1 1 1 => 6
+run=int[][] a=in.grid(); in.range(a.length,1,20); in.range(a[0].length,1,20); for(int[] row:a) for(int v:row) in.range(v,0,1);  return s.numSubmat(a);
+%%
+    public int numSubmat(int[][] mat) { // 柱高单调栈合并左端。
+        int m = mat.length; // 逐行检查矩形下边。
+        //> t.grid("矩阵",mat,0,0).step(START,"逐行检查矩形下边。");
+        int n = mat[0].length; // 读取列数。
+        int total = 0; // 累计全一矩形总数。
+        int[] height = new int[n]; // 记录各列向上连续一的个数。
+        int[] level = new int[n]; // 每组的最小柱高。
+        int[] count = new int[n]; // 每组的左端个数。
+        for (int i = 0; i < m; ++i) { // 依次指定矩形下边。
+            int top = 0; // 新行重置栈。
+            int sum = 0; // 当前右下角的计数。
+            for (int j = 0; j < n; ++j) { // 推进右边界。
+                height[j] = (height[j] + 1) * mat[i][j]; // 一格累高，零格清零。
+                int width = 1; // 当前列也可以作为新左端。
+                while (top > 0 && level[top - 1] >= height[j]) { // 需要降低或合并栈顶高度。
+                    --top; // 弹出一组左端。
+                    sum -= level[top] * count[top]; // 删除旧组贡献。
+                    width += count[top]; // 并入相同的新高度。
+                }
+                level[top] = height[j]; // 写入新组高度。
+                count[top] = width; // 记录合并后的组大小。
+                ++top; // 扩大有效栈。
+                //< t.quiz("新组会贡献正数个矩形吗？",height[j]>0,"组大小为正，只有高度为零时无贡献。").step(COMPARE,"加入新组的全部贡献。");
+                sum += height[j] * width; // 加入新组的全部贡献。
+                total += sum; // 计入所有以本格为右下角的矩形。
+                //> t.row("柱高",height).focus(j).var("本格",sum).var("累计",total).step(UPDATE_VARIABLE,"计入所有以本格为右下角的矩形。");
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

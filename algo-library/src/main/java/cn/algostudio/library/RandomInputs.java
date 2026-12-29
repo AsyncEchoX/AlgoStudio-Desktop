@@ -3037,6 +3037,32 @@ public final class RandomInputs {
                 yield lines(line(left),line(right));
             }
             case "ct1078-min-stack-delta" -> sample("min-stack");
+            case "ct1081-cut" -> word("abc",3)+" "+word("xyz",3)+" "+word("abc",2);
+            case "ct1087-stack" -> grid(new int[][]{values(4,0,1),values(4,0,1),values(4,0,1)});
+            case "ct1089-sort" -> word("abcd",pick(6,12));
+            case "ct1085-binary" -> {int n=length();yield lines(line(distinct(n,1,60)),pick(2,n));}
+            case "ct1086-pairs" -> grid(Arrays.stream(distinct(length(),0,224)).mapToObj(k->new int[]{k/15-7,k%15-7}).toArray(int[][]::new));
+            case "ct1088-rays" -> {
+                int[] a=distinct(12,0,63);
+                int[][] p=new int[11][2];
+                for(int i=0;i<11;i++)p[i]=new int[]{a[i]/8,a[i]%8};
+                yield lines(grid(p),line(a[11]/8,a[11]%8));
+            }
+            case "ct1090-remap" -> {
+                int n=pick(5,16),b=pick(1,n-1);
+                yield lines(n,line(distinct(b,0,n-1)),line(values(8,0,n-b-1)));
+            }
+            case "ct1082-bucket" -> {
+                int[] sizes=new int[pick(1,20)];
+                for (int i=0;i<sizes.length;) {
+                    int size=pick(1,Math.min(6,sizes.length-i));
+                    Arrays.fill(sizes,i,i+size,size);
+                    i+=size;
+                }
+                yield line(shuffle(sizes));
+            }
+            case "ct1083-mirror" -> Integer.toString(pick(1,128));
+            case "ct1084-delta" -> lines(line(values(5,1900,1980)),line(values(5,1980,2000)));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

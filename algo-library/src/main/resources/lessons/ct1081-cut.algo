@@ -1,0 +1,56 @@
+name=分割连接字符串 · 固定切口贪心选方向
+topics=字符串,贪心
+lc=555
+slug=split-concatenated-strings
+difficulty=2
+format=输入一行以空格分隔的小写单词，输出独立反转各词并切开环后可得到的字典序最大字符串。
+scene=若切口落在 xyz 内，另一个词 abc 应选择哪一个方向，切口词自己也能这样选吗。
+pre=知道比较两个等长字符串时首个不同字符决定字典序，理解环上切开后的前后部分。
+idea=枚举切口词，其他词按环上次序拼接各自更大的方向。切口词尝试原向和反向，并把切点之前的部分移到最后。
+proof=切口之外的完整词占据固定长度的一段，改用较大方向不会影响更早字符且不会使结果变差。枚举剩余的切口词方向与切点就覆盖了最优解。
+vars=rev 存反转词，middle 是从切口词的下一个词开始的完整中段，part 是切口词的当前方向。
+invariant=每处理一个切口位置，best 包含已枚举位置在任意其他词方向下的最大可能值。
+time=O(L²)，L 为总字符数，至多两倍总长度个切口，每次拼接与比较至多线性。
+space=O(L)，存储反向词、中间部分与候选字符串，含返回值。
+boundary=只含一个词时中段为空，也要同时比较两个方向的所有旋转。
+mistakes=切口词会分成首尾两段，若预先只保留它较大的方向，可能错过最优切法。
+pitch=我枚举唯一可能被拆开的词，将其余完整词独立优化，剩下只需比较切口两边怎样排列。
+template=public String splitLoopedString(String[] strs) {\n    int n = strs.length;\n    String[] rev = new String[n];\n    for (int i = 0; i < n; ++i) {\n        rev[i] = new StringBuilder(strs[i]).reverse().toString();\n    }\n    String best = "";\n    for (int i = 0; i < n; ++i) {\n        StringBuilder buf = new StringBuilder();\n        for (int step = 1; step < n; ++step) {\n            int j = (i + step) % n;\n            String pick = strs[j].compareTo(rev[j]) >= 0 ? strs[j] : rev[j];\n            buf.append(pick);\n        }\n        String middle = buf.toString();\n        for (int side = 0; side < 2; ++side) {\n            String part = side == 0 ? strs[i] : rev[i];\n            for (int j = 0; j < part.length(); ++j) {\n                String candidate = part.substring(j) + middle + part.substring(0, j);\n                if (candidate.compareTo(best) > 0) {\n                    best = candidate;\n                }\n            }\n        }\n    }\n    return best;\n}
+case=abc xyz => zyxcba
+case=abc => cba
+case=aaa aaa => aaaaaa
+case=ab cd => dcba
+run=String[] a=in.words(); in.range(a.length,1,8); for(String w:a) in.check(w.matches("[a-z]{1,12}"),"请检查单词字符与长度。"); return s.splitLoopedString(a);
+%%
+    public String splitLoopedString(String[] strs) { // 固定切口贪心选方向。
+        int n = strs.length; // 保留单词顺序。
+        //> t.row("首词",strs[0]).var("词数",n).step(START,"保留单词顺序。");
+        String[] rev = new String[n]; // 为每个词准备反向文本。
+        for (int i = 0; i < n; ++i) { // 依次反转各词。
+            rev[i] = new StringBuilder(strs[i]).reverse().toString(); // 只改变词内次序。
+            //> t.row("原词",strs[i]).row("反向",rev[i]).step(WRITE,"只改变词内次序。");
+        }
+        String best = ""; // 非空候选都优于空串。
+        for (int i = 0; i < n; ++i) { // 枚举切口所在词。
+            StringBuilder buf = new StringBuilder(); // 准备拼接完整的中间段。
+            for (int step = 1; step < n; ++step) { // 从后一个词绕回切口之前。
+                int j = (i + step) % n; // 按环上顺序定位完整词。
+                //< t.quiz("反转这个完整词会更大吗？",rev[j].compareTo(strs[j])>0,"该词在结果中连续出现，直接比较两种方向。").step(COMPARE,"完整词选择较大的方向。");
+                String pick = strs[j].compareTo(rev[j]) >= 0 ? strs[j] : rev[j]; // 完整词选择较大的方向。
+                buf.append(pick); // 追加选中的方向。
+            }
+            String middle = buf.toString(); // 确定中段文本。
+            for (int side = 0; side < 2; ++side) { // 切口词的两个方向都需尝试。
+                String part = side == 0 ? strs[i] : rev[i]; // 选定当前方向。
+                for (int j = 0; j < part.length(); ++j) { // 在每个字符之前切开。
+                    String candidate = part.substring(j) + middle + part.substring(0, j); // 先读切点后半段，再绕回前半段。
+                    if (candidate.compareTo(best) > 0) { // 比较完整的一圈。
+                        best = candidate; // 保存更大的切法。
+                        //> t.row("当前最佳",best).var("切口词",i).var("切点",j).step(UPDATE_VARIABLE,"保存更大的切法。");
+                    }
+                }
+            }
+        }
+        //< t.var("结果",best).step(RETURN_FUNCTION,"返回字典序最大的读法。");
+        return best; // 返回字典序最大的读法。
+    }

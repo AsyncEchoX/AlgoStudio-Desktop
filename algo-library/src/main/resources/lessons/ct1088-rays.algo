@@ -1,0 +1,76 @@
+name=可以攻击国王的皇后 · 从国王沿八向观察
+topics=数组与双指针,基础算法
+format=第一行输入皇后坐标矩阵，每个坐标写行列号，以分号分隔。第二行输入国王所在行列号。按行列升序输出皇后坐标列表。
+lc=1222
+slug=queens-that-can-attack-the-king
+difficulty=2
+boundary=行列下标为零至七，所有位置互异，皇后有 1 至 63 枚。原题允许任意输出顺序，演示统一按行号再按列号升序。如果没有可攻击者就返回空列表。
+scene=站在国王的位置，沿对角线遇到第一枚皇后后还要继续找吗？
+pre=棋盘上八条射线对应行列变化为负一、零、一且不同时为零的八个方向。
+idea=先把皇后登记到棋盘。从国王向每条射线逐格前进，遇见皇后就记下并停止该方向。最后统一按坐标输出。
+proof=每个可攻击者都在八条射线之一，且与国王之间没有其他皇后。反向观察时恰好是每条非空射线的第一枚棋子。
+vars=board 保存皇后位置，dr 和 dc 是前进方向，hit 标记可攻击的坐标。
+invariant=每完成一个方向，该方向若有皇后就恰好只标记最近的一枚。
+time=O(Q + 64)。登记 Q 枚棋子，每个方向至多扫描七格，最后按棋盘顺序输出。
+space=O(64)。固定棋盘和结果标记，返回值最多八项。
+mistakes=零方向必须跳过，否则行列都不会改变。遇见第一枚棋子就要停止该方向。
+pitch=我从国王反向扫描八条射线，每条只记第一枚遇到的皇后。
+template=public List<List<Integer>> queensAttacktheKing(int[][] queens, int[] king) {\n    int n = queens.length;\n    int[] hit = new int[64];\n    int[][] board = new int[8][8];\n    for (int[] p : queens) {\n        board[p[0]][p[1]] = 1;\n    }\n    for (int dr = -1; dr < 2; ++dr) {\n        for (int dc = -1; dc < 2; ++dc) {\n            if (dr != 0 || dc != 0) {\n                int r = king[0] + dr;\n                int c = king[1] + dc;\n                while (r >= 0 && r < 8 && c >= 0 && c < 8) {\n                    if (board[r][c] == 1) {\n                        hit[r * 8 + c] = 1;\n                        break;\n                    }\n                    r += dr;\n                    c += dc;\n                }\n            }\n        }\n    }\n    List<List<Integer>> out = new ArrayList<>();\n    for (int i = 0; i < 64; ++i) {\n        if (hit[i] == 1) {\n            out.add(List.of(i / 8, i % 8));\n        }\n    }\n    return out;\n}
+case=0 1;1 0;4 0;0 4;3 3;2 4|0 0 => [[0, 1], [1, 0], [3, 3]]
+case=5 5;4 4;3 3|2 2 => [[3, 3]]
+case=1 2|0 0 => []
+case=0 0;7 7|3 3 => [[0, 0], [7, 7]]
+case=0 6;3 2|3 6 => [[0, 6], [3, 2]]
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=63 && (a.length==0 || a[0].length==2),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,7);  int[] k=in.ints(); in.check(k.length>=2 && k.length<=2,"数据尺寸无效。"); for(int x:k) in.range(x,0,7); Set<Integer> seen=new HashSet<>();seen.add(k[0]*8+k[1]);for(int[] p:a)in.check(seen.add(p[0]*8+p[1]),"棋子重叠。"); return s.queensAttacktheKing(a,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> queensAttacktheKing(int[][] queens, int[] king) { // 先把皇后登记到棋盘。从国王向每条射线逐格前进，遇见皇后就记下并停止该方向。最后统一按坐标输出。
+        //< __view.begin("").grid("queens",queens).show().quiz("每条记录有几个字段？", queens[0].length, "用第一条记录的列数判断。").step(START, "站在国王的位置，沿对角线遇到第一枚皇后后还要继续找吗？");
+        int n = queens.length; // 读取记录总数。
+        //> __view.begin("").grid("queens",queens).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int[] hit = new int[64]; // 按零到六十三的行优先编号标记答案。
+        //> __view.begin("").lane("hit",ARRAY,hit).show().step(UPDATE_VARIABLE, "按零到六十三的行优先编号标记答案。");
+        int[][] board = new int[8][8]; // 空棋盘各格均为零。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "空棋盘各格均为零。");
+        for (int[] p : queens) { // 将皇后放上棋盘。
+            board[p[0]][p[1]] = 1; // 标记皇后占据的位置。
+            //> __view.begin("").grid("board",board).lane("p",ARRAY,p).show().step(WRITE, "标记皇后占据的位置。");
+        }
+        for (int dr = -1; dr < 2; ++dr) { // 枚举行方向。
+        //> __view.begin("").scalar("dr",dr).show().step(ENTER_LOOP, "枚举行方向。");
+            for (int dc = -1; dc < 2; ++dc) { // 枚举列方向。
+            //> __view.begin("").scalar("dc",dc).show().step(ENTER_LOOP, "枚举列方向。");
+                //< __view.begin("").scalar("dr",dr).scalar("dc",dc).show().step(COMPARE, "必须实际移动。");
+                if (dr != 0 || dc != 0) { // 必须实际移动。
+                    int r = king[0] + dr; // 从相邻格开始观察。
+                    //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "从相邻格开始观察。");
+                    int c = king[1] + dc; // 确定列号。
+                    //> __view.begin("").scalar("c",c).show().step(UPDATE_VARIABLE, "确定列号。");
+                    while (r >= 0 && r < 8 && c >= 0 && c < 8) { // 仍处于棋盘内。
+                    //> __view.begin("").grid("board",board,r,c).show().step(ENTER_LOOP, "仍处于棋盘内。");
+                        //< __view.begin("").scalar("r",r).scalar("c",c).show().step(COMPARE, "是否找到第一枚皇后？");
+                        if (board[r][c] == 1) { // 是否找到第一枚皇后？
+                            hit[r * 8 + c] = 1; // 该皇后能直接攻击国王。
+                            //> __view.begin("").lane("hit",ARRAY,hit).show().step(WRITE, "该皇后能直接攻击国王。");
+                            //< __view.begin("").scalar("dr",dr).scalar("dc",dc).show().step(EXIT_LOOP, "更远的棋子被挡住。");
+                            break; // 更远的棋子被挡住。
+                        }
+                        r += dr; // 沿当前方向推进一行分量。
+                        //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "沿当前方向推进一行分量。");
+                        c += dc; // 同步推进列分量。
+                        //> __view.begin("").scalar("c",c).show().step(UPDATE_VARIABLE, "同步推进列分量。");
+                    }
+                }
+            }
+        }
+        List<List<Integer>> out = new ArrayList<>(); // 准备坐标列表。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备坐标列表。");
+        for (int i = 0; i < 64; ++i) { // 按行列升序扫描格号。
+            if (hit[i] == 1) { // 这个格子被选中了吗？
+                out.add(List.of(i / 8, i % 8)); // 还原行列坐标。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "还原行列坐标。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回可攻击的皇后坐标。");
+        return out; // 返回可攻击的皇后坐标。
+    }

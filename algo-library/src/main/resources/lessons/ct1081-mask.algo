@@ -1,0 +1,57 @@
+name=分割连接字符串 · 枚举翻转集合与旋转
+topics=字符串,技巧
+lc=555
+slug=split-concatenated-strings
+difficulty=2
+format=输入一行以空格分隔的小写单词，输出独立反转各词并切开环后可得到的字典序最大字符串。
+scene=两个词各有两种方向，先列出四种完整拼法，再把每种拼法旋转到不同起点。
+pre=会用二进制的一位表示一个词的方向，知道一个环的线性读法等于拼接串的一次旋转。
+idea=枚举每个方向掩码并拼接成串，将拼接串重复一次，从每个原始位置读取固定总长度，与已有最大值比较。
+proof=每组方向选择对应一个掩码，重复串上长度恰好为一圈的片段对应从其起点读完整环。所有方向与起点的组合都被考察。
+vars=mask 标记反转词，ring 为一圈的文本，twice 为两圈相连文本，best 保存最大旋转。
+invariant=每个掩码处理完后，此前所有方向配置的每个切口都已与当前最大值比较。
+time=O(2^n·L²)，n 为词数，每个方向组合扫描总长 L 个起点并比较长度 L 的串。
+space=O(L)，只保存反向词、当前串及最大旋转结果。
+boundary=回文词的两种方向相同，重复比较不影响最大值。
+mistakes=拼接两圈只是为了方便跨界，读取的长度必须严格限制在一圈。
+pitch=我先完整枚举各词的翻转选择，再把环上的每个切口变成双倍串的一段定长子串，直接比较所有可能结果。
+template=public String splitLoopedString(String[] strs) {\n    int n = strs.length;\n    String[] rev = new String[n];\n    for (int i = 0; i < n; ++i) {\n        rev[i] = new StringBuilder(strs[i]).reverse().toString();\n    }\n    String best = "";\n    int size = 1 << n;\n    for (int mask = 0; mask < size; ++mask) {\n        String ring = "";\n        for (int i = 0; i < n; ++i) {\n            if ((mask & (1 << i)) != 0) {\n                ring += rev[i];\n            } else {\n                ring += strs[i];\n            }\n        }\n        int length = ring.length();\n        String twice = ring + ring;\n        for (int i = 0; i < length; ++i) {\n            String candidate = twice.substring(i, i + length);\n            if (candidate.compareTo(best) > 0) {\n                best = candidate;\n            }\n        }\n    }\n    return best;\n}
+case=abc xyz => zyxcba
+case=abc => cba
+case=aaa aaa => aaaaaa
+case=ab cd => dcba
+run=String[] a=in.words(); in.range(a.length,1,8); for(String w:a) in.check(w.matches("[a-z]{1,12}"),"请检查单词字符与长度。"); return s.splitLoopedString(a);
+%%
+    public String splitLoopedString(String[] strs) { // 枚举翻转集合与旋转。
+        int n = strs.length; // 保留单词顺序。
+        //> t.row("首词",strs[0]).var("词数",n).step(START,"保留单词顺序。");
+        String[] rev = new String[n]; // 为每个词准备反向文本。
+        for (int i = 0; i < n; ++i) { // 依次反转各词。
+            rev[i] = new StringBuilder(strs[i]).reverse().toString(); // 只改变词内次序。
+            //> t.row("原词",strs[i]).row("反向",rev[i]).step(WRITE,"只改变词内次序。");
+        }
+        String best = ""; // 非空候选都优于空串。
+        int size = 1 << n; // 每个单词独立决定方向。
+        for (int mask = 0; mask < size; ++mask) { // 枚举所有反转集合。
+            String ring = ""; // 从空环开始拼接。
+            for (int i = 0; i < n; ++i) { // 按给定词序追加。
+                //< t.quiz("当前词要使用反向吗？",(mask&(1<<i))!=0,"第 i 位为一时选择反向文本。").step(COMPARE,"当前位指示是否反转。");
+                if ((mask & (1 << i)) != 0) { // 当前位指示是否反转。
+                    ring += rev[i]; // 追加反向词。
+                } else { // 当前位为零。
+                    ring += strs[i]; // 追加原词。
+                }
+            }
+            int length = ring.length(); // 记录一整圈的字符数。
+            String twice = ring + ring; // 拼两圈以跨过末尾。
+            for (int i = 0; i < length; ++i) { // 逐个尝试切开的位置。
+                String candidate = twice.substring(i, i + length); // 只读一圈。
+                if (candidate.compareTo(best) > 0) { // 保留字典序更大的读法。
+                    best = candidate; // 记录新的最大旋转。
+                    //> t.row("最大旋转",best).var("方向掩码",mask).var("起点",i).step(UPDATE_VARIABLE,"记录新的最大旋转。");
+                }
+            }
+        }
+        //< t.var("结果",best).step(RETURN_FUNCTION,"返回字典序最大的读法。");
+        return best; // 返回字典序最大的读法。
+    }

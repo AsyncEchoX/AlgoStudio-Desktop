@@ -1,0 +1,46 @@
+name=字符频次唯一的最小删除次数 · 按频次降序安排上限
+topics=贪心,基础算法
+lc=1647
+slug=minimum-deletions-to-make-character-frequencies-unique
+difficulty=2
+format=输入一行非空小写字符串，输出使所有正频次互不相同的最少删除次数。
+scene=将三、三、二三个原始频次排好，逐个尝试保留互不相同的最大正频次。
+pre=知道每种字母只能减少出现次数，删除数最小等价于保留总数最大。
+idea=频次从大到小处理，每种字母保留原频次和当前上限之间的较小值，再把下一上限降到保留值减一且不低于零。
+proof=较大原频次可以接纳较小原频次的保留量，所以可交换成按原频次排序的非增保留序列。逐项取最大可行值不会压低后续上限，从而最优。
+vars=freq 排序后给出各字符可保留的最大值，cap 为下一项上限，keep 为实际保留次数。
+invariant=处理完一个频次后，所有已保留正数严格递减，且每一项都不小于其他可行有序方案的对应项。
+time=O(n+σ log σ)，σ 为字母表大小二十六。
+space=O(σ)，保存并排序字符频次。
+boundary=上限到零时后面的字符都要删完，任意多个零都允许。
+mistakes=上限应根据实际保留值更新，若直接用原频次减一可能让后续正频次重复。
+pitch=我把冲突化成按降序分配不同的正整数，每项尽量多保留，这样既增加当前收益，也给后面留下最大的许可范围。
+template=public int minDeletions(String s) {\n    int n = s.length();\n    int[] freq = new int[26];\n    for (int i = 0; i < n; ++i) {\n        int x = s.charAt(i) - 'a';\n        ++freq[x];\n    }\n    int total = 0;\n    Arrays.sort(freq);\n    int cap = n;\n    for (int i = 25; i >= 0; --i) {\n        int keep = Math.min(freq[i], cap);\n        total += freq[i] - keep;\n        cap = Math.max(0, keep - 1);\n    }\n    return total;\n}
+case=aaabbbcc => 2
+case=aab => 0
+case=ceabaacb => 2
+case=abcd => 3
+run=String a=in.line(); in.check(a.matches("[a-z]{1,120}"),"请检查字符串长度和允许的字符。"); return s.minDeletions(a);
+%%
+    public int minDeletions(String s) { // 按频次降序安排上限。
+        int n = s.length(); // 读取字符串长度。
+        //> t.row("原串",s).var("n",n).step(START,"读取字符串长度。");
+        int[] freq = new int[26]; // 按字母收集出现次数。
+        for (int i = 0; i < n; ++i) { // 统计每个字符。
+            int x = s.charAt(i) - 'a'; // 映射到字母槽。
+            ++freq[x]; // 增加该字符的频次。
+        }
+        int total = 0; // 累计删除数。
+        Arrays.sort(freq); // 按频次从小到大排列。
+        //> t.row("有序频次",freq).step(WRITE,"按频次从小到大排列。");
+        int cap = n; // 最大频次不可能超过整串长度。
+        for (int i = 25; i >= 0; --i) { // 从出现最多的字母开始。
+            //< t.quiz("当前频次需要削减吗？",freq[i]>cap,"超过前一项给出的上限时必须删除。").step(COMPARE,"选择允许的最大保留量。");
+            int keep = Math.min(freq[i], cap); // 选择允许的最大保留量。
+            total += freq[i] - keep; // 统计本次删掉的字符。
+            cap = Math.max(0, keep - 1); // 为后续频次设定严格上限。
+            //> t.var("保留",keep).var("新上限",cap).var("删除",total).step(UPDATE_VARIABLE,"为后续频次设定严格上限。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

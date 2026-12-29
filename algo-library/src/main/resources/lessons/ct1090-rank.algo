@@ -1,0 +1,89 @@
+name=黑名单中的随机数 · 合法序号二分
+topics=哈希表,基础算法
+format=三行依次输入 n、黑名单数组和固定票号数组，空名单写 []。按票序输出解码结果。按所有合法整数的升序编号，零号票对应最小合法数。
+lc=710
+slug=random-pick-with-blacklist
+difficulty=3
+boundary=n 为 1 至十亿，黑名单有 0 至 32 个互异合法范围内的数，至少剩一个允许值。给出 1 至 32 张票，票号从零开始，小于允许值总数，允许重复。固定票的回放不是随机抽样，实际抽样用带参数的构造器和 pick。
+scene=票号表示合法数字中的零基名次，在一串连续禁号前后应当跳过多少个数？
+pre=第 i 个升序禁号之前，有该禁号值减 i 个合法数。这些计数单调不减。
+idea=排序禁号，并记录每项之前合法数的个数。对均匀抽到的零基票号，二分找第一项严格大于票号的计数，之前的禁号数就是要加的偏移。
+proof=若某禁号之前的合法数不多于票号，它必在目标之前，反之必在目标之后。把所有更早禁号补回票号正好得到该名次的合法值。合法值与名次双射保证均匀性。
+vars=before 保存各禁号之前的合法数，lo 和 hi 用于定位应跳过的禁号数，bound 是合法总数。
+invariant=二分中 lo 之前的禁号都要跳过，hi 及之后的禁号无需跳过。
+time=预处理 O(b log(b+1))，每次选取 O(log(b+2))。排序 b 个禁号后每票仅需一次二分。
+space=O(b + t)。保存禁号计数表和 t 项回放结果。
+mistakes=连续禁号对应相同的合法数计数，票号与计数相等时要越过整组。票号从零开始。
+pitch=我把抽签变成按合法名次选数，二分出这个名次之前被禁用了多少个数字，再补回偏移。
+template=private int bound;\nprivate int[] before;\npublic Solution() {}\npublic Solution(int n, int[] blacklist) {\n    prepare(n, blacklist);\n}\npublic int pick() {\n    int ticket = java.util.concurrent.ThreadLocalRandom.current().nextInt(bound);\n    return decode(ticket);\n}\nprivate void prepare(int n, int[] blacklist) {\n    bound = n - blacklist.length;\n    before = blacklist.clone();\n    Arrays.sort(before);\n    int size = before.length;\n    for (int i = 0; i < size; ++i) {\n        before[i] -= i;\n    }\n}\nprivate int decode(int ticket) {\n    int lo = 0;\n    int hi = before.length;\n    while (lo < hi) {\n        int mid = (lo + hi) / 2;\n        if (before[mid] <= ticket) {\n            lo = mid + 1;\n        }\n        else {\n            hi = mid;\n        }\n    }\n    return ticket + lo;\n}\npublic int[] simulate(int n, int[] blacklist, int[] tickets) {\n    int t = tickets.length;\n    prepare(n,blacklist);\n    int[] out = new int[t];\n    for (int i = 0; i < t; ++i) {\n        out[i] = decode(tickets[i]);\n    }\n    return out;\n}
+case=7|2 3 5|0 1 2 3 2 => [0, 1, 4, 6, 4]
+case=1|[]|0 0 => [0, 0]
+case=4|0 1 2|0 => [3]
+case=5|4|3 0 1 => [3, 0, 1]
+case=10|9 0 7|0 1 6 => [1, 2, 8]
+run=int n=in.range(in.num(),1,1000000000); int[] b=in.ints(); in.check(b.length>=0 && b.length<=32,"数据尺寸无效。"); for(int x:b) in.range(x,0,n-1); int[] t=in.ints(); in.check(t.length>=1 && t.length<=32,"数据尺寸无效。"); for(int x:t) in.range(x,0,n-1); in.check(b.length<n&&Arrays.stream(b).distinct().count()==b.length,"黑名单需互异且至少剩一个合法数。");for(int x:t)in.check(x<n-b.length,"票号越界。");  return s.simulate(n,b,t);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    private int bound; // 记录允许使用的票数。
+    private int[] before; // 保存禁号以前的合法数。
+    public Solution() {} // 课堂先创建空实例再回放。
+    public Solution(int n, int[] blacklist) { // 正式使用时用总数和黑名单初始化。
+        prepare(n, blacklist); // 一次建表，供多次选择使用。
+    }
+    public int pick() { // 正式随机接口每次只均匀抽取一张票。
+        int ticket = java.util.concurrent.ThreadLocalRandom.current().nextInt(bound); // 在零至票数减一之间独立均匀取样。
+        return decode(ticket); // 使用与回放相同的解码算法。
+    }
+    private void prepare(int n, int[] blacklist) { // 准备票号与允许值的一一对应关系。
+        bound = n - blacklist.length; // 求可用票数。
+        //> __view.begin("").scalar("bound",bound).show().step(UPDATE_VARIABLE, "求可用票数。");
+        before = blacklist.clone(); // 复制禁号，保留原输入顺序。
+        //> __view.begin("").lane("before",ARRAY,before).show().step(UPDATE_VARIABLE, "复制禁号，保留原输入顺序。");
+        Arrays.sort(before); // 按禁号升序排列。
+        //> __view.begin("").lane("before",ARRAY,before).show().step(UPDATE_VARIABLE, "按禁号升序排列。");
+        int size = before.length; // 读取禁号数。
+        //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "读取禁号数。");
+        for (int i = 0; i < size; ++i) { // 计算禁号前的合法数。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "计算禁号前的合法数。");
+            before[i] -= i; // 减去此前已经出现的禁号。
+            //> __view.begin("").lane("before",ARRAY,before,"i",i).show().step(UPDATE_VARIABLE, "减去此前已经出现的禁号。");
+        }
+    }
+    private int decode(int ticket) { // 固定票号唯一解码到允许值。
+        int lo = 0; // 下界从零开始。
+        //> __view.begin("").scalar("lo",lo).show().step(UPDATE_VARIABLE, "下界从零开始。");
+        int hi = before.length; // 可能全部禁号都在目标之前。
+        //> __view.begin("").scalar("hi",hi).show().step(UPDATE_VARIABLE, "可能全部禁号都在目标之前。");
+        while (lo < hi) { // 定位有多少个禁号需要越过。
+        //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(ENTER_LOOP, "定位有多少个禁号需要越过。");
+            int mid = (lo + hi) / 2; // 试探中间位置。
+            //> __view.begin("").scalar("mid",mid).show().step(UPDATE_VARIABLE, "试探中间位置。");
+            //< __view.begin("").lane("before",ARRAY,before,"mid",mid).scalar("ticket",ticket).show().step(COMPARE, "该禁号一定早于目标吗？");
+            if (before[mid] <= ticket) { // 该禁号一定早于目标吗？
+                lo = mid + 1; // 把这个禁号也纳入偏移。
+                //> __view.begin("").scalar("lo",lo).show().step(UPDATE_VARIABLE, "把这个禁号也纳入偏移。");
+            }
+            else { // 这个禁号位于目标之后。
+                hi = mid; // 向左缩小范围。
+                //> __view.begin("").scalar("hi",hi).show().step(UPDATE_VARIABLE, "向左缩小范围。");
+            }
+        }
+        //< __view.begin("").scalar("ticket",ticket).scalar("lo",lo).show().step(RETURN_FUNCTION, "补回已跳过的禁号数。");
+        return ticket + lo; // 补回已跳过的禁号数。
+    }
+    public int[] simulate(int n, int[] blacklist, int[] tickets) { // 依照指定票序复现多次抽取。
+        //< __view.begin("").lane("tickets",ARRAY,tickets).show().quiz("输入数组长度是多少？", tickets.length, "按输入顺序逐个计数。").step(START, "票号表示合法数字中的零基名次，在一串连续禁号前后应当跳过多少个数？");
+        int t = tickets.length; // 读取回放票数。
+        //> __view.begin("").scalar("t",t).show().quiz("回放多少次抽取？", t, "每一张票都要解码一次。").step(UPDATE_VARIABLE, "读取回放票数。");
+        prepare(n,blacklist); // 按当前输入建表。
+        //> __view.begin("").scalar("bound",bound).show().step(UPDATE_VARIABLE, "按当前输入建表。");
+        int[] out = new int[t]; // 按票序保留每次结果。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按票序保留每次结果。");
+        for (int i = 0; i < t; ++i) { // 使用可复现的票号代替随机抽票。
+        //> __view.begin("").lane("tickets",ARRAY,tickets,"i",i).show().step(ENTER_LOOP, "使用可复现的票号代替随机抽票。");
+            out[i] = decode(tickets[i]); // 记录本张票实际对应的合法数。
+            //> __view.begin("").lane("out",RESULT,out,"i",i).show().step(UPDATE_VARIABLE, "记录本张票实际对应的合法数。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回完整抽取序列。");
+        return out; // 返回完整抽取序列。
+    }

@@ -1,0 +1,66 @@
+name=平面上的最近距离 · 横坐标排序与局部剪枝
+topics=数学,基础算法
+format=一行输入坐标矩阵，每个点写横纵坐标，点之间用分号分隔。输出最短距离，固定两位小数。
+lc=612
+slug=shortest-distance-in-a-plane
+difficulty=2
+boundary=演示 2 至 32 个互异点，两坐标在负一万到一万之间，允许横坐标或纵坐标单独相同。结果为固定两位小数的字符串，末尾零需要保留。
+scene=按横坐标排好后，水平距离已经超过最好结果时，需要继续向右找吗？
+pre=欧氏距离不小于水平距离。横坐标有序时，沿一个方向查找得到的水平差不会减小。
+idea=按横坐标为点下标排序。逐点向右寻找近邻，水平差平方不小于已知最小平方距离就停止本轮，否则更新距离。
+proof=提前停止时当前点与更右各点的水平距离都无法改善已有答案。每对未计算的点都有这个下界保证，其余点对都显式比较过，故最小值准确。
+vars=order 是横坐标顺序，i 是固定点，j 是右侧候选，best 记录当前最近距离平方。
+invariant=每处理完一个左端点，它与所有右侧点的距离都不会小于当前最优值。
+time=最坏 O(n²)。排序 O(n log n)，横坐标全部相同时仍需检查所有点对。
+space=O(n)。存下标排列和排序临时空间。
+mistakes=横坐标相同也可能是最近点对。剪枝条件必须比较同一单位的平方距离。
+pitch=我按横坐标排序，用横向距离给出下界，遇到无法改善的右侧点就停止本轮。
+template=public String closestDistance(int[][] points) {\n    int n = points.length;\n    Integer[] order = new Integer[n];\n    for (int i = 0; i < n; ++i) {\n        order[i] = i;\n    }\n    Arrays.sort(order, Comparator.comparingInt(i -> points[i][0]));\n    int best = 800000001;\n    for (int p = 0; p < n; ++p) {\n        int i = order[p];\n        for (int q = p + 1; q < n; ++q) {\n            int j = order[q];\n            int dx = points[j][0] - points[i][0];\n            if (dx * dx >= best) {\n                break;\n            }\n            int dy = points[j][1] - points[i][1];\n            best = Math.min(best, dx * dx + dy * dy);\n        }\n    }\n    int scaled = (int) (Math.sqrt(best) * 100 + 0.5);\n    String frac = Integer.toString(100 + scaled % 100).substring(1);\n    return (scaled / 100) + "." + frac;\n}
+case=0 0;1 1;4 3 => 1.41
+case=0 0;3 4 => 5.00
+case=-3 2;-3 -1;5 8 => 3.00
+case=0 0;1 2 => 2.24
+case=0 0;1 0;2 0 => 1.00
+run=int[][] a=in.grid(); in.check(a.length>=2 && a.length<=32 && (a.length==0 || a[0].length==2),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,-10000,10000);  for(int i=0;i<a.length;i++)for(int j=0;j<i;j++)in.check(!Arrays.equals(a[i],a[j]),"点不能重复。"); return s.closestDistance(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String closestDistance(int[][] points) { // 按横坐标为点下标排序。逐点向右寻找近邻，水平差平方不小于已知最小平方距离就停止本轮，否则更新距离。
+        //< __view.begin("").grid("points",points).show().quiz("每条记录有几个字段？", points[0].length, "用第一条记录的列数判断。").step(START, "按横坐标排好后，水平距离已经超过最好结果时，需要继续向右找吗？");
+        int n = points.length; // 读取记录总数。
+        //> __view.begin("").grid("points",points).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        Integer[] order = new Integer[n]; // 借助下标排序，保留原始记录。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "借助下标排序，保留原始记录。");
+        for (int i = 0; i < n; ++i) { // 登记各条记录的原始位置。
+            order[i] = i; // 保存当前下标。
+        }
+        Arrays.sort(order, Comparator.comparingInt(i -> points[i][0])); // 按横坐标排列点的下标。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "按横坐标排列点的下标。");
+        int best = 800000001; // 用超过最大平方距离的初值开始。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "用超过最大平方距离的初值开始。");
+        for (int p = 0; p < n; ++p) { // 固定第一个点。
+        //> __view.begin("").scalar("p",p).show().step(ENTER_LOOP, "固定第一个点。");
+            int i = order[p]; // 取得原下标。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "取得原下标。");
+            for (int q = p + 1; q < n; ++q) { // 只考虑尚未配对的右侧各点。
+                int j = order[q]; // 取得第二个点的原下标。
+                //> __view.begin("").scalar("j",j).show().step(UPDATE_VARIABLE, "取得第二个点的原下标。");
+                int dx = points[j][0] - points[i][0]; // 计算水平距离差。
+                //> __view.begin("").scalar("dx",dx).show().step(UPDATE_VARIABLE, "计算水平距离差。");
+                //< __view.begin("").scalar("dx",dx).scalar("best",best).show().step(COMPARE, "水平距离已不可能改进吗？");
+                if (dx * dx >= best) { // 水平距离已不可能改进吗？
+                    //< __view.begin("").scalar("q",q).show().step(EXIT_LOOP, "更远各点也无需再检查。");
+                    break; // 更远各点也无需再检查。
+                }
+                int dy = points[j][1] - points[i][1]; // 计算纵坐标差。
+                //> __view.begin("").scalar("dy",dy).show().step(UPDATE_VARIABLE, "计算纵坐标差。");
+                best = Math.min(best, dx * dx + dy * dy); // 更新最小平方距离。
+                //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "更新最小平方距离。");
+            }
+        }
+        int scaled = (int) (Math.sqrt(best) * 100 + 0.5); // 正数四舍五入到百分位。
+        //> __view.begin("").scalar("scaled",scaled).show().step(UPDATE_VARIABLE, "正数四舍五入到百分位。");
+        String frac = Integer.toString(100 + scaled % 100).substring(1); // 不足两位的小数补零。
+        //> __view.begin("").scalar("frac",frac).show().step(UPDATE_VARIABLE, "不足两位的小数补零。");
+        //< __view.begin("").scalar("scaled",scaled).scalar("frac",frac).show().step(RETURN_FUNCTION, "拼接两位小数结果。");
+        return (scaled / 100) + "." + frac; // 拼接两位小数结果。
+    }

@@ -1,0 +1,61 @@
+name=用户分组 · 排序切段与完成位置
+topics=哈希表
+format=一行输入人数要求。输出分组后的用户编号，编号从零开始。课堂按编号递增加入同类组，按满员先后输出各组。
+boundary=1 至 40 人，每种要求人数为正整数且相应用户数必须能整除这一人数。原题允许任意合法分组。
+template=public List<List<Integer>> groupThePeople(int[] sizes) {\n    List<List<Integer>> out=new ArrayList<>();\n    int n=sizes.length;\n    List<Integer> ids=new ArrayList<>();\n    List<List<Integer>> done=new ArrayList<>();\n    for (int i=0;i<n;i++) {\n        ids.add(i);\n        done.add(new ArrayList<>());\n    }\n    ids.sort(Comparator.comparingInt(i -> sizes[i]));\n    int start=0;\n    while (start<n) {\n        int k=sizes[ids.get(start)];\n        int end=ids.get(start+k-1);\n        for (int j=start;j<start+k;j++) {\n            done.get(end).add(ids.get(j));\n        }\n        start+=k;\n    }\n    for (List<Integer> row:done) {\n        if (!row.isEmpty()) {\n            out.add(row);\n        }\n    }\n    return out;\n}
+lc=1282
+difficulty=2
+slug=group-the-people-given-the-group-size-they-belong-to
+scene=把同一人数的用户排在一起后，按段切分即可。每段的最后一个编号表示它何时凑齐。
+pre=先按人数排序，相同时按编号递增。这样同类连续出现且内部顺序保持不变。
+idea=排序编号表，从段首读取要求并连续取这么多用户，将整组登记到最大编号的位置。最后从小到大收集非空位置。
+proof=每类总数是所需人数的倍数，连续切分不会跨越类别。各组最大编号唯一且正是满员时刻，因此按该位置收集符合展示顺序。
+vars=ids 是排序后的编号，start 为段首，k 为段长，done 按完成编号记录分组。
+invariant=段首之前已完整切分，未处理部分中每类剩余人数仍是相应组长的整数倍。
+time=O(n log n)，排序占主要时间，切段和收集各线性扫描一次。
+space=O(n)，额外保存编号表与按完成时刻排列的组引用。
+mistakes=排序要保留原编号，直接重排人数数组将无法还原成员身份。
+pitch=先让同类用户相邻，每次取完整一段，再按末位编号还原交付顺序。
+case=3 3 3 3 3 1 3 => [[0, 1, 2], [5], [3, 4, 6]]
+case=2 1 2 => [[1], [0, 2]]
+case=1 => [[0]]
+case=2 2 2 2 => [[0, 1], [2, 3]]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=40,"数量应为 1 至 40 项。"); for(int x:a) in.range(x,1,40); int[] freq=new int[41]; for(int x:a) freq[x]++; for(int x:a) in.check(freq[x]%x==0,"每种人数须能整组分配。"); return s.groupThePeople(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> groupThePeople(int[] sizes) { // 将用户按人数要求分组。
+        //< __view.begin("").lane("sizes", ARRAY, sizes).show().step(START, "仅接收满员的小组。");
+        List<List<Integer>> out=new ArrayList<>(); // 仅接收满员的小组。
+        int n=sizes.length; // 确定人数上界。
+        //> __view.begin("").scalar("n", n).show().quiz("一共有多少名用户？", n, "确定人数上界。").step(WRITE, "确定人数上界。");
+        List<Integer> ids=new ArrayList<>(); // 保留原编号。
+        List<List<Integer>> done=new ArrayList<>(); // 准备按完成时刻登记。
+        for (int i=0;i<n;i++) { // 建立索引表。
+            ids.add(i); // 初始按编号排列。
+            done.add(new ArrayList<>()); // 该时刻还没有完成的组。
+        }
+        ids.sort(Comparator.comparingInt(i -> sizes[i])); // 稳定排序保留同类用户的编号顺序。
+        //> __view.begin("").lane("ids", ARRAY, ids).lane("sizes", ARRAY, sizes).show().step(WRITE, "稳定排序保留同类用户的编号顺序。");
+        int start=0; // 从首个用户切分。
+        //< __view.begin("").lane("ids", ARRAY, ids).scalar("start", start).show().step(COMPARE, "还有尚未归组的用户。");
+        while (start<n) { // 还有尚未归组的用户。
+            int k=sizes[ids.get(start)]; // 由段首决定组长。
+            //> __view.begin("").lane("ids", ARRAY, ids, "start", start).scalar("k", k).show().step(READ, "由段首决定组长。");
+            int end=ids.get(start+k-1); // 段尾编号即为满员时刻。
+            //> __view.begin("").scalar("start", start).scalar("k", k).scalar("end", end).show().step(WRITE, "段尾编号即为满员时刻。");
+            for (int j=start;j<start+k;j++) { // 取出整组的成员。
+                done.get(end).add(ids.get(j)); // 按原编号递增登记。
+                //> __view.begin("").lane("ids", ARRAY, ids, "j", j).lane("done", ARRAY, done, "end", end).show().step(INSERT, "按原编号递增登记。");
+            }
+            start+=k; // 跳过完整的一组。
+            //> __view.begin("").scalar("start", start).scalar("k", k).show().step(MOVE_POINTER, "跳过完整的一组。");
+        }
+        for (List<Integer> row:done) { // 按完成编号依次读取。
+            if (!row.isEmpty()) { // 忽略没有成组的时刻。
+                out.add(row); // 按满员顺序提交。
+                //> __view.begin("").lane("out", RESULT, out).show().step(INSERT, "按满员顺序提交。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回完整划分。");
+        return out; // 返回完整划分。
+    }

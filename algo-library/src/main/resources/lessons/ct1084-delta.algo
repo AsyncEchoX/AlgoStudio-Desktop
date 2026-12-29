@@ -1,0 +1,56 @@
+name=生存人数 · 闭区间差分
+topics=数组与双指针
+format=第一行输入出生年份，第二行输入对应死亡年份。输出最早达到最大人数的年份。
+boundary=课堂输入 1 至 40 对年份，均在 1900 至 2000 年之间，出生不得晚于死亡。允许出生与死亡同年。
+template=public int maxAliveYear(int[] birth,int[] death) {\n    int best=0;\n    int answer=1900;\n    int[] diff=new int[102];\n    for (int i=0;i<birth.length;i++) {\n        int begin=birth[i]-1900;\n        int end=death[i]-1900+1;\n        diff[begin]++;\n        diff[end]--;\n    }\n    int alive=0;\n    for (int year=1900;year<=2000;year++) {\n        int i=year-1900;\n        alive+=diff[i];\n        if (alive>best) {\n            best=alive;\n            answer=year;\n        }\n    }\n    return answer;\n}
+lc=1610
+difficulty=2
+slug=living-people-lcci
+scene=出生和死亡都在同一年的人仍要在这一年占一个名额，扣减必须推迟到下一年。
+pre=闭区间增加一可拆成起点加一、终点后一位减一，再用前缀和恢复。
+idea=将年份减去一九零零作下标，登记出生和失效两个事件，再逐年累加并只在严格增大时更新答案。
+proof=每人从出生起贡献一，直到死亡后的第一年才被抵消，故前缀和恰等于在世人数。顺序扫描且不更新平局就保留最早年份。
+vars=diff 是差分表，begin 与 end 是起效和失效下标，alive 是当前人数，best 保存历史峰值。
+invariant=扫描某年后，累计值是当年在世人数，answer 是截至该年最大人数首次出现的年份。
+time=O(n+Y)，n 人各登记两次，Y 为年份跨度，本题固定为 101。
+space=O(Y)，额外留一格处理最后一年死亡的情况。
+mistakes=最后一年对应下标一百，死亡失效位置是一百零一，因此需要一百零二格。
+pitch=在出生和死亡后的年份各记一次变化，按年累加，严格创新高时才更新答案。
+case=1900 1950|1950 2000 => 1950
+case=1900 2000|1900 2000 => 1900
+case=2000|2000 => 2000
+case=1980 1970 1970|1990 1990 1975 => 1970
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=40,"数量应为 1 至 40 项。"); for(int x:a) in.range(x,1900,2000); int[] b=in.ints(); in.check(b.length>=1 && b.length<=40,"数量应为 1 至 40 项。"); for(int x:b) in.range(x,1900,2000); in.check(a.length==b.length,"两行需要等长。"); for(int i=0;i<a.length;i++) in.check(a[i]<=b[i],"出生不能晚于死亡。"); return s.maxAliveYear(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxAliveYear(int[] birth,int[] death) { // 返回最早达到在世人数峰值的年份。
+        //< __view.begin("").lane("birth", ARRAY, birth).lane("death", ARRAY, death).show().step(START, "初始化最高人数。");
+        int best=0; // 初始化最高人数。
+        int answer=1900; // 从最早可能年份开始。
+        int[] diff=new int[102]; // 预留死亡后的失效位置。
+        for (int i=0;i<birth.length;i++) { // 登记每人的生存区间。
+            int begin=birth[i]-1900; // 出生年开始计入。
+            //> __view.begin("").lane("birth", ARRAY, birth, "i", i).scalar("begin", begin).show().step(WRITE, "出生年开始计入。");
+            int end=death[i]-1900+1; // 次年才从人数中扣除。
+            //> __view.begin("").lane("death", ARRAY, death, "i", i).scalar("end", end).show().quiz("扣减落在哪个下标？", end, "次年才从人数中扣除。").step(WRITE, "次年才从人数中扣除。");
+            diff[begin]++; // 起点增加一人。
+            //> __view.begin("").lane("diff", ARRAY, diff, "begin", begin).show().step(WRITE, "起点增加一人。");
+            diff[end]--; // 失效时减少一人。
+            //> __view.begin("").lane("diff", ARRAY, diff, "end", end).show().step(WRITE, "失效时减少一人。");
+        }
+        int alive=0; // 初始尚无人出生。
+        for (int year=1900;year<=2000;year++) { // 逐年更新人口。
+            int i=year-1900; // 换算下标。
+            alive+=diff[i]; // 累计至当年的所有人口变化。
+            //> __view.begin("").lane("diff", ARRAY, diff, "i", i).scalar("year", year).scalar("alive", alive).show().step(UPDATE_VARIABLE, "累计至当年的所有人口变化。");
+            //< __view.begin("").scalar("alive", alive).scalar("best", best).scalar("year", year).show().step(COMPARE, "严格超过记录才替换最早年份。");
+            if (alive>best) { // 严格超过记录才替换最早年份。
+                best=alive; // 刷新人数峰值。
+                //> __view.begin("").scalar("best", best).scalar("year", year).show().step(UPDATE_VARIABLE, "刷新人数峰值。");
+                answer=year; // 登记第一次出现该峰值的年份。
+                //> __view.begin("").scalar("answer", answer).scalar("best", best).show().step(WRITE, "登记第一次出现该峰值的年份。");
+            }
+        }
+        //< __view.begin("").scalar("answer", answer).scalar("best", best).show().step(RETURN_FUNCTION, "保留达到最大人数的最早年份。");
+        return answer; // 保留达到最大人数的最早年份。
+    }

@@ -192,6 +192,16 @@ def above_manager(db, query, data):
     return records(rows(db.execute(query), "Employee"))
 
 
+def closest_points(db, query, data):
+    import math
+    # SQLite distributions do not all enable the optional math extension.
+    db.create_function("sqrt", 1, lambda v: math.sqrt(v) if v is not None else None, deterministic=True)
+    db.execute("CREATE TABLE Point2D(x INTEGER, y INTEGER, PRIMARY KEY(x,y))")
+    db.executemany("INSERT INTO Point2D VALUES(?,?)", matrix(data))
+    [(answer,)] = rows(db.execute(query), "shortest")
+    return f"{answer:.2f}"
+
+
 FIXTURES = {
     421: exams,
     715: triangles,
@@ -209,4 +219,5 @@ FIXTURES = {
     1055: rank_scores,
     1056: nth_salary,
     1057: above_manager,
+    1086: closest_points,
 }

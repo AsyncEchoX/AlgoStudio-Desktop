@@ -1,0 +1,80 @@
+name=可以攻击国王的皇后 · 按方向保留最近皇后
+topics=数组与双指针,基础算法
+format=第一行输入皇后坐标矩阵，每个坐标写行列号，以分号分隔。第二行输入国王所在行列号。按行列升序输出皇后坐标列表。
+lc=1222
+slug=queens-that-can-attack-the-king
+difficulty=2
+boundary=行列下标为零至七，所有位置互异，皇后有 1 至 63 枚。原题允许任意输出顺序，演示统一按行号再按列号升序。如果没有可攻击者就返回空列表。
+scene=逐一读取每枚皇后，把与国王同方向的候选放进同一组比较远近。
+pre=同行同列或两坐标差绝对值相等才在攻击线上，坐标差的符号确定射线。
+idea=计算每个皇后相对国王的偏移，过滤不对齐的位置。按两个偏移符号分组，仅保留距离最小的编号，最终转成棋盘坐标。
+proof=同方向且共线的皇后按距离从近到远互相阻挡，唯有最近者看得到国王。分组最小值恰好是这种最近者，其他位置均不合法。
+vars=best 保存每条射线的当前最短距离，at 保存对应格号，key 由两个方向符号编码。
+invariant=扫描任何皇后前缀后，各有效方向都保留了此前缀中最近的对齐皇后。
+time=O(Q + 64)。每个皇后做常数次计算，最后按固定棋盘顺序输出。
+space=O(64)。方向槽和棋盘标记大小固定，输出至多八项。
+mistakes=不能只比较方向符号，先确认偏移符合直线或对角线。相反方向必须分开。
+pitch=我直接按偏移判断共线性，并为每条射线只保留最近的一枚棋子。
+template=public List<List<Integer>> queensAttacktheKing(int[][] queens, int[] king) {\n    int n = queens.length;\n    int[] hit = new int[64];\n    int[] best = new int[9];\n    int[] at = new int[9];\n    for (int[] p : queens) {\n        int x = p[0] - king[0];\n        int y = p[1] - king[1];\n        if (x == 0 || y == 0 || Math.abs(x) == Math.abs(y)) {\n            int dr = Integer.signum(x);\n            int dc = Integer.signum(y);\n            int key = 3 * (dr + 1) + dc + 1;\n            int d = Math.max(Math.abs(x), Math.abs(y));\n            if (best[key] == 0 || d < best[key]) {\n                best[key] = d;\n                at[key] = p[0] * 8 + p[1];\n            }\n        }\n    }\n    for (int i = 0; i < 9; ++i) {\n        if (best[i] > 0) {\n            hit[at[i]] = 1;\n        }\n    }\n    List<List<Integer>> out = new ArrayList<>();\n    for (int i = 0; i < 64; ++i) {\n        if (hit[i] == 1) {\n            out.add(List.of(i / 8, i % 8));\n        }\n    }\n    return out;\n}
+case=0 1;1 0;4 0;0 4;3 3;2 4|0 0 => [[0, 1], [1, 0], [3, 3]]
+case=5 5;4 4;3 3|2 2 => [[3, 3]]
+case=1 2|0 0 => []
+case=0 0;7 7|3 3 => [[0, 0], [7, 7]]
+case=0 6;3 2|3 6 => [[0, 6], [3, 2]]
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=63 && (a.length==0 || a[0].length==2),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,7);  int[] k=in.ints(); in.check(k.length>=2 && k.length<=2,"数据尺寸无效。"); for(int x:k) in.range(x,0,7); Set<Integer> seen=new HashSet<>();seen.add(k[0]*8+k[1]);for(int[] p:a)in.check(seen.add(p[0]*8+p[1]),"棋子重叠。"); return s.queensAttacktheKing(a,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> queensAttacktheKing(int[][] queens, int[] king) { // 计算每个皇后相对国王的偏移，过滤不对齐的位置。按两个偏移符号分组，仅保留距离最小的编号，最终转成棋盘坐标。
+        //< __view.begin("").grid("queens",queens).show().quiz("每条记录有几个字段？", queens[0].length, "用第一条记录的列数判断。").step(START, "逐一读取每枚皇后，把与国王同方向的候选放进同一组比较远近。");
+        int n = queens.length; // 读取记录总数。
+        //> __view.begin("").grid("queens",queens).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int[] hit = new int[64]; // 按零到六十三的行优先编号标记答案。
+        //> __view.begin("").lane("hit",ARRAY,hit).show().step(UPDATE_VARIABLE, "按零到六十三的行优先编号标记答案。");
+        int[] best = new int[9]; // 零表示该方向尚无棋子。
+        //> __view.begin("").lane("best",ARRAY,best).show().step(UPDATE_VARIABLE, "零表示该方向尚无棋子。");
+        int[] at = new int[9]; // 记录每个方向的最近格号。
+        //> __view.begin("").lane("at",ARRAY,at).show().step(UPDATE_VARIABLE, "记录每个方向的最近格号。");
+        for (int[] p : queens) { // 检查每枚皇后。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "检查每枚皇后。");
+            int x = p[0] - king[0]; // 计算相对行偏移。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "计算相对行偏移。");
+            int y = p[1] - king[1]; // 计算相对列偏移。
+            //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "计算相对列偏移。");
+            //< __view.begin("").scalar("x",x).scalar("y",y).show().step(COMPARE, "确认与国王在攻击线上。");
+            if (x == 0 || y == 0 || Math.abs(x) == Math.abs(y)) { // 确认与国王在攻击线上。
+                int dr = Integer.signum(x); // 提取行方向符号。
+                //> __view.begin("").scalar("dr",dr).show().step(UPDATE_VARIABLE, "提取行方向符号。");
+                int dc = Integer.signum(y); // 提取列方向符号。
+                //> __view.begin("").scalar("dc",dc).show().step(UPDATE_VARIABLE, "提取列方向符号。");
+                int key = 3 * (dr + 1) + dc + 1; // 把方向编码为一个槽位。
+                //> __view.begin("").scalar("key",key).show().step(UPDATE_VARIABLE, "把方向编码为一个槽位。");
+                int d = Math.max(Math.abs(x), Math.abs(y)); // 沿射线走到皇后所需的格数。
+                //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "沿射线走到皇后所需的格数。");
+                //< __view.begin("").lane("best",ARRAY,best,"key",key).show().step(COMPARE, "是该方向上更近的一枚吗？");
+                if (best[key] == 0 || d < best[key]) { // 是该方向上更近的一枚吗？
+                    best[key] = d; // 保留较短距离。
+                    //> __view.begin("").lane("best",ARRAY,best,"key",key).show().step(WRITE, "保留较短距离。");
+                    at[key] = p[0] * 8 + p[1]; // 同步记录位置。
+                    //> __view.begin("").lane("at",ARRAY,at,"key",key).show().step(WRITE, "同步记录位置。");
+                }
+            }
+        }
+        for (int i = 0; i < 9; ++i) { // 检查各方向的保留项。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "检查各方向的保留项。");
+            //< __view.begin("").scalar("i",i).show().step(COMPARE, "找到有效皇后了吗？");
+            if (best[i] > 0) { // 找到有效皇后了吗？
+                hit[at[i]] = 1; // 记录可攻击者。
+                //> __view.begin("").lane("hit",ARRAY,hit).show().step(WRITE, "记录可攻击者。");
+            }
+        }
+        List<List<Integer>> out = new ArrayList<>(); // 准备坐标列表。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备坐标列表。");
+        for (int i = 0; i < 64; ++i) { // 按行列升序扫描格号。
+            if (hit[i] == 1) { // 这个格子被选中了吗？
+                out.add(List.of(i / 8, i % 8)); // 还原行列坐标。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "还原行列坐标。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回可攻击的皇后坐标。");
+        return out; // 返回可攻击的皇后坐标。
+    }

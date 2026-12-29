@@ -1,0 +1,66 @@
+name=两球之间的磁力 · 枚举最后一个篮子
+topics=贪心,基础算法,动态规划
+format=第一行输入篮子位置数组，第二行输入球数 m。输出最大最小间距。
+lc=1552
+slug=magnetic-force-between-two-balls
+difficulty=2
+boundary=演示 2 至 20 个篮子，位置为 1 至 1000000000 的互异整数，球数从 2 到篮子总数。只要求最大最小间距，达到该间距的放置方案可以不唯一。
+scene=固定最后一个球所在的篮子，倒推前一个球放在哪个位置最有利。
+pre=按坐标排序，增加最后一球后，最小间距等于原最小间距与新间距中的较小值。
+idea=以球数分层，记录以各位置收尾时的最大最小间距。单球层以总跨度为上界，后续枚举前驱并对新的瓶颈值取最大。
+proof=每个合法放法都有唯一倒数第二个篮子。固定它以后，前缀的最优值越大越好，取较小值的操作单调，枚举所有前驱就不会漏掉最优解。
+vars=dp 是上一层的最优值，next 保存新层，j 和 i 分别为前驱与当前下标。
+invariant=完成每层后，各可行末位置保存恰好放置该层球数的最优间距。
+time=O(mn²)。排序后按球数枚举两重位置。
+space=O(n)。只需相邻两层及排序辅助空间。
+mistakes=不能用零初始化单球的瓶颈，否则后续取小值总得零。前驱必须留够更早的篮子。
+pitch=我按放球数和末位置做动态规划，枚举前一个篮子，取前缀与新增间距中的较小值再择优。
+template=public int maxDistance(int[] pos, int m) {\n    int n = pos.length;\n    Arrays.sort(pos);\n    int span = pos[n - 1] - pos[0];\n    int[] dp = new int[n];\n    for (int i = 0; i < n; ++i) {\n        dp[i] = span;\n    }\n    for (int t = 2; t < m + 1; ++t) {\n        int[] next = new int[n];\n        for (int i = t - 1; i < n; ++i) {\n            for (int j = t - 2; j < i; ++j) {\n                int value = Math.min(dp[j], pos[i] - pos[j]);\n                next[i] = Math.max(next[i], value);\n            }\n        }\n        dp = next;\n    }\n    int ans = 0;\n    for (int i = m - 1; i < n; ++i) {\n        ans = Math.max(ans, dp[i]);\n    }\n    return ans;\n}
+case=1 2 3 4 7|3 => 3
+case=5 4 3 2 1 1000000000|2 => 999999999
+case=8 2 5|3 => 3
+case=1 2|2 => 1
+case=1 2 8 12 17|4 => 4
+run=int[] a=in.ints(); in.check(a.length>=2 && a.length<=20,"数据尺寸无效。"); for(int x:a) in.range(x,1,1000000000); int m=in.range(in.num(),2,20); in.check(m<=a.length&&Arrays.stream(a).distinct().count()==a.length,"球数过多或位置重复。"); return s.maxDistance(a,m);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxDistance(int[] pos, int m) { // 以球数分层，记录以各位置收尾时的最大最小间距。单球层以总跨度为上界，后续枚举前驱并对新的瓶颈值取最大。
+        //< __view.begin("").lane("pos",ARRAY,pos).show().quiz("输入数组长度是多少？", pos.length, "按输入顺序逐个计数。").step(START, "固定最后一个球所在的篮子，倒推前一个球放在哪个位置最有利。");
+        int n = pos.length; // 读取元素个数。
+        //> __view.begin("").lane("pos",ARRAY,pos).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        Arrays.sort(pos); // 把篮子按坐标升序排列。
+        //> __view.begin("").lane("pos",ARRAY,pos).show().step(UPDATE_VARIABLE, "把篮子按坐标升序排列。");
+        int span = pos[n - 1] - pos[0]; // 计算最远两端的跨度。
+        //> __view.begin("").scalar("span",span).show().step(UPDATE_VARIABLE, "计算最远两端的跨度。");
+        int[] dp = new int[n]; // 存放各末位置的最优瓶颈。
+        //> __view.begin("").lane("dp",DP,dp).show().step(UPDATE_VARIABLE, "存放各末位置的最优瓶颈。");
+        for (int i = 0; i < n; ++i) { // 单球层没有实际间距。
+            dp[i] = span; // 使用最大可能距离作上界。
+            //> __view.begin("").lane("dp",DP,dp,"i",i).show().step(WRITE, "使用最大可能距离作上界。");
+        }
+        for (int t = 2; t < m + 1; ++t) { // 尝试再加入一个球。
+        //> __view.begin("").scalar("t",t).show().step(ENTER_LOOP, "尝试再加入一个球。");
+            int[] next = new int[n]; // 每层单独记录最佳值。
+            //> __view.begin("").lane("next",DP,next).show().step(UPDATE_VARIABLE, "每层单独记录最佳值。");
+            for (int i = t - 1; i < n; ++i) { // 末位置前面至少要有足够的篮子。
+            //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "末位置前面至少要有足够的篮子。");
+                for (int j = t - 2; j < i; ++j) { // 枚举前一球的下标。
+                    int value = Math.min(dp[j], pos[i] - pos[j]); // 合并原瓶颈和最后一段距离。
+                    //> __view.begin("").scalar("value",value).scalar("i",i).scalar("j",j).show().step(UPDATE_VARIABLE, "合并原瓶颈和最后一段距离。");
+                    next[i] = Math.max(next[i], value); // 选择更好的放法。
+                    //> __view.begin("").lane("next",DP,next,"i",i).show().step(WRITE, "选择更好的放法。");
+                }
+            }
+            dp = next; // 新层替换旧层。
+            //> __view.begin("").lane("dp",DP,dp).show().step(UPDATE_VARIABLE, "新层替换旧层。");
+        }
+        int ans = 0; // 比较所有末位置。
+        //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "比较所有末位置。");
+        for (int i = m - 1; i < n; ++i) { // 逐个查看可行末位置。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "逐个查看可行末位置。");
+            ans = Math.max(ans, dp[i]); // 更新全局最优间距。
+            //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "更新全局最优间距。");
+        }
+        //< __view.begin("").scalar("ans",ans).show().step(RETURN_FUNCTION, "返回指定球数的最优解。");
+        return ans; // 返回指定球数的最优解。
+    }

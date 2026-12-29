@@ -1,0 +1,47 @@
+name=统计全 1 子矩形 · 按右下角枚举上边
+topics=动态规划
+lc=1504
+slug=count-submatrices-with-all-ones
+difficulty=2
+format=输入一行零一矩阵，用分号分隔各行，行内数字用空格分隔，输出全一子矩形的个数。
+scene=给每一格写上向左连续一的个数，再从右下角向上逐行缩小可用宽度。
+pre=知道矩形的每一行都要容纳相同宽度，所有行的最小可用宽度就是共同上限。
+idea=先求各格向左的连续一长度。固定右下角后逐渐上移上边，维护各行最短连续长度并把它加入计数。
+proof=上下边和右边固定后，从宽度一到共同上限的每个整数都唯一对应一个全一矩形，上限之外必然碰到零。
+vars=width 保存各格横向长度，limit 为当前高度下的最大共同宽度，total 累计所有位置。
+invariant=上边每上移一行，limit 精确等于从新上边到下边各行可用宽度的最小值。
+time=O(m²n)，固定右下角后至多向上扫描 m 行。
+space=O(mn)，保存每个位置的横向长度。
+boundary=若上移遇到当前位置为零的行，共同宽度变为零，更高的矩形都不再可能。
+mistakes=每种高度要把全部可用宽度计入，不能只统计一个最宽矩形。
+pitch=我先算每个位置往左最多能延伸多远，再逐行抬高矩形，以最窄一行的长度统计当前高度的所有宽度。
+template=public int numSubmat(int[][] mat) {\n    int m = mat.length;\n    int n = mat[0].length;\n    int total = 0;\n    int[][] width = new int[m][n];\n    for (int i = 0; i < m; ++i) {\n        int run = 0;\n        for (int j = 0; j < n; ++j) {\n            run = (run + 1) * mat[i][j];\n            width[i][j] = run;\n            int limit = run;\n            for (int k = i; k >= 0; --k) {\n                limit = Math.min(limit, width[k][j]);\n                total += limit;\n            }\n        }\n    }\n    return total;\n}
+case=1 0 1;1 1 0;1 1 0 => 13
+case=1 1;1 1 => 9
+case=0 => 0
+case=1 1 1 => 6
+run=int[][] a=in.grid(); in.range(a.length,1,20); in.range(a[0].length,1,20); for(int[] row:a) for(int v:row) in.range(v,0,1);  return s.numSubmat(a);
+%%
+    public int numSubmat(int[][] mat) { // 按右下角枚举上边。
+        int m = mat.length; // 逐行检查矩形下边。
+        //> t.grid("矩阵",mat,0,0).step(START,"逐行检查矩形下边。");
+        int n = mat[0].length; // 读取列数。
+        int total = 0; // 累计全一矩形总数。
+        int[][] width = new int[m][n]; // 保存向左连续一的个数。
+        for (int i = 0; i < m; ++i) { // 固定右下角所在行。
+            int run = 0; // 每行从零长度开始。
+            for (int j = 0; j < n; ++j) { // 向右推进一列。
+                run = (run + 1) * mat[i][j]; // 根据当前格更新横向长度。
+                width[i][j] = run; // 记下本行在此处可选的宽度。
+                int limit = run; // 从单行最大宽度开始。
+                for (int k = i; k >= 0; --k) { // 逐步向上增加矩形高度。
+                    //< t.quiz("加入这一行会缩窄可选范围吗？",width[k][j]<limit,"新一行的连续一更短时上限下降。").step(COMPARE,"与新一行的宽度求交。");
+                    limit = Math.min(limit, width[k][j]); // 与新一行的宽度求交。
+                    total += limit; // 每个正宽度对应一个矩形。
+                    //> t.var("上边",k).var("下边",i).var("右边",j).var("可选宽度数",limit).step(UPDATE_VARIABLE,"每个正宽度对应一个矩形。");
+                }
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

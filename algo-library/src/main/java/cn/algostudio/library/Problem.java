@@ -172,6 +172,7 @@ public record Problem(int number,String slug,boolean related) {
             case "binode-lcci" -> "面试题 17.12";
             case "t9-lcci" -> "面试题 16.20";
             case "bao-han-minhan-shu-de-zhan-lcof" -> "LCR 147";
+            case "living-people-lcci" -> "面试题 16.10";
             default -> Integer.toString(number);
         };
     }

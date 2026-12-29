@@ -1,0 +1,68 @@
+name=两球之间的磁力 · 间距二分与贪心判定
+topics=贪心,基础算法,动态规划
+format=第一行输入篮子位置数组，第二行输入球数 m。输出最大最小间距。
+lc=1552
+slug=magnetic-force-between-two-balls
+difficulty=2
+boundary=演示 2 至 20 个篮子，位置为 1 至 1000000000 的互异整数，球数从 2 到篮子总数。只要求最大最小间距，达到该间距的放置方案可以不唯一。
+scene=篮子位置固定，给定一个间距下限，最左边开始放球能放多少个？
+pre=排序后只需保证相邻球距离足够，所有其他距离自然满足要求。
+idea=从一到总跨度除以间隔数做上中位二分。每次从最左篮子开始，在满足距离的最早位置放下一球，比较最终数量和需求。
+proof=每颗球都可前移到当前最早可行位置，不会缩短后面的可用空间，所以贪心放球数最多。可行性随间距单调，最后一个可行值即答案。
+vars=lo 与 hi 为距离范围，mid 为试探下限，last 为上一球位置，count 记录放球数。
+invariant=每轮开始时下界可行，最大可行距离位于闭区间内。
+time=O(n log n + n log(D+1))。排序后按总跨度 D 二分，每轮扫描篮子。
+space=O(n) 上界。包含排序临时空间，判定只需常数个变量。
+mistakes=下界更新为中点时要使用上中位，避免相邻边界时停滞。
+pitch=我二分最小间距，用最早放球的贪心计数判定，最后返回最大的可行距离。
+template=public int maxDistance(int[] pos, int m) {\n    int n = pos.length;\n    Arrays.sort(pos);\n    int span = pos[n - 1] - pos[0];\n    int lo = 1;\n    int hi = span / (m - 1);\n    while (lo < hi) {\n        int mid = lo + (hi - lo + 1) / 2;\n        int last = pos[0];\n        int count = 1;\n        for (int i = 1; i < n; ++i) {\n            if (pos[i] - last >= mid) {\n                last = pos[i];\n                count += 1;\n            }\n        }\n        if (count >= m) {\n            lo = mid;\n        }\n        else {\n            hi = mid - 1;\n        }\n    }\n    return lo;\n}
+case=1 2 3 4 7|3 => 3
+case=5 4 3 2 1 1000000000|2 => 999999999
+case=8 2 5|3 => 3
+case=1 2|2 => 1
+case=1 2 8 12 17|4 => 4
+run=int[] a=in.ints(); in.check(a.length>=2 && a.length<=20,"数据尺寸无效。"); for(int x:a) in.range(x,1,1000000000); int m=in.range(in.num(),2,20); in.check(m<=a.length&&Arrays.stream(a).distinct().count()==a.length,"球数过多或位置重复。"); return s.maxDistance(a,m);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxDistance(int[] pos, int m) { // 从一到总跨度除以间隔数做上中位二分。每次从最左篮子开始，在满足距离的最早位置放下一球，比较最终数量和需求。
+        //< __view.begin("").lane("pos",ARRAY,pos).show().quiz("输入数组长度是多少？", pos.length, "按输入顺序逐个计数。").step(START, "篮子位置固定，给定一个间距下限，最左边开始放球能放多少个？");
+        int n = pos.length; // 读取元素个数。
+        //> __view.begin("").lane("pos",ARRAY,pos).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        Arrays.sort(pos); // 把篮子按坐标升序排列。
+        //> __view.begin("").lane("pos",ARRAY,pos).show().step(UPDATE_VARIABLE, "把篮子按坐标升序排列。");
+        int span = pos[n - 1] - pos[0]; // 计算最远两端的跨度。
+        //> __view.begin("").scalar("span",span).show().step(UPDATE_VARIABLE, "计算最远两端的跨度。");
+        int lo = 1; // 整数位置互异，至少能相隔一。
+        //> __view.begin("").scalar("lo",lo).show().step(UPDATE_VARIABLE, "整数位置互异，至少能相隔一。");
+        int hi = span / (m - 1); // 总跨度均分给所有相邻间距。
+        //> __view.begin("").scalar("hi",hi).scalar("m",m).show().step(UPDATE_VARIABLE, "总跨度均分给所有相邻间距。");
+        while (lo < hi) { // 是否仍有多个可能答案？
+        //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(ENTER_LOOP, "是否仍有多个可能答案？");
+            int mid = lo + (hi - lo + 1) / 2; // 取偏右的中点。
+            //> __view.begin("").scalar("mid",mid).show().step(UPDATE_VARIABLE, "取偏右的中点。");
+            int last = pos[0]; // 第一球优先放到最左端。
+            //> __view.begin("").scalar("last",last).show().step(UPDATE_VARIABLE, "第一球优先放到最左端。");
+            int count = 1; // 已放下一球。
+            //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "已放下一球。");
+            for (int i = 1; i < n; ++i) { // 依次尝试之后的篮子。
+                //< __view.begin("").lane("pos",ARRAY,pos,"i",i).scalar("last",last).scalar("mid",mid).show().step(COMPARE, "距上一个球够远吗？");
+                if (pos[i] - last >= mid) { // 距上一个球够远吗？
+                    last = pos[i]; // 立即占用最早合适位置。
+                    //> __view.begin("").scalar("last",last).show().step(UPDATE_VARIABLE, "立即占用最早合适位置。");
+                    count += 1; // 更新可放球数。
+                    //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "更新可放球数。");
+                }
+            }
+            //< __view.begin("").scalar("count",count).scalar("m",m).show().step(COMPARE, "试探间距能容纳所有球吗？");
+            if (count >= m) { // 试探间距能容纳所有球吗？
+                lo = mid; // 保留可行值并尝试更大的间距。
+                //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "保留可行值并尝试更大的间距。");
+            }
+            else { // 间距过大时必须降低上界。
+                hi = mid - 1; // 当前值也不能留在区间内。
+                //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "当前值也不能留在区间内。");
+            }
+        }
+        //< __view.begin("").scalar("lo",lo).show().step(RETURN_FUNCTION, "返回最大的可行间距。");
+        return lo; // 返回最大的可行间距。
+    }

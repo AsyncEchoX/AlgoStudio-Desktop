@@ -298,6 +298,22 @@ class SolutionComparisonTest {
                 double p=Double.parseDouble(a), q=Double.parseDouble(b);
                 assertTrue(p>=-1e-9 && p<=1+1e-9 && q>=-1e-9 && q<=1+1e-9,label);
                 assertEquals(p,q,1e-9,label);
+            }else if(entry.rank()==1090){
+                String[] data=input.split("\\R");
+                int n=Integer.parseInt(data[0]);
+                var banned=Arrays.stream(data[1].split("[\\[\\],，\\s]+")).filter(x->!x.isEmpty()).map(Integer::parseInt).collect(Collectors.toSet());
+                var tickets=Arrays.stream(data[2].split("[\\[\\],，\\s]+")).filter(x->!x.isEmpty()).map(Integer::parseInt).toList();
+                for(String answer:List.of(a,b)){
+                    var values=Arrays.stream(answer.split("[\\[\\],\\s]+")).filter(x->!x.isEmpty()).map(Integer::parseInt).toList();
+                    assertEquals(tickets.size(),values.size(),label);
+                    Map<Integer,Integer> decoded=new HashMap<>();
+                    for(int i=0;i<values.size();i++){
+                        Integer value=values.get(i);
+                        assertTrue(value>=0&&value<n&&!banned.contains(value),label);
+                        assertEquals(value,decoded.computeIfAbsent(tickets.get(i),ignored->value),label);
+                    }
+                    assertEquals(decoded.size(),new HashSet<>(decoded.values()).size(),label);
+                }
             }else if(Set.of(161,180,347,359,445,461,487).contains(entry.rank())){
                 for(String result:List.of(a,b))verifyChoice(entry.rank(),input,result,label);
             }else if(UNORDERED.contains(entry.rank())){

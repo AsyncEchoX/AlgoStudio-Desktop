@@ -1,0 +1,50 @@
+name=字符频次唯一的最小删除次数 · 频次桶冲突下移
+topics=贪心,哈希表
+lc=1647
+slug=minimum-deletions-to-make-character-frequencies-unique
+difficulty=2
+format=输入一行非空小写字符串，输出使所有正频次互不相同的最少删除次数。
+scene=把出现三次的两种字符放到同一桶中，将多余的一种移到出现两次的桶里，会发生什么。
+pre=理解频次的频次，即某个出现次数上有多少种字符。
+idea=从最高频次向下扫描，每个正频次桶最多留下一个字符种类，其余种类各删一次并转入下一桶。
+proof=同一正频次若有多种字符，至少要让多余种类各减少一次。保留一种并把其余只下移一格满足必要代价，又保留所有继续减少的可能，因此逐桶处理足够。
+vars=bucket[f] 为当前频次等于 f 的种类数，extra 是必须下移的种类数。
+invariant=处理到频次 f 之前，所有更高桶都已唯一化，之后的删除只会流向更低桶。
+time=O(n+σ)，统计字符后扫描最高到最低的桶。
+space=O(n+σ)，按字符串长度预留频次桶。
+boundary=从频次一被挤出的种类进入零桶后视为彻底删去，不再处理零桶的重复。
+mistakes=若从小桶往大桶处理，高频冲突下移后可能让已经处理的桶重新发生冲突。
+pitch=我先统计每个频次被多少种字母占用，再把重复占用逐级向下移动，每跨一级恰好需要删除一次。
+template=public int minDeletions(String s) {\n    int n = s.length();\n    int[] freq = new int[26];\n    for (int i = 0; i < n; ++i) {\n        int x = s.charAt(i) - 'a';\n        ++freq[x];\n    }\n    int total = 0;\n    int[] bucket = new int[n + 1];\n    for (int i = 0; i < 26; ++i) {\n        ++bucket[freq[i]];\n    }\n    for (int f = n; f > 0; --f) {\n        if (bucket[f] > 1) {\n            int extra = bucket[f] - 1;\n            bucket[f] = 1;\n            bucket[f - 1] += extra;\n            total += extra;\n        }\n    }\n    return total;\n}
+case=aaabbbcc => 2
+case=aab => 0
+case=ceabaacb => 2
+case=abcd => 3
+run=String a=in.line(); in.check(a.matches("[a-z]{1,120}"),"请检查字符串长度和允许的字符。"); return s.minDeletions(a);
+%%
+    public int minDeletions(String s) { // 频次桶冲突下移。
+        int n = s.length(); // 读取字符串长度。
+        //> t.row("原串",s).var("n",n).step(START,"读取字符串长度。");
+        int[] freq = new int[26]; // 按字母收集出现次数。
+        for (int i = 0; i < n; ++i) { // 统计每个字符。
+            int x = s.charAt(i) - 'a'; // 映射到字母槽。
+            ++freq[x]; // 增加该字符的频次。
+        }
+        int total = 0; // 累计删除数。
+        int[] bucket = new int[n + 1]; // 按出现次数建立桶。
+        for (int i = 0; i < 26; ++i) { // 统计各个频次上的种类数。
+            ++bucket[freq[i]]; // 把当前字母放入对应频次桶。
+        }
+        for (int f = n; f > 0; --f) { // 从高频率向低频率处理。
+            //< t.quiz("当前桶存在重复占用吗？",bucket[f]>1,"正频次上至少有两种字母时才有冲突。").step(COMPARE,"同一正频次只能保留一种字母。");
+            if (bucket[f] > 1) { // 同一正频次只能保留一种字母。
+                int extra = bucket[f] - 1; // 算出额外种类数量。
+                bucket[f] = 1; // 当前频次只留一个种类。
+                bucket[f - 1] += extra; // 其余各删一个字符并下移。
+                total += extra; // 累计这些必要的删除。
+                //> t.row("频次桶",bucket).focus(f-1).var("累计",total).step(WRITE,"累计这些必要的删除。");
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }
