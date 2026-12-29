@@ -1,0 +1,57 @@
+name=剪绳子 II · 余数分类与快速幂
+topics=数学,技巧
+lc=132
+slug=jian-sheng-zi-ii-lcof
+difficulty=2
+format=输入一行绳长 n，输出最大乘积对 1000000007 取余的结果。
+scene=将十米绳子尽量分成三米段，观察剩下一米时为何要把最后四米改成两个二米段。
+pre=相同底数的幂可以通过反复平方得到。指数为奇数时，先把单独多出的一份底数乘入答案。
+idea=先把最优分段化为若干三与至多两个二，按余数计算三的个数和初始乘积，再以二进制快速幂乘入所有三。
+proof=长度至少四时不必留一，五及以上拆出三会增大乘积，四可等价拆成两个二。三个二改为两个三可以增益，因此仅余零、一、两个二三种情况，分别对应余数零、二、一。快速幂保持乘积同余。
+vars=exp 是待处理指数，base 为当前幂的底数，ans 是已合入的因子乘积，mod 为模数。
+invariant=每轮开始时，ans 乘 base 的 exp 次幂始终与原最优乘积同余。
+time=O(log n)，指数每轮至少减半。
+space=O(1)，仅保留几个模值和指数，不保存各段。
+boundary=长度四时余数一，要少用一个三，实际三的个数为零。所有模乘用宽整数。
+mistakes=余数为一时不能直接乘一，必须把一个三和余下的一合并处理。
+pitch=我先证明最优切法只需要二和三，而且二至多有两个。用余数决定二的个数，再用快速幂把三的贡献乘进去。
+template=public int cuttingRope(int n) {\n    int mod = 1000000007;\n    if (n <= 3) {\n        return n - 1;\n    }\n    int exp = n / 3;\n    long ans = 1;\n    if (n % 3 == 1) {\n        --exp;\n        ans = 4;\n    } else {\n        if (n % 3 == 2) {\n            ans = 2;\n        }\n    }\n    long base = 3;\n    while (exp > 0) {\n        if (exp % 2 == 1) {\n            ans = ans * base % mod;\n        }\n        base = base * base % mod;\n        exp /= 2;\n    }\n    return (int) ans;\n}
+case=10 => 36
+case=2 => 1
+case=3 => 2
+case=4 => 4
+case=8 => 18
+case=1000 => 620946522
+run=int a=in.range(in.num(),2,1000); return s.cuttingRope(a);
+%%
+    public int cuttingRope(int n) { // 余数分类与快速幂。
+        int mod = 1000000007; // 固定题目要求的模数。
+        //> t.row("绳长",new int[]{n}).step(START,"固定题目要求的模数。");
+        if (n <= 3) { // 短绳也必须剪开。
+            //< t.step(RETURN_FUNCTION,"剪下一段一，留下其余长度。");
+            return n - 1; // 剪下一段一，留下其余长度。
+        }
+        int exp = n / 3; // 先按每段三计算数量。
+        long ans = 1; // 空乘积从一开始。
+        //< t.var("exp",exp).quiz("需要用四替换末尾的三和一吗？",n%3==1,"除三余一时应使用两个二。").step(COMPARE,"余一要借回一段三。");
+        if (n % 3 == 1) { // 余一要借回一段三。
+            --exp; // 少留一段三。
+            ans = 4; // 两个二的乘积。
+        } else { // 其余情况直接保留商。
+            if (n % 3 == 2) { // 余下一段二。
+                ans = 2; // 记入二的贡献。
+            }
+        }
+        long base = 3; // 从三的一次幂开始。
+        while (exp > 0) { // 逐位处理指数。
+            if (exp % 2 == 1) { // 最低位为一。
+                ans = ans * base % mod; // 乘入该位对应的幂。
+                //> t.var("ans",ans).var("base",base).step(UPDATE_VARIABLE,"乘入该位对应的幂。");
+            }
+            base = base * base % mod; // 平方得到下一位幂。
+            exp /= 2; // 移除已处理位。
+            //> t.var("exp",exp).var("base",base).step(UPDATE_VARIABLE,"移除已处理位。");
+        }
+        //< t.var("ans",ans).step(RETURN_FUNCTION,"返回已取模的结果。");
+        return (int) ans; // 返回已取模的结果。
+    }

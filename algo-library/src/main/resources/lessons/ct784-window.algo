@@ -1,0 +1,44 @@
+name=尽可能使字符串相等 · 维护可行滑动窗口
+topics=滑动窗口,字符串
+lc=1208
+slug=get-equal-substrings-within-budget
+difficulty=2
+format=前两行输入等长小写串，第三行输入预算，输出能变得相等的最长连续区间长度。
+scene=把两串逐位写在上下两行，预算为三时观察第四个字符加入后应退掉哪些修改。
+pre=一个窗口的开销是各位置编码差绝对值之和。左右端移动都只需增减一个位置的开销。
+idea=逐个加入右端点，若开销超出预算就从左侧扣除旧费用。恢复合法后记录窗口长度，取历史最大值。
+proof=每个被删除的左端对应的区间已经超支，再加入右侧字符仍会超支。首次恢复合法时保留的是此右端点的最长合法区间，取最大即可。
+vars=left 和 right 是窗口左右端点，cost 是窗口总花费，best 是最长可行长度。
+invariant=每次收缩完成后，开销不超过预算，所有更靠左的起点在当前右端都不可行。
+time=O(n)，每个位置至多被加入和移除各一次。
+space=O(1)，窗口的端点和花费都用单个整数保存。
+boundary=某一位单独就超支时，左端可能越过右端，窗口长度为零。预算为零仍可保留所有相同位置。
+mistakes=收缩时必须按旧左端计算退款，若先移动下标就会扣错位置。
+pitch=我从左到右累加修改费用，超支时从最早的字符开始退款，第一次回到预算内就记录一次长度。
+template=public int equalSubstring(String s, String target, int maxCost) {\n    int n = s.length();\n    int best = 0;\n    int cost = 0;\n    int left = 0;\n    for (int right = 0; right < n; ++right) {\n        cost += Math.abs(s.charAt(right) - target.charAt(right));\n        while (cost > maxCost) {\n            cost -= Math.abs(s.charAt(left) - target.charAt(left));\n            ++left;\n        }\n        best = Math.max(best, right - left + 1);\n    }\n    return best;\n}
+case=abcd|bcdf|3 => 3
+case=abcd|cdef|3 => 1
+case=abcd|acde|0 => 1
+case=z|a|0 => 0
+run=String a=in.line(); in.check(a.matches("[a-z]{1,48}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{1,48}"),"请检查字符串长度和允许的字符。"); int c=in.range(in.num(),0,1000000); in.check(a.length()==b.length(),"请输入等长字符串。"); return s.equalSubstring(a, b, c);
+%%
+    public int equalSubstring(String s, String target, int maxCost) { // 维护可行滑动窗口。
+        int n = s.length(); // 对齐两个字符串。
+        //> t.row("原串",s).row("目标",target).var("预算",maxCost).step(START,"对齐两个字符串。");
+        int best = 0; // 允许选择空区间。
+        int cost = 0; // 空窗口费用为零。
+        int left = 0; // 从首位开始尝试。
+        for (int right = 0; right < n; ++right) { // 扩展右端点。
+            cost += Math.abs(s.charAt(right) - target.charAt(right)); // 加入对应字符的差价。
+            //> t.range(left,right+1).focus(right).var("cost",cost).quiz("当前窗口超支了吗？",cost>maxCost,"总开销大于预算才需收缩。").step(UPDATE_VARIABLE,"加入对应字符的差价。");
+            while (cost > maxCost) { // 持续移除左端直至可行。
+                cost -= Math.abs(s.charAt(left) - target.charAt(left)); // 退还旧左端的花费。
+                ++left; // 缩小窗口。
+                //> t.range(left,right+1).var("left",left).var("cost",cost).step(MOVE_POINTER,"缩小窗口。");
+            }
+            best = Math.max(best, right - left + 1); // 保留最长可行窗口。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"保留最长可行窗口。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

@@ -1,0 +1,63 @@
+name=二叉搜索树中的众数 · 中序遍历连续计数
+topics=二叉树
+format=一行紧凑层序，缺失节点写 null，空树写 []。输出按数值升序排列的众数列表。
+boundary=层序至多 63 个位置，键为 −10000 至 10000 的整数，中序必须非递减。空树输出空列表。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<Integer> findMode(TreeNode root) {\n    List<Integer> out = new ArrayList<>();\n    int best = 0;\n    Deque<TreeNode> stack = new ArrayDeque<>();\n    int prev = 0, run = 0;\n    TreeNode cur = root;\n    while (cur!=null || !stack.isEmpty()) {\n        while (cur!=null) {\n            stack.push(cur);\n            cur = cur.left;\n        }\n        cur = stack.pop();\n        run = prev==cur.val ? run+1 : 1;\n        prev = cur.val;\n        if (run>best) {\n            best = run;\n            out.clear();\n        }\n        if (run == best) {\n            out.add(prev);\n        }\n        cur = cur.right;\n    }\n    return out;\n}
+lc=501
+difficulty=1
+slug=find-mode-in-binary-search-tree
+scene=看中序相同键形成的段，跟踪新的最长段会让哪些旧候选退出。
+pre=所有相同键在中序序列中相邻，每个键的频率就是其连续段长度。
+idea=中序访问时同值延长当前段，换值则重置为一。超过最高频率清空候选，追平时记入当前值。
+proof=每个键的计数逐次递增，恰在到达当前最高频率时加入一次。再创新高会清空全部旧候选并重新放入当前键，因此不重复。
+vars=prev 是前一个键，run 记录连续次数，best 为最高频率，out 保存并列候选。
+invariant=每读完一个中序前缀，候选表包含其中所有最高频键。
+time=O(n)。每个节点只入栈出栈各一次，清空列表总成本不超过累计追加次数。
+space=O(h+n)。显式栈至多高 h，候选表中途可能保留 n 个键。
+mistakes=当前段再创新高时，即使是同一个键也要先清空旧候选再加入。
+pitch=我利用中序相同值相邻的性质省去频率表，只跟踪连续段和已有最长段。
+case=2 1 3 1 null null 3 => [1, 3]
+case=1 null 2 2 => [2]
+case=0 => [0]
+case=[] => []
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); Deque<Solution.TreeNode> path = new ArrayDeque<>(); var cur = root; int prev = -10000; while (cur != null || !path.isEmpty()) { while (cur != null) { path.push(cur); cur = cur.left; } cur = path.pop(); in.check(prev <= cur.val && cur.val <= 10000, "要求键在 -10000 至 10000 之间且中序非递减。"); prev = cur.val; cur = cur.right; } return s.findMode(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<Integer> findMode(TreeNode root) { // 统计全部最高频键。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "保留并列结果。");
+        List<Integer> out = new ArrayList<>(); // 保留并列结果。
+        int best = 0; // 最高频率从零开始。
+        Deque<TreeNode> stack = new ArrayDeque<>(); // 记录待处理节点。
+        int prev = 0, run = 0; // 尚未读入实际键。
+        TreeNode cur = root; // 从根进入。
+        while (cur!=null || !stack.isEmpty()) { // 还有待访问节点。
+            while (cur!=null) { // 先到达最左侧。
+                stack.push(cur); // 暂存当前节点。
+                //> __view.begin("").lane("stack", STACK, stack).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "暂存当前节点。");
+                cur = cur.left; // 走向左孩子。
+            }
+            cur = stack.pop(); // 按中序取出节点。
+            //> __view.begin("").lane("stack", STACK, stack).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "按中序取出节点。");
+            run = prev==cur.val ? run+1 : 1; // 同值延长，异值重置。
+            //> __view.begin("").scalar("run", run).node("cur", cur).scalar("prev", prev).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("连续计数是多少？", run, "同值延长，异值重置。").step(WRITE, "同值延长，异值重置。");
+            prev = cur.val; // 保存当前键。
+            if (run>best) { // 发现更高频率。
+                best = run; // 更新最高频率。
+                out.clear(); // 原候选不再满足。
+                //> __view.begin("").scalar("best", best).lane("out", RESULT, out).show().step(DELETE, "原候选不再满足。");
+            }
+            if (run == best) { // 达到当前最高频率。
+                out.add(prev); // 记录当前候选。
+                //> __view.begin("").scalar("prev", prev).lane("out", RESULT, out).show().step(WRITE, "记录当前候选。");
+            }
+            cur = cur.right; // 转到右子树。
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回升序众数。");
+        return out; // 返回升序众数。
+    }

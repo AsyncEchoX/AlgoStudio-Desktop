@@ -1,0 +1,50 @@
+name=尽可能使字符串相等 · 前缀代价与二分起点
+topics=基础算法,字符串
+lc=1208
+slug=get-equal-substrings-within-budget
+difficulty=2
+format=前两行输入等长小写串，第三行输入预算，输出能变得相等的最长连续区间长度。
+scene=把逐位修改费用累加成一列前缀和，固定终点后，试着找出能让差额不超过预算的第一个前缀。
+pre=前缀和之差可以直接给出连续区间费用。由于费用非负，前缀数组非递减，能用二分查找下界。
+idea=为每个右开端点计算所需的最小前缀和，再二分找第一个达到此阈值的下标，两下标之差就是最长可行长度。
+proof=对固定终点，左端越靠后，区间费用越小。阈值把起点分成不可行和可行两部分，最早满足阈值的位置保留最多字符。所有终点都会被检查。
+vars=prefix 存储前缀总开销，end 为右开端点，lo 和 hi 围住首个可行起点，best 为长度纪录。
+invariant=二分中 lo 之前全不可行，hi 始终可行。两者相遇时找到最早可行起点。
+time=O(n log n)，逐位建立前缀并为每个终点做一次二分。
+space=O(n)，额外存储包括零在内的前缀和。
+boundary=零费用会带来多个相等的前缀和，应取其中最早的位置。终点本身始终对应可行空区间。
+mistakes=右端是开区间边界，长度为两个下标的差，不应再额外加一。
+pitch=我把区间修改费用表示成两个前缀和的差。固定终点后，二分找第一个能使差额不超支的前缀，再比较长度。
+template=public int equalSubstring(String s, String target, int maxCost) {\n    int n = s.length();\n    int best = 0;\n    int[] prefix = new int[n + 1];\n    for (int end = 1; end <= n; ++end) {\n        int i = end - 1;\n        prefix[end] = prefix[i] + Math.abs(s.charAt(i) - target.charAt(i));\n        int lo = 0;\n        int hi = end;\n        while (lo < hi) {\n            int mid = (lo + hi) / 2;\n            if (prefix[end] - prefix[mid] <= maxCost) {\n                hi = mid;\n            } else {\n                lo = mid + 1;\n            }\n        }\n        best = Math.max(best, end - lo);\n    }\n    return best;\n}
+case=abcd|bcdf|3 => 3
+case=abcd|cdef|3 => 1
+case=abcd|acde|0 => 1
+case=z|a|0 => 0
+run=String a=in.line(); in.check(a.matches("[a-z]{1,48}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{1,48}"),"请检查字符串长度和允许的字符。"); int c=in.range(in.num(),0,1000000); in.check(a.length()==b.length(),"请输入等长字符串。"); return s.equalSubstring(a, b, c);
+%%
+    public int equalSubstring(String s, String target, int maxCost) { // 前缀代价与二分起点。
+        int n = s.length(); // 对齐两个字符串。
+        //> t.row("原串",s).row("目标",target).var("预算",maxCost).step(START,"对齐两个字符串。");
+        int best = 0; // 允许选择空区间。
+        int[] prefix = new int[n + 1]; // 首项为空前缀费用。
+        for (int end = 1; end <= n; ++end) { // 逐个尝试右开端点。
+            int i = end - 1; // 最新字符下标。
+            prefix[end] = prefix[i] + Math.abs(s.charAt(i) - target.charAt(i)); // 扩展前缀和。
+            //> t.row("前缀开销",prefix).focus(end).var("end",end).step(WRITE,"扩展前缀和。");
+            int lo = 0; // 最早可能起点。
+            int hi = end; // 空区间开销必为零。
+            while (lo < hi) { // 缩小可行边界。
+                int mid = (lo + hi) / 2; // 检查中间起点。
+                //< t.focus(mid,end).range(lo,hi+1).quiz("这个起点满足预算吗？",prefix[end]-prefix[mid]<=maxCost,"两项前缀开销之差不能超过预算。").step(COMPARE,"用前缀差检查费用。");
+                if (prefix[end] - prefix[mid] <= maxCost) { // 用前缀差检查费用。
+                    hi = mid; // 保留可行位置并向前搜索。
+                } else { // 当前起点太早。
+                    lo = mid + 1; // 排除该处及更早起点。
+                }
+            }
+            best = Math.max(best, end - lo); // 比较最早可行起点对应的长度。
+            //> t.range(lo,end).var("best",best).var("起点",lo).step(UPDATE_VARIABLE,"比较最早可行起点对应的长度。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

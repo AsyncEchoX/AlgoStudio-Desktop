@@ -1,0 +1,60 @@
+name=三步问题 · 特征多项式降幂
+topics=数学,动态规划
+lc=801
+slug=three-steps-problem-lcci
+difficulty=1
+format=输入一行台阶总数 n，输出不同走法数对 1000000007 取余的结果。
+scene=用一个多项式的各项表示不同台阶的走法，尝试把五次项连续替换为低次项，直到只剩前三项。
+pre=把 x 的 k 次幂看成第 k 项的占位符。递推关系允许将三次项替换成二次、一次和常数三项之和。
+idea=从最高位读取台阶数。每次先平方已有多项式，读到一再乘 x。把三次以上的项从高到低拆给前三项，最后用初始值求和。
+proof=最后一步有三种选择，所以 x³ 与 x²+x+1 在这组递推下等价，乘任意非负次幂替换依然有效。每读一位，指数变成原来的二倍加本位。降幂不改变对应走法总数，最后只需代入零、一、二级的走法。
+vars=coef 存储常数到二次的系数，bit 表示正读取的位权，digit 为当前位，work 暂存平方与移位结果。
+invariant=每轮结束，coef 对应已读二进制前缀作为指数时的低次等价多项式。
+time=O(log n)，每一位执行九次系数乘法与固定次数的降幂。
+space=O(1)，最高暂存到五次项，只需固定长度系数表。
+boundary=读到零也需要平方。最高项是二次多项式平方再乘一次 x，因此需要为五次项预留空间。
+mistakes=必须从高到低处理，较高次项分出的贡献还可能落在需要继续降幂的位置。
+pitch=我用多项式表示每一级对应的递推项。按二进制构造指数，每步把高次项压回前三项，最终将三个系数和初值配对。
+template=public int waysToStep(int n) {\n    int mod = 1000000007;\n    long[] coef = {1, 0, 0};\n    int bit = 1;\n    while (bit * 2 <= n) {\n        bit *= 2;\n    }\n    while (bit > 0) {\n        int digit = (n & bit) == 0 ? 0 : 1;\n        long[] work = new long[6];\n        for (int i = 0; i < 3; ++i) {\n            for (int j = 0; j < 3; ++j) {\n                int k = i + j + digit;\n                work[k] = (work[k] + coef[i] * coef[j]) % mod;\n            }\n        }\n        for (int k = 5; k >= 3; --k) {\n            for (int j = k - 3; j < k; ++j) {\n                work[j] = (work[j] + work[k]) % mod;\n            }\n            work[k] = 0;\n        }\n        for (int i = 0; i < 3; ++i) {\n            coef[i] = work[i];\n        }\n        bit /= 2;\n    }\n    long answer = (coef[0] + coef[1] + 2 * coef[2]) % mod;\n    return (int) answer;\n}
+case=5 => 13
+case=1 => 1
+case=2 => 2
+case=3 => 4
+case=1000000 => 746580045
+run=int a=in.range(in.num(),1,1000000); return s.waysToStep(a);
+%%
+    public int waysToStep(int n) { // 特征多项式降幂。
+        int mod = 1000000007; // 每次乘加均及时取余。
+        //> t.row("台阶数",new int[]{n}).step(START,"每次乘加均及时取余。");
+        long[] coef = {1, 0, 0}; // 从零次幂开始。
+        int bit = 1; // 初始位权为一。
+        while (bit * 2 <= n) { // 查找最高的非零位。
+            bit *= 2; // 尝试更高位。
+        }
+        while (bit > 0) { // 从高位读到低位。
+            int digit = (n & bit) == 0 ? 0 : 1; // 取出当前位。
+            //> t.row("原系数",coef).var("bit",bit).quiz("平方后还需乘一次 x 吗？",digit==1,"当前位为一时指数额外加一。").step(READ,"取出当前位。");
+            long[] work = new long[6]; // 最高产生五次项。
+            for (int i = 0; i < 3; ++i) { // 枚举第一个因子的各项。
+                for (int j = 0; j < 3; ++j) { // 配对第二个因子的各项。
+                    int k = i + j + digit; // 指数相加并按当前位移位。
+                    work[k] = (work[k] + coef[i] * coef[j]) % mod; // 累加同次项。
+                }
+            }
+            for (int k = 5; k >= 3; --k) { // 从最高次开始降幂。
+                for (int j = k - 3; j < k; ++j) { // 分给相邻三个低次项。
+                    work[j] = (work[j] + work[k]) % mod; // 代入走法递推关系。
+                }
+                work[k] = 0; // 该项已消去。
+                //> t.row("降幂",work).range(k-3,k).focus(k).step(WRITE,"该项已消去。");
+            }
+            for (int i = 0; i < 3; ++i) { // 保留前三个系数。
+                coef[i] = work[i]; // 准备进入下一位。
+            }
+            bit /= 2; // 位权减半。
+        }
+        long answer = (coef[0] + coef[1] + 2 * coef[2]) % mod; // 代入前三个走法数。
+        //> t.row("最终系数",coef).var("answer",answer).step(UPDATE_VARIABLE,"代入前三个走法数。");
+        //< t.var("answer",answer).step(RETURN_FUNCTION,"输出目标走法数。");
+        return (int) answer; // 输出目标走法数。
+    }

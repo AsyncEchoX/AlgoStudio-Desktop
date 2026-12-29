@@ -1,0 +1,97 @@
+name=全 O(1) 的数据结构 · 频次链与桶内末项补位
+topics=进阶数据结构,哈希表
+format=一行空格分隔的 +key、-key、min、max，空操作写 []。只输出查询值，空串显示为 -。并列时数组法取桶内首项，链表法取最近移入的键。
+boundary=演示最多 60 项，键由 1 至 10 个小写字母组成。减一之前必须存在该键。
+template=public List<String> simulate(String[] ops) {\n    int cap = ops.length+1;\n    int[] prev = new int[cap];\n    int[] next = new int[cap];\n    Map<String,Integer> count = new HashMap<>();\n    List<String> out = new ArrayList<>();\n    List<List<String>> buckets = new ArrayList<>();\n    for (int i=0;i<cap;i++) {\n        buckets.add(new ArrayList<>());\n    }\n    Map<String,Integer> pos = new HashMap<>();\n    for (String op : ops) {\n        if (op.equals("min") || op.equals("max")) {\n            int f = op.equals("min") ? next[0] : prev[0];\n            String answer = f==0 ? "" : buckets.get(f).get(0);\n            out.add(answer);\n        } else {\n            String key = op.substring(1);\n            int old = count.getOrDefault(key,0);\n            int f = old+(op.charAt(0)=='+' ? 1 : -1);\n            if (f>0 && buckets.get(f).isEmpty()) {\n                int l = f>old ? old : prev[old];\n                int r = next[l];\n                prev[f] = l;\n                next[f] = r;\n                next[l] = f;\n                prev[r] = f;\n            }\n            if (old>0) {\n                List<String> row = buckets.get(old);\n                int i = pos.get(key);\n                String last = row.getLast();\n                row.set(i,last);\n                pos.put(last,i);\n                row.removeLast();\n                pos.remove(key);\n                if (row.isEmpty()) {\n                    next[prev[old]] = next[old];\n                    prev[next[old]] = prev[old];\n                }\n            }\n            if (f>0) {\n                count.put(key,f);\n                pos.put(key,buckets.get(f).size());\n                buckets.get(f).add(key);\n            } else {\n                count.remove(key);\n            }\n        }\n    }\n    return out;\n}
+lc=432
+difficulty=3
+slug=all-oone-data-structure
+scene=从同一桶中移走中间的键，观察末项移入空位后反向下标如何变化。
+pre=每个非空频次只能有一个桶，零号哨兵同时知道最小和最大频次。
+idea=按频次连接各桶，桶中紧密存放键。删除任意键时用反向下标找到它，把末项填入该处，再缩短一项。查询取端点桶的首键。
+proof=键只增减一，缺失的目标桶一定紧邻旧桶。先接入新桶再移除旧空桶保持频次有序。末项补位后同步修正其下标，桶中不会留下空洞。
+vars=count 和 pos 分别指向频次和桶内位置，buckets 为各桶数组，prev 和 next 串起非空桶。
+invariant=每次操作后一个有效键只占一个位置，反向下标与该位置一致，频次链中没有空桶。
+time=O(q)。预建 q+1 个槽，散列平均常数，动态数组末端增删均摊常数，各指令平均 O(1)。
+space=O(q)。所有桶分配空间与键移入总次数成线性关系，另含输出。
+mistakes=移走最后一项自身时也要先修正下标再删除旧键。若只删除不补位，后续查询可能需要扫描空洞。
+pitch=我把极值定位交给频次链，把任意键的删除交给下标表和末项补位，两个操作都不必扫描。
+case=+a +a +b min max -b min max => [b, a, a, a]
+case=min +z max -z max => [-, z, -]
+case=+x +x +x -x -x min => [x]
+case=+a +b min max => [a, a]
+case=[] => []
+run=String[] ops=in.words(); in.check(ops.length<=60,"最多 60 个指令。"); Map<String,Integer> counts=new HashMap<>(); for(String op:ops){ if(op.equals("min") || op.equals("max")) continue; in.check(op.matches("[+-][a-z]{1,10}"),"键为 1 至 10 个小写字母。"); int x=counts.merge(op.substring(1),op.charAt(0)==43 ? 1 : -1,Integer::sum); in.check(x>=0,"不能减少不存在的键。"); } var out=s.simulate(ops); out.replaceAll(v->v.isEmpty()?"-":v); return out;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> simulate(String[] ops) { // 顺序执行计数操作。
+        //< __view.begin("").lane("ops", ARRAY, ops).show().step(START, "计数最大不超过操作次数。");
+        int cap = ops.length+1; // 计数最大不超过操作次数。
+        int[] prev = new int[cap]; // 每个非空频次的前一频次。
+        int[] next = new int[cap]; // 零号为循环链哨兵，后继是最小频次。
+        //> __view.begin("").scalar("cap", cap).lane("prev", ARRAY, prev).lane("next", ARRAY, next).show().step(WRITE, "零号为循环链哨兵，后继是最小频次。");
+        Map<String,Integer> count = new HashMap<>(); // 按键定位桶。
+        List<String> out = new ArrayList<>(); // 保存极值查询结果。
+        List<List<String>> buckets = new ArrayList<>(); // 每个频次对应一个紧密数组。
+        for (int i=0;i<cap;i++) { // 预建空桶。
+            buckets.add(new ArrayList<>()); // 各桶独立分配。
+        }
+        Map<String,Integer> pos = new HashMap<>(); // 记录键在桶中的位置。
+        for (String op : ops) { // 处理一条指令。
+            //< __view.begin("").scalar("op", op).lane("count", HASH, count).show().step(COMPARE, "查询链表两端。");
+            if (op.equals("min") || op.equals("max")) { // 查询链表两端。
+                int f = op.equals("min") ? next[0] : prev[0]; // 零表示当前为空。
+                //> __view.begin("").scalar("f", f).scalar("op", op).lane("count", HASH, count).show().quiz("查询定位到的频次是多少？", f, "零表示当前为空。").step(READ, "零表示当前为空。");
+                String answer = f==0 ? "" : buckets.get(f).get(0); // 非空桶直接读首项。
+                //> __view.begin("").scalar("f", f).scalar("answer", answer).show().step(READ, "非空桶直接读首项。");
+                out.add(answer); // 记录极值键。
+                //> __view.begin("").scalar("answer", answer).lane("out", RESULT, out).show().step(WRITE, "记录极值键。");
+            } else { // 修改一个键的频次。
+                String key = op.substring(1); // 提取键名。
+                int old = count.getOrDefault(key,0); // 不存在的键频次为零。
+                //> __view.begin("").scalar("key", key).scalar("old", old).lane("count", HASH, count).show().step(READ, "不存在的键频次为零。");
+                int f = old+(op.charAt(0)=='+' ? 1 : -1); // 新频次只相差一。
+                //> __view.begin("").scalar("key", key).scalar("old", old).scalar("f", f).show().step(WRITE, "新频次只相差一。");
+                if (f>0 && buckets.get(f).isEmpty()) { // 缺失目标桶时接入频次链。
+                    int l = f>old ? old : prev[old]; // 新桶插在旧桶之后或之前。
+                    int r = next[l]; // 记住原右邻。
+                    //> __view.begin("").scalar("l", l).scalar("r", r).scalar("f", f).show().step(READ, "记住原右邻。");
+                    prev[f] = l; // 连接新桶左侧。
+                    next[f] = r; // 连接新桶右侧。
+                    next[l] = f; // 左邻指向新桶。
+                    prev[r] = f; // 完成双向接入。
+                    //> __view.begin("").lane("prev", ARRAY, prev, "f", f).lane("next", ARRAY, next, "f", f).scalar("f", f).show().step(UPDATE_EDGE, "完成双向接入。");
+                }
+                if (old>0) { // 先从原桶移走该键。
+                    List<String> row = buckets.get(old); // 定位原桶。
+                    int i = pos.get(key); // 找到待删除的位置。
+                    //> __view.begin("").lane("row", ARRAY, row, "i", i).scalar("key", key).scalar("i", i).show().step(READ, "找到待删除的位置。");
+                    String last = row.getLast(); // 取末尾键。
+                    row.set(i,last); // 用末项填补空位。
+                    //> __view.begin("").scalar("last", last).lane("row", ARRAY, row, "i", i).show().step(WRITE, "用末项填补空位。");
+                    pos.put(last,i); // 修正移入键的下标。
+                    //> __view.begin("").lane("pos", HASH, pos).scalar("i", i).show().step(WRITE, "修正移入键的下标。");
+                    row.removeLast(); // 去掉多余末项。
+                    //> __view.begin("").lane("row", ARRAY, row).show().step(DELETE, "去掉多余末项。");
+                    pos.remove(key); // 移除旧下标。
+                    if (row.isEmpty()) { // 空桶退出频次链。
+                        next[prev[old]] = next[old]; // 左邻跳过空桶。
+                        prev[next[old]] = prev[old]; // 右邻同步跳过。
+                        //> __view.begin("").lane("prev", ARRAY, prev).lane("next", ARRAY, next).scalar("old", old).show().step(UPDATE_EDGE, "右邻同步跳过。");
+                    }
+                }
+                if (f>0) { // 正频次才加入目标桶。
+                    count.put(key,f); // 登记最新计数。
+                    //> __view.begin("").lane("count", HASH, count).scalar("key", key).scalar("f", f).show().step(WRITE, "登记最新计数。");
+                    pos.put(key,buckets.get(f).size()); // 新下标就是当前桶长。
+                    buckets.get(f).add(key); // 把键追加到末端。
+                    //> __view.begin("").scalar("key", key).lane("pos", HASH, pos).show().step(INSERT, "把键追加到末端。");
+                } else { // 计数归零。
+                    count.remove(key); // 彻底删除键。
+                    //> __view.begin("").lane("count", HASH, count).scalar("key", key).show().step(DELETE, "彻底删除键。");
+                }
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回所有查询结果。");
+        return out; // 返回所有查询结果。
+    }

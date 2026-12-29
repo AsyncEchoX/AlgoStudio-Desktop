@@ -1,0 +1,85 @@
+name=婴儿名字 · 最小代表并查集
+topics=图论,哈希表
+format=第一行输入有记录的名字，第二行对应人数，第三行每两个名字表示一对同名关系，行内均以空格分隔，无关系写 []。入口把全部名字按字典序编号并补齐零人数，输出代表名及括号内人数的列表。
+lc=1707
+slug=baby-names-lcci
+difficulty=2
+boundary=涉及的不同名字共 1 至 12 个，各由 1 至 12 个英文字母组成，区分大小写。原始名字互异，每个计数为 1 至 10000000。同名对至多 16 组，未登记名字计零，仅输出总数为正的组。
+scene=把一个未出现在出生记录里的别名加入关系，观察它的人数虽然为零却能成为代表。
+pre=名字已按字典序编号，同组最小编号就是标准写法。
+idea=让每个编号自成一组，沿关系查找两端的根并把较大根指向较小根，最后按最终根累计人数。
+proof=两个连通块合并后最小编号必是原来两个根中的较小值。归纳可知各连通块始终以组内最小编号为根，所有同名关系处理后按根求和不会遗漏或重复。
+vars=rep 保存父编号，pairs 保存同义关系，sum 按根保存合计人数。
+invariant=处理完任意关系前缀后，沿父指针一定能回到该连通块的最小编号。
+time=O((n + E)n) 保守上界。编号后的 n 个名字与 E 对关系，每次查根至多经过 n 层。
+space=O(n)。父指针表、合计人数和输出最多各有 n 项。
+mistakes=要合并根而非任意端点。只出现于关系中的名字不能直接丢弃。
+pitch=我让字典序最小的名字始终做根，最后每条人数记录只向自己的根汇总一次。
+template=public List<String> trulyMostPopular(String[] labels, int[] counts, int[][] pairs) {\n    int n = labels.length;\n    int[] rep = new int[n];\n    for (int i = 0; i < n; ++i) {\n        rep[i] = i;\n    }\n    for (int[] p : pairs) {\n        int a = p[0];\n        while (rep[a] != a) {\n            a = rep[a];\n        }\n        int b = p[1];\n        while (rep[b] != b) {\n            b = rep[b];\n        }\n        rep[Math.max(a, b)] = Math.min(a, b);\n    }\n    int[] sum = new int[n];\n    for (int i = 0; i < n; ++i) {\n        int root = rep[i];\n        while (rep[root] != root) {\n            root = rep[root];\n        }\n        sum[root] += counts[i];\n    }\n    List<String> out = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        if (sum[i] > 0) {\n            String row = labels[i] + "(" + sum[i] + ")";\n            out.add(row);\n        }\n    }\n    return out;\n}
+case=John Jon Chris Kris Christopher|15 12 13 4 19|Jon John Chris Kris Chris Christopher => [Chris(36), John(27)]
+case=B|2|A B => [A(2)]
+case=B A|1 2|[] => [A(2), B(1)]
+case=A|7|Z Y => [A(7)]
+case=C A B|2 3 4|A B C B B A => [A(9)]
+run=String[] a=in.words(); int[] w=in.ints(); String[] t=in.words(); Set<String> all=new TreeSet<>(List.of(a)); in.check(a.length>0 && a.length==w.length && a.length==all.size() && t.length%2==0 && t.length<=32,"输入长度无效。"); all.addAll(List.of(t));String[] labels=all.toArray(new String[0]); in.check(labels.length<=12,"名字过多。"); for(String x:labels)in.check(x.matches("[a-zA-Z]{1,12}"),"名字无效。"); int[] counts=new int[labels.length];int[][] pairs=new int[t.length/2][2]; for(int i=0;i<w.length;i++)counts[Arrays.binarySearch(labels,a[i])]=in.range(w[i],1,10000000); for(int i=0;i<t.length;i++)pairs[i/2][i%2]=Arrays.binarySearch(labels,t[i]); return s.trulyMostPopular(labels,counts,pairs);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> trulyMostPopular(String[] labels, int[] counts, int[][] pairs) { // 让每个编号自成一组，沿关系查找两端的根并把较大根指向较小根，最后按最终根累计人数。
+        //< __view.begin("").lane("labels",ARRAY,labels).show().quiz("输入数组长度是多少？", labels.length, "按输入顺序逐个计数。").step(START, "把一个未出现在出生记录里的别名加入关系，观察它的人数虽然为零却能成为代表。");
+        int n = labels.length; // 读取元素个数。
+        //> __view.begin("").lane("labels",ARRAY,labels).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] rep = new int[n]; // 分配代表编号。
+        //> __view.begin("").lane("rep",ARRAY,rep).show().step(UPDATE_VARIABLE, "分配代表编号。");
+        for (int i = 0; i < n; ++i) { // 每个名字先形成单独一组。
+        //> __view.begin("").lane("labels",ARRAY,labels,"i",i).show().step(ENTER_LOOP, "每个名字先形成单独一组。");
+            rep[i] = i; // 以自身为初始代表。
+            //> __view.begin("").lane("rep",ARRAY,rep,"i",i).show().step(WRITE, "以自身为初始代表。");
+        }
+        for (int[] p : pairs) { // 读取同名关系。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "读取同名关系。");
+            int a = p[0]; // 从端点开始寻找代表。
+            //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "从端点开始寻找代表。");
+            while (rep[a] != a) { // 还未到达当前组的根。
+            //> __view.begin("").lane("rep",ARRAY,rep,"a",a).show().step(ENTER_LOOP, "还未到达当前组的根。");
+                a = rep[a]; // 向更小的代表移动。
+                //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "向更小的代表移动。");
+            }
+            int b = p[1]; // 从端点开始寻找代表。
+            //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "从端点开始寻找代表。");
+            while (rep[b] != b) { // 还未到达当前组的根。
+            //> __view.begin("").lane("rep",ARRAY,rep,"b",b).show().step(ENTER_LOOP, "还未到达当前组的根。");
+                b = rep[b]; // 向更小的代表移动。
+                //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "向更小的代表移动。");
+            }
+            rep[Math.max(a, b)] = Math.min(a, b); // 让较小编号成为合并后的代表。
+            //> __view.begin("").lane("rep",ARRAY,rep,"a",a,"b",b).show().step(WRITE, "让较小编号成为合并后的代表。");
+        }
+        int[] sum = new int[n]; // 准备按代表统计总人数。
+        //> __view.begin("").lane("sum",ARRAY,sum).show().step(UPDATE_VARIABLE, "准备按代表统计总人数。");
+        for (int i = 0; i < n; ++i) { // 各个原名只汇总一次。
+        //> __view.begin("").lane("labels",ARRAY,labels,"i",i).show().step(ENTER_LOOP, "各个原名只汇总一次。");
+            int root = rep[i]; // 查看当前标记。
+            //> __view.begin("").scalar("root",root).show().step(UPDATE_VARIABLE, "查看当前标记。");
+            while (rep[root] != root) { // 检查后续合并是否改变代表。
+            //> __view.begin("").scalar("root",root).show().step(ENTER_LOOP, "检查后续合并是否改变代表。");
+                root = rep[root]; // 沿父指针到达最终代表。
+                //> __view.begin("").scalar("root",root).show().step(UPDATE_VARIABLE, "沿父指针到达最终代表。");
+            }
+            sum[root] += counts[i]; // 向代表累加人数。
+            //> __view.begin("").lane("sum",ARRAY,sum,"root",root).show().step(WRITE, "向代表累加人数。");
+        }
+        List<String> out = new ArrayList<>(); // 准备按名字排序输出。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备按名字排序输出。");
+        for (int i = 0; i < n; ++i) { // 依字典序查看代表。
+        //> __view.begin("").lane("labels",ARRAY,labels,"i",i).show().step(ENTER_LOOP, "依字典序查看代表。");
+            //< __view.begin("").lane("sum",ARRAY,sum,"i",i).show().step(COMPARE, "忽略没有登记人数的分组。");
+            if (sum[i] > 0) { // 忽略没有登记人数的分组。
+                String row = labels[i] + "(" + sum[i] + ")"; // 拼出名字和括号内总人数。
+                //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "拼出名字和括号内总人数。");
+                out.add(row); // 收录正人数分组。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "收录正人数分组。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回所有代表名及人数。");
+        return out; // 返回所有代表名及人数。
+    }

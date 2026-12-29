@@ -1,0 +1,95 @@
+name=最多 K 次交换相邻数位后得到的最小整数 · 数位队列与树状数组
+topics=贪心,进阶数据结构
+format=第一行输入数字串，第二行输入 K，输出保留所有数位的结果串。
+lc=1505
+slug=minimum-possible-integer-after-at-most-k-adjacent-swaps-on-digits
+difficulty=3
+boundary=输入有 1 至 24 位且首位不为零，K 在 0 至 1000000000 之间。允许不做任何交换，相同数字按原次序取用即可。
+scene=把原串中较靠前的数字先取走，再计算原来第六位现在需要几次交换才能移到开头。
+pre=某个数字能移到剩余序列最前面的最小代价等于仍在它前面的元素数。
+idea=按数字记录出现位置队列。从零到九试取队首，原位置减去树状数组给出的已删除前项数就是代价。选中后登记删除位置。
+proof=任一方案要把某位移到最前都必须跨过它之前的全部剩余数位，直接移出刚好达到下界。同值先取最早位置不增加代价且不会损失后缀选择。每轮选可达最小数字并保留最多预算，按首个不同位比较即为最优。
+vars=pos 保存各数字的未用下标，bit 维护已移出位置，cost 是当前交换数，out 为已确定前缀。
+invariant=每轮开始时队列按原次序保留尚未选中的下标，树状数组恰好登记其余位置。
+time=O(10n log(n + 1))。每轮尝试至多十个队首，每次前缀查询与单点更新为对数时间。
+space=O(n)。所有数字队列共 n 个位置，树状数组与输出同为线性长度。
+mistakes=查询只统计严格更早的删除项，更新时原下标需加一，防止树状数组在零处停滞。
+pitch=我用数字队列找最早候选，用树状数组算它前面还剩几位，能支付就取走最小数字。
+template=public String minInteger(String s, int k) {\n    int n = s.length();\n    List<Deque<Integer>> pos = new ArrayList<>();\n    for (int d = 0; d < 10; ++d) {\n        pos.add(new ArrayDeque<>());\n    }\n    for (int i = 0; i < n; ++i) {\n        int d = s.charAt(i)-'0';\n        pos.get(d).addLast(i);\n    }\n    int[] bit = new int[n + 1];\n    StringBuilder out = new StringBuilder();\n    for (int i = 0; i < n; ++i) {\n        int d = 0;\n        while (d < 10 && out.length() == i) {\n            if (!pos.get(d).isEmpty()) {\n                int p = pos.get(d).peekFirst();\n                int cost = p;\n                int j = p;\n                while (j > 0) {\n                    cost -= bit[j];\n                    j -= j & -j;\n                }\n                if (cost <= k) {\n                    k -= cost;\n                    out.append(d);\n                    pos.get(d).removeFirst();\n                    j = p + 1;\n                    while (j <= n) {\n                        bit[j] += 1;\n                        j += j & -j;\n                    }\n                }\n            }\n            d += 1;\n        }\n    }\n    return out.toString();\n}
+case=4321|3 => 1432
+case=100|1 => 010
+case=36789|1000 => 36789
+case=22|0 => 22
+case=9438957234785635408|23 => 0345989723478563548
+run=String t=in.line(); in.check(t.matches("[1-9][0-9]{0,23}"),"输入数字串无效。"); return s.minInteger(t,in.range(in.num(),0,1000000000));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String minInteger(String s, int k) { // 按数字记录出现位置队列。从零到九试取队首，原位置减去树状数组给出的已删除前项数就是代价。选中后登记删除位置。
+        //< __view.begin("").lane("s",STRING,s).show().quiz("输入字符串长度是多少？", s.length(), "每个字符占一个位置。").step(START, "把原串中较靠前的数字先取走，再计算原来第六位现在需要几次交换才能移到开头。");
+        int n = s.length(); // 读取原串长度。
+        //> __view.begin("").scalar("n",n).lane("s",STRING,s).show().quiz("原串共占几个编码单元？", n, "按输入编码单元计数。").step(UPDATE_VARIABLE, "读取原串长度。");
+        List<Deque<Integer>> pos = new ArrayList<>(); // 准备保存各数位的原始下标。
+        //> __view.begin("").lane("s",STRING,s).show().step(UPDATE_VARIABLE, "准备保存各数位的原始下标。");
+        for (int d = 0; d < 10; ++d) { // 为每个数字创建队列。
+        //> __view.begin("").scalar("d",d).show().step(ENTER_LOOP, "为每个数字创建队列。");
+            pos.add(new ArrayDeque<>()); // 初始都为空。
+            //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "初始都为空。");
+        }
+        for (int i = 0; i < n; ++i) { // 按原次序收集数位。
+        //> __view.begin("").lane("s",STRING,s,"i",i).show().step(ENTER_LOOP, "按原次序收集数位。");
+            int d = s.charAt(i)-'0'; // 转换为数字编号。
+            //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "转换为数字编号。");
+            pos.get(d).addLast(i); // 排入对应队尾。
+            //> __view.begin("").lane("pos",ARRAY,pos).show().step(UPDATE_VARIABLE, "排入对应队尾。");
+        }
+        int[] bit = new int[n + 1]; // 树状数组记录已经移出的下标。
+        //> __view.begin("").lane("bit",ARRAY,bit).show().step(UPDATE_VARIABLE, "树状数组记录已经移出的下标。");
+        StringBuilder out = new StringBuilder(); // 准备拼接结果。
+        //> __view.begin("").lane("s",STRING,s).show().step(UPDATE_VARIABLE, "准备拼接结果。");
+        for (int i = 0; i < n; ++i) { // 确定下一位。
+        //> __view.begin("").scalar("i",i).scalar("k",k).show().step(ENTER_LOOP, "确定下一位。");
+            int d = 0; // 先尝试最小的数位。
+            //> __view.begin("").scalar("d",d).scalar("i",i).show().step(UPDATE_VARIABLE, "先尝试最小的数位。");
+            while (d < 10 && out.length() == i) { // 当前位置还未选定才尝试下一个数位。
+            //> __view.begin("").scalar("d",d).scalar("k",k).show().step(ENTER_LOOP, "当前位置还未选定才尝试下一个数位。");
+                //< __view.begin("").scalar("d",d).show().step(COMPARE, "该数字仍有未使用位置。");
+                if (!pos.get(d).isEmpty()) { // 该数字仍有未使用位置。
+                    int p = pos.get(d).peekFirst(); // 最早出现的同值移动最省。
+                    //> __view.begin("").scalar("p",p).show().step(UPDATE_VARIABLE, "最早出现的同值移动最省。");
+                    int cost = p; // 暂按原位置计算。
+                    //> __view.begin("").scalar("cost",cost).show().step(UPDATE_VARIABLE, "暂按原位置计算。");
+                    int j = p; // 只统计严格位于其前的下标。
+                    //> __view.begin("").lane("bit",ARRAY,bit,"j",j).show().step(UPDATE_VARIABLE, "只统计严格位于其前的下标。");
+                    while (j > 0) { // 汇总已移出的位置。
+                    //> __view.begin("").scalar("j",j).show().step(ENTER_LOOP, "汇总已移出的位置。");
+                        cost -= bit[j]; // 扣除该段已删除数量。
+                        //> __view.begin("").lane("bit",ARRAY,bit,"j",j).scalar("cost",cost).show().step(UPDATE_VARIABLE, "扣除该段已删除数量。");
+                        j -= j & -j; // 跳到前一个不重叠区间。
+                        //> __view.begin("").scalar("j",j).show().step(UPDATE_VARIABLE, "跳到前一个不重叠区间。");
+                    }
+                    //< __view.begin("").scalar("cost",cost).scalar("k",k).show().step(COMPARE, "预算是否足够？");
+                    if (cost <= k) { // 预算是否足够？
+                        k -= cost; // 支付真实移动代价。
+                        //> __view.begin("").scalar("k",k).show().step(UPDATE_VARIABLE, "支付真实移动代价。");
+                        out.append(d); // 固定当前数位。
+                        //> __view.begin("").lane("out",RESULT,out).scalar("d",d).show().step(UPDATE_VARIABLE, "固定当前数位。");
+                        pos.get(d).removeFirst(); // 移除这一项。
+                        //> __view.begin("").lane("pos",ARRAY,pos).show().step(UPDATE_VARIABLE, "移除这一项。");
+                        j = p + 1; // 更新下标从一开始。
+                        //> __view.begin("").scalar("j",j).show().step(UPDATE_VARIABLE, "更新下标从一开始。");
+                        while (j <= n) { // 更新所有覆盖该点的区间。
+                        //> __view.begin("").lane("bit",ARRAY,bit,"j",j).show().step(ENTER_LOOP, "更新所有覆盖该点的区间。");
+                            bit[j] += 1; // 记录删除一位。
+                            //> __view.begin("").lane("bit",ARRAY,bit,"j",j).show().step(WRITE, "记录删除一位。");
+                            j += j & -j; // 跳到上层区间。
+                            //> __view.begin("").scalar("j",j).show().step(UPDATE_VARIABLE, "跳到上层区间。");
+                        }
+                    }
+                }
+                d += 1; // 递增候选下标，若本位已经写入就结束本轮查找。
+                //> __view.begin("").scalar("d",d).lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "递增候选下标，若本位已经写入就结束本轮查找。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "输出完整字符串。");
+        return out.toString(); // 输出完整字符串。
+    }

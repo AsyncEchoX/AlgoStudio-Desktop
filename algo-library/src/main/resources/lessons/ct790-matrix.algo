@@ -1,0 +1,58 @@
+name=三步问题 · 状态向量与矩阵快速幂
+topics=动态规划,数学
+lc=801
+slug=three-steps-problem-lcci
+difficulty=1
+format=输入一行台阶总数 n，输出不同走法数对 1000000007 取余的结果。
+scene=把地面与前两级的走法按顺序写成一列，观察如何从一、一、二计算出下一个三元组。
+pre=按最后一步分类，第 k 项是前三项之和。矩阵乘列向量可以一次完成前移两项与追加总和的操作。
+idea=用三行分别表示复制次项、复制末项、合计三项，得到转移矩阵。按台阶数的二进制位，选择对应次幂作用在初始向量上。
+proof=末步来自不同台阶的方案互不相交，故递推成立。每应用一次矩阵，向量向前推进一级。矩阵平方让一次推进距离加倍，组合所有置位对应的距离即为 n，最终首项正好对应第 n 级。
+vars=v 保存相邻三项，a 表示当前推进距离的转移矩阵，n 是尚未处理的二进制指数，b 保存平方结果。
+invariant=用 a 的 n 次幂作用于 v 始终会得到从第 n 个原始目标级开始的三项值。
+time=O(log n)，每次把指数减半，只需常数规模的矩阵运算。
+space=O(1)，向量和矩阵的维数固定为三。
+boundary=地面对应一种空走法，前两级分别为一、二。初始向量以地面为首，指数直接用台阶总数。
+mistakes=更新矩阵要先保存所有旧值，原地覆盖会让后续乘法混入新结果。
+pitch=我把连续三项当成状态，用一张三阶矩阵完成一级转移。平方让步幅翻倍，按台阶数的二进制位挑出需要的步幅。
+template=public int waysToStep(int n) {\n    int mod = 1000000007;\n    long[] v = {1, 1, 2};\n    long[][] a = {{0, 1, 0}, {0, 0, 1}, {1, 1, 1}};\n    while (n > 0) {\n        if (n % 2 == 1) {\n            long[] next = new long[3];\n            for (int i = 0; i < 3; ++i) {\n                for (int j = 0; j < 3; ++j) {\n                    next[i] = (next[i] + a[i][j] * v[j]) % mod;\n                }\n            }\n            v = next;\n        }\n        long[][] b = new long[3][3];\n        for (int i = 0; i < 3; ++i) {\n            for (int j = 0; j < 3; ++j) {\n                for (int k = 0; k < 3; ++k) {\n                    b[i][j] = (b[i][j] + a[i][k] * a[k][j]) % mod;\n                }\n            }\n        }\n        a = b;\n        n /= 2;\n    }\n    return (int) v[0];\n}
+case=5 => 13
+case=1 => 1
+case=2 => 2
+case=3 => 4
+case=1000000 => 746580045
+run=int a=in.range(in.num(),1,1000000); return s.waysToStep(a);
+%%
+    public int waysToStep(int n) { // 状态向量与矩阵快速幂。
+        int mod = 1000000007; // 每次乘加均及时取余。
+        //> t.row("台阶数",new int[]{n}).step(START,"每次乘加均及时取余。");
+        long[] v = {1, 1, 2}; // 依次保存零、一、二级的初始值。
+        //> t.row("走法",v).step(WRITE,"依次保存零、一、二级的初始值。");
+        long[][] a = {{0, 1, 0}, {0, 0, 1}, {1, 1, 1}}; // 构造推进一级的变换。
+        while (n > 0) { // 逐位检查剩余指数。
+            //< t.var("n",n).quiz("要使用当前步幅吗？",n%2==1,"二进制最低位为一时需要应用当前矩阵。").step(COMPARE,"最低位决定是否推进。");
+            if (n % 2 == 1) { // 最低位决定是否推进。
+                long[] next = new long[3]; // 暂存推进后的三项。
+                for (int i = 0; i < 3; ++i) { // 选择目标行。
+                    for (int j = 0; j < 3; ++j) { // 合并每个旧状态的贡献。
+                        next[i] = (next[i] + a[i][j] * v[j]) % mod; // 宽整数相乘再取余。
+                    }
+                }
+                v = next; // 应用本次推进。
+                //> t.row("走法",v).step(WRITE,"应用本次推进。");
+            }
+            long[][] b = new long[3][3]; // 分配新的转移矩阵。
+            for (int i = 0; i < 3; ++i) { // 遍历结果行。
+                for (int j = 0; j < 3; ++j) { // 遍历结果列。
+                    for (int k = 0; k < 3; ++k) { // 枚举两次推进的中间状态。
+                        b[i][j] = (b[i][j] + a[i][k] * a[k][j]) % mod; // 累计行列内积。
+                    }
+                }
+            }
+            a = b; // 推进距离加倍。
+            //> t.row("首行系数",a[0]).row("次行系数",a[1]).row("末行系数",a[2]).step(WRITE,"推进距离加倍。");
+            n /= 2; // 进入下一位。
+        }
+        //< t.row("走法",v).focus(0).step(RETURN_FUNCTION,"首项已对应目标台阶。");
+        return (int) v[0]; // 首项已对应目标台阶。
+    }

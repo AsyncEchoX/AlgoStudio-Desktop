@@ -2189,6 +2189,27 @@ public final class RandomInputs {
             case "ct773-lift" -> lines("-1 0 0 1 2 4",pick(1,5)+" 1;5 "+pick(1,5));
             case "ct776-lca" -> sample("lca");
             case "ct777-trie" -> "+ab +abc ?a. ?.. ?"+word("ab.",3)+" +b ?.b";
+            case "ct781-runs" -> word("01",length());
+            case "ct784-window" -> {
+                int n=length();
+                yield lines(word("abcdef",n),word("abcdef",n),pick(1,10));
+            }
+            case "ct786-back" -> lines(pick(1,12),pick(1,80));
+            case "ct789-power" -> number(5,100);
+            case "ct790-matrix" -> number(3,80);
+            case "ct782-masks" -> {
+                int m=pick(1,4);
+                yield lines(m,pick(m,5));
+            }
+            case "ct785-fenwick" -> lines(pick(1,9)+word("0123456789",length()),pick(0,22));
+            case "ct787-union" -> {
+                String[] a={"Amy","Ami","John","Jon","An","Johns"};
+                var pairs=new StringJoiner(" ");
+                for(int j=pick(1,4);j>0;j--) pairs.add(a[pick(0,5)]+" "+a[pick(0,5)]);
+                yield lines("Amy Ami John Jon",line(values(4,1,30)),pairs);
+            }
+            case "ct783-dense" -> "+a +b +c min max +a -c +"+word("abcd",2)+" min max";
+            case "ct788-runs" -> { int v=pick(0,5); yield line(v,v-1,v+1,v-1,v,v,v+1); }
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

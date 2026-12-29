@@ -138,6 +138,9 @@ public record Problem(int number,String slug,boolean related) {
             case "shortest-supersequence-lcci" -> "面试题 17.18";
             case "is-unique-lcci" -> "面试题 01.01";
             case "er-cha-shu-de-zui-jin-gong-gong-zu-xian-lcof" -> "LCR 194";
+            case "jian-sheng-zi-ii-lcof" -> "LCR 132";
+            case "three-steps-problem-lcci" -> "面试题 08.01";
+            case "baby-names-lcci" -> "面试题 17.07";
             default -> Integer.toString(number);
         };
     }
@@ -241,6 +244,7 @@ public record Problem(int number,String slug,boolean related) {
             case "剑指 Offer 55 - I" -> p.code().equals("LCR 175");
             case "补充题18" -> p.related() && p.slug().equals("reverse-linked-list");
             case "剑指 Offer 68 - II" -> p.code().equals("LCR 194");
+            case "剑指 Offer 14- II" -> p.code().equals("LCR 132");
             default -> key.equals(p.code());
         };
     }

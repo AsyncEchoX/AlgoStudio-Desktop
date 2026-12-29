@@ -1,0 +1,48 @@
+name=坏了的计算器 · 倍增后按权值拆分差额
+topics=数学,贪心
+lc=991
+slug=broken-calculator
+difficulty=2
+format=第一行输入初始值，第二行输入目标值，输出最少操作次数。
+scene=从三到十，先计算连续两次倍增能到十二，再找应在哪一次倍增前减一才能抵消差额二。
+pre=一次减一若发生在最后 k 次倍增之前，最终值就会减少二的 k 次幂。把这些影响看作可选面额。
+idea=先求刚够触及目标的最少倍增次数，再把最大可达值与目标之差从最高面额向下一层层分解，累计所需减一次数。
+proof=固定 d 次倍增时，任意两个较小同面额都能合为上一级，故最少减法数由最高位商和其余二进制位决定。多倍增一次时，差额增加初值乘二的 d 次幂，低 d 位不变，原最高位商至多为初值，新增的高位最少需要原商那么多次减法。故多倍增无益。
+vars=peak 为连续倍增的结果，unit 是当前减一的最终影响，gap 为还需抵消的差额，steps 为总操作次数。
+invariant=每次处理一种面额后，未填补差额小于该面额，已使用的更大面额数最少。
+time=O(log target)，先倍增到上界，再逐次将面额减半。
+space=O(1)，用整数表示峰值、面额和剩余差值。
+boundary=初值已够大时最大面额为一，全部差额用减一解决。最后一次倍增前峰值小于十亿，倍增后仍在整数内。
+mistakes=只对差额统计二进制一的数量会忽略面额上限，未倍增时只能用单位面额。
+pitch=我先确定最少需要几次倍增，再算多出的那部分。减一越早，后续倍增让它抵消得越多，所以从最大影响开始分配减法。
+template=public int brokenCalc(int startValue, int target) {\n    int steps = 0;\n    int peak = startValue;\n    int unit = 1;\n    while (peak < target) {\n        peak *= 2;\n        unit *= 2;\n        ++steps;\n    }\n    int gap = peak - target;\n    while (unit > 0) {\n        int count = gap / unit;\n        steps += count;\n        gap %= unit;\n        unit /= 2;\n    }\n    return steps;\n}
+case=2|3 => 2
+case=5|8 => 2
+case=3|10 => 3
+case=1024|1 => 1023
+case=7|7 => 0
+run=int a=in.range(in.num(),1,1000000000); int b=in.range(in.num(),1,1000000000); return s.brokenCalc(a, b);
+%%
+    public int brokenCalc(int startValue, int target) { // 倍增后按权值拆分差额。
+        int steps = 0; // 尚未执行操作。
+        //> t.row("初值与目标",new int[]{startValue,target}).step(START,"尚未执行操作。");
+        int peak = startValue; // 不做减法时的最大可达值。
+        int unit = 1; // 减一最初只能影响一个单位。
+        while (peak < target) { // 仍无法达到目标。
+            peak *= 2; // 扩展可达上界。
+            unit *= 2; // 最早减一的影响也翻倍。
+            ++steps; // 记录一次必需的倍增。
+            //> t.var("peak",peak).var("unit",unit).var("steps",steps).step(UPDATE_VARIABLE,"记录一次必需的倍增。");
+        }
+        int gap = peak - target; // 需要通过减一抵消的总差额。
+        while (unit > 0) { // 从最大可用面额开始。
+            int count = gap / unit; // 尽量多用当前面额。
+            //> t.var("gap",gap).var("unit",unit).quiz("这一级需安排几次减一？",count,"用差额整除面额。").step(READ,"尽量多用当前面额。");
+            steps += count; // 计入所需减法次数。
+            gap %= unit; // 保留尚未分配的差额。
+            //> t.var("steps",steps).var("剩余",gap).step(UPDATE_VARIABLE,"保留尚未分配的差额。");
+            unit /= 2; // 把减法放到下一次倍增之后。
+        }
+        //< t.var("steps",steps).step(RETURN_FUNCTION,"合计倍增和减法次数。");
+        return steps; // 合计倍增和减法次数。
+    }

@@ -1,0 +1,46 @@
+name=计数二进制子串 · 相邻连续段计数
+topics=字符串,数组与双指针
+lc=696
+slug=count-binary-substrings
+difficulty=1
+format=输入一行仅含 0 和 1 的字符串，输出符合条件的子串个数。
+scene=把一串连续的三个零和两个一分成两段，看看两边最多能配几种相等的长度。
+pre=连续段是向两侧都无法再延长的相同字符序列。两段交界处可以各取同样多的字符。
+idea=记录前一段长度和当前段长度。每读入一个字符，若当前段长度没有超过前段，就为当前右端点计入一个子串。
+proof=合法子串的右半边必须从当前段首开始，否则无法紧接前一种字符。它的长度由右端点唯一决定。前一段足够长时恰好有一个合法起点，逐个右端点统计就不会重漏。
+vars=prev 为上一段长度，cur 为当前段已读长度，total 为累计子串数。
+invariant=每轮处理后，两个长度对应已读前缀末尾的两段，total 包含所有在此前缀内结束的答案。
+time=O(n)，每个字符只更新两段长度并比较一次。
+space=O(1)，只保存两个段长与计数器。
+boundary=首段没有前段，前段长度设为零。整串相同时答案始终为零。
+mistakes=字符切换时应先保存完整的旧段长度，再将新段长度设为一。
+pitch=我按右端点计数。当前段有多长就必须从上一段末尾配多少个字符，上一段足够长就给答案加一。
+template=public int countBinarySubstrings(String s) {\n    int n = s.length();\n    int total = 0;\n    int prev = 0;\n    int cur = 1;\n    for (int i = 1; i < n; ++i) {\n        if (s.charAt(i) == s.charAt(i - 1)) {\n            ++cur;\n        } else {\n            prev = cur;\n            cur = 1;\n        }\n        if (cur <= prev) {\n            ++total;\n        }\n    }\n    return total;\n}
+case=00110011 => 6
+case=10101 => 4
+case=0 => 0
+case=00011 => 2
+run=String a=in.line(); in.check(a.matches("[01]{1,64}"),"请检查字符串长度和允许的字符。"); return s.countBinarySubstrings(a);
+%%
+    public int countBinarySubstrings(String s) { // 相邻连续段计数。
+        int n = s.length(); // 记录字符串长度。
+        //> t.row("字符",s).var("n",n).step(START,"记录字符串长度。");
+        int total = 0; // 初始尚未发现合法子串。
+        int prev = 0; // 第一段之前没有字符。
+        int cur = 1; // 首字符单独构成一段。
+        for (int i = 1; i < n; ++i) { // 依次延伸已读前缀。
+            if (s.charAt(i) == s.charAt(i - 1)) { // 字符未变，延长当前段。
+                ++cur; // 记录新的段长。
+            } else { // 跨过一个分界。
+                prev = cur; // 保存刚结束的连续段长度。
+                cur = 1; // 新段从当前字符开始。
+            }
+            //< t.focus(i).var("prev",prev).var("cur",cur).quiz("能以此字符结尾配出子串吗？",cur<=prev,"前一段至少要有与当前段一样多的字符。").step(COMPARE,"判断前一段是否足够长。");
+            if (cur <= prev) { // 判断前一段是否足够长。
+                ++total; // 新增唯一匹配的子串。
+                //> t.range(i+1-2*cur,i+1).var("total",total).step(UPDATE_VARIABLE,"新增唯一匹配的子串。");
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

@@ -1,0 +1,44 @@
+name=计数二进制子串 · 以字符分界为中心扩展
+topics=字符串,数组与双指针
+lc=696
+slug=count-binary-substrings
+difficulty=1
+format=输入一行仅含 0 和 1 的字符串，输出符合条件的子串个数。
+scene=选取零到一的切换位置，左右各取一个字符，再各增加一个，观察何时无法继续。
+pre=偶数长度的子串有唯一的中间缝隙，合法子串的两边分别只能包含一种字符。
+idea=逐一检查相邻位置，遇到不同字符便从这条缝隙向两侧等距扩张。只要两侧仍分别等于起始字符，就计入一种新长度。
+proof=每次扩张都保留等长的两个单色块，必然合法。一旦到达边界或某侧变色，更长的同中心子串也不可能合法。所有可能的中心都经过检查。
+vars=i 是右侧首字符位置，left 与 right 是当前试取的两端，total 为已发现的子串数。
+invariant=扩张时两个端点到中心距离相同，端点之间已经验证过的字符各自保持同色。
+time=O(n)，所有扩张只发生在相邻两段中，每个字符最多参与左右两处分界的成功扩张。
+space=O(1)，扩张只维护两个端点和中心下标。
+boundary=同色缝隙不能作为中心。首尾之间只有一条缝隙时，扩张一次即触边。
+mistakes=仅检查两个端点是否不同会误收同时变色的情况，两侧都必须和各自中心字符比较。
+pitch=我先找所有变色的位置，再以它们为中心同步向两边走。每成功走一对就找到一个新子串，每个字符至多参加两次。
+template=public int countBinarySubstrings(String s) {\n    int n = s.length();\n    int total = 0;\n    for (int i = 1; i < n; ++i) {\n        if (s.charAt(i - 1) != s.charAt(i)) {\n            int left = i - 1;\n            int right = i;\n            while (left >= 0 && right < n && s.charAt(left) == s.charAt(i - 1) && s.charAt(right) == s.charAt(i)) {\n                ++total;\n                --left;\n                ++right;\n            }\n        }\n    }\n    return total;\n}
+case=00110011 => 6
+case=10101 => 4
+case=0 => 0
+case=00011 => 2
+run=String a=in.line(); in.check(a.matches("[01]{1,64}"),"请检查字符串长度和允许的字符。"); return s.countBinarySubstrings(a);
+%%
+    public int countBinarySubstrings(String s) { // 以字符分界为中心扩展。
+        int n = s.length(); // 记录字符串长度。
+        //> t.row("字符",s).var("n",n).step(START,"记录字符串长度。");
+        int total = 0; // 初始尚未发现合法子串。
+        for (int i = 1; i < n; ++i) { // 依次检查相邻字符之间的缝隙。
+            //< t.range(i-1,i+1).var("i",i).quiz("这条缝隙能作为中心吗？",s.charAt(i-1)!=s.charAt(i),"左右两段的字符必须不同。").step(COMPARE,"变色才能作为中心。");
+            if (s.charAt(i - 1) != s.charAt(i)) { // 变色才能作为中心。
+                int left = i - 1; // 左半段从中心左侧开始。
+                int right = i; // 右半段从中心右侧开始。
+                while (left >= 0 && right < n && s.charAt(left) == s.charAt(i - 1) && s.charAt(right) == s.charAt(i)) { // 检查端点有效且各自未变色。
+                    ++total; // 当前半径形成一个答案。
+                    //> t.range(left,right+1).focus(left,right).var("total",total).step(UPDATE_VARIABLE,"当前半径形成一个答案。");
+                    --left; // 左端向前一步。
+                    ++right; // 右端同步向后一步。
+                }
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

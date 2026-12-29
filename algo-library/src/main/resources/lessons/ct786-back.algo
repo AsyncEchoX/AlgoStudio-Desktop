@@ -1,0 +1,41 @@
+name=坏了的计算器 · 从目标逆推
+topics=贪心,数学
+lc=991
+slug=broken-calculator
+difficulty=2
+format=第一行输入初始值，第二行输入目标值，输出最少操作次数。
+scene=从八反推到五，比较先把八减半和先加二再减半所需的步数。
+pre=把操作倒过来看，减一变为加一，乘二只允许在偶数处逆向整除二。
+idea=目标较大时，偶数立即减半，奇数先加一。降到初值或以下后，用加一补足差额。
+proof=奇数没有除二的选择。偶数若在减半前加了两次一，可改成先减半再加一次一，省一步。较大值必须减半才可能下降，较小值只能靠逐次加一追上初值。
+vars=target 为当前逆推值，startValue 是待抵达的初值，steps 为已经确定的操作数。
+invariant=每次逆向操作都可以作为最优方案的下一步，剩下的是更短的同类问题。
+time=O(log target)，逆推阶段最多两步就能完成一次向上取整的减半。
+space=O(1)，用常数个整数保存逆推进度。
+boundary=目标不超过初值时直接返回差额。题设范围内奇数加一不会越界。
+mistakes=奇数应先加一再除二，向下取整不对应题目允许的逆操作。
+pitch=我从目标往回走。奇数只能加一，偶数尽快减半更省，回到初值以下就用差额直接收尾。
+template=public int brokenCalc(int startValue, int target) {\n    int steps = 0;\n    while (target > startValue) {\n        if (target % 2 == 0) {\n            target /= 2;\n        } else {\n            ++target;\n        }\n        ++steps;\n    }\n    return steps + startValue - target;\n}
+case=2|3 => 2
+case=5|8 => 2
+case=3|10 => 3
+case=1024|1 => 1023
+case=7|7 => 0
+run=int a=in.range(in.num(),1,1000000000); int b=in.range(in.num(),1,1000000000); return s.brokenCalc(a, b);
+%%
+    public int brokenCalc(int startValue, int target) { // 从目标逆推。
+        int steps = 0; // 尚未执行操作。
+        //> t.row("初值与目标",new int[]{startValue,target}).step(START,"尚未执行操作。");
+        while (target > startValue) { // 逆推值仍需下降。
+            //< t.var("target",target).quiz("当前可以直接逆转乘二吗？",target%2==0,"只有偶数才是某个整数的两倍。").step(COMPARE,"判断能否立刻减半。");
+            if (target % 2 == 0) { // 判断能否立刻减半。
+                target /= 2; // 撤销一次倍增。
+            } else { // 奇数不可能来自倍增。
+                ++target; // 撤销一次减一。
+            }
+            ++steps; // 记录这一步。
+            //> t.var("steps",steps).var("target",target).step(UPDATE_VARIABLE,"记录这一步。");
+        }
+        //< t.var("差额",startValue-target).step(RETURN_FUNCTION,"加上逆向补足差额所需的次数。");
+        return steps + startValue - target; // 加上逆向补足差额所需的次数。
+    }

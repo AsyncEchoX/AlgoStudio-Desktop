@@ -148,6 +148,29 @@ class SolutionComparisonTest {
                     assertArrayEquals(IntStream.rangeClosed(1,params[0]).toArray(),ordered(p),label);
                     assertEquals(params[1],IntStream.range(1,p.length).map(i->Math.abs(p[i]-p[i-1])).distinct().count(),label);
                 }
+            }else if(entry.rank()==783){
+                for(String answer:List.of(a,b)){
+                    assertTrue(answer.startsWith("[") && answer.endsWith("]"),label);
+                    var actual=answer.equals("[]") ? new String[0] : answer.substring(1,answer.length()-1).split(", ");
+                    int seen=0;
+                    var frequencies=new HashMap<String,Integer>();
+                    for(String op:input.strip().split("\\s+")){
+                        if(op.equals("[]") || op.isEmpty()) continue;
+                        if(op.startsWith("+") || op.startsWith("-")){
+                            String key=op.substring(1);
+                            if(frequencies.merge(key,op.startsWith("+")?1:-1,Integer::sum)==0) frequencies.remove(key);
+                        }else{
+                            assertTrue(seen<actual.length,label);
+                            String key=actual[seen++];
+                            if(frequencies.isEmpty()) assertEquals("-",key,label);
+                            else{
+                                assertTrue(frequencies.containsKey(key),label);
+                                assertEquals(op.equals("min")?Collections.min(frequencies.values()):Collections.max(frequencies.values()),frequencies.get(key),label);
+                            }
+                        }
+                    }
+                    assertEquals(seen,actual.length,label);
+                }
             }else if(Set.of(161,180,347,359,445,461,487).contains(entry.rank())){
                 for(String result:List.of(a,b))verifyChoice(entry.rank(),input,result,label);
             }else if(UNORDERED.contains(entry.rank())){
