@@ -1,0 +1,56 @@
+name=最大休假天数 · 逐周递推可达城市
+topics=动态规划,图论
+lc=568
+slug=maximum-vacation-days
+difficulty=3
+format=首行输入零一航班方阵，次行输入城市乘周数的休假矩阵，行内用空格、行间用分号，输出最多休假总天数。
+scene=首周只能从零号出发，比较直接去一号和原地停留的收益，再看它们各自对第二周目的地的影响。
+pre=如果两个行程在同一周结束于同一城市，下一周起它们可选的路线完全相同，较低的累计收益可以丢弃。
+idea=初始只有零号城市可达。按周扫描所有已到达的城市，对原地停留或直达的每个目的地，用上一周的最优值加上目的地当周收益更新新表。
+proof=任意一周的合法行程都由一个可行的上周状态和一次允许的选择组成。枚举全部来源并取最大就保留了每个终点的最好行程，周末统一换表保证一周最多飞一次。
+vars=prev 与 next 保存相邻两周末的最大累计假期，负一表示不可达，i 是出发城市，j 为本周目的地。
+invariant=进入新一周时，prev 的每个非负项都对应某条真实可达路线的最大假期。
+time=O(Wn²)，W 周中每周至多比较所有城市对。
+space=O(n)，只保留两周的城市状态，不计输入矩阵。
+boundary=航班对角线为零也允许停留。没有任何航线时只能在零号城市累计休假。
+mistakes=不要在同一周原地更新，刚到达的城市不能立刻再转机。休假应取目的地本周的数值。
+pitch=我用周末所在城市概括历史，给每个城市只保留假期最多的路线。每周从旧表出发，尝试停留或直达，最后取所有终点的最大值。
+template=public int maxVacationDays(int[][] flights, int[][] days) {\n    int n = flights.length;\n    int weeks = days[0].length;\n    int[] prev = new int[n];\n    Arrays.fill(prev, -1);\n    prev[0] = 0;\n    for (int w = 0; w < weeks; ++w) {\n        int[] next = new int[n];\n        Arrays.fill(next, -1);\n        for (int i = 0; i < n; ++i) {\n            if (prev[i] >= 0) {\n                for (int j = 0; j < n; ++j) {\n                    if (i == j || flights[i][j] == 1) {\n                        next[j] = Math.max(next[j], prev[i] + days[j][w]);\n                    }\n                }\n            }\n        }\n        prev = next;\n    }\n    int best = 0;\n    for (int i = 0; i < n; ++i) {\n        best = Math.max(best, prev[i]);\n    }\n    return best;\n}
+case=0 1 1;1 0 1;1 1 0|1 3 1;6 0 1;3 3 1 => 10
+case=0 0;0 0|1 2;7 7 => 3
+case=0|7 0 4 => 11
+case=0 1 0;0 0 1;0 0 0|1 1;0 0;7 7 => 7
+run=int[][] f=in.grid(); int[][] d=in.grid(); int n=in.range(f.length,1,10); in.range(f[0].length,n,n); in.range(d.length,n,n); in.range(d[0].length,1,16); for(int i=0;i<n;i++){in.check(f[i][i]==0,"航班对角线应为零。"); for(int v:f[i]) in.range(v,0,1); for(int v:d[i]) in.range(v,0,7);} return s.maxVacationDays(f,d);
+%%
+    public int maxVacationDays(int[][] flights, int[][] days) { // 逐周递推可达城市。
+        int n = flights.length; // 每行代表一个出发城市。
+        //> t.grid("航班",flights,0,0).grid("可休天数",days,0,0).step(START,"每行代表一个出发城市。");
+        int weeks = days[0].length; // 周数对应休假表列数。
+        int[] prev = new int[n]; // 记录上周结束时各城收益。
+        Arrays.fill(prev, -1); // 先把所有城市设为不可达。
+        prev[0] = 0; // 出发前只在零号城市。
+        //> t.row("上周最优",prev).focus(0).step(WRITE,"出发前只在零号城市。");
+        for (int w = 0; w < weeks; ++w) { // 按时间顺序做决定。
+            int[] next = new int[n]; // 单独保存本周结果。
+            Arrays.fill(next, -1); // 未发现路线的城市暂时不可达。
+            for (int i = 0; i < n; ++i) { // 枚举上周所在城市。
+                if (prev[i] >= 0) { // 只有可达状态才能出发。
+                    for (int j = 0; j < n; ++j) { // 逐一考虑本周目的地。
+                        //< t.grid("航班",flights,i,j).var("出发",i).var("目的",j).quiz("这次移动符合要求吗？",i==j||flights[i][j]==1,"可以停留，也可以乘一班直达航班。").step(COMPARE,"允许不飞或乘一次直达航班。");
+                        if (i == j || flights[i][j] == 1) { // 允许不飞或乘一次直达航班。
+                            next[j] = Math.max(next[j], prev[i] + days[j][w]); // 累计本周目的地假期。
+                            //> t.grid("可休天数",days,j,w).row("本周最优",next).focus(j).step(UPDATE_DP,"累计本周目的地假期。");
+                        }
+                    }
+                }
+            }
+            prev = next; // 所有本周行程计算完毕。
+            //> t.row("上周最优",prev).var("已过周数",w+1).step(WRITE,"所有本周行程计算完毕。");
+        }
+        int best = 0; // 准备比较各城市的最终收益。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            best = Math.max(best, prev[i]); // 终点不受限制。
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

@@ -1,0 +1,73 @@
+name=每台机器的进程平均运行时间 · 逐条匹配起止记录
+topics=哈希表,数学
+format=一行输入事件矩阵，行间分号，行内依次为空格分隔的机器号、进程号、事件类型和毫秒时间戳。零表示开始，一表示结束，空表写 []。输出机器号及三位小数的平均秒数。
+lc=1661
+slug=average-time-of-process-per-machine
+difficulty=1
+boundary=演示最多 32 条事件，机器编号为 0 至 32，进程编号、时间戳为非负三十二位整数。每组机器与进程恰好有一次开始和一次结束，结束必须晚于开始。输入顺序不限，半毫秒向上取整。
+scene=将同一机器同一进程的开始行与结束行配成一对，再计算本次运行用了多少毫秒。
+pre=机器号加进程号共同标识一次运行，单独的进程号可能重复。
+idea=逐条读取开始事件，在表内寻找同机器同进程的结束事件，把时间差计入机器的总量并累加一次完成数。最后按机器编号输出平均时长。
+proof=每个开始事件有且仅有一个合法匹配，且结束事件不会独立发起新的统计，因此每个进程的真实时长恰好参与一次平均。整数毫秒取整后拆为整秒与余数可避免浮点误差。
+vars=p 是当前开始记录，q 是候选结束记录，total 和 count 分别保存各机器的运行总时长和次数。
+invariant=每完成一条开始记录的匹配，对应机器总量就包含它的完整运行时长。
+time=O(N² + U)。每条开始记录最多寻找 N 个候选，最后扫描 U 个可能的机器编号。
+space=O(U)。总时长和运行次数按机器编号保存。
+mistakes=不要假设结束行在开始行之后，也不能跨机器匹配相同进程号。
+pitch=我用机器与进程的联合键匹配起止事件，先算单次耗时再求分组平均，最后统一取整。
+template=public List<String> processingTime(int[][] events) {\n    int n = events.length;\n    long[] total = new long[33];\n    int[] count = new int[33];\n    for (int i = 0; i < n; ++i) {\n        int[] p = events[i];\n        int m = p[0];\n        if (p[2] == 0) {\n            for (int[] q : events) {\n                if (q[0] == m && q[1] == p[1] && q[2] == 1) {\n                    total[m] += q[3] - p[3];\n                    count[m] += 1;\n                    break;\n                }\n            }\n        }\n    }\n    List<String> out = new ArrayList<>();\n    for (int m = 0; m < 33; ++m) {\n        int k = count[m];\n        if (k > 0) {\n            long ms = (total[m] + k / 2) / k;\n            String frac = Long.toString(1000 + ms % 1000).substring(1);\n            String row = m + " " + (ms / 1000) + "." + frac;\n            out.add(row);\n        }\n    }\n    return out;\n}
+case=0 1 1 3000;1 1 0 5;0 0 0 0;0 1 0 1000;1 1 1 650;0 0 1 1000 => [0 1.500, 1 0.645]
+case=1 0 0 20;1 0 1 21;1 1 0 90;1 1 1 92 => [1 0.002]
+case=32 0 1 2147483647;32 0 0 0 => [32 2147483.647]
+case=2 0 0 3;2 0 1 2003 => [2 2.000]
+case=[] => []
+run=int[][] a=in.grid(); in.check(a.length>=0 && a.length<=32 && (a.length==0 || a[0].length==4),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,2147483647);  for(int[] x:a){in.range(x[0],0,32);in.range(x[2],0,1);int cnt=0;for(int[] y:a)if(y[0]==x[0] && y[1]==x[1]){cnt++;if(y!=x)in.check(x[2]!=y[2] && (x[2]==0?x[3]<y[3]:x[3]>y[3]),"进程时序无效。");}in.check(cnt==2,"事件未成对。");}     return s.processingTime(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> processingTime(int[][] events) { // 逐条读取开始事件，在表内寻找同机器同进程的结束事件，把时间差计入机器的总量并累加一次完成数。最后按机器编号输出平均时长。
+        //< __view.begin("").scalar("行数",events.length).show().quiz("共输入多少条事件？",events.length,"每行矩阵表示一条事件。").step(START, "将同一机器同一进程的开始行与结束行配成一对，再计算本次运行用了多少毫秒。");
+        int n = events.length; // 读取全部记录数。
+        //> __view.begin("").scalar("n",n).show().quiz("共有多少个进程？", n / 2, "每个进程都有两条记录。").step(UPDATE_VARIABLE, "读取全部记录数。");
+        long[] total = new long[33]; // 以宽整数记录机器总毫秒数。
+        //> __view.begin("").lane("total",ARRAY,total).show().step(UPDATE_VARIABLE, "以宽整数记录机器总毫秒数。");
+        int[] count = new int[33]; // 保存每台机器完成的进程数。
+        //> __view.begin("").lane("count",ARRAY,count).show().step(UPDATE_VARIABLE, "保存每台机器完成的进程数。");
+        for (int i = 0; i < n; ++i) { // 依次读取事件。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "依次读取事件。");
+            int[] p = events[i]; // 取出当前记录。
+            //> __view.begin("").lane("p",ARRAY,p).show().step(UPDATE_VARIABLE, "取出当前记录。");
+            int m = p[0]; // 定位机器编号。
+            //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "定位机器编号。");
+            //< __view.begin("").lane("p",ARRAY,p).show().step(COMPARE, "仅由开始事件发起匹配。");
+            if (p[2] == 0) { // 仅由开始事件发起匹配。
+                for (int[] q : events) { // 搜索全部候选记录。
+                //> __view.begin("").lane("q",ARRAY,q).show().step(ENTER_LOOP, "搜索全部候选记录。");
+                    if (q[0] == m && q[1] == p[1] && q[2] == 1) { // 必须同时匹配机器、进程与结束标志。
+                        total[m] += q[3] - p[3]; // 累加当前进程耗时。
+                        //> __view.begin("").lane("total",ARRAY,total,"m",m).show().step(WRITE, "累加当前进程耗时。");
+                        count[m] += 1; // 成功匹配一次。
+                        //> __view.begin("").lane("count",ARRAY,count,"m",m).show().step(WRITE, "成功匹配一次。");
+                        //< __view.begin("").scalar("m",m).show().step(EXIT_LOOP, "一个进程只有一个结束时刻。");
+                        break; // 一个进程只有一个结束时刻。
+                    }
+                }
+            }
+        }
+        List<String> out = new ArrayList<>(); // 准备按编号输出。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备按编号输出。");
+        for (int m = 0; m < 33; ++m) { // 扫描所有机器编号。
+            int k = count[m]; // 读取完成次数。
+            if (k > 0) { // 仅输出有记录的机器。
+                long ms = (total[m] + k / 2) / k; // 平均毫秒按四舍五入取整。
+                //> __view.begin("").scalar("m",m).scalar("k",k).scalar("ms",ms).show().step(UPDATE_VARIABLE, "平均毫秒按四舍五入取整。");
+                String frac = Long.toString(1000 + ms % 1000).substring(1); // 用补位再去首位的方法保留三位小数。
+                //> __view.begin("").scalar("frac",frac).show().step(UPDATE_VARIABLE, "用补位再去首位的方法保留三位小数。");
+                String row = m + " " + (ms / 1000) + "." + frac; // 将毫秒拆成秒和三位小数。
+                //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "将毫秒拆成秒和三位小数。");
+                out.add(row); // 追加到结果列表。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "追加到结果列表。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回按机器号升序排列的各组结果。");
+        return out; // 返回按机器号升序排列的各组结果。
+    }

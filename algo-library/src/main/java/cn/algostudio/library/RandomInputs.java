@@ -2394,6 +2394,45 @@ public final class RandomInputs {
             case "ct852-two-stack-queue" -> sample("two-stack-queue");
             case "ct855-stack" -> word("abAB",10);
             case "ct856-mid" -> lines("a - - b - c - - e",word("abcde",1));
+            case "ct865-rise" -> line(values(length(),1,10));
+            case "ct866-scan" -> {
+                int n=pick(2,6);
+                StringBuilder input=new StringBuilder(Integer.toString(n));
+                for(int i=0;i<n;i++) input.append((char)10).append(line(sorted(pick(2,6),false)));
+                yield input.toString();
+            }
+            case "ct870-week" -> {
+                int n=pick(2,5);
+                int[][] f=new int[n][n],d=new int[n][4];
+                for(int i=0;i<n;i++) {
+                    f[i]=values(n,0,1);
+                    f[i][i]=0;
+                    d[i]=values(4,0,7);
+                }
+                yield lines(grid(f),grid(d));
+            }
+            case "ct862-dijkstra" -> {
+                int n=pick(2,5);
+                int[][] a=new int[n][n];
+                for(int i=0;i<n;i++)for(int j=0;j<n;j++)a[i][j]=pick(0,3)==0?1:0;
+                a[0][0]=a[n-1][n-1]=0;
+                yield lines(grid(a),line(n-1,n-1),line(0,0));
+            }
+            case "ct863-sum" -> {
+                List<int[]> rows=new ArrayList<>();
+                for(int i=pick(2,8);i>0;i--){
+                    int m=pick(0,3), start=pick(0,4000);
+                    rows.add(new int[]{m,i,0,start});
+                    rows.add(new int[]{m,i,1,start+pick(1,2000)});
+                }
+                Collections.shuffle(rows,new Random(random.nextLong()));
+                yield grid(rows.toArray(new int[0][]));
+            }
+            case "ct868-sparse" -> number(0,24);
+            case "ct861-sort" -> line(values(2*pick(1,6),-8,12));
+            case "ct864-jump" -> { int[] a=values(length(),-3,9); Arrays.sort(a); yield line(a); }
+            case "ct867-match" -> lines("abbc","a".repeat(pick(1,3))+"b".repeat(pick(1,4))+"c");
+            case "ct869-freq" -> line(values(length(),1,4));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

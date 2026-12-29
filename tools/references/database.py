@@ -89,10 +89,25 @@ def consecutive(db, query, data):
     return records(rows(db.execute(query), "ConsecutiveNums"))
 
 
+def processing(db, query, data):
+    db.execute("""
+        CREATE TABLE Activity(
+            machine_id INTEGER, process_id INTEGER, activity_type TEXT, timestamp REAL,
+            PRIMARY KEY(machine_id, process_id, activity_type)
+        )
+    """)
+    events = [(m, p, {0: "start", 1: "end"}[kind], millis / 1000)
+              for m, p, kind, millis in matrix(data)]
+    db.executemany("INSERT INTO Activity VALUES(?,?,?,?)", events)
+    result = rows(db.execute(query), "machine_id", "processing_time")
+    return records((machine, f"{seconds:.3f}") for machine, seconds in result)
+
+
 FIXTURES = {
     421: exams,
     715: triangles,
     739: highest,
     749: second_salary,
     752: consecutive,
+    863: processing,
 }

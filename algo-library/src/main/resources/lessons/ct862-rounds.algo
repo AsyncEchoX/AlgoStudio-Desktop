@@ -1,0 +1,97 @@
+name=迷宫 III · 按轮松弛滚动路径
+topics=图论,字符串
+format=第一行输入零一矩阵，行内空格、行间分号。第二、三行分别输入球与洞口的行号和列号。输出指令字符串或 impossible。
+lc=499
+slug=the-maze-iii
+difficulty=3
+boundary=演示迷宫行列各为 1 至 5，零表示空地，一表示墙。起点和洞口是两个不同的空格，坐标从零开始。不能发出使球原地不动的指令。
+scene=按可用滚动次数逐轮传播最优路线，查看相同距离时指令字符串如何被改进。
+pre=任何最短路线都不会重复经过同一个停点，因此指令条数至多为格数减一。
+idea=从起点开始反复扫描全部可达位置，每次模拟四向滚动，距离更小或距离相同但指令更小时才更新。洞口不再向外扩展。
+proof=每次更新都拼接了一次合法滚动。经过 t 轮后，所有至多 t 次滚动的最优候选都已纳入比较。正代价使简单路径足够，逐轮改进至格数减一轮后必得最优解。
+vars=round 是扫描轮数，dist 和 path 表示可达路线中的最佳距离与指令，v 是本次滚动的终点。
+invariant=每次记录的有限距离都有对应的真实路线，后续只会按距离和字典序改善。
+time=O(V²(L + V))。V 为格数，L 为最大边长，每轮检查所有方向，滚动和指令操作分别至多 L 和 V 步。
+space=O(V²)。每个格子保存一条不含重复停点的最优指令串。
+mistakes=即使距离不变，指令变小也需要向后续停点继续传播。
+pitch=我按最短简单路线的长度上界反复松弛，维护距离和指令两个条件，最后读洞口的最优值。
+template=public String findShortestWay(int[][] maze, int[] ball, int[] hole) {\n    int m = maze.length;\n    int n = maze[0].length;\n    int size = m * n;\n    int start = ball[0] * n + ball[1];\n    int goal = hole[0] * n + hole[1];\n    int[] dr = {1,0,0,-1};\n    int[] dc = {0,-1,1,0};\n    String moves = "dlru";\n    int[] dist = new int[size];\n    Arrays.fill(dist, 10000);\n    String[] path = new String[size];\n    dist[start] = 0;\n    path[start] = "";\n    for (int round = 1; round < size; ++round) {\n        for (int u = 0; u < size; ++u) {\n            if (dist[u] < 10000 && u != goal) {\n                for (int d = 0; d < 4; ++d) {\n                    int r = u / n;\n                    int c = u % n;\n                    int travel = 0;\n                    boolean rolling = true;\n                    while (rolling) {\n                        int a = r + dr[d];\n                        int b = c + dc[d];\n                        if (a < 0 || a >= m || b < 0 || b >= n || maze[a][b] == 1) {\n                            break;\n                        }\n                        r = a;\n                        c = b;\n                        travel += 1;\n                        rolling = r * n + c != goal;\n                    }\n                    if (travel > 0) {\n                        int v = r * n + c;\n                        int cost = dist[u] + travel;\n                        String word = path[u] + moves.charAt(d);\n                        if (cost < dist[v] || (cost == dist[v] && word.compareTo(path[v]) < 0)) {\n                            dist[v] = cost;\n                            path[v] = word;\n                        }\n                    }\n                }\n            }\n        }\n    }\n    if (dist[goal] < 10000) {\n        return path[goal];\n    }\n    return "impossible";\n}
+case=0 0 0 0 0;1 1 0 0 1;0 0 0 0 0;0 1 0 0 1;0 1 0 0 0|4 3|0 1 => lul
+case=0 0 0 0|0 0|0 2 => r
+case=0 1 0|0 0|0 2 => impossible
+case=0 0;0 0|1 1|0 0 => lu
+case=0;0;0|0 0|2 0 => d
+run=int[][] maze=in.grid(); in.check(maze.length>=1 && maze.length<=5,"数据尺寸无效。"); for(int[] row:maze) for(int x:row) in.range(x,0,1);  int[] ball=in.ints(); in.check(ball.length>=2 && ball.length<=2,"数据尺寸无效。"); for(int x:ball) in.range(x,0,4); int[] hole=in.ints(); in.check(hole.length>=2 && hole.length<=2,"数据尺寸无效。"); for(int x:hole) in.range(x,0,4); in.check(maze[0].length <= 5 && ball[0] < maze.length && ball[1] < maze[0].length && hole[0] < maze.length && hole[1] < maze[0].length,"坐标或列数无效。"); in.check(maze[ball[0]][ball[1]] == 0 && maze[hole[0]][hole[1]] == 0 && (ball[0] != hole[0] || ball[1] != hole[1]),"起点和洞口必须是不同空地。"); return s.findShortestWay(maze,ball,hole);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String findShortestWay(int[][] maze, int[] ball, int[] hole) { // 从起点开始反复扫描全部可达位置，每次模拟四向滚动，距离更小或距离相同但指令更小时才更新。洞口不再向外扩展。
+        //< __view.begin("").grid("maze",maze).show().quiz("网格有几行？", maze.length, "每个分号分开上下两行。").step(START, "按可用滚动次数逐轮传播最优路线，查看相同距离时指令字符串如何被改进。");
+        int m = maze.length; // 读取网格行数。
+        //> __view.begin("").grid("maze",maze).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = maze[0].length; // 读取每行列数。
+        //> __view.begin("").grid("maze",maze).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int size = m * n; // 将网格中的位置按行编号。
+        //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "将网格中的位置按行编号。");
+        int start = ball[0] * n + ball[1]; // 计算起始位置编号。
+        //> __view.begin("").scalar("start",start).show().step(UPDATE_VARIABLE, "计算起始位置编号。");
+        int goal = hole[0] * n + hole[1]; // 计算目标位置编号。
+        //> __view.begin("").scalar("goal",goal).show().step(UPDATE_VARIABLE, "计算目标位置编号。");
+        int[] dr = {1,0,0,-1}; // 各方向行号变化量。
+        //> __view.begin("").lane("dr",ARRAY,dr).show().step(UPDATE_VARIABLE, "各方向行号变化量。");
+        int[] dc = {0,-1,1,0}; // 各方向列号变化量。
+        //> __view.begin("").lane("dc",ARRAY,dc).show().step(UPDATE_VARIABLE, "各方向列号变化量。");
+        String moves = "dlru"; // 按字典序排列四种方向。
+        //> __view.begin("").scalar("moves",moves).show().step(UPDATE_VARIABLE, "按字典序排列四种方向。");
+        int[] dist = new int[size]; // 保存每个停点的最短距离。
+        //> __view.begin("").lane("dist",ARRAY,dist).show().step(UPDATE_VARIABLE, "保存每个停点的最短距离。");
+        Arrays.fill(dist, 10000); // 用超过简单路径总长的哨兵表示不可达。
+        //> __view.begin("").lane("dist",ARRAY,dist).show().step(UPDATE_VARIABLE, "用超过简单路径总长的哨兵表示不可达。");
+        String[] path = new String[size]; // 保存同长指令中字典序最小者。
+        //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "保存同长指令中字典序最小者。");
+        dist[start] = 0; // 起始位置无需移动。
+        //> __view.begin("").lane("dist",ARRAY,dist,"start",start).show().step(WRITE, "起始位置无需移动。");
+        path[start] = ""; // 初始指令为空。
+        //> __view.begin("").scalar("start",start).show().step(WRITE, "初始指令为空。");
+        for (int round = 1; round < size; ++round) { // 每轮至少多覆盖一次滚动。
+        //> __view.begin("").lane("dist",ARRAY,dist).scalar("round",round).show().step(ENTER_LOOP, "每轮至少多覆盖一次滚动。");
+            for (int u = 0; u < size; ++u) { // 依次尝试从每个可达停点扩展。
+                if (dist[u] < 10000 && u != goal) { // 不能从未到达的位置或洞口继续。
+                    for (int d = 0; d < 4; ++d) { // 枚举四条可能的滚动方向。
+                        int r = u / n; // 解出当前行。
+                        int c = u % n; // 解出当前列。
+                        int travel = 0; // 本次滚动尚未移动。
+                        boolean rolling = true; // 默认可以尝试向前。
+                        while (rolling) { // 逐格模拟直至遇到终止条件。
+                            int a = r + dr[d]; // 试探下一行。
+                            int b = c + dc[d]; // 试探下一列。
+                            if (a < 0 || a >= m || b < 0 || b >= n || maze[a][b] == 1) { // 墙壁或边界会让球停在前一格。
+                                break; // 本次滚动结束。
+                            }
+                            r = a; // 更新球所在行。
+                            c = b; // 更新球所在列。
+                            travel += 1; // 累计走过的空格数。
+                            rolling = r * n + c != goal; // 一旦落洞就停止滚动。
+                        }
+                        if (travel > 0) { // 不允许原地添加空指令。
+                            int v = r * n + c; // 编码新的停点。
+                            int cost = dist[u] + travel; // 累计经过的格数。
+                            String word = path[u] + moves.charAt(d); // 追加此次滚动的方向。
+                            if (cost < dist[v] || (cost == dist[v] && word.compareTo(path[v]) < 0)) { // 更短或同长而字典序更小才更新。
+                                dist[v] = cost; // 刷新这一停点的距离。
+                                //> __view.begin("").lane("dist",ARRAY,dist,"v",v).scalar("travel",travel).scalar("cost",cost).show().step(WRITE, "刷新这一停点的距离。");
+                                path[v] = word; // 同时保存新的最优指令。
+                                //> __view.begin("").grid("maze",maze,r,c).scalar("word",word).scalar("v",v).show().step(WRITE, "同时保存新的最优指令。");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("dist",ARRAY,dist,"goal",goal).show().step(COMPARE, "目标是否已被到达？");
+        if (dist[goal] < 10000) { // 目标是否已被到达？
+            //< __view.begin("").scalar("指令",path[goal]).show().step(RETURN_FUNCTION, "读取最短且字典序最小的指令。");
+            return path[goal]; // 读取最短且字典序最小的指令。
+        }
+        //< __view.begin("").scalar("start",start).scalar("goal",goal).show().step(RETURN_FUNCTION, "不存在能够落洞的路线。");
+        return "impossible"; // 不存在能够落洞的路线。
+    }

@@ -157,6 +157,8 @@ public record Problem(int number,String slug,boolean related) {
             case "maximum-lcci" -> "面试题 16.07";
             case "implement-queue-using-stacks-lcci" -> "面试题 03.04";
             case "sparse-array-search-lcci" -> "面试题 10.05";
+            case "langtons-ant-lcci" -> "面试题 16.22";
+            case "magic-index-lcci" -> "面试题 08.03";
             default -> Integer.toString(number);
         };
     }

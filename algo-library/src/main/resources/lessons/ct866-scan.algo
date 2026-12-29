@@ -1,0 +1,46 @@
+name=数组列表中的最大距离 · 单次扫描历史极值
+topics=贪心,数组与双指针
+lc=624
+slug=maximum-distance-in-arrays
+difficulty=1
+format=首行输入数组数，随后每行输入一个非空非递减整数数组，各数组可以不等长，输出不同数组间最大距离。
+scene=一组里同时有一和一百，另一组只有五十。观察为何不能把全局最大数和最小数直接相减。
+pre=一个新数组与此前任意数字的最大距离，必由一侧最小值和另一侧最大值构成。
+idea=先以第一组初始化历史极值。每读一组，比较当前最大减历史最小、历史最大减当前最小，再更新历史范围。
+proof=每对不同数组都有先后顺序。较晚数组被访问时，历史极值覆盖所有较早组，两个方向分别取最大有向差，合并后就是该组与历史间的最大绝对差。
+vars=lo、hi 是此前所有数组的最小与最大数，first、last 是新数组两端，best 为跨组最大距离。
+invariant=比较之前的历史范围绝不含当前组，完成本轮后 best 已覆盖前缀中所有跨组选择。
+time=O(n)，n 为数组个数，每组只需常数次随机读取，不含读取输入的开销。
+space=O(1)，只保存历史两端和当前组的首尾值。
+boundary=只有一个元素的数组首尾相同，仍可用于两个方向的比较。全体相等时距离为零。
+mistakes=必须先计算跨组距离再更新历史极值，顺序倒置会让当前数组内部两数互相配对。
+pitch=我一路维护先前所有组的最小和最大值。新组进来时用两端分别和旧极值配对，比较完再更新历史，保证来自不同组。
+template=public int maxDistance(List<List<Integer>> arrays) {\n    int n = arrays.size();\n    int best = 0;\n    List<Integer> initial = arrays.get(0);\n    int lo = initial.get(0);\n    int hi = initial.get(initial.size() - 1);\n    for (int i = 1; i < n; ++i) {\n        List<Integer> row = arrays.get(i);\n        int first = row.get(0);\n        int last = row.get(row.size() - 1);\n        int gap = Math.max(last - lo, hi - first);\n        best = Math.max(best, gap);\n        lo = Math.min(lo, first);\n        hi = Math.max(hi, last);\n    }\n    return best;\n}
+case=3|1 2 3|4 5|1 2 3 => 4
+case=2|1 100|50 => 50
+case=2|-1|-1 => 0
+case=3|-7 -3|2|0 4 => 11
+run=int n=in.range(in.num(),2,32); var rows=new ArrayList<List<Integer>>(); for(int i=0;i<n;i++){ int[] a=in.ints(); in.range(a.length,1,32); var row=new ArrayList<Integer>(); for(int v:a){in.range(v,-10000,10000); in.check(row.isEmpty() || row.get(row.size()-1)<=v,"每个数组应非递减。"); row.add(v);} rows.add(row); } return s.maxDistance(rows);
+%%
+    public int maxDistance(List<List<Integer>> arrays) { // 单次扫描历史极值。
+        int n = arrays.size(); // 读取独立数组个数。
+        //> t.row("首组",arrays.get(0).toArray()).var("组数",n).step(START,"读取独立数组个数。");
+        int best = 0; // 距离下界为零。
+        List<Integer> initial = arrays.get(0); // 第一组先进入历史。
+        int lo = initial.get(0); // 首组最小值。
+        int hi = initial.get(initial.size() - 1); // 首组最大值。
+        for (int i = 1; i < n; ++i) { // 后续每组都可配对。
+            List<Integer> row = arrays.get(i); // 读取当前数组。
+            int first = row.get(0); // 首元素是最小值。
+            int last = row.get(row.size() - 1); // 末元素是最大值。
+            //> t.row("当前数组",row.toArray()).focus(0,row.size()-1).var("组号",i).step(READ,"末元素是最大值。");
+            int gap = Math.max(last - lo, hi - first); // 检查两种端点配对。
+            //> t.var("lo",lo).var("hi",hi).quiz("当前组与历史能产生的最大距离是多少？",gap,"当前最大减历史最小和历史最大减当前最小取较大者。").step(READ,"检查两种端点配对。");
+            best = Math.max(best, gap); // 保留历史最佳。
+            lo = Math.min(lo, first); // 合并当前最小值。
+            hi = Math.max(hi, last); // 扩展历史上界。
+            //> t.var("lo",lo).var("hi",hi).var("best",best).step(UPDATE_VARIABLE,"扩展历史上界。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

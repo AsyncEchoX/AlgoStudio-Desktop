@@ -1,0 +1,58 @@
+name=最大休假天数 · 最少损失天数的分层最短路
+topics=图论,栈队列与堆
+lc=568
+slug=maximum-vacation-days
+difficulty=3
+format=首行输入零一航班方阵，次行输入城市乘周数的休假矩阵，行内用空格、行间用分号，输出最多休假总天数。
+scene=把每周七天中无法休假的天数视为损失，比较哪条路线能让工作日总数最少。
+pre=每条完整行程都跨过相同的周数，最大化休假相当于最小化工作天数。所有损失都是非负边权。
+idea=用已经度过的周数和城市建分层图，从起点按累计损失最小的顺序弹出路径。每次跨一周加入所有合法目的地，首次到达末层即可还原休假总数。
+proof=每个合法行程对应一条跨层路径，总代价是七倍周数减总假期。损失非负，优先队列首次取出一个节点时不会再有代价更低的路线，首个末层节点因此是全局最优。
+vars=states 是节点总数，queue 保存损失与编号的组合键，seen 记录已确定节点，w 是已过周数，i 是当前城市。
+invariant=队列中始终保留所有已确定节点向下一层产生的未处理候选，首次处理节点时已经得到其最小损失。
+time=O(Wn² log(Wn+1))，每层至多 n² 条可用转移，每条做一次堆插入和弹出。
+space=O(Wn²)，状态表有 Wn 项，优先队列最多保留与边数同阶的候选。
+boundary=全周可休时边权为零，不影响最短路。零号城市总可以停留，保证存在完整行程。
+mistakes=不能在第一次生成节点时就将其标为最优，另一条尚未处理的路径可能用更小损失到达。
+pitch=我把每周未能休假的天数当成路径费用，按累计损失从小到大探索。最先跨完全部周的路线损失最少，换算后就是最长假期。
+template=public int maxVacationDays(int[][] flights, int[][] days) {\n    int n = flights.length;\n    int weeks = days[0].length;\n    int states = (weeks + 1) * n;\n    int[] seen = new int[states];\n    PriorityQueue<Integer> queue = new PriorityQueue<>();\n    queue.add(0);\n    while (!queue.isEmpty()) {\n        int key = queue.remove();\n        int id = key % states;\n        if (seen[id] == 0) {\n            seen[id] = 1;\n            int loss = key / states;\n            int w = id / n;\n            int i = id % n;\n            if (w == weeks) {\n                return 7 * weeks - loss;\n            }\n            for (int j = 0; j < n; ++j) {\n                if (i == j || flights[i][j] == 1) {\n                    int cost = loss + 7 - days[j][w];\n                    int code = cost * states + (w + 1) * n + j;\n                    queue.add(code);\n                }\n            }\n        }\n    }\n    return 0;\n}
+case=0 1 1;1 0 1;1 1 0|1 3 1;6 0 1;3 3 1 => 10
+case=0 0;0 0|1 2;7 7 => 3
+case=0|7 0 4 => 11
+case=0 1 0;0 0 1;0 0 0|1 1;0 0;7 7 => 7
+run=int[][] f=in.grid(); int[][] d=in.grid(); int n=in.range(f.length,1,10); in.range(f[0].length,n,n); in.range(d.length,n,n); in.range(d[0].length,1,16); for(int i=0;i<n;i++){in.check(f[i][i]==0,"航班对角线应为零。"); for(int v:f[i]) in.range(v,0,1); for(int v:d[i]) in.range(v,0,7);} return s.maxVacationDays(f,d);
+%%
+    public int maxVacationDays(int[][] flights, int[][] days) { // 最少损失天数的分层最短路。
+        int n = flights.length; // 每行代表一个出发城市。
+        //> t.grid("航班",flights,0,0).grid("可休天数",days,0,0).step(START,"每行代表一个出发城市。");
+        int weeks = days[0].length; // 周数对应休假表列数。
+        int states = (weeks + 1) * n; // 额外保留出发前的一层。
+        int[] seen = new int[states]; // 标记已确定最小损失的节点。
+        PriorityQueue<Integer> queue = new PriorityQueue<>(); // 先按损失再按节点编号排列。
+        queue.add(0); // 从零号城市和零损失开始。
+        while (!queue.isEmpty()) { // 继续处理代价最低的候选。
+            int key = queue.remove(); // 弹出最小组合键。
+            int id = key % states; // 还原层与城市组成的编号。
+            if (seen[id] == 0) { // 只在首次到达时扩展。
+                seen[id] = 1; // 锁定节点最小损失。
+                int loss = key / states; // 还原累计工作天数。
+                int w = id / n; // 已度过的周数。
+                int i = id % n; // 当前所在城市。
+                //> t.var("城市",i).var("已过周数",w).var("损失",loss).quiz("已经完成所有周了吗？",w==weeks,"已过周数等于总周数时到达末层。").step(READ,"当前所在城市。");
+                if (w == weeks) { // 首次到达末层。
+                    //< t.var("最少损失",loss).step(RETURN_FUNCTION,"总天数减去最少工作天数。");
+                    return 7 * weeks - loss; // 总天数减去最少工作天数。
+                }
+                for (int j = 0; j < n; ++j) { // 枚举下一周的目的地。
+                    if (i == j || flights[i][j] == 1) { // 原地停留或直达。
+                        int cost = loss + 7 - days[j][w]; // 将未休假天数记为新增损失。
+                        int code = cost * states + (w + 1) * n + j; // 组合累计代价与下一层编号。
+                        queue.add(code); // 加入新的行程候选。
+                        //> t.grid("可休天数",days,j,w).var("下一城市",j).var("新损失",cost).step(WRITE,"加入新的行程候选。");
+                    }
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"合法输入至少可以一直停留。");
+        return 0; // 合法输入至少可以一直停留。
+    }

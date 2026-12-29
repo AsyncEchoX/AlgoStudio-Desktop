@@ -1,0 +1,113 @@
+name=兰顿蚂蚁 · 黑格集合与动态边界
+topics=哈希表,数组与双指针
+format=一行输入步数，输出按从上到下顺序排列的字符串列表，每个字符串表示一行。
+lc=1622
+slug=langtons-ant-lcci
+difficulty=2
+boundary=演示步数为 0 至 32。白格写下划线，黑格写 X，朝右、下、左、上分别写 R、D、L、U。最小矩形包括最后到达但尚未翻色的格子。
+scene=只记住当前为黑色的格子，检验同一格被第二次翻色时为什么要从集合里删除。
+pre=走 k 步后横纵位移都不超过 k，平移后可以用一个整数唯一编码位置。
+idea=用哈希集合表示黑格，按颜色决定转向和集合增删。每次移动后更新上下左右边界，最后按边界逐格查询颜色。
+proof=初始集合为空恰好全白。每步只翻当前格，集合增删和规则一致。边界对全部落点取极值，因此输出矩形覆盖且仅覆盖容纳整条轨迹所需范围。
+vars=black 保存当前黑格编号，d 是朝向，r 和 c 是当前位置，top 等四个边界记录访问范围。
+invariant=每次移动后集合精确表示黑格，边界包含起点和截至当前的所有落点。
+time=期望 O(k + A)。走 k 步，每步均摊常数次集合操作，最后扫描面积为 A 的输出区域。
+space=O(k + A)。最多 k 个黑格，输出字符数为 A。
+mistakes=重复访问后即使某个边界格变白，也不能缩小以前走过的范围。
+pitch=我用稀疏集合维护黑格，走一步更新一次边界，最后按最小矩形还原棋盘。
+template=public List<String> printKMoves(int k) {\n    int size = 2 * k + 1;\n    int r = k;\n    int c = k;\n    int d = 0;\n    String dirs = "RDLU";\n    int[] dr = {0,1,0,-1};\n    int[] dc = {1,0,-1,0};\n    int top = k;\n    int bottom = k;\n    int left = k;\n    int right = k;\n    Set<Integer> black = new HashSet<>();\n    for (int i = 0; i < k; ++i) {\n        int key = r * size + c;\n        if (black.contains(key)) {\n            black.remove(key);\n            d = (d + 3) % 4;\n        }\n        else {\n            black.add(key);\n            d = (d + 1) % 4;\n        }\n        r += dr[d];\n        c += dc[d];\n        top = Math.min(top, r);\n        bottom = Math.max(bottom, r);\n        left = Math.min(left, c);\n        right = Math.max(right, c);\n    }\n    List<String> out = new ArrayList<>();\n    for (int x = top; x < bottom + 1; ++x) {\n        StringBuilder row = new StringBuilder();\n        for (int y = left; y < right + 1; ++y) {\n            char ch = '_';\n            if (x == r && y == c) {\n                ch = dirs.charAt(d);\n            }\n            else {\n                if (black.contains(x * size + y)) {\n                    ch = 'X';\n                }\n            }\n            row.append(ch);\n        }\n        out.add(row.toString());\n    }\n    return out;\n}
+case=2 => [_X, LX]
+case=0 => [R]
+case=1 => [X, D]
+case=5 => [_U, X_, XX]
+case=8 => [_XX, XLX, XX_]
+run=int k=in.range(in.num(),0,32); return s.printKMoves(k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> printKMoves(int k) { // 用哈希集合表示黑格，按颜色决定转向和集合增删。每次移动后更新上下左右边界，最后按边界逐格查询颜色。
+        //< __view.begin("").scalar("k",k).show().quiz("输入的 k 是多少？", k, "读取对应的一行输入。").step(START, "只记住当前为黑色的格子，检验同一格被第二次翻色时为什么要从集合里删除。");
+        int size = 2 * k + 1; // 计算足以覆盖全部移动的坐标宽度。
+        //> __view.begin("").scalar("size",size).scalar("k",k).show().quiz("size 的初值是多少？", size, "计算足以覆盖全部移动的坐标宽度。").step(UPDATE_VARIABLE, "计算足以覆盖全部移动的坐标宽度。");
+        int r = k; // 从坐标范围的中心行开始。
+        //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "从坐标范围的中心行开始。");
+        int c = k; // 从中间列开始。
+        //> __view.begin("").scalar("c",c).show().step(UPDATE_VARIABLE, "从中间列开始。");
+        int d = 0; // 向右是初始方向。
+        //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "向右是初始方向。");
+        String dirs = "RDLU"; // 顺时针排列方向。
+        //> __view.begin("").scalar("dirs",dirs).show().step(UPDATE_VARIABLE, "顺时针排列方向。");
+        int[] dr = {0,1,0,-1}; // 各方向行位移。
+        //> __view.begin("").lane("dr",ARRAY,dr).show().step(UPDATE_VARIABLE, "各方向行位移。");
+        int[] dc = {1,0,-1,0}; // 各方向列位移。
+        //> __view.begin("").lane("dc",ARRAY,dc).show().step(UPDATE_VARIABLE, "各方向列位移。");
+        int top = k; // 初始边界仅覆盖起点。
+        //> __view.begin("").scalar("top",top).show().step(UPDATE_VARIABLE, "初始边界仅覆盖起点。");
+        int bottom = k; // 初始边界仅覆盖起点。
+        //> __view.begin("").scalar("bottom",bottom).show().step(UPDATE_VARIABLE, "初始边界仅覆盖起点。");
+        int left = k; // 初始边界仅覆盖起点。
+        //> __view.begin("").scalar("left",left).show().step(UPDATE_VARIABLE, "初始边界仅覆盖起点。");
+        int right = k; // 初始边界仅覆盖起点。
+        //> __view.begin("").scalar("right",right).show().step(UPDATE_VARIABLE, "初始边界仅覆盖起点。");
+        Set<Integer> black = new HashSet<>(); // 初始没有黑格。
+        //> __view.begin("").lane("black",HASH,black).show().step(UPDATE_VARIABLE, "初始没有黑格。");
+        for (int i = 0; i < k; ++i) { // 执行下一次转向、翻色和移动。
+        //> __view.begin("").scalar("i",i).scalar("d",d).scalar("r",r).scalar("c",c).show().step(ENTER_LOOP, "执行下一次转向、翻色和移动。");
+            int key = r * size + c; // 将当前位置编码为整数。
+            //> __view.begin("").scalar("key",key).show().step(UPDATE_VARIABLE, "将当前位置编码为整数。");
+            //< __view.begin("").scalar("key",key).show().step(COMPARE, "检查当前格是否为黑色。");
+            if (black.contains(key)) { // 检查当前格是否为黑色。
+                black.remove(key); // 黑格翻回白色。
+                //> __view.begin("").lane("black",HASH,black).show().step(UPDATE_VARIABLE, "黑格翻回白色。");
+                d = (d + 3) % 4; // 逆时针左转九十度。
+                //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "逆时针左转九十度。");
+            }
+            else { // 白格则涂黑并右转。
+                black.add(key); // 登记新的黑格。
+                //> __view.begin("").lane("black",HASH,black).show().step(UPDATE_VARIABLE, "登记新的黑格。");
+                d = (d + 1) % 4; // 顺时针右转九十度。
+                //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "顺时针右转九十度。");
+            }
+            r += dr[d]; // 更新行坐标。
+            //> __view.begin("").scalar("r",r).scalar("d",d).show().step(UPDATE_VARIABLE, "更新行坐标。");
+            c += dc[d]; // 更新列坐标。
+            //> __view.begin("").scalar("c",c).scalar("d",d).show().step(UPDATE_VARIABLE, "更新列坐标。");
+            top = Math.min(top, r); // 将访问位置计入矩形边界。
+            //> __view.begin("").scalar("top",top).show().step(UPDATE_VARIABLE, "将访问位置计入矩形边界。");
+            bottom = Math.max(bottom, r); // 将访问位置计入矩形边界。
+            //> __view.begin("").scalar("bottom",bottom).show().step(UPDATE_VARIABLE, "将访问位置计入矩形边界。");
+            left = Math.min(left, c); // 将访问位置计入矩形边界。
+            //> __view.begin("").scalar("left",left).show().step(UPDATE_VARIABLE, "将访问位置计入矩形边界。");
+            right = Math.max(right, c); // 将访问位置计入矩形边界。
+            //> __view.begin("").scalar("right",right).show().step(UPDATE_VARIABLE, "将访问位置计入矩形边界。");
+        }
+        List<String> out = new ArrayList<>(); // 准备按行保存最终矩形。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备按行保存最终矩形。");
+        for (int x = top; x < bottom + 1; ++x) { // 从上到下输出轨迹范围。
+        //> __view.begin("").scalar("x",x).show().step(ENTER_LOOP, "从上到下输出轨迹范围。");
+            StringBuilder row = new StringBuilder(); // 初始化这一行。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "初始化这一行。");
+            for (int y = left; y < right + 1; ++y) { // 从左向右读取格子。
+            //> __view.begin("").scalar("x",x).scalar("y",y).show().step(ENTER_LOOP, "从左向右读取格子。");
+                char ch = '_'; // 默认显示白格。
+                //> __view.begin("").scalar("ch",ch).show().step(UPDATE_VARIABLE, "默认显示白格。");
+                //< __view.begin("").scalar("x",x).scalar("y",y).show().step(COMPARE, "终点需要覆盖底色。");
+                if (x == r && y == c) { // 终点需要覆盖底色。
+                    ch = dirs.charAt(d); // 写入蚂蚁最终朝向。
+                    //> __view.begin("").scalar("ch",ch).scalar("d",d).show().step(UPDATE_VARIABLE, "写入蚂蚁最终朝向。");
+                }
+                else { // 其余位置只显示颜色。
+                    //< __view.begin("").scalar("x",x).scalar("y",y).show().step(COMPARE, "该格是否仍在黑格集合中？");
+                    if (black.contains(x * size + y)) { // 该格是否仍在黑格集合中？
+                        ch = 'X'; // 黑格显示为大写 X。
+                        //> __view.begin("").scalar("ch",ch).show().step(UPDATE_VARIABLE, "黑格显示为大写 X。");
+                    }
+                }
+                row.append(ch); // 将字符接入本行。
+                //> __view.begin("").scalar("ch",ch).show().step(UPDATE_VARIABLE, "将字符接入本行。");
+            }
+            out.add(row.toString()); // 保存完整一行。
+            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "保存完整一行。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "输出包含全部访问位置的最小矩形。");
+        return out; // 输出包含全部访问位置的最小矩形。
+    }

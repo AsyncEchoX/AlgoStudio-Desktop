@@ -1,0 +1,51 @@
+name=长按键入 · 逐段核对重复次数
+topics=字符串
+format=第一行输入原姓名，第二行输入键入串，输出 true 或 false。
+boundary=两行都由 1 至 40 个小写字母组成。姓名中本来就可能包含连续相同字符。
+template=public boolean isLongPressedName(String name,String typed) {\n    int i = 0;\n    int j = 0;\n    while (i<name.length() && j<typed.length()) {\n        char c = name.charAt(i);\n        int a = i, b = j;\n        while (i<name.length() && name.charAt(i)==c) {\n            i++;\n        }\n        while (j<typed.length() && typed.charAt(j)==c) {\n            j++;\n        }\n        if (j-b<i-a) {\n            return false;\n        }\n    }\n    return i==name.length() && j==typed.length();\n}
+lc=925
+difficulty=1
+slug=long-pressed-name
+scene=姓名中的两个连续 e 无法缩短成一个 e，即使其他字母出现了很多次。
+pre=一段连续相同的字符只能因长按而加长，不能被删短。
+idea=按顺序取出两串各自的下一段，要求字符相同且键入段长度不少于姓名段。最终两串同时耗尽。
+proof=长按只把同一字母扩展为更多副本，因此各段顺序不变且长度不减。反过来只需让每段最后一个字符承担所有额外次数即可构造出键入串。
+vars=i 和 j 是两串游标，a 和 b 记本段起点，c 标记当前段字符。
+invariant=已经完成的各段一一对应，键入次数都满足最低要求。
+time=O(n+m)，每个指针只向右移动。
+space=O(1)，逐段核验无需建立完整分组表。
+mistakes=检查完一边还要排除另一边多余的段，即使最后的字母出现过也不能跳过。
+pitch=长按保留字符段的顺序，只会拉长每一段，因此逐段对照即可。
+case=alex|aaleex => true
+case=saeed|ssaaedd => false
+case=aa|a => false
+case=ab|aba => false
+run=String a=in.line(); in.check(a.matches("[a-z]{1,40}"),"请输入长度为 1 至 40 的小写字母串。"); String b=in.line(); in.check(b.matches("[a-z]{1,40}"),"请输入长度为 1 至 40 的小写字母串。"); return s.isLongPressedName(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isLongPressedName(String name,String typed) { // 判定键入串能否由姓名长按生成。
+        //< __view.begin("").lane("name", STRING, name).lane("typed", STRING, typed).show().step(START, "指向下一个必需字母。");
+        int i = 0; // 指向下一个必需字母。
+        int j = 0; // 键入串也从开头扫描。
+        //< __view.begin("").scalar("i", i).scalar("j", j).lane("name", STRING, name).lane("typed", STRING, typed).show().step(COMPARE, "两串都还有待对照的段。");
+        while (i<name.length() && j<typed.length()) { // 两串都还有待对照的段。
+            char c = name.charAt(i); // 确定本段的字母。
+            //> __view.begin("").scalar("c", c).scalar("i", i).scalar("j", j).show().quiz("本轮姓名段从哪个下标开始？", i, "确定本段的字母。").step(READ, "确定本段的字母。");
+            int a = i, b = j; // 保留起点用于计算长度。
+            while (i<name.length() && name.charAt(i)==c) { // 扫描姓名中的同字母段。
+                i++; // 延长姓名段。
+                //> __view.begin("").scalar("a", a).scalar("i", i).scalar("c", c).lane("name", STRING, name).show().step(MOVE_POINTER, "延长姓名段。");
+            }
+            while (j<typed.length() && typed.charAt(j)==c) { // 检查键入串同一字母。
+                j++; // 延长键入段。
+                //> __view.begin("").scalar("b", b).scalar("j", j).scalar("c", c).lane("typed", STRING, typed).show().step(MOVE_POINTER, "延长键入段。");
+            }
+            //< __view.begin("").scalar("a", a).scalar("i", i).scalar("b", b).scalar("j", j).show().step(COMPARE, "键入次数不得少于原段。");
+            if (j-b<i-a) { // 键入次数不得少于原段。
+                //< __view.begin("").scalar("i", i).scalar("j", j).show().step(RETURN_FUNCTION, "本段缺失或键入次数不足。");
+                return false; // 本段缺失或键入次数不足。
+            }
+        }
+        //< __view.begin("").scalar("i", i).scalar("j", j).show().step(RETURN_FUNCTION, "两边同时到达末尾才成功。");
+        return i==name.length() && j==typed.length(); // 两边同时到达末尾才成功。
+    }

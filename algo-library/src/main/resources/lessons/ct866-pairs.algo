@@ -1,0 +1,46 @@
+name=数组列表中的最大距离 · 逐对比较跨数组端点
+topics=基础算法,数组与双指针
+lc=624
+slug=maximum-distance-in-arrays
+difficulty=1
+format=首行输入数组数，随后每行输入一个非空非递减整数数组，各数组可以不等长，输出不同数组间最大距离。
+scene=对两组各有多个数的有序数组，尝试只比较第一组首项与第二组末项，以及反过来的组合。
+pre=有序数组首尾给出整个数组的取值区间。两个区间的最远距离一定能由不同区间的端点实现。
+idea=按数组编号从小到大枚举每对不同数组。比较左组末项减右组首项和右组末项减左组首项，更新全局最大值。
+proof=任意两个数字的绝对差是两个方向差值的最大值。每个方向让被减数最大、减数最小就得到该方向上界，且都能直接取到。枚举全部组对保证全局最优。
+vars=i 和 j 代表两组不同编号，first 与 last 是第 i 组的两端，low 与 high 是第 j 组的两端。
+invariant=每轮内层比较结束，best 已包含当前组对全部元素组合中能达到的最大距离。
+time=O(n²)，n 为数组个数，每个组对只比较两组端点。
+space=O(1)，随机访问已有数组，不拷贝其中元素。
+boundary=允许不同数组完全重合，也允许其中一个区间包含另一个，比较两个方向即可。
+mistakes=不能只比较首项与首项或末项与末项，距离最大的方向需要相对的端点。
+pitch=我枚举不同数组的组合，利用每组有序这个条件，把所有元素间的比较缩成两次端点相减。
+template=public int maxDistance(List<List<Integer>> arrays) {\n    int n = arrays.size();\n    int best = 0;\n    for (int i = 0; i < n - 1; ++i) {\n        List<Integer> row = arrays.get(i);\n        int first = row.get(0);\n        int last = row.get(row.size() - 1);\n        for (int j = i + 1; j < n; ++j) {\n            List<Integer> other = arrays.get(j);\n            int low = other.get(0);\n            int high = other.get(other.size() - 1);\n            int gap = Math.max(last - low, high - first);\n            best = Math.max(best, gap);\n        }\n    }\n    return best;\n}
+case=3|1 2 3|4 5|1 2 3 => 4
+case=2|1 100|50 => 50
+case=2|-1|-1 => 0
+case=3|-7 -3|2|0 4 => 11
+run=int n=in.range(in.num(),2,32); var rows=new ArrayList<List<Integer>>(); for(int i=0;i<n;i++){ int[] a=in.ints(); in.range(a.length,1,32); var row=new ArrayList<Integer>(); for(int v:a){in.range(v,-10000,10000); in.check(row.isEmpty() || row.get(row.size()-1)<=v,"每个数组应非递减。"); row.add(v);} rows.add(row); } return s.maxDistance(rows);
+%%
+    public int maxDistance(List<List<Integer>> arrays) { // 逐对比较跨数组端点。
+        int n = arrays.size(); // 读取独立数组个数。
+        //> t.row("首组",arrays.get(0).toArray()).var("组数",n).step(START,"读取独立数组个数。");
+        int best = 0; // 距离下界为零。
+        for (int i = 0; i < n - 1; ++i) { // 选取编号较小的一组。
+            List<Integer> row = arrays.get(i); // 读取当前数组。
+            int first = row.get(0); // 首元素是最小值。
+            int last = row.get(row.size() - 1); // 末元素是最大值。
+            //> t.row("当前数组",row.toArray()).focus(0,row.size()-1).var("组号",i).step(READ,"末元素是最大值。");
+            for (int j = i + 1; j < n; ++j) { // 只与后续数组配对。
+                List<Integer> other = arrays.get(j); // 取另一组。
+                int low = other.get(0); // 取另一组最小值。
+                int high = other.get(other.size() - 1); // 取另一组最大值。
+                int gap = Math.max(last - low, high - first); // 比较相反的端点差。
+                //> t.row("另一数组",other.toArray()).var("另一组号",j).quiz("这两组之间的最大距离是多少？",gap,"从不同组选择一个最大值和一个最小值。").step(READ,"比较相反的端点差。");
+                best = Math.max(best, gap); // 更新已检查组对中的最大距离。
+                //> t.var("gap",gap).var("best",best).step(UPDATE_VARIABLE,"更新已检查组对中的最大距离。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

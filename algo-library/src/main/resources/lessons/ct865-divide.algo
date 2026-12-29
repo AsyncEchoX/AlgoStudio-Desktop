@@ -1,0 +1,54 @@
+name=形成目标数组的子数组最少增加次数 · 按区间最低层拆分任务
+topics=基础算法,递归与回溯
+lc=1526
+slug=minimum-number-of-increments-on-subarrays-to-form-a-target-array
+difficulty=3
+format=输入一行目标正整数数组，输出从全零数组逐段加一达到目标的最少次数。
+scene=找到目标三、一、五、四、二中的最低位置，整段共同加一后，观察左右两边还能否共用一次操作。
+pre=把高度分成从低到高的水平层。每层中连续需要覆盖的位置可以由同一个区间操作完成。
+idea=栈中保存尚需处理的区间和已铺底层。找出最低位置，给整段补齐到最低高度，再把两侧未完成部分作为新任务。
+proof=从左向右时覆盖某格的旧操作不会多于左邻高度。每层的连续块数量之和等于首格高度加所有正高度差，是任意方案的新区间下界。本方法逐层拆出恰好这些连续块，因此达到下界。
+vars=stack 中每项记录半开区间左右端和底层高度，p 是最低点，add 是共同还需抬升的层数。
+invariant=每个待处理区间内部已完成到相同底层，彼此由已达到目标的格子隔开，剩余工作互不影响。
+time=O(n²)，每轮确定一个最低位置，最坏在单调数组中反复扫描接近全长的区间。
+space=O(n)，显式栈至多存放 n 个互不相交的区间。
+boundary=遇到与底层等高的位置无需再抬升，但仍应拆开两侧。单个元素只需补足自身差值。
+mistakes=子区间的起始高度要继承当前最低值，若重新从零开始会重复计算铺过的层。
+pitch=我先统一铺满一个区间的最低层，再用达到目标的格子将任务分开。这样每个水平层的每段连续需求只会被计算一次。
+template=public int minNumberOperations(int[] target) {\n    int n = target.length;\n    int total = 0;\n    Deque<int[]> stack = new ArrayDeque<>();\n    stack.addLast(new int[]{0, n, 0});\n    while (!stack.isEmpty()) {\n        int[] task = stack.removeLast();\n        int l = task[0];\n        int r = task[1];\n        int p = l;\n        for (int j = l + 1; j < r; ++j) {\n            if (target[j] < target[p]) {\n                p = j;\n            }\n        }\n        int add = target[p] - task[2];\n        total += add;\n        if (l < p) {\n            stack.addLast(new int[]{l, p, target[p]});\n        }\n        if (p + 1 < r) {\n            stack.addLast(new int[]{p + 1, r, target[p]});\n        }\n    }\n    return total;\n}
+case=1 2 3 2 1 => 3
+case=3 1 1 2 => 4
+case=3 1 5 4 2 => 7
+case=100000 => 100000
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,1,100000); return s.minNumberOperations(a);
+%%
+    public int minNumberOperations(int[] target) { // 按区间最低层拆分任务。
+        int n = target.length; // 读取需要达到的高度。
+        //> t.row("目标高度",target).step(START,"读取需要达到的高度。");
+        int total = 0; // 尚未安排操作。
+        Deque<int[]> stack = new ArrayDeque<>(); // 用栈保存区间任务。
+        stack.addLast(new int[]{0, n, 0}); // 整段从零高度开始。
+        while (!stack.isEmpty()) { // 处理尚未完成的区间。
+            int[] task = stack.removeLast(); // 取出最近加入的任务。
+            int l = task[0]; // 左端包含在内。
+            int r = task[1]; // 右端不包含在内。
+            int p = l; // 暂以首项为最低点。
+            for (int j = l + 1; j < r; ++j) { // 查找最左最低点。
+                if (target[j] < target[p]) { // 遇到更低目标。
+                    p = j; // 更新拆分位置。
+                }
+            }
+            int add = target[p] - task[2]; // 扣除已有底层。
+            //> t.range(l,r).focus(p).var("已铺高度",task[2]).quiz("当前整段还能共同升高几层？",add,"最低点高度减去已铺底层。").step(READ,"扣除已有底层。");
+            total += add; // 整段完成共同抬升。
+            //> t.var("本段新增",add).var("total",total).step(UPDATE_VARIABLE,"整段完成共同抬升。");
+            if (l < p) { // 最低点左侧非空。
+                stack.addLast(new int[]{l, p, target[p]}); // 左侧继承当前底层。
+            }
+            if (p + 1 < r) { // 最低点右侧非空。
+                stack.addLast(new int[]{p + 1, r, target[p]}); // 右侧独立继续抬升。
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

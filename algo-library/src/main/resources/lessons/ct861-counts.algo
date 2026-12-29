@@ -1,0 +1,48 @@
+name=数组拆分 I · 按频次整批配对
+topics=数组与双指针
+format=一行输入空格分隔的偶数个整数，输出最大和。
+boundary=数组长度为 2 至 40 的偶数，每项为 −10000 至 10000，允许重复与负数。
+template=public int arrayPairSum(int[] a) {\n    Map<Integer,Integer> freq = new TreeMap<>();\n    for (int x:a) {\n        freq.merge(x,1,Integer::sum);\n    }\n    int odd = 0;\n    int total = 0;\n    for (int x:freq.keySet()) {\n        int count = freq.get(x);\n        int take = (count+1-odd)/2;\n        total += take*x;\n        odd = (odd+count)%2;\n    }\n    return total;\n}
+lc=561
+difficulty=1
+slug=array-partition
+scene=若某个数字出现五次，能否仅凭是否已有待配对的前项确定它要贡献几次？
+pre=升序相邻配对时，每对的第一项计分，第二项用来完成这一对。
+idea=建有序频次表，按值从小到大扫描。若上一组留下单项，本组第一项先补位，剩下的每两项计一次，奇数剩项也先记分。
+proof=第 k 小的配对最小值不能超过排序后第 2k−1 小元素，否则至少 2k−1 个较小元素要塞进 k−1 对。相邻配对达到该界，按频次计算恰好重现其计分位置。
+vars=freq 为次数表，odd 是已处理数量的奇偶性，take 为当前组要计入的个数，total 为总分。
+invariant=odd 为一时恰有一项已计分但未取得伙伴，下一组第一项应跳过。
+time=O(n log(d+1))，d 为不同值个数，使用有序映射或排列各个键。
+space=O(d)，按不同值存储频次。
+mistakes=不可对所有组独立向上取半，要考虑上一组是否留下待配对的项。
+pitch=只要知道前面是否剩一项，就可以按整组的频次直接计算贡献，无需展开重复数字。
+case=1 4 3 2 => 4
+case=6 2 6 5 1 2 => 9
+case=-4 -2 -3 -1 => -6
+case=7 7 => 7
+run=int[] a=in.ints(); in.check(a.length>=2 && a.length<=40 && a.length%2==0,"数量应为 2 至 40 项且为偶数。"); for(int x:a) in.range(x,-10000,10000); return s.arrayPairSum(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int arrayPairSum(int[] a) { // 求各对较小项之和的最大值。
+        //< __view.begin("").lane("a", ARRAY, a).show().step(START, "统计每种数字的出现次数。");
+        Map<Integer,Integer> freq = new TreeMap<>(); // 统计每种数字的出现次数。
+        for (int x:a) { // 依次读入数字。
+            freq.merge(x,1,Integer::sum); // 增加该值的出现次数。
+            //> __view.begin("").scalar("x", x).lane("freq", HASH, freq).show().step(WRITE, "增加该值的出现次数。");
+        }
+        int odd = 0; // 没有待配的单项。
+        int total = 0; // 从零开始累计。
+        //> __view.begin("").scalar("odd", odd).scalar("total", total).show().step(WRITE, "从零开始累计。");
+        for (int x:freq.keySet()) { // 按数值从小到大处理。
+            int count = freq.get(x); // 提取这一组的数量。
+            //> __view.begin("").scalar("x", x).scalar("count", count).scalar("odd", odd).show().step(READ, "提取这一组的数量。");
+            int take = (count+1-odd)/2; // 若需补位，先跳过一个再向上取半。
+            //> __view.begin("").scalar("take", take).scalar("count", count).scalar("odd", odd).show().quiz("本组有几个值要计分？", take, "若需补位，先跳过一个再向上取半。").step(WRITE, "若需补位，先跳过一个再向上取半。");
+            total += take*x; // 加入整组贡献。
+            //> __view.begin("").scalar("total", total).scalar("x", x).scalar("take", take).show().step(UPDATE_VARIABLE, "加入整组贡献。");
+            odd = (odd+count)%2; // 更新尚未成对的数量。
+            //> __view.begin("").scalar("odd", odd).scalar("total", total).show().step(WRITE, "更新尚未成对的数量。");
+        }
+        //< __view.begin("").scalar("total", total).show().step(RETURN_FUNCTION, "所有数字已配对。");
+        return total; // 所有数字已配对。
+    }
