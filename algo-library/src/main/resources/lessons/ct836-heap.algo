@@ -1,0 +1,51 @@
+name=最低加油次数 · 最大堆延迟决策
+topics=贪心,栈队列与堆
+lc=871
+slug=minimum-number-of-refueling-stops
+difficulty=3
+format=分三行输入终点、初始油量和站点矩阵。站点按位置升序，每站写位置与储油量，用分号分隔各站，无站写 []。输出最少加油次数或负一。
+scene=初始油量只能开到第一站，补油后可以经过另外三站。想想下一次加油该选哪站才能走得最远。
+pre=油箱容量无限，某站加油只会提高最终可达距离。已能经过的油站可以暂缓决定，直到续航不足时再确定选谁。
+idea=用最大堆保存已经能到达但尚未选择的油站储量。若仍未到达终点，就取储量最大的站增加续航，并把新增范围内的油站纳入候选。
+proof=若当前距离不够，任何可行方案必须从已经可达的站中再选一个。用这些站中油量最多者替换下一次选择只会扩大续航，原方案后续仍可行。已确定的站按位置补油即可实际执行。
+vars=reach 为当前最远距离，i 指向下一个未入堆站点，fuel 保存候选油量，stops 为已停次数。
+invariant=每次选站前，所有不超过 reach 的未用油站都已入堆，堆中每个油量最多取用一次。
+time=O(n log(n+1)+1)，每站至多入堆和出堆各一次。
+space=O(n)，最大堆最多保留全部站点的储油量。
+boundary=恰好到站可以补油。出发就能到达目标时无需停靠，堆空且仍未抵达时返回负一。
+mistakes=入堆条件包含等号。选择的是曾经可达的站，实际行驶时仍要按位置顺序加油。
+pitch=我把经过的油站先放入最大堆，等续航确实不够时才确定多停一次。每次选油最多的一站，让下一步的选择范围尽可能大。
+template=public int minRefuelStops(int target, int startFuel, int[][] stations) {\n    int n = stations.length;\n    long reach = startFuel;\n    int stops = 0;\n    int i = 0;\n    PriorityQueue<Integer> fuel = new PriorityQueue<>(Comparator.reverseOrder());\n    while (reach < target) {\n        while (i < n && stations[i][0] <= reach) {\n            fuel.add(stations[i][1]);\n            ++i;\n        }\n        if (fuel.isEmpty()) {\n            return -1;\n        }\n        int extra = fuel.remove();\n        reach += extra;\n        ++stops;\n    }\n    return stops;\n}
+case=100|10|10 60;20 30;30 30;60 40 => 2
+case=1|1|[] => 0
+case=100|1|10 100 => -1
+case=10|5|5 5 => 1
+case=10|0|[] => -1
+run=int target=in.range(in.num(),1,1000000000); int start=in.range(in.num(),0,1000000000); int[][] stations=in.grid(); in.range(stations.length,0,48); int last=0; for(int[] row:stations){ in.range(row.length,2,2); in.range(row[0],last+1,target-1); in.range(row[1],1,1000000000); last=row[0]; } return s.minRefuelStops(target,start,stations);
+%%
+    public int minRefuelStops(int target, int startFuel, int[][] stations) { // 最大堆延迟决策。
+        int n = stations.length; // 记录可用油站数量。
+        //> t.row("起始油量与终点",new int[]{startFuel,target}).var("站数",n).step(START,"记录可用油站数量。");
+        long reach = startFuel; // 从零出发的初始可达距离。
+        int stops = 0; // 尚未停靠。
+        int i = 0; // 首站尚未加入候选。
+        PriorityQueue<Integer> fuel = new PriorityQueue<>(Comparator.reverseOrder()); // 用最大堆保留可用油量。
+        while (reach < target) { // 还不能直接抵达终点。
+            while (i < n && stations[i][0] <= reach) { // 恰好可达的油站也能加入。
+                fuel.add(stations[i][1]); // 将本站作为可选来源。
+                //> t.grid("油站",stations,i,1).var("候选数",fuel.size()).var("最大油量",fuel.peek()).step(WRITE,"将本站作为可选来源。");
+                ++i; // 保证每站只入堆一次。
+            }
+            //< t.var("reach",reach).quiz("还有可供选择的油站吗？",!fuel.isEmpty(),"候选堆保存所有可达且未用的油站。").step(COMPARE,"检查是否还能补油。");
+            if (fuel.isEmpty()) { // 检查是否还能补油。
+                //< t.step(RETURN_FUNCTION,"没有可用油量，无法继续。");
+                return -1; // 没有可用油量，无法继续。
+            }
+            int extra = fuel.remove(); // 选择储油最多的一站。
+            reach += extra; // 延长最远距离。
+            ++stops; // 确定一次停靠。
+            //> t.var("本次补油",extra).var("reach",reach).var("stops",stops).var("候选数",fuel.size()).step(UPDATE_VARIABLE,"确定一次停靠。");
+        }
+        //< t.var("stops",stops).step(RETURN_FUNCTION,"返回最少加油次数。");
+        return stops; // 返回最少加油次数。
+    }

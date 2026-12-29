@@ -1,0 +1,97 @@
+name=公交路线 · 换乘图多源搜索
+topics=图论,哈希表
+format=四行输入每条线路的站点个数、按线路顺序拼接的全部站号、起点和目标。各项用空格分隔，无线路时前两行都写 []。输出最少乘车数。
+lc=815
+slug=bus-routes
+difficulty=3
+boundary=演示包含 0 至 8 条线路，每条线路有 1 至 7 个站点，站号为非负三十二位整数。允许重复线路和重复站点，起终点也可能不在线路中。
+scene=把每条线路缩成一个点，两条线只要共享一个站就能换乘一次。
+pre=换乘只要求两条线路相交，循环运行使交点在路线中的先后次序无关。
+idea=先比较各对线路是否有共同站点。将所有经过起点的线路同时以距离一入队，沿换乘边逐层扩展，首次找到经过终点的线路即返回。
+proof=真实乘车方案对应一条经过若干线路点的路径，反之相邻线路总能经公共站换乘。起点线路先计一辆车，每条边再计一辆，广搜首次到达目标线路即得最小值。
+vars=link 表示线路之间能否直接换乘，dist 是到达各线路的乘车数，q 存待检查的线路。
+invariant=每个入队线路都已经得到最小乘车数，所有可用起始线路的计数均为一。
+time=O(S² + R²)。两两比较线路内站点至多检查 S² 对，线路图搜索至多扫描 R² 个位置。
+space=O(R² + R)。R 条线路的换乘矩阵、距离表与队列独立于站号范围。
+mistakes=起点和终点相同应先返回零。不同站点直达时计一次车而非零次。
+pitch=我把公交线路当作顶点，把换乘看作边，然后从所有起点线路同时广搜到任意终点线路。
+template=public int numBusesToDestination(int[][] routes, int source, int target) {\n    int n = routes.length;\n    if (source == target) {\n        return 0;\n    }\n    int[][] link = new int[n][n];\n    for (int i = 0; i < n; ++i) {\n        for (int j = i + 1; j < n; ++j) {\n            for (int a : routes[i]) {\n                for (int b : routes[j]) {\n                    if (a == b) {\n                        link[i][j] = 1;\n                        link[j][i] = 1;\n                    }\n                }\n            }\n        }\n    }\n    int[] dist = new int[n];\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int i = 0; i < n; ++i) {\n        for (int x : routes[i]) {\n            if (x == source && dist[i] == 0) {\n                dist[i] = 1;\n                q.addLast(i);\n            }\n        }\n    }\n    while (!q.isEmpty()) {\n        int u = q.removeFirst();\n        for (int x : routes[u]) {\n            if (x == target) {\n                return dist[u];\n            }\n        }\n        for (int v = 0; v < n; ++v) {\n            if (link[u][v] == 1 && dist[v] == 0) {\n                dist[v] = dist[u] + 1;\n                q.addLast(v);\n            }\n        }\n    }\n    return -1;\n}
+case=3 3|1 2 7 3 6 7|1|6 => 2
+case=3|10 11 12|12|10 => 1
+case=2 2|1 2 3 4|1|4 => -1
+case=[]|[]|10|10 => 0
+case=3 2 2|1 1 2 2 3 3 4|1|4 => 3
+case=[]|[]|1|2 => -1
+run=int[] l=in.ints(), a=in.ints(); in.check(l.length <= 8,"线路过多。"); int sum=0;for(int x:l)sum+=in.range(x,1,7); in.check(a.length==sum,"站号数量不匹配。"); for(int x:a)in.range(x,0,2147483647); int[][] routes=new int[l.length][];int p=0; for(int i=0;i<l.length;i++){routes[i]=Arrays.copyOfRange(a,p,p+l[i]);p+=l[i];}   int s0=in.range(in.num(),0,2147483647),t=in.range(in.num(),0,2147483647); return s.numBusesToDestination(routes,s0,t);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int numBusesToDestination(int[][] routes, int source, int target) { // 先比较各对线路是否有共同站点。将所有经过起点的线路同时以距离一入队，沿换乘边逐层扩展，首次找到经过终点的线路即返回。
+        //< __view.begin("").scalar("source",source).show().quiz("输入的 source 是多少？", source, "读取对应的一行输入。").step(START, "把每条线路缩成一个点，两条线只要共享一个站就能换乘一次。");
+        int n = routes.length; // 读取公交线路数量。
+        //> __view.begin("").scalar("source",source).scalar("target",target).scalar("n",n).show().quiz("n 的初值是多少？", n, "读取公交线路数量。").step(UPDATE_VARIABLE, "读取公交线路数量。");
+        //< __view.begin("").scalar("source",source).scalar("target",target).show().step(COMPARE, "起终点是否重合？");
+        if (source == target) { // 起终点是否重合？
+            //< __view.begin("").scalar("source",source).show().step(RETURN_FUNCTION, "已经在目标站，无须上车。");
+            return 0; // 已经在目标站，无须上车。
+        }
+        int[][] link = new int[n][n]; // 记录线路之间的换乘关系。
+        //> __view.begin("").grid("link",link).show().step(UPDATE_VARIABLE, "记录线路之间的换乘关系。");
+        for (int i = 0; i < n; ++i) { // 依次选取第一条线路。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "依次选取第一条线路。");
+            for (int j = i + 1; j < n; ++j) { // 每对线路只比较一次。
+            //> __view.begin("").scalar("i",i).scalar("j",j).show().step(ENTER_LOOP, "每对线路只比较一次。");
+                for (int a : routes[i]) { // 枚举第一条线路的站。
+                    for (int b : routes[j]) { // 枚举第二条线路的站。
+                        if (a == b) { // 两条线路是否可在本站换乘？
+                            link[i][j] = 1; // 记录可直接换乘。
+                            //> __view.begin("").grid("link",link,i,j).scalar("a",a).show().step(WRITE, "记录可直接换乘。");
+                            link[j][i] = 1; // 相反方向也能换乘。
+                            //> __view.begin("").scalar("i",i).scalar("j",j).show().step(WRITE, "相反方向也能换乘。");
+                        }
+                    }
+                }
+            }
+        }
+        int[] dist = new int[n]; // 零表示尚未搭过该线路。
+        //> __view.begin("").lane("dist",ARRAY,dist).show().step(UPDATE_VARIABLE, "零表示尚未搭过该线路。");
+        Deque<Integer> q = new ArrayDeque<>(); // 队列中保存已登上但尚未检查的线路。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "队列中保存已登上但尚未检查的线路。");
+        for (int i = 0; i < n; ++i) { // 查找所有经过起点的线路。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "查找所有经过起点的线路。");
+            for (int x : routes[i]) { // 核对这条线路的每一站。
+            //> __view.begin("").scalar("i",i).scalar("x",x).show().step(ENTER_LOOP, "核对这条线路的每一站。");
+                //< __view.begin("").scalar("i",i).scalar("x",x).show().step(COMPARE, "包含起点的线路只登记一次。");
+                if (x == source && dist[i] == 0) { // 包含起点的线路只登记一次。
+                    dist[i] = 1; // 登上起点线路需要乘一辆车。
+                    //> __view.begin("").lane("dist",ARRAY,dist,"i",i).show().step(WRITE, "登上起点线路需要乘一辆车。");
+                    q.addLast(i); // 所有起点线路同时开始搜索。
+                    //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "所有起点线路同时开始搜索。");
+                }
+            }
+        }
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int u = q.removeFirst(); // 取出最早能搭上的线路。
+            //> __view.begin("").scalar("u",u).lane("q",QUEUE,q).show().step(DEQUEUE, "取出最早能搭上的线路。");
+            for (int x : routes[u]) { // 核对是否经过目标站。
+            //> __view.begin("").scalar("u",u).scalar("x",x).show().step(ENTER_LOOP, "核对是否经过目标站。");
+                //< __view.begin("").scalar("x",x).scalar("target",target).show().step(COMPARE, "当前线路是否已经可以到站？");
+                if (x == target) { // 当前线路是否已经可以到站？
+                    //< __view.begin("").lane("dist",ARRAY,dist,"u",u).show().step(RETURN_FUNCTION, "首条可达目标的线路给出最少乘车数。");
+                    return dist[u]; // 首条可达目标的线路给出最少乘车数。
+                }
+            }
+            for (int v = 0; v < n; ++v) { // 查看下一条可换乘线路。
+            //> __view.begin("").scalar("v",v).show().step(ENTER_LOOP, "查看下一条可换乘线路。");
+                //< __view.begin("").scalar("u",u).scalar("v",v).show().step(COMPARE, "必须可换乘且尚未处理。");
+                if (link[u][v] == 1 && dist[v] == 0) { // 必须可换乘且尚未处理。
+                    dist[v] = dist[u] + 1; // 换乘后多一辆车。
+                    //> __view.begin("").lane("dist",ARRAY,dist,"v",v).show().step(WRITE, "换乘后多一辆车。");
+                    q.addLast(v); // 将新线路加入下一层。
+                    //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "将新线路加入下一层。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("target",target).show().step(RETURN_FUNCTION, "遍历完成仍没有到达目标的方案。");
+        return -1; // 遍历完成仍没有到达目标的方案。
+    }

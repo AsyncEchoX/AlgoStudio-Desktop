@@ -1,0 +1,89 @@
+name=环形数组循环 · 剥离零入度顶点
+topics=图论,数组与双指针
+format=一行输入用空格分隔的非零整数。输出 true 或 false。
+lc=457
+slug=circular-array-loop
+difficulty=2
+boundary=演示数组长度为 1 至 36，步数允许任意非零三十二位有符号整数。整圈跳回自身不能构成有效循环。
+scene=把数组跳跃画成有向边，持续移除不可能在环上的位置。
+pre=有向环中每个点都有来自环内的前驱，所以不可能率先变成零入度。
+idea=过滤自环和跨方向边，统计入度并将零入度点入队。不断删除这些点的出边，检查最后是否还有未删除的点。
+proof=环内的边不会被零入度剥离破坏。若仍有点剩余，每个剩余点都至少有一个剩余前驱，沿前驱在有限图中反复寻找必然遇到环。有效边保证它满足题意。
+vars=degree 是未删除入边数量，left 是剩余位置总数，q 保存即将移除的零入度点。
+invariant=剥离过程中所有合法环都完整保留，剩余图的实际入度与记录一致。
+time=O(n)。每个位置只有至多一条有效出边，顶点和边都至多处理一次。
+space=O(n)。需要后继表、入度表和一个线性队列。
+mistakes=必须先排除整圈后回到原位的自环，否则拓扑剥离会错误地留下它。
+pitch=我先将合法跳转转成图，再删除所有零入度位置。如果还有剩余点，就一定存在多点同向环。
+template=public boolean circularArrayLoop(int[] nums) {\n    int n = nums.length;\n    int[] next = new int[n];\n    for (int i = 0; i < n; ++i) {\n        int j = (i + nums[i] % n + n) % n;\n        next[i] = -1;\n        if (j != i && (nums[i] > 0) == (nums[j] > 0)) {\n            next[i] = j;\n        }\n    }\n    int[] degree = new int[n];\n    for (int i = 0; i < n; ++i) {\n        if (next[i] >= 0) {\n            degree[next[i]] += 1;\n        }\n    }\n    int left = n;\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int i = 0; i < n; ++i) {\n        if (degree[i] == 0) {\n            q.addLast(i);\n        }\n    }\n    while (!q.isEmpty()) {\n        int u = q.removeFirst();\n        left -= 1;\n        int v = next[u];\n        if (v >= 0) {\n            degree[v] -= 1;\n            if (degree[v] == 0) {\n                q.addLast(v);\n            }\n        }\n    }\n    return left > 0;\n}
+case=2 -1 1 2 2 => true
+case=-1 2 => false
+case=-1 -1 -1 => true
+case=1 -1 => false
+case=2 2 => false
+case=-2147483648 -1 -3 => true
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=36,"数据尺寸无效。"); for(int x:a) in.range(x,-2147483648,2147483647); for(int x:a)in.check(x!=0,"步数必须非零。"); return s.circularArrayLoop(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean circularArrayLoop(int[] nums) { // 过滤自环和跨方向边，统计入度并将零入度点入队。不断删除这些点的出边，检查最后是否还有未删除的点。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "把数组跳跃画成有向边，持续移除不可能在环上的位置。");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] next = new int[n]; // 每个位置最多保留一条合法出边。
+        //> __view.begin("").lane("next",ARRAY,next).show().step(UPDATE_VARIABLE, "每个位置最多保留一条合法出边。");
+        for (int i = 0; i < n; ++i) { // 按下标检查所有跳跃。
+        //> __view.begin("").lane("nums",ARRAY,nums,"i",i).show().step(ENTER_LOOP, "按下标检查所有跳跃。");
+            int j = (i + nums[i] % n + n) % n; // 先缩小步数，再把负余数转为有效下标。
+            //> __view.begin("").scalar("i",i).scalar("j",j).show().step(UPDATE_VARIABLE, "先缩小步数，再把负余数转为有效下标。");
+            next[i] = -1; // 默认没有合适的后继。
+            //> __view.begin("").lane("next",ARRAY,next,"i",i).show().step(WRITE, "默认没有合适的后继。");
+            //< __view.begin("").lane("nums",ARRAY,nums,"i",i,"j",j).show().step(COMPARE, "排除自环和转向位置。");
+            if (j != i && (nums[i] > 0) == (nums[j] > 0)) { // 排除自环和转向位置。
+                next[i] = j; // 保留这条同方向跳转。
+                //> __view.begin("").lane("next",ARRAY,next,"i",i).show().step(WRITE, "保留这条同方向跳转。");
+            }
+        }
+        int[] degree = new int[n]; // 为每个位置统计有效前驱数。
+        //> __view.begin("").lane("degree",ARRAY,degree).show().step(UPDATE_VARIABLE, "为每个位置统计有效前驱数。");
+        for (int i = 0; i < n; ++i) { // 逐条读取后继边。
+        //> __view.begin("").lane("next",ARRAY,next,"i",i).show().step(ENTER_LOOP, "逐条读取后继边。");
+            //< __view.begin("").scalar("i",i).show().step(COMPARE, "不统计已经过滤的边。");
+            if (next[i] >= 0) { // 不统计已经过滤的边。
+                degree[next[i]] += 1; // 后继增加一个前驱。
+                //> __view.begin("").lane("degree",ARRAY,degree).show().step(WRITE, "后继增加一个前驱。");
+            }
+        }
+        int left = n; // 尚未移除任何位置。
+        //> __view.begin("").scalar("left",left).show().step(UPDATE_VARIABLE, "尚未移除任何位置。");
+        Deque<Integer> q = new ArrayDeque<>(); // 准备剥离不可能在环中的位置。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "准备剥离不可能在环中的位置。");
+        for (int i = 0; i < n; ++i) { // 寻找初始零入度位置。
+        //> __view.begin("").lane("degree",ARRAY,degree,"i",i).show().step(ENTER_LOOP, "寻找初始零入度位置。");
+            //< __view.begin("").scalar("i",i).show().step(COMPARE, "没有前驱就不可能位于环上。");
+            if (degree[i] == 0) { // 没有前驱就不可能位于环上。
+                q.addLast(i); // 加入待移除列表。
+                //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "加入待移除列表。");
+            }
+        }
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int u = q.removeFirst(); // 取出一个已无前驱的位置。
+            //> __view.begin("").lane("q",QUEUE,q).scalar("u",u).show().step(DEQUEUE, "取出一个已无前驱的位置。");
+            left -= 1; // 未移除位置减少一个。
+            //> __view.begin("").scalar("left",left).show().step(UPDATE_VARIABLE, "未移除位置减少一个。");
+            int v = next[u]; // 查找被删除位置的后继。
+            //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "查找被删除位置的后继。");
+            //< __view.begin("").scalar("v",v).show().step(COMPARE, "有出边时同步删除该边。");
+            if (v >= 0) { // 有出边时同步删除该边。
+                degree[v] -= 1; // 后继失去一个前驱。
+                //> __view.begin("").lane("degree",ARRAY,degree,"v",v).show().step(WRITE, "后继失去一个前驱。");
+                //< __view.begin("").scalar("v",v).show().step(COMPARE, "后继是否也不再可能位于环中？");
+                if (degree[v] == 0) { // 后继是否也不再可能位于环中？
+                    q.addLast(v); // 继续移除新产生的零入度点。
+                    //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "继续移除新产生的零入度点。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("left",left).show().step(RETURN_FUNCTION, "检查是否留下包含环的非空图。");
+        return left > 0; // 检查是否留下包含环的非空图。
+    }

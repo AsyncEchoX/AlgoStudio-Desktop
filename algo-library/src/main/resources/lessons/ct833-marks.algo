@@ -1,0 +1,69 @@
+name=环形数组循环 · 逐轮路径标记
+topics=图论,数组与双指针
+format=一行输入用空格分隔的非零整数。输出 true 或 false。
+lc=457
+slug=circular-array-loop
+difficulty=2
+boundary=演示数组长度为 1 至 36，步数允许任意非零三十二位有符号整数。整圈跳回自身不能构成有效循环。
+scene=沿唯一允许的方向不断跳跃，区分回到这次走过的位置和汇入以前走过的路径。
+pre=每个下标最多只有一个同向且不回到自身的后继。
+idea=构造有效后继表，用起点编号加一作为本轮标记。追踪到无后继或已有标记的位置，仅在标记属于本轮时返回真。
+proof=本轮再次遇到自己标过的位置意味着中间一段路径闭合，有效边保证方向一致且没有自环。旧标记路径已完整检查，不必重走。若有环，首次触及它的那轮必会回到同一标记。
+vars=next 保存有效后继或负一，mark 保存遍历轮号，u 是当前下标。
+invariant=未发现环时，之前各轮标过的位置都只能走到终止点，当前轮标过的位置构成一条同向路径。
+time=O(n)。每个位置只被标记一次，各轮至多额外检查一次终止条件。
+space=O(n)。后继和遍历标记各需一项对应一个下标。
+mistakes=本轮到达旧路径不构成环。跳跃先对数组长度取余，再加下标，避免大整数溢出。
+pitch=我过滤掉自环和异向边，用当前起点生成独有的访问编号，只有走回同一编号才判定存在环。
+template=public boolean circularArrayLoop(int[] nums) {\n    int n = nums.length;\n    int[] next = new int[n];\n    for (int i = 0; i < n; ++i) {\n        int j = (i + nums[i] % n + n) % n;\n        next[i] = -1;\n        if (j != i && (nums[i] > 0) == (nums[j] > 0)) {\n            next[i] = j;\n        }\n    }\n    int[] mark = new int[n];\n    for (int start = 0; start < n; ++start) {\n        int tag = start + 1;\n        int u = start;\n        while (u >= 0 && mark[u] == 0) {\n            mark[u] = tag;\n            u = next[u];\n        }\n        if (u >= 0 && mark[u] == tag) {\n            return true;\n        }\n    }\n    return false;\n}
+case=2 -1 1 2 2 => true
+case=-1 2 => false
+case=-1 -1 -1 => true
+case=1 -1 => false
+case=2 2 => false
+case=-2147483648 -1 -3 => true
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=36,"数据尺寸无效。"); for(int x:a) in.range(x,-2147483648,2147483647); for(int x:a)in.check(x!=0,"步数必须非零。"); return s.circularArrayLoop(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean circularArrayLoop(int[] nums) { // 构造有效后继表，用起点编号加一作为本轮标记。追踪到无后继或已有标记的位置，仅在标记属于本轮时返回真。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "沿唯一允许的方向不断跳跃，区分回到这次走过的位置和汇入以前走过的路径。");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] next = new int[n]; // 每个位置最多保留一条合法出边。
+        //> __view.begin("").lane("next",ARRAY,next).show().step(UPDATE_VARIABLE, "每个位置最多保留一条合法出边。");
+        for (int i = 0; i < n; ++i) { // 按下标检查所有跳跃。
+        //> __view.begin("").lane("nums",ARRAY,nums,"i",i).show().step(ENTER_LOOP, "按下标检查所有跳跃。");
+            int j = (i + nums[i] % n + n) % n; // 先缩小步数，再把负余数转为有效下标。
+            //> __view.begin("").scalar("i",i).scalar("j",j).show().step(UPDATE_VARIABLE, "先缩小步数，再把负余数转为有效下标。");
+            next[i] = -1; // 默认没有合适的后继。
+            //> __view.begin("").lane("next",ARRAY,next,"i",i).show().step(WRITE, "默认没有合适的后继。");
+            //< __view.begin("").lane("nums",ARRAY,nums,"i",i,"j",j).show().step(COMPARE, "排除自环和转向位置。");
+            if (j != i && (nums[i] > 0) == (nums[j] > 0)) { // 排除自环和转向位置。
+                next[i] = j; // 保留这条同方向跳转。
+                //> __view.begin("").lane("next",ARRAY,next,"i",i).show().step(WRITE, "保留这条同方向跳转。");
+            }
+        }
+        int[] mark = new int[n]; // 零代表从未被标记。
+        //> __view.begin("").lane("mark",ARRAY,mark).show().step(UPDATE_VARIABLE, "零代表从未被标记。");
+        for (int start = 0; start < n; ++start) { // 逐个选择路径的起点。
+        //> __view.begin("").scalar("start",start).show().step(ENTER_LOOP, "逐个选择路径的起点。");
+            int tag = start + 1; // 为本轮分配唯一正编号。
+            //> __view.begin("").scalar("tag",tag).show().step(UPDATE_VARIABLE, "为本轮分配唯一正编号。");
+            int u = start; // 从选中的位置开始跟踪。
+            //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "从选中的位置开始跟踪。");
+            while (u >= 0 && mark[u] == 0) { // 跟踪到终止点或已走过的点。
+            //> __view.begin("").scalar("u",u).scalar("tag",tag).show().step(ENTER_LOOP, "跟踪到终止点或已走过的点。");
+                mark[u] = tag; // 登记该位置属于本轮路径。
+                //> __view.begin("").lane("mark",ARRAY,mark,"u",u).show().step(WRITE, "登记该位置属于本轮路径。");
+                u = next[u]; // 沿有效边前进一步。
+                //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "沿有效边前进一步。");
+            }
+            //< __view.begin("").scalar("u",u).scalar("tag",tag).show().step(COMPARE, "是否回到了本轮走过的位置？");
+            if (u >= 0 && mark[u] == tag) { // 是否回到了本轮走过的位置？
+                //< __view.begin("").lane("mark",ARRAY,mark,"u",u).show().step(RETURN_FUNCTION, "找到至少两个位置的同向环。");
+                return true; // 找到至少两个位置的同向环。
+            }
+        }
+        //< __view.begin("").lane("mark",ARRAY,mark).show().step(RETURN_FUNCTION, "所有有效路径都无法闭合。");
+        return false; // 所有有效路径都无法闭合。
+    }

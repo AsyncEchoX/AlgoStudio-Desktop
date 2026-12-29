@@ -1,0 +1,51 @@
+name=第一个错误的版本 · 闭区间二分
+topics=基础算法
+format=第一行输入版本总数，第二行输入模拟的首个错误版本号。输出定位到的版本号。
+lc=278
+slug=first-bad-version
+difficulty=1
+boundary=版本总数在 1 至 2147483647 之间，保证至少有一个错误版本。演示用 bad 模拟接口，所有与 bad 的比较只用于回答被查询版本是否出错。
+scene=把候选版本夹在两个端点之间，注意错误的中点本身仍可能就是答案。
+pre=查询序列由一段正常版本和一段错误版本组成。
+idea=在闭区间内用左端加半个跨度计算中点。若查询结果是错误，就保留中点作为新右端，否则将左端推进到它后面。
+proof=中点已错时首错位置必不晚于它，正常时首错必更晚。每次收缩都保留真正答案且区间变短，最终两个端点重合就是目标。
+vars=lo 与 hi 是首错的候选边界，mid 是当前查询位置，failed 是接口结果。
+invariant=真正首错版本始终位于闭区间之内，查询下标不会越界。
+time=O(log n) 次查询。每次至少消去一半左右的候选。
+space=O(1)。仅保存边界、询问位置和查询结果。
+mistakes=两端直接相加可能溢出，必须先算差值再加左端。
+pitch=我维护一个肯定含答案的闭区间，用单调查询排除一半版本，收缩到一个位置时返回。
+template=public int firstBadVersion(int n, int bad) {\n    int lo = 1;\n    int hi = n;\n    while (lo < hi) {\n        int mid = lo + (hi - lo) / 2;\n        boolean failed = mid >= bad;\n        if (failed) {\n            hi = mid;\n        }\n        else {\n            lo = mid + 1;\n        }\n    }\n    return lo;\n}
+case=5|4 => 4
+case=1|1 => 1
+case=8|1 => 1
+case=8|8 => 8
+case=2147483647|2147483647 => 2147483647
+run=int n=in.range(in.num(),1,2147483647); int bad=in.range(in.num(),1,n); return s.firstBadVersion(n,bad);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int firstBadVersion(int n, int bad) { // 在闭区间内用左端加半个跨度计算中点。若查询结果是错误，就保留中点作为新右端，否则将左端推进到它后面。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "把候选版本夹在两个端点之间，注意错误的中点本身仍可能就是答案。");
+        int lo = 1; // 首个可能的错误版本为一。
+        //> __view.begin("").scalar("n",n).scalar("lo",lo).show().quiz("lo 的初值是多少？", lo, "首个可能的错误版本为一。").step(UPDATE_VARIABLE, "首个可能的错误版本为一。");
+        int hi = n; // 最后一个版本保证已出错。
+        //> __view.begin("").scalar("hi",hi).show().step(UPDATE_VARIABLE, "最后一个版本保证已出错。");
+        while (lo < hi) { // 候选范围还有多个版本。
+        //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(ENTER_LOOP, "候选范围还有多个版本。");
+            int mid = lo + (hi - lo) / 2; // 从左端偏移半个跨度以避免溢出。
+            //> __view.begin("").scalar("mid",mid).scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "从左端偏移半个跨度以避免溢出。");
+            boolean failed = mid >= bad; // 模拟询问中间版本是否出错。
+            //> __view.begin("").scalar("mid",mid).scalar("failed",failed).show().step(UPDATE_VARIABLE, "模拟询问中间版本是否出错。");
+            //< __view.begin("").scalar("failed",failed).show().step(COMPARE, "中间版本是否已经错误？");
+            if (failed) { // 中间版本是否已经错误？
+                hi = mid; // 保留可能正是首错的中点。
+                //> __view.begin("").scalar("hi",hi).scalar("lo",lo).show().step(UPDATE_VARIABLE, "保留可能正是首错的中点。");
+            }
+            else { // 中点正常，首错必定更晚。
+                lo = mid + 1; // 跳过所有已证实的正常版本。
+                //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "跳过所有已证实的正常版本。");
+            }
+        }
+        //< __view.begin("").scalar("lo",lo).show().step(RETURN_FUNCTION, "唯一剩余候选就是首错。");
+        return lo; // 唯一剩余候选就是首错。
+    }

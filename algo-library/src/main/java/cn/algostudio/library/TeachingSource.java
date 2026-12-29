@@ -121,6 +121,10 @@ final class TeachingSource {
             case "ct806-balance-stack" -> "balance-stack";
             case "ct810-tree-successor-up" -> "tree-successor-up";
             case "ct810-tree-successor-inorder" -> "tree-successor-inorder";
+            case "ct832-symmetric" -> "symmetric";
+            case "ct832-symmetric-queue" -> "symmetric-queue";
+            case "ct838-two-single-xor" -> "two-single-xor";
+            case "ct838-two-single-count" -> "two-single-count";
             default -> id;
         };
     }

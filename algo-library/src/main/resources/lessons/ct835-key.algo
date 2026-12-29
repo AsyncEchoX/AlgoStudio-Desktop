@@ -1,0 +1,44 @@
+name=根据数字二进制下 1 的数目排序 · 复合排序键与位计数
+topics=基础算法,技巧
+lc=1356
+slug=sort-integers-by-the-number-of-1-bits
+difficulty=1
+format=输入一行非负整数数组，输出先按置位数、再按数值升序排列的数组。
+scene=把八和三写成二进制，比较它们数值上的大小和置位数量的顺序为什么相反。
+pre=两个排序条件可以合成一个整数。只要高位权重超过低位可能取值，比较结果就优先由高位决定。
+idea=使用一万零一作为基数，给每个数的置位数量乘以基数后再加原值。对编码排序后逐个取余还原。
+proof=置位数相差至少一时，主键带来的差值超过任何原值差，同置位数则直接比较原值。所有原值都小于基数，取余准确还原且重复次数不变。
+vars=bits 为当前整数的置位数，base 是编码基数，answer 先暂存复合键，最后保存还原的原数。
+invariant=编码阶段每个位置都与原数组同下标对应，排序后取余不会改变已经排好的相对位置。
+time=O(n log n)，固定位宽下统计置位和解码各用线性时间，排序占主导。
+space=O(n)，计入返回数组及排序所需的临时存储。
+boundary=零的主键与次键都为零，最大数一万仍严格小于基数，乘积在整数范围内。
+mistakes=基数不能直接用一万，否则数值一万取余会变成零，还可能与下一组的排序键混淆。
+pitch=我把两个排序条件编码进一个整数，先比较一的数量，再比较原值。用比最大原值更大的基数保证两部分互不干扰。
+template=public int[] sortByBits(int[] arr) {\n    int n = arr.length;\n    int[] answer = new int[n];\n    int base = 10001;\n    for (int i = 0; i < n; ++i) {\n        int bits = Integer.bitCount(arr[i]);\n        answer[i] = bits * base + arr[i];\n    }\n    Arrays.sort(answer);\n    for (int i = 0; i < n; ++i) {\n        answer[i] %= base;\n    }\n    return answer;\n}
+case=0 1 2 3 4 5 6 7 8 => [0, 1, 2, 4, 8, 3, 5, 6, 7]
+case=8 4 2 1 => [1, 2, 4, 8]
+case=3 3 1 0 => [0, 1, 3, 3]
+case=10000 => [10000]
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,0,10000); return s.sortByBits(a);
+%%
+    public int[] sortByBits(int[] arr) { // 复合排序键与位计数。
+        int n = arr.length; // 读取数组长度。
+        //> t.row("输入",arr).var("n",n).step(START,"读取数组长度。");
+        int[] answer = new int[n]; // 为每个输入元素保留一个输出位置。
+        int base = 10001; // 基数严格大于所有原值。
+        for (int i = 0; i < n; ++i) { // 依次为每项生成排序键。
+            int bits = Integer.bitCount(arr[i]); // 统计二进制一的数量。
+            //> t.use("输入").focus(i).quiz("此数有几个二进制一？",bits,"逐位统计值为一的二进制位。").step(READ,"统计二进制一的数量。");
+            answer[i] = bits * base + arr[i]; // 置位数作为主键，原数作为次键。
+            //> t.row("复合键",answer).focus(i).var("bits",bits).step(WRITE,"置位数作为主键，原数作为次键。");
+        }
+        Arrays.sort(answer); // 按照复合键升序排列。
+        //> t.row("复合键",answer).step(WRITE,"按照复合键升序排列。");
+        for (int i = 0; i < n; ++i) { // 解开每个排序键。
+            answer[i] %= base; // 取余还原原值。
+            //> t.row("还原过程",answer).focus(i).step(WRITE,"取余还原原值。");
+        }
+        //< t.row("排序结果",answer).step(RETURN_FUNCTION,"保留所有重复元素并按要求输出。");
+        return answer; // 保留所有重复元素并按要求输出。
+    }

@@ -1,0 +1,69 @@
+name=二叉树的层平均值 · 固定层宽求平均
+topics=二叉树
+format=一行输入紧凑层序，缺失写 null。输出每层的平均值列表。
+boundary=层序至多 63 个位置，每个值是 32 位有符号整数。空树 [] 扩展返回空列表。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<Double> averageOfLevels(TreeNode root) {\n    List<Double> out = new ArrayList<>();\n    if (root==null) {\n        return out;\n    }\n    Deque<TreeNode> q = new ArrayDeque<>();\n    q.add(root);\n    while (!q.isEmpty()) {\n        int width = q.size();\n        long sum = 0;\n        for (int i = 0; i < width; i++) {\n            TreeNode node = q.remove();\n            sum += node.val;\n            if (node.left != null) {\n                q.add(node.left);\n            }\n            if (node.right != null) {\n                q.add(node.right);\n            }\n        }\n        double mean = (double)sum/width;\n        out.add(mean);\n    }\n    return out;\n}
+lc=637
+difficulty=1
+slug=average-of-levels-in-binary-tree
+scene=先将左右孩子放入队尾，观察这一刻队列长度已经改变。计算平均值时应当除以哪一个长度？
+pre=队列按到达顺序处理节点，层宽等于该层真实节点的数量。
+idea=每轮记住队列长度，只出队这么多次，累加这些值并把孩子放在队尾，层尾计算平均值。
+proof=起初队列仅有根。若轮初恰为同一层，处理固定次数就只会取出这层，留下的全是下一层且不重复。因而每次相除的和与数量都来自同一层。
+vars=width 记录开头的层宽，q 为队列，sum 是本层累计值，out 依次记录层平均值。
+invariant=一轮内队列前部为未处理的本层节点，后部是刚刚发现的下一层节点。
+time=O(n)，每个节点入队和出队各一次。
+space=O(w)，队列中的节点来自相邻两层，w 为最大层宽。
+mistakes=不可使用随入队变化的长度作为除数。先用宽整数累加，除法前转换为浮点数以保留小数部分。
+pitch=每次在层首锁定这一批节点的数量，算完这批的和就能直接输出本层平均值。
+case=3 9 20 null null 15 7 => [3.0, 14.5, 11.0]
+case=[] => []
+case=-2 -3 2 => [-2.0, -0.5]
+case=1 2 3 1 2 4 => [1.0, 2.5, 2.3333333333333335]
+case=0 2000000000 2000000000 => [0.0, 2.0E9]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); return s.averageOfLevels(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<Double> averageOfLevels(TreeNode root) { // 按深度依次给出平均值。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "把结果按从浅到深的顺序写入。");
+        List<Double> out = new ArrayList<>(); // 把结果按从浅到深的顺序写入。
+        if (root==null) { // 先检查是否存在第一层。
+            //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "没有可供求平均的层。");
+            return out; // 没有可供求平均的层。
+        }
+        Deque<TreeNode> q = new ArrayDeque<>(); // 准备分层队列。
+        q.add(root); // 根构成第一层。
+        //> __view.begin("").node("root", root).lane("q", QUEUE, q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "根构成第一层。");
+        while (!q.isEmpty()) { // 只要还有下一层就继续。
+            int width = q.size(); // 固定本层节点数量。
+            //> __view.begin("").lane("q", QUEUE, q).scalar("width", width).show().quiz("本轮处理多少个节点？", width, "固定本层节点数量。").step(READ, "固定本层节点数量。");
+            long sum = 0; // 每轮重置本层累加器。
+            //> __view.begin("").scalar("sum", sum).scalar("width", width).lane("q", QUEUE, q).show().step(WRITE, "每轮重置本层累加器。");
+            for (int i = 0; i < width; i++) { // 本轮只取当前层。
+                TreeNode node = q.remove(); // 取出队首节点。
+                //> __view.begin("").node("node", node).lane("q", QUEUE, q).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "取出队首节点。");
+                sum += node.val; // 累加当前节点值。
+                //> __view.begin("").scalar("sum", sum).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "累加当前节点值。");
+                if (node.left != null) { // 检查左孩子。
+                    q.add(node.left); // 左孩子留到下一轮。
+                    //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "左孩子留到下一轮。");
+                }
+                if (node.right != null) { // 检查右孩子。
+                    q.add(node.right); // 右孩子留到下一轮。
+                    //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "右孩子留到下一轮。");
+                }
+            }
+            double mean = (double)sum/width; // 使用浮点除法求层均值。
+            //> __view.begin("").scalar("width", width).scalar("sum", sum).scalar("mean", mean).show().step(WRITE, "使用浮点除法求层均值。");
+            out.add(mean); // 按层保存结果。
+            //> __view.begin("").lane("out", RESULT, out).scalar("mean", mean).show().step(WRITE, "按层保存结果。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "每层都已完成统计。");
+        return out; // 每层都已完成统计。
+    }

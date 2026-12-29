@@ -1,0 +1,75 @@
+name=二叉树的层平均值 · 递归按深度统计
+topics=二叉树
+format=一行输入紧凑层序，缺失写 null。输出每层的平均值列表。
+boundary=层序至多 63 个位置，每个值是 32 位有符号整数。空树 [] 扩展返回空列表。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<Double> averageOfLevels(TreeNode root) {\n    List<Double> out = new ArrayList<>();\n    if (root==null) {\n        return out;\n    }\n    List<Long> sums = new ArrayList<>();\n    List<Integer> counts = new ArrayList<>();\n    int h = visit(root,0,sums,counts);\n    for (int i=0;i<h;i++) {\n        double mean = (double)sums.get(i)/counts.get(i);\n        out.add(mean);\n    }\n    return out;\n}\nprivate int visit(TreeNode node,int d,List<Long> sums,List<Integer> counts) {\n    if (node==null) {\n        return 0;\n    }\n    if (d==sums.size()) {\n        sums.add(0L);\n        counts.add(0);\n    }\n    sums.set(d,sums.get(d)+node.val);\n    counts.set(d,counts.get(d)+1);\n    int left = visit(node.left,d+1,sums,counts);\n    int right = visit(node.right,d+1,sums,counts);\n    return Math.max(left,right)+1;\n}
+lc=637
+difficulty=1
+slug=average-of-levels-in-binary-tree
+scene=先走到最左叶子，回到第二层的右节点时仍应把它加入原来第二层的统计。
+pre=同一层的节点到根的距离相等，平均值由总和与数量共同确定。
+idea=递归时携带当前深度。第一次到达该深度就增设一组计数与总和，每次访问节点时更新对应组。遍历完成后逐层相除。
+proof=根深度为零，子节点比父节点深一层，因此每个节点都只归入自己的统计组。先遇父节点保证深度表不会跳号，结束时各组信息完整。
+vars=d 是当前深度，sums 与 counts 依次保存各层的宽整数和与数量，h 表示遍历得到的树高。
+invariant=任意时刻，已开辟的每层统计仅包含且完整包含该层已访问的节点。
+time=O(n)，遍历每个节点一次，最后按层执行一次除法。
+space=O(h)，统计表长度与递归栈深度均不超过树高 h。
+mistakes=递归结束前不能提前输出某层的均值，因为另一棵子树中可能还有同深度的节点。
+pitch=我把深度当作分组下标，先完成所有分组的和与个数，再逐层求商。
+case=3 9 20 null null 15 7 => [3.0, 14.5, 11.0]
+case=[] => []
+case=-2 -3 2 => [-2.0, -0.5]
+case=1 2 3 1 2 4 => [1.0, 2.5, 2.3333333333333335]
+case=0 2000000000 2000000000 => [0.0, 2.0E9]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); return s.averageOfLevels(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<Double> averageOfLevels(TreeNode root) { // 按深度依次给出平均值。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "把结果按从浅到深的顺序写入。");
+        List<Double> out = new ArrayList<>(); // 把结果按从浅到深的顺序写入。
+        if (root==null) { // 先检查是否存在第一层。
+            //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "没有可供求平均的层。");
+            return out; // 没有可供求平均的层。
+        }
+        List<Long> sums = new ArrayList<>(); // 以宽整数保存层总和。
+        List<Integer> counts = new ArrayList<>(); // 为每层单独计数。
+        int h = visit(root,0,sums,counts); // 同时统计各层并取得实际层数。
+        //> __view.begin("").scalar("h", h).lane("sums", ARRAY, sums).lane("counts", ARRAY, counts).show().step(READ, "同时统计各层并取得实际层数。");
+        for (int i=0;i<h;i++) { // 依次转换各层。
+            double mean = (double)sums.get(i)/counts.get(i); // 按同一个深度读取分子和分母。
+            //> __view.begin("").scalar("i", i).lane("sums", ARRAY, sums, "i", i).lane("counts", ARRAY, counts, "i", i).scalar("mean", mean).show().step(WRITE, "按同一个深度读取分子和分母。");
+            out.add(mean); // 把本层均值加入结果。
+            //> __view.begin("").scalar("mean", mean).lane("out", RESULT, out).show().step(WRITE, "把本层均值加入结果。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "交付所有深度的均值。");
+        return out; // 交付所有深度的均值。
+    }
+    private int visit(TreeNode node,int d,List<Long> sums,List<Integer> counts) { // 统计当前子树对每层的贡献并返回子树高度。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).scalar("d", d).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空节点既不贡献值也不计数。");
+        if (node==null) { // 空节点既不贡献值也不计数。
+            //< __view.begin("").scalar("d", d).show().leave(0).step(RETURN_FUNCTION, "空树高度为零。");
+            return 0; // 空树高度为零。
+        }
+        //< __view.begin("").scalar("d", d).lane("sums", ARRAY, sums).show().step(COMPARE, "检查是否首次走到该层。");
+        if (d==sums.size()) { // 检查是否首次走到该层。
+            sums.add(0L); // 新层总和从零起算。
+            counts.add(0); // 同步扩展计数列表。
+            //> __view.begin("").lane("sums", ARRAY, sums).lane("counts", ARRAY, counts).show().step(WRITE, "同步扩展计数列表。");
+        }
+        sums.set(d,sums.get(d)+node.val); // 将当前节点值计入对应的层。
+        //> __view.begin("").lane("sums", ARRAY, sums, "d", d).scalar("d", d).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前层的累计值是多少？", sums.get(d), "将当前节点值计入对应的层。").step(WRITE, "将当前节点值计入对应的层。");
+        counts.set(d,counts.get(d)+1); // 该层已访问的节点数增加一。
+        //> __view.begin("").lane("counts", ARRAY, counts, "d", d).scalar("d", d).show().step(WRITE, "该层已访问的节点数增加一。");
+        int left = visit(node.left,d+1,sums,counts); // 统计左子树。
+        //> __view.begin("").scalar("left", left).scalar("d", d).show().step(READ, "统计左子树。");
+        int right = visit(node.right,d+1,sums,counts); // 统计右子树。
+        //> __view.begin("").scalar("left", left).scalar("right", right).scalar("d", d).show().step(READ, "统计右子树。");
+        //< __view.begin("").scalar("left", left).scalar("right", right).show().leave(Math.max(left,right)+1).step(RETURN_FUNCTION, "当前高度为较高孩子的高度加一。");
+        return Math.max(left,right)+1; // 当前高度为较高孩子的高度加一。
+    }

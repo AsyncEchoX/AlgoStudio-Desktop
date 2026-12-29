@@ -2319,6 +2319,36 @@ public final class RandomInputs {
             case "ct821-bits" -> Integer.toString(pick(1,14));
             case "ct826-post" -> tree("invert");
             case "ct830-greedy" -> line(values(pick(2,8),-3,7));
+            case "ct835-key" -> line(values(length(),0,128));
+            case "ct836-heap" -> {
+                int n=pick(3,8);
+                int[][] stations=new int[n][2];
+                for(int i=0;i<n;i++) stations[i]=new int[]{(i+1)*5,pick(2,12)};
+                yield lines((n+1)*5,pick(3,14),grid(stations));
+            }
+            case "ct831-copy" -> {
+                int[][] a=new int[pick(1,5)][pick(1,6)];
+                for(int i=0;i<a.length;i++) a[i]=values(a[i].length,-30,30);
+                yield grid(a);
+            }
+            case "ct833-marks" -> {
+                int[] a=values(length(),-6,6);
+                for(int i=0;i<a.length;i++) if(a[i]==0)a[i]=1;
+                yield line(a);
+            }
+            case "ct839-binary" -> {
+                int n=pick(1,1000);
+                yield lines(n,pick(1,n));
+            }
+            case "ct840-stops" -> {
+                int n=pick(2,5);
+                int[] l=values(n,2,5);
+                yield lines(line(l),line(values(Arrays.stream(l).sum(),0,12)),pick(0,12),pick(0,12));
+            }
+            case "ct832-symmetric" -> sample("symmetric");
+            case "ct834-queue" -> tree("invert");
+            case "ct837-suffix" -> line(values(length(),1,16));
+            case "ct838-two-single-xor" -> sample("two-single-xor");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

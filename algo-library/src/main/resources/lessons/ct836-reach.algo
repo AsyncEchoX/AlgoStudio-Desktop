@@ -1,0 +1,50 @@
+name=最低加油次数 · 按停车次数递推最远距离
+topics=动态规划
+lc=871
+slug=minimum-number-of-refueling-stops
+difficulty=3
+format=分三行输入终点、初始油量和站点矩阵。站点按位置升序，每站写位置与储油量，用分号分隔各站，无站写 []。输出最少加油次数或负一。
+scene=依次考虑每个站，分别记录不停、停一次和停两次最远能到哪里，再找最先达到终点的次数。
+pre=在已经经过的站点中，停靠次数相同的两个方案只需保留可达距离更远的一个。
+idea=设状态为恰好加油若干次后的最远距离。遍历每站时倒序检查旧状态，只有能到站才允许把该站汽油加入多停一次的方案。
+proof=任何使用当前站的方案都来自少停一次且可以抵达本站的旧方案。由于未来站点都更靠后，更远距离包含较短方案的全部可行后续。与不选当前站的方案取最大即可，最后按次数升序查找。
+vars=far[k] 是恰停 k 次的最远距离，i 是新加入的油站，k 是原停靠次数，负一标记不可达。
+invariant=处理完第 i 站后，每个可达状态都只使用前 i+1 个站，每站至多一次。
+time=O(n²+1)，每个油站检查至多已有站数加一的停靠次数。
+space=O(n)，只保存一行从零次到全部停靠的最远距离表。
+boundary=无油站时只需检查零次状态。可累计多个大油量，距离使用宽整数。
+mistakes=若从少到多更新停靠次数，新状态可能被当前站再次使用，导致重复加油。
+pitch=我按停车次数记录最远能走多远。每来一个站，就倒着更新能抵达这里的状态，最后从零次开始找第一个达到目标的次数。
+template=public int minRefuelStops(int target, int startFuel, int[][] stations) {\n    int n = stations.length;\n    long[] far = new long[n + 1];\n    Arrays.fill(far, -1);\n    far[0] = startFuel;\n    for (int i = 0; i < n; ++i) {\n        for (int k = i; k >= 0; --k) {\n            if (far[k] >= stations[i][0]) {\n                far[k + 1] = Math.max(far[k + 1], far[k] + stations[i][1]);\n            }\n        }\n    }\n    for (int k = 0; k <= n; ++k) {\n        if (far[k] >= target) {\n            return k;\n        }\n    }\n    return -1;\n}
+case=100|10|10 60;20 30;30 30;60 40 => 2
+case=1|1|[] => 0
+case=100|1|10 100 => -1
+case=10|5|5 5 => 1
+case=10|0|[] => -1
+run=int target=in.range(in.num(),1,1000000000); int start=in.range(in.num(),0,1000000000); int[][] stations=in.grid(); in.range(stations.length,0,48); int last=0; for(int[] row:stations){ in.range(row.length,2,2); in.range(row[0],last+1,target-1); in.range(row[1],1,1000000000); last=row[0]; } return s.minRefuelStops(target,start,stations);
+%%
+    public int minRefuelStops(int target, int startFuel, int[][] stations) { // 按停车次数递推最远距离。
+        int n = stations.length; // 记录可用油站数量。
+        //> t.row("起始油量与终点",new int[]{startFuel,target}).var("站数",n).step(START,"记录可用油站数量。");
+        long[] far = new long[n + 1]; // 预留所有可能的停靠次数。
+        Arrays.fill(far, -1); // 先标记不可达状态。
+        far[0] = startFuel; // 零次停靠只依赖初始油量。
+        //> t.row("最远距离",far).focus(0).step(WRITE,"零次停靠只依赖初始油量。");
+        for (int i = 0; i < n; ++i) { // 按位置顺序考察油站。
+            for (int k = i; k >= 0; --k) { // 倒序枚举旧的停靠次数。
+                //< t.grid("油站",stations,i,0).use("最远距离").focus(k).quiz("这种停靠次数能到本站吗？",far[k]>=stations[i][0],"可达距离不小于站点位置即可。").step(COMPARE,"检查是否能开到本站。");
+                if (far[k] >= stations[i][0]) { // 检查是否能开到本站。
+                    far[k + 1] = Math.max(far[k + 1], far[k] + stations[i][1]); // 比较使用本站与跳过本站的最远距离。
+                    //> t.row("最远距离",far).focus(k+1).deps(k).step(UPDATE_DP,"比较使用本站与跳过本站的最远距离。");
+                }
+            }
+        }
+        for (int k = 0; k <= n; ++k) { // 按加油次数从少到多检查。
+            if (far[k] >= target) { // 当前次数能达到或超过终点。
+                //< t.use("最远距离").focus(k).step(RETURN_FUNCTION,"第一个可行次数即最少次数。");
+                return k; // 第一个可行次数即最少次数。
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"所有停靠次数都无法到达。");
+        return -1; // 所有停靠次数都无法到达。
+    }

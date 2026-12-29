@@ -1,0 +1,57 @@
+name=第一个错误的版本 · 按位构造最后正常版本
+topics=基础算法
+format=第一行输入版本总数，第二行输入模拟的首个错误版本号。输出定位到的版本号。
+lc=278
+slug=first-bad-version
+difficulty=1
+boundary=版本总数在 1 至 2147483647 之间，保证至少有一个错误版本。演示用 bad 模拟接口，所有与 bad 的比较只用于回答被查询版本是否出错。
+scene=先假设零号是虚拟正常版本，从最高二进制位开始尝试向前跨步。
+pre=首错版本的前一位是最大的正常版本，可能为虚拟的零。
+idea=找出不超过总数的最大二次幂。从大到小尝试跨步，若候选位置在范围内且正常就接受，最后把最大正常版本加一。
+proof=固定更高位后，本位取一的最小候选若已越界或出错，带这一位的所有更大数也不可行。否则该位可取一，必优于取零。逐位确定即得到最大正常下标。
+vars=good 记录已确定的正常前缀末尾，step 是当前试探位权，pos 是实际询问位置。
+invariant=处理完一个位权后，good 的已确定高位和真实最大正常位置的高位一致。
+time=O(log n)。构造位权和从高到低试探都只需对数步。
+space=O(1)。无需实际生成版本列表。
+mistakes=判断能否翻倍或相加时先用除法或差值比较，避免在最大版本数附近溢出。
+pitch=我用二进制从高位到低位构造最后一个正常版本，它的下一位就是首个错误版本。
+template=public int firstBadVersion(int n, int bad) {\n    int step = 1;\n    while (step <= n / 2) {\n        step *= 2;\n    }\n    int good = 0;\n    while (step > 0) {\n        if (step <= n - good) {\n            int pos = good + step;\n            boolean failed = pos >= bad;\n            if (failed == false) {\n                good = pos;\n            }\n        }\n        step = step / 2;\n    }\n    return good + 1;\n}
+case=5|4 => 4
+case=1|1 => 1
+case=8|1 => 1
+case=8|8 => 8
+case=2147483647|2147483647 => 2147483647
+run=int n=in.range(in.num(),1,2147483647); int bad=in.range(in.num(),1,n); return s.firstBadVersion(n,bad);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int firstBadVersion(int n, int bad) { // 找出不超过总数的最大二次幂。从大到小尝试跨步，若候选位置在范围内且正常就接受，最后把最大正常版本加一。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "先假设零号是虚拟正常版本，从最高二进制位开始尝试向前跨步。");
+        int step = 1; // 从最低位的位权开始。
+        //> __view.begin("").scalar("step",step).scalar("n",n).show().quiz("step 的初值是多少？", step, "从最低位的位权开始。").step(UPDATE_VARIABLE, "从最低位的位权开始。");
+        while (step <= n / 2) { // 下一次翻倍是否仍在范围内？
+        //> __view.begin("").scalar("step",step).scalar("n",n).show().step(ENTER_LOOP, "下一次翻倍是否仍在范围内？");
+            step *= 2; // 移到更高一位。
+            //> __view.begin("").scalar("step",step).show().step(UPDATE_VARIABLE, "移到更高一位。");
+        }
+        int good = 0; // 使用零表示尚未找到实际正常版本。
+        //> __view.begin("").scalar("good",good).show().step(UPDATE_VARIABLE, "使用零表示尚未找到实际正常版本。");
+        while (step > 0) { // 从高位到低位逐一试探。
+        //> __view.begin("").scalar("step",step).scalar("good",good).show().step(ENTER_LOOP, "从高位到低位逐一试探。");
+            //< __view.begin("").scalar("n",n).scalar("good",good).scalar("step",step).show().step(COMPARE, "确保相加不会溢出或越界。");
+            if (step <= n - good) { // 确保相加不会溢出或越界。
+                int pos = good + step; // 尝试把当前二进制位置一。
+                //> __view.begin("").scalar("pos",pos).show().step(UPDATE_VARIABLE, "尝试把当前二进制位置一。");
+                boolean failed = pos >= bad; // 模拟询问候选版本是否出错。
+                //> __view.begin("").scalar("pos",pos).scalar("failed",failed).show().step(UPDATE_VARIABLE, "模拟询问候选版本是否出错。");
+                //< __view.begin("").scalar("failed",failed).show().step(COMPARE, "正常时才允许前进。");
+                if (failed == false) { // 正常时才允许前进。
+                    good = pos; // 保留当前试探位。
+                    //> __view.begin("").scalar("good",good).show().step(UPDATE_VARIABLE, "保留当前试探位。");
+                }
+            }
+            step = step / 2; // 继续处理下一位。
+            //> __view.begin("").scalar("step",step).show().step(UPDATE_VARIABLE, "继续处理下一位。");
+        }
+        //< __view.begin("").scalar("good",good).show().step(RETURN_FUNCTION, "最大正常版本的下一版就是首错。");
+        return good + 1; // 最大正常版本的下一版就是首错。
+    }

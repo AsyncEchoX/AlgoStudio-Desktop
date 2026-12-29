@@ -1,0 +1,60 @@
+name=根据数字二进制下 1 的数目排序 · 清除置位与分桶插入
+topics=技巧,基础算法
+lc=1356
+slug=sort-integers-by-the-number-of-1-bits
+difficulty=1
+format=输入一行非负整数数组，输出先按置位数、再按数值升序排列的数组。
+scene=把三个一、两个一和只有一个一的数分箱，再在每个箱内按原数大小排好。
+pre=一个正整数与它减一的结果按位与，会去掉二进制最低的一位一。连续执行到零的次数就是置位数。
+idea=为每种置位数分配一个桶，逐个数清除最低置位得到桶号。在桶内找到插入位置并保持升序，最后按桶号依次取出。
+proof=每次清位只去掉一个一，因而桶号准确。插入时越过全部较大值，桶内仍有序。从小到大拼接各桶先满足置位数，再满足同桶原值顺序。
+vars=x 为尚未清位的部分，bits 为已清掉的一的数量，buckets 保存各组有序元素，pos 记录插入或写出位置。
+invariant=每个已读元素恰在一个对应的桶中，每个桶保持非递减顺序。
+time=O(n²)，每个整数至多清位十四次，最坏所有元素在同一桶中，每次插入需移动线性数量的元素。
+space=O(n)，各桶合计保存 n 个元素，另有返回数组。
+boundary=零不进入清位循环，直接进零号桶。重复数插在已有相同数之后，不会被合并。
+mistakes=清位会改变临时数值，插入时必须使用原数，否则每次得到的都是零。
+pitch=我先逐次清掉最低的一位一来确定分组，然后在同组内做有序插入。最后按照组号拼起来，两个排序要求自然同时满足。
+template=public int[] sortByBits(int[] arr) {\n    int n = arr.length;\n    int[] answer = new int[n];\n    List<List<Integer>> buckets = new ArrayList<>();\n    for (int b = 0; b <= 14; ++b) {\n        buckets.add(new ArrayList<>());\n    }\n    for (int i = 0; i < n; ++i) {\n        int x = arr[i];\n        int bits = 0;\n        while (x > 0) {\n            x &= x - 1;\n            ++bits;\n        }\n        List<Integer> bucket = buckets.get(bits);\n        int pos = bucket.size();\n        while (pos > 0 && bucket.get(pos - 1) > arr[i]) {\n            --pos;\n        }\n        bucket.add(pos, arr[i]);\n    }\n    int pos = 0;\n    for (List<Integer> bucket : buckets) {\n        for (int value : bucket) {\n            answer[pos] = value;\n            ++pos;\n        }\n    }\n    return answer;\n}
+case=0 1 2 3 4 5 6 7 8 => [0, 1, 2, 4, 8, 3, 5, 6, 7]
+case=8 4 2 1 => [1, 2, 4, 8]
+case=3 3 1 0 => [0, 1, 3, 3]
+case=10000 => [10000]
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,0,10000); return s.sortByBits(a);
+%%
+    public int[] sortByBits(int[] arr) { // 清除置位与分桶插入。
+        int n = arr.length; // 读取数组长度。
+        //> t.row("输入",arr).var("n",n).step(START,"读取数组长度。");
+        int[] answer = new int[n]; // 为每个输入元素保留一个输出位置。
+        List<List<Integer>> buckets = new ArrayList<>(); // 分别保存置位数相同的整数。
+        for (int b = 0; b <= 14; ++b) { // 题设数字最多需要十四位。
+            buckets.add(new ArrayList<>()); // 初始桶为空。
+        }
+        for (int i = 0; i < n; ++i) { // 分配每个原值。
+            int x = arr[i]; // 保存可修改的副本。
+            int bits = 0; // 还没有清除任何置位。
+            while (x > 0) { // 只要还有一就继续。
+                x &= x - 1; // 清除最低置位。
+                ++bits; // 累计清除次数。
+                //> t.use("输入").focus(i).var("x",x).var("bits",bits).step(UPDATE_VARIABLE,"累计清除次数。");
+            }
+            List<Integer> bucket = buckets.get(bits); // 定位该数的桶。
+            //> t.use("输入").focus(i).quiz("这个数进入几号桶？",bits,"每清掉一个置位，桶号就增加一。").step(READ,"定位该数的桶。");
+            int pos = bucket.size(); // 从已有元素末尾寻找插入点。
+            while (pos > 0 && bucket.get(pos - 1) > arr[i]) { // 越过比原数大的元素。
+                --pos; // 向前一位继续检查。
+            }
+            bucket.add(pos, arr[i]); // 插入原数，保持桶内升序。
+            //> t.row("当前桶",bucket.toArray()).focus(pos).var("桶号",bits).step(WRITE,"插入原数，保持桶内升序。");
+        }
+        int pos = 0; // 从首位开始写出。
+        for (List<Integer> bucket : buckets) { // 按置位数从小到大访问。
+            for (int value : bucket) { // 同桶内顺序已经正确。
+                answer[pos] = value; // 逐项写入结果。
+                //> t.row("排序结果",answer).focus(pos).step(WRITE,"逐项写入结果。");
+                ++pos; // 转到下一个位置。
+            }
+        }
+        //< t.row("排序结果",answer).step(RETURN_FUNCTION,"保留所有重复元素并按要求输出。");
+        return answer; // 保留所有重复元素并按要求输出。
+    }
