@@ -113,7 +113,7 @@ public final class AlgoStudio extends Application {
         double h=Math.clamp(store.real("prefs","height",Math.min(940,bounds.getHeight()*.94)),Math.min(535,roomH),roomH);
         Scene scene=new Scene(root,w,h);
         TextCopy.install(root);
-        scene.getStylesheets().add(getClass().getResource("/studio.css").toExternalForm());
+        scene.getStylesheets().addAll(Fx.stylesheets());
         scene.addEventFilter(KeyEvent.KEY_PRESSED,this::keys);
         window.setScene(scene);window.setMinWidth(Math.min(850,bounds.getWidth()));window.setMinHeight(Math.min(465,bounds.getHeight()));
         window.setFullScreenExitHint("按 Esc 或 F11 退出全屏");

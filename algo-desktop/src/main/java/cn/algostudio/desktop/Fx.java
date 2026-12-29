@@ -71,11 +71,19 @@ final class Fx {
     static PauseTransition debounce(int ms,Runnable r) {
         var delay=new PauseTransition(Duration.millis(ms)); delay.setOnFinished(e->r.run());return delay;
     }
+    static List<String> stylesheets(){
+        String studio=Fx.class.getResource("/studio.css").toExternalForm();
+        var fonts=javafx.scene.text.Font.getFamilies();
+        if(fonts.contains("Microsoft YaHei UI")||!fonts.contains("Noto Sans CJK SC"))return List.of(studio);
+        String chinese=Fx.class.getResource("/studio-cjk.css").toExternalForm();
+        if(!fonts.contains("Noto Sans Mono CJK SC"))return List.of(studio,chinese);
+        return List.of(studio,chinese,Fx.class.getResource("/studio-cjk-mono.css").toExternalForm());
+    }
     static void dialog(Dialog<?> d,Window owner,String title){
         d.initOwner(owner);d.setTitle("AlgoStudio  ·  "+title);
         DialogPane p=d.getDialogPane();
         TextCopy.install(p);
-        p.getStylesheets().add(Fx.class.getResource("/studio.css").toExternalForm());
+        p.getStylesheets().addAll(Fx.stylesheets());
         if(owner!=null)for(String name:List.of("light","beige"))
             if(owner.getScene().getRoot().getStyleClass().contains(name))p.getStyleClass().add(name);
         p.getStyleClass().add("studio");

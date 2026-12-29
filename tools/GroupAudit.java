@@ -70,7 +70,7 @@ public final class GroupAudit {
             bar=new Sidebar(store,l->selected.incrementAndGet(),()->{});
             root=new StackPane(bar);root.getStyleClass().add("studio");
             var scene=new Scene(root,235,660);
-            scene.getStylesheets().add(GroupAudit.class.getResource("/studio.css").toExternalForm());
+            scene.getStylesheets().addAll(Fx.stylesheets());
             var mode=(ComboBox<String>)bar.lookup("#course-mode");
             out.write("theme\twidth\tmode\tquery\tgroups\tevents\tstatus\n");
             for(var theme:List.of("黑色","白色","米色")){

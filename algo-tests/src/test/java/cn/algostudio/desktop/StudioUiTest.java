@@ -493,6 +493,14 @@ public class StudioUiTest {
     }
     @Test @Order(13) void taskSearchAndPresentation()throws Exception{
         ui(()->{
+            layout(1366,768);
+            var fonts=javafx.scene.text.Font.getFamilies();
+            if(!fonts.contains("Microsoft YaHei UI")&&fonts.contains("Noto Sans CJK SC")){
+                assertEquals("Noto Sans CJK SC",app.sidebar.search.getFont().getFamily());
+                var input=(TextField)app.current().lookup("#quick-input");
+                String family=fonts.contains("Noto Sans Mono CJK SC")?"Noto Sans Mono CJK SC":"Noto Sans CJK SC";
+                assertEquals(family,input.getFont().getFamily());
+            }
             // Three scenarios and the alternative method at rank 842 contain 有序日志.
             // A method name must find its parent question exactly once.
             var expected=new HashSet<Object>();

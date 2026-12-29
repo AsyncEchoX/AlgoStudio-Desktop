@@ -30,7 +30,7 @@ public final class RankUiAudit {
             var bar=new Sidebar(store,selected::set,()->{});
             var root=new StackPane(bar);root.getStyleClass().add("studio");
             var scene=new Scene(root,240,710);
-            scene.getStylesheets().add(RankUiAudit.class.getResource("/studio.css").toExternalForm());
+            scene.getStylesheets().addAll(Fx.stylesheets());
             root.resize(240,710);layout(root);
             var mode=(ComboBox<String>)bar.lookup("#course-mode");
             var entries=CodeTop.all();
