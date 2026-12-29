@@ -5,6 +5,7 @@
 ## GitHub Actions
 
 [运行编号、提交、逐套件计数和报告摘要](github.tsv)来自每次运行的 `headless-reports`。已校验压缩包的长度和 SHA-256，再按模块首页核对各套件总数、失败数与跳过数。测试覆盖题单与频度、教学帧、题面、多解法一致性、教程映射。Windows 构建与实际回放单独记录。
+
 从 1,050 题版本开始，额外检查 Python 讲解中的语言用词、树节点集合的重播稳定性和默写判定。早期提交未运行的套件在表中留空。
 
 | 榜单上限 | 运行 | 测试数 | 失败 | 跳过 |
@@ -13,6 +14,8 @@
 | 650 | [eb10dae](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52520507342) | 806 | 0 | 0 |
 | 780 | [d28215a](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52526544886) | 939 | 0 | 0 |
 | 910 | [84a70df](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52534928009) | 1,070 | 0 | 0 |
+| 1040 | [24c073b](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52543683179) | 1,202 | 0 | 0 |
+| 1050 | [708942f](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52544844033) | 1,218 | 0 | 0 |
 
 ## 隔离的 Linux 回归
 
@@ -22,6 +25,9 @@
 |---|---:|---:|---:|---|
 | [780 题](linux-780.tsv) | 18,943 | 0 | 1 | 通过 |
 | [910 题](linux-910.tsv) | 21,617 | 0 | 1 | 通过 |
+| [1,050 题](linux-1050.tsv) | 24,471 | 0 | 1 | 通过 |
+
+1,040 题版本的五套 GitHub 无界面检查均通过，另行运行的 12 套 Linux 检查中有 1 项失败。第 958 名两份 Python 说明把算法返回值和命令行的空值标记混为一谈。修复后，Python 返回 `None`，C++ 返回 `nullopt`，命令行统一打印 `null`。1,050 题版已重新核验。表中不计入失败的快照。
 
 可在独立源码目录运行以下检查。项目没有配置随包工具链时，JUnit 会按条件跳过相应测试。不要把不同构建和重复执行的计数相加。
 
