@@ -2940,6 +2940,30 @@ public final class RandomInputs {
             case "ct1041-balance" -> { int x=pick(0,3); yield line(x,3-x,0); }
             case "ct1045-turn" -> lines(line(values(length(),1,8)),line(values(length(),1,8)));
             case "ct1049-level" -> lines("1 2 3 4 5 6 7",4,pick(1,3)+4);
+            default -> sample1051(id);
+        };
+    }
+
+    private String sample1051(String id) {
+        return switch (id) {
+            case "ct1051-head" -> number(2,100);
+            case "ct1054-mask" -> word("01234",length());
+            case "ct1058-frames" -> "{"+word("abc",2)+",a}{b,{c,"+word("ab",2)+"}}";
+            case "ct1053-join" -> {
+                int n=length();
+                String days=Arrays.stream(distinct(n,0,11)).mapToObj(i -> java.time.LocalDate.of(2024,2,24).plusDays(i).toString()).collect(Collectors.joining(" "));
+                yield lines(line(distinct(n,1,30)),days,line(values(n,-8,10)));
+            }
+            case "ct1055-dense" -> line(IntStream.range(0,length()).map(i -> pick(1,8)*25).toArray());
+            case "ct1056-offset" -> lines(line(values(length(),1,9)),pick(1,6));
+            case "ct1060-plant" -> {
+                int[] bed=new int[length()];
+                for(int i=0;i<bed.length;i++)if(i==0||bed[i-1]==0)bed[i]=pick(0,2)==0?1:0;
+                yield lines(line(bed),pick(0,4));
+            }
+            case "ct1052-starts" -> "a"+word("ab . ",length())+"z";
+            case "ct1057-index" -> lines("3 1 2 4","Sam Joe Bob Amy",line(values(4,1,8)),"0 3 3 2");
+            case "ct1059-rotate" -> line(4,2,6,1,3,5,pick(7,12));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

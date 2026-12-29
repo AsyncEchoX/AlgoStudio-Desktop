@@ -1,0 +1,50 @@
+name=超过经理收入的员工 · 枚举行对再排序
+topics=哈希表
+format=依次输入四行，分别是正整数员工编号、英文姓名、整数工资和直属经理编号，无经理用 0。输出符合条件的姓名列表。
+boundary=课堂最多 40 人。四行等长，空表每行写 []。编号唯一，经理编号为零或其他员工编号，姓名为 1 至 32 个英文字母。
+template=public List<String> aboveManager(int[] ids,String[] names,int[] salary,int[] manager) {\n    List<String> out=new ArrayList<>();\n    List<Integer> chosen=new ArrayList<>();\n    int n=ids.length;\n    for (int i=0;i<n;i++) {\n        for (int j=0;j<n;j++) {\n            if (manager[i]==ids[j] && salary[i]>salary[j]) {\n                chosen.add(i);\n            }\n        }\n    }\n    chosen.sort(Comparator.comparingInt(i -> ids[i]));\n    for (int i:chosen) {\n        out.add(names[i]);\n    }\n    return out;\n}
+lc=181
+difficulty=1
+slug=employees-earning-more-than-their-managers
+scene=员工表很短时，可以把两份相同的表并排，逐行找出哪一对构成直属上下级。
+pre=按员工编号排序需要保留原始行下标，这样即使姓名相同也不会合并。
+idea=对每个员工逐行找经理，编号匹配且工资更高时记录员工行号。按这些行的员工编号排序，最后取姓名。
+proof=枚举覆盖所有员工经理组合，唯一编号保证每个员工最多命中一行。零不会匹配任何正编号，所以无经理行自然排除。排序后取名满足指定顺序。
+vars=i 指员工候选，j 指经理候选，chosen 保存入选行下标，out 按排序后的下标取名。
+invariant=外层循环结束一轮时，已处理员工中符合条件者各有且仅有一个下标保存在 chosen 中。
+time=O(n²)，共比较 n² 对编号，选中的行另外排序至多需要 O(n log n)。
+space=O(n)，保存入选行号及结果列表，最多各 n 项。
+mistakes=比较方向是员工工资大于经理工资。直接排序姓名会破坏按编号排序的要求。
+pitch=把表与自身逐行配对，先筛掉不属于直属上下级或工资不符的行对，再对入选员工按编号排序。
+case=1 2 3 4|Joe Henry Sam Max|70000 80000 60000 90000|3 4 0 0 => [Joe]
+case=8 2 5|Bob Joe Ann|20 30 10|5 5 0 => [Joe, Bob]
+case=1 5 3|Joe Joe Sam|4 3 2|3 3 0 => [Joe, Joe]
+case=1 2|A B|9 9|2 0 => []
+case=[]|[]|[]|[] => []
+run=int[] ids=in.ints(); String[] names=in.words(); int[] salary=in.ints(); int[] manager=in.ints(); int n=ids.length; in.check(n<=40 && names.length==n && salary.length==n && manager.length==n,"四行应等长，人数不超过 40。"); Set<Integer> keys=new HashSet<>(); for(int i=0;i<n;i++){in.check(ids[i]>0 && keys.add(ids[i]),"员工编号应为不重复的正整数。"); in.check(names[i].matches("[A-Za-z]{1,32}"),"姓名应为 1 至 32 个英文字母。");} for(int i=0;i<n;i++) in.check(manager[i]==0 || (keys.contains(manager[i]) && manager[i]!=ids[i]),"经理应为其他员工，无经理写 0。"); return s.aboveManager(ids,names,salary,manager);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> aboveManager(int[] ids,String[] names,int[] salary,int[] manager) { // 按编号升序返回工资高于直属经理的员工姓名。
+        //< __view.begin("").lane("ids", ARRAY, ids).lane("salary", ARRAY, salary).lane("manager", ARRAY, manager).show().step(START, "准备结果，保留同名员工。");
+        List<String> out=new ArrayList<>(); // 准备结果，保留同名员工。
+        List<Integer> chosen=new ArrayList<>(); // 只保留满足条件的行号。
+        int n=ids.length; // 两种角色都来自同一张表。
+        //> __view.begin("").scalar("n", n).lane("ids", ARRAY, ids).show().quiz("一共有几行员工数据？", n, "两种角色都来自同一张表。").step(WRITE, "两种角色都来自同一张表。");
+        for (int i=0;i<n;i++) { // 固定员工行。
+            for (int j=0;j<n;j++) { // 逐个试探经理行。
+                //< __view.begin("").lane("manager", ARRAY, manager, "i", i).lane("ids", ARRAY, ids, "j", j).lane("salary", ARRAY, salary).scalar("i", i).scalar("j", j).show().step(COMPARE, "编号关联且工资严格更高才入选。");
+                if (manager[i]==ids[j] && salary[i]>salary[j]) { // 编号关联且工资严格更高才入选。
+                    chosen.add(i); // 只记录员工行号。
+                    //> __view.begin("").lane("chosen", ARRAY, chosen).scalar("i", i).show().step(INSERT, "只记录员工行号。");
+                }
+            }
+        }
+        chosen.sort(Comparator.comparingInt(i -> ids[i])); // 按原编号重排行号。
+        //> __view.begin("").lane("chosen", ARRAY, chosen).lane("ids", ARRAY, ids).show().step(WRITE, "按原编号重排行号。");
+        for (int i:chosen) { // 按序访问选中的员工。
+            out.add(names[i]); // 保留每位员工的姓名。
+            //> __view.begin("").lane("out", RESULT, out).lane("names", ARRAY, names, "i", i).show().step(INSERT, "保留每位员工的姓名。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回结果列表。");
+        return out; // 返回结果列表。
+    }

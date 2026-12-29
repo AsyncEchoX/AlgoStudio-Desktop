@@ -1,0 +1,49 @@
+name=找出最长的超赞子字符串 · 枚举左端维护奇数计数
+topics=字符串,数组与双指针
+lc=1542
+slug=find-longest-awesome-substring
+difficulty=3
+format=输入一行十进制数字字符串，输出可通过重排形成回文的最长连续子串长度。
+scene=固定起点二，依次加入四、二、四、一，观察出现奇数次的数字种类如何变化。
+pre=理解每增加一次相同字符，它的出现次数就会在奇数与偶数间切换。
+idea=枚举每个左端，向右扩展时只更新新加入数字的频次和奇数次种类总数，至多为一就尝试更新长度。
+proof=能两两配对的数字放在回文两侧，至多一个剩余数字可放在中间。更新奇数种类时只有新增数字会改变，逐段检查即可完整判定。
+vars=count 记录区间内各数字次数，odd 是频次为奇数的数字种类数，l 和 r 是闭区间端点。
+invariant=每加入右端字符后，odd 与当前区间的真实统计一致，所有更短的同起点区间都已检查。
+time=O(n²)，每个连续区间做一次常数时间增量更新。
+space=O(10)，仅保存当前十种数字的频次。
+boundary=单字符总可行，某个区间不合格时，继续加入字符仍可能恢复合法。
+mistakes=当前奇数种类超过一不能提前结束，后续出现的相同数字可以消掉已有奇数。
+pitch=我逐个固定左端，利用每次只有一种数字改变奇偶性来常数时间验证新子串，避免对每个区间重新计数。
+template=public int longestAwesome(String s) {\n    int n = s.length();\n    int best = 0;\n    for (int l = 0; l < n; ++l) {\n        int[] count = new int[10];\n        int odd = 0;\n        for (int r = l; r < n; ++r) {\n            int x = s.charAt(r) - '0';\n            ++count[x];\n            if (count[x] % 2 == 1) {\n                ++odd;\n            } else {\n                --odd;\n            }\n            if (odd <= 1) {\n                best = Math.max(best, r - l + 1);\n            }\n        }\n    }\n    return best;\n}
+case=3242415 => 5
+case=12345678 => 1
+case=213123 => 6
+case=00 => 2
+run=String a=in.line(); in.check(a.matches("[0123456789]{1,120}"),"请检查字符串长度和允许的字符。"); return s.longestAwesome(a);
+%%
+    public int longestAwesome(String s) { // 枚举左端维护奇数计数。
+        int n = s.length(); // 读取字符串长度。
+        //> t.row("原串",s).var("n",n).step(START,"读取字符串长度。");
+        int best = 0; // 从零开始记录最大长度。
+        for (int l = 0; l < n; ++l) { // 枚举左端。
+            int[] count = new int[10]; // 每换起点清空数字频次。
+            int odd = 0; // 空区间没有奇数次数字。
+            for (int r = l; r < n; ++r) { // 逐个纳入右端字符。
+                int x = s.charAt(r) - '0'; // 取得新数字。
+                ++count[x]; // 增加相应频次。
+                if (count[x] % 2 == 1) { // 新频次是奇数。
+                    ++odd; // 增加一种奇数次数字。
+                } else { // 新频次是偶数。
+                    --odd; // 减少一种奇数次数字。
+                }
+                //< t.var("左端",l).var("右端",r).var("奇数种类",odd).quiz("当前区间可以重排成回文吗？",odd<=1,"至多保留一个无法成对的数字作为中心。").step(COMPARE,"判断是否可重排成回文。");
+                if (odd <= 1) { // 判断是否可重排成回文。
+                    best = Math.max(best, r - l + 1); // 更新最大长度。
+                    //> t.var("最长",best).step(UPDATE_VARIABLE,"更新最大长度。");
+                }
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

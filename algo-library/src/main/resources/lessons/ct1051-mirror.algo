@@ -1,0 +1,47 @@
+name=消除游戏 · 反向编号逐层还原
+topics=数学
+lc=390
+slug=elimination-game
+difficulty=2
+format=输入初始序列长度 n，输出左右交替隔位删除后留下的整数。
+scene=首轮留下偶数，如果下一轮把它们反过来编号，编号一对应哪个原始数。
+pre=理解从右往左的第 j 项在长度 m 的数组中对应左起第 m 加一减 j 项。
+idea=每轮都把下一轮的扫描方向视为正向，先不断折半并保存各子问题长度，再由长度一的答案逐层反射并乘二。
+proof=左起删除后剩下偶数，下一轮方向相反。若子问题的答案是反向第 p 位，则它是正向第 m 加一减 p 位，对应原数恰为这一编号的两倍。
+vars=sizes 保存逐层折半后的长度，depth 记录层数，pos 是当前子问题按扫描方向编号的最终保留位置。
+invariant=每还原一层时，pos 都是以该层删除方向为编号起点时的正确答案。
+time=O(log n)，折半和展开各遍历一次层数。
+space=O(log n)，保存每一层的规模，十亿以内预留三十二项足够。
+boundary=原规模是奇数时末尾也被删，镜像的长度必须使用整除二后的结果。
+mistakes=需要先对保留序列的编号反射，再乘二映射到父层，而非在原长度上直接反射。
+pitch=我将每轮反向扫描改写成一个同型的折半问题，再用镜像关系从最后剩下的一项逐层还原到原坐标。
+template=public int lastRemaining(int n) {\n    int[] sizes = new int[32];\n    int depth = 0;\n    int size = n;\n    while (size > 1) {\n        size /= 2;\n        sizes[depth] = size;\n        ++depth;\n    }\n    int pos = 1;\n    while (depth > 0) {\n        --depth;\n        int m = sizes[depth];\n        int original = m + 1 - pos;\n        pos = 2 * original;\n    }\n    return pos;\n}
+case=9 => 6
+case=1 => 1
+case=2 => 2
+case=6 => 4
+case=8 => 6
+run=int a=in.range(in.num(),1,1000000000); return s.lastRemaining(a);
+%%
+    public int lastRemaining(int n) { // 反向编号逐层还原。
+        int[] sizes = new int[32]; // 为折半后的各层长度预留空间。
+        //> t.row("起始长度",new int[]{n}).step(START,"为折半后的各层长度预留空间。");
+        int depth = 0; // 尚未执行删除。
+        int size = n; // 当前问题规模。
+        while (size > 1) { // 向更小的同型问题推进。
+            size /= 2; // 保留所有偶数位置。
+            sizes[depth] = size; // 保存下一层的规模。
+            ++depth; // 继续折半。
+        }
+        int pos = 1; // 单个元素的答案为一。
+        while (depth > 0) { // 依次恢复到上一层。
+            --depth; // 读取最近保存的规模。
+            int m = sizes[depth]; // 当前子问题长度。
+            //< t.quiz("当前反向编号是正向最后一位吗？",pos==1,"反向第一位正是正向最后一位。").step(COMPARE,"将反向编号换成正向编号。");
+            int original = m + 1 - pos; // 将反向编号换成正向编号。
+            pos = 2 * original; // 映射回上一层的偶数位置。
+            //> t.var("子问题规模",m).var("正向编号",original).var("父层答案",pos).step(UPDATE_VARIABLE,"映射回上一层的偶数位置。");
+        }
+        //< t.var("答案",pos).step(RETURN_FUNCTION,"还原到最初的编号。");
+        return pos; // 还原到最初的编号。
+    }

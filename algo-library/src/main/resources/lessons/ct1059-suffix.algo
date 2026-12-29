@@ -1,0 +1,55 @@
+name=BiNode · 逆中序传递后缀
+topics=二叉树
+format=输入紧凑层序，缺位写 null。输出沿右指针依次访问的数值列表。
+boundary=课堂层序至多 63 个位置，中序必须严格递增。空树 [] 返回空链表，最后一个节点的右指针为空。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode convertBiNode(TreeNode root) {\n    TreeNode first=visit(root,null);\n    return first;\n}\nprivate TreeNode visit(TreeNode node,TreeNode suffix) {\n    if (node==null) {\n        return suffix;\n    }\n    TreeNode left=node.left;\n    node.right=visit(node.right,suffix);\n    node.left=null;\n    TreeNode first=visit(left,node);\n    return first;\n}
+lc=1712
+difficulty=1
+slug=binode-lcci
+scene=先有递增后缀四、五，再把三接到前面。逆着访问次序就能一直从头部接入更小的节点。
+pre=二叉搜索树按右、根、左遍历时节点值递减，适合头插构造递增链表。
+idea=递归约定把一棵子树接到已有后缀之前。先处理右子树，再将根接到它前面，最后把原左子树接到根之前。
+proof=空树不改变后缀。递归处理后的右链包含全部较大节点，根放到它前面后，左子树再接到根前，正好得到全部节点的中序。
+vars=node 是当前节点，suffix 是已排好且更大的后缀，left 记住未处理的原左孩子，first 是新链头。
+invariant=每次调用返回由本子树全部原节点和已有后缀组成的有序右链，链上所有左指针都为空。
+time=O(n)，每个真实节点只被改接一次。
+space=O(h)，递归栈最深取决于树高 h，没有创建新的链节点。
+mistakes=清空左边之前必须保存原左孩子，否则无法递归接入较小键。
+pitch=逆中序遍历并头插，把更大的后缀作为参数传入，递归返回新链头。
+case=4 2 5 1 3 => [1, 2, 3, 4, 5]
+case=[] => []
+case=9 => [9]
+case=3 2 null 1 => [1, 2, 3]
+case=1 null 2 null 3 => [1, 2, 3]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> rootTodo = new ArrayList<>(); Solution.TreeNode rootScan = root; List<Solution.TreeNode> orig=new ArrayList<>(); List<Integer> rootOrdered = new ArrayList<>(); while (rootScan != null || rootTodo.size() > 0) {     while (rootScan != null) {         rootTodo.add(rootScan);         rootScan = rootScan.left;     }     rootScan = rootTodo.getLast();     rootTodo.removeLast();     in.check(rootOrdered.size() == 0 || rootOrdered.getLast() < rootScan.val, "请输入中序严格递增的二叉搜索树。");     rootOrdered.add(rootScan.val); orig.add(rootScan);     rootScan = rootScan.right; } var h=s.convertBiNode(root); List<Integer> out=new ArrayList<>(); for(var v:orig){in.check(h==v && h.left==null,"链表须按中序复用全部原节点并清空左边。"); out.add(h.val); h=h.right;} in.check(h==null && out.equals(rootOrdered),"链表值或末尾不正确。"); return out;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode convertBiNode(TreeNode root) { // 将原树改接成递增右链。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "初始后缀为空。");
+        TreeNode first=visit(root,null); // 初始后缀为空。
+        //< __view.begin("").node("first", first).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "从最小键开始返回。");
+        return first; // 从最小键开始返回。
+    }
+    private TreeNode visit(TreeNode node,TreeNode suffix) { // 把当前子树接到后缀之前。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).node("suffix", suffix).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空树不增加节点。");
+        if (node==null) { // 空树不增加节点。
+            //< __view.begin("").node("suffix", suffix).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("后缀").step(RETURN_FUNCTION, "保留已有后缀。");
+            return suffix; // 保留已有后缀。
+        }
+        TreeNode left=node.left; // 先保存尚未处理的左入口。
+        //> __view.begin("").node("node", node).node("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前准备改接的节点值是多少？", node.val, "先保存尚未处理的左入口。").step(READ, "先保存尚未处理的左入口。");
+        node.right=visit(node.right,suffix); // 整理右子树并接上已有后缀。
+        //> __view.begin("").node("node", node).node("suffix", suffix).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "整理右子树并接上已有后缀。");
+        node.left=null; // 本节点不再保留左连接。
+        //> __view.begin("").node("left", left).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "本节点不再保留左连接。");
+        TreeNode first=visit(left,node); // 较小部分接到当前节点之前。
+        //> __view.begin("").node("first", first).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "较小部分接到当前节点之前。");
+        //< __view.begin("").node("first", first).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(first.val).step(RETURN_FUNCTION, "返回该段最小节点。");
+        return first; // 返回该段最小节点。
+    }

@@ -1,8 +1,8 @@
-# CodeTop 前 1050 · 按最优解分类
+# CodeTop 前 1060 · 按最优解分类
 
 [按出现次数查看完整排名](../ALGORITHM_COVERAGE.md#codetop)　·　[图文指南](../USER_GUIDE.md)　·　[离线题库和样例](QUESTIONS.md)　·　[数据库题](#数据库题参考语句)
 
-**107 个分类 · 2216 种解法**　简单 277 题、中等 589 题、困难 184 题。
+**112 个分类 · 2236 种解法**　简单 282 题、中等 592 题、困难 186 题。
 
 题目来自 [CodeTop](https://codetop.cc/) 2026-12-29 默认总榜。CT 后为名次，“次”对应当天的频度。类别按题量排列，组内保留原排名。“原新增”沿用前 100 的历史分组，共 26 题。应用题名与榜单有措辞差异时列出原名。
 
@@ -14,12 +14,12 @@
 
 | 分类与题数 | 分类与题数 | 分类与题数 |
 |---|---|---|
-| [动态规划](#动态规划) · 104 | [贪心](#贪心) · 64 | [数学](#数学) · 61 |
+| [动态规划](#动态规划) · 104 | [贪心](#贪心) · 65 | [数学](#数学) · 62 |
 | [广度优先搜索](#广度优先搜索) · 58 | [双指针](#双指针) · 54 | [深度优先搜索](#深度优先搜索) · 46 |
-| [哈希表](#哈希表) · 46 | [二分查找](#二分查找) · 43 | [字符串](#字符串) · 38 |
+| [哈希表](#哈希表) · 46 | [二分查找](#二分查找) · 43 | [字符串](#字符串) · 40 |
 | [位运算](#位运算) · 36 | [链表](#链表) · 32 | [栈与队列](#栈与队列) · 32 |
 | [滑动窗口](#滑动窗口) · 30 | [回溯](#回溯) · 21 | [单调栈](#单调栈) · 19 |
-| [数组](#数组) · 18 | [二叉搜索树](#二叉搜索树) · 18 | [前缀和](#前缀和) · 16 |
+| [数组](#数组) · 19 | [二叉搜索树](#二叉搜索树) · 18 | [前缀和](#前缀和) · 16 |
 | [排序](#排序) · 13 | [堆](#堆) · 13 | [矩阵模拟](#矩阵模拟) · 12 |
 | [模拟](#模拟) · 12 | [计数](#计数) · 12 | [并查集](#并查集) · 10 |
 | [快慢指针](#快慢指针) · 9 | [二分答案](#二分答案) · 9 | [树形动态规划](#树形动态规划) · 9 |
@@ -49,11 +49,13 @@
 | [凸包与二分查找](#凸包与二分查找) · 1 | [有序集合](#有序集合) · 1 | [贡献统计](#贡献统计) · 1 |
 | [字符串匹配](#字符串匹配) · 1 | [因数分解](#因数分解) · 1 | [传递闭包](#传递闭包) · 1 |
 | [树形统计](#树形统计) · 1 | [反馈分组](#反馈分组) · 1 | [名称分配](#名称分配) · 1 |
-| [倍数配对](#倍数配对) · 1 | [分组最小值](#分组最小值) · 1 |  |
+| [倍数配对](#倍数配对) · 1 | [分组最小值](#分组最小值) · 1 | [日期自连接](#日期自连接) · 1 |
+| [稠密排名](#稠密排名) · 1 | [去重排序](#去重排序) · 1 | [有序映射](#有序映射) · 1 |
+| [树旋转](#树旋转) · 1 |  |  |
 
 ## 数据库题参考语句
 
-共 12 题、24 份 SQL。在程序里搜索对应的名次，例如 `ct421`。先看三种语言如何分组、排序或连接，再到“题目”里展开“SQL 参考解法”。选择其他解法可对照另一条语句。
+共 16 题、32 份 SQL。在程序里搜索对应的名次，例如 `ct421`。先看三种语言如何分组、排序或连接，再到“题目”里展开“SQL 参考解法”。选择其他解法可对照另一条语句。
 
 表名和列名使用力扣题目的定义。仓库在独立的 SQLite 内存库中核对每份语句，每个输入都重新建表。可查阅[建表与输入转换](../tools/references/database.py)。
 
@@ -73,6 +75,10 @@
 | CT 972 | 最后一个能上公交车的人 | 1 | [还原队列逐人累计](../algo-library/src/main/resources/sql/ct972-window.sql) · [比较各人前缀总重](../algo-library/src/main/resources/sql/ct972-sum.sql) |
 | CT 993 | 查询球队积分 | 1 | [逐场分发主客积分](../algo-library/src/main/resources/sql/ct993-union.sql) · [逐队匹配比赛](../algo-library/src/main/resources/sql/ct993-join.sql) |
 | CT 1050 | 删除重复的电子邮箱 | 1 | [分组保留最小编号](../algo-library/src/main/resources/sql/ct1050-min.sql) · [排除存在更小同址行的记录](../algo-library/src/main/resources/sql/ct1050-exists.sql) |
+| CT 1053 | 上升的温度 | 1 | [日期索引查找昨天](../algo-library/src/main/resources/sql/ct1053-join.sql) · [日期排序与相邻核对](../algo-library/src/main/resources/sql/ct1053-lag.sql) |
+| CT 1055 | 分数排名 | 1 | [降序相邻分档](../algo-library/src/main/resources/sql/ct1055-dense.sql) · [统计更高的不同分数](../algo-library/src/main/resources/sql/ct1055-count.sql) |
+| CT 1056 | 第N高的薪水 | 1 | [排序跳过重复档](../algo-library/src/main/resources/sql/ct1056-offset.sql) · [有序集合保留前若干档](../algo-library/src/main/resources/sql/ct1056-rank.sql) |
+| CT 1057 | 超过经理收入的员工 | 1 | [按编号建索引并关联](../algo-library/src/main/resources/sql/ct1057-index.sql) · [枚举行对再排序](../algo-library/src/main/resources/sql/ct1057-pairs.sql) |
 
 ## 动态规划
 
@@ -1104,6 +1110,12 @@
   - 从左到右考虑每一列。若已有前缀相同的相邻两行在本列逆序，必须删除本列，否则保留它，并标记已经分出大小的相邻行。
 - 枚举保留列集合　[Java](../algo-library/src/main/resources/lessons/ct1047-mask.algo) · [C++](../algo-library/src/main/resources/cpp/ct1047-mask.cpp) · [Python](../algo-library/src/main/resources/python/ct1047-mask.py)
 
+**CT 1060 · 1 次**　[605 · 种花问题](https://leetcode.cn/problems/can-place-flowers/)　·　简单　·　[题目与示例](QUESTIONS.md#1060-种花问题)
+
+- **最优解**　最左可种位置优先　[Java](../algo-library/src/main/resources/lessons/ct1060-plant.algo) · [C++](../algo-library/src/main/resources/cpp/ct1060-plant.cpp) · [Python](../algo-library/src/main/resources/python/ct1060-plant.py)
+  - 从左到右尽早放入新花，至多占用右侧紧邻一个位置。将任意方案的首朵新花前移到最早合法处，不会减少剩余可用位置。
+- 分段计算容量　[Java](../algo-library/src/main/resources/lessons/ct1060-gaps.algo) · [C++](../algo-library/src/main/resources/cpp/ct1060-gaps.cpp) · [Python](../algo-library/src/main/resources/python/ct1060-gaps.py)
+
 ## 数学
 
 [返回分类索引](#分类索引)
@@ -1477,6 +1489,12 @@
 - **最优解**　二次公式和整数复核　[Java](../algo-library/src/main/resources/lessons/ct1035-root.algo) · [C++](../algo-library/src/main/resources/cpp/ct1035-root.cpp) · [Python](../algo-library/src/main/resources/python/ct1035-root.py)
   - 前 k 行需要 k(k+1)/2 枚。解二次不等式得到最大整行数，再用长整数校验临界点，避免浮点舍入影响答案。
 - 二分最后可行行数　[Java](../algo-library/src/main/resources/lessons/ct1035-binary.algo) · [C++](../algo-library/src/main/resources/cpp/ct1035-binary.cpp) · [Python](../algo-library/src/main/resources/python/ct1035-binary.py)
+
+**CT 1051 · 1 次**　[390 · 消除游戏](https://leetcode.cn/problems/elimination-game/)　·　中等　·　[题目与示例](QUESTIONS.md#1051-消除游戏)
+
+- **最优解**　跟踪首项步长与方向　[Java](../algo-library/src/main/resources/lessons/ct1051-head.algo) · [C++](../algo-library/src/main/resources/cpp/ct1051-head.cpp) · [Python](../algo-library/src/main/resources/python/ct1051-head.py)
+  - 每轮剩下的数始终构成等差数列，间隔加倍。观察删除方向和剩余个数奇偶性就能判断最小元素是否会被删除。
+- 反向编号逐层还原　[Java](../algo-library/src/main/resources/lessons/ct1051-mirror.algo) · [C++](../algo-library/src/main/resources/cpp/ct1051-mirror.cpp) · [Python](../algo-library/src/main/resources/python/ct1051-mirror.py)
 
 ## 广度优先搜索
 
@@ -3258,6 +3276,18 @@
   - 有效长度已经给出，逐个读取前缀字符并写入相应编码，既能保留连续空格，也能直接忽略预留的尾部空间。
 - 预先计数再逆向填充　[Java](../algo-library/src/main/resources/lessons/ct1016-backfill.algo) · [C++](../algo-library/src/main/resources/cpp/ct1016-backfill.cpp) · [Python](../algo-library/src/main/resources/python/ct1016-backfill.py)
 
+**CT 1054 · 1 次**　[1542 · 找出最长的超赞子字符串](https://leetcode.cn/problems/find-longest-awesome-substring/)　·　困难　·　[题目与示例](QUESTIONS.md#1054-找出最长的超赞子字符串)
+
+- **最优解**　前缀奇偶掩码　[Java](../algo-library/src/main/resources/lessons/ct1054-mask.algo) · [C++](../algo-library/src/main/resources/cpp/ct1054-mask.cpp) · [Python](../algo-library/src/main/resources/python/ct1054-mask.py)
+  - 重排成回文只要求至多一种数字出现奇数次。用十位掩码记录前缀奇偶性，每个右端只需查相同状态或相差一位的最早前缀。
+- 枚举左端维护奇数计数　[Java](../algo-library/src/main/resources/lessons/ct1054-odd.algo) · [C++](../algo-library/src/main/resources/cpp/ct1054-odd.cpp) · [Python](../algo-library/src/main/resources/python/ct1054-odd.py)
+
+**CT 1058 · 1 次**　[1096 · 花括号展开 II](https://leetcode.cn/problems/brace-expansion-ii/)　·　困难　·　[题目与示例](QUESTIONS.md#1058-花括号展开-ii)
+
+- **最优解**　分层维护并集与拼接　[Java](../algo-library/src/main/resources/lessons/ct1058-frames.algo) · [C++](../algo-library/src/main/resources/cpp/ct1058-frames.cpp) · [Python](../algo-library/src/main/resources/python/ct1058-frames.py)
+  - 把逗号看成集合并集，相邻表达式看成字符串拼接。每层花括号保存已完成的备选集合和正在拼接的一项，闭合时再把结果作为外层的一个因子。
+- 最内层替换与显式搜索　[Java](../algo-library/src/main/resources/lessons/ct1058-expand.algo) · [C++](../algo-library/src/main/resources/cpp/ct1058-expand.cpp) · [Python](../algo-library/src/main/resources/python/ct1058-expand.py)
+
 ## 位运算
 
 [返回分类索引](#分类索引)
@@ -4433,6 +4463,12 @@
 - **最优解**　错位比较的连续长度　[Java](../algo-library/src/main/resources/lessons/ct1011-streak.algo) · [C++](../algo-library/src/main/resources/cpp/ct1011-streak.cpp) · [Python](../algo-library/src/main/resources/python/ct1011-streak.py)
   - 两个相邻模式块对应位置的距离刚好是 m。统计相距 m 的相等对的连续长度，便可同时处理所有可能的起点。
 - 枚举起点对照首块　[Java](../algo-library/src/main/resources/lessons/ct1011-starts.algo) · [C++](../algo-library/src/main/resources/cpp/ct1011-starts.cpp) · [Python](../algo-library/src/main/resources/python/ct1011-starts.py)
+
+**CT 1052 · 1 次**　[434 · 字符串中的单词数](https://leetcode.cn/problems/number-of-segments-in-a-string/)　·　简单　·　[题目与示例](QUESTIONS.md#1052-字符串中的单词数)
+
+- **最优解**　检测单词起点　[Java](../algo-library/src/main/resources/lessons/ct1052-starts.algo) · [C++](../algo-library/src/main/resources/cpp/ct1052-starts.cpp) · [Python](../algo-library/src/main/resources/python/ct1052-starts.py)
+  - 每段非空格字符都恰好有一个起点。比较当前位置与前一个字符即可计数，无需真的拆分或保存每个单词。
+- 成段跳过空格与单词　[Java](../algo-library/src/main/resources/lessons/ct1052-skip.algo) · [C++](../algo-library/src/main/resources/cpp/ct1052-skip.cpp) · [Python](../algo-library/src/main/resources/python/ct1052-skip.py)
 
 ## 二叉搜索树
 
@@ -6947,3 +6983,53 @@
 - **最优解**　分组保留最小编号　[Java](../algo-library/src/main/resources/lessons/ct1050-min.algo) · [C++](../algo-library/src/main/resources/cpp/ct1050-min.cpp) · [Python](../algo-library/src/main/resources/python/ct1050-min.py) · [SQL](../algo-library/src/main/resources/sql/ct1050-min.sql)
   - 每个邮箱只能留下最小编号。一次遍历维护各组最小值，随后按编号输出对应行，既不依赖输入顺序，也能直接识别应删除的记录。
 - 排除存在更小同址行的记录　[Java](../algo-library/src/main/resources/lessons/ct1050-exists.algo) · [C++](../algo-library/src/main/resources/cpp/ct1050-exists.cpp) · [Python](../algo-library/src/main/resources/python/ct1050-exists.py) · [SQL](../algo-library/src/main/resources/sql/ct1050-exists.sql)
+
+## 日期自连接
+
+[返回分类索引](#分类索引)
+
+**CT 1053 · 1 次**　[197 · 上升的温度](https://leetcode.cn/problems/rising-temperature/)　·　简单　·　[题目与示例](QUESTIONS.md#1053-上升的温度)
+
+- **最优解**　日期索引查找昨天　[Java](../algo-library/src/main/resources/lessons/ct1053-join.algo) · [C++](../algo-library/src/main/resources/cpp/ct1053-join.cpp) · [Python](../algo-library/src/main/resources/python/ct1053-join.py) · [SQL](../algo-library/src/main/resources/sql/ct1053-join.sql)
+  - 天气数据可能乱序或缺失某天。把公历日期转换为连续的天数后，用日期减一直接查找前一天，可以正确处理跨月、跨年和闰日。
+- 日期排序与相邻核对　[Java](../algo-library/src/main/resources/lessons/ct1053-lag.algo) · [C++](../algo-library/src/main/resources/cpp/ct1053-lag.cpp) · [Python](../algo-library/src/main/resources/python/ct1053-lag.py) · [SQL](../algo-library/src/main/resources/sql/ct1053-lag.sql)
+
+## 稠密排名
+
+[返回分类索引](#分类索引)
+
+**CT 1055 · 1 次**　[178 · 分数排名](https://leetcode.cn/problems/rank-scores/)　·　中等　·　[题目与示例](QUESTIONS.md#1055-分数排名)
+
+- **最优解**　降序相邻分档　[Java](../algo-library/src/main/resources/lessons/ct1055-dense.algo) · [C++](../algo-library/src/main/resources/cpp/ct1055-dense.cpp) · [Python](../algo-library/src/main/resources/python/ct1055-dense.py) · [SQL](../algo-library/src/main/resources/sql/ct1055-dense.sql)
+  - 把所有分数从高到低排列后，同分的记录必然相邻。仅在遇到新分数时前进一个名次，就能保留并列记录并避免跳号。
+- 统计更高的不同分数　[Java](../algo-library/src/main/resources/lessons/ct1055-count.algo) · [C++](../algo-library/src/main/resources/cpp/ct1055-count.cpp) · [Python](../algo-library/src/main/resources/python/ct1055-count.py) · [SQL](../algo-library/src/main/resources/sql/ct1055-count.sql)
+
+## 去重排序
+
+[返回分类索引](#分类索引)
+
+**CT 1056 · 1 次**　[177 · 第N高的薪水](https://leetcode.cn/problems/nth-highest-salary/)　·　中等　·　[题目与示例](QUESTIONS.md#1056-第n高的薪水)
+
+- **最优解**　排序跳过重复档　[Java](../algo-library/src/main/resources/lessons/ct1056-offset.algo) · [C++](../algo-library/src/main/resources/cpp/ct1056-offset.cpp) · [Python](../algo-library/src/main/resources/python/ct1056-offset.py) · [SQL](../algo-library/src/main/resources/sql/ct1056-offset.sql)
+  - 把所有薪水按数值排序后，相同薪水相邻。按降序只在遇到新薪水时计数，到达指定档就能直接返回该数值。
+- 有序集合保留前若干档　[Java](../algo-library/src/main/resources/lessons/ct1056-rank.algo) · [C++](../algo-library/src/main/resources/cpp/ct1056-rank.cpp) · [Python](../algo-library/src/main/resources/python/ct1056-rank.py) · [SQL](../algo-library/src/main/resources/sql/ct1056-rank.sql)
+
+## 有序映射
+
+[返回分类索引](#分类索引)
+
+**CT 1057 · 1 次**　[181 · 超过经理收入的员工](https://leetcode.cn/problems/employees-earning-more-than-their-managers/)　·　简单　·　[题目与示例](QUESTIONS.md#1057-超过经理收入的员工)
+
+- **最优解**　按编号建索引并关联　[Java](../algo-library/src/main/resources/lessons/ct1057-index.algo) · [C++](../algo-library/src/main/resources/cpp/ct1057-index.cpp) · [Python](../algo-library/src/main/resources/python/ct1057-index.py) · [SQL](../algo-library/src/main/resources/sql/ct1057-index.sql)
+  - 同一员工表分别扮演员工和经理两种角色。按编号建立有序索引后，可直接定位每位员工的直属经理，并按要求的编号顺序输出。
+- 枚举行对再排序　[Java](../algo-library/src/main/resources/lessons/ct1057-pairs.algo) · [C++](../algo-library/src/main/resources/cpp/ct1057-pairs.cpp) · [Python](../algo-library/src/main/resources/python/ct1057-pairs.py) · [SQL](../algo-library/src/main/resources/sql/ct1057-pairs.sql)
+
+## 树旋转
+
+[返回分类索引](#分类索引)
+
+**CT 1059 · 1 次**　[面试题 17.12 · BiNode](https://leetcode.cn/problems/binode-lcci/)　·　简单　·　[题目与示例](QUESTIONS.md#1059-binode)
+
+- **最优解**　逐次右旋消除左子树　[Java](../algo-library/src/main/resources/lessons/ct1059-rotate.algo) · [C++](../algo-library/src/main/resources/cpp/ct1059-rotate.cpp) · [Python](../algo-library/src/main/resources/python/ct1059-rotate.py)
+  - 右旋不改变中序次序。把未处理部分的左孩子逐步旋到前面，无左孩子时确定下一个链表节点，线性时间内只用常数额外空间。
+- 逆中序传递后缀　[Java](../algo-library/src/main/resources/lessons/ct1059-suffix.algo) · [C++](../algo-library/src/main/resources/cpp/ct1059-suffix.cpp) · [Python](../algo-library/src/main/resources/python/ct1059-suffix.py)

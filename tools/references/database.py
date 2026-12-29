@@ -162,6 +162,36 @@ def dedup_emails(db, query, data):
     return records(rows(db.execute("SELECT id, email FROM Person ORDER BY id"), "id", "email"))
 
 
+def rising(db, query, data):
+    db.execute("CREATE TABLE Weather(id INTEGER PRIMARY KEY, recordDate TEXT UNIQUE, temperature INTEGER)")
+    ids, dates, temps = map(values, data.split("|"))
+    db.executemany("INSERT INTO Weather VALUES(?,?,?)", zip(map(int, ids), dates, map(int, temps), strict=True))
+    return records(rows(db.execute(query), "id"))
+
+
+def rank_scores(db, query, data):
+    from decimal import Decimal
+    db.execute("CREATE TABLE Scores(id INTEGER PRIMARY KEY, score NUMERIC)")
+    scores = (str(Decimal(x).scaleb(-2)) for x in values(data))
+    db.executemany("INSERT INTO Scores VALUES(?,?)", enumerate(scores, 1))
+    return records((f"{Decimal(str(score)):.2f}", rank)
+                   for score, rank in rows(db.execute(query), "score", "rank"))
+
+
+def nth_salary(db, query, data):
+    wages, n = data.split("|")
+    salaries(db, wages)
+    return nullable_scalar(db.execute(query, {"n": int(n)}), "NthHighestSalary")
+
+
+def above_manager(db, query, data):
+    db.execute("CREATE TABLE Employee(id INTEGER PRIMARY KEY, name TEXT, salary INTEGER, managerId INTEGER)")
+    ids, names, wages, managers = map(values, data.split("|"))
+    bosses = (int(m) or None for m in managers)
+    db.executemany("INSERT INTO Employee VALUES(?,?,?,?)", zip(map(int, ids), names, map(int, wages), bosses, strict=True))
+    return records(rows(db.execute(query), "Employee"))
+
+
 FIXTURES = {
     421: exams,
     715: triangles,
@@ -175,4 +205,8 @@ FIXTURES = {
     972: last_passenger,
     993: football,
     1050: dedup_emails,
+    1053: rising,
+    1055: rank_scores,
+    1056: nth_salary,
+    1057: above_manager,
 }

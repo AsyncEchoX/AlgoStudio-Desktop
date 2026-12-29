@@ -1,0 +1,70 @@
+name=上升的温度 · 日期排序与相邻核对
+topics=哈希表,基础算法
+format=三行依次输入编号数组、yyyy-MM-dd 格式的公历日期数组、温度数组。空表三行都写 []。按编号升序输出升温记录编号。
+lc=197
+slug=rising-temperature
+difficulty=1
+boundary=演示最多 32 条记录，日期互不重复，年份为 0001 至 9999，月份和日均需合法。编号互异，编号与温度都是有符号三十二位整数。日期与编号都可能乱序。
+scene=把全部观测按日期排好，看看上一条记录是否一定就是昨天。
+pre=日期互异。如果前一自然日存在，按时间排序后它一定紧邻当前记录。
+idea=转换日序，按日序给下标排序。从第二条开始比较相邻项，日期相差一天时再判定升温。取出当前行编号，最终转为编号升序。
+proof=排序后相邻日期间没有其他记录。若两者相差一天，则前者正是昨天。若差大于一，昨天缺测，不能用更早记录代替。首行没有可比较的昨天。
+vars=order 表示时间顺序，i 和 j 是今昨候选的原下标，days 保存日序。
+invariant=扫描到任意位置时，更早的每条记录都已准确判定是否比昨天升温。
+time=O(n log n)。日期排序和结果排序至多各处理 n 个编号。
+space=O(n)。使用日序、排序下标和输出数组。
+mistakes=相邻输入行可能并非相邻日期。按日期比较之后，还要按编号对输出重新排序。
+pitch=我按日期排序，只查看相邻两条记录，先排除缺测造成的间隔，再比较温度。
+template=public List<Integer> risingTemperature(int[] ids, String[] dates, int[] temps) {\n    int n = ids.length;\n    int[] days = new int[n];\n    for (int i = 0; i < n; ++i) {\n        String d = dates[i];\n        days[i] = (int) java.time.LocalDate.parse(d).toEpochDay();\n    }\n    List<Integer> out = new ArrayList<>();\n    Integer[] order = new Integer[n];\n    for (int i = 0; i < n; ++i) {\n        order[i] = i;\n    }\n    Arrays.sort(order, Comparator.comparingInt(i -> days[i]));\n    for (int p = 1; p < n; ++p) {\n        int i = order[p];\n        int j = order[p - 1];\n        if (days[i] == days[j] + 1) {\n            int old = temps[j];\n            if (temps[i] > old) {\n                out.add(ids[i]);\n            }\n        }\n    }\n    Collections.sort(out);\n    return out;\n}
+case=1 2 3 4|2015-01-01 2015-01-02 2015-01-03 2015-01-04|10 25 20 30 => [2, 4]
+case=9 2 1|2024-02-29 2024-03-01 2024-02-28|0 3 -1 => [2, 9]
+case=1 2|2023-12-31 2024-01-01|-2 -1 => [2]
+case=2 1|2024-05-03 2024-05-01|8 2 => []
+case=[]|[]|[] => []
+run=int[] ids=in.ints();String[] dates=in.words();int[] temps=in.ints(); in.check(ids.length <= 32 && ids.length == dates.length && ids.length == temps.length,"列长不一致或超出限制。"); in.check(Arrays.stream(ids).distinct().count()==ids.length && new HashSet<>(Arrays.asList(dates)).size()==dates.length,"编号和日期需要分别唯一。"); for(String x:dates){in.check(x.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"),"日期格式无效。"); int y=in.range(Integer.parseInt(x.substring(0,4)),1,9999),m=in.range(Integer.parseInt(x.substring(5,7)),1,12);  int[] days={31,28,31,30,31,30,31,31,30,31,30,31}; if(y%400==0 || y%4==0 && y%100!=0)days[1]++; in.range(Integer.parseInt(x.substring(8)),1,days[m-1]);} return s.risingTemperature(ids,dates,temps);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> risingTemperature(int[] ids, String[] dates, int[] temps) { // 转换日序，按日序给下标排序。从第二条开始比较相邻项，日期相差一天时再判定升温。取出当前行编号，最终转为编号升序。
+        //< __view.begin("").lane("ids",ARRAY,ids).show().quiz("输入数组长度是多少？", ids.length, "按输入顺序逐个计数。").step(START, "把全部观测按日期排好，看看上一条记录是否一定就是昨天。");
+        int n = ids.length; // 读取元素个数。
+        //> __view.begin("").lane("ids",ARRAY,ids).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] days = new int[n]; // 为每条观测记录分配日序位置。
+        //> __view.begin("").lane("days",ARRAY,days).show().step(UPDATE_VARIABLE, "为每条观测记录分配日序位置。");
+        for (int i = 0; i < n; ++i) { // 读取各行公历日期。
+        //> __view.begin("").lane("dates",ARRAY,dates,"i",i).show().step(ENTER_LOOP, "读取各行公历日期。");
+            String d = dates[i]; // 取得当前日期文本。
+            //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "取得当前日期文本。");
+            days[i] = (int) java.time.LocalDate.parse(d).toEpochDay(); // 换算为距一九七零年元旦的日数。
+            //> __view.begin("").lane("days",ARRAY,days,"i",i).show().step(UPDATE_VARIABLE, "换算为距一九七零年元旦的日数。");
+        }
+        List<Integer> out = new ArrayList<>(); // 按顺序收集结果。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按顺序收集结果。");
+        Integer[] order = new Integer[n]; // 借助下标排序，保留原始记录。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "借助下标排序，保留原始记录。");
+        for (int i = 0; i < n; ++i) { // 登记各条记录的原始位置。
+            order[i] = i; // 保存当前下标。
+        }
+        Arrays.sort(order, Comparator.comparingInt(i -> days[i])); // 按日序排列记录的下标。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "按日序排列记录的下标。");
+        for (int p = 1; p < n; ++p) { // 从时间顺序中的第二条开始核对。
+        //> __view.begin("").lane("order",ARRAY,order,"p",p).show().step(ENTER_LOOP, "从时间顺序中的第二条开始核对。");
+            int i = order[p]; // 取出今天的原下标。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "取出今天的原下标。");
+            int j = order[p - 1]; // 取出较早记录的原下标。
+            //> __view.begin("").scalar("j",j).show().step(UPDATE_VARIABLE, "取出较早记录的原下标。");
+            //< __view.begin("").lane("days",ARRAY,days,"i",i,"j",j).show().step(COMPARE, "两次观测只隔一天吗？");
+            if (days[i] == days[j] + 1) { // 两次观测只隔一天吗？
+                int old = temps[j]; // 读取前一天温度。
+                //> __view.begin("").scalar("old",old).show().step(UPDATE_VARIABLE, "读取前一天温度。");
+                //< __view.begin("").lane("temps",ARRAY,temps,"i",i).scalar("old",old).show().step(COMPARE, "今天严格升温了吗？");
+                if (temps[i] > old) { // 今天严格升温了吗？
+                    out.add(ids[i]); // 记录今天的编号。
+                    //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "记录今天的编号。");
+                }
+            }
+        }
+        Collections.sort(out); // 输出要求按编号升序。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "输出要求按编号升序。");
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回全部升温记录编号。");
+        return out; // 返回全部升温记录编号。
+    }

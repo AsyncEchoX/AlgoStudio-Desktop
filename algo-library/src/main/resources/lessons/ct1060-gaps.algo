@@ -1,0 +1,61 @@
+name=种花问题 · 分段计算容量
+topics=数组与双指针,贪心
+format=第一行输入由零和一组成的花坛数组，第二行输入新增数量。输出是否可以完成种植。
+lc=605
+slug=can-place-flowers
+difficulty=1
+boundary=演示 1 至 48 个花位，需要新增的花数在零至花坛长度之间。两端只需检查存在的邻格，空位不能重复使用。新增数量为零时一定可行。
+scene=把现有花两侧不能种的位置扣掉，每段空花坛最多还能放几朵？
+pre=连续 L 个完全自由的空位，最多隔一个放一个，可容纳 L 除以二向上取整朵。
+idea=扫描已有花，把每段空位按两端是否有花分别扣去阻挡的一格。负数截为零，再向上取半累计容量。末尾额外结算最后一段。
+proof=每个内部空段两端紧邻花的位置不可种，端部空段只有一侧受限。其余位置可隔格种满，且每相邻两格最多一朵。各段由已有花隔开，容量可相加。
+vars=last 保存左侧已有花下标，i 是本段右侧已有花或数组末端，free 是未被阻挡的空位数。
+invariant=每次结算后，added 都是已关闭空段的最大新增容量，原花坛保持不变。
+time=O(n)。每个花位和末尾边界各访问一次。
+space=O(1)。仅记录段起点、可用长度和累计容量。
+mistakes=两朵花之间只有一格时左右阻挡重合，扣减后要截为零。全空花坛不能扣去两端。
+pitch=我把花坛按已有花拆段，扣除两侧受阻位置，再把各段隔格种植的容量相加。
+template=public boolean canPlaceFlowers(int[] bed, int target) {\n    int n = bed.length;\n    int added = 0;\n    int last = -1;\n    for (int i = 0; i < n + 1; ++i) {\n        if (i == n || bed[i] == 1) {\n            int free = i - last - 1;\n            if (last >= 0) {\n                free -= 1;\n            }\n            if (i < n) {\n                free -= 1;\n            }\n            free = Math.max(0, free);\n            added += (free + 1) / 2;\n            last = i;\n        }\n    }\n    return added >= target;\n}
+case=1 0 0 0 1|1 => true
+case=1 0 0 0 1|2 => false
+case=0|1 => true
+case=1|0 => true
+case=0 0 0 0 0|3 => true
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=48,"数据尺寸无效。"); for(int x:a) in.range(x,0,1); int n=in.range(in.num(),0,48); in.check(n <= a.length,"新增数量超出花坛长度。"); for(int i=1;i<a.length;i++)in.check(a[i]+a[i-1]<=1,"原花坛存在相邻花。"); return s.canPlaceFlowers(a,n);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canPlaceFlowers(int[] bed, int target) { // 扫描已有花，把每段空位按两端是否有花分别扣去阻挡的一格。负数截为零，再向上取半累计容量。末尾额外结算最后一段。
+        //< __view.begin("").lane("bed",ARRAY,bed).show().quiz("输入数组长度是多少？", bed.length, "按输入顺序逐个计数。").step(START, "把现有花两侧不能种的位置扣掉，每段空花坛最多还能放几朵？");
+        int n = bed.length; // 读取元素个数。
+        //> __view.begin("").lane("bed",ARRAY,bed).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int added = 0; // 累计可种的新花数。
+        //> __view.begin("").scalar("added",added).scalar("target",target).show().step(UPDATE_VARIABLE, "累计可种的新花数。");
+        int last = -1; // 开头还没有左侧的花。
+        //> __view.begin("").scalar("last",last).show().step(UPDATE_VARIABLE, "开头还没有左侧的花。");
+        for (int i = 0; i < n + 1; ++i) { // 数组末端也用于关闭最后一个空段。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "数组末端也用于关闭最后一个空段。");
+            //< __view.begin("").scalar("i",i).scalar("last",last).show().step(COMPARE, "找到段的右边界了吗？");
+            if (i == n || bed[i] == 1) { // 找到段的右边界了吗？
+                int free = i - last - 1; // 统计这段连续空位。
+                //> __view.begin("").scalar("free",free).show().step(UPDATE_VARIABLE, "统计这段连续空位。");
+                //< __view.begin("").scalar("last",last).show().step(COMPARE, "左侧有现存的花吗？");
+                if (last >= 0) { // 左侧有现存的花吗？
+                    free -= 1; // 扣掉贴着左花的空位。
+                    //> __view.begin("").scalar("free",free).show().step(UPDATE_VARIABLE, "扣掉贴着左花的空位。");
+                }
+                //< __view.begin("").scalar("i",i).show().step(COMPARE, "右侧有现存的花吗？");
+                if (i < n) { // 右侧有现存的花吗？
+                    free -= 1; // 扣掉贴着右花的空位。
+                    //> __view.begin("").scalar("free",free).show().step(UPDATE_VARIABLE, "扣掉贴着右花的空位。");
+                }
+                free = Math.max(0, free); // 两端阻挡重叠时容量为零。
+                //> __view.begin("").scalar("free",free).show().step(UPDATE_VARIABLE, "两端阻挡重叠时容量为零。");
+                added += (free + 1) / 2; // 隔格放置，容量向上取半。
+                //> __view.begin("").scalar("free",free).scalar("added",added).show().step(UPDATE_VARIABLE, "隔格放置，容量向上取半。");
+                last = i; // 从这里开始计算下一段。
+                //> __view.begin("").scalar("last",last).show().step(UPDATE_VARIABLE, "从这里开始计算下一段。");
+            }
+        }
+        //< __view.begin("").scalar("added",added).scalar("target",target).show().step(RETURN_FUNCTION, "最大容量能否容纳全部新增花？");
+        return added >= target; // 最大容量能否容纳全部新增花？
+    }

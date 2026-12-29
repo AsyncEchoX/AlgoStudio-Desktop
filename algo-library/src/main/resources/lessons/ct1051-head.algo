@@ -1,0 +1,44 @@
+name=消除游戏 · 跟踪首项步长与方向
+topics=数学,技巧
+lc=390
+slug=elimination-game
+difficulty=2
+format=输入初始序列长度 n，输出左右交替隔位删除后留下的整数。
+scene=把二、四、六、八从右边开始隔位删除，与五项等差列删除后的最小值进行比较。
+pre=会判定等差序列长度的奇偶性，知道隔一个保留一项会让步长翻倍。
+idea=仅维护当前最小元素、间隔、数量和方向。左起必删首项，右起仅在数量为奇数时删首项。
+proof=从右起删时最左元素从右计数排在第 count 位，奇数位才被删。每轮剩第偶数个遇到的元素，长度减半，首项若被删即前进一个旧间隔。
+vars=head 是当前最小值，step 为相邻值差，count 是剩余数量，left 标记本轮从左删除。
+invariant=每轮开始时剩余数列恰为从 head 起、步长为 step、共 count 项的等差序列。
+time=O(log n)，每轮剩余数量减半。
+space=O(1)，只维护四个状态量。
+boundary=n 为一时不进入删除循环，右起且数量为偶数时最小值保留。
+mistakes=更新首项必须使用旧步长，先翻倍会跳过真正的下一项。
+pitch=我把剩余序列压缩成等差数列，只判断每轮最小值是否被删，然后数量减半、间隔加倍即可。
+template=public int lastRemaining(int n) {\n    int count = n;\n    int head = 1;\n    int step = 1;\n    boolean left = true;\n    while (count > 1) {\n        if (left || count % 2 == 1) {\n            head += step;\n        }\n        count /= 2;\n        step *= 2;\n        left = !left;\n    }\n    return head;\n}
+case=9 => 6
+case=1 => 1
+case=2 => 2
+case=6 => 4
+case=8 => 6
+run=int a=in.range(in.num(),1,1000000000); return s.lastRemaining(a);
+%%
+    public int lastRemaining(int n) { // 跟踪首项步长与方向。
+        int count = n; // 记录剩余数量。
+        //> t.row("初始规模",new int[]{n}).step(START,"记录剩余数量。");
+        int head = 1; // 最左元素从一开始。
+        int step = 1; // 原序列间隔为一。
+        boolean left = true; // 第一轮从左到右。
+        while (count > 1) { // 仅剩一项就停止。
+            //< t.quiz("本轮要删除最左元素吗？",left||count%2==1,"左起必删首项，右起仅在奇数长度时删首项。").step(COMPARE,"检查最左元素能否保留。");
+            if (left || count % 2 == 1) { // 检查最左元素能否保留。
+                head += step; // 最小值前进一个旧间隔。
+            }
+            count /= 2; // 每轮保留遇到的偶数项。
+            step *= 2; // 新间隔是原来的两倍。
+            //> t.var("首项",head).var("间隔",step).var("剩余",count).step(UPDATE_VARIABLE,"新间隔是原来的两倍。");
+            left = !left; // 切换删除方向。
+        }
+        //< t.var("答案",head).step(RETURN_FUNCTION,"唯一剩余的首项就是答案。");
+        return head; // 唯一剩余的首项就是答案。
+    }

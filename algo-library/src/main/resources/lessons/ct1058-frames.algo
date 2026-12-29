@@ -1,0 +1,72 @@
+name=花括号展开 II · 分层维护并集与拼接
+topics=字符串,栈队列与堆
+lc=1096
+slug=brace-expansion-ii
+difficulty=3
+format=一行输入含小写字母、花括号和逗号的表达式。输出展开并去重后按字典序升序排列的字符串列表。
+scene=读到第二个左花括号时，区分已经完成的前缀与这一层还在积累的选择。
+pre=理解集合并集去重、字符串笛卡尔积拼接，以及嵌套结构需要保存外层上下文。
+idea=每层保存已结束的备选词和本项的拼接结果。遇逗号提交本项，遇右括号合并本层，作为完整因子拼接到上一层。
+proof=单字母和已闭合括号都是完整因子，逐个做笛卡尔积恰好穷尽当前分支的所有连接。逗号只分隔同层备选项，分层求并可归纳得到完整语义。
+vars=sums 存各层已经结束的分支并集，terms 存尚在拼接的分支，depth 指向当前层，factor 表示新因子。
+invariant=任一层的已完成分支与当前分支分开保存，内层未结束前外层不会误接局部结果。
+time=O(n²K² log(K+1)) 上界，n 为表达式长度，K 为任一中间集合最大大小，每个字符最多做一次集合乘积，字符串比较与复制按 O(n) 计。
+space=O(n²K) 上界，最多 n 层，每层至多保存两个含 K 个长度不超过 n 的词的集合，含结果。
+boundary=每一新项的初值必须是只含空串的集合，才能在第一次拼接时得到因子本身。
+mistakes=逗号表示当前层的并集，不能在遇到逗号时就把前一项与后一项拼接。
+pitch=我用两个集合保存每层的已完成分支和当前拼接项，闭括号才把本层并集作为完整因子传回外层。
+template=public List<String> braceExpansionII(String expression) {\n    int n = expression.length();\n    List<Set<String>> sums = new ArrayList<>();\n    List<Set<String>> terms = new ArrayList<>();\n    for (int i = 0; i <= n; ++i) {\n        sums.add(new TreeSet<>());\n        terms.add(new TreeSet<>());\n    }\n    int depth = 0;\n    terms.get(0).add("");\n    for (int i = 0; i < n; ++i) {\n        char ch = expression.charAt(i);\n        if (ch == '{') {\n            ++depth;\n            sums.get(depth).clear();\n            terms.get(depth).clear();\n            terms.get(depth).add("");\n        } else {\n            if (ch == ',') {\n                sums.get(depth).addAll(terms.get(depth));\n                terms.get(depth).clear();\n                terms.get(depth).add("");\n            } else {\n                Set<String> factor = new TreeSet<>();\n                if (ch == '}') {\n                    factor.addAll(sums.get(depth));\n                    factor.addAll(terms.get(depth));\n                    --depth;\n                } else {\n                    factor.add(String.valueOf(ch));\n                }\n                Set<String> merged = new TreeSet<>();\n                for (String left : terms.get(depth)) {\n                    for (String right : factor) {\n                        merged.add(left + right);\n                    }\n                }\n                terms.set(depth, merged);\n            }\n        }\n    }\n    Set<String> result = terms.get(0);\n    return new ArrayList<>(result);\n}
+case={a,b}{c,{d,e}} => [ac, ad, ae, bc, bd, be]
+case={{a,z},a{b,c},{ab,z}} => [a, ab, ac, z]
+case=abc => [abc]
+case={a,a}b => [ab]
+run=String s0=in.line(); in.check(s0.matches("[a-z{},]{1,40}"),"请使用小写字母、逗号和花括号，长度不超过四十。"); int depth=0,count=0; int[] parts=new int[41]; boolean ready=false; for(char ch:s0.toCharArray()){ if(ch=='{'){ parts[++depth]=0; ready=false; } else if(ch==','){ in.check(depth>0 && ready && ++count<=8,"逗号应位于括号内且不超过八个。"); ++parts[depth]; ready=false; } else if(ch=='}'){ in.check(depth>0 && ready && parts[depth]>0,"每组应有至少两项。"); --depth; } else { ready=true; } } in.check(ready && depth==0,"请补全表达式。"); return s.braceExpansionII(s0);
+%%
+    public List<String> braceExpansionII(String expression) { // 分层维护并集与拼接。
+        int n = expression.length(); // 读入完整表达式。
+        //> t.row("表达式",expression).var("长度",n).step(START,"读入完整表达式。");
+        List<Set<String>> sums = new ArrayList<>(); // 各层已结束分支的并集。
+        List<Set<String>> terms = new ArrayList<>(); // 各层仍在拼接的当前分支。
+        for (int i = 0; i <= n; ++i) { // 预留所有可能的层。
+            sums.add(new TreeSet<>()); // 初始没有已完成分支。
+            terms.add(new TreeSet<>()); // 预留当前项容器。
+        }
+        int depth = 0; // 最外层无需括号。
+        terms.get(0).add(""); // 空串是拼接单位元。
+        for (int i = 0; i < n; ++i) { // 逐字符处理表达式。
+            char ch = expression.charAt(i); // 读取当前符号。
+            //< t.row("表达式",expression).focus(i).var("层次",depth).quiz("需要暂存当前分支并进入下一层吗？",ch=='{',"左花括号开启独立子表达式。").step(COMPARE,"判断是否需要开启新一层。");
+            if (ch == '{') { // 判断是否需要开启新一层。
+                ++depth; // 进入子表达式。
+                sums.get(depth).clear(); // 清空复用层的旧并集。
+                terms.get(depth).clear(); // 清空旧分支。
+                terms.get(depth).add(""); // 从拼接单位元开始。
+            } else { // 处理分隔符或完整因子。
+                if (ch == ',') { // 该层一个分支结束。
+                    sums.get(depth).addAll(terms.get(depth)); // 并入已完成集合。
+                    terms.get(depth).clear(); // 准备下一项。
+                    terms.get(depth).add(""); // 恢复空串初态。
+                } else { // 字母或闭括号提供一个完整因子。
+                    Set<String> factor = new TreeSet<>(); // 建立新因子集合。
+                    if (ch == '}') { // 当前层全部分支已完成。
+                        factor.addAll(sums.get(depth)); // 加入之前结束的分支。
+                        factor.addAll(terms.get(depth)); // 加上最后一个分支。
+                        --depth; // 回到父层继续拼接。
+                    } else { // 普通字母只有一种取法。
+                        factor.add(String.valueOf(ch)); // 将单字母作为因子。
+                    }
+                    Set<String> merged = new TreeSet<>(); // 保存拼接结果。
+                    for (String left : terms.get(depth)) { // 遍历当前分支中的前缀。
+                        for (String right : factor) { // 遍历因子里的备选词。
+                            merged.add(left + right); // 拼接后立即去重。
+                        }
+                    }
+                    terms.set(depth, merged); // 替换为新的当前分支。
+                    //> t.var("层次",depth).var("分支词数",merged.size()).step(UPDATE_VARIABLE,"替换为新的当前分支。");
+                }
+            }
+        }
+        Set<String> result = terms.get(0); // 最外层的连续因子已经拼接完成。
+        //< t.var("结果数",result.size()).step(RETURN_FUNCTION,"输出去重后的字典序列表。");
+        return new ArrayList<>(result); // 输出去重后的字典序列表。
+    }

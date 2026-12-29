@@ -1,0 +1,49 @@
+name=找出最长的超赞子字符串 · 前缀奇偶掩码
+topics=字符串,技巧
+lc=1542
+slug=find-longest-awesome-substring
+difficulty=3
+format=输入一行十进制数字字符串，输出可通过重排形成回文的最长连续子串长度。
+scene=把 24241 各数字出现次数的奇偶性标成十个位，观察哪些位可以保留一。
+pre=知道回文中至多有一个字符出现奇数次，两个前缀异或可消去共同部分。
+idea=记录每个奇偶掩码出现的最早前缀长度。扫描当前前缀后，查询相同掩码和恰好翻转一位的十种掩码。
+proof=区间奇偶性是两端前缀的异或，至多一位为一恰好表示能重排成回文。每个目标状态只需最早的出现位置以取得最大长度。
+vars=mask 表示当前前缀各数字奇偶性，first 存最早前缀长度，best 为已发现的最长合法子串。
+invariant=处理新字符之前，所有此前出现的掩码都只保存其最早位置，空前缀状态为零。
+time=O(10n+1024)，每个右端查询十一种掩码，另有初始化。
+space=O(1024)，十位掩码共有一千零二十四种。
+boundary=允许整段从下标零开始，空前缀必须预先登记。
+mistakes=不能只查一位不同的掩码，所有次数均为偶数的区间对应完全相同的掩码。
+pitch=我把能否重排成回文转换成前缀掩码相差至多一位，固定右端后找最早的满足者就能最大化长度。
+template=public int longestAwesome(String s) {\n    int n = s.length();\n    int[] first = new int[1024];\n    for (int k = 1; k < 1024; ++k) {\n        first[k] = n + 1;\n    }\n    int mask = 0;\n    int best = 0;\n    for (int i = 0; i < n; ++i) {\n        int x = s.charAt(i) - '0';\n        mask ^= 1 << x;\n        best = Math.max(best, i + 1 - first[mask]);\n        for (int d = 0; d < 10; ++d) {\n            int other = mask ^ (1 << d);\n            best = Math.max(best, i + 1 - first[other]);\n        }\n        first[mask] = Math.min(first[mask], i + 1);\n    }\n    return best;\n}
+case=3242415 => 5
+case=12345678 => 1
+case=213123 => 6
+case=00 => 2
+run=String a=in.line(); in.check(a.matches("[0123456789]{1,120}"),"请检查字符串长度和允许的字符。"); return s.longestAwesome(a);
+%%
+    public int longestAwesome(String s) { // 前缀奇偶掩码。
+        int n = s.length(); // 读取字符串长度。
+        //> t.row("原串",s).var("n",n).step(START,"读取字符串长度。");
+        int[] first = new int[1024]; // 为每个奇偶状态留一个位置。
+        for (int k = 1; k < 1024; ++k) { // 零状态已经在空前缀出现。
+            first[k] = n + 1; // 其他状态先标为未出现。
+        }
+        int mask = 0; // 所有数字出现次数均为零。
+        int best = 0; // 尚未发现子串。
+        for (int i = 0; i < n; ++i) { // 向右读取一个数字。
+            int x = s.charAt(i) - '0'; // 取得十进制数值。
+            mask ^= 1 << x; // 翻转该数字的奇偶位。
+            //> t.row("原串",s).focus(i).var("掩码",mask).step(UPDATE_VARIABLE,"翻转该数字的奇偶位。");
+            //< t.quiz("存在以本位结尾且全为偶数频次的子串吗？",first[mask]<=i,"此前相同状态出现过才可形成非空全偶区间。").step(COMPARE,"先尝试全部偶数。");
+            best = Math.max(best, i + 1 - first[mask]); // 先尝试全部偶数。
+            for (int d = 0; d < 10; ++d) { // 枚举唯一的奇数次数字。
+                int other = mask ^ (1 << d); // 查找仅一位不同的前缀。
+                best = Math.max(best, i + 1 - first[other]); // 未出现状态给负长度，不影响最大值。
+            }
+            first[mask] = Math.min(first[mask], i + 1); // 只保留最早的前缀长度。
+            //> t.var("最早前缀",first[mask]).var("最长",best).step(UPDATE_VARIABLE,"只保留最早的前缀长度。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

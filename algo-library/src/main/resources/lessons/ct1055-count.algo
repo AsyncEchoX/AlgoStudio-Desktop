@@ -1,0 +1,72 @@
+name=分数排名 · 统计更高的不同分数
+topics=基础算法,哈希表
+format=一行输入按百分之一分计量的整数数组，空表写 []。列表每项写还原后的分数、空格和名次。
+lc=178
+slug=rank-scores
+difficulty=2
+boundary=最多 40 行，分数用有符号三十二位整数表示，以百分之一分为单位。输出分数固定保留两位小数。相同分数只占一档名次，但每次出现都应单独输出。
+scene=单看某一条分数，直接数出高于它的分数有几种，就能计算名次。
+pre=稠密排名等于严格更高的不同分值数量加一。
+idea=对每个分数扫描全表，把严格更大的值放进集合。记录集合大小加一作为该行名次，最后按名次升序排列原下标并逐行输出。
+proof=每个高分档在集合中恰出现一次，同档不会贡献计数。两个不同分数中较低者的集合至少多一项，因此名次升序等价于分数降序。
+vars=higher 是当前行的高分集合，ranks 保存各行名次，order 表示最终的输出次序。
+invariant=完成前 i 行时，每个已计算名次都依据全表中的更高档数确定。
+time=期望 O(n²)。每行进行一次完整扫描并去重，之后按名次排序。
+space=O(n)。高分集合、名次表、下标和输出均至多 n 条。
+mistakes=只统计严格更高的分数。不能把更高分的全部行数当作不同档数。
+pitch=我单独为每行统计不同的高分档数，加一得到排名，最后只按名次整理输出。
+template=public List<String> rankScores(int[] scores) {\n    int n = scores.length;\n    List<String> out = new ArrayList<>();\n    int[] ranks = new int[n];\n    for (int i = 0; i < n; ++i) {\n        Set<Integer> higher = new HashSet<>();\n        for (int x : scores) {\n            if (x > scores[i]) {\n                higher.add(x);\n            }\n        }\n        ranks[i] = higher.size() + 1;\n    }\n    Integer[] order = new Integer[n];\n    for (int i = 0; i < n; ++i) {\n        order[i] = i;\n    }\n    Arrays.sort(order, Comparator.comparingInt(i -> ranks[i]));\n    for (int i : order) {\n        int rank = ranks[i];\n        long value = Math.abs((long) scores[i]);\n        String sign = scores[i] < 0 ? "-" : "";\n        String frac = Long.toString(100 + value % 100).substring(1);\n        String row = sign + (value / 100) + "." + frac + " " + rank;\n        out.add(row);\n    }\n    return out;\n}
+case=350 400 325 400 => [4.00 1, 4.00 1, 3.50 2, 3.25 3]
+case=1 1 1 => [0.01 1, 0.01 1, 0.01 1]
+case=0 100 -5 => [1.00 1, 0.00 2, -0.05 3]
+case=[] => []
+case=9 => [0.09 1]
+run=int[] a=in.ints(); in.check(a.length>=0 && a.length<=40,"数组长度无效。"); return s.rankScores(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<String> rankScores(int[] scores) { // 对每个分数扫描全表，把严格更大的值放进集合。记录集合大小加一作为该行名次，最后按名次升序排列原下标并逐行输出。
+        //< __view.begin("").lane("scores",ARRAY,scores).show().quiz("输入数组长度是多少？", scores.length, "按输入顺序逐个计数。").step(START, "单看某一条分数，直接数出高于它的分数有几种，就能计算名次。");
+        int n = scores.length; // 读取元素个数。
+        //> __view.begin("").lane("scores",ARRAY,scores).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        List<String> out = new ArrayList<>(); // 逐项收集返回记录。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "逐项收集返回记录。");
+        int[] ranks = new int[n]; // 每行都有独立的名次。
+        //> __view.begin("").lane("ranks",ARRAY,ranks).show().step(UPDATE_VARIABLE, "每行都有独立的名次。");
+        for (int i = 0; i < n; ++i) { // 为每个分数寻找更高档。
+        //> __view.begin("").lane("scores",ARRAY,scores,"i",i).show().step(ENTER_LOOP, "为每个分数寻找更高档。");
+            Set<Integer> higher = new HashSet<>(); // 高分档必须去重。
+            //> __view.begin("").lane("higher",HASH,higher).show().step(UPDATE_VARIABLE, "高分档必须去重。");
+            for (int x : scores) { // 逐一比较所有分数。
+                if (x > scores[i]) { // 比当前分数更高吗？
+                    higher.add(x); // 登记这个较高的分数档。
+                    //> __view.begin("").lane("higher",HASH,higher).show().step(UPDATE_VARIABLE, "登记这个较高的分数档。");
+                }
+            }
+            ranks[i] = higher.size() + 1; // 得到一基名次。
+            //> __view.begin("").lane("ranks",ARRAY,ranks,"i",i).show().step(UPDATE_VARIABLE, "得到一基名次。");
+        }
+        Integer[] order = new Integer[n]; // 借助下标排序，保留原始记录。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "借助下标排序，保留原始记录。");
+        for (int i = 0; i < n; ++i) { // 登记各条记录的原始位置。
+            order[i] = i; // 保存当前下标。
+        }
+        Arrays.sort(order, Comparator.comparingInt(i -> ranks[i])); // 按名次升序排列下标。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "按名次升序排列下标。");
+        for (int i : order) { // 按名次逐行输出。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "按名次逐行输出。");
+            int rank = ranks[i]; // 读取已确定的名次。
+            //> __view.begin("").scalar("rank",rank).show().step(UPDATE_VARIABLE, "读取已确定的名次。");
+            long value = Math.abs((long) scores[i]); // 先扩展为宽整数再取绝对值。
+            //> __view.begin("").scalar("value",value).show().step(UPDATE_VARIABLE, "先扩展为宽整数再取绝对值。");
+            String sign = scores[i] < 0 ? "-" : ""; // 小于零的分数保留负号。
+            //> __view.begin("").scalar("sign",sign).show().step(UPDATE_VARIABLE, "小于零的分数保留负号。");
+            String frac = Long.toString(100 + value % 100).substring(1); // 为不足两位的小数补零。
+            //> __view.begin("").scalar("frac",frac).show().step(UPDATE_VARIABLE, "为不足两位的小数补零。");
+            String row = sign + (value / 100) + "." + frac + " " + rank; // 拼接完整分数和名次。
+            //> __view.begin("").scalar("row",row).show().step(UPDATE_VARIABLE, "拼接完整分数和名次。");
+            out.add(row); // 并列时仍保留这一条。
+            //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "并列时仍保留这一条。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回分数降序的完整榜单。");
+        return out; // 返回分数降序的完整榜单。
+    }

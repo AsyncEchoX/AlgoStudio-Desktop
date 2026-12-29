@@ -1,0 +1,61 @@
+name=花括号展开 II · 最内层替换与显式搜索
+topics=字符串,递归与回溯
+lc=1096
+slug=brace-expansion-ii
+difficulty=3
+format=一行输入含小写字母、花括号和逗号的表达式。输出展开并去重后按字典序升序排列的字符串列表。
+scene=在 a{b,{c,d}} 中先替换最里面的选择，列出剩余的两个表达式并检查重复结果。
+pre=知道最早出现的右括号必与它之前最后一个左括号配对，能用显式栈保存待处理表达式。
+idea=每次取一个待展开表达式，找到最先闭合的花括号。按其中每个选项生成一个去掉该组的新表达式，纯字母结果放入有序集合。
+proof=内层已经不含嵌套，列举其所有备选项再放回原上下文等价于对拼接和并集应用分配律。每次减少一对括号，最终所有分支都变为单词。
+vars=pending 保存仍需处理的文本，l 和 r 标记最内层括号范围，result 保存不同的最终单词。
+invariant=已收集的结果和所有待展开表达式代表的集合之并始终等于原表达式代表的集合。
+time=O(Tn log(T+1)) 上界，T 为展开搜索树结点数，n 为原串长度，含文本复制及有序去重。
+space=O(Tn) 上界，待展开文本和不同结果词均不长于原串。
+boundary=原串没有括号时直接收录为一个词。不同展开路径可能生成同一单词。
+mistakes=不能直接按所有逗号拆原串，只有不含嵌套的括号内每个逗号才属于同一层。
+pitch=我每次找到最内层的一组选择，替换成各个选项后继续处理，用有序集合统一去重和确定最终输出顺序。
+template=public List<String> braceExpansionII(String expression) {\n    int n = expression.length();\n    Deque<String> pending = new ArrayDeque<>();\n    pending.push(expression);\n    Set<String> result = new TreeSet<>();\n    while (!pending.isEmpty()) {\n        String text = pending.pop();\n        int l = -1;\n        int r = 0;\n        while (r < text.length() && text.charAt(r) != '}') {\n            if (text.charAt(r) == '{') {\n                l = r;\n            }\n            ++r;\n        }\n        if (r == text.length()) {\n            result.add(text);\n        } else {\n            String prefix = text.substring(0, l);\n            String suffix = text.substring(r + 1);\n            int start = l + 1;\n            for (int i = start; i <= r; ++i) {\n                if (i == r || text.charAt(i) == ',') {\n                    String item = text.substring(start, i);\n                    pending.push(prefix + item + suffix);\n                    start = i + 1;\n                }\n            }\n        }\n    }\n    return new ArrayList<>(result);\n}
+case={a,b}{c,{d,e}} => [ac, ad, ae, bc, bd, be]
+case={{a,z},a{b,c},{ab,z}} => [a, ab, ac, z]
+case=abc => [abc]
+case={a,a}b => [ab]
+run=String s0=in.line(); in.check(s0.matches("[a-z{},]{1,40}"),"请使用小写字母、逗号和花括号，长度不超过四十。"); int depth=0,count=0; int[] parts=new int[41]; boolean ready=false; for(char ch:s0.toCharArray()){ if(ch=='{'){ parts[++depth]=0; ready=false; } else if(ch==','){ in.check(depth>0 && ready && ++count<=8,"逗号应位于括号内且不超过八个。"); ++parts[depth]; ready=false; } else if(ch=='}'){ in.check(depth>0 && ready && parts[depth]>0,"每组应有至少两项。"); --depth; } else { ready=true; } } in.check(ready && depth==0,"请补全表达式。"); return s.braceExpansionII(s0);
+%%
+    public List<String> braceExpansionII(String expression) { // 最内层替换与显式搜索。
+        int n = expression.length(); // 读入完整表达式。
+        //> t.row("表达式",expression).var("长度",n).step(START,"读入完整表达式。");
+        Deque<String> pending = new ArrayDeque<>(); // 保存待展开表达式。
+        pending.push(expression); // 从原表达式出发。
+        Set<String> result = new TreeSet<>(); // 收集不同的最终单词。
+        while (!pending.isEmpty()) { // 处理完所有待展开文本。
+            String text = pending.pop(); // 取出一个待处理表达式。
+            int l = -1; // 记录最后一个左括号。
+            int r = 0; // 从头寻找最早的右括号。
+            while (r < text.length() && text.charAt(r) != '}') { // 在第一个右括号之前扫描。
+                if (text.charAt(r) == '{') { // 遇到更新的左括号。
+                    l = r; // 它与当前待找的右括号配对。
+                }
+                ++r; // 继续向后找。
+            }
+            //< t.row("待展开",text).quiz("当前文本已经是最终单词吗？",r==text.length(),"合法表达式中找不到右括号就只剩字母。").step(COMPARE,"判断是否已无花括号。");
+            if (r == text.length()) { // 判断是否已无花括号。
+                result.add(text); // 收录并自动去重。
+                //> t.var("不同词数",result.size()).step(UPDATE_VARIABLE,"收录并自动去重。");
+            } else { // 展开最内一组。
+                String prefix = text.substring(0, l); // 保留括号前的上下文。
+                String suffix = text.substring(r + 1); // 保留括号后的上下文。
+                int start = l + 1; // 指向首个选项开头。
+                for (int i = start; i <= r; ++i) { // 逐个提取备选词。
+                    if (i == r || text.charAt(i) == ',') { // 选项在逗号或闭括号结束。
+                        String item = text.substring(start, i); // 截取当前选项。
+                        pending.push(prefix + item + suffix); // 替换后压入工作栈。
+                        //> t.var("选项",item).var("待处理数",pending.size()).step(UPDATE_VARIABLE,"替换后压入工作栈。");
+                        start = i + 1; // 指向下一项开头。
+                    }
+                }
+            }
+        }
+        //< t.var("结果数",result.size()).step(RETURN_FUNCTION,"输出去重后的字典序列表。");
+        return new ArrayList<>(result); // 输出去重后的字典序列表。
+    }
