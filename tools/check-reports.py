@@ -157,8 +157,27 @@ def replay(samples, ranked, all_ids):
         print(name, len(checked), "playbacks,", events, "steps")
 
 
+def graphics():
+    """Verify the actual initialized Prism pipeline for each desktop recording."""
+    combined = ("continuity", "speed-changes", "execution-slides", "rapid-steps", "language-switches")
+    expected = set(itertools.product(combined, ("software", "system")))
+    expected.update((name, "system") for name in ("live-switches", "listings", "study-speed"))
+    observed = {}
+    for row in report("graphics"):
+        pair = row["report"], row["setting"]
+        require(pair in expected and pair not in observed, ("unexpected or duplicate renderer", pair))
+        pipeline = row["pipeline"]
+        allowed = {"com.sun.prism.sw.SWPipeline"}
+        if pair[1] == "system":
+            allowed.add("com.sun.prism.d3d.D3DPipeline")
+        require(pipeline in allowed, ("renderer", pair, pipeline))
+        observed[pair] = pipeline
+    require(observed.keys() == expected, ("missing renderer", expected - observed.keys()))
+    print("Recorded Prism pipelines", Counter(observed.values()))
+
+
 def switches(samples, all_ids):
-    for name in ("language-switches", "language-switches-d3d"):
+    for name in ("language-switches", "language-switches-system"):
         checked = set()
         for row in report(name):
             course = row["lesson"]
@@ -175,12 +194,56 @@ def switches(samples, all_ids):
         print(name, len(checked), "language transitions")
 
 
+def live_and_listings(samples):
+    featured = {"binary", "quick", "reverse", "unique", "jump", "jump2",
+                "partition", "preorder", "combine", "rob", "daily", "dijkstra"}
+    expected = {(id_, a, b) for id_ in featured for a, b in itertools.permutations(LANGUAGES, 2)}
+    speeds = Counter()
+    for r in report("live-switches"):
+        pair = r["lesson"], r["from"], r["to"]
+        require(pair in expected, ("duplicate or unexpected live switch", pair))
+        expected.remove(pair)
+        traces = samples[pair[0], 1]
+        step = int(r["step"]) - 1
+        before, after = (traces[LANGUAGES.index(lang)] for lang in pair[1:])
+        require(0 < step < len(before) - 1 and int(r["next_step"]) == step + 2, (pair, step))
+        require(int(r["from_line"]) == before[step] and int(r["to_line"]) == after[step]
+                and int(r["next_line"]) == after[step + 1], ("live mapping", pair, step))
+        speeds[float(r["speed"])] += 1
+    require(not expected and speeds == {s: 9 for s in (.25, .5, .75, 1., 1.5, 2., 4., 8.)},
+            ("live coverage", expected, speeds))
+
+    # The listing audit switches layouts before interpolation finishes, then walks
+    # both comparison editors forward and back over the same 25 positions.
+    planned = [(lang, view, step, view != "seek") for lang in LANGUAGES
+               for step in (5, 7, 9, 15, 3, 5) for view in ("seek", "ACM", "Solution")]
+    walk = (1, *range(1, 26), *range(25, 0, -1))
+    planned.extend((lang, view, step, i == 0) for lang in LANGUAGES
+                   for i, step in enumerate(walk) for view in ("bubble", "quick"))
+    seen, prior = {}, {}
+    for r, event in zip(report("listings"), planned, strict=True):
+        lang, view, step, transfer = event
+        require((r["language"], r["view"], int(r["step"]), r["transfer"]) ==
+                (lang, view, step, str(transfer).lower()), ("listing", event))
+        src, dest = int(r["from_line"]), int(r["to_line"])
+        require(min(src, dest) > 0, ("no line", event))
+        if view in ("seek", "ACM", "Solution"):
+            require(dest == samples["binary", 1][LANGUAGES.index(lang)][step - 1], ("binary", event))
+            if transfer:
+                require(src == dest, ("source layout", event))
+        else:
+            require(seen.setdefault((lang, view, step), dest) == dest, ("reverse", event))
+            require(prior.get(view, src) == src, ("comparison", event))
+            prior[view] = dest
+    print(speeds.total(), "live switches,", len(planned), "listing changes")
+
+
 def motion(samples):
     # Studio timings are JavaFX callback intervals, not monitor or video frame rates.
     langs = set(LANGUAGES)
     speeds = {.25, .5, .75, 1., 1.5, 2., 4., 8.}
     themes = {"黑色", "白色", "米色"}
-    for suffix in ("", "-d3d"):
+    for suffix in ("", "-system"):
         replayed = set()
         for r in report("continuity" + suffix):
             replayed.add((r["language"], float(r["speed"])))
@@ -355,7 +418,9 @@ def main():
     require(len(table) == len(ranked) and ranked <= exercises.keys(), "method list")
     step_view(samples)
     replay(samples, ranked, set(exercises))
+    graphics()
     switches(samples, set(exercises))
+    live_and_listings(samples)
     motion(samples)
     print("PASS: debugger stops, teaching steps, visible lines, replay and language-switch reports agree.")
 

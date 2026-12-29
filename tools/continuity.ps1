@@ -135,9 +135,24 @@ if ($AuditLanguage) {
 if ($RepeatGaps) { $flags+='-Dalgostudio.audit.repeatGaps=true' }
 # Use a reproducible renderer by default. The optional desktop run lets JavaFX
 # pick the local graphics pipeline, as it does when started from the shortcut.
-$graphics=if ($SystemGraphics) { '-Dprism.verbose=true' } else { '-Dprism.order=sw' }
-& $java @flags -Xmx840m "-XX:ActiveProcessorCount=4" $graphics "-Dalgostudio.cpp.home=$app\cpp" "-Dalgostudio.cpp.runner=$runner" -cp "$test;$cp" $entry @arguments
+$flags+='-Dprism.verbose=true'
+if (!$SystemGraphics) { $flags+='-Dprism.order=sw' }
+# Prism also logs failed attempts. Only its successful initialization line identifies the renderer.
+$initialized=[System.Collections.Generic.List[string]]::new()
+& $java @flags -Xmx840m "-XX:ActiveProcessorCount=4" "-Dalgostudio.cpp.home=$app\cpp" "-Dalgostudio.cpp.runner=$runner" -cp "$test;$cp" $entry @arguments |
+    ForEach-Object {
+        if ($_ -cmatch '^Initialized prism pipeline: (com\.sun\.prism\.[A-Za-z0-9]+\.[A-Za-z0-9]+Pipeline)$') {
+            $initialized.Add($Matches[1])
+        }
+        Write-Host $_
+    }
 if($LASTEXITCODE -ne 0){throw 'UI test failed.'}
+if ($initialized.Count -ne 1) { throw 'Missing or ambiguous Prism initialization.' }
+$setting=if ($SystemGraphics) { 'system' } else { 'software' }
+if (!$SystemGraphics -and $initialized[0] -cne 'com.sun.prism.sw.SWPipeline') { throw 'Expected software rendering.' }
+$report=[IO.Path]::GetFileNameWithoutExtension($arguments[0])
+@("report`tsetting`tpipeline", "$report`t$setting`t$($initialized[0])") |
+    Set-Content -LiteralPath "$test\graphics.tsv" -Encoding utf8
 $rows=Get-Content -Encoding UTF8 -LiteralPath $arguments[0]
 if($rows.Count -ne $expected){throw 'Missing UI test results.'}
 if ($RepeatGaps) {
