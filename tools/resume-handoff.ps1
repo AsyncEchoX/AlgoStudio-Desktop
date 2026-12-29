@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('exercises','python-lab','java','cpp','python','extra','upgrade','installer','native','rank',
+    [Parameter(Mandatory)][ValidateSet('exercises','python-lab','java','cpp','python','extra','upgrade','installer','native','teaching','rank',
         'samples-java','samples-cpp','samples-python','switches','system-switches','controls','system-controls',
         'lab-1','lab-2','lab-3','lab-4','lab-5','lab-6',
         'viewport','study','live','listings','prior-gaps','recheck-java','recheck-cpp','recheck-python')][string]$Mode,
@@ -119,7 +119,14 @@ switch ($Mode) {
         $original + $extra[1..($extra.Count-1)] | Set-Content -LiteralPath 'build/earlier.tsv' -Encoding utf8NoBOM
         & "$PSScriptRoot/continuity.ps1" -RepeatFrom 'build/earlier.tsv'
     }
-    'native' {
+    { $_ -in 'native','teaching' } {
+        if ($Mode -eq 'teaching') {
+            # Retest the changed actions with all three languages, apart from new ranks.
+            $scope="$PSScriptRoot/native-audit/teaching.txt"
+            $added=@(Get-Content -Encoding ascii -LiteralPath $scope)
+            Write-Host "Rechecking updated lessons: $($added -join ',')"
+            & "$PSScriptRoot/continuity.ps1" -CodeTop -LessonIds $scope -RepeatGaps
+        }
         foreach ($lang in 'java','cpp','python') {
             $work="build/trace-$lang"
             python -X utf8 -B -u tools/native-audit/native-lines.py --language $lang --only ($added -join ',') --work $work

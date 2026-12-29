@@ -64,3 +64,13 @@ python -B tools/native-audit/verify-windows.py handoff-native.zip docs/reports/w
 ~~~
 
 工具先核对下载文件的长度和 SHA-256，再从题单还原需要覆盖的全部解法。三种语言的教学索引必须完全相同，并与仓库中每个样例的事件类型、次序和高亮行逐项一致。最后从各批次调试器输出重建命中序列，重新核算逐例摘要。输出中的停靠总数可能随编译器和平台变化，不能以总数相近代替顺序检查。
+
+### 指定课例的动作复测
+
+第 614、709、730、735、925 名各有一种方法用双端队列实现后进先出。此前部分入栈步骤标成了入队，部分出栈步骤仅标为变量更新。[复测清单](teaching.txt)固定这五个课例的 ID。Windows 的 `[desktop]` 作业用同一份安装产物，先三语言逐课回放，再对全部内置样例分别跑 JDI、GDB 和 CPython。
+
+~~~bash
+python -B tools/native-audit/verify-windows.py handoff-teaching.zip docs/reports/windows/1160/artifacts.tsv --teaching
+~~~
+
+此模式拒绝附加名次范围。报告只列出清单中的 ID，不把中间未复测的课例算入。版本 650、780、1120 的原生报告包含修改前的动作。核验这些旧包时使用各自的构建提交，或者在[修正前的完整索引](https://github.com/AsyncEchoX/AlgoStudio-Desktop/tree/5992fbb7a33e9a41ed0ee28c0fecab26f54dc134)下运行对应工具，将下载的 ZIP 和本次归档的摘要表以绝对路径传入。新旧索引都要求每个动作和高亮位置完全匹配，禁止混用。

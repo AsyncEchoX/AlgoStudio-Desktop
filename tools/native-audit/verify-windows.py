@@ -1,4 +1,4 @@
-"""Check an unmodified handoff-native artifact against the committed teaching indexes."""
+"""Check an unmodified Windows debugger artifact against the committed teaching indexes."""
 import argparse
 import csv
 import hashlib
@@ -15,9 +15,9 @@ REPORTS = verify["REPORTS"]
 require = verify["require"]
 
 
-def read_artifact(artifact, receipt):
+def read_artifact(artifact, receipt, name="handoff-native"):
     with receipt.open(encoding="utf8", newline="") as f:
-        entries = [row for row in csv.DictReader(f, delimiter="\t") if row["artifact"] == "handoff-native"]
+        entries = [row for row in csv.DictReader(f, delimiter="\t") if row["artifact"] == name]
     require(len(entries) == 1, "expected one native artifact in receipt")
     info = entries[0]
     require(artifact.stat().st_size == int(info["bytes"]), "artifact length")
@@ -53,15 +53,20 @@ class Traces:
         return io.BytesIO(self.files[name])
 
 
-def compare_index(traces, first, last):
+def compare_index(traces, first, last, selected=None):
     ids = set()
     ranks = set()
     for line in (RES / "solutions.tsv").read_text("utf8").splitlines():
         rank, lesson, _ = line.split("\t")
-        if first <= int(rank) <= last:
+        matches = first <= int(rank) <= last if selected is None else lesson in selected
+        if matches:
+            require(lesson not in ids, (lesson, "duplicate solution"))
             ids.add(lesson)
             ranks.add(int(rank))
-    require(ranks == set(range(first, last + 1)), (first, last, "missing ranks"))
+    if selected is None:
+        require(ranks == set(range(first, last + 1)), (first, last, "missing ranks"))
+    else:
+        require(ids == selected, "unranked teaching lesson")
     groups = {}
     for lesson, index in itertools.groupby(traces.files["expected.tsv"].splitlines()[1:], lambda r: r.split(b"\t", 1)[0]):
         require(lesson not in groups, lesson)
@@ -83,19 +88,32 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("artifact", type=Path)
     parser.add_argument("receipt", type=Path, help="artifacts.tsv with the GitHub artifact SHA-256")
-    parser.add_argument("first", type=int)
-    parser.add_argument("last", type=int)
+    parser.add_argument("first", type=int, nargs="?")
+    parser.add_argument("last", type=int, nargs="?")
+    parser.add_argument("--teaching", action="store_true", help="check the separate teaching.txt reruns")
     args = parser.parse_args()
-    require(1 <= args.first <= args.last <= 1160, "invalid rank interval")
-    receipt = read_artifact(args.artifact, args.receipt)
+    selected = None
+    if args.teaching:
+        require(args.first is None and args.last is None, "do not combine teaching IDs and ranks")
+        lessons = Path(__file__).with_name("teaching.txt").read_text("ascii").splitlines()
+        selected = set(lessons)
+        require(lessons and len(lessons) == len(selected) and all(re.fullmatch("[a-z0-9-]+", s) for s in lessons),
+                "invalid teaching lesson list")
+        receipt = read_artifact(args.artifact, args.receipt, "handoff-teaching")
+    else:
+        require(args.first is not None and args.last is not None and 1 <= args.first <= args.last <= 1160,
+                "invalid rank interval")
+        receipt = read_artifact(args.artifact, args.receipt)
     with ZipFile(args.artifact) as f:
         traces = Traces(f)
-    methods = compare_index(traces, args.first, args.last)
+    methods = compare_index(traces, args.first, args.last, selected)
     samples = verify["load_steps"](traces)
     totals = [verify["execution"](traces, samples, i, supplemental=True) for i in range(3)]
-    print("run\tfirst\tlast\tmethods\tsamples\tlanguage\tsteps\tordered_groups\tstops")
+    scope = [",".join(sorted(selected))] if selected else [args.first, args.last]
+    columns = ["lessons"] if selected else ["first", "last"]
+    print("run", *columns, "methods", "samples", "language", "steps", "ordered_groups", "stops", sep="\t")
     for language, counts in zip(verify["LANGUAGES"], totals, strict=True):
-        print(receipt["run"], args.first, args.last, methods, len(samples), language, *counts, sep="\t")
+        print(receipt["run"], *scope, methods, len(samples), language, *counts, sep="\t")
 
 
 if __name__ == "__main__":
