@@ -1,0 +1,54 @@
+name=阶乘函数后K个零 · 二分阶乘尾零组号
+topics=数学,基础算法
+lc=793
+slug=preimage-size-of-factorial-zeroes-function
+difficulty=3
+format=输入一行目标尾零数 k，输出恰好具有该尾零数的阶乘自变量个数。
+scene=从二十的阶乘开始逐个乘下一个整数，观察在哪些位置尾零数会变化，能否一次跳过五个位置。
+pre=阶乘中二的因子总是不少于五的因子。统计五的倍数、二十五的倍数等并相加就得到尾零数。
+idea=以五的倍数为组首，对组号二分查找。每次累加组号及其逐次整除五的结果，根据结果缩小范围，命中目标时直接返回。
+proof=五倍组号到之后四个数之间不会新增因子五，下一组必增加至少一个。组号对应的尾零数严格递增，目标至多出现一次。每次排除不可能的半区，若命中则返回五，搜索区间为空说明目标被跳过。
+vars=lo 和 hi 是组号查找边界，mid 为候选组号，zeros 是该组阶乘尾零数。
+invariant=每轮都保留所有可能精确命中的组号，lo 之前都不足，hi 之后都超过目标。
+time=O(log²(k+2))，二分每轮都需要按五的幂统计因子数量。
+space=O(1)，只使用组号边界与整除计数器。
+boundary=零号组包含零至四。组号等于目标时，至少已有目标数量的五因子，能作为二分右界。
+mistakes=查到第一个大于等于目标的组号还要验证相等，因为尾零数可能一次增长不止一。
+pitch=我按五的倍数分组，组内尾零数不变，跨组严格增加。在组号上做二分，找到就返回五，否则尾零数跳过了目标。
+template=public int preimageSizeFZF(int k) {\n    long target = k;\n    long lo = 0;\n    long hi = target;\n    while (lo <= hi) {\n        long mid = (lo + hi) / 2;\n        long q = mid;\n        long zeros = 0;\n        while (q > 0) {\n            zeros += q;\n            q /= 5;\n        }\n        if (zeros == target) {\n            return 5;\n        }\n        if (zeros < target) {\n            lo = mid + 1;\n        } else {\n            hi = mid - 1;\n        }\n    }\n    return 0;\n}
+case=5 => 0
+case=0 => 5
+case=3 => 5
+case=6 => 5
+case=30 => 0
+run=int a=in.range(in.num(),0,1000000000); return s.preimageSizeFZF(a);
+%%
+    public int preimageSizeFZF(int k) { // 二分阶乘尾零组号。
+        long target = k; // 用宽整数处理尾零目标。
+        //> t.row("目标",new int[]{k}).step(START,"用宽整数处理尾零目标。");
+        long lo = 0; // 零号组从零的阶乘开始。
+        long hi = target; // 目标组号本身一定提供足够的五因子。
+        while (lo <= hi) { // 在闭区间中查找目标组。
+            long mid = (lo + hi) / 2; // 试探中间组号。
+            long q = mid; // 第一层五因子恰好有组号那么多。
+            long zeros = 0; // 尚未计入任何层。
+            while (q > 0) { // 逐层补充更高次的五因子。
+                zeros += q; // 加入这一层的数量。
+                q /= 5; // 转到下一层。
+            }
+            //< t.var("mid",mid).var("zeros",zeros).quiz("当前整组都满足条件吗？",zeros==target,"组内五个阶乘的尾零数都相同。").step(COMPARE,"检查是否精确命中。");
+            if (zeros == target) { // 检查是否精确命中。
+                //< t.var("组号",mid).step(RETURN_FUNCTION,"严格递增保证只有这一组。");
+                return 5; // 严格递增保证只有这一组。
+            }
+            if (zeros < target) { // 当前组因子数量不足。
+                lo = mid + 1; // 排除较小组号。
+                //> t.var("lo",lo).step(UPDATE_VARIABLE,"排除较小组号。");
+            } else { // 该组尾零已经过多。
+                hi = mid - 1; // 排除较大组号。
+                //> t.var("hi",hi).step(UPDATE_VARIABLE,"排除较大组号。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"遍历结束仍未精确命中。");
+        return 0; // 遍历结束仍未精确命中。
+    }

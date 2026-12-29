@@ -2363,6 +2363,37 @@ public final class RandomInputs {
             case "ct842-window" -> "1 1 2 -"+pick(298,301)+" 302 -302 -"+pick(590,610);
             case "ct845-cut" -> lines(word("abcde",8),pick(0,8));
             case "ct848-xor" -> Integer.toString(pick(1,50));
+            default -> sample851(id);
+        };
+    }
+
+    private String sample851(String id) {
+        return switch (id) {
+            case "ct851-sign" -> {
+                int n=length();
+                yield lines(line(values(n,-9,9)),line(values(n,-9,9)));
+            }
+            case "ct853-window" -> lines(line(values(length(),1,4)),pick(2,7));
+            case "ct858-digits" -> number(5,200);
+            case "ct859-diff" -> {
+                int limit=pick(2,9);
+                yield lines(line(values(2*pick(3,6),1,limit)),limit);
+            }
+            case "ct854-sign" -> lines(pick(-500,500),pick(-500,500));
+            case "ct857-pointers" -> {
+                int[][] a={{pick(1,5),10},{pick(20,23),30}};
+                int[][] b={{pick(16,22),25},{pick(3,8),12}};
+                yield lines(grid(a),grid(b),pick(1,6));
+            }
+            case "ct860-flow" -> {
+                int n=pick(3,7);
+                int[] a=values(n,0,15);
+                if(pick(0,2)>0) a[0]+=n-Arrays.stream(a).sum()%n;
+                yield line(a);
+            }
+            case "ct852-two-stack-queue" -> sample("two-stack-queue");
+            case "ct855-stack" -> word("abAB",10);
+            case "ct856-mid" -> lines("a - - b - c - - e",word("abcde",1));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

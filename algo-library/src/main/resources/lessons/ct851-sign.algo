@@ -1,0 +1,45 @@
+name=绝对值表达式的最大值 · 四种符号组合求极差
+topics=数学,技巧
+lc=1131
+slug=maximum-of-absolute-value-expression
+difficulty=2
+format=分两行输入等长整数数组，输出三个绝对值之和的最大值。
+scene=先把两个数组对应项与下标相加，再试试将其中一组改为相反数，观察哪组的最大值与最小值相距最远。
+pre=任意绝对值是正向差和反向差的较大者。固定符号后，三个差可以按下标拆成两个线性表达式相减。
+idea=枚举两个数组各自的正负号，对每项加上正下标，依次维护该表达式的最小值与最大值，取四种跨度中的最大值。
+proof=三个绝对值一共八种符号组合，整体取反只相当于互换两下标，极差不变。固定下标项为正后只剩四种。每一组的最大差恰是最大值减最小值，所以最优结果不会遗漏。
+vars=x 和 y 是两个数组的符号，value 为当前映射值，lo 与 hi 是本轮最小值和最大值，best 保存最大跨度。
+invariant=每种符号下，已读数值的最大有向差都等于当前上下界之差。
+time=O(n)，总共只扫描四遍输入。
+space=O(1)，不同符号的上下界可以复用同一组变量。
+boundary=所有数组元素相等时仍有下标距离，结果为长度减一。题设范围内各映射和跨度都在整数范围内。
+mistakes=每轮切换符号必须重新计算最值，把不同符号的极值相减没有对应的合法下标对。
+pitch=我把绝对值拆成带符号的差，整体翻转符号不会改变最大跨度，因此只看四种组合，每种扫描一遍取最大值减最小值。
+template=public int maxAbsValExpr(int[] arr1, int[] arr2) {\n    int n = arr1.length;\n    int best = 0;\n    for (int p = 0; p < 4; ++p) {\n        int x = (p & 1) == 0 ? 1 : -1;\n        int y = (p & 2) == 0 ? 1 : -1;\n        int lo = x * arr1[0] + y * arr2[0];\n        int hi = lo;\n        for (int i = 1; i < n; ++i) {\n            int value = x * arr1[i] + y * arr2[i] + i;\n            lo = Math.min(lo, value);\n            hi = Math.max(hi, value);\n        }\n        best = Math.max(best, hi - lo);\n    }\n    return best;\n}
+case=1 2 3 4|-1 4 5 6 => 13
+case=1 -2 -5 0 10|0 -2 -1 -7 -4 => 20
+case=0 0|0 0 => 1
+run=int[] a=in.ints(); in.range(a.length,2,64); for(int z:a) in.range(z,-1000000,1000000); int[] b=in.ints(); in.range(b.length,2,64); for(int z:b) in.range(z,-1000000,1000000); in.check(a.length==b.length,"数组必须等长。"); return s.maxAbsValExpr(a, b);
+%%
+    public int maxAbsValExpr(int[] arr1, int[] arr2) { // 四种符号组合求极差。
+        int n = arr1.length; // 两数组共享同一个下标范围。
+        //> t.row("第一组",arr1).row("第二组",arr2).step(START,"两数组共享同一个下标范围。");
+        int best = 0; // 距离都非负。
+        for (int p = 0; p < 4; ++p) { // 用两位枚举符号。
+            int x = (p & 1) == 0 ? 1 : -1; // 最低位决定第一组符号。
+            int y = (p & 2) == 0 ? 1 : -1; // 下一位决定第二组符号。
+            int lo = x * arr1[0] + y * arr2[0]; // 首个映射值作为初始下界。
+            int hi = lo; // 上下界初始相同。
+            for (int i = 1; i < n; ++i) { // 处理其余下标。
+                int value = x * arr1[i] + y * arr2[i] + i; // 下标的符号固定为正。
+                //> t.use("第一组").focus(i).use("第二组").focus(i).var("x",x).var("y",y).quiz("这一位置的映射值是多少？",value,"分别乘以两个符号，求和后加上下标。").step(READ,"下标的符号固定为正。");
+                lo = Math.min(lo, value); // 更新最小值。
+                hi = Math.max(hi, value); // 同步更新最大值。
+                //> t.var("lo",lo).var("hi",hi).step(UPDATE_VARIABLE,"同步更新最大值。");
+            }
+            best = Math.max(best, hi - lo); // 合并这一组的最大差值。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"合并这一组的最大差值。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

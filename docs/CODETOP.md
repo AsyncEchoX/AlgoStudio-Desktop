@@ -1,8 +1,8 @@
-# CodeTop 前 850 · 按最优解分类
+# CodeTop 前 860 · 按最优解分类
 
-[按出现次数查看完整排名](../ALGORITHM_COVERAGE.md#codetop)　·　[图文指南](../USER_GUIDE.md)　·　[离线题库和样例](QUESTIONS.md)
+[按出现次数查看完整排名](../ALGORITHM_COVERAGE.md#codetop)　·　[图文指南](../USER_GUIDE.md)　·　[离线题库和样例](QUESTIONS.md)　·　[数据库题](#数据库题参考语句)
 
-**101 个分类 · 1814 种解法**　简单 219 题、中等 494 题、困难 137 题。
+**102 个分类 · 1834 种解法**　简单 223 题、中等 498 题、困难 139 题。
 
 题目来自 [CodeTop](https://codetop.cc/) 2026-12-29 默认总榜。CT 后为名次，“次”对应当天的频度。类别按题量排列，组内保留原排名。“原新增”沿用前 100 的历史分组，共 26 题。应用题名与榜单有措辞差异时列出原名。
 
@@ -15,10 +15,10 @@
 | 分类与题数 | 分类与题数 | 分类与题数 |
 |---|---|---|
 | [动态规划](#动态规划) · 73 | [贪心](#贪心) · 50 | [广度优先搜索](#广度优先搜索) · 49 |
-| [数学](#数学) · 47 | [双指针](#双指针) · 46 | [深度优先搜索](#深度优先搜索) · 41 |
-| [哈希表](#哈希表) · 39 | [二分查找](#二分查找) · 37 | [链表](#链表) · 31 |
-| [字符串](#字符串) · 31 | [位运算](#位运算) · 31 | [栈与队列](#栈与队列) · 28 |
-| [滑动窗口](#滑动窗口) · 26 | [回溯](#回溯) · 19 | [单调栈](#单调栈) · 18 |
+| [数学](#数学) · 49 | [双指针](#双指针) · 47 | [深度优先搜索](#深度优先搜索) · 41 |
+| [哈希表](#哈希表) · 39 | [二分查找](#二分查找) · 38 | [位运算](#位运算) · 32 |
+| [链表](#链表) · 31 | [字符串](#字符串) · 31 | [栈与队列](#栈与队列) · 30 |
+| [滑动窗口](#滑动窗口) · 27 | [回溯](#回溯) · 19 | [单调栈](#单调栈) · 18 |
 | [二叉搜索树](#二叉搜索树) · 18 | [前缀和](#前缀和) · 12 | [堆](#堆) · 11 |
 | [数组](#数组) · 10 | [排序](#排序) · 9 | [矩阵模拟](#矩阵模拟) · 9 |
 | [快慢指针](#快慢指针) · 9 | [树形动态规划](#树形动态规划) · 8 | [字典树](#字典树) · 7 |
@@ -31,10 +31,10 @@
 | [背包动态规划](#背包动态规划) · 4 | [二叉树](#二叉树) · 4 | [快速幂](#快速幂) · 4 |
 | [并查集](#并查集) · 4 | [选择算法](#选择算法) · 3 | [摩尔投票](#摩尔投票) · 3 |
 | [区间贪心](#区间贪心) · 3 | [递归](#递归) · 3 | [桶排序](#桶排序) · 3 |
-| [计数排序](#计数排序) · 3 | [枚举](#枚举) · 3 | [贪心与二分](#贪心与二分) · 2 |
-| [有限状态机](#有限状态机) · 2 | [原地哈希](#原地哈希) · 2 | [矩阵搜索](#矩阵搜索) · 2 |
-| [堆排序](#堆排序) · 2 | [概率与随机](#概率与随机) · 2 | [进阶数据结构](#进阶数据结构) · 2 |
-| [前缀积与后缀积](#前缀积与后缀积) · 2 | [KMP](#kmp) · 2 | [差分](#差分) · 2 |
+| [差分](#差分) · 3 | [计数排序](#计数排序) · 3 | [枚举](#枚举) · 3 |
+| [贪心与二分](#贪心与二分) · 2 | [有限状态机](#有限状态机) · 2 | [原地哈希](#原地哈希) · 2 |
+| [矩阵搜索](#矩阵搜索) · 2 | [堆排序](#堆排序) · 2 | [概率与随机](#概率与随机) · 2 |
+| [进阶数据结构](#进阶数据结构) · 2 | [前缀积与后缀积](#前缀积与后缀积) · 2 | [KMP](#kmp) · 2 |
 | [中序遍历](#中序遍历) · 2 | [拒绝采样](#拒绝采样) · 1 | [基数排序](#基数排序) · 1 |
 | [前缀和与哈希](#前缀和与哈希) · 1 | [字典树与动态规划](#字典树与动态规划) · 1 | [后缀自动机](#后缀自动机) · 1 |
 | [记忆化搜索](#记忆化搜索) · 1 | [数位动态规划](#数位动态规划) · 1 | [牛顿迭代](#牛顿迭代) · 1 |
@@ -47,7 +47,21 @@
 | [倍增](#倍增) · 1 | [概率动态规划](#概率动态规划) · 1 | [字符计数](#字符计数) · 1 |
 | [换根动态规划](#换根动态规划) · 1 | [洪水填充](#洪水填充) · 1 | [矩阵](#矩阵) · 1 |
 | [图遍历](#图遍历) · 1 | [逆向扫描](#逆向扫描) · 1 | [分桶](#分桶) · 1 |
-| [字符串处理](#字符串处理) · 1 | [日期计算](#日期计算) · 1 |  |
+| [字符串处理](#字符串处理) · 1 | [日期计算](#日期计算) · 1 | [前缀平衡](#前缀平衡) · 1 |
+
+## 数据库题参考语句
+
+共 5 题、10 份 SQL。在程序里搜索对应的名次，例如 `ct421`。先看三种语言如何分组、排序或连接，再到“题目”里展开“SQL 参考解法”。选择其他解法可对照另一条语句。
+
+表名和列名使用力扣题目的定义。仓库在独立的 SQLite 内存库中核对每份语句，每个输入都重新建表。可查阅[建表与输入转换](../tools/references/database.py)。
+
+| 名次 | 中文题名 | 次数 | 可复制的 SQL |
+|---|---|---:|---|
+| CT 421 | 学生们参加各科测试的次数 | 7 | [先按学生与科目聚合再补零](../algo-library/src/main/resources/sql/exams-aggregate.sql) · [逐组合关联计数](../algo-library/src/main/resources/sql/exams-correlated.sql) |
+| CT 715 | 判断三角形 | 2 | [最长边检查](../algo-library/src/main/resources/sql/ct715-longest.sql) · [三组差值判断](../algo-library/src/main/resources/sql/ct715-subtract.sql) |
+| CT 739 | 部门工资最高的员工 | 2 | [分组维护并列名单](../algo-library/src/main/resources/sql/ct739-group.sql) · [逐人排除更高工资](../algo-library/src/main/resources/sql/ct739-exclude.sql) |
+| CT 749 | 第二高的薪水 | 2 | [两个不同最大值](../algo-library/src/main/resources/sql/ct749-top.sql) · [排序后跳过重复](../algo-library/src/main/resources/sql/ct749-ordered.sql) |
+| CT 752 | 连续出现的数字 | 2 | [连续段计数](../algo-library/src/main/resources/sql/ct752-run.sql) · [三行窗口与排序去重](../algo-library/src/main/resources/sql/ct752-windows.sql) |
 
 ## 动态规划
 
@@ -1406,6 +1420,18 @@
   - 顺时针转动一格时，所有数的下标都先增加一，只有原末项要再减去数组长度。预先求和后每次只需修正一个越界项。
 - 按旋转偏移逐项求和　[Java](../algo-library/src/main/resources/lessons/ct799-offset.algo) · [C++](../algo-library/src/main/resources/cpp/ct799-offset.cpp) · [Python](../algo-library/src/main/resources/python/ct799-offset.py)
 
+**CT 851 · 1 次**　[1131 · 绝对值表达式的最大值](https://leetcode.cn/problems/maximum-of-absolute-value-expression/)　·　中等　·　[题目与示例](QUESTIONS.md#851-绝对值表达式的最大值)
+
+- **最优解**　四种符号组合求极差　[Java](../algo-library/src/main/resources/lessons/ct851-sign.algo) · [C++](../algo-library/src/main/resources/cpp/ct851-sign.cpp) · [Python](../algo-library/src/main/resources/python/ct851-sign.py)
+  - 把三个绝对值展开为带符号的差。交换两个下标能同时反转所有符号，所以固定下标项为正，只需扫描四种线性表达式并比较极差。
+- 逐对计算三维距离　[Java](../algo-library/src/main/resources/lessons/ct851-pairs.algo) · [C++](../algo-library/src/main/resources/cpp/ct851-pairs.cpp) · [Python](../algo-library/src/main/resources/python/ct851-pairs.py)
+
+**CT 858 · 1 次**　[793 · 阶乘函数后K个零](https://leetcode.cn/problems/preimage-size-of-factorial-zeroes-function/)　·　困难　·　[题目与示例](QUESTIONS.md#858-阶乘函数后k个零)
+
+- **最优解**　五进制权重分解　[Java](../algo-library/src/main/resources/lessons/ct858-digits.algo) · [C++](../algo-library/src/main/resources/cpp/ct858-digits.cpp) · [Python](../algo-library/src/main/resources/python/ct858-digits.py)
+  - 连续五个阶乘从五的倍数开始拥有相同尾零数。将组号按五进制展开，每个数位对应一个固定权重，贪心分解目标即可判断某个五元组是否存在。
+- 二分阶乘尾零组号　[Java](../algo-library/src/main/resources/lessons/ct858-search.algo) · [C++](../algo-library/src/main/resources/cpp/ct858-search.cpp) · [Python](../algo-library/src/main/resources/python/ct858-search.py)
+
 ## 双指针
 
 [返回分类索引](#分类索引)
@@ -1696,6 +1722,12 @@
 - **最优解**　相向双指针　[Java](../algo-library/src/main/resources/lessons/ct818-ends.algo) · [C++](../algo-library/src/main/resources/cpp/ct818-ends.cpp) · [Python](../algo-library/src/main/resources/python/ct818-ends.py)
   - 有序数组中，最小值与最大值的和过小就能排除当前最小值，过大就能排除当前最大值。只需一次扫描和常数额外空间。
 - 固定左值后二分　[Java](../algo-library/src/main/resources/lessons/ct818-binary.algo) · [C++](../algo-library/src/main/resources/cpp/ct818-binary.cpp) · [Python](../algo-library/src/main/resources/python/ct818-binary.py)
+
+**CT 857 · 1 次**　[1229 · 安排会议日程](https://leetcode.cn/problems/meeting-scheduler/)　·　中等　·　[题目与示例](QUESTIONS.md#857-安排会议日程)
+
+- **最优解**　排序后双指针　[Java](../algo-library/src/main/resources/lessons/ct857-pointers.algo) · [C++](../algo-library/src/main/resources/cpp/ct857-pointers.cpp) · [Python](../algo-library/src/main/resources/python/ct857-pointers.py)
+  - 按开始时间排序后，两个当前区间里结束较早的一个不可能和对方后续时段产生更长交集，可以安全前移这个指针。
+- 比较全部时段对　[Java](../algo-library/src/main/resources/lessons/ct857-pairs.algo) · [C++](../algo-library/src/main/resources/cpp/ct857-pairs.cpp) · [Python](../algo-library/src/main/resources/python/ct857-pairs.py)
 
 ## 深度优先搜索
 
@@ -2060,9 +2092,9 @@
 
 **CT 421 · 7 次**　[1280 · 学生们参加各科测试的次数](https://leetcode.cn/problems/students-and-examinations/)　·　简单　·　[题目与示例](QUESTIONS.md#421-学生们参加各科测试的次数)
 
-- **最优解**　先按学生与科目聚合再补零　[Java](../algo-library/src/main/resources/lessons/exams-aggregate.algo) · [C++](../algo-library/src/main/resources/cpp/exams-aggregate.cpp) · [Python](../algo-library/src/main/resources/python/exams-aggregate.py)
+- **最优解**　先按学生与科目聚合再补零　[Java](../algo-library/src/main/resources/lessons/exams-aggregate.algo) · [C++](../algo-library/src/main/resources/cpp/exams-aggregate.cpp) · [Python](../algo-library/src/main/resources/python/exams-aggregate.py) · [SQL](../algo-library/src/main/resources/sql/exams-aggregate.sql)
   - 先为每名学生建一张科目频次表，逐条累积考试次数。按学号和科目名依次走完两表的笛卡尔积，对缺失的计数使用零。频次表以学号和科目为联合键，每条考试记录都只在这个组合上贡献一次。
-- 逐组合关联计数　[Java](../algo-library/src/main/resources/lessons/exams-correlated.algo) · [C++](../algo-library/src/main/resources/cpp/exams-correlated.cpp) · [Python](../algo-library/src/main/resources/python/exams-correlated.py)
+- 逐组合关联计数　[Java](../algo-library/src/main/resources/lessons/exams-correlated.algo) · [C++](../algo-library/src/main/resources/cpp/exams-correlated.cpp) · [Python](../algo-library/src/main/resources/python/exams-correlated.py) · [SQL](../algo-library/src/main/resources/sql/exams-correlated.sql)
 
 **CT 422 · 7 次**　[350 · 两个数组的交集 II](https://leetcode.cn/problems/intersection-of-two-arrays-ii/)　·　简单　·　[题目与示例](QUESTIONS.md#422-两个数组的交集-ii)
 
@@ -2428,6 +2460,209 @@
 - **最优解**　容斥计数与二分下界　[Java](../algo-library/src/main/resources/lessons/ct846-search.algo) · [C++](../algo-library/src/main/resources/cpp/ct846-search.cpp) · [Python](../algo-library/src/main/resources/python/ct846-search.py)
   - 用容斥原理统计不超过某个值的合格整数，重叠部分由最小公倍数决定。计数单调不减，二分寻找计数首次达到目标的整数即可。
 - 密度下界与倍数归并　[Java](../algo-library/src/main/resources/lessons/ct846-density.algo) · [C++](../algo-library/src/main/resources/cpp/ct846-density.cpp) · [Python](../algo-library/src/main/resources/python/ct846-density.py)
+
+**CT 856 · 1 次**　[面试题 10.05 · 稀疏数组搜索](https://leetcode.cn/problems/sparse-array-search-lcci/)　·　简单　·　[题目与示例](QUESTIONS.md#856-稀疏数组搜索)
+
+- **最优解**　中点向左探测　[Java](../algo-library/src/main/resources/lessons/ct856-mid.algo) · [C++](../algo-library/src/main/resources/cpp/ct856-mid.cpp) · [Python](../algo-library/src/main/resources/python/ct856-mid.py)
+  - 忽略空串后数组仍然有序。中点若为空就向左寻找可比较的词，利用中间的连续空区直接跳过无效位置。稀疏程度低时只需少量比较。
+- 正向匹配　[Java](../algo-library/src/main/resources/lessons/ct856-scan.algo) · [C++](../algo-library/src/main/resources/cpp/ct856-scan.cpp) · [Python](../algo-library/src/main/resources/python/ct856-scan.py)
+
+## 位运算
+
+[返回分类索引](#分类索引)
+
+**CT 119 · 53 次**　[136 · 只出现一次的数字](https://leetcode.cn/problems/single-number/)　·　简单　·　[题目与示例](QUESTIONS.md#119-只出现一次的数字)　·　[代码随想录](https://programmercarl.com/hot100/0136.single-number.html)
+
+- **最优解**　异或抵消成对数字　[Java](../algo-library/src/main/resources/lessons/single-number.algo) · [C++](../algo-library/src/main/resources/cpp/single-number.cpp) · [Python](../algo-library/src/main/resources/python/single-number.py)
+  - 异或满足交换律和结合律。相等的项成对抵消，固定字长下只要一个累加器。
+- 集合记录未配对的数　[Java](../algo-library/src/main/resources/lessons/single-number-set.algo) · [C++](../algo-library/src/main/resources/cpp/single-number-set.cpp) · [Python](../algo-library/src/main/resources/python/single-number-set.py)
+
+**CT 234 · 20 次**　[260 · 只出现一次的数字 III](https://leetcode.cn/problems/single-number-iii/)　·　中等　·　[题目与示例](QUESTIONS.md#234-只出现一次的数字-iii)
+
+- **最优解**　异或最低差异位分组　[Java](../algo-library/src/main/resources/lessons/two-single-xor.algo) · [C++](../algo-library/src/main/resources/cpp/two-single-xor.cpp) · [Python](../algo-library/src/main/resources/python/two-single-xor.py)
+  - 对所有数异或得到两个单次值的异或结果。取其中最低的置位，按该位是否为一分成两组，每组独立做异或。成对出现的数在同组内互相抵消。
+- 频次表筛选单次值　[Java](../algo-library/src/main/resources/lessons/two-single-count.algo) · [C++](../algo-library/src/main/resources/cpp/two-single-count.cpp) · [Python](../algo-library/src/main/resources/python/two-single-count.py)
+
+**CT 235 · 20 次**　[191 · 位1的个数](https://leetcode.cn/problems/number-of-1-bits/)　·　简单　·　[题目与示例](QUESTIONS.md#235-位1的个数)
+
+- **最优解**　每轮清除最低置位　[Java](../algo-library/src/main/resources/lessons/hamming-clear.algo) · [C++](../algo-library/src/main/resources/cpp/hamming-clear.cpp) · [Python](../algo-library/src/main/resources/python/hamming-clear.py)
+  - 每轮执行 n 与 n−1 的按位与。这个操作正好清掉最低的一个 1，直到没有剩余置位。减一会把最低的 1 变零、把它右侧的零变一，更高位不变。
+- 逐位掩码检测　[Java](../algo-library/src/main/resources/lessons/hamming-mask.algo) · [C++](../algo-library/src/main/resources/cpp/hamming-mask.cpp) · [Python](../algo-library/src/main/resources/python/hamming-mask.py)
+
+**CT 247 · 18 次**　[补充题22 · 关联练习 468 · IP地址与整数的转换](https://leetcode.cn/problems/validate-ip-address/)　·　中等　·　[题目与示例](QUESTIONS.md#247-ip地址与整数的转换)
+
+- **最优解**　移位与字节掩码　[Java](../algo-library/src/main/resources/lessons/ip-byte-shifts.algo) · [C++](../algo-library/src/main/resources/cpp/ip-byte-shifts.cpp) · [Python](../algo-library/src/main/resources/python/ip-byte-shifts.py)
+  - 将四段从左到右依次读入，每次左移八位后合入下一段。反向转换按 24、16、8、0 位移取出各段并与 255 相与。每次移位会为下一字节空出八个零位，已有部分不会重叠。
+- 按二百五十六进制转换　[Java](../algo-library/src/main/resources/lessons/ip-radix-256.algo) · [C++](../algo-library/src/main/resources/cpp/ip-radix-256.cpp) · [Python](../algo-library/src/main/resources/python/ip-radix-256.py)
+
+**CT 272 · 16 次**　[268 · 缺失数字](https://leetcode.cn/problems/missing-number/)　·　简单　·　[题目与示例](QUESTIONS.md#272-缺失数字)
+
+- **最优解**　完整区间与数组异或　[Java](../algo-library/src/main/resources/lessons/missing-number-xor.algo) · [C++](../algo-library/src/main/resources/cpp/missing-number-xor.cpp) · [Python](../algo-library/src/main/resources/python/missing-number-xor.py)
+  - 先把数组长度 n 放入累加器，再把每个下标和对应数值都异或进去。存在的数字会成对抵消，仅剩缺失的一项。下标加上初始值 n 恰好覆盖 0 至 n。
+- 等差数列总和减实际和　[Java](../algo-library/src/main/resources/lessons/missing-number-sum.algo) · [C++](../algo-library/src/main/resources/cpp/missing-number-sum.cpp) · [Python](../algo-library/src/main/resources/python/missing-number-sum.py)
+
+**CT 304 · 13 次**　[29 · 两数相除](https://leetcode.cn/problems/divide-two-integers/)　·　中等　·　[题目与示例](QUESTIONS.md#304-两数相除)
+
+- **最优解**　从最高位试商　[Java](../algo-library/src/main/resources/lessons/divide-binary.algo) · [C++](../algo-library/src/main/resources/cpp/divide-binary.cpp) · [Python](../algo-library/src/main/resources/python/divide-binary.py)
+  - 把除数左移不同位数，从最大的权值起试减。某一份能从剩余值中扣除，就把商的对应位设为一。试过第 i 位以后剩余量小于除数的 2ⁱ 倍。
+- 倍增加法逐块扣除　[Java](../algo-library/src/main/resources/lessons/divide-double.algo) · [C++](../algo-library/src/main/resources/cpp/divide-double.cpp) · [Python](../algo-library/src/main/resources/python/divide-double.py)
+
+**CT 326 · 12 次**　[137 · 只出现一次的数字 II](https://leetcode.cn/problems/single-number-ii/)　·　中等　·　[题目与示例](QUESTIONS.md#326-只出现一次的数字-ii)
+
+- **最优解**　并行维护模三状态　[Java](../algo-library/src/main/resources/lessons/singleton-fsm.algo) · [C++](../algo-library/src/main/resources/cpp/singleton-fsm.cpp) · [Python](../algo-library/src/main/resources/python/singleton-fsm.py)
+  - 用两个位掩码分别表示各位累计出现一次和两次的状态。对新数先更新一次状态，再用新的状态更新两次状态。任意位在读入一个一时都会经历零、一次、两次、零的循环。
+- 逐位统计对三取余　[Java](../algo-library/src/main/resources/lessons/singleton-bitcount.algo) · [C++](../algo-library/src/main/resources/cpp/singleton-bitcount.cpp) · [Python](../algo-library/src/main/resources/python/singleton-bitcount.py)
+
+**CT 348 · 11 次**　[36 · 有效的数独](https://leetcode.cn/problems/valid-sudoku/)　·　中等　·　[题目与示例](QUESTIONS.md#348-有效的数独)
+
+- **最优解**　行列宫位掩码　[Java](../algo-library/src/main/resources/lessons/valid-board-mask.algo) · [C++](../algo-library/src/main/resources/cpp/valid-board-mask.cpp) · [Python](../algo-library/src/main/resources/python/valid-board-mask.py)
+  - 行、列和宫分别用一个九位整数记录已有数字。每读入一个数字，就检查三个掩码的对应位是否已经置一。每张掩码恰好表示所负责区域内已扫到的数字集合。
+- 逐组独立检查二十七个区域　[Java](../algo-library/src/main/resources/lessons/valid-board-regions.algo) · [C++](../algo-library/src/main/resources/cpp/valid-board-regions.cpp) · [Python](../algo-library/src/main/resources/python/valid-board-regions.py)
+
+**CT 372 · 10 次**　[405 · 数字转换为十六进制数](https://leetcode.cn/problems/convert-a-number-to-hexadecimal/)　·　简单　·　[题目与示例](QUESTIONS.md#372-数字转换为十六进制数)
+
+- **最优解**　从高位提取四位组　[Java](../algo-library/src/main/resources/lessons/hex-nibbles.algo) · [C++](../algo-library/src/main/resources/cpp/hex-nibbles.cpp) · [Python](../algo-library/src/main/resources/python/hex-nibbles.py)
+  - 从最高的四位组开始，把这一组右移到最低位，再与 15 做按位与。第一个非零组出现后按顺序把各组映射到十六进制字符。每个十六进制位对应四个二进制位。
+- 转无符号值后反复除十六　[Java](../algo-library/src/main/resources/lessons/hex-division.algo) · [C++](../algo-library/src/main/resources/cpp/hex-division.cpp) · [Python](../algo-library/src/main/resources/python/hex-division.py)
+
+**CT 376 · 9 次**　[231 · 2的幂](https://leetcode.cn/problems/power-of-two/)　·　简单　·　[题目与示例](QUESTIONS.md#376-2的幂)
+
+- **最优解**　消去最低的一位一　[Java](../algo-library/src/main/resources/lessons/power-two-low-bit.algo) · [C++](../algo-library/src/main/resources/cpp/power-two-low-bit.cpp) · [Python](../algo-library/src/main/resources/python/power-two-low-bit.py)
+  - 先排除非正数，再计算 n 与 n−1 的按位与。如果结果恰好为零，原二进制表示就只含一个一。正数减一会把末尾第一个一变零，把它后面的零变一，其余高位保持不变。
+- 反复除去因子二　[Java](../algo-library/src/main/resources/lessons/power-two-divide.algo) · [C++](../algo-library/src/main/resources/cpp/power-two-divide.cpp) · [Python](../algo-library/src/main/resources/python/power-two-divide.py)
+
+**CT 388 · 9 次**　[剑指 Offer 65 · LCR 190 · 不用加减乘除做加法](https://leetcode.cn/problems/bu-yong-jia-jian-cheng-chu-zuo-jia-fa-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#388-不用加减乘除做加法)
+
+- **最优解**　并行前缀进位　[Java](../algo-library/src/main/resources/lessons/add-bits-lookahead.algo) · [C++](../algo-library/src/main/resources/cpp/add-bits-lookahead.cpp) · [Python](../algo-library/src/main/resources/python/add-bits-lookahead.py)
+  - 用异或标明可以传播进位的位置，用按位与标明自身就会产生进位的位置。依次合并长度为 1、2、4、8、16 的相邻区块，确定所有位置的进位后再与原始异或结果合并。一段位区间向外产生进位，可能由高半段直接产生，也可能由低半段产生并穿透整个高半段。
+- 异或求和与逐轮进位　[Java](../algo-library/src/main/resources/lessons/add-bits-carry.algo) · [C++](../algo-library/src/main/resources/cpp/add-bits-carry.cpp) · [Python](../algo-library/src/main/resources/python/add-bits-carry.py)
+
+**CT 417 · 7 次**　[421 · 数组中两个数的最大异或值](https://leetcode.cn/problems/maximum-xor-of-two-numbers-in-an-array/)　·　中等　·　[题目与示例](QUESTIONS.md#417-数组中两个数的最大异或值)
+
+- **最优解**　高位贪心与前缀集合　[Java](../algo-library/src/main/resources/lessons/max-xor-prefixes.algo) · [C++](../algo-library/src/main/resources/cpp/max-xor-prefixes.cpp) · [Python](../algo-library/src/main/resources/python/max-xor-prefixes.py)
+  - 从最高有效位向右逐次扩展已经确定的最大异或前缀。每轮都先尝试把新位设成一，用前缀集合检查是否存在两数的高位异或恰好为候选。更高位的一必然胜过低位的任意组合。
+- 二进制字典树逐位择路　[Java](../algo-library/src/main/resources/lessons/max-xor-trie.algo) · [C++](../algo-library/src/main/resources/cpp/max-xor-trie.cpp) · [Python](../algo-library/src/main/resources/python/max-xor-trie.py)
+- 直接枚举整数对　[Java](../algo-library/src/main/resources/lessons/max-xor-pairs.algo) · [C++](../algo-library/src/main/resources/cpp/max-xor-pairs.cpp) · [Python](../algo-library/src/main/resources/python/max-xor-pairs.py)
+
+**CT 438 · 6 次**　[89 · 格雷编码](https://leetcode.cn/problems/gray-code/)　·　中等　·　[题目与示例](QUESTIONS.md#438-格雷编码)
+
+- **最优解**　序号与右移值异或　[Java](../algo-library/src/main/resources/lessons/gray-code-xor.algo) · [C++](../algo-library/src/main/resources/cpp/gray-code-xor.cpp) · [Python](../algo-library/src/main/resources/python/gray-code-xor.py)
+  - 按顺序枚举所有 n 位整数，将每个整数与它右移一位得到的数按位异或，就得到对应的格雷码。相邻序号做普通加一时，最低位开始的一段连续位会同时翻转。
+- 反向镜像增加最高位　[Java](../algo-library/src/main/resources/lessons/gray-code-reflect.algo) · [C++](../algo-library/src/main/resources/cpp/gray-code-reflect.cpp) · [Python](../algo-library/src/main/resources/python/gray-code-reflect.py)
+
+**CT 473 · 5 次**　[52 · N皇后 II](https://leetcode.cn/problems/n-queens-ii/)　·　困难　·　[题目与示例](QUESTIONS.md#473-n皇后-ii)　·　[代码随想录](https://programmercarl.com/algo/other/0052-n-queens-ii.html)
+
+- **最优解**　首行镜像剪枝与位掩码　[Java](../algo-library/src/main/resources/lessons/queen-count-halves.algo) · [C++](../algo-library/src/main/resources/cpp/queen-count-halves.cpp) · [Python](../algo-library/src/main/resources/python/queen-count-halves.py)
+  - 列占用和两条方向的斜线分别用二进制位表示，逐行枚举可放置的位置。第一行只尝试左半边的列，利用左右镜像把这些方案数翻倍。若 n 为奇数再单独计算中间列。水平反射把首行左侧和右侧的布局一一对应，且不会引入攻击关系。
+- 逐行回溯统计完整布局　[Java](../algo-library/src/main/resources/lessons/queen-count-arrays.algo) · [C++](../algo-library/src/main/resources/cpp/queen-count-arrays.cpp) · [Python](../algo-library/src/main/resources/python/queen-count-arrays.py)
+
+**CT 491 · 5 次**　[393 · UTF-8 编码验证](https://leetcode.cn/problems/utf-8-validation/)　·　中等　·　[题目与示例](QUESTIONS.md#491-utf-8-编码验证)
+
+- **最优解**　待接收字节计数　[Java](../algo-library/src/main/resources/lessons/utf8-needed.algo) · [C++](../algo-library/src/main/resources/cpp/utf8-needed.cpp) · [Python](../algo-library/src/main/resources/python/utf8-needed.py)
+  - 维护当前字符还缺多少个以 10 开头的字节。当缺口为零时根据首字节的高位确定新长度，否则只接受正确的后续字节并把缺口减一。计数为零表示已读部分恰好完整。
+- 数前导一并整组核对　[Java](../algo-library/src/main/resources/lessons/utf8-leading-ones.algo) · [C++](../algo-library/src/main/resources/cpp/utf8-leading-ones.cpp) · [Python](../algo-library/src/main/resources/python/utf8-leading-ones.py)
+
+**CT 496 · 5 次**　[剑指 Offer 15 · LCR 133 · 二进制中1的个数](https://leetcode.cn/problems/er-jin-zhi-zhong-1de-ge-shu-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#496-二进制中1的个数)
+
+- **最优解**　每轮清除最低置位　[Java](../algo-library/src/main/resources/lessons/ct496-hamming-clear.algo) · [C++](../algo-library/src/main/resources/cpp/ct496-hamming-clear.cpp) · [Python](../algo-library/src/main/resources/python/ct496-hamming-clear.py)
+  - 二进制中1的个数沿用「位1的个数」的输入约定。每轮执行 n 与 n−1 的按位与。这个操作正好清掉最低的一个 1，直到没有剩余置位。减一会把最低的 1 变零、把它右侧的零变一，更高位不变。
+- 逐位掩码检测　[Java](../algo-library/src/main/resources/lessons/ct496-hamming-mask.algo) · [C++](../algo-library/src/main/resources/cpp/ct496-hamming-mask.cpp) · [Python](../algo-library/src/main/resources/python/ct496-hamming-mask.py)
+
+**CT 571 · 3 次**　[面试题 17.19 · 消失的两个数字](https://leetcode.cn/problems/missing-two-lcci/)　·　困难　·　[题目与示例](QUESTIONS.md#571-消失的两个数字)
+
+- **最优解**　按最低不同位分组异或　[Java](../algo-library/src/main/resources/lessons/ct571-xor.algo) · [C++](../algo-library/src/main/resources/cpp/ct571-xor.cpp) · [Python](../algo-library/src/main/resources/python/ct571-xor.py)
+  - 将完整编号区间和数组一起异或，两个缺失值的异或结果一定非零。任选一个不同位将所有值分成两组，组内抵消后就能分别取得两个缺失值，额外空间固定。
+- 求和后按平均值分组　[Java](../algo-library/src/main/resources/lessons/ct571-sum.algo) · [C++](../algo-library/src/main/resources/cpp/ct571-sum.cpp) · [Python](../algo-library/src/main/resources/python/ct571-sum.py)
+
+**CT 596 · 3 次**　[318 · 最大单词长度乘积](https://leetcode.cn/problems/maximum-product-of-word-lengths/)　·　中等　·　[题目与示例](QUESTIONS.md#596-最大单词长度乘积)
+
+- **最优解**　用字母集合比较单词对　[Java](../algo-library/src/main/resources/lessons/ct596-masks.algo) · [C++](../algo-library/src/main/resources/cpp/ct596-masks.cpp) · [Python](../algo-library/src/main/resources/python/ct596-masks.py)
+  - 只需判断是否有公共字母，单词内每个字母出现几次不影响冲突。把每个单词压缩成一个 26 位整数后，任意一对单词只需一次按位与就能检验。
+- 按字母索引排除冲突单词　[Java](../algo-library/src/main/resources/lessons/ct596-index.algo) · [C++](../algo-library/src/main/resources/cpp/ct596-index.cpp) · [Python](../algo-library/src/main/resources/python/ct596-index.py)
+
+**CT 649 · 3 次**　[剑指 Offer 56 - II · LCR 178 · 数组中数字出现的次数 II](https://leetcode.cn/problems/shu-zu-zhong-shu-zi-chu-xian-de-ci-shu-ii-lcof/)　·　中等　·　[题目与示例](QUESTIONS.md#649-数组中数字出现的次数-ii)
+
+- **最优解**　并行维护模三状态　[Java](../algo-library/src/main/resources/lessons/ct649-singleton-fsm.algo) · [C++](../algo-library/src/main/resources/cpp/ct649-singleton-fsm.cpp) · [Python](../algo-library/src/main/resources/python/ct649-singleton-fsm.py)
+  - 每一位的出现次数只需保留除以三的余数。用两个整数并行表示所有位的三种状态，每个数字只需固定次数的位运算。
+- 逐位统计对三取余　[Java](../algo-library/src/main/resources/lessons/ct649-singleton-bitcount.algo) · [C++](../algo-library/src/main/resources/cpp/ct649-singleton-bitcount.cpp) · [Python](../algo-library/src/main/resources/python/ct649-singleton-bitcount.py)
+
+**CT 663 · 3 次**　[190 · 颠倒二进制位](https://leetcode.cn/problems/reverse-bits/)　·　简单　·　[题目与示例](QUESTIONS.md#663-颠倒二进制位)
+
+- **最优解**　位组对换　[Java](../algo-library/src/main/resources/lessons/ct663-groups.algo) · [C++](../algo-library/src/main/resources/cpp/ct663-groups.cpp) · [Python](../algo-library/src/main/resources/python/ct663-groups.py)
+  - 按一位、两位、四位、八位和十六位分组交换，每一轮同时处理多个位置。固定五轮就能完成全部三十二位的反转。
+- 逐位取出　[Java](../algo-library/src/main/resources/lessons/ct663-shift.algo) · [C++](../algo-library/src/main/resources/cpp/ct663-shift.cpp) · [Python](../algo-library/src/main/resources/python/ct663-shift.py)
+
+**CT 701 · 2 次**　[面试题 16.01 · 交换数字](https://leetcode.cn/problems/swap-numbers-lcci/)　·　中等　·　[题目与示例](QUESTIONS.md#701-交换数字)
+
+- **最优解**　连续异或消去原值　[Java](../algo-library/src/main/resources/lessons/ct701-xor.algo) · [C++](../algo-library/src/main/resources/cpp/ct701-xor.cpp) · [Python](../algo-library/src/main/resources/python/ct701-xor.py)
+  - 异或同一数两次会还原原值。先把两数的异或写回第一项，再依次消去第二项和第一项，就能在不引入临时存储的情况下交换。
+- 按符号选择和或差　[Java](../algo-library/src/main/resources/lessons/ct701-sum.algo) · [C++](../algo-library/src/main/resources/cpp/ct701-sum.cpp) · [Python](../algo-library/src/main/resources/python/ct701-sum.py)
+
+**CT 714 · 2 次**　[477 · 汉明距离总和](https://leetcode.cn/problems/total-hamming-distance/)　·　中等　·　[题目与示例](QUESTIONS.md#714-汉明距离总和)
+
+- **最优解**　按二进制位统计不同值对　[Java](../algo-library/src/main/resources/lessons/ct714-columns.algo) · [C++](../algo-library/src/main/resources/cpp/ct714-columns.cpp) · [Python](../algo-library/src/main/resources/python/ct714-columns.py)
+  - 把每一对数字之间的差异拆到各个二进制位。某一位为一的项数与该位为零的项数相乘，恰好是这一位产生的不同下标对数量。
+- 逐对异或统计置位数　[Java](../algo-library/src/main/resources/lessons/ct714-pairs.algo) · [C++](../algo-library/src/main/resources/cpp/ct714-pairs.cpp) · [Python](../algo-library/src/main/resources/python/ct714-pairs.py)
+
+**CT 746 · 2 次**　[751 · IP 到 CIDR](https://leetcode.cn/problems/ip-to-cidr/)　·　简单　·　[题目与示例](QUESTIONS.md#746-ip-到-cidr)
+
+- **最优解**　对齐贪心扩块　[Java](../algo-library/src/main/resources/lessons/ct746-align.algo) · [C++](../algo-library/src/main/resources/cpp/ct746-align.cpp) · [Python](../algo-library/src/main/resources/python/ct746-align.py)
+  - 一个地址块的大小既不能超过当前位置的二进制对齐能力，也不能超过剩余地址数。每次选择满足两项限制的最大块，就能得到最少的前缀列表。
+- 二叉前缀区间细分　[Java](../algo-library/src/main/resources/lessons/ct746-split.algo) · [C++](../algo-library/src/main/resources/cpp/ct746-split.cpp) · [Python](../algo-library/src/main/resources/python/ct746-split.py)
+
+**CT 747 · 2 次**　[461 · 汉明距离](https://leetcode.cn/problems/hamming-distance/)　·　简单　·　[题目与示例](QUESTIONS.md#747-汉明距离)
+
+- **最优解**　异或后逐个清除置位　[Java](../algo-library/src/main/resources/lessons/ct747-clear.algo) · [C++](../algo-library/src/main/resources/cpp/ct747-clear.cpp) · [Python](../algo-library/src/main/resources/python/ct747-clear.py)
+  - 按位异或恰好在两个输入取值不同的位置留下一个一。每轮用异或结果与它减一后的值按位与，就能直接去掉一个差异位。
+- 逐位对照最低位　[Java](../algo-library/src/main/resources/lessons/ct747-scan.algo) · [C++](../algo-library/src/main/resources/cpp/ct747-scan.cpp) · [Python](../algo-library/src/main/resources/python/ct747-scan.py)
+
+**CT 759 · 2 次**　[面试题 01.01 · 判定字符是否唯一](https://leetcode.cn/problems/is-unique-lcci/)　·　简单　·　[题目与示例](QUESTIONS.md#759-判定字符是否唯一)
+
+- **最优解**　整数位标记已见字母　[Java](../algo-library/src/main/resources/lessons/ct759-bits.algo) · [C++](../algo-library/src/main/resources/cpp/ct759-bits.cpp) · [Python](../algo-library/src/main/resources/python/ct759-bits.py)
+  - 小写字母只有二十六种，可以用一个整数保存全部出现情况。每读一个字母就检查对应位，已置位说明出现重复。
+- 逐字符回查前缀　[Java](../algo-library/src/main/resources/lessons/ct759-pairs.algo) · [C++](../algo-library/src/main/resources/cpp/ct759-pairs.cpp) · [Python](../algo-library/src/main/resources/python/ct759-pairs.py)
+
+**CT 792 · 2 次**　[779 · 第K个语法符号](https://leetcode.cn/problems/k-th-symbol-in-grammar/)　·　中等　·　[题目与示例](QUESTIONS.md#792-第k个语法符号)
+
+- **最优解**　统计翻转位的奇偶性　[Java](../algo-library/src/main/resources/lessons/ct792-bits.algo) · [C++](../algo-library/src/main/resources/cpp/ct792-bits.cpp) · [Python](../algo-library/src/main/resources/python/ct792-bits.py)
+  - 每个符号生成与自身相同的左孩子和取反的右孩子。从根到指定位置的右转次数等于零基下标中一的数量，只需判断奇偶性。
+- 逐层定位左右半行　[Java](../algo-library/src/main/resources/lessons/ct792-half.algo) · [C++](../algo-library/src/main/resources/cpp/ct792-half.cpp) · [Python](../algo-library/src/main/resources/python/ct792-half.py)
+
+**CT 814 · 2 次**　[342 · 4的幂](https://leetcode.cn/problems/power-of-four/)　·　简单　·　[题目与示例](QUESTIONS.md#814-4的幂)
+
+- **最优解**　单比特与偶数位掩码　[Java](../algo-library/src/main/resources/lessons/ct814-mask.algo) · [C++](../algo-library/src/main/resources/cpp/ct814-mask.cpp) · [Python](../algo-library/src/main/resources/python/ct814-mask.py)
+  - 四的每个幂在二进制中都只有一个一，且位号为偶数。用去掉最低位一的公式和固定掩码就能分别检查这两个条件。
+- 连续整除四　[Java](../algo-library/src/main/resources/lessons/ct814-divide.algo) · [C++](../algo-library/src/main/resources/cpp/ct814-divide.cpp) · [Python](../algo-library/src/main/resources/python/ct814-divide.py)
+
+**CT 816 · 2 次**　[201 · 数字范围按位与](https://leetcode.cn/problems/bitwise-and-of-numbers-range/)　·　中等　·　[题目与示例](QUESTIONS.md#816-数字范围按位与)
+
+- **最优解**　右移寻找公共前缀　[Java](../algo-library/src/main/resources/lessons/ct816-prefix.algo) · [C++](../algo-library/src/main/resources/cpp/ct816-prefix.cpp) · [Python](../algo-library/src/main/resources/python/ct816-prefix.py)
+  - 同一高位前缀对应连续的整数区间。两端最高不同位决定中间跨越的二进制边界，该位和所有更低位都无法在整个区间保持一。
+- 逐次清除右端最低置位　[Java](../algo-library/src/main/resources/lessons/ct816-clear.algo) · [C++](../algo-library/src/main/resources/cpp/ct816-clear.cpp) · [Python](../algo-library/src/main/resources/python/ct816-clear.py)
+
+**CT 821 · 2 次**　[剑指 Offer 64 · LCR 189 · 求1+2+…+n](https://leetcode.cn/problems/qiu-12n-lcof/)　·　中等　·　[题目与示例](QUESTIONS.md#821-求12n)
+
+- **最优解**　移位累加与短路递归　[Java](../algo-library/src/main/resources/lessons/ct821-bits.algo) · [C++](../algo-library/src/main/resources/cpp/ct821-bits.cpp) · [Python](../algo-library/src/main/resources/python/ct821-bits.py)
+  - 等差和写成 n 与 n+1 的乘积的一半。逐位移位累加并用短路递归控制终止，可以只做对数次运算且避开乘除号与分支语句。
+- 逐项累加与逻辑短路　[Java](../algo-library/src/main/resources/lessons/ct821-short.algo) · [C++](../algo-library/src/main/resources/cpp/ct821-short.cpp) · [Python](../algo-library/src/main/resources/python/ct821-short.py)
+
+**CT 838 · 2 次**　[剑指 Offer 56 - I · LCR 177 · 数组中数字出现的次数](https://leetcode.cn/problems/shu-zu-zhong-shu-zi-chu-xian-de-ci-shu-lcof/)　·　中等　·　[题目与示例](QUESTIONS.md#838-数组中数字出现的次数)
+
+- **最优解**　异或最低差异位分组　[Java](../algo-library/src/main/resources/lessons/ct838-two-single-xor.algo) · [C++](../algo-library/src/main/resources/cpp/ct838-two-single-xor.cpp) · [Python](../algo-library/src/main/resources/python/ct838-two-single-xor.py)
+  - 题目要求常数额外空间。利用异或抵消成对出现的值，再取两个单次值不同的一位分组，能在线性时间内分别还原两个值。
+- 频次表筛选单次值　[Java](../algo-library/src/main/resources/lessons/ct838-two-single-count.algo) · [C++](../algo-library/src/main/resources/cpp/ct838-two-single-count.cpp) · [Python](../algo-library/src/main/resources/python/ct838-two-single-count.py)
+
+**CT 848 · 1 次**　[693 · 交替位二进制数](https://leetcode.cn/problems/binary-number-with-alternating-bits/)　·　简单　·　[题目与示例](QUESTIONS.md#848-交替位二进制数)
+
+- **最优解**　异或后检验连续一　[Java](../algo-library/src/main/resources/lessons/ct848-xor.algo) · [C++](../algo-library/src/main/resources/cpp/ct848-xor.cpp) · [Python](../algo-library/src/main/resources/python/ct848-xor.py)
+  - 相邻二进制位逐对异或，不同得一。将原数与右移一位的数异或后只需判断结果是否为从最低位开始的连续一串 1。
+- 逐位比较　[Java](../algo-library/src/main/resources/lessons/ct848-adjacent.algo) · [C++](../algo-library/src/main/resources/cpp/ct848-adjacent.cpp) · [Python](../algo-library/src/main/resources/python/ct848-adjacent.py)
+
+**CT 854 · 1 次**　[面试题 16.07 · 最大数值](https://leetcode.cn/problems/maximum-lcci/)　·　简单　·　[题目与示例](QUESTIONS.md#854-最大数值)
+
+- **最优解**　符号位选择　[Java](../algo-library/src/main/resources/lessons/ct854-sign.algo) · [C++](../algo-library/src/main/resources/cpp/ct854-sign.cpp) · [Python](../algo-library/src/main/resources/python/ct854-sign.py)
+  - 把两数差加宽后提取符号位，便能在不使用比较或条件运算的情况下选择较大者。即使输入分别是最小和最大整数，差值也不会溢出。
+- 和与绝对差　[Java](../algo-library/src/main/resources/lessons/ct854-absolute.algo) · [C++](../algo-library/src/main/resources/cpp/ct854-absolute.cpp) · [Python](../algo-library/src/main/resources/python/ct854-absolute.py)
 
 ## 链表
 
@@ -2823,197 +3058,6 @@
   - 解码长度首次覆盖目标时，之后追加的内容不会影响答案。从该处逆序撤销重复和追加操作，用取余把位置映回原段，始终无需展开长串。
 - 前缀长度二分定位　[Java](../algo-library/src/main/resources/lessons/ct812-jump.algo) · [C++](../algo-library/src/main/resources/cpp/ct812-jump.cpp) · [Python](../algo-library/src/main/resources/python/ct812-jump.py)
 
-## 位运算
-
-[返回分类索引](#分类索引)
-
-**CT 119 · 53 次**　[136 · 只出现一次的数字](https://leetcode.cn/problems/single-number/)　·　简单　·　[题目与示例](QUESTIONS.md#119-只出现一次的数字)　·　[代码随想录](https://programmercarl.com/hot100/0136.single-number.html)
-
-- **最优解**　异或抵消成对数字　[Java](../algo-library/src/main/resources/lessons/single-number.algo) · [C++](../algo-library/src/main/resources/cpp/single-number.cpp) · [Python](../algo-library/src/main/resources/python/single-number.py)
-  - 异或满足交换律和结合律。相等的项成对抵消，固定字长下只要一个累加器。
-- 集合记录未配对的数　[Java](../algo-library/src/main/resources/lessons/single-number-set.algo) · [C++](../algo-library/src/main/resources/cpp/single-number-set.cpp) · [Python](../algo-library/src/main/resources/python/single-number-set.py)
-
-**CT 234 · 20 次**　[260 · 只出现一次的数字 III](https://leetcode.cn/problems/single-number-iii/)　·　中等　·　[题目与示例](QUESTIONS.md#234-只出现一次的数字-iii)
-
-- **最优解**　异或最低差异位分组　[Java](../algo-library/src/main/resources/lessons/two-single-xor.algo) · [C++](../algo-library/src/main/resources/cpp/two-single-xor.cpp) · [Python](../algo-library/src/main/resources/python/two-single-xor.py)
-  - 对所有数异或得到两个单次值的异或结果。取其中最低的置位，按该位是否为一分成两组，每组独立做异或。成对出现的数在同组内互相抵消。
-- 频次表筛选单次值　[Java](../algo-library/src/main/resources/lessons/two-single-count.algo) · [C++](../algo-library/src/main/resources/cpp/two-single-count.cpp) · [Python](../algo-library/src/main/resources/python/two-single-count.py)
-
-**CT 235 · 20 次**　[191 · 位1的个数](https://leetcode.cn/problems/number-of-1-bits/)　·　简单　·　[题目与示例](QUESTIONS.md#235-位1的个数)
-
-- **最优解**　每轮清除最低置位　[Java](../algo-library/src/main/resources/lessons/hamming-clear.algo) · [C++](../algo-library/src/main/resources/cpp/hamming-clear.cpp) · [Python](../algo-library/src/main/resources/python/hamming-clear.py)
-  - 每轮执行 n 与 n−1 的按位与。这个操作正好清掉最低的一个 1，直到没有剩余置位。减一会把最低的 1 变零、把它右侧的零变一，更高位不变。
-- 逐位掩码检测　[Java](../algo-library/src/main/resources/lessons/hamming-mask.algo) · [C++](../algo-library/src/main/resources/cpp/hamming-mask.cpp) · [Python](../algo-library/src/main/resources/python/hamming-mask.py)
-
-**CT 247 · 18 次**　[补充题22 · 关联练习 468 · IP地址与整数的转换](https://leetcode.cn/problems/validate-ip-address/)　·　中等　·　[题目与示例](QUESTIONS.md#247-ip地址与整数的转换)
-
-- **最优解**　移位与字节掩码　[Java](../algo-library/src/main/resources/lessons/ip-byte-shifts.algo) · [C++](../algo-library/src/main/resources/cpp/ip-byte-shifts.cpp) · [Python](../algo-library/src/main/resources/python/ip-byte-shifts.py)
-  - 将四段从左到右依次读入，每次左移八位后合入下一段。反向转换按 24、16、8、0 位移取出各段并与 255 相与。每次移位会为下一字节空出八个零位，已有部分不会重叠。
-- 按二百五十六进制转换　[Java](../algo-library/src/main/resources/lessons/ip-radix-256.algo) · [C++](../algo-library/src/main/resources/cpp/ip-radix-256.cpp) · [Python](../algo-library/src/main/resources/python/ip-radix-256.py)
-
-**CT 272 · 16 次**　[268 · 缺失数字](https://leetcode.cn/problems/missing-number/)　·　简单　·　[题目与示例](QUESTIONS.md#272-缺失数字)
-
-- **最优解**　完整区间与数组异或　[Java](../algo-library/src/main/resources/lessons/missing-number-xor.algo) · [C++](../algo-library/src/main/resources/cpp/missing-number-xor.cpp) · [Python](../algo-library/src/main/resources/python/missing-number-xor.py)
-  - 先把数组长度 n 放入累加器，再把每个下标和对应数值都异或进去。存在的数字会成对抵消，仅剩缺失的一项。下标加上初始值 n 恰好覆盖 0 至 n。
-- 等差数列总和减实际和　[Java](../algo-library/src/main/resources/lessons/missing-number-sum.algo) · [C++](../algo-library/src/main/resources/cpp/missing-number-sum.cpp) · [Python](../algo-library/src/main/resources/python/missing-number-sum.py)
-
-**CT 304 · 13 次**　[29 · 两数相除](https://leetcode.cn/problems/divide-two-integers/)　·　中等　·　[题目与示例](QUESTIONS.md#304-两数相除)
-
-- **最优解**　从最高位试商　[Java](../algo-library/src/main/resources/lessons/divide-binary.algo) · [C++](../algo-library/src/main/resources/cpp/divide-binary.cpp) · [Python](../algo-library/src/main/resources/python/divide-binary.py)
-  - 把除数左移不同位数，从最大的权值起试减。某一份能从剩余值中扣除，就把商的对应位设为一。试过第 i 位以后剩余量小于除数的 2ⁱ 倍。
-- 倍增加法逐块扣除　[Java](../algo-library/src/main/resources/lessons/divide-double.algo) · [C++](../algo-library/src/main/resources/cpp/divide-double.cpp) · [Python](../algo-library/src/main/resources/python/divide-double.py)
-
-**CT 326 · 12 次**　[137 · 只出现一次的数字 II](https://leetcode.cn/problems/single-number-ii/)　·　中等　·　[题目与示例](QUESTIONS.md#326-只出现一次的数字-ii)
-
-- **最优解**　并行维护模三状态　[Java](../algo-library/src/main/resources/lessons/singleton-fsm.algo) · [C++](../algo-library/src/main/resources/cpp/singleton-fsm.cpp) · [Python](../algo-library/src/main/resources/python/singleton-fsm.py)
-  - 用两个位掩码分别表示各位累计出现一次和两次的状态。对新数先更新一次状态，再用新的状态更新两次状态。任意位在读入一个一时都会经历零、一次、两次、零的循环。
-- 逐位统计对三取余　[Java](../algo-library/src/main/resources/lessons/singleton-bitcount.algo) · [C++](../algo-library/src/main/resources/cpp/singleton-bitcount.cpp) · [Python](../algo-library/src/main/resources/python/singleton-bitcount.py)
-
-**CT 348 · 11 次**　[36 · 有效的数独](https://leetcode.cn/problems/valid-sudoku/)　·　中等　·　[题目与示例](QUESTIONS.md#348-有效的数独)
-
-- **最优解**　行列宫位掩码　[Java](../algo-library/src/main/resources/lessons/valid-board-mask.algo) · [C++](../algo-library/src/main/resources/cpp/valid-board-mask.cpp) · [Python](../algo-library/src/main/resources/python/valid-board-mask.py)
-  - 行、列和宫分别用一个九位整数记录已有数字。每读入一个数字，就检查三个掩码的对应位是否已经置一。每张掩码恰好表示所负责区域内已扫到的数字集合。
-- 逐组独立检查二十七个区域　[Java](../algo-library/src/main/resources/lessons/valid-board-regions.algo) · [C++](../algo-library/src/main/resources/cpp/valid-board-regions.cpp) · [Python](../algo-library/src/main/resources/python/valid-board-regions.py)
-
-**CT 372 · 10 次**　[405 · 数字转换为十六进制数](https://leetcode.cn/problems/convert-a-number-to-hexadecimal/)　·　简单　·　[题目与示例](QUESTIONS.md#372-数字转换为十六进制数)
-
-- **最优解**　从高位提取四位组　[Java](../algo-library/src/main/resources/lessons/hex-nibbles.algo) · [C++](../algo-library/src/main/resources/cpp/hex-nibbles.cpp) · [Python](../algo-library/src/main/resources/python/hex-nibbles.py)
-  - 从最高的四位组开始，把这一组右移到最低位，再与 15 做按位与。第一个非零组出现后按顺序把各组映射到十六进制字符。每个十六进制位对应四个二进制位。
-- 转无符号值后反复除十六　[Java](../algo-library/src/main/resources/lessons/hex-division.algo) · [C++](../algo-library/src/main/resources/cpp/hex-division.cpp) · [Python](../algo-library/src/main/resources/python/hex-division.py)
-
-**CT 376 · 9 次**　[231 · 2的幂](https://leetcode.cn/problems/power-of-two/)　·　简单　·　[题目与示例](QUESTIONS.md#376-2的幂)
-
-- **最优解**　消去最低的一位一　[Java](../algo-library/src/main/resources/lessons/power-two-low-bit.algo) · [C++](../algo-library/src/main/resources/cpp/power-two-low-bit.cpp) · [Python](../algo-library/src/main/resources/python/power-two-low-bit.py)
-  - 先排除非正数，再计算 n 与 n−1 的按位与。如果结果恰好为零，原二进制表示就只含一个一。正数减一会把末尾第一个一变零，把它后面的零变一，其余高位保持不变。
-- 反复除去因子二　[Java](../algo-library/src/main/resources/lessons/power-two-divide.algo) · [C++](../algo-library/src/main/resources/cpp/power-two-divide.cpp) · [Python](../algo-library/src/main/resources/python/power-two-divide.py)
-
-**CT 388 · 9 次**　[剑指 Offer 65 · LCR 190 · 不用加减乘除做加法](https://leetcode.cn/problems/bu-yong-jia-jian-cheng-chu-zuo-jia-fa-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#388-不用加减乘除做加法)
-
-- **最优解**　并行前缀进位　[Java](../algo-library/src/main/resources/lessons/add-bits-lookahead.algo) · [C++](../algo-library/src/main/resources/cpp/add-bits-lookahead.cpp) · [Python](../algo-library/src/main/resources/python/add-bits-lookahead.py)
-  - 用异或标明可以传播进位的位置，用按位与标明自身就会产生进位的位置。依次合并长度为 1、2、4、8、16 的相邻区块，确定所有位置的进位后再与原始异或结果合并。一段位区间向外产生进位，可能由高半段直接产生，也可能由低半段产生并穿透整个高半段。
-- 异或求和与逐轮进位　[Java](../algo-library/src/main/resources/lessons/add-bits-carry.algo) · [C++](../algo-library/src/main/resources/cpp/add-bits-carry.cpp) · [Python](../algo-library/src/main/resources/python/add-bits-carry.py)
-
-**CT 417 · 7 次**　[421 · 数组中两个数的最大异或值](https://leetcode.cn/problems/maximum-xor-of-two-numbers-in-an-array/)　·　中等　·　[题目与示例](QUESTIONS.md#417-数组中两个数的最大异或值)
-
-- **最优解**　高位贪心与前缀集合　[Java](../algo-library/src/main/resources/lessons/max-xor-prefixes.algo) · [C++](../algo-library/src/main/resources/cpp/max-xor-prefixes.cpp) · [Python](../algo-library/src/main/resources/python/max-xor-prefixes.py)
-  - 从最高有效位向右逐次扩展已经确定的最大异或前缀。每轮都先尝试把新位设成一，用前缀集合检查是否存在两数的高位异或恰好为候选。更高位的一必然胜过低位的任意组合。
-- 二进制字典树逐位择路　[Java](../algo-library/src/main/resources/lessons/max-xor-trie.algo) · [C++](../algo-library/src/main/resources/cpp/max-xor-trie.cpp) · [Python](../algo-library/src/main/resources/python/max-xor-trie.py)
-- 直接枚举整数对　[Java](../algo-library/src/main/resources/lessons/max-xor-pairs.algo) · [C++](../algo-library/src/main/resources/cpp/max-xor-pairs.cpp) · [Python](../algo-library/src/main/resources/python/max-xor-pairs.py)
-
-**CT 438 · 6 次**　[89 · 格雷编码](https://leetcode.cn/problems/gray-code/)　·　中等　·　[题目与示例](QUESTIONS.md#438-格雷编码)
-
-- **最优解**　序号与右移值异或　[Java](../algo-library/src/main/resources/lessons/gray-code-xor.algo) · [C++](../algo-library/src/main/resources/cpp/gray-code-xor.cpp) · [Python](../algo-library/src/main/resources/python/gray-code-xor.py)
-  - 按顺序枚举所有 n 位整数，将每个整数与它右移一位得到的数按位异或，就得到对应的格雷码。相邻序号做普通加一时，最低位开始的一段连续位会同时翻转。
-- 反向镜像增加最高位　[Java](../algo-library/src/main/resources/lessons/gray-code-reflect.algo) · [C++](../algo-library/src/main/resources/cpp/gray-code-reflect.cpp) · [Python](../algo-library/src/main/resources/python/gray-code-reflect.py)
-
-**CT 473 · 5 次**　[52 · N皇后 II](https://leetcode.cn/problems/n-queens-ii/)　·　困难　·　[题目与示例](QUESTIONS.md#473-n皇后-ii)　·　[代码随想录](https://programmercarl.com/algo/other/0052-n-queens-ii.html)
-
-- **最优解**　首行镜像剪枝与位掩码　[Java](../algo-library/src/main/resources/lessons/queen-count-halves.algo) · [C++](../algo-library/src/main/resources/cpp/queen-count-halves.cpp) · [Python](../algo-library/src/main/resources/python/queen-count-halves.py)
-  - 列占用和两条方向的斜线分别用二进制位表示，逐行枚举可放置的位置。第一行只尝试左半边的列，利用左右镜像把这些方案数翻倍。若 n 为奇数再单独计算中间列。水平反射把首行左侧和右侧的布局一一对应，且不会引入攻击关系。
-- 逐行回溯统计完整布局　[Java](../algo-library/src/main/resources/lessons/queen-count-arrays.algo) · [C++](../algo-library/src/main/resources/cpp/queen-count-arrays.cpp) · [Python](../algo-library/src/main/resources/python/queen-count-arrays.py)
-
-**CT 491 · 5 次**　[393 · UTF-8 编码验证](https://leetcode.cn/problems/utf-8-validation/)　·　中等　·　[题目与示例](QUESTIONS.md#491-utf-8-编码验证)
-
-- **最优解**　待接收字节计数　[Java](../algo-library/src/main/resources/lessons/utf8-needed.algo) · [C++](../algo-library/src/main/resources/cpp/utf8-needed.cpp) · [Python](../algo-library/src/main/resources/python/utf8-needed.py)
-  - 维护当前字符还缺多少个以 10 开头的字节。当缺口为零时根据首字节的高位确定新长度，否则只接受正确的后续字节并把缺口减一。计数为零表示已读部分恰好完整。
-- 数前导一并整组核对　[Java](../algo-library/src/main/resources/lessons/utf8-leading-ones.algo) · [C++](../algo-library/src/main/resources/cpp/utf8-leading-ones.cpp) · [Python](../algo-library/src/main/resources/python/utf8-leading-ones.py)
-
-**CT 496 · 5 次**　[剑指 Offer 15 · LCR 133 · 二进制中1的个数](https://leetcode.cn/problems/er-jin-zhi-zhong-1de-ge-shu-lcof/)　·　简单　·　[题目与示例](QUESTIONS.md#496-二进制中1的个数)
-
-- **最优解**　每轮清除最低置位　[Java](../algo-library/src/main/resources/lessons/ct496-hamming-clear.algo) · [C++](../algo-library/src/main/resources/cpp/ct496-hamming-clear.cpp) · [Python](../algo-library/src/main/resources/python/ct496-hamming-clear.py)
-  - 二进制中1的个数沿用「位1的个数」的输入约定。每轮执行 n 与 n−1 的按位与。这个操作正好清掉最低的一个 1，直到没有剩余置位。减一会把最低的 1 变零、把它右侧的零变一，更高位不变。
-- 逐位掩码检测　[Java](../algo-library/src/main/resources/lessons/ct496-hamming-mask.algo) · [C++](../algo-library/src/main/resources/cpp/ct496-hamming-mask.cpp) · [Python](../algo-library/src/main/resources/python/ct496-hamming-mask.py)
-
-**CT 571 · 3 次**　[面试题 17.19 · 消失的两个数字](https://leetcode.cn/problems/missing-two-lcci/)　·　困难　·　[题目与示例](QUESTIONS.md#571-消失的两个数字)
-
-- **最优解**　按最低不同位分组异或　[Java](../algo-library/src/main/resources/lessons/ct571-xor.algo) · [C++](../algo-library/src/main/resources/cpp/ct571-xor.cpp) · [Python](../algo-library/src/main/resources/python/ct571-xor.py)
-  - 将完整编号区间和数组一起异或，两个缺失值的异或结果一定非零。任选一个不同位将所有值分成两组，组内抵消后就能分别取得两个缺失值，额外空间固定。
-- 求和后按平均值分组　[Java](../algo-library/src/main/resources/lessons/ct571-sum.algo) · [C++](../algo-library/src/main/resources/cpp/ct571-sum.cpp) · [Python](../algo-library/src/main/resources/python/ct571-sum.py)
-
-**CT 596 · 3 次**　[318 · 最大单词长度乘积](https://leetcode.cn/problems/maximum-product-of-word-lengths/)　·　中等　·　[题目与示例](QUESTIONS.md#596-最大单词长度乘积)
-
-- **最优解**　用字母集合比较单词对　[Java](../algo-library/src/main/resources/lessons/ct596-masks.algo) · [C++](../algo-library/src/main/resources/cpp/ct596-masks.cpp) · [Python](../algo-library/src/main/resources/python/ct596-masks.py)
-  - 只需判断是否有公共字母，单词内每个字母出现几次不影响冲突。把每个单词压缩成一个 26 位整数后，任意一对单词只需一次按位与就能检验。
-- 按字母索引排除冲突单词　[Java](../algo-library/src/main/resources/lessons/ct596-index.algo) · [C++](../algo-library/src/main/resources/cpp/ct596-index.cpp) · [Python](../algo-library/src/main/resources/python/ct596-index.py)
-
-**CT 649 · 3 次**　[剑指 Offer 56 - II · LCR 178 · 数组中数字出现的次数 II](https://leetcode.cn/problems/shu-zu-zhong-shu-zi-chu-xian-de-ci-shu-ii-lcof/)　·　中等　·　[题目与示例](QUESTIONS.md#649-数组中数字出现的次数-ii)
-
-- **最优解**　并行维护模三状态　[Java](../algo-library/src/main/resources/lessons/ct649-singleton-fsm.algo) · [C++](../algo-library/src/main/resources/cpp/ct649-singleton-fsm.cpp) · [Python](../algo-library/src/main/resources/python/ct649-singleton-fsm.py)
-  - 每一位的出现次数只需保留除以三的余数。用两个整数并行表示所有位的三种状态，每个数字只需固定次数的位运算。
-- 逐位统计对三取余　[Java](../algo-library/src/main/resources/lessons/ct649-singleton-bitcount.algo) · [C++](../algo-library/src/main/resources/cpp/ct649-singleton-bitcount.cpp) · [Python](../algo-library/src/main/resources/python/ct649-singleton-bitcount.py)
-
-**CT 663 · 3 次**　[190 · 颠倒二进制位](https://leetcode.cn/problems/reverse-bits/)　·　简单　·　[题目与示例](QUESTIONS.md#663-颠倒二进制位)
-
-- **最优解**　位组对换　[Java](../algo-library/src/main/resources/lessons/ct663-groups.algo) · [C++](../algo-library/src/main/resources/cpp/ct663-groups.cpp) · [Python](../algo-library/src/main/resources/python/ct663-groups.py)
-  - 按一位、两位、四位、八位和十六位分组交换，每一轮同时处理多个位置。固定五轮就能完成全部三十二位的反转。
-- 逐位取出　[Java](../algo-library/src/main/resources/lessons/ct663-shift.algo) · [C++](../algo-library/src/main/resources/cpp/ct663-shift.cpp) · [Python](../algo-library/src/main/resources/python/ct663-shift.py)
-
-**CT 701 · 2 次**　[面试题 16.01 · 交换数字](https://leetcode.cn/problems/swap-numbers-lcci/)　·　中等　·　[题目与示例](QUESTIONS.md#701-交换数字)
-
-- **最优解**　连续异或消去原值　[Java](../algo-library/src/main/resources/lessons/ct701-xor.algo) · [C++](../algo-library/src/main/resources/cpp/ct701-xor.cpp) · [Python](../algo-library/src/main/resources/python/ct701-xor.py)
-  - 异或同一数两次会还原原值。先把两数的异或写回第一项，再依次消去第二项和第一项，就能在不引入临时存储的情况下交换。
-- 按符号选择和或差　[Java](../algo-library/src/main/resources/lessons/ct701-sum.algo) · [C++](../algo-library/src/main/resources/cpp/ct701-sum.cpp) · [Python](../algo-library/src/main/resources/python/ct701-sum.py)
-
-**CT 714 · 2 次**　[477 · 汉明距离总和](https://leetcode.cn/problems/total-hamming-distance/)　·　中等　·　[题目与示例](QUESTIONS.md#714-汉明距离总和)
-
-- **最优解**　按二进制位统计不同值对　[Java](../algo-library/src/main/resources/lessons/ct714-columns.algo) · [C++](../algo-library/src/main/resources/cpp/ct714-columns.cpp) · [Python](../algo-library/src/main/resources/python/ct714-columns.py)
-  - 把每一对数字之间的差异拆到各个二进制位。某一位为一的项数与该位为零的项数相乘，恰好是这一位产生的不同下标对数量。
-- 逐对异或统计置位数　[Java](../algo-library/src/main/resources/lessons/ct714-pairs.algo) · [C++](../algo-library/src/main/resources/cpp/ct714-pairs.cpp) · [Python](../algo-library/src/main/resources/python/ct714-pairs.py)
-
-**CT 746 · 2 次**　[751 · IP 到 CIDR](https://leetcode.cn/problems/ip-to-cidr/)　·　简单　·　[题目与示例](QUESTIONS.md#746-ip-到-cidr)
-
-- **最优解**　对齐贪心扩块　[Java](../algo-library/src/main/resources/lessons/ct746-align.algo) · [C++](../algo-library/src/main/resources/cpp/ct746-align.cpp) · [Python](../algo-library/src/main/resources/python/ct746-align.py)
-  - 一个地址块的大小既不能超过当前位置的二进制对齐能力，也不能超过剩余地址数。每次选择满足两项限制的最大块，就能得到最少的前缀列表。
-- 二叉前缀区间细分　[Java](../algo-library/src/main/resources/lessons/ct746-split.algo) · [C++](../algo-library/src/main/resources/cpp/ct746-split.cpp) · [Python](../algo-library/src/main/resources/python/ct746-split.py)
-
-**CT 747 · 2 次**　[461 · 汉明距离](https://leetcode.cn/problems/hamming-distance/)　·　简单　·　[题目与示例](QUESTIONS.md#747-汉明距离)
-
-- **最优解**　异或后逐个清除置位　[Java](../algo-library/src/main/resources/lessons/ct747-clear.algo) · [C++](../algo-library/src/main/resources/cpp/ct747-clear.cpp) · [Python](../algo-library/src/main/resources/python/ct747-clear.py)
-  - 按位异或恰好在两个输入取值不同的位置留下一个一。每轮用异或结果与它减一后的值按位与，就能直接去掉一个差异位。
-- 逐位对照最低位　[Java](../algo-library/src/main/resources/lessons/ct747-scan.algo) · [C++](../algo-library/src/main/resources/cpp/ct747-scan.cpp) · [Python](../algo-library/src/main/resources/python/ct747-scan.py)
-
-**CT 759 · 2 次**　[面试题 01.01 · 判定字符是否唯一](https://leetcode.cn/problems/is-unique-lcci/)　·　简单　·　[题目与示例](QUESTIONS.md#759-判定字符是否唯一)
-
-- **最优解**　整数位标记已见字母　[Java](../algo-library/src/main/resources/lessons/ct759-bits.algo) · [C++](../algo-library/src/main/resources/cpp/ct759-bits.cpp) · [Python](../algo-library/src/main/resources/python/ct759-bits.py)
-  - 小写字母只有二十六种，可以用一个整数保存全部出现情况。每读一个字母就检查对应位，已置位说明出现重复。
-- 逐字符回查前缀　[Java](../algo-library/src/main/resources/lessons/ct759-pairs.algo) · [C++](../algo-library/src/main/resources/cpp/ct759-pairs.cpp) · [Python](../algo-library/src/main/resources/python/ct759-pairs.py)
-
-**CT 792 · 2 次**　[779 · 第K个语法符号](https://leetcode.cn/problems/k-th-symbol-in-grammar/)　·　中等　·　[题目与示例](QUESTIONS.md#792-第k个语法符号)
-
-- **最优解**　统计翻转位的奇偶性　[Java](../algo-library/src/main/resources/lessons/ct792-bits.algo) · [C++](../algo-library/src/main/resources/cpp/ct792-bits.cpp) · [Python](../algo-library/src/main/resources/python/ct792-bits.py)
-  - 每个符号生成与自身相同的左孩子和取反的右孩子。从根到指定位置的右转次数等于零基下标中一的数量，只需判断奇偶性。
-- 逐层定位左右半行　[Java](../algo-library/src/main/resources/lessons/ct792-half.algo) · [C++](../algo-library/src/main/resources/cpp/ct792-half.cpp) · [Python](../algo-library/src/main/resources/python/ct792-half.py)
-
-**CT 814 · 2 次**　[342 · 4的幂](https://leetcode.cn/problems/power-of-four/)　·　简单　·　[题目与示例](QUESTIONS.md#814-4的幂)
-
-- **最优解**　单比特与偶数位掩码　[Java](../algo-library/src/main/resources/lessons/ct814-mask.algo) · [C++](../algo-library/src/main/resources/cpp/ct814-mask.cpp) · [Python](../algo-library/src/main/resources/python/ct814-mask.py)
-  - 四的每个幂在二进制中都只有一个一，且位号为偶数。用去掉最低位一的公式和固定掩码就能分别检查这两个条件。
-- 连续整除四　[Java](../algo-library/src/main/resources/lessons/ct814-divide.algo) · [C++](../algo-library/src/main/resources/cpp/ct814-divide.cpp) · [Python](../algo-library/src/main/resources/python/ct814-divide.py)
-
-**CT 816 · 2 次**　[201 · 数字范围按位与](https://leetcode.cn/problems/bitwise-and-of-numbers-range/)　·　中等　·　[题目与示例](QUESTIONS.md#816-数字范围按位与)
-
-- **最优解**　右移寻找公共前缀　[Java](../algo-library/src/main/resources/lessons/ct816-prefix.algo) · [C++](../algo-library/src/main/resources/cpp/ct816-prefix.cpp) · [Python](../algo-library/src/main/resources/python/ct816-prefix.py)
-  - 同一高位前缀对应连续的整数区间。两端最高不同位决定中间跨越的二进制边界，该位和所有更低位都无法在整个区间保持一。
-- 逐次清除右端最低置位　[Java](../algo-library/src/main/resources/lessons/ct816-clear.algo) · [C++](../algo-library/src/main/resources/cpp/ct816-clear.cpp) · [Python](../algo-library/src/main/resources/python/ct816-clear.py)
-
-**CT 821 · 2 次**　[剑指 Offer 64 · LCR 189 · 求1+2+…+n](https://leetcode.cn/problems/qiu-12n-lcof/)　·　中等　·　[题目与示例](QUESTIONS.md#821-求12n)
-
-- **最优解**　移位累加与短路递归　[Java](../algo-library/src/main/resources/lessons/ct821-bits.algo) · [C++](../algo-library/src/main/resources/cpp/ct821-bits.cpp) · [Python](../algo-library/src/main/resources/python/ct821-bits.py)
-  - 等差和写成 n 与 n+1 的乘积的一半。逐位移位累加并用短路递归控制终止，可以只做对数次运算且避开乘除号与分支语句。
-- 逐项累加与逻辑短路　[Java](../algo-library/src/main/resources/lessons/ct821-short.algo) · [C++](../algo-library/src/main/resources/cpp/ct821-short.cpp) · [Python](../algo-library/src/main/resources/python/ct821-short.py)
-
-**CT 838 · 2 次**　[剑指 Offer 56 - I · LCR 177 · 数组中数字出现的次数](https://leetcode.cn/problems/shu-zu-zhong-shu-zi-chu-xian-de-ci-shu-lcof/)　·　中等　·　[题目与示例](QUESTIONS.md#838-数组中数字出现的次数)
-
-- **最优解**　异或最低差异位分组　[Java](../algo-library/src/main/resources/lessons/ct838-two-single-xor.algo) · [C++](../algo-library/src/main/resources/cpp/ct838-two-single-xor.cpp) · [Python](../algo-library/src/main/resources/python/ct838-two-single-xor.py)
-  - 题目要求常数额外空间。利用异或抵消成对出现的值，再取两个单次值不同的一位分组，能在线性时间内分别还原两个值。
-- 频次表筛选单次值　[Java](../algo-library/src/main/resources/lessons/ct838-two-single-count.algo) · [C++](../algo-library/src/main/resources/cpp/ct838-two-single-count.cpp) · [Python](../algo-library/src/main/resources/python/ct838-two-single-count.py)
-
-**CT 848 · 1 次**　[693 · 交替位二进制数](https://leetcode.cn/problems/binary-number-with-alternating-bits/)　·　简单　·　[题目与示例](QUESTIONS.md#848-交替位二进制数)
-
-- **最优解**　异或后检验连续一　[Java](../algo-library/src/main/resources/lessons/ct848-xor.algo) · [C++](../algo-library/src/main/resources/cpp/ct848-xor.cpp) · [Python](../algo-library/src/main/resources/python/ct848-xor.py)
-  - 相邻二进制位逐对异或，不同得一。将原数与右移一位的数异或后只需判断结果是否为从最低位开始的连续一串 1。
-- 逐位比较　[Java](../algo-library/src/main/resources/lessons/ct848-adjacent.algo) · [C++](../algo-library/src/main/resources/cpp/ct848-adjacent.cpp) · [Python](../algo-library/src/main/resources/python/ct848-adjacent.py)
-
 ## 栈与队列
 
 [返回分类索引](#分类索引)
@@ -3190,6 +3234,18 @@
   - 先用运算符栈把表达式整理成后缀顺序，再对多项式做栈运算。每次合并都把变量排序后登记系数，可尽早压缩同类项，并自然处理括号和乘法优先级。
 - 区间分解与逐项展开　[Java](../algo-library/src/main/resources/lessons/ct825-split.algo) · [C++](../algo-library/src/main/resources/cpp/ct825-split.cpp) · [Python](../algo-library/src/main/resources/python/ct825-split.py)
 
+**CT 852 · 1 次**　[面试题 03.04 · 化栈为队](https://leetcode.cn/problems/implement-queue-using-stacks-lcci/)　·　简单　·　[题目与示例](QUESTIONS.md#852-化栈为队)
+
+- **最优解**　双栈惰性倒入　[Java](../algo-library/src/main/resources/lessons/ct852-two-stack-queue.algo) · [C++](../algo-library/src/main/resources/cpp/ct852-two-stack-queue.cpp) · [Python](../algo-library/src/main/resources/python/ct852-two-stack-queue.py)
+  - 一个栈接收新元素，另一个只在空时从前者倒入。每个元素最多转移一次，使用基本栈操作即可做到均摊常数时间。
+- 入队时调整双栈　[Java](../algo-library/src/main/resources/lessons/ct852-queue-costly.algo) · [C++](../algo-library/src/main/resources/cpp/ct852-queue-costly.cpp) · [Python](../algo-library/src/main/resources/python/ct852-queue-costly.py)
+
+**CT 855 · 1 次**　[1544 · 整理字符串](https://leetcode.cn/problems/make-the-string-great/)　·　简单　·　[题目与示例](QUESTIONS.md#855-整理字符串)
+
+- **最优解**　栈顶抵消　[Java](../algo-library/src/main/resources/lessons/ct855-stack.algo) · [C++](../algo-library/src/main/resources/cpp/ct855-stack.cpp) · [Python](../algo-library/src/main/resources/python/ct855-stack.py)
+  - 只要已处理前缀没有冲突，新字符就只可能与栈顶构成抵消对。每个字符至多压入和弹出一次，可以在线性时间内得到结果。
+- 删除后回看左邻　[Java](../algo-library/src/main/resources/lessons/ct855-erase.algo) · [C++](../algo-library/src/main/resources/cpp/ct855-erase.cpp) · [Python](../algo-library/src/main/resources/python/ct855-erase.py)
+
 ## 滑动窗口
 
 [返回分类索引](#分类索引)
@@ -3353,6 +3409,12 @@
 - **最优解**　按秒合并与窗口淘汰　[Java](../algo-library/src/main/resources/lessons/ct842-window.algo) · [C++](../algo-library/src/main/resources/cpp/ct842-window.cpp) · [Python](../algo-library/src/main/resources/python/ct842-window.py)
   - 时间单调前进，过期记录必在队首。按秒合并后窗口最多存三百项，维护总次数便可直接回答，且每组记录只会过期一次。
 - 有序日志二分定位　[Java](../algo-library/src/main/resources/lessons/ct842-history.algo) · [C++](../algo-library/src/main/resources/cpp/ct842-history.cpp) · [Python](../algo-library/src/main/resources/python/ct842-history.py)
+
+**CT 853 · 1 次**　[1477 · 找两个和为目标值且不重叠的子数组](https://leetcode.cn/problems/find-two-non-overlapping-sub-arrays-each-with-target-sum/)　·　中等　·　[题目与示例](QUESTIONS.md#853-找两个和为目标值且不重叠的子数组)
+
+- **最优解**　滑动窗口与前缀最短长度　[Java](../algo-library/src/main/resources/lessons/ct853-window.algo) · [C++](../algo-library/src/main/resources/cpp/ct853-window.cpp) · [Python](../algo-library/src/main/resources/python/ct853-window.py)
+  - 正整数保证每个右端点最多对应一个满足目标和的窗口。用滑动窗口找到它，再与起点之前的最短合法子数组合并，能在线性时间排除所有重叠。
+- 前后缀哈希与切点枚举　[Java](../algo-library/src/main/resources/lessons/ct853-split.algo) · [C++](../algo-library/src/main/resources/cpp/ct853-split.cpp) · [Python](../algo-library/src/main/resources/python/ct853-split.py)
 
 ## 回溯
 
@@ -4685,9 +4747,9 @@
 
 **CT 715 · 2 次**　[610 · 判断三角形](https://leetcode.cn/problems/triangle-judgement/)　·　简单　·　[题目与示例](QUESTIONS.md#715-判断三角形)
 
-- **最优解**　最长边检查　[Java](../algo-library/src/main/resources/lessons/ct715-longest.algo) · [C++](../algo-library/src/main/resources/cpp/ct715-longest.cpp) · [Python](../algo-library/src/main/resources/python/ct715-longest.py)
+- **最优解**　最长边检查　[Java](../algo-library/src/main/resources/lessons/ct715-longest.algo) · [C++](../algo-library/src/main/resources/cpp/ct715-longest.cpp) · [Python](../algo-library/src/main/resources/python/ct715-longest.py) · [SQL](../algo-library/src/main/resources/sql/ct715-longest.sql)
   - 对正整数边长，只需检查两条较短边之和能否严格超过最长边。逐行确定最长边并用安全的整数宽度求和，保留原始记录顺序。
-- 三组差值判断　[Java](../algo-library/src/main/resources/lessons/ct715-subtract.algo) · [C++](../algo-library/src/main/resources/cpp/ct715-subtract.cpp) · [Python](../algo-library/src/main/resources/python/ct715-subtract.py)
+- 三组差值判断　[Java](../algo-library/src/main/resources/lessons/ct715-subtract.algo) · [C++](../algo-library/src/main/resources/cpp/ct715-subtract.cpp) · [Python](../algo-library/src/main/resources/python/ct715-subtract.py) · [SQL](../algo-library/src/main/resources/sql/ct715-subtract.sql)
 
 **CT 843 · 2 次**　[面试题 16.03 · 交点](https://leetcode.cn/problems/intersection-lcci/)　·　困难　·　[题目与示例](QUESTIONS.md#843-交点)
 
@@ -5087,6 +5149,28 @@
   - 将一天分成四十八个半小时桶，桶中用三十个二进制位标记具体分钟。同一位再次出现立刻返回零。按顺序读取已标记的分钟，最后补上跨午夜的间隔。最小圆周间隔的两端之间不可能再有其他记录，否则还会存在更短间隔。
 - 排序比较圆周相邻差　[Java](../algo-library/src/main/resources/lessons/minute-sort.algo) · [C++](../algo-library/src/main/resources/cpp/minute-sort.cpp) · [Python](../algo-library/src/main/resources/python/minute-sort.py)
 
+## 差分
+
+[返回分类索引](#分类索引)
+
+**CT 427 · 7 次**　[1109 · 航班预订统计](https://leetcode.cn/problems/corporate-flight-bookings/)　·　中等　·　[题目与示例](QUESTIONS.md#427-航班预订统计)
+
+- **最优解**　差分记录区间增减　[Java](../algo-library/src/main/resources/lessons/flight-seat-diff.algo) · [C++](../algo-library/src/main/resources/cpp/flight-seat-diff.cpp) · [Python](../algo-library/src/main/resources/python/flight-seat-diff.py)
+  - 将每段预订记为两个变化点。首个航班的零基位置增加座位数，最后一个航班之后的位置减去相同数量，再对变化量逐项累加。区间内部的前缀和包含起点的增加，却还没包含区间外的抵消量，因此恰好增加预订数。
+- 逐订单逐航班累加　[Java](../algo-library/src/main/resources/lessons/flight-seat-loop.algo) · [C++](../algo-library/src/main/resources/cpp/flight-seat-loop.cpp) · [Python](../algo-library/src/main/resources/python/flight-seat-loop.py)
+
+**CT 602 · 3 次**　[1094 · 拼车](https://leetcode.cn/problems/car-pooling/)　·　中等　·　[题目与示例](QUESTIONS.md#602-拼车)
+
+- **最优解**　站点差分　[Java](../algo-library/src/main/resources/lessons/ct602-delta.algo) · [C++](../algo-library/src/main/resources/cpp/ct602-delta.cpp) · [Python](../algo-library/src/main/resources/python/ct602-delta.py)
+  - 每趟车程在上下车位置分别记录人数增减，再沿线路求前缀和，恰好符合乘客可在同站交接的规则。
+- 上车点核载　[Java](../algo-library/src/main/resources/lessons/ct602-boarding.algo) · [C++](../algo-library/src/main/resources/cpp/ct602-boarding.cpp) · [Python](../algo-library/src/main/resources/python/ct602-boarding.py)
+
+**CT 859 · 1 次**　[1674 · 使数组互补的最少操作次数](https://leetcode.cn/problems/minimum-moves-to-make-array-complementary/)　·　中等　·　[题目与示例](QUESTIONS.md#859-使数组互补的最少操作次数)
+
+- **最优解**　区间差分累加改动代价　[Java](../algo-library/src/main/resources/lessons/ct859-diff.algo) · [C++](../algo-library/src/main/resources/cpp/ct859-diff.cpp) · [Python](../algo-library/src/main/resources/python/ct859-diff.py)
+  - 固定一对镜像元素，能靠改动至多一项达到的和构成连续区间，完全无需改动的和只有一个。利用差分叠加这些节省量，一次扫描即可求最少操作数。
+- 枚举目标和与逐对定价　[Java](../algo-library/src/main/resources/lessons/ct859-enumerate.algo) · [C++](../algo-library/src/main/resources/cpp/ct859-enumerate.cpp) · [Python](../algo-library/src/main/resources/python/ct859-enumerate.py)
+
 ## 计数排序
 
 [返回分类索引](#分类索引)
@@ -5282,22 +5366,6 @@
 - **最优解**　环形文本上做 KMP 匹配　[Java](../algo-library/src/main/resources/lessons/rotate-kmp.algo) · [C++](../algo-library/src/main/resources/cpp/rotate-kmp.cpp) · [Python](../algo-library/src/main/resources/python/rotate-kmp.py)
   - 先对目标串计算前缀函数。把原串视为首尾相接的环，从头连续检查最多两倍长度减一个字符，下标取余即可跨越末尾。匹配失败时利用前缀函数回退。长度相等时，每一种旋转都是从环上某一位置开始的连续 n 个字符。
 - 枚举左旋量逐项核对　[Java](../algo-library/src/main/resources/lessons/rotate-offset.algo) · [C++](../algo-library/src/main/resources/cpp/rotate-offset.cpp) · [Python](../algo-library/src/main/resources/python/rotate-offset.py)
-
-## 差分
-
-[返回分类索引](#分类索引)
-
-**CT 427 · 7 次**　[1109 · 航班预订统计](https://leetcode.cn/problems/corporate-flight-bookings/)　·　中等　·　[题目与示例](QUESTIONS.md#427-航班预订统计)
-
-- **最优解**　差分记录区间增减　[Java](../algo-library/src/main/resources/lessons/flight-seat-diff.algo) · [C++](../algo-library/src/main/resources/cpp/flight-seat-diff.cpp) · [Python](../algo-library/src/main/resources/python/flight-seat-diff.py)
-  - 将每段预订记为两个变化点。首个航班的零基位置增加座位数，最后一个航班之后的位置减去相同数量，再对变化量逐项累加。区间内部的前缀和包含起点的增加，却还没包含区间外的抵消量，因此恰好增加预订数。
-- 逐订单逐航班累加　[Java](../algo-library/src/main/resources/lessons/flight-seat-loop.algo) · [C++](../algo-library/src/main/resources/cpp/flight-seat-loop.cpp) · [Python](../algo-library/src/main/resources/python/flight-seat-loop.py)
-
-**CT 602 · 3 次**　[1094 · 拼车](https://leetcode.cn/problems/car-pooling/)　·　中等　·　[题目与示例](QUESTIONS.md#602-拼车)
-
-- **最优解**　站点差分　[Java](../algo-library/src/main/resources/lessons/ct602-delta.algo) · [C++](../algo-library/src/main/resources/cpp/ct602-delta.cpp) · [Python](../algo-library/src/main/resources/python/ct602-delta.py)
-  - 每趟车程在上下车位置分别记录人数增减，再沿线路求前缀和，恰好符合乘客可在同站交接的规则。
-- 上车点核载　[Java](../algo-library/src/main/resources/lessons/ct602-boarding.algo) · [C++](../algo-library/src/main/resources/cpp/ct602-boarding.cpp) · [Python](../algo-library/src/main/resources/python/ct602-boarding.py)
 
 ## 中序遍历
 
@@ -5525,9 +5593,9 @@
 
 **CT 739 · 2 次**　[184 · 部门工资最高的员工](https://leetcode.cn/problems/department-highest-salary/)　·　中等　·　[题目与示例](QUESTIONS.md#739-部门工资最高的员工)
 
-- **最优解**　分组维护并列名单　[Java](../algo-library/src/main/resources/lessons/ct739-group.algo) · [C++](../algo-library/src/main/resources/cpp/ct739-group.cpp) · [Python](../algo-library/src/main/resources/python/ct739-group.py)
+- **最优解**　分组维护并列名单　[Java](../algo-library/src/main/resources/lessons/ct739-group.algo) · [C++](../algo-library/src/main/resources/cpp/ct739-group.cpp) · [Python](../algo-library/src/main/resources/python/ct739-group.py) · [SQL](../algo-library/src/main/resources/sql/ct739-group.sql)
   - 按部门保存最高工资及所有并列员工。每次遇到更高工资就替换当前名单，相同时追加，最后只需按部门编号输出各自名单。
-- 逐人排除更高工资　[Java](../algo-library/src/main/resources/lessons/ct739-exclude.algo) · [C++](../algo-library/src/main/resources/cpp/ct739-exclude.cpp) · [Python](../algo-library/src/main/resources/python/ct739-exclude.py)
+- 逐人排除更高工资　[Java](../algo-library/src/main/resources/lessons/ct739-exclude.algo) · [C++](../algo-library/src/main/resources/cpp/ct739-exclude.cpp) · [Python](../algo-library/src/main/resources/python/ct739-exclude.py) · [SQL](../algo-library/src/main/resources/sql/ct739-exclude.sql)
 
 ## 候选消除
 
@@ -5545,9 +5613,9 @@
 
 **CT 749 · 2 次**　[176 · 第二高的薪水](https://leetcode.cn/problems/second-highest-salary/)　·　简单　·　[题目与示例](QUESTIONS.md#749-第二高的薪水)
 
-- **最优解**　两个不同最大值　[Java](../algo-library/src/main/resources/lessons/ct749-top.algo) · [C++](../algo-library/src/main/resources/cpp/ct749-top.cpp) · [Python](../algo-library/src/main/resources/python/ct749-top.py)
+- **最优解**　两个不同最大值　[Java](../algo-library/src/main/resources/lessons/ct749-top.algo) · [C++](../algo-library/src/main/resources/cpp/ct749-top.cpp) · [Python](../algo-library/src/main/resources/python/ct749-top.py) · [SQL](../algo-library/src/main/resources/sql/ct749-top.sql)
   - 只需维护最高和严格次高两个不同的工资，无需排序整个表。用低于所有合法值的宽整数作哨兵，同时覆盖负值和极端工资。
-- 排序后跳过重复　[Java](../algo-library/src/main/resources/lessons/ct749-ordered.algo) · [C++](../algo-library/src/main/resources/cpp/ct749-ordered.cpp) · [Python](../algo-library/src/main/resources/python/ct749-ordered.py)
+- 排序后跳过重复　[Java](../algo-library/src/main/resources/lessons/ct749-ordered.algo) · [C++](../algo-library/src/main/resources/cpp/ct749-ordered.cpp) · [Python](../algo-library/src/main/resources/python/ct749-ordered.py) · [SQL](../algo-library/src/main/resources/sql/ct749-ordered.sql)
 
 ## 连续段扫描
 
@@ -5555,9 +5623,9 @@
 
 **CT 752 · 2 次**　[180 · 连续出现的数字](https://leetcode.cn/problems/consecutive-numbers/)　·　中等　·　[题目与示例](QUESTIONS.md#752-连续出现的数字)
 
-- **最优解**　连续段计数　[Java](../algo-library/src/main/resources/lessons/ct752-run.algo) · [C++](../algo-library/src/main/resources/cpp/ct752-run.cpp) · [Python](../algo-library/src/main/resources/python/ct752-run.py)
+- **最优解**　连续段计数　[Java](../algo-library/src/main/resources/lessons/ct752-run.algo) · [C++](../algo-library/src/main/resources/cpp/ct752-run.cpp) · [Python](../algo-library/src/main/resources/python/ct752-run.py) · [SQL](../algo-library/src/main/resources/sql/ct752-run.sql)
   - 日志已经按编号排序，只需维护当前相同数字的连续长度。首次达到三时登记该数字，再对结果去重排序，无需保留所有重复三元组。
-- 三行窗口与排序去重　[Java](../algo-library/src/main/resources/lessons/ct752-windows.algo) · [C++](../algo-library/src/main/resources/cpp/ct752-windows.cpp) · [Python](../algo-library/src/main/resources/python/ct752-windows.py)
+- 三行窗口与排序去重　[Java](../algo-library/src/main/resources/lessons/ct752-windows.algo) · [C++](../algo-library/src/main/resources/cpp/ct752-windows.cpp) · [Python](../algo-library/src/main/resources/python/ct752-windows.py) · [SQL](../algo-library/src/main/resources/sql/ct752-windows.sql)
 
 ## 前缀翻转
 
@@ -5688,3 +5756,13 @@
 - **最优解**　以一九七一年为起点　[Java](../algo-library/src/main/resources/lessons/ct850-offset.algo) · [C++](../algo-library/src/main/resources/cpp/ct850-offset.cpp) · [Python](../algo-library/src/main/resources/python/ct850-offset.py)
   - 用已知星期的日期作起点，按完整年份、完整月份和本月已过天数累加。每七天星期重复一次，最后取余即可。
 - 三月起算同余公式　[Java](../algo-library/src/main/resources/lessons/ct850-march.algo) · [C++](../algo-library/src/main/resources/cpp/ct850-march.cpp) · [Python](../algo-library/src/main/resources/python/ct850-march.py)
+
+## 前缀平衡
+
+[返回分类索引](#分类索引)
+
+**CT 860 · 1 次**　[517 · 超级洗衣机](https://leetcode.cn/problems/super-washing-machines/)　·　困难　·　[题目与示例](QUESTIONS.md#860-超级洗衣机)
+
+- **最优解**　前缀流量下界　[Java](../algo-library/src/main/resources/lessons/ct860-flow.algo) · [C++](../algo-library/src/main/resources/cpp/ct860-flow.cpp) · [Python](../algo-library/src/main/resources/python/ct860-flow.py)
+  - 每条相邻边必须净搬运的件数由一侧前缀的盈亏唯一确定。同时考虑单机的净多余量，就能找出最少并行轮数。
+- 两侧缺口求和　[Java](../algo-library/src/main/resources/lessons/ct860-deficit.algo) · [C++](../algo-library/src/main/resources/cpp/ct860-deficit.cpp) · [Python](../algo-library/src/main/resources/python/ct860-deficit.py)

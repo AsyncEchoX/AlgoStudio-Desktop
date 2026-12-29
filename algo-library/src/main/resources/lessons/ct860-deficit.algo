@@ -1,0 +1,68 @@
+name=超级洗衣机 · 两侧缺口求和
+topics=贪心,数组与双指针
+format=一行输入各台洗衣机初始衣服数，用空格分隔。输出最少轮数。
+lc=517
+slug=super-washing-machines
+difficulty=3
+boundary=演示机器数为 1 至 32，每台初始有 0 至 10000 件衣服。每轮一台机器可以接收多件，但最多送出一件，刚收到的衣服下一轮才能送出。
+scene=站在一台洗衣机旁分别检查左右两边还各缺多少件，计算它必须送出的总数。
+pre=左右两段若有缺口，只能经当前机器收到衣服。两边多余的部分则无需当前机器送出。
+idea=先倒序统计后缀总数，正序扫描时分别计算不含自身的左段和右段目标缺口。把两侧正缺口相加，最大值为所求。
+proof=每个缺口对应一条必须向外发送的边，两侧相加给出单机最小发送量。以最大值为轮数，双向供货者可先送完，单向者最后连续发送。单向者每轮至多收一件，未收到的量不超过剩余轮数，均分后至少留一件就能保证每次发送前有衣可送。全零直接平衡。
+vars=suffix 统计后缀衣服数，left 是左侧总数，needL 与 needR 分别是左右缺口，send 是当前台的最少发送量。
+invariant=计算每一台时左右统计都严格排除了自身，只有正缺口会增加它的发送负担。
+time=O(n)。一次倒序建立后缀和，一次正序检查两侧缺口。
+space=O(n)。为每个后缀分配一项衣服数记录。
+mistakes=左右两侧同时缺衣时必须相加，不能只取较大的一侧。
+pitch=我把每台机器当作左右两边的供给者，按两侧缺口计算发送总量，选择负担最大的那一台。
+template=public int findMinMoves(int[] machines) {\n    int n = machines.length;\n    int[] suffix = new int[n + 1];\n    for (int j = 0; j < n; ++j) {\n        int i = n - 1 - j;\n        suffix[i] = machines[i] + suffix[i + 1];\n    }\n    int total = suffix[0];\n    if (total % n != 0) {\n        return -1;\n    }\n    int avg = total / n;\n    int best = 0;\n    int left = 0;\n    for (int i = 0; i < n; ++i) {\n        int needL = i * avg - left;\n        int needR = (n - i - 1) * avg - suffix[i + 1];\n        int send = Math.max(needL, 0) + Math.max(needR, 0);\n        best = Math.max(best, send);\n        left += machines[i];\n    }\n    return best;\n}
+case=1 0 5 => 3
+case=0 3 0 => 2
+case=0 2 0 => -1
+case=1 1 1 => 0
+case=0 0 0 8 => 6
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=32,"数据尺寸无效。"); for(int x:a) in.range(x,0,10000); return s.findMinMoves(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findMinMoves(int[] machines) { // 先倒序统计后缀总数，正序扫描时分别计算不含自身的左段和右段目标缺口。把两侧正缺口相加，最大值为所求。
+        //< __view.begin("").lane("machines",ARRAY,machines).show().quiz("输入数组长度是多少？", machines.length, "按输入顺序逐个计数。").step(START, "站在一台洗衣机旁分别检查左右两边还各缺多少件，计算它必须送出的总数。");
+        int n = machines.length; // 读取元素个数。
+        //> __view.begin("").lane("machines",ARRAY,machines).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] suffix = new int[n + 1]; // 空后缀件数为零。
+        //> __view.begin("").lane("suffix",ARRAY,suffix).show().step(UPDATE_VARIABLE, "空后缀件数为零。");
+        for (int j = 0; j < n; ++j) { // 从最后一台开始累计。
+        //> __view.begin("").scalar("j",j).show().step(ENTER_LOOP, "从最后一台开始累计。");
+            int i = n - 1 - j; // 取出本次倒序下标。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "取出本次倒序下标。");
+            suffix[i] = machines[i] + suffix[i + 1]; // 当前机器与后方总数相加。
+            //> __view.begin("").lane("suffix",ARRAY,suffix,"i",i).show().step(WRITE, "当前机器与后方总数相加。");
+        }
+        int total = suffix[0]; // 整个后缀即总数。
+        //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "整个后缀即总数。");
+        //< __view.begin("").scalar("total",total).scalar("n",n).show().step(COMPARE, "总数能否被机器数整除？");
+        if (total % n != 0) { // 总数能否被机器数整除？
+            //< __view.begin("").scalar("total",total).show().step(RETURN_FUNCTION, "总量不变，无法均分。");
+            return -1; // 总量不变，无法均分。
+        }
+        int avg = total / n; // 计算每台机器的目标件数。
+        //> __view.begin("").scalar("avg",avg).show().step(UPDATE_VARIABLE, "计算每台机器的目标件数。");
+        int best = 0; // 暂未出现必须搬运的衣服。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "暂未出现必须搬运的衣服。");
+        int left = 0; // 首台机器左侧没有衣服。
+        //> __view.begin("").scalar("left",left).show().step(UPDATE_VARIABLE, "首台机器左侧没有衣服。");
+        for (int i = 0; i < n; ++i) { // 分析当前机器的发送责任。
+        //> __view.begin("").lane("machines",ARRAY,machines,"i",i).show().step(ENTER_LOOP, "分析当前机器的发送责任。");
+            int needL = i * avg - left; // 计算左侧机器的总缺口。
+            //> __view.begin("").scalar("needL",needL).show().step(UPDATE_VARIABLE, "计算左侧机器的总缺口。");
+            int needR = (n - i - 1) * avg - suffix[i + 1]; // 计算右侧机器的总缺口。
+            //> __view.begin("").scalar("needR",needR).show().step(UPDATE_VARIABLE, "计算右侧机器的总缺口。");
+            int send = Math.max(needL, 0) + Math.max(needR, 0); // 只向缺衣的一侧发送。
+            //> __view.begin("").scalar("send",send).show().step(UPDATE_VARIABLE, "只向缺衣的一侧发送。");
+            best = Math.max(best, send); // 记录单台最大工作量。
+            //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "记录单台最大工作量。");
+            left += machines[i]; // 为下一台累加左侧总数。
+            //> __view.begin("").scalar("left",left).show().step(UPDATE_VARIABLE, "为下一台累加左侧总数。");
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "最大单机负担恰好可以并行完成。");
+        return best; // 最大单机负担恰好可以并行完成。
+    }

@@ -1,0 +1,56 @@
+name=找两个和为目标值且不重叠的子数组 · 滑动窗口与前缀最短长度
+topics=滑动窗口,动态规划
+lc=1477
+slug=find-two-non-overlapping-sub-arrays-each-with-target-sum
+difficulty=2
+format=第一行输入正整数数组，第二行输入目标值，输出两个不重叠目标区间的最短总长度，无解输出负一。
+scene=当第二个和为三的子数组出现在末尾时，确定之前的哪个位置可以安全地查询第一段的最短长度。
+pre=正数窗口右扩必增、左缩必减。对于同一个右端，最多有一个起点使和恰好达到目标。
+idea=逐个加入右端值，和过大就缩小左端。遇到相等时，把当前长度和左端之前的前缀最短长度相加，再更新新的前缀最短记录。
+proof=被移除的起点已经超出目标，以后只会更大。固定第二段后，只能选择在其左端之前结束的第一段，查询这个前缀的最短长度就得到最优搭配。枚举所有第二段可得全局答案。
+vars=left、right 和 sum 描述窗口，shortest[i] 是前 i 项内一段达标的最短长度，best 是两段最优和。
+invariant=每一轮完成时窗口和不超过目标，前缀记录与全局最优都覆盖了当前及更早的所有结束位置。
+time=O(n)，两个窗口边界分别最多移动 n 次。
+space=O(n)，每个前缀保存一项最短长度。
+boundary=单个元素就可能是合法窗口。只有一段或两段交叠时无法更新最终结果。
+mistakes=不能把当前窗口和整个已读前缀的最短段直接合并，它们可能相交甚至是同一段。
+pitch=我用正数的单调性滑动窗口。找到一个目标和窗口时，把它当第二段，查询起点之前最短的第一段，保证两段不重叠。
+template=public int minSumOfLengths(int[] arr, int target) {\n    int n = arr.length;\n    int best = n + 1;\n    int[] shortest = new int[n + 1];\n    shortest[0] = n + 1;\n    int left = 0;\n    int sum = 0;\n    for (int right = 0; right < n; ++right) {\n        sum += arr[right];\n        while (sum > target) {\n            sum -= arr[left];\n            ++left;\n        }\n        shortest[right + 1] = shortest[right];\n        if (sum == target) {\n            int width = right - left + 1;\n            best = Math.min(best, shortest[left] + width);\n            shortest[right + 1] = Math.min(shortest[right], width);\n        }\n    }\n    if (best > n) {\n        return -1;\n    }\n    return best;\n}
+case=3 2 2 4 3|3 => 2
+case=7 3 4 7|7 => 2
+case=4 3 2 6 2 3 4|6 => -1
+case=1 1 1|2 => -1
+case=1 2 1 2|3 => 4
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,1,1000); int b=in.range(in.num(),1,100000000); return s.minSumOfLengths(a, b);
+%%
+    public int minSumOfLengths(int[] arr, int target) { // 滑动窗口与前缀最短长度。
+        int n = arr.length; // 读取正整数数组。
+        //> t.row("正数",arr).var("target",target).step(START,"读取正整数数组。");
+        int best = n + 1; // 两段不重叠，总长度最多为 n。
+        int[] shortest = new int[n + 1]; // 保存各前缀的单段最短记录。
+        shortest[0] = n + 1; // 空前缀没有合法区间。
+        int left = 0; // 初始窗口为空。
+        int sum = 0; // 记录窗口和。
+        for (int right = 0; right < n; ++right) { // 依次加入右端元素。
+            sum += arr[right]; // 扩大当前窗口。
+            while (sum > target) { // 和过大时排除旧起点。
+                sum -= arr[left]; // 扣去最左元素。
+                ++left; // 收缩左端。
+            }
+            shortest[right + 1] = shortest[right]; // 继承不使用当前末项的最短段。
+            //< t.use("正数").range(left,right+1).var("sum",sum).quiz("当前窗口达到目标和了吗？",sum==target,"收缩后仍需比较窗口和是否恰等于目标。").step(COMPARE,"发现一个目标窗口。");
+            if (sum == target) { // 发现一个目标窗口。
+                int width = right - left + 1; // 计算第二段长度。
+                best = Math.min(best, shortest[left] + width); // 只与起点前的最短段组合。
+                //> t.var("此前最短",shortest[left]).var("best",best).step(UPDATE_VARIABLE,"只与起点前的最短段组合。");
+                shortest[right + 1] = Math.min(shortest[right], width); // 把当前窗口纳入前缀最优。
+                //> t.row("前缀最短",shortest).focus(right+1).step(UPDATE_DP,"把当前窗口纳入前缀最优。");
+            }
+        }
+        if (best > n) { // 没有找到完整的两段。
+            //< t.step(RETURN_FUNCTION,"无解时返回负一。");
+            return -1; // 无解时返回负一。
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

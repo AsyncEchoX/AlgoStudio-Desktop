@@ -1,0 +1,51 @@
+name=使数组互补的最少操作次数 · 枚举目标和与逐对定价
+topics=数学,基础算法
+lc=1674
+slug=minimum-moves-to-make-array-complementary
+difficulty=2
+format=首行输入偶数长度的正整数数组，次行输入元素上限，输出使全部镜像对之和相等的最少修改次数。
+scene=假设所有镜像对都要凑成五，分别保留每对的左值与右值，看看需要补上的另一项是否在允许范围内。
+pre=每对可以独立修改，固定目标和后，要么本来满足，要么能留下其中一项，最坏也只需两次。
+idea=逐个枚举二到两倍上限的目标。对每个镜像对直接尝试原和、保留左值和保留右值三种可能，累计最小修改次数。
+proof=目标处于合法和范围，必能用两个合法值凑出。原和不符且保留任一项都无法补全时两次既必要又充分。各对位置互不重复，最小代价相加就是该目标的最优方案。
+vars=goal 为共享目标和，x 和 y 是镜像对原值，cost 是达成当前目标需要的累计修改数。
+invariant=每次处理完一对后，cost 精确表示已访问位置在当前目标下的最少调整次数。
+time=O(n·limit)，每种可能的和都要检查一半数组长度的镜像对。
+space=O(1)，只记录目标、当前对和累计代价。
+boundary=仅有两个数时总能选择原和。所需补数为一或恰好等于上限都合法。
+mistakes=检查能否保留某个原值时要同时验证补数上下界，不能只看它有没有超过上限。
+pitch=我直接枚举共同的目标和，对每一对分别判断零次、一次还是两次能凑齐。因为各对没有共享位置，累加后取最小即可。
+template=public int minMoves(int[] nums, int limit) {\n    int n = nums.length;\n    int pairs = n / 2;\n    int best = n;\n    for (int goal = 2; goal <= 2 * limit; ++goal) {\n        int cost = 0;\n        for (int i = 0; i < pairs; ++i) {\n            int x = nums[i];\n            int y = nums[n - 1 - i];\n            if (x + y != goal) {\n                boolean keepX = goal - x >= 1 && goal - x <= limit;\n                boolean keepY = goal - y >= 1 && goal - y <= limit;\n                if (keepX || keepY) {\n                    ++cost;\n                } else {\n                    cost += 2;\n                }\n            }\n        }\n        best = Math.min(best, cost);\n    }\n    return best;\n}
+case=1 2 4 3|4 => 1
+case=1 2 2 1|2 => 2
+case=1 2 1 2|2 => 0
+case=1 1|1 => 0
+run=int[] a=in.ints(); in.range(a.length,2,64); for(int z:a) in.range(z,1,64); int b=in.range(in.num(),1,64); in.check(a.length%2==0,"要求偶数长度。"); for(int v:a)in.range(v,1,b); return s.minMoves(a, b);
+%%
+    public int minMoves(int[] nums, int limit) { // 枚举目标和与逐对定价。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int pairs = n / 2; // 每一项只属于一个镜像对。
+        int best = n; // 全部改动也一定能达成。
+        for (int goal = 2; goal <= 2 * limit; ++goal) { // 逐一尝试共同的和。
+            int cost = 0; // 初始化当前目标的总操作数。
+            for (int i = 0; i < pairs; ++i) { // 检查每组镜像位置。
+                int x = nums[i]; // 取左值。
+                int y = nums[n - 1 - i]; // 取右值。
+                //< t.focus(i,n-1-i).var("goal",goal).quiz("这一对需要修改吗？",x+y!=goal,"两数原和等于目标时可以直接保留。").step(COMPARE,"原和不符才需改动。");
+                if (x + y != goal) { // 原和不符才需改动。
+                    boolean keepX = goal - x >= 1 && goal - x <= limit; // 尝试保留左值。
+                    boolean keepY = goal - y >= 1 && goal - y <= limit; // 尝试保留右值。
+                    if (keepX || keepY) { // 至少可以留下一个原值。
+                        ++cost; // 仅改另一项。
+                    } else { // 两个原值都无法保留。
+                        cost += 2; // 必须改动两项。
+                    }
+                }
+            }
+            best = Math.min(best, cost); // 比较当前目标的总代价。
+            //> t.var("cost",cost).var("best",best).step(UPDATE_VARIABLE,"比较当前目标的总代价。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

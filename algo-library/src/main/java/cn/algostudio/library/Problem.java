@@ -154,6 +154,9 @@ public record Problem(int number,String slug,boolean related) {
             case "shu-zu-zhong-shu-zi-chu-xian-de-ci-shu-lcof" -> "LCR 177";
             case "intersection-lcci" -> "面试题 16.03";
             case "zuo-xuan-zhuan-zi-fu-chuan-lcof" -> "LCR 182";
+            case "maximum-lcci" -> "面试题 16.07";
+            case "implement-queue-using-stacks-lcci" -> "面试题 03.04";
+            case "sparse-array-search-lcci" -> "面试题 10.05";
             default -> Integer.toString(number);
         };
     }

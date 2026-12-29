@@ -1,0 +1,62 @@
+name=超级洗衣机 · 前缀流量下界
+topics=贪心,数组与双指针
+format=一行输入各台洗衣机初始衣服数，用空格分隔。输出最少轮数。
+lc=517
+slug=super-washing-machines
+difficulty=3
+boundary=演示机器数为 1 至 32，每台初始有 0 至 10000 件衣服。每轮一台机器可以接收多件，但最多送出一件，刚收到的衣服下一轮才能送出。
+scene=在相邻机器之间画一道分界线，观察为了均分必须有多少衣服穿过它。
+pre=前缀衣服数与目标总数的差决定跨边流向与净流量。
+idea=扫描每台机器的净多余量和前缀差，取所有正多余量与前缀差绝对值的最大值。
+proof=每条边纯向一个方向搬运即可。单向送出的机器负担是相邻边的流量，向两侧送出的负担是自身多余量，两者都是轮数下界。按最大负担设总轮数，双向源头提前发送，单向机器把发送安排在最后若干轮，后续接收也足够支撑发送，因为最终每台至少保留一件。全零时无需操作。
+vars=avg 为均分目标，extra 是当前机器的净多余量，flow 为左侧前缀净流出量，best 是轮数下界。
+invariant=处理完每台后，flow 精确表示其右侧边应向右净传递的件数，负数表示向左。
+time=O(n)。计算总数和前缀流量各扫描一次。
+space=O(1)。只保存总数、前缀差和最大负担。
+mistakes=只取最大边流量会漏掉向两侧同时供货的机器，它每轮总共只能送出一件。
+pitch=我从每个前缀算跨边净流量，再补上单机向两侧发出的限制，最大负担就是所需轮数。
+template=public int findMinMoves(int[] machines) {\n    int n = machines.length;\n    int total = 0;\n    for (int i = 0; i < n; ++i) {\n        total += machines[i];\n    }\n    if (total % n != 0) {\n        return -1;\n    }\n    int avg = total / n;\n    int best = 0;\n    int flow = 0;\n    for (int i = 0; i < n; ++i) {\n        int extra = machines[i] - avg;\n        flow += extra;\n        best = Math.max(best, Math.abs(flow));\n        best = Math.max(best, extra);\n    }\n    return best;\n}
+case=1 0 5 => 3
+case=0 3 0 => 2
+case=0 2 0 => -1
+case=1 1 1 => 0
+case=0 0 0 8 => 6
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=32,"数据尺寸无效。"); for(int x:a) in.range(x,0,10000); return s.findMinMoves(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findMinMoves(int[] machines) { // 扫描每台机器的净多余量和前缀差，取所有正多余量与前缀差绝对值的最大值。
+        //< __view.begin("").lane("machines",ARRAY,machines).show().quiz("输入数组长度是多少？", machines.length, "按输入顺序逐个计数。").step(START, "在相邻机器之间画一道分界线，观察为了均分必须有多少衣服穿过它。");
+        int n = machines.length; // 读取元素个数。
+        //> __view.begin("").lane("machines",ARRAY,machines).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int total = 0; // 初始化总件数。
+        //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "初始化总件数。");
+        for (int i = 0; i < n; ++i) { // 清点每台机器。
+        //> __view.begin("").lane("machines",ARRAY,machines,"i",i).show().step(ENTER_LOOP, "清点每台机器。");
+            total += machines[i]; // 累加已有衣服。
+            //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "累加已有衣服。");
+        }
+        //< __view.begin("").scalar("total",total).scalar("n",n).show().step(COMPARE, "总数能否被机器数整除？");
+        if (total % n != 0) { // 总数能否被机器数整除？
+            //< __view.begin("").scalar("total",total).show().step(RETURN_FUNCTION, "总量不变，无法均分。");
+            return -1; // 总量不变，无法均分。
+        }
+        int avg = total / n; // 计算每台机器的目标件数。
+        //> __view.begin("").scalar("avg",avg).show().step(UPDATE_VARIABLE, "计算每台机器的目标件数。");
+        int best = 0; // 暂未出现必须搬运的衣服。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "暂未出现必须搬运的衣服。");
+        int flow = 0; // 左侧没有机器，初始净流量为零。
+        //> __view.begin("").scalar("flow",flow).show().step(UPDATE_VARIABLE, "左侧没有机器，初始净流量为零。");
+        for (int i = 0; i < n; ++i) { // 从左到右移动分界线。
+        //> __view.begin("").lane("machines",ARRAY,machines,"i",i).show().step(ENTER_LOOP, "从左到右移动分界线。");
+            int extra = machines[i] - avg; // 当前机器需要净送出的数量。
+            //> __view.begin("").scalar("extra",extra).show().step(UPDATE_VARIABLE, "当前机器需要净送出的数量。");
+            flow += extra; // 把当前机器纳入前缀。
+            //> __view.begin("").scalar("flow",flow).show().step(UPDATE_VARIABLE, "把当前机器纳入前缀。");
+            best = Math.max(best, Math.abs(flow)); // 跨越分界线的净流量限制轮数。
+            //> __view.begin("").scalar("best",best).scalar("flow",flow).show().step(UPDATE_VARIABLE, "跨越分界线的净流量限制轮数。");
+            best = Math.max(best, extra); // 当前机器本身每轮最多送一件。
+            //> __view.begin("").scalar("best",best).scalar("extra",extra).show().step(UPDATE_VARIABLE, "当前机器本身每轮最多送一件。");
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "最大单机负担恰好可以并行完成。");
+        return best; // 最大单机负担恰好可以并行完成。
+    }

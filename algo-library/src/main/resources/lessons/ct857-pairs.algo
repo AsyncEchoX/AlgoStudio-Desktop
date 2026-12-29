@@ -1,0 +1,60 @@
+name=安排会议日程 · 比较全部时段对
+topics=数组与双指针,贪心
+format=前两行各输入一人的时段，时段内用空格隔开起止时间，多段间用分号隔开，空列表写 []。第三行输入时长。输出 [开始, 结束] 或 []。
+lc=1229
+slug=meeting-scheduler
+difficulty=2
+boundary=每人演示 0 至 12 个时段，端点为非负三十二位整数，开始严格早于结束，同一人的时段互不重叠。持续时间为正整数。允许会议恰好在空闲时段末尾结束。
+scene=不用预先调整输入顺序，逐个核对双方时段能否容纳会议。
+pre=任何一场合格会议都必须对应双方各一个时段。
+idea=枚举所有时段对，算出交集长度。合格时用交集起点更新目前最早的开始时间，最后按时长恢复结束时间。
+proof=每对时段允许的最早开始就是两起点中较晚者。所有可行会议都有对应的一对时段，比较这些起点的最小值即可得到全局最早时间。
+vars=i 和 j 枚举双方时段，lo 和 hi 是交集边界，best 为最早可行起点或负一。
+invariant=处理完任意时段对后，best 是目前所有合格交集里最早的起点。
+time=O(mn + m)。对第一人的每个时段遍历第二人的全部时段。
+space=O(1)。只保留交集端点和当前最优起点。
+mistakes=输入可能乱序，不可在找到第一对合格时段时直接返回。
+pitch=我逐对求交，筛掉太短的共同时间，并在所有剩余交集里选择最小起点。
+template=public int[] minAvailableDuration(int[][] a, int[][] b, int duration) {\n    int m = a.length;\n    int n = b.length;\n    int best = -1;\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            int lo = Math.max(a[i][0], b[j][0]);\n            int hi = Math.min(a[i][1], b[j][1]);\n            if (hi - lo >= duration) {\n                if (best < 0 || lo < best) {\n                    best = lo;\n                }\n            }\n        }\n    }\n    if (best >= 0) {\n        return new int[]{best, best + duration};\n    }\n    return new int[0];\n}
+case=10 50;60 120;140 210|0 15;60 70|8 => [60, 68]
+case=10 50;60 120|0 15;60 70|12 => []
+case=30 50;1 11|5 10|5 => [5, 10]
+case=0 1|1 3|1 => []
+case=[]|3 6|1 => []
+run=int[][] a=in.grid(); in.check(a.length>=0 && a.length<=12 && (a.length==0 || a[0].length==2),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,2147483647);  int[][] b=in.grid(); in.check(b.length>=0 && b.length<=12 && (b.length==0 || b[0].length==2),"数据尺寸无效。"); for(int[] row:b) for(int x:row) in.range(x,0,2147483647);  int t=in.range(in.num(),1,2147483647); for(int i=0;i<a.length;i++){in.check(a[i][0]<a[i][1],"区间长度必须为正。");for(int j=0;j<i;j++)in.check(a[i][0]>=a[j][1]||a[j][0]>=a[i][1],"同一人的区间不能重叠。");}  for(int i=0;i<b.length;i++){in.check(b[i][0]<b[i][1],"区间长度必须为正。");for(int j=0;j<i;j++)in.check(b[i][0]>=b[j][1]||b[j][0]>=b[i][1],"同一人的区间不能重叠。");}  return s.minAvailableDuration(a,b,t);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] minAvailableDuration(int[][] a, int[][] b, int duration) { // 枚举所有时段对，算出交集长度。合格时用交集起点更新目前最早的开始时间，最后按时长恢复结束时间。
+        //< __view.begin("").scalar("duration",duration).show().quiz("输入的 duration 是多少？", duration, "读取对应的一行输入。").step(START, "不用预先调整输入顺序，逐个核对双方时段能否容纳会议。");
+        int m = a.length; // 读取第一人的时段数。
+        //> __view.begin("").scalar("m",m).scalar("duration",duration).show().quiz("m 的初值是多少？", m, "读取第一人的时段数。").step(UPDATE_VARIABLE, "读取第一人的时段数。");
+        int n = b.length; // 读取第二人的时段数。
+        //> __view.begin("").scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取第二人的时段数。");
+        int best = -1; // 暂未找到合格时段。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "暂未找到合格时段。");
+        for (int i = 0; i < m; ++i) { // 读取第一人的一个时段。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "读取第一人的一个时段。");
+            for (int j = 0; j < n; ++j) { // 对应检查第二人的每一段。
+            //> __view.begin("").scalar("j",j).show().step(ENTER_LOOP, "对应检查第二人的每一段。");
+                int lo = Math.max(a[i][0], b[j][0]); // 双方都已空闲的最早时刻。
+                //> __view.begin("").scalar("i",i).scalar("j",j).scalar("lo",lo).show().step(UPDATE_VARIABLE, "双方都已空闲的最早时刻。");
+                int hi = Math.min(a[i][1], b[j][1]); // 至少一人即将结束空闲的时刻。
+                //> __view.begin("").scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "至少一人即将结束空闲的时刻。");
+                //< __view.begin("").scalar("hi",hi).scalar("lo",lo).scalar("duration",duration).show().step(COMPARE, "先用差值判断，避免起点加时长溢出。");
+                if (hi - lo >= duration) { // 先用差值判断，避免起点加时长溢出。
+                    //< __view.begin("").scalar("best",best).scalar("lo",lo).show().step(COMPARE, "首次可行或比旧方案更早。");
+                    if (best < 0 || lo < best) { // 首次可行或比旧方案更早。
+                        best = lo; // 记录目前最早起点。
+                        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "记录目前最早起点。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(COMPARE, "是否得到合格起点？");
+        if (best >= 0) { // 是否得到合格起点？
+            //< __view.begin("").scalar("best",best).scalar("duration",duration).show().step(RETURN_FUNCTION, "按给定持续时间确定终点。");
+            return new int[]{best, best + duration}; // 按给定持续时间确定终点。
+        }
+        //< __view.begin("").scalar("m",m).scalar("n",n).show().step(RETURN_FUNCTION, "双方没有足够长的共同空闲时间。");
+        return new int[0]; // 双方没有足够长的共同空闲时间。
+    }

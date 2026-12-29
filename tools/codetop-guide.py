@@ -12,6 +12,7 @@ MAIN = ROOT / "algo-library/src/main"
 RES = MAIN / "resources"
 DOC = ROOT / "docs/CODETOP.md"
 LINK = "../algo-library/src/main/resources"
+SQL = set(COUNTS["sql"].split(","))
 
 
 def table(name):
@@ -31,7 +32,10 @@ def method_line(lesson, name):
     python = f"python/{lesson}.py"
     if not all((RES / path).is_file() for path in (java, cpp, python)):
         raise ValueError(f"Missing source for {lesson}")
-    return f"{name}　[Java]({LINK}/{java}) · [C++]({LINK}/{cpp}) · [Python]({LINK}/{python})"
+    text = f"{name}　[Java]({LINK}/{java}) · [C++]({LINK}/{cpp}) · [Python]({LINK}/{python})"
+    if lesson in SQL:
+        text += f" · [SQL]({LINK}/sql/{lesson}.sql)"
+    return text
 
 
 def guide():
@@ -58,7 +62,7 @@ def guide():
     out = [
         f"# CodeTop 前 {len(questions)} · 按最优解分类",
         "",
-        "[按出现次数查看完整排名](../ALGORITHM_COVERAGE.md#codetop)　·　[图文指南](../USER_GUIDE.md)　·　[离线题库和样例](QUESTIONS.md)",
+        "[按出现次数查看完整排名](../ALGORITHM_COVERAGE.md#codetop)　·　[图文指南](../USER_GUIDE.md)　·　[离线题库和样例](QUESTIONS.md)　·　[数据库题](#数据库题参考语句)",
         "",
         f"**{len(categories)} 个分类 · {count} 种解法**　" + "、".join(f"{levels[i]} {difficulty[i]} 题" for i in levels) + "。",
         "",
@@ -76,6 +80,32 @@ def guide():
     for i in range(0, len(order), 3):
         cells = [f"[{name}](#{anchor(name)}) · {len(categories[name])}" for name in order[i:i + 3]]
         out.append("| " + " | ".join(cells + [""] * (3 - len(cells))) + " |")
+    if {path.stem for path in (RES / "sql").glob("*.sql")} != SQL:
+        raise ValueError("Review the SQL catalogue before generating the method guide")
+    sql_rows = []
+    linked = set()
+    for rank, _, _, freq, _, best, title, *_ in questions:
+        if best not in SQL:
+            continue
+        links = []
+        for lesson, name in methods[rank]:
+            if lesson not in SQL or lesson in linked:
+                raise ValueError(f"Check SQL for {lesson}")
+            linked.add(lesson)
+            links.append(f"[{name}]({LINK}/sql/{lesson}.sql)")
+        sql_rows.append(f"| CT {rank} | {title} | {freq} | " + " · ".join(links) + " |")
+    if linked != SQL:
+        raise ValueError("Incomplete SQL index")
+    out.extend(["", "## 数据库题参考语句", "",
+                f"共 {len(sql_rows)} 题、{len(linked)} 份 SQL。在程序里搜索对应的名次，例如 `ct421`。"
+                "先看三种语言如何分组、排序或连接，再到“题目”里展开“SQL 参考解法”。选择其他解法可对照另一条语句。",
+                "",
+                "表名和列名使用力扣题目的定义。仓库在独立的 SQLite 内存库中核对每份语句，"
+                "每个输入都重新建表。可查阅[建表与输入转换](../tools/references/database.py)。",
+                ""])
+    if "1050" in methods:
+        out.extend(["**CT 1050 需要删除重复行。请仅在一次性练习表中执行，切勿连接个人学习库或业务数据库。**", ""])
+    out.extend(["| 名次 | 中文题名 | 次数 | 可复制的 SQL |", "|---|---|---:|---|", *sql_rows])
     for group in order:
         out.extend(["", f"## {group}", "", "[返回分类索引](#分类索引)", ""])
         for rank, key, level, freq, _, best, title, _, new, reason, original in categories[group]:

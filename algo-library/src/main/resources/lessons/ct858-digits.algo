@@ -1,0 +1,47 @@
+name=阶乘函数后K个零 · 五进制权重分解
+topics=数学,贪心
+lc=793
+slug=preimage-size-of-factorial-zeroes-function
+difficulty=3
+format=输入一行目标尾零数 k，输出恰好具有该尾零数的阶乘自变量个数。
+scene=把组号五写成五进制十，对照组号四，看看阶乘尾零数为何由四突然跳到了六。
+pre=五倍组号的阶乘尾零数等于组号加上组号除五、二十五等的各次整除结果。组号的五进制数位因此对应一、六、三十一等权重。
+idea=由一开始反复乘五加一构造权重。再从最高权重向下取商和余数，若某次商超过四就无法构成合法五进制组号，否则有唯一组号。
+proof=每个五进制数位的权重是从一到相应五次幂的几何和。任一权重严格大于所有低位填四的总贡献，所以由高到低的商必须是该位数字。每个可表示目标恰有一组连续五个整数，不可表示时为零个。
+vars=weight 表示当前五进制位的贡献，target 为尚未表示的尾零数，digit 为当前位的必需数字。
+invariant=处理高位后，尚未分解的目标小于上一个权重，必须全部由更低位表示。
+time=O(log(k+1)+1)，权重逐次约扩大五倍，再沿原路下降。
+space=O(1)，直接利用权重递推式恢复前一项。
+boundary=目标为零时对应零至四。遇到商为五不能直接向上进位，更高一位的权重比五倍当前权重多一。
+mistakes=权重不是五的整数幂，必须包含更低次幂的贡献，例如第二个权重是六。
+pitch=我把每五个连续自变量看成一组，组号按五进制展开后，尾零数变成若干固定权重的组合。只要每个商都在零到四之间就有五个答案。
+template=public int preimageSizeFZF(int k) {\n    long target = k;\n    long weight = 1;\n    while (weight * 5 + 1 <= target) {\n        weight = weight * 5 + 1;\n    }\n    while (weight > 0) {\n        long digit = target / weight;\n        if (digit >= 5) {\n            return 0;\n        }\n        target %= weight;\n        weight = (weight - 1) / 5;\n    }\n    return 5;\n}
+case=5 => 0
+case=0 => 5
+case=3 => 5
+case=6 => 5
+case=30 => 0
+run=int a=in.range(in.num(),0,1000000000); return s.preimageSizeFZF(a);
+%%
+    public int preimageSizeFZF(int k) { // 五进制权重分解。
+        long target = k; // 用宽整数处理尾零目标。
+        //> t.row("目标",new int[]{k}).step(START,"用宽整数处理尾零目标。");
+        long weight = 1; // 最低位每单位贡献一个零。
+        while (weight * 5 + 1 <= target) { // 寻找不超过目标的最高权重。
+            weight = weight * 5 + 1; // 加上新一层五因子的贡献。
+            //> t.var("weight",weight).step(UPDATE_VARIABLE,"加上新一层五因子的贡献。");
+        }
+        while (weight > 0) { // 从高到低确定组号数位。
+            long digit = target / weight; // 计算必需的五进制位。
+            //> t.var("剩余",target).var("weight",weight).quiz("该位能作为五进制数字吗？",digit<5,"每一位只能取零至四。").step(READ,"计算必需的五进制位。");
+            if (digit >= 5) { // 当前目标跳过了某个权重间隙。
+                //< t.var("非法数位",digit).step(RETURN_FUNCTION,"不存在对应组号。");
+                return 0; // 不存在对应组号。
+            }
+            target %= weight; // 扣除高位贡献。
+            weight = (weight - 1) / 5; // 恢复下一较低权重。
+            //> t.var("剩余",target).var("weight",weight).step(UPDATE_VARIABLE,"恢复下一较低权重。");
+        }
+        //< t.step(RETURN_FUNCTION,"找到唯一合法组号，对应五个整数。");
+        return 5; // 找到唯一合法组号，对应五个整数。
+    }

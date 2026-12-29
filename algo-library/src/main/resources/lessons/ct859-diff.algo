@@ -1,0 +1,52 @@
+name=使数组互补的最少操作次数 · 区间差分累加改动代价
+topics=基础算法,数学
+lc=1674
+slug=minimum-moves-to-make-array-complementary
+difficulty=2
+format=首行输入偶数长度的正整数数组，次行输入元素上限，输出使全部镜像对之和相等的最少修改次数。
+scene=固定二和四这一对，元素最多为四，列出改动至多一项能够得到的和，并标出原本已经满足的和。
+pre=区间加减可以只标记左端的变化与右端之后的反向变化，再做前缀累加恢复每一点的值。
+idea=先假设每对需要修改两次，对能一次达到的和区间统一减一，对原和位置再减一。最后从最小和到最大和扫描差分求最小值。
+proof=设较小元素为 x，较大为 y。分别保留两者得到区间从 x 加一到 x 加上限、从 y 加一到 y 加上限。两区间相接或重叠，原和在其中，故逐层扣减恰好得到各对的真实代价。各对独立，代价可以叠加。
+vars=delta 存各目标和处的代价变化，lo 与 hi 表示一次以内可达范围，sum 为原和，cost 是扫描时的总代价。
+invariant=每对处理后，差分的前缀给出这些镜像对相对全部改动所节省的负代价。
+time=O(n+limit)，每对只修改四个差分位置，最后扫描所有可行目标和。
+space=O(limit)，差分表长度与可能的和范围成正比。
+boundary=原和与区间端点重合时变化量要叠加。最大和之后仍需一格撤销区间更新。
+mistakes=差分的右侧变化应放在闭区间右端加一的位置，否则会误算刚好取到上限的和。
+pitch=我把每对的代价看成一个分段函数，先按两次计算，在一段范围减一次，在原和点再减一次，用差分统一累计。
+template=public int minMoves(int[] nums, int limit) {\n    int n = nums.length;\n    int pairs = n / 2;\n    int best = n;\n    int[] delta = new int[2 * limit + 2];\n    for (int i = 0; i < pairs; ++i) {\n        int x = nums[i];\n        int y = nums[n - 1 - i];\n        int lo = Math.min(x, y) + 1;\n        int hi = Math.max(x, y) + limit;\n        int sum = x + y;\n        --delta[lo];\n        ++delta[hi + 1];\n        --delta[sum];\n        ++delta[sum + 1];\n    }\n    int cost = n;\n    for (int goal = 2; goal <= 2 * limit; ++goal) {\n        cost += delta[goal];\n        best = Math.min(best, cost);\n    }\n    return best;\n}
+case=1 2 4 3|4 => 1
+case=1 2 2 1|2 => 2
+case=1 2 1 2|2 => 0
+case=1 1|1 => 0
+run=int[] a=in.ints(); in.range(a.length,2,64); for(int z:a) in.range(z,1,64); int b=in.range(in.num(),1,64); in.check(a.length%2==0,"要求偶数长度。"); for(int v:a)in.range(v,1,b); return s.minMoves(a, b);
+%%
+    public int minMoves(int[] nums, int limit) { // 区间差分累加改动代价。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int pairs = n / 2; // 每一项只属于一个镜像对。
+        int best = n; // 全部改动也一定能达成。
+        int[] delta = new int[2 * limit + 2]; // 预留最大和之后的撤销位置。
+        for (int i = 0; i < pairs; ++i) { // 逐对登记变化。
+            int x = nums[i]; // 左端元素。
+            int y = nums[n - 1 - i]; // 对应右端元素。
+            int lo = Math.min(x, y) + 1; // 保留较小项能够达到的最小和。
+            int hi = Math.max(x, y) + limit; // 保留较大项能够达到的最大和。
+            int sum = x + y; // 不修改的唯一和。
+            //> t.use("数组").focus(i,n-1-i).var("lo",lo).var("hi",hi).quiz("哪一个和完全不需要修改？",sum,"直接把原来两个元素相加。").step(READ,"不修改的唯一和。");
+            --delta[lo]; // 进入至多改一次的范围。
+            ++delta[hi + 1]; // 离开该范围后恢复。
+            --delta[sum]; // 原和再少改一次。
+            ++delta[sum + 1]; // 点更新在下一位置撤销。
+            //> t.row("代价变化",delta).range(lo,hi+1).focus(sum).step(WRITE,"点更新在下一位置撤销。");
+        }
+        int cost = n; // 初始按每对两次计算。
+        for (int goal = 2; goal <= 2 * limit; ++goal) { // 扫描所有共同目标和。
+            cost += delta[goal]; // 前缀累加得到总代价。
+            best = Math.min(best, cost); // 保存最少修改次数。
+            //> t.focus(goal).var("cost",cost).var("best",best).step(UPDATE_VARIABLE,"保存最少修改次数。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

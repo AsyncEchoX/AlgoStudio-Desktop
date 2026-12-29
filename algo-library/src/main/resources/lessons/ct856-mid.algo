@@ -1,0 +1,59 @@
+name=稀疏数组搜索 · 中点向左探测
+topics=数组与双指针
+format=首行单词按空格分隔，用 - 表示一个空字符串，空数组写 []。第二行给出目标。输出从零起算的下标。
+boundary=至多 40 项，非空单词与目标由 1 至 16 个小写字母组成。空项可以连续出现。
+template=public int findString(String[] a,String target) {\n    int l = 0;\n    int r = a.length-1;\n    int ans = -1;\n    while (l<=r) {\n        int m = (l+r)/2;\n        int i = m;\n        while (i>=l && a[i].isEmpty()) {\n            i--;\n        }\n        if (i<l || a[i].compareTo(target)<0) {\n            l = m+1;\n        } else {\n            if (a[i].equals(target)) {\n                ans = i;\n            }\n            r = i-1;\n        }\n    }\n    return ans;\n}
+lc=1005
+difficulty=1
+slug=sparse-array-search-lcci
+scene=当中点落在一段空串中时，向左探测可比较的词，并记住原中点便于整段跳过。
+pre=只有非空词之间有字典序关系，空串位置不提供大小信息。
+idea=区间取中点并向左找非空词。不存在或该词偏小时跳过整个左半段，否则记录相等位置并在该词左侧继续查找。
+proof=探测到的词是左半段最后的非空词。它偏小时左半段不可能命中，若它大于等于目标则右侧不会有更早的命中。相等时先保存即可安全缩短区间。
+vars=l 与 r 限定闭区间，m 是原中点，i 为实际比较位置，ans 保存最近找到的候选。
+invariant=若还有比 ans 更早的答案，它一定在当前区间内。
+time=O(n+L log n)，每轮排除至少半个区间，扫过的空位也会被排除，L 是最大词长。
+space=O(1)，只保留区间端点与候选下标。
+mistakes=不能直接拿空串与目标比较。若左半段全空，要从原中点之后继续。
+pitch=我在左半段找最大的有效词，用它判断是否能跳过整个左半段。
+case=at - - ball - car|ball => 3
+case=- a - a -|a => 1
+case=- - -|b => -1
+case=a - c|b => -1
+case=[]|x => -1
+run=String[] a=in.words(); String t=in.line(),prev=""; in.check(a.length<=40 && t.matches("[a-z]{1,16}"),"至多 40 项，目标为 1 至 16 个小写字母。"); for(int i=0;i<a.length;i++){ if(a[i].equals("-")) a[i]=""; else {in.check(a[i].matches("[a-z]{1,16}") && a[i].compareTo(prev)>=0,"非空项须为有序小写单词。"); prev=a[i];} } return s.findString(a,t);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findString(String[] a,String target) { // 在含空串的有序数组中定位目标。
+        //< __view.begin("").lane("a", ARRAY, a).scalar("target", target).show().step(START, "从原数组首项开始查找。");
+        int l = 0; // 从原数组首项开始查找。
+        int r = a.length-1; // 闭区间包含末项。
+        int ans = -1; // 尚未发现候选。
+        //> __view.begin("").scalar("l", l).scalar("r", r).scalar("ans", ans).show().step(WRITE, "尚未发现候选。");
+        //< __view.begin("").scalar("l", l).scalar("r", r).scalar("ans", ans).lane("a", ARRAY, a).show().step(COMPARE, "只要区间非空就继续。");
+        while (l<=r) { // 只要区间非空就继续。
+            int m = (l+r)/2; // 划出左半段的末端。
+            //> __view.begin("").scalar("m", m).scalar("l", l).scalar("r", r).lane("a", ARRAY, a, "m", m).show().quiz("这一轮的中点下标是多少？", m, "划出左半段的末端。").step(WRITE, "划出左半段的末端。");
+            int i = m; // 探测时保留原中点。
+            //< __view.begin("").scalar("i", i).scalar("l", l).lane("a", ARRAY, a).show().step(COMPARE, "跳过空串。");
+            while (i>=l && a[i].isEmpty()) { // 跳过空串。
+                i--; // 向左寻找有效词。
+                //> __view.begin("").scalar("i", i).scalar("m", m).show().step(MOVE_POINTER, "向左寻找有效词。");
+            }
+            //< __view.begin("").scalar("i", i).scalar("l", l).scalar("target", target).lane("a", ARRAY, a).show().step(COMPARE, "检查左半段是否不可能含目标。");
+            if (i<l || a[i].compareTo(target)<0) { // 检查左半段是否不可能含目标。
+                l = m+1; // 排除整个左半段。
+                //> __view.begin("").scalar("l", l).scalar("r", r).show().step(MOVE_POINTER, "排除整个左半段。");
+            } else { // 找到不小于目标的词。
+                //< __view.begin("").scalar("i", i).lane("a", ARRAY, a, "i", i).scalar("target", target).show().step(COMPARE, "检查相等条件。");
+                if (a[i].equals(target)) { // 检查相等条件。
+                    ans = i; // 记下当前最早候选。
+                    //> __view.begin("").scalar("ans", ans).show().step(WRITE, "记下当前最早候选。");
+                }
+                r = i-1; // 继续找更早的位置。
+                //> __view.begin("").scalar("l", l).scalar("r", r).scalar("ans", ans).show().step(MOVE_POINTER, "继续找更早的位置。");
+            }
+        }
+        //< __view.begin("").scalar("ans", ans).show().step(RETURN_FUNCTION, "交付最早匹配或负一。");
+        return ans; // 交付最早匹配或负一。
+    }

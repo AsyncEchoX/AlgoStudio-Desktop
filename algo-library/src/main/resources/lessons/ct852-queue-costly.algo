@@ -1,0 +1,81 @@
+name=化栈为队 · 入队时调整双栈
+topics=栈队列与堆
+difficulty=1
+lc=304
+slug=implement-queue-using-stacks-lcci
+scene=在每次入队时将新元素压至旧元素下方，观察队首如何一直留在栈顶。
+format=用空格分隔操作，push 后带一个整数，pop 出队，peek 读队首，empty 判空。最多 64 个词元，[] 表示无操作。输出按顺序收集的查询和出队结果。
+pre=主栈从顶部向下是 1、2。先把它们移到辅助栈，放入 3，再移回旧值。确认顶部仍然是最早入队的 1。
+idea=让主栈栈顶始终是最早入队的值。入队时把旧值暂借到辅助栈，压入新值，再把旧值全部移回。
+proof=两次倒栈保持旧值原有次序，新值先压在最底端。所以队首在栈顶，出队直接弹出主栈即可。
+vars=data 存从队尾到队首的次序，temp 只在压入时暂存旧元素。
+invariant=每次入队完成后，主栈顶都是最早进入且还没有离开队列的元素。
+time=入队 O(n)，出队、查看队首和判空均为 O(1)。
+space=O(n)，主栈和辅助栈共保存正在排队的值。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　[] → []　empty → [true]
+mistakes=第二次倒栈必须恢复全部旧值。只把旧元素移走却不移回会让新值先出队。
+pitch=我采用入队时调整双栈。让主栈栈顶始终是最早入队的值。每次入队完成后，主栈顶都是最早进入且还没有离开队列的元素。 入队 O(n)，出队、查看队首和判空均为 O(1)。
+template=class MyQueue {\n    private final Deque<Integer> data = new ArrayDeque<>();\n    private final Deque<Integer> temp = new ArrayDeque<>();\n    public void push(int x) {\n        while (!data.isEmpty()) {\n            int old = data.removeLast();\n            temp.addLast(old);\n        }\n        data.addLast(x);\n        while (!temp.isEmpty()) {\n            int old = temp.removeLast();\n            data.addLast(old);\n        }\n    }\n    public int pop() {\n        int x = data.removeLast();\n        return x;\n    }\n    public int peek() {\n        return data.getLast();\n    }\n    public boolean empty() {\n        return data.isEmpty();\n    }\n}\npublic List<String> simulate(String[] ops) {\n    MyQueue q = new MyQueue();\n    List<String> ans = new ArrayList<>();\n    for (int i = 0; i < ops.length; i++) {\n        String cmd = ops[i];\n        if (cmd.equals("push")) q.push(Integer.parseInt(ops[++i])); else if (cmd.equals("pop")) {\n            ans.add(String.valueOf(q.pop()));\n        } else if (cmd.equals("peek")) {\n            ans.add(String.valueOf(q.peek()));\n        } else {\n            ans.add(String.valueOf(q.empty()));\n        }\n    }\n    return ans;\n}
+case=push 1 push 2 peek push 3 pop peek empty pop pop empty => [1, 1, 2, false, 2, 3, true]
+case=[] => []
+case=empty => [true]
+case=push -5 peek peek pop => [-5, -5, -5]
+case=push 4 push 4 pop pop empty => [4, 4, true]
+case=push 8 => []
+run=String[] a=in.words(); in.check(a.length<=64,"最多 64 个词元"); int count=0; for(int i=0;i<a.length;i++){String cmd=a[i]; if(cmd.equals("push")){in.check(++i<a.length,"push 后需要一个整数"); Integer.parseInt(a[i]); count++;}else if(cmd.equals("pop")||cmd.equals("peek")){in.check(count>0,"不能读取空队列"); if(cmd.equals("pop"))count--;}else in.check(cmd.equals("empty"),"未知指令");} return s.simulate(a);
+%%
+    class MyQueue { // 用入队时的搬运换取随时可读的队首
+        private final Deque<Integer> data = new ArrayDeque<>(); // 主栈顶部为队首
+        private final Deque<Integer> temp = new ArrayDeque<>(); // 入队操作的辅助空间
+        //> private TraceBuilder state(){return t.row("临时栈",STACK,temp).row("主栈",STACK,data);}
+        public void push(int x) { // 新值必须放到所有旧值下面
+            //< state().var("x",x).quiz("要先搬走几个旧值？",data.size(),"入队前主栈中每个值都要移到临时栈。").step(COMMAND,"准备压入新值 "+x+"。");
+            while (!data.isEmpty()) { // 逐个挪走
+                int old = data.removeLast(); // 主栈取顶
+                //> state().row("转移中",new int[]{old}).step(POP,"主栈弹出 "+old+"。");
+                temp.addLast(old); // 逆序保存
+                //> state().row("转移中",new int[0]).step(PUSH,"临时栈保存这个元素。");
+            }
+            data.addLast(x); // 放在空主栈的底部
+            //> state().focus(0).step(PUSH,"新元素 "+x+" 放在最底部。");
+            while (!temp.isEmpty()) { // 恢复旧次序
+                int old = temp.removeLast(); // 取回一个旧值
+                //> state().row("转移中",new int[]{old}).step(POP,"从临时栈取回 "+old+"。");
+                data.addLast(old); // 最早的旧值最后回到主栈顶
+                //> state().focus(data.size()-1).row("转移中",new int[0]).step(PUSH,"放回主栈，逐步恢复队首。");
+            }
+        }
+        public int pop() { // 直接弹出队首
+            int x = data.removeLast(); // 输入保证非空
+            //> state().var("出队",x).step(DEQUEUE,"取走队首 "+x+"。");
+            return x; // 返回已移除的元素
+        }
+        public int peek() { // 不移除只读取
+            //< state().focus(data.size()-1).step(READ,"队首为 "+data.getLast()+"。");
+            return data.getLast(); // 顶端即最早入队者
+        }
+        public boolean empty() { // 入队结束后辅助栈一定为空
+            //< state().var("项数",data.size()).step(COMPARE,"只需检查主栈是否为空。");
+            return data.isEmpty(); // 空队列判定
+        }
+    }
+    public List<String> simulate(String[] ops) { // 依次执行操作脚本
+        MyQueue q = new MyQueue(); // 一次脚本共享同一队列
+        //> q.state().row("转移中",new int[0]).row("指令",ops).row("结果",RESULT,List.of()).step(START,"每次入队都把新项送到主栈底，以便总能直接读取队首。","词元数",ops.length);
+        List<String> ans = new ArrayList<>(); // 只收集有返回值的查询
+        for (int i = 0; i < ops.length; i++) { // 每轮处理一条完整指令
+            String cmd = ops[i]; // 读取操作名
+            //> t.use("指令").ptr("i",i).focus(i).step(COMMAND,"执行 "+cmd+"。","i",i,"cmd",cmd);
+            if (cmd.equals("push")) { // 参数紧随操作名
+                q.push(Integer.parseInt(ops[++i])); // 数字与指令一同消费
+            } else if (cmd.equals("pop")) { // 移除并记录队首
+                ans.add(String.valueOf(q.pop())); // 保存离开的元素
+            } else if (cmd.equals("peek")) { // 查询不改队列内容
+                ans.add(String.valueOf(q.peek())); // 保存读到的队首
+            } else { // 其余已校验指令为判空
+                ans.add(String.valueOf(q.empty())); // 记录布尔结果
+            }
+            //< @for (int i = 0; i < ops.length; i++) {@ t.row("结果",RESULT,ans).var("结果数",ans.size()).step(WRITE,"本条操作完成，已记录 "+ans.size()+" 项返回值。");
+        }
+        return ans; // 保留原指令顺序
+    }

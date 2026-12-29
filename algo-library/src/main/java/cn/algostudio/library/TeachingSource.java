@@ -125,6 +125,8 @@ final class TeachingSource {
             case "ct832-symmetric-queue" -> "symmetric-queue";
             case "ct838-two-single-xor" -> "two-single-xor";
             case "ct838-two-single-count" -> "two-single-count";
+            case "ct852-two-stack-queue" -> "two-stack-queue";
+            case "ct852-queue-costly" -> "queue-costly";
             default -> id;
         };
     }
