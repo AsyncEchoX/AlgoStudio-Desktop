@@ -1,0 +1,42 @@
+name=数组中数字出现的次数 II · 并行维护模三状态
+topics=技巧
+scene=把二进制最低位连续输入三个一，跟踪两个状态位如何回到零，再加入只出现一次的数字。
+format=输入一行整数，输出唯一没有重复的值。
+pre=每个二进制位的出现次数对 3 取余，只可能为 0、1 或 2。两个掩码可以并行记录后两种状态。
+idea=用两个位掩码分别表示各位累计出现一次和两次的状态。对新数先更新一次状态，再用新的状态更新两次状态。
+proof=任意位在读入一个一时都会经历零、一次、两次、零的循环。三次相同的贡献恰好抵消，最后一次掩码保留唯一值的全部位。
+vars=ones 和 twos 各位分别表示该位累计出现次数除以三余一或余二，x 每次推进所有位的状态。
+invariant=任意位在读入一个一时都会经历零、一次、两次、零的循环。
+time=O(n)。每个整数只需固定次数的位运算。
+space=O(1)。两个状态寄存器。
+boundary=输入 1 至 64 个 32 位有符号整数，除了唯一值之外的每个数都必须正好出现三次。
+mistakes=第二个表达式使用的是刚刚算出的 ones，不能把二者写成基于旧值的同步赋值。
+pitch=我把同一位出现的次数对三取余，用两个掩码同时维护所有位的三种状态。出现三次的部分被清空，只剩单次数字贡献的位。
+template=public int singleNumber(int[] nums) {\n    int ones = 0;\n    int twos = 0;\n    for (int x : nums) {\n        ones = (ones ^ x) & ~twos;\n        twos = (twos ^ x) & ~ones;\n    }\n    return ones;\n}
+lc=178
+slug=shu-zu-zhong-shu-zi-chu-xian-de-ci-shu-ii-lcof
+difficulty=2
+case=2 2 3 2 => 3
+case=0 1 0 1 0 1 99 => 99
+case=-5 => -5
+case=-1 -1 -1 -2147483648 => -2147483648
+case=-7 2 -7 -7 => 2
+run=int[] nums = in.ints(); in.check(1 <= nums.length && nums.length <= 64, "nums 长度应在 1 到 64 之间。"); for (int item : nums) {     in.check(-2147483648L <= item && item <= 2147483647, "nums 每个值应在 -2147483648 至 2147483647 之间。"); } Map<Integer, Integer> counts = new LinkedHashMap<>(); for (int num : nums) {     counts.put(num, counts.getOrDefault(num, 0) + 1); } int one = 0; for (int num : nums) {     in.check(counts.get(num) == 1 || counts.get(num) == 3, "只允许出现一次或三次。");     if (counts.get(num) == 1) {         one += 1;     } } in.check(one == 1, "需要恰好一个数字只出现一次。"); return s.singleNumber(nums);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int singleNumber(int[] nums) { // 并行维护模三状态。用两个位掩码分别表示各位累计出现一次和两次的状态。对新数先更新一次状态，再用新的状态更新两次状态。
+        //< __view.begin("").lane("nums", ARRAY, nums).show().quiz("开始时 nums 的长度是多少？", nums.length, "先从输入确认 nums 的范围，首个下标为 0。").step(START, "并行维护模三状态。用两个位掩码分别表示各位累计出现一次和两次的状态。对新数先更新一次状态，再用新的状态更新两次状态。");
+        int ones = 0; // 令 ones 取值 0。
+        //> __view.begin("ones").lane("nums", ARRAY, nums).scalar("ones", ones).show().step(UPDATE_VARIABLE, "令 ones 取值 0。" + "  " + "ones = " + TraceBuilder.print(ones));
+        int twos = 0; // 令 twos 取值 0。
+        //> __view.begin("twos").lane("nums", ARRAY, nums).scalar("ones", ones).scalar("twos", twos).show().step(UPDATE_VARIABLE, "令 twos 取值 0。" + "  " + "twos = " + TraceBuilder.print(twos));
+        for (int x : nums) { // 依次读取 nums 中的元素，当前元素记为 x。
+        //> __view.begin("").lane("nums", ARRAY, nums).scalar("ones", ones).scalar("twos", twos).scalar("x", x).show().step(READ, "依次读取 nums 中的元素，当前元素记为 x。" + "  " + "x = " + TraceBuilder.print(x));
+            ones = (ones ^ x) & ~twos; // 旧状态为两次的位不能转入一次。
+            //> __view.begin("ones").lane("nums", ARRAY, nums).scalar("ones", ones).scalar("twos", twos).scalar("x", x).show().quiz("这一步 ones 的值是多少？", ones, "旧状态为两次的位不能转入一次。").step(UPDATE_VARIABLE, "旧状态为两次的位不能转入一次。" + "  " + "ones = " + TraceBuilder.print(ones));
+            twos = (twos ^ x) & ~ones; // 用 (twos 异或 x) & 按位取反 ones 计算新的 twos。
+            //> __view.begin("twos").lane("nums", ARRAY, nums).scalar("ones", ones).scalar("twos", twos).scalar("x", x).show().quiz("这一步 twos 的值是多少？", twos, "用 (twos 异或 x) & 按位取反 ones 计算新的 twos。").step(UPDATE_VARIABLE, "用 (twos 异或 x) & 按位取反 ones 计算新的 twos。" + "  " + "twos = " + TraceBuilder.print(twos));
+        }
+        //< __view.begin("").lane("nums", ARRAY, nums).scalar("ones", ones).scalar("twos", twos).show().step(RETURN_FUNCTION, "本次调用的结果是 ones，将它交给调用方。" + "  " + "返回值 = " + TraceBuilder.print(ones));
+        return ones; // 本次调用的结果是 ones，将它交给调用方。
+    }

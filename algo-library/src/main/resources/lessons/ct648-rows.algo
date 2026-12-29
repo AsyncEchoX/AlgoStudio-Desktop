@@ -1,0 +1,54 @@
+name=二维区域和检索 - 矩阵不可变 · 逐行前缀和合并区间
+topics=基础算法,数组与双指针
+lc=304
+slug=range-sum-query-2d-immutable
+difficulty=2
+format=第一行输入分号分行的矩阵。第二行每组 r1 c1 r2 c2 表示含两端的矩形，组间用分号分隔，输出各矩形之和。
+scene=把一个跨三行的矩形拆成三个横条，分别在每一行上用两个前缀差计算条内元素和。
+pre=固定一行时，矩形在这一行中覆盖一个连续区间。行内前缀和允许常数时间查询这个区间。
+idea=分别为每行建立从零开始的前缀数组，然后枚举每条查询覆盖的行，把这些行中同一列区间的和累计起来。
+proof=每个横条都能由右界前缀减左界前缀得到。各行单元没有重合，所有横条拼接后恰好覆盖目标矩形，因此它们的和就是答案。
+vars=prefix[i][j] 是原矩阵第 i 行前 j 项之和，strip 是一条横带的和，ans[k] 保存第 k 次查询的累加结果。
+invariant=处理第 i 行之前，当前结果已经包含所有从 top 到 i−1 的行在指定列区间内的贡献。
+time=O(mn+Σh)，建表线性，每条查询的耗时与其覆盖的行数 h 成正比。
+space=O(mn)，每行多保存一个零前缀，另有 O(q) 的返回数组。
+boundary=单列区域仍要逐行累加。允许出现负数，前缀值不必单调递增。
+mistakes=行前缀只在列方向多一格。查询起始行直接使用原下标，不能也向下偏移一格。
+pitch=我把矩形按行切成互不重叠的横条。每条用两个行内前缀相减得到和，最后按行相加，尤其适合比较矮的查询。
+template=public int[] sumRegions(int[][] matrix, int[][] queries) {\n    int m = matrix.length;\n    int n = matrix[0].length;\n    int count = queries.length;\n    int[] ans = new int[count];\n    int[][] prefix = new int[m][n + 1];\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            prefix[i][j + 1] = prefix[i][j] + matrix[i][j];\n        }\n    }\n    for (int k = 0; k < count; ++k) {\n        int top = queries[k][0];\n        int left = queries[k][1];\n        int bottom = queries[k][2] + 1;\n        int right = queries[k][3] + 1;\n        for (int i = top; i < bottom; ++i) {\n            int strip = prefix[i][right] - prefix[i][left];\n            ans[k] += strip;\n        }\n    }\n    return ans;\n}
+case=3 0 1 4 2;5 6 3 2 1;1 2 0 1 5;4 1 0 1 7;1 0 3 0 5|2 1 4 3;1 1 2 2;1 2 2 4 => [8, 11, 12]
+case=1 -2;3 5|0 0 1 1;0 1 0 1 => [7, -2]
+case=5|0 0 0 0 => [5]
+case=8 9|[] => []
+run=int[][] a=in.grid(); in.range(a.length,1,12); in.range(a[0].length,1,12); for(int[] row:a) for(int v:row) in.range(v,-1000000,1000000); int[][] q=in.grid(); in.range(q.length,0,24); for(int[] x:q) in.check(x.length==4 && 0<=x[0] && x[0]<=x[2] && x[2]<a.length && 0<=x[1] && x[1]<=x[3] && x[3]<a[0].length,"请检查矩形查询的行列范围。"); return s.sumRegions(a,q);
+%%
+    public int[] sumRegions(int[][] matrix, int[][] queries) { // 逐行前缀和合并区间。
+        int m = matrix.length; // 记录行数。
+        //> t.grid("矩阵",matrix,0,0).step(START,"记录行数。");
+        int n = matrix[0].length; // 记录列数。
+        int count = queries.length; // 统计查询数量。
+        int[] ans = new int[count]; // 为每个查询预留一个结果。
+        int[][] prefix = new int[m][n + 1]; // 每一行独立补一个零。
+        for (int i = 0; i < m; ++i) { // 行号与原矩阵相同。
+            for (int j = 0; j < n; ++j) { // 逐列累加。
+                prefix[i][j + 1] = prefix[i][j] + matrix[i][j]; // 在本行前缀后加入新值。
+                //> t.grid("矩阵",matrix,i,j).grid("行前缀",prefix,i,j+1,i*(n+1)+j).quiz("加入当前值后行前缀是多少？",prefix[i][j+1],"上一列的前缀加上当前元素。").step(UPDATE_DP,"在本行前缀后加入新值。");
+            }
+        }
+        for (int k = 0; k < count; ++k) { // 按输入顺序回答查询。
+            int top = queries[k][0]; // 保留左上角行号。
+            //> t.row("查询",queries[k]).var("k",k).step(READ,"保留左上角行号。");
+            int left = queries[k][1]; // 保留左上角列号。
+            int bottom = queries[k][2] + 1; // 将末行变为不包含的边界。
+            int right = queries[k][3] + 1; // 将末列变为不包含的边界。
+            //> t.grid("矩阵",matrix,bottom-1,right-1,top*n+left).var("bottom",bottom).var("right",right).step(SELECT_RANGE,"将末列变为不包含的边界。");
+            for (int i = top; i < bottom; ++i) { // 枚举矩形实际覆盖的行。
+                int strip = prefix[i][right] - prefix[i][left]; // 两个行前缀之差即横条和。
+                //> t.grid("行前缀",prefix,i,right,i*(n+1)+left).var("strip",strip).step(READ,"两个行前缀之差即横条和。");
+                ans[k] += strip; // 将这一横条加入查询结果。
+                //> t.row("结果",ans).focus(k).step(WRITE,"将这一横条加入查询结果。");
+            }
+        }
+        //< t.var("查询数",count).step(RETURN_FUNCTION,"按原查询顺序返回矩形和。");
+        return ans; // 按原查询顺序返回矩形和。
+    }

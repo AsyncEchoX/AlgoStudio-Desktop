@@ -1,0 +1,49 @@
+name=员工空闲时间 · 合并忙碌时段
+topics=贪心,数组与双指针
+format=输入一行，每条记录按员工编号、开始、结束输入，用空格分隔三项，分号分隔记录。输出空闲区间列表。
+lc=759
+slug=employee-free-time
+difficulty=3
+boundary=共有 1 至 16 条记录，员工编号 1 至 8。时间为 0 至 40 的整数，开始严格早于结束。同一员工的时段按时间顺序给出且内部不重叠。首尾相接不产生空隙。
+scene=将两个员工的工作时段放在一起，比较嵌套、首尾相接和分离时该不该输出空隙。
+pre=所有人都空闲意味着没有任何工作区间覆盖此处。只需要看工作区间并集的内部缺口。
+idea=把记录按开始时间排序，维护已扫描工作的最晚结束时间。下一个开始时间若严格更大就输出缺口，再更新最晚结束时间。
+proof=已处理区间不会越过当前右端，未处理区间的起点都不早于下一起点。因此两者间的正长度空隙完整且不会被补上。若起点更早或相等则两段合并，故不会漏掉任何内部空隙。
+vars=right 记录已处理的最晚结束时间，block 为当前工作记录，out 保存有限空闲段。
+invariant=每轮开始时，早于当前合并区间的公共空闲段都已经按序输出，right 不会向左移动。
+time=O(n log n)。排序 n 条记录后，只需线性扫描并合并区间。
+space=O(n)。返回值最多含 n 减一段，排序临时空间在同一上界内。
+mistakes=遇到短区间嵌在长区间中时不能直接覆盖右端点。相接时也不要输出零长度区间。
+pitch=我先把所有人的忙碌时间合在一起，按起点扫描，只在已知右端和下一起点真正分开时输出空档。
+template=public List<List<Integer>> employeeFreeTime(int[][] work) {\n    int n = work.length;\n    List<List<Integer>> out = new ArrayList<>();\n    Arrays.sort(work, Comparator.comparingInt(r -> r[1]));\n    int right = work[0][2];\n    for (int[] block : work) {\n        if (block[1] > right) {\n            out.add(List.of(right, block[1]));\n        }\n        right = Math.max(right, block[2]);\n    }\n    return out;\n}
+case=1 1 2;1 5 6;2 1 3 => [[3, 5]]
+case=2 3 5 => []
+case=1 0 2;2 2 4 => []
+case=1 2 3;2 0 5;1 6 7;2 9 10 => [[5, 6], [7, 9]]
+case=1 0 1;1 39 40 => [[1, 39]]
+run=int[][] a=in.grid(); int[] ends=new int[9]; in.check(a.length>=1 && a.length<=16 && a[0].length==3,"工作记录无效。"); for(int[] r:a){int i=in.range(r[0],1,8); in.range(r[1],ends[i],39); ends[i]=in.range(r[2],r[1]+1,40);} return s.employeeFreeTime(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> employeeFreeTime(int[][] work) { // 把记录按开始时间排序，维护已扫描工作的最晚结束时间。下一个开始时间若严格更大就输出缺口，再更新最晚结束时间。
+        //< __view.begin("").grid("work",work).show().quiz("每条记录有几个字段？", work[0].length, "用第一条记录的列数判断。").step(START, "将两个员工的工作时段放在一起，比较嵌套、首尾相接和分离时该不该输出空隙。");
+        int n = work.length; // 读取记录总数。
+        //> __view.begin("").grid("work",work).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        List<List<Integer>> out = new ArrayList<>(); // 只保存有限且非空的公共空档。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "只保存有限且非空的公共空档。");
+        Arrays.sort(work, Comparator.comparingInt(r -> r[1])); // 按开始时刻稳定排序。
+        //> __view.begin("").grid("work",work).show().step(UPDATE_VARIABLE, "按开始时刻稳定排序。");
+        int right = work[0][2]; // 以第一项的结束时间初始化。
+        //> __view.begin("").scalar("right",right).grid("work",work,0,2).show().step(UPDATE_VARIABLE, "以第一项的结束时间初始化。");
+        for (int[] block : work) { // 读取下一个忙碌区间。
+        //> __view.begin("").lane("block",ARRAY,block).scalar("right",right).show().step(ENTER_LOOP, "读取下一个忙碌区间。");
+            //< __view.begin("").lane("block",ARRAY,block).scalar("right",right).show().step(COMPARE, "与之前工作之间是否有正长度空隙？");
+            if (block[1] > right) { // 与之前工作之间是否有正长度空隙？
+                out.add(List.of(right, block[1])); // 输出这段完整空档。
+                //> __view.begin("").lane("out",RESULT,out).scalar("right",right).show().step(UPDATE_VARIABLE, "输出这段完整空档。");
+            }
+            right = Math.max(right, block[2]); // 覆盖范围只向右延伸。
+            //> __view.begin("").lane("block",ARRAY,block).scalar("right",right).show().step(UPDATE_VARIABLE, "覆盖范围只向右延伸。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回全部有限公共空闲区间。");
+        return out; // 返回全部有限公共空闲区间。
+    }

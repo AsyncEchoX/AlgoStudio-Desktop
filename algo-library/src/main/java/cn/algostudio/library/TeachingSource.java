@@ -95,6 +95,10 @@ final class TeachingSource {
             case "ct601-ugly-min-heap" -> "ugly-min-heap";
             case "ct625-level" -> "level";
             case "ct625-level-dfs" -> "level-dfs";
+            case "ct642-pow-binary" -> "pow-binary";
+            case "ct642-pow-recursive" -> "pow-recursive";
+            case "ct649-singleton-fsm" -> "singleton-fsm";
+            case "ct649-singleton-bitcount" -> "singleton-bitcount";
             default -> id;
         };
     }

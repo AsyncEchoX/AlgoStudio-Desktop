@@ -1,0 +1,63 @@
+name=根据身高重建队列 · 矮个先选空位
+topics=贪心
+format=每人用空格分隔身高和计数，人员之间用分号隔开。输出按站位顺序排列的二元组列表。
+lc=406
+slug=queue-reconstruction-by-height
+difficulty=2
+boundary=输入 1 至 16 人，身高在 0 至 100 之间，k 从 0 起且小于总人数。只接受存在合法队列的数据，同身高不能有相同的 k。
+scene=先给最矮的人挑位置，把前面应当由高个占据的位置暂时留空。
+pre=从矮到高安排时，尚未使用的空位都会被不矮于当前人的人占据。同身高优先安排 k 较大的人。
+idea=按身高升序、同高按 k 降序处理。每次从左向右跳过 k 个空位，把当前人放在随后第一个空位。
+proof=已站好的矮个不计入当前要求。同身高的人从右往左确定位置，先放的人在当前人后方。因此前面恰有 k 个空位会被不矮的人填入，先前的计数也不受影响。
+vars=free 标记空位，remain 表示仍需跳过的空位数，out 是最终站位表。
+invariant=已填位置不会移动，每个已安排的人把前方空位视为不矮于自己的人时恰好满足计数。
+time=O(n²)。排序后为每个人线性寻找空位，最多检查 n² 个位置。
+space=O(n)。空位表和输出队列各有 n 个位置，排序辅助空间至多线性。
+mistakes=同高的记录要让 k 大的先找空位，这样后放的人才会站在前面并填补预留位置。
+pitch=我让矮个先占位，数过 k 个预留给高个的空位后再站下，同高从后往前排。
+template=public int[][] reconstructQueue(int[][] people) {\n    int n = people.length;\n    Arrays.sort(people, (a,b) -> a[0] == b[0] ? b[1] - a[1] : a[0] - b[0]);\n    int[][] out = new int[n][2];\n    boolean[] free = new boolean[n];\n    Arrays.fill(free, true);\n    for (int[] p : people) {\n        int remain = p[1];\n        for (int i = 0; i < n; ++i) {\n            if (free[i]) {\n                if (remain == 0) {\n                    out[i] = p;\n                    free[i] = false;\n                    break;\n                }\n                remain -= 1;\n            }\n        }\n    }\n    return out;\n}
+case=7 0;4 4;7 1;5 0;6 1;5 2 => [[5, 0], [7, 0], [5, 2], [6, 1], [4, 4], [7, 1]]
+case=0 0 => [[0, 0]]
+case=2 1;2 0 => [[2, 0], [2, 1]]
+case=3 0;1 2;2 1 => [[3, 0], [2, 1], [1, 2]]
+case=3 0;1 0;2 0 => [[1, 0], [2, 0], [3, 0]]
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=16 && a[0].length==2,"需要身高和人数。"); for(int[] p:a){in.range(p[0],0,100);int k=0, same=0;for(int[] q:a){if(q[0]>p[0] || (q[0]==p[0] && q[1]<p[1])) k++; if(Arrays.equals(p,q)) same++;}in.check(same==1 && p[1]>=0 && p[1]<=k,"计数不合法。");} return s.reconstructQueue(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[][] reconstructQueue(int[][] people) { // 按身高升序、同高按 k 降序处理。每次从左向右跳过 k 个空位，把当前人放在随后第一个空位。
+        //< __view.begin("").grid("people",people).show().quiz("每条记录有几个字段？", people[0].length, "用第一条记录的列数判断。").step(START, "先给最矮的人挑位置，把前面应当由高个占据的位置暂时留空。");
+        int n = people.length; // 读取记录总数。
+        //> __view.begin("").grid("people",people).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        Arrays.sort(people, (a,b) -> a[0] == b[0] ? b[1] - a[1] : a[0] - b[0]); // 矮个在前，同高大计数在前。
+        //> __view.begin("").grid("people",people).show().step(UPDATE_VARIABLE, "矮个在前，同高大计数在前。");
+        int[][] out = new int[n][2]; // 预留最终站位。
+        //> __view.begin("").grid("out",out).show().step(UPDATE_VARIABLE, "预留最终站位。");
+        boolean[] free = new boolean[n]; // 每个位置用一个标记表示。
+        //> __view.begin("").lane("free",ARRAY,free).show().step(UPDATE_VARIABLE, "每个位置用一个标记表示。");
+        Arrays.fill(free, true); // 开始时所有位置都空闲。
+        //> __view.begin("").lane("free",ARRAY,free).show().step(UPDATE_VARIABLE, "开始时所有位置都空闲。");
+        for (int[] p : people) { // 读取当前人的身高与要求。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "读取当前人的身高与要求。");
+            int remain = p[1]; // 确定需要预留的空位数量。
+            //> __view.begin("").scalar("remain",remain).lane("p",ARRAY,p).show().step(UPDATE_VARIABLE, "确定需要预留的空位数量。");
+            for (int i = 0; i < n; ++i) { // 从左到右寻找位置。
+            //> __view.begin("").lane("free",ARRAY,free,"i",i).scalar("remain",remain).show().step(ENTER_LOOP, "从左到右寻找位置。");
+                //< __view.begin("").lane("free",ARRAY,free,"i",i).scalar("remain",remain).show().step(COMPARE, "只数空闲位置。");
+                if (free[i]) { // 只数空闲位置。
+                    //< __view.begin("").lane("free",ARRAY,free,"i",i).scalar("remain",remain).show().step(COMPARE, "需要预留的空位是否已经足够？");
+                    if (remain == 0) { // 需要预留的空位是否已经足够？
+                        out[i] = p; // 确定最终站位。
+                        //> __view.begin("").grid("out",out,i,0).scalar("i",i).show().step(WRITE, "确定最终站位。");
+                        free[i] = false; // 记录该位置已占用。
+                        //> __view.begin("").lane("free",ARRAY,free,"i",i).show().step(WRITE, "记录该位置已占用。");
+                        //< __view.begin("").lane("free",ARRAY,free,"i",i).show().step(EXIT_LOOP, "当前人的安置结束。");
+                        break; // 当前人的安置结束。
+                    }
+                    remain -= 1; // 再预留一个位置。
+                    //> __view.begin("").lane("free",ARRAY,free,"i",i).scalar("remain",remain).show().step(UPDATE_VARIABLE, "再预留一个位置。");
+                }
+            }
+        }
+        //< __view.begin("").grid("out",out).show().step(RETURN_FUNCTION, "返回最终站位表。");
+        return out; // 返回最终站位表。
+    }

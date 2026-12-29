@@ -1,0 +1,52 @@
+name=二维区域和检索 - 矩阵不可变 · 二维前缀和与四角容斥
+topics=基础算法,数组与双指针
+lc=304
+slug=range-sum-query-2d-immutable
+difficulty=2
+format=第一行输入分号分行的矩阵。第二行每组 r1 c1 r2 c2 表示含两端的矩形，组间用分号分隔，输出各矩形之和。
+scene=画出一个从第二行第二列起算的矩形，检查扣除上方和左方时哪部分会被重复扣除。
+pre=二维前缀用行数和列数作下标。预留全零首行首列后，贴着边缘的矩形也能使用统一的四项公式。
+idea=先用上方加左方减重叠再加当前格建表。查询时右下角坐标各加一，将对应前缀扣除上边和左边，再补回左上重叠区。
+proof=目标前缀中，矩形外但只属于一个扣除区的项被恰好减一次。左上重叠区被减两次，补加一次后同样抵消。只有矩形内部保留一次。
+vars=prefix[i][j] 记录前 i 行前 j 列之和。top、left 是包含的起点，bottom、right 是不包含的终点。
+invariant=按行建表时当前项依赖的三个前缀都已完整，处理查询时表中内容不会改变。
+time=O(mn+q)，建表访问每个矩阵单元一次，q 条查询各用常数时间。
+space=O(mn)，存储二维前缀表，另需 O(q) 返回查询结果。
+boundary=单格查询也要把两个结束下标各加一。查询集合为空时直接返回空数组。
+mistakes=建表时要减去重叠，查询时则要加回重叠。混淆这两个方向会算错非贴边区域。
+pitch=矩阵不变，所以我一次建好所有左上前缀矩形。每次查询用四个角做加减，查询的面积再大也只需四次读取。
+template=public int[] sumRegions(int[][] matrix, int[][] queries) {\n    int m = matrix.length;\n    int n = matrix[0].length;\n    int count = queries.length;\n    int[] ans = new int[count];\n    int[][] prefix = new int[m + 1][n + 1];\n    for (int i = 1; i <= m; ++i) {\n        for (int j = 1; j <= n; ++j) {\n            int overlap = prefix[i - 1][j - 1];\n            prefix[i][j] = prefix[i - 1][j] + prefix[i][j - 1] - overlap + matrix[i - 1][j - 1];\n        }\n    }\n    for (int k = 0; k < count; ++k) {\n        int top = queries[k][0];\n        int left = queries[k][1];\n        int bottom = queries[k][2] + 1;\n        int right = queries[k][3] + 1;\n        ans[k] = prefix[bottom][right] - prefix[top][right] - prefix[bottom][left] + prefix[top][left];\n    }\n    return ans;\n}
+case=3 0 1 4 2;5 6 3 2 1;1 2 0 1 5;4 1 0 1 7;1 0 3 0 5|2 1 4 3;1 1 2 2;1 2 2 4 => [8, 11, 12]
+case=1 -2;3 5|0 0 1 1;0 1 0 1 => [7, -2]
+case=5|0 0 0 0 => [5]
+case=8 9|[] => []
+run=int[][] a=in.grid(); in.range(a.length,1,12); in.range(a[0].length,1,12); for(int[] row:a) for(int v:row) in.range(v,-1000000,1000000); int[][] q=in.grid(); in.range(q.length,0,24); for(int[] x:q) in.check(x.length==4 && 0<=x[0] && x[0]<=x[2] && x[2]<a.length && 0<=x[1] && x[1]<=x[3] && x[3]<a[0].length,"请检查矩形查询的行列范围。"); return s.sumRegions(a,q);
+%%
+    public int[] sumRegions(int[][] matrix, int[][] queries) { // 二维前缀和与四角容斥。
+        int m = matrix.length; // 记录行数。
+        //> t.grid("矩阵",matrix,0,0).step(START,"记录行数。");
+        int n = matrix[0].length; // 记录列数。
+        int count = queries.length; // 统计查询数量。
+        int[] ans = new int[count]; // 为每个查询预留一个结果。
+        int[][] prefix = new int[m + 1][n + 1]; // 额外行列用于表示空前缀。
+        for (int i = 1; i <= m; ++i) { // 逐行扩展矩形。
+            for (int j = 1; j <= n; ++j) { // 逐列扩展矩形。
+                int overlap = prefix[i - 1][j - 1]; // 读取上方与左方共有的区域。
+                //> t.grid("矩阵",matrix,i-1,j-1).var("overlap",overlap).step(READ,"读取上方与左方共有的区域。");
+                prefix[i][j] = prefix[i - 1][j] + prefix[i][j - 1] - overlap + matrix[i - 1][j - 1]; // 合并前缀并计入右下单元。
+                //> t.grid("前缀",prefix,i,j,(i-1)*(n+1)+j,i*(n+1)+j-1,(i-1)*(n+1)+j-1).quiz("重叠部分需要减去多少？",overlap,"上方和左方都包含它，只保留一份。").step(UPDATE_DP,"合并前缀并计入右下单元。");
+            }
+        }
+        for (int k = 0; k < count; ++k) { // 按输入顺序回答查询。
+            int top = queries[k][0]; // 保留左上角行号。
+            //> t.row("查询",queries[k]).var("k",k).step(READ,"保留左上角行号。");
+            int left = queries[k][1]; // 保留左上角列号。
+            int bottom = queries[k][2] + 1; // 将末行变为不包含的边界。
+            int right = queries[k][3] + 1; // 将末列变为不包含的边界。
+            //> t.grid("矩阵",matrix,bottom-1,right-1,top*n+left).var("bottom",bottom).var("right",right).step(SELECT_RANGE,"将末列变为不包含的边界。");
+            ans[k] = prefix[bottom][right] - prefix[top][right] - prefix[bottom][left] + prefix[top][left]; // 扣除上方和左侧，补回重复扣除的左上部分。
+            //> t.grid("前缀",prefix,bottom,right,top*(n+1)+right,bottom*(n+1)+left,top*(n+1)+left).row("结果",ans).focus(k).step(WRITE,"扣除上方和左侧，补回重复扣除的左上部分。");
+        }
+        //< t.var("查询数",count).step(RETURN_FUNCTION,"按原查询顺序返回矩形和。");
+        return ans; // 按原查询顺序返回矩形和。
+    }

@@ -1,0 +1,52 @@
+name=等差数列划分 II - 子序列 · 按最后两个下标枚举前驱
+topics=动态规划
+lc=446
+slug=arithmetic-slices-ii-subsequence
+difficulty=3
+format=输入一行整数数组，输出长度至少三的等差子序列数量，按下标区分。
+scene=固定最后两个位置为六和八，反推其前一项应为四，试着延长所有以四和六收尾的链。
+pre=末两项决定等差序列的公差。枚举倒数第三项时，只需要比较两个相邻差是否完全相同。
+idea=对每对下标 j、i 建立计数，先包含这两个下标组成的唯一短链。逐个检验之前的 k，若差相同就把以 k、j 结尾的全部链转入。
+proof=长度大于二的序列按倒数第三个下标能唯一分组。每组对应之前一对下标的所有合法链，且每条链都能延长。最终去掉每个状态中唯一的二元组就得到答案。
+vars=dp[j][i] 保存最后两个下标为 j 和 i 的链数，k 是倒数第三项，diff 是待匹配的公差。
+invariant=按末项 i 递增计算时，所有 dp[k][j] 都已有完整计数，且每条链至少包含一次其指定的末两项。
+time=O(n³)，最多枚举所有严格递增的下标三元组。
+space=O(n²)，用宽整数表存储每个末尾下标对的链数。
+boundary=不足三项时只有二元组或空表。差值要在宽整数范围内计算，负数与零公差同样适用。
+mistakes=若每次匹配只增加一，就只统计了长度三的序列，无法把更长的前缀继续传递。
+pitch=我保存以每对下标结束的所有等差链。再往前找差值相同的项，整批迁移已有链，最后把每个状态自带的一对减去。
+template=public long numberOfArithmeticSlices(int[] nums) {\n    int n = nums.length;\n    long total = 0;\n    long[][] dp = new long[n][n];\n    for (int i = 1; i < n; ++i) {\n        for (int j = 0; j < i; ++j) {\n            long diff = (long) nums[i] - nums[j];\n            dp[j][i] = 1;\n            for (int k = 0; k < j; ++k) {\n                long prev = (long) nums[j] - nums[k];\n                if (prev == diff) {\n                    dp[j][i] += dp[k][j];\n                }\n            }\n            total += dp[j][i] - 1;\n        }\n    }\n    return total;\n}
+case=2 4 6 8 10 => 7
+case=7 7 7 7 7 => 16
+case=-2147483648 0 -2147483648 => 0
+case=6 3 0 => 1
+case=5 => 0
+case=1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 => 4294966767
+run=int[] a=in.ints(); in.range(a.length,1,32); return s.numberOfArithmeticSlices(a);
+%%
+    public long numberOfArithmeticSlices(int[] nums) { // 按最后两个下标枚举前驱。
+        int n = nums.length; // 记录数组长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录数组长度。");
+        long total = 0; // 用宽整数累计长度至少三的方案。
+        long[][] dp = new long[n][n]; // 末两项分别作为行号与列号。
+        for (int i = 1; i < n; ++i) { // 从第二个位置起可以形成二元组。
+            for (int j = 0; j < i; ++j) { // 枚举倒数第二个下标。
+                long diff = (long) nums[i] - nums[j]; // 计算末两项的精确公差。
+                //> t.use("数组").focus(j,i).var("diff",diff).step(READ,"计算末两项的精确公差。");
+                dp[j][i] = 1; // 先计入这两个下标本身。
+                //> t.grid("末项对",dp,j,i).step(UPDATE_DP,"先计入这两个下标本身。");
+                for (int k = 0; k < j; ++k) { // 逐个寻找更早的衔接位置。
+                    long prev = (long) nums[j] - nums[k]; // 计算前一对的精确差值。
+                    //< t.use("数组").focus(k,j,i).var("prev",prev).quiz("这三个位置可以连成等差链吗？",prev==diff,"相邻差要完全相同。").step(COMPARE,"只有同公差链才能延长。");
+                    if (prev == diff) { // 只有同公差链才能延长。
+                        dp[j][i] += dp[k][j]; // 把之前的整组链延长一项。
+                        //> t.grid("末项对",dp,j,i,k*n+j).step(UPDATE_DP,"把之前的整组链延长一项。");
+                    }
+                }
+                total += dp[j][i] - 1; // 排除只有末两项的那条链。
+                //> t.var("total",total).step(UPDATE_VARIABLE,"排除只有末两项的那条链。");
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"每条合格序列恰在最后一项处计入一次。");
+        return total; // 每条合格序列恰在最后一项处计入一次。
+    }

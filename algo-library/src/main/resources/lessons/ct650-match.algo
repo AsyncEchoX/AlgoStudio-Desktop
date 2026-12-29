@@ -1,0 +1,51 @@
+name=检查数组对是否可以被 k 整除 · 在线抵消待配元素
+topics=哈希表
+format=首行整数数组，次行正整数 k，输出 true 或 false。
+boundary=数组含 2 至 60 个整数，每项在 −100000 至 100000，长度为偶数，k 在 1 至 100。
+template=public boolean canArrange(int[] a, int k) {\n    int[] count = new int[k];\n    for (int x : a) {\n        int r = (x%k+k)%k;\n        int other = (k-r)%k;\n        if (count[other] > 0) {\n            count[other]--;\n        } else {\n            count[r]++;\n        }\n    }\n    int pending = 0;\n    for (int size : count) {\n        pending += size;\n    }\n    return pending == 0;\n}
+lc=1497
+difficulty=2
+slug=check-if-array-pairs-are-divisible-by-k
+scene=按输入顺序将新数字与等待中的数字配成对，观察剩余数量上下变化。
+pre=相同余数的元素具有完全相同的配对选择，可以互相替代。
+idea=每来一个数，若互补组有等待项就立即消去一个，否则把当前项留下。最终只需检查待配总数。
+proof=遇到互补项即可配对，因为任何方案中两者原来的搭档也恰好互补，可以交换。若结尾仍有等待项，则找不到剩余的互补对。
+vars=pending 为待配总数，count 记录每组待配数量，other 是目标余数。
+invariant=每一步之后，不同互补组不会同时有待配元素，自补组至多剩下一项。
+time=O(n+k)。初始化计数后只扫描一次数组。
+space=O(k)。只需余数计数表和待配总数。
+mistakes=先查互补项再登记自己，反过来可能用当前位置和自己配对。
+pitch=我一边读一边消去互补项，任何时刻都只保留还没有搭档的那些余数。
+case=-1 1 2 3|5 => true
+case=0 2|4 => false
+case=1 2 3 4|3 => false
+case=-4 3|1 => true
+case=2 2|4 => true
+run=int[] a=in.ints(); int k=in.range(in.num(),1,100); in.check(a.length>=2 && a.length<=60 && a.length%2==0,"需要 2 至 60 个整数且长度为偶数。"); for(int x:a) in.range(x,-100000,100000); return s.canArrange(a,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canArrange(int[] a, int k) { // 判断各位置能否全部配对。
+        //< __view.begin("").lane("a", ARRAY, a).scalar("k", k).show().step(START, "为每个余数准备一个计数。");
+        int[] count = new int[k]; // 为每个余数准备一个计数。
+        for (int x : a) { // 逐个处理整数。
+            int r = (x%k+k)%k; // 把负余数调整到零至 k 减一。
+            //> __view.begin("").scalar("x", x).scalar("r", r).scalar("k", k).show().quiz("当前非负余数是多少？", r, "把负余数调整到零至 k 减一。").step(WRITE, "把负余数调整到零至 k 减一。");
+            int other = (k-r)%k; // 查找搭档余数。
+            //> __view.begin("").lane("count", ARRAY, count, "other", other).scalar("r", r).scalar("other", other).show().step(WRITE, "查找搭档余数。");
+            //< __view.begin("").lane("count", ARRAY, count, "other", other).scalar("r", r).scalar("other", other).show().step(COMPARE, "已有可用搭档。");
+            if (count[other] > 0) { // 已有可用搭档。
+                count[other]--; // 消去一个待配项。
+                //> __view.begin("").lane("count", ARRAY, count, "other", other).scalar("other", other).show().step(WRITE, "消去一个待配项。");
+            } else { // 暂时没有互补项。
+                count[r]++; // 登记当前余数。
+                //> __view.begin("").lane("count", ARRAY, count, "r", r).scalar("r", r).show().step(WRITE, "登记当前余数。");
+            }
+        }
+        int pending = 0; // 准备核对所有待配项。
+        for (int size : count) { // 统计剩余各组。
+            pending += size; // 累计未配对的元素。
+            //> __view.begin("").lane("count", ARRAY, count).scalar("pending", pending).scalar("size", size).show().step(WRITE, "累计未配对的元素。");
+        }
+        //< __view.begin("").scalar("pending", pending).lane("count", ARRAY, count).show().step(RETURN_FUNCTION, "没有剩余才成功。");
+        return pending == 0; // 没有剩余才成功。
+    }

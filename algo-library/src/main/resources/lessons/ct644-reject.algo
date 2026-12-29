@@ -1,0 +1,59 @@
+name=在圆内随机生成点 · 外接正方形拒绝采样
+topics=数学
+format=依次用四行输入半径、圆心横坐标、圆心纵坐标和种子。输出一对实数坐标。切换种子即可取新样本。
+lc=478
+slug=generate-random-point-in-a-circle
+difficulty=2
+boundary=半径取 1 至 100 的整数，圆心两坐标为 -100 至 100 的整数，种子为 1 至 2147483646。均匀性指理想独立随机数模型，演示中偏移向零截断到六位小数。
+scene=在圆外接的正方形内抽点，把落在四角的样本丢弃，观察下一次抽样是否仍从整个方形开始。
+pre=若在正方形中均匀采样后只接受落入圆盘的样本，接受条件下各小块区域仍按面积分配概率。
+idea=用可重放的乘同余序列依次生成横纵坐标。若相对于圆心的偏移平方和超过半径平方则整对重抽，首次落入圆内就返回。
+proof=理想独立抽样时，方形中各点密度相同，单次接受概率为圆面积除以方形面积，即圆周率除以四。条件在接受事件下，任意子区域概率等于其面积除以圆面积。重复独立试验不改变这一比例。离散伪随机数和截断会引入有限精度误差。
+vars=state 保存伪随机状态，u 和 v 用于在正方形内取样，dx、dy 是相对圆心的偏移，radius 决定接受范围，point 在接受采样前为空。
+invariant=每次试验前此前抽到的点都在圆外。返回前必已通过圆内检查，向零截断只可能减小偏移量。
+time=期望 O(1)。理想模型下平均试验次数为四除以圆周率，最坏重抽次数没有固定上限。
+space=O(1)。重抽时复用同一份状态和偏移变量，无需保留历史样本。
+mistakes=拒绝后横纵两个分量都要重新抽。保留一个分量会改变条件分布，导致采样偏差。
+pitch=我在正方形里均匀抽点，落在圆外就全部重来。正方形内密度相同，筛掉四角后剩下的圆盘也按面积均匀。
+template=public double[] randPoint(int radius, int cx, int cy, int seed) {\n    long state = seed;\n    double[] point = new double[0];\n    while (point.length == 0) {\n        state = state * 48271 % 2147483647;\n        double u = state / 2147483647.0;\n        state = state * 48271 % 2147483647;\n        double v = state / 2147483647.0;\n        double dx = radius * (2 * u - 1);\n        double dy = radius * (2 * v - 1);\n        if (dx * dx + dy * dy <= radius * radius) {\n            int x = cx * 1000000 + (int) (dx * 1000000);\n            int y = cy * 1000000 + (int) (dy * 1000000);\n            point = new double[]{x / 1000000.0, y / 1000000.0};\n        }\n    }\n    return point;\n}
+case=2|1|-1|1 => [1.40541, 0.566445]
+case=1|0|0|42 => [-0.486381, -0.104652]
+case=10|-100|100|123456789 => [-95.814546, 96.078126]
+case=100|0|0|2147483646 => [-20.270521, -78.322255]
+case=5|2|3|987654321 => [1.306276, 6.217788]
+run=int r=in.range(in.num(),1,100), x=in.range(in.num(),-100,100); int y=in.range(in.num(),-100,100), seed=in.range(in.num(),1,2147483646); return s.randPoint(r,x,y,seed);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public double[] randPoint(int radius, int cx, int cy, int seed) { // 用可重放的乘同余序列依次生成横纵坐标。若相对于圆心的偏移平方和超过半径平方则整对重抽，首次落入圆内就返回。
+        //< __view.begin("").scalar("radius",radius).scalar("cx",cx).scalar("cy",cy).scalar("seed",seed).show().quiz("半径平方是多少？", radius * radius, "最大允许的距离平方等于半径平方。").step(START, "在圆外接的正方形内抽点，把落在四角的样本丢弃，观察下一次抽样是否仍从整个方形开始。");
+        long state = seed; // 使用种子开始一次可重放的采样。
+        //> __view.begin("").scalar("state",state).scalar("radius",radius).show().quiz("初始随机状态等于多少？", state, "第一次推进前状态等于种子。").step(UPDATE_VARIABLE, "使用种子开始一次可重放的采样。");
+        double[] point = new double[0]; // 空结果表示还没有接收到合格坐标。
+        //> __view.begin("").lane("point",ARRAY,point).scalar("radius",radius).show().step(UPDATE_VARIABLE, "空结果表示还没有接收到合格坐标。");
+        while (point.length == 0) { // 从外接正方形重新取一对坐标。
+        //> __view.begin("").scalar("state",state).scalar("radius",radius).show().step(ENTER_LOOP, "从外接正方形重新取一对坐标。");
+            state = state * 48271 % 2147483647; // 用宽整数推进乘同余状态。
+            //> __view.begin("").scalar("state",state).show().step(UPDATE_VARIABLE, "用宽整数推进乘同余状态。");
+            double u = state / 2147483647.0; // 除以模数得到零与一之间的样本。
+            //> __view.begin("").scalar("state",state).scalar("u",u).show().step(UPDATE_VARIABLE, "除以模数得到零与一之间的样本。");
+            state = state * 48271 % 2147483647; // 用宽整数推进乘同余状态。
+            //> __view.begin("").scalar("state",state).show().step(UPDATE_VARIABLE, "用宽整数推进乘同余状态。");
+            double v = state / 2147483647.0; // 除以模数得到零与一之间的样本。
+            //> __view.begin("").scalar("state",state).scalar("v",v).show().step(UPDATE_VARIABLE, "除以模数得到零与一之间的样本。");
+            double dx = radius * (2 * u - 1); // 把样本平移缩放到正负半径之间。
+            //> __view.begin("").scalar("radius",radius).scalar("u",u).scalar("dx",dx).show().step(UPDATE_VARIABLE, "把样本平移缩放到正负半径之间。");
+            double dy = radius * (2 * v - 1); // 把样本平移缩放到正负半径之间。
+            //> __view.begin("").scalar("radius",radius).scalar("v",v).scalar("dy",dy).show().step(UPDATE_VARIABLE, "把样本平移缩放到正负半径之间。");
+            //< __view.begin("").scalar("dx",dx).scalar("dy",dy).scalar("radius",radius).show().step(COMPARE, "只接受相对偏移落在圆内的点。");
+            if (dx * dx + dy * dy <= radius * radius) { // 只接受相对偏移落在圆内的点。
+                int x = cx * 1000000 + (int) (dx * 1000000); // 偏移按百万分之一向零截断，再加圆心坐标。
+                //> __view.begin("").scalar("cx",cx).scalar("dx",dx).scalar("x",x).show().step(UPDATE_VARIABLE, "偏移按百万分之一向零截断，再加圆心坐标。");
+                int y = cy * 1000000 + (int) (dy * 1000000); // 偏移按百万分之一向零截断，再加圆心坐标。
+                //> __view.begin("").scalar("cy",cy).scalar("dy",dy).scalar("y",y).show().step(UPDATE_VARIABLE, "偏移按百万分之一向零截断，再加圆心坐标。");
+                point = new double[]{x / 1000000.0, y / 1000000.0}; // 恢复坐标单位，记下圆内样本。
+                //> __view.begin("").lane("point",ARRAY,point).scalar("x",x).scalar("y",y).show().step(WRITE, "恢复坐标单位，记下圆内样本。");
+            }
+        }
+        //< __view.begin("").lane("point",ARRAY,point).show().step(RETURN_FUNCTION, "已取得圆内样本，返回它的两个坐标。");
+        return point; // 已取得圆内样本，返回它的两个坐标。
+    }

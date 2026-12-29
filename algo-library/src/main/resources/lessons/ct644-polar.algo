@@ -1,0 +1,53 @@
+name=在圆内随机生成点 · 极坐标面积反演
+topics=数学
+format=依次用四行输入半径、圆心横坐标、圆心纵坐标和种子。输出一对实数坐标。切换种子即可取新样本。
+lc=478
+slug=generate-random-point-in-a-circle
+difficulty=2
+boundary=半径取 1 至 100 的整数，圆心两坐标为 -100 至 100 的整数，种子为 1 至 2147483646。均匀性指理想独立随机数模型，演示中偏移向零截断到六位小数。
+scene=比较半径的一半以内和以外两块区域，预测落在中心小圆内的概率。
+pre=同心小圆的面积比等于半径比的平方。若直接均匀选半径，中心区域会过于密集。
+idea=用固定参数的乘同余序列复现两个均匀抽数。第一个开平方后乘半径，第二个乘一整周，再把极坐标转换成圆心偏移。
+proof=设两个理想独立均匀数为 u 和 v。落在半径 t 内的概率为 u 不超过 (t/R)² 的概率，恰等于面积比。方向在整周均匀且与半径独立，所以每个环形扇区的概率都正比于其面积。有限精度实现近似此分布。
+vars=seed 是重放种子，state 保存伪随机状态，rho 是样本距离，angle 是弧度，dx 和 dy 是两个偏移。
+invariant=生成角度前距离已锁定在半径内。转换后偏移平方和等于距离平方，向零截断不会增大距离。
+time=O(1)。每个点推进两次随机状态，各执行一次固定精度的开方和三角计算。
+space=O(1)。仅记录一个状态、两个抽数和坐标，不需要候选点集。
+mistakes=只给角度做均匀采样还不够。半径要乘随机数的平方根，不能直接乘随机数。
+pitch=我先让半径的平方在整个范围内均匀，再独立抽一个方向。这样中心和外围等面积的区域就有相同机会。
+template=public double[] randPoint(int radius, int cx, int cy, int seed) {\n    long state = seed;\n    state = state * 48271 % 2147483647;\n    double u = state / 2147483647.0;\n    state = state * 48271 % 2147483647;\n    double v = state / 2147483647.0;\n    double rho = radius * Math.sqrt(u);\n    double angle = 2 * Math.PI * v;\n    double dx = rho * Math.cos(angle);\n    double dy = rho * Math.sin(angle);\n    int x = cx * 1000000 + (int) (dx * 1000000);\n    int y = cy * 1000000 + (int) (dy * 1000000);\n    return new double[]{x / 1000000.0, y / 1000000.0};\n}
+case=2|1|-1|1 => [1.00816, -0.995172]
+case=1|0|0|42 => [-0.027688, -0.013319]
+case=10|-100|100|123456789 => [-98.434186, 101.711297]
+case=100|0|0|2147483646 => [86.062855, -50.921117]
+case=5|2|3|987654321 => [3.430123, 0.046962]
+run=int r=in.range(in.num(),1,100), x=in.range(in.num(),-100,100); int y=in.range(in.num(),-100,100), seed=in.range(in.num(),1,2147483646); return s.randPoint(r,x,y,seed);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public double[] randPoint(int radius, int cx, int cy, int seed) { // 用固定参数的乘同余序列复现两个均匀抽数。第一个开平方后乘半径，第二个乘一整周，再把极坐标转换成圆心偏移。
+        //< __view.begin("").scalar("radius",radius).scalar("cx",cx).scalar("cy",cy).scalar("seed",seed).show().quiz("半径平方是多少？", radius * radius, "最大允许的距离平方等于半径平方。").step(START, "比较半径的一半以内和以外两块区域，预测落在中心小圆内的概率。");
+        long state = seed; // 使用种子开始一次可重放的采样。
+        //> __view.begin("").scalar("state",state).scalar("radius",radius).show().quiz("初始随机状态等于多少？", state, "第一次推进前状态等于种子。").step(UPDATE_VARIABLE, "使用种子开始一次可重放的采样。");
+        state = state * 48271 % 2147483647; // 用宽整数推进乘同余状态。
+        //> __view.begin("").scalar("state",state).show().step(UPDATE_VARIABLE, "用宽整数推进乘同余状态。");
+        double u = state / 2147483647.0; // 除以模数得到零与一之间的样本。
+        //> __view.begin("").scalar("state",state).scalar("u",u).show().step(UPDATE_VARIABLE, "除以模数得到零与一之间的样本。");
+        state = state * 48271 % 2147483647; // 用宽整数推进乘同余状态。
+        //> __view.begin("").scalar("state",state).show().step(UPDATE_VARIABLE, "用宽整数推进乘同余状态。");
+        double v = state / 2147483647.0; // 除以模数得到零与一之间的样本。
+        //> __view.begin("").scalar("state",state).scalar("v",v).show().step(UPDATE_VARIABLE, "除以模数得到零与一之间的样本。");
+        double rho = radius * Math.sqrt(u); // 把面积比例开方，换成半径比例。
+        //> __view.begin("").scalar("radius",radius).scalar("u",u).scalar("rho",rho).show().step(UPDATE_VARIABLE, "把面积比例开方，换成半径比例。");
+        double angle = 2 * Math.PI * v; // 均匀选择整周方向。
+        //> __view.begin("").scalar("v",v).scalar("angle",angle).show().step(UPDATE_VARIABLE, "均匀选择整周方向。");
+        double dx = rho * Math.cos(angle); // 将极坐标投影到坐标轴上。
+        //> __view.begin("").scalar("rho",rho).scalar("angle",angle).scalar("dx",dx).show().step(UPDATE_VARIABLE, "将极坐标投影到坐标轴上。");
+        double dy = rho * Math.sin(angle); // 将极坐标投影到坐标轴上。
+        //> __view.begin("").scalar("rho",rho).scalar("angle",angle).scalar("dy",dy).show().step(UPDATE_VARIABLE, "将极坐标投影到坐标轴上。");
+        int x = cx * 1000000 + (int) (dx * 1000000); // 偏移按百万分之一向零截断，再加圆心坐标。
+        //> __view.begin("").scalar("cx",cx).scalar("dx",dx).scalar("x",x).show().step(UPDATE_VARIABLE, "偏移按百万分之一向零截断，再加圆心坐标。");
+        int y = cy * 1000000 + (int) (dy * 1000000); // 偏移按百万分之一向零截断，再加圆心坐标。
+        //> __view.begin("").scalar("cy",cy).scalar("dy",dy).scalar("y",y).show().step(UPDATE_VARIABLE, "偏移按百万分之一向零截断，再加圆心坐标。");
+        //< __view.begin("").scalar("x",x).scalar("y",y).show().step(RETURN_FUNCTION, "恢复坐标单位，返回圆内样本。");
+        return new double[]{x / 1000000.0, y / 1000000.0}; // 恢复坐标单位，返回圆内样本。
+    }

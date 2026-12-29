@@ -1,0 +1,49 @@
+name=等差数列划分 II - 子序列 · 按末尾与公差聚合
+topics=动态规划,哈希表
+lc=446
+slug=arithmetic-slices-ii-subsequence
+difficulty=3
+format=输入一行整数数组，输出长度至少三的等差子序列数量，按下标区分。
+scene=观察前三个七依次加入时，公差零的二元组和三元组分别增加多少个，哪些应该计入最终答案。
+pre=两个下标就能确定公差，但只有第三项加入后序列才满足要求。用公差分类能同时延长一批不同下标序列。
+idea=枚举末两项 j、i，按它们的差查询以 j 结束的可延长序列。把查询到的数量计入答案，再把它和新建的一对共同加入 i 的记录。
+proof=长度至少三的等差序列去掉最后一项后仍有至少两项，末尾与公差都唯一确定。给同一条前缀追加不同下标得到的是不同选择，所以每次匹配都可以直接累加。
+vars=dp[i] 以公差为键，保存末项为 i 且长度至少二的数量。diff 是当前公差，extend 为可延长数量，total 只计长度至少三的序列。
+invariant=枚举到 i 时，所有更早末项的映射已经完整。当前映射逐步覆盖每个倒数第二下标的贡献。
+time=O(n²) 期望时间，每个下标对访问常数次散列表。
+space=O(n²)，不同末项与公差的组合数不超过下标对数。
+boundary=两个极端整数相减可能超出 32 位，应先提升再求差。三十二个相等元素产生的有效子集数也超出有符号 32 位。
+mistakes=当前下标对新增的一种长度二方案只能写入状态，若也加进答案会把所有二元组误算进去。
+pitch=我以公差和末尾位置合并同类前缀。延长旧序列产生的才是本轮新增答案，当前两项组成的新序列只为下一轮保留。
+template=public long numberOfArithmeticSlices(int[] nums) {\n    int n = nums.length;\n    long total = 0;\n    List<Map<Long, Long>> dp = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        dp.add(new HashMap<>());\n        for (int j = 0; j < i; ++j) {\n            long diff = (long) nums[i] - nums[j];\n            long extend = dp.get(j).getOrDefault(diff, 0L);\n            total += extend;\n            long old = dp.get(i).getOrDefault(diff, 0L);\n            dp.get(i).put(diff, old + extend + 1);\n        }\n    }\n    return total;\n}
+case=2 4 6 8 10 => 7
+case=7 7 7 7 7 => 16
+case=-2147483648 0 -2147483648 => 0
+case=6 3 0 => 1
+case=5 => 0
+case=1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 => 4294966767
+run=int[] a=in.ints(); in.range(a.length,1,32); return s.numberOfArithmeticSlices(a);
+%%
+    public long numberOfArithmeticSlices(int[] nums) { // 按末尾与公差聚合。
+        int n = nums.length; // 记录数组长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录数组长度。");
+        long total = 0; // 用宽整数累计长度至少三的方案。
+        List<Map<Long, Long>> dp = new ArrayList<>(); // 为每个结束下标保存独立的公差计数表。
+        for (int i = 0; i < n; ++i) { // 固定最新加入的末项。
+            dp.add(new HashMap<>()); // 创建当前末项的空表。
+            //> t.use("数组").focus(i).var("i",i).step(WRITE,"创建当前末项的空表。");
+            for (int j = 0; j < i; ++j) { // 枚举前一个下标。
+                long diff = (long) nums[i] - nums[j]; // 先扩大数值范围再求差。
+                //> t.use("数组").focus(j,i).var("diff",diff).step(READ,"先扩大数值范围再求差。");
+                long extend = dp.get(j).getOrDefault(diff, 0L); // 查找公差相同的可延长序列。
+                //> t.var("j",j).var("extend",extend).step(READ,"查找公差相同的可延长序列。");
+                total += extend; // 延长后至少有三项。
+                //> t.var("total",total).quiz("本次可以新增几个合格答案？",extend,"每条旧序列追加末项后都满足长度要求。").step(UPDATE_VARIABLE,"延长后至少有三项。");
+                long old = dp.get(i).getOrDefault(diff, 0L); // 读取当前表内同公差的累计数。
+                dp.get(i).put(diff, old + extend + 1); // 同时登记新产生的二元组。
+                //> t.var("当前公差计数",dp.get(i).get(diff)).step(UPDATE_DP,"同时登记新产生的二元组。");
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"每条合格序列恰在最后一项处计入一次。");
+        return total; // 每条合格序列恰在最后一项处计入一次。
+    }

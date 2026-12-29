@@ -1,0 +1,53 @@
+name=检查数组对是否可以被 k 整除 · 分组检查互补数量
+topics=哈希表
+format=首行整数数组，次行正整数 k，输出 true 或 false。
+boundary=数组含 2 至 60 个整数，每项在 −100000 至 100000，长度为偶数，k 在 1 至 100。
+template=public boolean canArrange(int[] a, int k) {\n    int[] count = new int[k];\n    for (int x : a) {\n        int r = (x%k+k)%k;\n        count[r]++;\n    }\n    for (int r = 0; r < k; r++) {\n        int other = (k-r)%k;\n        if (other == r) {\n            if (count[r]%2 != 0) {\n                return false;\n            }\n        } else if (count[r] != count[other]) {\n            return false;\n        }\n    }\n    return true;\n}
+lc=1497
+difficulty=2
+slug=check-if-array-pairs-are-divisible-by-k
+scene=列出模四的四组余数，分别检查零与二两组为何必须各自有偶数项。
+pre=余数 r 只能和余数为负 r 模 k 的元素配对。
+idea=先统计每种余数的数量，再逐组检查。不同的互补组数量须相等，自补组须为偶数。
+proof=一对数的和模 k 为零等价于余数互补。互补组之间逐一配对，自补组内两两配对，条件恰好让所有组都能配完。
+vars=count 存储频率，r 是当前余数，other 是唯一互补余数。
+invariant=检查到的每组都能和对应组完整配对，各个组对之间互不干扰。
+time=O(n+k)。一次计数和一次扫描全部余数。
+space=O(k)。按余数存储 k 个计数。
+mistakes=零也有自己的互补组，k 为偶数时还需检查一半处的数量。
+pitch=我先把数字按余数分组，再检查每对互补组的数量，自补组单独看奇偶性。
+case=-1 1 2 3|5 => true
+case=0 2|4 => false
+case=1 2 3 4|3 => false
+case=-4 3|1 => true
+case=2 2|4 => true
+run=int[] a=in.ints(); int k=in.range(in.num(),1,100); in.check(a.length>=2 && a.length<=60 && a.length%2==0,"需要 2 至 60 个整数且长度为偶数。"); for(int x:a) in.range(x,-100000,100000); return s.canArrange(a,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canArrange(int[] a, int k) { // 判断各位置能否全部配对。
+        //< __view.begin("").lane("a", ARRAY, a).scalar("k", k).show().step(START, "为每个余数准备一个计数。");
+        int[] count = new int[k]; // 为每个余数准备一个计数。
+        for (int x : a) { // 逐个处理整数。
+            int r = (x%k+k)%k; // 把负余数调整到零至 k 减一。
+            //> __view.begin("").scalar("x", x).scalar("r", r).scalar("k", k).show().quiz("当前非负余数是多少？", r, "把负余数调整到零至 k 减一。").step(WRITE, "把负余数调整到零至 k 减一。");
+            count[r]++; // 统计该余数。
+            //> __view.begin("").lane("count", ARRAY, count, "r", r).scalar("r", r).show().step(WRITE, "统计该余数。");
+        }
+        for (int r = 0; r < k; r++) { // 逐组验证。
+            int other = (k-r)%k; // 找到唯一可配对的余数。
+            //> __view.begin("").lane("count", ARRAY, count, "r", r).scalar("other", other).scalar("r", r).show().step(WRITE, "找到唯一可配对的余数。");
+            //< __view.begin("").lane("count", ARRAY, count, "r", r).scalar("r", r).scalar("other", other).show().step(COMPARE, "自补组只能内部配对。");
+            if (other == r) { // 自补组只能内部配对。
+                //< __view.begin("").lane("count", ARRAY, count, "r", r).scalar("r", r).show().step(COMPARE, "奇数项必然留下一个。");
+                if (count[r]%2 != 0) { // 奇数项必然留下一个。
+                    //< __view.begin("").lane("count", ARRAY, count, "r", r).scalar("r", r).show().step(RETURN_FUNCTION, "自补组未能配完。");
+                    return false; // 自补组未能配完。
+                }
+            } else if (count[r] != count[other]) { // 不同的互补组数量必须相等。
+                //< __view.begin("").lane("count", ARRAY, count, "r", r).scalar("other", other).show().step(RETURN_FUNCTION, "至少一个组有剩余。");
+                return false; // 至少一个组有剩余。
+            }
+        }
+        //< __view.begin("").lane("count", ARRAY, count).show().step(RETURN_FUNCTION, "各组均能完成配对。");
+        return true; // 各组均能完成配对。
+    }

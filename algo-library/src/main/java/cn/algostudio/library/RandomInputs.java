@@ -1800,6 +1800,44 @@ public final class RandomInputs {
             case "ct631-index" -> lines("aa ba ab "+word("ab",pick(1,7)),"a b aa","b a a");
             case "ct634-stock" -> lines(word("abc",length()),"ab a aa bbc c");
             case "ct637-bfs" -> sample("ct509-peel");
+            case "ct641-diff" -> line(values(length(),-4,4));
+            case "ct642-pow-binary" -> sample("pow-binary");
+            case "ct648-area" -> {
+                int m=pick(2,6), n=pick(2,6);
+                int[][] a=new int[m][n], q=new int[pick(2,5)][4];
+                for(int i=0;i<m;i++)a[i]=values(n,-9,9);
+                for(int[] v:q){v[0]=pick(0,m-1); v[1]=pick(0,n-1); v[2]=pick(v[0],m-1); v[3]=pick(v[1],n-1);}
+                yield lines(grid(a),grid(q));
+            }
+            case "ct649-singleton-fsm" -> sample("singleton-fsm");
+            case "ct643-insert" -> {
+                int n = length();
+                int[] h = values(n,1,6), order = shuffle(IntStream.range(0,n).toArray());
+                int[][] a = new int[n][2];
+                for (int i = 0; i < n; ++i) {
+                    int[] p = a[order[i]];
+                    p[0] = h[i];
+                    for (int j = 0; j < i; ++j) if (h[j] >= h[i]) p[1]++;
+                }
+                yield grid(a);
+            }
+            case "ct644-polar" -> lines(pick(1, 20), pick(-10, 10), pick(-10, 10), pick(1, 2147483646));
+            case "ct646-merge" -> {
+                var records = new StringJoiner(";");
+                int n = pick(1, 4);
+                for (int i = 1; i <= n; ++i) {
+                    int start = pick(0,5);
+                    for (int j = pick(1, 3); j > 0; --j) {
+                        int end = start + pick(1, 5);
+                        records.add(line(i, start, end));
+                        start = end + pick(0, 6);
+                    }
+                }
+                yield records.toString();
+            }
+            case "ct645-stack" -> line(distinct(length(),0,50));
+            case "ct647-carry" -> { int[] a=values(length(),0,9); a[0]=pick(1,9); if(random.nextBoolean())a[a.length-1]=9; yield line(a); }
+            case "ct650-groups" -> lines(line(values(pick(1,8)*2,-9,9)),pick(1,7));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

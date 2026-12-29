@@ -105,6 +105,8 @@ class SolutionComparisonTest {
         original.examples().forEach(x->inputs.add(x.input()));
         alternate.examples().forEach(x->inputs.add(x.input()));
         for(int i=0;i<80;i++)inputs.add(RandomInputs.generate(original.id(),random));
+        if(entry.rank()==142||entry.rank()==642)
+            inputs.addAll(List.of("-2.5\n-6","0.01\n100","100\n-100","0\n7","-1\n-2147483648"));
         for(String input:inputs){
             String label=entry.key()+" "+method.id()+" input "+input.replace('\n','|');
             String a=assertDoesNotThrow(()->original.algorithm().run(input).result(),label);
@@ -115,6 +117,30 @@ class SolutionComparisonTest {
                     int k=Integer.parseInt(answer);
                     assertTrue(k>=0&&k<h.length&&(k==0||h[k-1]<h[k])&&(k==h.length-1||h[k+1]<h[k]),label);
                 }
+            }else if(entry.rank()==142||entry.rank()==642){
+                // Repeated squaring and recursive multiplication round at different points.
+                // Check both against a third computation, including tiny nonzero powers.
+                String[] operands=input.split("\\R");
+                double x=Double.parseDouble(operands[0]);
+                int n=Integer.parseInt(operands[1]);
+                double expected=StrictMath.pow(x,n);
+                double tolerance=x==0||Math.abs(x)==1||n==0 ? 0 : Math.ulp(expected)*4*Math.abs((long)n);
+                for(String answer:List.of(a,b)) {
+                    double value=Double.parseDouble(answer);
+                    assertTrue(Double.isFinite(value),label);
+                    assertEquals(expected,value,tolerance,label);
+                }
+            }else if(entry.rank()==644){
+                int[] params=ints(input);
+                for(String answer:List.of(a,b)){
+                    assertTrue(answer.startsWith("[")&&answer.endsWith("]"),label);
+                    var pair=answer.substring(1,answer.length()-1).split(",");
+                    assertEquals(2,pair.length,label);
+                    double dx=Double.parseDouble(pair[0])-params[1], dy=Double.parseDouble(pair[1])-params[2];
+                    assertTrue(Math.hypot(dx,dy)<=params[0]+1e-9,label);
+                }
+                assertEquals(a,original.algorithm().run(input).result(),label);
+                assertEquals(b,alternate.algorithm().run(input).result(),label);
             }else if(Set.of(161,180,347,359,445,461,487).contains(entry.rank())){
                 for(String result:List.of(a,b))verifyChoice(entry.rank(),input,result,label);
             }else if(UNORDERED.contains(entry.rank())){
