@@ -298,21 +298,31 @@ def graphics():
 
 
 def switches(samples, all_ids):
+    # The course weaver sorts file names including ".algo", not bare IDs.
+    ids = sorted(all_ids, key=lambda lesson: lesson + ".algo")
+    order = ("Java", "C++", "Python", "Java", "Python", "C++", "Java")
+    rates = (.25, .5, .75, 1., 1.5, 2., 4., 8.)
     for name in ("language-switches", "language-switches-system"):
-        checked = set()
-        for row in report(name):
+        actions = 0
+        planned = itertools.product(ids, itertools.pairwise(order))
+        for slot, (expected, row) in enumerate(zip(planned, report(name), strict=True)):
             course = row["lesson"]
             a, b = row["from"], row["to"]
             position = int(row["step"]) - 1
-            require(a != b and (course, a, b) not in checked, (course, a, b))
+            require(expected == (course, (a, b)), (name, slot, course, a, b))
+            count = len(samples[course, 1][0])
+            # Match the actual first, last and interior steps in ContinuityAudit.changeLanguage.
+            target = 0 if slot % 13 == 0 else count - 1 if slot % 11 == 0 else (29 * slot + 11) % count
+            changes = 3 if slot % 7 == 0 else 1
+            require(position == target and int(row["switches"]) == changes and
+                    float(row["speed"]) == rates[slot % len(rates)], (name, slot, "switch schedule"))
             for lang, field in ((a, "from_line"), (b, "to_line")):
                 lines = samples[course, 1][LANGUAGES.index(lang)]
                 require(len(lines) == int(row["total"]) and 0 <= position < len(lines), (name, course, position))
                 require(lines[position] == int(row[field]), (name, course, position, field))
             require(row["visible_first_layout"] == "true", (course, a, b))
-            checked.add((course, a, b))
-        require(len(checked) == len(all_ids)*6, name)
-        print(name, len(checked), "language transitions")
+            actions += changes
+        print(name, len(ids)*6, "language transitions,", actions, "menu actions")
 
 
 def live_and_listings(samples):
