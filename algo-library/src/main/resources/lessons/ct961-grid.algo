@@ -1,0 +1,55 @@
+name=出界的路径数 · 按剩余步数递推四个方向
+topics=动态规划,图论
+lc=576
+slug=out-of-boundary-paths
+difficulty=2
+format=依次分五行输入行数、列数、最多步数、零基起始行号和列号，输出出界路径数对 1000000007 取余的结果。
+scene=先分别数出二乘二网格每格一步能走出多少次，再用相邻格的结果计算两步之内出界的路径数。
+pre=一条路径由第一步和其后的剩余动作构成。如果第一步已出界，后面没有任何选择。
+idea=零步时所有格子的计数为零。每增加一步，逐格尝试四个方向，越界贡献一，未越界则加上相邻格在原步数下的结果。
+proof=四个首步方向彼此互斥且穷尽所有非空路径。越界后立即停止只计一次，未越界时剩余方案恰好由上一层计数。按步数归纳即可得到所有不超过限制的路径。
+vars=prev 和 next 保存两种相邻步数预算下的全网格计数，r 和 c 是试探落点，ways 累加当前格子的四个方向。
+invariant=第 d 轮结束时，每格的计数都只包含从该格出发、至多 d 步首次越界的路径。
+time=O(mn(K+1))，K 是步数限制，每轮处理整张表且每格只检查四个方向。
+space=O(mn)，只保存前一轮与本轮的二维表。
+boundary=零步时没有出界路径。一行或一列时相反方向可能都越界，仍是两条独立路径。
+mistakes=若直接在旧表上覆盖，后续格子会读到同一轮的新结果，相当于多走了若干步。
+pitch=我按首步方向分解路径。直接走出去就算一条，否则把少一步时邻格的答案加进来，逐轮计算后读取起点。
+template=public int findPaths(int m, int n, int maxMove, int startRow, int startColumn) {\n    int mod = 1000000007;\n    int[][] prev = new int[m][n];\n    int[] dr = {-1, 1, 0, 0};\n    int[] dc = {0, 0, -1, 1};\n    for (int d = 1; d <= maxMove; ++d) {\n        int[][] next = new int[m][n];\n        for (int i = 0; i < m; ++i) {\n            for (int j = 0; j < n; ++j) {\n                int ways = 0;\n                for (int dir = 0; dir < 4; ++dir) {\n                    int r = i + dr[dir];\n                    int c = j + dc[dir];\n                    if (r < 0 || r >= m || c < 0 || c >= n) {\n                        ways = (ways + 1) % mod;\n                    } else {\n                        ways = (ways + prev[r][c]) % mod;\n                    }\n                }\n                next[i][j] = ways;\n            }\n        }\n        prev = next;\n    }\n    return prev[startRow][startColumn];\n}
+case=2|2|2|0|0 => 6
+case=1|3|3|0|1 => 12
+case=1|1|0|0|0 => 0
+case=1|1|5|0|0 => 4
+case=3|3|1|1|1 => 0
+run=int a=in.range(in.num(),1,50); int b=in.range(in.num(),1,50); int c=in.range(in.num(),0,50); int d=in.range(in.num(),0,49); int e=in.range(in.num(),0,49); in.range(d,0,a-1); in.range(e,0,b-1); return s.findPaths(a, b, c, d, e);
+%%
+    public int findPaths(int m, int n, int maxMove, int startRow, int startColumn) { // 按剩余步数递推四个方向。
+        int mod = 1000000007; // 统计路径时及时取余。
+        //> t.row("行、列、步数、起始行列",new int[]{m,n,maxMove,startRow,startColumn}).step(START,"统计路径时及时取余。");
+        int[][] prev = new int[m][n]; // 没有剩余步数时无法越界。
+        //> t.grid("出界计数",prev,startRow,startColumn).step(WRITE,"没有剩余步数时无法越界。");
+        int[] dr = {-1, 1, 0, 0}; // 依次对应上、下、左、右。
+        int[] dc = {0, 0, -1, 1}; // 与行偏移配套使用。
+        for (int d = 1; d <= maxMove; ++d) { // 逐次增加可用步数。
+            int[][] next = new int[m][n]; // 为本轮单独建立计数表。
+            for (int i = 0; i < m; ++i) { // 枚举出发格的行。
+                for (int j = 0; j < n; ++j) { // 枚举出发格的列。
+                    int ways = 0; // 本格从零开始合并方向。
+                    for (int dir = 0; dir < 4; ++dir) { // 逐个尝试第一步。
+                        int r = i + dr[dir]; // 计算落点行号。
+                        int c = j + dc[dir]; // 计算落点列号。
+                        if (r < 0 || r >= m || c < 0 || c >= n) { // 已经跨出边界。
+                            ways = (ways + 1) % mod; // 当前路径在这里结束。
+                        } else { // 仍然停留在网格内。
+                            ways = (ways + prev[r][c]) % mod; // 接上少一步的全部出界路径。
+                        }
+                    }
+                    next[i][j] = ways; // 四个方向合并完成。
+                }
+            }
+            prev = next; // 全部格子计算完再换表。
+            //> t.grid("出界计数",prev,startRow,startColumn).var("允许步数",d).quiz("这一轮允许的步数已达到要求吗？",d==maxMove,"把当前步数与题设上限比较。").step(UPDATE_DP,"全部格子计算完再换表。");
+        }
+        //< t.var("路径数",prev[startRow][startColumn]).step(RETURN_FUNCTION,"读取指定起点的路径数。");
+        return prev[startRow][startColumn]; // 读取指定起点的路径数。
+    }

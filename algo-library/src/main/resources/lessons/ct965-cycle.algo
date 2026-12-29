@@ -1,0 +1,40 @@
+name=寻找数组的错位排列 · 按首元素所在环递推
+topics=数学,动态规划
+lc=634
+slug=find-the-derangement-of-an-array
+difficulty=2
+format=输入一个正整数 n，输出没有任何固定位置的排列数量对 1000000007 取余的结果。
+scene=让一指向二，分别考虑二指回一和二指向其他数字，观察删去这个二元环与只删去一有什么区别。
+pre=排列可以分解为若干互不相交的环，错位排列恰好不含长度一的环。
+idea=固定一号后继后，若两者构成二元环就剩下规模少二的错排。否则从环中删去一号并连接其前后两点，得到规模少一的错排。两类相加再乘后继选择数。
+proof=二元环其余位置任选错排即可。长度更大的环删除一号后仍长至少二，反过来在指定后继之前插入一号也唯一恢复原环。两种情况下的选择互斥且完备，因此得到递推式。
+vars=a 和 b 是前两个规模的错排数，i 是当前规模，next 是分类后得到的新错排数。
+invariant=每轮开始时 a 与 b 分别对应 i 减二与 i 减一，完成滚动后正好为下一轮保留两个依赖。
+time=O(n)，每个规模只需一次加法、乘法和取余。
+space=O(1)，只滚动保存相邻两个规模。
+boundary=空排列有一种，单个元素没有错排。两个元素恰有一种互换方案。
+mistakes=空排列不能初始化成零，否则两元素互换后剩下空集的合法情况无法计入。
+pitch=我看第一个元素所在的环。长度二时删掉整对，长度更大时只缩掉这一个元素。分别对应前两个规模，乘上后继选择数即可递推。
+template=public int findDerangement(int n) {\n    int mod = 1000000007;\n    long a = 1;\n    long b = 0;\n    for (int i = 2; i <= n; ++i) {\n        long next = (i - 1) * (a + b) % mod;\n        a = b;\n        b = next;\n    }\n    return (int) b;\n}
+case=4 => 9
+case=1 => 0
+case=2 => 1
+case=3 => 2
+case=6 => 265
+run=int a=in.range(in.num(),1,4000); return s.findDerangement(a);
+%%
+    public int findDerangement(int n) { // 按首元素所在环递推。
+        int mod = 1000000007; // 按要求取模。
+        //> t.row("元素数",new int[]{n}).step(START,"按要求取模。");
+        long a = 1; // 空排列有一种。
+        long b = 0; // 单元素无法避开原位。
+        for (int i = 2; i <= n; ++i) { // 逐步扩大元素集合。
+            long next = (i - 1) * (a + b) % mod; // 每个后继对应互换和更长环两种情况。
+            //> t.row("前两规模",new long[]{a,b}).var("规模",i).quiz("首个元素可以选择多少个后继？",i-1,"排除自己后剩余所有元素都可以。").step(UPDATE_DP,"每个后继对应互换和更长环两种情况。");
+            a = b; // 移走最旧的计数。
+            b = next; // 保存当前错排数。
+            //> t.var("错排数",b).step(UPDATE_VARIABLE,"保存当前错排数。");
+        }
+        //< t.var("错排数",b).step(RETURN_FUNCTION,"输出目标规模的余数。");
+        return (int) b; // 输出目标规模的余数。
+    }

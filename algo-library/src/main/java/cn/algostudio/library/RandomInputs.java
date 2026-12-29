@@ -2664,6 +2664,33 @@ public final class RandomInputs {
             case "ct951-prefix" -> line(values(length(),1,5));
             case "ct955-slide" -> lines(line(values(8,0,10)),line(values(8,0,1)),pick(1,8));
             case "ct956-hull" -> lines(line(values(8,-10,15)),pick(1,8));
+            case "ct961-grid" -> {
+                int m=pick(1,6),n=pick(1,6);
+                yield lines(m,n,pick(1,8),pick(0,m-1),pick(0,n-1));
+            }
+            case "ct962-two" -> grid(new int[][]{values(3,-5,9),values(3,-5,9),values(3,-5,9)});
+            case "ct964-length" -> lines(line(values(9,1,7)),pick(3,20));
+            case "ct965-cycle" -> number(2,20);
+            case "ct963-table" -> {
+                int n=pick(2,5);
+                var rows=new StringJoiner(" ");
+                for(int i=0;i<n;i++){
+                    var row=new StringBuilder(word("111223X",n));
+                    if(i==0)row.setCharAt(0,'E');
+                    if(i==n-1)row.setCharAt(n-1,'S');
+                    rows.add(row);
+                }
+                yield rows.toString();
+            }
+            case "ct968-count" -> {
+                int n=length();
+                int[] a=IntStream.rangeClosed(1,n).toArray();
+                shuffle(a);a[0]=a[1];yield line(a);
+            }
+            case "ct969-heap" -> lines(pick(1,6),pick(0,7),line(values(6,0,10)),line(values(6,0,12)));
+            case "ct966-span" -> word("ABCDE",length());
+            case "ct967-double" -> { String s=word("abc",8); int k=pick(0,7); yield lines(s,s.substring(k)+s.substring(0,k)); }
+            case "ct970-bst-morris" -> sample("valid-bst");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

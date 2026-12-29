@@ -1,0 +1,89 @@
+name=最大得分的路径数目 · 反向扫描双状态表
+topics=动态规划,图论
+format=一行输入棋盘，每行写成连续字符串，各行之间用空格分开。输出 [最高分, 路径数]。
+lc=1301
+slug=number-of-paths-with-max-score
+difficulty=3
+boundary=演示棋盘边长为 2 至 7，数字为一至九，起点和终点的分值均为零，二者各出现一次且位置固定。路径数仅在最高分相等时相加。
+scene=把到同一格的最后一步分成三个方向，比较它们的得分并只累加同为最优的数量。
+pre=从右下角向上或向左走不会成环，逆行列顺序可以保证所有前驱已算出。
+idea=起点有一条零分路径。逐格扫描，枚举右、下、右下的可达前驱。若新分数更高就替换分数和计数，相等则只合并计数。
+proof=到同一格的后续选择相同，因此只需保留最优前缀。按最后一步方向划分路径互斥且完整，三个方向的同分路径相加就是该格全部最优路线。
+vars=score 保存最高得分，ways 保存对应路径数量，cand 是从某个邻居转来的分数。
+invariant=每处理完一个格子，若其可达，分数与计数就是从右下起点走到此处的最优状态。
+time=O(n²)。每个格子检查至多三个前驱。
+space=O(n²)。分数和计数各用一张方形表。
+mistakes=零分可能是可达状态，不可用零分表示不可达。遇到更高分时旧计数必须清空。
+pitch=我按棋盘的有向无环顺序推进，用一张表求分数，另一张表合并同分路径数。
+template=public int[] pathsWithMaxScore(char[][] board) {\n    int n = board.length;\n    int mod = 1000000007;\n    int[][] score = new int[n][n];\n    int[][] ways = new int[n][n];\n    for (int i = 0; i < n; ++i) {\n        Arrays.fill(score[i], -1);\n    }\n    score[n - 1][n - 1] = 0;\n    ways[n - 1][n - 1] = 1;\n    for (int i = 0; i < n; ++i) {\n        int r = n - 1 - i;\n        for (int j = 0; j < n; ++j) {\n            int c = n - 1 - j;\n            char ch = board[r][c];\n            if (ch != 'X' && ch != 'S') {\n                int value = ch == 'E' ? 0 : ch - '0';\n                for (int d = 0; d < 3; ++d) {\n                    int a = r + (d == 0 ? 0 : 1);\n                    int b = c + (d == 1 ? 0 : 1);\n                    if (a < n && b < n && score[a][b] >= 0) {\n                        int cand = score[a][b] + value;\n                        if (cand > score[r][c]) {\n                            score[r][c] = cand;\n                            ways[r][c] = 0;\n                        }\n                        if (cand == score[r][c]) {\n                            ways[r][c] = (ways[r][c] + ways[a][b]) % mod;\n                        }\n                    }\n                }\n            }\n        }\n    }\n    return new int[]{Math.max(0, score[0][0]), ways[0][0]};\n}
+case=E23 2X2 12S => [7, 1]
+case=E12 1X1 21S => [4, 2]
+case=E11 XXX 11S => [0, 0]
+case=EX XS => [0, 1]
+case=E1 1S => [1, 2]
+run=char[][] a=in.chars(); in.check(a.length >= 2 && a.length <= 7 && a.length == a[0].length,"棋盘应为方阵。"); int n=a.length; for(int i=0;i<n;i++)for(int j=0;j<n;j++){char c=a[i][j];in.check(i+j==0?c=='E':i+j==2*n-2?c=='S':"X123456789".indexOf(c)>=0,"棋盘标记错误。");}  return s.pathsWithMaxScore(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] pathsWithMaxScore(char[][] board) { // 起点有一条零分路径。逐格扫描，枚举右、下、右下的可达前驱。若新分数更高就替换分数和计数，相等则只合并计数。
+        //< __view.begin("").grid("board",board).show().quiz("每条记录有几个字段？", board[0].length, "用第一条记录的列数判断。").step(START, "把到同一格的最后一步分成三个方向，比较它们的得分并只累加同为最优的数量。");
+        int n = board.length; // 读取记录总数。
+        //> __view.begin("").grid("board",board).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int mod = 1000000007; // 设置路径数取余的模数。
+        //> __view.begin("").scalar("mod",mod).show().step(UPDATE_VARIABLE, "设置路径数取余的模数。");
+        int[][] score = new int[n][n]; // 建立所有格子的得分表。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "建立所有格子的得分表。");
+        int[][] ways = new int[n][n]; // 建立对应最优计数表。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "建立对应最优计数表。");
+        for (int i = 0; i < n; ++i) { // 每行初始都视为不可达。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "每行初始都视为不可达。");
+            Arrays.fill(score[i], -1); // 用负一表示未知分数。
+            //> __view.begin("").grid("score",score).show().step(UPDATE_VARIABLE, "用负一表示未知分数。");
+        }
+        score[n - 1][n - 1] = 0; // 起点分数为零。
+        //> __view.begin("").grid("score",score).show().step(WRITE, "起点分数为零。");
+        ways[n - 1][n - 1] = 1; // 空路径是一条合法路径。
+        //> __view.begin("").grid("ways",ways).show().step(WRITE, "空路径是一条合法路径。");
+        for (int i = 0; i < n; ++i) { // 从下到上读取各行。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "从下到上读取各行。");
+            int r = n - 1 - i; // 还原实际行号。
+            //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "还原实际行号。");
+            for (int j = 0; j < n; ++j) { // 同一行从右向左。
+            //> __view.begin("").scalar("j",j).show().step(ENTER_LOOP, "同一行从右向左。");
+                int c = n - 1 - j; // 还原实际列号。
+                //> __view.begin("").scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "还原实际列号。");
+                char ch = board[r][c]; // 读取格子类型。
+                //> __view.begin("").scalar("ch",ch).show().step(UPDATE_VARIABLE, "读取格子类型。");
+                //< __view.begin("").scalar("r",r).scalar("c",c).show().step(COMPARE, "跳过障碍与已初始化的起点。");
+                if (ch != 'X' && ch != 'S') { // 跳过障碍与已初始化的起点。
+                    int value = ch == 'E' ? 0 : ch - '0'; // 终点不贡献数字。
+                    //> __view.begin("").scalar("value",value).show().step(UPDATE_VARIABLE, "终点不贡献数字。");
+                    for (int d = 0; d < 3; ++d) { // 枚举右、下和右下前驱。
+                    //> __view.begin("").scalar("d",d).show().step(ENTER_LOOP, "枚举右、下和右下前驱。");
+                        int a = r + (d == 0 ? 0 : 1); // 计算前驱行。
+                        //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "计算前驱行。");
+                        int b = c + (d == 1 ? 0 : 1); // 计算前驱列。
+                        //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "计算前驱列。");
+                        //< __view.begin("").scalar("a",a).scalar("b",b).show().step(COMPARE, "前驱是否在棋盘内且可达？");
+                        if (a < n && b < n && score[a][b] >= 0) { // 前驱是否在棋盘内且可达？
+                            int cand = score[a][b] + value; // 计算经过此前驱的得分。
+                            //> __view.begin("").scalar("cand",cand).show().step(UPDATE_VARIABLE, "计算经过此前驱的得分。");
+                            //< __view.begin("").scalar("cand",cand).scalar("r",r).scalar("c",c).show().step(COMPARE, "是否形成更优路径？");
+                            if (cand > score[r][c]) { // 是否形成更优路径？
+                                score[r][c] = cand; // 刷新最高分。
+                                //> __view.begin("").grid("score",score,r,c).show().step(WRITE, "刷新最高分。");
+                                ways[r][c] = 0; // 旧的路径数不再有效。
+                                //> __view.begin("").grid("ways",ways,r,c).show().step(WRITE, "旧的路径数不再有效。");
+                            }
+                            //< __view.begin("").scalar("cand",cand).show().step(COMPARE, "只合并达到最高分的路径。");
+                            if (cand == score[r][c]) { // 只合并达到最高分的路径。
+                                ways[r][c] = (ways[r][c] + ways[a][b]) % mod; // 将当前方向的路径计入。
+                                //> __view.begin("").grid("ways",ways,r,c).show().step(WRITE, "将当前方向的路径计入。");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").grid("score",score).grid("ways",ways).show().step(RETURN_FUNCTION, "不可达时把分数也改为零。");
+        return new int[]{Math.max(0, score[0][0]), ways[0][0]}; // 不可达时把分数也改为零。
+    }

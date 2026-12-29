@@ -162,6 +162,8 @@ public record Problem(int number,String slug,boolean related) {
             case "xiao-zhang-shua-ti-ji-hua" -> "LCP 12";
             case "words-frequency-lcci" -> "面试题 16.02";
             case "pattern-matching-lcci" -> "面试题 16.18";
+            case "string-rotation-lcci" -> "面试题 01.09";
+            case "legal-binary-search-tree-lcci" -> "面试题 04.05";
             default -> Integer.toString(number);
         };
     }

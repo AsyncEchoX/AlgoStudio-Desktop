@@ -1,0 +1,92 @@
+name=最大得分的路径数目 · 逐行滚动合并
+topics=动态规划,图论
+format=一行输入棋盘，每行写成连续字符串，各行之间用空格分开。输出 [最高分, 路径数]。
+lc=1301
+slug=number-of-paths-with-max-score
+difficulty=3
+boundary=演示棋盘边长为 2 至 7，数字为一至九，起点和终点的分值均为零，二者各出现一次且位置固定。路径数仅在最高分相等时相加。
+scene=从终点向起点反向走，每次只记上一行与当前行，检查对角线的贡献何时可用。
+pre=把每条路径倒过来就得到一条从左上向右下的等分路径，反转保持一一对应。
+idea=逐行建立两张滚动表，从左、上和左上三处先取最高分，再把达到这一分数的计数相加，最后加上本格数字并交替两行。
+proof=反向路径和原路径包含相同格子，得分与数量不变。每个状态的全部前驱都位于当前行左侧或上一行，因此保留两行足够。只有分数最高的前驱能形成最优路径。
+vars=old 和 ways 保存上一行，cur 和 count 保存正在构造的行，best 是三个前驱的最优分数。
+invariant=处理完一行后，上一行数组就被替换为本行完整状态，障碍格始终保持不可达。
+time=O(n²)。每个格子常数次比较和计数。
+space=O(n)。只保存两行分数和两行计数，不包括输入棋盘。
+mistakes=新行必须重新初始化不可达状态，否则障碍可能继承上一行的合法路径。
+pitch=我先把路径反向，再按行取三个前驱的最大值并累计并列计数，把空间压到一行量级。
+template=public int[] pathsWithMaxScore(char[][] board) {\n    int n = board.length;\n    int mod = 1000000007;\n    int[] old = new int[n + 1];\n    Arrays.fill(old, -1);\n    int[] ways = new int[n + 1];\n    for (int r = 0; r < n; ++r) {\n        int[] cur = new int[n + 1];\n        Arrays.fill(cur, -1);\n        int[] count = new int[n + 1];\n        for (int j = 1; j < n + 1; ++j) {\n            char ch = board[r][j - 1];\n            if (ch == 'E') {\n                cur[j] = 0;\n                count[j] = 1;\n            }\n            else {\n                int best = Math.max(cur[j - 1], Math.max(old[j - 1], old[j]));\n                if (ch != 'X' && best >= 0) {\n                    int value = ch == 'S' ? 0 : ch - '0';\n                    cur[j] = best + value;\n                    if (cur[j - 1] == best) {\n                        count[j] = count[j - 1];\n                    }\n                    if (old[j - 1] == best) {\n                        count[j] = (count[j] + ways[j - 1]) % mod;\n                    }\n                    if (old[j] == best) {\n                        count[j] = (count[j] + ways[j]) % mod;\n                    }\n                }\n            }\n        }\n        old = cur;\n        ways = count;\n    }\n    return new int[]{Math.max(0, old[n]), ways[n]};\n}
+case=E23 2X2 12S => [7, 1]
+case=E12 1X1 21S => [4, 2]
+case=E11 XXX 11S => [0, 0]
+case=EX XS => [0, 1]
+case=E1 1S => [1, 2]
+run=char[][] a=in.chars(); in.check(a.length >= 2 && a.length <= 7 && a.length == a[0].length,"棋盘应为方阵。"); int n=a.length; for(int i=0;i<n;i++)for(int j=0;j<n;j++){char c=a[i][j];in.check(i+j==0?c=='E':i+j==2*n-2?c=='S':"X123456789".indexOf(c)>=0,"棋盘标记错误。");}  return s.pathsWithMaxScore(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] pathsWithMaxScore(char[][] board) { // 逐行建立两张滚动表，从左、上和左上三处先取最高分，再把达到这一分数的计数相加，最后加上本格数字并交替两行。
+        //< __view.begin("").grid("board",board).show().quiz("每条记录有几个字段？", board[0].length, "用第一条记录的列数判断。").step(START, "从终点向起点反向走，每次只记上一行与当前行，检查对角线的贡献何时可用。");
+        int n = board.length; // 读取记录总数。
+        //> __view.begin("").grid("board",board).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int mod = 1000000007; // 设置路径数取余的模数。
+        //> __view.begin("").scalar("mod",mod).show().step(UPDATE_VARIABLE, "设置路径数取余的模数。");
+        int[] old = new int[n + 1]; // 第零列作为不可达的左边界。
+        //> __view.begin("").lane("old",DP,old).show().step(UPDATE_VARIABLE, "第零列作为不可达的左边界。");
+        Arrays.fill(old, -1); // 棋盘上方也视为不可达。
+        //> __view.begin("").lane("old",DP,old).show().step(UPDATE_VARIABLE, "棋盘上方也视为不可达。");
+        int[] ways = new int[n + 1]; // 上一行的路径数。
+        //> __view.begin("").lane("ways",DP,ways).show().step(UPDATE_VARIABLE, "上一行的路径数。");
+        for (int r = 0; r < n; ++r) { // 反向从左上角向右下角走。
+        //> __view.begin("").scalar("r",r).show().step(ENTER_LOOP, "反向从左上角向右下角走。");
+            int[] cur = new int[n + 1]; // 分配本行得分。
+            //> __view.begin("").lane("cur",DP,cur).show().step(UPDATE_VARIABLE, "分配本行得分。");
+            Arrays.fill(cur, -1); // 障碍和暂未到达位置为负一。
+            //> __view.begin("").lane("cur",DP,cur).show().step(UPDATE_VARIABLE, "障碍和暂未到达位置为负一。");
+            int[] count = new int[n + 1]; // 当前行计数从零开始。
+            //> __view.begin("").lane("count",DP,count).show().step(UPDATE_VARIABLE, "当前行计数从零开始。");
+            for (int j = 1; j < n + 1; ++j) { // 本行数组的下标比原列号大一。
+            //> __view.begin("").scalar("j",j).show().step(ENTER_LOOP, "本行数组的下标比原列号大一。");
+                char ch = board[r][j - 1]; // 读取当前格。
+                //> __view.begin("").scalar("ch",ch).show().step(UPDATE_VARIABLE, "读取当前格。");
+                //< __view.begin("").scalar("ch",ch).show().step(COMPARE, "反向路径从原终点出发。");
+                if (ch == 'E') { // 反向路径从原终点出发。
+                    cur[j] = 0; // 反向起点不计分。
+                    //> __view.begin("").lane("cur",DP,cur,"j",j).show().step(WRITE, "反向起点不计分。");
+                    count[j] = 1; // 一条零步路径。
+                    //> __view.begin("").lane("count",DP,count,"j",j).show().step(WRITE, "一条零步路径。");
+                }
+                else { // 其余位置检查三个前驱。
+                    int best = Math.max(cur[j - 1], Math.max(old[j - 1], old[j])); // 合并左、左上和上方分数。
+                    //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "合并左、左上和上方分数。");
+                    //< __view.begin("").scalar("best",best).scalar("ch",ch).show().step(COMPARE, "必须可以到达且不是障碍。");
+                    if (ch != 'X' && best >= 0) { // 必须可以到达且不是障碍。
+                        int value = ch == 'S' ? 0 : ch - '0'; // 原起点不计分。
+                        //> __view.begin("").scalar("value",value).show().step(UPDATE_VARIABLE, "原起点不计分。");
+                        cur[j] = best + value; // 记录当前格最高分。
+                        //> __view.begin("").lane("cur",DP,cur,"j",j).show().step(WRITE, "记录当前格最高分。");
+                        //< __view.begin("").scalar("best",best).show().step(COMPARE, "左侧是否并列最优？");
+                        if (cur[j - 1] == best) { // 左侧是否并列最优？
+                            count[j] = count[j - 1]; // 加入本行左侧路径数。
+                            //> __view.begin("").lane("count",DP,count,"j",j).show().step(WRITE, "加入本行左侧路径数。");
+                        }
+                        //< __view.begin("").scalar("best",best).show().step(COMPARE, "左上是否并列最优？");
+                        if (old[j - 1] == best) { // 左上是否并列最优？
+                            count[j] = (count[j] + ways[j - 1]) % mod; // 加入左上路径数。
+                            //> __view.begin("").lane("count",DP,count,"j",j).show().step(WRITE, "加入左上路径数。");
+                        }
+                        //< __view.begin("").scalar("best",best).show().step(COMPARE, "上方是否并列最优？");
+                        if (old[j] == best) { // 上方是否并列最优？
+                            count[j] = (count[j] + ways[j]) % mod; // 加入上方路径数。
+                            //> __view.begin("").lane("count",DP,count,"j",j).show().step(WRITE, "加入上方路径数。");
+                        }
+                    }
+                }
+            }
+            old = cur; // 切换到刚计算的分数行。
+            //> __view.begin("").lane("old",DP,old).show().step(UPDATE_VARIABLE, "切换到刚计算的分数行。");
+            ways = count; // 同时更新旧行计数。
+            //> __view.begin("").lane("ways",DP,ways).show().step(UPDATE_VARIABLE, "同时更新旧行计数。");
+        }
+        //< __view.begin("").lane("old",DP,old).lane("ways",DP,ways).show().step(RETURN_FUNCTION, "反向终点答案与原方向一致。");
+        return new int[]{Math.max(0, old[n]), ways[n]}; // 反向终点答案与原方向一致。
+    }

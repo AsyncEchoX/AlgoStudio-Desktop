@@ -1,0 +1,67 @@
+name=错误的集合 · 异或分组还原
+topics=数组与双指针,技巧
+format=一行输入空格分隔的整数。输出 [重复数, 缺失数]。
+lc=645
+slug=set-mismatch
+difficulty=1
+boundary=演示长度为 2 至 48，每个数在 1 至 n 之间。恰有一个数出现两次、一个数没有出现，其他数都只出现一次。
+scene=让正确集合与错误数组中的相同数字两两抵消，再用一个不同的二进制位把两个异常值拆开。
+pre=相同数字异或为零，两个不同数的异或至少含一个置位。
+idea=将输入与一到 n 全部异或，取结果最低置位。将该位为一的所有数再次异或得到一个异常值，用总异或还原另一个，最后查原数组区分重复和缺失。
+proof=正常数字在同一组出现两次，全部抵消。重复数总共出现三次，缺失数出现一次，二者在分组位上不同，所以每一组都正好留下一个异常值。
+vars=mix 是两个异常值的异或，bit 是区分它们的最低置位，a 与 b 是两个候选。
+invariant=按选定位分组后，同一个值出现的所有副本都进入同一组，正常项始终成对抵消。
+time=O(n)。计算总异或、分组异或和确认候选各需一次扫描。
+space=O(1)。只保存异或结果与两个候选。
+mistakes=异或分组不保证哪个候选是重复值，还要回到输入中确认。
+pitch=我把正确值域和原数组同时异或，按最低不同位拆开两个异常数字，再查原数组判断谁重复。
+template=public int[] findErrorNums(int[] nums) {\n    int n = nums.length;\n    int mix = 0;\n    for (int i = 0; i < n; ++i) {\n        mix ^= nums[i] ^ (i + 1);\n    }\n    int bit = mix & -mix;\n    int a = 0;\n    for (int i = 0; i < n; ++i) {\n        if ((nums[i] & bit) != 0) {\n            a ^= nums[i];\n        }\n        if (((i + 1) & bit) != 0) {\n            a ^= i + 1;\n        }\n    }\n    int b = mix ^ a;\n    for (int x : nums) {\n        if (x == a) {\n            return new int[]{a, b};\n        }\n    }\n    return new int[]{b, a};\n}
+case=1 2 2 4 => [2, 3]
+case=1 1 => [1, 2]
+case=2 2 => [2, 1]
+case=3 2 3 => [3, 1]
+case=4 1 1 3 => [1, 2]
+run=int[] a=in.ints(); in.check(a.length>=2 && a.length<=48,"数据尺寸无效。"); for(int x:a) in.range(x,1,48); Set<Integer> seen=new HashSet<>();for(int x:a)seen.add(in.range(x,1,a.length));in.check(seen.size()==a.length-1,"需要恰好一个重复值。"); return s.findErrorNums(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] findErrorNums(int[] nums) { // 将输入与一到 n 全部异或，取结果最低置位。将该位为一的所有数再次异或得到一个异常值，用总异或还原另一个，最后查原数组区分重复和缺失。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "让正确集合与错误数组中的相同数字两两抵消，再用一个不同的二进制位把两个异常值拆开。");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int mix = 0; // 准备合并两份集合。
+        //> __view.begin("").scalar("mix",mix).show().step(UPDATE_VARIABLE, "准备合并两份集合。");
+        for (int i = 0; i < n; ++i) { // 读入实际元素与应有数字。
+        //> __view.begin("").lane("nums",ARRAY,nums,"i",i).show().step(ENTER_LOOP, "读入实际元素与应有数字。");
+            mix ^= nums[i] ^ (i + 1); // 让相同数字两两抵消。
+            //> __view.begin("").scalar("mix",mix).show().step(UPDATE_VARIABLE, "让相同数字两两抵消。");
+        }
+        int bit = mix & -mix; // 选择两个异常值不同的最低位。
+        //> __view.begin("").scalar("bit",bit).show().step(UPDATE_VARIABLE, "选择两个异常值不同的最低位。");
+        int a = 0; // 累计这一位为一的数字。
+        //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "累计这一位为一的数字。");
+        for (int i = 0; i < n; ++i) { // 再次检查两份数据。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "再次检查两份数据。");
+            //< __view.begin("").lane("nums",ARRAY,nums,"i",i).show().step(COMPARE, "实际元素是否属于选中组？");
+            if ((nums[i] & bit) != 0) { // 实际元素是否属于选中组？
+                a ^= nums[i]; // 将该元素参与分组异或。
+                //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "将该元素参与分组异或。");
+            }
+            //< __view.begin("").scalar("i",i).show().step(COMPARE, "应有数字是否属于同组？");
+            if (((i + 1) & bit) != 0) { // 应有数字是否属于同组？
+                a ^= i + 1; // 将该应有数字也参与异或。
+                //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "将该应有数字也参与异或。");
+            }
+        }
+        int b = mix ^ a; // 从总异或中取出另一候选。
+        //> __view.begin("").scalar("a",a).scalar("b",b).show().step(UPDATE_VARIABLE, "从总异或中取出另一候选。");
+        for (int x : nums) { // 判断第一个候选是否实际出现。
+        //> __view.begin("").scalar("x",x).scalar("a",a).show().step(ENTER_LOOP, "判断第一个候选是否实际出现。");
+            //< __view.begin("").scalar("x",x).scalar("a",a).show().step(COMPARE, "输入中存在的异常项就是重复数。");
+            if (x == a) { // 输入中存在的异常项就是重复数。
+                //< __view.begin("").scalar("a",a).scalar("b",b).show().step(RETURN_FUNCTION, "第一个候选是重复数。");
+                return new int[]{a, b}; // 第一个候选是重复数。
+            }
+        }
+        //< __view.begin("").scalar("b",b).scalar("a",a).show().step(RETURN_FUNCTION, "第一个候选缺失，交换两数返回。");
+        return new int[]{b, a}; // 第一个候选缺失，交换两数返回。
+    }

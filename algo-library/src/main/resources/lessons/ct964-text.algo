@@ -1,0 +1,51 @@
+name=数位成本和为目标值的最大数字 · 按实际数字串递推择优
+topics=动态规划,字符串
+lc=1449
+slug=form-largest-integer-with-digits-that-add-up-to-target
+difficulty=3
+format=首行依次列出数字一到九的成本，次行输入目标成本，输出最大数字串，无法恰好用完预算时输出 0。
+scene=给费用二和三分别写出最大的单个数字，再试着把这些数字追加到已经凑好的前缀后面，比较新结果。
+pre=两个正整数字符串比较大小，应先看长度，同长时才比较字典序。追加相同末位不会逆转大小关系。
+idea=对每笔精确费用保存最佳数字串。逐一尝试每个末位，把它接在相应较低费用的最佳字符串后，按数值大小更新当前方案。
+proof=每个可行数字都有唯一的最后一位，去掉该位后剩下的部分恰好具有较低费用。若前缀可以改成更大值，追加同一末位后也更大。因此每类末位只需枚举一次最优前缀。
+vars=dp[b] 是成本为 b 的最大数字串，空串在正预算下表示不可达，candidate 为新构造的候选，longer 和 greater 分别判断位数和同长优劣。
+invariant=完成一笔费用后，每个更小或相等的费用都已经保存了能够精确支付的最大字符串，正费用的空串不能再用于转移。
+time=O(9T²) 上界，T 为目标费用。每个费用尝试九个末位，字符串拼接与比较都可能处理线性个字符。
+space=O(T²) 上界，费用表的每个位置都可能保存一个长达 T 位的数字。
+boundary=第一次写入时允许零预算的空前缀。即使所有费用相同，也要在同长度方案中选最大数字。
+mistakes=只做字典序比较会把九误判为大于十一，必须先比较位数，避免转换成可能溢出的机器整数。
+pitch=我直接保存每笔成本对应的最大数字串，依次猜最后一位，拿最优前缀接上它。长度优先、同长比字典序，最后直接读取目标项。
+template=public String largestNumber(int[] cost, int target) {\n    String digits = "123456789";\n    String[] dp = new String[target + 1];\n    Arrays.fill(dp, "");\n    for (int b = 1; b <= target; ++b) {\n        for (int j = 0; j < 9; ++j) {\n            int prev = b - cost[j];\n            if (prev == 0 || (prev > 0 && !dp[prev].isEmpty())) {\n                String candidate = dp[prev] + digits.charAt(j);\n                boolean longer = candidate.length() > dp[b].length();\n                boolean greater = candidate.length() == dp[b].length() && candidate.compareTo(dp[b]) > 0;\n                if (longer || greater) {\n                    dp[b] = candidate;\n                }\n            }\n        }\n    }\n    if (dp[target].isEmpty()) {\n        return "0";\n    }\n    return dp[target];\n}
+case=4 3 2 5 6 7 2 5 5|9 => 7772
+case=7 6 5 5 5 6 8 7 8|12 => 85
+case=2 2 2 2 2 2 2 2 2|3 => 0
+case=1 1 1 1 1 1 1 1 1|4 => 9999
+run=int[] a=in.ints(); in.range(a.length,9,9); for(int z:a) in.range(z,1,5000); int b=in.range(in.num(),1,160); return s.largestNumber(a, b);
+%%
+    public String largestNumber(int[] cost, int target) { // 按实际数字串递推择优。
+        String digits = "123456789"; // 同一下标给出数字及其书写成本。
+        //> t.row("数字",digits).row("成本",cost).var("目标成本",target).step(START,"同一下标给出数字及其书写成本。");
+        String[] dp = new String[target + 1]; // 每项直接保存字符串结果。
+        Arrays.fill(dp, ""); // 各正成本暂时均不可达。
+        for (int b = 1; b <= target; ++b) { // 按成本顺序求解。
+            for (int j = 0; j < 9; ++j) { // 尝试将对应数字放在最后。
+                int prev = b - cost[j]; // 求前缀应消耗的费用。
+                //< t.use("成本").focus(j).var("总成本",b).var("前缀费用",prev).quiz("当前末位的费用超过总成本了吗？",prev<0,"扣除后出现负数表示费用不足。").step(COMPARE,"确认前缀确实存在。");
+                if (prev == 0 || (prev > 0 && !dp[prev].isEmpty())) { // 确认前缀确实存在。
+                    String candidate = dp[prev] + digits.charAt(j); // 尝试追加当前末位。
+                    boolean longer = candidate.length() > dp[b].length(); // 候选位数更多时一定更大。
+                    boolean greater = candidate.length() == dp[b].length() && candidate.compareTo(dp[b]) > 0; // 相同位数才按字典序比较。
+                    if (longer || greater) { // 候选整数确实更大。
+                        dp[b] = candidate; // 保存更好的整个数字串。
+                        //> t.var("更新成本",b).var("新数字串",candidate).step(UPDATE_DP,"保存更好的整个数字串。");
+                    }
+                }
+            }
+        }
+        if (dp[target].isEmpty()) { // 正目标仍为空则无解。
+            //< t.step(RETURN_FUNCTION,"按约定输出零。");
+            return "0"; // 按约定输出零。
+        }
+        //< t.var("最大数",dp[target]).step(RETURN_FUNCTION,"此时已经是完整答案。");
+        return dp[target]; // 此时已经是完整答案。
+    }

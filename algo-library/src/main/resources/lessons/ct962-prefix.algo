@@ -1,0 +1,55 @@
+name=下降路径最小和  II · 前后缀排除同列
+topics=动态规划,数组与双指针
+lc=1289
+slug=minimum-falling-path-sum-ii
+difficulty=3
+format=输入一行整数方阵，矩阵各行用分号分隔，元素用空格分隔，输出相邻行不同列的最小路径和。
+scene=在上一行用手遮住第二列，分别找它左边和右边最小的代价，看看能否在移到下一列时复用结果。
+pre=删去一个下标后，剩余位置正好分成两段。前缀最小值与后缀最小值都能通过单向扫描获得。
+idea=保存第一行的累计代价。处理后续每行时先构造左右最小值表，再为每列从其严格左侧和严格右侧取较小值，加到本格上。
+proof=可用前驱一定在当前列的左侧或右侧，两边互不相交且合起来覆盖全部合法前驱。两张表能直接给出各侧最小值，因此递推与逐个枚举前驱完全等价。
+vars=prev 记录上一行按末列划分的最小和，left[j] 为前 j 列最小值，right[j] 为从 j 开始的后缀最小值。
+invariant=两张表都建立完成后，下一行只读取两侧区间的最小值，因此可以逐列覆盖旧的 prev。
+time=O(n²)，每行对列分别做左右扫描和一次状态更新。
+space=O(n)，保存滚动代价和两张边界最小值表。
+boundary=首尾列只有一侧可用，空区间用大值占位。单格方阵可以直接跳过整轮更新。
+mistakes=右侧查询要从当前列加一处开始，若包含当前列就会引入非法的同列路径。
+pitch=我把排除一列的范围切成左右两段，每行预处理前后缀最小值。然后每格只需比较两个表项就能接上最优路径。
+template=public int minFallingPathSum(int[][] grid) {\n    int n = grid.length;\n    int inf = 1000000000;\n    int[] prev = grid[0].clone();\n    for (int i = 1; i < n; ++i) {\n        int[] left = new int[n + 1];\n        int[] right = new int[n + 1];\n        left[0] = inf;\n        right[n] = inf;\n        for (int j = 0; j < n; ++j) {\n            left[j + 1] = Math.min(left[j], prev[j]);\n        }\n        for (int j = n - 1; j >= 0; --j) {\n            right[j] = Math.min(right[j + 1], prev[j]);\n        }\n        for (int j = 0; j < n; ++j) {\n            int cost = Math.min(left[j], right[j + 1]);\n            prev[j] = grid[i][j] + cost;\n        }\n    }\n    int best = prev[0];\n    for (int j = 1; j < n; ++j) {\n        best = Math.min(best, prev[j]);\n    }\n    return best;\n}
+case=1 2 3;4 5 6;7 8 9 => 13
+case=7 => 7
+case=1 1;1 2 => 2
+case=0 -2;-3 0 => -5
+run=int[][] a=in.grid(); in.range(a.length,1,24); in.range(a[0].length,1,24); for(int[] row:a) for(int v:row) in.range(v,-99,99);  in.check(a.length==a[0].length,"需要方阵。"); return s.minFallingPathSum(a);
+%%
+    public int minFallingPathSum(int[][] grid) { // 前后缀排除同列。
+        int n = grid.length; // 每行只允许选一个位置。
+        //> t.grid("方阵",grid,0,0).step(START,"每行只允许选一个位置。");
+        int inf = 1000000000; // 用大值标记不存在的列。
+        int[] prev = grid[0].clone(); // 首行起点可任选。
+        //> t.row("累计代价",prev).step(WRITE,"首行起点可任选。");
+        for (int i = 1; i < n; ++i) { // 从第二行起需要排除同列。
+            int[] left = new int[n + 1]; // 前缀边界表。
+            int[] right = new int[n + 1]; // 后缀边界表。
+            left[0] = inf; // 空左侧不能作为前驱。
+            right[n] = inf; // 空右侧同样不可用。
+            for (int j = 0; j < n; ++j) { // 从左向右建立前缀最小值。
+                left[j + 1] = Math.min(left[j], prev[j]); // 加入当前列。
+            }
+            for (int j = n - 1; j >= 0; --j) { // 从右向左建立后缀最小值。
+                right[j] = Math.min(right[j + 1], prev[j]); // 接入右侧最优结果。
+            }
+            for (int j = 0; j < n; ++j) { // 查找每个位置可用的前驱代价。
+                int cost = Math.min(left[j], right[j + 1]); // 严格排除当前列。
+                //> t.row("前缀最小",left).focus(j).row("后缀最小",right).focus(j+1).quiz("该格的最小可用前驱代价是多少？",cost,"取当前列严格左侧与严格右侧的较小值。").step(READ,"严格排除当前列。");
+                prev[j] = grid[i][j] + cost; // 把前驱代价接到新格。
+                //> t.grid("方阵",grid,i,j).row("累计代价",prev).focus(j).step(UPDATE_DP,"把前驱代价接到新格。");
+            }
+        }
+        int best = prev[0]; // 末行第一列可以作为终点。
+        for (int j = 1; j < n; ++j) { // 检查其他终点。
+            best = Math.min(best, prev[j]); // 维护最低总和。
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

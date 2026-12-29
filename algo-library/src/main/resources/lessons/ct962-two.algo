@@ -1,0 +1,55 @@
+name=下降路径最小和  II · 记录两列最小代价
+topics=动态规划,技巧
+lc=1289
+slug=minimum-falling-path-sum-ii
+difficulty=3
+format=输入一行整数方阵，矩阵各行用分号分隔，元素用空格分隔，输出相邻行不同列的最小路径和。
+scene=如果上一行最小值同时出现在两列，下一行选了其中一列时，另一列能否继续提供相同的最小代价？
+pre=当前格只需排除上一行的一个位置。最优前驱若与当前格同列，则改用排除该列后剩下的最小值。
+idea=每轮保留上一行最小值、对应列以及其他列中的最小值。计算本行每格最优和时按列选用两者之一，同时维护本行的新两小值。
+proof=若当前列与上一行最小值位置不同，最优前驱可直接使用该位置。否则它是唯一要排除的列，其他列中的最小值一定合法。扫描各列时按大小插入，能准确保持来自不同列的两项最小值。
+vars=first 与 second 是上一行来自不同列的两项最低代价，at 是第一项对应列，x、y 和 pos 用于计算本行的新纪录。
+invariant=每轮后第一项是该行全部路径的最低累计值，第二项是结尾列不同于 at 的路径中的最低值。
+time=O(n²)，方阵每格只进行常数次比较和加法。
+space=O(1)，只保存两轮的最低两项及列号。
+boundary=首行没有禁用列，起始代价为零。两个最低值可以相等，只要来自不同列。
+mistakes=找次小值时不能排除数值相同的另一列，限制针对列号而非代价本身。
+pitch=我只记录上一行最便宜的两列。新位置没有撞上第一列就用最小值，撞上时换第二列，再顺便更新本行的两个最低代价。
+template=public int minFallingPathSum(int[][] grid) {\n    int n = grid.length;\n    int inf = 1000000000;\n    int first = 0;\n    int second = 0;\n    int at = -1;\n    for (int i = 0; i < n; ++i) {\n        int x = inf;\n        int y = inf;\n        int pos = -1;\n        for (int j = 0; j < n; ++j) {\n            int cost = j == at ? second : first;\n            cost += grid[i][j];\n            if (cost < x) {\n                y = x;\n                x = cost;\n                pos = j;\n            } else {\n                y = Math.min(y, cost);\n            }\n        }\n        first = x;\n        second = y;\n        at = pos;\n    }\n    return first;\n}
+case=1 2 3;4 5 6;7 8 9 => 13
+case=7 => 7
+case=1 1;1 2 => 2
+case=0 -2;-3 0 => -5
+run=int[][] a=in.grid(); in.range(a.length,1,24); in.range(a[0].length,1,24); for(int[] row:a) for(int v:row) in.range(v,-99,99);  in.check(a.length==a[0].length,"需要方阵。"); return s.minFallingPathSum(a);
+%%
+    public int minFallingPathSum(int[][] grid) { // 记录两列最小代价。
+        int n = grid.length; // 每行只允许选一个位置。
+        //> t.grid("方阵",grid,0,0).step(START,"每行只允许选一个位置。");
+        int inf = 1000000000; // 用大值标记不存在的列。
+        int first = 0; // 首行之前没有费用。
+        int second = 0; // 初始化备用代价。
+        int at = -1; // 没有被禁用的列。
+        for (int i = 0; i < n; ++i) { // 逐行计算累计代价。
+            int x = inf; // 本行最小代价。
+            int y = inf; // 本行另一个位置的最小代价。
+            int pos = -1; // 尚未确定本行最优列。
+            for (int j = 0; j < n; ++j) { // 尝试选择本行各列。
+                int cost = j == at ? second : first; // 跳过同列前驱。
+                //> t.grid("方阵",grid,i,j).var("旧最小列",at).var("列号",j).quiz("这一列需要使用备用代价吗？",j==at,"只有和最小值列相同时才需排除该列。").step(READ,"跳过同列前驱。");
+                cost += grid[i][j]; // 加入当前格的数值。
+                if (cost < x) { // 出现新的最小值。
+                    y = x; // 旧最小值退居第二。
+                    x = cost; // 记录更低代价。
+                    pos = j; // 同步更新最小列号。
+                } else { // 仍要考虑相等的另一列。
+                    y = Math.min(y, cost); // 改善备用选项。
+                }
+            }
+            first = x; // 本行最小值交给下一行。
+            second = y; // 保存另一列的最小值。
+            at = pos; // 记录这一行的最优列。
+            //> t.row("当前两小值",new int[]{first,second}).var("最小列",at).step(UPDATE_DP,"记录这一行的最优列。");
+        }
+        //< t.var("结果",first).step(RETURN_FUNCTION,"末行所有结尾中的最低代价。");
+        return first; // 末行所有结尾中的最低代价。
+    }

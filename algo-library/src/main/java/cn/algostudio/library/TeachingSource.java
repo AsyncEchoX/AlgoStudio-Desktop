@@ -127,6 +127,9 @@ final class TeachingSource {
             case "ct838-two-single-count" -> "two-single-count";
             case "ct852-two-stack-queue" -> "two-stack-queue";
             case "ct852-queue-costly" -> "queue-costly";
+            case "ct970-bst-morris" -> "bst-morris";
+            case "ct970-valid-bst" -> "valid-bst";
+            case "ct970-bst-stack" -> "bst-stack";
             default -> id;
         };
     }

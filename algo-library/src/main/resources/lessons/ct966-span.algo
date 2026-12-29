@@ -1,0 +1,55 @@
+name=统计子串中的唯一字符 · 按位置乘左右选择数
+topics=字符串
+format=输入一行大写字母，输出所有子串中唯一字母数量的总和。
+boundary=课堂长度 1 至 50，只含 A 至 Z。单个字母子串贡献一，同一个字母重复出现时不计入该段。
+template=public int uniqueLetterString(String s) {\n    int n = s.length();\n    int ans = 0;\n    int[] left = new int[n];\n    int[] last = new int[26];\n    Arrays.fill(last,-1);\n    for (int i=0;i<n;i++) {\n        int c = s.charAt(i)-'A';\n        left[i] = i-last[c];\n        last[c] = i;\n    }\n    Arrays.fill(last,n);\n    for (int i=n-1;i>=0;i--) {\n        int c = s.charAt(i)-'A';\n        int right = last[c]-i;\n        ans += left[i]*right;\n        last[c] = i;\n    }\n    return ans;\n}
+lc=828
+difficulty=3
+slug=count-unique-characters-of-all-substrings-of-a-given-string
+scene=固定 ABA 的第一个 A，向右延伸时不能碰到最后一个 A，向左则只有原地这一种选择。
+pre=一个位置在子串中贡献一次，当且仅当它被包含且其他同字母位置都被排除。
+idea=正向记录每个位置到前一个同字母的距离，反向扫描得到到下一个同字母的距离。把两个距离相乘再求和。
+proof=若前后同字母在 p 和 q，位置 i 对应的左端可选 p+1 至 i，右端可选 i 至 q−1。两组选择互不影响，每一份唯一字母贡献都由唯一的位置给出。
+vars=last 先记前一个同字母下标，反向时改记后一个。left 保存左端选择数，right 是右端选择数。
+invariant=反向处理位置 i 时，右侧各位置的贡献都已精确计入 ans。
+time=O(n)，正序与逆序各一次，字母表大小固定。
+space=O(n)，记录左侧距离，另用固定二十六格维护最近位置。
+mistakes=第一次出现时前驱为负一，最后一次出现时后继为 n，两个边界都必须算入选择。
+pitch=我把按子串计数改为按出现位置计数。只要知道最近的同字母在哪里，就能算出它独占的范围。
+case=ABA => 8
+case=ABC => 10
+case=AAAA => 4
+case=LEETCODE => 92
+run=String a=in.line(); in.check(a.matches("[A-Z]{1,50}"),"请输入长度为 1 至 50 的大写字母串。"); return s.uniqueLetterString(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int uniqueLetterString(String s) { // 求所有子串中只出现一次的字母总个数。
+        //< __view.begin("").lane("s", STRING, s).show().step(START, "先记录所有可能的起始位置数。");
+        int n = s.length(); // 先记录所有可能的起始位置数。
+        int ans = 0; // 尚未累计任何贡献。
+        int[] left = new int[n]; // 记录每个位置的左端选择数。
+        int[] last = new int[26]; // 按字母编号保存最近位置。
+        Arrays.fill(last,-1); // 未出现时将前一个位置放在串首之前。
+        //> __view.begin("").lane("last", ARRAY, last).show().step(WRITE, "未出现时将前一个位置放在串首之前。");
+        for (int i=0;i<n;i++) { // 从左向右寻找前驱。
+            int c = s.charAt(i)-'A'; // 定位字母编号。
+            //> __view.begin("").scalar("i", i).scalar("c", c).lane("s", STRING, s, "i", i).show().step(READ, "定位字母编号。");
+            left[i] = i-last[c]; // 左端必须越过前一个同字母。
+            //> __view.begin("").scalar("i", i).lane("left", ARRAY, left, "i", i).lane("last", ARRAY, last, "c", c).show().quiz("该位置有几个合法左端？", left[i], "左端必须越过前一个同字母。").step(WRITE, "左端必须越过前一个同字母。");
+            last[c] = i; // 更新该字母的前驱记录。
+            //> __view.begin("").lane("last", ARRAY, last, "c", c).scalar("i", i).show().step(WRITE, "更新该字母的前驱记录。");
+        }
+        Arrays.fill(last,n); // 反向时将缺失的后继放在串尾之后。
+        //> __view.begin("").lane("last", ARRAY, last).scalar("n", n).show().step(WRITE, "反向时将缺失的后继放在串尾之后。");
+        for (int i=n-1;i>=0;i--) { // 逆序寻找下一个相同字母。
+            int c = s.charAt(i)-'A'; // 重新定位当前字母。
+            int right = last[c]-i; // 右端必须停在下一次出现之前。
+            //> __view.begin("").scalar("right", right).scalar("i", i).lane("last", ARRAY, last, "c", c).show().step(READ, "右端必须停在下一次出现之前。");
+            ans += left[i]*right; // 两端独立选择，乘积计入答案。
+            //> __view.begin("").scalar("ans", ans).scalar("right", right).lane("left", ARRAY, left, "i", i).show().step(UPDATE_VARIABLE, "两端独立选择，乘积计入答案。");
+            last[c] = i; // 登记更近的同字母位置。
+            //> __view.begin("").scalar("i", i).lane("last", ARRAY, last, "c", c).show().step(WRITE, "登记更近的同字母位置。");
+        }
+        //< __view.begin("").scalar("ans", ans).show().step(RETURN_FUNCTION, "返回所有子串的总贡献。");
+        return ans; // 返回所有子串的总贡献。
+    }

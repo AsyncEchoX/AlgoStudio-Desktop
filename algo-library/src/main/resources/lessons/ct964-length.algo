@@ -1,0 +1,62 @@
+name=数位成本和为目标值的最大数字 · 完全背包求位数与贪心还原
+topics=动态规划,贪心
+lc=1449
+slug=form-largest-integer-with-digits-that-add-up-to-target
+difficulty=3
+format=首行依次列出数字一到九的成本，次行输入目标成本，输出最大数字串，无法恰好用完预算时输出 0。
+scene=若有两种同样花费九的结果，一种是三位数，另一种是四位数，应该先比较位数还是首位大小？
+pre=所有首位都非零，较长的数字必然更大。位数相同时，首个不同位置的较大数字决定最终大小。
+idea=先用完全背包计算每笔准确成本能够写出的最大位数。随后从目标费用开始，每次从九向下寻找取走一位后能让最佳位数刚好减少一的数字。
+proof=按首位划分全部写法，余下部分的位数必须达到相应剩余成本的最优值。所有能保持最优长度的首位中取最大者，一定优于任何更小首位。重复同一选择就得到最大整数。
+vars=length[b] 表示成本恰为 b 的最大位数，负一表示不可达。rest 为剩余费用，answer 按从高到低的位序构造结果。
+invariant=还原过程中，已有前缀是所有最优长度方案中最大的可行前缀，剩余费用必能恰好完成余下位数。
+time=O(9T)，T 为目标成本，背包和每个还原位置都至多尝试九种数字，输出用预分配数组写入。
+space=O(T)，保存每个成本的最大位数及最长为 T 的输出字符序列。
+boundary=零成本对应空串与零位。不可达成本必须单独标记，避免把零位误作已经用完正预算。
+mistakes=不能只选当前能支付的最大数字，还必须保证剩下的位数和费用能恰好满足要求。
+pitch=我先求每种成本能组成的最长位数，再从最高位开始试九到一。每次都要能把剩余最佳位数恰好减一，才接受这个数字。
+template=public String largestNumber(int[] cost, int target) {\n    String digits = "123456789";\n    int[] length = new int[target + 1];\n    Arrays.fill(length, -1);\n    length[0] = 0;\n    for (int b = 1; b <= target; ++b) {\n        for (int j = 0; j < 9; ++j) {\n            int prev = b - cost[j];\n            if (prev >= 0 && length[prev] >= 0) {\n                length[b] = Math.max(length[b], length[prev] + 1);\n            }\n        }\n        int size = length[b];\n    }\n    if (length[target] < 0) {\n        return "0";\n    }\n    int size = length[target];\n    char[] answer = new char[size];\n    int rest = target;\n    for (int i = 0; i < size; ++i) {\n        for (int j = 8; j >= 0; --j) {\n            int prev = rest - cost[j];\n            if (prev >= 0 && length[prev] == length[rest] - 1) {\n                answer[i] = digits.charAt(j);\n                rest = prev;\n                break;\n            }\n        }\n    }\n    return new String(answer);\n}
+case=4 3 2 5 6 7 2 5 5|9 => 7772
+case=7 6 5 5 5 6 8 7 8|12 => 85
+case=2 2 2 2 2 2 2 2 2|3 => 0
+case=1 1 1 1 1 1 1 1 1|4 => 9999
+run=int[] a=in.ints(); in.range(a.length,9,9); for(int z:a) in.range(z,1,5000); int b=in.range(in.num(),1,160); return s.largestNumber(a, b);
+%%
+    public String largestNumber(int[] cost, int target) { // 完全背包求位数与贪心还原。
+        String digits = "123456789"; // 同一下标给出数字及其书写成本。
+        //> t.row("数字",digits).row("成本",cost).var("目标成本",target).step(START,"同一下标给出数字及其书写成本。");
+        int[] length = new int[target + 1]; // 为每笔精确成本记录位数。
+        Arrays.fill(length, -1); // 负一表示暂时不能组成。
+        length[0] = 0; // 零成本可写零位。
+        for (int b = 1; b <= target; ++b) { // 费用从少到多，数字可以复用。
+            for (int j = 0; j < 9; ++j) { // 枚举可写的一位。
+                int prev = b - cost[j]; // 扣去这一位的费用。
+                if (prev >= 0 && length[prev] >= 0) { // 剩余成本必须可达。
+                    length[b] = Math.max(length[b], length[prev] + 1); // 增加一位并保留最长方案。
+                }
+            }
+            int size = length[b]; // 本轮精确费用的结果已确定。
+            //> t.row("最多位数",length).focus(b).var("成本",b).quiz("这个成本能被恰好用完吗？",size>=0,"长度为负一时尚不可达。").step(UPDATE_DP,"本轮精确费用的结果已确定。");
+        }
+        if (length[target] < 0) { // 目标成本不可达。
+            //< t.step(RETURN_FUNCTION,"输出题设的无解标记。");
+            return "0"; // 输出题设的无解标记。
+        }
+        int size = length[target]; // 确定最终位数。
+        char[] answer = new char[size]; // 从最高位开始写入。
+        int rest = target; // 还未使用任何费用。
+        for (int i = 0; i < size; ++i) { // 逐位选择最优数字。
+            for (int j = 8; j >= 0; --j) { // 先尝试较大数字。
+                int prev = rest - cost[j]; // 试算写完后的剩余费用。
+                if (prev >= 0 && length[prev] == length[rest] - 1) { // 必须保持最佳总位数。
+                    answer[i] = digits.charAt(j); // 最高可行数字就是本位最优。
+                    //> t.use("数字").focus(j).var("当前前缀",new String(answer,0,i+1)).step(WRITE,"最高可行数字就是本位最优。");
+                    rest = prev; // 扣除本位费用。
+                    //> t.use("最多位数").focus(rest).var("剩余费用",rest).step(UPDATE_VARIABLE,"扣除本位费用。");
+                    break; // 本位无需再试更小数字。
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"合并字符得到最终数字串。");
+        return new String(answer); // 合并字符得到最终数字串。
+    }

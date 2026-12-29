@@ -1,0 +1,43 @@
+name=寻找数组的错位排列 · 容斥消去固定位置
+topics=数学,技巧
+lc=634
+slug=find-the-derangement-of-an-array
+difficulty=2
+format=输入一个正整数 n，输出没有任何固定位置的排列数量对 1000000007 取余的结果。
+scene=先允许所有排列，再减掉固定一号位置的排列。观察同时固定多个位置的排列为何还要继续加减。
+pre=容斥原理通过交替加减排除任意固定点。指定 k 个位置不动后，其他位置可任意排列。
+idea=固定位置集合大小为 k 时，选择位置再排列剩余元素，贡献量为 n 的阶乘除以 k 的阶乘。由 k 等于 n 向零倒推每项，偶数加、奇数减。
+proof=一个恰有 d 个固定点的排列被所有这些点的子集选中。交替加减后的系数在 d 大于零时为零，在无固定点时为一。因此只保留错排。逆序计算时下一项只需乘以当前 k。
+vars=k 是要求固定的位置数，term 为对应选择与排列数，total 是已经处理各项的容斥和。
+invariant=每轮开始 term 都等于 n 的阶乘除以 k 的阶乘后取余，total 已累计更大固定集的带符号贡献。
+time=O(n)，从 n 到零只需对每个固定集大小处理一次。
+space=O(1)，不保存阶乘表，只用当前项和累计和。
+boundary=固定全部元素时只有一种排列，固定零个位置对应全部排列。做减法时补模数避免负余数。
+mistakes=不能把取余后的两个阶乘直接做整数除法。倒序相乘可避开除法且保留正确余数。
+pitch=我把包含固定位置的排列用容斥消掉。固定 k 个点对应的贡献从一开始逆序乘出来，按 k 的奇偶性交替累加。
+template=public int findDerangement(int n) {\n    int mod = 1000000007;\n    long total = 0;\n    long term = 1;\n    for (int k = n; k >= 0; --k) {\n        if (k % 2 == 0) {\n            total = (total + term) % mod;\n        } else {\n            total = (total + mod - term) % mod;\n        }\n        term = term * k % mod;\n    }\n    return (int) total;\n}
+case=4 => 9
+case=1 => 0
+case=2 => 1
+case=3 => 2
+case=6 => 265
+run=int a=in.range(in.num(),1,4000); return s.findDerangement(a);
+%%
+    public int findDerangement(int n) { // 容斥消去固定位置。
+        int mod = 1000000007; // 按要求取模。
+        //> t.row("元素数",new int[]{n}).step(START,"按要求取模。");
+        long total = 0; // 初始化带符号累计结果。
+        long term = 1; // 全部位置固定时只有原排列。
+        for (int k = n; k >= 0; --k) { // 按固定位置数递减枚举。
+            //< t.var("固定位置数",k).var("本项数量",term).quiz("当前容斥项应当相加吗？",k%2==0,"交集大小为偶数时加，为奇数时减。").step(COMPARE,"偶数项按正号计入。");
+            if (k % 2 == 0) { // 偶数项按正号计入。
+                total = (total + term) % mod; // 加入正项。
+            } else { // 奇数项需要扣除。
+                total = (total + mod - term) % mod; // 先补足模数再相减。
+            }
+            term = term * k % mod; // 下一个固定集规模少一，项值扩大 k 倍。
+            //> t.var("累计结果",total).var("下一项",term).step(UPDATE_VARIABLE,"下一个固定集规模少一，项值扩大 k 倍。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回无固定点的排列总数。");
+        return (int) total; // 返回无固定点的排列总数。
+    }

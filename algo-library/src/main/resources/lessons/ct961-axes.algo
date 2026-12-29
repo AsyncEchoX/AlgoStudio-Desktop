@@ -1,0 +1,71 @@
+name=出界的路径数 · 分轴计数与交错排列
+topics=数学,动态规划
+lc=576
+slug=out-of-boundary-paths
+difficulty=2
+format=依次分五行输入行数、列数、最多步数、零基起始行号和列号，输出出界路径数对 1000000007 取余的结果。
+scene=把向上、向右、向下这三步拆成一条竖直轨迹和一条水平轨迹，再列出保持两条轨迹内部次序的全部交错方式。
+pre=一条网格内路径可以唯一分成行变化、列变化和两者占用的步序。行列的边界限制相互独立。
+idea=分别统计每个轴恰走若干步仍未离开的方案数。用组合数选择竖直步的位置，与两个轴的方案相乘得到整条路径仍在网格内的数目，再从上一层所有一步扩展中扣掉这些数目。
+proof=两条轴轨迹都不越界当且仅当交错后的全程在网格内，每种合法交错都唯一。前一层每条未出界路径有四种扩展，减去本层仍在内部的路径后，剩下恰好本步首次出界的路径。累加各步互不重复。
+vars=stay 保存两轴上的存活路径数，choose 为本轮组合数，prev 是上一步留在网格内的数量，inside 是当前步仍在内部的数量。
+invariant=计算第 d 步时，两个轴的路径数只统计此前从未越界的动作，total 累积所有更早及当前步首次出界的路径。
+time=O((m+n)(K+1)+K²)，单轴更新各需遍历对应长度，交错方案按总步数和竖直步数枚举。
+space=O(m+n+K)，只需两轴的统计记录、临时分布和一行组合数。
+boundary=零步时空路径留在内部，数量为一。某轴长度为一时无法沿该轴走任何正步数而保持存活。
+mistakes=不能只统计最后坐标在范围内的路径，沿途已经越界的路径不允许再次走回网格。
+pitch=我先分别数行列两个方向的合法移动，再用组合数把它们交错起来。上一层的内部路径乘四减去本层内部路径，就是首次出界的数量。
+template=public int findPaths(int m, int n, int maxMove, int startRow, int startColumn) {\n    int mod = 1000000007;\n    int[][] stay = new int[2][maxMove + 1];\n    for (int axis = 0; axis < 2; ++axis) {\n        int size = axis == 0 ? m : n;\n        int start = axis == 0 ? startRow : startColumn;\n        int[] row = new int[size];\n        row[start] = 1;\n        stay[axis][0] = 1;\n        for (int d = 1; d <= maxMove; ++d) {\n            int[] next = new int[size];\n            for (int j = 0; j < size; ++j) {\n                if (j > 0) {\n                    next[j] = row[j - 1];\n                }\n                if (j + 1 < size) {\n                    next[j] = (next[j] + row[j + 1]) % mod;\n                }\n                stay[axis][d] = (stay[axis][d] + next[j]) % mod;\n            }\n            row = next;\n        }\n    }\n    long[] choose = new long[maxMove + 1];\n    choose[0] = 1;\n    long prev = 1;\n    long total = 0;\n    for (int d = 1; d <= maxMove; ++d) {\n        for (int i = d; i > 0; --i) {\n            choose[i] = (choose[i] + choose[i - 1]) % mod;\n        }\n        long inside = 0;\n        for (int i = 0; i <= d; ++i) {\n            long part = choose[i] * stay[0][i] % mod;\n            inside = (inside + part * stay[1][d - i]) % mod;\n        }\n        total = (total + 4 * prev - inside + mod) % mod;\n        prev = inside;\n    }\n    return (int) total;\n}
+case=2|2|2|0|0 => 6
+case=1|3|3|0|1 => 12
+case=1|1|0|0|0 => 0
+case=1|1|5|0|0 => 4
+case=3|3|1|1|1 => 0
+run=int a=in.range(in.num(),1,50); int b=in.range(in.num(),1,50); int c=in.range(in.num(),0,50); int d=in.range(in.num(),0,49); int e=in.range(in.num(),0,49); in.range(d,0,a-1); in.range(e,0,b-1); return s.findPaths(a, b, c, d, e);
+%%
+    public int findPaths(int m, int n, int maxMove, int startRow, int startColumn) { // 分轴计数与交错排列。
+        int mod = 1000000007; // 统计路径时及时取余。
+        //> t.row("行、列、步数、起始行列",new int[]{m,n,maxMove,startRow,startColumn}).step(START,"统计路径时及时取余。");
+        int[][] stay = new int[2][maxMove + 1]; // 分别保存竖直和水平路径数量。
+        for (int axis = 0; axis < 2; ++axis) { // 一次只处理一个坐标方向。
+            int size = axis == 0 ? m : n; // 选取对应边长。
+            int start = axis == 0 ? startRow : startColumn; // 选取该轴上的起点。
+            int[] row = new int[size]; // 按当前位置分组。
+            row[start] = 1; // 从起点开始。
+            stay[axis][0] = 1; // 空路径不会越界。
+            for (int d = 1; d <= maxMove; ++d) { // 在单轴上再走一步。
+                int[] next = new int[size]; // 保存新位置分布。
+                for (int j = 0; j < size; ++j) { // 逐一计算合法终点。
+                    if (j > 0) { // 可以从前一个位置走来。
+                        next[j] = row[j - 1]; // 接收前侧路径。
+                    }
+                    if (j + 1 < size) { // 可以从后一个位置走来。
+                        next[j] = (next[j] + row[j + 1]) % mod; // 合并后侧路径。
+                    }
+                    stay[axis][d] = (stay[axis][d] + next[j]) % mod; // 合计各个合法终点。
+                }
+                row = next; // 切换单轴分布。
+                //> t.row("单轴分布",row).var("轴",axis).var("步数",d).var("轴内路径",stay[axis][d]).step(UPDATE_DP,"切换单轴分布。");
+            }
+        }
+        long[] choose = new long[maxMove + 1]; // 组合数滚动表。
+        choose[0] = 1; // 零步只有一种安排。
+        long prev = 1; // 初始完整路径仍在网格内。
+        long total = 0; // 尚无越界路径。
+        for (int d = 1; d <= maxMove; ++d) { // 统计刚好第 d 步出界的数量。
+            for (int i = d; i > 0; --i) { // 倒序更新交错位置的选择数。
+                choose[i] = (choose[i] + choose[i - 1]) % mod; // 按最后一步是否竖直分类。
+            }
+            long inside = 0; // 本轮内部路径数。
+            for (int i = 0; i <= d; ++i) { // 指定竖直步数。
+                long part = choose[i] * stay[0][i] % mod; // 先安排竖直步骤和轨迹。
+                //> t.row("交错组合数",choose).focus(i).var("总步数",d).var("竖直步数",i).quiz("还有几步水平移动？",d-i,"总步数扣除所有竖直步数。").step(READ,"先安排竖直步骤和轨迹。");
+                inside = (inside + part * stay[1][d - i]) % mod; // 合入对应的水平轨迹。
+            }
+            total = (total + 4 * prev - inside + mod) % mod; // 扣掉仍在内部的路径。
+            //> t.var("上轮内部",prev).var("本轮内部",inside).var("已出界",total).step(UPDATE_VARIABLE,"扣掉仍在内部的路径。");
+            prev = inside; // 下一步只允许从内部状态扩展。
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"输出各步首次越界的总数。");
+        return (int) total; // 输出各步首次越界的总数。
+    }

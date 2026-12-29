@@ -1,0 +1,49 @@
+name=统计子串中的唯一字符 · 按右端滚动维护贡献
+topics=字符串
+format=输入一行大写字母，输出所有子串中唯一字母数量的总和。
+boundary=课堂长度 1 至 50，只含 A 至 Z。单个字母子串贡献一，同一个字母重复出现时不计入该段。
+template=public int uniqueLetterString(String s) {\n    int n = s.length();\n    int ans = 0;\n    int[] pos = new int[26];\n    int[] part = new int[26];\n    int ending = 0;\n    for (int i=0;i<n;i++) {\n        int c = s.charAt(i)-'A';\n        ending -= part[c];\n        part[c] = i+1-pos[c];\n        ending += part[c];\n        pos[c] = i+1;\n        ans += ending;\n    }\n    return ans;\n}
+lc=828
+difficulty=3
+slug=count-unique-characters-of-all-substrings-of-a-given-string
+scene=在 AB 后加入 A，统计以新位置结尾的子串。之前 A 的单次贡献消失，新的 A 只在 A 和 BA 中唯一。
+pre=把所有非空子串按最后一个字符分组，每个子串只在其中一组出现。
+idea=扩展右端时只有当前字母的贡献变化。减去它之前的贡献，再加上当前下标与上次位置之差，得到本轮所有后缀的总贡献。
+proof=其余字母的出现次数在延长后不变，新增单字串也不含它们。新字母要唯一，左端必须越过上次出现处，正好有两次下标之差种选择。
+vars=pos 保存上次出现位置，part 保存每个字母在当前后缀集合中的贡献，ending 是这些贡献之和。
+invariant=每一轮结束时，ending 等于以当前位置结尾的所有子串中唯一字符个数之和。
+time=O(n)，每次扩展只更新一个字母。
+space=O(26)，只保留每个字母最近位置与贡献。
+mistakes=同一字母再次出现时必须先减旧贡献，不能把旧的选择与新选择累计在一起。
+pitch=我按结尾划分子串，用一次局部更新维护整组后缀的统计值。
+case=ABA => 8
+case=ABC => 10
+case=AAAA => 4
+case=LEETCODE => 92
+run=String a=in.line(); in.check(a.matches("[A-Z]{1,50}"),"请输入长度为 1 至 50 的大写字母串。"); return s.uniqueLetterString(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int uniqueLetterString(String s) { // 求所有子串中只出现一次的字母总个数。
+        //< __view.begin("").lane("s", STRING, s).show().step(START, "先记录所有可能的起始位置数。");
+        int n = s.length(); // 先记录所有可能的起始位置数。
+        int ans = 0; // 尚未累计任何贡献。
+        int[] pos = new int[26]; // 上次位置采用下标加一的形式。
+        int[] part = new int[26]; // 记录每个字母的当前贡献。
+        int ending = 0; // 空前缀没有后缀贡献。
+        for (int i=0;i<n;i++) { // 依次向右扩展一项。
+            int c = s.charAt(i)-'A'; // 只有当前字母的贡献需要调整。
+            //> __view.begin("").scalar("i", i).scalar("c", c).lane("s", STRING, s, "i", i).show().step(READ, "只有当前字母的贡献需要调整。");
+            ending -= part[c]; // 撤销上次出现的旧贡献。
+            //> __view.begin("").scalar("c", c).scalar("ending", ending).lane("part", ARRAY, part, "c", c).show().step(UPDATE_VARIABLE, "撤销上次出现的旧贡献。");
+            part[c] = i+1-pos[c]; // 上次出现之后才是合法起点。
+            //> __view.begin("").lane("part", ARRAY, part, "c", c).scalar("i", i).lane("pos", ARRAY, pos, "c", c).show().quiz("本次新增多少个含唯一当前字母的后缀？", part[c], "上次出现之后才是合法起点。").step(WRITE, "上次出现之后才是合法起点。");
+            ending += part[c]; // 恢复本轮后缀总数。
+            //> __view.begin("").scalar("ending", ending).scalar("c", c).show().step(UPDATE_VARIABLE, "恢复本轮后缀总数。");
+            pos[c] = i+1; // 以一基位置记录最新出现。
+            //> __view.begin("").lane("pos", ARRAY, pos, "c", c).scalar("i", i).show().step(WRITE, "以一基位置记录最新出现。");
+            ans += ending; // 把当前右端的全部贡献计入。
+            //> __view.begin("").scalar("ans", ans).scalar("ending", ending).show().step(UPDATE_VARIABLE, "把当前右端的全部贡献计入。");
+        }
+        //< __view.begin("").scalar("ans", ans).show().step(RETURN_FUNCTION, "返回所有子串的总贡献。");
+        return ans; // 返回所有子串的总贡献。
+    }

@@ -1,0 +1,59 @@
+name=字符串轮转 · 枚举切点循环核对
+topics=字符串
+format=前两行各输入一个字符串，空串留空行。输出 true 或 false。
+boundary=每行 0 至 40 个可打印 ASCII 字符，两条空串互为轮转，不同长度一定失败。
+template=public boolean isFlipedString(String a,String b) {\n    int n = a.length();\n    if (n!=b.length()) {\n        return false;\n    }\n    if (n==0) {\n        return true;\n    }\n    for (int start=0;start<n;start++) {\n        boolean ok = true;\n        for (int i=0;i<n;i++) {\n            int j = (start+i)%n;\n            if (a.charAt(j)!=b.charAt(i)) {\n                ok = false;\n                break;\n            }\n        }\n        if (ok) {\n            return true;\n        }\n    }\n    return false;\n}
+lc=109
+difficulty=1
+slug=string-rotation-lcci
+scene=不复制字符串，直接让读取下标越过末尾后回到零，验证一个切点是否成功。
+pre=循环取余后，第 i 个目标字符对应切点加 i 在原串中的位置。
+idea=逐个枚举原串起点，用取余模拟环形读取。一个字符不同时放弃本切点，完整匹配就成功。
+proof=每种非空轮转都唯一指定了一个具体的切点操作，即使不同操作可能得到相同文本。枚举全部起点并逐字检查，必然覆盖所有可能的结果。
+vars=start 是候选切点，i 是目标下标，j 为环形映射后的来源位置，ok 表示本轮是否匹配。
+invariant=每一步比较之前，目标中下标小于 i 的字符与当前切点读出的内容都相同。
+time=O(n²)，最坏 n 个切点各检查 n 项。
+space=O(1)，只维护起点与比较下标。
+mistakes=两个空串应先返回真，不能按空串长度做取余运算。
+pitch=我逐一尝试起点并用取余模拟轮转，不需要拼接缓冲区，也不用子串查找。
+case=waterbottle|erbottlewat => true
+case=abc|acb => false
+case=abcd|abc => false
+case=""|"" => true
+case=aab|aba => true
+run=String a=in.line(); in.check(a.length()<=40 && a.chars().allMatch(x->x>=32 && x<=126),"请输入至多 40 个可打印 ASCII 字符。"); String b=in.line(); in.check(b.length()<=40 && b.chars().allMatch(x->x>=32 && x<=126),"请输入至多 40 个可打印 ASCII 字符。"); return s.isFlipedString(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isFlipedString(String a,String b) { // 判断两个字符串能否通过轮转相互转换。
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().step(START, "取第一个字符串的长度。");
+        int n = a.length(); // 取第一个字符串的长度。
+        //< __view.begin("").scalar("n", n).lane("b", STRING, b).show().quiz("轮转之前共有几个字符？", n, "轮转不会改变长度。").step(COMPARE, "轮转不会改变长度。");
+        if (n!=b.length()) { // 轮转不会改变长度。
+            //< __view.begin("").scalar("n", n).lane("b", STRING, b).show().step(RETURN_FUNCTION, "长度不同不可能匹配。");
+            return false; // 长度不同不可能匹配。
+        }
+        if (n==0) { // 两个空串直接匹配。
+            //< __view.begin("").scalar("n", n).show().step(RETURN_FUNCTION, "空串无需移动。");
+            return true; // 空串无需移动。
+        }
+        for (int start=0;start<n;start++) { // 逐一选择循环起点。
+            boolean ok = true; // 新切点尚未发现冲突。
+            //> __view.begin("").scalar("start", start).scalar("ok", ok).show().step(WRITE, "新切点尚未发现冲突。");
+            for (int i=0;i<n;i++) { // 按目标串原序检查。
+                int j = (start+i)%n; // 把可能越界的下标绕回开头。
+                //> __view.begin("").scalar("i", i).scalar("j", j).lane("a", STRING, a, "j", j).lane("b", STRING, b, "i", i).show().step(WRITE, "把可能越界的下标绕回开头。");
+                //< __view.begin("").scalar("i", i).scalar("j", j).lane("a", STRING, a, "j", j).lane("b", STRING, b, "i", i).show().step(COMPARE, "检查两个位置是否相同。");
+                if (a.charAt(j)!=b.charAt(i)) { // 检查两个位置是否相同。
+                    ok = false; // 当前切点不合法。
+                    //> __view.begin("").scalar("ok", ok).scalar("start", start).show().step(WRITE, "当前切点不合法。");
+                    break; // 改试其他切点。
+                }
+            }
+            if (ok) { // 已匹配完整目标串。
+                //< __view.begin("").scalar("start", start).scalar("ok", ok).show().step(RETURN_FUNCTION, "存在一个可行的切点。");
+                return true; // 存在一个可行的切点。
+            }
+        }
+        //< __view.begin("").scalar("n", n).show().step(RETURN_FUNCTION, "全部切点都已排除。");
+        return false; // 全部切点都已排除。
+    }
