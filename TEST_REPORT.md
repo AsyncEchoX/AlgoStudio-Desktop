@@ -18,7 +18,15 @@
 
 第 501 至 1160 名分为 66 批。新增 1,322 个课例，另有 7 个沿用原 ID，见[旧入口去向](docs/CLOUD_HANDOFF.md#保留学习记录的课例迁移)。每次从旧记录复用停靠点前核对源码摘要。合并时只折叠连续停留在同一行的事件，离开后再回到该行须再次命中。并查集和线段树已复测，纳入计数各一次。调试顺序和桌面可见事件分别验证。
 
-第 614、709、730、735、925 名的 5 种后进先出解法已改用入栈、出栈标记，并用同一迷宫比较广搜和深搜取点的先后。针对 5 批 101 个课例的 459 个样例重新运行三种调试器。每种语言 22,368 步中有 76 个入栈动作和 58 个出栈动作修正，步骤位置、三语言高亮行序、实际停靠点和练习包文件均未变化。Windows 会对[这 5 个课例](tools/native-audit/teaching.txt)的 25 组样例另作复核。
+第 614、709、730、735、925 名的 5 种后进先出解法已改用入栈、出栈标记，并用同一迷宫比较广搜和深搜取点的先后。针对 5 批 101 个课例的 459 个样例重新运行三种调试器。每种语言 22,368 步中有 76 个入栈动作和 58 个出栈动作修正，步骤位置、三语言高亮行序、实际停靠点和练习包文件均未变化。Windows [复核了这 5 个课例的 25 组样例](docs/reports/windows/1160/teaching-native.tsv)，三种语言各 1,778 步。[15 次专项回放](docs/reports/windows/1160/teaching-playback.tsv)逐步核对了 1,860 个可见事件。
+
+## Windows 构建与下载
+
+[本次 Windows x64 开发构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802/artifacts/18170618730)来自 [b8ac4f6](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/b8ac4f643e5aef063ba5f61cb7a3b7380ee8bfdc)。GitHub 的[打包作业](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802/job/162667326862)通过了 52 套 Windows 测试的全部 [42,380 项](docs/reports/windows/1160/tests.tsv)。安装程序未签名。请使用[下载校验说明](README.md#核对文件)和[对应的 SHA-256](docs/reports/windows/1160/package.tsv)。其他提交重新构建的安装程序和 ZIP 可能有不同的摘要。
+
+- [三种画布配置](docs/reports/windows/1160/renderer-audit.txt)各测试 12,921 个样例，共 2,820,426 个逻辑帧、129,228 次抽样快照。另对照 [101 张实机截图](docs/reports/windows/1160/screens.tsv)，含 125% 和 150% 缩放各 18 个场景。
+- [练习文件](docs/reports/windows/1160/exercise-manifest.tsv)共 50,543 个。总说明 1 份、课例说明 2,470 份、三种语言的程序 22,230 份、样例输入输出 25,842 份。已将完整 Windows 文件清单与 Linux 独立导出逐个比对，两端的练习 ZIP 摘要一致。
+- 包内的 KNOWN_ISSUES.md 对多解题的作答顺序有一处笼统说明。以[订正后的说明](KNOWN_ISSUES.md)与[逐题判定依据](docs/METHOD_PRACTICE.md#默写时如何判定答案)为准。该订正不改变程序逻辑。
 
 ## 桌面测试的范围
 
