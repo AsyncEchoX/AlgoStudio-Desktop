@@ -43,3 +43,13 @@ python -B tools/check-reports.py --native-only
 如果本批同时复测了从独立入口迁入的旧课例，先确认旧课件和语言实现没有改动，再给归档命令加上 `--baseline docs/reports/native-events.zip`。程序会核对重复课例的每个教学事件、样例和三语言行号，完全相同才在增量归档中去重。发生变化时必须单独审查并更新原记录。
 
 归档含三种课件的 SHA-256、逐例结果、教学事件与原始停靠点，文本统一为 LF。修改课件后需用对应提交重建该批次的记录。图形回放与实验室调试另行验收。
+
+## 复核 Windows 构建的记录
+
+下载对应运行的原始 `handoff-native` 报告，保留外层 ZIP。指定[同次运行的摘要表](../../docs/reports/windows/520/artifacts.tsv)和实际测过的名次范围。
+
+~~~bash
+python -B tools/native-audit/verify-windows.py handoff-native.zip docs/reports/windows/520/artifacts.tsv 501 520
+~~~
+
+工具先核对下载文件的长度和 SHA-256，再从题单还原需要覆盖的全部解法。三种语言的教学索引必须完全相同，并与仓库中每个样例的事件类型、次序和高亮行逐项一致。最后从各批次调试器输出重建命中序列，重新核算逐例摘要。输出中的停靠总数可能随编译器和平台变化，不能以总数相近代替顺序检查。
