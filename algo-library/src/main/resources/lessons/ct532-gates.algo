@@ -1,0 +1,86 @@
+name=交替打印字符串 · 整除分类与信号量交接
+topics=基础算法,技巧
+format=输入一行整数 n，输出一行结果，各项用一个空格分隔。
+lc=1195
+slug=fizz-buzz-multithreaded
+difficulty=2
+boundary=n 在 1 至 32 之间。使用4个真实工作线程。主线程等待它们完成后，按写入顺序逐项回放输出。
+scene=定位第 15 项，观察两个整除条件同时满足时许可交给哪一个线程。
+pre=信号量允许先发许可再等待。初始只给第一项的负责线程一张许可，其余线程必须阻塞等待。
+idea=按输出位置预先排定负责线程。各线程只处理自己的位置，每次领取许可后追加一项，再向下一项的负责线程发放许可。
+proof=初始只能输出首项。若前 i 项已按序输出，唯一许可由上一项交给第 i+1 项的负责人。该线程依次处理自己的位置，不会越过当前项。末项不再发放许可，因此恰好完成全部输出。
+vars=owner 记录各位置的负责人，gates 保管打印许可，log 记录实际写入顺序，out 在所有工作线程结束后逐项拼接。
+invariant=任一时刻至多有一张可领取的许可，只有持有许可的线程能追加日志。
+time=O(n)。线程数固定，每个线程检查线性个位置，每项只需一次交接，不计系统调度等待和输出字符复制。
+space=O(n)。保存角色数组和有序日志，信号量数量固定，另需结果字符串。
+mistakes=相邻两项可能由同一线程执行，此时也要给它发放下一张许可。若把所有许可初始化为零，程序将无法开始。
+pitch=我给每个角色一个信号量，让当前线程写完再把唯一的打印权交给下一项的负责人。即使下一位还没有启动，许可也会保留。
+template=public String fizzBuzz(int n) {\n    int size = n;\n    int[] owner = new int[size];\n    for (int i = 0; i < size; ++i) {\n        int x = i + 1;\n        owner[i] = (x % 3 == 0 ? 1 : 0) + (x % 5 == 0 ? 2 : 0);\n    }\n    List<String> log = new ArrayList<>();\n    var gates = new java.util.concurrent.Semaphore[4];\n    for (int j = 0; j < gates.length; ++j) gates[j] = new java.util.concurrent.Semaphore(0);\n    gates[owner[0]].release();\n    var jobs = new java.util.concurrent.CompletableFuture<?>[4];\n    for (int r = 0; r < 4; ++r) {\n        int role = r;\n        jobs[r] = java.util.concurrent.CompletableFuture.runAsync(() -> {\n            for (int i = 0; i < size; ++i) {\n                if (owner[i] != role) {\n                    continue;\n                }\n                gates[role].acquireUninterruptibly();\n                String token = role == 0 ? Integer.toString(i + 1) : role == 1 ? "fizz" : role == 2 ? "buzz" : "fizzbuzz";\n                log.add(token);\n                if (i + 1 < size) {\n                    gates[owner[i + 1]].release();\n                }\n            }\n        }, command -> new Thread(command).start());\n    }\n    for (var job : jobs) {\n        job.join();\n    }\n    StringBuilder out = new StringBuilder();\n    for (int i = 0; i < size; ++i) {\n        if (i > 0) {\n            out.append(' ');\n        }\n        out.append(log.get(i));\n    }\n    return out.toString();\n}
+case=15 => 1 2 fizz 4 buzz fizz 7 8 fizz buzz 11 fizz 13 14 fizzbuzz
+case=1 => 1
+case=3 => 1 2 fizz
+case=5 => 1 2 fizz 4 buzz
+case=6 => 1 2 fizz 4 buzz fizz
+run=return s.fizzBuzz(in.range(in.num(), 1, 32));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String fizzBuzz(int n) { // 按输出位置预先排定负责线程。各线程只处理自己的位置，每次领取许可后追加一项，再向下一项的负责线程发放许可。
+        //< __view.begin("").scalar("n",n).show().quiz("共有多少项输出？", n, "每个整数对应一项。").step(START, "定位第 15 项，观察两个整除条件同时满足时许可交给哪一个线程。");
+        int size = n; // 计算最终输出项数。
+        //> __view.begin("").scalar("size",size).scalar("n",n).show().step(UPDATE_VARIABLE, "计算最终输出项数。");
+        int[] owner = new int[size]; // 线程 0 打印数字，1 打印 fizz，2 打印 buzz，3 打印 fizzbuzz。
+        //> __view.begin("").lane("owner",ARRAY,owner).scalar("n",n).show().step(UPDATE_VARIABLE, "线程 0 打印数字，1 打印 fizz，2 打印 buzz，3 打印 fizzbuzz。");
+        for (int i = 0; i < size; ++i) { // 先确定各位置的负责线程。
+        //> __view.begin("").lane("owner",ARRAY,owner,"i",i).scalar("i",i).show().step(ENTER_LOOP, "先确定各位置的负责线程。");
+            int x = i + 1; // 位置从零开始，数字从一开始。
+            //> __view.begin("").lane("owner",ARRAY,owner,"i",i).scalar("i",i).scalar("x",x).show().step(UPDATE_VARIABLE, "位置从零开始，数字从一开始。");
+            owner[i] = (x % 3 == 0 ? 1 : 0) + (x % 5 == 0 ? 2 : 0); // 可被 3 整除贡献一，可被 5 整除贡献二，两者相加得到角色。
+            //> __view.begin("").lane("owner",ARRAY,owner,"i",i).scalar("i",i).scalar("x",x).show().quiz("本项由哪个线程写入？", owner[i], "线程 0 打印数字，1 打印 fizz，2 打印 buzz，3 打印 fizzbuzz。").step(WRITE, "可被 3 整除贡献一，可被 5 整除贡献二，两者相加得到角色。");
+        }
+        List<String> log = new ArrayList<>(); // 工作线程在同步保护下依次追加实际输出。
+        //> __view.begin("").lane("owner",ARRAY,owner).scalar("size",size).show().step(UPDATE_VARIABLE, "工作线程在同步保护下依次追加实际输出。");
+        var gates = new java.util.concurrent.Semaphore[4]; // 为每个角色设置一处许可交接点。
+        //> __view.begin("").lane("owner",ARRAY,owner).scalar("size",size).show().step(UPDATE_VARIABLE, "为每个角色设置一处许可交接点。");
+        for (int j = 0; j < gates.length; ++j) gates[j] = new java.util.concurrent.Semaphore(0); // 初始许可均为零。
+        gates[owner[0]].release(); // 只给首个负责线程发放一张许可。
+        //> __view.begin("").lane("owner",ARRAY,owner).scalar("size",size).show().step(WRITE, "只给首个负责线程发放一张许可。");
+        var jobs = new java.util.concurrent.CompletableFuture<?>[4]; // 保留工作线程的完成记录。
+        //> __view.begin("").lane("owner",ARRAY,owner).scalar("size",size).show().step(UPDATE_VARIABLE, "保留工作线程的完成记录。");
+        for (int r = 0; r < 4; ++r) { // 依次创建负责不同输出的线程。
+        //> __view.begin("").lane("owner",ARRAY,owner).scalar("r",r).show().step(ENTER_LOOP, "依次创建负责不同输出的线程。");
+            int role = r; // 固定本线程的角色编号。
+            //> __view.begin("").lane("owner",ARRAY,owner).scalar("role",role).show().step(UPDATE_VARIABLE, "固定本线程的角色编号。");
+            jobs[r] = java.util.concurrent.CompletableFuture.runAsync(() -> { // 每个工作线程按顺序完成属于自己的任务。
+                for (int i = 0; i < size; ++i) { // 按下标查看任务。
+                    if (owner[i] != role) { // 不属于本线程的位置由其他线程负责。
+                        continue; // 跳过其他角色的任务。
+                    }
+                    gates[role].acquireUninterruptibly(); // 领取许可前不能打印。
+                    String token = role == 0 ? Integer.toString(i + 1) : role == 1 ? "fizz" : role == 2 ? "buzz" : "fizzbuzz"; // 按角色得到要打印的内容。
+                    log.add(token); // 本线程实际写入一项。
+                    if (i + 1 < size) { // 最后一项不必再交接。
+                        gates[owner[i + 1]].release(); // 把打印许可交给下一项的负责线程。
+                    }
+                }
+            }, command -> new Thread(command).start()); // 为本角色启动独立线程。
+        }
+        for (var job : jobs) { // 主线程逐个等待全部任务结束。
+        //> __view.begin("").lane("owner",ARRAY,owner).scalar("size",size).show().step(ENTER_LOOP, "主线程逐个等待全部任务结束。");
+            job.join(); // 确认一个工作线程已经完成。
+            //> __view.begin("").lane("owner",ARRAY,owner).scalar("size",size).show().step(READ, "确认一个工作线程已经完成。");
+        }
+        StringBuilder out = new StringBuilder(); // 以下按真实日志的写入顺序回放结果。
+        //> __view.begin("").lane("owner",ARRAY,owner).lane("log",ARRAY,log).show().step(UPDATE_VARIABLE, "以下按真实日志的写入顺序回放结果。");
+        for (int i = 0; i < size; ++i) { // 查看这一次交接后的实际输出。
+        //> __view.begin("").lane("owner",ARRAY,owner,"i",i).lane("log",ARRAY,log,"i",i).lane("out",RESULT,out).scalar("i",i).show().step(ENTER_LOOP, "查看这一次交接后的实际输出。");
+            //< __view.begin("").lane("owner",ARRAY,owner,"i",i).lane("log",ARRAY,log,"i",i).lane("out",RESULT,out).scalar("i",i).show().step(COMPARE, "除首项外，先追加一个分隔空格。");
+            if (i > 0) { // 除首项外，先追加一个分隔空格。
+                out.append(' '); // 分隔相邻两项。
+                //> __view.begin("").lane("owner",ARRAY,owner,"i",i).lane("log",ARRAY,log,"i",i).lane("out",RESULT,out).scalar("i",i).show().step(WRITE, "分隔相邻两项。");
+            }
+            out.append(log.get(i)); // 接入这一角色实际写下的内容。
+            //> __view.begin("").lane("owner",ARRAY,owner,"i",i).lane("log",ARRAY,log,"i",i).lane("out",RESULT,out).scalar("i",i).show().step(WRITE, "接入这一角色实际写下的内容。" + "  " + TraceBuilder.print(log.get(i)));
+        }
+        //< __view.begin("").lane("owner",ARRAY,owner).lane("log",ARRAY,log).lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回各线程合作生成的字符串。");
+        return out.toString(); // 返回各线程合作生成的字符串。
+    }

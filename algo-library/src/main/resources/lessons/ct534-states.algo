@@ -1,0 +1,43 @@
+name=Nim 游戏 · 逐堆判断胜负状态
+topics=动态规划
+lc=292
+slug=nim-game
+difficulty=1
+format=输入一行正整数 n 表示石子数量，先手必胜输出 true，否则输出 false。
+scene=从没有石子的局面开始，逐个添加一颗。比较每次取一、二、三颗后留给下一位玩家的胜负状态。
+pre=同一堆石子由谁行动很重要。只要能留给对手一个必败局面，当前玩家就有必胜策略。
+idea=用布尔表记录面对每种数量时的胜负。从小到大枚举石子数，再尝试每个合法取法，找到必败后继即可停止。
+proof=零颗时无合法动作，必败。每一步都将局面交给对手并减少石子，故已知所有后继的胜负。如果每个后继都能让对手获胜，当前玩家无路可赢，反之可选择必败后继。
+vars=win[i] 表示轮到当前玩家面对 i 颗石子时能否获胜，take 是本轮考虑的取走数量。
+invariant=开始计算 i 时，更小石子数对应的胜负已经准确。检查过的取法若没有命中必败后继，则当前项仍为假。
+time=O(n)，每个数量至多检查三种取法。
+space=O(n)，保存从零到 n 的胜负结果便于回看。
+boundary=不足三颗时只能检查不超过剩余石子数的取法。零颗是内部使用的必败初态。
+mistakes=不能把后继为真当作本轮获胜。后继由对手行动，必须寻找值为假的后继。
+pitch=我从空堆必败开始向上推。每个局面只要能走到任一必败局面就标为必胜，全部尝试都失败才算必败。
+template=public boolean canWinNim(int n) {\n    boolean[] win = new boolean[n + 1];\n    for (int i = 1; i <= n; ++i) {\n        for (int take = 1; take <= 3 && take <= i; ++take) {\n            if (!win[i - take]) {\n                win[i] = true;\n                break;\n            }\n        }\n    }\n    return win[n];\n}
+case=6 => true
+case=4 => false
+case=1 => true
+case=8 => false
+case=11 => true
+run=return s.canWinNim(in.range(in.num(),1,120));
+%%
+    public boolean canWinNim(int n) { // 逐堆判断胜负状态。
+        boolean[] win = new boolean[n + 1]; // 零颗没有合法取法，保持为假。
+        //> t.row("先手胜",DP,win).focus(0).step(START,"零颗时无法行动，先手必败。");
+        for (int i = 1; i <= n; ++i) { // 按石子数量递增填表。
+        //> t.focus(i).deps().var("i",i).step(READ,"判断面对 "+i+" 颗时能否保证获胜。");
+            for (int take = 1; take <= 3 && take <= i; ++take) { // 枚举每个合法取法。
+                //< t.deps(i-take).var("take",take).quiz("这样取能保证获胜吗？",!win[i-take],"剩下的局面由对手行动。").step(COMPARE,"取 "+take+" 颗后剩 "+(i-take)+" 颗。");
+                if (!win[i - take]) { // 尝试给对手留下必败局面。
+                    win[i] = true; // 找到一个能保证获胜的动作。
+                    //> t.row("先手胜",DP,win).focus(i).deps(i-take).step(UPDATE_DP,"对手面对必败局面，本项标为必胜。");
+                    //< t.step(PRUNE,"不再检查这个数量的其他取法。");
+                    break; // 已找到获胜策略。
+                }
+            }
+        }
+        //< t.focus(n).step(RETURN_FUNCTION,win[n]?"先手必胜。":"所有取法都给对手留下必胜局面。");
+        return win[n]; // 返回最初石子数的胜负。
+    }

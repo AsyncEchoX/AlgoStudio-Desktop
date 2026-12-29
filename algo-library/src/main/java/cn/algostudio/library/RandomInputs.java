@@ -1446,6 +1446,32 @@ public final class RandomInputs {
             case "ct521-splice" -> { int n=pick(3,10), a=pick(1,n-2); yield lines(line(values(n,0,9)),a,pick(a,n-2),line(values(length(),0,9))); }
             case "ct526-pairs" -> { int n=length(); String a=encode(shape(distinct(n,0,99),0,n)); yield lines(a, random.nextBoolean()?a:encode(shape(distinct(n,0,99),0,n))); }
             case "ct529-intersection" -> sample("intersection");
+            case "ct534-mod" -> number(1,40);
+            case "ct535-back" -> word("abCD",length())+" ".repeat(pick(1,3))+word("yz",pick(1,7));
+            case "ct537-length" -> number(1,400);
+            case "ct531-index" -> {
+                int[] a = values(length(), -2, 2);
+                int[] targets = new int[pick(2, 6)], draws = new int[targets.length];
+                for (int i = 0; i < targets.length; i++) {
+                    targets[i] = a[random.nextInt(a.length)];
+                    int m = 0;
+                    for (int x : a) if (x == targets[i]) m++;
+                    draws[i] = random.nextInt(m);
+                }
+                yield lines(line(a), line(targets), line(draws));
+            }
+            case "ct532-gates" -> number(1, 32);
+            case "ct539-gates" -> number(1, 16);
+            case "ct540-order" -> {
+                var words = new ArrayList<String>();
+                int n = pick(3, 7);
+                for (int i = 0; i < n; i++) words.add(word("abcd", pick(1, 4)));
+                if (random.nextBoolean()) words.sort(null);
+                yield String.join(" ", words);
+            }
+            case "ct533-path" -> { int n=length(); yield encode(shape(values(n,0,50),0,n)); }
+            case "ct536-sort" -> { int n=length(); yield encode(shape(values(n,0,20),0,n)); }
+            case "ct538-calculator-ii" -> sample("calculator-ii");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

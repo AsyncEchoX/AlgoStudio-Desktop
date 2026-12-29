@@ -1,0 +1,61 @@
+name=节点与其祖先之间的最大差值 · 向下传递路径极值
+topics=二叉树
+format=一行紧凑层序，缺失孩子写 null，空树用 []。输出最大绝对差。
+boundary=最多 63 个层序位置，键值在 0 至 100000 之间。空树和单节点树约定返回 0。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int maxAncestorDiff(TreeNode root) {\n    if (root == null) {\n        return 0;\n    }\n    int best = visit(root, root.val, root.val);\n    return best;\n}\n\nprivate int visit(TreeNode node, int low, int high) {\n    if (node == null) {\n        return high - low;\n    }\n    low = Math.min(low, node.val);\n    high = Math.max(high, node.val);\n    int left = visit(node.left, low, high);\n    int right = visit(node.right, low, high);\n    return Math.max(left, right);\n}
+lc=1026
+difficulty=2
+slug=maximum-difference-between-node-and-ancestor
+scene=沿根到 1 的路径列出最小值和最大值，再检查右子树有没有误用左侧极值。
+pre=同一根到叶子的路径上，任意两点都有祖先关系。
+idea=递归携带路径极值，在空孩子处返回当前路径的极差，父层取两侧较大值。
+proof=任意合法配对都在某条根到叶子的路径上，而该路径极差不小于这对的差。每条路径的极差又可由路径上的点取得，所以最大极差就是答案。
+vars=low 和 high 保存路径极值，left 和 right 为两侧的最大差。
+invariant=进入节点时两个界只包含本路径上的祖先，回退后兄弟分支互不影响。
+time=O(n)。每个节点仅更新两次极值。
+space=O(h)。调用栈深度由树高 h 决定。
+mistakes=把整棵树的最大值减最小值，可能选出没有祖先关系的两点。
+pitch=我让每条路径独立维护最大值和最小值，走到底算极差，最后取最大值。
+case=8 3 10 1 6 null 14 => 7
+case=[] => 0
+case=9 => 0
+case=10 0 20 => 10
+case=1 null 7 0 => 7
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 0, 100000); return s.maxAncestorDiff(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int maxAncestorDiff(TreeNode root) { // 计算所有路径的最大极差。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "空树没有可配对的节点。");
+        if (root == null) { // 空树没有可配对的节点。
+            //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "空树返回零。");
+            return 0; // 空树返回零。
+        }
+        int best = visit(root, root.val, root.val); // 用根值初始化两端。
+        //> __view.begin("").node("root", root).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "用根值初始化两端。");
+        //< __view.begin("").scalar("best", best).show().step(RETURN_FUNCTION, "返回全树最大差。");
+        return best; // 返回全树最大差。
+    }
+
+    private int visit(TreeNode node, int low, int high) { // 沿当前路径继续向下。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "检查路径是否已经结束。");
+        if (node == null) { // 检查路径是否已经结束。
+            //< __view.begin("").scalar("low", low).scalar("high", high).show().leave(high-low).step(RETURN_FUNCTION, "路径结束，取两端差值。");
+            return high - low; // 路径结束，取两端差值。
+        }
+        low = Math.min(low, node.val); // 更新最小值。
+        //> __view.begin("").node("node", node).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "更新最小值。");
+        high = Math.max(high, node.val); // 把当前值也纳入最大值。
+        //> __view.begin("").node("node", node).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前路径极差是多少？", high-low, "把当前值也纳入最大值。").step(WRITE, "把当前值也纳入最大值。");
+        int left = visit(node.left, low, high); // 统计左边的最大极差。
+        //> __view.begin("").node("node", node).scalar("low", low).scalar("high", high).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "统计左边的最大极差。");
+        int right = visit(node.right, low, high); // 右边仍从本层的极值出发。
+        //> __view.begin("").node("node", node).scalar("low", low).scalar("high", high).scalar("left", left).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "右边仍从本层的极值出发。");
+        //< __view.begin("").scalar("left", left).scalar("right", right).show().leave(Math.max(left,right)).step(RETURN_FUNCTION, "返回表现更大的一侧。");
+        return Math.max(left, right); // 返回表现更大的一侧。
+    }

@@ -1,0 +1,60 @@
+name=节点与其祖先之间的最大差值 · 后序汇总子树范围
+topics=二叉树
+format=一行紧凑层序，缺失孩子写 null，空树用 []。输出最大绝对差。
+boundary=最多 63 个层序位置，键值在 0 至 100000 之间。空树和单节点树约定返回 0。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int maxAncestorDiff(TreeNode root) {\n    int[] best = {0};\n    visit(root, best);\n    return best[0];\n}\n\nprivate int[] visit(TreeNode node, int[] best) {\n    if (node == null) {\n        return new int[]{100001, -1};\n    }\n    int[] a = visit(node.left, best);\n    int[] b = visit(node.right, best);\n    int low = Math.min(node.val, Math.min(a[0], b[0]));\n    int high = Math.max(node.val, Math.max(a[1], b[1]));\n    best[0] = Math.max(best[0], Math.max(node.val - low, high - node.val));\n    return new int[]{low, high};\n}
+lc=1026
+difficulty=2
+slug=maximum-difference-between-node-and-ancestor
+scene=在根节点下分别求出左右子树的范围，检查根与哪一端相差最大。
+pre=当祖先已经固定时，后代中的最小值或最大值一定能达到最大的绝对差。
+idea=按后序返回子树极值。每个祖先只与本子树两端比较，用共享变量保存已发现的最大差。
+proof=每组合法配对有唯一的祖先端。处理该祖先时，两端覆盖所有后代，绝对差的最大值必在端点取得，因此逐点比较不会遗漏最优解。
+vars=low 和 high 为子树极值，best 记录已处理节点的最优结果。
+invariant=每次返回的两个数恰是当前子树的最小值和最大值。
+time=O(n)。每个节点合并两个孩子的结果一次。
+space=O(h)。递归栈每层保存常数个数值。
+mistakes=不能直接用子树两端相减，必须分别与当前祖先比较。
+pitch=我把每个节点当成固定祖先，向孩子要极值，再检查离自己最远的后代。
+case=8 3 10 1 6 null 14 => 7
+case=[] => 0
+case=9 => 0
+case=10 0 20 => 10
+case=1 null 7 0 => 7
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 0, 100000); return s.maxAncestorDiff(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int maxAncestorDiff(TreeNode root) { // 按祖先逐一求解。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "初始化共享最大差。");
+        int[] best = {0}; // 初始化共享最大差。
+        visit(root, best); // 从孩子向上合并。
+        //> __view.begin("").node("root", root).lane("best", RESULT, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "从孩子向上合并。");
+        //< __view.begin("").lane("best", RESULT, best).show().step(RETURN_FUNCTION, "返回所有祖先的最大贡献。");
+        return best[0]; // 返回所有祖先的最大贡献。
+    }
+
+    private int[] visit(TreeNode node, int[] best) { // 返回本子树的上下界。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).lane("best", RESULT, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "判断子树是否为空。");
+        if (node == null) { // 判断子树是否为空。
+            //< __view.begin("").lane("best", RESULT, best).show().leave("空").step(RETURN_FUNCTION, "空树的哨兵不影响合并。");
+            return new int[]{100001, -1}; // 空树的哨兵不影响合并。
+        }
+        int[] a = visit(node.left, best); // 读取左侧极值。
+        //> __view.begin("").node("node", node).lane("a", ARRAY, a).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "读取左侧极值。");
+        int[] b = visit(node.right, best); // 读取右侧极值。
+        //> __view.begin("").node("node", node).lane("a", ARRAY, a).lane("b", ARRAY, b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "读取右侧极值。");
+        int low = Math.min(node.val, Math.min(a[0], b[0])); // 合并三个最小值候选。
+        //> __view.begin("").node("node", node).lane("a", ARRAY, a).lane("b", ARRAY, b).scalar("low", low).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "合并三个最小值候选。");
+        int high = Math.max(node.val, Math.max(a[1], b[1])); // 合并三个最大值候选。
+        //> __view.begin("").node("node", node).scalar("low", low).scalar("high", high).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前祖先能得到多大的差？", Math.max(node.val-low,high-node.val), "合并三个最大值候选。").step(WRITE, "合并三个最大值候选。");
+        best[0] = Math.max(best[0], Math.max(node.val - low, high - node.val)); // 当前节点分别与两端比较后更新答案。
+        //> __view.begin("").node("node", node).scalar("low", low).scalar("high", high).lane("best", RESULT, best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "当前节点分别与两端比较后更新答案。");
+        //< __view.begin("").scalar("low", low).scalar("high", high).show().leave(low+","+high).step(RETURN_FUNCTION, "将子树极值交给上一层。");
+        return new int[]{low, high}; // 将子树极值交给上一层。
+    }

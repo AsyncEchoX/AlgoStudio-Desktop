@@ -1,0 +1,45 @@
+name=连续整数求和 · 枚举长度并检验首项
+topics=数学
+lc=829
+slug=consecutive-numbers-sum
+difficulty=3
+format=输入一行正整数 n，输出连续正整数求和等于 n 的不同表示数。
+scene=把 15 拆成三个连续数，先扣掉后两项比首项多出的 1 和 2，检查剩余量能否均分为三份。
+pre=长度为 k 的连续段若首项为 a，其和是 k 个 a 加上从零到 k−1 的和。
+idea=枚举可能的长度 k，扣去递增部分的总和，只要剩下的是 k 的正倍数就计入答案。
+proof=固定长度后，首项由剩余量除以长度唯一决定。当最小起点一对应的和都超过 n 时，更长的序列也不可能成立，因此停止时没有遗漏。
+vars=k 为当前长度，rest 为扣除偏移之后的剩余量，ways 为已验证的合法长度数。
+invariant=检查长度 k 之前，所有更短的合法长度均已计入，每种长度只对应一种表示。
+time=O(√n)，长度 k 必须满足 k(k+1)≤2n，每轮做常数次运算。
+space=O(1)，只保存长度、余量和答案。
+boundary=长度一始终合法。若 n 正好等于前 k 个正整数的和，长度 k 必须计入。
+mistakes=只检查整除而不约束首项会把 0+1+2 计入 3 的表示。利用最小总和限制长度即可排除零。
+pitch=我先定项数，把各项高出首项的部分统一减掉，剩下的值若能整除项数，就找到一个合法起点。
+template=public int consecutiveNumbersSum(int n) {\n    int ways = 0;\n    int k = 1;\n    while (k * (k + 1) <= 2 * n) {\n        int rest = n - k * (k - 1) / 2;\n        if (rest % k == 0) {\n            ++ways;\n        }\n        ++k;\n    }\n    return ways;\n}
+case=15 => 4
+case=1 => 1
+case=8 => 1
+case=9 => 3
+case=5 => 2
+case=100 => 3
+run=return s.consecutiveNumbersSum(in.range(in.num(),1,1000000));
+%%
+    public int consecutiveNumbersSum(int n) { // 枚举长度并检验首项。
+        int ways = 0; // 初始化计数。
+        //> t.row("目标",new int[]{n}).var("ways",ways).step(START,"从长度一开始试探。");
+        int k = 1; // 最短的一段仅含目标本身。
+        //> t.var("k",k).step(UPDATE_VARIABLE,"最小长度为一。");
+        while (k * (k + 1) <= 2 * n) { // 从一开始的最短总和不能超出目标。
+            int rest = n - k * (k - 1) / 2; // 扣掉每项高于首项的偏移。
+            //> t.row("长度与余量",new int[]{k,rest}).var("rest",rest).step(UPDATE_VARIABLE,"长度 "+k+"，扣除偏移后剩 "+rest+"。");
+            //< t.quiz("当前长度可行吗？",rest%k==0,"余量除以长度须没有余数。").step(COMPARE,"检查 "+rest+" 是否能被 "+k+" 整除。");
+            if (rest % k == 0) { // 检查能否均分成 k 份。
+                ++ways; // 存在唯一合法起点。
+                //> t.var("ways",ways).step(UPDATE_VARIABLE,"首项为 "+(rest/k)+"，新增一种表示。");
+            }
+            ++k; // 尝试下一种长度。
+            //> t.var("k",k).step(UPDATE_VARIABLE,"下一长度为 "+k+"。");
+        }
+        //< t.step(RETURN_FUNCTION,"共有 "+ways+" 种连续表示。");
+        return ways; // 长度超过可行上界。
+    }

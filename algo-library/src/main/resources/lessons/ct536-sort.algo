@@ -1,0 +1,71 @@
+name=二叉树的垂序遍历 · 坐标三元组整体排序
+topics=二叉树
+format=一行紧凑层序，空位写 null，空树用 []。输出由各列构成的二维列表。
+boundary=层序至多 63 个位置，节点值为 0 至 1000 的整数，重复值必须分别保留。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<List<Integer>> verticalTraversal(TreeNode root) {\n    List<List<Integer>> items = new ArrayList<>();\n    visit(root, 0, 0, items);\n    items.sort(Comparator.comparingInt((List<Integer> p) -> p.get(0)).thenComparingInt(p -> p.get(1)).thenComparingInt(p -> p.get(2)));\n    List<List<Integer>> result = new ArrayList<>();\n    int last = 0;\n    for (List<Integer> item : items) {\n        if (result.isEmpty() || item.get(0) != last) {\n            result.add(new ArrayList<>());\n            last = item.get(0);\n        }\n        result.getLast().add(item.get(2));\n    }\n    return result;\n}\n\nprivate void visit(TreeNode node, int col, int row, List<List<Integer>> items) {\n    if (node == null) {\n        return;\n    }\n    items.add(List.of(col, row, node.val));\n    visit(node.left, col - 1, row + 1, items);\n    visit(node.right, col + 1, row + 1, items);\n    return;\n}
+lc=987
+difficulty=2
+slug=vertical-order-traversal-of-a-binary-tree
+scene=追踪路径左右和右左，找出两条路径终点的行列坐标为何相同。
+pre=列是第一排序键，深度是第二排序键，最后比较数值。
+idea=遍历整棵树，收集每个节点的列号、深度和值。按字典序排列三元组，遇到新列就新建结果列表。
+proof=根的坐标已知，每条边使行号加一并按方向改变列号，归纳得到每个点的正确位置。排序使同列连续，同列内部先按行再按值排列。
+vars=items 收集三元组，col 和 row 是当前坐标，last 保存上一组的列号。
+invariant=扫描已排序前缀时，只有最后一列可能继续追加节点。
+time=O(n log n)。整体排序占主导，收集和分组各扫描一次。
+space=O(n)。三元组和调用栈至多线性，输出另计。
+mistakes=同一位置不能只保留一个节点。默认样例中 6 比 5 先访问，却应当后输出。
+pitch=我给每个节点标上坐标，按题目的三个优先级整体排序，最后按列切开。
+case=1 2 3 4 6 5 7 => [[4], [2], [1, 5, 6], [3], [7]]
+case=[] => []
+case=0 => [[0]]
+case=3 9 20 null null 15 7 => [[9], [3, 15], [20], [7]]
+case=5 2 7 null 4 4 => [[2], [5, 4, 4], [7]]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 0, 1000); return s.verticalTraversal(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<List<Integer>> verticalTraversal(TreeNode root) { // 按列、行、值三重规则分组。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "准备收集坐标。");
+        List<List<Integer>> items = new ArrayList<>(); // 准备收集坐标。
+        visit(root, 0, 0, items); // 从原点收集三元组。
+        //> __view.begin("").lane("items", ARRAY, items).show().step(WRITE, "从原点收集三元组。");
+        items.sort(Comparator.comparingInt((List<Integer> p) -> p.get(0)).thenComparingInt(p -> p.get(1)).thenComparingInt(p -> p.get(2))); // 按列、行、值依次比较。
+        //> __view.begin("").lane("items", ARRAY, items).show().step(WRITE, "按列、行、值依次比较。");
+        List<List<Integer>> result = new ArrayList<>(); // 输出开始为空。
+        int last = 0; // 首列由结果是否为空单独判断。
+        for (List<Integer> item : items) { // 扫描排好的三元组。
+            //< __view.begin("").lane("item", ARRAY, item).scalar("last", last).lane("result", RESULT, result).show().step(COMPARE, "首项或列号发生变化时开始新列。");
+            if (result.isEmpty() || item.get(0) != last) { // 首项或列号发生变化时开始新列。
+                result.add(new ArrayList<>()); // 为这一列分配新列表。
+                //> __view.begin("").lane("item", ARRAY, item).lane("result", RESULT, result).show().step(INSERT, "为这一列分配新列表。");
+                last = item.get(0); // 记录正在收集的列号。
+                //> __view.begin("").scalar("last", last).lane("item", ARRAY, item).show().step(WRITE, "记录正在收集的列号。");
+            }
+            result.getLast().add(item.get(2)); // 追加这个节点的值。
+            //> __view.begin("").lane("item", ARRAY, item).lane("result", RESULT, result).show().step(INSERT, "追加这个节点的值。");
+        }
+        //< __view.begin("").lane("result", RESULT, result).show().step(RETURN_FUNCTION, "列已从左到右排好。");
+        return result; // 列已从左到右排好。
+    }
+
+    private void visit(TreeNode node, int col, int row, List<List<Integer>> items) { // 给当前节点记录坐标。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).scalar("col", col).scalar("row", row).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空位无需记录。");
+        if (node == null) { // 空位无需记录。
+            //< __view.begin("").scalar("col", col).scalar("row", row).show().leave("空").step(RETURN_FUNCTION, "空子树直接结束。");
+            return; // 空子树直接结束。
+        }
+        items.add(List.of(col, row, node.val)); // 保存列、行和值。
+        //> __view.begin("").node("node", node).scalar("col", col).scalar("row", row).lane("items", ARRAY, items).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("左孩子将在哪一列？", col-1, "保存列、行和值。").step(INSERT, "保存列、行和值。");
+        //< __view.begin("").node("node", node).scalar("col", col).scalar("row", row).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "左孩子位于下一行的左边一列。");
+        visit(node.left, col - 1, row + 1, items); // 左孩子位于下一行的左边一列。
+        //< __view.begin("").node("node", node).scalar("col", col).scalar("row", row).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "右孩子位于下一行的右边一列。");
+        visit(node.right, col + 1, row + 1, items); // 右孩子位于下一行的右边一列。
+        //< __view.begin("").node("node", node).scalar("col", col).scalar("row", row).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("完成").step(RETURN_FUNCTION, "当前子树的坐标全部登记完成。");
+        return; // 当前子树的坐标全部登记完成。
+    }

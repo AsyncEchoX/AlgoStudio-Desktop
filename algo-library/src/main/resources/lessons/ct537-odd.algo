@@ -1,0 +1,59 @@
+name=连续整数求和 · 分解奇数部分统计约数
+topics=数学
+lc=829
+slug=consecutive-numbers-sum
+difficulty=3
+format=输入一行正整数 n，输出连续正整数求和等于 n 的不同表示数。
+scene=将 15 的两倍写成一奇一偶的因数对。取每对中较小的数作长度，检查对应的连续段。
+pre=若首项是 a、长度是 k，则 2n=k(2a+k−1)。后一个因数与 k 奇偶不同且严格大于 k。
+idea=去掉 n 中所有因子二，再逐个分解剩下的奇数。把各奇质因数的指数加一后相乘，即得到不同奇约数的个数。
+proof=每个奇约数 d 唯一确定因数对 d 和 2n/d，另一项必为偶数。记较小者为 k、较大者为 b，则 a=(b−k+1)/2 是正整数，构成长度 k 的合法表示。反过来每种表示也唯一确定这样的奇约数，二者一一对应。
+vars=x 是尚未分解的部分，p 为试除因数，power 记录它的指数，ways 为已经处理的奇质因数提供的约数组合数。
+invariant=每处理一个奇质因数后，x 不再含该因数，ways 涵盖该因数指数从零到最大值的全部选择。
+time=O(√n)，试除只需走到剩余量的平方根，逐次整除总共至多 O(log n) 次。
+space=O(1)，不保存质因数表，只累计组合数量。
+boundary=若 n 是二的幂，唯一奇约数为一。最后如果 x 大于一，它是尚未计入的一个奇质因数。
+mistakes=对 9 不能只统计不同质因数。因数 3 可取零次、一次、两次，共有三个奇约数。
+pitch=我将两倍目标分成奇偶相反的一对因数，较小的给出项数。每个奇约数对应一段，因此只需计算奇数部分的约数个数。
+template=public int consecutiveNumbersSum(int n) {\n    int x = n;\n    while (x % 2 == 0) {\n        x /= 2;\n    }\n    int ways = 1;\n    int p = 3;\n    while (p * p <= x) {\n        int power = 0;\n        while (x % p == 0) {\n            x /= p;\n            ++power;\n        }\n        ways *= power + 1;\n        p += 2;\n    }\n    if (x > 1) {\n        ways *= 2;\n    }\n    return ways;\n}
+case=15 => 4
+case=1 => 1
+case=8 => 1
+case=9 => 3
+case=5 => 2
+case=100 => 3
+run=return s.consecutiveNumbersSum(in.range(in.num(),1,1000000));
+%%
+    public int consecutiveNumbersSum(int n) { // 分解奇数部分统计约数。
+        int x = n; // 保留初始目标，逐步分解副本。
+        //> t.row("目标",new int[]{n}).var("x",x).step(START,"先去掉所有二的因子。");
+        while (x % 2 == 0) { // 奇约数不使用因数二。
+            x /= 2; // 去掉一个因数二。
+            //> t.var("x",x).step(UPDATE_VARIABLE,"剩余部分是 "+x+"。");
+        }
+        int ways = 1; // 空乘积对应约数一。
+        //> t.var("ways",ways).step(UPDATE_VARIABLE,"至少有奇约数一。");
+        int p = 3; // 从最小奇质数开始。
+        //> t.var("p",p).step(UPDATE_VARIABLE,"逐个试除奇数。");
+        while (p * p <= x) { // 只需试到剩余量的平方根。
+            int power = 0; // 重新统计当前因数出现的次数。
+            //> t.var("power",power).quiz("当前因数能整除剩余量吗？",x%p==0,"检查除法的余数是否为零。").step(COMPARE,"尝试用 "+p+" 除 "+x+"。");
+            while (x % p == 0) { // 完整去掉同一因数。
+                x /= p; // 除去一个当前因数。
+                //> t.var("x",x).step(UPDATE_VARIABLE,"剩余 "+x+"。");
+                ++power; // 指数增加一。
+                //> t.var("power",power).step(UPDATE_VARIABLE,"累计指数为 "+power+"。");
+            }
+            ways *= power + 1; // 包括零次选用在内共有指数加一种选择。
+            //> t.row("因数与指数",new int[]{p,power}).var("ways",ways).step(UPDATE_VARIABLE,"加入当前选择后，共 "+ways+" 种组合。");
+            p += 2; // 跳过偶数。
+            //> t.var("p",p).step(UPDATE_VARIABLE,"接下来检查 "+p+"。");
+        }
+        //< t.step(COMPARE,"核对剩余量 "+x+"。");
+        if (x > 1) { // 检查是否还有一个未处理的奇质数。
+            ways *= 2; // 剩余质数可选或不选。
+            //> t.var("ways",ways).step(UPDATE_VARIABLE,"剩下的质数额外提供两种选择。");
+        }
+        //< t.step(RETURN_FUNCTION,"共有 "+ways+" 个奇约数，得到同样多种表示。");
+        return ways; // 奇约数个数等于表示数。
+    }

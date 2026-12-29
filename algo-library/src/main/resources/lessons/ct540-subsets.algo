@@ -1,0 +1,113 @@
+name=火星词典 · 子集动态规划保留最小前缀
+topics=图论,字符串
+format=输入一行用空格分隔的单词，输出恢复的字母排列。无解时输出空字符串。
+lc=269
+slug=alien-dictionary
+difficulty=3
+boundary=输入 1 至 12 个非空小写英文单词，每个至多 12 个字母，总共不超过 7 种字母。相同单词可以重复，较短的真前缀必须排在较长单词之前。
+scene=把 a、b、c 的已用集合写成三位数字，检查同一集合能由哪些不同的前缀得到。
+pre=能否加入某个字母只取决于已经出现的字母集合，与这些字母的具体排列无关。
+idea=按子集递推，每个集合保存满足约束的最小排列。尝试追加未用且已满足所有前驱条件的字母，更新更大集合的最小排列。
+proof=任一合法排列都能通过连续追加字母构造。到达相同集合的两个前缀有完全相同的后续选择，丢弃较大的前缀不会破坏最小解。完整集合无法到达时说明存在矛盾。
+vars=letters 是去重后的有序字母表，need 记录前驱位集合，best 保存各集合的最小前缀，mask 表示当前集合。
+invariant=枚举到 mask 时，它的所有真子集都已经处理过，当前保存的合法前缀已经最小。
+time=O(S+A²·2^A)。S 是总字符数，A 是不同字母数。每个集合最多尝试 A 次长度不超过 A 的字符串拼接与比较。
+space=O(A·2^A)。为所有子集分别保留长度不超过 A 的最小排列。
+mistakes=空集合的空串是真实起点，其他集合的空串则表示尚未到达，处理时要区分这两种情形。
+pitch=我用已放入的字母集合表示状态，给每个集合保留最小前缀。这样可以同时展示不同选择如何汇合，以及矛盾时为何走不到全集。
+template=public String alienOrder(String[] words) {\n    int n = words.length;\n    int[] seen = new int[26];\n    for (String w : words) {\n        for (char c : w.toCharArray()) {\n            seen[c - 'a'] = 1;\n        }\n    }\n    StringBuilder letters = new StringBuilder();\n    for (int i = 0; i < 26; ++i) {\n        if (seen[i] == 1) {\n            letters.append((char) ('a' + i));\n        }\n    }\n    int m = letters.length();\n    int[] need = new int[m];\n    for (int i = 1; i < n; ++i) {\n        String a = words[i-1], b = words[i];\n        int j = 0;\n        while (j < a.length() && j < b.length() && a.charAt(j) == b.charAt(j)) {\n            ++j;\n        }\n        if (j == b.length() && j < a.length()) {\n            return "";\n        }\n        if (j < b.length() && j < a.length()) {\n            int u = letters.indexOf(String.valueOf(a.charAt(j)));\n            int v = letters.indexOf(String.valueOf(b.charAt(j)));\n            need[v] |= 1 << u;\n        }\n    }\n    int full = (1 << m) - 1;\n    String[] best = new String[full + 1];\n    Arrays.fill(best, "");\n    for (int mask = 0; mask < full; ++mask) {\n        if (mask != 0 && best[mask].isEmpty()) {\n            continue;\n        }\n        for (int k = 0; k < m; ++k) {\n            if ((mask & (1 << k)) == 0 && (mask & need[k]) == need[k]) {\n                int to = mask | (1 << k);\n                String candidate = best[mask] + letters.charAt(k);\n                if (best[to].isEmpty() || candidate.compareTo(best[to]) < 0) {\n                    best[to] = candidate;\n                }\n            }\n        }\n    }\n    return best[full];\n}
+case=wrt wrf er ett rftt => wertf
+case=z x => zx
+case=z x z => ""
+case=abc ab => ""
+case=ab ac => abc
+case=cba cba => abc
+run=String[] words = in.words(); in.range(words.length, 1, 12); Set<Character> letters = new HashSet<>(); for (String w : words) { in.check(w.matches("[a-z]{1,12}"), "单词由 1 至 12 个小写字母组成。"); for (char c : w.toCharArray()) letters.add(c); } in.check(letters.size() <= 7, "最多 7 种字母。"); return s.alienOrder(words);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String alienOrder(String[] words) { // 按子集递推，每个集合保存满足约束的最小排列。尝试追加未用且已满足所有前驱条件的字母，更新更大集合的最小排列。
+        //< __view.begin("").lane("words",ARRAY,words).show().quiz("输入数组长度是多少？", words.length, "按输入顺序逐个计数。").step(START, "把 a、b、c 的已用集合写成三位数字，检查同一集合能由哪些不同的前缀得到。");
+        int n = words.length; // 读取输入数组的长度。
+        //> __view.begin("").lane("words",ARRAY,words).scalar("n",n).show().step(UPDATE_VARIABLE, "读取输入数组的长度。");
+        int[] seen = new int[26]; // 为每个小写字母记录是否出现。
+        //> __view.begin("").lane("seen",ARRAY,seen).lane("words",ARRAY,words).show().step(UPDATE_VARIABLE, "为每个小写字母记录是否出现。");
+        for (String w : words) { // 扫描每个输入单词。
+        //> __view.begin("").lane("w",STRING,w).lane("seen",ARRAY,seen).show().step(READ, "扫描每个输入单词。");
+            for (char c : w.toCharArray()) { // 读取当前字母。
+            //> __view.begin("").lane("w",STRING,w).scalar("c",c).show().step(READ, "读取当前字母。");
+                seen[c - 'a'] = 1; // 将该字母标记为出现过。
+                //> __view.begin("").lane("seen",ARRAY,seen).scalar("c",c).show().quiz("标记值是多少？", 1, "重复出现也只标记一次。").step(WRITE, "将该字母标记为出现过。");
+            }
+        }
+        StringBuilder letters = new StringBuilder(); // 建立紧凑字母表。
+        //> __view.begin("").lane("seen",ARRAY,seen).lane("letters",STRING,letters).show().step(UPDATE_VARIABLE, "建立紧凑字母表。");
+        for (int i = 0; i < 26; ++i) { // 按普通字母顺序检查是否出现。
+        //> __view.begin("").lane("seen",ARRAY,seen,"i",i).scalar("i",i).show().step(ENTER_LOOP, "按普通字母顺序检查是否出现。");
+            //< __view.begin("").lane("seen",ARRAY,seen,"i",i).scalar("i",i).show().step(COMPARE, "只收录词典中实际存在的字母。");
+            if (seen[i] == 1) { // 只收录词典中实际存在的字母。
+                letters.append((char) ('a' + i)); // 追加到紧凑字母表。
+                //> __view.begin("").lane("seen",ARRAY,seen,"i",i).lane("letters",STRING,letters).scalar("i",i).show().step(WRITE, "追加到紧凑字母表。");
+            }
+        }
+        int m = letters.length(); // 统计不同字母的数量。
+        //> __view.begin("").lane("letters",STRING,letters).scalar("m",m).show().step(UPDATE_VARIABLE, "统计不同字母的数量。");
+        int[] need = new int[m]; // 初始时没有先后约束。
+        //> __view.begin("").lane("letters",STRING,letters).lane("need",ARRAY,need).show().step(UPDATE_VARIABLE, "初始时没有先后约束。");
+        for (int i = 1; i < n; ++i) { // 比较相邻单词。
+        //> __view.begin("").lane("words",ARRAY,words,"i",i).scalar("i",i).show().step(ENTER_LOOP, "比较相邻单词。");
+            String a = words[i-1], b = words[i]; // 取出前后两个单词。
+            //> __view.begin("").lane("a",STRING,a).lane("b",STRING,b).scalar("i",i).show().step(READ, "取出前后两个单词。");
+            int j = 0; // 从两词的首字母开始比较。
+            //> __view.begin("").lane("a",STRING,a,"j",j).lane("b",STRING,b,"j",j).scalar("j",j).show().step(UPDATE_VARIABLE, "从两词的首字母开始比较。");
+            while (j < a.length() && j < b.length() && a.charAt(j) == b.charAt(j)) { // 相同的前缀不能提供先后信息。
+            //> __view.begin("").lane("a",STRING,a,"j",j).lane("b",STRING,b,"j",j).scalar("j",j).show().step(ENTER_LOOP, "相同的前缀不能提供先后信息。");
+                ++j; // 继续比较下一位。
+                //> __view.begin("").lane("a",STRING,a,"j",j).lane("b",STRING,b,"j",j).scalar("j",j).show().step(MOVE_POINTER, "继续比较下一位。");
+            }
+            //< __view.begin("").lane("a",STRING,a,"j",j).lane("b",STRING,b,"j",j).scalar("j",j).show().step(COMPARE, "后词不能是前词的真前缀。");
+            if (j == b.length() && j < a.length()) { // 后词不能是前词的真前缀。
+                //< __view.begin("").lane("a",STRING,a,"j",j).lane("b",STRING,b,"j",j).scalar("j",j).show().step(RETURN_FUNCTION, "前缀顺序矛盾，无法构造字母顺序。");
+                return ""; // 前缀顺序矛盾，无法构造字母顺序。
+            }
+            //< __view.begin("").lane("a",STRING,a,"j",j).lane("b",STRING,b,"j",j).scalar("j",j).show().step(COMPARE, "两词都还有字符时读取首个不同位置。");
+            if (j < b.length() && j < a.length()) { // 两词都还有字符时读取首个不同位置。
+                int u = letters.indexOf(String.valueOf(a.charAt(j))); // 读取该字符在紧凑表中的下标。
+                //> __view.begin("").lane("a",STRING,a,"j",j).lane("b",STRING,b,"j",j).scalar("j",j).lane("letters",STRING,letters,"u",u).scalar("u",u).show().step(UPDATE_VARIABLE, "读取该字符在紧凑表中的下标。");
+                int v = letters.indexOf(String.valueOf(b.charAt(j))); // 读取该字符在紧凑表中的下标。
+                //> __view.begin("").lane("a",STRING,a,"j",j).lane("b",STRING,b,"j",j).scalar("j",j).lane("letters",STRING,letters,"v",v).scalar("v",v).show().step(UPDATE_VARIABLE, "读取该字符在紧凑表中的下标。");
+                need[v] |= 1 << u; // 将前词的字母加入后词字母的前驱集合。
+                //> __view.begin("").lane("letters",STRING,letters,"u",u,"v",v).lane("need",ARRAY,need,"v",v).scalar("u",u).scalar("v",v).show().step(WRITE, "将前词的字母加入后词字母的前驱集合。");
+            }
+        }
+        int full = (1 << m) - 1; // 低 m 位全为一代表完整集合。
+        //> __view.begin("").lane("letters",STRING,letters).scalar("full",full).show().step(UPDATE_VARIABLE, "低 m 位全为一代表完整集合。");
+        String[] best = new String[full + 1]; // 为每个子集预留一个字符串位置。
+        //> __view.begin("").lane("best",DP,best).scalar("full",full).show().step(UPDATE_VARIABLE, "为每个子集预留一个字符串位置。");
+        Arrays.fill(best, ""); // 先把所有前缀设为空。
+        //> __view.begin("").lane("best",DP,best).scalar("full",full).show().step(WRITE, "先把所有前缀设为空。");
+        for (int mask = 0; mask < full; ++mask) { // 按位集合从小到大递推。
+        //> __view.begin("").lane("best",DP,best,"mask",mask).scalar("mask",mask).show().step(ENTER_LOOP, "按位集合从小到大递推。");
+            //< __view.begin("").lane("best",DP,best,"mask",mask).scalar("mask",mask).show().step(COMPARE, "空集合以外的空串表示不可达。");
+            if (mask != 0 && best[mask].isEmpty()) { // 空集合以外的空串表示不可达。
+                //< __view.begin("").lane("best",DP,best,"mask",mask).scalar("mask",mask).show().step(PRUNE, "跳过不可达的集合。");
+                continue; // 跳过不可达的集合。
+            }
+            for (int k = 0; k < m; ++k) { // 逐一尝试可追加的字母。
+            //> __view.begin("").lane("best",DP,best,"mask",mask).scalar("mask",mask).lane("letters",STRING,letters,"k",k).lane("need",ARRAY,need,"k",k).scalar("k",k).show().step(ENTER_LOOP, "逐一尝试可追加的字母。");
+                //< __view.begin("").lane("best",DP,best,"mask",mask).scalar("mask",mask).lane("letters",STRING,letters,"k",k).lane("need",ARRAY,need,"k",k).scalar("k",k).show().step(COMPARE, "只考虑未使用且前驱齐全的字母。");
+                if ((mask & (1 << k)) == 0 && (mask & need[k]) == need[k]) { // 只考虑未使用且前驱齐全的字母。
+                    int to = mask | (1 << k); // 将该字母并入集合。
+                    //> __view.begin("").lane("best",DP,best,"mask",mask).scalar("mask",mask).lane("letters",STRING,letters,"k",k).lane("need",ARRAY,need,"k",k).scalar("k",k).scalar("to",to).show().step(UPDATE_VARIABLE, "将该字母并入集合。");
+                    String candidate = best[mask] + letters.charAt(k); // 用当前最小前缀生成新的候选。
+                    //> __view.begin("").lane("best",DP,best,"to",to,"mask",mask).scalar("to",to).scalar("mask",mask).scalar("k",k).lane("candidate",STRING,candidate).show().step(UPDATE_VARIABLE, "用当前最小前缀生成新的候选。");
+                    //< __view.begin("").lane("best",DP,best,"to",to,"mask",mask).scalar("to",to).scalar("mask",mask).scalar("k",k).lane("candidate",STRING,candidate).show().step(COMPARE, "只保留最先到达或更小的前缀。");
+                    if (best[to].isEmpty() || candidate.compareTo(best[to]) < 0) { // 只保留最先到达或更小的前缀。
+                        best[to] = candidate; // 更新更大集合的最小排列。
+                        //> __view.begin("").lane("best",DP,best,"to",to,"mask",mask).scalar("to",to).scalar("mask",mask).scalar("k",k).lane("candidate",STRING,candidate).show().step(UPDATE_DP, "更新更大集合的最小排列。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("best",DP,best,"full",full).scalar("full",full).show().step(RETURN_FUNCTION, "完整集合不可达时仍为空字符串。");
+        return best[full]; // 完整集合不可达时仍为空字符串。
+    }

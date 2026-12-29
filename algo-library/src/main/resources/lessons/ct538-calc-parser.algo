@@ -1,0 +1,82 @@
+name=计算器 · 递归下降解析
+topics=字符串
+difficulty=2
+lc=1626
+slug=calculator-lcci
+scene=把算式拆为数字、乘除段和加减表达式，观察各级解析何时停止。
+format=一行最多 128 个字符，使用非负整数、半角空格与 + - * /。不含括号和一元符号，除数不能为零，数值和中间乘除项须在 32 位整数范围内。
+pre=读到 12 加 3 乘 4 时，数字层先读完整的 12。加法要等右边的乘法层读完 3 乘 4，才能得到第二个加数。
+idea=把表达式分为加减层、乘除层和数字层。加减层每次读取一个完整的带符号乘除项，乘除层连续处理同优先级的操作，数字层只消费一段连续数字。
+proof=每一层返回时恰好消耗了属于自己的最长合法片段。乘除层在遇到下一个加减号时停止，所以外层拿到的项都已经按高优先级从左至右计算完毕。
+vars=i 始终指向未消费位置，sign 由加减层传入，value 是正在结合的带符号乘除项，sum 汇总整段。
+invariant=每次返回数字或乘除项时，读指针恰好停在属于外层的下一个符号之前或表达式末尾。
+time=O(n)，游标单调前进，运算符只在相邻层交界处重复查看常数次。
+space=O(1)，本题没有括号，文法调用的最大层级固定。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　3+2*2 → 7　3/2 → 1
+mistakes=乘除层不能消费属于外层的加减号。必须检查整个输入是否符合文法，不能只计算合法前缀。
+pitch=我采用递归下降解析。把表达式分为加减层、乘除层和数字层。每次返回数字或乘除项时，读指针恰好停在属于外层的下一个符号之前或表达式末尾。 时间复杂度为 O(n)，游标单调前进，运算符只在相邻层交界处重复查看常数次。
+template=private int i;\npublic int calculate(String s) {\n    i = 0;\n    long sum = term(s, 1);\n    while (i < s.length()) {\n        char op = s.charAt(i++);\n        if (op != '+' && op != '-') throw new IllegalArgumentException("需要加号或减号");\n        long next = term(s, op == '+' ? 1 : -1);\n        sum += next;\n    }\n    if (sum < Integer.MIN_VALUE || sum > Integer.MAX_VALUE) throw new IllegalArgumentException("结果越界");\n    return (int) sum;\n}\nprivate long term(String s, int sign) {\n    long value = sign * number(s);\n    while (true) {\n        skip(s);\n        if (i == s.length() || (s.charAt(i) != '*' && s.charAt(i) != '/')) return value;\n        char op = s.charAt(i++);\n        long num = number(s);\n        if (op == '/' && num == 0) throw new IllegalArgumentException("除数不能为 0");\n        value = op == '*' ? value * num : value / num;\n        if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) throw new IllegalArgumentException("中间项越界");\n    }\n}\nprivate void skip(String s) {\n    while (i < s.length() && s.charAt(i) == ' ') i++;\n}\nprivate long number(String s) {\n    skip(s);\n    if (i == s.length() || s.charAt(i) < '0' || s.charAt(i) > '9') throw new IllegalArgumentException("此处需要数字");\n    long num = 0;\n    while (i < s.length() && s.charAt(i) >= '0' && s.charAt(i) <= '9') {\n        num = num * 10 + s.charAt(i++) - '0';\n        if (num > Integer.MAX_VALUE) throw new IllegalArgumentException("数值过大");\n    }\n    return num;\n}
+case=14 - 3 / 2 + 2 * 5 => 23
+case=3+2*2 => 7
+case=3/2 => 1
+case=0-7/3 => -2
+case=18/3*2+4 => 16
+case=42 => 42
+case=2 - 8 / 3 * 4 => -6
+run=String x=in.line(); in.check(x.length()<=128,"最多 128 个字符"); return s.calculate(x);
+%%
+    private int i; // 共享扫描位置
+    public int calculate(String s) { // 按整数规则计算表达式
+        i = 0; // 每次调用从头读取
+        //> t.row("表达式",STRING,s).var("累计",0).step(START,"先让乘除层求出第一项，遇到加减号再回到外层。");
+        long sum = term(s, 1); // 第一项为正
+        while (i < s.length()) { // 每次只消费一个加减号和它后面的完整项
+            char op = s.charAt(i++); // 消费下一个运算符
+            //> t.use("表达式").range(i-1,i).focus(i-1).var("低优先级",op).var("累计",sum).step(READ,"外层读到 "+op+"。");
+            if (op != '+' && op != '-') throw new IllegalArgumentException("需要加号或减号"); // 其他符号均不符合语法
+            long next = term(s, op == '+' ? 1 : -1); // 将符号传给下一项
+            sum += next; // 此时该项的乘除均已完成
+            //> t.var("累计",sum).var("已完成项",next).step(UPDATE_VARIABLE,"收下完整项 "+next+" 后得到 "+sum+"。");
+        }
+        if (sum < Integer.MIN_VALUE || sum > Integer.MAX_VALUE) throw new IllegalArgumentException("结果越界"); // 最后检查总和范围
+        //< t.var("结果",sum).step(RETURN_FUNCTION,"游标到达末尾，所有完整项已相加。");
+        return (int) sum; // 返回表达式结果
+    }
+    private long term(String s, int sign) { // 计算一个带符号的乘除项
+        //< t.enter("term","sign="+sign).var("项符号",sign).step(ENTER_FUNCTION,"进入乘除层，符号为 "+sign+"。");
+        long value = sign * number(s); // 项的第一个数字
+        while (true) { // 读取连续的乘除运算
+            skip(s); // 看下一个非空字符
+            //< t.use("表达式").ptr("i",i).var("当前项",value).quiz("本项还要继续乘除吗？",i<s.length()&&(s.charAt(i)=='*'||s.charAt(i)=='/'),"只有遇到乘号或除号才继续当前项。").step(COMPARE,"当前项为 "+value+"，检查后面的运算符。");
+            if (i == s.length() || (s.charAt(i) != '*' && s.charAt(i) != '/')) { // 加减号留给外层
+                //< t.leave(value).step(RETURN_FUNCTION,"返回已计算的项 "+value+"。");
+                return value; // 不消耗外层运算符
+            }
+            char op = s.charAt(i++); // 消费下一个运算符
+            //> t.use("表达式").range(i-1,i).focus(i-1).var("高优先级",op).step(READ,"本项继续执行 "+op+"。");
+            long num = number(s); // 乘除的右操作数
+            if (op == '/' && num == 0) throw new IllegalArgumentException("除数不能为 0"); // 除法前检查零
+            value = op == '*' ? value * num : value / num; // 同级从左至右，除法向零截断
+            //> t.var("当前项",value).step(UPDATE_VARIABLE,"当前项更新为 "+value+"。");
+            if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) throw new IllegalArgumentException("中间项越界"); // 每次乘除后检查范围
+        }
+    }
+    private void skip(String s) { // 跳过数字之间的普通空格
+        while (i < s.length() && s.charAt(i) == ' ') { // 只识别半角空格
+            i++; // 游标单调右移
+            //> t.use("表达式").focus(i-1).ptr("i",i).step(MOVE_POINTER,"跳过分隔空格。");
+        }
+    }
+    private long number(String s) { // 只允许非负十进制字面量
+        skip(s); // 找到下一段有效字符
+        if (i == s.length() || s.charAt(i) < '0' || s.charAt(i) > '9') throw new IllegalArgumentException("此处需要数字"); // 拒绝空表达式、连续运算符和缺失操作数
+        long num = 0; // 按十进制解析
+        //> int from=i;t.enter("number","i="+i).use("表达式").ptr("i",i).step(ENTER_FUNCTION,"从下标 "+i+" 开始读一个完整整数。");
+        while (i < s.length() && s.charAt(i) >= '0' && s.charAt(i) <= '9') { // 数字必须连续
+            num = num * 10 + s.charAt(i++) - '0'; // 累积新数位
+            //> t.use("表达式").range(from,i).focus(i-1).var("读取值",num).step(READ,"当前数值为 "+num+"。");
+            if (num > Integer.MAX_VALUE) throw new IllegalArgumentException("数值过大"); // 每一位都检查范围
+        }
+        //< t.leave(num).use("表达式").range(from,i).focus().step(RETURN_FUNCTION,"解析得到 "+num+"。");
+        return num; // 当前位置停在数字之后
+    }

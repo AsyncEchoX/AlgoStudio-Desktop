@@ -1,0 +1,68 @@
+name=计算器 · 单次扫描与延迟结算末项
+topics=栈队列与堆,技巧
+difficulty=2
+lc=1626
+slug=calculator-lcci
+scene=用带减号的除法表达式逐项跟踪，观察何时把前一项加入累计值。
+format=一行最多 128 个字符，使用非负整数、半角空格与 + - * /。不含括号和一元符号，除数不能为零，数值和中间乘除项须在 32 位整数范围内。
+pre=运算优先级、带符号项、向零截断的整数除法。减法可看作加一个负项。
+idea=把表达式拆成若干带正负号的乘除段。sum 只保存已结算的段，term 保存最后一段。加减时把旧段归入 sum，乘除时只更新 term。
+proof=乘除只会影响最后一个尚未结算的加数，更早的段已经确定。每次处理完一个数字，sum 与 term 相加恰好等于已读前缀的值。
+vars=i 为扫描位置，op 是当前数字前的运算符，num 是刚读出的数，sum 和 term 分别保存已结算部分与活动项。
+invariant=开始读取新数字之前，只有最后一项可能受后续乘除影响。所有更早项已经按最终值写入 sum。
+time=O(n)。各字符只向前扫描一次。
+space=O(1)。一个活动项即可替代整栈，动画额外显示的历史不参与计算。
+boundary=首项前默认为加号。14−3/2 得到 13，负项除法也要向零截断。最后一个数字可能没有后续符号。
+mistakes=不能见到加号就把后面的数字永久并入结果，它可能还要参与乘除。返回前记得加上活动项。
+pitch=我只暂存一个可能继续乘除的带符号项，所以一次扫描就能满足优先级，也无需完整的栈。
+template=public int calculate(String s) {\n    long sum = 0, term = 0;\n    int i = 0, n = s.length();\n    char op = '+';\n    while (true) {\n        while (i < n && s.charAt(i) == ' ') i++;\n        if (i == n || s.charAt(i) < '0' || s.charAt(i) > '9') throw new IllegalArgumentException("此处需要数字");\n        long num = 0;\n        while (i < n && s.charAt(i) >= '0' && s.charAt(i) <= '9') {\n            num = num * 10 + s.charAt(i++) - '0';\n            if (num > Integer.MAX_VALUE) throw new IllegalArgumentException("数值过大");\n        }\n        if (op == '+' || op == '-') {\n            sum += term;\n            term = op == '+' ? num : -num;\n        } else if (op == '*') {\n            term *= num;\n        } else {\n            if (num == 0) throw new IllegalArgumentException("除数不能为 0");\n            term /= num;\n        }\n        if (term < Integer.MIN_VALUE || term > Integer.MAX_VALUE) throw new IllegalArgumentException("中间项越界");\n        while (i < n && s.charAt(i) == ' ') i++;\n        if (i == n) break;\n        op = s.charAt(i++);\n        if ("+-*/".indexOf(op) < 0) throw new IllegalArgumentException("需要运算符");\n    }\n    if (sum + term < Integer.MIN_VALUE || sum + term > Integer.MAX_VALUE) throw new IllegalArgumentException("结果越界");\n    return (int) (sum + term);\n}
+case=14 - 3 / 2 + 2 * 5 => 23
+case=3+2*2 => 7
+case=3/2 => 1
+case=0-7/3 => -2
+case=18/3*2+4 => 16
+case=42 => 42
+case=2 - 8 / 3 * 4 => -6
+run=String x=in.line(); in.check(x.length()<=128,"最多 128 个字符"); return s.calculate(x);
+%%
+    public int calculate(String s) { // 按顺序结算完整的乘除段
+        long sum = 0, term = 0; // 宽整数支持先检查再缩窄
+        //> t.row("表达式",STRING,s).row("已结算和 / 活动项",new long[]{sum,term}).step(START,"左格保存已经确定的总和，右格保留仍可乘除的最后一项。","sum",sum,"term",term);
+        int i = 0, n = s.length(); // 只有一个向右移动的游标
+        char op = '+'; // 在首个数字前放一个隐含加号
+        //> t.use("表达式").ptr("i",i).var("op",op).step(WRITE,"第一个数按正项处理。");
+        while (true) { // 每轮消费一个数字和后面的运算符
+            while (i < n && s.charAt(i) == ' ') i++; // 数字前允许出现空格
+            if (i == n || s.charAt(i) < '0' || s.charAt(i) > '9') throw new IllegalArgumentException("此处需要数字"); // 数字缺失或有连续运算符
+            long num = 0; // 只累加当前连续数字
+            //> int start=i; t.use("表达式").ptr("i",i).focus(i).step(READ,"读取「"+op+"」后面的数字。","i",i,"op",op,"sum",sum,"term",term,"num",num);
+            while (i < n && s.charAt(i) >= '0' && s.charAt(i) <= '9') { // 处理多位整数
+                num = num * 10 + s.charAt(i++) - '0'; // 加入新数位后推进读头
+                //> t.use("表达式").range(start,i).focus(i-1).ptr("i",i).var("i",i).var("num",num).step(READ,"已读出 "+num+"。");
+                if (num > Integer.MAX_VALUE) throw new IllegalArgumentException("数值过大"); // 后续中间值使用宽整数
+            }
+            //< t.quiz("此时要结算旧项吗？",op=='+'||op=='-',"加减开始新项，乘除只改变旧项。").step(COMPARE,"数字 "+num+" 对应前一个运算符 "+op+"。");
+            if (op == '+' || op == '-') { // 一个新项即将开始
+                sum += term; // 固定旧项的值
+                //> t.row("已结算和 / 活动项",new long[]{sum,term}).focus(0).var("sum",sum).step(WRITE,"把旧活动项 "+term+" 结算到左格，得到 "+sum+"。");
+                term = op == '+' ? num : -num; // 把减号保留在活动项上
+                //> t.row("已结算和 / 活动项",new long[]{sum,term}).focus(1).var("term",term).step(WRITE,"新活动项为 "+term+"，它仍可参与乘除。");
+            } else if (op == '*') { // 不影响左侧已经结算的内容
+                term *= num; // 乘法合入最后一项
+                //> t.row("已结算和 / 活动项",new long[]{sum,term}).focus(1).var("term",term).step(UPDATE_VARIABLE,"只乘右格，新值为 "+term+"。");
+            } else { // 输入已限定运算符，此处只能是除法
+                if (num == 0) throw new IllegalArgumentException("除数不能为 0"); // 避免无效除法
+                term /= num; // 对正负数都向零截断
+                //> t.row("已结算和 / 活动项",new long[]{sum,term}).focus(1).var("term",term).step(UPDATE_VARIABLE,"活动项除以 "+num+"，截断后为 "+term+"。");
+            }
+            if (term < Integer.MIN_VALUE || term > Integer.MAX_VALUE) throw new IllegalArgumentException("中间项越界"); // 及时阻止连续乘法溢出
+            while (i < n && s.charAt(i) == ' ') i++; // 跳过数字后的空格
+            if (i == n) break; // 此处允许直接结束
+            op = s.charAt(i++); // 新运算符决定下一轮如何处理
+            //> t.use("表达式").focus(i-1).ptr("i",i).var("op",op).var("i",i).step(MOVE_POINTER,"记下运算符 "+op+"，等待右边的数。");
+            if ("+-*/".indexOf(op) < 0) throw new IllegalArgumentException("需要运算符"); // 不能把不相邻的数字合并
+        }
+        if (sum + term < Integer.MIN_VALUE || sum + term > Integer.MAX_VALUE) throw new IllegalArgumentException("结果越界"); // 最终和也要符合输出范围
+        //< t.use("已结算和 / 活动项").focus(0,1).step(RETURN_FUNCTION,"将最后一项并入，"+sum+" + ("+term+") = "+(sum+term)+"。");
+        return (int) (sum + term); // 补上未结算的末项
+    }

@@ -84,6 +84,9 @@ final class TeachingSource {
             case "ct529-intersection" -> "intersection";
             case "ct529-intersection-set" -> "intersection-set";
             case "ct529-intersection-length" -> "intersection-length";
+            case "ct538-calculator-ii" -> "calculator-ii";
+            case "ct538-calc-stack" -> "calc-stack";
+            case "ct538-calc-parser" -> "calc-parser";
             default -> id;
         };
     }

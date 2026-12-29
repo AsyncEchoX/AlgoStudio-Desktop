@@ -1,0 +1,41 @@
+name=最后一个单词的长度 · 正向记录当前单词长度
+topics=字符串
+lc=58
+slug=length-of-last-word
+difficulty=1
+format=输入一行英文字母和空格，至少包含一个字母，输出最后一个单词的长度。
+scene=依次读入多个长度不同的单词，在每两个单词之间加入空格，观察哪个字符真正触发长度重置。
+pre=如果当前项为字母，而前一个字符为空格或当前位置为开头，就遇到了新词的首字母。
+idea=只对字母进行计数，遇到新词首字母先把长度清零。遇到空格则保留最近一个单词的长度。
+proof=首个字母会启动长度为一的新词。每个后续字母要么属于当前词并使长度加一，要么是新词开头并重新计数。空格不清零，因此扫描结束时仍保留末词长度。
+vars=i 是当前字符下标，size 是已读前缀中最近一个单词的长度，尚未遇到字母时为零。
+invariant=处理任意前缀后，size 等于其中最后一个单词的长度，尾随空格不改变该值。
+time=O(n)，每个字符读取一次并至多查看它的前一个位置。
+space=O(1)，只保留下标和最近词长。
+boundary=开头有多个空格时长度保持零。若末词后还有空格，保留刚读完的词长。
+mistakes=在空格处直接把长度清零会让带尾部空格的句子返回零。重置应发生在新词的第一个字母。
+pitch=我从左向右记最近词长，只在开始下一个词时把它清空，因此无论有多少尾部空格都能保留答案。
+template=public int lengthOfLastWord(String s) {\n    int size = 0;\n    for (int i = 0; i < s.length(); ++i) {\n        if (s.charAt(i) != ' ') {\n            if (i == 0 || s.charAt(i - 1) == ' ') {\n                size = 0;\n            }\n            ++size;\n        }\n    }\n    return size;\n}
+case=Hello World => 5
+case=a => 1
+case=many   words  hi => 2
+case=abc ABCDE => 5
+run=String a=in.line(); in.check(a.matches("[a-zA-Z ]{1,120}") && !a.isBlank(),"请输入含字母的英文文本。"); return s.lengthOfLastWord(a);
+%%
+    public int lengthOfLastWord(String s) { // 正向记录当前单词长度。
+        int size = 0; // 初始还没有读取到单词。
+        //> t.row("文本",STRING,s).var("size",size).step(START,"从左向右记录最近一个词的长度。");
+        for (int i = 0; i < s.length(); ++i) { // 依次检查每个字符。
+            //< t.focus(i).quiz("当前字符是字母吗？",s.charAt(i)!=' ',"输入仅允许字母和普通空格。").step(COMPARE,"检查下标 "+i+" 的字符。");
+            if (s.charAt(i) != ' ') { // 空格只起分隔作用。
+                if (i == 0 || s.charAt(i - 1) == ' ') { // 识别新词开始的位置。
+                    size = 0; // 只有新词开始才清零。
+                    //> t.var("size",size).step(UPDATE_VARIABLE,"开始一个新词，重新计数。");
+                }
+                ++size; // 把当前字母计入最近的单词。
+                //> t.var("size",size).range(i-size+1,i+1).step(UPDATE_VARIABLE,"当前词已经有 "+size+" 个字母。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"最后一个单词有 "+size+" 个字母。");
+        return size; // 尾部空格没有改变最近的词长。
+    }

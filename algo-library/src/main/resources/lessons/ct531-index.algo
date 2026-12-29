@@ -1,0 +1,49 @@
+name=随机数索引 · 预建哈希下标表
+topics=哈希表,数学
+format=依次输入原数组、查询目标数组和等长的签号数组，共三行，每行用空格分隔。按查询顺序输出抽中的下标数组。
+lc=398
+slug=random-pick-index
+difficulty=2
+boundary=数组长度 1 至 32，元素是有符号 32 位整数。查询 1 至 16 次。目标出现 m 次时对应的签号必须在 0 至 m−1 之间。随机输入会独立生成有效签号。
+scene=将同一个值对应的签号从 0 换到 2，核对每一张签为什么都落在不同的原下标上。
+pre=目标值相同的所有下标必须等概率被选中，签号是候选列表内的位置，不能直接当作原数组下标。
+idea=从左向右把每个原下标追加到对应数值的列表。查询时先按目标找到候选列表，再用输入记录的均匀签号直接取值。
+proof=扫描时每个下标恰好进入自身数值的列表一次，且列表升序。m 张签与 m 个下标一一对应，因此独立均匀抽签时每个下标被返回的概率为 1/m。
+vars=positions 保存值与下标列表的映射，targets 给出查询值，draws 记录签号，answer 按顺序保存原下标。
+invariant=处理前 i 个元素后，映射中恰好包含前 i 个下标，每个列表按下标递增。
+time=期望 O(n+q)。n 为元素个数，q 为查询次数，哈希表插入和查找期望为常数时间。
+space=O(n) 辅助空间。索引一共保存 n 个位置，另有 O(q) 的结果数组。
+mistakes=不能只保存每个值最后出现的位置。重复查询互相独立，同一下标可以被再次抽中。
+pitch=我先把相同值的下标分组，每次从该组等概率抽签。课件记录签号以便复现，在查询很多时可以摊薄建表成本。
+template=public int[] pickMany(int[] nums, int[] targets, int[] draws) {\n    int n = nums.length;\n    int q = targets.length;\n    int[] answer = new int[q];\n    Map<Integer, List<Integer>> positions = new LinkedHashMap<>();\n    for (int i = 0; i < n; ++i) {\n        positions.computeIfAbsent(nums[i], key -> new ArrayList<>()).add(i);\n    }\n    for (int j = 0; j < q; ++j) {\n        answer[j] = positions.get(targets[j]).get(draws[j]);\n    }\n    return answer;\n}
+case=1 2 3 3 3|3 3 1|2 0 0 => [4, 2, 0]
+case=8|8|0 => [0]
+case=4 4 4|4 4 4|0 1 2 => [0, 1, 2]
+case=-1 2 -1 2|-1 2|1 0 => [2, 1]
+case=2 3 3 2|2 2|1 1 => [3, 3]
+run=int[] a = in.ints(), targets = in.ints(), draws = in.ints(); in.range(a.length, 1, 32); in.range(targets.length, 1, 16); in.check(targets.length == draws.length, "每个查询都需要一个签号。"); for (int i = 0; i < targets.length; ++i) { int m = 0; for (int v : a) if (v == targets[i]) ++m; in.check(0 <= draws[i] && draws[i] < m, "目标值不存在或签号越界。"); } return s.pickMany(a, targets, draws);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] pickMany(int[] nums, int[] targets, int[] draws) { // 从左向右把每个原下标追加到对应数值的列表。查询时先按目标找到候选列表，再用输入记录的均匀签号直接取值。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "将同一个值对应的签号从 0 换到 2，核对每一张签为什么都落在不同的原下标上。");
+        int n = nums.length; // 读取输入数组的长度。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().step(UPDATE_VARIABLE, "读取输入数组的长度。");
+        int q = targets.length; // 读取输入数组的长度。
+        //> __view.begin("").lane("targets",ARRAY,targets).scalar("q",q).show().step(UPDATE_VARIABLE, "读取输入数组的长度。");
+        int[] answer = new int[q]; // 每个查询对应一个原下标。
+        //> __view.begin("").lane("targets",ARRAY,targets).lane("draws",ARRAY,draws).lane("answer",RESULT,answer).show().step(UPDATE_VARIABLE, "每个查询对应一个原下标。");
+        Map<Integer, List<Integer>> positions = new LinkedHashMap<>(); // 建立值到下标列表的映射。
+        //> __view.begin("").lane("nums",ARRAY,nums).lane("positions",HASH,positions).show().step(UPDATE_VARIABLE, "建立值到下标列表的映射。");
+        for (int i = 0; i < n; ++i) { // 按原下标递增顺序处理。
+        //> __view.begin("").lane("nums",ARRAY,nums,"i",i).scalar("i",i).lane("positions",HASH,positions).show().step(ENTER_LOOP, "按原下标递增顺序处理。");
+            positions.computeIfAbsent(nums[i], key -> new ArrayList<>()).add(i); // 将当前下标加入对应数值的候选列表。
+            //> __view.begin("").lane("nums",ARRAY,nums,"i",i).scalar("i",i).lane("positions",HASH,positions).show().quiz("新增的原下标是多少？", i, "每个候选保留自己的原下标。").step(INSERT, "将当前下标加入对应数值的候选列表。");
+        }
+        for (int j = 0; j < q; ++j) { // 读取目标值和本次抽中的签号。
+        //> __view.begin("").lane("targets",ARRAY,targets,"j",j).lane("draws",ARRAY,draws,"j",j).lane("answer",RESULT,answer,"j",j).scalar("j",j).lane("positions",HASH,positions).show().step(ENTER_LOOP, "读取目标值和本次抽中的签号。");
+            answer[j] = positions.get(targets[j]).get(draws[j]); // 先找到值对应的列表，再读取签号所指的原下标。
+            //> __view.begin("").lane("targets",ARRAY,targets,"j",j).lane("draws",ARRAY,draws,"j",j).lane("answer",RESULT,answer,"j",j).scalar("j",j).lane("positions",HASH,positions).show().step(WRITE, "先找到值对应的列表，再读取签号所指的原下标。" + "  " + TraceBuilder.print(answer[j]));
+        }
+        //< __view.begin("").lane("answer",RESULT,answer).lane("targets",ARRAY,targets).lane("draws",ARRAY,draws).show().step(RETURN_FUNCTION, "按查询顺序返回抽中的原下标。");
+        return answer; // 按查询顺序返回抽中的原下标。
+    }

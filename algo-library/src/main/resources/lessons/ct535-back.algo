@@ -1,0 +1,40 @@
+name=最后一个单词的长度 · 从右侧确定末词边界
+topics=字符串
+lc=58
+slug=length-of-last-word
+difficulty=1
+format=输入一行英文字母和空格，至少包含一个字母，输出最后一个单词的长度。
+scene=在 Hello World 末尾加两个空格，观察读指针在哪一刻开始统计字母。
+pre=用右开端点表示字符串末尾。指针大于零时才能检查它左边的字符。
+idea=先把右端点向左移过所有尾部空格，再从该端点向左跳过连续字母。两端下标之差即长度。
+proof=第一趟停止时，右端点左邻必为字母且右侧全为空格。第二趟只吞掉连续字母，直至到达起点或空格，因此截出的正是末词。
+vars=end 为末词最后一个字母之后的位置，start 为不断向左扩展的起点。
+invariant=第一阶段已跳过的字符均为空格，第二阶段 [start,end) 中全是末词字母。
+time=O(n) 最坏时间，通常只需扫描末词和尾部空格。
+space=O(1)，只用两个下标。
+boundary=单个单词可以让 start 到达零。尾部有多个空格时要全部跳过。
+mistakes=若将字符串长度直接作为末词右界，带尾部空格的输入会被误判为空词。
+pitch=我先从末尾去掉空格，再看紧挨着的字母能向左延伸多远。两个边界相减就是长度。
+template=public int lengthOfLastWord(String s) {\n    int end = s.length();\n    while (end > 0 && s.charAt(end - 1) == ' ') {\n        --end;\n    }\n    int start = end;\n    while (start > 0 && s.charAt(start - 1) != ' ') {\n        --start;\n    }\n    return end - start;\n}
+case=Hello World => 5
+case=a => 1
+case=many   words  hi => 2
+case=abc ABCDE => 5
+run=String a=in.line(); in.check(a.matches("[a-zA-Z ]{1,120}") && !a.isBlank(),"请输入含字母的英文文本。"); return s.lengthOfLastWord(a);
+%%
+    public int lengthOfLastWord(String s) { // 从右侧确定末词边界。
+        int end = s.length(); // 从最后一个字符之后开始。
+        //> t.row("文本",STRING,s).ptr("end",end).step(START,"先寻找末词的右端。");
+        while (end > 0 && s.charAt(end - 1) == ' ') { // 左邻为空格时跳过。
+            --end; // 向左移动右端点。
+            //> t.ptr("end",end).focus(end).step(MOVE_POINTER,"跳过下标 "+end+" 的尾部空格。");
+        }
+        int start = end; // 准备向左收集连续字母。
+        //> t.ptr("start",start,"end",end).focus().var("end",end).step(UPDATE_VARIABLE,"末词到下标 "+(end-1)+" 结束。");
+        while (start > 0 && s.charAt(start - 1) != ' ') { // 左邻仍是字母时继续扩展。
+            --start; // 多纳入一个字母。
+            //> t.ptr("start",start,"end",end).range(start,end).quiz("已纳入几个字母？",end-start,"右端减去当前起点。").step(MOVE_POINTER,"已经连续读到 "+(end-start)+" 个字母。");
+        }
+        //< t.step(RETURN_FUNCTION,"末词长度为 "+(end-start)+"。");
+        return end - start; // 用右开端点减去起点。
+    }

@@ -1,0 +1,86 @@
+name=计算器 · 按优先级先算乘除
+topics=栈队列与堆,字符串
+difficulty=2
+lc=1626
+slug=calculator-lcci
+scene=将加减改写成带符号的栈元素，每遇到乘除只更新最后一项。
+format=一行最多 128 个字符，使用非负整数、半角空格与 + - * /。不含括号和一元符号，除数不能为零，数值和中间乘除项须在 32 位整数范围内。
+pre=算 3 加 2 乘 4 时，先把 3 和 2 作为两项记下。读到乘法就把末项 2 换成 8，最后再把两项相加。
+idea=依次读入整数和它前面的运算符。加减产生新的带符号项并压栈，乘除则立即与栈顶结合。全部读完后把栈中各项相加。
+proof=栈里每个值都是一段已经包含正负号的乘除项。后续乘除只可能影响栈顶，前面的项保持不变，最终相加就满足常规优先级和同级从左至右的顺序。
+vars=op 是当前数字前的符号，st 保存带符号各项，value 是本轮运算结果，i 指向未读位置。
+invariant=栈中除最后一项外的乘除都已确定，读到乘号或除号时只允许改写栈顶。
+time=O(n)，读取表达式一遍，最后线性遍历各项。
+space=O(n)，加减很多时每个操作数都占一个栈位。
+boundary=分别检查下面两组输入，再尝试改动其中一个值。　3+2*2 → 7　3/2 → 1
+mistakes=乘除必须与最近一项结合。负整数除法向零截断，不能向下取整。空格不能把两个独立数字合并。
+pitch=我采用按优先级先算乘除。依次读入整数和它前面的运算符。栈中除最后一项外的乘除都已确定，读到乘号或除号时只允许改写栈顶。 时间复杂度为 O(n)，读取表达式一遍，最后线性遍历各项。
+template=private int i;\npublic int calculate(String s) {\n    i = 0;\n    Deque<Long> st = new ArrayDeque<>();\n    char op = '+';\n    while (true) {\n        long num = number(s);\n        long value = num;\n        if (op == '-') value = -num; else if (op == '*' || op == '/') {\n            if (op == '/' && num == 0) throw new IllegalArgumentException("除数不能为 0");\n            long prev = st.removeLast();\n            value = op == '*' ? prev * num : prev / num;\n        }\n        if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) throw new IllegalArgumentException("中间项越界");\n        st.addLast(value);\n        skip(s);\n        if (i == s.length()) break;\n        op = s.charAt(i++);\n        if (op != '+' && op != '-' && op != '*' && op != '/') throw new IllegalArgumentException("需要运算符");\n    }\n    long sum = 0;\n    for (long item : st) sum += item;\n    if (sum < Integer.MIN_VALUE || sum > Integer.MAX_VALUE) throw new IllegalArgumentException("结果越界");\n    return (int) sum;\n}\nprivate void skip(String s) {\n    while (i < s.length() && s.charAt(i) == ' ') i++;\n}\nprivate long number(String s) {\n    skip(s);\n    if (i == s.length() || s.charAt(i) < '0' || s.charAt(i) > '9') throw new IllegalArgumentException("此处需要数字");\n    long num = 0;\n    while (i < s.length() && s.charAt(i) >= '0' && s.charAt(i) <= '9') {\n        num = num * 10 + s.charAt(i++) - '0';\n        if (num > Integer.MAX_VALUE) throw new IllegalArgumentException("数值过大");\n    }\n    return num;\n}
+case=14 - 3 / 2 + 2 * 5 => 23
+case=3+2*2 => 7
+case=3/2 => 1
+case=0-7/3 => -2
+case=18/3*2+4 => 16
+case=42 => 42
+case=2 - 8 / 3 * 4 => -6
+run=String x=in.line(); in.check(x.length()<=128,"最多 128 个字符"); return s.calculate(x);
+%%
+    private int i; // 共享扫描位置
+    public int calculate(String s) { // 按整数规则计算表达式
+        i = 0; // 每次调用从头读取
+        Deque<Long> st = new ArrayDeque<>(); // 一项允许继续乘除
+        char op = '+'; // 第一项隐含正号
+        //> t.row("表达式",STRING,s).row("带符号项",STACK,st).step(START,"加减产生新项，乘除只改写最后一项。");
+        while (true) { // 数字与运算符交替出现
+            long num = number(s); // 读取完整整数
+            long value = num; // 默认作为新的正项
+            //> t.var("符号",op).var("数字",num).quiz("这次需要先弹出栈顶吗？",op=='*'||op=='/',"乘除需要与栈顶的当前项合并。").step(COMPARE,"将 "+op+" 应用于 "+num+"。");
+            if (op == '-') { // 将减法写成带符号的新项
+                value = -num; // 先保存负号
+                //> t.var("新项",value).step(UPDATE_VARIABLE,"产生负项 "+value+"。");
+            } else if (op == '*' || op == '/') { // 高优先级运算
+                if (op == '/' && num == 0) throw new IllegalArgumentException("除数不能为 0"); // 除法前检查零
+                long prev = st.removeLast(); // 只弹出最近一项
+                //> t.row("带符号项",STACK,st).var("左值",prev).step(POP,"取出 "+prev+" 与新数字合并。");
+                value = op == '*' ? prev * num : prev / num; // 除法自动向零截断
+                //> t.var("新项",value).step(UPDATE_VARIABLE,"高优先级运算得到 "+value+"。");
+            }
+            if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) throw new IllegalArgumentException("中间项越界"); // 每次乘除后检查范围
+            st.addLast(value); // 新项或合并后的值写回
+            //> t.row("带符号项",STACK,st).focus(st.size()-1).step(PUSH,"压入 "+value+"。");
+            skip(s); // 跳到下一个符号
+            if (i == s.length()) { // 所有数字已读取
+                break; // 最后统一相加
+            }
+            op = s.charAt(i++); // 读取下一运算
+            //> t.use("表达式").range(i-1,i).focus(i-1).var("符号",op).step(READ,"下一运算符为 "+op+"。");
+            if (op != '+' && op != '-' && op != '*' && op != '/') throw new IllegalArgumentException("需要运算符"); // 拒绝其他字符
+        }
+        long sum = 0; // 乘除已经全部处理
+        for (long item : st) { // 所有项只需相加
+            sum += item; // 累加带符号项
+            //> t.var("当前项",item).var("总和",sum).step(UPDATE_VARIABLE,"加上 "+item+" 后总和为 "+sum+"。");
+        }
+        if (sum < Integer.MIN_VALUE || sum > Integer.MAX_VALUE) throw new IllegalArgumentException("结果越界"); // 最后检查总和范围
+        //< t.var("结果",sum).step(RETURN_FUNCTION,"全部带符号项已合并。");
+        return (int) sum; // 转回题目整数类型
+    }
+    private void skip(String s) { // 跳过数字之间的普通空格
+        while (i < s.length() && s.charAt(i) == ' ') { // 只识别半角空格
+            i++; // 游标单调右移
+            //> t.use("表达式").focus(i-1).ptr("i",i).step(MOVE_POINTER,"跳过分隔空格。");
+        }
+    }
+    private long number(String s) { // 只允许非负十进制字面量
+        skip(s); // 找到下一段有效字符
+        if (i == s.length() || s.charAt(i) < '0' || s.charAt(i) > '9') throw new IllegalArgumentException("此处需要数字"); // 拒绝空表达式、连续运算符和缺失操作数
+        long num = 0; // 按十进制解析
+        //> int from=i;t.enter("number","i="+i).use("表达式").ptr("i",i).step(ENTER_FUNCTION,"从下标 "+i+" 开始读一个完整整数。");
+        while (i < s.length() && s.charAt(i) >= '0' && s.charAt(i) <= '9') { // 数字必须连续
+            num = num * 10 + s.charAt(i++) - '0'; // 累积新数位
+            //> t.use("表达式").range(from,i).focus(i-1).var("读取值",num).step(READ,"当前数值为 "+num+"。");
+            if (num > Integer.MAX_VALUE) throw new IllegalArgumentException("数值过大"); // 每一位都检查范围
+        }
+        //< t.leave(num).use("表达式").range(from,i).focus().step(RETURN_FUNCTION,"解析得到 "+num+"。");
+        return num; // 当前位置停在数字之后
+    }
