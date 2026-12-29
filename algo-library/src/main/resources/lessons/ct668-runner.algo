@@ -1,0 +1,53 @@
+name=移除重复节点 · 固定首项扫描后缀
+topics=链表,哈希表
+format=一行输入链表中的整数，输出去重后的值列表。空链写 []。
+boundary=演示至多 40 个节点，数值在 0 至 20000 之间，允许重复或全部相同。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode removeDuplicateNodes(ListNode head) {\n    ListNode cur = head;\n    while (cur != null) {\n        ListNode scan = cur;\n        while (scan.next != null) {\n            if (scan.next.val == cur.val) {\n                scan.next = scan.next.next;\n            } else {\n                scan = scan.next;\n            }\n        }\n        cur = cur.next;\n    }\n    return head;\n}
+lc=201
+difficulty=1
+slug=remove-duplicate-node-lcci
+scene=把当前位置的值作为删除目标，沿后缀找出所有相同节点后再换目标。
+pre=每种值只保留第一个节点，因此第一次遇到它时就能删掉它在后面的全部副本。
+idea=固定当前节点，用第二个指针遍历其右侧，删除所有与当前值相同的后继，再移动固定位置。
+proof=当固定节点首次处理某个值时，所有更晚的副本都在它的后缀内。一次扫描删净这些副本且不改其他节点顺序，逐值归纳可得结果。
+vars=cur 是本轮固定节点，scan 是被检查节点的前驱，head 保存链首。
+invariant=每轮完成时，从链首到 cur 的值都不会在后缀再次出现。
+time=O(n²)。所有值不同时每个后缀都要完整扫描。
+space=O(1)。只需要两个遍历指针。
+mistakes=删除后保留扫描前驱不动，遇到不等的后继才前进。
+pitch=我用多次扫描换取常数空间，在每个保留节点上清除后面出现的全部同值项。
+case=1 2 3 3 2 1 => [1, 2, 3]
+case=[] => []
+case=0 0 0 => [0]
+case=3 1 3 2 1 => [3, 1, 2]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } Solution.ListNode scanIn = head; int sizeIn = 0; while (scanIn != null) {     sizeIn += 1;     in.check(sizeIn <= 40 && (0 <= scanIn.val && scanIn.val <= 20000), "链表至多 40 个节点，数值在 0 至 20000 之间。");     scanIn = scanIn.next; } var nodeOut = s.removeDuplicateNodes(head); List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode removeDuplicateNodes(ListNode head) { // 保留每种值首次出现的节点。
+        //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "从原头开始。");
+        ListNode cur = head; // 从原头开始。
+        while (cur != null) { // 选取一个保留值。
+            ListNode scan = cur; // 从固定节点检查后继。
+            //> __view.begin("").node("cur", cur).node("scan", scan).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("本轮保留哪个值？", cur.val, "从固定节点检查后继。").step(WRITE, "从固定节点检查后继。");
+            while (scan.next != null) { // 遍历剩余链。
+                //< __view.begin("").node("cur", cur).node("scan", scan).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(COMPARE, "发现同值副本。");
+                if (scan.next.val == cur.val) { // 发现同值副本。
+                    scan.next = scan.next.next; // 跳过它并继续检查新后继。
+                    //> __view.begin("").node("scan", scan).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "跳过它并继续检查新后继。");
+                } else { // 不同值暂时保留。
+                    scan = scan.next; // 推进扫描前驱。
+                    //> __view.begin("").node("scan", scan).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "推进扫描前驱。");
+                }
+            }
+            cur = cur.next; // 处理下个保留值。
+            //> __view.begin("").node("cur", cur).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "处理下个保留值。");
+        }
+        //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "返回原头及保留下来的节点。");
+        return head; // 返回原头及保留下来的节点。
+    }

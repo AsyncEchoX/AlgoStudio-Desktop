@@ -99,6 +99,11 @@ final class TeachingSource {
             case "ct642-pow-recursive" -> "pow-recursive";
             case "ct649-singleton-fsm" -> "singleton-fsm";
             case "ct649-singleton-bitcount" -> "singleton-bitcount";
+            case "ct666-reverse" -> "ct547-reverse";
+            case "ct666-ordered" -> "ct547-ordered";
+            case "ct670-depth" -> "depth";
+            case "ct670-depth-bfs" -> "depth-bfs";
+            case "ct670-depth-stack" -> "depth-stack";
             default -> id;
         };
     }

@@ -1,0 +1,74 @@
+name=将数组拆分成斐波那契序列 · 显式栈回退数字边界
+topics=递归与回溯,字符串
+lc=842
+slug=split-array-into-fibonacci-sequence
+difficulty=2
+format=输入一行数字串，输出完整序列。优先取最短第一项再取最短第二项，无解输出 []。
+scene=从首位开始逐个尝试结束位置。当前缀 1、1 后遇到 0 而无法构成二时，追踪应退回哪一层继续延长。
+pre=搜索树的每一层确定一项。可以用数组保存各层的开始位置和下次要试的结束位置，模拟递归回溯。
+idea=从短片段到长片段逐层尝试。前两层只检查范围，之后还要验证两项之和。符合时进入下一层，超过预期或耗尽候选时退回上一层。
+proof=每条有效切分对应一条逐层选择结束位置的路径。无前导零的片段越长值越大，一旦超过所需值或整数上界，更长候选不可能成功。深度优先的首次成功路径遵守指定顺序。
+vars=depth 是已选数量，start 记录各层起点，end 保存仍未尝试的开边界，path 是本分支已选数字。
+invariant=每次进入循环时，已选前缀均合法。回退时保留父层已经推进的结束位置，避免重复相同分支。
+time=O(n)，每个片段最多十位，前两层各至多十种选择，后续每一层至多一个子分支能成功递进。
+space=O(n)，显式栈和选中路径的最大长度都由原串长度限制。
+boundary=即使消耗完字符串，也必须至少取了三项才可返回。最深层可能正好是 n，因此栈预留额外一格。
+mistakes=进入子层之前要先推进父层候选，否则退回时会再次尝试相同的一段。
+pitch=我把每个片段的下一个切点存进栈，从短到长试。超过递推目标就剪枝，走不通就回到上一层试更长的数字。
+template=public int[] splitIntoFibonacci(String num) {\n    int n = num.length();\n    int[] path = new int[n];\n    int[] start = new int[n + 1];\n    int[] end = new int[n + 1];\n    end[0] = 1;\n    int depth = 0;\n    while (depth >= 0) {\n        int left = start[depth];\n        int right = end[depth];\n        if (left == n && depth >= 3) {\n            return Arrays.copyOf(path, depth);\n        }\n        boolean stop = right > n || right - left > 10;\n        if (stop || (right > left + 1 && num.charAt(left) == '0')) {\n            --depth;\n        } else {\n            ++end[depth];\n            long value = Long.parseLong(num.substring(left, right));\n            long target = value;\n            if (depth >= 2) {\n                target = (long) path[depth - 2] + path[depth - 1];\n            }\n            if (value > target || value > 2147483647) {\n                --depth;\n            } else {\n                if (value == target) {\n                    path[depth] = (int) value;\n                    ++depth;\n                    start[depth] = right;\n                    end[depth] = right + 1;\n                }\n            }\n        }\n    }\n    return new int[0];\n}
+case=11235813 => [1, 1, 2, 3, 5, 8, 13]
+case=1101111 => [11, 0, 11, 11]
+case=000 => [0, 0, 0]
+case=0123 => []
+case=214748364702147483647 => [2147483647, 0, 2147483647]
+case=214748364812147483649 => []
+run=String a=in.line(); in.check(a.matches("[0123456789]{1,36}"),"请检查字符串长度和允许的字符。"); return s.splitIntoFibonacci(a);
+%%
+    public int[] splitIntoFibonacci(String num) { // 显式栈回退数字边界。
+        int n = num.length(); // 记录数字串长度。
+        //> t.row("数字串",num).var("n",n).step(START,"记录数字串长度。");
+        int[] path = new int[n]; // 每个片段至少占一位，最多有 n 项。
+        int[] start = new int[n + 1]; // 每层接着已选前缀继续。
+        int[] end = new int[n + 1]; // 保存该层稍后要尝试的开边界。
+        end[0] = 1; // 第一项先试一个字符。
+        int depth = 0; // 开始时未选择任何数字。
+        while (depth >= 0) { // 栈未耗尽时继续搜索。
+            int left = start[depth]; // 读取未切分部分的起点。
+            //> t.var("depth",depth).var("left",left).step(READ,"读取未切分部分的起点。");
+            int right = end[depth]; // 读取本轮候选结束位置。
+            if (left == n && depth >= 3) { // 用完整串且长度符合要求。
+                //< t.step(RETURN_FUNCTION,"取栈中所有有效数字。");
+                return Arrays.copyOf(path, depth); // 取栈中所有有效数字。
+            }
+            boolean stop = right > n || right - left > 10; // 越界或片段超过十位时不再延长。
+            if (stop || (right > left + 1 && num.charAt(left) == '0')) { // 也排除带前导零的长片段。
+                --depth; // 候选耗尽，退回父层。
+                //> t.var("depth",depth).step(MOVE_POINTER,"候选耗尽，退回父层。");
+            } else { // 尝试未处理的结束位置。
+                ++end[depth]; // 提前保存下一次要试的位置。
+                long value = Long.parseLong(num.substring(left, right)); // 把当前片段读成宽整数。
+                //> t.use("数字串").range(left,right).var("value",value).step(READ,"把当前片段读成宽整数。");
+                long target = value; // 前两项没有递推限制。
+                if (depth >= 2) { // 已具备两个前驱。
+                    target = (long) path[depth - 2] + path[depth - 1]; // 计算应当达到的和。
+                    //> t.var("target",target).step(UPDATE_VARIABLE,"计算应当达到的和。");
+                }
+                if (value > target || value > 2147483647) { // 延长只会使已经过大的数字更大。
+                    --depth; // 剪掉整组后续候选。
+                    //> t.var("depth",depth).step(MOVE_POINTER,"剪掉整组后续候选。");
+                } else { // 较小值还可尝试延长。
+                    //< t.quiz("当前片段能作为下一项吗？",value==target,"前两项只检查范围，后面还必须匹配目标和。").step(COMPARE,"满足本层取值要求。");
+                    if (value == target) { // 满足本层取值要求。
+                        path[depth] = (int) value; // 接纳这一片段。
+                        //> t.row("已选",Arrays.copyOf(path,depth+1)).focus(depth).step(WRITE,"接纳这一片段。");
+                        ++depth; // 进入下一层。
+                        //> t.var("depth",depth).step(MOVE_POINTER,"进入下一层。");
+                        start[depth] = right; // 从本片段末尾之后开始。
+                        end[depth] = right + 1; // 新层优先尝试单个字符。
+                    }
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"所有候选都已排除。");
+        return new int[0]; // 所有候选都已排除。
+    }

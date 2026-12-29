@@ -1,0 +1,60 @@
+name=字符的最短距离 · 多源队列按距离扩展
+topics=图论,字符串
+lc=821
+slug=shortest-distance-to-a-character
+difficulty=1
+format=第一行输入字符串，第二行输入在其中出现的字符，输出各位置离该字符最近的距离。
+scene=把字符位置连成直线，同时标记所有 e 的位置，观察距这些位置一格、两格的字符分别有哪些。
+pre=相邻下标之间连一条长度一的边。沿直线的最短路长度恰好就是两个下标差的绝对值。
+idea=先把全部目标下标放入队列，距离置零。依次从队首向左右邻居扩展，未访问的邻居距离比当前点多一。
+proof=初始队列包含所有距离零的点。每次新发现的点都排在队尾，因此距离按层增长。若存在更短路线，那个点在前一层扩展时就已被发现。
+vars=queue 保存发现顺序，head、tail 表示待处理范围，dist 用负一标记尚未到达的位置。
+invariant=所有入队位置的距离都已经最小，每个位置至多入队一次，队首总是未扩展位置中距离最小者。
+time=O(n)，每个位置只处理一次且仅有两个相邻位置。
+space=O(n)，使用队列存储已发现的下标，另有长度为 n 的结果。
+boundary=所有字符都是目标时队列一开始就包含所有位置。两端只能向内扩展。
+mistakes=若只选择第一个目标入队，得到的距离仅针对这一个目标，可能高估其他位置的距离。
+pitch=我把所有目标当作距离零的起点同时入队，再一层层访问左右邻居，第一次到达时就是最近距离。
+template=public int[] shortestToChar(String s, String c) {\n    int n = s.length();\n    int[] dist = new int[n];\n    int[] queue = new int[n];\n    int head = 0;\n    int tail = 0;\n    for (int i = 0; i < n; ++i) {\n        if (s.charAt(i) == c.charAt(0)) {\n            queue[tail] = i;\n            ++tail;\n        } else {\n            dist[i] = -1;\n        }\n    }\n    while (head < tail) {\n        int i = queue[head];\n        ++head;\n        for (int d = -1; d <= 1; d += 2) {\n            int j = i + d;\n            if (j >= 0 && j < n && dist[j] < 0) {\n                dist[j] = dist[i] + 1;\n                queue[tail] = j;\n                ++tail;\n            }\n        }\n    }\n    return dist;\n}
+case=loveleetcode|e => [3, 2, 1, 0, 1, 0, 0, 1, 2, 2, 1, 0]
+case=aaab|b => [3, 2, 1, 0]
+case=z|z => [0]
+case=aaa|a => [0, 0, 0]
+run=String a=in.line(); in.check(a.matches("[a-z]{1,48}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{1,1}"),"请检查字符串长度和允许的字符。"); in.check(a.contains(b),"目标字符必须已出现。"); return s.shortestToChar(a, b);
+%%
+    public int[] shortestToChar(String s, String c) { // 多源队列按距离扩展。
+        int n = s.length(); // 记录字符串与目标。
+        //> t.row("字符串",s).var("目标",c).step(START,"记录字符串与目标。");
+        int[] dist = new int[n]; // 按输入位置存放距离。
+        int[] queue = new int[n]; // 每个位置只入队一次。
+        int head = 0; // 队首读取位置。
+        int tail = 0; // 队尾写入位置。
+        for (int i = 0; i < n; ++i) { // 先登记所有起点。
+            //< t.use("字符串").focus(i).quiz("是否应把这里作为距离零的起点？",s.charAt(i)==c.charAt(0),"所有目标字符都作为初始源点。").step(COMPARE,"识别目标字符。");
+            if (s.charAt(i) == c.charAt(0)) { // 识别目标字符。
+                queue[tail] = i; // 目标位置的默认距离为零。
+                ++tail; // 增添一个起点。
+                //> t.row("队列",Arrays.copyOf(queue,tail)).step(WRITE,"增添一个起点。");
+            } else { // 其他位置尚未抵达。
+                dist[i] = -1; // 用负一表示未知。
+                //> t.row("距离",dist).focus(i).step(WRITE,"用负一表示未知。");
+            }
+        }
+        while (head < tail) { // 按队列顺序扩展。
+            int i = queue[head]; // 读取当前位置。
+            //> t.use("队列").focus(head).use("字符串").focus(i).step(READ,"读取当前位置。");
+            ++head; // 弹出队首。
+            for (int d = -1; d <= 1; d += 2) { // 只检查左右邻居。
+                int j = i + d; // 计算相邻下标。
+                if (j >= 0 && j < n && dist[j] < 0) { // 只访问范围内的未知位置。
+                    dist[j] = dist[i] + 1; // 走一条边增加一格距离。
+                    //> t.row("距离",dist).focus(j).deps(i).step(WRITE,"走一条边增加一格距离。");
+                    queue[tail] = j; // 将新位置放到队尾。
+                    ++tail; // 扩大已发现范围。
+                    //> t.row("队列",Arrays.copyOf(queue,tail)).step(WRITE,"扩大已发现范围。");
+                }
+            }
+        }
+        //< t.row("距离",dist).step(RETURN_FUNCTION,"返回每个位置的最小距离。");
+        return dist; // 返回每个位置的最小距离。
+    }

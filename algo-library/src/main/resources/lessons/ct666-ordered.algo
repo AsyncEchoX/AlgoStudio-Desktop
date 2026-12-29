@@ -1,0 +1,69 @@
+name=从二叉搜索树到更大和树 · 收集中序节点后扣除前缀
+topics=二叉树
+format=一行紧凑层序，空位写 null，空树用 []。输出更新后的层序，省略末尾连续空位。
+boundary=至多 63 个位置，原始键互异且在 0 至 100 之间，中序严格递增。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode convertBST(TreeNode root) {\n    List<TreeNode> order = new ArrayList<>();\n    visit(root, order);\n    int remaining = 0;\n    for (TreeNode node : order) {\n        remaining += node.val;\n    }\n    for (TreeNode node : order) {\n        int old = node.val;\n        node.val = remaining;\n        remaining -= old;\n    }\n    return root;\n}\n\nprivate void visit(TreeNode node, List<TreeNode> order) {\n    if (node == null) {\n        return;\n    }\n    visit(node.left, order);\n    order.add(node);\n    visit(node.right, order);\n    return;\n}
+lc=1038
+difficulty=2
+slug=binary-search-tree-to-greater-sum-tree
+scene=先求出所有原始键的总和，再依次划去最小键，观察剩余和对应哪个节点。
+pre=严格中序序列中，目标值就是从当前位置到末尾的后缀和。
+idea=中序保存所有节点并求和。再次从前向后遍历，每次先写入剩余总和，再从总和中扣除刚才的原始值。
+proof=最小节点应得到所有值之和。从某位置移向下一个时，仅该位置原值退出后缀。保留旧值并依次扣除可归纳得到每个位置的答案。
+vars=order 是按原值升序排列的节点，remaining 为剩余总和，old 备份即将覆盖的值。
+invariant=处理节点前 remaining 等于从该点开始的未处理原值总和。
+time=O(n)。中序收集和顺序更新都各处理 n 个节点。
+space=O(n)。保存所有节点引用，另有树高大小的递归栈。
+mistakes=必须在改写前暂存原值。若从总和里扣除新值，第二个节点就会错误地得到零。
+pitch=我先把树看成一个有序序列，算好总和后从小到大写回，每一步都减掉刚移出后缀的原值。
+case=4 2 6 1 3 5 7 => [22, 27, 13, 28, 25, 18, 7]
+case=[] => []
+case=0 => [0]
+case=2 0 3 => [5, 5, 3]
+case=1 null 3 2 => [6, null, 3, 5]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); Deque<Solution.TreeNode> path = new ArrayDeque<>(); var cur = root; int prev = -1; while (cur != null || !path.isEmpty()) { while (cur != null) { path.push(cur); cur = cur.left; } cur = path.pop(); in.check(prev < cur.val && cur.val <= 100, "要求键在 0 至 100 之间且中序严格递增。"); prev = cur.val; cur = cur.right; } List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.convertBST(root)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode convertBST(TreeNode root) { // 按原始升序依次计算后缀和。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "准备保存原节点。");
+        List<TreeNode> order = new ArrayList<>(); // 准备保存原节点。
+        visit(root, order); // 收集完整中序序列。
+        //> __view.begin("").node("root", root).lane("order", ARRAY, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "收集完整中序序列。");
+        int remaining = 0; // 总和从零开始。
+        for (TreeNode node : order) { // 扫描尚未改写的值。
+            remaining += node.val; // 将当前键纳入总和。
+            //> __view.begin("").node("node", node).scalar("remaining", remaining).lane("order", ARRAY, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "将当前键纳入总和。");
+        }
+        for (TreeNode node : order) { // 从最小键开始更新。
+            int old = node.val; // 记录即将覆盖的原值。
+            //> __view.begin("").node("node", node).scalar("remaining", remaining).scalar("old", old).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("扣去原值后还剩多少？", remaining-old, "记录即将覆盖的原值。").step(READ, "记录即将覆盖的原值。");
+            node.val = remaining; // 写入当前后缀之和。
+            //> __view.begin("").node("node", node).scalar("remaining", remaining).scalar("old", old).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "写入当前后缀之和。");
+            remaining -= old; // 准备下一段后缀。
+            //> __view.begin("").node("node", node).scalar("remaining", remaining).scalar("old", old).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "准备下一段后缀。");
+        }
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回更新完的树。");
+        return root; // 返回更新完的树。
+    }
+
+    private void visit(TreeNode node, List<TreeNode> order) { // 按中序收集节点。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).lane("order", ARRAY, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "检查是否为空。");
+        if (node == null) { // 检查是否为空。
+            //< __view.begin("").lane("order", ARRAY, order).show().leave("空").step(RETURN_FUNCTION, "空节点不入表。");
+            return; // 空节点不入表。
+        }
+        //< __view.begin("").node("node", node).lane("order", ARRAY, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "先收集较小的节点。");
+        visit(node.left, order); // 先收集较小的节点。
+        order.add(node); // 保留当前节点本身，以便稍后就地更新。
+        //> __view.begin("").node("node", node).lane("order", ARRAY, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(INSERT, "保留当前节点本身，以便稍后就地更新。");
+        //< __view.begin("").node("node", node).lane("order", ARRAY, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "最后收集较大节点。");
+        visit(node.right, order); // 最后收集较大节点。
+        //< __view.begin("").node("node", node).lane("order", ARRAY, order).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("完成").step(RETURN_FUNCTION, "本段已经按原值升序排列。");
+        return; // 本段已经按原值升序排列。
+    }

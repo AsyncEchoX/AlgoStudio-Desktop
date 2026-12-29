@@ -1,0 +1,51 @@
+name=字符的最短距离 · 从两端分别传播距离
+topics=字符串,数组与双指针
+lc=821
+slug=shortest-distance-to-a-character
+difficulty=1
+format=第一行输入字符串，第二行输入在其中出现的字符，输出各位置离该字符最近的距离。
+scene=从 aaab 的两端分别寻找 b，检查第一次向右扫描时还没遇到目标的位置如何在反向得到修正。
+pre=某一侧存在多个目标时，只需考虑最靠近当前位置的一个。未遇到目标时可假设一个足够远的虚拟位置。
+idea=从左向右记录最近目标并写入距离，再从右向左记录最近目标，将已有距离与右侧候选取小。
+proof=每个真实目标都位于当前位置左边、右边或自身。两次扫描分别求得所属方向的最小值，虚拟目标至少相距 n，不会小于任何真实距离。
+vars=last 是当前扫描方向最近一次看到的目标，dist 保存第一次的候选距离和第二次的最终距离。
+invariant=处理当前字符后，last 总是该方向已扫描部分最接近当前下标的目标，没有出现时仍为虚拟边界。
+time=O(n)，两个方向各访问每个位置一次。
+space=O(1)，除返回数组以外只维护最近位置和扫描下标。
+boundary=若目标只在一端，另一侧扫描尚未命中时虚拟距离必须大于等于整个字符串长度。
+mistakes=遇到目标字符应先更新最近位置再计算距离，这样目标自身才得到零。
+pitch=我从左和右各做一次扫描，让每个位置取两边最近目标中较短的距离，目标当前位置也自然得到零。
+template=public int[] shortestToChar(String s, String c) {\n    int n = s.length();\n    int[] dist = new int[n];\n    int last = -n;\n    for (int i = 0; i < n; ++i) {\n        if (s.charAt(i) == c.charAt(0)) {\n            last = i;\n        }\n        dist[i] = i - last;\n    }\n    last = 2 * n;\n    for (int i = n - 1; i >= 0; --i) {\n        if (s.charAt(i) == c.charAt(0)) {\n            last = i;\n        }\n        dist[i] = Math.min(dist[i], last - i);\n    }\n    return dist;\n}
+case=loveleetcode|e => [3, 2, 1, 0, 1, 0, 0, 1, 2, 2, 1, 0]
+case=aaab|b => [3, 2, 1, 0]
+case=z|z => [0]
+case=aaa|a => [0, 0, 0]
+run=String a=in.line(); in.check(a.matches("[a-z]{1,48}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{1,1}"),"请检查字符串长度和允许的字符。"); in.check(a.contains(b),"目标字符必须已出现。"); return s.shortestToChar(a, b);
+%%
+    public int[] shortestToChar(String s, String c) { // 从两端分别传播距离。
+        int n = s.length(); // 记录字符串与目标。
+        //> t.row("字符串",s).var("目标",c).step(START,"记录字符串与目标。");
+        int[] dist = new int[n]; // 按输入位置存放距离。
+        int last = -n; // 左侧尚未出现目标。
+        //> t.var("last",last).step(UPDATE_VARIABLE,"左侧尚未出现目标。");
+        for (int i = 0; i < n; ++i) { // 向右扫描。
+            //< t.use("字符串").focus(i).quiz("这里就是目标吗？",s.charAt(i)==c.charAt(0),"直接比较当前字符与目标。").step(COMPARE,"检查是否刷新最近位置。");
+            if (s.charAt(i) == c.charAt(0)) { // 检查是否刷新最近位置。
+                last = i; // 更新左侧最近目标。
+                //> t.var("last",last).step(MOVE_POINTER,"更新左侧最近目标。");
+            }
+            dist[i] = i - last; // 先记录来自左方的距离。
+            //> t.row("距离",dist).focus(i).step(WRITE,"先记录来自左方的距离。");
+        }
+        last = 2 * n; // 从右方重新设置虚拟位置。
+        for (int i = n - 1; i >= 0; --i) { // 向左扫描。
+            if (s.charAt(i) == c.charAt(0)) { // 当前字符也是右侧候选。
+                last = i; // 刷新右侧目标。
+                //> t.var("last",last).step(MOVE_POINTER,"刷新右侧目标。");
+            }
+            dist[i] = Math.min(dist[i], last - i); // 比较左右距离。
+            //> t.use("字符串").focus(i).row("距离",dist).focus(i).step(WRITE,"比较左右距离。");
+        }
+        //< t.row("距离",dist).step(RETURN_FUNCTION,"返回每个位置的最小距离。");
+        return dist; // 返回每个位置的最小距离。
+    }

@@ -1,0 +1,58 @@
+name=从二叉搜索树到更大和树 · 反向中序累计
+topics=二叉树
+format=一行紧凑层序，空位写 null，空树用 []。输出更新后的层序，省略末尾连续空位。
+boundary=至多 63 个位置，原始键互异且在 0 至 100 之间，中序严格递增。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode convertBST(TreeNode root) {\n    int[] total = {0};\n    visit(root, total);\n    return root;\n}\n\nprivate void visit(TreeNode node, int[] total) {\n    if (node == null) {\n        return;\n    }\n    visit(node.right, total);\n    total[0] += node.val;\n    node.val = total[0];\n    visit(node.left, total);\n    return;\n}
+lc=1038
+difficulty=2
+slug=binary-search-tree-to-greater-sum-tree
+scene=把最大键作为起点，观察每个较小的键如何吸收所有更大节点的原值。
+pre=搜索树按右、根、左顺序遍历，原键严格递减。
+idea=先遍历右子树，把本节点原值加到共享的和中并写回，再访问左子树。
+proof=写入前所有更大的键均已访问且各加一次，因此加上当前原值就得到目标和。遍历方向只依赖链接，改值不影响后续顺序。
+vars=total 保存已处理原始值之和，node 是当前递归根。
+invariant=每次写回前 total 包含当前键和所有比它大的原始键。
+time=O(n)。每个节点只累计一次。
+space=O(h)。共享累加值为常数，递归栈取决于树高。
+mistakes=若先访问左边，会累计更小的值。不要依据更新后的键重新选择方向。
+pitch=我从最大值开始边走边加，每个节点轮到时累加和就是它的新值。
+case=4 2 6 1 3 5 7 => [22, 27, 13, 28, 25, 18, 7]
+case=[] => []
+case=0 => [0]
+case=2 0 3 => [5, 5, 3]
+case=1 null 3 2 => [6, null, 3, 5]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); Deque<Solution.TreeNode> path = new ArrayDeque<>(); var cur = root; int prev = -1; while (cur != null || !path.isEmpty()) { while (cur != null) { path.push(cur); cur = cur.left; } cur = path.pop(); in.check(prev < cur.val && cur.val <= 100, "要求键在 0 至 100 之间且中序严格递增。"); prev = cur.val; cur = cur.right; } List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.convertBST(root)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode convertBST(TreeNode root) { // 按键值降序累加。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "初始尚未访问任何节点。");
+        int[] total = {0}; // 初始尚未访问任何节点。
+        visit(root, total); // 共享累计值，按反向中序改写所有键。
+        //> __view.begin("").node("root", root).lane("total", ARRAY, total).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "共享累计值，按反向中序改写所有键。");
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回原来的根。");
+        return root; // 返回原来的根。
+    }
+
+    private void visit(TreeNode node, int[] total) { // 从较大的键开始递归。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).lane("total", ARRAY, total).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空子树不产生贡献。");
+        if (node == null) { // 空子树不产生贡献。
+            //< __view.begin("").lane("total", ARRAY, total).show().leave("空").step(RETURN_FUNCTION, "保持当前累计值。");
+            return; // 保持当前累计值。
+        }
+        //< __view.begin("").node("node", node).lane("total", ARRAY, total).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "先处理全部更大的后代。");
+        visit(node.right, total); // 先处理全部更大的后代。
+        total[0] += node.val; // 累计当前原值。
+        //> __view.begin("").node("node", node).lane("total", ARRAY, total).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("现在要写回多少？", total[0], "累计当前原值。").step(WRITE, "累计当前原值。");
+        node.val = total[0]; // 原地更新当前键。
+        //> __view.begin("").node("node", node).lane("total", ARRAY, total).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "原地更新当前键。");
+        //< __view.begin("").node("node", node).lane("total", ARRAY, total).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "接着访问较小的键。");
+        visit(node.left, total); // 接着访问较小的键。
+        //< __view.begin("").node("node", node).lane("total", ARRAY, total).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("完成").step(RETURN_FUNCTION, "当前子树全部更新完毕。");
+        return; // 当前子树全部更新完毕。
+    }

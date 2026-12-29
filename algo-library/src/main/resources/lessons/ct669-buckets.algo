@@ -1,0 +1,46 @@
+name=乘法表中第k小的数 · 按乘积频数累计排名
+topics=基础算法,技巧
+lc=668
+slug=kth-smallest-number-in-multiplication-table
+difficulty=3
+format=分三行输入行数 m、列数 n 和从一开始的排名 k，输出第 k 小的乘积。
+scene=将表里重复出现的两个二放进同一个计数格，观察它们如何同时占据第二与第三个名次。
+pre=每个乘积都是一到 mn 之间的整数，可以用对应的下标直接累计出现次数。
+idea=逐格计算乘积并累加频数，再按数值递增将各个频数汇总，首次覆盖目标排名就停止。
+proof=每个单元恰好为自己的乘积计数一次。数值从小到大遍历时，经过每个桶等同于读完排序后所有相同项，因此跨过第 k 个位置的桶就是答案。
+vars=freq[v] 是乘积 v 的出现次数，count 是已越过的名次数量，value 为当前考察的乘积。
+invariant=检查 value 之前，所有更小乘积已经计数且累计量小于目标排名。
+time=O(mn)，访问每个单元一次，然后至多扫描 mn 个频数格。
+space=O(mn)，为所有可能的乘积保留频数。
+boundary=没有在表中出现的乘积频数为零，应当直接跳过。最大排名一定在最后一格达到。
+mistakes=不能把出现次数仅记录为是否出现，否则相同数值的多个名次就会合并。
+pitch=我按乘积大小建立频数表。每个格子贡献一次，然后沿着数值方向扫描频数，累计到所求排名就返回。
+template=public int findKthNumber(int m, int n, int k) {\n    int limit = m * n;\n    int[] freq = new int[limit + 1];\n    for (int i = 1; i <= m; ++i) {\n        for (int j = 1; j <= n; ++j) {\n            int x = i * j;\n            ++freq[x];\n        }\n    }\n    int count = 0;\n    int value = 1;\n    while (count + freq[value] < k) {\n        count += freq[value];\n        ++value;\n    }\n    return value;\n}
+case=3|3|5 => 3
+case=2|3|6 => 6
+case=1|1|1 => 1
+case=3|3|3 => 2
+run=int a=in.range(in.num(),1,16); int b=in.range(in.num(),1,16); int c=in.range(in.num(),1,256); in.range(c,1,a*b); return s.findKthNumber(a, b, c);
+%%
+    public int findKthNumber(int m, int n, int k) { // 按乘积频数累计排名。
+        int limit = m * n; // 最大乘积也是表中元素总数。
+        //> t.row("参数",new int[]{m,n,k}).var("m",m).var("n",n).var("k",k).step(START,"最大乘积也是表中元素总数。");
+        int[] freq = new int[limit + 1]; // 下标直接表示乘积。
+        for (int i = 1; i <= m; ++i) { // 遍历行号。
+            for (int j = 1; j <= n; ++j) { // 遍历列号。
+                int x = i * j; // 计算单元格值。
+                //> t.var("i",i).var("j",j).quiz("本格应计入哪个乘积？",x,"行号与列号直接相乘。").step(READ,"计算单元格值。");
+                ++freq[x]; // 相同乘积仍逐个计数。
+                //> t.row("频数",freq).focus(x).step(WRITE,"相同乘积仍逐个计数。");
+            }
+        }
+        int count = 0; // 累计经过的名次。
+        int value = 1; // 从最小值开始定位。
+        while (count + freq[value] < k) { // 当前频数仍不足以到达目标名次。
+            count += freq[value]; // 越过整个数值相同的区段。
+            //> t.use("频数").focus(value).var("count",count).step(UPDATE_VARIABLE,"越过整个数值相同的区段。");
+            ++value; // 继续查看下一数值。
+        }
+        //< t.use("频数").focus(value).step(RETURN_FUNCTION,"目标名次位于这个乘积对应的区段。");
+        return value; // 目标名次位于这个乘积对应的区段。
+    }

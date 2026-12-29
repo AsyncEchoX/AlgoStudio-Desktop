@@ -1,0 +1,53 @@
+name=反转双向链表 · 逐节点交换前驱后继
+topics=链表
+format=一行按原顺序输入节点值，空链写 []。输出反转后的正向序列，同时检查反向连接和节点身份。
+boundary=链表无环，最多 40 个节点，节点值为 32 位有符号整数，允许重复。
+template=static class ListNode {\n    int val;\n    ListNode next, prev;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode reverseList(ListNode head) {\n    ListNode cur = head;\n    ListNode result = null;\n    while (cur != null) {\n        ListNode next = cur.next;\n        cur.next = cur.prev;\n        cur.prev = next;\n        result = cur;\n        cur = next;\n    }\n    return result;\n}
+lc=206
+difficulty=2
+slug=reverse-linked-list
+scene=画出中间节点两侧的箭头，观察交换后应该沿哪一条边继续前进。
+pre=原来的前驱在反转后成为后继，原来的尾节点成为头。
+idea=保存原后继，交换当前节点的两个方向，记住最后处理的节点，再沿保存的原后继前进。
+proof=反转顺序将每对相邻节点的关系完全颠倒。逐节点交换使两个方向都得到修复，且原后继已保存，不会丢失未处理部分。
+vars=cur 是当前节点，next 指向原后继，result 记录最近一次完成交换的节点。
+invariant=已处理节点的两个方向均已互换，cur 及之后节点仍保留原链接。
+time=O(n)。每个节点只交换一次。
+space=O(1)。只保存当前节点、后继和候选头。
+mistakes=交换后沿新的后继前进会回到已处理部分，必须保存原后继。
+pitch=我把正向和反向两个字段逐点互换，沿原链一直走到末尾，最后访问的节点就是新头。
+case=1 2 3 4 => [4, 3, 2, 1]
+case=[] => []
+case=7 => [7]
+case=-1 0 -1 => [-1, 0, -1]
+run=int[] a=in.ints(); in.check(a.length<=40,"至多 40 个节点。"); List<Solution.ListNode> nodes=new ArrayList<>(); Solution.ListNode prev=null; for(int x:a){ var node=new Solution.ListNode(x); nodes.add(node); node.prev=prev; if(prev!=null) prev.next=node; prev=node; } var cur=s.reverseList(nodes.isEmpty()?null:nodes.getFirst()); List<Integer> out=new ArrayList<>(); while(cur!=null){ int k=out.size(); in.check(k<nodes.size() && cur==nodes.get(nodes.size()-1-k) && cur.prev==(k==0?null:nodes.get(nodes.size()-k)),"反转后双向链接不正确。"); out.add(cur.val); cur=cur.next; } in.check(out.size()==nodes.size(),"缺少节点。"); return out;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next, prev; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    //> private final List<ListNode> __nodes = new ArrayList<>();
+    //> private void __draw(Object... positions) { var vs=new ArrayList<Vertex>(); var arcs=new ArrayList<Edge>(); var marks=new LinkedHashMap<String,Integer>(); for(int i=0;i<positions.length;i+=2) if(positions[i+1]!=null) marks.put((String)positions[i],__nodes.indexOf(positions[i+1])); for(int i=0;i<__nodes.size();i++){var x=__nodes.get(i);vs.add(new Vertex(i,Integer.toString(x.val),marks.containsValue(i)?ACTIVE:NORMAL)); if(x.next!=null)arcs.add(new Edge(i,__nodes.indexOf(x.next),"next",true,NORMAL)); if(x.prev!=null)arcs.add(new Edge(i,__nodes.indexOf(x.prev),"prev",true,FOCUS));} if(!vs.isEmpty())t.network(new Network("双向链表",LIST,vs,arcs,marks)); }
+    public ListNode reverseList(ListNode head) { // 原地反转双向链表。
+        //< for(ListNode __it=head;__it!=null;__it=__it.next)__nodes.add(__it); __draw("head", head); __view.begin("").node("head", head).show().step(START, "从原头开始。");
+        ListNode cur = head; // 从原头开始。
+        ListNode result = null; // 空链反转仍为空。
+        //> __draw("cur", cur, "result", result); __view.begin("").node("cur", cur).node("result", result).show().step(WRITE, "空链反转仍为空。");
+        while (cur != null) { // 逐节点交换。
+            ListNode next = cur.next; // 保留原来的前进方向。
+            //> __draw("cur", cur, "next", next); __view.begin("").node("cur", cur).node("next", next).show().quiz("当前节点值是多少？", cur.val, "保留原来的前进方向。").step(READ, "保留原来的前进方向。");
+            cur.next = cur.prev; // 原前驱成为新后继。
+            //> __draw("cur", cur, "next", next); __view.begin("").node("cur", cur).node("next", next).show().step(UPDATE_EDGE, "原前驱成为新后继。");
+            cur.prev = next; // 原后继成为新前驱。
+            //> __draw("cur", cur, "next", next); __view.begin("").node("cur", cur).node("next", next).show().step(UPDATE_EDGE, "原后继成为新前驱。");
+            result = cur; // 当前节点是最新处理的节点。
+            //> __draw("cur", cur, "result", result); __view.begin("").node("cur", cur).node("result", result).show().step(WRITE, "当前节点是最新处理的节点。");
+            cur = next; // 沿保存的方向前进。
+            //> __draw("cur", cur, "result", result); __view.begin("").node("cur", cur).node("result", result).show().step(MOVE_POINTER, "沿保存的方向前进。");
+        }
+        //< __draw("result", result); __view.begin("").node("result", result).show().step(RETURN_FUNCTION, "返回原尾节点。");
+        return result; // 返回原尾节点。
+    }

@@ -1,0 +1,49 @@
+name=移除重复节点 · 集合记录保留值
+topics=链表,哈希表
+format=一行输入链表中的整数，输出去重后的值列表。空链写 []。
+boundary=演示至多 40 个节点，数值在 0 至 20000 之间，允许重复或全部相同。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode removeDuplicateNodes(ListNode head) {\n    ListNode cur = head;\n    Set<Integer> seen = new HashSet<>();\n    while (cur != null) {\n        seen.add(cur.val);\n        while (cur.next != null && seen.contains(cur.next.val)) {\n            cur.next = cur.next.next;\n        }\n        cur = cur.next;\n    }\n    return head;\n}
+lc=201
+difficulty=1
+slug=remove-duplicate-node-lcci
+scene=观察两个相邻重复项，确认跳过一个节点后为什么仍要检查新后继。
+pre=原头若存在就一定保留，之后可以始终站在已保留节点上考察后继。
+idea=将当前节点值加入集合，连续跳过所有已知值的后继，遇到新值再前进。
+proof=已保留前缀恰有每个已见值的首次出现。越过已见值不会删除首次出现，遇到新值就延长前缀，直至链尾。
+vars=cur 是当前保留节点，seen 是保留值集合，head 指向原始链首。
+invariant=进入下一轮时，未处理后缀的首项若存在，其值一定是新值。
+time=O(n)。每个节点至多检查常数次，集合查询按平均常数计。
+space=O(n)。集合至多保存 n 个不同值。
+mistakes=断开重复节点后不要急着前进，新的后继仍可能重复。
+pitch=我用集合记住已留下的值，在原链上只越过以后出现的同值节点。
+case=1 2 3 3 2 1 => [1, 2, 3]
+case=[] => []
+case=0 0 0 => [0]
+case=3 1 3 2 1 => [3, 1, 2]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } Solution.ListNode scanIn = head; int sizeIn = 0; while (scanIn != null) {     sizeIn += 1;     in.check(sizeIn <= 40 && (0 <= scanIn.val && scanIn.val <= 20000), "链表至多 40 个节点，数值在 0 至 20000 之间。");     scanIn = scanIn.next; } var nodeOut = s.removeDuplicateNodes(head); List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode removeDuplicateNodes(ListNode head) { // 保留每种值首次出现的节点。
+        //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "从原头开始。");
+        ListNode cur = head; // 从原头开始。
+        Set<Integer> seen = new HashSet<>(); // 准备空集合。
+        while (cur != null) { // 当前值首次出现。
+            seen.add(cur.val); // 将值记入集合。
+            //> __view.begin("").node("cur", cur).lane("seen", HASH, seen).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前有多少种值？", seen.size(), "将值记入集合。").step(INSERT, "将值记入集合。");
+            //< __view.begin("").node("cur", cur).node("head", head).lane("seen", HASH, seen).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(COMPARE, "检查后继是否已经保留过。");
+            while (cur.next != null && seen.contains(cur.next.val)) { // 检查后继是否已经保留过。
+                cur.next = cur.next.next; // 跳过重复后继。
+                //> __view.begin("").node("cur", cur).node("head", head).lane("seen", HASH, seen).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "跳过重复后继。");
+            }
+            cur = cur.next; // 前进到下个新值。
+            //> __view.begin("").node("cur", cur).node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "前进到下个新值。");
+        }
+        //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "返回原头及保留下来的节点。");
+        return head; // 返回原头及保留下来的节点。
+    }

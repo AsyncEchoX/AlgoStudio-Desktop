@@ -1,0 +1,46 @@
+name=颠倒二进制位 · 位组对换
+topics=技巧,数学
+format=输入一行无符号十进制整数，输出位反转后的无符号十进制整数。
+lc=190
+slug=reverse-bits
+difficulty=1
+boundary=用十进制输入 0 至 4294967295 的整数。无论最高位是否为一都处理完整三十二位，输入和输出都不使用负数表示。
+scene=在最低位放一个一，观察它经过五轮交换怎样依次跨过更大的位组。
+pre=用交替分组的掩码筛出低半组，先移位再筛选可取出对应的高半组。
+idea=从相邻单个位开始，逐步把交换宽度翻倍。每轮将低半组移到高处、高半组移到低处，再按位或合并。
+proof=单个位已经有序。若每个宽度为 w 的组内部已反转，交换相邻两组后，宽度为两倍 w 的整组恰好反转。五轮后组宽为三十二，覆盖整串。
+vars=masks 保存各轮低半组掩码，width 是交换跨度，lo 与 hi 保存移到新位置的两半。
+invariant=每轮之后，所有宽为本轮跨度两倍的位块内部均已反转，块之间仍保持原顺序。
+time=O(1)。固定三十二位只需五轮，每轮执行常数次位运算。
+space=O(1)。五个固定掩码和中间值的大小与输入数值无关。
+mistakes=高半组右移后再按低半组掩码筛选，低半组必须先筛再左移，以免溢出到三十二位以外。
+pitch=我先交换相邻位，再交换相邻两位组，逐次扩大跨度，最后交换两个十六位半区。
+template=public long reverseBits(long x) {\n    long[] masks = {0x55555555L,0x33333333L,0x0f0f0f0fL,0x00ff00ffL,0x0000ffffL};\n    int width = 1;\n    for (long mask : masks) {\n        long lo = (x & mask) << width;\n        long hi = (x >> width) & mask;\n        x = lo | hi;\n        width *= 2;\n    }\n    return x;\n}
+case=1 => 2147483648
+case=0 => 0
+case=2147483648 => 1
+case=4294967295 => 4294967295
+case=43261596 => 964176192
+run=String t=in.line(); in.check(t.matches("[0-9]{1,10}"),"需要一至十位十进制数字。"); long x=Long.parseLong(t); in.check(x<=4294967295L,"超出无符号范围。"); return s.reverseBits(x);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public long reverseBits(long x) { // 从相邻单个位开始，逐步把交换宽度翻倍。每轮将低半组移到高处、高半组移到低处，再按位或合并。
+        //< __view.begin("").scalar("x",x).show().quiz("原数最低位是多少？", x & 1, "取最低一位即可。").step(START, "在最低位放一个一，观察它经过五轮交换怎样依次跨过更大的位组。");
+        long[] masks = {0x55555555L,0x33333333L,0x0f0f0f0fL,0x00ff00ffL,0x0000ffffL}; // 用五个掩码分别保留不同跨度的低半组。
+        //> __view.begin("").lane("masks",ARRAY,masks).scalar("x",x).show().step(UPDATE_VARIABLE, "用五个掩码分别保留不同跨度的低半组。");
+        int width = 1; // 从相邻单个位开始。
+        //> __view.begin("").scalar("width",width).show().step(UPDATE_VARIABLE, "从相邻单个位开始。");
+        for (long mask : masks) { // 取本轮低半组掩码。
+        //> __view.begin("").scalar("mask",mask).scalar("width",width).scalar("x",x).show().step(ENTER_LOOP, "取本轮低半组掩码。");
+            long lo = (x & mask) << width; // 筛出低半组并左移到高半组。
+            //> __view.begin("").scalar("lo",lo).scalar("mask",mask).scalar("x",x).scalar("width",width).show().quiz("低半组左移后的值是多少？", lo, "先按位与，再左移给定跨度。").step(UPDATE_VARIABLE, "筛出低半组并左移到高半组。");
+            long hi = (x >> width) & mask; // 高半组右移后只保留目标位。
+            //> __view.begin("").scalar("hi",hi).scalar("mask",mask).scalar("x",x).scalar("width",width).show().step(UPDATE_VARIABLE, "高半组右移后只保留目标位。");
+            x = lo | hi; // 合并互不重叠的位段。
+            //> __view.begin("").scalar("x",x).scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "合并互不重叠的位段。");
+            width *= 2; // 下一轮交换跨度翻倍。
+            //> __view.begin("").scalar("width",width).show().step(UPDATE_VARIABLE, "下一轮交换跨度翻倍。");
+        }
+        //< __view.begin("").scalar("x",x).show().step(RETURN_FUNCTION, "所有位组已经完成反转。");
+        return x; // 所有位组已经完成反转。
+    }

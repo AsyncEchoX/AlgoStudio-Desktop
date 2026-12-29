@@ -1,0 +1,67 @@
+name=替换空格 · 定长逆向填充
+topics=字符串
+format=整行输入原串，空串写 ""。输出一行替换后的文字。
+lc=122
+slug=ti-huan-kong-ge-lcof
+difficulty=1
+boundary=允许空串，至多 64 个 UTF-16 编码单元。只替换半角空格，连续空格逐个处理，首尾空格也要保留其对应的替换结果。
+scene=先数空格预估新长度，再从最后一个字符往前填，核对三个替代字符的写入顺序。
+pre=每替换一个空格，输出比原来多两个单元。已知最终长度就能从末端向前定位。
+idea=先统计空格并算出目标长度。随后倒序读取原串，每次把写指针左移一格或三格，在腾出的区间内按正序填充。
+proof=目标长度等于各片段长度之和。倒序时每次在已完成后缀前放入恰好一个片段，不会越界或重叠。全部完成时写指针恰好归零。
+vars=size 是预先计算的结果长度，write 是已填后缀的起点，out 为定长缓冲区。
+invariant=每次处理新字符前，write 右侧含自身的位置已经是原串已读后缀的完整替换。
+time=O(n)。统计和逆序填充各扫描一次，缓冲区转为结果也只需线性时间。
+space=O(n)。一次分配最终大小的缓冲区，算上返回字符串仍为线性空间。
+mistakes=倒着处理原字符时，片段内部的 %、2、0 仍按正序摆放。
+pitch=我先算出精确长度，再从右向左为各个片段分配空间，空格一次预留三个位置。
+template=public String replaceSpace(String s) {\n    int n = s.length();\n    int size = n;\n    for (int i = 0; i < n; ++i) {\n        if (s.charAt(i) == ' ') {\n            size += 2;\n        }\n    }\n    char[] out = new char[size];\n    int write = size;\n    for (int i = n - 1; i >= 0; --i) {\n        if (s.charAt(i) == ' ') {\n            write -= 3;\n            out[write + 0] = '%';\n            out[write + 1] = '2';\n            out[write + 2] = '0';\n        }\n        else {\n            write -= 1;\n            out[write] = s.charAt(i);\n        }\n    }\n    return new String(out);\n}
+case=We are happy. => We%20are%20happy.
+case=a  b => a%20%20b
+case="" => ""
+case=a%20b => a%20b
+case=你 好 => 你%20好
+run=String a=in.line(); in.check(a.length()<=64,"文本过长。"); return s.replaceSpace(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String replaceSpace(String s) { // 先统计空格并算出目标长度。随后倒序读取原串，每次把写指针左移一格或三格，在腾出的区间内按正序填充。
+        //< __view.begin("").lane("s",STRING,s).show().quiz("输入字符串长度是多少？", s.length(), "每个字符占一个位置。").step(START, "先数空格预估新长度，再从最后一个字符往前填，核对三个替代字符的写入顺序。");
+        int n = s.length(); // 读取原串长度。
+        //> __view.begin("").scalar("n",n).lane("s",STRING,s).show().quiz("原串共占几个编码单元？", n, "按输入编码单元计数。").step(UPDATE_VARIABLE, "读取原串长度。");
+        int size = n; // 先按每个字符占一个位置估计。
+        //> __view.begin("").scalar("size",size).scalar("n",n).show().step(UPDATE_VARIABLE, "先按每个字符占一个位置估计。");
+        for (int i = 0; i < n; ++i) { // 统计额外空间。
+        //> __view.begin("").lane("s",STRING,s,"i",i).scalar("size",size).show().step(ENTER_LOOP, "统计额外空间。");
+            //< __view.begin("").lane("s",STRING,s,"i",i).show().step(COMPARE, "只识别普通空格。");
+            if (s.charAt(i) == ' ') { // 只识别普通空格。
+                size += 2; // 每个空格净增加两个字符。
+                //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "每个空格净增加两个字符。");
+            }
+        }
+        char[] out = new char[size]; // 按最终长度分配缓冲区。
+        //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "按最终长度分配缓冲区。");
+        int write = size; // 从右端之外开始回填。
+        //> __view.begin("").scalar("size",size).scalar("write",write).show().step(UPDATE_VARIABLE, "从右端之外开始回填。");
+        for (int i = n - 1; i >= 0; --i) { // 从后向前读取原串。
+        //> __view.begin("").lane("s",STRING,s,"i",i).scalar("write",write).show().step(ENTER_LOOP, "从后向前读取原串。");
+            //< __view.begin("").lane("s",STRING,s,"i",i).show().step(COMPARE, "是否要写入替换片段？");
+            if (s.charAt(i) == ' ') { // 是否要写入替换片段？
+                write -= 3; // 为替换串预留三格。
+                //> __view.begin("").scalar("write",write).show().step(UPDATE_VARIABLE, "为替换串预留三格。");
+                out[write + 0] = '%'; // 按正序填入这一位。
+                //> __view.begin("").lane("out",ARRAY,out).scalar("write",write).show().step(WRITE, "按正序填入这一位。");
+                out[write + 1] = '2'; // 按正序填入这一位。
+                //> __view.begin("").lane("out",ARRAY,out).scalar("write",write).show().step(WRITE, "按正序填入这一位。");
+                out[write + 2] = '0'; // 按正序填入这一位。
+                //> __view.begin("").lane("out",ARRAY,out).scalar("write",write).show().step(WRITE, "按正序填入这一位。");
+            }
+            else { // 不是普通空格，复制原内容。
+                write -= 1; // 为原字符预留一格。
+                //> __view.begin("").scalar("write",write).show().step(UPDATE_VARIABLE, "为原字符预留一格。");
+                out[write] = s.charAt(i); // 复制当前字符。
+                //> __view.begin("").lane("out",ARRAY,out,"write",write).scalar("i",i).show().step(UPDATE_VARIABLE, "复制当前字符。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "输出完整替换结果。");
+        return new String(out); // 输出完整替换结果。
+    }

@@ -1,0 +1,77 @@
+name=将数组拆分成斐波那契序列 · 枚举开头两项后逐和匹配
+topics=字符串,数学
+lc=842
+slug=split-array-into-fibonacci-sequence
+difficulty=2
+format=输入一行数字串，输出完整序列。优先取最短第一项再取最短第二项，无解输出 []。
+scene=把 1101111 分别从一和十一开始切开，检查第二项为零时接下来的十一应当占几个字符。
+pre=两个起始数字决定整个递推序列。每个整数的无前导零十进制表示也唯一，因此后续匹配只有一种切法。
+idea=按长度递增枚举前两项，排除超范围或有前导零的片段。反复用宽整数相加并检查对应文本能否从当前位置完整匹配。
+proof=任何合法答案都含有一对被枚举的开头。匹配前缀后，下一段的值和长度都已经确定，出现不符时不能通过改变后面切点补救。首次完整匹配满足两级长度顺序。
+vars=i、j 分别是前两项的结束开边界，pos 是尚未匹配的位置，size 是已确定项数，sum 用宽整数计算下一项。
+invariant=每轮开始时 path 前 size 项拼成的文字恰好是长度 pos 的原串前缀，已形成的所有递推关系均成立。
+time=O(n)，两项各最多十位，候选起始对数不超过一百，每对至多线性扫描原串。
+space=O(n)，保存当前序列和最终答案，每次只需转换至多十一位的和。
+boundary=零本身可以作为一项。前两项必须给第三项留下至少一位，且两个合法整数相加仍可能越界。
+mistakes=不能先把两个整数相加再转宽整数，运算时可能已经溢出。生成下一段时还要检查剩余长度。
+pitch=我只试前两个数字在哪里结束，后面的数字全由递推确定。按短开头优先枚举，第一条正好用完整串的序列就是目标答案。
+template=public int[] splitIntoFibonacci(String num) {\n    int n = num.length();\n    int[] path = new int[n];\n    for (int i = 1; i <= Math.min(10, n - 2); ++i) {\n        if (i > 1 && num.charAt(0) == '0') {\n            break;\n        }\n        long a = Long.parseLong(num.substring(0, i));\n        if (a > 2147483647) {\n            break;\n        }\n        for (int j = i + 1; j <= Math.min(i + 10, n - 1); ++j) {\n            if (j > i + 1 && num.charAt(i) == '0') {\n                break;\n            }\n            long b = Long.parseLong(num.substring(i, j));\n            if (b > 2147483647) {\n                break;\n            }\n            path[0] = (int) a;\n            path[1] = (int) b;\n            int size = 2;\n            int pos = j;\n            while (pos < n) {\n                long sum = (long) path[size - 2] + path[size - 1];\n                String part = Long.toString(sum);\n                boolean valid = sum <= 2147483647 && num.startsWith(part, pos);\n                if (!valid) {\n                    break;\n                }\n                path[size] = (int) sum;\n                ++size;\n                pos += part.length();\n            }\n            if (pos == n) {\n                return Arrays.copyOf(path, size);\n            }\n        }\n    }\n    return new int[0];\n}
+case=11235813 => [1, 1, 2, 3, 5, 8, 13]
+case=1101111 => [11, 0, 11, 11]
+case=000 => [0, 0, 0]
+case=0123 => []
+case=214748364702147483647 => [2147483647, 0, 2147483647]
+case=214748364812147483649 => []
+run=String a=in.line(); in.check(a.matches("[0123456789]{1,36}"),"请检查字符串长度和允许的字符。"); return s.splitIntoFibonacci(a);
+%%
+    public int[] splitIntoFibonacci(String num) { // 枚举开头两项后逐和匹配。
+        int n = num.length(); // 记录数字串长度。
+        //> t.row("数字串",num).var("n",n).step(START,"记录数字串长度。");
+        int[] path = new int[n]; // 每个片段至少占一位，最多有 n 项。
+        for (int i = 1; i <= Math.min(10, n - 2); ++i) { // 枚举第一项长度。
+            if (i > 1 && num.charAt(0) == '0') { // 首项以零开头时只允许一位。
+                break; // 结束更长首项的尝试。
+            }
+            long a = Long.parseLong(num.substring(0, i)); // 用宽整数读取第一项。
+            //> t.use("数字串").range(0,i).var("a",a).step(READ,"用宽整数读取第一项。");
+            if (a > 2147483647) { // 更长首项也会越界。
+                break; // 停止增加首项长度。
+            }
+            for (int j = i + 1; j <= Math.min(i + 10, n - 1); ++j) { // 枚举第二项结束位置。
+                if (j > i + 1 && num.charAt(i) == '0') { // 同样禁止第二项含多余前导零。
+                    break; // 停止延长第二项。
+                }
+                long b = Long.parseLong(num.substring(i, j)); // 读取第二项。
+                //> t.use("数字串").range(i,j).var("b",b).step(READ,"读取第二项。");
+                if (b > 2147483647) { // 第二项超出范围。
+                    break; // 后续更长的第二项也不可用。
+                }
+                path[0] = (int) a; // 保存第一项。
+                path[1] = (int) b; // 保存第二项。
+                //> t.row("序列",Arrays.copyOf(path,2)).step(WRITE,"保存第二项。");
+                int size = 2; // 已确定开头两个数。
+                int pos = j; // 从第二项后开始核对。
+                while (pos < n) { // 尚有数字未匹配。
+                    long sum = (long) path[size - 2] + path[size - 1]; // 扩大类型后再相加。
+                    //> t.var("sum",sum).quiz("下一项必须等于多少？",sum,"取当前序列末尾两项的和。").step(UPDATE_VARIABLE,"扩大类型后再相加。");
+                    String part = Long.toString(sum); // 生成下一项的标准十进制表示。
+                    boolean valid = sum <= 2147483647 && num.startsWith(part, pos); // 同时核对范围与实际文本。
+                    //> t.var("pos",pos).var("匹配",valid).step(COMPARE,"同时核对范围与实际文本。");
+                    if (!valid) { // 该开头无法延续。
+                        break; // 改试其他开头。
+                    }
+                    path[size] = (int) sum; // 记录新项。
+                    ++size; // 扩大有效序列。
+                    //> t.row("序列",Arrays.copyOf(path,size)).focus(size-1).step(WRITE,"扩大有效序列。");
+                    pos += part.length(); // 移动到下一项的起点。
+                    //> t.var("pos",pos).step(MOVE_POINTER,"移动到下一项的起点。");
+                }
+                if (pos == n) { // 已匹配全部数字。
+                    //< t.step(RETURN_FUNCTION,"返回首次完整匹配的序列。");
+                    return Arrays.copyOf(path, size); // 返回首次完整匹配的序列。
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"所有候选都已排除。");
+        return new int[0]; // 所有候选都已排除。
+    }

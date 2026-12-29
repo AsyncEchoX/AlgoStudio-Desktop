@@ -1873,6 +1873,30 @@ public final class RandomInputs {
             case "ct652-suffix" -> { int n=length(); yield lines(word("abxyz",n),line(values(n,0,100))); }
             case "ct655-level" -> line(values(length(),1,100));
             case "ct656-borrow" -> sample("base36-carry");
+            case "ct665-first" -> {
+                int a=pick(0,25), b=pick(0,25);
+                StringBuilder digits=new StringBuilder().append(a).append(b);
+                for(int i=0;i<5;i++){int c=a+b;digits.append(c);a=b;b=c;}
+                yield digits.toString();
+            }
+            case "ct667-scan" -> {
+                String w=word("abcd",pick(4,18));
+                yield lines(w,w.charAt(pick(0,w.length()-1)));
+            }
+            case "ct669-value" -> {
+                int m=pick(2,9), n=pick(2,9);
+                yield lines(m,n,pick(1,m*n));
+            }
+            case "ct661-sign" -> {
+                int n = length();
+                yield line(values(n, 1, n));
+            }
+            case "ct662-append" -> word("abXY%中", length()) + " ".repeat(pick(1, 3)) + word("abc 有", 5);
+            case "ct663-groups" -> Integer.toUnsignedString(random.nextInt());
+            case "ct664-swap" -> line(values(length(),-3,5));
+            case "ct666-reverse" -> { int a=pick(10,70); yield line(a,a-4,a+5,a-6,a-2,a+2,a+9); }
+            case "ct668-seen" -> line(values(length(),0,3));
+            case "ct670-depth" -> sample("depth");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

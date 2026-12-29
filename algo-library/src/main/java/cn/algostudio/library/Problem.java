@@ -6,6 +6,7 @@ import java.util.Set;
 /** Link to the problem statement. A related exercise never assigns a course to the Hot 100. */
 public record Problem(int number,String slug,boolean related) {
     private static final Set<String> RELATED=Set.of(
+        "ct664-swap","ct664-front",
         "ct656-borrow","ct656-complement",
         "ct561-sides","ct561-area",
         "bellman-ford","bfs","bst","compression","dfs","difference","factorial","fixed-window",
@@ -124,6 +125,9 @@ public record Problem(int number,String slug,boolean related) {
             case "shu-zhi-de-zheng-shu-ci-fang-lcof" -> "LCR 134";
             case "shu-zu-zhong-shu-zi-chu-xian-de-ci-shu-ii-lcof" -> "LCR 178";
             case "gou-jian-cheng-ji-shu-zu-lcof" -> "LCR 191";
+            case "ti-huan-kong-ge-lcof" -> "LCR 122";
+            case "remove-duplicate-node-lcci" -> "面试题 02.01";
+            case "er-cha-shu-de-shen-du-lcof" -> "LCR 175";
             default -> Integer.toString(number);
         };
     }
@@ -223,6 +227,9 @@ public record Problem(int number,String slug,boolean related) {
             case "剑指 Offer 56 - II" -> p.code().equals("LCR 178");
             case "剑指 Offer 66" -> p.code().equals("LCR 191");
             case "补充题10" -> p.related() && p.slug().equals("add-strings");
+            case "剑指 Offer 05" -> p.code().equals("LCR 122");
+            case "剑指 Offer 55 - I" -> p.code().equals("LCR 175");
+            case "补充题18" -> p.related() && p.slug().equals("reverse-linked-list");
             default -> key.equals(p.code());
         };
     }

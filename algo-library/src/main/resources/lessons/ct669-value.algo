@@ -1,0 +1,50 @@
+name=乘法表中第k小的数 · 按行计数二分候选值
+topics=基础算法,数学
+lc=668
+slug=kth-smallest-number-in-multiplication-table
+difficulty=3
+format=分三行输入行数 m、列数 n 和从一开始的排名 k，输出第 k 小的乘积。
+scene=给三行三列表试填阈值二和三，数出各行有几个值不超阈值，比较第五名会落在哪一侧。
+pre=第 i 行前 j 个数不超过 x 的条件是 i 乘 j 不超过 x，且 j 不能大于列数。
+idea=在一到最大乘积之间二分。对每行取候选值整除行号的商与列数中的较小者，累计达到 k 就向左收缩。
+proof=小于等于阈值的总数随阈值单调不减。若阈值小于第 k 项，计数必不足 k，否则至少有 k 项。第一次达到 k 的阈值就是答案。
+vars=left、right 是候选闭区间，mid 为阈值，count 汇总各行不超过阈值的元素数量。
+invariant=当前区间始终包含满足计数要求的最小值，收缩时不会排除可能正好达到条件的中点。
+time=O(m log(mn+1))，每次二分遍历 m 行。
+space=O(1)，只需存储当前计数与区间边界。
+boundary=重复乘积使累计数可能从小于 k 直接跳到大于 k，判断时需要包含超过的情况。
+mistakes=若直接把整除的商加入总数，会对靠前的行虚构超出列数的项。
+pitch=我把排名问题转成阈值计数。每行只做一次整除并限制列数，再二分累计数量首次足够的阈值。
+template=public int findKthNumber(int m, int n, int k) {\n    int limit = m * n;\n    int left = 1;\n    int right = limit;\n    while (left < right) {\n        int mid = left + (right - left) / 2;\n        int count = 0;\n        for (int i = 1; i <= m; ++i) {\n            int add = Math.min(n, mid / i);\n            count += add;\n        }\n        if (count >= k) {\n            right = mid;\n        } else {\n            left = mid + 1;\n        }\n    }\n    return left;\n}
+case=3|3|5 => 3
+case=2|3|6 => 6
+case=1|1|1 => 1
+case=3|3|3 => 2
+run=int a=in.range(in.num(),1,16); int b=in.range(in.num(),1,16); int c=in.range(in.num(),1,256); in.range(c,1,a*b); return s.findKthNumber(a, b, c);
+%%
+    public int findKthNumber(int m, int n, int k) { // 按行计数二分候选值。
+        int limit = m * n; // 最大乘积也是表中元素总数。
+        //> t.row("参数",new int[]{m,n,k}).var("m",m).var("n",n).var("k",k).step(START,"最大乘积也是表中元素总数。");
+        int left = 1; // 最小乘积是一。
+        int right = limit; // 最大乘积一定能覆盖所求排名。
+        while (left < right) { // 仍有多个候选值。
+            int mid = left + (right - left) / 2; // 取区间中点。
+            //> t.var("left",left).var("right",right).var("mid",mid).step(MOVE_POINTER,"取区间中点。");
+            int count = 0; // 重新统计小于等于中点的项数。
+            for (int i = 1; i <= m; ++i) { // 枚举行号。
+                int add = Math.min(n, mid / i); // 每行贡献不超过列数。
+                //> t.var("i",i).var("add",add).quiz("这一行有几项不超过中点？",add,"中点整除行号，再限制在总列数内。").step(READ,"每行贡献不超过列数。");
+                count += add; // 合并本行贡献。
+                //> t.var("count",count).step(UPDATE_VARIABLE,"合并本行贡献。");
+            }
+            if (count >= k) { // 中点已足以覆盖指定排名。
+                right = mid; // 保留中点并向左寻找。
+                //> t.var("right",right).step(MOVE_POINTER,"保留中点并向左寻找。");
+            } else { // 足够大的阈值只能位于右侧。
+                left = mid + 1; // 排除中点及更小值。
+                //> t.var("left",left).step(MOVE_POINTER,"排除中点及更小值。");
+            }
+        }
+        //< t.var("答案",left).step(RETURN_FUNCTION,"最小可行阈值就是目标乘积。");
+        return left; // 最小可行阈值就是目标乘积。
+    }
