@@ -235,3 +235,9 @@
 [1,120 题版本](1120/tests.tsv)已通过修正后的搜索断言和全部 52 个套件。对应的 [49,063 个练习文件](1120/exercise-manifest.tsv)逐个核对路径、长度和摘要，均与同一版本的导出一致。
 
 [1,160 题的首次打包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52565839541)在遍历数据库题时耗尽了 Windows UI 测试进程的 1 GiB Java 堆。隐藏测试窗口没有正常绘制，JavaFX 仍持有多次切题前的界面。复现时使用弱引用跟踪旧视图，随后在测试切题前和用例结束时让场景完成一次局部绘制。保留全部 21 题、42 种解法和三种语言的检查，不调整堆上限。
+
+## 重建时的测试汇总
+
+[首次整套归档复核](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52630978287/job/162868999233)执行了全部测试并导出了练习包和离线课件，在比较 `tests.tsv` 时中止。打包脚本的模块列表漏掉了 `algo-engine`。原始 Gradle 报告包含 52 套、42,380 项测试，脚本只写入 51 套、42,379 项，缺少的正是[嵌套变量显示测试](../../../algo-engine/src/test/java/cn/algostudio/engine/TraceValueTest.java)。上表的套件数取自各模块原始报告，包含这项测试。
+
+[汇总脚本](../../../tools/test-summary.ps1)改为按模块的 Java 测试源码确定范围。包含测试源码却没有 JUnit 报告的模块会使构建失败。报告核对继续逐行比较模块、套件名和四项计数。此次修正仅涉及打包时的报告生成，应用程序、安装器和课程文件未改变。
