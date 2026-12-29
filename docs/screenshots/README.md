@@ -20,6 +20,8 @@
 
 [本次 Windows 构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802/job/162667326862)提供了 [101 张截图的尺寸与摘要](../reports/windows/1160/screens.tsv)，其中包括 62 个桌面场景、两档缩放各 18 个场景和 3 个便携版调试断点。上述 9 张图的步号与源码行已同[独立样例记录](../reports/portable/sample-steps-1160.zip)逐个比对。讲解按钮截图及三张动图沿用原交接文件。
 
+[重建安装包时的同组截图](../reports/windows/1160/installer/screens.tsv)与本页的 101 个场景逐一对应。尺寸全部相同，93 张逐字节相同，包括全部以 `codetop-` 命名的静态图和三张调试器截图。其余八张保留各自的摘要。两种缩放各有三张图存在局部像素差异，`cpp-combine.png` 底部消息不同，`python-binary.png` 中间分隔条位置相差 8 像素。两次二分查找截图均显示第 3 步、第 5 行、`left=0`、`right=7`、`mid=3`。
+
 ## 使用 CodeTop 300 与 500
 
 - [前 300 的最后一题](codetop-300.png) 通过二分查找定位目标元素第一次出现的位置。

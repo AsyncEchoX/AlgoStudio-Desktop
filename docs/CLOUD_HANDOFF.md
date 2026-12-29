@@ -16,6 +16,10 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 
 [仓库](https://github.com/AsyncEchoX/AlgoStudio-Desktop) · [云端构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml) · [测试进度](../TEST_REPORT.md) · [课件规范](../LESSON_FORMAT.md) · [架构](../ARCHITECTURE.md) · [使用说明](../USER_GUIDE.md)
 
+### 当前 Windows 产物
+
+[已验证的 Windows x64 开发包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/artifacts/18184548488)对应提交 [a876a53](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/a876a536a5e2cd6eaa668d1a927e199503d6260c)。核对[构建清单](reports/windows/1160/installer/package.tsv)和[安装实测](reports/windows/README.md#安装检查)。该版本保留开发版身份，未修改用户档案或发布正式版。不要使用 52572310802 的旧安装程序。历史回放诊断仅复用经过核对的便携版。
+
 ## Windows 云端作业
 
 带 `[handoff]` 标记的推送用于最初从 500 题恢复验收，仅作历史记录。后续按需在推送的最后一条提交标题中选取范围。范围检查和完整桌面检查可以合并在同一条标题里。只有仓库所有者的推送会启动这些作业。所有检查均使用同一次构建中通过审查的安装程序和压缩包，作业各自隔离并上传报告，不执行发布。
@@ -32,7 +36,7 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 - `[reader]` 在正常完成 Windows 构建后附加[离线互动课件](../tools/offline-reader/README.md)。它使用本次编译的课件及本次练习包，按样例比对三语言行号、源文件与输入输出，在 Node.js 中复核图解，再独立上传 `AlgoStudio-Reader`。它与安装包、便携版及正式发布入口分开。浏览器测试从源码手动运行。
 - `[installer-fixture]` 放在标题最前并紧跟空格，仅在所有者推送到 `codex/codetop-expansion` 时单独用测试档案验证安装器源码。测试包使用随机目录和模拟注册项，不能作为正式安装证据。
 - `[installer]` 让新构建单独运行隔离安装作业。只修改安装程序时可另加 `[compare-images]`，在上述开发分支独立[比对便携版](../tools/installer/compare-portable.py)。先验证旧包的四个文件及新包的摘要，再核对练习包和两版应用每一个文件。每项差异均保留原始摘要，区分指南、JAR 条目一致、可执行文件编译时间及校验字段差异。无法解释的差异需查明，并按实际变化复测。旧文件不会用于生成新包。
-- `[installer-check]` 放在提交标题最前并紧跟空格，限仓库所有者推送到 `codex/codetop-expansion`。用于重新诊断[运行 52572310802](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802)的安装检查。使用该次运行的原始产物和[对应的文件清单](reports/windows/1160/package.tsv)，在一次性的 GitHub 托管 Windows 环境中核对四个文件，再运行同一套隔离测试。此入口不生成新的安装程序，不能用来验证后来修改的安装程序。原产物到期后应从相应源码干净构建并检查新文件。
+- `[installer-check]` 放在提交标题最前并紧跟空格，限仓库所有者推送到 `codex/codetop-expansion`。用于重新验证[运行 52600907201](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201)的安装检查。使用该次运行的原始产物和[对应的文件清单](reports/windows/1160/installer/package.tsv)，在一次性的 GitHub 托管 Windows 环境中核对四个文件，再运行同一套隔离测试。此入口不生成新的安装程序，不能用来验证后来修改的安装程序。原产物到期后应从相应源码干净构建并检查新文件。
 - `[reports]` 在已有整套验收记录时使用。在干净的 Windows 构建上用新导出的练习包运行 `tools/check-reports.py --exercises`，再用 `tools/verify-download.ps1` 核对练习包的字节数和 SHA-256。它读取已归档的界面、调试、升级和安装结果，不会重新启动这些长任务。课件、程序或工具链发生变化时应先更新相关验收记录，再作归档核对。
 - `package-evidence` 仅在四个文件全部通过审查后生成。内含安装程序、便携版、练习包的 `SHA256SUMS.txt` 和练习包逐文件清单 `exercise-files.tsv`，可逐项比较源文件、讲义、输入、预期输出的路径、字节数和 SHA-256。清单本身不代表课程已运行。
 - 同一运行中的每个作业独立保存报告。按语言、课例和样例键核对结果。新增范围的回放需要和上一次通过的范围合并，不能直接覆盖全部报告。
@@ -58,7 +62,7 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 
 [工作流](../.github/workflows/windows.yml)的 Linux 作业执行以上检查，Windows 作业运行完整构建脚本和安装包审查。手动执行普通构建时保留 `release_artifact` 空白。查看与当前提交 SHA 相同的运行，核对每项作业状态。操作系统、依赖、原生可执行文件或调试器变化时，重做对应运行测试。下载构建产物后先用同一产物内的 `SHA256SUMS.txt` 核对，再做 Windows 交互验收。发布附件的手动入口仅供后续明确批准的正式发版使用。
 
-## 恢复 Windows 验收
+## 重做 Windows 验收
 
 使用独立、路径较短的干净目录，根目录为仓库顶层。不要从上版成品、临时 `stage` 或另一个提交拼装应用。先检查已有的 x64 JDK 21、PowerShell、可用的 Python 3.11+ 和磁盘。可直接使用本次 GitHub 构建中通过审查的程序和练习包，也可以在 Windows 下执行 `.\build.cmd`。以下路径假设便携版已解压到 `dist\AlgoStudio`，练习包在 `dist\AlgoStudio-Exercises.zip`，安装程序、便携 ZIP 和校验清单放在同一 `dist` 目录。验证时使用可信代码与临时测试档案。
 
@@ -71,7 +75,7 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 3. Python 实验室核对源码和输入输出摘要，保留[首次失败与重试记录](reports/handoff/python-retry.tsv)。本次涉及运行进程的变化，整库按六个独立作业复测。
 4. 调试行序按[原生检查](../tools/native-audit/README.md)生成。交接记录覆盖 1,148 课例，新增归档覆盖 1,322 课例。`union-find` 与 `segment-tree` 在[独立复测目录](reports/upgrade/native)有新记录。原记录也要通过，汇总时每个样例只算一次。不能为了通过测试放宽行号顺序。
 
-### 补齐发布前检查
+### 发布前复查
 
 ~~~powershell
 .\tools\continuity.ps1 -SampleSteps

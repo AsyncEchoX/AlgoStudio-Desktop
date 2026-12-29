@@ -772,6 +772,7 @@ def main():
     step_view(samples)
     compare_desktop_steps(max(int(line.split("\t", 1)[0]) for line in table))
     replay(samples, ranked, set(exercises))
+    runpy.run_path(str(PROJECT / "tools/windows-reports.py"))["verify"](REPORTS, RESOURCES, samples, exercises)
     rank_ui()
     graphics()
     switches(samples, set(exercises))

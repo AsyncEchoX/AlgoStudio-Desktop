@@ -7,7 +7,7 @@
 - [独立练习](exercises.tsv)记录全部 2,470 个课例在三种语言中的独立程序、解题代码及模板结果。[Windows 桌面样例](sample-steps.tsv)按语言、课例和样例序号与 [Linux 独立记录](portable/sample-steps-1160.zip)匹配。两端的 38,763 项记录逐行核对了代码行号、步数、变量数量与变化、空帧和重新展开变量面板时的步号。`reopened_step` 是[面板重新展开](../../tools/ContinuityAudit.java)的位置。关闭应用再恢复学习记录的检查见下项。
 - [学习档案升级](profile-upgrade.txt)使用隔离档案，覆盖从 1.2.0 继续打开和恢复旧版 JSON。[handoff](handoff)保留原交接的回放、独立练习检查点、待跑解法与调试基线，用于复算增量数据。
 - [按课例连续回放](windows/README.md#全榜重新播放)区分榜单、独立课例和长间隔复测。归档了[每个作业的范围与摘要](playback-sessions.tsv)。[1.2.0 的原回放](https://github.com/AsyncEchoX/AlgoStudio-Desktop/tree/b4c146a13c4b740d3f59aae455aba932cd6f7a6a/docs/reports)在相应版本保留。
-- 安装仍待本次隔离测试完成。最终状态见[测试记录](../../TEST_REPORT.md)。
+- [连续回放和视口检查](windows/README.md)使用 1,160 题原构建的桌面程序。[安装测试](windows/README.md#安装检查)另用修复中文快捷方式后的完整构建。两者均保留[逐文件核对记录](windows/1160/installer/portable-comparison.zip)。下载和检查请使用[修复后的清单](windows/1160/installer/package.tsv)。
 
 ## 图形与切换记录
 
@@ -19,11 +19,21 @@
 
 ## 核验完整练习包
 
-先确认独立练习、三语言边界、完整回放、切换和 Python 实验室的数据已合并到本目录。核对对应 Windows 构建中 `package-evidence` 的 SHA-256，再解出 `exercise-files.tsv`。在仓库根目录运行以下命令，分别指定未改动的 1.2.0 练习包、与 Windows 文件清单完全相符的当前练习包、清单和一个尚不存在的输出文件。
+[全榜增量归档](incremental-audit.zip)已有八张表，按课例和语言记录 7,410 组程序及其样例、讲义、真实调试命中次数和摘要。与 1.2.0 相比，[28 份程序或模板](upgrade/v120-source-changes.tsv)发生变动。当前练习 ZIP 共 50,543 个文件，SHA-256 为 `e6647ad76316db8ff4fbc59d019793e082c92c232904a9d23faa8eb54c0ceeb1`。
+
+在仓库根目录使用 Python 3.11 或更高版本。第一条核对已归档的课程、回放、画布、切换、安装和升级记录。第二条还会读取本次练习包中的实际文件，复核增量归档。可将路径换成解压 GitHub 下载后得到的练习 ZIP。
 
 ~~~bash
-python -B tools/archive-incremental.py previous/AlgoStudio-Exercises.zip dist/AlgoStudio-Exercises.zip dist/exercise-files.tsv docs/reports/incremental-audit.zip
-python -B tools/check-reports.py --exercises dist/AlgoStudio-Exercises.zip
+python -X utf8 -B tools/check-reports.py
+python -X utf8 -B tools/check-reports.py --exercises dist/AlgoStudio-Exercises.zip
+~~~
+
+### 独立再生成一份归档
+
+如需从头生成，准备[未改动的 1.2.0 练习包](upgrade/README.md)和当前练习包。先核对同一 Windows 构建的 [`package-evidence` 摘要](windows/1160/installer/artifacts.tsv)，再取其中的 `exercise-files.tsv`。下面的命令会写入一个新文件，执行前应确认 `dist` 已存在且输出文件名未使用。比较归档时逐项核对其中的八张表，压缩库版本可能影响外层字节。
+
+~~~bash
+python -X utf8 -B tools/archive-incremental.py previous/AlgoStudio-Exercises.zip dist/AlgoStudio-Exercises.zip dist/exercise-files.tsv dist/incremental-recheck.zip
 ~~~
 
 生成工具读取逐课测试结果，按真实停靠位置统计命中次数，汇总旧程序变动、边界测试和新增解法。两套语言对照均先执行 Java 再核对另一种语言的输出，三份边界表使用同一批已验证的输入。Python 实验室按源码和输入输出的摘要复核。只有记录齐全时才创建新文件，已有归档需单独保留。复核本身不会运行或修改应用。

@@ -2,7 +2,7 @@
 
 [使用说明](USER_GUIDE.md) · [分批课程](docs/EXPANSION.md) · [Windows x64 分项记录](docs/reports/windows/README.md) · [复核入口](docs/CLOUD_HANDOFF.md) · [原始交接报告](https://github.com/AsyncEchoX/AlgoStudio-Desktop/blob/27ceac9cf1f5f159ced03326bbdfbbb0b5b06d70/TEST_REPORT.md)
 
-**全榜课件、三语言首例回放和隔离档案升级已核对，安装包重建与长间隔复测仍在进行。** [总榜快照](docs/codetop-20261229.tsv)的 1,160 道题各有至少两种方法，共 2,437 种解法和 12,740 组样例。另有 33 个独立课例、181 组样例。合计 2,470 个课例、12,921 组样例。未在用户电脑安装，未发布 1.3.0 正式版。
+**全榜课件、三语言首例回放、升级和安装已核对，早期回放的独立复测仍在进行。** [总榜快照](docs/codetop-20261229.tsv)的 1,160 道题各有至少两种方法，共 2,437 种解法和 12,740 组样例。另有 33 个独立课例、181 组样例。合计 2,470 个课例、12,921 组样例。未在用户电脑安装，未发布 1.3.0 正式版。
 
 ## 题库与课件
 
@@ -22,11 +22,12 @@
 
 ## Windows 构建与下载
 
-[本次 Windows x64 开发构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802/artifacts/18170618730)来自 [b8ac4f6](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/b8ac4f643e5aef063ba5f61cb7a3b7380ee8bfdc)。GitHub 的[打包作业](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802/job/162667326862)通过了 52 套 Windows 测试的全部 [42,380 项](docs/reports/windows/1160/tests.tsv)。安装程序未签名。请使用[下载校验说明](README.md#核对文件)和[对应的 SHA-256](docs/reports/windows/1160/package.tsv)。其他提交重新构建的安装程序和 ZIP 可能有不同的摘要。
+[Windows x64 开发构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/artifacts/18184548488)来自 [a876a53](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/a876a536a5e2cd6eaa668d1a927e199503d6260c)。[打包作业](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/job/162766252264)完成 52 套 Windows 测试的全部 [42,380 项](docs/reports/windows/1160/installer/tests.tsv)。[安装作业](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/job/162818006495)在一次性环境通过了[全部 12 项检查](docs/reports/installer-check.tsv)，包括安装目录内的[三语言运行和调试](docs/reports/installed-image-check.txt)。卸载前后核对学习数据库和 JSON 备份的内容摘要。安装程序未签名。请按[校验说明](README.md#核对文件)核对[本次 SHA-256](docs/reports/windows/1160/installer/package.tsv)。
+
+桌面回放来自 [b8ac4f6](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/b8ac4f643e5aef063ba5f61cb7a3b7380ee8bfdc)。该轮小型安装测试未通过，随后修复 Windows 快捷方式并从干净源码重新构建。参考[原始失败、修复和两次打包的逐文件对照](docs/reports/windows/README.md#安装检查)。两次 Windows 测试项和结果相同，未相加。
 
 - [三种画布配置](docs/reports/windows/1160/renderer-audit.txt)各测试 12,921 个样例，共 2,820,426 个逻辑帧、129,228 次抽样快照。另对照 [101 张实机截图](docs/reports/windows/1160/screens.tsv)，含 125% 和 150% 缩放各 18 个场景。
-- [练习文件](docs/reports/windows/1160/exercise-manifest.tsv)共 50,543 个。总说明 1 份、课例说明 2,470 份、三种语言的程序 22,230 份、样例输入输出 25,842 份。已将完整 Windows 文件清单与 Linux 独立导出逐个比对，两端的练习 ZIP 摘要一致。
-- 包内的 KNOWN_ISSUES.md 对多解题的作答顺序有一处笼统说明。以[订正后的说明](KNOWN_ISSUES.md)与[逐题判定依据](docs/METHOD_PRACTICE.md#默写时如何判定答案)为准。该订正不改变程序逻辑。
+- [练习文件](docs/reports/windows/1160/installer/exercise-manifest.tsv)共 50,543 个。总说明 1 份、课例说明 2,470 份、三种语言的程序 22,230 份、样例输入输出 25,842 份。已将完整 Windows 文件清单与 Linux 独立导出逐个比对，两端的练习 ZIP 摘要一致。
 
 ## 桌面测试的范围
 
@@ -37,7 +38,7 @@
 - 软件渲染和 Direct3D 各完成 14,820 次有向语言切换，目标行首次布局时均可见。另核对 72 次实时切换及 360 次源码视图操作。变速、快速反向、复制和执行框定位的范围见[播放控件](docs/reports/windows/README.md#播放控件)。
 - [Python 实验室](docs/reports/windows/README.md#python-全库复测)完整运行了 12,921 组样例，与独立 CPython 对照 4,910,114 个行事件。80 个课例的 248 组样例触及显示上限，部分变量被截取，行号和次序仍完整。
 - [Windows 代码视口](docs/reports/windows/README.md#代码视口)共核对 503,157 个位置，其中 403,397 次完整显示，99,760 次折行后高于面板并从行首显示。与 Linux 记录的课例、步骤和源码行逐项相同。两端均未发现目标缺失、偏出屏幕或本来可以显示的目标行被裁切。
-- [全榜首例连续回放](docs/reports/windows/README.md#全榜重新播放)在 Windows 软件管线上完成 7,410 轮，共 456,849 个可见步骤和 66,690 次定位。首次有 105 轮出现超过 50 毫秒的回调间隔，当场重播后还有 4 轮。首轮最大值为第 643 名的一次 7,327.3 毫秒，当场重播的最大值为 40.4 毫秒。所有高亮行在首次布局时可见。JavaFX 脉冲间隔无法直接换算为显示器帧率。
+- [全榜首例连续回放](docs/reports/windows/README.md#全榜重新播放)在 Windows 软件管线上完成 7,410 轮，共 456,849 个可见步骤和 66,690 次定位。首轮有 105 轮出现超过 50 毫秒的回调间隔。对这 105 轮当场重播时有 4 轮超过阈值，在[独立 Windows 环境](docs/reports/windows/1160/isolated-playback.tsv)有另外 5 轮，最大值 527.5 毫秒。第 643 名 Java 的一次 7,327.3 毫秒停顿在两次复播中均未重现，分别测得 40.4、65.8 毫秒。所有高亮行在首次布局时可见。JavaFX 脉冲间隔无法直接换算为显示器帧率。
 
 ## 本地复核
 
@@ -49,4 +50,4 @@ python3 -X utf8 -B tools/verify-exam-queries.py
 python3 -X utf8 -B tools/check-reports.py --native-only
 ~~~
 
-[测试数据说明](docs/reports/README.md)给出按包复核与归档的命令。汇合之前，根目录的旧安装、切换、调试实验室与回放文件不得计入本版。实际发行前还须按版本核对安装程序、便携包、练习包及摘要清单，保存并关闭已有工作区。原有稳定版和用户档案保持不变。
+[测试数据说明](docs/reports/README.md)给出按包复核与归档的命令。本次开发包使用[单独归档的安装检查](docs/reports/installer-evidence.tsv)。发行版如重新打包，应另行核对安装程序、便携包、练习包及摘要清单，并重测安装。原有稳定版和用户档案保持不变。

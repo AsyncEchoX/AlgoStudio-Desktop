@@ -2,7 +2,7 @@
 
 [开发版测试记录](../../../TEST_REPORT.md) · [分批课程](../../EXPANSION.md) · [Windows 工作流](../../../.github/workflows/windows.yml)
 
-每个数字目录对应一次通过打包审查的源码版本，数字是该版本的最后一个名次。后续回放、语言切换和升级有各自的检查结果。开发构建只用于测试。
+数字目录按已完成的最后一个名次区分构建。全榜有两次构建，第一次用于桌面长测，第二次重建安装程序。下表的文件审查只核对包内结构和摘要，实际安装结果请看[安装检查](#安装检查)。
 
 | 课程范围 | 源码 | 运行记录 | Windows 测试 | 全库画布 | 文件审查 |
 |---|---|---|---:|---:|---|
@@ -10,7 +10,8 @@
 | 1–650 | [eb10dae](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/eb10daeb4bb87051ee5da02367d9e59fd39f7f95) | [52520507342](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52520507342) | [26,188 项](650/tests.tsv) | [2,135,412 帧](650/renderer-audit.txt) | [通过](650/package.tsv) |
 | 1–780 | [d28215a](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/d28215abeb41da335594e897c1c2d71cb438e3ea) | [52526544886](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52526544886) | [30,347 项](780/tests.tsv) | [2,403,453 帧](780/renderer-audit.txt) | [通过](780/package.tsv) |
 | 1–1,120 | [0dfb1b8](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/0dfb1b83cf05f7fa665c4e73ceb9c807963e9887) | [52549810499](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52549810499) | [41,162 项](1120/tests.tsv) | [2,786,253 帧](1120/renderer-audit.txt) | [通过](1120/package.tsv) |
-| 1–1,160 | [b8ac4f6](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/b8ac4f643e5aef063ba5f61cb7a3b7380ee8bfdc) | [52572310802](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802) | [42,380 项](1160/tests.tsv) | [2,820,426 帧](1160/renderer-audit.txt) | [通过](1160/package.tsv) |
+| 1–1,160 | [b8ac4f6](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/b8ac4f643e5aef063ba5f61cb7a3b7380ee8bfdc) | [52572310802](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802) | [42,380 项](1160/tests.tsv) | [2,820,426 帧](1160/renderer-audit.txt) | [通过，勿用其安装包](1160/package.tsv) |
+| 1–1,160 安装修复 | [a876a53](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/a876a536a5e2cd6eaa668d1a927e199503d6260c) | [52600907201](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201) | [42,380 项](1160/installer/tests.tsv) | [2,820,426 帧](1160/installer/renderer-audit.txt) | [通过](1160/installer/package.tsv) |
 
 ## 证据范围
 
@@ -71,7 +72,23 @@
 
 首轮共计 4,042,232 个回调，183 次间隔超过 50 毫秒，分布于 105 轮。对这 [105 轮当场重播](../repeated-playback.tsv)，再次检查 13,473 个步骤和 945 次定位。换行数与原轮相同，4 轮各有一次超过阈值。Java 的 `islands`、`make24-merge`、`ct718-push` 分别为 53.3、71.2、58.3 毫秒，C++ 的 `make24-groups` 为 50.4 毫秒。间隔反映 JavaFX 回调的节奏，不能据此推算显示器帧率。
 
-最长间隔出现在第 643 名 Java 的 `ct643-vacancy`，首次 7,327.3 毫秒，当场重播最大间隔 40.4 毫秒。[另在 Linux 运行三次](../portable/README.md#第-643-名的回调间隔)均未复现秒级停顿。原测量保留，无法判断原因。
+随后在[独立的 Windows 虚拟机](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52609273699/job/162795005832)上用同一个程序，按首轮次序[再测 105 轮](1160/isolated-playback.tsv)。这次仍核对了 13,473 个可见步骤和 945 次定位，4,458 个折行步骤逐课相同，[无需追加换行确认](1160/isolated-wrap.tsv)。共 120,093 个回调，5 轮各有一次超过 50 毫秒。与当场重播的 4 轮没有重合，三次都超过阈值的课例为零。[作业摘要](1160/isolated-run.tsv)记录了程序来源与复测报告的身份。
+
+下表列出任一轮复播超过 50 毫秒的全部课例。每列是该轮最大的回调间隔，单位为毫秒。
+
+| 语言 | 课例 | 首轮 | 当场重播 | 独立环境复播 |
+|---|---|---:|---:|---:|
+| Java | `islands` | 117.6 | 53.3 | 32.5 |
+| Java | `make24-merge` | 51.2 | 71.2 | 48.7 |
+| Java | `ct718-push` | 50.3 | 58.3 | 32.0 |
+| C++ | `make24-groups` | 56.8 | 50.4 | 34.1 |
+| Java | `unique` | 72.2 | 19.2 | 63.9 |
+| Java | `ct605-next` | 68.7 | 39.1 | 105.5 |
+| Java | `ct608-keep` | 69.6 | 20.1 | 527.5 |
+| Java | `ct618-delete` | 54.3 | 31.9 | 96.0 |
+| Java | `ct643-vacancy` | 7327.3 | 40.4 | 65.8 |
+
+全部首轮中最长间隔出现在第 643 名 Java 的 `ct643-vacancy`，7,327.3 毫秒。当场重播与独立复播分别为 40.4 和 65.8 毫秒。[Linux 上另行测试三次](../portable/README.md#第-643-名的回调间隔)，也未复现秒级停顿。另用三个新进程在 Linux [复测上表的五个在独立环境出现长间隔的课例](../portable/README.md#独立复播后的五个课例)。原测量保留，无法判断原因。
 
 ### 历史问题与分批复测
 
@@ -113,6 +130,8 @@
 第 1,121–1,160 名的 [Java](1160/java-playback.tsv)、[C++](1160/cpp-playback.tsv) 和 [Python](1160/python-playback.tsv) 各完成 80 次回放，每种语言有 3,634 个可见步骤和 720 次定位。首轮分别有 2、5、3 个课例出现超过 50 毫秒的回调间隔。最长一次是 Python 的 `ct1125-try`，从首轮 448.0 毫秒降至复播的 16.5 毫秒。[全部 10 项复播](1160/repeated-playback.tsv)的最大值为 47.5 毫秒。
 
 加上最后 40 题，五个版本与原交接数据合计有 7,311 条榜单回放，覆盖 452,196 个可见步骤、65,799 次定位。独立的全榜复测从当前构建重新取样。
+
+将上述 7,311 条记录与全榜重新播放的记录按语言和课例 ID 配对，主题、窗口、速度、可见步数、跨越三行以上的次数、停在同一行的次数、额外布局次数和定位次数全部相同。3,046 条记录的折行数发生变化。第 1–520、521–650、651–780 名分别占 2,155、464、427 条，均来自固定分隔比例前的版本。第 781 名起，折行数也全部相同。分批记录与全榜重播有重叠，统计课程覆盖面时只取全榜重播的数据。
 
 ## 侧栏和折叠
 
@@ -164,6 +183,21 @@
 [全榜构建的首次安装测试](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52572310802/job/162712749161)在小型测试包的全新安装阶段退出。[核对原包与错误信息](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52588710266/job/162724265090)时，安装程序、便携版、练习包和摘要清单与打包作业的记录逐一相符。测试程序仍返回参数范围错误。[带行号的独立复现](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52599778139/job/162762361745)指向 `Product.Shortcut` 给脚本宿主的快捷方式对象设置参数的调用。此时尚未运行整包安装测试。请勿安装原构建。
 
 更换为原生 `IShellLinkW` 接口后，安装成功。[旧脚本接口读回中文目标或工作目录仍不匹配](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600159604/job/162763676999)。改由 Windows 资源管理器的 `Shell.Application` 独立读取，逐项核对中文文件名、启动目标、工作目录和空参数。[八个场景](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600324792/job/162764248195)全部通过，包括已写桌面快捷方式、写开始菜单失败时的回滚，以及安装和卸载时保留同名异目标链接。完整安装测试另用干净源码生成新包。
+
+[重建作业](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/job/162766252264)再次通过 52 套测试、全库画布和[便携版自检](1160/installer/portable-image-check.txt)。[独立对照作业](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/job/162818006119)核对两次构建的完整文件集合，并保存[下载清单和便携版逐文件对照](1160/installer/portable-comparison.zip)。这些结果与[作业摘要](1160/installer/artifacts.tsv)以及原始程序的[构建清单](1160/package.tsv)相互核对。
+
+- 便携版有 26,162 个文件，路径全部相同。其中 26,160 个逐字节相同，包括启动程序、全部应用 JAR、运行时、编译器和调试器。
+- `KNOWN_ISSUES.md` 订正多解题的默写判定说明。两份文档均与各自提交的源文件按 Windows 换行导出后的字节数及 SHA-256 相符。
+- `cpp/algostudio-lessons.exe` 的差异仅限 PE 头的编译时间戳和校验和字段。[比较工具](../../../tools/installer/compare-portable.py)只排除这两个四字节字段，剩余字节完全相同。
+- 便携版、安装程序和摘要清单各有新的 SHA-256。练习 ZIP 逐字节相同，[清单](1160/installer/exercise-manifest.tsv)覆盖全部 50,543 个文件。两次的课程和测试数不累加。
+
+[新安装作业](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/job/162818006495)在一次性 GitHub 托管 Windows 环境完成[全部 12 项检查](../installer-check.tsv)。[报告来源](../installer-evidence.tsv)绑定验证过的 EXE 文件摘要和测试作业。测试前确认无现存程序、注册项、桌面及开始菜单链接和档案。
+
+1. 通过小型安装测试后，实际执行 `AlgoStudio-Setup-1.3.0-x64.exe`。核对程序版本 1.3.0、安装位置、卸载命令和两个中文快捷方式。
+2. 从安装目录运行[程序自检](../installed-image-check.txt)。三种语言各通过 2,470 个课例、12,921 组样例和 12 个标杆场景。Java 编译与 JDI、GCC 与 GDB、Python 3.14 单步与历史回看、SQLite 和 JSON 均通过。自检代理未记录 Java 外部请求，调试允许本机回环通信。
+3. 在卸载前计算同一测试档案中学习数据库和 JSON 备份的摘要。执行卸载，确认程序、卸载程序、注册项和两个快捷方式均已移除，再次检查档案的两个文件，摘要不变。
+
+下载前请确认所选链接来自[修复后的开发构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/artifacts/18184548488)。安装程序未做代码签名。用[只读校验工具](../../../tools/verify-download.ps1)核对[此次下载清单](1160/installer/package.tsv)。请勿运行早期 52572310802 构建中的安装程序。
 
 ## 已排除的失败构建
 

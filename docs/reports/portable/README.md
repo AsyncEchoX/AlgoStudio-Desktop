@@ -25,6 +25,7 @@
 | 1160 | [fd61716](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600159604) | 1,337 | 0 | 0 |
 | 1160 | [b6a62f1](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600324792) | 1,337 | 0 | 0 |
 | 1160 | [a876a53](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201) | 1,337 | 0 | 0 |
+| 1160 | [87b8e9d](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52609273699) | 1,337 | 0 | 0 |
 
 从 [5799a18](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52588710266/job/162724264647) 开始，Linux 作业在 JUnit 之外还调用[默写判定核对程序](../../../tools/verify-practice.py)。首次在云端运行时，57 道题、2,518 组输入共检查 5,836 次有向比较，接受 1,222 份文字不同但符合题意的答案。
 
@@ -110,3 +111,17 @@ python3 -X utf8 -B tools/verify-practice.py
 ~~~powershell
 .\tools\continuity.ps1 -CodeTop -AuditLanguage JAVA -Ranks 642-644 -RepeatGaps
 ~~~
+
+## 独立复播后的五个课例
+
+在 [Windows 独立复播](../windows/1160/isolated-playback.tsv)中仍有五个 Java 课例的回调间隔曾超过 50 毫秒。另在 Linux 启动三个独立的 JVM 依次播放这五项。每次用新档案，JDK 21、JavaFX 21.0.8、Monocle、软件管线，堆上限 840 MB。保留课例在全榜中的位置、窗口、主题和 8× 速度。下表是[原始数据](isolated-five.tsv)中每轮最大的间隔，单位为毫秒。
+
+| 课例 | 第一轮 | 第二轮 | 第三轮 |
+|---|---:|---:|---:|
+| `unique` | 64.0 | 239.8 | 66.6 |
+| `ct605-next` | 41.6 | 48.6 | 32.1 |
+| `ct608-keep` | 32.0 | 32.4 | 48.0 |
+| `ct618-delete` | 64.0 | 32.2 | 64.0 |
+| `ct643-vacancy` | 48.0 | 37.8 | 47.9 |
+
+15 次回放共核对 1,707 个可见步骤、135 次定位。另有五次当场重播，复核 257 个步骤、45 次定位。`unique` 在三次重播中分别为 32.0、32.0、32.1 毫秒。`ct618-delete` 两次重播的最大间隔为 64.0 和 52.5 毫秒。高亮行均在首次布局可见。两种系统均观察到偶发延迟，复查不能证明停顿已完全消失。

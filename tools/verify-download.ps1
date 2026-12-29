@@ -9,7 +9,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $catalog = Join-Path $PSScriptRoot 'installer/catalog.properties'
 $rank = @(Get-Content -LiteralPath $catalog -Encoding UTF8 | Where-Object { $_ -cmatch '^ranks=[0-9]+$' })
 if ($rank.Count -ne 1) { throw 'Missing or ambiguous catalogue size.' }
-$table = Join-Path $root ('docs/reports/windows/' + $rank[0].Substring(6) + '/package.tsv')
+$table = Join-Path $root ('docs/reports/windows/' + $rank[0].Substring(6) + '/installer/package.tsv')
 $rows = @(Import-Csv -LiteralPath $table -Delimiter ([char]9) -Encoding UTF8)
 $files = @('AlgoStudio-Windows-x64.zip','AlgoStudio-Exercises.zip','AlgoStudio-Setup-1.3.0-x64.exe','SHA256SUMS.txt')
 $archive = @($rows | Where-Object { $_.file -cmatch '^artifact-[0-9]+\.zip$' })
@@ -25,6 +25,16 @@ foreach ($row in $rows) {
         throw 'Inconsistent build record.'
     }
     $expected[$row.file] = $row
+}
+
+# Earlier full-catalogue packages exist for desktop comparisons. Only accept the
+# specific rebuild whose installer was exercised on the disposable Windows host.
+$evidence = Join-Path $root 'docs/reports/installer-evidence.tsv'
+$checks = @(Import-Csv -LiteralPath $evidence -Delimiter ([char]9) -Encoding UTF8)
+if ($checks.Count -ne 1 -or $checks[0].artifact -cne 'handoff-installer' -or
+        $checks[0].package_run -cne $archive[0].run -or
+        $checks[0].setup_sha256 -cne $expected['AlgoStudio-Setup-1.3.0-x64.exe'].sha256) {
+    throw 'The selected package does not match the installer test.'
 }
 
 function Confirm-DownloadStream([IO.Stream]$Stream, [long]$Length, [string]$Name) {

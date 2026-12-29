@@ -2,7 +2,7 @@
 
 **Windows 11 x64　·　Java 21、C++20、Python 3.14　·　中文离线学习　·　v1.3.0 开发版**
 
-**[安装检查进度](docs/reports/windows/README.md#安装检查)**　·　[云端接手与续跑](docs/CLOUD_HANDOFF.md)　·　[构建状态](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml)　·　[测试进度](TEST_REPORT.md)　·　[已发布的安装包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/latest)
+**[下载全榜开发构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/artifacts/18184548488)**　·　[核对文件](#核对文件)　·　[云端接手与续跑](docs/CLOUD_HANDOFF.md)　·　[构建状态](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml)　·　[测试进度](TEST_REPORT.md)　·　[已发布的安装包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/latest)
 
 [2026-12-29 CodeTop 总榜](docs/codetop-20261229.tsv)的 1,160 道题均可运行，含 2,437 种解法，按首选解法分为 107 组。1.3.0 尚未发布，安装或升级请先核对发行页版本。开发者可以在 Linux 云端终端直接检查题库和三语言高亮记录，Windows 下可构建桌面程序。
 
@@ -41,6 +41,8 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 
 **1.3.0 更新**　侧栏保留 100、300、500 三个直达按钮。从下拉框选 **CodeTop 全榜**，输入 `ct501` 即可练习二叉搜索树的序列化与反序列化。输入 `ct1160` 可看 N 叉树和二叉树如何互相转换。按[九张带步号的实机截图](docs/screenshots/README.md#在全榜中按步练习)试着找到同一行。所有题都能在算法分类中找到，可切换至少两种思路。题目页提供中文题意、可复制的输入与输出、榜单出现次数，以及力扣原题或标有说明的关联练习。
 
+**[先用浏览器看一节课](tools/offline-reader/README.md)**　下载随项目提供的 `AlgoStudio-Reader.html`，用新版浏览器直接打开。搜 `ct1160`，可在同一棵树上对照递归和双队列两种方法，切换三种语言、单步查看变量或预测下一步。课件内置全部样例。运行自己的输入、保存进度或调试程序请使用桌面版。
+
 **[拿同一组输入比较解法](docs/METHOD_PRACTICE.md)**　从 `ct614` 的样例 5 开始，两边第 78 步的容器都是 `[3, 0]`。试着预测队列与栈下一次各取出哪个停点。
 
 ![前 300 的最后一题，打开后可选另一种解法](docs/screenshots/codetop-300.png)
@@ -63,7 +65,9 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\AlgoStudio-Setup-1.3.0-x64.exe
 Get-Content -LiteralPath .\SHA256SUMS.txt
 ~~~
 
-**请暂勿运行 52572310802 的安装程序。** 在 Windows 云端创建中文快捷方式时，旧脚本接口返回参数错误。新实现已经通过[隔离小包检查](docs/reports/windows/README.md#安装检查)。下面的清单和只读校验工具仍指向原构建，仅用于核对文件来源，待完整安装验收通过后再更换。
+[全榜 Windows 开发构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/artifacts/18184548488)来自提交 [a876a53](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/a876a536a5e2cd6eaa668d1a927e199503d6260c)。使用可读取仓库的 GitHub 账号登录下载，有效期至 2027-03-29 19:52 UTC。到期后可按[构建说明](#从源码构建)生成程序。曾下载早期开发构建的用户请重新下载，尤其不要安装运行 52572310802 的旧安装包。新包已通过[中文快捷方式、安装和卸载测试](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/job/162818006495)。
+
+GitHub 的外层 ZIP 和内层便携版可能同名。先把外层文件另存为 `AlgoStudio-Download.zip`。核对[本次构建清单](docs/reports/windows/1160/installer/package.tsv)时，末行 `artifact-18184548488.zip` 对应外层下载，其余四行对应解压后的文件。安装程序和便携版各自的 SHA-256 不通用。
 
 在可信的本项目源码根目录打开 PowerShell，可以用[只读脚本](tools/verify-download.ps1)一次核对两层。把命令中的路径换成实际下载位置。它不解压文件，不联网，也不启动安装程序。只想核对一个内层文件时，传入保留原名的文件。
 
@@ -704,7 +708,7 @@ get 11
 | 要核对的内容 | 记录 |
 |---|---|
 | 全库示例、解法和边界 | [课例覆盖](ALGORITHM_COVERAGE.md) · [独立参考检查](docs/reports/oracles.tsv) |
-| 高亮顺序 | [Java](docs/reports/java-lines.tsv) · [C++](docs/reports/native-lines.tsv) · [Python](docs/reports/python-lines.tsv) |
+| 高亮顺序 | [三语言实测](docs/reports/windows/README.md#真实调试与实验室) · [交接记录](docs/reports/native-events.zip) · [新增课例](docs/reports/expansion) · [旧课例复测](docs/reports/upgrade/native) |
 | 画布、回放和侧栏 | [渲染](docs/reports/renderer-audit.txt) · [全榜回放](docs/reports/windows/README.md#全榜重新播放) · [分组](docs/reports/sidebar-groups.tsv) |
 | 其他检查与限制 | [数据版本说明](docs/reports/README.md) · [已知问题](KNOWN_ISSUES.md) |
 
