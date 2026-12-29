@@ -1,0 +1,70 @@
+name=按字典序排列最小的等效字符串 · 整组标签替换
+topics=图论,进阶数据结构,字符串
+format=三行依次输入两个配对字符串和基础串，输出最小的等效字符串。
+lc=1061
+slug=lexicographically-smallest-equivalent-string
+difficulty=2
+boundary=三个字符串均由 1 至 40 个小写英文字母组成。前两个串必须等长，基础串长度可以不同。没有与其他字母发生联系的字符保持原样。
+scene=给每个字母佩戴组内最小字母的标签，组与组合并时统一换标签。
+pre=同一等价类的所有字母都可以替换成组内最小字母。
+idea=初始各字母标签是自身。每遇到一对配对字母，先保存它们的旧标签，再扫描字母表，把较大标签全部换成较小标签。最后直接查表替换。
+proof=处理新配对时只有对应的两个类会合并，原有类内关系不变。整体替换较大标签后，两个类共享同一最小代表，其他类未改变。因而每位查表都得到最小选择。
+vars=rep 直接记录最小等价编号，hi 和 lo 是合并前两组标签中较大和较小的值。
+invariant=每次配对完成后，等价类中每个字母的标签都直接等于该类的最小编号。
+time=O(A + mA + n)。字母表大小 A 固定为二十六，每个配对扫描一次字母表，最后输出 n 个字符。
+space=O(A + n)。标签表占 A 项，输出缓冲区占 n 项。
+mistakes=替换之前先固定原标签，不能在扫描途中从已修改的条目重读旧值。只改一个字符也无法保持传递性。
+pitch=我在每次合并时统一刷新整组标签，用固定字母表的一次扫描换取查询时的一次查表。
+template=public String smallestEquivalentString(String s1, String s2, String base) {\n    int m = s1.length();\n    int[] rep = new int[26];\n    for (int i = 0; i < 26; ++i) {\n        rep[i] = i;\n    }\n    for (int i = 0; i < m; ++i) {\n        int x = s1.charAt(i) - 'a';\n        int y = s2.charAt(i) - 'a';\n        int hi = Math.max(rep[x], rep[y]);\n        int lo = Math.min(rep[x], rep[y]);\n        for (int j = 0; j < 26; ++j) {\n            if (rep[j] == hi) {\n                rep[j] = lo;\n            }\n        }\n    }\n    int n = base.length();\n    StringBuilder out = new StringBuilder();\n    for (int i = 0; i < n; ++i) {\n        int z = base.charAt(i) - 'a';\n        z = rep[z];\n        out.append((char) ('a' + z));\n    }\n    return out.toString();\n}
+case=ab|bc|cabd => aaad
+case=parker|morris|parser => makkek
+case=hello|world|hold => hdld
+case=zz|zz|az => az
+case=zyx|yxa|zaxy => aaaa
+run=String a=in.line(),b=in.line(),t=in.line(); in.check(a.length()==b.length() && a.matches("[a-z]{1,40}") && b.matches("[a-z]{1,40}") && t.matches("[a-z]{1,40}"),"字符串格式无效。"); return s.smallestEquivalentString(a,b,t);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String smallestEquivalentString(String s1, String s2, String base) { // 初始各字母标签是自身。每遇到一对配对字母，先保存它们的旧标签，再扫描字母表，把较大标签全部换成较小标签。最后直接查表替换。
+        //< __view.begin("").lane("s1",STRING,s1).show().quiz("输入字符串长度是多少？", s1.length(), "每个字符占一个位置。").step(START, "给每个字母佩戴组内最小字母的标签，组与组合并时统一换标签。");
+        int m = s1.length(); // 读取配对数量。
+        //> __view.begin("").scalar("m",m).lane("s1",STRING,s1).lane("s2",STRING,s2).show().quiz("有多少对字母关系？", m, "同一位置给出一对关系。").step(UPDATE_VARIABLE, "读取配对数量。");
+        int[] rep = new int[26]; // 为每个小写字母分配一个编号。
+        //> __view.begin("").lane("rep",ARRAY,rep).show().step(UPDATE_VARIABLE, "为每个小写字母分配一个编号。");
+        for (int i = 0; i < 26; ++i) { // 开始时各个字母相互独立。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "开始时各个字母相互独立。");
+            rep[i] = i; // 每个字母以自己为代表。
+            //> __view.begin("").lane("rep",ARRAY,rep,"i",i).show().step(WRITE, "每个字母以自己为代表。");
+        }
+        for (int i = 0; i < m; ++i) { // 合并下一对等价字母。
+        //> __view.begin("").lane("s1",STRING,s1,"i",i).lane("s2",STRING,s2,"i",i).show().step(ENTER_LOOP, "合并下一对等价字母。");
+            int x = s1.charAt(i) - 'a'; // 计算第一个字母编号。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "计算第一个字母编号。");
+            int y = s2.charAt(i) - 'a'; // 计算第二个字母编号。
+            //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "计算第二个字母编号。");
+            int hi = Math.max(rep[x], rep[y]); // 保存即将被替换的标签。
+            //> __view.begin("").scalar("hi",hi).show().step(UPDATE_VARIABLE, "保存即将被替换的标签。");
+            int lo = Math.min(rep[x], rep[y]); // 选择合并后的最小标签。
+            //> __view.begin("").scalar("lo",lo).show().step(UPDATE_VARIABLE, "选择合并后的最小标签。");
+            for (int j = 0; j < 26; ++j) { // 检查旧标签下的全部成员。
+                if (rep[j] == hi) { // 这个字母属于待合并组吗？
+                    rep[j] = lo; // 整组换成较小标签。
+                    //> __view.begin("").lane("rep",ARRAY,rep,"j",j).show().step(WRITE, "整组换成较小标签。");
+                }
+            }
+        }
+        int n = base.length(); // 读取基础串长度。
+        //> __view.begin("").lane("base",STRING,base).scalar("n",n).show().step(UPDATE_VARIABLE, "读取基础串长度。");
+        StringBuilder out = new StringBuilder(); // 开始构造最小结果串。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "开始构造最小结果串。");
+        for (int i = 0; i < n; ++i) { // 每个位置可以独立替换。
+        //> __view.begin("").lane("base",STRING,base,"i",i).show().step(ENTER_LOOP, "每个位置可以独立替换。");
+            int z = base.charAt(i) - 'a'; // 取出当前位置的字母编号。
+            //> __view.begin("").scalar("z",z).show().step(UPDATE_VARIABLE, "取出当前位置的字母编号。");
+            z = rep[z]; // 直接查找该类的最小标签。
+            //> __view.begin("").lane("rep",ARRAY,rep,"z",z).show().step(UPDATE_VARIABLE, "直接查找该类的最小标签。");
+            out.append((char) ('a' + z)); // 将最小编号转回字母并追加。
+            //> __view.begin("").lane("out",STRING,out.toString()).show().step(UPDATE_VARIABLE, "将最小编号转回字母并追加。");
+        }
+        //< __view.begin("").lane("out",STRING,out.toString()).show().step(RETURN_FUNCTION, "返回最小的等效字符串。");
+        return out.toString(); // 返回最小的等效字符串。
+    }

@@ -1,0 +1,62 @@
+name=统计重复个数 · 匹配位置判环跳跃
+topics=字符串,哈希表
+lc=466
+slug=count-the-repetitions
+difficulty=3
+format=依次分四行输入源串、源重复次数、目标串、每组目标串的重复次数。输出能作为子序列得到的最大整组数。
+scene=反复读取 ab 来匹配 ba，在每个 ab 的末尾写下还在等待哪个目标字符。
+pre=知道子序列匹配时尽早使用目标字符可为后面留下最多空间，能由重复状态识别周期。
+idea=每份源串处理完后记录目标下标。若下标重复，就用两次出现之间的份数和完整匹配数跳过所有能容纳的整轮。
+proof=贪心选最早的字符不会缩短可匹配后缀。相同起始下标读入相同源串必然获得相同增量和新下标，因此整段循环可无损重复。
+vars=seen 记录首次到达各下标时的源串份数，gain 记录对应累计匹配量，pos 为下个等待字符。
+invariant=每完成一次扫描或跳跃，count 和 pos 都与实际读完 used 份源串的逐字匹配结果相同。
+time=O(|s1|·min(n1,|s2|))，出现重复前至多扫描目标串长度份，跳跃后剩余不足一轮。
+space=O(|s2|)，保存下标首次出现时的记录。
+boundary=循环收益可能为零，此时仍可跳过。跨源串边界的未匹配部分必须保留。
+mistakes=整个周期只增加完整匹配数，不能在每个周期内提前按组取整。
+pitch=我把目标下标当成有限状态，第一次回到同一状态就能确定周期长度和收益，先批量跳过再扫描剩余部分。
+template=public int getMaxRepetitions(String s1, int n1, String s2, int n2) {\n    int m = s2.length();\n    int[] seen = new int[m];\n    int[] gain = new int[m];\n    int pos = 0;\n    int used = 0;\n    int count = 0;\n    while (used < n1) {\n        if (seen[pos] > 0) {\n            int period = used - (seen[pos] - 1);\n            int rounds = (n1 - used) / period;\n            count += rounds * (count - gain[pos]);\n            used += rounds * period;\n        } else {\n            seen[pos] = used + 1;\n            gain[pos] = count;\n        }\n        if (used < n1) {\n            for (int i = 0; i < s1.length(); ++i) {\n                if (s1.charAt(i) == s2.charAt(pos)) {\n                    ++pos;\n                    if (pos == m) {\n                        pos = 0;\n                        ++count;\n                    }\n                }\n            }\n            ++used;\n        }\n    }\n    return count / n2;\n}
+case=acb|4|ab|2 => 2
+case=ab|3|ba|1 => 2
+case=a|8|aa|3 => 1
+case=a|1|b|1 => 0
+case=abc|2|abc|1 => 2
+run=String a=in.line(); in.check(a.matches("[a-z]{1,32}"),"请检查字符串长度和允许的字符。"); int b=in.range(in.num(),1,1000000); String c=in.line(); in.check(c.matches("[a-z]{1,32}"),"请检查字符串长度和允许的字符。"); int d=in.range(in.num(),1,1000000); return s.getMaxRepetitions(a, b, c, d);
+%%
+    public int getMaxRepetitions(String s1, int n1, String s2, int n2) { // 匹配位置判环跳跃。
+        int m = s2.length(); // 记录目标串长度。
+        //> t.row("源串",s1).row("目标串",s2).var("份数",n1).var("组大小",n2).step(START,"记录目标串长度。");
+        int[] seen = new int[m]; // 存储各状态第一次出现的时间。
+        int[] gain = new int[m]; // 存储首次出现时的累计收益。
+        int pos = 0; // 最初等待目标首字母。
+        int used = 0; // 尚未使用源串。
+        int count = 0; // 尚无完整目标串。
+        while (used < n1) { // 只处理剩余的源串。
+            //< t.quiz("这个下标此前是否记录过？",seen[pos]>0,"正的时间标记表示以前在相同状态开始过一份源串。").step(COMPARE,"下标重复时可以计算周期。");
+            if (seen[pos] > 0) { // 下标重复时可以计算周期。
+                int period = used - (seen[pos] - 1); // 还原首次出现时间，求周期长度。
+                int rounds = (n1 - used) / period; // 找出剩余可容纳的整周期数。
+                count += rounds * (count - gain[pos]); // 按整周期增加匹配数。
+                used += rounds * period; // 整轮跳过后下标保持不变。
+                //> t.var("周期长度",period).var("跳过轮数",rounds).var("已用份数",used).step(UPDATE_VARIABLE,"整轮跳过后下标保持不变。");
+            } else { // 首次到达这个状态。
+                seen[pos] = used + 1; // 时间加一存储，零表示未出现。
+                gain[pos] = count; // 保存当前完整匹配数。
+            }
+            if (used < n1) { // 有剩余就再读取一份。
+                for (int i = 0; i < s1.length(); ++i) { // 逐字读取一份源串。
+                    if (s1.charAt(i) == s2.charAt(pos)) { // 遇到所需字符就尽早匹配。
+                        ++pos; // 等待下一目标字符。
+                        if (pos == m) { // 刚好完成一个目标串。
+                            pos = 0; // 回到首字符等待下一份。
+                            ++count; // 增加一份完整匹配。
+                        }
+                    }
+                }
+                ++used; // 完成一份扫描。
+                //> t.row("等待目标",s2).focus(pos).var("已用份数",used).var("匹配数",count).step(UPDATE_VARIABLE,"完成一份扫描。");
+            }
+        }
+        //< t.var("完整目标串",count).var("组大小",n2).step(RETURN_FUNCTION,"只计算完整的目标组。");
+        return count / n2; // 只计算完整的目标组。
+    }

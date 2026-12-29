@@ -1,0 +1,66 @@
+name=从根到叶的二进制数之和 · 队列保存各条路径值
+topics=二叉树
+format=一行输入紧凑层序，缺失写 null。输出各根叶路径代表的数值总和。
+boundary=课堂限制层序至多 31 个位置，值为 0 或 1，允许前导零。空树 [] 扩展返回零。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int sumRootToLeaf(TreeNode root) {\n    int sum = 0;\n    Deque<TreeNode> q = new ArrayDeque<>();\n    Deque<Integer> values = new ArrayDeque<>();\n    if (root!=null) {\n        q.add(root);\n        values.add(root.val);\n    }\n    while (!q.isEmpty()) {\n        TreeNode node = q.remove();\n        int value = values.remove();\n        if (node.left==null && node.right==null) {\n            sum += value;\n        }\n        if (node.left!=null) {\n            q.add(node.left);\n            values.add(2*value+node.left.val);\n        }\n        if (node.right!=null) {\n            q.add(node.right);\n            values.add(2*value+node.right.val);\n        }\n    }\n    return sum;\n}
+lc=1022
+difficulty=1
+slug=sum-of-root-to-leaf-binary-numbers
+scene=同一层上两个值相同的节点可能有不同祖先，为每个待访问节点都留一份独立的路径值。
+pre=先进先出队列可以同步保存节点及到达该节点时的数值。
+idea=根与根值一起入队，出队时检查是否为叶子。叶子直接累加，孩子则带着当前值的两倍加上自身位入队。
+proof=根的路径值初始化正确。由父路径值能唯一计算子路径值，节点只由父亲加入一次，因而每个叶子的数值都准确且仅加一次。
+vars=q 与 values 同步排队，node 与 value 对应本轮路径末端和完整路径值，sum 记录已出队叶子的贡献。
+invariant=两条队列每个位置上的节点和数值互相对应，已经累加的数都以叶子结束。
+time=O(n)，每个节点最多出入队一次。
+space=O(w)，同一时刻保留相邻两层的节点与数值，w 为最大层宽。
+mistakes=左右孩子入队顺序必须与对应数值完全一致，不能让兄弟共享可变前缀。
+pitch=我把路径值和节点一起排队，层序走到叶子时直接取出完整数。
+case=1 0 1 0 1 0 1 => 22
+case=0 => 0
+case=1 null 0 1 => 5
+case=0 0 1 => 1
+case=[] => 0
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 31, "每棵树最多 31 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 0, 1); return s.sumRootToLeaf(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int sumRootToLeaf(TreeNode root) { // 求所有根到叶子的二进制数之和。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "初始未见叶子。");
+        int sum = 0; // 初始未见叶子。
+        Deque<TreeNode> q = new ArrayDeque<>(); // 保存待访问节点。
+        Deque<Integer> values = new ArrayDeque<>(); // 同步保留到各节点的数值。
+        if (root!=null) { // 非空树从根开始。
+            q.add(root); // 登记根节点。
+            values.add(root.val); // 首个路径值即根值。
+            //> __view.begin("").lane("q", QUEUE, q).lane("values", QUEUE, values).show().step(ENQUEUE, "首个路径值即根值。");
+        }
+        while (!q.isEmpty()) { // 处理所有可达节点。
+            TreeNode node = q.remove(); // 取得队首节点。
+            //> __view.begin("").node("node", node).lane("q", QUEUE, q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "取得队首节点。");
+            int value = values.remove(); // 同步取出路径值。
+            //> __view.begin("").node("node", node).scalar("value", value).lane("values", QUEUE, values).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("本条路径目前的十进制值是多少？", value, "同步取出路径值。").step(DEQUEUE, "同步取出路径值。");
+            //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "只有左右都空时才是叶子。");
+            if (node.left==null && node.right==null) { // 只有左右都空时才是叶子。
+                sum += value; // 完整叶子路径参与求和。
+                //> __view.begin("").scalar("value", value).scalar("sum", sum).show().step(UPDATE_VARIABLE, "完整叶子路径参与求和。");
+            }
+            if (node.left!=null) { // 检查左孩子。
+                q.add(node.left); // 将左孩子入队。
+                values.add(2*value+node.left.val); // 同步登记左路径的新数值。
+                //> __view.begin("").lane("q", QUEUE, q).lane("values", QUEUE, values).scalar("value", value).show().step(ENQUEUE, "同步登记左路径的新数值。");
+            }
+            if (node.right!=null) { // 检查右孩子。
+                q.add(node.right); // 将右孩子入队。
+                values.add(2*value+node.right.val); // 同步登记右路径的新数值。
+                //> __view.begin("").lane("q", QUEUE, q).lane("values", QUEUE, values).scalar("value", value).show().step(ENQUEUE, "同步登记右路径的新数值。");
+            }
+        }
+        //< __view.begin("").scalar("sum", sum).show().step(RETURN_FUNCTION, "返回所有已出队叶子的贡献。");
+        return sum; // 返回所有已出队叶子的贡献。
+    }

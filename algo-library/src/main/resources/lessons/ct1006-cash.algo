@@ -1,0 +1,55 @@
+name=柠檬水找零 · 优先消耗十元钞票
+topics=贪心
+lc=860
+slug=lemonade-change
+difficulty=1
+format=一行输入按到店顺序排列的付款面额，输出能否依次找零，能则为 true，否则为 false。
+scene=面对二十元付款，比较用三张五元和用十元加五元后手中的零钱。
+pre=知道找零额只可能是零、五或十五，二十元不能用来找零。
+idea=保留五元与十元张数，遇十元必须找五元，遇二十元优先找十元加五元，没有十元再用三张五元。
+proof=当两种找法都可用时，优先用十元会多留下两张五元而少一张十元。两张五元可以代替一张十元，反过来却不行，所以不会损失可行方案。
+vars=five 和 ten 记录已找零后剩余的五元及十元钞票数。
+invariant=每位顾客处理完后，若尚未失败，当前钱包至少能完成其他可行钱包能做到的后续找零。
+time=O(n)，每位顾客只需常数次判断。
+space=O(1)，只需两个计数器。
+boundary=首位付十元或二十元都无法找开，手里只有十元而没有五元也不能找十五元。
+mistakes=不能只看零钱总面额，必须能组合出精确的找零金额。
+pitch=我优先用用途单一的十元，把更灵活的五元留给后面。交换一张十元与两张五元即可证明策略安全。
+template=public boolean lemonadeChange(int[] bills) {\n    int n = bills.length;\n    int five = 0;\n    int ten = 0;\n    for (int i = 0; i < n; ++i) {\n        if (bills[i] == 5) {\n            ++five;\n        } else {\n            if (bills[i] == 10) {\n                --five;\n                ++ten;\n            } else {\n                if (ten > 0) {\n                    --ten;\n                    --five;\n                } else {\n                    five -= 3;\n                }\n            }\n        }\n        if (five < 0) {\n            return false;\n        }\n    }\n    return true;\n}
+case=5 5 5 10 20 => true
+case=5 5 10 10 20 => false
+case=10 => false
+case=5 5 5 20 => true
+run=int[] a=in.ints(); in.range(a.length,1,32); for(int x:a) in.check(x==5||x==10||x==20,"面额必须为五、十或二十。"); return s.lemonadeChange(a);
+%%
+    public boolean lemonadeChange(int[] bills) { // 优先消耗十元钞票。
+        int n = bills.length; // 按顺序处理顾客。
+        //> t.row("付款",bills).step(START,"按顺序处理顾客。");
+        int five = 0; // 初始没有五元。
+        int ten = 0; // 初始没有十元。
+        for (int i = 0; i < n; ++i) { // 服务下一位顾客。
+            //< t.quiz("这位顾客不需要找零吗？",bills[i]==5,"售价正好是五元。").step(COMPARE,"判断是否恰好付款。");
+            if (bills[i] == 5) { // 判断是否恰好付款。
+                ++five; // 多收一张五元。
+            } else { // 需要当场找零。
+                if (bills[i] == 10) { // 十元付款只能找五元。
+                    --five; // 付出一张五元。
+                    ++ten; // 收下一张十元。
+                } else { // 二十元需找十五元。
+                    if (ten > 0) { // 优先用十元。
+                        --ten; // 支付一张十元。
+                        --five; // 再支付一张五元。
+                    } else { // 只能使用五元。
+                        five -= 3; // 支付三张五元。
+                    }
+                }
+            }
+            //< t.row("付款",bills).focus(i).var("五元",five).var("十元",ten).step(COMPARE,"检查找零是否透支。");
+            if (five < 0) { // 检查找零是否透支。
+                //< t.step(RETURN_FUNCTION,"无法完成本次找零。");
+                return false; // 无法完成本次找零。
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"已服务所有顾客。");
+        return true; // 已服务所有顾客。
+    }

@@ -1,0 +1,46 @@
+name=最大宽度坡 · 按值排序维护最早下标
+topics=基础算法,数组与双指针
+lc=962
+slug=maximum-width-ramp
+difficulty=2
+format=一行输入空格分隔的非负整数，输出满足左端值不大于右端值的最大下标差，若不存在则输出 0。
+scene=把每个值和下标写成一对，按值从小到大排列，寻找之前最靠左的下标。
+pre=理解排序可以先满足数值限制，再单独优化原数组中的下标距离。
+idea=将所有下标按对应数值升序排列，同值按下标升序。依序用当前下标减去此前的最小下标，再更新最小下标。
+proof=任一合法坡的左端必然先于其右端被处理，较早处理的值也都不大于当前值。固定右端后最小下标给出最宽的合法候选。
+vars=order 是按数值排列的下标表，first 是已处理项中最小的原下标。
+invariant=每读完一个位置后，best 包含所有已处理右端能够得到的最大宽度。
+time=O(n log n)，主要成本是下标排序。
+space=O(n)，额外保存下标排列。
+boundary=相等值应按原下标递增处理，严格递减数组中没有正宽度。
+mistakes=排序的是下标，不能只排序数值后用新位置测量宽度。
+pitch=我用排序消除值大小的约束，固定每个右端时只需取此前最小的原下标，再用一次扫描统计最宽距离。
+template=public int maxWidthRamp(int[] nums) {\n    int n = nums.length;\n    Integer[] order = new Integer[n];\n    for (int i = 0; i < n; ++i) {\n        order[i] = i;\n    }\n    Arrays.sort(order, (a, b) -> nums[a] == nums[b] ? a - b : nums[a] - nums[b]);\n    int first = n;\n    int best = 0;\n    for (int k = 0; k < n; ++k) {\n        int j = order[k];\n        if (first < j) {\n            best = Math.max(best, j - first);\n        }\n        first = Math.min(first, j);\n    }\n    return best;\n}
+case=6 0 8 2 1 5 => 4
+case=9 8 1 0 1 9 4 0 4 1 => 7
+case=3 2 1 => 0
+case=2 2 => 1
+run=int[] a=in.ints(); in.range(a.length,2,100); for(int z:a) in.range(z,0,50000); return s.maxWidthRamp(a);
+%%
+    public int maxWidthRamp(int[] nums) { // 按值排序维护最早下标。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        Integer[] order = new Integer[n]; // 建立下标表。
+        for (int i = 0; i < n; ++i) { // 填入各个原下标。
+            order[i] = i; // 保留原位置。
+        }
+        Arrays.sort(order, (a, b) -> nums[a] == nums[b] ? a - b : nums[a] - nums[b]); // 先按值再按下标升序。
+        int first = n; // 尚未见到有效位置。
+        int best = 0; // 初始没有合法坡。
+        for (int k = 0; k < n; ++k) { // 处理当前右端。
+            int j = order[k]; // 取得原数组下标。
+            //< t.quiz("已有位置中存在可用左端吗？",first<j,"已处理的数不大于当前值，还需要原下标更小。").step(COMPARE,"只有更早的左端才产生正宽度。");
+            if (first < j) { // 只有更早的左端才产生正宽度。
+                best = Math.max(best, j - first); // 比较用最早位置得到的坡。
+            }
+            first = Math.min(first, j); // 维护最早原下标。
+            //> t.row("原数组",nums).focus(j).var("最早下标",first).var("最大宽度",best).step(UPDATE_VARIABLE,"维护最早原下标。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

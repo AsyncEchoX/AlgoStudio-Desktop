@@ -1,0 +1,48 @@
+name=最大宽度坡 · 前缀最小值栈逆向匹配
+topics=栈队列与堆
+lc=962
+slug=maximum-width-ramp
+difficulty=2
+format=一行输入空格分隔的非负整数，输出满足左端值不大于右端值的最大下标差，若不存在则输出 0。
+scene=扫描六、零、八时，比较哪几个位置适合作为远处某个右端点的最佳左端。
+pre=知道更早且值更小的左端可以替代更晚更大的左端，熟悉后进先出操作。
+idea=只把前缀新低点下标压栈。逆序扫描右端时，持续弹出值不大于右端值的栈顶，结算这些左端的最大宽度。
+proof=被跳过的位置都有更早且值不大的替代者。栈顶值最小，若不能匹配则整个栈都不能匹配。第一次成功匹配就是该左端最远的右端。
+vars=stack 存放下标递增而数值严格递减的候选，top 是栈中元素个数。
+invariant=逆序扫描到 j 时，剩余候选均没有与 j 右边的位置成功配对。
+time=O(n)，每个位置至多压入和弹出各一次。
+space=O(n)，严格递减时所有位置都入栈。
+boundary=同值可以形成坡，但建立左端候选时只要最早出现的一项。
+mistakes=匹配后需要不断弹栈，单个右端可能同时是多个左端的最优配对。
+pitch=我先删去被更早小值支配的左端，再倒序找右端。一个左端匹配成功后永远无法得到更宽的坡。
+template=public int maxWidthRamp(int[] nums) {\n    int n = nums.length;\n    int[] stack = new int[n];\n    int top = 0;\n    for (int i = 0; i < n; ++i) {\n        if (top == 0 || nums[i] < nums[stack[top - 1]]) {\n            stack[top] = i;\n            ++top;\n        }\n    }\n    int best = 0;\n    for (int j = n - 1; j >= 0; --j) {\n        while (top > 0 && nums[stack[top - 1]] <= nums[j]) {\n            --top;\n            int i = stack[top];\n            best = Math.max(best, j - i);\n        }\n    }\n    return best;\n}
+case=6 0 8 2 1 5 => 4
+case=9 8 1 0 1 9 4 0 4 1 => 7
+case=3 2 1 => 0
+case=2 2 => 1
+run=int[] a=in.ints(); in.range(a.length,2,100); for(int z:a) in.range(z,0,50000); return s.maxWidthRamp(a);
+%%
+    public int maxWidthRamp(int[] nums) { // 前缀最小值栈逆向匹配。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] stack = new int[n]; // 存储候选左端下标。
+        int top = 0; // 栈初始为空。
+        for (int i = 0; i < n; ++i) { // 从左找前缀新低。
+            //< t.quiz("当前下标要压入栈吗？",top==0||nums[i]<nums[stack[top-1]],"只有首项和严格新低才有成为最佳左端的机会。").step(COMPARE,"判断能否成为新候选。");
+            if (top == 0 || nums[i] < nums[stack[top - 1]]) { // 判断能否成为新候选。
+                stack[top] = i; // 保存位置。
+                ++top; // 扩大栈的有效范围。
+            }
+        }
+        int best = 0; // 尚未找到正宽度。
+        for (int j = n - 1; j >= 0; --j) { // 从最远右端开始匹配。
+            while (top > 0 && nums[stack[top - 1]] <= nums[j]) { // 栈顶左端值符合要求。
+                --top; // 确定该候选的最远右端。
+                int i = stack[top]; // 读取被弹出的下标。
+                best = Math.max(best, j - i); // 比较最大距离。
+                //> t.row("数组",nums).var("左",i).var("右",j).var("宽度",best).step(UPDATE_VARIABLE,"比较最大距离。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

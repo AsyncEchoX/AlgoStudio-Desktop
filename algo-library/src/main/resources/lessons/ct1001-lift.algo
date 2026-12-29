@@ -1,0 +1,69 @@
+name=统计重复个数 · 倍增组合匹配转移
+topics=字符串,技巧
+lc=466
+slug=count-the-repetitions
+difficulty=3
+format=依次分四行输入源串、源重复次数、目标串、每组目标串的重复次数。输出能作为子序列得到的最大整组数。
+scene=若已知从每个目标下标读一份源串的效果，试着叠加两次来得到读两份的结果。
+pre=理解函数复合以及把重复次数拆成二进制幂次，能同时维护状态和沿途累计收益。
+idea=预先计算从每个下标读一份源串的下一下标与匹配量。将转移与自身复合得到两倍长度，依次使用 n1 各二进制位选择的转移。
+proof=最早匹配使可用后缀最长，故单份转移最优。连续两段的第二段从第一段终态开始，收益相加，反复复合就等价于读完整个源串。
+vars=jump 保存当前长度块的终态，gain 为块收益，left 给出剩余份数在当前块单位下的值。
+invariant=处理某一位之前，转移表恰对应这一位代表的份数，pos 和 count 已吸收较低位选中的所有块。
+time=O(|s2|·(|s1|+log n1))，先逐个起点模拟，再逐层复合。
+space=O(|s2|)，只保留当前和下一层的转移表。
+boundary=即使没有完整目标串也要保留中间下标，较长块仍有机会跨边界完成匹配。
+mistakes=复合时后半段以中间下标为起点，不能直接把前半段的收益乘二。
+pitch=我把一份源串的作用写成带收益的状态转移，再用二进制倍增组合到指定份数，只在最后按组取整。
+template=public int getMaxRepetitions(String s1, int n1, String s2, int n2) {\n    int m = s2.length();\n    int[] jump = new int[m];\n    int[] gain = new int[m];\n    for (int start = 0; start < m; ++start) {\n        int pos = start;\n        int count = 0;\n        for (int i = 0; i < s1.length(); ++i) {\n            if (s1.charAt(i) == s2.charAt(pos)) {\n                ++pos;\n                if (pos == m) {\n                    pos = 0;\n                    ++count;\n                }\n            }\n        }\n        jump[start] = pos;\n        gain[start] = count;\n    }\n    int left = n1;\n    int pos = 0;\n    int count = 0;\n    while (left > 0) {\n        if ((left & 1) == 1) {\n            count += gain[pos];\n            pos = jump[pos];\n        }\n        int[] next = new int[m];\n        int[] extra = new int[m];\n        for (int i = 0; i < m; ++i) {\n            next[i] = jump[jump[i]];\n            extra[i] = gain[i] + gain[jump[i]];\n        }\n        jump = next;\n        gain = extra;\n        left >>= 1;\n    }\n    return count / n2;\n}
+case=acb|4|ab|2 => 2
+case=ab|3|ba|1 => 2
+case=a|8|aa|3 => 1
+case=a|1|b|1 => 0
+case=abc|2|abc|1 => 2
+run=String a=in.line(); in.check(a.matches("[a-z]{1,32}"),"请检查字符串长度和允许的字符。"); int b=in.range(in.num(),1,1000000); String c=in.line(); in.check(c.matches("[a-z]{1,32}"),"请检查字符串长度和允许的字符。"); int d=in.range(in.num(),1,1000000); return s.getMaxRepetitions(a, b, c, d);
+%%
+    public int getMaxRepetitions(String s1, int n1, String s2, int n2) { // 倍增组合匹配转移。
+        int m = s2.length(); // 记录目标串长度。
+        //> t.row("源串",s1).row("目标串",s2).var("份数",n1).var("组大小",n2).step(START,"记录目标串长度。");
+        int[] jump = new int[m]; // 各起点的转移终点。
+        int[] gain = new int[m]; // 各起点新完成的目标串数。
+        for (int start = 0; start < m; ++start) { // 枚举进入源串时的等待下标。
+            int pos = start; // 从指定下标开始。
+            int count = 0; // 仅记录本份贡献。
+            for (int i = 0; i < s1.length(); ++i) { // 逐字读取一份源串。
+                if (s1.charAt(i) == s2.charAt(pos)) { // 遇到所需字符就尽早匹配。
+                    ++pos; // 等待下一目标字符。
+                    if (pos == m) { // 刚好完成一个目标串。
+                        pos = 0; // 回到首字符等待下一份。
+                        ++count; // 增加一份完整匹配。
+                    }
+                }
+            }
+            jump[start] = pos; // 保存终点。
+            gain[start] = count; // 保存收益。
+            //> t.row("转移终点",jump).row("匹配收益",gain).focus(start).step(WRITE,"保存收益。");
+        }
+        int left = n1; // 待处理份数的二进制表示。
+        int pos = 0; // 整个匹配从目标首位开始。
+        int count = 0; // 累计完整匹配数。
+        while (left > 0) { // 从最低位逐位处理。
+            //< t.quiz("要应用当前转移表吗？",(left&1)==1,"剩余份数的最低位为一就应用这一层。").step(COMPARE,"这一位决定是否使用当前块。");
+            if ((left & 1) == 1) { // 这一位决定是否使用当前块。
+                count += gain[pos]; // 先取得当前起点的收益。
+                pos = jump[pos]; // 再切换到块终态。
+                //> t.var("等待下标",pos).var("累计",count).step(UPDATE_VARIABLE,"再切换到块终态。");
+            }
+            int[] next = new int[m]; // 准备双倍长度的转移。
+            int[] extra = new int[m]; // 准备双倍长度的收益。
+            for (int i = 0; i < m; ++i) { // 从每个下标连续走两次。
+                next[i] = jump[jump[i]]; // 中间下标再跳一次。
+                extra[i] = gain[i] + gain[jump[i]]; // 两段收益按实际起点累加。
+            }
+            jump = next; // 替换转移表。
+            gain = extra; // 替换收益表。
+            left >>= 1; // 进入更高位。
+        }
+        //< t.var("完整目标串",count).var("组大小",n2).step(RETURN_FUNCTION,"只计算完整的目标组。");
+        return count / n2; // 只计算完整的目标组。
+    }

@@ -1,0 +1,79 @@
+name=从叶结点开始的最小字符串 · 父节点表逆向读取
+topics=二叉树,字符串
+format=一行输入紧凑层序，缺失写 null，输出从叶子到根的最小字符串。
+boundary=层序至多 63 个位置，允许重复值。一个串是另一个串的真前缀时较短者更小，空树 [] 扩展返回空串。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic String smallestFromLeaf(TreeNode root) {\n    String best = "";\n    Map<TreeNode,TreeNode> parent = new HashMap<>();\n    Deque<TreeNode> q = new ArrayDeque<>();\n    if (root!=null) {\n        parent.put(root,null);\n        q.add(root);\n    }\n    while (!q.isEmpty()) {\n        TreeNode node = q.remove();\n        if (node.left==null && node.right==null) {\n            TreeNode cur = node;\n            StringBuilder text = new StringBuilder();\n            while (cur!=null) {\n                text.append((char)('a'+cur.val));\n                cur = parent.get(cur);\n            }\n            String candidate = text.toString();\n            if (best.isEmpty() || candidate.compareTo(best)<0) {\n                best = candidate;\n            }\n        }\n        if (node.left!=null) {\n            parent.put(node.left,node);\n            q.add(node.left);\n        }\n        if (node.right!=null) {\n            parent.put(node.right,node);\n            q.add(node.right);\n        }\n    }\n    return best;\n}
+lc=988
+difficulty=2
+slug=smallest-string-starting-from-leaf
+scene=先在树上标出所有叶子，再从某个叶子顺着父边直接读到根，无需反转字符串。
+pre=每个非根节点恰有一个父亲，保存父指针可以还原唯一的上行路径。
+idea=先用队列遍历树，给孩子登记父节点。出队时若遇叶子，从它开始沿表追加字母直到根，再比较完整结果。
+proof=父亲总是先于孩子出队，因此叶子被处理时整条祖先链已登记。上行所得字符方向正确，每个叶子都参与一次比较。
+vars=parent 为节点到父亲的映射，q 保存待访问节点，cur 沿父链上移，best 是最小候选。
+invariant=队中每个节点都有通向根的完整父链，已出队叶子中的最优值保存在 best。
+time=平均 O(n+Lh)，n 为节点数，L 为叶子数，h 是树高，父表按平均常数查询。
+space=O(n)，父表与队列的规模均不超过节点总数。
+mistakes=相同字母可能位于不同分支，父表必须使用节点身份作为键。
+pitch=先建立向上的路，再从每个叶子直接拼出所需的字符串，用自然字典序比较。
+case=0 1 2 3 4 3 4 => dba
+case=25 1 3 1 3 0 2 => adz
+case=0 0 0 null null 0 => aa
+case=25 => z
+case=[] => ""
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 0, 25); return s.smallestFromLeaf(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public String smallestFromLeaf(TreeNode root) { // 按叶到根方向挑选字典序最小的完整路径。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "初始没有候选。");
+        String best = ""; // 初始没有候选。
+        Map<TreeNode,TreeNode> parent = new HashMap<>(); // 记录沿途的上行连接。
+        Deque<TreeNode> q = new ArrayDeque<>(); // 准备层序遍历。
+        if (root!=null) { // 有根时初始化。
+            parent.put(root,null); // 根的上方为空。
+            q.add(root); // 根入队。
+            //> __view.begin("").lane("q", QUEUE, q).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "根入队。");
+        }
+        while (!q.isEmpty()) { // 访问所有实际节点。
+            TreeNode node = q.remove(); // 取出队首。
+            //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前节点的字母编号是多少？", node.val, "取出队首。").step(DEQUEUE, "取出队首。");
+            //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "只有左右都空时才是叶子。");
+            if (node.left==null && node.right==null) { // 只有左右都空时才是叶子。
+                TreeNode cur = node; // 选中当前叶子作为起点。
+                StringBuilder text = new StringBuilder(); // 准备按上行次序写字母。
+                while (cur!=null) { // 逐个读取当前祖先。
+                    text.append((char)('a'+cur.val)); // 按叶到根的方向追加字母。
+                    //> __view.begin("").node("cur", cur).lane("text", STRING, text).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "按叶到根的方向追加字母。");
+                    cur = parent.get(cur); // 移到父节点。
+                    //> __view.begin("").node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "移到父节点。");
+                }
+                String candidate = text.toString(); // 完成一条路径的拼接。
+                //> __view.begin("").lane("candidate", STRING, candidate).show().step(WRITE, "完成一条路径的拼接。");
+                //< __view.begin("").lane("candidate", STRING, candidate).lane("best", STRING, best).show().step(COMPARE, "首个候选或字典序更小时保留。");
+                if (best.isEmpty() || candidate.compareTo(best)<0) { // 首个候选或字典序更小时保留。
+                    best = candidate; // 刷新答案。
+                    //> __view.begin("").lane("best", STRING, best).show().step(WRITE, "刷新答案。");
+                }
+            }
+            if (node.left!=null) { // 检查左孩子。
+                parent.put(node.left,node); // 登记左孩子的父亲。
+                //> __view.begin("").node("node", node).lane("parent", HASH, parent).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "登记左孩子的父亲。");
+                q.add(node.left); // 把左孩子加入队尾。
+                //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把左孩子加入队尾。");
+            }
+            if (node.right!=null) { // 检查右孩子。
+                parent.put(node.right,node); // 登记右孩子的父亲。
+                //> __view.begin("").node("node", node).lane("parent", HASH, parent).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "登记右孩子的父亲。");
+                q.add(node.right); // 把右孩子加入队尾。
+                //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "把右孩子加入队尾。");
+            }
+        }
+        //< __view.begin("").lane("best", STRING, best).show().step(RETURN_FUNCTION, "所有叶根串均已比较。");
+        return best; // 所有叶根串均已比较。
+    }

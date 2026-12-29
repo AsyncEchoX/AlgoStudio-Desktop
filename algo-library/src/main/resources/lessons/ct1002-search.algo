@@ -1,0 +1,76 @@
+name=课程安排 IV · 逐问广度优先搜索
+topics=图论,动态规划
+format=三行依次输入课程数、先修关系矩阵、查询矩阵。每行记录写两个编号，记录之间用分号分隔，空矩阵写 []。输出按查询排列的布尔值列表。
+lc=1462
+slug=course-schedule-iv
+difficulty=2
+boundary=演示范围为 2 至 10 门课程，至多 24 条关系、12 条查询。原题无环，演示还允许重复边、重复查询和环。先修关系按至少一条边的有向路径判定，只有能沿环返回的课程才可达自身。
+scene=若只问一个课程对，沿着起点的后续课程找一遍就能知道答案。
+pre=邻接表列出各门课程的直接后续。队列用于按层处理可达点。
+idea=为每次查询新建访问表，把起点放入队列但暂不标记。只有沿边走到下一门课时才设标记并入队，搜索完成后读取目标标记。
+proof=标记必由从起点出发的一条非空路径产生。对任意可达点按路径长度归纳，其前驱必被扩展，从而该点也会被标记。起点若在环上会再入队一次，此后不会重复。
+vars=adj 记录出边，q 保存待扩展课程，seen 表示至少走一步后能否到达，target 为查询终点。
+invariant=每个置一的课程都有非空路径见证，并且已扩展或在队列中等待扩展。
+time=O(n + E + Q(n + E))。先建图，每次查询至多重复扫描起点一次，其他课程只扩展一次。
+space=O(n + E + Q)。邻接表、访问表、队列和返回列表所占空间。
+mistakes=查询之间不能共用未清空的访问表。起点不能预先标为可达，否则无法区分零步和非空回路。
+pitch=我从每个询问的起点出发，沿边标记实际到达的课程，再看终点有没有被标记。
+template=public List<Boolean> checkIfPrerequisite(int n, int[][] edges, int[][] queries) {\n    int m = edges.length;\n    List<List<Integer>> adj = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        adj.add(new ArrayList<>());\n    }\n    for (int[] p : edges) {\n        adj.get(p[0]).add(p[1]);\n    }\n    List<Boolean> out = new ArrayList<>();\n    for (int[] pair : queries) {\n        int source = pair[0];\n        int target = pair[1];\n        int[] seen = new int[n];\n        Deque<Integer> q = new ArrayDeque<>();\n        q.addLast(source);\n        while (!q.isEmpty()) {\n            int u = q.removeFirst();\n            for (int v : adj.get(u)) {\n                if (seen[v] == 0) {\n                    seen[v] = 1;\n                    q.addLast(v);\n                }\n            }\n        }\n        out.add(seen[target] == 1);\n    }\n    return out;\n}
+case=3|0 1;1 2|0 2;2 0;1 2 => [true, false, true]
+case=2|[]|0 1;0 0 => [false, false]
+case=3|1 2;2 1|1 1;1 0;1 2 => [true, false, true]
+case=2|0 1;0 1|0 1;0 1 => [true, true]
+case=2|0 1|[] => []
+run=int n=in.range(in.num(),2,10); int[][] edges=in.grid(); in.check(edges.length>=0 && edges.length<=24 && (edges.length==0 || edges[0].length==2),"数据尺寸无效。"); for(int[] row:edges) for(int x:row) in.range(x,0,n-1);  int[][] queries=in.grid(); in.check(queries.length>=0 && queries.length<=12 && (queries.length==0 || queries[0].length==2),"数据尺寸无效。"); for(int[] row:queries) for(int x:row) in.range(x,0,n-1);  return s.checkIfPrerequisite(n,edges,queries);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Boolean> checkIfPrerequisite(int n, int[][] edges, int[][] queries) { // 为每次查询新建访问表，把起点放入队列但暂不标记。只有沿边走到下一门课时才设标记并入队，搜索完成后读取目标标记。
+        //< __view.begin("").scalar("n",n).grid("edges",edges).show().quiz("图中有几个顶点？", n, "顶点编号从零开始。").step(START, "若只问一个课程对，沿着起点的后续课程找一遍就能知道答案。");
+        int m = edges.length; // 读取边的总条数。
+        //> __view.begin("").scalar("n",n).scalar("m",m).show().quiz("输入包含多少条边？", m, "每行代表一条有向边，重复边也计入。").step(UPDATE_VARIABLE, "读取边的总条数。");
+        List<List<Integer>> adj = new ArrayList<>(); // 为有向边建立邻接表。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "为有向边建立邻接表。");
+        for (int i = 0; i < n; ++i) { // 每个点需要一行出边。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "每个点需要一行出边。");
+            adj.add(new ArrayList<>()); // 为当前顶点新建空表。
+        }
+        for (int[] p : edges) { // 按给定方向连接顶点。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "按给定方向连接顶点。");
+            adj.get(p[0]).add(p[1]); // 把终点登记到起点名下。
+            //> __view.begin("").lane("p",ARRAY,p).show().step(UPDATE_VARIABLE, "把终点登记到起点名下。");
+        }
+        List<Boolean> out = new ArrayList<>(); // 按查询顺序收集布尔值。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按查询顺序收集布尔值。");
+        for (int[] pair : queries) { // 取出下一组课程。
+        //> __view.begin("").lane("pair",ARRAY,pair).show().step(ENTER_LOOP, "取出下一组课程。");
+            int source = pair[0]; // 读取查询起点。
+            //> __view.begin("").scalar("source",source).show().step(UPDATE_VARIABLE, "读取查询起点。");
+            int target = pair[1]; // 读取查询终点。
+            //> __view.begin("").scalar("source",source).scalar("target",target).show().step(UPDATE_VARIABLE, "读取查询终点。");
+            int[] seen = new int[n]; // 本次查询重新标记。
+            //> __view.begin("").lane("seen",ARRAY,seen).show().step(UPDATE_VARIABLE, "本次查询重新标记。");
+            Deque<Integer> q = new ArrayDeque<>(); // 准备待处理队列。
+            //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "准备待处理队列。");
+            q.addLast(source); // 只入队，暂不把零步识别为先修。
+            //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "只入队，暂不把零步识别为先修。");
+            while (!q.isEmpty()) { // 继续处理待扩展的队首。
+            //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+                int u = q.removeFirst(); // 取出要扩展的课程。
+                //> __view.begin("").lane("q",QUEUE,q).scalar("u",u).show().step(DEQUEUE, "取出要扩展的课程。");
+                for (int v : adj.get(u)) { // 沿出边走一步。
+                //> __view.begin("").scalar("u",u).scalar("v",v).show().step(ENTER_LOOP, "沿出边走一步。");
+                    //< __view.begin("").lane("seen",ARRAY,seen,"v",v).show().step(COMPARE, "这是首次沿边到达吗？");
+                    if (seen[v] == 0) { // 这是首次沿边到达吗？
+                        seen[v] = 1; // 标记非空路径可达。
+                        //> __view.begin("").lane("seen",ARRAY,seen,"v",v).show().step(WRITE, "标记非空路径可达。");
+                        q.addLast(v); // 排队扩展后续课程。
+                        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "排队扩展后续课程。");
+                    }
+                }
+            }
+            out.add(seen[target] == 1); // 保存目标课程是否可达。
+            //> __view.begin("").lane("seen",ARRAY,seen,"target",target).lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "保存目标课程是否可达。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回每次查询的判定。");
+        return out; // 返回每次查询的判定。
+    }

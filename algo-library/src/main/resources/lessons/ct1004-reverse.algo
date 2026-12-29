@@ -1,0 +1,59 @@
+name=节点间通路 · 终点逆向传播
+topics=图论
+format=四行依次输入顶点数、边矩阵、起点和终点。每条边用两个编号表示，边与边之间用分号分隔，空图的边写 []。输出布尔值。
+lc=401
+slug=route-between-nodes-lcci
+difficulty=2
+boundary=演示范围为 1 至 16 个顶点，至多 36 条有向边，允许重边、自环以及不连通的顶点。起点和终点均在零至 n 减一之间。
+scene=把终点标记为成功，反复寻找下一步可以走进成功区域的顶点。
+pre=若边的终点有路径到目标，边的起点就可以先走这条边再到目标。
+idea=先标记目标。每轮遍历原始边表，遇到终点已标记的边就标记起点，直到一轮没有变化或完成 n 减一轮。
+proof=标记只会沿真实边反向扩展，故不产生虚假路径。经过 t 轮后所有能在 t 步内到达目标的顶点必已标记。删去环后的简单路径至多有 n 减一条边。
+vars=ok 表示能到目标的顶点集合，round 是当前轮次，changed 记录本轮是否出现新标记。
+invariant=任意时刻置一的顶点都有一条通向目标的真实路径，且标记不会撤销。
+time=O(n + nE)。每轮扫描 E 条边，至多进行 n 减一轮。
+space=O(n)。直接复用输入边表，只分配一份顶点标记。
+mistakes=从目标出发时必须逆着边传播。同一轮的标记可继续利用，但一轮未必就足够。
+pitch=我在原边表上从终点反推哪些点可达，标记不再变化时就能判断起点。
+template=public boolean findWhetherExistsPath(int n, int[][] graph, int start, int target) {\n    int m = graph.length;\n    int[] ok = new int[n];\n    ok[target] = 1;\n    for (int round = 1; round < n; ++round) {\n        boolean changed = false;\n        for (int e = 0; e < m; ++e) {\n            int a = graph[e][0];\n            int b = graph[e][1];\n            if (ok[a] == 0 && ok[b] == 1) {\n                ok[a] = 1;\n                changed = true;\n            }\n        }\n        if (!changed) {\n            break;\n        }\n    }\n    return ok[start] == 1;\n}
+case=3|0 1;1 2;0 1|0|2 => true
+case=3|0 1;1 2|2|0 => false
+case=1|[]|0|0 => true
+case=4|0 1;1 0;2 3|0|3 => false
+case=2|0 0;0 1|0|1 => true
+run=int n=in.range(in.num(),1,16); int[][] graph=in.grid(); in.check(graph.length>=0 && graph.length<=36 && (graph.length==0 || graph[0].length==2),"数据尺寸无效。"); for(int[] row:graph) for(int x:row) in.range(x,0,n-1);  int start=in.range(in.num(),0,n-1); int target=in.range(in.num(),0,n-1); return s.findWhetherExistsPath(n,graph,start,target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean findWhetherExistsPath(int n, int[][] graph, int start, int target) { // 先标记目标。每轮遍历原始边表，遇到终点已标记的边就标记起点，直到一轮没有变化或完成 n 减一轮。
+        //< __view.begin("").scalar("n",n).grid("graph",graph).show().quiz("图中有几个顶点？", n, "顶点编号从零开始。").step(START, "把终点标记为成功，反复寻找下一步可以走进成功区域的顶点。");
+        int m = graph.length; // 读取边的总条数。
+        //> __view.begin("").scalar("n",n).scalar("m",m).show().quiz("输入包含多少条边？", m, "每行代表一条有向边，重复边也计入。").step(UPDATE_VARIABLE, "读取边的总条数。");
+        int[] ok = new int[n]; // 记录能够到达终点的顶点。
+        //> __view.begin("").lane("ok",ARRAY,ok).show().step(UPDATE_VARIABLE, "记录能够到达终点的顶点。");
+        ok[target] = 1; // 终点通过空路径到达自身。
+        //> __view.begin("").lane("ok",ARRAY,ok,"target",target).show().step(WRITE, "终点通过空路径到达自身。");
+        for (int round = 1; round < n; ++round) { // 每轮至少能再覆盖一步前驱。
+        //> __view.begin("").scalar("round",round).show().step(ENTER_LOOP, "每轮至少能再覆盖一步前驱。");
+            boolean changed = false; // 新一轮暂时没有变化。
+            //> __view.begin("").scalar("changed",changed).show().step(UPDATE_VARIABLE, "新一轮暂时没有变化。");
+            for (int e = 0; e < m; ++e) { // 沿原始顺序扫描边。
+            //> __view.begin("").scalar("e",e).show().step(ENTER_LOOP, "沿原始顺序扫描边。");
+                int a = graph[e][0]; // 取出边的起点。
+                int b = graph[e][1]; // 取出边的终点。
+                //< __view.begin("").lane("ok",ARRAY,ok,"a",a,"b",b).show().step(COMPARE, "这条边是否证明了一个新的前驱？");
+                if (ok[a] == 0 && ok[b] == 1) { // 这条边是否证明了一个新的前驱？
+                    ok[a] = 1; // 起点可以先走到终点再前往目标。
+                    //> __view.begin("").lane("ok",ARRAY,ok,"a",a).show().step(WRITE, "起点可以先走到终点再前往目标。");
+                    changed = true; // 本轮发现新的可达顶点。
+                    //> __view.begin("").scalar("changed",changed).show().step(UPDATE_VARIABLE, "本轮发现新的可达顶点。");
+                }
+            }
+            //< __view.begin("").scalar("changed",changed).show().step(COMPARE, "已经没有更多前驱了吗？");
+            if (!changed) { // 已经没有更多前驱了吗？
+                //< __view.begin("").scalar("round",round).show().step(EXIT_LOOP, "集合已稳定，结束传播。");
+                break; // 集合已稳定，结束传播。
+            }
+        }
+        //< __view.begin("").lane("ok",ARRAY,ok,"start",start).show().step(RETURN_FUNCTION, "检查起点是否已被标记。");
+        return ok[start] == 1; // 检查起点是否已被标记。
+    }

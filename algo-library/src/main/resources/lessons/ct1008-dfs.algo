@@ -1,0 +1,58 @@
+name=从根到叶的二进制数之和 · 递归传递二进制前缀
+topics=二叉树
+format=一行输入紧凑层序，缺失写 null。输出各根叶路径代表的数值总和。
+boundary=课堂限制层序至多 31 个位置，值为 0 或 1，允许前导零。空树 [] 扩展返回零。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int sumRootToLeaf(TreeNode root) {\n    int sum = visit(root,0);\n    return sum;\n}\nprivate int visit(TreeNode node,int prefix) {\n    if (node==null) {\n        return 0;\n    }\n    int value = (prefix<<1)|node.val;\n    if (node.left==null && node.right==null) {\n        return value;\n    }\n    int left = visit(node.left,value);\n    int right = visit(node.right,value);\n    return left+right;\n}
+lc=1022
+difficulty=1
+slug=sum-of-root-to-leaf-binary-numbers
+scene=沿左路径先读 1 和 0，得到十进制二。再向下读取一位 1 时，数值变成五。
+pre=在二进制数末尾追加数字 b，等价于将原值乘二再加 b。
+idea=递归将当前节点值接到从祖先传来的前缀末尾。叶子返回完整数，内部节点只返回左右两棵子树的结果之和。
+proof=根从零前缀开始，按位更新保证每次传给孩子的值精确代表全部祖先。每条根叶路径有唯一终点，左右叶子集合不相交，按子树求和不会重复。
+vars=prefix 表示当前节点之前的路径，value 包含本节点，left 与 right 是两侧叶子贡献。
+invariant=每次递归只累加以当前节点为必经点的完整根叶路径。
+time=O(n)，n 个节点各更新前缀一次。
+space=O(h)，树高 h 决定递归栈的最大深度。
+mistakes=仅缺一个孩子的节点仍不是叶子，不能在这里提前返回数值。
+pitch=把路径压成二进制整数，每走一步追加一位，到叶子才对答案产生贡献。
+case=1 0 1 0 1 0 1 => 22
+case=0 => 0
+case=1 null 0 1 => 5
+case=0 0 1 => 1
+case=[] => 0
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 31, "每棵树最多 31 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 0, 1); return s.sumRootToLeaf(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int sumRootToLeaf(TreeNode root) { // 求所有根到叶子的二进制数之和。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "从空路径的零值开始递归。");
+        int sum = visit(root,0); // 从空路径的零值开始递归。
+        //< __view.begin("").scalar("sum", sum).show().step(RETURN_FUNCTION, "返回所有叶子的合计值。");
+        return sum; // 返回所有叶子的合计值。
+    }
+    private int visit(TreeNode node,int prefix) { // 汇总经过当前节点的全部根叶路径。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).scalar("prefix", prefix).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "检查是否走到空孩子。");
+        if (node==null) { // 检查是否走到空孩子。
+            //< __view.begin("").scalar("prefix", prefix).show().leave(0).step(RETURN_FUNCTION, "空子树不产生路径。");
+            return 0; // 空子树不产生路径。
+        }
+        int value = (prefix<<1)|node.val; // 左移一位再填入新位。
+        //> __view.begin("").node("node", node).scalar("prefix", prefix).scalar("value", value).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("加入当前位后十进制值是多少？", value, "左移一位再填入新位。").step(WRITE, "左移一位再填入新位。");
+        //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "只有左右都空时才是叶子。");
+        if (node.left==null && node.right==null) { // 只有左右都空时才是叶子。
+            //< __view.begin("").scalar("value", value).show().leave(value).step(RETURN_FUNCTION, "叶子处的数值已经完整。");
+            return value; // 叶子处的数值已经完整。
+        }
+        int left = visit(node.left,value); // 累计左侧叶子。
+        //> __view.begin("").scalar("left", left).scalar("value", value).show().step(READ, "累计左侧叶子。");
+        int right = visit(node.right,value); // 累计右侧叶子。
+        //> __view.begin("").scalar("right", right).scalar("left", left).show().step(READ, "累计右侧叶子。");
+        //< __view.begin("").scalar("left", left).scalar("right", right).show().leave(left+right).step(RETURN_FUNCTION, "合并互不相交的两组路径。");
+        return left+right; // 合并互不相交的两组路径。
+    }

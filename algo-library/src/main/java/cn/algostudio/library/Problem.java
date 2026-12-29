@@ -164,6 +164,8 @@ public record Problem(int number,String slug,boolean related) {
             case "pattern-matching-lcci" -> "面试题 16.18";
             case "string-rotation-lcci" -> "面试题 01.09";
             case "legal-binary-search-tree-lcci" -> "面试题 04.05";
+            case "chuan-di-xin-xi" -> "LCP 07";
+            case "route-between-nodes-lcci" -> "面试题 04.01";
             default -> Integer.toString(number);
         };
     }

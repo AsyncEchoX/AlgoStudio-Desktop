@@ -1,0 +1,72 @@
+name=从叶结点开始的最小字符串 · 共享路径回溯
+topics=二叉树,字符串
+format=一行输入紧凑层序，缺失写 null，输出从叶子到根的最小字符串。
+boundary=层序至多 63 个位置，允许重复值。一个串是另一个串的真前缀时较短者更小，空树 [] 扩展返回空串。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic String smallestFromLeaf(TreeNode root) {\n    String[] best = {""};\n    StringBuilder path = new StringBuilder();\n    int leaves = visit(root,path,best);\n    return best[0];\n}\nprivate int visit(TreeNode node,StringBuilder path,String[] best) {\n    if (node==null) {\n        return 0;\n    }\n    char ch = (char)('a'+node.val);\n    path.append(ch);\n    int leaves = 1;\n    if (node.left==null && node.right==null) {\n        String candidate = new StringBuilder(path).reverse().toString();\n        if (best[0].isEmpty() || candidate.compareTo(best[0])<0) {\n            best[0] = candidate;\n        }\n    } else {\n        leaves = visit(node.left,path,best);\n        leaves += visit(node.right,path,best);\n    }\n    path.deleteCharAt(path.length()-1);\n    return leaves;\n}
+lc=988
+difficulty=2
+slug=smallest-string-starting-from-leaf
+scene=虽然从根开始访问，比较时却要从叶子读起。试把根到叶的 abd 逆读成 dba。
+pre=深度优先遍历退出一个节点前必须恢复共享路径，避免把左侧字符带入右侧。
+idea=到达节点就追加字符。遇见叶子时用逆序副本形成候选，与当前最小串比较。处理完孩子后撤销本次追加。
+proof=当前路径始终仅由该叶子的所有祖先和自身组成，逆读正是合法字符串。叶子被遍历恰好一次，逐个保留较小者即可得到全局最小值。
+vars=path 为当前根到节点的字符序列，best 保存已有最小完整串，candidate 是逆序后的路径副本。
+invariant=每次递归返回时路径已恢复到调用前状态，best 已考虑本子树所有叶子。
+time=O(n+Lh)，n 为节点数，L 为叶子数，h 为树高，每个叶子最多读取和比较 h 个字符。
+space=O(h) 辅助空间，保存递归栈、共享路径和常数个候选串。
+mistakes=只能比较完整的叶到根字符串，未补祖先的局部最短前缀不一定会在拼接后保持更小。
+pitch=我从根向下只维护一条路径，在叶子处逆读成候选，之后回溯并复用这条路径。
+case=0 1 2 3 4 3 4 => dba
+case=25 1 3 1 3 0 2 => adz
+case=0 0 0 null null 0 => aa
+case=25 => z
+case=[] => ""
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 0, 25); return s.smallestFromLeaf(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public String smallestFromLeaf(TreeNode root) { // 按叶到根方向挑选字典序最小的完整路径。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "空串表示尚未看见叶子。");
+        String[] best = {""}; // 空串表示尚未看见叶子。
+        StringBuilder path = new StringBuilder(); // 所有递归共享一条根路径。
+        int leaves = visit(root,path,best); // 沿树遍历并统计叶子数量。
+        //> __view.begin("").scalar("leaves", leaves).lane("best", ARRAY, best).show().step(READ, "沿树遍历并统计叶子数量。");
+        //< __view.begin("").lane("best", ARRAY, best).show().step(RETURN_FUNCTION, "返回最小的完整叶根串。");
+        return best[0]; // 返回最小的完整叶根串。
+    }
+    private int visit(TreeNode node,StringBuilder path,String[] best) { // 比较当前分支内的全部叶子。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).lane("path", STRING, path).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空位置不提供字母。");
+        if (node==null) { // 空位置不提供字母。
+            //< __view.begin("").lane("path", STRING, path).show().leave(0).step(RETURN_FUNCTION, "空分支没有叶子。");
+            return 0; // 空分支没有叶子。
+        }
+        char ch = (char)('a'+node.val); // 按节点值定位小写字母。
+        //> __view.begin("").scalar("ch", ch).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "按节点值定位小写字母。");
+        path.append(ch); // 沿根到节点方向延长路径。
+        //> __view.begin("").lane("path", STRING, path).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这条路径已有几个字母？", path.length(), "沿根到节点方向延长路径。").step(WRITE, "沿根到节点方向延长路径。");
+        int leaves = 1; // 叶子贡献一条路径。
+        //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "只有左右都空时才是叶子。");
+        if (node.left==null && node.right==null) { // 只有左右都空时才是叶子。
+            String candidate = new StringBuilder(path).reverse().toString(); // 逆读得到叶到根的完整串。
+            //> __view.begin("").lane("candidate", STRING, candidate).lane("path", STRING, path).show().step(WRITE, "逆读得到叶到根的完整串。");
+            //< __view.begin("").lane("candidate", STRING, candidate).lane("best", ARRAY, best).show().step(COMPARE, "保留字典序更小的候选。");
+            if (best[0].isEmpty() || candidate.compareTo(best[0])<0) { // 保留字典序更小的候选。
+                best[0] = candidate; // 更新当前最优串。
+                //> __view.begin("").lane("best", ARRAY, best).show().step(WRITE, "更新当前最优串。");
+            }
+        } else { // 内部节点不产生候选。
+            leaves = visit(node.left,path,best); // 先访问左侧。
+            //> __view.begin("").lane("path", STRING, path).scalar("leaves", leaves).show().step(READ, "先访问左侧。");
+            leaves += visit(node.right,path,best); // 再访问右侧。
+            //> __view.begin("").lane("path", STRING, path).scalar("leaves", leaves).show().step(READ, "再访问右侧。");
+        }
+        path.deleteCharAt(path.length()-1); // 回溯撤销当前节点字符。
+        //> __view.begin("").lane("path", STRING, path).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "回溯撤销当前节点字符。");
+        //< __view.begin("").scalar("leaves", leaves).show().leave(leaves).step(RETURN_FUNCTION, "返回本次处理的叶子数量。");
+        return leaves; // 返回本次处理的叶子数量。
+    }

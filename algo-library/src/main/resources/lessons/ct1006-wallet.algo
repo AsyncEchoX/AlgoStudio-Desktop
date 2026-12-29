@@ -1,0 +1,65 @@
+name=柠檬水找零 · 逐客维护可达零钱状态
+topics=动态规划
+lc=860
+slug=lemonade-change
+difficulty=1
+format=一行输入按到店顺序排列的付款面额，输出能否依次找零，能则为 true，否则为 false。
+scene=让同一位付款二十元的顾客分别拿到两种零钱，记录两种结果是否能应付下一位顾客。
+pre=会用二维布尔表记录多种同时可能的钱包余额，知道同一余额无需区分来源。
+idea=每位顾客到来时枚举所有可达的五元和十元张数组合，复制每种合法找零动作的结果到新表。
+proof=所有可能的找法只有恰好付款、找一张五元、找三张五元或找一张十元与一张五元。逐一扩展这些动作恰好保留全部可行钱包。
+vars=dp[f][h] 等于一表示有办法留下 f 张五元和 h 张十元，ok 表示新一层至少有一个状态可达。
+invariant=处理 i 位顾客后表中每个标记都对应一个真实可行的钱包，所有可行余额也都已记录。
+time=O(n³)，每轮枚举两种面额张数的组合。
+space=O(n²)，保存相邻两位顾客对应的状态表。
+boundary=没有任何可行钱包时可以立即失败，第一层只能从空钱包出发。
+mistakes=必须写入新表，否则可能反复使用同一位顾客支付的钞票。
+pitch=我把两种找十五元的方式都保留下来，用钱包余额合并相同历史，从而不依赖局部找零策略。
+template=public boolean lemonadeChange(int[] bills) {\n    int n = bills.length;\n    int[][] dp = new int[n + 1][n + 1];\n    dp[0][0] = 1;\n    for (int i = 0; i < n; ++i) {\n        int[][] next = new int[n + 1][n + 1];\n        boolean ok = false;\n        for (int f = 0; f <= i; ++f) {\n            for (int h = 0; h <= i; ++h) {\n                if (dp[f][h] == 1) {\n                    if (bills[i] == 5) {\n                        next[f + 1][h] = 1;\n                        ok = true;\n                    }\n                    if (bills[i] == 10 && f >= 1) {\n                        next[f - 1][h + 1] = 1;\n                        ok = true;\n                    }\n                    if (bills[i] == 20 && f >= 3) {\n                        next[f - 3][h] = 1;\n                        ok = true;\n                    }\n                    if (bills[i] == 20 && f >= 1 && h >= 1) {\n                        next[f - 1][h - 1] = 1;\n                        ok = true;\n                    }\n                }\n            }\n        }\n        if (ok == false) {\n            return false;\n        }\n        dp = next;\n    }\n    return true;\n}
+case=5 5 5 10 20 => true
+case=5 5 10 10 20 => false
+case=10 => false
+case=5 5 5 20 => true
+run=int[] a=in.ints(); in.range(a.length,1,32); for(int x:a) in.check(x==5||x==10||x==20,"面额必须为五、十或二十。"); return s.lemonadeChange(a);
+%%
+    public boolean lemonadeChange(int[] bills) { // 逐客维护可达零钱状态。
+        int n = bills.length; // 按顺序处理顾客。
+        //> t.row("付款",bills).step(START,"按顺序处理顾客。");
+        int[][] dp = new int[n + 1][n + 1]; // 按两种零钱的张数记录可能性。
+        dp[0][0] = 1; // 空钱包是唯一初始状态。
+        for (int i = 0; i < n; ++i) { // 逐人更新钱包。
+            int[][] next = new int[n + 1][n + 1]; // 新表只接收已找足的方案。
+            boolean ok = false; // 尚未发现合法钱包。
+            for (int f = 0; f <= i; ++f) { // 枚举五元张数。
+                for (int h = 0; h <= i; ++h) { // 枚举十元张数。
+                    if (dp[f][h] == 1) { // 只考虑可达钱包。
+                        if (bills[i] == 5) { // 无需找零。
+                            next[f + 1][h] = 1; // 增加一张五元。
+                            ok = true; // 本轮存在合法选择。
+                        }
+                        if (bills[i] == 10 && f >= 1) { // 十元只需找五元。
+                            next[f - 1][h + 1] = 1; // 减少五元并增加十元。
+                            ok = true; // 已找到合法余额。
+                        }
+                        if (bills[i] == 20 && f >= 3) { // 允许全部用五元找零。
+                            next[f - 3][h] = 1; // 使用三张五元。
+                            ok = true; // 保留这一选择。
+                        }
+                        if (bills[i] == 20 && f >= 1 && h >= 1) { // 同时尝试组合找零。
+                            next[f - 1][h - 1] = 1; // 两种面额各用一张。
+                            ok = true; // 保留混合找零选择。
+                        }
+                    }
+                }
+            }
+            //< t.quiz("至少有一种钱包能服务这名顾客吗？",ok,"只要能转移出一个合法余额就可以继续。").step(COMPARE,"检查当前层是否为空。");
+            if (ok == false) { // 检查当前层是否为空。
+                //< t.step(RETURN_FUNCTION,"没有可行余额。");
+                return false; // 没有可行余额。
+            }
+            dp = next; // 所有可能钱包一起进入下一轮。
+            //> t.row("付款",bills).focus(i).var("已服务",i+1).step(WRITE,"所有可能钱包一起进入下一轮。");
+        }
+        //< t.step(RETURN_FUNCTION,"最后一轮仍有可行钱包。");
+        return true; // 最后一轮仍有可行钱包。
+    }

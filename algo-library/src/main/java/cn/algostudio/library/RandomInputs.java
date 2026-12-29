@@ -2774,6 +2774,55 @@ public final class RandomInputs {
             case "ct997-choose" -> { String a=word("abc",3); yield a+a+word("xyz",1); }
             case "ct998-angles" -> lines(pick(1,12),pick(0,59));
             case "ct1000-count" -> lines("3 1 2 "+line(values(5,0,7)),"3 1 2");
+            default -> sample1001(id);
+        };
+    }
+
+    private String sample1001(String id) {
+        return switch (id) {
+            case "ct1001-cycle" -> lines(word("ab",pick(2,5)),pick(3,20),word("ab",pick(1,3)),pick(1,4));
+            case "ct1006-cash" -> {
+                int[] a=values(8,0,3);
+                for(int i=0;i<a.length;i++) a[i]=a[i]<2 ? 5 : a[i]==2 ? 10 : 20;
+                yield line(a);
+            }
+            case "ct1007-stack" -> line(values(length(),0,12));
+            case "ct1002-floyd" -> {
+                int n=pick(3,7);
+                int[][] edges=new int[pick(2,9)][2], queries=new int[5][2];
+                for(int[] edge : edges){
+                    edge[0]=pick(0,n-2);
+                    edge[1]=pick(edge[0]+1,n-1);
+                }
+                for(int[] q : queries){
+                    q[0]=pick(0,n-1);
+                    q[1]=(q[0]+pick(1,n-1))%n;
+                }
+                yield lines(n,grid(edges),grid(queries));
+            }
+            case "ct1003-layers" -> {
+                int n=pick(3,6);
+                int[][] edges=new int[pick(3,6)][2];
+                int[] codes=distinct(edges.length,0,n*(n-1)-1);
+                for(int i=0;i<edges.length;i++) {
+                    edges[i][0]=codes[i]/(n-1);
+                    edges[i][1]=(edges[i][0]+1+codes[i]%(n-1))%n;
+                }
+                yield lines(n,grid(edges),pick(1,5));
+            }
+            case "ct1004-bfs" -> {
+                int n=pick(4,8);
+                int[][] a=new int[length()][2];
+                for(int[] p:a){p[0]=pick(0,n-1);p[1]=pick(0,n-1);}
+                yield lines(n,grid(a),pick(0,n-1),pick(0,n-1));
+            }
+            case "ct1005-union" -> {
+                int n=length();
+                yield lines(word("abcdefghi",n),word("abcdefghi",n),word("abcdefghijk",n+2));
+            }
+            case "ct1008-dfs" -> line(values(length(),0,1));
+            case "ct1009-path" -> line(values(length(),0,6));
+            case "ct1010-prefix" -> { int lo=pick(0,40); yield lines(lo,lo+pick(0,60)); }
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

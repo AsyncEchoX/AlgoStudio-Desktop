@@ -1,0 +1,70 @@
+name=课程安排 IV · 逐点扩展可达矩阵
+topics=图论,动态规划
+format=三行依次输入课程数、先修关系矩阵、查询矩阵。每行记录写两个编号，记录之间用分号分隔，空矩阵写 []。输出按查询排列的布尔值列表。
+lc=1462
+slug=course-schedule-iv
+difficulty=2
+boundary=演示范围为 2 至 10 门课程，至多 24 条关系、12 条查询。原题无环，演示还允许重复边、重复查询和环。先修关系按至少一条边的有向路径判定，只有能沿环返回的课程才可达自身。
+scene=两门课之间没有直接连线，允许经过中间的一门课能否补上这条关系？
+pre=把先修课看作有向边的起点。矩阵中一表示存在非空路径。
+idea=先在可达矩阵中标记所有直接边。逐个启用中转课程 k，若 i 能到 k 且 k 能到 j，就标记 i 能到 j。最后按查询读表。
+proof=任取一条去掉冗余环的路径，若使用了当前中转点，就可拆为两条只经过旧中转点的路径。反过来，把两条已有路径拼接也必然可达。逐轮启用全部中转点便得到所有非空路径关系。
+vars=reach 存放可达标记，k 是当前中转课程，i 和 j 是候选起点和终点，out 为查询答案。
+invariant=每轮结束后，矩阵包含且只包含允许前 k 加一门课程作为内部顶点的可达关系。
+time=O(n³ + E + Q)。读入 E 条边，枚举三重顶点，最后处理 Q 次查询。
+space=O(n² + Q)。存放可达矩阵和返回列表。
+mistakes=中转点循环必须在最外层。不要默认置对角线为真，否则空路径也会被计入。
+pitch=我预先求整张先修图的传递闭包，允许的中转点逐轮增加，之后每次查询只读一次矩阵。
+template=public List<Boolean> checkIfPrerequisite(int n, int[][] edges, int[][] queries) {\n    int m = edges.length;\n    int[][] reach = new int[n][n];\n    for (int e = 0; e < m; ++e) {\n        int a = edges[e][0];\n        int b = edges[e][1];\n        reach[a][b] = 1;\n    }\n    for (int k = 0; k < n; ++k) {\n        for (int i = 0; i < n; ++i) {\n            if (reach[i][k] == 1) {\n                for (int j = 0; j < n; ++j) {\n                    if (reach[k][j] == 1) {\n                        reach[i][j] = 1;\n                    }\n                }\n            }\n        }\n    }\n    List<Boolean> out = new ArrayList<>();\n    for (int[] pair : queries) {\n        int source = pair[0];\n        int target = pair[1];\n        out.add(reach[source][target] == 1);\n    }\n    return out;\n}
+case=3|0 1;1 2|0 2;2 0;1 2 => [true, false, true]
+case=2|[]|0 1;0 0 => [false, false]
+case=3|1 2;2 1|1 1;1 0;1 2 => [true, false, true]
+case=2|0 1;0 1|0 1;0 1 => [true, true]
+case=2|0 1|[] => []
+run=int n=in.range(in.num(),2,10); int[][] edges=in.grid(); in.check(edges.length>=0 && edges.length<=24 && (edges.length==0 || edges[0].length==2),"数据尺寸无效。"); for(int[] row:edges) for(int x:row) in.range(x,0,n-1);  int[][] queries=in.grid(); in.check(queries.length>=0 && queries.length<=12 && (queries.length==0 || queries[0].length==2),"数据尺寸无效。"); for(int[] row:queries) for(int x:row) in.range(x,0,n-1);  return s.checkIfPrerequisite(n,edges,queries);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Boolean> checkIfPrerequisite(int n, int[][] edges, int[][] queries) { // 先在可达矩阵中标记所有直接边。逐个启用中转课程 k，若 i 能到 k 且 k 能到 j，就标记 i 能到 j。最后按查询读表。
+        //< __view.begin("").scalar("n",n).grid("edges",edges).show().quiz("图中有几个顶点？", n, "顶点编号从零开始。").step(START, "两门课之间没有直接连线，允许经过中间的一门课能否补上这条关系？");
+        int m = edges.length; // 读取边的总条数。
+        //> __view.begin("").scalar("n",n).scalar("m",m).show().quiz("输入包含多少条边？", m, "每行代表一条有向边，重复边也计入。").step(UPDATE_VARIABLE, "读取边的总条数。");
+        int[][] reach = new int[n][n]; // 开始时没有已知的非空路径。
+        //> __view.begin("").grid("reach",reach).show().step(UPDATE_VARIABLE, "开始时没有已知的非空路径。");
+        for (int e = 0; e < m; ++e) { // 先登记直接先修关系。
+        //> __view.begin("").scalar("e",e).show().step(ENTER_LOOP, "先登记直接先修关系。");
+            int a = edges[e][0]; // 读取先修课程。
+            //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "读取先修课程。");
+            int b = edges[e][1]; // 读取后续课程。
+            //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "读取后续课程。");
+            reach[a][b] = 1; // 这条边本身就是路径。
+            //> __view.begin("").grid("reach",reach,a,b).show().step(WRITE, "这条边本身就是路径。");
+        }
+        for (int k = 0; k < n; ++k) { // 启用一门新的中转课程。
+        //> __view.begin("").scalar("k",k).show().step(ENTER_LOOP, "启用一门新的中转课程。");
+            for (int i = 0; i < n; ++i) { // 依次考虑候选起点。
+            //> __view.begin("").scalar("i",i).scalar("k",k).show().step(ENTER_LOOP, "依次考虑候选起点。");
+                //< __view.begin("").grid("reach",reach,i,k).show().step(COMPARE, "起点能到该中转点吗？");
+                if (reach[i][k] == 1) { // 起点能到该中转点吗？
+                    for (int j = 0; j < n; ++j) { // 向所有可能的终点延伸。
+                        if (reach[k][j] == 1) { // 中转点能到该终点吗？
+                            reach[i][j] = 1; // 把两段路径拼成一条。
+                            //> __view.begin("").grid("reach",reach,i,j).scalar("k",k).show().step(WRITE, "把两段路径拼成一条。");
+                        }
+                    }
+                }
+            }
+        }
+        List<Boolean> out = new ArrayList<>(); // 按查询顺序收集布尔值。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按查询顺序收集布尔值。");
+        for (int[] pair : queries) { // 取出下一组课程。
+        //> __view.begin("").lane("pair",ARRAY,pair).show().step(ENTER_LOOP, "取出下一组课程。");
+            int source = pair[0]; // 读取查询起点。
+            //> __view.begin("").scalar("source",source).show().step(UPDATE_VARIABLE, "读取查询起点。");
+            int target = pair[1]; // 读取查询终点。
+            //> __view.begin("").scalar("source",source).scalar("target",target).show().step(UPDATE_VARIABLE, "读取查询终点。");
+            out.add(reach[source][target] == 1); // 直接查询两点之间的可达标记。
+            //> __view.begin("").grid("reach",reach,source,target).lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "直接查询两点之间的可达标记。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回每次查询的判定。");
+        return out; // 返回每次查询的判定。
+    }

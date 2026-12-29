@@ -1,0 +1,72 @@
+name=节点间通路 · 起点队列扩展
+topics=图论
+format=四行依次输入顶点数、边矩阵、起点和终点。每条边用两个编号表示，边与边之间用分号分隔，空图的边写 []。输出布尔值。
+lc=401
+slug=route-between-nodes-lcci
+difficulty=2
+boundary=演示范围为 1 至 16 个顶点，至多 36 条有向边，允许重边、自环以及不连通的顶点。起点和终点均在零至 n 减一之间。
+scene=从入口开始逐层寻找出口，遇到指向已经走过的位置就跳过。
+pre=每条有向边只允许按输入方向行走。队列中保存已经可达但尚未展开的顶点。
+idea=先登记全部出边。将起点标记并入队，每次取出一个顶点检查是否是目标，再将尚未见过的后继标记入队。
+proof=起点通过空路径到达，每个新顶点都可沿某条已知路径再走一步到达。若目标可达，沿路径归纳所有点都会入队，最终必然取出目标。
+vars=adj 按顶点列出后继，q 保存待扩展的点，seen 标记已入过队的顶点。
+invariant=队列中每个顶点都能从起点到达，每个已出队的非目标顶点的后继都已发现。
+time=O(n + E)。构建邻接表后，每个顶点至多出队一次，每条边至多检查一次。
+space=O(n + E)。邻接表保存全部边，访问表和队列至多容纳 n 个顶点。
+mistakes=标记要在入队时完成。若双向加入邻接表，单向路径会被误判为可逆。
+pitch=我从起点做一次广度优先搜索，每个顶点只进队一次，看到目标就返回真。
+template=public boolean findWhetherExistsPath(int n, int[][] graph, int start, int target) {\n    int m = graph.length;\n    List<List<Integer>> adj = new ArrayList<>();\n    for (int i = 0; i < n; ++i) {\n        adj.add(new ArrayList<>());\n    }\n    for (int[] p : graph) {\n        adj.get(p[0]).add(p[1]);\n    }\n    int[] seen = new int[n];\n    Deque<Integer> q = new ArrayDeque<>();\n    seen[start] = 1;\n    q.addLast(start);\n    while (!q.isEmpty()) {\n        int u = q.removeFirst();\n        if (u == target) {\n            return true;\n        }\n        for (int v : adj.get(u)) {\n            if (seen[v] == 0) {\n                seen[v] = 1;\n                q.addLast(v);\n            }\n        }\n    }\n    return false;\n}
+case=3|0 1;1 2;0 1|0|2 => true
+case=3|0 1;1 2|2|0 => false
+case=1|[]|0|0 => true
+case=4|0 1;1 0;2 3|0|3 => false
+case=2|0 0;0 1|0|1 => true
+run=int n=in.range(in.num(),1,16); int[][] graph=in.grid(); in.check(graph.length>=0 && graph.length<=36 && (graph.length==0 || graph[0].length==2),"数据尺寸无效。"); for(int[] row:graph) for(int x:row) in.range(x,0,n-1);  int start=in.range(in.num(),0,n-1); int target=in.range(in.num(),0,n-1); return s.findWhetherExistsPath(n,graph,start,target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean findWhetherExistsPath(int n, int[][] graph, int start, int target) { // 先登记全部出边。将起点标记并入队，每次取出一个顶点检查是否是目标，再将尚未见过的后继标记入队。
+        //< __view.begin("").scalar("n",n).grid("graph",graph).show().quiz("图中有几个顶点？", n, "顶点编号从零开始。").step(START, "从入口开始逐层寻找出口，遇到指向已经走过的位置就跳过。");
+        int m = graph.length; // 读取边的总条数。
+        //> __view.begin("").scalar("n",n).scalar("m",m).show().quiz("输入包含多少条边？", m, "每行代表一条有向边，重复边也计入。").step(UPDATE_VARIABLE, "读取边的总条数。");
+        List<List<Integer>> adj = new ArrayList<>(); // 为有向边建立邻接表。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "为有向边建立邻接表。");
+        for (int i = 0; i < n; ++i) { // 每个点需要一行出边。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "每个点需要一行出边。");
+            adj.add(new ArrayList<>()); // 为当前顶点新建空表。
+        }
+        for (int[] p : graph) { // 按给定方向连接顶点。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "按给定方向连接顶点。");
+            adj.get(p[0]).add(p[1]); // 把终点登记到起点名下。
+            //> __view.begin("").lane("p",ARRAY,p).show().step(UPDATE_VARIABLE, "把终点登记到起点名下。");
+        }
+        int[] seen = new int[n]; // 初始化发现标记。
+        //> __view.begin("").lane("seen",ARRAY,seen).show().step(UPDATE_VARIABLE, "初始化发现标记。");
+        Deque<Integer> q = new ArrayDeque<>(); // 分配待展开队列。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "分配待展开队列。");
+        seen[start] = 1; // 空路径已能到达起点。
+        //> __view.begin("").lane("seen",ARRAY,seen,"start",start).show().step(WRITE, "空路径已能到达起点。");
+        q.addLast(start); // 从起点开始搜索。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "从起点开始搜索。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int u = q.removeFirst(); // 选择下一个可达顶点。
+            //> __view.begin("").scalar("u",u).lane("q",QUEUE,q).show().step(DEQUEUE, "选择下一个可达顶点。");
+            //< __view.begin("").scalar("u",u).scalar("target",target).show().step(COMPARE, "已经到达目标吗？");
+            if (u == target) { // 已经到达目标吗？
+                //< __view.begin("").scalar("u",u).scalar("target",target).show().step(RETURN_FUNCTION, "找到了一条有效路径。");
+                return true; // 找到了一条有效路径。
+            }
+            for (int v : adj.get(u)) { // 按给定方向扩展出边。
+            //> __view.begin("").scalar("u",u).scalar("v",v).show().step(ENTER_LOOP, "按给定方向扩展出边。");
+                //< __view.begin("").lane("seen",ARRAY,seen,"v",v).show().step(COMPARE, "是否首次发现这个顶点？");
+                if (seen[v] == 0) { // 是否首次发现这个顶点？
+                    seen[v] = 1; // 在入队之前完成标记。
+                    //> __view.begin("").lane("seen",ARRAY,seen,"v",v).show().step(WRITE, "在入队之前完成标记。");
+                    q.addLast(v); // 等待继续扩展。
+                    //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "等待继续扩展。");
+                }
+            }
+        }
+        //< __view.begin("").lane("seen",ARRAY,seen,"target",target).show().step(RETURN_FUNCTION, "搜索结束仍未遇到目标。");
+        return false; // 搜索结束仍未遇到目标。
+    }
