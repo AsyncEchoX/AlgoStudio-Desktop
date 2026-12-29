@@ -31,13 +31,25 @@ class QuestionTest {
             }
         }
         assertEquals(3 * Catalog.expected("samples"),cases);
-        assertEquals(2,Catalog.all().stream().filter(l->Question.of(l.id()).companionSql().isPresent()).count());
-        for(var m:CodeTop.atRank(421).orElseThrow().methods()){
-            var q=Question.of(m.id());
-            var sql=q.companionSql().orElseThrow();
-            assertTrue(sql.contains("SELECT") && sql.contains("Examinations"));
-            assertFalse(q.text(m.lesson()).contains(sql));
+        var database=new HashSet<String>();
+        for(var row:Catalog.read("codetop-database.tsv").lines().skip(1).toList()) {
+            String[] fields=row.split("\t");
+            CodeTop.atRank(Integer.parseInt(fields[0])).ifPresent(e->{
+                for(var m:e.methods()) {
+                    assertTrue(database.add(m.id()));
+                    var problem=Problem.of(m.lesson());
+                    assertEquals(fields[1],problem.code());
+                    assertEquals(fields[2],problem.slug());
+                    var q=Question.of(m.id());
+                    var sql=q.companionSql().orElseThrow();
+                    assertTrue(sql.contains("SELECT"),m.id());
+                    if(e.rank()==421)assertTrue(sql.contains("Examinations"));
+                    assertFalse(q.text(m.lesson()).contains(sql),m.id());
+                }
+            });
         }
+        assertTrue(database.containsAll(List.of("exams-aggregate","exams-correlated")));
+        assertEquals(database.size(),Catalog.all().stream().filter(l->Question.of(l.id()).companionSql().isPresent()).count());
         assertEquals(Question.of("unique").title(),Question.of("unique-set").title());
         assertThrows(IllegalArgumentException.class,()->Question.of("unique").text(Catalog.get("daily")));
     }

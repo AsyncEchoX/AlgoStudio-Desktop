@@ -137,6 +137,24 @@ def courses(seen):
     return samples
 
 
+def sql_lessons(groups):
+    """Each method for an integrated database problem must have a verified SQL companion."""
+    source = table(ROOT / "docs/codetop-database.tsv", 3, "rank\tleetcode_code\tleetcode_slug")
+    expected = set()
+    ranks = set()
+    for rank, code, slug in source:
+        require(rank not in ranks and 1 <= int(rank) <= 1160 and code.isdecimal(), rank)
+        ranks.add(rank)
+        for lesson, _ in groups.get(rank, []):
+            meta = (RES / f"lessons/{lesson}.algo").read_text(encoding="utf-8-sig").splitlines()
+            require(f"lc={code}" in meta and f"slug={slug}" in meta, f"database lesson {lesson}")
+            expected.add(lesson)
+    require(len(ranks) == 21, "database problems in 2026-12-29 snapshot")
+    actual = {path.stem for path in (RES / "sql").glob("*.sql")}
+    require(actual == expected, f"SQL companions {sorted(actual ^ expected)}")
+    return ",".join(sorted(expected))
+
+
 def catalog_index(parts, published, groups, seen, direct, related, samples):
     """Build the receipt shared by the desktop, release checks and offline guides."""
     meta = {row[0]: row for row in table(RES / "tutorials.tsv", 4)}
@@ -154,7 +172,7 @@ def catalog_index(parts, published, groups, seen, direct, related, samples):
                  directKeys=len(published)+len(direct), tutorials=sum(bool(v) for v in links.values()),
                  rankedTutorials=sum(bool(links[k]) for _, k in published.values()),
                  problemLinks=kinds["PROBLEM"], topicLinks=kinds["TOPIC"], relatedLinks=kinds["RELATED"],
-                 articles=len({v[3].split("#")[0] for v in meta.values()}))
+                 articles=len({v[3].split("#")[0] for v in meta.values()}), sql=sql_lessons(groups))
     return "".join(f"{k}={v}\n" for k, v in stats.items())
 
 

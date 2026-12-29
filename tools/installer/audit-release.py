@@ -19,6 +19,7 @@ from urllib.parse import quote
 RECEIPT = Path(__file__).with_name("catalog.properties").read_text("ascii")
 COUNTS = dict(line.split("=", 1) for line in RECEIPT.splitlines())
 RANKED = COUNTS["parts"].split(",")
+SQL = set(COUNTS["sql"].split(","))
 
 BANNED = re.compile(
     r"(?i)(^|/)(\.env(\..*)?|\.git|\.ssh|\.aws|\.gradle|\.idea|__pycache__|"
@@ -181,6 +182,9 @@ def verify_handouts(library, exercises, ids):
         check(all(len(row) == width and all(item.strip() for item in row) for row in fields), "Malformed " + name)
         return fields
 
+    sql_files = [name for name in library.namelist() if name.startswith("sql/") and name.endswith(".sql")]
+    check(SQL <= ids and sorted(sql_files) == sorted(f"sql/{lesson}.sql" for lesson in SQL),
+          "Missing, duplicate or unexpected SQL companions")
     ranking = [r for part in RANKED
                for r in rows(part, 11)]
     check([int(r[0]) for r in ranking] == list(range(1, int(COUNTS["ranks"]) + 1)), "Missing CodeTop rank")
@@ -227,7 +231,8 @@ def verify_handouts(library, exercises, ids):
         article = articles.get(lesson, articles.get(primary.get(lesson)))
         check(handout.count("programmercarl.com") == int(bool(article)) and (not article or article in handout),
               "Tutorial mismatch in " + lesson)
-        if lesson in ("exams-aggregate", "exams-correlated"):
+        check(handout.count("~~~sql\n") == int(lesson in SQL), "SQL block count in " + lesson)
+        if lesson in SQL:
             sql = resource(f"sql/{lesson}.sql").strip()
             check("~~~sql\n" + sql + "\n~~~" in handout, "SQL mismatch in " + lesson)
         linked += int(bool(article))
@@ -279,7 +284,7 @@ def main():
             check(library.read("catalog.properties").decode("ascii").splitlines() == RECEIPT.splitlines(),
                   "Unexpected catalog receipt")
             check({*RANKED, "codetop-extra.tsv",
-                   "sql/exams-aggregate.sql", "sql/exams-correlated.sql", "questions.tsv", "solutions.tsv", "tutorials.tsv",
+                   "questions.tsv", "solutions.tsv", "tutorials.tsv",
                    "cpp/io.hpp", "python/io.py", "python/guide.tsv"} <= files,
                   "Missing teaching resources")
             with zipfile.ZipFile(folder / lessons) as exercises:

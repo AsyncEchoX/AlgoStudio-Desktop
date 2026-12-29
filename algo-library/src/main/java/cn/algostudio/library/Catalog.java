@@ -20,6 +20,8 @@ public final class Catalog {
         return Integer.parseInt(Objects.requireNonNull(COUNTS.getProperty(name),name));
     }
     static List<String> rankedFiles() { return List.of(COUNTS.getProperty("parts").split(",")); }
+    private static final Set<String> SQL=Set.of(COUNTS.getProperty("sql").split(","));
+    static boolean hasSql(String id) { return SQL.contains(id); }
     private static final String IN=read("In.java.txt");
     private static final List<Hot> HOT=read("hot100.tsv").lines().filter(s->!s.isBlank()).map(s->{
         String[] p=s.split("\t");

@@ -10,7 +10,7 @@ python3 -X utf8 -B tools/verify-exam-queries.py
 python3 -X utf8 -B tools/check-reports.py --native-only
 ~~~
 
-当前开发进度见[分批记录](EXPANSION.md)。原始交接提交 `27ceac9` 的结果为 `500/1160 ranked`、`1108 methods`、`1148 lessons`、`6605 cases`、`660 pending`。SQL 示例应通过 10 项。第三条命令从存档重建高亮与真实停靠点的顺序，不会启动调试器。将第一条命令的 `10` 改为 `660` 并把标准输出重定向到工作区外的 TSV 文件，就能得到完整待办清单，摘要写入标准错误。
+当前开发进度见[分批记录](EXPANSION.md)。原始交接提交 `27ceac9` 的结果为 `500/1160 ranked`、`1108 methods`、`1148 lessons`、`6605 cases`、`660 pending`。原有的 10 项 SQL 继续校验，新增数据库题的每种解法也按课件全部样例执行 SQL。第三条命令从存档重建高亮与真实停靠点的顺序，不会启动调试器。将第一条命令的 `10` 改为 `660` 并把标准输出重定向到工作区外的 TSV 文件，就能得到完整待办清单，摘要写入标准错误。
 
 [仓库](https://github.com/AsyncEchoX/AlgoStudio-Desktop) · [云端构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml) · [测试进度](../TEST_REPORT.md) · [课件规范](../LESSON_FORMAT.md) · [架构](../ARCHITECTURE.md) · [使用说明](../USER_GUIDE.md)
 

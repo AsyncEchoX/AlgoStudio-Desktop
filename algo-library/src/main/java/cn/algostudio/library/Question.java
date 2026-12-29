@@ -20,10 +20,7 @@ public record Question(String id, String body, String constraints, String exampl
     public static String show(String value) { return value.isEmpty()?"\"\"":value; }
     /** Optional companion SQL, separate from the exercise prompt and the code editor. */
     public Optional<String> companionSql() {
-        return switch(id) {
-            case "exams-aggregate", "exams-correlated" -> Optional.of(Catalog.read("sql/"+id+".sql").strip());
-            default -> Optional.empty();
-        };
+        return Catalog.hasSql(id) ? Optional.of(Catalog.read("sql/"+id+".sql").strip()) : Optional.empty();
     }
     public String text(Lesson lesson) {
         if(!id.equals(lesson.id()))throw new IllegalArgumentException("题目与用例不匹配");

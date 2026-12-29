@@ -5,6 +5,7 @@ tasks.processResources { from(rootProject.file("tools/installer/catalog.properti
 tasks.processTestResources {
     from(rootProject.file("docs/codetop-20261229.tsv"))
     from(rootProject.file("docs/codetop-link-aliases.tsv"))
+    from(rootProject.file("docs/codetop-database.tsv"))
 }
 
 val generated = layout.buildDirectory.dir("generated/sources/lessons")
