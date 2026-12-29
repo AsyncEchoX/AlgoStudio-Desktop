@@ -144,24 +144,9 @@ internal static class Product {
         Require(Links().Any(p=>Same(p,path)),"快捷方式路径无效。");
         if(!create&&!File.Exists(path))return;
         NoLink(path);
-        dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
-        dynamic link=null;
-        try {
-            link=shell.CreateShortcut(path);
-            if(File.Exists(path)&&!Same((string)link.TargetPath,App))return;
-            if(create){
-                link.TargetPath=App;
-                link.Arguments="";
-                link.WorkingDirectory=Dest;
-                link.Description="Java 21、C++20 和 Python 3.14 算法动画和调试";
-                link.IconLocation=App+",0";
-                link.WindowStyle=1;
-                link.Save();
-            }else File.Delete(path);
-        }finally{
-            if(link!=null)Marshal.FinalReleaseComObject(link);
-            Marshal.FinalReleaseComObject(shell);
-        }
+        if(File.Exists(path)&&!Same(ShortcutFile.Target(path),App))return;
+        if(create)ShortcutFile.Create(path,App,Dest);
+        else File.Delete(path);
     }
     internal static void CheckRegistry() {
         using(var k=Registry.CurrentUser.OpenSubKey(RegBase+"\\"+RegName)){

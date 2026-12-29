@@ -47,7 +47,7 @@ $common=@('/nologo','/target:winexe','/platform:x64','/optimize+','/warnaserror+
     "/win32icon:$root\tools\AlgoStudio.ico","/win32manifest:$PSScriptRoot\installer.manifest",
     '/r:System.Core.dll','/r:Microsoft.CSharp.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',
     '/r:System.IO.Compression.dll',"/resource:$manifest,files.tsv")
-$sources=@("$PSScriptRoot\Product.cs","$PSScriptRoot\Scope.cs",$metadata)
+$sources=@("$PSScriptRoot\Product.cs","$PSScriptRoot\ShortcutFile.cs","$PSScriptRoot\Scope.cs",$metadata)
 $declarations='internal static class Package { internal const string Version="'+$Version+
     '"; internal const long Size='+$size+'L; internal const string Hash="'+$sha+'";'
 [IO.File]::WriteAllText($metadata,($declarations+'}'),$utf8)

@@ -32,7 +32,7 @@ function Invoke-Fixture([string]$Phase,[string]$Executable,[int]$Expected) {
     }
 }
 [void][IO.Directory]::CreateDirectory($tools)
-foreach($n in @('Product.cs','Uninstall.cs','Setup.cs','installer.manifest','build.ps1')){
+foreach($n in @('Product.cs','ShortcutFile.cs','Uninstall.cs','Setup.cs','installer.manifest','build.ps1')){
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $n) -Destination $tools
 }
 # Keep diagnostics confined to the synthetic binaries. Include the failing operation
@@ -68,10 +68,37 @@ Assert-Condition ($LASTEXITCODE -eq 0) 'Could not create QA zip.'
 foreach($n in @('desktop','menu')){[void][IO.Directory]::CreateDirectory((Join-Path $work $n))}
 Invoke-Fixture fresh-install $exe 0
 Assert-Condition (Test-Path -LiteralPath "$dest\Uninstall.exe") 'Fresh install failed.'
+# Inspect shortcuts independently of the production IShellLinkW writer.
+$actualLinks=@(Get-ChildItem -Path "$work\desktop\*.lnk","$work\menu\*.lnk")
+Assert-Condition ($actualLinks.Count -eq 2) 'Missing fixture links.'
+$shell=New-Object -ComObject WScript.Shell
+try {
+    foreach ($file in $actualLinks) {
+        Assert-Condition ($file.Name -ceq 'AlgoStudio 算法实验室.lnk') 'Incorrect localized filename.'
+        $read=$shell.CreateShortcut($file.FullName)
+        try {
+            Assert-Condition ($read.TargetPath -eq "$dest\AlgoStudio.exe" -and $read.WorkingDirectory -eq $dest -and !$read.Arguments) 'Shortcut lost its Unicode target or working directory.'
+        } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($read) }
+    }
+    $other=$shell.CreateShortcut("$work\foreign.lnk")
+    try {
+        $other.TargetPath="$sample\AlgoStudio.exe"
+        $other.Save()
+    } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($other) }
+} finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
 Invoke-Fixture fresh-uninstall "$dest\Uninstall.exe" 0
 Assert-Condition (!(Test-Path -LiteralPath $dest)) 'Fresh uninstall left original files behind.'
 Assert-Condition (!(Test-Path -LiteralPath $reg)) 'Fresh uninstall left registration behind.'
-foreach($n in @('desktop','menu')){
+# An unrelated shortcut at our exact display path must survive install and removal byte for byte.
+$foreign=Join-Path "$work\desktop" $actualLinks[0].Name
+[IO.File]::Move("$work\foreign.lnk",$foreign)
+$digest=(Get-FileHash -LiteralPath $foreign -Algorithm SHA256).Hash
+Invoke-Fixture protect-shortcut $exe 0
+Assert-Condition ((Get-FileHash -LiteralPath $foreign -Algorithm SHA256).Hash -eq $digest) 'Other shortcut overwritten.'
+Invoke-Fixture retain-shortcut "$dest\Uninstall.exe" 0
+Assert-Condition ((Get-FileHash -LiteralPath $foreign -Algorithm SHA256).Hash -eq $digest) 'Other shortcut removed.'
+[IO.File]::Delete($foreign)
+foreach($n in @('menu')){
     $source=(Resolve-Path -LiteralPath (Join-Path $work $n)).Path
     Assert-Condition ($source -eq (Join-Path $work $n)) 'Unexpected link fixture path.'
     [IO.Directory]::Delete($source,$false)
@@ -81,8 +108,9 @@ Invoke-Fixture protect-unrelated $exe 1
 Assert-Condition ([IO.File]::ReadAllText("$dest\user-file.txt") -eq 'preserve me') 'Unrelated folder changed.'
 Write-Fixture "$dest\AlgoStudio.exe" 'previous'
 Write-Fixture "$dest\app\AlgoStudio.cfg" 'app.mainclass=cn.algostudio.desktop.Launcher'
-# Missing shortcut directories force a failure after the new tree has been moved.
+# A missing menu forces rollback after the first link has already been written.
 Invoke-Fixture verify-rollback $exe 1
+Assert-Condition (!(Test-Path -LiteralPath $foreign)) 'Rollback left a desktop shortcut.'
 Assert-Condition ([IO.File]::ReadAllText("$dest\AlgoStudio.exe") -eq 'previous') 'Upgrade rollback failed.'
 Assert-Condition (!(Test-Path -LiteralPath $reg)) 'Test key should not exist.'
 foreach($n in @('desktop','menu')){[void][IO.Directory]::CreateDirectory((Join-Path $work $n))}
