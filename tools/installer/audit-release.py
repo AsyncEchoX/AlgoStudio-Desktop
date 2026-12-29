@@ -243,10 +243,24 @@ def verify_handouts(library, exercises, ids):
     print("Matched prompts, frequency labels and first examples", len(prompts), "tutorials", linked, flush=True)
 
 
+def exercise_manifest(exercises):
+    """Digest every verified file so a local export can be compared without running the image."""
+    paths = exercises.namelist()
+    check(len(paths) == len(set(paths)), "Repeated exercise path")
+    exercise_catalog(set(paths))
+    records = ["path\tbytes\tsha256"]
+    for name in sorted(paths):
+        data = exercises.read(name)
+        records.append(f"{name}\t{len(data)}\t{hashlib.sha256(data).hexdigest()}")
+    return "\n".join(records) + "\n"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
     parser.add_argument("--version", required=True)
+    parser.add_argument("--exercise-manifest", type=Path,
+                        help="After passing all package checks, write per-file digests to a fresh TSV outside dist.")
     args = parser.parse_args()
     folder, version = args.folder.resolve(strict=True), args.version
     check(re.fullmatch(r"\d+\.\d+\.\d+", version), "Invalid version")
@@ -311,6 +325,14 @@ def main():
         stub = binary[:start] + binary[end:]
     check(stub.count(manifest) == 2, "Install or uninstall manifest mismatch")
     inspect("installer bootstrap", stub)
+    if args.exercise_manifest:
+        path = args.exercise_manifest.resolve()
+        check(folder not in path.parents and path.suffix == ".tsv", "Choose a new TSV outside the release folder")
+        with zipfile.ZipFile(folder / lessons) as exercises:
+            text = exercise_manifest(exercises)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("x", encoding="utf-8", newline="\n") as output:
+            output.write(text)
     print("PASS: four release files, archive contents, installer payload and both manifests")
 
 
