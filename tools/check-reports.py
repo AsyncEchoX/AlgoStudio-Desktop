@@ -777,7 +777,9 @@ def main():
     switches(samples, set(exercises))
     live_and_listings(samples)
     motion(samples)
-    runpy.run_path(str(PROJECT / "tools/viewport-audit/reports.py"))["check"](samples)
+    viewport = runpy.run_path(str(PROJECT / "tools/viewport-audit/reports.py"))
+    viewport["check"](samples)
+    viewport["compare_platforms"](samples)
     print("PASS: debugger stops, teaching steps, visible lines, replay and language-switch reports agree.")
 
 

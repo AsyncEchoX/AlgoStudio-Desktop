@@ -106,6 +106,35 @@ def check(samples, folder=REPORTS):
     print(total, "viewport checks including narrow and wrapped listings")
 
 
+def compare_platforms(samples, folder=REPORTS):
+    """Independent native line and visibility checks, then compare the scripted positions."""
+    scope = max(int(row.split("\t")[0]) for row in
+                (TOOLS.parent / "algo-library/src/main/resources/solutions.tsv").read_text("utf-8").splitlines())
+    base = folder / "portable" / f"viewport-{scope}"
+    with base.with_suffix(".tsv").open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    require(len(rows) == len(FILES) and {r["file"] for r in rows} == set(FILES), "portable viewport set")
+    transitions = Counter()
+    with ZipFile(base.with_suffix(".zip")) as linux, ZipFile(folder / "viewport-events.zip") as windows:
+        keys = [VERSION + "/" + name for name in FILES]
+        require(sorted(linux.namelist()) == sorted(keys), "portable viewport archive")
+        for row in rows:
+            name = row["file"]
+            item = VERSION + "/" + name
+            data = linux.read(item)
+            require(summarize(name, data, samples) == row, (name, "portable viewport summary"))
+            # Compare the first nine fields up through the highlighted source line.
+            # Actual viewport dimensions and glyph bounds vary with the OS.
+            left, right = data.splitlines(), windows.read(item).splitlines()
+            require(left[0] == right[0], (name, "viewport columns"))
+            for i, (a, b) in enumerate(zip(left[1:], right[1:], strict=True), 1):
+                x, y = a.split(b"\t"), b.split(b"\t")
+                require(len(x) == len(y) == 14 and x[:9] == y[:9], (name, "viewport position", i))
+                transitions[x[-1], y[-1]] += 1
+    print(transitions.total(), "matching viewport positions, tall on Linux only",
+          transitions[b"TALL_TOP", b"PASS"], "tall on Windows only", transitions[b"PASS", b"TALL_TOP"])
+
+
 def archive(source, samples, folder=REPORTS):
     """Replace only current-version records. Validate all four reports before updating either file."""
     old = [r for r in read_index(folder) if r["version"] != VERSION]

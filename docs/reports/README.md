@@ -6,13 +6,15 @@
 - 扩容后的 Linux 实测保存在 [expansion](expansion)，按批次存放索引、源文件摘要、三语言实际停靠点和逐例结果。验证时同时检查目录中的样例是否完整，并拒绝重复样例及缺失的停靠点。交接时的原生证据为 `native-events.zip`、`java-lines.tsv`、`native-lines.tsv`、`python-lines.tsv`。只读检查使用 `python -X utf8 -B tools/check-reports.py --native-only`。
 - [独立练习](exercises.tsv)记录全部 2,470 个课例在三种语言中的独立程序、解题代码及模板结果。[Windows 桌面样例](sample-steps.tsv)按语言、课例和样例序号与 [Linux 独立记录](portable/sample-steps-1160.zip)匹配。两端的 38,763 项记录逐行核对了代码行号、步数、变量数量与变化、空帧和重新展开变量面板时的步号。`reopened_step` 是[面板重新展开](../../tools/ContinuityAudit.java)的位置。关闭应用再恢复学习记录的检查见下项。
 - [学习档案升级](profile-upgrade.txt)使用隔离档案，覆盖从 1.2.0 继续打开和恢复旧版 JSON。[handoff](handoff)保留原交接的回放、独立练习检查点、待跑解法与调试基线，用于复算增量数据。
-- 回放、视口和安装还有旧版记录，等待本次 Windows 全量验收替换。最终状态见[测试记录](../../TEST_REPORT.md)。
+- 回放和安装还有旧版记录，等待本次 Windows 全量验收替换。最终状态见[测试记录](../../TEST_REPORT.md)。
 
 ## 图形与切换记录
 
 [图形管线](graphics.tsv)依据 Prism 实际初始化结果登记了 13 组设置。连续播放、变速、执行框滑动、快速单步和语言切换各有一份软件渲染结果和一份系统图形结果。后者文件名带 `-system`。五个软件渲染作业均使用 SWPipeline，五个系统图形作业和实时切换、代码列表、学习速度三项均使用 D3DPipeline。其他机器的系统图形设置可能回退到软件管线。先前的 `*-d3d.tsv` 和旧版离线构建自检保存在[1.2.0 历史验收](history/1.2.0/README.md)。
 
 `live-switches.tsv` 的 72 次播放中切换逐项检查了切换前、切换后和下一步的真实行号。`listings.tsv` 按实际操作顺序核对 360 次定位和视图切换，包括反向定位、独立程序与解题类切换、双栏对比。回放报告使用 JavaFX 回调时间，不推算显示器帧率。
+
+[桌面作业索引](desktop-evidence.tsv)登记了 13 份 Windows 作业的提交和产物摘要。与图形管线表的分组不同，索引中的一个作业可能使用多项控件检查。两套独立的[代码视口记录](windows/README.md#代码视口)逐项对照了全部 503,157 个位置。
 
 ## 核验完整练习包
 
