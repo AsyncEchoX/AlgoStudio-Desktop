@@ -1,0 +1,52 @@
+name=公平的糖果交换 · 枚举交换
+topics=哈希表
+format=第一行输入甲各盒的糖果数，第二行输入乙各盒的糖果数，行内用空格。输出一对整数，先甲后乙。
+lc=888
+slug=fair-candy-swap
+difficulty=1
+boundary=每人有 1 至 18 盒，每盒 1 至 100 颗。两人的原始总量不同且保证存在可行交换。若有多解，课件选择甲交出数量最少的一组。
+scene=列出两个人各自可能交出的盒子，逐对核算交换后双方手里各有多少糖。
+pre=一次交换要同时扣除交出的盒子和加上收到的盒子。可以复用双方原总量。
+idea=先计算甲乙总量，再枚举双方各一盒。比较换完后的新总量，满足条件时保留甲方交出最少的一对。
+proof=每一种实际交换都对应一对下标，嵌套循环不会遗漏。判断式直接计算实际结果，因此只会记录合法解，逐次取最小符合约定。
+vars=sumA、sumB 是原总量，x、y 是待换盒子的大小，best 保存甲方最优大小，other 是对应的乙方大小。
+invariant=每次处理完一对盒子，已检查的合法交换中没有比当前记录的甲方用量更小的方案。
+time=O(mn)。两人分别有 m 和 n 盒，每对检查一次，加上求和仍在此上界内。
+space=O(1)。保存总量及当前最优的一对大小，不另存候选集合。
+mistakes=两个总量应同时从原值计算，不能把修改后的总量用于下一次尝试。
+pitch=我先算出双方原有糖果数，逐对模拟一换一，直接比较换完的总量，再按约定选出甲交得最少的方案。
+template=public int[] fairCandySwap(int[] alice, int[] bob) {\n    int sumA = Arrays.stream(alice).sum();\n    int sumB = Arrays.stream(bob).sum();\n    int best = 101;\n    int other = 0;\n    for (int x : alice) {\n        for (int y : bob) {\n            if (x < best && sumA - x + y == sumB - y + x) {\n                best = x;\n                other = y;\n            }\n        }\n    }\n    return new int[]{best,other};\n}
+case=1 1|2 2 => [1, 2]
+case=1 2|2 3 => [1, 2]
+case=2|1 3 => [2, 3]
+case=3 1 2|1 1 => [3, 1]
+case=5 1 4|2 3 1 => [4, 2]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=18,"数据尺寸无效。"); for(int x:a) in.range(x,1,100); int[] b=in.ints(); in.check(b.length>=1 && b.length<=18,"数据尺寸无效。"); for(int x:b) in.range(x,1,100); int d=Arrays.stream(a).sum()-Arrays.stream(b).sum(); in.check(d!=0 && Arrays.stream(a).anyMatch(u -> Arrays.stream(b).anyMatch(v -> 2*(u-v)==d)),"需要可交换的不同总量。"); return s.fairCandySwap(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] fairCandySwap(int[] alice, int[] bob) { // 先计算甲乙总量，再枚举双方各一盒。比较换完后的新总量，满足条件时保留甲方交出最少的一对。
+        //< __view.begin("").lane("alice",ARRAY,alice).show().quiz("输入数组长度是多少？", alice.length, "按输入顺序逐个计数。").step(START, "列出两个人各自可能交出的盒子，逐对核算交换后双方手里各有多少糖。");
+        int sumA = Arrays.stream(alice).sum(); // 统计甲方糖果总数。
+        //> __view.begin("").lane("alice",ARRAY,alice).scalar("sumA",sumA).show().quiz("甲有多少颗糖？", sumA, "求出第一行所有盒子数量的和。").step(UPDATE_VARIABLE, "统计甲方糖果总数。");
+        int sumB = Arrays.stream(bob).sum(); // 统计乙方糖果总数。
+        //> __view.begin("").lane("bob",ARRAY,bob).scalar("sumB",sumB).show().step(UPDATE_VARIABLE, "统计乙方糖果总数。");
+        int best = 101; // 用超过最大单盒数量的值代表尚未找到。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "用超过最大单盒数量的值代表尚未找到。");
+        int other = 0; // 等待记录乙方的盒子。
+        //> __view.begin("").scalar("other",other).show().step(UPDATE_VARIABLE, "等待记录乙方的盒子。");
+        for (int x : alice) { // 选择甲方的一盒。
+        //> __view.begin("").lane("alice",ARRAY,alice).scalar("x",x).show().step(ENTER_LOOP, "选择甲方的一盒。");
+            for (int y : bob) { // 选择乙方的一盒。
+            //> __view.begin("").lane("bob",ARRAY,bob).scalar("y",y).show().step(ENTER_LOOP, "选择乙方的一盒。");
+                //< __view.begin("").scalar("sumA",sumA).scalar("sumB",sumB).scalar("x",x).scalar("y",y).scalar("best",best).show().step(COMPARE, "比较双方换后的总量并检查能否改进。");
+                if (x < best && sumA - x + y == sumB - y + x) { // 比较双方换后的总量并检查能否改进。
+                    best = x; // 记录甲方较小的可行大小。
+                    //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "记录甲方较小的可行大小。");
+                    other = y; // 保存与之对应的乙方选择。
+                    //> __view.begin("").scalar("best",best).scalar("other",other).show().step(UPDATE_VARIABLE, "保存与之对应的乙方选择。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("best",best).scalar("other",other).show().step(RETURN_FUNCTION, "按甲、乙的顺序返回。");
+        return new int[]{best,other}; // 按甲、乙的顺序返回。
+    }

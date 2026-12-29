@@ -1,0 +1,55 @@
+name=角矩形的数量 · 列对历史计数
+topics=数学,哈希表
+format=输入一行零一矩阵，行内以空格分列、行间用分号。输出矩形数量。
+lc=750
+slug=number-of-corner-rectangles
+difficulty=2
+boundary=矩阵的行数和列数均为 1 至 7，元素为 0 或 1。行或列不足两个时没有矩形，顶点不同即为不同矩形。
+scene=让同一对列在第三行再次同时出现一，看看这一行能和此前几行组成新矩形。
+pre=把当前行作为下边，所有此前拥有相同一对端点的行都能作为上边。
+idea=从上到下扫描，在每行枚举两个为一的列。先累加这对列在旧行的出现次数，再为该列对计数加一。
+proof=每个合法矩形都对应一个唯一的下边及两端列号。处理下边时，其上边已计入这对列的历史次数且只出现一次，所以恰好贡献一次。
+vars=seen 按列对记录历史行数，r 表示当前下边，a 和 b 是两个列号，total 是已完成的矩形数量。
+invariant=进入新一行时，表中精确记录所有更早行的列对，累积结果包含这些行内的全部矩形。
+time=O(mn²)。每行至多检查 n 乘 n 减一再除以二对列，初始化列对表也在上界内。
+space=O(n²)。使用一张列数乘列数的历史表。
+mistakes=当前行不能和自己组成矩形。必须先读取历史次数，再登记本行。
+pitch=我按下边来统计，遇到一对端点就问以前有多少行也有这一对，直接把这个数加进去。
+template=public int countCornerRectangles(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int total = 0;\n    int[][] seen = new int[n][n];\n    for (int r = 0; r < m; ++r) {\n        for (int a = 0; a < n; ++a) {\n            for (int b = a + 1; b < n; ++b) {\n                if (grid[r][a] == 1 && grid[r][b] == 1) {\n                    total += seen[a][b];\n                    seen[a][b] += 1;\n                }\n            }\n        }\n    }\n    return total;\n}
+case=1 0 1;1 1 1 => 1
+case=1 1 1;1 1 1;1 1 1 => 9
+case=1 1 => 0
+case=0 0;0 0 => 0
+case=1 0 1;0 1 0;1 0 1 => 1
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 7 && a[0].length <= 7, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1);  return s.countCornerRectangles(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int countCornerRectangles(int[][] grid) { // 从上到下扫描，在每行枚举两个为一的列。先累加这对列在旧行的出现次数，再为该列对计数加一。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "让同一对列在第三行再次同时出现一，看看这一行能和此前几行组成新矩形。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int total = 0; // 尚未找到任何矩形。
+        //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "尚未找到任何矩形。");
+        int[][] seen = new int[n][n]; // 为每个列对建立历史计数。
+        //> __view.begin("").grid("seen",seen).show().step(UPDATE_VARIABLE, "为每个列对建立历史计数。");
+        for (int r = 0; r < m; ++r) { // 当前行提供下边。
+        //> __view.begin("").scalar("r",r).show().step(ENTER_LOOP, "当前行提供下边。");
+            for (int a = 0; a < n; ++a) { // 选择左端点。
+            //> __view.begin("").grid("grid",grid,r,a).show().step(ENTER_LOOP, "选择左端点。");
+                for (int b = a + 1; b < n; ++b) { // 选择右端点。
+                //> __view.begin("").grid("grid",grid,r,b).show().step(ENTER_LOOP, "选择右端点。");
+                    //< __view.begin("").grid("grid",grid,r,a,r,b).show().step(COMPARE, "确认两端都是一。");
+                    if (grid[r][a] == 1 && grid[r][b] == 1) { // 确认两端都是一。
+                        total += seen[a][b]; // 与含相同列对的每个旧行配对。
+                        //> __view.begin("").grid("seen",seen,a,b).scalar("total",total).show().step(UPDATE_VARIABLE, "与含相同列对的每个旧行配对。");
+                        seen[a][b] += 1; // 记录当前行供之后使用。
+                        //> __view.begin("").grid("seen",seen,a,b).show().step(WRITE, "记录当前行供之后使用。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("total",total).show().step(RETURN_FUNCTION, "返回所有角矩形的数量。");
+        return total; // 返回所有角矩形的数量。
+    }

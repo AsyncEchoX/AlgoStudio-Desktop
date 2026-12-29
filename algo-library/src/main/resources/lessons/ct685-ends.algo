@@ -1,0 +1,56 @@
+name=满足条件的子序列数目 · 排序双指针与二次幂
+topics=数组与双指针
+lc=1498
+slug=number-of-subsequences-that-satisfy-the-given-sum-condition
+difficulty=2
+format=第一行输入整数数组，第二行输入目标值，输出符合条件的非空子序列数对 1000000007 的余数。
+scene=固定最小值为三，尝试把七移出候选区间，观察中间的五和六还可以如何选取。
+pre=每个非空下标集合在排序后都有唯一最左位置。只比较最小与最大值时，改变下标排列不会改变可行性。
+idea=左右指针从有序数组两端出发。两端和过大就缩小右端，否则固定左端并允许区间剩余位置自由选择，然后推进左端。
+proof=当两端之和超限时，右端不能与任何尚未处理的更大最小值搭配。达到限制时，选定左端后余下每个位置都可以自由决定，贡献正好是二的区间间隔次方。
+vars=left 是当前最小项，right 是最大允许端点的候选，power 存放二次幂，total 保存累计余数。
+invariant=每轮开始时左侧更早的最小项已计完，右边排除的元素与任何剩余最小项都不能共同出现。
+time=O(n log n)，排序后预处理和指针移动均为线性时间。
+space=O(n)，保留排序副本与二次幂余数表。
+boundary=左右相同时仍要检查同一元素的两倍，满足时加入一种单项方案。
+mistakes=固定左端后不能再把它作为自由位置，也不能强制选择右端，右端表示允许的最大范围。
+pitch=我按最左被选位置把方案分组。最大允许端点只会往左移，区间里除最左项外都能任意取舍，所以直接加一个二次幂。
+template=public int numSubseq(int[] nums, int target) {\n    int n = nums.length;\n    int[] a = nums.clone();\n    Arrays.sort(a);\n    int mod = 1000000007;\n    int[] power = new int[n + 1];\n    power[0] = 1;\n    for (int i = 1; i <= n; ++i) {\n        power[i] = 2 * power[i - 1] % mod;\n    }\n    int total = 0;\n    int left = 0;\n    int right = n - 1;\n    while (left <= right) {\n        if (a[left] + a[right] <= target) {\n            total = (total + power[right - left]) % mod;\n            ++left;\n        } else {\n            --right;\n        }\n    }\n    return total;\n}
+case=3 5 6 7|9 => 4
+case=3 3 6 8|10 => 6
+case=2 3 3 4 6 7|12 => 61
+case=3|5 => 0
+case=5|10 => 1
+run=int[] a=in.ints(); in.range(a.length,1,60); for(int z:a) in.range(z,1,1000000); int b=in.range(in.num(),1,2000000); return s.numSubseq(a, b);
+%%
+    public int numSubseq(int[] nums, int target) { // 排序双指针与二次幂。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] a = nums.clone(); // 复制数组，保留输入次序。
+        Arrays.sort(a); // 按数值从小到大排列。
+        //> t.row("有序数组",a).step(WRITE,"按数值从小到大排列。");
+        int mod = 1000000007; // 使用指定模数。
+        int[] power = new int[n + 1]; // 按可自由选择的位置数索引方案。
+        power[0] = 1; // 零个可选位置只有一种选择。
+        for (int i = 1; i <= n; ++i) { // 预处理二的幂。
+            power[i] = 2 * power[i - 1] % mod; // 每多一位，可选或不选。
+            //> t.row("选择数",power).focus(i).deps(i-1).step(WRITE,"每多一位，可选或不选。");
+        }
+        int total = 0; // 初始还未统计任何方案。
+        int left = 0; // 最小候选从第一项开始。
+        int right = n - 1; // 最大候选从末项开始。
+        while (left <= right) { // 单项也要参与判断。
+            //< t.use("有序数组").range(left,right+1).var("target",target).quiz("右端能和左端一起选吗？",a[left]+a[right]<=target,"两端之和不超过目标才可同时使用。").step(COMPARE,"检查最大候选是否可用。");
+            if (a[left] + a[right] <= target) { // 检查最大候选是否可用。
+                total = (total + power[right - left]) % mod; // 左端必选，其余位置任意。
+                //> t.use("选择数").focus(right-left).var("total",total).step(UPDATE_VARIABLE,"左端必选，其余位置任意。");
+                ++left; // 这一最小项已计完。
+                //> t.var("left",left).step(MOVE_POINTER,"这一最小项已计完。");
+            } else { // 该最大项一定超限。
+                --right; // 排除过大的值。
+                //> t.var("right",right).step(MOVE_POINTER,"排除过大的值。");
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

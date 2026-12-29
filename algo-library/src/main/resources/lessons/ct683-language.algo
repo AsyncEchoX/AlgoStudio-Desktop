@@ -1,0 +1,59 @@
+name=扰乱字符串 · 生成每段可达的字符串集合
+topics=字符串,动态规划
+lc=87
+slug=scramble-string
+difficulty=3
+format=分两行输入等长的小写英文字符串，输出能否由第一串扰乱得到第二串。
+scene=从 abc 的三个单字符集合开始，列出 ab 和 bc 的可达排列，再把两个切点产生的结果合并去重。
+pre=一个来源区间能够产生的全部结果是有限集合，内部切分得到的两组结果可以独立配对。
+idea=为每个来源区间维护可生成字符串的集合。每个切点把左右集合做两两拼接，两种顺序都加入当前集合，最后检查完整集合是否包含目标。
+proof=单字符的结果只有自身。若两个较短区间的集合完整，那么从中任取两个结果并按任一种顺序拼接都合法。所有有效转换都有这样的首个切点，所以不会漏掉结果。
+vars=sets 按起点和长度索引集合，stride 是每个起点对应的列数，key 对应当前区间，p 是切分长度。
+invariant=构造当前集合时长度更小的结果都已收齐，插入重复字符串不会改变可达集合。
+time=O(n⁴R²) 期望时间，R 为任一区间的最大结果数。区间与切点共 O(n³) 种，每对集合拼接至多 R² 次，每次处理至多 n 个字符。
+space=O(n³R)，至多 n² 个集合，每个最多 R 个长度不超过 n 的字符串。不同字符较多时 R 可快速增长。
+boundary=重复字符可能让不同切点得到同一结果，使用集合统一去重。长度一时无须组合。
+mistakes=只拼接左后右会遗漏交换方案。必须先得到两侧全部可能结果，再尝试两种次序。
+pitch=我为原串的每一段生成全部可能结果。每个切点都把两边结果正反拼接，最终检查目标是否属于整段的集合。
+template=public boolean isScramble(String s1, String s2) {\n    int n = s1.length();\n    int stride = n + 1;\n    List<Set<String>> sets = new ArrayList<>();\n    for (int k = 0; k < n * stride; ++k) {\n        sets.add(new HashSet<>());\n    }\n    for (int i = 0; i < n; ++i) {\n        sets.get(i * stride + 1).add(s1.substring(i, i + 1));\n    }\n    for (int w = 2; w <= n; ++w) {\n        for (int i = 0; i <= n - w; ++i) {\n            int key = i * stride + w;\n            for (int p = 1; p < w; ++p) {\n                int left = i * stride + p;\n                int right = (i + p) * stride + w - p;\n                for (String a : sets.get(left)) {\n                    for (String b : sets.get(right)) {\n                        sets.get(key).add(a + b);\n                        sets.get(key).add(b + a);\n                    }\n                }\n            }\n            int size = sets.get(key).size();\n        }\n    }\n    return sets.get(n).contains(s2);\n}
+case=great|rgeat => true
+case=abcde|caebd => false
+case=a|a => true
+case=ab|ba => true
+case=aab|abb => false
+run=String a=in.line(); in.check(a.matches("[a-z]{1,7}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{1,7}"),"请检查字符串长度和允许的字符。"); in.check(a.length()==b.length(),"两个字符串应等长。"); return s.isScramble(a, b);
+%%
+    public boolean isScramble(String s1, String s2) { // 生成每段可达的字符串集合。
+        int n = s1.length(); // 两个字符串长度相同。
+        //> t.row("来源",s1).row("目标",s2).var("n",n).step(START,"两个字符串长度相同。");
+        int stride = n + 1; // 为每个起点预留所有长度。
+        List<Set<String>> sets = new ArrayList<>(); // 各段使用独立集合。
+        for (int k = 0; k < n * stride; ++k) { // 为每个复合下标分配空间。
+            sets.add(new HashSet<>()); // 创建空集合。
+        }
+        for (int i = 0; i < n; ++i) { // 先登记单字符。
+            sets.get(i * stride + 1).add(s1.substring(i, i + 1)); // 单字符只能产生自身。
+            //> t.use("来源").focus(i).var("i",i).step(WRITE,"单字符只能产生自身。");
+        }
+        for (int w = 2; w <= n; ++w) { // 按区间长度递增。
+            for (int i = 0; i <= n - w; ++i) { // 固定区间起点。
+                int key = i * stride + w; // 确定当前集合。
+                //> t.use("来源").range(i,i+w).var("w",w).step(SELECT_RANGE,"确定当前集合。");
+                for (int p = 1; p < w; ++p) { // 选择非空的左右两段。
+                    int left = i * stride + p; // 定位左集合。
+                    int right = (i + p) * stride + w - p; // 定位右集合。
+                    //> t.var("p",p).quiz("右段长度是多少？",w-p,"总长度扣掉左段长度。").step(READ,"定位右集合。");
+                    for (String a : sets.get(left)) { // 选取一种左段结果。
+                        for (String b : sets.get(right)) { // 与每种右段结果组合。
+                            sets.get(key).add(a + b); // 保留两段顺序。
+                            sets.get(key).add(b + a); // 同时纳入交换结果。
+                        }
+                    }
+                }
+                int size = sets.get(key).size(); // 统计去重后的结果数量。
+                //> t.var("结果数量",size).step(UPDATE_DP,"统计去重后的结果数量。");
+            }
+        }
+        //< t.var("命中",sets.get(n).contains(s2)).step(RETURN_FUNCTION,"起点零且长度为 n 的集合对应整个来源串。");
+        return sets.get(n).contains(s2); // 起点零且长度为 n 的集合对应整个来源串。
+    }

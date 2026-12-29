@@ -1,0 +1,60 @@
+name=公平的糖果交换 · 半差匹配
+topics=哈希表
+format=第一行输入甲各盒的糖果数，第二行输入乙各盒的糖果数，行内用空格。输出一对整数，先甲后乙。
+lc=888
+slug=fair-candy-swap
+difficulty=1
+boundary=每人有 1 至 18 盒，每盒 1 至 100 颗。两人的原始总量不同且保证存在可行交换。若有多解，课件选择甲交出数量最少的一组。
+scene=先计算双方总量相差多少，再试着用甲的一盒推出乙应该交出多少。
+pre=甲交出 x、乙交出 y 后，甲减少 x 减 y，乙增加相同数量，原总量差要恰好是这个数的两倍。
+idea=把乙的盒子大小存入哈希集合。对每个甲的大小，用总量半差算出所需的乙方大小，在集合中查询并保留最小的甲方选择。
+proof=交换后相等的等式化简为 x 减 y 等于两方总量差的一半，因此每个 x 都只有一个可能的 y。查询恰好验证这盒是否存在，比较所有成功项得到约定的解。
+vars=gap 是甲减乙的总量半差，stock 为乙的盒子集合，best 保存当前最小可行的甲方大小。
+invariant=处理完甲的前若干盒后，best 若非哨兵就代表这些盒子中最小的可行选择。
+time=期望 O(m + n)。统计总量和建表都只需扫描数组，甲的每一盒做一次平均常数查询。
+space=O(n)。乙的 n 盒在集合中最多产生 n 个不同值。
+mistakes=总量差可能为负，确定符号后要用甲的大小减去半差，不能随意取绝对值。
+pitch=我把交换前后的等式整理成两盒的固定差值，扫描甲的盒子时直接在乙的集合中找配对。
+template=public int[] fairCandySwap(int[] alice, int[] bob) {\n    int sumA = Arrays.stream(alice).sum();\n    int sumB = Arrays.stream(bob).sum();\n    int best = 101;\n    int other = 0;\n    int gap = (sumA - sumB) / 2;\n    Set<Integer> stock = new HashSet<>();\n    for (int y : bob) {\n        stock.add(y);\n    }\n    for (int x : alice) {\n        int y = x - gap;\n        if (x < best && stock.contains(y)) {\n            best = x;\n            other = y;\n        }\n    }\n    return new int[]{best,other};\n}
+case=1 1|2 2 => [1, 2]
+case=1 2|2 3 => [1, 2]
+case=2|1 3 => [2, 3]
+case=3 1 2|1 1 => [3, 1]
+case=5 1 4|2 3 1 => [4, 2]
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=18,"数据尺寸无效。"); for(int x:a) in.range(x,1,100); int[] b=in.ints(); in.check(b.length>=1 && b.length<=18,"数据尺寸无效。"); for(int x:b) in.range(x,1,100); int d=Arrays.stream(a).sum()-Arrays.stream(b).sum(); in.check(d!=0 && Arrays.stream(a).anyMatch(u -> Arrays.stream(b).anyMatch(v -> 2*(u-v)==d)),"需要可交换的不同总量。"); return s.fairCandySwap(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] fairCandySwap(int[] alice, int[] bob) { // 把乙的盒子大小存入哈希集合。对每个甲的大小，用总量半差算出所需的乙方大小，在集合中查询并保留最小的甲方选择。
+        //< __view.begin("").lane("alice",ARRAY,alice).show().quiz("输入数组长度是多少？", alice.length, "按输入顺序逐个计数。").step(START, "先计算双方总量相差多少，再试着用甲的一盒推出乙应该交出多少。");
+        int sumA = Arrays.stream(alice).sum(); // 统计甲方糖果总数。
+        //> __view.begin("").lane("alice",ARRAY,alice).scalar("sumA",sumA).show().quiz("甲有多少颗糖？", sumA, "求出第一行所有盒子数量的和。").step(UPDATE_VARIABLE, "统计甲方糖果总数。");
+        int sumB = Arrays.stream(bob).sum(); // 统计乙方糖果总数。
+        //> __view.begin("").lane("bob",ARRAY,bob).scalar("sumB",sumB).show().step(UPDATE_VARIABLE, "统计乙方糖果总数。");
+        int best = 101; // 用超过最大单盒数量的值代表尚未找到。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "用超过最大单盒数量的值代表尚未找到。");
+        int other = 0; // 等待记录乙方的盒子。
+        //> __view.begin("").scalar("other",other).show().step(UPDATE_VARIABLE, "等待记录乙方的盒子。");
+        int gap = (sumA - sumB) / 2; // 两盒的差等于总量半差。
+        //> __view.begin("").scalar("sumA",sumA).scalar("sumB",sumB).scalar("gap",gap).show().step(UPDATE_VARIABLE, "两盒的差等于总量半差。");
+        Set<Integer> stock = new HashSet<>(); // 准备登记乙方的可用数量。
+        //> __view.begin("").lane("stock",HASH,stock).show().step(UPDATE_VARIABLE, "准备登记乙方的可用数量。");
+        for (int y : bob) { // 枚举乙方盒子。
+        //> __view.begin("").lane("bob",ARRAY,bob).scalar("y",y).show().step(ENTER_LOOP, "枚举乙方盒子。");
+            stock.add(y); // 每种大小只需确认存在。
+            //> __view.begin("").lane("stock",HASH,stock).scalar("y",y).show().step(UPDATE_VARIABLE, "每种大小只需确认存在。");
+        }
+        for (int x : alice) { // 选择甲方的一盒。
+        //> __view.begin("").lane("alice",ARRAY,alice).scalar("x",x).show().step(ENTER_LOOP, "选择甲方的一盒。");
+            int y = x - gap; // 算出唯一匹配的乙方大小。
+            //> __view.begin("").scalar("x",x).scalar("y",y).scalar("gap",gap).show().step(UPDATE_VARIABLE, "算出唯一匹配的乙方大小。");
+            //< __view.begin("").lane("stock",HASH,stock).scalar("x",x).scalar("y",y).scalar("best",best).show().step(COMPARE, "需要确实存在且能改进当前记录。");
+            if (x < best && stock.contains(y)) { // 需要确实存在且能改进当前记录。
+                best = x; // 记录甲方较小的可行大小。
+                //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "记录甲方较小的可行大小。");
+                other = y; // 保存与之对应的乙方选择。
+                //> __view.begin("").scalar("best",best).scalar("other",other).show().step(UPDATE_VARIABLE, "保存与之对应的乙方选择。");
+            }
+        }
+        //< __view.begin("").scalar("best",best).scalar("other",other).show().step(RETURN_FUNCTION, "按甲、乙的顺序返回。");
+        return new int[]{best,other}; // 按甲、乙的顺序返回。
+    }

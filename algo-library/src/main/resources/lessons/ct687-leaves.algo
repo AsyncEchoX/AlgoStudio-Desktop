@@ -1,0 +1,52 @@
+name=路径和 IV · 自底向上累计叶子贡献
+topics=二叉树
+format=一行输入编码序列，输出各条路径和的总和。
+boundary=树非空，深度至多四，位置唯一且父节点存在，值为零至九。输入按层和位置严格递增。
+template=public int pathSum(int[] a) {\n    int total = 0;\n    int n = a.length;\n    int[] leaves = new int[16];\n    for (int i = n-1; i >= 0; i--) {\n        int d = a[i]/100;\n        int p = a[i]/10%10;\n        int id = (1 << (d-1))+p-1;\n        int value = a[i]%10;\n        if (leaves[id] == 0) {\n            leaves[id] = 1;\n        }\n        total += leaves[id]*value;\n        leaves[id/2] += leaves[id];\n    }\n    return total;\n}
+lc=666
+difficulty=2
+slug=path-sum-iv
+scene=给根下方画两条终止在不同叶子的路径，检查根值应被计入几次。
+pre=满二叉树从一开始编号，节点编号整除二即为父节点编号。
+idea=逆序扫描，若没有孩子贡献则自身为叶子。把叶子数乘节点值加入答案，再把叶子数传给父节点。
+proof=每个后代叶子与经过当前点的完整路径一一对应。按节点而非路径累计贡献，每条路径上的每个值仍恰好出现一次。
+vars=id 为满树编号，leaves 存储子树叶子数，value 为节点值，total 为已处理贡献。
+invariant=处理到一个节点时，其所有孩子的叶子数均已汇入当前编号。
+time=O(n+M)。M 为最大编号容量十六，逆序遍历 n 项。
+space=O(M)。用十六个位置覆盖深度至多四的树。
+mistakes=判断叶子要看孩子数量，节点值为零并不代表位置为空。
+pitch=我把每个节点的值按经过它的路径数加权，这个次数就是它下方的叶子数。
+case=113 215 221 => 12
+case=113 221 => 4
+case=110 => 0
+case=111 222 343 484 => 10
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=15,"需要 1 至 15 项。"); int last=0; boolean[] have=new boolean[32]; have[0]=true; for(int x:a){in.range(x,110,489); int d=x/100,p=x/10%10,id=(1<<(d-1))+p-1; in.check(p>=1 && p<=(1<<(d-1)) && id>last && have[id/2],"位置无效、重复、乱序或缺少父节点。"); have[id]=true; last=id;} return s.pathSum(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int pathSum(int[] a) { // 按满二叉树下标处理编码。
+        //< __view.begin("").lane("a", ARRAY, a).show().step(START, "初始化路径总和。");
+        int total = 0; // 初始化路径总和。
+        int n = a.length; // 记录编码个数。
+        int[] leaves = new int[16]; // 准备叶子计数。
+        for (int i = n-1; i >= 0; i--) { // 从最深层逆序处理。
+            int d = a[i]/100; // 百位给出层数。
+            //> __view.begin("").lane("a", ARRAY, a, "i", i).scalar("i", i).scalar("d", d).show().step(READ, "百位给出层数。");
+            int p = a[i]/10%10; // 十位给出层内位置。
+            //> __view.begin("").lane("a", ARRAY, a, "i", i).scalar("p", p).scalar("d", d).show().step(READ, "十位给出层内位置。");
+            int id = (1 << (d-1))+p-1; // 满二叉树按层编号，根为一。
+            //> __view.begin("").scalar("id", id).scalar("d", d).scalar("p", p).show().quiz("该节点的编号是多少？", id, "满二叉树按层编号，根为一。").step(WRITE, "满二叉树按层编号，根为一。");
+            int value = a[i]%10; // 个位给出节点值。
+            //> __view.begin("").scalar("value", value).scalar("id", id).show().step(READ, "个位给出节点值。");
+            //< __view.begin("").lane("leaves", ARRAY, leaves, "id", id).scalar("id", id).show().step(COMPARE, "没有下方叶子时自身是叶子。");
+            if (leaves[id] == 0) { // 没有下方叶子时自身是叶子。
+                leaves[id] = 1; // 自身贡献一条路径。
+                //> __view.begin("").lane("leaves", ARRAY, leaves, "id", id).show().step(WRITE, "自身贡献一条路径。");
+            }
+            total += leaves[id]*value; // 加入经过此点的每条路径对应的值。
+            //> __view.begin("").scalar("total", total).lane("leaves", ARRAY, leaves, "id", id).scalar("value", value).show().step(WRITE, "加入经过此点的每条路径对应的值。");
+            leaves[id/2] += leaves[id]; // 汇总到父节点，零号位接收根的统计。
+            //> __view.begin("").lane("leaves", ARRAY, leaves).scalar("id", id).show().step(WRITE, "汇总到父节点，零号位接收根的统计。");
+        }
+        //< __view.begin("").scalar("total", total).show().step(RETURN_FUNCTION, "返回全部路径和。");
+        return total; // 返回全部路径和。
+    }

@@ -1,0 +1,57 @@
+name=路径和 IV · 逐层求前缀和再筛选叶子
+topics=二叉树
+format=一行输入编码序列，输出各条路径和的总和。
+boundary=树非空，深度至多四，位置唯一且父节点存在，值为零至九。输入按层和位置严格递增。
+template=public int pathSum(int[] a) {\n    int total = 0;\n    int n = a.length;\n    int[] sum = new int[16];\n    boolean[] leaf = new boolean[16];\n    for (int i = 0; i < n; i++) {\n        int d = a[i]/100;\n        int p = a[i]/10%10;\n        int id = (1 << (d-1))+p-1;\n        int value = a[i]%10;\n        sum[id] = sum[id/2]+value;\n        leaf[id] = true;\n        leaf[id/2] = false;\n    }\n    for (int i = 1; i < 16; i++) {\n        if (leaf[i]) {\n            total += sum[i];\n        }\n    }\n    return total;\n}
+lc=666
+difficulty=2
+slug=path-sum-iv
+scene=沿着仅有右孩子的链向下读取，核对层内位置怎样映射到父节点。
+pre=按输入顺序读取时父节点一定已经出现，根的虚拟父节点前缀和为零。
+idea=正序维护每个节点从根到此的路径和。暂将新节点当叶子，并取消其父节点的叶子标记，最后汇总剩余叶子。
+proof=到当前点的唯一路径由到父节点的路径再加当前值构成。只有存在且从未被登记为父节点的位置保留叶子标记。
+vars=sum 记录路径前缀和，leaf 标记当前叶子，id 为节点编号，total 为叶子路径总和。
+invariant=已读节点的路径和都已确定，标记为真的位置还没有出现孩子。
+time=O(n+M)。处理 n 个编码并扫描 M 个编号位置，本题 M 为十六。
+space=O(M)。路径和和叶子标记各占一份编号表。
+mistakes=有一个孩子也不再是叶子，不能只判断两个孩子是否齐全。
+pitch=我先正向求每个节点到根的和，遇到孩子就取消父节点的叶子标记，最后只加剩下的叶子。
+case=113 215 221 => 12
+case=113 221 => 4
+case=110 => 0
+case=111 222 343 484 => 10
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=15,"需要 1 至 15 项。"); int last=0; boolean[] have=new boolean[32]; have[0]=true; for(int x:a){in.range(x,110,489); int d=x/100,p=x/10%10,id=(1<<(d-1))+p-1; in.check(p>=1 && p<=(1<<(d-1)) && id>last && have[id/2],"位置无效、重复、乱序或缺少父节点。"); have[id]=true; last=id;} return s.pathSum(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int pathSum(int[] a) { // 按满二叉树下标处理编码。
+        //< __view.begin("").lane("a", ARRAY, a).show().step(START, "初始化路径总和。");
+        int total = 0; // 初始化路径总和。
+        int n = a.length; // 记录编码个数。
+        int[] sum = new int[16]; // 根的虚拟父节点对应零号位。
+        boolean[] leaf = new boolean[16]; // 尚无叶子。
+        for (int i = 0; i < n; i++) { // 父节点在孩子之前。
+            int d = a[i]/100; // 百位给出层数。
+            //> __view.begin("").lane("a", ARRAY, a, "i", i).scalar("i", i).scalar("d", d).show().step(READ, "百位给出层数。");
+            int p = a[i]/10%10; // 十位给出层内位置。
+            //> __view.begin("").lane("a", ARRAY, a, "i", i).scalar("p", p).scalar("d", d).show().step(READ, "十位给出层内位置。");
+            int id = (1 << (d-1))+p-1; // 满二叉树按层编号，根为一。
+            //> __view.begin("").scalar("id", id).scalar("d", d).scalar("p", p).show().quiz("该节点的编号是多少？", id, "满二叉树按层编号，根为一。").step(WRITE, "满二叉树按层编号，根为一。");
+            int value = a[i]%10; // 个位给出节点值。
+            //> __view.begin("").scalar("value", value).scalar("id", id).show().step(READ, "个位给出节点值。");
+            sum[id] = sum[id/2]+value; // 沿父路径增加本节点值。
+            //> __view.begin("").lane("sum", ARRAY, sum, "id", id).scalar("id", id).scalar("value", value).show().step(WRITE, "沿父路径增加本节点值。");
+            leaf[id] = true; // 暂记为叶子。
+            //> __view.begin("").lane("leaf", ARRAY, leaf, "id", id).show().step(WRITE, "暂记为叶子。");
+            leaf[id/2] = false; // 其父节点不再是叶子。
+            //> __view.begin("").lane("leaf", ARRAY, leaf).scalar("id", id).show().step(WRITE, "其父节点不再是叶子。");
+        }
+        for (int i = 1; i < 16; i++) { // 遍历全部可能位置。
+            //< __view.begin("").lane("leaf", ARRAY, leaf, "i", i).scalar("i", i).show().step(COMPARE, "只累加真实叶子。");
+            if (leaf[i]) { // 只累加真实叶子。
+                total += sum[i]; // 加入完整路径和。
+                //> __view.begin("").scalar("total", total).lane("sum", ARRAY, sum, "i", i).scalar("i", i).show().step(WRITE, "加入完整路径和。");
+            }
+        }
+        //< __view.begin("").scalar("total", total).show().step(RETURN_FUNCTION, "返回全部路径和。");
+        return total; // 返回全部路径和。
+    }

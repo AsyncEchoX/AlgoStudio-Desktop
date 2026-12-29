@@ -1,0 +1,64 @@
+name=在每个树行中找最大值 · 递归按深度更新
+topics=二叉树
+format=一行紧凑层序，空位写 null，空树写 []。输出各层最大值列表。
+boundary=至多 63 个位置。节点值为有符号 32 位整数，允许全为负数。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<Integer> largestValues(TreeNode root) {\n    List<Integer> out = new ArrayList<>();\n    if (root == null) {\n        return out;\n    }\n    visit(root,0,out);\n    return out;\n}\nprivate void visit(TreeNode node, int depth, List<Integer> out) {\n    if (node == null) {\n        return;\n    }\n    if (depth == out.size()) {\n        out.add(node.val);\n    } else {\n        out.set(depth,Math.max(out.get(depth),node.val));\n    }\n    visit(node.left,depth+1,out);\n    visit(node.right,depth+1,out);\n    return;\n}
+lc=515
+difficulty=2
+slug=find-largest-value-in-each-tree-row
+scene=先访问最左路径，再从右侧回填同一层，观察旧最大值会不会被覆盖。
+pre=根深度记为零，孩子深度恰好比父节点大一。
+idea=递归时携带深度，首次到达某深度就追加一项，否则更新已有项。
+proof=首次到达新深度时所有祖先层必已登记。每个节点仅影响对应下标，取较大值的顺序无关，全部访问后即可按层读出。
+vars=depth 是当前深度，node 是当前节点，out 按深度存储已知最大值。
+invariant=已访问过的每个深度都有一项，值为该层已访问节点的最大值。
+time=O(n)。各节点只递归访问一次。
+space=O(h)。递归栈最大深度为树高 h。
+mistakes=已有深度应比较后再写入，直接覆盖会把较大值丢掉。
+pitch=我把深度用作结果下标，即使节点访问顺序跨层，也能独立更新对应层。
+case=1 3 2 5 3 null 9 => [1, 3, 9]
+case=[] => []
+case=-1 -3 -2 => [-1, -2]
+case=2 null 4 1 => [2, 4, 1]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); return s.largestValues(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<Integer> largestValues(TreeNode root) { // 按层收集最大值。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "每一层只写入一项。");
+        List<Integer> out = new ArrayList<>(); // 每一层只写入一项。
+        if (root == null) { // 检查空树。
+            //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "空树无层次。");
+            return out; // 空树无层次。
+        }
+        visit(root,0,out); // 从根开始。
+        //> __view.begin("").lane("out", RESULT, out).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "从根开始。");
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回各层最大值。");
+        return out; // 返回各层最大值。
+    }
+    private void visit(TreeNode node, int depth, List<Integer> out) { // 访问一个节点。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).scalar("depth", depth).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "检查分支终点。");
+        if (node == null) { // 检查分支终点。
+            //< __view.begin("").scalar("depth", depth).show().leave("空").step(RETURN_FUNCTION, "空位置无需更新。");
+            return; // 空位置无需更新。
+        }
+        //< __view.begin("").scalar("depth", depth).node("node", node).lane("out", RESULT, out).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前深度是多少？", depth, "判断是否初次到达这一层。").step(COMPARE, "判断是否初次到达这一层。");
+        if (depth == out.size()) { // 判断是否初次到达这一层。
+            out.add(node.val); // 以首个值建立本层记录。
+            //> __view.begin("").lane("out", RESULT, out).scalar("depth", depth).show().step(WRITE, "以首个值建立本层记录。");
+        } else { // 已存在该层记录。
+            out.set(depth,Math.max(out.get(depth),node.val)); // 合并当前值。
+            //> __view.begin("").lane("out", RESULT, out, "depth", depth).scalar("depth", depth).show().step(WRITE, "合并当前值。");
+        }
+        visit(node.left,depth+1,out); // 遍历左侧。
+        //> __view.begin("").scalar("depth", depth).lane("out", RESULT, out).show().step(READ, "遍历左侧。");
+        visit(node.right,depth+1,out); // 遍历右侧。
+        //> __view.begin("").scalar("depth", depth).lane("out", RESULT, out).show().step(READ, "遍历右侧。");
+        //< __view.begin("").scalar("depth", depth).lane("out", RESULT, out).show().leave(depth).step(RETURN_FUNCTION, "返回上层。");
+        return; // 返回上层。
+    }

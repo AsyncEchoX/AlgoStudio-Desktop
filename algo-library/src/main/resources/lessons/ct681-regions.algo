@@ -1,0 +1,57 @@
+name=圆和矩形是否有重叠 · 边带与角区
+topics=数学
+format=输入一行七个整数，按半径、圆心横纵坐标、左下角横纵坐标、右上角横纵坐标排列。输出 true 或 false。
+lc=1401
+slug=circle-and-rectangle-overlapping
+difficulty=2
+boundary=半径为 1 至 2000，所有坐标均为 -10000 至 10000 的整数。左下角的两个坐标都严格小于右上角的相应坐标。距离平方可用有符号三十二位整数计算。
+scene=想象让一个半径固定的圆沿矩形边界移动，画出圆心还能接触矩形的全部位置。
+pre=矩形沿上下左右各扩展一个半径后形成两个长条，四角之外还需用圆弧限定范围。
+idea=先检查圆心是否落在水平或竖直扩展条带中，否则逐个检查四个顶点是否在圆盘内。
+proof=落在条带内时沿单个坐标轴移动至多一个半径就能进入矩形。若不在条带中但仍相交，圆心必在横纵区间之外，离它最近的矩形点只能是某个角点。因此两类检查覆盖全部情况。
+vars=vertical 与 horizontal 表示两条带的包含关系，x、y 枚举四角，square 是半径平方。
+invariant=进入角点检查时，所有只在一个方向上超出矩形的相交情形都已排除。
+time=O(1)。只检查两个条带和固定四个角点。
+space=O(1)。顶点坐标数组各有两个元素，不随坐标值变化。
+mistakes=不能把横纵方向同时扩展后的整个大矩形都算进去，它的四个角可能超出圆弧。
+pitch=我把可能相交的圆心位置分成两条扩展带和四个角区，条带直接判范围，角区再检查圆形边界。
+template=public boolean checkOverlap(int radius, int cx, int cy, int x1, int y1, int x2, int y2) {\n    int square = radius * radius;\n    boolean vertical = x1 <= cx && cx <= x2 && y1 - radius <= cy && cy <= y2 + radius;\n    boolean horizontal = y1 <= cy && cy <= y2 && x1 - radius <= cx && cx <= x2 + radius;\n    if (vertical || horizontal) {\n        return true;\n    }\n    for (int x : new int[]{x1,x2}) {\n        for (int y : new int[]{y1,y2}) {\n            int dx = x - cx;\n            int dy = y - cy;\n            if (dx * dx + dy * dy <= square) {\n                return true;\n            }\n        }\n    }\n    return false;\n}
+case=1 0 0 1 -1 3 1 => true
+case=1 0 0 1 1 2 2 => false
+case=5 0 0 3 4 8 9 => true
+case=1 3 3 1 1 5 5 => true
+case=1 0 0 -3 -3 -2 -1 => false
+run=int[] a=in.ints(); in.check(a.length>=7 && a.length<=7,"数据尺寸无效。"); for(int x:a) in.range(x,-10000,10000); in.check(a[0] >= 1 && a[0] <= 2000 && a[3] < a[5] && a[4] < a[6],"半径或顶点无效。"); return s.checkOverlap(a[0],a[1],a[2],a[3],a[4],a[5],a[6]);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean checkOverlap(int radius, int cx, int cy, int x1, int y1, int x2, int y2) { // 先检查圆心是否落在水平或竖直扩展条带中，否则逐个检查四个顶点是否在圆盘内。
+        //< __view.begin("").scalar("radius",radius).show().quiz("输入的 radius 是多少？", radius, "读取对应的一行输入。").step(START, "想象让一个半径固定的圆沿矩形边界移动，画出圆心还能接触矩形的全部位置。");
+        int square = radius * radius; // 计算半径平方。
+        //> __view.begin("").scalar("radius",radius).scalar("square",square).scalar("cx",cx).scalar("cy",cy).show().quiz("square 的初值是多少？", square, "计算半径平方。").step(UPDATE_VARIABLE, "计算半径平方。");
+        boolean vertical = x1 <= cx && cx <= x2 && y1 - radius <= cy && cy <= y2 + radius; // 检查向上下扩展的条带。
+        //> __view.begin("").scalar("vertical",vertical).scalar("cx",cx).scalar("cy",cy).show().step(UPDATE_VARIABLE, "检查向上下扩展的条带。");
+        boolean horizontal = y1 <= cy && cy <= y2 && x1 - radius <= cx && cx <= x2 + radius; // 检查向左右扩展的条带。
+        //> __view.begin("").scalar("horizontal",horizontal).scalar("cx",cx).scalar("cy",cy).show().step(UPDATE_VARIABLE, "检查向左右扩展的条带。");
+        //< __view.begin("").scalar("vertical",vertical).scalar("horizontal",horizontal).show().step(COMPARE, "落入任意条带就能接触矩形。");
+        if (vertical || horizontal) { // 落入任意条带就能接触矩形。
+            //< __view.begin("").scalar("cx",cx).scalar("cy",cy).show().step(RETURN_FUNCTION, "沿一个方向就可接触矩形。");
+            return true; // 沿一个方向就可接触矩形。
+        }
+        for (int x : new int[]{x1,x2}) { // 枚举顶点在这一轴上的坐标。
+        //> __view.begin("").scalar("x",x).show().step(ENTER_LOOP, "枚举顶点在这一轴上的坐标。");
+            for (int y : new int[]{y1,y2}) { // 枚举顶点在这一轴上的坐标。
+            //> __view.begin("").scalar("y",y).show().step(ENTER_LOOP, "枚举顶点在这一轴上的坐标。");
+                int dx = x - cx; // 计算横向距离分量。
+                //> __view.begin("").scalar("dx",dx).scalar("x",x).scalar("cx",cx).show().step(UPDATE_VARIABLE, "计算横向距离分量。");
+                int dy = y - cy; // 计算纵向距离分量。
+                //> __view.begin("").scalar("dy",dy).scalar("y",y).scalar("cy",cy).show().step(UPDATE_VARIABLE, "计算纵向距离分量。");
+                //< __view.begin("").scalar("dx",dx).scalar("dy",dy).scalar("square",square).show().step(COMPARE, "当前角点是否在闭圆盘内？");
+                if (dx * dx + dy * dy <= square) { // 当前角点是否在闭圆盘内？
+                    //< __view.begin("").scalar("x",x).scalar("y",y).show().step(RETURN_FUNCTION, "找到了公共点。");
+                    return true; // 找到了公共点。
+                }
+            }
+        }
+        //< __view.begin("").scalar("cx",cx).scalar("cy",cy).show().step(RETURN_FUNCTION, "条带和角点都无法接触。");
+        return false; // 条带和角点都无法接触。
+    }

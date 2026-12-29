@@ -1,0 +1,60 @@
+name=扰乱字符串 · 双串等长区间配对
+topics=动态规划,字符串
+lc=87
+slug=scramble-string
+difficulty=3
+format=分两行输入等长的小写英文字符串，输出能否由第一串扰乱得到第二串。
+scene=把 great 的前两位与 rgeat 的前两位对齐，分别检查保持和交换次序能否匹配两个单字符。
+pre=一对等长区间能够相互扰乱时，第一次切分的两块要么顺序对应，要么分别对应另一串的后缀和前缀。
+idea=先比较每对单字符，再按长度递增枚举两个起点和切点。两种次序中任一种的左右两部分都能匹配，就标记整段可达。
+proof=首层切分只有切点和是否交换两项选择。每项选择对应两个相互独立的较短子问题。枚举涵盖所有选择，反过来两个成功的子问题也可按此次切分合成完整方案。
+vars=dp[w][i*n+j] 用一表示两串分别从 i、j 开始的长度 w 区间可对应，p 是来源左段长度，q 是右段长度。
+invariant=计算长度 w 时，所有严格更短的区间对已确定；每格首次找到一个成功切法即可结束。
+time=O(n⁴)，长度和两个起点构成三重状态，每个状态最多尝试 n 个切点。
+space=O(n³)，按长度和两个起点保存全部判定。
+boundary=单字符只能与相同字符对应。字符频数相等只能说明可能匹配，不能代替分段判断。
+mistakes=交换以后，来源左段应与目标最右侧的 p 个字符比较，目标起点须向右偏移 q。
+pitch=我按两个起点和同一长度存可达性。枚举首个切点，分别检查保持次序和交换次序能否把两个短问题都解决。
+template=public boolean isScramble(String s1, String s2) {\n    int n = s1.length();\n    int[][] dp = new int[n + 1][n * n];\n    for (int i = 0; i < n; ++i) {\n        for (int j = 0; j < n; ++j) {\n            if (s1.charAt(i) == s2.charAt(j)) {\n                dp[1][i * n + j] = 1;\n            }\n        }\n    }\n    for (int w = 2; w <= n; ++w) {\n        for (int i = 0; i <= n - w; ++i) {\n            for (int j = 0; j <= n - w; ++j) {\n                int key = i * n + j;\n                for (int p = 1; p < w; ++p) {\n                    int q = w - p;\n                    boolean same = dp[p][key] == 1 && dp[q][(i + p) * n + j + p] == 1;\n                    boolean flip = dp[p][i * n + j + q] == 1 && dp[q][(i + p) * n + j] == 1;\n                    if (same || flip) {\n                        dp[w][key] = 1;\n                        break;\n                    }\n                }\n            }\n        }\n    }\n    return dp[n][0] == 1;\n}
+case=great|rgeat => true
+case=abcde|caebd => false
+case=a|a => true
+case=ab|ba => true
+case=aab|abb => false
+run=String a=in.line(); in.check(a.matches("[a-z]{1,7}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{1,7}"),"请检查字符串长度和允许的字符。"); in.check(a.length()==b.length(),"两个字符串应等长。"); return s.isScramble(a, b);
+%%
+    public boolean isScramble(String s1, String s2) { // 双串等长区间配对。
+        int n = s1.length(); // 两个字符串长度相同。
+        //> t.row("来源",s1).row("目标",s2).var("n",n).step(START,"两个字符串长度相同。");
+        int[][] dp = new int[n + 1][n * n]; // 把两个起点合并为同一列号。
+        for (int i = 0; i < n; ++i) { // 枚举来源单字符。
+            for (int j = 0; j < n; ++j) { // 枚举目标单字符。
+                //< t.use("来源").focus(i).use("目标").focus(j).quiz("两个单字符可对应吗？",s1.charAt(i)==s2.charAt(j),"单字符不允许再切分。").step(COMPARE,"单字符必须完全一致。");
+                if (s1.charAt(i) == s2.charAt(j)) { // 单字符必须完全一致。
+                    dp[1][i * n + j] = 1; // 建立最短区间的可达状态。
+                    //> t.grid("区间可达",dp,1,i*n+j).step(UPDATE_DP,"建立最短区间的可达状态。");
+                }
+            }
+        }
+        for (int w = 2; w <= n; ++w) { // 按长度递增处理。
+            for (int i = 0; i <= n - w; ++i) { // 固定来源区间。
+                for (int j = 0; j <= n - w; ++j) { // 固定目标区间。
+                    int key = i * n + j; // 计算配对列号。
+                    //> t.use("来源").range(i,i+w).use("目标").range(j,j+w).var("w",w).step(SELECT_RANGE,"计算配对列号。");
+                    for (int p = 1; p < w; ++p) { // 枚举左段长度。
+                        int q = w - p; // 计算右段长度。
+                        boolean same = dp[p][key] == 1 && dp[q][(i + p) * n + j + p] == 1; // 检查保持顺序的两部分。
+                        boolean flip = dp[p][i * n + j + q] == 1 && dp[q][(i + p) * n + j] == 1; // 交换时来源左段对准目标右段。
+                        //> t.var("p",p).var("顺序",same).var("交换",flip).step(COMPARE,"交换时来源左段对准目标右段。");
+                        if (same || flip) { // 存在可行切分。
+                            dp[w][key] = 1; // 标记当前区间可达。
+                            //> t.grid("区间可达",dp,w,key).step(UPDATE_DP,"标记当前区间可达。");
+                            break; // 无需继续尝试其他切点。
+                        }
+                    }
+                }
+            }
+        }
+        //< t.grid("区间可达",dp,n,0).step(RETURN_FUNCTION,"读取从零开始的完整区间。");
+        return dp[n][0] == 1; // 读取从零开始的完整区间。
+    }

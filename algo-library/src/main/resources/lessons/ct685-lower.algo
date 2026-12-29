@@ -1,0 +1,64 @@
+name=满足条件的子序列数目 · 固定最大值二分最小值范围
+topics=基础算法,数学
+lc=1498
+slug=number-of-subsequences-that-satisfy-the-given-sum-condition
+difficulty=2
+format=第一行输入整数数组，第二行输入目标值，输出符合条件的非空子序列数对 1000000007 的余数。
+scene=当两个三和一个六排列在一起时，固定六为最右选项，算出所有选择中有多少必须排除。
+pre=固定最大元素后，其余位置都是可选项。条件不满足意味着所有选中的值都大于目标减去该最大值。
+idea=对每个右端 r，在前 r+1 个位置二分第一个超过允许最小值上限的位置。如果右端自身合格则保留所有方案，否则扣除完全跳过合格前缀的选择。
+proof=强制选择右端后共有 2ʳ 种方案。若该元素自身不能作最小值，所有不合格方案恰好只在超限后缀自由选择，其数量可由后缀长度算出。按右端分组不重不漏。
+vars=r 固定最大项，lo 为不超过允许上限的前缀长度，ways 为当前右端的可行计数，total 汇总各个右端。
+invariant=二分结束时，前 lo 个位置都能与右端搭配，其余位置均不能作为合格最小项。
+time=O(n log n)，排序后每个最大下标都执行一次二分。
+space=O(n)，额外保存有序数组与二次幂表。
+boundary=若前缀长度为零则所有选择都不合格。若右端也在前缀内，单独选择它就是可行方案。
+mistakes=扣除不合法计数后余数可能变负，需要先加一个模数再取余。
+pitch=我固定最后一个被选中的下标，再二分出能和它搭配的前缀。用所有选法减去一个合格元素都没选的情况即可。
+template=public int numSubseq(int[] nums, int target) {\n    int n = nums.length;\n    int[] a = nums.clone();\n    Arrays.sort(a);\n    int mod = 1000000007;\n    int[] power = new int[n + 1];\n    power[0] = 1;\n    for (int i = 1; i <= n; ++i) {\n        power[i] = 2 * power[i - 1] % mod;\n    }\n    int total = 0;\n    for (int r = 0; r < n; ++r) {\n        int lo = 0;\n        int hi = r + 1;\n        while (lo < hi) {\n            int mid = (lo + hi) / 2;\n            if (a[mid] + a[r] <= target) {\n                lo = mid + 1;\n            } else {\n                hi = mid;\n            }\n        }\n        int ways = power[r];\n        if (lo <= r) {\n            ways = (ways - power[r - lo] + mod) % mod;\n        }\n        total = (total + ways) % mod;\n    }\n    return total;\n}
+case=3 5 6 7|9 => 4
+case=3 3 6 8|10 => 6
+case=2 3 3 4 6 7|12 => 61
+case=3|5 => 0
+case=5|10 => 1
+run=int[] a=in.ints(); in.range(a.length,1,60); for(int z:a) in.range(z,1,1000000); int b=in.range(in.num(),1,2000000); return s.numSubseq(a, b);
+%%
+    public int numSubseq(int[] nums, int target) { // 固定最大值二分最小值范围。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] a = nums.clone(); // 复制数组，保留输入次序。
+        Arrays.sort(a); // 按数值从小到大排列。
+        //> t.row("有序数组",a).step(WRITE,"按数值从小到大排列。");
+        int mod = 1000000007; // 使用指定模数。
+        int[] power = new int[n + 1]; // 按可自由选择的位置数索引方案。
+        power[0] = 1; // 零个可选位置只有一种选择。
+        for (int i = 1; i <= n; ++i) { // 预处理二的幂。
+            power[i] = 2 * power[i - 1] % mod; // 每多一位，可选或不选。
+            //> t.row("选择数",power).focus(i).deps(i-1).step(WRITE,"每多一位，可选或不选。");
+        }
+        int total = 0; // 初始还未统计任何方案。
+        for (int r = 0; r < n; ++r) { // 固定必须出现的最右下标。
+            int lo = 0; // 从前缀开头寻找边界。
+            int hi = r + 1; // 二分范围包含当前右端。
+            while (lo < hi) { // 定位第一个无法搭配的值。
+                int mid = (lo + hi) / 2; // 取得候选中点。
+                //> t.use("有序数组").range(lo,hi).focus(mid).var("r",r).step(READ,"取得候选中点。");
+                //< t.quiz("当前中点可以提供最小值吗？",a[mid]+a[r]<=target,"比较这两个元素之和与目标。").step(COMPARE,"中点及更早位置都能提供最小值。");
+                if (a[mid] + a[r] <= target) { // 中点及更早位置都能提供最小值。
+                    lo = mid + 1; // 保留可行前缀。
+                } else { // 中点已经太大。
+                    hi = mid; // 向左寻找更早的超限位置。
+                }
+            }
+            int ways = power[r]; // 右端之前的所有位置自由选择。
+            //> t.var("lo",lo).var("ways",ways).step(READ,"右端之前的所有位置自由选择。");
+            if (lo <= r) { // 右端自身不属于可行前缀。
+                ways = (ways - power[r - lo] + mod) % mod; // 去掉完全不选可行前缀的方案。
+                //> t.use("选择数").focus(r-lo).var("ways",ways).step(UPDATE_VARIABLE,"去掉完全不选可行前缀的方案。");
+            }
+            total = (total + ways) % mod; // 累加当前右端的合法选法。
+            //> t.var("total",total).step(UPDATE_VARIABLE,"累加当前右端的合法选法。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

@@ -1,0 +1,66 @@
+name=在每个树行中找最大值 · 逐层扫描求最大值
+topics=二叉树
+format=一行紧凑层序，空位写 null，空树写 []。输出各层最大值列表。
+boundary=至多 63 个位置。节点值为有符号 32 位整数，允许全为负数。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<Integer> largestValues(TreeNode root) {\n    List<Integer> out = new ArrayList<>();\n    if (root == null) {\n        return out;\n    }\n    Deque<TreeNode> q = new ArrayDeque<>();\n    q.add(root);\n    while (!q.isEmpty()) {\n        int width = q.size();\n        int high = q.peek().val;\n        for (int i = 0; i < width; i++) {\n            TreeNode node = q.remove();\n            high = Math.max(high,node.val);\n            if (node.left != null) {\n                q.add(node.left);\n            }\n            if (node.right != null) {\n                q.add(node.right);\n            }\n        }\n        out.add(high);\n    }\n    return out;\n}
+lc=515
+difficulty=2
+slug=find-largest-value-in-each-tree-row
+scene=把第三层暂时遮住，观察前两层的最大值何时确定。
+pre=队列在每轮开始时只包含同一层节点，固定数量即可分离下一层。
+idea=层开始时以队首值作为初始最大值，遍历固定数量的节点更新最大值，追加结果后再看下一层。
+proof=队列先入先出，所以本轮只会取出原有同层节点。逐项取较大值后恰好得到该层最大值，后续孩子属于下一轮。
+vars=width 表示本层大小，high 保存当前最大值，q 维护待处理节点。
+invariant=每轮结束后，out 包含已完成各层的最大值，q 中只剩下一层的节点。
+time=O(n)。各节点只进出队列一次。
+space=O(w)。除输出外，队列大小与最大层宽 w 成正比。
+mistakes=全负数的层不能以零初始化，应使用该层的真实值。
+pitch=我按层固定队列长度，边出队边取最大值，每层只保存一次结果。
+case=1 3 2 5 3 null 9 => [1, 3, 9]
+case=[] => []
+case=-1 -3 -2 => [-1, -2]
+case=2 null 4 1 => [2, 4, 1]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); return s.largestValues(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<Integer> largestValues(TreeNode root) { // 按层收集最大值。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "每一层只写入一项。");
+        List<Integer> out = new ArrayList<>(); // 每一层只写入一项。
+        if (root == null) { // 检查空树。
+            //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "空树无层次。");
+            return out; // 空树无层次。
+        }
+        Deque<TreeNode> q = new ArrayDeque<>(); // 准备分层队列。
+        q.add(root); // 根构成第一层。
+        //> __view.begin("").node("root", root).lane("q", QUEUE, q).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "根构成第一层。");
+        while (!q.isEmpty()) { // 只要还有下一层就继续。
+            int width = q.size(); // 固定本层节点数量。
+            //> __view.begin("").lane("q", QUEUE, q).scalar("width", width).show().quiz("本轮处理多少个节点？", width, "固定本层节点数量。").step(READ, "固定本层节点数量。");
+            int high = q.peek().val; // 用本层真实首值初始化。
+            //> __view.begin("").scalar("high", high).scalar("width", width).lane("q", QUEUE, q).show().step(WRITE, "用本层真实首值初始化。");
+            for (int i = 0; i < width; i++) { // 本轮只取当前层。
+                TreeNode node = q.remove(); // 取出队首节点。
+                //> __view.begin("").node("node", node).lane("q", QUEUE, q).scalar("i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(DEQUEUE, "取出队首节点。");
+                high = Math.max(high,node.val); // 更新本层最大值。
+                //> __view.begin("").scalar("high", high).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "更新本层最大值。");
+                if (node.left != null) { // 检查左孩子。
+                    q.add(node.left); // 左孩子留到下一轮。
+                    //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "左孩子留到下一轮。");
+                }
+                if (node.right != null) { // 检查右孩子。
+                    q.add(node.right); // 右孩子留到下一轮。
+                    //> __view.begin("").lane("q", QUEUE, q).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "右孩子留到下一轮。");
+                }
+            }
+            out.add(high); // 记录本层答案。
+            //> __view.begin("").scalar("high", high).lane("out", RESULT, out).show().step(WRITE, "记录本层答案。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "交付各层结果。");
+        return out; // 交付各层结果。
+    }

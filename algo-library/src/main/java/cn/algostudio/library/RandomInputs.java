@@ -1930,6 +1930,41 @@ public final class RandomInputs {
             case "ct673-stack" -> { int n=length(); yield lines(line(values(n,0,9)),pick(1,n)); }
             case "ct674-merge-arrays" -> sample("merge-arrays");
             case "ct676-net" -> lines(pick(4,30),pick(2,6));
+            case "ct683-parts" -> {
+                String a=word("abc",pick(3,6));
+                yield lines(a,random.nextBoolean()?reversed(a):word("abc",a.length()));
+            }
+            case "ct685-ends" -> lines(line(values(length(),1,12)),pick(4,21));
+            case "ct690-gap" -> {
+                int x=pick(1,12);
+                yield line(0,x,x,x,x+1,x+2,x+3,x+4);
+            }
+            case "ct681-clamp" -> {
+                int x = pick(-6,2), y = pick(-6,2);
+                yield line(pick(1,5), pick(-5,5), pick(-5,5), x, y, x+pick(1,5), y+pick(1,5));
+            }
+            case "ct684-rows" -> {
+                int m = pick(2,6), n = pick(2,6);
+                int[][] a = new int[m][];
+                for (int i=0; i<m; i++) a[i] = values(n,0,1);
+                yield grid(a);
+            }
+            case "ct686-floyd" -> {
+                int n = pick(3,6);
+                var roads = new StringJoiner(";");
+                for (int i=0; i<n; i++)
+                    for (int j=i+1; j<n; j++)
+                        if (i+1==j || random.nextBoolean()) roads.add(line(i,j,pick(1,9)));
+                yield lines(n, roads, pick(2,15));
+            }
+            case "ct689-lookup" -> {
+                int[] xy = distinct(2,1,9);
+                int sum = pick(10,25), extra = pick(1,12);
+                yield lines(line(shuffle(new int[]{xy[0],sum-xy[1],extra})), line(shuffle(new int[]{xy[1],sum-xy[0],extra})));
+            }
+            case "ct682-level" -> tree("invert");
+            case "ct687-leaves" -> line(110+pick(0,9),210+pick(0,9),220+pick(0,9),310+pick(0,9),340+pick(0,9));
+            case "ct688-lazy" -> lines(pick(1,3),"1 7 0;1 5 0;2 "+pick(1,4)+" "+pick(1,9)+";0 0 0;0 0 0");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

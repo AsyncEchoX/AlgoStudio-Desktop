@@ -1,0 +1,55 @@
+name=有序数组中出现次数超过25%的元素 · 四分位候选与二分左界
+topics=基础算法
+lc=1287
+slug=element-appearing-more-than-25-in-sorted-array
+difficulty=1
+format=输入一行非递减数组，输出唯一出现次数严格超过四分之一的数字。
+scene=在九个位置上标出下标二、四、六，尝试摆放一段长度三的连续相同数字，检查是否能绕开所有标记。
+pre=将数组按四分位分段，任何比总长度四分之一更长的连续段都至少包含一个分位点。
+idea=依次读出四分之一、二分之一和四分之三处的数字。二分找到每个候选第一次出现的位置，再检查从那里向右跨过固定间隔后是否仍为该值。
+proof=相邻分位点的下标差至多为四分之一长度向上取整，去掉分位点后每个空隙至多容纳 gap 项，所以更长的同值段必命中。由左界检查跨度可确认候选确实达标。
+vars=part 表示第几个分位点，x 是候选值，lo 和 hi 在二分过程中夹住首次出现位置，end 为验证跨度的末端。
+invariant=每次二分时 lo 左侧的数严格小于 x，hi 及右侧的数不小于 x，收敛后得到同值段起点。
+time=O(log(n+1))，至多执行三次二分查找。
+space=O(1)，仅保存分位点、候选和下标范围。
+boundary=短数组中多个分位点可能重合，重复检查不会改变结果。验证末端之前需先确认未越界。
+mistakes=分位点只提供候选值，不能直接把它当作同值段的起点，必须先找到真正的左边界。
+pitch=我先用三个分位点锁定候选。符合条件的长段必然经过其中一个点，然后二分它的起始下标，检查连续跨度是否足够。
+template=public int findSpecialInteger(int[] arr) {\n    int n = arr.length;\n    int gap = n / 4;\n    for (int part = 1; part <= 3; ++part) {\n        int pos = part * n / 4;\n        int x = arr[pos];\n        int lo = 0;\n        int hi = pos;\n        while (lo < hi) {\n            int mid = (lo + hi) / 2;\n            if (arr[mid] < x) {\n                lo = mid + 1;\n            } else {\n                hi = mid;\n            }\n        }\n        int end = lo + gap;\n        if (end < n && arr[end] == x) {\n            return x;\n        }\n    }\n    return -1;\n}
+case=1 2 2 6 6 6 6 7 10 => 6
+case=1 1 => 1
+case=5 => 5
+case=1 2 3 3 => 3
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,0,100000); int hits=0; for(int i=0;i<a.length;i++){ in.check(i==0||a[i-1]<=a[i],"数组必须非递减。"); if((i==0||a[i]!=a[i-1])&&i+a.length/4<a.length&&a[i]==a[i+a.length/4]) hits++; } in.check(hits==1,"必须有唯一的符合条件值。"); return s.findSpecialInteger(a);
+%%
+    public int findSpecialInteger(int[] arr) { // 四分位候选与二分左界。
+        int n = arr.length; // 记录非递减数组。
+        //> t.row("数组",arr).var("n",n).step(START,"记录非递减数组。");
+        int gap = n / 4; // 将严格超过四分之一的条件转为固定间隔。
+        //> t.var("gap",gap).step(UPDATE_VARIABLE,"将严格超过四分之一的条件转为固定间隔。");
+        for (int part = 1; part <= 3; ++part) { // 分别检查三个分位点。
+            int pos = part * n / 4; // 先乘后除得到分位下标。
+            int x = arr[pos]; // 取出候选值。
+            //> t.use("数组").focus(pos).var("x",x).step(READ,"取出候选值。");
+            int lo = 0; // 候选左界最早为零。
+            int hi = pos; // 当前分位点已经命中。
+            while (lo < hi) { // 二分首个候选位置。
+                int mid = (lo + hi) / 2; // 取当前闭区间中点。
+                //> t.use("数组").range(lo,hi+1).focus(mid).step(READ,"取当前闭区间中点。");
+                if (arr[mid] < x) { // 中点尚未到达同值段。
+                    lo = mid + 1; // 排除中点与左侧。
+                } else { // 候选可能更早出现。
+                    hi = mid; // 保留中点向左收缩。
+                }
+            }
+            int end = lo + gap; // 从真实起点向右验证所需跨度。
+            //> t.use("数组").focus(lo).var("end",end).step(READ,"从真实起点向右验证所需跨度。");
+            //< t.quiz("候选的连续长度达标了吗？",end<n&&arr[end]==x,"从左界跨过固定间距后仍为相同值即达标。").step(COMPARE,"右端存在且仍为候选。");
+            if (end < n && arr[end] == x) { // 右端存在且仍为候选。
+                //< t.var("答案",x).step(RETURN_FUNCTION,"返回确认过的候选。");
+                return x; // 返回确认过的候选。
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"合法输入必有一个候选通过。");
+        return -1; // 合法输入必有一个候选通过。
+    }
