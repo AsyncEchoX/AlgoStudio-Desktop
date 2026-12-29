@@ -4,7 +4,7 @@
 
 ## 云端增量验证
 
-[分批记录](docs/EXPANSION.md)列出后续题目在 Linux 的独立编译、判定、教学回放和真实停靠顺序。下表保留交接时的口径。Windows 打包和图形验收只采用对应提交的报告。
+[分批记录](docs/EXPANSION.md)列出后续题目在 Linux 的独立编译、判定、教学回放和真实停靠顺序。下表保留交接时的口径。[Windows x64 分批验收](docs/reports/windows/README.md)按提交列出 Windows 单元测试、画布、安装包及隔离升级证据。
 
 ## 前 500 名交接基线
 

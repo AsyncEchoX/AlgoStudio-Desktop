@@ -1,0 +1,24 @@
+# Windows x64 分批验收
+
+[开发版测试记录](../../../TEST_REPORT.md) · [分批课程](../../EXPANSION.md) · [Windows 工作流](../../../.github/workflows/windows.yml)
+
+每个数字目录对应一次通过打包审查的源码版本，数字是该版本的最后一个名次。后续回放、语言切换和升级有各自的检查结果。开发构建只用于测试。
+
+| 课程范围 | 源码 | 运行记录 | Windows 测试 | 全库画布 | 文件审查 |
+|---|---|---|---:|---:|---|
+| 1–520 | [6ce0de4](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/6ce0de4e95837e634d171d93988f2d1da28f884c) | [52514009188](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52514009188) | [21,884 项](520/tests.tsv) | [1,766,964 帧](520/renderer-audit.txt) | [通过](520/package.tsv) |
+
+## 证据范围
+
+- `tests.tsv` 逐套件汇总 Windows 上的 Gradle 测试。测试数、跳过数和失败数与各模块首页逐项核对。通过的构建没有失败或错误。Linux 无界面检查单独运行，未加进 Windows 的测试数。
+- `renderer-audit.txt` 按窗口尺寸、画布和主题汇总。它统计逻辑帧和快照，不能用于推断显示器帧率或显卡驱动。
+- `package.tsv` 记录 Windows 审查日志中的文件大小及 SHA-256，末行对应 GitHub 保存的整个产物。打包作业核对安装程序内嵌 ZIP、安装和卸载清单、便携版运行时、逐课讲义及练习包结构，并检查敏感文件。在独立作业中解压前重算同一产物内的三个 SHA-256。
+- `artifacts.tsv` 仅登记已取回且核实摘要的报告压缩包，便于按运行编号和提交复查。各目录不包含应用二进制、个人数据库、凭据和原始运行日志。
+
+## 隔离升级
+
+[520 题版本](520/profile-upgrade.txt)用 1.2.0 的便携程序和本次构建分别打开隔离档案，核对 368 个课例标识、笔记、熟练度、收藏、测验、复习、四个标签页、当前步骤和代码、语言、速度、主题、断点及三语言草稿。旧版 JSON 另行恢复至新测试库。此操作未触及用户的真实档案。
+
+## 已排除的失败构建
+
+[交接提交](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52505781249)与[501–510](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52510434345)的安装包审查均发现 `exams-aggregate` 不匹配。Windows 检出的 SQL 含 CRLF，应用和讲义在读取时会统一换行。[修复](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/3d7846a)让审查使用相同的换行处理，仍逐字比较 SQL。已验证 LF、CRLF 两种资源，故意改变查询会被拒绝。新构建通过后才开始恢复长测。
