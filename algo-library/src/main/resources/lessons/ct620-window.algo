@@ -1,0 +1,48 @@
+name=包含所有三种字符的子字符串数目 · 收缩至缺少一种字符
+topics=滑动窗口,字符串
+lc=1358
+slug=number-of-substrings-containing-all-three-characters
+difficulty=2
+format=输入一行由 a、b、c 组成的字符串，输出同时含三种字符的连续子串数。
+scene=对 aaacb 在读到 b 时连续移出窗口左侧的 a，直到最后一个 a 被移走，观察左端停在哪个位置。
+pre=三种计数都大于零时窗口可行。右端继续向右扩张不会破坏已经成立的包含关系。
+idea=扩张右端并累加计数，只要三种字符齐全就不断移出最左字符。停下时左端之前的所有起点都合法，累加其数量。
+proof=每次移走左端前窗口都满足条件，今后向右延伸仍满足。停止时当前窗口缺少某种字符，更晚的起点只会更短，也都不可行。因此左端恰好是首个不可行的起点。
+vars=count 记录窗口内 a、b、c 的数量，left 是左边界，r 是闭合右边界，total 汇总合法区间数。
+invariant=每轮收缩结束时所有小于 left 的起点都可行，所有不小于 left 的起点都不可行。
+time=O(n)，左右边界都只向右移动，最多各移动 n 次。
+space=O(1)，只需两个端点和三项字符计数。
+boundary=同一个右端可能连续移出多个重复字符。始终缺少一种字符时左边界停在零。
+mistakes=不能只用一次条件判断移出一个字符，连续重复会导致漏掉同一右端的其他合法起点。
+pitch=我把窗口缩到刚好缺一种字符。此时左边界就是合法起点数量，累加每个右端对应的这个数量就得到答案。
+template=public int numberOfSubstrings(String s) {\n    int n = s.length();\n    int total = 0;\n    int[] count = new int[3];\n    int left = 0;\n    for (int r = 0; r < n; ++r) {\n        int c = s.charAt(r) - 'a';\n        ++count[c];\n        while (count[0] > 0 && count[1] > 0 && count[2] > 0) {\n            int out = s.charAt(left) - 'a';\n            --count[out];\n            ++left;\n        }\n        total += left;\n    }\n    return total;\n}
+case=abcabc => 10
+case=aaacb => 3
+case=abc => 1
+case=aaaa => 0
+case=cbaabc => 7
+run=String a=in.line(); in.check(a.matches("[abc]{3,60}"),"请检查字符串长度和允许的字符。"); return s.numberOfSubstrings(a);
+%%
+    public int numberOfSubstrings(String s) { // 收缩至缺少一种字符。
+        int n = s.length(); // 记录字符串长度。
+        //> t.row("字符串",s).var("n",n).step(START,"记录字符串长度。");
+        int total = 0; // 累计不同右端点的贡献。
+        int[] count = new int[3]; // 记录三种字符的数量。
+        int left = 0; // 从第一个字符开始扩展窗口。
+        for (int r = 0; r < n; ++r) { // 右端每轮向右一格。
+            int c = s.charAt(r) - 'a'; // 定位新字符的计数槽。
+            ++count[c]; // 将新字符加入窗口。
+            //> t.use("字符串").range(left,r+1).row("字符数量",count).focus(c).step(WRITE,"将新字符加入窗口。");
+            while (count[0] > 0 && count[1] > 0 && count[2] > 0) { // 字符齐全时收缩。
+                int out = s.charAt(left) - 'a'; // 找到即将移出的字符。
+                --count[out]; // 扣去最左字符。
+                //> t.row("字符数量",count).focus(out).step(WRITE,"扣去最左字符。");
+                ++left; // 排除一个已确定合法的起点。
+                //> t.use("字符串").range(left,r+1).var("left",left).step(MOVE_POINTER,"排除一个已确定合法的起点。");
+            }
+            total += left; // 累计首个不可行位置之前的起点数。
+            //> t.var("total",total).quiz("本轮新增多少个子串？",left,"合法起点从零到左界前一位，共有左界下标个。").step(UPDATE_VARIABLE,"累计首个不可行位置之前的起点数。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"所有终点都已处理。");
+        return total; // 所有终点都已处理。
+    }

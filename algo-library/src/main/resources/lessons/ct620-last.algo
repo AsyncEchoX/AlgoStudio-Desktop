@@ -1,0 +1,44 @@
+name=包含所有三种字符的子字符串数目 · 取三种末次位置的最小值
+topics=字符串,技巧
+lc=1358
+slug=number-of-substrings-containing-all-three-characters
+difficulty=2
+format=输入一行由 a、b、c 组成的字符串，输出同时含三种字符的连续子串数。
+scene=扫描 aaacb 到最后一个字符，分别圈出离右端最近的 a、b、c，计算左端可以有几种选择。
+pre=对固定右端点，若一个起点可行，向左扩展也一定可行。只需找到最靠右的合法起点。
+idea=保存每个字符最后出现的下标。每次读入字符后，取三项的最小值加一，作为当前右端点贡献的子串数。
+proof=区间中包含某个字符当且仅当起点不晚于它的最后位置。三种要求同时成立等价于起点不超过三个位置中的最小值。从零到该下标恰有最小值加一个起点。
+vars=last 按 a、b、c 顺序记录最后位置，limit 是最靠右的可行起点，total 保存累计数量。
+invariant=处理右端 r 后每个位置记录只依赖已读前缀，未出现的字符保留负一，此时贡献正好是零。
+time=O(n)，每个字符更新一个下标，额外只比较三个位置。
+space=O(1)，固定保存三种字符的最后位置。
+boundary=缺少任一种字符时答案是零。三个字符刚好各出现一次时只有整段可选。
+mistakes=位置从零起算，最小位置本身也可以作为起点，贡献不能漏掉加一。
+pitch=我固定子串终点，找到最近三个必需字符里最早的那个位置。它和它左边的所有下标都能作为合法起点。
+template=public int numberOfSubstrings(String s) {\n    int n = s.length();\n    int total = 0;\n    int[] last = {-1, -1, -1};\n    for (int r = 0; r < n; ++r) {\n        int c = s.charAt(r) - 'a';\n        last[c] = r;\n        int limit = Math.min(last[0], Math.min(last[1], last[2]));\n        total += limit + 1;\n    }\n    return total;\n}
+case=abcabc => 10
+case=aaacb => 3
+case=abc => 1
+case=aaaa => 0
+case=cbaabc => 7
+run=String a=in.line(); in.check(a.matches("[abc]{3,60}"),"请检查字符串长度和允许的字符。"); return s.numberOfSubstrings(a);
+%%
+    public int numberOfSubstrings(String s) { // 取三种末次位置的最小值。
+        int n = s.length(); // 记录字符串长度。
+        //> t.row("字符串",s).var("n",n).step(START,"记录字符串长度。");
+        int total = 0; // 累计不同右端点的贡献。
+        int[] last = {-1, -1, -1}; // 未出现的位置统一记作负一。
+        //> t.row("末次位置",last).step(WRITE,"未出现的位置统一记作负一。");
+        for (int r = 0; r < n; ++r) { // 枚举右端点。
+            int c = s.charAt(r) - 'a'; // 计算字符编号。
+            //> t.use("字符串").focus(r).step(READ,"计算字符编号。");
+            last[c] = r; // 覆盖该字符的最后位置。
+            //> t.row("末次位置",last).focus(c).step(WRITE,"覆盖该字符的最后位置。");
+            int limit = Math.min(last[0], Math.min(last[1], last[2])); // 最早的末次位置约束起点。
+            //> t.var("limit",limit).quiz("本轮有几个合法起点？",limit+1,"从零到最小末次位置都可以作为起点。").step(COMPARE,"最早的末次位置约束起点。");
+            total += limit + 1; // 加上全部可行起点。
+            //> t.var("total",total).step(UPDATE_VARIABLE,"加上全部可行起点。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回所有右端点的贡献之和。");
+        return total; // 返回所有右端点的贡献之和。
+    }

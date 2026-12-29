@@ -1,0 +1,57 @@
+name=HTML 实体解析器 · 原文逐段匹配
+topics=字符串
+format=一行输入原文，输出解码后的文本，空串用 "" 表示。
+boundary=至多 80 个可打印 ASCII 字符。缺少分号时保留原文。
+template=public String entityParser(String text) {\n    String[] keys = {"&quot;", "&apos;", "&gt;", "&lt;", "&frasl;", "&amp;"};\n    char[] values = {34, 39, 62, 60, 47, 38};\n    StringBuilder out = new StringBuilder();\n    int i = 0;\n    while (i < text.length()) {\n        int j = 0;\n        while (j < 6 && !text.startsWith(keys[j], i)) {\n            j++;\n        }\n        if (j < 6) {\n            out.append(values[j]);\n            i += keys[j].length();\n        } else {\n            out.append(text.charAt(i));\n            i++;\n        }\n    }\n    return out.toString();\n}
+lc=1410
+difficulty=2
+slug=html-entity-parser
+scene=从相邻两个与号出发，观察第一个匹配失败后如何仍然识别第二个实体。
+pre=六个名字固定，匹配时必须连同分号一起检查。
+idea=在当前位置试探六个完整前缀。匹配后写入目标字符并跳过实体，否则只复制当前字符。
+proof=每个位置至多命中一个实体。失配只消费一位，保留了后续所有可能起点；命中时跨过整段，其中也没有其他起点。
+vars=i 是下个未消费位置，j 是候选编号，out 收集解码结果。
+invariant=每轮开始时，out 恰好是原文前 i 位经一次解析得到的内容。
+time=O(n)。每次前进至少一位，每个位置比较常数次。
+space=O(n)。输出缓冲区最多保留 n 个字符。
+mistakes=识别失败后跳到下个分号会漏掉中间的新起点。
+pitch=我只在输入上向前走，匹配一个实体就把一个字符送入输出，永远不会再读取它。
+case=&amp;gt; => &gt;
+case=&lt;a&gt; => <a>
+case=&apos;&frasl; => '/
+case=&&unknown; => &&unknown;
+case="" => ""
+run=String a=in.line(); in.check(a.length()<=80 && a.chars().allMatch(x->x>=32 && x<=126),"请输入至多 80 个可打印 ASCII 字符。"); return s.entityParser(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String entityParser(String text) { // 解码原文中的六个实体。
+        //< __view.begin("").lane("text", STRING, text).show().step(START, "列出要识别的完整实体。");
+        String[] keys = {"&quot;", "&apos;", "&gt;", "&lt;", "&frasl;", "&amp;"}; // 列出要识别的完整实体。
+        char[] values = {34, 39, 62, 60, 47, 38}; // 按相同顺序保存目标字符。
+        //> __view.begin("").lane("keys", ARRAY, keys).show().step(WRITE, "按相同顺序保存目标字符。");
+        StringBuilder out = new StringBuilder(); // 从空输出开始。
+        int i = 0; // 对准第一位。
+        //> __view.begin("").lane("text", STRING, text, "i", i).scalar("i", i).show().step(WRITE, "对准第一位。");
+        while (i < text.length()) { // 处理未消费的文本。
+            int j = 0; // 从首个候选开始。
+            //< __view.begin("").lane("text", STRING, text, "i", i).lane("keys", ARRAY, keys, "j", j).scalar("i", i).scalar("j", j).show().step(COMPARE, "跳过失配项。");
+            while (j < 6 && !text.startsWith(keys[j], i)) { // 跳过失配项。
+                j++; // 尝试下一种实体。
+                //> __view.begin("").scalar("j", j).scalar("i", i).show().step(MOVE_POINTER, "尝试下一种实体。");
+            }
+            //< __view.begin("").scalar("j", j).scalar("i", i).show().quiz("有实体匹配吗？", j<6, "判断是否找到匹配。").step(COMPARE, "判断是否找到匹配。");
+            if (j < 6) { // 判断是否找到匹配。
+                out.append(values[j]); // 输出一个目标字符。
+                //> __view.begin("").lane("out", RESULT, out).scalar("j", j).scalar("i", i).show().step(WRITE, "输出一个目标字符。");
+                i += keys[j].length(); // 跨过整个实体。
+                //> __view.begin("").scalar("i", i).lane("out", RESULT, out).show().step(MOVE_POINTER, "跨过整个实体。");
+            } else { // 没有匹配。
+                out.append(text.charAt(i)); // 原样输出当前位置。
+                //> __view.begin("").lane("out", RESULT, out).scalar("i", i).show().step(WRITE, "原样输出当前位置。");
+                i++; // 只前进一位。
+                //> __view.begin("").scalar("i", i).show().step(MOVE_POINTER, "只前进一位。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "拼接输出。");
+        return out.toString(); // 拼接输出。
+    }

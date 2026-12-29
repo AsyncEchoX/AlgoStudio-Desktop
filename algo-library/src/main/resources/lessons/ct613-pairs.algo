@@ -1,0 +1,74 @@
+name=完美矩形 · 矩形两两判交
+topics=数学,哈希表
+format=每行记录按左下角横纵坐标、右上角横纵坐标给出，用空格分隔四个整数。记录间用分号，输出 true 或 false。
+lc=391
+slug=perfect-rectangle
+difficulty=3
+boundary=有 1 至 16 个矩形。四个整数坐标都在 -30 至 30 之间，左边严格小于右边，下边严格小于上边。重复矩形会造成重叠。
+scene=搭出一个有缺口的拼图，再把一块挪到别处重叠，检查为何不能只比较面积。
+pre=两个轴对齐矩形的内部相交，当且仅当它们在两个坐标轴上的投影都有正长度交集。
+idea=遍历矩形，更新外框和面积，同时与之前所有矩形逐一判交。有重叠立即失败，否则比较总面积和外框面积。
+proof=所有矩形都在外框内。两两没有正面积交集时，覆盖面积就是各自面积之和。若仍有缺口，沿边界坐标分割后必有未覆盖的小格，面积和会严格小于外框。
+vars=w 和 h 是两段投影交集的有符号长度，area 记录面积和，x1、y1、x2、y2 记录外框极值。
+invariant=处理完前 i 块后，它们没有两两重叠，且面积和与外框都只取自这些矩形。
+time=O(n²)。每对矩形比较一次，计算交集只需固定次数的取极值操作。
+space=O(1)。只保留两组边界值和少量计数变量。
+mistakes=交集宽度或高度为零代表边界接触，不能当作重叠；两维都严格为正才失败。
+pitch=我先排查每一对矩形的内部是否相交，确保面积不会重复计数，再看面积和能否填满外框。
+template=public boolean isRectangleCover(int[][] rectangles) {\n    int n = rectangles.length;\n    int x1 = rectangles[0][0];\n    int y1 = rectangles[0][1];\n    int x2 = rectangles[0][2];\n    int y2 = rectangles[0][3];\n    int area = 0;\n    for (int i = 0; i < n; ++i) {\n        int[] a = rectangles[i];\n        x1 = Math.min(x1, a[0]);\n        y1 = Math.min(y1, a[1]);\n        x2 = Math.max(x2, a[2]);\n        y2 = Math.max(y2, a[3]);\n        area += (a[2] - a[0]) * (a[3] - a[1]);\n        for (int j = 0; j < i; ++j) {\n            int[] b = rectangles[j];\n            int w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);\n            int h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);\n            if (w > 0 && h > 0) {\n                return false;\n            }\n        }\n    }\n    int bound = (x2 - x1) * (y2 - y1);\n    return area == bound;\n}
+case=0 0 2 2;2 0 3 1;2 1 3 2 => true
+case=-1 -1 1 1 => true
+case=0 0 1 1;2 0 3 1 => false
+case=0 0 1 1;0 0 1 1 => false
+case=0 0 2 1;0 0 1 1;1 1 2 2 => false
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 16 && a[0].length <= 16, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, -30, 30); in.check(a[0].length==4,"需要四个坐标。"); for(int[] r:a) in.check(r[0]<r[2] && r[1]<r[3],"坐标无效。");  return s.isRectangleCover(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isRectangleCover(int[][] rectangles) { // 遍历矩形，更新外框和面积，同时与之前所有矩形逐一判交。有重叠立即失败，否则比较总面积和外框面积。
+        //< __view.begin("").grid("rectangles",rectangles).show().quiz("每条记录有几个字段？", rectangles[0].length, "用第一条记录的列数判断。").step(START, "搭出一个有缺口的拼图，再把一块挪到别处重叠，检查为何不能只比较面积。");
+        int n = rectangles.length; // 读取记录总数。
+        //> __view.begin("").grid("rectangles",rectangles).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int x1 = rectangles[0][0]; // 用首个矩形初始化一条外框边界。
+        //> __view.begin("").scalar("x1",x1).show().step(UPDATE_VARIABLE, "用首个矩形初始化一条外框边界。");
+        int y1 = rectangles[0][1]; // 用首个矩形初始化一条外框边界。
+        //> __view.begin("").scalar("y1",y1).show().step(UPDATE_VARIABLE, "用首个矩形初始化一条外框边界。");
+        int x2 = rectangles[0][2]; // 用首个矩形初始化一条外框边界。
+        //> __view.begin("").scalar("x2",x2).show().step(UPDATE_VARIABLE, "用首个矩形初始化一条外框边界。");
+        int y2 = rectangles[0][3]; // 用首个矩形初始化一条外框边界。
+        //> __view.begin("").scalar("y2",y2).show().step(UPDATE_VARIABLE, "用首个矩形初始化一条外框边界。");
+        int area = 0; // 面积尚未累计。
+        //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).scalar("area",area).show().step(UPDATE_VARIABLE, "面积尚未累计。");
+        for (int i = 0; i < n; ++i) { // 读取下一块矩形。
+        //> __view.begin("").grid("rectangles",rectangles,i,0).scalar("i",i).scalar("area",area).show().step(ENTER_LOOP, "读取下一块矩形。");
+            int[] a = rectangles[i]; // 取得当前矩形的四个坐标。
+            //> __view.begin("").lane("a",ARRAY,a).show().step(UPDATE_VARIABLE, "取得当前矩形的四个坐标。");
+            x1 = Math.min(x1, a[0]); // 更新外接框的一条边。
+            //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).lane("a",ARRAY,a).show().step(UPDATE_VARIABLE, "更新外接框的一条边。");
+            y1 = Math.min(y1, a[1]); // 更新外接框的一条边。
+            //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).lane("a",ARRAY,a).show().step(UPDATE_VARIABLE, "更新外接框的一条边。");
+            x2 = Math.max(x2, a[2]); // 更新外接框的一条边。
+            //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).lane("a",ARRAY,a).show().step(UPDATE_VARIABLE, "更新外接框的一条边。");
+            y2 = Math.max(y2, a[3]); // 更新外接框的一条边。
+            //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).lane("a",ARRAY,a).show().step(UPDATE_VARIABLE, "更新外接框的一条边。");
+            area += (a[2] - a[0]) * (a[3] - a[1]); // 把当前宽乘高加入总面积。
+            //> __view.begin("").scalar("area",area).lane("a",ARRAY,a).show().step(UPDATE_VARIABLE, "把当前宽乘高加入总面积。");
+            for (int j = 0; j < i; ++j) { // 与每个更早的矩形比较。
+            //> __view.begin("").lane("a",ARRAY,a).scalar("j",j).scalar("i",i).show().step(ENTER_LOOP, "与每个更早的矩形比较。");
+                int[] b = rectangles[j]; // 读取比较对象。
+                //> __view.begin("").lane("a",ARRAY,a).lane("b",ARRAY,b).show().step(UPDATE_VARIABLE, "读取比较对象。");
+                int w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]); // 用较小的右端减较大的左端求投影重合量。
+                //> __view.begin("").lane("a",ARRAY,a).lane("b",ARRAY,b).scalar("w",w).show().step(UPDATE_VARIABLE, "用较小的右端减较大的左端求投影重合量。");
+                int h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); // 用较小的右端减较大的左端求投影重合量。
+                //> __view.begin("").lane("a",ARRAY,a).lane("b",ARRAY,b).scalar("h",h).show().step(UPDATE_VARIABLE, "用较小的右端减较大的左端求投影重合量。");
+                //< __view.begin("").scalar("w",w).scalar("h",h).show().step(COMPARE, "两个方向同时有正长度交集才重叠。");
+                if (w > 0 && h > 0) { // 两个方向同时有正长度交集才重叠。
+                    //< __view.begin("").scalar("i",i).scalar("j",j).scalar("w",w).scalar("h",h).show().step(RETURN_FUNCTION, "内部重叠，拼接失败。");
+                    return false; // 内部重叠，拼接失败。
+                }
+            }
+        }
+        int bound = (x2 - x1) * (y2 - y1); // 计算最小外接框面积。
+        //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).scalar("area",area).scalar("bound",bound).show().step(UPDATE_VARIABLE, "计算最小外接框面积。");
+        //< __view.begin("").scalar("area",area).scalar("bound",bound).show().step(RETURN_FUNCTION, "以面积相等作最后检验。");
+        return area == bound; // 以面积相等作最后检验。
+    }

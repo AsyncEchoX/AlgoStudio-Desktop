@@ -1,0 +1,61 @@
+name=最长字符串链 · 两指针检验相邻长度词对
+topics=数组与双指针,动态规划
+lc=1048
+slug=longest-string-chain
+difficulty=2
+format=输入一行空格分隔的英文小写单词，输出最长链的单词数。
+scene=将单词 ab 分别与 acb、bca 对齐，从左往右找能依次匹配的字符，判断哪一个可以接在 ab 后面。
+pre=长度恰好相差一的两个单词，只要短词能作为长词的子序列，就能通过一次插入连接。
+idea=按长度排序，对每个结束词遍历之前的短词。只检验长度差一的词对，在长词里顺序寻找短词的全部字符，成功则延长前驱链。
+proof=贪心匹配每个字符的最早可用位置为后续字符留出的空间最大。若匹配完整短词，长词恰好多一个字符，关系成立。按长度递增处理能覆盖每条可能的链。
+vars=dp[i] 表示以排序后第 i 个词结尾的最大链长，p 记录短词中已匹配的字符数量，k 扫描长词。
+invariant=扫描长词任意前缀后，p 是该前缀可以按顺序匹配的最长短词前缀长度。
+time=O(n²L)，最多比较 n 个词的所有下标对，每对最多扫描 L 个字符，其中 L 是最大词长。
+space=O(nL)，包括排序副本和长度为 n 的状态数组。
+boundary=当新增字母在词末时，短词会提前匹配完毕。重复词因长度相同而不连接。
+mistakes=只检查字母出现次数会忽略相对顺序，例如 ab 无法插入一个字母得到 bca。
+pitch=我把每个可能的前驱和当前词做子序列匹配。长度相差一且所有旧字符都能按顺序找到，就允许延长它的最佳链。
+template=public int longestStrChain(String[] words) {\n    int n = words.length;\n    String[] order = words.clone();\n    Arrays.sort(order, Comparator.comparingInt(String::length));\n    int best = 1;\n    int[] dp = new int[n];\n    for (int i = 0; i < n; ++i) {\n        String w = order[i];\n        dp[i] = 1;\n        for (int j = 0; j < i; ++j) {\n            String a = order[j];\n            if (a.length() + 1 == w.length()) {\n                int p = 0;\n                for (int k = 0; k < w.length(); ++k) {\n                    if (p < a.length() && a.charAt(p) == w.charAt(k)) {\n                        ++p;\n                    }\n                }\n                if (p == a.length()) {\n                    dp[i] = Math.max(dp[i], dp[j] + 1);\n                }\n            }\n        }\n        best = Math.max(best, dp[i]);\n    }\n    return best;\n}
+case=a b ba bca bda bdca => 4
+case=xbc pcxbcf xb cxbc pcxbc => 5
+case=abcd dbqca => 1
+case=a a aa => 2
+case=z => 1
+run=String[] a=in.words(); in.range(a.length,1,18); for(String w:a) in.check(w.matches("[a-z]{1,12}"),"请检查单词字符与长度。"); return s.longestStrChain(a);
+%%
+    public int longestStrChain(String[] words) { // 两指针检验相邻长度词对。
+        int n = words.length; // 读取单词数量。
+        //> t.row("输入",words).var("n",n).step(START,"读取单词数量。");
+        String[] order = words.clone(); // 复制数组以保留输入顺序。
+        Arrays.sort(order, Comparator.comparingInt(String::length)); // 按长度从短到长排列。
+        //> t.row("长度顺序",order).step(WRITE,"按长度从短到长排列。");
+        int best = 1; // 任一单词独立成链。
+        int[] dp = new int[n]; // 记录以每个位置结尾的最长链。
+        for (int i = 0; i < n; ++i) { // 固定链尾。
+            String w = order[i]; // 读取当前词。
+            dp[i] = 1; // 至少包含当前单词。
+            //> t.row("链长",dp).focus(i).step(UPDATE_DP,"至少包含当前单词。");
+            for (int j = 0; j < i; ++j) { // 检查之前的词。
+                String a = order[j]; // 读取候选前驱。
+                //> t.use("长度顺序").focus(j,i).step(READ,"读取候选前驱。");
+                //< t.quiz("长度条件满足吗？",a.length()+1==w.length(),"一次插入只增加一个字符。").step(COMPARE,"长度必须恰好相差一。");
+                if (a.length() + 1 == w.length()) { // 长度必须恰好相差一。
+                    int p = 0; // 尚未匹配任何字符。
+                    for (int k = 0; k < w.length(); ++k) { // 从左向右扫描长词。
+                        if (p < a.length() && a.charAt(p) == w.charAt(k)) { // 当前字符可延长已匹配前缀。
+                            ++p; // 匹配短词的下一个字符。
+                            //> t.row("短词",a).focus(p-1).row("长词",w).focus(k).var("p",p).step(MOVE_POINTER,"匹配短词的下一个字符。");
+                        }
+                    }
+                    if (p == a.length()) { // 全部字符按顺序匹配成功。
+                        dp[i] = Math.max(dp[i], dp[j] + 1); // 尝试延长前驱的最佳链。
+                        //> t.row("链长",dp).focus(i).deps(j).step(UPDATE_DP,"尝试延长前驱的最佳链。");
+                    }
+                }
+            }
+            best = Math.max(best, dp[i]); // 更新全局最大值。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"更新全局最大值。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回最长词链的长度。");
+        return best; // 返回最长词链的长度。
+    }

@@ -1710,6 +1710,33 @@ public final class RandomInputs {
             case "ct603-order" -> lines(sample("bst-difference-stack"),pick(-10,30));
             case "ct607-swap" -> lines(word("abcxyz",length()),pick(1,7));
             case "ct610-chain" -> { int x=pick(1,90); yield "1 "+x+";1 "+(x+17)+";0 "+x+";2 "+x+";0 "+(x+17); }
+            case "ct615-pack" -> {
+                String[] a=new String[length()];
+                for(int i=0;i<a.length;i++)a[i]=word("01",pick(1,5));
+                yield lines(String.join(" ",a),pick(2,8),pick(2,8));
+            }
+            case "ct618-delete" -> {
+                String w=word("abc",3);
+                yield w+" "+w.substring(0,1)+" "+word("abc",2)+" "+w.substring(0,2)+" "+word("abc",4);
+            }
+            case "ct620-last" -> word("abc",pick(4,18));
+            case "ct613-corners" -> {
+                int x = pick(-4, 0), y = pick(-4, 0), a = pick(1, 3), b = pick(1, 3);
+                int gap = pick(-1, 1);
+                yield grid(new int[][]{{x,y,a,6},{a+gap,y,6,b},{a,b,6,6}});
+            }
+            case "ct614-queue", "ct616-nearest" -> {
+                int m = pick(2, 5), n = pick(2, 5);
+                int[][] a = new int[m][n];
+                for (int[] row : a) for (int j = 0; j < n; ++j) row[j] = pick(0, 3) == 0 ? 1 : 0;
+                int r = pick(0,m-1), c = pick(0,n-1);
+                a[r][c] = a[m-1][n-1] = 0;
+                yield lines(grid(a), line(r,c), line(m-1,n-1));
+            }
+            case "ct611-runs" -> line(values(length(),0,3));
+            case "ct612-level" -> tree("invert");
+            case "ct617-scan" -> lines(word("abc",length()),"ab ba abc ac ca");
+            case "ct619-scan" -> word("a&",length())+"&lt;&amp;gt;"+word("gt;",length());
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

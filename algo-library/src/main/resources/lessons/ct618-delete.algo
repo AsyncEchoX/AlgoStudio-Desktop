@@ -1,0 +1,53 @@
+name=最长字符串链 · 删一字符查前驱
+topics=字符串,哈希表,动态规划
+lc=1048
+slug=longest-string-chain
+difficulty=2
+format=输入一行空格分隔的英文小写单词，输出最长链的单词数。
+scene=从 bdca 中依次删除四个位置的字符，检查哪些结果能在已处理的单词里找到。
+pre=插入一字符的逆操作就是删除一字符。按长度排序以后，可能作为前驱的词都会先得到答案。
+idea=对每个词枚举一次删除得到的短词，查表取前驱最长链加一。若没有任何前驱，保留单词自身形成的长度一。
+proof=每条以当前词结尾的非单词链都能删除最后插入的字符，恢复倒数第二个词。反过来，每个查到的短词链都能通过添加当前词延长一步。因此最大的延长值就是当前词最优解。
+vars=order 是按长度排列的单词，chain 按词记录最佳长度，prev 是删除后的候选前驱，cur 是当前最优长度。
+invariant=开始处理一个词时所有更短词的最佳长度都已确定。等长词之间不能转移，重复词不会增加链长。
+time=O(n log n+nL²)，n 为单词数，L 为最大长度，每次删除构造和散列短词至多处理 L 个字符，查表按均摊时间计。
+space=O(nL)，保存排序副本和按单词索引的链长表，临时删除结果最长 L 个字符。
+boundary=单字符删除后是空串，词表中不存在，因此得到长度一。相同字母的不同删除位置可能产生同一候选。
+mistakes=只尝试从末尾删除会漏掉插入在开头或中间的链，例如从 ba 到 bda。
+pitch=我把插入反过来看，逐个删除当前词的字符。只要删出的短词在表里，就可以把那个词的最佳链延长一步。
+template=public int longestStrChain(String[] words) {\n    int n = words.length;\n    String[] order = words.clone();\n    Arrays.sort(order, Comparator.comparingInt(String::length));\n    int best = 1;\n    Map<String, Integer> chain = new HashMap<>();\n    for (int i = 0; i < n; ++i) {\n        String w = order[i];\n        int cur = 1;\n        for (int j = 0; j < w.length(); ++j) {\n            String prev = w.substring(0, j) + w.substring(j + 1);\n            int old = chain.getOrDefault(prev, 0);\n            cur = Math.max(cur, old + 1);\n        }\n        chain.put(w, cur);\n        best = Math.max(best, cur);\n    }\n    return best;\n}
+case=a b ba bca bda bdca => 4
+case=xbc pcxbcf xb cxbc pcxbc => 5
+case=abcd dbqca => 1
+case=a a aa => 2
+case=z => 1
+run=String[] a=in.words(); in.range(a.length,1,18); for(String w:a) in.check(w.matches("[a-z]{1,12}"),"请检查单词字符与长度。"); return s.longestStrChain(a);
+%%
+    public int longestStrChain(String[] words) { // 删一字符查前驱。
+        int n = words.length; // 读取单词数量。
+        //> t.row("输入",words).var("n",n).step(START,"读取单词数量。");
+        String[] order = words.clone(); // 复制数组以保留输入顺序。
+        Arrays.sort(order, Comparator.comparingInt(String::length)); // 按长度从短到长排列。
+        //> t.row("长度顺序",order).step(WRITE,"按长度从短到长排列。");
+        int best = 1; // 任一单词独立成链。
+        Map<String, Integer> chain = new HashMap<>(); // 保存已经处理过的最佳链长。
+        for (int i = 0; i < n; ++i) { // 依次确定每个结束词。
+            String w = order[i]; // 取出当前词。
+            //> t.use("长度顺序").focus(i).step(READ,"取出当前词。");
+            int cur = 1; // 单独成链。
+            for (int j = 0; j < w.length(); ++j) { // 枚举最后插入的字符。
+                String prev = w.substring(0, j) + w.substring(j + 1); // 拼回跳过该字符的前缀和后缀。
+                //> t.row("当前词",w).focus(j).var("前驱",prev).step(READ,"拼回跳过该字符的前缀和后缀。");
+                int old = chain.getOrDefault(prev, 0); // 不存在的候选按长度零处理。
+                //> t.quiz("能在已处理词里找到这个前驱吗？",old>0,"查表命中时已有链长至少为一。").var("old",old).step(COMPARE,"不存在的候选按长度零处理。");
+                cur = Math.max(cur, old + 1); // 尝试接上当前词。
+                //> t.var("cur",cur).step(UPDATE_DP,"尝试接上当前词。");
+            }
+            chain.put(w, cur); // 记录以当前词结尾的最佳长度。
+            //> t.var("当前词",w).var("链长",cur).step(WRITE,"记录以当前词结尾的最佳长度。");
+            best = Math.max(best, cur); // 维护全局最长链。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"维护全局最长链。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"取所有结尾的最大链长。");
+        return best; // 取所有结尾的最大链长。
+    }

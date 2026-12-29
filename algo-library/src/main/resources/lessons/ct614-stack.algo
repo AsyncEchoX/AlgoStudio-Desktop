@@ -1,0 +1,99 @@
+name=迷宫 · 停点深度搜索
+topics=图论
+format=第一行输入零一矩阵，行内用空格，行间用分号。第二、三行分别输入起点与目标的行号和列号。输出 true 或 false。
+lc=490
+slug=the-maze
+difficulty=2
+boundary=迷宫宽高各为 1 至 5，格值 1 表示墙壁，0 表示空地。坐标按行列从零计，两端必须为空地。允许同一格作为起终点，单纯经过目标不算成功。
+scene=沿最近找到的一条通道继续滚，遇到已经见过的停点时回头尝试其他通道。
+pre=只问是否可达时，无需按照滚动次数排序，可以用后进先出的栈保存尚未展开的分支。
+idea=把起点压栈。弹出一个停点后完整模拟四次滚动，把没见过的终点压栈，下次优先展开最新分支。
+proof=栈内位置都能从起点通过合法滚动到达。每个位置至多入栈一次，有限次弹出后所有被发现的分支都会展开。若仍有可达未发现位置，取路径上首个遗漏点，其前驱已展开就会找到它，矛盾。
+vars=q 在此充当栈，seen 标记已加入过的编号，u 和 v 是本次滚动到达的位置。
+invariant=栈保存尚未展开的已知停点，所有已弹出位置的相邻停点都已发现。
+time=O(mnD)。网格共 mn 格，最长滚动不超过较长边 D，每个可达停点只扩展一次。
+space=O(mn)。显式栈和标记表合计与网格格数同阶。
+mistakes=每一次试滚必须从同一个弹出的停点重新开始，不能沿用前一个方向的落点。
+pitch=我用栈记住还没检查的停点，沿最后看到的通道先找，同时标记访问过的停点来避免反复来回滚动。
+template=public boolean hasPath(int[][] maze, int[] start, int[] end) {\n    int m = maze.length;\n    int n = maze[0].length;\n    int size = m * n;\n    int source = start[0] * n + start[1];\n    int goal = end[0] * n + end[1];\n    int[] delta = {-1, 0, 1, 0, -1};\n    int[] seen = new int[size];\n    Deque<Integer> q = new ArrayDeque<>();\n    q.addLast(source);\n    seen[source] = 1;\n    while (!q.isEmpty()) {\n        int id = q.removeLast();\n        if (id == goal) {\n            return true;\n        }\n        int r = id / n;\n        int c = id % n;\n        for (int d = 0; d < 4; ++d) {\n            int u = r;\n            int v = c;\n            for (int moved = 0; moved < Math.max(m, n); ++moved) {\n                int a = u + delta[d];\n                int b = v + delta[d + 1];\n                boolean blocked = a < 0 || a >= m || b < 0 || b >= n || maze[a][b] == 1;\n                if (blocked) {\n                    break;\n                }\n                u = a;\n                v = b;\n            }\n            int to = u * n + v;\n            if (seen[to] == 0) {\n                seen[to] = 1;\n                q.addLast(to);\n            }\n        }\n    }\n    return false;\n}
+case=0 0 0;1 1 0;0 0 0|0 0|2 0 => true
+case=0 0 0|0 0|0 1 => false
+case=0|0 0|0 0 => true
+case=0 1 0|0 0|0 2 => false
+case=0 0;0 0|0 1|1 0 => true
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 5 && a[0].length <= 5, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1); int[] b=in.ints(), e=in.ints(); for(int[] t:new int[][]{b,e}) in.check(t.length==2 && t[0]>=0 && t[0]<a.length && t[1]>=0 && t[1]<a[0].length && a[t[0]][t[1]]==0,"端点必须是空地。");  return s.hasPath(a, b, e);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean hasPath(int[][] maze, int[] start, int[] end) { // 把起点压栈。弹出一个停点后完整模拟四次滚动，把没见过的终点压栈，下次优先展开最新分支。
+        //< __view.begin("").grid("maze",maze).lane("start",ARRAY,start).lane("end",ARRAY,end).show().quiz("迷宫有几行？", maze.length, "按矩阵行数计数。").step(START, "沿最近找到的一条通道继续滚，遇到已经见过的停点时回头尝试其他通道。");
+        int m = maze.length; // 读取行数。
+        //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "读取行数。");
+        int n = maze[0].length; // 确定一行的编号跨度。
+        //> __view.begin("").scalar("m",m).scalar("n",n).show().quiz("同一列上下相邻两格的编号相差多少？", n, "按行连续编号，每跨一行经过 n 格。").step(UPDATE_VARIABLE, "确定一行的编号跨度。");
+        int size = m * n; // 给每一格保留编号。
+        //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "给每一格保留编号。");
+        int source = start[0] * n + start[1]; // 计算起点编号。
+        //> __view.begin("").lane("start",ARRAY,start).scalar("source",source).show().step(UPDATE_VARIABLE, "计算起点编号。");
+        int goal = end[0] * n + end[1]; // 计算目标编号。
+        //> __view.begin("").lane("end",ARRAY,end).scalar("goal",goal).show().step(UPDATE_VARIABLE, "计算目标编号。");
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        int[] seen = new int[size]; // 建立停点状态表。
+        //> __view.begin("").lane("seen",ARRAY,seen).show().step(UPDATE_VARIABLE, "建立停点状态表。");
+        Deque<Integer> q = new ArrayDeque<>(); // 建立待处理的停点容器。
+        //> __view.begin("").lane("q",STACK,q).show().step(UPDATE_VARIABLE, "建立待处理的停点容器。");
+        q.addLast(source); // 首先展开起点。
+        //> __view.begin("").lane("q",STACK,q).scalar("source",source).show().step(ENQUEUE, "首先展开起点。");
+        seen[source] = 1; // 标记起点已加入。
+        //> __view.begin("").lane("seen",ARRAY,seen,"source",source).show().step(WRITE, "标记起点已加入。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",STACK,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int id = q.removeLast(); // 弹出最近加入的编号。
+            //> __view.begin("").lane("q",STACK,q).scalar("id",id).show().step(UPDATE_VARIABLE, "弹出最近加入的编号。");
+            //< __view.begin("").scalar("id",id).scalar("goal",goal).show().step(COMPARE, "当前停点是否恰为目标？");
+            if (id == goal) { // 当前停点是否恰为目标？
+                //< __view.begin("").scalar("id",id).scalar("goal",goal).show().step(RETURN_FUNCTION, "已经停在目标上。");
+                return true; // 已经停在目标上。
+            }
+            int r = id / n; // 还原当前行号。
+            //> __view.begin("").scalar("r",r).scalar("id",id).show().step(UPDATE_VARIABLE, "还原当前行号。");
+            int c = id % n; // 还原当前列号。
+            //> __view.begin("").grid("maze",maze,r,c).scalar("id",id).show().step(UPDATE_VARIABLE, "还原当前列号。");
+            for (int d = 0; d < 4; ++d) { // 试滚下一个方向。
+            //> __view.begin("").lane("delta",ARRAY,delta,"d",d).scalar("r",r).scalar("c",c).show().step(ENTER_LOOP, "试滚下一个方向。");
+                int u = r; // 从当前停点重新出发。
+                //> __view.begin("").scalar("r",r).scalar("u",u).show().step(UPDATE_VARIABLE, "从当前停点重新出发。");
+                int v = c; // 列号也回到原处。
+                //> __view.begin("").scalar("c",c).scalar("v",v).show().step(UPDATE_VARIABLE, "列号也回到原处。");
+                for (int moved = 0; moved < Math.max(m, n); ++moved) { // 一次直线滚动不超过迷宫长边，逐格探查前方。
+                //> __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).show().step(ENTER_LOOP, "一次直线滚动不超过迷宫长边，逐格探查前方。");
+                    int a = u + delta[d]; // 计算下一格的行号。
+                    //> __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).scalar("a",a).show().step(UPDATE_VARIABLE, "计算下一格的行号。");
+                    int b = v + delta[d + 1]; // 计算下一格的列号。
+                    //> __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).scalar("a",a).scalar("b",b).show().step(UPDATE_VARIABLE, "计算下一格的列号。");
+                    boolean blocked = a < 0 || a >= m || b < 0 || b >= n || maze[a][b] == 1; // 先检查边界，再看前方是否有墙。
+                    //> __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).scalar("blocked",blocked).show().step(UPDATE_VARIABLE, "先检查边界，再看前方是否有墙。");
+                    //< __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).scalar("blocked",blocked).show().step(COMPARE, "前方受阻就停在当前格。");
+                    if (blocked) { // 前方受阻就停在当前格。
+                        //< __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).show().step(EXIT_LOOP, "本次滚动结束。");
+                        break; // 本次滚动结束。
+                    }
+                    u = a; // 移动到下一行坐标。
+                    //> __view.begin("").scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "移动到下一行坐标。");
+                    v = b; // 完成一格移动。
+                    //> __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "完成一格移动。");
+                }
+                int to = u * n + v; // 只处理本次的最终停点。
+                //> __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).scalar("to",to).show().step(UPDATE_VARIABLE, "只处理本次的最终停点。");
+                //< __view.begin("").lane("seen",ARRAY,seen,"to",to).show().step(COMPARE, "排除已登记的停点。");
+                if (seen[to] == 0) { // 排除已登记的停点。
+                    seen[to] = 1; // 标记这个新加入的停点。
+                    //> __view.begin("").lane("seen",ARRAY,seen,"to",to).show().step(WRITE, "标记这个新加入的停点。");
+                    q.addLast(to); // 保留它，稍后扩展。
+                    //> __view.begin("").lane("q",STACK,q).scalar("to",to).show().step(ENQUEUE, "保留它，稍后扩展。");
+                }
+            }
+        }
+        //< __view.begin("").lane("seen",ARRAY,seen,"goal",goal).show().step(RETURN_FUNCTION, "所有可达停点都已检查，未找到目标。");
+        return false; // 所有可达停点都已检查，未找到目标。
+    }

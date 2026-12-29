@@ -1,0 +1,61 @@
+name=一和零 · 直接检查下标集合
+topics=技巧
+lc=474
+slug=ones-and-zeroes
+difficulty=2
+format=第一行输入空格分隔的二进制串，第二行输入零的上限 m，第三行输入一的上限 n。输出最多可选项数。
+scene=把两个内容相同的零分别标为第一项、第二项，写出选择两者时需要的资源和对应二进制标记。
+pre=每个下标可以独立选或不选。一个整数的低位可以依次记录这些选择。
+idea=预处理各项开销，再遍历所有下标集合，累加两种资源用量。对没有超出上限的集合比较所选下标数。
+proof=每个二进制选择唯一确定一个下标子集。两类字符总数都是对应开销的和，同时通过上限检查恰好等价于可选。遍历所有子集后即可得到最大项数。
+vars=mask 第 i 位代表是否选第 i 项，z、o 是实际零和一的用量，best 是已经找到的最大规模。
+invariant=检查完一个集合时，两个计数恰好覆盖该集合所有字符。best 只由通过两个容量检查的集合更新。
+time=O(S+L·2ᴸ)，S 为字符总数，枚举 L 个字符串的每种选取并扫描下标。
+space=O(L)，额外存储各项开销，子集用一个整数表示。
+boundary=空集合始终可行。两个相同内容的串需要用不同的位表示各自下标。
+mistakes=不能只比较字符总数与两个上限之和，某一种资源可能单独超限。
+pitch=我直接枚举选中了哪些下标，对每个集合分开统计零和一，容量都符合才允许更新最大项数。
+template=public int findMaxForm(String[] strs, int m, int n) {\n    int length = strs.length;\n    int[] zeros = new int[length];\n    int[] ones = new int[length];\n    for (int i = 0; i < length; ++i) {\n        String w = strs[i];\n        for (int j = 0; j < w.length(); ++j) {\n            if (w.charAt(j) == '0') {\n                ++zeros[i];\n            } else {\n                ++ones[i];\n            }\n        }\n    }\n    int best = 0;\n    for (int mask = 0; mask < (1 << length); ++mask) {\n        int z = 0;\n        int o = 0;\n        for (int i = 0; i < length; ++i) {\n            if ((mask & (1 << i)) != 0) {\n                z += zeros[i];\n                o += ones[i];\n            }\n        }\n        boolean fits = z <= m && o <= n;\n        if (fits) {\n            best = Math.max(best, Integer.bitCount(mask));\n        }\n    }\n    return best;\n}
+case=10 0001 111001 1 0|5|3 => 4
+case=10 0 1|1|1 => 2
+case=0 0 0|2|1 => 2
+case=11 00|1|1 => 0
+run=String[] a=in.words(); in.range(a.length,1,9); for(String w:a) in.check(w.matches("[01]{1,10}"),"请检查单词字符与长度。"); int b=in.range(in.num(),1,15); int c=in.range(in.num(),1,15); return s.findMaxForm(a, b, c);
+%%
+    public int findMaxForm(String[] strs, int m, int n) { // 直接检查下标集合。
+        int length = strs.length; // 记录可选字符串数量。
+        //> t.row("字符串",strs).var("m",m).var("n",n).step(START,"记录可选字符串数量。");
+        int[] zeros = new int[length]; // 统计各项需要的零。
+        int[] ones = new int[length]; // 统计各项需要的一。
+        for (int i = 0; i < length; ++i) { // 按下标处理每个字符串。
+            String w = strs[i]; // 取出当前字符串。
+            //> t.use("字符串").focus(i).step(READ,"取出当前字符串。");
+            for (int j = 0; j < w.length(); ++j) { // 检查每个二进制字符。
+                if (w.charAt(j) == '0') { // 区分两种资源。
+                    ++zeros[i]; // 增加零的数量。
+                } else { // 当前是字符一。
+                    ++ones[i]; // 增加一的数量。
+                }
+            }
+        }
+        int best = 0; // 空集合提供初始答案。
+        for (int mask = 0; mask < (1 << length); ++mask) { // 枚举所有下标集合。
+            int z = 0; // 清空本轮零计数。
+            int o = 0; // 清空本轮一计数。
+            for (int i = 0; i < length; ++i) { // 逐位检查是否选中。
+                if ((mask & (1 << i)) != 0) { // 这一位为一就累加开销。
+                    z += zeros[i]; // 累加零的数量。
+                    o += ones[i]; // 累加一的数量。
+                    //> t.use("字符串").focus(i).var("mask",Integer.toBinaryString(mask)).var("z",z).var("o",o).step(READ,"累加一的数量。");
+                }
+            }
+            boolean fits = z <= m && o <= n; // 核对两种容量是否同时足够。
+            //> t.var("z",z).var("o",o).quiz("这个集合满足限制吗？",fits,"零和一分别不能超过各自上限。").step(COMPARE,"核对两种容量是否同时足够。");
+            if (fits) { // 只对可行集合比较大小。
+                best = Math.max(best, Integer.bitCount(mask)); // 置位数等于选择项数。
+                //> t.var("best",best).step(UPDATE_VARIABLE,"置位数等于选择项数。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"取所有可行集合中的最大项数。");
+        return best; // 取所有可行集合中的最大项数。
+    }

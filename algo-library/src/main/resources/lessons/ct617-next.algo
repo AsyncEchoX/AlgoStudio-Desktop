@@ -1,0 +1,62 @@
+name=通过删除字母匹配到字典里最长单词 · 预计算后继位置表
+topics=字符串
+format=首行原串，第二行空格分隔的字典，空字典写 []。输出选中的单词，空串用 "" 表示。
+boundary=均为小写英文字母。原串长度至多 50，字典至多 20 个单词，每词 1 至 24 个字母。
+template=public String findLongestWord(String s, String[] words) {\n    String best = "";\n    int n = s.length();\n    int[][] next = new int[n + 1][26];\n    Arrays.fill(next[n], n);\n    for (int i = n - 1; i >= 0; i--) {\n        next[i] = next[i + 1].clone();\n        next[i][s.charAt(i) - 'a'] = i;\n    }\n    for (String word : words) {\n        int j = 0, pos = 0;\n        for (char c : word.toCharArray()) {\n            int hit = next[pos][c - 'a'];\n            if (hit == n) {\n                break;\n            }\n            pos = hit + 1;\n            j++;\n        }\n        if (j == word.length() && (word.length() > best.length() || word.length() == best.length() && word.compareTo(best) < 0)) {\n            best = word;\n        }\n    }\n    return best;\n}
+lc=524
+difficulty=2
+slug=longest-word-in-dictionary-through-deleting
+scene=标出从每个起点开始最近的小写字母位置，比较两个词如何复用同一行信息。
+pre=原串固定且字母表只有二十六项，适合预处理跳转。
+idea=倒序记录从各位置开始每种字母的首次出现下标，匹配时直接查表前进。
+proof=后继表复制下一行并用当前位置覆盖本字符，因此保存最早可用位置。每次取最早值给剩余字符保留最多机会。
+vars=next 为后继表，pos 是起点，j 为匹配长度，best 是最优词。
+invariant=每次跳转后 pos 指向上次已用位置之后，不能重复使用同一项。
+time=O(26n+L)。n 为原串长度，L 为所有词长之和。
+space=O(26n)。每个位置保留二十六个后继。
+mistakes=末行必须表示所有字母都不存在，不能默认指向零。
+pitch=我把每个起点下一次遇到字母的位置预先存好，使多个候选共享查找结果。
+case=abpcplea|ale apple monkey plea => apple
+case=bab|ba ab => ab
+case=abc|zzz => ""
+case=x|[] => ""
+run=String a=in.line(); String[] words=in.words(); in.check(a.matches("[a-z]{0,50}") && words.length<=20,"首行长度至多 50，词数至多 20。"); for(String w:words) in.check(w.matches("[a-z]{1,24}"),"单词为 1 至 24 个小写字母。"); return s.findLongestWord(a,words);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String findLongestWord(String s, String[] words) { // 取可匹配的最佳单词。
+        //< __view.begin("").lane("s", STRING, s).lane("words", ARRAY, words).show().step(START, "起初没有可用单词。");
+        String best = ""; // 起初没有可用单词。
+        int n = s.length(); // 用长度作为缺失标记。
+        int[][] next = new int[n + 1][26]; // 每行存储所有字母的位置。
+        Arrays.fill(next[n], n); // 末行无后继。
+        //> __view.begin("").scalar("n", n).show().step(WRITE, "末行无后继。");
+        for (int i = n - 1; i >= 0; i--) { // 从右向左填表。
+            next[i] = next[i + 1].clone(); // 继承后缀信息。
+            //> __view.begin("").lane("s", STRING, s, "i", i).scalar("i", i).show().step(WRITE, "继承后缀信息。");
+            next[i][s.charAt(i) - 'a'] = i; // 当前字母在这里最早出现。
+            //> __view.begin("").lane("s", STRING, s, "i", i).scalar("i", i).show().step(WRITE, "当前字母在这里最早出现。");
+        }
+        for (String word : words) { // 各词独立匹配。
+            int j = 0, pos = 0; // 从原串起始处查找。
+            //> __view.begin("").scalar("word", word).scalar("j", j).scalar("pos", pos).show().step(WRITE, "从原串起始处查找。");
+            for (char c : word.toCharArray()) { // 处理下一个所需字符。
+                int hit = next[pos][c - 'a']; // 查出最近出现位置。
+                //> __view.begin("").lane("s", STRING, s, "hit", hit).scalar("hit", hit).scalar("pos", pos).scalar("c", c).show().step(READ, "查出最近出现位置。");
+                //< __view.begin("").scalar("hit", hit).scalar("n", n).show().step(COMPARE, "没有后继则无法匹配。");
+                if (hit == n) { // 没有后继则无法匹配。
+                    break; // 停止处理此词。
+                }
+                pos = hit + 1; // 下次从已匹配位置之后开始。
+                //> __view.begin("").scalar("pos", pos).scalar("c", c).show().step(MOVE_POINTER, "下次从已匹配位置之后开始。");
+                j++; // 增加已匹配长度。
+                //> __view.begin("").lane("word", STRING, word, "j", j).scalar("j", j).show().step(WRITE, "增加已匹配长度。");
+            }
+            //< __view.begin("").scalar("word", word).scalar("best", best).scalar("j", j).show().quiz("单词是否全部匹配？", j==word.length(), "完整匹配后按长度优先、字典序次之比较。").step(COMPARE, "完整匹配后按长度优先、字典序次之比较。");
+            if (j == word.length() && (word.length() > best.length() || word.length() == best.length() && word.compareTo(best) < 0)) { // 完整匹配后按长度优先、字典序次之比较。
+                best = word; // 记录当前更优单词。
+                //> __view.begin("").scalar("word", word).scalar("best", best).show().step(WRITE, "记录当前更优单词。");
+            }
+        }
+        //< __view.begin("").scalar("best", best).show().step(RETURN_FUNCTION, "返回最佳匹配。");
+        return best; // 返回最佳匹配。
+    }

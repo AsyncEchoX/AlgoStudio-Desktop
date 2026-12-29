@@ -1,0 +1,78 @@
+name=二叉树的垂直遍历 · 层序分列追加
+topics=二叉树
+format=一行输入层序，空位写 null，空树写 []。输出各列的值组成的二维列表。
+boundary=紧凑层序最多 63 个位置，值在 −1000 至 1000 之间。同一格中可以有多个节点。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic List<List<Integer>> verticalOrder(TreeNode root) {\n    List<List<Integer>> result = new ArrayList<>();\n    if (root == null) {\n        return result;\n    }\n    List<TreeNode> nodes = new ArrayList<>();\n    List<Integer> cols = new ArrayList<>();\n    nodes.add(root);\n    cols.add(0);\n    int lo = 0, hi = 0;\n    Map<Integer, List<Integer>> buckets = new LinkedHashMap<>();\n    for (int i = 0; i < nodes.size(); i++) {\n        TreeNode node = nodes.get(i);\n        int col = cols.get(i);\n        buckets.computeIfAbsent(col, k -> new ArrayList<>()).add(node.val);\n        lo = Math.min(lo, col);\n        hi = Math.max(hi, col);\n        if (node.left != null) {\n            nodes.add(node.left);\n            cols.add(col - 1);\n        }\n        if (node.right != null) {\n            nodes.add(node.right);\n            cols.add(col + 1);\n        }\n    }\n    for (int c = lo; c <= hi; c++) {\n        result.add(buckets.get(c));\n    }\n    return result;\n}
+lc=314
+difficulty=2
+slug=binary-tree-vertical-order-traversal
+scene=比较左子树的右孩子和右子树的左孩子，观察同列时哪一个先入队。
+pre=层序遍历按行推进，一层内按父节点次序先左后右。
+idea=维护平行的节点与列号队列，访问时把值放到指定列，记录左右边界。最后按列依次读取。
+proof=同一行的父节点按从左到右出队，孩子也依次左后右，归纳可知访问顺序恰好符合列内要求。从根走到最远列必经过中间所有列，因此列号连续。
+vars=nodes 和 cols 同步记录节点与列，buckets 保存列，lo 与 hi 记录范围。
+invariant=已记录的每列是最终该列的一个有序前缀。
+time=平均 O(n)。每个点入队一次，按列哈希查找平均为常数时间。
+space=O(n)。队列与按列分组的结果都最多保存 n 项。
+mistakes=不要把同一位置的节点按值重排，那是另一道题的规则。
+pitch=我先用层序保证行内的先后，再让不同列各收集自己的节点。
+case=1 2 3 4 6 5 7 => [[4], [2], [1, 6, 5], [3], [7]]
+case=[] => []
+case=0 => [[0]]
+case=3 9 20 null null 15 7 => [[9], [3, 15], [20], [7]]
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), -1000, 1000); return s.verticalOrder(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<List<Integer>> verticalOrder(TreeNode root) { // 按层访问并分列。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "准备结果。");
+        List<List<Integer>> result = new ArrayList<>(); // 准备结果。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "检查空树。");
+        if (root == null) { // 检查空树。
+            //< __view.begin("").lane("result", RESULT, result).show().step(RETURN_FUNCTION, "空树没有列。");
+            return result; // 空树没有列。
+        }
+        List<TreeNode> nodes = new ArrayList<>(); // 保存节点。
+        List<Integer> cols = new ArrayList<>(); // 保存对应列号。
+        nodes.add(root); // 根先入队。
+        //> __view.begin("").node("root", root).lane("nodes", QUEUE, nodes).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "根先入队。");
+        cols.add(0); // 根位于零列。
+        //> __view.begin("").lane("cols", ARRAY, cols).show().step(WRITE, "根位于零列。");
+        int lo = 0, hi = 0; // 列范围从零开始。
+        Map<Integer, List<Integer>> buckets = new LinkedHashMap<>(); // 每列一个列表。
+        for (int i = 0; i < nodes.size(); i++) { // 依次读取队列中的节点，包括新加入的孩子。
+            TreeNode node = nodes.get(i); // 取当前节点。
+            //> __view.begin("").node("node", node).lane("nodes", QUEUE, nodes, "i", i).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "取当前节点。");
+            int col = cols.get(i); // 取得对应列号。
+            //> __view.begin("").node("node", node).lane("cols", ARRAY, cols, "i", i).scalar("col", col).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("左孩子将在哪列？", col-1, "取得对应列号。").step(READ, "取得对应列号。");
+            buckets.computeIfAbsent(col, k -> new ArrayList<>()).add(node.val); // 按访问顺序加入本列。
+            //> __view.begin("").node("node", node).scalar("col", col).lane("buckets", HASH, buckets).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(INSERT, "按访问顺序加入本列。");
+            lo = Math.min(lo, col); // 更新左边界。
+            //> __view.begin("").scalar("lo", lo).scalar("hi", hi).scalar("col", col).show().step(WRITE, "更新左边界。");
+            hi = Math.max(hi, col); // 更新右边界。
+            //> __view.begin("").scalar("lo", lo).scalar("hi", hi).scalar("col", col).show().step(WRITE, "更新右边界。");
+            if (node.left != null) { // 优先处理左孩子。
+                nodes.add(node.left); // 左孩子入队。
+                //> __view.begin("").node("node", node).lane("nodes", QUEUE, nodes).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "左孩子入队。");
+                cols.add(col - 1); // 列号减一。
+                //> __view.begin("").lane("cols", ARRAY, cols).show().step(WRITE, "列号减一。");
+            }
+            if (node.right != null) { // 再处理右孩子。
+                nodes.add(node.right); // 右孩子入队。
+                //> __view.begin("").node("node", node).lane("nodes", QUEUE, nodes).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENQUEUE, "右孩子入队。");
+                cols.add(col + 1); // 列号加一。
+                //> __view.begin("").lane("cols", ARRAY, cols).show().step(WRITE, "列号加一。");
+            }
+        }
+        for (int c = lo; c <= hi; c++) { // 从左到右读取列。
+            result.add(buckets.get(c)); // 按列输出。
+            //> __view.begin("").scalar("c", c).lane("result", RESULT, result).show().step(INSERT, "按列输出。");
+        }
+        //< __view.begin("").lane("result", RESULT, result).show().step(RETURN_FUNCTION, "返回所有列。");
+        return result; // 返回所有列。
+    }

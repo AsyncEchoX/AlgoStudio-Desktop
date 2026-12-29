@@ -1,0 +1,56 @@
+name=一和零 · 双容量倒序背包
+topics=动态规划
+lc=474
+slug=ones-and-zeroes
+difficulty=2
+format=第一行输入空格分隔的二进制串，第二行输入零的上限 m，第三行输入一的上限 n。输出最多可选项数。
+scene=把只有一个零的字符串放进容量为两个零的背包，比较容量正序和倒序时这个字符串会被用几次。
+pre=每个下标只能选一次。加入一个字符串会同时消耗两种资源，任意一种不够都不能选。
+idea=先统计每个串的零和一，再以容量为行列建表。对每项倒序枚举两种容量，比较不选与选它再加一的结果。
+proof=任意最优子集要么不含当前项，要么去掉它后落在扣减后的容量中。非空字符串至少消耗一种资源，两维都倒序时较小容量仍是上一轮的值，因此不会多次选它。
+vars=zeros、ones 是资源开销，dp[a][b] 是零和一分别至多用 a 和 b 时的最大选取数。
+invariant=处理前 i 项后，表中每格只使用这些项，容量不必耗尽，初值对应空集。
+time=O(S+Lmn)，S 是字符总数，L 个字符串各遍历至多一张容量表。
+space=O(L+mn)，保存两组计数与一张滚动更新的二维表。
+boundary=只含零的串不消耗一，此时仍需把零容量从大到小处理。没有可选项时答案为零。
+mistakes=若将其中一维改为正序，就可能在处理只消耗那种资源的字符串时重复选择同一下标。
+pitch=我把每个字符串视作收益为一、消耗两种资源的物品。两个容量都倒序更新，就能只用一张表处理每项至多一次的限制。
+template=public int findMaxForm(String[] strs, int m, int n) {\n    int length = strs.length;\n    int[] zeros = new int[length];\n    int[] ones = new int[length];\n    for (int i = 0; i < length; ++i) {\n        String w = strs[i];\n        for (int j = 0; j < w.length(); ++j) {\n            if (w.charAt(j) == '0') {\n                ++zeros[i];\n            } else {\n                ++ones[i];\n            }\n        }\n    }\n    int[][] dp = new int[m + 1][n + 1];\n    for (int i = 0; i < length; ++i) {\n        int z = zeros[i];\n        int o = ones[i];\n        for (int a = m; a >= z; --a) {\n            for (int b = n; b >= o; --b) {\n                dp[a][b] = Math.max(dp[a][b], 1 + dp[a - z][b - o]);\n            }\n        }\n    }\n    return dp[m][n];\n}
+case=10 0001 111001 1 0|5|3 => 4
+case=10 0 1|1|1 => 2
+case=0 0 0|2|1 => 2
+case=11 00|1|1 => 0
+run=String[] a=in.words(); in.range(a.length,1,9); for(String w:a) in.check(w.matches("[01]{1,10}"),"请检查单词字符与长度。"); int b=in.range(in.num(),1,15); int c=in.range(in.num(),1,15); return s.findMaxForm(a, b, c);
+%%
+    public int findMaxForm(String[] strs, int m, int n) { // 双容量倒序背包。
+        int length = strs.length; // 记录可选字符串数量。
+        //> t.row("字符串",strs).var("m",m).var("n",n).step(START,"记录可选字符串数量。");
+        int[] zeros = new int[length]; // 统计各项需要的零。
+        int[] ones = new int[length]; // 统计各项需要的一。
+        for (int i = 0; i < length; ++i) { // 按下标处理每个字符串。
+            String w = strs[i]; // 取出当前字符串。
+            //> t.use("字符串").focus(i).step(READ,"取出当前字符串。");
+            for (int j = 0; j < w.length(); ++j) { // 检查每个二进制字符。
+                if (w.charAt(j) == '0') { // 区分两种资源。
+                    ++zeros[i]; // 增加零的数量。
+                } else { // 当前是字符一。
+                    ++ones[i]; // 增加一的数量。
+                }
+            }
+        }
+        int[][] dp = new int[m + 1][n + 1]; // 空集适用于任何初始容量。
+        //> t.grid("可选数",dp,0,0).step(UPDATE_DP,"空集适用于任何初始容量。");
+        for (int i = 0; i < length; ++i) { // 每轮只考虑加入一项。
+            int z = zeros[i]; // 确定需要的零数。
+            //> t.use("字符串").focus(i).row("零",zeros).focus(i).row("一",ones).focus(i).quiz("这项需要几个零？",z,"统计当前字符串中字符零的个数。").step(READ,"确定需要的零数。");
+            int o = ones[i]; // 确定需要的一数。
+            for (int a = m; a >= z; --a) { // 倒序检查零容量。
+                for (int b = n; b >= o; --b) { // 倒序检查一容量。
+                    dp[a][b] = Math.max(dp[a][b], 1 + dp[a - z][b - o]); // 比较跳过与选取当前项。
+                    //> t.grid("可选数",dp,a,b,(a-z)*(n+1)+b-o).step(UPDATE_DP,"比较跳过与选取当前项。");
+                }
+            }
+        }
+        //< t.var("答案",dp[m][n]).step(RETURN_FUNCTION,"使用完整容量的最优结果。");
+        return dp[m][n]; // 使用完整容量的最优结果。
+    }

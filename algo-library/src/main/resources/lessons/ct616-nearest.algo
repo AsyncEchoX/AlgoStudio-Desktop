@@ -1,0 +1,114 @@
+name=迷宫 II · 逐点确定最短距离
+topics=图论
+format=第一行输入零一矩阵，行内用空格，行间用分号。第二、三行分别输入起点与目标的行号和列号。输出最短距离或 -1。
+lc=505
+slug=the-maze-ii
+difficulty=2
+boundary=迷宫宽高各为 1 至 5，格值 1 表示墙壁，0 表示空地。坐标按行列从零计，两端必须为空地。允许同一格作为起终点，单纯经过目标不算成功。
+scene=同样转弯一次，滚一格和滚四格的代价不同，尝试按累计路程依次确定停点。
+pre=停点之间的边权等于滚动距离，全部非负，适合使用迪杰斯特拉算法。
+idea=用编号标记停点，逐轮在未确定位置中选择最小暂定距离，再沿四个方向滚到尽头，尝试改短这些终点的距离。
+proof=若选中的点还能更短，则在那条更短路径上找首个未确定点。其前驱已经扩展，故该点暂定距离不大于整条路径，和当前选择最小矛盾。重复此过程即可确定目标距离。
+vars=best 是各编号的暂定路程，done 标明已经确定的编号，id 为当前选择，cost 为单次滚动的长度。
+invariant=每轮所有已确定点的距离都是最短距离，所有从已确定点出发的滚动都已用于更新候选。
+time=O(V² + VD)。V 为网格总格数，D 为较长边。每轮扫描全部编号并沿四向各走至多 D 格。
+space=O(V)。暂定距离与确定标记各占一张线性表。
+mistakes=找不到可达的未定点时应立即结束。首次更新目标还可能偏长，必须等到选中目标才返回。
+pitch=我把每次滚到尽头看作一条带权边，始终从累计代价最小的未定点出发，取到目标时距离已经最优。
+template=public int shortestDistance(int[][] maze, int[] start, int[] end) {\n    int m = maze.length;\n    int n = maze[0].length;\n    int size = m * n;\n    int source = start[0] * n + start[1];\n    int goal = end[0] * n + end[1];\n    int[] delta = {-1, 0, 1, 0, -1};\n    int[] done = new int[size];\n    int[] best = new int[size];\n    Arrays.fill(best, 1000000);\n    best[source] = 0;\n    for (int settled = 0; settled < size; ++settled) {\n        int id = -1;\n        for (int i = 0; i < size; ++i) {\n            if (done[i] == 0 && best[i] < 1000000 && (id < 0 || best[i] < best[id])) {\n                id = i;\n            }\n        }\n        if (id < 0) {\n            break;\n        }\n        done[id] = 1;\n        if (id == goal) {\n            return best[id];\n        }\n        int r = id / n;\n        int c = id % n;\n        for (int d = 0; d < 4; ++d) {\n            int u = r;\n            int v = c;\n            for (int moved = 0; moved < Math.max(m, n); ++moved) {\n                int a = u + delta[d];\n                int b = v + delta[d + 1];\n                boolean blocked = a < 0 || a >= m || b < 0 || b >= n || maze[a][b] == 1;\n                if (blocked) {\n                    break;\n                }\n                u = a;\n                v = b;\n            }\n            int to = u * n + v;\n            int cost = Math.abs(u - r) + Math.abs(v - c);\n            if (best[id] + cost < best[to]) {\n                best[to] = best[id] + cost;\n            }\n        }\n    }\n    return -1;\n}
+case=0 0 1 0 0;0 0 0 0 0;0 0 0 1 0;1 1 0 1 1;0 0 0 0 0|0 4|4 4 => 12
+case=0 0 0|0 0|0 1 => -1
+case=0|0 0|0 0 => 0
+case=0 0;0 0|0 1|1 0 => 2
+case=0 1 0|0 0|0 2 => -1
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 5 && a[0].length <= 5, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1); int[] b=in.ints(), e=in.ints(); for(int[] t:new int[][]{b,e}) in.check(t.length==2 && t[0]>=0 && t[0]<a.length && t[1]>=0 && t[1]<a[0].length && a[t[0]][t[1]]==0,"端点必须是空地。");  return s.shortestDistance(a, b, e);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int shortestDistance(int[][] maze, int[] start, int[] end) { // 用编号标记停点，逐轮在未确定位置中选择最小暂定距离，再沿四个方向滚到尽头，尝试改短这些终点的距离。
+        //< __view.begin("").grid("maze",maze).lane("start",ARRAY,start).lane("end",ARRAY,end).show().quiz("迷宫有几行？", maze.length, "按矩阵行数计数。").step(START, "同样转弯一次，滚一格和滚四格的代价不同，尝试按累计路程依次确定停点。");
+        int m = maze.length; // 读取行数。
+        //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "读取行数。");
+        int n = maze[0].length; // 确定一行的编号跨度。
+        //> __view.begin("").scalar("m",m).scalar("n",n).show().quiz("同一列上下相邻两格的编号相差多少？", n, "按行连续编号，每跨一行经过 n 格。").step(UPDATE_VARIABLE, "确定一行的编号跨度。");
+        int size = m * n; // 给每一格保留编号。
+        //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "给每一格保留编号。");
+        int source = start[0] * n + start[1]; // 计算起点编号。
+        //> __view.begin("").lane("start",ARRAY,start).scalar("source",source).show().step(UPDATE_VARIABLE, "计算起点编号。");
+        int goal = end[0] * n + end[1]; // 计算目标编号。
+        //> __view.begin("").lane("end",ARRAY,end).scalar("goal",goal).show().step(UPDATE_VARIABLE, "计算目标编号。");
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        int[] done = new int[size]; // 建立停点状态表。
+        //> __view.begin("").lane("done",ARRAY,done).show().step(UPDATE_VARIABLE, "建立停点状态表。");
+        int[] best = new int[size]; // 为每个停点分配距离。
+        //> __view.begin("").lane("best",DP,best).show().step(UPDATE_VARIABLE, "为每个停点分配距离。");
+        Arrays.fill(best, 1000000); // 用大于所有简单路径长度的值表示未知。
+        //> __view.begin("").lane("best",DP,best).show().step(UPDATE_VARIABLE, "用大于所有简单路径长度的值表示未知。");
+        best[source] = 0; // 起点无需移动。
+        //> __view.begin("").lane("best",DP,best,"source",source).show().step(WRITE, "起点无需移动。");
+        for (int settled = 0; settled < size; ++settled) { // 每轮确定一个可达停点，轮数至多等于格子数。
+        //> __view.begin("").lane("best",DP,best).lane("done",ARRAY,done).show().step(ENTER_LOOP, "每轮确定一个可达停点，轮数至多等于格子数。");
+            int id = -1; // 暂时没有选中任何点。
+            //> __view.begin("").scalar("id",id).show().step(UPDATE_VARIABLE, "暂时没有选中任何点。");
+            for (int i = 0; i < size; ++i) { // 寻找路程最短的未定编号。
+            //> __view.begin("").lane("best",DP,best,"i",i).lane("done",ARRAY,done,"i",i).scalar("id",id).show().step(ENTER_LOOP, "寻找路程最短的未定编号。");
+                //< __view.begin("").lane("best",DP,best,"i",i).scalar("id",id).show().step(COMPARE, "只考虑可达且更优的位置。");
+                if (done[i] == 0 && best[i] < 1000000 && (id < 0 || best[i] < best[id])) { // 只考虑可达且更优的位置。
+                    id = i; // 替换当前候选。
+                    //> __view.begin("").lane("best",DP,best,"id",id).show().step(UPDATE_VARIABLE, "替换当前候选。");
+                }
+            }
+            //< __view.begin("").scalar("id",id).show().step(COMPARE, "检查是否已经没有可达候选。");
+            if (id < 0) { // 检查是否已经没有可达候选。
+                //< __view.begin("").scalar("goal",goal).lane("best",DP,best).show().step(EXIT_LOOP, "无候选停点，结束搜索。");
+                break; // 无候选停点，结束搜索。
+            }
+            done[id] = 1; // 确定这个停点的最短距离。
+            //> __view.begin("").lane("done",ARRAY,done,"id",id).lane("best",DP,best,"id",id).show().step(WRITE, "确定这个停点的最短距离。");
+            //< __view.begin("").scalar("id",id).scalar("goal",goal).show().step(COMPARE, "当前停点是否恰为目标？");
+            if (id == goal) { // 当前停点是否恰为目标？
+                //< __view.begin("").lane("best",DP,best,"id",id).show().step(RETURN_FUNCTION, "已经停在目标上。");
+                return best[id]; // 已经停在目标上。
+            }
+            int r = id / n; // 还原当前行号。
+            //> __view.begin("").scalar("r",r).scalar("id",id).show().step(UPDATE_VARIABLE, "还原当前行号。");
+            int c = id % n; // 还原当前列号。
+            //> __view.begin("").grid("maze",maze,r,c).scalar("id",id).show().step(UPDATE_VARIABLE, "还原当前列号。");
+            for (int d = 0; d < 4; ++d) { // 试滚下一个方向。
+            //> __view.begin("").lane("delta",ARRAY,delta,"d",d).scalar("r",r).scalar("c",c).show().step(ENTER_LOOP, "试滚下一个方向。");
+                int u = r; // 从当前停点重新出发。
+                //> __view.begin("").scalar("r",r).scalar("u",u).show().step(UPDATE_VARIABLE, "从当前停点重新出发。");
+                int v = c; // 列号也回到原处。
+                //> __view.begin("").scalar("c",c).scalar("v",v).show().step(UPDATE_VARIABLE, "列号也回到原处。");
+                for (int moved = 0; moved < Math.max(m, n); ++moved) { // 一次直线滚动不超过迷宫长边，逐格探查前方。
+                //> __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).show().step(ENTER_LOOP, "一次直线滚动不超过迷宫长边，逐格探查前方。");
+                    int a = u + delta[d]; // 计算下一格的行号。
+                    //> __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).scalar("a",a).show().step(UPDATE_VARIABLE, "计算下一格的行号。");
+                    int b = v + delta[d + 1]; // 计算下一格的列号。
+                    //> __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).scalar("a",a).scalar("b",b).show().step(UPDATE_VARIABLE, "计算下一格的列号。");
+                    boolean blocked = a < 0 || a >= m || b < 0 || b >= n || maze[a][b] == 1; // 先检查边界，再看前方是否有墙。
+                    //> __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).scalar("blocked",blocked).show().step(UPDATE_VARIABLE, "先检查边界，再看前方是否有墙。");
+                    //< __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).scalar("blocked",blocked).show().step(COMPARE, "前方受阻就停在当前格。");
+                    if (blocked) { // 前方受阻就停在当前格。
+                        //< __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).show().step(EXIT_LOOP, "本次滚动结束。");
+                        break; // 本次滚动结束。
+                    }
+                    u = a; // 移动到下一行坐标。
+                    //> __view.begin("").scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "移动到下一行坐标。");
+                    v = b; // 完成一格移动。
+                    //> __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "完成一格移动。");
+                }
+                int to = u * n + v; // 只处理本次的最终停点。
+                //> __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).scalar("to",to).show().step(UPDATE_VARIABLE, "只处理本次的最终停点。");
+                int cost = Math.abs(u - r) + Math.abs(v - c); // 直线滚动长度就是坐标差绝对值之和。
+                //> __view.begin("").grid("maze",maze,u,v).scalar("u",u).scalar("v",v).scalar("cost",cost).show().step(UPDATE_VARIABLE, "直线滚动长度就是坐标差绝对值之和。");
+                //< __view.begin("").lane("best",DP,best,"id",id,"to",to).scalar("cost",cost).show().step(COMPARE, "新路线是否更短？");
+                if (best[id] + cost < best[to]) { // 新路线是否更短？
+                    best[to] = best[id] + cost; // 更新终点的可行路程。
+                    //> __view.begin("").lane("best",DP,best,"id",id,"to",to).scalar("cost",cost).show().step(WRITE, "更新终点的可行路程。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("goal",goal).lane("done",ARRAY,done,"goal",goal).show().step(RETURN_FUNCTION, "所有可达停点均已确定，仍无法到达目标。");
+        return -1; // 所有可达停点均已确定，仍无法到达目标。
+    }

@@ -1,0 +1,107 @@
+name=完美矩形 · 角点奇偶与面积
+topics=数学,哈希表
+format=每行记录按左下角横纵坐标、右上角横纵坐标给出，用空格分隔四个整数。记录间用分号，输出 true 或 false。
+lc=391
+slug=perfect-rectangle
+difficulty=3
+boundary=有 1 至 16 个矩形。四个整数坐标都在 -30 至 30 之间，左边严格小于右边，下边严格小于上边。重复矩形会造成重叠。
+scene=把每块矩形的角点在集合中切换，观察接缝处的点为何消失，再核对总面积。
+pre=每个小矩形可用四角的二维差分表示。只看覆盖次数的奇偶时，加一和减一效果相同。
+idea=累加面积并求外接框，将出现奇数次的角点留下。要求它们恰为外框四角，且总面积等于外框面积。
+proof=以所有横纵坐标作分割线。每个小格的覆盖奇偶等于它左下方角点的二维前缀异或，单个矩形只有格子在内部时贡献奇数。若奇点正好是外框四角，框内各格覆盖为奇数，至少一次。面积相等又排除多盖，反向看精确覆盖必满足两项条件。
+vars=odd 记录当前出现奇数次的坐标，area 是面积和，x1、y1、x2、y2 围出最小外框。
+invariant=每处理一个矩形，集合中只保留已读角点出现次数为奇数的坐标。
+time=O(n)。每个矩形恰好切换四次，固定范围坐标的哈希操作按平均常数时间计。
+space=O(n)。最多出现 4n 个不同角点，坐标的编码长度有界。
+mistakes=只看角点奇偶会把三次覆盖当成一次，只看面积又可能让重叠恰好抵消空隙。
+pitch=我用角点奇偶证明每格至少被覆盖一次，再比较总面积，排除一切重复覆盖。
+template=public boolean isRectangleCover(int[][] rectangles) {\n    int n = rectangles.length;\n    Set<String> odd = new HashSet<>();\n    int x1 = rectangles[0][0];\n    int y1 = rectangles[0][1];\n    int x2 = rectangles[0][2];\n    int y2 = rectangles[0][3];\n    int area = 0;\n    for (int i = 0; i < n; ++i) {\n        int[] a = rectangles[i];\n        x1 = Math.min(x1, a[0]);\n        y1 = Math.min(y1, a[1]);\n        x2 = Math.max(x2, a[2]);\n        y2 = Math.max(y2, a[3]);\n        area += (a[2] - a[0]) * (a[3] - a[1]);\n        for (int u = 0; u < 4; ++u) {\n            if (u % 2 == 0) {\n                for (int v = 1; v <= 3; v += 2) {\n                    String key = a[u] + "," + a[v];\n                    if (odd.contains(key)) {\n                        odd.remove(key);\n                    }\n                    else {\n                        odd.add(key);\n                    }\n                }\n            }\n        }\n    }\n    int bound = (x2 - x1) * (y2 - y1);\n    if (odd.size() != 4) {\n        return false;\n    }\n    if (!odd.contains(x1 + "," + y1)) {\n        return false;\n    }\n    if (!odd.contains(x1 + "," + y2)) {\n        return false;\n    }\n    if (!odd.contains(x2 + "," + y1)) {\n        return false;\n    }\n    if (!odd.contains(x2 + "," + y2)) {\n        return false;\n    }\n    return area == bound;\n}
+case=0 0 2 2;2 0 3 1;2 1 3 2 => true
+case=-1 -1 1 1 => true
+case=0 0 1 1;2 0 3 1 => false
+case=0 0 1 1;0 0 1 1 => false
+case=0 0 2 1;0 0 1 1;1 1 2 2 => false
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 16 && a[0].length <= 16, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, -30, 30); in.check(a[0].length==4,"需要四个坐标。"); for(int[] r:a) in.check(r[0]<r[2] && r[1]<r[3],"坐标无效。");  return s.isRectangleCover(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isRectangleCover(int[][] rectangles) { // 累加面积并求外接框，将出现奇数次的角点留下。要求它们恰为外框四角，且总面积等于外框面积。
+        //< __view.begin("").grid("rectangles",rectangles).show().quiz("每条记录有几个字段？", rectangles[0].length, "用第一条记录的列数判断。").step(START, "把每块矩形的角点在集合中切换，观察接缝处的点为何消失，再核对总面积。");
+        int n = rectangles.length; // 读取记录总数。
+        //> __view.begin("").grid("rectangles",rectangles).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        Set<String> odd = new HashSet<>(); // 初始没有出现过任何角点。
+        //> __view.begin("").lane("odd",HASH,odd).show().step(UPDATE_VARIABLE, "初始没有出现过任何角点。");
+        int x1 = rectangles[0][0]; // 用首个矩形初始化一条外框边界。
+        //> __view.begin("").scalar("x1",x1).show().step(UPDATE_VARIABLE, "用首个矩形初始化一条外框边界。");
+        int y1 = rectangles[0][1]; // 用首个矩形初始化一条外框边界。
+        //> __view.begin("").scalar("y1",y1).show().step(UPDATE_VARIABLE, "用首个矩形初始化一条外框边界。");
+        int x2 = rectangles[0][2]; // 用首个矩形初始化一条外框边界。
+        //> __view.begin("").scalar("x2",x2).show().step(UPDATE_VARIABLE, "用首个矩形初始化一条外框边界。");
+        int y2 = rectangles[0][3]; // 用首个矩形初始化一条外框边界。
+        //> __view.begin("").scalar("y2",y2).show().step(UPDATE_VARIABLE, "用首个矩形初始化一条外框边界。");
+        int area = 0; // 面积尚未累计。
+        //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).scalar("area",area).show().step(UPDATE_VARIABLE, "面积尚未累计。");
+        for (int i = 0; i < n; ++i) { // 读取下一块矩形。
+        //> __view.begin("").grid("rectangles",rectangles,i,0).scalar("i",i).scalar("area",area).show().step(ENTER_LOOP, "读取下一块矩形。");
+            int[] a = rectangles[i]; // 取得当前矩形的四个坐标。
+            //> __view.begin("").lane("a",ARRAY,a).show().step(UPDATE_VARIABLE, "取得当前矩形的四个坐标。");
+            x1 = Math.min(x1, a[0]); // 更新外接框的一条边。
+            //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).lane("a",ARRAY,a).show().step(UPDATE_VARIABLE, "更新外接框的一条边。");
+            y1 = Math.min(y1, a[1]); // 更新外接框的一条边。
+            //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).lane("a",ARRAY,a).show().step(UPDATE_VARIABLE, "更新外接框的一条边。");
+            x2 = Math.max(x2, a[2]); // 更新外接框的一条边。
+            //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).lane("a",ARRAY,a).show().step(UPDATE_VARIABLE, "更新外接框的一条边。");
+            y2 = Math.max(y2, a[3]); // 更新外接框的一条边。
+            //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).lane("a",ARRAY,a).show().step(UPDATE_VARIABLE, "更新外接框的一条边。");
+            area += (a[2] - a[0]) * (a[3] - a[1]); // 把当前宽乘高加入总面积。
+            //> __view.begin("").scalar("area",area).lane("a",ARRAY,a).show().step(UPDATE_VARIABLE, "把当前宽乘高加入总面积。");
+            for (int u = 0; u < 4; ++u) { // 横坐标从两个端点中选择。
+            //> __view.begin("").lane("a",ARRAY,a).scalar("u",u).show().step(ENTER_LOOP, "横坐标从两个端点中选择。");
+                //< __view.begin("").lane("a",ARRAY,a,"u",u).show().step(COMPARE, "横坐标在第零项或第二项。");
+                if (u % 2 == 0) { // 横坐标在第零项或第二项。
+                    for (int v = 1; v <= 3; v += 2) { // 纵坐标取两个端点。
+                    //> __view.begin("").lane("a",ARRAY,a,"u",u,"v",v).show().step(ENTER_LOOP, "纵坐标取两个端点。");
+                        String key = a[u] + "," + a[v]; // 用逗号区分两个有符号坐标。
+                        //> __view.begin("").scalar("key",key).lane("odd",HASH,odd).show().step(UPDATE_VARIABLE, "用逗号区分两个有符号坐标。");
+                        //< __view.begin("").scalar("key",key).lane("odd",HASH,odd).show().step(COMPARE, "检查之前是否为奇数次。");
+                        if (odd.contains(key)) { // 检查之前是否为奇数次。
+                            odd.remove(key); // 再出现一次变为偶数。
+                            //> __view.begin("").scalar("key",key).lane("odd",HASH,odd).show().step(UPDATE_VARIABLE, "再出现一次变为偶数。");
+                        }
+                        else { // 之前出现偶数次。
+                            odd.add(key); // 转为奇数并登记。
+                            //> __view.begin("").scalar("key",key).lane("odd",HASH,odd).show().step(UPDATE_VARIABLE, "转为奇数并登记。");
+                        }
+                    }
+                }
+            }
+        }
+        int bound = (x2 - x1) * (y2 - y1); // 计算最小外接框面积。
+        //> __view.begin("").scalar("x1",x1).scalar("y1",y1).scalar("x2",x2).scalar("y2",y2).scalar("area",area).scalar("bound",bound).show().step(UPDATE_VARIABLE, "计算最小外接框面积。");
+        //< __view.begin("").lane("odd",HASH,odd).show().step(COMPARE, "外框必须恰有四个奇点。");
+        if (odd.size() != 4) { // 外框必须恰有四个奇点。
+            //< __view.begin("").lane("odd",HASH,odd).show().step(RETURN_FUNCTION, "奇点数量不符合要求。");
+            return false; // 奇点数量不符合要求。
+        }
+        //< __view.begin("").scalar("x1",x1).scalar("y1",y1).lane("odd",HASH,odd).show().step(COMPARE, "核对外框的一处角点。");
+        if (!odd.contains(x1 + "," + y1)) { // 核对外框的一处角点。
+            //< __view.begin("").lane("odd",HASH,odd).show().step(RETURN_FUNCTION, "外框角点缺失。");
+            return false; // 外框角点缺失。
+        }
+        //< __view.begin("").scalar("x1",x1).scalar("y2",y2).lane("odd",HASH,odd).show().step(COMPARE, "核对外框的一处角点。");
+        if (!odd.contains(x1 + "," + y2)) { // 核对外框的一处角点。
+            //< __view.begin("").lane("odd",HASH,odd).show().step(RETURN_FUNCTION, "外框角点缺失。");
+            return false; // 外框角点缺失。
+        }
+        //< __view.begin("").scalar("x2",x2).scalar("y1",y1).lane("odd",HASH,odd).show().step(COMPARE, "核对外框的一处角点。");
+        if (!odd.contains(x2 + "," + y1)) { // 核对外框的一处角点。
+            //< __view.begin("").lane("odd",HASH,odd).show().step(RETURN_FUNCTION, "外框角点缺失。");
+            return false; // 外框角点缺失。
+        }
+        //< __view.begin("").scalar("x2",x2).scalar("y2",y2).lane("odd",HASH,odd).show().step(COMPARE, "核对外框的一处角点。");
+        if (!odd.contains(x2 + "," + y2)) { // 核对外框的一处角点。
+            //< __view.begin("").lane("odd",HASH,odd).show().step(RETURN_FUNCTION, "外框角点缺失。");
+            return false; // 外框角点缺失。
+        }
+        //< __view.begin("").scalar("area",area).scalar("bound",bound).show().step(RETURN_FUNCTION, "以面积相等作最后检验。");
+        return area == bound; // 以面积相等作最后检验。
+    }

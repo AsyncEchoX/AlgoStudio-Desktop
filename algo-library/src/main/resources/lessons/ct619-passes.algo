@@ -1,0 +1,40 @@
+name=HTML 实体解析器 · 最后替换与号
+topics=字符串
+format=一行输入原文，输出解码后的文本，空串用 "" 表示。
+boundary=至多 80 个可打印 ASCII 字符。缺少分号时保留原文。
+template=public String entityParser(String text) {\n    String[] keys = {"&quot;", "&apos;", "&gt;", "&lt;", "&frasl;", "&amp;"};\n    char[] values = {34, 39, 62, 60, 47, 38};\n    for (int j = 0; j < 6; j++) {\n        String key = keys[j];\n        text = text.replace(key, String.valueOf(values[j]));\n    }\n    return text;\n}
+lc=1410
+difficulty=2
+slug=html-entity-parser
+scene=先假设与号最早替换，在嵌套示例中观察多余的一次解码会怎样产生。
+pre=只有与号可能开启另一个实体，其他五种替换结果均不会参与任何实体名。
+idea=按实体分六轮整段替换，先还原五种普通标点，最后处理与号。
+proof=前五轮输出的字符不在任何实体的拼写中，因此不会造出新实体。末轮只读取本轮输入一次，刚还原的与号不会被复用。
+vars=keys 和 values 一一对应，j 是本轮规则，text 是当前文本。
+invariant=第 j 轮前，前 j 类原始实体已全部还原，其余原始实体保持原样。
+time=O(n)。六轮各线性构造一份新文本。
+space=O(n)。同一轮只需原串与替换后的副本。
+mistakes=把与号写在首轮可能生成可被后续规则再次匹配的文本。
+pitch=我先解码五类不能构成实体的符号，最后单独解码与号，确保不会多做一轮。
+case=&amp;gt; => &gt;
+case=&lt;a&gt; => <a>
+case=&apos;&frasl; => '/
+case=&&unknown; => &&unknown;
+case="" => ""
+run=String a=in.line(); in.check(a.length()<=80 && a.chars().allMatch(x->x>=32 && x<=126),"请输入至多 80 个可打印 ASCII 字符。"); return s.entityParser(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String entityParser(String text) { // 解码原文中的六个实体。
+        //< __view.begin("").lane("text", STRING, text).show().step(START, "列出要识别的完整实体。");
+        String[] keys = {"&quot;", "&apos;", "&gt;", "&lt;", "&frasl;", "&amp;"}; // 列出要识别的完整实体。
+        char[] values = {34, 39, 62, 60, 47, 38}; // 按相同顺序保存目标字符。
+        //> __view.begin("").lane("keys", ARRAY, keys).show().step(WRITE, "按相同顺序保存目标字符。");
+        for (int j = 0; j < 6; j++) { // 按固定顺序执行规则。
+            String key = keys[j]; // 取出本轮完整实体。
+            //> __view.begin("").lane("keys", ARRAY, keys, "j", j).scalar("key", key).scalar("j", j).show().quiz("当前规则编号是多少？", j, "取出本轮完整实体。").step(READ, "取出本轮完整实体。");
+            text = text.replace(key, String.valueOf(values[j])); // 得到本轮全部替换后的文本。
+            //> __view.begin("").lane("text", STRING, text).scalar("j", j).scalar("key", key).show().step(WRITE, "得到本轮全部替换后的文本。");
+        }
+        //< __view.begin("").lane("text", STRING, text).show().step(RETURN_FUNCTION, "六轮完成。");
+        return text; // 六轮完成。
+    }
