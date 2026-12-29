@@ -699,13 +699,13 @@ get 11
 
 ## 测试和适用范围
 
-[测试报告](TEST_REPORT.md)区分了已通过的算法、真实调试记录、渲染测量和待跑的桌面回归。[交接文档](docs/CLOUD_HANDOFF.md)列有命令、检查点和上线条件。
+[测试报告](TEST_REPORT.md)列出算法对照、真实调试记录、渲染测量和桌面验收范围。[交接文档](docs/CLOUD_HANDOFF.md)列有命令、检查点和上线条件。
 
 | 要核对的内容 | 记录 |
 |---|---|
 | 全库示例、解法和边界 | [课例覆盖](ALGORITHM_COVERAGE.md) · [独立参考检查](docs/reports/oracles.tsv) |
 | 高亮顺序 | [Java](docs/reports/java-lines.tsv) · [C++](docs/reports/native-lines.tsv) · [Python](docs/reports/python-lines.tsv) |
-| 画布、回放和侧栏 | [渲染](docs/reports/renderer-audit.txt) · [本次部分回放](docs/reports/handoff/playback.tsv) · [分组](docs/reports/sidebar-groups.tsv) |
+| 画布、回放和侧栏 | [渲染](docs/reports/renderer-audit.txt) · [全榜回放](docs/reports/windows/README.md#全榜重新播放) · [分组](docs/reports/sidebar-groups.tsv) |
 | 其他检查与限制 | [数据版本说明](docs/reports/README.md) · [已知问题](KNOWN_ISSUES.md) |
 
 测量覆盖项目提供的课例和样例。真实观感受电脑负载、字体、显示缩放与显卡影响。长行换行后超出代码区高度时优先显示段首。换语言不要求源码行号相同，需看它是否对应同一教学事件。
